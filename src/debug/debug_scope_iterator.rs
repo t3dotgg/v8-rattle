@@ -11,7 +11,7 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::String;
 use crate::include::v8_value::Value;
-use crate::lib::memory::UniquePtrScopeIterator;
+use crate::lib::memory::{Delete, default_delete, unique_ptr};
 use crate::src::api::api::{Utils, to_api_handle};
 use crate::src::base::logging::check;
 use crate::src::debug::{debug_interface, debug_scopes};
@@ -37,12 +37,17 @@ pub struct DebugScopeIterator {
 }
 
 impl DebugScopeIterator {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DebugScopeIteratorVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         debug_scopes::ScopeIterator::destroy(&raw mut (*this).iterator);
         ScopeIterator::destroy(this as *mut ScopeIterator);
     }
 }
+
+rt::forward!(DebugScopeIterator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -89,25 +94,28 @@ pub static DEBUG_SCOPE_ITERATOR_VTABLE: rt::Const<(rt::VTable<DebugScopeIterator
     },));
 
 impl ScopeIterator {
-    pub unsafe fn create_for_function(v8_isolate: *mut Isolate, v8_func: Local<Function>) -> UniquePtrScopeIterator {
+    pub unsafe fn create_for_function(
+        v8_isolate: *mut Isolate,
+        v8_func: Local<Function>,
+    ) -> unique_ptr<Self, default_delete<Self>> {
         let receiver = Utils::open_direct_handle_function(Local::<Function>::deref(&raw const v8_func));
         // Besides JSFunction and JSBoundFunction, {v8_func} could be an
         // ObjectTemplate with a CallAsFunctionHandler. We only handle plain
         // JSFunctions.
         if !is_js_function_heap_object(receiver.deref().base) {
-            return UniquePtrScopeIterator::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(receiver);
         check!(JSFunction::has_context(function.arrow().arrow().arrow()), c"function->has_context()");
         let p = rt::operator_new(size_of::<DebugScopeIterator>()) as *mut DebugScopeIterator;
         DebugScopeIterator::construct_with_function(p, v8_isolate as *mut isolate::Isolate, function);
-        UniquePtrScopeIterator::with_p(p as *mut Self)
+        unique_ptr::with_p(p as *mut Self)
     }
 
     pub unsafe fn create_for_generator_object(
         v8_isolate: *mut Isolate,
         v8_generator: Local<Object>,
-    ) -> UniquePtrScopeIterator {
+    ) -> unique_ptr<Self, default_delete<Self>> {
         let generator = Handle::<objects::Object>::from_handle::<JSReceiver>(Utils::open_handle_object(
             Local::<Object>::deref(&raw const v8_generator),
         ));
@@ -117,14 +125,14 @@ impl ScopeIterator {
             v8_isolate as *mut isolate::Isolate,
             cast::<Handle<objects::Object>, Handle<JSGeneratorObject>, JSGeneratorObject, objects::Object>(generator),
         );
-        UniquePtrScopeIterator::with_p(p as *mut Self)
+        unique_ptr::with_p(p as *mut Self)
     }
 }
 
 impl DebugScopeIterator {
     pub unsafe fn construct(this: *mut Self, isolate: *mut isolate::Isolate, frame_inspector: *mut FrameInspector) {
         *(this as *mut ScopeIterator) = ScopeIterator::new();
-        (*this).base.vptr = &raw const DEBUG_SCOPE_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEBUG_SCOPE_ITERATOR_VTABLE);
         debug_scopes::ScopeIterator::construct(&raw mut (*this).iterator, isolate, frame_inspector);
         debug_scopes::ScopeIterator::advance_to_scope_number(&raw mut (*this).iterator, 0);
     }
@@ -135,7 +143,7 @@ impl DebugScopeIterator {
         function: DirectHandle<JSFunction>,
     ) {
         *(this as *mut ScopeIterator) = ScopeIterator::new();
-        (*this).base.vptr = &raw const DEBUG_SCOPE_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEBUG_SCOPE_ITERATOR_VTABLE);
         debug_scopes::ScopeIterator::construct_with_function(&raw mut (*this).iterator, isolate, function);
         debug_scopes::ScopeIterator::advance_to_scope_number(&raw mut (*this).iterator, 0);
     }
@@ -146,7 +154,7 @@ impl DebugScopeIterator {
         generator: Handle<JSGeneratorObject>,
     ) {
         *(this as *mut ScopeIterator) = ScopeIterator::new();
-        (*this).base.vptr = &raw const DEBUG_SCOPE_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEBUG_SCOPE_ITERATOR_VTABLE);
         debug_scopes::ScopeIterator::construct_with_generator(&raw mut (*this).iterator, isolate, generator);
         debug_scopes::ScopeIterator::advance_to_scope_number(&raw mut (*this).iterator, 0);
     }
@@ -159,7 +167,7 @@ impl DebugScopeIterator {
     }
 
     pub unsafe fn get_type(this: *mut Self) -> ScopeIteratorScopeType {
-        ScopeIteratorScopeType::scope_type(debug_scopes::ScopeIterator::type_(&raw const (*this).iterator) as u32)
+        ScopeIteratorScopeType::from_raw(debug_scopes::ScopeIterator::type_(&raw const (*this).iterator) as u32)
     }
 
     pub unsafe fn get_object(this: *mut Self) -> Local<Object> {

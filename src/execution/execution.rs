@@ -8,17 +8,15 @@ use crate::builtin_definitions::builtin;
 use crate::include::v8_isolate;
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_internal::{API_ABORT_SCRIPT_EXECUTION_CALLBACK_TAG, NULL_ADDRESS};
+use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::SideEffectType;
-use crate::include::v8_platform::PlatformVtable;
 use crate::include::v8_unwinder::StateTag;
 use crate::include::v8_value::Value;
-use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api::{Utils, to_c_data};
 use crate::src::base::logging::{check, unreachable, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::common::assert_scope::{AllowJavascriptExecution, DumpOnJavascriptExecution, ThrowOnJavascriptExecution};
@@ -34,7 +32,8 @@ use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::execution::simulator::{
-    GeneratedCodeFn, GeneratedCodeU32Usize, GeneratedCodeUsizeMicrotaskQueue, GeneratedCodeUsizeUsizeUsize,
+    GeneratedCode, GeneratedCodeFn, GeneratedCodeFn_2, GeneratedCodeFn_3, GeneratedCodeUsizeUsizeU32,
+    GeneratedCodeUsizeUsizeUsize,
 };
 use crate::src::execution::vm_state::VMState;
 use crate::src::flags::flags::V8_FLAGS;
@@ -67,6 +66,10 @@ use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::utils::utils::get_current_stack_position;
 use crate::src::wasm::wasm_constants::CWasmEntryParameters;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_internal::API_ABORT_SCRIPT_EXECUTION_CALLBACK_TAG;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -257,7 +260,7 @@ pub unsafe fn js_entry(
 }
 
 pub unsafe fn new_script_context(
-    mut isolate: *mut Isolate,
+    isolate: *mut Isolate,
     function: DirectHandle<JSFunction>,
     host_defined_options: DirectHandle<FixedArray>,
 ) -> MaybeDirectHandle<Context> {
@@ -280,11 +283,11 @@ pub unsafe fn new_script_context(
     }
     rt::object!(save = SaveAndSwitchContext::construct(isolate, JSFunction::context(function.arrow().arrow().arrow())));
     let sfi = JSFunction::shared(function.arrow().arrow().arrow());
-    let mut script = Handle::<Script>::with_object(
+    let script = Handle::<Script>::with_object(
         cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(sfi.arrow())),
         isolate,
     );
-    let mut scope_info = DirectHandle::<ScopeInfo>::with_object(SharedFunctionInfo::scope_info(sfi.arrow()), isolate);
+    let scope_info = DirectHandle::<ScopeInfo>::with_object(SharedFunctionInfo::scope_info(sfi.arrow()), isolate);
     // Make sure this is the first time we're running this function.
     check!(
         is_native_context_heap_object(JSFunction::context(function.arrow().arrow().arrow()).base),
@@ -308,17 +311,49 @@ pub unsafe fn new_script_context(
     // would be a disallowed redeclaration of a variable already present in
     // `script_context`. Reads `script_context`, so callers must keep it pointing
     // at the current table.
-    let has_lexical_clash = NewScriptContextClosure {
-        script_context: &raw mut script_context,
-        isolate: &raw mut isolate,
-        scope_info: &raw mut scope_info,
-        script: &raw mut script,
+    let has_lexical_clash = {
+        let script_context = &raw const script_context;
+        move |name: DirectHandle<String>, mode: VariableMode| -> bool {
+            let mut lookup = rt::room!(VariableLookupResult);
+            if !ScriptContextTable::lookup((*script_context).arrow().arrow(), name, &raw mut lookup) {
+                return false;
+            }
+            if !is_lexical_variable_mode(mode) && !is_lexical_variable_mode(lookup.mode) {
+                return false;
+            }
+            let context = DirectHandle::<Context>::with_object(
+                ScriptContextTable::get((*script_context).arrow().arrow(), lookup.context_index),
+                isolate,
+            );
+            // If we are trying to redeclare a REPL-mode let as a let, REPL-mode const
+            // as a const, REPL-mode using as a using and REPL-mode await using as an
+            // await using allow it.
+            if mode == lookup.mode
+                && is_lexical_variable_mode(mode)
+                && ScopeInfo::is_repl_mode_scope(scope_info.arrow().arrow().arrow())
+                && ScopeInfo::is_repl_mode_scope(Context::scope_info(context.arrow().arrow().arrow()).arrow())
+            {
+                return false;
+            }
+            // https://tc39.es/ecma262/#sec-globaldeclarationinstantiation:
+            // If envRec.has_lexical_declaration(name) is true, throw a syntax_error
+            // exception.
+            rt::local!(location = MessageLocation::construct_with_script(script, 0, 1));
+            Isolate::throw_at(
+                isolate,
+                DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_args_direct_handle(
+                    Isolate::factory(isolate),
+                    MessageTemplate::VarRedeclaration,
+                    name,
+                )),
+                location,
+            );
+            true
+        }
     };
     // Find name clashes.
-    let initial_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ScriptContextTable::length(
-        script_context.arrow().arrow(),
-        ACQUIRE_LOAD,
-    ));
+    let initial_length =
+        *SafeHeapObjectSize::value_move(&mut ScriptContextTable::length(script_context.arrow().arrow(), ACQUIRE_LOAD));
     let range = ScopeInfo::iterate_local_names(scope_info);
     let mut begin = LocalNamesRange::<DirectHandle<ScopeInfo>>::begin(&raw const range);
     let end = LocalNamesRange::<DirectHandle<ScopeInfo>>::end(&raw const range);
@@ -330,8 +365,7 @@ pub unsafe fn new_script_context(
             scope_info.arrow().arrow().arrow(),
             LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::index(name_it),
         );
-        if NewScriptContextClosure::call(&raw const has_lexical_clash, DirectHandle::<String>::from_handle(name), mode)
-        {
+        if has_lexical_clash(DirectHandle::<String>::from_handle(name), mode) {
             return MaybeDirectHandle::new();
         }
         if is_lexical_variable_mode(mode) {
@@ -352,7 +386,7 @@ pub unsafe fn new_script_context(
                 rt::local!(location = MessageLocation::construct_with_script(script, 0, 1));
                 Isolate::throw_at(
                     isolate,
-                    DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_args_string_handle(
+                    DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_args_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::VarRedeclaration,
                         name,
@@ -380,10 +414,8 @@ pub unsafe fn new_script_context(
     // name goes unnoticed there and ScriptContextTable::Add below would silently
     // add a duplicate. If an interceptor grew the table, re-check every name
     // against the now-final table, which contains all re-entrant additions.
-    if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ScriptContextTable::length(
-        script_context.arrow().arrow(),
-        ACQUIRE_LOAD,
-    )) != initial_length
+    if *SafeHeapObjectSize::value_move(&mut ScriptContextTable::length(script_context.arrow().arrow(), ACQUIRE_LOAD))
+        != initial_length
     {
         let range_2 = ScopeInfo::iterate_local_names(scope_info);
         let mut begin_2 = LocalNamesRange::<DirectHandle<ScopeInfo>>::begin(&raw const range_2);
@@ -398,11 +430,7 @@ pub unsafe fn new_script_context(
                 scope_info.arrow().arrow().arrow(),
                 LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::index(name_it),
             );
-            if NewScriptContextClosure::call(
-                &raw const has_lexical_clash,
-                DirectHandle::<String>::from_handle(name),
-                mode,
-            ) {
+            if has_lexical_clash(DirectHandle::<String>::from_handle(name), mode) {
                 return MaybeDirectHandle::new();
             }
             LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::inc(&raw mut begin_2);
@@ -426,56 +454,7 @@ pub unsafe fn new_script_context(
     MaybeDirectHandle::from_direct_handle(result)
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NewScriptContextClosure {
-    pub script_context: *mut Handle<ScriptContextTable>,
-    pub isolate: *mut *mut Isolate,
-    pub scope_info: *mut DirectHandle<ScopeInfo>,
-    pub script: *mut Handle<Script>,
-}
-
-impl NewScriptContextClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, name: DirectHandle<String>, mode: VariableMode) -> bool {
-        let mut lookup = rt::room!(VariableLookupResult);
-        if !ScriptContextTable::lookup((*(*this).script_context).arrow().arrow(), name, &raw mut lookup) {
-            return false;
-        }
-        if !is_lexical_variable_mode(mode) && !is_lexical_variable_mode(lookup.mode) {
-            return false;
-        }
-        let context = DirectHandle::<Context>::with_object(
-            ScriptContextTable::get((*(*this).script_context).arrow().arrow(), lookup.context_index),
-            *(*this).isolate,
-        );
-        // If we are trying to redeclare a REPL-mode let as a let, REPL-mode const
-        // as a const, REPL-mode using as a using and REPL-mode await using as an
-        // await using allow it.
-        if mode == lookup.mode
-            && is_lexical_variable_mode(mode)
-            && ScopeInfo::is_repl_mode_scope((*(*this).scope_info).arrow().arrow().arrow())
-            && ScopeInfo::is_repl_mode_scope(Context::scope_info(context.arrow().arrow().arrow()).arrow())
-        {
-            return false;
-        }
-        // https://tc39.es/ecma262/#sec-globaldeclarationinstantiation:
-        // If envRec.has_lexical_declaration(name) is true, throw a syntax_error
-        // exception.
-        rt::local!(location = MessageLocation::construct_with_script(*(*this).script, 0, 1));
-        Isolate::throw_at(
-            *(*this).isolate,
-            DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_args_string_direct_handle(
-                Isolate::factory(*(*this).isolate),
-                MessageTemplate::VarRedeclaration,
-                name,
-            )),
-            location,
-        );
-        true
-    }
-}
-
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> MaybeHandle<Object> {
     // Runtime code must be able to get the "current" isolate from TLS, and this
     // must equal the isolate we execute in.
@@ -559,8 +538,7 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
         return MaybeHandle::new();
     }
     if !DumpOnJavascriptExecution::is_allowed(isolate) {
-        let object = V8::get_current_platform();
-        ((**(object as *const *const PlatformVtable)).dump_without_crashing)(object);
+        Platform::dyn_dump_without_crashing(V8::get_current_platform());
         if (*params).is_construct {
             // TODO(crbug.com/576333024): Fix callers to handle empty return values
             // without a pending exception when DumpOnJavascriptExecution disallows
@@ -619,7 +597,7 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
     let value: TaggedObject = {
         // Save and restore context around invocation.
         rt::object!(save = SaveContext::construct(isolate));
-        if (*V8_FLAGS.p()).clear_exceptions_on_js_entry.to_bool() {
+        if V8_FLAGS.clear_exceptions_on_js_entry.to_bool() {
             Isolate::clear_exception(isolate);
         }
         if matches!((*params).execution_target, ExecutionTarget::Callable) {
@@ -627,18 +605,17 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             // {new_target}, {target}, {receiver}, return value: tagged pointers
             // {argv}: pointer to array of tagged pointers
             // clang-format on
-            let mut stub_entry =
-                GeneratedCodeFn::<GeneratedCodeUsizeUsizeUsize>::new(GeneratedCodeUsizeUsizeUsize::from_address(
-                    isolate,
-                    Code::instruction_start(code.arrow().arrow().arrow()),
-                ));
+            let mut stub_entry = GeneratedCodeFn_3::new(GeneratedCodeUsizeUsizeUsize::from_address_usize_usize_usize(
+                isolate,
+                Code::instruction_start(code.arrow().arrow().arrow()),
+            ));
             let orig_func = (*params).new_target.deref_object().base.ptr();
             let func = (*params).target.deref_object().base.ptr();
             let recv = (*params).receiver.deref_object().base.ptr();
             let argc = (*params).args.size() as i32;
             let argv = (*params).args.data() as *mut *mut usize;
             // Block the allocation of handles without explicit handle scopes.
-            TaggedObject::with_o(GeneratedCodeUsizeUsizeUsize::call(
+            TaggedObject::with_o(GeneratedCodeUsizeUsizeUsize::call_usize_usize_usize(
                 &raw mut stub_entry.base,
                 IsolateData::isolate_root(Isolate::isolate_data_mut(isolate)),
                 orig_func,
@@ -652,18 +629,15 @@ pub unsafe fn invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             // return value: tagged pointers
             // {microtask_queue}: pointer to a C++ object
             // clang-format on
-            let mut stub_entry = GeneratedCodeFn::<GeneratedCodeUsizeMicrotaskQueue>::new(
-                GeneratedCodeUsizeMicrotaskQueue::from_address(
-                    isolate,
-                    Code::instruction_start(code.arrow().arrow().arrow()),
-                ),
-            );
+            let mut stub_entry = GeneratedCodeFn::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::new(GeneratedCode::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::from_address_usize_usize_microtask_queue(isolate, Code::instruction_start(code.arrow().arrow().arrow())));
             // Block the allocation of handles without explicit handle scopes.
-            TaggedObject::with_o(GeneratedCodeUsizeMicrotaskQueue::call(
-                &raw mut stub_entry.base,
-                IsolateData::isolate_root(Isolate::isolate_data_mut(isolate)),
-                (*params).microtask_queue,
-            ))
+            TaggedObject::with_o(
+                GeneratedCode::<unsafe fn(usize, *mut MicrotaskQueue) -> usize>::call_usize_microtask_queue(
+                    &raw mut stub_entry.base,
+                    IsolateData::isolate_root(Isolate::isolate_data_mut(isolate)),
+                    (*params).microtask_queue,
+                ),
+            )
         }
     };
     // Update the pending exception flag and return the value.
@@ -842,7 +816,7 @@ impl Execution {
     ) {
         // Runtime code must be able to get the "current" isolate from TLS, and this
         // must equal the isolate we execute in.
-        let mut stub_entry = GeneratedCodeFn::<GeneratedCodeU32Usize>::new(GeneratedCodeU32Usize::from_address(
+        let mut stub_entry = GeneratedCodeFn_2::new(GeneratedCodeUsizeUsizeU32::from_address_usize_u32(
             isolate,
             Code::instruction_start(wrapper_code.arrow().arrow().arrow()),
         ));
@@ -855,14 +829,14 @@ impl Execution {
             *Isolate::js_entry_sp_address(isolate) = get_current_stack_position();
         }
         let mut stack_handler = rt::room!(StackHandlerMarker);
-        stack_handler.next = (*Isolate::thread_local_top(isolate)).handler;
+        stack_handler.next = (*Isolate::thread_local_top_mut(isolate)).handler;
         stack_handler.padding = 0;
-        (*Isolate::thread_local_top(isolate)).handler = &raw mut stack_handler as usize;
+        (*Isolate::thread_local_top_mut(isolate)).handler = &raw mut stack_handler as usize;
         const { assert!(CWasmEntryParameters::CodeEntry as i32 == 0) };
         const { assert!(CWasmEntryParameters::ObjectRef as i32 == 1) };
         const { assert!(CWasmEntryParameters::ArgumentsBuffer as i32 == 2) };
         const { assert!(CWasmEntryParameters::CEntryFp as i32 == 3) };
-        let result = GeneratedCodeU32Usize::call_sandboxed(
+        let result = GeneratedCodeUsizeUsizeU32::call_sandboxed_5(
             &raw mut stub_entry.base,
             wasm_call_target.value(),
             object_ref.deref_object().base.ptr(),
@@ -872,10 +846,16 @@ impl Execution {
         if result != NULL_ADDRESS {
             Isolate::set_exception(isolate, TaggedObject::with_o(result));
         }
-        (*Isolate::thread_local_top(isolate)).handler = stack_handler.next;
+        (*Isolate::thread_local_top_mut(isolate)).handler = stack_handler.next;
         if saved_js_entry_sp == NULL_ADDRESS {
             *Isolate::js_entry_sp_address(isolate) = saved_js_entry_sp;
         }
         *Isolate::c_entry_fp_address(isolate) = saved_c_entry_fp;
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/execution/execution.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

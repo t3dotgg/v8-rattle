@@ -4,24 +4,22 @@
 //
 // From src/compiler/turboshaft/typer.cc, src/compiler/turboshaft/typer.h
 
-use crate::experimental::redline::commands::minimize_command::Call;
-use crate::experimental::redline::core_::tunable;
 use crate::lib::math;
-use crate::lib::algorithm::{SortDispatch, Unique, unique};
+use crate::lib::algorithm::{CallWithContext, unique};
 use crate::lib::array::array;
-use crate::lib::functional::{function_114, function_17, function_18, function_3, function_4};
+use crate::lib::functional::{__policy_storage, function_3, function_4, function_5};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, distance, distance_4};
-use crate::lib::math::{Isnan, abs_f64, isfinite, isfinite_f64, isnan, isnan_f64, modf};
+use crate::lib::iterator::{__wrap_iter, distance, distance_2};
+use crate::lib::math::{abs_f64, isfinite, isfinite_f64, isnan, isnan_f64, modf};
 use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::ostream::basic_ostream;
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
+use crate::lib::ostream::ostream;
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
 use crate::lib::utility::pair;
-use crate::lib::vector::{VectorF32Allocator, VectorF64Allocator, vector};
-use crate::src::base::container_utils::{erase_if, sort};
-use crate::src::base::logging::{fatal, unreachable};
+use crate::lib::vector::vector;
+use crate::src::base::container_utils::{erase_if, erase_if_f32, sort};
+use crate::src::base::logging::{fatal, unreachable, v8_fatal};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::vector::{ConstVector, vector_of};
 use crate::src::compiler::turboshaft::index;
@@ -34,15 +32,17 @@ use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, RegisterRepresentation, RegisterRepresentationEnum, WordRepresentation, eq,
 };
 use crate::src::compiler::turboshaft::types::{
-    Any, FLOAT_TYPE_MAX_SET_SIZE, FloatType, FloatTypeSpecial, MAX_SET_SIZE, NAN_V_32, NAN_V_64, RangeFrom, RangeTo,
-    ResolutionMode, Set, SubKind_2, TupleType, Type, TypeKind, WordType, is_minus_zero_f32, is_minus_zero_f64,
-    next_larger, next_larger_u32, next_smaller_f32, next_smaller_f64, next_smaller_u32, print_type_kind,
+    FLOAT_TYPE_MAX_SET_SIZE, Float32Type, Float64Type, FloatType, FloatTypeSpecial, MAX_SET_SIZE, NAN_V_32, NAN_V_64,
+    RangeFrom, RangeTo, ResolutionMode, SubKind_2, TupleType, Type, TypeKind, Word32Type, Word64Type, WordType,
+    is_minus_zero_f32, is_minus_zero_f64, next_larger, next_larger_u32, next_smaller_f32, next_smaller_f64,
+    next_smaller_u32, print_type_kind,
 };
-use crate::src::copies::base::small_vector::INLINE_SIZE_16;
+use crate::src::copies::base::small_vector::{INLINE_SIZE_16, INLINE_SIZE_4};
 use crate::src::numbers::conversions::is_minus_zero;
 use crate::src::numbers::ieee754::pow;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::zone::zone::Zone;
+use crate::test_::unittests::compiler::turboshaft::turboshaft_typer_unittest::FromElements;
 use rt::offset_of;
 
 /// Returns the array's least element, ignoring NaN.
@@ -51,8 +51,8 @@ use rt::offset_of;
 pub unsafe fn array_min_f64(a: *const array<f64, 4>) -> f64 {
     let mut x: f64 = f64::INFINITY;
     for i in 0..4usize {
-        if !isnan_f64(*array::<f64, 4>::index_const(a, i)) {
-            x = rt::min(*array::<f64, 4>::index_const(a, i), x);
+        if !isnan_f64(*array::<f64, 4>::index(a, i)) {
+            x = rt::min(*array::<f64, 4>::index(a, i), x);
         }
     }
     // -0 -> 0
@@ -62,8 +62,8 @@ pub unsafe fn array_min_f64(a: *const array<f64, 4>) -> f64 {
 pub unsafe fn array_min_f32(a: *const array<f32, 4>) -> f32 {
     let mut x: f32 = f32::INFINITY;
     for i in 0..4usize {
-        if !isnan(*array::<f32, 4>::index_const(a, i)) {
-            x = rt::min(*array::<f32, 4>::index_const(a, i), x);
+        if !isnan(*array::<f32, 4>::index(a, i)) {
+            x = rt::min(*array::<f32, 4>::index(a, i), x);
         }
     }
     // -0 -> 0
@@ -76,8 +76,8 @@ pub unsafe fn array_min_f32(a: *const array<f32, 4>) -> f32 {
 pub unsafe fn array_max_f64(a: *const array<f64, 4>) -> f64 {
     let mut x: f64 = -f64::INFINITY;
     for i in 0..4usize {
-        if !isnan_f64(*array::<f64, 4>::index_const(a, i)) {
-            x = rt::max(*array::<f64, 4>::index_const(a, i), x);
+        if !isnan_f64(*array::<f64, 4>::index(a, i)) {
+            x = rt::max(*array::<f64, 4>::index(a, i), x);
         }
     }
     // -0 -> 0
@@ -87,8 +87,8 @@ pub unsafe fn array_max_f64(a: *const array<f64, 4>) -> f64 {
 pub unsafe fn array_max_f32(a: *const array<f32, 4>) -> f32 {
     let mut x: f32 = -f32::INFINITY;
     for i in 0..4usize {
-        if !isnan(*array::<f32, 4>::index_const(a, i)) {
-            x = rt::max(*array::<f32, 4>::index_const(a, i), x);
+        if !isnan(*array::<f32, 4>::index(a, i)) {
+            x = rt::max(*array::<f32, 4>::index(a, i), x);
         }
     }
     // -0 -> 0
@@ -105,18 +105,19 @@ impl WordOperationTyper<32> {
     pub const MAX: u32 = u32::MAX;
 
     #[inline]
-    pub unsafe fn from_elements(elements: *mut SmallVector<u32, 16>, zone: *mut Zone) -> WordType<32> {
+    pub unsafe fn from_elements(elements: *mut SmallVector<u32, 16>, zone: *mut Zone) -> Word32Type {
         sort::<SmallVector<u32, 16>, *mut u32>(elements);
-        let it = unique::<*mut u32>(<SmallVector<u32, 16>>::begin(elements), <SmallVector<u32, 16>>::end(elements));
+        let it =
+            unique::<*mut u32>(<SmallVector<u32, 16>>::begin_mut(elements), <SmallVector<u32, 16>>::end_mut(elements));
         <SmallVector<u32, 16>>::pop_back(
             elements,
-            distance::<*mut u32>(it, <SmallVector<u32, 16>>::end(elements)) as usize,
+            distance::<*mut u32>(it, <SmallVector<u32, 16>>::end_mut(elements)) as usize,
         );
         if <SmallVector<u32, 16>>::size(elements) <= MAX_SET_SIZE as usize {
-            return WordType::<32>::set::<u32, 16>(elements, zone);
+            return Word32Type::set::<u32, 16>(elements, zone);
         }
         let range = Self::make_range_vector(vector_of::<SmallVector<u32, 16>, u32>(elements).to_u32_vector());
-        let result = WordType::<32>::range_with_from(range.first, range.second, zone);
+        let result = Word32Type::range_with_from(range.first, range.second, zone);
         result
     }
 
@@ -158,21 +159,21 @@ impl WordOperationTyper<32> {
     pub unsafe fn is_wrapping_from(from: u32, to: u32) -> bool { from > to }
 
     #[inline]
-    pub unsafe fn add(lhs: *const WordType<32>, rhs: *const WordType<32>, zone: *mut Zone) -> WordType<32> {
-        if WordType::<32>::is_any(lhs) || WordType::<32>::is_any(rhs) {
-            return WordType::<32>::any();
+    pub unsafe fn add(lhs: *const Word32Type, rhs: *const Word32Type, zone: *mut Zone) -> Word32Type {
+        if Word32Type::is_any(lhs) || Word32Type::is_any(rhs) {
+            return Word32Type::any();
         }
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
-        if WordType::<32>::is_set(lhs) && WordType::<32>::is_set(rhs) {
-            rt::object!(SmallVector<u32, 16>, result_elements = <SmallVector<u32, 16>>::construct());
+        if Word32Type::is_set(lhs) && Word32Type::is_set(rhs) {
+            rt::object!(SmallVector<u32, 16>, result_elements = <SmallVector<u32, 16>>::construct::<{ INLINE_SIZE_16 }>());
             let mut i: i32 = 0;
-            while i < WordType::<32>::set_size(lhs) {
+            while i < Word32Type::set_size(lhs) {
                 let mut j: i32 = 0;
-                while j < WordType::<32>::set_size(rhs) {
+                while j < Word32Type::set_size(rhs) {
                     <SmallVector<u32, 16>>::push_back(
                         result_elements,
-                        WordType::<32>::set_element(lhs, i).wrapping_add(WordType::<32>::set_element(rhs, j)),
+                        Word32Type::set_element(lhs, i).wrapping_add(Word32Type::set_element(rhs, j)),
                     );
                     j += 1;
                 }
@@ -180,7 +181,7 @@ impl WordOperationTyper<32> {
             }
             return {
                 rt::temp!(t, SmallVector<u32, 16>);
-                <SmallVector<u32, 16>>::construct_move::<{ INLINE_SIZE_16 }, 0>(t.p(), result_elements);
+                <SmallVector<u32, 16>>::construct_move_small_vector_move::<{ INLINE_SIZE_16 }>(t.p(), result_elements);
                 Self::from_elements(t.live(), zone)
             };
         }
@@ -192,31 +193,27 @@ impl WordOperationTyper<32> {
         // =====> (lhs.to - lhs.from + 1) < max - rhs.to + rhs.from
         // =====> (lhs.to - lhs.from + 1) < max - (rhs.to - rhs.from)
         if Self::distance::<u32>(x).wrapping_add(1) < Self::MAX - Self::distance::<u32>(y) {
-            return WordType::<32>::range_with_from(
-                x.first.wrapping_add(y.first),
-                x.second.wrapping_add(y.second),
-                zone,
-            );
+            return Word32Type::range_with_from(x.first.wrapping_add(y.first), x.second.wrapping_add(y.second), zone);
         }
-        WordType::<32>::any()
+        Word32Type::any()
     }
 
     #[inline]
-    pub unsafe fn subtract(lhs: *const WordType<32>, rhs: *const WordType<32>, zone: *mut Zone) -> WordType<32> {
-        if WordType::<32>::is_any(lhs) || WordType::<32>::is_any(rhs) {
-            return WordType::<32>::any();
+    pub unsafe fn subtract(lhs: *const Word32Type, rhs: *const Word32Type, zone: *mut Zone) -> Word32Type {
+        if Word32Type::is_any(lhs) || Word32Type::is_any(rhs) {
+            return Word32Type::any();
         }
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
-        if WordType::<32>::is_set(lhs) && WordType::<32>::is_set(rhs) {
-            rt::object!(SmallVector<u32, 16>, result_elements = <SmallVector<u32, 16>>::construct());
+        if Word32Type::is_set(lhs) && Word32Type::is_set(rhs) {
+            rt::object!(SmallVector<u32, 16>, result_elements = <SmallVector<u32, 16>>::construct::<{ INLINE_SIZE_16 }>());
             let mut i: i32 = 0;
-            while i < WordType::<32>::set_size(lhs) {
+            while i < Word32Type::set_size(lhs) {
                 let mut j: i32 = 0;
-                while j < WordType::<32>::set_size(rhs) {
+                while j < Word32Type::set_size(rhs) {
                     <SmallVector<u32, 16>>::push_back(
                         result_elements,
-                        WordType::<32>::set_element(lhs, i).wrapping_sub(WordType::<32>::set_element(rhs, j)),
+                        Word32Type::set_element(lhs, i).wrapping_sub(Word32Type::set_element(rhs, j)),
                     );
                     j += 1;
                 }
@@ -224,7 +221,7 @@ impl WordOperationTyper<32> {
             }
             return {
                 rt::temp!(t, SmallVector<u32, 16>);
-                <SmallVector<u32, 16>>::construct_move::<{ INLINE_SIZE_16 }, 0>(t.p(), result_elements);
+                <SmallVector<u32, 16>>::construct_move_small_vector_move::<{ INLINE_SIZE_16 }>(t.p(), result_elements);
                 Self::from_elements(t.live(), zone)
             };
         }
@@ -237,7 +234,7 @@ impl WordOperationTyper<32> {
             // =====> (lhs.to - lhs.from + 1) < max - rhs.to + rhs.from
             // =====> (lhs.to - lhs.from + 1) < max - (rhs.to - rhs.from)
             if Self::distance::<u32>(x).wrapping_add(1) < Self::MAX - Self::distance::<u32>(y) {
-                return WordType::<32>::range_with_from(
+                return Word32Type::range_with_from(
                     x.first.wrapping_sub(y.second),
                     x.second.wrapping_sub(y.first),
                     zone,
@@ -245,47 +242,37 @@ impl WordOperationTyper<32> {
             }
         }
         // TODO(nicohartmann@): Improve the wrapping cases.
-        WordType::<32>::any()
+        Word32Type::any()
     }
 
     #[inline]
-    pub unsafe fn unsigned_less_than(
-        lhs: *const WordType<32>,
-        rhs: *const WordType<32>,
-        zone: *mut Zone,
-    ) -> WordType<32> {
-        let can_be_true = WordType::<32>::unsigned_min(lhs) < WordType::<32>::unsigned_max(rhs);
-        let can_be_false = WordType::<32>::unsigned_max(lhs) >= WordType::<32>::unsigned_min(rhs);
+    pub unsafe fn unsigned_less_than(lhs: *const Word32Type, rhs: *const Word32Type, zone: *mut Zone) -> Word32Type {
+        let can_be_true = Word32Type::unsigned_min(lhs) < Word32Type::unsigned_max(rhs);
+        let can_be_false = Word32Type::unsigned_max(lhs) >= Word32Type::unsigned_min(rhs);
         if !can_be_true {
-            return WordType::<32>::constant(0);
+            return Word32Type::constant(0);
         }
         if !can_be_false {
-            return WordType::<32>::constant(1);
+            return Word32Type::constant(1);
         }
-        WordType::<32>::set_initializer_list(
-            initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-            zone,
-        )
+        Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone)
     }
 
     #[inline]
     pub unsafe fn unsigned_less_than_or_equal(
-        lhs: *const WordType<32>,
-        rhs: *const WordType<32>,
+        lhs: *const Word32Type,
+        rhs: *const Word32Type,
         zone: *mut Zone,
-    ) -> WordType<32> {
-        let can_be_true = WordType::<32>::unsigned_min(lhs) <= WordType::<32>::unsigned_max(rhs);
-        let can_be_false = WordType::<32>::unsigned_max(lhs) > WordType::<32>::unsigned_min(rhs);
+    ) -> Word32Type {
+        let can_be_true = Word32Type::unsigned_min(lhs) <= Word32Type::unsigned_max(rhs);
+        let can_be_false = Word32Type::unsigned_max(lhs) > Word32Type::unsigned_min(rhs);
         if !can_be_true {
-            return WordType::<32>::constant(0);
+            return Word32Type::constant(0);
         }
         if !can_be_false {
-            return WordType::<32>::constant(1);
+            return Word32Type::constant(1);
         }
-        WordType::<32>::set_initializer_list(
-            initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-            zone,
-        )
+        Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone)
     }
 
     /// Computes the ranges to which the sides of the unsigned comparison (lhs <
@@ -293,28 +280,26 @@ impl WordOperationTyper<32> {
     /// true, we learn: lhs cannot be >= rhs.max and rhs cannot be <= lhs.min.
     #[inline]
     pub unsafe fn restriction_for_unsigned_less_than_true(
-        lhs: *const WordType<32>,
-        rhs: *const WordType<32>,
+        lhs: *const Word32Type,
+        rhs: *const Word32Type,
         zone: *mut Zone,
     ) -> pair<Type, Type> {
         rt::local!(restrict_lhs = Type::construct());
-        if WordType::<32>::unsigned_max(rhs) == 0 {
+        if Word32Type::unsigned_max(rhs) == 0 {
             // There is no value for lhs that could make (lhs < 0) true.
             *restrict_lhs = Type::none();
         } else {
-            *restrict_lhs =
-                WordType::<32>::range_with_from(0, next_smaller_u32(WordType::<32>::unsigned_max(rhs)), zone).base;
+            *restrict_lhs = Word32Type::range_with_from(0, next_smaller_u32(Word32Type::unsigned_max(rhs)), zone).base;
         }
         rt::local!(restrict_rhs = Type::construct());
-        if WordType::<32>::unsigned_min(lhs) == Self::MAX {
+        if Word32Type::unsigned_min(lhs) == Self::MAX {
             // There is no value for rhs that could make (max < rhs) true.
             *restrict_rhs = Type::none();
         } else {
             *restrict_rhs =
-                WordType::<32>::range_with_from(next_larger_u32(WordType::<32>::unsigned_min(lhs)), Self::MAX, zone)
-                    .base;
+                Word32Type::range_with_from(next_larger_u32(Word32Type::unsigned_min(lhs)), Self::MAX, zone).base;
         }
-        pair::with_u1_8(restrict_lhs, restrict_rhs)
+        pair::with_u1_6(restrict_lhs, restrict_rhs)
     }
 
     /// Computes the ranges to which the sides of the unsigned comparison (lhs <
@@ -322,13 +307,13 @@ impl WordOperationTyper<32> {
     /// false, we learn: lhs cannot be < rhs.min and rhs cannot be > lhs.max.
     #[inline]
     pub unsafe fn restriction_for_unsigned_less_than_false(
-        lhs: *const WordType<32>,
-        rhs: *const WordType<32>,
+        lhs: *const Word32Type,
+        rhs: *const Word32Type,
         zone: *mut Zone,
     ) -> pair<Type, Type> {
         pair::<Type, Type>::with_u1_word32_type(
-            &mut WordType::<32>::range_with_from(WordType::<32>::unsigned_min(rhs), Self::MAX, zone),
-            &mut WordType::<32>::range_with_from(0, WordType::<32>::unsigned_max(lhs), zone),
+            &mut Word32Type::range_with_from(Word32Type::unsigned_min(rhs), Self::MAX, zone),
+            &mut Word32Type::range_with_from(0, Word32Type::unsigned_max(lhs), zone),
         )
     }
 
@@ -337,13 +322,13 @@ impl WordOperationTyper<32> {
     /// true, we learn: lhs cannot be > rhs.max and rhs cannot be < lhs.min.
     #[inline]
     pub unsafe fn restriction_for_unsigned_less_than_or_equal_true(
-        lhs: *const WordType<32>,
-        rhs: *const WordType<32>,
+        lhs: *const Word32Type,
+        rhs: *const Word32Type,
         zone: *mut Zone,
     ) -> pair<Type, Type> {
         pair::<Type, Type>::with_u1_word32_type(
-            &mut WordType::<32>::range_with_from(0, WordType::<32>::unsigned_max(rhs), zone),
-            &mut WordType::<32>::range_with_from(WordType::<32>::unsigned_min(lhs), Self::MAX, zone),
+            &mut Word32Type::range_with_from(0, Word32Type::unsigned_max(rhs), zone),
+            &mut Word32Type::range_with_from(Word32Type::unsigned_min(lhs), Self::MAX, zone),
         )
     }
 
@@ -352,52 +337,50 @@ impl WordOperationTyper<32> {
     /// false, we learn: lhs cannot be <= rhs.min and rhs cannot be >= lhs.max.
     #[inline]
     pub unsafe fn restriction_for_unsigned_less_than_or_equal_false(
-        lhs: *const WordType<32>,
-        rhs: *const WordType<32>,
+        lhs: *const Word32Type,
+        rhs: *const Word32Type,
         zone: *mut Zone,
     ) -> pair<Type, Type> {
         rt::local!(restrict_lhs = Type::construct());
-        if WordType::<32>::unsigned_min(rhs) == Self::MAX {
+        if Word32Type::unsigned_min(rhs) == Self::MAX {
             // There is no value for lhs that could make (lhs <= max) false.
             *restrict_lhs = Type::none();
         } else {
             *restrict_lhs =
-                WordType::<32>::range_with_from(next_larger_u32(WordType::<32>::unsigned_min(rhs)), Self::MAX, zone)
-                    .base;
+                Word32Type::range_with_from(next_larger_u32(Word32Type::unsigned_min(rhs)), Self::MAX, zone).base;
         }
         rt::local!(restrict_rhs = Type::construct());
-        if WordType::<32>::unsigned_max(lhs) == 0 {
+        if Word32Type::unsigned_max(lhs) == 0 {
             // There is no value for rhs that could make (0 <= rhs) false.
             *restrict_rhs = Type::none();
         } else {
-            *restrict_rhs =
-                WordType::<32>::range_with_from(0, next_smaller_u32(WordType::<32>::unsigned_max(lhs)), zone).base;
+            *restrict_rhs = Word32Type::range_with_from(0, next_smaller_u32(Word32Type::unsigned_max(lhs)), zone).base;
         }
-        pair::with_u1_8(restrict_lhs, restrict_rhs)
+        pair::with_u1_6(restrict_lhs, restrict_rhs)
     }
 
     /// widen_maximal widens one of the boundary to the extreme immediately.
     #[inline]
     pub unsafe fn widen_maximal(
-        old_type: *const WordType<32>,
-        new_type: *const WordType<32>,
+        old_type: *const Word32Type,
+        new_type: *const Word32Type,
         zone: *mut Zone,
-    ) -> WordType<32> {
-        if WordType::<32>::is_any(new_type) {
+    ) -> Word32Type {
+        if Word32Type::is_any(new_type) {
             return *new_type;
         }
-        if WordType::<32>::is_wrapping(old_type) || WordType::<32>::is_wrapping(new_type) {
-            return WordType::<32>::any();
+        if Word32Type::is_wrapping(old_type) || Word32Type::is_wrapping(new_type) {
+            return Word32Type::any();
         }
-        let mut result_from = WordType::<32>::unsigned_min(new_type);
-        if result_from < WordType::<32>::unsigned_min(old_type) {
+        let mut result_from = Word32Type::unsigned_min(new_type);
+        if result_from < Word32Type::unsigned_min(old_type) {
             result_from = 0;
         }
-        let mut result_to = WordType::<32>::unsigned_max(new_type);
-        if result_to > WordType::<32>::unsigned_max(old_type) {
+        let mut result_to = Word32Type::unsigned_max(new_type);
+        if result_to > Word32Type::unsigned_max(old_type) {
             result_to = u32::MAX;
         }
-        WordType::<32>::range_with_from(result_from, result_to, zone)
+        Word32Type::range_with_from(result_from, result_to, zone)
     }
 }
 
@@ -405,19 +388,21 @@ impl WordOperationTyper<64> {
     pub const MAX: usize = usize::MAX;
 
     #[inline]
-    pub unsafe fn from_elements(elements: *mut SmallVector<usize, 16>, zone: *mut Zone) -> WordType<64> {
+    pub unsafe fn from_elements(elements: *mut SmallVector<usize, 16>, zone: *mut Zone) -> Word64Type {
         sort::<SmallVector<usize, 16>, *mut usize>(elements);
-        let it =
-            unique::<*mut usize>(<SmallVector<usize, 16>>::begin(elements), <SmallVector<usize, 16>>::end(elements));
+        let it = unique::<*mut usize>(
+            <SmallVector<usize, 16>>::begin_mut(elements),
+            <SmallVector<usize, 16>>::end_mut(elements),
+        );
         <SmallVector<usize, 16>>::pop_back(
             elements,
-            distance::<*mut usize>(it, <SmallVector<usize, 16>>::end(elements)) as usize,
+            distance::<*mut usize>(it, <SmallVector<usize, 16>>::end_mut(elements)) as usize,
         );
         if <SmallVector<usize, 16>>::size(elements) <= MAX_SET_SIZE as usize {
-            return WordType::<64>::set::<usize, 16>(elements, zone);
+            return Word64Type::set::<usize, 16>(elements, zone);
         }
         let range = Self::make_range_vector(vector_of::<SmallVector<usize, 16>, usize>(elements).to_usize_vector());
-        let result = WordType::<64>::range_with_from(range.first, range.second, zone);
+        let result = Word64Type::range_with_from(range.first, range.second, zone);
         result
     }
 
@@ -451,21 +436,21 @@ impl WordOperationTyper<64> {
     pub unsafe fn is_wrapping_from(from: usize, to: usize) -> bool { from > to }
 
     #[inline]
-    pub unsafe fn add(lhs: *const WordType<64>, rhs: *const WordType<64>, zone: *mut Zone) -> WordType<64> {
-        if WordType::<64>::is_any(lhs) || WordType::<64>::is_any(rhs) {
-            return WordType::<64>::any();
+    pub unsafe fn add(lhs: *const Word64Type, rhs: *const Word64Type, zone: *mut Zone) -> Word64Type {
+        if Word64Type::is_any(lhs) || Word64Type::is_any(rhs) {
+            return Word64Type::any();
         }
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
-        if WordType::<64>::is_set(lhs) && WordType::<64>::is_set(rhs) {
-            rt::object!(SmallVector<usize, 16>, result_elements = <SmallVector<usize, 16>>::construct());
+        if Word64Type::is_set(lhs) && Word64Type::is_set(rhs) {
+            rt::object!(SmallVector<usize, 16>, result_elements = <SmallVector<usize, 16>>::construct::<{ INLINE_SIZE_16 }>());
             let mut i: i32 = 0;
-            while i < WordType::<64>::set_size(lhs) {
+            while i < Word64Type::set_size(lhs) {
                 let mut j: i32 = 0;
-                while j < WordType::<64>::set_size(rhs) {
+                while j < Word64Type::set_size(rhs) {
                     <SmallVector<usize, 16>>::push_back(
                         result_elements,
-                        WordType::<64>::set_element(lhs, i).wrapping_add(WordType::<64>::set_element(rhs, j)),
+                        Word64Type::set_element(lhs, i).wrapping_add(Word64Type::set_element(rhs, j)),
                     );
                     j += 1;
                 }
@@ -473,7 +458,10 @@ impl WordOperationTyper<64> {
             }
             return {
                 rt::temp!(t, SmallVector<usize, 16>);
-                <SmallVector<usize, 16>>::construct_move::<{ INLINE_SIZE_16 }, 0>(t.p(), result_elements);
+                <SmallVector<usize, 16>>::construct_move_small_vector_move::<{ INLINE_SIZE_16 }>(
+                    t.p(),
+                    result_elements,
+                );
                 Self::from_elements(t.live(), zone)
             };
         }
@@ -485,31 +473,27 @@ impl WordOperationTyper<64> {
         // =====> (lhs.to - lhs.from + 1) < max - rhs.to + rhs.from
         // =====> (lhs.to - lhs.from + 1) < max - (rhs.to - rhs.from)
         if Self::distance::<usize>(x).wrapping_add(1) < Self::MAX - Self::distance::<usize>(y) {
-            return WordType::<64>::range_with_from(
-                x.first.wrapping_add(y.first),
-                x.second.wrapping_add(y.second),
-                zone,
-            );
+            return Word64Type::range_with_from(x.first.wrapping_add(y.first), x.second.wrapping_add(y.second), zone);
         }
-        WordType::<64>::any()
+        Word64Type::any()
     }
 
     #[inline]
-    pub unsafe fn subtract(lhs: *const WordType<64>, rhs: *const WordType<64>, zone: *mut Zone) -> WordType<64> {
-        if WordType::<64>::is_any(lhs) || WordType::<64>::is_any(rhs) {
-            return WordType::<64>::any();
+    pub unsafe fn subtract(lhs: *const Word64Type, rhs: *const Word64Type, zone: *mut Zone) -> Word64Type {
+        if Word64Type::is_any(lhs) || Word64Type::is_any(rhs) {
+            return Word64Type::any();
         }
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
-        if WordType::<64>::is_set(lhs) && WordType::<64>::is_set(rhs) {
-            rt::object!(SmallVector<usize, 16>, result_elements = <SmallVector<usize, 16>>::construct());
+        if Word64Type::is_set(lhs) && Word64Type::is_set(rhs) {
+            rt::object!(SmallVector<usize, 16>, result_elements = <SmallVector<usize, 16>>::construct::<{ INLINE_SIZE_16 }>());
             let mut i: i32 = 0;
-            while i < WordType::<64>::set_size(lhs) {
+            while i < Word64Type::set_size(lhs) {
                 let mut j: i32 = 0;
-                while j < WordType::<64>::set_size(rhs) {
+                while j < Word64Type::set_size(rhs) {
                     <SmallVector<usize, 16>>::push_back(
                         result_elements,
-                        WordType::<64>::set_element(lhs, i).wrapping_sub(WordType::<64>::set_element(rhs, j)),
+                        Word64Type::set_element(lhs, i).wrapping_sub(Word64Type::set_element(rhs, j)),
                     );
                     j += 1;
                 }
@@ -517,7 +501,10 @@ impl WordOperationTyper<64> {
             }
             return {
                 rt::temp!(t, SmallVector<usize, 16>);
-                <SmallVector<usize, 16>>::construct_move::<{ INLINE_SIZE_16 }, 0>(t.p(), result_elements);
+                <SmallVector<usize, 16>>::construct_move_small_vector_move::<{ INLINE_SIZE_16 }>(
+                    t.p(),
+                    result_elements,
+                );
                 Self::from_elements(t.live(), zone)
             };
         }
@@ -530,7 +517,7 @@ impl WordOperationTyper<64> {
             // =====> (lhs.to - lhs.from + 1) < max - rhs.to + rhs.from
             // =====> (lhs.to - lhs.from + 1) < max - (rhs.to - rhs.from)
             if Self::distance::<usize>(x).wrapping_add(1) < Self::MAX - Self::distance::<usize>(y) {
-                return WordType::<64>::range_with_from(
+                return Word64Type::range_with_from(
                     x.first.wrapping_sub(y.second),
                     x.second.wrapping_sub(y.first),
                     zone,
@@ -538,70 +525,60 @@ impl WordOperationTyper<64> {
             }
         }
         // TODO(nicohartmann@): Improve the wrapping cases.
-        WordType::<64>::any()
+        Word64Type::any()
     }
 
     #[inline]
-    pub unsafe fn unsigned_less_than(
-        lhs: *const WordType<64>,
-        rhs: *const WordType<64>,
-        zone: *mut Zone,
-    ) -> WordType<32> {
-        let can_be_true = WordType::<64>::unsigned_min(lhs) < WordType::<64>::unsigned_max(rhs);
-        let can_be_false = WordType::<64>::unsigned_max(lhs) >= WordType::<64>::unsigned_min(rhs);
+    pub unsafe fn unsigned_less_than(lhs: *const Word64Type, rhs: *const Word64Type, zone: *mut Zone) -> Word32Type {
+        let can_be_true = Word64Type::unsigned_min(lhs) < Word64Type::unsigned_max(rhs);
+        let can_be_false = Word64Type::unsigned_max(lhs) >= Word64Type::unsigned_min(rhs);
         if !can_be_true {
-            return WordType::<32>::constant(0);
+            return Word32Type::constant(0);
         }
         if !can_be_false {
-            return WordType::<32>::constant(1);
+            return Word32Type::constant(1);
         }
-        WordType::<32>::set_initializer_list(
-            initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-            zone,
-        )
+        Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone)
     }
 
     #[inline]
     pub unsafe fn unsigned_less_than_or_equal(
-        lhs: *const WordType<64>,
-        rhs: *const WordType<64>,
+        lhs: *const Word64Type,
+        rhs: *const Word64Type,
         zone: *mut Zone,
-    ) -> WordType<32> {
-        let can_be_true = WordType::<64>::unsigned_min(lhs) <= WordType::<64>::unsigned_max(rhs);
-        let can_be_false = WordType::<64>::unsigned_max(lhs) > WordType::<64>::unsigned_min(rhs);
+    ) -> Word32Type {
+        let can_be_true = Word64Type::unsigned_min(lhs) <= Word64Type::unsigned_max(rhs);
+        let can_be_false = Word64Type::unsigned_max(lhs) > Word64Type::unsigned_min(rhs);
         if !can_be_true {
-            return WordType::<32>::constant(0);
+            return Word32Type::constant(0);
         }
         if !can_be_false {
-            return WordType::<32>::constant(1);
+            return Word32Type::constant(1);
         }
-        WordType::<32>::set_initializer_list(
-            initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-            zone,
-        )
+        Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone)
     }
 
     #[inline]
     pub unsafe fn widen_maximal(
-        old_type: *const WordType<64>,
-        new_type: *const WordType<64>,
+        old_type: *const Word64Type,
+        new_type: *const Word64Type,
         zone: *mut Zone,
-    ) -> WordType<64> {
-        if WordType::<64>::is_any(new_type) {
+    ) -> Word64Type {
+        if Word64Type::is_any(new_type) {
             return *new_type;
         }
-        if WordType::<64>::is_wrapping(old_type) || WordType::<64>::is_wrapping(new_type) {
-            return WordType::<64>::any();
+        if Word64Type::is_wrapping(old_type) || Word64Type::is_wrapping(new_type) {
+            return Word64Type::any();
         }
-        let mut result_from = WordType::<64>::unsigned_min(new_type);
-        if result_from < WordType::<64>::unsigned_min(old_type) {
+        let mut result_from = Word64Type::unsigned_min(new_type);
+        if result_from < Word64Type::unsigned_min(old_type) {
             result_from = 0;
         }
-        let mut result_to = WordType::<64>::unsigned_max(new_type);
-        if result_to > WordType::<64>::unsigned_max(old_type) {
+        let mut result_to = Word64Type::unsigned_max(new_type);
+        if result_to > Word64Type::unsigned_max(old_type) {
             result_to = usize::MAX;
         }
-        WordType::<64>::range_with_from(result_from, result_to, zone)
+        Word64Type::range_with_from(result_from, result_to, zone)
     }
 }
 
@@ -635,69 +612,29 @@ impl<const BITS: usize> WordOperationTyper<BITS> {
     }
 }
 
-pub trait FromElements<T, const BITS: usize>: Sized {
-    unsafe fn from_elements(elements: *mut SmallVector<T, 16>, zone: *mut Zone) -> WordType<BITS>;
-}
-
-impl FromElements<u32, 32> for WordOperationTyper<32> {
-    #[inline(always)]
-    unsafe fn from_elements(elements: *mut SmallVector<u32, 16>, zone: *mut Zone) -> WordType<32> {
-        WordOperationTyper::<32>::from_elements(elements, zone)
-    }
-}
-
-impl FromElements<usize, 64> for WordOperationTyper<64> {
-    #[inline(always)]
-    unsafe fn from_elements(elements: *mut SmallVector<usize, 16>, zone: *mut Zone) -> WordType<64> {
-        WordOperationTyper::<64>::from_elements(elements, zone)
-    }
-}
+rt::forward!(WordOperationTyper<32> as FromElements<u32, 32>: from_elements(elements: *mut SmallVector<u32, 16>, zone: *mut Zone) -> Word32Type = WordOperationTyper::<32>::from_elements);
+rt::forward!(WordOperationTyper<64> as FromElements<usize, 64>: from_elements(elements: *mut SmallVector<usize, 16>, zone: *mut Zone) -> Word64Type = WordOperationTyper::<64>::from_elements);
 
 pub trait MakeRange<T>: Sized {
     unsafe fn make_range(elements: ConstVector<T>) -> pair<T, T>;
 }
 
-impl MakeRange<u32> for WordOperationTyper<32> {
-    #[inline(always)]
-    unsafe fn make_range(elements: ConstVector<u32>) -> pair<u32, u32> {
-        WordOperationTyper::<32>::make_range_vector(elements)
-    }
-}
-
-impl MakeRange<usize> for WordOperationTyper<64> {
-    #[inline(always)]
-    unsafe fn make_range(elements: ConstVector<usize>) -> pair<usize, usize> {
-        WordOperationTyper::<64>::make_range_vector(elements)
-    }
-}
+rt::forward!(WordOperationTyper<32> as MakeRange<u32>: make_range(elements: ConstVector<u32>) -> pair<u32, u32> = WordOperationTyper::<32>::make_range_vector);
+rt::forward!(WordOperationTyper<64> as MakeRange<usize>: make_range(elements: ConstVector<usize>) -> pair<usize, usize> = WordOperationTyper::<64>::make_range_vector);
 
 pub trait Distance<T>: Sized {
     unsafe fn distance(from: T, to: T) -> T;
 }
 
-impl Distance<u32> for WordOperationTyper<32> {
-    #[inline(always)]
-    unsafe fn distance(from: u32, to: u32) -> u32 { WordOperationTyper::<32>::distance_from(from, to) }
-}
-
-impl Distance<usize> for WordOperationTyper<64> {
-    #[inline(always)]
-    unsafe fn distance(from: usize, to: usize) -> usize { WordOperationTyper::<64>::distance_from(from, to) }
-}
+rt::forward!(WordOperationTyper<32> as Distance<u32>: distance(from: u32, to: u32) -> u32 = WordOperationTyper::<32>::distance_from);
+rt::forward!(WordOperationTyper<64> as Distance<usize>: distance(from: usize, to: usize) -> usize = WordOperationTyper::<64>::distance_from);
 
 pub trait IsWrapping<T>: Sized {
     unsafe fn is_wrapping(from: T, to: T) -> bool;
 }
 
-impl IsWrapping<u32> for WordOperationTyper<32> {
-    #[inline(always)]
-    unsafe fn is_wrapping(from: u32, to: u32) -> bool { WordOperationTyper::<32>::is_wrapping_from(from, to) }
-}
-
-impl IsWrapping<usize> for WordOperationTyper<64> {
-    #[inline(always)]
-    unsafe fn is_wrapping(from: usize, to: usize) -> bool { WordOperationTyper::<64>::is_wrapping_from(from, to) }
-}
+rt::forward!(WordOperationTyper<32> as IsWrapping<u32>: is_wrapping(from: u32, to: u32) -> bool = WordOperationTyper::<32>::is_wrapping_from);
+rt::forward!(WordOperationTyper<64> as IsWrapping<usize>: is_wrapping(from: usize, to: usize) -> bool = WordOperationTyper::<64>::is_wrapping_from);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -711,44 +648,72 @@ impl FloatOperationTyper<32> {
     pub const SET_THRESHOLD: i32 = FLOAT_TYPE_MAX_SET_SIZE;
 
     #[inline]
-    pub unsafe fn range(min: f32, max: f32, special_values: u32, zone: *mut Zone) -> FloatType<32> {
+    pub unsafe fn range(min: f32, max: f32, special_values: u32, zone: *mut Zone) -> Float32Type {
         if min == max {
-            return {
-                let mut t = rt::room!([f32; 1]);
-                rt::temp!(t_2, VectorF32Allocator);
-                VectorF32Allocator::construct_from_initializer_list(
-                    t_2.p(),
-                    initializer_list::<f32> {
-                        __begin: {
-                            t = [min + 0.0];
-                            &raw const t
-                        } as *const f32,
-                        __size: 1,
-                    },
-                );
-                Self::set::<f32, { FloatType::<32>::KIND as u8 }>(t_2.live(), special_values, zone)
-            };
+            return Self::set(
+                &mut rt::scoped(vector::<f32, allocator<f32>>::from_initializer_list(initializer_list::of(&[
+                    min + 0.0
+                ])))
+                .0,
+                special_values,
+                zone,
+            );
         }
-        FloatType::<32>::range_with_min_u32(min, max, special_values, zone)
+        Float32Type::range_with_min_u32(min, max, special_values, zone)
+    }
+
+    #[inline]
+    pub unsafe fn set(
+        elements: *mut vector<f32, allocator<f32>>,
+        mut special_values: u32,
+        zone: *mut Zone,
+    ) -> Float32Type {
+        if erase_if_f32(elements, |v: f32| isnan(v)) > 0 {
+            special_values |= FloatTypeSpecial::NaN as u32;
+        }
+        if erase_if_f32(elements, |v: f32| is_minus_zero(v as f64)) > 0 {
+            special_values |= FloatTypeSpecial::MinusZero as u32;
+        }
+        sort::<vector<f32, allocator<f32>>, __wrap_iter<*mut f32>>(elements);
+        vector::<f32, allocator<f32>>::erase_wrap_iter(
+            elements,
+            __wrap_iter::<*const f32>::from_ptr(unique::<__wrap_iter<*mut f32>>(
+                vector::<f32, allocator<f32>>::begin_mut(elements),
+                vector::<f32, allocator<f32>>::end_mut(elements),
+            )),
+            __wrap_iter::<*const f32>::from_ptr(vector::<f32, allocator<f32>>::end_mut(elements)),
+        );
+        if vector::<f32, allocator<f32>>::empty(elements) {
+            return Float32Type::only_special_values::<{ Float32Type::KIND as u8 }>(special_values);
+        }
+        if vector::<f32, allocator<f32>>::size(elements) > FLOAT_TYPE_MAX_SET_SIZE as usize {
+            return Self::range(
+                *vector::<f32, allocator<f32>>::front_mut(elements),
+                *vector::<f32, allocator<f32>>::back_mut(elements),
+                special_values,
+                zone,
+            );
+        }
+        Float32Type::set_u32::<f32>(elements, special_values, zone)
     }
 
     /// Check if the elements in the set are all integers. This ignores special
     /// values (NaN, -0)!
     #[inline]
-    pub unsafe fn is_integer_set(t: *const FloatType<32>) -> bool {
-        if !FloatType::<32>::is_set(t) {
+    pub unsafe fn is_integer_set(t: *const Float32Type) -> bool {
+        if !Float32Type::is_set(t) {
             return false;
         }
-        let size = FloatType::<32>::set_size(t);
+        let size = Float32Type::set_size(t);
         let mut unused_ipart = 0.0f32;
-        let min = FloatType::<32>::set_element(t, 0);
+        let min = Float32Type::set_element(t, 0);
         if modf(min, &raw mut unused_ipart) as f64 != 0.0 {
             return false;
         }
         if min == -Self::INF {
             return false;
         }
-        let max = FloatType::<32>::set_element(t, size.wrapping_sub(1));
+        let max = Float32Type::set_element(t, size.wrapping_sub(1));
         if modf(max, &raw mut unused_ipart) as f64 != 0.0 {
             return false;
         }
@@ -756,7 +721,7 @@ impl FloatOperationTyper<32> {
             return false;
         }
         for i in 1..size.wrapping_sub(1) {
-            if modf(FloatType::<32>::set_element(t, i), &raw mut unused_ipart) as f64 != 0.0 {
+            if modf(Float32Type::set_element(t, i), &raw mut unused_ipart) as f64 != 0.0 {
                 return false;
             }
         }
@@ -764,8 +729,8 @@ impl FloatOperationTyper<32> {
     }
 
     #[inline]
-    pub unsafe fn is_zeroish(l: *const FloatType<32>) -> bool {
-        FloatType::<32>::has_nan(l) || FloatType::<32>::has_minus_zero(l) || FloatType::<32>::contains(l, 0.0)
+    pub unsafe fn is_zeroish(l: *const Float32Type) -> bool {
+        Float32Type::has_nan(l) || Float32Type::has_minus_zero(l) || Float32Type::contains(l, 0.0)
     }
 
     /// Tries to construct the product of two sets where values are generated using
@@ -773,98 +738,106 @@ impl FloatOperationTyper<32> {
     /// because the result exceeds the maximal number of set elements).
     #[inline]
     pub unsafe fn product_set(
-        l: *const FloatType<32>,
-        r: *const FloatType<32>,
+        l: *const Float32Type,
+        r: *const Float32Type,
         mut special_values: u32,
         zone: *mut Zone,
-        combine: *mut function_18,
+        combine: *mut function_4<f32, f32, f32>,
     ) -> Type {
-        rt::scoped!(VectorF32Allocator, results = VectorF32Allocator::new());
-        let combine_with_left =
-            FloatOperationTyperProductSetClosure_3::<32, f32> { r, results: &raw mut results, combine };
+        rt::scoped!(vector<f32, allocator<f32>>, results = vector::<f32, allocator<f32>>::new());
+        let combine_with_left = {
+            let results = &raw mut results;
+            move |left: f32| {
+                let mut j: i32 = 0;
+                while j < Float32Type::set_size(r) {
+                    vector::<f32, allocator<f32>>::push_back_move(
+                        results,
+                        function_4::<f32, f32, f32>::call_2(combine, left, Float32Type::set_element(r, j)),
+                    );
+                    j += 1;
+                }
+                if Float32Type::has_minus_zero(r) {
+                    vector::<f32, allocator<f32>>::push_back_move(
+                        results,
+                        function_4::<f32, f32, f32>::call_2(combine, left, -0.0f64 as f32),
+                    );
+                }
+                if Float32Type::has_nan(r) {
+                    vector::<f32, allocator<f32>>::push_back_move(
+                        results,
+                        function_4::<f32, f32, f32>::call_2(combine, left, NAN_V_32),
+                    );
+                }
+            }
+        };
         let mut i: i32 = 0;
-        while i < FloatType::<32>::set_size(l) {
-            <FloatOperationTyperProductSetClosure_3<32>>::call(
-                &raw const combine_with_left,
-                FloatType::<32>::set_element(l, i),
-            );
+        while i < Float32Type::set_size(l) {
+            combine_with_left(Float32Type::set_element(l, i));
             i += 1;
         }
-        if FloatType::<32>::has_minus_zero(l) {
-            <FloatOperationTyperProductSetClosure_3<32>>::call(&raw const combine_with_left, -0.0f64 as f32);
+        if Float32Type::has_minus_zero(l) {
+            combine_with_left(-0.0f64 as f32);
         }
-        if FloatType::<32>::has_nan(l) {
-            <FloatOperationTyperProductSetClosure_3<32>>::call(&raw const combine_with_left, NAN_V_32);
+        if Float32Type::has_nan(l) {
+            combine_with_left(NAN_V_32);
         }
-        if erase_if::<f32, FloatOperationTyperProductSetClosure<32>>(
-            &raw mut results,
-            &FloatOperationTyperProductSetClosure::<32> { _empty: 0 },
-        ) > 0
-        {
+        if erase_if_f32(&raw mut results, |v: f32| isnan(v)) > 0 {
             special_values |= FloatTypeSpecial::NaN as u32;
         }
-        if erase_if::<f32, FloatOperationTyperProductSetClosure_2<32>>(
-            &raw mut results,
-            &FloatOperationTyperProductSetClosure_2::<32> { _empty: 0 },
-        ) > 0
-        {
+        if erase_if_f32(&raw mut results, |v: f32| is_minus_zero(v as f64)) > 0 {
             special_values |= FloatTypeSpecial::MinusZero as u32;
         }
-        sort::<VectorF32Allocator, __wrap_iter<*mut f32>>(&raw mut results);
+        sort::<vector<f32, allocator<f32>>, __wrap_iter<*mut f32>>(&raw mut results);
         let it = unique::<__wrap_iter<*mut f32>>(
-            VectorF32Allocator::begin(&raw mut results),
-            VectorF32Allocator::end(&raw mut results),
+            vector::<f32, allocator<f32>>::begin_mut(&raw mut results),
+            vector::<f32, allocator<f32>>::end_mut(&raw mut results),
         );
-        if distance_4::<__wrap_iter<*mut f32>, *mut f32>(VectorF32Allocator::begin(&raw mut results), it)
+        if distance_2::<__wrap_iter<*mut f32>, *mut f32>(vector::<f32, allocator<f32>>::begin_mut(&raw mut results), it)
             > Self::SET_THRESHOLD as isize
         {
             return Type::invalid();
         }
-        VectorF32Allocator::erase_wrap_iter(
+        vector::<f32, allocator<f32>>::erase_wrap_iter(
             &raw mut results,
             __wrap_iter::<*const f32>::from_ptr(it),
-            __wrap_iter::<*const f32>::from_ptr(VectorF32Allocator::end(&raw mut results)),
+            __wrap_iter::<*const f32>::from_ptr(vector::<f32, allocator<f32>>::end_mut(&raw mut results)),
         );
-        if VectorF32Allocator::empty(&raw const results) {
-            return FloatType::<32>::only_special_values::<{ FloatType::<32>::KIND as u8 }>(special_values).base;
+        if vector::<f32, allocator<f32>>::empty(&raw const results) {
+            return Float32Type::only_special_values::<{ Float32Type::KIND as u8 }>(special_values).base;
         }
-        Self::set::<f32, { FloatType::<32>::KIND as u8 }>(
-            &mut rt::scoped(VectorF32Allocator::new_move(&raw mut results)).0,
-            special_values,
-            zone,
-        )
-        .base
+        Self::set(&mut rt::scoped(vector::<f32, allocator<f32>>::new_move(&raw mut results)).0, special_values, zone)
+            .base
     }
 
     #[inline]
-    pub unsafe fn add(mut l: FloatType<32>, mut r: FloatType<32>, zone: *mut Zone) -> Type {
+    pub unsafe fn add(mut l: Float32Type, mut r: Float32Type, zone: *mut Zone) -> Type {
         // Addition can return NaN if either input can be NaN or we try to compute
         // the sum of two infinities of opposite sign.
-        if FloatType::<32>::is_only_nan(&raw const l) || FloatType::<32>::is_only_nan(&raw const r) {
-            return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+        if Float32Type::is_only_nan(&raw const l) || Float32Type::is_only_nan(&raw const r) {
+            return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<32>::has_nan(&raw const l) || FloatType::<32>::has_nan(&raw const r);
+        let maybe_nan = Float32Type::has_nan(&raw const l) || Float32Type::has_nan(&raw const r);
         // Addition can yield minus zero only if both inputs can be minus zero.
         let mut maybe_minuszero = true;
-        if FloatType::<32>::has_minus_zero(&raw const l) {
-            l = FloatType::<32>::least_upper_bound(&raw const l, &FloatType::<32>::constant(0.0), zone);
+        if Float32Type::has_minus_zero(&raw const l) {
+            l = Float32Type::least_upper_bound(&raw const l, &Float32Type::constant(0.0), zone);
         } else {
             maybe_minuszero = false;
         }
-        if FloatType::<32>::has_minus_zero(&raw const r) {
-            r = FloatType::<32>::least_upper_bound(&raw const r, &FloatType::<32>::constant(0.0), zone);
+        if Float32Type::has_minus_zero(&raw const r) {
+            r = Float32Type::least_upper_bound(&raw const r, &Float32Type::constant(0.0), zone);
         } else {
             maybe_minuszero = false;
         }
         let mut special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // If both sides are decently small sets, we produce the product set.
-        let combine = FloatOperationTyperAddClosure::<32> { _empty: 0 };
-        if FloatType::<32>::is_set(&raw const l) && FloatType::<32>::is_set(&raw const r) {
+        let combine = AddClosure::<32> { _empty: 0 };
+        if Float32Type::is_set(&raw const l) && Float32Type::is_set(&raw const r) {
             let result: Type = {
-                rt::temp!(t, function_18);
+                rt::temp!(t, function_4<f32, f32, f32>);
                 Self::product_set(&raw const l, &raw const r, special_values, zone, {
-                    function_18::construct::<FloatOperationTyperAddClosure<32>>(t.p(), combine);
+                    function_4::<f32, f32, f32>::construct::<AddClosure<32>>(t.p(), combine);
                     t.live()
                 })
             };
@@ -873,16 +846,16 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise just construct a range.
-        let pair { first: l_min, second: l_max } = FloatType::<32>::minmax(&raw const l);
-        let pair { first: r_min, second: r_max } = FloatType::<32>::minmax(&raw const r);
+        let pair { first: l_min, second: l_max } = Float32Type::minmax(&raw const l);
+        let pair { first: r_min, second: r_max } = Float32Type::minmax(&raw const r);
         let mut results = rt::room!(array<f32, 4>);
-        *array::<f32, 4>::index(&raw mut results, 0) = l_min + r_min;
-        *array::<f32, 4>::index(&raw mut results, 1) = l_min + r_max;
-        *array::<f32, 4>::index(&raw mut results, 2) = l_max + r_min;
-        *array::<f32, 4>::index(&raw mut results, 3) = l_max + r_max;
+        *array::<f32, 4>::index_mut(&raw mut results, 0) = l_min + r_min;
+        *array::<f32, 4>::index_mut(&raw mut results, 1) = l_min + r_max;
+        *array::<f32, 4>::index_mut(&raw mut results, 2) = l_max + r_min;
+        *array::<f32, 4>::index_mut(&raw mut results, 3) = l_max + r_max;
         let mut nans: i32 = 0;
         for i in 0..4i32 {
-            if isnan(*array::<f32, 4>::index(&raw mut results, i as usize)) {
+            if isnan(*array::<f32, 4>::index_mut(&raw mut results, i as usize)) {
                 nans = nans.wrapping_add(1);
             }
         }
@@ -890,7 +863,7 @@ impl FloatOperationTyper<32> {
             special_values |= FloatTypeSpecial::NaN as u32;
             if nans >= 4 {
                 // All combinations of inputs produce NaN.
-                return FloatType::<32>::only_special_values::<{ FloatType::<32>::KIND as u8 }>(special_values).base;
+                return Float32Type::only_special_values::<{ Float32Type::KIND as u8 }>(special_values).base;
             }
         }
         let result_min = array_min_f32(&raw const results);
@@ -899,32 +872,32 @@ impl FloatOperationTyper<32> {
     }
 
     #[inline]
-    pub unsafe fn subtract(mut l: FloatType<32>, mut r: FloatType<32>, zone: *mut Zone) -> Type {
+    pub unsafe fn subtract(mut l: Float32Type, mut r: Float32Type, zone: *mut Zone) -> Type {
         // Subtraction can return NaN if either input can be NaN or we try to
         // compute the sum of two infinities of opposite sign.
-        if FloatType::<32>::is_only_nan(&raw const l) || FloatType::<32>::is_only_nan(&raw const r) {
-            return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+        if Float32Type::is_only_nan(&raw const l) || Float32Type::is_only_nan(&raw const r) {
+            return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<32>::has_nan(&raw const l) || FloatType::<32>::has_nan(&raw const r);
+        let maybe_nan = Float32Type::has_nan(&raw const l) || Float32Type::has_nan(&raw const r);
         // Subtraction can yield minus zero if {lhs} can be minus zero and {rhs}
         // can be zero.
         let mut maybe_minuszero = false;
-        if FloatType::<32>::has_minus_zero(&raw const l) {
-            l = FloatType::<32>::least_upper_bound(&raw const l, &FloatType::<32>::constant(0.0), zone);
-            maybe_minuszero = FloatType::<32>::contains(&raw const r, 0.0);
+        if Float32Type::has_minus_zero(&raw const l) {
+            l = Float32Type::least_upper_bound(&raw const l, &Float32Type::constant(0.0), zone);
+            maybe_minuszero = Float32Type::contains(&raw const r, 0.0);
         }
-        if FloatType::<32>::has_minus_zero(&raw const r) {
-            r = FloatType::<32>::least_upper_bound(&raw const r, &FloatType::<32>::constant(0.0), zone);
+        if Float32Type::has_minus_zero(&raw const r) {
+            r = Float32Type::least_upper_bound(&raw const r, &Float32Type::constant(0.0), zone);
         }
         let mut special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // If both sides are decently small sets, we produce the product set.
         let combine = SubtractClosure::<32> { _empty: 0 };
-        if FloatType::<32>::is_set(&raw const l) && FloatType::<32>::is_set(&raw const r) {
+        if Float32Type::is_set(&raw const l) && Float32Type::is_set(&raw const r) {
             let result: Type = {
-                rt::temp!(t, function_18);
+                rt::temp!(t, function_4<f32, f32, f32>);
                 Self::product_set(&raw const l, &raw const r, special_values, zone, {
-                    function_18::construct::<SubtractClosure<32>>(t.p(), combine);
+                    function_4::<f32, f32, f32>::construct::<SubtractClosure<32>>(t.p(), combine);
                     t.live()
                 })
             };
@@ -933,16 +906,16 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise just construct a range.
-        let pair { first: l_min, second: l_max } = FloatType::<32>::minmax(&raw const l);
-        let pair { first: r_min, second: r_max } = FloatType::<32>::minmax(&raw const r);
+        let pair { first: l_min, second: l_max } = Float32Type::minmax(&raw const l);
+        let pair { first: r_min, second: r_max } = Float32Type::minmax(&raw const r);
         let mut results = rt::room!(array<f32, 4>);
-        *array::<f32, 4>::index(&raw mut results, 0) = l_min - r_min;
-        *array::<f32, 4>::index(&raw mut results, 1) = l_min - r_max;
-        *array::<f32, 4>::index(&raw mut results, 2) = l_max - r_min;
-        *array::<f32, 4>::index(&raw mut results, 3) = l_max - r_max;
+        *array::<f32, 4>::index_mut(&raw mut results, 0) = l_min - r_min;
+        *array::<f32, 4>::index_mut(&raw mut results, 1) = l_min - r_max;
+        *array::<f32, 4>::index_mut(&raw mut results, 2) = l_max - r_min;
+        *array::<f32, 4>::index_mut(&raw mut results, 3) = l_max - r_max;
         let mut nans: i32 = 0;
         for i in 0..4i32 {
-            if isnan(*array::<f32, 4>::index(&raw mut results, i as usize)) {
+            if isnan(*array::<f32, 4>::index_mut(&raw mut results, i as usize)) {
                 nans = nans.wrapping_add(1);
             }
         }
@@ -950,7 +923,7 @@ impl FloatOperationTyper<32> {
             special_values |= FloatTypeSpecial::NaN as u32;
             if nans >= 4 {
                 // All combinations of inputs produce NaN.
-                return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+                return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
             }
         }
         let result_min = array_min_f32(&raw const results);
@@ -959,41 +932,39 @@ impl FloatOperationTyper<32> {
     }
 
     #[inline]
-    pub unsafe fn multiply(mut l: FloatType<32>, mut r: FloatType<32>, zone: *mut Zone) -> Type {
+    pub unsafe fn multiply(mut l: Float32Type, mut r: Float32Type, zone: *mut Zone) -> Type {
         // Multiplication propagates NaN:
         //   NaN * x = NaN         (regardless of sign of x)
         //   0 * Infinity = NaN    (regardless of signs)
-        if FloatType::<32>::is_only_nan(&raw const l) || FloatType::<32>::is_only_nan(&raw const r) {
-            return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+        if Float32Type::is_only_nan(&raw const l) || Float32Type::is_only_nan(&raw const r) {
+            return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<32>::has_nan(&raw const l)
-            || FloatType::<32>::has_nan(&raw const r)
+        let maybe_nan = Float32Type::has_nan(&raw const l)
+            || Float32Type::has_nan(&raw const r)
             || (Self::is_zeroish(&raw const l)
-                && (FloatType::<32>::min(&raw const r) == -Self::INF
-                    || FloatType::<32>::max(&raw const r) == Self::INF))
+                && (Float32Type::min(&raw const r) == -Self::INF || Float32Type::max(&raw const r) == Self::INF))
             || (Self::is_zeroish(&raw const r)
-                && (FloatType::<32>::min(&raw const l) == -Self::INF
-                    || FloatType::<32>::max(&raw const r) == Self::INF));
+                && (Float32Type::min(&raw const l) == -Self::INF || Float32Type::max(&raw const r) == Self::INF));
         // Try to rule out -0.
-        let maybe_minuszero = FloatType::<32>::has_minus_zero(&raw const l)
-            || FloatType::<32>::has_minus_zero(&raw const r)
-            || (Self::is_zeroish(&raw const l) && (FloatType::<32>::min(&raw const r) as f64) < 0.0)
-            || (Self::is_zeroish(&raw const r) && (FloatType::<32>::min(&raw const l) as f64) < 0.0);
-        if FloatType::<32>::has_minus_zero(&raw const l) {
-            l = FloatType::<32>::least_upper_bound(&raw const l, &FloatType::<32>::constant(0.0), zone);
+        let maybe_minuszero = Float32Type::has_minus_zero(&raw const l)
+            || Float32Type::has_minus_zero(&raw const r)
+            || (Self::is_zeroish(&raw const l) && (Float32Type::min(&raw const r) as f64) < 0.0)
+            || (Self::is_zeroish(&raw const r) && (Float32Type::min(&raw const l) as f64) < 0.0);
+        if Float32Type::has_minus_zero(&raw const l) {
+            l = Float32Type::least_upper_bound(&raw const l, &Float32Type::constant(0.0), zone);
         }
-        if FloatType::<32>::has_minus_zero(&raw const r) {
-            r = FloatType::<32>::least_upper_bound(&raw const r, &FloatType::<32>::constant(0.0), zone);
+        if Float32Type::has_minus_zero(&raw const r) {
+            r = Float32Type::least_upper_bound(&raw const r, &Float32Type::constant(0.0), zone);
         }
         let mut special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // If both sides are decently small sets, we produce the product set.
         let combine = MultiplyClosure::<32> { _empty: 0 };
-        if FloatType::<32>::is_set(&raw const l) && FloatType::<32>::is_set(&raw const r) {
+        if Float32Type::is_set(&raw const l) && Float32Type::is_set(&raw const r) {
             let result: Type = {
-                rt::temp!(t, function_18);
+                rt::temp!(t, function_4<f32, f32, f32>);
                 Self::product_set(&raw const l, &raw const r, special_values, zone, {
-                    function_18::construct::<MultiplyClosure<32>>(t.p(), combine);
+                    function_4::<f32, f32, f32>::construct::<MultiplyClosure<32>>(t.p(), combine);
                     t.live()
                 })
             };
@@ -1002,16 +973,16 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise just construct a range.
-        let pair { first: l_min, second: l_max } = FloatType::<32>::minmax(&raw const l);
-        let pair { first: r_min, second: r_max } = FloatType::<32>::minmax(&raw const r);
+        let pair { first: l_min, second: l_max } = Float32Type::minmax(&raw const l);
+        let pair { first: r_min, second: r_max } = Float32Type::minmax(&raw const r);
         let mut results = rt::room!(array<f32, 4>);
-        *array::<f32, 4>::index(&raw mut results, 0) = l_min * r_min;
-        *array::<f32, 4>::index(&raw mut results, 1) = l_min * r_max;
-        *array::<f32, 4>::index(&raw mut results, 2) = l_max * r_min;
-        *array::<f32, 4>::index(&raw mut results, 3) = l_max * r_max;
+        *array::<f32, 4>::index_mut(&raw mut results, 0) = l_min * r_min;
+        *array::<f32, 4>::index_mut(&raw mut results, 1) = l_min * r_max;
+        *array::<f32, 4>::index_mut(&raw mut results, 2) = l_max * r_min;
+        *array::<f32, 4>::index_mut(&raw mut results, 3) = l_max * r_max;
         for i in 0..4i32 {
-            if isnan(*array::<f32, 4>::index(&raw mut results, i as usize)) {
-                return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            if isnan(*array::<f32, 4>::index_mut(&raw mut results, i as usize)) {
+                return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
             }
         }
         let mut result_min = array_min_f32(&raw const results);
@@ -1033,33 +1004,33 @@ impl FloatOperationTyper<32> {
     }
 
     #[inline]
-    pub unsafe fn divide(l: *const FloatType<32>, r: *const FloatType<32>, zone: *mut Zone) -> Type {
+    pub unsafe fn divide(l: *const Float32Type, r: *const Float32Type, zone: *mut Zone) -> Type {
         // Division is tricky, so all we do is try ruling out -0 and NaN.
-        if FloatType::<32>::is_only_nan(l) || FloatType::<32>::is_only_nan(r) {
-            return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+        if Float32Type::is_only_nan(l) || Float32Type::is_only_nan(r) {
+            return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
         }
         // If both sides are decently small sets, we produce the product set.
         let combine = DivideClosure::<32> { _empty: 0 };
-        if FloatType::<32>::is_set(l) && FloatType::<32>::is_set(r) {
+        if Float32Type::is_set(l) && Float32Type::is_set(r) {
             let result: Type = {
-                rt::temp!(t, function_18);
-                function_18::construct::<DivideClosure<32>>(t.p(), combine);
+                rt::temp!(t, function_4<f32, f32, f32>);
+                function_4::<f32, f32, f32>::construct::<DivideClosure<32>>(t.p(), combine);
                 Self::product_set(l, r, 0, zone, t.live())
             };
             if !Type::is_invalid(&raw const result) {
                 return result;
             }
         }
-        let pair { first: l_min, second: l_max } = FloatType::<32>::minmax(l);
-        let pair { first: r_min, second: r_max } = FloatType::<32>::minmax(r);
-        let maybe_nan = FloatType::<32>::has_nan(l)
+        let pair { first: l_min, second: l_max } = Float32Type::minmax(l);
+        let pair { first: r_min, second: r_max } = Float32Type::minmax(r);
+        let maybe_nan = Float32Type::has_nan(l)
             || Self::is_zeroish(r)
             || ((l_min == -Self::INF || l_max == Self::INF) && (r_min == -Self::INF || r_max == Self::INF));
         // Try to rule out -0.
         // -0 / r (r > 0)
         // 0 / r (r < 0)
         let mut maybe_minuszero =
-            (FloatType::<32>::has_minus_zero(l) && r_max > 0.0) || (FloatType::<32>::contains(l, 0.0) && r_min < 0.0);
+            (Float32Type::has_minus_zero(l) && r_max > 0.0) || (Float32Type::contains(l, 0.0) && r_min < 0.0);
         // if l can be negative and r can be positive, check if it can happen that
         // the division can produce a minus zero. by dividing a small negative
         // number by a large positive number.
@@ -1074,22 +1045,23 @@ impl FloatOperationTyper<32> {
         }
         let special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
-        let r_all_positive = r_min >= 0.0 && !FloatType::<32>::has_minus_zero(r);
+        let r_all_positive = r_min >= 0.0 && !Float32Type::has_minus_zero(r);
         let r_all_negative = r_max < 0.0;
         // If r doesn't span 0, we can try to compute a more precise type.
         if r_all_positive || r_all_negative {
             // If r does not contain 0 or -0, we can compute a range.
-            if r_min > 0.0 && !FloatType::<32>::has_minus_zero(r) {
+            if r_min > 0.0 && !Float32Type::has_minus_zero(r) {
                 let mut results = rt::room!(array<f32, 4>);
-                *array::<f32, 4>::index(&raw mut results, 0) = l_min / r_min;
-                *array::<f32, 4>::index(&raw mut results, 1) = l_min / r_max;
-                *array::<f32, 4>::index(&raw mut results, 2) = l_max / r_min;
-                *array::<f32, 4>::index(&raw mut results, 3) = l_max / r_max;
-                for res in
-                    rt::values(array::<f32, 4>::begin(&raw mut results).__i, array::<f32, 4>::end(&raw mut results).__i)
-                {
+                *array::<f32, 4>::index_mut(&raw mut results, 0) = l_min / r_min;
+                *array::<f32, 4>::index_mut(&raw mut results, 1) = l_min / r_max;
+                *array::<f32, 4>::index_mut(&raw mut results, 2) = l_max / r_min;
+                *array::<f32, 4>::index_mut(&raw mut results, 3) = l_max / r_max;
+                for res in rt::values(
+                    array::<f32, 4>::begin_mut(&raw mut results).__i,
+                    array::<f32, 4>::end_mut(&raw mut results).__i,
+                ) {
                     if isnan(res) {
-                        return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32)
+                        return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32)
                             .base;
                     }
                 }
@@ -1106,7 +1078,7 @@ impl FloatOperationTyper<32> {
                     // All values are positive.
                     return Self::range(0.0, Self::INF, special_values, zone).base;
                 }
-            } else if l_min >= 0.0 && !FloatType::<32>::has_minus_zero(l) {
+            } else if l_min >= 0.0 && !Float32Type::has_minus_zero(l) {
                 if r_all_positive {
                     // All values are positive.
                     return Self::range(0.0, Self::INF, special_values, zone).base;
@@ -1117,35 +1089,35 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise we give up on a precise type.
-        FloatType::<32>::any(special_values).base
+        Float32Type::any(special_values).base
     }
 
     #[inline]
-    pub unsafe fn modulus(mut l: FloatType<32>, mut r: FloatType<32>, zone: *mut Zone) -> Type {
+    pub unsafe fn modulus(mut l: Float32Type, mut r: Float32Type, zone: *mut Zone) -> Type {
         // Modulus can yield NaN if either {lhs} or {rhs} are NaN, or
         // {lhs} is not finite, or the {rhs} is a zero value.
-        if FloatType::<32>::is_only_nan(&raw const l) || FloatType::<32>::is_only_nan(&raw const r) {
-            return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+        if Float32Type::is_only_nan(&raw const l) || Float32Type::is_only_nan(&raw const r) {
+            return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<32>::has_nan(&raw const l)
+        let maybe_nan = Float32Type::has_nan(&raw const l)
             || Self::is_zeroish(&raw const r)
-            || FloatType::<32>::min(&raw const l) == -Self::INF
-            || FloatType::<32>::max(&raw const l) == Self::INF;
+            || Float32Type::min(&raw const l) == -Self::INF
+            || Float32Type::max(&raw const l) == Self::INF;
         // Deal with -0 inputs, only the signbit of {lhs} matters for the result.
-        let mut maybe_minuszero = FloatType::<32>::min(&raw const l) < 0.0;
-        if FloatType::<32>::has_minus_zero(&raw const l) {
+        let mut maybe_minuszero = Float32Type::min(&raw const l) < 0.0;
+        if Float32Type::has_minus_zero(&raw const l) {
             maybe_minuszero = true;
-            l = FloatType::<32>::least_upper_bound(&raw const l, &FloatType::<32>::constant(0.0), zone);
+            l = Float32Type::least_upper_bound(&raw const l, &Float32Type::constant(0.0), zone);
         }
-        if FloatType::<32>::has_minus_zero(&raw const r) {
-            r = FloatType::<32>::least_upper_bound(&raw const r, &FloatType::<32>::constant(0.0), zone);
+        if Float32Type::has_minus_zero(&raw const r) {
+            r = Float32Type::least_upper_bound(&raw const r, &Float32Type::constant(0.0), zone);
         }
         let special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // For integer inputs {l} and {r} we can infer a precise type.
         if Self::is_integer_set(&raw const l) && Self::is_integer_set(&raw const r) {
-            let pair { first: l_min, second: l_max } = FloatType::<32>::minmax(&raw const l);
-            let pair { first: r_min, second: r_max } = FloatType::<32>::minmax(&raw const r);
+            let pair { first: l_min, second: l_max } = Float32Type::minmax(&raw const l);
+            let pair { first: r_min, second: r_max } = Float32Type::minmax(&raw const r);
             // l % r is:
             // - never greater than abs(l)
             // - never greater than abs(r) - 1
@@ -1153,7 +1125,7 @@ impl FloatOperationTyper<32> {
             let mut r_abs: f32 = rt::max(math::abs(r_min), math::abs(r_max));
             // If rhs is 0, we can only produce NaN.
             if r_abs == 0.0 {
-                return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+                return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
             }
             r_abs -= 1.0;
             let abs: f32 = rt::min(l_abs, r_abs);
@@ -1171,54 +1143,46 @@ impl FloatOperationTyper<32> {
                 max = abs;
             }
             if min == max {
-                return {
-                    let mut t_4 = rt::room!([f32; 1]);
-                    rt::temp!(t_3, VectorF32Allocator);
-                    VectorF32Allocator::construct_from_initializer_list(
-                        t_3.p(),
-                        initializer_list::<f32> {
-                            __begin: {
-                                t_4 = [min];
-                                &raw const t_4
-                            } as *const f32,
-                            __size: 1,
-                        },
-                    );
-                    Self::set::<f32, { FloatType::<32>::KIND as u8 }>(t_3.live(), special_values, zone).base
-                };
+                return Self::set(
+                    &mut rt::scoped(vector::<f32, allocator<f32>>::from_initializer_list(initializer_list::of(&[min])))
+                        .0,
+                    special_values,
+                    zone,
+                )
+                .base;
             }
             return Self::range(min, max, special_values, zone).base;
         }
         // Otherwise, we give up.
-        FloatType::<32>::any(special_values).base
+        Float32Type::any(special_values).base
     }
 
     #[inline]
-    pub unsafe fn min(mut l: FloatType<32>, mut r: FloatType<32>, zone: *mut Zone) -> Type {
-        if FloatType::<32>::is_only_nan(&raw const l) || FloatType::<32>::is_only_nan(&raw const r) {
-            return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+    pub unsafe fn min(mut l: Float32Type, mut r: Float32Type, zone: *mut Zone) -> Type {
+        if Float32Type::is_only_nan(&raw const l) || Float32Type::is_only_nan(&raw const r) {
+            return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<32>::has_nan(&raw const l) || FloatType::<32>::has_nan(&raw const r);
+        let maybe_nan = Float32Type::has_nan(&raw const l) || Float32Type::has_nan(&raw const r);
         // In order to ensure monotonicity of the computation below, we additionally
         // pretend +0 is present (for simplicity on both sides).
         let mut maybe_minuszero = false;
-        if FloatType::<32>::has_minus_zero(&raw const l) && !((FloatType::<32>::max(&raw const r) as f64) < 0.0) {
+        if Float32Type::has_minus_zero(&raw const l) && !((Float32Type::max(&raw const r) as f64) < 0.0) {
             maybe_minuszero = true;
-            l = FloatType::<32>::least_upper_bound(&raw const l, &FloatType::<32>::constant(0.0), zone);
+            l = Float32Type::least_upper_bound(&raw const l, &Float32Type::constant(0.0), zone);
         }
-        if FloatType::<32>::has_minus_zero(&raw const r) && !((FloatType::<32>::max(&raw const l) as f64) < 0.0) {
+        if Float32Type::has_minus_zero(&raw const r) && !((Float32Type::max(&raw const l) as f64) < 0.0) {
             maybe_minuszero = true;
-            r = FloatType::<32>::least_upper_bound(&raw const r, &FloatType::<32>::constant(0.0), zone);
+            r = Float32Type::least_upper_bound(&raw const r, &Float32Type::constant(0.0), zone);
         }
         let special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // If both sides are decently small sets, we produce the product set.
         let combine = MinClosure::<32> { _empty: 0 };
-        if FloatType::<32>::is_set(&raw const l) && FloatType::<32>::is_set(&raw const r) {
+        if Float32Type::is_set(&raw const l) && Float32Type::is_set(&raw const r) {
             // TODO(nicohartmann@): There is a faster way to compute this set.
             let result: Type = {
-                rt::temp!(t, function_18);
-                function_18::construct::<MinClosure<32>>(t.p(), combine);
+                rt::temp!(t, function_4<f32, f32, f32>);
+                function_4::<f32, f32, f32>::construct::<MinClosure<32>>(t.p(), combine);
                 Self::product_set(&raw const l, &raw const r, special_values, zone, t.live())
             };
             if !Type::is_invalid(&raw const result) {
@@ -1226,39 +1190,39 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise just construct a range.
-        let pair { first: l_min, second: l_max } = FloatType::<32>::minmax(&raw const l);
-        let pair { first: r_min, second: r_max } = FloatType::<32>::minmax(&raw const r);
+        let pair { first: l_min, second: l_max } = Float32Type::minmax(&raw const l);
+        let pair { first: r_min, second: r_max } = Float32Type::minmax(&raw const r);
         let min: f32 = rt::min(l_min, r_min);
         let max: f32 = rt::min(l_max, r_max);
         Self::range(min, max, special_values, zone).base
     }
 
     #[inline]
-    pub unsafe fn max(mut l: FloatType<32>, mut r: FloatType<32>, zone: *mut Zone) -> Type {
-        if FloatType::<32>::is_only_nan(&raw const l) || FloatType::<32>::is_only_nan(&raw const r) {
-            return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+    pub unsafe fn max(mut l: Float32Type, mut r: Float32Type, zone: *mut Zone) -> Type {
+        if Float32Type::is_only_nan(&raw const l) || Float32Type::is_only_nan(&raw const r) {
+            return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<32>::has_nan(&raw const l) || FloatType::<32>::has_nan(&raw const r);
+        let maybe_nan = Float32Type::has_nan(&raw const l) || Float32Type::has_nan(&raw const r);
         // In order to ensure monotonicity of the computation below, we additionally
         // pretend +0 is present (for simplicity on both sides).
         let mut maybe_minuszero = false;
-        if FloatType::<32>::has_minus_zero(&raw const l) && !(FloatType::<32>::min(&raw const r) as f64 > 0.0) {
+        if Float32Type::has_minus_zero(&raw const l) && !(Float32Type::min(&raw const r) as f64 > 0.0) {
             maybe_minuszero = true;
-            l = FloatType::<32>::least_upper_bound(&raw const l, &FloatType::<32>::constant(0.0), zone);
+            l = Float32Type::least_upper_bound(&raw const l, &Float32Type::constant(0.0), zone);
         }
-        if FloatType::<32>::has_minus_zero(&raw const r) && !(FloatType::<32>::min(&raw const l) as f64 > 0.0) {
+        if Float32Type::has_minus_zero(&raw const r) && !(Float32Type::min(&raw const l) as f64 > 0.0) {
             maybe_minuszero = true;
-            r = FloatType::<32>::least_upper_bound(&raw const r, &FloatType::<32>::constant(0.0), zone);
+            r = Float32Type::least_upper_bound(&raw const r, &Float32Type::constant(0.0), zone);
         }
         let special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // If both sides are decently small sets, we produce the product set.
         let combine = MaxClosure::<32> { _empty: 0 };
-        if FloatType::<32>::is_set(&raw const l) && FloatType::<32>::is_set(&raw const r) {
+        if Float32Type::is_set(&raw const l) && Float32Type::is_set(&raw const r) {
             // TODO(nicohartmann@): There is a faster way to compute this set.
             let result: Type = {
-                rt::temp!(t, function_18);
-                function_18::construct::<MaxClosure<32>>(t.p(), combine);
+                rt::temp!(t, function_4<f32, f32, f32>);
+                function_4::<f32, f32, f32>::construct::<MaxClosure<32>>(t.p(), combine);
                 Self::product_set(&raw const l, &raw const r, special_values, zone, t.live())
             };
             if !Type::is_invalid(&raw const result) {
@@ -1266,61 +1230,61 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise just construct a range.
-        let pair { first: l_min, second: l_max } = FloatType::<32>::minmax(&raw const l);
-        let pair { first: r_min, second: r_max } = FloatType::<32>::minmax(&raw const r);
+        let pair { first: l_min, second: l_max } = Float32Type::minmax(&raw const l);
+        let pair { first: r_min, second: r_max } = Float32Type::minmax(&raw const r);
         let min: f32 = rt::max(l_min, r_min);
         let max: f32 = rt::max(l_max, r_max);
         Self::range(min, max, special_values, zone).base
     }
 
     #[inline]
-    pub unsafe fn power(l: *const FloatType<32>, r: *const FloatType<32>, zone: *mut Zone) -> Type {
+    pub unsafe fn power(l: *const Float32Type, r: *const Float32Type, zone: *mut Zone) -> Type {
         // x ** NaN => Nan.
-        if FloatType::<32>::is_only_nan(r) {
-            return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+        if Float32Type::is_only_nan(r) {
+            return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
         }
         // x ** +-0 => 1.
-        if FloatType::<32>::is_constant_with_value(r, 0.0) || FloatType::<32>::is_only_minus_zero(r) {
-            return FloatType::<32>::constant(1.0).base;
+        if Float32Type::is_constant_with_value(r, 0.0) || Float32Type::is_only_minus_zero(r) {
+            return Float32Type::constant(1.0).base;
         }
-        if FloatType::<32>::is_only_nan(l) {
+        if Float32Type::is_only_nan(l) {
             // NaN ** 0 => 1.
-            if FloatType::<32>::contains(r, 0.0) || FloatType::<32>::has_minus_zero(r) {
-                return FloatType::<32>::set_initializer_list(
-                    initializer_list::<f32> { __begin: &[1.0f32] as *const [f32; 1] as *const f32, __size: 1 },
+            if Float32Type::contains(r, 0.0) || Float32Type::has_minus_zero(r) {
+                return Float32Type::set_initializer_list(
+                    initializer_list::<f32>::of(&[1.0]),
                     FloatTypeSpecial::NaN as u32,
                     zone,
                 )
                 .base;
             }
             // NaN ** x => NaN (x != +-0).
-            return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+            return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
         }
-        let mut maybe_nan = FloatType::<32>::has_nan(l) || FloatType::<32>::has_nan(r);
+        let mut maybe_nan = Float32Type::has_nan(l) || Float32Type::has_nan(r);
         // +-1 ** +-Infinity => NaN.
-        if FloatType::<32>::contains(r, -Self::INF) || FloatType::<32>::contains(r, Self::INF) {
-            if FloatType::<32>::contains(l, 1.0) || FloatType::<32>::contains(l, -1.0) {
+        if Float32Type::contains(r, -Self::INF) || Float32Type::contains(r, Self::INF) {
+            if Float32Type::contains(l, 1.0) || Float32Type::contains(l, -1.0) {
                 maybe_nan = true;
             }
         }
         // a ** b produces NaN if a < 0 && b is fraction.
-        if (FloatType::<32>::min(l) as f64) < 0.0 && !Self::is_integer_set(r) {
+        if (Float32Type::min(l) as f64) < 0.0 && !Self::is_integer_set(r) {
             maybe_nan = true;
         }
         // Precise checks for when the result can be -0 is difficult, because of
         // large (negative) exponents. To be safe we add -0 whenever the left hand
         // side can be negative. We might refine this when necessary.
-        let maybe_minus_zero = (FloatType::<32>::min(l) as f64) < 0.0 || FloatType::<32>::has_minus_zero(l);
+        let maybe_minus_zero = (Float32Type::min(l) as f64) < 0.0 || Float32Type::has_minus_zero(l);
         let special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minus_zero { FloatTypeSpecial::MinusZero as u32 } else { 0 }
-            | FloatType::<32>::special_values(l);
+            | Float32Type::special_values(l);
         // If both sides are decently small sets, we produce the product set.
         // Use the same pow implementation as the runtime and constant folding.
         let combine = PowerClosure::<32> { _empty: 0 };
-        if FloatType::<32>::is_set(l) && FloatType::<32>::is_set(r) {
+        if Float32Type::is_set(l) && Float32Type::is_set(r) {
             let result: Type = {
-                rt::temp!(t, function_18);
-                function_18::construct::<PowerClosure<32>>(t.p(), combine);
+                rt::temp!(t, function_4<f32, f32, f32>);
+                function_4::<f32, f32, f32>::construct::<PowerClosure<32>>(t.p(), combine);
                 Self::product_set(l, r, special_values, zone, t.live())
             };
             if !Type::is_invalid(&raw const result) {
@@ -1328,83 +1292,73 @@ impl FloatOperationTyper<32> {
             }
         }
         // TODO(nicohartmann@): Maybe we can produce a more precise range here.
-        FloatType::<32>::any(special_values).base
+        Float32Type::any(special_values).base
     }
 
     #[inline]
-    pub unsafe fn less_than(lhs: *const FloatType<32>, rhs: *const FloatType<32>, zone: *mut Zone) -> Type {
+    pub unsafe fn less_than(lhs: *const Float32Type, rhs: *const Float32Type, zone: *mut Zone) -> Type {
         let mut can_be_true = false;
         let mut can_be_false = false;
-        if FloatType::<32>::is_only_special_values(lhs) {
-            if FloatType::<32>::has_minus_zero(lhs) {
-                can_be_true = !FloatType::<32>::is_only_special_values(rhs) && FloatType::<32>::max(rhs) as f64 > 0.0;
-                can_be_false = FloatType::<32>::min(rhs) as f64 <= 0.0;
+        if Float32Type::is_only_special_values(lhs) {
+            if Float32Type::has_minus_zero(lhs) {
+                can_be_true = !Float32Type::is_only_special_values(rhs) && Float32Type::max(rhs) as f64 > 0.0;
+                can_be_false = Float32Type::min(rhs) as f64 <= 0.0;
             }
-        } else if FloatType::<32>::is_only_special_values(rhs) {
-            if FloatType::<32>::has_minus_zero(rhs) {
-                can_be_true = (FloatType::<32>::min(lhs) as f64) < 0.0;
-                can_be_false = FloatType::<32>::max(lhs) as f64 >= 0.0;
+        } else if Float32Type::is_only_special_values(rhs) {
+            if Float32Type::has_minus_zero(rhs) {
+                can_be_true = (Float32Type::min(lhs) as f64) < 0.0;
+                can_be_false = Float32Type::max(lhs) as f64 >= 0.0;
             }
         } else {
             // Both sides have at least one non-special value. We don't have to treat
             // special values here, because nan has been taken care of already and
             // -0.0 is included in min/max.
-            can_be_true = FloatType::<32>::min(lhs) < FloatType::<32>::max(rhs);
-            can_be_false = FloatType::<32>::max(lhs) >= FloatType::<32>::min(rhs);
+            can_be_true = Float32Type::min(lhs) < Float32Type::max(rhs);
+            can_be_false = Float32Type::max(lhs) >= Float32Type::min(rhs);
         }
         // Consider NaN.
-        can_be_false = can_be_false || FloatType::<32>::has_nan(lhs) || FloatType::<32>::has_nan(rhs);
+        can_be_false = can_be_false || Float32Type::has_nan(lhs) || Float32Type::has_nan(rhs);
         if !can_be_true {
-            return WordType::<32>::constant(0).base;
+            return Word32Type::constant(0).base;
         }
         if !can_be_false {
-            return WordType::<32>::constant(1).base;
+            return Word32Type::constant(1).base;
         }
-        WordType::<32>::set_initializer_list(
-            initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-            zone,
-        )
-        .base
+        Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base
     }
 
     #[inline]
-    pub unsafe fn less_than_or_equal(lhs: *const FloatType<32>, rhs: *const FloatType<32>, zone: *mut Zone) -> Type {
+    pub unsafe fn less_than_or_equal(lhs: *const Float32Type, rhs: *const Float32Type, zone: *mut Zone) -> Type {
         let mut can_be_true = false;
         let mut can_be_false = false;
-        if FloatType::<32>::is_only_special_values(lhs) {
-            if FloatType::<32>::has_minus_zero(lhs) {
-                can_be_true = (!FloatType::<32>::is_only_special_values(rhs)
-                    && FloatType::<32>::max(rhs) as f64 >= 0.0)
-                    || FloatType::<32>::has_minus_zero(rhs);
-                can_be_false = (FloatType::<32>::min(rhs) as f64) < 0.0;
+        if Float32Type::is_only_special_values(lhs) {
+            if Float32Type::has_minus_zero(lhs) {
+                can_be_true = (!Float32Type::is_only_special_values(rhs) && Float32Type::max(rhs) as f64 >= 0.0)
+                    || Float32Type::has_minus_zero(rhs);
+                can_be_false = (Float32Type::min(rhs) as f64) < 0.0;
             }
-        } else if FloatType::<32>::is_only_special_values(rhs) {
-            if FloatType::<32>::has_minus_zero(rhs) {
-                can_be_true = (!FloatType::<32>::is_only_special_values(lhs)
-                    && FloatType::<32>::min(lhs) as f64 <= 0.0)
-                    || FloatType::<32>::has_minus_zero(lhs);
-                can_be_false = FloatType::<32>::max(lhs) as f64 > 0.0;
+        } else if Float32Type::is_only_special_values(rhs) {
+            if Float32Type::has_minus_zero(rhs) {
+                can_be_true = (!Float32Type::is_only_special_values(lhs) && Float32Type::min(lhs) as f64 <= 0.0)
+                    || Float32Type::has_minus_zero(lhs);
+                can_be_false = Float32Type::max(lhs) as f64 > 0.0;
             }
         } else {
             // Both sides have at least one non-special value. We don't have to treat
             // special values here, because nan has been taken care of already and
             // -0.0 is included in min/max.
-            can_be_true = can_be_true || FloatType::<32>::min(lhs) <= FloatType::<32>::max(rhs);
-            can_be_false = can_be_false || FloatType::<32>::max(lhs) > FloatType::<32>::min(rhs);
+            can_be_true = can_be_true || Float32Type::min(lhs) <= Float32Type::max(rhs);
+            can_be_false = can_be_false || Float32Type::max(lhs) > Float32Type::min(rhs);
         }
         // Consider NaN.
-        can_be_false = can_be_false || FloatType::<32>::has_nan(lhs) || FloatType::<32>::has_nan(rhs);
+        can_be_false = can_be_false || Float32Type::has_nan(lhs) || Float32Type::has_nan(rhs);
         if !can_be_true {
-            return WordType::<32>::constant(0).base;
+            return Word32Type::constant(0).base;
         }
         if !can_be_false {
-            return WordType::<32>::constant(1).base;
+            return Word32Type::constant(1).base;
         }
-        WordType::<32>::set_initializer_list(
-            initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-            zone,
-        )
-        .base
+        Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base
     }
 }
 
@@ -1414,42 +1368,70 @@ impl FloatOperationTyper<64> {
     pub const SET_THRESHOLD: i32 = FLOAT_TYPE_MAX_SET_SIZE;
 
     #[inline]
-    pub unsafe fn range(min: f64, max: f64, special_values: u32, zone: *mut Zone) -> FloatType<64> {
+    pub unsafe fn range(min: f64, max: f64, special_values: u32, zone: *mut Zone) -> Float64Type {
         if min == max {
-            return {
-                let mut t = rt::room!([f64; 1]);
-                rt::temp!(t_2, VectorF64Allocator);
-                VectorF64Allocator::construct_from_initializer_list(
-                    t_2.p(),
-                    initializer_list::<f64> {
-                        __begin: {
-                            t = [min + 0.0];
-                            &raw const t
-                        } as *const f64,
-                        __size: 1,
-                    },
-                );
-                Self::set::<f64, { FloatType::<64>::KIND as u8 }>(t_2.live(), special_values, zone)
-            };
+            return Self::set(
+                &mut rt::scoped(vector::<f64, allocator<f64>>::from_initializer_list(initializer_list::of(&[
+                    min + 0.0
+                ])))
+                .0,
+                special_values,
+                zone,
+            );
         }
-        FloatType::<64>::range_with_min_u32(min, max, special_values, zone)
+        Float64Type::range_with_min_u32(min, max, special_values, zone)
     }
 
     #[inline]
-    pub unsafe fn is_integer_set(t: *const FloatType<64>) -> bool {
-        if !FloatType::<64>::is_set(t) {
+    pub unsafe fn set(
+        elements: *mut vector<f64, allocator<f64>>,
+        mut special_values: u32,
+        zone: *mut Zone,
+    ) -> Float64Type {
+        if erase_if(elements, |v: f64| isnan_f64(v)) > 0 {
+            special_values |= FloatTypeSpecial::NaN as u32;
+        }
+        if erase_if(elements, |v: f64| is_minus_zero(v)) > 0 {
+            special_values |= FloatTypeSpecial::MinusZero as u32;
+        }
+        sort::<vector<f64, allocator<f64>>, __wrap_iter<*mut f64>>(elements);
+        vector::<f64, allocator<f64>>::erase_wrap_iter(
+            elements,
+            __wrap_iter::<*const f64>::from_ptr(unique::<__wrap_iter<*mut f64>>(
+                vector::<f64, allocator<f64>>::begin_mut(elements),
+                vector::<f64, allocator<f64>>::end_mut(elements),
+            )),
+            __wrap_iter::<*const f64>::from_ptr(vector::<f64, allocator<f64>>::end_mut(elements)),
+        );
+        if vector::<f64, allocator<f64>>::empty(elements) {
+            return Float64Type::only_special_values::<{ Float64Type::KIND as u8 }>(special_values);
+        }
+        if vector::<f64, allocator<f64>>::size(elements) > FLOAT_TYPE_MAX_SET_SIZE as usize {
+            return Self::range(
+                *vector::<f64, allocator<f64>>::front_mut(elements),
+                *vector::<f64, allocator<f64>>::back_mut(elements),
+                special_values,
+                zone,
+            );
+        }
+        Float64Type::set_u32::<f64>(elements, special_values, zone)
+    }
+
+    #[inline]
+    pub unsafe fn is_integer_set(t: *const Float64Type) -> bool {
+        if !Float64Type::is_set(t) {
             return false;
         }
-        let size = FloatType::<64>::set_size(t);
+        let size = Float64Type::set_size(t);
         let mut unused_ipart = 0.0f64;
-        let min = FloatType::<64>::set_element(t, 0);
+        let min = Float64Type::set_element(t, 0);
         if rt::math::modf(min, &raw mut unused_ipart) != 0.0 {
             return false;
         }
         if min == -Self::INF {
             return false;
         }
-        let max = FloatType::<64>::set_element(t, size.wrapping_sub(1));
+        let max = Float64Type::set_element(t, size.wrapping_sub(1));
         if rt::math::modf(max, &raw mut unused_ipart) != 0.0 {
             return false;
         }
@@ -1457,7 +1439,7 @@ impl FloatOperationTyper<64> {
             return false;
         }
         for i in 1..size.wrapping_sub(1) {
-            if rt::math::modf(FloatType::<64>::set_element(t, i), &raw mut unused_ipart) != 0.0 {
+            if rt::math::modf(Float64Type::set_element(t, i), &raw mut unused_ipart) != 0.0 {
                 return false;
             }
         }
@@ -1465,104 +1447,112 @@ impl FloatOperationTyper<64> {
     }
 
     #[inline]
-    pub unsafe fn is_zeroish(l: *const FloatType<64>) -> bool {
-        FloatType::<64>::has_nan(l) || FloatType::<64>::has_minus_zero(l) || FloatType::<64>::contains(l, 0.0)
+    pub unsafe fn is_zeroish(l: *const Float64Type) -> bool {
+        Float64Type::has_nan(l) || Float64Type::has_minus_zero(l) || Float64Type::contains(l, 0.0)
     }
 
     #[inline]
     pub unsafe fn product_set(
-        l: *const FloatType<64>,
-        r: *const FloatType<64>,
+        l: *const Float64Type,
+        r: *const Float64Type,
         mut special_values: u32,
         zone: *mut Zone,
-        combine: *mut function_17,
+        combine: *mut function_4<f64, f64, f64>,
     ) -> Type {
-        rt::scoped!(VectorF64Allocator, results = VectorF64Allocator::new());
-        let combine_with_left =
-            FloatOperationTyperProductSetClosure_3::<64, f64> { r, results: &raw mut results, combine };
+        rt::scoped!(vector<f64, allocator<f64>>, results = vector::<f64, allocator<f64>>::new());
+        let combine_with_left = {
+            let results = &raw mut results;
+            move |left: f64| {
+                let mut j: i32 = 0;
+                while j < Float64Type::set_size(r) {
+                    vector::<f64, allocator<f64>>::push_back_move(
+                        results,
+                        function_4::<f64, f64, f64>::call_2(combine, left, Float64Type::set_element(r, j)),
+                    );
+                    j += 1;
+                }
+                if Float64Type::has_minus_zero(r) {
+                    vector::<f64, allocator<f64>>::push_back_move(
+                        results,
+                        function_4::<f64, f64, f64>::call_2(combine, left, -0.0),
+                    );
+                }
+                if Float64Type::has_nan(r) {
+                    vector::<f64, allocator<f64>>::push_back_move(
+                        results,
+                        function_4::<f64, f64, f64>::call_2(combine, left, NAN_V_64),
+                    );
+                }
+            }
+        };
         let mut i: i32 = 0;
-        while i < FloatType::<64>::set_size(l) {
-            FloatOperationTyperProductSetClosure_3::<64, f64>::call(
-                &raw const combine_with_left,
-                FloatType::<64>::set_element(l, i),
-            );
+        while i < Float64Type::set_size(l) {
+            combine_with_left(Float64Type::set_element(l, i));
             i += 1;
         }
-        if FloatType::<64>::has_minus_zero(l) {
-            FloatOperationTyperProductSetClosure_3::<64, f64>::call(&raw const combine_with_left, -0.0);
+        if Float64Type::has_minus_zero(l) {
+            combine_with_left(-0.0);
         }
-        if FloatType::<64>::has_nan(l) {
-            FloatOperationTyperProductSetClosure_3::<64, f64>::call(&raw const combine_with_left, NAN_V_64);
+        if Float64Type::has_nan(l) {
+            combine_with_left(NAN_V_64);
         }
-        if erase_if::<f64, FloatOperationTyperProductSetClosure<64>>(
-            &raw mut results,
-            &FloatOperationTyperProductSetClosure::<64> { _empty: 0 },
-        ) > 0
-        {
+        if erase_if(&raw mut results, |v: f64| isnan_f64(v)) > 0 {
             special_values |= FloatTypeSpecial::NaN as u32;
         }
-        if erase_if::<f64, FloatOperationTyperProductSetClosure_2<64>>(
-            &raw mut results,
-            &FloatOperationTyperProductSetClosure_2::<64> { _empty: 0 },
-        ) > 0
-        {
+        if erase_if(&raw mut results, |v: f64| is_minus_zero(v)) > 0 {
             special_values |= FloatTypeSpecial::MinusZero as u32;
         }
-        sort::<VectorF64Allocator, __wrap_iter<*mut f64>>(&raw mut results);
+        sort::<vector<f64, allocator<f64>>, __wrap_iter<*mut f64>>(&raw mut results);
         let it = unique::<__wrap_iter<*mut f64>>(
-            VectorF64Allocator::begin(&raw mut results),
-            VectorF64Allocator::end(&raw mut results),
+            vector::<f64, allocator<f64>>::begin_mut(&raw mut results),
+            vector::<f64, allocator<f64>>::end_mut(&raw mut results),
         );
-        if distance_4::<__wrap_iter<*mut f64>, *mut f64>(VectorF64Allocator::begin(&raw mut results), it)
+        if distance_2::<__wrap_iter<*mut f64>, *mut f64>(vector::<f64, allocator<f64>>::begin_mut(&raw mut results), it)
             > Self::SET_THRESHOLD as isize
         {
             return Type::invalid();
         }
-        VectorF64Allocator::erase_wrap_iter(
+        vector::<f64, allocator<f64>>::erase_wrap_iter(
             &raw mut results,
             __wrap_iter::<*const f64>::from_ptr(it),
-            __wrap_iter::<*const f64>::from_ptr(VectorF64Allocator::end(&raw mut results)),
+            __wrap_iter::<*const f64>::from_ptr(vector::<f64, allocator<f64>>::end_mut(&raw mut results)),
         );
-        if VectorF64Allocator::empty(&raw const results) {
-            return FloatType::<64>::only_special_values::<{ FloatType::<64>::KIND as u8 }>(special_values).base;
+        if vector::<f64, allocator<f64>>::empty(&raw const results) {
+            return Float64Type::only_special_values::<{ Float64Type::KIND as u8 }>(special_values).base;
         }
-        Self::set::<f64, { FloatType::<64>::KIND as u8 }>(
-            &mut rt::scoped(VectorF64Allocator::new_move(&raw mut results)).0,
-            special_values,
-            zone,
-        )
-        .base
+        Self::set(&mut rt::scoped(vector::<f64, allocator<f64>>::new_move(&raw mut results)).0, special_values, zone)
+            .base
     }
 
     #[inline]
-    pub unsafe fn add(mut l: FloatType<64>, mut r: FloatType<64>, zone: *mut Zone) -> Type {
+    pub unsafe fn add(mut l: Float64Type, mut r: Float64Type, zone: *mut Zone) -> Type {
         // Addition can return NaN if either input can be NaN or we try to compute
         // the sum of two infinities of opposite sign.
-        if FloatType::<64>::is_only_nan(&raw const l) || FloatType::<64>::is_only_nan(&raw const r) {
-            return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+        if Float64Type::is_only_nan(&raw const l) || Float64Type::is_only_nan(&raw const r) {
+            return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<64>::has_nan(&raw const l) || FloatType::<64>::has_nan(&raw const r);
+        let maybe_nan = Float64Type::has_nan(&raw const l) || Float64Type::has_nan(&raw const r);
         // Addition can yield minus zero only if both inputs can be minus zero.
         let mut maybe_minuszero = true;
-        if FloatType::<64>::has_minus_zero(&raw const l) {
-            l = FloatType::<64>::least_upper_bound(&raw const l, &FloatType::<64>::constant(0.0), zone);
+        if Float64Type::has_minus_zero(&raw const l) {
+            l = Float64Type::least_upper_bound(&raw const l, &Float64Type::constant(0.0), zone);
         } else {
             maybe_minuszero = false;
         }
-        if FloatType::<64>::has_minus_zero(&raw const r) {
-            r = FloatType::<64>::least_upper_bound(&raw const r, &FloatType::<64>::constant(0.0), zone);
+        if Float64Type::has_minus_zero(&raw const r) {
+            r = Float64Type::least_upper_bound(&raw const r, &Float64Type::constant(0.0), zone);
         } else {
             maybe_minuszero = false;
         }
         let mut special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // If both sides are decently small sets, we produce the product set.
-        let combine = FloatOperationTyperAddClosure::<64> { _empty: 0 };
-        if FloatType::<64>::is_set(&raw const l) && FloatType::<64>::is_set(&raw const r) {
+        let combine = AddClosure::<64> { _empty: 0 };
+        if Float64Type::is_set(&raw const l) && Float64Type::is_set(&raw const r) {
             let result: Type = {
-                rt::temp!(t, function_17);
+                rt::temp!(t, function_4<f64, f64, f64>);
                 Self::product_set(&raw const l, &raw const r, special_values, zone, {
-                    function_17::construct::<FloatOperationTyperAddClosure<64>>(t.p(), combine);
+                    function_4::<f64, f64, f64>::construct::<AddClosure<64>>(t.p(), combine);
                     t.live()
                 })
             };
@@ -1571,16 +1561,16 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise just construct a range.
-        let pair { first: l_min, second: l_max } = FloatType::<64>::minmax(&raw const l);
-        let pair { first: r_min, second: r_max } = FloatType::<64>::minmax(&raw const r);
+        let pair { first: l_min, second: l_max } = Float64Type::minmax(&raw const l);
+        let pair { first: r_min, second: r_max } = Float64Type::minmax(&raw const r);
         let mut results = rt::room!(array<f64, 4>);
-        *array::<f64, 4>::index(&raw mut results, 0) = l_min + r_min;
-        *array::<f64, 4>::index(&raw mut results, 1) = l_min + r_max;
-        *array::<f64, 4>::index(&raw mut results, 2) = l_max + r_min;
-        *array::<f64, 4>::index(&raw mut results, 3) = l_max + r_max;
+        *array::<f64, 4>::index_mut(&raw mut results, 0) = l_min + r_min;
+        *array::<f64, 4>::index_mut(&raw mut results, 1) = l_min + r_max;
+        *array::<f64, 4>::index_mut(&raw mut results, 2) = l_max + r_min;
+        *array::<f64, 4>::index_mut(&raw mut results, 3) = l_max + r_max;
         let mut nans: i32 = 0;
         for i in 0..4i32 {
-            if isnan_f64(*array::<f64, 4>::index(&raw mut results, i as usize)) {
+            if isnan_f64(*array::<f64, 4>::index_mut(&raw mut results, i as usize)) {
                 nans = nans.wrapping_add(1);
             }
         }
@@ -1588,7 +1578,7 @@ impl FloatOperationTyper<64> {
             special_values |= FloatTypeSpecial::NaN as u32;
             if nans >= 4 {
                 // All combinations of inputs produce NaN.
-                return FloatType::<64>::only_special_values::<{ FloatType::<64>::KIND as u8 }>(special_values).base;
+                return Float64Type::only_special_values::<{ Float64Type::KIND as u8 }>(special_values).base;
             }
         }
         let result_min = array_min_f64(&raw const results);
@@ -1597,32 +1587,32 @@ impl FloatOperationTyper<64> {
     }
 
     #[inline]
-    pub unsafe fn subtract(mut l: FloatType<64>, mut r: FloatType<64>, zone: *mut Zone) -> Type {
+    pub unsafe fn subtract(mut l: Float64Type, mut r: Float64Type, zone: *mut Zone) -> Type {
         // Subtraction can return NaN if either input can be NaN or we try to
         // compute the sum of two infinities of opposite sign.
-        if FloatType::<64>::is_only_nan(&raw const l) || FloatType::<64>::is_only_nan(&raw const r) {
-            return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+        if Float64Type::is_only_nan(&raw const l) || Float64Type::is_only_nan(&raw const r) {
+            return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<64>::has_nan(&raw const l) || FloatType::<64>::has_nan(&raw const r);
+        let maybe_nan = Float64Type::has_nan(&raw const l) || Float64Type::has_nan(&raw const r);
         // Subtraction can yield minus zero if {lhs} can be minus zero and {rhs}
         // can be zero.
         let mut maybe_minuszero = false;
-        if FloatType::<64>::has_minus_zero(&raw const l) {
-            l = FloatType::<64>::least_upper_bound(&raw const l, &FloatType::<64>::constant(0.0), zone);
-            maybe_minuszero = FloatType::<64>::contains(&raw const r, 0.0);
+        if Float64Type::has_minus_zero(&raw const l) {
+            l = Float64Type::least_upper_bound(&raw const l, &Float64Type::constant(0.0), zone);
+            maybe_minuszero = Float64Type::contains(&raw const r, 0.0);
         }
-        if FloatType::<64>::has_minus_zero(&raw const r) {
-            r = FloatType::<64>::least_upper_bound(&raw const r, &FloatType::<64>::constant(0.0), zone);
+        if Float64Type::has_minus_zero(&raw const r) {
+            r = Float64Type::least_upper_bound(&raw const r, &Float64Type::constant(0.0), zone);
         }
         let mut special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // If both sides are decently small sets, we produce the product set.
         let combine = SubtractClosure::<64> { _empty: 0 };
-        if FloatType::<64>::is_set(&raw const l) && FloatType::<64>::is_set(&raw const r) {
+        if Float64Type::is_set(&raw const l) && Float64Type::is_set(&raw const r) {
             let result: Type = {
-                rt::temp!(t, function_17);
+                rt::temp!(t, function_4<f64, f64, f64>);
                 Self::product_set(&raw const l, &raw const r, special_values, zone, {
-                    function_17::construct::<SubtractClosure<64>>(t.p(), combine);
+                    function_4::<f64, f64, f64>::construct::<SubtractClosure<64>>(t.p(), combine);
                     t.live()
                 })
             };
@@ -1631,16 +1621,16 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise just construct a range.
-        let pair { first: l_min, second: l_max } = FloatType::<64>::minmax(&raw const l);
-        let pair { first: r_min, second: r_max } = FloatType::<64>::minmax(&raw const r);
+        let pair { first: l_min, second: l_max } = Float64Type::minmax(&raw const l);
+        let pair { first: r_min, second: r_max } = Float64Type::minmax(&raw const r);
         let mut results = rt::room!(array<f64, 4>);
-        *array::<f64, 4>::index(&raw mut results, 0) = l_min - r_min;
-        *array::<f64, 4>::index(&raw mut results, 1) = l_min - r_max;
-        *array::<f64, 4>::index(&raw mut results, 2) = l_max - r_min;
-        *array::<f64, 4>::index(&raw mut results, 3) = l_max - r_max;
+        *array::<f64, 4>::index_mut(&raw mut results, 0) = l_min - r_min;
+        *array::<f64, 4>::index_mut(&raw mut results, 1) = l_min - r_max;
+        *array::<f64, 4>::index_mut(&raw mut results, 2) = l_max - r_min;
+        *array::<f64, 4>::index_mut(&raw mut results, 3) = l_max - r_max;
         let mut nans: i32 = 0;
         for i in 0..4i32 {
-            if isnan_f64(*array::<f64, 4>::index(&raw mut results, i as usize)) {
+            if isnan_f64(*array::<f64, 4>::index_mut(&raw mut results, i as usize)) {
                 nans = nans.wrapping_add(1);
             }
         }
@@ -1648,7 +1638,7 @@ impl FloatOperationTyper<64> {
             special_values |= FloatTypeSpecial::NaN as u32;
             if nans >= 4 {
                 // All combinations of inputs produce NaN.
-                return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+                return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
             }
         }
         let result_min = array_min_f64(&raw const results);
@@ -1657,41 +1647,39 @@ impl FloatOperationTyper<64> {
     }
 
     #[inline]
-    pub unsafe fn multiply(mut l: FloatType<64>, mut r: FloatType<64>, zone: *mut Zone) -> Type {
+    pub unsafe fn multiply(mut l: Float64Type, mut r: Float64Type, zone: *mut Zone) -> Type {
         // Multiplication propagates NaN:
         //   NaN * x = NaN         (regardless of sign of x)
         //   0 * Infinity = NaN    (regardless of signs)
-        if FloatType::<64>::is_only_nan(&raw const l) || FloatType::<64>::is_only_nan(&raw const r) {
-            return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+        if Float64Type::is_only_nan(&raw const l) || Float64Type::is_only_nan(&raw const r) {
+            return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<64>::has_nan(&raw const l)
-            || FloatType::<64>::has_nan(&raw const r)
+        let maybe_nan = Float64Type::has_nan(&raw const l)
+            || Float64Type::has_nan(&raw const r)
             || (Self::is_zeroish(&raw const l)
-                && (FloatType::<64>::min(&raw const r) == -Self::INF
-                    || FloatType::<64>::max(&raw const r) == Self::INF))
+                && (Float64Type::min(&raw const r) == -Self::INF || Float64Type::max(&raw const r) == Self::INF))
             || (Self::is_zeroish(&raw const r)
-                && (FloatType::<64>::min(&raw const l) == -Self::INF
-                    || FloatType::<64>::max(&raw const r) == Self::INF));
+                && (Float64Type::min(&raw const l) == -Self::INF || Float64Type::max(&raw const r) == Self::INF));
         // Try to rule out -0.
-        let maybe_minuszero = FloatType::<64>::has_minus_zero(&raw const l)
-            || FloatType::<64>::has_minus_zero(&raw const r)
-            || (Self::is_zeroish(&raw const l) && FloatType::<64>::min(&raw const r) < 0.0)
-            || (Self::is_zeroish(&raw const r) && FloatType::<64>::min(&raw const l) < 0.0);
-        if FloatType::<64>::has_minus_zero(&raw const l) {
-            l = FloatType::<64>::least_upper_bound(&raw const l, &FloatType::<64>::constant(0.0), zone);
+        let maybe_minuszero = Float64Type::has_minus_zero(&raw const l)
+            || Float64Type::has_minus_zero(&raw const r)
+            || (Self::is_zeroish(&raw const l) && Float64Type::min(&raw const r) < 0.0)
+            || (Self::is_zeroish(&raw const r) && Float64Type::min(&raw const l) < 0.0);
+        if Float64Type::has_minus_zero(&raw const l) {
+            l = Float64Type::least_upper_bound(&raw const l, &Float64Type::constant(0.0), zone);
         }
-        if FloatType::<64>::has_minus_zero(&raw const r) {
-            r = FloatType::<64>::least_upper_bound(&raw const r, &FloatType::<64>::constant(0.0), zone);
+        if Float64Type::has_minus_zero(&raw const r) {
+            r = Float64Type::least_upper_bound(&raw const r, &Float64Type::constant(0.0), zone);
         }
         let mut special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // If both sides are decently small sets, we produce the product set.
         let combine = MultiplyClosure::<64> { _empty: 0 };
-        if FloatType::<64>::is_set(&raw const l) && FloatType::<64>::is_set(&raw const r) {
+        if Float64Type::is_set(&raw const l) && Float64Type::is_set(&raw const r) {
             let result: Type = {
-                rt::temp!(t, function_17);
+                rt::temp!(t, function_4<f64, f64, f64>);
                 Self::product_set(&raw const l, &raw const r, special_values, zone, {
-                    function_17::construct::<MultiplyClosure<64>>(t.p(), combine);
+                    function_4::<f64, f64, f64>::construct::<MultiplyClosure<64>>(t.p(), combine);
                     t.live()
                 })
             };
@@ -1700,16 +1688,16 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise just construct a range.
-        let pair { first: l_min, second: l_max } = FloatType::<64>::minmax(&raw const l);
-        let pair { first: r_min, second: r_max } = FloatType::<64>::minmax(&raw const r);
+        let pair { first: l_min, second: l_max } = Float64Type::minmax(&raw const l);
+        let pair { first: r_min, second: r_max } = Float64Type::minmax(&raw const r);
         let mut results = rt::room!(array<f64, 4>);
-        *array::<f64, 4>::index(&raw mut results, 0) = l_min * r_min;
-        *array::<f64, 4>::index(&raw mut results, 1) = l_min * r_max;
-        *array::<f64, 4>::index(&raw mut results, 2) = l_max * r_min;
-        *array::<f64, 4>::index(&raw mut results, 3) = l_max * r_max;
+        *array::<f64, 4>::index_mut(&raw mut results, 0) = l_min * r_min;
+        *array::<f64, 4>::index_mut(&raw mut results, 1) = l_min * r_max;
+        *array::<f64, 4>::index_mut(&raw mut results, 2) = l_max * r_min;
+        *array::<f64, 4>::index_mut(&raw mut results, 3) = l_max * r_max;
         for i in 0..4i32 {
-            if isnan_f64(*array::<f64, 4>::index(&raw mut results, i as usize)) {
-                return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            if isnan_f64(*array::<f64, 4>::index_mut(&raw mut results, i as usize)) {
+                return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
             }
         }
         let mut result_min = array_min_f64(&raw const results);
@@ -1731,33 +1719,33 @@ impl FloatOperationTyper<64> {
     }
 
     #[inline]
-    pub unsafe fn divide(l: *const FloatType<64>, r: *const FloatType<64>, zone: *mut Zone) -> Type {
+    pub unsafe fn divide(l: *const Float64Type, r: *const Float64Type, zone: *mut Zone) -> Type {
         // Division is tricky, so all we do is try ruling out -0 and NaN.
-        if FloatType::<64>::is_only_nan(l) || FloatType::<64>::is_only_nan(r) {
-            return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+        if Float64Type::is_only_nan(l) || Float64Type::is_only_nan(r) {
+            return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         }
         // If both sides are decently small sets, we produce the product set.
         let combine = DivideClosure::<64> { _empty: 0 };
-        if FloatType::<64>::is_set(l) && FloatType::<64>::is_set(r) {
+        if Float64Type::is_set(l) && Float64Type::is_set(r) {
             let result: Type = {
-                rt::temp!(t, function_17);
-                function_17::construct::<DivideClosure<64>>(t.p(), combine);
+                rt::temp!(t, function_4<f64, f64, f64>);
+                function_4::<f64, f64, f64>::construct::<DivideClosure<64>>(t.p(), combine);
                 Self::product_set(l, r, 0, zone, t.live())
             };
             if !Type::is_invalid(&raw const result) {
                 return result;
             }
         }
-        let pair { first: l_min, second: l_max } = FloatType::<64>::minmax(l);
-        let pair { first: r_min, second: r_max } = FloatType::<64>::minmax(r);
-        let maybe_nan = FloatType::<64>::has_nan(l)
+        let pair { first: l_min, second: l_max } = Float64Type::minmax(l);
+        let pair { first: r_min, second: r_max } = Float64Type::minmax(r);
+        let maybe_nan = Float64Type::has_nan(l)
             || Self::is_zeroish(r)
             || ((l_min == -Self::INF || l_max == Self::INF) && (r_min == -Self::INF || r_max == Self::INF));
         // Try to rule out -0.
         // -0 / r (r > 0)
         // 0 / r (r < 0)
         let mut maybe_minuszero =
-            (FloatType::<64>::has_minus_zero(l) && r_max > 0.0) || (FloatType::<64>::contains(l, 0.0) && r_min < 0.0);
+            (Float64Type::has_minus_zero(l) && r_max > 0.0) || (Float64Type::contains(l, 0.0) && r_min < 0.0);
         // if l can be negative and r can be positive, check if it can happen that
         // the division can produce a minus zero. by dividing a small negative
         // number by a large positive number.
@@ -1772,22 +1760,23 @@ impl FloatOperationTyper<64> {
         }
         let special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
-        let r_all_positive = r_min >= 0.0 && !FloatType::<64>::has_minus_zero(r);
+        let r_all_positive = r_min >= 0.0 && !Float64Type::has_minus_zero(r);
         let r_all_negative = r_max < 0.0;
         // If r doesn't span 0, we can try to compute a more precise type.
         if r_all_positive || r_all_negative {
             // If r does not contain 0 or -0, we can compute a range.
-            if r_min > 0.0 && !FloatType::<64>::has_minus_zero(r) {
+            if r_min > 0.0 && !Float64Type::has_minus_zero(r) {
                 let mut results = rt::room!(array<f64, 4>);
-                *array::<f64, 4>::index(&raw mut results, 0) = l_min / r_min;
-                *array::<f64, 4>::index(&raw mut results, 1) = l_min / r_max;
-                *array::<f64, 4>::index(&raw mut results, 2) = l_max / r_min;
-                *array::<f64, 4>::index(&raw mut results, 3) = l_max / r_max;
-                for res in
-                    rt::values(array::<f64, 4>::begin(&raw mut results).__i, array::<f64, 4>::end(&raw mut results).__i)
-                {
+                *array::<f64, 4>::index_mut(&raw mut results, 0) = l_min / r_min;
+                *array::<f64, 4>::index_mut(&raw mut results, 1) = l_min / r_max;
+                *array::<f64, 4>::index_mut(&raw mut results, 2) = l_max / r_min;
+                *array::<f64, 4>::index_mut(&raw mut results, 3) = l_max / r_max;
+                for res in rt::values(
+                    array::<f64, 4>::begin_mut(&raw mut results).__i,
+                    array::<f64, 4>::end_mut(&raw mut results).__i,
+                ) {
                     if isnan_f64(res) {
-                        return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32)
+                        return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32)
                             .base;
                     }
                 }
@@ -1804,7 +1793,7 @@ impl FloatOperationTyper<64> {
                     // All values are positive.
                     return Self::range(0.0, Self::INF, special_values, zone).base;
                 }
-            } else if l_min >= 0.0 && !FloatType::<64>::has_minus_zero(l) {
+            } else if l_min >= 0.0 && !Float64Type::has_minus_zero(l) {
                 if r_all_positive {
                     // All values are positive.
                     return Self::range(0.0, Self::INF, special_values, zone).base;
@@ -1815,35 +1804,35 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise we give up on a precise type.
-        FloatType::<64>::any(special_values).base
+        Float64Type::any(special_values).base
     }
 
     #[inline]
-    pub unsafe fn modulus(mut l: FloatType<64>, mut r: FloatType<64>, zone: *mut Zone) -> Type {
+    pub unsafe fn modulus(mut l: Float64Type, mut r: Float64Type, zone: *mut Zone) -> Type {
         // Modulus can yield NaN if either {lhs} or {rhs} are NaN, or
         // {lhs} is not finite, or the {rhs} is a zero value.
-        if FloatType::<64>::is_only_nan(&raw const l) || FloatType::<64>::is_only_nan(&raw const r) {
-            return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+        if Float64Type::is_only_nan(&raw const l) || Float64Type::is_only_nan(&raw const r) {
+            return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<64>::has_nan(&raw const l)
+        let maybe_nan = Float64Type::has_nan(&raw const l)
             || Self::is_zeroish(&raw const r)
-            || FloatType::<64>::min(&raw const l) == -Self::INF
-            || FloatType::<64>::max(&raw const l) == Self::INF;
+            || Float64Type::min(&raw const l) == -Self::INF
+            || Float64Type::max(&raw const l) == Self::INF;
         // Deal with -0 inputs, only the signbit of {lhs} matters for the result.
-        let mut maybe_minuszero = FloatType::<64>::min(&raw const l) < 0.0;
-        if FloatType::<64>::has_minus_zero(&raw const l) {
+        let mut maybe_minuszero = Float64Type::min(&raw const l) < 0.0;
+        if Float64Type::has_minus_zero(&raw const l) {
             maybe_minuszero = true;
-            l = FloatType::<64>::least_upper_bound(&raw const l, &FloatType::<64>::constant(0.0), zone);
+            l = Float64Type::least_upper_bound(&raw const l, &Float64Type::constant(0.0), zone);
         }
-        if FloatType::<64>::has_minus_zero(&raw const r) {
-            r = FloatType::<64>::least_upper_bound(&raw const r, &FloatType::<64>::constant(0.0), zone);
+        if Float64Type::has_minus_zero(&raw const r) {
+            r = Float64Type::least_upper_bound(&raw const r, &Float64Type::constant(0.0), zone);
         }
         let special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // For integer inputs {l} and {r} we can infer a precise type.
         if Self::is_integer_set(&raw const l) && Self::is_integer_set(&raw const r) {
-            let pair { first: l_min, second: l_max } = FloatType::<64>::minmax(&raw const l);
-            let pair { first: r_min, second: r_max } = FloatType::<64>::minmax(&raw const r);
+            let pair { first: l_min, second: l_max } = Float64Type::minmax(&raw const l);
+            let pair { first: r_min, second: r_max } = Float64Type::minmax(&raw const r);
             // l % r is:
             // - never greater than abs(l)
             // - never greater than abs(r) - 1
@@ -1851,7 +1840,7 @@ impl FloatOperationTyper<64> {
             let mut r_abs: f64 = rt::max(abs_f64(r_min), abs_f64(r_max));
             // If rhs is 0, we can only produce NaN.
             if r_abs == 0.0 {
-                return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+                return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
             }
             r_abs -= 1.0;
             let abs: f64 = rt::min(l_abs, r_abs);
@@ -1869,54 +1858,46 @@ impl FloatOperationTyper<64> {
                 max = abs;
             }
             if min == max {
-                return {
-                    let mut t_4 = rt::room!([f64; 1]);
-                    rt::temp!(t_3, VectorF64Allocator);
-                    VectorF64Allocator::construct_from_initializer_list(
-                        t_3.p(),
-                        initializer_list::<f64> {
-                            __begin: {
-                                t_4 = [min];
-                                &raw const t_4
-                            } as *const f64,
-                            __size: 1,
-                        },
-                    );
-                    Self::set::<f64, { FloatType::<64>::KIND as u8 }>(t_3.live(), special_values, zone).base
-                };
+                return Self::set(
+                    &mut rt::scoped(vector::<f64, allocator<f64>>::from_initializer_list(initializer_list::of(&[min])))
+                        .0,
+                    special_values,
+                    zone,
+                )
+                .base;
             }
             return Self::range(min, max, special_values, zone).base;
         }
         // Otherwise, we give up.
-        FloatType::<64>::any(special_values).base
+        Float64Type::any(special_values).base
     }
 
     #[inline]
-    pub unsafe fn min(mut l: FloatType<64>, mut r: FloatType<64>, zone: *mut Zone) -> Type {
-        if FloatType::<64>::is_only_nan(&raw const l) || FloatType::<64>::is_only_nan(&raw const r) {
-            return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+    pub unsafe fn min(mut l: Float64Type, mut r: Float64Type, zone: *mut Zone) -> Type {
+        if Float64Type::is_only_nan(&raw const l) || Float64Type::is_only_nan(&raw const r) {
+            return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<64>::has_nan(&raw const l) || FloatType::<64>::has_nan(&raw const r);
+        let maybe_nan = Float64Type::has_nan(&raw const l) || Float64Type::has_nan(&raw const r);
         // In order to ensure monotonicity of the computation below, we additionally
         // pretend +0 is present (for simplicity on both sides).
         let mut maybe_minuszero = false;
-        if FloatType::<64>::has_minus_zero(&raw const l) && !(FloatType::<64>::max(&raw const r) < 0.0) {
+        if Float64Type::has_minus_zero(&raw const l) && !(Float64Type::max(&raw const r) < 0.0) {
             maybe_minuszero = true;
-            l = FloatType::<64>::least_upper_bound(&raw const l, &FloatType::<64>::constant(0.0), zone);
+            l = Float64Type::least_upper_bound(&raw const l, &Float64Type::constant(0.0), zone);
         }
-        if FloatType::<64>::has_minus_zero(&raw const r) && !(FloatType::<64>::max(&raw const l) < 0.0) {
+        if Float64Type::has_minus_zero(&raw const r) && !(Float64Type::max(&raw const l) < 0.0) {
             maybe_minuszero = true;
-            r = FloatType::<64>::least_upper_bound(&raw const r, &FloatType::<64>::constant(0.0), zone);
+            r = Float64Type::least_upper_bound(&raw const r, &Float64Type::constant(0.0), zone);
         }
         let special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // If both sides are decently small sets, we produce the product set.
         let combine = MinClosure::<64> { _empty: 0 };
-        if FloatType::<64>::is_set(&raw const l) && FloatType::<64>::is_set(&raw const r) {
+        if Float64Type::is_set(&raw const l) && Float64Type::is_set(&raw const r) {
             // TODO(nicohartmann@): There is a faster way to compute this set.
             let result: Type = {
-                rt::temp!(t, function_17);
-                function_17::construct::<MinClosure<64>>(t.p(), combine);
+                rt::temp!(t, function_4<f64, f64, f64>);
+                function_4::<f64, f64, f64>::construct::<MinClosure<64>>(t.p(), combine);
                 Self::product_set(&raw const l, &raw const r, special_values, zone, t.live())
             };
             if !Type::is_invalid(&raw const result) {
@@ -1924,39 +1905,39 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise just construct a range.
-        let pair { first: l_min, second: l_max } = FloatType::<64>::minmax(&raw const l);
-        let pair { first: r_min, second: r_max } = FloatType::<64>::minmax(&raw const r);
+        let pair { first: l_min, second: l_max } = Float64Type::minmax(&raw const l);
+        let pair { first: r_min, second: r_max } = Float64Type::minmax(&raw const r);
         let min: f64 = rt::min(l_min, r_min);
         let max: f64 = rt::min(l_max, r_max);
         Self::range(min, max, special_values, zone).base
     }
 
     #[inline]
-    pub unsafe fn max(mut l: FloatType<64>, mut r: FloatType<64>, zone: *mut Zone) -> Type {
-        if FloatType::<64>::is_only_nan(&raw const l) || FloatType::<64>::is_only_nan(&raw const r) {
-            return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+    pub unsafe fn max(mut l: Float64Type, mut r: Float64Type, zone: *mut Zone) -> Type {
+        if Float64Type::is_only_nan(&raw const l) || Float64Type::is_only_nan(&raw const r) {
+            return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         }
-        let maybe_nan = FloatType::<64>::has_nan(&raw const l) || FloatType::<64>::has_nan(&raw const r);
+        let maybe_nan = Float64Type::has_nan(&raw const l) || Float64Type::has_nan(&raw const r);
         // In order to ensure monotonicity of the computation below, we additionally
         // pretend +0 is present (for simplicity on both sides).
         let mut maybe_minuszero = false;
-        if FloatType::<64>::has_minus_zero(&raw const l) && !(FloatType::<64>::min(&raw const r) > 0.0) {
+        if Float64Type::has_minus_zero(&raw const l) && !(Float64Type::min(&raw const r) > 0.0) {
             maybe_minuszero = true;
-            l = FloatType::<64>::least_upper_bound(&raw const l, &FloatType::<64>::constant(0.0), zone);
+            l = Float64Type::least_upper_bound(&raw const l, &Float64Type::constant(0.0), zone);
         }
-        if FloatType::<64>::has_minus_zero(&raw const r) && !(FloatType::<64>::min(&raw const l) > 0.0) {
+        if Float64Type::has_minus_zero(&raw const r) && !(Float64Type::min(&raw const l) > 0.0) {
             maybe_minuszero = true;
-            r = FloatType::<64>::least_upper_bound(&raw const r, &FloatType::<64>::constant(0.0), zone);
+            r = Float64Type::least_upper_bound(&raw const r, &Float64Type::constant(0.0), zone);
         }
         let special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minuszero { FloatTypeSpecial::MinusZero as u32 } else { 0 };
         // If both sides are decently small sets, we produce the product set.
         let combine = MaxClosure::<64> { _empty: 0 };
-        if FloatType::<64>::is_set(&raw const l) && FloatType::<64>::is_set(&raw const r) {
+        if Float64Type::is_set(&raw const l) && Float64Type::is_set(&raw const r) {
             // TODO(nicohartmann@): There is a faster way to compute this set.
             let result: Type = {
-                rt::temp!(t, function_17);
-                function_17::construct::<MaxClosure<64>>(t.p(), combine);
+                rt::temp!(t, function_4<f64, f64, f64>);
+                function_4::<f64, f64, f64>::construct::<MaxClosure<64>>(t.p(), combine);
                 Self::product_set(&raw const l, &raw const r, special_values, zone, t.live())
             };
             if !Type::is_invalid(&raw const result) {
@@ -1964,61 +1945,61 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise just construct a range.
-        let pair { first: l_min, second: l_max } = FloatType::<64>::minmax(&raw const l);
-        let pair { first: r_min, second: r_max } = FloatType::<64>::minmax(&raw const r);
+        let pair { first: l_min, second: l_max } = Float64Type::minmax(&raw const l);
+        let pair { first: r_min, second: r_max } = Float64Type::minmax(&raw const r);
         let min: f64 = rt::max(l_min, r_min);
         let max: f64 = rt::max(l_max, r_max);
         Self::range(min, max, special_values, zone).base
     }
 
     #[inline]
-    pub unsafe fn power(l: *const FloatType<64>, r: *const FloatType<64>, zone: *mut Zone) -> Type {
+    pub unsafe fn power(l: *const Float64Type, r: *const Float64Type, zone: *mut Zone) -> Type {
         // x ** NaN => Nan.
-        if FloatType::<64>::is_only_nan(r) {
-            return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+        if Float64Type::is_only_nan(r) {
+            return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         }
         // x ** +-0 => 1.
-        if FloatType::<64>::is_constant_with_value(r, 0.0) || FloatType::<64>::is_only_minus_zero(r) {
-            return FloatType::<64>::constant(1.0).base;
+        if Float64Type::is_constant_with_value(r, 0.0) || Float64Type::is_only_minus_zero(r) {
+            return Float64Type::constant(1.0).base;
         }
-        if FloatType::<64>::is_only_nan(l) {
+        if Float64Type::is_only_nan(l) {
             // NaN ** 0 => 1.
-            if FloatType::<64>::contains(r, 0.0) || FloatType::<64>::has_minus_zero(r) {
-                return FloatType::<64>::set_initializer_list(
-                    initializer_list::<f64> { __begin: &[1.0f64] as *const [f64; 1] as *const f64, __size: 1 },
+            if Float64Type::contains(r, 0.0) || Float64Type::has_minus_zero(r) {
+                return Float64Type::set_initializer_list(
+                    initializer_list::<f64>::of(&[1.0]),
                     FloatTypeSpecial::NaN as u32,
                     zone,
                 )
                 .base;
             }
             // NaN ** x => NaN (x != +-0).
-            return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+            return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         }
-        let mut maybe_nan = FloatType::<64>::has_nan(l) || FloatType::<64>::has_nan(r);
+        let mut maybe_nan = Float64Type::has_nan(l) || Float64Type::has_nan(r);
         // +-1 ** +-Infinity => NaN.
-        if FloatType::<64>::contains(r, -Self::INF) || FloatType::<64>::contains(r, Self::INF) {
-            if FloatType::<64>::contains(l, 1.0) || FloatType::<64>::contains(l, -1.0) {
+        if Float64Type::contains(r, -Self::INF) || Float64Type::contains(r, Self::INF) {
+            if Float64Type::contains(l, 1.0) || Float64Type::contains(l, -1.0) {
                 maybe_nan = true;
             }
         }
         // a ** b produces NaN if a < 0 && b is fraction.
-        if FloatType::<64>::min(l) < 0.0 && !Self::is_integer_set(r) {
+        if Float64Type::min(l) < 0.0 && !Self::is_integer_set(r) {
             maybe_nan = true;
         }
         // Precise checks for when the result can be -0 is difficult, because of
         // large (negative) exponents. To be safe we add -0 whenever the left hand
         // side can be negative. We might refine this when necessary.
-        let maybe_minus_zero = FloatType::<64>::min(l) < 0.0 || FloatType::<64>::has_minus_zero(l);
+        let maybe_minus_zero = Float64Type::min(l) < 0.0 || Float64Type::has_minus_zero(l);
         let special_values: u32 = if maybe_nan { FloatTypeSpecial::NaN as u32 } else { 0 }
             | if maybe_minus_zero { FloatTypeSpecial::MinusZero as u32 } else { 0 }
-            | FloatType::<64>::special_values(l);
+            | Float64Type::special_values(l);
         // If both sides are decently small sets, we produce the product set.
         // Use the same pow implementation as the runtime and constant folding.
         let combine = PowerClosure::<64> { _empty: 0 };
-        if FloatType::<64>::is_set(l) && FloatType::<64>::is_set(r) {
+        if Float64Type::is_set(l) && Float64Type::is_set(r) {
             let result: Type = {
-                rt::temp!(t, function_17);
-                function_17::construct::<PowerClosure<64>>(t.p(), combine);
+                rt::temp!(t, function_4<f64, f64, f64>);
+                function_4::<f64, f64, f64>::construct::<PowerClosure<64>>(t.p(), combine);
                 Self::product_set(l, r, special_values, zone, t.live())
             };
             if !Type::is_invalid(&raw const result) {
@@ -2026,81 +2007,73 @@ impl FloatOperationTyper<64> {
             }
         }
         // TODO(nicohartmann@): Maybe we can produce a more precise range here.
-        FloatType::<64>::any(special_values).base
+        Float64Type::any(special_values).base
     }
 
     #[inline]
-    pub unsafe fn less_than(lhs: *const FloatType<64>, rhs: *const FloatType<64>, zone: *mut Zone) -> Type {
+    pub unsafe fn less_than(lhs: *const Float64Type, rhs: *const Float64Type, zone: *mut Zone) -> Type {
         let mut can_be_true = false;
         let mut can_be_false = false;
-        if FloatType::<64>::is_only_special_values(lhs) {
-            if FloatType::<64>::has_minus_zero(lhs) {
-                can_be_true = !FloatType::<64>::is_only_special_values(rhs) && FloatType::<64>::max(rhs) > 0.0;
-                can_be_false = FloatType::<64>::min(rhs) <= 0.0;
+        if Float64Type::is_only_special_values(lhs) {
+            if Float64Type::has_minus_zero(lhs) {
+                can_be_true = !Float64Type::is_only_special_values(rhs) && Float64Type::max(rhs) > 0.0;
+                can_be_false = Float64Type::min(rhs) <= 0.0;
             }
-        } else if FloatType::<64>::is_only_special_values(rhs) {
-            if FloatType::<64>::has_minus_zero(rhs) {
-                can_be_true = FloatType::<64>::min(lhs) < 0.0;
-                can_be_false = FloatType::<64>::max(lhs) >= 0.0;
+        } else if Float64Type::is_only_special_values(rhs) {
+            if Float64Type::has_minus_zero(rhs) {
+                can_be_true = Float64Type::min(lhs) < 0.0;
+                can_be_false = Float64Type::max(lhs) >= 0.0;
             }
         } else {
             // Both sides have at least one non-special value. We don't have to treat
             // special values here, because nan has been taken care of already and
             // -0.0 is included in min/max.
-            can_be_true = FloatType::<64>::min(lhs) < FloatType::<64>::max(rhs);
-            can_be_false = FloatType::<64>::max(lhs) >= FloatType::<64>::min(rhs);
+            can_be_true = Float64Type::min(lhs) < Float64Type::max(rhs);
+            can_be_false = Float64Type::max(lhs) >= Float64Type::min(rhs);
         }
         // Consider NaN.
-        can_be_false = can_be_false || FloatType::<64>::has_nan(lhs) || FloatType::<64>::has_nan(rhs);
+        can_be_false = can_be_false || Float64Type::has_nan(lhs) || Float64Type::has_nan(rhs);
         if !can_be_true {
-            return WordType::<32>::constant(0).base;
+            return Word32Type::constant(0).base;
         }
         if !can_be_false {
-            return WordType::<32>::constant(1).base;
+            return Word32Type::constant(1).base;
         }
-        WordType::<32>::set_initializer_list(
-            initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-            zone,
-        )
-        .base
+        Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base
     }
 
     #[inline]
-    pub unsafe fn less_than_or_equal(lhs: *const FloatType<64>, rhs: *const FloatType<64>, zone: *mut Zone) -> Type {
+    pub unsafe fn less_than_or_equal(lhs: *const Float64Type, rhs: *const Float64Type, zone: *mut Zone) -> Type {
         let mut can_be_true = false;
         let mut can_be_false = false;
-        if FloatType::<64>::is_only_special_values(lhs) {
-            if FloatType::<64>::has_minus_zero(lhs) {
-                can_be_true = (!FloatType::<64>::is_only_special_values(rhs) && FloatType::<64>::max(rhs) >= 0.0)
-                    || FloatType::<64>::has_minus_zero(rhs);
-                can_be_false = FloatType::<64>::min(rhs) < 0.0;
+        if Float64Type::is_only_special_values(lhs) {
+            if Float64Type::has_minus_zero(lhs) {
+                can_be_true = (!Float64Type::is_only_special_values(rhs) && Float64Type::max(rhs) >= 0.0)
+                    || Float64Type::has_minus_zero(rhs);
+                can_be_false = Float64Type::min(rhs) < 0.0;
             }
-        } else if FloatType::<64>::is_only_special_values(rhs) {
-            if FloatType::<64>::has_minus_zero(rhs) {
-                can_be_true = (!FloatType::<64>::is_only_special_values(lhs) && FloatType::<64>::min(lhs) <= 0.0)
-                    || FloatType::<64>::has_minus_zero(lhs);
-                can_be_false = FloatType::<64>::max(lhs) > 0.0;
+        } else if Float64Type::is_only_special_values(rhs) {
+            if Float64Type::has_minus_zero(rhs) {
+                can_be_true = (!Float64Type::is_only_special_values(lhs) && Float64Type::min(lhs) <= 0.0)
+                    || Float64Type::has_minus_zero(lhs);
+                can_be_false = Float64Type::max(lhs) > 0.0;
             }
         } else {
             // Both sides have at least one non-special value. We don't have to treat
             // special values here, because nan has been taken care of already and
             // -0.0 is included in min/max.
-            can_be_true = can_be_true || FloatType::<64>::min(lhs) <= FloatType::<64>::max(rhs);
-            can_be_false = can_be_false || FloatType::<64>::max(lhs) > FloatType::<64>::min(rhs);
+            can_be_true = can_be_true || Float64Type::min(lhs) <= Float64Type::max(rhs);
+            can_be_false = can_be_false || Float64Type::max(lhs) > Float64Type::min(rhs);
         }
         // Consider NaN.
-        can_be_false = can_be_false || FloatType::<64>::has_nan(lhs) || FloatType::<64>::has_nan(rhs);
+        can_be_false = can_be_false || Float64Type::has_nan(lhs) || Float64Type::has_nan(rhs);
         if !can_be_true {
-            return WordType::<32>::constant(0).base;
+            return Word32Type::constant(0).base;
         }
         if !can_be_false {
-            return WordType::<32>::constant(1).base;
+            return Word32Type::constant(1).base;
         }
-        WordType::<32>::set_initializer_list(
-            initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-            zone,
-        )
-        .base
+        Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base
     }
 
     /// Computes the ranges to which the sides of the comparison (lhs < rhs) can be
@@ -2109,33 +2082,33 @@ impl FloatOperationTyper<64> {
     /// can be NaN.
     #[inline]
     pub unsafe fn restriction_for_less_than_true(
-        lhs: *const FloatType<64>,
-        rhs: *const FloatType<64>,
+        lhs: *const Float64Type,
+        rhs: *const Float64Type,
         zone: *mut Zone,
     ) -> pair<Type, Type> {
         // If either side is only NaN, this comparison can never be true.
-        if FloatType::<64>::is_only_nan(lhs) || FloatType::<64>::is_only_nan(rhs) {
-            return pair::with_u1_8(&mut Type::none(), &mut Type::none());
+        if Float64Type::is_only_nan(lhs) || Float64Type::is_only_nan(rhs) {
+            return pair::with_u1_6(&mut Type::none(), &mut Type::none());
         }
         rt::local!(restrict_lhs = Type::construct());
-        if FloatType::<64>::max(rhs) == -Self::INF {
+        if Float64Type::max(rhs) == -Self::INF {
             // There is no value for lhs that could make (lhs < -inf) true.
             *restrict_lhs = Type::none();
         } else {
-            let max = next_smaller_f64(FloatType::<64>::max(rhs));
+            let max = next_smaller_f64(Float64Type::max(rhs));
             let sv = if max >= 0.0 { FloatTypeSpecial::MinusZero } else { FloatTypeSpecial::NoSpecialValues } as u32;
-            *restrict_lhs = FloatType::<64>::range_with_min_u32(-Self::INF, max, sv, zone).base;
+            *restrict_lhs = Float64Type::range_with_min_u32(-Self::INF, max, sv, zone).base;
         }
         rt::local!(restrict_rhs = Type::construct());
-        if FloatType::<64>::min(lhs) == Self::INF {
+        if Float64Type::min(lhs) == Self::INF {
             // There is no value for rhs that could make (inf < rhs) true.
             *restrict_rhs = Type::none();
         } else {
-            let min = next_larger(FloatType::<64>::min(lhs));
+            let min = next_larger(Float64Type::min(lhs));
             let sv = if min <= 0.0 { FloatTypeSpecial::MinusZero } else { FloatTypeSpecial::NoSpecialValues } as u32;
-            *restrict_rhs = FloatType::<64>::range_with_min_u32(min, Self::INF, sv, zone).base;
+            *restrict_rhs = Float64Type::range_with_min_u32(min, Self::INF, sv, zone).base;
         }
-        pair::with_u1_8(restrict_lhs, restrict_rhs)
+        pair::with_u1_6(restrict_lhs, restrict_rhs)
     }
 
     /// Computes the ranges to which the sides of the comparison (lhs < rhs) can be
@@ -2143,39 +2116,35 @@ impl FloatOperationTyper<64> {
     /// learn: lhs cannot be < rhs.min and rhs cannot be > lhs.max.
     #[inline]
     pub unsafe fn restriction_for_less_than_false(
-        lhs: *const FloatType<64>,
-        rhs: *const FloatType<64>,
+        lhs: *const Float64Type,
+        rhs: *const Float64Type,
         zone: *mut Zone,
     ) -> pair<Type, Type> {
         rt::local!(restrict_lhs = Type::construct());
-        if FloatType::<64>::has_nan(rhs) {
-            *restrict_lhs =
-                FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+        if Float64Type::has_nan(rhs) {
+            *restrict_lhs = Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         } else {
             let lhs_sv = FloatTypeSpecial::NaN as u32
-                | if FloatType::<64>::min(rhs) <= 0.0 {
+                | if Float64Type::min(rhs) <= 0.0 {
                     FloatTypeSpecial::MinusZero
                 } else {
                     FloatTypeSpecial::NoSpecialValues
                 } as u32;
-            *restrict_lhs =
-                FloatType::<64>::range_with_min_u32(FloatType::<64>::min(rhs), Self::INF, lhs_sv, zone).base;
+            *restrict_lhs = Float64Type::range_with_min_u32(Float64Type::min(rhs), Self::INF, lhs_sv, zone).base;
         }
         rt::local!(restrict_rhs = Type::construct());
-        if FloatType::<64>::has_nan(lhs) {
-            *restrict_rhs =
-                FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+        if Float64Type::has_nan(lhs) {
+            *restrict_rhs = Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         } else {
             let rhs_sv = FloatTypeSpecial::NaN as u32
-                | if FloatType::<64>::max(lhs) >= 0.0 {
+                | if Float64Type::max(lhs) >= 0.0 {
                     FloatTypeSpecial::MinusZero
                 } else {
                     FloatTypeSpecial::NoSpecialValues
                 } as u32;
-            *restrict_rhs =
-                FloatType::<64>::range_with_min_u32(-Self::INF, FloatType::<64>::max(lhs), rhs_sv, zone).base;
+            *restrict_rhs = Float64Type::range_with_min_u32(-Self::INF, Float64Type::max(lhs), rhs_sv, zone).base;
         }
-        pair::with_u1_8(restrict_lhs, restrict_rhs)
+        pair::with_u1_6(restrict_lhs, restrict_rhs)
     }
 
     /// Computes the ranges to which the sides of the comparison (lhs <= rhs) can
@@ -2184,27 +2153,23 @@ impl FloatOperationTyper<64> {
     /// be NaN.
     #[inline]
     pub unsafe fn restriction_for_less_than_or_equal_true(
-        lhs: *const FloatType<64>,
-        rhs: *const FloatType<64>,
+        lhs: *const Float64Type,
+        rhs: *const Float64Type,
         zone: *mut Zone,
     ) -> pair<Type, Type> {
         // If either side is only NaN, this comparison can never be true.
-        if FloatType::<64>::is_only_nan(lhs) || FloatType::<64>::is_only_nan(rhs) {
-            return pair::with_u1_8(&mut Type::none(), &mut Type::none());
+        if Float64Type::is_only_nan(lhs) || Float64Type::is_only_nan(rhs) {
+            return pair::with_u1_6(&mut Type::none(), &mut Type::none());
         }
-        let lhs_sv = if FloatType::<64>::max(rhs) >= 0.0 {
-            FloatTypeSpecial::MinusZero
-        } else {
-            FloatTypeSpecial::NoSpecialValues
-        } as u32;
-        let rhs_sv = if FloatType::<64>::min(lhs) <= 0.0 {
-            FloatTypeSpecial::MinusZero
-        } else {
-            FloatTypeSpecial::NoSpecialValues
-        } as u32;
+        let lhs_sv =
+            if Float64Type::max(rhs) >= 0.0 { FloatTypeSpecial::MinusZero } else { FloatTypeSpecial::NoSpecialValues }
+                as u32;
+        let rhs_sv =
+            if Float64Type::min(lhs) <= 0.0 { FloatTypeSpecial::MinusZero } else { FloatTypeSpecial::NoSpecialValues }
+                as u32;
         pair::<Type, Type>::with_u1_float64_type(
-            &mut FloatType::<64>::range_with_min_u32(-Self::INF, FloatType::<64>::max(rhs), lhs_sv, zone),
-            &mut FloatType::<64>::range_with_min_u32(FloatType::<64>::min(lhs), Self::INF, rhs_sv, zone),
+            &mut Float64Type::range_with_min_u32(-Self::INF, Float64Type::max(rhs), lhs_sv, zone),
+            &mut Float64Type::range_with_min_u32(Float64Type::min(lhs), Self::INF, rhs_sv, zone),
         )
     }
 
@@ -2213,235 +2178,50 @@ impl FloatOperationTyper<64> {
     /// we learn: lhs cannot be <= rhs.min and rhs cannot be >= lhs.max.
     #[inline]
     pub unsafe fn restriction_for_less_than_or_equal_false(
-        lhs: *const FloatType<64>,
-        rhs: *const FloatType<64>,
+        lhs: *const Float64Type,
+        rhs: *const Float64Type,
         zone: *mut Zone,
     ) -> pair<Type, Type> {
         rt::local!(restrict_lhs = Type::construct());
-        if FloatType::<64>::has_nan(rhs) {
-            *restrict_lhs =
-                FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
-        } else if FloatType::<64>::min(rhs) == Self::INF {
+        if Float64Type::has_nan(rhs) {
+            *restrict_lhs = Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+        } else if Float64Type::min(rhs) == Self::INF {
             // The only value for lhs that could make (lhs <= inf) false is NaN.
-            *restrict_lhs = FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+            *restrict_lhs = Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         } else {
-            let min = next_larger(FloatType::<64>::min(rhs));
+            let min = next_larger(Float64Type::min(rhs));
             let sv = FloatTypeSpecial::NaN as u32
                 | if min <= 0.0 { FloatTypeSpecial::MinusZero } else { FloatTypeSpecial::NoSpecialValues } as u32;
-            *restrict_lhs = FloatType::<64>::range_with_min_u32(min, Self::INF, sv, zone).base;
+            *restrict_lhs = Float64Type::range_with_min_u32(min, Self::INF, sv, zone).base;
         }
         rt::local!(restrict_rhs = Type::construct());
-        if FloatType::<64>::has_nan(lhs) {
-            *restrict_rhs =
-                FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
-        } else if FloatType::<64>::max(lhs) == -Self::INF {
+        if Float64Type::has_nan(lhs) {
+            *restrict_rhs = Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+        } else if Float64Type::max(lhs) == -Self::INF {
             // The only value for rhs that could make (-inf <= rhs) false is NaN.
-            *restrict_rhs = FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+            *restrict_rhs = Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
         } else {
-            let max = next_smaller_f64(FloatType::<64>::max(lhs));
+            let max = next_smaller_f64(Float64Type::max(lhs));
             let sv = FloatTypeSpecial::NaN as u32
                 | if max >= 0.0 { FloatTypeSpecial::MinusZero } else { FloatTypeSpecial::NoSpecialValues } as u32;
-            *restrict_rhs = FloatType::<64>::range_with_min_u32(-Self::INF, max, sv, zone).base;
+            *restrict_rhs = Float64Type::range_with_min_u32(-Self::INF, max, sv, zone).base;
         }
-        pair::with_u1_8(restrict_lhs, restrict_rhs)
-    }
-}
-
-impl<const BITS: usize> FloatOperationTyper<BITS> {
-    #[inline]
-    pub unsafe fn set<T: Copy, const N: u8>(
-        elements: *mut vector<T, allocator<T>>,
-        mut special_values: u32,
-        zone: *mut Zone,
-    ) -> FloatType<BITS>
-    where
-        T: Isnan,
-        FloatOperationTyperSetClosure<BITS>: Call<T, bool, 0, (), 0>,
-        *mut T: SortDispatch,
-        __wrap_iter<*mut T>: Unique,
-        Self: Range<T, BITS>,
-        FloatType<BITS>: Set<T>,
-    {
-        if erase_if::<T, FloatOperationTyperSetClosure_2<BITS>>(
-            elements,
-            &FloatOperationTyperSetClosure_2::<BITS> { _empty: 0 },
-        ) > 0
-        {
-            special_values |= FloatTypeSpecial::NaN as u32;
-        }
-        if erase_if::<T, FloatOperationTyperSetClosure<BITS>>(
-            elements,
-            &FloatOperationTyperSetClosure::<BITS> { _empty: 0 },
-        ) > 0
-        {
-            special_values |= FloatTypeSpecial::MinusZero as u32;
-        }
-        sort::<vector<T, allocator<T>>, __wrap_iter<*mut T>>(elements);
-        vector::<T, allocator<T>>::erase_wrap_iter(
-            elements,
-            __wrap_iter::<*const T>::from_ptr(unique::<__wrap_iter<*mut T>>(
-                vector::<T, allocator<T>>::begin(elements),
-                vector::<T, allocator<T>>::end(elements),
-            )),
-            __wrap_iter::<*const T>::from_ptr(vector::<T, allocator<T>>::end(elements)),
-        );
-        if vector::<T, allocator<T>>::empty(elements) {
-            return FloatType::only_special_values::<N>(special_values);
-        }
-        if vector::<T, allocator<T>>::size(elements) > FLOAT_TYPE_MAX_SET_SIZE as usize {
-            return <Self as Range<T, BITS>>::range(
-                *vector::<T, allocator<T>>::front(elements),
-                *vector::<T, allocator<T>>::back(elements),
-                special_values,
-                zone,
-            );
-        }
-        FloatType::<BITS>::set_u32::<T>(elements, special_values, zone)
-    }
-
-    #[inline]
-    pub unsafe fn atan2(l: *const FloatType<BITS>, r: *const FloatType<BITS>, zone: *mut Zone) -> Type
-    where
-        FloatType<BITS>: Any,
-    {
-        // TODO(nicohartmann@): Maybe we can produce a more precise range here.
-        <FloatType<BITS> as Any>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base
+        pair::with_u1_6(restrict_lhs, restrict_rhs)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FloatOperationTyperSetClosure_2<const BITS: usize> {
+pub struct AddClosure<const BITS: usize> {
     pub _empty: u8,
 }
 
-impl<const BITS: usize> FloatOperationTyperSetClosure_2<BITS> {
-    #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, v: T) -> bool
-    where
-        T: Isnan,
-    {
-        <T as Isnan>::isnan(v)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FloatOperationTyperSetClosure<const BITS: usize> {
-    pub _empty: u8,
-}
-
-impl FloatOperationTyperSetClosure<32> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, v: f32) -> bool { is_minus_zero(v as f64) }
-}
-
-impl FloatOperationTyperSetClosure<64> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, v: f64) -> bool { is_minus_zero(v) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FloatOperationTyperProductSetClosure_3<const BITS: usize, T = f32> {
-    pub r: *const FloatType<BITS>,
-    pub results: *mut vector<T, allocator<T>>,
-    pub combine: *mut function_4<T, T, T>,
-}
-
-impl FloatOperationTyperProductSetClosure_3<32> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, left: f32) {
-        let mut j: i32 = 0;
-        while j < FloatType::<32>::set_size((*this).r) {
-            VectorF32Allocator::push_back_move_move(
-                (*this).results,
-                function_18::call_2((*this).combine, left, FloatType::<32>::set_element((*this).r, j)),
-            );
-            j += 1;
-        }
-        if FloatType::<32>::has_minus_zero((*this).r) {
-            VectorF32Allocator::push_back_move_move(
-                (*this).results,
-                function_18::call_2((*this).combine, left, -0.0f64 as f32),
-            );
-        }
-        if FloatType::<32>::has_nan((*this).r) {
-            VectorF32Allocator::push_back_move_move(
-                (*this).results,
-                function_18::call_2((*this).combine, left, NAN_V_32),
-            );
-        }
-    }
-}
-
-impl FloatOperationTyperProductSetClosure_3<64, f64> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, left: f64) {
-        let mut j: i32 = 0;
-        while j < FloatType::<64>::set_size((*this).r) {
-            VectorF64Allocator::push_back_move_move(
-                (*this).results,
-                function_17::call_2((*this).combine, left, FloatType::<64>::set_element((*this).r, j)),
-            );
-            j += 1;
-        }
-        if FloatType::<64>::has_minus_zero((*this).r) {
-            VectorF64Allocator::push_back_move_move((*this).results, function_17::call_2((*this).combine, left, -0.0));
-        }
-        if FloatType::<64>::has_nan((*this).r) {
-            VectorF64Allocator::push_back_move_move(
-                (*this).results,
-                function_17::call_2((*this).combine, left, NAN_V_64),
-            );
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FloatOperationTyperProductSetClosure<const BITS: usize> {
-    pub _empty: u8,
-}
-
-impl<const BITS: usize> FloatOperationTyperProductSetClosure<BITS> {
-    #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, v: T) -> bool
-    where
-        T: Isnan,
-    {
-        <T as Isnan>::isnan(v)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FloatOperationTyperProductSetClosure_2<const BITS: usize> {
-    pub _empty: u8,
-}
-
-impl FloatOperationTyperProductSetClosure_2<32> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, v: f32) -> bool { is_minus_zero(v as f64) }
-}
-
-impl FloatOperationTyperProductSetClosure_2<64> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, v: f64) -> bool { is_minus_zero(v) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FloatOperationTyperAddClosure<const BITS: usize> {
-    pub _empty: u8,
-}
-
-impl FloatOperationTyperAddClosure<32> {
+impl AddClosure<32> {
     #[inline]
     pub unsafe fn call(this: *const Self, a: f32, b: f32) -> f32 { a + b }
 }
 
-impl FloatOperationTyperAddClosure<64> {
+impl AddClosure<64> {
     #[inline]
     pub unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 { a + b }
 }
@@ -2580,128 +2360,34 @@ impl PowerClosure<64> {
     pub unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 { pow(a, b) }
 }
 
-pub trait Range<T, const BITS: usize>: Sized {
-    unsafe fn range(min: T, max: T, special_values: u32, zone: *mut Zone) -> FloatType<BITS>;
-}
-
-impl Range<f32, 32> for FloatOperationTyper<32> {
-    #[inline(always)]
-    unsafe fn range(min: f32, max: f32, special_values: u32, zone: *mut Zone) -> FloatType<32> {
-        FloatOperationTyper::<32>::range(min, max, special_values, zone)
+impl<const BITS: usize> FloatOperationTyper<BITS> {
+    #[inline]
+    pub unsafe fn atan2(l: *const FloatType<BITS>, r: *const FloatType<BITS>, zone: *mut Zone) -> Type
+    where
+        FloatType<BITS>: Any,
+    {
+        // TODO(nicohartmann@): Maybe we can produce a more precise range here.
+        <FloatType<BITS> as Any>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base
     }
 }
 
-impl Range<f64, 64> for FloatOperationTyper<64> {
-    #[inline(always)]
-    unsafe fn range(min: f64, max: f64, special_values: u32, zone: *mut Zone) -> FloatType<64> {
-        FloatOperationTyper::<64>::range(min, max, special_values, zone)
-    }
-}
+rt::forward!(AddClosure<32> as CallWithContext<f32, f32, f32>: call(this: *const Self, a: f32, b: f32) -> f32 = AddClosure::<32>::call);
+rt::forward!(AddClosure<64> as CallWithContext<f64, f64, f64>: call(this: *const Self, a: f64, b: f64) -> f64 = AddClosure::<64>::call);
+rt::forward!(SubtractClosure<32> as CallWithContext<f32, f32, f32>: call(this: *const Self, a: f32, b: f32) -> f32 = SubtractClosure::<32>::call);
+rt::forward!(SubtractClosure<64> as CallWithContext<f64, f64, f64>: call(this: *const Self, a: f64, b: f64) -> f64 = SubtractClosure::<64>::call);
+rt::forward!(MultiplyClosure<32> as CallWithContext<f32, f32, f32>: call(this: *const Self, a: f32, b: f32) -> f32 = MultiplyClosure::<32>::call);
+rt::forward!(MultiplyClosure<64> as CallWithContext<f64, f64, f64>: call(this: *const Self, a: f64, b: f64) -> f64 = MultiplyClosure::<64>::call);
+rt::forward!(DivideClosure<32> as CallWithContext<f32, f32, f32>: call(this: *const Self, a: f32, b: f32) -> f32 = DivideClosure::<32>::call);
+rt::forward!(DivideClosure<64> as CallWithContext<f64, f64, f64>: call(this: *const Self, a: f64, b: f64) -> f64 = DivideClosure::<64>::call);
+rt::forward!(MinClosure<32> as CallWithContext<f32, f32, f32>: call(this: *const Self, a: f32, b: f32) -> f32 = MinClosure::<32>::call);
+rt::forward!(MinClosure<64> as CallWithContext<f64, f64, f64>: call(this: *const Self, a: f64, b: f64) -> f64 = MinClosure::<64>::call);
+rt::forward!(MaxClosure<32> as CallWithContext<f32, f32, f32>: call(this: *const Self, a: f32, b: f32) -> f32 = MaxClosure::<32>::call);
+rt::forward!(MaxClosure<64> as CallWithContext<f64, f64, f64>: call(this: *const Self, a: f64, b: f64) -> f64 = MaxClosure::<64>::call);
+rt::forward!(PowerClosure<32> as CallWithContext<f32, f32, f32>: call(this: *const Self, a: f32, b: f32) -> f32 = PowerClosure::<32>::call);
+rt::forward!(PowerClosure<64> as CallWithContext<f64, f64, f64>: call(this: *const Self, a: f64, b: f64) -> f64 = PowerClosure::<64>::call);
 
-impl<T: Copy, const BITS: usize> Call<T, bool, 0, (), 0> for FloatOperationTyperSetClosure_2<BITS>
-where
-    T: Isnan,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, v: T) -> bool { FloatOperationTyperSetClosure_2::<BITS>::call::<T>(this, v) }
-}
-
-impl Call<f32, bool, 0, (), 0> for FloatOperationTyperSetClosure<32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, v: f32) -> bool { FloatOperationTyperSetClosure::<32>::call(this, v) }
-}
-
-impl Call<f64, bool, 0, (), 0> for FloatOperationTyperSetClosure<64> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, v: f64) -> bool { FloatOperationTyperSetClosure::<64>::call(this, v) }
-}
-
-impl<T: Copy, const BITS: usize> Call<T, bool, 0, (), 0> for FloatOperationTyperProductSetClosure<BITS>
-where
-    T: Isnan,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, v: T) -> bool { FloatOperationTyperProductSetClosure::<BITS>::call::<T>(this, v) }
-}
-
-impl Call<f32, bool, 0, (), 0> for FloatOperationTyperProductSetClosure_2<32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, v: f32) -> bool { FloatOperationTyperProductSetClosure_2::<32>::call(this, v) }
-}
-
-impl Call<f64, bool, 0, (), 0> for FloatOperationTyperProductSetClosure_2<64> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, v: f64) -> bool { FloatOperationTyperProductSetClosure_2::<64>::call(this, v) }
-}
-
-impl tunable::Call<f32, f32, f32> for FloatOperationTyperAddClosure<32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f32, b: f32) -> f32 { FloatOperationTyperAddClosure::<32>::call(this, a, b) }
-}
-
-impl tunable::Call<f64, f64, f64> for FloatOperationTyperAddClosure<64> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 { FloatOperationTyperAddClosure::<64>::call(this, a, b) }
-}
-
-impl tunable::Call<f32, f32, f32> for SubtractClosure<32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f32, b: f32) -> f32 { SubtractClosure::<32>::call(this, a, b) }
-}
-
-impl tunable::Call<f64, f64, f64> for SubtractClosure<64> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 { SubtractClosure::<64>::call(this, a, b) }
-}
-
-impl tunable::Call<f32, f32, f32> for MultiplyClosure<32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f32, b: f32) -> f32 { MultiplyClosure::<32>::call(this, a, b) }
-}
-
-impl tunable::Call<f64, f64, f64> for MultiplyClosure<64> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 { MultiplyClosure::<64>::call(this, a, b) }
-}
-
-impl tunable::Call<f32, f32, f32> for DivideClosure<32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f32, b: f32) -> f32 { DivideClosure::<32>::call(this, a, b) }
-}
-
-impl tunable::Call<f64, f64, f64> for DivideClosure<64> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 { DivideClosure::<64>::call(this, a, b) }
-}
-
-impl tunable::Call<f32, f32, f32> for MinClosure<32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f32, b: f32) -> f32 { MinClosure::<32>::call(this, a, b) }
-}
-
-impl tunable::Call<f64, f64, f64> for MinClosure<64> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 { MinClosure::<64>::call(this, a, b) }
-}
-
-impl tunable::Call<f32, f32, f32> for MaxClosure<32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f32, b: f32) -> f32 { MaxClosure::<32>::call(this, a, b) }
-}
-
-impl tunable::Call<f64, f64, f64> for MaxClosure<64> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 { MaxClosure::<64>::call(this, a, b) }
-}
-
-impl tunable::Call<f32, f32, f32> for PowerClosure<32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f32, b: f32) -> f32 { PowerClosure::<32>::call(this, a, b) }
-}
-
-impl tunable::Call<f64, f64, f64> for PowerClosure<64> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 { PowerClosure::<64>::call(this, a, b) }
+pub trait Any: Sized {
+    unsafe fn any(special_values: u32) -> Self;
 }
 
 #[repr(C)]
@@ -2714,7 +2400,7 @@ pub struct Typer {
 #[derive(Clone, Copy)]
 pub struct BranchRefinements {
     pub type_getter: function_3<*mut OpIndex, Type>,
-    pub type_refiner: function_114,
+    pub type_refiner: function_5<*const __policy_storage, *mut OpIndex, *const Type>,
 }
 
 impl BranchRefinements {
@@ -2722,10 +2408,10 @@ impl BranchRefinements {
     pub unsafe fn construct(
         this: *mut Self,
         type_getter: *mut function_3<*mut OpIndex, Type>,
-        type_refiner: *mut function_114,
+        type_refiner: *mut function_5<*const __policy_storage, *mut OpIndex, *const Type>,
     ) {
         (*this).type_getter = function_3::<*mut OpIndex, Type>::new_copy(type_getter);
-        (*this).type_refiner = function_114::new_copy(type_refiner);
+        (*this).type_refiner = function_5::<*const __policy_storage, *mut OpIndex, *const Type>::new_copy(type_refiner);
     }
 
     #[inline]
@@ -2747,7 +2433,7 @@ impl BranchRefinements {
         // corresponding values in the original type (before truncation) before
         // we intersect.
         if Type::is_word64(type_) {
-            return WordType::<64>::intersect(
+            return Word64Type::intersect(
                 Type::as_word64(type_),
                 &Typer::extend_word32_to_word64(Type::as_word32(refinement), zone),
                 ResolutionMode::OverApproximate,
@@ -2755,7 +2441,7 @@ impl BranchRefinements {
             );
         }
         // We limit the values of {type} to those in {refinement}.
-        WordType::<32>::intersect(
+        Word32Type::intersect(
             Type::as_word32(type_),
             Type::as_word32(refinement),
             ResolutionMode::OverApproximate,
@@ -2773,13 +2459,13 @@ impl Typer {
     #[inline]
     pub unsafe fn type_for_representation(rep: RegisterRepresentation) -> Type {
         match rep.value() {
-            RegisterRepresentationEnum::Word32 => WordType::<32>::any().base,
-            RegisterRepresentationEnum::Word64 => WordType::<64>::any().base,
+            RegisterRepresentationEnum::Word32 => Word32Type::any().base,
+            RegisterRepresentationEnum::Word64 => Word64Type::any().base,
             RegisterRepresentationEnum::Float32 => {
-                FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base
+                Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base
             }
             RegisterRepresentationEnum::Float64 => {
-                FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base
+                Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base
             }
             RegisterRepresentationEnum::Tagged
             | RegisterRepresentationEnum::Compressed
@@ -2796,7 +2482,7 @@ impl Typer {
         if reps.size() == 1 {
             return Self::type_for_representation(*reps.index(0));
         }
-        rt::object!(SmallVector<Type, 4>, tuple_types = <SmallVector<Type, 4>>::construct_5());
+        rt::object!(SmallVector<Type, 4>, tuple_types = <SmallVector<Type, 4>>::construct::<{ INLINE_SIZE_4 }>());
         for rep in rt::values(reps.begin(), reps.end()) {
             <SmallVector<Type, 4>>::push_back(tuple_types, Self::type_for_representation(rep));
         }
@@ -2808,24 +2494,24 @@ impl Typer {
         match kind {
             ConstantOpKind::Float32 => {
                 if Float32::is_nan(value.float32()) {
-                    return FloatType::<32>::nan::<{ FloatType::<32>::KIND as u8 }>().base;
+                    return Float32Type::nan::<{ Float32Type::KIND as u8 }>().base;
                 }
                 if is_minus_zero(Float32::get_scalar(value.float32()) as f64) {
-                    return FloatType::<32>::minus_zero::<{ FloatType::<32>::KIND as u8 }>().base;
+                    return Float32Type::minus_zero::<{ Float32Type::KIND as u8 }>().base;
                 }
-                FloatType::<32>::constant(Float32::get_scalar(value.float32())).base
+                Float32Type::constant(Float32::get_scalar(value.float32())).base
             }
             ConstantOpKind::Float64 => {
                 if Float64::is_nan(value.float64()) {
-                    return FloatType::<64>::nan::<{ FloatType::<64>::KIND as u8 }>().base;
+                    return Float64Type::nan::<{ Float64Type::KIND as u8 }>().base;
                 }
                 if is_minus_zero(Float64::get_scalar(value.float64())) {
-                    return FloatType::<64>::minus_zero::<{ FloatType::<64>::KIND as u8 }>().base;
+                    return Float64Type::minus_zero::<{ Float64Type::KIND as u8 }>().base;
                 }
-                FloatType::<64>::constant(Float64::get_scalar(value.float64())).base
+                Float64Type::constant(Float64::get_scalar(value.float64())).base
             }
-            ConstantOpKind::Word32 => WordType::<32>::constant(value.integral as u32).base,
-            ConstantOpKind::Word64 => WordType::<64>::constant(value.integral).base,
+            ConstantOpKind::Word32 => Word32Type::constant(value.integral as u32).base,
+            ConstantOpKind::Word64 => Word64Type::constant(value.integral).base,
             _ => {
                 // TODO(nicohartmann@): Support remaining {kind}s.
                 Type::any()
@@ -2859,7 +2545,7 @@ impl Typer {
                 WordBinopOpKind::Sub => Self::type_word32_sub(&raw const left_type, &raw const right_type, zone),
                 _ => {
                     // TODO(nicohartmann@): Support remaining {kind}s.
-                    WordType::<32>::any().base
+                    Word32Type::any().base
                 }
             }
         } else {
@@ -2868,7 +2554,7 @@ impl Typer {
                 WordBinopOpKind::Sub => Self::type_word64_sub(&raw const left_type, &raw const right_type, zone),
                 _ => {
                     // TODO(nicohartmann@): Support remaining {kind}s.
-                    WordType::<64>::any().base
+                    Word64Type::any().base
                 }
             }
         }
@@ -2900,7 +2586,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Word64) || !Self::input_is(rhs, TypeKind::Word64) {
-            return WordType::<64>::any().base;
+            return Word64Type::any().base;
         }
         let l = Type::as_word64(lhs);
         let r = Type::as_word64(rhs);
@@ -2913,7 +2599,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Word64) || !Self::input_is(rhs, TypeKind::Word64) {
-            return WordType::<64>::any().base;
+            return Word64Type::any().base;
         }
         let l = Type::as_word64(lhs);
         let r = Type::as_word64(rhs);
@@ -2963,7 +2649,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float32) || !Self::input_is(rhs, TypeKind::Float32) {
-            return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float32(lhs);
         let r = Type::as_float32(rhs);
@@ -2976,7 +2662,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float32) || !Self::input_is(rhs, TypeKind::Float32) {
-            return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float32(lhs);
         let r = Type::as_float32(rhs);
@@ -2989,7 +2675,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float32) || !Self::input_is(rhs, TypeKind::Float32) {
-            return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float32(lhs);
         let r = Type::as_float32(rhs);
@@ -3002,7 +2688,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float32) || !Self::input_is(rhs, TypeKind::Float32) {
-            return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float32(lhs);
         let r = Type::as_float32(rhs);
@@ -3015,7 +2701,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float32) || !Self::input_is(rhs, TypeKind::Float32) {
-            return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float32(lhs);
         let r = Type::as_float32(rhs);
@@ -3028,7 +2714,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float32) || !Self::input_is(rhs, TypeKind::Float32) {
-            return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float32(lhs);
         let r = Type::as_float32(rhs);
@@ -3041,7 +2727,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float32) || !Self::input_is(rhs, TypeKind::Float32) {
-            return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float32(lhs);
         let r = Type::as_float32(rhs);
@@ -3054,7 +2740,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float32) || !Self::input_is(rhs, TypeKind::Float32) {
-            return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float32(lhs);
         let r = Type::as_float32(rhs);
@@ -3067,7 +2753,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float32) || !Self::input_is(rhs, TypeKind::Float32) {
-            return FloatType::<32>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float32Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float32(lhs);
         let r = Type::as_float32(rhs);
@@ -3082,7 +2768,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float64) || !Self::input_is(rhs, TypeKind::Float64) {
-            return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float64(lhs);
         let r = Type::as_float64(rhs);
@@ -3095,7 +2781,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float64) || !Self::input_is(rhs, TypeKind::Float64) {
-            return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float64(lhs);
         let r = Type::as_float64(rhs);
@@ -3108,7 +2794,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float64) || !Self::input_is(rhs, TypeKind::Float64) {
-            return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float64(lhs);
         let r = Type::as_float64(rhs);
@@ -3121,7 +2807,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float64) || !Self::input_is(rhs, TypeKind::Float64) {
-            return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float64(lhs);
         let r = Type::as_float64(rhs);
@@ -3134,7 +2820,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float64) || !Self::input_is(rhs, TypeKind::Float64) {
-            return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float64(lhs);
         let r = Type::as_float64(rhs);
@@ -3147,7 +2833,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float64) || !Self::input_is(rhs, TypeKind::Float64) {
-            return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float64(lhs);
         let r = Type::as_float64(rhs);
@@ -3160,7 +2846,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float64) || !Self::input_is(rhs, TypeKind::Float64) {
-            return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float64(lhs);
         let r = Type::as_float64(rhs);
@@ -3173,7 +2859,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float64) || !Self::input_is(rhs, TypeKind::Float64) {
-            return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float64(lhs);
         let r = Type::as_float64(rhs);
@@ -3186,7 +2872,7 @@ impl Typer {
             return Type::none();
         }
         if !Self::input_is(lhs, TypeKind::Float64) || !Self::input_is(rhs, TypeKind::Float64) {
-            return FloatType::<64>::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
+            return Float64Type::any(FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32).base;
         }
         let l = Type::as_float64(lhs);
         let r = Type::as_float64(rhs);
@@ -3209,12 +2895,8 @@ impl Typer {
                 OverflowCheckedBinopOpKind::SignedSub | OverflowCheckedBinopOpKind::SignedMul => {
                     // TODO(nicohartmann@): Support these.
                     TupleType::tuple_type(
-                        &WordType::<32>::any().base,
-                        &WordType::<32>::set_initializer_list(
-                            initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-                            zone,
-                        )
-                        .base,
+                        &Word32Type::any().base,
+                        &Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base,
                         zone,
                     )
                     .base
@@ -3227,12 +2909,8 @@ impl Typer {
                 | OverflowCheckedBinopOpKind::SignedMul => {
                     // TODO(nicohartmann@): Support these.
                     TupleType::tuple_type(
-                        &WordType::<64>::any().base,
-                        &WordType::<32>::set_initializer_list(
-                            initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-                            zone,
-                        )
-                        .base,
+                        &Word64Type::any().base,
+                        &Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base,
                         zone,
                     )
                     .base
@@ -3251,37 +2929,30 @@ impl Typer {
         let value = WordOperationTyper::<32>::add(&raw const l, &raw const r, zone);
         // We check for signed overflow and if the topmost bits of both opperands
         // are 0, we know that the result cannot overflow.
-        if (0xC0000000 & WordType::<32>::unsigned_max(&raw const l)) == 0
-            && (0xC0000000 & WordType::<32>::unsigned_max(&raw const r)) == 0
+        if (0xC0000000 & Word32Type::unsigned_max(&raw const l)) == 0
+            && (0xC0000000 & Word32Type::unsigned_max(&raw const r)) == 0
         {
             // Cannot overflow.
-            return TupleType::tuple_type(&raw const value.base, &WordType::<32>::constant(0).base, zone).base;
+            return TupleType::tuple_type(&raw const value.base, &Word32Type::constant(0).base, zone).base;
         }
         // Special case for two constant inputs to figure out the overflow.
-        if WordType::<32>::is_constant(&raw const l) && WordType::<32>::is_constant(&raw const r) {
+        if Word32Type::is_constant(&raw const l) && Word32Type::is_constant(&raw const r) {
             let msb_mask: u32 = 0x80000000;
-            let l_msb =
-                *optional::<u32>::deref_mut_3(&mut WordType::<32>::try_get_constant::<u32>(&raw const l)) & msb_mask;
-            let r_msb =
-                *optional::<u32>::deref_mut_3(&mut WordType::<32>::try_get_constant::<u32>(&raw const r)) & msb_mask;
+            let l_msb = *optional::<u32>::deref_move(&mut Word32Type::try_get_constant(&raw const l)) & msb_mask;
+            let r_msb = *optional::<u32>::deref_move(&mut Word32Type::try_get_constant(&raw const r)) & msb_mask;
             if l_msb != r_msb {
                 // Different sign bits can never lead to an overflow.
-                return TupleType::tuple_type(&raw const value.base, &WordType::<32>::constant(0).base, zone).base;
+                return TupleType::tuple_type(&raw const value.base, &Word32Type::constant(0).base, zone).base;
             }
             let value_msb =
-                *optional::<u32>::deref_mut_3(&mut WordType::<32>::try_get_constant::<u32>(&raw const value))
-                    & msb_mask;
+                *optional::<u32>::deref_move(&mut Word32Type::try_get_constant(&raw const value)) & msb_mask;
             let overflow = if value_msb == l_msb { 0i32 } else { 1i32 } as u32;
-            return TupleType::tuple_type(&raw const value.base, &WordType::<32>::constant(overflow).base, zone).base;
+            return TupleType::tuple_type(&raw const value.base, &Word32Type::constant(overflow).base, zone).base;
         }
         // Otherwise we accept some imprecision.
         TupleType::tuple_type(
             &raw const value.base,
-            &WordType::<32>::set_initializer_list(
-                initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-                zone,
-            )
-            .base,
+            &Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base,
             zone,
         )
         .base
@@ -3308,11 +2979,7 @@ impl Typer {
                     return Type::none();
                 }
                 // TODO(nicohartmann@): Support those cases.
-                WordType::<32>::set_initializer_list(
-                    initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-                    zone,
-                )
-                .base
+                Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base
             }
         }
     }
@@ -3332,11 +2999,7 @@ impl Typer {
         match kind {
             ComparisonOpKind::Equal | ComparisonOpKind::SignedLessThan | ComparisonOpKind::SignedLessThanOrEqual => {
                 // TODO(nicohartmann@): Support this.
-                WordType::<32>::set_initializer_list(
-                    initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-                    zone,
-                )
-                .base
+                Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base
             }
             ComparisonOpKind::UnsignedLessThan => {
                 WordOperationTyper::<32>::unsigned_less_than(&raw const l, &raw const r, zone).base
@@ -3360,11 +3023,7 @@ impl Typer {
         match kind {
             ComparisonOpKind::Equal | ComparisonOpKind::SignedLessThan | ComparisonOpKind::SignedLessThanOrEqual => {
                 // TODO(nicohartmann@): Support this.
-                WordType::<32>::set_initializer_list(
-                    initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-                    zone,
-                )
-                .base
+                Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base
             }
             ComparisonOpKind::UnsignedLessThan => {
                 WordOperationTyper::<64>::unsigned_less_than(Type::as_word64(lhs), Type::as_word64(rhs), zone).base
@@ -3389,11 +3048,7 @@ impl Typer {
         match kind {
             ComparisonOpKind::Equal => {
                 // TODO(nicohartmann@): Support this.
-                WordType::<32>::set_initializer_list(
-                    initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-                    zone,
-                )
-                .base
+                Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base
             }
             ComparisonOpKind::SignedLessThan => {
                 FloatOperationTyper::<32>::less_than(Type::as_float32(lhs), Type::as_float32(rhs), zone)
@@ -3418,11 +3073,7 @@ impl Typer {
         match kind {
             ComparisonOpKind::Equal => {
                 // TODO(nicohartmann@): Support this.
-                WordType::<32>::set_initializer_list(
-                    initializer_list::<u32> { __begin: &[0u32, 1] as *const [u32; 2] as *const u32, __size: 2 },
-                    zone,
-                )
-                .base
+                Word32Type::set_initializer_list(initializer_list::<u32>::of(&[0, 1]), zone).base
             }
             ComparisonOpKind::SignedLessThan => {
                 FloatOperationTyper::<64>::less_than(Type::as_float64(lhs), Type::as_float64(rhs), zone)
@@ -3435,13 +3086,13 @@ impl Typer {
     }
 
     #[inline]
-    pub unsafe fn extend_word32_to_word64(t: *const WordType<32>, zone: *mut Zone) -> WordType<64> {
+    pub unsafe fn extend_word32_to_word64(t: *const Word32Type, zone: *mut Zone) -> Word64Type {
         // We cannot infer much, but the lower bound of the word32 is also the lower
         // bound of the word64 type.
-        if WordType::<32>::is_wrapping(t) {
-            return WordType::<64>::any();
+        if Word32Type::is_wrapping(t) {
+            return Word64Type::any();
         }
-        WordType::<64>::range_with_from(WordType::<32>::unsigned_min(t) as usize, usize::MAX, zone)
+        Word64Type::range_with_from(Word32Type::unsigned_min(t) as usize, usize::MAX, zone)
     }
 
     #[inline]
@@ -3449,46 +3100,46 @@ impl Typer {
         input: *const Type,
         implicit_word64_narrowing: bool,
         zone: *mut Zone,
-    ) -> WordType<32> {
+    ) -> Word32Type {
         if Type::is_any(input) {
             if Self::allow_invalid_inputs() {
-                return WordType::<32>::any();
+                return Word32Type::any();
             }
         } else if Type::is_word32(input) {
             return *Type::as_word32(input);
         } else if Type::is_word64(input) && implicit_word64_narrowing {
             // The input is implicitly converted to word32.
             let w64 = Type::as_word64(input);
-            if WordType::<64>::is_set(w64) {
-                rt::object!(SmallVector<u32, 16>, elements = <SmallVector<u32, 16>>::construct());
-                let range = WordType::<64>::set_elements::<usize>(w64);
+            if Word64Type::is_set(w64) {
+                rt::object!(SmallVector<u32, 16>, elements = <SmallVector<u32, 16>>::construct::<{ INLINE_SIZE_16 }>());
+                let range = Word64Type::set_elements::<usize>(w64);
                 for e in rt::values(range.begin(), range.end()) {
                     <SmallVector<u32, 16>>::push_back(elements, e as u32);
                 }
                 return {
                     rt::temp!(t, SmallVector<u32, 16>);
-                    <SmallVector<u32, 16>>::construct_move::<{ INLINE_SIZE_16 }, 0>(t.p(), elements);
+                    <SmallVector<u32, 16>>::construct_move_small_vector_move::<{ INLINE_SIZE_16 }>(t.p(), elements);
                     WordOperationTyper::<32>::from_elements(t.live(), zone)
                 };
             }
-            if WordType::<64>::is_any(w64) || WordType::<64>::is_wrapping(w64) {
-                return WordType::<32>::any();
+            if Word64Type::is_any(w64) || Word64Type::is_wrapping(w64) {
+                return Word32Type::any();
             }
-            if WordType::<64>::range_to(w64) <= u32::MAX as usize {
-                return WordType::<32>::range_with_from(
-                    WordType::<64>::range_from(w64) as u32,
-                    WordType::<64>::range_to(w64) as u32,
+            if Word64Type::range_to(w64) <= u32::MAX as usize {
+                return Word32Type::range_with_from(
+                    Word64Type::range_from(w64) as u32,
+                    Word64Type::range_to(w64) as u32,
                     zone,
                 );
             }
             // TODO(nicohartmann@): Might compute a more precise range here.
-            return WordType::<32>::any();
+            return Word32Type::any();
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             fatal!(
                 c"Missing proper type for TruncateWord32Input. Type is: %s".as_ptr(),
-                <basic_string<i8>>::c_str({
+                string::c_str({
                     Type::to_string(t.p(), input);
                     t.live()
                 })
@@ -3500,7 +3151,7 @@ impl Typer {
 impl BranchRefinements {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        function_114::destroy(&raw mut (*this).type_refiner);
+        function_5::<*const __policy_storage, *mut OpIndex, *const Type>::destroy(&raw mut (*this).type_refiner);
         function_3::<*mut OpIndex, Type>::destroy(&raw mut (*this).type_getter);
     }
 }
@@ -3519,21 +3170,23 @@ impl Typer {
                 return false;
             }
         }
-        rt::object!(s = basic_stringstream::construct());
-        print_type_kind((s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream, expected);
+        rt::object!(s = stringstream::construct());
+        print_type_kind((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, expected);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            fatal!(
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            v8_fatal(
                 c"Missing proper type (%s). Type is: %s".as_ptr(),
-                <basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), s);
-                    t.live()
-                }),
-                <basic_string<i8>>::c_str({
-                    Type::to_string(t_2.p(), input);
-                    t_2.live()
-                })
+                rt::va!(
+                    string::c_str({
+                        stringstream::str(t.p(), s);
+                        t.live()
+                    }),
+                    string::c_str({
+                        Type::to_string(t_2.p(), input);
+                        t_2.live()
+                    })
+                ),
             )
         }
     }
@@ -3583,12 +3236,12 @@ impl BranchRefinements {
             rt::local!(l_refined = Type::construct());
             rt::local!(r_refined = Type::construct());
             if Type::is_none(&raw const lhs) || Type::is_none(&raw const rhs) {
-                function_114::call_5(
+                function_5::<*const __policy_storage, *mut OpIndex, *const Type>::call_3(
                     &raw const (*this).type_refiner,
                     ComparisonOp::left::<index::Any>(comparison).base,
                     &Type::none(),
                 );
-                function_114::call_5(
+                function_5::<*const __policy_storage, *mut OpIndex, *const Type>::call_3(
                     &raw const (*this).type_refiner,
                     ComparisonOp::right::<index::Any>(comparison).base,
                     &Type::none(),
@@ -3671,12 +3324,12 @@ impl BranchRefinements {
                     *l_refined = if Type::is_none(l_restrict) {
                         Type::none()
                     } else {
-                        FloatType::<64>::intersect(&raw const l, Type::as_float64(l_restrict), zone)
+                        Float64Type::intersect(&raw const l, Type::as_float64(l_restrict), zone)
                     };
                     *r_refined = if Type::is_none(r_restrict) {
                         Type::none()
                     } else {
-                        FloatType::<64>::intersect(&raw const r, Type::as_float64(r_restrict), zone)
+                        Float64Type::intersect(&raw const r, Type::as_float64(r_restrict), zone)
                     };
                 }
                 _ => return,
@@ -3685,14 +3338,14 @@ impl BranchRefinements {
             // because it cannot be represented precisely. In this case we keep the
             // old type to be stable.
             if Type::is_subtype_of(l_refined, &raw const lhs) {
-                function_114::call_5(
+                function_5::<*const __policy_storage, *mut OpIndex, *const Type>::call_3(
                     &raw const (*this).type_refiner,
                     ComparisonOp::left::<index::Any>(comparison).base,
                     l_refined,
                 );
             }
             if Type::is_subtype_of(r_refined, &raw const rhs) {
-                function_114::call_5(
+                function_5::<*const __policy_storage, *mut OpIndex, *const Type>::call_3(
                     &raw const (*this).type_refiner,
                     ComparisonOp::right::<index::Any>(comparison).base,
                     r_refined,

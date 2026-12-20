@@ -9,13 +9,13 @@
 //
 // From third_party/libc++/src/include/sstream
 
-use crate::lib::sstream::basic_stringstream;
+use crate::lib::sstream::stringstream;
 
 // Class template basic_stringstream [stringstream]
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicStringstreamVtable {
-    pub destroy: unsafe extern "C" fn(*mut basic_stringstream),
-    pub delete: unsafe extern "C" fn(*mut basic_stringstream),
+pub struct StringstreamVtable {
+    pub destroy: unsafe extern "C" fn(*mut stringstream),
+    pub delete: unsafe extern "C" fn(*mut stringstream),
 }

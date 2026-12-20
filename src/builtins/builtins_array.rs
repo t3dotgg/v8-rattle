@@ -5,23 +5,19 @@
 // From src/builtins/builtins-array.cc
 
 use crate::include::v8_callbacks::CrashKeySize;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, just_move, nothing_bool};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, just_copy};
 use crate::include::v8_object::SideEffectType;
-use crate::lib::algorithm::sort_ptr___wrap_iter;
+use crate::lib::algorithm::sort_wrap_iter;
 use crate::lib::math::abs_f64;
+use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorU32Allocator;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BitFieldBool0U32, BitFieldBool1U32,
-    BitFieldBool2U32, BitFieldBool3U32,
-};
-use crate::src::base::lazy_instance::LazyInstanceImplMutex;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BitField};
+use crate::src::base::lazy_instance::LazyMutex;
 use crate::src::base::logging::{check, unimplemented, unreachable};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
@@ -31,7 +27,8 @@ use crate::src::common::globals::{
     MinimumCapacity, RELEASE_STORE, ShouldThrow, StoreOrigin, WhereToStart,
 };
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::execution::arguments::{Arguments, ChangeValueScope};
+use crate::src::copies::include::v8_maybe::nothing_bool;
+use crate::src::execution::arguments::{ChangeValueScope, JavaScriptArguments};
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{
     Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_2, maybe_return, maybe_return_null,
@@ -39,16 +36,14 @@ use crate::src::execution::isolate::{
 use crate::src::execution::messages::MessageLocation;
 use crate::src::execution::protectors::Protectors;
 use crate::src::handles::global_handles::GlobalHandles;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleHeapNumber, Handle, HandleScope, direct_handle, direct_handle_tagged,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::{cast, try_cast, try_cast_object_direct_handle};
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::dictionary::{NumberDictionary, NumberDictionaryShape};
-use crate::src::objects::elements::{ElementsAccessor, ElementsAccessorVtable};
+use crate::src::objects::elements::ElementsAccessor;
 use crate::src::objects::elements_kind::{
     ElementsKind, get_more_general_elements_kind, get_packed_elements_kind, is_any_nonextensible_elements_kind,
     is_double_elements_kind, is_fast_elements_kind, is_more_general_elements_kind_transition, is_object_elements_kind,
@@ -70,20 +65,19 @@ use crate::src::objects::map::Map;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::object_predicates::{is_heap_object, is_number, is_smi_object};
 use crate::src::objects::objects::{Object, WriteBarrierMode, is_custom_elements_receiver_map};
-use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::{is_the_hole_object, is_undefined_object};
 use crate::src::objects::property_details::{ALL_PROPERTIES, PropertyCellType, PropertyDetails};
 use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedJSPrototype, TaggedObject, TaggedSmi, TaggedUnion};
-use crate::src::objects::union::{Union, UnionFixedArrayJSReceiver, UnionHeapNumberBigInt};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::union::{JSAny, JSPrototype, Number, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
 
 #[inline]
 pub unsafe fn is_js_array_fast_element_moving_allowed(isolate: *mut Isolate, receiver: Tagged<JSArray>) -> bool {
-    let context = *optional::<Tagged<NativeContext>>::value_mut_3(&mut JSReceiver::get_creation_context(
+    let context = *optional::<Tagged<NativeContext>>::value_move(&mut JSReceiver::get_creation_context(
         receiver.arrow() as *const JSReceiver,
     ));
     let map = HeapObject::map(receiver.arrow() as *const HeapObject);
@@ -101,10 +95,7 @@ pub unsafe fn is_js_array_fast_element_moving_allowed(isolate: *mut Isolate, rec
 #[inline]
 pub unsafe fn has_simple_elements(current: Tagged<JSObject>) -> bool {
     !is_custom_elements_receiver_map(HeapObject::map(current.arrow() as *const HeapObject))
-        && !{
-            let object = JSObject::get_elements_accessor(current.arrow());
-            ((**(object as *const *const ElementsAccessorVtable)).has_accessors)(object, rt::same_bytes(current))
-        }
+        && !ElementsAccessor::has_accessors(JSObject::get_elements_accessor(current.arrow()), current)
 }
 
 #[inline]
@@ -127,9 +118,8 @@ pub unsafe fn has_only_simple_elements(isolate: *mut Isolate, receiver: Tagged<J
         )
     );
     while !PrototypeIterator::is_at_end(iter) {
-        if !is_js_object_heap_object(
-            PrototypeIterator::get_current::<TaggedJSPrototype, Union<JSReceiver, Null>>(iter).base,
-        ) {
+        if !is_js_object_heap_object(PrototypeIterator::get_current::<TaggedUnion<JSPrototype>, JSPrototype>(iter).base)
+        {
             return false;
         }
         let current = PrototypeIterator::get_current::<Tagged<JSObject>, JSObject>(iter);
@@ -247,14 +237,14 @@ pub unsafe fn get_relative_index(
             return Maybe::<usize>::from_null_maybe_type_usize(NULL_MAYBE);
         }
         if abs_f64(provided_relative_index) > length as f64 {
-            return just_move::<usize>(if provided_relative_index < 0.0 { 0 } else { length });
+            return just::<usize>(if provided_relative_index < 0.0 { 0 } else { length });
         }
         relative_index = rt::f64_to_isize(provided_relative_index);
     }
     if relative_index < 0 {
-        return just_move::<usize>((length as isize).wrapping_add(relative_index).max(0) as usize);
+        return just::<usize>((length as isize).wrapping_add(relative_index).max(0) as usize);
     }
-    just::<usize>((relative_index as usize).min(length))
+    just_copy::<usize>((relative_index as usize).min(length))
 }
 
 /// Returns "length", has "fast-path" for JSArrays.
@@ -266,13 +256,13 @@ pub unsafe fn get_length_property(isolate: *mut Isolate, receiver: DirectHandle<
             Object::to_array_length(JSArray::length(array.arrow().arrow().arrow()).base, &raw mut length),
             c"Object::ToArrayLength(array->length(), &length)"
         );
-        return just_move::<usize>(length as usize);
+        return just::<usize>(length as usize);
     }
     let mut raw_length_number = DirectHandle::<Object>::new();
     if !Object::get_length_from_array_like(isolate, receiver).to(&raw mut raw_length_number) {
         return Maybe::<usize>::from_null_maybe_type_usize(NULL_MAYBE);
     }
-    just_move::<usize>(rt::f64_to_usize(Object::number_value_object(raw_length_number.deref_object())))
+    just::<usize>(rt::f64_to_usize(Object::number_value_object(raw_length_number.deref_object())))
 }
 
 /// Set "length" property, has "fast-path" for JSArrays.
@@ -291,7 +281,7 @@ pub unsafe fn set_length_property(
     }
     MaybeDirectHandle::from_maybe_handle(Object::set_property_isolate(
         isolate,
-        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
         DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
             isolate,
         )
@@ -301,7 +291,7 @@ pub unsafe fn set_length_property(
             length as f64,
         )),
         StoreOrigin::MaybeKeyed,
-        just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
     ))
 }
 
@@ -333,10 +323,10 @@ pub unsafe fn generic_array_fill(
                 // b. Perform ? Set(O, Pk, value, true).
                 if Object::set_property_or_element(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                     key,
                     value,
-                    just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                    just::<ShouldThrow>(ShouldThrow::ThrowOnError),
                     StoreOrigin::MaybeKeyed,
                 )
                 .is_empty()
@@ -514,11 +504,11 @@ pub unsafe fn try_fast_array_fill(
         }
     }
     let accessor = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
-    ((**(accessor as *const *const ElementsAccessorVtable)).fill)(
+    ElementsAccessor::fill(
         accessor,
         isolate,
-        rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_array(array)),
-        rt::same_bytes(value),
+        DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+        value,
         start as usize,
         end as usize,
     )
@@ -533,12 +523,7 @@ pub unsafe fn try_fast_array_fill(
     // assigned a smaller value.
     if Object::number_value(JSArray::length(array.arrow().arrow().arrow())) < end as f64 {
         check!(
-            Maybe::<bool>::from_just_mut(&mut ((**(accessor as *const *const ElementsAccessorVtable)).set_length)(
-                accessor,
-                isolate,
-                rt::same_bytes(array),
-                end
-            )),
+            Maybe::<bool>::from_just_move(&mut ElementsAccessor::set_length(accessor, isolate, array, end)),
             c"accessor->SetLength(isolate, array, end).FromJust()"
         );
     }
@@ -601,7 +586,7 @@ pub unsafe fn builtin_impl_array_prototype_fill(mut args: BuiltinArguments, isol
         && end_index == length
     {
         if Isolate::has_crash_key_string_callbacks(isolate) {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyInstanceImplMutex::pointer::<8>(CRASH_KEY_MUTEX.p())));
+            let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(CRASH_KEY_MUTEX.p())));
             if CRASH_KEY_GUARD.begin() {
                 *CRASH_KEY.p() = Isolate::allocate_crash_key_string(
                     isolate,
@@ -610,15 +595,7 @@ pub unsafe fn builtin_impl_array_prototype_fill(mut args: BuiltinArguments, isol
                 );
                 CRASH_KEY_GUARD.end();
             }
-            Isolate::set_crash_key_string(
-                isolate,
-                *CRASH_KEY.p(),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"true".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            Isolate::set_crash_key_string(isolate, *CRASH_KEY.p(), string_view::of(c"true"));
         }
     }
     generic_array_fill(isolate, receiver, value, start_index as f64, end_index as f64)
@@ -628,17 +605,17 @@ pub unsafe fn builtin_impl_array_prototype_fill(mut args: BuiltinArguments, isol
 /// intentional crashes. Annotate that situation for filtering.
 pub const SUSPICIOUS_LENGTH: usize = MAX_UINT32 as usize;
 
-pub static CRASH_KEY_MUTEX: rt::Global<LazyInstanceImplMutex> = rt::Global::zeroed();
+pub static CRASH_KEY_MUTEX: rt::Global<LazyMutex> = rt::Global::zeroed();
 
 pub static CRASH_KEY: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
 
 pub static CRASH_KEY_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub unsafe fn common_array_push_generic_array_push_closure(
+pub unsafe fn common_array_push(
     isolate: *mut Isolate,
     receiver: DirectHandle<JSReceiver>,
     total_args: u32,
-    element_provider: *mut GenericArrayPushClosure,
+    element_provider: impl Fn(u32) -> Handle<Object> + Copy,
 ) -> TaggedObject {
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut raw_length_number = DirectHandle::<Object>::new();
@@ -658,7 +635,7 @@ pub unsafe fn common_array_push_generic_array_push_closure(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_object_number(
+                Factory::new_type_error_with_2_args_object_number(
                     Isolate::factory(isolate),
                     MessageTemplate::PushPastSafeLength,
                     FactoryBase::<Factory>::new_number_from_int(
@@ -685,12 +662,12 @@ pub unsafe fn common_array_push_generic_array_push_closure(
         while i < offset && i < total_args {
             // a. Remove the first element from args and let E be the value of the
             //    element.
-            let element = DirectHandle::<Object>::from_handle(GenericArrayPushClosure::call(element_provider, i));
+            let element = DirectHandle::<Object>::from_handle(element_provider(i));
             // b. Perform ? Set(O, ! ToString(len), E, true).
             if length <= JSObject::MAX_ELEMENT_INDEX as f64 {
                 if Object::set_element(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                     rt::f64_to_u32(length),
                     element,
                     ShouldThrow::ThrowOnError,
@@ -706,7 +683,7 @@ pub unsafe fn common_array_push_generic_array_push_closure(
                 rt::local!(
                     it = LookupIterator::construct_with_key(
                         isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                         key,
                         LookupIteratorConfiguration::DEFAULT
                     )
@@ -716,7 +693,7 @@ pub unsafe fn common_array_push_generic_array_push_closure(
                         it,
                         element,
                         StoreOrigin::MaybeKeyed,
-                        just_move::<ShouldThrow>(ShouldThrow::ThrowOnError)
+                        just::<ShouldThrow>(ShouldThrow::ThrowOnError)
                     ),
                     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
                 );
@@ -733,14 +710,14 @@ pub unsafe fn common_array_push_generic_array_push_closure(
     ));
     if Object::set_property_isolate(
         isolate,
-        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
         DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
             isolate,
         )
             as *mut FactoryBase<Factory>)),
         final_length,
         StoreOrigin::MaybeKeyed,
-        just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
     )
     .is_empty()
     {
@@ -750,11 +727,11 @@ pub unsafe fn common_array_push_generic_array_push_closure(
     final_length.deref_object()
 }
 
-pub unsafe fn common_array_push_generic_array_push_vararg_closure(
+pub unsafe fn common_array_push_2(
     isolate: *mut Isolate,
     receiver: DirectHandle<JSReceiver>,
     total_args: u32,
-    element_provider: *mut GenericArrayPushVarargClosure,
+    element_provider: impl Fn(u32) -> DirectHandle<Object> + Copy,
 ) -> TaggedObject {
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut raw_length_number = DirectHandle::<Object>::new();
@@ -774,7 +751,7 @@ pub unsafe fn common_array_push_generic_array_push_vararg_closure(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_object_number(
+                Factory::new_type_error_with_2_args_object_number(
                     Isolate::factory(isolate),
                     MessageTemplate::PushPastSafeLength,
                     FactoryBase::<Factory>::new_number_from_int(
@@ -801,12 +778,12 @@ pub unsafe fn common_array_push_generic_array_push_vararg_closure(
         while i < offset && i < total_args {
             // a. Remove the first element from args and let E be the value of the
             //    element.
-            let element = GenericArrayPushVarargClosure::call(element_provider, i);
+            let element: DirectHandle<Object> = element_provider(i);
             // b. Perform ? Set(O, ! ToString(len), E, true).
             if length <= JSObject::MAX_ELEMENT_INDEX as f64 {
                 if Object::set_element(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                     rt::f64_to_u32(length),
                     element,
                     ShouldThrow::ThrowOnError,
@@ -822,7 +799,7 @@ pub unsafe fn common_array_push_generic_array_push_vararg_closure(
                 rt::local!(
                     it = LookupIterator::construct_with_key(
                         isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                         key,
                         LookupIteratorConfiguration::DEFAULT
                     )
@@ -832,7 +809,7 @@ pub unsafe fn common_array_push_generic_array_push_vararg_closure(
                         it,
                         element,
                         StoreOrigin::MaybeKeyed,
-                        just_move::<ShouldThrow>(ShouldThrow::ThrowOnError)
+                        just::<ShouldThrow>(ShouldThrow::ThrowOnError)
                     ),
                     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
                 );
@@ -849,14 +826,14 @@ pub unsafe fn common_array_push_generic_array_push_vararg_closure(
     ));
     if Object::set_property_isolate(
         isolate,
-        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
         DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
             isolate,
         )
             as *mut FactoryBase<Factory>)),
         final_length,
         StoreOrigin::MaybeKeyed,
-        just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
     )
     .is_empty()
     {
@@ -866,7 +843,7 @@ pub unsafe fn common_array_push_generic_array_push_vararg_closure(
     final_length.deref_object()
 }
 
-pub unsafe fn generic_array_push(isolate: *mut Isolate, mut args: *mut BuiltinArguments) -> TaggedObject {
+pub unsafe fn generic_array_push(isolate: *mut Isolate, args: *mut BuiltinArguments) -> TaggedObject {
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
     assign_return_failure_on_exception_2!(
@@ -878,21 +855,8 @@ pub unsafe fn generic_array_push(isolate: *mut Isolate, mut args: *mut BuiltinAr
     //    the arguments that were passed to this function invocation.
     // 4. Let arg_count be the number of elements in args.
     let arg_count = (*args).length().wrapping_sub(1);
-    let mut element_provider = GenericArrayPushClosure { args: &raw mut args };
-    common_array_push_generic_array_push_closure(isolate, receiver, arg_count as u32, &raw mut element_provider)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GenericArrayPushClosure {
-    pub args: *mut *mut BuiltinArguments,
-}
-
-impl GenericArrayPushClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: u32) -> Handle<Object> {
-        (**(*this).args).at::<Object>(i.wrapping_add(1) as i32)
-    }
+    let element_provider = move |i: u32| (*args).at::<Object>(i.wrapping_add(1) as i32);
+    common_array_push(isolate, receiver, arg_count as u32, element_provider)
 }
 
 impl CppBuiltin {
@@ -924,7 +888,7 @@ pub unsafe fn builtin_impl_array_push(mut args: BuiltinArguments, isolate: *mut 
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             len,
         )
-        .deref_3()
+        .deref_2()
         .base;
     }
     // Currently fixed arrays cannot grow too big, so we should never hit this.
@@ -933,13 +897,7 @@ pub unsafe fn builtin_impl_array_push(mut args: BuiltinArguments, isolate: *mut 
     let accessor = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
     let mut new_length: u32 = 0;
     if !Maybe::<u32>::to(
-        &((**(accessor as *const *const ElementsAccessorVtable)).push)(
-            accessor,
-            isolate,
-            rt::same_bytes(array),
-            &raw mut args,
-            to_add as u32,
-        ),
+        &ElementsAccessor::push(accessor, isolate, array, &raw mut args, to_add as u32),
         &raw mut new_length,
     ) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -948,48 +906,34 @@ pub unsafe fn builtin_impl_array_push(mut args: BuiltinArguments, isolate: *mut 
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         new_length,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
 pub unsafe fn generic_array_push_vararg(
-    mut isolate: *mut Isolate,
+    isolate: *mut Isolate,
     receiver: DirectHandle<JSReceiver>,
-    mut merged_args: DirectHandle<FixedArray>,
+    merged_args: DirectHandle<FixedArray>,
 ) -> TaggedObject {
-    let total_args = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-        merged_args.arrow().arrow().arrow() as *const FixedArrayBase,
+    let total_args = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
+        merged_args.arrow().arrow().arrow() as *const FixedArrayBase
     ));
-    let mut element_provider =
-        GenericArrayPushVarargClosure { merged_args: &raw mut merged_args, isolate: &raw mut isolate };
-    common_array_push_generic_array_push_vararg_closure(isolate, receiver, total_args, &raw mut element_provider)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GenericArrayPushVarargClosure {
-    pub merged_args: *mut DirectHandle<FixedArray>,
-    pub isolate: *mut *mut Isolate,
-}
-
-impl GenericArrayPushVarargClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: u32) -> DirectHandle<Object> {
+    let element_provider = move |i: u32| -> DirectHandle<Object> {
         let element = DirectHandle::<Object>::with_object_object(
             <TaggedArrayBase<FixedArray, Object>>::get(
-                (*(*this).merged_args).arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                merged_args.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
-            *(*this).isolate,
+            isolate,
         );
         if is_the_hole_object(element.deref_object()) {
-            return DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                *(*this).isolate,
-            )
-                as *mut FactoryBase<Factory>));
+            return DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ));
         }
         element
-    }
+    };
+    common_array_push_2(isolate, receiver, total_args, element_provider)
 }
 
 pub unsafe fn generic_array_pop(isolate: *mut Isolate, args: *mut BuiltinArguments) -> TaggedObject {
@@ -1013,7 +957,7 @@ pub unsafe fn generic_array_pop(isolate: *mut Isolate, args: *mut BuiltinArgumen
         // a. Perform ? Set(O, "length", 0, true).
         if Object::set_property_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
@@ -1022,7 +966,7 @@ pub unsafe fn generic_array_pop(isolate: *mut Isolate, args: *mut BuiltinArgumen
                 isolate,
             )),
             StoreOrigin::MaybeKeyed,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         )
         .is_empty()
         {
@@ -1045,7 +989,7 @@ pub unsafe fn generic_array_pop(isolate: *mut Isolate, args: *mut BuiltinArgumen
         &raw mut element,
         Object::get_property_or_element_property_key(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             *index
         ),
         isolate
@@ -1058,14 +1002,14 @@ pub unsafe fn generic_array_pop(isolate: *mut Isolate, args: *mut BuiltinArgumen
     // e. Perform ? Set(O, "length", newLen, true).
     if Object::set_property_isolate(
         isolate,
-        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
         DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
             isolate,
         )
             as *mut FactoryBase<Factory>)),
         new_length,
         StoreOrigin::MaybeKeyed,
-        just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
     )
     .is_empty()
     {
@@ -1101,8 +1045,7 @@ pub unsafe fn builtin_impl_array_pop(mut args: BuiltinArguments, isolate: *mut I
     }
     let mut result = DirectHandle::<Object>::new();
     if is_js_array_fast_element_moving_allowed(isolate, array.deref()) {
-        let object = ElementsAccessor::for_kind(kind);
-        return ((**(object as *const *const ElementsAccessorVtable)).pop)(object, isolate, rt::same_bytes(array));
+        return ElementsAccessor::pop(ElementsAccessor::for_kind(kind), isolate, array);
     }
     // Use Slow Lookup otherwise
     let new_length = len - 1;
@@ -1117,7 +1060,7 @@ pub unsafe fn builtin_impl_array_pop(mut args: BuiltinArguments, isolate: *mut I
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_and_args_internalized_string(
+                Factory::new_type_error_with_3_args_internalized_string(
                     Isolate::factory(isolate),
                     MessageTemplate::StrictReadOnlyProperty,
                     FactoryBase::<Factory>::length_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
@@ -1163,11 +1106,7 @@ pub unsafe fn generic_array_shift(
     let mut first = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_2!(
         &raw mut first,
-        Object::get_element(
-            isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
-            0
-        ),
+        Object::get_element(isolate, DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver), 0),
         isolate
     );
     // 5. Let k be 1.
@@ -1209,7 +1148,7 @@ pub unsafe fn generic_array_shift(
                         &raw mut from_val,
                         Object::get_property_or_element_property_key(
                             isolate,
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                             from
                         ),
                         isolate
@@ -1217,10 +1156,10 @@ pub unsafe fn generic_array_shift(
                     // ii. Perform ? Set(O, to, fromVal, true).
                     if Object::set_property_or_element(
                         isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                         to,
                         from_val,
-                        just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
                         StoreOrigin::MaybeKeyed,
                     )
                     .is_empty()
@@ -1279,14 +1218,10 @@ pub unsafe fn builtin_impl_array_shift(args: BuiltinArguments, isolate: *mut Iso
         DirectHandle::<Object>::from_handle_js_any(args.receiver()),
         &raw mut kind,
     ) {
-        let array = DirectHandle::<JSArray>::from_handle(cast::<
-            Handle<UnionHeapNumberBigInt>,
-            Handle<JSArray>,
-            JSArray,
-            UnionHeapNumberBigInt,
-        >(args.receiver()));
-        let object = ElementsAccessor::for_kind(kind);
-        return ((**(object as *const *const ElementsAccessorVtable)).shift)(object, isolate, rt::same_bytes(array));
+        let array = DirectHandle::<JSArray>::from_handle(cast::<Handle<JSAny>, Handle<JSArray>, JSArray, JSAny>(
+            args.receiver(),
+        ));
+        return ElementsAccessor::shift(ElementsAccessor::for_kind(kind), isolate, array);
     }
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
@@ -1323,12 +1258,8 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_array_unshift(mut args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let array = DirectHandle::<JSArray>::from_handle(cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSArray>,
-        JSArray,
-        UnionHeapNumberBigInt,
-    >(args.receiver()));
+    let array =
+        DirectHandle::<JSArray>::from_handle(cast::<Handle<JSAny>, Handle<JSArray>, JSArray, JSAny>(args.receiver()));
     // These are checked in the Torque builtin.
     match_array_elements_kind_to_arguments(isolate, array, &raw mut args, 1, args.length().wrapping_sub(1));
     let to_add = args.length().wrapping_sub(1);
@@ -1339,13 +1270,7 @@ pub unsafe fn builtin_impl_array_unshift(mut args: BuiltinArguments, isolate: *m
     let accessor = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
     let mut new_length: u32 = 0;
     if !Maybe::<u32>::to(
-        &((**(accessor as *const *const ElementsAccessorVtable)).unshift)(
-            accessor,
-            isolate,
-            rt::same_bytes(array),
-            &raw mut args,
-            to_add as u32,
-        ),
+        &ElementsAccessor::unshift(accessor, isolate, array, &raw mut args, to_add as u32),
         &raw mut new_length,
     ) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -1355,7 +1280,6 @@ pub unsafe fn builtin_impl_array_unshift(mut args: BuiltinArguments, isolate: *m
 
 // Array Concat -------------------------------------------------------------
 
-/// *
 /// A simple visitor visits every element of Array's.
 /// The backend storage can be a fixed array for fast elements case,
 /// or a dictionary for sparse array. Since Dictionary is a subtype
@@ -1370,7 +1294,7 @@ pub unsafe fn builtin_impl_array_unshift(mut args: BuiltinArguments, isolate: *m
 pub struct ArrayConcatVisitor {
     pub isolate: *mut Isolate,
     /// Always a global handle.
-    pub storage: Handle<UnionFixedArrayJSReceiver>,
+    pub storage: Handle<Union3<JSReceiver, FixedArray, NumberDictionary>>,
     /// Index after last seen index. Always less than or equal to
     /// JSArray::MAX_ARRAY_LENGTH.
     pub index_offset: u32,
@@ -1381,25 +1305,25 @@ impl ArrayConcatVisitor {
     #[inline]
     pub unsafe fn new(
         isolate: *mut Isolate,
-        storage: DirectHandle<UnionFixedArrayJSReceiver>,
+        storage: DirectHandle<Union3<JSReceiver, FixedArray, NumberDictionary>>,
         fast_elements: bool,
     ) -> Self {
         Self {
             isolate,
-            storage: GlobalHandles::create_union::<UnionFixedArrayJSReceiver>(
+            storage: GlobalHandles::create_union::<Union3<JSReceiver, FixedArray, NumberDictionary>>(
                 Isolate::global_handles(isolate),
-                storage.deref_2(),
+                storage.deref_3(),
             ),
             index_offset: 0,
-            bit_field: BitFieldBool0U32::encode_bool::<{ BIT_FIELD_SHIFT_0 }>(fast_elements)
-                | BitFieldBool1U32::encode_bool::<{ BIT_FIELD_SHIFT_1 }>(false)
-                | BitFieldBool2U32::encode_bool::<{ BIT_FIELD_SHIFT_2 }>(is_fixed_array_heap_object(
-                    storage.deref_2().base,
+            bit_field: <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(fast_elements)
+                | <BitField<bool, 1, 1>>::encode::<{ BIT_FIELD_SHIFT_1 }>(false)
+                | <BitField<bool, 2, 1>>::encode::<{ BIT_FIELD_SHIFT_2 }>(is_fixed_array_heap_object(
+                    storage.deref_3().base,
                 ))
-                | BitFieldBool3U32::encode_bool::<{ BIT_FIELD_SHIFT_3 }>(
-                    is_fixed_array_heap_object(storage.deref_2().base)
+                | <BitField<bool, 3, 1>>::encode::<{ BIT_FIELD_SHIFT_3 }>(
+                    is_fixed_array_heap_object(storage.deref_3().base)
                         || (!is_custom_elements_receiver_map(HeapObject::map(storage.arrow().arrow_2().base.arrow()))
-                            && !is_js_typed_array_heap_object(storage.deref_2().base)),
+                            && !is_js_typed_array_heap_object(storage.deref_3().base)),
                 ),
         }
     }
@@ -1425,14 +1349,14 @@ impl ArrayConcatVisitor {
                 JSReceiver::create_data_property_property_key(
                     (*this).isolate,
                     direct_handle::<JSReceiver>(cast::<
-                        Handle<UnionFixedArrayJSReceiver>,
+                        Handle<Union3<JSReceiver, FixedArray, NumberDictionary>>,
                         Handle<JSReceiver>,
                         JSReceiver,
-                        UnionFixedArrayJSReceiver,
+                        Union3<JSReceiver, FixedArray, NumberDictionary>,
                     >((*this).storage)),
                     PropertyKey::new((*this).isolate, index as f64),
                     elm,
-                    just_move::<ShouldThrow>(ShouldThrow::ThrowOnError)
+                    just::<ShouldThrow>(ShouldThrow::ThrowOnError)
                 ),
                 false
             );
@@ -1440,7 +1364,7 @@ impl ArrayConcatVisitor {
         }
         if Self::fast_elements(this) {
             if index
-                < *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                < *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     Self::storage_fixed_array(this).arrow().arrow().arrow() as *const FixedArrayBase,
                 ))
             {
@@ -1461,11 +1385,11 @@ impl ArrayConcatVisitor {
         }
         let dict = DirectHandle::<NumberDictionary>::with_object(
             cast::<
-                TaggedUnion<UnionFixedArrayJSReceiver>,
+                TaggedUnion<Union3<JSReceiver, FixedArray, NumberDictionary>>,
                 Tagged<NumberDictionary>,
                 NumberDictionary,
-                UnionFixedArrayJSReceiver,
-            >((*this).storage.deref_2()),
+                Union3<JSReceiver, FixedArray, NumberDictionary>,
+            >((*this).storage.deref_3()),
             (*this).isolate,
         );
         // The object holding this backing store has just been allocated, so
@@ -1477,7 +1401,7 @@ impl ArrayConcatVisitor {
             index,
             elm,
             not_a_prototype_holder,
-            PropertyDetails::empty(PropertyCellType::NoCell),
+            PropertyDetails::empty(PropertyCellType::NO_CELL),
         );
         if !result.is_identical_to_direct_handle::<NumberDictionary>(dict) {
             // Dictionary needed to grow.
@@ -1502,13 +1426,13 @@ impl ArrayConcatVisitor {
         // provided-for index range, go to dictionary mode now.
         if Self::fast_elements(this)
             && (*this).index_offset
-                > *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                > *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     cast::<
-                        TaggedUnion<UnionFixedArrayJSReceiver>,
+                        TaggedUnion<Union3<JSReceiver, FixedArray, NumberDictionary>>,
                         Tagged<FixedArrayBase>,
                         FixedArrayBase,
-                        UnionFixedArrayJSReceiver,
-                    >((*this).storage.deref_2())
+                        Union3<JSReceiver, FixedArray, NumberDictionary>,
+                    >((*this).storage.deref_3())
                     .arrow(),
                 ))
         {
@@ -1518,7 +1442,7 @@ impl ArrayConcatVisitor {
 
     #[inline]
     pub unsafe fn exceeds_array_limit(this: *const Self) -> bool {
-        BitFieldBool1U32::decode::<{ BitFieldBool1U32::MASK_BOOL }>((*this).bit_field)
+        <BitField<bool, 1, 1>>::decode::<{ <BitField<bool, 1, 1>>::MASK_BOOL }>((*this).bit_field)
     }
 
     #[inline]
@@ -1529,7 +1453,7 @@ impl ArrayConcatVisitor {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ));
-        let length = DirectHandleHeapNumber::from_handle(FactoryBase::<Factory>::new_number_young(
+        let length = DirectHandle::<Number>::from_handle(FactoryBase::<Factory>::new_number_young(
             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             (*this).index_offset as f64,
         ));
@@ -1539,7 +1463,7 @@ impl ArrayConcatVisitor {
             if Self::fast_elements(this) { ElementsKind::HOLEY_ELEMENTS } else { ElementsKind::DICTIONARY_ELEMENTS },
         );
         let raw = array.deref();
-        JSArray::set_length_number(raw.arrow(), length.deref_3(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        JSArray::set_length_number(raw.arrow(), length.deref_2(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         JSObject::set_elements(
             raw.arrow() as *mut JSObject,
             <Tagged<FixedArrayBase>>::from_tagged::<FixedArray>(Self::storage_fixed_array(this).deref()),
@@ -1557,10 +1481,10 @@ impl ArrayConcatVisitor {
     #[inline]
     pub unsafe fn to_js_receiver(this: *mut Self) -> MaybeDirectHandle<JSReceiver> {
         let result = DirectHandle::<JSReceiver>::from_handle(cast::<
-            Handle<UnionFixedArrayJSReceiver>,
+            Handle<Union3<JSReceiver, FixedArray, NumberDictionary>>,
             Handle<JSReceiver>,
             JSReceiver,
-            UnionFixedArrayJSReceiver,
+            Union3<JSReceiver, FixedArray, NumberDictionary>,
         >((*this).storage));
         let length = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
@@ -1568,13 +1492,13 @@ impl ArrayConcatVisitor {
         ));
         if Object::set_property_isolate(
             (*this).isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(result),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(result),
             DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             )),
             length,
             StoreOrigin::MaybeKeyed,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         )
         .is_empty()
         {
@@ -1585,14 +1509,14 @@ impl ArrayConcatVisitor {
 
     #[inline]
     pub unsafe fn has_simple_elements(this: *const Self) -> bool {
-        BitFieldBool3U32::decode::<{ BitFieldBool3U32::MASK_BOOL }>((*this).bit_field)
+        <BitField<bool, 3, 1>>::decode::<{ <BitField<bool, 3, 1>>::MASK_BOOL }>((*this).bit_field)
     }
 
     /// Convert storage to dictionary mode.
     #[inline]
     pub unsafe fn set_dictionary_mode(this: *mut Self) {
         let current_storage = Self::storage_fixed_array(this);
-        let current_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let current_length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             current_storage.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         let mut slow_storage =
@@ -1635,7 +1559,7 @@ impl ArrayConcatVisitor {
                             i,
                             element,
                             not_a_prototype_holder,
-                            PropertyDetails::empty(PropertyCellType::NoCell),
+                            PropertyDetails::empty(PropertyCellType::NO_CELL),
                         );
                         if !new_storage.is_identical_to_direct_handle::<NumberDictionary>(slow_storage) {
                             slow_storage = HandleScope::close_and_escape_direct_handle::<NumberDictionary>(
@@ -1661,46 +1585,46 @@ impl ArrayConcatVisitor {
 
     #[inline]
     pub unsafe fn set_storage(this: *mut Self, storage: Tagged<FixedArray>) {
-        (*this).storage =
-            Handle::<UnionFixedArrayJSReceiver>::from_handle::<FixedArray>(GlobalHandles::create::<FixedArray>(
-                Isolate::global_handles((*this).isolate),
-                storage,
-            ));
+        (*this).storage = Handle::<Union3<JSReceiver, FixedArray, NumberDictionary>>::from_handle::<FixedArray>(
+            GlobalHandles::create::<FixedArray>(Isolate::global_handles((*this).isolate), storage),
+        );
     }
 
     #[inline]
     pub unsafe fn fast_elements(this: *const Self) -> bool {
-        BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>((*this).bit_field)
+        <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>((*this).bit_field)
     }
 
     #[inline]
     pub unsafe fn set_fast_elements(this: *mut Self, fast: bool) {
-        (*this).bit_field = BitFieldBool0U32::update::<{ BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0>(
-            (*this).bit_field,
-            fast,
-        );
+        (*this).bit_field = <BitField<bool, 0, 1>>::update::<
+            { <BitField<bool, 0, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_0 },
+            0,
+        >((*this).bit_field, fast);
     }
 
     #[inline]
     pub unsafe fn set_exceeds_array_limit(this: *mut Self, exceeds: bool) {
-        (*this).bit_field = BitFieldBool1U32::update::<{ BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0>(
-            (*this).bit_field,
-            exceeds,
-        );
+        (*this).bit_field = <BitField<bool, 1, 1>>::update::<
+            { <BitField<bool, 1, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_1 },
+            0,
+        >((*this).bit_field, exceeds);
     }
 
     #[inline]
     pub unsafe fn is_fixed_array(this: *const Self) -> bool {
-        BitFieldBool2U32::decode::<{ BitFieldBool2U32::MASK_BOOL }>((*this).bit_field)
+        <BitField<bool, 2, 1>>::decode::<{ <BitField<bool, 2, 1>>::MASK_BOOL }>((*this).bit_field)
     }
 
     #[inline]
     pub unsafe fn storage_fixed_array(this: *mut Self) -> DirectHandle<FixedArray> {
         DirectHandle::<FixedArray>::from_handle(cast::<
-            Handle<UnionFixedArrayJSReceiver>,
+            Handle<Union3<JSReceiver, FixedArray, NumberDictionary>>,
             Handle<FixedArray>,
             FixedArray,
-            UnionFixedArrayJSReceiver,
+            Union3<JSReceiver, FixedArray, NumberDictionary>,
         >((*this).storage))
     }
 }
@@ -1821,7 +1745,7 @@ pub unsafe fn collect_element_indices(
     isolate: *mut Isolate,
     object: DirectHandle<JSObject>,
     range: u32,
-    indices: *mut VectorU32Allocator,
+    indices: *mut vector<u32, allocator<u32>>,
 ) {
     let kind = JSObject::get_elements_kind(object.arrow().arrow().arrow());
     match kind {
@@ -1838,8 +1762,8 @@ pub unsafe fn collect_element_indices(
             let elements = cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(
                 JSObject::elements(object.arrow().arrow().arrow()),
             );
-            let mut length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                elements.arrow() as *const FixedArrayBase,
+            let mut length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+                elements.arrow() as *const FixedArrayBase
             ));
             if range < length {
                 length = range;
@@ -1850,7 +1774,7 @@ pub unsafe fn collect_element_indices(
                     elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )) {
-                    VectorU32Allocator::push_back(indices, i);
+                    vector::<u32, allocator<u32>>::push_back_copy(indices, i);
                 }
                 i = i.wrapping_add(1);
             }
@@ -1865,7 +1789,7 @@ pub unsafe fn collect_element_indices(
                 ),
                 isolate,
             );
-            let mut length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            let mut length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 elements.arrow().arrow().arrow() as *const FixedArrayBase,
             ));
             if range < length {
@@ -1874,7 +1798,7 @@ pub unsafe fn collect_element_indices(
             let mut i: u32 = 0;
             while i < length {
                 if !FixedDoubleArray::is_the_hole(elements.arrow().arrow().arrow(), i) {
-                    VectorU32Allocator::push_back(indices, i);
+                    vector::<u32, allocator<u32>>::push_back_copy(indices, i);
                 }
                 i = i.wrapping_add(1);
             }
@@ -1910,7 +1834,7 @@ pub unsafe fn collect_element_indices(
                             }
                             let index: u32 = rt::f64_to_u32(Object::number_value_object(k));
                             if index < range {
-                                VectorU32Allocator::push_back(indices, index);
+                                vector::<u32, allocator<u32>>::push_back_copy(indices, index);
                             }
                         }
                         j += 1;
@@ -1953,12 +1877,12 @@ pub unsafe fn collect_element_indices(
                 length = range as usize;
                 // We will add all indices, so we might as well clear it first
                 // and avoid duplicates.
-                VectorU32Allocator::clear(indices);
+                vector::<u32, allocator<u32>>::clear(indices);
             }
             // {range} puts a cap on {length}.
             let mut i: u32 = 0;
             while (i as usize) < length {
-                VectorU32Allocator::push_back(indices, i);
+                vector::<u32, allocator<u32>>::push_back_copy(indices, i);
                 i = i.wrapping_add(1);
             }
             if length == range as usize {
@@ -1972,15 +1896,15 @@ pub unsafe fn collect_element_indices(
             let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
             let mut i: u32 = 0;
             while i < range {
-                if ((**(accessor as *const *const ElementsAccessorVtable)).has_element)(
+                if ElementsAccessor::has_element_fixed_array_base(
                     accessor,
                     isolate,
-                    rt::same_bytes(raw_object),
+                    raw_object,
                     i,
-                    rt::same_bytes(elements),
+                    elements,
                     ALL_PROPERTIES,
                 ) {
-                    VectorU32Allocator::push_back(indices, i);
+                    vector::<u32, allocator<u32>>::push_back_copy(indices, i);
                 }
                 i = i.wrapping_add(1);
             }
@@ -1989,22 +1913,22 @@ pub unsafe fn collect_element_indices(
             let js_value =
                 cast::<DirectHandle<JSObject>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSObject>(object);
             let string = DirectHandle::<String>::with_object(
-                cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<String>, String, UnionHeapNumberBigInt>(
-                    JSPrimitiveWrapper::value(js_value.arrow().arrow().arrow()),
-                ),
+                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<String>, String, JSAny>(JSPrimitiveWrapper::value(
+                    js_value.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
             let mut length = String::length(string.arrow().arrow().arrow());
             let mut i: u32 = 0;
             let limit = length.min(range);
             while i < limit {
-                VectorU32Allocator::push_back(indices, i);
+                vector::<u32, allocator<u32>>::push_back_copy(indices, i);
                 i = i.wrapping_add(1);
             }
             let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
             while i < range {
                 if ElementsAccessor::has_element(accessor, isolate, object.deref(), i, ALL_PROPERTIES) {
-                    VectorU32Allocator::push_back(indices, i);
+                    vector::<u32, allocator<u32>>::push_back_copy(indices, i);
                 }
                 i = i.wrapping_add(1);
             }
@@ -2080,7 +2004,6 @@ pub unsafe fn iterate_elements_slow(
     true
 }
 
-/// *
 /// A helper function that visits "array" elements of a JSReceiver in numerical
 /// order.
 ///
@@ -2300,8 +2223,8 @@ pub unsafe fn iterate_elements(
                 JSObject::element_dictionary(array.arrow().arrow().arrow() as *const JSObject),
                 isolate,
             );
-            rt::scoped!(VectorU32Allocator, indices = VectorU32Allocator::new());
-            VectorU32Allocator::reserve(
+            rt::scoped!(vector<u32, allocator<u32>>, indices = vector::<u32, allocator<u32>>::new());
+            vector::<u32, allocator<u32>>::reserve(
                 &raw mut indices,
                 (HashTableBase::capacity(dict.arrow().arrow().arrow() as *const HashTableBase) / 2) as usize,
             );
@@ -2313,11 +2236,11 @@ pub unsafe fn iterate_elements(
                 length,
                 &raw mut indices,
             );
-            sort_ptr___wrap_iter::<u32>(
-                VectorU32Allocator::begin(&raw mut indices),
-                VectorU32Allocator::end(&raw mut indices),
+            sort_wrap_iter::<u32>(
+                vector::<u32, allocator<u32>>::begin_mut(&raw mut indices),
+                vector::<u32, allocator<u32>>::end_mut(&raw mut indices),
             );
-            let n = VectorU32Allocator::size(&raw const indices);
+            let n = vector::<u32, allocator<u32>>::size(&raw const indices);
             let mut j: usize = 0;
             let mut should_exit = !(j < n);
             let mut for_with_handle_limit = j.wrapping_add(1024);
@@ -2333,7 +2256,7 @@ pub unsafe fn iterate_elements(
                             false
                         })
                     {
-                        let mut index = *VectorU32Allocator::index(&raw mut indices, j);
+                        let mut index = *vector::<u32, allocator<u32>>::index_mut(&raw mut indices, j);
                         let mut element = DirectHandle::<Object>::new();
                         if !JSReceiver::get_element(
                             isolate,
@@ -2350,7 +2273,7 @@ pub unsafe fn iterate_elements(
                         // Skip to next different index (i.e., omit duplicates).
                         loop {
                             j = j.wrapping_add(1);
-                            if !(j < n && *VectorU32Allocator::index(&raw mut indices, j) == index) {
+                            if !(j < n && *vector::<u32, allocator<u32>>::index_mut(&raw mut indices, j) == index) {
                                 break;
                             }
                         }
@@ -2436,7 +2359,7 @@ pub unsafe fn is_concat_spreadable(isolate: *mut Isolate, obj: DirectHandle<Obje
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut receiver = DirectHandle::<JSReceiver>::new();
     if !try_cast_object_direct_handle::<JSReceiver, (), (), (), ()>(obj, &raw mut receiver) {
-        return just_move::<bool>(false);
+        return just::<bool>(false);
     }
     if !Protectors::is_is_concat_spreadable_lookup_chain_intact(isolate)
         || JSReceiver::has_proxy_in_prototype(receiver.arrow().arrow().arrow(), isolate)
@@ -2448,16 +2371,16 @@ pub unsafe fn is_concat_spreadable(isolate: *mut Isolate, obj: DirectHandle<Obje
         let mut value = DirectHandle::<Object>::new();
         let maybe_value = Runtime::get_object_property(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             DirectHandle::<Object>::from_direct_handle_symbol(key),
-            DirectHandle::<UnionHeapNumberBigInt>::new(),
+            DirectHandle::<JSAny>::new(),
             std::ptr::null_mut::<bool>(),
         );
         if !maybe_value.to_handle(&raw mut value) {
             return nothing_bool();
         }
         if !is_undefined_object(value.deref_object()) {
-            return just_move::<bool>(Object::boolean_value::<Isolate>(value.deref_object(), isolate));
+            return just::<bool>(Object::boolean_value::<Isolate>(value.deref_object(), isolate));
         }
     }
     Object::is_array(DirectHandle::<Object>::from_direct_handle_js_receiver(receiver))
@@ -2682,7 +2605,7 @@ pub unsafe fn slow_array_concat(
         }
         // In case of failure, fall through.
     }
-    let mut storage = DirectHandle::<UnionFixedArrayJSReceiver>::new();
+    let mut storage = DirectHandle::<Union3<JSReceiver, FixedArray, NumberDictionary>>::new();
     if fast_case {
         if estimate_result_length > FixedArray::MAX_LENGTH {
             // TODO(ishell): eventually, this should be thrown by NewFixedArrayXXX.
@@ -2700,7 +2623,7 @@ pub unsafe fn slow_array_concat(
         }
         // The backing storage array must have non-existing elements to preserve
         // holes across concat operations.
-        storage = DirectHandle::<UnionFixedArrayJSReceiver>::from_handle_fixed_array(
+        storage = DirectHandle::<Union3<JSReceiver, FixedArray, NumberDictionary>>::from_handle_fixed_array(
             FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 estimate_result_length,
@@ -2714,7 +2637,7 @@ pub unsafe fn slow_array_concat(
             Factory,
             NumberDictionary,
         >(isolate, estimate_nof, AllocationType::Young, MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY)
-        .to_direct_handle_2::<UnionFixedArrayJSReceiver>(&raw mut storage)
+        .to_direct_handle_2::<Union3<JSReceiver, FixedArray, NumberDictionary>>(&raw mut storage)
         {
             // We hit the capacity limit.
             return Isolate::throw(
@@ -2744,7 +2667,9 @@ pub unsafe fn slow_array_concat(
             ),
             isolate
         );
-        storage = DirectHandle::<UnionFixedArrayJSReceiver>::from_direct_handle_js_receiver(storage_object);
+        storage = DirectHandle::<Union3<JSReceiver, FixedArray, NumberDictionary>>::from_direct_handle_js_receiver(
+            storage_object,
+        );
     }
     rt::scoped!(ArrayConcatVisitor, visitor = ArrayConcatVisitor::new(isolate, storage, fast_case));
     for i in 0..argument_count {
@@ -2866,28 +2791,23 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_array_concat(mut args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut receiver = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.receiver());
+    let mut receiver = DirectHandle::<JSAny>::from_handle(args.receiver());
     if !Object::to_object_js_any_handle(isolate, args.receiver(), c"Array.prototype.concat".as_ptr())
-        .to_direct_handle_2::<UnionHeapNumberBigInt>(&raw mut receiver)
+        .to_direct_handle_2::<JSAny>(&raw mut receiver)
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     let _set_receiver_value_scope = rt::scoped(ChangeValueScope::<{ ArgumentsType::JS as i32 }>::new(
         isolate,
-        &raw mut args as *mut Arguments<{ ArgumentsType::JS as i32 }>,
+        &raw mut args as *mut JavaScriptArguments,
         BuiltinArguments::RECEIVER_INDEX,
-        receiver.deref_3().base,
+        receiver.deref_2().base,
     ));
     let mut result_array = DirectHandle::<JSArray>::new();
     // Avoid a real species read to avoid extra lookups to the array constructor
-    if is_js_array(receiver.deref_3().base)
+    if is_js_array(receiver.deref_2().base)
         && JSArray::has_array_prototype(
-            cast::<DirectHandle<UnionHeapNumberBigInt>, DirectHandle<JSArray>, JSArray, UnionHeapNumberBigInt>(
-                receiver,
-            )
-            .arrow()
-            .arrow()
-            .arrow(),
+            cast::<DirectHandle<JSAny>, DirectHandle<JSArray>, JSArray, JSAny>(receiver).arrow().arrow().arrow(),
             isolate,
         )
         && Protectors::is_array_species_lookup_chain_intact(isolate)

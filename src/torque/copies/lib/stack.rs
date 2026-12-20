@@ -10,28 +10,28 @@
 // From third_party/libc++/src/include/stack
 
 use crate::lib::deque::deque;
-use crate::lib::stack::StackString_2;
-use crate::lib::string::basic_string;
+use crate::lib::stack::stack;
+use crate::lib::string::string;
 
-impl StackString_2 {
+impl stack<string, deque<string>> {
     #[inline]
-    pub unsafe fn destroy_string(this: *mut Self) { deque::<basic_string<i8>>::destroy_3::<21>(&raw mut (*this).c); }
+    pub unsafe fn destroy_string(this: *mut Self) { deque::<string>::destroy_3::<21>(&raw mut (*this).c); }
 
     #[inline]
-    pub unsafe fn top_string(this: *mut Self) -> *mut basic_string<i8> {
-        deque::<basic_string<i8>>::back_string(&raw mut (*this).c)
+    pub unsafe fn top_mut_string(this: *mut Self) -> *mut string {
+        deque::<string>::back_mut_string(&raw mut (*this).c)
     }
 
     #[inline]
-    pub unsafe fn push_move_string(this: *mut Self, __v: *mut basic_string<i8>) {
-        deque::<basic_string<i8>>::push_back_move_string(&raw mut (*this).c, __v);
+    pub unsafe fn push_string(this: *mut Self, __v: *mut string) {
+        deque::<string>::push_back_string(&raw mut (*this).c, __v);
     }
 
     #[inline]
-    pub unsafe fn pop_string(this: *mut Self) { deque::<basic_string<i8>>::pop_back_string(&raw mut (*this).c); }
+    pub unsafe fn pop_string(this: *mut Self) { deque::<string>::pop_back_string(&raw mut (*this).c); }
 }
 
-impl rt::Destroy for StackString_2 {
+impl rt::Destroy for stack<string, deque<string>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StackString_2) { StackString_2::destroy_string(this) }
+    unsafe fn destroy(this: *mut stack<string, deque<string>>) { stack::<string, deque<string>>::destroy_string(this) }
 }

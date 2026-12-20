@@ -59,14 +59,14 @@ pub unsafe fn double_to_ascii(
         *sign = 0;
     }
     if v == 0.0 {
-        *buffer.index_2(0) = b'0' as i8;
-        *buffer.index_2(1) = 0;
+        *buffer.index(0) = b'0' as i8;
+        *buffer.index(1) = 0;
         *length = 1;
         *point = 1;
         return;
     }
     if matches!(mode, DtoaMode::DTOA_PRECISION) && requested_digits == 0 {
-        *buffer.index_2(0) = 0;
+        *buffer.index(0) = 0;
         *length = 0;
         return;
     }
@@ -83,5 +83,5 @@ pub unsafe fn double_to_ascii(
     // If the fast dtoa didn't succeed use the slower bignum version.
     let bignum_mode = dtoa_to_bignum_dtoa_mode(mode);
     bignum_dtoa(v, bignum_mode, requested_digits, buffer, length, point);
-    *buffer.index_2(*length as usize) = 0;
+    *buffer.index(*length as usize) = 0;
 }

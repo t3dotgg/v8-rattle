@@ -31,7 +31,6 @@ impl String {
 
     /// Note that regexp_exec_internal currently relies on this to in-place flatten
     /// the input `string`.
-    /// static
     #[inline(always)]
     pub unsafe fn flatten_isolate_cons_string_direct_handle(
         isolate: *mut Isolate,

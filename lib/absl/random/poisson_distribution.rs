@@ -15,14 +15,17 @@
 // From third_party/abseil-cpp/absl/random/poisson_distribution.h
 
 use crate::imports::{exp, log_with_x};
-use crate::lib::absl::random::bernoulli_distribution::New;
-use crate::lib::absl::random::internal::fast_uniform_bits::{FastUniformBits, GENERATE_ITERS, GENERATE_SHIFT};
+use crate::lib::absl::random::internal::fast_uniform_bits;
+use crate::lib::absl::random::internal::fast_uniform_bits::FastUniformBits;
 use crate::lib::absl::random::internal::fastmath::stirling_log_factorial;
 use crate::lib::absl::random::internal::generate_real::{
     generate_real_from_bits_generate_positive_tag_f64_include_zero,
     generate_real_from_bits_generate_positive_tag_f64_no_include_zero, generate_real_from_bits_generate_signed_tag,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream;
+use crate::lib::tuple::NewWithMean;
+use crate::test_::unittests::copies::lib::absl::random::internal::fast_uniform_bits::{
+    GENERATE_ITERS, GENERATE_MIN, GENERATE_SHIFT,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
 /// absl::poisson_distribution:
@@ -44,7 +47,6 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::
 /// The goals of this implementation are to provide good performance while still
 /// being thread-safe: This limits the implementation to not using lgamma
 /// provided by <math.h>.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct poisson_distribution<IntType> {
@@ -117,10 +119,12 @@ impl poisson_distribution<i8> {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                            &raw mut (*this).fast_u64,
-                            g,
-                        ),
+                        FastUniformBits::<usize>::call::<
+                            FuzzingMockStream,
+                            { GENERATE_MIN },
+                            { GENERATE_ITERS },
+                            { GENERATE_SHIFT },
+                        >(&raw mut (*this).fast_u64, g),
                         0,
                     ); // U(-1, 0)
                     n = n.wrapping_add(1);
@@ -145,17 +149,21 @@ impl poisson_distribution<i8> {
         let a = (*p).mean + 0.5;
         loop {
             let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(0, 1)
             let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s * v / u + a);
@@ -216,10 +224,12 @@ impl poisson_distribution<i64> {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                            &raw mut (*this).fast_u64,
-                            g,
-                        ),
+                        FastUniformBits::<usize>::call::<
+                            FuzzingMockStream,
+                            { GENERATE_MIN },
+                            { GENERATE_ITERS },
+                            { GENERATE_SHIFT },
+                        >(&raw mut (*this).fast_u64, g),
                         0,
                     ); // U(-1, 0)
                     n = n.wrapping_add(1);
@@ -244,17 +254,21 @@ impl poisson_distribution<i64> {
         let a = (*p).mean + 0.5;
         loop {
             let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(0, 1)
             let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s * v / u + a);
@@ -310,10 +324,12 @@ impl poisson_distribution<isize> {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                            &raw mut (*this).fast_u64,
-                            g,
-                        ),
+                        FastUniformBits::<usize>::call::<
+                            FuzzingMockStream,
+                            { GENERATE_MIN },
+                            { GENERATE_ITERS },
+                            { GENERATE_SHIFT },
+                        >(&raw mut (*this).fast_u64, g),
                         0,
                     ); // U(-1, 0)
                     n = n.wrapping_add(1);
@@ -338,17 +354,21 @@ impl poisson_distribution<isize> {
         let a = (*p).mean + 0.5;
         loop {
             let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(0, 1)
             let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s * v / u + a);
@@ -404,10 +424,12 @@ impl poisson_distribution<i16> {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                            &raw mut (*this).fast_u64,
-                            g,
-                        ),
+                        FastUniformBits::<usize>::call::<
+                            FuzzingMockStream,
+                            { GENERATE_MIN },
+                            { GENERATE_ITERS },
+                            { GENERATE_SHIFT },
+                        >(&raw mut (*this).fast_u64, g),
                         0,
                     ); // U(-1, 0)
                     n = n.wrapping_add(1);
@@ -432,17 +454,21 @@ impl poisson_distribution<i16> {
         let a = (*p).mean + 0.5;
         loop {
             let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(0, 1)
             let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s * v / u + a);
@@ -498,10 +524,12 @@ impl poisson_distribution<u8> {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                            &raw mut (*this).fast_u64,
-                            g,
-                        ),
+                        FastUniformBits::<usize>::call::<
+                            FuzzingMockStream,
+                            { GENERATE_MIN },
+                            { GENERATE_ITERS },
+                            { GENERATE_SHIFT },
+                        >(&raw mut (*this).fast_u64, g),
                         0,
                     ); // U(-1, 0)
                     n = n.wrapping_add(1);
@@ -526,17 +554,21 @@ impl poisson_distribution<u8> {
         let a = (*p).mean + 0.5;
         loop {
             let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(0, 1)
             let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s * v / u + a);
@@ -592,10 +624,12 @@ impl poisson_distribution<u32> {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                            &raw mut (*this).fast_u64,
-                            g,
-                        ),
+                        FastUniformBits::<usize>::call::<
+                            FuzzingMockStream,
+                            { GENERATE_MIN },
+                            { GENERATE_ITERS },
+                            { GENERATE_SHIFT },
+                        >(&raw mut (*this).fast_u64, g),
                         0,
                     ); // U(-1, 0)
                     n = n.wrapping_add(1);
@@ -620,17 +654,21 @@ impl poisson_distribution<u32> {
         let a = (*p).mean + 0.5;
         loop {
             let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(0, 1)
             let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s * v / u + a);
@@ -686,10 +724,12 @@ impl poisson_distribution<u64> {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                            &raw mut (*this).fast_u64,
-                            g,
-                        ),
+                        FastUniformBits::<usize>::call::<
+                            FuzzingMockStream,
+                            { GENERATE_MIN },
+                            { GENERATE_ITERS },
+                            { GENERATE_SHIFT },
+                        >(&raw mut (*this).fast_u64, g),
                         0,
                     ); // U(-1, 0)
                     n = n.wrapping_add(1);
@@ -714,17 +754,21 @@ impl poisson_distribution<u64> {
         let a = (*p).mean + 0.5;
         loop {
             let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(0, 1)
             let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s * v / u + a);
@@ -780,10 +824,12 @@ impl poisson_distribution<usize> {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                            &raw mut (*this).fast_u64,
-                            g,
-                        ),
+                        FastUniformBits::<usize>::call::<
+                            FuzzingMockStream,
+                            { GENERATE_MIN },
+                            { GENERATE_ITERS },
+                            { GENERATE_SHIFT },
+                        >(&raw mut (*this).fast_u64, g),
                         0,
                     ); // U(-1, 0)
                     n = n.wrapping_add(1);
@@ -808,17 +854,21 @@ impl poisson_distribution<usize> {
         let a = (*p).mean + 0.5;
         loop {
             let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(0, 1)
             let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s * v / u + a);
@@ -874,10 +924,12 @@ impl poisson_distribution<u16> {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                            &raw mut (*this).fast_u64,
-                            g,
-                        ),
+                        FastUniformBits::<usize>::call::<
+                            FuzzingMockStream,
+                            { GENERATE_MIN },
+                            { GENERATE_ITERS },
+                            { GENERATE_SHIFT },
+                        >(&raw mut (*this).fast_u64, g),
                         0,
                     ); // U(-1, 0)
                     n = n.wrapping_add(1);
@@ -902,17 +954,21 @@ impl poisson_distribution<u16> {
         let a = (*p).mean + 0.5;
         loop {
             let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(0, 1)
             let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
-                    &raw mut (*this).fast_u64,
-                    g,
-                ),
+                FastUniformBits::<usize>::call::<
+                    FuzzingMockStream,
+                    { GENERATE_MIN },
+                    { GENERATE_ITERS },
+                    { GENERATE_SHIFT },
+                >(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s * v / u + a);
@@ -939,9 +995,13 @@ impl poisson_distribution<u16> {
     }
 }
 
-impl<IntType: Copy> New for poisson_distribution<IntType> {
+impl<IntType: Copy> NewWithMean for poisson_distribution<IntType> {
     #[inline(always)]
     unsafe fn new(mean: f64) -> Self { poisson_distribution::<IntType>::new(mean) }
+}
+
+pub trait Call<URBG, IntType>: Sized {
+    unsafe fn call(this: *mut Self, g: *mut URBG, p: *const poisson_distribution_param_type<IntType>) -> IntType;
 }
 
 impl<IntType: Copy> poisson_distribution_param_type<IntType> {
@@ -976,10 +1036,6 @@ impl<IntType: Copy> poisson_distribution_param_type<IntType> {
     }
 }
 
-pub trait Call<URBG, IntType>: Sized {
-    unsafe fn call(this: *mut Self, g: *mut URBG, p: *const poisson_distribution_param_type<IntType>) -> IntType;
-}
-
 impl poisson_distribution<i32> {
     pub unsafe fn call_with_p<URBG: Copy>(
         this: *mut Self,
@@ -987,7 +1043,7 @@ impl poisson_distribution<i32> {
         p: *const poisson_distribution_param_type<i32>,
     ) -> i32
     where
-        URBG: fuzzing_mock_stream::Call,
+        URBG: fast_uniform_bits::Call,
     {
         if (*p).split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
@@ -1009,7 +1065,7 @@ impl poisson_distribution<i32> {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<URBG, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
+                        FastUniformBits::<usize>::call::<URBG, { GENERATE_MIN }, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
                             &raw mut (*this).fast_u64,
                             g,
                         ),
@@ -1037,14 +1093,14 @@ impl poisson_distribution<i32> {
         let a = (*p).mean + 0.5;
         loop {
             let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<URBG, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
+                FastUniformBits::<usize>::call::<URBG, { GENERATE_MIN }, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
                     &raw mut (*this).fast_u64,
                     g,
                 ),
                 0,
             ); // U(0, 1)
             let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<URBG, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
+                FastUniformBits::<usize>::call::<URBG, { GENERATE_MIN }, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
                     &raw mut (*this).fast_u64,
                     g,
                 ),
@@ -1087,7 +1143,7 @@ impl Call<FuzzingMockStream, i8> for poisson_distribution<i8> {
 
 impl<URBG: Copy> Call<URBG, i32> for poisson_distribution<i32>
 where
-    URBG: fuzzing_mock_stream::Call,
+    URBG: fast_uniform_bits::Call,
 {
     #[inline(always)]
     unsafe fn call(this: *mut Self, g: *mut URBG, p: *const poisson_distribution_param_type<i32>) -> i32 {
@@ -1095,66 +1151,11 @@ where
     }
 }
 
-impl Call<FuzzingMockStream, i64> for poisson_distribution<i64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<i64>) -> i64 {
-        poisson_distribution::<i64>::call_with_p(this, g, p)
-    }
-}
-
-impl Call<FuzzingMockStream, isize> for poisson_distribution<isize> {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<isize>,
-    ) -> isize {
-        poisson_distribution::<isize>::call_with_p(this, g, p)
-    }
-}
-
-impl Call<FuzzingMockStream, i16> for poisson_distribution<i16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<i16>) -> i16 {
-        poisson_distribution::<i16>::call_with_p(this, g, p)
-    }
-}
-
-impl Call<FuzzingMockStream, u8> for poisson_distribution<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u8>) -> u8 {
-        poisson_distribution::<u8>::call_with_p(this, g, p)
-    }
-}
-
-impl Call<FuzzingMockStream, u32> for poisson_distribution<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u32>) -> u32 {
-        poisson_distribution::<u32>::call_with_p(this, g, p)
-    }
-}
-
-impl Call<FuzzingMockStream, u64> for poisson_distribution<u64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u64>) -> u64 {
-        poisson_distribution::<u64>::call_with_p(this, g, p)
-    }
-}
-
-impl Call<FuzzingMockStream, usize> for poisson_distribution<usize> {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<usize>,
-    ) -> usize {
-        poisson_distribution::<usize>::call_with_p(this, g, p)
-    }
-}
-
-impl Call<FuzzingMockStream, u16> for poisson_distribution<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u16>) -> u16 {
-        poisson_distribution::<u16>::call_with_p(this, g, p)
-    }
-}
+rt::forward!(poisson_distribution<i64> as Call<FuzzingMockStream, i64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<i64>) -> i64 = poisson_distribution::<i64>::call_with_p);
+rt::forward!(poisson_distribution<isize> as Call<FuzzingMockStream, isize>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<isize>) -> isize = poisson_distribution::<isize>::call_with_p);
+rt::forward!(poisson_distribution<i16> as Call<FuzzingMockStream, i16>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<i16>) -> i16 = poisson_distribution::<i16>::call_with_p);
+rt::forward!(poisson_distribution<u8> as Call<FuzzingMockStream, u8>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u8>) -> u8 = poisson_distribution::<u8>::call_with_p);
+rt::forward!(poisson_distribution<u32> as Call<FuzzingMockStream, u32>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u32>) -> u32 = poisson_distribution::<u32>::call_with_p);
+rt::forward!(poisson_distribution<u64> as Call<FuzzingMockStream, u64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u64>) -> u64 = poisson_distribution::<u64>::call_with_p);
+rt::forward!(poisson_distribution<usize> as Call<FuzzingMockStream, usize>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<usize>) -> usize = poisson_distribution::<usize>::call_with_p);
+rt::forward!(poisson_distribution<u16> as Call<FuzzingMockStream, u16>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u16>) -> u16 = poisson_distribution::<u16>::call_with_p);

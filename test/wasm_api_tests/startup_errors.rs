@@ -6,12 +6,13 @@
 
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{UniquePtrWasmCapiTestStartupErrorsTest, allocator, make_unique, unique_ptr};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::src::codegen::signature::Signature;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_module_builder::{ImportEncoding, WasmFunctionBuilder, WasmModuleBuilder};
 use crate::src::wasm::wasm_opcodes::{EXPR_END, EXPR_UNREACHABLE};
+use crate::test_::wasm_api_tests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_capi_test;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_unique_ptr,
@@ -20,10 +21,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_wasm_capi_test,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{cmp_helper_streq, make_and_register_test_info};
-use crate::third_party::wasm_api::wasm::{Extern, Frame, Func, FuncType, Instance, Trap, Val, VecValType, destroyer, vec};
+use crate::third_party::wasm_api::wasm::{
+    Extern, Frame, Func, FuncType, Instance, Name, Trap, Val, ValType, destroyer, vec,
+};
 
 pub unsafe fn dummy_callback(args: *const vec<Val>, results: *mut vec<Val>) -> unique_ptr<Trap, destroyer> {
     unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
@@ -37,26 +40,16 @@ pub struct WasmCapiTestStartupErrorsTest {
 
 impl WasmCapiTestStartupErrorsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let sig = Signature::<ValueType>::new(0, 0, std::ptr::null::<ValueType>());
+        let sig = FunctionSig::new(0, 0, std::ptr::null::<ValueType>());
         let start_func =
             WasmModuleBuilder::add_function(WasmCapiTest::builder(this as *mut WasmCapiTest), &raw const sig);
-        WasmFunctionBuilder::emit_code(
-            start_func,
-            initializer_list::<u8> {
-                __begin: &[EXPR_UNREACHABLE as u8, EXPR_END as u8] as *const [u8; 2] as *const u8,
-                __size: 2,
-            },
-        );
+        WasmFunctionBuilder::emit_code(start_func, initializer_list::of(&[EXPR_UNREACHABLE as u8, EXPR_END as u8]));
         WasmModuleBuilder::mark_start_function(WasmCapiTest::builder(this as *mut WasmCapiTest), start_func);
         WasmModuleBuilder::add_import_function_sig(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"dummy".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"dummy"),
             &raw const sig,
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             false,
             ImportEncoding::Regular,
         );
@@ -65,7 +58,7 @@ impl WasmCapiTestStartupErrorsTest {
         // Try to make an Instance with non-matching imports.
         rt::scoped!(unique_ptr<Func, destroyer>, bad_func = Func::make(WasmCapiTest::store(this as *mut WasmCapiTest), WasmCapiTest::cpp_i_i_sig(this as *mut WasmCapiTest), Some(dummy_callback)));
         let mut bad_imports = rt::room!(vec<*mut Extern>);
-        vec::<*mut Extern>::make_with_args_extern(&raw mut bad_imports, bad_func.get());
+        vec::<*mut Extern>::make_with_args_func(&raw mut bad_imports, bad_func.get());
         let _bad_imports = rt::guard(&raw mut bad_imports);
         rt::scoped!(unique_ptr<Instance, destroyer>, instance = Instance::make(WasmCapiTest::store(this as *mut WasmCapiTest), WasmCapiTest::module(this as *mut WasmCapiTest), &raw const bad_imports, &raw mut trap));
         {
@@ -125,8 +118,8 @@ impl WasmCapiTestStartupErrorsTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, vec<i8>);
-                cmp_helper_streq(&raw mut gtest_ar, c"\"Uncaught LinkError: instantiation: Import #0 \\\"\\\" \\\"dummy\\\": \" \"imported function does not match the expected type\"".as_ptr(), c"trap->message().get()".as_ptr(), c"Uncaught LinkError: instantiation: Import #0 \"\" \"dummy\": imported function does not match the expected type".as_ptr(), vec::<i8>::get_mut({
+                rt::temp!(t, Name);
+                cmp_helper_streq(&raw mut gtest_ar, c"\"Uncaught LinkError: instantiation: Import #0 \\\"\\\" \\\"dummy\\\": \" \"imported function does not match the expected type\"".as_ptr(), c"trap->message().get()".as_ptr(), c"Uncaught LinkError: instantiation: Import #0 \"\" \"dummy\": imported function does not match the expected type".as_ptr(), Name::get_mut({
                     Trap::message(t.p(), trap.arrow());
                     t.live()
                 }));
@@ -177,7 +170,7 @@ impl WasmCapiTestStartupErrorsTest {
             }
         }
         // Don't crash if there is no {trap}.
-        unique_ptr::<Instance, destroyer>::assign_move::<(), ()>(
+        unique_ptr::<Instance, destroyer>::assign_move::<(), (), ()>(
             &raw mut instance,
             &mut rt::scoped(Instance::make(
                 WasmCapiTest::store(this as *mut WasmCapiTest),
@@ -216,19 +209,19 @@ impl WasmCapiTestStartupErrorsTest {
         }
         // Try to make an instance with a {start} function that traps.
         rt::scoped!(unique_ptr<FuncType, destroyer>, good_sig = {
-            rt::temp!(t, VecValType);
-            rt::temp!(t_2, VecValType);
-            VecValType::make(t.p());
+            rt::temp!(t, vec<unique_ptr<ValType, destroyer>>);
+            rt::temp!(t_2, vec<unique_ptr<ValType, destroyer>>);
+            vec::<unique_ptr<ValType, destroyer>>::make(t.p());
             FuncType::make(t.live(), {
-                VecValType::make(t_2.p());
+                vec::<unique_ptr<ValType, destroyer>>::make(t_2.p());
                 t_2.live()
             })
         });
         rt::scoped!(unique_ptr<Func, destroyer>, good_func = Func::make(WasmCapiTest::store(this as *mut WasmCapiTest), good_sig.get(), Some(dummy_callback)));
         let mut good_imports = rt::room!(vec<*mut Extern>);
-        vec::<*mut Extern>::make_with_args_extern(&raw mut good_imports, good_func.get());
+        vec::<*mut Extern>::make_with_args_func(&raw mut good_imports, good_func.get());
         let _good_imports = rt::guard(&raw mut good_imports);
-        unique_ptr::<Instance, destroyer>::assign_move::<(), ()>(
+        unique_ptr::<Instance, destroyer>::assign_move::<(), (), ()>(
             &raw mut instance,
             &mut rt::scoped(Instance::make(
                 WasmCapiTest::store(this as *mut WasmCapiTest),
@@ -295,13 +288,13 @@ impl WasmCapiTestStartupErrorsTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, vec<i8>);
+                rt::temp!(t, Name);
                 cmp_helper_streq(
                     &raw mut gtest_ar,
                     c"\"Uncaught RuntimeError: unreachable\"".as_ptr(),
                     c"trap->message().get()".as_ptr(),
                     c"Uncaught RuntimeError: unreachable".as_ptr(),
-                    vec::<i8>::get_mut({
+                    Name::get_mut({
                         Trap::message(t.p(), trap.arrow());
                         t.live()
                     }),
@@ -353,7 +346,7 @@ impl WasmCapiTestStartupErrorsTest {
             }
         }
         // Don't crash if there is no {trap}.
-        unique_ptr::<Instance, destroyer>::assign_move::<(), ()>(
+        unique_ptr::<Instance, destroyer>::assign_move::<(), (), ()>(
             &raw mut instance,
             &mut rt::scoped(Instance::make(
                 WasmCapiTest::store(this as *mut WasmCapiTest),
@@ -397,31 +390,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmCapiTestStartupErrorsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StartupErrors".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/wasm-api-tests/startup-errors.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    19,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/wasm-api-tests/startup-errors.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                19,
+            ))
+            .0,
             get_type_id_wasm_capi_test(),
             SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(
                 c"../../test/wasm-api-tests/startup-errors.cc".as_ptr(),
@@ -431,12 +413,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/wasm-api-tests/startup-errors.cc".as_ptr(),
                 19,
             ),
-            UniquePtrWasmCapiTestStartupErrorsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCapiTestStartupErrorsTest>>(
-                    TestFactoryImplVtable::<WasmCapiTestStartupErrorsTest>::new_wasm_capi_test_startup_errors_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmCapiTestStartupErrorsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WasmCapiTestStartupErrorsTest>,
+                    UniquePtrWasmCapiTestStartupErrorsTest,
+                >(
+                    TestFactoryImpl::<WasmCapiTestStartupErrorsTest>::new_wasm_capi_test_startup_errors_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -445,7 +430,7 @@ impl WasmCapiTestStartupErrorsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCapiTest::construct(this as *mut WasmCapiTest);
-        (*this).base.base.vptr = &raw const WASM_CAPI_TEST_STARTUP_ERRORS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WASM_CAPI_TEST_STARTUP_ERRORS_TEST_VTABLE);
     }
 
     #[inline]

@@ -51,7 +51,7 @@ impl SharedHeapDeserializer {
             can_rehash,
             SnapshotTrustLevel::UntrustedWithTrustedSection,
         );
-        *(this as *mut *const rt::Table) = &raw const SHARED_HEAP_DESERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_HEAP_DESERIALIZER_VTABLE);
     }
 }
 
@@ -86,19 +86,19 @@ pub static SHARED_HEAP_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<SharedHeapDese
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 Deserializer::<Isolate>::visit_root_pointers::<V8FileLogger>(
                     p0 as *mut Deserializer<Isolate>,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -108,7 +108,7 @@ pub static SHARED_HEAP_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<SharedHeapDese
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::sync_tag(p1))
+                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::from_raw(p1))
             },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
@@ -127,7 +127,7 @@ impl SharedHeapDeserializer {
             return;
         }
         let mut timer = ElapsedTimer::new();
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             ElapsedTimer::start(&raw mut timer);
         }
         let _scope =
@@ -148,7 +148,7 @@ impl SharedHeapDeserializer {
             // there is no need to call `HashSeed::initialize_roots(isolate());`.
             Deserializer::<Isolate>::rehash(this as *mut Deserializer<Isolate>);
         }
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             // ATTENTION: The Memory.json benchmark greps for this exact output. Do not
             // change it without also updating Memory.json.
             let bytes = SnapshotByteSource::length(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>));
@@ -184,7 +184,7 @@ impl SharedHeapDeserializer {
             t,
             Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>),
             &vector_of_with_size::<*mut DirectHandle<InternalizedString>, Vector<DirectHandle<InternalizedString>>>(
-                DirectHandleVector::<InternalizedString>::data(&raw mut strings),
+                DirectHandleVector::<InternalizedString>::data_mut(&raw mut strings),
                 DirectHandleVector::<InternalizedString>::size(&raw const strings),
             ),
         );

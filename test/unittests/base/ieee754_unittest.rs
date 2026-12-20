@@ -12,12 +12,14 @@ use crate::lib::memory::{
     UniquePtrIeee754SinTest, UniquePtrIeee754SinhTest, UniquePtrIeee754TanTest, UniquePtrIeee754TanhTest, allocator,
     make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::ieee754::{
     acos, acosh, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, exp, expm1, log, log10, log1p, log2, sin, sinh, tan,
     tanh,
 };
-use crate::src::base::overflowing_math::divide_f64;
+use crate::src::copies::base::overflowing_math::divide_f64;
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_floating_point_eq;
+use crate::test_::unittests::copies::lib::tuple::TupleF64;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_ge_f64, cmp_helper_le_f64,
 };
@@ -26,13 +28,13 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_match
     PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
@@ -192,31 +194,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754AcosTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Acos".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    30,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                30,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -226,13 +217,12 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 30,
             ),
-            UniquePtrIeee754AcosTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754AcosTest>>(TestFactoryImplVtable::<
-                    Ieee754AcosTest,
-                >::new_ieee754_acos_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754AcosTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AcosTest>, UniquePtrIeee754AcosTest>(
+                    TestFactoryImpl::<Ieee754AcosTest>::new_ieee754_acos_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -241,7 +231,7 @@ impl Ieee754AcosTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_ACOS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_ACOS_TEST_VTABLE);
     }
 
     #[inline]
@@ -562,31 +552,20 @@ pub static IEEE754_ACOSH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_ieee754_acosh_test_test_info() {
     *IEEE754_ACOSH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754AcoshTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Acosh".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    39,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                39,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -596,13 +575,12 @@ pub unsafe fn start_ieee754_acosh_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 39,
             ),
-            UniquePtrIeee754AcoshTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754AcoshTest>>(TestFactoryImplVtable::<
-                    Ieee754AcoshTest,
-                >::new_ieee754_acosh_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754AcoshTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AcoshTest>, UniquePtrIeee754AcoshTest>(
+                    TestFactoryImpl::<Ieee754AcoshTest>::new_ieee754_acosh_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -611,7 +589,7 @@ impl Ieee754AcoshTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_ACOSH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_ACOSH_TEST_VTABLE);
     }
 
     #[inline]
@@ -759,9 +737,14 @@ impl Ieee754AsinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::call::<f64, BitEqMatcherP<f64>, 0, ()>(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
+                f64,
+                BitEqMatcherP<f64, TupleF64>,
+                0,
+                (),
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64>>(bit_eq::<f64>(0.0)),
+                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(0.0)),
                 c"asin(0.0)".as_ptr(),
                 &asin(0.0),
             );
@@ -785,9 +768,14 @@ impl Ieee754AsinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::call::<f64, BitEqMatcherP<f64>, 0, ()>(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
+                f64,
+                BitEqMatcherP<f64, TupleF64>,
+                0,
+                (),
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64>>(bit_eq::<f64>(-0.0)),
+                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(-0.0)),
                 c"asin(-0.0)".as_ptr(),
                 &asin(-0.0),
             );
@@ -816,31 +804,20 @@ pub static IEEE754_ASIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_ieee754_asin_test_test_info() {
     *IEEE754_ASIN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754AsinTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Asin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    59,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                59,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -850,13 +827,12 @@ pub unsafe fn start_ieee754_asin_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 59,
             ),
-            UniquePtrIeee754AsinTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754AsinTest>>(TestFactoryImplVtable::<
-                    Ieee754AsinTest,
-                >::new_ieee754_asin_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754AsinTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AsinTest>, UniquePtrIeee754AsinTest>(
+                    TestFactoryImpl::<Ieee754AsinTest>::new_ieee754_asin_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -865,7 +841,7 @@ impl Ieee754AsinTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_ASIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_ASIN_TEST_VTABLE);
     }
 
     #[inline]
@@ -1017,9 +993,14 @@ impl Ieee754AsinhTest {
         // Test basic asinh functionality
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::call::<f64, BitEqMatcherP<f64>, 0, ()>(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
+                f64,
+                BitEqMatcherP<f64, TupleF64>,
+                0,
+                (),
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64>>(bit_eq::<f64>(0.0)),
+                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(0.0)),
                 c"asinh(0.0)".as_ptr(),
                 &asinh(0.0),
             );
@@ -1043,9 +1024,14 @@ impl Ieee754AsinhTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::call::<f64, BitEqMatcherP<f64>, 0, ()>(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
+                f64,
+                BitEqMatcherP<f64, TupleF64>,
+                0,
+                (),
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64>>(bit_eq::<f64>(-0.0)),
+                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(-0.0)),
                 c"asinh(-0.0)".as_ptr(),
                 &asinh(-0.0),
             );
@@ -1410,31 +1396,20 @@ pub static IEEE754_ASINH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_ieee754_asinh_test_test_info() {
     *IEEE754_ASINH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754AsinhTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Asinh".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                69,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -1444,13 +1419,12 @@ pub unsafe fn start_ieee754_asinh_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 69,
             ),
-            UniquePtrIeee754AsinhTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754AsinhTest>>(TestFactoryImplVtable::<
-                    Ieee754AsinhTest,
-                >::new_ieee754_asinh_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754AsinhTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AsinhTest>, UniquePtrIeee754AsinhTest>(
+                    TestFactoryImpl::<Ieee754AsinhTest>::new_ieee754_asinh_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1459,7 +1433,7 @@ impl Ieee754AsinhTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_ASINH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_ASINH_TEST_VTABLE);
     }
 
     #[inline]
@@ -1555,9 +1529,14 @@ impl Ieee754AtanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::call::<f64, BitEqMatcherP<f64>, 0, ()>(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
+                f64,
+                BitEqMatcherP<f64, TupleF64>,
+                0,
+                (),
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64>>(bit_eq::<f64>(-0.0)),
+                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(-0.0)),
                 c"atan(-0.0)".as_ptr(),
                 &atan(-0.0),
             );
@@ -1581,9 +1560,14 @@ impl Ieee754AtanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::call::<f64, BitEqMatcherP<f64>, 0, ()>(
+            PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
+                f64,
+                BitEqMatcherP<f64, TupleF64>,
+                0,
+                (),
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64>>(bit_eq::<f64>(0.0)),
+                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(0.0)),
                 c"atan(0.0)".as_ptr(),
                 &atan(0.0),
             );
@@ -1666,31 +1650,20 @@ pub static IEEE754_ATAN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_ieee754_atan_test_test_info() {
     *IEEE754_ATAN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754AtanTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Atan".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    105,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                105,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -1700,13 +1673,12 @@ pub unsafe fn start_ieee754_atan_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 105,
             ),
-            UniquePtrIeee754AtanTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754AtanTest>>(TestFactoryImplVtable::<
-                    Ieee754AtanTest,
-                >::new_ieee754_atan_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754AtanTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AtanTest>, UniquePtrIeee754AtanTest>(
+                    TestFactoryImpl::<Ieee754AtanTest>::new_ieee754_atan_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1715,7 +1687,7 @@ impl Ieee754AtanTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_ATAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_ATAN_TEST_VTABLE);
     }
 
     #[inline]
@@ -1976,31 +1948,20 @@ pub static IEEE754_ATAN2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_ieee754_atan2_test_test_info() {
     *IEEE754_ATAN2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754Atan2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Atan2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    114,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                114,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -2010,13 +1971,12 @@ pub unsafe fn start_ieee754_atan2_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 114,
             ),
-            UniquePtrIeee754Atan2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754Atan2Test>>(TestFactoryImplVtable::<
-                    Ieee754Atan2Test,
-                >::new_ieee754_atan2_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754Atan2Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754Atan2Test>, UniquePtrIeee754Atan2Test>(
+                    TestFactoryImpl::<Ieee754Atan2Test>::new_ieee754_atan2_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2025,7 +1985,7 @@ impl Ieee754Atan2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_ATAN2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_ATAN2_TEST_VTABLE);
     }
 
     #[inline]
@@ -2233,31 +2193,20 @@ pub static IEEE754_ATANH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_ieee754_atanh_test_test_info() {
     *IEEE754_ATANH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754AtanhTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Atanh".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    125,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                125,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -2267,13 +2216,12 @@ pub unsafe fn start_ieee754_atanh_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 125,
             ),
-            UniquePtrIeee754AtanhTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754AtanhTest>>(TestFactoryImplVtable::<
-                    Ieee754AtanhTest,
-                >::new_ieee754_atanh_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754AtanhTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AtanhTest>, UniquePtrIeee754AtanhTest>(
+                    TestFactoryImpl::<Ieee754AtanhTest>::new_ieee754_atanh_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2282,7 +2230,7 @@ impl Ieee754AtanhTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_ATANH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_ATANH_TEST_VTABLE);
     }
 
     #[inline]
@@ -2324,7 +2272,7 @@ pub struct Ieee754CosTest {
 
 impl Ieee754CosTest {
     pub unsafe fn test_body(this: *mut Self) {
-        // Test values mentioned in the ECMA_SCRIPT spec.
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
@@ -3043,31 +2991,20 @@ pub static IEEE754_COS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroe
 
 pub unsafe fn start_ieee754_cos_test_test_info() {
     *IEEE754_COS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754CosTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Cos".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    134,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                134,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -3077,12 +3014,12 @@ pub unsafe fn start_ieee754_cos_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 134,
             ),
-            UniquePtrIeee754CosTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754CosTest>>(
-                    TestFactoryImplVtable::<Ieee754CosTest>::new_ieee754_cos_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754CosTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754CosTest>, UniquePtrIeee754CosTest>(
+                    TestFactoryImpl::<Ieee754CosTest>::new_ieee754_cos_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3091,7 +3028,7 @@ impl Ieee754CosTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_COS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_COS_TEST_VTABLE);
     }
 
     #[inline]
@@ -3133,7 +3070,7 @@ pub struct Ieee754SinTest {
 
 impl Ieee754SinTest {
     pub unsafe fn test_body(this: *mut Self) {
-        // Test values mentioned in the ECMA_SCRIPT spec.
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
@@ -3765,31 +3702,20 @@ pub static IEEE754_SIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroe
 
 pub unsafe fn start_ieee754_sin_test_test_info() {
     *IEEE754_SIN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754SinTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Sin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    180,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                180,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -3799,12 +3725,12 @@ pub unsafe fn start_ieee754_sin_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 180,
             ),
-            UniquePtrIeee754SinTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754SinTest>>(
-                    TestFactoryImplVtable::<Ieee754SinTest>::new_ieee754_sin_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754SinTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754SinTest>, UniquePtrIeee754SinTest>(
+                    TestFactoryImpl::<Ieee754SinTest>::new_ieee754_sin_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3813,7 +3739,7 @@ impl Ieee754SinTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_SIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_SIN_TEST_VTABLE);
     }
 
     #[inline]
@@ -3855,7 +3781,7 @@ pub struct Ieee754CoshTest {
 
 impl Ieee754CoshTest {
     pub unsafe fn test_body(this: *mut Self) {
-        // Test values mentioned in the ECMA_SCRIPT spec.
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
@@ -4009,31 +3935,20 @@ pub static IEEE754_COSH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_ieee754_cosh_test_test_info() {
     *IEEE754_COSH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754CoshTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Cosh".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    217,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                217,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -4043,13 +3958,12 @@ pub unsafe fn start_ieee754_cosh_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 217,
             ),
-            UniquePtrIeee754CoshTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754CoshTest>>(TestFactoryImplVtable::<
-                    Ieee754CoshTest,
-                >::new_ieee754_cosh_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754CoshTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754CoshTest>, UniquePtrIeee754CoshTest>(
+                    TestFactoryImpl::<Ieee754CoshTest>::new_ieee754_cosh_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4058,7 +3972,7 @@ impl Ieee754CoshTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_COSH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_COSH_TEST_VTABLE);
     }
 
     #[inline]
@@ -4743,31 +4657,20 @@ pub static IEEE754_EXP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroe
 
 pub unsafe fn start_ieee754_exp_test_test_info() {
     *IEEE754_EXP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754ExpTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Exp".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    227,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                227,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -4777,12 +4680,12 @@ pub unsafe fn start_ieee754_exp_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 227,
             ),
-            UniquePtrIeee754ExpTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754ExpTest>>(
-                    TestFactoryImplVtable::<Ieee754ExpTest>::new_ieee754_exp_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754ExpTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754ExpTest>, UniquePtrIeee754ExpTest>(
+                    TestFactoryImpl::<Ieee754ExpTest>::new_ieee754_exp_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4791,7 +4694,7 @@ impl Ieee754ExpTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_EXP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_EXP_TEST_VTABLE);
     }
 
     #[inline]
@@ -5108,31 +5011,20 @@ pub static IEEE754_EXPM1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_ieee754_expm1_test_test_info() {
     *IEEE754_EXPM1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754Expm1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Expm1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    259,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                259,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -5142,13 +5034,12 @@ pub unsafe fn start_ieee754_expm1_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 259,
             ),
-            UniquePtrIeee754Expm1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754Expm1Test>>(TestFactoryImplVtable::<
-                    Ieee754Expm1Test,
-                >::new_ieee754_expm1_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754Expm1Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754Expm1Test>, UniquePtrIeee754Expm1Test>(
+                    TestFactoryImpl::<Ieee754Expm1Test>::new_ieee754_expm1_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5157,7 +5048,7 @@ impl Ieee754Expm1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_EXPM1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_EXPM1_TEST_VTABLE);
     }
 
     #[inline]
@@ -5434,31 +5325,20 @@ pub static IEEE754_LOG_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroe
 
 pub unsafe fn start_ieee754_log_test_test_info() {
     *IEEE754_LOG_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754LogTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Log".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    272,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                272,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -5468,12 +5348,12 @@ pub unsafe fn start_ieee754_log_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 272,
             ),
-            UniquePtrIeee754LogTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754LogTest>>(
-                    TestFactoryImplVtable::<Ieee754LogTest>::new_ieee754_log_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754LogTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754LogTest>, UniquePtrIeee754LogTest>(
+                    TestFactoryImpl::<Ieee754LogTest>::new_ieee754_log_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5482,7 +5362,7 @@ impl Ieee754LogTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_LOG_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_LOG_TEST_VTABLE);
     }
 
     #[inline]
@@ -6095,31 +5975,20 @@ pub static IEEE754_LOG1P_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_ieee754_log1p_test_test_info() {
     *IEEE754_LOG1P_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754Log1pTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Log1p".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    286,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                286,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -6129,13 +5998,12 @@ pub unsafe fn start_ieee754_log1p_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 286,
             ),
-            UniquePtrIeee754Log1pTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754Log1pTest>>(TestFactoryImplVtable::<
-                    Ieee754Log1pTest,
-                >::new_ieee754_log1p_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754Log1pTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754Log1pTest>, UniquePtrIeee754Log1pTest>(
+                    TestFactoryImpl::<Ieee754Log1pTest>::new_ieee754_log1p_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6144,7 +6012,7 @@ impl Ieee754Log1pTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_LOG1P_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_LOG1P_TEST_VTABLE);
     }
 
     #[inline]
@@ -6378,31 +6246,20 @@ pub static IEEE754_LOG2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_ieee754_log2_test_test_info() {
     *IEEE754_LOG2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754Log2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Log2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    310,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                310,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -6412,13 +6269,12 @@ pub unsafe fn start_ieee754_log2_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 310,
             ),
-            UniquePtrIeee754Log2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754Log2Test>>(TestFactoryImplVtable::<
-                    Ieee754Log2Test,
-                >::new_ieee754_log2_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754Log2Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754Log2Test>, UniquePtrIeee754Log2Test>(
+                    TestFactoryImpl::<Ieee754Log2Test>::new_ieee754_log2_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6427,7 +6283,7 @@ impl Ieee754Log2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_LOG2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_LOG2_TEST_VTABLE);
     }
 
     #[inline]
@@ -6823,31 +6679,20 @@ pub static IEEE754_LOG10_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_ieee754_log10_test_test_info() {
     *IEEE754_LOG10_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754Log10Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Log10".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    320,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                320,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -6857,13 +6702,12 @@ pub unsafe fn start_ieee754_log10_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 320,
             ),
-            UniquePtrIeee754Log10Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754Log10Test>>(TestFactoryImplVtable::<
-                    Ieee754Log10Test,
-                >::new_ieee754_log10_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754Log10Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754Log10Test>, UniquePtrIeee754Log10Test>(
+                    TestFactoryImpl::<Ieee754Log10Test>::new_ieee754_log10_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6872,7 +6716,7 @@ impl Ieee754Log10Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_LOG10_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_LOG10_TEST_VTABLE);
     }
 
     #[inline]
@@ -7108,31 +6952,20 @@ pub static IEEE754_CBRT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_ieee754_cbrt_test_test_info() {
     *IEEE754_CBRT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754CbrtTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Cbrt".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    336,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                336,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -7142,13 +6975,12 @@ pub unsafe fn start_ieee754_cbrt_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 336,
             ),
-            UniquePtrIeee754CbrtTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754CbrtTest>>(TestFactoryImplVtable::<
-                    Ieee754CbrtTest,
-                >::new_ieee754_cbrt_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754CbrtTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754CbrtTest>, UniquePtrIeee754CbrtTest>(
+                    TestFactoryImpl::<Ieee754CbrtTest>::new_ieee754_cbrt_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7157,7 +6989,7 @@ impl Ieee754CbrtTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_CBRT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_CBRT_TEST_VTABLE);
     }
 
     #[inline]
@@ -7199,7 +7031,7 @@ pub struct Ieee754SinhTest {
 
 impl Ieee754SinhTest {
     pub unsafe fn test_body(this: *mut Self) {
-        // Test values mentioned in the ECMA_SCRIPT spec.
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
@@ -7359,31 +7191,20 @@ pub static IEEE754_SINH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_ieee754_sinh_test_test_info() {
     *IEEE754_SINH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754SinhTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Sinh".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    346,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                346,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -7393,13 +7214,12 @@ pub unsafe fn start_ieee754_sinh_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 346,
             ),
-            UniquePtrIeee754SinhTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754SinhTest>>(TestFactoryImplVtable::<
-                    Ieee754SinhTest,
-                >::new_ieee754_sinh_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754SinhTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754SinhTest>, UniquePtrIeee754SinhTest>(
+                    TestFactoryImpl::<Ieee754SinhTest>::new_ieee754_sinh_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7408,7 +7228,7 @@ impl Ieee754SinhTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_SINH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_SINH_TEST_VTABLE);
     }
 
     #[inline]
@@ -7450,7 +7270,7 @@ pub struct Ieee754TanTest {
 
 impl Ieee754TanTest {
     pub unsafe fn test_body(this: *mut Self) {
-        // Test values mentioned in the ECMA_SCRIPT spec.
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
@@ -8056,31 +7876,20 @@ pub static IEEE754_TAN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroe
 
 pub unsafe fn start_ieee754_tan_test_test_info() {
     *IEEE754_TAN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754TanTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Tan".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    356,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                356,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -8090,12 +7899,12 @@ pub unsafe fn start_ieee754_tan_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 356,
             ),
-            UniquePtrIeee754TanTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754TanTest>>(
-                    TestFactoryImplVtable::<Ieee754TanTest>::new_ieee754_tan_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754TanTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754TanTest>, UniquePtrIeee754TanTest>(
+                    TestFactoryImpl::<Ieee754TanTest>::new_ieee754_tan_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -8104,7 +7913,7 @@ impl Ieee754TanTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_TAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_TAN_TEST_VTABLE);
     }
 
     #[inline]
@@ -8146,7 +7955,7 @@ pub struct Ieee754TanhTest {
 
 impl Ieee754TanhTest {
     pub unsafe fn test_body(this: *mut Self) {
-        // Test values mentioned in the ECMA_SCRIPT spec.
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
@@ -8306,31 +8115,20 @@ pub static IEEE754_TANH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_ieee754_tanh_test_test_info() {
     *IEEE754_TANH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIeee754TanhTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Tanh".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    393,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                393,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
@@ -8340,13 +8138,12 @@ pub unsafe fn start_ieee754_tanh_test_test_info() {
                 c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                 393,
             ),
-            UniquePtrIeee754TanhTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Ieee754TanhTest>>(TestFactoryImplVtable::<
-                    Ieee754TanhTest,
-                >::new_ieee754_tanh_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIeee754TanhTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754TanhTest>, UniquePtrIeee754TanhTest>(
+                    TestFactoryImpl::<Ieee754TanhTest>::new_ieee754_tanh_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -8355,7 +8152,7 @@ impl Ieee754TanhTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IEEE754_TANH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IEEE754_TANH_TEST_VTABLE);
     }
 
     #[inline]

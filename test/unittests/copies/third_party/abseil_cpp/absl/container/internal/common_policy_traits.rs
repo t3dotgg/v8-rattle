@@ -14,79 +14,43 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/common_policy_traits.h
 
-use crate::lib::memory::{AllocatorStringDictionaryEntry, allocator};
-use crate::lib::string::basic_string;
-use crate::lib::type_traits::integral_constant;
-use crate::lib::utility::PairStringBasicStringConstMoveOnlyAny;
+use crate::lib::memory::{AllocatorU8DictionaryEntry, allocator};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{tuple_0, tuple_1_2};
+use crate::lib::type_traits::false_type;
+use crate::lib::utility::{PairStringBasicStringMoveOnlyAny, piecewise_construct_t};
+use crate::lib::vector::vector;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyMoveOnlyAny;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetPolicyString};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetPolicyU8};
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
-    CommonPolicyTraitsI8, CommonPolicyTraitsRank0, CommonPolicyTraitsRank0String, CommonPolicyTraitsRank2,
-    common_policy_traits,
+    CommonPolicyTraitsRank2, common_policy_traits,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::MapSlotTypeMoveOnlyAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 
-impl CommonPolicyTraitsI8 {
+impl common_policy_traits<FlatHashMapPolicyMoveOnlyAny> {
     /// PRECONDITION: `slot` is UNINITIALIZED
     /// POSTCONDITION: `slot` is INITIALIZED
     #[inline]
-    pub unsafe fn construct_string_string_ref(
-        alloc_: *mut allocator<basic_string<i8>>,
-        slot: *mut basic_string<i8>,
-        args: *mut basic_string<i8>,
+    pub unsafe fn construct_string_view(
+        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
+        slot: *mut MapSlotTypeMoveOnlyAny,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1_2<*mut string_view>,
+        args_3: *mut tuple_0,
     ) {
-        FlatHashSetPolicy::<basic_string<i8>>::construct_string_string_ref(alloc_, slot, args);
+        FlatHashMapPolicyMoveOnlyAny::construct_string(alloc_, slot, args, args_2, args_3);
     }
 
-    #[inline]
-    pub unsafe fn construct_string_string_basic_string(
-        alloc_: *mut allocator<basic_string<i8>>,
-        slot: *mut basic_string<i8>,
-        args: *mut basic_string<i8>,
-    ) {
-        FlatHashSetPolicy::<basic_string<i8>>::construct_string_string_basic_string(alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn transfer_impl_allocator_string_allocator(
-        alloc_: *mut allocator<basic_string<i8>>,
-        new_slot: *mut basic_string<i8>,
-        old_slot: *mut basic_string<i8>,
-        p4: CommonPolicyTraitsRank0String,
-    ) {
-        Self::construct_string_string_basic_string(
-            alloc_,
-            new_slot,
-            Self::element::<basic_string<i8>, basic_string<i8>, FlatHashSetPolicy<basic_string<i8>>>(old_slot),
-        );
-        Self::destroy::<allocator<basic_string<i8>>, basic_string<i8>>(alloc_, old_slot);
-    }
-}
-
-impl common_policy_traits<FlatHashSetPolicy<u8>> {
-    #[inline]
-    pub unsafe fn construct_u8(alloc_: *mut allocator<u8>, slot: *mut u8, args: i8) {
-        FlatHashSetPolicy::<u8>::construct_u8(alloc_, slot, args);
-    }
-}
-
-impl common_policy_traits<FlatHashSetPolicy<u32>> {
-    #[inline]
-    pub unsafe fn construct_u32_allocator(alloc_: *mut allocator<u32>, slot: *mut u32, args: i32) {
-        FlatHashSetPolicy::<u32>::construct_u32(alloc_, slot, args);
-    }
-}
-
-impl common_policy_traits<FlatHashMapPolicyMoveOnlyAny> {
     /// PRECONDITION: `slot` is INITIALIZED
     /// POSTCONDITION: `slot` is UNINITIALIZED
     /// Returns std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy_string(
-        alloc_: *mut allocator<PairStringBasicStringConstMoveOnlyAny>,
+        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
         slot: *mut MapSlotTypeMoveOnlyAny,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         FlatHashMapPolicyMoveOnlyAny::destroy_move_only_any(alloc_, slot)
     }
 
@@ -103,7 +67,7 @@ impl common_policy_traits<FlatHashMapPolicyMoveOnlyAny> {
     ///                UNINITIALIZED
     #[inline]
     pub unsafe fn transfer_string_flat_hash_map_policy(
-        alloc_: *mut allocator<PairStringBasicStringConstMoveOnlyAny>,
+        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
         new_slot: *mut MapSlotTypeMoveOnlyAny,
         old_slot: *mut MapSlotTypeMoveOnlyAny,
     ) {
@@ -120,32 +84,43 @@ impl common_policy_traits<FlatHashMapPolicyMoveOnlyAny> {
     /// node_slot_policy).
     #[inline]
     pub unsafe fn transfer_impl_string_flat_hash_map_policy(
-        alloc_: *mut allocator<PairStringBasicStringConstMoveOnlyAny>,
+        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
         new_slot: *mut MapSlotTypeMoveOnlyAny,
         old_slot: *mut MapSlotTypeMoveOnlyAny,
         p4: CommonPolicyTraitsRank2<FlatHashMapPolicyMoveOnlyAny>,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         FlatHashMapPolicyMoveOnlyAny::transfer_string_basic_string(alloc_, new_slot, old_slot)
     }
 }
 
-impl common_policy_traits<FlatHashSetPolicyString> {
+impl common_policy_traits<FlatHashSetPolicyU8> {
     #[inline]
-    pub unsafe fn transfer_impl_allocator_string_dictionary_entry_allocator(
-        alloc_: *mut AllocatorStringDictionaryEntry,
-        new_slot: *mut DictionaryEntry<basic_string<i8>>,
-        old_slot: *mut DictionaryEntry<basic_string<i8>>,
-        p4: CommonPolicyTraitsRank0<FlatHashSetPolicyString>,
+    pub unsafe fn construct_u8_vector(
+        alloc_: *mut AllocatorU8DictionaryEntry,
+        slot: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
+        args: *const DictionaryEntry<vector<u8, allocator<u8>>>,
     ) {
-        Self::construct_dictionary_entry_allocator::<*mut DictionaryEntry<basic_string<i8>>>(
-            alloc_,
-            new_slot,
-            Self::element::<
-                DictionaryEntry<basic_string<i8>>,
-                DictionaryEntry<basic_string<i8>>,
-                FlatHashSetPolicyString,
-            >(old_slot),
-        );
-        Self::destroy::<AllocatorStringDictionaryEntry, DictionaryEntry<basic_string<i8>>>(alloc_, old_slot);
+        FlatHashSetPolicyU8::construct_u8_vector(alloc_, slot, args);
+    }
+}
+
+impl common_policy_traits<FlatHashSetPolicy<string>> {
+    #[inline]
+    pub unsafe fn construct_string(alloc_: *mut allocator<string>, slot: *mut string, args: *mut string) {
+        FlatHashSetPolicy::<string>::construct_string(alloc_, slot, args);
+    }
+}
+
+impl common_policy_traits<FlatHashSetPolicy<u8>> {
+    #[inline]
+    pub unsafe fn construct_u8_flat_hash_set_policy(alloc_: *mut allocator<u8>, slot: *mut u8, args: i8) {
+        FlatHashSetPolicy::<u8>::construct_u8_allocator(alloc_, slot, args);
+    }
+}
+
+impl common_policy_traits<FlatHashSetPolicy<u32>> {
+    #[inline]
+    pub unsafe fn construct_u32_flat_hash_set_policy(alloc_: *mut allocator<u32>, slot: *mut u32, args: i32) {
+        FlatHashSetPolicy::<u32>::construct_u32(alloc_, slot, args);
     }
 }

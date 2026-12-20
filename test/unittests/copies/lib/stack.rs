@@ -9,21 +9,24 @@
 //
 // From third_party/libc++/src/include/stack
 
-use crate::lib::stack::StackI32SmallVector;
+use crate::lib::stack::stack;
 use crate::src::base::small_vector::SmallVector;
+use crate::src::copies::base::small_vector::INLINE_SIZE_2;
 
-impl StackI32SmallVector {
+impl stack<i32, SmallVector<i32, 2>> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).c = rt::zeroed!(SmallVector<i32, 2>);
-        <SmallVector<i32, 2>>::construct_2(&raw mut (*this).c);
+        <SmallVector<i32, 2>>::construct::<{ INLINE_SIZE_2 }>(&raw mut (*this).c);
     }
 
     #[inline]
-    pub unsafe fn pop_i32(this: *mut Self) { <SmallVector<i32, 2>>::pop_back(&raw mut (*this).c, 1); }
+    pub unsafe fn pop(this: *mut Self) { <SmallVector<i32, 2>>::pop_back(&raw mut (*this).c, 1); }
 }
 
-impl rt::Destroy for StackI32SmallVector {
+impl rt::Destroy for stack<i32, SmallVector<i32, 2>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StackI32SmallVector) { StackI32SmallVector::destroy::<0, 0>(this) }
+    unsafe fn destroy(this: *mut stack<i32, SmallVector<i32, 2>>) {
+        stack::<i32, SmallVector<i32, 2>>::destroy::<0, 0>(this)
+    }
 }

@@ -5,19 +5,17 @@
 // From src/debug/debug-evaluate.cc, src/debug/debug-evaluate.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::include::v8_maybe::NULL_MAYBE;
+use crate::include::v8_maybe::{Destroy, NULL_MAYBE, NewWithZone};
 use crate::include::v8_message::ScriptOriginOptions;
 use crate::include::v8_script::{CompilationDetails, NoCacheReason, ScriptCompiler};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, ne_ptr___wrap_iter, reverse_iterator};
-use crate::lib::optional::{OptionalStorageBaseDebugScriptScope, optional};
-use crate::lib::utility::PairStringHandleConst;
-use crate::lib::vector::{VectorContextChainElement, VectorStringHandlePairAllocator};
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
+use crate::lib::iterator::{WrapIterStringHandle, __wrap_iter, eq_wrap_iter, ne_wrap_iter, reverse_iterator};
+use crate::lib::memory::allocator;
+use crate::lib::optional::{OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorStringPairHandle, vector};
 use crate::src::base::iterator::reversed;
 use crate::src::base::logging::check;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::accessors::Accessors;
 use crate::src::builtins::builtins::{Builtin, Builtins};
@@ -69,7 +67,7 @@ use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::string_set::StringSet;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::src::objects::tagged_impl::print;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::runtime::runtime::{FunctionId, Runtime};
 use crate::src::utils::utils::print_f;
 
@@ -101,7 +99,7 @@ pub struct DebugEvaluate {
 #[derive(Clone, Copy)]
 pub struct ContextBuilder {
     pub evaluation_context: Handle<Context>,
-    pub context_chain: VectorContextChainElement,
+    pub context_chain: vector<ContextChainElement, allocator<ContextChainElement>>,
     pub isolate: *mut Isolate,
     pub frame_inspector: FrameInspector,
     pub scope_iterator: ScopeIterator,
@@ -114,7 +112,7 @@ pub struct ContextChainElement {
     pub wrapped_context: Handle<Context>,
     pub materialized_object: Handle<JSObject>,
     pub blocklist: Handle<StringSet>,
-    pub original_values: VectorStringHandlePairAllocator,
+    pub original_values: VectorStringPairHandle,
 }
 
 impl rt::Destroy for ContextChainElement {
@@ -136,35 +134,32 @@ impl ContextChainElement {
             wrapped_context: Handle::<Context>::new(),
             materialized_object: Handle::<JSObject>::new(),
             blocklist: Handle::<StringSet>::new(),
-            original_values: VectorStringHandlePairAllocator::new(),
+            original_values: VectorStringPairHandle::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            wrapped_context: (*p1).wrapped_context,
-            materialized_object: (*p1).materialized_object,
-            blocklist: (*p1).blocklist,
-            original_values: VectorStringHandlePairAllocator::new_move(&raw mut (*p1).original_values),
+            wrapped_context: (*other).wrapped_context,
+            materialized_object: (*other).materialized_object,
+            blocklist: (*other).blocklist,
+            original_values: VectorStringPairHandle::new_copy_vector_4(&raw const (*other).original_values),
         }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).wrapped_context = (*p1).wrapped_context;
-        (*this).materialized_object = (*p1).materialized_object;
-        (*this).blocklist = (*p1).blocklist;
-        VectorStringHandlePairAllocator::construct_copy_vector_6(
-            &raw mut (*this).original_values,
-            &raw const (*p1).original_values,
-        );
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            wrapped_context: (*other).wrapped_context,
+            materialized_object: (*other).materialized_object,
+            blocklist: (*other).blocklist,
+            original_values: VectorStringPairHandle::new_move(&raw mut (*other).original_values),
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        VectorStringHandlePairAllocator::destroy(&raw mut (*this).original_values);
-    }
+    pub unsafe fn destroy(this: *mut Self) { VectorStringPairHandle::destroy(&raw mut (*this).original_values); }
 }
 
 impl rt::Destroy for ContextBuilder {
@@ -177,24 +172,13 @@ impl ContextBuilder {
     pub unsafe fn destroy(this: *mut Self) {
         ScopeIterator::destroy(&raw mut (*this).scope_iterator);
         FrameInspector::destroy(&raw mut (*this).frame_inspector);
-        VectorContextChainElement::destroy_2(&raw mut (*this).context_chain);
+        vector::<ContextChainElement, allocator<ContextChainElement>>::destroy_2(&raw mut (*this).context_chain);
     }
 }
 
-impl New<*mut ContextChainElement, false, (), (), (), false> for ContextChainElement {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { ContextChainElement::new_move(p1) }
-}
-
-impl ConstructCopy<*const ContextChainElement, 0, (), (), (), (), (), (), (), (), (), (), 0> for ContextChainElement {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { ContextChainElement::construct_copy(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for ContextChainElement {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ContextChainElement::destroy(this) }
-}
+rt::forward!(ContextChainElement as NewWithZone<*const ContextChainElement, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(ContextChainElement as NewWithZone<*mut ContextChainElement, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(ContextChainElement as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub unsafe fn get_function_info(
     isolate: *mut Isolate,
@@ -371,10 +355,12 @@ impl DebugEvaluate {
         let factory = Isolate::factory(isolate);
         rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
         // Get context and receiver.
-        let object = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
         let native_context = DirectHandle::<Context>::with_object(
             <Tagged<Context>>::from_tagged::<NativeContext>(Context::native_context(
-                cast::<TaggedObject, Tagged<Context>, Context, Object>(JavaScriptFrame::context(object)).arrow(),
+                cast::<TaggedObject, Tagged<Context>, Context, Object>(JavaScriptFrame::context(
+                    JavaScriptStackFrameIterator::frame(it),
+                ))
+                .arrow(),
             )),
             isolate,
         );
@@ -395,9 +381,12 @@ impl DebugEvaluate {
         )
         .check();
         // Materialize receiver.
-        let object_2 = JavaScriptStackFrameIterator::frame(it) as *const CommonFrameWithJSLinkage;
-        let this_value =
-            DirectHandle::<Object>::with_object_object(CommonFrameWithJSLinkage::receiver(object_2), isolate);
+        let this_value = DirectHandle::<Object>::with_object_object(
+            CommonFrameWithJSLinkage::receiver(
+                JavaScriptStackFrameIterator::frame(it) as *const CommonFrameWithJSLinkage
+            ),
+            isolate,
+        );
         if !is_tdz_hole_object(this_value.deref_object()) {
             let this_str = DirectHandle::<String>::from_handle_internalized_string(
                 FactoryBase::<Factory>::this_string::<Isolate>(factory as *mut FactoryBase<Factory>),
@@ -509,7 +498,7 @@ impl ContextBuilder {
         scope_index: i32,
     ) {
         (*this).evaluation_context = Handle::<Context>::new();
-        (*this).context_chain = VectorContextChainElement::new();
+        (*this).context_chain = vector::<ContextChainElement, allocator<ContextChainElement>>::new();
         (*this).isolate = isolate;
         FrameInspector::construct(
             &raw mut (*this).frame_inspector,
@@ -574,13 +563,10 @@ impl ContextBuilder {
                         )
                         .to_handle_checked(),
                     );
-                    let keys_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    let keys_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                         keys.arrow().arrow().arrow() as *const FixedArrayBase,
                     ));
-                    VectorStringHandlePairAllocator::reserve(
-                        &raw mut context_chain_element.original_values,
-                        keys_len as usize,
-                    );
+                    VectorStringPairHandle::reserve(&raw mut context_chain_element.original_values, keys_len as usize);
                     for i in 0..keys_len {
                         let key = Handle::<String>::with_object(
                             cast::<TaggedObject, Tagged<String>, String, Object>(
@@ -597,9 +583,7 @@ impl ContextBuilder {
                             LookupIterator::construct_with_key(
                                 it,
                                 (*this).isolate,
-                                DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(
-                                    context_chain_element.materialized_object,
-                                ),
+                                DirectHandle::<JSAny>::from_handle_js_object(context_chain_element.materialized_object),
                                 *{
                                     PropertyKey::construct_handle_2::<String>(t, (*this).isolate, key);
                                     t
@@ -610,11 +594,8 @@ impl ContextBuilder {
                         if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
                             continue;
                         }
-                        let a = LookupIterator::get_data_value(
-                            it,
-                            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
-                        );
-                        VectorStringHandlePairAllocator::emplace_back::<
+                        let a = LookupIterator::get_data_value(it, AllowAllocation::new(true));
+                        VectorStringPairHandle::emplace_back::<
                             Handle<String>,
                             Handle<Object>,
                             *mut Handle<String>,
@@ -626,7 +607,7 @@ impl ContextBuilder {
                     context_chain_element.wrapped_context =
                         ScopeIterator::current_context(&raw const (*this).scope_iterator);
                 }
-                VectorContextChainElement::push_back_6(
+                vector::<ContextChainElement, allocator<ContextChainElement>>::push_back_copy_3(
                     &raw mut (*this).context_chain,
                     &raw const context_chain_element,
                 );
@@ -644,15 +625,15 @@ impl ContextBuilder {
             };
         let mut first = true;
         let range = reversed::<
-            *mut VectorContextChainElement,
+            *mut vector<ContextChainElement, allocator<ContextChainElement>>,
             reverse_iterator<__wrap_iter<*mut ContextChainElement>>,
-            VectorContextChainElement,
+            vector<ContextChainElement, allocator<ContextChainElement>>,
         >(&raw mut (*this).context_chain);
         let mut begin = range.begin();
         let end = range.end();
-        while ne_ptr___wrap_iter::<*mut ContextChainElement>(begin, end) {
+        while ne_wrap_iter::<*mut ContextChainElement>(begin, end) {
             {
-                rt::object!(element = ContextChainElement::construct_copy(begin.deref_4()));
+                rt::scoped!(ContextChainElement, element = ContextChainElement::new_copy(begin.deref()));
                 scope_info = ScopeInfo::create_for_with_scope(
                     isolate,
                     MaybeDirectHandle::<ScopeInfo>::from_direct_handle(scope_info),
@@ -681,17 +662,18 @@ impl ContextBuilder {
                     factory,
                     DirectHandle::<Context>::from_handle((*this).evaluation_context),
                     scope_info,
-                    DirectHandle::<JSReceiver>::from_handle_js_object((*element).materialized_object),
-                    DirectHandle::<Context>::from_handle((*element).wrapped_context),
+                    DirectHandle::<JSReceiver>::from_handle_js_object(element.materialized_object),
+                    DirectHandle::<Context>::from_handle(element.wrapped_context),
                 );
             }
-            reverse_iterator::<__wrap_iter<*mut ContextChainElement>>::inc(&raw mut begin);
+            reverse_iterator::<__wrap_iter<*mut ContextChainElement>>::inc_2(&raw mut begin);
         }
         let mut target_scope = ScopeIterator::current_debug_scope(&raw const (*this).scope_iterator);
         let target_scope_is_contextless =
-            OptionalStorageBaseDebugScriptScope::has_value_3(&raw const target_scope.base.base.base.base.base)
-                && !DebugScriptScope::needs_context(optional::<DebugScriptScope>::arrow_mut(&raw mut target_scope));
-        if VectorContextChainElement::empty(&raw const (*this).context_chain)
+            __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+                &raw const target_scope.base.base.base.base.base,
+            ) && !DebugScriptScope::needs_context(optional::<DebugScriptScope>::arrow_mut(&raw mut target_scope));
+        if vector::<ContextChainElement, allocator<ContextChainElement>>::empty(&raw const (*this).context_chain)
             && (!is_native_context_heap_object((*this).evaluation_context.deref().base) || target_scope_is_contextless)
         {
             // When evaluating in an outer scope (!in_inner_scope()), context_chain is
@@ -734,15 +716,16 @@ impl ContextBuilder {
         ScopeIterator::restart(&raw mut (*this).scope_iterator);
         ScopeIterator::advance_to_scope_number(&raw mut (*this).scope_iterator, (*this).scope_index);
         for element in rt::each(
-            VectorContextChainElement::begin(&raw mut (*this).context_chain).__i,
-            VectorContextChainElement::end(&raw mut (*this).context_chain).__i,
+            vector::<ContextChainElement, allocator<ContextChainElement>>::begin_mut(&raw mut (*this).context_chain)
+                .__i,
+            vector::<ContextChainElement, allocator<ContextChainElement>>::end_mut(&raw mut (*this).context_chain).__i,
         ) {
             if !(*element).materialized_object.base.is_null() {
-                let mut begin = VectorStringHandlePairAllocator::begin(&raw mut (*element).original_values);
-                let end = VectorStringHandlePairAllocator::end(&raw mut (*element).original_values);
-                while !eq_wrap_iter::<PairStringHandleConst>(begin, end) {
+                let mut begin = VectorStringPairHandle::begin_mut(&raw mut (*element).original_values);
+                let end = VectorStringPairHandle::end_mut(&raw mut (*element).original_values);
+                while !eq_wrap_iter::<pair<Handle<String>, Handle<Object>>>(begin, end) {
                     'next: {
-                        let parts = begin.deref() as *const PairStringHandleConst;
+                        let parts = begin.deref() as *const pair<Handle<String>, Handle<Object>>;
                         let key = &raw const (*parts).first;
                         let original_value = &raw const (*parts).second;
                         rt::local!(it, LookupIterator);
@@ -751,9 +734,7 @@ impl ContextBuilder {
                             LookupIterator::construct_with_key(
                                 it,
                                 (*this).isolate,
-                                DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(
-                                    (*element).materialized_object,
-                                ),
+                                DirectHandle::<JSAny>::from_handle_js_object((*element).materialized_object),
                                 *{
                                     PropertyKey::construct_handle_2::<String>(t, (*this).isolate, *key);
                                     t
@@ -766,14 +747,14 @@ impl ContextBuilder {
                         }
                         let new_value = DirectHandle::<Object>::from_handle(LookupIterator::get_data_value(
                             it,
-                            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                            AllowAllocation::new(true),
                         ));
                         if Object::same_value(new_value.deref_object(), (*original_value).deref_object()) {
                             break 'next;
                         }
                         ScopeIterator::set_variable_value(&raw mut (*this).scope_iterator, *key, new_value);
                     }
-                    __wrap_iter::<*mut PairStringHandleConst>::inc_2(&raw mut begin);
+                    WrapIterStringHandle::inc(&raw mut begin);
                 }
             }
             ScopeIterator::next(&raw mut (*this).scope_iterator);
@@ -868,7 +849,7 @@ impl DebugEvaluate {
             | FunctionId::InlineAsyncFunctionEnter
             | FunctionId::InlineAsyncFunctionResolve => true,
             _ => {
-                if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+                if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
                     print_f(
                         c"[debug-evaluate] intrinsic %s may cause side effect.\n".as_ptr(),
                         rt::va!((*Runtime::function_for_id(id)).name),
@@ -1736,7 +1717,7 @@ pub unsafe fn builtin_get_side_effect_state(id: Builtin) -> SideEffectState {
         | builtin::TemporalPlainMonthDayPrototypeToPlainDate
         | builtin::DatePrototypeToTemporalInstant => SideEffectState::HasNoSideEffect,
         _ => {
-            if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+            if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
                 print_f(c"[debug-evaluate] built-in %s may cause side effect.\n".as_ptr(), rt::va!(Builtins::name(id)));
             }
             SideEffectState::HasSideEffects
@@ -1763,7 +1744,7 @@ impl DebugEvaluate {
         isolate: *mut Isolate,
         info: DirectHandle<SharedFunctionInfo>,
     ) -> SideEffectState {
-        if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+        if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
             print_f(
                 c"[debug-evaluate] Checking function %s for side effect.\n".as_ptr(),
                 rt::va!(rt::scoped(SharedFunctionInfo::debug_name_c_str(info.arrow().arrow().arrow())).0.get()),
@@ -1775,7 +1756,7 @@ impl DebugEvaluate {
                 SharedFunctionInfo::get_bytecode_array_isolate(info.arrow().arrow().arrow(), isolate),
                 isolate,
             );
-            if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+            if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
                 print(bytecode_array.deref().base.base);
             }
             let mut requires_runtime_checks = false;
@@ -1791,7 +1772,7 @@ impl DebugEvaluate {
                             requires_runtime_checks = true;
                             break 'next;
                         }
-                        if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+                        if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
                             print_f(
                                 c"[debug-evaluate] bytecode %s may cause side effect.\n".as_ptr(),
                                 rt::va!(Bytecodes::to_string(bytecode)),

@@ -47,11 +47,10 @@
 
 use crate::lib::absl::random::bernoulli_distribution::bernoulli_distribution;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::absl::random::internal::distribution_caller::{DistributionCaller, Impl, Impl_2};
+use crate::lib::absl::random::internal::distribution_caller::{DistributionCaller, ImplIntervalClosedClosedTag, ImplUsize};
 use crate::lib::absl::random::internal::uniform_helper::{
-    IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, IsUniformRangeValid,
-    UniformDistributionWrapper, UniformLowerBound, UniformUpperBound, is_uniform_range_valid_a_usize,
-    uniform_lower_bound, uniform_upper_bound_usize,
+    IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, UniformDistributionWrapper,
+    is_uniform_range_valid_a_usize, uniform_lower_bound, uniform_upper_bound_usize,
 };
 use crate::lib::absl::random::poisson_distribution::poisson_distribution;
 use crate::lib::absl::random::random::BitGen;
@@ -105,12 +104,12 @@ pub const INTERVAL_OPEN_CLOSED: IntervalOpenClosedTag = IntervalOpenClosedTag { 
 ///   // can optionally provide an explicit return-type to the template.
 ///
 ///   auto x = absl::uniform<float>(bitgen, 0, 1);
-///
 pub unsafe fn uniform_tag<TagType: Copy, R: Copy, T: Copy>(tag: TagType, urbg: *mut BitGenRef, lo: R, hi: R) -> R
 where
     TagType: UniformLowerBound<R> + UniformUpperBound<R>,
     R: IsUniformRangeValid,
-    DistributionCaller<BitGenRef>: Impl<TagType, R, R, UniformDistributionWrapper<R, T>, *mut TagType, *mut R>,
+    DistributionCaller<BitGenRef>:
+        ImplIntervalClosedClosedTag<TagType, R, R, UniformDistributionWrapper<R, T>, *mut TagType, *mut R>,
 {
     let a = <TagType as UniformLowerBound<R>>::uniform_lower_bound(tag, lo, hi);
     let b = <TagType as UniformUpperBound<R>>::uniform_upper_bound(tag, lo, hi);
@@ -118,6 +117,18 @@ where
         return lo;
     }
     DistributionCaller::<BitGenRef>::call::<TagType, R, R, UniformDistributionWrapper<R, T>>(urbg, tag, lo, hi)
+}
+
+pub trait UniformLowerBound<NumType>: Sized {
+    unsafe fn uniform_lower_bound(p1: Self, a: NumType, p3: NumType) -> NumType;
+}
+
+pub trait UniformUpperBound<IntType>: Sized {
+    unsafe fn uniform_upper_bound(p1: Self, p2: IntType, b: IntType) -> IntType;
+}
+
+pub trait IsUniformRangeValid: Sized {
+    unsafe fn is_uniform_range_valid(a: Self, b: Self) -> bool;
 }
 
 /// absl::uniform<T>(bitgen, lo, hi)
@@ -128,7 +139,7 @@ pub unsafe fn uniform_bit_gen_ref<R: Copy, T: Copy>(urbg: *mut BitGenRef, lo: R,
 where
     IntervalClosedOpenTag: UniformUpperBound<R>,
     R: IsUniformRangeValid,
-    DistributionCaller<BitGenRef>: Impl_2<R, UniformDistributionWrapper<R, T>, *mut R>,
+    DistributionCaller<BitGenRef>: ImplUsize<R, UniformDistributionWrapper<R, T>, *mut R>,
 {
     let tag = INTERVAL_CLOSED_OPEN;
     let a = uniform_lower_bound::<IntervalClosedOpenTag, R>(tag, lo, hi);
@@ -160,7 +171,7 @@ pub unsafe fn uniform_bit_gen_ref_u32(urbg: *mut BitGenRef, lo: u32, hi: usize) 
 /// `T` (which must be unsigned), returning a value of type `unsigned T`
 pub unsafe fn uniform(urbg: *mut BitGen) -> u32 {
     // NOLINT(runtime/references)
-    DistributionCaller::<BitGen>::call_bit_gen(urbg)
+    DistributionCaller::<BitGen>::call(urbg)
 }
 
 /// -----------------------------------------------------------------------------
@@ -182,7 +193,6 @@ pub unsafe fn uniform(urbg: *mut BitGen) -> u32 {
 ///   if (absl::bernoulli(bitgen, 1.0/3721.0)) {
 ///     std::cout << "Asteroid field navigation successful.";
 ///   }
-///
 pub unsafe fn bernoulli(urbg: *mut BitGenRef, p: f64) -> bool {
     DistributionCaller::<BitGenRef>::call_f64::<bool, bernoulli_distribution>(urbg, p)
 }
@@ -202,7 +212,6 @@ pub unsafe fn bernoulli(urbg: *mut BitGenRef, p: f64) -> bool {
 ///   absl::BitGen bitgen;
 ///   ...
 ///   int requests_per_minute = absl::poisson<int>(bitgen, 3.2);
-///
 pub unsafe fn poisson(urbg: *mut BitGenRef, mean: f64) -> i32 {
     DistributionCaller::<BitGenRef>::call_f64::<i32, poisson_distribution<i32>>(urbg, mean)
 }
@@ -223,10 +232,10 @@ pub unsafe fn poisson(urbg: *mut BitGenRef, mean: f64) -> i32 {
 ///   absl::BitGen bitgen;
 ///   ...
 ///   int term_rank = absl::zipf<int>(bitgen);
-///
 pub unsafe fn zipf<IntType: Copy>(urbg: *mut BitGenRef, hi: IntType, q: f64, v: f64) -> IntType
 where
-    DistributionCaller<BitGenRef>: Impl<IntType, f64, IntType, zipf_distribution<IntType>, *mut IntType, *mut f64>,
+    DistributionCaller<BitGenRef>:
+        ImplIntervalClosedClosedTag<IntType, f64, IntType, zipf_distribution<IntType>, *mut IntType, *mut f64>,
 {
     DistributionCaller::<BitGenRef>::call::<IntType, f64, IntType, zipf_distribution<IntType>>(urbg, hi, q, v)
 }

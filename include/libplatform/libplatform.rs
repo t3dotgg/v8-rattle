@@ -28,8 +28,8 @@ pub enum MessageLoopBehavior {
 impl MessageLoopBehavior {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn message_loop_behavior(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::WaitForWork as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -42,3 +42,9 @@ pub enum PriorityMode {
     DontApply,
     Apply,
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/libplatform/libplatform.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

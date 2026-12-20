@@ -6,31 +6,32 @@
 
 use crate::lib::hash_table::{HashNodeLoopInfo, __hash_const_iterator};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::unordered_map::{
-    UnorderedMapIterationCount, UnorderedMapLoopInfo, __hash_map_const_iterator, eq_hash_const_iterator,
-};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::unordered_map::{UnorderedMapPairZoneAllocator, __hash_map_const_iterator, eq_hash_const_iterator};
 use crate::lib::utility::pair;
 use crate::src::base::bits::{
     signed_add_overflow32, signed_add_overflow64, signed_mul_overflow32, signed_mul_overflow64, signed_sub_overflow32,
     signed_sub_overflow64,
 };
 use crate::src::base::enum_set::EnumSet;
+use crate::src::base::hashing::hash;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::unreachable;
-use crate::src::base::small_vector::SmallVectorPhiOp;
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::template_meta_programming::list::List1ValueNumberingReducer;
 use crate::src::common::scoped_modification::ScopedModification;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer, AssemblerOpInterface, Construct, Data,
-    Destroy, EmitProjectionReducer, GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer, InputGraph,
-    ReducerBase,
+    AssemblerData, AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer, Data, EmitProjectionReducer, GraphEmitter,
+    InputGraph, ReducerBase, StackBottom,
 };
-use crate::src::compiler::turboshaft::branch_elimination_reducer::Bind;
+use crate::src::compiler::turboshaft::branch_elimination_reducer::{BranchEliminationReducer, Construct, Destroy};
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OperationIterator};
-use crate::src::compiler::turboshaft::index::{Any, None_, OpIndex, UntaggedUnionWord32, V, VAnyOrNone};
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducerGraphEmitter;
+use crate::src::compiler::turboshaft::index::{Any, AnyOrNone, None_, OpIndex, V, Word};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducerMachineOptimizationReducer;
 use crate::src::compiler::turboshaft::loop_finder::{ConfigFlags, LoopFinder, LoopFinderLoopInfo};
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 use crate::src::compiler::turboshaft::operation_matcher::{OperationMatcher, OptionMatch, ValueMatchWord};
@@ -41,16 +42,14 @@ use crate::src::compiler::turboshaft::operations::{
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::{WordRepresentation, eq};
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
-use crate::src::compiler::turboshaft::utils::{any_of_2, eq_3, should_skip_optimization_step};
-use crate::src::compiler::turboshaft::value_numbering_reducer::{
-    ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
-    ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer,
-};
+use crate::src::compiler::turboshaft::utils::{AnyOfCmpOp, eq_3, should_skip_optimization_step};
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
+use crate::src::copies::base::small_vector::INLINE_SIZE_16;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneAbslFlatHashSetU32, ZoneSetBlock, ZoneUnorderedMapIterationCount};
+use crate::src::zone::zone_containers::{ZoneAbslFlatHashSetU32, ZoneSetBlock, ZoneUnorderedMap};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetU32ZoneAllocator;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetU32U32FlatHashSetPolicy;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -179,7 +178,7 @@ pub struct LoopUnrollingAnalyzer {
     /// {loop_iteration_count} maps loop headers to number of iterations. It
     /// doesn't contain entries for loops for which we don't know the number of
     /// iterations.
-    pub loop_iteration_count: ZoneUnorderedMapIterationCount,
+    pub loop_iteration_count: ZoneUnorderedMap<*const Block, IterationCount, hash<*const Block>>,
     pub canonical_loop_matcher: StaticCanonicalForLoopMatcher,
     pub is_wasm: bool,
     pub max_loop_size_for_partial_unrolling: usize,
@@ -190,7 +189,9 @@ pub struct LoopUnrollingAnalyzer {
 impl LoopUnrollingAnalyzer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ZoneUnorderedMapIterationCount::destroy(&raw mut (*this).loop_iteration_count);
+        <ZoneUnorderedMap<*const Block, IterationCount, hash<*const Block>>>::destroy(
+            &raw mut (*this).loop_iteration_count,
+        );
         LoopFinder::destroy(&raw mut (*this).loop_finder);
     }
 
@@ -217,7 +218,11 @@ impl LoopUnrollingAnalyzer {
             input_graph,
             EnumSet::<ConfigFlags, i8> { bits: 1, _of: std::marker::PhantomData },
         );
-        ZoneUnorderedMapIterationCount::construct(&raw mut (*this).loop_iteration_count, phase_zone, 0);
+        <ZoneUnorderedMap<*const Block, IterationCount, hash<*const Block>>>::construct(
+            &raw mut (*this).loop_iteration_count,
+            phase_zone,
+            0,
+        );
         (*this).canonical_loop_matcher = StaticCanonicalForLoopMatcher::new(&raw const (*this).matcher);
         (*this).is_wasm = is_wasm;
         (*this).max_loop_size_for_partial_unrolling = if (*this).is_wasm {
@@ -226,7 +231,7 @@ impl LoopUnrollingAnalyzer {
             Self::JS_MAX_LOOP_SIZE_FOR_PARTIAL_UNROLLING
         };
         (*this).can_unroll_at_least_one_loop = false;
-        (*this).stack_checks_to_remove = Graph::stack_checks_to_remove(input_graph);
+        (*this).stack_checks_to_remove = Graph::stack_checks_to_remove_mut(input_graph);
         Self::detect_unrollable_loops(this);
     }
 
@@ -288,13 +293,15 @@ impl LoopUnrollingAnalyzer {
 
     #[inline]
     pub unsafe fn get_iteration_count(this: *const Self, loop_header: *const Block) -> IterationCount {
-        let it = UnorderedMapIterationCount::find_const(
+        let it = <UnorderedMapPairZoneAllocator<*const Block, IterationCount, hash<*const Block>>>::find(
             &raw const (*this).loop_iteration_count.base,
             &raw const loop_header,
         );
         if eq_hash_const_iterator::<*const Block, IterationCount>(
             it,
-            UnorderedMapIterationCount::end_const(&raw const (*this).loop_iteration_count.base),
+            <UnorderedMapPairZoneAllocator<*const Block, IterationCount, hash<*const Block>>>::end(
+                &raw const (*this).loop_iteration_count.base,
+            ),
         ) {
             return IterationCount::unknown();
         }
@@ -356,19 +363,29 @@ pub struct LoopStackCheckElisionReducer<Next> {
     pub broker: *mut JSHeapBroker,
 }
 
+pub type LoopStackCheckElisionReducerReducerBase = LoopStackCheckElisionReducer<
+    LateLoadEliminationReducerMachineOptimizationReducer<
+        BranchEliminationReducer<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            >,
+        >,
+    >,
+>;
+
 impl<Next: Copy> LoopStackCheckElisionReducer<Next> {
     #[inline]
-    pub unsafe fn construct<T: Copy, U: Copy>(this: *mut Self)
+    pub unsafe fn construct<T: Copy, U: Copy, V: Copy>(this: *mut Self)
     where
-        Next: Construct<U, (), (), (), (), ()>,
+        Next: Construct<U, V, U, (), (), (), (), (), (), ()>,
         T: InputGraph + Data,
     {
-        <Next as Construct<U, (), (), (), (), ()>>::construct(this as *mut Next);
+        <Next as Construct<U, V, U, (), (), (), (), (), (), ()>>::construct(this as *mut Next);
         (*this).skip_next_stack_check = false;
         (*this).stack_checks_to_remove =
-            Graph::stack_checks_to_remove_const(<T as InputGraph>::input_graph(Self::asm::<T>(this)));
+            Graph::stack_checks_to_remove(<T as InputGraph>::input_graph(Self::asm::<T>(this)));
         (*this).remove_stack_checks =
-            !RawHashSetU32ZoneAllocator::empty(&raw const (*(*this).stack_checks_to_remove).base.base);
+            !RawHashSetU32U32FlatHashSetPolicy::empty(&raw const (*(*this).stack_checks_to_remove).base.base);
         (*this).broker = PipelineData::broker(<T as Data>::data(Self::asm::<T>(this)));
     }
 
@@ -385,19 +402,20 @@ impl<Next: Copy> LoopStackCheckElisionReducer<Next> {
         (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn bind<T: Copy, U: Copy, V: Copy>(this: *mut Self, new_block: *mut Block)
     where
-        T: Bind<U, V>,
+        T: Bind<U, V, (), (), (), (), (), (), (), (), ()>,
     {
-        <T as Bind<U, V>>::bind(this as *mut T, new_block);
+        <T as Bind<U, V, (), (), (), (), (), (), (), (), ()>>::bind(this as *mut T, new_block);
         if !(*this).remove_stack_checks {
             return;
         }
         if Block::is_loop(new_block) {
             let origin = Block::origin_for_block_end(new_block);
             if !origin.is_null() {
-                if RawHashSetU32ZoneAllocator::contains::<u32, u32, FlatHashSetPolicy<u32>>(
+                if RawHashSetU32U32FlatHashSetPolicy::contains::<u32, u32, FlatHashSetPolicy<u32>>(
                     &raw const (*(*this).stack_checks_to_remove).base.base,
                     &Block::index(origin).id(),
                 ) {
@@ -408,13 +426,14 @@ impl<Next: Copy> LoopStackCheckElisionReducer<Next> {
     }
 }
 
-impl<Next: Copy, T: Copy, U: Copy> Construct<T, U, (), (), (), ()> for LoopStackCheckElisionReducer<Next>
+impl<Next: Copy, T: Copy, U: Copy, V: Copy> Construct<T, U, V, (), (), (), (), (), (), ()>
+    for LoopStackCheckElisionReducer<Next>
 where
-    Next: Construct<U, (), (), (), (), ()>,
+    Next: Construct<U, V, U, (), (), (), (), (), (), ()>,
     T: InputGraph + Data,
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self) { LoopStackCheckElisionReducer::<Next>::construct::<T, U>(this) }
+    unsafe fn construct(this: *mut Self) { LoopStackCheckElisionReducer::<Next>::construct::<T, U, V>(this) }
 }
 
 impl<Next: Copy> Destroy for LoopStackCheckElisionReducer<Next>
@@ -425,7 +444,7 @@ where
     unsafe fn destroy(this: *mut Self) { LoopStackCheckElisionReducer::<Next>::destroy(this) }
 }
 
-impl LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter> {
+impl LoopStackCheckElisionReducerReducerBase {
     #[inline]
     pub unsafe fn reduce_input_graph_js_stack_check(
         this: *mut Self,
@@ -437,10 +456,10 @@ impl LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter> {
             return V::new();
         }
         V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
         >::reduce_input_graph_js_stack_check(
             this as *mut UniformReducerAdapter<
-                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
             >,
             ig_idx.base,
             stack_check,
@@ -458,10 +477,10 @@ impl LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter> {
             return V::invalid();
         }
         V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
         >::reduce_input_graph_wasm_stack_check(
             this as *mut UniformReducerAdapter<
-                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
             >,
             ig_idx.base,
             stack_check,
@@ -501,11 +520,30 @@ impl LoopStackCheckElisionReducer<LoopUnrollingReducer> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
+pub trait Bind<T, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>: Sized {
+    unsafe fn bind(this: *mut Self, new_block: *mut Block);
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl<Next: Copy, T: Copy, U: Copy, V: Copy> Bind<T, U, V, (), (), (), (), (), (), (), ()>
+    for LoopStackCheckElisionReducer<Next>
+where
+    T: Bind<U, V, (), (), (), (), (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn bind(this: *mut Self, new_block: *mut Block) {
+        LoopStackCheckElisionReducer::<Next>::bind::<T, U, V>(this, new_block)
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopUnrollingReducer {
     pub base: MachineOptimizationReducer<
-        EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer>,
+        EmitProjectionReducer<
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+        >,
     >,
     /// The analysis should be ran ahead of time so that the LoopUnrollingPhase
     /// doesn't trigger the CopyingPhase if there are no loops to unroll.
@@ -522,10 +560,22 @@ impl LoopUnrollingReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MachineOptimizationReducer::<
-            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer>,
-        >::construct(
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+            >,
+        >::construct::<
+            AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+            List1ValueNumberingReducer,
+            (),
+            AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+            (),
+            (),
+            (),
+        >(
             this as *mut MachineOptimizationReducer<
-                EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer>,
+                EmitProjectionReducer<
+                    ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+                >,
             >,
         );
         (*this).analyzer = Graph::loop_unrolling_analyzer(
@@ -533,7 +583,7 @@ impl LoopUnrollingReducer {
         );
         (*this).unrolling = UnrollingStatus::NotUnrolling;
         (*this).skip_next_stack_check = false;
-        (*this).stack_checks_to_remove = Graph::stack_checks_to_remove_const(
+        (*this).stack_checks_to_remove = Graph::stack_checks_to_remove(
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::input_graph(Self::asm(this)),
         );
         (*this).current_loop_header = std::ptr::null::<Block>();
@@ -544,10 +594,14 @@ impl LoopUnrollingReducer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         MachineOptimizationReducer::<
-            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+            >,
         >::destroy(
             this as *mut MachineOptimizationReducer<
-                EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer>,
+                EmitProjectionReducer<
+                    ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+                >,
             >,
         );
     }
@@ -590,9 +644,18 @@ impl LoopUnrollingReducer {
                 return V::new();
             }
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer>::reduce_input_graph_goto(this as *mut UniformReducerAdapter<ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer>, ig_idx.base, gto))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+        >::reduce_input_graph_goto(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+            >,
+            ig_idx.base,
+            gto,
+        ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_branch(this: *mut Self, ig_idx: V<None_>, branch: *const BranchOp) -> V<None_> {
         if matches!((*this).unrolling, UnrollingStatus::RemoveLoop) {
@@ -607,25 +670,47 @@ impl LoopUnrollingReducer {
             let is_false_in_loop =
                 LoopUnrollingAnalyzer::get_loop_header((*this).analyzer, (*branch).if_false) == header;
             if is_true_in_loop && !is_false_in_loop {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer>>::goto(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer>,
+                AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer::goto::<
+                    LoopStackCheckElisionReducer<Self>,
+                    ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+                    >,
+                    GraphEmitter<
+                        StackBottom<
+                            AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                            List1ValueNumberingReducer,
                         >,
+                    >,
+                    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     GraphVisitor::<LoopStackCheckElisionReducer<Self>>::map_to_new_graph(
-                        &raw const (*Self::asm(this)).base_reducer_stack,
+                        (Self::asm(this) as *const u8).add(size_of::<AssemblerData>())
+                            as *const GraphVisitor<LoopStackCheckElisionReducer<Self>>,
                         (*branch).if_false,
                     ),
                 );
                 return V::from_op_index(OpIndex::invalid());
             } else if is_false_in_loop && !is_true_in_loop {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer>>::goto(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer>,
+                AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer::goto::<
+                    LoopStackCheckElisionReducer<Self>,
+                    ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+                    >,
+                    GraphEmitter<
+                        StackBottom<
+                            AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                            List1ValueNumberingReducer,
                         >,
+                    >,
+                    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     GraphVisitor::<LoopStackCheckElisionReducer<Self>>::map_to_new_graph(
-                        &raw const (*Self::asm(this)).base_reducer_stack,
+                        (Self::asm(this) as *const u8).add(size_of::<AssemblerData>())
+                            as *const GraphVisitor<LoopStackCheckElisionReducer<Self>>,
                         (*branch).if_true,
                     ),
                 );
@@ -638,7 +723,15 @@ impl LoopUnrollingReducer {
                 // loop).
             }
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer>::reduce_input_graph_branch(this as *mut UniformReducerAdapter<ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer>, ig_idx.base, branch))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+        >::reduce_input_graph_branch(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+            >,
+            ig_idx.base,
+            branch,
+        ))
     }
 
     #[inline]
@@ -649,10 +742,10 @@ impl LoopUnrollingReducer {
     ) -> V<None_> {
         if should_skip_optimization_step() || !(*this).skip_next_stack_check {
             return V::from_op_index(UniformReducerAdapter::<
-                ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
             >::reduce_input_graph_js_stack_check(
                 this as *mut UniformReducerAdapter<
-                    ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                    ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
                 >,
                 ig_idx.base,
                 check,
@@ -669,10 +762,10 @@ impl LoopUnrollingReducer {
     ) -> V<None_> {
         if should_skip_optimization_step() || !(*this).skip_next_stack_check {
             return V::from_op_index(UniformReducerAdapter::<
-                ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
             >::reduce_input_graph_wasm_stack_check(
                 this as *mut UniformReducerAdapter<
-                    ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                    ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
                 >,
                 ig_idx.base,
                 check,
@@ -708,11 +801,12 @@ impl LoopUnrollingReducer {
         false
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn partially_unroll_loop(this: *mut Self, header: *const Block) -> bool {
         if !VariableReducer::<LoopStackCheckElisionReducer<Self>>::can_create_n_variables::<
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
         >(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<LoopStackCheckElisionReducer<Self>>,
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             LoopUnrollingAnalyzer::get_loop_op_count((*this).analyzer, header),
         ) {
             return false;
@@ -725,7 +819,7 @@ impl LoopUnrollingReducer {
         let unroll_count = LoopUnrollingAnalyzer::get_partial_unroll_count((*this).analyzer, header);
         let _set_true = rt::scoped(ScopedModification::<bool>::new(
             GraphVisitor::<LoopStackCheckElisionReducer<Self>>::turn_loop_without_backedge_into_merge(
-                &raw mut (*Self::asm(this)).base_reducer_stack,
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ),
             false,
         ));
@@ -736,8 +830,13 @@ impl LoopUnrollingReducer {
             rt::scoped(ScopedModification::<bool>::new(&raw mut (*this).skip_next_stack_check, true));
         let output_graph_header: *mut Block = {
             rt::temp!(t, ZoneSetBlock);
-            GraphVisitor::<LoopStackCheckElisionReducer<Self>>::clone_sub_graph(
-                &raw mut (*Self::asm(this)).base_reducer_stack,
+            GraphVisitor::<LoopStackCheckElisionReducer<Self>>::clone_sub_graph::<
+                AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                List1ValueNumberingReducer,
+                AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                List1ValueNumberingReducer,
+            >(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 {
                     ZoneSetBlock::construct_copy(t.p(), &raw const loop_body);
                     t.live()
@@ -754,7 +853,7 @@ impl LoopUnrollingReducer {
         for i in 0..unroll_count.wrapping_sub(1) {
             let is_last_iteration = i == unroll_count.wrapping_sub(2);
             let skip_stack_check = !is_last_iteration
-                || RawHashSetU32ZoneAllocator::contains::<u32, u32, FlatHashSetPolicy<u32>>(
+                || RawHashSetU32U32FlatHashSetPolicy::contains::<u32, u32, FlatHashSetPolicy<u32>>(
                     &raw const (*(*this).stack_checks_to_remove).base.base,
                     &Block::index(header).id(),
                 );
@@ -762,8 +861,13 @@ impl LoopUnrollingReducer {
                 rt::scoped(ScopedModification::<bool>::new(&raw mut (*this).skip_next_stack_check, skip_stack_check));
             {
                 rt::temp!(t, ZoneSetBlock);
-                GraphVisitor::<LoopStackCheckElisionReducer<Self>>::clone_sub_graph(
-                    &raw mut (*Self::asm(this)).base_reducer_stack,
+                GraphVisitor::<LoopStackCheckElisionReducer<Self>>::clone_sub_graph::<
+                    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                    List1ValueNumberingReducer,
+                    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                    List1ValueNumberingReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     {
                         ZoneSetBlock::construct_copy(t.p(), &raw const loop_body);
                         t.live()
@@ -779,11 +883,17 @@ impl LoopUnrollingReducer {
         // means that we are still missing the loop's backedge, which we thus emit
         // now.
         let backedge_block = AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::current_block(Self::asm(this));
-        AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer>>::goto(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer>>,
-            output_graph_header,
-        );
+        AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer::goto::<
+            LoopStackCheckElisionReducer<Self>,
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
+            >,
+            GraphEmitter<
+                StackBottom<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer, List1ValueNumberingReducer>,
+            >,
+            AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), output_graph_header);
         Self::fix_loop_phis(this, header, output_graph_header, backedge_block);
         (*this).unrolling = UnrollingStatus::NotUnrolling;
         true
@@ -809,14 +919,21 @@ impl LoopUnrollingReducer {
         // The mapping InputGraphPhi -> OutputGraphPendingPhi should be retrieved from
         // `output_graph_loop`'s snapshot (the current mapping is for the latest
         // folded loop iteration, not for the loop header).
-        VariableReducer::<LoopStackCheckElisionReducer<Self>>::seal_and_save_variable_snapshot(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<LoopStackCheckElisionReducer<Self>>,
-        );
+        VariableReducer::<LoopStackCheckElisionReducer<Self>>::seal_and_save_variable_snapshot(rt::base_after::<
+            AssemblerData,
+            _,
+            _,
+        >(Self::asm(
+            this,
+        )));
         VariableReducer::<LoopStackCheckElisionReducer<Self>>::restore_temporary_variable_snapshot_after(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<LoopStackCheckElisionReducer<Self>>,
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             output_graph_loop,
         );
-        rt::object!(phis = SmallVectorPhiOp::construct());
+        rt::object!(
+            SmallVector<pair<*const PhiOp, OpIndex>, 16>,
+            phis = <SmallVector<pair<*const PhiOp, OpIndex>, 16>>::construct::<{ INLINE_SIZE_16 }>()
+        );
         let range = Graph::operations_op_index(
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::input_graph(Self::asm(this)),
             Block::begin(input_graph_loop),
@@ -829,7 +946,7 @@ impl LoopUnrollingReducer {
                 let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
                 let input_phi = Operation::try_cast::<PhiOp, { OperationT::<PhiOp>::OPCODE as u8 }>(op);
                 if !input_phi.is_null() {
-                    let phi_index = GraphVisitor::<LoopStackCheckElisionReducer<Self>>::map_to_new_graph_op_index_op_index_reducer_base_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, Graph::index(AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::input_graph(Self::asm(this)), &raw const (*input_phi).base.base), -1);
+                    let phi_index = GraphVisitor::<LoopStackCheckElisionReducer<Self>>::map_to_new_graph_op_index_op_index_can_be_invalid::<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), Graph::index(AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::input_graph(Self::asm(this)), &raw const (*input_phi).base.base), -1);
                     if !phi_index.valid() || !Block::contains(output_graph_loop, phi_index) {
                         // Unused phis are skipped, so they are not be mapped to anything in
                         // the new graph. If the phi is reduced to an operation from a
@@ -837,34 +954,57 @@ impl LoopUnrollingReducer {
                         // header to take care of.
                         break 'next;
                     }
-                    SmallVectorPhiOp::push_back(phis, pair::<*const PhiOp, OpIndex>::with_u1(input_phi, phi_index));
+                    <SmallVector<pair<*const PhiOp, OpIndex>, 16>>::push_back(
+                        phis,
+                        pair::<*const PhiOp, OpIndex>::with_u1(input_phi, phi_index),
+                    );
                 }
             }
             OperationIterator::<*const Graph>::inc(&raw mut begin);
         }
         // The mapping for the InputGraphPhi 2nd input should however be retrieved
         // from the last block of the loop.
-        VariableReducer::<LoopStackCheckElisionReducer<Self>>::close_temporary_variable_snapshot(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<LoopStackCheckElisionReducer<Self>>,
-        );
+        VariableReducer::<LoopStackCheckElisionReducer<Self>>::close_temporary_variable_snapshot(rt::base_after::<
+            AssemblerData,
+            _,
+            _,
+        >(Self::asm(
+            this,
+        )));
         VariableReducer::<LoopStackCheckElisionReducer<Self>>::restore_temporary_variable_snapshot_after(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<LoopStackCheckElisionReducer<Self>>,
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             backedge_block,
         );
-        for at_2 in rt::each(SmallVectorPhiOp::begin(phis), SmallVectorPhiOp::end(phis)) {
+        for at_2 in rt::each(
+            <SmallVector<pair<*const PhiOp, OpIndex>, 16>>::begin_mut(phis),
+            <SmallVector<pair<*const PhiOp, OpIndex>, 16>>::end_mut(phis),
+        ) {
             let pair { first: input_phi, second: output_phi_index } = *at_2;
-            ReducerBase::<GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer>::fix_loop_phi_loop_stack_check_elision_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut ReducerBase<GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer>, input_phi, output_phi_index, output_graph_loop);
+            ReducerBase::<
+                GraphEmitter<
+                    StackBottom<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer, List1ValueNumberingReducer>,
+                >,
+            >::fix_loop_phi::<LoopStackCheckElisionReducer<Self>>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                input_phi,
+                output_phi_index,
+                output_graph_loop,
+            );
         }
-        VariableReducer::<LoopStackCheckElisionReducer<Self>>::close_temporary_variable_snapshot(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<LoopStackCheckElisionReducer<Self>>,
-        );
+        VariableReducer::<LoopStackCheckElisionReducer<Self>>::close_temporary_variable_snapshot(rt::base_after::<
+            AssemblerData,
+            _,
+            _,
+        >(Self::asm(
+            this,
+        )));
     }
 
     pub unsafe fn remove_loop(this: *mut Self, header: *const Block) -> bool {
         if !VariableReducer::<LoopStackCheckElisionReducer<Self>>::can_create_n_variables::<
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
         >(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<LoopStackCheckElisionReducer<Self>>,
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             LoopUnrollingAnalyzer::get_loop_op_count((*this).analyzer, header),
         ) {
             // TODO(dmercadier): in theory, remove_loop shouldn't need Variables, since
@@ -880,7 +1020,9 @@ impl LoopUnrollingReducer {
         (*this).unrolling = UnrollingStatus::RemoveLoop;
         GraphVisitor::<LoopStackCheckElisionReducer<Self>>::clone_and_inline_block::<
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
-        >(&raw mut (*Self::asm(this)).base_reducer_stack, header);
+            AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+            List1ValueNumberingReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), header);
         (*this).unrolling = UnrollingStatus::NotUnrolling;
         true
     }
@@ -891,7 +1033,7 @@ impl LoopUnrollingReducer {
         if !VariableReducer::<LoopStackCheckElisionReducer<Self>>::can_create_n_variables::<
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
         >(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<LoopStackCheckElisionReducer<Self>>,
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             LoopUnrollingAnalyzer::get_loop_op_count((*this).analyzer, header),
         ) {
             return false;
@@ -905,8 +1047,13 @@ impl LoopUnrollingReducer {
         for _ in 0..iter_count {
             {
                 rt::temp!(t, ZoneSetBlock);
-                GraphVisitor::<LoopStackCheckElisionReducer<Self>>::clone_sub_graph(
-                    &raw mut (*Self::asm(this)).base_reducer_stack,
+                GraphVisitor::<LoopStackCheckElisionReducer<Self>>::clone_sub_graph::<
+                    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                    List1ValueNumberingReducer,
+                    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+                    List1ValueNumberingReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     {
                         ZoneSetBlock::construct_copy(t.p(), &raw const loop_body);
                         t.live()
@@ -914,28 +1061,23 @@ impl LoopUnrollingReducer {
                     /* keep_loop_kinds */ false,
                 );
             }
-            if Self::stop_unrolling_if_unreachable(this, optional::<*mut Block>::from_nullopt_t_nullopt_t_3(NULLOPT)) {
+            if Self::stop_unrolling_if_unreachable(this, optional::<*mut Block>::from_nullopt_t_nullopt_t(NULLOPT)) {
                 return true;
             }
         }
         (*this).unrolling = UnrollingStatus::RemoveLoop;
         GraphVisitor::<LoopStackCheckElisionReducer<Self>>::clone_and_inline_block::<
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
-        >(&raw mut (*Self::asm(this)).base_reducer_stack, header);
+            AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+            List1ValueNumberingReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), header);
         (*this).unrolling = UnrollingStatus::NotUnrolling;
         true
     }
 }
 
-impl Construct<(), (), (), (), (), ()> for LoopUnrollingReducer {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { LoopUnrollingReducer::construct(this) }
-}
-
-impl Destroy for LoopUnrollingReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { LoopUnrollingReducer::destroy(this) }
-}
+rt::forward!(LoopUnrollingReducer as Construct<(), (), (), (), (), (), (), (), (), ()>: construct(this: *mut Self) = Self::construct);
+rt::forward!(LoopUnrollingReducer as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -956,14 +1098,18 @@ pub enum UnrollingStatus {
 impl LoopUnrollingAnalyzer {
     pub unsafe fn detect_unrollable_loops(this: *mut Self) {
         let range = LoopFinder::loop_headers(&raw const (*this).loop_finder);
-        let mut begin = UnorderedMapLoopInfo::begin_const(range as *const UnorderedMapLoopInfo);
-        let end = UnorderedMapLoopInfo::end_const(range as *const UnorderedMapLoopInfo);
+        let mut begin = <UnorderedMapPairZoneAllocator<*const Block, LoopFinderLoopInfo, hash<*const Block>>>::begin(
+            range as *const UnorderedMapPairZoneAllocator<*const Block, LoopFinderLoopInfo, hash<*const Block>>,
+        );
+        let end = <UnorderedMapPairZoneAllocator<*const Block, LoopFinderLoopInfo, hash<*const Block>>>::end(
+            range as *const UnorderedMapPairZoneAllocator<*const Block, LoopFinderLoopInfo, hash<*const Block>>,
+        );
         while !eq_hash_const_iterator::<*const Block, LoopFinderLoopInfo>(begin, end) {
             let parts = begin.deref();
             let start = &raw const (*parts).first;
             let info = &raw const (*parts).second;
             let mut iter_count = Self::get_loop_iteration_count(this, info);
-            UnorderedMapIterationCount::insert(
+            <UnorderedMapPairZoneAllocator<*const Block, IterationCount, hash<*const Block>>>::insert(
                 &raw mut (*this).loop_iteration_count.base,
                 &mut pair::<*const Block, IterationCount>::with_u1(*start, iter_count),
             );
@@ -971,7 +1117,7 @@ impl LoopUnrollingAnalyzer {
                 (*this).can_unroll_at_least_one_loop = true;
             }
             if IterationCount::is_smaller_than(&raw mut iter_count, Self::MAX_ITER_FOR_STACK_CHECK_REMOVAL) {
-                RawHashSetU32ZoneAllocator::insert_move_move::<FlatHashSetPolicy<u32>>(
+                RawHashSetU32U32FlatHashSetPolicy::insert_move::<FlatHashSetPolicy<u32>>(
                     &raw mut (*(*this).stack_checks_to_remove).base.base,
                     &mut Block::index(*start).id(),
                 );
@@ -986,7 +1132,7 @@ impl LoopUnrollingAnalyzer {
         // that the loop contains no more than MAX_LOOP_ITERATIONS_FOR_FULL_UNROLLING
         // iterations.
         let branch = Operation::try_cast_mut::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(
-            Block::last_operation_ref(start, (*this).input_graph),
+            Block::last_operation_mut(start, (*this).input_graph),
         ) as *const BranchOp;
         if branch.is_null() {
             // This looks like an infinite loop, or like something weird is used to
@@ -1023,7 +1169,7 @@ impl StaticCanonicalForLoopMatcher {
         phi: *mut OpIndex,
         cst: *mut usize,
     ) -> bool {
-        let cond = (*(*this).matcher).get(VAnyOrNone::from_op_index(cond_idx));
+        let cond = (*(*this).matcher).get(V::<AnyOrNone>::from_op_index(cond_idx));
         let cmp = Operation::try_cast::<ComparisonOp, { OperationT::<ComparisonOp>::OPCODE as u8 }>(cond);
         if !cmp.is_null() {
             *cmp_op = Self::comparison_kind_to_cmp_op((*cmp).kind);
@@ -1050,21 +1196,25 @@ impl StaticCanonicalForLoopMatcher {
     pub unsafe fn match_checked_overflow_binop(
         this: *const Self,
         idx: OpIndex,
-        left: *mut V<UntaggedUnionWord32>,
-        right: *mut V<UntaggedUnionWord32>,
+        left: *mut V<Word>,
+        right: *mut V<Word>,
         binop_op: *mut StaticCanonicalForLoopMatcherBinOp,
         binop_rep: *mut WordRepresentation,
     ) -> bool {
         let proj = (*(*this).matcher)
-            .try_cast::<ProjectionOp, { OperationT::<ProjectionOp>::OPCODE as u8 }>(VAnyOrNone::from_op_index(idx));
+            .try_cast::<ProjectionOp, { OperationT::<ProjectionOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(idx));
         if !proj.is_null() {
             if (*proj).index as i32 != OverflowCheckedBinopOp::VALUE_INDEX {
                 return false;
             }
             let binop = (*(*this).matcher)
-                .try_cast::<OverflowCheckedBinopOp, { OperationT::<OverflowCheckedBinopOp>::OPCODE as u8 }>(
-                    VAnyOrNone::from_v_any(ProjectionOp::input(proj)),
-                );
+                .try_cast::<OverflowCheckedBinopOp, { OperationT::<OverflowCheckedBinopOp>::OPCODE as u8 }>(V::<
+                    AnyOrNone,
+                >::from_v::<
+                    Any,
+                >(
+                    ProjectionOp::input(proj),
+                ));
             if !binop.is_null() {
                 *left = OverflowCheckedBinopOp::left(binop);
                 *right = OverflowCheckedBinopOp::right(binop);
@@ -1079,8 +1229,8 @@ impl StaticCanonicalForLoopMatcher {
     pub unsafe fn match_word_binop(
         this: *const Self,
         idx: OpIndex,
-        left: *mut V<UntaggedUnionWord32>,
-        right: *mut V<UntaggedUnionWord32>,
+        left: *mut V<Word>,
+        right: *mut V<Word>,
         binop_op: *mut StaticCanonicalForLoopMatcherBinOp,
         binop_rep: *mut WordRepresentation,
     ) -> bool {
@@ -1117,15 +1267,15 @@ impl StaticCanonicalForLoopMatcher {
             // in another loop.
             return IterationCount::new();
         }
-        let phi = (*(*this).matcher).cast::<PhiOp>(VAnyOrNone::from_op_index(phi_idx));
+        let phi = (*(*this).matcher).cast::<PhiOp>(V::<AnyOrNone>::from_op_index(phi_idx));
         // We have: phi(..., ...) cmp_op cmp_cst
         // eg, for (i = ...; i < 42; ...)
         let mut phi_cst: usize = 0;
         if (*(*this).matcher).match_unsigned_integral_constant(PhiOp::forward_edge(phi), &raw mut phi_cst) {
             // We have: phi(phi_cst, ...) cmp_op cmp_cst
             // eg, for (i = 0; i < 42; ...)
-            let mut left = V::<UntaggedUnionWord32>::new();
-            let mut right = V::<UntaggedUnionWord32>::new();
+            let mut left = V::<Word>::new();
+            let mut right = V::<Word>::new();
             let mut binop_op = StaticCanonicalForLoopMatcherBinOp::Add;
             let mut binop_rep = WordRepresentation::new();
             if Self::match_word_binop(
@@ -1149,7 +1299,8 @@ impl StaticCanonicalForLoopMatcher {
                     // We have: phi(phi_cst, phi binop_op ...) cmp_op cmp_cst
                     // eg, for (i = 0; i < 42; i = i + ...)
                     let mut binop_cst: usize = 0;
-                    if (*(*this).matcher).match_unsigned_integral_constant(V::<Any>::from_v(right), &raw mut binop_cst)
+                    if (*(*this).matcher)
+                        .match_unsigned_integral_constant(V::<Any>::from_v::<Word>(right), &raw mut binop_cst)
                     {
                         // We have: phi(phi_cst, phi binop_op binop_cst) cmp_op cmp_cst
                         // eg, for (i = 0; i < 42; i = i + 2)
@@ -1173,7 +1324,7 @@ impl StaticCanonicalForLoopMatcher {
                     if Self::binop_is_commutative(binop_op) {
                         let mut binop_cst: usize = 0;
                         if (*(*this).matcher)
-                            .match_unsigned_integral_constant(V::<Any>::from_v(left), &raw mut binop_cst)
+                            .match_unsigned_integral_constant(V::<Any>::from_v::<Word>(left), &raw mut binop_cst)
                         {
                             // We have: phi(phi_cst, binop_cst binop_op phi) cmp_op cmp_cst
                             // eg, for (i = 0; i < 42; i = 2 + i)
@@ -1249,17 +1400,17 @@ impl StaticCanonicalForLoopMatcher {
     }
 }
 
-pub unsafe fn print_iteration_count(os: *mut basic_ostream, count: *const IterationCount) -> *mut basic_ostream {
+pub unsafe fn print_iteration_count(os: *mut ostream, count: *const IterationCount) -> *mut ostream {
     if (*count).is_exact() {
-        print_str(basic_ostream::shl_usize(print_str(os, c"Exact[".as_ptr()), (*count).exact_count()), c"]".as_ptr())
+        print_str(ostream::shl_usize(print_str(os, c"Exact[".as_ptr()), (*count).exact_count()), c"]".as_ptr())
     } else if (*count).is_approx() {
-        print_str(basic_ostream::shl_usize(print_str(os, c"Approx[".as_ptr()), (*count).approx_count()), c"]".as_ptr())
+        print_str(ostream::shl_usize(print_str(os, c"Approx[".as_ptr()), (*count).approx_count()), c"]".as_ptr())
     } else {
         print_str(os, c"Unknown".as_ptr())
     }
 }
 
-pub unsafe fn print_cmp_op(os: *mut basic_ostream, cmp: *const CmpOp) -> *mut basic_ostream {
+pub unsafe fn print_cmp_op(os: *mut ostream, cmp: *const CmpOp) -> *mut ostream {
     match *cmp {
         CmpOp::Equal => print_str(os, c"==".as_ptr()),
         CmpOp::SignedLessThan => print_str(os, c"<ˢ".as_ptr()),
@@ -1273,10 +1424,7 @@ pub unsafe fn print_cmp_op(os: *mut basic_ostream, cmp: *const CmpOp) -> *mut ba
     }
 }
 
-pub unsafe fn print_bin_op(
-    os: *mut basic_ostream,
-    binop: *const StaticCanonicalForLoopMatcherBinOp,
-) -> *mut basic_ostream {
+pub unsafe fn print_bin_op(os: *mut ostream, binop: *const StaticCanonicalForLoopMatcherBinOp) -> *mut ostream {
     match *binop {
         StaticCanonicalForLoopMatcherBinOp::Add => print_str(os, c"+".as_ptr()),
         StaticCanonicalForLoopMatcherBinOp::Mul => print_str(os, c"*".as_ptr()),
@@ -1636,7 +1784,7 @@ impl StaticCanonicalForLoopMatcher {
         if matches!(binop_op, StaticCanonicalForLoopMatcherBinOp::Add) {
             if eq_3::<CmpOp>(
                 cmp_op,
-                any_of_2::<CmpOp>::new(
+                AnyOfCmpOp::new(
                     &CmpOp::UnsignedLessThan,
                     &CmpOp::UnsignedLessThanOrEqual,
                     &CmpOp::SignedLessThan,
@@ -1657,7 +1805,7 @@ impl StaticCanonicalForLoopMatcher {
             }
             if eq_3::<CmpOp>(
                 cmp_op,
-                any_of_2::<CmpOp>::new(
+                AnyOfCmpOp::new(
                     &CmpOp::UnsignedGreaterThan,
                     &CmpOp::UnsignedGreaterThanOrEqual,
                     &CmpOp::SignedGreaterThan,
@@ -1750,7 +1898,7 @@ impl StaticCanonicalForLoopMatcher {
         if matches!(binop_op, StaticCanonicalForLoopMatcherBinOp::Add) {
             if eq_3::<CmpOp>(
                 cmp_op,
-                any_of_2::<CmpOp>::new(
+                AnyOfCmpOp::new(
                     &CmpOp::UnsignedLessThan,
                     &CmpOp::UnsignedLessThanOrEqual,
                     &CmpOp::SignedLessThan,
@@ -1771,7 +1919,7 @@ impl StaticCanonicalForLoopMatcher {
             }
             if eq_3::<CmpOp>(
                 cmp_op,
-                any_of_2::<CmpOp>::new(
+                AnyOfCmpOp::new(
                     &CmpOp::UnsignedGreaterThan,
                     &CmpOp::UnsignedGreaterThanOrEqual,
                     &CmpOp::SignedGreaterThan,
@@ -1864,7 +2012,7 @@ impl StaticCanonicalForLoopMatcher {
         if matches!(binop_op, StaticCanonicalForLoopMatcherBinOp::Add) {
             if eq_3::<CmpOp>(
                 cmp_op,
-                any_of_2::<CmpOp>::new(
+                AnyOfCmpOp::new(
                     &CmpOp::UnsignedLessThan,
                     &CmpOp::UnsignedLessThanOrEqual,
                     &CmpOp::SignedLessThan,
@@ -1885,7 +2033,7 @@ impl StaticCanonicalForLoopMatcher {
             }
             if eq_3::<CmpOp>(
                 cmp_op,
-                any_of_2::<CmpOp>::new(
+                AnyOfCmpOp::new(
                     &CmpOp::UnsignedGreaterThan,
                     &CmpOp::UnsignedGreaterThanOrEqual,
                     &CmpOp::SignedGreaterThan,
@@ -1978,7 +2126,7 @@ impl StaticCanonicalForLoopMatcher {
         if matches!(binop_op, StaticCanonicalForLoopMatcherBinOp::Add) {
             if eq_3::<CmpOp>(
                 cmp_op,
-                any_of_2::<CmpOp>::new(
+                AnyOfCmpOp::new(
                     &CmpOp::UnsignedLessThan,
                     &CmpOp::UnsignedLessThanOrEqual,
                     &CmpOp::SignedLessThan,
@@ -1999,7 +2147,7 @@ impl StaticCanonicalForLoopMatcher {
             }
             if eq_3::<CmpOp>(
                 cmp_op,
-                any_of_2::<CmpOp>::new(
+                AnyOfCmpOp::new(
                     &CmpOp::UnsignedGreaterThan,
                     &CmpOp::UnsignedGreaterThanOrEqual,
                     &CmpOp::SignedGreaterThan,
@@ -2150,3 +2298,9 @@ impl StaticCanonicalForLoopMatcher {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/compiler/turboshaft/loop_unrolling_reducer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

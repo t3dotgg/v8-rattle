@@ -4,143 +4,87 @@
 //
 // From experimental/redline/engine/fuzzer.cc, experimental/redline/engine/fuzzer.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
-use crate::experimental::redline::base::json_parser::{Construct, JsonValue};
-use crate::experimental::redline::commands::{minimize_command, roundtrip_command, selftest_command, selftest_selection};
-use crate::experimental::redline::engine::amplifier::{AmplifyResult, AmplifyStrategy};
-use crate::experimental::redline::minimizer::minimizer::{MinimizationResult, MinimizerOptions};
-use crate::imports::{destroy_47, fputs, join, remove, stderr};
-use crate::lib::algorithm::{count_if, remove_if, replace, set_intersection, sort_ptr___wrap_iter};
-use crate::lib::atomic::{
-    AtomicBaseBool, AtomicBaseI32, AtomicBaseTrue, AtomicBaseUsize, AtomicI32, AtomicUsize, MEMORY_ORDER_ACQUIRE,
-    MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, MEMORY_ORDER_SEQ_CST, atomic,
-};
-use crate::lib::bit::popcount;
-use crate::lib::chrono::DurationI64Milli;
-use crate::lib::deque::{DequeIteratorString_2, deque};
-use crate::lib::functional::{function, function_2, function_3, function_6};
-use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{WrapIterU32PairPtr_4, __wrap_iter, back_inserter, eq_wrap_iter_wrap_iter};
-use crate::lib::map::{__map_iterator, ne};
-use crate::lib::memory::{
-    allocator, default_delete, eq_unique_ptr, eq_x, eq_x_const, make_unique_2, make_unique_6, shared_ptr,
-};
-use crate::lib::mutex::mutex;
-use crate::lib::string::{CharTraitsI8, add, add_move_move, add_move_str, add_str, add_str_string, basic_string, swap};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::thread::{sleep_for, thread};
-use crate::lib::unordered_set::UnorderedSetUsize;
-use crate::lib::utility::pair;
-use crate::lib::vector::{
-    VectorStringAllocator, VectorStringPairAllocatorString, VectorU32Allocator, VectorU32PairAllocatorF64,
-    VectorU32PairAllocatorU32, VectorWasmType,
-};
-use crate::src::copies::lib::bit::bit_width;
-use crate::src::copies::lib::vector::eq;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::base::file_util::{
     base_name, list_files, make_directories, read_file_to_string, write_string_to_file,
 };
-#[cfg(feature = "redline")]
 use crate::experimental::redline::base::json::{JsonObject, JsonlWriter};
-#[cfg(feature = "redline")]
+use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::log::{LogLevel, get_log_level, log, redline_error, redline_warn, string_printf};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::base::time_util::{Stopwatch, monotonic_now_us, wall_clock_now_ms};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::base::v8_runtime::{SyntaxChecker, initialize_v8};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::copies::lib::algorithm::{min_element, set_difference};
-#[cfg(feature = "redline")]
+use crate::experimental::redline::copies::lib::algorithm::{count_if, min_element, remove_if_u32, set_difference};
 use crate::experimental::redline::copies::lib::memory::{make_unique, make_unique_fuzzer};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::copies::lib::mutex::scoped_lock;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::core_::builder::Builder;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::core_::component::{Component, ComponentStats, format_stats_table};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::core_::environment::Environment;
-#[cfg(feature = "redline")]
+use crate::experimental::redline::core_::environment::{DiscoveredApi, Environment};
 use crate::experimental::redline::core_::program::{Lineage, Program};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::core_::random::Random;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::core_::selection::{
-    SelectionConfig, SelectionOutcome, SelectionOutcomeKind, Selector, SelectorRegistry, Selector_2,
+    SelectionConfig, SelectionOutcome, SelectionOutcomeKind, Selector, SelectorRegistry,
 };
-#[cfg(feature = "redline")]
 use crate::experimental::redline::corpus::corpus::Corpus;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::corpus::feature_weights::{FeatureWeights, read_targets_file};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::d8::cov::region_kind;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::engine::amplifier::{AmplifyRequest, AmplifyStrategyVtable, create_amplify_strategy};
-#[cfg(feature = "redline")]
+use crate::experimental::redline::engine::amplifier::{
+    AmplifyRequest, AmplifyResult, AmplifyStrategy, create_amplify_strategy,
+};
 use crate::experimental::redline::engine::config::{FuzzConfig, FuzzConfigDetail};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::engine::crash::{CrashSignature, make_reprl_bundle};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::engine::d8_flags::{
     D8FlagProfile, combine_d8_flags, effective_target_guided_chance, parse_d8_flag_profile, random_d8_flags,
     target_mutate_chance, target_probe_execs, target_tournament,
 };
-#[cfg(feature = "redline")]
 use crate::experimental::redline::engine::importer::{ImportInfo, ImportOptions, import_source};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::engine::shared_coverage::SharedCoverage;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::engine::stages::{
     CaptureRule, CaptureTrigger, NUM_STAGES, Stage, StageOptions, StageStats, StageTable, capture_trigger_name,
     stage_name,
 };
-#[cfg(feature = "redline")]
-use crate::experimental::redline::exec::coverage::{CoverageMap, FeatureKind};
-#[cfg(feature = "redline")]
+use crate::experimental::redline::exec::coverage::{CoverageMap, CoverageMapRegion, FeatureKind};
 use crate::experimental::redline::exec::execution::{Execution, Outcome, outcome_name};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::exec::process_run::{ProcessResult, run_process};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::exec::reprl::ReprlChild;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::exec::runner::ScriptRunner;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::exec::target_options::TargetOptions;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::{Node, count_nodes};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::fast::printer::{PrintOptions, print};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::fast::tree::Tree;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::generators::generator::{Generator, GeneratorSet};
-#[cfg(feature = "redline")]
 use crate::experimental::redline::generators::generators::{begin_generator_usage, generators_used};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::minimizer::minimizer::Minimizer;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::mutators::explore::{RuntimeAssistedMutator, RuntimeAssistedMutatorVtable};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::mutators::mutator::{MutationContext, Mutator, MutatorSet, MutatorVtable};
-#[cfg(feature = "redline")]
+use crate::experimental::redline::minimizer::minimizer::{MinimizationResult, Minimizer, MinimizerOptions, Reducer};
+use crate::experimental::redline::mutators::explore::{ExploreProbe, RuntimeAssistedMutator};
+use crate::experimental::redline::mutators::mutator::{MutationContext, Mutator, MutatorSet};
 use crate::experimental::redline::mutators::mutators::apply_mutation;
-#[cfg(feature = "redline")]
-use crate::lib::map::MapSignatureInfo;
-#[cfg(feature = "redline")]
+use crate::imports::{dispose_46, fputs, join, remove, stderr};
+use crate::include::v8_maybe::{Destroy, New, NewWithZone};
+use crate::lib::algorithm::{replace, set_intersection, sort_wrap_iter};
+use crate::lib::atomic::{
+    AtomicBaseTrue, AtomicBool, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, MEMORY_ORDER_SEQ_CST,
+    __atomic_base, __cxx_atomic_base_impl, atomic,
+};
+use crate::lib::bit::popcount;
+use crate::lib::chrono::milliseconds;
+use crate::lib::deque::{__deque_iterator, deque};
+use crate::lib::functional::{function, function_2, function_3, function_6};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::iterator::{__wrap_iter, back_inserter, eq_wrap_iter_wrap_iter};
+use crate::lib::map::{MapIteratorSignatureInfo, MapSignatureInfo, ne};
 use crate::lib::memory::{
-    UniquePtrAmplifyStrategy, UniquePtrCorpus, UniquePtrEnvironment, UniquePtrFeatureWeights,
-    UniquePtrGeneratorSelector, UniquePtrGeneratorSet, UniquePtrMinimizer, UniquePtrMutatorSelector,
-    UniquePtrMutatorSet, UniquePtrProgramSelector, UniquePtrScriptRunner, UniquePtrSyntaxChecker, UniquePtrTree,
-    UniquePtrWorker,
+    ProgramPtr, UniquePtrGeneratorSelector, UniquePtrMutatorSelector, UniquePtrProgram, allocator, default_delete,
+    eq_unique_ptr, eq_x, eq_x_const, make_unique_2, make_unique_6, shared_ptr, unique_ptr,
 };
-#[cfg(feature = "redline")]
-use crate::lib::tree::{TreeIteratorSignatureInfo, TreeNodeSignatureInfo};
-#[cfg(feature = "redline")]
-use crate::lib::vector::{
-    VectorComponent, VectorCoverageMapRegion, VectorDiscoveredApi, VectorExploreProbe, VectorGeneratorPtrAllocator,
-    VectorReducerPtrAllocator, VectorTargetFlagEntry, VectorWorker,
-};
+use crate::lib::mutex::mutex;
+use crate::lib::string::{add, add_copy_copy, add_copy_copy_str, add_str_copy, add_str_string, string, swap};
+use crate::lib::string_view::string_view;
+use crate::lib::thread::{sleep_for, thread};
+use crate::lib::tree::TreeNodeSignatureInfo;
+use crate::lib::type_traits::{Call, CallWithSeed, Call_2, Call_3};
+use crate::lib::unordered_set::UnorderedSetUsize;
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorStringPairString, VectorU32PairF64, VectorU32PairU32, VectorWorker, vector};
+use crate::src::copies::lib::bit::bit_width;
+use crate::src::copies::lib::vector::eq;
 
 /// Session-wide counters. Everything a worker does is accounted here (and,
 /// per component, in the ComponentStats of mutators/generators/reducers).
@@ -148,112 +92,112 @@ use crate::lib::vector::{
 #[derive(Clone, Copy)]
 pub struct FuzzerStats {
     /// all target executions
-    pub executions: AtomicUsize,
+    pub executions: atomic<usize, AtomicBaseTrue<usize>>,
     /// ... of fresh mutation results
-    pub fuzz_executions: AtomicUsize,
+    pub fuzz_executions: atomic<usize, AtomicBaseTrue<usize>>,
     /// outcome of fuzz executions
-    pub succeeded: AtomicUsize,
-    pub failed: AtomicUsize,
-    pub timed_out: AtomicUsize,
-    pub crashed: AtomicUsize,
+    pub succeeded: atomic<usize, AtomicBaseTrue<usize>>,
+    pub failed: atomic<usize, AtomicBaseTrue<usize>>,
+    pub timed_out: atomic<usize, AtomicBaseTrue<usize>>,
+    pub crashed: atomic<usize, AtomicBaseTrue<usize>>,
     /// rejected by the V8 parser
-    pub invalid: AtomicUsize,
+    pub invalid: atomic<usize, AtomicBaseTrue<usize>>,
     /// mutator found nothing to do
-    pub noop: AtomicUsize,
+    pub noop: atomic<usize, AtomicBaseTrue<usize>>,
     /// executions with new edges
-    pub candidates: AtomicUsize,
+    pub candidates: atomic<usize, AtomicBaseTrue<usize>>,
     /// candidates that failed determinism
-    pub flaky: AtomicUsize,
-    pub corpus_added: AtomicUsize,
-    pub imports_total: AtomicUsize,
-    pub imports_added: AtomicUsize,
+    pub flaky: atomic<usize, AtomicBaseTrue<usize>>,
+    pub corpus_added: atomic<usize, AtomicBaseTrue<usize>>,
+    pub imports_total: atomic<usize, AtomicBaseTrue<usize>>,
+    pub imports_added: atomic<usize, AtomicBaseTrue<usize>>,
     /// parse error / failed / timed out
-    pub imports_failed: AtomicUsize,
+    pub imports_failed: atomic<usize, AtomicBaseTrue<usize>>,
     /// ran fine, no new edges
-    pub imports_redundant: AtomicUsize,
+    pub imports_redundant: atomic<usize, AtomicBaseTrue<usize>>,
     /// crashes reaching new crash edges
-    pub unique_crashes: AtomicUsize,
-    pub duplicate_crashes: AtomicUsize,
+    pub unique_crashes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub duplicate_crashes: atomic<usize, AtomicBaseTrue<usize>>,
     /// Crashes of minimizer probes and determinism reruns (--harvest-crashes).
-    pub harvested_crashes: AtomicUsize,
+    pub harvested_crashes: atomic<usize, AtomicBaseTrue<usize>>,
     /// distinct signatures so far
-    pub crash_signatures: AtomicUsize,
+    pub crash_signatures: atomic<usize, AtomicBaseTrue<usize>>,
     /// reproduced in a fresh target
-    pub crashes_reproduced: AtomicUsize,
+    pub crashes_reproduced: atomic<usize, AtomicBaseTrue<usize>>,
     /// only with history
-    pub crashes_state_dependent: AtomicUsize,
+    pub crashes_state_dependent: atomic<usize, AtomicBaseTrue<usize>>,
     /// reproduced by the amplify step
-    pub crashes_amplified: AtomicUsize,
+    pub crashes_amplified: atomic<usize, AtomicBaseTrue<usize>>,
     /// plain d8 runs of the amplify step
-    pub amplify_processes: AtomicUsize,
+    pub amplify_processes: atomic<usize, AtomicBaseTrue<usize>>,
     /// State-dependent crashes whose NAME.bundle.js crashed in a plain d8 run.
-    pub crashes_bundled: AtomicUsize,
+    pub crashes_bundled: atomic<usize, AtomicBaseTrue<usize>>,
     /// plain d8 runs of the bundles
-    pub bundle_processes: AtomicUsize,
+    pub bundle_processes: atomic<usize, AtomicBaseTrue<usize>>,
     /// spent on history replays
-    pub crash_replay_executions: AtomicUsize,
-    pub minimizer_tests: AtomicUsize,
-    pub minimizer_time_us: AtomicUsize,
-    pub minimizer_nodes_removed: AtomicUsize,
+    pub crash_replay_executions: atomic<usize, AtomicBaseTrue<usize>>,
+    pub minimizer_tests: atomic<usize, AtomicBaseTrue<usize>>,
+    pub minimizer_time_us: atomic<usize, AtomicBaseTrue<usize>>,
+    pub minimizer_nodes_removed: atomic<usize, AtomicBaseTrue<usize>>,
     /// result failed verification
-    pub minimizer_rejected: AtomicUsize,
-    pub rerun_executions: AtomicUsize,
+    pub minimizer_rejected: atomic<usize, AtomicBaseTrue<usize>>,
+    pub rerun_executions: atomic<usize, AtomicBaseTrue<usize>>,
     /// instrumented runs
-    pub explore_executions: AtomicUsize,
+    pub explore_executions: atomic<usize, AtomicBaseTrue<usize>>,
     /// ... that produced a mutation
-    pub explore_applied: AtomicUsize,
-    pub explore_timeouts: AtomicUsize,
-    pub exec_time_us: AtomicUsize,
+    pub explore_applied: atomic<usize, AtomicBaseTrue<usize>>,
+    pub explore_timeouts: atomic<usize, AtomicBaseTrue<usize>>,
+    pub exec_time_us: atomic<usize, AtomicBaseTrue<usize>>,
     /// AST nodes of executed mutants
-    pub fuzz_nodes: AtomicUsize,
+    pub fuzz_nodes: atomic<usize, AtomicBaseTrue<usize>>,
     /// AST nodes of added corpus programs
-    pub corpus_nodes: AtomicUsize,
-    pub mutation_time_us: AtomicUsize,
-    pub infrastructure_failures: AtomicUsize,
+    pub corpus_nodes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub mutation_time_us: atomic<usize, AtomicBaseTrue<usize>>,
+    pub infrastructure_failures: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 impl FuzzerStats {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).executions = AtomicUsize::from_d(0);
-        (*this).fuzz_executions = AtomicUsize::from_d(0);
-        (*this).succeeded = AtomicUsize::from_d(0);
-        (*this).failed = AtomicUsize::from_d(0);
-        (*this).timed_out = AtomicUsize::from_d(0);
-        (*this).crashed = AtomicUsize::from_d(0);
-        (*this).invalid = AtomicUsize::from_d(0);
-        (*this).noop = AtomicUsize::from_d(0);
-        (*this).candidates = AtomicUsize::from_d(0);
-        (*this).flaky = AtomicUsize::from_d(0);
-        (*this).corpus_added = AtomicUsize::from_d(0);
-        (*this).imports_total = AtomicUsize::from_d(0);
-        (*this).imports_added = AtomicUsize::from_d(0);
-        (*this).imports_failed = AtomicUsize::from_d(0);
-        (*this).imports_redundant = AtomicUsize::from_d(0);
-        (*this).unique_crashes = AtomicUsize::from_d(0);
-        (*this).duplicate_crashes = AtomicUsize::from_d(0);
-        (*this).harvested_crashes = AtomicUsize::from_d(0);
-        (*this).crash_signatures = AtomicUsize::from_d(0);
-        (*this).crashes_reproduced = AtomicUsize::from_d(0);
-        (*this).crashes_state_dependent = AtomicUsize::from_d(0);
-        (*this).crashes_amplified = AtomicUsize::from_d(0);
-        (*this).amplify_processes = AtomicUsize::from_d(0);
-        (*this).crashes_bundled = AtomicUsize::from_d(0);
-        (*this).bundle_processes = AtomicUsize::from_d(0);
-        (*this).crash_replay_executions = AtomicUsize::from_d(0);
-        (*this).minimizer_tests = AtomicUsize::from_d(0);
-        (*this).minimizer_time_us = AtomicUsize::from_d(0);
-        (*this).minimizer_nodes_removed = AtomicUsize::from_d(0);
-        (*this).minimizer_rejected = AtomicUsize::from_d(0);
-        (*this).rerun_executions = AtomicUsize::from_d(0);
-        (*this).explore_executions = AtomicUsize::from_d(0);
-        (*this).explore_applied = AtomicUsize::from_d(0);
-        (*this).explore_timeouts = AtomicUsize::from_d(0);
-        (*this).exec_time_us = AtomicUsize::from_d(0);
-        (*this).fuzz_nodes = AtomicUsize::from_d(0);
-        (*this).corpus_nodes = AtomicUsize::from_d(0);
-        (*this).mutation_time_us = AtomicUsize::from_d(0);
-        (*this).infrastructure_failures = AtomicUsize::from_d(0);
+        (*this).executions = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).fuzz_executions = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).succeeded = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).failed = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).timed_out = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).crashed = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).invalid = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).noop = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).candidates = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).flaky = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).corpus_added = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).imports_total = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).imports_added = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).imports_failed = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).imports_redundant = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).unique_crashes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).duplicate_crashes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).harvested_crashes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).crash_signatures = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).crashes_reproduced = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).crashes_state_dependent = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).crashes_amplified = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).amplify_processes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).crashes_bundled = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).bundle_processes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).crash_replay_executions = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).minimizer_tests = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).minimizer_time_us = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).minimizer_nodes_removed = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).minimizer_rejected = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).rerun_executions = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).explore_executions = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).explore_applied = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).explore_timeouts = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).exec_time_us = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).fuzz_nodes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).corpus_nodes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).mutation_time_us = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).infrastructure_failures = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
     }
 }
 
@@ -262,7 +206,6 @@ impl FuzzerStats {
 /// threads. Each worker owns a target process and mutates/executes
 /// independently; the only shared mutable state is the corpus (mutex), the
 /// coverage bits (atomics) and the counters.
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Fuzzer {
@@ -271,51 +214,51 @@ pub struct Fuzzer {
     /// per-stage counters
     pub stages: StageTable,
     /// files written per stage
-    pub captures: [AtomicUsize; NUM_STAGES as usize],
-    pub stop: atomic<bool, AtomicBaseBool>,
-    pub failed: atomic<bool, AtomicBaseBool>,
-    pub failure: basic_string<i8>,
+    pub captures: [atomic<usize, AtomicBaseTrue<usize>>; NUM_STAGES as usize],
+    pub stop: AtomicBool,
+    pub failed: AtomicBool,
+    pub failure: string,
     pub failure_mutex: mutex,
     pub coverage: SharedCoverage,
     /// Coverage counters and change-based fuzzing (exec/coverage.h): the targets
     /// of --targets, the weight table that the rarity strategy reads, and the
     /// feature ranges for the statistics. Empty without coverage counters.
-    pub targets: VectorU32PairAllocatorF64,
-    pub focus: VectorU32PairAllocatorU32,
-    pub feature_weights: UniquePtrFeatureWeights,
+    pub targets: VectorU32PairF64,
+    pub focus: VectorU32PairU32,
+    pub feature_weights: unique_ptr<FeatureWeights, default_delete<FeatureWeights>>,
     /// Programs and features that keep_focused() removed.
-    pub unfocused_programs: AtomicUsize,
-    pub unfocused_features: AtomicUsize,
+    pub unfocused_programs: atomic<usize, AtomicBaseTrue<usize>>,
+    pub unfocused_features: atomic<usize, AtomicBaseTrue<usize>>,
     pub geometry: CoverageGeometry,
     pub target_flags_mutex: mutex,
-    pub target_flags: VectorTargetFlagEntry,
-    pub has_target_flags: atomic<bool, AtomicBaseBool>,
-    pub target_children_completed: AtomicUsize,
-    pub target_children_hit: AtomicUsize,
-    pub corpus: UniquePtrCorpus,
-    pub mutators: UniquePtrMutatorSet,
-    pub generators: UniquePtrGeneratorSet,
-    pub minimizer: UniquePtrMinimizer,
+    pub target_flags: vector<TargetFlagEntry, allocator<TargetFlagEntry>>,
+    pub has_target_flags: AtomicBool,
+    pub target_children_completed: atomic<usize, AtomicBaseTrue<usize>>,
+    pub target_children_hit: atomic<usize, AtomicBaseTrue<usize>>,
+    pub corpus: unique_ptr<Corpus, default_delete<Corpus>>,
+    pub mutators: unique_ptr<MutatorSet, default_delete<MutatorSet>>,
+    pub generators: unique_ptr<GeneratorSet, default_delete<GeneratorSet>>,
+    pub minimizer: unique_ptr<Minimizer, default_delete<Minimizer>>,
     /// The configured reducer order (stages.minimize.reducers); empty: the
     /// default order.
-    pub minimizer_reducers: VectorReducerPtrAllocator,
+    pub minimizer_reducers: vector<*mut Reducer, allocator<*mut Reducer>>,
     pub env: *const Environment,
     /// owns env when introspected
-    pub discovered_env: UniquePtrEnvironment,
+    pub discovered_env: unique_ptr<Environment, default_delete<Environment>>,
     pub codegen_mutator: *mut Mutator,
     pub prefix_mutator: *mut Mutator,
-    pub empty_program: shared_ptr<Program, *const Program>,
+    pub empty_program: ProgramPtr,
     pub events: JsonlWriter,
     pub start_ms: usize,
     /// Import work queue, drained by the workers before they start fuzzing.
-    pub import_files: VectorStringAllocator,
-    pub next_import: AtomicUsize,
-    pub workers_importing: AtomicI32,
+    pub import_files: vector<string, allocator<string>>,
+    pub next_import: atomic<usize, AtomicBaseTrue<usize>>,
+    pub workers_importing: atomic<i32, AtomicBaseTrue<i32>>,
     pub crash_mutex: mutex,
     pub crash_hashes: UnorderedSetUsize,
     pub crash_signatures: MapSignatureInfo,
     /// the amplify step (5.8)
-    pub amplifier: UniquePtrAmplifyStrategy,
+    pub amplifier: unique_ptr<AmplifyStrategy, default_delete<AmplifyStrategy>>,
     pub workers: VectorWorker,
 }
 
@@ -335,7 +278,7 @@ pub struct CoverageGeometry {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TargetFlagEntry {
-    pub args: VectorStringAllocator,
+    pub args: vector<string, allocator<string>>,
     pub score: f64,
 }
 
@@ -348,7 +291,7 @@ impl rt::Destroy for TargetFlagEntry {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SignatureInfo {
-    pub text: basic_string<i8>,
+    pub text: string,
     /// crashes seen with this signature
     pub count: i32,
     /// ... whose program was written to disk
@@ -359,7 +302,7 @@ pub struct SignatureInfo {
     pub reproduced: i32,
     /// ... that ran the amplify step
     pub amplify: i32,
-    pub first_path: basic_string<i8>,
+    pub first_path: string,
     pub first_seen_sec: f64,
 }
 
@@ -377,17 +320,20 @@ pub struct CrashDecision {
     pub signature_count: i32,
 }
 
-#[cfg(feature = "redline")]
 impl Fuzzer {
     /// Asks all workers to stop after their current step (signal-safe).
     #[inline]
     pub unsafe fn request_stop(this: *mut Self) {
-        AtomicBaseBool::store(&raw mut (*this).stop.base, true, MEMORY_ORDER_RELEASE);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &raw mut (*this).stop.base,
+            true,
+            MEMORY_ORDER_RELEASE,
+        );
     }
 
     #[inline]
     pub unsafe fn stop_requested(this: *const Self) -> bool {
-        AtomicBaseBool::load(&raw const (*this).stop.base, MEMORY_ORDER_ACQUIRE)
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(&raw const (*this).stop.base, MEMORY_ORDER_ACQUIRE)
     }
 
     #[inline]
@@ -404,18 +350,24 @@ impl Fuzzer {
 
     /// Target-guided `d8` flag state for change-based fuzzing.
     #[inline]
-    pub unsafe fn set_targets_for_test(this: *mut Self, targets: *mut VectorU32PairAllocatorF64) {
-        VectorU32PairAllocatorF64::assign_move(&raw mut (*this).targets, targets);
+    pub unsafe fn set_targets_for_test(this: *mut Self, targets: *mut VectorU32PairF64) {
+        VectorU32PairF64::assign_move(&raw mut (*this).targets, targets);
     }
 
     #[inline]
     pub unsafe fn target_children_completed(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).target_children_completed.base.base, MEMORY_ORDER_ACQUIRE)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).target_children_completed.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        )
     }
 
     #[inline]
     pub unsafe fn target_children_hit(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).target_children_hit.base.base, MEMORY_ORDER_ACQUIRE)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).target_children_hit.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        )
     }
 }
 
@@ -428,38 +380,40 @@ impl CoverageGeometry {
 
 impl TargetFlagEntry {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        Self { args: VectorStringAllocator::new_move(&raw mut (*p1).args), score: (*p1).score }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { args: vector::<string, allocator<string>>::new_move(&raw mut (*other).args), score: (*other).score }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        VectorStringAllocator::assign_move_move(&raw mut (*this).args, &raw mut (*p1).args);
-        (*this).score = (*p1).score;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        vector::<string, allocator<string>>::assign_move_move(&raw mut (*this).args, &raw mut (*other).args);
+        (*this).score = (*other).score;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorStringAllocator::destroy_2(&raw mut (*this).args); }
+    pub unsafe fn destroy(this: *mut Self) { vector::<string, allocator<string>>::destroy_2(&raw mut (*this).args); }
 }
 
 impl SignatureInfo {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        <basic_string<i8>>::construct(&raw mut (*this).text);
-        (*this).count = 0;
-        (*this).saved = 0;
-        (*this).minimized = 0;
-        (*this).reproduced = 0;
-        (*this).amplify = 0;
-        <basic_string<i8>>::construct(&raw mut (*this).first_path);
-        (*this).first_seen_sec = 0.0;
+    pub unsafe fn new() -> Self {
+        Self {
+            text: string::new(),
+            count: 0,
+            saved: 0,
+            minimized: 0,
+            reproduced: 0,
+            amplify: 0,
+            first_path: string::new(),
+            first_seen_sec: 0.0,
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).first_path);
-        <basic_string<i8>>::destroy(&raw mut (*this).text);
+        string::destroy(&raw mut (*this).first_path);
+        string::destroy(&raw mut (*this).text);
     }
 }
 
@@ -468,31 +422,15 @@ impl CrashDecision {
     pub unsafe fn new() -> Self { Self { new_source: false, save: false, minimize: false, signature_count: 0 } }
 }
 
-#[cfg(feature = "redline")]
 impl rt::Destroy for Fuzzer {
     #[inline(always)]
     unsafe fn destroy(this: *mut Fuzzer) { Fuzzer::destroy(this) }
 }
 
-impl New<*mut TargetFlagEntry, false, (), (), (), false> for TargetFlagEntry {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { TargetFlagEntry::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for TargetFlagEntry {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TargetFlagEntry::destroy(this) }
-}
-
-impl Construct for SignatureInfo {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { SignatureInfo::construct(this) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for SignatureInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SignatureInfo::destroy(this) }
-}
+rt::forward!(TargetFlagEntry as NewWithZone<*mut TargetFlagEntry, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(TargetFlagEntry as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SignatureInfo as New: new() -> Self = Self::new);
+rt::forward!(SignatureInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub static LOG: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"fuzz"));
 
@@ -501,7 +439,6 @@ pub const MAX_SAVED_OUTPUT: usize = 64 * 1024;
 /// Keeps the random d8 flags of a target while it lives: a new target
 /// process gets the flags of the last one. The reruns, the minimization and
 /// the crash triage of a program run with the flags that ran it.
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagPin {
@@ -509,7 +446,6 @@ pub struct FlagPin {
     pub was: bool,
 }
 
-#[cfg(feature = "redline")]
 impl FlagPin {
     #[inline]
     pub unsafe fn construct(this: *mut Self, child: *mut ReprlChild) {
@@ -522,7 +458,6 @@ impl FlagPin {
     pub unsafe fn destroy(this: *mut Self) { ReprlChild::pin_((*this).child, (*this).was); }
 }
 
-#[cfg(feature = "redline")]
 impl rt::Destroy for FlagPin {
     #[inline(always)]
     unsafe fn destroy(this: *mut FlagPin) { FlagPin::destroy(this) }
@@ -551,44 +486,37 @@ impl rt::Destroy for ScopeExit {
     unsafe fn destroy(this: *mut ScopeExit) { ScopeExit::destroy(this) }
 }
 
+pub trait Name: Sized {
+    unsafe fn name(this: *const Self) -> string_view;
+}
+
 /// {"strategy": NAME, "params": {...}} of a selector as built, for the
 /// `start` event.
-#[cfg(feature = "redline")]
-pub unsafe fn effective_selector<T: Copy, U: Copy>(ret: *mut basic_string<i8>, selector: *const Selector<T>) {
-    rt::object!(o = JsonObject::construct());
-    JsonObject::add(
-        o,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"strategy".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        ((**(selector as *const *const Selector_2<T, U>)).name)(selector),
-    );
+pub unsafe fn effective_selector<T: Copy, U: Copy>(ret: *mut string, selector: *const Selector<T>)
+where
+    Selector<T>: Name,
+{
+    rt::scoped!(JsonObject, o = JsonObject::new());
+    JsonObject::add(&raw mut o, string_view::of(c"strategy"), <Selector<T> as Name>::name(selector));
     {
         rt::temp!(t, JsonObject);
-        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_2, string);
         JsonObject::add_raw(
-            o,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"params".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            <basic_string<i8>>::to_string_view({
+            &raw mut o,
+            string_view::of(c"params"),
+            string::to_string_view({
                 JsonObject::to_string(t_2.p(), {
-                    ((**(selector as *const *const Selector_2<T, U>)).params)(t.p(), selector);
+                    Selector::<T>::params::<U>(t.p(), selector);
                     t.live()
                 });
                 t_2.live()
             }),
         );
     }
-    JsonObject::to_string(ret, o);
+    JsonObject::to_string(ret, &raw const o);
 }
 
-#[cfg(feature = "redline")]
-pub unsafe fn format_duration(ret: *mut basic_string<i8>, seconds: usize) {
+pub unsafe fn format_duration(ret: *mut string, seconds: usize) {
     string_printf(
         ret,
         c"%02llu:%02llu:%02llu".as_ptr(),
@@ -600,22 +528,21 @@ pub unsafe fn percent(part: usize, total: usize) -> f64 {
     if total == 0 { 0.0 } else { 100.0 * part as f64 / total as f64 }
 }
 
-pub unsafe fn truncate(ret: *mut basic_string<i8>, text: *const basic_string<i8>, limit: usize) {
-    if <basic_string<i8>>::size(text) <= limit {
-        <basic_string<i8>>::construct_copy(ret, text);
+pub unsafe fn truncate(ret: *mut string, text: *const string, limit: usize) {
+    if string::size(text) <= limit {
+        *ret = string::new_copy(text);
         return;
     }
     {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::substr(t.p(), text, 0, limit);
-        add_move_str(ret, t.live(), c"\n... (truncated)\n".as_ptr());
+        rt::temp!(t, string);
+        string::substr(t.p(), text, 0, limit);
+        add_str_string(ret, t.live(), c"\n... (truncated)\n".as_ptr());
     }
 }
 
 // ---------------------------------------------------------------------------
 // Worker: one thread, one target process.
 
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Worker {
@@ -624,39 +551,33 @@ pub struct Worker {
     pub rng: Random,
     /// random d8 flags (randomize_d8_flags)
     pub flags_rng: Random,
-    pub runner: UniquePtrScriptRunner,
-    pub checker: UniquePtrSyntaxChecker,
+    pub runner: unique_ptr<ScriptRunner, default_delete<ScriptRunner>>,
+    pub checker: unique_ptr<SyntaxChecker, default_delete<SyntaxChecker>>,
     pub thread: thread,
     pub consecutive_failures: i32,
     /// target executions of this worker
     pub executions: usize,
-    pub history: deque<basic_string<i8>>,
+    pub history: deque<string>,
     pub history_bytes: usize,
-    pub child_target_buckets: VectorWasmType,
+    pub child_target_buckets: vector<u8, allocator<u8>>,
     pub child_target_hits: u32,
     pub child_execs: u32,
 }
 
-#[cfg(feature = "redline")]
 impl Worker {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorWasmType::destroy(&raw mut (*this).child_target_buckets);
-        deque::<basic_string<i8>>::destroy_2::<21, 21>(&raw mut (*this).history);
-        destroy_47(&raw mut (*this).thread);
-        UniquePtrSyntaxChecker::destroy_2::<()>(&raw mut (*this).checker);
-        UniquePtrScriptRunner::destroy_2::<()>(&raw mut (*this).runner);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).child_target_buckets);
+        deque::<string>::destroy_2::<21, 21>(&raw mut (*this).history);
+        dispose_46(&raw mut (*this).thread);
+        unique_ptr::<SyntaxChecker, default_delete<SyntaxChecker>>::destroy_2::<()>(&raw mut (*this).checker);
+        unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::destroy_2::<()>(&raw mut (*this).runner);
     }
 }
 
-#[cfg(feature = "redline")]
-impl Destroy<(), (), (), 0, 0, 0> for Worker {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Worker::destroy(this) }
-}
+rt::forward!(Worker as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// Everything learned about one crash, for the report and the event log.
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CrashInfo {
@@ -684,28 +605,25 @@ pub struct CrashInfo {
     pub amplify: AmplifyResult,
     /// The one-file reproducer of a state-dependent crash (NAME.bundle.js).
     /// empty if Redline did not write it
-    pub bundle_path: basic_string<i8>,
+    pub bundle_path: string,
     /// why there is no bundle, or why the runs stopped
-    pub bundle_note: basic_string<i8>,
+    pub bundle_note: string,
     /// plain d8 runs of the bundle
     pub bundle_runs: i32,
     /// ... that crashed with the same signature
     pub bundle_hits: i32,
 }
 
-#[cfg(feature = "redline")]
 impl CrashInfo {
     #[inline]
     pub unsafe fn reproducible(this: *const Self) -> bool { (*this).reproduced > 0 }
 }
 
-#[cfg(feature = "redline")]
 impl rt::Destroy for CrashInfo {
     #[inline(always)]
     unsafe fn destroy(this: *mut CrashInfo) { CrashInfo::destroy(this) }
 }
 
-#[cfg(feature = "redline")]
 impl Worker {
     #[inline]
     pub unsafe fn construct(this: *mut Self, fuzzer: *mut Fuzzer, id: i32) {
@@ -718,14 +636,14 @@ impl Worker {
             (*Fuzzer::config(fuzzer)).seed.wrapping_mul(0x9E3779B97F4A7C15).wrapping_add(id as usize).wrapping_add(1)
                 ^ Self::FLAGS_SEED_SALT,
         );
-        (*this).runner = UniquePtrScriptRunner::new();
-        (*this).checker = UniquePtrSyntaxChecker::new();
+        (*this).runner = unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::new();
+        (*this).checker = unique_ptr::<SyntaxChecker, default_delete<SyntaxChecker>>::new();
         (*this).thread = thread::new();
         (*this).consecutive_failures = 0;
         (*this).executions = 0;
-        (*this).history = deque::<basic_string<i8>>::new();
+        (*this).history = deque::<string>::new();
         (*this).history_bytes = 0;
-        (*this).child_target_buckets = VectorWasmType::new();
+        (*this).child_target_buckets = vector::<u8, allocator<u8>>::new();
         (*this).child_target_hits = 0;
         (*this).child_execs = 0;
     }
@@ -733,16 +651,16 @@ impl Worker {
     /// Starts the target synchronously so that configuration problems are
     /// reported before any thread runs.
     #[inline]
-    pub unsafe fn start(this: *mut Self, error: *mut basic_string<i8>) -> bool {
+    pub unsafe fn start(this: *mut Self, error: *mut string) -> bool {
         rt::object!(target = TargetOptions::construct_copy(&raw const (*Fuzzer::config((*this).fuzzer)).target));
         if (*Self::config(this)).randomize_d8_flags {
             // Each new target process gets new random flags (DESIGN.md 5.4).
-            <function<*mut VectorStringAllocator>>::assign_move_::<WorkerStartClosure>(
+            <function<*mut vector<string, allocator<string>>>>::assign_move_::<StartClosure>(
                 &raw mut (*target).random_args,
-                &mut WorkerStartClosure { this_: this },
+                &mut StartClosure { this_: this },
             );
         }
-        UniquePtrScriptRunner::assign_move_unique_ptr_move(
+        unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::assign_move_unique_ptr(
             &raw mut (*this).runner,
             &mut rt::scoped(ScriptRunner::create(target, (*this).id, error)).0,
         );
@@ -767,25 +685,21 @@ impl Worker {
     }
 }
 
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WorkerStartClosure {
+pub struct StartClosure {
     pub this_: *mut Worker,
 }
 
-#[cfg(feature = "redline")]
-impl WorkerStartClosure {
+impl StartClosure {
     #[inline]
-    pub unsafe fn call(ret: *mut VectorStringAllocator, this: *const Self) {
-        if !VectorU32PairAllocatorF64::empty(&raw const (*(*(*this).this_).fuzzer).targets)
-            && (*(*this).this_).child_execs > 0
-        {
+    pub unsafe fn call(ret: *mut vector<string, allocator<string>>, this: *const Self) {
+        if !VectorU32PairF64::empty(&raw const (*(*(*this).this_).fuzzer).targets) && (*(*this).this_).child_execs > 0 {
             Fuzzer::record_target_child((*(*this).this_).fuzzer, (*(*this).this_).child_target_hits > 0);
         }
-        VectorWasmType::assign_usize_usize(
+        vector::<u8, allocator<u8>>::assign_usize(
             &raw mut (*(*this).this_).child_target_buckets,
-            VectorU32PairAllocatorF64::size(&raw const (*(*(*this).this_).fuzzer).targets),
+            VectorU32PairF64::size(&raw const (*(*(*this).this_).fuzzer).targets),
             &0,
         );
         (*(*this).this_).child_target_hits = 0;
@@ -794,7 +708,6 @@ impl WorkerStartClosure {
     }
 }
 
-#[cfg(feature = "redline")]
 impl Worker {
     #[inline]
     pub unsafe fn coverage(this: *const Self) -> *const CoverageMap { ScriptRunner::coverage((*this).runner.arrow()) }
@@ -813,56 +726,53 @@ impl Worker {
     }
 }
 
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LaunchClosure {
     pub this_: *mut Worker,
 }
 
-#[cfg(feature = "redline")]
 impl LaunchClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) { Worker::run((*this).this_); }
 }
 
-#[cfg(feature = "redline")]
 impl Worker {
     /// Runs the environment introspection script in this worker's target and
     /// returns what it printed on fuzzout. Called before launch().
     #[inline]
-    pub unsafe fn introspect(this: *mut Self, json: *mut basic_string<i8>, error: *mut basic_string<i8>) -> bool {
-        rt::object!(execution = Execution::construct());
+    pub unsafe fn introspect(this: *mut Self, json: *mut string, error: *mut string) -> bool {
+        rt::scoped!(Execution, execution = Execution::new());
         let timeout_us: usize = rt::f64_to_usize((*Self::config(this)).introspect_timeout_ms * 1000.0);
         if !ScriptRunner::run_without_evaluation(
             (*this).runner.arrow(),
             Environment::introspection_script(),
             timeout_us,
-            execution,
+            &raw mut execution,
             error,
         ) {
             return false;
         }
-        if !Execution::succeeded(execution) {
+        if !Execution::succeeded(&raw const execution) {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 string_printf(
                     t_2.p(),
                     c"introspection script %s: %s".as_ptr(),
                     rt::va!(
-                        outcome_name((*execution).outcome),
-                        <basic_string<i8>>::c_str({
-                            Self::first_lines(t.p(), &raw const (*execution).stderr_output);
+                        outcome_name(execution.outcome),
+                        string::c_str({
+                            Self::first_lines(t.p(), &raw const execution.stderr_output);
                             t.live()
                         })
                     ),
                 );
-                <basic_string<i8>>::assign_move(error, t_2.live());
+                string::assign_move(error, t_2.live());
             }
             return false;
         }
-        <basic_string<i8>>::assign_str_str_2(json, &raw const (*execution).fuzzout);
+        string::assign_str_str_2(json, &raw const execution.fuzzout);
         true
     }
 
@@ -891,7 +801,7 @@ impl Worker {
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        UniquePtrSyntaxChecker::assign_move_unique_ptr_move(
+        unique_ptr::<SyntaxChecker, default_delete<SyntaxChecker>>::assign_move_unique_ptr(
             &raw mut (*this).checker,
             &mut rt::scoped(make_unique_2::<SyntaxChecker>()).0,
         );
@@ -900,14 +810,17 @@ impl Worker {
             Self::fuzz_one(this);
         }
         if (*Self::config(this)).randomize_d8_flags
-            && !VectorU32PairAllocatorF64::empty(&raw const (*(*this).fuzzer).targets)
+            && !VectorU32PairF64::empty(&raw const (*(*this).fuzzer).targets)
             && (*this).child_execs > 0
         {
             Fuzzer::record_target_child((*this).fuzzer, (*this).child_target_hits > 0);
             (*this).child_execs = 0;
         }
         // Let the target go now; the main thread only joins.
-        UniquePtrScriptRunner::reset::<()>(&raw mut (*this).runner, std::ptr::null_mut::<ScriptRunner>());
+        unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::reset::<()>(
+            &raw mut (*this).runner,
+            std::ptr::null_mut::<ScriptRunner>(),
+        );
     }
 
     // --- execution --------------------------------------------------------
@@ -915,22 +828,16 @@ impl Worker {
     /// The script that the target runs for `source`: the prelude, then the
     /// program.
     #[inline]
-    pub unsafe fn script_for(ret: *mut basic_string<i8>, this: *const Self, source: *const basic_string<i8>) {
+    pub unsafe fn script_for(ret: *mut string, this: *const Self, source: *const string) {
         let prelude = &raw const (*Self::config(this)).prelude;
-        if <basic_string<i8>>::empty(prelude) {
-            <basic_string<i8>>::construct_copy(ret, source);
+        if string::empty(prelude) {
+            *ret = string::new_copy(source);
             return;
         }
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
         let _script = rt::guard(ret);
-        <basic_string<i8>>::reserve(
-            ret,
-            <basic_string<i8>>::size(prelude).wrapping_add(1).wrapping_add(<basic_string<i8>>::size(source)),
-        );
-        <basic_string<i8>>::append(
-            <basic_string<i8>>::append_i8(<basic_string<i8>>::append(ret, prelude), c"\n".as_ptr()),
-            source,
-        );
+        string::reserve(ret, string::size(prelude).wrapping_add(1).wrapping_add(string::size(source)));
+        string::append(string::append_i8(string::append(ret, prelude), c"\n".as_ptr()), source);
         core::mem::forget(_script);
     }
 
@@ -939,49 +846,49 @@ impl Worker {
     #[inline]
     pub unsafe fn execute(
         this: *mut Self,
-        source: *const basic_string<i8>,
+        source: *const string,
         execution: *mut Execution,
         mut timeout_us: usize,
     ) -> bool {
         if timeout_us == 0 {
             timeout_us = (*Self::config(this)).target.timeout_us;
         }
-        rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
-        let ok: bool = if <basic_string<i8>>::empty(&raw const (*Self::config(this)).prelude) {
+        rt::scoped!(string, error = string::new());
+        let ok: bool = if string::empty(&raw const (*Self::config(this)).prelude) {
             ScriptRunner::run_without_evaluation(
                 (*this).runner.arrow(),
-                <basic_string<i8>>::to_string_view(source),
+                string::to_string_view(source),
                 timeout_us,
                 execution,
-                error,
+                &raw mut error,
             )
         } else {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 ScriptRunner::run_without_evaluation(
                     (*this).runner.arrow(),
-                    <basic_string<i8>>::to_string_view({
+                    string::to_string_view({
                         Self::script_for(t.p(), this, source);
                         t.live()
                     }),
                     timeout_us,
                     execution,
-                    error,
+                    &raw mut error,
                 )
             }
         };
         if !ok {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).infrastructure_failures.base, 0);
-            deque::<basic_string<i8>>::clear::<21, 21>(&raw mut (*this).history);
+            deque::<string>::clear::<21, 21>(&raw mut (*this).history);
             (*this).consecutive_failures = (*this).consecutive_failures.wrapping_add(1);
             if (*this).consecutive_failures >= 10 {
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     Fuzzer::fail((*this).fuzzer, {
                         string_printf(
                             t.p(),
                             c"worker %d: target keeps failing: %s".as_ptr(),
-                            rt::va!((*this).id, <basic_string<i8>>::c_str(error)),
+                            rt::va!((*this).id, string::c_str(&raw const error)),
                         );
                         t.live()
                     });
@@ -991,7 +898,7 @@ impl Worker {
                     LogLevel::Warning,
                     LOG.p() as *const i8,
                     c"worker %d: execution failed: %s".as_ptr(),
-                    rt::va!((*this).id, <basic_string<i8>>::c_str(error)),
+                    rt::va!((*this).id, string::c_str(&raw const error)),
                 );
             }
             return false;
@@ -1010,68 +917,50 @@ impl Worker {
 
     /// The number of target features in `edges` (0 outside change-based fuzzing).
     #[inline]
-    pub unsafe fn target_features(edges: *const VectorU32Allocator) -> usize {
-        let mut weights = FeatureWeights::active();
+    pub unsafe fn target_features(edges: *const vector<u32, allocator<u32>>) -> usize {
+        let weights = FeatureWeights::active();
         if weights.is_null() {
             return 0;
         }
-        count_if::<__wrap_iter<*const u32>, TargetFeaturesClosure>(
-            VectorU32Allocator::begin_const(edges),
-            VectorU32Allocator::end_const(edges),
-            TargetFeaturesClosure { weights: &raw mut weights },
+        count_if(
+            vector::<u32, allocator<u32>>::begin(edges),
+            vector::<u32, allocator<u32>>::end(edges),
+            move |edge: u32| FeatureWeights::is_target(weights, edge),
         ) as usize
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TargetFeaturesClosure {
-    pub weights: *mut *const FeatureWeights,
-}
-
-#[cfg(feature = "redline")]
-impl TargetFeaturesClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, edge: u32) -> bool { FeatureWeights::is_target(*(*this).weights, edge) }
-}
-
-#[cfg(feature = "redline")]
-impl Worker {
     /// Tracks per-child target bucket coverage in change-based fuzzing and records
     /// flag combinations that reach target edges or higher hit-count buckets.
     #[inline]
     pub unsafe fn observe_target_coverage(this: *mut Self) {
-        if VectorU32PairAllocatorF64::empty(&raw const (*(*this).fuzzer).targets)
-            || !(*Self::config(this)).randomize_d8_flags
-        {
+        if VectorU32PairF64::empty(&raw const (*(*this).fuzzer).targets) || !(*Self::config(this)).randomize_d8_flags {
             return;
         }
-        if VectorWasmType::size(&raw const (*this).child_target_buckets)
-            != VectorU32PairAllocatorF64::size(&raw const (*(*this).fuzzer).targets)
+        if vector::<u8, allocator<u8>>::size(&raw const (*this).child_target_buckets)
+            != VectorU32PairF64::size(&raw const (*(*this).fuzzer).targets)
         {
-            VectorWasmType::assign_usize_usize(
+            vector::<u8, allocator<u8>>::assign_usize(
                 &raw mut (*this).child_target_buckets,
-                VectorU32PairAllocatorF64::size(&raw const (*(*this).fuzzer).targets),
+                VectorU32PairF64::size(&raw const (*(*this).fuzzer).targets),
                 &0,
             );
         }
         let mut hit_any = false;
         let mut new_bucket = false;
         let mut i: usize = 0;
-        while i < VectorU32PairAllocatorF64::size(&raw const (*(*this).fuzzer).targets) {
+        while i < VectorU32PairF64::size(&raw const (*(*this).fuzzer).targets) {
             'next: {
                 let count = CoverageMap::hit_count(
                     ScriptRunner::coverage((*this).runner.arrow()),
-                    (*VectorU32PairAllocatorF64::index(&raw mut (*(*this).fuzzer).targets, i)).first,
+                    (*VectorU32PairF64::index_mut(&raw mut (*(*this).fuzzer).targets, i)).first,
                 );
                 if count == 0 {
                     break 'next;
                 }
                 hit_any = true;
                 let bit = 1u32.wrapping_shl(CoverageMap::bucket(count.min(255) as u8)) as u8;
-                if (*VectorWasmType::index(&raw mut (*this).child_target_buckets, i) & bit) == 0 {
-                    *VectorWasmType::index(&raw mut (*this).child_target_buckets, i) |= bit;
+                if (*vector::<u8, allocator<u8>>::index_mut(&raw mut (*this).child_target_buckets, i) & bit) == 0 {
+                    *vector::<u8, allocator<u8>>::index_mut(&raw mut (*this).child_target_buckets, i) |= bit;
                     new_bucket = true;
                 }
             }
@@ -1085,10 +974,10 @@ impl Worker {
             return;
         }
         let mut score: f64 = 0.0;
-        for i in 0..VectorU32PairAllocatorF64::size(&raw const (*(*this).fuzzer).targets) {
-            let bits = *VectorWasmType::index(&raw mut (*this).child_target_buckets, i);
+        for i in 0..VectorU32PairF64::size(&raw const (*(*this).fuzzer).targets) {
+            let bits = *vector::<u8, allocator<u8>>::index_mut(&raw mut (*this).child_target_buckets, i);
             if bits != 0 {
-                score += (*VectorU32PairAllocatorF64::index(&raw mut (*(*this).fuzzer).targets, i)).second
+                score += (*VectorU32PairF64::index_mut(&raw mut (*(*this).fuzzer).targets, i)).second
                     * (4.0 + popcount::<u8>(bits) as f64 + bit_width(bits) as f64);
             }
         }
@@ -1103,9 +992,7 @@ impl Worker {
     /// target_probe_execs executions without reaching a single target edge.
     #[inline]
     pub unsafe fn maybe_respawn_for_targets(this: *mut Self) {
-        if VectorU32PairAllocatorF64::empty(&raw const (*(*this).fuzzer).targets)
-            || !(*Self::config(this)).randomize_d8_flags
-        {
+        if VectorU32PairF64::empty(&raw const (*(*this).fuzzer).targets) || !(*Self::config(this)).randomize_d8_flags {
             return;
         }
         if ReprlChild::pinned(ScriptRunner::child((*this).runner.arrow())) || (*this).child_target_hits > 0 {
@@ -1122,25 +1009,23 @@ impl Worker {
     /// empty history; the entry for the execution that killed a process stays
     /// at the end until the next execution.
     #[inline]
-    pub unsafe fn remember_execution(this: *mut Self, source: *const basic_string<i8>) {
+    pub unsafe fn remember_execution(this: *mut Self, source: *const string) {
         if (*Self::config(this)).crash_history <= 0 {
             return;
         }
         if ReprlChild::execs_since_spawn(ScriptRunner::child((*this).runner.arrow())) <= 1 {
-            deque::<basic_string<i8>>::clear::<21, 21>(&raw mut (*this).history);
+            deque::<string>::clear::<21, 21>(&raw mut (*this).history);
             (*this).history_bytes = 0;
         }
-        deque::<basic_string<i8>>::push_back_string(&raw mut (*this).history, source);
-        (*this).history_bytes = (*this).history_bytes.wrapping_add(<basic_string<i8>>::size(source));
-        while deque::<basic_string<i8>>::size(&raw const (*this).history) > (*Self::config(this)).crash_history as usize
-            || ((*this).history_bytes > Self::HISTORY_BYTES
-                && deque::<basic_string<i8>>::size(&raw const (*this).history) > 1)
+        deque::<string>::push_back_copy_string(&raw mut (*this).history, source);
+        (*this).history_bytes = (*this).history_bytes.wrapping_add(string::size(source));
+        while deque::<string>::size(&raw const (*this).history) > (*Self::config(this)).crash_history as usize
+            || ((*this).history_bytes > Self::HISTORY_BYTES && deque::<string>::size(&raw const (*this).history) > 1)
         {
-            (*this).history_bytes =
-                (*this).history_bytes.wrapping_sub(<basic_string<i8>>::size(deque::<basic_string<i8>>::front::<21>(
-                    &raw mut (*this).history,
-                )));
-            deque::<basic_string<i8>>::pop_front_2::<21>(&raw mut (*this).history);
+            (*this).history_bytes = (*this)
+                .history_bytes
+                .wrapping_sub(string::size(deque::<string>::front::<21>(&raw mut (*this).history)));
+            deque::<string>::pop_front_2::<21>(&raw mut (*this).history);
         }
     }
 
@@ -1167,86 +1052,46 @@ impl Worker {
     pub unsafe fn count_invalid(
         this: *mut Self,
         mutator: *mut Mutator,
-        detail: *const basic_string<i8>,
+        detail: *const string,
         ancestor_id: u32,
         parent: *const Program,
-        source: *const basic_string<i8>,
-        message: *const basic_string<i8>,
+        source: *const string,
+        message: *const string,
     ) {
-        AtomicBaseTrue::<usize>::post_inc(&raw mut (*Component::stats(mutator as *mut Component)).invalid.base, 0);
+        AtomicBaseTrue::<usize>::post_inc(&raw mut (*Component::stats_mut(mutator as *mut Component)).invalid.base, 0);
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).invalid.base, 0);
         if matches!(get_log_level(), LogLevel::Verbose) {
-            rt::object!(event = JsonObject::construct());
+            rt::scoped!(JsonObject, event = JsonObject::new());
             JsonObject::add(
                 JsonObject::add(
-                    JsonObject::add_str(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"event".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                        c"invalid".as_ptr(),
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"mutator".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view(Component::name(mutator as *const Component)),
+                    JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"invalid".as_ptr()),
+                    string_view::of(c"mutator"),
+                    string::to_string_view(Component::name(mutator as *const Component)),
                 ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"detail".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(detail),
+                string_view::of(c"detail"),
+                string::to_string_view(detail),
             );
             JsonObject::add_i32(
                 JsonObject::add_u32(
-                    JsonObject::add(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"error".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                        <basic_string<i8>>::to_string_view(message),
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"parent".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
+                    JsonObject::add(&raw mut event, string_view::of(c"error"), string::to_string_view(message)),
+                    string_view::of(c"parent"),
                     ancestor_id,
                 ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"worker".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"worker"),
                 (*this).id,
             );
-            Fuzzer::log_event((*this).fuzzer, event);
+            Fuzzer::log_event((*this).fuzzer, &raw const event);
         }
-        rt::object!(why = JsonObject::construct());
-        JsonObject::add(
-            why,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"error".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-            <basic_string<i8>>::to_string_view(message),
-        );
+        rt::scoped!(JsonObject, why = JsonObject::new());
+        JsonObject::add(&raw mut why, string_view::of(c"error"), string::to_string_view(message));
         Self::capture(
             this,
             Stage::Mutate,
             CaptureTrigger::Invalid,
-            <basic_string<i8>>::to_string_view(Component::name(mutator as *const Component)),
+            string::to_string_view(Component::name(mutator as *const Component)),
             parent,
             source,
-            why,
+            &raw const why,
         );
         Self::log_mutant(this, mutator, detail, ancestor_id, c"invalid".as_ptr(), std::ptr::null::<Execution>(), 0);
     }
@@ -1272,8 +1117,11 @@ impl Worker {
                 outcome.kind = SelectionOutcomeKind::Crashed;
             }
         }
-        let object = MutatorSet::selector(Fuzzer::mutators((*this).fuzzer));
-        Selector::<Mutator>::on_outcome(object, mutator, &raw const outcome);
+        Selector::<Mutator>::on_outcome(
+            MutatorSet::selector(Fuzzer::mutators((*this).fuzzer)),
+            mutator,
+            &raw const outcome,
+        );
     }
 
     #[inline]
@@ -1320,293 +1168,181 @@ impl Worker {
     #[inline]
     pub unsafe fn import_phase(this: *mut Self) {
         AtomicBaseTrue::<i32>::post_inc(&raw mut (*(*this).fuzzer).workers_importing.base, 0);
-        rt::object!(options = ImportOptions::construct());
-        <basic_string<i8>>::assign_str_str_2(&raw mut (*options).root, &raw const (*Self::config(this)).import_root);
+        rt::scoped!(ImportOptions, options = ImportOptions::new());
+        string::assign_str_str_2(&raw mut options.root, &raw const (*Self::config(this)).import_root);
         while !Self::stopping(this) {
             let index = AtomicBaseTrue::<usize>::fetch_add(
                 &raw mut (*(*this).fuzzer).next_import.base,
                 1,
                 MEMORY_ORDER_SEQ_CST,
             );
-            if index >= VectorStringAllocator::size(&raw const (*(*this).fuzzer).import_files) {
+            if index >= vector::<string, allocator<string>>::size(&raw const (*(*this).fuzzer).import_files) {
                 break;
             }
             Self::import_file(
                 this,
-                VectorStringAllocator::index(&raw mut (*(*this).fuzzer).import_files, index),
-                options,
+                vector::<string, allocator<string>>::index_mut(&raw mut (*(*this).fuzzer).import_files, index),
+                &raw const options,
             );
         }
         AtomicBaseTrue::<i32>::post_dec(&raw mut (*(*this).fuzzer).workers_importing.base, 0);
     }
 
     #[inline]
-    pub unsafe fn import_file(this: *mut Self, path: *const basic_string<i8>, options: *const ImportOptions) {
+    pub unsafe fn import_file(this: *mut Self, path: *const string, options: *const ImportOptions) {
         Self::maybe_respawn_for_targets(this);
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).imports_total.base, 0);
-        rt::object!(event = JsonObject::construct());
+        rt::scoped!(JsonObject, event = JsonObject::new());
         JsonObject::add_i32(
             JsonObject::add(
-                JsonObject::add_str(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"event".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    c"import".as_ptr(),
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"file".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(path),
+                JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"import".as_ptr()),
+                string_view::of(c"file"),
+                string::to_string_view(path),
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"worker".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"worker"),
             (*this).id,
         );
-        rt::object!(basic_string<i8>, source = <basic_string<i8>>::construct());
-        rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
-        if !read_file_to_string(path, source, error) {
+        rt::scoped!(string, source = string::new());
+        rt::scoped!(string, error = string::new());
+        if !read_file_to_string(path, &raw mut source, &raw mut error) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             Fuzzer::log_event(
                 (*this).fuzzer,
                 JsonObject::add(
-                    JsonObject::add_str(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"result".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                        c"unreadable".as_ptr(),
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"error".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view(error),
+                    JsonObject::add_str(&raw mut event, string_view::of(c"result"), c"unreadable".as_ptr()),
+                    string_view::of(c"error"),
+                    string::to_string_view(&raw const error),
                 ),
             );
             return;
         }
         rt::scoped!(ImportInfo, info = ImportInfo::new());
-        rt::scoped!(
-            UniquePtrTree,
-            tree = import_source(<basic_string<i8>>::to_string_view(source), path, options, &raw mut info, error)
-        );
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = import_source(string::to_string_view(&raw const source), path, options, &raw mut info, &raw mut error));
         if eq_unique_ptr::<Tree, default_delete<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             Fuzzer::log_event(
                 (*this).fuzzer,
                 JsonObject::add(
-                    JsonObject::add_str(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"result".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                        c"parse_error".as_ptr(),
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"error".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view(error),
+                    JsonObject::add_str(&raw mut event, string_view::of(c"result"), c"parse_error".as_ptr()),
+                    string_view::of(c"error"),
+                    string::to_string_view(&raw const error),
                 ),
             );
             return;
         }
-        if !VectorStringAllocator::empty(&raw const info.inlined) {
-            JsonObject::add_array_string(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"inlined".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                &raw const info.inlined,
-            );
+        if !vector::<string, allocator<string>>::empty(&raw const info.inlined) {
+            JsonObject::add_array_string(&raw mut event, string_view::of(c"inlined"), &raw const info.inlined);
         }
-        if !VectorStringAllocator::empty(&raw const info.dropped) {
-            JsonObject::add_array_string(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"dropped_loads".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
-                &raw const info.dropped,
-            );
+        if !vector::<string, allocator<string>>::empty(&raw const info.dropped) {
+            JsonObject::add_array_string(&raw mut event, string_view::of(c"dropped_loads"), &raw const info.dropped);
         }
-        rt::object!(lineage = Lineage::construct());
-        <basic_string<i8>>::assign_str_2(&raw mut (*lineage).origin, c"import".as_ptr());
-        <basic_string<i8>>::assign_str_str_2(&raw mut (*lineage).detail, path);
-        (*lineage).worker = (*this).id;
+        rt::scoped!(Lineage, lineage = Lineage::new());
+        string::assign_str_2(&raw mut lineage.origin, c"import".as_ptr());
+        string::assign_str_str_2(&raw mut lineage.detail, path);
+        lineage.worker = (*this).id;
         rt::scoped!(
             shared_ptr<Program>,
-            program = {
-                rt::temp!(t, Lineage);
-                Program::from_tree(UniquePtrTree::new_move(&raw mut tree), {
-                    Lineage::construct_copy(t.p(), lineage);
-                    t.live()
-                })
-            }
+            program = Program::from_tree(
+                unique_ptr::<Tree, default_delete<Tree>>::new_move(&raw mut tree),
+                &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0
+            )
         );
-        rt::object!(basic_string<i8>, message = <basic_string<i8>>::construct());
+        rt::scoped!(string, message = string::new());
         if !SyntaxChecker::accepts(
             (*this).checker.arrow(),
-            <basic_string<i8>>::to_string_view(Program::source(program.arrow())),
-            message,
+            string::to_string_view(Program::source(program.arrow())),
+            &raw mut message,
         ) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             Fuzzer::log_event(
                 (*this).fuzzer,
                 JsonObject::add(
-                    JsonObject::add_str(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"result".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                        c"syntax_error".as_ptr(),
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"error".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view(message),
+                    JsonObject::add_str(&raw mut event, string_view::of(c"result"), c"syntax_error".as_ptr()),
+                    string_view::of(c"error"),
+                    string::to_string_view(&raw const message),
                 ),
             );
             return;
         }
-        rt::object!(execution = Execution::construct());
-        if !Self::execute(this, Program::source(program.arrow()), execution, 0) {
+        rt::scoped!(Execution, execution = Execution::new());
+        if !Self::execute(this, Program::source(program.arrow()), &raw mut execution, 0) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             Fuzzer::log_event(
                 (*this).fuzzer,
-                JsonObject::add_str(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"result".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    c"infrastructure_failure".as_ptr(),
-                ),
+                JsonObject::add_str(&raw mut event, string_view::of(c"result"), c"infrastructure_failure".as_ptr()),
             );
             return;
         }
-        JsonObject::add_f64(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"exec_time_ms".as_ptr(),
-                __size: 12,
-                _of: std::marker::PhantomData,
-            },
-            (*execution).exec_time_us as f64 / 1000.0,
-        );
-        if Execution::crashed(execution) {
+        JsonObject::add_f64(&raw mut event, string_view::of(c"exec_time_ms"), execution.exec_time_us as f64 / 1000.0);
+        if Execution::crashed(&raw const execution) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             Fuzzer::log_event(
                 (*this).fuzzer,
-                JsonObject::add_str(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"result".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    c"crashed".as_ptr(),
-                ),
+                JsonObject::add_str(&raw mut event, string_view::of(c"result"), c"crashed".as_ptr()),
             );
-            Self::process_crash(this, Program::source(program.arrow()), program.deref(), execution, lineage);
+            Self::process_crash(
+                this,
+                Program::source(program.arrow()),
+                program.deref(),
+                &raw const execution,
+                &raw const lineage,
+            );
             return;
         }
-        if !Execution::succeeded(execution) {
+        if !Execution::succeeded(&raw const execution) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             JsonObject::add_str(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"result".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                if Execution::timed_out(execution) { c"timed_out".as_ptr() } else { c"failed".as_ptr() },
+                &raw mut event,
+                string_view::of(c"result"),
+                if Execution::timed_out(&raw const execution) { c"timed_out".as_ptr() } else { c"failed".as_ptr() },
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 JsonObject::add(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"stderr".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view({
+                    &raw mut event,
+                    string_view::of(c"stderr"),
+                    string::to_string_view({
                         Self::first_lines(
                             t.p(),
-                            if <basic_string<i8>>::empty(&raw const (*execution).stderr_output) {
-                                &raw mut (*execution).stdout_output
+                            if string::empty(&raw const execution.stderr_output) {
+                                &raw mut execution.stdout_output
                             } else {
-                                &raw mut (*execution).stderr_output
+                                &raw mut execution.stderr_output
                             },
                         );
                         t.live()
                     }),
                 );
             }
-            Fuzzer::log_event((*this).fuzzer, event);
+            Fuzzer::log_event((*this).fuzzer, &raw const event);
             return;
         }
-        rt::object!(
-            VectorU32Allocator,
-            claimed = SharedCoverage::claim_new_edges(
-                &raw mut (*(*this).fuzzer).coverage,
-                CoverageMap::bitmap(ScriptRunner::coverage((*this).runner.arrow()))
-            )
-        );
+        rt::object!(vector<u32, allocator<u32>>, claimed = SharedCoverage::claim_new_edges(&raw mut (*(*this).fuzzer).coverage, CoverageMap::bitmap(ScriptRunner::coverage((*this).runner.arrow()))));
         Fuzzer::keep_focused((*this).fuzzer, claimed);
-        if VectorU32Allocator::empty(claimed) && !(*Self::config(this)).import_all {
+        if vector::<u32, allocator<u32>>::empty(claimed) && !(*Self::config(this)).import_all {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).imports_redundant.base, 0);
             Fuzzer::log_event(
                 (*this).fuzzer,
-                JsonObject::add_str(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"result".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    c"redundant".as_ptr(),
-                ),
+                JsonObject::add_str(&raw mut event, string_view::of(c"result"), c"redundant".as_ptr()),
             );
             return;
         }
-        rt::scoped!(shared_ptr<Program, *const Program>, added = Self::commit(this, <shared_ptr<Program>>::new_copy(program), &mut rt::scoped(VectorU32Allocator::new_move(claimed)).0, execution, (*Self::config(this)).minimize_imports, /* mutator= */ std::ptr::null_mut::<Mutator>()));
+        rt::scoped!(
+            ProgramPtr,
+            added = Self::commit(
+                this,
+                <shared_ptr<Program>>::new_copy(program),
+                &mut rt::scoped(vector::<u32, allocator<u32>>::new_move(claimed)).0,
+                &raw const execution,
+                (*Self::config(this)).minimize_imports,
+                /* mutator= */ std::ptr::null_mut::<Mutator>()
+            )
+        );
         if eq_x_const::<Program>(added, std::ptr::null_mut::<rt::c_void>()) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
             Fuzzer::log_event(
                 (*this).fuzzer,
-                JsonObject::add_str(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"result".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    c"flaky".as_ptr(),
-                ),
+                JsonObject::add_str(&raw mut event, string_view::of(c"result"), c"flaky".as_ptr()),
             );
             return;
         }
@@ -1615,47 +1351,29 @@ impl Worker {
             (*this).fuzzer,
             JsonObject::add_usize(
                 JsonObject::add_u32(
-                    JsonObject::add_str(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"result".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                        c"added".as_ptr(),
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"id".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
+                    JsonObject::add_str(&raw mut event, string_view::of(c"result"), c"added".as_ptr()),
+                    string_view::of(c"id"),
                     (*added.arrow()).id,
                 ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"edges".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                VectorU32Allocator::size(&raw const (*added.arrow()).edges),
+                string_view::of(c"edges"),
+                vector::<u32, allocator<u32>>::size(&raw const (*added.arrow()).edges),
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn first_lines(ret: *mut basic_string<i8>, text: *const basic_string<i8>) {
+    pub unsafe fn first_lines(ret: *mut string, text: *const string) {
         let mut end: usize = 0;
         let mut lines: i32 = 0;
-        while lines < 3 && end < <basic_string<i8>>::size(text) {
-            let nl = <basic_string<i8>>::find_2(text, b'\n' as i8, end);
-            end = if nl == usize::MAX { <basic_string<i8>>::size(text) } else { nl + 1 };
+        while lines < 3 && end < string::size(text) {
+            let nl = string::find_2(text, b'\n' as i8, end);
+            end = if nl == usize::MAX { string::size(text) } else { nl + 1 };
             lines += 1;
         }
-        <basic_string<i8>>::substr(ret, text, 0, end.min(400));
+        string::substr(ret, text, 0, end.min(400));
         let _out = rt::guard(ret);
-        while !<basic_string<i8>>::empty(ret)
-            && (*<basic_string<i8>>::back(ret) as u8 == b'\n' || *<basic_string<i8>>::back(ret) == 13)
-        {
-            <basic_string<i8>>::pop_back(ret);
+        while !string::empty(ret) && (*string::back_mut(ret) as u8 == b'\n' || *string::back_mut(ret) == 13) {
+            string::pop_back(ret);
         }
         core::mem::forget(_out);
     }
@@ -1667,13 +1385,13 @@ impl Worker {
         Self::maybe_respawn_for_targets(this);
         let corpus = Fuzzer::corpus((*this).fuzzer);
         let pick_time = Stopwatch::new();
-        rt::scoped!(shared_ptr<Program, *const Program>, parent = Corpus::pick(corpus, &raw mut (*this).rng));
+        rt::scoped!(ProgramPtr, parent = Corpus::pick(corpus, &raw mut (*this).rng));
         let mut from_empty = false;
         if eq_x_const::<Program>(parent, std::ptr::null_mut::<rt::c_void>())
             || (Corpus::size(corpus) < (*Self::config(this)).initial_programs as usize
                 && Random::coin(&raw mut (*this).rng))
         {
-            shared_ptr::<Program, *const Program>::assign(&raw mut parent, (*(*this).fuzzer).empty_program);
+            ProgramPtr::assign(&raw mut parent, (*(*this).fuzzer).empty_program);
             from_empty = true;
         }
         let st = Self::stage(this, Stage::Pick);
@@ -1682,39 +1400,23 @@ impl Worker {
         if !from_empty {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*st).successes.base, 0);
         }
-        if (*FuzzConfig::stage_const(Self::config(this), Stage::Pick)).events {
-            rt::object!(event = JsonObject::construct());
+        if (*FuzzConfig::stage(Self::config(this), Stage::Pick)).events {
+            rt::scoped!(JsonObject, event = JsonObject::new());
             JsonObject::add_u32(
                 JsonObject::add_i32(
-                    JsonObject::add_str(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"event".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                        c"pick".as_ptr(),
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"worker".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
+                    JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"pick".as_ptr()),
+                    string_view::of(c"worker"),
                     (*this).id,
                 ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"program".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"program"),
                 if from_empty { 0 } else { (*parent.arrow()).id },
             );
-            Fuzzer::log_event((*this).fuzzer, event);
+            Fuzzer::log_event((*this).fuzzer, &raw const event);
         }
         // The corpus program the chain of consecutive mutations started from
         // (the scheduler's feedback and the lineage refer to it), and the
         // number of mutations applied since.
-        rt::scoped!(shared_ptr<Program, *const Program>, ancestor = shared_ptr::<Program, *const Program>::new_copy(parent));
+        rt::scoped!(ProgramPtr, ancestor = ProgramPtr::new_copy(parent));
         let mut chain: i32 = 0;
         let env = (*(*this).fuzzer).env;
         let mutators = Fuzzer::mutators((*this).fuzzer);
@@ -1729,24 +1431,8 @@ impl Worker {
             && !(*(*this).fuzzer).prefix_mutator.is_null()
         {
             let prefix_time = Stopwatch::new();
-            rt::object!(basic_string<i8>, detail = <basic_string<i8>>::construct());
-            rt::scoped!(
-                UniquePtrTree,
-                prefixed = apply_mutation(
-                    (*(*this).fuzzer).prefix_mutator,
-                    parent.deref(),
-                    &rt::scoped(shared_ptr::<Program, *const Program>::from_mutrtcvoid_2(std::ptr::null_mut::<
-                        rt::c_void,
-                    >()))
-                    .0,
-                    &raw mut (*this).rng,
-                    env,
-                    generators,
-                    1,
-                    detail,
-                    std::ptr::null_mut::<VectorExploreProbe>()
-                )
-            );
+            rt::scoped!(string, detail = string::new());
+            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, prefixed = apply_mutation((*(*this).fuzzer).prefix_mutator, parent.deref(), &rt::scoped(ProgramPtr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0, &raw mut (*this).rng, env, generators, 1, &raw mut detail, std::ptr::null_mut::<vector<ExploreProbe, allocator<ExploreProbe>>>()));
             let st = Self::stage(this, Stage::Prefix);
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*st).invocations.base, 0);
             AtomicBaseTrue::<usize>::add_assign(
@@ -1755,88 +1441,46 @@ impl Worker {
             );
             if !eq_unique_ptr::<Tree, default_delete<Tree>>(prefixed, std::ptr::null_mut::<rt::c_void>()) {
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*st).successes.base, 0);
-                {
-                    rt::temp!(t, Lineage);
-                    rt::temp!(t_2, shared_ptr<Program>);
-                    *t_2.p() = Program::from_tree(UniquePtrTree::new_move(&raw mut prefixed), {
-                        Lineage::construct_copy(t.p(), Program::lineage(parent.arrow()));
-                        t.live()
-                    });
-                    shared_ptr::<Program, *const Program>::assign_shared_ptr_move::<Program>(
-                        &raw mut parent,
-                        t_2.live(),
-                    );
-                }
+                ProgramPtr::assign_shared_ptr::<Program>(
+                    &raw mut parent,
+                    &mut rt::scoped(Program::from_tree(
+                        unique_ptr::<Tree, default_delete<Tree>>::new_move(&raw mut prefixed),
+                        &mut rt::scoped(Lineage::new_copy(Program::lineage(parent.arrow()))).0,
+                    ))
+                    .0,
+                );
             } else {
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, JsonObject);
-                    Self::capture(
-                        this,
-                        Stage::Prefix,
-                        CaptureTrigger::Noop,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Prefix".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                        parent.get(),
-                        {
-                            <basic_string<i8>>::construct_with_s(t.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        {
-                            JsonObject::construct(t_2.p());
-                            t_2.live()
-                        },
-                    );
-                }
+                Self::capture(
+                    this,
+                    Stage::Prefix,
+                    CaptureTrigger::Noop,
+                    string_view::of(c"Prefix"),
+                    parent.get(),
+                    &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(JsonObject::new()).0,
+                );
             }
-            if (*FuzzConfig::stage_const(Self::config(this), Stage::Prefix)).events {
-                rt::object!(event = JsonObject::construct());
+            if (*FuzzConfig::stage(Self::config(this), Stage::Prefix)).events {
+                rt::scoped!(JsonObject, event = JsonObject::new());
                 JsonObject::add_u32(
                     JsonObject::add_i32(
-                        JsonObject::add_str(
-                            event,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"event".as_ptr(),
-                                __size: 5,
-                                _of: std::marker::PhantomData,
-                            },
-                            c"prefix".as_ptr(),
-                        ),
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"worker".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
+                        JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"prefix".as_ptr()),
+                        string_view::of(c"worker"),
                         (*this).id,
                     ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"program".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"program"),
                     (*ancestor.arrow()).id,
                 );
                 JsonObject::add(
                     JsonObject::add_bool(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"applied".as_ptr(),
-                            __size: 7,
-                            _of: std::marker::PhantomData,
-                        },
+                        &raw mut event,
+                        string_view::of(c"applied"),
                         !eq_unique_ptr::<Tree, default_delete<Tree>>(prefixed, std::ptr::null_mut::<rt::c_void>()),
                     ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"detail".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view(detail),
+                    string_view::of(c"detail"),
+                    string::to_string_view(&raw const detail),
                 );
-                Fuzzer::log_event((*this).fuzzer, event);
+                Fuzzer::log_event((*this).fuzzer, &raw const event);
             }
         }
         // A chain from the empty program uses only CodeGen for its first
@@ -1853,9 +1497,9 @@ impl Worker {
                 if mutator.is_null() {
                     return;
                 }
-                rt::scoped!(shared_ptr<Program, *const Program>, partner = shared_ptr::<Program, *const Program>::new_2());
+                rt::scoped!(ProgramPtr, partner = ProgramPtr::new());
                 if Mutator::needs_partner(mutator) {
-                    shared_ptr::<Program, *const Program>::assign_move(
+                    ProgramPtr::assign_move(
                         &raw mut partner,
                         &mut rt::scoped(Corpus::pick_partner(corpus, parent.deref(), &raw mut (*this).rng)).0,
                     );
@@ -1867,8 +1511,8 @@ impl Worker {
                 let stage_time = Stopwatch::new(); // the whole mutate stage: mutate, check syntax, execute
                 let mutate_stage = Self::stage(this, Stage::Mutate);
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*mutate_stage).invocations.base, 0);
-                rt::object!(basic_string<i8>, detail = <basic_string<i8>>::construct());
-                rt::scoped!(VectorExploreProbe, probes = VectorExploreProbe::new());
+                rt::scoped!(string, detail = string::new());
+                rt::scoped!(vector<ExploreProbe, allocator<ExploreProbe>>, probes = vector::<ExploreProbe, allocator<ExploreProbe>>::new());
                 // Sub-mutations per application: a fixed number if configured,
                 // otherwise 1..max_simultaneous() like Fuzzilli's
                 // BaseInstructionMutator (Int.random(in: 1...maxSimultaneousMutations)).
@@ -1881,22 +1525,9 @@ impl Worker {
                 }
                 begin_generator_usage();
                 let spent_before = (*this).executions;
-                rt::scoped!(
-                    UniquePtrTree,
-                    tree = apply_mutation(
-                        mutator,
-                        parent.deref(),
-                        &raw const partner,
-                        &raw mut (*this).rng,
-                        env,
-                        generators,
-                        rounds,
-                        detail,
-                        &raw mut probes
-                    )
-                );
+                rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(mutator, parent.deref(), &raw const partner, &raw mut (*this).rng, env, generators, rounds, &raw mut detail, &raw mut probes));
                 // The generators this mutation used share the credit for its result.
-                rt::object!(VectorGeneratorPtrAllocator, used_generators = generators_used());
+                rt::object!(vector<*mut Generator, allocator<*mut Generator>>, used_generators = generators_used());
                 // Every target execution of this step (the mutant, instrumented
                 // probe runs, determinism reruns, minimizer runs, crash triage)
                 // counts as spent by the mutator and by the generators it used.
@@ -1921,33 +1552,19 @@ impl Worker {
                         &raw mut (*mutate_stage).time_us.base,
                         Stopwatch::elapsed_us(&raw const stage_time),
                     );
-                    {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, JsonObject);
-                        Self::capture(
-                            this,
-                            Stage::Mutate,
-                            CaptureTrigger::Noop,
-                            <basic_string<i8>>::to_string_view(Component::name(mutator as *const Component)),
-                            parent.get(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p(),
-                                    rt::EMPTY.as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            },
-                            {
-                                JsonObject::construct(t_2.p());
-                                t_2.live()
-                            },
-                        );
-                    }
+                    Self::capture(
+                        this,
+                        Stage::Mutate,
+                        CaptureTrigger::Noop,
+                        string::to_string_view(Component::name(mutator as *const Component)),
+                        parent.get(),
+                        &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                        &rt::scoped(JsonObject::new()).0,
+                    );
                     Self::log_mutant(
                         this,
                         mutator,
-                        detail,
+                        &raw const detail,
                         (*ancestor.arrow()).id,
                         c"noop".as_ptr(),
                         std::ptr::null::<Execution>(),
@@ -1955,14 +1572,14 @@ impl Worker {
                     );
                     break 'next;
                 }
-                if ((**(mutator as *const *const MutatorVtable)).runtime_assisted)(mutator) {
+                if Mutator::dyn_runtime_assisted(mutator) {
                     let mut crashed = false;
                     if !Self::complete_runtime_assisted(
                         this,
                         mutator,
                         tree.get(),
                         &raw const probes,
-                        detail,
+                        &raw mut detail,
                         &raw mut crashed,
                     ) {
                         AtomicBaseTrue::<usize>::add_assign(
@@ -1973,33 +1590,19 @@ impl Worker {
                             return;
                         }
                         AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).noop.base, 0);
-                        {
-                            rt::temp!(t, basic_string<i8>);
-                            rt::temp!(t_2, JsonObject);
-                            Self::capture(
-                                this,
-                                Stage::Mutate,
-                                CaptureTrigger::Noop,
-                                <basic_string<i8>>::to_string_view(Component::name(mutator as *const Component)),
-                                parent.get(),
-                                {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t.p(),
-                                        rt::EMPTY.as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                    t.live()
-                                },
-                                {
-                                    JsonObject::construct(t_2.p());
-                                    t_2.live()
-                                },
-                            );
-                        }
+                        Self::capture(
+                            this,
+                            Stage::Mutate,
+                            CaptureTrigger::Noop,
+                            string::to_string_view(Component::name(mutator as *const Component)),
+                            parent.get(),
+                            &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                            &rt::scoped(JsonObject::new()).0,
+                        );
                         Self::log_mutant(
                             this,
                             mutator,
-                            detail,
+                            &raw const detail,
                             (*ancestor.arrow()).id,
                             c"noop".as_ptr(),
                             std::ptr::null::<Execution>(),
@@ -2008,40 +1611,56 @@ impl Worker {
                         break 'next;
                     }
                 }
-                rt::object!(
-                    basic_string<i8>,
-                    source = print(Tree::root(tree.arrow()) as *const Node, &PrintOptions::new())
-                );
-                rt::object!(basic_string<i8>, message = <basic_string<i8>>::construct());
+                rt::object!(string, source = print(Tree::root(tree.arrow()) as *const Node, &PrintOptions::new()));
+                rt::scoped!(string, message = string::new());
                 if (*Self::config(this)).syntax_check
                     && !SyntaxChecker::accepts(
                         (*this).checker.arrow(),
-                        <basic_string<i8>>::to_string_view(source),
-                        message,
+                        string::to_string_view(source),
+                        &raw mut message,
                     )
                 {
-                    Self::count_invalid(this, mutator, detail, (*ancestor.arrow()).id, parent.get(), source, message);
+                    Self::count_invalid(
+                        this,
+                        mutator,
+                        &raw const detail,
+                        (*ancestor.arrow()).id,
+                        parent.get(),
+                        source,
+                        &raw const message,
+                    );
                     AtomicBaseTrue::<usize>::add_assign(
                         &raw mut (*mutate_stage).time_us.base,
                         Stopwatch::elapsed_us(&raw const stage_time),
                     );
                     break 'next;
                 }
-                rt::object!(execution = Execution::construct());
-                if !Self::execute(this, source, execution, 0) {
-                    if AtomicBaseBool::load(&raw const (*(*this).fuzzer).failed.base, MEMORY_ORDER_SEQ_CST) {
+                rt::scoped!(Execution, execution = Execution::new());
+                if !Self::execute(this, source, &raw mut execution, 0) {
+                    if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+                        &raw const (*(*this).fuzzer).failed.base,
+                        MEMORY_ORDER_SEQ_CST,
+                    ) {
                         return;
                     }
                     break 'next;
                 }
-                if !(*Self::config(this)).syntax_check && Execution::is_parse_error(execution) {
+                if !(*Self::config(this)).syntax_check && Execution::is_parse_error(&raw const execution) {
                     // The target did the parsing: same verdict, no in-process V8.
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        Self::count_invalid(this, mutator, detail, (*ancestor.arrow()).id, parent.get(), source, {
-                            Execution::exception_signature(t.p(), execution);
-                            t.live()
-                        });
+                        rt::temp!(t, string);
+                        Self::count_invalid(
+                            this,
+                            mutator,
+                            &raw const detail,
+                            (*ancestor.arrow()).id,
+                            parent.get(),
+                            source,
+                            {
+                                Execution::exception_signature(t.p(), &raw const execution);
+                                t.live()
+                            },
+                        );
                     }
                     AtomicBaseTrue::<usize>::add_assign(
                         &raw mut (*mutate_stage).time_us.base,
@@ -2049,151 +1668,103 @@ impl Worker {
                     );
                     break 'next;
                 }
-                Self::account(Component::stats(mutator as *mut Component), execution);
+                Self::account(Component::stats_mut(mutator as *mut Component), &raw const execution);
                 for g in rt::values(
-                    VectorGeneratorPtrAllocator::begin_const(used_generators).__i,
-                    VectorGeneratorPtrAllocator::end_const(used_generators).__i,
+                    vector::<*mut Generator, allocator<*mut Generator>>::begin(used_generators).__i,
+                    vector::<*mut Generator, allocator<*mut Generator>>::end(used_generators).__i,
                 ) {
-                    Self::account(Component::stats(g as *mut Component), execution);
+                    Self::account(Component::stats_mut(g as *mut Component), &raw const execution);
                 }
-                Self::account_fuzz_execution(this, execution);
-                Self::report_to_selector(this, mutator, execution);
+                Self::account_fuzz_execution(this, &raw const execution);
+                Self::report_to_selector(this, mutator, &raw const execution);
                 let a_2 = count_nodes(Tree::root(tree.arrow()) as *const Node);
                 AtomicBaseTrue::<usize>::add_assign(&raw mut (*Self::stats(this)).fuzz_nodes.base, a_2);
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*mutate_stage).executions.base, 0);
-                AtomicBaseTrue::<usize>::add_assign(
-                    &raw mut (*mutate_stage).exec_time_us.base,
-                    (*execution).exec_time_us,
-                );
+                AtomicBaseTrue::<usize>::add_assign(&raw mut (*mutate_stage).exec_time_us.base, execution.exec_time_us);
                 AtomicBaseTrue::<usize>::add_assign(
                     &raw mut (*mutate_stage).time_us.base,
                     Stopwatch::elapsed_us(&raw const stage_time),
                 );
-                if matches!((*execution).outcome, Outcome::TimedOut) {
+                if matches!(execution.outcome, Outcome::TimedOut) {
                     AtomicBaseTrue::<usize>::post_inc(&raw mut (*mutate_stage).timeouts.base, 0);
-                    {
-                        rt::temp!(t, JsonObject);
-                        Self::capture(
-                            this,
-                            Stage::Mutate,
-                            CaptureTrigger::Timeout,
-                            <basic_string<i8>>::to_string_view(Component::name(mutator as *const Component)),
-                            parent.get(),
-                            source,
-                            {
-                                JsonObject::construct(t.p());
-                                t.live()
-                            },
-                        );
-                    }
-                } else if matches!((*execution).outcome, Outcome::Failed) {
-                    {
-                        rt::temp!(t, JsonObject);
-                        Self::capture(
-                            this,
-                            Stage::Mutate,
-                            CaptureTrigger::Failed,
-                            <basic_string<i8>>::to_string_view(Component::name(mutator as *const Component)),
-                            parent.get(),
-                            source,
-                            {
-                                JsonObject::construct(t.p());
-                                t.live()
-                            },
-                        );
-                    }
-                } else if matches!((*execution).outcome, Outcome::Crashed) {
-                    {
-                        rt::temp!(t, JsonObject);
-                        Self::capture(
-                            this,
-                            Stage::Mutate,
-                            CaptureTrigger::Crash,
-                            <basic_string<i8>>::to_string_view(Component::name(mutator as *const Component)),
-                            parent.get(),
-                            source,
-                            {
-                                JsonObject::construct(t.p());
-                                t.live()
-                            },
-                        );
-                    }
+                    Self::capture(
+                        this,
+                        Stage::Mutate,
+                        CaptureTrigger::Timeout,
+                        string::to_string_view(Component::name(mutator as *const Component)),
+                        parent.get(),
+                        source,
+                        &rt::scoped(JsonObject::new()).0,
+                    );
+                } else if matches!(execution.outcome, Outcome::Failed) {
+                    Self::capture(
+                        this,
+                        Stage::Mutate,
+                        CaptureTrigger::Failed,
+                        string::to_string_view(Component::name(mutator as *const Component)),
+                        parent.get(),
+                        source,
+                        &rt::scoped(JsonObject::new()).0,
+                    );
+                } else if matches!(execution.outcome, Outcome::Crashed) {
+                    Self::capture(
+                        this,
+                        Stage::Mutate,
+                        CaptureTrigger::Crash,
+                        string::to_string_view(Component::name(mutator as *const Component)),
+                        parent.get(),
+                        source,
+                        &rt::scoped(JsonObject::new()).0,
+                    );
                 }
-                rt::object!(lineage = Lineage::construct());
-                <basic_string<i8>>::assign_str_str_2(
-                    &raw mut (*lineage).origin,
-                    Component::name(mutator as *const Component),
-                );
-                <basic_string<i8>>::assign_str_str_2(&raw mut (*lineage).detail, detail);
-                (*lineage).parent_hash = Program::hash(parent.arrow());
-                (*lineage).parent_id = (*ancestor.arrow()).id;
-                (*lineage).chain = chain.wrapping_add(1);
-                (*lineage).partner_hash = if !eq_x_const::<Program>(partner, std::ptr::null_mut::<rt::c_void>()) {
+                rt::scoped!(Lineage, lineage = Lineage::new());
+                string::assign_str_str_2(&raw mut lineage.origin, Component::name(mutator as *const Component));
+                string::assign_str_str_2(&raw mut lineage.detail, &raw const detail);
+                lineage.parent_hash = Program::hash(parent.arrow());
+                lineage.parent_id = (*ancestor.arrow()).id;
+                lineage.chain = chain.wrapping_add(1);
+                lineage.partner_hash = if !eq_x_const::<Program>(partner, std::ptr::null_mut::<rt::c_void>()) {
                     Program::hash(partner.arrow())
                 } else {
                     0
                 };
-                (*lineage).generation = (*Program::lineage(parent.arrow())).generation.wrapping_add(1);
-                (*lineage).worker = (*this).id;
-                match (*execution).outcome {
+                lineage.generation = (*Program::lineage(parent.arrow())).generation.wrapping_add(1);
+                lineage.worker = (*this).id;
+                match execution.outcome {
                     Outcome::Succeeded => {
-                        rt::object!(
-                            VectorU32Allocator,
-                            claimed = SharedCoverage::claim_new_edges(
-                                &raw mut (*(*this).fuzzer).coverage,
-                                CoverageMap::bitmap(ScriptRunner::coverage((*this).runner.arrow()))
-                            )
-                        );
+                        rt::object!(vector<u32, allocator<u32>>, claimed = SharedCoverage::claim_new_edges(&raw mut (*(*this).fuzzer).coverage, CoverageMap::bitmap(ScriptRunner::coverage((*this).runner.arrow()))));
                         Fuzzer::keep_focused((*this).fuzzer, claimed);
                         rt::scoped!(
                             shared_ptr<Program>,
-                            child = {
-                                rt::temp!(t, Lineage);
-                                rt::temp!(t_2, basic_string<i8>);
-                                Program::from_tree_with_source(
-                                    UniquePtrTree::new_move(&raw mut tree),
-                                    {
-                                        Lineage::construct_copy(t.p(), lineage);
-                                        t.live()
-                                    },
-                                    {
-                                        <basic_string<i8>>::construct_copy(t_2.p(), source);
-                                        t_2.live()
-                                    },
-                                )
-                            }
+                            child = Program::from_tree_with_source(
+                                unique_ptr::<Tree, default_delete<Tree>>::new_move(&raw mut tree),
+                                &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
+                                &mut rt::scoped(string::new_copy(source)).0
+                            )
                         );
-                        rt::scoped!(shared_ptr<Program, *const Program>, added = shared_ptr::<Program, *const Program>::new_2());
-                        let new_edges = VectorU32Allocator::size(claimed);
-                        if !VectorU32Allocator::empty(claimed) {
+                        rt::scoped!(ProgramPtr, added = ProgramPtr::new());
+                        let new_edges = vector::<u32, allocator<u32>>::size(claimed);
+                        if !vector::<u32, allocator<u32>>::empty(claimed) {
                             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).candidates.base, 0);
                             AtomicBaseTrue::<usize>::post_inc(&raw mut (*mutate_stage).successes.base, 0);
-                            rt::object!(why = JsonObject::construct());
-                            JsonObject::add_usize(
-                                why,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"new_edges".as_ptr(),
-                                    __size: 9,
-                                    _of: std::marker::PhantomData,
-                                },
-                                new_edges,
-                            );
+                            rt::scoped!(JsonObject, why = JsonObject::new());
+                            JsonObject::add_usize(&raw mut why, string_view::of(c"new_edges"), new_edges);
                             Self::capture(
                                 this,
                                 Stage::Mutate,
                                 CaptureTrigger::Interesting,
-                                <basic_string<i8>>::to_string_view(Component::name(mutator as *const Component)),
+                                string::to_string_view(Component::name(mutator as *const Component)),
                                 parent.get(),
                                 source,
-                                why,
+                                &raw const why,
                             );
-                            shared_ptr::<Program, *const Program>::assign_move(
+                            ProgramPtr::assign_move(
                                 &raw mut added,
                                 &mut rt::scoped(Self::commit(
                                     this,
                                     <shared_ptr<Program>>::new_copy(child),
-                                    &mut rt::scoped(VectorU32Allocator::new_move(claimed)).0,
-                                    execution,
+                                    &mut rt::scoped(vector::<u32, allocator<u32>>::new_move(claimed)).0,
+                                    &raw const execution,
                                     (*Self::config(this)).minimize,
                                     mutator,
                                 ))
@@ -2203,19 +1774,19 @@ impl Worker {
                                 // Each generator the mutant used gets the full credit.
                                 let targets = Self::target_features(&raw const (*added.arrow()).edges);
                                 for g in rt::values(
-                                    VectorGeneratorPtrAllocator::begin_const(used_generators).__i,
-                                    VectorGeneratorPtrAllocator::end_const(used_generators).__i,
+                                    vector::<*mut Generator, allocator<*mut Generator>>::begin(used_generators).__i,
+                                    vector::<*mut Generator, allocator<*mut Generator>>::end(used_generators).__i,
                                 ) {
                                     AtomicBaseTrue::<usize>::post_inc(
-                                        &raw mut (*Component::stats(g as *mut Component)).interesting.base,
+                                        &raw mut (*Component::stats_mut(g as *mut Component)).interesting.base,
                                         0,
                                     );
                                     AtomicBaseTrue::<usize>::add_assign(
-                                        &raw mut (*Component::stats(g as *mut Component)).new_edges.base,
-                                        VectorU32Allocator::size(&raw const (*added.arrow()).edges),
+                                        &raw mut (*Component::stats_mut(g as *mut Component)).new_edges.base,
+                                        vector::<u32, allocator<u32>>::size(&raw const (*added.arrow()).edges),
                                     );
                                     AtomicBaseTrue::<usize>::add_assign(
-                                        &raw mut (*Component::stats(g as *mut Component)).new_targets.base,
+                                        &raw mut (*Component::stats_mut(g as *mut Component)).new_targets.base,
                                         targets,
                                     );
                                 }
@@ -2224,10 +1795,10 @@ impl Worker {
                         Self::log_mutant(
                             this,
                             mutator,
-                            detail,
+                            &raw const detail,
                             (*ancestor.arrow()).id,
-                            outcome_name((*execution).outcome),
-                            execution,
+                            outcome_name(execution.outcome),
+                            &raw const execution,
                             new_edges,
                         );
                         if (*ancestor.arrow()).id != 0 {
@@ -2242,9 +1813,9 @@ impl Worker {
                         // mutations can use (DESIGN.md 4.2). Fuzzilli's MutationEngine also
                         // minimizes on the side. The lineage of the next links has the id
                         // of the published program.
-                        shared_ptr::<Program, *const Program>::assign_shared_ptr::<Program>(&raw mut parent, child);
+                        ProgramPtr::assign_shared_ptr_copy::<Program>(&raw mut parent, child);
                         if !eq_x_const::<Program>(added, std::ptr::null_mut::<rt::c_void>()) {
-                            shared_ptr::<Program, *const Program>::assign(&raw mut ancestor, added);
+                            ProgramPtr::assign(&raw mut ancestor, added);
                             chain = 0;
                         } else {
                             chain = chain.wrapping_add(1);
@@ -2257,41 +1828,31 @@ impl Worker {
                         Self::log_mutant(
                             this,
                             mutator,
-                            detail,
+                            &raw const detail,
                             (*ancestor.arrow()).id,
-                            outcome_name((*execution).outcome),
-                            execution,
+                            outcome_name(execution.outcome),
+                            &raw const execution,
                             0,
                         );
                         rt::scoped!(
                             shared_ptr<Program>,
-                            child = {
-                                rt::temp!(t, Lineage);
-                                rt::temp!(t_2, basic_string<i8>);
-                                Program::from_tree_with_source(
-                                    UniquePtrTree::new_move(&raw mut tree),
-                                    {
-                                        Lineage::construct_copy(t.p(), lineage);
-                                        t.live()
-                                    },
-                                    {
-                                        <basic_string<i8>>::construct_copy(t_2.p(), source);
-                                        t_2.live()
-                                    },
-                                )
-                            }
+                            child = Program::from_tree_with_source(
+                                unique_ptr::<Tree, default_delete<Tree>>::new_move(&raw mut tree),
+                                &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
+                                &mut rt::scoped(string::new_copy(source)).0
+                            )
                         );
-                        Self::process_crash(this, source, child.deref(), execution, lineage);
+                        Self::process_crash(this, source, child.deref(), &raw const execution, &raw const lineage);
                         return;
                     }
                     Outcome::Failed | Outcome::TimedOut => {
                         Self::log_mutant(
                             this,
                             mutator,
-                            detail,
+                            &raw const detail,
                             (*ancestor.arrow()).id,
-                            outcome_name((*execution).outcome),
-                            execution,
+                            outcome_name(execution.outcome),
+                            &raw const execution,
                             0,
                         );
                         if (*ancestor.arrow()).id != 0 {
@@ -2305,35 +1866,35 @@ impl Worker {
     }
 }
 
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzOneClosure {
     pub this_: *mut Worker,
     pub spent_before: *const usize,
     pub mutator: *mut *mut Mutator,
-    pub used_generators: *const VectorGeneratorPtrAllocator,
+    pub used_generators: *const vector<*mut Generator, allocator<*mut Generator>>,
 }
 
-#[cfg(feature = "redline")]
 impl FuzzOneClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         let spent = (*(*this).this_).executions.wrapping_sub(*(*this).spent_before);
         AtomicBaseTrue::<usize>::add_assign(
-            &raw mut (*Component::stats(*(*this).mutator as *mut Component)).spent.base,
+            &raw mut (*Component::stats_mut(*(*this).mutator as *mut Component)).spent.base,
             spent,
         );
         for g in rt::values(
-            VectorGeneratorPtrAllocator::begin_const((*this).used_generators).__i,
-            VectorGeneratorPtrAllocator::end_const((*this).used_generators).__i,
+            vector::<*mut Generator, allocator<*mut Generator>>::begin((*this).used_generators).__i,
+            vector::<*mut Generator, allocator<*mut Generator>>::end((*this).used_generators).__i,
         ) {
-            AtomicBaseTrue::<usize>::add_assign(&raw mut (*Component::stats(g as *mut Component)).spent.base, spent);
+            AtomicBaseTrue::<usize>::add_assign(
+                &raw mut (*Component::stats_mut(g as *mut Component)).spent.base,
+                spent,
+            );
         }
     }
 }
 
-#[cfg(feature = "redline")]
 impl Worker {
     // --- stages: statistics, events and captures ---------------------------
 
@@ -2348,87 +1909,39 @@ impl Worker {
     pub unsafe fn log_mutant(
         this: *mut Self,
         mutator: *const Mutator,
-        detail: *const basic_string<i8>,
+        detail: *const string,
         parent_id: u32,
         outcome: *const i8,
         execution: *const Execution,
         new_edges: usize,
     ) {
-        if !(*FuzzConfig::stage_const(Self::config(this), Stage::Mutate)).events {
+        if !(*FuzzConfig::stage(Self::config(this), Stage::Mutate)).events {
             return;
         }
-        rt::object!(event = JsonObject::construct());
+        rt::scoped!(JsonObject, event = JsonObject::new());
         JsonObject::add(
             JsonObject::add(
                 JsonObject::add_i32(
-                    JsonObject::add_str(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"event".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                        c"mutant".as_ptr(),
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"worker".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
+                    JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"mutant".as_ptr()),
+                    string_view::of(c"worker"),
                     (*this).id,
                 ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"origin".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(Component::name(mutator as *const Component)),
+                string_view::of(c"origin"),
+                string::to_string_view(Component::name(mutator as *const Component)),
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"detail".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            <basic_string<i8>>::to_string_view(detail),
+            string_view::of(c"detail"),
+            string::to_string_view(detail),
         );
         JsonObject::add_str(
-            JsonObject::add_u32(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"parent".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                parent_id,
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"outcome".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add_u32(&raw mut event, string_view::of(c"parent"), parent_id),
+            string_view::of(c"outcome"),
             outcome,
         );
         if !execution.is_null() {
-            JsonObject::add_f64(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"exec_ms".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                (*execution).exec_time_us as f64 / 1000.0,
-            );
+            JsonObject::add_f64(&raw mut event, string_view::of(c"exec_ms"), (*execution).exec_time_us as f64 / 1000.0);
         }
-        JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"new_edges".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-            new_edges,
-        );
-        Fuzzer::log_event((*this).fuzzer, event);
+        JsonObject::add_usize(&raw mut event, string_view::of(c"new_edges"), new_edges);
+        Fuzzer::log_event((*this).fuzzer, &raw const event);
     }
 
     /// Saves `parent` (if any) and `child` (if not empty) under
@@ -2439,12 +1952,12 @@ impl Worker {
         this: *mut Self,
         s: Stage,
         trigger: CaptureTrigger,
-        mutator: basic_string_view<i8, CharTraitsI8>,
+        mutator: string_view,
         parent: *const Program,
-        child: *const basic_string<i8>,
+        child: *const string,
         details: *const JsonObject,
     ) {
-        let rule = &raw const (*FuzzConfig::stage_const(Self::config(this), s)).capture;
+        let rule = &raw const (*FuzzConfig::stage(Self::config(this), s)).capture;
         if !CaptureRule::enabled(rule) || !CaptureRule::matches(rule, trigger, mutator) {
             return;
         }
@@ -2460,93 +1973,89 @@ impl Worker {
         this: *mut Self,
         base: *mut Mutator,
         tree: *mut Tree,
-        probes: *const VectorExploreProbe,
-        detail: *mut basic_string<i8>,
+        probes: *const vector<ExploreProbe, allocator<ExploreProbe>>,
+        detail: *mut string,
         crashed: *mut bool,
     ) -> bool {
         *crashed = false;
-        if VectorExploreProbe::empty(probes) {
+        if vector::<ExploreProbe, allocator<ExploreProbe>>::empty(probes) {
             return false;
         }
         let mutator = base as *mut RuntimeAssistedMutator;
-        let mut instrumented = rt::room!(basic_string<i8>);
+        let mut instrumented = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            let mut t_3 = rt::room!(PrintOptions);
-            rt::temp!(t_2, basic_string<i8>);
-            <basic_string<i8>>::construct_with_t(
-                t.p(),
-                ((**(mutator as *const *const RuntimeAssistedMutatorVtable)).runtime)(mutator),
-                rt::zeroed!(allocator<i8>),
-            );
-            add_move_move(&raw mut instrumented, t.live(), {
-                print(t_2.p(), Tree::root(tree) as *const Node, {
-                    t_3 = PrintOptions::new();
-                    &raw const t_3
+            rt::temp!(t, string);
+            let mut t_2 = rt::room!(PrintOptions);
+            rt::temp!(t_3, string);
+            *t.p() = string::with_t(RuntimeAssistedMutator::runtime(mutator), rt::zeroed!(allocator<i8>));
+            add(&raw mut instrumented, t.live(), {
+                print(t_3.p(), Tree::root(tree) as *const Node, {
+                    t_2 = PrintOptions::new();
+                    &raw const t_2
                 });
-                t_2.live()
+                t_3.live()
             });
         }
         let _instrumented = rt::guard(&raw mut instrumented);
-        rt::object!(basic_string<i8>, message = <basic_string<i8>>::construct());
+        rt::scoped!(string, message = string::new());
         if (*Self::config(this)).syntax_check
             && !SyntaxChecker::accepts(
                 (*this).checker.arrow(),
-                <basic_string<i8>>::to_string_view(&raw const instrumented),
-                message,
+                string::to_string_view(&raw const instrumented),
+                &raw mut message,
             )
         {
-            AtomicBaseTrue::<usize>::post_inc(&raw mut (*Component::stats(mutator as *mut Component)).invalid.base, 0);
+            AtomicBaseTrue::<usize>::post_inc(
+                &raw mut (*Component::stats_mut(mutator as *mut Component)).invalid.base,
+                0,
+            );
             return false;
         }
-        rt::object!(execution = Execution::construct());
-        if !Self::execute(this, &raw const instrumented, execution, 0) {
+        rt::scoped!(Execution, execution = Execution::new());
+        if !Self::execute(this, &raw const instrumented, &raw mut execution, 0) {
             return false;
         }
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).explore_executions.base, 0);
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stage(this, Stage::Mutate)).executions.base, 0);
         AtomicBaseTrue::<usize>::add_assign(
             &raw mut (*Self::stage(this, Stage::Mutate)).exec_time_us.base,
-            (*execution).exec_time_us,
+            execution.exec_time_us,
         );
-        if Execution::crashed(execution) {
+        if Execution::crashed(&raw const execution) {
             // Crashes of the instrumented program count like any other crash; the
             // saved program includes the runtime so that it reproduces.
             *crashed = true;
-            Self::account(Component::stats(mutator as *mut Component), execution);
-            Self::account_fuzz_execution(this, execution);
-            Self::report_to_selector(this, mutator as *mut Mutator, execution);
-            rt::object!(lineage = Lineage::construct());
-            <basic_string<i8>>::assign_str_str_2(
-                &raw mut (*lineage).origin,
-                Component::name(mutator as *const Component),
-            );
-            <basic_string<i8>>::assign_str_2(&raw mut (*lineage).detail, c"instrumented program".as_ptr());
-            (*lineage).worker = (*this).id;
+            Self::account(Component::stats_mut(mutator as *mut Component), &raw const execution);
+            Self::account_fuzz_execution(this, &raw const execution);
+            Self::report_to_selector(this, mutator as *mut Mutator, &raw const execution);
+            rt::scoped!(Lineage, lineage = Lineage::new());
+            string::assign_str_str_2(&raw mut lineage.origin, Component::name(mutator as *const Component));
+            string::assign_str_2(&raw mut lineage.detail, c"instrumented program".as_ptr());
+            lineage.worker = (*this).id;
             rt::scoped!(
                 shared_ptr<Program>,
-                program = {
-                    rt::temp!(t, Lineage);
-                    Program::parse(
-                        <basic_string<i8>>::to_string_view(&raw const instrumented),
-                        {
-                            Lineage::construct_copy(t.p(), lineage);
-                            t.live()
-                        },
-                        message,
-                    )
-                }
+                program = Program::parse(
+                    string::to_string_view(&raw const instrumented),
+                    &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
+                    &raw mut message
+                )
             );
             if !eq_x::<Program>(program, std::ptr::null_mut::<rt::c_void>()) {
-                Self::process_crash(this, &raw const instrumented, program.deref(), execution, lineage);
+                Self::process_crash(
+                    this,
+                    &raw const instrumented,
+                    program.deref(),
+                    &raw const execution,
+                    &raw const lineage,
+                );
             }
             return false;
         }
-        if Execution::timed_out(execution) {
+        if Execution::timed_out(&raw const execution) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).explore_timeouts.base, 0);
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stage(this, Stage::Mutate)).timeouts.base, 0);
         }
-        if <basic_string<i8>>::empty(&raw const (*execution).fuzzout) {
+        if string::empty(&raw const execution.fuzzout) {
             return false;
         }
         let mutation_time = Stopwatch::new();
@@ -2554,14 +2063,8 @@ impl Worker {
         rt::object!(ctx = MutationContext::construct());
         (*ctx).env = (*(*this).fuzzer).env;
         (*ctx).generators = Fuzzer::generators((*this).fuzzer);
-        let applied: i32 = ((**(mutator as *const *const RuntimeAssistedMutatorVtable)).apply)(
-            mutator,
-            builder,
-            probes,
-            &raw const (*execution).fuzzout,
-            ctx,
-            detail,
-        );
+        let applied =
+            RuntimeAssistedMutator::apply(mutator, builder, probes, &raw const execution.fuzzout, ctx, detail);
         let a = Stopwatch::elapsed_us(&raw const mutation_time);
         AtomicBaseTrue::<usize>::add_assign(&raw mut (*Self::stats(this)).mutation_time_us.base, a);
         if applied > 0 {
@@ -2577,18 +2080,30 @@ impl Worker {
     pub unsafe fn commit(
         this: *mut Self,
         mut program: shared_ptr<Program>,
-        claimed: *mut VectorU32Allocator,
+        claimed: *mut vector<u32, allocator<u32>>,
         first_execution: *const Execution,
         minimize: bool,
         mutator: *mut Mutator,
-    ) -> shared_ptr<Program, *const Program> {
+    ) -> ProgramPtr {
         let _program = rt::guard(&raw mut program);
         rt::object!(pin_ = FlagPin::construct(ScriptRunner::child((*this).runner.arrow())));
         let shared = &raw mut (*(*this).fuzzer).coverage;
-        let claimed_was_empty = VectorU32Allocator::empty(claimed);
-        rt::scoped!(VectorU32Allocator, edges = VectorU32Allocator::new_move(claimed));
-        rt::scoped!(VectorU32Allocator, release = VectorU32Allocator::new());
-        let drop_ = WorkerCommitClosure_2 { shared, this_: this, release: &raw mut release };
+        let claimed_was_empty = vector::<u32, allocator<u32>>::empty(claimed);
+        rt::scoped!(vector<u32, allocator<u32>>, edges = vector::<u32, allocator<u32>>::new_move(claimed));
+        rt::scoped!(vector<u32, allocator<u32>>, release = vector::<u32, allocator<u32>>::new());
+        let drop_ = {
+            let release = &raw mut release;
+            move |dropped: *const vector<u32, allocator<u32>>| {
+                for edge in rt::values(
+                    vector::<u32, allocator<u32>>::begin(dropped).__i,
+                    vector::<u32, allocator<u32>>::end(dropped).__i,
+                ) {
+                    if !SharedCoverage::record_flaky(shared, edge, (*Self::config(this)).flaky_threshold) {
+                        vector::<u32, allocator<u32>>::push_back_copy(release, edge);
+                    }
+                }
+            }
+        };
         // 1. Determinism (Fuzzilli's processMaybeInteresting): every edge that
         //    is kept must be reached by all of the re-executions; edges that
         //    disappear are dropped from the set. There are at least min_reruns
@@ -2609,7 +2124,7 @@ impl Worker {
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*check_stage).invocations.base, 0);
         // (A program imported with --import-all may have no new edges at all;
         // it is still re-run so that only reliable programs are published.)
-        while deterministic && (!VectorU32Allocator::empty(&raw const edges) || claimed_was_empty) {
+        while deterministic && (!vector::<u32, allocator<u32>>::empty(&raw const edges) || claimed_was_empty) {
             if stable >= (*Self::config(this)).min_stable_reruns && reruns >= (*Self::config(this)).min_reruns {
                 converged = true;
                 break;
@@ -2617,60 +2132,59 @@ impl Worker {
             if reruns >= (*Self::config(this)).max_reruns {
                 break;
             }
-            rt::object!(execution = Execution::construct());
-            if !Self::execute(this, Program::source(program.arrow()), execution, 0) {
+            rt::scoped!(Execution, execution = Execution::new());
+            if !Self::execute(this, Program::source(program.arrow()), &raw mut execution, 0) {
                 deterministic = false;
                 break;
             }
             reruns += 1;
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*check_stage).executions.base, 0);
-            AtomicBaseTrue::<usize>::add_assign(&raw mut (*check_stage).exec_time_us.base, (*execution).exec_time_us);
-            if matches!((*execution).outcome, Outcome::TimedOut) {
+            AtomicBaseTrue::<usize>::add_assign(&raw mut (*check_stage).exec_time_us.base, execution.exec_time_us);
+            if matches!(execution.outcome, Outcome::TimedOut) {
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*check_stage).timeouts.base, 0);
                 rerun_timeout = true;
             }
-            if Execution::crashed(execution) {
+            if Execution::crashed(&raw const execution) {
                 Self::harvest_crash(
                     this,
                     Program::source(program.arrow()),
-                    execution,
+                    &raw const execution,
                     Program::lineage(program.arrow()),
                     c"determinism rerun".as_ptr(),
                 );
             }
-            if !Execution::succeeded(execution) {
+            if !Execution::succeeded(&raw const execution) {
                 deterministic = false;
                 break;
             }
-            exec_time_us = exec_time_us.min((*execution).exec_time_us);
-            rt::object!(
-                VectorU32Allocator,
-                missing = CoverageMap::missing_edges(ScriptRunner::coverage((*this).runner.arrow()), &raw const edges)
-            );
-            if VectorU32Allocator::empty(missing) {
+            exec_time_us = exec_time_us.min(execution.exec_time_us);
+            rt::object!(vector<u32, allocator<u32>>, missing = CoverageMap::missing_edges(ScriptRunner::coverage((*this).runner.arrow()), &raw const edges));
+            if vector::<u32, allocator<u32>>::empty(missing) {
                 stable = stable.wrapping_add(1);
                 continue;
             }
             stable = 0;
-            dropped = dropped.wrapping_add(VectorU32Allocator::size(missing));
-            WorkerCommitClosure_2::call(&raw const drop_, missing);
-            rt::scoped!(VectorU32Allocator, kept = VectorU32Allocator::new());
+            dropped = dropped.wrapping_add(vector::<u32, allocator<u32>>::size(missing));
+            drop_(missing);
+            rt::scoped!(vector<u32, allocator<u32>>, kept = vector::<u32, allocator<u32>>::new());
             set_difference(
-                VectorU32Allocator::begin(&raw mut edges),
-                VectorU32Allocator::end(&raw mut edges),
-                VectorU32Allocator::begin(missing),
-                VectorU32Allocator::end(missing),
-                back_inserter::<VectorU32Allocator>(&raw mut kept),
+                vector::<u32, allocator<u32>>::begin_mut(&raw mut edges),
+                vector::<u32, allocator<u32>>::end_mut(&raw mut edges),
+                vector::<u32, allocator<u32>>::begin_mut(missing),
+                vector::<u32, allocator<u32>>::end_mut(missing),
+                back_inserter::<vector<u32, allocator<u32>>>(&raw mut kept),
             );
-            VectorU32Allocator::swap(&raw mut edges, &raw mut kept);
+            vector::<u32, allocator<u32>>::swap(&raw mut edges, &raw mut kept);
         }
         // A program without new edges is only published for --import-all; it
         // still had to run reliably.
-        let keep_without_edges =
-            VectorU32Allocator::empty(&raw const edges) && claimed_was_empty && (*Self::config(this)).import_all;
-        let survived =
-            deterministic && converged && (!VectorU32Allocator::empty(&raw const edges) || keep_without_edges);
+        let keep_without_edges = vector::<u32, allocator<u32>>::empty(&raw const edges)
+            && claimed_was_empty
+            && (*Self::config(this)).import_all;
+        let survived = deterministic
+            && converged
+            && (!vector::<u32, allocator<u32>>::empty(&raw const edges) || keep_without_edges);
         AtomicBaseTrue::<usize>::add_assign(
             &raw mut (*check_stage).time_us.base,
             Stopwatch::elapsed_us(&raw const check_time),
@@ -2678,219 +2192,110 @@ impl Worker {
         if survived {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*check_stage).successes.base, 0);
         }
-        if (*FuzzConfig::stage_const(Self::config(this), Stage::Check)).events {
-            rt::object!(event = JsonObject::construct());
+        if (*FuzzConfig::stage(Self::config(this), Stage::Check)).events {
+            rt::scoped!(JsonObject, event = JsonObject::new());
             JsonObject::add(
                 JsonObject::add_i32(
-                    JsonObject::add_str(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"event".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                        c"check".as_ptr(),
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"worker".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
+                    JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"check".as_ptr()),
+                    string_view::of(c"worker"),
                     (*this).id,
                 ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"origin".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(&raw const (*Program::lineage(program.arrow())).origin),
+                string_view::of(c"origin"),
+                string::to_string_view(&raw const (*Program::lineage(program.arrow())).origin),
             );
             JsonObject::add_usize(
-                JsonObject::add_i32(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"reruns".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    reruns,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"dropped_edges".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_i32(&raw mut event, string_view::of(c"reruns"), reruns),
+                string_view::of(c"dropped_edges"),
                 dropped,
             );
             JsonObject::add_bool(
                 JsonObject::add_usize(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"kept_edges".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
-                    VectorU32Allocator::size(&raw const edges),
+                    &raw mut event,
+                    string_view::of(c"kept_edges"),
+                    vector::<u32, allocator<u32>>::size(&raw const edges),
                 ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"survived".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"survived"),
                 survived,
             );
             JsonObject::add_bool(
-                JsonObject::add_bool(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"deterministic_outcome".as_ptr(),
-                        __size: 21,
-                        _of: std::marker::PhantomData,
-                    },
-                    deterministic,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"converged".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_bool(&raw mut event, string_view::of(c"deterministic_outcome"), deterministic),
+                string_view::of(c"converged"),
                 converged,
             );
-            Fuzzer::log_event((*this).fuzzer, event);
+            Fuzzer::log_event((*this).fuzzer, &raw const event);
         }
         if !survived || rerun_timeout {
-            rt::object!(why = JsonObject::construct());
+            rt::scoped!(JsonObject, why = JsonObject::new());
             JsonObject::add_usize(
-                JsonObject::add_i32(
-                    why,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"reruns".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    reruns,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"dropped_edges".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_i32(&raw mut why, string_view::of(c"reruns"), reruns),
+                string_view::of(c"dropped_edges"),
                 dropped,
             );
             JsonObject::add_bool(
-                JsonObject::add_bool(
-                    why,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"deterministic_outcome".as_ptr(),
-                        __size: 21,
-                        _of: std::marker::PhantomData,
-                    },
-                    deterministic,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"converged".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_bool(&raw mut why, string_view::of(c"deterministic_outcome"), deterministic),
+                string_view::of(c"converged"),
                 converged,
             );
             Self::capture(
                 this,
                 Stage::Check,
                 if rerun_timeout { CaptureTrigger::Timeout } else { CaptureTrigger::Flaky },
-                <basic_string<i8>>::to_string_view(&raw const (*Program::lineage(program.arrow())).origin),
+                string::to_string_view(&raw const (*Program::lineage(program.arrow())).origin),
                 std::ptr::null::<Program>(),
                 Program::source(program.arrow()),
-                why,
+                &raw const why,
             );
         }
         if !survived {
-            WorkerCommitClosure_2::call(&raw const drop_, &raw const edges);
+            drop_(&raw const edges);
             SharedCoverage::release(shared, &raw const release);
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).flaky.base, 0);
-            rt::object!(event = JsonObject::construct());
+            rt::scoped!(JsonObject, event = JsonObject::new());
             JsonObject::add(
-                JsonObject::add_str(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"event".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    c"flaky".as_ptr(),
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"origin".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(&raw const (*Program::lineage(program.arrow())).origin),
+                JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"flaky".as_ptr()),
+                string_view::of(c"origin"),
+                string::to_string_view(&raw const (*Program::lineage(program.arrow())).origin),
             );
             JsonObject::add_i32(
-                JsonObject::add_bool(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"deterministic_outcome".as_ptr(),
-                        __size: 21,
-                        _of: std::marker::PhantomData,
-                    },
-                    deterministic,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"worker".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_bool(&raw mut event, string_view::of(c"deterministic_outcome"), deterministic),
+                string_view::of(c"worker"),
                 (*this).id,
             );
             JsonObject::add_usize(
-                JsonObject::add_i32(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"reruns".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    reruns,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"dropped_edges".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_i32(&raw mut event, string_view::of(c"reruns"), reruns),
+                string_view::of(c"dropped_edges"),
                 dropped,
             );
-            Fuzzer::log_event((*this).fuzzer, event);
-            return shared_ptr::from_mutrtcvoid_2(std::ptr::null_mut::<rt::c_void>());
+            Fuzzer::log_event((*this).fuzzer, &raw const event);
+            return ProgramPtr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         SharedCoverage::release(shared, &raw const release);
         // 2. Minimization against the surviving edges.
         let mut minimization = MinimizationResult::new();
         let mut minimized = false;
-        if minimize && !VectorU32Allocator::empty(&raw const edges) && !Self::stopping(this) {
+        if minimize && !vector::<u32, allocator<u32>>::empty(&raw const edges) && !Self::stopping(this) {
             let minimize_time = Stopwatch::new();
             let minimize_stage = Self::stage(this, Stage::Minimize);
             let nodes_before = Program::node_count(program.arrow());
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*minimize_stage).invocations.base, 0);
-            rt::scoped!(UniquePtrTree, work = Program::copy_tree(program.arrow()));
+            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, work = Program::copy_tree(program.arrow()));
             // A reduction can turn a terminating loop into an infinite one; such
             // probes must not pay the full target timeout (plus a child respawn).
             let probe_timeout_us = Self::probe_timeout(this, exec_time_us);
             // The property that the minimizer keeps (see minimization_property).
             let mut fragile_only = false;
-            let mut property = rt::room!(VectorU32Allocator);
+            let mut property = rt::room!(vector<u32, allocator<u32>>);
             Self::minimization_property(&raw mut property, this, &raw const edges, &raw mut fragile_only);
             let _property = rt::guard(&raw mut property);
             rt::object!(
-                function_3<*const basic_string<i8>>,
-                oracle =
-                    <function_3<*const basic_string<i8>>>::construct_2::<WorkerCommitClosure>(WorkerCommitClosure {
-                        this_: this,
-                        probe_timeout_us: &raw const probe_timeout_us,
-                        minimize_stage,
-                        program: &raw mut program,
-                        property: &raw const property
-                    })
+                function_3<*const string>,
+                oracle = <function_3<*const string>>::construct_2::<CommitClosure>(CommitClosure {
+                    this_: this,
+                    probe_timeout_us: &raw const probe_timeout_us,
+                    minimize_stage,
+                    program: &raw mut program,
+                    property: &raw const property
+                })
             );
             let mut budget = MinimizerOptions::for_program(&raw const (*Self::config(this)).minimizer, exec_time_us);
             if fragile_only {
@@ -2913,23 +2318,20 @@ impl Worker {
                 // an edge that is reached deterministically otherwise.
                 rt::scoped!(
                     shared_ptr<Program>,
-                    candidate = {
-                        rt::temp!(t, Lineage);
-                        Program::from_tree(UniquePtrTree::new_move(&raw mut work), {
-                            Lineage::construct_copy(t.p(), Program::lineage(program.arrow()));
-                            t.live()
-                        })
-                    }
+                    candidate = Program::from_tree(
+                        unique_ptr::<Tree, default_delete<Tree>>::new_move(&raw mut work),
+                        &mut rt::scoped(Lineage::new_copy(Program::lineage(program.arrow()))).0
+                    )
                 );
                 let mut attempt: i32 = 0;
                 'outer: while attempt < (*Self::config(this)).verify_attempts && !Self::stopping(this) {
                     'next: {
-                        rt::object!(execution = Execution::construct());
-                        if !Self::execute(this, Program::source(candidate.arrow()), execution, 0) {
+                        rt::scoped!(Execution, execution = Execution::new());
+                        if !Self::execute(this, Program::source(candidate.arrow()), &raw mut execution, 0) {
                             break 'outer;
                         }
                         AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
-                        if !Execution::succeeded(execution) {
+                        if !Execution::succeeded(&raw const execution) {
                             break 'outer;
                         }
                         if !CoverageMap::all_edges_set(
@@ -2943,7 +2345,7 @@ impl Worker {
                             Program::node_count(program.arrow()).wrapping_sub(Program::node_count(candidate.arrow())),
                         );
                         <shared_ptr<Program>>::assign(&raw mut program, candidate); // a copy: `candidate` is reported below if rejected
-                        exec_time_us = (*execution).exec_time_us;
+                        exec_time_us = execution.exec_time_us;
                         edges_hit = CoverageMap::count_current_edges(ScriptRunner::coverage((*this).runner.arrow()));
                         minimized = true;
                         break 'outer;
@@ -2952,24 +2354,16 @@ impl Worker {
                 }
                 if !minimized {
                     AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).minimizer_rejected.base, 0);
-                    rt::object!(why = JsonObject::construct());
-                    JsonObject::add_i32(
-                        why,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"tests".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                        minimization.tests,
-                    );
+                    rt::scoped!(JsonObject, why = JsonObject::new());
+                    JsonObject::add_i32(&raw mut why, string_view::of(c"tests"), minimization.tests);
                     Self::capture(
                         this,
                         Stage::Minimize,
                         CaptureTrigger::Rejected,
-                        <basic_string<i8>>::to_string_view(&raw const (*Program::lineage(program.arrow())).origin),
+                        string::to_string_view(&raw const (*Program::lineage(program.arrow())).origin),
                         program.get(),
                         Program::source(candidate.arrow()),
-                        why,
+                        &raw const why,
                     );
                 }
             }
@@ -2980,128 +2374,76 @@ impl Worker {
             if minimized {
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*minimize_stage).successes.base, 0);
             }
-            if (*FuzzConfig::stage_const(Self::config(this), Stage::Minimize)).events {
-                rt::object!(event = JsonObject::construct());
+            if (*FuzzConfig::stage(Self::config(this), Stage::Minimize)).events {
+                rt::scoped!(JsonObject, event = JsonObject::new());
                 JsonObject::add(
                     JsonObject::add_i32(
-                        JsonObject::add_str(
-                            event,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"event".as_ptr(),
-                                __size: 5,
-                                _of: std::marker::PhantomData,
-                            },
-                            c"minimize".as_ptr(),
-                        ),
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"worker".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
+                        JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"minimize".as_ptr()),
+                        string_view::of(c"worker"),
                         (*this).id,
                     ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"origin".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view(&raw const (*Program::lineage(program.arrow())).origin),
+                    string_view::of(c"origin"),
+                    string::to_string_view(&raw const (*Program::lineage(program.arrow())).origin),
                 );
                 JsonObject::add_i32(
-                    JsonObject::add_i32(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"tests".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                        minimization.tests,
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"accepted".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    JsonObject::add_i32(&raw mut event, string_view::of(c"tests"), minimization.tests),
+                    string_view::of(c"accepted"),
                     minimization.accepted,
                 );
+                JsonObject::add_usize(&raw mut event, string_view::of(c"nodes_before"), nodes_before);
                 JsonObject::add_usize(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"nodes_before".as_ptr(),
-                        __size: 12,
-                        _of: std::marker::PhantomData,
-                    },
-                    nodes_before,
-                );
-                JsonObject::add_usize(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"nodes_after".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
+                    &raw mut event,
+                    string_view::of(c"nodes_after"),
                     Program::node_count(program.arrow()),
                 );
                 JsonObject::add_f64(
-                    JsonObject::add_bool(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"minimized".as_ptr(),
-                            __size: 9,
-                            _of: std::marker::PhantomData,
-                        },
-                        minimized,
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"time_ms".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    JsonObject::add_bool(&raw mut event, string_view::of(c"minimized"), minimized),
+                    string_view::of(c"time_ms"),
                     minimization.time_us as f64 / 1000.0,
                 );
-                Fuzzer::log_event((*this).fuzzer, event);
+                Fuzzer::log_event((*this).fuzzer, &raw const event);
             }
         }
         // 3. Publish.
         let publish_time = Stopwatch::new();
         let publish_stage = Self::stage(this, Stage::Publish);
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*publish_stage).invocations.base, 0);
-        VectorU32Allocator::assign_x(&raw mut (*program.arrow()).edges, &raw const edges);
+        vector::<u32, allocator<u32>>::assign_x(&raw mut (*program.arrow()).edges, &raw const edges);
         (*program.arrow()).edges_hit = edges_hit;
         (*program.arrow()).exec_time_us = exec_time_us;
         if Corpus::wants_hit_edges(Fuzzer::corpus((*this).fuzzer)) && !Self::stopping(this) {
             // Every edge the final program reaches in two runs (Fuzzilli's
             // RarityCorpus does the same two executions).
-            rt::scoped!(VectorU32Allocator, hit = VectorU32Allocator::new());
+            rt::scoped!(vector<u32, allocator<u32>>, hit = vector::<u32, allocator<u32>>::new());
             for run in 0..2i32 {
-                rt::object!(execution = Execution::construct());
-                if !Self::execute(this, Program::source(program.arrow()), execution, 0)
-                    || !Execution::succeeded(execution)
+                rt::scoped!(Execution, execution = Execution::new());
+                if !Self::execute(this, Program::source(program.arrow()), &raw mut execution, 0)
+                    || !Execution::succeeded(&raw const execution)
                 {
-                    VectorU32Allocator::clear(&raw mut hit);
+                    vector::<u32, allocator<u32>>::clear(&raw mut hit);
                     break;
                 }
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
-                rt::object!(
-                    VectorU32Allocator,
-                    current = CoverageMap::current_edges(ScriptRunner::coverage((*this).runner.arrow()))
+                rt::object!(vector<u32, allocator<u32>>, current = CoverageMap::current_edges(ScriptRunner::coverage((*this).runner.arrow())));
+                sort_wrap_iter::<u32>(
+                    vector::<u32, allocator<u32>>::begin_mut(current),
+                    vector::<u32, allocator<u32>>::end_mut(current),
                 );
-                sort_ptr___wrap_iter::<u32>(VectorU32Allocator::begin(current), VectorU32Allocator::end(current));
                 if run == 0 {
-                    VectorU32Allocator::swap(&raw mut hit, current);
+                    vector::<u32, allocator<u32>>::swap(&raw mut hit, current);
                     continue;
                 }
-                rt::scoped!(VectorU32Allocator, both = VectorU32Allocator::new());
+                rt::scoped!(vector<u32, allocator<u32>>, both = vector::<u32, allocator<u32>>::new());
                 set_intersection::<__wrap_iter<*mut u32>, u32>(
-                    VectorU32Allocator::begin(&raw mut hit),
-                    VectorU32Allocator::end(&raw mut hit),
-                    VectorU32Allocator::begin(current),
-                    VectorU32Allocator::end(current),
-                    back_inserter::<VectorU32Allocator>(&raw mut both),
+                    vector::<u32, allocator<u32>>::begin_mut(&raw mut hit),
+                    vector::<u32, allocator<u32>>::end_mut(&raw mut hit),
+                    vector::<u32, allocator<u32>>::begin_mut(current),
+                    vector::<u32, allocator<u32>>::end_mut(current),
+                    back_inserter::<vector<u32, allocator<u32>>>(&raw mut both),
                 );
-                VectorU32Allocator::swap(&raw mut hit, &raw mut both);
+                vector::<u32, allocator<u32>>::swap(&raw mut hit, &raw mut both);
             }
-            VectorU32Allocator::assign_move(&raw mut (*program.arrow()).hit_edges, &raw mut hit);
+            vector::<u32, allocator<u32>>::assign_move(&raw mut (*program.arrow()).hit_edges, &raw mut hit);
         }
         let mut added = Corpus::add(Fuzzer::corpus((*this).fuzzer), <shared_ptr<Program>>::new_copy(program));
         let _added = rt::guard(&raw mut added);
@@ -3112,16 +2454,16 @@ impl Worker {
         );
         if !mutator.is_null() {
             AtomicBaseTrue::<usize>::post_inc(
-                &raw mut (*Component::stats(mutator as *mut Component)).interesting.base,
+                &raw mut (*Component::stats_mut(mutator as *mut Component)).interesting.base,
                 0,
             );
             AtomicBaseTrue::<usize>::add_assign(
-                &raw mut (*Component::stats(mutator as *mut Component)).new_edges.base,
-                VectorU32Allocator::size(&raw const (*added.arrow()).edges),
+                &raw mut (*Component::stats_mut(mutator as *mut Component)).new_edges.base,
+                vector::<u32, allocator<u32>>::size(&raw const (*added.arrow()).edges),
             );
             let a = Self::target_features(&raw const (*added.arrow()).edges);
             AtomicBaseTrue::<usize>::add_assign(
-                &raw mut (*Component::stats(mutator as *mut Component)).new_targets.base,
+                &raw mut (*Component::stats_mut(mutator as *mut Component)).new_targets.base,
                 a,
             );
         }
@@ -3133,135 +2475,59 @@ impl Worker {
             &raw mut (*publish_stage).time_us.base,
             Stopwatch::elapsed_us(&raw const publish_time),
         );
-        rt::object!(event = JsonObject::construct());
+        rt::scoped!(JsonObject, event = JsonObject::new());
         JsonObject::add_u32(
-            JsonObject::add_str(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"event".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                c"corpus_add".as_ptr(),
-            ),
-            basic_string_view::<i8, CharTraitsI8> { __data: c"id".as_ptr(), __size: 2, _of: std::marker::PhantomData },
+            JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"corpus_add".as_ptr()),
+            string_view::of(c"id"),
             (*added.arrow()).id,
         );
         JsonObject::add_u32(
             JsonObject::add_usize(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"edges".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                VectorU32Allocator::size(&raw const edges),
+                &raw mut event,
+                string_view::of(c"edges"),
+                vector::<u32, allocator<u32>>::size(&raw const edges),
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"edges_hit".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"edges_hit"),
             edges_hit,
         );
         JsonObject::add(
             JsonObject::add(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"origin".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(&raw const (*Program::lineage(added.arrow())).origin),
+                &raw mut event,
+                string_view::of(c"origin"),
+                string::to_string_view(&raw const (*Program::lineage(added.arrow())).origin),
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"detail".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            <basic_string<i8>>::to_string_view(&raw const (*Program::lineage(added.arrow())).detail),
+            string_view::of(c"detail"),
+            string::to_string_view(&raw const (*Program::lineage(added.arrow())).detail),
         );
         JsonObject::add_i32(
             JsonObject::add_u32(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"parent".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
+                &raw mut event,
+                string_view::of(c"parent"),
                 (*Program::lineage(added.arrow())).parent_id,
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"chain".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"chain"),
             (*Program::lineage(added.arrow())).chain,
         );
         JsonObject::add_i32(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"generation".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            },
+            &raw mut event,
+            string_view::of(c"generation"),
             (*Program::lineage(added.arrow())).generation,
         );
+        JsonObject::add_usize(&raw mut event, string_view::of(c"nodes"), Program::node_count(added.arrow()));
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"nodes".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-            Program::node_count(added.arrow()),
-        );
-        JsonObject::add_usize(
-            JsonObject::add_i32(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"reruns".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                reruns,
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"dropped_edges".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add_i32(&raw mut event, string_view::of(c"reruns"), reruns),
+            string_view::of(c"dropped_edges"),
             dropped,
         );
-        JsonObject::add_f64(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"exec_time_ms".as_ptr(),
-                __size: 12,
-                _of: std::marker::PhantomData,
-            },
-            exec_time_us as f64 / 1000.0,
-        );
-        JsonObject::add_i32(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"worker".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            (*this).id,
-        );
+        JsonObject::add_f64(&raw mut event, string_view::of(c"exec_time_ms"), exec_time_us as f64 / 1000.0);
+        JsonObject::add_i32(&raw mut event, string_view::of(c"worker"), (*this).id);
         if (*Self::config(this)).randomize_d8_flags {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 JsonObject::add(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"d8_random_args".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view({
+                    &raw mut event,
+                    string_view::of(c"d8_random_args"),
+                    string::to_string_view({
                         Self::random_args_text(t.p(), this);
                         t.live()
                     }),
@@ -3270,150 +2536,73 @@ impl Worker {
         }
         if minimize {
             JsonObject::add_i32(
-                JsonObject::add_bool(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"minimized".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    minimized,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"min_tests".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_bool(&raw mut event, string_view::of(c"minimized"), minimized),
+                string_view::of(c"min_tests"),
                 minimization.tests,
             );
-            JsonObject::add_usize(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"min_nodes_before".as_ptr(),
-                    __size: 16,
-                    _of: std::marker::PhantomData,
-                },
-                minimization.nodes_before,
-            );
-            JsonObject::add_usize(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"min_nodes_after".as_ptr(),
-                    __size: 15,
-                    _of: std::marker::PhantomData,
-                },
-                minimization.nodes_after,
-            );
-            JsonObject::add_f64(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"min_time_ms".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
-                minimization.time_us as f64 / 1000.0,
-            );
+            JsonObject::add_usize(&raw mut event, string_view::of(c"min_nodes_before"), minimization.nodes_before);
+            JsonObject::add_usize(&raw mut event, string_view::of(c"min_nodes_after"), minimization.nodes_after);
+            JsonObject::add_f64(&raw mut event, string_view::of(c"min_time_ms"), minimization.time_us as f64 / 1000.0);
         }
-        JsonObject::add_f64(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"coverage".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
-            SharedCoverage::coverage_fraction(shared),
-        );
-        Fuzzer::log_event((*this).fuzzer, event);
+        JsonObject::add_f64(&raw mut event, string_view::of(c"coverage"), SharedCoverage::coverage_fraction(shared));
+        Fuzzer::log_event((*this).fuzzer, &raw const event);
         core::mem::forget(_added);
         added
     }
 }
 
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WorkerCommitClosure_2 {
-    pub shared: *mut SharedCoverage,
-    pub this_: *mut Worker,
-    pub release: *mut VectorU32Allocator,
-}
-
-#[cfg(feature = "redline")]
-impl WorkerCommitClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, dropped: *const VectorU32Allocator) {
-        for edge in rt::values(VectorU32Allocator::begin_const(dropped).__i, VectorU32Allocator::end_const(dropped).__i)
-        {
-            if !SharedCoverage::record_flaky((*this).shared, edge, (*Worker::config((*this).this_)).flaky_threshold) {
-                VectorU32Allocator::push_back((*this).release, edge);
-            }
-        }
-    }
-}
-
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WorkerCommitClosure {
+pub struct CommitClosure {
     pub this_: *mut Worker,
     pub probe_timeout_us: *const usize,
     pub minimize_stage: *mut StageStats,
     pub program: *mut shared_ptr<Program>,
-    pub property: *const VectorU32Allocator,
+    pub property: *const vector<u32, allocator<u32>>,
 }
 
-#[cfg(feature = "redline")]
-impl WorkerCommitClosure {
+impl CommitClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const basic_string<i8>) -> bool {
+    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
         if Worker::stopping((*this).this_) {
             return false;
         }
-        rt::object!(execution = Execution::construct());
-        if !Worker::execute((*this).this_, candidate, execution, *(*this).probe_timeout_us) {
+        rt::scoped!(Execution, execution = Execution::new());
+        if !Worker::execute((*this).this_, candidate, &raw mut execution, *(*this).probe_timeout_us) {
             return false;
         }
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*(*this).minimize_stage).executions.base, 0);
         AtomicBaseTrue::<usize>::add_assign(
             &raw mut (*(*this).minimize_stage).exec_time_us.base,
-            (*execution).exec_time_us,
+            execution.exec_time_us,
         );
-        if matches!((*execution).outcome, Outcome::TimedOut) {
+        if matches!(execution.outcome, Outcome::TimedOut) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*(*this).minimize_stage).timeouts.base, 0);
-            {
-                rt::temp!(t, JsonObject);
-                Worker::capture(
-                    (*this).this_,
-                    Stage::Minimize,
-                    CaptureTrigger::Timeout,
-                    <basic_string<i8>>::to_string_view(
-                        &raw const (*Program::lineage((*(*this).program).arrow())).origin,
-                    ),
-                    (*(*this).program).get(),
-                    candidate,
-                    {
-                        JsonObject::construct(t.p());
-                        t.live()
-                    },
-                );
-            }
+            Worker::capture(
+                (*this).this_,
+                Stage::Minimize,
+                CaptureTrigger::Timeout,
+                string::to_string_view(&raw const (*Program::lineage((*(*this).program).arrow())).origin),
+                (*(*this).program).get(),
+                candidate,
+                &rt::scoped(JsonObject::new()).0,
+            );
         }
-        if Execution::crashed(execution) {
+        if Execution::crashed(&raw const execution) {
             Worker::harvest_crash(
                 (*this).this_,
                 candidate,
-                execution,
+                &raw const execution,
                 Program::lineage((*(*this).program).arrow()),
                 c"minimizer probe".as_ptr(),
             );
             return false;
         }
-        Execution::succeeded(execution)
+        Execution::succeeded(&raw const execution)
             && CoverageMap::all_edges_set(ScriptRunner::coverage((*(*this).this_).runner.arrow()), (*this).property)
     }
 }
 
-#[cfg(feature = "redline")]
 impl Worker {
     // --- crashes ----------------------------------------------------------
 
@@ -3424,21 +2613,23 @@ impl Worker {
     #[inline]
     pub unsafe fn replay_crash(
         this: *mut Self,
-        history: *const VectorStringAllocator,
+        history: *const vector<string, allocator<string>>,
         count: usize,
-        source: *const basic_string<i8>,
+        source: *const string,
         execution: *mut Execution,
     ) -> bool {
         ReprlChild::kill(ScriptRunner::child((*this).runner.arrow()));
-        let mut i = VectorStringAllocator::size(history).wrapping_sub(count);
-        while i < VectorStringAllocator::size(history) {
+        let mut i = vector::<string, allocator<string>>::size(history).wrapping_sub(count);
+        while i < vector::<string, allocator<string>>::size(history) {
             {
-                rt::object!(e = Execution::construct());
-                if Self::stopping(this) || !Self::execute(this, VectorStringAllocator::index_const(history, i), e, 0) {
+                rt::scoped!(Execution, e = Execution::new());
+                if Self::stopping(this)
+                    || !Self::execute(this, vector::<string, allocator<string>>::index(history, i), &raw mut e, 0)
+                {
                     return false;
                 }
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).crash_replay_executions.base, 0);
-                if Execution::crashed(e) || Execution::timed_out(e) {
+                if Execution::crashed(&raw const e) || Execution::timed_out(&raw const e) {
                     return false;
                 }
             }
@@ -3453,11 +2644,11 @@ impl Worker {
 
     /// The path of the files of a saved crash, without the extension.
     #[inline]
-    pub unsafe fn crash_base(ret: *mut basic_string<i8>, this: *const Self, signal: i32, hash: usize) {
+    pub unsafe fn crash_base(ret: *mut string, this: *const Self, signal: i32, hash: usize) {
         string_printf(
             ret,
             c"%s/crashes/crash_sig%d_%016llx".as_ptr(),
-            rt::va!(<basic_string<i8>>::c_str(&raw const (*Self::config(this)).out_dir), signal, hash as u64),
+            rt::va!(string::c_str(&raw const (*Self::config(this)).out_dir), signal, hash as u64),
         );
     }
 
@@ -3467,11 +2658,11 @@ impl Worker {
         TargetOptions::construct_copy(ret, &raw const (*Self::config(this)).target);
         let _target = rt::guard(ret);
         {
-            rt::temp!(t, VectorStringAllocator);
+            rt::temp!(t, vector<string, allocator<string>>);
             ReprlChild::current_args(t.p(), ScriptRunner::child((*this).runner.arrow()));
-            VectorStringAllocator::assign_move_move(&raw mut (*ret).args, t.live());
+            vector::<string, allocator<string>>::assign_move_move(&raw mut (*ret).args, t.live());
         }
-        <function<*mut VectorStringAllocator>>::assign_mutrtcvoid(
+        <function<*mut vector<string, allocator<string>>>>::assign_mutrtcvoid(
             &raw mut (*ret).random_args,
             std::ptr::null_mut::<rt::c_void>(),
         );
@@ -3480,27 +2671,28 @@ impl Worker {
 
     /// The random flags of the current target, separated by spaces.
     #[inline]
-    pub unsafe fn random_args_text(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct(ret);
+    pub unsafe fn random_args_text(ret: *mut string, this: *const Self) {
+        *ret = string::new();
         let _text = rt::guard(ret);
         let range = ReprlChild::random_args(ScriptRunner::child((*this).runner.arrow()));
-        for arg in rt::each(VectorStringAllocator::begin_const(range).__i, VectorStringAllocator::end_const(range).__i)
-        {
+        for arg in rt::each(
+            vector::<string, allocator<string>>::begin(range).__i,
+            vector::<string, allocator<string>>::end(range).__i,
+        ) {
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str(t.p(), if <basic_string<i8>>::empty(ret) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() }, arg);
-                <basic_string<i8>>::add_assign(ret, t.live());
+                rt::temp!(t, string);
+                add_str_copy(t.p(), if string::empty(ret) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() }, arg);
+                string::add_assign(ret, t.live());
             }
         }
         core::mem::forget(_text);
     }
 }
 
-#[cfg(feature = "redline")]
 impl CrashInfo {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        CrashSignature::construct(&raw mut (*this).signature);
+        (*this).signature = CrashSignature::new();
         (*this).child_age = 0;
         (*this).reruns = 0;
         (*this).reproduced = 0;
@@ -3513,45 +2705,40 @@ impl CrashInfo {
         (*this).minimized = false;
         (*this).minimization = MinimizationResult::new();
         (*this).amplify_ran = false;
-        AmplifyResult::construct(&raw mut (*this).amplify);
-        <basic_string<i8>>::construct(&raw mut (*this).bundle_path);
-        <basic_string<i8>>::construct(&raw mut (*this).bundle_note);
+        (*this).amplify = AmplifyResult::new();
+        (*this).bundle_path = string::new();
+        (*this).bundle_note = string::new();
         (*this).bundle_runs = 0;
         (*this).bundle_hits = 0;
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).bundle_note);
-        <basic_string<i8>>::destroy(&raw mut (*this).bundle_path);
+        string::destroy(&raw mut (*this).bundle_note);
+        string::destroy(&raw mut (*this).bundle_path);
         AmplifyResult::destroy(&raw mut (*this).amplify);
         CrashSignature::destroy(&raw mut (*this).signature);
     }
 }
 
-#[cfg(feature = "redline")]
 impl Worker {
     /// The amplify lines of the crash report (read by the uploader).
     /// `amplified_program` names the file of the changed program, if any.
     #[inline]
-    pub unsafe fn amplify_report_lines(
-        ret: *mut basic_string<i8>,
-        info: *const CrashInfo,
-        amplified_program: *const basic_string<i8>,
-    ) {
+    pub unsafe fn amplify_report_lines(ret: *mut string, info: *const CrashInfo, amplified_program: *const string) {
         if !(*info).amplify_ran {
-            <basic_string<i8>>::construct_with_s(ret, c"amplified: skipped\n".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"amplified: skipped\n".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            string_printf(ret, c"amplified: %s\namplified_args: %s\namplified_rate: %d/%d\namplify_processes: %d\namplify_time_sec: %.0f\namplify_note: %s\n%s".as_ptr(), rt::va!(if (*info).amplify.amplified { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*info).amplify.amplified { <basic_string<i8>>::c_str(&raw const (*info).amplify.args) } else { rt::EMPTY.as_ptr() }, (*info).amplify.hits, (*info).amplify.processes, (*info).amplify.total_processes, (*info).amplify.time_sec, <basic_string<i8>>::c_str(&raw const (*info).amplify.note), if <basic_string<i8>>::empty(amplified_program) { rt::EMPTY.as_ptr() } else {
-                add_move_str(t_2.p(), {
-                    add_str(t.p(), c"amplified_program: ".as_ptr(), amplified_program);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            string_printf(ret, c"amplified: %s\namplified_args: %s\namplified_rate: %d/%d\namplify_processes: %d\namplify_time_sec: %.0f\namplify_note: %s\n%s".as_ptr(), rt::va!(if (*info).amplify.amplified { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*info).amplify.amplified { string::c_str(&raw const (*info).amplify.args) } else { rt::EMPTY.as_ptr() }, (*info).amplify.hits, (*info).amplify.processes, (*info).amplify.total_processes, (*info).amplify.time_sec, string::c_str(&raw const (*info).amplify.note), if string::empty(amplified_program) { rt::EMPTY.as_ptr() } else {
+                add_str_string(t_2.p(), {
+                    add_str_copy(t.p(), c"amplified_program: ".as_ptr(), amplified_program);
                     t.live()
                 }, c"\n".as_ptr());
-                <basic_string<i8>>::c_str(t_2.live())
+                string::c_str(t_2.live())
             }));
         }
     }
@@ -3560,32 +2747,32 @@ impl Worker {
     /// `bundle_rate` gives the plain d8 runs of NAME.bundle.js that crashed
     /// with the same signature.
     #[inline]
-    pub unsafe fn bundle_report_lines(ret: *mut basic_string<i8>, info: *const CrashInfo) {
+    pub unsafe fn bundle_report_lines(ret: *mut string, info: *const CrashInfo) {
         if !(*info).state_dependent {
-            <basic_string<i8>>::construct_with_s(ret, c"bundle: skipped\n".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"bundle: skipped\n".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        if <basic_string<i8>>::empty(&raw const (*info).bundle_path) {
+        if string::empty(&raw const (*info).bundle_path) {
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str(t.p(), c"bundle: no\nbundle_note: ".as_ptr(), &raw const (*info).bundle_note);
-                add_move_str(ret, t.live(), c"\n".as_ptr());
+                rt::temp!(t, string);
+                add_str_copy(t.p(), c"bundle: no\nbundle_note: ".as_ptr(), &raw const (*info).bundle_note);
+                add_str_string(ret, t.live(), c"\n".as_ptr());
             }
             return;
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             string_printf(
                 ret,
                 c"bundle: %s\nbundle_rate: %d/%d\nbundle_note: %s\n".as_ptr(),
                 rt::va!(
-                    <basic_string<i8>>::c_str({
+                    string::c_str({
                         base_name(t.p(), &raw const (*info).bundle_path);
                         t.live()
                     }),
                     (*info).bundle_hits,
                     (*info).bundle_runs,
-                    <basic_string<i8>>::c_str(&raw const (*info).bundle_note)
+                    string::c_str(&raw const (*info).bundle_note)
                 ),
             );
         }
@@ -3604,97 +2791,94 @@ impl Worker {
     #[inline]
     pub unsafe fn write_reprl_bundle(
         this: *mut Self,
-        history: *const VectorStringAllocator,
-        source: *const basic_string<i8>,
-        base: *const basic_string<i8>,
+        history: *const vector<string, allocator<string>>,
+        source: *const string,
+        base: *const string,
         info: *mut CrashInfo,
     ) {
-        rt::scoped!(VectorStringAllocator, scripts = VectorStringAllocator::new());
-        VectorStringAllocator::reserve(&raw mut scripts, VectorStringAllocator::size(history).wrapping_add(1));
-        for program in
-            rt::each(VectorStringAllocator::begin_const(history).__i, VectorStringAllocator::end_const(history).__i)
-        {
+        rt::scoped!(vector<string, allocator<string>>, scripts = vector::<string, allocator<string>>::new());
+        vector::<string, allocator<string>>::reserve(
+            &raw mut scripts,
+            vector::<string, allocator<string>>::size(history).wrapping_add(1),
+        );
+        for program in rt::each(
+            vector::<string, allocator<string>>::begin(history).__i,
+            vector::<string, allocator<string>>::end(history).__i,
+        ) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 Self::script_for(t.p(), this, program);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut scripts, t.live());
+                vector::<string, allocator<string>>::push_back(&raw mut scripts, t.live());
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             Self::script_for(t.p(), this, source);
-            VectorStringAllocator::push_back_move_string_basic_string(&raw mut scripts, t.live());
+            vector::<string, allocator<string>>::push_back(&raw mut scripts, t.live());
         }
         rt::object!(TargetOptions, target = Self::current_target(this));
-        let mut path = rt::room!(basic_string<i8>);
-        add_str_string(&raw mut path, base, c".bundle.js".as_ptr());
+        let mut path = rt::room!(string);
+        add_copy_copy_str(&raw mut path, base, c".bundle.js".as_ptr());
         let _path = rt::guard(&raw mut path);
-        rt::object!(
-            basic_string<i8>,
-            signature = <basic_string<i8>>::construct_copy(&raw const (*info).signature.text)
-        );
+        rt::scoped!(string, signature = string::new_copy(&raw const (*info).signature.text));
         replace(
-            <basic_string<i8>>::begin(signature),
-            <basic_string<i8>>::end(signature),
+            string::begin_mut(&raw mut signature),
+            string::end_mut(&raw mut signature),
             &(b'\n' as i8),
             &(b' ' as i8),
         );
-        rt::local!(header, basic_string<i8>);
+        rt::local!(header, string);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            string_printf(header, c"// redline state-dependent crash: %zu program(s), then the crash program\n// signature: %s\n// run: %s --bundle-reprl %s\n".as_ptr(), rt::va!(VectorStringAllocator::size(history), <basic_string<i8>>::c_str(signature), <basic_string<i8>>::c_str({
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            string_printf(header, c"// redline state-dependent crash: %zu program(s), then the crash program\n// signature: %s\n// run: %s --bundle-reprl %s\n".as_ptr(), rt::va!(vector::<string, allocator<string>>::size(history), string::c_str(&raw const signature), string::c_str({
                 TargetOptions::command_line(t.p(), target);
                 t.live()
-            }), <basic_string<i8>>::c_str({
+            }), string::c_str({
                 base_name(t_2.p(), &raw const path);
                 t_2.live()
             })));
         }
         let _header = rt::guard(header);
-        rt::object!(basic_string<i8>, bundle = <basic_string<i8>>::construct());
-        if !make_reprl_bundle(header, &raw const scripts, bundle) {
-            <basic_string<i8>>::assign_str_2(
-                &raw mut (*info).bundle_note,
-                c"a program contains the bundle marker".as_ptr(),
-            );
+        rt::scoped!(string, bundle = string::new());
+        if !make_reprl_bundle(header, &raw const scripts, &raw mut bundle) {
+            string::assign_str_2(&raw mut (*info).bundle_note, c"a program contains the bundle marker".as_ptr());
             return;
         }
-        rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
-        if !write_string_to_file(&raw const path, <basic_string<i8>>::to_string_view(bundle), error) {
-            <basic_string<i8>>::assign_str_str_2(&raw mut (*info).bundle_note, error);
+        rt::scoped!(string, error = string::new());
+        if !write_string_to_file(&raw const path, string::to_string_view(&raw const bundle), &raw mut error) {
+            string::assign_str_str_2(&raw mut (*info).bundle_note, &raw const error);
             return;
         }
-        <basic_string<i8>>::assign_str_str_2(&raw mut (*info).bundle_path, &raw const path);
-        rt::object!(args = VectorStringAllocator::construct_copy_string(&raw const (*target).args));
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"--bundle-reprl".as_ptr(), rt::zeroed!(allocator<i8>));
-            VectorStringAllocator::push_back_move_string_basic_string(args, t.live());
-        }
-        VectorStringAllocator::push_back_string_basic_string_2(args, &raw const path);
-        rt::object!(VectorStringPairAllocatorString, env = TargetOptions::plain_environment(target));
+        string::assign_str_str_2(&raw mut (*info).bundle_path, &raw const path);
+        rt::scoped!(vector<string, allocator<string>>, args = vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*target).args));
+        vector::<string, allocator<string>>::push_back(
+            &raw mut args,
+            &mut rt::scoped(string::with_s(c"--bundle-reprl".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
+        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut args, &raw const path);
+        rt::object!(VectorStringPairString, env = TargetOptions::plain_environment(target));
         let timeout_us = (*Self::config(this))
             .target
             .timeout_us
-            .wrapping_mul(VectorStringAllocator::size(&raw const scripts))
+            .wrapping_mul(vector::<string, allocator<string>>::size(&raw const scripts))
             .wrapping_add(Self::BUNDLE_STARTUP_US);
         let budget_us: usize = rt::f64_to_usize((*Self::config(this)).crash_history_budget_sec * 1e6);
         let clock = Stopwatch::new();
         while (*info).bundle_runs < (*Self::config(this)).crash_bundle_runs && !Self::stopping(this) {
             if Stopwatch::elapsed_us(&raw const clock) > budget_us {
-                <basic_string<i8>>::assign_str_2(&raw mut (*info).bundle_note, c"time budget used up".as_ptr());
+                string::assign_str_2(&raw mut (*info).bundle_note, c"time budget used up".as_ptr());
                 break;
             }
             rt::object!(
                 ProcessResult,
-                run = run_process(&raw const (*target).executable, args, env, timeout_us, 256 * 1024)
+                run = run_process(&raw const (*target).executable, &raw const args, env, timeout_us, 256 * 1024)
             );
             if !(*run).started {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    add_str(t.p(), c"cannot start d8: ".as_ptr(), &raw const (*run).error);
-                    <basic_string<i8>>::assign_move(&raw mut (*info).bundle_note, t.live());
+                    rt::temp!(t, string);
+                    add_str_copy(t.p(), c"cannot start d8: ".as_ptr(), &raw const (*run).error);
+                    string::assign_move(&raw mut (*info).bundle_note, t.live());
                 }
                 break;
             }
@@ -3739,34 +2923,35 @@ impl Worker {
     /// `*fragile_only` is true, and the budget is small.
     #[inline]
     pub unsafe fn minimization_property(
-        ret: *mut VectorU32Allocator,
+        ret: *mut vector<u32, allocator<u32>>,
         this: *const Self,
-        edges: *const VectorU32Allocator,
+        edges: *const vector<u32, allocator<u32>>,
         fragile_only: *mut bool,
     ) {
         *fragile_only = false;
         let weights = (*(*this).fuzzer).feature_weights.get() as *const FeatureWeights;
         let coverage = ScriptRunner::coverage((*this).runner.arrow()) as *const CoverageMap;
         if !(*Self::config(this)).minimize_code_edges {
-            VectorU32Allocator::construct_copy(ret, edges);
+            *ret = vector::<u32, allocator<u32>>::new_copy(edges);
             return;
         }
-        rt::scoped!(VectorU32Allocator, robust = VectorU32Allocator::new());
-        for feature in rt::values(VectorU32Allocator::begin_const(edges).__i, VectorU32Allocator::end_const(edges).__i)
+        rt::scoped!(vector<u32, allocator<u32>>, robust = vector::<u32, allocator<u32>>::new());
+        for feature in
+            rt::values(vector::<u32, allocator<u32>>::begin(edges).__i, vector::<u32, allocator<u32>>::end(edges).__i)
         {
             let kind = CoverageMap::kind_of(coverage, feature);
             if matches!(kind, FeatureKind::Code | FeatureKind::Builtins)
                 || (!weights.is_null() && FeatureWeights::is_target(weights, feature))
             {
-                VectorU32Allocator::push_back(&raw mut robust, feature);
+                vector::<u32, allocator<u32>>::push_back_copy(&raw mut robust, feature);
             }
         }
-        if VectorU32Allocator::empty(&raw const robust) {
+        if vector::<u32, allocator<u32>>::empty(&raw const robust) {
             *fragile_only = true;
-            VectorU32Allocator::construct_copy(ret, edges);
+            *ret = vector::<u32, allocator<u32>>::new_copy(edges);
             return;
         }
-        *ret = VectorU32Allocator::new_move(&raw mut robust);
+        *ret = vector::<u32, allocator<u32>>::new_move(&raw mut robust);
     }
 
     /// With --harvest-crashes, a crash of a minimizer probe or of a
@@ -3776,7 +2961,7 @@ impl Worker {
     #[inline]
     pub unsafe fn harvest_crash(
         this: *mut Self,
-        source: *const basic_string<i8>,
+        source: *const string,
         execution: *const Execution,
         parent: *const Lineage,
         detail: *const i8,
@@ -3784,34 +2969,28 @@ impl Worker {
         if !(*Self::config(this)).harvest_crashes {
             return;
         }
-        rt::object!(lineage = Lineage::construct_copy(parent));
-        <basic_string<i8>>::assign_str_2(&raw mut (*lineage).detail, detail);
-        rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
+        rt::scoped!(Lineage, lineage = Lineage::new_copy(parent));
+        string::assign_str_2(&raw mut lineage.detail, detail);
+        rt::scoped!(string, error = string::new());
         rt::scoped!(
             shared_ptr<Program>,
-            program = {
-                rt::temp!(t, Lineage);
-                Program::parse(
-                    <basic_string<i8>>::to_string_view(source),
-                    {
-                        Lineage::construct_copy(t.p(), lineage);
-                        t.live()
-                    },
-                    error,
-                )
-            }
+            program = Program::parse(
+                string::to_string_view(source),
+                &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
+                &raw mut error
+            )
         );
         if eq_x::<Program>(program, std::ptr::null_mut::<rt::c_void>()) {
             return;
         }
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).harvested_crashes.base, 0);
-        Self::process_crash(this, source, program.deref(), execution, lineage);
+        Self::process_crash(this, source, program.deref(), execution, &raw const lineage);
     }
 
     #[inline]
     pub unsafe fn process_crash(
         this: *mut Self,
-        source: *const basic_string<i8>,
+        source: *const string,
         program: *const Program,
         execution: *const Execution,
         lineage: *const Lineage,
@@ -3822,14 +3001,14 @@ impl Worker {
             shared,
             CoverageMap::bitmap(ScriptRunner::coverage((*this).runner.arrow())),
         );
-        let hash = Program::hash_source(<basic_string<i8>>::to_string_view(source));
+        let hash = Program::hash_source(string::to_string_view(source));
         // The crash's edges, for a seed strategy that wants them (taken now:
         // the reruns below overwrite the coverage map).
-        let mut crash_edges = rt::room!(VectorU32Allocator);
+        let mut crash_edges = rt::room!(vector<u32, allocator<u32>>);
         if Corpus::wants_hit_edges(Fuzzer::corpus((*this).fuzzer)) {
             CoverageMap::current_edges(&raw mut crash_edges, ScriptRunner::coverage((*this).runner.arrow()));
         } else {
-            crash_edges = VectorU32Allocator::new();
+            crash_edges = vector::<u32, allocator<u32>>::new();
         }
         let _crash_edges = rt::guard(&raw mut crash_edges);
         rt::object!(info = CrashInfo::construct());
@@ -3842,17 +3021,11 @@ impl Worker {
         // (execute() appended the crasher itself; drop it).
         (*info).child_age =
             ReprlChild::execs_since_spawn(ScriptRunner::child((*this).runner.arrow())).wrapping_sub(1).max(0);
-        rt::object!(
-            VectorStringAllocator,
-            history = VectorStringAllocator::construct_with_first_first_3::<DequeIteratorString_2, DequeIteratorString_2>(
-                deque::<basic_string<i8>>::begin::<21>(&raw mut (*this).history),
-                deque::<basic_string<i8>>::end::<21>(&raw mut (*this).history)
-            )
-        );
-        if !VectorStringAllocator::empty(history) {
-            VectorStringAllocator::pop_back_2(history);
+        rt::scoped!(vector<string, allocator<string>>, history = vector::<string, allocator<string>>::with_first_first_3::<__deque_iterator<string, *mut string, *mut *mut string>, __deque_iterator<string, *mut string, *mut *mut string>>(deque::<string>::begin_mut::<21>(&raw mut (*this).history), deque::<string>::end_mut::<21>(&raw mut (*this).history)));
+        if !vector::<string, allocator<string>>::empty(&raw const history) {
+            vector::<string, allocator<string>>::pop_back_2(&raw mut history);
         }
-        (*info).history_available = VectorStringAllocator::size(history);
+        (*info).history_available = vector::<string, allocator<string>>::size(&raw const history);
         let decision = Fuzzer::register_crash((*this).fuzzer, hash, &raw const (*info).signature);
         if unique {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).unique_crashes.base, 0);
@@ -3866,7 +3039,7 @@ impl Worker {
             rt::va!(
                 (*this).id,
                 decision.signature_count,
-                <basic_string<i8>>::c_str(&raw const (*info).signature.text),
+                string::c_str(&raw const (*info).signature.text),
                 if unique { c"new crash edges".as_ptr() } else { c"known crash edges".as_ptr() },
                 if decision.save { c"saving".as_ptr() } else { c"only counted".as_ptr() }
             ),
@@ -3878,19 +3051,19 @@ impl Worker {
         let mut exec_time_us = (*execution).exec_time_us;
         'outer: while (*info).reruns < (*Self::config(this)).crash_reruns && !Self::stopping(this) {
             'next: {
-                rt::object!(again = Execution::construct());
-                if !Self::execute(this, source, again, 0) {
+                rt::scoped!(Execution, again = Execution::new());
+                if !Self::execute(this, source, &raw mut again, 0) {
                     break 'outer;
                 }
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
-                exec_time_us = exec_time_us.max((*again).exec_time_us);
-                if !Execution::crashed(again) {
+                exec_time_us = exec_time_us.max(again.exec_time_us);
+                if !Execution::crashed(&raw const again) {
                     break 'next;
                 }
                 (*info).reproduced = (*info).reproduced.wrapping_add(1);
                 if {
                     rt::temp!(t, CrashSignature);
-                    CrashSignature::from_execution(t.p(), again);
+                    CrashSignature::from_execution(t.p(), &raw const again);
                     CrashSignature::eq(t.live(), &raw const (*info).signature)
                 } {
                     (*info).same_signature = (*info).same_signature.wrapping_add(1);
@@ -3904,7 +3077,7 @@ impl Worker {
         }
         if CrashInfo::reproducible(info) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).crashes_reproduced.base, 0);
-            if !VectorU32Allocator::empty(&raw const crash_edges) {
+            if !vector::<u32, allocator<u32>>::empty(&raw const crash_edges) {
                 Corpus::record_crash_edges(Fuzzer::corpus((*this).fuzzer), &raw const crash_edges);
             }
         }
@@ -3915,48 +3088,50 @@ impl Worker {
         //    are saved, within the time budget.
         let replay_start_us = monotonic_now_us();
         let replay_budget_us: usize = rt::f64_to_usize((*Self::config(this)).crash_history_budget_sec * 1e6);
-        let over_budget = WorkerProcessCrashClosure_3 {
-            replay_start_us: &raw const replay_start_us,
-            replay_budget_us: &raw const replay_budget_us,
-        };
+        let over_budget = move || monotonic_now_us().wrapping_sub(replay_start_us) > replay_budget_us;
         if !CrashInfo::reproducible(info)
             && decision.save
-            && !VectorStringAllocator::empty(history)
+            && !vector::<string, allocator<string>>::empty(&raw const history)
             && replay_budget_us > 0
             && !Self::stopping(this)
         {
             (*info).replayed = true;
-            let replay_execs_before = AtomicBaseUsize::load(
+            let replay_execs_before = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
                 &raw const (*Self::stats(this)).crash_replay_executions.base.base,
                 MEMORY_ORDER_SEQ_CST,
             );
-            rt::object!(e = Execution::construct());
-            if Self::replay_crash(this, history, VectorStringAllocator::size(history), source, e) {
+            rt::scoped!(Execution, e = Execution::new());
+            if Self::replay_crash(
+                this,
+                &raw const history,
+                vector::<string, allocator<string>>::size(&raw const history),
+                source,
+                &raw mut e,
+            ) {
                 (*info).state_dependent = true;
                 let mut low: usize = 0; // known not to reproduce (fresh target)
-                let mut high = VectorStringAllocator::size(history); // known to reproduce
-                while high.wrapping_sub(low) > 1
-                    && !WorkerProcessCrashClosure_3::call(&raw const over_budget)
-                    && !Self::stopping(this)
-                {
+                let mut high = vector::<string, allocator<string>>::size(&raw const history); // known to reproduce
+                while high.wrapping_sub(low) > 1 && !over_budget() && !Self::stopping(this) {
                     let mid = low.wrapping_add(high.wrapping_sub(low) / 2);
-                    if Self::replay_crash(this, history, mid, source, e) {
+                    if Self::replay_crash(this, &raw const history, mid, source, &raw mut e) {
                         high = mid;
                     } else {
                         low = mid;
                     }
                 }
                 (*info).history_needed = high;
-                VectorStringAllocator::erase_wrap_iter_ptr___wrap_iter(
-                    history,
-                    __wrap_iter::<*const basic_string<i8>>::from_ptr(VectorStringAllocator::begin(history)),
-                    __wrap_iter::<*const basic_string<i8>>::from_ptr(
-                        VectorStringAllocator::end(history).sub(high as isize),
+                vector::<string, allocator<string>>::erase_wrap_iter_ptr___wrap_iter(
+                    &raw mut history,
+                    __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::begin_mut(
+                        &raw mut history,
+                    )),
+                    __wrap_iter::<*const string>::from_ptr(
+                        vector::<string, allocator<string>>::end_mut(&raw mut history).sub(high as isize),
                     ),
                 );
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).crashes_state_dependent.base, 0);
             }
-            (*info).replay_executions = AtomicBaseUsize::load(
+            (*info).replay_executions = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
                 &raw const (*Self::stats(this)).crash_replay_executions.base.base,
                 MEMORY_ORDER_SEQ_CST,
             )
@@ -3967,9 +3142,9 @@ impl Worker {
         //     with --bundle-reprl runs it like the REPRL loop (DESIGN.md 5.8).
         if (*info).state_dependent && !Self::stopping(this) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 Self::crash_base(t.p(), this, (*execution).signal, hash);
-                Self::write_reprl_bundle(this, history, source, t.live(), info);
+                Self::write_reprl_bundle(this, &raw const history, source, t.live(), info);
             }
         }
         // 2b. If it does not reproduce alone: the amplify step searches for a
@@ -3989,22 +3164,19 @@ impl Worker {
                 Self::current_target(t.p(), this);
                 TargetOptions::assign_move(&raw mut (*request).target, t.live());
             }
-            <basic_string<i8>>::assign_str_str_2(&raw mut (*request).program, source);
-            <basic_string<i8>>::assign_str_str_2(&raw mut (*request).prelude, &raw const (*Self::config(this)).prelude);
+            string::assign_str_str_2(&raw mut (*request).program, source);
+            string::assign_str_str_2(&raw mut (*request).prelude, &raw const (*Self::config(this)).prelude);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c"%s/crashes/amplify_%016llx.js".as_ptr(),
-                    rt::va!(<basic_string<i8>>::c_str(&raw const (*Self::config(this)).out_dir), hash as u64),
+                    rt::va!(string::c_str(&raw const (*Self::config(this)).out_dir), hash as u64),
                 );
-                <basic_string<i8>>::assign_move(&raw mut (*request).script_path, t.live());
+                string::assign_move(&raw mut (*request).script_path, t.live());
             }
             CrashSignature::assign(&raw mut (*request).signature, &raw const (*info).signature);
-            <basic_string<i8>>::assign_str_str_2(
-                &raw mut (*request).stderr_text,
-                &raw const (*execution).stderr_output,
-            );
+            string::assign_str_str_2(&raw mut (*request).stderr_text, &raw const (*execution).stderr_output);
             (*request).exec_time_us = exec_time_us;
             function_2::<bool>::assign_move_::<WorkerProcessCrashClosure_2>(
                 &raw mut (*request).stopping,
@@ -4012,17 +3184,11 @@ impl Worker {
             );
             {
                 rt::temp!(t, AmplifyResult);
-                let object = (*(*this).fuzzer).amplifier.arrow();
-                ((**(object as *const *const AmplifyStrategyVtable)).amplify)(
-                    t.p(),
-                    object,
-                    request,
-                    &raw mut (*this).rng,
-                );
+                AmplifyStrategy::amplify(t.p(), (*(*this).fuzzer).amplifier.arrow(), request, &raw mut (*this).rng);
                 AmplifyResult::assign_move(&raw mut (*info).amplify, t.live());
             }
             (*info).amplify_ran = true;
-            remove(<basic_string<i8>>::c_str(&raw const (*request).script_path));
+            remove(string::c_str(&raw const (*request).script_path));
             AtomicBaseTrue::<usize>::add_assign(
                 &raw mut (*Self::stats(this)).amplify_processes.base,
                 (*info).amplify.total_processes as usize,
@@ -4036,31 +3202,34 @@ impl Worker {
                 c"worker %d: signature \"%s\" %s (%d/%d with \"%s\")".as_ptr(),
                 rt::va!(
                     (*this).id,
-                    <basic_string<i8>>::c_str(&raw const (*info).signature.text),
+                    string::c_str(&raw const (*info).signature.text),
                     if (*info).amplify.amplified { c"amplified".as_ptr() } else { c"not amplified".as_ptr() },
                     (*info).amplify.hits,
                     (*info).amplify.processes,
-                    <basic_string<i8>>::c_str(&raw const (*info).amplify.args)
+                    string::c_str(&raw const (*info).amplify.args)
                 ),
             );
         }
         // 3. Minimization, against the same signature so that the reduction
         //    cannot wander off into a different bug. Crashes are rare, so they
         //    get their own, larger budget.
-        rt::object!(basic_string<i8>, final_source = <basic_string<i8>>::construct_copy(source));
+        rt::scoped!(string, final_source = string::new_copy(source));
         if CrashInfo::reproducible(info)
             && (*Self::config(this)).minimize_crashes
             && decision.minimize
             && !Self::stopping(this)
         {
-            rt::scoped!(UniquePtrTree, work = Program::copy_tree(program));
+            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, work = Program::copy_tree(program));
             let probe_timeout_us = Self::probe_timeout(this, exec_time_us);
             let wanted = &raw const (*info).signature;
             rt::object!(
-                function_3<*const basic_string<i8>>,
-                oracle = <function_3<*const basic_string<i8>>>::construct_2::<WorkerProcessCrashClosure>(
-                    WorkerProcessCrashClosure { this_: this, probe_timeout_us: &raw const probe_timeout_us, wanted }
-                )
+                function_3<*const string>,
+                oracle =
+                    <function_3<*const string>>::construct_2::<WorkerProcessCrashClosure>(WorkerProcessCrashClosure {
+                        this_: this,
+                        probe_timeout_us: &raw const probe_timeout_us,
+                        wanted
+                    })
             );
             let budget = MinimizerOptions::for_program(&raw const (*Self::config(this)).crash_minimizer, exec_time_us);
             (*info).minimization =
@@ -4074,24 +3243,21 @@ impl Worker {
                 (*info).minimization.time_us,
             );
             if (*info).minimization.accepted > 0 {
-                rt::object!(
-                    basic_string<i8>,
-                    candidate = print(Tree::root(work.arrow()) as *const Node, &PrintOptions::new())
-                );
+                rt::object!(string, candidate = print(Tree::root(work.arrow()) as *const Node, &PrintOptions::new()));
                 let mut attempt: i32 = 0;
                 'outer: while attempt < (*Self::config(this)).verify_attempts && !Self::stopping(this) {
                     'next: {
-                        rt::object!(e = Execution::construct());
-                        if !Self::execute(this, candidate, e, 0) {
+                        rt::scoped!(Execution, e = Execution::new());
+                        if !Self::execute(this, candidate, &raw mut e, 0) {
                             break 'outer;
                         }
                         AtomicBaseTrue::<usize>::post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
                         if {
                             rt::temp!(t, CrashSignature);
-                            !Execution::crashed(e)
+                            !Execution::crashed(&raw const e)
                                 || CrashSignature::ne(
                                     {
-                                        CrashSignature::from_execution(t.p(), e);
+                                        CrashSignature::from_execution(t.p(), &raw const e);
                                         t.live()
                                     },
                                     wanted,
@@ -4099,7 +3265,7 @@ impl Worker {
                         } {
                             break 'next;
                         }
-                        <basic_string<i8>>::assign_str_str_2(final_source, candidate);
+                        string::assign_str_str_2(&raw mut final_source, candidate);
                         (*info).minimized = true;
                         break 'outer;
                     }
@@ -4111,12 +3277,23 @@ impl Worker {
             }
         }
         // 4. Store.
-        rt::object!(basic_string<i8>, path = <basic_string<i8>>::construct());
+        rt::scoped!(string, path = string::new());
         if decision.save {
             {
-                rt::temp!(t, basic_string<i8>);
-                Self::save_crash(t.p(), this, source, final_source, execution, lineage, info, unique, hash, history);
-                <basic_string<i8>>::assign_move(path, t.live());
+                rt::temp!(t, string);
+                Self::save_crash(
+                    t.p(),
+                    this,
+                    source,
+                    &raw const final_source,
+                    execution,
+                    lineage,
+                    info,
+                    unique,
+                    hash,
+                    &raw const history,
+                );
+                string::assign_move(&raw mut path, t.live());
             }
         }
         Fuzzer::record_crash_outcome(
@@ -4125,219 +3302,75 @@ impl Worker {
             decision.save,
             (*info).minimized,
             CrashInfo::reproducible(info) || (*info).state_dependent,
-            path,
+            &raw const path,
         );
-        rt::object!(event = JsonObject::construct());
+        rt::scoped!(JsonObject, event = JsonObject::new());
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             JsonObject::add(
-                JsonObject::add_str(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"event".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    c"crash".as_ptr(),
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"hash".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view({
+                JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"crash".as_ptr()),
+                string_view::of(c"hash"),
+                string::to_string_view({
                     string_printf(t.p(), c"%016llx".as_ptr(), rt::va!(hash as u64));
                     t.live()
                 }),
             );
         }
         JsonObject::add(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"signature".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-            <basic_string<i8>>::to_string_view(&raw const (*info).signature.text),
+            &raw mut event,
+            string_view::of(c"signature"),
+            string::to_string_view(&raw const (*info).signature.text),
         );
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             JsonObject::add(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"signature_hash".as_ptr(),
-                    __size: 14,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view({
+                &raw mut event,
+                string_view::of(c"signature_hash"),
+                string::to_string_view({
                     string_printf(t.p(), c"%016llx".as_ptr(), rt::va!((*info).signature.hash as u64));
                     t.live()
                 }),
             );
         }
-        JsonObject::add_i32(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"signature_count".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-            decision.signature_count,
-        );
+        JsonObject::add_i32(&raw mut event, string_view::of(c"signature_count"), decision.signature_count);
         JsonObject::add_bool(
             JsonObject::add_bool(
-                JsonObject::add_i32(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"signal".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    (*execution).signal,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"unique_edges".as_ptr(),
-                    __size: 12,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_i32(&raw mut event, string_view::of(c"signal"), (*execution).signal),
+                string_view::of(c"unique_edges"),
                 unique,
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"saved".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"saved"),
             decision.save,
         );
         JsonObject::add_i32(
-            JsonObject::add_bool(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"reproducible".as_ptr(),
-                    __size: 12,
-                    _of: std::marker::PhantomData,
-                },
-                CrashInfo::reproducible(info),
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"reruns".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add_bool(&raw mut event, string_view::of(c"reproducible"), CrashInfo::reproducible(info)),
+            string_view::of(c"reruns"),
             (*info).reruns,
         );
         JsonObject::add_i32(
-            JsonObject::add_i32(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"reproduced".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
-                (*info).reproduced,
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"same_signature".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add_i32(&raw mut event, string_view::of(c"reproduced"), (*info).reproduced),
+            string_view::of(c"same_signature"),
             (*info).same_signature,
         );
         JsonObject::add_bool(
-            JsonObject::add_i32(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"child_age".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                (*info).child_age,
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"replayed".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add_i32(&raw mut event, string_view::of(c"child_age"), (*info).child_age),
+            string_view::of(c"replayed"),
             (*info).replayed,
         );
-        JsonObject::add_bool(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"state_dependent".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-            (*info).state_dependent,
-        );
-        JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"history_needed".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
-            (*info).history_needed,
-        );
-        JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"history_available".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
-            (*info).history_available,
-        );
-        JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"replay_executions".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
-            (*info).replay_executions,
-        );
+        JsonObject::add_bool(&raw mut event, string_view::of(c"state_dependent"), (*info).state_dependent);
+        JsonObject::add_usize(&raw mut event, string_view::of(c"history_needed"), (*info).history_needed);
+        JsonObject::add_usize(&raw mut event, string_view::of(c"history_available"), (*info).history_available);
+        JsonObject::add_usize(&raw mut event, string_view::of(c"replay_executions"), (*info).replay_executions);
         JsonObject::add_i32(
-            JsonObject::add_bool(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"minimized".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                (*info).minimized,
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"min_tests".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add_bool(&raw mut event, string_view::of(c"minimized"), (*info).minimized),
+            string_view::of(c"min_tests"),
             (*info).minimization.tests,
         );
-        JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"min_nodes_before".as_ptr(),
-                __size: 16,
-                _of: std::marker::PhantomData,
-            },
-            (*info).minimization.nodes_before,
-        );
-        JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"min_nodes_after".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-            (*info).minimization.nodes_after,
-        );
+        JsonObject::add_usize(&raw mut event, string_view::of(c"min_nodes_before"), (*info).minimization.nodes_before);
+        JsonObject::add_usize(&raw mut event, string_view::of(c"min_nodes_after"), (*info).minimization.nodes_after);
         JsonObject::add_str(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"amplify".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
+            &raw mut event,
+            string_view::of(c"amplify"),
             if (*info).amplify_ran {
                 if (*info).amplify.amplified { c"yes".as_ptr() } else { c"no".as_ptr() }
             } else {
@@ -4348,136 +3381,60 @@ impl Worker {
             JsonObject::add_i32(
                 JsonObject::add_i32(
                     JsonObject::add(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"bundle".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                        <basic_string<i8>>::to_string_view(&raw const (*info).bundle_path),
+                        &raw mut event,
+                        string_view::of(c"bundle"),
+                        string::to_string_view(&raw const (*info).bundle_path),
                     ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"bundle_runs".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"bundle_runs"),
                     (*info).bundle_runs,
                 ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"bundle_hits".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"bundle_hits"),
                 (*info).bundle_hits,
             );
         }
         if (*info).amplify_ran {
             JsonObject::add(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"amplified_args".as_ptr(),
-                    __size: 14,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(&raw const (*info).amplify.args),
+                &raw mut event,
+                string_view::of(c"amplified_args"),
+                string::to_string_view(&raw const (*info).amplify.args),
             );
             JsonObject::add_i32(
-                JsonObject::add_i32(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"amplified_hits".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                    (*info).amplify.hits,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"amplified_processes".as_ptr(),
-                    __size: 19,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_i32(&raw mut event, string_view::of(c"amplified_hits"), (*info).amplify.hits),
+                string_view::of(c"amplified_processes"),
                 (*info).amplify.processes,
             );
-            JsonObject::add_i32(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"amplify_processes".as_ptr(),
-                    __size: 17,
-                    _of: std::marker::PhantomData,
-                },
-                (*info).amplify.total_processes,
-            );
+            JsonObject::add_i32(&raw mut event, string_view::of(c"amplify_processes"), (*info).amplify.total_processes);
             JsonObject::add(
-                JsonObject::add_f64(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"amplify_time_sec".as_ptr(),
-                        __size: 16,
-                        _of: std::marker::PhantomData,
-                    },
-                    (*info).amplify.time_sec,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"amplify_note".as_ptr(),
-                    __size: 12,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(&raw const (*info).amplify.note),
+                JsonObject::add_f64(&raw mut event, string_view::of(c"amplify_time_sec"), (*info).amplify.time_sec),
+                string_view::of(c"amplify_note"),
+                string::to_string_view(&raw const (*info).amplify.note),
             );
         }
         JsonObject::add_u32(
             JsonObject::add(
                 JsonObject::add(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"origin".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view(&raw const (*lineage).origin),
+                    &raw mut event,
+                    string_view::of(c"origin"),
+                    string::to_string_view(&raw const (*lineage).origin),
                 ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"detail".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(&raw const (*lineage).detail),
+                string_view::of(c"detail"),
+                string::to_string_view(&raw const (*lineage).detail),
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"parent".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"parent"),
             (*lineage).parent_id,
         );
         JsonObject::add_i32(
-            JsonObject::add(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"path".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(path),
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"worker".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add(&raw mut event, string_view::of(c"path"), string::to_string_view(&raw const path)),
+            string_view::of(c"worker"),
             (*this).id,
         );
         if (*Self::config(this)).randomize_d8_flags {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 JsonObject::add(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"d8_random_args".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view({
+                    &raw mut event,
+                    string_view::of(c"d8_random_args"),
+                    string::to_string_view({
                         Self::random_args_text(t.p(), this);
                         t.live()
                     }),
@@ -4485,53 +3442,31 @@ impl Worker {
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             JsonObject::add(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"stderr".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view({
+                &raw mut event,
+                string_view::of(c"stderr"),
+                string::to_string_view({
                     Self::first_lines(t.p(), &raw const (*execution).stderr_output);
                     t.live()
                 }),
             );
         }
-        Fuzzer::log_event((*this).fuzzer, event);
+        Fuzzer::log_event((*this).fuzzer, &raw const event);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WorkerProcessCrashClosure_3 {
-    pub replay_start_us: *const usize,
-    pub replay_budget_us: *const usize,
-}
-
-impl WorkerProcessCrashClosure_3 {
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> bool {
-        monotonic_now_us().wrapping_sub(*(*this).replay_start_us) > *(*this).replay_budget_us
-    }
-}
-
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WorkerProcessCrashClosure_2 {
     pub this_: *mut Worker,
 }
 
-#[cfg(feature = "redline")]
 impl WorkerProcessCrashClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool { Worker::stopping((*this).this_) }
 }
 
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WorkerProcessCrashClosure {
@@ -4540,76 +3475,76 @@ pub struct WorkerProcessCrashClosure {
     pub wanted: *const CrashSignature,
 }
 
-#[cfg(feature = "redline")]
 impl WorkerProcessCrashClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const basic_string<i8>) -> bool {
+    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
         if Worker::stopping((*this).this_) {
             return false;
         }
-        rt::object!(e = Execution::construct());
-        if !Worker::execute((*this).this_, candidate, e, *(*this).probe_timeout_us) || !Execution::crashed(e) {
+        rt::scoped!(Execution, e = Execution::new());
+        if !Worker::execute((*this).this_, candidate, &raw mut e, *(*this).probe_timeout_us)
+            || !Execution::crashed(&raw const e)
+        {
             return false;
         }
         {
             rt::temp!(t, CrashSignature);
-            CrashSignature::from_execution(t.p(), e);
+            CrashSignature::from_execution(t.p(), &raw const e);
             CrashSignature::eq(t.live(), (*this).wanted)
         }
     }
 }
 
-#[cfg(feature = "redline")]
 impl Worker {
     /// Writes NAME.js (the minimized program, or the original), NAME.orig.js
     /// (if minimized), NAME.txt (the report) and NAME.history/NNN.js (the
     /// programs a state-dependent crash needs first). Returns the .js path.
     #[inline]
     pub unsafe fn save_crash(
-        ret: *mut basic_string<i8>,
+        ret: *mut string,
         this: *mut Self,
-        source: *const basic_string<i8>,
-        final_source: *const basic_string<i8>,
+        source: *const string,
+        final_source: *const string,
         execution: *const Execution,
         lineage: *const Lineage,
         info: *const CrashInfo,
         unique: bool,
         hash: usize,
-        history: *const VectorStringAllocator,
+        history: *const vector<string, allocator<string>>,
     ) {
-        let mut base = rt::room!(basic_string<i8>);
+        let mut base = rt::room!(string);
         Self::crash_base(&raw mut base, this, (*execution).signal, hash);
         let _base = rt::guard(&raw mut base);
-        rt::object!(basic_string<i8>, status = <basic_string<i8>>::construct());
+        rt::scoped!(string, status = string::new());
         if CrashInfo::reproducible(info) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c"reproducible (%d/%d fresh-target runs crashed)".as_ptr(),
                     rt::va!((*info).reproduced, (*info).reruns),
                 );
-                <basic_string<i8>>::assign_move(status, t.live());
+                string::assign_move(&raw mut status, t.live());
             }
         } else if (*info).state_dependent {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                string_printf(t_2.p(), c"STATE-DEPENDENT: does not crash alone, crashes after the %zu program(s) in %s.history/ ran in the same d8 (replay them in order first)".as_ptr(), rt::va!((*info).history_needed, <basic_string<i8>>::c_str({
-                    <basic_string<i8>>::substr(t.p(), &raw const base, <basic_string<i8>>::rfind_2(&raw const base, b'/' as i8, usize::MAX).wrapping_add(1), usize::MAX);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                string_printf(t_2.p(), c"STATE-DEPENDENT: does not crash alone, crashes after the %zu program(s) in %s.history/ ran in the same d8 (replay them in order first)".as_ptr(), rt::va!((*info).history_needed, string::c_str({
+                    string::substr(t.p(), &raw const base, string::rfind_2(&raw const base, b'/' as i8, usize::MAX).wrapping_add(1), usize::MAX);
                     t.live()
                 })));
-                <basic_string<i8>>::assign_move(status, t_2.live());
+                string::assign_move(&raw mut status, t_2.live());
             }
-            if !<basic_string<i8>>::empty(&raw const (*info).bundle_path) {
+            if !string::empty(&raw const (*info).bundle_path) {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
                     string_printf(
                         t_2.p(),
                         c", or run %s with d8 --bundle-reprl (%d/%d plain d8 runs crashed)".as_ptr(),
                         rt::va!(
-                            <basic_string<i8>>::c_str({
+                            string::c_str({
                                 base_name(t.p(), &raw const (*info).bundle_path);
                                 t.live()
                             }),
@@ -4617,18 +3552,18 @@ impl Worker {
                             (*info).bundle_runs
                         ),
                     );
-                    <basic_string<i8>>::add_assign(status, t_2.live());
+                    string::add_assign(&raw mut status, t_2.live());
                 }
             }
         } else if (*info).amplify.amplified {
             {
-                rt::temp!(t, basic_string<i8>);
-                string_printf(t.p(), c"AMPLIFIED: not reproduced in %d fresh-target runs, but %d/%d plain d8 processes crashed with the extra flags: %s".as_ptr(), rt::va!((*info).reruns, (*info).amplify.hits, (*info).amplify.processes, <basic_string<i8>>::c_str(&raw const (*info).amplify.args)));
-                <basic_string<i8>>::assign_move(status, t.live());
+                rt::temp!(t, string);
+                string_printf(t.p(), c"AMPLIFIED: not reproduced in %d fresh-target runs, but %d/%d plain d8 processes crashed with the extra flags: %s".as_ptr(), rt::va!((*info).reruns, (*info).amplify.hits, (*info).amplify.processes, string::c_str(&raw const (*info).amplify.args)));
+                string::assign_move(&raw mut status, t.live());
             }
         } else {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c"NOT reproduced (%d fresh-target runs%s)".as_ptr(),
@@ -4641,14 +3576,14 @@ impl Worker {
                         }
                     ),
                 );
-                <basic_string<i8>>::assign_move(status, t.live());
+                string::assign_move(&raw mut status, t.live());
             }
         }
-        rt::local!(header, basic_string<i8>);
+        rt::local!(header, string);
         {
             rt::temp!(t, TargetOptions);
-            rt::temp!(t_2, basic_string<i8>);
-            string_printf(header, c"// redline crash: signal %d, %s\n// signature: %s\n// %s, worker %d (target had run %d programs), origin %s (%s), parent #%u, generation %d\n// d8 %s\n".as_ptr(), rt::va!((*execution).signal, if (*info).minimized { c"minimized".as_ptr() } else { c"not minimized".as_ptr() }, <basic_string<i8>>::c_str(&raw const (*info).signature.text), <basic_string<i8>>::c_str(status), (*this).id, (*info).child_age, <basic_string<i8>>::c_str(&raw const (*lineage).origin), <basic_string<i8>>::c_str(&raw const (*lineage).detail), (*lineage).parent_id, (*lineage).generation, <basic_string<i8>>::c_str({
+            rt::temp!(t_2, string);
+            string_printf(header, c"// redline crash: signal %d, %s\n// signature: %s\n// %s, worker %d (target had run %d programs), origin %s (%s), parent #%u, generation %d\n// d8 %s\n".as_ptr(), rt::va!((*execution).signal, if (*info).minimized { c"minimized".as_ptr() } else { c"not minimized".as_ptr() }, string::c_str(&raw const (*info).signature.text), string::c_str(&raw const status), (*this).id, (*info).child_age, string::c_str(&raw const (*lineage).origin), string::c_str(&raw const (*lineage).detail), (*lineage).parent_id, (*lineage).generation, string::c_str({
                 TargetOptions::command_line(t_2.p(), {
                     Self::current_target(t.p(), this);
                     t.live()
@@ -4657,133 +3592,129 @@ impl Worker {
             })));
         }
         let _header = rt::guard(header);
-        rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
-        add_str_string(ret, &raw const base, c".js".as_ptr());
+        rt::scoped!(string, error = string::new());
+        add_copy_copy_str(ret, &raw const base, c".js".as_ptr());
         let _path = rt::guard(ret);
         if {
-            rt::temp!(t, basic_string<i8>);
-            add(t.p(), header, final_source);
-            !write_string_to_file(ret, <basic_string<i8>>::to_string_view(t.live()), error)
+            rt::temp!(t, string);
+            add_copy_copy(t.p(), header, final_source);
+            !write_string_to_file(ret, string::to_string_view(t.live()), &raw mut error)
         } {
-            redline_warn!(LOG.p() as *const i8, c"%s".as_ptr(), <basic_string<i8>>::c_str(error));
+            redline_warn!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
         }
         if (*info).minimized {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                add_str_string(t.p(), &raw const base, c".orig.js".as_ptr());
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                add_copy_copy_str(t.p(), &raw const base, c".orig.js".as_ptr());
                 write_string_to_file(
                     t.live(),
-                    <basic_string<i8>>::to_string_view({
-                        add(t_2.p(), header, source);
+                    string::to_string_view({
+                        add_copy_copy(t_2.p(), header, source);
                         t_2.live()
                     }),
-                    error,
+                    &raw mut error,
                 );
             }
         }
         // The program the amplified flags reproduce, if the amplify step
         // changed it (wrapped in try/catch).
-        rt::object!(basic_string<i8>, amplified_program = <basic_string<i8>>::construct());
-        if (*info).amplify.amplified && !<basic_string<i8>>::empty(&raw const (*info).amplify.program) {
+        rt::scoped!(string, amplified_program = string::new());
+        if (*info).amplify.amplified && !string::empty(&raw const (*info).amplify.program) {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                add_move_str(
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                add_str_string(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::substr(
+                        string::substr(
                             t.p(),
                             &raw const base,
-                            <basic_string<i8>>::rfind_2(&raw const base, b'/' as i8, usize::MAX).wrapping_add(1),
+                            string::rfind_2(&raw const base, b'/' as i8, usize::MAX).wrapping_add(1),
                             usize::MAX,
                         );
                         t.live()
                     },
                     c".amplified.js".as_ptr(),
                 );
-                <basic_string<i8>>::assign_move(amplified_program, t_2.live());
+                string::assign_move(&raw mut amplified_program, t_2.live());
             }
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                add_str_string(t.p(), &raw const base, c".amplified.js".as_ptr());
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                add_copy_copy_str(t.p(), &raw const base, c".amplified.js".as_ptr());
                 write_string_to_file(
                     t.live(),
-                    <basic_string<i8>>::to_string_view({
-                        add(t_2.p(), header, &raw const (*info).amplify.program);
+                    string::to_string_view({
+                        add_copy_copy(t_2.p(), header, &raw const (*info).amplify.program);
                         t_2.live()
                     }),
-                    error,
+                    &raw mut error,
                 );
             }
         }
         if (*info).state_dependent {
-            let mut dir = rt::room!(basic_string<i8>);
-            add_str_string(&raw mut dir, &raw const base, c".history".as_ptr());
+            let mut dir = rt::room!(string);
+            add_copy_copy_str(&raw mut dir, &raw const base, c".history".as_ptr());
             let _dir = rt::guard(&raw mut dir);
-            if make_directories(&raw const dir, error) {
+            if make_directories(&raw const dir, &raw mut error) {
                 let mut i: usize = 0;
-                while i < VectorStringAllocator::size(history) {
+                while i < vector::<string, allocator<string>>::size(history) {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        string_printf(
-                            t.p(),
-                            c"%s/%03zu.js".as_ptr(),
-                            rt::va!(<basic_string<i8>>::c_str(&raw const dir), i),
-                        );
+                        rt::temp!(t, string);
+                        string_printf(t.p(), c"%s/%03zu.js".as_ptr(), rt::va!(string::c_str(&raw const dir), i));
                         write_string_to_file(
                             t.live(),
-                            <basic_string<i8>>::to_string_view(VectorStringAllocator::index_const(history, i)),
-                            error,
+                            string::to_string_view(vector::<string, allocator<string>>::index(history, i)),
+                            &raw mut error,
                         );
                     }
                     i += 1;
                 }
             } else {
-                redline_warn!(LOG.p() as *const i8, c"%s".as_ptr(), <basic_string<i8>>::c_str(error));
+                redline_warn!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
             }
         }
-        rt::local!(report, basic_string<i8>);
+        rt::local!(report, string);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, basic_string<i8>);
-            rt::temp!(t_6, basic_string<i8>);
-            string_printf(report, c"signal: %d\nexit_code: %d\nsignature: %s\nunique_crash_edges: %s\nreproducible: %s\nfresh_target_runs: %d\nfresh_target_crashes: %d\nsame_signature_crashes: %d\ntarget_age: %d executions before the crash\nhistory_replayed: %s\nstate_dependent: %s\nhistory_needed: %zu of %zu\nminimized: %s (%d tests, %zu -> %zu nodes)\nd8_random_args: %s\n%s%s\n--- stderr ---\n%s\n--- stdout ---\n%s\n--- fuzzout ---\n%s\n".as_ptr(), rt::va!((*execution).signal, (*execution).exit_code, <basic_string<i8>>::c_str(&raw const (*info).signature.text), if unique { c"yes".as_ptr() } else { c"no".as_ptr() }, if CrashInfo::reproducible(info) { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).reruns, (*info).reproduced, (*info).same_signature, (*info).child_age, if (*info).replayed { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*info).state_dependent { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).history_needed, (*info).history_available, if (*info).minimized { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).minimization.tests, (*info).minimization.nodes_before, (*info).minimization.nodes_after, <basic_string<i8>>::c_str({
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_4, string);
+            rt::temp!(t_5, string);
+            rt::temp!(t_6, string);
+            string_printf(report, c"signal: %d\nexit_code: %d\nsignature: %s\nunique_crash_edges: %s\nreproducible: %s\nfresh_target_runs: %d\nfresh_target_crashes: %d\nsame_signature_crashes: %d\ntarget_age: %d executions before the crash\nhistory_replayed: %s\nstate_dependent: %s\nhistory_needed: %zu of %zu\nminimized: %s (%d tests, %zu -> %zu nodes)\nd8_random_args: %s\n%s%s\n--- stderr ---\n%s\n--- stdout ---\n%s\n--- fuzzout ---\n%s\n".as_ptr(), rt::va!((*execution).signal, (*execution).exit_code, string::c_str(&raw const (*info).signature.text), if unique { c"yes".as_ptr() } else { c"no".as_ptr() }, if CrashInfo::reproducible(info) { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).reruns, (*info).reproduced, (*info).same_signature, (*info).child_age, if (*info).replayed { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*info).state_dependent { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).history_needed, (*info).history_available, if (*info).minimized { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).minimization.tests, (*info).minimization.nodes_before, (*info).minimization.nodes_after, string::c_str({
                 Self::random_args_text(t.p(), this);
                 t.live()
-            }), <basic_string<i8>>::c_str({
-                Self::amplify_report_lines(t_2.p(), info, amplified_program);
+            }), string::c_str({
+                Self::amplify_report_lines(t_2.p(), info, &raw const amplified_program);
                 t_2.live()
-            }), <basic_string<i8>>::c_str({
+            }), string::c_str({
                 Self::bundle_report_lines(t_3.p(), info);
                 t_3.live()
-            }), <basic_string<i8>>::c_str({
+            }), string::c_str({
                 truncate(t_4.p(), &raw const (*execution).stderr_output, MAX_SAVED_OUTPUT);
                 t_4.live()
-            }), <basic_string<i8>>::c_str({
+            }), string::c_str({
                 truncate(t_5.p(), &raw const (*execution).stdout_output, MAX_SAVED_OUTPUT);
                 t_5.live()
-            }), <basic_string<i8>>::c_str({
+            }), string::c_str({
                 truncate(t_6.p(), &raw const (*execution).fuzzout, MAX_SAVED_OUTPUT);
                 t_6.live()
             })));
         }
         let _report = rt::guard(report);
         {
-            rt::temp!(t, basic_string<i8>);
-            add_str_string(t.p(), &raw const base, c".txt".as_ptr());
-            write_string_to_file(t.live(), <basic_string<i8>>::to_string_view(report), error);
+            rt::temp!(t, string);
+            add_copy_copy_str(t.p(), &raw const base, c".txt".as_ptr());
+            write_string_to_file(t.live(), string::to_string_view(report), &raw mut error);
         }
         log(
             LogLevel::Warning,
             LOG.p() as *const i8,
             c"CRASH [%s] (%s%s%s) saved to %s".as_ptr(),
             rt::va!(
-                <basic_string<i8>>::c_str(&raw const (*info).signature.text),
+                string::c_str(&raw const (*info).signature.text),
                 if unique { c"new crash edges".as_ptr() } else { c"known crash edges".as_ptr() },
                 if CrashInfo::reproducible(info) {
                     rt::EMPTY.as_ptr()
@@ -4793,7 +3724,7 @@ impl Worker {
                     c", not reproducible".as_ptr()
                 },
                 if (*info).minimized { c", minimized".as_ptr() } else { rt::EMPTY.as_ptr() },
-                <basic_string<i8>>::c_str(ret)
+                string::c_str(ret)
             ),
         );
         core::mem::forget(_path);
@@ -4804,53 +3735,13 @@ impl Worker {
     pub const FLAGS_SEED_SALT: usize = 0x5DEECE66D;
 }
 
-#[cfg(feature = "redline")]
-impl selftest_command::Call<VectorStringAllocator> for WorkerStartClosure {
-    #[inline(always)]
-    unsafe fn call(ret: *mut VectorStringAllocator, this: *const Self) { WorkerStartClosure::call(ret, this) }
-}
+rt::forward!(StartClosure as Call_3<vector<string, allocator<string>>>: call(ret: *mut vector<string, allocator<string>>, this: *const Self) = Self::call);
+rt::forward!(LaunchClosure as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(FuzzOneClosure as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(CommitClosure as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
+rt::forward!(WorkerProcessCrashClosure_2 as Call<bool, 0, (), ()>: call(this: *const Self) -> bool = Self::call);
+rt::forward!(WorkerProcessCrashClosure as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
 
-#[cfg(feature = "redline")]
-impl roundtrip_command::Call for LaunchClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { LaunchClosure::call(this) }
-}
-
-#[cfg(feature = "redline")]
-impl minimize_command::Call<u32, bool, 0, (), 0> for TargetFeaturesClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, edge: u32) -> bool { TargetFeaturesClosure::call(this, edge) }
-}
-
-#[cfg(feature = "redline")]
-impl roundtrip_command::Call for FuzzOneClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { FuzzOneClosure::call(this) }
-}
-
-#[cfg(feature = "redline")]
-impl minimize_command::Call<*const basic_string<i8>, bool, 0, (), 0> for WorkerCommitClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, candidate: *const basic_string<i8>) -> bool {
-        WorkerCommitClosure::call(this, candidate)
-    }
-}
-
-#[cfg(feature = "redline")]
-impl selftest_selection::Call<bool, 0> for WorkerProcessCrashClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> bool { WorkerProcessCrashClosure_2::call(this) }
-}
-
-#[cfg(feature = "redline")]
-impl minimize_command::Call<*const basic_string<i8>, bool, 0, (), 0> for WorkerProcessCrashClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, candidate: *const basic_string<i8>) -> bool {
-        WorkerProcessCrashClosure::call(this, candidate)
-    }
-}
-
-#[cfg(feature = "redline")]
 impl Fuzzer {
     // ---------------------------------------------------------------------------
     // Fuzzer
@@ -4860,55 +3751,56 @@ impl Fuzzer {
         FuzzerStats::construct(&raw mut (*this).stats);
         StageTable::construct(&raw mut (*this).stages);
         (*this).captures = [
-            AtomicUsize::new(),
-            AtomicUsize::new(),
-            AtomicUsize::new(),
-            AtomicUsize::new(),
-            AtomicUsize::new(),
-            AtomicUsize::new(),
+            atomic::<usize, AtomicBaseTrue<usize>>::new(),
+            atomic::<usize, AtomicBaseTrue<usize>>::new(),
+            atomic::<usize, AtomicBaseTrue<usize>>::new(),
+            atomic::<usize, AtomicBaseTrue<usize>>::new(),
+            atomic::<usize, AtomicBaseTrue<usize>>::new(),
+            atomic::<usize, AtomicBaseTrue<usize>>::new(),
         ];
-        (*this).stop = atomic::<bool, AtomicBaseBool>::from_d(false);
-        (*this).failed = atomic::<bool, AtomicBaseBool>::from_d(false);
-        <basic_string<i8>>::construct(&raw mut (*this).failure);
+        (*this).stop = AtomicBool::from_d(false);
+        (*this).failed = AtomicBool::from_d(false);
+        (*this).failure = string::new();
         (*this).failure_mutex = mutex::new();
         (*this).coverage = SharedCoverage::new();
-        (*this).targets = VectorU32PairAllocatorF64::new();
-        (*this).focus = VectorU32PairAllocatorU32::new();
-        (*this).feature_weights = UniquePtrFeatureWeights::new();
-        (*this).unfocused_programs = AtomicUsize::from_d(0);
-        (*this).unfocused_features = AtomicUsize::from_d(0);
+        (*this).targets = VectorU32PairF64::new();
+        (*this).focus = VectorU32PairU32::new();
+        (*this).feature_weights = unique_ptr::<FeatureWeights, default_delete<FeatureWeights>>::new();
+        (*this).unfocused_programs = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).unfocused_features = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
         (*this).geometry = CoverageGeometry::new();
         (*this).target_flags_mutex = mutex::new();
-        (*this).target_flags = VectorTargetFlagEntry::new();
-        (*this).has_target_flags = atomic::<bool, AtomicBaseBool>::from_d(false);
-        (*this).target_children_completed = AtomicUsize::from_d(0);
-        (*this).target_children_hit = AtomicUsize::from_d(0);
-        (*this).corpus = UniquePtrCorpus::new();
-        (*this).mutators = UniquePtrMutatorSet::new();
-        (*this).generators = UniquePtrGeneratorSet::new();
-        (*this).minimizer = UniquePtrMinimizer::new();
-        (*this).minimizer_reducers = VectorReducerPtrAllocator::new();
+        (*this).target_flags = vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::new();
+        (*this).has_target_flags = AtomicBool::from_d(false);
+        (*this).target_children_completed = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).target_children_hit = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).corpus = unique_ptr::<Corpus, default_delete<Corpus>>::new();
+        (*this).mutators = unique_ptr::<MutatorSet, default_delete<MutatorSet>>::new();
+        (*this).generators = unique_ptr::<GeneratorSet, default_delete<GeneratorSet>>::new();
+        (*this).minimizer = unique_ptr::<Minimizer, default_delete<Minimizer>>::new();
+        (*this).minimizer_reducers = vector::<*mut Reducer, allocator<*mut Reducer>>::new();
         (*this).env = std::ptr::null::<Environment>();
-        (*this).discovered_env = UniquePtrEnvironment::new();
+        (*this).discovered_env = unique_ptr::<Environment, default_delete<Environment>>::new();
         (*this).codegen_mutator = std::ptr::null_mut::<Mutator>();
         (*this).prefix_mutator = std::ptr::null_mut::<Mutator>();
-        (*this).empty_program = shared_ptr::<Program, *const Program>::new_2();
+        (*this).empty_program = ProgramPtr::new();
         (*this).events = JsonlWriter::new();
         (*this).start_ms = 0;
-        (*this).import_files = VectorStringAllocator::new();
-        (*this).next_import = AtomicUsize::from_d(0);
-        (*this).workers_importing = AtomicI32::from_d(0);
+        (*this).import_files = vector::<string, allocator<string>>::new();
+        (*this).next_import = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).workers_importing = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
         (*this).crash_mutex = mutex::new();
         (*this).crash_hashes = UnorderedSetUsize::new();
         MapSignatureInfo::construct(&raw mut (*this).crash_signatures);
-        (*this).amplifier = UniquePtrAmplifyStrategy::new();
+        (*this).amplifier = unique_ptr::<AmplifyStrategy, default_delete<AmplifyStrategy>>::new();
         (*this).workers = VectorWorker::new();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        for worker in
-            rt::each(VectorWorker::begin(&raw mut (*this).workers).__i, VectorWorker::end(&raw mut (*this).workers).__i)
-        {
+        for worker in rt::each(
+            VectorWorker::begin_mut(&raw mut (*this).workers).__i,
+            VectorWorker::end_mut(&raw mut (*this).workers).__i,
+        ) {
             Worker::join((*worker).arrow());
         }
         if !eq_unique_ptr::<FeatureWeights, default_delete<FeatureWeights>>(
@@ -4918,44 +3810,46 @@ impl Fuzzer {
         {
             FeatureWeights::set_active(std::ptr::null::<FeatureWeights>());
         }
-        VectorWorker::destroy_12(&raw mut (*this).workers);
-        UniquePtrAmplifyStrategy::destroy::<(), (), ()>(&raw mut (*this).amplifier);
+        VectorWorker::destroy_5(&raw mut (*this).workers);
+        unique_ptr::<AmplifyStrategy, default_delete<AmplifyStrategy>>::destroy::<(), (), ()>(
+            &raw mut (*this).amplifier,
+        );
         MapSignatureInfo::destroy::<TreeNodeSignatureInfo, ()>(&raw mut (*this).crash_signatures);
         UnorderedSetUsize::destroy(&raw mut (*this).crash_hashes);
-        VectorStringAllocator::destroy_2(&raw mut (*this).import_files);
+        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).import_files);
         JsonlWriter::destroy(&raw mut (*this).events);
-        shared_ptr::<Program, *const Program>::destroy(&raw mut (*this).empty_program);
-        UniquePtrEnvironment::destroy_2::<()>(&raw mut (*this).discovered_env);
-        VectorReducerPtrAllocator::destroy(&raw mut (*this).minimizer_reducers);
-        UniquePtrMinimizer::destroy_2::<()>(&raw mut (*this).minimizer);
-        UniquePtrGeneratorSet::destroy_2::<()>(&raw mut (*this).generators);
-        UniquePtrMutatorSet::destroy_2::<()>(&raw mut (*this).mutators);
-        UniquePtrCorpus::destroy_2::<()>(&raw mut (*this).corpus);
-        VectorTargetFlagEntry::destroy_2(&raw mut (*this).target_flags);
-        UniquePtrFeatureWeights::destroy_2::<()>(&raw mut (*this).feature_weights);
-        VectorU32PairAllocatorU32::destroy(&raw mut (*this).focus);
-        VectorU32PairAllocatorF64::destroy(&raw mut (*this).targets);
+        ProgramPtr::destroy(&raw mut (*this).empty_program);
+        unique_ptr::<Environment, default_delete<Environment>>::destroy_2::<()>(&raw mut (*this).discovered_env);
+        vector::<*mut Reducer, allocator<*mut Reducer>>::destroy(&raw mut (*this).minimizer_reducers);
+        unique_ptr::<Minimizer, default_delete<Minimizer>>::destroy_2::<()>(&raw mut (*this).minimizer);
+        unique_ptr::<GeneratorSet, default_delete<GeneratorSet>>::destroy_2::<()>(&raw mut (*this).generators);
+        unique_ptr::<MutatorSet, default_delete<MutatorSet>>::destroy_2::<()>(&raw mut (*this).mutators);
+        unique_ptr::<Corpus, default_delete<Corpus>>::destroy_2::<()>(&raw mut (*this).corpus);
+        vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::destroy_2(&raw mut (*this).target_flags);
+        unique_ptr::<FeatureWeights, default_delete<FeatureWeights>>::destroy_2::<()>(&raw mut (*this).feature_weights);
+        VectorU32PairU32::destroy(&raw mut (*this).focus);
+        VectorU32PairF64::destroy(&raw mut (*this).targets);
         SharedCoverage::destroy(&raw mut (*this).coverage);
-        <basic_string<i8>>::destroy(&raw mut (*this).failure);
+        string::destroy(&raw mut (*this).failure);
         FuzzConfig::destroy(&raw mut (*this).config);
     }
 
     /// Creates the output directory, the event log and the components, and
     /// initializes the in-process V8. Returns false with a message on failure.
-    pub unsafe fn initialize(this: *mut Self, error: *mut basic_string<i8>) -> bool {
+    pub unsafe fn initialize(this: *mut Self, error: *mut string) -> bool {
         if {
-            rt::temp!(t, basic_string<i8>);
-            add_str_string(t.p(), &raw const (*this).config.out_dir, c"/crashes".as_ptr());
+            rt::temp!(t, string);
+            add_copy_copy_str(t.p(), &raw const (*this).config.out_dir, c"/crashes".as_ptr());
             !make_directories(t.live(), error)
         } {
             return false;
         }
         if {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             (*this).config.save_corpus
                 && !make_directories(
                     {
-                        add_str_string(t.p(), &raw const (*this).config.out_dir, c"/corpus".as_ptr());
+                        add_copy_copy_str(t.p(), &raw const (*this).config.out_dir, c"/corpus".as_ptr());
                         t.live()
                     },
                     error,
@@ -4963,35 +3857,35 @@ impl Fuzzer {
         } {
             return false;
         }
-        let mut events_path = rt::room!(basic_string<i8>);
-        add_str_string(&raw mut events_path, &raw const (*this).config.out_dir, c"/events.jsonl".as_ptr());
+        let mut events_path = rt::room!(string);
+        add_copy_copy_str(&raw mut events_path, &raw const (*this).config.out_dir, c"/events.jsonl".as_ptr());
         let _events_path = rt::guard(&raw mut events_path);
         if !JsonlWriter::open(&raw mut (*this).events, &raw const events_path, /* truncate= */ false) {
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str(t.p(), c"cannot open ".as_ptr(), &raw const events_path);
-                <basic_string<i8>>::assign_move(error, t.live());
+                rt::temp!(t, string);
+                add_str_copy(t.p(), c"cannot open ".as_ptr(), &raw const events_path);
+                string::assign_move(error, t.live());
             }
             return false;
         }
         if !initialize_v8(&raw const (*this).config.v8_flags, error) {
             return false;
         }
-        // The amplify step (DESIGN.md 5.8); FuzzConfig::load validated it.
+        // The amplify step (DESIGN.md 5.8); FuzzConfig::Load validated it.
         {
-            rt::object!(amplify_params = JsonValue::construct());
+            rt::scoped!(JsonValue, amplify_params = JsonValue::new());
             if !JsonValue::parse(
-                <basic_string<i8>>::to_string_view(&raw const (*this).config.amplify_params),
-                amplify_params,
+                string::to_string_view(&raw const (*this).config.amplify_params),
+                &raw mut amplify_params,
                 error,
             ) {
                 return false;
             }
-            UniquePtrAmplifyStrategy::assign_move::<(), ()>(
+            unique_ptr::<AmplifyStrategy, default_delete<AmplifyStrategy>>::assign_move::<(), (), ()>(
                 &raw mut (*this).amplifier,
                 &mut rt::scoped(create_amplify_strategy(
-                    <basic_string<i8>>::to_string_view(&raw const (*this).config.amplify_strategy),
-                    amplify_params,
+                    string::to_string_view(&raw const (*this).config.amplify_strategy),
+                    &raw const amplify_params,
                     error,
                 ))
                 .0,
@@ -5004,9 +3898,9 @@ impl Fuzzer {
             }
         }
         // The selection strategies (core/selection.h). The configuration was
-        // validated by FuzzConfig::load, so errors here are unexpected.
+        // validated by FuzzConfig::Load, so errors here are unexpected.
         rt::scoped!(
-            UniquePtrProgramSelector,
+            UniquePtrProgram,
             seeds = SelectorRegistry::<Program>::create(
                 SelectorRegistry::<Program>::instance(),
                 &raw const (*this).config.selection.seeds,
@@ -5019,14 +3913,20 @@ impl Fuzzer {
         ) {
             return false;
         }
-        rt::object!(partner_config = SelectionConfig::construct_copy(&raw const (*this).config.selection.partners));
-        if <basic_string<i8>>::empty(&raw const (*partner_config).strategy) {
-            <basic_string<i8>>::assign_str_2(&raw mut (*partner_config).strategy, c"uniform-partner".as_ptr());
+        rt::scoped!(
+            SelectionConfig,
+            partner_config = SelectionConfig::new_copy(&raw const (*this).config.selection.partners)
+        );
+        if string::empty(&raw const partner_config.strategy) {
+            string::assign_str_2(&raw mut partner_config.strategy, c"uniform-partner".as_ptr());
         }
         rt::scoped!(
-            UniquePtrProgramSelector,
-            partners =
-                SelectorRegistry::<Program>::create(SelectorRegistry::<Program>::instance(), partner_config, error)
+            UniquePtrProgram,
+            partners = SelectorRegistry::<Program>::create(
+                SelectorRegistry::<Program>::instance(),
+                &raw const partner_config,
+                error
+            )
         );
         if eq_unique_ptr::<Selector<Program>, default_delete<Selector<Program>>>(
             partners,
@@ -5034,30 +3934,30 @@ impl Fuzzer {
         ) {
             return false;
         }
-        UniquePtrCorpus::assign_move_unique_ptr_move(
+        unique_ptr::<Corpus, default_delete<Corpus>>::assign_move_unique_ptr(
             &raw mut (*this).corpus,
             &mut rt::scoped(make_unique(&raw mut seeds, &raw mut partners)).0,
         );
-        UniquePtrMutatorSet::assign_move_unique_ptr_move(
+        unique_ptr::<MutatorSet, default_delete<MutatorSet>>::assign_move_unique_ptr(
             &raw mut (*this).mutators,
             &mut rt::scoped(MutatorSet::create_default()).0,
         );
-        UniquePtrGeneratorSet::assign_move_unique_ptr_move(
+        unique_ptr::<GeneratorSet, default_delete<GeneratorSet>>::assign_move_unique_ptr(
             &raw mut (*this).generators,
             &mut rt::scoped(GeneratorSet::create_default()).0,
         );
-        UniquePtrMinimizer::assign_move_unique_ptr_move(
+        unique_ptr::<Minimizer, default_delete<Minimizer>>::assign_move_unique_ptr(
             &raw mut (*this).minimizer,
             &mut rt::scoped(make_unique_6::<MinimizerOptions, Minimizer>((*this).config.minimizer)).0,
         );
         for name in rt::each(
-            VectorStringAllocator::begin(&raw mut (*this).config.minimizer_reducers).__i,
-            VectorStringAllocator::end(&raw mut (*this).config.minimizer_reducers).__i,
+            vector::<string, allocator<string>>::begin_mut(&raw mut (*this).config.minimizer_reducers).__i,
+            vector::<string, allocator<string>>::end_mut(&raw mut (*this).config.minimizer_reducers).__i,
         ) {
-            VectorReducerPtrAllocator::push_back_move_move(
+            vector::<*mut Reducer, allocator<*mut Reducer>>::push_back_move(
                 &raw mut (*this).minimizer_reducers,
-                Minimizer::find((*this).minimizer.arrow(), <basic_string<i8>>::to_string_view(name)),
-            ); // names validated by FuzzConfig::load
+                Minimizer::find((*this).minimizer.arrow(), string::to_string_view(name)),
+            ); // names validated by FuzzConfig::Load
         }
         (*this).env = Environment::default();
         rt::scoped!(
@@ -5101,48 +4001,23 @@ impl Fuzzer {
             (*this).config.prefix_min_values,
             (*this).config.prefix_extra_values,
         );
-        (*this).codegen_mutator = MutatorSet::find(
-            (*this).mutators.arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"CodeGen".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
-        );
+        (*this).codegen_mutator = MutatorSet::find((*this).mutators.arrow(), string_view::of(c"CodeGen"));
         if (*this).codegen_mutator.is_null() {
-            <basic_string<i8>>::assign_str_2(error, c"the CodeGen mutator is required for bootstrapping".as_ptr());
+            string::assign_str_2(error, c"the CodeGen mutator is required for bootstrapping".as_ptr());
             return false;
         }
-        (*this).prefix_mutator = MutatorSet::find(
-            (*this).mutators.arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Prefix".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-        );
-        rt::object!(empty = Lineage::construct());
-        <basic_string<i8>>::assign_str_2(&raw mut (*empty).origin, c"empty".as_ptr());
-        {
-            rt::temp!(t, Lineage);
-            rt::temp!(t_2, shared_ptr<Program>);
-            *t_2.p() = Program::parse(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: rt::EMPTY.as_ptr(),
-                    __size: 0,
-                    _of: std::marker::PhantomData,
-                },
-                {
-                    Lineage::construct_copy(t.p(), empty);
-                    t.live()
-                },
+        (*this).prefix_mutator = MutatorSet::find((*this).mutators.arrow(), string_view::of(c"Prefix"));
+        rt::scoped!(Lineage, empty = Lineage::new());
+        string::assign_str_2(&raw mut empty.origin, c"empty".as_ptr());
+        ProgramPtr::assign_shared_ptr::<Program>(
+            &raw mut (*this).empty_program,
+            &mut rt::scoped(Program::parse(
+                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                &mut rt::scoped(Lineage::new_copy(&raw const empty)).0,
                 error,
-            );
-            shared_ptr::<Program, *const Program>::assign_shared_ptr_move::<Program>(
-                &raw mut (*this).empty_program,
-                t_2.live(),
-            );
-        }
+            ))
+            .0,
+        );
         if eq_x_const::<Program>((*this).empty_program, std::ptr::null_mut::<rt::c_void>()) {
             return false;
         }
@@ -5151,7 +4026,7 @@ impl Fuzzer {
         // edges.
         (*this).config.target.watch_optimized = (*this).config.watch_optimized;
         let mut targets_code_edges: u32 = 0;
-        if !<basic_string<i8>>::empty(&raw const (*this).config.targets_file) {
+        if !string::empty(&raw const (*this).config.targets_file) {
             if !read_targets_file(
                 &raw const (*this).config.targets_file,
                 &raw mut (*this).targets,
@@ -5162,29 +4037,32 @@ impl Fuzzer {
                 return false;
             }
             if !(*this).config.focus {
-                VectorU32PairAllocatorU32::clear(&raw mut (*this).focus);
+                VectorU32PairU32::clear(&raw mut (*this).focus);
             }
-            VectorU32Allocator::clear(&raw mut (*this).config.target.watch_edges);
+            vector::<u32, allocator<u32>>::clear(&raw mut (*this).config.target.watch_edges);
             for target in rt::each(
-                VectorU32PairAllocatorF64::begin(&raw mut (*this).targets).__i,
-                VectorU32PairAllocatorF64::end(&raw mut (*this).targets).__i,
+                VectorU32PairF64::begin_mut(&raw mut (*this).targets).__i,
+                VectorU32PairF64::end_mut(&raw mut (*this).targets).__i,
             ) {
-                VectorU32Allocator::push_back(&raw mut (*this).config.target.watch_edges, (*target).first);
+                vector::<u32, allocator<u32>>::push_back_copy(
+                    &raw mut (*this).config.target.watch_edges,
+                    (*target).first,
+                );
             }
         }
         let mut i: i32 = 0;
         while i < (*this).config.jobs {
             {
-                rt::scoped!(UniquePtrWorker, worker = make_unique_fuzzer(this, i));
+                rt::scoped!(unique_ptr<Worker, default_delete<Worker>>, worker = make_unique_fuzzer(this, i));
                 if !Worker::start(worker.arrow(), error) {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        string_printf(t.p(), c"worker %d: %s".as_ptr(), rt::va!(i, <basic_string<i8>>::c_str(error)));
-                        <basic_string<i8>>::assign_move(error, t.live());
+                        rt::temp!(t, string);
+                        string_printf(t.p(), c"worker %d: %s".as_ptr(), rt::va!(i, string::c_str(error)));
+                        string::assign_move(error, t.live());
                     }
                     return false;
                 }
-                VectorWorker::push_back_move(&raw mut (*this).workers, &raw mut worker);
+                VectorWorker::push_back(&raw mut (*this).workers, &raw mut worker);
             }
             i += 1;
         }
@@ -5193,18 +4071,22 @@ impl Fuzzer {
         }
         // Ask the target what it offers beyond the hand-written model.
         if (*this).config.introspect {
-            rt::object!(basic_string<i8>, json = <basic_string<i8>>::construct());
-            rt::object!(basic_string<i8>, problem = <basic_string<i8>>::construct());
-            if !Worker::introspect((*VectorWorker::index(&raw mut (*this).workers, 0)).arrow(), json, problem) {
+            rt::scoped!(string, json = string::new());
+            rt::scoped!(string, problem = string::new());
+            if !Worker::introspect(
+                (*VectorWorker::index_mut(&raw mut (*this).workers, 0)).arrow(),
+                &raw mut json,
+                &raw mut problem,
+            ) {
                 redline_warn!(
                     LOG.p() as *const i8,
                     c"environment introspection failed (%s); using the built-in model only".as_ptr(),
-                    <basic_string<i8>>::c_str(problem)
+                    string::c_str(&raw const problem)
                 );
             } else {
-                UniquePtrEnvironment::assign_move_unique_ptr_move(
+                unique_ptr::<Environment, default_delete<Environment>>::assign_move_unique_ptr(
                     &raw mut (*this).discovered_env,
-                    &mut rt::scoped(Environment::with_discovered(json, problem)).0,
+                    &mut rt::scoped(Environment::with_discovered(&raw const json, &raw mut problem)).0,
                 );
                 if eq_unique_ptr::<Environment, default_delete<Environment>>(
                     (*this).discovered_env,
@@ -5213,7 +4095,7 @@ impl Fuzzer {
                     redline_warn!(
                         LOG.p() as *const i8,
                         c"environment introspection unusable (%s); using the built-in model only".as_ptr(),
-                        <basic_string<i8>>::c_str(problem)
+                        string::c_str(&raw const problem)
                     );
                 } else {
                     (*this).env = (*this).discovered_env.get();
@@ -5222,7 +4104,9 @@ impl Fuzzer {
                         LOG.p() as *const i8,
                         c"environment: %zu globals/namespaces with %zu members discovered in the target".as_ptr(),
                         rt::va!(
-                            VectorDiscoveredApi::size(Environment::discovered((*this).env)),
+                            vector::<DiscoveredApi, allocator<DiscoveredApi>>::size(Environment::discovered(
+                                (*this).env
+                            )),
                             Environment::discovered_member_count((*this).env)
                         ),
                     );
@@ -5234,17 +4118,14 @@ impl Fuzzer {
 
     /// Builds the feature weights after the workers started (coverage counters
     /// only). `targets_code_edges` is the code edge count of the targets file.
-    pub unsafe fn initialize_feature_weights(
-        this: *mut Self,
-        targets_code_edges: u32,
-        error: *mut basic_string<i8>,
-    ) -> bool {
-        let coverage = Worker::coverage((*VectorWorker::index(&raw mut (*this).workers, 0)).arrow());
+    pub unsafe fn initialize_feature_weights(this: *mut Self, targets_code_edges: u32, error: *mut string) -> bool {
+        let coverage = Worker::coverage((*VectorWorker::index_mut(&raw mut (*this).workers, 0)).arrow());
         let mut code_edges: u32 = 0;
         let range = CoverageMap::regions(coverage);
-        for region in
-            rt::each(VectorCoverageMapRegion::begin_const(range).__i, VectorCoverageMapRegion::end_const(range).__i)
-        {
+        for region in rt::each(
+            vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::begin(range).__i,
+            vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::end(range).__i,
+        ) {
             if (*region).kind == region_kind::CODE {
                 code_edges = code_edges.wrapping_add((*region).count);
             } else if (*region).kind == region_kind::OPTIMIZED {
@@ -5260,17 +4141,17 @@ impl Fuzzer {
         }
         if targets_code_edges != 0 && targets_code_edges != code_edges {
             {
-                rt::temp!(t, basic_string<i8>);
-                string_printf(t.p(), c"%s was made for a d8 with %u code edges, but the target has %u. Run tools/change_targets.py again for this d8.".as_ptr(), rt::va!(<basic_string<i8>>::c_str(&raw const (*this).config.targets_file), targets_code_edges, code_edges));
-                <basic_string<i8>>::assign_move(error, t.live());
+                rt::temp!(t, string);
+                string_printf(t.p(), c"%s was made for a d8 with %u code edges, but the target has %u. Run tools/change_targets.py again for this d8.".as_ptr(), rt::va!(string::c_str(&raw const (*this).config.targets_file), targets_code_edges, code_edges));
+                string::assign_move(error, t.live());
             }
             return false;
         }
         (*this).geometry.counters = CoverageMap::counters_mode(coverage);
         (*this).geometry.bucket_first = CoverageMap::bucket_base(coverage);
         (*this).geometry.features = CoverageMap::num_edges(coverage);
-        (*this).geometry.watched = VectorU32Allocator::size(CoverageMap::watched(coverage)) as u32;
-        UniquePtrFeatureWeights::assign_move_unique_ptr_move(
+        (*this).geometry.watched = vector::<u32, allocator<u32>>::size(CoverageMap::watched(coverage)) as u32;
+        unique_ptr::<FeatureWeights, default_delete<FeatureWeights>>::assign_move_unique_ptr(
             &raw mut (*this).feature_weights,
             &mut rt::scoped(FeatureWeights::build(
                 coverage,
@@ -5281,131 +4162,89 @@ impl Fuzzer {
             .0,
         );
         FeatureWeights::set_active((*this).feature_weights.get());
-        log(LogLevel::Info, LOG.p() as *const i8, c"coverage %s: %u edges (%u code), %u optimized code features, %u watched edges, %zu target edges, %u focus edges".as_ptr(), rt::va!(if (*this).geometry.counters { c"counters".as_ptr() } else { c"bits".as_ptr() }, CoverageMap::real_edges(coverage), code_edges, (*this).geometry.optimized_count, (*this).geometry.watched, VectorU32Allocator::size(FeatureWeights::target_edges((*this).feature_weights.arrow())), FeatureWeights::focus_edges((*this).feature_weights.arrow())));
+        log(LogLevel::Info, LOG.p() as *const i8, c"coverage %s: %u edges (%u code), %u optimized code features, %u watched edges, %zu target edges, %u focus edges".as_ptr(), rt::va!(if (*this).geometry.counters { c"counters".as_ptr() } else { c"bits".as_ptr() }, CoverageMap::real_edges(coverage), code_edges, (*this).geometry.optimized_count, (*this).geometry.watched, vector::<u32, allocator<u32>>::size(FeatureWeights::target_edges((*this).feature_weights.arrow())), FeatureWeights::focus_edges((*this).feature_weights.arrow())));
         true
     }
 
     /// Change-based fuzzing with a focus: removes the features outside the focus
     /// from the new features of a program. They stay claimed, so they do not
     /// count again. Returns false if no feature is left (the program is not kept).
-    pub unsafe fn keep_focused(this: *mut Self, claimed: *mut VectorU32Allocator) -> bool {
+    pub unsafe fn keep_focused(this: *mut Self, claimed: *mut vector<u32, allocator<u32>>) -> bool {
         let weights = (*this).feature_weights.get() as *const FeatureWeights;
-        if VectorU32Allocator::empty(claimed) || weights.is_null() || !FeatureWeights::filters_admission(weights) {
-            return !VectorU32Allocator::empty(claimed);
+        if vector::<u32, allocator<u32>>::empty(claimed)
+            || weights.is_null()
+            || !FeatureWeights::filters_admission(weights)
+        {
+            return !vector::<u32, allocator<u32>>::empty(claimed);
         }
-        let before = VectorU32Allocator::size(claimed);
-        VectorU32Allocator::erase_wrap_iter(
+        let before = vector::<u32, allocator<u32>>::size(claimed);
+        vector::<u32, allocator<u32>>::erase_wrap_iter(
             claimed,
-            __wrap_iter::<*const u32>::from_ptr(remove_if::<u32, KeepFocusedClosure>(
-                VectorU32Allocator::begin(claimed),
-                VectorU32Allocator::end(claimed),
-                KeepFocusedClosure { weights },
+            __wrap_iter::<*const u32>::from_ptr(remove_if_u32(
+                vector::<u32, allocator<u32>>::begin_mut(claimed),
+                vector::<u32, allocator<u32>>::end_mut(claimed),
+                move |feature: u32| !FeatureWeights::in_focus(weights, feature),
             )),
-            __wrap_iter::<*const u32>::from_ptr(VectorU32Allocator::end(claimed)),
+            __wrap_iter::<*const u32>::from_ptr(vector::<u32, allocator<u32>>::end_mut(claimed)),
         );
         AtomicBaseTrue::<usize>::fetch_add(
             &raw mut (*this).unfocused_features.base,
-            before.wrapping_sub(VectorU32Allocator::size(claimed)),
+            before.wrapping_sub(vector::<u32, allocator<u32>>::size(claimed)),
             MEMORY_ORDER_RELAXED,
         );
-        if VectorU32Allocator::empty(claimed) {
+        if vector::<u32, allocator<u32>>::empty(claimed) {
             AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).unfocused_programs.base, 1, MEMORY_ORDER_RELAXED);
             return false;
         }
         true
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KeepFocusedClosure {
-    pub weights: *const FeatureWeights,
-}
-
-#[cfg(feature = "redline")]
-impl KeepFocusedClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, feature: u32) -> bool { !FeatureWeights::in_focus((*this).weights, feature) }
-}
-
-#[cfg(feature = "redline")]
-impl minimize_command::Call<u32, bool, 0, (), 0> for KeepFocusedClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, feature: u32) -> bool { KeepFocusedClosure::call(this, feature) }
-}
-
-#[cfg(feature = "redline")]
-impl Fuzzer {
-    pub unsafe fn record_target_flags(this: *mut Self, args: *const VectorStringAllocator, score: f64) {
+    pub unsafe fn record_target_flags(this: *mut Self, args: *const vector<string, allocator<string>>, score: f64) {
         if score <= 0.0 {
             return;
         }
         rt::object!(lock = scoped_lock::construct(&raw mut (*this).target_flags_mutex));
         for entry in rt::each(
-            VectorTargetFlagEntry::begin(&raw mut (*this).target_flags).__i,
-            VectorTargetFlagEntry::end(&raw mut (*this).target_flags).__i,
+            vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::begin_mut(&raw mut (*this).target_flags).__i,
+            vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::end_mut(&raw mut (*this).target_flags).__i,
         ) {
             if eq(&raw const (*entry).args, args) {
                 (*entry).score = rt::max((*entry).score, score);
                 return;
             }
         }
-        if VectorTargetFlagEntry::size(&raw const (*this).target_flags) < 64 {
-            {
-                rt::temp!(t, TargetFlagEntry);
-                let v = t.p();
-                VectorStringAllocator::construct_copy_string(&raw mut (*v).args, args);
-                (*v).score = score;
-                VectorTargetFlagEntry::push_back_move_move_6(&raw mut (*this).target_flags, t.live());
-            }
+        if vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::size(&raw const (*this).target_flags) < 64 {
+            vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::push_back_move_6(
+                &raw mut (*this).target_flags,
+                &mut rt::scoped(TargetFlagEntry {
+                    args: vector::<string, allocator<string>>::new_copy_vector_2(args),
+                    score,
+                })
+                .0,
+            );
         } else {
             let worst = min_element(
-                VectorTargetFlagEntry::begin(&raw mut (*this).target_flags),
-                VectorTargetFlagEntry::end(&raw mut (*this).target_flags),
-                RecordTargetFlagsClosure { _empty: 0 },
+                vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::begin_mut(&raw mut (*this).target_flags),
+                vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::end_mut(&raw mut (*this).target_flags),
+                |a: *const TargetFlagEntry, b: *const TargetFlagEntry| (*a).score < (*b).score,
             );
             if score > (*worst.arrow()).score {
                 {
                     rt::temp!(t, TargetFlagEntry);
-                    let v = t.p();
-                    VectorStringAllocator::construct_copy_string(&raw mut (*v).args, args);
-                    (*v).score = score;
-                    let a = t.live();
-                    TargetFlagEntry::assign_move(worst.deref(), a);
+                    *t.p() =
+                        TargetFlagEntry { args: vector::<string, allocator<string>>::new_copy_vector_2(args), score };
+                    let a_2 = t.live();
+                    TargetFlagEntry::assign_move(worst.deref(), a_2);
                 }
             }
         }
-        AtomicBaseBool::store(&raw mut (*this).has_target_flags.base, true, MEMORY_ORDER_RELAXED);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &raw mut (*this).has_target_flags.base,
+            true,
+            MEMORY_ORDER_RELAXED,
+        );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RecordTargetFlagsClosure {
-    pub _empty: u8,
-}
-
-impl RecordTargetFlagsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: *const TargetFlagEntry, b: *const TargetFlagEntry) -> bool {
-        (*a).score < (*b).score
-    }
-}
-
-pub trait Call<T>: Sized {
-    unsafe fn call(this: *const Self, a: *const T, b: *const T) -> bool;
-}
-
-impl Call<TargetFlagEntry> for RecordTargetFlagsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: *const TargetFlagEntry, b: *const TargetFlagEntry) -> bool {
-        RecordTargetFlagsClosure::call(this, a, b)
-    }
-}
-
-#[cfg(feature = "redline")]
-impl Fuzzer {
     pub unsafe fn record_target_child(this: *mut Self, hit: bool) {
         if hit {
             AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).target_children_hit.base, 1, MEMORY_ORDER_RELAXED);
@@ -5413,68 +4252,94 @@ impl Fuzzer {
         AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).target_children_completed.base, 1, MEMORY_ORDER_RELEASE);
     }
 
-    pub unsafe fn draw_d8_flags(ret: *mut VectorStringAllocator, this: *mut Self, rng: *mut Random) {
+    pub unsafe fn draw_d8_flags(ret: *mut vector<string, allocator<string>>, this: *mut Self, rng: *mut Random) {
         let mut profile = D8FlagProfile::Maglev;
         parse_d8_flag_profile(&raw const (*this).config.d8_flag_profile, &raw mut profile);
         let fixed = &raw const (*this).config.target.args;
-        rt::object!(VectorStringAllocator, fresh = random_d8_flags(rng, profile, fixed));
-        if VectorU32PairAllocatorF64::empty(&raw const (*this).targets)
-            || !AtomicBaseBool::load(&raw const (*this).has_target_flags.base, MEMORY_ORDER_RELAXED)
+        rt::object!(vector<string, allocator<string>>, fresh = random_d8_flags(rng, profile, fixed));
+        if VectorU32PairF64::empty(&raw const (*this).targets)
+            || !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+                &raw const (*this).has_target_flags.base,
+                MEMORY_ORDER_RELAXED,
+            )
         {
-            *ret = VectorStringAllocator::new_move(fresh);
+            *ret = vector::<string, allocator<string>>::new_move(fresh);
             return;
         }
         // When most children reach target edges, `effective_target_guided_chance` lowers
         // the guided probability so that new children get fresh random flags.
-        let completed =
-            AtomicBaseUsize::load(&raw const (*this).target_children_completed.base.base, MEMORY_ORDER_ACQUIRE);
-        let hit = AtomicBaseUsize::load(&raw const (*this).target_children_hit.base.base, MEMORY_ORDER_RELAXED);
+        let completed = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).target_children_completed.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
+        let hit = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).target_children_hit.base.base,
+            MEMORY_ORDER_RELAXED,
+        );
         let effective_guided_chance = effective_target_guided_chance(completed, hit);
         if !Random::chance(rng, effective_guided_chance) {
-            *ret = VectorStringAllocator::new_move(fresh);
+            *ret = vector::<string, allocator<string>>::new_move(fresh);
             return;
         }
-        rt::scoped!(VectorStringAllocator, base = VectorStringAllocator::new());
+        rt::scoped!(vector<string, allocator<string>>, base = vector::<string, allocator<string>>::new());
         {
             rt::object!(lock = scoped_lock::construct(&raw mut (*this).target_flags_mutex));
-            if VectorTargetFlagEntry::empty(&raw const (*this).target_flags) {
-                *ret = VectorStringAllocator::new_move(fresh);
+            if vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::empty(&raw const (*this).target_flags) {
+                *ret = vector::<string, allocator<string>>::new_move(fresh);
                 return;
             }
-            let mut best = Random::index(rng, VectorTargetFlagEntry::size(&raw const (*this).target_flags));
+            let mut best = Random::index(
+                rng,
+                vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::size(&raw const (*this).target_flags),
+            );
             let k = target_tournament();
             for _ in 1..k {
-                let candidate = Random::index(rng, VectorTargetFlagEntry::size(&raw const (*this).target_flags));
-                if (*VectorTargetFlagEntry::index(&raw mut (*this).target_flags, candidate)).score
-                    > (*VectorTargetFlagEntry::index(&raw mut (*this).target_flags, best)).score
+                let candidate = Random::index(
+                    rng,
+                    vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::size(&raw const (*this).target_flags),
+                );
+                if (*vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::index_mut(
+                    &raw mut (*this).target_flags,
+                    candidate,
+                ))
+                .score
+                    > (*vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::index_mut(
+                        &raw mut (*this).target_flags,
+                        best,
+                    ))
+                    .score
                 {
                     best = candidate;
                 }
             }
-            VectorStringAllocator::assign_x_string_basic_string(
+            vector::<string, allocator<string>>::assign_x_vector_2(
                 &raw mut base,
-                &raw const (*VectorTargetFlagEntry::index(&raw mut (*this).target_flags, best)).args,
+                &raw const (*vector::<TargetFlagEntry, allocator<TargetFlagEntry>>::index_mut(
+                    &raw mut (*this).target_flags,
+                    best,
+                ))
+                .args,
             );
         }
         if Random::chance(rng, target_mutate_chance()) {
             combine_d8_flags(ret, &raw const base, fresh, rng, fixed);
             return;
         }
-        *ret = VectorStringAllocator::new_move(&raw mut base);
+        *ret = vector::<string, allocator<string>>::new_move(&raw mut base);
     }
 
     /// " | focus x/y | target x/y | opt n | buckets n" for the status line.
     /// Empty without coverage counters and without optimized code features.
     /// add_coverage_stats() adds the same numbers to an event.
-    pub unsafe fn coverage_status(ret: *mut basic_string<i8>, this: *const Self) {
+    pub unsafe fn coverage_status(ret: *mut string, this: *const Self) {
         if eq_unique_ptr::<FeatureWeights, default_delete<FeatureWeights>>(
             (*this).feature_weights,
             std::ptr::null_mut::<rt::c_void>(),
         ) {
-            <basic_string<i8>>::construct_with_s(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
         let _out = rt::guard(ret);
         if !eq_unique_ptr::<FeatureWeights, default_delete<FeatureWeights>>(
             (*this).feature_weights,
@@ -5482,45 +4347,54 @@ impl Fuzzer {
         ) && FeatureWeights::has_focus((*this).feature_weights.arrow())
         {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c" | focus %u/%u".as_ptr(),
                     rt::va!(Self::focus_seen(this), FeatureWeights::focus_edges((*this).feature_weights.arrow())),
                 );
-                <basic_string<i8>>::add_assign(ret, t.live());
+                string::add_assign(ret, t.live());
             }
         }
         if !eq_unique_ptr::<FeatureWeights, default_delete<FeatureWeights>>(
             (*this).feature_weights,
             std::ptr::null_mut::<rt::c_void>(),
-        ) && !VectorU32Allocator::empty(FeatureWeights::target_edges((*this).feature_weights.arrow()))
+        ) && !vector::<u32, allocator<u32>>::empty(FeatureWeights::target_edges((*this).feature_weights.arrow()))
         {
-            let count = CoverageStatusClosure { this_: this };
+            let count = move |edges: *const vector<u32, allocator<u32>>| -> u32 {
+                let mut found: u32 = 0;
+                for edge in rt::values(
+                    vector::<u32, allocator<u32>>::begin(edges).__i,
+                    vector::<u32, allocator<u32>>::end(edges).__i,
+                ) {
+                    if SharedCoverage::is_seen(&raw const (*this).coverage, edge) {
+                        found = found.wrapping_add(1);
+                    }
+                }
+                found
+            };
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c" | target %u/%zu (line %u/%zu)".as_ptr(),
                     rt::va!(
-                        CoverageStatusClosure::call(
-                            &raw const count,
-                            FeatureWeights::target_edges((*this).feature_weights.arrow())
-                        ),
-                        VectorU32Allocator::size(FeatureWeights::target_edges((*this).feature_weights.arrow())),
-                        CoverageStatusClosure::call(
-                            &raw const count,
-                            FeatureWeights::line_target_edges((*this).feature_weights.arrow())
-                        ),
-                        VectorU32Allocator::size(FeatureWeights::line_target_edges((*this).feature_weights.arrow()))
+                        count(FeatureWeights::target_edges((*this).feature_weights.arrow())),
+                        vector::<u32, allocator<u32>>::size(FeatureWeights::target_edges(
+                            (*this).feature_weights.arrow()
+                        )),
+                        count(FeatureWeights::line_target_edges((*this).feature_weights.arrow())),
+                        vector::<u32, allocator<u32>>::size(FeatureWeights::line_target_edges(
+                            (*this).feature_weights.arrow()
+                        ))
                     ),
                 );
-                <basic_string<i8>>::add_assign(ret, t.live());
+                string::add_assign(ret, t.live());
             }
         }
         if (*this).geometry.optimized_count != 0 {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c" | opt %u".as_ptr(),
@@ -5530,12 +4404,12 @@ impl Fuzzer {
                         (*this).geometry.optimized_first.wrapping_add((*this).geometry.optimized_count).wrapping_sub(1)
                     )),
                 );
-                <basic_string<i8>>::add_assign(ret, t.live());
+                string::add_assign(ret, t.live());
             }
         }
         if (*this).geometry.watched != 0 {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c" | buckets %u".as_ptr(),
@@ -5545,48 +4419,24 @@ impl Fuzzer {
                         (*this).geometry.features
                     )),
                 );
-                <basic_string<i8>>::add_assign(ret, t.live());
+                string::add_assign(ret, t.live());
             }
         }
         core::mem::forget(_out);
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CoverageStatusClosure {
-    pub this_: *const Fuzzer,
-}
-
-#[cfg(feature = "redline")]
-impl CoverageStatusClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, edges: *const VectorU32Allocator) -> u32 {
-        let mut found: u32 = 0;
-        for edge in rt::values(VectorU32Allocator::begin_const(edges).__i, VectorU32Allocator::end_const(edges).__i) {
-            if SharedCoverage::is_seen(&raw const (*(*this).this_).coverage, edge) {
-                found = found.wrapping_add(1);
-            }
-        }
-        found
-    }
-}
-
-#[cfg(feature = "redline")]
-impl Fuzzer {
     /// Number of focus edges that the session reached.
     pub unsafe fn focus_seen(this: *const Self) -> u32 {
         let mut found: u32 = 0;
         let range = FeatureWeights::focus((*this).feature_weights.arrow());
-        let mut begin = VectorU32PairAllocatorU32::begin_const(range);
-        let end = VectorU32PairAllocatorU32::end_const(range);
+        let mut begin = VectorU32PairU32::begin(range);
+        let end = VectorU32PairU32::end(range);
         while !eq_wrap_iter_wrap_iter::<pair<u32, u32>>(begin, end) {
             let parts = begin.deref();
             let first = &raw const (*parts).first;
             let last = &raw const (*parts).second;
             found = found.wrapping_add(SharedCoverage::count_seen(&raw const (*this).coverage, *first, *last));
-            WrapIterU32PairPtr_4::inc(&raw mut begin);
+            __wrap_iter::<*const pair<u32, u32>>::inc(&raw mut begin);
         }
         found
     }
@@ -5600,74 +4450,43 @@ impl Fuzzer {
         }
         if FeatureWeights::has_focus((*this).feature_weights.arrow()) {
             JsonObject::add_u32(
-                JsonObject::add_u32(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"focus_found".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
-                    Self::focus_seen(this),
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"focus_total".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_u32(event, string_view::of(c"focus_found"), Self::focus_seen(this)),
+                string_view::of(c"focus_total"),
                 FeatureWeights::focus_edges((*this).feature_weights.arrow()),
             );
             JsonObject::add_usize(
                 event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"unfocused_programs".as_ptr(),
-                    __size: 18,
-                    _of: std::marker::PhantomData,
-                },
-                AtomicBaseUsize::load(&raw const (*this).unfocused_programs.base.base, MEMORY_ORDER_RELAXED),
+                string_view::of(c"unfocused_programs"),
+                __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                    &raw const (*this).unfocused_programs.base.base,
+                    MEMORY_ORDER_RELAXED,
+                ),
             );
         }
         if (*this).geometry.counters {
             let mut found: u32 = 0;
             let range = FeatureWeights::target_edges((*this).feature_weights.arrow());
-            for edge in rt::values(VectorU32Allocator::begin_const(range).__i, VectorU32Allocator::end_const(range).__i)
-            {
+            for edge in rt::values(
+                vector::<u32, allocator<u32>>::begin(range).__i,
+                vector::<u32, allocator<u32>>::end(range).__i,
+            ) {
                 if SharedCoverage::is_seen(&raw const (*this).coverage, edge) {
                     found = found.wrapping_add(1);
                 }
             }
             JsonObject::add_usize(
-                JsonObject::add_u32(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"target_found".as_ptr(),
-                        __size: 12,
-                        _of: std::marker::PhantomData,
-                    },
-                    found,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"target_total".as_ptr(),
-                    __size: 12,
-                    _of: std::marker::PhantomData,
-                },
-                VectorU32Allocator::size(FeatureWeights::target_edges((*this).feature_weights.arrow())),
+                JsonObject::add_u32(event, string_view::of(c"target_found"), found),
+                string_view::of(c"target_total"),
+                vector::<u32, allocator<u32>>::size(FeatureWeights::target_edges((*this).feature_weights.arrow())),
             );
-            if !VectorU32PairAllocatorF64::empty(&raw const (*this).targets) && (*this).config.randomize_d8_flags {
+            if !VectorU32PairF64::empty(&raw const (*this).targets) && (*this).config.randomize_d8_flags {
                 JsonObject::add_usize(
                     JsonObject::add_usize(
                         event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"target_children_completed".as_ptr(),
-                            __size: 25,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"target_children_completed"),
                         Self::target_children_completed(this),
                     ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"target_children_hit".as_ptr(),
-                        __size: 19,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"target_children_hit"),
                     Self::target_children_hit(this),
                 );
             }
@@ -5675,11 +4494,7 @@ impl Fuzzer {
         if (*this).geometry.optimized_count != 0 {
             JsonObject::add_u32(
                 event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"opt_found".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"opt_found"),
                 SharedCoverage::count_seen(
                     &raw const (*this).coverage,
                     (*this).geometry.optimized_first,
@@ -5690,11 +4505,7 @@ impl Fuzzer {
         if (*this).geometry.counters {
             JsonObject::add_u32(
                 event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"bucket_found".as_ptr(),
-                    __size: 12,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"bucket_found"),
                 SharedCoverage::count_seen(
                     &raw const (*this).coverage,
                     (*this).geometry.bucket_first,
@@ -5706,68 +4517,66 @@ impl Fuzzer {
 
     pub unsafe fn collect_imports(this: *mut Self) {
         for path in rt::each(
-            VectorStringAllocator::begin(&raw mut (*this).config.imports).__i,
-            VectorStringAllocator::end(&raw mut (*this).config.imports).__i,
+            vector::<string, allocator<string>>::begin_mut(&raw mut (*this).config.imports).__i,
+            vector::<string, allocator<string>>::end_mut(&raw mut (*this).config.imports).__i,
         ) {
-            rt::local!(files, VectorStringAllocator);
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c".js".as_ptr(), rt::zeroed!(allocator<i8>));
-                list_files(files, path, t.live());
+            rt::object!(vector<string, allocator<string>>, files = list_files(path, &rt::scoped(string::with_s(c".js".as_ptr(), rt::zeroed!(allocator<i8>))).0));
+            if vector::<string, allocator<string>>::empty(files) {
+                redline_warn!(LOG.p() as *const i8, c"--import=%s: no .js files found".as_ptr(), string::c_str(path));
             }
-            let _files = rt::guard(files);
-            if VectorStringAllocator::empty(files) {
-                redline_warn!(
-                    LOG.p() as *const i8,
-                    c"--import=%s: no .js files found".as_ptr(),
-                    <basic_string<i8>>::c_str(path)
-                );
-            }
-            VectorStringAllocator::insert_with_last_string_ptr___wrap_iter_2(
+            vector::<string, allocator<string>>::insert_copy_with_last_string_2(
                 &raw mut (*this).import_files,
-                __wrap_iter::<*const basic_string<i8>>::from_ptr(VectorStringAllocator::end(
+                __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::end_mut(
                     &raw mut (*this).import_files,
                 )),
-                VectorStringAllocator::begin(files),
-                VectorStringAllocator::end(files),
+                vector::<string, allocator<string>>::begin_mut(files),
+                vector::<string, allocator<string>>::end_mut(files),
             );
         }
         // Spread big directories over the workers in a reproducible order that
         // does not put all the slow tests of one directory on one worker.
         let mut rng = Random::new((*this).config.seed);
-        let mut i = VectorStringAllocator::size(&raw const (*this).import_files);
+        let mut i = vector::<string, allocator<string>>::size(&raw const (*this).import_files);
         while i > 1 {
             swap(
-                VectorStringAllocator::index(&raw mut (*this).import_files, i - 1),
-                VectorStringAllocator::index(&raw mut (*this).import_files, Random::index(&raw mut rng, i)),
+                vector::<string, allocator<string>>::index_mut(&raw mut (*this).import_files, i - 1),
+                vector::<string, allocator<string>>::index_mut(
+                    &raw mut (*this).import_files,
+                    Random::index(&raw mut rng, i),
+                ),
             );
             i -= 1;
         }
     }
 
     /// Records a fatal problem and stops the session.
-    pub unsafe fn fail(this: *mut Self, message: *const basic_string<i8>) {
+    pub unsafe fn fail(this: *mut Self, message: *const string) {
         {
             rt::object!(lock = scoped_lock::construct(&raw mut (*this).failure_mutex));
-            if <basic_string<i8>>::empty(&raw const (*this).failure) {
-                <basic_string<i8>>::assign_str_str_2(&raw mut (*this).failure, message);
+            if string::empty(&raw const (*this).failure) {
+                string::assign_str_str_2(&raw mut (*this).failure, message);
             }
         }
-        AtomicBaseBool::store(&raw mut (*this).failed.base, true, MEMORY_ORDER_SEQ_CST);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &raw mut (*this).failed.base,
+            true,
+            MEMORY_ORDER_SEQ_CST,
+        );
         Self::request_stop(this);
     }
 
     /// True if the amplify step may run for this signature now (reserves it).
     pub unsafe fn claim_amplify(this: *mut Self, signature: *const CrashSignature) -> bool {
         rt::object!(lock = scoped_lock::construct(&raw mut (*this).crash_mutex));
-        let info = MapSignatureInfo::index(&raw mut (*this).crash_signatures, &raw const (*signature).hash);
+        let info = MapSignatureInfo::index_copy_signature_info(
+            &raw mut (*this).crash_signatures,
+            &raw const (*signature).hash,
+        );
         if eq_unique_ptr::<AmplifyStrategy, default_delete<AmplifyStrategy>>(
             (*this).amplifier,
             std::ptr::null_mut::<rt::c_void>(),
-        ) || (*info).amplify >= {
-            let object = (*this).amplifier.arrow() as *const AmplifyStrategy;
-            ((**(object as *const *const AmplifyStrategyVtable)).per_signature)(object)
-        } {
+        ) || (*info).amplify >= AmplifyStrategy::dyn_per_signature((*this).amplifier.arrow())
+        {
             return false;
         }
         (*info).amplify = (*info).amplify.wrapping_add(1);
@@ -5781,18 +4590,22 @@ impl Fuzzer {
     ) -> CrashDecision {
         rt::object!(lock = scoped_lock::construct(&raw mut (*this).crash_mutex));
         let mut decision = CrashDecision::new();
-        let info = MapSignatureInfo::index(&raw mut (*this).crash_signatures, &raw const (*signature).hash);
+        let info = MapSignatureInfo::index_copy_signature_info(
+            &raw mut (*this).crash_signatures,
+            &raw const (*signature).hash,
+        );
         if (*info).count == 0 {
-            <basic_string<i8>>::assign_str_str_2(&raw mut (*info).text, &raw const (*signature).text);
+            string::assign_str_str_2(&raw mut (*info).text, &raw const (*signature).text);
             (*info).first_seen_sec = wall_clock_now_ms().wrapping_sub((*this).start_ms) as f64 / 1000.0;
-            AtomicUsize::assign(
+            atomic::<usize, AtomicBaseTrue<usize>>::assign(
                 &raw mut (*this).stats.crash_signatures,
                 MapSignatureInfo::size(&raw const (*this).crash_signatures),
             );
         }
         (*info).count = (*info).count.wrapping_add(1);
         decision.signature_count = (*info).count;
-        decision.new_source = UnorderedSetUsize::insert_x(&raw mut (*this).crash_hashes, &raw const source_hash).second;
+        decision.new_source =
+            UnorderedSetUsize::insert_copy(&raw mut (*this).crash_hashes, &raw const source_hash).second;
         decision.save = decision.new_source && (*info).saved < (*this).config.max_crashes_per_signature;
         decision.minimize = decision.save && (*info).minimized < (*this).config.minimize_crashes_per_signature;
         // Reserve the slots now so that concurrent crashes of the same signature
@@ -5812,10 +4625,13 @@ impl Fuzzer {
         saved: bool,
         minimized: bool,
         reproduced: bool,
-        path: *const basic_string<i8>,
+        path: *const string,
     ) {
         rt::object!(lock = scoped_lock::construct(&raw mut (*this).crash_mutex));
-        let info = MapSignatureInfo::index(&raw mut (*this).crash_signatures, &raw const (*signature).hash);
+        let info = MapSignatureInfo::index_copy_signature_info(
+            &raw mut (*this).crash_signatures,
+            &raw const (*signature).hash,
+        );
         // register_crash reserved a save slot and a minimize slot; give back the
         // minimize slot if the minimization did not happen or failed, so the
         // next crash of this signature gets a chance.
@@ -5825,8 +4641,8 @@ impl Fuzzer {
         if reproduced {
             (*info).reproduced = (*info).reproduced.wrapping_add(1);
         }
-        if saved && <basic_string<i8>>::empty(&raw const (*info).first_path) {
-            <basic_string<i8>>::assign_str_str_2(&raw mut (*info).first_path, path);
+        if saved && string::empty(&raw const (*info).first_path) {
+            string::assign_str_str_2(&raw mut (*info).first_path, path);
         }
         Self::write_signature_summary(this);
     }
@@ -5834,65 +4650,64 @@ impl Fuzzer {
     /// Rewrites DIR/crashes/signatures.txt.
     /// Called with crash_mutex held.
     pub unsafe fn write_signature_summary(this: *mut Self) {
-        rt::object!(
-            basic_string<i8>,
-            text = <basic_string<i8>>::construct_with_s(
+        rt::scoped!(
+            string,
+            text = string::with_s(
                 c"# signature | crashes | saved | minimized | reproduced | first seen (s) | first file\n".as_ptr(),
                 rt::zeroed!(allocator<i8>)
             )
         );
-        let mut begin = MapSignatureInfo::begin(&raw mut (*this).crash_signatures);
-        let end = MapSignatureInfo::end(&raw mut (*this).crash_signatures);
+        let mut begin = MapSignatureInfo::begin_mut(&raw mut (*this).crash_signatures);
+        let end = MapSignatureInfo::end_mut(&raw mut (*this).crash_signatures);
         while ne::<usize, SignatureInfo, TreeNodeSignatureInfo>(begin, end) {
-            let parts = __map_iterator::<TreeIteratorSignatureInfo>::deref(&raw const begin)
-                as *const pair<usize, SignatureInfo>;
+            let parts = MapIteratorSignatureInfo::deref(&raw const begin) as *const pair<usize, SignatureInfo>;
             let info = &raw const (*parts).second;
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c"%s | %d | %d | %d | %d | %.0f | %s\n".as_ptr(),
                     rt::va!(
-                        <basic_string<i8>>::c_str(&raw const (*info).text),
+                        string::c_str(&raw const (*info).text),
                         (*info).count,
                         (*info).saved,
                         (*info).minimized,
                         (*info).reproduced,
                         (*info).first_seen_sec,
-                        <basic_string<i8>>::c_str(&raw const (*info).first_path)
+                        string::c_str(&raw const (*info).first_path)
                     ),
                 );
-                <basic_string<i8>>::add_assign(text, t.live());
+                string::add_assign(&raw mut text, t.live());
             }
-            __map_iterator::<TreeIteratorSignatureInfo>::inc(&raw mut begin);
+            MapIteratorSignatureInfo::inc(&raw mut begin);
         }
-        rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
+        rt::scoped!(string, error = string::new());
         if {
-            rt::temp!(t, basic_string<i8>);
-            add_str_string(t.p(), &raw const (*this).config.out_dir, c"/crashes/signatures.txt".as_ptr());
-            !write_string_to_file(t.live(), <basic_string<i8>>::to_string_view(text), error)
+            rt::temp!(t, string);
+            add_copy_copy_str(t.p(), &raw const (*this).config.out_dir, c"/crashes/signatures.txt".as_ptr());
+            !write_string_to_file(t.live(), string::to_string_view(&raw const text), &raw mut error)
         } {
-            redline_warn!(LOG.p() as *const i8, c"%s".as_ptr(), <basic_string<i8>>::c_str(error));
+            redline_warn!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
         }
     }
 
     pub unsafe fn save_corpus_program(this: *mut Self, program: *const Program) -> bool {
         let lineage = Program::lineage(program);
-        rt::object!(basic_string<i8>, header = string_printf(c"// redline corpus #%u | origin %s | parent #%u +%d | generation %d | %zu new edges | %zu nodes | worker %d%s%s\n".as_ptr(), rt::va!((*program).id, <basic_string<i8>>::c_str(&raw const (*lineage).origin), (*lineage).parent_id, (*lineage).chain, (*lineage).generation, VectorU32Allocator::size(&raw const (*program).edges), Program::node_count(program), (*lineage).worker, if <basic_string<i8>>::empty(&raw const (*lineage).detail) { rt::EMPTY.as_ptr() } else { c" | ".as_ptr() }, <basic_string<i8>>::c_str(&raw const (*lineage).detail))));
+        rt::object!(string, header = string_printf(c"// redline corpus #%u | origin %s | parent #%u +%d | generation %d | %zu new edges | %zu nodes | worker %d%s%s\n".as_ptr(), rt::va!((*program).id, string::c_str(&raw const (*lineage).origin), (*lineage).parent_id, (*lineage).chain, (*lineage).generation, vector::<u32, allocator<u32>>::size(&raw const (*program).edges), Program::node_count(program), (*lineage).worker, if string::empty(&raw const (*lineage).detail) { rt::EMPTY.as_ptr() } else { c" | ".as_ptr() }, string::c_str(&raw const (*lineage).detail))));
         rt::object!(
-            basic_string<i8>,
+            string,
             path = string_printf(
                 c"%s/corpus/%06u.js".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str(&raw const (*this).config.out_dir), (*program).id)
+                rt::va!(string::c_str(&raw const (*this).config.out_dir), (*program).id)
             )
         );
-        rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
+        rt::scoped!(string, error = string::new());
         if {
-            rt::temp!(t, basic_string<i8>);
-            add(t.p(), header, Program::source(program));
-            !write_string_to_file(path, <basic_string<i8>>::to_string_view(t.live()), error)
+            rt::temp!(t, string);
+            add_copy_copy(t.p(), header, Program::source(program));
+            !write_string_to_file(path, string::to_string_view(t.live()), &raw mut error)
         } {
-            redline_warn!(LOG.p() as *const i8, c"%s".as_ptr(), <basic_string<i8>>::c_str(error));
+            redline_warn!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
             return false;
         }
         true
@@ -5901,23 +4716,23 @@ impl Fuzzer {
     pub unsafe fn log_event(this: *mut Self, event: *const JsonObject) {
         // Every event carries the session time so logs of different runs can be
         // aligned.
-        rt::object!(stamped = JsonObject::construct());
+        rt::scoped!(JsonObject, stamped = JsonObject::new());
         JsonObject::add_f64(
-            stamped,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"t".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+            &raw mut stamped,
+            string_view::of(c"t"),
             wall_clock_now_ms().wrapping_sub((*this).start_ms) as f64 / 1000.0,
         );
-        rt::object!(basic_string<i8>, line = JsonObject::to_string(stamped));
-        rt::object!(basic_string<i8>, body = JsonObject::to_string(event));
+        rt::object!(string, line = JsonObject::to_string(&raw const stamped));
+        rt::object!(string, body = JsonObject::to_string(event));
         // {"t":1.5} + {"event":...} -> {"t":1.5,"event":...}
-        <basic_string<i8>>::pop_back(line);
-        <basic_string<i8>>::add_assign_i8(line, b',' as i8);
+        string::pop_back(line);
+        string::add_assign_i8(line, b',' as i8);
         {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::substr(t.p(), body, 1, usize::MAX);
-            <basic_string<i8>>::add_assign(line, t.live());
+            rt::temp!(t, string);
+            string::substr(t.p(), body, 1, usize::MAX);
+            string::add_assign(line, t.live());
         }
-        JsonlWriter::write_line(&raw mut (*this).events, <basic_string<i8>>::to_string_view(line));
+        JsonlWriter::write_line(&raw mut (*this).events, string::to_string_view(line));
     }
 
     pub unsafe fn should_stop(this: *const Self) -> bool {
@@ -5930,8 +4745,10 @@ impl Fuzzer {
             return true;
         }
         if (*this).config.max_execs > 0
-            && AtomicBaseUsize::load(&raw const (*this).stats.executions.base.base, MEMORY_ORDER_SEQ_CST)
-                >= (*this).config.max_execs
+            && __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.executions.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ) >= (*this).config.max_execs
         {
             return true;
         }
@@ -5939,66 +4756,61 @@ impl Fuzzer {
     }
 
     /// One line summarizing the session so far.
-    pub unsafe fn status_line(ret: *mut basic_string<i8>, this: *const Self) {
+    pub unsafe fn status_line(ret: *mut string, this: *const Self) {
         let elapsed_ms = wall_clock_now_ms().wrapping_sub((*this).start_ms);
         let elapsed_s: f64 = rt::max(0.001f64, elapsed_ms as f64 / 1000.0);
-        let execs = AtomicBaseUsize::load(&raw const (*this).stats.executions.base.base, MEMORY_ORDER_SEQ_CST);
-        let fuzz = AtomicBaseUsize::load(&raw const (*this).stats.fuzz_executions.base.base, MEMORY_ORDER_SEQ_CST);
-        let produced =
-            fuzz.wrapping_add(AtomicBaseUsize::load(&raw const (*this).stats.invalid.base.base, MEMORY_ORDER_SEQ_CST));
+        let execs = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).stats.executions.base.base,
+            MEMORY_ORDER_SEQ_CST,
+        );
+        let fuzz = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).stats.fuzz_executions.base.base,
+            MEMORY_ORDER_SEQ_CST,
+        );
+        let produced = fuzz.wrapping_add(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).stats.invalid.base.base,
+            MEMORY_ORDER_SEQ_CST,
+        ));
         let exec_share = percent(
-            AtomicBaseUsize::load(&raw const (*this).stats.exec_time_us.base.base, MEMORY_ORDER_SEQ_CST),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.exec_time_us.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
             rt::f64_to_usize(elapsed_s * 1e6).wrapping_mul((*this).config.jobs as usize),
         );
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            string_printf(ret, c"%s | execs %llu (%.0f/s) | cov %.3f%% (%u edges)%s | corpus %zu | ok %.1f%% fail %.1f%% timeout %.1f%% | invalid %.2f%% noop %llu | crashes %llu (%llu sigs, %llu repro) | cands %llu flaky %llu | min %llu tests (%.1f%% of execs, %.1f%% of time) | exec %.0f%% busy | avg exec %.1f ms | avg nodes %.0f (corpus %.0f)".as_ptr(), rt::va!(<basic_string<i8>>::c_str({
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            string_printf(ret, c"%s | execs %llu (%.0f/s) | cov %.3f%% (%u edges)%s | corpus %zu | ok %.1f%% fail %.1f%% timeout %.1f%% | invalid %.2f%% noop %llu | crashes %llu (%llu sigs, %llu repro) | cands %llu flaky %llu | min %llu tests (%.1f%% of execs, %.1f%% of time) | exec %.0f%% busy | avg exec %.1f ms | avg nodes %.0f (corpus %.0f)".as_ptr(), rt::va!(string::c_str({
                 format_duration(t.p(), elapsed_ms / 1000);
                 t.live()
-            }), execs as u64, execs as f64 / elapsed_s, 100.0 * SharedCoverage::coverage_fraction(&raw const (*this).coverage), SharedCoverage::found_edges(&raw const (*this).coverage), <basic_string<i8>>::c_str({
+            }), execs as u64, execs as f64 / elapsed_s, 100.0 * SharedCoverage::coverage_fraction(&raw const (*this).coverage), SharedCoverage::found_edges(&raw const (*this).coverage), string::c_str({
                 Self::coverage_status(t_2.p(), this);
                 t_2.live()
-            }), Corpus::size((*this).corpus.arrow()), percent(AtomicBaseUsize::load(&raw const (*this).stats.succeeded.base.base, MEMORY_ORDER_SEQ_CST), fuzz), percent(AtomicBaseUsize::load(&raw const (*this).stats.failed.base.base, MEMORY_ORDER_SEQ_CST), fuzz), percent(AtomicBaseUsize::load(&raw const (*this).stats.timed_out.base.base, MEMORY_ORDER_SEQ_CST), fuzz), percent(AtomicBaseUsize::load(&raw const (*this).stats.invalid.base.base, MEMORY_ORDER_SEQ_CST), produced), AtomicBaseUsize::load(&raw const (*this).stats.noop.base.base, MEMORY_ORDER_SEQ_CST) as u64, AtomicBaseUsize::load(&raw const (*this).stats.crashed.base.base, MEMORY_ORDER_SEQ_CST) as u64, AtomicBaseUsize::load(&raw const (*this).stats.crash_signatures.base.base, MEMORY_ORDER_SEQ_CST) as u64, (AtomicBaseUsize::load(&raw const (*this).stats.crashes_reproduced.base.base, MEMORY_ORDER_SEQ_CST) as u64).wrapping_add(AtomicBaseUsize::load(&raw const (*this).stats.crashes_state_dependent.base.base, MEMORY_ORDER_SEQ_CST) as u64), AtomicBaseUsize::load(&raw const (*this).stats.candidates.base.base, MEMORY_ORDER_SEQ_CST) as u64, AtomicBaseUsize::load(&raw const (*this).stats.flaky.base.base, MEMORY_ORDER_SEQ_CST) as u64, AtomicBaseUsize::load(&raw const (*this).stats.minimizer_tests.base.base, MEMORY_ORDER_SEQ_CST) as u64, percent(AtomicBaseUsize::load(&raw const (*this).stats.minimizer_tests.base.base, MEMORY_ORDER_SEQ_CST), execs), percent(AtomicBaseUsize::load(&raw const (*this).stats.minimizer_time_us.base.base, MEMORY_ORDER_SEQ_CST), rt::f64_to_usize(elapsed_s * 1e6).wrapping_mul((*this).config.jobs as usize)), exec_share, if execs == 0 { 0.0f64 } else { AtomicBaseUsize::load(&raw const (*this).stats.exec_time_us.base.base, MEMORY_ORDER_SEQ_CST) as f64 / 1000.0 / execs as f64 }, if fuzz == 0 { 0.0f64 } else { AtomicBaseUsize::load(&raw const (*this).stats.fuzz_nodes.base.base, MEMORY_ORDER_SEQ_CST) as f64 / fuzz as f64 }, if AtomicBaseUsize::load(&raw const (*this).stats.corpus_added.base.base, MEMORY_ORDER_SEQ_CST) == 0 { 0.0f64 } else { AtomicBaseUsize::load(&raw const (*this).stats.corpus_nodes.base.base, MEMORY_ORDER_SEQ_CST) as f64 / AtomicBaseUsize::load(&raw const (*this).stats.corpus_added.base.base, MEMORY_ORDER_SEQ_CST) as f64 }));
+            }), Corpus::size((*this).corpus.arrow()), percent(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.succeeded.base.base, MEMORY_ORDER_SEQ_CST), fuzz), percent(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.failed.base.base, MEMORY_ORDER_SEQ_CST), fuzz), percent(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.timed_out.base.base, MEMORY_ORDER_SEQ_CST), fuzz), percent(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.invalid.base.base, MEMORY_ORDER_SEQ_CST), produced), __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.noop.base.base, MEMORY_ORDER_SEQ_CST) as u64, __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.crashed.base.base, MEMORY_ORDER_SEQ_CST) as u64, __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.crash_signatures.base.base, MEMORY_ORDER_SEQ_CST) as u64, (__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.crashes_reproduced.base.base, MEMORY_ORDER_SEQ_CST) as u64).wrapping_add(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.crashes_state_dependent.base.base, MEMORY_ORDER_SEQ_CST) as u64), __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.candidates.base.base, MEMORY_ORDER_SEQ_CST) as u64, __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.flaky.base.base, MEMORY_ORDER_SEQ_CST) as u64, __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.minimizer_tests.base.base, MEMORY_ORDER_SEQ_CST) as u64, percent(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.minimizer_tests.base.base, MEMORY_ORDER_SEQ_CST), execs), percent(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.minimizer_time_us.base.base, MEMORY_ORDER_SEQ_CST), rt::f64_to_usize(elapsed_s * 1e6).wrapping_mul((*this).config.jobs as usize)), exec_share, if execs == 0 { 0.0f64 } else { __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.exec_time_us.base.base, MEMORY_ORDER_SEQ_CST) as f64 / 1000.0 / execs as f64 }, if fuzz == 0 { 0.0f64 } else { __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.fuzz_nodes.base.base, MEMORY_ORDER_SEQ_CST) as f64 / fuzz as f64 }, if __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.corpus_added.base.base, MEMORY_ORDER_SEQ_CST) == 0 { 0.0f64 } else { __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.corpus_nodes.base.base, MEMORY_ORDER_SEQ_CST) as f64 / __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(&raw const (*this).stats.corpus_added.base.base, MEMORY_ORDER_SEQ_CST) as f64 }));
         }
         let _line = rt::guard(ret);
         core::mem::forget(_line);
     }
 
     /// The per-component tables (mutators, reducers, scheduler, generators).
-    pub unsafe fn component_tables(ret: *mut basic_string<i8>, this: *const Self, include_generators: bool) {
+    pub unsafe fn component_tables(ret: *mut string, this: *const Self, include_generators: bool) {
         {
-            rt::temp!(t, VectorComponent);
-            format_stats_table(
-                ret,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"mutators".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                {
-                    MutatorSet::components(t.p(), (*this).mutators.arrow());
-                    t.live()
-                },
-            );
+            rt::temp!(t, vector<*const Component, allocator<*const Component>>);
+            format_stats_table(ret, string_view::of(c"mutators"), {
+                MutatorSet::components(t.p(), (*this).mutators.arrow());
+                t.live()
+            });
         }
         let _out = rt::guard(ret);
         {
-            rt::temp!(t, VectorComponent);
-            rt::temp!(t_2, basic_string<i8>);
-            format_stats_table(
-                t_2.p(),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"reducers".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                {
-                    Minimizer::components(t.p(), (*this).minimizer.arrow());
-                    t.live()
-                },
-            );
-            <basic_string<i8>>::add_assign(ret, t_2.live());
+            rt::temp!(t, vector<*const Component, allocator<*const Component>>);
+            rt::temp!(t_2, string);
+            format_stats_table(t_2.p(), string_view::of(c"reducers"), {
+                Minimizer::components(t.p(), (*this).minimizer.arrow());
+                t.live()
+            });
+            string::add_assign(ret, t_2.live());
         }
         rt::local!(enabled, [bool; NUM_STAGES as usize]);
         for i in 0..NUM_STAGES {
@@ -6006,478 +4818,384 @@ impl Fuzzer {
                 (*(&raw const (*this).config.stages as *const StageOptions).offset(i as isize)).stats;
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             StageTable::format(t.p(), &raw const (*this).stages, enabled as *const bool);
-            <basic_string<i8>>::add_assign(ret, t.live());
+            string::add_assign(ret, t.live());
         }
         {
             let mut t = rt::room!([*const Component; 1]);
-            rt::temp!(t_2, VectorComponent);
-            rt::temp!(t_3, basic_string<i8>);
-            format_stats_table(
-                t_3.p(),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"seeds".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                {
-                    VectorComponent::construct_from_initializer_list(
-                        t_2.p(),
-                        initializer_list::<*const Component> {
-                            __begin: {
-                                t = [Corpus::seed_stats((*this).corpus.arrow())];
-                                &raw const t
-                            } as *const *const Component,
-                            __size: 1,
-                        },
-                    );
-                    t_2.live()
-                },
-            );
-            <basic_string<i8>>::add_assign(ret, t_3.live());
+            rt::temp!(t_2, vector<*const Component, allocator<*const Component>>);
+            rt::temp!(t_3, string);
+            format_stats_table(t_3.p(), string_view::of(c"seeds"), {
+                t = [Corpus::seed_stats((*this).corpus.arrow())];
+                *t_2.p() =
+                    vector::<*const Component, allocator<*const Component>>::from_initializer_list(initializer_list::<
+                        *const Component,
+                    >::of(
+                        &raw const t
+                    ));
+                t_2.live()
+            });
+            string::add_assign(ret, t_3.live());
         }
         if include_generators {
             {
-                rt::temp!(t, VectorComponent);
-                rt::temp!(t_2, basic_string<i8>);
-                format_stats_table(
-                    t_2.p(),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"generators".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
-                    {
-                        GeneratorSet::components(t.p(), (*this).generators.arrow());
-                        t.live()
-                    },
-                );
-                <basic_string<i8>>::add_assign(ret, t_2.live());
+                rt::temp!(t, vector<*const Component, allocator<*const Component>>);
+                rt::temp!(t_2, string);
+                format_stats_table(t_2.p(), string_view::of(c"generators"), {
+                    GeneratorSet::components(t.p(), (*this).generators.arrow());
+                    t.live()
+                });
+                string::add_assign(ret, t_2.live());
             }
         }
         core::mem::forget(_out);
     }
 
     pub unsafe fn write_stats_event(this: *mut Self) {
-        rt::object!(event = JsonObject::construct());
-        JsonObject::add_str(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"event".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-            c"stats".as_ptr(),
+        rt::scoped!(JsonObject, event = JsonObject::new());
+        JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"stats".as_ptr());
+        JsonObject::add_usize(
+            &raw mut event,
+            string_view::of(c"executions"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.executions.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"executions".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.executions.base.base, MEMORY_ORDER_SEQ_CST),
-        );
-        JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"fuzz_executions".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.fuzz_executions.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"fuzz_executions"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.fuzz_executions.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
             JsonObject::add_usize(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"succeeded".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                AtomicBaseUsize::load(&raw const (*this).stats.succeeded.base.base, MEMORY_ORDER_SEQ_CST),
+                &raw mut event,
+                string_view::of(c"succeeded"),
+                __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                    &raw const (*this).stats.succeeded.base.base,
+                    MEMORY_ORDER_SEQ_CST,
+                ),
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"failed".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.failed.base.base, MEMORY_ORDER_SEQ_CST),
+            string_view::of(c"failed"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.failed.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
             JsonObject::add_usize(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"timed_out".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                AtomicBaseUsize::load(&raw const (*this).stats.timed_out.base.base, MEMORY_ORDER_SEQ_CST),
+                &raw mut event,
+                string_view::of(c"timed_out"),
+                __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                    &raw const (*this).stats.timed_out.base.base,
+                    MEMORY_ORDER_SEQ_CST,
+                ),
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"crashed".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.crashed.base.base, MEMORY_ORDER_SEQ_CST),
+            string_view::of(c"crashed"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.crashed.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
             JsonObject::add_usize(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"invalid".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                AtomicBaseUsize::load(&raw const (*this).stats.invalid.base.base, MEMORY_ORDER_SEQ_CST),
+                &raw mut event,
+                string_view::of(c"invalid"),
+                __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                    &raw const (*this).stats.invalid.base.base,
+                    MEMORY_ORDER_SEQ_CST,
+                ),
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"noop".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.noop.base.base, MEMORY_ORDER_SEQ_CST),
+            string_view::of(c"noop"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.noop.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
             JsonObject::add_usize(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"candidates".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
-                AtomicBaseUsize::load(&raw const (*this).stats.candidates.base.base, MEMORY_ORDER_SEQ_CST),
+                &raw mut event,
+                string_view::of(c"candidates"),
+                __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                    &raw const (*this).stats.candidates.base.base,
+                    MEMORY_ORDER_SEQ_CST,
+                ),
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"flaky".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.flaky.base.base, MEMORY_ORDER_SEQ_CST),
+            string_view::of(c"flaky"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.flaky.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
+        JsonObject::add_usize(&raw mut event, string_view::of(c"corpus"), Corpus::size((*this).corpus.arrow()));
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"corpus".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            Corpus::size((*this).corpus.arrow()),
-        );
-        JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"corpus_added".as_ptr(),
-                __size: 12,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.corpus_added.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"corpus_added"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.corpus_added.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_f64(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"coverage".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
+            &raw mut event,
+            string_view::of(c"coverage"),
             SharedCoverage::coverage_fraction(&raw const (*this).coverage),
         );
         JsonObject::add_u32(
             JsonObject::add_u32(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"found_edges".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
+                &raw mut event,
+                string_view::of(c"found_edges"),
                 SharedCoverage::found_edges(&raw const (*this).coverage),
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"num_edges".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"num_edges"),
             SharedCoverage::num_edges(&raw const (*this).coverage),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"suppressed_flaky_edges".as_ptr(),
-                __size: 22,
-                _of: std::marker::PhantomData,
-            },
+            &raw mut event,
+            string_view::of(c"suppressed_flaky_edges"),
             SharedCoverage::suppressed_flaky_edges(&raw const (*this).coverage),
         );
-        Self::add_coverage_stats(this, event);
+        Self::add_coverage_stats(this, &raw mut event);
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"unique_crashes".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.unique_crashes.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"unique_crashes"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.unique_crashes.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"duplicate_crashes".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.duplicate_crashes.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"duplicate_crashes"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.duplicate_crashes.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"harvested_crashes".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.harvested_crashes.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"harvested_crashes"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.harvested_crashes.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"crash_signatures".as_ptr(),
-                __size: 16,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.crash_signatures.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"crash_signatures"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.crash_signatures.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"crashes_reproduced".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.crashes_reproduced.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"crashes_reproduced"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.crashes_reproduced.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"crashes_state_dependent".as_ptr(),
-                __size: 23,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.crashes_state_dependent.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"crashes_state_dependent"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.crashes_state_dependent.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"crashes_amplified".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.crashes_amplified.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"crashes_amplified"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.crashes_amplified.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"amplify_processes".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.amplify_processes.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"amplify_processes"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.amplify_processes.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"crashes_bundled".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.crashes_bundled.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"crashes_bundled"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.crashes_bundled.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"bundle_processes".as_ptr(),
-                __size: 16,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.bundle_processes.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"bundle_processes"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.bundle_processes.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"crash_replay_executions".as_ptr(),
-                __size: 23,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.crash_replay_executions.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"crash_replay_executions"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.crash_replay_executions.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"imports_total".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.imports_total.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"imports_total"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.imports_total.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"imports_added".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.imports_added.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"imports_added"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.imports_added.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"imports_failed".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.imports_failed.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"imports_failed"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.imports_failed.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"imports_redundant".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.imports_redundant.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"imports_redundant"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.imports_redundant.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"minimizer_tests".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.minimizer_tests.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"minimizer_tests"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.minimizer_tests.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"minimizer_time_us".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.minimizer_time_us.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"minimizer_time_us"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.minimizer_time_us.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"minimizer_nodes_removed".as_ptr(),
-                __size: 23,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.minimizer_nodes_removed.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"minimizer_nodes_removed"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.minimizer_nodes_removed.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"minimizer_rejected".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.minimizer_rejected.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"minimizer_rejected"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.minimizer_rejected.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"rerun_executions".as_ptr(),
-                __size: 16,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.rerun_executions.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"rerun_executions"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.rerun_executions.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"explore_executions".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.explore_executions.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"explore_executions"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.explore_executions.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"explore_applied".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.explore_applied.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"explore_applied"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.explore_applied.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"explore_timeouts".as_ptr(),
-                __size: 16,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.explore_timeouts.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"explore_timeouts"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.explore_timeouts.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"exec_time_us".as_ptr(),
-                __size: 12,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.exec_time_us.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"exec_time_us"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.exec_time_us.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"fuzz_nodes".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.fuzz_nodes.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"fuzz_nodes"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.fuzz_nodes.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"corpus_nodes".as_ptr(),
-                __size: 12,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.corpus_nodes.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"corpus_nodes"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.corpus_nodes.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"mutation_time_us".as_ptr(),
-                __size: 16,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.mutation_time_us.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"mutation_time_us"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.mutation_time_us.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         JsonObject::add_usize(
-            event,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"infrastructure_failures".as_ptr(),
-                __size: 23,
-                _of: std::marker::PhantomData,
-            },
-            AtomicBaseUsize::load(&raw const (*this).stats.infrastructure_failures.base.base, MEMORY_ORDER_SEQ_CST),
+            &raw mut event,
+            string_view::of(c"infrastructure_failures"),
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).stats.infrastructure_failures.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         );
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             JsonObject::add_raw(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"stages".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view({
+                &raw mut event,
+                string_view::of(c"stages"),
+                string::to_string_view({
                     StageTable::to_json(t.p(), &raw const (*this).stages);
                     t.live()
                 }),
             );
         }
-        Self::log_event(this, event);
+        Self::log_event(this, &raw const event);
     }
 
     /// Saves the programs of a stage that matched its capture rule (see
@@ -6487,43 +5205,44 @@ impl Fuzzer {
         this: *mut Self,
         stage: Stage,
         trigger: CaptureTrigger,
-        mutator: basic_string_view<i8, CharTraitsI8>,
+        mutator: string_view,
         parent: *const Program,
-        child: *const basic_string<i8>,
+        child: *const string,
         details: *const JsonObject,
         worker: i32,
     ) -> bool {
-        let rule = &raw const (*FuzzConfig::stage(&raw mut (*this).config, stage)).capture;
+        let rule = &raw const (*FuzzConfig::stage_mut(&raw mut (*this).config, stage)).capture;
         let index = AtomicBaseTrue::<usize>::fetch_add(
-            (&raw mut (*this).captures as *mut AtomicUsize).offset(stage as isize) as *mut AtomicBaseTrue<usize>,
+            (&raw mut (*this).captures as *mut atomic<usize, AtomicBaseTrue<usize>>).offset(stage as isize)
+                as *mut AtomicBaseTrue<usize>,
             1,
             MEMORY_ORDER_RELAXED,
         );
         if index >= (*rule).max as usize {
             return false;
         }
-        let mut dir = rt::room!(basic_string<i8>);
+        let mut dir = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            add_str_string(t.p(), &raw const (*this).config.out_dir, c"/captures/".as_ptr());
-            add_move_move(&raw mut dir, t.live(), {
-                <basic_string<i8>>::construct_with_t(t_2.p(), stage_name(stage), rt::zeroed!(allocator<i8>));
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            add_copy_copy_str(t.p(), &raw const (*this).config.out_dir, c"/captures/".as_ptr());
+            add(&raw mut dir, t.live(), {
+                *t_2.p() = string::with_t(stage_name(stage), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
         }
         let _dir = rt::guard(&raw mut dir);
-        rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
-        if !make_directories(&raw const dir, error) {
-            redline_warn!(LOG.p() as *const i8, c"capture: %s".as_ptr(), <basic_string<i8>>::c_str(error));
+        rt::scoped!(string, error = string::new());
+        if !make_directories(&raw const dir, &raw mut error) {
+            redline_warn!(LOG.p() as *const i8, c"capture: %s".as_ptr(), string::c_str(&raw const error));
             return false;
         }
         rt::object!(
-            basic_string<i8>,
+            string,
             base = string_printf(
                 c"%s/%04llu-%.*s%s%.*s".as_ptr(),
                 rt::va!(
-                    <basic_string<i8>>::c_str(&raw const dir),
+                    string::c_str(&raw const dir),
                     index as u64,
                     capture_trigger_name(trigger).size() as i32,
                     capture_trigger_name(trigger).data(),
@@ -6535,124 +5254,76 @@ impl Fuzzer {
         );
         if !parent.is_null() {
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str_string(t.p(), base, c".parent.js".as_ptr());
-                write_string_to_file(t.live(), <basic_string<i8>>::to_string_view(Program::source(parent)), error);
+                rt::temp!(t, string);
+                add_copy_copy_str(t.p(), base, c".parent.js".as_ptr());
+                write_string_to_file(t.live(), string::to_string_view(Program::source(parent)), &raw mut error);
             }
         }
-        if !<basic_string<i8>>::empty(child) {
+        if !string::empty(child) {
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str_string(t.p(), base, c".child.js".as_ptr());
-                write_string_to_file(t.live(), <basic_string<i8>>::to_string_view(child), error);
+                rt::temp!(t, string);
+                add_copy_copy_str(t.p(), base, c".child.js".as_ptr());
+                write_string_to_file(t.live(), string::to_string_view(child), &raw mut error);
             }
         }
-        rt::object!(sidecar = JsonObject::construct());
+        rt::scoped!(JsonObject, sidecar = JsonObject::new());
         JsonObject::add(
-            JsonObject::add(
-                sidecar,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"stage".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                stage_name(stage),
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"trigger".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add(&raw mut sidecar, string_view::of(c"stage"), stage_name(stage)),
+            string_view::of(c"trigger"),
             capture_trigger_name(trigger),
         );
         JsonObject::add_i32(
-            JsonObject::add(
-                sidecar,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"mutator".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                mutator,
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"worker".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add(&raw mut sidecar, string_view::of(c"mutator"), mutator),
+            string_view::of(c"worker"),
             worker,
         );
         JsonObject::add_f64(
-            sidecar,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"elapsed_sec".as_ptr(),
-                __size: 11,
-                _of: std::marker::PhantomData,
-            },
+            &raw mut sidecar,
+            string_view::of(c"elapsed_sec"),
             wall_clock_now_ms().wrapping_sub((*this).start_ms) as f64 / 1000.0,
         );
         if !parent.is_null() {
             JsonObject::add(
-                JsonObject::add_u32(
-                    sidecar,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"parent_id".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    (*parent).id,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"parent_origin".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(&raw const (*Program::lineage(parent)).origin),
+                JsonObject::add_u32(&raw mut sidecar, string_view::of(c"parent_id"), (*parent).id),
+                string_view::of(c"parent_origin"),
+                string::to_string_view(&raw const (*Program::lineage(parent)).origin),
             );
             JsonObject::add(
-                sidecar,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"parent_detail".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(&raw const (*Program::lineage(parent)).detail),
+                &raw mut sidecar,
+                string_view::of(c"parent_detail"),
+                string::to_string_view(&raw const (*Program::lineage(parent)).detail),
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             JsonObject::add_raw(
-                sidecar,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"details".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view({
+                &raw mut sidecar,
+                string_view::of(c"details"),
+                string::to_string_view({
                     JsonObject::to_string(t.p(), details);
                     t.live()
                 }),
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            add_str_string(t.p(), base, c".json".as_ptr());
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
+            add_copy_copy_str(t.p(), base, c".json".as_ptr());
             write_string_to_file(
                 t.live(),
-                <basic_string<i8>>::to_string_view({
-                    add_move_str(
+                string::to_string_view({
+                    add_str_string(
                         t_3.p(),
                         {
-                            JsonObject::to_string(t_2.p(), sidecar);
+                            JsonObject::to_string(t_2.p(), &raw const sidecar);
                             t_2.live()
                         },
                         c"\n".as_ptr(),
                     );
                     t_3.live()
                 }),
-                error,
+                &raw mut error,
             );
         }
         if index + 1 == (*rule).max as usize {
@@ -6660,7 +5331,7 @@ impl Fuzzer {
                 LogLevel::Info,
                 LOG.p() as *const i8,
                 c"capture: %s reached its cap of %d, no more files for this stage".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str(&raw const dir), (*rule).max),
+                rt::va!(string::c_str(&raw const dir), (*rule).max),
             );
         }
         true
@@ -6670,11 +5341,11 @@ impl Fuzzer {
     pub unsafe fn minimize(
         this: *const Self,
         tree: *mut Tree,
-        oracle: *const function_3<*const basic_string<i8>>,
+        oracle: *const function_3<*const string>,
         checker: *mut SyntaxChecker,
         options: *const MinimizerOptions,
     ) -> MinimizationResult {
-        if VectorReducerPtrAllocator::empty(&raw const (*this).minimizer_reducers) {
+        if vector::<*mut Reducer, allocator<*mut Reducer>>::empty(&raw const (*this).minimizer_reducers) {
             return Minimizer::minimize_with_options((*this).minimizer.arrow(), tree, oracle, checker, options);
         }
         Minimizer::minimize_with_with_options(
@@ -6692,72 +5363,48 @@ impl Fuzzer {
     pub unsafe fn run(this: *mut Self) -> i32 {
         (*this).start_ms = wall_clock_now_ms();
         {
-            rt::object!(event = JsonObject::construct());
+            rt::scoped!(JsonObject, event = JsonObject::new());
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 JsonObject::add_raw(
-                    JsonObject::add_str(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"event".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                        c"start".as_ptr(),
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"config".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view({
+                    JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"start".as_ptr()),
+                    string_view::of(c"config"),
+                    string::to_string_view({
                         FuzzConfig::to_json(t.p(), &raw const (*this).config, FuzzConfigDetail::Compact);
                         t.live()
                     }),
                 );
             }
             // The strategies as built, with every parameter filled in.
-            rt::object!(selectors = JsonObject::construct());
+            rt::scoped!(JsonObject, selectors = JsonObject::new());
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 JsonObject::add_raw(
-                    selectors,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"seeds".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view({
+                    &raw mut selectors,
+                    string_view::of(c"seeds"),
+                    string::to_string_view({
                         effective_selector::<Program, *const Program>(t.p(), Corpus::seeds((*this).corpus.arrow()));
                         t.live()
                     }),
                 );
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 JsonObject::add_raw(
-                    selectors,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"partners".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view({
+                    &raw mut selectors,
+                    string_view::of(c"partners"),
+                    string::to_string_view({
                         effective_selector::<Program, *const Program>(t.p(), Corpus::partners((*this).corpus.arrow()));
                         t.live()
                     }),
                 );
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 JsonObject::add_raw(
-                    selectors,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"mutators".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view({
+                    &raw mut selectors,
+                    string_view::of(c"mutators"),
+                    string::to_string_view({
                         effective_selector::<Mutator, *mut Mutator>(
                             t.p(),
                             MutatorSet::selector((*this).mutators.arrow()),
@@ -6767,15 +5414,11 @@ impl Fuzzer {
                 );
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 JsonObject::add_raw(
-                    selectors,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"generators".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view({
+                    &raw mut selectors,
+                    string_view::of(c"generators"),
+                    string::to_string_view({
                         effective_selector::<Generator, *mut Generator>(
                             t.p(),
                             GeneratorSet::selector((*this).generators.arrow()),
@@ -6785,88 +5428,54 @@ impl Fuzzer {
                 );
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 JsonObject::add_raw(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"selectors".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    <basic_string<i8>>::to_string_view({
-                        JsonObject::to_string(t.p(), selectors);
+                    &raw mut event,
+                    string_view::of(c"selectors"),
+                    string::to_string_view({
+                        JsonObject::to_string(t.p(), &raw const selectors);
                         t.live()
                     }),
                 );
             }
             JsonObject::add_usize(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"imports".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                VectorStringAllocator::size(&raw const (*this).import_files),
+                &raw mut event,
+                string_view::of(c"imports"),
+                vector::<string, allocator<string>>::size(&raw const (*this).import_files),
             );
             JsonObject::add_u32(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"num_edges".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
+                &raw mut event,
+                string_view::of(c"num_edges"),
                 SharedCoverage::num_edges(&raw const (*this).coverage),
             );
             JsonObject::add_str(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"coverage_mode".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
+                &raw mut event,
+                string_view::of(c"coverage_mode"),
                 if (*this).geometry.counters { c"counters".as_ptr() } else { c"bits".as_ptr() },
             );
             if (*this).geometry.counters {
                 JsonObject::add_u32(
-                    JsonObject::add_u32(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"watched_edges".as_ptr(),
-                            __size: 13,
-                            _of: std::marker::PhantomData,
-                        },
-                        (*this).geometry.watched,
-                    ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"optimized_features".as_ptr(),
-                        __size: 18,
-                        _of: std::marker::PhantomData,
-                    },
+                    JsonObject::add_u32(&raw mut event, string_view::of(c"watched_edges"), (*this).geometry.watched),
+                    string_view::of(c"optimized_features"),
                     (*this).geometry.optimized_count,
                 );
                 JsonObject::add_usize(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"target_edges".as_ptr(),
-                        __size: 12,
-                        _of: std::marker::PhantomData,
-                    },
+                    &raw mut event,
+                    string_view::of(c"target_edges"),
                     if !eq_unique_ptr::<FeatureWeights, default_delete<FeatureWeights>>(
                         (*this).feature_weights,
                         std::ptr::null_mut::<rt::c_void>(),
                     ) {
-                        VectorU32Allocator::size(FeatureWeights::target_edges((*this).feature_weights.arrow()))
+                        vector::<u32, allocator<u32>>::size(FeatureWeights::target_edges(
+                            (*this).feature_weights.arrow(),
+                        ))
                     } else {
                         0
                     },
                 );
                 JsonObject::add_u32(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"focus_edges".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
+                    &raw mut event,
+                    string_view::of(c"focus_edges"),
                     if !eq_unique_ptr::<FeatureWeights, default_delete<FeatureWeights>>(
                         (*this).feature_weights,
                         std::ptr::null_mut::<rt::c_void>(),
@@ -6878,58 +5487,36 @@ impl Fuzzer {
                 );
             } else if (*this).geometry.optimized_count != 0 {
                 JsonObject::add_u32(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"optimized_features".as_ptr(),
-                        __size: 18,
-                        _of: std::marker::PhantomData,
-                    },
+                    &raw mut event,
+                    string_view::of(c"optimized_features"),
                     (*this).geometry.optimized_count,
                 );
             }
-            Self::log_event(this, event);
+            Self::log_event(this, &raw const event);
         }
-        log(LogLevel::Info, LOG.p() as *const i8, c"session: %d worker(s), seed %llu, %u edges in target, %zu file(s) to import, seeds %.*s, partners %.*s, mutators %.*s, generators %.*s, output %s".as_ptr(), rt::va!((*this).config.jobs, (*this).config.seed as u64, SharedCoverage::num_edges(&raw const (*this).coverage), VectorStringAllocator::size(&raw const (*this).import_files), ({
-            let object = Corpus::seeds((*this).corpus.arrow());
-            ((**(object as *const *const Selector_2<Program, *const Program>)).name)(object)
-        }).size() as i32, ({
-            let object = Corpus::seeds((*this).corpus.arrow());
-            ((**(object as *const *const Selector_2<Program, *const Program>)).name)(object)
-        }).data(), ({
-            let object = Corpus::partners((*this).corpus.arrow());
-            ((**(object as *const *const Selector_2<Program, *const Program>)).name)(object)
-        }).size() as i32, ({
-            let object = Corpus::partners((*this).corpus.arrow());
-            ((**(object as *const *const Selector_2<Program, *const Program>)).name)(object)
-        }).data(), ({
-            let object = MutatorSet::selector((*this).mutators.arrow()) as *const Selector<Mutator>;
-            ((**(object as *const *const Selector_2<Mutator>)).name)(object)
-        }).size() as i32, ({
-            let object = MutatorSet::selector((*this).mutators.arrow()) as *const Selector<Mutator>;
-            ((**(object as *const *const Selector_2<Mutator>)).name)(object)
-        }).data(), ({
-            let object = GeneratorSet::selector((*this).generators.arrow()) as *const Selector<Generator>;
-            ((**(object as *const *const Selector_2<Generator>)).name)(object)
-        }).size() as i32, ({
-            let object = GeneratorSet::selector((*this).generators.arrow()) as *const Selector<Generator>;
-            ((**(object as *const *const Selector_2<Generator>)).name)(object)
-        }).data(), <basic_string<i8>>::c_str(&raw const (*this).config.out_dir)));
-        for worker in
-            rt::each(VectorWorker::begin(&raw mut (*this).workers).__i, VectorWorker::end(&raw mut (*this).workers).__i)
-        {
+        log(LogLevel::Info, LOG.p() as *const i8, c"session: %d worker(s), seed %llu, %u edges in target, %zu file(s) to import, seeds %.*s, partners %.*s, mutators %.*s, generators %.*s, output %s".as_ptr(), rt::va!((*this).config.jobs, (*this).config.seed as u64, SharedCoverage::num_edges(&raw const (*this).coverage), vector::<string, allocator<string>>::size(&raw const (*this).import_files), Selector::<Program>::name_program(Corpus::seeds((*this).corpus.arrow())).size() as i32, Selector::<Program>::name_program(Corpus::seeds((*this).corpus.arrow())).data(), Selector::<Program>::name_program(Corpus::partners((*this).corpus.arrow())).size() as i32, Selector::<Program>::name_program(Corpus::partners((*this).corpus.arrow())).data(), Selector::<Mutator>::name(MutatorSet::selector((*this).mutators.arrow())).size() as i32, Selector::<Mutator>::name(MutatorSet::selector((*this).mutators.arrow())).data(), Selector::<Generator>::name(GeneratorSet::selector((*this).generators.arrow())).size() as i32, Selector::<Generator>::name(GeneratorSet::selector((*this).generators.arrow())).data(), string::c_str(&raw const (*this).config.out_dir)));
+        for worker in rt::each(
+            VectorWorker::begin_mut(&raw mut (*this).workers).__i,
+            VectorWorker::end_mut(&raw mut (*this).workers).__i,
+        ) {
             Worker::launch((*worker).arrow());
         }
         let mut last_stats_ms = (*this).start_ms;
         let mut last_corpus: usize = 0;
         let mut intervals: i32 = 0;
-        let mut import_reported = VectorStringAllocator::empty(&raw const (*this).import_files);
+        let mut import_reported = vector::<string, allocator<string>>::empty(&raw const (*this).import_files);
         while !Self::should_stop(this) {
-            sleep_for::<1000, 1000, 1000000, 1000000>(DurationI64Milli::from_i32(200));
+            sleep_for::<1000, 1000, 1000000, 1000000>(milliseconds::from_i32(200));
             let now = wall_clock_now_ms();
             if !import_reported
-                && AtomicBaseI32::load(&raw const (*this).workers_importing.base.base, MEMORY_ORDER_SEQ_CST) == 0
-                && AtomicBaseUsize::load(&raw const (*this).next_import.base.base, MEMORY_ORDER_SEQ_CST)
-                    >= VectorStringAllocator::size(&raw const (*this).import_files)
+                && __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+                    &raw const (*this).workers_importing.base.base,
+                    MEMORY_ORDER_SEQ_CST,
+                ) == 0
+                && __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                    &raw const (*this).next_import.base.base,
+                    MEMORY_ORDER_SEQ_CST,
+                ) >= vector::<string, allocator<string>>::size(&raw const (*this).import_files)
             {
                 import_reported = true;
                 log(
@@ -6938,75 +5525,65 @@ impl Fuzzer {
                     c"import done: %llu files, %llu added, %llu redundant, %llu failed; coverage %.3f%%, corpus %zu"
                         .as_ptr(),
                     rt::va!(
-                        AtomicBaseUsize::load(&raw const (*this).stats.imports_total.base.base, MEMORY_ORDER_SEQ_CST)
-                            as u64,
-                        AtomicBaseUsize::load(&raw const (*this).stats.imports_added.base.base, MEMORY_ORDER_SEQ_CST)
-                            as u64,
-                        AtomicBaseUsize::load(
+                        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                            &raw const (*this).stats.imports_total.base.base,
+                            MEMORY_ORDER_SEQ_CST
+                        ) as u64,
+                        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                            &raw const (*this).stats.imports_added.base.base,
+                            MEMORY_ORDER_SEQ_CST
+                        ) as u64,
+                        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
                             &raw const (*this).stats.imports_redundant.base.base,
                             MEMORY_ORDER_SEQ_CST
                         ) as u64,
-                        AtomicBaseUsize::load(&raw const (*this).stats.imports_failed.base.base, MEMORY_ORDER_SEQ_CST)
-                            as u64,
+                        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                            &raw const (*this).stats.imports_failed.base.base,
+                            MEMORY_ORDER_SEQ_CST
+                        ) as u64,
                         100.0 * SharedCoverage::coverage_fraction(&raw const (*this).coverage),
                         Corpus::size((*this).corpus.arrow())
                     ),
                 );
-                rt::object!(event = JsonObject::construct());
+                rt::scoped!(JsonObject, event = JsonObject::new());
                 JsonObject::add_usize(
-                    JsonObject::add_str(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"event".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                        c"import_done".as_ptr(),
+                    JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"import_done".as_ptr()),
+                    string_view::of(c"total"),
+                    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                        &raw const (*this).stats.imports_total.base.base,
+                        MEMORY_ORDER_SEQ_CST,
                     ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"total".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    AtomicBaseUsize::load(&raw const (*this).stats.imports_total.base.base, MEMORY_ORDER_SEQ_CST),
                 );
                 JsonObject::add_usize(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"added".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    AtomicBaseUsize::load(&raw const (*this).stats.imports_added.base.base, MEMORY_ORDER_SEQ_CST),
+                    &raw mut event,
+                    string_view::of(c"added"),
+                    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                        &raw const (*this).stats.imports_added.base.base,
+                        MEMORY_ORDER_SEQ_CST,
+                    ),
                 );
                 JsonObject::add_usize(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"redundant".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    AtomicBaseUsize::load(&raw const (*this).stats.imports_redundant.base.base, MEMORY_ORDER_SEQ_CST),
+                    &raw mut event,
+                    string_view::of(c"redundant"),
+                    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                        &raw const (*this).stats.imports_redundant.base.base,
+                        MEMORY_ORDER_SEQ_CST,
+                    ),
                 );
                 JsonObject::add_usize(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"failed".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    AtomicBaseUsize::load(&raw const (*this).stats.imports_failed.base.base, MEMORY_ORDER_SEQ_CST),
+                    &raw mut event,
+                    string_view::of(c"failed"),
+                    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                        &raw const (*this).stats.imports_failed.base.base,
+                        MEMORY_ORDER_SEQ_CST,
+                    ),
                 );
                 JsonObject::add_f64(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"coverage".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    &raw mut event,
+                    string_view::of(c"coverage"),
                     SharedCoverage::coverage_fraction(&raw const (*this).coverage),
                 );
-                Self::log_event(this, event);
+                Self::log_event(this, &raw const event);
             }
             if (*this).config.stats_interval_sec > 0.0
                 && now.wrapping_sub(last_stats_ms) as f64 / 1000.0 >= (*this).config.stats_interval_sec
@@ -7017,13 +5594,13 @@ impl Fuzzer {
                 if !(*this).config.quiet {
                     let corpus_size = Corpus::size((*this).corpus.arrow());
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         log(
                             LogLevel::Info,
                             LOG.p() as *const i8,
                             c"%s (+%zu)".as_ptr(),
                             rt::va!(
-                                <basic_string<i8>>::c_str({
+                                string::c_str({
                                     Self::status_line(t.p(), this);
                                     t.live()
                                 }),
@@ -7034,63 +5611,55 @@ impl Fuzzer {
                     last_corpus = corpus_size;
                     if (*this).config.component_stats {
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             Self::component_tables(t.p(), this, intervals % 10 == 0);
-                            fputs(<basic_string<i8>>::c_str(t.live()), *stderr.p());
+                            fputs(string::c_str(t.live()), *stderr.p());
                         }
                     }
                 }
             }
         }
-        AtomicBaseBool::store(&raw mut (*this).stop.base, true, MEMORY_ORDER_SEQ_CST);
-        for worker in
-            rt::each(VectorWorker::begin(&raw mut (*this).workers).__i, VectorWorker::end(&raw mut (*this).workers).__i)
-        {
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &raw mut (*this).stop.base,
+            true,
+            MEMORY_ORDER_SEQ_CST,
+        );
+        for worker in rt::each(
+            VectorWorker::begin_mut(&raw mut (*this).workers).__i,
+            VectorWorker::end_mut(&raw mut (*this).workers).__i,
+        ) {
             Worker::join((*worker).arrow());
         }
         Self::write_stats_event(this);
         {
-            rt::object!(event = JsonObject::construct());
+            rt::scoped!(JsonObject, event = JsonObject::new());
             JsonObject::add_str(
-                JsonObject::add_str(
-                    event,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"event".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    c"end".as_ptr(),
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"reason".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                if AtomicBaseBool::load(&raw const (*this).failed.base, MEMORY_ORDER_SEQ_CST) {
+                JsonObject::add_str(&raw mut event, string_view::of(c"event"), c"end".as_ptr()),
+                string_view::of(c"reason"),
+                if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+                    &raw const (*this).failed.base,
+                    MEMORY_ORDER_SEQ_CST,
+                ) {
                     c"failure".as_ptr()
                 } else {
                     c"stop".as_ptr()
                 },
             );
             JsonObject::add_f64(
-                event,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"elapsed_sec".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
+                &raw mut event,
+                string_view::of(c"elapsed_sec"),
                 wall_clock_now_ms().wrapping_sub((*this).start_ms) as f64 / 1000.0,
             );
-            Self::log_event(this, event);
+            Self::log_event(this, &raw const event);
         }
         JsonlWriter::flush(&raw mut (*this).events);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             log(
                 LogLevel::Info,
                 LOG.p() as *const i8,
                 c"final: %s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
+                rt::va!(string::c_str({
                     Self::status_line(t.p(), this);
                     t.live()
                 })),
@@ -7098,13 +5667,16 @@ impl Fuzzer {
         }
         if (*this).config.component_stats {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 Self::component_tables(t.p(), this, true);
-                fputs(<basic_string<i8>>::c_str(t.live()), *stderr.p());
+                fputs(string::c_str(t.live()), *stderr.p());
             }
         }
-        if AtomicBaseBool::load(&raw const (*this).failed.base, MEMORY_ORDER_SEQ_CST) {
-            redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), <basic_string<i8>>::c_str(&raw const (*this).failure));
+        if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            &raw const (*this).failed.base,
+            MEMORY_ORDER_SEQ_CST,
+        ) {
+            redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const (*this).failure));
             return 1;
         }
         0

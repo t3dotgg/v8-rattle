@@ -34,10 +34,10 @@ use crate::lib::memory::{
     UniquePtrBytecodeVerifierTestStackStoreOutOfBoundsTest, UniquePtrBytecodeVerifierTestSwitchToInvalidIndexTest,
     UniquePtrBytecodeVerifierTestSwitchToInvalidOffsetTest, UniquePtrBytecodeVerifierTestSwitchToMisalignedOffsetTest,
     UniquePtrBytecodeVerifierTestSwitchToNonSmiTest, UniquePtrBytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest,
-    UniquePtrBytecodeVerifierTestWritingToSpecialRegisterTest, UniquePtrDeathTest, allocator, make_unique,
+    UniquePtrBytecodeVerifierTestWritingToSpecialRegisterTest, allocator, default_delete, make_unique, unique_ptr,
 };
-use crate::lib::string::basic_string;
-use crate::lib::vector::VectorWasmType;
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 use crate::src::base::logging::check;
 use crate::src::codegen::handler_table::{CatchPrediction, HandlerTable};
 use crate::src::common::globals::{AllocationHint, AllocationType, kJSArgcReceiverSlots};
@@ -49,8 +49,10 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::interpreter::bytecodes::Bytecode;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::fixed_array::{DEFAULT_MODE, TaggedArrayBaseTrustedFixedArray, TrustedFixedArray};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, TaggedArrayBase, TrustedFixedArray};
+use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
+use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::objects::trusted_object::ExposedTrustedObject;
@@ -60,12 +62,9 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_lt_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_bytecode_verifier_test;
-use crate::test_::unittests::test_utils::{
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
-    WithZoneMixinTestWithIsolate,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterface_2,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterfaceVtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
@@ -73,14 +72,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_messa
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::values_5;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
+    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, always_false,
+    CodeLocation, FlatTuple3, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    ParamGenerator, ParameterizedTestSuiteInfoVtable, ParameterizedTestSuiteRegistry, TestMetaFactoryBase,
-    TestMetaFactoryVtable, TestParamInfo, ValueArray_2, default_param_name_2,
+    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
+    TestParamInfo, ValueArray, default_param_name_2,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{always_true, make_and_register_test_info};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -94,27 +93,25 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeVerifierTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BytecodeVerifierTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) = &raw const BYTECODE_VERIFIER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 
     #[inline]
     pub unsafe fn verify_light(this: *mut Self, isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>) {
         BytecodeVerifier::verify_light(
             isolate,
             bytecode,
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
     }
 
@@ -123,7 +120,7 @@ impl BytecodeVerifierTest {
         BytecodeVerifier::verify_full(
             isolate,
             bytecode,
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
     }
 
@@ -131,7 +128,7 @@ impl BytecodeVerifierTest {
     pub unsafe fn make_bytecode_array(
         this: *mut Self,
         isolate: *mut Isolate,
-        raw_bytes: *mut VectorWasmType,
+        raw_bytes: *mut vector<u8, allocator<u8>>,
         constant_pool: Handle<TrustedFixedArray>,
         handler_table: Handle<TrustedByteArray>,
         frame_size: i32,
@@ -140,8 +137,8 @@ impl BytecodeVerifierTest {
     ) -> Handle<BytecodeArray> {
         FactoryBase::<Factory>::new_bytecode_array::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            VectorWasmType::size(raw_bytes) as i32,
-            VectorWasmType::data(raw_bytes),
+            vector::<u8, allocator<u8>>::size(raw_bytes) as i32,
+            vector::<u8, allocator<u8>>::data_mut(raw_bytes),
             frame_size,
             parameter_count,
             max_arguments,
@@ -187,7 +184,7 @@ pub struct BytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest {
 
 impl BytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -199,26 +196,17 @@ impl BytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Return as u8] as *const [u8; 1] as *const u8,
-                __size: 1
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         check!(
             !ExposedTrustedObject::is_published(
                 bc.arrow().arrow() as *const ExposedTrustedObject,
@@ -229,7 +217,7 @@ impl BytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest {
         BytecodeVerifier::verify(
             IsolateForSandbox::new::<Isolate>(isolate),
             bc,
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         check!(
             ExposedTrustedObject::is_published(
@@ -245,31 +233,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UnverifiedBytecodeIsUnsusable".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    49,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                49,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -279,10 +256,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 49,
             ),
-            UniquePtrBytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest>>(TestFactoryImplVtable::<BytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest>::new_bytecode_verifier_test_unverified_bytecode_is_unsusable_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest>,
+                    UniquePtrBytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest,
+                >(TestFactoryImpl::<
+                    BytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest,
+                >::new_bytecode_verifier_test_unverified_bytecode_is_unsusable_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -292,8 +275,7 @@ impl BytecodeVerifierTestUnverifiedBytecodeIsUnsusableTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_UNVERIFIED_BYTECODE_IS_UNSUSABLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_UNVERIFIED_BYTECODE_IS_UNSUSABLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -339,7 +321,7 @@ pub struct BytecodeVerifierTestJumpToInvalidOffsetTest {
 impl BytecodeVerifierTestJumpToInvalidOffsetTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -351,26 +333,17 @@ impl BytecodeVerifierTestJumpToInvalidOffsetTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Jump as u8, 0xff] as *const [u8; 2] as *const u8,
-                __size: 2
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Jump as u8, 0xff])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -391,8 +364,9 @@ impl BytecodeVerifierTestJumpToInvalidOffsetTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -445,45 +419,7 @@ pub static BYTECODE_VERIFIER_TEST_JUMP_TO_INVALID_OFFSET_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_bytecode_verifier_test_jump_to_invalid_offset_test_test_info() {
     *BYTECODE_VERIFIER_TEST_JUMP_TO_INVALID_OFFSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestJumpToInvalidOffsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JumpToInvalidOffset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrBytecodeVerifierTestJumpToInvalidOffsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestJumpToInvalidOffsetTest>>(TestFactoryImplVtable::<BytecodeVerifierTestJumpToInvalidOffsetTest>::new_bytecode_verifier_test_jump_to_invalid_offset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpToInvalidOffset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 69), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 69), UniquePtrBytecodeVerifierTestJumpToInvalidOffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestJumpToInvalidOffsetTest>, UniquePtrBytecodeVerifierTestJumpToInvalidOffsetTest>(TestFactoryImpl::<BytecodeVerifierTestJumpToInvalidOffsetTest>::new_bytecode_verifier_test_jump_to_invalid_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -491,8 +427,7 @@ impl BytecodeVerifierTestJumpToInvalidOffsetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_JUMP_TO_INVALID_OFFSET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_JUMP_TO_INVALID_OFFSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -537,7 +472,7 @@ pub struct BytecodeVerifierTestJumpToNegativeOffsetTest {
 impl BytecodeVerifierTestJumpToNegativeOffsetTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -551,26 +486,17 @@ impl BytecodeVerifierTestJumpToNegativeOffsetTest {
         );
         // JumpLoop takes an unsigned operand, but the jump is backwards.
         // JumpLoop 0x80 -> target = current - 0x80.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::JumpLoop as u8, 0x80] as *const [u8; 2] as *const u8,
-                __size: 2
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::JumpLoop as u8, 0x80])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -591,8 +517,9 @@ impl BytecodeVerifierTestJumpToNegativeOffsetTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -645,45 +572,7 @@ pub static BYTECODE_VERIFIER_TEST_JUMP_TO_NEGATIVE_OFFSET_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_bytecode_verifier_test_jump_to_negative_offset_test_test_info() {
     *BYTECODE_VERIFIER_TEST_JUMP_TO_NEGATIVE_OFFSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestJumpToNegativeOffsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JumpToNegativeOffset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    84,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                84,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                84,
-            ),
-            UniquePtrBytecodeVerifierTestJumpToNegativeOffsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestJumpToNegativeOffsetTest>>(TestFactoryImplVtable::<BytecodeVerifierTestJumpToNegativeOffsetTest>::new_bytecode_verifier_test_jump_to_negative_offset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpToNegativeOffset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 84), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 84), UniquePtrBytecodeVerifierTestJumpToNegativeOffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestJumpToNegativeOffsetTest>, UniquePtrBytecodeVerifierTestJumpToNegativeOffsetTest>(TestFactoryImpl::<BytecodeVerifierTestJumpToNegativeOffsetTest>::new_bytecode_verifier_test_jump_to_negative_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -691,8 +580,7 @@ impl BytecodeVerifierTestJumpToNegativeOffsetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_JUMP_TO_NEGATIVE_OFFSET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_JUMP_TO_NEGATIVE_OFFSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -737,7 +625,7 @@ pub struct BytecodeVerifierTestJumpToMisalignedOffsetTest {
 impl BytecodeVerifierTestJumpToMisalignedOffsetTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -749,26 +637,17 @@ impl BytecodeVerifierTestJumpToMisalignedOffsetTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Jump as u8, 1, Bytecode::Return as u8] as *const [u8; 3] as *const u8,
-                __size: 3
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Jump as u8, 1, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -789,8 +668,9 @@ impl BytecodeVerifierTestJumpToMisalignedOffsetTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -844,45 +724,7 @@ pub static BYTECODE_VERIFIER_TEST_JUMP_TO_MISALIGNED_OFFSET_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_bytecode_verifier_test_jump_to_misaligned_offset_test_test_info() {
     *BYTECODE_VERIFIER_TEST_JUMP_TO_MISALIGNED_OFFSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestJumpToMisalignedOffsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JumpToMisalignedOffset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    101,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                101,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                101,
-            ),
-            UniquePtrBytecodeVerifierTestJumpToMisalignedOffsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestJumpToMisalignedOffsetTest>>(TestFactoryImplVtable::<BytecodeVerifierTestJumpToMisalignedOffsetTest>::new_bytecode_verifier_test_jump_to_misaligned_offset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpToMisalignedOffset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 101), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 101), UniquePtrBytecodeVerifierTestJumpToMisalignedOffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestJumpToMisalignedOffsetTest>, UniquePtrBytecodeVerifierTestJumpToMisalignedOffsetTest>(TestFactoryImpl::<BytecodeVerifierTestJumpToMisalignedOffsetTest>::new_bytecode_verifier_test_jump_to_misaligned_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -890,8 +732,7 @@ impl BytecodeVerifierTestJumpToMisalignedOffsetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_JUMP_TO_MISALIGNED_OFFSET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_JUMP_TO_MISALIGNED_OFFSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -936,7 +777,7 @@ pub struct BytecodeVerifierTestForwardJumpToCurrentInstructionTest {
 impl BytecodeVerifierTestForwardJumpToCurrentInstructionTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -956,26 +797,17 @@ impl BytecodeVerifierTestForwardJumpToCurrentInstructionTest {
         // bind the label (as it's for an instruction that has already been
         // processed). This would then lead to invalid machine code. As such, we rely
         // on the bytecode verifier to forbid such jumps.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Jump as u8, 0, Bytecode::Return as u8] as *const [u8; 3] as *const u8,
-                __size: 3
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Jump as u8, 0, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -996,8 +828,9 @@ impl BytecodeVerifierTestForwardJumpToCurrentInstructionTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1051,31 +884,20 @@ pub static BYTECODE_VERIFIER_TEST_FORWARD_JUMP_TO_CURRENT_INSTRUCTION_TEST_TEST_
 
 pub unsafe fn start_bytecode_verifier_test_forward_jump_to_current_instruction_test_test_info() {
     *BYTECODE_VERIFIER_TEST_FORWARD_JUMP_TO_CURRENT_INSTRUCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestForwardJumpToCurrentInstructionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ForwardJumpToCurrentInstruction".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    117,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                117,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -1085,10 +907,16 @@ pub unsafe fn start_bytecode_verifier_test_forward_jump_to_current_instruction_t
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 117,
             ),
-            UniquePtrBytecodeVerifierTestForwardJumpToCurrentInstructionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestForwardJumpToCurrentInstructionTest>>(TestFactoryImplVtable::<BytecodeVerifierTestForwardJumpToCurrentInstructionTest>::new_bytecode_verifier_test_forward_jump_to_current_instruction_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestForwardJumpToCurrentInstructionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BytecodeVerifierTestForwardJumpToCurrentInstructionTest>,
+                    UniquePtrBytecodeVerifierTestForwardJumpToCurrentInstructionTest,
+                >(TestFactoryImpl::<
+                    BytecodeVerifierTestForwardJumpToCurrentInstructionTest,
+                >::new_bytecode_verifier_test_forward_jump_to_current_instruction_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1098,8 +926,7 @@ impl BytecodeVerifierTestForwardJumpToCurrentInstructionTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_FORWARD_JUMP_TO_CURRENT_INSTRUCTION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_FORWARD_JUMP_TO_CURRENT_INSTRUCTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -1145,20 +972,20 @@ pub struct BytecodeVerifierTestSwitchToInvalidOffsetTest {
 impl BytecodeVerifierTestSwitchToInvalidOffsetTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
             2,
             AllocationType::Trusted,
         );
-        TaggedArrayBaseTrustedFixedArray::set(
-            constant_pool.arrow().arrow() as *mut TaggedArrayBaseTrustedFixedArray,
+        TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set(
+            constant_pool.arrow().arrow() as *mut TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             0,
             Smi::from_int(0),
         );
-        TaggedArrayBaseTrustedFixedArray::set(
-            constant_pool.arrow().arrow() as *mut TaggedArrayBaseTrustedFixedArray,
+        TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set(
+            constant_pool.arrow().arrow() as *mut TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             1,
             Smi::from_int(0xff),
         ); // Invalid target
@@ -1167,32 +994,17 @@ impl BytecodeVerifierTestSwitchToInvalidOffsetTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    Bytecode::SwitchOnSmiNoFeedback as u8,
-                    /* jump_table_index */ 0,
-                    /* jump_table_size */ 2,
-                    /* case_value_base */ 0,
-                    Bytecode::Return as u8
-                ] as *const [u8; 5] as *const u8,
-                __size: 5
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::SwitchOnSmiNoFeedback as u8, /* jump_table_index */ 0, /* jump_table_size */ 2, /* case_value_base */ 0, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1213,8 +1025,9 @@ impl BytecodeVerifierTestSwitchToInvalidOffsetTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1267,45 +1080,7 @@ pub static BYTECODE_VERIFIER_TEST_SWITCH_TO_INVALID_OFFSET_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_bytecode_verifier_test_switch_to_invalid_offset_test_test_info() {
     *BYTECODE_VERIFIER_TEST_SWITCH_TO_INVALID_OFFSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestSwitchToInvalidOffsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SwitchToInvalidOffset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    141,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                141,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                141,
-            ),
-            UniquePtrBytecodeVerifierTestSwitchToInvalidOffsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestSwitchToInvalidOffsetTest>>(TestFactoryImplVtable::<BytecodeVerifierTestSwitchToInvalidOffsetTest>::new_bytecode_verifier_test_switch_to_invalid_offset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SwitchToInvalidOffset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 141), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 141), UniquePtrBytecodeVerifierTestSwitchToInvalidOffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestSwitchToInvalidOffsetTest>, UniquePtrBytecodeVerifierTestSwitchToInvalidOffsetTest>(TestFactoryImpl::<BytecodeVerifierTestSwitchToInvalidOffsetTest>::new_bytecode_verifier_test_switch_to_invalid_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1313,8 +1088,7 @@ impl BytecodeVerifierTestSwitchToInvalidOffsetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_SWITCH_TO_INVALID_OFFSET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_SWITCH_TO_INVALID_OFFSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -1359,15 +1133,15 @@ pub struct BytecodeVerifierTestSwitchToMisalignedOffsetTest {
 impl BytecodeVerifierTestSwitchToMisalignedOffsetTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
             1,
             AllocationType::Trusted,
         );
-        TaggedArrayBaseTrustedFixedArray::set(
-            constant_pool.arrow().arrow() as *mut TaggedArrayBaseTrustedFixedArray,
+        TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set(
+            constant_pool.arrow().arrow() as *mut TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             0,
             Smi::from_int(1),
         ); // Misaligned target
@@ -1376,32 +1150,17 @@ impl BytecodeVerifierTestSwitchToMisalignedOffsetTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    Bytecode::SwitchOnSmiNoFeedback as u8,
-                    /* jump_table_index */ 0,
-                    /* jump_table_size */ 1,
-                    /* case_value_base */ 0,
-                    Bytecode::Return as u8
-                ] as *const [u8; 5] as *const u8,
-                __size: 5
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::SwitchOnSmiNoFeedback as u8, /* jump_table_index */ 0, /* jump_table_size */ 1, /* case_value_base */ 0, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1422,8 +1181,9 @@ impl BytecodeVerifierTestSwitchToMisalignedOffsetTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1477,45 +1237,7 @@ pub static BYTECODE_VERIFIER_TEST_SWITCH_TO_MISALIGNED_OFFSET_TEST_TEST_INFO: rt
 
 pub unsafe fn start_bytecode_verifier_test_switch_to_misaligned_offset_test_test_info() {
     *BYTECODE_VERIFIER_TEST_SWITCH_TO_MISALIGNED_OFFSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestSwitchToMisalignedOffsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SwitchToMisalignedOffset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    164,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                164,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                164,
-            ),
-            UniquePtrBytecodeVerifierTestSwitchToMisalignedOffsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestSwitchToMisalignedOffsetTest>>(TestFactoryImplVtable::<BytecodeVerifierTestSwitchToMisalignedOffsetTest>::new_bytecode_verifier_test_switch_to_misaligned_offset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SwitchToMisalignedOffset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 164), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 164), UniquePtrBytecodeVerifierTestSwitchToMisalignedOffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestSwitchToMisalignedOffsetTest>, UniquePtrBytecodeVerifierTestSwitchToMisalignedOffsetTest>(TestFactoryImpl::<BytecodeVerifierTestSwitchToMisalignedOffsetTest>::new_bytecode_verifier_test_switch_to_misaligned_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1523,8 +1245,7 @@ impl BytecodeVerifierTestSwitchToMisalignedOffsetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_SWITCH_TO_MISALIGNED_OFFSET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_SWITCH_TO_MISALIGNED_OFFSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -1569,7 +1290,7 @@ pub struct BytecodeVerifierTestJumpConstantToInvalidIndexTest {
 impl BytecodeVerifierTestJumpConstantToInvalidIndexTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -1581,26 +1302,17 @@ impl BytecodeVerifierTestJumpConstantToInvalidIndexTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::JumpConstant as u8, 0xff] as *const [u8; 2] as *const u8,
-                __size: 2
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::JumpConstant as u8, 0xff])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1621,8 +1333,9 @@ impl BytecodeVerifierTestJumpConstantToInvalidIndexTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1676,45 +1389,7 @@ pub static BYTECODE_VERIFIER_TEST_JUMP_CONSTANT_TO_INVALID_INDEX_TEST_TEST_INFO:
 
 pub unsafe fn start_bytecode_verifier_test_jump_constant_to_invalid_index_test_test_info() {
     *BYTECODE_VERIFIER_TEST_JUMP_CONSTANT_TO_INVALID_INDEX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestJumpConstantToInvalidIndexTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JumpConstantToInvalidIndex".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    186,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                186,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                186,
-            ),
-            UniquePtrBytecodeVerifierTestJumpConstantToInvalidIndexTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestJumpConstantToInvalidIndexTest>>(TestFactoryImplVtable::<BytecodeVerifierTestJumpConstantToInvalidIndexTest>::new_bytecode_verifier_test_jump_constant_to_invalid_index_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpConstantToInvalidIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 186)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 186), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 186), UniquePtrBytecodeVerifierTestJumpConstantToInvalidIndexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestJumpConstantToInvalidIndexTest>, UniquePtrBytecodeVerifierTestJumpConstantToInvalidIndexTest>(TestFactoryImpl::<BytecodeVerifierTestJumpConstantToInvalidIndexTest>::new_bytecode_verifier_test_jump_constant_to_invalid_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1723,7 +1398,7 @@ impl BytecodeVerifierTestJumpConstantToInvalidIndexTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_JUMP_CONSTANT_TO_INVALID_INDEX_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_JUMP_CONSTANT_TO_INVALID_INDEX_TEST_VTABLE);
     }
 
     #[inline]
@@ -1768,15 +1443,15 @@ pub struct BytecodeVerifierTestJumpConstantToNonSmiTest {
 impl BytecodeVerifierTestJumpConstantToNonSmiTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
             1,
             AllocationType::Trusted,
         );
-        TaggedArrayBaseTrustedFixedArray::set_value(
-            constant_pool.arrow().arrow() as *mut TaggedArrayBaseTrustedFixedArray,
+        TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set_value(
+            constant_pool.arrow().arrow() as *mut TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             0,
             TaggedObject::from_tagged_impl(
                 FactoryBase::<Factory>::new_fixed_array(
@@ -1796,26 +1471,17 @@ impl BytecodeVerifierTestJumpConstantToNonSmiTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::JumpConstant as u8, 0] as *const [u8; 2] as *const u8,
-                __size: 2
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::JumpConstant as u8, 0])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1836,8 +1502,9 @@ impl BytecodeVerifierTestJumpConstantToNonSmiTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1890,45 +1557,7 @@ pub static BYTECODE_VERIFIER_TEST_JUMP_CONSTANT_TO_NON_SMI_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_bytecode_verifier_test_jump_constant_to_non_smi_test_test_info() {
     *BYTECODE_VERIFIER_TEST_JUMP_CONSTANT_TO_NON_SMI_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestJumpConstantToNonSmiTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JumpConstantToNonSmi".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    203,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                203,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                203,
-            ),
-            UniquePtrBytecodeVerifierTestJumpConstantToNonSmiTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestJumpConstantToNonSmiTest>>(TestFactoryImplVtable::<BytecodeVerifierTestJumpConstantToNonSmiTest>::new_bytecode_verifier_test_jump_constant_to_non_smi_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JumpConstantToNonSmi".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 203)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 203), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 203), UniquePtrBytecodeVerifierTestJumpConstantToNonSmiTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestJumpConstantToNonSmiTest>, UniquePtrBytecodeVerifierTestJumpConstantToNonSmiTest>(TestFactoryImpl::<BytecodeVerifierTestJumpConstantToNonSmiTest>::new_bytecode_verifier_test_jump_constant_to_non_smi_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1936,8 +1565,7 @@ impl BytecodeVerifierTestJumpConstantToNonSmiTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_JUMP_CONSTANT_TO_NON_SMI_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_JUMP_CONSTANT_TO_NON_SMI_TEST_VTABLE);
     }
 
     #[inline]
@@ -1982,7 +1610,7 @@ pub struct BytecodeVerifierTestSwitchToInvalidIndexTest {
 impl BytecodeVerifierTestSwitchToInvalidIndexTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -1994,32 +1622,17 @@ impl BytecodeVerifierTestSwitchToInvalidIndexTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    Bytecode::SwitchOnSmiNoFeedback as u8,
-                    /* jump_table_index */ 0,
-                    /* jump_table_size */ 0xff,
-                    /* case_value_base */ 0,
-                    Bytecode::Return as u8
-                ] as *const [u8; 5] as *const u8,
-                __size: 5
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::SwitchOnSmiNoFeedback as u8, /* jump_table_index */ 0, /* jump_table_size */ 0xff, /* case_value_base */ 0, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2040,8 +1653,9 @@ impl BytecodeVerifierTestSwitchToInvalidIndexTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -2094,45 +1708,7 @@ pub static BYTECODE_VERIFIER_TEST_SWITCH_TO_INVALID_INDEX_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_bytecode_verifier_test_switch_to_invalid_index_test_test_info() {
     *BYTECODE_VERIFIER_TEST_SWITCH_TO_INVALID_INDEX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestSwitchToInvalidIndexTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SwitchToInvalidIndex".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    222,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                222,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                222,
-            ),
-            UniquePtrBytecodeVerifierTestSwitchToInvalidIndexTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestSwitchToInvalidIndexTest>>(TestFactoryImplVtable::<BytecodeVerifierTestSwitchToInvalidIndexTest>::new_bytecode_verifier_test_switch_to_invalid_index_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SwitchToInvalidIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 222), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 222), UniquePtrBytecodeVerifierTestSwitchToInvalidIndexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestSwitchToInvalidIndexTest>, UniquePtrBytecodeVerifierTestSwitchToInvalidIndexTest>(TestFactoryImpl::<BytecodeVerifierTestSwitchToInvalidIndexTest>::new_bytecode_verifier_test_switch_to_invalid_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2140,8 +1716,7 @@ impl BytecodeVerifierTestSwitchToInvalidIndexTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_SWITCH_TO_INVALID_INDEX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_SWITCH_TO_INVALID_INDEX_TEST_VTABLE);
     }
 
     #[inline]
@@ -2186,15 +1761,15 @@ pub struct BytecodeVerifierTestSwitchToNonSmiTest {
 impl BytecodeVerifierTestSwitchToNonSmiTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
             1,
             AllocationType::Trusted,
         );
-        TaggedArrayBaseTrustedFixedArray::set_value(
-            constant_pool.arrow().arrow() as *mut TaggedArrayBaseTrustedFixedArray,
+        TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set_value(
+            constant_pool.arrow().arrow() as *mut TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             0,
             TaggedObject::from_tagged_impl(
                 FactoryBase::<Factory>::new_fixed_array(
@@ -2214,32 +1789,17 @@ impl BytecodeVerifierTestSwitchToNonSmiTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    Bytecode::SwitchOnSmiNoFeedback as u8,
-                    /* jump_table_index */ 0,
-                    /* jump_table_size */ 1,
-                    /* case_value_base */ 0,
-                    Bytecode::Return as u8
-                ] as *const [u8; 5] as *const u8,
-                __size: 5
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::SwitchOnSmiNoFeedback as u8, /* jump_table_index */ 0, /* jump_table_size */ 1, /* case_value_base */ 0, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2260,8 +1820,9 @@ impl BytecodeVerifierTestSwitchToNonSmiTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -2314,45 +1875,7 @@ pub static BYTECODE_VERIFIER_TEST_SWITCH_TO_NON_SMI_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_bytecode_verifier_test_switch_to_non_smi_test_test_info() {
     *BYTECODE_VERIFIER_TEST_SWITCH_TO_NON_SMI_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestSwitchToNonSmiTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SwitchToNonSmi".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    244,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                244,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                244,
-            ),
-            UniquePtrBytecodeVerifierTestSwitchToNonSmiTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestSwitchToNonSmiTest>>(TestFactoryImplVtable::<BytecodeVerifierTestSwitchToNonSmiTest>::new_bytecode_verifier_test_switch_to_non_smi_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SwitchToNonSmi".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 244), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 244), UniquePtrBytecodeVerifierTestSwitchToNonSmiTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestSwitchToNonSmiTest>, UniquePtrBytecodeVerifierTestSwitchToNonSmiTest>(TestFactoryImpl::<BytecodeVerifierTestSwitchToNonSmiTest>::new_bytecode_verifier_test_switch_to_non_smi_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2360,8 +1883,7 @@ impl BytecodeVerifierTestSwitchToNonSmiTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_SWITCH_TO_NON_SMI_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_SWITCH_TO_NON_SMI_TEST_VTABLE);
     }
 
     #[inline]
@@ -2406,7 +1928,7 @@ pub struct BytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest {
 impl BytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -2425,26 +1947,17 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest {
             HandlerTable::set_range_handler(table, 0, 0, CatchPrediction::CAUGHT);
             HandlerTable::set_range_data(table, 0, 0);
         }
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Return as u8] as *const [u8; 1] as *const u8,
-                __size: 1
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2465,8 +1978,9 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -2520,50 +2034,7 @@ pub static BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_RANGE_TEST_TE
 
 pub unsafe fn start_bytecode_verifier_test_handler_table_entry_with_invalid_range_test_test_info() {
     *BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_RANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlerTableEntryWithInvalidRange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    268,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                268,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                268,
-            ),
-            UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest>,
-                >(TestFactoryImplVtable::<
-                    BytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest,
-                >::new_bytecode_verifier_test_handler_table_entry_with_invalid_range_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlerTableEntryWithInvalidRange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 268)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 268), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 268), UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest>, UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest>(TestFactoryImpl::<BytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest>::new_bytecode_verifier_test_handler_table_entry_with_invalid_range_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2572,8 +2043,7 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidRangeTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_RANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_RANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2619,17 +2089,12 @@ pub struct BytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest {
 impl BytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::LdaZero as u8, Bytecode::Return as u8] as *const [u8; 2] as *const u8,
-                __size: 2
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::LdaZero as u8, Bytecode::Return as u8])));
         let lda_zero_offset: i32 = 0;
         let return_offset: i32 = 1;
-        let bytecode_size = VectorWasmType::size(raw_bytes) as i32;
+        let bytecode_size = vector::<u8, allocator<u8>>::size(&raw const raw_bytes) as i32;
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
             0,
@@ -2647,20 +2112,16 @@ impl BytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest {
             HandlerTable::set_range_handler(table, 0, return_offset, CatchPrediction::CAUGHT); // handler < end
             HandlerTable::set_range_data(table, 0, 0);
         }
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
+        );
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2681,8 +2142,9 @@ impl BytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -2736,31 +2198,20 @@ pub static BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_HANDLER_BEFORE_END_TE
 
 pub unsafe fn start_bytecode_verifier_test_handler_table_entry_with_handler_before_end_test_test_info() {
     *BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_HANDLER_BEFORE_END_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HandlerTableEntryWithHandlerBeforeEnd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    294,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                294,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -2770,10 +2221,18 @@ pub unsafe fn start_bytecode_verifier_test_handler_table_entry_with_handler_befo
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 294,
             ),
-            UniquePtrBytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest>>(TestFactoryImplVtable::<BytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest>::new_bytecode_verifier_test_handler_table_entry_with_handler_before_end_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<BytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest>,
+                        UniquePtrBytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest,
+                    >(TestFactoryImpl::<
+                        BytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest,
+                    >::new_bytecode_verifier_test_handler_table_entry_with_handler_before_end_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2783,8 +2242,7 @@ impl BytecodeVerifierTestHandlerTableEntryWithHandlerBeforeEndTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_HANDLER_BEFORE_END_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_HANDLER_BEFORE_END_TEST_VTABLE);
     }
 
     #[inline]
@@ -2831,14 +2289,9 @@ pub struct BytecodeVerifierTestHandlerTableEntryWithInvalidDataTest {
 impl BytecodeVerifierTestHandlerTableEntryWithInvalidDataTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::LdaZero as u8, Bytecode::Return as u8] as *const [u8; 2] as *const u8,
-                __size: 2
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::LdaZero as u8, Bytecode::Return as u8])));
         let lda_zero_offset: i32 = 0;
         let return_offset: i32 = 1;
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
@@ -2858,20 +2311,16 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidDataTest {
             HandlerTable::set_range_handler(table, 0, return_offset, CatchPrediction::CAUGHT);
             HandlerTable::set_range_data(table, 0, 1000); // Invalid data (register 1000)
         }
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
+        );
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2892,8 +2341,9 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidDataTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -2947,45 +2397,7 @@ pub static BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_DATA_TEST_TES
 
 pub unsafe fn start_bytecode_verifier_test_handler_table_entry_with_invalid_data_test_test_info() {
     *BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlerTableEntryWithInvalidData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    326,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                326,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                326,
-            ),
-            UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestHandlerTableEntryWithInvalidDataTest>>(TestFactoryImplVtable::<BytecodeVerifierTestHandlerTableEntryWithInvalidDataTest>::new_bytecode_verifier_test_handler_table_entry_with_invalid_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlerTableEntryWithInvalidData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 326)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 326), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 326), UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestHandlerTableEntryWithInvalidDataTest>, UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidDataTest>(TestFactoryImpl::<BytecodeVerifierTestHandlerTableEntryWithInvalidDataTest>::new_bytecode_verifier_test_handler_table_entry_with_invalid_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2994,8 +2406,7 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidDataTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_DATA_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -3041,14 +2452,9 @@ pub struct BytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest {
 impl BytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::LdaZero as u8, Bytecode::Return as u8] as *const [u8; 2] as *const u8,
-                __size: 2
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::LdaZero as u8, Bytecode::Return as u8])));
         let lda_zero_offset: i32 = 0;
         let return_offset: i32 = 1;
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
@@ -3068,20 +2474,16 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest {
             HandlerTable::set_range_handler(table, 0, return_offset, CatchPrediction::CAUGHT);
             HandlerTable::set_range_data(table, 0, Register::invalid_value().index());
         }
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
+        );
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -3102,8 +2504,9 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -3157,31 +2560,20 @@ pub static BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_VALUE_DATA_TE
 
 pub unsafe fn start_bytecode_verifier_test_handler_table_entry_with_invalid_value_data_test_test_info() {
     *BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_VALUE_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HandlerTableEntryWithInvalidValueData".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    356,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                356,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -3191,10 +2583,18 @@ pub unsafe fn start_bytecode_verifier_test_handler_table_entry_with_invalid_valu
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 356,
             ),
-            UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest>>(TestFactoryImplVtable::<BytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest>::new_bytecode_verifier_test_handler_table_entry_with_invalid_value_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<BytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest>,
+                        UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest,
+                    >(TestFactoryImpl::<
+                        BytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest,
+                    >::new_bytecode_verifier_test_handler_table_entry_with_invalid_value_data_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3204,8 +2604,7 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidValueDataTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_VALUE_DATA_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_VALUE_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -3252,7 +2651,7 @@ pub struct BytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest {
 impl BytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -3271,26 +2670,17 @@ impl BytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest {
             HandlerTable::set_range_handler(table, 0, 0, CatchPrediction::CAUGHT);
             HandlerTable::set_range_data(table, 0, 0);
         }
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Return as u8] as *const [u8; 1] as *const u8,
-                __size: 1
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -3311,8 +2701,9 @@ impl BytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -3366,50 +2757,7 @@ pub static BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_NEGATIVE_RANGE_TEST_T
 
 pub unsafe fn start_bytecode_verifier_test_handler_table_entry_with_negative_range_test_test_info() {
     *BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_NEGATIVE_RANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlerTableEntryWithNegativeRange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    386,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                386,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                386,
-            ),
-            UniquePtrBytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest>,
-                >(TestFactoryImplVtable::<
-                    BytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest,
-                >::new_bytecode_verifier_test_handler_table_entry_with_negative_range_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlerTableEntryWithNegativeRange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 386)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 386), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 386), UniquePtrBytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest>, UniquePtrBytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest>(TestFactoryImpl::<BytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest>::new_bytecode_verifier_test_handler_table_entry_with_negative_range_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3418,8 +2766,7 @@ impl BytecodeVerifierTestHandlerTableEntryWithNegativeRangeTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_NEGATIVE_RANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_NEGATIVE_RANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -3466,7 +2813,7 @@ pub struct BytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest {
 impl BytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -3485,26 +2832,17 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest {
             HandlerTable::set_range_handler(table, 0, 0xff, CatchPrediction::CAUGHT); // Invalid handler
             HandlerTable::set_range_data(table, 0, 0);
         }
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Return as u8] as *const [u8; 1] as *const u8,
-                __size: 1
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -3525,8 +2863,9 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -3580,50 +2919,7 @@ pub static BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_HANDLER_TEST_
 
 pub unsafe fn start_bytecode_verifier_test_handler_table_entry_with_invalid_handler_test_test_info() {
     *BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_HANDLER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlerTableEntryWithInvalidHandler".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    412,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                412,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                412,
-            ),
-            UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest>,
-                >(TestFactoryImplVtable::<
-                    BytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest,
-                >::new_bytecode_verifier_test_handler_table_entry_with_invalid_handler_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlerTableEntryWithInvalidHandler".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 412)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 412), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 412), UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest>, UniquePtrBytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest>(TestFactoryImpl::<BytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest>::new_bytecode_verifier_test_handler_table_entry_with_invalid_handler_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3632,8 +2928,7 @@ impl BytecodeVerifierTestHandlerTableEntryWithInvalidHandlerTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_HANDLER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_INVALID_HANDLER_TEST_VTABLE);
     }
 
     #[inline]
@@ -3680,7 +2975,7 @@ pub struct BytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest {
 impl BytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -3701,26 +2996,17 @@ impl BytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest {
         }
         // LdaConstant takes 1 operand (1 byte), so it is 2 bytes long.
         // Offset 1 is inside the instruction.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::LdaConstant as u8, 0, Bytecode::Return as u8] as *const [u8; 3] as *const u8,
-                __size: 3
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::LdaConstant as u8, 0, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -3741,8 +3027,9 @@ impl BytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -3796,31 +3083,20 @@ pub static BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_MISALIGNED_HANDLER_TE
 
 pub unsafe fn start_bytecode_verifier_test_handler_table_entry_with_misaligned_handler_test_test_info() {
     *BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_MISALIGNED_HANDLER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HandlerTableEntryWithMisalignedHandler".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    438,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                438,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -3830,10 +3106,18 @@ pub unsafe fn start_bytecode_verifier_test_handler_table_entry_with_misaligned_h
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 438,
             ),
-            UniquePtrBytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest>>(TestFactoryImplVtable::<BytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest>::new_bytecode_verifier_test_handler_table_entry_with_misaligned_handler_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<BytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest>,
+                        UniquePtrBytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest,
+                    >(TestFactoryImpl::<
+                        BytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest,
+                    >::new_bytecode_verifier_test_handler_table_entry_with_misaligned_handler_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3843,8 +3127,7 @@ impl BytecodeVerifierTestHandlerTableEntryWithMisalignedHandlerTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_MISALIGNED_HANDLER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_HANDLER_TABLE_ENTRY_WITH_MISALIGNED_HANDLER_TEST_VTABLE);
     }
 
     #[inline]
@@ -3891,7 +3174,7 @@ pub struct BytecodeVerifierTestStackStoreOutOfBoundsTest {
 impl BytecodeVerifierTestStackStoreOutOfBoundsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -3904,28 +3187,19 @@ impl BytecodeVerifierTestStackStoreOutOfBoundsTest {
             AllocationType::Trusted,
         );
         // Star0 writes to register 0.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Star0 as u8, Bytecode::Return as u8] as *const [u8; 2] as *const u8,
-                __size: 2
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Star0 as u8, Bytecode::Return as u8])));
         // Frame size 0 means 0 locals. Register 0 is out of bounds.
         let frame_size: i32 = 0;
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                frame_size,
-                2,
-                0,
-            )
-        };
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            frame_size,
+            2,
+            0,
+        );
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -3946,8 +3220,9 @@ impl BytecodeVerifierTestStackStoreOutOfBoundsTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -4001,45 +3276,7 @@ pub static BYTECODE_VERIFIER_TEST_STACK_STORE_OUT_OF_BOUNDS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_bytecode_verifier_test_stack_store_out_of_bounds_test_test_info() {
     *BYTECODE_VERIFIER_TEST_STACK_STORE_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestStackStoreOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StackStoreOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    467,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                467,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                467,
-            ),
-            UniquePtrBytecodeVerifierTestStackStoreOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestStackStoreOutOfBoundsTest>>(TestFactoryImplVtable::<BytecodeVerifierTestStackStoreOutOfBoundsTest>::new_bytecode_verifier_test_stack_store_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackStoreOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 467)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 467), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 467), UniquePtrBytecodeVerifierTestStackStoreOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestStackStoreOutOfBoundsTest>, UniquePtrBytecodeVerifierTestStackStoreOutOfBoundsTest>(TestFactoryImpl::<BytecodeVerifierTestStackStoreOutOfBoundsTest>::new_bytecode_verifier_test_stack_store_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4047,8 +3284,7 @@ impl BytecodeVerifierTestStackStoreOutOfBoundsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_STACK_STORE_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_STACK_STORE_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -4093,7 +3329,7 @@ pub struct BytecodeVerifierTestRegisterLoadOutOfBoundsTest {
 impl BytecodeVerifierTestRegisterLoadOutOfBoundsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -4107,27 +3343,18 @@ impl BytecodeVerifierTestRegisterLoadOutOfBoundsTest {
         );
         // Ldar register 100. (Frame size 0 means 0 registers).
         let reg_operand = Register::new(100).to_operand() as u8;
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Ldar as u8, reg_operand, Bytecode::Return as u8] as *const [u8; 3] as *const u8,
-                __size: 3
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Ldar as u8, reg_operand, Bytecode::Return as u8])));
         let frame_size: i32 = 0;
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                frame_size,
-                2,
-                0,
-            )
-        };
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            frame_size,
+            2,
+            0,
+        );
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -4148,8 +3375,9 @@ impl BytecodeVerifierTestRegisterLoadOutOfBoundsTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -4203,45 +3431,7 @@ pub static BYTECODE_VERIFIER_TEST_REGISTER_LOAD_OUT_OF_BOUNDS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_bytecode_verifier_test_register_load_out_of_bounds_test_test_info() {
     *BYTECODE_VERIFIER_TEST_REGISTER_LOAD_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestRegisterLoadOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RegisterLoadOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    487,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                487,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                487,
-            ),
-            UniquePtrBytecodeVerifierTestRegisterLoadOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestRegisterLoadOutOfBoundsTest>>(TestFactoryImplVtable::<BytecodeVerifierTestRegisterLoadOutOfBoundsTest>::new_bytecode_verifier_test_register_load_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegisterLoadOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 487)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 487), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 487), UniquePtrBytecodeVerifierTestRegisterLoadOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestRegisterLoadOutOfBoundsTest>, UniquePtrBytecodeVerifierTestRegisterLoadOutOfBoundsTest>(TestFactoryImpl::<BytecodeVerifierTestRegisterLoadOutOfBoundsTest>::new_bytecode_verifier_test_register_load_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4249,8 +3439,7 @@ impl BytecodeVerifierTestRegisterLoadOutOfBoundsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_REGISTER_LOAD_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_REGISTER_LOAD_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -4295,7 +3484,7 @@ pub struct BytecodeVerifierTestParameterLoadOutOfBoundsTest {
 impl BytecodeVerifierTestParameterLoadOutOfBoundsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -4309,28 +3498,19 @@ impl BytecodeVerifierTestParameterLoadOutOfBoundsTest {
         );
         // Ldar parameter 2. (Parameter count 2 means 0,1 valid).
         let param_operand = Register::from_parameter_index(2).to_operand() as u8;
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Ldar as u8, param_operand, Bytecode::Return as u8] as *const [u8; 3] as *const u8,
-                __size: 3
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Ldar as u8, param_operand, Bytecode::Return as u8])));
         let frame_size: i32 = 32;
         let parameter_count = kJSArgcReceiverSlots;
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                frame_size,
-                parameter_count as u16,
-                0,
-            )
-        };
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            frame_size,
+            parameter_count as u16,
+            0,
+        );
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -4351,8 +3531,9 @@ impl BytecodeVerifierTestParameterLoadOutOfBoundsTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -4406,45 +3587,7 @@ pub static BYTECODE_VERIFIER_TEST_PARAMETER_LOAD_OUT_OF_BOUNDS_TEST_TEST_INFO: r
 
 pub unsafe fn start_bytecode_verifier_test_parameter_load_out_of_bounds_test_test_info() {
     *BYTECODE_VERIFIER_TEST_PARAMETER_LOAD_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestParameterLoadOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ParameterLoadOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    508,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                508,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                508,
-            ),
-            UniquePtrBytecodeVerifierTestParameterLoadOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestParameterLoadOutOfBoundsTest>>(TestFactoryImplVtable::<BytecodeVerifierTestParameterLoadOutOfBoundsTest>::new_bytecode_verifier_test_parameter_load_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParameterLoadOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 508), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 508), UniquePtrBytecodeVerifierTestParameterLoadOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestParameterLoadOutOfBoundsTest>, UniquePtrBytecodeVerifierTestParameterLoadOutOfBoundsTest>(TestFactoryImpl::<BytecodeVerifierTestParameterLoadOutOfBoundsTest>::new_bytecode_verifier_test_parameter_load_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4452,8 +3595,7 @@ impl BytecodeVerifierTestParameterLoadOutOfBoundsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_PARAMETER_LOAD_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_PARAMETER_LOAD_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -4498,7 +3640,7 @@ pub struct BytecodeVerifierTestParameterLoadSpecialRegisterTest {
 impl BytecodeVerifierTestParameterLoadSpecialRegisterTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -4513,28 +3655,17 @@ impl BytecodeVerifierTestParameterLoadSpecialRegisterTest {
         // 1. Reading current_context should succeed.
         {
             let reg_operand = Register::current_context().to_operand() as u8;
-            rt::object!(
-                raw_bytes =
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                        __begin: &[Bytecode::Ldar as u8, reg_operand, Bytecode::Return as u8] as *const [u8; 3]
-                            as *const u8,
-                        __size: 3
-                    })
+            rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Ldar as u8, reg_operand, Bytecode::Return as u8])));
+            let bc = BytecodeVerifierTest::make_bytecode_array(
+                this as *mut BytecodeVerifierTest,
+                isolate,
+                &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+                constant_pool,
+                handler_table,
+                32,
+                2,
+                0,
             );
-            let bc: Handle<BytecodeArray> = {
-                rt::temp!(t, VectorWasmType);
-                VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-                BytecodeVerifierTest::make_bytecode_array(
-                    this as *mut BytecodeVerifierTest,
-                    isolate,
-                    t.live(),
-                    constant_pool,
-                    handler_table,
-                    32,
-                    2,
-                    0,
-                )
-            };
             BytecodeVerifierTest::verify_full(
                 this as *mut BytecodeVerifierTest,
                 IsolateForSandbox::new::<Isolate>(isolate),
@@ -4545,28 +3676,17 @@ impl BytecodeVerifierTestParameterLoadSpecialRegisterTest {
         // should fail. We use Register(-1) (feedback_vector).
         {
             let reg_operand = Register::feedback_vector().to_operand() as u8;
-            rt::object!(
-                raw_bytes =
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                        __begin: &[Bytecode::Ldar as u8, reg_operand, Bytecode::Return as u8] as *const [u8; 3]
-                            as *const u8,
-                        __size: 3
-                    })
+            rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Ldar as u8, reg_operand, Bytecode::Return as u8])));
+            let bc = BytecodeVerifierTest::make_bytecode_array(
+                this as *mut BytecodeVerifierTest,
+                isolate,
+                &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+                constant_pool,
+                handler_table,
+                32,
+                2,
+                0,
             );
-            let bc: Handle<BytecodeArray> = {
-                rt::temp!(t, VectorWasmType);
-                VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-                BytecodeVerifierTest::make_bytecode_array(
-                    this as *mut BytecodeVerifierTest,
-                    isolate,
-                    t.live(),
-                    constant_pool,
-                    handler_table,
-                    32,
-                    2,
-                    0,
-                )
-            };
             loop {
                 if jump == 0 && always_true() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -4587,10 +3707,9 @@ impl BytecodeVerifierTestParameterLoadSpecialRegisterTest {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                        match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                            gtest_dt,
-                        )) {
+                        let _gtest_dt_ptr =
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
                                     gtest_dt as *mut DeathTestImpl,
@@ -4645,31 +3764,20 @@ pub static BYTECODE_VERIFIER_TEST_PARAMETER_LOAD_SPECIAL_REGISTER_TEST_TEST_INFO
 
 pub unsafe fn start_bytecode_verifier_test_parameter_load_special_register_test_test_info() {
     *BYTECODE_VERIFIER_TEST_PARAMETER_LOAD_SPECIAL_REGISTER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestParameterLoadSpecialRegisterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ParameterLoadSpecialRegister".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    531,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                531,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -4679,10 +3787,16 @@ pub unsafe fn start_bytecode_verifier_test_parameter_load_special_register_test_
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 531,
             ),
-            UniquePtrBytecodeVerifierTestParameterLoadSpecialRegisterTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestParameterLoadSpecialRegisterTest>>(TestFactoryImplVtable::<BytecodeVerifierTestParameterLoadSpecialRegisterTest>::new_bytecode_verifier_test_parameter_load_special_register_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestParameterLoadSpecialRegisterTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BytecodeVerifierTestParameterLoadSpecialRegisterTest>,
+                    UniquePtrBytecodeVerifierTestParameterLoadSpecialRegisterTest,
+                >(TestFactoryImpl::<
+                    BytecodeVerifierTestParameterLoadSpecialRegisterTest,
+                >::new_bytecode_verifier_test_parameter_load_special_register_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4692,7 +3806,7 @@ impl BytecodeVerifierTestParameterLoadSpecialRegisterTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_PARAMETER_LOAD_SPECIAL_REGISTER_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_PARAMETER_LOAD_SPECIAL_REGISTER_TEST_VTABLE);
     }
 
     #[inline]
@@ -4738,7 +3852,7 @@ pub struct BytecodeVerifierTestInvalidWideBytecodeTest {
 impl BytecodeVerifierTestInvalidWideBytecodeTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -4751,27 +3865,17 @@ impl BytecodeVerifierTestInvalidWideBytecodeTest {
             AllocationType::Trusted,
         );
         // Star0 cannot be scaled.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Wide as u8, Bytecode::Star0 as u8, Bytecode::Return as u8] as *const [u8; 3]
-                    as *const u8,
-                __size: 3
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Wide as u8, Bytecode::Star0 as u8, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -4792,8 +3896,9 @@ impl BytecodeVerifierTestInvalidWideBytecodeTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -4846,45 +3951,7 @@ pub static BYTECODE_VERIFIER_TEST_INVALID_WIDE_BYTECODE_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_bytecode_verifier_test_invalid_wide_bytecode_test_test_info() {
     *BYTECODE_VERIFIER_TEST_INVALID_WIDE_BYTECODE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestInvalidWideBytecodeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidWideBytecode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    565,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                565,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                565,
-            ),
-            UniquePtrBytecodeVerifierTestInvalidWideBytecodeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestInvalidWideBytecodeTest>>(TestFactoryImplVtable::<BytecodeVerifierTestInvalidWideBytecodeTest>::new_bytecode_verifier_test_invalid_wide_bytecode_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidWideBytecode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 565)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 565), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 565), UniquePtrBytecodeVerifierTestInvalidWideBytecodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestInvalidWideBytecodeTest>, UniquePtrBytecodeVerifierTestInvalidWideBytecodeTest>(TestFactoryImpl::<BytecodeVerifierTestInvalidWideBytecodeTest>::new_bytecode_verifier_test_invalid_wide_bytecode_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4892,8 +3959,7 @@ impl BytecodeVerifierTestInvalidWideBytecodeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_INVALID_WIDE_BYTECODE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_INVALID_WIDE_BYTECODE_TEST_VTABLE);
     }
 
     #[inline]
@@ -4938,7 +4004,7 @@ pub struct BytecodeVerifierTestInvalidExtraWideBytecodeTest {
 impl BytecodeVerifierTestInvalidExtraWideBytecodeTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -4951,27 +4017,17 @@ impl BytecodeVerifierTestInvalidExtraWideBytecodeTest {
             AllocationType::Trusted,
         );
         // Star0 cannot be scaled.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::ExtraWide as u8, Bytecode::Star0 as u8, Bytecode::Return as u8] as *const [u8; 3]
-                    as *const u8,
-                __size: 3
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::ExtraWide as u8, Bytecode::Star0 as u8, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -4992,8 +4048,9 @@ impl BytecodeVerifierTestInvalidExtraWideBytecodeTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -5047,45 +4104,7 @@ pub static BYTECODE_VERIFIER_TEST_INVALID_EXTRA_WIDE_BYTECODE_TEST_TEST_INFO: rt
 
 pub unsafe fn start_bytecode_verifier_test_invalid_extra_wide_bytecode_test_test_info() {
     *BYTECODE_VERIFIER_TEST_INVALID_EXTRA_WIDE_BYTECODE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestInvalidExtraWideBytecodeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidExtraWideBytecode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    583,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                583,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                583,
-            ),
-            UniquePtrBytecodeVerifierTestInvalidExtraWideBytecodeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestInvalidExtraWideBytecodeTest>>(TestFactoryImplVtable::<BytecodeVerifierTestInvalidExtraWideBytecodeTest>::new_bytecode_verifier_test_invalid_extra_wide_bytecode_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidExtraWideBytecode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 583)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 583), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 583), UniquePtrBytecodeVerifierTestInvalidExtraWideBytecodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestInvalidExtraWideBytecodeTest>, UniquePtrBytecodeVerifierTestInvalidExtraWideBytecodeTest>(TestFactoryImpl::<BytecodeVerifierTestInvalidExtraWideBytecodeTest>::new_bytecode_verifier_test_invalid_extra_wide_bytecode_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5093,8 +4112,7 @@ impl BytecodeVerifierTestInvalidExtraWideBytecodeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_INVALID_EXTRA_WIDE_BYTECODE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_INVALID_EXTRA_WIDE_BYTECODE_TEST_VTABLE);
     }
 
     #[inline]
@@ -5139,7 +4157,7 @@ pub struct BytecodeVerifierTestConstantPoolAccessOutOfBoundsTest {
 impl BytecodeVerifierTestConstantPoolAccessOutOfBoundsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -5152,31 +4170,17 @@ impl BytecodeVerifierTestConstantPoolAccessOutOfBoundsTest {
             AllocationType::Trusted,
         );
         // StaGlobal, index 0, slot 0.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    Bytecode::StaGlobal as u8,
-                    /* Name Index (OOB for size 0) */ 0,
-                    /* Slot Index */ 0,
-                    Bytecode::Return as u8
-                ] as *const [u8; 4] as *const u8,
-                __size: 4
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::StaGlobal as u8, /* Name Index (OOB for size 0) */ 0, /* Slot Index */ 0, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -5197,8 +4201,9 @@ impl BytecodeVerifierTestConstantPoolAccessOutOfBoundsTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -5252,31 +4257,20 @@ pub static BYTECODE_VERIFIER_TEST_CONSTANT_POOL_ACCESS_OUT_OF_BOUNDS_TEST_TEST_I
 
 pub unsafe fn start_bytecode_verifier_test_constant_pool_access_out_of_bounds_test_test_info() {
     *BYTECODE_VERIFIER_TEST_CONSTANT_POOL_ACCESS_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestConstantPoolAccessOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ConstantPoolAccessOutOfBounds".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    601,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                601,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -5286,10 +4280,16 @@ pub unsafe fn start_bytecode_verifier_test_constant_pool_access_out_of_bounds_te
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 601,
             ),
-            UniquePtrBytecodeVerifierTestConstantPoolAccessOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestConstantPoolAccessOutOfBoundsTest>>(TestFactoryImplVtable::<BytecodeVerifierTestConstantPoolAccessOutOfBoundsTest>::new_bytecode_verifier_test_constant_pool_access_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestConstantPoolAccessOutOfBoundsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BytecodeVerifierTestConstantPoolAccessOutOfBoundsTest>,
+                    UniquePtrBytecodeVerifierTestConstantPoolAccessOutOfBoundsTest,
+                >(TestFactoryImpl::<
+                    BytecodeVerifierTestConstantPoolAccessOutOfBoundsTest,
+                >::new_bytecode_verifier_test_constant_pool_access_out_of_bounds_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5299,8 +4299,7 @@ impl BytecodeVerifierTestConstantPoolAccessOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_CONSTANT_POOL_ACCESS_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_CONSTANT_POOL_ACCESS_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -5346,7 +4345,7 @@ pub struct BytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest {
 impl BytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -5359,26 +4358,17 @@ impl BytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest {
             AllocationType::Trusted,
         );
         // Jump offset being read out-of-bounds.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Jump as u8] as *const [u8; 1] as *const u8,
-                __size: 1
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Jump as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -5402,8 +4392,9 @@ impl BytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -5457,31 +4448,20 @@ pub static BYTECODE_VERIFIER_TEST_FINAL_INSTRUCTION_PARTIALLY_OUT_OF_BOUNDS_TEST
 
 pub unsafe fn start_bytecode_verifier_test_final_instruction_partially_out_of_bounds_test_test_info() {
     *BYTECODE_VERIFIER_TEST_FINAL_INSTRUCTION_PARTIALLY_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FinalInstructionPartiallyOutOfBounds".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    622,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                622,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -5491,15 +4471,18 @@ pub unsafe fn start_bytecode_verifier_test_final_instruction_partially_out_of_bo
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 622,
             ),
-            UniquePtrBytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest>,
-                >(TestFactoryImplVtable::<
-                    BytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest,
-                >::new_bytecode_verifier_test_final_instruction_partially_out_of_bounds_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<BytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest>,
+                        UniquePtrBytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest,
+                    >(TestFactoryImpl::<
+                        BytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest,
+                    >::new_bytecode_verifier_test_final_instruction_partially_out_of_bounds_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5509,8 +4492,7 @@ impl BytecodeVerifierTestFinalInstructionPartiallyOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_FINAL_INSTRUCTION_PARTIALLY_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_FINAL_INSTRUCTION_PARTIALLY_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -5557,7 +4539,7 @@ pub struct BytecodeVerifierTestInvalidFinalInstructionTest {
 impl BytecodeVerifierTestInvalidFinalInstructionTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -5569,26 +4551,17 @@ impl BytecodeVerifierTestInvalidFinalInstructionTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::LdaZero as u8] as *const [u8; 1] as *const u8,
-                __size: 1
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::LdaZero as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -5612,8 +4585,9 @@ impl BytecodeVerifierTestInvalidFinalInstructionTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -5667,45 +4641,7 @@ pub static BYTECODE_VERIFIER_TEST_INVALID_FINAL_INSTRUCTION_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_bytecode_verifier_test_invalid_final_instruction_test_test_info() {
     *BYTECODE_VERIFIER_TEST_INVALID_FINAL_INSTRUCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestInvalidFinalInstructionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidFinalInstruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    640,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                640,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                640,
-            ),
-            UniquePtrBytecodeVerifierTestInvalidFinalInstructionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestInvalidFinalInstructionTest>>(TestFactoryImplVtable::<BytecodeVerifierTestInvalidFinalInstructionTest>::new_bytecode_verifier_test_invalid_final_instruction_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidFinalInstruction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 640)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 640), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 640), UniquePtrBytecodeVerifierTestInvalidFinalInstructionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestInvalidFinalInstructionTest>, UniquePtrBytecodeVerifierTestInvalidFinalInstructionTest>(TestFactoryImpl::<BytecodeVerifierTestInvalidFinalInstructionTest>::new_bytecode_verifier_test_invalid_final_instruction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5713,8 +4649,7 @@ impl BytecodeVerifierTestInvalidFinalInstructionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_INVALID_FINAL_INSTRUCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_INVALID_FINAL_INSTRUCTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -5759,7 +4694,7 @@ pub struct BytecodeVerifierTestWritingToSpecialRegisterTest {
 impl BytecodeVerifierTestWritingToSpecialRegisterTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -5773,27 +4708,17 @@ impl BytecodeVerifierTestWritingToSpecialRegisterTest {
         );
         // Test writing to a special register (context).
         let reg_operand = Register::current_context().to_operand() as u8;
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::LdaZero as u8, Bytecode::Star as u8, reg_operand, Bytecode::Return as u8]
-                    as *const [u8; 4] as *const u8,
-                __size: 4
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::LdaZero as u8, Bytecode::Star as u8, reg_operand, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -5814,8 +4739,9 @@ impl BytecodeVerifierTestWritingToSpecialRegisterTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -5869,45 +4795,7 @@ pub static BYTECODE_VERIFIER_TEST_WRITING_TO_SPECIAL_REGISTER_TEST_TEST_INFO: rt
 
 pub unsafe fn start_bytecode_verifier_test_writing_to_special_register_test_test_info() {
     *BYTECODE_VERIFIER_TEST_WRITING_TO_SPECIAL_REGISTER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestWritingToSpecialRegisterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WritingToSpecialRegister".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    657,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                657,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                657,
-            ),
-            UniquePtrBytecodeVerifierTestWritingToSpecialRegisterTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestWritingToSpecialRegisterTest>>(TestFactoryImplVtable::<BytecodeVerifierTestWritingToSpecialRegisterTest>::new_bytecode_verifier_test_writing_to_special_register_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WritingToSpecialRegister".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 657)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 657), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 657), UniquePtrBytecodeVerifierTestWritingToSpecialRegisterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestWritingToSpecialRegisterTest>, UniquePtrBytecodeVerifierTestWritingToSpecialRegisterTest>(TestFactoryImpl::<BytecodeVerifierTestWritingToSpecialRegisterTest>::new_bytecode_verifier_test_writing_to_special_register_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5915,8 +4803,7 @@ impl BytecodeVerifierTestWritingToSpecialRegisterTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_WRITING_TO_SPECIAL_REGISTER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_TEST_WRITING_TO_SPECIAL_REGISTER_TEST_VTABLE);
     }
 
     #[inline]
@@ -5956,23 +4843,23 @@ pub static BYTECODE_VERIFIER_TEST_WRITING_TO_SPECIAL_REGISTER_TEST_VTABLE: rt::C
 #[derive(Clone, Copy)]
 pub struct BytecodeVerifierForbiddenRuntimeFunctionTest {
     pub base_bytecode_verifier_test: BytecodeVerifierTest,
-    pub base_with_param_interface: WithParamInterface_2<FunctionId>,
+    pub base_with_param_interface: WithParamInterface<FunctionId>,
 }
 
 impl BytecodeVerifierForbiddenRuntimeFunctionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
-        (*this).base_with_param_interface = WithParamInterface_2::<FunctionId>::new();
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *rt::base_after::<BytecodeVerifierTest, _, WithParamInterface<FunctionId>>(this) =
+            WithParamInterface::<FunctionId>::new();
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_VTABLE);
         (*this).base_with_param_interface.vptr =
-            &raw const BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_VTABLE, 1);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface_2::<FunctionId>::destroy(&raw mut (*this).base_with_param_interface);
+        WithParamInterface::<FunctionId>::destroy(rt::base_after::<BytecodeVerifierTest, _, _>(this));
         BytecodeVerifierTest::destroy(this as *mut BytecodeVerifierTest);
     }
 }
@@ -5990,7 +4877,7 @@ pub struct BytecodeVerifierForbiddenRuntimeFunctionTestVtable {
 
 pub static BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeVerifierForbiddenRuntimeFunctionTestVtable>,
-    rt::VTable<WithParamInterface<FunctionId>>,
+    rt::VTable<WithParamInterfaceVtable<FunctionId>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -6010,7 +4897,7 @@ pub static BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(BytecodeVerifierForbiddenRuntimeFunctionTest, base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<FunctionId> {
+        slots: WithParamInterfaceVtable::<FunctionId> {
             destroy: |p0| unsafe {
                 BytecodeVerifierForbiddenRuntimeFunctionTest::destroy(
                     (p0 as *mut u8)
@@ -6045,7 +4932,7 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTestBasicTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
         rt::object!(f = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).fuzzing, true));
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -6058,40 +4945,24 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTestBasicTest {
             AllocationType::Trusted,
         );
         // Test that disallowed runtime functions are blocked by the verifier.
-        let runtime_id = *WithParamInterface_2::<FunctionId>::get_param();
+        let runtime_id = *WithParamInterface::<FunctionId>::get_param();
         let function = Runtime::function_for_id(runtime_id);
         let mut nargs = (*function).nargs;
         if nargs < 0 {
             nargs = 0;
         }
         let runtime_id_val = runtime_id as u16;
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    Bytecode::CallRuntime as u8,
-                    (runtime_id_val & 0xFF) as u8,
-                    ((runtime_id_val as i32 >> 8) & 0xFF) as u8,
-                    Register::new(0).to_operand() as u8,
-                    nargs as u8,
-                    Bytecode::Return as u8
-                ] as *const [u8; 6] as *const u8,
-                __size: 6
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::CallRuntime as u8, (runtime_id_val & 0xFF) as u8, ((runtime_id_val as i32 >> 8) & 0xFF) as u8, Register::new(0).to_operand() as u8, nargs as u8, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -6112,8 +4983,9 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTestBasicTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -6178,29 +5050,7 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTestBasicTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<BytecodeVerifierForbiddenRuntimeFunctionTest, FunctionId>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_bytecode_verifier_forbidden_runtime_function_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), {
-                <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            }, {
-                CodeLocation::construct(t_2.p(), {
-                    <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_3.live()
-                }, 683);
-                t_2.live()
-            }), c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), c"Basic".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactoryVtable<Self, FunctionId>>()) as *mut TestMetaFactoryVtable<Self, FunctionId>, TestMetaFactoryVtable::<Self, FunctionId>::new()) as *mut TestMetaFactoryBase<FunctionId>, {
-                CodeLocation::construct(t_5.p(), {
-                    <basic_string<i8>>::construct_with_s(t_4.p(), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_4.live()
-                }, 683);
-                t_5.live()
-            });
-        }
+        ParameterizedTestSuiteInfo::<BytecodeVerifierForbiddenRuntimeFunctionTest, FunctionId>::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_bytecode_verifier_forbidden_runtime_function_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 683)).0), c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), c"Basic".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, FunctionId>>()) as *mut TestMetaFactory<Self, FunctionId>, TestMetaFactory::<Self, FunctionId>::new()) as *mut TestMetaFactoryBase<FunctionId>, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 683)).0);
         0
     }
 
@@ -6210,11 +5060,9 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTestBasicTest {
             this as *mut BytecodeVerifierForbiddenRuntimeFunctionTest,
         );
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_BASIC_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_BASIC_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_BASIC_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_BASIC_TEST_VTABLE, 1);
     }
 }
 
@@ -6232,7 +5080,7 @@ pub struct BytecodeVerifierForbiddenRuntimeFunctionTestBasicTestVtable {
 
 pub static BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_BASIC_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeVerifierForbiddenRuntimeFunctionTestBasicTestVtable>,
-    rt::VTable<WithParamInterface<FunctionId>>,
+    rt::VTable<WithParamInterfaceVtable<FunctionId>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -6255,7 +5103,7 @@ pub static BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_BASIC_TEST_VTABLE: 
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<FunctionId> {
+        slots: WithParamInterfaceVtable::<FunctionId> {
             destroy: |p0| unsafe {
                 BytecodeVerifierForbiddenRuntimeFunctionTestBasicTest::destroy((p0 as *mut u8).sub(offset_of!(
                     BytecodeVerifierForbiddenRuntimeFunctionTestBasicTest,
@@ -6280,7 +5128,7 @@ pub static BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_BASIC_TEST_VTABLE: 
 ));
 
 pub unsafe fn gtest_bytecode_verifier_test_bytecode_verifier_forbidden_runtime_function_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     info: *const TestParamInfo<FunctionId>,
 ) {
     always_false();
@@ -6290,7 +5138,7 @@ pub unsafe fn gtest_bytecode_verifier_test_bytecode_verifier_forbidden_runtime_f
 pub unsafe fn gtest_bytecode_verifier_test_bytecode_verifier_forbidden_runtime_function_test_eval_generator_(
     ret: *mut ParamGenerator<FunctionId>,
 ) {
-    ValueArray_2::<FunctionId>::to_function_id_param_generator(
+    ValueArray::<FlatTuple3<FunctionId>>::to_function_id_param_generator(
         ret,
         &values_5::<FunctionId>(
             FunctionId::ThrowWasmError,
@@ -6305,23 +5153,7 @@ pub static GTEST_BYTECODE_VERIFIER_TEST_BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNC
 
 pub unsafe fn start_gtest_bytecode_verifier_test_bytecode_verifier_forbidden_runtime_function_test_dummy() {
     *GTEST_BYTECODE_VERIFIER_TEST_BYTECODE_VERIFIER_FORBIDDEN_RUNTIME_FUNCTION_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoVtable::<BytecodeVerifierForbiddenRuntimeFunctionTest, FunctionId>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_bytecode_verifier_forbidden_runtime_function_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), {
-            <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            t.live()
-        }, {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 720);
-            t_2.live()
-        }), {
-            <basic_string<i8>>::construct_with_s(t_4.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            t_4.live()
-        }, Some(gtest_bytecode_verifier_test_bytecode_verifier_forbidden_runtime_function_test_eval_generator_), Some(gtest_bytecode_verifier_test_bytecode_verifier_forbidden_runtime_function_test_eval_generate_name_), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 720)
+        ParameterizedTestSuiteInfo::<BytecodeVerifierForbiddenRuntimeFunctionTest, FunctionId>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_bytecode_verifier_forbidden_runtime_function_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 720)).0), &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_bytecode_verifier_test_bytecode_verifier_forbidden_runtime_function_test_eval_generator_), Some(gtest_bytecode_verifier_test_bytecode_verifier_forbidden_runtime_function_test_eval_generate_name_), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 720)
     };
 }
 
@@ -6334,7 +5166,7 @@ pub struct BytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest {
 impl BytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -6349,42 +5181,17 @@ impl BytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest {
         // JumpLoop takes an unsigned operand, however, it can overflow when using the
         // ExtraWide prefix and casting the value to int, resulting in a forward jump:
         // -0xFFFFFFF3 becomes -(-13) and offset 13 is within the bytecode bounds.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    Bytecode::ExtraWide as u8,
-                    Bytecode::JumpLoop as u8,
-                    0xf3,
-                    0xff,
-                    0xff,
-                    0xff,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    Bytecode::Return as u8
-                ] as *const [u8; 15] as *const u8,
-                __size: 15
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::ExtraWide as u8, Bytecode::JumpLoop as u8, 0xf3, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -6405,8 +5212,9 @@ impl BytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -6460,50 +5268,7 @@ pub static BYTECODE_VERIFIER_TEST_EXTRA_WIDE_JUMP_LOOP_TO_OVERFLOWED_OFFSET_TEST
 
 pub unsafe fn start_bytecode_verifier_test_extra_wide_jump_loop_to_overflowed_offset_test_test_info() {
     *BYTECODE_VERIFIER_TEST_EXTRA_WIDE_JUMP_LOOP_TO_OVERFLOWED_OFFSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ExtraWideJumpLoopToOverflowedOffset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    722,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                722,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                722,
-            ),
-            UniquePtrBytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest>,
-                >(TestFactoryImplVtable::<
-                    BytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest,
-                >::new_bytecode_verifier_test_extra_wide_jump_loop_to_overflowed_offset_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExtraWideJumpLoopToOverflowedOffset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 722)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 722), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 722), UniquePtrBytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest>, UniquePtrBytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest>(TestFactoryImpl::<BytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest>::new_bytecode_verifier_test_extra_wide_jump_loop_to_overflowed_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6512,8 +5277,7 @@ impl BytecodeVerifierTestExtraWideJumpLoopToOverflowedOffsetTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_EXTRA_WIDE_JUMP_LOOP_TO_OVERFLOWED_OFFSET_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_EXTRA_WIDE_JUMP_LOOP_TO_OVERFLOWED_OFFSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -6560,7 +5324,7 @@ pub struct BytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest {
 impl BytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -6574,40 +5338,17 @@ impl BytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest {
         );
         let runtime_id = FunctionId::IsSmi as u16;
         // CallRuntime bytecode with RegCount overflowing signed int range.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    Bytecode::ExtraWide as u8,
-                    Bytecode::CallRuntime as u8,
-                    (runtime_id & 0xFF) as u8,
-                    ((runtime_id as i32 >> 8) & 0xFF) as u8,
-                    0,
-                    0,
-                    0,
-                    /* RegList operand (0x40000000) */ 0x40,
-                    0,
-                    0,
-                    0,
-                    /* RegCount operand (0x80000000) */ 0x80,
-                    Bytecode::Return as u8
-                ] as *const [u8; 13] as *const u8,
-                __size: 13
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::ExtraWide as u8, Bytecode::CallRuntime as u8, (runtime_id & 0xFF) as u8, ((runtime_id as i32 >> 8) & 0xFF) as u8, 0, 0, 0, /* RegList operand (0x40000000) */ 0x40, 0, 0, 0, /* RegCount operand (0x80000000) */ 0x80, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -6628,8 +5369,9 @@ impl BytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -6683,31 +5425,20 @@ pub static BYTECODE_VERIFIER_TEST_EXTRA_WIDE_CALL_RUNTIME_REG_COUNT_OVERFLOW_TES
 
 pub unsafe fn start_bytecode_verifier_test_extra_wide_call_runtime_reg_count_overflow_test_test_info() {
     *BYTECODE_VERIFIER_TEST_EXTRA_WIDE_CALL_RUNTIME_REG_COUNT_OVERFLOW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ExtraWideCallRuntimeRegCountOverflow".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    754,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                754,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -6717,10 +5448,18 @@ pub unsafe fn start_bytecode_verifier_test_extra_wide_call_runtime_reg_count_ove
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 754,
             ),
-            UniquePtrBytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest>>(TestFactoryImplVtable::<BytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest>::new_bytecode_verifier_test_extra_wide_call_runtime_reg_count_overflow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<BytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest>,
+                        UniquePtrBytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest,
+                    >(TestFactoryImpl::<
+                        BytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest,
+                    >::new_bytecode_verifier_test_extra_wide_call_runtime_reg_count_overflow_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6730,8 +5469,7 @@ impl BytecodeVerifierTestExtraWideCallRuntimeRegCountOverflowTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_EXTRA_WIDE_CALL_RUNTIME_REG_COUNT_OVERFLOW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_EXTRA_WIDE_CALL_RUNTIME_REG_COUNT_OVERFLOW_TEST_VTABLE);
     }
 
     #[inline]
@@ -6778,7 +5516,7 @@ pub struct BytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest 
 impl BytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -6793,40 +5531,17 @@ impl BytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest {
         let runtime_id = FunctionId::IsSmi as u16;
         let reg_operand = Register::new(0).to_operand();
         // CallRuntime bytecode with RegCount range end overflowing signed int range.
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    Bytecode::ExtraWide as u8,
-                    Bytecode::CallRuntime as u8,
-                    (runtime_id & 0xFF) as u8,
-                    ((runtime_id as i32 >> 8) & 0xFF) as u8,
-                    (reg_operand & 0xFF) as u8,
-                    ((reg_operand >> 8) & 0xFF) as u8,
-                    ((reg_operand >> 16) & 0xFF) as u8,
-                    ((reg_operand >> 24) & 0xFF) as u8,
-                    1,
-                    0,
-                    0,
-                    /* RegCount operand (0x80000001) */ 0x80,
-                    Bytecode::Return as u8
-                ] as *const [u8; 13] as *const u8,
-                __size: 13
-            })
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::ExtraWide as u8, Bytecode::CallRuntime as u8, (runtime_id & 0xFF) as u8, ((runtime_id as i32 >> 8) & 0xFF) as u8, (reg_operand & 0xFF) as u8, ((reg_operand >> 8) & 0xFF) as u8, ((reg_operand >> 16) & 0xFF) as u8, ((reg_operand >> 24) & 0xFF) as u8, 1, 0, 0, /* RegCount operand (0x80000001) */ 0x80, Bytecode::Return as u8])));
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            32,
+            2,
+            0,
         );
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                32,
-                2,
-                0,
-            )
-        };
         loop {
             if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -6847,8 +5562,9 @@ impl BytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -6903,45 +5619,7 @@ pub static BYTECODE_VERIFIER_TEST_EXTRA_WIDE_CALL_RUNTIME_REG_COUNT_RANGE_END_OV
 
 pub unsafe fn start_bytecode_verifier_test_extra_wide_call_runtime_reg_count_range_end_overflow_test_test_info() {
     *BYTECODE_VERIFIER_TEST_EXTRA_WIDE_CALL_RUNTIME_REG_COUNT_RANGE_END_OVERFLOW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ExtraWideCallRuntimeRegCountRangeEndOverflow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    786,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                786,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                786,
-            ),
-            UniquePtrBytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest>>(TestFactoryImplVtable::<BytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest>::new_bytecode_verifier_test_extra_wide_call_runtime_reg_count_range_end_overflow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExtraWideCallRuntimeRegCountRangeEndOverflow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 786)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 786), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 786), UniquePtrBytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest>, UniquePtrBytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest>(TestFactoryImpl::<BytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest>::new_bytecode_verifier_test_extra_wide_call_runtime_reg_count_range_end_overflow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6950,8 +5628,7 @@ impl BytecodeVerifierTestExtraWideCallRuntimeRegCountRangeEndOverflowTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_EXTRA_WIDE_CALL_RUNTIME_REG_COUNT_RANGE_END_OVERFLOW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_EXTRA_WIDE_CALL_RUNTIME_REG_COUNT_RANGE_END_OVERFLOW_TEST_VTABLE);
     }
 
     #[inline]
@@ -7003,7 +5680,7 @@ pub struct BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest {
 impl BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -7015,27 +5692,18 @@ impl BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest {
             0,
             AllocationType::Trusted,
         );
-        rt::object!(
-            raw_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[Bytecode::Return as u8] as *const [u8; 1] as *const u8,
-                __size: 1
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::Return as u8])));
         // 1. Test special register (context).
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                /* frame_size= */ 32,
-                /* parameter_count= */ 1,
-                0,
-            )
-        };
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            /* frame_size= */ 32,
+            /* parameter_count= */ 1,
+            0,
+        );
         BytecodeArray::set_incoming_new_target_or_generator_register(bc.arrow().arrow(), Register::current_context());
         loop {
             if jump == 0 && always_true() {
@@ -7057,8 +5725,9 @@ impl BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -7105,20 +5774,16 @@ impl BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest {
             break;
         }
         // 2. Test out-of-bounds parameter.
-        let bc: Handle<BytecodeArray> = {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-            BytecodeVerifierTest::make_bytecode_array(
-                this as *mut BytecodeVerifierTest,
-                isolate,
-                t.live(),
-                constant_pool,
-                handler_table,
-                /* frame_size= */ 32,
-                /* parameter_count= */ 1,
-                0,
-            )
-        };
+        let bc = BytecodeVerifierTest::make_bytecode_array(
+            this as *mut BytecodeVerifierTest,
+            isolate,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+            constant_pool,
+            handler_table,
+            /* frame_size= */ 32,
+            /* parameter_count= */ 1,
+            0,
+        );
         BytecodeArray::set_incoming_new_target_or_generator_register(
             bc.arrow().arrow(),
             Register::from_parameter_index(1),
@@ -7143,8 +5808,9 @@ impl BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -7198,45 +5864,7 @@ pub static BYTECODE_VERIFIER_TEST_INVALID_INCOMING_NEW_TARGET_REGISTER_TEST_TEST
 
 pub unsafe fn start_bytecode_verifier_test_invalid_incoming_new_target_register_test_test_info() {
     *BYTECODE_VERIFIER_TEST_INVALID_INCOMING_NEW_TARGET_REGISTER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestInvalidIncomingNewTargetRegisterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidIncomingNewTargetRegister".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    824,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                824,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                824,
-            ),
-            UniquePtrBytecodeVerifierTestInvalidIncomingNewTargetRegisterTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest>>(TestFactoryImplVtable::<BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest>::new_bytecode_verifier_test_invalid_incoming_new_target_register_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidIncomingNewTargetRegister".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 824)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 824), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 824), UniquePtrBytecodeVerifierTestInvalidIncomingNewTargetRegisterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest>, UniquePtrBytecodeVerifierTestInvalidIncomingNewTargetRegisterTest>(TestFactoryImpl::<BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest>::new_bytecode_verifier_test_invalid_incoming_new_target_register_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7245,8 +5873,7 @@ impl BytecodeVerifierTestInvalidIncomingNewTargetRegisterTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_INVALID_INCOMING_NEW_TARGET_REGISTER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_INVALID_INCOMING_NEW_TARGET_REGISTER_TEST_VTABLE);
         // The incoming new.target or generator register should not be a special
         // register like the current context or the function closure, nor should it
         // be an out-of-bounds parameter. Since these registers are written to during
@@ -7495,31 +6122,20 @@ pub static BYTECODE_VERIFIER_TEST_SPECIAL_REGISTERS_ARE_NEGATIVE_TEST_TEST_INFO:
 
 pub unsafe fn start_bytecode_verifier_test_special_registers_are_negative_test_test_info() {
     *BYTECODE_VERIFIER_TEST_SPECIAL_REGISTERS_ARE_NEGATIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestSpecialRegistersAreNegativeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SpecialRegistersAreNegative".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    857,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                857,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -7529,10 +6145,16 @@ pub unsafe fn start_bytecode_verifier_test_special_registers_are_negative_test_t
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 857,
             ),
-            UniquePtrBytecodeVerifierTestSpecialRegistersAreNegativeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestSpecialRegistersAreNegativeTest>>(TestFactoryImplVtable::<BytecodeVerifierTestSpecialRegistersAreNegativeTest>::new_bytecode_verifier_test_special_registers_are_negative_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestSpecialRegistersAreNegativeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BytecodeVerifierTestSpecialRegistersAreNegativeTest>,
+                    UniquePtrBytecodeVerifierTestSpecialRegistersAreNegativeTest,
+                >(TestFactoryImpl::<
+                    BytecodeVerifierTestSpecialRegistersAreNegativeTest,
+                >::new_bytecode_verifier_test_special_registers_are_negative_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7542,7 +6164,7 @@ impl BytecodeVerifierTestSpecialRegistersAreNegativeTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_SPECIAL_REGISTERS_ARE_NEGATIVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_SPECIAL_REGISTERS_ARE_NEGATIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -7588,7 +6210,7 @@ pub struct BytecodeVerifierTestRegisterListInParameterRegistersTest {
 impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -7606,28 +6228,17 @@ impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
         let runtime_id = FunctionId::IsSmi as u16;
         // 1. Output register triple (kForInPrepare) in parameter registers fails.
         {
-            rt::object!(
-                raw_bytes =
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                        __begin: &[Bytecode::ForInPrepare as u8, param2_operand, 0, Bytecode::Return as u8]
-                            as *const [u8; 4] as *const u8,
-                        __size: 4
-                    })
+            rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::ForInPrepare as u8, param2_operand, 0, Bytecode::Return as u8])));
+            let bc = BytecodeVerifierTest::make_bytecode_array(
+                this as *mut BytecodeVerifierTest,
+                isolate,
+                &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+                constant_pool,
+                handler_table,
+                /* frame_size= */ 32,
+                /* parameter_count= */ 3,
+                0,
             );
-            let bc: Handle<BytecodeArray> = {
-                rt::temp!(t, VectorWasmType);
-                VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-                BytecodeVerifierTest::make_bytecode_array(
-                    this as *mut BytecodeVerifierTest,
-                    isolate,
-                    t.live(),
-                    constant_pool,
-                    handler_table,
-                    /* frame_size= */ 32,
-                    /* parameter_count= */ 3,
-                    0,
-                )
-            };
             loop {
                 if jump == 0 && always_true() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -7651,10 +6262,9 @@ impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                        match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                            gtest_dt,
-                        )) {
+                        let _gtest_dt_ptr =
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
                                     gtest_dt as *mut DeathTestImpl,
@@ -7704,33 +6314,17 @@ impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
         // 2. Output register list (kResumeGenerator) in parameter registers fails
         // even with count == 1.
         {
-            rt::object!(
-                raw_bytes =
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                        __begin: &[
-                            Bytecode::ResumeGenerator as u8,
-                            reg0_operand,
-                            param0_operand,
-                            1,
-                            Bytecode::Return as u8
-                        ] as *const [u8; 5] as *const u8,
-                        __size: 5
-                    })
+            rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::ResumeGenerator as u8, reg0_operand, param0_operand, 1, Bytecode::Return as u8])));
+            let bc = BytecodeVerifierTest::make_bytecode_array(
+                this as *mut BytecodeVerifierTest,
+                isolate,
+                &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+                constant_pool,
+                handler_table,
+                /* frame_size= */ 32,
+                /* parameter_count= */ 3,
+                0,
             );
-            let bc: Handle<BytecodeArray> = {
-                rt::temp!(t, VectorWasmType);
-                VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-                BytecodeVerifierTest::make_bytecode_array(
-                    this as *mut BytecodeVerifierTest,
-                    isolate,
-                    t.live(),
-                    constant_pool,
-                    handler_table,
-                    /* frame_size= */ 32,
-                    /* parameter_count= */ 3,
-                    0,
-                )
-            };
             loop {
                 if jump == 0 && always_true() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -7754,10 +6348,9 @@ impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                        match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                            gtest_dt,
-                        )) {
+                        let _gtest_dt_ptr =
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
                                     gtest_dt as *mut DeathTestImpl,
@@ -7807,34 +6400,17 @@ impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
         // 3. Input register list (kCallRuntime) with count > 1 in parameter registers
         // fails.
         {
-            rt::object!(
-                raw_bytes =
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                        __begin: &[
-                            Bytecode::CallRuntime as u8,
-                            (runtime_id & 0xFF) as u8,
-                            ((runtime_id as i32 >> 8) & 0xFF) as u8,
-                            param2_operand,
-                            2,
-                            Bytecode::Return as u8
-                        ] as *const [u8; 6] as *const u8,
-                        __size: 6
-                    })
+            rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::CallRuntime as u8, (runtime_id & 0xFF) as u8, ((runtime_id as i32 >> 8) & 0xFF) as u8, param2_operand, 2, Bytecode::Return as u8])));
+            let bc = BytecodeVerifierTest::make_bytecode_array(
+                this as *mut BytecodeVerifierTest,
+                isolate,
+                &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+                constant_pool,
+                handler_table,
+                /* frame_size= */ 32,
+                /* parameter_count= */ 3,
+                0,
             );
-            let bc: Handle<BytecodeArray> = {
-                rt::temp!(t, VectorWasmType);
-                VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-                BytecodeVerifierTest::make_bytecode_array(
-                    this as *mut BytecodeVerifierTest,
-                    isolate,
-                    t.live(),
-                    constant_pool,
-                    handler_table,
-                    /* frame_size= */ 32,
-                    /* parameter_count= */ 3,
-                    0,
-                )
-            };
             loop {
                 if jump == 0 && always_true() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -7858,10 +6434,9 @@ impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                        match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                            gtest_dt,
-                        )) {
+                        let _gtest_dt_ptr =
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
                                     gtest_dt as *mut DeathTestImpl,
@@ -7911,34 +6486,17 @@ impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
         // 4. Input register list (kCallRuntime) with count == 1 in parameter
         // registers succeeds.
         {
-            rt::object!(
-                raw_bytes =
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                        __begin: &[
-                            Bytecode::CallRuntime as u8,
-                            (runtime_id & 0xFF) as u8,
-                            ((runtime_id as i32 >> 8) & 0xFF) as u8,
-                            param0_operand,
-                            1,
-                            Bytecode::Return as u8
-                        ] as *const [u8; 6] as *const u8,
-                        __size: 6
-                    })
+            rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::CallRuntime as u8, (runtime_id & 0xFF) as u8, ((runtime_id as i32 >> 8) & 0xFF) as u8, param0_operand, 1, Bytecode::Return as u8])));
+            let bc = BytecodeVerifierTest::make_bytecode_array(
+                this as *mut BytecodeVerifierTest,
+                isolate,
+                &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+                constant_pool,
+                handler_table,
+                /* frame_size= */ 32,
+                /* parameter_count= */ 3,
+                0,
             );
-            let bc: Handle<BytecodeArray> = {
-                rt::temp!(t, VectorWasmType);
-                VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-                BytecodeVerifierTest::make_bytecode_array(
-                    this as *mut BytecodeVerifierTest,
-                    isolate,
-                    t.live(),
-                    constant_pool,
-                    handler_table,
-                    /* frame_size= */ 32,
-                    /* parameter_count= */ 3,
-                    0,
-                )
-            };
             BytecodeVerifierTest::verify_full(
                 this as *mut BytecodeVerifierTest,
                 IsolateForSandbox::new::<Isolate>(isolate),
@@ -7947,34 +6505,17 @@ impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
         }
         // 5. Empty register list with non-zero start register fails.
         {
-            rt::object!(
-                raw_bytes =
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                        __begin: &[
-                            Bytecode::CallRuntime as u8,
-                            (runtime_id & 0xFF) as u8,
-                            ((runtime_id as i32 >> 8) & 0xFF) as u8,
-                            param0_operand,
-                            0,
-                            Bytecode::Return as u8
-                        ] as *const [u8; 6] as *const u8,
-                        __size: 6
-                    })
+            rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::CallRuntime as u8, (runtime_id & 0xFF) as u8, ((runtime_id as i32 >> 8) & 0xFF) as u8, param0_operand, 0, Bytecode::Return as u8])));
+            let bc = BytecodeVerifierTest::make_bytecode_array(
+                this as *mut BytecodeVerifierTest,
+                isolate,
+                &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+                constant_pool,
+                handler_table,
+                /* frame_size= */ 32,
+                /* parameter_count= */ 3,
+                0,
             );
-            let bc: Handle<BytecodeArray> = {
-                rt::temp!(t, VectorWasmType);
-                VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-                BytecodeVerifierTest::make_bytecode_array(
-                    this as *mut BytecodeVerifierTest,
-                    isolate,
-                    t.live(),
-                    constant_pool,
-                    handler_table,
-                    /* frame_size= */ 32,
-                    /* parameter_count= */ 3,
-                    0,
-                )
-            };
             loop {
                 if jump == 0 && always_true() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -7995,10 +6536,9 @@ impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                        match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                            gtest_dt,
-                        )) {
+                        let _gtest_dt_ptr =
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
                                     gtest_dt as *mut DeathTestImpl,
@@ -8053,45 +6593,7 @@ pub static BYTECODE_VERIFIER_TEST_REGISTER_LIST_IN_PARAMETER_REGISTERS_TEST_TEST
 
 pub unsafe fn start_bytecode_verifier_test_register_list_in_parameter_registers_test_test_info() {
     *BYTECODE_VERIFIER_TEST_REGISTER_LIST_IN_PARAMETER_REGISTERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestRegisterListInParameterRegistersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RegisterListInParameterRegisters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    869,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_verifier_test(),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                869,
-            ),
-            SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                869,
-            ),
-            UniquePtrBytecodeVerifierTestRegisterListInParameterRegistersTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeVerifierTestRegisterListInParameterRegistersTest>>(TestFactoryImplVtable::<BytecodeVerifierTestRegisterListInParameterRegistersTest>::new_bytecode_verifier_test_register_list_in_parameter_registers_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegisterListInParameterRegisters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 869)).0, get_type_id_bytecode_verifier_test(), SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 869), SuiteApiResolver::<BytecodeVerifierTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 869), UniquePtrBytecodeVerifierTestRegisterListInParameterRegistersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeVerifierTestRegisterListInParameterRegistersTest>, UniquePtrBytecodeVerifierTestRegisterListInParameterRegistersTest>(TestFactoryImpl::<BytecodeVerifierTestRegisterListInParameterRegistersTest>::new_bytecode_verifier_test_register_list_in_parameter_registers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8100,8 +6602,7 @@ impl BytecodeVerifierTestRegisterListInParameterRegistersTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_REGISTER_LIST_IN_PARAMETER_REGISTERS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_REGISTER_LIST_IN_PARAMETER_REGISTERS_TEST_VTABLE);
     }
 
     #[inline]
@@ -8147,15 +6648,15 @@ pub struct BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest {
 impl BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
             factory as *mut FactoryBase<Factory>,
             1,
             AllocationType::Trusted,
         );
-        TaggedArrayBaseTrustedFixedArray::set(
-            constant_pool.arrow().arrow() as *mut TaggedArrayBaseTrustedFixedArray,
+        TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set(
+            constant_pool.arrow().arrow() as *mut TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             0,
             Smi::from_int(5),
         );
@@ -8169,34 +6670,17 @@ impl BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest {
         let reg0_operand = Register::new(0).to_operand() as u8;
         // 1. kSuspendGenerator with parameter generator register fails.
         {
-            rt::object!(
-                raw_bytes =
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                        __begin: &[
-                            Bytecode::SuspendGenerator as u8,
-                            param0_operand,
-                            reg0_operand,
-                            1,
-                            0,
-                            Bytecode::Return as u8
-                        ] as *const [u8; 6] as *const u8,
-                        __size: 6
-                    })
+            rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::SuspendGenerator as u8, param0_operand, reg0_operand, 1, 0, Bytecode::Return as u8])));
+            let bc = BytecodeVerifierTest::make_bytecode_array(
+                this as *mut BytecodeVerifierTest,
+                isolate,
+                &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+                constant_pool,
+                handler_table,
+                /* frame_size= */ 32,
+                /* parameter_count= */ 3,
+                0,
             );
-            let bc: Handle<BytecodeArray> = {
-                rt::temp!(t, VectorWasmType);
-                VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-                BytecodeVerifierTest::make_bytecode_array(
-                    this as *mut BytecodeVerifierTest,
-                    isolate,
-                    t.live(),
-                    constant_pool,
-                    handler_table,
-                    /* frame_size= */ 32,
-                    /* parameter_count= */ 3,
-                    0,
-                )
-            };
             loop {
                 if jump == 0 && always_true() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -8217,10 +6701,9 @@ impl BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                        match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                            gtest_dt,
-                        )) {
+                        let _gtest_dt_ptr =
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
                                     gtest_dt as *mut DeathTestImpl,
@@ -8269,33 +6752,17 @@ impl BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest {
         }
         // 2. kResumeGenerator with parameter generator register fails.
         {
-            rt::object!(
-                raw_bytes =
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                        __begin: &[
-                            Bytecode::ResumeGenerator as u8,
-                            context_operand,
-                            reg0_operand,
-                            1,
-                            Bytecode::Return as u8
-                        ] as *const [u8; 5] as *const u8,
-                        __size: 5
-                    })
+            rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::ResumeGenerator as u8, context_operand, reg0_operand, 1, Bytecode::Return as u8])));
+            let bc = BytecodeVerifierTest::make_bytecode_array(
+                this as *mut BytecodeVerifierTest,
+                isolate,
+                &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+                constant_pool,
+                handler_table,
+                /* frame_size= */ 32,
+                /* parameter_count= */ 3,
+                0,
             );
-            let bc: Handle<BytecodeArray> = {
-                rt::temp!(t, VectorWasmType);
-                VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-                BytecodeVerifierTest::make_bytecode_array(
-                    this as *mut BytecodeVerifierTest,
-                    isolate,
-                    t.live(),
-                    constant_pool,
-                    handler_table,
-                    /* frame_size= */ 32,
-                    /* parameter_count= */ 3,
-                    0,
-                )
-            };
             loop {
                 if jump == 0 && always_true() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -8316,10 +6783,9 @@ impl BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                        match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                            gtest_dt,
-                        )) {
+                        let _gtest_dt_ptr =
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
                                     gtest_dt as *mut DeathTestImpl,
@@ -8368,28 +6834,17 @@ impl BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest {
         }
         // 3. kSwitchOnGeneratorState with parameter generator register fails.
         {
-            rt::object!(
-                raw_bytes =
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                        __begin: &[Bytecode::SwitchOnGeneratorState as u8, param0_operand, 0, 1, Bytecode::Return as u8]
-                            as *const [u8; 5] as *const u8,
-                        __size: 5
-                    })
+            rt::scoped!(vector<u8, allocator<u8>>, raw_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[Bytecode::SwitchOnGeneratorState as u8, param0_operand, 0, 1, Bytecode::Return as u8])));
+            let bc = BytecodeVerifierTest::make_bytecode_array(
+                this as *mut BytecodeVerifierTest,
+                isolate,
+                &mut rt::scoped(vector::<u8, allocator<u8>>::new_copy_vector(&raw const raw_bytes)).0,
+                constant_pool,
+                handler_table,
+                /* frame_size= */ 32,
+                /* parameter_count= */ 3,
+                0,
             );
-            let bc: Handle<BytecodeArray> = {
-                rt::temp!(t, VectorWasmType);
-                VectorWasmType::construct_copy_vector(t.p(), raw_bytes);
-                BytecodeVerifierTest::make_bytecode_array(
-                    this as *mut BytecodeVerifierTest,
-                    isolate,
-                    t.live(),
-                    constant_pool,
-                    handler_table,
-                    /* frame_size= */ 32,
-                    /* parameter_count= */ 3,
-                    0,
-                )
-            };
             loop {
                 if jump == 0 && always_true() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -8410,10 +6865,9 @@ impl BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                        match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                            gtest_dt,
-                        )) {
+                        let _gtest_dt_ptr =
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
                                     gtest_dt as *mut DeathTestImpl,
@@ -8468,31 +6922,20 @@ pub static BYTECODE_VERIFIER_TEST_GENERATOR_REGISTER_IN_PARAMETER_REGISTERS_TEST
 
 pub unsafe fn start_bytecode_verifier_test_generator_register_in_parameter_registers_test_test_info() {
     *BYTECODE_VERIFIER_TEST_GENERATOR_REGISTER_IN_PARAMETER_REGISTERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeVerifierTestGeneratorRegisterInParameterRegistersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GeneratorRegisterInParameterRegisters".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    961,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                961,
+            ))
+            .0,
             get_type_id_bytecode_verifier_test(),
             SuiteApiResolver::<BytecodeVerifierTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
@@ -8502,15 +6945,18 @@ pub unsafe fn start_bytecode_verifier_test_generator_register_in_parameter_regis
                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                 961,
             ),
-            UniquePtrBytecodeVerifierTestGeneratorRegisterInParameterRegistersTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest>,
-                >(TestFactoryImplVtable::<
-                    BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest,
-                >::new_bytecode_verifier_test_generator_register_in_parameter_registers_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeVerifierTestGeneratorRegisterInParameterRegistersTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest>,
+                        UniquePtrBytecodeVerifierTestGeneratorRegisterInParameterRegistersTest,
+                    >(TestFactoryImpl::<
+                        BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest,
+                    >::new_bytecode_verifier_test_generator_register_in_parameter_registers_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -8520,8 +6966,7 @@ impl BytecodeVerifierTestGeneratorRegisterInParameterRegistersTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeVerifierTest::construct(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_VERIFIER_TEST_GENERATOR_REGISTER_IN_PARAMETER_REGISTERS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_VERIFIER_TEST_GENERATOR_REGISTER_IN_PARAMETER_REGISTERS_TEST_VTABLE);
     }
 
     #[inline]

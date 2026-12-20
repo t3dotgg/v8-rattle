@@ -4,8 +4,8 @@
 //
 // From src/compiler/bytecode-liveness-map.cc, src/compiler/bytecode-liveness-map.h
 
-use crate::lib::string::basic_string;
-use crate::src::base::address_region::New;
+use crate::lib::string::string;
+use crate::src::handles::handles::New;
 use crate::src::utils::bit_vector::{BitVector, BitVectorIterator, IteratorBase};
 use crate::src::zone::zone::Zone;
 
@@ -180,48 +180,43 @@ impl BytecodeLivenessMap {
     }
 
     #[inline]
-    pub unsafe fn get_liveness(this: *mut Self, offset: i32) -> *mut BytecodeLiveness {
+    pub unsafe fn get_liveness_mut(this: *mut Self, offset: i32) -> *mut BytecodeLiveness {
         (*this).liveness.offset(offset as isize)
     }
 
     #[inline]
-    pub unsafe fn get_liveness_const(self, offset: i32) -> *const BytecodeLiveness {
-        self.liveness.offset(offset as isize)
-    }
+    pub unsafe fn get_liveness(self, offset: i32) -> *const BytecodeLiveness { self.liveness.offset(offset as isize) }
 
     #[inline]
     pub unsafe fn get_in_liveness(self, offset: i32) -> *const BytecodeLivenessState {
-        (*self.get_liveness_const(offset)).in_
+        (*self.get_liveness(offset)).in_
     }
 
     #[inline]
     pub unsafe fn get_out_liveness(self, offset: i32) -> *const BytecodeLivenessState {
-        (*self.get_liveness_const(offset)).out
+        (*self.get_liveness(offset)).out
     }
 }
 
-impl New<i32, *mut Zone> for BytecodeLivenessMap {
-    #[inline(always)]
-    unsafe fn new(bytecode_size: i32, zone: *mut Zone) -> Self { BytecodeLivenessMap::new(bytecode_size, zone) }
-}
+rt::forward!(BytecodeLivenessMap as New<i32, *mut Zone>: new(bytecode_size: i32, zone: *mut Zone) -> Self = Self::new);
 
-pub unsafe fn to_string(ret: *mut basic_string<i8>, liveness: *const BytecodeLivenessState) {
-    <basic_string<i8>>::construct(ret);
+pub unsafe fn to_string(ret: *mut string, liveness: *const BytecodeLivenessState) {
+    *ret = string::new();
     let _out = rt::guard(ret);
-    <basic_string<i8>>::resize(ret, BytecodeLivenessState::register_count(liveness).wrapping_add(1) as usize);
+    string::resize(ret, BytecodeLivenessState::register_count(liveness).wrapping_add(1) as usize);
     let mut i: i32 = 0;
     while i < BytecodeLivenessState::register_count(liveness) {
         if BytecodeLivenessState::register_is_live(liveness, i) {
-            *<basic_string<i8>>::index_mut(ret, i as usize) = b'L' as i8;
+            *string::index_mut(ret, i as usize) = b'L' as i8;
         } else {
-            *<basic_string<i8>>::index_mut(ret, i as usize) = b'.' as i8;
+            *string::index_mut(ret, i as usize) = b'.' as i8;
         }
         i += 1;
     }
     if BytecodeLivenessState::accumulator_is_live(liveness) {
-        *<basic_string<i8>>::index_mut(ret, BytecodeLivenessState::register_count(liveness) as usize) = b'L' as i8;
+        *string::index_mut(ret, BytecodeLivenessState::register_count(liveness) as usize) = b'L' as i8;
     } else {
-        *<basic_string<i8>>::index_mut(ret, BytecodeLivenessState::register_count(liveness) as usize) = b'.' as i8;
+        *string::index_mut(ret, BytecodeLivenessState::register_count(liveness) as usize) = b'.' as i8;
     }
     core::mem::forget(_out);
 }

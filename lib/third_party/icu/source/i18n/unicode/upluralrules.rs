@@ -9,7 +9,6 @@
 //
 // From third_party/icu/source/i18n/unicode/upluralrules.h
 
-// *
 // \file
 // \brief C API: Plural rules, select plural keywords for numeric values.
 //
@@ -32,19 +31,15 @@
 // predefined rules, see the CLDR page at
 // https://unicode-org.github.io/cldr-staging/charts/latest/supplemental/language_plural_rules.html
 
-/// *
 /// Type of plurals and PluralRules.
 /// @stable ICU 50
 pub type UPluralType = u32;
-/// *
 /// Plural rules for cardinal numbers: 1 file vs. 2 files.
 /// @stable ICU 50
 pub const UPLURAL_TYPE_CARDINAL: UPluralType = 0;
-/// *
 /// Plural rules for ordinal numbers: 1st file, 2nd file, 3rd file, 4th file, etc.
 /// @stable ICU 50
 pub const UPLURAL_TYPE_ORDINAL: UPluralType = 1;
-/// *
 /// One more than the highest normal UPluralType value.
 /// @deprecated ICU 58 The numeric value may change over time, see ICU ticket #12420.
 pub const UPLURAL_TYPE_COUNT: UPluralType = 2;

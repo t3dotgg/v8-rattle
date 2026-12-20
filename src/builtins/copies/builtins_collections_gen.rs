@@ -7,10 +7,10 @@
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::{function_98, function_99};
+use crate::lib::functional::{function_38, function_39};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::source_location::source_location;
-use crate::lib::utility::{PairOrderedHashMap, PairOrderedHashSet};
+use crate::lib::utility::pair;
 use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins_collections_gen::{
     CollectionsBuiltinsAssembler, MapConstructorAssembler, MapPrototypeForEachAssembler, SetConstructorAssembler,
@@ -24,7 +24,7 @@ use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_62,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_63,
 };
-use crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_840_VALUE;
+use crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_836_VALUE;
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T, PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_MAP,
     PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET,
@@ -46,7 +46,7 @@ use crate::src::objects::js_collection_iterator::JSCollectionIterator;
 use crate::src::objects::objects::Object;
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedHashTable};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapObject};
+use crate::src::objects::union::{JSAny, MaybeObject};
 use crate::src::roots::roots::RootIndex;
 use rt::offset_of;
 
@@ -193,8 +193,8 @@ impl CollectionsBuiltinsAssembler {
         this: *mut Self,
         table: TNode<OrderedHashMap>,
         index: TNode<IntPtrT>,
-        update_in_transition: *const function_98,
-    ) -> PairOrderedHashMap {
+        update_in_transition: *const function_38,
+    ) -> pair<TNode<OrderedHashMap>, TNode<IntPtrT>> {
         rt::object!(
             TypedCodeAssemblerVariable<IntPtrT>,
             var_index = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
@@ -223,7 +223,7 @@ impl CollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(CodeStubAssembler::load_object_field(
+                TNode::<MaybeObject>::from_t_node_object(CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
                     TNode::<HeapObject>::from_t_node_ordered_hash_map(
                         TypedCodeAssemblerVariable::<OrderedHashMap>::value(var_table),
@@ -240,12 +240,10 @@ impl CollectionsBuiltinsAssembler {
             rt::object!(
                 loop_ = CodeAssemblerLabel::construct_with_vars(
                     &raw mut (*this).base.base.base_code_assembler,
-                    initializer_list::<*mut CodeAssemblerVariable> {
-                        __begin: &[var_table as *mut CodeAssemblerVariable, var_index as *mut CodeAssemblerVariable]
-                            as *const [*mut CodeAssemblerVariable; 2]
-                            as *const *mut CodeAssemblerVariable,
-                        __size: 2
-                    },
+                    initializer_list::of(&[
+                        var_table as *mut CodeAssemblerVariable,
+                        var_index as *mut CodeAssemblerVariable
+                    ]),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
@@ -268,7 +266,7 @@ impl CollectionsBuiltinsAssembler {
                 &raw mut (*this).base.base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     &raw mut (*this).base.base,
-                    TNode::<UnionHeapObject>::from_t_node_object(next_table),
+                    TNode::<MaybeObject>::from_t_node_object(next_table),
                 )),
                 done_loop,
                 GotoHint::None,
@@ -305,7 +303,7 @@ impl CollectionsBuiltinsAssembler {
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
             bind_2!(this, done_loop);
             // Update with the new {table} and {index}.
-            function_98::call(
+            function_38::call(
                 update_in_transition,
                 TypedCodeAssemblerVariable::<OrderedHashMap>::value(var_table),
                 TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
@@ -313,7 +311,7 @@ impl CollectionsBuiltinsAssembler {
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_done);
         }
         bind_2!(this, if_done);
-        PairOrderedHashMap::with_u1(
+        pair::with_u1(
             TypedCodeAssemblerVariable::<OrderedHashMap>::value(var_table),
             TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
         )
@@ -323,8 +321,8 @@ impl CollectionsBuiltinsAssembler {
         this: *mut Self,
         table: TNode<OrderedHashSet>,
         index: TNode<IntPtrT>,
-        update_in_transition: *const function_99,
-    ) -> PairOrderedHashSet {
+        update_in_transition: *const function_39,
+    ) -> pair<TNode<OrderedHashSet>, TNode<IntPtrT>> {
         rt::object!(
             TypedCodeAssemblerVariable<IntPtrT>,
             var_index = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
@@ -353,7 +351,7 @@ impl CollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(CodeStubAssembler::load_object_field(
+                TNode::<MaybeObject>::from_t_node_object(CodeStubAssembler::load_object_field(
                     &raw mut (*this).base.base,
                     TNode::<HeapObject>::from_t_node_ordered_hash_set(
                         TypedCodeAssemblerVariable::<OrderedHashSet>::value(var_table),
@@ -370,12 +368,10 @@ impl CollectionsBuiltinsAssembler {
             rt::object!(
                 loop_ = CodeAssemblerLabel::construct_with_vars(
                     &raw mut (*this).base.base.base_code_assembler,
-                    initializer_list::<*mut CodeAssemblerVariable> {
-                        __begin: &[var_table as *mut CodeAssemblerVariable, var_index as *mut CodeAssemblerVariable]
-                            as *const [*mut CodeAssemblerVariable; 2]
-                            as *const *mut CodeAssemblerVariable,
-                        __size: 2
-                    },
+                    initializer_list::of(&[
+                        var_table as *mut CodeAssemblerVariable,
+                        var_index as *mut CodeAssemblerVariable
+                    ]),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
@@ -398,7 +394,7 @@ impl CollectionsBuiltinsAssembler {
                 &raw mut (*this).base.base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     &raw mut (*this).base.base,
-                    TNode::<UnionHeapObject>::from_t_node_object(next_table),
+                    TNode::<MaybeObject>::from_t_node_object(next_table),
                 )),
                 done_loop,
                 GotoHint::None,
@@ -435,7 +431,7 @@ impl CollectionsBuiltinsAssembler {
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
             bind_2!(this, done_loop);
             // Update with the new {table} and {index}.
-            function_99::call(
+            function_39::call(
                 update_in_transition,
                 TypedCodeAssemblerVariable::<OrderedHashSet>::value(var_table),
                 TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
@@ -443,7 +439,7 @@ impl CollectionsBuiltinsAssembler {
             CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, if_done);
         }
         bind_2!(this, if_done);
-        PairOrderedHashSet::with_u1(
+        pair::with_u1(
             TypedCodeAssemblerVariable::<OrderedHashSet>::value(var_table),
             TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
         )
@@ -452,8 +448,8 @@ impl CollectionsBuiltinsAssembler {
     pub unsafe fn transition_and_update_js_map_iterator(
         this: *mut Self,
         iterator: TNode<JSMapIterator>,
-    ) -> PairOrderedHashMap {
-        rt::temp!(t, function_98);
+    ) -> pair<TNode<OrderedHashMap>, TNode<IntPtrT>> {
+        rt::temp!(t, function_38);
         Self::transition_ordered_hash_map(
             this,
             <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_map_t_node(&mut CodeAssembler::cast_t_node::<
@@ -473,7 +469,7 @@ impl CollectionsBuiltinsAssembler {
                 offset_of!(JSMapIterator, base.base.index) as i32,
             ),
             {
-                function_98::construct::<TransitionAndUpdateClosure<JSMapIterator, OrderedHashMap>>(
+                function_38::construct::<TransitionAndUpdateClosure<JSMapIterator, OrderedHashMap>>(
                     t.p(),
                     TransitionAndUpdateClosure::<JSMapIterator, OrderedHashMap> {
                         this_: this,
@@ -489,8 +485,8 @@ impl CollectionsBuiltinsAssembler {
     pub unsafe fn transition_and_update_js_set_iterator(
         this: *mut Self,
         iterator: TNode<JSSetIterator>,
-    ) -> PairOrderedHashSet {
-        rt::temp!(t, function_99);
+    ) -> pair<TNode<OrderedHashSet>, TNode<IntPtrT>> {
+        rt::temp!(t, function_39);
         Self::transition_ordered_hash_set(
             this,
             <CodeAssemblerCheckedNode<Object, true>>::to_ordered_hash_set_t_node(&mut CodeAssembler::cast_t_node::<
@@ -510,7 +506,7 @@ impl CollectionsBuiltinsAssembler {
                 offset_of!(JSSetIterator, base.base.index) as i32,
             ),
             {
-                function_99::construct::<TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet>>(
+                function_39::construct::<TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet>>(
                     t.p(),
                     TransitionAndUpdateClosure::<JSSetIterator, OrderedHashSet> {
                         this_: this,
@@ -575,10 +571,10 @@ impl CollectionsBuiltinsAssembler {
     pub unsafe fn add_new_to_ordered_hash_table(
         this: *mut Self,
         table: TNode<OrderedHashSet>,
-        normalised_key: TNode<UnionHeapNumberBigInt>,
+        normalised_key: TNode<JSAny>,
         number_of_buckets: TNode<IntPtrT>,
         occupancy: TNode<IntPtrT>,
-        store_at_new_entry: *const function_99,
+        store_at_new_entry: *const function_39,
     ) {
         rt::object!(
             if_key_smi = CodeAssemblerLabel::construct(
@@ -629,20 +625,18 @@ impl CollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_js_any(normalised_key),
+                TNode::<MaybeObject>::from_t_node_js_any(normalised_key),
             )),
             if_key_smi,
             GotoHint::None,
         );
         let key_map = CodeStubAssembler::load_map(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    normalised_key,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
+                &raw mut (*this).base.base.base_code_assembler,
+                normalised_key,
+                rt::EMPTY.as_ptr(),
+            )),
         );
         let key_instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base, key_map);
         CodeAssembler::goto_if(
@@ -659,7 +653,7 @@ impl CollectionsBuiltinsAssembler {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_heap_number_map(
                 &raw mut (*this).base.base,
                 TNode::<Object>::from_t_node_map(key_map),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_840_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_836_VALUE.p() }),
             )),
             if_key_heap_number,
             GotoHint::None,
@@ -683,8 +677,8 @@ impl CollectionsBuiltinsAssembler {
                     &raw mut (*this).base.base.base_code_assembler,
                     TNode::<Word32T>::from_t_node_uint32_t(Self::get_hash(
                         this,
-                        <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+                        <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
+                            &mut CodeAssembler::cast_t_node::<JSAny>(
                                 &raw mut (*this).base.base.base_code_assembler,
                                 normalised_key,
                                 rt::EMPTY.as_ptr(),
@@ -704,8 +698,8 @@ impl CollectionsBuiltinsAssembler {
                     this,
                     CodeStubAssembler::smi_untag(
                         &raw mut (*this).base.base,
-                        <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_smi_t_node(
-                            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+                        <CodeAssemblerCheckedNode<JSAny, true>>::to_smi_t_node(
+                            &mut CodeAssembler::cast_t_node::<JSAny>(
                                 &raw mut (*this).base.base.base_code_assembler,
                                 normalised_key,
                                 rt::EMPTY.as_ptr(),
@@ -725,8 +719,8 @@ impl CollectionsBuiltinsAssembler {
                     &raw mut (*this).base.base.base_code_assembler,
                     TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::load_name_hash_assume_computed(
                         &raw mut (*this).base.base,
-                        <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_name_t_node(
-                            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+                        <CodeAssemblerCheckedNode<JSAny, true>>::to_name_t_node(
+                            &mut CodeAssembler::cast_t_node::<JSAny>(
                                 &raw mut (*this).base.base.base_code_assembler,
                                 normalised_key,
                                 rt::EMPTY.as_ptr(),
@@ -746,8 +740,8 @@ impl CollectionsBuiltinsAssembler {
                     &raw mut (*this).base.base.base_code_assembler,
                     TNode::<Word32T>::from_t_node_uint32_t(Self::get_hash(
                         this,
-                        <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+                        <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
+                            &mut CodeAssembler::cast_t_node::<JSAny>(
                                 &raw mut (*this).base.base.base_code_assembler,
                                 normalised_key,
                                 rt::EMPTY.as_ptr(),
@@ -767,8 +761,8 @@ impl CollectionsBuiltinsAssembler {
                     &raw mut (*this).base.base.base_code_assembler,
                     TNode::<Word32T>::from_t_node_uint32_t(Self::get_hash(
                         this,
-                        <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+                        <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
+                            &mut CodeAssembler::cast_t_node::<JSAny>(
                                 &raw mut (*this).base.base.base_code_assembler,
                                 normalised_key,
                                 rt::EMPTY.as_ptr(),

@@ -8,7 +8,7 @@ use crate::lib::memory::{
     UniquePtrRunJSObjectsTestArgumentsMappedTest, UniquePtrRunJSObjectsTestArgumentsRestTest,
     UniquePtrRunJSObjectsTestArgumentsUnmappedTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::copies::base::logging::cmp_eq_impl_f64;
 use crate::src::execution::isolate::Isolate;
@@ -22,38 +22,34 @@ use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSObjectsTestArgumentsMappedTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSObjectsTestArgumentsMappedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { return arguments; })".as_ptr(), 0));
-        let arguments = DirectHandle::<UnionHeapNumberBigInt>::from_handle(cast::<
-            Handle<Object>,
-            Handle<UnionHeapNumberBigInt>,
-            UnionHeapNumberBigInt,
-            Object,
-        >(
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { return arguments; })".as_ptr(),
+                0
+            )
+        );
+        let arguments = DirectHandle::<JSAny>::from_handle(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(
             FunctionTester::call_with_arg1_object_handle(
                 t,
                 FunctionTester::new_number(t, 19.0),
@@ -64,18 +60,13 @@ impl RunJSObjectsTestArgumentsMappedTest {
             .to_handle_checked(),
         ));
         check!(
-            is_js_object(arguments.deref_3().base) && !is_js_array(arguments.deref_3().base),
+            is_js_object(arguments.deref_2().base) && !is_js_array(arguments.deref_2().base),
             c"IsJSObject(*arguments) && !IsJSArray(*arguments)"
         );
         check!(
             JSObject::has_sloppy_arguments_elements(
-                cast::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    Tagged<JSObject>,
-                    JSObject,
-                    UnionHeapNumberBigInt,
-                >(arguments.deref_3())
-                .arrow()
+                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(arguments.deref_2())
+                    .arrow()
             ),
             c"Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
@@ -95,71 +86,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSObjectsTestArgumentsMappedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ArgumentsMapped".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    18,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
-                18,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
-                18,
-            ),
-            UniquePtrRunJSObjectsTestArgumentsMappedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSObjectsTestArgumentsMappedTest>>(TestFactoryImplVtable::<RunJSObjectsTestArgumentsMappedTest>::new_run_js_objects_test_arguments_mapped_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsMapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 18)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 18), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 18), UniquePtrRunJSObjectsTestArgumentsMappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSObjectsTestArgumentsMappedTest>, UniquePtrRunJSObjectsTestArgumentsMappedTest>(TestFactoryImpl::<RunJSObjectsTestArgumentsMappedTest>::new_run_js_objects_test_arguments_mapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSObjectsTestArgumentsMappedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OBJECTS_TEST_ARGUMENTS_MAPPED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OBJECTS_TEST_ARGUMENTS_MAPPED_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -195,20 +135,19 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_MAPPED_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSObjectsTestArgumentsUnmappedTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSObjectsTestArgumentsUnmappedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { 'use strict'; return arguments; })".as_ptr(), 0));
-        let arguments = DirectHandle::<UnionHeapNumberBigInt>::from_handle(cast::<
-            Handle<Object>,
-            Handle<UnionHeapNumberBigInt>,
-            UnionHeapNumberBigInt,
-            Object,
-        >(
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { 'use strict'; return arguments; })".as_ptr(),
+                0
+            )
+        );
+        let arguments = DirectHandle::<JSAny>::from_handle(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(
             FunctionTester::call_with_arg1_object_handle(
                 t,
                 FunctionTester::new_number(t, 19.0),
@@ -219,18 +158,13 @@ impl RunJSObjectsTestArgumentsUnmappedTest {
             .to_handle_checked(),
         ));
         check!(
-            is_js_object(arguments.deref_3().base) && !is_js_array(arguments.deref_3().base),
+            is_js_object(arguments.deref_2().base) && !is_js_array(arguments.deref_2().base),
             c"IsJSObject(*arguments) && !IsJSArray(*arguments)"
         );
         check!(
             !JSObject::has_sloppy_arguments_elements(
-                cast::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    Tagged<JSObject>,
-                    JSObject,
-                    UnionHeapNumberBigInt,
-                >(arguments.deref_3())
-                .arrow()
+                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(arguments.deref_2())
+                    .arrow()
             ),
             c"!Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
@@ -250,71 +184,20 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_run_js_objects_test_arguments_unmapped_test_test_info() {
     *RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSObjectsTestArgumentsUnmappedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ArgumentsUnmapped".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    32,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
-                32,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
-                32,
-            ),
-            UniquePtrRunJSObjectsTestArgumentsUnmappedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSObjectsTestArgumentsUnmappedTest>>(TestFactoryImplVtable::<RunJSObjectsTestArgumentsUnmappedTest>::new_run_js_objects_test_arguments_unmapped_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsUnmapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 32), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 32), UniquePtrRunJSObjectsTestArgumentsUnmappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSObjectsTestArgumentsUnmappedTest>, UniquePtrRunJSObjectsTestArgumentsUnmappedTest>(TestFactoryImpl::<RunJSObjectsTestArgumentsUnmappedTest>::new_run_js_objects_test_arguments_unmapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSObjectsTestArgumentsUnmappedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -350,20 +233,19 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSObjectsTestArgumentsRestTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSObjectsTestArgumentsRestTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a, ...args) { return args; })".as_ptr(), 0));
-        let arguments = DirectHandle::<UnionHeapNumberBigInt>::from_handle(cast::<
-            Handle<Object>,
-            Handle<UnionHeapNumberBigInt>,
-            UnionHeapNumberBigInt,
-            Object,
-        >(
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a, ...args) { return args; })".as_ptr(),
+                0
+            )
+        );
+        let arguments = DirectHandle::<JSAny>::from_handle(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(
             FunctionTester::call_with_arg1_object_handle(
                 t,
                 FunctionTester::new_number(t, 19.0),
@@ -374,18 +256,13 @@ impl RunJSObjectsTestArgumentsRestTest {
             .to_handle_checked(),
         ));
         check!(
-            is_js_object(arguments.deref_3().base) && is_js_array(arguments.deref_3().base),
+            is_js_object(arguments.deref_2().base) && is_js_array(arguments.deref_2().base),
             c"IsJSObject(*arguments) && IsJSArray(*arguments)"
         );
         check!(
             !JSObject::has_sloppy_arguments_elements(
-                cast::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    Tagged<JSObject>,
-                    JSObject,
-                    UnionHeapNumberBigInt,
-                >(arguments.deref_3())
-                .arrow()
+                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(arguments.deref_2())
+                    .arrow()
             ),
             c"!Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
@@ -405,44 +282,38 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_run_js_objects_test_arguments_rest_test_test_info() {
     *RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSObjectsTestArgumentsRestTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ArgumentsRest".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    47,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                47,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
                 47,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
                 47,
             ),
-            UniquePtrRunJSObjectsTestArgumentsRestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSObjectsTestArgumentsRestTest>>(TestFactoryImplVtable::<RunJSObjectsTestArgumentsRestTest>::new_run_js_objects_test_arguments_rest_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSObjectsTestArgumentsRestTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSObjectsTestArgumentsRestTest>,
+                    UniquePtrRunJSObjectsTestArgumentsRestTest,
+                >(
+                    TestFactoryImpl::<RunJSObjectsTestArgumentsRestTest>::new_run_js_objects_test_arguments_rest_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -450,26 +321,13 @@ pub unsafe fn start_run_js_objects_test_arguments_rest_test_test_info() {
 impl RunJSObjectsTestArgumentsRestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

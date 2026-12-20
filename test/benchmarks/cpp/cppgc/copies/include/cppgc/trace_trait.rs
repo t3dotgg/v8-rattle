@@ -11,7 +11,6 @@ use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
 use crate::test_::benchmarks::cpp::cppgc::trace_perf::{GCedWithMixin, Holder};
 
 impl TraceTraitBase<TreeNode> {
-    /// *
     /// Function invoking the tracing for an object of type T.
     ///
     /// \param visitor The visitor to dispatch to.

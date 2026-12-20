@@ -4,15 +4,17 @@
 //
 // From include/cppgc/internal/persistent-node.h
 
-use crate::experimental::redline::fast::scope::New;
 use crate::include::cppgc::visitor::RootVisitor;
+use crate::include::v8_maybe::New;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::memory::{UniquePtrPersistentNode, allocator};
 use crate::lib::source_location::{SOURCE_LOCATION_IMPL_714_VALUE, source_location};
-use crate::lib::vector::VectorPersistentNode;
+use crate::lib::vector::vector;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::logging::fatal_impl;
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
 
+#[cfg(not(feature = "libv8.so"))]
 /// PersistentNode represents a variant of two states:
 /// 1) traceable node with a back pointer to the Persistent object;
 /// 2) freelist entry.
@@ -32,6 +34,7 @@ impl PersistentNode {
     #[inline]
     pub unsafe fn new() -> Self { Self { owner: std::ptr::null_mut::<rt::c_void>(), trace: None } }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn initialize_as_used_node(
         this: *mut Self,
@@ -66,21 +69,19 @@ impl PersistentNode {
     pub unsafe fn owner(this: *const Self) -> *mut rt::c_void { (*this).owner }
 }
 
-impl New for PersistentNode {
-    #[inline(always)]
-    unsafe fn new() -> Self { PersistentNode::new() }
-}
+rt::forward!(PersistentNode as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentRegionBase {
-    pub nodes: VectorPersistentNode,
+    pub nodes: vector<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>,
     pub free_list_head: *mut PersistentNode,
     pub nodes_in_use: usize,
     pub oom_handler: *const FatalOutOfMemoryHandler,
 }
 
 impl PersistentRegionBase {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn try_allocate_node_from_free_list(
         this: *mut Self,
@@ -125,6 +126,7 @@ impl PersistentRegion {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { PersistentRegionBase::destroy(this as *mut PersistentRegionBase); }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn allocate_node(
         this: *mut Self,
@@ -174,6 +176,7 @@ pub struct CrossThreadPersistentRegion {
 }
 
 impl CrossThreadPersistentRegion {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn allocate_node(
         this: *mut Self,
@@ -195,3 +198,9 @@ impl CrossThreadPersistentRegion {
         PersistentRegionBase::free_node(this as *mut PersistentRegionBase, node);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/include/cppgc/internal/persistent_node.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

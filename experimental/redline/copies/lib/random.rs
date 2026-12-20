@@ -8,9 +8,9 @@
 //
 // From third_party/libc++/src/include/__random/mersenne_twister_engine.h
 
-use crate::lib::random::MersenneTwisterEngine64;
+use crate::lib::random::Mt19937_64;
 
-impl MersenneTwisterEngine64 {
+impl Mt19937_64 {
     #[inline]
     pub unsafe fn seed(this: *mut Self, __sd: usize) {
         (*this).__x[0] = __sd & usize::MAX;

@@ -19,7 +19,7 @@
 //
 // From third_party/abseil-cpp/absl/base/internal/thread_identity.h
 
-use crate::lib::atomic::{AtomicBaseBool, AtomicBasePerThreadSynchState, AtomicBaseWaitState, AtomicI32, AtomicPtr, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, AtomicBool, AtomicPerThreadSynchState, AtomicPtr, AtomicWaitState, atomic};
 use crate::opaque::{SynchLocksHeld, SynchWaitParams};
 
 /// Used by the implementation of absl::Mutex and absl::CondVar.
@@ -63,7 +63,7 @@ pub struct PerThreadSynch {
     pub suppress_fatal_errors: bool,
     /// Priority of thread (updated every so often).
     pub priority: i32,
-    pub state: atomic<PerThreadSynchState, AtomicBasePerThreadSynchState>,
+    pub state: AtomicPerThreadSynchState,
     /// The wait parameters of the current wait.  waitp is null if the
     /// thread is not waiting. Transitions from null to non-null must
     /// occur before the enqueue commit point (state = kQueued in
@@ -121,21 +121,21 @@ pub struct ThreadIdentity {
     pub per_thread_synch: PerThreadSynch,
     /// Private: Reserved for use in Gloop
     pub scheduler_state: SchedulerState,
-    pub wait_state: atomic<WaitState, AtomicBaseWaitState>,
+    pub wait_state: AtomicWaitState,
     pub padding: [i8; 64 - ThreadIdentity::TO_BE_PADDED_SIZE],
     /// Private: Reserved for absl::synchronization_internal::Waiter.
     pub waiter_state: WaiterState,
     /// Used by PerThreadSem::{Get,Set}ThreadBlockedCounter().
-    pub blocked_count_ptr: *mut AtomicI32,
+    pub blocked_count_ptr: *mut atomic<i32, AtomicBaseTrue<i32>>,
     /// The following variables are mostly read/written just by the
     /// thread itself.  The only exception is that these are read by
     /// a ticker thread as a hint.
     /// Tick counter, incremented once per second.
-    pub ticker: AtomicI32,
+    pub ticker: atomic<i32, AtomicBaseTrue<i32>>,
     /// Ticker value when thread started waiting.
-    pub wait_start: AtomicI32,
+    pub wait_start: atomic<i32, AtomicBaseTrue<i32>>,
     /// Has thread become idle yet?
-    pub is_idle: atomic<bool, AtomicBaseBool>,
+    pub is_idle: AtomicBool,
     /// For tracking depth of __cxa_guard_acquire.  This used to recognize heap
     /// allocations for function static objects.
     pub static_initialization_depth: i32,
@@ -143,6 +143,7 @@ pub struct ThreadIdentity {
 }
 const _: () = assert!(64 >= ThreadIdentity::TO_BE_PADDED_SIZE);
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerState {
@@ -150,7 +151,7 @@ pub struct SchedulerState {
     /// Storage space for a SpinLock, which is created through a placement new to
     /// break a dependency cycle.
     pub association_lock_word: u32,
-    pub scheduling_disabled_depth: AtomicI32,
+    pub scheduling_disabled_depth: atomic<i32, AtomicBaseTrue<i32>>,
     pub potentially_blocking_depth: i32,
     pub schedule_next_state: u32,
     /// When true, current thread is unlocking a mutex and actively waking a
@@ -190,6 +191,11 @@ impl ThreadIdentity {
     /// Add a padding such that scheduler_state is on a different cache line than
     /// waiter state.  We use padding here, so that the size of the structure does
     /// not substantially grow due to the added padding.
-    pub const TO_BE_PADDED_SIZE: usize =
-        size_of::<SchedulerState>() + size_of::<atomic<WaitState, AtomicBaseWaitState>>();
+    pub const TO_BE_PADDED_SIZE: usize = size_of::<SchedulerState>() + size_of::<AtomicWaitState>();
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../embed/lib/absl/base/internal/thread_identity.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

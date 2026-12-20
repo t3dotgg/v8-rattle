@@ -71,7 +71,7 @@ impl AggregatedMemoryHistogram {
                 // Two samples have the same time, remember the last one.
                 (*this).last_value = current_value;
             } else {
-                let sample_interval_ms = (*V8_FLAGS.p()).histogram_interval.to_i32() as f64;
+                let sample_interval_ms = V8_FLAGS.histogram_interval.to_i32() as f64;
                 let mut end_ms = (*this).start_ms + sample_interval_ms;
                 if end_ms <= current_ms + epsilon {
                     // Linearly interpolate between the last_ms and the current_ms.

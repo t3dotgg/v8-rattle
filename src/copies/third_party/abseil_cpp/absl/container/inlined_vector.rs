@@ -40,7 +40,7 @@ use crate::lib::iterator::distance;
 use crate::lib::memory::allocator;
 use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVectorFormatArgImpl;
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
-    IteratorValueAdapterFormatArgImpl, StorageFormatArgImpl,
+    IteratorValueAdapter, StorageFormatArgImpl,
 };
 
 impl InlinedVectorFormatArgImpl {
@@ -62,6 +62,10 @@ impl InlinedVectorFormatArgImpl {
         if s > Self::max_size(this) {
             throw_std_length_error(c"InlinedVector::InlinedVector failed length check".as_ptr());
         }
-        StorageFormatArgImpl::initialize(&raw mut (*this).storage, IteratorValueAdapterFormatArgImpl::new(first), s);
+        StorageFormatArgImpl::initialize(
+            &raw mut (*this).storage,
+            IteratorValueAdapter::<allocator<FormatArgImpl>, *const FormatArgImpl>::new(first),
+            s,
+        );
     }
 }

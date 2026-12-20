@@ -1,16 +1,16 @@
 // From third_party/fuzztest/src/fuzztest/internal/status.cc
 
-use crate::experimental::redline::fast::scope::Call;
 use crate::imports::str_cat_with_c;
-use crate::lib::absl::functional::function_ref::FunctionRef_17;
+use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::strings::cord::Cord;
 use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::baseline::baseline_compiler::Call;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 
-pub unsafe fn set_message(ret: *mut Status, status: *const Status, message: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn set_message(ret: *mut Status, status: *const Status, message: string_view) {
     *ret = Status::with_code_and_msg(
         Status::code(status),
         message,
@@ -23,7 +23,9 @@ pub unsafe fn set_message(ret: *mut Status, status: *const Status, message: basi
     let _result = rt::guard(ret);
     Status::for_each_payload(
         status,
-        FunctionRef_17::new::<*mut SetMessageClosure, SetMessageClosure>(&mut SetMessageClosure { result: ret }),
+        FunctionRef::<unsafe fn(usize, string_view, *const Cord)>::new::<*mut SetMessageClosure, SetMessageClosure>(
+            &mut SetMessageClosure { result: ret },
+        ),
     );
     core::mem::forget(_result);
 }
@@ -36,7 +38,7 @@ pub struct SetMessageClosure {
 
 impl SetMessageClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, type_url: basic_string_view<i8, CharTraitsI8>, payload: *const Cord) {
+    pub unsafe fn call(this: *const Self, type_url: string_view, payload: *const Cord) {
         {
             rt::temp!(t, Cord);
             Status::set_payload((*this).result, type_url, {
@@ -47,15 +49,10 @@ impl SetMessageClosure {
     }
 }
 
-impl Call<basic_string_view<i8, CharTraitsI8>, *const Cord> for SetMessageClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, type_url: basic_string_view<i8, CharTraitsI8>, payload: *const Cord) {
-        SetMessageClosure::call(this, type_url, payload)
-    }
-}
+rt::forward!(SetMessageClosure as Call<string_view, *const Cord>: call(this: *const Self, type_url: string_view, payload: *const Cord) = Self::call);
 
 /// Prefix status error message with `prefix`, if `status` is not OK.
-pub unsafe fn prefix(ret: *mut Status, status: *const Status, prefix: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn prefix(ret: *mut Status, status: *const Status, prefix: string_view) {
     if Status::ok(status) || prefix.empty() {
         *ret = Status::new_copy(status);
         return;
@@ -64,7 +61,7 @@ pub unsafe fn prefix(ret: *mut Status, status: *const Status, prefix: basic_stri
         let mut t = rt::room!(AlphaNum);
         let mut t_2 = rt::room!(AlphaNum);
         let mut t_3 = rt::room!(AlphaNum);
-        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_4, string);
         str_cat_with_c(
             t_4.p(),
             {
@@ -80,12 +77,12 @@ pub unsafe fn prefix(ret: *mut Status, status: *const Status, prefix: basic_stri
                 &raw const t_3
             },
         );
-        set_message(ret, status, <basic_string<i8>>::to_string_view(t_4.live()));
+        set_message(ret, status, string::to_string_view(t_4.live()));
     }
 }
 
 /// Postfix status error message with `postfix`, if `status` is not OK.
-pub unsafe fn postfix(ret: *mut Status, status: *const Status, postfix: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn postfix(ret: *mut Status, status: *const Status, postfix: string_view) {
     if Status::ok(status) || postfix.empty() {
         *ret = Status::new_copy(status);
         return;
@@ -94,7 +91,7 @@ pub unsafe fn postfix(ret: *mut Status, status: *const Status, postfix: basic_st
         let mut t = rt::room!(AlphaNum);
         let mut t_2 = rt::room!(AlphaNum);
         let mut t_3 = rt::room!(AlphaNum);
-        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_4, string);
         str_cat_with_c(
             t_4.p(),
             {
@@ -110,6 +107,6 @@ pub unsafe fn postfix(ret: *mut Status, status: *const Status, postfix: basic_st
                 &raw const t_3
             },
         );
-        set_message(ret, status, <basic_string<i8>>::to_string_view(t_4.live()));
+        set_message(ret, status, string::to_string_view(t_4.live()));
     }
 }

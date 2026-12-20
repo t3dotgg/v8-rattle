@@ -13,7 +13,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/tanh_accurate_128.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::DyadicFloat;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::frac128::Frac128;
@@ -66,7 +66,7 @@ pub static TANH_SMALL_W_LO64: rt::Const<[Frac64; 4]> = rt::Const::new([
 /// 128-bit accurate path for tanh(x) when 2^-27 < |x| < 2^-3:
 #[inline(never)]
 pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let exp_x = xbits.base.get_exponent(); // in [-27, -4]
     // Normalize |x|'s 53-bit mantissa to m_x in [1, 2) with lsb = 2^-63:
     //   |x| = 2^exp_x * m_x.
@@ -105,14 +105,14 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     }
     {
         let mut t = rt::room!(Frac64);
-        Frac64::construct(&raw mut t, *array::<2>::index_const(&raw const (*TANH_SMALL_W_128.p())[8].base.val, 0));
+        Frac64::construct(&raw mut t, *array::<2>::index(&raw const (*TANH_SMALL_W_128.p())[8].base.val, 0));
         p_lo = Frac64::sub(&raw mut t, Frac64::mul(&raw const p_lo, w_hi));
     }
     // Low-degree alternating Horner steps (k = 7..0) in 128-bit fixed-point:
     rt::local!(
         p = Frac128::construct_from_usize(&[
-            *array::<1>::index(&raw mut p_lo.base.val, 0),
-            *array::<2>::index_const(&raw const (*TANH_SMALL_W_128.p())[8].base.val, 1)
+            *array::<1>::index_mut(&raw mut p_lo.base.val, 0),
+            *array::<2>::index(&raw const (*TANH_SMALL_W_128.p())[8].base.val, 1)
         ])
     ); // lsb = 2^-128
     let mut i: i32 = 7;
@@ -131,7 +131,7 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     let y_m = y_poly.shr(shift as usize); // lsb = 2^(exp_x - 127)
     // Subtract |x|^3 * P(w) from |x| and round to double in the current rounding
     // mode (DFloat128 normalizes x_m if the leading bit shifts to bit 126):
-    let x_m = (*m_x_frac).base.sub_move(&mut { y_m.base }); // lsb = 2^(exp_x - 127)
+    let x_m = (*m_x_frac).base.sub(&mut { y_m.base }); // lsb = 2^(exp_x - 127)
     rt::local!(r = DyadicFloat::<128, 2>::construct_with_s(xbits.base.base.base.sign(), exp_x.wrapping_sub(127), x_m));
     DyadicFloat::<128, 2>::to_f64(r)
 }
@@ -149,7 +149,7 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
 /// where 2^-hi_p is a single bit in Frac128.
 #[inline(never)]
 pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let exp_x = xbits.base.get_exponent(); // in [-3, 4]
     // Normalize |x|'s 53-bit mantissa to [2^63, 2^64):
     let mant_x = (xbits.base.get_mantissa() | (1 << 52)) << 11;
@@ -166,11 +166,11 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     // shr = 57 - exp_x (in [53, 60]) of p.val[3]:
     let shr: i32 = 57i32.wrapping_sub(exp_x); // in [53, 60]
     let shl = exp_x.wrapping_add(7); // in [4, 11], with shr + shl = 64
-    let k_p = (*array::<4>::index(&raw mut p.val, 3)).wrapping_shr(shr as u32) as i32; // floor(z * 2^4)
-    let u_lo = (*array::<4>::index(&raw mut p.val, 2)).wrapping_shl(shl as u32)
-        | (*array::<4>::index(&raw mut p.val, 1)).wrapping_shr(shr as u32);
-    let u_hi = (*array::<4>::index(&raw mut p.val, 3)).wrapping_shl(shl as u32)
-        | (*array::<4>::index(&raw mut p.val, 2)).wrapping_shr(shr as u32);
+    let k_p = (*array::<4>::index_mut(&raw mut p.val, 3)).wrapping_shr(shr as u32) as i32; // floor(z * 2^4)
+    let u_lo = (*array::<4>::index_mut(&raw mut p.val, 2)).wrapping_shl(shl as u32)
+        | (*array::<4>::index_mut(&raw mut p.val, 1)).wrapping_shr(shr as u32);
+    let u_hi = (*array::<4>::index_mut(&raw mut p.val, 3)).wrapping_shl(shl as u32)
+        | (*array::<4>::index_mut(&raw mut p.val, 2)).wrapping_shr(shr as u32);
     // Scale (u_lo, u_hi) from lsb = 2^-132 to u in [0, 2^-4) with lsb = 2^-128:
     let u: Frac128 = {
         let mut t = rt::room!(Frac128);
@@ -193,7 +193,7 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     let mut den = m_half.add(*one_neg_hi); // lsb = 2^-126
     // Normalize den to d_norm in (1, 2) with lsb = 2^-127 (shift_d is 0 if
     // m_final + 2^-hi_p >= 2, or 1 if m_final + 2^-hi_p < 2):
-    let shift_d = (*array::<2>::index(&raw mut den.base.val, 1) >> 63 == 0) as u32;
+    let shift_d = (*array::<2>::index_mut(&raw mut den.base.val, 1) >> 63 == 0) as u32;
     let mut d_norm = den.shl(shift_d as usize); // in (1, 2), lsb = 2^-127
     let n_norm = num.shl(shift_d as usize); // in (0.12, d_norm), lsb = 2^-127
     // Compute 126-bit reciprocal r2 ~ 1 / d_norm (lsb = 2^-128) via two
@@ -204,7 +204,7 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     // Convert (1.0 / d_d) * 2^62 in [2^61, 2^62] via signed int64_t and shift
     // left by 2 to avoid spurious FE_INVALID on x86-64 double-to-uint64_t
     // conversions of values >= 2^63:
-    let d_hi_53 = ((*array::<2>::index(&raw mut d_norm.base.val, 1) >> 11) + 1) as isize;
+    let d_hi_53 = ((*array::<2>::index_mut(&raw mut d_norm.base.val, 1) >> 11) + 1) as isize;
     let d_d = d_hi_53 as f64 * 2.220446049250313e-16;
     let r0_d: f64 = 1.0 / d_d * 4.611686018427388e18;
     let r0_hi = (rt::f64_to_isize(r0_d) as usize) << 2;

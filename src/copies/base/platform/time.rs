@@ -8,12 +8,12 @@ use crate::src::base::platform::time::{TimeBase, TimeConstants, TimeDelta, TimeT
 
 impl TimeConstants {
     #[inline]
-    pub unsafe fn eq(self, p1: Self) -> bool { true }
+    pub unsafe fn eq(self, other: Self) -> bool { true }
 }
 
 impl TimeDelta {
     #[inline]
-    pub unsafe fn eq(self, p1: Self) -> bool { self.delta == p1.delta }
+    pub unsafe fn eq(self, other: Self) -> bool { self.delta == other.delta }
 }
 
 impl TimeBase<TimeTicks> {

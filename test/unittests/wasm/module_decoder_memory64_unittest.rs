@@ -7,9 +7,9 @@
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{UniquePtrMemory64DecodingTestMemoryLimitLEB64Test, allocator, make_unique, shared_ptr};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorWasmMemory, VectorWasmType};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::vector::vector_of;
@@ -22,9 +22,9 @@ use crate::test_::common::wasm::wasm_macro_gen::entry_count;
 use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_wasm_detected_features;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_wasm_module;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_memory64_decoding_test;
-use crate::test_::unittests::test_utils::WithZoneMixinTestWithIsolate;
+use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -32,7 +32,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -41,20 +41,18 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Memory64DecodingTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl Memory64DecodingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) = &raw const MEMORY64_DECODING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(MEMORY64_DECODING_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 
     #[inline]
     pub unsafe fn decode_module(
@@ -62,24 +60,10 @@ impl Memory64DecodingTest {
         module_body_bytes: initializer_list<u8>,
     ) -> shared_ptr<WasmModule, *const WasmModule> {
         // Add the wasm magic and version number automatically.
-        rt::object!(
-            module_bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    WASM_MAGIC as u8,
-                    (WASM_MAGIC >> 8) as u8,
-                    (WASM_MAGIC >> 16) as u8,
-                    (WASM_MAGIC >> 24) as u8,
-                    WASM_VERSION as u8,
-                    (WASM_VERSION >> 8) as u8,
-                    (WASM_VERSION >> 16) as u8,
-                    (WASM_VERSION >> 24) as u8
-                ] as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        );
-        VectorWasmType::insert_str(
-            module_bytes,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(module_bytes)),
+        rt::scoped!(vector<u8, allocator<u8>>, module_bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[WASM_MAGIC as u8, (WASM_MAGIC >> 8) as u8, (WASM_MAGIC >> 16) as u8, (WASM_MAGIC >> 24) as u8, WASM_VERSION as u8, (WASM_VERSION >> 8) as u8, (WASM_VERSION >> 16) as u8, (WASM_VERSION >> 24) as u8])));
+        vector::<u8, allocator<u8>>::insert_str(
+            &raw mut module_bytes,
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut module_bytes)),
             module_body_bytes,
         );
         let validate_functions = true;
@@ -88,7 +72,7 @@ impl Memory64DecodingTest {
             Result<shared_ptr<WasmModule>>,
             result = decode_wasm_module(
                 WasmEnabledFeatures::new(),
-                vector_of::<VectorWasmType, u8>(module_bytes).to_u8_vector(),
+                vector_of::<vector<u8, allocator<u8>>, u8>(&raw mut module_bytes).to_u8_vector(),
                 validate_functions,
                 &raw mut detected_features
             )
@@ -112,7 +96,7 @@ impl Memory64DecodingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = Message::shl_string(
@@ -122,13 +106,9 @@ impl Memory64DecodingTest {
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
                         29,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -143,9 +123,9 @@ impl Memory64DecodingTest {
                 }
             }
         }
-        shared_ptr::from_shared_ptr_move(
+        shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr(
             &mut rt::scoped(if Result::<shared_ptr<WasmModule>>::ok(result) {
-                <shared_ptr<WasmModule>>::new_move(Result::<shared_ptr<WasmModule>>::value_mut(result))
+                <shared_ptr<WasmModule>>::new_move(Result::<shared_ptr<WasmModule>>::value_move(result))
             } else {
                 <shared_ptr<WasmModule>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
             })
@@ -191,7 +171,7 @@ pub struct Memory64DecodingTestMemoryLimitLEB64Test {
 impl Memory64DecodingTestMemoryLimitLEB64Test {
     pub unsafe fn test_body(this: *mut Self) {
         // 2 bytes LEB (32-bit range), no maximum.
-        rt::scoped!(shared_ptr<WasmModule, *const WasmModule>, module = Memory64DecodingTest::decode_module(this as *mut Memory64DecodingTest, initializer_list::<u8> { __begin: &[MEMORY_SECTION_CODE as u8, 4, entry_count!(), LimitsFlags::Memory64NoMaximum as u8, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, ((5i32 >> 7) & ((1 << 7) - 1)) as u8] as *const [u8; 6] as *const u8, __size: 6 }));
+        rt::scoped!(shared_ptr<WasmModule, *const WasmModule>, module = Memory64DecodingTest::decode_module(this as *mut Memory64DecodingTest, initializer_list::of(&[MEMORY_SECTION_CODE as u8, 4, entry_count!(), LimitsFlags::Memory64NoMaximum as u8, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, ((5i32 >> 7) & ((1 << 7) - 1)) as u8])));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_wasm_module(
@@ -227,7 +207,7 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
                 c"1u".as_ptr(),
                 c"module->memories.size()".as_ptr(),
                 &1,
-                &VectorWasmMemory::size(&raw const (*module.arrow()).memories),
+                &vector::<WasmMemory, allocator<WasmMemory>>::size(&raw const (*module.arrow()).memories),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -248,7 +228,7 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
                 return;
             }
         }
-        let mut memory = VectorWasmMemory::index_const(&raw const (*module.arrow()).memories, 0);
+        let mut memory = vector::<WasmMemory, allocator<WasmMemory>>::index(&raw const (*module.arrow()).memories, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -287,20 +267,16 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
                         42,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -326,20 +302,16 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
                         43,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -359,19 +331,16 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
             &raw mut module,
             &mut rt::scoped(Memory64DecodingTest::decode_module(
                 this as *mut Memory64DecodingTest,
-                initializer_list::<u8> {
-                    __begin: &[
-                        MEMORY_SECTION_CODE as u8,
-                        6,
-                        entry_count!(),
-                        LimitsFlags::Memory64WithMaximum as u8,
-                        (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((7i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        (47 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((47i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    ] as *const [u8; 8] as *const u8,
-                    __size: 8,
-                },
+                initializer_list::of(&[
+                    MEMORY_SECTION_CODE as u8,
+                    6,
+                    entry_count!(),
+                    LimitsFlags::Memory64WithMaximum as u8,
+                    (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((7i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    (47 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((47i32 >> 7) & ((1 << 7) - 1)) as u8,
+                ]),
             ))
             .0,
         );
@@ -410,7 +379,7 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
                 c"1u".as_ptr(),
                 c"module->memories.size()".as_ptr(),
                 &1,
-                &VectorWasmMemory::size(&raw const (*module.arrow()).memories),
+                &vector::<WasmMemory, allocator<WasmMemory>>::size(&raw const (*module.arrow()).memories),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -431,7 +400,7 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
                 return;
             }
         }
-        memory = VectorWasmMemory::index_const(&raw const (*module.arrow()).memories, 0);
+        memory = vector::<WasmMemory, allocator<WasmMemory>>::index(&raw const (*module.arrow()).memories, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -459,45 +428,11 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool((*memory).has_maximum_pages),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
-                        52,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"memory->has_maximum_pages".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_4!(
+            (*memory).has_maximum_pages,
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            c"memory->has_maximum_pages"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -536,20 +471,16 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
                         54,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -569,25 +500,22 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
             &raw mut module,
             &mut rt::scoped(Memory64DecodingTest::decode_module(
                 this as *mut Memory64DecodingTest,
-                initializer_list::<u8> {
-                    __begin: &[
-                        MEMORY_SECTION_CODE as u8,
-                        12,
-                        entry_count!(),
-                        LimitsFlags::Memory64NoMaximum as u8,
-                        (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        (((2usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((2usize >> 63) & ((1 << 7) - 1)) as u8,
-                    ] as *const [u8; 14] as *const u8,
-                    __size: 14,
-                },
+                initializer_list::of(&[
+                    MEMORY_SECTION_CODE as u8,
+                    12,
+                    entry_count!(),
+                    LimitsFlags::Memory64NoMaximum as u8,
+                    (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    (((2usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((2usize >> 63) & ((1 << 7) - 1)) as u8,
+                ]),
             ))
             .0,
         );
@@ -626,7 +554,7 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
                 c"1u".as_ptr(),
                 c"module->memories.size()".as_ptr(),
                 &1,
-                &VectorWasmMemory::size(&raw const (*module.arrow()).memories),
+                &vector::<WasmMemory, allocator<WasmMemory>>::size(&raw const (*module.arrow()).memories),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -647,7 +575,7 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
                 return;
             }
         }
-        memory = VectorWasmMemory::index_const(&raw const (*module.arrow()).memories, 0);
+        memory = vector::<WasmMemory, allocator<WasmMemory>>::index(&raw const (*module.arrow()).memories, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -686,20 +614,16 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
                         63,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -725,20 +649,16 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
                         64,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -758,35 +678,32 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
             &raw mut module,
             &mut rt::scoped(Memory64DecodingTest::decode_module(
                 this as *mut Memory64DecodingTest,
-                initializer_list::<u8> {
-                    __begin: &[
-                        MEMORY_SECTION_CODE as u8,
-                        22u8,
-                        entry_count!(),
-                        LimitsFlags::Memory64WithMaximum as u8,
-                        (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        (((2usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((2usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((2usize >> 63) & ((1 << 7) - 1)) as u8,
-                        (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        (((6usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((6usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((6usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((6usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((6usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((6usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((6usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((6usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((6usize >> 63) & ((1 << 7) - 1)) as u8,
-                    ] as *const [u8; 24] as *const u8,
-                    __size: 24,
-                },
+                initializer_list::of(&[
+                    MEMORY_SECTION_CODE as u8,
+                    22,
+                    entry_count!(),
+                    LimitsFlags::Memory64WithMaximum as u8,
+                    (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    (((2usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((2usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((2usize >> 63) & ((1 << 7) - 1)) as u8,
+                    (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    (((6usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((6usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((6usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((6usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((6usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((6usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((6usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((6usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((6usize >> 63) & ((1 << 7) - 1)) as u8,
+                ]),
             ))
             .0,
         );
@@ -825,7 +742,7 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
                 c"1u".as_ptr(),
                 c"module->memories.size()".as_ptr(),
                 &1,
-                &VectorWasmMemory::size(&raw const (*module.arrow()).memories),
+                &vector::<WasmMemory, allocator<WasmMemory>>::size(&raw const (*module.arrow()).memories),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -846,7 +763,7 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
                 return;
             }
         }
-        memory = VectorWasmMemory::index_const(&raw const (*module.arrow()).memories, 0);
+        memory = vector::<WasmMemory, allocator<WasmMemory>>::index(&raw const (*module.arrow()).memories, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -885,20 +802,16 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
                         73,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -951,20 +864,16 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
                         75,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -988,45 +897,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMemory64DecodingTestMemoryLimitLEB64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Memory64DecodingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MemoryLimitLEB64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    34,
-                );
-                t_2.live()
-            },
-            get_type_id_memory64_decoding_test(),
-            SuiteApiResolver::<Memory64DecodingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                34,
-            ),
-            SuiteApiResolver::<Memory64DecodingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                34,
-            ),
-            UniquePtrMemory64DecodingTestMemoryLimitLEB64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<Memory64DecodingTestMemoryLimitLEB64Test>>(TestFactoryImplVtable::<Memory64DecodingTestMemoryLimitLEB64Test>::new_memory64_decoding_test_memory_limit_leb64_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"Memory64DecodingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MemoryLimitLEB64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 34)).0, get_type_id_memory64_decoding_test(), SuiteApiResolver::<Memory64DecodingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(), 34), SuiteApiResolver::<Memory64DecodingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(), 34), UniquePtrMemory64DecodingTestMemoryLimitLEB64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<Memory64DecodingTestMemoryLimitLEB64Test>, UniquePtrMemory64DecodingTestMemoryLimitLEB64Test>(TestFactoryImpl::<Memory64DecodingTestMemoryLimitLEB64Test>::new_memory64_decoding_test_memory_limit_leb64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1034,8 +905,7 @@ impl Memory64DecodingTestMemoryLimitLEB64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Memory64DecodingTest::construct(this as *mut Memory64DecodingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MEMORY64_DECODING_TEST_MEMORY_LIMIT_LEB64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MEMORY64_DECODING_TEST_MEMORY_LIMIT_LEB64_TEST_VTABLE);
     }
 
     #[inline]

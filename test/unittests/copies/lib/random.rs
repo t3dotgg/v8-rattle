@@ -11,15 +11,15 @@
 use crate::lib::algorithm::fill;
 use crate::lib::bit::__countl_zero_u32;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::memory::allocator;
 use crate::lib::random::{
-    IndependentBitsEngineMt19937, IndependentBitsEngineRandomNumberGenerator, MersenneTwisterEngine32, seed_seq,
-    uniform_int_distribution, uniform_int_distribution_param_type,
+    Mt19937, __independent_bits_engine, seed_seq, uniform_int_distribution, uniform_int_distribution_param_type,
 };
-use crate::lib::type_traits::integral_constant;
-use crate::lib::vector::VectorU32Allocator;
+use crate::lib::type_traits::false_type;
+use crate::lib::vector::vector;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 
-impl MersenneTwisterEngine32 {
+impl Mt19937 {
     #[inline]
     pub unsafe fn construct_from_seed_seq(this: *mut Self, __q: *mut seed_seq) { Self::seed_seed_seq(this, __q); }
 
@@ -51,15 +51,16 @@ impl MersenneTwisterEngine32 {
 
 impl seed_seq {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __first: __wrap_iter<*const u32>, __last: __wrap_iter<*const u32>) {
-        (*this).__v = VectorU32Allocator::new();
-        Self::__init(this, __first, __last);
+    pub unsafe fn new(__first: __wrap_iter<*const u32>, __last: __wrap_iter<*const u32>) -> Self {
+        let mut this = Self { __v: vector::<u32, allocator<u32>>::new() };
+        Self::__init(&raw mut this, __first, __last);
+        this
     }
 
     pub unsafe fn __init(this: *mut Self, __first: __wrap_iter<*const u32>, __last: __wrap_iter<*const u32>) {
         let mut s = __first;
         while !eq_wrap_iter_wrap_iter::<u32>(s, __last) {
-            VectorU32Allocator::push_back_move_move(&raw mut (*this).__v, *s.deref() & 0xFFFFFFFF);
+            vector::<u32, allocator<u32>>::push_back_move(&raw mut (*this).__v, *s.deref() & 0xFFFFFFFF);
             __wrap_iter::<*const u32>::inc(&raw mut s);
         }
     }
@@ -69,7 +70,7 @@ impl seed_seq {
         if __first != __last {
             fill::<*mut u32, u32>(__first, __last, &0x8b8b8b8b);
             let n = rt::ptr_diff(__last, __first) as usize;
-            let s = VectorU32Allocator::size(&raw const (*this).__v);
+            let s = vector::<u32, allocator<u32>>::size(&raw const (*this).__v);
             let t: usize = if n >= 623 {
                 11
             } else if n >= 68 {
@@ -121,9 +122,11 @@ impl seed_seq {
                     .wrapping_mul(Self::_tp(*__first.add(kmodn) ^ *__first.add(kpmodn) ^ *__first.add(_1modn)));
                 let p_3 = __first.add(kpmodn);
                 *p_3 = (*p_3).wrapping_add(r_2);
-                r_2 = r_2.wrapping_add(
-                    (kmodn as u32).wrapping_add(*VectorU32Allocator::index(&raw mut (*this).__v, k.wrapping_sub(1))),
-                );
+                r_2 =
+                    r_2.wrapping_add((kmodn as u32).wrapping_add(*vector::<u32, allocator<u32>>::index_mut(
+                        &raw mut (*this).__v,
+                        k.wrapping_sub(1),
+                    )));
                 let p_4 = __first.add(kqmodn);
                 *p_4 = (*p_4).wrapping_add(r_2);
                 *__first.add(kmodn) = r_2;
@@ -184,9 +187,9 @@ impl seed_seq {
     }
 }
 
-impl IndependentBitsEngineRandomNumberGenerator {
+impl __independent_bits_engine<RandomNumberGenerator, usize, u32> {
     /// constructors and seeding functions
-    pub unsafe fn construct_random_number_generator(this: *mut Self, __e: *mut RandomNumberGenerator, __w: usize) {
+    pub unsafe fn construct(this: *mut Self, __e: *mut RandomNumberGenerator, __w: usize) {
         (*this).__e = __e;
         (*this).__w = __w;
         (*this).__n = (*this).__w / 32 + ((*this).__w % 32 != 0) as usize;
@@ -222,7 +225,7 @@ impl IndependentBitsEngineRandomNumberGenerator {
         };
     }
 
-    pub unsafe fn __eval_true_type(this: *mut Self, p1: integral_constant<bool>) -> usize {
+    pub unsafe fn __eval_true_type(this: *mut Self, p1: false_type) -> usize {
         let w_rt: usize = 64;
         let mut sp: usize = 0;
         let mut k: usize = 0;
@@ -263,15 +266,15 @@ impl IndependentBitsEngineRandomNumberGenerator {
     }
 }
 
-impl IndependentBitsEngineMt19937 {
-    pub unsafe fn __eval_true_type(this: *mut Self, p1: integral_constant<bool>) -> u32 {
+impl __independent_bits_engine<Mt19937, u32, usize> {
+    pub unsafe fn __eval_true_type(this: *mut Self, p1: false_type) -> u32 {
         let w_rt: usize = 32;
         let mut sp: u32 = 0;
         let mut k: usize = 0;
         while k < (*this).__n0 {
             let mut u: usize = 0;
             loop {
-                u = MersenneTwisterEngine32::call((*this).__e).wrapping_sub(MersenneTwisterEngine32::min());
+                u = Mt19937::call((*this).__e).wrapping_sub(Mt19937::min());
                 if u < (*this).__y0 {
                     break;
                 }
@@ -288,7 +291,7 @@ impl IndependentBitsEngineMt19937 {
         while k_2 < (*this).__n {
             let mut u: usize = 0;
             loop {
-                u = MersenneTwisterEngine32::call((*this).__e).wrapping_sub(MersenneTwisterEngine32::min());
+                u = Mt19937::call((*this).__e).wrapping_sub(Mt19937::min());
                 if u < (*this).__y1 {
                     break;
                 }
@@ -308,13 +311,11 @@ impl IndependentBitsEngineMt19937 {
 impl uniform_int_distribution<i32> {
     /// generating functions
     #[inline]
-    pub unsafe fn call(this: *mut Self, __g: *mut MersenneTwisterEngine32) -> i32 {
-        Self::call_g(this, __g, &raw const (*this).__p)
-    }
+    pub unsafe fn call(this: *mut Self, __g: *mut Mt19937) -> i32 { Self::call_g(this, __g, &raw const (*this).__p) }
 
     pub unsafe fn call_g(
         this: *mut Self,
-        __g: *mut MersenneTwisterEngine32,
+        __g: *mut Mt19937,
         __p: *const uniform_int_distribution_param_type<i32>,
     ) -> i32 {
         let rp = ((*__p).b() as u32).wrapping_sub((*__p).a() as u32).wrapping_add(1);
@@ -324,18 +325,18 @@ impl uniform_int_distribution<i32> {
         let dt: usize = 32;
         if rp == 0 {
             return {
-                rt::local!(t = IndependentBitsEngineMt19937::construct(__g, dt));
-                IndependentBitsEngineMt19937::call(t) as i32
+                rt::local!(t = __independent_bits_engine::<Mt19937, u32, usize>::construct(__g, dt));
+                __independent_bits_engine::<Mt19937, u32, usize>::call(t) as i32
             };
         }
         let mut w = dt.wrapping_sub(__countl_zero_u32(rp) as usize).wrapping_sub(1);
         if (rp & u32::MAX.wrapping_shr(dt.wrapping_sub(w) as u32)) != 0 {
             w = w.wrapping_add(1);
         }
-        rt::local!(e = IndependentBitsEngineMt19937::construct(__g, w));
+        rt::local!(e = __independent_bits_engine::<Mt19937, u32, usize>::construct(__g, w));
         let mut u: u32 = 0;
         loop {
-            u = IndependentBitsEngineMt19937::call(e);
+            u = __independent_bits_engine::<Mt19937, u32, usize>::call(e);
             if u < rp {
                 break;
             }

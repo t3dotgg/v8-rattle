@@ -9,23 +9,19 @@
 //
 // From third_party/libc++/src/include/unordered_set
 
-use crate::lib::unordered_set::{
-    UnorderedSetIdentifier, UnorderedSetStatementPtrEqualTo, UnorderedSetStatementPtrVectorPtrEqualTo,
-};
+use crate::lib::unordered_set::{UnorderedSetIdentifier, UnorderedSetStatementEqualTo, UnorderedSetStatementVector};
 
 impl rt::Destroy for UnorderedSetIdentifier {
     #[inline(always)]
     unsafe fn destroy(this: *mut UnorderedSetIdentifier) { UnorderedSetIdentifier::destroy(this) }
 }
 
-impl rt::Destroy for UnorderedSetStatementPtrEqualTo {
+impl rt::Destroy for UnorderedSetStatementEqualTo {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetStatementPtrEqualTo) { UnorderedSetStatementPtrEqualTo::destroy(this) }
+    unsafe fn destroy(this: *mut UnorderedSetStatementEqualTo) { UnorderedSetStatementEqualTo::destroy(this) }
 }
 
-impl rt::Destroy for UnorderedSetStatementPtrVectorPtrEqualTo {
+impl rt::Destroy for UnorderedSetStatementVector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetStatementPtrVectorPtrEqualTo) {
-        UnorderedSetStatementPtrVectorPtrEqualTo::destroy(this)
-    }
+    unsafe fn destroy(this: *mut UnorderedSetStatementVector) { UnorderedSetStatementVector::destroy(this) }
 }

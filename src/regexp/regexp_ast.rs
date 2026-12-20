@@ -4,22 +4,20 @@
 //
 // From src/regexp/regexp-ast.cc, src/regexp/regexp-ast.h
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::lib::map;
 use crate::lib::algorithm::{max, min};
 use crate::lib::map::{MapTree, __map_iterator};
 use crate::lib::optional::optional;
-use crate::lib::tree::{TreeIteratorTree, __tree_node};
-use crate::lib::utility::PairU32VectorConst;
-use crate::opaque::ValueTypeTree;
-use crate::src::base::flags::{FlagsFooEnum, FlagsPropertyHandlerFlags, bitand_4};
+use crate::lib::tree::{TreeIteratorTree, TreeNodeTree};
+use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::vector::ConstVector;
 use crate::src::common::globals::MAX_INT;
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::regexp::regexp_compiler::Compiler;
 use crate::src::regexp::regexp_nodes::Node;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{ZoneMapTree, ZoneVector};
+use crate::src::zone::zone_containers::{CharacterClassStrings, ZoneVector};
 use crate::src::zone::zone_list::ZoneList;
 
 #[repr(C)]
@@ -30,10 +28,92 @@ pub struct Visitor {
 
 impl Visitor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const VISITOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(VISITOR_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn visit_alternative(this: *mut Self, p1: *mut Alternative, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_alternative)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_assertion(this: *mut Self, p1: *mut Assertion, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_assertion)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_atom(this: *mut Self, p1: *mut Atom, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_atom)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_back_reference(
+        this: *mut Self,
+        p1: *mut BackReference,
+        data: *mut rt::c_void,
+    ) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_back_reference)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_capture(this: *mut Self, p1: *mut Capture, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_capture)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_class_ranges(this: *mut Self, p1: *mut ClassRanges, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_class_ranges)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_class_set_expression(
+        this: *mut Self,
+        p1: *mut ClassSetExpression,
+        data: *mut rt::c_void,
+    ) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_class_set_expression)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_class_set_operand(
+        this: *mut Self,
+        p1: *mut ClassSetOperand,
+        data: *mut rt::c_void,
+    ) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_class_set_operand)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_disjunction(this: *mut Self, p1: *mut Disjunction, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_disjunction)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_empty(this: *mut Self, p1: *mut Empty, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_empty)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_group(this: *mut Self, p1: *mut Group, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_group)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_lookaround(this: *mut Self, p1: *mut Lookaround, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_lookaround)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_quantifier(this: *mut Self, p1: *mut Quantifier, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_quantifier)(this, p1, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_text(this: *mut Self, p1: *mut Text, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const VisitorVtable)).visit_text)(this, p1, data)
+    }
 }
 
 #[repr(C)]
@@ -146,10 +226,7 @@ impl Interval {
     pub const INVALID: i32 = -2;
 }
 
-impl New for Interval {
-    #[inline(always)]
-    unsafe fn new() -> Self { Interval::new() }
-}
+rt::forward!(Interval as New: new() -> Self = Self::new);
 
 /// Named standard character sets.
 pub type StandardCharacterSet = i8;
@@ -221,10 +298,7 @@ impl CharacterRange {
     pub const MAX_CODE_POINT: i32 = 0x10ffff;
 }
 
-impl New for CharacterRange {
-    #[inline(always)]
-    unsafe fn new() -> Self { CharacterRange::new() }
-}
+rt::forward!(CharacterRange as New: new() -> Self = Self::new);
 
 #[inline]
 pub unsafe fn eq(lhs: CharacterRange, rhs: CharacterRange) -> bool { lhs.from() == rhs.from() && lhs.to() == rhs.to() }
@@ -256,26 +330,145 @@ pub struct Tree {
 
 impl Tree {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TREE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TREE_VTABLE) } }
 
     pub const INFINITY: i32 = MAX_INT;
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
+    #[inline(always)]
+    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
+        ((**(this as *const *const TreeVtable)).accept)(this, visitor, data)
+    }
+
+    #[inline(always)]
+    pub unsafe fn to_node_impl(this: *mut Self, compiler: *mut Compiler, on_success: *mut Node) -> *mut Node {
+        ((**(this as *const *const TreeVtable)).to_node_impl)(this, compiler, on_success)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_text_element(this: *mut Self) -> bool {
+        ((**(this as *const *const TreeVtable)).is_text_element)(this)
+    }
+
     #[inline]
     pub unsafe fn is_text_element(this: *mut Self) -> bool { false }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_certainly_anchored_at_start(this: *mut Self, budget: i32) -> bool {
+        ((**(this as *const *const TreeVtable)).is_certainly_anchored_at_start)(this, budget)
+    }
 
     #[inline]
     pub unsafe fn is_certainly_anchored_at_start(this: *mut Self, budget: i32) -> bool { false }
 
+    #[inline(always)]
+    pub unsafe fn dyn_is_certainly_anchored_at_end(this: *mut Self, budget: i32) -> bool {
+        ((**(this as *const *const TreeVtable)).is_certainly_anchored_at_end)(this, budget)
+    }
+
     #[inline]
     pub unsafe fn is_certainly_anchored_at_end(this: *mut Self, budget: i32) -> bool { false }
+
+    #[inline(always)]
+    pub unsafe fn min_match(this: *mut Self) -> i32 { ((**(this as *const *const TreeVtable)).min_match)(this) }
+
+    #[inline(always)]
+    pub unsafe fn max_match(this: *mut Self) -> i32 { ((**(this as *const *const TreeVtable)).max_match)(this) }
+
+    #[inline(always)]
+    pub unsafe fn dyn_capture_registers(this: *mut Self, limiter: *mut StackLimiter) -> Interval {
+        ((**(this as *const *const TreeVtable)).capture_registers)(this, limiter)
+    }
 
     /// Returns the interval of registers used for captures within this
     /// expression.
     #[inline]
     pub unsafe fn capture_registers(this: *mut Self, limiter: *mut StackLimiter) -> Interval { Interval::empty() }
+
+    #[inline(always)]
+    pub unsafe fn dyn_append_to_text(this: *mut Self, text: *mut Text, zone: *mut Zone) {
+        ((**(this as *const *const TreeVtable)).append_to_text)(this, text, zone)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_as_alternative(this: *mut Self) -> *mut Alternative {
+        ((**(this as *const *const TreeVtable)).as_alternative)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_as_assertion(this: *mut Self) -> *mut Assertion {
+        ((**(this as *const *const TreeVtable)).as_assertion)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_as_atom(this: *mut Self) -> *mut Atom { ((**(this as *const *const TreeVtable)).as_atom)(this) }
+
+    #[inline(always)]
+    pub unsafe fn dyn_as_class_ranges(this: *mut Self) -> *mut ClassRanges {
+        ((**(this as *const *const TreeVtable)).as_class_ranges)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_as_class_set_expression(this: *mut Self) -> *mut ClassSetExpression {
+        ((**(this as *const *const TreeVtable)).as_class_set_expression)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_as_class_set_operand(this: *mut Self) -> *mut ClassSetOperand {
+        ((**(this as *const *const TreeVtable)).as_class_set_operand)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_as_group(this: *mut Self) -> *mut Group {
+        ((**(this as *const *const TreeVtable)).as_group)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_as_lookaround(this: *mut Self) -> *mut Lookaround {
+        ((**(this as *const *const TreeVtable)).as_lookaround)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_as_text(this: *mut Self) -> *mut Text { ((**(this as *const *const TreeVtable)).as_text)(this) }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_alternative(this: *mut Self) -> bool {
+        ((**(this as *const *const TreeVtable)).is_alternative)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_assertion(this: *mut Self) -> bool {
+        ((**(this as *const *const TreeVtable)).is_assertion)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_atom(this: *mut Self) -> bool { ((**(this as *const *const TreeVtable)).is_atom)(this) }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_class_ranges(this: *mut Self) -> bool {
+        ((**(this as *const *const TreeVtable)).is_class_ranges)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_class_set_operand(this: *mut Self) -> bool {
+        ((**(this as *const *const TreeVtable)).is_class_set_operand)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_empty(this: *mut Self) -> bool { ((**(this as *const *const TreeVtable)).is_empty)(this) }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_group(this: *mut Self) -> bool { ((**(this as *const *const TreeVtable)).is_group)(this) }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_lookaround(this: *mut Self) -> bool {
+        ((**(this as *const *const TreeVtable)).is_lookaround)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_text(this: *mut Self) -> bool { ((**(this as *const *const TreeVtable)).is_text)(this) }
 }
 
 #[repr(C)]
@@ -635,7 +828,7 @@ impl Assertion {
     #[inline]
     pub unsafe fn new(type_: AssertionType) -> Self {
         let mut this = Self { base: Tree::new(), assertion_type: type_ };
-        this.base.vptr = &raw const ASSERTION_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ASSERTION_VTABLE);
         this
     }
 
@@ -782,7 +975,7 @@ impl CharacterSet {
 pub struct ClassRanges {
     pub base: Tree,
     pub set: CharacterSet,
-    pub class_ranges_flags: FlagsFooEnum,
+    pub class_ranges_flags: Flags<u32, u32, u32>,
 }
 
 impl ClassRanges {
@@ -809,9 +1002,9 @@ impl ClassRanges {
         let mut this = Self {
             base: Tree::new(),
             set: CharacterSet::new(standard_set_type),
-            class_ranges_flags: FlagsFooEnum::new(),
+            class_ranges_flags: Flags::<u32, u32, u32>::new(),
         };
-        this.base.vptr = &raw const CLASS_RANGES_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(CLASS_RANGES_VTABLE);
         this
     }
 
@@ -998,7 +1191,7 @@ impl CharacterClassStringLess {
 pub struct ClassSetOperand {
     pub base: Tree,
     pub ranges: *mut ZoneList<CharacterRange>,
-    pub strings: *mut ZoneMapTree,
+    pub strings: *mut CharacterClassStrings,
     pub min_match: i32,
     pub max_match: i32,
 }
@@ -1025,7 +1218,7 @@ impl ClassSetOperand {
     pub unsafe fn ranges(this: *mut Self) -> *mut ZoneList<CharacterRange> { (*this).ranges }
 
     #[inline]
-    pub unsafe fn strings(this: *mut Self) -> *mut ZoneMapTree { (*this).strings }
+    pub unsafe fn strings(this: *mut Self) -> *mut CharacterClassStrings { (*this).strings }
 }
 
 #[repr(C)]
@@ -1275,7 +1468,7 @@ impl Atom {
     #[inline]
     pub unsafe fn new(data: ConstVector<u16>) -> Self {
         let mut this = Self { base: Tree::new(), data };
-        this.base.vptr = &raw const ATOM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ATOM_VTABLE);
         this
     }
 
@@ -1441,7 +1634,7 @@ impl Text {
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
         let mut this = Self { base: Tree::new(), elements: ZoneList::<TextElement>::new(2, zone), length: 0 };
-        this.base.vptr = &raw const TEXT_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TEXT_VTABLE);
         this
     }
 
@@ -1589,16 +1782,16 @@ impl Quantifier {
     pub unsafe fn new(min: i32, max: i32, type_: QuantifierType, index: i32, body: *mut Tree) -> Self {
         let mut this =
             Self { base: Tree::new(), body, min, max, min_match: 0, max_match: 0, quantifier_type: type_, index };
-        this.base.vptr = &raw const QUANTIFIER_VTABLE.0.0.slots as *const rt::Table;
-        if min > 0 && ((**(body as *const *const TreeVtable)).min_match)(body) > Tree::INFINITY / min {
+        this.base.vptr = rt::table!(QUANTIFIER_VTABLE);
+        if min > 0 && Tree::min_match(body) > Tree::INFINITY / min {
             this.min_match = Tree::INFINITY;
         } else {
-            this.min_match = min.wrapping_mul(((**(body as *const *const TreeVtable)).min_match)(body));
+            this.min_match = min.wrapping_mul(Tree::min_match(body));
         }
-        if max > 0 && ((**(body as *const *const TreeVtable)).max_match)(body) > Tree::INFINITY / max {
+        if max > 0 && Tree::max_match(body) > Tree::INFINITY / max {
             this.max_match = Tree::INFINITY;
         } else {
-            this.max_match = max.wrapping_mul(((**(body as *const *const TreeVtable)).max_match)(body));
+            this.max_match = max.wrapping_mul(Tree::max_match(body));
         }
         this
     }
@@ -1749,7 +1942,7 @@ impl Capture {
             name: std::ptr::null::<ZoneVector<u16>>(),
             is_backreferenced: false,
         };
-        this.base.vptr = &raw const CAPTURE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(CAPTURE_VTABLE);
         this
     }
 
@@ -1765,8 +1958,8 @@ impl Capture {
     #[inline]
     pub unsafe fn set_body(this: *mut Self, body: *mut Tree) {
         (*this).body = body;
-        (*this).min_match = ((**(body as *const *const TreeVtable)).min_match)(body);
-        (*this).max_match = ((**(body as *const *const TreeVtable)).max_match)(body);
+        (*this).min_match = Tree::min_match(body);
+        (*this).max_match = Tree::max_match(body);
     }
 
     #[inline]
@@ -1889,7 +2082,7 @@ pub static CAPTURE_VTABLE: rt::Const<(rt::VTable<CaptureVtable>,)> = rt::Const::
 pub struct Group {
     pub base: Tree,
     pub body: *mut Tree,
-    pub flags: FlagsPropertyHandlerFlags,
+    pub flags: Flags<i32, i32, i32>,
     pub min_match: i32,
     pub max_match: i32,
 }
@@ -1899,15 +2092,10 @@ impl Group {
     pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
 
     #[inline]
-    pub unsafe fn new(body: *mut Tree, flags: FlagsPropertyHandlerFlags) -> Self {
-        let mut this = Self {
-            base: Tree::new(),
-            body,
-            flags,
-            min_match: ((**(body as *const *const TreeVtable)).min_match)(body),
-            max_match: ((**(body as *const *const TreeVtable)).max_match)(body),
-        };
-        this.base.vptr = &raw const GROUP_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new(body: *mut Tree, flags: Flags<i32, i32, i32>) -> Self {
+        let mut this =
+            Self { base: Tree::new(), body, flags, min_match: Tree::min_match(body), max_match: Tree::max_match(body) };
+        this.base.vptr = rt::table!(GROUP_VTABLE);
         this
     }
 
@@ -1916,7 +2104,7 @@ impl Group {
         if budget < 0 {
             return false;
         }
-        ((**((*this).body as *const *const TreeVtable)).is_certainly_anchored_at_start)((*this).body, budget - 1)
+        Tree::dyn_is_certainly_anchored_at_start((*this).body, budget - 1)
     }
 
     #[inline]
@@ -1924,7 +2112,7 @@ impl Group {
         if budget < 0 {
             return false;
         }
-        ((**((*this).body as *const *const TreeVtable)).is_certainly_anchored_at_end)((*this).body, budget - 1)
+        Tree::dyn_is_certainly_anchored_at_end((*this).body, budget - 1)
     }
 
     #[inline]
@@ -1937,7 +2125,7 @@ impl Group {
     pub unsafe fn body(this: *const Self) -> *mut Tree { (*this).body }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> FlagsPropertyHandlerFlags { (*this).flags }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32, i32> { (*this).flags }
 }
 
 #[repr(C)]
@@ -2075,8 +2263,8 @@ impl LookaroundBuilder {
 impl LookaroundType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn type_(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::LOOKBEHIND as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2094,7 +2282,7 @@ impl Lookaround {
         index: i32,
     ) -> Self {
         let mut this = Self { base: Tree::new(), body, is_positive, capture_count, capture_from, type_, index };
-        this.base.vptr = &raw const LOOKAROUND_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(LOOKAROUND_VTABLE);
         this
     }
 
@@ -2232,7 +2420,7 @@ impl BackReference {
             captures: ZoneList::<*mut Capture>::new(1, zone),
             name: std::ptr::null::<ZoneVector<u16>>(),
         };
-        this.base.vptr = &raw const BACK_REFERENCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(BACK_REFERENCE_VTABLE);
         this
     }
 
@@ -2243,7 +2431,7 @@ impl BackReference {
             captures: ZoneList::<*mut Capture>::new(1, zone),
             name: std::ptr::null::<ZoneVector<u16>>(),
         };
-        this.base.vptr = &raw const BACK_REFERENCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(BACK_REFERENCE_VTABLE);
         ZoneList::<*mut Capture>::add_2(&raw mut this.captures, capture, zone);
         this
     }
@@ -2374,7 +2562,7 @@ impl Empty {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Tree::new() };
-        this.base.vptr = &raw const EMPTY_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EMPTY_VTABLE);
         this
     }
 
@@ -2483,85 +2671,85 @@ pub static EMPTY_VTABLE: rt::Const<(rt::VTable<EmptyVtable>,)> = rt::Const::new(
 
 impl Alternative {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_alternative)(visitor, this, data)
+        Visitor::visit_alternative(visitor, this, data)
     }
 }
 
 impl Assertion {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_assertion)(visitor, this, data)
+        Visitor::visit_assertion(visitor, this, data)
     }
 }
 
 impl Atom {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_atom)(visitor, this, data)
+        Visitor::visit_atom(visitor, this, data)
     }
 }
 
 impl BackReference {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_back_reference)(visitor, this, data)
+        Visitor::visit_back_reference(visitor, this, data)
     }
 }
 
 impl Capture {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_capture)(visitor, this, data)
+        Visitor::visit_capture(visitor, this, data)
     }
 }
 
 impl ClassRanges {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_class_ranges)(visitor, this, data)
+        Visitor::visit_class_ranges(visitor, this, data)
     }
 }
 
 impl ClassSetExpression {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_class_set_expression)(visitor, this, data)
+        Visitor::visit_class_set_expression(visitor, this, data)
     }
 }
 
 impl ClassSetOperand {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_class_set_operand)(visitor, this, data)
+        Visitor::visit_class_set_operand(visitor, this, data)
     }
 }
 
 impl Disjunction {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_disjunction)(visitor, this, data)
+        Visitor::visit_disjunction(visitor, this, data)
     }
 }
 
 impl Empty {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_empty)(visitor, this, data)
+        Visitor::visit_empty(visitor, this, data)
     }
 }
 
 impl Group {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_group)(visitor, this, data)
+        Visitor::visit_group(visitor, this, data)
     }
 }
 
 impl Lookaround {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_lookaround)(visitor, this, data)
+        Visitor::visit_lookaround(visitor, this, data)
     }
 }
 
 impl Quantifier {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_quantifier)(visitor, this, data)
+        Visitor::visit_quantifier(visitor, this, data)
     }
 }
 
 impl Text {
     pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(visitor as *const *const VisitorVtable)).visit_text)(visitor, this, data)
+        Visitor::visit_text(visitor, this, data)
     }
 }
 
@@ -2729,7 +2917,7 @@ impl Group {
         }
         {
             let mut t = rt::room!(StackLimiter);
-            ((**((*this).body as *const *const TreeVtable)).capture_registers)((*this).body, {
+            Tree::dyn_capture_registers((*this).body, {
                 StackLimiter::sub(&raw mut t, limiter, 1);
                 &raw mut t
             })
@@ -2746,10 +2934,9 @@ pub unsafe fn list_capture_registers(limiter: *mut StackLimiter, children: *mut 
     while i < ZoneList::<*mut Tree>::length(children) {
         {
             let mut t = rt::room!(StackLimiter);
-            let object = *ZoneList::<*mut Tree>::at(children, i);
             result = Interval::union_(
                 &raw mut result,
-                ((**(object as *const *const TreeVtable)).capture_registers)(object, {
+                Tree::dyn_capture_registers(*ZoneList::<*mut Tree>::at(children, i), {
                     StackLimiter::sub(&raw mut t, limiter, 1);
                     &raw mut t
                 }),
@@ -2783,8 +2970,7 @@ impl Lookaround {
         }
         {
             let mut t = rt::room!(StackLimiter);
-            let object = Self::body(this);
-            ((**(object as *const *const TreeVtable)).capture_registers)(object, {
+            Tree::dyn_capture_registers(Self::body(this), {
                 StackLimiter::sub(&raw mut t, limiter, 1);
                 &raw mut t
             })
@@ -2801,10 +2987,9 @@ impl Capture {
             Interval::with_from(Self::start_register(Self::index(this)), Self::end_register(Self::index(this)));
         {
             let mut t = rt::room!(StackLimiter);
-            let object = Self::body(this);
             Interval::union_(
                 &raw mut self_,
-                ((**(object as *const *const TreeVtable)).capture_registers)(object, {
+                Tree::dyn_capture_registers(Self::body(this), {
                     StackLimiter::sub(&raw mut t, limiter, 1);
                     &raw mut t
                 }),
@@ -2820,8 +3005,7 @@ impl Quantifier {
         }
         {
             let mut t = rt::room!(StackLimiter);
-            let object = Self::body(this);
-            ((**(object as *const *const TreeVtable)).capture_registers)(object, {
+            Tree::dyn_capture_registers(Self::body(this), {
                 StackLimiter::sub(&raw mut t, limiter, 1);
                 &raw mut t
             })
@@ -2848,10 +3032,10 @@ impl Alternative {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Tree>::length(nodes) {
             let node = *ZoneList::<*mut Tree>::at(nodes, i);
-            if ((**(node as *const *const TreeVtable)).is_certainly_anchored_at_start)(node, budget - 1) {
+            if Tree::dyn_is_certainly_anchored_at_start(node, budget - 1) {
                 return true;
             }
-            if ((**(node as *const *const TreeVtable)).max_match)(node) > 0 {
+            if Tree::max_match(node) > 0 {
                 return false;
             }
             i += 1;
@@ -2867,10 +3051,10 @@ impl Alternative {
         let mut i = ZoneList::<*mut Tree>::length(nodes).wrapping_sub(1);
         while i >= 0 {
             let node = *ZoneList::<*mut Tree>::at(nodes, i);
-            if ((**(node as *const *const TreeVtable)).is_certainly_anchored_at_end)(node, budget - 1) {
+            if Tree::dyn_is_certainly_anchored_at_end(node, budget - 1) {
                 return true;
             }
-            if ((**(node as *const *const TreeVtable)).max_match)(node) > 0 {
+            if Tree::max_match(node) > 0 {
                 return false;
             }
             i -= 1;
@@ -2887,8 +3071,7 @@ impl Disjunction {
         let alternatives = Self::alternatives(this);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Tree>::length(alternatives) {
-            let object = *ZoneList::<*mut Tree>::at(alternatives, i);
-            if !((**(object as *const *const TreeVtable)).is_certainly_anchored_at_start)(object, budget - 1) {
+            if !Tree::dyn_is_certainly_anchored_at_start(*ZoneList::<*mut Tree>::at(alternatives, i), budget - 1) {
                 return false;
             }
             i += 1;
@@ -2903,8 +3086,7 @@ impl Disjunction {
         let alternatives = Self::alternatives(this);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Tree>::length(alternatives) {
-            let object = *ZoneList::<*mut Tree>::at(alternatives, i);
-            if !((**(object as *const *const TreeVtable)).is_certainly_anchored_at_end)(object, budget - 1) {
+            if !Tree::dyn_is_certainly_anchored_at_end(*ZoneList::<*mut Tree>::at(alternatives, i), budget - 1) {
                 return false;
             }
             i += 1;
@@ -2918,10 +3100,9 @@ impl Lookaround {
         if budget < 0 {
             return false;
         }
-        Self::is_positive(this) && matches!(Self::type_(this), LookaroundType::LOOKAHEAD) && {
-            let object = Self::body(this);
-            ((**(object as *const *const TreeVtable)).is_certainly_anchored_at_start)(object, budget - 1)
-        }
+        Self::is_positive(this)
+            && matches!(Self::type_(this), LookaroundType::LOOKAHEAD)
+            && Tree::dyn_is_certainly_anchored_at_start(Self::body(this), budget - 1)
     }
 }
 
@@ -2930,38 +3111,30 @@ impl Capture {
         if budget < 0 {
             return false;
         }
-        let object = Self::body(this);
-        ((**(object as *const *const TreeVtable)).is_certainly_anchored_at_start)(object, budget - 1)
+        Tree::dyn_is_certainly_anchored_at_start(Self::body(this), budget - 1)
     }
 
     pub unsafe fn is_certainly_anchored_at_end(this: *mut Self, budget: i32) -> bool {
         if budget < 0 {
             return false;
         }
-        let object = Self::body(this);
-        ((**(object as *const *const TreeVtable)).is_certainly_anchored_at_end)(object, budget - 1)
+        Tree::dyn_is_certainly_anchored_at_end(Self::body(this), budget - 1)
     }
 }
 
 impl Disjunction {
     pub unsafe fn construct(this: *mut Self, alternatives: *mut ZoneList<*mut Tree>) {
         *(this as *mut Tree) = Tree::new();
-        (*this).base.vptr = &raw const DISJUNCTION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISJUNCTION_VTABLE);
         (*this).alternatives = alternatives;
         let first_alternative = *ZoneList::<*mut Tree>::at(alternatives, 0);
-        (*this).min_match = ((**(first_alternative as *const *const TreeVtable)).min_match)(first_alternative);
-        (*this).max_match = ((**(first_alternative as *const *const TreeVtable)).max_match)(first_alternative);
+        (*this).min_match = Tree::min_match(first_alternative);
+        (*this).max_match = Tree::max_match(first_alternative);
         let mut i: i32 = 1;
         while i < ZoneList::<*mut Tree>::length(alternatives) {
             let alternative = *ZoneList::<*mut Tree>::at(alternatives, i);
-            (*this).min_match = *min::<i32>(
-                &raw const (*this).min_match,
-                &((**(alternative as *const *const TreeVtable)).min_match)(alternative),
-            );
-            (*this).max_match = *max::<i32>(
-                &raw const (*this).max_match,
-                &((**(alternative as *const *const TreeVtable)).max_match)(alternative),
-            );
+            (*this).min_match = *min::<i32>(&raw const (*this).min_match, &Tree::min_match(alternative));
+            (*this).max_match = *max::<i32>(&raw const (*this).max_match, &Tree::max_match(alternative));
             i += 1;
         }
     }
@@ -2974,16 +3147,16 @@ pub unsafe fn increase_by(previous: i32, increase: i32) -> i32 {
 impl Alternative {
     pub unsafe fn construct(this: *mut Self, nodes: *mut ZoneList<*mut Tree>) {
         *(this as *mut Tree) = Tree::new();
-        (*this).base.vptr = &raw const ALTERNATIVE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ALTERNATIVE_VTABLE);
         (*this).nodes = nodes;
         (*this).min_match = 0;
         (*this).max_match = 0;
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Tree>::length(nodes) {
             let node = *ZoneList::<*mut Tree>::at(nodes, i);
-            let node_min_match: i32 = ((**(node as *const *const TreeVtable)).min_match)(node);
+            let node_min_match = Tree::min_match(node);
             (*this).min_match = increase_by((*this).min_match, node_min_match);
-            let node_max_match: i32 = ((**(node as *const *const TreeVtable)).max_match)(node);
+            let node_max_match = Tree::max_match(node);
             (*this).max_match = increase_by((*this).max_match, node_max_match);
             i += 1;
         }
@@ -2991,9 +3164,13 @@ impl Alternative {
 }
 
 impl ClassSetOperand {
-    pub unsafe fn construct(this: *mut Self, ranges: *mut ZoneList<CharacterRange>, strings: *mut ZoneMapTree) {
+    pub unsafe fn construct(
+        this: *mut Self,
+        ranges: *mut ZoneList<CharacterRange>,
+        strings: *mut CharacterClassStrings,
+    ) {
         *(this as *mut Tree) = Tree::new();
-        (*this).base.vptr = &raw const CLASS_SET_OPERAND_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CLASS_SET_OPERAND_VTABLE);
         (*this).ranges = ranges;
         (*this).strings = strings;
         (*this).min_match = 0;
@@ -3003,18 +3180,12 @@ impl ClassSetOperand {
             (*this).max_match = 2;
         }
         if Self::has_strings(this) {
-            let mut begin = MapTree::begin(strings as *mut MapTree);
-            let end = MapTree::end(strings as *mut MapTree);
-            while map::ne::<ConstVector<u32>, *mut Tree, __tree_node<ValueTypeTree, PairU32VectorConst>>(begin, end) {
+            let mut begin = MapTree::begin_mut(strings as *mut MapTree);
+            let end = MapTree::end_mut(strings as *mut MapTree);
+            while map::ne::<ConstVector<u32>, *mut Tree, TreeNodeTree>(begin, end) {
                 let string = *__map_iterator::<TreeIteratorTree>::deref(&raw const begin);
-                (*this).min_match = *min::<i32>(
-                    &raw const (*this).min_match,
-                    &((**(string.second as *const *const TreeVtable)).min_match)(string.second),
-                );
-                (*this).max_match = *max::<i32>(
-                    &raw const (*this).max_match,
-                    &((**(string.second as *const *const TreeVtable)).max_match)(string.second),
-                );
+                (*this).min_match = *min::<i32>(&raw const (*this).min_match, &Tree::min_match(string.second));
+                (*this).max_match = *max::<i32>(&raw const (*this).max_match, &Tree::max_match(string.second));
                 __map_iterator::<TreeIteratorTree>::inc(&raw mut begin);
             }
         }
@@ -3030,7 +3201,7 @@ impl ClassSetExpression {
         operands: *mut ZoneList<*mut Tree>,
     ) {
         *(this as *mut Tree) = Tree::new();
-        (*this).base.vptr = &raw const CLASS_SET_EXPRESSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CLASS_SET_EXPRESSION_VTABLE);
         (*this).operation = op;
         (*this).is_negated = is_negated;
         (*this).may_contain_strings = may_contain_strings;
@@ -3042,11 +3213,10 @@ impl ClassSetExpression {
             (*this).max_match = 2;
         } else {
             (*this).max_match = 0;
-            for operand in rt::values(ZoneList::<*mut Tree>::begin(operands), ZoneList::<*mut Tree>::end(operands)) {
-                (*this).max_match = *max::<i32>(
-                    &raw const (*this).max_match,
-                    &((**(operand as *const *const TreeVtable)).max_match)(operand),
-                );
+            for operand in
+                rt::values(ZoneList::<*mut Tree>::begin_mut(operands), ZoneList::<*mut Tree>::end_mut(operands))
+            {
+                (*this).max_match = *max::<i32>(&raw const (*this).max_match, &Tree::max_match(operand));
             }
         }
     }
@@ -3055,7 +3225,7 @@ impl ClassSetExpression {
     /// nothing otherwise).
     pub unsafe fn empty(zone: *mut Zone, is_negated: bool) -> *mut Self {
         let ranges = Zone::make::<ZoneList<CharacterRange>>(zone, ZoneList::<CharacterRange>::new(0, zone));
-        let op = Zone::make_class_set_operand(zone, ranges, std::ptr::null_mut::<ZoneMapTree>());
+        let op = Zone::make_class_set_operand(zone, ranges, std::ptr::null_mut::<CharacterClassStrings>());
         let operands = Zone::make::<ZoneList<*mut Tree>>(zone, ZoneList::<*mut Tree>::new(1, zone));
         ZoneList::<*mut Tree>::add_2(operands, op as *mut Tree, zone);
         Zone::make_class_set_expression(zone, OperationType::Union, is_negated, false, operands)
@@ -3080,16 +3250,16 @@ impl ClassRanges {
         this: *mut Self,
         zone: *mut Zone,
         ranges: *mut ZoneList<CharacterRange>,
-        class_ranges_flags: FlagsFooEnum,
+        class_ranges_flags: Flags<u32, u32, u32>,
     ) {
         *(this as *mut Tree) = Tree::new();
-        (*this).base.vptr = &raw const CLASS_RANGES_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CLASS_RANGES_VTABLE);
         (*this).set = CharacterSet::from_character_range(ranges);
         (*this).class_ranges_flags = class_ranges_flags;
         // Convert the empty set of ranges to the negated everything() range.
         if ZoneList::<CharacterRange>::is_empty(ranges) {
             ZoneList::<CharacterRange>::add(ranges, &CharacterRange::everything(), zone);
-            FlagsFooEnum::bitxor_assign_2(&raw mut (*this).class_ranges_flags, Self::NEGATED);
+            Flags::<u32, u32, u32>::bitxor_assign_2(&raw mut (*this).class_ranges_flags, Self::NEGATED);
         }
         if !Self::is_negated(this) && !Self::is_certainly_two_code_points(this) && Self::no_case_folding_needed(this) {
             // Perhaps we can detect that it is always two code points.
@@ -3101,7 +3271,10 @@ impl ClassRanges {
                 }
             }
             if !found_basic_plane {
-                FlagsFooEnum::bitor_assign(&raw mut (*this).class_ranges_flags, Self::IS_CERTAINLY_TWO_CODE_POINTS);
+                Flags::<u32, u32, u32>::bitor_assign(
+                    &raw mut (*this).class_ranges_flags,
+                    Self::IS_CERTAINLY_TWO_CODE_POINTS,
+                );
             }
         }
     }

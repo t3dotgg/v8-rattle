@@ -11,10 +11,10 @@
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::string::{CharTraitsI8, __str_find, __str_find_with_n, __str_rfind};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::copies::lib::string::__str_rfind_i8;
 
-impl basic_string_view<i8, CharTraitsI8> {
+impl string_view {
     #[inline]
     pub unsafe fn back(self) -> *const i8 {
         rt::check!(

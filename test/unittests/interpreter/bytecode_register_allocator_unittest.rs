@@ -9,39 +9,36 @@ use crate::lib::memory::{
     UniquePtrBytecodeRegisterAllocatorTestRegisterListAllocationsTest,
     UniquePtrBytecodeRegisterAllocatorTestSimpleAllocationsTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{check, check_eq};
 use crate::src::interpreter::bytecode_register_allocator::BytecodeRegisterAllocator;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_bytecode_register_allocator_test;
-use crate::test_::unittests::test_utils::WithZoneMixinTestWithIsolate;
+use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeRegisterAllocatorTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
     pub allocator: BytecodeRegisterAllocator,
 }
 
 impl BytecodeRegisterAllocatorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_REGISTER_ALLOCATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_REGISTER_ALLOCATOR_TEST_VTABLE);
         (*this).allocator = BytecodeRegisterAllocator::new(0);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 
     #[inline]
     pub unsafe fn allocator(this: *mut Self) -> *mut BytecodeRegisterAllocator { &raw mut (*this).allocator }
@@ -215,49 +212,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeRegisterAllocatorTestSimpleAllocationsTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeRegisterAllocatorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleAllocations".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    27,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_register_allocator_test(),
-            SuiteApiResolver::<BytecodeRegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
-                27,
-            ),
-            SuiteApiResolver::<BytecodeRegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
-                27,
-            ),
-            UniquePtrBytecodeRegisterAllocatorTestSimpleAllocationsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeRegisterAllocatorTestSimpleAllocationsTest>>(TestFactoryImplVtable::<BytecodeRegisterAllocatorTestSimpleAllocationsTest>::new_bytecode_register_allocator_test_simple_allocations_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleAllocations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_bytecode_register_allocator_test(), SuiteApiResolver::<BytecodeRegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(), 27), SuiteApiResolver::<BytecodeRegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(), 27), UniquePtrBytecodeRegisterAllocatorTestSimpleAllocationsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeRegisterAllocatorTestSimpleAllocationsTest>, UniquePtrBytecodeRegisterAllocatorTestSimpleAllocationsTest>(TestFactoryImpl::<BytecodeRegisterAllocatorTestSimpleAllocationsTest>::new_bytecode_register_allocator_test_simple_allocations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -265,8 +220,7 @@ impl BytecodeRegisterAllocatorTestSimpleAllocationsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeRegisterAllocatorTest::construct(this as *mut BytecodeRegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_REGISTER_ALLOCATOR_TEST_SIMPLE_ALLOCATIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_REGISTER_ALLOCATOR_TEST_SIMPLE_ALLOCATIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -463,35 +417,20 @@ pub static BYTECODE_REGISTER_ALLOCATOR_TEST_REGISTER_LIST_ALLOCATIONS_TEST_TEST_
 
 pub unsafe fn start_bytecode_register_allocator_test_register_list_allocations_test_test_info() {
     *BYTECODE_REGISTER_ALLOCATOR_TEST_REGISTER_LIST_ALLOCATIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeRegisterAllocatorTestRegisterListAllocationsTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeRegisterAllocatorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RegisterListAllocations".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    56,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                56,
+            ))
+            .0,
             get_type_id_bytecode_register_allocator_test(),
             SuiteApiResolver::<BytecodeRegisterAllocatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
@@ -501,10 +440,16 @@ pub unsafe fn start_bytecode_register_allocator_test_register_list_allocations_t
                 c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                 56,
             ),
-            UniquePtrBytecodeRegisterAllocatorTestRegisterListAllocationsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeRegisterAllocatorTestRegisterListAllocationsTest>>(TestFactoryImplVtable::<BytecodeRegisterAllocatorTestRegisterListAllocationsTest>::new_bytecode_register_allocator_test_register_list_allocations_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeRegisterAllocatorTestRegisterListAllocationsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BytecodeRegisterAllocatorTestRegisterListAllocationsTest>,
+                    UniquePtrBytecodeRegisterAllocatorTestRegisterListAllocationsTest,
+                >(TestFactoryImpl::<
+                    BytecodeRegisterAllocatorTestRegisterListAllocationsTest,
+                >::new_bytecode_register_allocator_test_register_list_allocations_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -514,8 +459,7 @@ impl BytecodeRegisterAllocatorTestRegisterListAllocationsTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeRegisterAllocatorTest::construct(this as *mut BytecodeRegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_REGISTER_ALLOCATOR_TEST_REGISTER_LIST_ALLOCATIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_REGISTER_ALLOCATOR_TEST_REGISTER_LIST_ALLOCATIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -615,35 +559,20 @@ pub static BYTECODE_REGISTER_ALLOCATOR_TEST_GROWABLE_REGISTER_LIST_ALLOCATIONS_T
 
 pub unsafe fn start_bytecode_register_allocator_test_growable_register_list_allocations_test_test_info() {
     *BYTECODE_REGISTER_ALLOCATOR_TEST_GROWABLE_REGISTER_LIST_ALLOCATIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeRegisterAllocatorTestGrowableRegisterListAllocationsTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeRegisterAllocatorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GrowableRegisterListAllocations".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    95,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                95,
+            ))
+            .0,
             get_type_id_bytecode_register_allocator_test(),
             SuiteApiResolver::<BytecodeRegisterAllocatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
@@ -653,16 +582,18 @@ pub unsafe fn start_bytecode_register_allocator_test_growable_register_list_allo
                 c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                 95,
             ),
-            UniquePtrBytecodeRegisterAllocatorTestGrowableRegisterListAllocationsTest::release({
-                *t_4.p() =
+            UniquePtrBytecodeRegisterAllocatorTestGrowableRegisterListAllocationsTest::release(
+                &mut rt::scoped(
                     make_unique::<
-                        TestFactoryImplVtable<BytecodeRegisterAllocatorTestGrowableRegisterListAllocationsTest>,
-                    >(TestFactoryImplVtable::<
+                        TestFactoryImpl<BytecodeRegisterAllocatorTestGrowableRegisterListAllocationsTest>,
+                        UniquePtrBytecodeRegisterAllocatorTestGrowableRegisterListAllocationsTest,
+                    >(TestFactoryImpl::<
                         BytecodeRegisterAllocatorTestGrowableRegisterListAllocationsTest,
                     >::new_bytecode_register_allocator_test_growable_register_list_allocations_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -672,8 +603,7 @@ impl BytecodeRegisterAllocatorTestGrowableRegisterListAllocationsTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeRegisterAllocatorTest::construct(this as *mut BytecodeRegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_REGISTER_ALLOCATOR_TEST_GROWABLE_REGISTER_LIST_ALLOCATIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_REGISTER_ALLOCATOR_TEST_GROWABLE_REGISTER_LIST_ALLOCATIONS_TEST_VTABLE);
     }
 
     #[inline]

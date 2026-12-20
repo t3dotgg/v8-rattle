@@ -5,15 +5,14 @@
 // From src/profiler/profiler-listener.cc, src/profiler/profiler-listener.h
 
 use crate::include::v8_profiler::{CpuProfileDeoptFrame, CpuProfileNode, CpuProfilingNamingMode};
-use crate::lib::algorithm::copy_ptr;
+use crate::lib::algorithm::copy_3;
 use crate::lib::hash_table::ne_hash_const_iterator;
-use crate::lib::memory::{UniquePtrBytecodeOffsetIterator, UniquePtrI8Array, UniquePtrSourcePositionTable};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::memory::{Delete, UniquePtrArray_2, allocator, default_delete, unique_ptr};
+use crate::lib::string_view::string_view;
 use crate::lib::unordered_map::UnorderedMapProfileStackTrace;
 use crate::lib::unordered_set::UnorderedSetCodeEntryEquals;
-use crate::lib::vector::{VectorCodeEntryAndPosition, VectorSourcePositionInfo};
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::lib::vector::{ProfileStackTrace, vector};
+use crate::src::base::flags::Flags;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{ConstVector, vector_of_with_size};
 use crate::src::baseline::bytecode_offset_iterator::BytecodeOffsetIterator;
@@ -64,7 +63,12 @@ pub struct CodeEventObserver {
 
 impl CodeEventObserver {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const CODE_EVENT_OBSERVER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(CODE_EVENT_OBSERVER_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn code_event_handler(this: *mut Self, evt_rec: *const CodeEventsContainer) {
+        ((**(this as *const *const CodeEventObserverVtable)).code_event_handler)(this, evt_rec)
+    }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -105,6 +109,9 @@ pub struct ProfilerListener {
 }
 
 impl ProfilerListener {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ProfilerListenerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn shared_function_info_move_event(this: *mut Self, from: usize, to: usize) {}
 
@@ -137,7 +144,7 @@ impl ProfilerListener {
 
     #[inline(always)]
     pub unsafe fn dispatch_code_event(this: *mut Self, evt_rec: *const CodeEventsContainer) {
-        ((**((*this).observer as *const *const CodeEventObserverVtable)).code_event_handler)((*this).observer, evt_rec);
+        CodeEventObserver::code_event_handler((*this).observer, evt_rec);
     }
 }
 
@@ -150,15 +157,8 @@ pub struct ProfilerListenerVtable {
     pub code_create_event_2: unsafe fn(*mut ProfilerListener, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut ProfilerListener, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut ProfilerListener, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5: unsafe fn(
-        *mut ProfilerListener,
-        u8,
-        *const WasmCode,
-        ConstVector<i8>,
-        basic_string_view<i8, CharTraitsI8>,
-        i32,
-        i32,
-    ),
+    pub code_create_event_5:
+        unsafe fn(*mut ProfilerListener, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut ProfilerListener, usize, usize),
     pub getter_callback_event: unsafe fn(*mut ProfilerListener, usize, usize),
     pub setter_callback_event: unsafe fn(*mut ProfilerListener, usize, usize),
@@ -196,12 +196,12 @@ pub static PROFILER_LISTENER_VTABLE: rt::Const<(
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             code_create_event: |p0, p1, p2, p3| unsafe {
-                ProfilerListener::code_create_event(p0, CodeTag::code_tag(p1), rt::same_bytes(p2), p3)
+                ProfilerListener::code_create_event(p0, CodeTag::from_raw(p1), rt::same_bytes(p2), p3)
             },
             code_create_event_2: |p0, p1, p2, p3| unsafe {
                 ProfilerListener::code_create_event_name(
                     p0,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                 )
@@ -209,7 +209,7 @@ pub static PROFILER_LISTENER_VTABLE: rt::Const<(
             code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
                 ProfilerListener::code_create_event_shared_function_info(
                     p0,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -218,7 +218,7 @@ pub static PROFILER_LISTENER_VTABLE: rt::Const<(
             code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
                 ProfilerListener::code_create_event_shared_function_info_with_line(
                     p0,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -227,7 +227,7 @@ pub static PROFILER_LISTENER_VTABLE: rt::Const<(
                 )
             },
             code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-                ProfilerListener::code_create_event_wasm_code(p0, CodeTag::code_tag(p1), p2, p3, p4, p5, p6)
+                ProfilerListener::code_create_event_wasm_code(p0, CodeTag::from_raw(p1), p2, p3, p4, p5, p6)
             },
             callback_event: |p0, p1, p2| unsafe { ProfilerListener::callback_event(p0, rt::same_bytes(p1), p2) },
             getter_callback_event: |p0, p1, p2| unsafe {
@@ -257,7 +257,7 @@ pub static PROFILER_LISTENER_VTABLE: rt::Const<(
                 ProfilerListener::code_disable_opt_event(p0, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             code_deopt_event: |p0, p1, p2, p3, p4| unsafe {
-                ProfilerListener::code_deopt_event(p0, rt::same_bytes(p1), DeoptimizeKind::deoptimize_kind(p2), p3, p4)
+                ProfilerListener::code_deopt_event(p0, rt::same_bytes(p1), DeoptimizeKind::from_raw(p2), p3, p4)
             },
             code_dependency_change_event: |p0, p1, p2, p3| unsafe {
                 ProfilerListener::code_dependency_change_event(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3)
@@ -286,6 +286,8 @@ pub static PROFILER_LISTENER_VTABLE: rt::Const<(
     },
 ));
 
+rt::forward!(ProfilerListener as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl ProfilerListener {
     pub unsafe fn construct(
         this: *mut Self,
@@ -297,8 +299,8 @@ impl ProfilerListener {
     ) {
         *(this as *mut LogEventListener) = LogEventListener::new();
         (*this).base_listener = WeakCodeRegistryListener::new();
-        (*this).base_log_event_listener.vptr = &raw const PROFILER_LISTENER_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_listener.vptr = &raw const PROFILER_LISTENER_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_log_event_listener.vptr = rt::table!(PROFILER_LISTENER_VTABLE);
+        (*this).base_listener.vptr = rt::table!(PROFILER_LISTENER_VTABLE, 1);
         (*this).isolate = isolate;
         (*this).observer = observer;
         (*this).code_entries = code_entry_storage;
@@ -307,8 +309,8 @@ impl ProfilerListener {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_log_event_listener.vptr = &raw const PROFILER_LISTENER_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_listener.vptr = &raw const PROFILER_LISTENER_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_log_event_listener.vptr = rt::table!(PROFILER_LISTENER_VTABLE);
+        (*this).base_listener.vptr = rt::table!(PROFILER_LISTENER_VTABLE, 1);
         LogEventListener::destroy(this as *mut LogEventListener);
     }
 
@@ -356,7 +358,7 @@ impl ProfilerListener {
         let rec: *mut CodeCreateEventRecord = (*evt_rec).code_create_event_record();
         (*rec).instruction_start = AbstractCode::instruction_start(code.arrow().arrow().arrow());
         {
-            rt::temp!(t, UniquePtrI8Array);
+            rt::temp!(t, UniquePtrArray_2<[i8; 0], *mut i8>);
             let mut t_2: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
             *t.p() = SharedFunctionInfo::debug_name_c_str(shared.arrow().arrow().arrow());
             let a = Self::get_name_str(this, (*t.live()).get());
@@ -379,12 +381,12 @@ pub unsafe fn get_or_insert_cached_entry(
     search_value: *mut CodeEntry,
     storage: *mut CodeEntryStorage,
 ) -> *mut CodeEntry {
-    let it = UnorderedSetCodeEntryEquals::find(entries, &raw const search_value);
-    if ne_hash_const_iterator::<*mut CodeEntry, *mut CodeEntry>(it, UnorderedSetCodeEntryEquals::end(entries)) {
+    let it = UnorderedSetCodeEntryEquals::find_mut(entries, &raw const search_value);
+    if ne_hash_const_iterator::<*mut CodeEntry, *mut CodeEntry>(it, UnorderedSetCodeEntryEquals::end_mut(entries)) {
         CodeEntryStorage::dec_ref(storage, search_value);
         return *it.deref();
     }
-    UnorderedSetCodeEntryEquals::insert_x(entries, &raw const search_value);
+    UnorderedSetCodeEntryEquals::insert_copy(entries, &raw const search_value);
     search_value
 }
 
@@ -401,7 +403,7 @@ impl ProfilerListener {
         rt::local!(evt_rec = CodeEventsContainer::construct(CodeEventRecordType::CodeCreation));
         let rec: *mut CodeCreateEventRecord = (*evt_rec).code_create_event_record();
         (*rec).instruction_start = AbstractCode::instruction_start(abstract_code.arrow().arrow().arrow());
-        rt::scoped!(UniquePtrSourcePositionTable, line_table = UniquePtrSourcePositionTable::new());
+        rt::scoped!(unique_ptr<SourcePositionTable, default_delete<SourcePositionTable>>, line_table = unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::new());
         rt::scoped!(UnorderedMapProfileStackTrace, inline_stacks = UnorderedMapProfileStackTrace::new());
         rt::scoped!(UnorderedSetCodeEntryEquals, cached_inline_entries = UnorderedSetCodeEntryEquals::new());
         let mut is_shared_cross_origin = false;
@@ -412,7 +414,7 @@ impl ProfilerListener {
                 )),
                 (*this).isolate,
             );
-            UniquePtrSourcePositionTable::reset_ptr_6::<Malloced>(
+            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::reset_ptr_3::<Malloced>(
                 &raw mut line_table,
                 rt::new_at(
                     Malloced::operator_new(size_of::<SourcePositionTable>()) as *mut SourcePositionTable,
@@ -429,7 +431,7 @@ impl ProfilerListener {
                 ),
                 (*this).isolate,
             );
-            rt::scoped!(UniquePtrBytecodeOffsetIterator, baseline_iterator = UniquePtrBytecodeOffsetIterator::new());
+            rt::scoped!(unique_ptr<BytecodeOffsetIterator, default_delete<BytecodeOffsetIterator>>, baseline_iterator = unique_ptr::<BytecodeOffsetIterator, default_delete<BytecodeOffsetIterator>>::new());
             if is_baseline {
                 let bytecodes = Handle::<BytecodeArray>::with_object(
                     SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow().arrow(), (*this).isolate),
@@ -439,7 +441,7 @@ impl ProfilerListener {
                     Code::bytecode_offset_table(AbstractCode::get_code(abstract_code.arrow().arrow().arrow()).arrow()),
                     (*this).isolate,
                 );
-                UniquePtrBytecodeOffsetIterator::assign_move_unique_ptr_move(
+                unique_ptr::<BytecodeOffsetIterator, default_delete<BytecodeOffsetIterator>>::assign_move_unique_ptr(
                     &raw mut baseline_iterator,
                     &mut rt::scoped(make_unique_bytecode_offset_iterator(bytecode_offsets, bytecodes)).0,
                 );
@@ -481,20 +483,17 @@ impl ProfilerListener {
                             inlining_id,
                         );
                     } else {
-                        rt::object!(
-                            VectorSourcePositionInfo,
-                            stack = SourcePosition::inlining_stack_code(
-                                &SourcePositionTableIterator::source_position(it),
-                                (*this).isolate,
-                                AbstractCode::get_code(abstract_code.arrow().arrow().arrow())
-                            )
-                        );
+                        rt::object!(vector<SourcePositionInfo, allocator<SourcePositionInfo>>, stack = SourcePosition::inlining_stack_code(&SourcePositionTableIterator::source_position(it), (*this).isolate, AbstractCode::get_code(abstract_code.arrow().arrow().arrow())));
                         // When we have an inlining id and we are doing cross-script inlining,
                         // then the script of the inlined frames may be different to the script
                         // of |shared|.
                         let mut line_and_column = LineAndColumn {
-                            line: (*VectorSourcePositionInfo::front(stack)).line.wrapping_add(1),
-                            column: (*VectorSourcePositionInfo::front(stack)).column.wrapping_add(1),
+                            line: (*vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::front_mut(stack))
+                                .line
+                                .wrapping_add(1),
+                            column: (*vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::front_mut(stack))
+                                .column
+                                .wrapping_add(1),
                         };
                         SourcePositionTable::set_position(
                             line_table.arrow(),
@@ -502,10 +501,10 @@ impl ProfilerListener {
                             line_and_column,
                             inlining_id,
                         );
-                        rt::scoped!(VectorCodeEntryAndPosition, inline_stack = VectorCodeEntryAndPosition::new());
+                        rt::scoped!(ProfileStackTrace, inline_stack = ProfileStackTrace::new());
                         for pos_info in rt::each(
-                            VectorSourcePositionInfo::begin(stack).__i,
-                            VectorSourcePositionInfo::end(stack).__i,
+                            vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::begin_mut(stack).__i,
+                            vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::end_mut(stack).__i,
                         ) {
                             if (*pos_info).position.script_offset() == NO_SOURCE_POSITION {
                                 continue;
@@ -556,7 +555,7 @@ impl ProfilerListener {
                                 line: (*start_pos_info).line.wrapping_add(1),
                                 column: (*start_pos_info).column.wrapping_add(1),
                             };
-                            let inline_entry = CodeEntryStorage::create_bool_ref_str_ref(
+                            let inline_entry = CodeEntryStorage::create_bool_ref_ref(
                                 tag,
                                 a,
                                 resource_name,
@@ -572,16 +571,18 @@ impl ProfilerListener {
                                 inline_entry,
                                 (*this).code_entries,
                             );
-                            VectorCodeEntryAndPosition::push_back_move_move(
+                            ProfileStackTrace::push_back_move(
                                 &raw mut inline_stack,
                                 CodeEntryAndPosition { code_entry: cached_entry, line_and_column },
                             );
                         }
                         UnorderedMapProfileStackTrace::emplace::<
                             *mut i32,
-                            *mut VectorCodeEntryAndPosition,
+                            *mut ProfileStackTrace,
                             *mut i32,
-                            VectorCodeEntryAndPosition,
+                            ProfileStackTrace,
+                            *mut i32,
+                            *mut ProfileStackTrace,
                         >(&raw mut inline_stacks, &raw mut inlining_id, &raw mut inline_stack);
                     }
                     SourcePositionTableIterator::advance(it);
@@ -591,14 +592,8 @@ impl ProfilerListener {
         let a = Self::get_function_name(this, shared.deref());
         let a_2 = Self::get_name(this, Self::infer_script_name(this, script_name.deref(), shared.deref()));
         let a_3 = LineAndColumn { line, column };
-        (*rec).entry = CodeEntryStorage::create_bool_ref_str(
-            tag,
-            a,
-            a_2,
-            a_3,
-            &raw mut line_table,
-            &raw mut is_shared_cross_origin,
-        );
+        (*rec).entry =
+            CodeEntryStorage::create_bool_ref(tag, a, a_2, a_3, &raw mut line_table, &raw mut is_shared_cross_origin);
         if !UnorderedMapProfileStackTrace::empty(&raw const inline_stacks) {
             {
                 rt::temp!(t, UnorderedSetCodeEntryEquals);
@@ -606,7 +601,7 @@ impl ProfilerListener {
                 CodeEntry::set_inline_stacks(
                     (*rec).entry,
                     {
-                        UnorderedSetCodeEntryEquals::construct_move_code_entry(t.p(), &raw mut cached_inline_entries);
+                        UnorderedSetCodeEntryEquals::construct_move(t.p(), &raw mut cached_inline_entries);
                         t.live()
                     },
                     {
@@ -627,7 +622,7 @@ impl ProfilerListener {
         tag: CodeTag,
         code: *const WasmCode,
         name: ConstVector<i8>,
-        source_url: basic_string_view<i8, CharTraitsI8>,
+        source_url: string_view,
         code_offset: i32,
         script_id: i32,
     ) {
@@ -681,7 +676,7 @@ impl ProfilerListener {
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         escaped_source: DirectHandle<String>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
     ) {
         rt::local!(evt_rec = CodeEventsContainer::construct(CodeEventRecordType::CodeCreation));
         let rec: *mut CodeCreateEventRecord = (*evt_rec).code_create_event_record();
@@ -779,7 +774,7 @@ impl ProfilerListener {
         let mut null_terminated = rt::room!(UniqueArray<i8>);
         <UniqueArray<i8>>::make(&raw mut null_terminated, name.size().wrapping_add(1));
         let _null_terminated = rt::guard(&raw mut null_terminated);
-        copy_ptr::<*const i8, i8>(name.begin(), name.end(), <UniqueArray<i8>>::begin(&raw const null_terminated));
+        copy_3::<*const i8, i8>(name.begin(), name.end(), <UniqueArray<i8>>::begin(&raw const null_terminated));
         *<UniqueArray<i8>>::index(&raw const null_terminated, name.size()) = 0;
         Self::get_name_str(this, <UniqueArray<i8>>::begin(&raw const null_terminated))
     }
@@ -856,22 +851,15 @@ impl ProfilerListener {
                         // frame. These don't escape this function, but quickly add up. This
                         // scope limits their lifetime.
                         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-                        rt::object!(
-                            VectorSourcePositionInfo,
-                            stack = SourcePosition::inlining_stack_code(
-                                &raw const last_position,
-                                (*this).isolate,
-                                code.deref()
-                            )
-                        );
-                        let deopt_frames = rt::operator_new(rt::array_size::<CpuProfileDeoptFrame>(
-                            VectorSourcePositionInfo::size(stack),
+                        rt::object!(vector<SourcePositionInfo, allocator<SourcePositionInfo>>, stack = SourcePosition::inlining_stack_code(&raw const last_position, (*this).isolate, code.deref()));
+                        let deopt_frames = rt::operator_new_array(rt::array_size::<CpuProfileDeoptFrame>(
+                            vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::size(stack),
                             0,
                         )) as *mut CpuProfileDeoptFrame;
                         let mut deopt_frame_count: i32 = 0;
                         for pos_info in rt::each(
-                            VectorSourcePositionInfo::begin(stack).__i,
-                            VectorSourcePositionInfo::end(stack).__i,
+                            vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::begin_mut(stack).__i,
+                            vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::end_mut(stack).__i,
                         ) {
                             if (*pos_info).position.script_offset() == NO_SOURCE_POSITION {
                                 continue;

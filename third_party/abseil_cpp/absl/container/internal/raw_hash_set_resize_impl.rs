@@ -17,6 +17,8 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/raw_hash_set_resize_impl.h
 
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::New;
+
 /// Encoding for probed elements used for smaller tables.
 /// Data is encoded into single integer.
 /// Storage format for 4 bytes:
@@ -33,11 +35,11 @@
 /// - 58 bits for h1
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProbedItemImpl32 {
+pub struct ProbedItem4Bytes {
     pub bits: u32,
 }
 
-impl ProbedItemImpl32 {
+impl ProbedItem4Bytes {
     #[inline(always)]
     pub unsafe fn h2(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 7) as u32 }
 
@@ -59,12 +61,12 @@ impl ProbedItemImpl32 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProbedItemImpl122 {
+pub struct ProbedItem16Bytes {
     pub bits_0: u64,
     pub bits_8: u64,
 }
 
-impl ProbedItemImpl122 {
+impl ProbedItem16Bytes {
     #[inline(always)]
     pub unsafe fn h2(&self) -> usize { rt::bits_get(&raw const self.bits_0, 0, 7) as usize }
 
@@ -86,11 +88,11 @@ impl ProbedItemImpl122 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProbedItemImpl64 {
+pub struct ProbedItem8Bytes {
     pub bits: u64,
 }
 
-impl ProbedItemImpl64 {
+impl ProbedItem8Bytes {
     #[inline(always)]
     pub unsafe fn h2(&self) -> usize { rt::bits_get(&raw const self.bits, 0, 7) as usize }
 
@@ -110,7 +112,7 @@ impl ProbedItemImpl64 {
     pub unsafe fn set_h1(&mut self, value: usize) { rt::bits_set(&raw mut self.bits, 35, 29, value as u64) }
 }
 
-impl ProbedItemImpl32 {
+impl ProbedItem4Bytes {
     pub const H2_BITS: u32 = 7;
 
     pub const MAX_OLD_BITS: u32 = ((32 - Self::H2_BITS as usize) / 2) as u32;
@@ -130,7 +132,7 @@ impl ProbedItemImpl32 {
     }
 }
 
-impl ProbedItemImpl64 {
+impl ProbedItem8Bytes {
     pub const H2_BITS: usize = 7;
 
     pub const MAX_OLD_BITS: usize = (64 - Self::H2_BITS) / 2;
@@ -149,7 +151,7 @@ impl ProbedItemImpl64 {
     }
 }
 
-impl ProbedItemImpl122 {
+impl ProbedItem16Bytes {
     #[inline]
     pub unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
         let mut this = Self { bits_0: 0, bits_8: 0 };
@@ -160,33 +162,12 @@ impl ProbedItemImpl122 {
     }
 }
 
-pub trait New: Sized {
-    unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self;
-}
+rt::forward!(ProbedItem4Bytes as New: new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self = Self::new);
+rt::forward!(ProbedItem16Bytes as New: new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self = Self::new);
+rt::forward!(ProbedItem8Bytes as New: new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self = Self::new);
 
-impl New for ProbedItemImpl32 {
-    #[inline(always)]
-    unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
-        ProbedItemImpl32::new(h2_arg, source_offset_arg, h1_arg)
-    }
-}
+const _: () = assert!(size_of::<ProbedItem4Bytes>() == 4);
 
-impl New for ProbedItemImpl122 {
-    #[inline(always)]
-    unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
-        ProbedItemImpl122::new(h2_arg, source_offset_arg, h1_arg)
-    }
-}
+const _: () = assert!(size_of::<ProbedItem8Bytes>() == 8);
 
-impl New for ProbedItemImpl64 {
-    #[inline(always)]
-    unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
-        ProbedItemImpl64::new(h2_arg, source_offset_arg, h1_arg)
-    }
-}
-
-const _: () = assert!(size_of::<ProbedItemImpl32>() == 4);
-
-const _: () = assert!(size_of::<ProbedItemImpl64>() == 8);
-
-const _: () = assert!(size_of::<ProbedItemImpl122>() == 16);
+const _: () = assert!(size_of::<ProbedItem16Bytes>() == 16);

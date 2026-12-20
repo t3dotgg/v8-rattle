@@ -5,7 +5,7 @@
 // From experimental/redline/commands/selftest_checker.h
 
 use crate::imports::{fflush, stdout};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 
 /// Counts and prints the PASS/FAIL lines of `redline selftest`. Shared by the
 /// target checks (selftest_command.cc) and the offline checks
@@ -22,14 +22,14 @@ impl Checker {
     pub unsafe fn new() -> Self { Self { passed: 0, failed: 0 } }
 
     #[inline]
-    pub unsafe fn check(this: *mut Self, name: *const i8, ok: bool, details: *const basic_string<i8>) -> bool {
+    pub unsafe fn check(this: *mut Self, name: *const i8, ok: bool, details: *const string) -> bool {
         rt::printf(
             c"%s  %s%s%s\n".as_ptr(),
             rt::va!(
                 if ok { rt::literal(b"PASS\0") } else { rt::literal(b"FAIL\0") } as *const i8,
                 name,
-                if <basic_string<i8>>::empty(details) { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
-                <basic_string<i8>>::c_str(details)
+                if string::empty(details) { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
+                string::c_str(details)
             ),
         );
         fflush(*stdout.p());
@@ -42,8 +42,8 @@ impl Checker {
     }
 
     #[inline]
-    pub unsafe fn info(this: *mut Self, name: *const i8, details: *const basic_string<i8>) {
-        rt::printf(c"INFO  %s: %s\n".as_ptr(), rt::va!(name, <basic_string<i8>>::c_str(details)));
+    pub unsafe fn info(this: *mut Self, name: *const i8, details: *const string) {
+        rt::printf(c"INFO  %s: %s\n".as_ptr(), rt::va!(name, string::c_str(details)));
         fflush(*stdout.p());
     }
 

@@ -6,7 +6,7 @@
 // From src/strings/string-hasher-inl.h, src/strings/string-hasher.cc, src/strings/string-hasher.h
 
 use crate::lib::optional::optional;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_26, BitFieldU32_2_24, BitFieldU32_2_30};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_26, BitField};
 use crate::src::common::globals::MAX_SAFE_INTEGER_UINT64;
 use crate::src::copies::third_party::rapidhash_v8::rapidhash::{
     rapidhash_convert_to8_bit_hash_reader, rapidhash_plain_hash_reader,
@@ -49,14 +49,14 @@ impl StringHasher {
 
 pub unsafe fn convert_raw_hash_to_usable_hash_u32(raw_hash: u32) -> u32 {
     // Limit to the supported bits.
-    let hash = (raw_hash & BitFieldU32_2_30::MAX) as i32;
+    let hash = (raw_hash & BitField::<u32, 2, 30, u32>::MAX) as i32;
     // Ensure that the hash is ZERO_HASH, if the computed value is 0.
     (if hash == 0 { StringHasher::ZERO_HASH } else { hash }) as u32
 }
 
 pub unsafe fn convert_raw_hash_to_usable_hash_usize(raw_hash: usize) -> u32 {
     // Limit to the supported bits.
-    let hash = (raw_hash & BitFieldU32_2_30::MAX as usize) as i32;
+    let hash = (raw_hash & BitField::<u32, 2, 30, u32>::MAX as usize) as i32;
     // Ensure that the hash is ZERO_HASH, if the computed value is 0.
     (if hash == 0 { StringHasher::ZERO_HASH } else { hash }) as u32
 }
@@ -77,16 +77,6 @@ pub unsafe fn is_only8_bit(chars: *const u16, len: u32) -> bool {
     is_only8_bit_simd(chars, len)
 }
 
-pub trait GetRapidHash: Sized {
-    unsafe fn get_rapid_hash(
-        chars: Self,
-        length: u32,
-        seed: usize,
-        secret: *const usize,
-        out_one_byte_content: *mut bool,
-    ) -> usize;
-}
-
 #[inline(always)]
 pub unsafe fn get_rapid_hash(
     chars: *const u8,
@@ -101,18 +91,7 @@ pub unsafe fn get_rapid_hash(
     rapidhash_plain_hash_reader(chars, length as usize, seed, secret)
 }
 
-impl GetRapidHash for *const u8 {
-    #[inline(always)]
-    unsafe fn get_rapid_hash(
-        chars: Self,
-        length: u32,
-        seed: usize,
-        secret: *const usize,
-        out_one_byte_content: *mut bool,
-    ) -> usize {
-        get_rapid_hash(chars, length, seed, secret, out_one_byte_content)
-    }
-}
+rt::forward!(*const u8 as GetRapidHash: get_rapid_hash(chars: Self, length: u32, seed: usize, secret: *const usize, out_one_byte_content: *mut bool) -> usize = get_rapid_hash);
 
 #[inline(always)]
 pub unsafe fn get_rapid_hash_u16(
@@ -136,17 +115,16 @@ pub unsafe fn get_rapid_hash_u16(
     rapidhash_plain_hash_reader(chars as *const u8, 2u32.wrapping_mul(length) as usize, seed, secret)
 }
 
-impl GetRapidHash for *const u16 {
-    #[inline(always)]
+rt::forward!(*const u16 as GetRapidHash: get_rapid_hash(chars: Self, length: u32, seed: usize, secret: *const usize, out_one_byte_content: *mut bool) -> usize = get_rapid_hash_u16);
+
+pub trait GetRapidHash: Sized {
     unsafe fn get_rapid_hash(
         chars: Self,
         length: u32,
         seed: usize,
         secret: *const usize,
         out_one_byte_content: *mut bool,
-    ) -> usize {
-        get_rapid_hash_u16(chars, length, seed, secret, out_one_byte_content)
-    }
+    ) -> usize;
 }
 
 #[inline(always)]
@@ -192,7 +170,7 @@ impl StringHasher {
         // The hash of a large string is simply computed from the length.
         // Ensure that the max length is small enough to be encoded without losing
         // information.
-        const { assert!(String::MAX_LENGTH <= BitFieldU32_2_30::MAX) };
+        const { assert!(String::MAX_LENGTH <= BitField::<u32, 2, 30, u32>::MAX) };
         let hash = length;
         Name::create_hash_field_value(hash, HashFieldType::Hash)
     }
@@ -209,7 +187,9 @@ impl StringHasher {
 
     #[inline(always)]
     pub unsafe fn decode_array_index_from_hash_field(raw_hash_field: u32) -> u32 {
-        BitFieldU32_2_24::decode_u32_3::<{ BitFieldU32_2_24::MASK_U32 }, { BIT_FIELD_SHIFT_2 }>(raw_hash_field)
+        BitField::<u32, 2, 24, u32>::decode::<{ BitField::<u32, 2, 24, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_2 }>(
+            raw_hash_field,
+        )
     }
 
     /// Calculate the hash value for a string consisting of 1 to
@@ -243,10 +223,6 @@ pub enum IndexParseResult {
     Success,
     NonIndex,
     Overflow,
-}
-
-pub trait TryParseArrayIndex: Sized {
-    unsafe fn try_parse_array_index(chars: Self, length: u32, i: *mut u32, index: *mut usize) -> IndexParseResult;
 }
 
 #[inline(always)]
@@ -331,23 +307,8 @@ pub unsafe fn try_parse_array_index_u16(
     IndexParseResult::Success
 }
 
-impl TryParseArrayIndex for *const u8 {
-    #[inline(always)]
-    unsafe fn try_parse_array_index(chars: Self, length: u32, i: *mut u32, index: *mut usize) -> IndexParseResult {
-        try_parse_array_index_u8(chars, length, i, index)
-    }
-}
-
-impl TryParseArrayIndex for *const u16 {
-    #[inline(always)]
-    unsafe fn try_parse_array_index(chars: Self, length: u32, i: *mut u32, index: *mut usize) -> IndexParseResult {
-        try_parse_array_index_u16(chars, length, i, index)
-    }
-}
-
-pub trait TryParseIntegerIndex: Sized {
-    unsafe fn try_parse_integer_index(chars: Self, length: u32, i: u32, index: usize) -> IndexParseResult;
-}
+rt::forward!(*const u8 as TryParseArrayIndex: try_parse_array_index(chars: Self, length: u32, i: *mut u32, index: *mut usize) -> IndexParseResult = try_parse_array_index_u8);
+rt::forward!(*const u16 as TryParseArrayIndex: try_parse_array_index(chars: Self, length: u32, i: *mut u32, index: *mut usize) -> IndexParseResult = try_parse_array_index_u16);
 
 // The following function wouldn't do anything on 32-bit platforms, because
 // MAX_ARRAY_INDEX_SIZE == MAX_INTEGER_INDEX_SIZE there.
@@ -400,18 +361,15 @@ pub unsafe fn try_parse_integer_index_u16(
     IndexParseResult::Success
 }
 
-impl TryParseIntegerIndex for *const u8 {
-    #[inline(always)]
-    unsafe fn try_parse_integer_index(chars: Self, length: u32, i: u32, index: usize) -> IndexParseResult {
-        try_parse_integer_index_u8(chars, length, i, index)
-    }
+rt::forward!(*const u8 as TryParseIntegerIndex: try_parse_integer_index(chars: Self, length: u32, i: u32, index: usize) -> IndexParseResult = try_parse_integer_index_u8);
+rt::forward!(*const u16 as TryParseIntegerIndex: try_parse_integer_index(chars: Self, length: u32, i: u32, index: usize) -> IndexParseResult = try_parse_integer_index_u16);
+
+pub trait TryParseArrayIndex: Sized {
+    unsafe fn try_parse_array_index(chars: Self, length: u32, i: *mut u32, index: *mut usize) -> IndexParseResult;
 }
 
-impl TryParseIntegerIndex for *const u16 {
-    #[inline(always)]
-    unsafe fn try_parse_integer_index(chars: Self, length: u32, i: u32, index: usize) -> IndexParseResult {
-        try_parse_integer_index_u16(chars, length, i, index)
-    }
+pub trait TryParseIntegerIndex: Sized {
+    unsafe fn try_parse_integer_index(chars: Self, length: u32, i: u32, index: usize) -> IndexParseResult;
 }
 
 impl StringHasher {

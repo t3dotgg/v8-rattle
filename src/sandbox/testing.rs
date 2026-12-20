@@ -14,27 +14,26 @@ use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_platform::PagePermissions;
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_value::Value;
-use crate::lib::atomic::{AtomicBaseBool, MEMORY_ORDER_SEQ_CST, atomic};
+use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl};
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::unordered_map::{UnorderedMapI32String, UnorderedMapInstanceType, UnorderedMapStringUnorderedMap, eq};
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::SI_KERNEL;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
-use crate::lib::x86_64_linux_gnu::sys::ucontext::ucontext_t;
+use crate::lib::x86_64_linux_gnu::sys::ucontext::{REG_ERR, ucontext_t};
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::platform_linux::{MemoryRegion, SignalSafeMapsParser};
 use crate::src::copies::base::logging::{cmp_eq_impl_sandbox_testing_mode, cmp_ne_impl_sandbox_testing_mode};
-use crate::src::objects::string;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
@@ -114,7 +113,7 @@ impl SandboxTesting {
 
 pub static SANDBOX_TESTING_MODE: rt::Global<SandboxTestingMode> = rt::Global::new(SandboxTestingMode::Disabled);
 
-pub unsafe fn throw_type_error(isolate: *mut Isolate, message: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn throw_type_error(isolate: *mut Isolate, message: string_view) {
     Isolate::throw_exception(
         isolate,
         Exception::type_error(
@@ -138,7 +137,7 @@ pub unsafe fn print_to_stderr(output: *const i8) {
 pub unsafe fn get_access_type(context: *mut rt::c_void) -> MemoryAccessType {
     let ctx = context as *mut ucontext_t;
     // See the X86-64 architecture manual for the error code bits.
-    let err = (*ctx).uc_mcontext.gregs[19];
+    let err = (*ctx).uc_mcontext.gregs[REG_ERR as usize];
     if (err & (1i32 << 1) as i64) != 0 {
         return memory_access_type::WRITE;
     }
@@ -218,10 +217,14 @@ pub static G_OLD_HANDLERS: rt::Global<[sigaction; 65]> = rt::Global::zeroed();
 
 pub static SIGNALS_TO_HANDLE: rt::Const<[i32; 5]> = rt::Const::new([6, 5, 7, 4, 11]);
 
-pub static G_IS_SANDBOX_VIOLATION: rt::Global<atomic<bool, AtomicBaseBool>> = rt::Global::zeroed();
+pub static G_IS_SANDBOX_VIOLATION: rt::Global<AtomicBool> = rt::Global::zeroed();
 
 pub unsafe fn report_sandbox_violation() {
-    if AtomicBaseBool::exchange(G_IS_SANDBOX_VIOLATION.p() as *mut AtomicBaseBool, true, MEMORY_ORDER_SEQ_CST) {
+    if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+        G_IS_SANDBOX_VIOLATION.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+        true,
+        MEMORY_ORDER_SEQ_CST,
+    ) {
         return;
     }
     print_to_stderr(c"\n## V8 sandbox violation detected!\n\n".as_ptr());
@@ -256,7 +259,7 @@ pub unsafe fn forward_to_old_handler(signal: i32, info: *mut siginfo_t, context:
         let handler: Option<unsafe fn(i32)> = rt::plain_callback(
             (*(G_OLD_HANDLERS.p() as *mut sigaction).offset(signal as isize)).__sigaction_handler.sa_handler,
         );
-        if !handler.is_none() && rt::fn_address(handler) != 1 {
+        if handler.is_some() && rt::fn_address(handler) != 1 {
             rt::known(handler)(signal);
         } else {
             // In this case we simply return, let the faulting instruction re-trigger
@@ -505,326 +508,199 @@ impl SandboxTesting {
         // it would be nice to somehow automatically generate this map from the
         // object definitions and also support the class inheritance hierarchy.
         if G_KNOWN_INSTANCE_TYPES_GUARD.begin() {
-            LeakyObject::<UnorderedMapInstanceType>::construct_2(G_KNOWN_INSTANCE_TYPES.p());
+            LeakyObject::<UnorderedMapInstanceType>::construct_3(G_KNOWN_INSTANCE_TYPES.p());
             G_KNOWN_INSTANCE_TYPES_GUARD.end();
         }
         let types = LeakyObject::<UnorderedMapInstanceType>::get(G_KNOWN_INSTANCE_TYPES.p());
         let is_initialized = UnorderedMapInstanceType::size(types) != 0;
         if !is_initialized {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"JS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::JS_OBJECT_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"JS_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::JS_FUNCTION_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"JS_BOUND_FUNCTION_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::JS_BOUND_FUNCTION_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"JS_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::JS_ARRAY_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"JS_ARRAY_BUFFER_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::JS_ARRAY_BUFFER_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::HEAP_NUMBER_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::FOREIGN_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"JS_REG_EXP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::JS_REG_EXP_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"JS_TYPED_ARRAY_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::JS_TYPED_ARRAY_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::SEQ_ONE_BYTE_STRING_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::SEQ_TWO_BYTE_STRING_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"JS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::JS_OBJECT_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"JS_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::JS_FUNCTION_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"JS_BOUND_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::JS_BOUND_FUNCTION_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"JS_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::JS_ARRAY_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"JS_ARRAY_BUFFER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::JS_ARRAY_BUFFER_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::HEAP_NUMBER_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::FOREIGN_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"JS_REG_EXP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::JS_REG_EXP_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"JS_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::JS_TYPED_ARRAY_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::SEQ_ONE_BYTE_STRING_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::SEQ_TWO_BYTE_STRING_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(
                     c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) =
-                    instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+                ))
+                .0,
+            ) = instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(
                     c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) =
-                    instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::SLICED_ONE_BYTE_STRING_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"CONS_ONE_BYTE_STRING_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::CONS_ONE_BYTE_STRING_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"THIN_ONE_BYTE_STRING_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::THIN_ONE_BYTE_STRING_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"FREE_SPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::FREE_SPACE_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"SHARED_FUNCTION_INFO_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::SHARED_FUNCTION_INFO_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"SCRIPT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::SCRIPT_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"JS_PROMISE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::JS_PROMISE_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"PROMISE_REACTION".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::PROMISE_REACTION_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"JS_FUNCTION".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::JS_FUNCTION_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"SHARED_FUNCTION_INFO".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::SHARED_FUNCTION_INFO_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"FEEDBACK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::FEEDBACK_CELL_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"FEEDBACK_VECTOR_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::FEEDBACK_VECTOR_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::FIXED_ARRAY_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::FIXED_DOUBLE_ARRAY_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+                ))
+                .0,
+            ) = instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::SLICED_ONE_BYTE_STRING_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"CONS_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::CONS_ONE_BYTE_STRING_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"THIN_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::THIN_ONE_BYTE_STRING_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"FREE_SPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::FREE_SPACE_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"SHARED_FUNCTION_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::SHARED_FUNCTION_INFO_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"SCRIPT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::SCRIPT_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"JS_PROMISE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::JS_PROMISE_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"PROMISE_REACTION".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::PROMISE_REACTION_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"JS_FUNCTION".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::JS_FUNCTION_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"SHARED_FUNCTION_INFO".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::SHARED_FUNCTION_INFO_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"FEEDBACK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::FEEDBACK_CELL_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"FEEDBACK_VECTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::FEEDBACK_VECTOR_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::FIXED_ARRAY_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::FIXED_DOUBLE_ARRAY_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(
                     c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) =
-                    instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE;
-            }
+                ))
+                .0,
+            ) = instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE;
             let mut context_type = instance_types::FIRST_CONTEXT_TYPE;
             while context_type as i32 <= instance_types::LAST_CONTEXT_TYPE as i32 {
                 let instance_type = context_type;
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     to_string(t.p(), instance_type);
                     *UnorderedMapInstanceType::index_move(types, t.live()) = instance_type;
                 }
                 context_type += 1;
             }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::SCOPE_INFO_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::MAP_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"CLASS_BOILERPLATE_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::CLASS_BOILERPLATE_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::WASM_CONTINUATION_OBJECT_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"WASM_FUNC_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::WASM_FUNC_REF_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"WASM_GLOBAL_OBJECT_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::WASM_GLOBAL_OBJECT_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"WASM_INSTANCE_OBJECT_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::WASM_INSTANCE_OBJECT_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"WASM_MEMORY_OBJECT_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::WASM_MEMORY_OBJECT_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"WASM_MODULE_OBJECT_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::WASM_MODULE_OBJECT_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"WASM_RESUME_DATA".as_ptr(), rt::zeroed!(allocator<i8>));
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::WASM_RESUME_DATA_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"WASM_STACK_OBJECT_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::WASM_STACK_OBJECT_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"WASM_TABLE_OBJECT_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::WASM_TABLE_OBJECT_TYPE;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"WASM_TAG_OBJECT_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *UnorderedMapInstanceType::index_move(types, t.live()) = instance_types::WASM_TAG_OBJECT_TYPE;
-            }
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::SCOPE_INFO_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::MAP_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"CLASS_BOILERPLATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::CLASS_BOILERPLATE_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
+            ) = instance_types::WASM_CONTINUATION_OBJECT_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"WASM_FUNC_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::WASM_FUNC_REF_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"WASM_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::WASM_GLOBAL_OBJECT_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"WASM_INSTANCE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::WASM_INSTANCE_OBJECT_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"WASM_MEMORY_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::WASM_MEMORY_OBJECT_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"WASM_MODULE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::WASM_MODULE_OBJECT_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"WASM_RESUME_DATA".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::WASM_RESUME_DATA_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"WASM_STACK_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::WASM_STACK_OBJECT_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"WASM_TABLE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::WASM_TABLE_OBJECT_TYPE;
+            *UnorderedMapInstanceType::index_move(
+                types,
+                &mut rt::scoped(string::with_s(c"WASM_TAG_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = instance_types::WASM_TAG_OBJECT_TYPE;
         }
         types
     }
@@ -845,961 +721,330 @@ impl SandboxTesting {
         // it would be nice to somehow automatically generate this map from the
         // object definitions and also support the class inheritance hierarchy.
         if G_KNOWN_FIELDS_GUARD.begin() {
-            LeakyObject::<UnorderedMapStringUnorderedMap>::construct_2(G_KNOWN_FIELDS.p());
+            LeakyObject::<UnorderedMapStringUnorderedMap>::construct_3(G_KNOWN_FIELDS.p());
             G_KNOWN_FIELDS_GUARD.end();
         }
         let fields = LeakyObject::<UnorderedMapStringUnorderedMap>::get(G_KNOWN_FIELDS.p());
         let is_initialized = UnorderedMapStringUnorderedMap::size(fields) != 0;
         if !is_initialized {
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::MAP_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"instance_type".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(Map, instance_type) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::HEAP_NUMBER_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(HeapNumber, value) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::FIXED_DOUBLE_ARRAY_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(FixedDoubleArray, base.base.length) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::FIXED_DOUBLE_ARRAY_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"data".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = <PrimitiveArrayBase<FixedDoubleArray, f64>>::offset_of_element_at_fixed_double_array(0);
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_FUNCTION_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"dispatch_handle".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(JSFunction, dispatch_handle) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_FUNCTION_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"shared_function_info".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(JSFunction, shared_function_info) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_FUNCTION_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"feedback_cell".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(JSFunction, feedback_cell) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_FUNCTION_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"context".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(JSFunction, context) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_BOUND_FUNCTION_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"bound_arguments".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(JSBoundFunction, bound_arguments) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_ARRAY_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"elements".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(JSObject, elements) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_ARRAY_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(JSArray, length) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_ARRAY_BUFFER_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"extension".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(JSArrayBuffer, extension) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::FOREIGN_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"foreign_address".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(Foreign, foreign_address) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_REG_EXP_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"data".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(JSRegExp, data) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"byte_length".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(JSArrayBufferView, raw_byte_length) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"byte_offset".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(JSArrayBufferView, raw_byte_offset) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"external_pointer".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(JSTypedArray, external_pointer) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"base_pointer".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(JSTypedArray, base_pointer) as i32;
-            }
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::MAP_TYPE),
+                &mut rt::scoped(string::with_s(c"instance_type".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(Map, instance_type) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::HEAP_NUMBER_TYPE),
+                &mut rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(HeapNumber, value) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FIXED_DOUBLE_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(FixedDoubleArray, base.base.length) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FIXED_DOUBLE_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = <PrimitiveArrayBase<FixedDoubleArray, f64>>::offset_of_element_at(0);
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_FUNCTION_TYPE),
+                &mut rt::scoped(string::with_s(c"dispatch_handle".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSFunction, dispatch_handle) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_FUNCTION_TYPE),
+                &mut rt::scoped(string::with_s(c"shared_function_info".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSFunction, shared_function_info) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_FUNCTION_TYPE),
+                &mut rt::scoped(string::with_s(c"feedback_cell".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSFunction, feedback_cell) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_FUNCTION_TYPE),
+                &mut rt::scoped(string::with_s(c"context".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSFunction, context) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_BOUND_FUNCTION_TYPE),
+                &mut rt::scoped(string::with_s(c"bound_arguments".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSBoundFunction, bound_arguments) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"elements".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSObject, elements) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSArray, length) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_ARRAY_BUFFER_TYPE),
+                &mut rt::scoped(string::with_s(c"extension".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSArrayBuffer, extension) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FOREIGN_TYPE),
+                &mut rt::scoped(string::with_s(c"foreign_address".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(Foreign, foreign_address) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_REG_EXP_TYPE),
+                &mut rt::scoped(string::with_s(c"data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSRegExp, data) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"byte_length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSArrayBufferView, raw_byte_length) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"byte_offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSArrayBufferView, raw_byte_offset) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"external_pointer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSTypedArray, external_pointer) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"base_pointer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSTypedArray, base_pointer) as i32;
             {
                 let mut string_type = instance_types::FIRST_STRING_TYPE;
                 while string_type as i32 <= LAST_STRING_TYPE as i32 {
                     let instance_type = string_type;
-                    {
-                        rt::temp!(t, basic_string<i8>);
-                        *UnorderedMapI32String::index_move(
-                            UnorderedMapStringUnorderedMap::index(fields, &raw const instance_type),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p(),
-                                    c"length".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            },
-                        ) = offset_of!(string::String, length) as i32;
-                    }
-                    {
-                        rt::temp!(t, basic_string<i8>);
-                        *UnorderedMapI32String::index_move(
-                            UnorderedMapStringUnorderedMap::index(fields, &raw const instance_type),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p(),
-                                    c"hash".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            },
-                        ) = offset_of!(string::String, base.raw_hash_field) as i32;
-                    }
+                    *UnorderedMapI32String::index(
+                        UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
+                        &mut rt::scoped(string::with_s(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    ) = offset_of!(crate::src::objects::string::String, length) as i32;
+                    *UnorderedMapI32String::index(
+                        UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
+                        &mut rt::scoped(string::with_s(c"hash".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    ) = offset_of!(crate::src::objects::string::String, base.raw_hash_field) as i32;
                     if is_external_string(instance_type) {
-                        {
-                            rt::temp!(t, basic_string<i8>);
-                            *UnorderedMapI32String::index_move(
-                                UnorderedMapStringUnorderedMap::index(fields, &raw const instance_type),
-                                {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t.p(),
-                                        c"resource".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                    t.live()
-                                },
-                            ) = offset_of!(ExternalString, base.resource) as i32;
-                        }
-                        {
-                            rt::temp!(t, basic_string<i8>);
-                            *UnorderedMapI32String::index_move(
-                                UnorderedMapStringUnorderedMap::index(fields, &raw const instance_type),
-                                {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t.p(),
-                                        c"resource_data".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                    t.live()
-                                },
-                            ) = offset_of!(ExternalString, resource_data) as i32;
-                        }
+                        *UnorderedMapI32String::index(
+                            UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
+                            &mut rt::scoped(string::with_s(c"resource".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                        ) = offset_of!(ExternalString, base.resource) as i32;
+                        *UnorderedMapI32String::index(
+                            UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
+                            &mut rt::scoped(string::with_s(c"resource_data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                        ) = offset_of!(ExternalString, resource_data) as i32;
                     }
                     string_type += 1;
                 }
             }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(
-                        fields,
-                        &mut instance_types::SLICED_ONE_BYTE_STRING_TYPE,
-                    ),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"parent".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(SlicedString, parent) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(
-                        fields,
-                        &mut instance_types::SLICED_ONE_BYTE_STRING_TYPE,
-                    ),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"offset".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(SlicedString, offset) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::CONS_ONE_BYTE_STRING_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"first".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(ConsString, first) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::CONS_ONE_BYTE_STRING_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"second".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(ConsString, second) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::THIN_ONE_BYTE_STRING_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"actual".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(ThinString, actual) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SEQ_ONE_BYTE_STRING_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"chars".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = size_of::<SeqOneByteString>() as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(
-                        fields,
-                        &mut instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE,
-                    ),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"chars".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = size_of::<SeqOneByteString>() as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::FREE_SPACE_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"size_in_tagged".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(FreeSpace, size_in_tagged) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::FREE_SPACE_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"next".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(FreeSpace, next) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"trusted_function_data".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(SharedFunctionInfo, trusted_function_data) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(SharedFunctionInfo, length) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"formal_parameter_count".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(SharedFunctionInfo, formal_parameter_count) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"function_data".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(SharedFunctionInfo, untrusted_function_data) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"script".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(SharedFunctionInfo, script) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"unique_id".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(SharedFunctionInfo, unique_id) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SCRIPT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"source".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(Script, source) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SCRIPT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"wasm_managed_native_module".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(Script, eval_from_position) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_PROMISE_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"reactions_or_result".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(JSPromise, reactions_or_result) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::PROMISE_REACTION_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"fulfill_handler".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(PromiseReaction, fulfill_handler) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::PROMISE_REACTION_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"reject_handler".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(PromiseReaction, reject_handler) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::FEEDBACK_CELL_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(FeedbackCell, value) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::FEEDBACK_VECTOR_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(FeedbackVector, length) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::FEEDBACK_VECTOR_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"data".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = FeedbackVector::RAW_FEEDBACK_SLOTS_OFFSET;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::FIXED_ARRAY_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(FixedArray, base.base.length) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::FIXED_ARRAY_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"data".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = FixedArrayBase::HEADER_SIZE as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(
-                        fields,
-                        &mut instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE,
-                    ),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(WeakFixedArray, base.base.length) as i32;
-            }
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SLICED_ONE_BYTE_STRING_TYPE),
+                &mut rt::scoped(string::with_s(c"parent".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(SlicedString, parent) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SLICED_ONE_BYTE_STRING_TYPE),
+                &mut rt::scoped(string::with_s(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(SlicedString, offset) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::CONS_ONE_BYTE_STRING_TYPE),
+                &mut rt::scoped(string::with_s(c"first".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(ConsString, first) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::CONS_ONE_BYTE_STRING_TYPE),
+                &mut rt::scoped(string::with_s(c"second".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(ConsString, second) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::THIN_ONE_BYTE_STRING_TYPE),
+                &mut rt::scoped(string::with_s(c"actual".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(ThinString, actual) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SEQ_ONE_BYTE_STRING_TYPE),
+                &mut rt::scoped(string::with_s(c"chars".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = size_of::<SeqOneByteString>() as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE),
+                &mut rt::scoped(string::with_s(c"chars".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = size_of::<SeqOneByteString>() as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FREE_SPACE_TYPE),
+                &mut rt::scoped(string::with_s(c"size_in_tagged".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(FreeSpace, size_in_tagged) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FREE_SPACE_TYPE),
+                &mut rt::scoped(string::with_s(c"next".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(FreeSpace, next) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
+                &mut rt::scoped(string::with_s(c"trusted_function_data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(SharedFunctionInfo, trusted_function_data) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
+                &mut rt::scoped(string::with_s(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(SharedFunctionInfo, length) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
+                &mut rt::scoped(string::with_s(c"formal_parameter_count".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(SharedFunctionInfo, formal_parameter_count) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
+                &mut rt::scoped(string::with_s(c"function_data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(SharedFunctionInfo, untrusted_function_data) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
+                &mut rt::scoped(string::with_s(c"script".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(SharedFunctionInfo, script) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
+                &mut rt::scoped(string::with_s(c"unique_id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(SharedFunctionInfo, unique_id) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SCRIPT_TYPE),
+                &mut rt::scoped(string::with_s(c"source".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(Script, source) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SCRIPT_TYPE),
+                &mut rt::scoped(string::with_s(c"wasm_managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(Script, eval_from_position) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_PROMISE_TYPE),
+                &mut rt::scoped(string::with_s(c"reactions_or_result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSPromise, reactions_or_result) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::PROMISE_REACTION_TYPE),
+                &mut rt::scoped(string::with_s(c"fulfill_handler".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(PromiseReaction, fulfill_handler) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::PROMISE_REACTION_TYPE),
+                &mut rt::scoped(string::with_s(c"reject_handler".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(PromiseReaction, reject_handler) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FEEDBACK_CELL_TYPE),
+                &mut rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(FeedbackCell, value) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FEEDBACK_VECTOR_TYPE),
+                &mut rt::scoped(string::with_s(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(FeedbackVector, length) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FEEDBACK_VECTOR_TYPE),
+                &mut rt::scoped(string::with_s(c"data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = FeedbackVector::RAW_FEEDBACK_SLOTS_OFFSET;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FIXED_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(FixedArray, base.base.length) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FIXED_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = FixedArrayBase::HEADER_SIZE as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE),
+                &mut rt::scoped(string::with_s(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WeakFixedArray, base.base.length) as i32;
             let mut context_type = instance_types::FIRST_CONTEXT_TYPE;
             while context_type as i32 <= instance_types::LAST_CONTEXT_TYPE as i32 {
                 let instance_type = context_type;
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    *UnorderedMapI32String::index_move(
-                        UnorderedMapStringUnorderedMap::index(fields, &raw const instance_type),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                c"scope_info".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        },
-                    ) = Context::SCOPE_INFO_OFFSET;
-                }
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    *UnorderedMapI32String::index_move(
-                        UnorderedMapStringUnorderedMap::index(fields, &raw const instance_type),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                c"previous".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        },
-                    ) = Context::PREVIOUS_OFFSET;
-                }
+                *UnorderedMapI32String::index(
+                    UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
+                    &mut rt::scoped(string::with_s(c"scope_info".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                ) = Context::SCOPE_INFO_OFFSET;
+                *UnorderedMapI32String::index(
+                    UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
+                    &mut rt::scoped(string::with_s(c"previous".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                ) = Context::PREVIOUS_OFFSET;
                 context_type += 1;
             }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::NATIVE_CONTEXT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"microtask_queue".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = NativeContext::MICROTASK_QUEUE_OFFSET as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SCOPE_INFO_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"flags".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(ScopeInfo, flags) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SCOPE_INFO_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"parameter_count".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(ScopeInfo, parameter_count) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::SCOPE_INFO_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"context_local_count".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(ScopeInfo, context_local_count) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::CLASS_BOILERPLATE_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"instance_properties_template".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(ClassBoilerplate, instance_properties_template) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::JS_SEGMENTS_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"icu_iterator_with_text".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(JSSegments, icu_iterator_with_text) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(
-                        fields,
-                        &mut instance_types::WASM_CONTINUATION_OBJECT_TYPE,
-                    ),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"stack_obj".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(WasmContinuationObject, stack_obj) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_FUNC_REF_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"trusted_internal".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmFuncRef, trusted_internal) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_GLOBAL_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"buffer".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(WasmGlobalObject, buffer) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_GLOBAL_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"raw_type".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(WasmGlobalObject, raw_type) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_INSTANCE_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"module_object".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmInstanceObject, module_object) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_INSTANCE_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"trusted_data".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmInstanceObject, trusted_data) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_MEMORY_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"array_buffer".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmMemoryObject, array_buffer) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_MEMORY_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"instances".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(WasmMemoryObject, instances) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_MEMORY_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"managed_backing_store".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmMemoryObject, managed_backing_store) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_MODULE_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"managed_native_module".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmModuleObject, managed_native_module) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_MODULE_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"script".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(WasmModuleObject, script) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_RESUME_DATA_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"trusted_suspender".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmResumeData, trusted_suspender) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_STACK_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"stack".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(WasmStackObject, stack) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"current_length".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmTableObject, current_length) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"entries".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(WasmTableObject, entries) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"maximum_length".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmTableObject, maximum_length) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"raw_type".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(WasmTableObject, raw_type) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"trusted_data".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmTableObject, trusted_data) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"trusted_dispatch_table".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                ) = offset_of!(WasmTableObject, trusted_dispatch_table) as i32;
-            }
-            {
-                rt::temp!(t, basic_string<i8>);
-                *UnorderedMapI32String::index_move(
-                    UnorderedMapStringUnorderedMap::index_move(fields, &mut instance_types::WASM_TAG_OBJECT_TYPE),
-                    {
-                        <basic_string<i8>>::construct_with_s(t.p(), c"tag".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                ) = offset_of!(WasmTagObject, tag) as i32;
-            }
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::NATIVE_CONTEXT_TYPE),
+                &mut rt::scoped(string::with_s(c"microtask_queue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = NativeContext::MICROTASK_QUEUE_OFFSET as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SCOPE_INFO_TYPE),
+                &mut rt::scoped(string::with_s(c"flags".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(ScopeInfo, flags) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SCOPE_INFO_TYPE),
+                &mut rt::scoped(string::with_s(c"parameter_count".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(ScopeInfo, parameter_count) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SCOPE_INFO_TYPE),
+                &mut rt::scoped(string::with_s(c"context_local_count".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(ScopeInfo, context_local_count) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::CLASS_BOILERPLATE_TYPE),
+                &mut rt::scoped(string::with_s(c"instance_properties_template".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(ClassBoilerplate, instance_properties_template) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_SEGMENTS_TYPE),
+                &mut rt::scoped(string::with_s(c"icu_iterator_with_text".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(JSSegments, icu_iterator_with_text) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_CONTINUATION_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"stack_obj".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmContinuationObject, stack_obj) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_FUNC_REF_TYPE),
+                &mut rt::scoped(string::with_s(c"trusted_internal".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmFuncRef, trusted_internal) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_GLOBAL_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"buffer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmGlobalObject, buffer) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_GLOBAL_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"raw_type".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmGlobalObject, raw_type) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_INSTANCE_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"module_object".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmInstanceObject, module_object) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_INSTANCE_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"trusted_data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmInstanceObject, trusted_data) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_MEMORY_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"array_buffer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmMemoryObject, array_buffer) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_MEMORY_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"instances".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmMemoryObject, instances) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_MEMORY_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"managed_backing_store".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmMemoryObject, managed_backing_store) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_MODULE_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmModuleObject, managed_native_module) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_MODULE_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"script".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmModuleObject, script) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_RESUME_DATA_TYPE),
+                &mut rt::scoped(string::with_s(c"trusted_suspender".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmResumeData, trusted_suspender) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_STACK_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"stack".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmStackObject, stack) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"current_length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmTableObject, current_length) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"entries".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmTableObject, entries) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"maximum_length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmTableObject, maximum_length) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"raw_type".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmTableObject, raw_type) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"trusted_data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmTableObject, trusted_data) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"trusted_dispatch_table".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmTableObject, trusted_dispatch_table) as i32;
+            *UnorderedMapI32String::index(
+                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TAG_OBJECT_TYPE),
+                &mut rt::scoped(string::with_s(c"tag".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) = offset_of!(WasmTagObject, tag) as i32;
         }
         fields
     }
@@ -1817,38 +1062,35 @@ impl SandboxTesting {
     pub unsafe fn get_field_offset(
         isolate_for_errors: *mut Isolate,
         instance_type: InstanceType,
-        field_name: *const basic_string<i8>,
+        field_name: *const string,
     ) -> optional<i32> {
         let all_fields = Self::get_field_offset_map();
-        let fields_it = UnorderedMapStringUnorderedMap::find(all_fields, &raw const instance_type);
-        if eq::<InstanceType, UnorderedMapI32String>(fields_it, UnorderedMapStringUnorderedMap::end(all_fields)) {
-            rt::object!(error = basic_ostringstream::construct());
+        let fields_it = UnorderedMapStringUnorderedMap::find_mut(all_fields, &raw const instance_type);
+        if eq::<InstanceType, UnorderedMapI32String>(fields_it, UnorderedMapStringUnorderedMap::end_mut(all_fields)) {
+            rt::object!(error = ostringstream::construct());
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_str(
-                    print_string(print_str(error as *mut basic_ostream, c"Unknown object type \"".as_ptr()), {
+                    print_string(print_str(error as *mut ostream, c"Unknown object type \"".as_ptr()), {
                         to_string(t.p(), instance_type);
                         t.live()
                     }),
                     c"\". If needed, add it in SandboxTesting::GetFieldOffsetMap".as_ptr(),
                 );
             }
-            throw_type_error(isolate_for_errors, basic_ostringstream::view(error));
+            throw_type_error(isolate_for_errors, ostringstream::view(error));
             return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
         let obj_fields = &raw mut (*fields_it.arrow()).second;
-        let offset_it = UnorderedMapI32String::find(obj_fields, field_name);
-        if eq::<basic_string<i8>, i32>(offset_it, UnorderedMapI32String::end(obj_fields)) {
-            rt::object!(error = basic_ostringstream::construct());
+        let offset_it = UnorderedMapI32String::find_mut(obj_fields, field_name);
+        if eq::<string, i32>(offset_it, UnorderedMapI32String::end_mut(obj_fields)) {
+            rt::object!(error = ostringstream::construct());
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_str(
                     print_string(
                         print_str(
-                            print_string(
-                                print_str(error as *mut basic_ostream, c"Unknown field \"".as_ptr()),
-                                field_name,
-                            ),
+                            print_string(print_str(error as *mut ostream, c"Unknown field \"".as_ptr()), field_name),
                             c"\" of instance type ".as_ptr(),
                         ),
                         {
@@ -1859,7 +1101,7 @@ impl SandboxTesting {
                     c". If needed, add it in SandboxTesting::GetFieldOffsetMap".as_ptr(),
                 );
             }
-            throw_type_error(isolate_for_errors, basic_ostringstream::view(error));
+            throw_type_error(isolate_for_errors, ostringstream::view(error));
             return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
         optional::from_v_ref((*offset_it.arrow()).second)

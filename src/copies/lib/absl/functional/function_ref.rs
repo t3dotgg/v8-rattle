@@ -46,19 +46,18 @@
 //
 // From third_party/abseil-cpp/absl/functional/function_ref.h
 
-use crate::lib::absl::functional::function_ref::{
-    FunctionRef, FunctionRef_10, FunctionRef_11, FunctionRef_14, FunctionRef_19, FunctionRef_20, FunctionRef_3,
-    FunctionRef_4, FunctionRef_6, FunctionRef_7, FunctionRef_8, FunctionRef_9,
-};
+use crate::lib::absl::functional::function_ref::{FunctionRef, FunctionRef_3, FunctionRef_4};
 use crate::lib::absl::functional::internal::function_ref::VoidPtr;
-use crate::lib::utility::in_place_t;
+use crate::lib::string_view::string_view;
+use crate::lib::utility::{IN_PLACE, in_place_t};
 use crate::src::api::api::RetryCustomAllocateClosure;
 use crate::src::codegen::x64::register_x64::Register;
 use crate::src::common::globals::CreateArgumentsType;
-use crate::src::copies::compiler::turboshaft::wasm_wrappers::{
+use crate::src::compiler::turboshaft::wasm_wrappers::{
     WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure,
     WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2,
 };
+use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::WaitUntilCompilationJobsDoneClosure;
 use crate::src::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_allocate_external_backing_store_closure, invoke_object_plain_allocate_raw_slow_path_closure,
     invoke_object_plain_base_page, invoke_object_plain_block_index,
@@ -95,9 +94,20 @@ use crate::src::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_5,
     invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_6,
     invoke_object_plain_build_wasm_stack_entry_wrapper_closure,
-    invoke_object_plain_build_wasm_stack_entry_wrapper_closure_2,
-    invoke_object_plain_collect_garbage_with_retry_closure, invoke_object_plain_cont_bind_closure,
-    invoke_object_plain_erase_if_closure, invoke_object_plain_get_buffer_size_and_alignment_for_closure,
+    invoke_object_plain_build_wasm_stack_entry_wrapper_closure_2, invoke_object_plain_collect_garbage_closure,
+    invoke_object_plain_collect_garbage_for_testing_closure, invoke_object_plain_collect_garbage_with_retry_closure,
+    invoke_object_plain_cont_bind_closure, invoke_object_plain_erase_if_closure,
+    invoke_object_plain_execute_background_thread_while_parked_closure,
+    invoke_object_plain_execute_background_thread_while_parked_closure_2,
+    invoke_object_plain_execute_main_thread_while_parked_closure,
+    invoke_object_plain_execute_main_thread_while_parked_closure_2,
+    invoke_object_plain_execute_main_thread_while_parked_closure_3,
+    invoke_object_plain_execute_main_thread_while_parked_closure_4, invoke_object_plain_execute_while_parked_closure,
+    invoke_object_plain_execute_while_parked_closure_2, invoke_object_plain_execute_while_parked_closure_3,
+    invoke_object_plain_execute_while_parked_closure_4, invoke_object_plain_execute_while_parked_closure_5,
+    invoke_object_plain_execute_while_parked_closure_6, invoke_object_plain_execute_while_parked_closure_7,
+    invoke_object_plain_execute_while_parked_closure_8, invoke_object_plain_finalize_garbage_collection_closure,
+    invoke_object_plain_get_buffer_size_and_alignment_for_closure,
     invoke_object_plain_get_buffer_size_and_alignment_for_closure_2, invoke_object_plain_hash_eq_hash,
     invoke_object_plain_hash_eq_hash_10, invoke_object_plain_hash_eq_hash_100, invoke_object_plain_hash_eq_hash_101,
     invoke_object_plain_hash_eq_hash_102, invoke_object_plain_hash_eq_hash_103, invoke_object_plain_hash_eq_hash_104,
@@ -232,21 +242,22 @@ use crate::src::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_hash_eq_hash_92, invoke_object_plain_hash_eq_hash_93, invoke_object_plain_hash_eq_hash_94,
     invoke_object_plain_hash_eq_hash_95, invoke_object_plain_hash_eq_hash_96, invoke_object_plain_hash_eq_hash_97,
     invoke_object_plain_hash_eq_hash_98, invoke_object_plain_hash_eq_hash_99, invoke_object_plain_i32,
-    invoke_object_plain_iterate_wasm_fx_roots_closure, invoke_object_plain_maglev_graph_builder_closure,
-    invoke_object_plain_maglev_graph_builder_closure_2, invoke_object_plain_memory_address,
+    invoke_object_plain_iterate_pointers_for_testing_closure, invoke_object_plain_iterate_wasm_fx_roots_closure,
+    invoke_object_plain_maglev_graph_builder_closure, invoke_object_plain_maglev_graph_builder_closure_2,
+    invoke_object_plain_mark_reachable_objects_closure, invoke_object_plain_memory_address,
     invoke_object_plain_mutable_page, invoke_object_plain_new_js_dispatch_handle_closure,
     invoke_object_plain_new_js_dispatch_handle_closure_2, invoke_object_plain_new_native_module_closure,
     invoke_object_plain_none, invoke_object_plain_object_field, invoke_object_plain_object_hasher,
     invoke_object_plain_object_hasher_2, invoke_object_plain_object_hasher_3, invoke_object_plain_object_hasher_4,
-    invoke_object_plain_object_hasher_5, invoke_object_plain_object_hasher_6,
-    invoke_object_plain_op_index_hash_hash_key_ref, invoke_object_plain_op_index_pair_hash_hash_key_ref,
-    invoke_object_plain_out_of_line_allocate_impl_closure, invoke_object_plain_out_of_line_allocate_impl_closure_2,
+    invoke_object_plain_object_hasher_5, invoke_object_plain_object_hasher_6, invoke_object_plain_op_index_hash,
+    invoke_object_plain_op_index_pair, invoke_object_plain_out_of_line_allocate_impl_closure,
+    invoke_object_plain_out_of_line_allocate_impl_closure_2, invoke_object_plain_query_objects_closure,
     invoke_object_plain_remove_peeled_body_values_from_backedge_knas_closure, invoke_object_plain_resume_closure,
     invoke_object_plain_resume_handler_closure, invoke_object_plain_retry_custom_allocate_closure,
     invoke_object_plain_skip_until_bit_in_table_closure, invoke_object_plain_skip_until_one_of_masked3_closure,
-    invoke_object_plain_string, invoke_object_plain_string_hash, invoke_object_plain_suspend_closure,
-    invoke_object_plain_suspend_closure_2, invoke_object_plain_switch_closure,
-    invoke_object_plain_try_allocate_and_partially_commit_memory_closure,
+    invoke_object_plain_sleep_in_safepoint_closure, invoke_object_plain_string, invoke_object_plain_string_hash,
+    invoke_object_plain_suspend_closure, invoke_object_plain_suspend_closure_2, invoke_object_plain_switch_closure,
+    invoke_object_plain_take_snapshot_closure, invoke_object_plain_try_allocate_and_partially_commit_memory_closure,
     invoke_object_plain_try_allocate_and_partially_commit_memory_closure_2,
     invoke_object_plain_try_build_element_access_on_string_closure_branch_result,
     invoke_object_plain_try_build_element_access_on_string_closure_reduce_result,
@@ -342,21 +353,42 @@ use crate::src::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_try_with_array_iteration_args_closure_8, invoke_object_plain_u32,
     invoke_object_plain_unpack_resume_returns_closure, invoke_object_plain_usize,
     invoke_object_plain_visit_call_closure, invoke_object_plain_visit_define_keyed_own_property_closure,
-    invoke_object_plain_visit_set_keyed_property_closure, invoke_object_plain_visit_set_private_field_closure,
-    invoke_object_plain_wasm_code_pointer,
+    invoke_object_plain_visit_local_roots_closure, invoke_object_plain_visit_set_keyed_property_closure,
+    invoke_object_plain_visit_set_private_field_closure, invoke_object_plain_wasm_code_pointer,
+    invoke_object_plain_write_snapshot_to_disk_after_gc_closure,
 };
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::HashtableFreeFunctionsAccessEraseIfClosure;
+use crate::src::execution::isolate::DeinitClosure;
+use crate::src::heap::base::stack::IteratePointersForTestingClosure;
+use crate::src::heap::collection_barrier::AwaitCollectionBackgroundClosure;
+use crate::src::heap::cppgc_internal::heap::FinalizeGarbageCollectionClosure;
+use crate::src::heap::cppgc_internal::marker::VisitLocalRootsClosure;
 use crate::src::heap::cppgc_internal::object_allocator::{
     ObjectAllocatorOutOfLineAllocateImplClosure, ObjectAllocatorOutOfLineAllocateImplClosure_2,
 };
+use crate::src::heap::cppgc_js::cpp_heap::CollectGarbageForTestingClosure;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::NewJSDispatchHandleClosure;
-use crate::src::heap::heap::{AllocateExternalBackingStoreClosure, CollectGarbageWithRetryClosure};
+use crate::src::heap::heap::{
+    AllocateExternalBackingStoreClosure, CollectGarbageWithRetryClosure, HeapCollectGarbageClosure,
+    MarkReachableObjectsClosure,
+};
 use crate::src::heap::heap_allocator::AllocateRawSlowPathClosure;
 use crate::src::heap::local_factory::LocalFactory;
+use crate::src::heap::local_heap::{
+    ExecuteBackgroundThreadWhileParkedClosure, ExecuteMainThreadWhileParkedClosure, ExecuteWhileParkedClosure,
+    SleepInSafepointClosure,
+};
+use crate::src::heap::mutable_page::{HashMutablePage, MutablePage};
+use crate::src::heap::parked_scope::{
+    ParkedJoinClosure, ParkedMutexGuardClosure, ParkedMutexGuardIfClosure, ParkedWaitClosure,
+};
+use crate::src::heap::safepoint::{EnterGlobalSafepointScopeClosure, LockMutexClosure};
+use crate::src::interpreter::interpreter::ExecuteJobImplClosure;
+use crate::src::maglev::maglev_concurrent_dispatcher::AwaitCompileJobsClosure;
 use crate::src::maglev::maglev_graph_builder::{
     BuildForOfNextFallbackClosure, BuildForOfNextFallbackClosure_2, BuildForOfNextFallbackClosure_3,
-    BuildGetKeyedPropertyClosure, MaglevGraphBuilder, MaglevGraphBuilderBuildCallKnownJSFunctionClosure,
+    MaglevGraphBuilder, MaglevGraphBuilderBuildCallKnownJSFunctionClosure,
     MaglevGraphBuilderBuildCallKnownJSFunctionClosure_2,
     MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure,
     MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2,
@@ -370,8 +402,7 @@ use crate::src::maglev::maglev_graph_builder::{
     MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3,
     MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure,
     MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2,
-    MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3, MaglevGraphBuilderTryBuildNamedAccessClosure,
-    MaglevGraphBuilderTryBuildNamedAccessClosureFn, MaglevGraphBuilderTryBuildNewConsStringClosure,
+    MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3, MaglevGraphBuilderTryBuildNewConsStringClosure,
     MaglevGraphBuilderTryBuildNewConsStringClosure_2, MaglevGraphBuilderTryBuildNewConsStringClosure_3,
     MaglevGraphBuilderTryBuildNewConsStringClosure_4, MaglevGraphBuilderTryBuildNewConsStringClosure_5,
     MaglevGraphBuilderTryBuildNewConsStringClosure_6, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
@@ -393,46 +424,39 @@ use crate::src::maglev::maglev_graph_builder::{
     MaglevGraphBuilderTryReduceReflectHasClosure_2, MaglevGraphBuilderTryReduceReflectHasClosure_3,
     MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure,
     MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2,
-    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, TryBuildLoadNamedPropertyClosure,
+    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, TryBuildNamedAccessClosure,
     TryReduceArrayIteratorForOfNextClosure, TryReduceArrayIteratorForOfNextClosure_2,
     TryReduceArrayIteratorForOfNextClosure_3, TryReduceCollectionIteratorPrototypeNextClosure,
-    VisitDefineKeyedOwnPropertyClosure, VisitDefineNamedOwnPropertyHelperClosure,
-    VisitGetNamedPropertyFromSuperClosure, VisitGetPrivateFieldClosure, VisitSetKeyedPropertyClosure,
-    VisitSetNamedPropertyClosure, VisitSetPrivateFieldClosure,
+    VisitDefineKeyedOwnPropertyClosure, VisitSetKeyedPropertyClosure, VisitSetPrivateFieldClosure,
 };
-use crate::src::maglev::maglev_graph_optimizer::{
-    MaglevGraphOptimizer, MaglevGraphOptimizerVisitCallClosure, SubgraphMaglevGraphOptimizer,
-};
+use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer, VisitCallClosure};
 use crate::src::maglev::maglev_ir::ValueNode;
 use crate::src::maglev::maglev_loop_peeler::RemovePeeledBodyValuesFromBackedgeKNAsClosure;
 use crate::src::maglev::maglev_reducer::{
-    BranchResult, MaglevReducerBranchBuilder, MaglevReducerBuildFloat64SignClosure,
-    MaglevReducerBuildFloat64SignClosure_2, MaglevReducerBuildFloat64SignClosure_3,
-    MaglevReducerBuildFloat64SignClosure_4, MaglevReducerBuildInt32MaxClosure, MaglevReducerBuildInt32MaxClosure_2,
-    MaglevReducerBuildInt32MinClosure, MaglevReducerBuildInt32MinClosure_2, MaglevReducerBuildInt32SignClosure,
-    MaglevReducerBuildInt32SignClosure_2, MaglevReducerBuildInt32SignClosure_3, MaglevReducerBuildInt32SignClosure_4,
-    MaglevReducerTryReduceArrayPrototypeAtClosure, MaglevReducerTryReduceArrayPrototypeAtClosure_2,
-    MaglevReducerTryReduceArrayPrototypeAtClosure_3, MaglevReducerTryReduceArrayPrototypeAtClosure_4,
-    MaglevReducerTryReduceArrayPrototypeAtClosure_5, MaglevReducerTryReduceArrayPrototypeAtClosure_6,
-    MaglevReducerTryReduceStringPrototypeCharAtClosure, MaglevReducerTryReduceStringPrototypeCharAtClosure_2,
-    MaglevReducerTryReduceStringPrototypeCharCodeAtClosure, MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2,
-    MaglevReducerTryReduceStringPrototypeCodePointAtClosure, MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2,
-    MaglevReducerTryReduceStringPrototypeSliceClosure, MaglevReducerTryReduceStringPrototypeSliceClosure_2,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphBuilder_2,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphBuilder_4,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphOptimizer_2,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphOptimizer_4,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphBuilder_2,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphBuilder_4,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphOptimizer_2,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphOptimizer_3, ReduceResult,
+    BranchBuilder, BranchResult, MaglevReducerBuildFloat64SignClosure, MaglevReducerBuildFloat64SignClosure_2,
+    MaglevReducerBuildFloat64SignClosure_3, MaglevReducerBuildFloat64SignClosure_4, MaglevReducerBuildInt32MaxClosure,
+    MaglevReducerBuildInt32MaxClosure_2, MaglevReducerBuildInt32MinClosure, MaglevReducerBuildInt32MinClosure_2,
+    MaglevReducerBuildInt32SignClosure, MaglevReducerBuildInt32SignClosure_2, MaglevReducerBuildInt32SignClosure_3,
+    MaglevReducerBuildInt32SignClosure_4, MaglevReducerTryReduceArrayPrototypeAtClosure,
+    MaglevReducerTryReduceArrayPrototypeAtClosure_2, MaglevReducerTryReduceArrayPrototypeAtClosure_3,
+    MaglevReducerTryReduceArrayPrototypeAtClosure_4, MaglevReducerTryReduceArrayPrototypeAtClosure_5,
+    MaglevReducerTryReduceArrayPrototypeAtClosure_6, MaglevReducerTryReduceStringPrototypeCharAtClosure,
+    MaglevReducerTryReduceStringPrototypeCharAtClosure_2, MaglevReducerTryReduceStringPrototypeCharCodeAtClosure,
+    MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2, MaglevReducerTryReduceStringPrototypeCodePointAtClosure,
+    MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2, MaglevReducerTryReduceStringPrototypeSliceClosure,
+    MaglevReducerTryReduceStringPrototypeSliceClosure_2, ReduceResult, TryWithArrayIterationArgsClosure,
+    TryWithArrayIterationArgsClosure_2,
 };
 use crate::src::objects::backing_store::{
     BackingStoreTryAllocateAndPartiallyCommitMemoryClosure, BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2,
 };
-use crate::src::regexp::x64::regexp_macro_assembler_x64::{
-    RegExpMacroAssemblerX64SkipUntilBitInTableClosure, SkipUntilOneOfMasked3Closure,
-};
+use crate::src::objects::objects::ObjectHasher;
+use crate::src::objects::tagged::TaggedHeapObject;
+use crate::src::parsing::parser::ParseOnBackgroundClosure;
+use crate::src::profiler::heap_profiler::{QueryObjectsClosure, TakeSnapshotClosure, WriteSnapshotToDiskAfterGCClosure};
+use crate::src::regexp::x64::regexp_macro_assembler_x64::{SkipUntilBitInTableClosure, SkipUntilOneOfMasked3Closure};
+use crate::src::runtime::runtime_test::RuntimeWaitUntilBlockedImplClosure;
+use crate::src::snapshot::snapshot::SerializeDeserializeAndVerifyForTestingClosure;
 use crate::src::wasm::stacks::{GetBufferSizeAndAlignmentForClosure, IterateWasmFXRootsClosure};
 use crate::src::wasm::turboshaft_graph_interface::{
     ContBindClosure, ResumeClosure, ResumeHandlerClosure, TurboshaftGraphBuildingInterfaceSuspendClosure,
@@ -442,11 +466,11 @@ use crate::src::wasm::turboshaft_graph_interface::{
 use crate::src::wasm::value_type::{CanonicalValueType, ValueType};
 use crate::src::wasm::wasm_code_manager::NewNativeModuleClosure;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    HashKeyAbort, HashKeyAllocateElementsArray, HashKeyAllocateOp, HashKeyAllocationBlock, HashKeyArgumentsElements,
-    HashKeyArgumentsLength, HashKeyAssertInt32, HashKeyAssertPeeled, HashKeyAssertRangeFloat64,
-    HashKeyAssertRangeInt32, HashKeyAssumeMap, HashKeyAssumeType, HashKeyAstRawString, HashKeyBasePage,
-    HashKeyBasicBlock, HashKeyBasicBlock_2, HashKeyBigIntBinaryOperation, HashKeyBigIntCompare, HashKeyBigIntNegate,
-    HashKeyBlock, HashKeyBlockIndex, HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64IsHole,
+    HashKey, HashKeyAbort, HashKeyAllocateElementsArray, HashKeyAllocateOp, HashKeyAllocationBlock,
+    HashKeyArgumentsElements, HashKeyArgumentsLength, HashKeyAssertInt32, HashKeyAssertPeeled,
+    HashKeyAssertRangeFloat64, HashKeyAssertRangeInt32, HashKeyAssumeMap, HashKeyAssumeType, HashKeyAstRawString,
+    HashKeyBasePage, HashKeyBasicBlock, HashKeyBasicBlock_2, HashKeyBigIntBinaryOperation, HashKeyBigIntCompare,
+    HashKeyBigIntNegate, HashKeyBlock, HashKeyBlockIndex, HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64IsHole,
     HashKeyBranchIfFloat64IsUndefinedOrHole, HashKeyBranchIfFloat64ToBooleanTrue,
     HashKeyBranchIfHoleyFloat64ToBooleanTrue, HashKeyBranchIfInt32BitwiseAndNonZero, HashKeyBranchIfInt32Compare,
     HashKeyBranchIfInt32ToBooleanTrue, HashKeyBranchIfIntPtrToBooleanTrue, HashKeyBranchIfJSReceiver,
@@ -498,33 +522,33 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyGenericShiftRight, HashKeyGenericShiftRightLogical, HashKeyGenericStrictEqual, HashKeyGenericSubtract,
     HashKeyGetContinuationPreservedEmbedderData, HashKeyGetIterator, HashKeyGetKeyedGeneric,
     HashKeyGetSecondReturnedValue, HashKeyGetTemplateObject, HashKeyHandleNoHeapWritesInterrupt,
-    HashKeyHasInPrototypeChain, HashKeyHeapConstant, HashKeyHeapObject, HashKeyHeapObjectHeader,
-    HashKeyHeapObjectHeader_2, HashKeyHeapObjectHeader_3, HashKeyHoleyFloat64Constant,
-    HashKeyHoleyFloat64IsUndefinedOrHole, HashKeyHoleyFloat64ToTagged, HashKeyI32I32, HashKeyIdentity,
-    HashKeyInitialValue, HashKeyInlinedAllocation, HashKeyInstruction, HashKeyInt32AbsWithOverflow, HashKeyInt32Add,
-    HashKeyInt32AddWithOverflow, HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseNot, HashKeyInt32BitwiseOr,
-    HashKeyInt32BitwiseXor, HashKeyInt32Compare, HashKeyInt32Constant, HashKeyInt32CountLeadingZeros,
-    HashKeyInt32Decrement, HashKeyInt32DecrementWithOverflow, HashKeyInt32Divide, HashKeyInt32DivideWithOverflow,
-    HashKeyInt32Increment, HashKeyInt32IncrementWithOverflow, HashKeyInt32ModulusWithOverflow, HashKeyInt32Multiply,
-    HashKeyInt32MultiplyOverflownBits, HashKeyInt32MultiplyWithOverflow, HashKeyInt32NegateWithOverflow,
-    HashKeyInt32ShiftLeft, HashKeyInt32ShiftRight, HashKeyInt32ShiftRightLogical, HashKeyInt32Subtract,
-    HashKeyInt32SubtractWithOverflow, HashKeyInt32ToBoolean, HashKeyInt32ToNumber, HashKeyInt32ToString,
-    HashKeyInt32ToUint8Clamped, HashKeyIntPtrConstant, HashKeyIntPtrToBoolean, HashKeyIntPtrToNumber, HashKeyIsolate,
-    HashKeyJSObject, HashKeyJump, HashKeyJumpLoop, HashKeyLoadContextSlot, HashKeyLoadContextSlotNoCells,
-    HashKeyLoadDataViewByteLength, HashKeyLoadDataViewDataPointer, HashKeyLoadDictionaryField,
-    HashKeyLoadDoubleConstantTypedArrayElement, HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleTypedArrayElement,
-    HashKeyLoadEnumCacheLength, HashKeyLoadFixedArrayElement, HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFloat64,
-    HashKeyLoadGlobal, HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadInt32, HashKeyLoadInt32DataViewElement,
+    HashKeyHasInPrototypeChain, HashKeyHeapConstant, HashKeyHeapObjectHeader, HashKeyHeapObjectHeader_2,
+    HashKeyHeapObjectHeader_3, HashKeyHoleyFloat64Constant, HashKeyHoleyFloat64IsUndefinedOrHole,
+    HashKeyHoleyFloat64ToTagged, HashKeyI32I32, HashKeyIdentity, HashKeyInitialValue, HashKeyInlinedAllocation,
+    HashKeyInstruction, HashKeyInt32AbsWithOverflow, HashKeyInt32Add, HashKeyInt32AddWithOverflow,
+    HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseNot, HashKeyInt32BitwiseOr, HashKeyInt32BitwiseXor, HashKeyInt32Compare,
+    HashKeyInt32Constant, HashKeyInt32CountLeadingZeros, HashKeyInt32Decrement, HashKeyInt32DecrementWithOverflow,
+    HashKeyInt32Divide, HashKeyInt32DivideWithOverflow, HashKeyInt32Increment, HashKeyInt32IncrementWithOverflow,
+    HashKeyInt32ModulusWithOverflow, HashKeyInt32Multiply, HashKeyInt32MultiplyOverflownBits,
+    HashKeyInt32MultiplyWithOverflow, HashKeyInt32NegateWithOverflow, HashKeyInt32ShiftLeft, HashKeyInt32ShiftRight,
+    HashKeyInt32ShiftRightLogical, HashKeyInt32Subtract, HashKeyInt32SubtractWithOverflow, HashKeyInt32ToBoolean,
+    HashKeyInt32ToNumber, HashKeyInt32ToString, HashKeyInt32ToUint8Clamped, HashKeyIntPtrConstant,
+    HashKeyIntPtrToBoolean, HashKeyIntPtrToNumber, HashKeyIsolate, HashKeyJSObject, HashKeyJump, HashKeyJumpLoop,
+    HashKeyLoadContextSlot, HashKeyLoadContextSlotNoCells, HashKeyLoadDataViewByteLength,
+    HashKeyLoadDataViewDataPointer, HashKeyLoadDictionaryField, HashKeyLoadDoubleConstantTypedArrayElement,
+    HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleTypedArrayElement, HashKeyLoadEnumCacheLength,
+    HashKeyLoadFixedArrayElement, HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFloat64, HashKeyLoadGlobal,
+    HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadInt32, HashKeyLoadInt32DataViewElement,
     HashKeyLoadNamedFromSuperGeneric, HashKeyLoadNamedGeneric, HashKeyLoadSignedIntConstantTypedArrayElement,
     HashKeyLoadSignedIntTypedArrayElement, HashKeyLoadTaggedField, HashKeyLoadTaggedFieldByFieldIndex,
     HashKeyLoadTaggedField_2, HashKeyLoadTypedArrayLength, HashKeyLoadUint32DataViewElement,
     HashKeyLoadUnsignedIntConstantTypedArrayElement, HashKeyLoadUnsignedIntTypedArrayElement, HashKeyLogicalNot,
     HashKeyMajorGCForCompilerTesting, HashKeyMapPrototypeGet, HashKeyMapPrototypeGetInt32Key,
-    HashKeyMaybeGrowFastElements, HashKeyMemoryAddress, HashKeyMigrateMapIfNeeded, HashKeyMutablePage,
-    HashKeyNewConsString, HashKeyNodeBase, HashKeyNone, HashKeyNormalPage, HashKeyNumberToString, HashKeyObjectField,
-    HashKeyObjectIsArray, HashKeyOpIndex, HashKeyOpIndexPair, HashKeyPackNode, HashKeyPhi, HashKeyPhi_2,
-    HashKeyProcessWasmArgument, HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForReturn,
-    HashKeyRegisterInput, HashKeyRestLength, HashKeyRetain, HashKeyReturn, HashKeyReturnedValue, HashKeyRootConstant,
+    HashKeyMaybeGrowFastElements, HashKeyMemoryAddress, HashKeyMigrateMapIfNeeded, HashKeyNewConsString,
+    HashKeyNodeBase, HashKeyNone, HashKeyNormalPage, HashKeyNumberToString, HashKeyObjectField, HashKeyObjectIsArray,
+    HashKeyOpIndex, HashKeyOpIndexPair, HashKeyPackNode, HashKeyPhi, HashKeyPhi_2, HashKeyProcessWasmArgument,
+    HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForReturn, HashKeyRegisterInput,
+    HashKeyRestLength, HashKeyRetain, HashKeyReturn, HashKeyReturnedValue, HashKeyRootConstant,
     HashKeySetContinuationPreservedEmbedderData, HashKeySetKeyedGeneric, HashKeySetNamedGeneric,
     HashKeySetPendingMessage, HashKeySetPrototypeHas, HashKeySmiConstant, HashKeySmiToString,
     HashKeyStoreContextSlotWithWriteBarrier, HashKeyStoreDoubleConstantTypedArrayElement,
@@ -537,10 +561,10 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyStoreSmiContextCell, HashKeyStoreTaggedFieldNoWriteBarrier, HashKeyStoreTaggedFieldWithWriteBarrier,
     HashKeyStoreTrustedPointerFieldWithWriteBarrier, HashKeyStringAt, HashKeyStringConcat, HashKeyStringEqual,
     HashKeyStringIndexOf, HashKeyStringLength, HashKeyStringLocaleCompareIntl, HashKeyStringSlice,
-    HashKeyStringSubstring, HashKeyStringTagged, HashKeyStringV, HashKeyStringView, HashKeySwitch,
-    HashKeyTaggedCountLeadingZeros, HashKeyTaggedEqual, HashKeyTaggedIndexConstant, HashKeyTaggedNotEqual,
-    HashKeyTestInstanceOf, HashKeyTestTypeOf, HashKeyTestUndetectable, HashKeyThrow, HashKeyThrowIfNotCallable,
-    HashKeyThrowIfNotSuperConstructor, HashKeyThrowReferenceErrorIfTdzHole, HashKeyThrowSuperAlreadyCalledIfNotTdzHole,
+    HashKeyStringSubstring, HashKeyStringTagged, HashKeyStringV, HashKeySwitch, HashKeyTaggedCountLeadingZeros,
+    HashKeyTaggedEqual, HashKeyTaggedIndexConstant, HashKeyTaggedNotEqual, HashKeyTestInstanceOf, HashKeyTestTypeOf,
+    HashKeyTestUndetectable, HashKeyThrow, HashKeyThrowIfNotCallable, HashKeyThrowIfNotSuperConstructor,
+    HashKeyThrowReferenceErrorIfTdzHole, HashKeyThrowSuperAlreadyCalledIfNotTdzHole,
     HashKeyThrowSuperNotCalledIfTdzHole, HashKeyToBoolean, HashKeyToBooleanLogicalNot, HashKeyToName,
     HashKeyToNumberOrNumeric, HashKeyToObject, HashKeyToString, HashKeyTransitionAndStoreArrayElement,
     HashKeyTransitionElementsKind, HashKeyTransitionElementsKindOrCheckMap, HashKeyTrap,
@@ -556,6 +580,8 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyUnwrapStringWrapper, HashKeyUpdateJSArrayLength, HashKeyUsize, HashKeyValueNode, HashKeyVirtualObject,
     HashKeyVirtualObject_2, HashKeyWasmCodePointer, HashKeyWeakMapPrototypeGet,
 };
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::StringHash;
+use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::ctrl_t;
 
 impl FunctionRef<unsafe fn(usize) -> bool> {
     /// Internal constructor to supersede the copying constructor
@@ -683,7 +709,7 @@ impl FunctionRef<unsafe fn(usize) -> bool> {
     }
 }
 
-impl FunctionRef_3 {
+impl FunctionRef<unsafe fn(usize, *mut ValueNode) -> bool> {
     #[inline]
     pub unsafe fn new_in_place_t_remove_peeled_body_values_from_backedge_knas_closure(
         p1: in_place_t,
@@ -698,7 +724,7 @@ impl FunctionRef_3 {
     }
 }
 
-impl FunctionRef_4 {
+impl FunctionRef<unsafe fn(usize, usize) -> usize> {
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash(p1: in_place_t, f: *mut HashKeyHeapObjectHeader) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash) };
@@ -3619,23 +3645,25 @@ impl FunctionRef_4 {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_string_hash(p1: in_place_t, f: *mut HashKeyStringView) -> Self {
+    pub unsafe fn new_in_place_t_string_hash(
+        p1: in_place_t,
+        f: *mut HashKey<StringHash, string_view, true, 0>,
+    ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_string_hash) };
         this.ptr.obj = f as *const rt::c_void;
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_i32_hash_hash_key(p1: in_place_t, f: *mut HashKeyI32I32) -> Self {
+    pub unsafe fn new_in_place_t_i32_hash(p1: in_place_t, f: *mut HashKeyI32I32) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_i32) };
         this.ptr.obj = f as *const rt::c_void;
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_op_index_pair_hash_hash_key(p1: in_place_t, f: *mut HashKeyOpIndexPair) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_op_index_pair_hash_hash_key_ref) };
+    pub unsafe fn new_in_place_t_op_index_pair(p1: in_place_t, f: *mut HashKeyOpIndexPair) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_op_index_pair) };
         this.ptr.obj = f as *const rt::c_void;
         this
     }
@@ -3648,7 +3676,7 @@ impl FunctionRef_4 {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_usize_hash_hash_key(p1: in_place_t, f: *mut HashKeyUsize) -> Self {
+    pub unsafe fn new_in_place_t_usize_hash(p1: in_place_t, f: *mut HashKeyUsize) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_usize) };
         this.ptr.obj = f as *const rt::c_void;
         this
@@ -3676,8 +3704,8 @@ impl FunctionRef_4 {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_op_index_hash_hash_key(p1: in_place_t, f: *mut HashKeyOpIndex) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_op_index_hash_hash_key_ref) };
+    pub unsafe fn new_in_place_t_op_index_hash(p1: in_place_t, f: *mut HashKeyOpIndex) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_op_index_hash) };
         this.ptr.obj = f as *const rt::c_void;
         this
     }
@@ -3711,7 +3739,10 @@ impl FunctionRef_4 {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_mutable_page(p1: in_place_t, f: *mut HashKeyMutablePage) -> Self {
+    pub unsafe fn new_in_place_t_mutable_page(
+        p1: in_place_t,
+        f: *mut HashKey<HashMutablePage, *mut MutablePage, false, 8>,
+    ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_mutable_page) };
         this.ptr.obj = f as *const rt::c_void;
         this
@@ -3739,7 +3770,10 @@ impl FunctionRef_4 {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_object_hasher_4(p1: in_place_t, f: *mut HashKeyHeapObject) -> Self {
+    pub unsafe fn new_in_place_t_object_hasher_4(
+        p1: in_place_t,
+        f: *mut HashKey<ObjectHasher, TaggedHeapObject, false, 8>,
+    ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_object_hasher_4) };
         this.ptr.obj = f as *const rt::c_void;
         this
@@ -3760,7 +3794,7 @@ impl FunctionRef_4 {
     }
 }
 
-impl FunctionRef_6 {
+impl FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_reflect_get_closure(
         p1: in_place_t,
@@ -4004,7 +4038,7 @@ impl FunctionRef_6 {
     #[inline]
     pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure<*mut VisitGetNamedPropertyFromSuperClosure>,
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4017,7 +4051,7 @@ impl FunctionRef_6 {
     #[inline]
     pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_2(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure<*mut TryBuildLoadNamedPropertyClosure>,
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4030,7 +4064,7 @@ impl FunctionRef_6 {
     #[inline]
     pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_3(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure<*mut BuildGetKeyedPropertyClosure>,
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4040,14 +4074,29 @@ impl FunctionRef_6 {
         this
     }
 
+    /// Constructs a FunctionRef from any invocable type.
+    #[inline]
+    pub unsafe fn from_try_build_proxy_property_access_closure(
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
+    ) -> Self {
+        Self::new_in_place_t_try_build_proxy_property_access_closure_2(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_proxy_property_access_closure_2(
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
+    ) -> Self {
+        Self::new_in_place_t_try_build_proxy_property_access_closure_3(IN_PLACE, f)
+    }
+
     /// Call the underlying object.
     #[inline]
-    pub unsafe fn call_branch_builder(self, args: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>) -> BranchResult {
-        BranchResult::branch_result(rt::known(self.invoker)(rt::same_bytes(self.ptr), args))
+    pub unsafe fn call_branch_builder(self, args: *mut BranchBuilder<MaglevGraphBuilder>) -> BranchResult {
+        BranchResult::from_raw(rt::known(self.invoker)(rt::same_bytes(self.ptr), args))
     }
 }
 
-impl FunctionRef_7 {
+impl FunctionRef_3 {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_for_each_closure(
         p1: in_place_t,
@@ -4075,9 +4124,9 @@ impl FunctionRef_7 {
     }
 }
 
-impl FunctionRef_8 {
+impl FunctionRef_4 {
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_array_for_each_closure(
+    pub unsafe fn new_in_place_t_try_reduce_array_for_each_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceArrayForEachClosure,
     ) -> Self {
@@ -4090,7 +4139,7 @@ impl FunctionRef_8 {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_array_map_closure(
+    pub unsafe fn new_in_place_t_try_reduce_array_map_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceArrayMapClosure_3,
     ) -> Self {
@@ -4105,7 +4154,7 @@ impl FunctionRef_8 {
 
 impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_reflect_get_closure(
+    pub unsafe fn new_in_place_t_try_reduce_reflect_get_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceReflectGetClosure_2,
     ) -> Self {
@@ -4118,7 +4167,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_reflect_get_closure_2(
+    pub unsafe fn new_in_place_t_try_reduce_reflect_get_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceReflectGetClosure_3,
     ) -> Self {
@@ -4131,7 +4180,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_reflect_has_closure(
+    pub unsafe fn new_in_place_t_try_reduce_reflect_has_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceReflectHasClosure_2,
     ) -> Self {
@@ -4144,7 +4193,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_reflect_has_closure_2(
+    pub unsafe fn new_in_place_t_try_reduce_reflect_has_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceReflectHasClosure_3,
     ) -> Self {
@@ -4157,7 +4206,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_check_internalized_string_value_or_by_reference_closure(
+    pub unsafe fn new_in_place_t_build_check_internalized_string_value_or_by_reference_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure,
     ) -> Self {
@@ -4172,7 +4221,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_check_internalized_string_value_or_by_reference_closure_2(
+    pub unsafe fn new_in_place_t_build_check_internalized_string_value_or_by_reference_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_3,
     ) -> Self {
@@ -4187,7 +4236,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_function_prototype_apply_call_with_receiver_closure(
+    pub unsafe fn new_in_place_t_try_reduce_function_prototype_apply_call_with_receiver_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure,
     ) -> Self {
@@ -4202,7 +4251,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_function_prototype_apply_call_with_receiver_closure_2(
+    pub unsafe fn new_in_place_t_try_reduce_function_prototype_apply_call_with_receiver_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_2,
     ) -> Self {
@@ -4217,7 +4266,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_construct_array_constructor_closure(
+    pub unsafe fn new_in_place_t_try_reduce_construct_array_constructor_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_2,
     ) -> Self {
@@ -4230,7 +4279,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_construct_array_constructor_closure_2(
+    pub unsafe fn new_in_place_t_try_reduce_construct_array_constructor_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_3,
     ) -> Self {
@@ -4243,7 +4292,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_2(
+    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_5(
         p1: in_place_t,
         f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<
             { CreateArgumentsType::UnmappedArguments as u8 },
@@ -4258,7 +4307,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_3(
+    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_6(
         p1: in_place_t,
         f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::RestParameter as u8 }>,
     ) -> Self {
@@ -4271,7 +4320,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure(
+    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_4(
         p1: in_place_t,
         f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<
             { CreateArgumentsType::MappedArguments as u8 },
@@ -4286,7 +4335,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_4(
+    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_7(
         p1: in_place_t,
         f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<
             { CreateArgumentsType::MappedArguments as u8 },
@@ -4301,7 +4350,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_6(
+    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_9(
         p1: in_place_t,
         f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::RestParameter as u8 }>,
     ) -> Self {
@@ -4314,7 +4363,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_5(
+    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_8(
         p1: in_place_t,
         f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<
             { CreateArgumentsType::UnmappedArguments as u8 },
@@ -4329,7 +4378,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure(
+    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_3,
     ) -> Self {
@@ -4342,7 +4391,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_2(
+    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_4(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceGetIteratorClosure,
     ) -> Self {
@@ -4355,7 +4404,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_3(
+    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_5(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_4,
     ) -> Self {
@@ -4368,7 +4417,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_4(
+    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_6(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_2,
     ) -> Self {
@@ -4381,7 +4430,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_array_iterator_for_of_next_closure_2(
+    pub unsafe fn new_in_place_t_try_reduce_array_iterator_for_of_next_closure_3(
         p1: in_place_t,
         f: *const TryReduceArrayIteratorForOfNextClosure_3,
     ) -> Self {
@@ -4394,7 +4443,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_array_iterator_for_of_next_closure(
+    pub unsafe fn new_in_place_t_try_reduce_array_iterator_for_of_next_closure_2(
         p1: in_place_t,
         f: *const TryReduceArrayIteratorForOfNextClosure,
     ) -> Self {
@@ -4407,7 +4456,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_for_of_next_fallback_closure_2(
+    pub unsafe fn new_in_place_t_build_for_of_next_fallback_closure_3(
         p1: in_place_t,
         f: *const BuildForOfNextFallbackClosure,
     ) -> Self {
@@ -4420,7 +4469,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_for_of_next_fallback_closure(
+    pub unsafe fn new_in_place_t_build_for_of_next_fallback_closure_2(
         p1: in_place_t,
         f: *const BuildForOfNextFallbackClosure_3,
     ) -> Self {
@@ -4433,7 +4482,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure(
+    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryBuildNewConsStringClosure,
     ) -> Self {
@@ -4446,7 +4495,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_2(
+    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_4(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_5,
     ) -> Self {
@@ -4459,7 +4508,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_3(
+    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_5(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_2,
     ) -> Self {
@@ -4472,7 +4521,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_4(
+    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_6(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_3,
     ) -> Self {
@@ -4485,7 +4534,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_type_of_closure(
+    pub unsafe fn new_in_place_t_try_reduce_type_of_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2,
     ) -> Self {
@@ -4498,7 +4547,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_type_of_closure_2(
+    pub unsafe fn new_in_place_t_try_reduce_type_of_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3,
     ) -> Self {
@@ -4513,7 +4562,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_build_named_access_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNamedAccessClosureFn,
+        f: *const TryBuildNamedAccessClosure,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_6) };
@@ -4524,7 +4573,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_build_named_access_closure_2(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNamedAccessClosure<*mut VisitGetPrivateFieldClosure>,
+        f: *const TryBuildNamedAccessClosure,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure) };
@@ -4535,7 +4584,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_build_named_access_closure_3(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNamedAccessClosure<*mut VisitSetNamedPropertyClosure>,
+        f: *const TryBuildNamedAccessClosure,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_3) };
@@ -4546,7 +4595,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_build_named_access_closure_6(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNamedAccessClosure<*mut TryBuildLoadNamedPropertyClosure>,
+        f: *const TryBuildNamedAccessClosure,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_4) };
@@ -4557,7 +4606,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_build_named_access_closure_5(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNamedAccessClosure<*mut VisitDefineNamedOwnPropertyHelperClosure>,
+        f: *const TryBuildNamedAccessClosure,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_2) };
@@ -4568,7 +4617,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_build_named_access_closure_7(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNamedAccessClosure<*mut BuildGetKeyedPropertyClosure>,
+        f: *const TryBuildNamedAccessClosure,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_5) };
@@ -4579,7 +4628,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_build_named_access_closure_4(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNamedAccessClosure<*mut VisitGetNamedPropertyFromSuperClosure>,
+        f: *const TryBuildNamedAccessClosure,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_7) };
@@ -4588,7 +4637,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_element_access_on_string_closure(
+    pub unsafe fn new_in_place_t_try_build_element_access_on_string_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure_2,
     ) -> Self {
@@ -4601,7 +4650,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_element_access_on_string_closure_2(
+    pub unsafe fn new_in_place_t_try_build_element_access_on_string_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure,
     ) -> Self {
@@ -4614,7 +4663,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_element_access_on_typed_array_closure(
+    pub unsafe fn new_in_place_t_try_build_element_access_on_typed_array_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2,
     ) -> Self {
@@ -4627,7 +4676,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_element_access_on_typed_array_closure_2(
+    pub unsafe fn new_in_place_t_try_build_element_access_on_typed_array_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure,
     ) -> Self {
@@ -4640,7 +4689,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_element_load_on_js_array_or_js_object_closure(
+    pub unsafe fn new_in_place_t_build_element_load_on_js_array_or_js_object_closure_2(
         p1: in_place_t,
         f: *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_2,
     ) -> Self {
@@ -4653,7 +4702,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_element_load_on_js_array_or_js_object_closure_2(
+    pub unsafe fn new_in_place_t_build_element_load_on_js_array_or_js_object_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure,
     ) -> Self {
@@ -4666,9 +4715,9 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_2(
+    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_5(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2<*mut TryBuildLoadNamedPropertyClosure>,
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4679,9 +4728,9 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure(
+    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_4(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2<*mut VisitGetNamedPropertyFromSuperClosure>,
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4692,9 +4741,9 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_3(
+    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_6(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2<*mut BuildGetKeyedPropertyClosure>,
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4705,9 +4754,9 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_4(
+    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_7(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3<*mut VisitGetNamedPropertyFromSuperClosure>,
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4718,9 +4767,9 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_6(
+    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_9(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3<*mut BuildGetKeyedPropertyClosure>,
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4731,9 +4780,9 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_5(
+    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_8(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3<*mut TryBuildLoadNamedPropertyClosure>,
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4781,7 +4830,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure(
         p1: in_place_t,
-        f: *const MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphBuilder_2,
+        f: *const TryWithArrayIterationArgsClosure<MaglevGraphBuilder>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4794,7 +4843,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_3(
         p1: in_place_t,
-        f: *const MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphBuilder_2,
+        f: *const TryWithArrayIterationArgsClosure<MaglevGraphBuilder>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4807,7 +4856,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_8(
         p1: in_place_t,
-        f: *const MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphOptimizer_2,
+        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4820,7 +4869,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_6(
         p1: in_place_t,
-        f: *const MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphOptimizer_2,
+        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4833,7 +4882,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_5(
         p1: in_place_t,
-        f: *const MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphOptimizer_3,
+        f: *const TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_with_array_iteration_args_closure) };
@@ -4844,7 +4893,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_7(
         p1: in_place_t,
-        f: *const MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphOptimizer_4,
+        f: *const TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4857,7 +4906,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_4(
         p1: in_place_t,
-        f: *const MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphBuilder_4,
+        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4870,7 +4919,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphBuilder_4,
+        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4883,7 +4932,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_3(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure) };
@@ -4894,7 +4943,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4907,7 +4956,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_4(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4920,7 +4969,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4933,7 +4982,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_5(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4946,7 +4995,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_6(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4959,7 +5008,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_8(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4972,7 +5021,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_7(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4985,7 +5034,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_10(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -4998,7 +5047,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_9(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -5011,7 +5060,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_12(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -5024,7 +5073,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_11(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>,
+        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
@@ -5531,9 +5580,95 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
         this.ptr.obj = f as *const rt::c_void;
         this
     }
+
+    #[inline]
+    pub unsafe fn from_try_build_named_access_closure(f: *const TryBuildNamedAccessClosure) -> Self {
+        Self::new_in_place_t_try_build_named_access_closure_2(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_named_access_closure_2(f: *const TryBuildNamedAccessClosure) -> Self {
+        Self::new_in_place_t_try_build_named_access_closure_3(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_named_access_closure_5(f: *const TryBuildNamedAccessClosure) -> Self {
+        Self::new_in_place_t_try_build_named_access_closure_6(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_named_access_closure_4(f: *const TryBuildNamedAccessClosure) -> Self {
+        Self::new_in_place_t_try_build_named_access_closure_5(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_named_access_closure_6(f: *const TryBuildNamedAccessClosure) -> Self {
+        Self::new_in_place_t_try_build_named_access_closure_7(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_named_access_closure_3(f: *const TryBuildNamedAccessClosure) -> Self {
+        Self::new_in_place_t_try_build_named_access_closure_4(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_proxy_property_access_closure_3(
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
+    ) -> Self {
+        Self::new_in_place_t_try_build_proxy_property_access_closure_4(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_proxy_property_access_closure_4(
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
+    ) -> Self {
+        Self::new_in_place_t_try_build_proxy_property_access_closure_6(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_proxy_property_access_closure_6(
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
+    ) -> Self {
+        Self::new_in_place_t_try_build_proxy_property_access_closure_9(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_proxy_property_access_closure_5(
+        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
+    ) -> Self {
+        Self::new_in_place_t_try_build_proxy_property_access_closure_8(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_with_array_iteration_args_closure_2(
+        f: *const TryWithArrayIterationArgsClosure<MaglevGraphBuilder>,
+    ) -> Self {
+        Self::new_in_place_t_try_with_array_iteration_args_closure_3(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_with_array_iteration_args_closure_3(
+        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>,
+    ) -> Self {
+        Self::new_in_place_t_try_with_array_iteration_args_closure_6(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_with_array_iteration_args_closure_4(
+        f: *const TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+    ) -> Self {
+        Self::new_in_place_t_try_with_array_iteration_args_closure_7(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_with_array_iteration_args_closure(
+        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>,
+    ) -> Self {
+        Self::new_in_place_t_try_with_array_iteration_args_closure_2(IN_PLACE, f)
+    }
 }
 
-impl FunctionRef_9 {
+impl FunctionRef<unsafe fn(usize, i32) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_build_call_known_js_function_closure(
         p1: in_place_t,
@@ -5557,19 +5692,16 @@ impl FunctionRef_9 {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_visit_call_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphOptimizerVisitCallClosure,
-    ) -> Self {
+    pub unsafe fn new_in_place_t_visit_call_closure(p1: in_place_t, f: *const VisitCallClosure) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_visit_call_closure) };
         this.ptr.obj = f as *const rt::c_void;
         this
     }
 }
 
-impl FunctionRef_10 {
+impl FunctionRef<unsafe fn(usize, *mut ValueNode) -> ReduceResult> {
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_array_map_closure(
+    pub unsafe fn new_in_place_t_try_reduce_array_map_closure_3(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceArrayMapClosure,
     ) -> Self {
@@ -5582,9 +5714,9 @@ impl FunctionRef_10 {
     }
 }
 
-impl FunctionRef_11 {
+impl FunctionRef<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResult> {
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_array_map_closure(
+    pub unsafe fn new_in_place_t_try_reduce_array_map_closure_4(
         p1: in_place_t,
         f: *const MaglevGraphBuilderTryReduceArrayMapClosure_2,
     ) -> Self {
@@ -5615,7 +5747,270 @@ impl FunctionRef_11 {
     }
 }
 
-impl FunctionRef_14 {
+impl FunctionRef<unsafe fn(usize)> {
+    #[inline]
+    pub unsafe fn new_in_place_t_iterate_pointers_for_testing_closure(
+        p1: in_place_t,
+        f: *mut IteratePointersForTestingClosure,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_iterate_pointers_for_testing_closure) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_finalize_garbage_collection_closure(
+        p1: in_place_t,
+        f: *mut FinalizeGarbageCollectionClosure,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_finalize_garbage_collection_closure) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_local_roots_closure(p1: in_place_t, f: *mut VisitLocalRootsClosure) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_visit_local_roots_closure) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_collect_garbage_for_testing_closure(
+        p1: in_place_t,
+        f: *mut CollectGarbageForTestingClosure,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_collect_garbage_for_testing_closure) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_collect_garbage_closure(p1: in_place_t, f: *mut HeapCollectGarbageClosure) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_collect_garbage_closure) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_mark_reachable_objects_closure(
+        p1: in_place_t,
+        f: *mut MarkReachableObjectsClosure,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_mark_reachable_objects_closure) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_background_thread_while_parked_closure_2(
+        p1: in_place_t,
+        f: *mut ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_execute_background_thread_while_parked_closure_2),
+        };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_background_thread_while_parked_closure(
+        p1: in_place_t,
+        f: *mut ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_execute_background_thread_while_parked_closure),
+        };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_3(
+        p1: in_place_t,
+        f: *mut ExecuteWhileParkedClosure<LockMutexClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_6) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_7(
+        p1: in_place_t,
+        f: *mut ExecuteWhileParkedClosure<ParkedJoinClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_4) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_6(
+        p1: in_place_t,
+        f: *mut ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_5) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_12(
+        p1: in_place_t,
+        f: *mut ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_7) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_9(
+        p1: in_place_t,
+        f: *mut ExecuteWhileParkedClosure<ParkedWaitClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_2) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_10(
+        p1: in_place_t,
+        f: *mut ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_5(
+        p1: in_place_t,
+        f: *mut ExecuteWhileParkedClosure<ParkedMutexGuardClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_3) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_13(
+        p1: in_place_t,
+        f: *mut ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_8) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_2(
+        p1: in_place_t,
+        f: *mut ExecuteMainThreadWhileParkedClosure<DeinitClosure>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure),
+        };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_8(
+        p1: in_place_t,
+        f: *mut ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_3),
+        };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_22(
+        p1: in_place_t,
+        f: *mut ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_4),
+        };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_3(
+        p1: in_place_t,
+        f: *mut ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_2),
+        };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_sleep_in_safepoint_closure(p1: in_place_t, f: *mut SleepInSafepointClosure) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_sleep_in_safepoint_closure) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_take_snapshot_closure(p1: in_place_t, f: *mut TakeSnapshotClosure) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_take_snapshot_closure) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_write_snapshot_to_disk_after_gc_closure(
+        p1: in_place_t,
+        f: *mut WriteSnapshotToDiskAfterGCClosure,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_write_snapshot_to_disk_after_gc_closure),
+        };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_query_objects_closure(p1: in_place_t, f: *mut QueryObjectsClosure) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_query_objects_closure) };
+        this.ptr.obj = f as *const rt::c_void;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn call_fn(self) { rt::known(self.invoker)(rt::same_bytes(self.ptr)); }
+}
+
+impl FunctionRef<unsafe fn(usize, *const ctrl_t, *mut rt::c_void)> {
     #[inline]
     pub unsafe fn new_in_place_t_erase_if_closure(
         p1: in_place_t,
@@ -5627,7 +6022,7 @@ impl FunctionRef_14 {
     }
 }
 
-impl FunctionRef_19 {
+impl FunctionRef<unsafe fn(usize, usize, i32)> {
     #[inline]
     pub unsafe fn new_in_place_t_build_wasm_stack_entry_wrapper_closure(
         p1: in_place_t,
@@ -5752,7 +6147,7 @@ impl FunctionRef_19 {
     }
 }
 
-impl FunctionRef_20 {
+impl FunctionRef<unsafe fn(usize, u8, u8)> {
     #[inline]
     pub unsafe fn new_in_place_t_skip_until_one_of_masked3_closure(
         p1: in_place_t,
@@ -5767,7 +6162,7 @@ impl FunctionRef_20 {
     #[inline]
     pub unsafe fn new_in_place_t_skip_until_bit_in_table_closure(
         p1: in_place_t,
-        f: *const RegExpMacroAssemblerX64SkipUntilBitInTableClosure,
+        f: *const SkipUntilBitInTableClosure,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_skip_until_bit_in_table_closure) };

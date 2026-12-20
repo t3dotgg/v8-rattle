@@ -5,7 +5,7 @@
 // From test/unittests/compiler/run-calls-to-external-references-unittest.cc
 
 use crate::lib::math;
-use crate::lib::initializer_list::InitializerListMachineType;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrRunCallsToExternalReferencesTestRunCallF32CeilTest,
     UniquePtrRunCallsToExternalReferencesTestRunCallF32FloorTest,
@@ -40,7 +40,7 @@ use crate::lib::memory::{
     UniquePtrRunCallsToExternalReferencesTestRunCallWord64PopcntTest, allocator, make_unique,
 };
 use crate::lib::optional::optional;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::utility::{make_pair, pair};
 use crate::src::api::api::ApiFunction;
 use crate::src::base::bits::count_trailing_zeros;
@@ -53,7 +53,7 @@ use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
 use crate::src::copies::base::bits::{count_population_u32, count_population_usize, count_trailing_zeros_u32};
-use crate::src::copies::base::logging::cmp_eq_impl_i32;
+use crate::src::copies::base::logging::cmp_eq_impl_isize_2;
 use crate::src::wasm::wasm_external_refs::{
     f32_ceil_wrapper, f32_floor_wrapper, f32_nearest_int_wrapper, f32_trunc_wrapper, f64_ceil_wrapper,
     f64_floor_wrapper, f64_nearest_int_wrapper, f64_trunc_wrapper, float32_to_int64_wrapper, float32_to_uint64_wrapper,
@@ -63,57 +63,39 @@ use crate::src::wasm::wasm_external_refs::{
 use crate::test_::common::call_tester::CallHelper;
 use crate::test_::common::copies::src::base::logging::cmp_eq_impl_f64;
 use crate::test_::common::value_helper::ValueHelper;
-use crate::test_::unittests::compiler::codegen_tester::{
-    BufferedRawMachineAssemblerTester, RawMachineAssemblerTesterVtable,
-};
+use crate::test_::unittests::compiler::codegen_tester::{BufferedRawMachineAssemblerTester, RawMachineAssemblerTester};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_run_calls_to_external_references_test;
-use crate::test_::unittests::test_utils::{
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
-    WithZoneMixinTestWithIsolate,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
-pub trait Isnan: Sized {
-    unsafe fn isnan(value: Self) -> bool;
-}
-
 pub unsafe fn isnan(value: f32) -> bool { math::isnan(value) }
 
-impl Isnan for f32 {
-    #[inline(always)]
-    unsafe fn isnan(value: Self) -> bool { isnan(value) }
-}
+rt::forward!(f32 as Isnan: isnan(value: Self) -> bool = isnan);
 
 pub unsafe fn isnan_f64(value: f64) -> bool { math::isnan_f64(value) }
 
-impl Isnan for f64 {
-    #[inline(always)]
-    unsafe fn isnan(value: Self) -> bool { isnan_f64(value) }
-}
+rt::forward!(f64 as Isnan: isnan(value: Self) -> bool = isnan_f64);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunCallsToExternalReferencesTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl RunCallsToExternalReferencesTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_VTABLE);
     }
 
     #[inline]
@@ -125,7 +107,12 @@ impl RunCallsToExternalReferencesTest {
     ) where
         OutType: CmpEqImpl<OutType>,
     {
-        rt::object!(m = BufferedRawMachineAssemblerTester::<i32>::construct_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)));
+        rt::object!(
+            m = BufferedRawMachineAssemblerTester::<i32>::construct_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
+            )
+        );
         let mut buffer: [u8; 8] = [0; 8];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::external_constant(&raw mut (*m).base.base_raw_machine_assembler, ref_);
@@ -166,7 +153,12 @@ impl RunCallsToExternalReferencesTest {
     ) where
         OutType: CmpEqImpl<OutType>,
     {
-        rt::object!(m = BufferedRawMachineAssemblerTester::<i32>::construct_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)));
+        rt::object!(
+            m = BufferedRawMachineAssemblerTester::<i32>::construct_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
+            )
+        );
         let mut buffer: [u8; 8] = [0; 8];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::external_constant(&raw mut (*m).base.base_raw_machine_assembler, ref_);
@@ -207,7 +199,12 @@ impl RunCallsToExternalReferencesTest {
     ) where
         Type: Isnan + CmpEqImpl<Type>,
     {
-        rt::object!(m = BufferedRawMachineAssemblerTester::<i32>::construct_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)));
+        rt::object!(
+            m = BufferedRawMachineAssemblerTester::<i32>::construct_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
+            )
+        );
         let mut buffer: [u8; N] = [0; N];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::external_constant(&raw mut (*m).base.base_raw_machine_assembler, ref_);
@@ -250,7 +247,13 @@ impl RunCallsToExternalReferencesTest {
         inputs: ConstVector<i32>,
     ) {
         let input_type = MachineType::Uint32();
-        rt::object!(m = BufferedRawMachineAssemblerTester::<u32>::construct_machine_type_zone(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), input_type));
+        rt::object!(
+            m = BufferedRawMachineAssemblerTester::<u32>::construct_machine_type_machine_type(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                input_type
+            )
+        );
         let function = RawMachineAssembler::external_constant(&raw mut (*m).base.base_raw_machine_assembler, ref_);
         BufferedRawMachineAssemblerTester::<u32>::return_u32(
             m,
@@ -258,14 +261,10 @@ impl RunCallsToExternalReferencesTest {
                 &raw mut (*m).base.base_raw_machine_assembler,
                 function,
                 optional::<MachineType>::from_v(MachineType::Int32()),
-                InitializerListMachineType {
-                    __begin: &[pair::<MachineType, *mut Node>::with_u1(
-                        input_type,
-                        BufferedRawMachineAssemblerTester::<u32>::parameter(m, 0),
-                    )] as *const [pair<MachineType, *mut Node>; 1]
-                        as *const pair<MachineType, *mut Node>,
-                    __size: 1,
-                },
+                initializer_list::of(&[pair::<MachineType, *mut Node>::with_u1(
+                    input_type,
+                    BufferedRawMachineAssemblerTester::<u32>::parameter(m, 0),
+                )]),
             ),
         );
         for at_1 in rt::each(inputs.begin(), inputs.end()) {
@@ -284,7 +283,13 @@ impl RunCallsToExternalReferencesTest {
         inputs: ConstVector<isize>,
     ) {
         let input_type = MachineType::Uint64();
-        rt::object!(m = BufferedRawMachineAssemblerTester::<u32>::construct_machine_type_zone(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), input_type));
+        rt::object!(
+            m = BufferedRawMachineAssemblerTester::<u32>::construct_machine_type_machine_type(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                input_type
+            )
+        );
         let function = RawMachineAssembler::external_constant(&raw mut (*m).base.base_raw_machine_assembler, ref_);
         BufferedRawMachineAssemblerTester::<u32>::return_u32(
             m,
@@ -292,14 +297,10 @@ impl RunCallsToExternalReferencesTest {
                 &raw mut (*m).base.base_raw_machine_assembler,
                 function,
                 optional::<MachineType>::from_v(MachineType::Int32()),
-                InitializerListMachineType {
-                    __begin: &[pair::<MachineType, *mut Node>::with_u1(
-                        input_type,
-                        BufferedRawMachineAssemblerTester::<u32>::parameter(m, 0),
-                    )] as *const [pair<MachineType, *mut Node>; 1]
-                        as *const pair<MachineType, *mut Node>,
-                    __size: 1,
-                },
+                initializer_list::of(&[pair::<MachineType, *mut Node>::with_u1(
+                    input_type,
+                    BufferedRawMachineAssemblerTester::<u32>::parameter(m, 0),
+                )]),
             ),
         );
         for at_1 in rt::each(inputs.begin(), inputs.end()) {
@@ -317,7 +318,12 @@ impl RunCallsToExternalReferencesTest {
         wrapper: Option<unsafe fn(usize)>,
         inputs: ConstVector<f64>,
     ) {
-        rt::object!(m = BufferedRawMachineAssemblerTester::<i32>::construct_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)));
+        rt::object!(
+            m = BufferedRawMachineAssemblerTester::<i32>::construct_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
+            )
+        );
         let mut buffer: [u8; 16] = [0; 16];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::external_constant(&raw mut (*m).base.base_raw_machine_assembler, ref_);
@@ -386,6 +392,10 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_VTABLE: rt::Const<(
     },
 },));
 
+pub trait Isnan: Sized {
+    unsafe fn isnan(value: Self) -> bool;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunCallsToExternalReferencesTestRunCallF32TruncTest {
@@ -408,35 +418,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallF32TruncTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunCallF32Trunc".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    219,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                219,
+            ))
+            .0,
             get_type_id_run_calls_to_external_references_test(),
             SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
@@ -446,10 +441,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                 219,
             ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallF32TruncTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallF32TruncTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallF32TruncTest>::new_run_calls_to_external_references_test_run_call_f32_trunc_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunCallsToExternalReferencesTestRunCallF32TruncTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunCallsToExternalReferencesTestRunCallF32TruncTest>,
+                    UniquePtrRunCallsToExternalReferencesTestRunCallF32TruncTest,
+                >(TestFactoryImpl::<
+                    RunCallsToExternalReferencesTestRunCallF32TruncTest,
+                >::new_run_calls_to_external_references_test_run_call_f32_trunc_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -459,8 +460,7 @@ impl RunCallsToExternalReferencesTestRunCallF32TruncTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_TRUNC_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_TRUNC_TEST_VTABLE);
     }
 
     #[inline]
@@ -522,35 +522,20 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_FLOOR_TEST_TEST_IN
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_f32_floor_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_FLOOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallF32FloorTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunCallF32Floor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    225,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                225,
+            ))
+            .0,
             get_type_id_run_calls_to_external_references_test(),
             SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
@@ -560,10 +545,16 @@ pub unsafe fn start_run_calls_to_external_references_test_run_call_f32_floor_tes
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                 225,
             ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallF32FloorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallF32FloorTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallF32FloorTest>::new_run_calls_to_external_references_test_run_call_f32_floor_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunCallsToExternalReferencesTestRunCallF32FloorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunCallsToExternalReferencesTestRunCallF32FloorTest>,
+                    UniquePtrRunCallsToExternalReferencesTestRunCallF32FloorTest,
+                >(TestFactoryImpl::<
+                    RunCallsToExternalReferencesTestRunCallF32FloorTest,
+                >::new_run_calls_to_external_references_test_run_call_f32_floor_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -573,8 +564,7 @@ impl RunCallsToExternalReferencesTestRunCallF32FloorTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_FLOOR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_FLOOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -636,49 +626,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_CEIL_TEST_TEST_INF
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_f32_ceil_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_CEIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallF32CeilTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallF32Ceil".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    231,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                231,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                231,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallF32CeilTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallF32CeilTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallF32CeilTest>::new_run_calls_to_external_references_test_run_call_f32_ceil_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallF32Ceil".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 231)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 231), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 231), UniquePtrRunCallsToExternalReferencesTestRunCallF32CeilTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallF32CeilTest>, UniquePtrRunCallsToExternalReferencesTestRunCallF32CeilTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallF32CeilTest>::new_run_calls_to_external_references_test_run_call_f32_ceil_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -687,8 +635,7 @@ impl RunCallsToExternalReferencesTestRunCallF32CeilTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_CEIL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_CEIL_TEST_VTABLE);
     }
 
     #[inline]
@@ -749,49 +696,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_ROUND_TIES_EVEN_TE
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_f32_round_ties_even_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_ROUND_TIES_EVEN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallF32RoundTiesEvenTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallF32RoundTiesEven".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    237,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                237,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                237,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallF32RoundTiesEvenTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallF32RoundTiesEvenTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallF32RoundTiesEvenTest>::new_run_calls_to_external_references_test_run_call_f32_round_ties_even_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallF32RoundTiesEven".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 237), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 237), UniquePtrRunCallsToExternalReferencesTestRunCallF32RoundTiesEvenTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallF32RoundTiesEvenTest>, UniquePtrRunCallsToExternalReferencesTestRunCallF32RoundTiesEvenTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallF32RoundTiesEvenTest>::new_run_calls_to_external_references_test_run_call_f32_round_ties_even_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -800,8 +705,7 @@ impl RunCallsToExternalReferencesTestRunCallF32RoundTiesEvenTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_ROUND_TIES_EVEN_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F32_ROUND_TIES_EVEN_TEST_VTABLE);
     }
 
     #[inline]
@@ -864,35 +768,20 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_TRUNC_TEST_TEST_IN
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_f64_trunc_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_TRUNC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallF64TruncTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunCallF64Trunc".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    243,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                243,
+            ))
+            .0,
             get_type_id_run_calls_to_external_references_test(),
             SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
@@ -902,10 +791,16 @@ pub unsafe fn start_run_calls_to_external_references_test_run_call_f64_trunc_tes
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                 243,
             ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallF64TruncTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallF64TruncTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallF64TruncTest>::new_run_calls_to_external_references_test_run_call_f64_trunc_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunCallsToExternalReferencesTestRunCallF64TruncTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunCallsToExternalReferencesTestRunCallF64TruncTest>,
+                    UniquePtrRunCallsToExternalReferencesTestRunCallF64TruncTest,
+                >(TestFactoryImpl::<
+                    RunCallsToExternalReferencesTestRunCallF64TruncTest,
+                >::new_run_calls_to_external_references_test_run_call_f64_trunc_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -915,8 +810,7 @@ impl RunCallsToExternalReferencesTestRunCallF64TruncTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_TRUNC_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_TRUNC_TEST_VTABLE);
     }
 
     #[inline]
@@ -978,35 +872,20 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_FLOOR_TEST_TEST_IN
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_f64_floor_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_FLOOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallF64FloorTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunCallF64Floor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    249,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                249,
+            ))
+            .0,
             get_type_id_run_calls_to_external_references_test(),
             SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
@@ -1016,10 +895,16 @@ pub unsafe fn start_run_calls_to_external_references_test_run_call_f64_floor_tes
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                 249,
             ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallF64FloorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallF64FloorTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallF64FloorTest>::new_run_calls_to_external_references_test_run_call_f64_floor_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunCallsToExternalReferencesTestRunCallF64FloorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunCallsToExternalReferencesTestRunCallF64FloorTest>,
+                    UniquePtrRunCallsToExternalReferencesTestRunCallF64FloorTest,
+                >(TestFactoryImpl::<
+                    RunCallsToExternalReferencesTestRunCallF64FloorTest,
+                >::new_run_calls_to_external_references_test_run_call_f64_floor_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1029,8 +914,7 @@ impl RunCallsToExternalReferencesTestRunCallF64FloorTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_FLOOR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_FLOOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1092,49 +976,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_CEIL_TEST_TEST_INF
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_f64_ceil_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_CEIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallF64CeilTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallF64Ceil".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    255,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                255,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                255,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallF64CeilTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallF64CeilTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallF64CeilTest>::new_run_calls_to_external_references_test_run_call_f64_ceil_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallF64Ceil".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 255)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 255), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 255), UniquePtrRunCallsToExternalReferencesTestRunCallF64CeilTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallF64CeilTest>, UniquePtrRunCallsToExternalReferencesTestRunCallF64CeilTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallF64CeilTest>::new_run_calls_to_external_references_test_run_call_f64_ceil_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1143,8 +985,7 @@ impl RunCallsToExternalReferencesTestRunCallF64CeilTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_CEIL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_CEIL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1205,49 +1046,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_ROUND_TIES_EVEN_TE
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_f64_round_ties_even_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_ROUND_TIES_EVEN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallF64RoundTiesEvenTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallF64RoundTiesEven".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    261,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                261,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                261,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallF64RoundTiesEvenTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallF64RoundTiesEvenTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallF64RoundTiesEvenTest>::new_run_calls_to_external_references_test_run_call_f64_round_ties_even_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallF64RoundTiesEven".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 261), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 261), UniquePtrRunCallsToExternalReferencesTestRunCallF64RoundTiesEvenTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallF64RoundTiesEvenTest>, UniquePtrRunCallsToExternalReferencesTestRunCallF64RoundTiesEvenTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallF64RoundTiesEvenTest>::new_run_calls_to_external_references_test_run_call_f64_round_ties_even_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1256,8 +1055,7 @@ impl RunCallsToExternalReferencesTestRunCallF64RoundTiesEvenTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_ROUND_TIES_EVEN_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_F64_ROUND_TIES_EVEN_TEST_VTABLE);
     }
 
     #[inline]
@@ -1320,54 +1118,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_INT64_TO_FLOAT32_TEST_
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_int64_to_float32_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_INT64_TO_FLOAT32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallInt64ToFloat32Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallInt64ToFloat32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    267,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                267,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                267,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallInt64ToFloat32Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallInt64ToFloat32Test>,
-                >(TestFactoryImplVtable::<
-                    RunCallsToExternalReferencesTestRunCallInt64ToFloat32Test,
-                >::new_run_calls_to_external_references_test_run_call_int64_to_float32_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallInt64ToFloat32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 267)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 267), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 267), UniquePtrRunCallsToExternalReferencesTestRunCallInt64ToFloat32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallInt64ToFloat32Test>, UniquePtrRunCallsToExternalReferencesTestRunCallInt64ToFloat32Test>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallInt64ToFloat32Test>::new_run_calls_to_external_references_test_run_call_int64_to_float32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1376,8 +1127,7 @@ impl RunCallsToExternalReferencesTestRunCallInt64ToFloat32Test {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_INT64_TO_FLOAT32_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_INT64_TO_FLOAT32_TEST_VTABLE);
     }
 
     #[inline]
@@ -1439,54 +1189,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_UINT64_TO_FLOAT32_TEST
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_uint64_to_float32_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_UINT64_TO_FLOAT32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallUint64ToFloat32Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallUint64ToFloat32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    273,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                273,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                273,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallUint64ToFloat32Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallUint64ToFloat32Test>,
-                >(TestFactoryImplVtable::<
-                    RunCallsToExternalReferencesTestRunCallUint64ToFloat32Test,
-                >::new_run_calls_to_external_references_test_run_call_uint64_to_float32_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallUint64ToFloat32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 273)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 273), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 273), UniquePtrRunCallsToExternalReferencesTestRunCallUint64ToFloat32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallUint64ToFloat32Test>, UniquePtrRunCallsToExternalReferencesTestRunCallUint64ToFloat32Test>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallUint64ToFloat32Test>::new_run_calls_to_external_references_test_run_call_uint64_to_float32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1495,8 +1198,7 @@ impl RunCallsToExternalReferencesTestRunCallUint64ToFloat32Test {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_UINT64_TO_FLOAT32_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_UINT64_TO_FLOAT32_TEST_VTABLE);
     }
 
     #[inline]
@@ -1559,54 +1261,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_INT64_TO_FLOAT64_TEST_
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_int64_to_float64_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_INT64_TO_FLOAT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallInt64ToFloat64Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallInt64ToFloat64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    279,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                279,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                279,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallInt64ToFloat64Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallInt64ToFloat64Test>,
-                >(TestFactoryImplVtable::<
-                    RunCallsToExternalReferencesTestRunCallInt64ToFloat64Test,
-                >::new_run_calls_to_external_references_test_run_call_int64_to_float64_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallInt64ToFloat64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 279)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 279), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 279), UniquePtrRunCallsToExternalReferencesTestRunCallInt64ToFloat64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallInt64ToFloat64Test>, UniquePtrRunCallsToExternalReferencesTestRunCallInt64ToFloat64Test>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallInt64ToFloat64Test>::new_run_calls_to_external_references_test_run_call_int64_to_float64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1615,8 +1270,7 @@ impl RunCallsToExternalReferencesTestRunCallInt64ToFloat64Test {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_INT64_TO_FLOAT64_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_INT64_TO_FLOAT64_TEST_VTABLE);
     }
 
     #[inline]
@@ -1678,54 +1332,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_UINT64_TO_FLOAT64_TEST
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_uint64_to_float64_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_UINT64_TO_FLOAT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallUint64ToFloat64Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallUint64ToFloat64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    285,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                285,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                285,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallUint64ToFloat64Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallUint64ToFloat64Test>,
-                >(TestFactoryImplVtable::<
-                    RunCallsToExternalReferencesTestRunCallUint64ToFloat64Test,
-                >::new_run_calls_to_external_references_test_run_call_uint64_to_float64_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallUint64ToFloat64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 285)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 285), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 285), UniquePtrRunCallsToExternalReferencesTestRunCallUint64ToFloat64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallUint64ToFloat64Test>, UniquePtrRunCallsToExternalReferencesTestRunCallUint64ToFloat64Test>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallUint64ToFloat64Test>::new_run_calls_to_external_references_test_run_call_uint64_to_float64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1734,8 +1341,7 @@ impl RunCallsToExternalReferencesTestRunCallUint64ToFloat64Test {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_UINT64_TO_FLOAT64_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_UINT64_TO_FLOAT64_TEST_VTABLE);
     }
 
     #[inline]
@@ -1798,54 +1404,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT32_TO_INT64_TEST_
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_float32_to_int64_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT32_TO_INT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallFloat32ToInt64Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallFloat32ToInt64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    291,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                291,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                291,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallFloat32ToInt64Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallFloat32ToInt64Test>,
-                >(TestFactoryImplVtable::<
-                    RunCallsToExternalReferencesTestRunCallFloat32ToInt64Test,
-                >::new_run_calls_to_external_references_test_run_call_float32_to_int64_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallFloat32ToInt64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 291)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 291), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 291), UniquePtrRunCallsToExternalReferencesTestRunCallFloat32ToInt64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallFloat32ToInt64Test>, UniquePtrRunCallsToExternalReferencesTestRunCallFloat32ToInt64Test>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallFloat32ToInt64Test>::new_run_calls_to_external_references_test_run_call_float32_to_int64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1854,8 +1413,7 @@ impl RunCallsToExternalReferencesTestRunCallFloat32ToInt64Test {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT32_TO_INT64_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT32_TO_INT64_TEST_VTABLE);
     }
 
     #[inline]
@@ -1917,54 +1475,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT32_TO_UINT64_TEST
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_float32_to_uint64_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT32_TO_UINT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallFloat32ToUint64Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallFloat32ToUint64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    297,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                297,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                297,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallFloat32ToUint64Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallFloat32ToUint64Test>,
-                >(TestFactoryImplVtable::<
-                    RunCallsToExternalReferencesTestRunCallFloat32ToUint64Test,
-                >::new_run_calls_to_external_references_test_run_call_float32_to_uint64_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallFloat32ToUint64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 297)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 297), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 297), UniquePtrRunCallsToExternalReferencesTestRunCallFloat32ToUint64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallFloat32ToUint64Test>, UniquePtrRunCallsToExternalReferencesTestRunCallFloat32ToUint64Test>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallFloat32ToUint64Test>::new_run_calls_to_external_references_test_run_call_float32_to_uint64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1973,8 +1484,7 @@ impl RunCallsToExternalReferencesTestRunCallFloat32ToUint64Test {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT32_TO_UINT64_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT32_TO_UINT64_TEST_VTABLE);
     }
 
     #[inline]
@@ -2037,54 +1547,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_TO_INT64_TEST_
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_float64_to_int64_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_TO_INT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallFloat64ToInt64Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallFloat64ToInt64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    303,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                303,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                303,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallFloat64ToInt64Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallFloat64ToInt64Test>,
-                >(TestFactoryImplVtable::<
-                    RunCallsToExternalReferencesTestRunCallFloat64ToInt64Test,
-                >::new_run_calls_to_external_references_test_run_call_float64_to_int64_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallFloat64ToInt64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 303), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 303), UniquePtrRunCallsToExternalReferencesTestRunCallFloat64ToInt64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallFloat64ToInt64Test>, UniquePtrRunCallsToExternalReferencesTestRunCallFloat64ToInt64Test>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallFloat64ToInt64Test>::new_run_calls_to_external_references_test_run_call_float64_to_int64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2093,8 +1556,7 @@ impl RunCallsToExternalReferencesTestRunCallFloat64ToInt64Test {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_TO_INT64_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_TO_INT64_TEST_VTABLE);
     }
 
     #[inline]
@@ -2156,54 +1618,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_TO_UINT64_TEST
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_float64_to_uint64_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_TO_UINT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallFloat64ToUint64Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallFloat64ToUint64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    309,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                309,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                309,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallFloat64ToUint64Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallFloat64ToUint64Test>,
-                >(TestFactoryImplVtable::<
-                    RunCallsToExternalReferencesTestRunCallFloat64ToUint64Test,
-                >::new_run_calls_to_external_references_test_run_call_float64_to_uint64_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallFloat64ToUint64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 309)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 309), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 309), UniquePtrRunCallsToExternalReferencesTestRunCallFloat64ToUint64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallFloat64ToUint64Test>, UniquePtrRunCallsToExternalReferencesTestRunCallFloat64ToUint64Test>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallFloat64ToUint64Test>::new_run_calls_to_external_references_test_run_call_float64_to_uint64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2212,8 +1627,7 @@ impl RunCallsToExternalReferencesTestRunCallFloat64ToUint64Test {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_TO_UINT64_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_TO_UINT64_TEST_VTABLE);
     }
 
     #[inline]
@@ -2276,35 +1690,20 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD32_CTZ_TEST_TEST_I
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_word32_ctz_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD32_CTZ_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWord32CtzTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunCallWord32Ctz".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    341,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                341,
+            ))
+            .0,
             get_type_id_run_calls_to_external_references_test(),
             SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
@@ -2314,10 +1713,16 @@ pub unsafe fn start_run_calls_to_external_references_test_run_call_word32_ctz_te
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                 341,
             ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWord32CtzTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWord32CtzTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWord32CtzTest>::new_run_calls_to_external_references_test_run_call_word32_ctz_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunCallsToExternalReferencesTestRunCallWord32CtzTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWord32CtzTest>,
+                    UniquePtrRunCallsToExternalReferencesTestRunCallWord32CtzTest,
+                >(TestFactoryImpl::<
+                    RunCallsToExternalReferencesTestRunCallWord32CtzTest,
+                >::new_run_calls_to_external_references_test_run_call_word32_ctz_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2327,8 +1732,7 @@ impl RunCallsToExternalReferencesTestRunCallWord32CtzTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD32_CTZ_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD32_CTZ_TEST_VTABLE);
     }
 
     #[inline]
@@ -2394,35 +1798,20 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD64_CTZ_TEST_TEST_I
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_word64_ctz_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD64_CTZ_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWord64CtzTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunCallWord64Ctz".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    347,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                347,
+            ))
+            .0,
             get_type_id_run_calls_to_external_references_test(),
             SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
@@ -2432,10 +1821,16 @@ pub unsafe fn start_run_calls_to_external_references_test_run_call_word64_ctz_te
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                 347,
             ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWord64CtzTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWord64CtzTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWord64CtzTest>::new_run_calls_to_external_references_test_run_call_word64_ctz_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunCallsToExternalReferencesTestRunCallWord64CtzTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWord64CtzTest>,
+                    UniquePtrRunCallsToExternalReferencesTestRunCallWord64CtzTest,
+                >(TestFactoryImpl::<
+                    RunCallsToExternalReferencesTestRunCallWord64CtzTest,
+                >::new_run_calls_to_external_references_test_run_call_word64_ctz_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2445,8 +1840,7 @@ impl RunCallsToExternalReferencesTestRunCallWord64CtzTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD64_CTZ_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD64_CTZ_TEST_VTABLE);
     }
 
     #[inline]
@@ -2508,49 +1902,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD32_POPCNT_TEST_TES
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_word32_popcnt_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD32_POPCNT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWord32PopcntTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWord32Popcnt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    355,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                355,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                355,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWord32PopcntTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWord32PopcntTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWord32PopcntTest>::new_run_calls_to_external_references_test_run_call_word32_popcnt_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWord32Popcnt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 355)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 355), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 355), UniquePtrRunCallsToExternalReferencesTestRunCallWord32PopcntTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWord32PopcntTest>, UniquePtrRunCallsToExternalReferencesTestRunCallWord32PopcntTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWord32PopcntTest>::new_run_calls_to_external_references_test_run_call_word32_popcnt_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2559,8 +1911,7 @@ impl RunCallsToExternalReferencesTestRunCallWord32PopcntTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD32_POPCNT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD32_POPCNT_TEST_VTABLE);
     }
 
     #[inline]
@@ -2626,49 +1977,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD64_POPCNT_TEST_TES
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_word64_popcnt_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD64_POPCNT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWord64PopcntTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWord64Popcnt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    361,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                361,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                361,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWord64PopcntTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWord64PopcntTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWord64PopcntTest>::new_run_calls_to_external_references_test_run_call_word64_popcnt_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWord64Popcnt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 361)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 361), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 361), UniquePtrRunCallsToExternalReferencesTestRunCallWord64PopcntTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWord64PopcntTest>, UniquePtrRunCallsToExternalReferencesTestRunCallWord64PopcntTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWord64PopcntTest>::new_run_calls_to_external_references_test_run_call_word64_popcnt_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2677,8 +1986,7 @@ impl RunCallsToExternalReferencesTestRunCallWord64PopcntTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD64_POPCNT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WORD64_POPCNT_TEST_VTABLE);
     }
 
     #[inline]
@@ -2740,35 +2048,20 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_POW_TEST_TEST_
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_float64_pow_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_POW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallFloat64PowTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunCallFloat64Pow".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    369,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                369,
+            ))
+            .0,
             get_type_id_run_calls_to_external_references_test(),
             SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
@@ -2778,10 +2071,16 @@ pub unsafe fn start_run_calls_to_external_references_test_run_call_float64_pow_t
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                 369,
             ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallFloat64PowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallFloat64PowTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallFloat64PowTest>::new_run_calls_to_external_references_test_run_call_float64_pow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunCallsToExternalReferencesTestRunCallFloat64PowTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunCallsToExternalReferencesTestRunCallFloat64PowTest>,
+                    UniquePtrRunCallsToExternalReferencesTestRunCallFloat64PowTest,
+                >(TestFactoryImpl::<
+                    RunCallsToExternalReferencesTestRunCallFloat64PowTest,
+                >::new_run_calls_to_external_references_test_run_call_float64_pow_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2791,8 +2090,7 @@ impl RunCallsToExternalReferencesTestRunCallFloat64PowTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_POW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_FLOAT64_POW_TEST_VTABLE);
     }
 
     #[inline]
@@ -2875,7 +2173,22 @@ pub struct RunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest {
 
 impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(m = RawMachineAssemblerTesterVtable::<isize>::construct_machine_type_machine_type_machine_type_3(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<isize>::construct_machine_type_machine_type_machine_type_3(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type()
+            )
+        );
         let func_address: usize = rt::fn_address_with(
             func_only_int as unsafe fn(isize, isize, isize, isize, isize, isize, isize, isize, isize, isize) -> isize,
             rt::Signature::new(10, 0, false),
@@ -2883,58 +2196,58 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest {
         let func_type = ExternalReferenceType::FAST_C_CALL;
         let mut func = ApiFunction::new(func_address);
         let ref_ = ExternalReference::create_api_function(&raw mut func, func_type);
-        let function = RawMachineAssembler::external_constant(&raw mut (*m).base_raw_machine_assembler, ref_);
+        let function = RawMachineAssembler::external_constant(rt::base_after::<CallHelper<isize>, _, _>(m), ref_);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<isize>, _, _>(m),
             RawMachineAssembler::call_c_function_machine_type_pair_machine_type_pair_machine_type_optional(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<isize>, _, _>(m),
                 function,
                 optional::<MachineType>::from_v_ref(*MACHINE_TYPE.p()),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 0),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 1),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 2),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 2),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 3),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 3),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 4),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 4),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 5),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 5),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 6),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 6),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 7),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 7),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 8),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 8),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 9),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 9),
                 ),
             ),
         );
         let ret_ =
             CallHelper::<isize>::call_7::<isize, isize>(m as *mut CallHelper<isize>, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
-        let _cmp = cmp_eq_impl_i32(ret_, 42);
+        let _cmp = cmp_eq_impl_isize_2(ret_, 42);
         rt::check!(_cmp, v8_fatal, c"ret == 42");
     }
 }
@@ -2945,49 +2258,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_IN
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_with_signature_only_int_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_INT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWithSignatureOnlyInt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    503,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                503,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                503,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest>::new_run_calls_to_external_references_test_run_call_with_signature_only_int_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWithSignatureOnlyInt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 503)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 503), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 503), UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest>, UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest>::new_run_calls_to_external_references_test_run_call_with_signature_only_int_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2996,8 +2267,7 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyIntTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_INT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_INT_TEST_VTABLE);
     }
 
     #[inline]
@@ -3092,7 +2362,32 @@ pub struct RunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test {
 
 impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(m = RawMachineAssemblerTesterVtable::<isize>::construct_machine_type_machine_type_machine_type(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<isize>::construct_machine_type_machine_type_machine_type(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type()
+            )
+        );
         let func_address: usize = rt::fn_address_with(
             func_only_int_20
                 as unsafe fn(
@@ -3122,92 +2417,92 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test {
         let func_type = ExternalReferenceType::FAST_C_CALL;
         let mut func = ApiFunction::new(func_address);
         let ref_ = ExternalReference::create_api_function(&raw mut func, func_type);
-        let function = RawMachineAssembler::external_constant(&raw mut (*m).base_raw_machine_assembler, ref_);
+        let function = RawMachineAssembler::external_constant(rt::base_after::<CallHelper<isize>, _, _>(m), ref_);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<isize>, _, _>(m),
             RawMachineAssembler::call_c_function_machine_type_pair_machine_type_pair_machine_type_pair(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<isize>, _, _>(m),
                 function,
                 optional::<MachineType>::from_v_ref(*MACHINE_TYPE.p()),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 0),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 1),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 2),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 2),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 3),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 3),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 4),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 4),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 5),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 5),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 6),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 6),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 7),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 7),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 8),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 8),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 9),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 9),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 10),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 10),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 11),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 11),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 12),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 12),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 13),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 13),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 14),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 14),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 15),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 15),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 16),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 16),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 17),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 17),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 18),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 18),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 19),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 19),
                 ),
             ),
         );
@@ -3234,7 +2529,7 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test {
             18,
             19,
         );
-        let _cmp = cmp_eq_impl_i32(ret_, 42);
+        let _cmp = cmp_eq_impl_isize_2(ret_, 42);
         rt::check!(_cmp, v8_fatal, c"ret == 42");
     }
 }
@@ -3245,49 +2540,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_IN
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_with_signature_only_int20_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_INT20_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWithSignatureOnlyInt20".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    570,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                570,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                570,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test>::new_run_calls_to_external_references_test_run_call_with_signature_only_int20_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWithSignatureOnlyInt20".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 570)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 570), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 570), UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test>, UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test>::new_run_calls_to_external_references_test_run_call_with_signature_only_int20_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3296,8 +2549,7 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyInt20Test {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_INT20_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_INT20_TEST_VTABLE);
     }
 
     #[inline]
@@ -3354,7 +2606,15 @@ pub struct RunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest {
 
 impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(m = RawMachineAssemblerTesterVtable::<isize>::construct_machine_type_machine_type_machine_type_4(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<isize>::construct_machine_type_machine_type_machine_type_4(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type()
+            )
+        );
         let func_address: usize = rt::fn_address_with(
             test_api_func_simple as unsafe fn(isize, f64, isize) -> isize,
             rt::Signature::new(3, 0b10, false),
@@ -3362,29 +2622,29 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest {
         let func_type = ExternalReferenceType::FAST_C_CALL;
         let mut func = ApiFunction::new(func_address);
         let ref_ = ExternalReference::create_api_function(&raw mut func, func_type);
-        let function = RawMachineAssembler::external_constant(&raw mut (*m).base_raw_machine_assembler, ref_);
+        let function = RawMachineAssembler::external_constant(rt::base_after::<CallHelper<isize>, _, _>(m), ref_);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<isize>, _, _>(m),
             RawMachineAssembler::call_c_function_machine_type_pair(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<isize>, _, _>(m),
                 function,
                 optional::<MachineType>::from_v_ref(*MACHINE_TYPE.p()),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 0),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 1),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 2),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 2),
                 ),
             ),
         );
-        let ret_ = CallHelper::<isize>::call_isize(m as *mut CallHelper<isize>, 0, 1.5, 2);
-        let _cmp = cmp_eq_impl_i32(ret_, 42);
+        let ret_ = CallHelper::<isize>::call_isize_isize(m as *mut CallHelper<isize>, 0, 1.5, 2);
+        let _cmp = cmp_eq_impl_isize_2(ret_, 42);
         rt::check!(_cmp, v8_fatal, c"ret == 42");
     }
 }
@@ -3395,49 +2655,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_S
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_with_mixed_signature_simple_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_SIMPLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWithMixedSignatureSimple".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    598,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest>::new_run_calls_to_external_references_test_run_call_with_mixed_signature_simple_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWithMixedSignatureSimple".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 598), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 598), UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest>, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest>::new_run_calls_to_external_references_test_run_call_with_mixed_signature_simple_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3446,8 +2664,7 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureSimpleTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_SIMPLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_SIMPLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -3524,7 +2741,23 @@ pub struct RunCallsToExternalReferencesTestRunCallWithMixedSignatureTest {
 
 impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(m = RawMachineAssemblerTesterVtable::<isize>::construct_machine_type_machine_type_machine_type_2(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<isize>::construct_machine_type_machine_type_machine_type_2(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type()
+            )
+        );
         let func_address: usize = rt::fn_address_with(
             test_api_func as unsafe fn(isize, f64, isize, f64, isize, f64, isize, f64, isize, f64, isize) -> isize,
             rt::Signature::new(11, 0b1010101010, false),
@@ -3532,62 +2765,74 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureTest {
         let func_type = ExternalReferenceType::FAST_C_CALL;
         let mut func = ApiFunction::new(func_address);
         let ref_ = ExternalReference::create_api_function(&raw mut func, func_type);
-        let function = RawMachineAssembler::external_constant(&raw mut (*m).base_raw_machine_assembler, ref_);
+        let function = RawMachineAssembler::external_constant(rt::base_after::<CallHelper<isize>, _, _>(m), ref_);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<isize>, _, _>(m),
             RawMachineAssembler::call_c_function_machine_type_pair_machine_type_pair_node(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<isize>, _, _>(m),
                 function,
                 optional::<MachineType>::from_v_ref(*MACHINE_TYPE.p()),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 0),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 1),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 2),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 2),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 3),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 3),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 4),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 4),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 5),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 5),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 6),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 6),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 7),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 7),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 8),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 8),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 9),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 9),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 10),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 10),
                 ),
             ),
         );
-        let ret_ =
-            CallHelper::<isize>::call_f64(m as *mut CallHelper<isize>, 0, 1.5, 2, 3.5, 4, 5.5, 6, 7.5, 8, 9.5, 10);
-        let _cmp = cmp_eq_impl_i32(ret_, 42);
+        let ret_ = CallHelper::<isize>::call_isize_f64(
+            m as *mut CallHelper<isize>,
+            0,
+            1.5,
+            2,
+            3.5,
+            4,
+            5.5,
+            6,
+            7.5,
+            8,
+            9.5,
+            10,
+        );
+        let _cmp = cmp_eq_impl_isize_2(ret_, 42);
         rt::check!(_cmp, v8_fatal, c"ret == 42");
     }
 }
@@ -3597,35 +2842,20 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_T
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_with_mixed_signature_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunCallWithMixedSignature".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    630,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                630,
+            ))
+            .0,
             get_type_id_run_calls_to_external_references_test(),
             SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
@@ -3635,10 +2865,18 @@ pub unsafe fn start_run_calls_to_external_references_test_run_call_with_mixed_si
                 c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                 630,
             ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWithMixedSignatureTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWithMixedSignatureTest>::new_run_calls_to_external_references_test_run_call_with_mixed_signature_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWithMixedSignatureTest>,
+                        UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureTest,
+                    >(TestFactoryImpl::<
+                        RunCallsToExternalReferencesTestRunCallWithMixedSignatureTest,
+                    >::new_run_calls_to_external_references_test_run_call_with_mixed_signature_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3648,8 +2886,7 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_TEST_VTABLE);
     }
 
     #[inline]
@@ -3744,7 +2981,32 @@ pub struct RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTes
 
 impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(m = RawMachineAssemblerTesterVtable::<isize>::construct_machine_type_machine_type_machine_type(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<isize>::construct_machine_type_machine_type_machine_type(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type()
+            )
+        );
         let func_address: usize = rt::fn_address_with(
             func_mixed_double_int
                 as unsafe fn(
@@ -3774,92 +3036,92 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest {
         let func_type = ExternalReferenceType::FAST_C_CALL;
         let mut func = ApiFunction::new(func_address);
         let ref_ = ExternalReference::create_api_function(&raw mut func, func_type);
-        let function = RawMachineAssembler::external_constant(&raw mut (*m).base_raw_machine_assembler, ref_);
+        let function = RawMachineAssembler::external_constant(rt::base_after::<CallHelper<isize>, _, _>(m), ref_);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<isize>, _, _>(m),
             RawMachineAssembler::call_c_function_machine_type_pair_machine_type_pair_machine_type_pair(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<isize>, _, _>(m),
                 function,
                 optional::<MachineType>::from_v_ref(*MACHINE_TYPE.p()),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 0),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 1),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 2),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 2),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 3),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 3),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 4),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 4),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 5),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 5),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 6),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 6),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 7),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 7),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 8),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 8),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 9),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 9),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 10),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 10),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 11),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 11),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 12),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 12),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 13),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 13),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 14),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 14),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 15),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 15),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 16),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 16),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 17),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 17),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 18),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 18),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 19),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 19),
                 ),
             ),
         );
@@ -3886,7 +3148,7 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest {
             18,
             19,
         );
-        let _cmp = cmp_eq_impl_i32(ret_, 42);
+        let _cmp = cmp_eq_impl_isize_2(ret_, 42);
         rt::check!(_cmp, v8_fatal, c"ret == 42");
     }
 }
@@ -3897,49 +3159,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_D
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_with_mixed_signature_double_int_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_DOUBLE_INT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWithMixedSignatureDoubleInt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    674,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                674,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                674,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest>::new_run_calls_to_external_references_test_run_call_with_mixed_signature_double_int_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWithMixedSignatureDoubleInt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 674)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 674), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 674), UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest>, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest>::new_run_calls_to_external_references_test_run_call_with_mixed_signature_double_int_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3948,10 +3168,7 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_DOUBLE_INT_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_DOUBLE_INT_TEST_VTABLE);
     }
 
     #[inline]
@@ -4046,7 +3263,32 @@ pub struct RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAlt
 
 impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(m = RawMachineAssemblerTesterVtable::<isize>::construct_machine_type_machine_type_machine_type(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<isize>::construct_machine_type_machine_type_machine_type(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type()
+            )
+        );
         let func_address: usize = rt::fn_address_with(
             func_mixed_double_int_alt
                 as unsafe fn(
@@ -4076,92 +3318,92 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest {
         let func_type = ExternalReferenceType::FAST_C_CALL;
         let mut func = ApiFunction::new(func_address);
         let ref_ = ExternalReference::create_api_function(&raw mut func, func_type);
-        let function = RawMachineAssembler::external_constant(&raw mut (*m).base_raw_machine_assembler, ref_);
+        let function = RawMachineAssembler::external_constant(rt::base_after::<CallHelper<isize>, _, _>(m), ref_);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<isize>, _, _>(m),
             RawMachineAssembler::call_c_function_machine_type_pair_machine_type_pair_machine_type_pair(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<isize>, _, _>(m),
                 function,
                 optional::<MachineType>::from_v_ref(*MACHINE_TYPE.p()),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 0),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 1),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 2),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 2),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 3),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 3),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 4),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 4),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 5),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 5),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 6),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 6),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 7),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 7),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 8),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 8),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 9),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 9),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 10),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 10),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 11),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 11),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 12),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 12),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 13),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 13),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 14),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 14),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 15),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 15),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 16),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 16),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 17),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 17),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 18),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 18),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 19),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 19),
                 ),
             ),
         );
@@ -4188,7 +3430,7 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest {
             18.5,
             19,
         );
-        let _cmp = cmp_eq_impl_i32(ret_, 42);
+        let _cmp = cmp_eq_impl_isize_2(ret_, 42);
         rt::check!(_cmp, v8_fatal, c"ret == 42");
     }
 }
@@ -4200,59 +3442,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_D
 pub unsafe fn start_run_calls_to_external_references_test_run_call_with_mixed_signature_double_int_alt_test_test_info()
 {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_DOUBLE_INT_ALT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWithMixedSignatureDoubleIntAlt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    718,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                718,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                718,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest,
-                        >::new_run_calls_to_external_references_test_run_call_with_mixed_signature_double_int_alt_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWithMixedSignatureDoubleIntAlt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 718)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 718), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 718), UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest>, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest>::new_run_calls_to_external_references_test_run_call_with_mixed_signature_double_int_alt_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4261,10 +3451,7 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureDoubleIntAltTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_DOUBLE_INT_ALT_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_DOUBLE_INT_ALT_TEST_VTABLE);
     }
 
     #[inline]
@@ -4359,7 +3546,32 @@ pub struct RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTes
 
 impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(m = RawMachineAssemblerTesterVtable::<isize>::construct_machine_type_machine_type_machine_type(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<isize>::construct_machine_type_machine_type_machine_type(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64()
+            )
+        );
         let func_address: usize = rt::fn_address_with(
             func_mixed_int_double
                 as unsafe fn(
@@ -4389,92 +3601,92 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest {
         let func_type = ExternalReferenceType::FAST_C_CALL;
         let mut func = ApiFunction::new(func_address);
         let ref_ = ExternalReference::create_api_function(&raw mut func, func_type);
-        let function = RawMachineAssembler::external_constant(&raw mut (*m).base_raw_machine_assembler, ref_);
+        let function = RawMachineAssembler::external_constant(rt::base_after::<CallHelper<isize>, _, _>(m), ref_);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<isize>, _, _>(m),
             RawMachineAssembler::call_c_function_machine_type_pair_machine_type_pair_machine_type_pair(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<isize>, _, _>(m),
                 function,
                 optional::<MachineType>::from_v_ref(*MACHINE_TYPE.p()),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 0),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 1),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 2),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 2),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 3),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 3),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 4),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 4),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 5),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 5),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 6),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 6),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 7),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 7),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 8),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 8),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 9),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 9),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 10),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 10),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 11),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 11),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 12),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 12),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 13),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 13),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 14),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 14),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 15),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 15),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 16),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 16),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 17),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 17),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 18),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 18),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 19),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 19),
                 ),
             ),
         );
@@ -4501,7 +3713,7 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest {
             18.5,
             19.5,
         );
-        let _cmp = cmp_eq_impl_i32(ret_, 42);
+        let _cmp = cmp_eq_impl_isize_2(ret_, 42);
         rt::check!(_cmp, v8_fatal, c"ret == 42");
     }
 }
@@ -4512,49 +3724,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_I
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_with_mixed_signature_int_double_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_INT_DOUBLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWithMixedSignatureIntDouble".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    761,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                761,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                761,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest>::new_run_calls_to_external_references_test_run_call_with_mixed_signature_int_double_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWithMixedSignatureIntDouble".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 761)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 761), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 761), UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest>, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest>::new_run_calls_to_external_references_test_run_call_with_mixed_signature_int_double_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4563,10 +3733,7 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_INT_DOUBLE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_INT_DOUBLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -4661,7 +3828,32 @@ pub struct RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAlt
 
 impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(m = RawMachineAssemblerTesterVtable::<isize>::construct_machine_type_machine_type_machine_type(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64(), machine_type_for_c_type(), machine_type_for_c_type_f64()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<isize>::construct_machine_type_machine_type_machine_type(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type(),
+                machine_type_for_c_type_f64()
+            )
+        );
         let func_address: usize = rt::fn_address_with(
             func_mixed_int_double_alt
                 as unsafe fn(
@@ -4691,92 +3883,92 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest {
         let func_type = ExternalReferenceType::FAST_C_CALL;
         let mut func = ApiFunction::new(func_address);
         let ref_ = ExternalReference::create_api_function(&raw mut func, func_type);
-        let function = RawMachineAssembler::external_constant(&raw mut (*m).base_raw_machine_assembler, ref_);
+        let function = RawMachineAssembler::external_constant(rt::base_after::<CallHelper<isize>, _, _>(m), ref_);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<isize>, _, _>(m),
             RawMachineAssembler::call_c_function_machine_type_pair_machine_type_pair_machine_type_pair(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<isize>, _, _>(m),
                 function,
                 optional::<MachineType>::from_v_ref(*MACHINE_TYPE.p()),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 0),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 1),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 2),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 2),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 3),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 3),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 4),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 4),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 5),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 5),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 6),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 6),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 7),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 7),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 8),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 8),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 9),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 9),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 10),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 10),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 11),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 11),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 12),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 12),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 13),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 13),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 14),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 14),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 15),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 15),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 16),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 16),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 17),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 17),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 18),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 18),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 19),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 19),
                 ),
             ),
         );
@@ -4803,7 +3995,7 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest {
             18,
             19.5,
         );
-        let _cmp = cmp_eq_impl_i32(ret_, 42);
+        let _cmp = cmp_eq_impl_isize_2(ret_, 42);
         rt::check!(_cmp, v8_fatal, c"ret == 42");
     }
 }
@@ -4815,59 +4007,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_I
 pub unsafe fn start_run_calls_to_external_references_test_run_call_with_mixed_signature_int_double_alt_test_test_info()
 {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_INT_DOUBLE_ALT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWithMixedSignatureIntDoubleAlt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    805,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                805,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                805,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest,
-                        >::new_run_calls_to_external_references_test_run_call_with_mixed_signature_int_double_alt_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWithMixedSignatureIntDoubleAlt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 805)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 805), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 805), UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest>, UniquePtrRunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest>::new_run_calls_to_external_references_test_run_call_with_mixed_signature_int_double_alt_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4876,10 +4016,7 @@ impl RunCallsToExternalReferencesTestRunCallWithMixedSignatureIntDoubleAltTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_INT_DOUBLE_ALT_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_MIXED_SIGNATURE_INT_DOUBLE_ALT_TEST_VTABLE);
     }
 
     #[inline]
@@ -4954,7 +4091,22 @@ pub struct RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest {
 
 impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(m = RawMachineAssemblerTesterVtable::<isize>::construct_machine_type_machine_type_machine_type_3(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<isize>::construct_machine_type_machine_type_machine_type_3(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64()
+            )
+        );
         let func_address: usize = rt::fn_address_with(
             func_only_double as unsafe fn(f64, f64, f64, f64, f64, f64, f64, f64, f64, f64) -> isize,
             rt::Signature::new(10, 0b1111111111, false),
@@ -4962,52 +4114,52 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest {
         let func_type = ExternalReferenceType::FAST_C_CALL;
         let mut func = ApiFunction::new(func_address);
         let ref_ = ExternalReference::create_api_function(&raw mut func, func_type);
-        let function = RawMachineAssembler::external_constant(&raw mut (*m).base_raw_machine_assembler, ref_);
+        let function = RawMachineAssembler::external_constant(rt::base_after::<CallHelper<isize>, _, _>(m), ref_);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<isize>, _, _>(m),
             RawMachineAssembler::call_c_function_machine_type_pair_machine_type_pair_machine_type_optional(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<isize>, _, _>(m),
                 function,
                 optional::<MachineType>::from_v_ref(*MACHINE_TYPE.p()),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 0),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 1),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 2),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 2),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 3),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 3),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 4),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 4),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 5),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 5),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 6),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 6),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 7),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 7),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 8),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 8),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 9),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 9),
                 ),
             ),
         );
@@ -5024,7 +4176,7 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest {
             8.5,
             9.5,
         );
-        let _cmp = cmp_eq_impl_i32(ret_, 42);
+        let _cmp = cmp_eq_impl_isize_2(ret_, 42);
         rt::check!(_cmp, v8_fatal, c"ret == 42");
     }
 }
@@ -5035,49 +4187,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_DO
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_with_signature_only_double_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_DOUBLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWithSignatureOnlyDouble".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    837,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                837,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                837,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest>::new_run_calls_to_external_references_test_run_call_with_signature_only_double_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWithSignatureOnlyDouble".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 837)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 837), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 837), UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest>, UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest>::new_run_calls_to_external_references_test_run_call_with_signature_only_double_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5086,8 +4196,7 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDoubleTest {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_DOUBLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_DOUBLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -5182,7 +4291,32 @@ pub struct RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test 
 
 impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(m = RawMachineAssemblerTesterVtable::<isize>::construct_machine_type_machine_type_machine_type(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64(), machine_type_for_c_type_f64()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<isize>::construct_machine_type_machine_type_machine_type(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64(),
+                machine_type_for_c_type_f64()
+            )
+        );
         let func_address: usize = rt::fn_address_with(
             func_only_double_20
                 as unsafe fn(
@@ -5212,92 +4346,92 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test {
         let func_type = ExternalReferenceType::FAST_C_CALL;
         let mut func = ApiFunction::new(func_address);
         let ref_ = ExternalReference::create_api_function(&raw mut func, func_type);
-        let function = RawMachineAssembler::external_constant(&raw mut (*m).base_raw_machine_assembler, ref_);
+        let function = RawMachineAssembler::external_constant(rt::base_after::<CallHelper<isize>, _, _>(m), ref_);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<isize>, _, _>(m),
             RawMachineAssembler::call_c_function_machine_type_pair_machine_type_pair_machine_type_pair(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<isize>, _, _>(m),
                 function,
                 optional::<MachineType>::from_v_ref(*MACHINE_TYPE.p()),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 0),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 1),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 2),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 2),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 3),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 3),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 4),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 4),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 5),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 5),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 6),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 6),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 7),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 7),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 8),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 8),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 9),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 9),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 10),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 10),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 11),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 11),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 12),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 12),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 13),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 13),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 14),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 14),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 15),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 15),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 16),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 16),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 17),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 17),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 18),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 18),
                 ),
                 make_pair::<MachineType, *mut Node>(
                     machine_type_for_c_type_f64(),
-                    RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 19),
+                    RawMachineAssembler::parameter(rt::base_after::<CallHelper<isize>, _, _>(m), 19),
                 ),
             ),
         );
@@ -5324,7 +4458,7 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test {
             18.5,
             19.5,
         );
-        let _cmp = cmp_eq_impl_i32(ret_, 42);
+        let _cmp = cmp_eq_impl_isize_2(ret_, 42);
         rt::check!(_cmp, v8_fatal, c"ret == 42");
     }
 }
@@ -5335,49 +4469,7 @@ pub static RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_DO
 
 pub unsafe fn start_run_calls_to_external_references_test_run_call_with_signature_only_double20_test_test_info() {
     *RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_DOUBLE20_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RunCallsToExternalReferencesTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"RunCallWithSignatureOnlyDouble20".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    881,
-                );
-                t_2.live()
-            },
-            get_type_id_run_calls_to_external_references_test(),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                881,
-            ),
-            SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
-                881,
-            ),
-            UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test>>(TestFactoryImplVtable::<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test>::new_run_calls_to_external_references_test_run_call_with_signature_only_double20_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunCallWithSignatureOnlyDouble20".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 881)).0, get_type_id_run_calls_to_external_references_test(), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 881), SuiteApiResolver::<RunCallsToExternalReferencesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(), 881), UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test>, UniquePtrRunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test>(TestFactoryImpl::<RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test>::new_run_calls_to_external_references_test_run_call_with_signature_only_double20_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5386,8 +4478,7 @@ impl RunCallsToExternalReferencesTestRunCallWithSignatureOnlyDouble20Test {
     pub unsafe fn construct(this: *mut Self) {
         RunCallsToExternalReferencesTest::construct(this as *mut RunCallsToExternalReferencesTest);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_DOUBLE20_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_CALLS_TO_EXTERNAL_REFERENCES_TEST_RUN_CALL_WITH_SIGNATURE_ONLY_DOUBLE20_TEST_VTABLE);
     }
 
     #[inline]

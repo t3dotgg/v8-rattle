@@ -5,8 +5,7 @@
 //
 // From src/compiler/type-cache.cc, src/compiler/type-cache.h
 
-use crate::experimental::redline::base::json_parser::Construct;
-use crate::src::base::lazy_instance::LeakyObject;
+use crate::src::base::lazy_instance::{Construct, LeakyObject};
 use crate::src::common::globals::{
     MAX_ADDITIVE_SAFE_INTEGER, MAX_ADDITIVE_SAFE_INTEGER_FEEDBACK, MAX_SAFE_INTEGER, MIN_ADDITIVE_SAFE_INTEGER,
     MIN_ADDITIVE_SAFE_INTEGER_FEEDBACK,
@@ -131,7 +130,7 @@ pub struct TypeCache {
     /// The JSDate::year property always contains a tagged number in the range
     /// [-271821, 275760] or NaN.
     pub js_date_year_type: Type,
-    pub js_date_fields: [Type; JSDateFieldIndex::FirstUncachedField as usize],
+    pub js_date_fields: [Type; JSDateFieldIndex::FIRST_UNCACHED_FIELD as usize],
     /// The valid number of arguments for JavaScript functions. We can never
     /// materialize more than the max size of a fixed array, because we require a
     /// fixed array in spread/apply calls.
@@ -151,7 +150,7 @@ const _: () = assert!(JSDateFieldIndex::Weekday as i32 == 3);
 const _: () = assert!(JSDateFieldIndex::Hour as i32 == 4);
 const _: () = assert!(JSDateFieldIndex::Minute as i32 == 5);
 const _: () = assert!(JSDateFieldIndex::Second as i32 == 6);
-const _: () = assert!(JSDateFieldIndex::FirstUncachedField as i32 == 7);
+const _: () = assert!(JSDateFieldIndex::FIRST_UNCACHED_FIELD as i32 == 7);
 
 impl TypeCache {
     #[inline]
@@ -299,15 +298,12 @@ impl TypeCache {
     pub unsafe fn zone(this: *mut Self) -> *mut Zone { &raw mut (*this).zone }
 }
 
-impl Construct for TypeCache {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { TypeCache::construct(this) }
-}
+rt::forward!(TypeCache as Construct: construct(this: *mut Self) = Self::construct);
 
 impl TypeCache {
     pub unsafe fn get() -> *const Self {
         if GET_OBJECT_GUARD.begin() {
-            LeakyObject::<Self>::construct_3(GET_OBJECT.p());
+            LeakyObject::<Self>::construct_2(GET_OBJECT.p());
             GET_OBJECT_GUARD.end();
         }
         LeakyObject::<Self>::get_type_cache(GET_OBJECT.p())

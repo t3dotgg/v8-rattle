@@ -4,28 +4,10 @@
 //
 // From src/base/hashmap.h
 
-use crate::src::base::hashmap::{
-    DefaultAllocationPolicy, PointerTemplateHashMapImpl,
-    TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-};
+use crate::src::base::hashmap::HashMap;
 
 /// Hashmap<void*, void*> which compares the key pointers directly.
-impl rt::Destroy
-    for PointerTemplateHashMapImpl<
-        DefaultAllocationPolicy,
-        TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-    >
-{
+impl rt::Destroy for HashMap {
     #[inline(always)]
-    unsafe fn destroy(
-        this: *mut PointerTemplateHashMapImpl<
-            DefaultAllocationPolicy,
-            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-        >,
-    ) {
-        PointerTemplateHashMapImpl::<
-            DefaultAllocationPolicy,
-            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-        >::destroy(this)
-    }
+    unsafe fn destroy(this: *mut HashMap) { HashMap::destroy(this) }
 }

@@ -1,6 +1,5 @@
 // From third_party/fast_float/src/include/fast_float/fast_table.h
 
-// *
 // When mapping numbers from decimal to binary,
 // we go from w * 10^q to m * 2^p but we have
 // 10^q = 5^q * 2^q, so effectively
@@ -10,7 +9,6 @@
 // exactly using the binary notation, only the powers of five
 // affect the binary significand.
 
-/// *
 /// The smallest non-zero float (binary64) is 2^-1074.
 /// We take as input numbers of the form w x 10^q where w < 2^64.
 /// We have that w * 10^-343  <  2^(64-344) 5^-343 < 2^-1076.
@@ -24,11 +22,11 @@
 /// of 5 greater than 308.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct powers_template {
+pub struct powers {
     pub _empty: u8,
 }
 
-impl powers_template {
+impl powers {
     pub const SMALLEST_POWER_OF_FIVE: i32 = -342;
 }
 

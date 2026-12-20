@@ -8,13 +8,14 @@ use crate::lib::memory::{
     UniquePtrDivisionByConstantSigned32Test, UniquePtrDivisionByConstantSigned64Test,
     UniquePtrDivisionByConstantUnsigned32Test, UniquePtrDivisionByConstantUnsigned64Test, allocator, make_unique,
 };
-use crate::lib::ostream::{Shl, basic_ostream, print_str};
-use crate::lib::string::basic_string;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::string::string;
 use crate::src::base::division_by_constant::{
     MagicNumbersForDivision, signed_division_by_constant_u32, signed_division_by_constant_usize,
     unsigned_division_by_constant_u32, unsigned_division_by_constant_usize,
 };
-use crate::src::handles::handles::PrintArrayType;
+use crate::src::base::logging::Shl;
+use crate::src::base::string_format::PrintArrayType;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -22,22 +23,22 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
 // Check all examples from table 10-1 of "Hacker's Delight".
 
-pub unsafe fn print_u32<T: Copy>(os: *mut basic_ostream, mag: *const MagicNumbersForDivision<T>) -> *mut basic_ostream
+pub unsafe fn print_u32<T: Copy>(os: *mut ostream, mag: *const MagicNumbersForDivision<T>) -> *mut ostream
 where
-    basic_ostream: Shl<T>,
+    ostream: Shl<T>,
 {
     print_str(
-        basic_ostream::shl_bool(
+        ostream::shl_bool(
             print_str(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
-                        <basic_ostream as Shl<T>>::shl(print_str(os, c"{ multiplier: ".as_ptr()), (*mag).multiplier),
+                        <ostream as Shl<T>>::shl(print_str(os, c"{ multiplier: ".as_ptr()), (*mag).multiplier),
                         c", shift: ".as_ptr(),
                     ),
                     (*mag).shift,
@@ -50,9 +51,9 @@ where
     )
 }
 
-impl<T: Copy> PrintArrayType<*const MagicNumbersForDivision<T>, T> for *mut basic_ostream
+impl<T: Copy> PrintArrayType<*const MagicNumbersForDivision<T>, T> for *mut ostream
 where
-    basic_ostream: Shl<T>,
+    ostream: Shl<T>,
 {
     #[inline(always)]
     unsafe fn print_array_type(os: Self, mag: *const MagicNumbersForDivision<T>) -> Self { print_u32::<T>(os, mag) }
@@ -496,31 +497,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDivisionByConstantSigned32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Signed32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    45,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                45,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
@@ -530,12 +520,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                 45,
             ),
-            UniquePtrDivisionByConstantSigned32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DivisionByConstantSigned32Test>>(
-                    TestFactoryImplVtable::<DivisionByConstantSigned32Test>::new_division_by_constant_signed32_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDivisionByConstantSigned32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DivisionByConstantSigned32Test>,
+                    UniquePtrDivisionByConstantSigned32Test,
+                >(
+                    TestFactoryImpl::<DivisionByConstantSigned32Test>::new_division_by_constant_signed32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -544,7 +537,7 @@ impl DivisionByConstantSigned32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DIVISION_BY_CONSTANT_SIGNED32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DIVISION_BY_CONSTANT_SIGNED32_TEST_VTABLE);
     }
 
     #[inline]
@@ -949,31 +942,20 @@ pub static DIVISION_BY_CONSTANT_UNSIGNED32_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_division_by_constant_unsigned32_test_test_info() {
     *DIVISION_BY_CONSTANT_UNSIGNED32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDivisionByConstantUnsigned32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Unsigned32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    70,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                70,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
@@ -983,13 +965,15 @@ pub unsafe fn start_division_by_constant_unsigned32_test_test_info() {
                 c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                 70,
             ),
-            UniquePtrDivisionByConstantUnsigned32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DivisionByConstantUnsigned32Test>>(
-                    TestFactoryImplVtable::<DivisionByConstantUnsigned32Test>::new_division_by_constant_unsigned32_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDivisionByConstantUnsigned32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DivisionByConstantUnsigned32Test>,
+                    UniquePtrDivisionByConstantUnsigned32Test,
+                >(
+                    TestFactoryImpl::<DivisionByConstantUnsigned32Test>::new_division_by_constant_unsigned32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -998,7 +982,7 @@ impl DivisionByConstantUnsigned32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DIVISION_BY_CONSTANT_UNSIGNED32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DIVISION_BY_CONSTANT_UNSIGNED32_TEST_VTABLE);
     }
 
     #[inline]
@@ -1464,31 +1448,20 @@ pub static DIVISION_BY_CONSTANT_SIGNED64_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_division_by_constant_signed64_test_test_info() {
     *DIVISION_BY_CONSTANT_SIGNED64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDivisionByConstantSigned64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Signed64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    89,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                89,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
@@ -1498,12 +1471,15 @@ pub unsafe fn start_division_by_constant_signed64_test_test_info() {
                 c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                 89,
             ),
-            UniquePtrDivisionByConstantSigned64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DivisionByConstantSigned64Test>>(
-                    TestFactoryImplVtable::<DivisionByConstantSigned64Test>::new_division_by_constant_signed64_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDivisionByConstantSigned64Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DivisionByConstantSigned64Test>,
+                    UniquePtrDivisionByConstantSigned64Test,
+                >(
+                    TestFactoryImpl::<DivisionByConstantSigned64Test>::new_division_by_constant_signed64_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1512,7 +1488,7 @@ impl DivisionByConstantSigned64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DIVISION_BY_CONSTANT_SIGNED64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DIVISION_BY_CONSTANT_SIGNED64_TEST_VTABLE);
     }
 
     #[inline]
@@ -1917,31 +1893,20 @@ pub static DIVISION_BY_CONSTANT_UNSIGNED64_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_division_by_constant_unsigned64_test_test_info() {
     *DIVISION_BY_CONSTANT_UNSIGNED64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDivisionByConstantUnsigned64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Unsigned64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    114,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                114,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
@@ -1951,13 +1916,15 @@ pub unsafe fn start_division_by_constant_unsigned64_test_test_info() {
                 c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                 114,
             ),
-            UniquePtrDivisionByConstantUnsigned64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DivisionByConstantUnsigned64Test>>(
-                    TestFactoryImplVtable::<DivisionByConstantUnsigned64Test>::new_division_by_constant_unsigned64_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDivisionByConstantUnsigned64Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DivisionByConstantUnsigned64Test>,
+                    UniquePtrDivisionByConstantUnsigned64Test,
+                >(
+                    TestFactoryImpl::<DivisionByConstantUnsigned64Test>::new_division_by_constant_unsigned64_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1966,7 +1933,7 @@ impl DivisionByConstantUnsigned64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DIVISION_BY_CONSTANT_UNSIGNED64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DIVISION_BY_CONSTANT_UNSIGNED64_TEST_VTABLE);
     }
 
     #[inline]

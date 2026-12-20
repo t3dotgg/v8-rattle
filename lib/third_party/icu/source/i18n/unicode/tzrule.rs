@@ -13,7 +13,6 @@ use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::i18n::unicode::dtrule::DateTimeRule;
 
-/// *
 /// <code>TimeZoneRule</code> is a class representing a rule for time zone.
 /// <code>TimeZoneRule</code> has a set of time zone attributes, such as zone name,
 /// raw offset (UTC offset for standard time) and daylight saving time offset.
@@ -31,7 +30,6 @@ pub struct TimeZoneRule {
     pub f_dst_savings: i32,
 }
 
-/// *
 /// <code>InitialTimeZoneRule</code> represents a time zone rule
 /// representing a time zone effective from the beginning and
 /// has no actual start times.
@@ -42,7 +40,6 @@ pub struct InitialTimeZoneRule {
     pub base: TimeZoneRule,
 }
 
-/// *
 /// <code>AnnualTimeZoneRule</code> is a class used for representing a time zone
 /// rule which takes effect annually.  The calendar system used for the rule is
 /// is based on Gregorian calendar

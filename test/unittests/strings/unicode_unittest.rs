@@ -10,9 +10,9 @@ use crate::lib::memory::{
     UniquePtrUnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest,
     UniquePtrUnicodeTestSurrogateOverrunsBufferTest, UniquePtrUnicodeTestUtf16BufferReuseTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
-use crate::lib::vector::{VectorU16Allocator, VectorU32Allocator, VectorWasmType};
-use crate::src::base::logging::{check_eq_2, check_eq_3, cmp_eq_impl_13, v8_fatal};
+use crate::lib::string::string;
+use crate::lib::vector::vector;
+use crate::src::base::logging::{check_eq_2, check_eq_3, cmp_eq_impl_i32_lhs, v8_fatal};
 use crate::src::base::vector::{ConstVector, vector_of_2};
 use crate::src::strings::unicode::{Utf16, Utf8};
 use crate::src::strings::unicode_decoder::{DecoderTraitsUtf8Decoder, Utf8Decoder, Utf8DecoderBase};
@@ -20,61 +20,71 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 use crate::third_party::utf8_decoder::utf8_decoder::Utf8DfaDecoder;
 
-pub unsafe fn decode_normally(bytes: *const VectorWasmType, output: *mut VectorU32Allocator) {
+pub unsafe fn decode_normally(bytes: *const vector<u8, allocator<u8>>, output: *mut vector<u32, allocator<u32>>) {
     let mut cursor: usize = 0;
-    while cursor < VectorWasmType::size(bytes) {
-        VectorU32Allocator::push_back_move_move(
+    while cursor < vector::<u8, allocator<u8>>::size(bytes) {
+        vector::<u32, allocator<u32>>::push_back_move(
             output,
-            Utf8::value_of(VectorWasmType::data_const(bytes).add(cursor), VectorWasmType::size(bytes), &raw mut cursor),
+            Utf8::value_of(
+                vector::<u8, allocator<u8>>::data(bytes).add(cursor),
+                vector::<u8, allocator<u8>>::size(bytes),
+                &raw mut cursor,
+            ),
         );
     }
 }
 
-pub unsafe fn decode_utf16(bytes: *const VectorWasmType, output: *mut VectorU32Allocator) {
-    let utf8_data = vector_of_2::<*const VectorWasmType, ConstVector<u8>, *const u8, VectorWasmType>(bytes);
+pub unsafe fn decode_utf16(bytes: *const vector<u8, allocator<u8>>, output: *mut vector<u32, allocator<u32>>) {
+    let utf8_data =
+        vector_of_2::<*const vector<u8, allocator<u8>>, ConstVector<u8>, *const u8, vector<u8, allocator<u8>>>(bytes);
     rt::local!(decoder = Utf8Decoder::construct(utf8_data));
-    rt::object!(utf16 = VectorU16Allocator::construct((*decoder).base.utf16_length() as usize));
+    rt::scoped!(vector<u16, allocator<u16>>, utf16 = vector::<u16, allocator<u16>>::with_n((*decoder).base.utf16_length() as usize));
     Utf8DecoderBase::<Utf8Decoder>::decode_u16::<
         { Utf8DfaDecoder::ACCEPT },
         Utf8DfaDecoder,
         { DecoderTraitsUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
-    >(decoder as *mut Utf8DecoderBase<Utf8Decoder>, VectorU16Allocator::data(utf16), utf8_data);
+    >(
+        decoder as *mut Utf8DecoderBase<Utf8Decoder>, vector::<u16, allocator<u16>>::data_mut(&raw mut utf16), utf8_data
+    );
     // Decode back into code points
     let mut i: usize = 0;
-    while i < VectorU16Allocator::size(utf16) {
-        let b = *VectorU16Allocator::index(utf16, i);
+    while i < vector::<u16, allocator<u16>>::size(&raw const utf16) {
+        let b = *vector::<u16, allocator<u16>>::index_mut(&raw mut utf16, i);
         if Utf16::is_lead_surrogate(b as i32) {
             i += 1;
-            VectorU32Allocator::push_back_move_move(
+            vector::<u32, allocator<u32>>::push_back_move(
                 output,
-                Utf16::combine_surrogate_pair(b as u32, *VectorU16Allocator::index(utf16, i) as u32) as u32,
+                Utf16::combine_surrogate_pair(
+                    b as u32,
+                    *vector::<u16, allocator<u16>>::index_mut(&raw mut utf16, i) as u32,
+                ) as u32,
             );
         } else {
-            VectorU32Allocator::push_back_move_move(output, b as u32);
+            vector::<u32, allocator<u32>>::push_back_move(output, b as u32);
         }
         i = i.wrapping_add(1);
     }
 }
 
-pub unsafe fn decode_incrementally(bytes: *const VectorWasmType, output: *mut VectorU32Allocator) {
+pub unsafe fn decode_incrementally(bytes: *const vector<u8, allocator<u8>>, output: *mut vector<u32, allocator<u32>>) {
     let mut buffer: u32 = 0;
     let mut state = Utf8DfaDecoder::ACCEPT;
-    let mut cursor = VectorWasmType::data_const(bytes);
-    let end = VectorWasmType::data_const(bytes).add(VectorWasmType::size(bytes));
+    let mut cursor = vector::<u8, allocator<u8>>::data(bytes);
+    let end = vector::<u8, allocator<u8>>::data(bytes).add(vector::<u8, allocator<u8>>::size(bytes));
     while cursor < end {
         let result = Utf8::value_of_incremental(&raw mut cursor, &raw mut state, &raw mut buffer);
         if result != Utf8::INCOMPLETE {
-            VectorU32Allocator::push_back(output, result);
+            vector::<u32, allocator<u32>>::push_back_copy(output, result);
         }
     }
     let result = Utf8::value_of_incremental_finish(&raw mut state);
     if result != Utf8::BUFFER_EMPTY {
-        VectorU32Allocator::push_back(output, result);
+        vector::<u32, allocator<u32>>::push_back_copy(output, result);
     }
 }
 
@@ -89,105 +99,126 @@ impl UnicodeTestUtf16BufferReuseTest {
         // Not enough continuation bytes before string ends.
         rt::local!(data, [UnicodeTestUtf16BufferReuseTestTestBodyTestCase; 7]);
         {
-            let t: [u8; 1] = [0];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase)).bytes,
-                initializer_list::<u8> { __begin: &raw const t as *const u8, __size: 1 },
-            );
-            let t_2: [u32; 1] = [0];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase)).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_2 as *const u32, __size: 1 },
-            );
-            let v = (data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(1);
+            let mut t = rt::room!([u32; 1]);
+            let mut t_2 = rt::room!([u32; 1]);
+            let mut t_4 = rt::room!([u32; 1]);
+            let mut t_6 = rt::room!([u32; 1]);
+            let mut t_8 = rt::room!([u32; 1]);
+            let mut t_10 = rt::room!([u32; 1]);
+            let t_12: [u8; 1] = [0];
+            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase) =
+                UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_12),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t = [0];
+                            &raw const t
+                        }),
+                    ),
+                };
             let t_3: [u8; 2] = [0xC2, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v).bytes,
-                initializer_list::<u8> { __begin: &raw const t_3 as *const u8, __size: 2 },
-            );
-            let t_4: [u32; 1] = [0x80];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_4 as *const u32, __size: 1 },
-            );
-            let v_2 = (data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(2);
+            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(1) =
+                UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_3),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_2 = [0x80];
+                            &raw const t_2
+                        }),
+                    ),
+                };
             let t_5: [u8; 3] = [0xE0, 0xA0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_2).bytes,
-                initializer_list::<u8> { __begin: &raw const t_5 as *const u8, __size: 3 },
-            );
-            let t_6: [u32; 1] = [0x800];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_2).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_6 as *const u32, __size: 1 },
-            );
-            let v_3 = (data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(3);
+            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(2) =
+                UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_5),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_4 = [0x800];
+                            &raw const t_4
+                        }),
+                    ),
+                };
             let t_7: [u8; 4] = [0xF0, 0x90, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_3).bytes,
-                initializer_list::<u8> { __begin: &raw const t_7 as *const u8, __size: 4 },
-            );
-            let t_8: [u32; 1] = [0x10000];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_3).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_8 as *const u32, __size: 1 },
-            );
-            let v_4 = (data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(4);
+            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(3) =
+                UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_7),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_6 = [0x10000];
+                            &raw const t_6
+                        }),
+                    ),
+                };
             let t_9: [u8; 3] = [0xE0, 0xA0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_4).bytes,
-                initializer_list::<u8> { __begin: &raw const t_9 as *const u8, __size: 3 },
-            );
-            let t_10: [u32; 1] = [0x800];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_4).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_10 as *const u32, __size: 1 },
-            );
-            let v_5 = (data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(5);
+            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(4) =
+                UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_9),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_8 = [0x800];
+                            &raw const t_8
+                        }),
+                    ),
+                };
             let t_11: [u8; 2] = [0xC2, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_5).bytes,
-                initializer_list::<u8> { __begin: &raw const t_11 as *const u8, __size: 2 },
-            );
-            let t_12: [u32; 1] = [0x80];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_5).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_12 as *const u32, __size: 1 },
-            );
-            let v_6 = (data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(6);
-            let t_13: [u8; 1] = [0];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_6).bytes,
-                initializer_list::<u8> { __begin: &raw const t_13 as *const u8, __size: 1 },
-            );
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_6).unicode_expected,
-                initializer_list::<u32> { __begin: &[0u32] as *const [u32; 1] as *const u32, __size: 1 },
-            );
+            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(5) =
+                UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_11),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_10 = [0x80];
+                            &raw const t_10
+                        }),
+                    ),
+                };
+            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(6) =
+                UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&[0]),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of(&[0]),
+                    ),
+                };
         }
         let _data = rt::guard(data);
         for at_1 in rt::each_in(data) {
-            rt::object!(test = UnicodeTestUtf16BufferReuseTestTestBodyTestCase::construct_copy(at_1));
+            rt::scoped!(
+                UnicodeTestUtf16BufferReuseTestTestBodyTestCase,
+                test = UnicodeTestUtf16BufferReuseTestTestBodyTestCase::new_copy(at_1)
+            );
             // For figuring out which test fails:
             rt::fprintf(*stderr.p(), c"test: ".as_ptr(), rt::va!());
             for b in rt::values(
-                VectorWasmType::begin(&raw mut (*test).bytes).__i,
-                VectorWasmType::end(&raw mut (*test).bytes).__i,
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut test.bytes).__i,
+                vector::<u8, allocator<u8>>::end_mut(&raw mut test.bytes).__i,
             ) {
                 rt::fprintf(*stderr.p(), c"%x ".as_ptr(), rt::va!(b as i32));
             }
             rt::fprintf(*stderr.p(), c"\n".as_ptr(), rt::va!());
-            rt::scoped!(VectorU32Allocator, output_utf16 = VectorU32Allocator::new());
-            decode_utf16(&raw const (*test).bytes, &raw mut output_utf16);
+            rt::scoped!(vector<u32, allocator<u32>>, output_utf16 = vector::<u32, allocator<u32>>::new());
+            decode_utf16(&raw const test.bytes, &raw mut output_utf16);
             check_eq_3!(
-                VectorU32Allocator::size(&raw const output_utf16),
-                VectorU32Allocator::size(&raw const (*test).unicode_expected),
+                vector::<u32, allocator<u32>>::size(&raw const output_utf16),
+                vector::<u32, allocator<u32>>::size(&raw const test.unicode_expected),
                 c"output_utf16.size() == test.unicode_expected.size()"
             );
-            for i in 0..VectorU32Allocator::size(&raw const output_utf16) {
+            for i in 0..vector::<u32, allocator<u32>>::size(&raw const output_utf16) {
                 check_eq_2!(
-                    *VectorU32Allocator::index(&raw mut output_utf16, i),
-                    *VectorU32Allocator::index(&raw mut (*test).unicode_expected, i),
+                    *vector::<u32, allocator<u32>>::index_mut(&raw mut output_utf16, i),
+                    *vector::<u32, allocator<u32>>::index_mut(&raw mut test.unicode_expected, i),
                     c"output_utf16[i] == test.unicode_expected[i]"
                 );
             }
@@ -199,31 +230,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnicodeTestUtf16BufferReuseTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Utf16BufferReuse".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    70,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                70,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
@@ -233,13 +253,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
                 70,
             ),
-            UniquePtrUnicodeTestUtf16BufferReuseTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnicodeTestUtf16BufferReuseTest>>(
-                    TestFactoryImplVtable::<UnicodeTestUtf16BufferReuseTest>::new_unicode_test_utf16_buffer_reuse_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUnicodeTestUtf16BufferReuseTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UnicodeTestUtf16BufferReuseTest>,
+                    UniquePtrUnicodeTestUtf16BufferReuseTest,
+                >(
+                    TestFactoryImpl::<UnicodeTestUtf16BufferReuseTest>::new_unicode_test_utf16_buffer_reuse_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -248,21 +270,23 @@ pub unsafe fn start_test_info() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
-    pub bytes: VectorWasmType,
-    pub unicode_expected: VectorU32Allocator,
+    pub bytes: vector<u8, allocator<u8>>,
+    pub unicode_expected: vector<u32, allocator<u32>>,
 }
 
 impl UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorWasmType::construct_copy_vector(&raw mut (*this).bytes, &raw const (*p1).bytes);
-        VectorU32Allocator::construct_copy(&raw mut (*this).unicode_expected, &raw const (*p1).unicode_expected);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            bytes: vector::<u8, allocator<u8>>::new_copy_vector(&raw const (*other).bytes),
+            unicode_expected: vector::<u32, allocator<u32>>::new_copy(&raw const (*other).unicode_expected),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorU32Allocator::destroy(&raw mut (*this).unicode_expected);
-        VectorWasmType::destroy(&raw mut (*this).bytes);
+        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).unicode_expected);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).bytes);
     }
 }
 
@@ -277,7 +301,7 @@ impl UnicodeTestUtf16BufferReuseTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const UNICODE_TEST_UTF16_BUFFER_REUSE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(UNICODE_TEST_UTF16_BUFFER_REUSE_TEST_VTABLE);
     }
 
     #[inline]
@@ -321,28 +345,21 @@ pub struct UnicodeTestSurrogateOverrunsBufferTest {
 
 impl UnicodeTestSurrogateOverrunsBufferTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorU32Allocator, output_utf16 = VectorU32Allocator::new());
+        rt::scoped!(vector<u32, allocator<u32>>, output_utf16 = vector::<u32, allocator<u32>>::new());
         // Not enough continuation bytes before string ends.
-        {
-            let mut t = rt::room!([u8; 6]);
-            rt::temp!(t_2, VectorWasmType);
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 0xF0, 0x90, 0x80, 0x80, 0];
-                        &raw const t
-                    } as *const u8,
-                    __size: 6,
-                },
-            );
-            decode_utf16(t_2.live(), &raw mut output_utf16);
-        }
-        let _cmp = cmp_eq_impl_13::<u32, i32>(*VectorU32Allocator::index(&raw mut output_utf16, 0), 0);
+        decode_utf16(
+            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                initializer_list::<u8>::of(&[0, 0xF0, 0x90, 0x80, 0x80, 0]),
+            ))
+            .0,
+            &raw mut output_utf16,
+        );
+        let _cmp = cmp_eq_impl_i32_lhs::<u32>(*vector::<u32, allocator<u32>>::index_mut(&raw mut output_utf16, 0), 0);
         rt::check!(_cmp, v8_fatal, c"output_utf16[0] == 0x00");
-        let _cmp = cmp_eq_impl_13::<u32, i32>(*VectorU32Allocator::index(&raw mut output_utf16, 1), 0x10000);
+        let _cmp =
+            cmp_eq_impl_i32_lhs::<u32>(*vector::<u32, allocator<u32>>::index_mut(&raw mut output_utf16, 1), 0x10000);
         rt::check!(_cmp, v8_fatal, c"output_utf16[1] == 0x10000");
-        let _cmp = cmp_eq_impl_13::<u32, i32>(*VectorU32Allocator::index(&raw mut output_utf16, 0), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<u32>(*vector::<u32, allocator<u32>>::index_mut(&raw mut output_utf16, 0), 0);
         rt::check!(_cmp, v8_fatal, c"output_utf16[0] == 0x00");
     }
 }
@@ -351,45 +368,7 @@ pub static UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_unicode_test_surrogate_overruns_buffer_test_test_info() {
     *UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnicodeTestSurrogateOverrunsBufferTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SurrogateOverrunsBuffer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    104,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
-                104,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
-                104,
-            ),
-            UniquePtrUnicodeTestSurrogateOverrunsBufferTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnicodeTestSurrogateOverrunsBufferTest>>(TestFactoryImplVtable::<UnicodeTestSurrogateOverrunsBufferTest>::new_unicode_test_surrogate_overruns_buffer_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SurrogateOverrunsBuffer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), 104), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), 104), UniquePtrUnicodeTestSurrogateOverrunsBufferTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnicodeTestSurrogateOverrunsBufferTest>, UniquePtrUnicodeTestSurrogateOverrunsBufferTest>(TestFactoryImpl::<UnicodeTestSurrogateOverrunsBufferTest>::new_unicode_test_surrogate_overruns_buffer_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -397,7 +376,7 @@ impl UnicodeTestSurrogateOverrunsBufferTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_VTABLE);
     }
 
     #[inline]
@@ -530,363 +509,466 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
         // Other non-characters
         rt::local!(data, [UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase; 132]);
         {
-            let t: [u8; 11] = [0xCE, 0xBA, 0xE1, 0xBD, 0xB9, 0xCF, 0x83, 0xCE, 0xBC, 0xCE, 0xB5];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*(data
-                    as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase))
-                    .bytes,
-                initializer_list::<u8> { __begin: &raw const t as *const u8, __size: 11 },
-            );
-            let t_2: [u32; 5] = [0x3BA, 0x1F79, 0x3C3, 0x3BC, 0x3B5];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*(data
-                    as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase))
-                    .unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_2 as *const u32, __size: 5 },
-            );
-            let v = (data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(1);
+            let mut t = rt::room!([u32; 5]);
+            let mut t_2 = rt::room!([u32; 1]);
+            let mut t_4 = rt::room!([u32; 1]);
+            let mut t_6 = rt::room!([u32; 1]);
+            let mut t_8 = rt::room!([u32; 1]);
+            let mut t_10 = rt::room!([u32; 5]);
+            let mut t_12 = rt::room!([u32; 6]);
+            let mut t_14 = rt::room!([u32; 1]);
+            let mut t_16 = rt::room!([u32; 1]);
+            let mut t_18 = rt::room!([u32; 1]);
+            let mut t_20 = rt::room!([u32; 4]);
+            let mut t_22 = rt::room!([u32; 5]);
+            let mut t_24 = rt::room!([u32; 6]);
+            let mut t_26 = rt::room!([u32; 1]);
+            let mut t_28 = rt::room!([u32; 1]);
+            let mut t_30 = rt::room!([u32; 1]);
+            let mut t_32 = rt::room!([u32; 1]);
+            let mut t_34 = rt::room!([u32; 4]);
+            let mut t_36 = rt::room!([u32; 1]);
+            let mut t_38 = rt::room!([u32; 1]);
+            let mut t_40 = rt::room!([u32; 2]);
+            let mut t_42 = rt::room!([u32; 3]);
+            let mut t_44 = rt::room!([u32; 4]);
+            let mut t_46 = rt::room!([u32; 5]);
+            let mut t_48 = rt::room!([u32; 6]);
+            let mut t_50 = rt::room!([u32; 7]);
+            let mut t_52 = rt::room!([u32; 64]);
+            let mut t_54 = rt::room!([u32; 64]);
+            let mut t_56 = rt::room!([u32; 64]);
+            let mut t_58 = rt::room!([u32; 32]);
+            let mut t_60 = rt::room!([u32; 16]);
+            let mut t_62 = rt::room!([u32; 8]);
+            let mut t_64 = rt::room!([u32; 4]);
+            let mut t_66 = rt::room!([u32; 1]);
+            let mut t_68 = rt::room!([u32; 1]);
+            let mut t_70 = rt::room!([u32; 1]);
+            let mut t_72 = rt::room!([u32; 1]);
+            let mut t_74 = rt::room!([u32; 1]);
+            let mut t_76 = rt::room!([u32; 2]);
+            let mut t_78 = rt::room!([u32; 1]);
+            let mut t_80 = rt::room!([u32; 1]);
+            let mut t_82 = rt::room!([u32; 3]);
+            let mut t_84 = rt::room!([u32; 4]);
+            let mut t_86 = rt::room!([u32; 4]);
+            let mut t_88 = rt::room!([u32; 5]);
+            let mut t_90 = rt::room!([u32; 5]);
+            let mut t_92 = rt::room!([u32; 30]);
+            let mut t_94 = rt::room!([u32; 2]);
+            let mut t_96 = rt::room!([u32; 2]);
+            let mut t_98 = rt::room!([u32; 2]);
+            let mut t_100 = rt::room!([u32; 2]);
+            let mut t_102 = rt::room!([u32; 2]);
+            let mut t_104 = rt::room!([u32; 3]);
+            let mut t_106 = rt::room!([u32; 2]);
+            let mut t_108 = rt::room!([u32; 2]);
+            let mut t_110 = rt::room!([u32; 4]);
+            let mut t_112 = rt::room!([u32; 5]);
+            let mut t_114 = rt::room!([u32; 5]);
+            let mut t_116 = rt::room!([u32; 6]);
+            let mut t_118 = rt::room!([u32; 6]);
+            let mut t_120 = rt::room!([u32; 1]);
+            let mut t_122 = rt::room!([u32; 1]);
+            let mut t_124 = rt::room!([u32; 4]);
+            let mut t_126 = rt::room!([u32; 1]);
+            let mut t_128 = rt::room!([u32; 2]);
+            let mut t_130 = rt::room!([u32; 1]);
+            let mut t_132 = rt::room!([u32; 2]);
+            let mut t_134 = rt::room!([u32; 1]);
+            let mut t_136 = rt::room!([u32; 4]);
+            let mut t_138 = rt::room!([u32; 1]);
+            let mut t_140 = rt::room!([u32; 4]);
+            let mut t_142 = rt::room!([u32; 1]);
+            let mut t_144 = rt::room!([u32; 4]);
+            let mut t_146 = rt::room!([u32; 1]);
+            let mut t_148 = rt::room!([u32; 4]);
+            let mut t_150 = rt::room!([u32; 1]);
+            let mut t_152 = rt::room!([u32; 4]);
+            let mut t_154 = rt::room!([u32; 1]);
+            let mut t_156 = rt::room!([u32; 4]);
+            let mut t_158 = rt::room!([u32; 1]);
+            let mut t_160 = rt::room!([u32; 4]);
+            let mut t_162 = rt::room!([u32; 1]);
+            let mut t_164 = rt::room!([u32; 4]);
+            let mut t_166 = rt::room!([u32; 1]);
+            let mut t_168 = rt::room!([u32; 4]);
+            let mut t_170 = rt::room!([u32; 1]);
+            let mut t_172 = rt::room!([u32; 4]);
+            let mut t_174 = rt::room!([u32; 1]);
+            let mut t_176 = rt::room!([u32; 4]);
+            let mut t_178 = rt::room!([u32; 2]);
+            let mut t_180 = rt::room!([u32; 3]);
+            let mut t_182 = rt::room!([u32; 4]);
+            let mut t_184 = rt::room!([u32; 5]);
+            let mut t_186 = rt::room!([u32; 6]);
+            let mut t_188 = rt::room!([u32; 2]);
+            let mut t_190 = rt::room!([u32; 3]);
+            let mut t_192 = rt::room!([u32; 4]);
+            let mut t_194 = rt::room!([u32; 5]);
+            let mut t_196 = rt::room!([u32; 6]);
+            let mut t_198 = rt::room!([u32; 2]);
+            let mut t_200 = rt::room!([u32; 3]);
+            let mut t_202 = rt::room!([u32; 4]);
+            let mut t_204 = rt::room!([u32; 5]);
+            let mut t_206 = rt::room!([u32; 6]);
+            let mut t_208 = rt::room!([u32; 3]);
+            let mut t_210 = rt::room!([u32; 3]);
+            let mut t_212 = rt::room!([u32; 3]);
+            let mut t_214 = rt::room!([u32; 3]);
+            let mut t_216 = rt::room!([u32; 3]);
+            let mut t_218 = rt::room!([u32; 3]);
+            let mut t_220 = rt::room!([u32; 3]);
+            let mut t_222 = rt::room!([u32; 3]);
+            let mut t_224 = rt::room!([u32; 6]);
+            let mut t_226 = rt::room!([u32; 6]);
+            let mut t_228 = rt::room!([u32; 6]);
+            let mut t_230 = rt::room!([u32; 6]);
+            let mut t_232 = rt::room!([u32; 6]);
+            let mut t_234 = rt::room!([u32; 6]);
+            let mut t_236 = rt::room!([u32; 6]);
+            let mut t_238 = rt::room!([u32; 6]);
+            let mut t_240 = rt::room!([u32; 2]);
+            let mut t_242 = rt::room!([u32; 2]);
+            let mut t_244 = rt::room!([u32; 2]);
+            let mut t_246 = rt::room!([u32; 2]);
+            let mut t_248 = rt::room!([u32; 2]);
+            let mut t_250 = rt::room!([u32; 2]);
+            let mut t_252 = rt::room!([u32; 2]);
+            let mut t_254 = rt::room!([u32; 2]);
+            let mut t_256 = rt::room!([u32; 1]);
+            let mut t_258 = rt::room!([u32; 1]);
+            let mut t_260 = rt::room!([u32; 32]);
+            let t_262: [u8; 11] = [0xCE, 0xBA, 0xE1, 0xBD, 0xB9, 0xCF, 0x83, 0xCE, 0xBC, 0xCE, 0xB5];
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase) =
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_262),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t = [0x3BA, 0x1F79, 0x3C3, 0x3BC, 0x3B5];
+                            &raw const t
+                        }),
+                    ),
+                };
             let t_3: [u8; 1] = [0];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v).bytes,
-                initializer_list::<u8> { __begin: &raw const t_3 as *const u8, __size: 1 },
-            );
-            let t_4: [u32; 1] = [0];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_4 as *const u32, __size: 1 },
-            );
-            let v_2 = (data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(2);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(1) =
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_3),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_2 = [0];
+                            &raw const t_2
+                        }),
+                    ),
+                };
             let t_5: [u8; 2] = [0xC2, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_2).bytes,
-                initializer_list::<u8> { __begin: &raw const t_5 as *const u8, __size: 2 },
-            );
-            let t_6: [u32; 1] = [0x80];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_2).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_6 as *const u32, __size: 1 },
-            );
-            let v_3 = (data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(3);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(2) =
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_5),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_4 = [0x80];
+                            &raw const t_4
+                        }),
+                    ),
+                };
             let t_7: [u8; 3] = [0xE0, 0xA0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_3).bytes,
-                initializer_list::<u8> { __begin: &raw const t_7 as *const u8, __size: 3 },
-            );
-            let t_8: [u32; 1] = [0x800];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_3).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_8 as *const u32, __size: 1 },
-            );
-            let v_4 = (data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(4);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(3) =
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_7),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_6 = [0x800];
+                            &raw const t_6
+                        }),
+                    ),
+                };
             let t_9: [u8; 4] = [0xF0, 0x90, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_4).bytes,
-                initializer_list::<u8> { __begin: &raw const t_9 as *const u8, __size: 4 },
-            );
-            let t_10: [u32; 1] = [0x10000];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_4).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_10 as *const u32, __size: 1 },
-            );
-            let v_5 = (data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(5);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(4) =
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_9),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_8 = [0x10000];
+                            &raw const t_8
+                        }),
+                    ),
+                };
             let t_11: [u8; 5] = [0xF8, 0x88, 0x80, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_5).bytes,
-                initializer_list::<u8> { __begin: &raw const t_11 as *const u8, __size: 5 },
-            );
-            let t_12: [u32; 5] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_5).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_12 as *const u32, __size: 5 },
-            );
-            let v_6 = (data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(6);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(5) =
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_11),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_10 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                            &raw const t_10
+                        }),
+                    ),
+                };
             let t_13: [u8; 6] = [0xFC, 0x84, 0x80, 0x80, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_6).bytes,
-                initializer_list::<u8> { __begin: &raw const t_13 as *const u8, __size: 6 },
-            );
-            let t_14: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_6).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_14 as *const u32, __size: 6 },
-            );
-            let v_7 = (data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(7);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(6) =
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_13),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_12 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                            &raw const t_12
+                        }),
+                    ),
+                };
             let t_15: [u8; 1] = [0x7F];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_7).bytes,
-                initializer_list::<u8> { __begin: &raw const t_15 as *const u8, __size: 1 },
-            );
-            let t_16: [u32; 1] = [0x7F];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_7).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_16 as *const u32, __size: 1 },
-            );
-            let v_8 = (data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(8);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(7) =
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_15),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_14 = [0x7F];
+                            &raw const t_14
+                        }),
+                    ),
+                };
             let t_17: [u8; 2] = [0xDF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_8).bytes,
-                initializer_list::<u8> { __begin: &raw const t_17 as *const u8, __size: 2 },
-            );
-            let t_18: [u32; 1] = [0x7FF];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_8).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_18 as *const u32, __size: 1 },
-            );
-            let v_9 = (data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(9);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(8) =
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_17),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_16 = [0x7FF];
+                            &raw const t_16
+                        }),
+                    ),
+                };
             let t_19: [u8; 3] = [0xEF, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_9).bytes,
-                initializer_list::<u8> { __begin: &raw const t_19 as *const u8, __size: 3 },
-            );
-            let t_20: [u32; 1] = [0xFFFF];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_9).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_20 as *const u32, __size: 1 },
-            );
-            let v_10 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(10);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(9) =
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                    bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                        initializer_list::<u8>::of(&raw const t_19),
+                    ),
+                    unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(
+                        initializer_list::<u32>::of({
+                            t_18 = [0xFFFF];
+                            &raw const t_18
+                        }),
+                    ),
+                };
             let t_21: [u8; 4] = [0xF7, 0xBF, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_10).bytes,
-                initializer_list::<u8> { __begin: &raw const t_21 as *const u8, __size: 4 },
-            );
-            let t_22: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_10).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_22 as *const u32, __size: 4 },
-            );
-            let v_11 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(11);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(10) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_21,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_20 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_20
+                })),
+            };
             let t_23: [u8; 5] = [0xFB, 0xBF, 0xBF, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_11).bytes,
-                initializer_list::<u8> { __begin: &raw const t_23 as *const u8, __size: 5 },
-            );
-            let t_24: [u32; 5] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_11).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_24 as *const u32, __size: 5 },
-            );
-            let v_12 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(12);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(11) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_23,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_22 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_22
+                })),
+            };
             let t_25: [u8; 6] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_12).bytes,
-                initializer_list::<u8> { __begin: &raw const t_25 as *const u8, __size: 6 },
-            );
-            let t_26: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_12).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_26 as *const u32, __size: 6 },
-            );
-            let v_13 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(13);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(12) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_25,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_24 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_24
+                })),
+            };
             let t_27: [u8; 3] = [0xED, 0x9F, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_13).bytes,
-                initializer_list::<u8> { __begin: &raw const t_27 as *const u8, __size: 3 },
-            );
-            let t_28: [u32; 1] = [0xD7FF];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_13).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_28 as *const u32, __size: 1 },
-            );
-            let v_14 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(14);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(13) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_27,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_26 = [0xD7FF];
+                    &raw const t_26
+                })),
+            };
             let t_29: [u8; 3] = [0xEE, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_14).bytes,
-                initializer_list::<u8> { __begin: &raw const t_29 as *const u8, __size: 3 },
-            );
-            let t_30: [u32; 1] = [0xE000];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_14).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_30 as *const u32, __size: 1 },
-            );
-            let v_15 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(15);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(14) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_29,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_28 = [0xE000];
+                    &raw const t_28
+                })),
+            };
             let t_31: [u8; 3] = [0xEF, 0xBF, 0xBD];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_15).bytes,
-                initializer_list::<u8> { __begin: &raw const t_31 as *const u8, __size: 3 },
-            );
-            let t_32: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_15).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_32 as *const u32, __size: 1 },
-            );
-            let v_16 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(16);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(15) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_31,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_30 = [0xFFFD];
+                    &raw const t_30
+                })),
+            };
             let t_33: [u8; 4] = [0xF4, 0x8F, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_16).bytes,
-                initializer_list::<u8> { __begin: &raw const t_33 as *const u8, __size: 4 },
-            );
-            let t_34: [u32; 1] = [0x10FFFF];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_16).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_34 as *const u32, __size: 1 },
-            );
-            let v_17 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(17);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(16) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_33,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_32 = [0x10FFFF];
+                    &raw const t_32
+                })),
+            };
             let t_35: [u8; 4] = [0xF4, 0x90, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_17).bytes,
-                initializer_list::<u8> { __begin: &raw const t_35 as *const u8, __size: 4 },
-            );
-            let t_36: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_17).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_36 as *const u32, __size: 4 },
-            );
-            let v_18 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(18);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(17) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_35,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_34 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_34
+                })),
+            };
             let t_37: [u8; 1] = [0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_18).bytes,
-                initializer_list::<u8> { __begin: &raw const t_37 as *const u8, __size: 1 },
-            );
-            let t_38: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_18).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_38 as *const u32, __size: 1 },
-            );
-            let v_19 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(19);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(18) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_37,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_36 = [0xFFFD];
+                    &raw const t_36
+                })),
+            };
             let t_39: [u8; 1] = [0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_19).bytes,
-                initializer_list::<u8> { __begin: &raw const t_39 as *const u8, __size: 1 },
-            );
-            let t_40: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_19).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_40 as *const u32, __size: 1 },
-            );
-            let v_20 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(20);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(19) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_39,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_38 = [0xFFFD];
+                    &raw const t_38
+                })),
+            };
             let t_41: [u8; 2] = [0x80, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_20).bytes,
-                initializer_list::<u8> { __begin: &raw const t_41 as *const u8, __size: 2 },
-            );
-            let t_42: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_20).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_42 as *const u32, __size: 2 },
-            );
-            let v_21 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(21);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(20) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_41,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_40 = [0xFFFD, 0xFFFD];
+                    &raw const t_40
+                })),
+            };
             let t_43: [u8; 3] = [0x80, 0xBF, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_21).bytes,
-                initializer_list::<u8> { __begin: &raw const t_43 as *const u8, __size: 3 },
-            );
-            let t_44: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_21).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_44 as *const u32, __size: 3 },
-            );
-            let v_22 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(22);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(21) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_43,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_42 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_42
+                })),
+            };
             let t_45: [u8; 4] = [0x80, 0xBF, 0x80, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_22).bytes,
-                initializer_list::<u8> { __begin: &raw const t_45 as *const u8, __size: 4 },
-            );
-            let t_46: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_22).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_46 as *const u32, __size: 4 },
-            );
-            let v_23 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(23);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(22) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_45,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_44 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_44
+                })),
+            };
             let t_47: [u8; 5] = [0x80, 0xBF, 0x80, 0xBF, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_23).bytes,
-                initializer_list::<u8> { __begin: &raw const t_47 as *const u8, __size: 5 },
-            );
-            let t_48: [u32; 5] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_23).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_48 as *const u32, __size: 5 },
-            );
-            let v_24 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(24);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(23) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_47,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_46 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_46
+                })),
+            };
             let t_49: [u8; 6] = [0x80, 0xBF, 0x80, 0xBF, 0x80, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_24).bytes,
-                initializer_list::<u8> { __begin: &raw const t_49 as *const u8, __size: 6 },
-            );
-            let t_50: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_24).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_50 as *const u32, __size: 6 },
-            );
-            let v_25 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(25);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(24) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_49,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_48 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_48
+                })),
+            };
             let t_51: [u8; 7] = [0x80, 0xBF, 0x80, 0xBF, 0x80, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_25).bytes,
-                initializer_list::<u8> { __begin: &raw const t_51 as *const u8, __size: 7 },
-            );
-            let t_52: [u32; 7] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_25).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_52 as *const u32, __size: 7 },
-            );
-            let v_26 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(26);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(25) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_51,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_50 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_50
+                })),
+            };
             let t_53: [u8; 64] = [
                 0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8D, 0x8E, 0x8F, 0x90,
                 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A, 0x9B, 0x9C, 0x9D, 0x9E, 0x9F, 0xA0, 0xA1,
                 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7, 0xA8, 0xA9, 0xAA, 0xAB, 0xAC, 0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB2,
                 0xB3, 0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF,
             ];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_26).bytes,
-                initializer_list::<u8> { __begin: &raw const t_53 as *const u8, __size: 64 },
-            );
-            let t_54: [u32; 64] = [
-                0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
-                0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
-                0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
-                0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
-                0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
-            ];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_26).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_54 as *const u32, __size: 64 },
-            );
-            let v_27 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(27);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(26) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_53,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_52 = [
+                        0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
+                        0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
+                        0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
+                        0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
+                        0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
+                        0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
+                    ];
+                    &raw const t_52
+                })),
+            };
             let t_55: [u8; 128] = [
                 0xD0, 0x80, 0xD0, 0x81, 0xD0, 0x82, 0xD0, 0x83, 0xD0, 0x84, 0xD0, 0x85, 0xD0, 0x86, 0xD0, 0x87, 0xD0,
                 0x88, 0xD0, 0x89, 0xD0, 0x8A, 0xD0, 0x8B, 0xD0, 0x8C, 0xD0, 0x8D, 0xD0, 0x8E, 0xD0, 0x8F, 0xD0, 0x90,
@@ -897,1380 +979,1174 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
                 0xD0, 0xB3, 0xD0, 0xB4, 0xD0, 0xB5, 0xD0, 0xB6, 0xD0, 0xB7, 0xD0, 0xB8, 0xD0, 0xB9, 0xD0, 0xBA, 0xD0,
                 0xBB, 0xD0, 0xBC, 0xD0, 0xBD, 0xD0, 0xBE, 0xD0, 0xBF,
             ];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_27).bytes,
-                initializer_list::<u8> { __begin: &raw const t_55 as *const u8, __size: 128 },
-            );
-            let t_56: [u32; 64] = [
-                0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40A, 0x40B, 0x40C, 0x40D,
-                0x40E, 0x40F, 0x410, 0x411, 0x412, 0x413, 0x414, 0x415, 0x416, 0x417, 0x418, 0x419, 0x41A, 0x41B,
-                0x41C, 0x41D, 0x41E, 0x41F, 0x420, 0x421, 0x422, 0x423, 0x424, 0x425, 0x426, 0x427, 0x428, 0x429,
-                0x42A, 0x42B, 0x42C, 0x42D, 0x42E, 0x42F, 0x430, 0x431, 0x432, 0x433, 0x434, 0x435, 0x436, 0x437,
-                0x438, 0x439, 0x43A, 0x43B, 0x43C, 0x43D, 0x43E, 0x43F,
-            ];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_27).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_56 as *const u32, __size: 64 },
-            );
-            let v_28 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(28);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(27) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_55,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_54 = [
+                        0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40A, 0x40B, 0x40C,
+                        0x40D, 0x40E, 0x40F, 0x410, 0x411, 0x412, 0x413, 0x414, 0x415, 0x416, 0x417, 0x418, 0x419,
+                        0x41A, 0x41B, 0x41C, 0x41D, 0x41E, 0x41F, 0x420, 0x421, 0x422, 0x423, 0x424, 0x425, 0x426,
+                        0x427, 0x428, 0x429, 0x42A, 0x42B, 0x42C, 0x42D, 0x42E, 0x42F, 0x430, 0x431, 0x432, 0x433,
+                        0x434, 0x435, 0x436, 0x437, 0x438, 0x439, 0x43A, 0x43B, 0x43C, 0x43D, 0x43E, 0x43F,
+                    ];
+                    &raw const t_54
+                })),
+            };
             let t_57: [u8; 64] = [
                 0xC0, 0x20, 0xC1, 0x20, 0xC2, 0x20, 0xC3, 0x20, 0xC4, 0x20, 0xC5, 0x20, 0xC6, 0x20, 0xC7, 0x20, 0xC8,
                 0x20, 0xC9, 0x20, 0xCA, 0x20, 0xCB, 0x20, 0xCC, 0x20, 0xCD, 0x20, 0xCE, 0x20, 0xCF, 0x20, 0xD0, 0x20,
                 0xD1, 0x20, 0xD2, 0x20, 0xD3, 0x20, 0xD4, 0x20, 0xD5, 0x20, 0xD6, 0x20, 0xD7, 0x20, 0xD8, 0x20, 0xD9,
                 0x20, 0xDA, 0x20, 0xDB, 0x20, 0xDC, 0x20, 0xDD, 0x20, 0xDE, 0x20, 0xDF, 0x20,
             ];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_28).bytes,
-                initializer_list::<u8> { __begin: &raw const t_57 as *const u8, __size: 64 },
-            );
-            let t_58: [u32; 64] = [
-                0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
-                0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
-                0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
-                0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
-                0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
-            ];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_28).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_58 as *const u32, __size: 64 },
-            );
-            let v_29 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(29);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(28) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_57,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_56 = [
+                        0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD,
+                        0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
+                        0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD,
+                        0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
+                        0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
+                    ];
+                    &raw const t_56
+                })),
+            };
             let t_59: [u8; 32] = [
                 0xE0, 0x20, 0xE1, 0x20, 0xE2, 0x20, 0xE3, 0x20, 0xE4, 0x20, 0xE5, 0x20, 0xE6, 0x20, 0xE7, 0x20, 0xE8,
                 0x20, 0xE9, 0x20, 0xEA, 0x20, 0xEB, 0x20, 0xEC, 0x20, 0xED, 0x20, 0xEE, 0x20, 0xEF, 0x20,
             ];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_29).bytes,
-                initializer_list::<u8> { __begin: &raw const t_59 as *const u8, __size: 32 },
-            );
-            let t_60: [u32; 32] = [
-                0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
-                0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
-                0xFFFD, 0x20, 0xFFFD, 0x20,
-            ];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_29).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_60 as *const u32, __size: 32 },
-            );
-            let v_30 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(30);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(29) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_59,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_58 = [
+                        0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD,
+                        0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
+                        0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
+                    ];
+                    &raw const t_58
+                })),
+            };
             let t_61: [u8; 16] =
                 [0xF0, 0x20, 0xF1, 0x20, 0xF2, 0x20, 0xF3, 0x20, 0xF4, 0x20, 0xF5, 0x20, 0xF6, 0x20, 0xF7, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_30).bytes,
-                initializer_list::<u8> { __begin: &raw const t_61 as *const u8, __size: 16 },
-            );
-            let t_62: [u32; 16] = [
-                0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
-                0xFFFD, 0x20,
-            ];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_30).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_62 as *const u32, __size: 16 },
-            );
-            let v_31 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(31);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(30) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_61,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_60 = [
+                        0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD,
+                        0x20, 0xFFFD, 0x20,
+                    ];
+                    &raw const t_60
+                })),
+            };
             let t_63: [u8; 8] = [0xF8, 0x20, 0xF9, 0x20, 0xFA, 0x20, 0xFB, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_31).bytes,
-                initializer_list::<u8> { __begin: &raw const t_63 as *const u8, __size: 8 },
-            );
-            let t_64: [u32; 8] = [0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_31).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_64 as *const u32, __size: 8 },
-            );
-            let v_32 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(32);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(31) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_63,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_62 = [0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20];
+                    &raw const t_62
+                })),
+            };
             let t_65: [u8; 4] = [0xFC, 0x20, 0xFD, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_32).bytes,
-                initializer_list::<u8> { __begin: &raw const t_65 as *const u8, __size: 4 },
-            );
-            let t_66: [u32; 4] = [0xFFFD, 0x20, 0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_32).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_66 as *const u32, __size: 4 },
-            );
-            let v_33 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(33);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(32) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_65,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_64 = [0xFFFD, 0x20, 0xFFFD, 0x20];
+                    &raw const t_64
+                })),
+            };
             let t_67: [u8; 1] = [0xC0];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_33).bytes,
-                initializer_list::<u8> { __begin: &raw const t_67 as *const u8, __size: 1 },
-            );
-            let t_68: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_33).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_68 as *const u32, __size: 1 },
-            );
-            let v_34 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(34);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(33) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_67,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_66 = [0xFFFD];
+                    &raw const t_66
+                })),
+            };
             let t_69: [u8; 1] = [0xDF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_34).bytes,
-                initializer_list::<u8> { __begin: &raw const t_69 as *const u8, __size: 1 },
-            );
-            let t_70: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_34).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_70 as *const u32, __size: 1 },
-            );
-            let v_35 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(35);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(34) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_69,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_68 = [0xFFFD];
+                    &raw const t_68
+                })),
+            };
             let t_71: [u8; 2] = [0xE8, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_35).bytes,
-                initializer_list::<u8> { __begin: &raw const t_71 as *const u8, __size: 2 },
-            );
-            let t_72: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_35).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_72 as *const u32, __size: 1 },
-            );
-            let v_36 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(36);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(35) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_71,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_70 = [0xFFFD];
+                    &raw const t_70
+                })),
+            };
             let t_73: [u8; 2] = [0xE0, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_36).bytes,
-                initializer_list::<u8> { __begin: &raw const t_73 as *const u8, __size: 2 },
-            );
-            let t_74: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_36).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_74 as *const u32, __size: 1 },
-            );
-            let v_37 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(37);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(36) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_73,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_72 = [0xFFFD];
+                    &raw const t_72
+                })),
+            };
             let t_75: [u8; 2] = [0xEF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_37).bytes,
-                initializer_list::<u8> { __begin: &raw const t_75 as *const u8, __size: 2 },
-            );
-            let t_76: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_37).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_76 as *const u32, __size: 1 },
-            );
-            let v_38 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(38);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(37) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_75,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_74 = [0xFFFD];
+                    &raw const t_74
+                })),
+            };
             let t_77: [u8; 2] = [0xE0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_38).bytes,
-                initializer_list::<u8> { __begin: &raw const t_77 as *const u8, __size: 2 },
-            );
-            let t_78: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_38).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_78 as *const u32, __size: 2 },
-            );
-            let v_39 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(39);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(38) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_77,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_76 = [0xFFFD, 0xFFFD];
+                    &raw const t_76
+                })),
+            };
             let t_79: [u8; 3] = [0xF1, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_39).bytes,
-                initializer_list::<u8> { __begin: &raw const t_79 as *const u8, __size: 3 },
-            );
-            let t_80: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_39).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_80 as *const u32, __size: 1 },
-            );
-            let v_40 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(40);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(39) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_79,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_78 = [0xFFFD];
+                    &raw const t_78
+                })),
+            };
             let t_81: [u8; 3] = [0xF4, 0x8F, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_40).bytes,
-                initializer_list::<u8> { __begin: &raw const t_81 as *const u8, __size: 3 },
-            );
-            let t_82: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_40).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_82 as *const u32, __size: 1 },
-            );
-            let v_41 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(41);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(40) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_81,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_80 = [0xFFFD];
+                    &raw const t_80
+                })),
+            };
             let t_83: [u8; 3] = [0xF0, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_41).bytes,
-                initializer_list::<u8> { __begin: &raw const t_83 as *const u8, __size: 3 },
-            );
-            let t_84: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_41).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_84 as *const u32, __size: 3 },
-            );
-            let v_42 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(42);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(41) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_83,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_82 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_82
+                })),
+            };
             let t_85: [u8; 4] = [0xF8, 0x80, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_42).bytes,
-                initializer_list::<u8> { __begin: &raw const t_85 as *const u8, __size: 4 },
-            );
-            let t_86: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_42).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_86 as *const u32, __size: 4 },
-            );
-            let v_43 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(43);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(42) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_85,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_84 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_84
+                })),
+            };
             let t_87: [u8; 4] = [0xFB, 0xBF, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_43).bytes,
-                initializer_list::<u8> { __begin: &raw const t_87 as *const u8, __size: 4 },
-            );
-            let t_88: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_43).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_88 as *const u32, __size: 4 },
-            );
-            let v_44 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(44);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(43) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_87,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_86 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_86
+                })),
+            };
             let t_89: [u8; 5] = [0xFC, 0x80, 0x80, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_44).bytes,
-                initializer_list::<u8> { __begin: &raw const t_89 as *const u8, __size: 5 },
-            );
-            let t_90: [u32; 5] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_44).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_90 as *const u32, __size: 5 },
-            );
-            let v_45 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(45);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(44) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_89,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_88 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_88
+                })),
+            };
             let t_91: [u8; 5] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_45).bytes,
-                initializer_list::<u8> { __begin: &raw const t_91 as *const u8, __size: 5 },
-            );
-            let t_92: [u32; 5] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_45).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_92 as *const u32, __size: 5 },
-            );
-            let v_46 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(46);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(45) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_91,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_90 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_90
+                })),
+            };
             let t_93: [u8; 37] = [
                 0xC0, 0xDF, 0xE8, 0x80, 0xE0, 0xBF, 0xEF, 0xBF, 0xE0, 0x80, 0xF1, 0x80, 0x80, 0xF4, 0x8F, 0xBF, 0xF0,
                 0x80, 0x80, 0xF8, 0x80, 0x80, 0x80, 0xFB, 0xBF, 0xBF, 0xBF, 0xFC, 0x80, 0x80, 0x80, 0x80, 0xFD, 0xBF,
                 0xBF, 0xBF, 0xBF,
             ];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_46).bytes,
-                initializer_list::<u8> { __begin: &raw const t_93 as *const u8, __size: 37 },
-            );
-            let t_94: [u32; 30] = [
-                0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
-                0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
-                0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
-            ];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_46).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_94 as *const u32, __size: 30 },
-            );
-            let v_47 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(47);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(46) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_93,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_92 = [
+                        0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
+                        0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
+                        0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
+                    ];
+                    &raw const t_92
+                })),
+            };
             let t_95: [u8; 2] = [0xC0, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_47).bytes,
-                initializer_list::<u8> { __begin: &raw const t_95 as *const u8, __size: 2 },
-            );
-            let t_96: [u32; 2] = [0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_47).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_96 as *const u32, __size: 2 },
-            );
-            let v_48 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(48);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(47) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_95,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_94 = [0xFFFD, 0x20];
+                    &raw const t_94
+                })),
+            };
             let t_97: [u8; 2] = [0xDF, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_48).bytes,
-                initializer_list::<u8> { __begin: &raw const t_97 as *const u8, __size: 2 },
-            );
-            let t_98: [u32; 2] = [0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_48).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_98 as *const u32, __size: 2 },
-            );
-            let v_49 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(49);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(48) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_97,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_96 = [0xFFFD, 0x20];
+                    &raw const t_96
+                })),
+            };
             let t_99: [u8; 3] = [0xE8, 0x80, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_49).bytes,
-                initializer_list::<u8> { __begin: &raw const t_99 as *const u8, __size: 3 },
-            );
-            let t_100: [u32; 2] = [0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_49).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_100 as *const u32, __size: 2 },
-            );
-            let v_50 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(50);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(49) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_99,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_98 = [0xFFFD, 0x20];
+                    &raw const t_98
+                })),
+            };
             let t_101: [u8; 3] = [0xE0, 0xBF, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_50).bytes,
-                initializer_list::<u8> { __begin: &raw const t_101 as *const u8, __size: 3 },
-            );
-            let t_102: [u32; 2] = [0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_50).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_102 as *const u32, __size: 2 },
-            );
-            let v_51 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(51);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(50) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_101,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_100 = [0xFFFD, 0x20];
+                    &raw const t_100
+                })),
+            };
             let t_103: [u8; 3] = [0xEF, 0xBF, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_51).bytes,
-                initializer_list::<u8> { __begin: &raw const t_103 as *const u8, __size: 3 },
-            );
-            let t_104: [u32; 2] = [0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_51).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_104 as *const u32, __size: 2 },
-            );
-            let v_52 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(52);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(51) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_103,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_102 = [0xFFFD, 0x20];
+                    &raw const t_102
+                })),
+            };
             let t_105: [u8; 3] = [0xE0, 0x80, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_52).bytes,
-                initializer_list::<u8> { __begin: &raw const t_105 as *const u8, __size: 3 },
-            );
-            let t_106: [u32; 3] = [0xFFFD, 0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_52).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_106 as *const u32, __size: 3 },
-            );
-            let v_53 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(53);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(52) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_105,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_104 = [0xFFFD, 0xFFFD, 0x20];
+                    &raw const t_104
+                })),
+            };
             let t_107: [u8; 4] = [0xF1, 0x80, 0x80, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_53).bytes,
-                initializer_list::<u8> { __begin: &raw const t_107 as *const u8, __size: 4 },
-            );
-            let t_108: [u32; 2] = [0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_53).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_108 as *const u32, __size: 2 },
-            );
-            let v_54 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(54);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(53) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_107,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_106 = [0xFFFD, 0x20];
+                    &raw const t_106
+                })),
+            };
             let t_109: [u8; 4] = [0xF4, 0x8F, 0xBF, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_54).bytes,
-                initializer_list::<u8> { __begin: &raw const t_109 as *const u8, __size: 4 },
-            );
-            let t_110: [u32; 2] = [0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_54).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_110 as *const u32, __size: 2 },
-            );
-            let v_55 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(55);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(54) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_109,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_108 = [0xFFFD, 0x20];
+                    &raw const t_108
+                })),
+            };
             let t_111: [u8; 4] = [0xF0, 0x80, 0x80, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_55).bytes,
-                initializer_list::<u8> { __begin: &raw const t_111 as *const u8, __size: 4 },
-            );
-            let t_112: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_55).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_112 as *const u32, __size: 4 },
-            );
-            let v_56 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(56);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(55) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_111,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_110 = [0xFFFD, 0xFFFD, 0xFFFD, 0x20];
+                    &raw const t_110
+                })),
+            };
             let t_113: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_56).bytes,
-                initializer_list::<u8> { __begin: &raw const t_113 as *const u8, __size: 5 },
-            );
-            let t_114: [u32; 5] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_56).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_114 as *const u32, __size: 5 },
-            );
-            let v_57 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(57);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(56) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_113,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_112 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
+                    &raw const t_112
+                })),
+            };
             let t_115: [u8; 5] = [0xFB, 0xBF, 0xBF, 0xBF, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_57).bytes,
-                initializer_list::<u8> { __begin: &raw const t_115 as *const u8, __size: 5 },
-            );
-            let t_116: [u32; 5] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_57).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_116 as *const u32, __size: 5 },
-            );
-            let v_58 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(58);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(57) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_115,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_114 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
+                    &raw const t_114
+                })),
+            };
             let t_117: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_58).bytes,
-                initializer_list::<u8> { __begin: &raw const t_117 as *const u8, __size: 6 },
-            );
-            let t_118: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_58).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_118 as *const u32, __size: 6 },
-            );
-            let v_59 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(59);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(58) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_117,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_116 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
+                    &raw const t_116
+                })),
+            };
             let t_119: [u8; 6] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF, 0x20];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_59).bytes,
-                initializer_list::<u8> { __begin: &raw const t_119 as *const u8, __size: 6 },
-            );
-            let t_120: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_59).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_120 as *const u32, __size: 6 },
-            );
-            let v_60 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(60);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(59) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_119,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_118 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
+                    &raw const t_118
+                })),
+            };
             let t_121: [u8; 1] = [0xFE];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_60).bytes,
-                initializer_list::<u8> { __begin: &raw const t_121 as *const u8, __size: 1 },
-            );
-            let t_122: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_60).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_122 as *const u32, __size: 1 },
-            );
-            let v_61 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(61);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(60) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_121,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_120 = [0xFFFD];
+                    &raw const t_120
+                })),
+            };
             let t_123: [u8; 1] = [0xFF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_61).bytes,
-                initializer_list::<u8> { __begin: &raw const t_123 as *const u8, __size: 1 },
-            );
-            let t_124: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_61).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_124 as *const u32, __size: 1 },
-            );
-            let v_62 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(62);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(61) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_123,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_122 = [0xFFFD];
+                    &raw const t_122
+                })),
+            };
             let t_125: [u8; 4] = [0xFE, 0xFE, 0xFF, 0xFF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_62).bytes,
-                initializer_list::<u8> { __begin: &raw const t_125 as *const u8, __size: 4 },
-            );
-            let t_126: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_62).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_126 as *const u32, __size: 4 },
-            );
-            let v_63 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(63);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(62) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_125,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_124 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_124
+                })),
+            };
             let t_127: [u8; 1] = [0xC0];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_63).bytes,
-                initializer_list::<u8> { __begin: &raw const t_127 as *const u8, __size: 1 },
-            );
-            let t_128: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_63).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_128 as *const u32, __size: 1 },
-            );
-            let v_64 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(64);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(63) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_127,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_126 = [0xFFFD];
+                    &raw const t_126
+                })),
+            };
             let t_129: [u8; 2] = [0xC0, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_64).bytes,
-                initializer_list::<u8> { __begin: &raw const t_129 as *const u8, __size: 2 },
-            );
-            let t_130: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_64).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_130 as *const u32, __size: 2 },
-            );
-            let v_65 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(65);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(64) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_129,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_128 = [0xFFFD, 0xFFFD];
+                    &raw const t_128
+                })),
+            };
             let t_131: [u8; 1] = [0xC1];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_65).bytes,
-                initializer_list::<u8> { __begin: &raw const t_131 as *const u8, __size: 1 },
-            );
-            let t_132: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_65).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_132 as *const u32, __size: 1 },
-            );
-            let v_66 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(66);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(65) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_131,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_130 = [0xFFFD];
+                    &raw const t_130
+                })),
+            };
             let t_133: [u8; 2] = [0xC1, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_66).bytes,
-                initializer_list::<u8> { __begin: &raw const t_133 as *const u8, __size: 2 },
-            );
-            let t_134: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_66).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_134 as *const u32, __size: 2 },
-            );
-            let v_67 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(67);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(66) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_133,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_132 = [0xFFFD, 0xFFFD];
+                    &raw const t_132
+                })),
+            };
             let t_135: [u8; 1] = [0xF5];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_67).bytes,
-                initializer_list::<u8> { __begin: &raw const t_135 as *const u8, __size: 1 },
-            );
-            let t_136: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_67).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_136 as *const u32, __size: 1 },
-            );
-            let v_68 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(68);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(67) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_135,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_134 = [0xFFFD];
+                    &raw const t_134
+                })),
+            };
             let t_137: [u8; 4] = [0xF5, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_68).bytes,
-                initializer_list::<u8> { __begin: &raw const t_137 as *const u8, __size: 4 },
-            );
-            let t_138: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_68).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_138 as *const u32, __size: 4 },
-            );
-            let v_69 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(69);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(68) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_137,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_136 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_136
+                })),
+            };
             let t_139: [u8; 1] = [0xF6];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_69).bytes,
-                initializer_list::<u8> { __begin: &raw const t_139 as *const u8, __size: 1 },
-            );
-            let t_140: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_69).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_140 as *const u32, __size: 1 },
-            );
-            let v_70 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(70);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(69) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_139,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_138 = [0xFFFD];
+                    &raw const t_138
+                })),
+            };
             let t_141: [u8; 4] = [0xF6, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_70).bytes,
-                initializer_list::<u8> { __begin: &raw const t_141 as *const u8, __size: 4 },
-            );
-            let t_142: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_70).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_142 as *const u32, __size: 4 },
-            );
-            let v_71 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(71);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(70) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_141,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_140 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_140
+                })),
+            };
             let t_143: [u8; 1] = [0xF7];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_71).bytes,
-                initializer_list::<u8> { __begin: &raw const t_143 as *const u8, __size: 1 },
-            );
-            let t_144: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_71).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_144 as *const u32, __size: 1 },
-            );
-            let v_72 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(72);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(71) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_143,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_142 = [0xFFFD];
+                    &raw const t_142
+                })),
+            };
             let t_145: [u8; 4] = [0xF7, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_72).bytes,
-                initializer_list::<u8> { __begin: &raw const t_145 as *const u8, __size: 4 },
-            );
-            let t_146: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_72).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_146 as *const u32, __size: 4 },
-            );
-            let v_73 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(73);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(72) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_145,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_144 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_144
+                })),
+            };
             let t_147: [u8; 1] = [0xF8];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_73).bytes,
-                initializer_list::<u8> { __begin: &raw const t_147 as *const u8, __size: 1 },
-            );
-            let t_148: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_73).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_148 as *const u32, __size: 1 },
-            );
-            let v_74 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(74);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(73) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_147,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_146 = [0xFFFD];
+                    &raw const t_146
+                })),
+            };
             let t_149: [u8; 4] = [0xF8, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_74).bytes,
-                initializer_list::<u8> { __begin: &raw const t_149 as *const u8, __size: 4 },
-            );
-            let t_150: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_74).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_150 as *const u32, __size: 4 },
-            );
-            let v_75 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(75);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(74) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_149,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_148 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_148
+                })),
+            };
             let t_151: [u8; 1] = [0xF9];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_75).bytes,
-                initializer_list::<u8> { __begin: &raw const t_151 as *const u8, __size: 1 },
-            );
-            let t_152: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_75).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_152 as *const u32, __size: 1 },
-            );
-            let v_76 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(76);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(75) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_151,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_150 = [0xFFFD];
+                    &raw const t_150
+                })),
+            };
             let t_153: [u8; 4] = [0xF9, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_76).bytes,
-                initializer_list::<u8> { __begin: &raw const t_153 as *const u8, __size: 4 },
-            );
-            let t_154: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_76).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_154 as *const u32, __size: 4 },
-            );
-            let v_77 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(77);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(76) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_153,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_152 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_152
+                })),
+            };
             let t_155: [u8; 1] = [0xFA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_77).bytes,
-                initializer_list::<u8> { __begin: &raw const t_155 as *const u8, __size: 1 },
-            );
-            let t_156: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_77).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_156 as *const u32, __size: 1 },
-            );
-            let v_78 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(78);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(77) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_155,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_154 = [0xFFFD];
+                    &raw const t_154
+                })),
+            };
             let t_157: [u8; 4] = [0xFA, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_78).bytes,
-                initializer_list::<u8> { __begin: &raw const t_157 as *const u8, __size: 4 },
-            );
-            let t_158: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_78).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_158 as *const u32, __size: 4 },
-            );
-            let v_79 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(79);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(78) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_157,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_156 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_156
+                })),
+            };
             let t_159: [u8; 1] = [0xFB];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_79).bytes,
-                initializer_list::<u8> { __begin: &raw const t_159 as *const u8, __size: 1 },
-            );
-            let t_160: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_79).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_160 as *const u32, __size: 1 },
-            );
-            let v_80 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(80);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(79) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_159,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_158 = [0xFFFD];
+                    &raw const t_158
+                })),
+            };
             let t_161: [u8; 4] = [0xFB, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_80).bytes,
-                initializer_list::<u8> { __begin: &raw const t_161 as *const u8, __size: 4 },
-            );
-            let t_162: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_80).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_162 as *const u32, __size: 4 },
-            );
-            let v_81 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(81);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(80) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_161,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_160 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_160
+                })),
+            };
             let t_163: [u8; 1] = [0xFC];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_81).bytes,
-                initializer_list::<u8> { __begin: &raw const t_163 as *const u8, __size: 1 },
-            );
-            let t_164: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_81).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_164 as *const u32, __size: 1 },
-            );
-            let v_82 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(82);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(81) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_163,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_162 = [0xFFFD];
+                    &raw const t_162
+                })),
+            };
             let t_165: [u8; 4] = [0xFC, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_82).bytes,
-                initializer_list::<u8> { __begin: &raw const t_165 as *const u8, __size: 4 },
-            );
-            let t_166: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_82).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_166 as *const u32, __size: 4 },
-            );
-            let v_83 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(83);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(82) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_165,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_164 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_164
+                })),
+            };
             let t_167: [u8; 1] = [0xFD];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_83).bytes,
-                initializer_list::<u8> { __begin: &raw const t_167 as *const u8, __size: 1 },
-            );
-            let t_168: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_83).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_168 as *const u32, __size: 1 },
-            );
-            let v_84 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(84);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(83) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_167,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_166 = [0xFFFD];
+                    &raw const t_166
+                })),
+            };
             let t_169: [u8; 4] = [0xFD, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_84).bytes,
-                initializer_list::<u8> { __begin: &raw const t_169 as *const u8, __size: 4 },
-            );
-            let t_170: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_84).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_170 as *const u32, __size: 4 },
-            );
-            let v_85 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(85);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(84) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_169,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_168 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_168
+                })),
+            };
             let t_171: [u8; 1] = [0xFE];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_85).bytes,
-                initializer_list::<u8> { __begin: &raw const t_171 as *const u8, __size: 1 },
-            );
-            let t_172: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_85).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_172 as *const u32, __size: 1 },
-            );
-            let v_86 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(86);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(85) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_171,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_170 = [0xFFFD];
+                    &raw const t_170
+                })),
+            };
             let t_173: [u8; 4] = [0xFE, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_86).bytes,
-                initializer_list::<u8> { __begin: &raw const t_173 as *const u8, __size: 4 },
-            );
-            let t_174: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_86).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_174 as *const u32, __size: 4 },
-            );
-            let v_87 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(87);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(86) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_173,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_172 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_172
+                })),
+            };
             let t_175: [u8; 1] = [0xFF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_87).bytes,
-                initializer_list::<u8> { __begin: &raw const t_175 as *const u8, __size: 1 },
-            );
-            let t_176: [u32; 1] = [0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_87).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_176 as *const u32, __size: 1 },
-            );
-            let v_88 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(88);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(87) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_175,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_174 = [0xFFFD];
+                    &raw const t_174
+                })),
+            };
             let t_177: [u8; 4] = [0xFF, 0xAA, 0xAA, 0xAA];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_88).bytes,
-                initializer_list::<u8> { __begin: &raw const t_177 as *const u8, __size: 4 },
-            );
-            let t_178: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_88).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_178 as *const u32, __size: 4 },
-            );
-            let v_89 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(89);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(88) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_177,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_176 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_176
+                })),
+            };
             let t_179: [u8; 2] = [0xC0, 0xAF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_89).bytes,
-                initializer_list::<u8> { __begin: &raw const t_179 as *const u8, __size: 2 },
-            );
-            let t_180: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_89).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_180 as *const u32, __size: 2 },
-            );
-            let v_90 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(90);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(89) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_179,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_178 = [0xFFFD, 0xFFFD];
+                    &raw const t_178
+                })),
+            };
             let t_181: [u8; 3] = [0xE0, 0x80, 0xAF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_90).bytes,
-                initializer_list::<u8> { __begin: &raw const t_181 as *const u8, __size: 3 },
-            );
-            let t_182: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_90).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_182 as *const u32, __size: 3 },
-            );
-            let v_91 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(91);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(90) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_181,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_180 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_180
+                })),
+            };
             let t_183: [u8; 4] = [0xF0, 0x80, 0x80, 0xAF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_91).bytes,
-                initializer_list::<u8> { __begin: &raw const t_183 as *const u8, __size: 4 },
-            );
-            let t_184: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_91).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_184 as *const u32, __size: 4 },
-            );
-            let v_92 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(92);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(91) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_183,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_182 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_182
+                })),
+            };
             let t_185: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0xAF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_92).bytes,
-                initializer_list::<u8> { __begin: &raw const t_185 as *const u8, __size: 5 },
-            );
-            let t_186: [u32; 5] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_92).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_186 as *const u32, __size: 5 },
-            );
-            let v_93 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(93);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(92) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_185,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_184 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_184
+                })),
+            };
             let t_187: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0xAF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_93).bytes,
-                initializer_list::<u8> { __begin: &raw const t_187 as *const u8, __size: 6 },
-            );
-            let t_188: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_93).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_188 as *const u32, __size: 6 },
-            );
-            let v_94 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(94);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(93) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_187,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_186 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_186
+                })),
+            };
             let t_189: [u8; 2] = [0xC1, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_94).bytes,
-                initializer_list::<u8> { __begin: &raw const t_189 as *const u8, __size: 2 },
-            );
-            let t_190: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_94).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_190 as *const u32, __size: 2 },
-            );
-            let v_95 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(95);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(94) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_189,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_188 = [0xFFFD, 0xFFFD];
+                    &raw const t_188
+                })),
+            };
             let t_191: [u8; 3] = [0xE0, 0x9F, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_95).bytes,
-                initializer_list::<u8> { __begin: &raw const t_191 as *const u8, __size: 3 },
-            );
-            let t_192: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_95).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_192 as *const u32, __size: 3 },
-            );
-            let v_96 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(96);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(95) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_191,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_190 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_190
+                })),
+            };
             let t_193: [u8; 4] = [0xF0, 0x8F, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_96).bytes,
-                initializer_list::<u8> { __begin: &raw const t_193 as *const u8, __size: 4 },
-            );
-            let t_194: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_96).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_194 as *const u32, __size: 4 },
-            );
-            let v_97 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(97);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(96) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_193,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_192 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_192
+                })),
+            };
             let t_195: [u8; 5] = [0xF8, 0x87, 0xBF, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_97).bytes,
-                initializer_list::<u8> { __begin: &raw const t_195 as *const u8, __size: 5 },
-            );
-            let t_196: [u32; 5] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_97).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_196 as *const u32, __size: 5 },
-            );
-            let v_98 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(98);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(97) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_195,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_194 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_194
+                })),
+            };
             let t_197: [u8; 6] = [0xFC, 0x83, 0xBF, 0xBF, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_98).bytes,
-                initializer_list::<u8> { __begin: &raw const t_197 as *const u8, __size: 6 },
-            );
-            let t_198: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_98).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_198 as *const u32, __size: 6 },
-            );
-            let v_99 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(99);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(98) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_197,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_196 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_196
+                })),
+            };
             let t_199: [u8; 2] = [0xC0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_99).bytes,
-                initializer_list::<u8> { __begin: &raw const t_199 as *const u8, __size: 2 },
-            );
-            let t_200: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_99).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_200 as *const u32, __size: 2 },
-            );
-            let v_100 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(100);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(99) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_199,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_198 = [0xFFFD, 0xFFFD];
+                    &raw const t_198
+                })),
+            };
             let t_201: [u8; 3] = [0xE0, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_100).bytes,
-                initializer_list::<u8> { __begin: &raw const t_201 as *const u8, __size: 3 },
-            );
-            let t_202: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_100).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_202 as *const u32, __size: 3 },
-            );
-            let v_101 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(101);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(100) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_201,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_200 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_200
+                })),
+            };
             let t_203: [u8; 4] = [0xF0, 0x80, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_101).bytes,
-                initializer_list::<u8> { __begin: &raw const t_203 as *const u8, __size: 4 },
-            );
-            let t_204: [u32; 4] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_101).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_204 as *const u32, __size: 4 },
-            );
-            let v_102 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(102);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(101) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_203,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_202 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_202
+                })),
+            };
             let t_205: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_102).bytes,
-                initializer_list::<u8> { __begin: &raw const t_205 as *const u8, __size: 5 },
-            );
-            let t_206: [u32; 5] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_102).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_206 as *const u32, __size: 5 },
-            );
-            let v_103 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(103);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(102) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_205,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_204 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_204
+                })),
+            };
             let t_207: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_103).bytes,
-                initializer_list::<u8> { __begin: &raw const t_207 as *const u8, __size: 6 },
-            );
-            let t_208: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_103).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_208 as *const u32, __size: 6 },
-            );
-            let v_104 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(104);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(103) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_207,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_206 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_206
+                })),
+            };
             let t_209: [u8; 3] = [0xED, 0xA0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_104).bytes,
-                initializer_list::<u8> { __begin: &raw const t_209 as *const u8, __size: 3 },
-            );
-            let t_210: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_104).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_210 as *const u32, __size: 3 },
-            );
-            let v_105 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(105);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(104) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_209,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_208 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_208
+                })),
+            };
             let t_211: [u8; 3] = [0xED, 0xA0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_105).bytes,
-                initializer_list::<u8> { __begin: &raw const t_211 as *const u8, __size: 3 },
-            );
-            let t_212: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_105).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_212 as *const u32, __size: 3 },
-            );
-            let v_106 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(106);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(105) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_211,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_210 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_210
+                })),
+            };
             let t_213: [u8; 3] = [0xED, 0xAD, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_106).bytes,
-                initializer_list::<u8> { __begin: &raw const t_213 as *const u8, __size: 3 },
-            );
-            let t_214: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_106).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_214 as *const u32, __size: 3 },
-            );
-            let v_107 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(107);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(106) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_213,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_212 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_212
+                })),
+            };
             let t_215: [u8; 3] = [0xED, 0xAE, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_107).bytes,
-                initializer_list::<u8> { __begin: &raw const t_215 as *const u8, __size: 3 },
-            );
-            let t_216: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_107).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_216 as *const u32, __size: 3 },
-            );
-            let v_108 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(108);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(107) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_215,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_214 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_214
+                })),
+            };
             let t_217: [u8; 3] = [0xED, 0xAF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_108).bytes,
-                initializer_list::<u8> { __begin: &raw const t_217 as *const u8, __size: 3 },
-            );
-            let t_218: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_108).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_218 as *const u32, __size: 3 },
-            );
-            let v_109 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(109);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(108) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_217,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_216 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_216
+                })),
+            };
             let t_219: [u8; 3] = [0xED, 0xB0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_109).bytes,
-                initializer_list::<u8> { __begin: &raw const t_219 as *const u8, __size: 3 },
-            );
-            let t_220: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_109).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_220 as *const u32, __size: 3 },
-            );
-            let v_110 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(110);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(109) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_219,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_218 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_218
+                })),
+            };
             let t_221: [u8; 3] = [0xED, 0xBE, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_110).bytes,
-                initializer_list::<u8> { __begin: &raw const t_221 as *const u8, __size: 3 },
-            );
-            let t_222: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_110).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_222 as *const u32, __size: 3 },
-            );
-            let v_111 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(111);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(110) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_221,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_220 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_220
+                })),
+            };
             let t_223: [u8; 3] = [0xED, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_111).bytes,
-                initializer_list::<u8> { __begin: &raw const t_223 as *const u8, __size: 3 },
-            );
-            let t_224: [u32; 3] = [0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_111).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_224 as *const u32, __size: 3 },
-            );
-            let v_112 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(112);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(111) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_223,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_222 = [0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_222
+                })),
+            };
             let t_225: [u8; 6] = [0xED, 0xA0, 0x80, 0xED, 0xB0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_112).bytes,
-                initializer_list::<u8> { __begin: &raw const t_225 as *const u8, __size: 6 },
-            );
-            let t_226: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_112).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_226 as *const u32, __size: 6 },
-            );
-            let v_113 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(113);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(112) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_225,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_224 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_224
+                })),
+            };
             let t_227: [u8; 6] = [0xED, 0xA0, 0x80, 0xED, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_113).bytes,
-                initializer_list::<u8> { __begin: &raw const t_227 as *const u8, __size: 6 },
-            );
-            let t_228: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_113).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_228 as *const u32, __size: 6 },
-            );
-            let v_114 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(114);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(113) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_227,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_226 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_226
+                })),
+            };
             let t_229: [u8; 6] = [0xED, 0xAD, 0xBF, 0xED, 0xB0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_114).bytes,
-                initializer_list::<u8> { __begin: &raw const t_229 as *const u8, __size: 6 },
-            );
-            let t_230: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_114).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_230 as *const u32, __size: 6 },
-            );
-            let v_115 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(115);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(114) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_229,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_228 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_228
+                })),
+            };
             let t_231: [u8; 6] = [0xED, 0xAD, 0xBF, 0xED, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_115).bytes,
-                initializer_list::<u8> { __begin: &raw const t_231 as *const u8, __size: 6 },
-            );
-            let t_232: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_115).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_232 as *const u32, __size: 6 },
-            );
-            let v_116 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(116);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(115) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_231,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_230 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_230
+                })),
+            };
             let t_233: [u8; 6] = [0xED, 0xAE, 0x80, 0xED, 0xB0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_116).bytes,
-                initializer_list::<u8> { __begin: &raw const t_233 as *const u8, __size: 6 },
-            );
-            let t_234: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_116).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_234 as *const u32, __size: 6 },
-            );
-            let v_117 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(117);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(116) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_233,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_232 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_232
+                })),
+            };
             let t_235: [u8; 6] = [0xED, 0xAE, 0x80, 0xED, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_117).bytes,
-                initializer_list::<u8> { __begin: &raw const t_235 as *const u8, __size: 6 },
-            );
-            let t_236: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_117).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_236 as *const u32, __size: 6 },
-            );
-            let v_118 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(118);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(117) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_235,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_234 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_234
+                })),
+            };
             let t_237: [u8; 6] = [0xED, 0xAF, 0xBF, 0xED, 0xB0, 0x80];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_118).bytes,
-                initializer_list::<u8> { __begin: &raw const t_237 as *const u8, __size: 6 },
-            );
-            let t_238: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_118).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_238 as *const u32, __size: 6 },
-            );
-            let v_119 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(119);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(118) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_237,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_236 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_236
+                })),
+            };
             let t_239: [u8; 6] = [0xED, 0xAF, 0xBF, 0xED, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_119).bytes,
-                initializer_list::<u8> { __begin: &raw const t_239 as *const u8, __size: 6 },
-            );
-            let t_240: [u32; 6] = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_119).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_240 as *const u32, __size: 6 },
-            );
-            let v_120 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(120);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(119) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_239,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_238 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    &raw const t_238
+                })),
+            };
             let t_241: [u8; 2] = [0xED, 0xA0];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_120).bytes,
-                initializer_list::<u8> { __begin: &raw const t_241 as *const u8, __size: 2 },
-            );
-            let t_242: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_120).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_242 as *const u32, __size: 2 },
-            );
-            let v_121 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(121);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(120) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_241,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_240 = [0xFFFD, 0xFFFD];
+                    &raw const t_240
+                })),
+            };
             let t_243: [u8; 2] = [0xED, 0xA0];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_121).bytes,
-                initializer_list::<u8> { __begin: &raw const t_243 as *const u8, __size: 2 },
-            );
-            let t_244: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_121).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_244 as *const u32, __size: 2 },
-            );
-            let v_122 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(122);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(121) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_243,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_242 = [0xFFFD, 0xFFFD];
+                    &raw const t_242
+                })),
+            };
             let t_245: [u8; 2] = [0xED, 0xAD];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_122).bytes,
-                initializer_list::<u8> { __begin: &raw const t_245 as *const u8, __size: 2 },
-            );
-            let t_246: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_122).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_246 as *const u32, __size: 2 },
-            );
-            let v_123 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(123);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(122) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_245,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_244 = [0xFFFD, 0xFFFD];
+                    &raw const t_244
+                })),
+            };
             let t_247: [u8; 2] = [0xED, 0xAE];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_123).bytes,
-                initializer_list::<u8> { __begin: &raw const t_247 as *const u8, __size: 2 },
-            );
-            let t_248: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_123).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_248 as *const u32, __size: 2 },
-            );
-            let v_124 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(124);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(123) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_247,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_246 = [0xFFFD, 0xFFFD];
+                    &raw const t_246
+                })),
+            };
             let t_249: [u8; 2] = [0xED, 0xAF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_124).bytes,
-                initializer_list::<u8> { __begin: &raw const t_249 as *const u8, __size: 2 },
-            );
-            let t_250: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_124).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_250 as *const u32, __size: 2 },
-            );
-            let v_125 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(125);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(124) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_249,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_248 = [0xFFFD, 0xFFFD];
+                    &raw const t_248
+                })),
+            };
             let t_251: [u8; 2] = [0xED, 0xB0];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_125).bytes,
-                initializer_list::<u8> { __begin: &raw const t_251 as *const u8, __size: 2 },
-            );
-            let t_252: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_125).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_252 as *const u32, __size: 2 },
-            );
-            let v_126 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(126);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(125) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_251,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_250 = [0xFFFD, 0xFFFD];
+                    &raw const t_250
+                })),
+            };
             let t_253: [u8; 2] = [0xED, 0xBE];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_126).bytes,
-                initializer_list::<u8> { __begin: &raw const t_253 as *const u8, __size: 2 },
-            );
-            let t_254: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_126).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_254 as *const u32, __size: 2 },
-            );
-            let v_127 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(127);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(126) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_253,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_252 = [0xFFFD, 0xFFFD];
+                    &raw const t_252
+                })),
+            };
             let t_255: [u8; 2] = [0xED, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_127).bytes,
-                initializer_list::<u8> { __begin: &raw const t_255 as *const u8, __size: 2 },
-            );
-            let t_256: [u32; 2] = [0xFFFD, 0xFFFD];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_127).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_256 as *const u32, __size: 2 },
-            );
-            let v_128 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(128);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(127) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_255,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_254 = [0xFFFD, 0xFFFD];
+                    &raw const t_254
+                })),
+            };
             let t_257: [u8; 3] = [0xEF, 0xBF, 0xBE];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_128).bytes,
-                initializer_list::<u8> { __begin: &raw const t_257 as *const u8, __size: 3 },
-            );
-            let t_258: [u32; 1] = [0xFFFE];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_128).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_258 as *const u32, __size: 1 },
-            );
-            let v_129 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(129);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(128) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_257,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_256 = [0xFFFE];
+                    &raw const t_256
+                })),
+            };
             let t_259: [u8; 3] = [0xEF, 0xBF, 0xBF];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_129).bytes,
-                initializer_list::<u8> { __begin: &raw const t_259 as *const u8, __size: 3 },
-            );
-            let t_260: [u32; 1] = [0xFFFF];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_129).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_260 as *const u32, __size: 1 },
-            );
-            let v_130 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(130);
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(129) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_259,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_258 = [0xFFFF];
+                    &raw const t_258
+                })),
+            };
             let t_261: [u8; 96] = [
                 0xEF, 0xB7, 0x90, 0xEF, 0xB7, 0x91, 0xEF, 0xB7, 0x92, 0xEF, 0xB7, 0x93, 0xEF, 0xB7, 0x94, 0xEF, 0xB7,
                 0x95, 0xEF, 0xB7, 0x96, 0xEF, 0xB7, 0x97, 0xEF, 0xB7, 0x98, 0xEF, 0xB7, 0x99, 0xEF, 0xB7, 0x9A, 0xEF,
@@ -2279,99 +2155,91 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
                 0xA6, 0xEF, 0xB7, 0xA7, 0xEF, 0xB7, 0xA8, 0xEF, 0xB7, 0xA9, 0xEF, 0xB7, 0xAA, 0xEF, 0xB7, 0xAB, 0xEF,
                 0xB7, 0xAC, 0xEF, 0xB7, 0xAD, 0xEF, 0xB7, 0xAE, 0xEF, 0xB7, 0xAF,
             ];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_130).bytes,
-                initializer_list::<u8> { __begin: &raw const t_261 as *const u8, __size: 96 },
-            );
-            let t_262: [u32; 32] = [
-                0xFDD0, 0xFDD1, 0xFDD2, 0xFDD3, 0xFDD4, 0xFDD5, 0xFDD6, 0xFDD7, 0xFDD8, 0xFDD9, 0xFDDA, 0xFDDB, 0xFDDC,
-                0xFDDD, 0xFDDE, 0xFDDF, 0xFDE0, 0xFDE1, 0xFDE2, 0xFDE3, 0xFDE4, 0xFDE5, 0xFDE6, 0xFDE7, 0xFDE8, 0xFDE9,
-                0xFDEA, 0xFDEB, 0xFDEC, 0xFDED, 0xFDEE, 0xFDEF,
-            ];
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_130).unicode_expected,
-                initializer_list::<u32> { __begin: &raw const t_262 as *const u32, __size: 32 },
-            );
-            let v_131 = (data
-                as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(131);
-            let t_263: [u8; 64] = [
-                0xF0, 0x9F, 0xBF, 0xBE, 0xF0, 0x9F, 0xBF, 0xBF, 0xF0, 0xAF, 0xBF, 0xBE, 0xF0, 0xAF, 0xBF, 0xBF, 0xF0,
-                0xBF, 0xBF, 0xBE, 0xF0, 0xBF, 0xBF, 0xBF, 0xF1, 0x8F, 0xBF, 0xBE, 0xF1, 0x8F, 0xBF, 0xBF, 0xF1, 0x9F,
-                0xBF, 0xBE, 0xF1, 0x9F, 0xBF, 0xBF, 0xF1, 0xAF, 0xBF, 0xBE, 0xF1, 0xAF, 0xBF, 0xBF, 0xF1, 0xBF, 0xBF,
-                0xBE, 0xF1, 0xBF, 0xBF, 0xBF, 0xF2, 0x8F, 0xBF, 0xBE, 0xF2, 0x8F, 0xBF, 0xBF,
-            ];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_131).bytes,
-                initializer_list::<u8> { __begin: &raw const t_263 as *const u8, __size: 64 },
-            );
-            VectorU32Allocator::construct_from_initializer_list(
-                &raw mut (*v_131).unicode_expected,
-                initializer_list::<u32> {
-                    __begin: &[
-                        0x1FFFEu32, 0x1FFFF, 0x2FFFE, 0x2FFFF, 0x3FFFE, 0x3FFFF, 0x4FFFE, 0x4FFFF, 0x5FFFE, 0x5FFFF,
-                        0x6FFFE, 0x6FFFF, 0x7FFFE, 0x7FFFF, 0x8FFFE, 0x8FFFF,
-                    ] as *const [u32; 16] as *const u32,
-                    __size: 16,
-                },
-            );
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(130) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &raw const t_261,
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of({
+                    t_260 = [
+                        0xFDD0, 0xFDD1, 0xFDD2, 0xFDD3, 0xFDD4, 0xFDD5, 0xFDD6, 0xFDD7, 0xFDD8, 0xFDD9, 0xFDDA, 0xFDDB,
+                        0xFDDC, 0xFDDD, 0xFDDE, 0xFDDF, 0xFDE0, 0xFDE1, 0xFDE2, 0xFDE3, 0xFDE4, 0xFDE5, 0xFDE6, 0xFDE7,
+                        0xFDE8, 0xFDE9, 0xFDEA, 0xFDEB, 0xFDEC, 0xFDED, 0xFDEE, 0xFDEF,
+                    ];
+                    &raw const t_260
+                })),
+            };
+            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
+                .add(131) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+                    &[
+                        0xF0, 0x9F, 0xBF, 0xBE, 0xF0, 0x9F, 0xBF, 0xBF, 0xF0, 0xAF, 0xBF, 0xBE, 0xF0, 0xAF, 0xBF, 0xBF,
+                        0xF0, 0xBF, 0xBF, 0xBE, 0xF0, 0xBF, 0xBF, 0xBF, 0xF1, 0x8F, 0xBF, 0xBE, 0xF1, 0x8F, 0xBF, 0xBF,
+                        0xF1, 0x9F, 0xBF, 0xBE, 0xF1, 0x9F, 0xBF, 0xBF, 0xF1, 0xAF, 0xBF, 0xBE, 0xF1, 0xAF, 0xBF, 0xBF,
+                        0xF1, 0xBF, 0xBF, 0xBE, 0xF1, 0xBF, 0xBF, 0xBF, 0xF2, 0x8F, 0xBF, 0xBE, 0xF2, 0x8F, 0xBF, 0xBF,
+                    ],
+                )),
+                unicode_expected: vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[
+                    0x1FFFE, 0x1FFFF, 0x2FFFE, 0x2FFFF, 0x3FFFE, 0x3FFFF, 0x4FFFE, 0x4FFFF, 0x5FFFE, 0x5FFFF, 0x6FFFE,
+                    0x6FFFF, 0x7FFFE, 0x7FFFF, 0x8FFFE, 0x8FFFF,
+                ])),
+            };
         }
         let _data = rt::guard(data);
         for at_1 in rt::each_in(data) {
-            rt::object!(
+            rt::scoped!(
+                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase,
                 test =
-                    UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase::construct_copy(
-                        at_1
-                    )
+                    UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase::new_copy(at_1)
             );
             // For figuring out which test fails:
             rt::fprintf(*stderr.p(), c"test: ".as_ptr(), rt::va!());
             for b in rt::values(
-                VectorWasmType::begin(&raw mut (*test).bytes).__i,
-                VectorWasmType::end(&raw mut (*test).bytes).__i,
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut test.bytes).__i,
+                vector::<u8, allocator<u8>>::end_mut(&raw mut test.bytes).__i,
             ) {
                 rt::fprintf(*stderr.p(), c"%x ".as_ptr(), rt::va!(b as i32));
             }
             rt::fprintf(*stderr.p(), c"\n".as_ptr(), rt::va!());
-            rt::scoped!(VectorU32Allocator, output_normal = VectorU32Allocator::new());
-            decode_normally(&raw const (*test).bytes, &raw mut output_normal);
+            rt::scoped!(vector<u32, allocator<u32>>, output_normal = vector::<u32, allocator<u32>>::new());
+            decode_normally(&raw const test.bytes, &raw mut output_normal);
             check_eq_3!(
-                VectorU32Allocator::size(&raw const output_normal),
-                VectorU32Allocator::size(&raw const (*test).unicode_expected),
+                vector::<u32, allocator<u32>>::size(&raw const output_normal),
+                vector::<u32, allocator<u32>>::size(&raw const test.unicode_expected),
                 c"output_normal.size() == test.unicode_expected.size()"
             );
-            for i in 0..VectorU32Allocator::size(&raw const output_normal) {
+            for i in 0..vector::<u32, allocator<u32>>::size(&raw const output_normal) {
                 check_eq_2!(
-                    *VectorU32Allocator::index(&raw mut output_normal, i),
-                    *VectorU32Allocator::index(&raw mut (*test).unicode_expected, i),
+                    *vector::<u32, allocator<u32>>::index_mut(&raw mut output_normal, i),
+                    *vector::<u32, allocator<u32>>::index_mut(&raw mut test.unicode_expected, i),
                     c"output_normal[i] == test.unicode_expected[i]"
                 );
             }
-            rt::scoped!(VectorU32Allocator, output_incremental = VectorU32Allocator::new());
-            decode_incrementally(&raw const (*test).bytes, &raw mut output_incremental);
+            rt::scoped!(vector<u32, allocator<u32>>, output_incremental = vector::<u32, allocator<u32>>::new());
+            decode_incrementally(&raw const test.bytes, &raw mut output_incremental);
             check_eq_3!(
-                VectorU32Allocator::size(&raw const output_incremental),
-                VectorU32Allocator::size(&raw const (*test).unicode_expected),
+                vector::<u32, allocator<u32>>::size(&raw const output_incremental),
+                vector::<u32, allocator<u32>>::size(&raw const test.unicode_expected),
                 c"output_incremental.size() == test.unicode_expected.size()"
             );
-            for i in 0..VectorU32Allocator::size(&raw const output_incremental) {
+            for i in 0..vector::<u32, allocator<u32>>::size(&raw const output_incremental) {
                 check_eq_2!(
-                    *VectorU32Allocator::index(&raw mut output_incremental, i),
-                    *VectorU32Allocator::index(&raw mut (*test).unicode_expected, i),
+                    *vector::<u32, allocator<u32>>::index_mut(&raw mut output_incremental, i),
+                    *vector::<u32, allocator<u32>>::index_mut(&raw mut test.unicode_expected, i),
                     c"output_incremental[i] == test.unicode_expected[i]"
                 );
             }
-            rt::scoped!(VectorU32Allocator, output_utf16 = VectorU32Allocator::new());
-            decode_utf16(&raw const (*test).bytes, &raw mut output_utf16);
+            rt::scoped!(vector<u32, allocator<u32>>, output_utf16 = vector::<u32, allocator<u32>>::new());
+            decode_utf16(&raw const test.bytes, &raw mut output_utf16);
             check_eq_3!(
-                VectorU32Allocator::size(&raw const output_utf16),
-                VectorU32Allocator::size(&raw const (*test).unicode_expected),
+                vector::<u32, allocator<u32>>::size(&raw const output_utf16),
+                vector::<u32, allocator<u32>>::size(&raw const test.unicode_expected),
                 c"output_utf16.size() == test.unicode_expected.size()"
             );
-            for i in 0..VectorU32Allocator::size(&raw const output_utf16) {
+            for i in 0..vector::<u32, allocator<u32>>::size(&raw const output_utf16) {
                 check_eq_2!(
-                    *VectorU32Allocator::index(&raw mut output_utf16, i),
-                    *VectorU32Allocator::index(&raw mut (*test).unicode_expected, i),
+                    *vector::<u32, allocator<u32>>::index_mut(&raw mut output_utf16, i),
+                    *vector::<u32, allocator<u32>>::index_mut(&raw mut test.unicode_expected, i),
                     c"output_utf16[i] == test.unicode_expected[i]"
                 );
             }
@@ -2385,45 +2253,7 @@ pub static UNICODE_TEST_INCREMENTAL_UTF8_DECODING_VS_NON_INCREMENTAL_UTF8_DECODI
 
 pub unsafe fn start_unicode_test_incremental_utf8_decoding_vs_non_incremental_utf8_decoding_test_test_info() {
     *UNICODE_TEST_INCREMENTAL_UTF8_DECODING_VS_NON_INCREMENTAL_UTF8_DECODING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    113,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
-                113,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
-                113,
-            ),
-            UniquePtrUnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest>>(TestFactoryImplVtable::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest>::new_unicode_test_incremental_utf8_decoding_vs_non_incremental_utf8_decoding_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), 113), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), 113), UniquePtrUnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest>, UniquePtrUnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest>(TestFactoryImpl::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest>::new_unicode_test_incremental_utf8_decoding_vs_non_incremental_utf8_decoding_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2433,21 +2263,23 @@ pub unsafe fn start_unicode_test_incremental_utf8_decoding_vs_non_incremental_ut
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-    pub bytes: VectorWasmType,
-    pub unicode_expected: VectorU32Allocator,
+    pub bytes: vector<u8, allocator<u8>>,
+    pub unicode_expected: vector<u32, allocator<u32>>,
 }
 
 impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorWasmType::construct_copy_vector(&raw mut (*this).bytes, &raw const (*p1).bytes);
-        VectorU32Allocator::construct_copy(&raw mut (*this).unicode_expected, &raw const (*p1).unicode_expected);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            bytes: vector::<u8, allocator<u8>>::new_copy_vector(&raw const (*other).bytes),
+            unicode_expected: vector::<u32, allocator<u32>>::new_copy(&raw const (*other).unicode_expected),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorU32Allocator::destroy(&raw mut (*this).unicode_expected);
-        VectorWasmType::destroy(&raw mut (*this).bytes);
+        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).unicode_expected);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).bytes);
     }
 }
 
@@ -2463,8 +2295,7 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
         (*this).base.vptr =
-            &raw const UNICODE_TEST_INCREMENTAL_UTF8_DECODING_VS_NON_INCREMENTAL_UTF8_DECODING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNICODE_TEST_INCREMENTAL_UTF8_DECODING_VS_NON_INCREMENTAL_UTF8_DECODING_TEST_VTABLE);
     }
 
     #[inline]

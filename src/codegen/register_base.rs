@@ -4,8 +4,8 @@
 //
 // From src/codegen/register-base.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::codegen::x64::register_x64::{New, Register, RegisterName};
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::codegen::x64::register_x64::Register;
 
 /// Base type for CPU Registers.
 ///
@@ -69,10 +69,18 @@ impl RegisterBase<Register> {
     pub unsafe fn get_special_register_name(code: i32) -> *const i8 { c"UNKNOWN".as_ptr() }
 }
 
+pub trait New: Sized {
+    unsafe fn new(code: i32) -> Self;
+}
+
 #[inline]
-pub unsafe fn print_register<RegType: Copy>(os: *mut basic_ostream, reg: RegType) -> *mut basic_ostream
+pub unsafe fn print_register<RegType: Copy>(os: *mut ostream, reg: RegType) -> *mut ostream
 where
     RegType: RegisterName,
 {
     print_str(os, <RegType as RegisterName>::register_name(reg))
+}
+
+pub trait RegisterName: Sized {
+    unsafe fn register_name(reg: Self) -> *const i8;
 }

@@ -12,10 +12,9 @@ pub struct TimezoneCache {
 
 impl TimezoneCache {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TIMEZONE_CACHE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TIMEZONE_CACHE_VTABLE) } }
 }
 
-/// *
 /// Time zone redetection indicator for Clear function.
 ///
 /// Skip indicates host time zone doesn't have to be redetected.
@@ -33,10 +32,34 @@ pub enum TimezoneCacheTimeZoneDetection {
     Redetect,
 }
 
+impl TimezoneCache {
+    /// Short name of the local timezone (e.g., EST)
+    #[inline(always)]
+    pub unsafe fn local_timezone(this: *mut Self, time_ms: f64) -> *const i8 {
+        ((**(this as *const *const TimezoneCacheVtable)).local_timezone)(this, time_ms)
+    }
+
+    /// https://tc39.es/ecma262/#sec-daylight-saving-time-adjustment
+    /// Daylight Saving Time Adjustment
+    #[inline(always)]
+    pub unsafe fn daylight_savings_offset(this: *mut Self, time_ms: f64) -> f64 {
+        ((**(this as *const *const TimezoneCacheVtable)).daylight_savings_offset)(this, time_ms)
+    }
+
+    /// https://tc39.es/ecma262/#sec-local-time-zone-adjustment
+    /// Local Time Zone Adjustment
+    ///
+    /// https://github.com/tc39/ecma262/pull/778
+    #[inline(always)]
+    pub unsafe fn local_time_offset(this: *mut Self, time_ms: f64, is_utc: bool) -> f64 {
+        ((**(this as *const *const TimezoneCacheVtable)).local_time_offset)(this, time_ms, is_utc)
+    }
+}
+
 impl TimezoneCacheTimeZoneDetection {
     #[inline(always)]
-    pub const fn time_zone_detection(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Skip as i32 || number > Self::Redetect as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -44,6 +67,15 @@ impl TimezoneCacheTimeZoneDetection {
 }
 
 impl TimezoneCache {
+    /// Called when the local timezone changes
+    #[inline(always)]
+    pub unsafe fn clear(this: *mut Self, time_zone_detection: TimezoneCacheTimeZoneDetection) {
+        ((**(this as *const *const TimezoneCacheVtable)).clear)(this, time_zone_detection as i32)
+    }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TimezoneCacheVtable)).delete)(this) }
+
     /// Called when tearing down the isolate
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}

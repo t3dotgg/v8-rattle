@@ -225,8 +225,8 @@ pub unsafe fn operator_new_aligned(size: usize, align: usize) -> *mut c_void {
     code_in::<unsafe fn(usize, usize) -> usize>(helper(10))(size, align) as *mut c_void
 }
 #[inline(always)]
-pub unsafe fn operator_delete_aligned(p: *mut c_void) {
-    code_in::<unsafe fn(usize, usize) -> usize>(helper(11))(p as usize, 16);
+pub unsafe fn operator_delete_aligned(p: *mut c_void, align: usize) {
+    code_in::<unsafe fn(usize, usize) -> usize>(helper(11))(p as usize, align);
 }
 
 /// With `std::nothrow`, whose address nobody looks at.
@@ -237,6 +237,32 @@ pub unsafe fn new_nothrow(size: usize) -> *mut c_void {
 #[inline(always)]
 pub unsafe fn new_aligned_nothrow(size: usize, align: usize) -> *mut c_void {
     code_in::<unsafe fn(usize, usize, usize) -> usize>(helper(18))(size, align, HELPERS) as *mut c_void
+}
+
+/// Those for arrays.
+#[inline(always)]
+pub unsafe fn operator_new_array(size: usize) -> *mut c_void {
+    code_in::<unsafe fn(usize) -> usize>(helper(20))(size) as *mut c_void
+}
+#[inline(always)]
+pub unsafe fn operator_delete_array(p: *mut c_void) {
+    code_in::<unsafe fn(usize) -> usize>(helper(21))(p as usize);
+}
+#[inline(always)]
+pub unsafe fn operator_new_array_aligned(size: usize, align: usize) -> *mut c_void {
+    code_in::<unsafe fn(usize, usize) -> usize>(helper(22))(size, align) as *mut c_void
+}
+#[inline(always)]
+pub unsafe fn operator_delete_array_aligned(p: *mut c_void, align: usize) {
+    code_in::<unsafe fn(usize, usize) -> usize>(helper(23))(p as usize, align);
+}
+#[inline(always)]
+pub unsafe fn operator_new_array_nothrow(size: usize) -> *mut c_void {
+    code_in::<unsafe fn(usize, usize) -> usize>(helper(24))(size, HELPERS) as *mut c_void
+}
+#[inline(always)]
+pub unsafe fn operator_new_array_aligned_nothrow(size: usize, align: usize) -> *mut c_void {
+    code_in::<unsafe fn(usize, usize, usize) -> usize>(helper(25))(size, align, HELPERS) as *mut c_void
 }
 
 /// `dynamic_cast<To *>(part)` by C++'s function, since the objects have C++'s type infos.

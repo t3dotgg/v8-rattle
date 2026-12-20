@@ -4,10 +4,10 @@
 //
 // From src/objects/lookup-table.h
 
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase};
+use crate::src::objects::fixed_primitive_array::FixedUInt32Array;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LookupTable {
-    pub base: FixedIntegerArrayBase<u32, ByteArray>,
+    pub base: FixedUInt32Array,
 }

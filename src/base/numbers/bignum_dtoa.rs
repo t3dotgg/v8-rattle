@@ -53,7 +53,7 @@ pub unsafe fn bignum_dtoa(
     if matches!(mode, BignumDtoaMode::BIGNUM_DTOA_FIXED)
         && estimated_power.wrapping_neg().wrapping_sub(1) > requested_digits
     {
-        *buffer.index_2(0) = 0;
+        *buffer.index(0) = 0;
         *length = 0;
         // Set decimal-point to -requested_digits. This is what Gay does.
         // Note that it should not have any effect anyways since the string is
@@ -94,7 +94,7 @@ pub unsafe fn bignum_dtoa(
             generate_counted_digits(requested_digits, decimal_point, numerator, denominator, buffer, length);
         }
     }
-    *buffer.index_2(*length as usize) = 0;
+    *buffer.index(*length as usize) = 0;
 }
 
 /// Generates digits from the left to the right and stops when the generated
@@ -133,7 +133,7 @@ pub unsafe fn generate_shortest_digits(
         // numerator = numerator % denominator.
         let v = *length;
         *length = v.wrapping_add(1);
-        *buffer.index_2(v as usize) = (digit as i8).wrapping_add(b'0' as i8);
+        *buffer.index(v as usize) = (digit as i8).wrapping_add(b'0' as i8);
         // Can we stop already?
         // If the remainder of the division is less than the distance to the lower
         // boundary we can stop. In this case we simply round down (discarding the
@@ -168,7 +168,7 @@ pub unsafe fn generate_shortest_digits(
                 // loop would have stopped earlier.
                 // We still have an assert here in case the preconditions were not
                 // satisfied.
-                let p = buffer.index_2((*length).wrapping_sub(1) as usize);
+                let p = buffer.index((*length).wrapping_sub(1) as usize);
                 *p = (*p).wrapping_add(1);
             } else {
                 // Halfway case.
@@ -176,10 +176,10 @@ pub unsafe fn generate_shortest_digits(
                 //   For now let's round towards even (since this is what Gay seems to
                 //   do).
 
-                if (*buffer.index_2((*length).wrapping_sub(1) as usize) as i32 - b'0' as i32) % 2 == 0 {
+                if (*buffer.index((*length).wrapping_sub(1) as usize) as i32 - b'0' as i32) % 2 == 0 {
                     // Round down => Do nothing.
                 } else {
-                    let p = buffer.index_2((*length).wrapping_sub(1) as usize);
+                    let p = buffer.index((*length).wrapping_sub(1) as usize);
                     *p = (*p).wrapping_add(1);
                 }
             }
@@ -194,7 +194,7 @@ pub unsafe fn generate_shortest_digits(
             // stopped the loop earlier.
             // We still have an DCHECK here, in case the preconditions were not
             // satisfied.
-            let p = buffer.index_2((*length).wrapping_sub(1) as usize);
+            let p = buffer.index((*length).wrapping_sub(1) as usize);
             *p = (*p).wrapping_add(1);
             return;
         }
@@ -223,7 +223,7 @@ pub unsafe fn generate_counted_digits(
         let mut digit = Bignum::divide_modulo_int_bignum(numerator, denominator);
         // digit = numerator / denominator (integer division).
         // numerator = numerator % denominator.
-        *buffer.index_2(i as usize) = (digit as i8).wrapping_add(b'0' as i8);
+        *buffer.index(i as usize) = (digit as i8).wrapping_add(b'0' as i8);
         // Prepare for next iteration.
         Bignum::times10(numerator);
     }
@@ -232,22 +232,22 @@ pub unsafe fn generate_counted_digits(
     if Bignum::plus_compare(numerator, numerator, denominator) >= 0 {
         digit = digit.wrapping_add(1);
     }
-    *buffer.index_2(count.wrapping_sub(1) as usize) = (digit as i8).wrapping_add(b'0' as i8);
+    *buffer.index(count.wrapping_sub(1) as usize) = (digit as i8).wrapping_add(b'0' as i8);
     // Correct bad digits (in case we had a sequence of '9's). Propagate the
     // carry until we hat a non-'9' or til we reach the first digit.
     let mut i = count.wrapping_sub(1);
     while i > 0 {
-        if *buffer.index_2(i as usize) as i32 != b'0' as i32 + 10 {
+        if *buffer.index(i as usize) as i32 != b'0' as i32 + 10 {
             break;
         }
-        *buffer.index_2(i as usize) = b'0' as i8;
-        let p = buffer.index_2((i - 1) as usize);
+        *buffer.index(i as usize) = b'0' as i8;
+        let p = buffer.index((i - 1) as usize);
         *p = (*p).wrapping_add(1);
         i -= 1;
     }
-    if *buffer.index_2(0) as i32 == b'0' as i32 + 10 {
+    if *buffer.index(0) as i32 == b'0' as i32 + 10 {
         // Propagate a carry past the top place.
-        *buffer.index_2(0) = b'1' as i8;
+        *buffer.index(0) = b'1' as i8;
         *decimal_point = (*decimal_point).wrapping_add(1);
     }
     *length = count;
@@ -287,7 +287,7 @@ pub unsafe fn bignum_to_fixed(
         if Bignum::plus_compare(numerator, numerator, denominator) >= 0 {
             // If the fraction is >= 0.5 then we have to include the rounded
             // digit.
-            *buffer.index_2(0) = b'1' as i8;
+            *buffer.index(0) = b'1' as i8;
             *length = 1;
             *decimal_point = (*decimal_point).wrapping_add(1);
         } else {

@@ -17,9 +17,11 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/stdlib.h
 
-use crate::imports::{abort, strtod, strtof, strtol, strtoll, strtoul, strtoull};
+use crate::imports::{strtod, strtof, strtol, strtoll, strtoul, strtoull};
 #[cfg(feature = "unittests")]
 use crate::imports::abs;
+#[cfg(not(feature = "libv8.so"))]
+use crate::imports::abort;
 
 pub unsafe fn strtod_plain(p0: *const i8, p1: *mut *mut i8) -> f64 { strtod(p0, p1) }
 
@@ -43,6 +45,7 @@ pub unsafe fn strtoull_plain(p0: *const i8, p1: *mut *mut i8, p2: i32) -> u64 { 
 #[inline]
 pub unsafe fn atoi(__nptr: *const i8) -> i32 { strtol(__nptr, std::ptr::null_mut::<*mut i8>(), 10) as i32 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn abort_plain() { abort() }
 
 #[cfg(feature = "unittests")]

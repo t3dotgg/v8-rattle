@@ -4,10 +4,11 @@
 //
 // From src/compiler/wasm-gc-operator-reducer.cc, src/compiler/wasm-gc-operator-reducer.h
 
-use crate::src::compiler::branch_elimination::{Eq, IsSet, Ne, New};
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, trap_id, type_guard_type_of};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
-use crate::src::compiler::control_path_state::{AdvancedReducerWithControlPathState, ControlPathState, NodeUniqueness};
+use crate::src::compiler::control_path_state::{
+    AdvancedReducerWithControlPathState, ControlPathState, Eq, IsSet, Ne, New, NodeUniqueness,
+};
 use crate::src::compiler::graph_assembler::GraphAssembler;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::machine_graph::MachineGraph;
@@ -57,25 +58,10 @@ impl NodeWithType {
     pub unsafe fn is_set(this: *mut Self) -> bool { !(*this).node.is_null() }
 }
 
-impl New for NodeWithType {
-    #[inline(always)]
-    unsafe fn new() -> Self { NodeWithType::new() }
-}
-
-impl Eq for NodeWithType {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool { NodeWithType::eq(this, other) }
-}
-
-impl Ne for NodeWithType {
-    #[inline(always)]
-    unsafe fn ne(this: *const Self, other: *const Self) -> bool { NodeWithType::ne(this, other) }
-}
-
-impl IsSet for NodeWithType {
-    #[inline(always)]
-    unsafe fn is_set(this: *mut Self) -> bool { NodeWithType::is_set(this) }
-}
+rt::forward!(NodeWithType as New: new() -> Self = Self::new);
+rt::forward!(NodeWithType as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
+rt::forward!(NodeWithType as Ne: ne(this: *const Self, other: *const Self) -> bool = Self::ne);
+rt::forward!(NodeWithType as IsSet: is_set(this: *mut Self) -> bool = Self::is_set);
 
 /// This class optimizes away wasm-gc type checks and casts. Two types of
 /// information are used:
@@ -167,7 +153,7 @@ impl WasmGCOperatorReducer {
             temp_zone_,
             MachineGraph::graph(mcgraph),
         );
-        *(this as *mut *const rt::Table) = &raw const WASM_GC_OPERATOR_REDUCER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_OPERATOR_REDUCER_VTABLE);
         (*this).mcgraph = mcgraph;
         WasmGraphAssembler::construct(&raw mut (*this).gasm, mcgraph, MachineGraph::zone(mcgraph));
         (*this).module = module;

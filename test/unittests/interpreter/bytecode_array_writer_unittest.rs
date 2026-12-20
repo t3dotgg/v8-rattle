@@ -9,19 +9,18 @@ use crate::lib::memory::{
     UniquePtrBytecodeArrayWriterUnittestDeadcodeEliminationTest,
     UniquePtrBytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest,
     UniquePtrBytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest,
-    UniquePtrBytecodeArrayWriterUnittestSimpleExampleTest, UniquePtrDeathTest, allocator, make_unique,
+    UniquePtrBytecodeArrayWriterUnittestSimpleExampleTest, allocator, default_delete, make_unique, unique_ptr,
 };
-use crate::lib::string::basic_string;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::logging::{check, check_eq, check_eq_3, check_eq_4, cmp_eq_impl_2, v8_fatal};
+use crate::lib::string::string;
+use crate::src::base::logging::{check, check_eq, check_eq_3, check_eq_4, v8_fatal};
 use crate::src::base::macros::arraysize;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::handler_table::HandlerTable;
 use crate::src::codegen::source_position_table::{
     FunctionEntryFilter, IterationFilter, PositionTableEntry, RecordingMode, SourcePositionTableIterator,
 };
 use crate::src::common::globals::{RELEASE_STORE, SYSTEM_POINTER_SIZE, kJSArgcReceiverSlots};
-use crate::src::copies::base::logging::{cmp_eq_impl_isize_i32, cmp_eq_impl_u32, cmp_gt_impl_lhs_u32};
+use crate::src::copies::base::logging::{cmp_eq_impl_isize_3, cmp_eq_impl_u8_u8, cmp_eq_impl_usize, cmp_gt_impl_lhs_u32};
 use crate::src::execution::frame_constants::UnoptimizedFrameConstants;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
@@ -42,10 +41,7 @@ use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::smi::Smi;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_bytecode_array_writer_unittest;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable, WithZoneMixinTestWithIsolate,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -53,10 +49,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
+    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{always_true, make_and_register_test_info};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -73,7 +69,7 @@ pub(crate) use r;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayWriterUnittest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
     pub constant_array_builder: ConstantArrayBuilder,
     pub bytecode_array_writer: BytecodeArrayWriter,
 }
@@ -81,16 +77,15 @@ pub struct BytecodeArrayWriterUnittest {
 impl BytecodeArrayWriterUnittest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_WRITER_UNITTEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_WRITER_UNITTEST_VTABLE);
         ConstantArrayBuilder::construct(
             &raw mut (*this).constant_array_builder,
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         BytecodeArrayWriter::construct(
             &raw mut (*this).bytecode_array_writer,
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             &raw mut (*this).constant_array_builder,
             RecordingMode::RECORD_SOURCE_POSITIONS,
         );
@@ -98,10 +93,9 @@ impl BytecodeArrayWriterUnittest {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_WRITER_UNITTEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_WRITER_UNITTEST_VTABLE);
         ConstantArrayBuilder::destroy(&raw mut (*this).constant_array_builder);
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone);
     }
 
     #[inline]
@@ -259,7 +253,7 @@ pub struct BytecodeArrayWriterUnittestSimpleExampleTest {
 
 impl BytecodeArrayWriterUnittestSimpleExampleTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _cmp = cmp_eq_impl_u32(
+        let _cmp = cmp_eq_impl_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
             0,
         );
@@ -270,7 +264,7 @@ impl BytecodeArrayWriterUnittestSimpleExampleTest {
             127,
             &mut BytecodeSourceInfo::with_source_position(55, true, true),
         );
-        let _cmp = cmp_eq_impl_u32(
+        let _cmp = cmp_eq_impl_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
             2,
         );
@@ -281,7 +275,7 @@ impl BytecodeArrayWriterUnittestSimpleExampleTest {
             Register::new(20).to_operand() as u32,
             &mut BytecodeSourceInfo::new(),
         );
-        let _cmp = cmp_eq_impl_u32(
+        let _cmp = cmp_eq_impl_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
             4,
         );
@@ -292,7 +286,7 @@ impl BytecodeArrayWriterUnittestSimpleExampleTest {
             Register::new(200).to_operand() as u32,
             &mut BytecodeSourceInfo::new(),
         );
-        let _cmp = cmp_eq_impl_u32(
+        let _cmp = cmp_eq_impl_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
             8,
         );
@@ -302,7 +296,7 @@ impl BytecodeArrayWriterUnittestSimpleExampleTest {
             Bytecode::Return,
             &mut BytecodeSourceInfo::with_source_position(70, true, true),
         );
-        let _cmp = cmp_eq_impl_u32(
+        let _cmp = cmp_eq_impl_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
             9,
         );
@@ -313,8 +307,8 @@ impl BytecodeArrayWriterUnittestSimpleExampleTest {
             c"bytecodes()->size() == (sizeof(ArraySizeHelper(expected_bytes)))"
         );
         for i in 0..rt::len(EXPECTED_BYTES.p()) {
-            let _cmp = cmp_eq_impl_2(
-                *ZoneVector::<u8>::at(
+            let _cmp = cmp_eq_impl_u8_u8(
+                *ZoneVector::<u8>::at_mut(
                     BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest),
                     i,
                 ),
@@ -322,42 +316,22 @@ impl BytecodeArrayWriterUnittestSimpleExampleTest {
             );
             rt::check!(_cmp, v8_fatal, c"bytecodes()->at(i) == expected_bytes[i]");
         }
-        let bytecode_array = DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayWriter::to_bytecode_array::<
-            Isolate,
-            Factory,
-        >(
-            BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            201,
-            kJSArgcReceiverSlots as u16,
-            0,
-            DirectHandle::<TrustedByteArray>::from_handle(Factory::empty_trusted_byte_array(
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::factory(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
-            )),
-        ));
+        let bytecode_array =
+            DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayWriter::to_bytecode_array::<Isolate, Factory>(
+                BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+                201,
+                kJSArgcReceiverSlots as u16,
+                0,
+                DirectHandle::<TrustedByteArray>::from_handle(Factory::empty_trusted_byte_array(
+                    InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
+                )),
+            ));
         BytecodeArray::set_source_position_table(
             bytecode_array.arrow().arrow().arrow(),
             BytecodeArrayWriter::to_source_position_table_isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             )
             .deref(),
             RELEASE_STORE,
@@ -385,7 +359,7 @@ impl BytecodeArrayWriterUnittestSimpleExampleTest {
                 (*expected).code_offset,
                 c"source_iterator.code_offset() == expected.code_offset"
             );
-            let _cmp = cmp_eq_impl_isize_i32(
+            let _cmp = cmp_eq_impl_isize_3(
                 SourcePositionTableIterator::source_position(source_iterator).script_offset(),
                 (*expected).source_position,
             );
@@ -406,49 +380,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayWriterUnittestSimpleExampleTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayWriterUnittest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleExample".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    132,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_array_writer_unittest(),
-            SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                132,
-            ),
-            SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                132,
-            ),
-            UniquePtrBytecodeArrayWriterUnittestSimpleExampleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayWriterUnittestSimpleExampleTest>>(TestFactoryImplVtable::<BytecodeArrayWriterUnittestSimpleExampleTest>::new_bytecode_array_writer_unittest_simple_example_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleExample".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 132)).0, get_type_id_bytecode_array_writer_unittest(), SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), 132), SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), 132), UniquePtrBytecodeArrayWriterUnittestSimpleExampleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayWriterUnittestSimpleExampleTest>, UniquePtrBytecodeArrayWriterUnittestSimpleExampleTest>(TestFactoryImpl::<BytecodeArrayWriterUnittestSimpleExampleTest>::new_bytecode_array_writer_unittest_simple_example_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -468,8 +400,7 @@ impl BytecodeArrayWriterUnittestSimpleExampleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayWriterUnittest::construct(this as *mut BytecodeArrayWriterUnittest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_WRITER_UNITTEST_SIMPLE_EXAMPLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_WRITER_UNITTEST_SIMPLE_EXAMPLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -681,7 +612,7 @@ impl BytecodeArrayWriterUnittestComplexExampleTest {
         );
         for i in 0..rt::len(TEST_BODY_EXPECTED_BYTES.p()) {
             check_eq!(
-                *ZoneVector::<u8>::at(
+                *ZoneVector::<u8>::at_mut(
                     BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest),
                     i
                 ) as i32,
@@ -689,42 +620,22 @@ impl BytecodeArrayWriterUnittestComplexExampleTest {
                 c"static_cast<int>(bytecodes()->at(i)) == static_cast<int>(expected_bytes[i])"
             );
         }
-        let bytecode_array = DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayWriter::to_bytecode_array::<
-            Isolate,
-            Factory,
-        >(
-            BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            8,
-            kJSArgcReceiverSlots as u16,
-            0,
-            DirectHandle::<TrustedByteArray>::from_handle(Factory::empty_trusted_byte_array(
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::factory(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
-            )),
-        ));
+        let bytecode_array =
+            DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayWriter::to_bytecode_array::<Isolate, Factory>(
+                BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+                8,
+                kJSArgcReceiverSlots as u16,
+                0,
+                DirectHandle::<TrustedByteArray>::from_handle(Factory::empty_trusted_byte_array(
+                    InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
+                )),
+            ));
         BytecodeArray::set_source_position_table(
             bytecode_array.arrow().arrow().arrow(),
             BytecodeArrayWriter::to_source_position_table_isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             )
             .deref(),
             RELEASE_STORE,
@@ -745,7 +656,7 @@ impl BytecodeArrayWriterUnittestComplexExampleTest {
                 (*expected).code_offset,
                 c"source_iterator.code_offset() == expected.code_offset"
             );
-            let _cmp = cmp_eq_impl_isize_i32(
+            let _cmp = cmp_eq_impl_isize_3(
                 SourcePositionTableIterator::source_position(source_iterator).script_offset(),
                 (*expected).source_position,
             );
@@ -766,49 +677,7 @@ pub static BYTECODE_ARRAY_WRITER_UNITTEST_COMPLEX_EXAMPLE_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_bytecode_array_writer_unittest_complex_example_test_test_info() {
     *BYTECODE_ARRAY_WRITER_UNITTEST_COMPLEX_EXAMPLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayWriterUnittestComplexExampleTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayWriterUnittest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ComplexExample".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    181,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_array_writer_unittest(),
-            SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                181,
-            ),
-            SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                181,
-            ),
-            UniquePtrBytecodeArrayWriterUnittestComplexExampleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayWriterUnittestComplexExampleTest>>(TestFactoryImplVtable::<BytecodeArrayWriterUnittestComplexExampleTest>::new_bytecode_array_writer_unittest_complex_example_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ComplexExample".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_type_id_bytecode_array_writer_unittest(), SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), 181), SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), 181), UniquePtrBytecodeArrayWriterUnittestComplexExampleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayWriterUnittestComplexExampleTest>, UniquePtrBytecodeArrayWriterUnittestComplexExampleTest>(TestFactoryImpl::<BytecodeArrayWriterUnittestComplexExampleTest>::new_bytecode_array_writer_unittest_complex_example_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -866,8 +735,7 @@ impl BytecodeArrayWriterUnittestComplexExampleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayWriterUnittest::construct(this as *mut BytecodeArrayWriterUnittest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_WRITER_UNITTEST_COMPLEX_EXAMPLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_WRITER_UNITTEST_COMPLEX_EXAMPLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -913,7 +781,7 @@ pub struct BytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest {
 
 impl BytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).ignition_elide_noneffectful_bytecodes.to_bool() {
+        if !V8_FLAGS.ignition_elide_noneffectful_bytecodes.to_bool() {
             return;
         }
         if TEST_BODY_EXPECTED_POSITIONS_GUARD.begin() {
@@ -980,7 +848,7 @@ impl BytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest {
             0..rt::len(BYTECODE_ARRAY_WRITER_UNITTEST_ELIDE_NONEFFECTFUL_BYTECODES_TEST_TEST_BODY_EXPECTED_BYTES.p())
         {
             check_eq!(
-                *ZoneVector::<u8>::at(
+                *ZoneVector::<u8>::at_mut(
                     BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest),
                     i
                 ) as i32,
@@ -990,42 +858,22 @@ impl BytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest {
                 c"static_cast<int>(bytecodes()->at(i)) == static_cast<int>(expected_bytes[i])"
             );
         }
-        let bytecode_array = DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayWriter::to_bytecode_array::<
-            Isolate,
-            Factory,
-        >(
-            BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            21,
-            kJSArgcReceiverSlots as u16,
-            0,
-            DirectHandle::<TrustedByteArray>::from_handle(Factory::empty_trusted_byte_array(
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::factory(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
-            )),
-        ));
+        let bytecode_array =
+            DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayWriter::to_bytecode_array::<Isolate, Factory>(
+                BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+                21,
+                kJSArgcReceiverSlots as u16,
+                0,
+                DirectHandle::<TrustedByteArray>::from_handle(Factory::empty_trusted_byte_array(
+                    InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
+                )),
+            ));
         BytecodeArray::set_source_position_table(
             bytecode_array.arrow().arrow().arrow(),
             BytecodeArrayWriter::to_source_position_table_isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             )
             .deref(),
             RELEASE_STORE,
@@ -1046,7 +894,7 @@ impl BytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest {
                 (*expected).code_offset,
                 c"source_iterator.code_offset() == expected.code_offset"
             );
-            let _cmp = cmp_eq_impl_isize_i32(
+            let _cmp = cmp_eq_impl_isize_3(
                 SourcePositionTableIterator::source_position(source_iterator).script_offset(),
                 (*expected).source_position,
             );
@@ -1068,54 +916,7 @@ pub static BYTECODE_ARRAY_WRITER_UNITTEST_ELIDE_NONEFFECTFUL_BYTECODES_TEST_TEST
 
 pub unsafe fn start_bytecode_array_writer_unittest_elide_noneffectful_bytecodes_test_test_info() {
     *BYTECODE_ARRAY_WRITER_UNITTEST_ELIDE_NONEFFECTFUL_BYTECODES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayWriterUnittest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ElideNoneffectfulBytecodes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    264,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_array_writer_unittest(),
-            SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                264,
-            ),
-            SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                264,
-            ),
-            UniquePtrBytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest>,
-                >(TestFactoryImplVtable::<
-                    BytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest,
-                >::new_bytecode_array_writer_unittest_elide_noneffectful_bytecodes_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ElideNoneffectfulBytecodes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 264)).0, get_type_id_bytecode_array_writer_unittest(), SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), 264), SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), 264), UniquePtrBytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest>, UniquePtrBytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest>(TestFactoryImpl::<BytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest>::new_bytecode_array_writer_unittest_elide_noneffectful_bytecodes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1143,8 +944,7 @@ impl BytecodeArrayWriterUnittestElideNoneffectfulBytecodesTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayWriterUnittest::construct(this as *mut BytecodeArrayWriterUnittest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_WRITER_UNITTEST_ELIDE_NONEFFECTFUL_BYTECODES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_ARRAY_WRITER_UNITTEST_ELIDE_NONEFFECTFUL_BYTECODES_TEST_VTABLE);
     }
 
     #[inline]
@@ -1316,7 +1116,7 @@ impl BytecodeArrayWriterUnittestDeadcodeEliminationTest {
         );
         for i in 0..rt::len(BYTECODE_ARRAY_WRITER_UNITTEST_DEADCODE_ELIMINATION_TEST_TEST_BODY_EXPECTED_BYTES.p()) {
             check_eq!(
-                *ZoneVector::<u8>::at(
+                *ZoneVector::<u8>::at_mut(
                     BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest),
                     i
                 ) as i32,
@@ -1325,42 +1125,22 @@ impl BytecodeArrayWriterUnittestDeadcodeEliminationTest {
                 c"static_cast<int>(bytecodes()->at(i)) == static_cast<int>(expected_bytes[i])"
             );
         }
-        let bytecode_array = DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayWriter::to_bytecode_array::<
-            Isolate,
-            Factory,
-        >(
-            BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            0,
-            kJSArgcReceiverSlots as u16,
-            0,
-            DirectHandle::<TrustedByteArray>::from_handle(Factory::empty_trusted_byte_array(
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::factory(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
-            )),
-        ));
+        let bytecode_array =
+            DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayWriter::to_bytecode_array::<Isolate, Factory>(
+                BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+                0,
+                kJSArgcReceiverSlots as u16,
+                0,
+                DirectHandle::<TrustedByteArray>::from_handle(Factory::empty_trusted_byte_array(
+                    InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
+                )),
+            ));
         BytecodeArray::set_source_position_table(
             bytecode_array.arrow().arrow().arrow(),
             BytecodeArrayWriter::to_source_position_table_isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             )
             .deref(),
             RELEASE_STORE,
@@ -1383,7 +1163,7 @@ impl BytecodeArrayWriterUnittestDeadcodeEliminationTest {
                 (*expected).code_offset,
                 c"source_iterator.code_offset() == expected.code_offset"
             );
-            let _cmp = cmp_eq_impl_isize_i32(
+            let _cmp = cmp_eq_impl_isize_3(
                 SourcePositionTableIterator::source_position(source_iterator).script_offset(),
                 (*expected).source_position,
             );
@@ -1405,49 +1185,7 @@ pub static BYTECODE_ARRAY_WRITER_UNITTEST_DEADCODE_ELIMINATION_TEST_TEST_INFO: r
 
 pub unsafe fn start_bytecode_array_writer_unittest_deadcode_elimination_test_test_info() {
     *BYTECODE_ARRAY_WRITER_UNITTEST_DEADCODE_ELIMINATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayWriterUnittestDeadcodeEliminationTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayWriterUnittest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"DeadcodeElimination".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    314,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_array_writer_unittest(),
-            SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                314,
-            ),
-            SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                314,
-            ),
-            UniquePtrBytecodeArrayWriterUnittestDeadcodeEliminationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayWriterUnittestDeadcodeEliminationTest>>(TestFactoryImplVtable::<BytecodeArrayWriterUnittestDeadcodeEliminationTest>::new_bytecode_array_writer_unittest_deadcode_elimination_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeadcodeElimination".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 314)).0, get_type_id_bytecode_array_writer_unittest(), SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), 314), SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(), 314), UniquePtrBytecodeArrayWriterUnittestDeadcodeEliminationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayWriterUnittestDeadcodeEliminationTest>, UniquePtrBytecodeArrayWriterUnittestDeadcodeEliminationTest>(TestFactoryImpl::<BytecodeArrayWriterUnittestDeadcodeEliminationTest>::new_bytecode_array_writer_unittest_deadcode_elimination_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1482,8 +1220,7 @@ impl BytecodeArrayWriterUnittestDeadcodeEliminationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayWriterUnittest::construct(this as *mut BytecodeArrayWriterUnittest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_WRITER_UNITTEST_DEADCODE_ELIMINATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_WRITER_UNITTEST_DEADCODE_ELIMINATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -1531,9 +1268,7 @@ impl BytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
         rt::local!(
-            builder = HandlerTableBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            builder = HandlerTableBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         let handler_id = HandlerTableBuilder::new_handler_entry(builder);
         HandlerTableBuilder::set_try_region_start(builder, handler_id, 0);
@@ -1541,25 +1276,18 @@ impl BytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest {
         HandlerTableBuilder::set_handler_target(builder, handler_id, HandlerTable::LAZY_DEOPT as usize);
         let table = HandlerTableBuilder::to_handler_table::<Isolate, Factory>(
             builder,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let _cmp = cmp_gt_impl_lhs_u32(
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(
-                table.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
+            *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
+                table.arrow().arrow().arrow() as *const TrustedFixedArrayBase
             )),
             0,
         );
         rt::check!(_cmp, v8_fatal, c"table->length().value() > 0u");
         rt::local!(
-            invalid_builder = HandlerTableBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            invalid_builder =
+                HandlerTableBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         let invalid_handler_id = HandlerTableBuilder::new_handler_entry(invalid_builder);
         HandlerTableBuilder::set_try_region_start(invalid_builder, invalid_handler_id, 0);
@@ -1589,8 +1317,9 @@ impl BytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1605,17 +1334,7 @@ impl BytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest {
                             if always_true() {
                                 HandlerTableBuilder::to_handler_table::<Isolate, Factory>(
                                     invalid_builder,
-                                    WithInternalIsolateMixin::<
-                                        WithIsolateScopeMixinVtable<
-                                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                        >,
-                                    >::isolate(
-                                        this as *const WithInternalIsolateMixin<
-                                            WithIsolateScopeMixinVtable<
-                                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                            >,
-                                        >,
-                                    ),
+                                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                                 );
                             }
                             DeathTestImpl::abort(
@@ -1653,35 +1372,20 @@ pub static BYTECODE_ARRAY_WRITER_UNITTEST_HANDLER_TABLE_BUILDER_OVERFLOW_CHECK_T
 
 pub unsafe fn start_bytecode_array_writer_unittest_handler_table_builder_overflow_check_test_test_info() {
     *BYTECODE_ARRAY_WRITER_UNITTEST_HANDLER_TABLE_BUILDER_OVERFLOW_CHECK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayWriterUnittest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HandlerTableBuilderOverflowCheck".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    383,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                383,
+            ))
+            .0,
             get_type_id_bytecode_array_writer_unittest(),
             SuiteApiResolver::<BytecodeArrayWriterUnittest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
@@ -1691,10 +1395,18 @@ pub unsafe fn start_bytecode_array_writer_unittest_handler_table_builder_overflo
                 c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
                 383,
             ),
-            UniquePtrBytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest>>(TestFactoryImplVtable::<BytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest>::new_bytecode_array_writer_unittest_handler_table_builder_overflow_check_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<BytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest>,
+                        UniquePtrBytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest,
+                    >(TestFactoryImpl::<
+                        BytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest,
+                    >::new_bytecode_array_writer_unittest_handler_table_builder_overflow_check_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1704,8 +1416,7 @@ impl BytecodeArrayWriterUnittestHandlerTableBuilderOverflowCheckTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayWriterUnittest::construct(this as *mut BytecodeArrayWriterUnittest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_WRITER_UNITTEST_HANDLER_TABLE_BUILDER_OVERFLOW_CHECK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_ARRAY_WRITER_UNITTEST_HANDLER_TABLE_BUILDER_OVERFLOW_CHECK_TEST_VTABLE);
     }
 
     #[inline]

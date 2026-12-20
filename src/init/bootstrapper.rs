@@ -14,7 +14,7 @@ use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::{Maybe, just_move};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::include::v8_message::ScriptOriginOptions;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_primitive::ExternalOneByteStringResource;
@@ -25,29 +25,22 @@ use crate::include::v8_snapshot::{
 };
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::lib::array::{ArrayName2, ArrayName3, array};
-use crate::lib::memory::{
-    UniquePtrCpuTraceMarkExtension, UniquePtrExtension, UniquePtrExternalizeStringExtension, UniquePtrGCExtension,
-    UniquePtrStatisticsExtension, UniquePtrTriggerFailureExtension, make_unique_2, make_unique_str,
-};
+use crate::lib::array::array;
+use crate::lib::memory::{default_delete, make_unique_2, make_unique_str, unique_ptr};
 use crate::lib::optional::optional;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::PairJSObjectDirectHandle;
-use crate::opaque::{AdaptArgumentsTag, HeapObjectSizeTag};
+use crate::lib::string_view::string_view;
+use crate::lib::utility::pair;
 use crate::src::api::api::{RegisteredExtension, Utils, register_extension};
 use crate::src::api::api_natives::ApiNatives;
 use crate::src::base::hashmap::{
-    DefaultAllocationPolicy, PointerTemplateHashMapImpl,
-    TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-    TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+    DefaultAllocationPolicy, HashMap, TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy,
 };
 use crate::src::base::ieee754::{exp, log, log10, log2};
 use crate::src::base::logging::{check, check_eq, cmp_eq_impl_i32_usize, cmp_ne_impl_usize, unreachable, v8_fatal};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AdaptArguments, SafeHeapObjectSize};
 use crate::src::base::vector::one_byte_vector_with_length;
 use crate::src::builtins::accessors::Accessors;
 use crate::src::builtins::builtins::Builtin;
@@ -55,8 +48,9 @@ use crate::src::codegen::compiler::Compiler;
 use crate::src::codegen::script_details::ScriptDetails;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, ADAPT, AllocationHint, AllocationType, ConcurrencyMode, DONT_ADAPT, EMBEDDER_DATA_SLOT_SIZE,
-    LanguageMode, MAX_SAFE_INTEGER, MIN_SAFE_INTEGER, MinimumCapacity, MutableMode, NativesFlag, NewJSObjectType,
-    RELEASE_STORE, ReleaseStoreTag, ScriptEventType, ShouldThrow, TAGGED_SIZE, WhereToStart,
+    HeapObjectReferenceType, LanguageMode, MAX_SAFE_INTEGER, MIN_SAFE_INTEGER, MinimumCapacity, MutableMode,
+    NativesFlag, NewJSObjectType, RELEASE_STORE, ReleaseStoreTag, ScriptEventType, ShouldThrow, TAGGED_SIZE,
+    WhereToStart,
 };
 use crate::src::copies::base::logging::cmp_ne_impl_lookup_iterator_state;
 use crate::src::debug::debug::Debug;
@@ -73,10 +67,7 @@ use crate::src::extensions::gc_extension::GCExtension;
 use crate::src::extensions::statistics_extension::StatisticsExtension;
 use crate::src::extensions::trigger_failure_extension::TriggerFailureExtension;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleNullFunctionTemplateInfo, DirectHandleNullJSPrototype, DirectHandleUndefinedString,
-    Handle, HandleCell, HandleScope, direct_handle_tagged,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::{Factory, FunctionMode, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
@@ -106,6 +97,7 @@ use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::{FunctionKind, is_resumable_function};
 use crate::src::objects::hash_table::{BaseShape, EphemeronHashTable, EphemeronHashTableShape, HashTable};
 use crate::src::objects::heap_object::{HeapObject, is_js_global_object_heap_object, is_js_object_heap_object};
+use crate::src::objects::hole::Hole;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_array::{JSArray, JSArrayIterator, TemplateLiteralObject};
@@ -179,12 +171,12 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SeqOneByteString, String};
 use crate::src::objects::struct_::AccessorPair;
 use crate::src::objects::tagged::{
-    Tagged, TaggedFunctionTemplateInfoUndefined, TaggedHeapObject, TaggedJSPrototype, TaggedMaybeObject, TaggedObject,
-    TaggedSmi, TaggedUndefinedUnionObjectTemplateInfo, TaggedUnion, make_weak,
+    Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionMapJSReceiver, make_weak,
 };
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::{FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo};
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt, UnionHeapObject, UnionMapTheHole, UnionNullJSReceiver};
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable, SyncTag};
+use crate::src::objects::union::{JSAny, JSPrototype, MaybeObject, Union, Union3};
+use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::{IsolateForPointerCompression, IsolateForSandbox};
 use crate::src::snapshot::serializer_deserializer::DeserializeEmbedderFieldsCallback;
@@ -290,22 +282,22 @@ impl SourceCodeCache {
     }
 
     pub unsafe fn iterate(this: *mut Self, v: *mut RootVisitor) {
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::Extensions as i32,
+            Root::Extensions,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_object(&raw mut (*this).cache.base.base)),
+            FullObjectSlot::with_object(&raw mut (*this).cache.base.base),
         );
     }
 
     pub unsafe fn lookup(
         this: *mut Self,
         isolate: *mut Isolate,
-        name: basic_string_view<i8, CharTraitsI8>,
+        name: string_view,
         handle: *mut DirectHandle<SharedFunctionInfo>,
     ) -> bool {
-        let cache_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            (*this).cache.arrow() as *const FixedArrayBase,
+        let cache_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            (*this).cache.arrow() as *const FixedArrayBase
         ));
         let mut i: u32 = 0;
         while i < cache_len {
@@ -337,13 +329,13 @@ impl SourceCodeCache {
     pub unsafe fn add(
         this: *mut Self,
         isolate: *mut Isolate,
-        name: basic_string_view<i8, CharTraitsI8>,
+        name: string_view,
         shared: DirectHandle<SharedFunctionInfo>,
     ) {
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            (*this).cache.arrow() as *const FixedArrayBase,
+        let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            (*this).cache.arrow() as *const FixedArrayBase
         ));
         let new_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
             factory as *mut FactoryBase<Factory>,
@@ -398,48 +390,45 @@ impl Bootstrapper {
         (*this).extensions_cache = SourceCodeCache::new(ScriptType::Extension);
     }
 
-    /// Requires: Heap::set_up has been called.
+    /// Requires: Heap::SetUp has been called.
     pub unsafe fn initialize(this: *mut Self, create_heap_objects: bool) {
         SourceCodeCache::initialize(&raw mut (*this).extensions_cache, (*this).isolate, create_heap_objects);
     }
 }
 
 pub unsafe fn gc_function_name() -> *const i8 {
-    let flag_given =
-        !(*V8_FLAGS.p()).expose_gc_as.to_str().is_null() && rt::strlen((*V8_FLAGS.p()).expose_gc_as.to_str()) != 0;
-    if flag_given { (*V8_FLAGS.p()).expose_gc_as.to_str() } else { c"gc".as_ptr() }
+    let flag_given = !V8_FLAGS.expose_gc_as.to_str().is_null() && rt::strlen(V8_FLAGS.expose_gc_as.to_str()) != 0;
+    if flag_given { V8_FLAGS.expose_gc_as.to_str() } else { c"gc".as_ptr() }
 }
 
 pub unsafe fn is_valid_cpu_trace_mark_function_name() -> bool {
-    !(*V8_FLAGS.p()).expose_cputracemark_as.to_str().is_null()
-        && rt::strlen((*V8_FLAGS.p()).expose_cputracemark_as.to_str()) != 0
+    !V8_FLAGS.expose_cputracemark_as.to_str().is_null() && rt::strlen(V8_FLAGS.expose_cputracemark_as.to_str()) != 0
 }
 
 impl Bootstrapper {
     pub unsafe fn initialize_once_per_process() {
-        register_extension(UniquePtrExtension::from_unique_ptr::<UniquePtrGCExtension, GCExtension>(
-            &mut rt::scoped(make_unique_str::<GCExtension>(gc_function_name())).0,
-        ));
-        register_extension(UniquePtrExtension::from_unique_ptr::<
-            UniquePtrExternalizeStringExtension,
+        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
+            unique_ptr<GCExtension, default_delete<GCExtension>>,
+            GCExtension,
+        >(&mut rt::scoped(make_unique_str::<GCExtension>(gc_function_name())).0));
+        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
+            unique_ptr<ExternalizeStringExtension, default_delete<ExternalizeStringExtension>>,
             ExternalizeStringExtension,
         >(&mut rt::scoped(make_unique_2::<ExternalizeStringExtension>()).0));
-        register_extension(UniquePtrExtension::from_unique_ptr::<UniquePtrStatisticsExtension, StatisticsExtension>(
-            &mut rt::scoped(make_unique_2::<StatisticsExtension>()).0,
-        ));
-        register_extension(UniquePtrExtension::from_unique_ptr::<
-            UniquePtrTriggerFailureExtension,
+        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
+            unique_ptr<StatisticsExtension, default_delete<StatisticsExtension>>,
+            StatisticsExtension,
+        >(&mut rt::scoped(make_unique_2::<StatisticsExtension>()).0));
+        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
+            unique_ptr<TriggerFailureExtension, default_delete<TriggerFailureExtension>>,
             TriggerFailureExtension,
         >(&mut rt::scoped(make_unique_2::<TriggerFailureExtension>()).0));
         if is_valid_cpu_trace_mark_function_name() {
-            register_extension(UniquePtrExtension::from_unique_ptr::<
-                UniquePtrCpuTraceMarkExtension,
+            register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
+                unique_ptr<CpuTraceMarkExtension, default_delete<CpuTraceMarkExtension>>,
                 CpuTraceMarkExtension,
             >(
-                &mut rt::scoped(make_unique_str::<CpuTraceMarkExtension>(
-                    (*V8_FLAGS.p()).expose_cputracemark_as.to_str(),
-                ))
-                .0,
+                &mut rt::scoped(make_unique_str::<CpuTraceMarkExtension>(V8_FLAGS.expose_cputracemark_as.to_str())).0,
             ));
         }
     }
@@ -480,10 +469,7 @@ pub enum ExtensionTraversalState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExtensionStates {
-    pub map: PointerTemplateHashMapImpl<
-        DefaultAllocationPolicy,
-        TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-    >,
+    pub map: HashMap,
 }
 
 impl rt::Destroy for ExtensionStates {
@@ -502,7 +488,7 @@ impl Genesis {
     pub unsafe fn factory(this: *const Self) -> *mut Factory { Isolate::factory((*this).isolate) }
 
     #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap { Isolate::heap((*this).isolate) }
+    pub unsafe fn heap(this: *const Self) -> *mut Heap { Isolate::heap_mut((*this).isolate) }
 
     #[inline]
     pub unsafe fn result(this: *mut Self) -> DirectHandle<NativeContext> { (*this).result }
@@ -517,8 +503,8 @@ impl Genesis {
 impl ExtensionTraversalState {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn extension_traversal_state(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::INSTALLED as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -527,12 +513,7 @@ impl ExtensionTraversalState {
 
 impl ExtensionStates {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        PointerTemplateHashMapImpl::<
-            DefaultAllocationPolicy,
-            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-        >::destroy(&raw mut (*this).map);
-    }
+    pub unsafe fn destroy(this: *mut Self) { HashMap::destroy(&raw mut (*this).map); }
 }
 
 impl rt::Destroy for Genesis {
@@ -544,7 +525,7 @@ impl Bootstrapper {
     /// Traverses the pointers for memory management.
     pub unsafe fn iterate(this: *mut Self, v: *mut RootVisitor) {
         SourceCodeCache::iterate(&raw mut (*this).extensions_cache, v);
-        ((**(v as *const *const RootVisitorVtable)).synchronize)(v, SyncTag::Extensions as u32);
+        RootVisitor::dyn_synchronize(v, SyncTag::Extensions);
     }
 
     /// Creates a JavaScript Global Context with initial object graph.
@@ -577,7 +558,7 @@ impl Bootstrapper {
             }
         }
         Self::log_all_maps(this);
-        Heap::notify_bootstrap_complete(Isolate::heap((*this).isolate));
+        Heap::notify_bootstrap_complete(Isolate::heap_mut((*this).isolate));
         HandleScope::close_and_escape_direct_handle::<NativeContext>(&raw mut scope, env)
     }
 
@@ -601,13 +582,13 @@ impl Bootstrapper {
 
     /// Log newly created Map objects if no snapshot was used.
     pub unsafe fn log_all_maps(this: *mut Self) {
-        if !(*V8_FLAGS.p()).log_maps.to_bool() || Isolate::initialized_from_snapshot((*this).isolate) {
+        if !V8_FLAGS.log_maps.to_bool() || Isolate::initialized_from_snapshot((*this).isolate) {
             return;
         }
         // Log all created Map objects that are on the heap. For snapshots the Map
         // logging happens during deserialization in order to avoid printing Maps
         // multiple times during partial deserialization.
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             V8FileLogger::log_all_maps(Isolate::v8_file_logger((*this).isolate));
         }
     }
@@ -618,7 +599,7 @@ pub unsafe fn create_shared_function_info_for_builtin(
     name: DirectHandle<String>,
     builtin: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> DirectHandle<SharedFunctionInfo> {
     let info = DirectHandle::<SharedFunctionInfo>::from_handle(Factory::new_shared_function_info_for_builtin(
         Isolate::factory(isolate),
@@ -639,7 +620,7 @@ pub unsafe fn create_function_for_builtin(
     map: DirectHandle<Map>,
     builtin: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> DirectHandle<JSFunction> {
     let context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
     let info = create_shared_function_info_for_builtin(isolate, name, builtin, len, adapt);
@@ -660,13 +641,13 @@ pub unsafe fn create_function_for_builtin_with_prototype(
     isolate: *mut Isolate,
     name: DirectHandle<String>,
     builtin: Builtin,
-    mut prototype: DirectHandle<UnionNullJSReceiver>,
+    mut prototype: DirectHandle<Union3<JSReceiver, Null, Hole>>,
     type_: InstanceType,
     instance_size: i32,
     inobject_properties: i32,
     prototype_mutability: MutableMode,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> DirectHandle<JSFunction> {
     let factory = Isolate::factory(isolate);
     let context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
@@ -716,21 +697,21 @@ pub unsafe fn create_function_for_builtin_with_prototype(
     // new_function_prototype already handles finding an appropriately
     // shared prototype?
     if !is_resumable_function(SharedFunctionInfo::kind(info.arrow().arrow().arrow()))
-        && is_the_hole_tagged(prototype.deref_2().base)
+        && is_the_hole_tagged(prototype.deref_3().base)
     {
-        prototype = DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(Factory::new_function_prototype(
-            factory, result,
-        ));
+        prototype = DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(
+            Factory::new_function_prototype(factory, result),
+        );
     }
     JSFunction::set_initial_map(
         isolate,
         result,
         initial_map,
         cast::<
-            DirectHandle<UnionNullJSReceiver>,
-            DirectHandleNullJSPrototype,
-            Union<JSReceiver, Null>,
-            UnionNullJSReceiver,
+            DirectHandle<Union3<JSReceiver, Null, Hole>>,
+            DirectHandle<JSPrototype>,
+            JSPrototype,
+            Union3<JSReceiver, Null, Hole>,
         >(prototype),
     );
     result
@@ -742,7 +723,7 @@ pub unsafe fn create_function_for_builtin_without_prototype(
     name: DirectHandle<String>,
     builtin: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> Handle<JSFunction> {
     let context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
     let map = DirectHandle::<Map>::from_handle(Isolate::function_without_prototype_map(isolate));
@@ -766,10 +747,10 @@ pub unsafe fn create_function(
     type_: InstanceType,
     instance_size: i32,
     inobject_properties: i32,
-    prototype: DirectHandle<UnionNullJSReceiver>,
+    prototype: DirectHandle<Union3<JSReceiver, Null, Hole>>,
     builtin: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> DirectHandle<JSFunction> {
     let result = create_function_for_builtin_with_prototype(
         isolate,
@@ -786,8 +767,8 @@ pub unsafe fn create_function(
     // Make the JSFunction's prototype object fast.
     JSObject::make_prototypes_fast(
         DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            UnionHeapNumberBigInt,
+            TaggedUnion<JSAny, TaggedObject>,
+            JSAny,
         >(
             JSFunction::prototype(result.arrow().arrow().arrow()),
             isolate,
@@ -812,16 +793,16 @@ pub unsafe fn create_function_str(
     type_: InstanceType,
     instance_size: i32,
     inobject_properties: i32,
-    prototype: DirectHandle<UnionNullJSReceiver>,
+    prototype: DirectHandle<Union3<JSReceiver, Null, Hole>>,
     builtin: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> DirectHandle<JSFunction> {
     create_function(
         isolate,
         DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(name),
+            string_view::from_s(name),
         )),
         type_,
         instance_size,
@@ -841,10 +822,10 @@ pub unsafe fn install_function(
     type_: InstanceType,
     instance_size: i32,
     inobject_properties: i32,
-    prototype: DirectHandle<UnionNullJSReceiver>,
+    prototype: DirectHandle<Union3<JSReceiver, Null, Hole>>,
     call: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> DirectHandle<JSFunction> {
     let function =
         create_function(isolate, name, type_, instance_size, inobject_properties, prototype, call, len, adapt);
@@ -866,17 +847,17 @@ pub unsafe fn install_function_str(
     type_: InstanceType,
     instance_size: i32,
     inobject_properties: i32,
-    prototype: DirectHandle<UnionNullJSReceiver>,
+    prototype: DirectHandle<Union3<JSReceiver, Null, Hole>>,
     call: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> DirectHandle<JSFunction> {
     install_function(
         isolate,
         target,
         DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(name),
+            string_view::from_s(name),
         )),
         type_,
         instance_size,
@@ -914,7 +895,7 @@ pub unsafe fn simple_create_function(
     mut name: DirectHandle<String>,
     call: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> Handle<JSFunction> {
     name = String::flatten_isolate_string_direct_handle(isolate, name, AllocationType::Old);
     let fun = create_function_for_builtin_without_prototype(isolate, name, call, len, adapt);
@@ -935,11 +916,11 @@ pub unsafe fn install_function_with_builtin_id(
     name: *const i8,
     call: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> Handle<JSFunction> {
     let internalized_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::from_s(name),
+        string_view::from_s(name),
     ));
     let fun = simple_create_function(isolate, internalized_name, call, len, adapt);
     JSObject::add_property(
@@ -960,12 +941,12 @@ pub unsafe fn install_function_at_symbol(
     symbol_string: *const i8,
     call: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
     attrs: PropertyAttributes,
 ) -> Handle<JSFunction> {
     let internalized_symbol = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::from_s(symbol_string),
+        string_view::from_s(symbol_string),
     ));
     let fun = simple_create_function(isolate, internalized_symbol, call, len, adapt);
     JSObject::add_property(
@@ -1029,7 +1010,7 @@ pub unsafe fn simple_install_getter_setter_str(
         base,
         DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(name),
+            string_view::from_s(name),
         )),
         call_getter,
         call_setter,
@@ -1043,7 +1024,7 @@ pub unsafe fn simple_install_getter_name(
     name: DirectHandle<Name>,
     property_name: DirectHandle<Name>,
     call: Builtin,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> Handle<JSFunction> {
     let getter_name = Name::to_function_name_with_prefix(
         isolate,
@@ -1075,7 +1056,7 @@ pub unsafe fn simple_install_getter(
     base: DirectHandle<JSObject>,
     name: DirectHandle<Name>,
     call: Builtin,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
 ) -> Handle<JSFunction> {
     simple_install_getter_name(isolate, base, name, name, call, adapt)
 }
@@ -1092,7 +1073,7 @@ pub unsafe fn install_constant(
         holder,
         DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(name),
+            string_view::from_s(name),
         )),
         value,
         DONT_DELETE | DONT_ENUM | READ_ONLY,
@@ -1106,7 +1087,7 @@ pub unsafe fn install_true_valued_property(isolate: *mut Isolate, holder: Direct
         holder,
         DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(name),
+            string_view::from_s(name),
         )),
         DirectHandle::<Object>::from_handle_true(FactoryBase::<Factory>::true_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1157,7 +1138,7 @@ pub unsafe fn install_to_string_tag_str(isolate: *mut Isolate, holder: DirectHan
         holder,
         DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(value),
+            string_view::from_s(value),
         )),
     );
 }
@@ -1178,8 +1159,8 @@ pub unsafe fn create_literal_object_map_from_cache<const N: usize, const M: i32>
     let native_context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
     let mut map = DirectHandle::<Map>::from_handle(Factory::object_literal_map_from_cache(factory, native_context, M));
     for name in rt::values(
-        array::<DirectHandle<Name>, N>::begin_const(properties).__i,
-        array::<DirectHandle<Name>, N>::end_const(properties).__i,
+        array::<DirectHandle<Name>, N>::begin(properties).__i,
+        array::<DirectHandle<Name>, N>::end(properties).__i,
     ) {
         map = DirectHandle::<Map>::from_handle(
             Map::copy_with_field(
@@ -1233,15 +1214,11 @@ impl Genesis {
         let source =
             DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
                 Self::factory(this) as *mut FactoryBase<Factory>,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"() {}".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"() {}"),
             ));
         let script = DirectHandle::<Script>::from_handle(FactoryBase::<Factory>::new_script(
             Self::factory(this) as *mut FactoryBase<Factory>,
-            DirectHandleUndefinedString::from_direct_handle(source),
+            DirectHandle::<Union<String, Undefined>>::from_direct_handle(source),
             ScriptEventType::Create,
         ));
         Script::set_type(script.arrow().arrow().arrow(), ScriptType::Native);
@@ -1407,7 +1384,7 @@ impl Genesis {
             instance_types::JS_OBJECT_TYPE,
             instance_size,
             inobject_properties,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_null(FactoryBase::<Factory>::null_value(
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_null(FactoryBase::<Factory>::null_value(
                 factory as *mut FactoryBase<Factory>,
             )),
             builtin::ObjectConstructor,
@@ -1448,7 +1425,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             empty_function_map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(object_function_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(object_function_prototype),
             true,
         );
         Context::set_initial_object_prototype(
@@ -1478,7 +1455,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_handle_null(FactoryBase::<Factory>::null_value(
+            DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(
                 factory as *mut FactoryBase<Factory>,
             )),
             true,
@@ -1497,7 +1474,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(object_function_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(object_function_prototype),
             true,
         );
         Context::set_slow_object_with_object_prototype_map(
@@ -1527,7 +1504,7 @@ pub unsafe fn create_non_constructor_map(
     Map::set_prototype_isolate(
         isolate,
         map,
-        DirectHandleNullJSPrototype::from_direct_handle_js_object(prototype),
+        DirectHandle::<JSPrototype>::from_direct_handle_js_object(prototype),
         true,
     );
     map
@@ -1541,14 +1518,14 @@ pub unsafe fn simple_install_function(
     name: *const i8,
     call: Builtin,
     len: i32,
-    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+    adapt: AdaptArguments,
     attrs: PropertyAttributes,
 ) -> Handle<JSFunction> {
     // Although function name does not have to be internalized the property name
     // will be internalized during property addition anyway, so do it here now.
     let internalized_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::from_s(name),
+        string_view::from_s(name),
     ));
     let fun = simple_create_function(isolate, internalized_name, call, len, adapt);
     JSObject::add_property(
@@ -1615,7 +1592,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             generator_object_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_prototype),
         );
         let generator_function_prototype = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
             Self::factory(this),
@@ -1626,7 +1603,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             generator_function_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_function(empty),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_function(empty),
         );
         install_to_string_tag_str(Self::isolate(this), generator_function_prototype, c"GeneratorFunction".as_ptr());
         JSObject::add_property(
@@ -1746,7 +1723,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             generator_object_prototype_map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(generator_object_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(generator_object_prototype),
             true,
         );
         Context::set_generator_object_prototype_map(
@@ -1823,7 +1800,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             async_from_sync_iterator_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(async_iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(async_iterator_prototype),
         );
         let async_from_sync_iterator_map =
             DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
@@ -1837,7 +1814,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             async_from_sync_iterator_map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(async_from_sync_iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(async_from_sync_iterator_prototype),
             true,
         );
         Context::set_async_from_sync_iterator_map(
@@ -1861,7 +1838,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             async_generator_function_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_function(empty),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_function(empty),
         );
         // The value of AsyncGeneratorFunction.prototype.prototype is the
         //     %AsyncGeneratorPrototype% intrinsic object.
@@ -1894,7 +1871,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             async_generator_object_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(async_iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(async_iterator_prototype),
         );
         Context::set_initial_async_generator_prototype(
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
@@ -1962,7 +1939,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             async_generator_object_prototype_map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(async_generator_object_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(async_generator_object_prototype),
             true,
         );
         Context::set_async_generator_object_prototype_map(
@@ -1982,7 +1959,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             async_function_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_function(empty),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_function(empty),
         );
         install_to_string_tag_str(Self::isolate(this), async_function_prototype, c"AsyncFunction".as_ptr());
         let mut map = Factory::create_function_map(
@@ -1993,7 +1970,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(async_function_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(async_function_prototype),
             true,
         );
         Context::set_async_function_map(
@@ -2008,7 +1985,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(async_function_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(async_function_prototype),
             true,
         );
         Context::set_async_function_with_name_map(
@@ -2108,7 +2085,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_handle_js_object(Isolate::initial_object_prototype(Self::isolate(this))),
+            DirectHandle::<JSPrototype>::from_handle_js_object(Isolate::initial_object_prototype(Self::isolate(this))),
             true,
         );
         Map::set_constructor(
@@ -2180,7 +2157,7 @@ impl Genesis {
         (*this).native_context =
             DirectHandle::<NativeContext>::from_handle(Factory::new_native_context(Self::factory(this)));
         Heap::add_to_weak_native_context_list(
-            Isolate::heap(Self::isolate(this)),
+            Isolate::heap_mut(Self::isolate(this)),
             <Tagged<Context>>::from_tagged::<NativeContext>(Self::native_context(this).deref()),
         );
         Isolate::set_context(
@@ -2258,7 +2235,7 @@ impl Genesis {
             ));
             let global_constructor = DirectHandle::<FunctionTemplateInfo>::with_object(
                 cast::<
-                    TaggedFunctionTemplateInfoUndefined,
+                    TaggedUnion<Union<FunctionTemplateInfo, Undefined>>,
                     Tagged<FunctionTemplateInfo>,
                     FunctionTemplateInfo,
                     Union<FunctionTemplateInfo, Undefined>,
@@ -2290,7 +2267,7 @@ impl Genesis {
                 Self::isolate(this),
                 name,
                 builtin::Illegal,
-                DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(prototype),
+                DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(prototype),
                 instance_types::JS_GLOBAL_OBJECT_TYPE,
                 JSGlobalObject::HEADER_SIZE,
                 0,
@@ -2301,7 +2278,7 @@ impl Genesis {
         } else {
             let js_global_object_constructor = DirectHandle::<FunctionTemplateInfo>::with_object(
                 cast::<
-                    TaggedFunctionTemplateInfoUndefined,
+                    TaggedUnion<Union<FunctionTemplateInfo, Undefined>>,
                     Tagged<FunctionTemplateInfo>,
                     FunctionTemplateInfo,
                     Union<FunctionTemplateInfo, Undefined>,
@@ -2344,9 +2321,9 @@ impl Genesis {
                 Self::isolate(this),
                 name,
                 builtin::Illegal,
-                DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
-                )),
+                DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                    FactoryBase::<Factory>::the_hole_value(Self::factory(this) as *mut FactoryBase<Factory>),
+                ),
                 instance_types::JS_GLOBAL_PROXY_TYPE,
                 JSGlobalProxy::size_with_embedder_fields(0),
                 0,
@@ -2360,7 +2337,7 @@ impl Genesis {
             ));
             let global_constructor = DirectHandle::<FunctionTemplateInfo>::with_object(
                 cast::<
-                    TaggedFunctionTemplateInfoUndefined,
+                    TaggedUnion<Union<FunctionTemplateInfo, Undefined>>,
                     Tagged<FunctionTemplateInfo>,
                     FunctionTemplateInfo,
                     Union<FunctionTemplateInfo, Undefined>,
@@ -2439,7 +2416,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             DirectHandle::<JSObject>::from_direct_handle_js_global_proxy(global_proxy),
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(global_object),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(global_object),
         );
         HeapObject::set_map(
             HeapObject::map(global_proxy.arrow().arrow().arrow() as *const HeapObject).arrow() as *mut HeapObject,
@@ -2543,7 +2520,7 @@ pub unsafe fn install_error(
         instance_types::JS_ERROR_TYPE,
         error_object_size,
         in_object_properties,
-        DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
+        DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
             factory as *mut FactoryBase<Factory>,
         )),
         error_constructor,
@@ -2629,7 +2606,7 @@ pub unsafe fn install_error(
             .from_maybe(&false),
             c"JSReceiver::SetPrototype(isolate, error_fun, global_error, false, kThrowOnError) .FromMaybe(false)"
         );
-        check!(JSReceiver::set_prototype(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(prototype), DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt>(JSFunction::prototype(global_error.arrow().arrow().arrow()), isolate)), false, ShouldThrow::ThrowOnError).from_maybe(&false), c"JSReceiver::SetPrototype( isolate, prototype, direct_handle(global_error->prototype(), isolate), false, kThrowOnError) .FromMaybe(false)");
+        check!(JSReceiver::set_prototype(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(prototype), DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<TaggedUnion<JSAny, TaggedObject>, JSAny>(JSFunction::prototype(global_error.arrow().arrow().arrow()), isolate)), false, ShouldThrow::ThrowOnError).from_maybe(&false), c"JSReceiver::SetPrototype( isolate, prototype, direct_handle(global_error->prototype(), isolate), false, kThrowOnError) .FromMaybe(false)");
     }
     let initial_map =
         DirectHandle::<Map>::with_object(JSFunction::initial_map(error_fun.arrow().arrow().arrow()), isolate);
@@ -2780,7 +2757,7 @@ pub unsafe fn initialize_temporal(isolate: *mut Isolate) -> Handle<JSObject> {
         instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE,
         size_of::<JSTemporalPlainDate>() as i32,
         0,
-        DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
+        DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         builtin::TemporalPlainDateConstructor,
@@ -3104,7 +3081,7 @@ pub unsafe fn initialize_temporal(isolate: *mut Isolate) -> Handle<JSObject> {
         instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE,
         size_of::<JSTemporalPlainTime>() as i32,
         0,
-        DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
+        DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         builtin::TemporalPlainTimeConstructor,
@@ -3300,7 +3277,7 @@ pub unsafe fn initialize_temporal(isolate: *mut Isolate) -> Handle<JSObject> {
         instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE,
         size_of::<JSTemporalPlainDateTime>() as i32,
         0,
-        DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
+        DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         builtin::TemporalPlainDateTimeConstructor,
@@ -3691,7 +3668,7 @@ pub unsafe fn initialize_temporal(isolate: *mut Isolate) -> Handle<JSObject> {
         instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE,
         size_of::<JSTemporalZonedDateTime>() as i32,
         0,
-        DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
+        DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         builtin::TemporalZonedDateTimeConstructor,
@@ -4178,7 +4155,7 @@ pub unsafe fn initialize_temporal(isolate: *mut Isolate) -> Handle<JSObject> {
         instance_types::JS_TEMPORAL_DURATION_TYPE,
         size_of::<JSTemporalDuration>() as i32,
         0,
-        DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
+        DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         builtin::TemporalDurationConstructor,
@@ -4428,7 +4405,7 @@ pub unsafe fn initialize_temporal(isolate: *mut Isolate) -> Handle<JSObject> {
         instance_types::JS_TEMPORAL_INSTANT_TYPE,
         size_of::<JSTemporalInstant>() as i32,
         0,
-        DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
+        DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         builtin::TemporalInstantConstructor,
@@ -4610,7 +4587,7 @@ pub unsafe fn initialize_temporal(isolate: *mut Isolate) -> Handle<JSObject> {
         instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE,
         size_of::<JSTemporalPlainYearMonth>() as i32,
         0,
-        DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
+        DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         builtin::TemporalPlainYearMonthConstructor,
@@ -4848,7 +4825,7 @@ pub unsafe fn initialize_temporal(isolate: *mut Isolate) -> Handle<JSObject> {
         instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE,
         size_of::<JSTemporalPlainMonthDay>() as i32,
         0,
-        DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
+        DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         builtin::TemporalPlainMonthDayConstructor,
@@ -4977,7 +4954,7 @@ pub unsafe fn get_holder_native_context(info: *const PropertyCallbackInfo<Value>
     let holder = Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
         &PropertyCallbackInfo::<Value>::holder(info),
     ));
-    *optional::<Tagged<NativeContext>>::value_mut_3(&mut JSReceiver::get_creation_context(
+    *optional::<Tagged<NativeContext>>::value_move(&mut JSReceiver::get_creation_context(
         holder.arrow().arrow().arrow(),
     ))
 }
@@ -4998,11 +4975,7 @@ pub unsafe fn lazy_initialize_date_to_temporal_instant(
         isolate,
         DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"toTemporalInstant".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"toTemporalInstant"),
         )),
         builtin::DatePrototypeToTemporalInstant,
         0,
@@ -5014,6 +4987,7 @@ pub unsafe fn lazy_initialize_date_to_temporal_instant(
     );
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn lazy_initialize_date_to_temporal_instant_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     lazy_initialize_date_to_temporal_instant(rt::same_bytes(p0), p1)
 }
@@ -5036,6 +5010,7 @@ pub unsafe fn lazy_initialize_global_this_temporal(
     );
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn lazy_initialize_global_this_temporal_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     lazy_initialize_global_this_temporal(rt::same_bytes(p0), p1)
 }
@@ -5059,7 +5034,7 @@ impl Bootstrapper {
             | ContextField::JS_TEMPORAL_TIME_ZONE_FUNCTION_INDEX
             | ContextField::JS_TEMPORAL_ZONED_DATE_TIME_FUNCTION_INDEX
             | ContextField::TEMPORAL_OBJECT_INDEX => {
-                if !(*V8_FLAGS.p()).harmony_temporal.to_bool() {
+                if !V8_FLAGS.harmony_temporal.to_bool() {
                     return;
                 }
                 // Switch context since bootstrapper functions install constructors
@@ -5607,14 +5582,14 @@ impl Genesis {
             instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::MIN_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_function(prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_function(prototype),
             builtin::FunctionConstructor,
             1,
             DONT_ADAPT,
         );
         JSFunction::set_prototype_or_initial_map(
             function_fun.arrow().arrow().arrow(),
-            <TaggedUnion<UnionMapTheHole>>::from_tagged::<Map>(Isolate::function_map((*this).isolate).deref()),
+            TaggedUnionMapJSReceiver::from_tagged::<Map>(Isolate::function_map((*this).isolate).deref()),
             RELEASE_STORE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
@@ -5753,7 +5728,7 @@ impl Genesis {
             instance_types::JS_ARRAY_TYPE,
             JSArray::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_js_object(Isolate::initial_object_prototype(
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_js_object(Isolate::initial_object_prototype(
                 (*this).isolate,
             )),
             builtin::ArrayConstructor,
@@ -6262,12 +6237,13 @@ impl Genesis {
             (*this).isolate,
         );
         Map::set_should_be_fast_prototype_map(map, true, (*this).isolate);
-        let validity_cell =
-            cast::<HandleCell, Handle<Cell>, Cell, Union<Smi, Cell>>(Map::get_or_create_prototype_chain_validity_cell(
+        let validity_cell = cast::<Handle<Union<Smi, Cell>>, Handle<Cell>, Cell, Union<Smi, Cell>>(
+            Map::get_or_create_prototype_chain_validity_cell(
                 map,
                 Self::isolate(this),
                 std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
-            ));
+            ),
+        );
         Context::set_initial_array_prototype_validity_cell(
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
             validity_cell.deref(),
@@ -6286,7 +6262,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             array_iterator_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_prototype),
         );
         let _cmp = cmp_ne_impl_usize(
             HeapObject::map(array_iterator_prototype.arrow().arrow().arrow() as *const HeapObject).base.base.ptr(),
@@ -6327,7 +6303,7 @@ impl Genesis {
             instance_types::JS_ARRAY_ITERATOR_TYPE,
             size_of::<JSArrayIterator>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(array_iterator_prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(array_iterator_prototype),
             builtin::Illegal,
             0,
             DONT_ADAPT,
@@ -6352,7 +6328,7 @@ impl Genesis {
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_js_object(Isolate::initial_object_prototype(
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_js_object(Isolate::initial_object_prototype(
                 (*this).isolate,
             )),
             builtin::NumberConstructor,
@@ -6374,7 +6350,7 @@ impl Genesis {
         )));
         JSPrimitiveWrapper::set_value(
             prototype.arrow().arrow().arrow(),
-            TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged_smi(Smi::zero()),
+            TaggedUnion::<JSAny, TaggedObject>::from_tagged_smi(Smi::zero()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         JSFunction::set_prototype(
@@ -6632,7 +6608,7 @@ impl Genesis {
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_js_object(Isolate::initial_object_prototype(
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_js_object(Isolate::initial_object_prototype(
                 (*this).isolate,
             )),
             builtin::BooleanConstructor,
@@ -6654,7 +6630,7 @@ impl Genesis {
         )));
         JSPrimitiveWrapper::set_value(
             prototype.arrow().arrow().arrow(),
-            TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged_read_only::<False>(
+            TaggedUnion::<JSAny, TaggedObject>::from_tagged_read_only::<False>(
                 ReadOnlyRoots::from_isolate((*this).isolate).false_value(),
             ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -6701,7 +6677,7 @@ impl Genesis {
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_js_object(Isolate::initial_object_prototype(
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_js_object(Isolate::initial_object_prototype(
                 (*this).isolate,
             )),
             builtin::StringConstructor,
@@ -6771,7 +6747,7 @@ impl Genesis {
         )));
         JSPrimitiveWrapper::set_value(
             prototype.arrow().arrow().arrow(),
-            TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged_read_only::<InternalizedString>(
+            TaggedUnion::<JSAny, TaggedObject>::from_tagged_read_only::<InternalizedString>(
                 ReadOnlyRoots::from_isolate((*this).isolate).empty_string(),
             ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -7270,7 +7246,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             string_iterator_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_prototype),
         );
         let _cmp = cmp_ne_impl_usize(
             HeapObject::map(string_iterator_prototype.arrow().arrow().arrow() as *const HeapObject).base.base.ptr(),
@@ -7301,16 +7277,12 @@ impl Genesis {
             (*this).isolate,
             DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"StringIterator".as_ptr(),
-                    __size: 14,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"StringIterator"),
             )),
             instance_types::JS_STRING_ITERATOR_TYPE,
             size_of::<JSStringIterator>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(string_iterator_prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(string_iterator_prototype),
             builtin::Illegal,
             0,
             DONT_ADAPT,
@@ -7335,9 +7307,9 @@ impl Genesis {
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::SymbolConstructor,
             0,
             DONT_ADAPT,
@@ -7517,11 +7489,7 @@ impl Genesis {
             prototype,
             DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"description".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"description"),
             )),
             builtin::SymbolPrototypeDescriptionGetter,
             ADAPT,
@@ -7547,9 +7515,9 @@ impl Genesis {
             instance_types::JS_DATE_TYPE,
             size_of::<JSDate>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DateConstructor,
             7,
             DONT_ADAPT,
@@ -8024,9 +7992,9 @@ impl Genesis {
             instance_types::JS_PROMISE_TYPE,
             (size_of::<JSPromise>() as i32).wrapping_add(Promise::EMBEDDER_FIELD_COUNT * EMBEDDER_DATA_SLOT_SIZE),
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::PromiseConstructor,
             1,
             ADAPT,
@@ -8097,7 +8065,7 @@ impl Genesis {
             1,
             ADAPT,
         );
-        let fields = ArrayName3 {
+        let fields = array::<DirectHandle<Name>, 3> {
             __elems: [
                 DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::promise_string_2::<
                     Isolate,
@@ -8219,9 +8187,9 @@ impl Genesis {
             instance_types::JS_REG_EXP_TYPE,
             JSRegExp::HEADER_SIZE + JSRegExp::IN_OBJECT_FIELD_COUNT * TAGGED_SIZE,
             JSRegExp::IN_OBJECT_FIELD_COUNT,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpConstructor,
             2,
             ADAPT,
@@ -8657,7 +8625,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             regexp_string_iterator_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_prototype),
         );
         install_to_string_tag_str(
             Self::isolate(this),
@@ -8679,7 +8647,9 @@ impl Genesis {
             instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE,
             size_of::<JSRegExpStringIterator>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(regexp_string_iterator_prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(
+                regexp_string_iterator_prototype,
+            ),
             builtin::Illegal,
             0,
             DONT_ADAPT,
@@ -8837,7 +8807,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             raw_json_map,
-            DirectHandleNullJSPrototype::from_handle_null(FactoryBase::<Factory>::null_value(
+            DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(
                 factory as *mut FactoryBase<Factory>,
             )),
             true,
@@ -9096,9 +9066,9 @@ impl Genesis {
             instance_types::JS_DATE_TIME_FORMAT_TYPE,
             JSDateTimeFormat::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DateTimeFormatConstructor,
             0,
             DONT_ADAPT,
@@ -9118,9 +9088,9 @@ impl Genesis {
             DONT_ENUM,
         );
         let prototype = DirectHandle::<JSObject>::with_object(
-            cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<JSObject>, JSObject, UnionHeapNumberBigInt>(
-                JSFunction::prototype(date_time_format_constructor.arrow().arrow().arrow()),
-            ),
+            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(JSFunction::prototype(
+                date_time_format_constructor.arrow().arrow().arrow(),
+            )),
             (*this).isolate,
         );
         install_to_string_tag_str((*this).isolate, prototype, c"Intl.DateTimeFormat".as_ptr());
@@ -9177,9 +9147,9 @@ impl Genesis {
             instance_types::JS_NUMBER_FORMAT_TYPE,
             JSNumberFormat::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::NumberFormatConstructor,
             0,
             DONT_ADAPT,
@@ -9199,9 +9169,9 @@ impl Genesis {
             DONT_ENUM,
         );
         let prototype = DirectHandle::<JSObject>::with_object(
-            cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<JSObject>, JSObject, UnionHeapNumberBigInt>(
-                JSFunction::prototype(number_format_constructor.arrow().arrow().arrow()),
-            ),
+            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(JSFunction::prototype(
+                number_format_constructor.arrow().arrow().arrow(),
+            )),
             (*this).isolate,
         );
         install_to_string_tag_str((*this).isolate, prototype, c"Intl.NumberFormat".as_ptr());
@@ -9258,9 +9228,9 @@ impl Genesis {
             instance_types::JS_COLLATOR_TYPE,
             JSCollator::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::CollatorConstructor,
             0,
             DONT_ADAPT,
@@ -9280,9 +9250,9 @@ impl Genesis {
             DONT_ENUM,
         );
         let prototype = DirectHandle::<JSObject>::with_object(
-            cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<JSObject>, JSObject, UnionHeapNumberBigInt>(
-                JSFunction::prototype(collator_constructor.arrow().arrow().arrow()),
-            ),
+            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(JSFunction::prototype(
+                collator_constructor.arrow().arrow().arrow(),
+            )),
             (*this).isolate,
         );
         install_to_string_tag_str((*this).isolate, prototype, c"Intl.Collator".as_ptr());
@@ -9312,9 +9282,9 @@ impl Genesis {
             instance_types::JS_V8_BREAK_ITERATOR_TYPE,
             JSV8BreakIterator::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::V8BreakIteratorConstructor,
             0,
             DONT_ADAPT,
@@ -9329,9 +9299,9 @@ impl Genesis {
             DONT_ENUM,
         );
         let prototype = DirectHandle::<JSObject>::with_object(
-            cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<JSObject>, JSObject, UnionHeapNumberBigInt>(
-                JSFunction::prototype(v8_break_iterator_constructor.arrow().arrow().arrow()),
-            ),
+            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(JSFunction::prototype(
+                v8_break_iterator_constructor.arrow().arrow().arrow(),
+            )),
             (*this).isolate,
         );
         install_to_string_tag(
@@ -9403,9 +9373,9 @@ impl Genesis {
             instance_types::JS_PLURAL_RULES_TYPE,
             JSPluralRules::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::PluralRulesConstructor,
             0,
             DONT_ADAPT,
@@ -9425,9 +9395,9 @@ impl Genesis {
             DONT_ENUM,
         );
         let prototype = DirectHandle::<JSObject>::with_object(
-            cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<JSObject>, JSObject, UnionHeapNumberBigInt>(
-                JSFunction::prototype(plural_rules_constructor.arrow().arrow().arrow()),
-            ),
+            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(JSFunction::prototype(
+                plural_rules_constructor.arrow().arrow().arrow(),
+            )),
             (*this).isolate,
         );
         install_to_string_tag_str((*this).isolate, prototype, c"Intl.PluralRules".as_ptr());
@@ -9466,9 +9436,9 @@ impl Genesis {
             instance_types::JS_RELATIVE_TIME_FORMAT_TYPE,
             JSRelativeTimeFormat::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RelativeTimeFormatConstructor,
             0,
             DONT_ADAPT,
@@ -9530,9 +9500,9 @@ impl Genesis {
             instance_types::JS_LIST_FORMAT_TYPE,
             JSListFormat::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::ListFormatConstructor,
             0,
             DONT_ADAPT,
@@ -9594,9 +9564,9 @@ impl Genesis {
             instance_types::JS_LOCALE_TYPE,
             JSLocale::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocaleConstructor,
             1,
             DONT_ADAPT,
@@ -9822,9 +9792,9 @@ impl Genesis {
             instance_types::JS_DISPLAY_NAMES_TYPE,
             JSDisplayNames::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DisplayNamesConstructor,
             2,
             DONT_ADAPT,
@@ -9877,9 +9847,9 @@ impl Genesis {
             instance_types::JS_SEGMENTER_TYPE,
             JSSegmenter::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::SegmenterConstructor,
             0,
             DONT_ADAPT,
@@ -9950,7 +9920,7 @@ impl Genesis {
             instance_types::JS_SEGMENTS_TYPE,
             JSSegments::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(prototype),
             builtin::Illegal,
             0,
             DONT_ADAPT,
@@ -9999,7 +9969,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_prototype),
         );
         // https://tc39.es/ecma262/#sec-%segmentiteratorprototype%.@@tostringtag
         //
@@ -10031,7 +10001,7 @@ impl Genesis {
             instance_types::JS_SEGMENT_ITERATOR_TYPE,
             JSSegmentIterator::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(prototype),
             builtin::Illegal,
             0,
             DONT_ADAPT,
@@ -10087,12 +10057,16 @@ impl Genesis {
         );
         Map::set_prototype(
             map.arrow().arrow().arrow(),
-            TaggedJSPrototype::from_tagged::<JSObject>(Isolate::initial_object_prototype((*this).isolate).deref()),
+            <TaggedUnion<JSPrototype>>::from_tagged::<JSObject>(
+                Isolate::initial_object_prototype((*this).isolate).deref(),
+            ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Map::set_prototype(
             map_with_wordlike.arrow().arrow().arrow(),
-            TaggedJSPrototype::from_tagged::<JSObject>(Isolate::initial_object_prototype((*this).isolate).deref()),
+            <TaggedUnion<JSPrototype>>::from_tagged::<JSObject>(
+                Isolate::initial_object_prototype((*this).isolate).deref(),
+            ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Map::ensure_descriptor_slack((*this).isolate, map, num_properties);
@@ -10170,9 +10144,9 @@ impl Genesis {
             instance_types::JS_DURATION_FORMAT_TYPE,
             JSDurationFormat::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DurationFormatConstructor,
             0,
             DONT_ADAPT,
@@ -10248,11 +10222,7 @@ impl Genesis {
             (*this).isolate,
             DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"arrayBufferConstructor_DoNotInitialize".as_ptr(),
-                    __size: 38,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"arrayBufferConstructor_DoNotInitialize"),
             )),
             builtin::ArrayBufferConstructor_DoNotInitialize,
             1,
@@ -10512,18 +10482,14 @@ impl Genesis {
             (*this).isolate,
             DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"TypedArray".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"TypedArray"),
             )),
             instance_types::JS_TYPED_ARRAY_TYPE,
             JSTypedArray::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::TypedArrayBaseConstructor,
             0,
             ADAPT,
@@ -10994,7 +10960,7 @@ impl Genesis {
             ContextField::RAB_GSAB_FLOAT16_ARRAY_MAP_INDEX as i32,
         );
         install_with_intrinsic_default_proto((*this).isolate, fun, ContextField::FLOAT16_ARRAY_FUN_INDEX as i32);
-        let fields = ArrayName2 {
+        let fields = array::<DirectHandle<Name>, 2> {
             __elems: [
                 DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::read_string::<Isolate>(
                     factory as *mut FactoryBase<Factory>,
@@ -11089,9 +11055,9 @@ impl Genesis {
             instance_types::JS_DATA_VIEW_TYPE,
             JSDataViewOrRabGsabDataView::SIZE_WITH_EMBEDDER_FIELDS,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DataViewConstructor,
             1,
             DONT_ADAPT,
@@ -11117,7 +11083,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             rab_gsab_data_view_map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(prototype),
             true,
         );
         Map::set_constructor(
@@ -11364,9 +11330,9 @@ impl Genesis {
             instance_types::JS_MAP_TYPE,
             size_of::<JSMap>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::MapConstructor,
             0,
             DONT_ADAPT,
@@ -11486,11 +11452,7 @@ impl Genesis {
             prototype,
             DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"size".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"size"),
             )),
             builtin::MapPrototypeGetSize,
             ADAPT,
@@ -11539,9 +11501,9 @@ impl Genesis {
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::BigIntConstructor,
             1,
             DONT_ADAPT,
@@ -11628,9 +11590,9 @@ impl Genesis {
             instance_types::JS_SET_TYPE,
             size_of::<JSSet>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::SetConstructor,
             0,
             DONT_ADAPT,
@@ -11758,11 +11720,7 @@ impl Genesis {
             prototype,
             DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"size".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"size"),
             )),
             builtin::SetPrototypeGetSize,
             ADAPT,
@@ -11858,7 +11816,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_handle_null(FactoryBase::<Factory>::null_value(Isolate::factory(
+            DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(Isolate::factory(
                 (*this).isolate,
             )
                 as *mut FactoryBase<Factory>)),
@@ -11906,7 +11864,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_handle_null(FactoryBase::<Factory>::null_value(Isolate::factory(
+            DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(Isolate::factory(
                 (*this).isolate,
             )
                 as *mut FactoryBase<Factory>)),
@@ -11945,7 +11903,7 @@ impl Genesis {
             instance_types::JS_OBJECT_TYPE,
             JSObject::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(iterator_prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(iterator_prototype),
             builtin::IteratorConstructor,
             0,
             ADAPT,
@@ -11974,7 +11932,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             wrap_for_valid_iterator_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_prototype),
         );
         JSObject::add_property(
             Self::isolate(this),
@@ -12015,7 +11973,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             valid_iterator_wrapper_map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(wrap_for_valid_iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(wrap_for_valid_iterator_prototype),
             true,
         );
         Map::set_constructor(
@@ -12037,7 +11995,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             iterator_helper_prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_prototype),
         );
         install_to_string_tag_str(Self::isolate(this), iterator_helper_prototype, c"Iterator Helper".as_ptr());
         simple_install_function(
@@ -12141,7 +12099,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_helper_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_helper_prototype),
             true,
         );
         Map::set_constructor(
@@ -12153,8 +12111,8 @@ impl Genesis {
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
             map.deref(),
         );
-        let PairJSObjectDirectHandle { first: base, second: builtin } =
-            PairJSObjectDirectHandle::with_u1(iterator_prototype, builtin::IteratorPrototypeMap);
+        let pair { first: base, second: builtin } =
+            pair::<DirectHandle<JSObject>, Builtin>::with_u1(iterator_prototype, builtin::IteratorPrototypeMap);
         simple_install_function(Self::isolate(this), base, c"map".as_ptr(), builtin, 1, ADAPT, DONT_ENUM);
         let mut map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
             factory,
@@ -12167,7 +12125,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_helper_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_helper_prototype),
             true,
         );
         Map::set_constructor(
@@ -12179,8 +12137,8 @@ impl Genesis {
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
             map.deref(),
         );
-        let PairJSObjectDirectHandle { first: base, second: builtin } =
-            PairJSObjectDirectHandle::with_u1(iterator_prototype, builtin::IteratorPrototypeFilter);
+        let pair { first: base, second: builtin } =
+            pair::<DirectHandle<JSObject>, Builtin>::with_u1(iterator_prototype, builtin::IteratorPrototypeFilter);
         simple_install_function(Self::isolate(this), base, c"filter".as_ptr(), builtin, 1, ADAPT, DONT_ENUM);
         let mut map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
             factory,
@@ -12193,7 +12151,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_helper_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_helper_prototype),
             true,
         );
         Map::set_constructor(
@@ -12205,8 +12163,8 @@ impl Genesis {
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
             map.deref(),
         );
-        let PairJSObjectDirectHandle { first: base, second: builtin } =
-            PairJSObjectDirectHandle::with_u1(iterator_prototype, builtin::IteratorPrototypeTake);
+        let pair { first: base, second: builtin } =
+            pair::<DirectHandle<JSObject>, Builtin>::with_u1(iterator_prototype, builtin::IteratorPrototypeTake);
         simple_install_function(Self::isolate(this), base, c"take".as_ptr(), builtin, 1, ADAPT, DONT_ENUM);
         let mut map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
             factory,
@@ -12219,7 +12177,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_helper_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_helper_prototype),
             true,
         );
         Map::set_constructor(
@@ -12231,8 +12189,8 @@ impl Genesis {
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
             map.deref(),
         );
-        let PairJSObjectDirectHandle { first: base, second: builtin } =
-            PairJSObjectDirectHandle::with_u1(iterator_prototype, builtin::IteratorPrototypeDrop);
+        let pair { first: base, second: builtin } =
+            pair::<DirectHandle<JSObject>, Builtin>::with_u1(iterator_prototype, builtin::IteratorPrototypeDrop);
         simple_install_function(Self::isolate(this), base, c"drop".as_ptr(), builtin, 1, ADAPT, DONT_ENUM);
         let mut map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
             factory,
@@ -12245,7 +12203,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_helper_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_helper_prototype),
             true,
         );
         Map::set_constructor(
@@ -12257,8 +12215,8 @@ impl Genesis {
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
             map.deref(),
         );
-        let PairJSObjectDirectHandle { first: base, second: builtin } =
-            PairJSObjectDirectHandle::with_u1(iterator_prototype, builtin::IteratorPrototypeFlatMap);
+        let pair { first: base, second: builtin } =
+            pair::<DirectHandle<JSObject>, Builtin>::with_u1(iterator_prototype, builtin::IteratorPrototypeFlatMap);
         simple_install_function(Self::isolate(this), base, c"flatMap".as_ptr(), builtin, 1, ADAPT, DONT_ENUM);
         // TODO(nikolaos, 434977727): Once the --js-iterator-sequencing flag is
         // removed, remove the three lines below.
@@ -12271,7 +12229,7 @@ impl Genesis {
             iterator_function.deref(),
         );
         // -- I t e r a t o r R e s u l t
-        let fields = ArrayName2 {
+        let fields = array::<DirectHandle<Name>, 2> {
             __elems: [
                 DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(
                     factory as *mut FactoryBase<Factory>,
@@ -12294,9 +12252,9 @@ impl Genesis {
             instance_types::JS_WEAK_MAP_TYPE,
             size_of::<JSWeakMap>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::WeakMapConstructor,
             0,
             DONT_ADAPT,
@@ -12389,9 +12347,9 @@ impl Genesis {
             instance_types::JS_WEAK_SET_TYPE,
             size_of::<JSWeakSet>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::WeakSetConstructor,
             0,
             DONT_ADAPT,
@@ -12439,14 +12397,7 @@ impl Genesis {
         install_to_string_tag(
             (*this).isolate,
             prototype,
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-                factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"WeakSet".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-            )),
+            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"WeakSet"))),
         );
         Context::set_initial_weakset_prototype_map(
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
@@ -12509,14 +12460,8 @@ impl Genesis {
             DONT_ENUM,
         );
         // -- R e f l e c t
-        let reflect_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Reflect".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
-        ));
+        let reflect_string =
+            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"Reflect")));
         let reflect = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
             factory,
             DirectHandle::<JSFunction>::from_handle(Isolate::object_function((*this).isolate)),
@@ -12667,7 +12612,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_function(empty_function),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_function(empty_function),
             true,
         );
         let roc_attribs = DONT_ENUM | READ_ONLY;
@@ -12717,9 +12662,9 @@ impl Genesis {
             instance_types::JS_FINALIZATION_REGISTRY_TYPE,
             JSFinalizationRegistry::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::FinalizationRegistryConstructor,
             1,
             DONT_ADAPT,
@@ -12768,9 +12713,9 @@ impl Genesis {
             instance_types::JS_WEAK_REF_TYPE,
             size_of::<JSWeakRef>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::WeakRefConstructor,
             1,
             DONT_ADAPT,
@@ -12810,7 +12755,7 @@ impl Genesis {
             Self::isolate(this),
             arguments_string,
             builtin::Illegal,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_js_object(Isolate::initial_object_prototype(
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_js_object(Isolate::initial_object_prototype(
                 Self::isolate(this),
             )),
             instance_types::JS_ARGUMENTS_OBJECT_TYPE,
@@ -12935,7 +12880,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_handle_js_object(Isolate::initial_object_prototype((*this).isolate)),
+            DirectHandle::<JSPrototype>::from_handle_js_object(Isolate::initial_object_prototype((*this).isolate)),
             true,
         );
         // Copy constructor from the sloppy arguments boilerplate.
@@ -12961,9 +12906,9 @@ impl Genesis {
             instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE,
             JSObject::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::Illegal,
             0,
             DONT_ADAPT,
@@ -13023,7 +12968,7 @@ impl Genesis {
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
             js_disposable_stack_map.deref(),
         );
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             V8FileLogger::map_details(Isolate::v8_file_logger(Self::isolate(this)), js_disposable_stack_map.deref());
         }
         // SyncDisposableStack
@@ -13034,9 +12979,9 @@ impl Genesis {
             instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE,
             size_of::<JSSyncDisposableStack>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DisposableStackConstructor,
             0,
             DONT_ADAPT,
@@ -13124,9 +13069,9 @@ impl Genesis {
             instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE,
             size_of::<JSAsyncDisposableStack>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::AsyncDisposableStackConstructor,
             0,
             DONT_ADAPT,
@@ -13271,16 +13216,16 @@ impl Genesis {
             instance_types::JS_TYPED_ARRAY_TYPE,
             JSTypedArray::SIZE_WITH_EMBEDDER_FIELDS,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                Self::factory(this) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             builtin::TypedArrayConstructor,
             3,
             DONT_ADAPT,
         );
         Map::set_elements_kind(JSFunction::initial_map(result.arrow().arrow().arrow()).arrow(), elements_kind);
         check!(
-            Maybe::<bool>::from_just_mut(&mut JSObject::set_prototype(
+            Maybe::<bool>::from_just_move(&mut JSObject::set_prototype(
                 Self::isolate(this),
                 DirectHandle::<JSObject>::from_direct_handle_js_function(result),
                 DirectHandle::<Object>::from_direct_handle_js_function(typed_array_function),
@@ -13305,13 +13250,13 @@ impl Genesis {
         set_constructor_instance_type((*this).isolate, result, constructor_type);
         // Setup prototype object.
         let prototype = DirectHandle::<JSObject>::with_object(
-            cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<JSObject>, JSObject, UnionHeapNumberBigInt>(
-                JSFunction::prototype(result.arrow().arrow().arrow()),
-            ),
+            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(JSFunction::prototype(
+                result.arrow().arrow().arrow(),
+            )),
             Self::isolate(this),
         );
         check!(
-            Maybe::<bool>::from_just_mut(&mut JSObject::set_prototype(
+            Maybe::<bool>::from_just_move(&mut JSObject::set_prototype(
                 Self::isolate(this),
                 prototype,
                 DirectHandle::<Object>::from_direct_handle_js_object(typed_array_prototype),
@@ -13363,7 +13308,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             rab_gsab_initial_map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(prototype),
             true,
         );
         result
@@ -13403,7 +13348,7 @@ pub struct TryCallScope {
 impl TryCallScope {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).top = Isolate::thread_local_top(isolate);
+        (*this).top = Isolate::thread_local_top_mut(isolate);
         ThreadLocalTop::increment_call_depth_try_call_scope((*this).top, this);
     }
 
@@ -13430,7 +13375,7 @@ impl Genesis {
         .to_handle_checked();
         // If we can't find the function in the cache, we compile a new
         // function and insert it into the cache.
-        let name = basic_string_view::<i8, CharTraitsI8>::from_s(Extension::name(extension));
+        let name = string_view::from_s(Extension::name(extension));
         let cache = Bootstrapper::extensions_cache(Isolate::bootstrapper(isolate));
         let context = DirectHandle::<Context>::with_object(Isolate::context(isolate), isolate);
         if !SourceCodeCache::lookup(cache, isolate, name, &raw mut function_info) {
@@ -13498,14 +13443,14 @@ impl Genesis {
             instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::MIN_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(generator_function_prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(generator_function_prototype),
             builtin::GeneratorFunctionConstructor,
             1,
             DONT_ADAPT,
         );
         JSFunction::set_prototype_or_initial_map(
             generator_function_function.arrow().arrow().arrow(),
-            <TaggedUnion<UnionMapTheHole>>::from_tagged::<Map>(Context::generator_function_map(
+            TaggedUnionMapJSReceiver::from_tagged::<Map>(Context::generator_function_map(
                 native_context.arrow().arrow().arrow() as *const Context,
             )),
             RELEASE_STORE,
@@ -13519,7 +13464,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             isolate,
             DirectHandle::<JSObject>::from_direct_handle_js_function(generator_function_function),
-            DirectHandleNullJSPrototype::from_handle_js_function(Isolate::function_function(isolate)),
+            DirectHandle::<JSPrototype>::from_handle_js_function(Isolate::function_function(isolate)),
         );
         JSObject::add_property(
             isolate,
@@ -13556,14 +13501,16 @@ impl Genesis {
             instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::MIN_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(async_generator_function_prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(
+                async_generator_function_prototype,
+            ),
             builtin::AsyncGeneratorFunctionConstructor,
             1,
             DONT_ADAPT,
         );
         JSFunction::set_prototype_or_initial_map(
             async_generator_function_function.arrow().arrow().arrow(),
-            <TaggedUnion<UnionMapTheHole>>::from_tagged::<Map>(Context::async_generator_function_map(
+            TaggedUnionMapJSReceiver::from_tagged::<Map>(Context::async_generator_function_map(
                 native_context.arrow().arrow().arrow() as *const Context,
             )),
             RELEASE_STORE,
@@ -13577,7 +13524,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             isolate,
             DirectHandle::<JSObject>::from_direct_handle_js_function(async_generator_function_function),
-            DirectHandleNullJSPrototype::from_handle_js_function(Isolate::function_function(isolate)),
+            DirectHandle::<JSPrototype>::from_handle_js_function(Isolate::function_function(isolate)),
         );
         JSObject::add_property(
             isolate,
@@ -13610,7 +13557,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             isolate,
             prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_prototype),
         );
         install_to_string_tag(
             isolate,
@@ -13651,7 +13598,7 @@ impl Genesis {
             instance_types::JS_SET_VALUE_ITERATOR_TYPE,
             JSCollectionIterator::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(prototype),
             builtin::Illegal,
             0,
             DONT_ADAPT,
@@ -13693,7 +13640,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             isolate,
             prototype,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_prototype),
         );
         install_to_string_tag(
             isolate,
@@ -13734,7 +13681,7 @@ impl Genesis {
             instance_types::JS_MAP_KEY_ITERATOR_TYPE,
             JSCollectionIterator::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(prototype),
             builtin::Illegal,
             0,
             DONT_ADAPT,
@@ -13796,14 +13743,14 @@ impl Genesis {
             instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::MIN_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(async_function_prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(async_function_prototype),
             builtin::AsyncFunctionConstructor,
             1,
             DONT_ADAPT,
         );
         JSFunction::set_prototype_or_initial_map(
             async_function_constructor.arrow().arrow().arrow(),
-            <TaggedUnion<UnionMapTheHole>>::from_tagged::<Map>(Context::async_function_map(
+            TaggedUnionMapJSReceiver::from_tagged::<Map>(Context::async_function_map(
                 native_context.arrow().arrow().arrow() as *const Context,
             )),
             RELEASE_STORE,
@@ -13821,7 +13768,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             isolate,
             DirectHandle::<JSObject>::from_direct_handle_js_function(async_function_constructor),
-            DirectHandleNullJSPrototype::from_handle_js_function(Isolate::function_function(isolate)),
+            DirectHandle::<JSPrototype>::from_handle_js_function(Isolate::function_function(isolate)),
         );
         JSObject::add_property(
             isolate,
@@ -13879,9 +13826,9 @@ impl Genesis {
             instance_types::JS_OBJECT_TYPE,
             JSObject::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::UnsupportedThrower,
             0,
             DONT_ADAPT,
@@ -14240,7 +14187,7 @@ impl Genesis {
     pub unsafe fn initialize_global_js_pr_3883(this: *mut Self) {}
 
     pub unsafe fn initialize_global_js_immutable_arraybuffer(this: *mut Self) {
-        if !(*V8_FLAGS.p()).js_immutable_arraybuffer.to_bool() {
+        if !V8_FLAGS.js_immutable_arraybuffer.to_bool() {
             return;
         }
         let array_buffer_fun = DirectHandle::<JSFunction>::with_object(
@@ -14283,7 +14230,7 @@ impl Genesis {
     }
 
     pub unsafe fn initialize_global_js_iterator_sequencing(this: *mut Self) {
-        if !(*V8_FLAGS.p()).js_iterator_sequencing.to_bool() {
+        if !V8_FLAGS.js_iterator_sequencing.to_bool() {
             return;
         }
         let iterator_helper_prototype = direct_handle_tagged::<Tagged<JSObject>, JSObject>(
@@ -14307,7 +14254,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_helper_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_helper_prototype),
             true,
         );
         Map::set_constructor(
@@ -14332,7 +14279,7 @@ impl Genesis {
     }
 
     pub unsafe fn initialize_global_js_joint_iteration(this: *mut Self) {
-        if !(*V8_FLAGS.p()).js_joint_iteration.to_bool() {
+        if !V8_FLAGS.js_joint_iteration.to_bool() {
             return;
         }
         let iterator_helper_prototype = direct_handle_tagged::<Tagged<JSObject>, JSObject>(
@@ -14356,7 +14303,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_helper_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_helper_prototype),
             true,
         );
         Map::set_constructor(
@@ -14389,7 +14336,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(iterator_helper_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(iterator_helper_prototype),
             true,
         );
         Map::set_constructor(
@@ -14414,7 +14361,7 @@ impl Genesis {
     }
 
     pub unsafe fn initialize_global_js_iterator_join(this: *mut Self) {
-        if !(*V8_FLAGS.p()).js_iterator_join.to_bool() {
+        if !V8_FLAGS.js_iterator_join.to_bool() {
             return;
         }
         let iterator_prototype = DirectHandle::<JSObject>::with_object(
@@ -14433,7 +14380,7 @@ impl Genesis {
     }
 
     pub unsafe fn initialize_global_js_iterator_includes(this: *mut Self) {
-        if !(*V8_FLAGS.p()).js_iterator_includes.to_bool() {
+        if !V8_FLAGS.js_iterator_includes.to_bool() {
             return;
         }
         let iterator_prototype = DirectHandle::<JSObject>::with_object(
@@ -14452,7 +14399,7 @@ impl Genesis {
     }
 
     pub unsafe fn initialize_global_harmony_shadow_realm(this: *mut Self) {
-        if !(*V8_FLAGS.p()).harmony_shadow_realm.to_bool() {
+        if !V8_FLAGS.harmony_shadow_realm.to_bool() {
             return;
         }
         let factory = Isolate::factory(Self::isolate(this));
@@ -14469,9 +14416,9 @@ impl Genesis {
             instance_types::JS_SHADOW_REALM_TYPE,
             size_of::<JSShadowRealm>() as i32,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::ShadowRealmConstructor,
             0,
             DONT_ADAPT,
@@ -14534,7 +14481,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(empty_function),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(empty_function),
             true,
         );
         let roc_attribs = DONT_ENUM | READ_ONLY;
@@ -14584,7 +14531,7 @@ impl Genesis {
     }
 
     pub unsafe fn initialize_global_sharedarraybuffer(this: *mut Self) {
-        if (*V8_FLAGS.p()).enable_sharedarraybuffer_per_context.to_bool() {
+        if V8_FLAGS.enable_sharedarraybuffer_per_context.to_bool() {
             return;
         }
         let global = DirectHandle::<JSGlobalObject>::with_object(
@@ -14603,7 +14550,7 @@ impl Genesis {
     pub unsafe fn initialize_global_js_defer_import_eval(this: *mut Self) {}
 
     pub unsafe fn initialize_global_js_source_phase_imports(this: *mut Self) {
-        if !(*V8_FLAGS.p()).js_source_phase_imports.to_bool() {
+        if !V8_FLAGS.js_source_phase_imports.to_bool() {
             return;
         }
         let factory = Isolate::factory(Self::isolate(this));
@@ -14616,9 +14563,9 @@ impl Genesis {
             instance_types::JS_OBJECT_TYPE,
             JSObject::HEADER_SIZE,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_handle_the_hole(
+                FactoryBase::<Factory>::the_hole_value(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::IllegalInvocationThrower,
             0,
             DONT_ADAPT,
@@ -14651,7 +14598,7 @@ impl Genesis {
     }
 
     pub unsafe fn initialize_global_regexp_linear_flag(this: *mut Self) {
-        if !(*V8_FLAGS.p()).enable_experimental_regexp_engine.to_bool() {
+        if !V8_FLAGS.enable_experimental_regexp_engine.to_bool() {
             return;
         }
         let regexp_fun = DirectHandle::<JSFunction>::with_object(
@@ -14680,8 +14627,9 @@ impl Genesis {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn initialize_global_harmony_temporal(this: *mut Self) {
-        if !(*V8_FLAGS.p()).harmony_temporal.to_bool() {
+        if !V8_FLAGS.harmony_temporal.to_bool() {
             return;
         }
         // The Temporal object is set up lazily upon first access.
@@ -14691,11 +14639,7 @@ impl Genesis {
         );
         let name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             Self::factory(this),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Temporal".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Temporal"),
         ));
         let accessor = Accessors::make_accessor(
             Self::isolate(this),
@@ -14724,11 +14668,7 @@ impl Genesis {
         );
         let name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             Self::factory(this),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"toTemporalInstant".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"toTemporalInstant"),
         ));
         let accessor = Accessors::make_accessor(
             Self::isolate(this),
@@ -14742,7 +14682,7 @@ impl Genesis {
     }
 
     pub unsafe fn initialize_global_queue_microtask(this: *mut Self) {
-        if !(*V8_FLAGS.p()).enable_queue_microtask.to_bool() {
+        if !V8_FLAGS.enable_queue_microtask.to_bool() {
             return;
         }
         // Install Global.queueMicrotask
@@ -14781,7 +14721,7 @@ impl Genesis {
             instance_types::JS_ARRAY_BUFFER_TYPE,
             JSArrayBuffer::SIZE_WITH_EMBEDDER_FIELDS,
             0,
-            DirectHandle::<UnionNullJSReceiver>::from_direct_handle_js_object(prototype),
+            DirectHandle::<Union3<JSReceiver, Null, Hole>>::from_direct_handle_js_object(prototype),
             builtin::ArrayBufferConstructor,
             1,
             ADAPT,
@@ -14895,14 +14835,14 @@ impl Genesis {
         );
         Context::set_object_function_prototype(
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
-            cast::<TaggedJSPrototype, Tagged<JSObject>, JSObject, Union<JSReceiver, Null>>(Map::prototype(
+            cast::<TaggedUnion<JSPrototype>, Tagged<JSObject>, JSObject, JSPrototype>(Map::prototype(
                 JSFunction::initial_map(object_function.arrow().arrow().arrow()).arrow(),
             )),
         );
         Context::set_object_function_prototype_map(
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
             HeapObject::map(
-                cast::<TaggedJSPrototype, TaggedHeapObject, HeapObject, Union<JSReceiver, Null>>(Map::prototype(
+                cast::<TaggedUnion<JSPrototype>, TaggedHeapObject, HeapObject, JSPrototype>(Map::prototype(
                     JSFunction::initial_map(object_function.arrow().arrow().arrow()).arrow(),
                 ))
                 .arrow(),
@@ -14914,7 +14854,7 @@ impl Genesis {
             Context::string_function(Self::native_context(this).arrow().arrow().arrow() as *const Context),
             Self::isolate(this),
         );
-        let string_function_prototype = cast::<TaggedJSPrototype, Tagged<JSObject>, JSObject, Union<JSReceiver, Null>>(
+        let string_function_prototype = cast::<TaggedUnion<JSPrototype>, Tagged<JSObject>, JSObject, JSPrototype>(
             Map::prototype(JSFunction::initial_map(string_function.arrow().arrow().arrow()).arrow()),
         );
         Context::set_string_function_prototype_map(
@@ -15014,9 +14954,9 @@ impl Genesis {
             Self::isolate(this),
         );
         let proto = DirectHandle::<JSArray>::with_object(
-            cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<JSArray>, JSArray, UnionHeapNumberBigInt>(
-                JSFunction::prototype(array_constructor.arrow().arrow().arrow()),
-            ),
+            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSArray>, JSArray, JSAny>(JSFunction::prototype(
+                array_constructor.arrow().arrow().arrow(),
+            )),
             Self::isolate(this),
         );
         // Verification of important array prototype properties.
@@ -15101,7 +15041,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_handle_js_object(Isolate::initial_object_prototype(Self::isolate(this))),
+            DirectHandle::<JSPrototype>::from_handle_js_object(Isolate::initial_object_prototype(Self::isolate(this))),
             true,
         );
         Map::set_constructor(
@@ -15183,7 +15123,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             map,
-            DirectHandleNullJSPrototype::from_handle_js_object(Isolate::initial_object_prototype(Self::isolate(this))),
+            DirectHandle::<JSPrototype>::from_handle_js_object(Isolate::initial_object_prototype(Self::isolate(this))),
             true,
         );
         Map::set_constructor(
@@ -15238,10 +15178,7 @@ impl Genesis {
         // See https://tc39.es/ecma262/#sec-gettemplateobject.
         let mut raw_desc = PropertyDescriptor::new();
         // Use arbrirary object {template_object} as ".raw" value.
-        PropertyDescriptor::set_value(
-            &raw mut raw_desc,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_array(template_object),
-        );
+        PropertyDescriptor::set_value(&raw mut raw_desc, DirectHandle::<JSAny>::from_handle_js_array(template_object));
         PropertyDescriptor::set_configurable(&raw mut raw_desc, false);
         PropertyDescriptor::set_enumerable(&raw mut raw_desc, false);
         PropertyDescriptor::set_writable(&raw mut raw_desc, false);
@@ -15252,12 +15189,12 @@ impl Genesis {
                 Self::factory(this) as *mut FactoryBase<Factory>,
             )),
             &raw mut raw_desc,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         ));
         // Install private symbol fields for function_literal_id and slot_id.
         PropertyDescriptor::set_value(
             &raw mut raw_desc,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::<JSAny>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
                 Smi::zero(),
                 Self::isolate(this),
             )),
@@ -15271,7 +15208,7 @@ impl Genesis {
                 ),
             ),
             &raw mut raw_desc,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         ));
         Maybe::<bool>::to_checked(&JSArray::define_own_property(
             Self::isolate(this),
@@ -15280,7 +15217,7 @@ impl Genesis {
                 Isolate,
             >(Self::factory(this) as *mut FactoryBase<Factory>)),
             &raw mut raw_desc,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         ));
         // Freeze the {template_object} as well.
         Maybe::<bool>::to_checked(&JSReceiver::set_integrity_level(
@@ -15615,12 +15552,7 @@ impl Genesis {
             AllocationType::Old,
         ));
         for i in 0..JSObject::MAP_CACHE_SIZE {
-            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
-                cache.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
-                i as u32,
-                TaggedMaybeObject::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE),
-                DEFAULT_MODE,
-            );
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(cache.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, i as u32, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE), DEFAULT_MODE);
         }
         Context::set_map_cache(
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
@@ -15629,16 +15561,20 @@ impl Genesis {
         let initial = JSFunction::initial_map(
             Context::object_function(Self::native_context(this).arrow().arrow().arrow() as *const Context).arrow(),
         );
-        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
-            cache.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
+            cache.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             0,
-            TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(initial)),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
+                Map,
+            >(make_weak::<Map>(initial)),
             DEFAULT_MODE,
         );
-        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
-            cache.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
+            cache.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             Map::get_in_object_properties(initial.arrow()) as u32,
-            TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(initial)),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
+                Map,
+            >(make_weak::<Map>(initial)),
             DEFAULT_MODE,
         );
     }
@@ -15676,7 +15612,7 @@ impl Genesis {
             ),
         );
         let stack_trace_limit =
-            DirectHandle::<Smi>::with_object_smi(Smi::from_int((*V8_FLAGS.p()).stack_trace_limit.to_i32()), isolate);
+            DirectHandle::<Smi>::with_object_smi(Smi::from_int(V8_FLAGS.stack_trace_limit.to_i32()), isolate);
         JSObject::add_property(
             isolate,
             error,
@@ -15693,14 +15629,11 @@ pub unsafe fn hash(extension: *mut RegisteredExtension) -> u32 { compute_pointer
 
 impl ExtensionStates {
     pub unsafe fn construct(this: *mut Self) {
-        PointerTemplateHashMapImpl::<
-            DefaultAllocationPolicy,
-            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-        >::construct(&raw mut (*this).map, 8, rt::zeroed!(DefaultAllocationPolicy));
+        HashMap::construct(&raw mut (*this).map, 8, rt::zeroed!(DefaultAllocationPolicy));
     }
 
     pub unsafe fn get_state(this: *mut Self, extension: *mut RegisteredExtension) -> ExtensionTraversalState {
-        let entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup(
+        let entry = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::lookup(
             &raw const (*this).map.base,
             &(extension as *mut rt::c_void),
             hash(extension),
@@ -15708,11 +15641,11 @@ impl ExtensionStates {
         if entry.is_null() {
             return ExtensionTraversalState::UNVISITED;
         }
-        ExtensionTraversalState::extension_traversal_state((*entry).value as usize as u32)
+        ExtensionTraversalState::from_raw((*entry).value as usize as u32)
     }
 
     pub unsafe fn set_state(this: *mut Self, extension: *mut RegisteredExtension, state: ExtensionTraversalState) {
-        (*TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
+        (*TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
             &raw mut (*this).map.base,
             &(extension as *mut rt::c_void),
             hash(extension),
@@ -15732,13 +15665,12 @@ impl Genesis {
         rt::object!(extension_states = ExtensionStates::construct()); // All extensions have state UNVISITED.
         // ENABLE_VTUNE_TRACEMARK
         Self::install_auto_extensions(isolate, extension_states)
-            && (!(*V8_FLAGS.p()).expose_gc.to_bool()
-                || Self::install_extension(isolate, c"v8/gc".as_ptr(), extension_states))
-            && (!(*V8_FLAGS.p()).expose_externalize_string.to_bool()
+            && (!V8_FLAGS.expose_gc.to_bool() || Self::install_extension(isolate, c"v8/gc".as_ptr(), extension_states))
+            && (!V8_FLAGS.expose_externalize_string.to_bool()
                 || Self::install_extension(isolate, c"v8/externalize".as_ptr(), extension_states))
-            && (!((*V8_FLAGS.p()).expose_statistics.to_bool() || TracingFlags::is_gc_stats_enabled())
+            && (!(V8_FLAGS.expose_statistics.to_bool() || TracingFlags::is_gc_stats_enabled())
                 || Self::install_extension(isolate, c"v8/statistics".as_ptr(), extension_states))
-            && (!(*V8_FLAGS.p()).expose_trigger_failure.to_bool()
+            && (!V8_FLAGS.expose_trigger_failure.to_bool()
                 || Self::install_extension(isolate, c"v8/trigger-failure".as_ptr(), extension_states))
             && (!is_valid_cpu_trace_mark_function_name()
                 || Self::install_extension(isolate, c"v8/cpumark".as_ptr(), extension_states))
@@ -15862,7 +15794,7 @@ impl Genesis {
             // Configure the global object.
             let proxy_constructor = DirectHandle::<FunctionTemplateInfo>::with_object(
                 cast::<
-                    TaggedFunctionTemplateInfoUndefined,
+                    TaggedUnion<Union<FunctionTemplateInfo, Undefined>>,
                     Tagged<FunctionTemplateInfo>,
                     FunctionTemplateInfo,
                     Union<FunctionTemplateInfo, Undefined>,
@@ -15874,7 +15806,7 @@ impl Genesis {
             ) {
                 let global_object_data = DirectHandle::<ObjectTemplateInfo>::with_object(
                     cast::<
-                        TaggedUndefinedUnionObjectTemplateInfo,
+                        TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
                         Tagged<ObjectTemplateInfo>,
                         ObjectTemplateInfo,
                         Union<Undefined, ObjectTemplateInfo>,
@@ -15892,7 +15824,7 @@ impl Genesis {
         JSObject::force_set_prototype(
             Self::isolate(this),
             global_proxy,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(global_object),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(global_object),
         );
         Context::set_array_buffer_map(
             Self::native_context(this).arrow().arrow().arrow() as *mut Context,
@@ -15947,7 +15879,7 @@ pub unsafe fn property_already_exists(
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(to),
+            DirectHandle::<JSAny>::from_direct_handle_js_object(to),
             key,
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
@@ -16041,7 +15973,7 @@ impl Genesis {
             let indices = BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::iteration_indices::<
                 GlobalDictionaryShape,
             >(Self::isolate(this), properties);
-            let indices_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            let indices_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 indices.arrow().arrow().arrow() as *const FixedArrayBase,
             ));
             for i in 0..indices_len {
@@ -16091,7 +16023,7 @@ impl Genesis {
             let key_indices = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
                 BaseShape<DirectHandle<Name>>,
             >(Self::isolate(this), properties);
-            let key_indices_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            let key_indices_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 key_indices.arrow().arrow().arrow() as *const FixedArrayBase,
             ));
             for i in 0..key_indices_len {
@@ -16157,7 +16089,7 @@ impl Genesis {
         Self::transfer_named_properties(this, from, to);
         Self::transfer_indexed_properties(this, from, to);
         // Transfer the prototype (new map is needed).
-        let proto = DirectHandleNullJSPrototype::with_object_tagged(
+        let proto = DirectHandle::<JSPrototype>::with_object_tagged_2(
             Map::prototype(HeapObject::map(from.arrow().arrow().arrow() as *const HeapObject).arrow()),
             Self::isolate(this),
         );
@@ -16196,7 +16128,7 @@ impl Genesis {
         Map::set_prototype_isolate(
             Self::isolate(this),
             initial_map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(array_prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(array_prototype),
             true,
         );
         // Update map with length accessor from Array.
@@ -16268,7 +16200,7 @@ impl Genesis {
                 // context that is yet to be deserialized. We need to prepare a global
                 // proxy of the correct size.
                 let size = <TaggedArrayBase<FixedArray, Object>>::get(
-                    Heap::serialized_global_proxy_sizes(Isolate::heap(isolate)).arrow()
+                    Heap::serialized_global_proxy_sizes(Isolate::heap_mut(isolate)).arrow()
                         as *const TaggedArrayBase<FixedArray, Object>,
                     (context_snapshot_index as i32 as usize)
                         .wrapping_sub(SnapshotCreatorImpl::FIRST_ADDTL_CONTEXT_INDEX) as u32,
@@ -16327,7 +16259,7 @@ impl Genesis {
         } else {
             let _enable_ro_allocation = rt::scoped(EnableRoAllocationForSnapshotScope::new(isolate));
             let mut timer = ElapsedTimer::new();
-            if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+            if V8_FLAGS.profile_deserialization.to_bool() {
                 ElapsedTimer::start(&raw mut timer);
             }
             // We get here if there was no context snapshot.
@@ -16357,7 +16289,7 @@ impl Genesis {
                 return;
             }
             WasmJs::prepare_for_snapshot(isolate);
-            if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+            if V8_FLAGS.profile_deserialization.to_bool() {
                 let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
                 print_f(c"[Initializing context from scratch took %0.3f ms]\n".as_ptr(), rt::va!(ms));
             }
@@ -16382,16 +16314,15 @@ impl Genesis {
                 Context::string_function(Self::native_context(this).arrow().arrow().arrow() as *const Context),
                 isolate,
             );
-            let string_function_prototype =
-                cast::<TaggedJSPrototype, Tagged<JSObject>, JSObject, Union<JSReceiver, Null>>(Map::prototype(
-                    JSFunction::initial_map(string_function.arrow().arrow().arrow()).arrow(),
-                ));
+            let string_function_prototype = cast::<TaggedUnion<JSPrototype>, Tagged<JSObject>, JSObject, JSPrototype>(
+                Map::prototype(JSFunction::initial_map(string_function.arrow().arrow().arrow()).arrow()),
+            );
             Context::set_string_function_prototype_map(
                 Self::native_context(this).arrow().arrow().arrow() as *mut Context,
                 HeapObject::map(string_function_prototype.arrow() as *const HeapObject),
             );
         }
-        if (*V8_FLAGS.p()).disallow_code_generation_from_strings.to_bool() {
+        if V8_FLAGS.disallow_code_generation_from_strings.to_bool() {
             Context::set_allow_code_gen_from_strings(
                 Self::native_context(this).arrow().arrow().arrow() as *mut Context,
                 TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).false_value().base.base.base),
@@ -16438,7 +16369,7 @@ impl Genesis {
             Utils::open_direct_handle_object_template(Local::<ObjectTemplate>::deref(&raw const global_proxy_template));
         let global_constructor = DirectHandle::<FunctionTemplateInfo>::with_object(
             cast::<
-                TaggedFunctionTemplateInfoUndefined,
+                TaggedUnion<Union<FunctionTemplateInfo, Undefined>>,
                 Tagged<FunctionTemplateInfo>,
                 FunctionTemplateInfo,
                 Union<FunctionTemplateInfo, Undefined>,
@@ -16447,7 +16378,7 @@ impl Genesis {
         );
         let global_object_template = DirectHandle::<ObjectTemplateInfo>::with_object(
             cast::<
-                TaggedUndefinedUnionObjectTemplateInfo,
+                TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
                 Tagged<ObjectTemplateInfo>,
                 ObjectTemplateInfo,
                 Union<Undefined, ObjectTemplateInfo>,
@@ -16462,8 +16393,10 @@ impl Genesis {
         JSGlobalProxy::migrate_to_contextless_map(
             isolate,
             global_proxy,
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(global_object),
-            DirectHandleNullFunctionTemplateInfo::from_direct_handle_function_template_info(global_constructor),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(global_object),
+            DirectHandle::<Union<FunctionTemplateInfo, Null>>::from_direct_handle_function_template_info(
+                global_constructor,
+            ),
             c"GenesisReinitializeGlobal".as_ptr(),
         );
         (*this).global_proxy = global_proxy;
@@ -16493,3 +16426,9 @@ impl Bootstrapper {
     /// Called when the top-level V8 mutex is destroyed.
     pub unsafe fn free_thread_resources(this: *mut Self) {}
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/init/bootstrapper.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -4,24 +4,21 @@
 //
 // From src/compiler/backend/instruction-scheduler.cc, src/compiler/backend/instruction-scheduler.h
 
-use crate::lib::algorithm::{copy_if, find_ptr, for_each, max_element_with_comp, partition};
-use crate::lib::array::{ArrayArchInstResource, array};
-use crate::lib::iterator::{
-    BackInsertIteratorScheduleGraphNode, WrapIterArchInstResource, back_inserter, eq_wrap_iter, ne_ptr,
-    reverse_iterator,
-};
+use crate::lib::algorithm::{CallWithL, copy_if, find_ptr, for_each, max_element_with_comp, partition};
+use crate::lib::array::array;
+use crate::lib::iterator::{__wrap_iter, back_inserter, eq_wrap_iter, ne, reverse_iterator};
 use crate::lib::optional::optional;
-use crate::lib::ostream::basic_ostream;
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
-use crate::lib::unordered_map::{UnorderedMapScheduleGraphNode, eq};
+use crate::lib::ostream::ostream;
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
+use crate::lib::type_traits::{CallWithArgs, CallWithArgsAndArgs};
+use crate::lib::unordered_map::{UnorderedMapPairZoneAllocator, eq};
 use crate::lib::utility::pair;
-use crate::src::base::container_utils;
-use crate::src::base::bit_field::BitFieldArchOpcode;
+use crate::src::base::bit_field::ArchOpcodeField;
+use crate::src::base::hashing::hash;
 use crate::src::base::iterator::reversed;
 use crate::src::base::small_vector::{SmallVector, SmallVectorZoneAllocator};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::builtins::builtins_array_gen;
 use crate::src::compiler::backend::instruction::{
     ConstantOperand, Instruction, InstructionOperand, InstructionSequence, RpoNumber, UnallocatedOperand,
     print_arch_opcode,
@@ -32,7 +29,7 @@ use crate::src::copies::lib::iterator::advance_schedule_graph_node;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::utils::print_f;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{SmallZoneVector, ZoneUnorderedMapScheduleGraphNode, ZoneVector};
+use crate::src::zone::zone_containers::{SmallZoneVector, ZoneUnorderedMap, ZoneVector};
 use rt::offset_of;
 
 /// A set of flags describing properties of the instructions so that the
@@ -73,8 +70,8 @@ pub enum ArchInstResource {
 impl ArchInstResource {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn arch_inst_resource(number: u8) -> Self {
-        if !matches!(number, 0..=6) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::NumResources as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -90,15 +87,15 @@ pub struct ResourceAllocation {
 
 impl ResourceAllocation {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mut resources: ArrayArchInstResource) {
+    pub unsafe fn construct(this: *mut Self, mut resources: array<pair<ArchInstResource, i8>, 6>) {
         (*this).total_units = array::<i8, 6> { __elems: [0; 6] };
         (*this).free_units = array::<i8, 6> { __elems: [0; 6] };
-        let mut begin = ArrayArchInstResource::begin(&raw mut resources);
-        let end = ArrayArchInstResource::end(&raw mut resources);
+        let mut begin = array::<pair<ArchInstResource, i8>, 6>::begin_mut(&raw mut resources);
+        let end = array::<pair<ArchInstResource, i8>, 6>::end_mut(&raw mut resources);
         while !eq_wrap_iter::<pair<ArchInstResource, i8>>(begin, end) {
             let pair { first: resource, second: units } = *begin.deref();
             Self::set_units(this, resource, units);
-            WrapIterArchInstResource::inc_2(&raw mut begin);
+            __wrap_iter::<*mut pair<ArchInstResource, i8>>::inc(&raw mut begin);
         }
         Self::reset(this);
     }
@@ -106,7 +103,7 @@ impl ResourceAllocation {
     #[inline]
     pub unsafe fn mark_issue(this: *mut Self, resource: ArchInstResource) {
         let index = resource as i32;
-        let p = array::<i8, 6>::index(&raw mut (*this).free_units, index as usize);
+        let p = array::<i8, 6>::index_mut(&raw mut (*this).free_units, index as usize);
         *p = (*p).wrapping_sub(1);
     }
 
@@ -118,34 +115,34 @@ impl ResourceAllocation {
     /// Get the number of free units of the given resource.
     #[inline]
     pub unsafe fn get_free_units(this: *const Self, resource: ArchInstResource) -> i8 {
-        *array::<i8, 6>::index_const(&raw const (*this).free_units, resource as usize)
+        *array::<i8, 6>::index(&raw const (*this).free_units, resource as usize)
     }
 
     /// Reset the allocation table.
     #[inline]
     pub unsafe fn reset(this: *mut Self) {
         for i in 0..ArchInstResource::NumResources as i32 {
-            Self::free_units(this, ArchInstResource::arch_inst_resource(i as u8));
+            Self::free_units(this, ArchInstResource::from_raw(i as u8));
         }
     }
 
     /// Set the maximum number of units for the given resource.
     #[inline]
     pub unsafe fn set_units(this: *mut Self, resource: ArchInstResource, units: i8) {
-        *array::<i8, 6>::index(&raw mut (*this).total_units, resource as usize) = units;
+        *array::<i8, 6>::index_mut(&raw mut (*this).total_units, resource as usize) = units;
     }
 
     /// Set the number of free units to the maximum available.
     #[inline]
     pub unsafe fn free_units(this: *mut Self, resource: ArchInstResource) {
         let total = Self::get_total_units(this, resource);
-        *array::<i8, 6>::index(&raw mut (*this).free_units, resource as usize) = total;
+        *array::<i8, 6>::index_mut(&raw mut (*this).free_units, resource as usize) = total;
     }
 
     /// Get the total number of units of the given resource.
     #[inline]
     pub unsafe fn get_total_units(this: *const Self, resource: ArchInstResource) -> i8 {
-        *array::<i8, 6>::index_const(&raw const (*this).total_units, resource as usize)
+        *array::<i8, 6>::index(&raw const (*this).total_units, resource as usize)
     }
 }
 
@@ -184,14 +181,14 @@ pub struct InstructionScheduler {
     pub last_deopt_or_trap: *mut ScheduleGraphNode,
     /// Keep track of definition points for virtual registers. This is used to
     /// record operand dependencies in the scheduling graph.
-    pub operands_map: ZoneUnorderedMapScheduleGraphNode,
+    pub operands_map: ZoneUnorderedMap<i32, *mut ScheduleGraphNode, hash<i32>>,
 }
 
 impl InstructionScheduler {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ZoneUnorderedMapScheduleGraphNode::destroy(&raw mut (*this).operands_map);
+        <ZoneUnorderedMap<i32, *mut ScheduleGraphNode, hash<i32>>>::destroy(&raw mut (*this).operands_map);
     }
 }
 
@@ -350,8 +347,8 @@ impl<const DIRECTION: u8> SchedulingQueue<DIRECTION> {
         (*this).resource_table = resource_table;
         (*this).random_number_generator = {
             let mut t = rt::room!(RandomNumberGenerator);
-            RandomNumberGenerator::construct_with_seed(&raw mut t, (*V8_FLAGS.p()).random_seed.to_i32() as isize);
-            optional::<RandomNumberGenerator>::from_v_5(&raw mut t)
+            RandomNumberGenerator::construct_with_seed(&raw mut t, V8_FLAGS.random_seed.to_i32() as isize);
+            optional::<RandomNumberGenerator>::from_v_4(&raw mut t)
         };
     }
 
@@ -365,21 +362,21 @@ impl<const DIRECTION: u8> SchedulingQueue<DIRECTION> {
 
     pub unsafe fn advance(this: *mut Self, cycle: i32) {
         trace!(c"Advancing Cycle\n".as_ptr());
-        let is_ready = AdvanceClosure::<DIRECTION> { cycle };
-        let it = partition::<*mut *mut ScheduleGraphNode, AdvanceClosure<DIRECTION>>(
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 16>::begin(&raw mut (*this).waiting.base),
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 16>::end(&raw mut (*this).waiting.base),
+        let is_ready = move |n: *mut ScheduleGraphNode| cycle >= ScheduleGraphNode::start_cycle(n);
+        let it = partition(
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 16>::begin_mut(&raw mut (*this).waiting.base),
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 16>::end_mut(&raw mut (*this).waiting.base),
             is_ready,
         );
         SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::insert_pos::<*mut *mut ScheduleGraphNode>(
             &raw mut (*this).ready.base,
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(&raw mut (*this).ready.base),
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 16>::begin(&raw mut (*this).waiting.base),
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(&raw mut (*this).ready.base),
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 16>::begin_mut(&raw mut (*this).waiting.base),
             it,
         );
         SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 16>::erase_with_erase_end(
             &raw mut (*this).waiting.base,
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 16>::begin(&raw mut (*this).waiting.base),
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 16>::begin_mut(&raw mut (*this).waiting.base),
             it,
         );
         ResourceAllocation::reset(Self::resource_table(this));
@@ -387,36 +384,34 @@ impl<const DIRECTION: u8> SchedulingQueue<DIRECTION> {
 
     pub unsafe fn pop_best_candidate<const USE_TIE_BREAKER: u8>(this: *mut Self, cycle: i32) -> *mut ScheduleGraphNode
     where
-        InstructionSchedulerSchedulingQueuePopBestCandidateClosure<DIRECTION, USE_TIE_BREAKER>: Call,
+        InstructionSchedulerSchedulingQueuePopBestCandidateClosure<DIRECTION, USE_TIE_BREAKER>: CallWithL,
     {
         if SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::empty(&raw const (*this).ready.base) {
             trace!(c"Ready queue empty\n".as_ptr());
             return std::ptr::null_mut::<ScheduleGraphNode>();
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             {
-                if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+                if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
                     print_f(c"Ready instructions:\n".as_ptr(), rt::va!());
                 }
             }
             for candidate in rt::each(
-                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin(&raw mut (*this).ready.base),
-                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(&raw mut (*this).ready.base),
+                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_mut(&raw mut (*this).ready.base),
+                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(&raw mut (*this).ready.base),
             ) {
-                if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
-                    rt::object!(ss = basic_stringstream::construct());
+                if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
+                    rt::object!(ss = stringstream::construct());
                     print_arch_opcode(
-                        (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                        &BitFieldArchOpcode::decode_arch_opcode(Instruction::opcode(ScheduleGraphNode::instruction(
-                            *candidate,
-                        ))),
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        &ArchOpcodeField::decode(Instruction::opcode(ScheduleGraphNode::instruction(*candidate))),
                     );
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         print_f(
                             c"- %s\n".as_ptr(),
-                            rt::va!(<basic_string<i8>>::c_str({
-                                basic_stringstream::str(t.p(), ss);
+                            rt::va!(string::c_str({
+                                stringstream::str(t.p(), ss);
                                 t.live()
                             })),
                         );
@@ -432,15 +427,11 @@ impl<const DIRECTION: u8> SchedulingQueue<DIRECTION> {
         // Filter the ready queue to only look at instructions for which we can issue.
         rt::object!(
             SmallVector<*mut ScheduleGraphNode, 8>,
-            issuable = <SmallVector<*mut ScheduleGraphNode, 8>>::construct_3()
+            issuable = <SmallVector<*mut ScheduleGraphNode, 8>>::construct::<{ INLINE_SIZE_8 }>()
         );
-        copy_if::<
-            *mut *mut ScheduleGraphNode,
-            BackInsertIteratorScheduleGraphNode,
-            InstructionSchedulerSchedulingQueuePopBestCandidateClosure_2<DIRECTION, USE_TIE_BREAKER>,
-        >(
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin(&raw mut (*this).ready.base),
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(&raw mut (*this).ready.base),
+        copy_if::<DIRECTION, USE_TIE_BREAKER>(
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_mut(&raw mut (*this).ready.base),
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(&raw mut (*this).ready.base),
             back_inserter::<SmallVector<*mut ScheduleGraphNode, 8>>(issuable),
             InstructionSchedulerSchedulingQueuePopBestCandidateClosure_2::<DIRECTION, USE_TIE_BREAKER> { this_: this },
         );
@@ -448,10 +439,10 @@ impl<const DIRECTION: u8> SchedulingQueue<DIRECTION> {
             trace!(c"None of ready queue can issue.\n".as_ptr());
             return std::ptr::null_mut::<ScheduleGraphNode>();
         }
-        if (*V8_FLAGS.p()).turbo_stress_instruction_scheduling.to_bool() {
+        if V8_FLAGS.turbo_stress_instruction_scheduling.to_bool() {
             // Pop a random node from the queue to perform stress tests on the
             // scheduler.
-            let mut candidate = <SmallVector<*mut ScheduleGraphNode, 8>>::begin(issuable);
+            let mut candidate = <SmallVector<*mut ScheduleGraphNode, 8>>::begin_mut(issuable);
             advance_schedule_graph_node(
                 &raw mut candidate,
                 RandomNumberGenerator::next_int_with_max(
@@ -463,8 +454,8 @@ impl<const DIRECTION: u8> SchedulingQueue<DIRECTION> {
             SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::erase(
                 &raw mut (*this).ready.base,
                 find_ptr::<*mut *mut ScheduleGraphNode, *const *mut ScheduleGraphNode, *mut ScheduleGraphNode>(
-                    SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin(&raw mut (*this).ready.base),
-                    SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(&raw mut (*this).ready.base),
+                    SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_mut(&raw mut (*this).ready.base),
+                    SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(&raw mut (*this).ready.base),
                     &raw const result,
                 ),
             );
@@ -477,28 +468,28 @@ impl<const DIRECTION: u8> SchedulingQueue<DIRECTION> {
             *mut *mut ScheduleGraphNode,
             InstructionSchedulerSchedulingQueuePopBestCandidateClosure<DIRECTION, USE_TIE_BREAKER>,
         >(
-            <SmallVector<*mut ScheduleGraphNode, 8>>::begin(issuable),
-            <SmallVector<*mut ScheduleGraphNode, 8>>::end(issuable),
+            <SmallVector<*mut ScheduleGraphNode, 8>>::begin_mut(issuable),
+            <SmallVector<*mut ScheduleGraphNode, 8>>::end_mut(issuable),
             InstructionSchedulerSchedulingQueuePopBestCandidateClosure::<DIRECTION, USE_TIE_BREAKER> { this_: this },
         );
         let result = *best_candidate;
         {
-            if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+            if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
                 print_f(c"Selected:\n".as_ptr(), rt::va!());
             }
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
-            rt::object!(ss = basic_stringstream::construct());
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
+            rt::object!(ss = stringstream::construct());
             print_arch_opcode(
-                (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                &BitFieldArchOpcode::decode_arch_opcode(Instruction::opcode(ScheduleGraphNode::instruction(result))),
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                &ArchOpcodeField::decode(Instruction::opcode(ScheduleGraphNode::instruction(result))),
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_f(
                     c"- %s\n".as_ptr(),
-                    rt::va!(<basic_string<i8>>::c_str({
-                        basic_stringstream::str(t.p(), ss);
+                    rt::va!(string::c_str({
+                        stringstream::str(t.p(), ss);
                         t.live()
                     })),
                 );
@@ -507,8 +498,8 @@ impl<const DIRECTION: u8> SchedulingQueue<DIRECTION> {
         SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::erase(
             &raw mut (*this).ready.base,
             find_ptr::<*mut *mut ScheduleGraphNode, *const *mut ScheduleGraphNode, *mut ScheduleGraphNode>(
-                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin(&raw mut (*this).ready.base),
-                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(&raw mut (*this).ready.base),
+                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_mut(&raw mut (*this).ready.base),
+                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(&raw mut (*this).ready.base),
                 &raw const result,
             ),
         );
@@ -519,13 +510,13 @@ impl<const DIRECTION: u8> SchedulingQueue<DIRECTION> {
 
 impl SchedulingQueue<{ SchedulingDirection::Backward as u8 }> {
     #[inline]
-    pub unsafe fn get_total_latency(this: *const Self, node: *const ScheduleGraphNode) -> i32 {
+    pub unsafe fn get_total_latency_backward(this: *const Self, node: *const ScheduleGraphNode) -> i32 {
         ScheduleGraphNode::total_backward_latency(node)
     }
 
     /// Use this heuristic when total latencies are the same.
     #[inline]
-    pub unsafe fn get_tie_break_latency(this: *const Self, node: *const ScheduleGraphNode) -> usize {
+    pub unsafe fn get_tie_break_latency_backward(this: *const Self, node: *const ScheduleGraphNode) -> usize {
         // The main heuristic looks at total latency, so start with only the
         // latency of the node for the tie-breaker.
         let mut latency = ScheduleGraphNode::latency(node);
@@ -533,10 +524,10 @@ impl SchedulingQueue<{ SchedulingDirection::Backward as u8 }> {
         // waiting for node to be scheduled.
         let range = ScheduleGraphNode::data_predecessors(node);
         for predecessor in rt::values(
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_const(
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin(
                 range as *const SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
             ),
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_const(
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(
                 range as *const SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
             ),
         ) {
@@ -550,12 +541,12 @@ impl SchedulingQueue<{ SchedulingDirection::Backward as u8 }> {
 
 impl SchedulingQueue<{ SchedulingDirection::Forward as u8 }> {
     #[inline]
-    pub unsafe fn get_total_latency(this: *const Self, node: *const ScheduleGraphNode) -> i32 {
+    pub unsafe fn get_total_latency_forward(this: *const Self, node: *const ScheduleGraphNode) -> i32 {
         ScheduleGraphNode::total_forward_latency(node)
     }
 
     #[inline]
-    pub unsafe fn get_tie_break_latency(this: *const Self, node: *const ScheduleGraphNode) -> usize {
+    pub unsafe fn get_tie_break_latency_forward(this: *const Self, node: *const ScheduleGraphNode) -> usize {
         // The main heuristic looks at total latency, so start with only the
         // latency of the node for the tie-breaker.
         let mut latency = ScheduleGraphNode::latency(node);
@@ -563,10 +554,10 @@ impl SchedulingQueue<{ SchedulingDirection::Forward as u8 }> {
         // waiting for node to be scheduled.
         let range = ScheduleGraphNode::data_successors(node);
         for successor in rt::values(
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_const(
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin(
                 range as *const SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
             ),
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_const(
+            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(
                 range as *const SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
             ),
         ) {
@@ -636,8 +627,8 @@ impl InstructionScheduler {
         matches!(Instruction::arch_opcode(instr), ArchOpcode::ArchNop)
             && Instruction::output_count(instr) == 1
             && (*Instruction::output_at(instr, 0)).is_unallocated()
-            && ((*UnallocatedOperand::cast_2(Instruction::output_at(instr, 0))).has_fixed_register_policy()
-                || (*UnallocatedOperand::cast_2(Instruction::output_at(instr, 0))).has_fixed_fp_register_policy())
+            && ((*UnallocatedOperand::cast(Instruction::output_at(instr, 0))).has_fixed_register_policy()
+                || (*UnallocatedOperand::cast(Instruction::output_at(instr, 0))).has_fixed_fp_register_policy())
     }
 
     #[inline]
@@ -657,50 +648,19 @@ impl InstructionScheduler {
     }
 }
 
-pub trait GetTotalLatency: Sized {
-    unsafe fn get_total_latency(this: *const Self, node: *const ScheduleGraphNode) -> i32;
-}
-
-impl GetTotalLatency for SchedulingQueue<{ SchedulingDirection::Backward as u8 }> {
-    #[inline(always)]
-    unsafe fn get_total_latency(this: *const Self, node: *const ScheduleGraphNode) -> i32 {
-        SchedulingQueue::<{ SchedulingDirection::Backward as u8 }>::get_total_latency(this, node)
-    }
-}
-
-impl GetTotalLatency for SchedulingQueue<{ SchedulingDirection::Forward as u8 }> {
-    #[inline(always)]
-    unsafe fn get_total_latency(this: *const Self, node: *const ScheduleGraphNode) -> i32 {
-        SchedulingQueue::<{ SchedulingDirection::Forward as u8 }>::get_total_latency(this, node)
-    }
-}
-
-pub trait GetTieBreakLatency: Sized {
-    unsafe fn get_tie_break_latency(this: *const Self, node: *const ScheduleGraphNode) -> usize;
-}
-
-impl GetTieBreakLatency for SchedulingQueue<{ SchedulingDirection::Backward as u8 }> {
-    #[inline(always)]
-    unsafe fn get_tie_break_latency(this: *const Self, node: *const ScheduleGraphNode) -> usize {
-        SchedulingQueue::<{ SchedulingDirection::Backward as u8 }>::get_tie_break_latency(this, node)
-    }
-}
-
-impl GetTieBreakLatency for SchedulingQueue<{ SchedulingDirection::Forward as u8 }> {
-    #[inline(always)]
-    unsafe fn get_tie_break_latency(this: *const Self, node: *const ScheduleGraphNode) -> usize {
-        SchedulingQueue::<{ SchedulingDirection::Forward as u8 }>::get_tie_break_latency(this, node)
-    }
-}
+rt::forward!(SchedulingQueue<{ SchedulingDirection::Backward as u8 }> as GetTotalLatency: get_total_latency(this: *const Self, node: *const ScheduleGraphNode) -> i32 = SchedulingQueue::<{ SchedulingDirection::Backward as u8 }>::get_total_latency_backward);
+rt::forward!(SchedulingQueue<{ SchedulingDirection::Forward as u8 }> as GetTotalLatency: get_total_latency(this: *const Self, node: *const ScheduleGraphNode) -> i32 = SchedulingQueue::<{ SchedulingDirection::Forward as u8 }>::get_total_latency_forward);
+rt::forward!(SchedulingQueue<{ SchedulingDirection::Backward as u8 }> as GetTieBreakLatency: get_tie_break_latency(this: *const Self, node: *const ScheduleGraphNode) -> usize = SchedulingQueue::<{ SchedulingDirection::Backward as u8 }>::get_tie_break_latency_backward);
+rt::forward!(SchedulingQueue<{ SchedulingDirection::Forward as u8 }> as GetTieBreakLatency: get_tie_break_latency(this: *const Self, node: *const ScheduleGraphNode) -> usize = SchedulingQueue::<{ SchedulingDirection::Forward as u8 }>::get_tie_break_latency_forward);
 
 macro_rules! trace {
     ($a:expr) => {
-        if (*crate::src::flags::flags::V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if crate::src::flags::flags::V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             crate::src::utils::utils::print_f($a, rt::va!());
         }
     };
     ($a:expr, $a_2:expr) => {
-        if (*crate::src::flags::flags::V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if crate::src::flags::flags::V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             crate::src::utils::utils::print_f($a, rt::va!($a_2));
         }
     };
@@ -710,55 +670,42 @@ pub(crate) use trace;
 impl ResourceAllocation {
     pub unsafe fn print_state(this: *const Self) {
         trace!(c"Free Units:\n".as_ptr());
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c"- Fetch".as_ptr(), rt::va!());
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c": %d\n".as_ptr(), rt::va!(Self::get_free_units(this, ArchInstResource::Fetch) as i32));
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c"- IntSingle".as_ptr(), rt::va!());
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c": %d\n".as_ptr(), rt::va!(Self::get_free_units(this, ArchInstResource::IntSingle) as i32));
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c"- IntMulti".as_ptr(), rt::va!());
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c": %d\n".as_ptr(), rt::va!(Self::get_free_units(this, ArchInstResource::IntMulti) as i32));
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c"- FP".as_ptr(), rt::va!());
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c": %d\n".as_ptr(), rt::va!(Self::get_free_units(this, ArchInstResource::FP) as i32));
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c"- Load".as_ptr(), rt::va!());
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c": %d\n".as_ptr(), rt::va!(Self::get_free_units(this, ArchInstResource::Load) as i32));
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c"- Store".as_ptr(), rt::va!());
         }
-        if (*V8_FLAGS.p()).trace_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.trace_turbo_instruction_scheduling.to_bool() {
             print_f(c": %d\n".as_ptr(), rt::va!(Self::get_free_units(this, ArchInstResource::Store) as i32));
         }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AdvanceClosure<const DIRECTION: u8> {
-    pub cycle: i32,
-}
-
-impl<const DIRECTION: u8> AdvanceClosure<DIRECTION> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, n: *mut ScheduleGraphNode) -> bool {
-        (*this).cycle >= ScheduleGraphNode::start_cycle(n)
     }
 }
 
@@ -812,13 +759,13 @@ impl
 {
     #[inline]
     pub unsafe fn call_disable(this: *const Self, l: *mut ScheduleGraphNode, r: *mut ScheduleGraphNode) -> bool {
-        SchedulingQueue::<{ SchedulingDirection::Forward as u8 }>::get_total_latency((*this).this_, l)
-            < SchedulingQueue::<{ SchedulingDirection::Forward as u8 }>::get_total_latency((*this).this_, r)
+        SchedulingQueue::<{ SchedulingDirection::Forward as u8 }>::get_total_latency_forward((*this).this_, l)
+            < SchedulingQueue::<{ SchedulingDirection::Forward as u8 }>::get_total_latency_forward((*this).this_, r)
     }
 }
 
 impl<const DIRECTION: u8, const USE_TIE_BREAKER: u8>
-    container_utils::Call<*mut ScheduleGraphNode, bool, *mut ScheduleGraphNode, 0, 0, 0>
+    CallWithArgsAndArgs<*mut ScheduleGraphNode, bool, *mut ScheduleGraphNode, (), 0, 0, 0>
     for InstructionSchedulerSchedulingQueuePopBestCandidateClosure_2<DIRECTION, USE_TIE_BREAKER>
 {
     #[inline(always)]
@@ -827,11 +774,15 @@ impl<const DIRECTION: u8, const USE_TIE_BREAKER: u8>
     }
 }
 
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, l: *mut ScheduleGraphNode, r: *mut ScheduleGraphNode) -> bool;
+pub trait GetTotalLatency: Sized {
+    unsafe fn get_total_latency(this: *const Self, node: *const ScheduleGraphNode) -> i32;
 }
 
-impl<const DIRECTION: u8> Call
+pub trait GetTieBreakLatency: Sized {
+    unsafe fn get_tie_break_latency(this: *const Self, node: *const ScheduleGraphNode) -> usize;
+}
+
+impl<const DIRECTION: u8> CallWithL
     for InstructionSchedulerSchedulingQueuePopBestCandidateClosure<DIRECTION, { UseTieBreaker::Enable as u8 }>
 where
     SchedulingQueue<DIRECTION>: GetTotalLatency + GetTieBreakLatency,
@@ -844,20 +795,7 @@ where
     }
 }
 
-impl Call
-    for InstructionSchedulerSchedulingQueuePopBestCandidateClosure<
-        { SchedulingDirection::Forward as u8 },
-        { UseTieBreaker::Disable as u8 },
-    >
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, l: *mut ScheduleGraphNode, r: *mut ScheduleGraphNode) -> bool {
-        InstructionSchedulerSchedulingQueuePopBestCandidateClosure::<
-            { SchedulingDirection::Forward as u8 },
-            { UseTieBreaker::Disable as u8 },
-        >::call_disable(this, l, r)
-    }
-}
+rt::forward!(InstructionSchedulerSchedulingQueuePopBestCandidateClosure<{ SchedulingDirection::Forward as u8 }, { UseTieBreaker::Disable as u8 }> as CallWithL: call(this: *const Self, l: *mut ScheduleGraphNode, r: *mut ScheduleGraphNode) -> bool = InstructionSchedulerSchedulingQueuePopBestCandidateClosure::<{ SchedulingDirection::Forward as u8 }, { UseTieBreaker::Disable as u8 }>::call_disable);
 
 impl ScheduleGraphNode {
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, instr: *mut Instruction, resource: ArchInstResource) {
@@ -931,7 +869,7 @@ impl InstructionScheduler {
         (*this).last_side_effect_instr = std::ptr::null_mut::<ScheduleGraphNode>();
         (*this).pending_loads = ZoneVector::<*mut ScheduleGraphNode>::new(zone);
         (*this).last_deopt_or_trap = std::ptr::null_mut::<ScheduleGraphNode>();
-        ZoneUnorderedMapScheduleGraphNode::construct(&raw mut (*this).operands_map, zone, 0);
+        <ZoneUnorderedMap<i32, *mut ScheduleGraphNode, hash<i32>>>::construct(&raw mut (*this).operands_map, zone, 0);
     }
 
     pub unsafe fn start_block(this: *mut Self, rpo: RpoNumber) {
@@ -956,32 +894,30 @@ impl InstructionScheduler {
         let resource = Self::get_instruction_resource(instr);
         let new_node = Zone::make_schedule_graph_node(Self::zone(this), Self::zone(this), instr, resource);
         // We should not have branches in the middle of a block.
-        let add_dependence = InstructionSchedulerAddInstructionClosure { _empty: 0 };
-        let add_data_dependence = InstructionSchedulerAddInstructionClosure_2 { _empty: 0 };
+        let add_dependence = |pred: *mut ScheduleGraphNode, succ: *mut ScheduleGraphNode| {
+            ScheduleGraphNode::add_successor(pred, succ);
+            ScheduleGraphNode::add_predecessor(succ, pred);
+        };
+        let add_data_dependence = |pred: *mut ScheduleGraphNode, succ: *mut ScheduleGraphNode| {
+            ScheduleGraphNode::add_data_successor(pred, succ);
+            ScheduleGraphNode::add_data_predecessor(succ, pred);
+        };
         // Make sure that instructions are not scheduled before the last
         // deoptimization or trap point when they depend on it.
         if !(*this).last_deopt_or_trap.is_null() && Self::depends_on_deopt_or_trap(this, instr, flags) {
-            InstructionSchedulerAddInstructionClosure::call(
-                &raw const add_dependence,
-                (*this).last_deopt_or_trap,
-                new_node,
-            );
+            add_dependence((*this).last_deopt_or_trap, new_node);
         }
         // Instructions with side effects and memory operations can't be
         // reordered with respect to each other.
         if Self::has_side_effect(this, flags) {
             if !(*this).last_side_effect_instr.is_null() {
-                InstructionSchedulerAddInstructionClosure::call(
-                    &raw const add_dependence,
-                    (*this).last_side_effect_instr,
-                    new_node,
-                );
+                add_dependence((*this).last_side_effect_instr, new_node);
             }
             for load in rt::values(
-                ZoneVector::<*mut ScheduleGraphNode>::begin(&raw mut (*this).pending_loads),
-                ZoneVector::<*mut ScheduleGraphNode>::end(&raw mut (*this).pending_loads),
+                ZoneVector::<*mut ScheduleGraphNode>::begin_mut(&raw mut (*this).pending_loads),
+                ZoneVector::<*mut ScheduleGraphNode>::end_mut(&raw mut (*this).pending_loads),
             ) {
-                InstructionSchedulerAddInstructionClosure::call(&raw const add_dependence, load, new_node);
+                add_dependence(load, new_node);
             }
             ZoneVector::<*mut ScheduleGraphNode>::clear(&raw mut (*this).pending_loads);
             (*this).last_side_effect_instr = new_node;
@@ -989,22 +925,14 @@ impl InstructionScheduler {
             // Load operations can't be reordered with side effects instructions but
             // independent loads can be reordered with respect to each other.
             if !(*this).last_side_effect_instr.is_null() {
-                InstructionSchedulerAddInstructionClosure::call(
-                    &raw const add_dependence,
-                    (*this).last_side_effect_instr,
-                    new_node,
-                );
+                add_dependence((*this).last_side_effect_instr, new_node);
             }
-            ZoneVector::<*mut ScheduleGraphNode>::push_back(&raw mut (*this).pending_loads, &raw const new_node);
+            ZoneVector::<*mut ScheduleGraphNode>::push_back_copy(&raw mut (*this).pending_loads, &raw const new_node);
         } else if Instruction::is_deoptimize_call(instr) || Self::can_trap(this, instr) {
             // Ensure that deopts or traps are not reordered with respect to
             // side-effect instructions.
             if !(*this).last_side_effect_instr.is_null() {
-                InstructionSchedulerAddInstructionClosure::call(
-                    &raw const add_dependence,
-                    (*this).last_side_effect_instr,
-                    new_node,
-                );
+                add_dependence((*this).last_side_effect_instr, new_node);
             }
         }
         // Update last deoptimization or trap point.
@@ -1016,17 +944,18 @@ impl InstructionScheduler {
         while i < Instruction::input_count(instr) {
             let input = Instruction::input_at_mut(instr, i) as *const InstructionOperand;
             if (*input).is_unallocated() {
-                let vreg = (*UnallocatedOperand::cast_2(input)).virtual_register();
-                let it = UnorderedMapScheduleGraphNode::find(&raw mut (*this).operands_map.base, &raw const vreg);
+                let vreg = (*UnallocatedOperand::cast(input)).virtual_register();
+                let it = <UnorderedMapPairZoneAllocator<i32, *mut ScheduleGraphNode, hash<i32>>>::find_mut(
+                    &raw mut (*this).operands_map.base,
+                    &raw const vreg,
+                );
                 if !eq::<i32, *mut ScheduleGraphNode>(
                     it,
-                    UnorderedMapScheduleGraphNode::end(&raw mut (*this).operands_map.base),
+                    <UnorderedMapPairZoneAllocator<i32, *mut ScheduleGraphNode, hash<i32>>>::end_mut(
+                        &raw mut (*this).operands_map.base,
+                    ),
                 ) {
-                    InstructionSchedulerAddInstructionClosure_2::call(
-                        &raw const add_data_dependence,
-                        (*it.arrow()).second,
-                        new_node,
-                    );
+                    add_data_dependence((*it.arrow()).second, new_node);
                 }
             }
             i += 1;
@@ -1036,51 +965,21 @@ impl InstructionScheduler {
         while i < Instruction::output_count(instr) {
             let output = Instruction::output_at_mut(instr, i) as *const InstructionOperand;
             if (*output).is_unallocated() {
-                *UnorderedMapScheduleGraphNode::index_move(
+                *<UnorderedMapPairZoneAllocator<i32, *mut ScheduleGraphNode, hash<i32>>>::index(
                     &raw mut (*this).operands_map.base,
-                    &mut (*UnallocatedOperand::cast_2(output)).virtual_register(),
+                    &mut (*UnallocatedOperand::cast(output)).virtual_register(),
                 ) = new_node;
             } else if (*output).is_constant() {
-                *UnorderedMapScheduleGraphNode::index_move(
+                *<UnorderedMapPairZoneAllocator<i32, *mut ScheduleGraphNode, hash<i32>>>::index(
                     &raw mut (*this).operands_map.base,
-                    &mut (*ConstantOperand::cast_2(output)).virtual_register(),
+                    &mut (*ConstantOperand::cast(output)).virtual_register(),
                 ) = new_node;
             }
             i += 1;
         }
-        ZoneVector::<*mut ScheduleGraphNode>::push_back(&raw mut (*this).graph, &raw const new_node);
+        ZoneVector::<*mut ScheduleGraphNode>::push_back_copy(&raw mut (*this).graph, &raw const new_node);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InstructionSchedulerAddInstructionClosure {
-    pub _empty: u8,
-}
-
-impl InstructionSchedulerAddInstructionClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, pred: *mut ScheduleGraphNode, succ: *mut ScheduleGraphNode) {
-        ScheduleGraphNode::add_successor(pred, succ);
-        ScheduleGraphNode::add_predecessor(succ, pred);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InstructionSchedulerAddInstructionClosure_2 {
-    pub _empty: u8,
-}
-
-impl InstructionSchedulerAddInstructionClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, pred: *mut ScheduleGraphNode, succ: *mut ScheduleGraphNode) {
-        ScheduleGraphNode::add_data_successor(pred, succ);
-        ScheduleGraphNode::add_data_predecessor(succ, pred);
-    }
-}
-
-impl InstructionScheduler {
     /// Perform scheduling for the current block specifying the queue type to
     /// use to determine the next best candidate.
     pub unsafe fn schedule(this: *mut Self) {
@@ -1091,7 +990,10 @@ impl InstructionScheduler {
         if ZoneVector::<*mut ScheduleGraphNode>::size(&raw const (*this).graph) == 1 {
             InstructionSequence::add_instruction(
                 Self::sequence(this),
-                ScheduleGraphNode::instruction(*ZoneVector::<*mut ScheduleGraphNode>::index(&raw mut (*this).graph, 0)),
+                ScheduleGraphNode::instruction(*ZoneVector::<*mut ScheduleGraphNode>::index_mut(
+                    &raw mut (*this).graph,
+                    0,
+                )),
             );
             Self::reset(this);
             return;
@@ -1100,17 +1002,17 @@ impl InstructionScheduler {
         Self::compute_total_latencies(this);
         let min_graph_size_for_backwards: usize = 4;
         if ZoneVector::<*mut ScheduleGraphNode>::size(&raw const (*this).graph) >= min_graph_size_for_backwards
-            && (*V8_FLAGS.p()).experimental_turbo_instruction_scheduling.to_bool()
+            && V8_FLAGS.experimental_turbo_instruction_scheduling.to_bool()
         {
             let forward_cycles = Self::schedule_forward::<{ UseTieBreaker::Enable as u8 }>(this);
             let backward_cycles = Self::schedule_backward(this);
             if forward_cycles <= backward_cycles {
                 trace!(c"Selecting forward, saves %d cycles.\n".as_ptr(), backward_cycles.wrapping_sub(forward_cycles));
                 for_each::<*mut *mut Instruction, InstructionSchedulerScheduleClosure_2>(
-                    SmallVectorZoneAllocator::<*mut Instruction, 8>::begin(
+                    SmallVectorZoneAllocator::<*mut Instruction, 8>::begin_mut(
                         Self::forward_sequence(this) as *mut SmallVectorZoneAllocator<*mut Instruction, 8>
                     ),
-                    SmallVectorZoneAllocator::<*mut Instruction, 8>::end(
+                    SmallVectorZoneAllocator::<*mut Instruction, 8>::end_mut(
                         Self::forward_sequence(this) as *mut SmallVectorZoneAllocator<*mut Instruction, 8>
                     ),
                     InstructionSchedulerScheduleClosure_2 { this_: this },
@@ -1133,16 +1035,16 @@ impl InstructionScheduler {
         } else {
             // Only perform forward scheduling, with the experimental flag governing
             // whether we use the tie-breaking heuristic.
-            if (*V8_FLAGS.p()).experimental_turbo_instruction_scheduling.to_bool() {
+            if V8_FLAGS.experimental_turbo_instruction_scheduling.to_bool() {
                 Self::schedule_forward::<{ UseTieBreaker::Enable as u8 }>(this);
             } else {
                 Self::schedule_forward::<{ UseTieBreaker::Disable as u8 }>(this);
             }
             for_each::<*mut *mut Instruction, InstructionSchedulerScheduleClosure_3>(
-                SmallVectorZoneAllocator::<*mut Instruction, 8>::begin(
+                SmallVectorZoneAllocator::<*mut Instruction, 8>::begin_mut(
                     Self::forward_sequence(this) as *mut SmallVectorZoneAllocator<*mut Instruction, 8>
                 ),
-                SmallVectorZoneAllocator::<*mut Instruction, 8>::end(
+                SmallVectorZoneAllocator::<*mut Instruction, 8>::end_mut(
                     Self::forward_sequence(this) as *mut SmallVectorZoneAllocator<*mut Instruction, 8>
                 ),
                 InstructionSchedulerScheduleClosure_3 { this_: this },
@@ -1191,30 +1093,17 @@ impl InstructionSchedulerScheduleClosure_3 {
     }
 }
 
-impl builtins_array_gen::Call<*mut Instruction, ()> for InstructionSchedulerScheduleClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, inst: *mut Instruction) {
-        InstructionSchedulerScheduleClosure_2::call(this, inst)
-    }
-}
-
-impl builtins_array_gen::Call<*mut Instruction, ()> for InstructionSchedulerScheduleClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, inst: *mut Instruction) { InstructionSchedulerScheduleClosure::call(this, inst) }
-}
-
-impl builtins_array_gen::Call<*mut Instruction, ()> for InstructionSchedulerScheduleClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, inst: *mut Instruction) {
-        InstructionSchedulerScheduleClosure_3::call(this, inst)
-    }
-}
+rt::forward!(InstructionSchedulerScheduleClosure_2 as CallWithArgs<*mut Instruction, ()>: call(this: *const Self, inst: *mut Instruction) = Self::call);
+rt::forward!(InstructionSchedulerScheduleClosure as CallWithArgs<*mut Instruction, ()>: call(this: *const Self, inst: *mut Instruction) = Self::call);
+rt::forward!(InstructionSchedulerScheduleClosure_3 as CallWithArgs<*mut Instruction, ()>: call(this: *const Self, inst: *mut Instruction) = Self::call);
 
 impl InstructionScheduler {
     /// Reset own state.
     pub unsafe fn reset(this: *mut Self) {
         ZoneVector::<*mut ScheduleGraphNode>::clear(&raw mut (*this).graph);
-        UnorderedMapScheduleGraphNode::clear(&raw mut (*this).operands_map.base);
+        <UnorderedMapPairZoneAllocator<i32, *mut ScheduleGraphNode, hash<i32>>>::clear(
+            &raw mut (*this).operands_map.base,
+        );
         ZoneVector::<*mut ScheduleGraphNode>::clear(&raw mut (*this).pending_loads);
         (*this).last_deopt_or_trap = std::ptr::null_mut::<ScheduleGraphNode>();
         (*this).last_side_effect_instr = std::ptr::null_mut::<ScheduleGraphNode>();
@@ -1228,13 +1117,13 @@ impl InstructionScheduler {
         InstructionSchedulerSchedulingQueuePopBestCandidateClosure<
             { SchedulingDirection::Forward as u8 },
             USE_TIE_BREAKER,
-        >: Call,
+        >: CallWithL,
     {
         trace!(c"Trying forward scheduling\n".as_ptr());
         // Add nodes which don't have dependencies to the ready list.
         for node in rt::values(
-            ZoneVector::<*mut ScheduleGraphNode>::begin(&raw mut (*this).graph),
-            ZoneVector::<*mut ScheduleGraphNode>::end(&raw mut (*this).graph),
+            ZoneVector::<*mut ScheduleGraphNode>::begin_mut(&raw mut (*this).graph),
+            ZoneVector::<*mut ScheduleGraphNode>::end_mut(&raw mut (*this).graph),
         ) {
             if !ScheduleGraphNode::has_unscheduled_predecessor(node) {
                 SchedulingQueue::<{ SchedulingDirection::Forward as u8 }>::add_ready(
@@ -1262,10 +1151,10 @@ impl InstructionScheduler {
                     );
                     let range = ScheduleGraphNode::successors(candidate);
                     for successor in rt::values(
-                        SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin(
+                        SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_mut(
                             range as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
                         ),
-                        SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(
+                        SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(
                             range as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
                         ),
                     ) {
@@ -1301,8 +1190,8 @@ impl InstructionScheduler {
         trace!(c"Trying backward scheduling\n".as_ptr());
         // Add nodes which don't have dependencies to the ready list.
         for node in rt::values(
-            ZoneVector::<*mut ScheduleGraphNode>::begin(&raw mut (*this).graph),
-            ZoneVector::<*mut ScheduleGraphNode>::end(&raw mut (*this).graph),
+            ZoneVector::<*mut ScheduleGraphNode>::begin_mut(&raw mut (*this).graph),
+            ZoneVector::<*mut ScheduleGraphNode>::end_mut(&raw mut (*this).graph),
         ) {
             // Ensure we reset this after trying forward!
             ScheduleGraphNode::set_start_cycle(node, -1);
@@ -1331,10 +1220,10 @@ impl InstructionScheduler {
                     );
                     let range = ScheduleGraphNode::predecessors(candidate);
                     for predecessor in rt::values(
-                        SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin(
+                        SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_mut(
                             range as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
                         ),
-                        SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(
+                        SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(
                             range as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
                         ),
                     ) {
@@ -1898,15 +1787,15 @@ impl InstructionScheduler {
         >(&raw mut (*this).graph);
         let mut begin = range.begin();
         let end = range.end();
-        while ne_ptr::<*mut ScheduleGraphNode>(begin, end) {
+        while ne::<*mut ScheduleGraphNode>(begin, end) {
             let node = *begin.deref();
             let mut max_latency: i32 = 0;
             let range_2 = ScheduleGraphNode::successors(node);
             for successor in rt::values(
-                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin(
+                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_mut(
                     range_2 as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
                 ),
-                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(
+                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(
                     range_2 as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
                 ),
             ) {
@@ -1918,21 +1807,21 @@ impl InstructionScheduler {
                 node,
                 max_latency.wrapping_add(ScheduleGraphNode::latency(node)),
             );
-            reverse_iterator::<*mut *mut ScheduleGraphNode>::inc_3(&raw mut begin);
+            reverse_iterator::<*mut *mut ScheduleGraphNode>::inc(&raw mut begin);
         }
         // Only do backwards scheduling with the experimental feature.
-        if (*V8_FLAGS.p()).experimental_turbo_instruction_scheduling.to_bool() {
+        if V8_FLAGS.experimental_turbo_instruction_scheduling.to_bool() {
             for node in rt::values(
-                ZoneVector::<*mut ScheduleGraphNode>::begin(&raw mut (*this).graph),
-                ZoneVector::<*mut ScheduleGraphNode>::end(&raw mut (*this).graph),
+                ZoneVector::<*mut ScheduleGraphNode>::begin_mut(&raw mut (*this).graph),
+                ZoneVector::<*mut ScheduleGraphNode>::end_mut(&raw mut (*this).graph),
             ) {
                 let mut max_latency: i32 = 0;
                 let range_2 = ScheduleGraphNode::predecessors(node);
                 for predecessor in rt::values(
-                    SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin(
+                    SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_mut(
                         range_2 as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
                     ),
-                    SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end(
+                    SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(
                         range_2 as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
                     ),
                 ) {

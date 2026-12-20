@@ -18,10 +18,9 @@
 //
 // From third_party/icu/source/common/unicode/bytestream.h
 
-use crate::imports::{byte_sink_vtable, destroy_5, flush_2, get_append_buffer, operator_delete};
-use crate::lib::string::basic_string;
+use crate::imports::{byte_sink_vtable, dispose_4, flush_2, get_append_buffer, operator_delete};
+use crate::lib::string::string;
 
-/// *
 /// A ByteSink can be filled with bytes.
 /// @stable ICU 4.2
 #[repr(C)]
@@ -31,14 +30,12 @@ pub struct ByteSink {
 }
 
 impl ByteSink {
-    /// *
     /// Default constructor.
     /// @stable ICU 4.2
     #[inline]
     pub unsafe fn new() -> Self { Self { vptr: (byte_sink_vtable.p() as *const usize).add(2) as *const rt::Table } }
 }
 
-/// *
 /// Implementation of ByteSink that writes to a "string".
 /// The StringClass is usually instantiated with a std::string or a std::u8string.
 /// StringClass must have public member functions reserve(integer type), capacity(), length(), and
@@ -50,55 +47,48 @@ impl ByteSink {
 #[derive(Clone, Copy)]
 pub struct StringByteSink {
     pub base: ByteSink,
-    pub dest: *mut basic_string<i8>,
+    pub dest: *mut string,
 }
 
 impl StringByteSink {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { destroy_5(this as *mut ByteSink); }
+    pub unsafe fn destroy(this: *mut Self) { dispose_4(this as *mut ByteSink); }
 
-    /// *
     /// Constructs a ByteSink that will append bytes to the dest string.
     /// @param dest pointer to string object to append to
     /// @stable ICU 4.2
     #[inline]
-    pub unsafe fn new(dest: *mut basic_string<i8>) -> Self {
+    pub unsafe fn new(dest: *mut string) -> Self {
         let mut this = Self { base: ByteSink::new(), dest };
-        this.base.vptr = &raw const STRING_BYTE_SINK_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(STRING_BYTE_SINK_VTABLE);
         this
     }
 
-    /// *
     /// Constructs a ByteSink that reserves append capacity and will append bytes to the dest string.
     ///
     /// @param dest pointer to string object to append to
     /// @param initialAppendCapacity capacity beyond dest->length() to be reserve()d
     /// @stable ICU 60
     #[inline]
-    pub unsafe fn with_initial_append_capacity(dest: *mut basic_string<i8>, initial_append_capacity: i32) -> Self {
+    pub unsafe fn with_initial_append_capacity(dest: *mut string, initial_append_capacity: i32) -> Self {
         let mut this = Self { base: ByteSink::new(), dest };
-        this.base.vptr = &raw const STRING_BYTE_SINK_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(STRING_BYTE_SINK_VTABLE);
         if initial_append_capacity > 0
             && initial_append_capacity as u32 as usize
-                > <basic_string<i8>>::capacity::<{ <basic_string<i8>>::MIN_CAP }>(dest)
-                    .wrapping_sub(<basic_string<i8>>::length(dest))
+                > string::capacity::<{ string::MIN_CAP }>(dest).wrapping_sub(string::length(dest))
         {
-            <basic_string<i8>>::reserve(
-                dest,
-                <basic_string<i8>>::length(dest).wrapping_add(initial_append_capacity as usize),
-            );
+            string::reserve(dest, string::length(dest).wrapping_add(initial_append_capacity as usize));
         }
         this
     }
 
-    /// *
     /// Append "bytes[0,n-1]" to this.
     /// @param data the pointer to the bytes
     /// @param n the number of bytes; must be non-negative
     /// @stable ICU 4.2
     #[inline]
     pub unsafe fn append(this: *mut Self, data: *const i8, n: i32) {
-        <basic_string<i8>>::append_with_n((*this).dest, data, n as usize);
+        string::append_with_n((*this).dest, data, n as usize);
     }
 }
 

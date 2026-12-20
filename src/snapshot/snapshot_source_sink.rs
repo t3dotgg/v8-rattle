@@ -6,13 +6,13 @@
 // From src/snapshot/snapshot-source-sink.cc, src/snapshot/snapshot-source-sink.h
 
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::vector::VectorWasmType;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::base::atomicops::{relaxed_store_i32, relaxed_store_isize};
 use crate::src::base::logging::{check_le, v8_fatal};
 use crate::src::base::vector::ConstVector;
 use crate::src::copies::base::logging::cmp_lt_impl_lhs_usize;
 
-/// *
 /// Source to read snapshot and builtins files from.
 ///
 /// Note: Memory ownership remains with callee.
@@ -123,26 +123,25 @@ impl SnapshotByteSource {
     pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 }
 
-/// *
 /// Sink to write snapshot files to.
 ///
 /// Users must implement actual storage or i/o.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotByteSink {
-    pub data: VectorWasmType,
+    pub data: vector<u8, allocator<u8>>,
 }
 
 impl SnapshotByteSink {
     #[inline]
-    pub unsafe fn new() -> Self { Self { data: VectorWasmType::new() } }
+    pub unsafe fn new() -> Self { Self { data: vector::<u8, allocator<u8>>::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorWasmType::destroy(&raw mut (*this).data); }
+    pub unsafe fn destroy(this: *mut Self) { vector::<u8, allocator<u8>>::destroy(&raw mut (*this).data); }
 
     #[inline]
     pub unsafe fn put(this: *mut Self, b: u8, description: *const i8) {
-        VectorWasmType::push_back_3(&raw mut (*this).data, b);
+        vector::<u8, allocator<u8>>::push_back_copy_4(&raw mut (*this).data, b);
     }
 
     #[inline]
@@ -151,16 +150,20 @@ impl SnapshotByteSink {
     }
 
     #[inline]
-    pub unsafe fn position(this: *const Self) -> usize { VectorWasmType::size(&raw const (*this).data) }
+    pub unsafe fn position(this: *const Self) -> usize { vector::<u8, allocator<u8>>::size(&raw const (*this).data) }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const VectorWasmType { &raw const (*this).data }
+    pub unsafe fn data(this: *const Self) -> *const vector<u8, allocator<u8>> { &raw const (*this).data }
 
     #[inline]
-    pub unsafe fn mutable_data(this: *mut Self) -> *mut u8 { VectorWasmType::data(&raw mut (*this).data) }
+    pub unsafe fn mutable_data(this: *mut Self) -> *mut u8 {
+        vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).data)
+    }
 
     #[inline]
-    pub unsafe fn resize(this: *mut Self, size: usize) { VectorWasmType::resize_usize_4(&raw mut (*this).data, size); }
+    pub unsafe fn resize(this: *mut Self, size: usize) {
+        vector::<u8, allocator<u8>>::resize_usize(&raw mut (*this).data, size);
+    }
 }
 
 impl rt::Destroy for SnapshotByteSink {
@@ -170,9 +173,9 @@ impl rt::Destroy for SnapshotByteSink {
 
 impl SnapshotByteSink {
     pub unsafe fn put_n(this: *mut Self, number_of_bytes: usize, v: u8, description: *const i8) {
-        VectorWasmType::insert_str_usize(
+        vector::<u8, allocator<u8>>::insert_str_usize(
             &raw mut (*this).data,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut (*this).data)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut (*this).data)),
             number_of_bytes,
             &raw const v,
         );
@@ -207,20 +210,20 @@ impl SnapshotByteSink {
     }
 
     pub unsafe fn put_raw(this: *mut Self, data: *const u8, number_of_bytes: usize, description: *const i8) {
-        VectorWasmType::insert_with_last_str_u8_2(
+        vector::<u8, allocator<u8>>::insert_copy_with_last_str_u8_2(
             &raw mut (*this).data,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut (*this).data)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut (*this).data)),
             data,
             data.add(number_of_bytes),
         );
     }
 
     pub unsafe fn append(this: *mut Self, other: *const Self) {
-        VectorWasmType::insert_with_last_str___wrap_iter_2(
+        vector::<u8, allocator<u8>>::insert_copy_with_last_str_wrap_iter_2(
             &raw mut (*this).data,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut (*this).data)),
-            VectorWasmType::begin_const(&raw const (*other).data),
-            VectorWasmType::end_const(&raw const (*other).data),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut (*this).data)),
+            vector::<u8, allocator<u8>>::begin(&raw const (*other).data),
+            vector::<u8, allocator<u8>>::end(&raw const (*other).data),
         );
     }
 }

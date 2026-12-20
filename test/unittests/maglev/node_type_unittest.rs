@@ -5,7 +5,7 @@
 // From test/unittests/maglev/node-type-unittest.cc
 
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::lib::hash_table::{HashConstIteratorU32HashNodePtr, ne_hash_const_iterator};
+use crate::lib::hash_table::{__hash_const_iterator, __hash_node, ne_hash_const_iterator};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrMaglevTestCombinationsOfCombinedNodeTypesAreAllowedTest,
@@ -14,7 +14,7 @@ use crate::lib::memory::{
     UniquePtrMaglevTestNodeTypeMissingEntriesExistTest, UniquePtrMaglevTestNodeTypeSmokeTestsTest,
     UniquePtrMaglevTestNodeTypeUnionIsConsistentTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::unordered_set::UnorderedSetU32;
 use crate::src::base::logging::{check, check_eq_4, check_implies, v8_fatal};
 use crate::src::common::globals::PtrComprCageBase;
@@ -34,12 +34,12 @@ use crate::src::roots::roots::{RootIndex, RootsTable, inc};
 use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_node_type;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_maglev_test;
 use crate::test_::unittests::maglev::maglev_test::MaglevTest;
-use crate::test_::unittests::test_utils::WithInternalIsolateMixinTestWithContext;
+use crate::test_::unittests::test_utils::TestWithNativeContext;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -85,7 +85,7 @@ pub static ALL_NODE_TYPES_VALUE: rt::Const<[NodeType; 38]> = rt::Const::new([
 ]);
 
 pub static ALL_NODE_TYPES: rt::Global<initializer_list<u32>> =
-    rt::Global::new(initializer_list::<u32> { __begin: ALL_NODE_TYPES_VALUE.p() as *const NodeType, __size: 38 });
+    rt::Global::new(initializer_list::<u32>::of(ALL_NODE_TYPES_VALUE.p()));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -133,31 +133,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevTestNodeTypeSmokeTestsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NodeTypeSmokeTests".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    20,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                20,
+            ))
+            .0,
             get_type_id_maglev_test(),
             SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
@@ -167,10 +156,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 20,
             ),
-            UniquePtrMaglevTestNodeTypeSmokeTestsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevTestNodeTypeSmokeTestsTest>>(TestFactoryImplVtable::<MaglevTestNodeTypeSmokeTestsTest>::new_maglev_test_node_type_smoke_tests_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaglevTestNodeTypeSmokeTestsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MaglevTestNodeTypeSmokeTestsTest>,
+                    UniquePtrMaglevTestNodeTypeSmokeTestsTest,
+                >(
+                    TestFactoryImpl::<MaglevTestNodeTypeSmokeTestsTest>::new_maglev_test_node_type_smoke_tests_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -179,8 +173,7 @@ impl MaglevTestNodeTypeSmokeTestsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MaglevTest::construct(this as *mut MaglevTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_TEST_NODE_TYPE_SMOKE_TESTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_TEST_NODE_TYPE_SMOKE_TESTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -240,31 +233,20 @@ pub static MAGLEV_TEST_EMPTY_TYPE_IS_ANYTHING_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_maglev_test_empty_type_is_anything_test_test_info() {
     *MAGLEV_TEST_EMPTY_TYPE_IS_ANYTHING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevTestEmptyTypeIsAnythingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EmptyTypeIsAnything".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    34,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                34,
+            ))
+            .0,
             get_type_id_maglev_test(),
             SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
@@ -274,10 +256,15 @@ pub unsafe fn start_maglev_test_empty_type_is_anything_test_test_info() {
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 34,
             ),
-            UniquePtrMaglevTestEmptyTypeIsAnythingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevTestEmptyTypeIsAnythingTest>>(TestFactoryImplVtable::<MaglevTestEmptyTypeIsAnythingTest>::new_maglev_test_empty_type_is_anything_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaglevTestEmptyTypeIsAnythingTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MaglevTestEmptyTypeIsAnythingTest>,
+                    UniquePtrMaglevTestEmptyTypeIsAnythingTest,
+                >(
+                    TestFactoryImpl::<MaglevTestEmptyTypeIsAnythingTest>::new_maglev_test_empty_type_is_anything_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -286,8 +273,7 @@ impl MaglevTestEmptyTypeIsAnythingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MaglevTest::construct(this as *mut MaglevTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_TEST_EMPTY_TYPE_IS_ANYTHING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_TEST_EMPTY_TYPE_IS_ANYTHING_TEST_VTABLE);
     }
 
     #[inline]
@@ -330,13 +316,10 @@ pub static MISSING_ENTRIES: rt::Global<UnorderedSetU32> = rt::Global::zeroed();
 pub unsafe fn start_missing_entries() {
     UnorderedSetU32::construct(
         MISSING_ENTRIES.p(),
-        initializer_list::<u32> {
-            __begin: &[
-                intersect_type(node_type::NUMBER_OR_ODDBALL, node_type::ANY_HEAP_OBJECT),
-                intersect_type(node_type::NUMBER_OR_BOOLEAN, node_type::ANY_HEAP_OBJECT),
-            ] as *const [NodeType; 2] as *const NodeType,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            intersect_type(node_type::NUMBER_OR_ODDBALL, node_type::ANY_HEAP_OBJECT),
+            intersect_type(node_type::NUMBER_OR_BOOLEAN, node_type::ANY_HEAP_OBJECT),
+        ]),
     );
     rt::at_exit!(MISSING_ENTRIES.p());
 }
@@ -350,8 +333,8 @@ pub struct MaglevTestNodeTypeMissingEntriesExistTest {
 
 impl MaglevTestNodeTypeMissingEntriesExistTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut begin = UnorderedSetU32::begin(MISSING_ENTRIES.p());
-        let end = UnorderedSetU32::end(MISSING_ENTRIES.p());
+        let mut begin = UnorderedSetU32::begin_mut(MISSING_ENTRIES.p());
+        let end = UnorderedSetU32::end_mut(MISSING_ENTRIES.p());
         while ne_hash_const_iterator::<NodeType, NodeType>(begin, end) {
             'next: {
                 let missing = *begin.deref();
@@ -360,7 +343,7 @@ impl MaglevTestNodeTypeMissingEntriesExistTest {
                 }
                 check!(!is_empty_node_type(missing), c"!IsEmptyNodeType(missing)");
             }
-            HashConstIteratorU32HashNodePtr::inc(&raw mut begin);
+            __hash_const_iterator::<*mut __hash_node<u32, u32>>::inc(&raw mut begin);
         }
     }
 }
@@ -369,45 +352,7 @@ pub static MAGLEV_TEST_NODE_TYPE_MISSING_ENTRIES_EXIST_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_maglev_test_node_type_missing_entries_exist_test_test_info() {
     *MAGLEV_TEST_NODE_TYPE_MISSING_ENTRIES_EXIST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevTestNodeTypeMissingEntriesExistTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NodeTypeMissingEntriesExist".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    51,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_test(),
-            SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                51,
-            ),
-            SuiteApiResolver::<MaglevTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                51,
-            ),
-            UniquePtrMaglevTestNodeTypeMissingEntriesExistTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevTestNodeTypeMissingEntriesExistTest>>(TestFactoryImplVtable::<MaglevTestNodeTypeMissingEntriesExistTest>::new_maglev_test_node_type_missing_entries_exist_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeTypeMissingEntriesExist".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 51)).0, get_type_id_maglev_test(), SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), 51), SuiteApiResolver::<MaglevTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), 51), UniquePtrMaglevTestNodeTypeMissingEntriesExistTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevTestNodeTypeMissingEntriesExistTest>, UniquePtrMaglevTestNodeTypeMissingEntriesExistTest>(TestFactoryImpl::<MaglevTestNodeTypeMissingEntriesExistTest>::new_maglev_test_node_type_missing_entries_exist_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -415,8 +360,7 @@ impl MaglevTestNodeTypeMissingEntriesExistTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MaglevTest::construct(this as *mut MaglevTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_TEST_NODE_TYPE_MISSING_ENTRIES_EXIST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_TEST_NODE_TYPE_MISSING_ENTRIES_EXIST_TEST_VTABLE);
         // The missing node types must be inhabited.
     }
 
@@ -462,24 +406,20 @@ pub struct MaglevTestConstantNodeTypeApproximationIsConsistentTest {
 
 impl MaglevTestConstantNodeTypeApproximationIsConsistentTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut idx = RootIndex::FirstRoot;
-        while idx as u16 <= RootIndex::LastRoot as u16 {
+        let mut idx = RootIndex::FIRST_ROOT;
+        while idx as u16 <= RootIndex::LAST_ROOT as u16 {
             'next: {
                 if matches!(idx, RootIndex::WasmNull) {
                     break 'next;
                 }
                 let obj = RootsTable::slot(
-                    Isolate::roots_table(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )),
+                    Isolate::roots_table(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                     idx,
                 )
-                .load_with_cage_base(PtrComprCageBase::from_isolate(
-                    WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    ),
-                ));
-                if obj.base.ptr() == NULL_ADDRESS || !obj.base.is_heap_object() {
+                .load_with_cage_base(PtrComprCageBase::from_isolate(TestWithNativeContext::isolate(
+                    this as *const TestWithNativeContext,
+                )));
+                if obj.base.ptr() == NULL_ADDRESS || !obj.base.is_heap_object_strong() {
                     break 'next;
                 }
                 let ref_ = make_ref::<TaggedHeapObject, HeapObjectRef, HeapObject>(
@@ -512,31 +452,20 @@ pub static MAGLEV_TEST_CONSTANT_NODE_TYPE_APPROXIMATION_IS_CONSISTENT_TEST_TEST_
 
 pub unsafe fn start_maglev_test_constant_node_type_approximation_is_consistent_test_test_info() {
     *MAGLEV_TEST_CONSTANT_NODE_TYPE_APPROXIMATION_IS_CONSISTENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevTestConstantNodeTypeApproximationIsConsistentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ConstantNodeTypeApproximationIsConsistent".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    66,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                66,
+            ))
+            .0,
             get_type_id_maglev_test(),
             SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
@@ -546,10 +475,16 @@ pub unsafe fn start_maglev_test_constant_node_type_approximation_is_consistent_t
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 66,
             ),
-            UniquePtrMaglevTestConstantNodeTypeApproximationIsConsistentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevTestConstantNodeTypeApproximationIsConsistentTest>>(TestFactoryImplVtable::<MaglevTestConstantNodeTypeApproximationIsConsistentTest>::new_maglev_test_constant_node_type_approximation_is_consistent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaglevTestConstantNodeTypeApproximationIsConsistentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MaglevTestConstantNodeTypeApproximationIsConsistentTest>,
+                    UniquePtrMaglevTestConstantNodeTypeApproximationIsConsistentTest,
+                >(TestFactoryImpl::<
+                    MaglevTestConstantNodeTypeApproximationIsConsistentTest,
+                >::new_maglev_test_constant_node_type_approximation_is_consistent_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -559,8 +494,7 @@ impl MaglevTestConstantNodeTypeApproximationIsConsistentTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevTest::construct(this as *mut MaglevTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_TEST_CONSTANT_NODE_TYPE_APPROXIMATION_IS_CONSISTENT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_TEST_CONSTANT_NODE_TYPE_APPROXIMATION_IS_CONSISTENT_TEST_VTABLE);
         // Ensure static_type_for_constant is consistent with actual objects.
     }
 
@@ -607,23 +541,19 @@ pub struct MaglevTestNodeTypeApproximationIsConsistentTest {
 
 impl MaglevTestNodeTypeApproximationIsConsistentTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut idx = RootIndex::FirstRoot;
-        while idx as u16 <= RootIndex::LastRoot as u16 {
+        let mut idx = RootIndex::FIRST_ROOT;
+        while idx as u16 <= RootIndex::LAST_ROOT as u16 {
             'next: {
                 if matches!(idx, RootIndex::WasmNull) {
                     break 'next;
                 }
                 let obj = RootsTable::slot(
-                    Isolate::roots_table(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )),
+                    Isolate::roots_table(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                     idx,
                 )
-                .load_with_cage_base(PtrComprCageBase::from_isolate(
-                    WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    ),
-                ));
+                .load_with_cage_base(PtrComprCageBase::from_isolate(TestWithNativeContext::isolate(
+                    this as *const TestWithNativeContext,
+                )));
                 if obj.base.ptr() == NULL_ADDRESS || !is_map(obj) {
                     break 'next;
                 }
@@ -653,45 +583,7 @@ pub static MAGLEV_TEST_NODE_TYPE_APPROXIMATION_IS_CONSISTENT_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_maglev_test_node_type_approximation_is_consistent_test_test_info() {
     *MAGLEV_TEST_NODE_TYPE_APPROXIMATION_IS_CONSISTENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevTestNodeTypeApproximationIsConsistentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NodeTypeApproximationIsConsistent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    85,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_test(),
-            SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                85,
-            ),
-            SuiteApiResolver::<MaglevTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                85,
-            ),
-            UniquePtrMaglevTestNodeTypeApproximationIsConsistentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevTestNodeTypeApproximationIsConsistentTest>>(TestFactoryImplVtable::<MaglevTestNodeTypeApproximationIsConsistentTest>::new_maglev_test_node_type_approximation_is_consistent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeTypeApproximationIsConsistent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 85)).0, get_type_id_maglev_test(), SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), 85), SuiteApiResolver::<MaglevTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), 85), UniquePtrMaglevTestNodeTypeApproximationIsConsistentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevTestNodeTypeApproximationIsConsistentTest>, UniquePtrMaglevTestNodeTypeApproximationIsConsistentTest>(TestFactoryImpl::<MaglevTestNodeTypeApproximationIsConsistentTest>::new_maglev_test_node_type_approximation_is_consistent_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -699,8 +591,7 @@ impl MaglevTestNodeTypeApproximationIsConsistentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MaglevTest::construct(this as *mut MaglevTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_TEST_NODE_TYPE_APPROXIMATION_IS_CONSISTENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_TEST_NODE_TYPE_APPROXIMATION_IS_CONSISTENT_TEST_VTABLE);
         // Ensure static_type_for_map is consistent with actual maps.
     }
 
@@ -746,23 +637,19 @@ pub struct MaglevTestNodeTypeIntersectIsConsistentTest {
 
 impl MaglevTestNodeTypeIntersectIsConsistentTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut idx = RootIndex::FirstRoot;
-        while idx as u16 <= RootIndex::LastRoot as u16 {
+        let mut idx = RootIndex::FIRST_ROOT;
+        while idx as u16 <= RootIndex::LAST_ROOT as u16 {
             'next: {
                 if matches!(idx, RootIndex::WasmNull) {
                     break 'next;
                 }
                 let obj = RootsTable::slot(
-                    Isolate::roots_table(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )),
+                    Isolate::roots_table(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                     idx,
                 )
-                .load_with_cage_base(PtrComprCageBase::from_isolate(
-                    WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    ),
-                ));
+                .load_with_cage_base(PtrComprCageBase::from_isolate(TestWithNativeContext::isolate(
+                    this as *const TestWithNativeContext,
+                )));
                 if obj.base.ptr() == NULL_ADDRESS || !is_map(obj) {
                     break 'next;
                 }
@@ -799,45 +686,7 @@ pub static MAGLEV_TEST_NODE_TYPE_INTERSECT_IS_CONSISTENT_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_maglev_test_node_type_intersect_is_consistent_test_test_info() {
     *MAGLEV_TEST_NODE_TYPE_INTERSECT_IS_CONSISTENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevTestNodeTypeIntersectIsConsistentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NodeTypeIntersectIsConsistent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    104,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_test(),
-            SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                104,
-            ),
-            SuiteApiResolver::<MaglevTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                104,
-            ),
-            UniquePtrMaglevTestNodeTypeIntersectIsConsistentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevTestNodeTypeIntersectIsConsistentTest>>(TestFactoryImplVtable::<MaglevTestNodeTypeIntersectIsConsistentTest>::new_maglev_test_node_type_intersect_is_consistent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeTypeIntersectIsConsistent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_type_id_maglev_test(), SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), 104), SuiteApiResolver::<MaglevTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), 104), UniquePtrMaglevTestNodeTypeIntersectIsConsistentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevTestNodeTypeIntersectIsConsistentTest>, UniquePtrMaglevTestNodeTypeIntersectIsConsistentTest>(TestFactoryImpl::<MaglevTestNodeTypeIntersectIsConsistentTest>::new_maglev_test_node_type_intersect_is_consistent_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -845,8 +694,7 @@ impl MaglevTestNodeTypeIntersectIsConsistentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MaglevTest::construct(this as *mut MaglevTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_TEST_NODE_TYPE_INTERSECT_IS_CONSISTENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_TEST_NODE_TYPE_INTERSECT_IS_CONSISTENT_TEST_VTABLE);
         // Ensure intersect_type is consistent with actual maps.
     }
 
@@ -892,23 +740,19 @@ pub struct MaglevTestNodeTypeUnionIsConsistentTest {
 
 impl MaglevTestNodeTypeUnionIsConsistentTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut idx = RootIndex::FirstRoot;
-        while idx as u16 <= RootIndex::LastRoot as u16 {
+        let mut idx = RootIndex::FIRST_ROOT;
+        while idx as u16 <= RootIndex::LAST_ROOT as u16 {
             'next: {
                 if matches!(idx, RootIndex::WasmNull) {
                     break 'next;
                 }
                 let obj = RootsTable::slot(
-                    Isolate::roots_table(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )),
+                    Isolate::roots_table(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                     idx,
                 )
-                .load_with_cage_base(PtrComprCageBase::from_isolate(
-                    WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    ),
-                ));
+                .load_with_cage_base(PtrComprCageBase::from_isolate(TestWithNativeContext::isolate(
+                    this as *const TestWithNativeContext,
+                )));
                 if obj.base.ptr() == NULL_ADDRESS || !is_map(obj) {
                     break 'next;
                 }
@@ -949,45 +793,7 @@ pub static MAGLEV_TEST_NODE_TYPE_UNION_IS_CONSISTENT_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_maglev_test_node_type_union_is_consistent_test_test_info() {
     *MAGLEV_TEST_NODE_TYPE_UNION_IS_CONSISTENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevTestNodeTypeUnionIsConsistentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NodeTypeUnionIsConsistent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    130,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_test(),
-            SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                130,
-            ),
-            SuiteApiResolver::<MaglevTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                130,
-            ),
-            UniquePtrMaglevTestNodeTypeUnionIsConsistentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevTestNodeTypeUnionIsConsistentTest>>(TestFactoryImplVtable::<MaglevTestNodeTypeUnionIsConsistentTest>::new_maglev_test_node_type_union_is_consistent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeTypeUnionIsConsistent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 130)).0, get_type_id_maglev_test(), SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), 130), SuiteApiResolver::<MaglevTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), 130), UniquePtrMaglevTestNodeTypeUnionIsConsistentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevTestNodeTypeUnionIsConsistentTest>, UniquePtrMaglevTestNodeTypeUnionIsConsistentTest>(TestFactoryImpl::<MaglevTestNodeTypeUnionIsConsistentTest>::new_maglev_test_node_type_union_is_consistent_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -995,8 +801,7 @@ impl MaglevTestNodeTypeUnionIsConsistentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MaglevTest::construct(this as *mut MaglevTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_TEST_NODE_TYPE_UNION_IS_CONSISTENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_TEST_NODE_TYPE_UNION_IS_CONSISTENT_TEST_VTABLE);
         // Ensure UnionType is consistent with actual maps.
     }
 
@@ -1063,45 +868,7 @@ pub static MAGLEV_TEST_COMBINATIONS_OF_COMBINED_NODE_TYPES_ARE_ALLOWED_TEST_TEST
 
 pub unsafe fn start_maglev_test_combinations_of_combined_node_types_are_allowed_test_test_info() {
     *MAGLEV_TEST_COMBINATIONS_OF_COMBINED_NODE_TYPES_ARE_ALLOWED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevTestCombinationsOfCombinedNodeTypesAreAllowedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CombinationsOfCombinedNodeTypesAreAllowed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    156,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_test(),
-            SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                156,
-            ),
-            SuiteApiResolver::<MaglevTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                156,
-            ),
-            UniquePtrMaglevTestCombinationsOfCombinedNodeTypesAreAllowedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevTestCombinationsOfCombinedNodeTypesAreAllowedTest>>(TestFactoryImplVtable::<MaglevTestCombinationsOfCombinedNodeTypesAreAllowedTest>::new_maglev_test_combinations_of_combined_node_types_are_allowed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombinationsOfCombinedNodeTypesAreAllowed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 156)).0, get_type_id_maglev_test(), SuiteApiResolver::<MaglevTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), 156), SuiteApiResolver::<MaglevTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(), 156), UniquePtrMaglevTestCombinationsOfCombinedNodeTypesAreAllowedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevTestCombinationsOfCombinedNodeTypesAreAllowedTest>, UniquePtrMaglevTestCombinationsOfCombinedNodeTypesAreAllowedTest>(TestFactoryImpl::<MaglevTestCombinationsOfCombinedNodeTypesAreAllowedTest>::new_maglev_test_combinations_of_combined_node_types_are_allowed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1110,8 +877,7 @@ impl MaglevTestCombinationsOfCombinedNodeTypesAreAllowedTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevTest::construct(this as *mut MaglevTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_TEST_COMBINATIONS_OF_COMBINED_NODE_TYPES_ARE_ALLOWED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_TEST_COMBINATIONS_OF_COMBINED_NODE_TYPES_ARE_ALLOWED_TEST_VTABLE);
         // Ensure that we can never get a node_type_is_never_standalone violation with
         // a CombineType.
     }

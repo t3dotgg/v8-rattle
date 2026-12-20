@@ -5,6 +5,9 @@
 // From src/base/atomicops.h
 
 use crate::lib::atomic::{MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, atomic_ref, atomic_thread_fence};
+use crate::src::base::atomic_utils::{
+    AcquireLoad, RelaxedCompareAndSwap, RelaxedLoad, RelaxedStore, ReleaseCompareAndSwap, ReleaseStore,
+};
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::is_aligned;
 #[cfg(feature = "unittests")]
@@ -12,10 +15,6 @@ use crate::test_::unittests::copies::src::base::atomicops::release_compare_and_s
 
 #[inline]
 pub unsafe fn seq_cst_memory_fence() { atomic_thread_fence(MEMORY_ORDER_SEQ_CST); }
-
-pub trait RelaxedCompareAndSwap<T>: Sized {
-    unsafe fn relaxed_compare_and_swap(ptr: Self, old_value: T, new_value: T) -> T;
-}
 
 /// Atomically execute:
 ///   result = *ptr;
@@ -36,27 +35,12 @@ pub unsafe fn relaxed_compare_and_swap_isize(ptr: *mut isize, old_value: isize, 
     rt::atomic_compare_and_swap(ptr, old_value, new_value, rt::RELAXED, rt::RELAXED)
 }
 
-impl RelaxedCompareAndSwap<i32> for *mut i32 {
-    #[inline(always)]
-    unsafe fn relaxed_compare_and_swap(ptr: Self, old_value: i32, new_value: i32) -> i32 {
-        relaxed_compare_and_swap_i32(ptr, old_value, new_value)
-    }
-}
-
-impl RelaxedCompareAndSwap<isize> for *mut isize {
-    #[inline(always)]
-    unsafe fn relaxed_compare_and_swap(ptr: Self, old_value: isize, new_value: isize) -> isize {
-        relaxed_compare_and_swap_isize(ptr, old_value, new_value)
-    }
-}
+rt::forward!(*mut i32 as RelaxedCompareAndSwap<i32>: relaxed_compare_and_swap(ptr: Self, old_value: i32, new_value: i32) -> i32 = relaxed_compare_and_swap_i32);
+rt::forward!(*mut isize as RelaxedCompareAndSwap<isize>: relaxed_compare_and_swap(ptr: Self, old_value: isize, new_value: isize) -> isize = relaxed_compare_and_swap_isize);
 
 #[inline(always)]
 pub unsafe fn acquire_release_compare_and_swap(ptr: *mut isize, old_value: isize, new_value: isize) -> isize {
     rt::atomic_compare_and_swap(ptr, old_value, new_value, rt::ACQ_REL, rt::ACQUIRE)
-}
-
-pub trait ReleaseCompareAndSwap<T>: Sized {
-    unsafe fn release_compare_and_swap(ptr: Self, old_value: T, new_value: T) -> T;
 }
 
 #[inline(always)]
@@ -70,26 +54,9 @@ pub unsafe fn release_compare_and_swap_isize(ptr: *mut isize, old_value: isize, 
 }
 
 #[cfg(feature = "unittests")]
-impl ReleaseCompareAndSwap<i8> for *mut i8 {
-    #[inline(always)]
-    unsafe fn release_compare_and_swap(ptr: Self, old_value: i8, new_value: i8) -> i8 {
-        release_compare_and_swap(ptr, old_value, new_value)
-    }
-}
-
-impl ReleaseCompareAndSwap<i32> for *mut i32 {
-    #[inline(always)]
-    unsafe fn release_compare_and_swap(ptr: Self, old_value: i32, new_value: i32) -> i32 {
-        release_compare_and_swap_i32(ptr, old_value, new_value)
-    }
-}
-
-impl ReleaseCompareAndSwap<isize> for *mut isize {
-    #[inline(always)]
-    unsafe fn release_compare_and_swap(ptr: Self, old_value: isize, new_value: isize) -> isize {
-        release_compare_and_swap_isize(ptr, old_value, new_value)
-    }
-}
+rt::forward!(*mut i8 as ReleaseCompareAndSwap<i8>: release_compare_and_swap(ptr: Self, old_value: i8, new_value: i8) -> i8 = release_compare_and_swap);
+rt::forward!(*mut i32 as ReleaseCompareAndSwap<i32>: release_compare_and_swap(ptr: Self, old_value: i32, new_value: i32) -> i32 = release_compare_and_swap_i32);
+rt::forward!(*mut isize as ReleaseCompareAndSwap<isize>: release_compare_and_swap(ptr: Self, old_value: isize, new_value: isize) -> isize = release_compare_and_swap_isize);
 
 #[inline]
 pub unsafe fn relaxed_fetch_or(ptr: *mut isize, bits: isize) -> isize {
@@ -106,10 +73,6 @@ pub unsafe fn relaxed_atomic_increment_isize(ptr: *mut isize, increment: isize) 
     increment.wrapping_add(atomic_ref::<isize>::new::<8>(ptr).fetch_add(increment, MEMORY_ORDER_RELAXED))
 }
 
-pub trait RelaxedStore<T>: Sized {
-    unsafe fn relaxed_store(ptr: Self, value: T);
-}
-
 #[inline(always)]
 pub unsafe fn relaxed_store_i8(ptr: *mut i8, value: i8) { rt::atomic_store(ptr, value, rt::RELAXED) }
 
@@ -122,29 +85,10 @@ pub unsafe fn relaxed_store_isize(ptr: *mut isize, value: isize) { rt::atomic_st
 #[inline(always)]
 pub unsafe fn relaxed_store_i16(ptr: *mut i16, value: i16) { rt::atomic_store(ptr, value, rt::RELAXED) }
 
-impl RelaxedStore<i8> for *mut i8 {
-    #[inline(always)]
-    unsafe fn relaxed_store(ptr: Self, value: i8) { relaxed_store_i8(ptr, value) }
-}
-
-impl RelaxedStore<i32> for *mut i32 {
-    #[inline(always)]
-    unsafe fn relaxed_store(ptr: Self, value: i32) { relaxed_store_i32(ptr, value) }
-}
-
-impl RelaxedStore<isize> for *mut isize {
-    #[inline(always)]
-    unsafe fn relaxed_store(ptr: Self, value: isize) { relaxed_store_isize(ptr, value) }
-}
-
-impl RelaxedStore<i16> for *mut i16 {
-    #[inline(always)]
-    unsafe fn relaxed_store(ptr: Self, value: i16) { relaxed_store_i16(ptr, value) }
-}
-
-pub trait ReleaseStore<T>: Sized {
-    unsafe fn release_store(ptr: Self, value: T);
-}
+rt::forward!(*mut i8 as RelaxedStore<i8>: relaxed_store(ptr: Self, value: i8) = relaxed_store_i8);
+rt::forward!(*mut i32 as RelaxedStore<i32>: relaxed_store(ptr: Self, value: i32) = relaxed_store_i32);
+rt::forward!(*mut isize as RelaxedStore<isize>: relaxed_store(ptr: Self, value: isize) = relaxed_store_isize);
+rt::forward!(*mut i16 as RelaxedStore<i16>: relaxed_store(ptr: Self, value: i16) = relaxed_store_i16);
 
 #[inline(always)]
 pub unsafe fn release_store_i32(ptr: *mut i32, value: i32) { rt::atomic_store(ptr, value, rt::RELEASE) }
@@ -152,23 +96,12 @@ pub unsafe fn release_store_i32(ptr: *mut i32, value: i32) { rt::atomic_store(pt
 #[inline(always)]
 pub unsafe fn release_store_isize(ptr: *mut isize, value: isize) { rt::atomic_store(ptr, value, rt::RELEASE) }
 
-impl ReleaseStore<i32> for *mut i32 {
-    #[inline(always)]
-    unsafe fn release_store(ptr: Self, value: i32) { release_store_i32(ptr, value) }
-}
-
-impl ReleaseStore<isize> for *mut isize {
-    #[inline(always)]
-    unsafe fn release_store(ptr: Self, value: isize) { release_store_isize(ptr, value) }
-}
+rt::forward!(*mut i32 as ReleaseStore<i32>: release_store(ptr: Self, value: i32) = release_store_i32);
+rt::forward!(*mut isize as ReleaseStore<isize>: release_store(ptr: Self, value: isize) = release_store_isize);
 
 #[inline(always)]
 pub unsafe fn relaxed_load_i8(ptr: *const i8) -> i8 {
     if size_of::<i8>() == 4 { rt::atomic_load_undivided(ptr) } else { rt::atomic_load(ptr, rt::RELAXED) }
-}
-
-pub trait RelaxedLoad<T>: Sized {
-    unsafe fn relaxed_load(ptr: Self) -> T;
 }
 
 #[inline(always)]
@@ -186,19 +119,8 @@ pub unsafe fn relaxed_load_i16(ptr: *const i16) -> i16 {
     if size_of::<i16>() == 4 { rt::atomic_load_undivided(ptr) } else { rt::atomic_load(ptr, rt::RELAXED) }
 }
 
-impl RelaxedLoad<i32> for *const i32 {
-    #[inline(always)]
-    unsafe fn relaxed_load(ptr: Self) -> i32 { relaxed_load_i32(ptr) }
-}
-
-impl RelaxedLoad<isize> for *const isize {
-    #[inline(always)]
-    unsafe fn relaxed_load(ptr: Self) -> isize { relaxed_load_isize(ptr) }
-}
-
-pub trait AcquireLoad<T>: Sized {
-    unsafe fn acquire_load(ptr: Self) -> T;
-}
+rt::forward!(*const i32 as RelaxedLoad<i32>: relaxed_load(ptr: Self) -> i32 = relaxed_load_i32);
+rt::forward!(*const isize as RelaxedLoad<isize>: relaxed_load(ptr: Self) -> isize = relaxed_load_isize);
 
 #[inline(always)]
 pub unsafe fn acquire_load_i32(ptr: *const i32) -> i32 { rt::atomic_load(ptr, rt::ACQUIRE) }
@@ -206,15 +128,8 @@ pub unsafe fn acquire_load_i32(ptr: *const i32) -> i32 { rt::atomic_load(ptr, rt
 #[inline(always)]
 pub unsafe fn acquire_load_isize(ptr: *const isize) -> isize { rt::atomic_load(ptr, rt::ACQUIRE) }
 
-impl AcquireLoad<i32> for *const i32 {
-    #[inline(always)]
-    unsafe fn acquire_load(ptr: Self) -> i32 { acquire_load_i32(ptr) }
-}
-
-impl AcquireLoad<isize> for *const isize {
-    #[inline(always)]
-    unsafe fn acquire_load(ptr: Self) -> isize { acquire_load_isize(ptr) }
-}
+rt::forward!(*const i32 as AcquireLoad<i32>: acquire_load(ptr: Self) -> i32 = acquire_load_i32);
+rt::forward!(*const isize as AcquireLoad<isize>: acquire_load(ptr: Self) -> isize = acquire_load_isize);
 
 #[inline(always)]
 pub unsafe fn seq_cst_load(ptr: *const i32) -> i32 { rt::atomic_load(ptr, rt::SEQ_CST) }

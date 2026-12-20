@@ -171,7 +171,6 @@ pub mod js_temporal_helpers;
 pub mod js_temporal_objects;
 #[cfg(feature = "v8")]
 pub mod js_temporal_zoneinfo64;
-#[cfg(feature = "v8")]
 pub mod js_weak_refs;
 #[cfg(feature = "v8")]
 pub mod keys;

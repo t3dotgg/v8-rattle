@@ -10,15 +10,14 @@ use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
 use crate::include::cppgc::internal::caged_heap_local_data::{
     AdjacentCardsPolicy, AgeTable, AgeTableAge, CagedHeapLocalData,
 };
-use crate::include::cppgc::platform::{AllocationSampler, AllocationSamplerVtable};
+use crate::include::cppgc::platform::AllocationSampler;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::atomic::{MEMORY_ORDER_RELEASE, atomic_thread_fence};
 use crate::lib::memory::allocator;
 use crate::lib::new::align_val_t;
 use crate::lib::optional::optional;
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_220_VALUE, SOURCE_LOCATION_IMPL_30_VALUE, source_location};
-use crate::lib::string::{add_str, basic_string};
-use crate::src::api::api::Call;
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_221_VALUE, SOURCE_LOCATION_IMPL_31_VALUE, source_location};
+use crate::lib::string::{add_str_copy, string};
 use crate::src::base::bounded_page_allocator::BoundedPageAllocator;
 use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::base::logging::{check, check_2, check_eq_3};
@@ -26,15 +25,16 @@ use crate::src::base::macros::round_up;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::heap::cppgc_internal::caged_heap::CagedHeap;
 use crate::src::heap::cppgc_internal::free_list::{Filler, FreeList, FreeListBlock};
-use crate::src::heap::cppgc_internal::garbage_collector::{GarbageCollector, GarbageCollectorVtable};
+use crate::src::heap::cppgc_internal::garbage_collector::GarbageCollector;
 use crate::src::heap::cppgc_internal::globals::{ALLOCATION_GRANULARITY, AccessMode, LARGE_OBJECT_SIZE_THRESHOLD};
-use crate::src::heap::cppgc_internal::heap_base::{HeapBase, VisitLargePage, VisitNormalPage};
+use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::{CollectionType, FreeMemoryHandling, GCConfig, IsForcedGC};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPage};
 use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, LargePageSpace, LinearAllocationBuffer, NormalPageSpace};
-use crate::src::heap::cppgc_internal::heap_statistics_collector::{VisitLargePageSpace, VisitNormalPageSpace};
-use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
+use crate::src::heap::cppgc_internal::heap_visitor::{
+    HeapVisitor, VisitLargePage, VisitLargePageSpace, VisitNormalPage, VisitNormalPageSpace,
+};
 use crate::src::heap::cppgc_internal::object_start_bitmap::ObjectStartBitmap;
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
@@ -42,6 +42,7 @@ use crate::src::heap::cppgc_internal::prefinalizer_handler::PreFinalizerHandler;
 use crate::src::heap::cppgc_internal::raw_heap::{RawHeap, RegularSpaceType};
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
+use crate::src::objects::backing_store::Call;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -74,8 +75,8 @@ pub enum MayContainMixins {
 impl MayContainMixins {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn may_contain_mixins(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::No as i32 || number > Self::Yes as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -104,7 +105,7 @@ impl ObjectAllocator {
         let type_ = Self::get_initial_space_index_for_size(allocation_size);
         <Self as AllocateObjectOnSpace<MAY_CONTAIN_MIXINS>>::allocate_object_on_space(
             this,
-            NormalPageSpace::from(RawHeap::space((*this).raw_heap, type_)),
+            NormalPageSpace::from_mut(RawHeap::space_mut((*this).raw_heap, type_)),
             allocation_size,
             gcinfo,
         )
@@ -125,7 +126,7 @@ impl ObjectAllocator {
         let type_ = Self::get_initial_space_index_for_size(allocation_size);
         Self::allocate_object_on_space_align_val_t::<MAY_CONTAIN_MIXINS>(
             this,
-            NormalPageSpace::from(RawHeap::space((*this).raw_heap, type_)),
+            NormalPageSpace::from_mut(RawHeap::space_mut((*this).raw_heap, type_)),
             allocation_size,
             alignment,
             gcinfo,
@@ -146,7 +147,7 @@ impl ObjectAllocator {
         let allocation_size = round_up::<8>(size.wrapping_add(size_of::<HeapObjectHeader>()));
         <Self as AllocateObjectOnSpace<MAY_CONTAIN_MIXINS>>::allocate_object_on_space(
             this,
-            NormalPageSpace::from(RawHeap::custom_space((*this).raw_heap, space_index)),
+            NormalPageSpace::from_mut(RawHeap::custom_space((*this).raw_heap, space_index)),
             allocation_size,
             gcinfo,
         )
@@ -167,7 +168,7 @@ impl ObjectAllocator {
         let allocation_size = round_up::<8>(size.wrapping_add(size_of::<HeapObjectHeader>()));
         Self::allocate_object_on_space_align_val_t::<MAY_CONTAIN_MIXINS>(
             this,
-            NormalPageSpace::from(RawHeap::custom_space((*this).raw_heap, space_index)),
+            NormalPageSpace::from_mut(RawHeap::custom_space((*this).raw_heap, space_index)),
             allocation_size,
             alignment,
             gcinfo,
@@ -192,7 +193,7 @@ impl ObjectAllocator {
         // against alignof(T).
         let alignment_mask: usize = 2 * ALLOCATION_GRANULARITY - 1;
         let padding_size: usize = 2 * ALLOCATION_GRANULARITY - size_of::<HeapObjectHeader>();
-        let current_lab = NormalPageSpace::linear_allocation_buffer(space);
+        let current_lab = NormalPageSpace::linear_allocation_buffer_mut(space);
         let current_lab_size = (*current_lab).size();
         // Case 1: The LAB fits the request and the LAB start is already properly
         // aligned.
@@ -206,19 +207,23 @@ impl ObjectAllocator {
             lab_allocation_will_succeed = true;
         }
         if !lab_allocation_will_succeed {
-            return Self::out_of_line_allocate(
-                this,
-                space,
-                size,
-                alignment,
-                gcinfo,
-                MayContainMixins::may_contain_mixins(A0),
-            );
+            return Self::out_of_line_allocate(this, space, size, alignment, gcinfo, MayContainMixins::from_raw(A0));
         }
         let object = <Self as AllocateObjectOnSpace<A0>>::allocate_object_on_space(this, space, size, gcinfo);
         object
     }
+}
 
+pub trait AllocateObjectOnSpace<const A0: i32>: Sized {
+    unsafe fn allocate_object_on_space(
+        this: *mut ObjectAllocator,
+        space: *mut NormalPageSpace,
+        size: usize,
+        gcinfo: u16,
+    ) -> *mut rt::c_void;
+}
+
+impl ObjectAllocator {
     /// Returns the initially tried SpaceType to allocate an object of |size| bytes
     /// on. Returns the largest regular object size bucket for large objects.
     #[inline]
@@ -257,18 +262,7 @@ impl ObjectAllocator {
         );
         object
     }
-}
 
-pub trait AllocateObjectOnSpace<const A0: i32>: Sized {
-    unsafe fn allocate_object_on_space(
-        this: *mut ObjectAllocator,
-        space: *mut NormalPageSpace,
-        size: usize,
-        gcinfo: u16,
-    ) -> *mut rt::c_void;
-}
-
-impl ObjectAllocator {
     #[inline]
     pub unsafe fn allocate_object_on_space_no(
         this: *mut Self,
@@ -276,7 +270,7 @@ impl ObjectAllocator {
         size: usize,
         gcinfo: u16,
     ) -> *mut rt::c_void {
-        let current_lab = NormalPageSpace::linear_allocation_buffer(space);
+        let current_lab = NormalPageSpace::linear_allocation_buffer_mut(space);
         if (*current_lab).size() < size {
             return Self::out_of_line_allocate(this, space, size, ALLOCATION_GRANULARITY, gcinfo, MayContainMixins::No);
         }
@@ -293,7 +287,7 @@ impl ObjectAllocator {
         size: usize,
         gcinfo: u16,
     ) -> *mut rt::c_void {
-        let current_lab = NormalPageSpace::linear_allocation_buffer(space);
+        let current_lab = NormalPageSpace::linear_allocation_buffer_mut(space);
         if (*current_lab).size() < size {
             return Self::out_of_line_allocate(
                 this,
@@ -310,7 +304,9 @@ impl ObjectAllocator {
         // Only set the bit for mixins to make sure the concurrent marker may find
         // them.
         ObjectStartBitmap::set_bit::<{ AccessMode::Atomic as u8 }>(
-            NormalPage::object_start_bitmap(NormalPage::from(BasePage::from_payload(header as *mut rt::c_void))),
+            NormalPage::object_start_bitmap(NormalPage::from_mut(BasePage::from_payload_mut(
+                header as *mut rt::c_void,
+            ))),
             header as *const u8,
         );
         atomic_thread_fence(MEMORY_ORDER_RELEASE);
@@ -318,29 +314,8 @@ impl ObjectAllocator {
     }
 }
 
-impl AllocateObjectOnSpace<{ MayContainMixins::No as i32 }> for ObjectAllocator {
-    #[inline(always)]
-    unsafe fn allocate_object_on_space(
-        this: *mut Self,
-        space: *mut NormalPageSpace,
-        size: usize,
-        gcinfo: u16,
-    ) -> *mut rt::c_void {
-        ObjectAllocator::allocate_object_on_space_no(this, space, size, gcinfo)
-    }
-}
-
-impl AllocateObjectOnSpace<{ MayContainMixins::Yes as i32 }> for ObjectAllocator {
-    #[inline(always)]
-    unsafe fn allocate_object_on_space(
-        this: *mut Self,
-        space: *mut NormalPageSpace,
-        size: usize,
-        gcinfo: u16,
-    ) -> *mut rt::c_void {
-        ObjectAllocator::allocate_object_on_space_yes(this, space, size, gcinfo)
-    }
-}
+rt::forward!(ObjectAllocator as AllocateObjectOnSpace<{ MayContainMixins::No as i32 }>: allocate_object_on_space(this: *mut Self, space: *mut NormalPageSpace, size: usize, gcinfo: u16) -> *mut rt::c_void = Self::allocate_object_on_space_no);
+rt::forward!(ObjectAllocator as AllocateObjectOnSpace<{ MayContainMixins::Yes as i32 }>: allocate_object_on_space(this: *mut Self, space: *mut NormalPageSpace, size: usize, gcinfo: u16) -> *mut rt::c_void = Self::allocate_object_on_space_yes);
 
 pub unsafe fn mark_range_as_young(page: *mut BasePage, begin: *mut u8, end: *mut u8) {
     if !HeapBase::generational_gc_supported(BasePage::heap(page)) {
@@ -348,7 +323,7 @@ pub unsafe fn mark_range_as_young(page: *mut BasePage, begin: *mut u8, end: *mut
     }
     // Then, if the page is newly allocated, force the first and last cards to be
     // marked as young.
-    let new_page = begin == BasePage::payload_start(page) && end == BasePage::payload_end(page);
+    let new_page = begin == BasePage::payload_start_mut(page) && end == BasePage::payload_end_mut(page);
     let age_table = &raw mut (*CagedHeapLocalData::get()).age_table;
     AgeTable::set_age_for_range(
         age_table,
@@ -363,11 +338,11 @@ pub unsafe fn mark_range_as_young(page: *mut BasePage, begin: *mut u8, end: *mut
 pub unsafe fn add_to_free_list(space: *mut NormalPageSpace, start: *mut u8, size: usize) {
     // No need for set_memory_inaccessible() as LAB memory is retrieved as free
     // inaccessible memory.
-    FreeList::add(NormalPageSpace::free_list(space), FreeListBlock { address: start as *mut rt::c_void, size });
+    FreeList::add(NormalPageSpace::free_list_mut(space), FreeListBlock { address: start as *mut rt::c_void, size });
     // Concurrent marking may be running while the LAB is set up next to a live
     // object sharing the same cell in the bitmap.
     ObjectStartBitmap::set_bit::<{ AccessMode::Atomic as u8 }>(
-        NormalPage::object_start_bitmap(NormalPage::from(BasePage::from_payload(start as *mut rt::c_void))),
+        NormalPage::object_start_bitmap(NormalPage::from_mut(BasePage::from_payload_mut(start as *mut rt::c_void))),
         start,
     );
 }
@@ -378,7 +353,7 @@ pub unsafe fn replace_linear_allocation_buffer(
     new_buffer: *mut u8,
     new_size: usize,
 ) {
-    let lab = NormalPageSpace::linear_allocation_buffer(space);
+    let lab = NormalPageSpace::linear_allocation_buffer_mut(space);
     if (*lab).size() != 0 {
         add_to_free_list(space, (*lab).start(), (*lab).size());
         StatsCollector::notify_explicit_free(stats_collector, (*lab).size());
@@ -386,7 +361,7 @@ pub unsafe fn replace_linear_allocation_buffer(
     LinearAllocationBuffer::set(lab, new_buffer, new_size);
     if new_size != 0 {
         StatsCollector::notify_allocation(stats_collector, new_size);
-        let page = NormalPage::from(BasePage::from_payload(new_buffer as *mut rt::c_void));
+        let page = NormalPage::from_mut(BasePage::from_payload_mut(new_buffer as *mut rt::c_void));
         // Concurrent marking may be running while the LAB is set up next to a live
         // object sharing the same cell in the bitmap.
         ObjectStartBitmap::clear_bit::<{ AccessMode::Atomic as u8 }>(NormalPage::object_start_bitmap(page), new_buffer);
@@ -403,7 +378,7 @@ pub unsafe fn try_allocate_large_object_impl(
     if !page.is_null() {
         return page;
     }
-    let sweeper = HeapBase::sweeper(RawHeap::heap(BaseSpace::raw_heap(space as *mut BaseSpace)));
+    let sweeper = HeapBase::sweeper_mut(RawHeap::heap(BaseSpace::raw_heap(space as *mut BaseSpace)));
     // Lazily sweep pages of this heap. This is not exhaustive to limit jank on
     // allocation.
     if Sweeper::sweep_for_allocation_if_running(
@@ -454,10 +429,10 @@ pub unsafe fn try_allocate_large_object(
         return std::ptr::null_mut::<rt::c_void>();
     }
     BaseSpace::add_page(space as *mut BaseSpace, page as *mut BasePage);
-    let header = LargePage::object_header(page);
+    let header = LargePage::object_header_mut(page);
     HeapObjectHeader::construct(header, HeapObjectHeader::LARGE_OBJECT_SIZE_IN_HEADER as usize, gcinfo);
     StatsCollector::notify_allocation(stats_collector, size);
-    mark_range_as_young(page as *mut BasePage, LargePage::payload_start(page), LargePage::payload_end(page));
+    mark_range_as_young(page as *mut BasePage, LargePage::payload_start_mut(page), LargePage::payload_end_mut(page));
     HeapObjectHeader::object_start(header) as *mut rt::c_void
 }
 
@@ -502,7 +477,7 @@ impl ObjectAllocator {
             // Objects allocated during pre finalizers should be allocated as black
             // since marking is already done. Atomics are not needed because there is
             // no concurrent marking in the background.
-            HeapObjectHeader::mark_non_atomic(HeapObjectHeader::from_object(*object));
+            HeapObjectHeader::mark_non_atomic(HeapObjectHeader::from_object_mut(*object));
             // Resetting the allocation buffer forces all further allocations in pre
             // finalizers to go through this slow path.
             replace_linear_allocation_buffer(space, (*this).stats_collector, std::ptr::null_mut::<u8>(), 0);
@@ -510,6 +485,7 @@ impl ObjectAllocator {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Raw allocation, does not emit safepoint for conservative GC.
     pub unsafe fn out_of_line_allocate_impl(
         this: *mut Self,
@@ -523,13 +499,13 @@ impl ObjectAllocator {
         check!(!Self::in_disallow_gc_scope(this), c"!in_disallow_gc_scope()");
         // If this allocation is big enough, allocate a large object.
         if size >= LARGE_OBJECT_SIZE_THRESHOLD {
-            let large_space = LargePageSpace::from(RawHeap::space((*this).raw_heap, RegularSpaceType::Large));
+            let large_space = LargePageSpace::from(RawHeap::space_mut((*this).raw_heap, RegularSpaceType::Large));
             // LargePage has a natural alignment that already satisfies
             // `kMaxSupportedAlignment`.
             let mut result =
                 try_allocate_large_object((*this).page_backend, large_space, (*this).stats_collector, size, gcinfo);
             if result.is_null() {
-                ((**((*this).garbage_collector as *const *const GarbageCollectorVtable)).retry_allocate)(
+                GarbageCollector::retry_allocate(
                     (*this).garbage_collector,
                     FunctionRef::<unsafe fn(usize) -> bool>::new::<ObjectAllocatorOutOfLineAllocateImplClosure>(
                         &ObjectAllocatorOutOfLineAllocateImplClosure {
@@ -545,34 +521,30 @@ impl ObjectAllocator {
             if result.is_null() {
                 let last_alloc_status =
                     BoundedPageAllocator::get_last_allocation_status(CagedHeap::page_allocator(CagedHeap::instance()));
-                rt::object!(
-                    basic_string<i8>,
-                    suffix = <basic_string<i8>>::construct_with_s(
+                rt::scoped!(
+                    string,
+                    suffix = string::with_s(
                         BoundedPageAllocator::allocation_status_to_string(last_alloc_status),
                         rt::zeroed!(allocator<i8>)
                     )
                 );
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     FatalOutOfMemoryHandler::call(
                         (*this).oom_handler,
                         {
-                            add_str(t.p(), c"Oilpan: Large allocation. ".as_ptr(), suffix);
+                            add_str_copy(t.p(), c"Oilpan: Large allocation. ".as_ptr(), &raw const suffix);
                             t.live()
                         },
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_220_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_221_VALUE.p() }),
                     )
                 }
             }
             if !result.is_null() && !(*this).allocation_sampler.is_null() {
-                if ((**((*this).allocation_sampler as *const *const AllocationSamplerVtable)).on_allocated)(
-                    (*this).allocation_sampler,
-                    result,
-                    size,
-                ) {
+                if AllocationSampler::on_allocated((*this).allocation_sampler, result, size) {
                     HeapBase::add_sampled_object(
                         RawHeap::heap((*this).raw_heap),
-                        HeapObjectHeader::from_object(result),
+                        HeapObjectHeader::from_object_mut(result),
                     );
                 }
             }
@@ -591,7 +563,7 @@ impl ObjectAllocator {
         }
         let mut success = Self::try_refill_linear_allocation_buffer(this, space, request_size);
         if !success {
-            success = ((**((*this).garbage_collector as *const *const GarbageCollectorVtable)).retry_allocate)(
+            success = GarbageCollector::retry_allocate(
                 (*this).garbage_collector,
                 FunctionRef::<unsafe fn(usize) -> bool>::new::<ObjectAllocatorOutOfLineAllocateImplClosure_2>(
                     &ObjectAllocatorOutOfLineAllocateImplClosure_2 {
@@ -605,22 +577,22 @@ impl ObjectAllocator {
         if !success {
             let last_alloc_status =
                 BoundedPageAllocator::get_last_allocation_status(CagedHeap::page_allocator(CagedHeap::instance()));
-            rt::object!(
-                basic_string<i8>,
-                suffix = <basic_string<i8>>::construct_with_s(
+            rt::scoped!(
+                string,
+                suffix = string::with_s(
                     BoundedPageAllocator::allocation_status_to_string(last_alloc_status),
                     rt::zeroed!(allocator<i8>)
                 )
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 FatalOutOfMemoryHandler::call(
                     (*this).oom_handler,
                     {
-                        add_str(t.p(), c"Oilpan: Normal allocation. ".as_ptr(), suffix);
+                        add_str_copy(t.p(), c"Oilpan: Normal allocation. ".as_ptr(), &raw const suffix);
                         t.live()
                     },
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_30_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_31_VALUE.p() }),
                 )
             }
         }
@@ -642,12 +614,11 @@ impl ObjectAllocator {
         };
         check_2!(result, c"result");
         if !(*this).allocation_sampler.is_null() {
-            if ((**((*this).allocation_sampler as *const *const AllocationSamplerVtable)).on_allocated)(
-                (*this).allocation_sampler,
-                result,
-                size,
-            ) {
-                HeapBase::add_sampled_object(RawHeap::heap((*this).raw_heap), HeapObjectHeader::from_object(result));
+            if AllocationSampler::on_allocated((*this).allocation_sampler, result, size) {
+                HeapBase::add_sampled_object(
+                    RawHeap::heap((*this).raw_heap),
+                    HeapObjectHeader::from_object_mut(result),
+                );
             }
         }
         result
@@ -694,21 +665,11 @@ impl ObjectAllocatorOutOfLineAllocateImplClosure_2 {
     }
 }
 
-impl Call<*const ObjectAllocatorOutOfLineAllocateImplClosure, *mut rt::c_void>
-    for ObjectAllocatorOutOfLineAllocateImplClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> *mut rt::c_void { ObjectAllocatorOutOfLineAllocateImplClosure::call(this) }
-}
-
-impl Call<*const ObjectAllocatorOutOfLineAllocateImplClosure_2, bool>
-    for ObjectAllocatorOutOfLineAllocateImplClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> bool { ObjectAllocatorOutOfLineAllocateImplClosure_2::call(this) }
-}
+rt::forward!(ObjectAllocatorOutOfLineAllocateImplClosure as Call<*const ObjectAllocatorOutOfLineAllocateImplClosure, *mut rt::c_void>: call(this: *const Self) -> *mut rt::c_void = Self::call);
+rt::forward!(ObjectAllocatorOutOfLineAllocateImplClosure_2 as Call<*const ObjectAllocatorOutOfLineAllocateImplClosure_2, bool>: call(this: *const Self) -> bool = Self::call);
 
 impl ObjectAllocator {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn clamp_and_replace_linear_allocation_buffer(
         this: *mut Self,
         space: *mut NormalPageSpace,
@@ -717,9 +678,7 @@ impl ObjectAllocator {
         requested_size: usize,
     ) {
         if !(*this).allocation_sampler.is_null() {
-            let sample_interval = round_up::<8>(((**((*this).allocation_sampler
-                as *const *const AllocationSamplerVtable))
-                .get_sample_interval)((*this).allocation_sampler));
+            let sample_interval = round_up::<8>(AllocationSampler::dyn_get_sample_interval((*this).allocation_sampler));
             let target_size = sample_interval.max(requested_size);
             if sample_interval > 0 && size > target_size {
                 // Use only the first `target_size` bytes as the LAB payload and return
@@ -745,7 +704,7 @@ impl ObjectAllocator {
         Self::clamp_and_replace_linear_allocation_buffer(
             this,
             space,
-            NormalPage::payload_start(new_page),
+            NormalPage::payload_start_mut(new_page),
             NormalPage::payload_size(),
             size,
         );
@@ -761,7 +720,7 @@ impl ObjectAllocator {
         if Self::try_refill_linear_allocation_buffer_from_free_list(this, space, size) {
             return true;
         }
-        let sweeper = HeapBase::sweeper(RawHeap::heap((*this).raw_heap));
+        let sweeper = HeapBase::sweeper_mut(RawHeap::heap((*this).raw_heap));
         // Lazily sweep pages of this heap. This is not exhaustive to limit jank on
         // allocation. Allocation from the free list may still fail as actual  buckets
         // are not exhaustively searched for a suitable block. Instead, buckets are
@@ -814,12 +773,12 @@ impl ObjectAllocator {
         space: *mut NormalPageSpace,
         size: usize,
     ) -> bool {
-        let entry = FreeList::allocate(NormalPageSpace::free_list(space), size);
+        let entry = FreeList::allocate(NormalPageSpace::free_list_mut(space), size);
         if entry.address.is_null() {
             return false;
         }
         // Assume discarded memory on that page is now zero.
-        let page = NormalPage::from(BasePage::from_payload(entry.address));
+        let page = NormalPage::from_mut(BasePage::from_payload_mut(entry.address));
         if BasePage::discarded_memory(page as *const BasePage) != 0 {
             StatsCollector::decrement_discarded_memory(
                 (*this).stats_collector,
@@ -860,19 +819,8 @@ impl ResetLinearAllocationBuffersResetter {
     }
 }
 
-impl VisitLargePageSpace for ResetLinearAllocationBuffersResetter {
-    #[inline(always)]
-    unsafe fn visit_large_page_space(this: *mut Self, p1: *mut LargePageSpace) -> bool {
-        ResetLinearAllocationBuffersResetter::visit_large_page_space(this, p1)
-    }
-}
-
-impl VisitNormalPageSpace for ResetLinearAllocationBuffersResetter {
-    #[inline(always)]
-    unsafe fn visit_normal_page_space(this: *mut Self, space: *mut NormalPageSpace) -> bool {
-        ResetLinearAllocationBuffersResetter::visit_normal_page_space(this, space)
-    }
-}
+rt::forward!(ResetLinearAllocationBuffersResetter as VisitLargePageSpace: visit_large_page_space(this: *mut Self, p1: *mut LargePageSpace) -> bool = Self::visit_large_page_space);
+rt::forward!(ResetLinearAllocationBuffersResetter as VisitNormalPageSpace: visit_normal_page_space(this: *mut Self, space: *mut NormalPageSpace) -> bool = Self::visit_normal_page_space);
 
 impl ObjectAllocator {
     pub unsafe fn mark_all_pages_as_young(this: *mut Self) {
@@ -890,40 +838,35 @@ pub struct YoungMarker {
 impl YoungMarker {
     #[inline]
     pub unsafe fn visit_normal_page(this: *mut Self, page: *mut NormalPage) -> bool {
-        mark_range_as_young(page as *mut BasePage, NormalPage::payload_start(page), NormalPage::payload_end(page));
+        mark_range_as_young(
+            page as *mut BasePage,
+            NormalPage::payload_start_mut(page),
+            NormalPage::payload_end_mut(page),
+        );
         true
     }
 
     #[inline]
     pub unsafe fn visit_large_page(this: *mut Self, page: *mut LargePage) -> bool {
-        mark_range_as_young(page as *mut BasePage, LargePage::payload_start(page), LargePage::payload_end(page));
+        mark_range_as_young(
+            page as *mut BasePage,
+            LargePage::payload_start_mut(page),
+            LargePage::payload_end_mut(page),
+        );
         true
     }
 }
 
-impl VisitNormalPage for YoungMarker {
-    #[inline(always)]
-    unsafe fn visit_normal_page(this: *mut Self, page: *mut NormalPage) -> bool {
-        YoungMarker::visit_normal_page(this, page)
-    }
-}
-
-impl VisitLargePage for YoungMarker {
-    #[inline(always)]
-    unsafe fn visit_large_page(this: *mut Self, page: *mut LargePage) -> bool {
-        YoungMarker::visit_large_page(this, page)
-    }
-}
+rt::forward!(YoungMarker as VisitNormalPage: visit_normal_page(this: *mut Self, page: *mut NormalPage) -> bool = Self::visit_normal_page);
+rt::forward!(YoungMarker as VisitLargePage: visit_large_page(this: *mut Self, page: *mut LargePage) -> bool = Self::visit_large_page);
 
 impl ObjectAllocator {
     pub unsafe fn in_disallow_gc_scope(this: *const Self) -> bool {
-        let object = RawHeap::heap((*this).raw_heap) as *const HeapBase;
-        HeapBase::is_gc_forbidden(object)
+        HeapBase::is_gc_forbidden(RawHeap::heap((*this).raw_heap))
     }
 
     pub unsafe fn update_allocation_timeout(this: *mut Self) {
-        (*this).allocation_timeout = ((**((*this).garbage_collector as *const *const GarbageCollectorVtable))
-            .update_allocation_timeout)((*this).garbage_collector);
+        (*this).allocation_timeout = GarbageCollector::update_allocation_timeout((*this).garbage_collector);
     }
 
     pub unsafe fn trigger_gc_on_allocation_timeout_if_needed(this: *mut Self) {
@@ -933,7 +876,7 @@ impl ObjectAllocator {
         let p = optional::<i32>::deref_mut(&raw mut (*this).allocation_timeout);
         *p = (*p).wrapping_sub(1);
         if *p == 0 {
-            ((**((*this).garbage_collector as *const *const GarbageCollectorVtable)).collect_garbage)(
+            GarbageCollector::collect_garbage(
                 (*this).garbage_collector,
                 GCConfig {
                     collection_type: CollectionType::Major,
@@ -944,8 +887,13 @@ impl ObjectAllocator {
                     is_forced_gc: IsForcedGC::NotForced,
                 },
             );
-            (*this).allocation_timeout = ((**((*this).garbage_collector as *const *const GarbageCollectorVtable))
-                .update_allocation_timeout)((*this).garbage_collector);
+            (*this).allocation_timeout = GarbageCollector::update_allocation_timeout((*this).garbage_collector);
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/object_allocator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -4,7 +4,7 @@
 //
 // From src/diagnostics/gdb-jit.h
 
-use crate::lib::string::{add_move_move, add_move_str, add_str, basic_string};
+use crate::lib::string::{add, add_str_copy, add_str_string, string};
 use crate::third_party::libc__::src::src::string::to_string;
 
 #[repr(C)]
@@ -16,19 +16,19 @@ pub struct MaglevVariableInfo {
 }
 
 #[inline]
-pub unsafe fn get_maglev_graph_filename(ret: *mut basic_string<i8>, func_name: *const basic_string<i8>, opt_id: i32) {
+pub unsafe fn get_maglev_graph_filename(ret: *mut string, func_name: *const string, opt_id: i32) {
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_4, basic_string<i8>);
-        add_move_move(
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_4, string);
+        add(
             t_4.p(),
             {
-                add_move_str(
+                add_str_string(
                     t_2.p(),
                     {
-                        add_str(t.p(), c"maglev-".as_ptr(), func_name);
+                        add_str_copy(t.p(), c"maglev-".as_ptr(), func_name);
                         t.live()
                     },
                     c"-".as_ptr(),
@@ -40,6 +40,6 @@ pub unsafe fn get_maglev_graph_filename(ret: *mut basic_string<i8>, func_name: *
                 t_3.live()
             },
         );
-        add_move_str(ret, t_4.live(), c".mgl".as_ptr());
+        add_str_string(ret, t_4.live(), c".mgl".as_ptr());
     }
 }

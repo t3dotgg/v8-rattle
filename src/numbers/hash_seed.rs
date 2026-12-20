@@ -83,11 +83,11 @@ impl HashSeed {
     /// together with derived secrets into the isolate's hash_seed in
     /// its read-only roots.
     pub unsafe fn initialize_roots(isolate: *mut Isolate) {
-        let seed: usize = if (*V8_FLAGS.p()).hash_seed.to_usize() == 0 {
+        let seed: usize = if V8_FLAGS.hash_seed.to_usize() == 0 {
             let rnd = RandomNumberGenerator::next_int64(Isolate::random_number_generator(isolate));
             rnd as usize
         } else {
-            (*V8_FLAGS.p()).hash_seed.to_usize()
+            V8_FLAGS.hash_seed.to_usize()
         };
         // Write the seed and derived secrets into the read-only roots
         // HashSeedWrapper.

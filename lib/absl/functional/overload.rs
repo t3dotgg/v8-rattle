@@ -89,7 +89,7 @@ pub type OverloadReportStatsAsCrashKeysClosure = Overload<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Overload_2<T0, T1> {
+pub struct Overload255<T0, T1> {
     pub base_closure: T0,
     pub base_closure_: T1,
 }
@@ -108,33 +108,26 @@ pub struct OverloadSerializeJSPrimitiveWrapperClosure<T0, T1, T2, T3, T4, T5, T6
 pub type OverloadSerializeJSPrimitiveWrapperClosure_2 = OverloadSerializeJSPrimitiveWrapperClosure<
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<u8>,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure<u8>,
-    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<u8>,
-    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<u8>,
-    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<u8>,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<u8>,
+    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<u8>,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<u8>,
+    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<u8>,
+    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<u8>,
 >;
 
 pub type OverloadSerializeJSPrimitiveWrapperClosure_3 = OverloadSerializeJSPrimitiveWrapperClosure<
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<u16>,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure<u16>,
-    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<u16>,
-    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<u16>,
-    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<u16>,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<u16>,
+    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<u16>,
     FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<u16>,
+    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<u16>,
+    FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<u16>,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OverloadIsFastKeyClosure {
-    pub base_closure: IsFastKeyClosure_2,
-    pub base_closure_: IsFastKeyClosure_3,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Overload_4<T0, T1, T2, T3, T4> {
+pub struct Overload5<T0, T1, T2, T3, T4> {
     pub base_closure: T0,
     pub base_closure_: T1,
     pub base_closure__: T2,
@@ -142,12 +135,12 @@ pub struct Overload_4<T0, T1, T2, T3, T4> {
     pub _of: std::marker::PhantomData<T4>,
 }
 
-pub type OverloadTryGetFlatContentFromDirectStringClosure = Overload_4<
-    StringTryGetFlatContentFromDirectStringClosure_2,
+pub type OverloadTryGetFlatContentFromDirectStringClosure = Overload5<
+    StringTryGetFlatContentFromDirectStringClosure,
     StringTryGetFlatContentFromDirectStringClosure_3,
     StringTryGetFlatContentFromDirectStringClosure_4,
     StringTryGetFlatContentFromDirectStringClosure_5,
-    StringTryGetFlatContentFromDirectStringClosure,
+    StringTryGetFlatContentFromDirectStringClosure_2,
 >;
 
 pub type OverloadVisitFlatClosure_3 = Overload<
@@ -155,9 +148,9 @@ pub type OverloadVisitFlatClosure_3 = Overload<
     StringVisitFlatClosure_2<StringComparatorState>,
     StringVisitFlatClosure_3<StringComparatorState>,
     StringVisitFlatClosure_4<StringComparatorState>,
+    StringVisitFlatClosure_5<StringComparatorState>,
     StringVisitFlatClosure_6<StringComparatorState>,
     StringVisitFlatClosure_7<StringComparatorState>,
-    StringVisitFlatClosure_5<StringComparatorState>,
 >;
 
 pub type OverloadVisitFlatClosure = Overload<
@@ -165,9 +158,9 @@ pub type OverloadVisitFlatClosure = Overload<
     StringVisitFlatClosure_2<ContainsOnlyOneByteHelper, *mut u32>,
     StringVisitFlatClosure_3<ContainsOnlyOneByteHelper, *mut u32>,
     StringVisitFlatClosure_4<ContainsOnlyOneByteHelper, *mut u32>,
+    StringVisitFlatClosure_5<ContainsOnlyOneByteHelper>,
     StringVisitFlatClosure_6<ContainsOnlyOneByteHelper>,
     StringVisitFlatClosure_7<ContainsOnlyOneByteHelper>,
-    StringVisitFlatClosure_5<ContainsOnlyOneByteHelper>,
 >;
 
 pub type OverloadVisitFlatClosure_2 = Overload<
@@ -175,14 +168,14 @@ pub type OverloadVisitFlatClosure_2 = Overload<
     StringVisitFlatClosure_2<StringCharacterStream>,
     StringVisitFlatClosure_3<StringCharacterStream>,
     StringVisitFlatClosure_4<StringCharacterStream>,
+    StringVisitFlatClosure_5<StringCharacterStream>,
     StringVisitFlatClosure_6<StringCharacterStream>,
     StringVisitFlatClosure_7<StringCharacterStream>,
-    StringVisitFlatClosure_5<StringCharacterStream>,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Overload_3<T0, T1, T2, T3, T4, T5, T6> {
+pub struct Overload_2<T0, T1, T2, T3, T4, T5, T6> {
     pub base_closure: T0,
     pub base_closure_: T1,
     pub base_closure__: T2,
@@ -192,7 +185,7 @@ pub struct Overload_3<T0, T1, T2, T3, T4, T5, T6> {
     pub base_closure______: T6,
 }
 
-pub type OverloadIsEqualToImplClosure_6 = Overload_3<
+pub type OverloadIsEqualToImplClosure_6 = Overload_2<
     StringIsEqualToImplClosure<{ EqualityType::NoLengthCheck as i32 }, i8>,
     StringIsEqualToImplClosure_2<{ EqualityType::NoLengthCheck as i32 }, i8>,
     StringIsEqualToImplClosure_3<{ EqualityType::NoLengthCheck as i32 }, i8>,
@@ -202,7 +195,7 @@ pub type OverloadIsEqualToImplClosure_6 = Overload_3<
     StringIsEqualToImplClosure_7<{ EqualityType::NoLengthCheck as i32 }, i8>,
 >;
 
-pub type OverloadIsEqualToImplClosure = Overload_3<
+pub type OverloadIsEqualToImplClosure = Overload_2<
     StringIsEqualToImplClosure<{ EqualityType::NoLengthCheck as i32 }, u16>,
     StringIsEqualToImplClosure_2<{ EqualityType::NoLengthCheck as i32 }, u16>,
     StringIsEqualToImplClosure_3<{ EqualityType::NoLengthCheck as i32 }, u16>,
@@ -212,7 +205,7 @@ pub type OverloadIsEqualToImplClosure = Overload_3<
     StringIsEqualToImplClosure_7<{ EqualityType::NoLengthCheck as i32 }, u16>,
 >;
 
-pub type OverloadIsEqualToImplClosure_3 = Overload_3<
+pub type OverloadIsEqualToImplClosure_3 = Overload_2<
     StringIsEqualToImplClosure<{ EqualityType::WholeString as i32 }, u16>,
     StringIsEqualToImplClosure_2<{ EqualityType::WholeString as i32 }, u16>,
     StringIsEqualToImplClosure_3<{ EqualityType::WholeString as i32 }, u16>,
@@ -222,7 +215,7 @@ pub type OverloadIsEqualToImplClosure_3 = Overload_3<
     StringIsEqualToImplClosure_7<{ EqualityType::WholeString as i32 }, u16>,
 >;
 
-pub type OverloadIsEqualToImplClosure_4 = Overload_3<
+pub type OverloadIsEqualToImplClosure_4 = Overload_2<
     StringIsEqualToImplClosure<{ EqualityType::WholeString as i32 }, i8>,
     StringIsEqualToImplClosure_2<{ EqualityType::WholeString as i32 }, i8>,
     StringIsEqualToImplClosure_3<{ EqualityType::WholeString as i32 }, i8>,
@@ -232,7 +225,7 @@ pub type OverloadIsEqualToImplClosure_4 = Overload_3<
     StringIsEqualToImplClosure_7<{ EqualityType::WholeString as i32 }, i8>,
 >;
 
-pub type OverloadIsEqualToImplClosure_2 = Overload_3<
+pub type OverloadIsEqualToImplClosure_2 = Overload_2<
     StringIsEqualToImplClosure<{ EqualityType::Prefix as i32 }, i8>,
     StringIsEqualToImplClosure_2<{ EqualityType::Prefix as i32 }, i8>,
     StringIsEqualToImplClosure_3<{ EqualityType::Prefix as i32 }, i8>,
@@ -242,7 +235,7 @@ pub type OverloadIsEqualToImplClosure_2 = Overload_3<
     StringIsEqualToImplClosure_7<{ EqualityType::Prefix as i32 }, i8>,
 >;
 
-pub type OverloadIsEqualToImplClosure_7 = Overload_3<
+pub type OverloadIsEqualToImplClosure_7 = Overload_2<
     StringIsEqualToImplClosure<{ EqualityType::WholeString as i32 }, u8>,
     StringIsEqualToImplClosure_2<{ EqualityType::WholeString as i32 }, u8>,
     StringIsEqualToImplClosure_3<{ EqualityType::WholeString as i32 }, u8>,
@@ -252,7 +245,7 @@ pub type OverloadIsEqualToImplClosure_7 = Overload_3<
     StringIsEqualToImplClosure_7<{ EqualityType::WholeString as i32 }, u8>,
 >;
 
-pub type OverloadIsEqualToImplClosure_5 = Overload_3<
+pub type OverloadIsEqualToImplClosure_5 = Overload_2<
     StringIsEqualToImplClosure<{ EqualityType::NoLengthCheck as i32 }, u8>,
     StringIsEqualToImplClosure_2<{ EqualityType::NoLengthCheck as i32 }, u8>,
     StringIsEqualToImplClosure_3<{ EqualityType::NoLengthCheck as i32 }, u8>,
@@ -262,15 +255,15 @@ pub type OverloadIsEqualToImplClosure_5 = Overload_3<
     StringIsEqualToImplClosure_7<{ EqualityType::NoLengthCheck as i32 }, u8>,
 >;
 
-pub type OverloadAddressOfCharacterAtClosure = Overload_4<
-    StringAddressOfCharacterAtClosure_2,
+pub type OverloadAddressOfCharacterAtClosure = Overload5<
+    StringAddressOfCharacterAtClosure,
     StringAddressOfCharacterAtClosure_3,
     StringAddressOfCharacterAtClosure_4,
     StringAddressOfCharacterAtClosure_5,
-    StringAddressOfCharacterAtClosure,
+    StringAddressOfCharacterAtClosure_2,
 >;
 
-pub type OverloadWriteToFlatClosure = Overload_3<
+pub type OverloadWriteToFlatClosure = Overload_2<
     StringWriteToFlatClosure_2<u8>,
     StringWriteToFlatClosure_3<u8>,
     StringWriteToFlatClosure_4<u8>,
@@ -280,7 +273,7 @@ pub type OverloadWriteToFlatClosure = Overload_3<
     StringWriteToFlatClosure_7<u8>,
 >;
 
-pub type OverloadWriteToFlatClosure_2 = Overload_3<
+pub type OverloadWriteToFlatClosure_2 = Overload_2<
     StringWriteToFlatClosure_2<u16>,
     StringWriteToFlatClosure_3<u16>,
     StringWriteToFlatClosure_4<u16>,
@@ -292,22 +285,22 @@ pub type OverloadWriteToFlatClosure_2 = Overload_3<
 
 pub type OverloadWriteNonConsToFlat2Closure = Overload<
     WriteNonConsToFlat2Closure<u8>,
+    WriteNonConsToFlat2Closure_2<u8>,
     WriteNonConsToFlat2Closure_3<u8>,
     WriteNonConsToFlat2Closure_4<u8>,
     WriteNonConsToFlat2Closure_5<u8>,
     WriteNonConsToFlat2Closure_6<u8>,
     WriteNonConsToFlat2Closure_7<u8>,
-    WriteNonConsToFlat2Closure_2<u8>,
 >;
 
 pub type OverloadWriteNonConsToFlat2Closure_2 = Overload<
     WriteNonConsToFlat2Closure<u16>,
+    WriteNonConsToFlat2Closure_2<u16>,
     WriteNonConsToFlat2Closure_3<u16>,
     WriteNonConsToFlat2Closure_4<u16>,
     WriteNonConsToFlat2Closure_5<u16>,
     WriteNonConsToFlat2Closure_6<u16>,
     WriteNonConsToFlat2Closure_7<u16>,
-    WriteNonConsToFlat2Closure_2<u16>,
 >;
 
 impl OverloadReportStatsAsCrashKeysClosure {
@@ -319,7 +312,6 @@ impl OverloadReportStatsAsCrashKeysClosure {
     /// This works automatically in C++20 because we have support for parenthesized
     /// aggregate initialization. Before then we must provide a constructor that
     /// makes this work.
-    ///
     #[inline]
     pub unsafe fn new(
         ts: HeapReportStatsAsCrashKeysClosure,
@@ -342,7 +334,7 @@ impl OverloadReportStatsAsCrashKeysClosure {
     }
 }
 
-impl<T0: Copy, T1: Copy> Overload_2<T0, T1> {
+impl<T0: Copy, T1: Copy> Overload255<T0, T1> {
     #[inline]
     pub unsafe fn new(ts: T0, ts_2: T1) -> Self { Self { base_closure: ts, base_closure_: ts_2 } }
 }
@@ -351,22 +343,22 @@ impl<T: Copy>
     OverloadSerializeJSPrimitiveWrapperClosure<
         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<T>,
         FastJsonStringifierSerializeJSPrimitiveWrapperClosure<T>,
-        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<T>,
-        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<T>,
-        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<T>,
         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<T>,
+        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<T>,
         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<T>,
+        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<T>,
+        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<T>,
     >
 {
     #[inline]
     pub unsafe fn new(
         ts: FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<T>,
         ts_2: FastJsonStringifierSerializeJSPrimitiveWrapperClosure<T>,
-        ts_3: FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<T>,
+        ts_3: FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<T>,
         ts_4: FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<T>,
-        ts_5: FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<T>,
-        ts_6: FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<T>,
-        ts_7: FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<T>,
+        ts_5: FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<T>,
+        ts_6: FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<T>,
+        ts_7: FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<T>,
     ) -> Self {
         Self {
             base_closure: ts,
@@ -379,14 +371,18 @@ impl<T: Copy>
     }
 }
 
-impl OverloadIsFastKeyClosure {
+impl Overload255<IsFastKeyClosure, IsFastKeyClosure_3> {
     #[inline]
-    pub unsafe fn new(ts: IsFastKeyClosure_2, ts_2: IsFastKeyClosure_3, ts_3: IsFastKeyClosure) -> Self {
+    pub unsafe fn new_is_fast_key_closure(
+        ts: IsFastKeyClosure,
+        ts_2: IsFastKeyClosure_3,
+        ts_3: IsFastKeyClosure_2,
+    ) -> Self {
         Self { base_closure: ts, base_closure_: ts_2 }
     }
 }
 
-impl<T0: Copy, T1: Copy, T2: Copy, T3: Copy, T4: Copy> Overload_4<T0, T1, T2, T3, T4> {
+impl<T0: Copy, T1: Copy, T2: Copy, T3: Copy, T4: Copy> Overload5<T0, T1, T2, T3, T4> {
     #[inline]
     pub unsafe fn new(ts: T0, ts_2: T1, ts_3: T2, ts_4: T3, ts_5: T4) -> Self {
         Self {
@@ -403,7 +399,7 @@ impl<T0: Copy, T1: Copy, T2: Copy, T3: Copy, T4: Copy, T5: Copy, T6: Copy> Overl
     #[inline]
     pub unsafe fn construct(this: *mut Self, ts: T0, ts_2: T1, ts_3: T2, ts_4: T3, ts_5: T4, ts_6: T5, ts_7: T6) {
         *(this as *mut T0) = ts;
-        (*this).base_closure_ = ts_2;
+        *rt::base_after::<T0, _, T1>(this) = ts_2;
         (*this).base_closure__ = ts_3;
         (*this).base_closure___ = ts_4;
         (*this).base_closure____ = ts_5;
@@ -411,11 +407,11 @@ impl<T0: Copy, T1: Copy, T2: Copy, T3: Copy, T4: Copy, T5: Copy, T6: Copy> Overl
     }
 }
 
-impl<T0: Copy, T1: Copy, T2: Copy, T3: Copy, T4: Copy, T5: Copy, T6: Copy> Overload_3<T0, T1, T2, T3, T4, T5, T6> {
+impl<T0: Copy, T1: Copy, T2: Copy, T3: Copy, T4: Copy, T5: Copy, T6: Copy> Overload_2<T0, T1, T2, T3, T4, T5, T6> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, ts: T0, ts_2: T1, ts_3: T2, ts_4: T3, ts_5: T4, ts_6: T5, ts_7: T6) {
         *(this as *mut T0) = ts;
-        (*this).base_closure_ = ts_2;
+        *rt::base_after::<T0, _, T1>(this) = ts_2;
         (*this).base_closure__ = ts_3;
         (*this).base_closure___ = ts_4;
         (*this).base_closure____ = ts_5;

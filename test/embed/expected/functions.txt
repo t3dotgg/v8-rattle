@@ -1,0 +1,105 @@
+== v8-template.h, v8-function-callback.h
+p = new Point(3, 4); [p.x, p.y, p.length2(), p.kind, p instanceof Shape, p instanceof Point, Point.length, Point.name, Point.constant, String(p)].join(' '): 3 4 25 shape true true 2 Point 12 [object Object]
+p.x = 6; p.y = 8; class Sub extends Point { twice() { return this.length2() * 2; } }; s = new Sub(1, 2); [p.length2(), s.twice(), p.each === Array.prototype.forEach].join(' '): 100 10 true
+Point(1): throws TypeError: Point needs new
+Point.prototype.length2.call({}): throws TypeError: Illegal invocation
+1 1 0, fields 2, 1 0, leaf 1
+1 Point
+[callable(1, 2), typeof callable, callable == null].join(' '): 2 undefined true
+immutable 1, code like 1, 1
+{"first":1} {"first":3,"second":4}
+== v8-callbacks.h: interceptors
+t.in + t.out: inundefined
+   get in; get out; 
+t.ix = 1; t.ox = 2; t.ox: 2
+   set ix=1; set ox=2; query ox; query ox; get ox; 
+'use strict'; t.iy = 1: 1
+   set iy=1!!; 
+'in' in t: true
+   query in; 
+'on' in t: false
+   query on; 
+delete t.in: false
+   delete in; 
+delete t.ox: true
+   delete ox; 
+Object.keys(t): 0,5,i1,i2
+   query 0; query 5; query i1; query i2; 
+t[3] + ',' + t[30]: 9,undefined
+   get 3; get 30; 
+t[4] = 5: 5
+   set 4=5; 
+t[40] = 5; t[40]: 5
+   set 40=5; query 40; query 40; get 40; 
+4 in t: true
+   query 4; 
+delete t[4]: true
+   delete 4; 
+Object.defineProperty(t, 'ov', {value: 7, enumerable: true}).ov: 7
+   query ov; define ov:7!; set ov=7!!; get ov; 
+Object.defineProperty(t, 50, {get() { return 8 }, enumerable: false})[50]: 8
+   query 50; define 50 enumerable!; get 50; 
+JSON.stringify(Object.getOwnPropertyDescriptor(t, 'in')): {"value":"in","writable":false,"enumerable":true,"configurable":true}
+   query in; get in; 
+JSON.stringify(Object.getOwnPropertyDescriptor(d, 'on')): undefined
+   describe on; 
+t[Symbol.iterator]: undefined
+   
+m.inside + m.ink: 1ink
+   get ink; 
+for (var all = [], k in t) all.push(k); all: throws SyntaxError: Invalid left-hand side in for-in loop: Must have a single binding.
+   
+function loop(o) { var s = 0; for (var i = 0; i < 2000; i++) s += o[i % 9]; return s; } loop(t): 45289
+   asked 14000
+1 0
+== v8-function.h, v8-function-callback.h: results
+Array.from({length: 14}, (_, i) => String(give.call('me', i, 'again'))).join(): true,1.25,-3,4000000000,1099511627776,null,undefined,,false,me,again,the data,17592186044415,undefined
+give method | method | place.js 0 44 original | 1
+k,1,2, 1, id 1
+1 function(a, b) { return [this.k, a, b].join() }, -1
+== v8-fast-api-calls.h
+11 arguments, returns 8, 7
+fast.ints(i, 4000000000, i > 1): 4000000001.5,4000000002.5,4000000003.5,4000000004.5, fast 2 slow 2
+fast.floats(0.5, 1, 2, 3, 4, 5, 6, 7, 8.25, i): 37.75,38.75,39.75,40.75, fast 2 slow 2
+fast.longs(i, 7): 8,9,10,11, fast 2 slow 2
+fast.string('a' + 'bc', i): 4,5,6,7, fast 2 slow 2
+fast.value({n: i}): 0.5,0.5,103,104, fast 2 slow 2
+fast.nothing(): 0,0,,, fast 2 slow 2
+fast.two(i, 2.5): 3.5,4.5,false,false, fast 2 slow 2
+fast.ints('no', i, 1): 4,5,6,7, fast 0 slow 4
+== v8-exception.h, v8-message.h, v8-debug.h
+RangeError: message (because) ReferenceError: message (because) SyntaxError: message (because) TypeError: message (because) CompileError: message (because) LinkError: message (because) RuntimeError: message (because) SuspendError: message (because) Error: message (because) 
+1 1 1 0, thrower.js: Uncaught RangeError: deep, line 12 9-10 25-26, RangeError: deep, '  if (a) throw new RangeError('deep');', level 8, opaque 0 shared 1
+RangeError: deep
+    at f (thrower.js:12:16)
+    at f (thrower.js:13:10)
+    at thrower.js:15:2
+  f thrower.js 12:16 eval 0 new 0 wasm 0 user 1 map http://map
+  f thrower.js 13:10 eval 0 new 0 wasm 0 user 1 map http://map
+  (empty) thrower.js 15:2 eval 0 new 0 wasm 0 user 1 map http://map
+Uncaught RangeError: deep 3
+rethrown 1 RangeError: deep
+reset 0
+verbose 1, 1 1
+heard: Uncaught loud @3 with data; Uncaught SyntaxError: Unexpected identifier 'error' @1 with data; 
+captured 1, 2 frames, first named, script test.js
+(function named() { capture(marked); })(): throws Error: from a callback
+marked.stack: Error
+    at named (test.js:1:21)
+    at test.js:1:40
+(() => new Error('x').stack)(): prepared 2
+== termination
+1 1 1 0
+1 + 1: 2
+for (let i = 0; i < 1e6; i++); 'after': after
+interrupted 1
+== v8-extension.h
+asks for greet
+hello you!
+== access checks
+no access of kind 2
+other.x: throws Error: no access
+other.x: undefined
+no access of kind 2
+other.x = 1: throws Error: no access
+exit 0

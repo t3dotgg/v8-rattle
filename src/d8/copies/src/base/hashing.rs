@@ -4,31 +4,27 @@
 //
 // From src/base/hashing.h
 
-use crate::lib::iterator::begin_ref_u8;
+use crate::lib::iterator::begin_mut_u8;
 use crate::lib::span::span;
 use crate::src::base::hashing::Hasher;
 use crate::src::base::vector::Vector;
-use crate::src::d8::copies::lib::iterator::{begin, end_u8_span, end_u8_span_2, end_u8_vector};
+use crate::src::d8::copies::lib::iterator::{begin, end_span, end_span_2, end_vector};
 
 impl Hasher {
     /// Hash a collection of values and combine the hashes into this hasher's hash.
     #[inline]
-    pub unsafe fn add_range_u8_span(this: *mut Self, collection: span<u8, *const u8>) -> *mut Self {
-        Self::add_range_with_last_str___wrap_iter(this, begin_ref_u8::<*const u8>(collection), end_u8_span(collection))
+    pub unsafe fn add_range_span(this: *mut Self, collection: span<u8, *const u8>) -> *mut Self {
+        Self::add_range_with_last_str_wrap_iter(this, begin_mut_u8::<*const u8>(collection), end_span(collection))
     }
 
     #[inline]
-    pub unsafe fn add_range_u8_span_2(this: *mut Self, collection: span<u8>) -> *mut Self {
-        Self::add_range_with_last_u8_ptr___wrap_iter(
-            this,
-            begin_ref_u8::<*mut u8>(collection),
-            end_u8_span_2(collection),
-        )
+    pub unsafe fn add_range_span_2(this: *mut Self, collection: span<u8>) -> *mut Self {
+        Self::add_range_with_last_u8_wrap_iter(this, begin_mut_u8::<*mut u8>(collection), end_span_2(collection))
     }
 
     #[inline]
-    pub unsafe fn add_range_u8_vector_2(this: *mut Self, collection: Vector<u8>) -> *mut Self {
-        Self::add_range_with_last_u8_ptr(this, begin(collection), end_u8_vector(collection))
+    pub unsafe fn add_range_vector_2(this: *mut Self, collection: Vector<u8>) -> *mut Self {
+        Self::add_range_with_last_u8(this, begin(collection), end_vector(collection))
     }
 
     /// Hash multiple values and combine their hashes.

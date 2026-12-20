@@ -6,10 +6,9 @@
 
 use crate::src::base::logging::check;
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
-use crate::src::objects::casting::cast;
+use crate::src::objects::casting::{New, cast};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::TaggedHeapObject;
-use crate::src::objects::tagged_impl::New;
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -21,16 +20,16 @@ pub enum AllocationOrigin {
 }
 
 impl AllocationOrigin {
-    pub const FirstAllocationOrigin: Self = Self::GeneratedCode;
+    pub const FIRST_ALLOCATION_ORIGIN: Self = Self::GeneratedCode;
 
-    pub const LastAllocationOrigin: Self = Self::GC;
+    pub const LAST_ALLOCATION_ORIGIN: Self = Self::GC;
 }
 
 impl AllocationOrigin {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn allocation_origin(number: i32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::GeneratedCode as i32 || number > Self::NumberOfAllocationOrigins as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

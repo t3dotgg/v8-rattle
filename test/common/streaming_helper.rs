@@ -5,6 +5,7 @@
 // From test/common/streaming-helper.h
 
 use crate::include::v8_script::ExternalSourceStream;
+use crate::lib::memory::Delete;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -15,13 +16,20 @@ pub struct TestSourceStream {
 }
 
 impl TestSourceStream {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TestSourceStreamVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ExternalSourceStream::destroy(this as *mut ExternalSourceStream); }
+}
 
+rt::forward!(TestSourceStream as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl TestSourceStream {
     #[inline]
     pub unsafe fn new(chunks: *mut *const i8) -> Self {
         let mut this = Self { base: ExternalSourceStream::new(), chunks, index: 0 };
-        this.base.base.vptr = &raw const TEST_SOURCE_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(TEST_SOURCE_STREAM_VTABLE);
         this
     }
 
@@ -34,7 +42,7 @@ impl TestSourceStream {
         // Copy the data, since the caller takes ownership of it.
         let len: usize = rt::strlen(*(*this).chunks.offset((*this).index as isize));
         // We don't need to zero-terminate since we return the length.
-        let copy = rt::operator_new(rt::array_size::<u8>(len, 0)) as *mut u8;
+        let copy = rt::operator_new_array(rt::array_size::<u8>(len, 0)) as *mut u8;
         rt::memcpy(copy as *mut rt::c_void, *(*this).chunks.offset((*this).index as isize) as *const rt::c_void, len);
         *src = copy;
         (*this).index = (*this).index.wrapping_add(1);
@@ -51,7 +59,7 @@ impl TestSourceStream {
             total_len = total_len.wrapping_add(rt::strlen(*chunks.add(i)));
             i = i.wrapping_add(1);
         }
-        let full_string = rt::operator_new(rt::array_size::<i8>(total_len.wrapping_add(1), 0)) as *mut i8;
+        let full_string = rt::operator_new_array(rt::array_size::<i8>(total_len.wrapping_add(1), 0)) as *mut i8;
         let mut offset: usize = 0;
         let mut i: usize = 0;
         while !(*chunks.add(i)).is_null() {

@@ -12,3 +12,9 @@ pub unsafe fn d_check_impl(message: *const i8, loc: SourceLocation) { v8_dcheck(
 pub unsafe fn fatal_impl(message: *const i8, loc: SourceLocation) -> ! {
     v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(message))
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/logging.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

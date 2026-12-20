@@ -6,7 +6,6 @@
 
 use crate::include::cppgc::visitor::Visitor;
 
-/// *
 /// Base class for managed objects. Only descendent types of `GarbageCollected`
 /// can be constructed using `MakeGarbageCollected()`. Must be inherited from as
 /// left-most base class.
@@ -54,7 +53,6 @@ impl<T: Copy> GarbageCollected<T> {
     pub unsafe fn operator_delete(p1: *mut rt::c_void) {}
 }
 
-/// *
 /// Base class for managed mixin objects. Such objects cannot be constructed
 /// directly but must be mixed into the inheritance hierarchy of a
 /// GarbageCollected object.
@@ -79,26 +77,37 @@ pub struct GarbageCollectedMixin {
 
 impl GarbageCollectedMixin {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const GARBAGE_COLLECTED_MIXIN_VTABLE.0.0.slots as *const rt::Table }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(GARBAGE_COLLECTED_MIXIN_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_trace(this: *const Self, p1: *mut Visitor) {
+        ((**(this as *const *const GarbageCollectedMixinVtable)).trace)(this, p1)
     }
 
-    /// *
     /// This Trace method must be overriden by objects inheriting from
     /// GarbageCollectedMixin.
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GarbageCollectedMixinVtable {
     pub trace: unsafe fn(*const GarbageCollectedMixin, *mut Visitor),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GARBAGE_COLLECTED_MIXIN_VTABLE: rt::Const<(rt::VTable<GarbageCollectedMixinVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: GarbageCollectedMixinVtable { trace: GarbageCollectedMixin::trace },
     },));
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/cppgc/garbage_collected.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

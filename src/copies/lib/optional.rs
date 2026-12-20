@@ -6,181 +6,114 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__optional/comparison.h, third_party/libc++/src/include/__optional/make_optional.h, third_party/libc++/src/include/__optional/optional.h
+// From third_party/libc++/src/include/__optional/comparison.h, third_party/libc++/src/include/__optional/optional.h
 
-use crate::imports::{__libcpp_verbose_abort, construct_move_unicode_string, destroy_13};
+use crate::imports::{__libcpp_verbose_abort, construct_move_unicode_string, dispose_12};
 use crate::include::cppgc::common::{EmbedderStackState, StackStartScope};
 use crate::include::cppgc::platform::AllocationSampler;
 use crate::include::v8_isolate::IsolatePriority;
-use crate::include::v8_microtask_queue::MicrotasksScope;
 use crate::include::v8_script::CompatibilityCheckResult;
-use crate::lib::functional::function_106;
-use crate::lib::initializer_list::InitializerListSubgraphBaseVariable;
+use crate::include::v8_unwinder::StateTag;
+use crate::lib::functional::{__policy_storage, function};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
-    UniquePtrDuration, UniquePtrInstant, UniquePtrParsedDate, UniquePtrParsedDateTime, UniquePtrParsedZonedDateTime,
-    UniquePtrPlainDate, UniquePtrPlainDateTime, UniquePtrPlainMonthDay, UniquePtrPlainTime, UniquePtrPlainYearMonth,
-    UniquePtrProvider, UniquePtrZonedDateTime, __construct_at_2, __construct_at_6, __construct_at_i8,
-    __construct_at_ptr_10, __construct_at_ptr_16, __construct_at_ptr_19, __construct_at_ptr_ptr_4, __construct_at_u32,
-    __construct_at_u8, __construct_at_vector_ref, shared_ptr, weak_ptr,
+    __construct_at_3, __construct_at_4, __construct_at_i8, __construct_at_ptr_14, __construct_at_ptr_18,
+    __construct_at_ptr_20, __construct_at_ptr_8, __construct_at_u32, __construct_at_u8, shared_ptr, weak_ptr,
 };
 use crate::lib::optional::{
-    OptionalAssembler, OptionalAssemblerAssertTypesReducer, OptionalAssemblerBlockInstrumentationReducer,
-    OptionalAssemblerDataViewLoweringReducer, OptionalAssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-    OptionalAssemblerGraphVisitor, OptionalAssemblerIfElseCascadeToSwitchReducer,
-    OptionalAssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-    OptionalAssemblerLateEscapeAnalysisReducerValueNumberingReducer,
-    OptionalAssemblerLateLoadEliminationReducerMachineOptimizationReducer,
-    OptionalAssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-    OptionalAssemblerLoopOptimizationReducer, OptionalAssemblerLoopPeelingReducerMachineOptimizationReducer,
-    OptionalAssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
-    OptionalAssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
-    OptionalAssemblerMachineOptimizationReducerBranchEliminationReducer,
-    OptionalAssemblerMachineOptimizationReducerMemoryOptimizationReducer,
-    OptionalAssemblerMachineOptimizationReducerValueNumberingReducer, OptionalAssemblerMaglevAssertTypesReducer,
-    OptionalAssemblerTypedOptimizationsReducer, OptionalAssemblerWasmInJSInliningReducer,
-    OptionalAssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
-    OptionalAssemblerWasmLoweringReducerMachineOptimizationReducer,
-    OptionalAssemblerWasmLoweringReducerStringEscapeAnalysisReducer, OptionalAssemblerWasmRevecReducer,
-    OptionalAssemblerWasmShuffleReducer, OptionalBlockState, OptionalBlockState_2, OptionalCopyAssignBaseFalse,
-    OptionalCopyAssignBaseJitPageReference, OptionalCopyAssignBaseNativeModule,
-    OptionalCopyAssignBaseStringBasicString, OptionalCopyBaseCheckedAllocationSampler, OptionalCopyBaseFlatContent,
-    OptionalCopyBaseJitPageReferencePair, OptionalCopyBaseNativeModule, OptionalCopyBasePipelineState,
-    OptionalCopyBaseRwxMemoryWriteScope, OptionalCopyBaseStringBasicString, OptionalCopyBaseUnicodeString,
-    OptionalCopyBaseVariable, OptionalDestructBaseI32ZoneMap, OptionalDestructBaseJitPageReference,
-    OptionalDestructBaseSubgraphBaseLabel, OptionalDestructBaseTrue, OptionalFn_20, OptionalI32ZoneMap,
-    OptionalInternalScope, OptionalJitPageReference, OptionalMaybeObjectHandle, OptionalMoveAssignBaseFalse,
-    OptionalMoveAssignBaseJitPageReference, OptionalMoveAssignBaseMutexGuard, OptionalMoveAssignBaseNativeModule,
-    OptionalMoveAssignBasePendingSplice_2, OptionalMoveAssignBaseStringBasicString, OptionalMoveAssignBaseValueNode,
-    OptionalMoveBaseAddressType, OptionalMoveBaseAllocationCounter, OptionalMoveBaseAllocationSpace,
-    OptionalMoveBaseAllocationType, OptionalMoveBaseBailoutReason, OptionalMoveBaseBasicBlockRef,
-    OptionalMoveBaseBinary, OptionalMoveBaseBool, OptionalMoveBaseBytecode, OptionalMoveBaseBytecodeOffsetIterator,
-    OptionalMoveBaseBytecode_2, OptionalMoveBaseCheckedAllocationSampler, OptionalMoveBaseCodeKind,
-    OptionalMoveBaseCollectionType, OptionalMoveBaseCompactionSpace, OptionalMoveBaseCompatibilityCheckResult,
-    OptionalMoveBaseCompilationDependency, OptionalMoveBaseCompilationEnv, OptionalMoveBaseCompileLazyTimingScope,
-    OptionalMoveBaseCpuFeature, OptionalMoveBaseCpuFeatureScope, OptionalMoveBaseDisableTemporaryObjectTracking,
-    OptionalMoveBaseDisallowGarbageCollection, OptionalMoveBaseDisallowJavascriptExecution,
-    OptionalMoveBaseDisallowSideEffectsInInterruptHandler, OptionalMoveBaseDurationUniquePtr,
-    OptionalMoveBaseElementAccessInfo, OptionalMoveBaseElementOfImplCorpusType, OptionalMoveBaseElementsKind,
-    OptionalMoveBaseEmbedderStackState, OptionalMoveBaseEmbedderStackStateOrigin,
-    OptionalMoveBaseEmbedderStackStateScope, OptionalMoveBaseExceptionScope, OptionalMoveBaseF32,
-    OptionalMoveBaseF32Vector, OptionalMoveBaseF64, OptionalMoveBaseF64Vector, OptionalMoveBaseFeedbackNexus,
-    OptionalMoveBaseFlagsCondition, OptionalMoveBaseFlatContent, OptionalMoveBaseFnFunction_20,
-    OptionalMoveBaseFnPairVector, OptionalMoveBaseFunctionId, OptionalMoveBaseGarbageCollector,
-    OptionalMoveBaseGeneratorRecursionScope, OptionalMoveBaseGlobalSafepointScope, OptionalMoveBaseGraphComponent,
-    OptionalMoveBaseHandlerTable, OptionalMoveBaseHeapEntryType, OptionalMoveBaseHeritageParsingScope,
-    OptionalMoveBaseHoleCheckElisionScope, OptionalMoveBaseIgnoreLocalGCRequests, OptionalMoveBaseInstant,
-    OptionalMoveBaseIsize, OptionalMoveBaseIsolatePriority, OptionalMoveBaseIsolateSafepointScope,
-    OptionalMoveBaseJitPageReference, OptionalMoveBaseJitPageReferencePair, OptionalMoveBaseLinearAreaOriginalData,
-    OptionalMoveBaseLoopInfo, OptionalMoveBaseLoopInvariantPropertyFilter, OptionalMoveBaseMaglevGraphLabellerScope,
-    OptionalMoveBaseMaglevPhase, OptionalMoveBaseMainAllocator, OptionalMoveBaseMarkingWorklistsLocal,
-    OptionalMoveBaseMemoryAnalyzer, OptionalMoveBaseMemoryChunkAllocationResult, OptionalMoveBaseMessageTemplate,
-    OptionalMoveBaseMicrotasksScope, OptionalMoveBaseModuleWireBytes, OptionalMoveBaseNativeModule,
-    OptionalMoveBaseNodeOriginTable, OptionalMoveBaseOFStream, OptionalMoveBaseOperator,
-    OptionalMoveBaseOptionalTimedHistogramScope, OptionalMoveBaseOwnedRelativeTo, OptionalMoveBaseParkedMutexGuard,
-    OptionalMoveBaseParsedDate, OptionalMoveBaseParsedDateTime, OptionalMoveBaseParsedZonedDateTime,
-    OptionalMoveBasePipelineData, OptionalMoveBasePipelineState, OptionalMoveBasePlainDate,
-    OptionalMoveBasePlainDateTime, OptionalMoveBasePlainMonthDay, OptionalMoveBasePlainTime,
-    OptionalMoveBasePlainYearMonth, OptionalMoveBasePooledPage, OptionalMoveBasePooledVirtualMemory,
-    OptionalMoveBaseProcessResult, OptionalMoveBaseProfilingMigrationObserver, OptionalMoveBaseProvider,
-    OptionalMoveBaseRootIndex, OptionalMoveBaseRwxMemoryWriteScope, OptionalMoveBaseSafepointScope,
-    OptionalMoveBaseSharedObjectConditionalSafePublishGuard, OptionalMoveBaseSideEffectCheckScope,
-    OptionalMoveBaseStackStartScope, OptionalMoveBaseStdoutStream, OptionalMoveBaseString16,
-    OptionalMoveBaseStringBasicString, OptionalMoveBaseSuppressDebug,
-    OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope, OptionalMoveBaseSweptPageState,
-    OptionalMoveBaseTFDataAndPipeline, OptionalMoveBaseTimedHistogramScope, OptionalMoveBaseTraceFunctionExit,
-    OptionalMoveBaseType_3, OptionalMoveBaseU32Vector, OptionalMoveBaseUCollationResult, OptionalMoveBaseUnicodeString,
-    OptionalMoveBaseUnitValue, OptionalMoveBaseUnparkedScope, OptionalMoveBaseUseMap, OptionalMoveBaseUsizeOptional,
-    OptionalMoveBaseUsizeVector_2, OptionalMoveBaseValueKind, OptionalMoveBaseValueNodePtr,
-    OptionalMoveBaseValueNodePtrTupleIgnoreListCursor, OptionalMoveBaseValueType,
-    OptionalMoveBaseVariablePairZoneVector, OptionalMoveBaseVariableProxy, OptionalMoveBaseVirtualMemory,
-    OptionalMoveBaseWeakProcessingForGlobalHandlesScope, OptionalMoveBaseWorklistTarget, OptionalMoveBaseZone,
-    OptionalMoveBaseZonedDateTime, OptionalMutexGuard, OptionalNativeModule, OptionalPendingSplice_2,
-    OptionalRecursiveMutexGuard, OptionalStorageBaseAddressType, OptionalStorageBaseAllocationCounter,
-    OptionalStorageBaseAllocationSpace, OptionalStorageBaseAllocationType, OptionalStorageBaseBailoutReason,
-    OptionalStorageBaseBitVector, OptionalStorageBaseBool, OptionalStorageBaseBoolZoneList,
-    OptionalStorageBaseBytecode, OptionalStorageBaseBytecodeOffsetIterator, OptionalStorageBaseBytecode_2,
-    OptionalStorageBaseCheckedAllocationSampler, OptionalStorageBaseCodeKind, OptionalStorageBaseCollectionType,
-    OptionalStorageBaseCompactionSpace, OptionalStorageBaseCompatibilityCheckResult,
-    OptionalStorageBaseCompilationDependency, OptionalStorageBaseContextScope_2, OptionalStorageBaseCpuFeature,
-    OptionalStorageBaseCpuFeatureScope, OptionalStorageBaseDisallowGarbageCollection,
-    OptionalStorageBaseDisallowSandboxAccess, OptionalStorageBaseElementOfImplCorpusType,
-    OptionalStorageBaseElementsKind, OptionalStorageBaseEmbedderStackState,
-    OptionalStorageBaseEmbedderStackStateOrigin, OptionalStorageBaseF32, OptionalStorageBaseF64,
-    OptionalStorageBaseFeedbackNexus, OptionalStorageBaseFeedbackSource, OptionalStorageBaseFlagsCondition,
-    OptionalStorageBaseFlatContent, OptionalStorageBaseFnPairVector, OptionalStorageBaseFreezeCacheState,
-    OptionalStorageBaseFunctionId, OptionalStorageBaseGCCycle, OptionalStorageBaseGarbageCollector,
-    OptionalStorageBaseGlobalSafepointScope, OptionalStorageBaseGraphComponent, OptionalStorageBaseHandlerTable,
-    OptionalStorageBaseHeapEntryType, OptionalStorageBaseI32ZoneMap, OptionalStorageBaseIsize,
-    OptionalStorageBaseIsolatePriority, OptionalStorageBaseIsolateSafepointScope,
-    OptionalStorageBaseJitPageReferencePair, OptionalStorageBaseLinearAreaOriginalData,
-    OptionalStorageBaseLoopInvariantPropertyFilter, OptionalStorageBaseMaglevGraphLabellerScope,
-    OptionalStorageBaseMaglevPhase, OptionalStorageBaseMainAllocator, OptionalStorageBaseMarkingWorklistsLocal,
-    OptionalStorageBaseMaybeObjectHandle, OptionalStorageBaseMemoryAnalyzer,
-    OptionalStorageBaseMemoryChunkAllocationResult, OptionalStorageBaseMessageTemplate,
-    OptionalStorageBaseModuleWireBytes, OptionalStorageBaseMutexGuard, OptionalStorageBaseNativeModule,
-    OptionalStorageBaseNodeOriginTable, OptionalStorageBaseOFStream, OptionalStorageBaseOpIndex,
-    OptionalStorageBaseOperator, OptionalStorageBaseOptionalTimedHistogramScope, OptionalStorageBaseParkedMutexGuard,
-    OptionalStorageBasePartialDate, OptionalStorageBasePendingSplice_2, OptionalStorageBasePipelineData,
-    OptionalStorageBasePipelineState, OptionalStorageBaseProcessResult, OptionalStorageBaseRandomNumberGenerator,
-    OptionalStorageBaseRootIndex, OptionalStorageBaseRwxMemoryWriteScope, OptionalStorageBaseSafepointScope,
-    OptionalStorageBaseSegmentedTableSegmentCompactionResult,
-    OptionalStorageBaseSharedObjectConditionalSafePublishGuard, OptionalStorageBaseStackStartScope,
-    OptionalStorageBaseStdoutStream, OptionalStorageBaseString16, OptionalStorageBaseStringBasicString,
-    OptionalStorageBaseStringView, OptionalStorageBaseSubgraphBaseLabel,
-    OptionalStorageBaseSweepingOnMutatorThreadForGlobalHandlesScope, OptionalStorageBaseTFDataAndPipeline,
-    OptionalStorageBaseTimedHistogramScope, OptionalStorageBaseTraceFunctionExit, OptionalStorageBaseTuple,
-    OptionalStorageBaseType_3, OptionalStorageBaseU16FastJsonStringifier, OptionalStorageBaseU8,
-    OptionalStorageBaseU8ZoneVector, OptionalStorageBaseUCollationResult, OptionalStorageBaseUnicodeString,
-    OptionalStorageBaseUnit, OptionalStorageBaseUnitOptional, OptionalStorageBaseUnitValue,
-    OptionalStorageBaseUnitValueOptional, OptionalStorageBaseUseMap, OptionalStorageBaseUsizeOptional,
-    OptionalStorageBaseValueKind, OptionalStorageBaseValueNodePtr,
-    OptionalStorageBaseValueNodePtrTupleIgnoreListCursor, OptionalStorageBaseValueType,
-    OptionalStorageBaseVariablePairZoneVector, OptionalStorageBaseVariableProxy, OptionalStorageBaseVirtualMemory,
-    OptionalStorageBaseWasmCompilationUnit, OptionalStorageBaseWeakProcessingForGlobalHandlesScope,
-    OptionalStorageBaseWord32V, OptionalStorageBaseWorklistTarget, OptionalStorageBaseWriteBarrierPromise,
-    OptionalStorageBaseZone, OptionalStringBasicString, OptionalStringView, OptionalSubgraphBaseLabel,
-    OptionalU16FastJsonStringifier, OptionalU8ZoneVector, OptionalVMStateGC, OptionalValueNode,
-    OptionalWasmWrapperHandle, OptionalWord32, OptionalWriteBarrierPromise, __optional_copy_assign_base,
-    __optional_copy_base, __optional_destruct_base, __optional_move_assign_base, __throw_bad_optional_access_2,
-    nullopt_t, optional, optional_2,
+    OptionalAllocationCounter, OptionalBasicBlockRef, OptionalBinary, OptionalBytecodeOffsetIterator,
+    OptionalCheckedAllocationSampler, OptionalCompactionSpace, OptionalCompilationEnv, OptionalCompileLazyTimingScope,
+    OptionalCopyAssignBaseCheckedAllocationSampler, OptionalCopyAssignBaseFlatContent,
+    OptionalCopyAssignBaseMutexGuard, OptionalCopyAssignBasePipelineState, OptionalCopyAssignBaseRwxMemoryWriteScope,
+    OptionalCopyAssignBaseTrue, OptionalCopyAssignBaseUnicodeString, OptionalCopyAssignBaseVariable,
+    OptionalCopyBaseFalse, OptionalCopyBaseJitPageReference, OptionalCopyBaseNativeModule, OptionalCopyBaseVariable,
+    OptionalCpuFeatureScope, OptionalDestructBaseTrue, OptionalDisableTemporaryObjectTracking,
+    OptionalDisallowJavascriptExecution, OptionalDisallowSideEffectsInInterruptHandler, OptionalDuration,
+    OptionalElementAccessInfo, OptionalEmbedderStackStateScope, OptionalExceptionScope, OptionalF32, OptionalF64Vector,
+    OptionalFeedbackNexus, OptionalFlatContent, OptionalFnFunction_4, OptionalFnPair, OptionalGeneratorRecursionScope,
+    OptionalGlobalSafepointScope, OptionalGraphComponent, OptionalHandlerTable, OptionalHeritageParsingScope,
+    OptionalHoleCheckElisionScope, OptionalIgnoreLocalGCRequests, OptionalInstant, OptionalIsolateSafepointScope,
+    OptionalJitPageReference, OptionalLoopInfo, OptionalLoopInvariantPropertyFilter, OptionalMaglevGraphLabellerScope,
+    OptionalMainAllocator, OptionalMarkingWorklistsLocal, OptionalMemoryAnalyzer, OptionalMemoryChunkAllocationResult,
+    OptionalMicrotasksScope, OptionalMoveAssignBaseBasicBlockRef, OptionalMoveAssignBaseCheckedAllocationSampler,
+    OptionalMoveAssignBaseFlatContent, OptionalMoveAssignBaseMemoryChunkAllocationResult,
+    OptionalMoveAssignBaseMutexGuard, OptionalMoveAssignBasePipelineState, OptionalMoveAssignBaseRwxMemoryWriteScope,
+    OptionalMoveAssignBaseTrue, OptionalMoveAssignBaseUnicodeString, OptionalMoveAssignBaseVariable,
+    OptionalMoveBaseAssembler, OptionalMoveBaseAssemblerAssertTypesReducer,
+    OptionalMoveBaseAssemblerBlockInstrumentationReducer, OptionalMoveBaseAssemblerDataViewLoweringReducer,
+    OptionalMoveBaseAssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+    OptionalMoveBaseAssemblerGraphVisitor, OptionalMoveBaseAssemblerIfElseCascadeToSwitchReducer,
+    OptionalMoveBaseAssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    OptionalMoveBaseAssemblerLateEscapeAnalysisReducerValueNumberingReducer,
+    OptionalMoveBaseAssemblerLateLoadEliminationReducerMachineOptimizationReducer,
+    OptionalMoveBaseAssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+    OptionalMoveBaseAssemblerLoopOptimizationReducer,
+    OptionalMoveBaseAssemblerLoopPeelingReducerMachineOptimizationReducer,
+    OptionalMoveBaseAssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    OptionalMoveBaseAssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+    OptionalMoveBaseAssemblerMachineOptimizationReducerBranchEliminationReducer,
+    OptionalMoveBaseAssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+    OptionalMoveBaseAssemblerMachineOptimizationReducerValueNumberingReducer,
+    OptionalMoveBaseAssemblerMaglevAssertTypesReducer, OptionalMoveBaseAssemblerTypedOptimizationsReducer,
+    OptionalMoveBaseAssemblerWasmInJSInliningReducer,
+    OptionalMoveBaseAssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+    OptionalMoveBaseAssemblerWasmLoweringReducerMachineOptimizationReducer,
+    OptionalMoveBaseAssemblerWasmLoweringReducerStringEscapeAnalysisReducer, OptionalMoveBaseAssemblerWasmRevecReducer,
+    OptionalMoveBaseAssemblerWasmShuffleReducer, OptionalMoveBaseBlockState, OptionalMoveBaseBlockState_2,
+    OptionalMoveBaseFnFunction_21, OptionalMoveBaseI32ZoneMap, OptionalMoveBaseInternalScope,
+    OptionalMoveBaseJitPageReference, OptionalMoveBaseMaybeObjectHandle, OptionalMoveBaseNativeModule,
+    OptionalMoveBasePendingSplice_2, OptionalMoveBaseSubgraphBaseLabel, OptionalMoveBaseTrue,
+    OptionalMoveBaseU16FastJsonStringifier, OptionalMoveBaseU8ZoneVector, OptionalMoveBaseUsizeOptional,
+    OptionalMoveBaseVMStateGC, OptionalMoveBaseValueNodeSmallVector, OptionalMoveBaseValueNodeTuple,
+    OptionalMoveBaseVariable, OptionalMoveBaseWasmWrapperHandle, OptionalMoveBaseWriteBarrierPromise,
+    OptionalMutexGuard, OptionalNodeOriginTable, OptionalOFStream, OptionalOptionalTimedHistogramScope,
+    OptionalOwnedRelativeTo, OptionalParkedMutexGuard, OptionalParsedDate, OptionalParsedDateTime,
+    OptionalParsedZonedDateTime, OptionalPipelineData, OptionalPipelineState, OptionalPlainDate, OptionalPlainDateTime,
+    OptionalPlainMonthDay, OptionalPlainTime, OptionalPlainYearMonth, OptionalPooledPage, OptionalPooledVirtualMemory,
+    OptionalProfilingMigrationObserver, OptionalProvider, OptionalRecursiveMutexGuard, OptionalRwxMemoryWriteScope,
+    OptionalSafepointScope, OptionalSharedObjectConditionalSafePublishGuard, OptionalSideEffectCheckScope,
+    OptionalStackStartScope, OptionalStorageBaseI32ZoneMap, OptionalStorageBaseJitPageReference,
+    OptionalStorageBaseMaybeObjectHandle, OptionalStorageBaseNativeModule, OptionalStorageBasePendingSplice_2,
+    OptionalStorageBaseSubgraphBaseLabel, OptionalStorageBaseU16FastJsonStringifier, OptionalStorageBaseU8ZoneVector,
+    OptionalStorageBaseUnit, OptionalStorageBaseUnitValue, OptionalStorageBaseUsizeOptional,
+    OptionalStorageBaseValueNodeTuple, OptionalStorageBaseVariable, OptionalStorageBaseWord32, OptionalString16,
+    OptionalSuppressDebug, OptionalSweepingOnMutatorThreadForGlobalHandlesScope, OptionalSweptPageState,
+    OptionalTFDataAndPipeline, OptionalTraceFunctionExit, OptionalU32Vector, OptionalUnicodeString,
+    OptionalUnparkedScope, OptionalUseMap, OptionalUsizeVector, OptionalVariable, OptionalVirtualMemory,
+    OptionalWeakProcessingForGlobalHandlesScope, OptionalZone, OptionalZonedDateTime, __optional_copy_assign_base,
+    __optional_copy_base, __optional_destruct_base, __optional_move_assign_base, __optional_move_base,
+    __optional_storage_base, __throw_bad_optional_access_2, nullopt_t, optional, optional_2,
 };
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::OwnedRelativeTo::OwnedRelativeTo;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDate::PartialDate;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Unit::{
     Unit, UnitValue,
 };
-use crate::lib::tuple::tuple_5;
-use crate::lib::utility::{IN_PLACE, PairFn_5, PairSegmentedTableSegmentCompactionResult, in_place_t, pair};
-use crate::lib::vector::{
-    VectorElementOfImplCorpusTypeAllocator, VectorF32Allocator, VectorF64Allocator, VectorFnPairAllocator_4,
-    VectorU32Allocator,
-};
+use crate::lib::tuple::tuple_0;
+use crate::lib::utility::{IN_PLACE, in_place_t, pair};
+use crate::lib::vector::VectorFn_3;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::opaque::IsNewGenerationTag;
 use crate::src::ast::ast::VariableProxy;
-use crate::src::ast::scopes::{HeritageParsingScope, Scope};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::ast::scopes::Scope;
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::StackSlot;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::ConstVector;
-use crate::src::baseline::bytecode_offset_iterator::BytecodeOffsetIterator;
-use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, CpuFeatureScope};
+use crate::src::codegen::assembler::{AssemblerOptions, CpuFeatureScope};
 use crate::src::codegen::bailout_reason::BailoutReason;
 use crate::src::codegen::cpu_features::CpuFeature;
 use crate::src::codegen::handler_table::HandlerTable;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::common::assert_scope::{
-    DisallowJavascriptExecution, DisallowSideEffectsInInterruptHandler, PerThreadAssertScopeEmpty,
-};
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::code_memory_access::{JitPageReference, RwxMemoryWriteScope};
 use crate::src::common::globals::{AllocationSpace, AllocationType, CompactionSpaceKind, Executability, GarbageCollector};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::compiler::access_info::ElementAccessInfo;
 use crate::src::compiler::backend::instruction_codes::FlagsCondition;
 use crate::src::compiler::compilation_dependencies::{CompilationDependency, FieldConstnessDependency};
 use crate::src::compiler::feedback_source::FeedbackSource;
@@ -209,41 +142,55 @@ use crate::src::compiler::machine_operator::{
     StorePairkWord32kTaggedSignedNoWriteBarrierOperator, StorePairkWord32kWord32NoWriteBarrierOperator,
     StorePairkWord64kWord64NoWriteBarrierOperator,
 };
+use crate::src::compiler::node::Node;
 use crate::src::compiler::node_origin_table::NodeOriginTable;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::pipeline::{CodeAssemblerTurboshaftCompilationJob, PipelineState, TFDataAndPipeline};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::turboshaft::types;
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerAssertTypesReducer, AssemblerBlockInstrumentationReducer, AssemblerDataViewLoweringReducerVariableReducer,
+    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, AssemblerGraphVisitor, AssemblerGraphVisitor_2,
+    AssemblerIfElseCascadeToSwitchReducer, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    AssemblerLateEscapeAnalysisReducerValueNumberingReducer,
+    AssemblerLateLoadEliminationReducerMachineOptimizationReducer,
+    AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, AssemblerLoopOptimizationReducer,
+    AssemblerLoopPeelingReducerMachineOptimizationReducer,
+    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+    AssemblerMachineOptimizationReducerBranchEliminationReducer,
+    AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+    AssemblerMachineOptimizationReducerValueNumberingReducer, AssemblerMaglevAssertTypesReducer,
+    AssemblerTypedOptimizationsReducer, AssemblerWasmInJSInliningReducer,
+    AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+    AssemblerWasmLoweringReducerMachineOptimizationReducer, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+    AssemblerWasmRevecReducer, AssemblerWasmShuffleReducer, CatchScopeImpl,
+};
 use crate::src::compiler::turboshaft::graph::Graph;
-use crate::src::compiler::turboshaft::index::{OpIndex, V, WordWithBits};
+use crate::src::compiler::turboshaft::index::{OpIndex, V, Word32};
 use crate::src::compiler::turboshaft::memory_optimization_reducer::{AllocationFolding, MemoryAnalyzer};
 use crate::src::compiler::turboshaft::phase::{GraphComponent, PipelineData, TurboshaftPipelineKind};
-use crate::src::compiler::turboshaft::types::FloatType;
+use crate::src::compiler::turboshaft::snapshot_table::Variable;
+use crate::src::compiler::turboshaft::types::Float64Type;
 use crate::src::compiler::turboshaft::use_map::UseMap;
 use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName;
 use crate::src::compiler::zone_stats::ZoneStats;
-use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 use crate::src::copies::lib::memory::{
-    __construct_at_allocation_type, __construct_at_bool_bool_flag_value_ref, __construct_at_bool_bool_ptr,
-    __construct_at_bytecode_array, __construct_at_f64, __construct_at_global_safepoint_for_shared_space_isolate_tag,
+    __construct_at_bool_flag_value, __construct_at_bool_ptr, __construct_at_f64, __construct_at_fn_pair,
     __construct_at_global_safepoint_scope, __construct_at_graph_component, __construct_at_handler_table,
-    __construct_at_i32_zone_map_ptr, __construct_at_i8_array, __construct_at_isolate_ptr_ref_timed_histogram_scope,
-    __construct_at_isolate_safepoint_scope, __construct_at_maglev_graph_labeller_scope,
-    __construct_at_marking_worklists_local, __construct_at_mutex, __construct_at_mutex_guard,
-    __construct_at_no_validation_tag, __construct_at_node_origin_table, __construct_at_of_stream,
-    __construct_at_old_space, __construct_at_op_index, __construct_at_random_number_generator_i32,
-    __construct_at_random_number_generator_isize, __construct_at_scope, __construct_at_stack_start_scope,
-    __construct_at_string_view, __construct_at_subgraph_base_label, __construct_at_tf_data_and_pipeline,
-    __construct_at_timed_histogram_scope, __construct_at_turboshaft_pipeline_kind,
-    __construct_at_unit_value_optional_ptr, __construct_at_unit_value_ptr, __construct_at_usize_ptr_i32,
-    __construct_at_usize_ptr_u32, __construct_at_variable, __construct_at_weak_processing_for_global_handles_scope,
-    __construct_at_zone_bit_vector, __construct_at_zone_bool, __construct_at_zone_use_map,
+    __construct_at_i32_zone_map, __construct_at_isolate_safepoint_scope, __construct_at_maglev_graph_labeller_scope,
+    __construct_at_marking_worklists_local, __construct_at_mutex_guard, __construct_at_node_origin_table,
+    __construct_at_of_stream, __construct_at_old_space, __construct_at_op_index,
+    __construct_at_random_number_generator_i32, __construct_at_random_number_generator_isize, __construct_at_scope,
+    __construct_at_stack_start_scope, __construct_at_string_view, __construct_at_tf_data_and_pipeline,
+    __construct_at_timed_histogram_scope, __construct_at_turboshaft_pipeline_kind, __construct_at_unit_value,
+    __construct_at_usize_ptr_i32, __construct_at_usize_ptr_u32, __construct_at_variable,
+    __construct_at_weak_processing_for_global_handles_scope,
 };
-use crate::src::debug::debug::{DisableTemporaryObjectTracking, SuppressDebug};
-use crate::src::debug::debug_interface::SideEffectCheckScope;
-use crate::src::execution::isolate::{ExceptionScope, Isolate};
-use crate::src::execution::local_isolate::LocalIsolate;
+use crate::src::copies::lib::tuple::TupleValueNode;
+use crate::src::execution::isolate::Isolate;
+use crate::src::execution::vm_state::VMState;
 use crate::src::flags::flags::FlagValue;
 use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeObjectHandle;
@@ -252,29 +199,23 @@ use crate::src::heap::allocation_observer::AllocationCounter;
 use crate::src::heap::cppgc_internal::heap_base::{CheckedAllocationSampler, HeapBase};
 use crate::src::heap::cppgc_internal::heap_config::CollectionType;
 use crate::src::heap::cppgc_internal::metric_recorder::GCCycle;
-use crate::src::heap::cppgc_internal::sweeper::SweptPageState;
+use crate::src::heap::cppgc_internal::stats_collector::{InternalScope, ScopeContext, TraceCategory};
 use crate::src::heap::cppgc_js::cpp_heap::{
     SweepingOnMutatorThreadForGlobalHandlesScope, WeakProcessingForGlobalHandlesScope,
 };
-use crate::src::heap::heap::{EmbedderStackStateOrigin, EmbedderStackStateScope, Heap, IgnoreLocalGCRequests};
+use crate::src::heap::heap::{EmbedderStackStateOrigin, Heap};
 use crate::src::heap::linear_allocation_area::LinearAllocationArea;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::main_allocator::{InGCTag, LinearAreaOriginalData, MainAllocator};
-use crate::src::heap::mark_compact::ProfilingMigrationObserver;
 use crate::src::heap::marking::WorklistTarget;
 use crate::src::heap::marking_worklist::{MarkingWorklists, MarkingWorklistsLocal};
 use crate::src::heap::memory_allocator::MemoryChunkAllocationResult;
-use crate::src::heap::memory_pool::{PooledPage, PooledVirtualMemory};
 use crate::src::heap::new_spaces::NewSpace;
 use crate::src::heap::paged_spaces::{CompactionSpace, DestinationHeap, OldSpace};
-use crate::src::heap::parked_scope::{ParkedMutexGuard, UnparkedScope};
-use crate::src::heap::safepoint::{
-    GlobalSafepointForSharedSpaceIsolateTag, GlobalSafepointScope, IsolateSafepointScope, SafepointScope,
-};
+use crate::src::heap::safepoint::{GlobalSafepointScope, IsolateSafepointScope};
 use crate::src::heap::spaces::SpaceWithLinearArea;
 use crate::src::inspector::string_16::String16;
-use crate::src::inspector::string_util::Binary;
-use crate::src::interpreter::bytecode_generator::{BytecodeGenerator, HoleCheckElisionScope};
+use crate::src::interpreter::bytecode_generator::{BytecodeGenerator, BytecodeGeneratorContextScope};
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::interpreter::bytecodes::Bytecode;
 use crate::src::json::json_stringifier::FastJsonStringifier;
@@ -288,47 +229,39 @@ use crate::src::maglev::maglev_graph_optimizer::MaglevGraphOptimizer;
 use crate::src::maglev::maglev_graph_processor::ProcessResult;
 use crate::src::maglev::maglev_interpreter_frame_state::LoopEffects;
 use crate::src::maglev::maglev_ir::{BasicBlockRef, Float64Constant, ValueNode};
-use crate::src::maglev::maglev_known_node_aspects::{
-    IgnoreListCursorValueNode, KnownNodeAspects, LoopInvariantPropertyFilter,
-};
-use crate::src::maglev::maglev_loop_peeler::MaglevLoopPeelerLoopInfo;
+use crate::src::maglev::maglev_known_node_aspects::{IgnoreListCursor, KnownNodeAspects, LoopInvariantPropertyFilter};
 use crate::src::maglev::maglev_phase::MaglevPhase;
-use crate::src::maglev::maglev_reducer::{LabelForTrackingInterpreterFrameState, PendingSplice, SubgraphBaseLabel};
+use crate::src::maglev::maglev_reducer::{
+    LabelForTrackingInterpreterFrameState, PendingSplice, SubgraphBaseLabel, SubgraphBaseVariable,
+};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_vector::{FeedbackNexus, FeedbackVector};
-use crate::src::objects::fixed_primitive_array::TrustedByteArray;
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::WriteBarrierPromise;
-use crate::src::objects::objects::SharedObjectConditionalSafePublishGuard;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::FlatContent;
 use crate::src::objects::tagged::Tagged;
+use crate::src::parsing::parser::Parser;
+use crate::src::parsing::parser_base::ParserBaseBlockState;
+use crate::src::parsing::preparser::PreParser;
 use crate::src::profiler::heap_snapshot_generator::HeapEntryType;
 use crate::src::regexp::regexp_bytecodes;
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
-use crate::src::sandbox::compactible_external_entity_table::CompactionResult;
-use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry;
 use crate::src::sandbox::hardware_support::DisallowSandboxAccess;
-use crate::src::sandbox::segmented_table::SegmentedTableSegment;
 use crate::src::utils::allocation::VirtualMemory;
-use crate::src::utils::ostreams::{OFStream, StdoutStream};
+use crate::src::utils::ostreams::OFStream;
 use crate::src::utils::utils::FeedbackSlot;
 use crate::src::wasm::baseline::liftoff_assembler::{FreezeCacheState, LiftoffAssembler};
-use crate::src::wasm::baseline::liftoff_compiler::{LiftoffCompiler, TraceFunctionExit};
-use crate::src::wasm::compilation_environment::CompilationEnv;
-use crate::src::wasm::function_body_decoder_impl::WasmFullDecoderLiftoffCompiler;
 use crate::src::wasm::function_compiler::WasmCompilationUnit;
-use crate::src::wasm::fuzzing::random_module_generation::GeneratorRecursionScope;
-use crate::src::wasm::module_compiler::CompileLazyTimingScope;
 use crate::src::wasm::value_type::{IndependentHeapType, IndependentValueType, ValueKind, ValueType};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_module::{AddressType, ModuleWireBytes};
+use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneMapLess, ZoneSet, ZoneSetValueNode, ZoneVector, ZoneVectorVariable};
+use crate::src::zone::zone_containers::{ZoneMapLess, ZoneSet, ZoneVector};
 use rt::offset_of;
 
 // [optional.relops] Relational operators
@@ -521,16 +454,11 @@ pub unsafe fn ge_code_kind(__x: *const optional<CodeKind>, __v: *const CodeKind)
     false
 }
 
-#[inline]
-pub unsafe fn make_optional(ret: *mut OptionalStringBasicString, __v: *mut basic_string<i8>) {
-    OptionalStringBasicString::construct_from_v(ret, __v);
-}
-
 impl __optional_destruct_base<UnicodeString> {
     #[inline]
     pub unsafe fn destroy_unicode_string(this: *mut Self) {
         if (*this).__engaged {
-            destroy_13(&raw mut (*this).__val);
+            dispose_12(&raw mut (*this).__val);
         }
     }
 
@@ -545,12 +473,20 @@ impl __optional_destruct_base<UnicodeString> {
     }
 }
 
-impl OptionalDestructBaseJitPageReference {
+impl __optional_destruct_base<pair<JitPageReference, JitPageReference>> {
     #[inline]
     pub unsafe fn destroy_jit_page_reference(this: *mut Self) {
         if (*this).__engaged {
-            pair::<JitPageReference, JitPageReference>::destroy_6(&raw mut (*this).__val);
+            pair::<JitPageReference, JitPageReference>::destroy_3(&raw mut (*this).__val);
         }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_jit_page_reference(
+        p1: in_place_t,
+        __args: *mut pair<JitPageReference, JitPageReference>,
+    ) -> Self {
+        Self { __val: pair::<JitPageReference, JitPageReference>::new_move_pair_move_2(__args), __engaged: true }
     }
 }
 
@@ -559,9 +495,9 @@ impl __optional_destruct_base<CheckedAllocationSampler> {
     pub unsafe fn with_in_place_t_heap_base(
         p1: in_place_t,
         __args: *mut HeapBase,
-        __args_3: *mut AllocationSampler,
+        __args_2: *mut AllocationSampler,
     ) -> Self {
-        Self { __val: CheckedAllocationSampler::new(__args, __args_3), __engaged: true }
+        Self { __val: CheckedAllocationSampler::new(__args, __args_2), __engaged: true }
     }
 }
 
@@ -569,6 +505,13 @@ impl __optional_destruct_base<weak_ptr<NativeModule>> {
     #[inline]
     pub unsafe fn with_in_place_t_native_module(p1: in_place_t, __args: shared_ptr<NativeModule>) -> Self {
         Self { __val: weak_ptr::<NativeModule>::from_shared_ptr(__args), __engaged: true }
+    }
+}
+
+impl __optional_destruct_base<MutexGuard> {
+    #[inline]
+    pub unsafe fn with_in_place_t_mutex_guard(p1: in_place_t, __args: *mut MutexGuard) -> Self {
+        Self { __val: MutexGuard::new_move(__args), __engaged: true }
     }
 }
 
@@ -592,11 +535,11 @@ impl __optional_destruct_base<PipelineState> {
         this: *mut Self,
         p1: in_place_t,
         __args: *mut Isolate,
-        __args_3: Handle<SharedFunctionInfo>,
-        __args_4: *mut OptimizedCompilationInfo,
-        __args_5: *mut ZoneStats,
+        __args_2: Handle<SharedFunctionInfo>,
+        __args_3: *mut OptimizedCompilationInfo,
+        __args_4: *mut ZoneStats,
     ) {
-        PipelineState::construct(&raw mut (*this).__val, __args, __args_3, __args_4, __args_5);
+        PipelineState::construct(&raw mut (*this).__val, __args, __args_2, __args_3, __args_4);
         (*this).__engaged = true;
     }
 }
@@ -606,7 +549,7 @@ impl OptionalDestructBaseTrue<bool> {
     pub unsafe fn new_bool() -> Self { Self { __val: false, __engaged: false } }
 
     #[inline]
-    pub unsafe fn with_in_place_t_bool_ptr_ref(p1: in_place_t, __args: *const bool) -> Self {
+    pub unsafe fn with_in_place_t_bool_ptr(p1: in_place_t, __args: *const bool) -> Self {
         Self { __val: !__args.is_null(), __engaged: true }
     }
 
@@ -1113,10 +1056,10 @@ impl OptionalDestructBaseTrue<usize> {
     }
 }
 
-impl OptionalDestructBaseTrue<PerThreadAssertScopeEmpty<false>> {
+impl OptionalDestructBaseTrue<DisallowGarbageCollection> {
     #[inline]
     pub unsafe fn with_in_place_t_disallow_garbage_collection(p1: in_place_t) -> Self {
-        Self { __val: PerThreadAssertScopeEmpty::<false>::new(), __engaged: true }
+        Self { __val: DisallowGarbageCollection::new(), __engaged: true }
     }
 }
 
@@ -1129,7 +1072,7 @@ impl OptionalDestructBaseTrue<*mut VariableProxy> {
 
 impl OptionalDestructBaseTrue<types::Type> {
     #[inline]
-    pub unsafe fn with_in_place_t_float64_type(p1: in_place_t, __args: *mut FloatType<64>) -> Self {
+    pub unsafe fn with_in_place_t_float64_type(p1: in_place_t, __args: *mut Float64Type) -> Self {
         Self { __val: (*__args).base, __engaged: true }
     }
 }
@@ -1168,17 +1111,14 @@ impl OptionalDestructBaseTrue<ValueType> {
     }
 }
 
-impl OptionalStorageBaseBool {
+impl __optional_storage_base<bool, OptionalDestructBaseTrue<bool>> {
     #[inline]
-    pub unsafe fn with_in_place_t_and__bool_ptr_ref(p1: in_place_t, p2: *const bool) -> Self {
-        Self {
-            base: OptionalDestructBaseTrue::<bool>::with_in_place_t_bool_ptr_ref(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn with_in_place_t_and__bool_ptr(p1: in_place_t, p2: *const bool) -> Self {
+        Self { base: OptionalDestructBaseTrue::<bool>::with_in_place_t_bool_ptr(p1, p2), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
+    pub unsafe fn with_in_place_t_and__i32_move(p1: in_place_t, p2: i32) -> Self {
         Self { base: OptionalDestructBaseTrue::<bool>::with_in_place_t_i32(p1, p2), _of: std::marker::PhantomData }
     }
 
@@ -1189,18 +1129,18 @@ impl OptionalStorageBaseBool {
 
     #[inline]
     pub unsafe fn __construct_bool(this: *mut Self) {
-        __construct_at_bool_bool_ptr(&raw mut (*this).base.__val);
+        __construct_at_bool_ptr(&raw mut (*this).base.__val);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_bool_flag_value_ref(this: *mut Self, __args: FlagValue<bool>) {
-        __construct_at_bool_bool_flag_value_ref(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_bool_2(this: *mut Self, __args: FlagValue<bool>) {
+        __construct_at_bool_flag_value(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseCompilationDependency {
+impl __optional_storage_base<*const CompilationDependency, OptionalDestructBaseTrue<*const CompilationDependency>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_field_constness_dependency(
         p1: in_place_t,
@@ -1215,7 +1155,7 @@ impl OptionalStorageBaseCompilationDependency {
     }
 }
 
-impl OptionalStorageBaseOperator {
+impl __optional_storage_base<*const Operator, OptionalDestructBaseTrue<*const Operator>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(
         p1: in_place_t,
@@ -1513,7 +1453,7 @@ impl OptionalStorageBaseOperator {
     }
 }
 
-impl OptionalStorageBaseEmbedderStackState {
+impl __optional_storage_base<EmbedderStackState, OptionalDestructBaseTrue<EmbedderStackState>> {
     #[inline]
     pub unsafe fn new_embedder_stack_state() -> Self {
         Self {
@@ -1523,7 +1463,7 @@ impl OptionalStorageBaseEmbedderStackState {
     }
 }
 
-impl OptionalStorageBaseCheckedAllocationSampler {
+impl __optional_storage_base<CheckedAllocationSampler, __optional_destruct_base<CheckedAllocationSampler>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_heap_base(p1: in_place_t, p2: *mut HeapBase, p3: *mut AllocationSampler) -> Self {
         Self {
@@ -1533,16 +1473,16 @@ impl OptionalStorageBaseCheckedAllocationSampler {
     }
 }
 
-impl OptionalStorageBaseCollectionType {
+impl __optional_storage_base<CollectionType, OptionalDestructBaseTrue<CollectionType>> {
     #[inline]
     pub unsafe fn new_collection_type() -> Self {
         Self { base: OptionalDestructBaseTrue::<CollectionType>::new_collection_type(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseF64 {
+impl __optional_storage_base<f64, OptionalDestructBaseTrue<f64>> {
     #[inline]
-    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
+    pub unsafe fn with_in_place_t_and__i32_move(p1: in_place_t, p2: i32) -> Self {
         Self { base: OptionalDestructBaseTrue::<f64>::with_in_place_t_i32(p1, p2), _of: std::marker::PhantomData }
     }
 
@@ -1552,22 +1492,22 @@ impl OptionalStorageBaseF64 {
     }
 
     #[inline]
-    pub unsafe fn __construct_i32(this: *mut Self, __args: i32) {
+    pub unsafe fn __construct_f64(this: *mut Self, __args: i32) {
         __construct_at_f64(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseF32 {
+impl __optional_storage_base<f32, OptionalDestructBaseTrue<f32>> {
     #[inline]
     pub unsafe fn new_f32() -> Self {
         Self { base: OptionalDestructBaseTrue::<f32>::new_f32(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseUnicodeString {
+impl __optional_storage_base<UnicodeString, __optional_destruct_base<UnicodeString>> {
     #[inline]
-    pub unsafe fn construct_with_in_place_t_2(this: *mut Self, p1: in_place_t, p2: *mut UnicodeString) {
+    pub unsafe fn construct_with_in_place_t_in_place_t(this: *mut Self, p1: in_place_t, p2: *mut UnicodeString) {
         __optional_destruct_base::<UnicodeString>::construct_with_in_place_t_unicode_string(
             this as *mut __optional_destruct_base<UnicodeString>,
             p1,
@@ -1583,24 +1523,26 @@ impl OptionalStorageBaseUnicodeString {
     }
 }
 
-impl OptionalStorageBaseUCollationResult {
+impl __optional_storage_base<i32, OptionalDestructBaseTrue<i32>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__u32(p1: in_place_t, p2: u32) -> Self {
         Self { base: OptionalDestructBaseTrue::<i32>::with_in_place_t_u32(p1, p2), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn __construct_from_u_collation_result(this: *mut Self, __opt: *mut optional<i32>) {
+    pub unsafe fn __construct_from(this: *mut Self, __opt: *mut optional<i32>) {
         if (*__opt).base.base.base.base.base.has_value() {
             Self::__construct(
                 this,
-                *OptionalStorageBaseUCollationResult::__get_4(__opt as *mut OptionalStorageBaseUCollationResult),
+                *__optional_storage_base::<i32, OptionalDestructBaseTrue<i32>>::__get_move(
+                    __opt as *mut __optional_storage_base<i32, OptionalDestructBaseTrue<i32>>,
+                ),
             );
         }
     }
 }
 
-impl OptionalStorageBaseIsize {
+impl __optional_storage_base<isize, OptionalDestructBaseTrue<isize>> {
     #[inline]
     pub unsafe fn new_isize() -> Self {
         Self { base: OptionalDestructBaseTrue::<isize>::new_isize(), _of: std::marker::PhantomData }
@@ -1617,11 +1559,25 @@ impl OptionalStorageBaseUsizeOptional {
     }
 }
 
-impl OptionalStorageBaseJitPageReferencePair {
+impl OptionalStorageBaseJitPageReference {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_jit_page_reference(
+        p1: in_place_t,
+        p2: *mut pair<JitPageReference, JitPageReference>,
+    ) -> Self {
+        Self {
+            base:
+                __optional_destruct_base::<pair<JitPageReference, JitPageReference>>::with_in_place_t_jit_page_reference(
+                    p1, p2,
+                ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
     #[inline]
     pub unsafe fn destroy_jit_page_reference(this: *mut Self) {
-        OptionalDestructBaseJitPageReference::destroy_jit_page_reference(
-            this as *mut OptionalDestructBaseJitPageReference,
+        __optional_destruct_base::<pair<JitPageReference, JitPageReference>>::destroy_jit_page_reference(
+            this as *mut __optional_destruct_base<pair<JitPageReference, JitPageReference>>,
         );
     }
 }
@@ -1636,9 +1592,9 @@ impl OptionalStorageBaseNativeModule {
     }
 }
 
-impl OptionalStorageBaseUnitValue {
+impl __optional_storage_base<u32, OptionalDestructBaseTrue<u32>> {
     #[inline]
-    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
+    pub unsafe fn with_in_place_t_and__i32_move(p1: in_place_t, p2: i32) -> Self {
         Self { base: OptionalDestructBaseTrue::<u32>::with_in_place_t_i32(p1, p2), _of: std::marker::PhantomData }
     }
 
@@ -1648,29 +1604,31 @@ impl OptionalStorageBaseUnitValue {
     }
 
     #[inline]
-    pub unsafe fn __construct_unit(this: *mut Self, __args: Unit) {
-        __construct_at_unit_value_ptr(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_unit_value(this: *mut Self, __args: Unit) {
+        __construct_at_unit_value(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_i32(this: *mut Self, __args: i32) {
+    pub unsafe fn __construct_u32(this: *mut Self, __args: i32) {
         __construct_at_u32(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_from_unit_optional(this: *mut Self, __opt: *const optional<Unit>) {
+    pub unsafe fn __construct_from(this: *mut Self, __opt: *const optional<Unit>) {
         if (*__opt).base.base.base.base.base.has_value() {
-            Self::__construct_unit(
+            Self::__construct_unit_value(
                 this,
-                *OptionalStorageBaseUnit::__get_const(&raw const (*__opt).base.base.base.base.base),
+                *__optional_storage_base::<Unit, OptionalDestructBaseTrue<Unit>>::__get(
+                    &raw const (*__opt).base.base.base.base.base,
+                ),
             );
         }
     }
 }
 
-impl OptionalStorageBaseElementOfImplCorpusType {
+impl __optional_storage_base<usize, OptionalDestructBaseTrue<usize>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__f64(p1: in_place_t, p2: f64) -> Self {
         Self { base: OptionalDestructBaseTrue::<usize>::with_in_place_t_f64(p1, p2), _of: std::marker::PhantomData }
@@ -1687,29 +1645,31 @@ impl OptionalStorageBaseElementOfImplCorpusType {
     }
 
     #[inline]
-    pub unsafe fn __construct_i32(this: *mut Self, __args: i32) {
+    pub unsafe fn __construct_usize_i32(this: *mut Self, __args: i32) {
         __construct_at_usize_ptr_i32(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_u32(this: *mut Self, __args: u32) {
+    pub unsafe fn __construct_usize_u32(this: *mut Self, __args: u32) {
         __construct_at_usize_ptr_u32(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_from_u32(this: *mut Self, __opt: *mut optional<u32>) {
+    pub unsafe fn __construct_from(this: *mut Self, __opt: *mut optional<u32>) {
         if (*__opt).base.base.base.base.base.has_value() {
-            Self::__construct_u32(
+            Self::__construct_usize_u32(
                 this,
-                *OptionalStorageBaseUnitValue::__get_4(__opt as *mut OptionalStorageBaseUnitValue),
+                *__optional_storage_base::<u32, OptionalDestructBaseTrue<u32>>::__get_move(
+                    __opt as *mut __optional_storage_base<u32, OptionalDestructBaseTrue<u32>>,
+                ),
             );
         }
     }
 }
 
-impl OptionalStorageBaseIsolatePriority {
+impl __optional_storage_base<IsolatePriority, OptionalDestructBaseTrue<IsolatePriority>> {
     #[inline]
     pub unsafe fn new_isolate_priority() -> Self {
         Self {
@@ -1719,7 +1679,7 @@ impl OptionalStorageBaseIsolatePriority {
     }
 }
 
-impl OptionalStorageBaseCompatibilityCheckResult {
+impl __optional_storage_base<CompatibilityCheckResult, OptionalDestructBaseTrue<CompatibilityCheckResult>> {
     #[inline]
     pub unsafe fn new_compatibility_check_result() -> Self {
         Self {
@@ -1729,7 +1689,23 @@ impl OptionalStorageBaseCompatibilityCheckResult {
     }
 }
 
-impl OptionalStorageBaseAllocationSpace {
+impl __optional_storage_base<MutexGuard, __optional_destruct_base<MutexGuard>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__in_place_t(p1: in_place_t, p2: *mut MutexGuard) -> Self {
+        Self {
+            base: __optional_destruct_base::<MutexGuard>::with_in_place_t_mutex_guard(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn __construct_mutex_guard(this: *mut Self, __args: *mut Mutex) {
+        __construct_at_mutex_guard(&raw mut (*this).base.__val, __args);
+        (*this).base.__engaged = true;
+    }
+}
+
+impl __optional_storage_base<AllocationSpace, OptionalDestructBaseTrue<AllocationSpace>> {
     #[inline]
     pub unsafe fn new_allocation_space() -> Self {
         Self {
@@ -1739,42 +1715,42 @@ impl OptionalStorageBaseAllocationSpace {
     }
 }
 
-impl OptionalStorageBaseAllocationType {
+impl __optional_storage_base<AllocationType, OptionalDestructBaseTrue<AllocationType>> {
     #[inline]
     pub unsafe fn new_allocation_type() -> Self {
         Self { base: OptionalDestructBaseTrue::<AllocationType>::new_allocation_type(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseBailoutReason {
+impl __optional_storage_base<BailoutReason, OptionalDestructBaseTrue<BailoutReason>> {
     #[inline]
     pub unsafe fn new_bailout_reason() -> Self {
         Self { base: OptionalDestructBaseTrue::<BailoutReason>::new_bailout_reason(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseCodeKind {
+impl __optional_storage_base<CodeKind, OptionalDestructBaseTrue<CodeKind>> {
     #[inline]
     pub unsafe fn new_code_kind() -> Self {
         Self { base: OptionalDestructBaseTrue::<CodeKind>::new_code_kind(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseCpuFeature {
+impl __optional_storage_base<CpuFeature, OptionalDestructBaseTrue<CpuFeature>> {
     #[inline]
     pub unsafe fn new_cpu_feature() -> Self {
         Self { base: OptionalDestructBaseTrue::<CpuFeature>::new_cpu_feature(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseElementsKind {
+impl __optional_storage_base<ElementsKind, OptionalDestructBaseTrue<ElementsKind>> {
     #[inline]
     pub unsafe fn new_elements_kind() -> Self {
         Self { base: OptionalDestructBaseTrue::<ElementsKind>::new_elements_kind(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseEmbedderStackStateOrigin {
+impl __optional_storage_base<EmbedderStackStateOrigin, OptionalDestructBaseTrue<EmbedderStackStateOrigin>> {
     #[inline]
     pub unsafe fn new_embedder_stack_state_origin() -> Self {
         Self {
@@ -1784,7 +1760,7 @@ impl OptionalStorageBaseEmbedderStackStateOrigin {
     }
 }
 
-impl OptionalStorageBaseGarbageCollector {
+impl __optional_storage_base<GarbageCollector, OptionalDestructBaseTrue<GarbageCollector>> {
     #[inline]
     pub unsafe fn new_garbage_collector() -> Self {
         Self {
@@ -1794,21 +1770,21 @@ impl OptionalStorageBaseGarbageCollector {
     }
 }
 
-impl OptionalStorageBaseHeapEntryType {
+impl __optional_storage_base<HeapEntryType, OptionalDestructBaseTrue<HeapEntryType>> {
     #[inline]
     pub unsafe fn new_heap_entry_type() -> Self {
         Self { base: OptionalDestructBaseTrue::<HeapEntryType>::new_heap_entry_type(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseWorklistTarget {
+impl __optional_storage_base<WorklistTarget, OptionalDestructBaseTrue<WorklistTarget>> {
     #[inline]
     pub unsafe fn new_worklist_target() -> Self {
         Self { base: OptionalDestructBaseTrue::<WorklistTarget>::new_worklist_target(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseMessageTemplate {
+impl __optional_storage_base<MessageTemplate, OptionalDestructBaseTrue<MessageTemplate>> {
     #[inline]
     pub unsafe fn new_message_template() -> Self {
         Self {
@@ -1818,28 +1794,33 @@ impl OptionalStorageBaseMessageTemplate {
     }
 }
 
-impl OptionalStorageBaseDisallowGarbageCollection {
+impl __optional_storage_base<DisallowGarbageCollection, OptionalDestructBaseTrue<DisallowGarbageCollection>> {
     #[inline]
     pub unsafe fn with_in_place_t(p1: in_place_t) -> Self {
-        Self { base: OptionalDestructBaseTrue::<PerThreadAssertScopeEmpty<false>>::with_in_place_t_disallow_garbage_collection(p1), _of: std::marker::PhantomData }
+        Self {
+            base: OptionalDestructBaseTrue::<DisallowGarbageCollection>::with_in_place_t_disallow_garbage_collection(
+                p1,
+            ),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
-impl OptionalStorageBaseRootIndex {
+impl __optional_storage_base<RootIndex, OptionalDestructBaseTrue<RootIndex>> {
     #[inline]
     pub unsafe fn new_root_index() -> Self {
         Self { base: OptionalDestructBaseTrue::<RootIndex>::new_root_index(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseFunctionId {
+impl __optional_storage_base<FunctionId, OptionalDestructBaseTrue<FunctionId>> {
     #[inline]
     pub unsafe fn new_function_id() -> Self {
         Self { base: OptionalDestructBaseTrue::<FunctionId>::new_function_id(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseRwxMemoryWriteScope {
+impl __optional_storage_base<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i8_array(p1: in_place_t, p2: *const [i8; 22]) -> Self {
         Self {
@@ -1849,7 +1830,7 @@ impl OptionalStorageBaseRwxMemoryWriteScope {
     }
 }
 
-impl OptionalStorageBaseFlatContent {
+impl __optional_storage_base<FlatContent, __optional_destruct_base<FlatContent>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_flat_content(p1: in_place_t, p2: *mut FlatContent) -> Self {
         Self {
@@ -1859,7 +1840,7 @@ impl OptionalStorageBaseFlatContent {
     }
 }
 
-impl OptionalStorageBaseVariableProxy {
+impl __optional_storage_base<*mut VariableProxy, OptionalDestructBaseTrue<*mut VariableProxy>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__mutrtcvoid(p1: in_place_t, p2: *mut *mut rt::c_void) -> Self {
         Self {
@@ -1869,14 +1850,14 @@ impl OptionalStorageBaseVariableProxy {
     }
 }
 
-impl OptionalStorageBaseFlagsCondition {
+impl __optional_storage_base<FlagsCondition, OptionalDestructBaseTrue<FlagsCondition>> {
     #[inline]
     pub unsafe fn new_flags_condition() -> Self {
         Self { base: OptionalDestructBaseTrue::<FlagsCondition>::new_flags_condition(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBasePipelineState {
+impl __optional_storage_base<PipelineState, __optional_destruct_base<PipelineState>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_isolate(
         this: *mut Self,
@@ -1897,9 +1878,9 @@ impl OptionalStorageBasePipelineState {
     }
 }
 
-impl OptionalStorageBaseType_3 {
+impl __optional_storage_base<types::Type, OptionalDestructBaseTrue<types::Type>> {
     #[inline]
-    pub unsafe fn with_in_place_t_and_float64_type(p1: in_place_t, p2: *mut FloatType<64>) -> Self {
+    pub unsafe fn with_in_place_t_and_float64_type(p1: in_place_t, p2: *mut Float64Type) -> Self {
         Self {
             base: OptionalDestructBaseTrue::<types::Type>::with_in_place_t_float64_type(p1, p2),
             _of: std::marker::PhantomData,
@@ -1907,28 +1888,28 @@ impl OptionalStorageBaseType_3 {
     }
 }
 
-impl OptionalStorageBaseBytecode {
+impl __optional_storage_base<Bytecode, OptionalDestructBaseTrue<Bytecode>> {
     #[inline]
     pub unsafe fn new_bytecode() -> Self {
         Self { base: OptionalDestructBaseTrue::<Bytecode>::new_bytecode(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseMaglevPhase {
+impl __optional_storage_base<MaglevPhase, OptionalDestructBaseTrue<MaglevPhase>> {
     #[inline]
     pub unsafe fn new_maglev_phase() -> Self {
         Self { base: OptionalDestructBaseTrue::<MaglevPhase>::new_maglev_phase(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseProcessResult {
+impl __optional_storage_base<ProcessResult, OptionalDestructBaseTrue<ProcessResult>> {
     #[inline]
     pub unsafe fn new_process_result() -> Self {
         Self { base: OptionalDestructBaseTrue::<ProcessResult>::new_process_result(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseValueNodePtr {
+impl __optional_storage_base<*mut ValueNode, OptionalDestructBaseTrue<*mut ValueNode>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_float64_constant(p1: in_place_t, p2: *mut Float64Constant) -> Self {
         Self {
@@ -1938,7 +1919,7 @@ impl OptionalStorageBaseValueNodePtr {
     }
 }
 
-impl OptionalStorageBaseBytecode_2 {
+impl __optional_storage_base<regexp_bytecodes::Bytecode, OptionalDestructBaseTrue<regexp_bytecodes::Bytecode>> {
     #[inline]
     pub unsafe fn new_bytecode() -> Self {
         Self {
@@ -1948,16 +1929,16 @@ impl OptionalStorageBaseBytecode_2 {
     }
 }
 
-impl OptionalStorageBaseAddressType {
+impl __optional_storage_base<AddressType, OptionalDestructBaseTrue<AddressType>> {
     #[inline]
     pub unsafe fn new_address_type() -> Self {
         Self { base: OptionalDestructBaseTrue::<AddressType>::new_address_type(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseModuleWireBytes {
+impl __optional_storage_base<ModuleWireBytes, OptionalDestructBaseTrue<ModuleWireBytes>> {
     #[inline]
-    pub unsafe fn with_in_place_t_and__u8(p1: in_place_t, p2: span<u8, *const u8>) -> Self {
+    pub unsafe fn with_in_place_t_and__u8_span(p1: in_place_t, p2: span<u8, *const u8>) -> Self {
         Self {
             base: OptionalDestructBaseTrue::<ModuleWireBytes>::with_in_place_t_u8(p1, p2),
             _of: std::marker::PhantomData,
@@ -1965,14 +1946,14 @@ impl OptionalStorageBaseModuleWireBytes {
     }
 }
 
-impl OptionalStorageBaseValueKind {
+impl __optional_storage_base<ValueKind, OptionalDestructBaseTrue<ValueKind>> {
     #[inline]
     pub unsafe fn new_value_kind() -> Self {
         Self { base: OptionalDestructBaseTrue::<ValueKind>::new_value_kind(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseValueType {
+impl __optional_storage_base<ValueType, OptionalDestructBaseTrue<ValueType>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_independent_heap_type(p1: in_place_t, p2: IndependentHeapType) -> Self {
         Self {
@@ -1990,171 +1971,142 @@ impl OptionalStorageBaseValueType {
     }
 }
 
-impl OptionalStorageBaseStackStartScope {
+impl __optional_storage_base<StackStartScope, __optional_destruct_base<StackStartScope>> {
     #[inline]
-    pub unsafe fn __construct_stack_slot(this: *mut Self, __args: StackSlot) {
+    pub unsafe fn __construct_stack_start_scope(this: *mut Self, __args: StackSlot) {
         __construct_at_stack_start_scope(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseGCCycle {
+impl __optional_storage_base<GCCycle, OptionalDestructBaseTrue<GCCycle>> {
     #[inline]
     pub unsafe fn __construct_gc_cycle(this: *mut Self, __args: *const GCCycle) {
-        __construct_at_ptr_10::<GCCycle>(&raw mut (*this).base.__val, __args);
+        __construct_at_ptr_14::<GCCycle>(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseUnitValueOptional {
+impl OptionalStorageBaseUnitValue {
     #[inline]
-    pub unsafe fn __construct_unit_optional(this: *mut Self, __args: *const optional<Unit>) {
-        __construct_at_unit_value_optional_ptr(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_unit_value_optional(this: *mut Self, __args: *const optional<Unit>) {
+        __construct_at_ptr_8::<optional<u32>, *const optional<Unit>, Unit, (), ()>(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_from_unit_optional_optional(this: *mut Self, __opt: *const optional<optional<Unit>>) {
+    pub unsafe fn __construct_from(this: *mut Self, __opt: *const optional<optional<Unit>>) {
         if (*__opt).base.base.base.base.base.has_value() {
-            Self::__construct_unit_optional(
+            Self::__construct_unit_value_optional(
                 this,
-                OptionalStorageBaseUnitOptional::__get_const(&raw const (*__opt).base.base.base.base.base),
+                OptionalStorageBaseUnit::__get(&raw const (*__opt).base.base.base.base.base),
             );
         }
     }
 }
 
-impl OptionalStorageBaseSegmentedTableSegmentCompactionResult {
+impl __optional_storage_base<string_view, OptionalDestructBaseTrue<string_view>> {
     #[inline]
-    pub unsafe fn __construct_segmented_table_segment(
-        this: *mut Self,
-        __args: SegmentedTableSegment<ExternalPointerTableEntry, 536870912>,
-        __args_2: CompactionResult,
-    ) {
-        __construct_at_ptr_ptr_4::<
-            PairSegmentedTableSegmentCompactionResult,
-            SegmentedTableSegment<ExternalPointerTableEntry, 536870912>,
-            CompactionResult,
-            *mut SegmentedTableSegment<ExternalPointerTableEntry, 536870912>,
-            *mut CompactionResult,
-        >(&raw mut (*this).base.__val, __args, __args_2);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseStringView {
-    #[inline]
-    pub unsafe fn __construct_string_ref(this: *mut Self, __args: *mut basic_string<i8>) {
+    pub unsafe fn __construct_string_view_ref(this: *mut Self, __args: *mut string) {
         __construct_at_string_view(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseFnPairVector {
+impl __optional_storage_base<VectorFn_3, __optional_destruct_base<VectorFn_3>> {
     #[inline]
-    pub unsafe fn __construct_fn(this: *mut Self, __args: *mut VectorFnPairAllocator_4) {
-        __construct_at_vector_ref::<PairFn_5>(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_fn(this: *mut Self, __args: *mut VectorFn_3) {
+        __construct_at_fn_pair(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseU8 {
+impl __optional_storage_base<u8, OptionalDestructBaseTrue<u8>> {
     #[inline]
-    pub unsafe fn __construct_i8(this: *mut Self, __args: i8) {
+    pub unsafe fn __construct_u8(this: *mut Self, __args: i8) {
         __construct_at_u8(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseMutexGuard {
+impl __optional_storage_base<RandomNumberGenerator, OptionalDestructBaseTrue<RandomNumberGenerator>> {
     #[inline]
-    pub unsafe fn __construct_mutex(this: *mut Self, __args: *mut Mutex) {
-        __construct_at_mutex_guard(&raw mut (*this).base.__val, __args);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseRandomNumberGenerator {
-    #[inline]
-    pub unsafe fn __construct_isize(this: *mut Self, __args: isize) {
+    pub unsafe fn __construct_random_number_generator_isize(this: *mut Self, __args: isize) {
         __construct_at_random_number_generator_isize(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_i32_flag_value_ref(this: *mut Self, __args: FlagValue<i32>) {
+    pub unsafe fn __construct_random_number_generator_i32(this: *mut Self, __args: FlagValue<i32>) {
         __construct_at_random_number_generator_i32(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseWeakProcessingForGlobalHandlesScope {
+impl
+    __optional_storage_base<
+        WeakProcessingForGlobalHandlesScope,
+        __optional_destruct_base<WeakProcessingForGlobalHandlesScope>,
+    >
+{
     #[inline]
-    pub unsafe fn __construct_traced_handles(this: *mut Self, __args: *mut TracedHandles) {
+    pub unsafe fn __construct_weak_processing_for_global_handles_scope(this: *mut Self, __args: *mut TracedHandles) {
         __construct_at_weak_processing_for_global_handles_scope(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseAllocationCounter {
+impl __optional_storage_base<AllocationCounter, __optional_destruct_base<AllocationCounter>> {
     #[inline]
     pub unsafe fn __construct_allocation_counter(this: *mut Self) {
-        __construct_at_ptr_16::<AllocationCounter>(&raw mut (*this).base.__val);
+        __construct_at_ptr_18::<AllocationCounter>(&raw mut (*this).base.__val);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseBitVector {
+impl __optional_storage_base<DisallowSandboxAccess, OptionalDestructBaseTrue<DisallowSandboxAccess>> {
     #[inline]
-    pub unsafe fn __construct_i32(this: *mut Self, __args: i32, __args_2: *mut Zone) {
-        __construct_at_zone_bit_vector(&raw mut (*this).base.__val, __args, __args_2);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseDisallowSandboxAccess {
-    #[inline]
-    pub unsafe fn __construct_i8_array(this: *mut Self, __args: *const [i8; 31]) {
+    pub unsafe fn __construct_disallow_sandbox_access(this: *mut Self, __args: *const [i8; 31]) {
         __construct_at_i8::<DisallowSandboxAccess, 31>(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseGlobalSafepointScope {
+impl __optional_storage_base<GlobalSafepointScope, __optional_destruct_base<GlobalSafepointScope>> {
     #[inline]
-    pub unsafe fn __construct_isolate_ptr_ref(this: *mut Self, __args: *mut Isolate) {
+    pub unsafe fn __construct_global_safepoint_scope(this: *mut Self, __args: *mut Isolate) {
         __construct_at_global_safepoint_scope(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseHandlerTable {
+impl __optional_storage_base<HandlerTable, OptionalDestructBaseTrue<HandlerTable>> {
     #[inline]
-    pub unsafe fn __construct_bytecode_array(this: *mut Self, __args: Tagged<BytecodeArray>) {
+    pub unsafe fn __construct_handler_table(this: *mut Self, __args: Tagged<BytecodeArray>) {
         __construct_at_handler_table(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseIsolateSafepointScope {
+impl __optional_storage_base<IsolateSafepointScope, __optional_destruct_base<IsolateSafepointScope>> {
     #[inline]
-    pub unsafe fn __construct_heap(this: *mut Self, __args: *mut Heap) {
+    pub unsafe fn __construct_isolate_safepoint_scope(this: *mut Self, __args: *mut Heap) {
         __construct_at_isolate_safepoint_scope(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseLinearAreaOriginalData {
+impl __optional_storage_base<LinearAreaOriginalData, __optional_destruct_base<LinearAreaOriginalData>> {
     #[inline]
     pub unsafe fn __construct_linear_area_original_data(this: *mut Self) {
-        __construct_at_ptr_19::<LinearAreaOriginalData>(&raw mut (*this).base.__val);
+        __construct_at_ptr_20::<LinearAreaOriginalData, 0>(&raw mut (*this).base.__val);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseMainAllocator {
+impl __optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>> {
     #[inline]
-    pub unsafe fn __construct_local_heap_old_space(
+    pub unsafe fn __construct_old_space(
         this: *mut Self,
         __args: *mut LocalHeap,
         __args_2: *mut OldSpace,
@@ -2166,19 +2118,20 @@ impl OptionalStorageBaseMainAllocator {
     }
 
     #[inline]
-    pub unsafe fn __construct_local_heap_space_with_linear_area(
+    pub unsafe fn __construct_space_with_linear_area(
         this: *mut Self,
         __args: *mut LocalHeap,
         __args_2: *mut SpaceWithLinearArea,
         __args_3: StrongAlias<IsNewGenerationTag, bool>,
         __args_4: *mut LinearAllocationArea,
     ) {
-        __construct_at_6::<
+        __construct_at_4::<
             MainAllocator,
             *mut LocalHeap,
             *mut SpaceWithLinearArea,
             StrongAlias<IsNewGenerationTag, bool>,
             *mut LinearAllocationArea,
+            (),
             (),
             0,
         >(&raw mut (*this).base.__val, __args, __args_2, __args_3, __args_4);
@@ -2186,144 +2139,76 @@ impl OptionalStorageBaseMainAllocator {
     }
 }
 
-impl OptionalStorageBaseMarkingWorklistsLocal {
+impl __optional_storage_base<MarkingWorklistsLocal, __optional_destruct_base<MarkingWorklistsLocal>> {
     #[inline]
-    pub unsafe fn __construct_marking_worklists(this: *mut Self, __args: *mut MarkingWorklists) {
+    pub unsafe fn __construct_marking_worklists_local(this: *mut Self, __args: *mut MarkingWorklists) {
         __construct_at_marking_worklists_local(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseOFStream {
+impl __optional_storage_base<OFStream, __optional_destruct_base<OFStream>> {
     #[inline]
-    pub unsafe fn __construct_io_file(this: *mut Self, __args: *mut IOFILE) {
+    pub unsafe fn __construct_of_stream(this: *mut Self, __args: *mut IOFILE) {
         __construct_at_of_stream(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseOptionalTimedHistogramScope {
+impl __optional_storage_base<OptionalTimedHistogramScope, __optional_destruct_base<OptionalTimedHistogramScope>> {
     #[inline]
-    pub unsafe fn __construct_timed_histogram_optional_timed_histogram_scope_mode(
+    pub unsafe fn __construct_isolate(
         this: *mut Self,
         __args: *mut TimedHistogram,
         __args_2: *mut Isolate,
         __args_3: OptionalTimedHistogramScopeMode,
     ) {
-        __construct_at_2::<
+        __construct_at_3::<
             OptionalTimedHistogramScope,
             *mut TimedHistogram,
             *mut Isolate,
             OptionalTimedHistogramScopeMode,
+            (),
+            (),
         >(&raw mut (*this).base.__val, __args, __args_2, __args_3);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseParkedMutexGuard {
+impl __optional_storage_base<TimedHistogramScope, __optional_destruct_base<TimedHistogramScope>> {
     #[inline]
-    pub unsafe fn __construct_local_isolate(this: *mut Self, __args: *mut LocalIsolate, __args_2: *mut Mutex) {
-        __construct_at_mutex(&raw mut (*this).base.__val, __args, __args_2);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseSafepointScope {
-    #[inline]
-    pub unsafe fn __construct_isolate_ptr(
-        this: *mut Self,
-        __args: *mut Isolate,
-        __args_2: GlobalSafepointForSharedSpaceIsolateTag,
-    ) {
-        __construct_at_global_safepoint_for_shared_space_isolate_tag(&raw mut (*this).base.__val, __args, __args_2);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseSharedObjectConditionalSafePublishGuard {
-    #[inline]
-    pub unsafe fn __construct_heap_object(this: *mut Self, __args: *mut HeapObject, __args_2: AllocationType) {
-        __construct_at_allocation_type(&raw mut (*this).base.__val, __args, __args_2);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseTimedHistogramScope {
-    #[inline]
-    pub unsafe fn __construct_timed_histogram_timed_histogram_scope(
-        this: *mut Self,
-        __args: *mut TimedHistogram,
-        __args_2: *mut Isolate,
-    ) {
-        __construct_at_isolate_ptr_ref_timed_histogram_scope(&raw mut (*this).base.__val, __args, __args_2);
-        (*this).base.__engaged = true;
-    }
-
-    #[inline]
-    pub unsafe fn __construct_timed_histogram(this: *mut Self, __args: *mut TimedHistogram) {
+    pub unsafe fn __construct_timed_histogram_scope(this: *mut Self, __args: *mut TimedHistogram) {
         __construct_at_timed_histogram_scope(&raw mut (*this).base.__val, __args);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseZone {
-    #[inline]
-    pub unsafe fn __construct_accounting_allocator(
-        this: *mut Self,
-        __args: *mut AccountingAllocator,
-        __args_2: *const [i8; 22],
-    ) {
-        __construct_at_i8_array(&raw mut (*this).base.__val, __args, __args_2);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseBoolZoneList {
-    #[inline]
-    pub unsafe fn __construct_i32(this: *mut Self, __args: i32, __args_2: *mut Zone) {
-        __construct_at_zone_bool(&raw mut (*this).base.__val, __args, __args_2);
         (*this).base.__engaged = true;
     }
 }
 
 impl OptionalStorageBaseI32ZoneMap {
     #[inline]
-    pub unsafe fn __construct_zone(this: *mut Self, __args: *mut Zone) {
-        __construct_at_i32_zone_map_ptr(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_i32_zone_map(this: *mut Self, __args: *mut Zone) {
+        __construct_at_i32_zone_map(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseVariablePairZoneVector {
+impl OptionalStorageBaseVariable {
     #[inline]
-    pub unsafe fn __construct_variable(this: *mut Self, __args: *mut ZoneVectorVariable) {
+    pub unsafe fn __construct_variable(this: *mut Self, __args: *mut ZoneVector<pair<Variable, OpIndex>>) {
         __construct_at_variable(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_from_variable(this: *mut Self, __opt: *mut OptionalMoveBaseVariablePairZoneVector) {
-        if Self::has_value_2(__opt as *const Self) {
-            Self::__construct_move_2(this, Self::__get_3(__opt as *mut Self));
+    pub unsafe fn __construct_from_variable(this: *mut Self, __opt: *mut OptionalMoveBaseVariable) {
+        if Self::has_value(__opt as *const Self) {
+            Self::__construct_move_2(this, Self::__get_move(__opt as *mut Self));
         }
     }
 }
 
-impl OptionalStorageBaseBytecodeOffsetIterator {
+impl __optional_storage_base<TFDataAndPipeline, __optional_destruct_base<TFDataAndPipeline>> {
     #[inline]
-    pub unsafe fn __construct_trusted_byte_array(
-        this: *mut Self,
-        __args: Handle<TrustedByteArray>,
-        __args_2: Handle<BytecodeArray>,
-    ) {
-        __construct_at_bytecode_array(&raw mut (*this).base.__val, __args, __args_2);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseTFDataAndPipeline {
-    #[inline]
-    pub unsafe fn __construct_code_assembler_turboshaft_compilation_job(
+    pub unsafe fn __construct_tf_data_and_pipeline(
         this: *mut Self,
         __args: *mut CodeAssemblerTurboshaftCompilationJob,
     ) {
@@ -2332,35 +2217,35 @@ impl OptionalStorageBaseTFDataAndPipeline {
     }
 }
 
-impl OptionalStorageBaseNodeOriginTable {
+impl __optional_storage_base<NodeOriginTable, __optional_destruct_base<NodeOriginTable>> {
     #[inline]
-    pub unsafe fn __construct_tf_graph(this: *mut Self, __args: *mut TFGraph) {
+    pub unsafe fn __construct_node_origin_table(this: *mut Self, __args: *mut TFGraph) {
         __construct_at_node_origin_table(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseOpIndex {
+impl __optional_storage_base<OpIndex, OptionalDestructBaseTrue<OpIndex>> {
     #[inline]
-    pub unsafe fn __construct_word32(this: *mut Self, __args: V<WordWithBits<32>>) {
+    pub unsafe fn __construct_op_index(this: *mut Self, __args: V<Word32>) {
         __construct_at_op_index(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_from_word32(this: *mut Self, __opt: *mut OptionalWord32) {
+    pub unsafe fn __construct_from(this: *mut Self, __opt: *mut optional<V<Word32>>) {
         if (*__opt).base.base.base.base.base.has_value() {
-            Self::__construct_word32(
+            Self::__construct_op_index(
                 this,
-                *OptionalStorageBaseWord32V::__get_4(__opt as *mut OptionalStorageBaseWord32V),
+                *OptionalStorageBaseWord32::__get_move(__opt as *mut OptionalStorageBaseWord32),
             );
         }
     }
 }
 
-impl OptionalStorageBasePipelineData {
+impl __optional_storage_base<PipelineData, __optional_destruct_base<PipelineData>> {
     #[inline]
-    pub unsafe fn __construct_zone_stats(
+    pub unsafe fn __construct_turboshaft_pipeline_kind(
         this: *mut Self,
         __args: *mut ZoneStats,
         __args_2: TurboshaftPipelineKind,
@@ -2382,25 +2267,17 @@ impl OptionalStorageBasePipelineData {
     }
 }
 
-impl OptionalStorageBaseUseMap {
+impl __optional_storage_base<GraphComponent, __optional_destruct_base<GraphComponent>> {
     #[inline]
-    pub unsafe fn __construct_graph(this: *mut Self, __args: *mut Graph, __args_2: *mut Zone) {
-        __construct_at_zone_use_map(&raw mut (*this).base.__val, __args, __args_2);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseGraphComponent {
-    #[inline]
-    pub unsafe fn __construct_zone_with_name(this: *mut Self, __args: *mut ZoneWithName) {
+    pub unsafe fn __construct_graph_component(this: *mut Self, __args: *mut ZoneWithName) {
         __construct_at_graph_component(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseContextScope_2 {
+impl __optional_storage_base<BytecodeGeneratorContextScope, __optional_destruct_base<BytecodeGeneratorContextScope>> {
     #[inline]
-    pub unsafe fn __construct_bytecode_generator(
+    pub unsafe fn __construct_scope(
         this: *mut Self,
         __args: *mut BytecodeGenerator,
         __args_2: *mut Scope,
@@ -2411,81 +2288,59 @@ impl OptionalStorageBaseContextScope_2 {
     }
 }
 
-impl OptionalStorageBaseMaglevGraphLabellerScope {
+impl __optional_storage_base<MaglevGraphLabellerScope, __optional_destruct_base<MaglevGraphLabellerScope>> {
     #[inline]
-    pub unsafe fn __construct_maglev_graph_labeller(this: *mut Self, __args: *mut MaglevGraphLabeller) {
+    pub unsafe fn __construct_maglev_graph_labeller_scope(this: *mut Self, __args: *mut MaglevGraphLabeller) {
         __construct_at_maglev_graph_labeller_scope(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseSubgraphBaseLabel {
-    #[inline]
-    pub unsafe fn __construct_label_for_tracking_interpreter_frame_state(
-        this: *mut Self,
-        __args: *mut LabelForTrackingInterpreterFrameState,
-    ) {
-        __construct_at_subgraph_base_label(&raw mut (*this).base.__val, __args);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseTraceFunctionExit {
-    #[inline]
-    pub unsafe fn __construct_liftoff_compiler(
-        this: *mut Self,
-        __args: *mut LiftoffCompiler,
-        __args_2: *mut WasmFullDecoderLiftoffCompiler,
-    ) {
-        __construct_at_no_validation_tag(&raw mut (*this).base.__val, __args, __args_2);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl OptionalStorageBaseStringBasicString {
-    #[inline]
-    pub unsafe fn __construct_from_string___optional_move_base(
-        this: *mut Self,
-        __opt: *mut OptionalMoveBaseStringBasicString,
-    ) {
-        if Self::has_value_2(__opt as *const Self) {
-            Self::__construct_string::<*mut basic_string<i8>>(this, Self::__get_3(__opt as *mut Self));
-        }
-    }
-}
-
 impl OptionalStorageBasePendingSplice_2 {
     #[inline]
-    pub unsafe fn __assign_from_pending_splice(this: *mut Self, __opt: *mut OptionalMoveAssignBasePendingSplice_2) {
-        if (*this).base.__engaged == Self::has_value_2(__opt as *const Self) {
+    pub unsafe fn __assign_from_pending_splice(
+        this: *mut Self,
+        __opt: *mut __optional_move_assign_base<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2>,
+    ) {
+        if (*this).base.__engaged == Self::has_value(__opt as *const Self) {
             if (*this).base.__engaged {
                 PendingSplice::<MaglevGraphOptimizer>::assign_move(
                     &raw mut (*this).base.__val,
-                    Self::__get_3(__opt as *mut Self),
+                    Self::__get_move(__opt as *mut Self),
                 );
             }
         } else if (*this).base.__engaged {
-            __optional_destruct_base::<PendingSplice<MaglevGraphOptimizer>>::reset_3(
+            __optional_destruct_base::<PendingSplice<MaglevGraphOptimizer>>::reset_2(
                 this as *mut __optional_destruct_base<PendingSplice<MaglevGraphOptimizer>>,
             );
         } else {
-            Self::__construct_9::<*mut PendingSplice<MaglevGraphOptimizer>>(this, Self::__get_3(__opt as *mut Self));
+            Self::__construct_move(this, Self::__get_move(__opt as *mut Self));
         }
     }
 }
 
 impl __optional_copy_base<bool> {
     #[inline]
-    pub unsafe fn new_bool() -> Self { Self { base: OptionalStorageBaseBool::new_bool() } }
+    pub unsafe fn new_bool() -> Self {
+        Self { base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>>::new_bool() }
+    }
 
     #[inline]
-    pub unsafe fn with_in_place_t_and__bool_ptr_ref(p1: in_place_t, p2: *const bool) -> Self {
-        Self { base: OptionalStorageBaseBool::with_in_place_t_and__bool_ptr_ref(p1, p2) }
+    pub unsafe fn with_in_place_t_and__bool_ptr(p1: in_place_t, p2: *const bool) -> Self {
+        Self {
+            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>>::with_in_place_t_and__bool_ptr(
+                p1, p2,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
-        Self { base: OptionalStorageBaseBool::with_in_place_t_and__i32(p1, p2) }
+        Self {
+            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>>::with_in_place_t_and__i32_move(
+                p1, p2,
+            ),
+        }
     }
 }
 
@@ -2495,7 +2350,12 @@ impl __optional_copy_base<*const CompilationDependency> {
         p1: in_place_t,
         p2: *mut FieldConstnessDependency,
     ) -> Self {
-        Self { base: OptionalStorageBaseCompilationDependency::with_in_place_t_and_field_constness_dependency(p1, p2) }
+        Self {
+            base: __optional_storage_base::<
+                *const CompilationDependency,
+                OptionalDestructBaseTrue<*const CompilationDependency>,
+            >::with_in_place_t_and_field_constness_dependency(p1, p2),
+        }
     }
 }
 
@@ -2505,7 +2365,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2513,7 +2373,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressedk_compressed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_compressed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2521,7 +2381,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2529,7 +2389,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2537,11 +2397,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_taggedk_tagged_no_write_barrier_operator(
-                p1, p2,
-            ),
-        }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2549,7 +2405,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2557,7 +2413,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2565,7 +2421,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2573,7 +2429,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressedk_tagged_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2581,7 +2437,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2589,7 +2445,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2597,7 +2453,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2605,7 +2461,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2613,7 +2469,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2621,7 +2477,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2629,7 +2485,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_word32_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2637,7 +2493,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2645,7 +2501,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_word32k_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_word32k_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2653,11 +2509,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_taggedk_word32_no_write_barrier_operator(
-                p1, p2,
-            ),
-        }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2665,7 +2517,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2673,11 +2525,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord64kWord64NoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_word64k_word64_no_write_barrier_operator(
-                p1, p2,
-            ),
-        }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_word64k_word64_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2685,11 +2533,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_word32k_tagged_no_write_barrier_operator(
-                p1, p2,
-            ),
-        }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_word32k_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2697,7 +2541,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2705,7 +2549,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2713,11 +2557,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_word32k_word32_no_write_barrier_operator(
-                p1, p2,
-            ),
-        }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_word32k_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2725,7 +2565,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2733,7 +2573,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2741,7 +2581,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2749,7 +2589,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressedk_word32_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2757,7 +2597,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2765,7 +2605,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2773,7 +2613,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2781,7 +2621,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_word32k_compressed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_word32k_compressed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2789,7 +2629,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2797,7 +2637,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2805,7 +2645,7 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -2813,49 +2653,61 @@ impl __optional_copy_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalStorageBaseOperator::with_in_place_t_and_store_pairk_taggedk_compressed_no_write_barrier_operator(p1, p2) }
+        Self { base: __optional_storage_base::<*const Operator, OptionalDestructBaseTrue<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_compressed_no_write_barrier_operator(p1, p2) }
     }
 }
 
 impl __optional_copy_base<EmbedderStackState> {
     #[inline]
     pub unsafe fn new_embedder_stack_state() -> Self {
-        Self { base: OptionalStorageBaseEmbedderStackState::new_embedder_stack_state() }
+        Self { base: __optional_storage_base::<EmbedderStackState, OptionalDestructBaseTrue<EmbedderStackState>>::new_embedder_stack_state() }
     }
 }
 
 impl __optional_copy_base<CollectionType> {
     #[inline]
     pub unsafe fn new_collection_type() -> Self {
-        Self { base: OptionalStorageBaseCollectionType::new_collection_type() }
+        Self {
+            base:
+                __optional_storage_base::<CollectionType, OptionalDestructBaseTrue<CollectionType>>::new_collection_type(
+                ),
+        }
     }
 }
 
 impl __optional_copy_base<f64> {
     #[inline]
-    pub unsafe fn new_f64() -> Self { Self { base: OptionalStorageBaseF64::new_f64() } }
+    pub unsafe fn new_f64() -> Self {
+        Self { base: __optional_storage_base::<f64, OptionalDestructBaseTrue<f64>>::new_f64() }
+    }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
-        Self { base: OptionalStorageBaseF64::with_in_place_t_and__i32(p1, p2) }
+        Self {
+            base: __optional_storage_base::<f64, OptionalDestructBaseTrue<f64>>::with_in_place_t_and__i32_move(p1, p2),
+        }
     }
 }
 
 impl __optional_copy_base<f32> {
     #[inline]
-    pub unsafe fn new_f32() -> Self { Self { base: OptionalStorageBaseF32::new_f32() } }
+    pub unsafe fn new_f32() -> Self {
+        Self { base: __optional_storage_base::<f32, OptionalDestructBaseTrue<f32>>::new_f32() }
+    }
 }
 
 impl __optional_copy_base<i32> {
     #[inline]
     pub unsafe fn with_in_place_t_and__u32(p1: in_place_t, p2: u32) -> Self {
-        Self { base: OptionalStorageBaseUCollationResult::with_in_place_t_and__u32(p1, p2) }
+        Self { base: __optional_storage_base::<i32, OptionalDestructBaseTrue<i32>>::with_in_place_t_and__u32(p1, p2) }
     }
 }
 
 impl __optional_copy_base<isize> {
     #[inline]
-    pub unsafe fn new_isize() -> Self { Self { base: OptionalStorageBaseIsize::new_isize() } }
+    pub unsafe fn new_isize() -> Self {
+        Self { base: __optional_storage_base::<isize, OptionalDestructBaseTrue<isize>>::new_isize() }
+    }
 }
 
 impl __optional_copy_base<optional<usize>> {
@@ -2868,240 +2720,311 @@ impl __optional_copy_base<optional<usize>> {
 impl __optional_copy_base<u32> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
-        Self { base: OptionalStorageBaseUnitValue::with_in_place_t_and__i32(p1, p2) }
+        Self {
+            base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>>::with_in_place_t_and__i32_move(p1, p2),
+        }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__usize(p1: in_place_t, p2: usize) -> Self {
-        Self { base: OptionalStorageBaseUnitValue::with_in_place_t_and__usize(p1, p2) }
+        Self { base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>>::with_in_place_t_and__usize(p1, p2) }
     }
 }
 
 impl __optional_copy_base<usize> {
     #[inline]
     pub unsafe fn with_in_place_t_and__f64(p1: in_place_t, p2: f64) -> Self {
-        Self { base: OptionalStorageBaseElementOfImplCorpusType::with_in_place_t_and__f64(p1, p2) }
+        Self {
+            base: __optional_storage_base::<usize, OptionalDestructBaseTrue<usize>>::with_in_place_t_and__f64(p1, p2),
+        }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__isize(p1: in_place_t, p2: isize) -> Self {
-        Self { base: OptionalStorageBaseElementOfImplCorpusType::with_in_place_t_and__isize(p1, p2) }
+        Self {
+            base: __optional_storage_base::<usize, OptionalDestructBaseTrue<usize>>::with_in_place_t_and__isize(p1, p2),
+        }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__u32(p1: in_place_t, p2: u32) -> Self {
-        Self { base: OptionalStorageBaseElementOfImplCorpusType::with_in_place_t_and__u32(p1, p2) }
+        Self {
+            base: __optional_storage_base::<usize, OptionalDestructBaseTrue<usize>>::with_in_place_t_and__u32(p1, p2),
+        }
     }
 }
 
 impl __optional_copy_base<IsolatePriority> {
     #[inline]
     pub unsafe fn new_isolate_priority() -> Self {
-        Self { base: OptionalStorageBaseIsolatePriority::new_isolate_priority() }
+        Self { base: __optional_storage_base::<IsolatePriority, OptionalDestructBaseTrue<IsolatePriority>>::new_isolate_priority() }
     }
 }
 
 impl __optional_copy_base<CompatibilityCheckResult> {
     #[inline]
     pub unsafe fn new_compatibility_check_result() -> Self {
-        Self { base: OptionalStorageBaseCompatibilityCheckResult::new_compatibility_check_result() }
+        Self { base: __optional_storage_base::<CompatibilityCheckResult, OptionalDestructBaseTrue<CompatibilityCheckResult>>::new_compatibility_check_result() }
     }
 }
 
 impl __optional_copy_base<AllocationSpace> {
     #[inline]
     pub unsafe fn new_allocation_space() -> Self {
-        Self { base: OptionalStorageBaseAllocationSpace::new_allocation_space() }
+        Self { base: __optional_storage_base::<AllocationSpace, OptionalDestructBaseTrue<AllocationSpace>>::new_allocation_space() }
     }
 }
 
 impl __optional_copy_base<AllocationType> {
     #[inline]
     pub unsafe fn new_allocation_type() -> Self {
-        Self { base: OptionalStorageBaseAllocationType::new_allocation_type() }
+        Self {
+            base:
+                __optional_storage_base::<AllocationType, OptionalDestructBaseTrue<AllocationType>>::new_allocation_type(
+                ),
+        }
     }
 }
 
 impl __optional_copy_base<BailoutReason> {
     #[inline]
-    pub unsafe fn new_bailout_reason() -> Self { Self { base: OptionalStorageBaseBailoutReason::new_bailout_reason() } }
+    pub unsafe fn new_bailout_reason() -> Self {
+        Self {
+            base: __optional_storage_base::<BailoutReason, OptionalDestructBaseTrue<BailoutReason>>::new_bailout_reason(
+            ),
+        }
+    }
 }
 
 impl __optional_copy_base<CodeKind> {
     #[inline]
-    pub unsafe fn new_code_kind() -> Self { Self { base: OptionalStorageBaseCodeKind::new_code_kind() } }
+    pub unsafe fn new_code_kind() -> Self {
+        Self { base: __optional_storage_base::<CodeKind, OptionalDestructBaseTrue<CodeKind>>::new_code_kind() }
+    }
 }
 
 impl __optional_copy_base<CpuFeature> {
     #[inline]
-    pub unsafe fn new_cpu_feature() -> Self { Self { base: OptionalStorageBaseCpuFeature::new_cpu_feature() } }
+    pub unsafe fn new_cpu_feature() -> Self {
+        Self { base: __optional_storage_base::<CpuFeature, OptionalDestructBaseTrue<CpuFeature>>::new_cpu_feature() }
+    }
 }
 
 impl __optional_copy_base<ElementsKind> {
     #[inline]
-    pub unsafe fn new_elements_kind() -> Self { Self { base: OptionalStorageBaseElementsKind::new_elements_kind() } }
+    pub unsafe fn new_elements_kind() -> Self {
+        Self {
+            base: __optional_storage_base::<ElementsKind, OptionalDestructBaseTrue<ElementsKind>>::new_elements_kind(),
+        }
+    }
 }
 
 impl __optional_copy_base<EmbedderStackStateOrigin> {
     #[inline]
     pub unsafe fn new_embedder_stack_state_origin() -> Self {
-        Self { base: OptionalStorageBaseEmbedderStackStateOrigin::new_embedder_stack_state_origin() }
+        Self { base: __optional_storage_base::<EmbedderStackStateOrigin, OptionalDestructBaseTrue<EmbedderStackStateOrigin>>::new_embedder_stack_state_origin() }
     }
 }
 
 impl __optional_copy_base<GarbageCollector> {
     #[inline]
     pub unsafe fn new_garbage_collector() -> Self {
-        Self { base: OptionalStorageBaseGarbageCollector::new_garbage_collector() }
+        Self { base: __optional_storage_base::<GarbageCollector, OptionalDestructBaseTrue<GarbageCollector>>::new_garbage_collector() }
     }
 }
 
 impl __optional_copy_base<HeapEntryType> {
     #[inline]
     pub unsafe fn new_heap_entry_type() -> Self {
-        Self { base: OptionalStorageBaseHeapEntryType::new_heap_entry_type() }
+        Self {
+            base:
+                __optional_storage_base::<HeapEntryType, OptionalDestructBaseTrue<HeapEntryType>>::new_heap_entry_type(),
+        }
     }
 }
 
 impl __optional_copy_base<WorklistTarget> {
     #[inline]
     pub unsafe fn new_worklist_target() -> Self {
-        Self { base: OptionalStorageBaseWorklistTarget::new_worklist_target() }
+        Self {
+            base:
+                __optional_storage_base::<WorklistTarget, OptionalDestructBaseTrue<WorklistTarget>>::new_worklist_target(
+                ),
+        }
     }
 }
 
 impl __optional_copy_base<MessageTemplate> {
     #[inline]
     pub unsafe fn new_message_template() -> Self {
-        Self { base: OptionalStorageBaseMessageTemplate::new_message_template() }
+        Self { base: __optional_storage_base::<MessageTemplate, OptionalDestructBaseTrue<MessageTemplate>>::new_message_template() }
     }
 }
 
-impl __optional_copy_base<PerThreadAssertScopeEmpty<false>> {
+impl __optional_copy_base<DisallowGarbageCollection> {
     #[inline]
     pub unsafe fn with_in_place_t(p1: in_place_t) -> Self {
-        Self { base: OptionalStorageBaseDisallowGarbageCollection::with_in_place_t(p1) }
+        Self {
+            base: __optional_storage_base::<
+                DisallowGarbageCollection,
+                OptionalDestructBaseTrue<DisallowGarbageCollection>,
+            >::with_in_place_t(p1),
+        }
     }
 }
 
 impl __optional_copy_base<RootIndex> {
     #[inline]
-    pub unsafe fn new_root_index() -> Self { Self { base: OptionalStorageBaseRootIndex::new_root_index() } }
+    pub unsafe fn new_root_index() -> Self {
+        Self { base: __optional_storage_base::<RootIndex, OptionalDestructBaseTrue<RootIndex>>::new_root_index() }
+    }
 }
 
 impl __optional_copy_base<FunctionId> {
     #[inline]
-    pub unsafe fn new_function_id() -> Self { Self { base: OptionalStorageBaseFunctionId::new_function_id() } }
+    pub unsafe fn new_function_id() -> Self {
+        Self { base: __optional_storage_base::<FunctionId, OptionalDestructBaseTrue<FunctionId>>::new_function_id() }
+    }
 }
 
 impl __optional_copy_base<*mut VariableProxy> {
     #[inline]
     pub unsafe fn with_in_place_t_and__mutrtcvoid(p1: in_place_t, p2: *mut *mut rt::c_void) -> Self {
-        Self { base: OptionalStorageBaseVariableProxy::with_in_place_t_and__mutrtcvoid(p1, p2) }
+        Self { base: __optional_storage_base::<*mut VariableProxy, OptionalDestructBaseTrue<*mut VariableProxy>>::with_in_place_t_and__mutrtcvoid(p1, p2) }
     }
 }
 
 impl __optional_copy_base<FlagsCondition> {
     #[inline]
     pub unsafe fn new_flags_condition() -> Self {
-        Self { base: OptionalStorageBaseFlagsCondition::new_flags_condition() }
+        Self {
+            base:
+                __optional_storage_base::<FlagsCondition, OptionalDestructBaseTrue<FlagsCondition>>::new_flags_condition(
+                ),
+        }
     }
 }
 
 impl __optional_copy_base<types::Type> {
     #[inline]
-    pub unsafe fn with_in_place_t_and_float64_type(p1: in_place_t, p2: *mut FloatType<64>) -> Self {
-        Self { base: OptionalStorageBaseType_3::with_in_place_t_and_float64_type(p1, p2) }
+    pub unsafe fn with_in_place_t_and_float64_type(p1: in_place_t, p2: *mut Float64Type) -> Self {
+        Self { base: __optional_storage_base::<types::Type, OptionalDestructBaseTrue<types::Type>>::with_in_place_t_and_float64_type(p1, p2) }
     }
 }
 
 impl __optional_copy_base<Bytecode> {
     #[inline]
-    pub unsafe fn new_bytecode() -> Self { Self { base: OptionalStorageBaseBytecode::new_bytecode() } }
+    pub unsafe fn new_bytecode() -> Self {
+        Self { base: __optional_storage_base::<Bytecode, OptionalDestructBaseTrue<Bytecode>>::new_bytecode() }
+    }
 }
 
 impl __optional_copy_base<MaglevPhase> {
     #[inline]
-    pub unsafe fn new_maglev_phase() -> Self { Self { base: OptionalStorageBaseMaglevPhase::new_maglev_phase() } }
+    pub unsafe fn new_maglev_phase() -> Self {
+        Self { base: __optional_storage_base::<MaglevPhase, OptionalDestructBaseTrue<MaglevPhase>>::new_maglev_phase() }
+    }
 }
 
 impl __optional_copy_base<ProcessResult> {
     #[inline]
-    pub unsafe fn new_process_result() -> Self { Self { base: OptionalStorageBaseProcessResult::new_process_result() } }
+    pub unsafe fn new_process_result() -> Self {
+        Self {
+            base: __optional_storage_base::<ProcessResult, OptionalDestructBaseTrue<ProcessResult>>::new_process_result(
+            ),
+        }
+    }
 }
 
 impl __optional_copy_base<*mut ValueNode> {
     #[inline]
     pub unsafe fn with_in_place_t_and_float64_constant(p1: in_place_t, p2: *mut Float64Constant) -> Self {
-        Self { base: OptionalStorageBaseValueNodePtr::with_in_place_t_and_float64_constant(p1, p2) }
+        Self { base: __optional_storage_base::<*mut ValueNode, OptionalDestructBaseTrue<*mut ValueNode>>::with_in_place_t_and_float64_constant(p1, p2) }
     }
 }
 
 impl __optional_copy_base<regexp_bytecodes::Bytecode> {
     #[inline]
-    pub unsafe fn new_bytecode() -> Self { Self { base: OptionalStorageBaseBytecode_2::new_bytecode() } }
+    pub unsafe fn new_bytecode() -> Self {
+        Self {
+            base: __optional_storage_base::<
+                regexp_bytecodes::Bytecode,
+                OptionalDestructBaseTrue<regexp_bytecodes::Bytecode>,
+            >::new_bytecode(),
+        }
+    }
 }
 
 impl __optional_copy_base<AddressType> {
     #[inline]
-    pub unsafe fn new_address_type() -> Self { Self { base: OptionalStorageBaseAddressType::new_address_type() } }
+    pub unsafe fn new_address_type() -> Self {
+        Self { base: __optional_storage_base::<AddressType, OptionalDestructBaseTrue<AddressType>>::new_address_type() }
+    }
 }
 
 impl __optional_copy_base<ModuleWireBytes> {
     #[inline]
     pub unsafe fn with_in_place_t_and__u8(p1: in_place_t, p2: span<u8, *const u8>) -> Self {
-        Self { base: OptionalStorageBaseModuleWireBytes::with_in_place_t_and__u8(p1, p2) }
+        Self { base: __optional_storage_base::<ModuleWireBytes, OptionalDestructBaseTrue<ModuleWireBytes>>::with_in_place_t_and__u8_span(p1, p2) }
     }
 }
 
 impl __optional_copy_base<ValueKind> {
     #[inline]
-    pub unsafe fn new_value_kind() -> Self { Self { base: OptionalStorageBaseValueKind::new_value_kind() } }
+    pub unsafe fn new_value_kind() -> Self {
+        Self { base: __optional_storage_base::<ValueKind, OptionalDestructBaseTrue<ValueKind>>::new_value_kind() }
+    }
 }
 
 impl __optional_copy_base<ValueType> {
     #[inline]
     pub unsafe fn with_in_place_t_and_independent_heap_type(p1: in_place_t, p2: IndependentHeapType) -> Self {
-        Self { base: OptionalStorageBaseValueType::with_in_place_t_and_independent_heap_type(p1, p2) }
+        Self { base: __optional_storage_base::<ValueType, OptionalDestructBaseTrue<ValueType>>::with_in_place_t_and_independent_heap_type(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and_independent_value_type(p1: in_place_t, p2: IndependentValueType) -> Self {
-        Self { base: OptionalStorageBaseValueType::with_in_place_t_and_independent_value_type(p1, p2) }
+        Self { base: __optional_storage_base::<ValueType, OptionalDestructBaseTrue<ValueType>>::with_in_place_t_and_independent_value_type(p1, p2) }
     }
 }
 
-impl OptionalCopyBaseCheckedAllocationSampler {
+impl OptionalCopyBaseFalse<CheckedAllocationSampler, __optional_destruct_base<CheckedAllocationSampler>> {
     #[inline]
     pub unsafe fn with_in_place_t_heap_base(p1: in_place_t, p2: *mut HeapBase, p3: *mut AllocationSampler) -> Self {
-        Self {
-            base: OptionalStorageBaseCheckedAllocationSampler::with_in_place_t_and_heap_base(p1, p2, p3),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_storage_base::<CheckedAllocationSampler, __optional_destruct_base<CheckedAllocationSampler>>::with_in_place_t_and_heap_base(p1, p2, p3), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalCopyBaseUnicodeString {
+impl OptionalCopyBaseFalse<UnicodeString, __optional_destruct_base<UnicodeString>> {
     #[inline]
-    pub unsafe fn construct_with_in_place_t_false(this: *mut Self, p1: in_place_t, p2: *mut UnicodeString) {
-        OptionalStorageBaseUnicodeString::construct_with_in_place_t_2(
-            this as *mut OptionalStorageBaseUnicodeString,
-            p1,
-            p2,
-        );
+    pub unsafe fn construct_with_in_place_t_unicode_string(this: *mut Self, p1: in_place_t, p2: *mut UnicodeString) {
+        __optional_storage_base::<UnicodeString, __optional_destruct_base<UnicodeString>>::construct_with_in_place_t_in_place_t(this as *mut __optional_storage_base<UnicodeString, __optional_destruct_base<UnicodeString>>, p1, p2);
     }
 
     #[inline]
     pub unsafe fn destroy_unicode_string(this: *mut Self) {
-        OptionalStorageBaseUnicodeString::destroy_unicode_string(this as *mut OptionalStorageBaseUnicodeString);
+        __optional_storage_base::<UnicodeString, __optional_destruct_base<UnicodeString>>::destroy_unicode_string(
+            this as *mut __optional_storage_base<UnicodeString, __optional_destruct_base<UnicodeString>>,
+        );
     }
 }
 
-impl OptionalCopyBaseJitPageReferencePair {
+impl OptionalCopyBaseJitPageReference {
+    #[inline]
+    pub unsafe fn with_in_place_t_jit_page_reference(
+        p1: in_place_t,
+        p2: *mut pair<JitPageReference, JitPageReference>,
+    ) -> Self {
+        Self {
+            base: OptionalStorageBaseJitPageReference::with_in_place_t_and_jit_page_reference(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+
     #[inline]
     pub unsafe fn destroy_jit_page_reference(this: *mut Self) {
-        OptionalStorageBaseJitPageReferencePair::destroy_jit_page_reference(
-            this as *mut OptionalStorageBaseJitPageReferencePair,
+        OptionalStorageBaseJitPageReference::destroy_jit_page_reference(
+            this as *mut OptionalStorageBaseJitPageReference,
         );
     }
 }
@@ -3116,27 +3039,28 @@ impl OptionalCopyBaseNativeModule {
     }
 }
 
-impl OptionalCopyBaseRwxMemoryWriteScope {
+impl OptionalCopyBaseFalse<MutexGuard, __optional_destruct_base<MutexGuard>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_mutex_guard(p1: in_place_t, p2: *mut MutexGuard) -> Self {
+        Self { base: __optional_storage_base::<MutexGuard, __optional_destruct_base<MutexGuard>>::with_in_place_t_and__in_place_t(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl OptionalCopyBaseFalse<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>> {
     #[inline]
     pub unsafe fn with_in_place_t_rwx_memory_write_scope(p1: in_place_t, p2: *const [i8; 22]) -> Self {
-        Self {
-            base: OptionalStorageBaseRwxMemoryWriteScope::with_in_place_t_and__i8_array(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_storage_base::<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>>::with_in_place_t_and__i8_array(p1, p2), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalCopyBaseFlatContent {
+impl OptionalCopyBaseFalse<FlatContent, __optional_destruct_base<FlatContent>> {
     #[inline]
     pub unsafe fn with_in_place_t_flat_content(p1: in_place_t, p2: *mut FlatContent) -> Self {
-        Self {
-            base: OptionalStorageBaseFlatContent::with_in_place_t_and_flat_content(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_storage_base::<FlatContent, __optional_destruct_base<FlatContent>>::with_in_place_t_and_flat_content(p1, p2), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalCopyBasePipelineState {
+impl OptionalCopyBaseFalse<PipelineState, __optional_destruct_base<PipelineState>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_isolate(
         this: *mut Self,
@@ -3146,22 +3070,15 @@ impl OptionalCopyBasePipelineState {
         p4: *mut OptimizedCompilationInfo,
         p5: *mut ZoneStats,
     ) {
-        OptionalStorageBasePipelineState::construct_with_in_place_t_isolate(
-            this as *mut OptionalStorageBasePipelineState,
-            p1,
-            p2,
-            p3,
-            p4,
-            p5,
-        );
+        __optional_storage_base::<PipelineState, __optional_destruct_base<PipelineState>>::construct_with_in_place_t_isolate(this as *mut __optional_storage_base<PipelineState, __optional_destruct_base<PipelineState>>, p1, p2, p3, p4, p5);
     }
 }
 
-impl OptionalMoveBaseBool {
+impl OptionalMoveBaseTrue<bool, __optional_copy_base<bool>> {
     #[inline]
-    pub unsafe fn with_in_place_t_and__bool_ptr_ref(p1: in_place_t, p2: *const bool) -> Self {
+    pub unsafe fn with_in_place_t_and__bool_ptr(p1: in_place_t, p2: *const bool) -> Self {
         Self {
-            base: __optional_copy_base::<bool>::with_in_place_t_and__bool_ptr_ref(p1, p2),
+            base: __optional_copy_base::<bool>::with_in_place_t_and__bool_ptr(p1, p2),
             _of: std::marker::PhantomData,
         }
     }
@@ -3177,7 +3094,7 @@ impl OptionalMoveBaseBool {
     }
 }
 
-impl OptionalMoveBaseCompilationDependency {
+impl OptionalMoveBaseTrue<*const CompilationDependency, __optional_copy_base<*const CompilationDependency>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_field_constness_dependency(
         p1: in_place_t,
@@ -3192,7 +3109,7 @@ impl OptionalMoveBaseCompilationDependency {
     }
 }
 
-impl OptionalMoveBaseOperator {
+impl OptionalMoveBaseTrue<*const Operator, __optional_copy_base<*const Operator>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(
         p1: in_place_t,
@@ -3490,7 +3407,7 @@ impl OptionalMoveBaseOperator {
     }
 }
 
-impl OptionalMoveBaseEmbedderStackState {
+impl OptionalMoveBaseTrue<EmbedderStackState, __optional_copy_base<EmbedderStackState>> {
     #[inline]
     pub unsafe fn new_embedder_stack_state() -> Self {
         Self {
@@ -3500,14 +3417,14 @@ impl OptionalMoveBaseEmbedderStackState {
     }
 }
 
-impl OptionalMoveBaseCollectionType {
+impl OptionalMoveBaseTrue<CollectionType, __optional_copy_base<CollectionType>> {
     #[inline]
     pub unsafe fn new_collection_type() -> Self {
         Self { base: __optional_copy_base::<CollectionType>::new_collection_type(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseF64 {
+impl OptionalMoveBaseTrue<f64, __optional_copy_base<f64>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
         Self { base: __optional_copy_base::<f64>::with_in_place_t_and__i32(p1, p2), _of: std::marker::PhantomData }
@@ -3519,21 +3436,21 @@ impl OptionalMoveBaseF64 {
     }
 }
 
-impl OptionalMoveBaseF32 {
+impl OptionalMoveBaseTrue<f32, __optional_copy_base<f32>> {
     #[inline]
     pub unsafe fn new_f32() -> Self {
         Self { base: __optional_copy_base::<f32>::new_f32(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseUCollationResult {
+impl OptionalMoveBaseTrue<i32, __optional_copy_base<i32>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__u32(p1: in_place_t, p2: u32) -> Self {
         Self { base: __optional_copy_base::<i32>::with_in_place_t_and__u32(p1, p2), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseIsize {
+impl OptionalMoveBaseTrue<isize, __optional_copy_base<isize>> {
     #[inline]
     pub unsafe fn new_isize() -> Self {
         Self { base: __optional_copy_base::<isize>::new_isize(), _of: std::marker::PhantomData }
@@ -3550,7 +3467,7 @@ impl OptionalMoveBaseUsizeOptional {
     }
 }
 
-impl OptionalMoveBaseUnitValue {
+impl OptionalMoveBaseTrue<u32, __optional_copy_base<u32>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
         Self { base: __optional_copy_base::<u32>::with_in_place_t_and__i32(p1, p2), _of: std::marker::PhantomData }
@@ -3562,7 +3479,7 @@ impl OptionalMoveBaseUnitValue {
     }
 }
 
-impl OptionalMoveBaseElementOfImplCorpusType {
+impl OptionalMoveBaseTrue<usize, __optional_copy_base<usize>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__f64(p1: in_place_t, p2: f64) -> Self {
         Self { base: __optional_copy_base::<usize>::with_in_place_t_and__f64(p1, p2), _of: std::marker::PhantomData }
@@ -3579,14 +3496,14 @@ impl OptionalMoveBaseElementOfImplCorpusType {
     }
 }
 
-impl OptionalMoveBaseIsolatePriority {
+impl OptionalMoveBaseTrue<IsolatePriority, __optional_copy_base<IsolatePriority>> {
     #[inline]
     pub unsafe fn new_isolate_priority() -> Self {
         Self { base: __optional_copy_base::<IsolatePriority>::new_isolate_priority(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseCompatibilityCheckResult {
+impl OptionalMoveBaseTrue<CompatibilityCheckResult, __optional_copy_base<CompatibilityCheckResult>> {
     #[inline]
     pub unsafe fn new_compatibility_check_result() -> Self {
         Self {
@@ -3596,49 +3513,49 @@ impl OptionalMoveBaseCompatibilityCheckResult {
     }
 }
 
-impl OptionalMoveBaseAllocationSpace {
+impl OptionalMoveBaseTrue<AllocationSpace, __optional_copy_base<AllocationSpace>> {
     #[inline]
     pub unsafe fn new_allocation_space() -> Self {
         Self { base: __optional_copy_base::<AllocationSpace>::new_allocation_space(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseAllocationType {
+impl OptionalMoveBaseTrue<AllocationType, __optional_copy_base<AllocationType>> {
     #[inline]
     pub unsafe fn new_allocation_type() -> Self {
         Self { base: __optional_copy_base::<AllocationType>::new_allocation_type(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseBailoutReason {
+impl OptionalMoveBaseTrue<BailoutReason, __optional_copy_base<BailoutReason>> {
     #[inline]
     pub unsafe fn new_bailout_reason() -> Self {
         Self { base: __optional_copy_base::<BailoutReason>::new_bailout_reason(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseCodeKind {
+impl OptionalMoveBaseTrue<CodeKind, __optional_copy_base<CodeKind>> {
     #[inline]
     pub unsafe fn new_code_kind() -> Self {
         Self { base: __optional_copy_base::<CodeKind>::new_code_kind(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseCpuFeature {
+impl OptionalMoveBaseTrue<CpuFeature, __optional_copy_base<CpuFeature>> {
     #[inline]
     pub unsafe fn new_cpu_feature() -> Self {
         Self { base: __optional_copy_base::<CpuFeature>::new_cpu_feature(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseElementsKind {
+impl OptionalMoveBaseTrue<ElementsKind, __optional_copy_base<ElementsKind>> {
     #[inline]
     pub unsafe fn new_elements_kind() -> Self {
         Self { base: __optional_copy_base::<ElementsKind>::new_elements_kind(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseEmbedderStackStateOrigin {
+impl OptionalMoveBaseTrue<EmbedderStackStateOrigin, __optional_copy_base<EmbedderStackStateOrigin>> {
     #[inline]
     pub unsafe fn new_embedder_stack_state_origin() -> Self {
         Self {
@@ -3648,59 +3565,59 @@ impl OptionalMoveBaseEmbedderStackStateOrigin {
     }
 }
 
-impl OptionalMoveBaseGarbageCollector {
+impl OptionalMoveBaseTrue<GarbageCollector, __optional_copy_base<GarbageCollector>> {
     #[inline]
     pub unsafe fn new_garbage_collector() -> Self {
         Self { base: __optional_copy_base::<GarbageCollector>::new_garbage_collector(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseHeapEntryType {
+impl OptionalMoveBaseTrue<HeapEntryType, __optional_copy_base<HeapEntryType>> {
     #[inline]
     pub unsafe fn new_heap_entry_type() -> Self {
         Self { base: __optional_copy_base::<HeapEntryType>::new_heap_entry_type(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseWorklistTarget {
+impl OptionalMoveBaseTrue<WorklistTarget, __optional_copy_base<WorklistTarget>> {
     #[inline]
     pub unsafe fn new_worklist_target() -> Self {
         Self { base: __optional_copy_base::<WorklistTarget>::new_worklist_target(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseMessageTemplate {
+impl OptionalMoveBaseTrue<MessageTemplate, __optional_copy_base<MessageTemplate>> {
     #[inline]
     pub unsafe fn new_message_template() -> Self {
         Self { base: __optional_copy_base::<MessageTemplate>::new_message_template(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseDisallowGarbageCollection {
+impl OptionalMoveBaseTrue<DisallowGarbageCollection, __optional_copy_base<DisallowGarbageCollection>> {
     #[inline]
     pub unsafe fn with_in_place_t(p1: in_place_t) -> Self {
         Self {
-            base: __optional_copy_base::<PerThreadAssertScopeEmpty<false>>::with_in_place_t(p1),
+            base: __optional_copy_base::<DisallowGarbageCollection>::with_in_place_t(p1),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl OptionalMoveBaseRootIndex {
+impl OptionalMoveBaseTrue<RootIndex, __optional_copy_base<RootIndex>> {
     #[inline]
     pub unsafe fn new_root_index() -> Self {
         Self { base: __optional_copy_base::<RootIndex>::new_root_index(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseFunctionId {
+impl OptionalMoveBaseTrue<FunctionId, __optional_copy_base<FunctionId>> {
     #[inline]
     pub unsafe fn new_function_id() -> Self {
         Self { base: __optional_copy_base::<FunctionId>::new_function_id(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseVariableProxy {
+impl OptionalMoveBaseTrue<*mut VariableProxy, __optional_copy_base<*mut VariableProxy>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__mutrtcvoid(p1: in_place_t, p2: *mut *mut rt::c_void) -> Self {
         Self {
@@ -3710,16 +3627,16 @@ impl OptionalMoveBaseVariableProxy {
     }
 }
 
-impl OptionalMoveBaseFlagsCondition {
+impl OptionalMoveBaseTrue<FlagsCondition, __optional_copy_base<FlagsCondition>> {
     #[inline]
     pub unsafe fn new_flags_condition() -> Self {
         Self { base: __optional_copy_base::<FlagsCondition>::new_flags_condition(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseType_3 {
+impl OptionalMoveBaseTrue<types::Type, __optional_copy_base<types::Type>> {
     #[inline]
-    pub unsafe fn with_in_place_t_and_float64_type(p1: in_place_t, p2: *mut FloatType<64>) -> Self {
+    pub unsafe fn with_in_place_t_and_float64_type(p1: in_place_t, p2: *mut Float64Type) -> Self {
         Self {
             base: __optional_copy_base::<types::Type>::with_in_place_t_and_float64_type(p1, p2),
             _of: std::marker::PhantomData,
@@ -3727,28 +3644,28 @@ impl OptionalMoveBaseType_3 {
     }
 }
 
-impl OptionalMoveBaseBytecode {
+impl OptionalMoveBaseTrue<Bytecode, __optional_copy_base<Bytecode>> {
     #[inline]
     pub unsafe fn new_bytecode() -> Self {
         Self { base: __optional_copy_base::<Bytecode>::new_bytecode(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseMaglevPhase {
+impl OptionalMoveBaseTrue<MaglevPhase, __optional_copy_base<MaglevPhase>> {
     #[inline]
     pub unsafe fn new_maglev_phase() -> Self {
         Self { base: __optional_copy_base::<MaglevPhase>::new_maglev_phase(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseProcessResult {
+impl OptionalMoveBaseTrue<ProcessResult, __optional_copy_base<ProcessResult>> {
     #[inline]
     pub unsafe fn new_process_result() -> Self {
         Self { base: __optional_copy_base::<ProcessResult>::new_process_result(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseValueNodePtr {
+impl OptionalMoveBaseTrue<*mut ValueNode, __optional_copy_base<*mut ValueNode>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_float64_constant(p1: in_place_t, p2: *mut Float64Constant) -> Self {
         Self {
@@ -3758,21 +3675,21 @@ impl OptionalMoveBaseValueNodePtr {
     }
 }
 
-impl OptionalMoveBaseBytecode_2 {
+impl OptionalMoveBaseTrue<regexp_bytecodes::Bytecode, __optional_copy_base<regexp_bytecodes::Bytecode>> {
     #[inline]
     pub unsafe fn new_bytecode() -> Self {
         Self { base: __optional_copy_base::<regexp_bytecodes::Bytecode>::new_bytecode(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseAddressType {
+impl OptionalMoveBaseTrue<AddressType, __optional_copy_base<AddressType>> {
     #[inline]
     pub unsafe fn new_address_type() -> Self {
         Self { base: __optional_copy_base::<AddressType>::new_address_type(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseModuleWireBytes {
+impl OptionalMoveBaseTrue<ModuleWireBytes, __optional_copy_base<ModuleWireBytes>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__u8(p1: in_place_t, p2: span<u8, *const u8>) -> Self {
         Self {
@@ -3782,14 +3699,14 @@ impl OptionalMoveBaseModuleWireBytes {
     }
 }
 
-impl OptionalMoveBaseValueKind {
+impl OptionalMoveBaseTrue<ValueKind, __optional_copy_base<ValueKind>> {
     #[inline]
     pub unsafe fn new_value_kind() -> Self {
         Self { base: __optional_copy_base::<ValueKind>::new_value_kind(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseValueType {
+impl OptionalMoveBaseTrue<ValueType, __optional_copy_base<ValueType>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_independent_heap_type(p1: in_place_t, p2: IndependentHeapType) -> Self {
         Self {
@@ -3807,38 +3724,42 @@ impl OptionalMoveBaseValueType {
     }
 }
 
-impl OptionalMoveBaseCheckedAllocationSampler {
+impl __optional_move_base<CheckedAllocationSampler, __optional_destruct_base<CheckedAllocationSampler>> {
     #[inline]
     pub unsafe fn with_in_place_t_heap_base(p1: in_place_t, p2: *mut HeapBase, p3: *mut AllocationSampler) -> Self {
-        Self {
-            base: OptionalCopyBaseCheckedAllocationSampler::with_in_place_t_heap_base(p1, p2, p3),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalCopyBaseFalse::<CheckedAllocationSampler, __optional_destruct_base<CheckedAllocationSampler>>::with_in_place_t_heap_base(p1, p2, p3), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseUnicodeString {
+impl __optional_move_base<UnicodeString, __optional_destruct_base<UnicodeString>> {
     #[inline]
-    pub unsafe fn construct_with_in_place_t_false(this: *mut Self, p1: in_place_t, p2: *mut UnicodeString) {
-        OptionalCopyBaseUnicodeString::construct_with_in_place_t_false(
-            this as *mut OptionalCopyBaseUnicodeString,
-            p1,
-            p2,
-        );
+    pub unsafe fn construct_with_in_place_t_unicode_string(this: *mut Self, p1: in_place_t, p2: *mut UnicodeString) {
+        OptionalCopyBaseFalse::<UnicodeString, __optional_destruct_base<UnicodeString>>::construct_with_in_place_t_unicode_string(this as *mut OptionalCopyBaseFalse<UnicodeString, __optional_destruct_base<UnicodeString>>, p1, p2);
     }
 
     #[inline]
     pub unsafe fn destroy_unicode_string(this: *mut Self) {
-        OptionalCopyBaseUnicodeString::destroy_unicode_string(this as *mut OptionalCopyBaseUnicodeString);
+        OptionalCopyBaseFalse::<UnicodeString, __optional_destruct_base<UnicodeString>>::destroy_unicode_string(
+            this as *mut OptionalCopyBaseFalse<UnicodeString, __optional_destruct_base<UnicodeString>>,
+        );
     }
 }
 
-impl OptionalMoveBaseJitPageReferencePair {
+impl OptionalMoveBaseJitPageReference {
+    #[inline]
+    pub unsafe fn with_in_place_t_jit_page_reference(
+        p1: in_place_t,
+        p2: *mut pair<JitPageReference, JitPageReference>,
+    ) -> Self {
+        Self {
+            base: OptionalCopyBaseJitPageReference::with_in_place_t_jit_page_reference(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+
     #[inline]
     pub unsafe fn destroy_jit_page_reference(this: *mut Self) {
-        OptionalCopyBaseJitPageReferencePair::destroy_jit_page_reference(
-            this as *mut OptionalCopyBaseJitPageReferencePair,
-        );
+        OptionalCopyBaseJitPageReference::destroy_jit_page_reference(this as *mut OptionalCopyBaseJitPageReference);
     }
 }
 
@@ -3852,24 +3773,34 @@ impl OptionalMoveBaseNativeModule {
     }
 }
 
-impl OptionalMoveBaseRwxMemoryWriteScope {
+impl __optional_move_base<MutexGuard, __optional_destruct_base<MutexGuard>> {
     #[inline]
-    pub unsafe fn with_in_place_t_rwx_memory_write_scope(p1: in_place_t, p2: *const [i8; 22]) -> Self {
+    pub unsafe fn with_in_place_t_mutex_guard(p1: in_place_t, p2: *mut MutexGuard) -> Self {
         Self {
-            base: OptionalCopyBaseRwxMemoryWriteScope::with_in_place_t_rwx_memory_write_scope(p1, p2),
+            base:
+                OptionalCopyBaseFalse::<MutexGuard, __optional_destruct_base<MutexGuard>>::with_in_place_t_mutex_guard(
+                    p1, p2,
+                ),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl OptionalMoveBaseFlatContent {
+impl __optional_move_base<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>> {
     #[inline]
-    pub unsafe fn with_in_place_t_flat_content(p1: in_place_t, p2: *mut FlatContent) -> Self {
-        Self { base: OptionalCopyBaseFlatContent::with_in_place_t_flat_content(p1, p2), _of: std::marker::PhantomData }
+    pub unsafe fn with_in_place_t_rwx_memory_write_scope(p1: in_place_t, p2: *const [i8; 22]) -> Self {
+        Self { base: OptionalCopyBaseFalse::<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>>::with_in_place_t_rwx_memory_write_scope(p1, p2), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBasePipelineState {
+impl __optional_move_base<FlatContent, __optional_destruct_base<FlatContent>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_flat_content(p1: in_place_t, p2: *mut FlatContent) -> Self {
+        Self { base: OptionalCopyBaseFalse::<FlatContent, __optional_destruct_base<FlatContent>>::with_in_place_t_flat_content(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl __optional_move_base<PipelineState, __optional_destruct_base<PipelineState>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_isolate(
         this: *mut Self,
@@ -3879,34 +3810,11 @@ impl OptionalMoveBasePipelineState {
         p4: *mut OptimizedCompilationInfo,
         p5: *mut ZoneStats,
     ) {
-        OptionalCopyBasePipelineState::construct_with_in_place_t_isolate(
-            this as *mut OptionalCopyBasePipelineState,
-            p1,
-            p2,
-            p3,
-            p4,
-            p5,
-        );
+        OptionalCopyBaseFalse::<PipelineState, __optional_destruct_base<PipelineState>>::construct_with_in_place_t_isolate(this as *mut OptionalCopyBaseFalse<PipelineState, __optional_destruct_base<PipelineState>>, p1, p2, p3, p4, p5);
     }
 }
 
-impl OptionalMoveBaseStringBasicString {
-    #[inline]
-    pub unsafe fn construct_move_string(this: *mut Self, __opt: *mut Self) {
-        let made = OptionalCopyBaseStringBasicString::new();
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(OptionalCopyBaseStringBasicString, base.base.__engaged) + size_of::<bool>(),
-        );
-        OptionalStorageBaseStringBasicString::__construct_from_string___optional_move_base(
-            &raw mut (*this).base.base,
-            __opt,
-        );
-    }
-}
-
-impl OptionalMoveBaseVariablePairZoneVector {
+impl OptionalMoveBaseVariable {
     #[inline]
     pub unsafe fn construct_move_variable(this: *mut Self, __opt: *mut Self) {
         let made = OptionalCopyBaseVariable::new();
@@ -3915,42 +3823,49 @@ impl OptionalMoveBaseVariablePairZoneVector {
             &raw const made as *const u8,
             offset_of!(OptionalCopyBaseVariable, base.base.__engaged) + size_of::<bool>(),
         );
-        OptionalStorageBaseVariablePairZoneVector::__construct_from_variable(&raw mut (*this).base.base, __opt);
+        OptionalStorageBaseVariable::__construct_from_variable(&raw mut (*this).base.base, __opt);
     }
 }
 
-impl __optional_copy_assign_base<bool> {
+impl OptionalCopyAssignBaseTrue<bool> {
     #[inline]
-    pub unsafe fn new_bool() -> Self { Self { base: OptionalMoveBaseBool::new_bool() } }
+    pub unsafe fn new_bool() -> Self {
+        Self { base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>>::new_bool() }
+    }
 
     #[inline]
-    pub unsafe fn with_in_place_t_and__bool_ptr_ref(p1: in_place_t, p2: *const bool) -> Self {
-        Self { base: OptionalMoveBaseBool::with_in_place_t_and__bool_ptr_ref(p1, p2) }
+    pub unsafe fn with_in_place_t_and__bool_ptr(p1: in_place_t, p2: *const bool) -> Self {
+        Self { base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>>::with_in_place_t_and__bool_ptr(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
-        Self { base: OptionalMoveBaseBool::with_in_place_t_and__i32(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>>::with_in_place_t_and__i32(p1, p2) }
     }
 }
 
-impl __optional_copy_assign_base<*const CompilationDependency> {
+impl OptionalCopyAssignBaseTrue<*const CompilationDependency> {
     #[inline]
     pub unsafe fn with_in_place_t_and_field_constness_dependency(
         p1: in_place_t,
         p2: *mut FieldConstnessDependency,
     ) -> Self {
-        Self { base: OptionalMoveBaseCompilationDependency::with_in_place_t_and_field_constness_dependency(p1, p2) }
+        Self {
+            base: OptionalMoveBaseTrue::<
+                *const CompilationDependency,
+                __optional_copy_base<*const CompilationDependency>,
+            >::with_in_place_t_and_field_constness_dependency(p1, p2),
+        }
     }
 }
 
-impl __optional_copy_assign_base<*const Operator> {
+impl OptionalCopyAssignBaseTrue<*const Operator> {
     #[inline]
     pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -3958,7 +3873,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressedk_compressed_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_compressed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -3966,7 +3881,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -3974,7 +3889,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -3982,11 +3897,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_taggedk_tagged_no_write_barrier_operator(
-                p1, p2,
-            ),
-        }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -3994,7 +3905,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4002,7 +3913,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4010,7 +3921,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4018,12 +3929,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base:
-                OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressedk_tagged_no_write_barrier_operator(
-                    p1, p2,
-                ),
-        }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4031,7 +3937,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4039,7 +3945,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4047,7 +3953,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4055,7 +3961,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4063,7 +3969,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4071,7 +3977,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4079,7 +3985,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_word32_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4087,7 +3993,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4095,7 +4001,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_word32k_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_word32k_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4103,11 +4009,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_taggedk_word32_no_write_barrier_operator(
-                p1, p2,
-            ),
-        }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4115,7 +4017,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4123,11 +4025,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord64kWord64NoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_word64k_word64_no_write_barrier_operator(
-                p1, p2,
-            ),
-        }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_word64k_word64_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4135,11 +4033,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_word32k_tagged_no_write_barrier_operator(
-                p1, p2,
-            ),
-        }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_word32k_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4147,7 +4041,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4155,7 +4049,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4163,11 +4057,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_word32k_word32_no_write_barrier_operator(
-                p1, p2,
-            ),
-        }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_word32k_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4175,7 +4065,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4183,7 +4073,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4191,7 +4081,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4199,12 +4089,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base:
-                OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressedk_word32_no_write_barrier_operator(
-                    p1, p2,
-                ),
-        }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressedk_word32_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4212,7 +4097,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4220,7 +4105,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkCompressedPointerkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4228,7 +4113,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4236,12 +4121,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkWord32kCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self {
-            base:
-                OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_word32k_compressed_no_write_barrier_operator(
-                    p1, p2,
-                ),
-        }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_word32k_compressed_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4249,7 +4129,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedSignedkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4257,7 +4137,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4265,7 +4145,7 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedPointerkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
     }
 
     #[inline]
@@ -4273,295 +4153,361 @@ impl __optional_copy_assign_base<*const Operator> {
         p1: in_place_t,
         p2: *const StorePairkTaggedkCompressedNoWriteBarrierOperator,
     ) -> Self {
+        Self { base: OptionalMoveBaseTrue::<*const Operator, __optional_copy_base<*const Operator>>::with_in_place_t_and_store_pairk_taggedk_compressed_no_write_barrier_operator(p1, p2) }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<EmbedderStackState> {
+    #[inline]
+    pub unsafe fn new_embedder_stack_state() -> Self {
+        Self { base: OptionalMoveBaseTrue::<EmbedderStackState, __optional_copy_base<EmbedderStackState>>::new_embedder_stack_state() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<CollectionType> {
+    #[inline]
+    pub unsafe fn new_collection_type() -> Self {
         Self {
-            base:
-                OptionalMoveBaseOperator::with_in_place_t_and_store_pairk_taggedk_compressed_no_write_barrier_operator(
-                    p1, p2,
-                ),
+            base: OptionalMoveBaseTrue::<CollectionType, __optional_copy_base<CollectionType>>::new_collection_type(),
         }
     }
 }
 
-impl __optional_copy_assign_base<EmbedderStackState> {
+impl OptionalCopyAssignBaseTrue<f64> {
     #[inline]
-    pub unsafe fn new_embedder_stack_state() -> Self {
-        Self { base: OptionalMoveBaseEmbedderStackState::new_embedder_stack_state() }
-    }
-}
-
-impl __optional_copy_assign_base<CollectionType> {
-    #[inline]
-    pub unsafe fn new_collection_type() -> Self { Self { base: OptionalMoveBaseCollectionType::new_collection_type() } }
-}
-
-impl __optional_copy_assign_base<f64> {
-    #[inline]
-    pub unsafe fn new_f64() -> Self { Self { base: OptionalMoveBaseF64::new_f64() } }
+    pub unsafe fn new_f64() -> Self { Self { base: OptionalMoveBaseTrue::<f64, __optional_copy_base<f64>>::new_f64() } }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
-        Self { base: OptionalMoveBaseF64::with_in_place_t_and__i32(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<f64, __optional_copy_base<f64>>::with_in_place_t_and__i32(p1, p2) }
     }
 }
 
-impl __optional_copy_assign_base<f32> {
+impl OptionalCopyAssignBaseTrue<f32> {
     #[inline]
-    pub unsafe fn new_f32() -> Self { Self { base: OptionalMoveBaseF32::new_f32() } }
+    pub unsafe fn new_f32() -> Self { Self { base: OptionalMoveBaseTrue::<f32, __optional_copy_base<f32>>::new_f32() } }
 }
 
-impl __optional_copy_assign_base<i32> {
+impl OptionalCopyAssignBaseTrue<i32> {
     #[inline]
     pub unsafe fn with_in_place_t_and__u32(p1: in_place_t, p2: u32) -> Self {
-        Self { base: OptionalMoveBaseUCollationResult::with_in_place_t_and__u32(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<i32, __optional_copy_base<i32>>::with_in_place_t_and__u32(p1, p2) }
     }
 }
 
-impl __optional_copy_assign_base<isize> {
+impl OptionalCopyAssignBaseTrue<isize> {
     #[inline]
-    pub unsafe fn new_isize() -> Self { Self { base: OptionalMoveBaseIsize::new_isize() } }
+    pub unsafe fn new_isize() -> Self {
+        Self { base: OptionalMoveBaseTrue::<isize, __optional_copy_base<isize>>::new_isize() }
+    }
 }
 
-impl __optional_copy_assign_base<optional<usize>> {
+impl OptionalCopyAssignBaseTrue<optional<usize>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__in_place_t(p1: in_place_t, p2: usize) -> Self {
         Self { base: OptionalMoveBaseUsizeOptional::with_in_place_t_and__in_place_t(p1, p2) }
     }
 }
 
-impl __optional_copy_assign_base<u32> {
+impl OptionalCopyAssignBaseTrue<u32> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
-        Self { base: OptionalMoveBaseUnitValue::with_in_place_t_and__i32(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>>::with_in_place_t_and__i32(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__usize(p1: in_place_t, p2: usize) -> Self {
-        Self { base: OptionalMoveBaseUnitValue::with_in_place_t_and__usize(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>>::with_in_place_t_and__usize(p1, p2) }
     }
 }
 
-impl __optional_copy_assign_base<usize> {
+impl OptionalCopyAssignBaseTrue<usize> {
     #[inline]
     pub unsafe fn with_in_place_t_and__f64(p1: in_place_t, p2: f64) -> Self {
-        Self { base: OptionalMoveBaseElementOfImplCorpusType::with_in_place_t_and__f64(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<usize, __optional_copy_base<usize>>::with_in_place_t_and__f64(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__isize(p1: in_place_t, p2: isize) -> Self {
-        Self { base: OptionalMoveBaseElementOfImplCorpusType::with_in_place_t_and__isize(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<usize, __optional_copy_base<usize>>::with_in_place_t_and__isize(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__u32(p1: in_place_t, p2: u32) -> Self {
-        Self { base: OptionalMoveBaseElementOfImplCorpusType::with_in_place_t_and__u32(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::<usize, __optional_copy_base<usize>>::with_in_place_t_and__u32(p1, p2) }
     }
 }
 
-impl __optional_copy_assign_base<IsolatePriority> {
+impl OptionalCopyAssignBaseTrue<IsolatePriority> {
     #[inline]
     pub unsafe fn new_isolate_priority() -> Self {
-        Self { base: OptionalMoveBaseIsolatePriority::new_isolate_priority() }
-    }
-}
-
-impl __optional_copy_assign_base<CompatibilityCheckResult> {
-    #[inline]
-    pub unsafe fn new_compatibility_check_result() -> Self {
-        Self { base: OptionalMoveBaseCompatibilityCheckResult::new_compatibility_check_result() }
-    }
-}
-
-impl __optional_copy_assign_base<AllocationSpace> {
-    #[inline]
-    pub unsafe fn new_allocation_space() -> Self {
-        Self { base: OptionalMoveBaseAllocationSpace::new_allocation_space() }
-    }
-}
-
-impl __optional_copy_assign_base<AllocationType> {
-    #[inline]
-    pub unsafe fn new_allocation_type() -> Self { Self { base: OptionalMoveBaseAllocationType::new_allocation_type() } }
-}
-
-impl __optional_copy_assign_base<BailoutReason> {
-    #[inline]
-    pub unsafe fn new_bailout_reason() -> Self { Self { base: OptionalMoveBaseBailoutReason::new_bailout_reason() } }
-}
-
-impl __optional_copy_assign_base<CodeKind> {
-    #[inline]
-    pub unsafe fn new_code_kind() -> Self { Self { base: OptionalMoveBaseCodeKind::new_code_kind() } }
-}
-
-impl __optional_copy_assign_base<CpuFeature> {
-    #[inline]
-    pub unsafe fn new_cpu_feature() -> Self { Self { base: OptionalMoveBaseCpuFeature::new_cpu_feature() } }
-}
-
-impl __optional_copy_assign_base<ElementsKind> {
-    #[inline]
-    pub unsafe fn new_elements_kind() -> Self { Self { base: OptionalMoveBaseElementsKind::new_elements_kind() } }
-}
-
-impl __optional_copy_assign_base<EmbedderStackStateOrigin> {
-    #[inline]
-    pub unsafe fn new_embedder_stack_state_origin() -> Self {
-        Self { base: OptionalMoveBaseEmbedderStackStateOrigin::new_embedder_stack_state_origin() }
-    }
-}
-
-impl __optional_copy_assign_base<GarbageCollector> {
-    #[inline]
-    pub unsafe fn new_garbage_collector() -> Self {
-        Self { base: OptionalMoveBaseGarbageCollector::new_garbage_collector() }
-    }
-}
-
-impl __optional_copy_assign_base<HeapEntryType> {
-    #[inline]
-    pub unsafe fn new_heap_entry_type() -> Self { Self { base: OptionalMoveBaseHeapEntryType::new_heap_entry_type() } }
-}
-
-impl __optional_copy_assign_base<WorklistTarget> {
-    #[inline]
-    pub unsafe fn new_worklist_target() -> Self { Self { base: OptionalMoveBaseWorklistTarget::new_worklist_target() } }
-}
-
-impl __optional_copy_assign_base<MessageTemplate> {
-    #[inline]
-    pub unsafe fn new_message_template() -> Self {
-        Self { base: OptionalMoveBaseMessageTemplate::new_message_template() }
-    }
-}
-
-impl __optional_copy_assign_base<PerThreadAssertScopeEmpty<false>> {
-    #[inline]
-    pub unsafe fn with_in_place_t(p1: in_place_t) -> Self {
-        Self { base: OptionalMoveBaseDisallowGarbageCollection::with_in_place_t(p1) }
-    }
-}
-
-impl __optional_copy_assign_base<RootIndex> {
-    #[inline]
-    pub unsafe fn new_root_index() -> Self { Self { base: OptionalMoveBaseRootIndex::new_root_index() } }
-}
-
-impl __optional_copy_assign_base<FunctionId> {
-    #[inline]
-    pub unsafe fn new_function_id() -> Self { Self { base: OptionalMoveBaseFunctionId::new_function_id() } }
-}
-
-impl __optional_copy_assign_base<*mut VariableProxy> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__mutrtcvoid(p1: in_place_t, p2: *mut *mut rt::c_void) -> Self {
-        Self { base: OptionalMoveBaseVariableProxy::with_in_place_t_and__mutrtcvoid(p1, p2) }
-    }
-}
-
-impl __optional_copy_assign_base<FlagsCondition> {
-    #[inline]
-    pub unsafe fn new_flags_condition() -> Self { Self { base: OptionalMoveBaseFlagsCondition::new_flags_condition() } }
-}
-
-impl __optional_copy_assign_base<types::Type> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and_float64_type(p1: in_place_t, p2: *mut FloatType<64>) -> Self {
-        Self { base: OptionalMoveBaseType_3::with_in_place_t_and_float64_type(p1, p2) }
-    }
-}
-
-impl __optional_copy_assign_base<Bytecode> {
-    #[inline]
-    pub unsafe fn new_bytecode() -> Self { Self { base: OptionalMoveBaseBytecode::new_bytecode() } }
-}
-
-impl __optional_copy_assign_base<MaglevPhase> {
-    #[inline]
-    pub unsafe fn new_maglev_phase() -> Self { Self { base: OptionalMoveBaseMaglevPhase::new_maglev_phase() } }
-}
-
-impl __optional_copy_assign_base<ProcessResult> {
-    #[inline]
-    pub unsafe fn new_process_result() -> Self { Self { base: OptionalMoveBaseProcessResult::new_process_result() } }
-}
-
-impl __optional_copy_assign_base<*mut ValueNode> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and_float64_constant(p1: in_place_t, p2: *mut Float64Constant) -> Self {
-        Self { base: OptionalMoveBaseValueNodePtr::with_in_place_t_and_float64_constant(p1, p2) }
-    }
-}
-
-impl __optional_copy_assign_base<regexp_bytecodes::Bytecode> {
-    #[inline]
-    pub unsafe fn new_bytecode() -> Self { Self { base: OptionalMoveBaseBytecode_2::new_bytecode() } }
-}
-
-impl __optional_copy_assign_base<AddressType> {
-    #[inline]
-    pub unsafe fn new_address_type() -> Self { Self { base: OptionalMoveBaseAddressType::new_address_type() } }
-}
-
-impl __optional_copy_assign_base<ModuleWireBytes> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__u8(p1: in_place_t, p2: span<u8, *const u8>) -> Self {
-        Self { base: OptionalMoveBaseModuleWireBytes::with_in_place_t_and__u8(p1, p2) }
-    }
-}
-
-impl __optional_copy_assign_base<ValueKind> {
-    #[inline]
-    pub unsafe fn new_value_kind() -> Self { Self { base: OptionalMoveBaseValueKind::new_value_kind() } }
-}
-
-impl __optional_copy_assign_base<ValueType> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and_independent_heap_type(p1: in_place_t, p2: IndependentHeapType) -> Self {
-        Self { base: OptionalMoveBaseValueType::with_in_place_t_and_independent_heap_type(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_independent_value_type(p1: in_place_t, p2: IndependentValueType) -> Self {
-        Self { base: OptionalMoveBaseValueType::with_in_place_t_and_independent_value_type(p1, p2) }
-    }
-}
-
-impl OptionalCopyAssignBaseFalse<CheckedAllocationSampler, OptionalMoveBaseCheckedAllocationSampler> {
-    #[inline]
-    pub unsafe fn with_in_place_t_heap_base(p1: in_place_t, p2: *mut HeapBase, p3: *mut AllocationSampler) -> Self {
         Self {
-            base: OptionalMoveBaseCheckedAllocationSampler::with_in_place_t_heap_base(p1, p2, p3),
-            _of: std::marker::PhantomData,
+            base: OptionalMoveBaseTrue::<IsolatePriority, __optional_copy_base<IsolatePriority>>::new_isolate_priority(
+            ),
         }
     }
 }
 
-impl OptionalCopyAssignBaseFalse<UnicodeString, OptionalMoveBaseUnicodeString> {
+impl OptionalCopyAssignBaseTrue<CompatibilityCheckResult> {
+    #[inline]
+    pub unsafe fn new_compatibility_check_result() -> Self {
+        Self { base: OptionalMoveBaseTrue::<CompatibilityCheckResult, __optional_copy_base<CompatibilityCheckResult>>::new_compatibility_check_result() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<AllocationSpace> {
+    #[inline]
+    pub unsafe fn new_allocation_space() -> Self {
+        Self {
+            base: OptionalMoveBaseTrue::<AllocationSpace, __optional_copy_base<AllocationSpace>>::new_allocation_space(
+            ),
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<AllocationType> {
+    #[inline]
+    pub unsafe fn new_allocation_type() -> Self {
+        Self {
+            base: OptionalMoveBaseTrue::<AllocationType, __optional_copy_base<AllocationType>>::new_allocation_type(),
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<BailoutReason> {
+    #[inline]
+    pub unsafe fn new_bailout_reason() -> Self {
+        Self { base: OptionalMoveBaseTrue::<BailoutReason, __optional_copy_base<BailoutReason>>::new_bailout_reason() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<CodeKind> {
+    #[inline]
+    pub unsafe fn new_code_kind() -> Self {
+        Self { base: OptionalMoveBaseTrue::<CodeKind, __optional_copy_base<CodeKind>>::new_code_kind() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<CpuFeature> {
+    #[inline]
+    pub unsafe fn new_cpu_feature() -> Self {
+        Self { base: OptionalMoveBaseTrue::<CpuFeature, __optional_copy_base<CpuFeature>>::new_cpu_feature() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<ElementsKind> {
+    #[inline]
+    pub unsafe fn new_elements_kind() -> Self {
+        Self { base: OptionalMoveBaseTrue::<ElementsKind, __optional_copy_base<ElementsKind>>::new_elements_kind() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<EmbedderStackStateOrigin> {
+    #[inline]
+    pub unsafe fn new_embedder_stack_state_origin() -> Self {
+        Self { base: OptionalMoveBaseTrue::<EmbedderStackStateOrigin, __optional_copy_base<EmbedderStackStateOrigin>>::new_embedder_stack_state_origin() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<GarbageCollector> {
+    #[inline]
+    pub unsafe fn new_garbage_collector() -> Self {
+        Self {
+            base:
+                OptionalMoveBaseTrue::<GarbageCollector, __optional_copy_base<GarbageCollector>>::new_garbage_collector(
+                ),
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<HeapEntryType> {
+    #[inline]
+    pub unsafe fn new_heap_entry_type() -> Self {
+        Self { base: OptionalMoveBaseTrue::<HeapEntryType, __optional_copy_base<HeapEntryType>>::new_heap_entry_type() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<WorklistTarget> {
+    #[inline]
+    pub unsafe fn new_worklist_target() -> Self {
+        Self {
+            base: OptionalMoveBaseTrue::<WorklistTarget, __optional_copy_base<WorklistTarget>>::new_worklist_target(),
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<MessageTemplate> {
+    #[inline]
+    pub unsafe fn new_message_template() -> Self {
+        Self {
+            base: OptionalMoveBaseTrue::<MessageTemplate, __optional_copy_base<MessageTemplate>>::new_message_template(
+            ),
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<DisallowGarbageCollection> {
+    #[inline]
+    pub unsafe fn with_in_place_t(p1: in_place_t) -> Self {
+        Self { base: OptionalMoveBaseTrue::<DisallowGarbageCollection, __optional_copy_base<DisallowGarbageCollection>>::with_in_place_t(p1) }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<RootIndex> {
+    #[inline]
+    pub unsafe fn new_root_index() -> Self {
+        Self { base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>>::new_root_index() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<FunctionId> {
+    #[inline]
+    pub unsafe fn new_function_id() -> Self {
+        Self { base: OptionalMoveBaseTrue::<FunctionId, __optional_copy_base<FunctionId>>::new_function_id() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<*mut VariableProxy> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__mutrtcvoid(p1: in_place_t, p2: *mut *mut rt::c_void) -> Self {
+        Self { base: OptionalMoveBaseTrue::<*mut VariableProxy, __optional_copy_base<*mut VariableProxy>>::with_in_place_t_and__mutrtcvoid(p1, p2) }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<FlagsCondition> {
+    #[inline]
+    pub unsafe fn new_flags_condition() -> Self {
+        Self {
+            base: OptionalMoveBaseTrue::<FlagsCondition, __optional_copy_base<FlagsCondition>>::new_flags_condition(),
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<types::Type> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_float64_type(p1: in_place_t, p2: *mut Float64Type) -> Self {
+        Self {
+            base:
+                OptionalMoveBaseTrue::<types::Type, __optional_copy_base<types::Type>>::with_in_place_t_and_float64_type(
+                    p1, p2,
+                ),
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<Bytecode> {
+    #[inline]
+    pub unsafe fn new_bytecode() -> Self {
+        Self { base: OptionalMoveBaseTrue::<Bytecode, __optional_copy_base<Bytecode>>::new_bytecode() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<MaglevPhase> {
+    #[inline]
+    pub unsafe fn new_maglev_phase() -> Self {
+        Self { base: OptionalMoveBaseTrue::<MaglevPhase, __optional_copy_base<MaglevPhase>>::new_maglev_phase() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<ProcessResult> {
+    #[inline]
+    pub unsafe fn new_process_result() -> Self {
+        Self { base: OptionalMoveBaseTrue::<ProcessResult, __optional_copy_base<ProcessResult>>::new_process_result() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<*mut ValueNode> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_float64_constant(p1: in_place_t, p2: *mut Float64Constant) -> Self {
+        Self { base: OptionalMoveBaseTrue::<*mut ValueNode, __optional_copy_base<*mut ValueNode>>::with_in_place_t_and_float64_constant(p1, p2) }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<regexp_bytecodes::Bytecode> {
+    #[inline]
+    pub unsafe fn new_bytecode() -> Self {
+        Self { base: OptionalMoveBaseTrue::<regexp_bytecodes::Bytecode, __optional_copy_base<regexp_bytecodes::Bytecode>>::new_bytecode() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<AddressType> {
+    #[inline]
+    pub unsafe fn new_address_type() -> Self {
+        Self { base: OptionalMoveBaseTrue::<AddressType, __optional_copy_base<AddressType>>::new_address_type() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<ModuleWireBytes> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__u8(p1: in_place_t, p2: span<u8, *const u8>) -> Self {
+        Self {
+            base:
+                OptionalMoveBaseTrue::<ModuleWireBytes, __optional_copy_base<ModuleWireBytes>>::with_in_place_t_and__u8(
+                    p1, p2,
+                ),
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<ValueKind> {
+    #[inline]
+    pub unsafe fn new_value_kind() -> Self {
+        Self { base: OptionalMoveBaseTrue::<ValueKind, __optional_copy_base<ValueKind>>::new_value_kind() }
+    }
+}
+
+impl OptionalCopyAssignBaseTrue<ValueType> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_independent_heap_type(p1: in_place_t, p2: IndependentHeapType) -> Self {
+        Self { base: OptionalMoveBaseTrue::<ValueType, __optional_copy_base<ValueType>>::with_in_place_t_and_independent_heap_type(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_independent_value_type(p1: in_place_t, p2: IndependentValueType) -> Self {
+        Self { base: OptionalMoveBaseTrue::<ValueType, __optional_copy_base<ValueType>>::with_in_place_t_and_independent_value_type(p1, p2) }
+    }
+}
+
+impl OptionalCopyAssignBaseCheckedAllocationSampler {
+    #[inline]
+    pub unsafe fn with_in_place_t_heap_base(p1: in_place_t, p2: *mut HeapBase, p3: *mut AllocationSampler) -> Self {
+        Self { base: __optional_move_base::<CheckedAllocationSampler, __optional_destruct_base<CheckedAllocationSampler>>::with_in_place_t_heap_base(p1, p2, p3), _of: std::marker::PhantomData }
+    }
+}
+
+impl OptionalCopyAssignBaseUnicodeString {
     #[inline]
     pub unsafe fn construct_with_in_place_t_unicode_string(this: *mut Self, p1: in_place_t, p2: *mut UnicodeString) {
-        OptionalMoveBaseUnicodeString::construct_with_in_place_t_false(
-            this as *mut OptionalMoveBaseUnicodeString,
-            p1,
-            p2,
-        );
+        __optional_move_base::<UnicodeString, __optional_destruct_base<UnicodeString>>::construct_with_in_place_t_unicode_string(this as *mut __optional_move_base<UnicodeString, __optional_destruct_base<UnicodeString>>, p1, p2);
     }
 
     #[inline]
     pub unsafe fn destroy_unicode_string(this: *mut Self) {
-        OptionalMoveBaseUnicodeString::destroy_unicode_string(this as *mut OptionalMoveBaseUnicodeString);
-    }
-}
-
-impl OptionalCopyAssignBaseJitPageReference {
-    #[inline]
-    pub unsafe fn destroy_jit_page_reference(this: *mut Self) {
-        OptionalMoveBaseJitPageReferencePair::destroy_jit_page_reference(
-            this as *mut OptionalMoveBaseJitPageReferencePair,
+        __optional_move_base::<UnicodeString, __optional_destruct_base<UnicodeString>>::destroy_unicode_string(
+            this as *mut __optional_move_base<UnicodeString, __optional_destruct_base<UnicodeString>>,
         );
     }
 }
 
-impl OptionalCopyAssignBaseNativeModule {
+impl __optional_copy_assign_base<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference> {
+    #[inline]
+    pub unsafe fn with_in_place_t_jit_page_reference(
+        p1: in_place_t,
+        p2: *mut pair<JitPageReference, JitPageReference>,
+    ) -> Self {
+        Self {
+            base: OptionalMoveBaseJitPageReference::with_in_place_t_jit_page_reference(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy_jit_page_reference(this: *mut Self) {
+        OptionalMoveBaseJitPageReference::destroy_jit_page_reference(this as *mut OptionalMoveBaseJitPageReference);
+    }
+}
+
+impl __optional_copy_assign_base<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule> {
     #[inline]
     pub unsafe fn with_in_place_t_native_module(p1: in_place_t, p2: shared_ptr<NativeModule>) -> Self {
         Self {
@@ -4571,709 +4517,11 @@ impl OptionalCopyAssignBaseNativeModule {
     }
 }
 
-impl OptionalCopyAssignBaseFalse<RwxMemoryWriteScope, OptionalMoveBaseRwxMemoryWriteScope> {
+impl OptionalCopyAssignBaseMutexGuard {
     #[inline]
-    pub unsafe fn with_in_place_t_rwx_memory_write_scope(p1: in_place_t, p2: *const [i8; 22]) -> Self {
+    pub unsafe fn with_in_place_t_mutex_guard(p1: in_place_t, p2: *mut MutexGuard) -> Self {
         Self {
-            base: OptionalMoveBaseRwxMemoryWriteScope::with_in_place_t_rwx_memory_write_scope(p1, p2),
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl OptionalCopyAssignBaseFalse<FlatContent, OptionalMoveBaseFlatContent> {
-    #[inline]
-    pub unsafe fn with_in_place_t_flat_content(p1: in_place_t, p2: *mut FlatContent) -> Self {
-        Self { base: OptionalMoveBaseFlatContent::with_in_place_t_flat_content(p1, p2), _of: std::marker::PhantomData }
-    }
-}
-
-impl OptionalCopyAssignBaseFalse<PipelineState, OptionalMoveBasePipelineState> {
-    #[inline]
-    pub unsafe fn construct_with_in_place_t_isolate(
-        this: *mut Self,
-        p1: in_place_t,
-        p2: *mut Isolate,
-        p3: Handle<SharedFunctionInfo>,
-        p4: *mut OptimizedCompilationInfo,
-        p5: *mut ZoneStats,
-    ) {
-        OptionalMoveBasePipelineState::construct_with_in_place_t_isolate(
-            this as *mut OptionalMoveBasePipelineState,
-            p1,
-            p2,
-            p3,
-            p4,
-            p5,
-        );
-    }
-}
-
-impl OptionalCopyAssignBaseStringBasicString {
-    #[inline]
-    pub unsafe fn construct_move_string(this: *mut Self, p1: *mut Self) {
-        OptionalMoveBaseStringBasicString::construct_move_string(
-            this as *mut OptionalMoveBaseStringBasicString,
-            p1 as *mut OptionalMoveBaseStringBasicString,
-        );
-    }
-}
-
-impl OptionalCopyAssignBaseFalse<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector> {
-    #[inline]
-    pub unsafe fn construct_move_variable(this: *mut Self, p1: *mut Self) {
-        OptionalMoveBaseVariablePairZoneVector::construct_move_variable(
-            this as *mut OptionalMoveBaseVariablePairZoneVector,
-            p1 as *mut OptionalMoveBaseVariablePairZoneVector,
-        );
-    }
-}
-
-impl __optional_move_assign_base<bool> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__bool_ptr_ref(p1: in_place_t, p2: *const bool) -> Self {
-        Self { base: __optional_copy_assign_base::<bool>::with_in_place_t_and__bool_ptr_ref(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
-        Self { base: __optional_copy_assign_base::<bool>::with_in_place_t_and__i32(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn new_bool() -> Self { Self { base: __optional_copy_assign_base::<bool>::new_bool() } }
-}
-
-impl __optional_move_assign_base<*const CompilationDependency> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and_field_constness_dependency(
-        p1: in_place_t,
-        p2: *mut FieldConstnessDependency,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const CompilationDependency>::with_in_place_t_and_field_constness_dependency(p1, p2) }
-    }
-}
-
-impl __optional_move_assign_base<*const Operator> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedPointerkCompressedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_compressed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedkCompressedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_compressed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedPointerkTaggedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkWord32kTaggedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_tagged_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedkTaggedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedPointerkCompressedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedPointerkCompressedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedPointerkTaggedSignedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_tagged_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedkTaggedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedPointerkWord32NoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedkCompressedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedSignedkTaggedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedkCompressedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedSignedkTaggedSignedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkWord32kCompressedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_word32_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedSignedkWord32NoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_word32_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedkTaggedSignedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_word32k_tagged_signed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkWord32kTaggedSignedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_signed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_word32_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedkWord32NoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_word32_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedPointerkCompressedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_word64k_word64_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkWord64kWord64NoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word64k_word64_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_word32k_tagged_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkWord32kTaggedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedkTaggedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedSignedkCompressedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_word32k_word32_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkWord32kWord32NoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_word32_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedkTaggedSignedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedPointerkWord32NoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedPointerkTaggedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_word32_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedkWord32NoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_word32_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedPointerkTaggedSignedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkCompressedPointerkTaggedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedSignedkCompressedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_word32k_compressed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkWord32kCompressedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_compressed_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedSignedkTaggedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedkTaggedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedPointerkTaggedPointerNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_compressed_no_write_barrier_operator(
-        p1: in_place_t,
-        p2: *const StorePairkTaggedkCompressedNoWriteBarrierOperator,
-    ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_compressed_no_write_barrier_operator(p1, p2) }
-    }
-}
-
-impl __optional_move_assign_base<EmbedderStackState> {
-    #[inline]
-    pub unsafe fn new_embedder_stack_state() -> Self {
-        Self { base: __optional_copy_assign_base::<EmbedderStackState>::new_embedder_stack_state() }
-    }
-}
-
-impl __optional_move_assign_base<CollectionType> {
-    #[inline]
-    pub unsafe fn new_collection_type() -> Self {
-        Self { base: __optional_copy_assign_base::<CollectionType>::new_collection_type() }
-    }
-}
-
-impl __optional_move_assign_base<f64> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
-        Self { base: __optional_copy_assign_base::<f64>::with_in_place_t_and__i32(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn new_f64() -> Self { Self { base: __optional_copy_assign_base::<f64>::new_f64() } }
-}
-
-impl __optional_move_assign_base<f32> {
-    #[inline]
-    pub unsafe fn new_f32() -> Self { Self { base: __optional_copy_assign_base::<f32>::new_f32() } }
-}
-
-impl __optional_move_assign_base<i32> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__u32(p1: in_place_t, p2: u32) -> Self {
-        Self { base: __optional_copy_assign_base::<i32>::with_in_place_t_and__u32(p1, p2) }
-    }
-}
-
-impl __optional_move_assign_base<isize> {
-    #[inline]
-    pub unsafe fn new_isize() -> Self { Self { base: __optional_copy_assign_base::<isize>::new_isize() } }
-}
-
-impl __optional_move_assign_base<optional<usize>> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(p1: in_place_t, p2: usize) -> Self {
-        Self { base: __optional_copy_assign_base::<optional<usize>>::with_in_place_t_and__in_place_t(p1, p2) }
-    }
-}
-
-impl __optional_move_assign_base<u32> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
-        Self { base: __optional_copy_assign_base::<u32>::with_in_place_t_and__i32(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and__usize(p1: in_place_t, p2: usize) -> Self {
-        Self { base: __optional_copy_assign_base::<u32>::with_in_place_t_and__usize(p1, p2) }
-    }
-}
-
-impl __optional_move_assign_base<usize> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__f64(p1: in_place_t, p2: f64) -> Self {
-        Self { base: __optional_copy_assign_base::<usize>::with_in_place_t_and__f64(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and__isize(p1: in_place_t, p2: isize) -> Self {
-        Self { base: __optional_copy_assign_base::<usize>::with_in_place_t_and__isize(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and__u32(p1: in_place_t, p2: u32) -> Self {
-        Self { base: __optional_copy_assign_base::<usize>::with_in_place_t_and__u32(p1, p2) }
-    }
-}
-
-impl __optional_move_assign_base<IsolatePriority> {
-    #[inline]
-    pub unsafe fn new_isolate_priority() -> Self {
-        Self { base: __optional_copy_assign_base::<IsolatePriority>::new_isolate_priority() }
-    }
-}
-
-impl __optional_move_assign_base<CompatibilityCheckResult> {
-    #[inline]
-    pub unsafe fn new_compatibility_check_result() -> Self {
-        Self { base: __optional_copy_assign_base::<CompatibilityCheckResult>::new_compatibility_check_result() }
-    }
-}
-
-impl __optional_move_assign_base<AllocationSpace> {
-    #[inline]
-    pub unsafe fn new_allocation_space() -> Self {
-        Self { base: __optional_copy_assign_base::<AllocationSpace>::new_allocation_space() }
-    }
-}
-
-impl __optional_move_assign_base<AllocationType> {
-    #[inline]
-    pub unsafe fn new_allocation_type() -> Self {
-        Self { base: __optional_copy_assign_base::<AllocationType>::new_allocation_type() }
-    }
-}
-
-impl __optional_move_assign_base<BailoutReason> {
-    #[inline]
-    pub unsafe fn new_bailout_reason() -> Self {
-        Self { base: __optional_copy_assign_base::<BailoutReason>::new_bailout_reason() }
-    }
-}
-
-impl __optional_move_assign_base<CodeKind> {
-    #[inline]
-    pub unsafe fn new_code_kind() -> Self { Self { base: __optional_copy_assign_base::<CodeKind>::new_code_kind() } }
-}
-
-impl __optional_move_assign_base<CpuFeature> {
-    #[inline]
-    pub unsafe fn new_cpu_feature() -> Self {
-        Self { base: __optional_copy_assign_base::<CpuFeature>::new_cpu_feature() }
-    }
-}
-
-impl __optional_move_assign_base<ElementsKind> {
-    #[inline]
-    pub unsafe fn new_elements_kind() -> Self {
-        Self { base: __optional_copy_assign_base::<ElementsKind>::new_elements_kind() }
-    }
-}
-
-impl __optional_move_assign_base<EmbedderStackStateOrigin> {
-    #[inline]
-    pub unsafe fn new_embedder_stack_state_origin() -> Self {
-        Self { base: __optional_copy_assign_base::<EmbedderStackStateOrigin>::new_embedder_stack_state_origin() }
-    }
-}
-
-impl __optional_move_assign_base<GarbageCollector> {
-    #[inline]
-    pub unsafe fn new_garbage_collector() -> Self {
-        Self { base: __optional_copy_assign_base::<GarbageCollector>::new_garbage_collector() }
-    }
-}
-
-impl __optional_move_assign_base<HeapEntryType> {
-    #[inline]
-    pub unsafe fn new_heap_entry_type() -> Self {
-        Self { base: __optional_copy_assign_base::<HeapEntryType>::new_heap_entry_type() }
-    }
-}
-
-impl __optional_move_assign_base<WorklistTarget> {
-    #[inline]
-    pub unsafe fn new_worklist_target() -> Self {
-        Self { base: __optional_copy_assign_base::<WorklistTarget>::new_worklist_target() }
-    }
-}
-
-impl __optional_move_assign_base<MessageTemplate> {
-    #[inline]
-    pub unsafe fn new_message_template() -> Self {
-        Self { base: __optional_copy_assign_base::<MessageTemplate>::new_message_template() }
-    }
-}
-
-impl __optional_move_assign_base<PerThreadAssertScopeEmpty<false>> {
-    #[inline]
-    pub unsafe fn with_in_place_t(p1: in_place_t) -> Self {
-        Self { base: __optional_copy_assign_base::<PerThreadAssertScopeEmpty<false>>::with_in_place_t(p1) }
-    }
-}
-
-impl __optional_move_assign_base<RootIndex> {
-    #[inline]
-    pub unsafe fn new_root_index() -> Self { Self { base: __optional_copy_assign_base::<RootIndex>::new_root_index() } }
-}
-
-impl __optional_move_assign_base<FunctionId> {
-    #[inline]
-    pub unsafe fn new_function_id() -> Self {
-        Self { base: __optional_copy_assign_base::<FunctionId>::new_function_id() }
-    }
-}
-
-impl __optional_move_assign_base<*mut VariableProxy> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__mutrtcvoid(p1: in_place_t, p2: *mut *mut rt::c_void) -> Self {
-        Self { base: __optional_copy_assign_base::<*mut VariableProxy>::with_in_place_t_and__mutrtcvoid(p1, p2) }
-    }
-}
-
-impl __optional_move_assign_base<FlagsCondition> {
-    #[inline]
-    pub unsafe fn new_flags_condition() -> Self {
-        Self { base: __optional_copy_assign_base::<FlagsCondition>::new_flags_condition() }
-    }
-}
-
-impl __optional_move_assign_base<types::Type> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and_float64_type(p1: in_place_t, p2: *mut FloatType<64>) -> Self {
-        Self { base: __optional_copy_assign_base::<types::Type>::with_in_place_t_and_float64_type(p1, p2) }
-    }
-}
-
-impl __optional_move_assign_base<Bytecode> {
-    #[inline]
-    pub unsafe fn new_bytecode() -> Self { Self { base: __optional_copy_assign_base::<Bytecode>::new_bytecode() } }
-}
-
-impl __optional_move_assign_base<MaglevPhase> {
-    #[inline]
-    pub unsafe fn new_maglev_phase() -> Self {
-        Self { base: __optional_copy_assign_base::<MaglevPhase>::new_maglev_phase() }
-    }
-}
-
-impl __optional_move_assign_base<ProcessResult> {
-    #[inline]
-    pub unsafe fn new_process_result() -> Self {
-        Self { base: __optional_copy_assign_base::<ProcessResult>::new_process_result() }
-    }
-}
-
-impl __optional_move_assign_base<*mut ValueNode> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and_float64_constant(p1: in_place_t, p2: *mut Float64Constant) -> Self {
-        Self { base: __optional_copy_assign_base::<*mut ValueNode>::with_in_place_t_and_float64_constant(p1, p2) }
-    }
-}
-
-impl __optional_move_assign_base<regexp_bytecodes::Bytecode> {
-    #[inline]
-    pub unsafe fn new_bytecode() -> Self {
-        Self { base: __optional_copy_assign_base::<regexp_bytecodes::Bytecode>::new_bytecode() }
-    }
-}
-
-impl __optional_move_assign_base<AddressType> {
-    #[inline]
-    pub unsafe fn new_address_type() -> Self {
-        Self { base: __optional_copy_assign_base::<AddressType>::new_address_type() }
-    }
-}
-
-impl __optional_move_assign_base<ModuleWireBytes> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__u8(p1: in_place_t, p2: span<u8, *const u8>) -> Self {
-        Self { base: __optional_copy_assign_base::<ModuleWireBytes>::with_in_place_t_and__u8(p1, p2) }
-    }
-}
-
-impl __optional_move_assign_base<ValueKind> {
-    #[inline]
-    pub unsafe fn new_value_kind() -> Self { Self { base: __optional_copy_assign_base::<ValueKind>::new_value_kind() } }
-}
-
-impl __optional_move_assign_base<ValueType> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and_independent_heap_type(p1: in_place_t, p2: IndependentHeapType) -> Self {
-        Self { base: __optional_copy_assign_base::<ValueType>::with_in_place_t_and_independent_heap_type(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and_independent_value_type(p1: in_place_t, p2: IndependentValueType) -> Self {
-        Self { base: __optional_copy_assign_base::<ValueType>::with_in_place_t_and_independent_value_type(p1, p2) }
-    }
-}
-
-impl OptionalMoveAssignBaseFalse<CheckedAllocationSampler, OptionalMoveBaseCheckedAllocationSampler> {
-    #[inline]
-    pub unsafe fn with_in_place_t_heap_base(p1: in_place_t, p2: *mut HeapBase, p3: *mut AllocationSampler) -> Self {
-        Self { base: OptionalCopyAssignBaseFalse::<CheckedAllocationSampler, OptionalMoveBaseCheckedAllocationSampler>::with_in_place_t_heap_base(p1, p2, p3), _of: std::marker::PhantomData }
-    }
-}
-
-impl OptionalMoveAssignBaseFalse<UnicodeString, OptionalMoveBaseUnicodeString> {
-    #[inline]
-    pub unsafe fn construct_with_in_place_t_unicode_string(this: *mut Self, p1: in_place_t, p2: *mut UnicodeString) {
-        OptionalCopyAssignBaseFalse::<UnicodeString, OptionalMoveBaseUnicodeString>::construct_with_in_place_t_unicode_string(this as *mut OptionalCopyAssignBaseFalse<UnicodeString, OptionalMoveBaseUnicodeString>, p1, p2);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_unicode_string(this: *mut Self) {
-        OptionalCopyAssignBaseFalse::<UnicodeString, OptionalMoveBaseUnicodeString>::destroy_unicode_string(
-            this as *mut OptionalCopyAssignBaseFalse<UnicodeString, OptionalMoveBaseUnicodeString>,
-        );
-    }
-}
-
-impl OptionalMoveAssignBaseJitPageReference {
-    #[inline]
-    pub unsafe fn destroy_jit_page_reference(this: *mut Self) {
-        OptionalCopyAssignBaseJitPageReference::destroy_jit_page_reference(
-            this as *mut OptionalCopyAssignBaseJitPageReference,
-        );
-    }
-}
-
-impl OptionalMoveAssignBaseNativeModule {
-    #[inline]
-    pub unsafe fn with_in_place_t_native_module(p1: in_place_t, p2: shared_ptr<NativeModule>) -> Self {
-        Self {
-            base: OptionalCopyAssignBaseNativeModule::with_in_place_t_native_module(p1, p2),
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl OptionalMoveAssignBaseFalse<RwxMemoryWriteScope, OptionalMoveBaseRwxMemoryWriteScope> {
-    #[inline]
-    pub unsafe fn with_in_place_t_rwx_memory_write_scope(p1: in_place_t, p2: *const [i8; 22]) -> Self {
-        Self { base: OptionalCopyAssignBaseFalse::<RwxMemoryWriteScope, OptionalMoveBaseRwxMemoryWriteScope>::with_in_place_t_rwx_memory_write_scope(p1, p2), _of: std::marker::PhantomData }
-    }
-}
-
-impl OptionalMoveAssignBaseFalse<FlatContent, OptionalMoveBaseFlatContent> {
-    #[inline]
-    pub unsafe fn with_in_place_t_flat_content(p1: in_place_t, p2: *mut FlatContent) -> Self {
-        Self {
-            base: OptionalCopyAssignBaseFalse::<FlatContent, OptionalMoveBaseFlatContent>::with_in_place_t_flat_content(
+            base: __optional_move_base::<MutexGuard, __optional_destruct_base<MutexGuard>>::with_in_place_t_mutex_guard(
                 p1, p2,
             ),
             _of: std::marker::PhantomData,
@@ -5281,7 +4529,27 @@ impl OptionalMoveAssignBaseFalse<FlatContent, OptionalMoveBaseFlatContent> {
     }
 }
 
-impl OptionalMoveAssignBaseFalse<PipelineState, OptionalMoveBasePipelineState> {
+impl OptionalCopyAssignBaseRwxMemoryWriteScope {
+    #[inline]
+    pub unsafe fn with_in_place_t_rwx_memory_write_scope(p1: in_place_t, p2: *const [i8; 22]) -> Self {
+        Self { base: __optional_move_base::<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>>::with_in_place_t_rwx_memory_write_scope(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl OptionalCopyAssignBaseFlatContent {
+    #[inline]
+    pub unsafe fn with_in_place_t_flat_content(p1: in_place_t, p2: *mut FlatContent) -> Self {
+        Self {
+            base:
+                __optional_move_base::<FlatContent, __optional_destruct_base<FlatContent>>::with_in_place_t_flat_content(
+                    p1, p2,
+                ),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl OptionalCopyAssignBasePipelineState {
     #[inline]
     pub unsafe fn construct_with_in_place_t_isolate(
         this: *mut Self,
@@ -5291,8 +4559,709 @@ impl OptionalMoveAssignBaseFalse<PipelineState, OptionalMoveBasePipelineState> {
         p4: *mut OptimizedCompilationInfo,
         p5: *mut ZoneStats,
     ) {
-        OptionalCopyAssignBaseFalse::<PipelineState, OptionalMoveBasePipelineState>::construct_with_in_place_t_isolate(
-            this as *mut OptionalCopyAssignBaseFalse<PipelineState, OptionalMoveBasePipelineState>,
+        __optional_move_base::<PipelineState, __optional_destruct_base<PipelineState>>::construct_with_in_place_t_isolate(this as *mut __optional_move_base<PipelineState, __optional_destruct_base<PipelineState>>, p1, p2, p3, p4, p5);
+    }
+}
+
+impl OptionalCopyAssignBaseVariable {
+    #[inline]
+    pub unsafe fn construct_move_variable(this: *mut Self, other: *mut Self) {
+        OptionalMoveBaseVariable::construct_move_variable(
+            this as *mut OptionalMoveBaseVariable,
+            other as *mut OptionalMoveBaseVariable,
+        );
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<bool> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__bool_ptr(p1: in_place_t, p2: *const bool) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<bool>::with_in_place_t_and__bool_ptr(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<bool>::with_in_place_t_and__i32(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn new_bool() -> Self { Self { base: OptionalCopyAssignBaseTrue::<bool>::new_bool() } }
+}
+
+impl OptionalMoveAssignBaseTrue<*const CompilationDependency> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_field_constness_dependency(
+        p1: in_place_t,
+        p2: *mut FieldConstnessDependency,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const CompilationDependency>::with_in_place_t_and_field_constness_dependency(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<*const Operator> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedPointerkCompressedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_compressed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedkCompressedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_compressed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedPointerkTaggedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkWord32kTaggedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_tagged_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedkTaggedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedPointerkCompressedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedPointerkCompressedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedPointerkTaggedSignedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_tagged_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedkTaggedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedPointerkWord32NoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedkCompressedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedSignedkTaggedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedkCompressedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedSignedkTaggedSignedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkWord32kCompressedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_word32_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedSignedkWord32NoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_word32_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedkTaggedSignedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_word32k_tagged_signed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkWord32kTaggedSignedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_signed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_word32_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedkWord32NoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_word32_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedPointerkCompressedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_word64k_word64_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkWord64kWord64NoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word64k_word64_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_word32k_tagged_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkWord32kTaggedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedkTaggedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedSignedkCompressedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_word32k_word32_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkWord32kWord32NoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_word32_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedkTaggedSignedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedPointerkWord32NoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedPointerkTaggedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressedk_word32_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedkWord32NoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_word32_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedPointerkTaggedSignedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkCompressedPointerkTaggedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedSignedkCompressedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_word32k_compressed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkWord32kCompressedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_compressed_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedSignedkTaggedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedkTaggedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedPointerkTaggedPointerNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_store_pairk_taggedk_compressed_no_write_barrier_operator(
+        p1: in_place_t,
+        p2: *const StorePairkTaggedkCompressedNoWriteBarrierOperator,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_compressed_no_write_barrier_operator(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<EmbedderStackState> {
+    #[inline]
+    pub unsafe fn new_embedder_stack_state() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<EmbedderStackState>::new_embedder_stack_state() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<CollectionType> {
+    #[inline]
+    pub unsafe fn new_collection_type() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<CollectionType>::new_collection_type() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<f64> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<f64>::with_in_place_t_and__i32(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn new_f64() -> Self { Self { base: OptionalCopyAssignBaseTrue::<f64>::new_f64() } }
+}
+
+impl OptionalMoveAssignBaseTrue<f32> {
+    #[inline]
+    pub unsafe fn new_f32() -> Self { Self { base: OptionalCopyAssignBaseTrue::<f32>::new_f32() } }
+}
+
+impl OptionalMoveAssignBaseTrue<i32> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__u32(p1: in_place_t, p2: u32) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<i32>::with_in_place_t_and__u32(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<isize> {
+    #[inline]
+    pub unsafe fn new_isize() -> Self { Self { base: OptionalCopyAssignBaseTrue::<isize>::new_isize() } }
+}
+
+impl OptionalMoveAssignBaseTrue<optional<usize>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__in_place_t(p1: in_place_t, p2: usize) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<optional<usize>>::with_in_place_t_and__in_place_t(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<u32> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: i32) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<u32>::with_in_place_t_and__i32(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and__usize(p1: in_place_t, p2: usize) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<u32>::with_in_place_t_and__usize(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<usize> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__f64(p1: in_place_t, p2: f64) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<usize>::with_in_place_t_and__f64(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and__isize(p1: in_place_t, p2: isize) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<usize>::with_in_place_t_and__isize(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and__u32(p1: in_place_t, p2: u32) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<usize>::with_in_place_t_and__u32(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<IsolatePriority> {
+    #[inline]
+    pub unsafe fn new_isolate_priority() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<IsolatePriority>::new_isolate_priority() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<CompatibilityCheckResult> {
+    #[inline]
+    pub unsafe fn new_compatibility_check_result() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<CompatibilityCheckResult>::new_compatibility_check_result() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<AllocationSpace> {
+    #[inline]
+    pub unsafe fn new_allocation_space() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<AllocationSpace>::new_allocation_space() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<AllocationType> {
+    #[inline]
+    pub unsafe fn new_allocation_type() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<AllocationType>::new_allocation_type() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<BailoutReason> {
+    #[inline]
+    pub unsafe fn new_bailout_reason() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<BailoutReason>::new_bailout_reason() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<CodeKind> {
+    #[inline]
+    pub unsafe fn new_code_kind() -> Self { Self { base: OptionalCopyAssignBaseTrue::<CodeKind>::new_code_kind() } }
+}
+
+impl OptionalMoveAssignBaseTrue<CpuFeature> {
+    #[inline]
+    pub unsafe fn new_cpu_feature() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<CpuFeature>::new_cpu_feature() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<ElementsKind> {
+    #[inline]
+    pub unsafe fn new_elements_kind() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<ElementsKind>::new_elements_kind() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<EmbedderStackStateOrigin> {
+    #[inline]
+    pub unsafe fn new_embedder_stack_state_origin() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<EmbedderStackStateOrigin>::new_embedder_stack_state_origin() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<GarbageCollector> {
+    #[inline]
+    pub unsafe fn new_garbage_collector() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<GarbageCollector>::new_garbage_collector() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<HeapEntryType> {
+    #[inline]
+    pub unsafe fn new_heap_entry_type() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<HeapEntryType>::new_heap_entry_type() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<WorklistTarget> {
+    #[inline]
+    pub unsafe fn new_worklist_target() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<WorklistTarget>::new_worklist_target() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<MessageTemplate> {
+    #[inline]
+    pub unsafe fn new_message_template() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<MessageTemplate>::new_message_template() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<DisallowGarbageCollection> {
+    #[inline]
+    pub unsafe fn with_in_place_t(p1: in_place_t) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<DisallowGarbageCollection>::with_in_place_t(p1) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<RootIndex> {
+    #[inline]
+    pub unsafe fn new_root_index() -> Self { Self { base: OptionalCopyAssignBaseTrue::<RootIndex>::new_root_index() } }
+}
+
+impl OptionalMoveAssignBaseTrue<FunctionId> {
+    #[inline]
+    pub unsafe fn new_function_id() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<FunctionId>::new_function_id() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<*mut VariableProxy> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__mutrtcvoid(p1: in_place_t, p2: *mut *mut rt::c_void) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*mut VariableProxy>::with_in_place_t_and__mutrtcvoid(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<FlagsCondition> {
+    #[inline]
+    pub unsafe fn new_flags_condition() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<FlagsCondition>::new_flags_condition() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<types::Type> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_float64_type(p1: in_place_t, p2: *mut Float64Type) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<types::Type>::with_in_place_t_and_float64_type(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<Bytecode> {
+    #[inline]
+    pub unsafe fn new_bytecode() -> Self { Self { base: OptionalCopyAssignBaseTrue::<Bytecode>::new_bytecode() } }
+}
+
+impl OptionalMoveAssignBaseTrue<MaglevPhase> {
+    #[inline]
+    pub unsafe fn new_maglev_phase() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<MaglevPhase>::new_maglev_phase() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<ProcessResult> {
+    #[inline]
+    pub unsafe fn new_process_result() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<ProcessResult>::new_process_result() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<*mut ValueNode> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_float64_constant(p1: in_place_t, p2: *mut Float64Constant) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<*mut ValueNode>::with_in_place_t_and_float64_constant(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<regexp_bytecodes::Bytecode> {
+    #[inline]
+    pub unsafe fn new_bytecode() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<regexp_bytecodes::Bytecode>::new_bytecode() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<AddressType> {
+    #[inline]
+    pub unsafe fn new_address_type() -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<AddressType>::new_address_type() }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<ModuleWireBytes> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__u8(p1: in_place_t, p2: span<u8, *const u8>) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<ModuleWireBytes>::with_in_place_t_and__u8(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseTrue<ValueKind> {
+    #[inline]
+    pub unsafe fn new_value_kind() -> Self { Self { base: OptionalCopyAssignBaseTrue::<ValueKind>::new_value_kind() } }
+}
+
+impl OptionalMoveAssignBaseTrue<ValueType> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_independent_heap_type(p1: in_place_t, p2: IndependentHeapType) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<ValueType>::with_in_place_t_and_independent_heap_type(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_and_independent_value_type(p1: in_place_t, p2: IndependentValueType) -> Self {
+        Self { base: OptionalCopyAssignBaseTrue::<ValueType>::with_in_place_t_and_independent_value_type(p1, p2) }
+    }
+}
+
+impl OptionalMoveAssignBaseCheckedAllocationSampler {
+    #[inline]
+    pub unsafe fn with_in_place_t_heap_base(p1: in_place_t, p2: *mut HeapBase, p3: *mut AllocationSampler) -> Self {
+        Self {
+            base: OptionalCopyAssignBaseCheckedAllocationSampler::with_in_place_t_heap_base(p1, p2, p3),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl OptionalMoveAssignBaseUnicodeString {
+    #[inline]
+    pub unsafe fn construct_with_in_place_t_unicode_string(this: *mut Self, p1: in_place_t, p2: *mut UnicodeString) {
+        OptionalCopyAssignBaseUnicodeString::construct_with_in_place_t_unicode_string(
+            this as *mut OptionalCopyAssignBaseUnicodeString,
+            p1,
+            p2,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn destroy_unicode_string(this: *mut Self) {
+        OptionalCopyAssignBaseUnicodeString::destroy_unicode_string(this as *mut OptionalCopyAssignBaseUnicodeString);
+    }
+}
+
+impl __optional_move_assign_base<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference> {
+    #[inline]
+    pub unsafe fn with_in_place_t_jit_page_reference(
+        p1: in_place_t,
+        p2: *mut pair<JitPageReference, JitPageReference>,
+    ) -> Self {
+        Self {
+            base: __optional_copy_assign_base::<
+                pair<JitPageReference, JitPageReference>,
+                OptionalMoveBaseJitPageReference,
+            >::with_in_place_t_jit_page_reference(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy_jit_page_reference(this: *mut Self) {
+        __optional_copy_assign_base::<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference>::destroy_jit_page_reference(this as *mut __optional_copy_assign_base<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference>);
+    }
+}
+
+impl __optional_move_assign_base<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule> {
+    #[inline]
+    pub unsafe fn with_in_place_t_native_module(p1: in_place_t, p2: shared_ptr<NativeModule>) -> Self {
+        Self { base: __optional_copy_assign_base::<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>::with_in_place_t_native_module(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl OptionalMoveAssignBaseMutexGuard {
+    #[inline]
+    pub unsafe fn with_in_place_t_mutex_guard(p1: in_place_t, p2: *mut MutexGuard) -> Self {
+        Self {
+            base: OptionalCopyAssignBaseMutexGuard::with_in_place_t_mutex_guard(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl OptionalMoveAssignBaseRwxMemoryWriteScope {
+    #[inline]
+    pub unsafe fn with_in_place_t_rwx_memory_write_scope(p1: in_place_t, p2: *const [i8; 22]) -> Self {
+        Self {
+            base: OptionalCopyAssignBaseRwxMemoryWriteScope::with_in_place_t_rwx_memory_write_scope(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl OptionalMoveAssignBaseFlatContent {
+    #[inline]
+    pub unsafe fn with_in_place_t_flat_content(p1: in_place_t, p2: *mut FlatContent) -> Self {
+        Self {
+            base: OptionalCopyAssignBaseFlatContent::with_in_place_t_flat_content(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl OptionalMoveAssignBasePipelineState {
+    #[inline]
+    pub unsafe fn construct_with_in_place_t_isolate(
+        this: *mut Self,
+        p1: in_place_t,
+        p2: *mut Isolate,
+        p3: Handle<SharedFunctionInfo>,
+        p4: *mut OptimizedCompilationInfo,
+        p5: *mut ZoneStats,
+    ) {
+        OptionalCopyAssignBasePipelineState::construct_with_in_place_t_isolate(
+            this as *mut OptionalCopyAssignBasePipelineState,
             p1,
             p2,
             p3,
@@ -5302,35 +5271,25 @@ impl OptionalMoveAssignBaseFalse<PipelineState, OptionalMoveBasePipelineState> {
     }
 }
 
-impl OptionalMoveAssignBaseStringBasicString {
+impl OptionalMoveAssignBaseVariable {
     #[inline]
-    pub unsafe fn construct_move_string(this: *mut Self, p1: *mut Self) {
-        OptionalCopyAssignBaseStringBasicString::construct_move_string(
-            this as *mut OptionalCopyAssignBaseStringBasicString,
-            p1 as *mut OptionalCopyAssignBaseStringBasicString,
+    pub unsafe fn construct_move_variable(this: *mut Self, other: *mut Self) {
+        OptionalCopyAssignBaseVariable::construct_move_variable(
+            this as *mut OptionalCopyAssignBaseVariable,
+            other as *mut OptionalCopyAssignBaseVariable,
         );
     }
 }
 
-impl OptionalMoveAssignBaseFalse<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector> {
-    #[inline]
-    pub unsafe fn construct_move_variable(this: *mut Self, p1: *mut Self) {
-        OptionalCopyAssignBaseFalse::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::construct_move_variable(this as *mut OptionalCopyAssignBaseFalse<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>, p1 as *mut OptionalCopyAssignBaseFalse<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>);
-    }
-}
-
-impl OptionalMoveAssignBaseFalse<MemoryChunkAllocationResult, OptionalMoveBaseMemoryChunkAllocationResult> {
+impl OptionalMoveAssignBaseMemoryChunkAllocationResult {
     #[inline]
     pub unsafe fn assign_move_memory_chunk_allocation_result(this: *mut Self, __opt: *mut Self) -> *mut Self {
-        OptionalStorageBaseMemoryChunkAllocationResult::__assign_from(
-            this as *mut OptionalStorageBaseMemoryChunkAllocationResult,
-            __opt,
-        );
+        __optional_storage_base::<MemoryChunkAllocationResult, __optional_destruct_base<MemoryChunkAllocationResult>>::__assign_from(this as *mut __optional_storage_base<MemoryChunkAllocationResult, __optional_destruct_base<MemoryChunkAllocationResult>>, __opt);
         this
     }
 }
 
-impl OptionalMoveAssignBasePendingSplice_2 {
+impl __optional_move_assign_base<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2> {
     #[inline]
     pub unsafe fn assign_move_pending_splice(this: *mut Self, __opt: *mut Self) -> *mut Self {
         OptionalStorageBasePendingSplice_2::__assign_from_pending_splice(&raw mut (*this).base.base.base.base, __opt);
@@ -5338,63 +5297,83 @@ impl OptionalMoveAssignBasePendingSplice_2 {
     }
 }
 
-impl optional_2<UnicodeString, OptionalMoveBaseUnicodeString> {
+impl OptionalUnicodeString {
     #[inline]
     pub unsafe fn destroy_unicode_string(this: *mut Self) {
-        OptionalMoveAssignBaseFalse::<UnicodeString, OptionalMoveBaseUnicodeString>::destroy_unicode_string(
-            this as *mut OptionalMoveAssignBaseFalse<UnicodeString, OptionalMoveBaseUnicodeString>,
-        );
+        OptionalMoveAssignBaseUnicodeString::destroy_unicode_string(this as *mut OptionalMoveAssignBaseUnicodeString);
     }
 
     #[inline]
     pub unsafe fn construct_from_v_unicode_string(this: *mut Self, __v: *mut UnicodeString) {
-        OptionalMoveAssignBaseFalse::<UnicodeString, OptionalMoveBaseUnicodeString>::construct_with_in_place_t_unicode_string(this as *mut OptionalMoveAssignBaseFalse<UnicodeString, OptionalMoveBaseUnicodeString>, IN_PLACE, __v);
+        OptionalMoveAssignBaseUnicodeString::construct_with_in_place_t_unicode_string(
+            this as *mut OptionalMoveAssignBaseUnicodeString,
+            IN_PLACE,
+            __v,
+        );
     }
 
     #[inline]
-    pub unsafe fn value_mut_unicode_string(this: *mut Self) -> *mut UnicodeString {
-        if !OptionalStorageBaseUnicodeString::has_value_2(this as *const OptionalStorageBaseUnicodeString) {
+    pub unsafe fn value_move_unicode_string(this: *mut Self) -> *mut UnicodeString {
+        if !__optional_storage_base::<UnicodeString, __optional_destruct_base<UnicodeString>>::has_value(
+            this as *const __optional_storage_base<UnicodeString, __optional_destruct_base<UnicodeString>>,
+        ) {
             __throw_bad_optional_access_2();
         }
-        OptionalStorageBaseUnicodeString::__get(this as *mut OptionalStorageBaseUnicodeString)
+        __optional_storage_base::<UnicodeString, __optional_destruct_base<UnicodeString>>::__get_mut(
+            this as *mut __optional_storage_base<UnicodeString, __optional_destruct_base<UnicodeString>>,
+        )
     }
 }
 
-impl OptionalJitPageReference {
+impl optional_2<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference> {
     #[inline]
     pub unsafe fn destroy_jit_page_reference(this: *mut Self) {
-        OptionalMoveAssignBaseJitPageReference::destroy_jit_page_reference(
-            this as *mut OptionalMoveAssignBaseJitPageReference,
-        );
+        __optional_move_assign_base::<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference>::destroy_jit_page_reference(this as *mut __optional_move_assign_base<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference>);
+    }
+
+    #[inline]
+    pub unsafe fn from_v_jit_page_reference(__v: *mut pair<JitPageReference, JitPageReference>) -> Self {
+        Self {
+            base: __optional_move_assign_base::<
+                pair<JitPageReference, JitPageReference>,
+                OptionalMoveBaseJitPageReference,
+            >::with_in_place_t_jit_page_reference(IN_PLACE, __v),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
 impl optional<bool> {
     #[inline]
-    pub unsafe fn new_bool() -> Self { Self { base: __optional_move_assign_base::<bool>::new_bool() } }
+    pub unsafe fn new_bool() -> Self { Self { base: OptionalMoveAssignBaseTrue::<bool>::new_bool() } }
 
     #[inline]
     pub unsafe fn from_nullopt_t_bool(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<bool>::new_bool() }
+        Self { base: OptionalMoveAssignBaseTrue::<bool>::new_bool() }
     }
 
     #[inline]
-    pub unsafe fn from_v_bool_ptr_ref(__v: *const bool) -> Self {
-        Self { base: __optional_move_assign_base::<bool>::with_in_place_t_and__bool_ptr_ref(IN_PLACE, __v) }
+    pub unsafe fn from_v_bool_ptr(__v: *const bool) -> Self {
+        Self { base: OptionalMoveAssignBaseTrue::<bool>::with_in_place_t_and__bool_ptr(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_i32(__v: i32) -> Self {
-        Self { base: __optional_move_assign_base::<bool>::with_in_place_t_and__i32(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<bool>::with_in_place_t_and__i32(IN_PLACE, __v) }
     }
 
     /// LWG2756
     #[inline]
     pub unsafe fn assign_v_bool(this: *mut Self, __v: FlagValue<bool>) -> *mut Self {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseBool::__get_2(&raw mut (*this).base.base.base.base.base) = __v.to_bool();
+            *__optional_storage_base::<bool, OptionalDestructBaseTrue<bool>>::__get_mut(
+                &raw mut (*this).base.base.base.base.base,
+            ) = __v.to_bool();
         } else {
-            OptionalStorageBaseBool::__construct_bool_flag_value_ref(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>>::__construct_bool_2(
+                &raw mut (*this).base.base.base.base.base,
+                __v,
+            );
         }
         this
     }
@@ -5402,70 +5381,90 @@ impl optional<bool> {
     #[inline]
     pub unsafe fn emplace_0_bool(this: *mut Self) -> *mut bool {
         OptionalDestructBaseTrue::<bool>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseBool::__construct_bool(&raw mut (*this).base.base.base.base.base);
-        OptionalStorageBaseBool::__get_2(&raw mut (*this).base.base.base.base.base)
+        __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>>::__construct_bool(
+            &raw mut (*this).base.base.base.base.base,
+        );
+        __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
     }
 }
 
 impl optional<EmbedderStackState> {
     #[inline]
     pub unsafe fn new_embedder_stack_state() -> Self {
-        Self { base: __optional_move_assign_base::<EmbedderStackState>::new_embedder_stack_state() }
+        Self { base: OptionalMoveAssignBaseTrue::<EmbedderStackState>::new_embedder_stack_state() }
     }
 }
 
 impl optional<CollectionType> {
     #[inline]
     pub unsafe fn new_collection_type() -> Self {
-        Self { base: __optional_move_assign_base::<CollectionType>::new_collection_type() }
+        Self { base: OptionalMoveAssignBaseTrue::<CollectionType>::new_collection_type() }
     }
 }
 
 impl optional<GCCycle> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        __optional_move_assign_base::<GCCycle>::construct(this as *mut __optional_move_assign_base<GCCycle>);
+        OptionalMoveAssignBaseTrue::<GCCycle>::construct(this as *mut OptionalMoveAssignBaseTrue<GCCycle>);
     }
 
     #[inline]
     pub unsafe fn assign_v_gc_cycle(this: *mut Self, __v: *const GCCycle) -> *mut Self {
-        if OptionalStorageBaseGCCycle::has_value_3(this as *const OptionalStorageBaseGCCycle) {
-            *OptionalStorageBaseGCCycle::__get_2(this as *mut OptionalStorageBaseGCCycle) = *__v;
+        if __optional_storage_base::<GCCycle, OptionalDestructBaseTrue<GCCycle>>::has_value_2(
+            this as *const __optional_storage_base<GCCycle, OptionalDestructBaseTrue<GCCycle>>,
+        ) {
+            *__optional_storage_base::<GCCycle, OptionalDestructBaseTrue<GCCycle>>::__get_mut(
+                this as *mut __optional_storage_base<GCCycle, OptionalDestructBaseTrue<GCCycle>>,
+            ) = *__v;
         } else {
-            OptionalStorageBaseGCCycle::__construct_gc_cycle(this as *mut OptionalStorageBaseGCCycle, __v);
+            __optional_storage_base::<GCCycle, OptionalDestructBaseTrue<GCCycle>>::__construct_gc_cycle(
+                this as *mut __optional_storage_base<GCCycle, OptionalDestructBaseTrue<GCCycle>>,
+                __v,
+            );
         }
         this
     }
 
     #[inline]
     pub unsafe fn value_gc_cycle(this: *const Self) -> *const GCCycle {
-        if !OptionalStorageBaseGCCycle::has_value_3(this as *const OptionalStorageBaseGCCycle) {
+        if !__optional_storage_base::<GCCycle, OptionalDestructBaseTrue<GCCycle>>::has_value_2(
+            this as *const __optional_storage_base<GCCycle, OptionalDestructBaseTrue<GCCycle>>,
+        ) {
             __throw_bad_optional_access_2();
         }
-        OptionalStorageBaseGCCycle::__get_const(this as *const OptionalStorageBaseGCCycle)
+        __optional_storage_base::<GCCycle, OptionalDestructBaseTrue<GCCycle>>::__get(
+            this as *const __optional_storage_base<GCCycle, OptionalDestructBaseTrue<GCCycle>>,
+        )
     }
 }
 
 impl optional<f64> {
     #[inline]
-    pub unsafe fn new_f64() -> Self { Self { base: __optional_move_assign_base::<f64>::new_f64() } }
+    pub unsafe fn new_f64() -> Self { Self { base: OptionalMoveAssignBaseTrue::<f64>::new_f64() } }
 
     #[inline]
     pub unsafe fn from_nullopt_t_f64(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<f64>::new_f64() }
+        Self { base: OptionalMoveAssignBaseTrue::<f64>::new_f64() }
     }
 
     #[inline]
     pub unsafe fn from_v_i32(__v: i32) -> Self {
-        Self { base: __optional_move_assign_base::<f64>::with_in_place_t_and__i32(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<f64>::with_in_place_t_and__i32(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn assign_v_f64(this: *mut Self, __v: i32) -> *mut Self {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseF64::__get_2(&raw mut (*this).base.base.base.base.base) = __v as f64;
+            *__optional_storage_base::<f64, OptionalDestructBaseTrue<f64>>::__get_mut(
+                &raw mut (*this).base.base.base.base.base,
+            ) = __v as f64;
         } else {
-            OptionalStorageBaseF64::__construct_i32(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<f64, OptionalDestructBaseTrue<f64>>::__construct_f64(
+                &raw mut (*this).base.base.base.base.base,
+                __v,
+            );
         }
         this
     }
@@ -5473,16 +5472,20 @@ impl optional<f64> {
     #[inline]
     pub unsafe fn value_or_f64(this: *const Self, __v: *const u32) -> f64 {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseF64::__get_const(&raw const (*this).base.base.base.base.base)
+            *__optional_storage_base::<f64, OptionalDestructBaseTrue<f64>>::__get(
+                &raw const (*this).base.base.base.base.base,
+            )
         } else {
             *__v as f64
         }
     }
 
     #[inline]
-    pub unsafe fn value_or_mut_f64(this: *mut Self, __v: *mut i32) -> f64 {
+    pub unsafe fn value_or_move_f64(this: *mut Self, __v: *mut i32) -> f64 {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseF64::__get_2(&raw mut (*this).base.base.base.base.base)
+            *__optional_storage_base::<f64, OptionalDestructBaseTrue<f64>>::__get_mut(
+                &raw mut (*this).base.base.base.base.base,
+            )
         } else {
             *__v as f64
         }
@@ -5491,27 +5494,29 @@ impl optional<f64> {
 
 impl optional<f32> {
     #[inline]
-    pub unsafe fn new_f32() -> Self { Self { base: __optional_move_assign_base::<f32>::new_f32() } }
+    pub unsafe fn new_f32() -> Self { Self { base: OptionalMoveAssignBaseTrue::<f32>::new_f32() } }
 
     #[inline]
     pub unsafe fn from_nullopt_t_f32(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<f32>::new_f32() }
+        Self { base: OptionalMoveAssignBaseTrue::<f32>::new_f32() }
     }
 }
 
 impl optional<isize> {
     #[inline]
-    pub unsafe fn new_isize() -> Self { Self { base: __optional_move_assign_base::<isize>::new_isize() } }
+    pub unsafe fn new_isize() -> Self { Self { base: OptionalMoveAssignBaseTrue::<isize>::new_isize() } }
 
     #[inline]
     pub unsafe fn from_nullopt_t_isize(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<isize>::new_isize() }
+        Self { base: OptionalMoveAssignBaseTrue::<isize>::new_isize() }
     }
 
     #[inline]
     pub unsafe fn value_or_isize(this: *const Self, __v: *mut i32) -> isize {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseIsize::__get_const(&raw const (*this).base.base.base.base.base)
+            *__optional_storage_base::<isize, OptionalDestructBaseTrue<isize>>::__get(
+                &raw const (*this).base.base.base.base.base,
+            )
         } else {
             *__v as isize
         }
@@ -5521,176 +5526,175 @@ impl optional<isize> {
 impl optional<CompatibilityCheckResult> {
     #[inline]
     pub unsafe fn new_compatibility_check_result() -> Self {
-        Self { base: __optional_move_assign_base::<CompatibilityCheckResult>::new_compatibility_check_result() }
+        Self { base: OptionalMoveAssignBaseTrue::<CompatibilityCheckResult>::new_compatibility_check_result() }
     }
 }
 
 impl optional<AllocationType> {
     #[inline]
     pub unsafe fn new_allocation_type() -> Self {
-        Self { base: __optional_move_assign_base::<AllocationType>::new_allocation_type() }
+        Self { base: OptionalMoveAssignBaseTrue::<AllocationType>::new_allocation_type() }
     }
 }
 
 impl optional<BailoutReason> {
     #[inline]
     pub unsafe fn new_bailout_reason() -> Self {
-        Self { base: __optional_move_assign_base::<BailoutReason>::new_bailout_reason() }
+        Self { base: OptionalMoveAssignBaseTrue::<BailoutReason>::new_bailout_reason() }
     }
 
     #[inline]
     pub unsafe fn from_nullopt_t_bailout_reason(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<BailoutReason>::new_bailout_reason() }
+        Self { base: OptionalMoveAssignBaseTrue::<BailoutReason>::new_bailout_reason() }
     }
 }
 
 impl optional<CodeKind> {
     #[inline]
-    pub unsafe fn new_code_kind() -> Self { Self { base: __optional_move_assign_base::<CodeKind>::new_code_kind() } }
+    pub unsafe fn new_code_kind() -> Self { Self { base: OptionalMoveAssignBaseTrue::<CodeKind>::new_code_kind() } }
 }
 
 impl optional<ElementsKind> {
     #[inline]
     pub unsafe fn new_elements_kind() -> Self {
-        Self { base: __optional_move_assign_base::<ElementsKind>::new_elements_kind() }
+        Self { base: OptionalMoveAssignBaseTrue::<ElementsKind>::new_elements_kind() }
     }
 
     #[inline]
     pub unsafe fn from_nullopt_t_elements_kind(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<ElementsKind>::new_elements_kind() }
+        Self { base: OptionalMoveAssignBaseTrue::<ElementsKind>::new_elements_kind() }
     }
 }
 
 impl optional<EmbedderStackStateOrigin> {
     #[inline]
     pub unsafe fn new_embedder_stack_state_origin() -> Self {
-        Self { base: __optional_move_assign_base::<EmbedderStackStateOrigin>::new_embedder_stack_state_origin() }
+        Self { base: OptionalMoveAssignBaseTrue::<EmbedderStackStateOrigin>::new_embedder_stack_state_origin() }
     }
 }
 
 impl optional<GarbageCollector> {
     #[inline]
     pub unsafe fn new_garbage_collector() -> Self {
-        Self { base: __optional_move_assign_base::<GarbageCollector>::new_garbage_collector() }
+        Self { base: OptionalMoveAssignBaseTrue::<GarbageCollector>::new_garbage_collector() }
     }
 }
 
 impl optional<HeapEntryType> {
     #[inline]
     pub unsafe fn new_heap_entry_type() -> Self {
-        Self { base: __optional_move_assign_base::<HeapEntryType>::new_heap_entry_type() }
+        Self { base: OptionalMoveAssignBaseTrue::<HeapEntryType>::new_heap_entry_type() }
     }
 }
 
 impl optional<WorklistTarget> {
     #[inline]
     pub unsafe fn new_worklist_target() -> Self {
-        Self { base: __optional_move_assign_base::<WorklistTarget>::new_worklist_target() }
+        Self { base: OptionalMoveAssignBaseTrue::<WorklistTarget>::new_worklist_target() }
     }
 }
 
 impl optional<MessageTemplate> {
     #[inline]
     pub unsafe fn new_message_template() -> Self {
-        Self { base: __optional_move_assign_base::<MessageTemplate>::new_message_template() }
+        Self { base: OptionalMoveAssignBaseTrue::<MessageTemplate>::new_message_template() }
     }
 
     #[inline]
     pub unsafe fn from_nullopt_t_message_template(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<MessageTemplate>::new_message_template() }
+        Self { base: OptionalMoveAssignBaseTrue::<MessageTemplate>::new_message_template() }
     }
 }
 
 impl optional<RootIndex> {
     #[inline]
-    pub unsafe fn new_root_index() -> Self { Self { base: __optional_move_assign_base::<RootIndex>::new_root_index() } }
+    pub unsafe fn new_root_index() -> Self { Self { base: OptionalMoveAssignBaseTrue::<RootIndex>::new_root_index() } }
 }
 
 impl optional<FunctionId> {
     #[inline]
     pub unsafe fn new_function_id() -> Self {
-        Self { base: __optional_move_assign_base::<FunctionId>::new_function_id() }
+        Self { base: OptionalMoveAssignBaseTrue::<FunctionId>::new_function_id() }
     }
 }
 
 impl optional<Bytecode> {
     #[inline]
-    pub unsafe fn new_bytecode() -> Self { Self { base: __optional_move_assign_base::<Bytecode>::new_bytecode() } }
+    pub unsafe fn new_bytecode() -> Self { Self { base: OptionalMoveAssignBaseTrue::<Bytecode>::new_bytecode() } }
 }
 
 impl optional<ProcessResult> {
     #[inline]
     pub unsafe fn new_process_result() -> Self {
-        Self { base: __optional_move_assign_base::<ProcessResult>::new_process_result() }
+        Self { base: OptionalMoveAssignBaseTrue::<ProcessResult>::new_process_result() }
     }
 }
 
 impl optional<ValueKind> {
     #[inline]
-    pub unsafe fn new_value_kind() -> Self { Self { base: __optional_move_assign_base::<ValueKind>::new_value_kind() } }
+    pub unsafe fn new_value_kind() -> Self { Self { base: OptionalMoveAssignBaseTrue::<ValueKind>::new_value_kind() } }
 }
 
-impl OptionalStringBasicString {
+impl OptionalVariable {
     #[inline]
-    pub unsafe fn construct_move_string(this: *mut Self, p1: *mut Self) {
-        OptionalMoveAssignBaseStringBasicString::construct_move_string(
-            this as *mut OptionalMoveAssignBaseStringBasicString,
-            p1 as *mut OptionalMoveAssignBaseStringBasicString,
+    pub unsafe fn construct_move_variable(this: *mut Self, other: *mut Self) {
+        OptionalMoveAssignBaseVariable::construct_move_variable(
+            this as *mut OptionalMoveAssignBaseVariable,
+            other as *mut OptionalMoveAssignBaseVariable,
         );
-    }
-}
-
-impl optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector> {
-    #[inline]
-    pub unsafe fn construct_move_variable(this: *mut Self, p1: *mut Self) {
-        OptionalMoveAssignBaseFalse::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::construct_move_variable(this as *mut OptionalMoveAssignBaseFalse<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>, p1 as *mut OptionalMoveAssignBaseFalse<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>);
     }
 
     #[inline]
-    pub unsafe fn emplace_variable(this: *mut Self, __args: *mut ZoneVectorVariable) -> *mut ZoneVectorVariable {
-        __optional_destruct_base::<ZoneVectorVariable>::reset_3(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseVariablePairZoneVector::__construct_variable(
-            &raw mut (*this).base.base.base.base.base,
-            __args,
+    pub unsafe fn emplace_variable(
+        this: *mut Self,
+        __args: *mut ZoneVector<pair<Variable, OpIndex>>,
+    ) -> *mut ZoneVector<pair<Variable, OpIndex>> {
+        __optional_destruct_base::<ZoneVector<pair<Variable, OpIndex>>>::reset_2(
+            &raw mut (*this).base.base.base.base.base.base,
         );
-        OptionalStorageBaseVariablePairZoneVector::__get(&raw mut (*this).base.base.base.base.base)
+        OptionalStorageBaseVariable::__construct_variable(&raw mut (*this).base.base.base.base.base, __args);
+        OptionalStorageBaseVariable::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
 impl optional<u32> {
     #[inline]
     pub unsafe fn from_nullopt_t_u32(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<u32>::new_2() }
+        Self { base: OptionalMoveAssignBaseTrue::<u32>::new_2() }
     }
 
     #[inline]
     pub unsafe fn from_v_i32(__v: i32) -> Self {
-        Self { base: __optional_move_assign_base::<u32>::with_in_place_t_and__i32(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<u32>::with_in_place_t_and__i32(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_usize(__v: usize) -> Self {
-        Self { base: __optional_move_assign_base::<u32>::with_in_place_t_and__usize(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<u32>::with_in_place_t_and__usize(IN_PLACE, __v) }
     }
 
     /// LWG2756: conditionally explicit conversion from const optional<_Up>&
     #[inline]
-    pub unsafe fn construct_from_optional(this: *mut Self, __v: *const optional<Unit>) {
-        let made = __optional_move_assign_base::<u32>::new_2();
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(__optional_move_assign_base<u32>, base.base.base.base.base.__engaged) + size_of::<bool>(),
+    pub unsafe fn from_optional_copy(__v: *const optional<Unit>) -> Self {
+        let mut this = Self { base: OptionalMoveAssignBaseTrue::<u32>::new_2() };
+        __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>>::__construct_from(
+            &raw mut this.base.base.base.base.base,
+            __v,
         );
-        OptionalStorageBaseUnitValue::__construct_from_unit_optional(&raw mut (*this).base.base.base.base.base, __v);
+        this
     }
 
     #[inline]
     pub unsafe fn assign_v_u32(this: *mut Self, __v: i32) -> *mut Self {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseUnitValue::__get_2(&raw mut (*this).base.base.base.base.base) = __v as u32;
+            *__optional_storage_base::<u32, OptionalDestructBaseTrue<u32>>::__get_mut(
+                &raw mut (*this).base.base.base.base.base,
+            ) = __v as u32;
         } else {
-            OptionalStorageBaseUnitValue::__construct_i32(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>>::__construct_u32(
+                &raw mut (*this).base.base.base.base.base,
+                __v,
+            );
         }
         this
     }
@@ -5698,7 +5702,9 @@ impl optional<u32> {
     #[inline]
     pub unsafe fn value_or_u32(this: *const Self, __v: *mut i32) -> u32 {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseUnitValue::__get_const(&raw const (*this).base.base.base.base.base)
+            *__optional_storage_base::<u32, OptionalDestructBaseTrue<u32>>::__get(
+                &raw const (*this).base.base.base.base.base,
+            )
         } else {
             *__v as u32
         }
@@ -5708,90 +5714,93 @@ impl optional<u32> {
 impl optional<u16> {
     #[inline]
     pub unsafe fn from_nullopt_t_u16(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<u16>::new_2() }
+        Self { base: OptionalMoveAssignBaseTrue::<u16>::new_2() }
     }
 }
 
 impl optional<IsolatePriority> {
     #[inline]
     pub unsafe fn from_nullopt_t_isolate_priority(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<IsolatePriority>::new_isolate_priority() }
+        Self { base: OptionalMoveAssignBaseTrue::<IsolatePriority>::new_isolate_priority() }
     }
 }
 
 impl optional<AllocationSpace> {
     #[inline]
     pub unsafe fn from_nullopt_t_allocation_space(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<AllocationSpace>::new_allocation_space() }
+        Self { base: OptionalMoveAssignBaseTrue::<AllocationSpace>::new_allocation_space() }
     }
 }
 
 impl optional<CpuFeature> {
     #[inline]
     pub unsafe fn from_nullopt_t_cpu_feature(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<CpuFeature>::new_cpu_feature() }
+        Self { base: OptionalMoveAssignBaseTrue::<CpuFeature>::new_cpu_feature() }
     }
 }
 
 impl optional<FlagsCondition> {
     #[inline]
     pub unsafe fn from_nullopt_t_flags_condition(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<FlagsCondition>::new_flags_condition() }
+        Self { base: OptionalMoveAssignBaseTrue::<FlagsCondition>::new_flags_condition() }
     }
 }
 
 impl optional<MaglevPhase> {
     #[inline]
     pub unsafe fn from_nullopt_t_maglev_phase(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<MaglevPhase>::new_maglev_phase() }
+        Self { base: OptionalMoveAssignBaseTrue::<MaglevPhase>::new_maglev_phase() }
     }
 }
 
 impl optional<regexp_bytecodes::Bytecode> {
     #[inline]
     pub unsafe fn from_nullopt_t_bytecode(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<regexp_bytecodes::Bytecode>::new_bytecode() }
+        Self { base: OptionalMoveAssignBaseTrue::<regexp_bytecodes::Bytecode>::new_bytecode() }
     }
 }
 
 impl optional<AddressType> {
     #[inline]
     pub unsafe fn from_nullopt_t_address_type(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<AddressType>::new_address_type() }
+        Self { base: OptionalMoveAssignBaseTrue::<AddressType>::new_address_type() }
     }
 }
 
-impl optional_2<CheckedAllocationSampler, OptionalMoveBaseCheckedAllocationSampler> {
+impl OptionalCheckedAllocationSampler {
     #[inline]
-    pub unsafe fn with_in_place_t(p1: in_place_t, __args: *mut HeapBase, __args_3: *mut AllocationSampler) -> Self {
-        Self { base: OptionalMoveAssignBaseFalse::<CheckedAllocationSampler, OptionalMoveBaseCheckedAllocationSampler>::with_in_place_t_heap_base(IN_PLACE, __args, __args_3), _of: std::marker::PhantomData }
+    pub unsafe fn with_in_place_t(p1: in_place_t, __args: *mut HeapBase, __args_2: *mut AllocationSampler) -> Self {
+        Self {
+            base: OptionalMoveAssignBaseCheckedAllocationSampler::with_in_place_t_heap_base(IN_PLACE, __args, __args_2),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
-impl optional<PerThreadAssertScopeEmpty<false>> {
+impl optional<DisallowGarbageCollection> {
     #[inline]
     pub unsafe fn with_in_place_t(p1: in_place_t) -> Self {
-        Self { base: __optional_move_assign_base::<PerThreadAssertScopeEmpty<false>>::with_in_place_t(IN_PLACE) }
+        Self { base: OptionalMoveAssignBaseTrue::<DisallowGarbageCollection>::with_in_place_t(IN_PLACE) }
     }
 }
 
-impl optional_2<PipelineState, OptionalMoveBasePipelineState> {
+impl OptionalPipelineState {
     #[inline]
     pub unsafe fn construct_with_in_place_t(
         this: *mut Self,
         p1: in_place_t,
         __args: *mut Isolate,
-        __args_3: Handle<SharedFunctionInfo>,
-        __args_4: *mut OptimizedCompilationInfo,
-        __args_5: *mut ZoneStats,
+        __args_2: Handle<SharedFunctionInfo>,
+        __args_3: *mut OptimizedCompilationInfo,
+        __args_4: *mut ZoneStats,
     ) {
-        OptionalMoveAssignBaseFalse::<PipelineState, OptionalMoveBasePipelineState>::construct_with_in_place_t_isolate(
-            this as *mut OptionalMoveAssignBaseFalse<PipelineState, OptionalMoveBasePipelineState>,
+        OptionalMoveAssignBasePipelineState::construct_with_in_place_t_isolate(
+            this as *mut OptionalMoveAssignBasePipelineState,
             IN_PLACE,
             __args,
+            __args_2,
             __args_3,
             __args_4,
-            __args_5,
         );
     }
 }
@@ -5799,7 +5808,7 @@ impl optional_2<PipelineState, OptionalMoveBasePipelineState> {
 impl optional<*const CompilationDependency> {
     #[inline]
     pub unsafe fn from_v_field_constness_dependency(__v: *mut FieldConstnessDependency) -> Self {
-        Self { base: __optional_move_assign_base::<*const CompilationDependency>::with_in_place_t_and_field_constness_dependency(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const CompilationDependency>::with_in_place_t_and_field_constness_dependency(IN_PLACE, __v) }
     }
 }
 
@@ -5808,338 +5817,331 @@ impl optional<*const Operator> {
     pub unsafe fn from_v_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(
         __v: *const StorePairkCompressedPointerkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(
         __v: *const StorePairkCompressedPointerkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(
         __v: *const StorePairkCompressedPointerkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(
         __v: *const StorePairkCompressedPointerkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(
         __v: *const StorePairkCompressedPointerkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(
         __v: *const StorePairkCompressedPointerkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressed_pointerk_word32_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressedk_compressed_no_write_barrier_operator(
         __v: *const StorePairkCompressedkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_compressed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_compressed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(
         __v: *const StorePairkCompressedkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressedk_tagged_no_write_barrier_operator(
         __v: *const StorePairkCompressedkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(
         __v: *const StorePairkCompressedkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(
         __v: *const StorePairkCompressedkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_compressedk_word32_no_write_barrier_operator(
         __v: *const StorePairkCompressedkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_word32_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_compressedk_word32_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(
         __v: *const StorePairkTaggedPointerkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(
         __v: *const StorePairkTaggedPointerkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(
         __v: *const StorePairkTaggedPointerkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(
         __v: *const StorePairkTaggedPointerkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(
         __v: *const StorePairkTaggedPointerkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(
         __v: *const StorePairkTaggedPointerkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_pointerk_word32_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(
         __v: *const StorePairkTaggedSignedkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(
         __v: *const StorePairkTaggedSignedkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(
         __v: *const StorePairkTaggedSignedkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(
         __v: *const StorePairkTaggedSignedkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(
         __v: *const StorePairkTaggedSignedkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_tagged_signedk_word32_no_write_barrier_operator(
         __v: *const StorePairkTaggedSignedkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_word32_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_tagged_signedk_word32_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_taggedk_compressed_no_write_barrier_operator(
         __v: *const StorePairkTaggedkCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_compressed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_compressed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(
         __v: *const StorePairkTaggedkCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_taggedk_tagged_no_write_barrier_operator(
         __v: *const StorePairkTaggedkTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(
         __v: *const StorePairkTaggedkTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(
         __v: *const StorePairkTaggedkTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_taggedk_word32_no_write_barrier_operator(
         __v: *const StorePairkTaggedkWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_word32_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_taggedk_word32_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_word32k_compressed_no_write_barrier_operator(
         __v: *const StorePairkWord32kCompressedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_compressed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_compressed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(
         __v: *const StorePairkWord32kCompressedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_compressed_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_word32k_tagged_no_write_barrier_operator(
         __v: *const StorePairkWord32kTaggedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(
         __v: *const StorePairkWord32kTaggedPointerNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_pointer_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_word32k_tagged_signed_no_write_barrier_operator(
         __v: *const StorePairkWord32kTaggedSignedNoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_tagged_signed_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_word32k_word32_no_write_barrier_operator(
         __v: *const StorePairkWord32kWord32NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word32k_word32_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word32k_word32_no_write_barrier_operator(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_store_pairk_word64k_word64_no_write_barrier_operator(
         __v: *const StorePairkWord64kWord64NoWriteBarrierOperator,
     ) -> Self {
-        Self { base: __optional_move_assign_base::<*const Operator>::with_in_place_t_and_store_pairk_word64k_word64_no_write_barrier_operator(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<*const Operator>::with_in_place_t_and_store_pairk_word64k_word64_no_write_barrier_operator(IN_PLACE, __v) }
     }
 }
 
 impl optional<i32> {
     #[inline]
     pub unsafe fn from_v_u32(__v: u32) -> Self {
-        Self { base: __optional_move_assign_base::<i32>::with_in_place_t_and__u32(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<i32>::with_in_place_t_and__u32(IN_PLACE, __v) }
     }
 
     /// LWG2756: conditionally explicit conversion from optional<_Up>&&
     #[inline]
-    pub unsafe fn construct_from_optional_move(this: *mut Self, __v: *mut optional<i32>) {
-        let made = __optional_move_assign_base::<i32>::new_2();
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(__optional_move_assign_base<i32>, base.base.base.base.base.__engaged) + size_of::<bool>(),
-        );
-        OptionalStorageBaseUCollationResult::__construct_from_u_collation_result(
-            &raw mut (*this).base.base.base.base.base,
+    pub unsafe fn from_optional(__v: *mut optional<i32>) -> Self {
+        let mut this = Self { base: OptionalMoveAssignBaseTrue::<i32>::new_2() };
+        __optional_storage_base::<i32, OptionalDestructBaseTrue<i32>>::__construct_from(
+            &raw mut this.base.base.base.base.base,
             __v,
         );
+        this
     }
 }
 
 impl optional<optional<usize>> {
     #[inline]
     pub unsafe fn from_v_usize_ref(__v: usize) -> Self {
-        Self { base: __optional_move_assign_base::<optional<usize>>::with_in_place_t_and__in_place_t(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<optional<usize>>::with_in_place_t_and__in_place_t(IN_PLACE, __v) }
     }
 }
 
-impl OptionalNativeModule {
+impl optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule> {
     #[inline]
     pub unsafe fn from_v_native_module(__v: shared_ptr<NativeModule>) -> Self {
-        Self {
-            base: OptionalMoveAssignBaseNativeModule::with_in_place_t_native_module(IN_PLACE, __v),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_move_assign_base::<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>::with_in_place_t_native_module(IN_PLACE, __v), _of: std::marker::PhantomData }
     }
 }
 
 impl optional<usize> {
     #[inline]
     pub unsafe fn from_v_f64(__v: f64) -> Self {
-        Self { base: __optional_move_assign_base::<usize>::with_in_place_t_and__f64(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<usize>::with_in_place_t_and__f64(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_isize(__v: isize) -> Self {
-        Self { base: __optional_move_assign_base::<usize>::with_in_place_t_and__isize(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<usize>::with_in_place_t_and__isize(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn from_v_u32(__v: u32) -> Self {
-        Self { base: __optional_move_assign_base::<usize>::with_in_place_t_and__u32(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<usize>::with_in_place_t_and__u32(IN_PLACE, __v) }
     }
 
     #[inline]
-    pub unsafe fn construct_from_optional_move(this: *mut Self, __v: *mut optional<u32>) {
-        let made = __optional_move_assign_base::<usize>::new_2();
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(__optional_move_assign_base<usize>, base.base.base.base.base.__engaged) + size_of::<bool>(),
-        );
-        OptionalStorageBaseElementOfImplCorpusType::__construct_from_u32(
-            &raw mut (*this).base.base.base.base.base,
+    pub unsafe fn from_optional(__v: *mut optional<u32>) -> Self {
+        let mut this = Self { base: OptionalMoveAssignBaseTrue::<usize>::new_2() };
+        __optional_storage_base::<usize, OptionalDestructBaseTrue<usize>>::__construct_from(
+            &raw mut this.base.base.base.base.base,
             __v,
         );
+        this
     }
 
     #[inline]
     pub unsafe fn assign_v_usize(this: *mut Self, __v: i32) -> *mut Self {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseElementOfImplCorpusType::__get_2(&raw mut (*this).base.base.base.base.base) =
-                __v as usize;
+            *__optional_storage_base::<usize, OptionalDestructBaseTrue<usize>>::__get_mut(
+                &raw mut (*this).base.base.base.base.base,
+            ) = __v as usize;
         } else {
-            OptionalStorageBaseElementOfImplCorpusType::__construct_i32(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<usize, OptionalDestructBaseTrue<usize>>::__construct_usize_i32(
+                &raw mut (*this).base.base.base.base.base,
+                __v,
+            );
         }
         this
     }
@@ -6147,7 +6149,9 @@ impl optional<usize> {
     #[inline]
     pub unsafe fn value_or_usize_usize(this: *const Self, __v: *const usize) -> usize {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseElementOfImplCorpusType::__get_const(&raw const (*this).base.base.base.base.base)
+            *__optional_storage_base::<usize, OptionalDestructBaseTrue<usize>>::__get(
+                &raw const (*this).base.base.base.base.base,
+            )
         } else {
             *__v
         }
@@ -6156,76 +6160,24 @@ impl optional<usize> {
     #[inline]
     pub unsafe fn value_or_usize_i32(this: *const Self, __v: *mut i32) -> usize {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseElementOfImplCorpusType::__get_const(&raw const (*this).base.base.base.base.base)
+            *__optional_storage_base::<usize, OptionalDestructBaseTrue<usize>>::__get(
+                &raw const (*this).base.base.base.base.base,
+            )
         } else {
             *__v as usize
         }
     }
 }
 
-impl OptionalValueNode {
+impl OptionalMutexGuard {
     #[inline]
-    pub unsafe fn construct_from_v_value_node(this: *mut Self, __v: *mut SmallVector<*mut ValueNode, 8>) {
-        OptionalMoveAssignBaseValueNode::construct_with_in_place_t::<
-            *mut SmallVector<*mut ValueNode, 8>,
-            SmallVector<*mut ValueNode, 8>,
-            { INLINE_SIZE_8 },
-        >(this as *mut OptionalMoveAssignBaseValueNode, IN_PLACE, __v);
-    }
-}
-
-impl optional_2<FlatContent, OptionalMoveBaseFlatContent> {
-    #[inline]
-    pub unsafe fn from_v_flat_content(__v: *mut FlatContent) -> Self {
+    pub unsafe fn from_v_mutex_guard(__v: *mut MutexGuard) -> Self {
         Self {
-            base: OptionalMoveAssignBaseFalse::<FlatContent, OptionalMoveBaseFlatContent>::with_in_place_t_flat_content(
-                IN_PLACE, __v,
-            ),
+            base: OptionalMoveAssignBaseMutexGuard::with_in_place_t_mutex_guard(IN_PLACE, __v),
             _of: std::marker::PhantomData,
         }
     }
-}
 
-impl optional<*mut VariableProxy> {
-    #[inline]
-    pub unsafe fn from_v_mutrtcvoid(__v: *mut *mut rt::c_void) -> Self {
-        Self { base: __optional_move_assign_base::<*mut VariableProxy>::with_in_place_t_and__mutrtcvoid(IN_PLACE, __v) }
-    }
-}
-
-impl optional<types::Type> {
-    #[inline]
-    pub unsafe fn from_v_float64_type(__v: *mut FloatType<64>) -> Self {
-        Self { base: __optional_move_assign_base::<types::Type>::with_in_place_t_and_float64_type(IN_PLACE, __v) }
-    }
-}
-
-impl optional<*mut ValueNode> {
-    #[inline]
-    pub unsafe fn from_v_float64_constant(__v: *mut Float64Constant) -> Self {
-        Self {
-            base: __optional_move_assign_base::<*mut ValueNode>::with_in_place_t_and_float64_constant(IN_PLACE, __v),
-        }
-    }
-}
-
-impl optional<ValueType> {
-    #[inline]
-    pub unsafe fn from_v_independent_heap_type(__v: IndependentHeapType) -> Self {
-        Self {
-            base: __optional_move_assign_base::<ValueType>::with_in_place_t_and_independent_heap_type(IN_PLACE, __v),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn from_v_independent_value_type(__v: IndependentValueType) -> Self {
-        Self {
-            base: __optional_move_assign_base::<ValueType>::with_in_place_t_and_independent_value_type(IN_PLACE, __v),
-        }
-    }
-}
-
-impl OptionalMutexGuard {
     #[inline]
     pub unsafe fn with_v(__v: *mut Mutex) -> Self {
         Self {
@@ -6235,123 +6187,176 @@ impl OptionalMutexGuard {
     }
 
     #[inline]
-    pub unsafe fn emplace_mutex(this: *mut Self, __args: *mut Mutex) -> *mut LockGuard<Mutex> {
-        __optional_destruct_base::<LockGuard<Mutex>>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseMutexGuard::__construct_mutex(&raw mut (*this).base.base.base.base.base, __args);
-        OptionalStorageBaseMutexGuard::__get(&raw mut (*this).base.base.base.base.base)
+    pub unsafe fn emplace_mutex(this: *mut Self, __args: *mut Mutex) -> *mut MutexGuard {
+        __optional_destruct_base::<MutexGuard>::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<MutexGuard, __optional_destruct_base<MutexGuard>>::__construct_mutex_guard(
+            &raw mut (*this).base.base.base.base.base,
+            __args,
+        );
+        __optional_storage_base::<MutexGuard, __optional_destruct_base<MutexGuard>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
     }
 }
 
-impl optional_2<RwxMemoryWriteScope, OptionalMoveBaseRwxMemoryWriteScope> {
+impl OptionalFlatContent {
+    #[inline]
+    pub unsafe fn from_v_flat_content(__v: *mut FlatContent) -> Self {
+        Self {
+            base: OptionalMoveAssignBaseFlatContent::with_in_place_t_flat_content(IN_PLACE, __v),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl optional<*mut VariableProxy> {
+    #[inline]
+    pub unsafe fn from_v_mutrtcvoid(__v: *mut *mut rt::c_void) -> Self {
+        Self { base: OptionalMoveAssignBaseTrue::<*mut VariableProxy>::with_in_place_t_and__mutrtcvoid(IN_PLACE, __v) }
+    }
+}
+
+impl optional<types::Type> {
+    #[inline]
+    pub unsafe fn from_v_float64_type(__v: *mut Float64Type) -> Self {
+        Self { base: OptionalMoveAssignBaseTrue::<types::Type>::with_in_place_t_and_float64_type(IN_PLACE, __v) }
+    }
+}
+
+impl optional<*mut ValueNode> {
+    #[inline]
+    pub unsafe fn from_v_float64_constant(__v: *mut Float64Constant) -> Self {
+        Self { base: OptionalMoveAssignBaseTrue::<*mut ValueNode>::with_in_place_t_and_float64_constant(IN_PLACE, __v) }
+    }
+}
+
+impl optional<ValueType> {
+    #[inline]
+    pub unsafe fn from_v_independent_heap_type(__v: IndependentHeapType) -> Self {
+        Self { base: OptionalMoveAssignBaseTrue::<ValueType>::with_in_place_t_and_independent_heap_type(IN_PLACE, __v) }
+    }
+
+    #[inline]
+    pub unsafe fn from_v_independent_value_type(__v: IndependentValueType) -> Self {
+        Self {
+            base: OptionalMoveAssignBaseTrue::<ValueType>::with_in_place_t_and_independent_value_type(IN_PLACE, __v),
+        }
+    }
+}
+
+impl OptionalRwxMemoryWriteScope {
     #[inline]
     pub unsafe fn with_v(__v: *const [i8; 22]) -> Self {
-        Self { base: OptionalMoveAssignBaseFalse::<RwxMemoryWriteScope, OptionalMoveBaseRwxMemoryWriteScope>::with_in_place_t_rwx_memory_write_scope(IN_PLACE, __v), _of: std::marker::PhantomData }
+        Self {
+            base: OptionalMoveAssignBaseRwxMemoryWriteScope::with_in_place_t_rwx_memory_write_scope(IN_PLACE, __v),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
-impl optional_2<BasicBlockRef, OptionalMoveBaseBasicBlockRef> {
+impl OptionalBasicBlockRef {
     #[inline]
     pub unsafe fn construct_with_v(this: *mut Self, __v: *mut BasicBlockRef) {
-        OptionalMoveAssignBaseFalse::<BasicBlockRef, OptionalMoveBaseBasicBlockRef>::construct_with_in_place_t::<
-            *mut BasicBlockRef,
-            *mut *mut BasicBlockRef,
-            0,
-        >(this as *mut OptionalMoveAssignBaseFalse<BasicBlockRef, OptionalMoveBaseBasicBlockRef>, IN_PLACE, __v);
+        OptionalMoveAssignBaseBasicBlockRef::construct_with_in_place_t::<*mut *mut BasicBlockRef>(
+            this as *mut OptionalMoveAssignBaseBasicBlockRef,
+            IN_PLACE,
+            __v,
+        );
     }
 }
 
 impl optional<ModuleWireBytes> {
     #[inline]
     pub unsafe fn with_v(__v: span<u8, *const u8>) -> Self {
-        Self { base: __optional_move_assign_base::<ModuleWireBytes>::with_in_place_t_and__u8(IN_PLACE, __v) }
+        Self { base: OptionalMoveAssignBaseTrue::<ModuleWireBytes>::with_in_place_t_and__u8(IN_PLACE, __v) }
     }
 }
 
 impl optional<optional<u32>> {
     #[inline]
-    pub unsafe fn construct_from_optional(this: *mut Self, __v: *const optional<optional<Unit>>) {
-        let made = __optional_move_assign_base::<optional<u32>>::new();
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(__optional_move_assign_base<optional<u32>>, base.base.base.base.base.__engaged)
-                + size_of::<bool>(),
-        );
-        OptionalStorageBaseUnitValueOptional::__construct_from_unit_optional_optional(
-            &raw mut (*this).base.base.base.base.base,
-            __v,
-        );
+    pub unsafe fn from_optional_copy(__v: *const optional<optional<Unit>>) -> Self {
+        let mut this = Self { base: OptionalMoveAssignBaseTrue::<optional<u32>>::new() };
+        OptionalStorageBaseUnitValue::__construct_from(&raw mut this.base.base.base.base.base, __v);
+        this
     }
 }
 
 impl optional<OpIndex> {
     #[inline]
-    pub unsafe fn construct_from_optional_move(this: *mut Self, __v: *mut OptionalWord32) {
-        let made = __optional_move_assign_base::<OpIndex>::new();
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(__optional_move_assign_base<OpIndex>, base.base.base.base.base.__engaged) + size_of::<bool>(),
-        );
-        OptionalStorageBaseOpIndex::__construct_from_word32(&raw mut (*this).base.base.base.base.base, __v);
-    }
-}
-
-impl optional_2<MemoryChunkAllocationResult, OptionalMoveBaseMemoryChunkAllocationResult> {
-    #[inline]
-    pub unsafe fn assign_move_memory_chunk_allocation_result(this: *mut Self, p1: *mut Self) -> *mut Self {
-        OptionalMoveAssignBaseFalse::<MemoryChunkAllocationResult, OptionalMoveBaseMemoryChunkAllocationResult>::assign_move_memory_chunk_allocation_result(this as *mut OptionalMoveAssignBaseFalse<MemoryChunkAllocationResult, OptionalMoveBaseMemoryChunkAllocationResult>, p1 as *mut OptionalMoveAssignBaseFalse<MemoryChunkAllocationResult, OptionalMoveBaseMemoryChunkAllocationResult>);
-        this
-    }
-}
-
-impl OptionalPendingSplice_2 {
-    #[inline]
-    pub unsafe fn assign_move_pending_splice(this: *mut Self, p1: *mut Self) -> *mut Self {
-        OptionalMoveAssignBasePendingSplice_2::assign_move_pending_splice(
-            this as *mut OptionalMoveAssignBasePendingSplice_2,
-            p1 as *mut OptionalMoveAssignBasePendingSplice_2,
+    pub unsafe fn from_optional(__v: *mut optional<V<Word32>>) -> Self {
+        let mut this = Self { base: OptionalMoveAssignBaseTrue::<OpIndex>::new() };
+        __optional_storage_base::<OpIndex, OptionalDestructBaseTrue<OpIndex>>::__construct_from(
+            &raw mut this.base.base.base.base.base,
+            __v,
         );
         this
     }
 }
 
-impl OptionalMaybeObjectHandle {
+impl OptionalMemoryChunkAllocationResult {
+    #[inline]
+    pub unsafe fn assign_move_memory_chunk_allocation_result(this: *mut Self, other: *mut Self) -> *mut Self {
+        OptionalMoveAssignBaseMemoryChunkAllocationResult::assign_move_memory_chunk_allocation_result(
+            this as *mut OptionalMoveAssignBaseMemoryChunkAllocationResult,
+            other as *mut OptionalMoveAssignBaseMemoryChunkAllocationResult,
+        );
+        this
+    }
+}
+
+impl optional_2<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2> {
+    #[inline]
+    pub unsafe fn assign_move_pending_splice(this: *mut Self, other: *mut Self) -> *mut Self {
+        __optional_move_assign_base::<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2>::assign_move_pending_splice(this as *mut __optional_move_assign_base<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2>, other as *mut __optional_move_assign_base<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2>);
+        this
+    }
+}
+
+impl optional_2<pair<MaybeObjectHandle, MaybeObjectHandle>, OptionalMoveBaseMaybeObjectHandle> {
     #[inline]
     pub unsafe fn assign_v_maybe_object_handle(
         this: *mut Self,
         __v: *mut pair<MaybeObjectHandle, MaybeObjectHandle>,
     ) -> *mut Self {
-        if OptionalStorageBaseMaybeObjectHandle::has_value_3(&raw const (*this).base.base.base.base.base) {
+        if OptionalStorageBaseMaybeObjectHandle::has_value_2(&raw const (*this).base.base.base.base.base) {
             pair::<MaybeObjectHandle, MaybeObjectHandle>::assign_move(
-                OptionalStorageBaseMaybeObjectHandle::__get_2(&raw mut (*this).base.base.base.base.base),
+                OptionalStorageBaseMaybeObjectHandle::__get_mut(&raw mut (*this).base.base.base.base.base),
                 __v,
             );
         } else {
-            OptionalStorageBaseMaybeObjectHandle::__construct_12(&raw mut (*this).base.base.base.base.base, __v);
+            OptionalStorageBaseMaybeObjectHandle::__construct_4(&raw mut (*this).base.base.base.base.base, __v);
         }
         this
     }
 }
 
-impl OptionalStringView {
+impl optional<string_view> {
     #[inline]
-    pub unsafe fn assign_v_string_view_string_ref(this: *mut Self, __v: *mut basic_string<i8>) -> *mut Self {
-        if OptionalStorageBaseStringView::has_value_3(&raw const (*this).base.base.base.base.base) {
-            *OptionalStorageBaseStringView::__get_2(&raw mut (*this).base.base.base.base.base) =
-                <basic_string<i8>>::to_string_view(__v);
+    pub unsafe fn assign_v_string_view_ref(this: *mut Self, __v: *mut string) -> *mut Self {
+        if __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::has_value_2(
+            &raw const (*this).base.base.base.base.base,
+        ) {
+            *__optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::__get_mut(
+                &raw mut (*this).base.base.base.base.base,
+            ) = string::to_string_view(__v);
         } else {
-            OptionalStorageBaseStringView::__construct_string_ref(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::__construct_string_view_ref(
+                &raw mut (*this).base.base.base.base.base,
+                __v,
+            );
         }
         this
     }
 }
 
-impl optional<tuple_5> {
+impl optional<tuple_0> {
     #[inline]
-    pub unsafe fn assign_v_tuple(this: *mut Self, __v: *mut tuple_5) -> *mut Self {
+    pub unsafe fn assign_v_tuple(this: *mut Self, __v: *mut tuple_0) -> *mut Self {
         if !(*this).base.base.base.base.base.has_value() {
-            OptionalStorageBaseTuple::__construct(&raw mut (*this).base.base.base.base.base, *__v);
+            __optional_storage_base::<tuple_0, OptionalDestructBaseTrue<tuple_0>>::__construct(
+                &raw mut (*this).base.base.base.base.base,
+                *__v,
+            );
         }
         this
     }
@@ -6361,24 +6366,36 @@ impl optional<u8> {
     #[inline]
     pub unsafe fn assign_v_u8(this: *mut Self, __v: i8) -> *mut Self {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseU8::__get_2(&raw mut (*this).base.base.base.base.base) = __v as u8;
+            *__optional_storage_base::<u8, OptionalDestructBaseTrue<u8>>::__get_mut(
+                &raw mut (*this).base.base.base.base.base,
+            ) = __v as u8;
         } else {
-            OptionalStorageBaseU8::__construct_i8(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>>::__construct_u8(
+                &raw mut (*this).base.base.base.base.base,
+                __v,
+            );
         }
         this
     }
 }
 
-impl optional_2<VirtualMemory, OptionalMoveBaseVirtualMemory> {
+impl OptionalVirtualMemory {
     #[inline]
     pub unsafe fn assign_v_virtual_memory(this: *mut Self, __v: *mut VirtualMemory) -> *mut Self {
-        if OptionalStorageBaseVirtualMemory::has_value_2(&raw const (*this).base.base.base.base.base) {
+        if __optional_storage_base::<VirtualMemory, __optional_destruct_base<VirtualMemory>>::has_value(
+            &raw const (*this).base.base.base.base.base,
+        ) {
             VirtualMemory::assign_move(
-                OptionalStorageBaseVirtualMemory::__get(&raw mut (*this).base.base.base.base.base),
+                __optional_storage_base::<VirtualMemory, __optional_destruct_base<VirtualMemory>>::__get_mut(
+                    &raw mut (*this).base.base.base.base.base,
+                ),
                 __v,
             );
         } else {
-            OptionalStorageBaseVirtualMemory::__construct_move_2(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<VirtualMemory, __optional_destruct_base<VirtualMemory>>::__construct_move_2(
+                &raw mut (*this).base.base.base.base.base,
+                __v,
+            );
         }
         this
     }
@@ -6387,13 +6404,20 @@ impl optional_2<VirtualMemory, OptionalMoveBaseVirtualMemory> {
 impl optional<FeedbackSource> {
     #[inline]
     pub unsafe fn assign_v_feedback_source(this: *mut Self, __v: *const FeedbackSource) -> *mut Self {
-        if OptionalStorageBaseFeedbackSource::has_value_3(&raw const (*this).base.base.base.base.base) {
+        if __optional_storage_base::<FeedbackSource, OptionalDestructBaseTrue<FeedbackSource>>::has_value_2(
+            &raw const (*this).base.base.base.base.base,
+        ) {
             FeedbackSource::assign(
-                OptionalStorageBaseFeedbackSource::__get_2(&raw mut (*this).base.base.base.base.base),
+                __optional_storage_base::<FeedbackSource, OptionalDestructBaseTrue<FeedbackSource>>::__get_mut(
+                    &raw mut (*this).base.base.base.base.base,
+                ),
                 __v,
             );
         } else {
-            OptionalStorageBaseFeedbackSource::__construct(&raw mut (*this).base.base.base.base.base, *__v);
+            __optional_storage_base::<FeedbackSource, OptionalDestructBaseTrue<FeedbackSource>>::__construct(
+                &raw mut (*this).base.base.base.base.base,
+                *__v,
+            );
         }
         this
     }
@@ -6403,32 +6427,39 @@ impl optional<WasmCompilationUnit> {
     #[inline]
     pub unsafe fn assign_v_wasm_compilation_unit(this: *mut Self, __v: *mut WasmCompilationUnit) -> *mut Self {
         if (*this).base.base.base.base.base.has_value() {
-            WasmCompilationUnit::assign(
-                OptionalStorageBaseWasmCompilationUnit::__get_2(&raw mut (*this).base.base.base.base.base),
-                __v,
-            );
+            WasmCompilationUnit::assign(__optional_storage_base::<WasmCompilationUnit, OptionalDestructBaseTrue<WasmCompilationUnit>>::__get_mut(&raw mut (*this).base.base.base.base.base), __v);
         } else {
-            OptionalStorageBaseWasmCompilationUnit::__construct(&raw mut (*this).base.base.base.base.base, *__v);
+            __optional_storage_base::<WasmCompilationUnit, OptionalDestructBaseTrue<WasmCompilationUnit>>::__construct(
+                &raw mut (*this).base.base.base.base.base,
+                *__v,
+            );
         }
         this
     }
 }
 
-impl optional_2<StackStartScope, OptionalMoveBaseStackStartScope> {
+impl OptionalStackStartScope {
     #[inline]
     pub unsafe fn emplace_stack_slot(this: *mut Self, __args: *mut StackSlot) -> *mut StackStartScope {
         __optional_destruct_base::<StackStartScope>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseStackStartScope::__construct_stack_slot(&raw mut (*this).base.base.base.base.base, *__args);
-        OptionalStorageBaseStackStartScope::__get(&raw mut (*this).base.base.base.base.base)
+        __optional_storage_base::<StackStartScope, __optional_destruct_base<StackStartScope>>::__construct_stack_start_scope(&raw mut (*this).base.base.base.base.base, *__args);
+        __optional_storage_base::<StackStartScope, __optional_destruct_base<StackStartScope>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
     }
 }
 
-impl optional_2<VectorFnPairAllocator_4, OptionalMoveBaseFnPairVector> {
+impl OptionalFnPair {
     #[inline]
-    pub unsafe fn emplace_fn(this: *mut Self, __args: *mut VectorFnPairAllocator_4) -> *mut VectorFnPairAllocator_4 {
-        __optional_destruct_base::<VectorFnPairAllocator_4>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseFnPairVector::__construct_fn(&raw mut (*this).base.base.base.base.base, __args);
-        OptionalStorageBaseFnPairVector::__get(&raw mut (*this).base.base.base.base.base)
+    pub unsafe fn emplace_fn(this: *mut Self, __args: *mut VectorFn_3) -> *mut VectorFn_3 {
+        __optional_destruct_base::<VectorFn_3>::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<VectorFn_3, __optional_destruct_base<VectorFn_3>>::__construct_fn(
+            &raw mut (*this).base.base.base.base.base,
+            __args,
+        );
+        __optional_storage_base::<VectorFn_3, __optional_destruct_base<VectorFn_3>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
     }
 }
 
@@ -6436,27 +6467,23 @@ impl optional<RandomNumberGenerator> {
     #[inline]
     pub unsafe fn emplace_isize(this: *mut Self, __args: *mut isize) -> *mut RandomNumberGenerator {
         OptionalDestructBaseTrue::<RandomNumberGenerator>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseRandomNumberGenerator::__construct_isize(&raw mut (*this).base.base.base.base.base, *__args);
-        OptionalStorageBaseRandomNumberGenerator::__get_2(&raw mut (*this).base.base.base.base.base)
+        __optional_storage_base::<RandomNumberGenerator, OptionalDestructBaseTrue<RandomNumberGenerator>>::__construct_random_number_generator_isize(&raw mut (*this).base.base.base.base.base, *__args);
+        __optional_storage_base::<RandomNumberGenerator, OptionalDestructBaseTrue<RandomNumberGenerator>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
     }
 
     #[inline]
     pub unsafe fn emplace_i32(this: *mut Self, __args: *mut FlagValue<i32>) -> *mut RandomNumberGenerator {
         OptionalDestructBaseTrue::<RandomNumberGenerator>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseRandomNumberGenerator::__construct_i32_flag_value_ref(
+        __optional_storage_base::<RandomNumberGenerator, OptionalDestructBaseTrue<RandomNumberGenerator>>::__construct_random_number_generator_i32(&raw mut (*this).base.base.base.base.base, *__args);
+        __optional_storage_base::<RandomNumberGenerator, OptionalDestructBaseTrue<RandomNumberGenerator>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
-            *__args,
-        );
-        OptionalStorageBaseRandomNumberGenerator::__get_2(&raw mut (*this).base.base.base.base.base)
+        )
     }
 }
 
-impl
-    optional_2<
-        SweepingOnMutatorThreadForGlobalHandlesScope,
-        OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
-    >
-{
+impl OptionalSweepingOnMutatorThreadForGlobalHandlesScope {
     #[inline]
     pub unsafe fn emplace_isolate_ref(
         this: *mut Self,
@@ -6465,17 +6492,18 @@ impl
         __optional_destruct_base::<SweepingOnMutatorThreadForGlobalHandlesScope>::reset(
             &raw mut (*this).base.base.base.base.base.base,
         );
-        OptionalStorageBaseSweepingOnMutatorThreadForGlobalHandlesScope::__construct_14::<Isolate>(
-            &raw mut (*this).base.base.base.base.base,
-            __args,
-        );
-        OptionalStorageBaseSweepingOnMutatorThreadForGlobalHandlesScope::__get(
-            &raw mut (*this).base.base.base.base.base,
-        )
+        __optional_storage_base::<
+            SweepingOnMutatorThreadForGlobalHandlesScope,
+            __optional_destruct_base<SweepingOnMutatorThreadForGlobalHandlesScope>,
+        >::__construct_8::<Isolate>(&raw mut (*this).base.base.base.base.base, __args);
+        __optional_storage_base::<
+            SweepingOnMutatorThreadForGlobalHandlesScope,
+            __optional_destruct_base<SweepingOnMutatorThreadForGlobalHandlesScope>,
+        >::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
-impl optional_2<WeakProcessingForGlobalHandlesScope, OptionalMoveBaseWeakProcessingForGlobalHandlesScope> {
+impl OptionalWeakProcessingForGlobalHandlesScope {
     #[inline]
     pub unsafe fn emplace_traced_handles(
         this: *mut Self,
@@ -6484,36 +6512,22 @@ impl optional_2<WeakProcessingForGlobalHandlesScope, OptionalMoveBaseWeakProcess
         __optional_destruct_base::<WeakProcessingForGlobalHandlesScope>::reset(
             &raw mut (*this).base.base.base.base.base.base,
         );
-        OptionalStorageBaseWeakProcessingForGlobalHandlesScope::__construct_traced_handles(
-            &raw mut (*this).base.base.base.base.base,
-            __args,
+        __optional_storage_base::<
+            WeakProcessingForGlobalHandlesScope,
+            __optional_destruct_base<WeakProcessingForGlobalHandlesScope>,
+        >::__construct_weak_processing_for_global_handles_scope(
+            &raw mut (*this).base.base.base.base.base, __args
         );
-        OptionalStorageBaseWeakProcessingForGlobalHandlesScope::__get(&raw mut (*this).base.base.base.base.base)
+        __optional_storage_base::<
+            WeakProcessingForGlobalHandlesScope,
+            __optional_destruct_base<WeakProcessingForGlobalHandlesScope>,
+        >::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
-impl optional_2<AllocationCounter, OptionalMoveBaseAllocationCounter> {
+impl OptionalCompactionSpace {
     #[inline]
-    pub unsafe fn emplace_0_allocation_counter(this: *mut Self) -> *mut AllocationCounter {
-        __optional_destruct_base::<AllocationCounter>::reset(this as *mut __optional_destruct_base<AllocationCounter>);
-        OptionalStorageBaseAllocationCounter::__construct_allocation_counter(
-            this as *mut OptionalStorageBaseAllocationCounter,
-        );
-        OptionalStorageBaseAllocationCounter::__get(this as *mut OptionalStorageBaseAllocationCounter)
-    }
-
-    #[inline]
-    pub unsafe fn value_allocation_counter(this: *const Self) -> *const AllocationCounter {
-        if !OptionalStorageBaseAllocationCounter::has_value_2(this as *const OptionalStorageBaseAllocationCounter) {
-            __throw_bad_optional_access_2();
-        }
-        OptionalStorageBaseAllocationCounter::__get_const_2(this as *const OptionalStorageBaseAllocationCounter)
-    }
-}
-
-impl optional_2<CompactionSpace, OptionalMoveBaseCompactionSpace> {
-    #[inline]
-    pub unsafe fn emplace_heap_ptr(
+    pub unsafe fn emplace_heap(
         this: *mut Self,
         __args: *mut *mut Heap,
         __args_2: *mut AllocationSpace,
@@ -6522,31 +6536,43 @@ impl optional_2<CompactionSpace, OptionalMoveBaseCompactionSpace> {
         __args_5: *const DestinationHeap,
     ) -> *mut CompactionSpace {
         __optional_destruct_base::<CompactionSpace>::reset(this as *mut __optional_destruct_base<CompactionSpace>);
-        OptionalStorageBaseCompactionSpace::__construct_ptr::<
+        __optional_storage_base::<CompactionSpace, __optional_destruct_base<CompactionSpace>>::__construct_5::<
             Heap,
             AllocationSpace,
             Executability,
             CompactionSpaceKind,
             DestinationHeap,
-        >(this as *mut OptionalStorageBaseCompactionSpace, *__args, *__args_2, *__args_3, *__args_4, *__args_5);
-        OptionalStorageBaseCompactionSpace::__get(this as *mut OptionalStorageBaseCompactionSpace)
+        >(
+            this as *mut __optional_storage_base<CompactionSpace, __optional_destruct_base<CompactionSpace>>,
+            *__args,
+            *__args_2,
+            *__args_3,
+            *__args_4,
+            *__args_5,
+        );
+        __optional_storage_base::<CompactionSpace, __optional_destruct_base<CompactionSpace>>::__get_mut(
+            this as *mut __optional_storage_base<CompactionSpace, __optional_destruct_base<CompactionSpace>>,
+        )
     }
 }
 
-impl optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope> {
+impl OptionalCpuFeatureScope {
     #[inline]
     pub unsafe fn emplace_liftoff_assembler(
         this: *mut Self,
         __args: *mut *mut LiftoffAssembler,
         __args_2: *mut CpuFeature,
     ) -> *mut CpuFeatureScope {
-        __optional_destruct_base::<CpuFeatureScope>::reset_3(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseCpuFeatureScope::__construct_6::<LiftoffAssembler, CpuFeature, AssemblerBase>(
+        __optional_destruct_base::<CpuFeatureScope>::reset_2(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<CpuFeatureScope, __optional_destruct_base<CpuFeatureScope>>::__construct_4::<
+            *mut LiftoffAssembler,
+            CpuFeature,
+            *mut *mut LiftoffAssembler,
+            *mut CpuFeature,
+        >(&raw mut (*this).base.base.base.base.base, *__args, *__args_2);
+        __optional_storage_base::<CpuFeatureScope, __optional_destruct_base<CpuFeatureScope>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
-            *__args,
-            *__args_2,
-        );
-        OptionalStorageBaseCpuFeatureScope::__get(&raw mut (*this).base.base.base.base.base)
+        )
     }
 }
 
@@ -6554,29 +6580,28 @@ impl optional<DisallowSandboxAccess> {
     #[inline]
     pub unsafe fn emplace_i8(this: *mut Self, __args: *const [i8; 31]) -> *mut DisallowSandboxAccess {
         OptionalDestructBaseTrue::<DisallowSandboxAccess>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseDisallowSandboxAccess::__construct_i8_array(
+        __optional_storage_base::<DisallowSandboxAccess, OptionalDestructBaseTrue<DisallowSandboxAccess>>::__construct_disallow_sandbox_access(&raw mut (*this).base.base.base.base.base, __args);
+        __optional_storage_base::<DisallowSandboxAccess, OptionalDestructBaseTrue<DisallowSandboxAccess>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
-            __args,
-        );
-        OptionalStorageBaseDisallowSandboxAccess::__get_2(&raw mut (*this).base.base.base.base.base)
+        )
     }
 }
 
-impl OptionalU16FastJsonStringifier {
+impl optional_2<FastJsonStringifier<u16>, OptionalMoveBaseU16FastJsonStringifier> {
     #[inline]
     pub unsafe fn emplace_isolate_ptr_ref(this: *mut Self, __args: *mut *mut Isolate) -> *mut FastJsonStringifier<u16> {
         __optional_destruct_base::<FastJsonStringifier<u16>>::reset(
             this as *mut __optional_destruct_base<FastJsonStringifier<u16>>,
         );
-        OptionalStorageBaseU16FastJsonStringifier::__construct_14::<Isolate>(
+        OptionalStorageBaseU16FastJsonStringifier::__construct_8::<Isolate>(
             this as *mut OptionalStorageBaseU16FastJsonStringifier,
             *__args,
         );
-        OptionalStorageBaseU16FastJsonStringifier::__get(this as *mut OptionalStorageBaseU16FastJsonStringifier)
+        OptionalStorageBaseU16FastJsonStringifier::__get_mut(this as *mut OptionalStorageBaseU16FastJsonStringifier)
     }
 }
 
-impl optional_2<FeedbackNexus, OptionalMoveBaseFeedbackNexus> {
+impl OptionalFeedbackNexus {
     #[inline]
     pub unsafe fn emplace_isolate_ptr_ref(
         this: *mut Self,
@@ -6585,91 +6610,99 @@ impl optional_2<FeedbackNexus, OptionalMoveBaseFeedbackNexus> {
         __args_3: *mut FeedbackSlot,
     ) -> *mut FeedbackNexus {
         OptionalDestructBaseTrue::<FeedbackNexus>::reset(this as *mut OptionalDestructBaseTrue<FeedbackNexus>);
-        OptionalStorageBaseFeedbackNexus::__construct_ptr_ref::<
+        __optional_storage_base::<FeedbackNexus, OptionalDestructBaseTrue<FeedbackNexus>>::__construct_ref::<
             *mut Isolate,
             Handle<FeedbackVector>,
             FeedbackSlot,
             FeedbackSlot,
-        >(this as *mut OptionalStorageBaseFeedbackNexus, *__args, *__args_2, *__args_3);
-        OptionalStorageBaseFeedbackNexus::__get_2(this as *mut OptionalStorageBaseFeedbackNexus)
+        >(
+            this as *mut __optional_storage_base<FeedbackNexus, OptionalDestructBaseTrue<FeedbackNexus>>,
+            *__args,
+            *__args_2,
+            *__args_3,
+        );
+        __optional_storage_base::<FeedbackNexus, OptionalDestructBaseTrue<FeedbackNexus>>::__get_mut(
+            this as *mut __optional_storage_base<FeedbackNexus, OptionalDestructBaseTrue<FeedbackNexus>>,
+        )
     }
 
     #[inline]
     pub unsafe fn arrow_mut_feedback_nexus(this: *mut Self) -> *mut FeedbackNexus {
-        rt::check!(OptionalStorageBaseFeedbackNexus::has_value_3(this as *const OptionalStorageBaseFeedbackNexus), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:523: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
-        OptionalStorageBaseFeedbackNexus::__get_2(this as *mut OptionalStorageBaseFeedbackNexus)
+        rt::check!(__optional_storage_base::<FeedbackNexus, OptionalDestructBaseTrue<FeedbackNexus>>::has_value_2(this as *const __optional_storage_base<FeedbackNexus, OptionalDestructBaseTrue<FeedbackNexus>>), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:523: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
+        __optional_storage_base::<FeedbackNexus, OptionalDestructBaseTrue<FeedbackNexus>>::__get_mut(
+            this as *mut __optional_storage_base<FeedbackNexus, OptionalDestructBaseTrue<FeedbackNexus>>,
+        )
     }
 }
 
-impl optional_2<GlobalSafepointScope, OptionalMoveBaseGlobalSafepointScope> {
+impl OptionalGlobalSafepointScope {
     #[inline]
     pub unsafe fn emplace_isolate_ptr_ref(this: *mut Self, __args: *mut *mut Isolate) -> *mut GlobalSafepointScope {
         __optional_destruct_base::<GlobalSafepointScope>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseGlobalSafepointScope::__construct_isolate_ptr_ref(
+        __optional_storage_base::<GlobalSafepointScope, __optional_destruct_base<GlobalSafepointScope>>::__construct_global_safepoint_scope(&raw mut (*this).base.base.base.base.base, *__args);
+        __optional_storage_base::<GlobalSafepointScope, __optional_destruct_base<GlobalSafepointScope>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
-            *__args,
-        );
-        OptionalStorageBaseGlobalSafepointScope::__get(&raw mut (*this).base.base.base.base.base)
+        )
     }
 }
 
-impl optional_2<HandlerTable, OptionalMoveBaseHandlerTable> {
+impl OptionalHandlerTable {
     #[inline]
     pub unsafe fn emplace_bytecode_array(this: *mut Self, __args: *mut Tagged<BytecodeArray>) -> *mut HandlerTable {
         OptionalDestructBaseTrue::<HandlerTable>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseHandlerTable::__construct_bytecode_array(&raw mut (*this).base.base.base.base.base, *__args);
-        OptionalStorageBaseHandlerTable::__get_2(&raw mut (*this).base.base.base.base.base)
-    }
-}
-
-impl OptionalWriteBarrierPromise {
-    #[inline]
-    pub unsafe fn emplace_write_barrier_promise(
-        this: *mut Self,
-        __args: *mut WriteBarrierPromise,
-    ) -> *mut WriteBarrierPromise {
-        OptionalDestructBaseTrue::<WriteBarrierPromise>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseWriteBarrierPromise::__construct(&raw mut (*this).base.base.base.base.base, *__args);
-        OptionalStorageBaseWriteBarrierPromise::__get_2(&raw mut (*this).base.base.base.base.base)
-    }
-
-    #[inline]
-    pub unsafe fn deref_mut_write_barrier_promise(this: *mut Self) -> *mut WriteBarrierPromise {
-        rt::check!((*this).base.base.base.base.base.has_value(), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:504: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
-        OptionalStorageBaseWriteBarrierPromise::__get_2(&raw mut (*this).base.base.base.base.base)
-    }
-}
-
-impl optional_2<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope> {
-    #[inline]
-    pub unsafe fn emplace_heap_ptr(this: *mut Self, __args: *mut *mut Heap) -> *mut IsolateSafepointScope {
-        __optional_destruct_base::<IsolateSafepointScope>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseIsolateSafepointScope::__construct_heap(&raw mut (*this).base.base.base.base.base, *__args);
-        OptionalStorageBaseIsolateSafepointScope::__get(&raw mut (*this).base.base.base.base.base)
-    }
-}
-
-impl optional_2<LinearAreaOriginalData, OptionalMoveBaseLinearAreaOriginalData> {
-    #[inline]
-    pub unsafe fn emplace_0_linear_area_original_data(this: *mut Self) -> *mut LinearAreaOriginalData {
-        __optional_destruct_base::<LinearAreaOriginalData>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseLinearAreaOriginalData::__construct_linear_area_original_data(
+        __optional_storage_base::<HandlerTable, OptionalDestructBaseTrue<HandlerTable>>::__construct_handler_table(
             &raw mut (*this).base.base.base.base.base,
+            *__args,
         );
-        OptionalStorageBaseLinearAreaOriginalData::__get(&raw mut (*this).base.base.base.base.base)
+        __optional_storage_base::<HandlerTable, OptionalDestructBaseTrue<HandlerTable>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
     }
 }
 
-impl optional_2<MainAllocator, OptionalMoveBaseMainAllocator> {
+impl optional_2<WriteBarrierPromise, OptionalMoveBaseWriteBarrierPromise> {
     #[inline]
-    pub unsafe fn emplace_heap_ptr_ref(
+    pub unsafe fn emplace(this: *mut Self, __args: *mut WriteBarrierPromise) -> *mut WriteBarrierPromise {
+        OptionalDestructBaseTrue::<WriteBarrierPromise>::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<WriteBarrierPromise, OptionalDestructBaseTrue<WriteBarrierPromise>>::__construct(
+            &raw mut (*this).base.base.base.base.base,
+            *__args,
+        );
+        __optional_storage_base::<WriteBarrierPromise, OptionalDestructBaseTrue<WriteBarrierPromise>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn deref_mut(this: *mut Self) -> *mut WriteBarrierPromise {
+        rt::check!((*this).base.base.base.base.base.has_value(), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:504: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
+        __optional_storage_base::<WriteBarrierPromise, OptionalDestructBaseTrue<WriteBarrierPromise>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
+    }
+}
+
+impl OptionalIsolateSafepointScope {
+    #[inline]
+    pub unsafe fn emplace_heap(this: *mut Self, __args: *mut *mut Heap) -> *mut IsolateSafepointScope {
+        __optional_destruct_base::<IsolateSafepointScope>::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<IsolateSafepointScope, __optional_destruct_base<IsolateSafepointScope>>::__construct_isolate_safepoint_scope(&raw mut (*this).base.base.base.base.base, *__args);
+        __optional_storage_base::<IsolateSafepointScope, __optional_destruct_base<IsolateSafepointScope>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
+    }
+}
+
+impl OptionalMainAllocator {
+    #[inline]
+    pub unsafe fn emplace_heap_ref(
         this: *mut Self,
         __args: *mut *mut Heap,
         __args_2: *const *mut NewSpace,
         __args_3: *const InGCTag,
     ) -> *mut MainAllocator {
         __optional_destruct_base::<MainAllocator>::reset(this as *mut __optional_destruct_base<MainAllocator>);
-        OptionalStorageBaseMainAllocator::__construct_4::<
+        __optional_storage_base::<MainAllocator, __optional_destruct_base<MainAllocator>>::__construct_3::<
             *mut Heap,
             *mut NewSpace,
             InGCTag,
@@ -6677,12 +6710,19 @@ impl optional_2<MainAllocator, OptionalMoveBaseMainAllocator> {
             *const *mut NewSpace,
             *const InGCTag,
             SpaceWithLinearArea,
-        >(this as *mut OptionalStorageBaseMainAllocator, *__args, *__args_2, *__args_3);
-        OptionalStorageBaseMainAllocator::__get(this as *mut OptionalStorageBaseMainAllocator)
+        >(
+            this as *mut __optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>>,
+            *__args,
+            *__args_2,
+            *__args_3,
+        );
+        __optional_storage_base::<MainAllocator, __optional_destruct_base<MainAllocator>>::__get_mut(
+            this as *mut __optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>>,
+        )
     }
 }
 
-impl optional_2<MarkingWorklistsLocal, OptionalMoveBaseMarkingWorklistsLocal> {
+impl OptionalMarkingWorklistsLocal {
     #[inline]
     pub unsafe fn emplace_marking_worklists(
         this: *mut Self,
@@ -6691,48 +6731,45 @@ impl optional_2<MarkingWorklistsLocal, OptionalMoveBaseMarkingWorklistsLocal> {
         __optional_destruct_base::<MarkingWorklistsLocal>::reset(
             this as *mut __optional_destruct_base<MarkingWorklistsLocal>,
         );
-        OptionalStorageBaseMarkingWorklistsLocal::__construct_marking_worklists(
-            this as *mut OptionalStorageBaseMarkingWorklistsLocal,
-            *__args,
-        );
-        OptionalStorageBaseMarkingWorklistsLocal::__get(this as *mut OptionalStorageBaseMarkingWorklistsLocal)
+        __optional_storage_base::<MarkingWorklistsLocal, __optional_destruct_base<MarkingWorklistsLocal>>::__construct_marking_worklists_local(this as *mut __optional_storage_base<MarkingWorklistsLocal, __optional_destruct_base<MarkingWorklistsLocal>>, *__args);
+        __optional_storage_base::<MarkingWorklistsLocal, __optional_destruct_base<MarkingWorklistsLocal>>::__get_mut(
+            this as *mut __optional_storage_base<
+                MarkingWorklistsLocal,
+                __optional_destruct_base<MarkingWorklistsLocal>,
+            >,
+        )
     }
 }
 
-impl optional_2<OFStream, OptionalMoveBaseOFStream> {
+impl OptionalOFStream {
     #[inline]
     pub unsafe fn emplace_io_file(this: *mut Self, __args: *mut *mut IOFILE) -> *mut OFStream {
         __optional_destruct_base::<OFStream>::reset(this as *mut __optional_destruct_base<OFStream>);
-        OptionalStorageBaseOFStream::__construct_io_file(this as *mut OptionalStorageBaseOFStream, *__args);
-        OptionalStorageBaseOFStream::__get(this as *mut OptionalStorageBaseOFStream)
+        __optional_storage_base::<OFStream, __optional_destruct_base<OFStream>>::__construct_of_stream(
+            this as *mut __optional_storage_base<OFStream, __optional_destruct_base<OFStream>>,
+            *__args,
+        );
+        __optional_storage_base::<OFStream, __optional_destruct_base<OFStream>>::__get_mut(
+            this as *mut __optional_storage_base<OFStream, __optional_destruct_base<OFStream>>,
+        )
     }
 }
 
-impl optional_2<StdoutStream, OptionalMoveBaseStdoutStream> {
-    #[inline]
-    pub unsafe fn emplace_0_stdout_stream(this: *mut Self) -> *mut StdoutStream {
-        __optional_destruct_base::<StdoutStream>::reset(this as *mut __optional_destruct_base<StdoutStream>);
-        OptionalStorageBaseStdoutStream::__construct_3(this as *mut OptionalStorageBaseStdoutStream);
-        OptionalStorageBaseStdoutStream::__get(this as *mut OptionalStorageBaseStdoutStream)
-    }
-}
-
-impl optional_2<TimedHistogramScope, OptionalMoveBaseTimedHistogramScope> {
+impl crate::lib::optional::OptionalTimedHistogramScope {
     #[inline]
     pub unsafe fn emplace_timed_histogram(
         this: *mut Self,
         __args: *mut *mut TimedHistogram,
     ) -> *mut TimedHistogramScope {
         __optional_destruct_base::<TimedHistogramScope>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseTimedHistogramScope::__construct_timed_histogram(
+        __optional_storage_base::<TimedHistogramScope, __optional_destruct_base<TimedHistogramScope>>::__construct_timed_histogram_scope(&raw mut (*this).base.base.base.base.base, *__args);
+        __optional_storage_base::<TimedHistogramScope, __optional_destruct_base<TimedHistogramScope>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
-            *__args,
-        );
-        OptionalStorageBaseTimedHistogramScope::__get(&raw mut (*this).base.base.base.base.base)
+        )
     }
 }
 
-impl optional_2<Zone, OptionalMoveBaseZone> {
+impl OptionalZone {
     #[inline]
     pub unsafe fn emplace_accounting_allocator(
         this: *mut Self,
@@ -6740,25 +6777,28 @@ impl optional_2<Zone, OptionalMoveBaseZone> {
         __args_2: *const [i8; 22],
     ) -> *mut Zone {
         __optional_destruct_base::<Zone>::reset(this as *mut __optional_destruct_base<Zone>);
-        OptionalStorageBaseZone::__construct_accounting_allocator(
-            this as *mut OptionalStorageBaseZone,
-            *__args,
-            __args_2,
-        );
-        OptionalStorageBaseZone::__get(this as *mut OptionalStorageBaseZone)
+        __optional_storage_base::<Zone, __optional_destruct_base<Zone>>::__construct_4::<
+            *mut AccountingAllocator,
+            *const [i8; 22],
+            *mut *mut AccountingAllocator,
+            *const [i8; 22],
+        >(this as *mut __optional_storage_base<Zone, __optional_destruct_base<Zone>>, *__args, __args_2);
+        __optional_storage_base::<Zone, __optional_destruct_base<Zone>>::__get_mut(
+            this as *mut __optional_storage_base<Zone, __optional_destruct_base<Zone>>,
+        )
     }
 }
 
-impl OptionalI32ZoneMap {
+impl optional_2<ZoneMapLess<i32, i32>, OptionalMoveBaseI32ZoneMap> {
     #[inline]
     pub unsafe fn emplace_zone(this: *mut Self, __args: *mut *mut Zone) -> *mut ZoneMapLess<i32, i32> {
-        OptionalDestructBaseI32ZoneMap::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseI32ZoneMap::__construct_zone(&raw mut (*this).base.base.base.base.base, *__args);
-        OptionalStorageBaseI32ZoneMap::__get(&raw mut (*this).base.base.base.base.base)
+        __optional_destruct_base::<ZoneMapLess<i32, i32>>::reset(&raw mut (*this).base.base.base.base.base.base);
+        OptionalStorageBaseI32ZoneMap::__construct_i32_zone_map(&raw mut (*this).base.base.base.base.base, *__args);
+        OptionalStorageBaseI32ZoneMap::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
-impl OptionalU8ZoneVector {
+impl optional_2<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector> {
     #[inline]
     pub unsafe fn emplace_str(
         this: *mut Self,
@@ -6766,8 +6806,8 @@ impl OptionalU8ZoneVector {
         __args_2: *mut *const u8,
         __args_3: *mut *mut Zone,
     ) -> *mut ZoneVector<u8> {
-        __optional_destruct_base::<ZoneVector<u8>>::reset_3(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseU8ZoneVector::__construct_4::<
+        __optional_destruct_base::<ZoneVector<u8>>::reset_2(&raw mut (*this).base.base.base.base.base.base);
+        OptionalStorageBaseU8ZoneVector::__construct_3::<
             *const u8,
             *const u8,
             *mut Zone,
@@ -6776,38 +6816,36 @@ impl OptionalU8ZoneVector {
             *mut *mut Zone,
             (),
         >(&raw mut (*this).base.base.base.base.base, *__args, *__args_2, *__args_3);
-        OptionalStorageBaseU8ZoneVector::__get(&raw mut (*this).base.base.base.base.base)
+        OptionalStorageBaseU8ZoneVector::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
-impl optional_2<TFDataAndPipeline, OptionalMoveBaseTFDataAndPipeline> {
+impl OptionalTFDataAndPipeline {
     #[inline]
     pub unsafe fn emplace_code_assembler_turboshaft_compilation_job(
         this: *mut Self,
         __args: *mut *mut CodeAssemblerTurboshaftCompilationJob,
     ) -> *mut TFDataAndPipeline {
         __optional_destruct_base::<TFDataAndPipeline>::reset(this as *mut __optional_destruct_base<TFDataAndPipeline>);
-        OptionalStorageBaseTFDataAndPipeline::__construct_code_assembler_turboshaft_compilation_job(
-            this as *mut OptionalStorageBaseTFDataAndPipeline,
-            *__args,
-        );
-        OptionalStorageBaseTFDataAndPipeline::__get(this as *mut OptionalStorageBaseTFDataAndPipeline)
+        __optional_storage_base::<TFDataAndPipeline, __optional_destruct_base<TFDataAndPipeline>>::__construct_tf_data_and_pipeline(this as *mut __optional_storage_base<TFDataAndPipeline, __optional_destruct_base<TFDataAndPipeline>>, *__args);
+        __optional_storage_base::<TFDataAndPipeline, __optional_destruct_base<TFDataAndPipeline>>::__get_mut(
+            this as *mut __optional_storage_base<TFDataAndPipeline, __optional_destruct_base<TFDataAndPipeline>>,
+        )
     }
 }
 
-impl optional_2<NodeOriginTable, OptionalMoveBaseNodeOriginTable> {
+impl OptionalNodeOriginTable {
     #[inline]
     pub unsafe fn emplace_tf_graph(this: *mut Self, __args: *mut *mut TFGraph) -> *mut NodeOriginTable {
-        __optional_destruct_base::<NodeOriginTable>::reset_3(this as *mut __optional_destruct_base<NodeOriginTable>);
-        OptionalStorageBaseNodeOriginTable::__construct_tf_graph(
-            this as *mut OptionalStorageBaseNodeOriginTable,
-            *__args,
-        );
-        OptionalStorageBaseNodeOriginTable::__get(this as *mut OptionalStorageBaseNodeOriginTable)
+        __optional_destruct_base::<NodeOriginTable>::reset_2(this as *mut __optional_destruct_base<NodeOriginTable>);
+        __optional_storage_base::<NodeOriginTable, __optional_destruct_base<NodeOriginTable>>::__construct_node_origin_table(this as *mut __optional_storage_base<NodeOriginTable, __optional_destruct_base<NodeOriginTable>>, *__args);
+        __optional_storage_base::<NodeOriginTable, __optional_destruct_base<NodeOriginTable>>::__get_mut(
+            this as *mut __optional_storage_base<NodeOriginTable, __optional_destruct_base<NodeOriginTable>>,
+        )
     }
 }
 
-impl optional_2<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer> {
+impl OptionalMemoryAnalyzer {
     #[inline]
     pub unsafe fn emplace_pipeline_data(
         this: *mut Self,
@@ -6818,20 +6856,29 @@ impl optional_2<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer> {
         __args_5: *mut bool,
     ) -> *mut MemoryAnalyzer {
         __optional_destruct_base::<MemoryAnalyzer>::reset(this as *mut __optional_destruct_base<MemoryAnalyzer>);
-        OptionalStorageBaseMemoryAnalyzer::__construct_ptr::<
+        __optional_storage_base::<MemoryAnalyzer, __optional_destruct_base<MemoryAnalyzer>>::__construct_5::<
             PipelineData,
             *mut Zone,
             *const Graph,
             AllocationFolding,
             bool,
-        >(this as *mut OptionalStorageBaseMemoryAnalyzer, *__args, *__args_2, __args_3, *__args_4, *__args_5);
-        OptionalStorageBaseMemoryAnalyzer::__get(this as *mut OptionalStorageBaseMemoryAnalyzer)
+        >(
+            this as *mut __optional_storage_base<MemoryAnalyzer, __optional_destruct_base<MemoryAnalyzer>>,
+            *__args,
+            *__args_2,
+            __args_3,
+            *__args_4,
+            *__args_5,
+        );
+        __optional_storage_base::<MemoryAnalyzer, __optional_destruct_base<MemoryAnalyzer>>::__get_mut(
+            this as *mut __optional_storage_base<MemoryAnalyzer, __optional_destruct_base<MemoryAnalyzer>>,
+        )
     }
 }
 
-impl optional_2<PipelineData, OptionalMoveBasePipelineData> {
+impl OptionalPipelineData {
     #[inline]
-    pub unsafe fn emplace_zone_stats_ptr(
+    pub unsafe fn emplace_zone_stats(
         this: *mut Self,
         __args: *mut *mut ZoneStats,
         __args_2: *mut TurboshaftPipelineKind,
@@ -6841,56 +6888,58 @@ impl optional_2<PipelineData, OptionalMoveBasePipelineData> {
         __args_6: *mut i32,
     ) -> *mut PipelineData {
         __optional_destruct_base::<PipelineData>::reset(this as *mut __optional_destruct_base<PipelineData>);
-        OptionalStorageBasePipelineData::__construct_zone_stats(
-            this as *mut OptionalStorageBasePipelineData,
-            *__args,
-            *__args_2,
-            *__args_3,
-            *__args_4,
-            __args_5,
-            *__args_6,
-        );
-        OptionalStorageBasePipelineData::__get(this as *mut OptionalStorageBasePipelineData)
+        __optional_storage_base::<PipelineData, __optional_destruct_base<PipelineData>>::__construct_turboshaft_pipeline_kind(this as *mut __optional_storage_base<PipelineData, __optional_destruct_base<PipelineData>>, *__args, *__args_2, *__args_3, *__args_4, __args_5, *__args_6);
+        __optional_storage_base::<PipelineData, __optional_destruct_base<PipelineData>>::__get_mut(
+            this as *mut __optional_storage_base<PipelineData, __optional_destruct_base<PipelineData>>,
+        )
     }
 }
 
-impl optional_2<UseMap, OptionalMoveBaseUseMap> {
+impl OptionalUseMap {
     #[inline]
     pub unsafe fn emplace_graph(this: *mut Self, __args: *mut Graph, __args_2: *mut *mut Zone) -> *mut UseMap {
-        __optional_destruct_base::<UseMap>::reset_3(this as *mut __optional_destruct_base<UseMap>);
-        OptionalStorageBaseUseMap::__construct_graph(this as *mut OptionalStorageBaseUseMap, __args, *__args_2);
-        OptionalStorageBaseUseMap::__get(this as *mut OptionalStorageBaseUseMap)
+        __optional_destruct_base::<UseMap>::reset_2(this as *mut __optional_destruct_base<UseMap>);
+        __optional_storage_base::<UseMap, __optional_destruct_base<UseMap>>::__construct_4::<
+            *mut Graph,
+            *mut Zone,
+            *mut Graph,
+            *mut *mut Zone,
+        >(this as *mut __optional_storage_base<UseMap, __optional_destruct_base<UseMap>>, __args, *__args_2);
+        __optional_storage_base::<UseMap, __optional_destruct_base<UseMap>>::__get_mut(
+            this as *mut __optional_storage_base<UseMap, __optional_destruct_base<UseMap>>,
+        )
     }
 }
 
-impl optional_2<GraphComponent, OptionalMoveBaseGraphComponent> {
+impl OptionalGraphComponent {
     #[inline]
     pub unsafe fn emplace_zone_with_name(this: *mut Self, __args: *mut ZoneWithName) -> *mut GraphComponent {
         __optional_destruct_base::<GraphComponent>::reset(this as *mut __optional_destruct_base<GraphComponent>);
-        OptionalStorageBaseGraphComponent::__construct_zone_with_name(
-            this as *mut OptionalStorageBaseGraphComponent,
-            __args,
-        );
-        OptionalStorageBaseGraphComponent::__get(this as *mut OptionalStorageBaseGraphComponent)
+        __optional_storage_base::<GraphComponent, __optional_destruct_base<GraphComponent>>::__construct_graph_component(this as *mut __optional_storage_base<GraphComponent, __optional_destruct_base<GraphComponent>>, __args);
+        __optional_storage_base::<GraphComponent, __optional_destruct_base<GraphComponent>>::__get_mut(
+            this as *mut __optional_storage_base<GraphComponent, __optional_destruct_base<GraphComponent>>,
+        )
     }
 }
 
-impl optional_2<IgnoreListCursorValueNode, OptionalMoveBaseValueNodePtrTupleIgnoreListCursor> {
+impl optional_2<IgnoreListCursor<TupleValueNode>, OptionalMoveBaseValueNodeTuple> {
     #[inline]
     pub unsafe fn emplace_value_node(
         this: *mut Self,
-        __args: *const ZoneSetValueNode,
-    ) -> *mut IgnoreListCursorValueNode {
-        OptionalDestructBaseTrue::<IgnoreListCursorValueNode>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseValueNodePtrTupleIgnoreListCursor::__construct_15::<*const ZoneSetValueNode>(
+        __args: *const ZoneSet<TupleValueNode>,
+    ) -> *mut IgnoreListCursor<TupleValueNode> {
+        OptionalDestructBaseTrue::<IgnoreListCursor<TupleValueNode>>::reset(
+            &raw mut (*this).base.base.base.base.base.base,
+        );
+        OptionalStorageBaseValueNodeTuple::__construct_6::<*const ZoneSet<TupleValueNode>>(
             &raw mut (*this).base.base.base.base.base,
             __args,
         );
-        OptionalStorageBaseValueNodePtrTupleIgnoreListCursor::__get_2(&raw mut (*this).base.base.base.base.base)
+        OptionalStorageBaseValueNodeTuple::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
-impl optional_2<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter> {
+impl OptionalLoopInvariantPropertyFilter {
     #[inline]
     pub unsafe fn emplace_loop_effects(
         this: *mut Self,
@@ -6899,50 +6948,44 @@ impl optional_2<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantProper
         __args_3: *mut *mut KnownNodeAspects,
     ) -> *mut LoopInvariantPropertyFilter {
         OptionalDestructBaseTrue::<LoopInvariantPropertyFilter>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseLoopInvariantPropertyFilter::__construct_ptr_ref::<
-            *const LoopEffects,
-            *mut ZoneSet<*mut ValueNode>,
-            *mut KnownNodeAspects,
-            KnownNodeAspects,
-        >(&raw mut (*this).base.base.base.base.base, *__args, __args_2, *__args_3);
-        OptionalStorageBaseLoopInvariantPropertyFilter::__get_2(&raw mut (*this).base.base.base.base.base)
+        __optional_storage_base::<LoopInvariantPropertyFilter, OptionalDestructBaseTrue<LoopInvariantPropertyFilter>>::__construct_ref::<*const LoopEffects, *mut ZoneSet<*mut ValueNode>, *mut KnownNodeAspects, KnownNodeAspects>(&raw mut (*this).base.base.base.base.base, *__args, __args_2, *__args_3);
+        __optional_storage_base::<LoopInvariantPropertyFilter, OptionalDestructBaseTrue<LoopInvariantPropertyFilter>>::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
-impl optional_2<MaglevGraphLabellerScope, OptionalMoveBaseMaglevGraphLabellerScope> {
+impl OptionalMaglevGraphLabellerScope {
     #[inline]
     pub unsafe fn emplace_maglev_graph_labeller(
         this: *mut Self,
         __args: *mut *mut MaglevGraphLabeller,
     ) -> *mut MaglevGraphLabellerScope {
         __optional_destruct_base::<MaglevGraphLabellerScope>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseMaglevGraphLabellerScope::__construct_maglev_graph_labeller(
-            &raw mut (*this).base.base.base.base.base,
-            *__args,
-        );
-        OptionalStorageBaseMaglevGraphLabellerScope::__get(&raw mut (*this).base.base.base.base.base)
+        __optional_storage_base::<MaglevGraphLabellerScope, __optional_destruct_base<MaglevGraphLabellerScope>>::__construct_maglev_graph_labeller_scope(&raw mut (*this).base.base.base.base.base, *__args);
+        __optional_storage_base::<MaglevGraphLabellerScope, __optional_destruct_base<MaglevGraphLabellerScope>>::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
-impl OptionalSubgraphBaseLabel {
+impl optional_2<SubgraphBaseLabel<MaglevSubGraphBuilder, MaglevGraphBuilder>, OptionalMoveBaseSubgraphBaseLabel> {
     #[inline]
     pub unsafe fn emplace_maglev_sub_graph_builder(
         this: *mut Self,
         __args: *mut *mut MaglevSubGraphBuilder,
         __args_2: *const i32,
-        __args_3: *mut InitializerListSubgraphBaseVariable,
+        __args_3: *mut initializer_list<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
     ) -> *mut SubgraphBaseLabel<MaglevSubGraphBuilder, MaglevGraphBuilder> {
-        OptionalDestructBaseSubgraphBaseLabel::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseSubgraphBaseLabel::__construct_4::<
+        __optional_destruct_base::<SubgraphBaseLabel<MaglevSubGraphBuilder, MaglevGraphBuilder>>::reset(
+            &raw mut (*this).base.base.base.base.base.base,
+        );
+        OptionalStorageBaseSubgraphBaseLabel::__construct_3::<
             *mut MaglevSubGraphBuilder,
             i32,
-            InitializerListSubgraphBaseVariable,
+            initializer_list<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
             *mut MaglevSubGraphBuilder,
             *const i32,
-            InitializerListSubgraphBaseVariable,
+            initializer_list<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
             (),
         >(&raw mut (*this).base.base.base.base.base, *__args, *__args_2, *__args_3);
-        OptionalStorageBaseSubgraphBaseLabel::__get(&raw mut (*this).base.base.base.base.base)
+        OptionalStorageBaseSubgraphBaseLabel::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 
     #[inline]
@@ -6950,12 +6993,14 @@ impl OptionalSubgraphBaseLabel {
         this: *mut Self,
         __args: *mut LabelForTrackingInterpreterFrameState,
     ) -> *mut SubgraphBaseLabel<MaglevSubGraphBuilder, MaglevGraphBuilder> {
-        OptionalDestructBaseSubgraphBaseLabel::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseSubgraphBaseLabel::__construct_label_for_tracking_interpreter_frame_state(
+        __optional_destruct_base::<SubgraphBaseLabel<MaglevSubGraphBuilder, MaglevGraphBuilder>>::reset(
+            &raw mut (*this).base.base.base.base.base.base,
+        );
+        OptionalStorageBaseSubgraphBaseLabel::__construct_9::<LabelForTrackingInterpreterFrameState>(
             &raw mut (*this).base.base.base.base.base,
             __args,
         );
-        OptionalStorageBaseSubgraphBaseLabel::__get(&raw mut (*this).base.base.base.base.base)
+        OptionalStorageBaseSubgraphBaseLabel::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
@@ -6963,32 +7008,52 @@ impl optional<FreezeCacheState> {
     #[inline]
     pub unsafe fn emplace_liftoff_assembler(this: *mut Self, __args: *mut LiftoffAssembler) -> *mut FreezeCacheState {
         OptionalDestructBaseTrue::<FreezeCacheState>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseFreezeCacheState::__construct_15::<*mut LiftoffAssembler>(
+        __optional_storage_base::<FreezeCacheState, OptionalDestructBaseTrue<FreezeCacheState>>::__construct_6::<
+            *mut LiftoffAssembler,
+        >(&raw mut (*this).base.base.base.base.base, __args);
+        __optional_storage_base::<FreezeCacheState, OptionalDestructBaseTrue<FreezeCacheState>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
-            __args,
-        );
-        OptionalStorageBaseFreezeCacheState::__get_2(&raw mut (*this).base.base.base.base.base)
+        )
+    }
+}
+
+impl OptionalAllocationCounter {
+    #[inline]
+    pub unsafe fn value_allocation_counter(this: *const Self) -> *const AllocationCounter {
+        if !__optional_storage_base::<AllocationCounter, __optional_destruct_base<AllocationCounter>>::has_value(
+            this as *const __optional_storage_base<AllocationCounter, __optional_destruct_base<AllocationCounter>>,
+        ) {
+            __throw_bad_optional_access_2();
+        }
+        __optional_storage_base::<AllocationCounter, __optional_destruct_base<AllocationCounter>>::__get(
+            this as *const __optional_storage_base<AllocationCounter, __optional_destruct_base<AllocationCounter>>,
+        )
     }
 }
 
 impl optional<PartialDate> {
     #[inline]
     pub unsafe fn value_mut_partial_date(this: *mut Self) -> *mut PartialDate {
-        if !OptionalStorageBasePartialDate::has_value_3(this as *const OptionalStorageBasePartialDate) {
+        if !__optional_storage_base::<PartialDate, OptionalDestructBaseTrue<PartialDate>>::has_value_2(
+            this as *const __optional_storage_base<PartialDate, OptionalDestructBaseTrue<PartialDate>>,
+        ) {
             __throw_bad_optional_access_2();
         }
-        OptionalStorageBasePartialDate::__get_2(this as *mut OptionalStorageBasePartialDate)
+        __optional_storage_base::<PartialDate, OptionalDestructBaseTrue<PartialDate>>::__get_mut(
+            this as *mut __optional_storage_base<PartialDate, OptionalDestructBaseTrue<PartialDate>>,
+        )
     }
 }
 
-impl optional_2<String16, OptionalMoveBaseString16> {
+impl OptionalString16 {
     #[inline]
-    pub unsafe fn value_or_i8_array(ret: *mut String16, this: *const Self, __v: *const [i8; 1]) {
-        if OptionalStorageBaseString16::has_value_2(&raw const (*this).base.base.base.base.base) {
-            String16::construct_copy(
-                ret,
-                OptionalStorageBaseString16::__get_const_2(&raw const (*this).base.base.base.base.base),
-            );
+    pub unsafe fn value_or_i8(ret: *mut String16, this: *const Self, __v: *const [i8; 1]) {
+        if __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+            &raw const (*this).base.base.base.base.base,
+        ) {
+            *ret = String16::new_copy(__optional_storage_base::<String16, __optional_destruct_base<String16>>::__get(
+                &raw const (*this).base.base.base.base.base,
+            ));
         } else {
             String16::construct_from_str(ret, __v as *const i8);
         }
@@ -6996,182 +7061,164 @@ impl optional_2<String16, OptionalMoveBaseString16> {
 
     #[inline]
     pub unsafe fn value_or_str(ret: *mut String16, this: *const Self, __v: *mut *const i8) {
-        if OptionalStorageBaseString16::has_value_2(&raw const (*this).base.base.base.base.base) {
-            String16::construct_copy(
-                ret,
-                OptionalStorageBaseString16::__get_const_2(&raw const (*this).base.base.base.base.base),
-            );
+        if __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+            &raw const (*this).base.base.base.base.base,
+        ) {
+            *ret = String16::new_copy(__optional_storage_base::<String16, __optional_destruct_base<String16>>::__get(
+                &raw const (*this).base.base.base.base.base,
+            ));
         } else {
             String16::construct_from_str(ret, *__v);
         }
     }
 }
 
-impl rt::Destroy for optional_2<SweptPageState, OptionalMoveBaseSweptPageState> {
+impl rt::Destroy for OptionalSweptPageState {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<SweptPageState, OptionalMoveBaseSweptPageState>) {
-        optional_2::<SweptPageState, OptionalMoveBaseSweptPageState>::destroy(this)
+    unsafe fn destroy(this: *mut OptionalSweptPageState) { OptionalSweptPageState::destroy(this) }
+}
+
+impl rt::Destroy
+    for optional_2<
+        InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>,
+        OptionalMoveBaseInternalScope,
+    >
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut optional_2<
+            InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>,
+            OptionalMoveBaseInternalScope,
+        >,
+    ) {
+        optional_2::<
+            InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>,
+            OptionalMoveBaseInternalScope,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalInternalScope {
+impl rt::Destroy for OptionalUnicodeString {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalInternalScope) { OptionalInternalScope::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalUnicodeString) { OptionalUnicodeString::destroy_unicode_string(this) }
 }
 
-impl rt::Destroy for optional_2<UnicodeString, OptionalMoveBaseUnicodeString> {
+impl rt::Destroy for OptionalFnFunction_4 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UnicodeString, OptionalMoveBaseUnicodeString>) {
-        optional_2::<UnicodeString, OptionalMoveBaseUnicodeString>::destroy_unicode_string(this)
+    unsafe fn destroy(this: *mut OptionalFnFunction_4) { OptionalFnFunction_4::destroy(this) }
+}
+
+impl rt::Destroy for optional_2<function<*const __policy_storage, *mut Node>, OptionalMoveBaseFnFunction_21> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut optional_2<function<*const __policy_storage, *mut Node>, OptionalMoveBaseFnFunction_21>,
+    ) {
+        optional_2::<function<*const __policy_storage, *mut Node>, OptionalMoveBaseFnFunction_21>::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<function_106, OptionalMoveBaseFnFunction_20> {
+impl rt::Destroy for optional_2<shared_ptr<WasmWrapperHandle>, OptionalMoveBaseWasmWrapperHandle> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<function_106, OptionalMoveBaseFnFunction_20>) {
-        optional_2::<function_106, OptionalMoveBaseFnFunction_20>::destroy(this)
+    unsafe fn destroy(this: *mut optional_2<shared_ptr<WasmWrapperHandle>, OptionalMoveBaseWasmWrapperHandle>) {
+        optional_2::<shared_ptr<WasmWrapperHandle>, OptionalMoveBaseWasmWrapperHandle>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalFn_20 {
+impl rt::Destroy for OptionalDuration {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalFn_20) { OptionalFn_20::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalDuration) { OptionalDuration::destroy_3(this) }
 }
 
-impl rt::Destroy for OptionalWasmWrapperHandle {
+impl rt::Destroy for OptionalInstant {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalWasmWrapperHandle) { OptionalWasmWrapperHandle::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalInstant) { OptionalInstant::destroy_3(this) }
 }
 
-impl rt::Destroy for optional_2<UniquePtrDuration, OptionalMoveBaseDurationUniquePtr> {
+impl rt::Destroy for OptionalParsedDate {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrDuration, OptionalMoveBaseDurationUniquePtr>) {
-        optional_2::<UniquePtrDuration, OptionalMoveBaseDurationUniquePtr>::destroy_6(this)
+    unsafe fn destroy(this: *mut OptionalParsedDate) { OptionalParsedDate::destroy_3(this) }
+}
+
+impl rt::Destroy for OptionalParsedDateTime {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalParsedDateTime) { OptionalParsedDateTime::destroy_3(this) }
+}
+
+impl rt::Destroy for OptionalParsedZonedDateTime {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalParsedZonedDateTime) { OptionalParsedZonedDateTime::destroy_3(this) }
+}
+
+impl rt::Destroy for OptionalPlainDate {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalPlainDate) { OptionalPlainDate::destroy_3(this) }
+}
+
+impl rt::Destroy for OptionalPlainDateTime {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalPlainDateTime) { OptionalPlainDateTime::destroy_3(this) }
+}
+
+impl rt::Destroy for OptionalPlainMonthDay {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalPlainMonthDay) { OptionalPlainMonthDay::destroy_3(this) }
+}
+
+impl rt::Destroy for OptionalPlainTime {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalPlainTime) { OptionalPlainTime::destroy_3(this) }
+}
+
+impl rt::Destroy for OptionalPlainYearMonth {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalPlainYearMonth) { OptionalPlainYearMonth::destroy_3(this) }
+}
+
+impl rt::Destroy for OptionalProvider {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalProvider) { OptionalProvider::destroy_3(this) }
+}
+
+impl rt::Destroy for OptionalZonedDateTime {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalZonedDateTime) { OptionalZonedDateTime::destroy_3(this) }
+}
+
+impl rt::Destroy for OptionalF64Vector {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalF64Vector) { OptionalF64Vector::destroy(this) }
+}
+
+impl rt::Destroy for OptionalF32 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalF32) { OptionalF32::destroy(this) }
+}
+
+impl rt::Destroy for OptionalU32Vector {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalU32Vector) { OptionalU32Vector::destroy(this) }
+}
+
+impl rt::Destroy for OptionalUsizeVector {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalUsizeVector) { OptionalUsizeVector::destroy(this) }
+}
+
+impl rt::Destroy for optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>) {
+        optional_2::<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<UniquePtrInstant, OptionalMoveBaseInstant> {
+impl rt::Destroy for OptionalOwnedRelativeTo {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrInstant, OptionalMoveBaseInstant>) {
-        optional_2::<UniquePtrInstant, OptionalMoveBaseInstant>::destroy_6(this)
-    }
+    unsafe fn destroy(this: *mut OptionalOwnedRelativeTo) { OptionalOwnedRelativeTo::destroy(this) }
 }
 
-impl rt::Destroy for optional_2<UniquePtrParsedDate, OptionalMoveBaseParsedDate> {
+impl rt::Destroy for OptionalMicrotasksScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrParsedDate, OptionalMoveBaseParsedDate>) {
-        optional_2::<UniquePtrParsedDate, OptionalMoveBaseParsedDate>::destroy_6(this)
-    }
-}
-
-impl rt::Destroy for optional_2<UniquePtrParsedDateTime, OptionalMoveBaseParsedDateTime> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrParsedDateTime, OptionalMoveBaseParsedDateTime>) {
-        optional_2::<UniquePtrParsedDateTime, OptionalMoveBaseParsedDateTime>::destroy_6(this)
-    }
-}
-
-impl rt::Destroy for optional_2<UniquePtrParsedZonedDateTime, OptionalMoveBaseParsedZonedDateTime> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrParsedZonedDateTime, OptionalMoveBaseParsedZonedDateTime>) {
-        optional_2::<UniquePtrParsedZonedDateTime, OptionalMoveBaseParsedZonedDateTime>::destroy_6(this)
-    }
-}
-
-impl rt::Destroy for optional_2<UniquePtrPlainDate, OptionalMoveBasePlainDate> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrPlainDate, OptionalMoveBasePlainDate>) {
-        optional_2::<UniquePtrPlainDate, OptionalMoveBasePlainDate>::destroy_6(this)
-    }
-}
-
-impl rt::Destroy for optional_2<UniquePtrPlainDateTime, OptionalMoveBasePlainDateTime> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrPlainDateTime, OptionalMoveBasePlainDateTime>) {
-        optional_2::<UniquePtrPlainDateTime, OptionalMoveBasePlainDateTime>::destroy_6(this)
-    }
-}
-
-impl rt::Destroy for optional_2<UniquePtrPlainMonthDay, OptionalMoveBasePlainMonthDay> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrPlainMonthDay, OptionalMoveBasePlainMonthDay>) {
-        optional_2::<UniquePtrPlainMonthDay, OptionalMoveBasePlainMonthDay>::destroy_6(this)
-    }
-}
-
-impl rt::Destroy for optional_2<UniquePtrPlainTime, OptionalMoveBasePlainTime> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrPlainTime, OptionalMoveBasePlainTime>) {
-        optional_2::<UniquePtrPlainTime, OptionalMoveBasePlainTime>::destroy_6(this)
-    }
-}
-
-impl rt::Destroy for optional_2<UniquePtrPlainYearMonth, OptionalMoveBasePlainYearMonth> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrPlainYearMonth, OptionalMoveBasePlainYearMonth>) {
-        optional_2::<UniquePtrPlainYearMonth, OptionalMoveBasePlainYearMonth>::destroy_6(this)
-    }
-}
-
-impl rt::Destroy for optional_2<UniquePtrProvider, OptionalMoveBaseProvider> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrProvider, OptionalMoveBaseProvider>) {
-        optional_2::<UniquePtrProvider, OptionalMoveBaseProvider>::destroy_6(this)
-    }
-}
-
-impl rt::Destroy for optional_2<UniquePtrZonedDateTime, OptionalMoveBaseZonedDateTime> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UniquePtrZonedDateTime, OptionalMoveBaseZonedDateTime>) {
-        optional_2::<UniquePtrZonedDateTime, OptionalMoveBaseZonedDateTime>::destroy_6(this)
-    }
-}
-
-impl rt::Destroy for optional_2<VectorF64Allocator, OptionalMoveBaseF64Vector> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<VectorF64Allocator, OptionalMoveBaseF64Vector>) {
-        optional_2::<VectorF64Allocator, OptionalMoveBaseF64Vector>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<VectorF32Allocator, OptionalMoveBaseF32Vector> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<VectorF32Allocator, OptionalMoveBaseF32Vector>) {
-        optional_2::<VectorF32Allocator, OptionalMoveBaseF32Vector>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<VectorU32Allocator, OptionalMoveBaseU32Vector> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<VectorU32Allocator, OptionalMoveBaseU32Vector>) {
-        optional_2::<VectorU32Allocator, OptionalMoveBaseU32Vector>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>) {
-        optional_2::<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalNativeModule {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalNativeModule) { OptionalNativeModule::destroy(this) }
-}
-
-impl rt::Destroy for optional_2<OwnedRelativeTo, OptionalMoveBaseOwnedRelativeTo> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<OwnedRelativeTo, OptionalMoveBaseOwnedRelativeTo>) {
-        optional_2::<OwnedRelativeTo, OptionalMoveBaseOwnedRelativeTo>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<MicrotasksScope, OptionalMoveBaseMicrotasksScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<MicrotasksScope, OptionalMoveBaseMicrotasksScope>) {
-        optional_2::<MicrotasksScope, OptionalMoveBaseMicrotasksScope>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut OptionalMicrotasksScope) { OptionalMicrotasksScope::destroy(this) }
 }
 
 impl rt::Destroy for OptionalMutexGuard {
@@ -7184,519 +7231,732 @@ impl rt::Destroy for OptionalRecursiveMutexGuard {
     unsafe fn destroy(this: *mut OptionalRecursiveMutexGuard) { OptionalRecursiveMutexGuard::destroy(this) }
 }
 
-impl rt::Destroy for OptionalValueNode {
+impl rt::Destroy for optional_2<SmallVector<*mut ValueNode, 8>, OptionalMoveBaseValueNodeSmallVector> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalValueNode) { OptionalValueNode::destroy(this) }
-}
-
-impl rt::Destroy for optional_2<SideEffectCheckScope, OptionalMoveBaseSideEffectCheckScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<SideEffectCheckScope, OptionalMoveBaseSideEffectCheckScope>) {
-        optional_2::<SideEffectCheckScope, OptionalMoveBaseSideEffectCheckScope>::destroy(this)
+    unsafe fn destroy(this: *mut optional_2<SmallVector<*mut ValueNode, 8>, OptionalMoveBaseValueNodeSmallVector>) {
+        optional_2::<SmallVector<*mut ValueNode, 8>, OptionalMoveBaseValueNodeSmallVector>::destroy(this)
     }
 }
 
-impl rt::Destroy
-    for optional_2<
-        SweepingOnMutatorThreadForGlobalHandlesScope,
-        OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
-    >
-{
+impl rt::Destroy for OptionalSideEffectCheckScope {
     #[inline(always)]
-    unsafe fn destroy(
-        this: *mut optional_2<
-            SweepingOnMutatorThreadForGlobalHandlesScope,
-            OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
-        >,
-    ) {
-        optional_2::<
-            SweepingOnMutatorThreadForGlobalHandlesScope,
-            OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
-        >::destroy(this)
+    unsafe fn destroy(this: *mut OptionalSideEffectCheckScope) { OptionalSideEffectCheckScope::destroy(this) }
+}
+
+impl rt::Destroy for OptionalSweepingOnMutatorThreadForGlobalHandlesScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalSweepingOnMutatorThreadForGlobalHandlesScope) {
+        OptionalSweepingOnMutatorThreadForGlobalHandlesScope::destroy(this)
     }
 }
 
+impl rt::Destroy for OptionalWeakProcessingForGlobalHandlesScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalWeakProcessingForGlobalHandlesScope) {
+        OptionalWeakProcessingForGlobalHandlesScope::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalHeritageParsingScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalHeritageParsingScope) { OptionalHeritageParsingScope::destroy(this) }
+}
+
+impl rt::Destroy for OptionalCpuFeatureScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCpuFeatureScope) { OptionalCpuFeatureScope::destroy_2(this) }
+}
+
+impl rt::Destroy for OptionalDisableTemporaryObjectTracking {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalDisableTemporaryObjectTracking) {
+        OptionalDisableTemporaryObjectTracking::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalDisallowJavascriptExecution {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalDisallowJavascriptExecution) {
+        OptionalDisallowJavascriptExecution::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalDisallowSideEffectsInInterruptHandler {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalDisallowSideEffectsInInterruptHandler) {
+        OptionalDisallowSideEffectsInInterruptHandler::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalEmbedderStackStateScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalEmbedderStackStateScope) { OptionalEmbedderStackStateScope::destroy(this) }
+}
+
+impl rt::Destroy for optional_2<FastJsonStringifier<u16>, OptionalMoveBaseU16FastJsonStringifier> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut optional_2<FastJsonStringifier<u16>, OptionalMoveBaseU16FastJsonStringifier>) {
+        optional_2::<FastJsonStringifier<u16>, OptionalMoveBaseU16FastJsonStringifier>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalIgnoreLocalGCRequests {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalIgnoreLocalGCRequests) { OptionalIgnoreLocalGCRequests::destroy(this) }
+}
+
+impl rt::Destroy for OptionalExceptionScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalExceptionScope) { OptionalExceptionScope::destroy(this) }
+}
+
+impl rt::Destroy for OptionalMemoryChunkAllocationResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMemoryChunkAllocationResult) {
+        OptionalMemoryChunkAllocationResult::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalPooledVirtualMemory {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalPooledVirtualMemory) { OptionalPooledVirtualMemory::destroy(this) }
+}
+
+impl rt::Destroy for OptionalOptionalTimedHistogramScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalOptionalTimedHistogramScope) {
+        OptionalOptionalTimedHistogramScope::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalParkedMutexGuard {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalParkedMutexGuard) { OptionalParkedMutexGuard::destroy(this) }
+}
+
+impl rt::Destroy for optional_2<ParserBaseBlockState<Parser>, OptionalMoveBaseBlockState> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut optional_2<ParserBaseBlockState<Parser>, OptionalMoveBaseBlockState>) {
+        optional_2::<ParserBaseBlockState<Parser>, OptionalMoveBaseBlockState>::destroy(this)
+    }
+}
+
+impl rt::Destroy for optional_2<ParserBaseBlockState<PreParser>, OptionalMoveBaseBlockState_2> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut optional_2<ParserBaseBlockState<PreParser>, OptionalMoveBaseBlockState_2>) {
+        optional_2::<ParserBaseBlockState<PreParser>, OptionalMoveBaseBlockState_2>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalPooledPage {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalPooledPage) { OptionalPooledPage::destroy(this) }
+}
+
+impl rt::Destroy for OptionalProfilingMigrationObserver {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalProfilingMigrationObserver) {
+        OptionalProfilingMigrationObserver::destroy_2(this)
+    }
+}
+
+impl rt::Destroy for OptionalRwxMemoryWriteScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalRwxMemoryWriteScope) { OptionalRwxMemoryWriteScope::destroy(this) }
+}
+
+impl rt::Destroy for OptionalSafepointScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalSafepointScope) { OptionalSafepointScope::destroy(this) }
+}
+
+impl rt::Destroy for OptionalSharedObjectConditionalSafePublishGuard {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalSharedObjectConditionalSafePublishGuard) {
+        OptionalSharedObjectConditionalSafePublishGuard::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalFlatContent {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalFlatContent) { OptionalFlatContent::destroy_2(this) }
+}
+
+impl rt::Destroy for OptionalSuppressDebug {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalSuppressDebug) { OptionalSuppressDebug::destroy(this) }
+}
+
+impl rt::Destroy for OptionalJitPageReference {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalJitPageReference) { OptionalJitPageReference::destroy(this) }
+}
+
+impl rt::Destroy for crate::lib::optional::OptionalTimedHistogramScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut crate::lib::optional::OptionalTimedHistogramScope) {
+        crate::lib::optional::OptionalTimedHistogramScope::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalUnparkedScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalUnparkedScope) { OptionalUnparkedScope::destroy(this) }
+}
+
+impl rt::Destroy for optional_2<VMState<{ StateTag::GC as u16 }>, OptionalMoveBaseVMStateGC> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut optional_2<VMState<{ StateTag::GC as u16 }>, OptionalMoveBaseVMStateGC>) {
+        optional_2::<VMState<{ StateTag::GC as u16 }>, OptionalMoveBaseVMStateGC>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalVirtualMemory {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalVirtualMemory) { OptionalVirtualMemory::destroy(this) }
+}
+
+impl rt::Destroy for optional_2<ZoneMapLess<i32, i32>, OptionalMoveBaseI32ZoneMap> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut optional_2<ZoneMapLess<i32, i32>, OptionalMoveBaseI32ZoneMap>) {
+        optional_2::<ZoneMapLess<i32, i32>, OptionalMoveBaseI32ZoneMap>::destroy(this)
+    }
+}
+
+impl rt::Destroy for optional_2<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut optional_2<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>) {
+        optional_2::<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>::destroy_2(this)
+    }
+}
+
+impl rt::Destroy for OptionalBytecodeOffsetIterator {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalBytecodeOffsetIterator) { OptionalBytecodeOffsetIterator::destroy(this) }
+}
+
+impl rt::Destroy for OptionalElementAccessInfo {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalElementAccessInfo) { OptionalElementAccessInfo::destroy_2(this) }
+}
+
 impl rt::Destroy
-    for optional_2<WeakProcessingForGlobalHandlesScope, OptionalMoveBaseWeakProcessingForGlobalHandlesScope>
+    for optional_2<CatchScopeImpl<AssemblerAssertTypesReducer>, OptionalMoveBaseAssemblerAssertTypesReducer>
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<WeakProcessingForGlobalHandlesScope, OptionalMoveBaseWeakProcessingForGlobalHandlesScope>,
+        this: *mut optional_2<CatchScopeImpl<AssemblerAssertTypesReducer>, OptionalMoveBaseAssemblerAssertTypesReducer>,
     ) {
-        optional_2::<WeakProcessingForGlobalHandlesScope, OptionalMoveBaseWeakProcessingForGlobalHandlesScope>::destroy(
+        optional_2::<CatchScopeImpl<AssemblerAssertTypesReducer>, OptionalMoveBaseAssemblerAssertTypesReducer>::destroy(
             this,
         )
     }
 }
 
-impl rt::Destroy for optional_2<HeritageParsingScope, OptionalMoveBaseHeritageParsingScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<HeritageParsingScope, OptionalMoveBaseHeritageParsingScope>) {
-        optional_2::<HeritageParsingScope, OptionalMoveBaseHeritageParsingScope>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>) {
-        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::destroy_8(this)
-    }
-}
-
-impl rt::Destroy for optional_2<DisableTemporaryObjectTracking, OptionalMoveBaseDisableTemporaryObjectTracking> {
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut optional_2<DisableTemporaryObjectTracking, OptionalMoveBaseDisableTemporaryObjectTracking>,
-    ) {
-        optional_2::<DisableTemporaryObjectTracking, OptionalMoveBaseDisableTemporaryObjectTracking>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<DisallowJavascriptExecution, OptionalMoveBaseDisallowJavascriptExecution> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<DisallowJavascriptExecution, OptionalMoveBaseDisallowJavascriptExecution>) {
-        optional_2::<DisallowJavascriptExecution, OptionalMoveBaseDisallowJavascriptExecution>::destroy(this)
-    }
-}
-
 impl rt::Destroy
-    for optional_2<DisallowSideEffectsInInterruptHandler, OptionalMoveBaseDisallowSideEffectsInInterruptHandler>
+    for optional_2<
+        CatchScopeImpl<AssemblerBlockInstrumentationReducer>,
+        OptionalMoveBaseAssemblerBlockInstrumentationReducer,
+    >
 {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut optional_2<
-            DisallowSideEffectsInInterruptHandler,
-            OptionalMoveBaseDisallowSideEffectsInInterruptHandler,
+            CatchScopeImpl<AssemblerBlockInstrumentationReducer>,
+            OptionalMoveBaseAssemblerBlockInstrumentationReducer,
         >,
     ) {
-        optional_2::<DisallowSideEffectsInInterruptHandler, OptionalMoveBaseDisallowSideEffectsInInterruptHandler>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<EmbedderStackStateScope, OptionalMoveBaseEmbedderStackStateScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<EmbedderStackStateScope, OptionalMoveBaseEmbedderStackStateScope>) {
-        optional_2::<EmbedderStackStateScope, OptionalMoveBaseEmbedderStackStateScope>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalU16FastJsonStringifier {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU16FastJsonStringifier) { OptionalU16FastJsonStringifier::destroy(this) }
-}
-
-impl rt::Destroy for optional_2<IgnoreLocalGCRequests, OptionalMoveBaseIgnoreLocalGCRequests> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<IgnoreLocalGCRequests, OptionalMoveBaseIgnoreLocalGCRequests>) {
-        optional_2::<IgnoreLocalGCRequests, OptionalMoveBaseIgnoreLocalGCRequests>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<ExceptionScope, OptionalMoveBaseExceptionScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<ExceptionScope, OptionalMoveBaseExceptionScope>) {
-        optional_2::<ExceptionScope, OptionalMoveBaseExceptionScope>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<MemoryChunkAllocationResult, OptionalMoveBaseMemoryChunkAllocationResult> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<MemoryChunkAllocationResult, OptionalMoveBaseMemoryChunkAllocationResult>) {
-        optional_2::<MemoryChunkAllocationResult, OptionalMoveBaseMemoryChunkAllocationResult>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<PooledVirtualMemory, OptionalMoveBasePooledVirtualMemory> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<PooledVirtualMemory, OptionalMoveBasePooledVirtualMemory>) {
-        optional_2::<PooledVirtualMemory, OptionalMoveBasePooledVirtualMemory>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<OptionalTimedHistogramScope, OptionalMoveBaseOptionalTimedHistogramScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<OptionalTimedHistogramScope, OptionalMoveBaseOptionalTimedHistogramScope>) {
-        optional_2::<OptionalTimedHistogramScope, OptionalMoveBaseOptionalTimedHistogramScope>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<ParkedMutexGuard, OptionalMoveBaseParkedMutexGuard> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<ParkedMutexGuard, OptionalMoveBaseParkedMutexGuard>) {
-        optional_2::<ParkedMutexGuard, OptionalMoveBaseParkedMutexGuard>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalBlockState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalBlockState) { OptionalBlockState::destroy(this) }
-}
-
-impl rt::Destroy for OptionalBlockState_2 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalBlockState_2) { OptionalBlockState_2::destroy(this) }
-}
-
-impl rt::Destroy for optional_2<PooledPage, OptionalMoveBasePooledPage> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<PooledPage, OptionalMoveBasePooledPage>) {
-        optional_2::<PooledPage, OptionalMoveBasePooledPage>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<ProfilingMigrationObserver, OptionalMoveBaseProfilingMigrationObserver> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<ProfilingMigrationObserver, OptionalMoveBaseProfilingMigrationObserver>) {
-        optional_2::<ProfilingMigrationObserver, OptionalMoveBaseProfilingMigrationObserver>::destroy_8(this)
-    }
-}
-
-impl rt::Destroy for optional_2<RwxMemoryWriteScope, OptionalMoveBaseRwxMemoryWriteScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<RwxMemoryWriteScope, OptionalMoveBaseRwxMemoryWriteScope>) {
-        optional_2::<RwxMemoryWriteScope, OptionalMoveBaseRwxMemoryWriteScope>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<SafepointScope, OptionalMoveBaseSafepointScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<SafepointScope, OptionalMoveBaseSafepointScope>) {
-        optional_2::<SafepointScope, OptionalMoveBaseSafepointScope>::destroy(this)
+        optional_2::<
+            CatchScopeImpl<AssemblerBlockInstrumentationReducer>,
+            OptionalMoveBaseAssemblerBlockInstrumentationReducer,
+        >::destroy(this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<SharedObjectConditionalSafePublishGuard, OptionalMoveBaseSharedObjectConditionalSafePublishGuard>
+    for optional_2<
+        CatchScopeImpl<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>,
+        OptionalMoveBaseAssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+    >
 {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut optional_2<
-            SharedObjectConditionalSafePublishGuard,
-            OptionalMoveBaseSharedObjectConditionalSafePublishGuard,
+            CatchScopeImpl<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            OptionalMoveBaseAssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
         >,
     ) {
-        optional_2::<SharedObjectConditionalSafePublishGuard, OptionalMoveBaseSharedObjectConditionalSafePublishGuard>::destroy(this)
+        optional_2::<
+            CatchScopeImpl<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            OptionalMoveBaseAssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<FlatContent, OptionalMoveBaseFlatContent> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<FlatContent, OptionalMoveBaseFlatContent>) {
-        optional_2::<FlatContent, OptionalMoveBaseFlatContent>::destroy_8(this)
-    }
-}
-
-impl rt::Destroy for optional_2<SuppressDebug, OptionalMoveBaseSuppressDebug> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<SuppressDebug, OptionalMoveBaseSuppressDebug>) {
-        optional_2::<SuppressDebug, OptionalMoveBaseSuppressDebug>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<JitPageReference, OptionalMoveBaseJitPageReference> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<JitPageReference, OptionalMoveBaseJitPageReference>) {
-        optional_2::<JitPageReference, OptionalMoveBaseJitPageReference>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<TimedHistogramScope, OptionalMoveBaseTimedHistogramScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<TimedHistogramScope, OptionalMoveBaseTimedHistogramScope>) {
-        optional_2::<TimedHistogramScope, OptionalMoveBaseTimedHistogramScope>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<UnparkedScope, OptionalMoveBaseUnparkedScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<UnparkedScope, OptionalMoveBaseUnparkedScope>) {
-        optional_2::<UnparkedScope, OptionalMoveBaseUnparkedScope>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalVMStateGC {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalVMStateGC) { OptionalVMStateGC::destroy(this) }
-}
-
-impl rt::Destroy for optional_2<VirtualMemory, OptionalMoveBaseVirtualMemory> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<VirtualMemory, OptionalMoveBaseVirtualMemory>) {
-        optional_2::<VirtualMemory, OptionalMoveBaseVirtualMemory>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalI32ZoneMap {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalI32ZoneMap) { OptionalI32ZoneMap::destroy(this) }
-}
-
-impl rt::Destroy for OptionalU8ZoneVector {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU8ZoneVector) { OptionalU8ZoneVector::destroy_8(this) }
-}
-
-impl rt::Destroy for optional_2<BytecodeOffsetIterator, OptionalMoveBaseBytecodeOffsetIterator> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<BytecodeOffsetIterator, OptionalMoveBaseBytecodeOffsetIterator>) {
-        optional_2::<BytecodeOffsetIterator, OptionalMoveBaseBytecodeOffsetIterator>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<ElementAccessInfo, OptionalMoveBaseElementAccessInfo> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>) {
-        optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::destroy_8(this)
-    }
-}
-
-impl rt::Destroy for OptionalAssemblerAssertTypesReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerAssertTypesReducer) {
-        OptionalAssemblerAssertTypesReducer::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalAssemblerBlockInstrumentationReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerBlockInstrumentationReducer) {
-        OptionalAssemblerBlockInstrumentationReducer::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalAssemblerDeadCodeEliminationReducerStackCheckLoweringReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerDeadCodeEliminationReducerStackCheckLoweringReducer) {
-        OptionalAssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalAssemblerIfElseCascadeToSwitchReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerIfElseCascadeToSwitchReducer) {
-        OptionalAssemblerIfElseCascadeToSwitchReducer::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalAssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer) {
-        OptionalAssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalAssemblerLateEscapeAnalysisReducerValueNumberingReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerLateEscapeAnalysisReducerValueNumberingReducer) {
-        OptionalAssemblerLateEscapeAnalysisReducerValueNumberingReducer::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalAssemblerLateLoadEliminationReducerMachineOptimizationReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerLateLoadEliminationReducerMachineOptimizationReducer) {
-        OptionalAssemblerLateLoadEliminationReducerMachineOptimizationReducer::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalAssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerIfElseCascadeToSwitchReducer>,
+        OptionalMoveBaseAssemblerIfElseCascadeToSwitchReducer,
+    >
+{
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut OptionalAssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerIfElseCascadeToSwitchReducer>,
+            OptionalMoveBaseAssemblerIfElseCascadeToSwitchReducer,
+        >,
     ) {
-        OptionalAssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::destroy(this)
+        optional_2::<
+            CatchScopeImpl<AssemblerIfElseCascadeToSwitchReducer>,
+            OptionalMoveBaseAssemblerIfElseCascadeToSwitchReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerLoopOptimizationReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+        OptionalMoveBaseAssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerLoopOptimizationReducer) {
-        OptionalAssemblerLoopOptimizationReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            OptionalMoveBaseAssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            OptionalMoveBaseAssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerLoopPeelingReducerMachineOptimizationReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerLateEscapeAnalysisReducerValueNumberingReducer>,
+        OptionalMoveBaseAssemblerLateEscapeAnalysisReducerValueNumberingReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerLoopPeelingReducerMachineOptimizationReducer) {
-        OptionalAssemblerLoopPeelingReducerMachineOptimizationReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerLateEscapeAnalysisReducerValueNumberingReducer>,
+            OptionalMoveBaseAssemblerLateEscapeAnalysisReducerValueNumberingReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerLateEscapeAnalysisReducerValueNumberingReducer>,
+            OptionalMoveBaseAssemblerLateEscapeAnalysisReducerValueNumberingReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerLateLoadEliminationReducerMachineOptimizationReducer>,
+        OptionalMoveBaseAssemblerLateLoadEliminationReducerMachineOptimizationReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer) {
-        OptionalAssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerLateLoadEliminationReducerMachineOptimizationReducer>,
+            OptionalMoveBaseAssemblerLateLoadEliminationReducerMachineOptimizationReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerLateLoadEliminationReducerMachineOptimizationReducer>,
+            OptionalMoveBaseAssemblerLateLoadEliminationReducerMachineOptimizationReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerLoopStackCheckElisionReducerLoopUnrollingReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
+        OptionalMoveBaseAssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerLoopStackCheckElisionReducerLoopUnrollingReducer) {
-        OptionalAssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
+            OptionalMoveBaseAssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
+            OptionalMoveBaseAssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerMachineOptimizationReducerBranchEliminationReducer {
+impl rt::Destroy
+    for optional_2<CatchScopeImpl<AssemblerLoopOptimizationReducer>, OptionalMoveBaseAssemblerLoopOptimizationReducer>
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerMachineOptimizationReducerBranchEliminationReducer) {
-        OptionalAssemblerMachineOptimizationReducerBranchEliminationReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerLoopOptimizationReducer>,
+            OptionalMoveBaseAssemblerLoopOptimizationReducer,
+        >,
+    ) {
+        optional_2::<CatchScopeImpl<AssemblerLoopOptimizationReducer>, OptionalMoveBaseAssemblerLoopOptimizationReducer>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerMachineOptimizationReducerMemoryOptimizationReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerLoopPeelingReducerMachineOptimizationReducer>,
+        OptionalMoveBaseAssemblerLoopPeelingReducerMachineOptimizationReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerMachineOptimizationReducerMemoryOptimizationReducer) {
-        OptionalAssemblerMachineOptimizationReducerMemoryOptimizationReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerLoopPeelingReducerMachineOptimizationReducer>,
+            OptionalMoveBaseAssemblerLoopPeelingReducerMachineOptimizationReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerLoopPeelingReducerMachineOptimizationReducer>,
+            OptionalMoveBaseAssemblerLoopPeelingReducerMachineOptimizationReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerMachineOptimizationReducerValueNumberingReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+        OptionalMoveBaseAssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerMachineOptimizationReducerValueNumberingReducer) {
-        OptionalAssemblerMachineOptimizationReducerValueNumberingReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            OptionalMoveBaseAssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            OptionalMoveBaseAssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerMaglevAssertTypesReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer>,
+        OptionalMoveBaseAssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerMaglevAssertTypesReducer) {
-        OptionalAssemblerMaglevAssertTypesReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer>,
+            OptionalMoveBaseAssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer>,
+            OptionalMoveBaseAssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerTypedOptimizationsReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerMachineOptimizationReducerBranchEliminationReducer>,
+        OptionalMoveBaseAssemblerMachineOptimizationReducerBranchEliminationReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerTypedOptimizationsReducer) {
-        OptionalAssemblerTypedOptimizationsReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerMachineOptimizationReducerBranchEliminationReducer>,
+            OptionalMoveBaseAssemblerMachineOptimizationReducerBranchEliminationReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerMachineOptimizationReducerBranchEliminationReducer>,
+            OptionalMoveBaseAssemblerMachineOptimizationReducerBranchEliminationReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerWasmInJSInliningReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>,
+        OptionalMoveBaseAssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerWasmInJSInliningReducer) {
-        OptionalAssemblerWasmInJSInliningReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>,
+            OptionalMoveBaseAssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>,
+            OptionalMoveBaseAssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerMachineOptimizationReducerValueNumberingReducer>,
+        OptionalMoveBaseAssemblerMachineOptimizationReducerValueNumberingReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer) {
-        OptionalAssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerMachineOptimizationReducerValueNumberingReducer>,
+            OptionalMoveBaseAssemblerMachineOptimizationReducerValueNumberingReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerMachineOptimizationReducerValueNumberingReducer>,
+            OptionalMoveBaseAssemblerMachineOptimizationReducerValueNumberingReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerWasmLoweringReducerMachineOptimizationReducer {
+impl rt::Destroy
+    for optional_2<CatchScopeImpl<AssemblerMaglevAssertTypesReducer>, OptionalMoveBaseAssemblerMaglevAssertTypesReducer>
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerWasmLoweringReducerMachineOptimizationReducer) {
-        OptionalAssemblerWasmLoweringReducerMachineOptimizationReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerMaglevAssertTypesReducer>,
+            OptionalMoveBaseAssemblerMaglevAssertTypesReducer,
+        >,
+    ) {
+        optional_2::<CatchScopeImpl<AssemblerMaglevAssertTypesReducer>, OptionalMoveBaseAssemblerMaglevAssertTypesReducer>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerWasmLoweringReducerStringEscapeAnalysisReducer {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerTypedOptimizationsReducer>,
+        OptionalMoveBaseAssemblerTypedOptimizationsReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerWasmLoweringReducerStringEscapeAnalysisReducer) {
-        OptionalAssemblerWasmLoweringReducerStringEscapeAnalysisReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerTypedOptimizationsReducer>,
+            OptionalMoveBaseAssemblerTypedOptimizationsReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerTypedOptimizationsReducer>,
+            OptionalMoveBaseAssemblerTypedOptimizationsReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssemblerWasmRevecReducer {
+impl rt::Destroy
+    for optional_2<CatchScopeImpl<AssemblerWasmInJSInliningReducer>, OptionalMoveBaseAssemblerWasmInJSInliningReducer>
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerWasmRevecReducer) { OptionalAssemblerWasmRevecReducer::destroy(this) }
-}
-
-impl rt::Destroy for OptionalAssemblerWasmShuffleReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerWasmShuffleReducer) {
-        OptionalAssemblerWasmShuffleReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerWasmInJSInliningReducer>,
+            OptionalMoveBaseAssemblerWasmInJSInliningReducer,
+        >,
+    ) {
+        optional_2::<CatchScopeImpl<AssemblerWasmInJSInliningReducer>, OptionalMoveBaseAssemblerWasmInJSInliningReducer>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalAssembler {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
+        OptionalMoveBaseAssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssembler) { OptionalAssembler::destroy(this) }
-}
-
-impl rt::Destroy for OptionalAssemblerGraphVisitor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerGraphVisitor) { OptionalAssemblerGraphVisitor::destroy(this) }
-}
-
-impl rt::Destroy for OptionalAssemblerDataViewLoweringReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalAssemblerDataViewLoweringReducer) {
-        OptionalAssemblerDataViewLoweringReducer::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
+            OptionalMoveBaseAssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
+            OptionalMoveBaseAssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<HoleCheckElisionScope, OptionalMoveBaseHoleCheckElisionScope> {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerWasmLoweringReducerMachineOptimizationReducer>,
+        OptionalMoveBaseAssemblerWasmLoweringReducerMachineOptimizationReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<HoleCheckElisionScope, OptionalMoveBaseHoleCheckElisionScope>) {
-        optional_2::<HoleCheckElisionScope, OptionalMoveBaseHoleCheckElisionScope>::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerWasmLoweringReducerMachineOptimizationReducer>,
+            OptionalMoveBaseAssemblerWasmLoweringReducerMachineOptimizationReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerWasmLoweringReducerMachineOptimizationReducer>,
+            OptionalMoveBaseAssemblerWasmLoweringReducerMachineOptimizationReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<MaglevGraphLabellerScope, OptionalMoveBaseMaglevGraphLabellerScope> {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>,
+        OptionalMoveBaseAssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<MaglevGraphLabellerScope, OptionalMoveBaseMaglevGraphLabellerScope>) {
-        optional_2::<MaglevGraphLabellerScope, OptionalMoveBaseMaglevGraphLabellerScope>::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>,
+            OptionalMoveBaseAssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>,
+            OptionalMoveBaseAssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<MaglevLoopPeelerLoopInfo, OptionalMoveBaseLoopInfo> {
+impl rt::Destroy for optional_2<CatchScopeImpl<AssemblerWasmRevecReducer>, OptionalMoveBaseAssemblerWasmRevecReducer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<MaglevLoopPeelerLoopInfo, OptionalMoveBaseLoopInfo>) {
-        optional_2::<MaglevLoopPeelerLoopInfo, OptionalMoveBaseLoopInfo>::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<CatchScopeImpl<AssemblerWasmRevecReducer>, OptionalMoveBaseAssemblerWasmRevecReducer>,
+    ) {
+        optional_2::<CatchScopeImpl<AssemblerWasmRevecReducer>, OptionalMoveBaseAssemblerWasmRevecReducer>::destroy(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for OptionalPendingSplice_2 {
+impl rt::Destroy
+    for optional_2<CatchScopeImpl<AssemblerWasmShuffleReducer>, OptionalMoveBaseAssemblerWasmShuffleReducer>
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalPendingSplice_2) { OptionalPendingSplice_2::destroy_8(this) }
-}
-
-impl rt::Destroy for OptionalSubgraphBaseLabel {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalSubgraphBaseLabel) { OptionalSubgraphBaseLabel::destroy(this) }
-}
-
-impl rt::Destroy for optional_2<CompileLazyTimingScope, OptionalMoveBaseCompileLazyTimingScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<CompileLazyTimingScope, OptionalMoveBaseCompileLazyTimingScope>) {
-        optional_2::<CompileLazyTimingScope, OptionalMoveBaseCompileLazyTimingScope>::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<CatchScopeImpl<AssemblerWasmShuffleReducer>, OptionalMoveBaseAssemblerWasmShuffleReducer>,
+    ) {
+        optional_2::<CatchScopeImpl<AssemblerWasmShuffleReducer>, OptionalMoveBaseAssemblerWasmShuffleReducer>::destroy(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for optional_2<TraceFunctionExit, OptionalMoveBaseTraceFunctionExit> {
+impl rt::Destroy for optional_2<CatchScopeImpl<AssemblerGraphVisitor>, OptionalMoveBaseAssembler> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<TraceFunctionExit, OptionalMoveBaseTraceFunctionExit>) {
-        optional_2::<TraceFunctionExit, OptionalMoveBaseTraceFunctionExit>::destroy(this)
+    unsafe fn destroy(this: *mut optional_2<CatchScopeImpl<AssemblerGraphVisitor>, OptionalMoveBaseAssembler>) {
+        optional_2::<CatchScopeImpl<AssemblerGraphVisitor>, OptionalMoveBaseAssembler>::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<CompilationEnv, OptionalMoveBaseCompilationEnv> {
+impl rt::Destroy for optional_2<CatchScopeImpl<AssemblerGraphVisitor_2>, OptionalMoveBaseAssemblerGraphVisitor> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<CompilationEnv, OptionalMoveBaseCompilationEnv>) {
-        optional_2::<CompilationEnv, OptionalMoveBaseCompilationEnv>::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<CatchScopeImpl<AssemblerGraphVisitor_2>, OptionalMoveBaseAssemblerGraphVisitor>,
+    ) {
+        optional_2::<CatchScopeImpl<AssemblerGraphVisitor_2>, OptionalMoveBaseAssemblerGraphVisitor>::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<GeneratorRecursionScope, OptionalMoveBaseGeneratorRecursionScope> {
+impl rt::Destroy
+    for optional_2<
+        CatchScopeImpl<AssemblerDataViewLoweringReducerVariableReducer>,
+        OptionalMoveBaseAssemblerDataViewLoweringReducer,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<GeneratorRecursionScope, OptionalMoveBaseGeneratorRecursionScope>) {
-        optional_2::<GeneratorRecursionScope, OptionalMoveBaseGeneratorRecursionScope>::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            CatchScopeImpl<AssemblerDataViewLoweringReducerVariableReducer>,
+            OptionalMoveBaseAssemblerDataViewLoweringReducer,
+        >,
+    ) {
+        optional_2::<
+            CatchScopeImpl<AssemblerDataViewLoweringReducerVariableReducer>,
+            OptionalMoveBaseAssemblerDataViewLoweringReducer,
+        >::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<String16, OptionalMoveBaseString16> {
+impl rt::Destroy for OptionalHoleCheckElisionScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<String16, OptionalMoveBaseString16>) {
-        optional_2::<String16, OptionalMoveBaseString16>::destroy(this)
+    unsafe fn destroy(this: *mut OptionalHoleCheckElisionScope) { OptionalHoleCheckElisionScope::destroy(this) }
+}
+
+impl rt::Destroy for OptionalMaglevGraphLabellerScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMaglevGraphLabellerScope) { OptionalMaglevGraphLabellerScope::destroy(this) }
+}
+
+impl rt::Destroy for OptionalLoopInfo {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalLoopInfo) { OptionalLoopInfo::destroy(this) }
+}
+
+impl rt::Destroy for optional_2<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut optional_2<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2>) {
+        optional_2::<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2>::destroy_2(this)
     }
 }
 
-impl rt::Destroy for optional_2<Binary, OptionalMoveBaseBinary> {
+impl rt::Destroy
+    for optional_2<SubgraphBaseLabel<MaglevSubGraphBuilder, MaglevGraphBuilder>, OptionalMoveBaseSubgraphBaseLabel>
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<Binary, OptionalMoveBaseBinary>) {
-        optional_2::<Binary, OptionalMoveBaseBinary>::destroy(this)
+    unsafe fn destroy(
+        this: *mut optional_2<
+            SubgraphBaseLabel<MaglevSubGraphBuilder, MaglevGraphBuilder>,
+            OptionalMoveBaseSubgraphBaseLabel,
+        >,
+    ) {
+        optional_2::<SubgraphBaseLabel<MaglevSubGraphBuilder, MaglevGraphBuilder>, OptionalMoveBaseSubgraphBaseLabel>::destroy(this)
     }
+}
+
+impl rt::Destroy for OptionalCompileLazyTimingScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCompileLazyTimingScope) { OptionalCompileLazyTimingScope::destroy(this) }
+}
+
+impl rt::Destroy for OptionalTraceFunctionExit {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalTraceFunctionExit) { OptionalTraceFunctionExit::destroy(this) }
+}
+
+impl rt::Destroy for OptionalCompilationEnv {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCompilationEnv) { OptionalCompilationEnv::destroy(this) }
+}
+
+impl rt::Destroy for OptionalGeneratorRecursionScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalGeneratorRecursionScope) { OptionalGeneratorRecursionScope::destroy(this) }
+}
+
+impl rt::Destroy for OptionalString16 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalString16) { OptionalString16::destroy(this) }
+}
+
+impl rt::Destroy for OptionalBinary {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalBinary) { OptionalBinary::destroy(this) }
 }

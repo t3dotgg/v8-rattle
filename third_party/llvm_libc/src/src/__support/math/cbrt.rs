@@ -9,7 +9,7 @@
 // From third_party/llvm-libc/src/src/__support/math/cbrt.h
 
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
+    FPBits, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_f64_with_a_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
@@ -131,7 +131,7 @@ pub unsafe fn get_error(x_3: NumberPair, a_sq: NumberPair) -> f64 {
 
 #[inline]
 pub unsafe fn cbrt(mut x: f64) -> f64 {
-    let x_abs = FPBitsF64::new(x).base.abs().base.uintval();
+    let x_abs = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x).base.abs().base.uintval();
     let mut exp_bias_correction: u32 = 682; // 1023 * 2/3
     if x_abs < FPRepSemIEEE754Binary64::min_normal(Sign::POS).base.uintval()
         || x_abs >= FPRepSemIEEE754Binary64::inf(Sign::POS).base.uintval()
@@ -146,7 +146,7 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
         x *= 1.152921504606847e18;
         exp_bias_correction = exp_bias_correction.wrapping_sub(20);
     }
-    let x_bits = FPBitsF64::new(x);
+    let x_bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     // When using biased exponent of x in double precision,
     //   x_e = real_exponent_of_x + 1023
     // Then:
@@ -159,7 +159,11 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     let out_e = (x_e / 3).wrapping_add(exp_bias_correction);
     let shift_e = x_e % 3;
     // Set x_r = 1.mantissa
-    let x_r = FPBitsF64::get_val(&FPBitsF64::from_usize(
+    let x_r = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+        f64,
+        { FPType::IEEE754_Binary64 as i32 },
+        usize,
+    >::from_usize(
         x_bits.base.get_mantissa()
             | ((FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS as usize)
                 << FPLayoutIEEE754Binary64::FRACTION_LEN),
@@ -168,7 +172,11 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     let mut a_bits = x_bits.base.uintval() & 0x800F_FFFF_FFFF_FFFF;
     a_bits |= ((shift_e + FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS as u32) as usize)
         << FPLayoutIEEE754Binary64::FRACTION_LEN;
-    let a = FPBitsF64::get_val(&FPBitsF64::from_usize(a_bits));
+    let a = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+        f64,
+        { FPType::IEEE754_Binary64 as i32 },
+        usize,
+    >::from_usize(a_bits));
     // Initial approximation of x_r^(-2/3).
     let p = initial_approximation(x_r);
     // Look up for 2^(-2*n/3) used for first approximation step.
@@ -194,7 +202,19 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     // r1 = x1 * a ~ a^(-2/3) * a = a^(1/3).
     let r1 = quick_mult(a, x1_dd);
     // Lambda function to update the exponent of the result.
-    let update_exponent = CbrtClosure { out_e };
+    let update_exponent = move |r: f64| -> f64 {
+        let r_m = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(r)
+            .base
+            .uintval()
+            .wrapping_sub(0x3FF0_0000_0000_0000);
+        // Adjust exponent and sign.
+        let r_bits = r_m.wrapping_add((out_e as usize) << FPLayoutIEEE754Binary64::FRACTION_LEN);
+        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+            f64,
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+        >::from_usize(r_bits))
+    };
     // Accurate checks and passes.
     let r1_lower = r1.hi + r1.lo;
     let r1_upper = r1.hi + multiply_add(x0_h0, 2.0 * rel_error * a, r1.lo);
@@ -202,11 +222,17 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     if r1_upper == r1_lower {
         // Test for exact outputs.
         // Check if lower (52 - 17 = 35) bits are 0's.
-        if (FPBitsF64::new(r1_lower).base.uintval() & 0x0000_0007_FFFF_FFFF) == 0 {
+        if (FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(r1_lower).base.uintval()
+            & 0x0000_0007_FFFF_FFFF)
+            == 0
+        {
             let r1_err = r1_lower - r1.hi - r1.lo;
-            if FPBitsF64::get_val(&FPBitsF64::new(r1_err).base.abs()) < 5.902958103587057e20 {}
+            if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(r1_err).base.abs(),
+            ) < 5.902958103587057e20
+            {}
         }
-        return CbrtClosure::call(&raw const update_exponent, r1_lower);
+        return update_exponent(r1_lower);
     }
     // Accuracy test failed, perform another Newton iteration.
     let x1 = x1_dd.hi + (e0 + rel_error) * x0_h0;
@@ -225,7 +251,7 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     let r2_lower = r2.hi + multiply_add(a, -1.9721522630525295e-31, r2.lo);
     // Ziv's accuracy test.
     if r2_upper == r2_lower {
-        return CbrtClosure::call(&raw const update_exponent, r2_upper);
+        return update_exponent(r2_upper);
     }
     // TODO: Investigate removing float128 and just list exceptional cases.
     // Apply another Newton iteration with ~126-bit accuracy.
@@ -337,7 +363,7 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
             result = DyadicFloat::<128, 2>::to_f64(&raw const r3);
         }
     }
-    CbrtClosure::call(&raw const update_exponent, result)
+    update_exponent(result)
 }
 
 /// Look up for 2^(-2*n/3) used for first approximation step.
@@ -347,19 +373,3 @@ pub static EXP2_M2_OVER_3: rt::Const<[f64; 3]> = rt::Const::new([1.0, 0.62996052
 ///   (1 + h)^(-1/3) = 1 - h/3 + 2 h^2 / 9 - 14 h^3 / 81 + ...
 pub static ERR_COEFFS: rt::Const<[f64; 3]> =
     rt::Const::new([-0.33333333333333376, 0.2222222222222222, -0.1728395061728395]);
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CbrtClosure {
-    pub out_e: u32,
-}
-
-impl CbrtClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, r: f64) -> f64 {
-        let r_m = FPBitsF64::new(r).base.uintval().wrapping_sub(0x3FF0_0000_0000_0000);
-        // Adjust exponent and sign.
-        let r_bits = r_m.wrapping_add(((*this).out_e as usize) << FPLayoutIEEE754Binary64::FRACTION_LEN);
-        FPBitsF64::get_val(&FPBitsF64::from_usize(r_bits))
-    }
-}

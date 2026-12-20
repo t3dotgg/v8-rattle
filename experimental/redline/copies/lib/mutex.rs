@@ -21,16 +21,16 @@ use crate::experimental::redline::core_::program::ScopesClosure;
 use crate::experimental::redline::exec::reprl::InitializeProcessOnceClosure;
 use crate::imports::{__call_once, lock_4, unlock_3};
 use crate::lib::mutex::{__call_once_param, mutex, once_flag};
-use crate::lib::tuple::tuple;
+use crate::lib::tuple::tuple_1_2;
 
 pub unsafe fn __call_once_proxy_scopes_closure(__vp: *mut rt::c_void) {
-    let p = __vp as *mut __call_once_param<tuple<*mut ScopesClosure>>;
-    __call_once_param::<tuple<*mut ScopesClosure>>::call(p);
+    let p = __vp as *mut __call_once_param<tuple_1_2<*mut ScopesClosure>>;
+    __call_once_param::<tuple_1_2<*mut ScopesClosure>>::call(p);
 }
 
 pub unsafe fn __call_once_proxy_initialize_process_once_closure(__vp: *mut rt::c_void) {
-    let p = __vp as *mut __call_once_param<tuple<*mut InitializeProcessOnceClosure>>;
-    __call_once_param::<tuple<*mut InitializeProcessOnceClosure>>::call(p);
+    let p = __vp as *mut __call_once_param<tuple_1_2<*mut InitializeProcessOnceClosure>>;
+    __call_once_param::<tuple_1_2<*mut InitializeProcessOnceClosure>>::call(p);
 }
 
 #[inline]
@@ -39,8 +39,8 @@ pub unsafe fn __libcpp_acquire_load(__value: *const usize) -> usize { rt::atomic
 #[inline]
 pub unsafe fn call_once_scopes_closure(__flag: *mut once_flag, __func: *mut ScopesClosure) {
     if __libcpp_acquire_load(&raw const (*__flag).__state) != once_flag::COMPLETE {
-        let mut f = tuple::<*mut ScopesClosure>::from_u_2(__func);
-        let mut p = __call_once_param::<tuple<*mut ScopesClosure>>::new(&raw mut f);
+        let mut f = tuple_1_2::<*mut ScopesClosure>::new_2(__func);
+        let mut p = __call_once_param::<tuple_1_2<*mut ScopesClosure>>::new(&raw mut f);
         __call_once(
             &raw mut (*__flag).__state,
             &raw mut p as *mut rt::c_void,
@@ -55,8 +55,8 @@ pub unsafe fn call_once_initialize_process_once_closure(
     __func: *mut InitializeProcessOnceClosure,
 ) {
     if __libcpp_acquire_load(&raw const (*__flag).__state) != once_flag::COMPLETE {
-        let mut f = tuple::<*mut InitializeProcessOnceClosure>::from_u_2(__func);
-        let mut p = __call_once_param::<tuple<*mut InitializeProcessOnceClosure>>::new(&raw mut f);
+        let mut f = tuple_1_2::<*mut InitializeProcessOnceClosure>::new_2(__func);
+        let mut p = __call_once_param::<tuple_1_2<*mut InitializeProcessOnceClosure>>::new(&raw mut f);
         __call_once(
             &raw mut (*__flag).__state,
             &raw mut p as *mut rt::c_void,

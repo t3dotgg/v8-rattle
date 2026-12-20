@@ -23,6 +23,8 @@ mod code;
 mod fold;
 mod frame;
 mod free;
+mod last;
+mod lift;
 mod object;
 mod plan;
 mod polish;
@@ -378,7 +380,7 @@ impl Kept {
     }
 }
 
-fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: usize, thread: Option<i32>, mut maps: HashMap<u64, frame::Map>) {
+fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: usize, thread: Option<i32>, mut maps: HashMap<u64, frame::Map>, are_lifted: bool, are_jumps: bool) {
     let (file, profile) = (read(input), String::from_utf8(read(profile)).unwrap());
     let object = Object::read(&file);
     let mut wanted: HashMap<(u8, u64), usize> = HashMap::new();
@@ -413,6 +415,9 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
     if is_folded {
         let same = fold::same(&all_blocks, |it| wanted.get(&(it.kind, it.id)).copied().unwrap_or(usize::MAX));
         (folded, size) = (same.len(), fold::size(&all_blocks, &same));
+        for (callee, _) in maps.values_mut().flat_map(|it| &mut it.calls) {
+            *callee = same.get(&Symbol { kind: FUNCTION, more: 0, id: *callee }).map_or(*callee, |it| it.id);
+        }
         for (one, other) in same.iter().filter(|it| it.0.kind == FUNCTION) {
             let map = maps.remove(&other.id).and_then(|it| it.join(maps.get(&one.id)?));
             maps.extend(map.map(|it| (other.id, it)));
@@ -422,6 +427,7 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
         all_blocks = sources_of_blocks.iter().map(|it| definitions(it)).collect();
     }
     let blocks = all_blocks;
+    let circles = (are_lifted || are_jumps).then(|| lift::Circles::new(&blocks, are_lifted, are_jumps));
     // The definition for each line, by its block and its number there.
     let mut sources = vec![None; lines.len()];
     for (i, all) in blocks.iter().enumerate() {
@@ -488,7 +494,7 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
         if number < polished {
             polish::polish(&mut function, &bases, &words, &mut sums);
         }
-        frames.shrink(&mut function, maps.get(&it.symbol.id), it.name);
+        frames.shrink(&mut function, maps.get(&it.symbol.id).filter(|_| it.symbol.kind == FUNCTION), it.name, circles.as_ref(), it.symbol.id);
         if let Some(thread) = thread {
             match free::free(&mut function, thread) {
                 Some(count) => copies += count,
@@ -574,7 +580,7 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
             for (k, it) in all.iter().enumerate().filter(|it| moved[i] >> it.0 & 1 == 0) {
                 if matches!(it.symbol.kind, FUNCTION | THUNK) && is_code(it) {
                     let map = maps.get(&it.symbol.id).filter(|_| it.symbol.kind == FUNCTION);
-                    match free::free_definition(it, thread, |function| frames.shrink(function, map, it.name)) {
+                    match free::free_definition(it, thread, |function| frames.shrink(function, map, it.name, circles.as_ref(), it.symbol.id)) {
                         Some(freed) => new[k] = freed,
                         None => kept.add(it),
                     }
@@ -709,10 +715,10 @@ fn main() {
         ["count", input, profile, output] => count(input, profile, output),
         ["plan", input, profile, counts] => plan(input, profile, counts, None),
         ["plan", input, profile, counts, starts] => plan(input, profile, counts, Some(starts)),
-        ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished, thread, maps()),
+        ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished, thread, maps(), is_there("--lift"), is_there("--jumps")),
         ["check", input, program] => check(input, program),
         _ => {
-            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS [STARTS], layout check NEW PROGRAM");
+            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE [--lift] [--jumps]] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS [STARTS], layout check NEW PROGRAM");
             std::process::exit(2);
         }
     }

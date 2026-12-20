@@ -6,7 +6,8 @@
 
 use crate::include::cppgc::internal::base_page_handle::BasePageHandle;
 use crate::lib::atomic::{
-    AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, atomic_thread_fence,
+    AtomicBaseTrue, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic,
+    atomic_thread_fence,
 };
 use crate::lib::memory::unique_ptr_2;
 use crate::src::base::logging::v8_fatal;
@@ -33,7 +34,7 @@ pub struct BasePage {
     pub contains_young_objects: bool,
     pub slot_set: unique_ptr_2<SlotSet, SlotSetDeleter>,
     pub discarded_memory: usize,
-    pub marked_bytes: AtomicUsize,
+    pub marked_bytes: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 impl BasePage {
@@ -89,12 +90,19 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn reset_marked_bytes(this: *mut Self, new_value: usize) {
-        AtomicBaseUsize::store(&raw mut (*this).marked_bytes.base.base, new_value, MEMORY_ORDER_RELAXED);
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+            &raw mut (*this).marked_bytes.base.base,
+            new_value,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     #[inline]
     pub unsafe fn marked_bytes(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).marked_bytes.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).marked_bytes.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
@@ -188,24 +196,24 @@ impl<T: Copy> NormalPageIteratorImpl<T> {
 
 impl NormalPage {
     #[inline]
-    pub unsafe fn from(page: *mut BasePage) -> *mut Self { page as *mut Self }
+    pub unsafe fn from_mut(page: *mut BasePage) -> *mut Self { page as *mut Self }
 
     #[inline]
-    pub unsafe fn from_2(page: *const BasePage) -> *const Self { Self::from(page as *mut BasePage) }
+    pub unsafe fn from(page: *const BasePage) -> *const Self { Self::from_mut(page as *mut BasePage) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> NormalPageIteratorImpl<*mut HeapObjectHeader> {
+    pub unsafe fn end_mut(this: *mut Self) -> NormalPageIteratorImpl<*mut HeapObjectHeader> {
         NormalPageIteratorImpl::<*mut HeapObjectHeader>::new(
-            Self::payload_end(this) as *mut HeapObjectHeader,
+            Self::payload_end_mut(this) as *mut HeapObjectHeader,
             std::ptr::null::<u8>(),
             0,
         )
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> NormalPageIteratorImpl<*const HeapObjectHeader> {
+    pub unsafe fn end(this: *const Self) -> NormalPageIteratorImpl<*const HeapObjectHeader> {
         NormalPageIteratorImpl::<*const HeapObjectHeader>::new(
-            Self::payload_end_const(this) as *const HeapObjectHeader,
+            Self::payload_end(this) as *const HeapObjectHeader,
             std::ptr::null::<u8>(),
             0,
         )
@@ -213,7 +221,7 @@ impl NormalPage {
 
     #[inline]
     pub unsafe fn payload_contains(this: *const Self, address: *const u8) -> bool {
-        Self::payload_start_const(this) <= address && address < Self::payload_end_const(this)
+        Self::payload_start(this) <= address && address < Self::payload_end(this)
     }
 
     #[inline]
@@ -233,22 +241,11 @@ impl NormalPage {
     pub unsafe fn destroy(this: *mut Self) { BasePage::destroy(this as *mut BasePage); }
 }
 
+rt::forward!(NormalPageIteratorImpl<*const HeapObjectHeader> as Eq: eq(this: *const Self, other: Self) -> bool = NormalPageIteratorImpl::<*const HeapObjectHeader>::eq);
+rt::forward!(NormalPageIteratorImpl<*mut HeapObjectHeader> as Eq: eq(this: *const Self, other: Self) -> bool = NormalPageIteratorImpl::<*mut HeapObjectHeader>::eq);
+
 pub trait Eq: Sized {
     unsafe fn eq(this: *const Self, other: Self) -> bool;
-}
-
-impl Eq for NormalPageIteratorImpl<*const HeapObjectHeader> {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: Self) -> bool {
-        NormalPageIteratorImpl::<*const HeapObjectHeader>::eq(this, other)
-    }
-}
-
-impl Eq for NormalPageIteratorImpl<*mut HeapObjectHeader> {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: Self) -> bool {
-        NormalPageIteratorImpl::<*mut HeapObjectHeader>::eq(this, other)
-    }
 }
 
 #[repr(C)]
@@ -268,10 +265,10 @@ impl LargePage {
     }
 
     #[inline]
-    pub unsafe fn from(page: *mut BasePage) -> *mut Self { page as *mut Self }
+    pub unsafe fn from_mut(page: *mut BasePage) -> *mut Self { page as *mut Self }
 
     #[inline]
-    pub unsafe fn from_2(page: *const BasePage) -> *const Self { Self::from(page as *mut BasePage) }
+    pub unsafe fn from(page: *const BasePage) -> *const Self { Self::from_mut(page as *mut BasePage) }
 
     #[inline]
     pub unsafe fn payload_size(this: *const Self) -> usize { (*this).payload_size }
@@ -286,7 +283,7 @@ impl LargePage {
 
     #[inline]
     pub unsafe fn payload_contains(this: *const Self, address: *const u8) -> bool {
-        Self::payload_start_const(this) <= address && address < Self::payload_end_const(this)
+        Self::payload_start(this) <= address && address < Self::payload_end(this)
     }
 
     #[inline]
@@ -295,26 +292,26 @@ impl LargePage {
 
 impl BasePage {
     #[inline]
-    pub unsafe fn from_payload(payload: *mut rt::c_void) -> *mut Self {
-        BasePageHandle::from_payload(payload) as *mut Self
+    pub unsafe fn from_payload_mut(payload: *mut rt::c_void) -> *mut Self {
+        BasePageHandle::from_payload_mut(payload) as *mut Self
     }
 
     #[inline]
-    pub unsafe fn from_payload_2(payload: *const rt::c_void) -> *const Self {
-        BasePageHandle::from_payload_2(payload) as *const Self
+    pub unsafe fn from_payload(payload: *const rt::c_void) -> *const Self {
+        BasePageHandle::from_payload(payload) as *const Self
     }
 
     /// |address| must refer to real object.
     /// These methods must run on the main thread as they may fix up object start
     /// bits.
-    pub unsafe fn object_header_from_inner_address<const MODE: u8>(
+    pub unsafe fn object_header_from_inner_address_mut<const MODE: u8>(
         this: *const Self,
         address: *mut rt::c_void,
     ) -> *mut HeapObjectHeader {
-        Self::object_header_from_inner_address_2::<MODE>(this, address) as *mut HeapObjectHeader
+        Self::object_header_from_inner_address::<MODE>(this, address) as *mut HeapObjectHeader
     }
 
-    pub unsafe fn object_header_from_inner_address_2<const MODE: u8>(
+    pub unsafe fn object_header_from_inner_address<const MODE: u8>(
         this: *const Self,
         address: *const rt::c_void,
     ) -> *const HeapObjectHeader {
@@ -325,23 +322,22 @@ impl BasePage {
         // the page |type_| field). This can occur when tracing a Member holding a
         // reference to a mixin type
         if Self::is_large(this) {
-            return LargePage::object_header_const(LargePage::from_2(this));
+            return LargePage::object_header(LargePage::from(this));
         }
         // We may find other headers (before this object) because not all object start
         // bits are initially set. The fixup then makes sure that we indeed find the
         // right one.
-        let bitmap = NormalPage::object_start_bitmap(NormalPage::from_2(this));
+        let bitmap = NormalPage::object_start_bitmap(NormalPage::from(this));
         let mut header =
             ObjectStartBitmap::find_header::<MODE>(bitmap, address as *const u8) as *const HeapObjectHeader;
-        let mut object_end: *const u8 = if header.is_null()
-            || (header as *const rt::c_void) < Self::payload_start_const(this) as *const rt::c_void
-        {
-            Self::payload_start_const(this)
-        } else {
-            (header as *const u8).add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header))
-        };
-        Self::payload_end_const(this);
-        let lab = NormalPageSpace::linear_allocation_buffer(NormalPageSpace::from(Self::space(this)))
+        let mut object_end: *const u8 =
+            if header.is_null() || (header as *const rt::c_void) < Self::payload_start(this) as *const rt::c_void {
+                Self::payload_start(this)
+            } else {
+                (header as *const u8).add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header))
+            };
+        Self::payload_end(this);
+        let lab = NormalPageSpace::linear_allocation_buffer_mut(NormalPageSpace::from_mut(Self::space(this)))
             as *const LinearAllocationBuffer;
         let lab_start = if (*lab).size() != 0 { (*lab).start() } else { std::ptr::null_mut::<u8>() } as *const u8;
         let lab_size = (*lab).size();
@@ -375,9 +371,9 @@ impl BasePage {
         address: *const rt::c_void,
     ) -> *const HeapObjectHeader {
         if Self::is_large(this) {
-            return LargePage::object_header_const(LargePage::from_2(this));
+            return LargePage::object_header(LargePage::from(this));
         }
-        let bitmap = NormalPage::object_start_bitmap(NormalPage::from_2(this));
+        let bitmap = NormalPage::object_start_bitmap(NormalPage::from(this));
         let header = ObjectStartBitmap::find_header::<{ AccessMode::Atomic as u8 }>(bitmap, address as *const u8)
             as *const HeapObjectHeader;
         // Make sure that the pointer is within the object bounds.
@@ -418,12 +414,12 @@ impl BasePage {
         ((*this).base.heap_handle as *mut u8).sub(offset_of!(HeapBase, base_heap_handle)) as *mut HeapBase
     }
 
-    pub unsafe fn from_inner_address(heap: *const HeapBase, address: *mut rt::c_void) -> *mut Self {
-        Self::from_inner_address_2(heap, address) as *mut Self
+    pub unsafe fn from_inner_address_mut(heap: *const HeapBase, address: *mut rt::c_void) -> *mut Self {
+        Self::from_inner_address(heap, address) as *mut Self
     }
 
-    pub unsafe fn from_inner_address_2(heap: *const HeapBase, address: *const rt::c_void) -> *const Self {
-        PageBackend::lookup(HeapBase::page_backend_const(heap), address as *const u8) as *const Self
+    pub unsafe fn from_inner_address(heap: *const HeapBase, address: *const rt::c_void) -> *const Self {
+        PageBackend::lookup(HeapBase::page_backend(heap), address as *const u8) as *const Self
     }
 
     pub unsafe fn destroy_with_page(page: *mut Self) {
@@ -434,36 +430,36 @@ impl BasePage {
             );
         }
         if Self::is_large(page) {
-            LargePage::destroy_with_page(LargePage::from(page));
+            LargePage::destroy_with_page(LargePage::from_mut(page));
         } else {
-            NormalPage::destroy_with_page(NormalPage::from(page));
+            NormalPage::destroy_with_page(NormalPage::from_mut(page));
         }
     }
 
-    pub unsafe fn payload_start(this: *mut Self) -> *mut u8 {
+    pub unsafe fn payload_start_mut(this: *mut Self) -> *mut u8 {
         if Self::is_large(this) {
-            LargePage::payload_start(LargePage::from(this))
+            LargePage::payload_start_mut(LargePage::from_mut(this))
         } else {
-            NormalPage::payload_start(NormalPage::from(this))
+            NormalPage::payload_start_mut(NormalPage::from_mut(this))
         }
     }
 
-    pub unsafe fn payload_start_const(this: *const Self) -> *const u8 { Self::payload_start(this as *mut Self) }
+    pub unsafe fn payload_start(this: *const Self) -> *const u8 { Self::payload_start_mut(this as *mut Self) }
 
-    pub unsafe fn payload_end(this: *mut Self) -> *mut u8 {
+    pub unsafe fn payload_end_mut(this: *mut Self) -> *mut u8 {
         if Self::is_large(this) {
-            LargePage::payload_end(LargePage::from(this))
+            LargePage::payload_end_mut(LargePage::from_mut(this))
         } else {
-            NormalPage::payload_end(NormalPage::from(this))
+            NormalPage::payload_end_mut(NormalPage::from_mut(this))
         }
     }
 
-    pub unsafe fn payload_end_const(this: *const Self) -> *const u8 { Self::payload_end(this as *mut Self) }
+    pub unsafe fn payload_end(this: *const Self) -> *const u8 { Self::payload_end_mut(this as *mut Self) }
 
     /// Size of the payload with the page header.
     pub unsafe fn allocated_size(this: *const Self) -> usize {
         if Self::is_large(this) {
-            LargePage::page_header_size().wrapping_add(LargePage::payload_size(LargePage::from_2(this)))
+            LargePage::page_header_size().wrapping_add(LargePage::payload_size(LargePage::from(this)))
         } else {
             NormalPage::payload_size()
                 .wrapping_add(round_up_usize(size_of::<NormalPage>(), ALLOCATION_GRANULARITY as isize))
@@ -474,9 +470,9 @@ impl BasePage {
     /// The counter is update after sweeping.
     pub unsafe fn allocated_bytes_at_last_gc(this: *const Self) -> usize {
         if Self::is_large(this) {
-            LargePage::allocated_bytes_at_last_gc(LargePage::from_2(this))
+            LargePage::allocated_bytes_at_last_gc(LargePage::from(this))
         } else {
-            NormalPage::allocated_bytes_at_last_gc(NormalPage::from_2(this))
+            NormalPage::allocated_bytes_at_last_gc(NormalPage::from(this))
         }
     }
 
@@ -484,43 +480,42 @@ impl BasePage {
     /// nullptr when pointing into free list entries and the valid header
     /// otherwise. The function is not thread-safe and cannot be called when
     /// e.g. sweeping is in progress.
-    pub unsafe fn try_object_header_from_inner_address(
+    pub unsafe fn try_object_header_from_inner_address_mut(
         this: *const Self,
         address: *mut rt::c_void,
     ) -> *mut HeapObjectHeader {
-        Self::try_object_header_from_inner_address_2(this, address) as *mut HeapObjectHeader
+        Self::try_object_header_from_inner_address(this, address) as *mut HeapObjectHeader
     }
 
-    pub unsafe fn try_object_header_from_inner_address_2(
+    pub unsafe fn try_object_header_from_inner_address(
         this: *const Self,
         address: *const rt::c_void,
     ) -> *const HeapObjectHeader {
         if Self::is_large(this) {
-            if !LargePage::payload_contains(LargePage::from_2(this), address as *const u8) {
+            if !LargePage::payload_contains(LargePage::from(this), address as *const u8) {
                 return std::ptr::null::<HeapObjectHeader>();
             }
-            LargePage::object_header_const(LargePage::from_2(this))
+            LargePage::object_header(LargePage::from(this))
         } else {
-            let normal_page = NormalPage::from_2(this);
+            let normal_page = NormalPage::from(this);
             if !NormalPage::payload_contains(normal_page, address as *const u8) {
                 return std::ptr::null::<HeapObjectHeader>();
             }
             // Check that the space has no linear allocation buffer.
-            let bitmap = NormalPage::object_start_bitmap(NormalPage::from_2(this));
+            let bitmap = NormalPage::object_start_bitmap(NormalPage::from(this));
             let mut header =
                 ObjectStartBitmap::find_header::<{ AccessMode::NonAtomic as u8 }>(bitmap, address as *const u8)
                     as *const HeapObjectHeader;
             // We may find other headers (before this object) because not all object
             // start bits are initially set. The fixup then makes sure that we indeed
             // find the right one.
-            let mut object_end: *const u8 = if header.is_null()
-                || (header as *const rt::c_void) < Self::payload_start_const(this) as *const rt::c_void
-            {
-                Self::payload_start_const(this)
-            } else {
-                (header as *const u8).add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header))
-            };
-            Self::payload_end_const(this);
+            let mut object_end: *const u8 =
+                if header.is_null() || (header as *const rt::c_void) < Self::payload_start(this) as *const rt::c_void {
+                    Self::payload_start(this)
+                } else {
+                    (header as *const u8).add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header))
+                };
+            Self::payload_end(this);
             while object_end as *const rt::c_void <= address {
                 ObjectStartBitmap::set_bit::<{ AccessMode::Atomic as u8 }>(bitmap, object_end);
                 header = object_end as *const HeapObjectHeader;
@@ -545,7 +540,7 @@ impl BasePage {
     }
 
     pub unsafe fn allocate_slot_set(this: *mut Self) {
-        <unique_ptr_2<SlotSet, SlotSetDeleter>>::assign_move_slot_set(
+        <unique_ptr_2<SlotSet, SlotSetDeleter>>::assign_move(
             &raw mut (*this).slot_set,
             &mut rt::scoped(<unique_ptr_2<SlotSet, SlotSetDeleter>>::with_p_move(
                 BasicSlotSet::<4>::allocate(BasicSlotSet::<4>::buckets_for_size(Self::allocated_size(this)))
@@ -581,7 +576,7 @@ impl BasePage {
             SlotSetDeleter { page_size: 0 },
         );
         (*this).discarded_memory = 0;
-        (*this).marked_bytes = AtomicUsize::from_d(0);
+        (*this).marked_bytes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
     }
 
     pub unsafe fn change_owner(this: *mut Self, space: *mut BaseSpace) { (*this).space = space; }
@@ -614,7 +609,7 @@ impl NormalPage {
         // invariant that memory is in the same state as it would be after sweeping.
         // This allows to return newly allocated pages to go into that LAB and back
         // into the free list.
-        Self::payload_start(normal_page).add(size_of::<HeapObjectHeader>());
+        Self::payload_start_mut(normal_page).add(size_of::<HeapObjectHeader>());
         Self::payload_size().wrapping_sub(size_of::<HeapObjectHeader>());
         normal_page
     }
@@ -624,7 +619,7 @@ impl NormalPage {
     pub unsafe fn destroy_with_page(page: *mut Self) {
         let heap = BasePage::heap(page as *const BasePage);
         Self::destroy(page);
-        let backend = HeapBase::page_backend(heap);
+        let backend = HeapBase::page_backend_mut(heap);
         StatsCollector::notify_freed_memory(HeapBase::stats_collector(heap), PAGE_SIZE as isize);
         PageBackend::free_normal_page_memory(backend, page as *mut u8);
     }
@@ -635,37 +630,39 @@ impl NormalPage {
         ObjectStartBitmap::construct(&raw mut (*this).object_start_bitmap);
     }
 
-    pub unsafe fn begin(this: *mut Self) -> NormalPageIteratorImpl<*mut HeapObjectHeader> {
-        let lab =
-            NormalPageSpace::linear_allocation_buffer(NormalPageSpace::from(BasePage::space(this as *const BasePage)))
-                as *const LinearAllocationBuffer;
+    pub unsafe fn begin_mut(this: *mut Self) -> NormalPageIteratorImpl<*mut HeapObjectHeader> {
+        let lab = NormalPageSpace::linear_allocation_buffer_mut(NormalPageSpace::from_mut(BasePage::space(
+            this as *const BasePage,
+        ))) as *const LinearAllocationBuffer;
         NormalPageIteratorImpl::<*mut HeapObjectHeader>::new(
-            Self::payload_start(this) as *mut HeapObjectHeader,
+            Self::payload_start_mut(this) as *mut HeapObjectHeader,
             (*lab).start(),
             (*lab).size(),
         )
     }
 
-    pub unsafe fn begin_const(this: *const Self) -> NormalPageIteratorImpl<*const HeapObjectHeader> {
-        let lab =
-            NormalPageSpace::linear_allocation_buffer(NormalPageSpace::from(BasePage::space(this as *const BasePage)))
-                as *const LinearAllocationBuffer;
+    pub unsafe fn begin(this: *const Self) -> NormalPageIteratorImpl<*const HeapObjectHeader> {
+        let lab = NormalPageSpace::linear_allocation_buffer_mut(NormalPageSpace::from_mut(BasePage::space(
+            this as *const BasePage,
+        ))) as *const LinearAllocationBuffer;
         NormalPageIteratorImpl::<*const HeapObjectHeader>::new(
-            Self::payload_start_const(this) as *const HeapObjectHeader,
+            Self::payload_start(this) as *const HeapObjectHeader,
             (*lab).start(),
             (*lab).size(),
         )
     }
 
-    pub unsafe fn payload_start(this: *mut Self) -> *mut u8 {
+    pub unsafe fn payload_start_mut(this: *mut Self) -> *mut u8 {
         align_address(this.add(1) as *mut u8, ALLOCATION_GRANULARITY)
     }
 
-    pub unsafe fn payload_start_const(this: *const Self) -> *const u8 { Self::payload_start(this as *mut Self) }
+    pub unsafe fn payload_start(this: *const Self) -> *const u8 { Self::payload_start_mut(this as *mut Self) }
 
-    pub unsafe fn payload_end(this: *mut Self) -> *mut u8 { Self::payload_start(this).add(Self::payload_size()) }
+    pub unsafe fn payload_end_mut(this: *mut Self) -> *mut u8 {
+        Self::payload_start_mut(this).add(Self::payload_size())
+    }
 
-    pub unsafe fn payload_end_const(this: *const Self) -> *const u8 { Self::payload_end(this as *mut Self) }
+    pub unsafe fn payload_end(this: *const Self) -> *const u8 { Self::payload_end_mut(this as *mut Self) }
 }
 
 impl LargePage {
@@ -703,7 +700,7 @@ impl LargePage {
         let heap = BasePage::heap(page as *const BasePage);
         let payload_size = Self::payload_size(page);
         Self::destroy(page);
-        let backend = HeapBase::page_backend(heap);
+        let backend = HeapBase::page_backend_mut(heap);
         StatsCollector::notify_freed_memory(
             HeapBase::stats_collector(heap),
             Self::allocation_size(payload_size) as isize,
@@ -711,19 +708,21 @@ impl LargePage {
         PageBackend::free_large_page_memory(backend, page as *mut u8);
     }
 
-    pub unsafe fn object_header(this: *mut Self) -> *mut HeapObjectHeader {
-        Self::payload_start(this) as *mut HeapObjectHeader
+    pub unsafe fn object_header_mut(this: *mut Self) -> *mut HeapObjectHeader {
+        Self::payload_start_mut(this) as *mut HeapObjectHeader
     }
 
-    pub unsafe fn object_header_const(this: *const Self) -> *const HeapObjectHeader {
-        Self::payload_start_const(this) as *const HeapObjectHeader
+    pub unsafe fn object_header(this: *const Self) -> *const HeapObjectHeader {
+        Self::payload_start(this) as *const HeapObjectHeader
     }
 
-    pub unsafe fn payload_start(this: *mut Self) -> *mut u8 { (this as *mut u8).add(Self::page_header_size()) }
+    pub unsafe fn payload_start_mut(this: *mut Self) -> *mut u8 { (this as *mut u8).add(Self::page_header_size()) }
 
-    pub unsafe fn payload_start_const(this: *const Self) -> *const u8 { Self::payload_start(this as *mut Self) }
+    pub unsafe fn payload_start(this: *const Self) -> *const u8 { Self::payload_start_mut(this as *mut Self) }
 
-    pub unsafe fn payload_end(this: *mut Self) -> *mut u8 { Self::payload_start(this).add(Self::payload_size(this)) }
+    pub unsafe fn payload_end_mut(this: *mut Self) -> *mut u8 {
+        Self::payload_start_mut(this).add(Self::payload_size(this))
+    }
 
-    pub unsafe fn payload_end_const(this: *const Self) -> *const u8 { Self::payload_end(this as *mut Self) }
+    pub unsafe fn payload_end(this: *const Self) -> *const u8 { Self::payload_end_mut(this as *mut Self) }
 }

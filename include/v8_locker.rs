@@ -5,9 +5,9 @@
 // From include/v8-locker.h
 
 use crate::include::v8_isolate;
+use crate::lib::memory::ConstructWithIsolate_2;
 use crate::src::execution::isolate::Isolate;
 
-/// *
 /// Multiple threads in V8 are allowed, but only one thread at a time is allowed
 /// to use any given V8 isolate, see the comments in the Isolate class. The
 /// definition of 'using a V8 isolate' includes accessing handles or holding onto
@@ -89,7 +89,6 @@ pub struct Unlocker {
 }
 
 impl Unlocker {
-    /// *
     /// Initialize Unlocker for a given Isolate.
     #[inline(always)]
     pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) { Self::initialize(this, isolate); }
@@ -109,7 +108,6 @@ pub struct Locker {
 }
 
 impl Locker {
-    /// *
     /// Initialize Locker for a given Isolate.
     #[inline(always)]
     pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) { Self::initialize(this, isolate); }
@@ -120,11 +118,4 @@ impl rt::Destroy for Locker {
     unsafe fn destroy(this: *mut Locker) { Locker::destroy(this) }
 }
 
-pub trait Construct<T>: Sized {
-    unsafe fn construct(this: *mut Self, isolate: *mut T);
-}
-
-impl Construct<v8_isolate::Isolate> for Locker {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) { Locker::construct(this, isolate) }
-}
+rt::forward!(Locker as ConstructWithIsolate_2<v8_isolate::Isolate>: construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) = Self::construct);

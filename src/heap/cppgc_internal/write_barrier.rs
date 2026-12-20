@@ -13,14 +13,16 @@ use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::write_barrier::{WriteBarrier, WriteBarrierParams, WriteBarrierType};
 use crate::include::cppgc::sentinel_pointer::SENTINEL_POINTER;
 use crate::include::cppgc::visitor::Visitor;
-use crate::src::base::lazy_instance::LeakyObject;
-use crate::src::base::platform::mutex::{Construct, LockGuard, Mutex};
+use crate::src::base::lazy_instance::{Construct_2, LeakyObject};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::marker::{MarkerBase, MarkerBaseWriteBarrierType};
 use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSet;
+#[cfg(feature = "libv8.so")]
+use crate::imports::WRITE_BARRIER_ENABLED;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -48,17 +50,15 @@ impl YoungGenerationEnabler {
     pub unsafe fn construct(this: *mut Self) { Mutex::construct(&raw mut (*this).mutex); }
 }
 
-impl Construct for YoungGenerationEnabler {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { YoungGenerationEnabler::construct(this) }
-}
+rt::forward!(YoungGenerationEnabler as Construct_2: construct(this: *mut Self) = Self::construct);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static WRITE_BARRIER_ENABLED: rt::Global<AtomicEntryFlag> = rt::Global::zeroed();
 
 impl WriteBarrier {
     #[inline(never)]
     pub unsafe fn dijkstra_marking_barrier_slow_with_sentinel_check(value: *const rt::c_void) {
-        if value.is_null() || value == SENTINEL_POINTER.to_void_ptr_void_const() {
+        if value.is_null() || value == SENTINEL_POINTER.to_void_ptr_const() {
             return;
         }
         Self::dijkstra_marking_barrier_slow(value);
@@ -66,11 +66,11 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn dijkstra_marking_barrier_slow(value: *const rt::c_void) {
-        let page = BasePage::from_payload_2(value);
+        let page = BasePage::from_payload(value);
         let heap = BasePage::heap(page) as *const HeapBase;
         // get_write_barrier_type() checks marking state.
         // No write barriers should be executed from atomic pause marking.
-        let header = BasePage::object_header_from_inner_address_2::<{ AccessMode::NonAtomic as u8 }>(page, value)
+        let header = BasePage::object_header_from_inner_address::<{ AccessMode::NonAtomic as u8 }>(page, value)
             as *mut HeapObjectHeader;
         MarkerBase::write_barrier_for_object::<{ MarkerBaseWriteBarrierType::Dijkstra as i32 }>(
             HeapBase::marker(heap),
@@ -78,6 +78,7 @@ impl WriteBarrier {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline(never)]
     pub unsafe fn dijkstra_marking_barrier_range_slow(
         heap_handle: *mut HeapHandle,
@@ -86,7 +87,7 @@ impl WriteBarrier {
         mut number_of_elements: usize,
         trace_callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
     ) {
-        let heap_base = HeapBase::from(heap_handle);
+        let heap_base = HeapBase::from_mut(heap_handle);
         // get_write_barrier_type() checks marking state.
         // No write barriers should be executed from atomic pause marking.
         rt::object!(
@@ -106,7 +107,7 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn steele_marking_barrier_slow_with_sentinel_check(value: *const rt::c_void) {
-        if value.is_null() || value == SENTINEL_POINTER.to_void_ptr_void_const() {
+        if value.is_null() || value == SENTINEL_POINTER.to_void_ptr_const() {
             return;
         }
         Self::steele_marking_barrier_slow(value);
@@ -114,11 +115,11 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn steele_marking_barrier_slow(value: *const rt::c_void) {
-        let page = BasePage::from_payload_2(value);
+        let page = BasePage::from_payload(value);
         let heap = BasePage::heap(page) as *const HeapBase;
         // get_write_barrier_type() checks marking state.
         // No write barriers should be executed from atomic pause marking.
-        let header = BasePage::object_header_from_inner_address_2::<{ AccessMode::NonAtomic as u8 }>(page, value)
+        let header = BasePage::object_header_from_inner_address::<{ AccessMode::NonAtomic as u8 }>(page, value)
             as *mut HeapObjectHeader;
         MarkerBase::write_barrier_for_object::<{ MarkerBaseWriteBarrierType::Steele as i32 }>(
             HeapBase::marker(heap),
@@ -137,7 +138,7 @@ impl WriteBarrier {
         // A write during atomic pause (e.g. pre-finalizer) may trigger the slow path
         // of the barrier. This is a result of the order of bailouts where not marking
         // results in applying the generational barrier.
-        let heap = HeapBase::from(heap_handle);
+        let heap = HeapBase::from_mut(heap_handle);
         if HeapBase::in_atomic_pause(heap) {
             return;
         }
@@ -159,7 +160,7 @@ impl WriteBarrier {
         // A write during atomic pause (e.g. pre-finalizer) may trigger the slow path
         // of the barrier. This is a result of the order of bailouts where not marking
         // results in applying the generational barrier.
-        let heap = HeapBase::from(heap_handle);
+        let heap = HeapBase::from_mut(heap_handle);
         if HeapBase::in_atomic_pause(heap) {
             return;
         }
@@ -176,9 +177,9 @@ impl WriteBarrier {
         inner_pointer: *const rt::c_void,
         heap_handle: *mut HeapHandle,
     ) {
-        let heap = HeapBase::from(heap_handle);
-        let object_header = BasePage::object_header_from_inner_address_2::<{ AccessMode::Atomic as u8 }>(
-            BasePage::from_inner_address_2(heap, inner_pointer),
+        let heap = HeapBase::from_mut(heap_handle);
+        let object_header = BasePage::object_header_from_inner_address::<{ AccessMode::Atomic as u8 }>(
+            BasePage::from_inner_address(heap, inner_pointer),
             inner_pointer,
         );
         // Record the source object.
@@ -206,7 +207,7 @@ pub static INSTANCE_INSTANCE_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 impl YoungGenerationEnabler {
     pub unsafe fn enable() {
         let instance = Self::instance();
-        let _unused_ = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*instance).mutex));
+        let _unused_ = rt::scoped(MutexGuard::new(&raw mut (*instance).mutex));
         (*instance).is_enabled = (*instance).is_enabled.wrapping_add(1);
         if (*instance).is_enabled == 1 {
             // Enter the flag so that the check in the write barrier will always trigger
@@ -217,7 +218,7 @@ impl YoungGenerationEnabler {
 
     pub unsafe fn disable() {
         let instance = Self::instance();
-        let _unused_ = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*instance).mutex));
+        let _unused_ = rt::scoped(MutexGuard::new(&raw mut (*instance).mutex));
         (*instance).is_enabled = (*instance).is_enabled.wrapping_sub(1);
         if (*instance).is_enabled == 0 {
             FlagUpdater::exit();
@@ -226,7 +227,7 @@ impl YoungGenerationEnabler {
 
     pub unsafe fn is_enabled() -> bool {
         let instance = Self::instance();
-        let _unused_ = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*instance).mutex));
+        let _unused_ = rt::scoped(MutexGuard::new(&raw mut (*instance).mutex));
         (*instance).is_enabled != 0
     }
 }
@@ -275,3 +276,9 @@ impl WriteBarrier {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/write_barrier.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

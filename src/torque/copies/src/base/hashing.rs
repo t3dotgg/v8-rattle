@@ -5,7 +5,7 @@
 // From src/base/hashing.h
 
 use crate::lib::utility::pair;
-use crate::src::base::hashing::{HashUsizeSymbol, Hasher};
+use crate::src::base::hashing::{Hasher, hash};
 use crate::src::torque::earley_parser::{Rule, Symbol};
 use crate::src::torque::types::Type;
 
@@ -29,10 +29,10 @@ impl Hasher {
 
 #[inline(always)]
 pub unsafe fn hash_value(v: *const pair<usize, *mut Symbol>) -> usize {
-    Hasher::combine_ptr_2::<*mut Symbol, Symbol>((*v).first, &raw const (*v).second)
+    Hasher::combine_ptr::<*mut Symbol, Symbol>((*v).first, &raw const (*v).second)
 }
 
-impl HashUsizeSymbol {
+impl hash<pair<usize, *mut Symbol>> {
     #[inline(always)]
     pub unsafe fn call_usize(self, v: *const pair<usize, *mut Symbol>) -> usize { hash_value(v) }
 }
@@ -47,5 +47,5 @@ pub unsafe fn hash_combine_rule(vs: *const Rule, vs_2: *const usize, vs_3: *cons
 
 #[inline(always)]
 pub unsafe fn hash_combine_usize(vs: usize, vs_2: *const *const Type) -> usize {
-    Hasher::combine_ptr_2::<*const Type, Type>(vs, vs_2)
+    Hasher::combine_ptr::<*const Type, Type>(vs, vs_2)
 }

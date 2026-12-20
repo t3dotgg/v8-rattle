@@ -4,10 +4,10 @@
 //
 // From src/codegen/atomic-memory-order.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::hashing::HashValue;
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::unreachable;
+use crate::src::compiler::operator::PrintOpcode;
 
 /// Atomic memory orders supported by the compiler.
 /// The numeric values must match the encoding in Wasm wire bytes.
@@ -20,13 +20,10 @@ pub mod atomic_memory_order {
 #[inline]
 pub unsafe fn hash_value(order: AtomicMemoryOrder) -> usize { order as usize }
 
-impl HashValue for AtomicMemoryOrder {
-    #[inline(always)]
-    unsafe fn hash_value(order: Self) -> usize { hash_value(order) }
-}
+rt::forward!(AtomicMemoryOrder as HashValueWithId: hash_value(order: Self) -> usize = hash_value);
 
 #[inline]
-pub unsafe fn print_atomic_memory_order(os: *mut basic_ostream, order: AtomicMemoryOrder) -> *mut basic_ostream {
+pub unsafe fn print_atomic_memory_order(os: *mut ostream, order: AtomicMemoryOrder) -> *mut ostream {
     match order {
         atomic_memory_order::SEQ_CST => return print_str(os, c"kSeqCst".as_ptr()),
         atomic_memory_order::ACQ_REL => return print_str(os, c"kAcqRel".as_ptr()),
@@ -35,7 +32,4 @@ pub unsafe fn print_atomic_memory_order(os: *mut basic_ostream, order: AtomicMem
     unreachable!()
 }
 
-impl PrintOpcode<AtomicMemoryOrder> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, order: AtomicMemoryOrder) -> Self { print_atomic_memory_order(os, order) }
-}
+rt::forward!(*mut ostream as PrintOpcode<AtomicMemoryOrder>: print_opcode(os: Self, order: AtomicMemoryOrder) -> Self = print_atomic_memory_order);

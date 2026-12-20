@@ -8,9 +8,10 @@
 //
 // From src/base/debug/stack_trace.cc, src/base/debug/stack_trace.h
 
-use crate::lib::ostream::basic_ostream;
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
+use crate::lib::ostream::ostream;
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
+use crate::src::base::macros::arraysize;
 use rt::offset_of;
 
 /// A stacktrace can be helpful in debugging. For example, you can include a
@@ -43,7 +44,7 @@ impl StackTrace {
     /// trimmed to |MAX_TRACES|.
     pub unsafe fn construct_with_trace(this: *mut Self, trace: *const *const rt::c_void, mut count: usize) {
         (*this).count = 0;
-        count = count.min(rt::len(&raw const (*this).trace));
+        count = count.min(arraysize!((*this).trace));
         if count != 0 {
             rt::memcpy(
                 &raw mut (*this).trace as *mut rt::c_void,
@@ -69,12 +70,9 @@ impl StackTrace {
     }
 
     /// Resolves backtrace to symbols and returns as string.
-    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) {
-        rt::object!(stream = basic_stringstream::construct());
-        Self::output_to_stream(
-            this,
-            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-        );
-        basic_stringstream::str(ret, stream);
+    pub unsafe fn to_string(ret: *mut string, this: *const Self) {
+        rt::object!(stream = stringstream::construct());
+        Self::output_to_stream(this, (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
+        stringstream::str(ret, stream);
     }
 }

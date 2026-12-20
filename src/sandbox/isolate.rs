@@ -5,9 +5,10 @@
 // From src/sandbox/isolate-inl.h, src/sandbox/isolate.h
 
 use crate::include::v8_internal::{
-    ExternalPointerTag, TagRange, is_maybe_read_only_external_pointer_type, is_shared_external_pointer_type,
+    CppHeapPointerTagRange, ExternalPointerTag, is_maybe_read_only_external_pointer_type,
+    is_shared_external_pointer_type,
 };
-use crate::src::execution::isolate::{ForSandbox, Isolate};
+use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::{HeapLayout, TrustedHeapLayout};
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
@@ -43,6 +44,10 @@ impl IsolateForSandbox {
     pub unsafe fn get_isolate(self) -> *mut Isolate { self.isolate }
 }
 
+pub trait ForSandbox: Sized {
+    unsafe fn for_sandbox(this: *mut Self) -> *mut Isolate;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateForPointerCompression {
@@ -58,7 +63,10 @@ impl IsolateForSandbox {
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
-    pub unsafe fn get_external_pointer_table_for(this: *mut Self, tag_range: TagRange) -> *mut ExternalPointerTable {
+    pub unsafe fn get_external_pointer_table_for(
+        this: *mut Self,
+        tag_range: CppHeapPointerTagRange,
+    ) -> *mut ExternalPointerTable {
         let mut isolate = IsolateForPointerCompression::new((*this).isolate);
         IsolateForPointerCompression::get_external_pointer_table_for(&raw mut isolate, tag_range)
     }
@@ -66,7 +74,7 @@ impl IsolateForSandbox {
     #[inline]
     pub unsafe fn get_external_pointer_table_space_for(
         this: *mut Self,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
         host: usize,
     ) -> *mut ExternalPointerTableSpace {
         let mut isolate = IsolateForPointerCompression::new((*this).isolate);
@@ -74,7 +82,10 @@ impl IsolateForSandbox {
     }
 
     #[inline]
-    pub unsafe fn get_trusted_pointer_table_for(this: *mut Self, tag_range: TagRange) -> *mut TrustedPointerTable {
+    pub unsafe fn get_trusted_pointer_table_for(
+        this: *mut Self,
+        tag_range: CppHeapPointerTagRange,
+    ) -> *mut TrustedPointerTable {
         if is_shared_trusted_pointer_type(tag_range) {
             Isolate::shared_trusted_pointer_table((*this).isolate)
         } else {
@@ -85,16 +96,16 @@ impl IsolateForSandbox {
     #[inline]
     pub unsafe fn get_trusted_pointer_table_space_for(
         this: *mut Self,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
         host: usize,
     ) -> *mut ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864> {
         if is_shared_trusted_pointer_type(tag_range) {
             return Isolate::shared_trusted_pointer_space((*this).isolate);
         }
         if ReadOnlyHeap::contains(host) {
-            return Heap::read_only_trusted_pointer_space(Isolate::heap((*this).isolate));
+            return Heap::read_only_trusted_pointer_space(Isolate::heap_mut((*this).isolate));
         }
-        Heap::trusted_pointer_space(Isolate::heap((*this).isolate))
+        Heap::trusted_pointer_space(Isolate::heap_mut((*this).isolate))
     }
 
     /// Object is needed in case it comes from shared space.
@@ -119,7 +130,10 @@ pub unsafe fn get_current_isolate_for_sandbox() -> IsolateForSandbox {
 
 impl IsolateForPointerCompression {
     #[inline]
-    pub unsafe fn get_external_pointer_table_for(this: *mut Self, tag_range: TagRange) -> *mut ExternalPointerTable {
+    pub unsafe fn get_external_pointer_table_for(
+        this: *mut Self,
+        tag_range: CppHeapPointerTagRange,
+    ) -> *mut ExternalPointerTable {
         if is_shared_external_pointer_type(tag_range) {
             Isolate::shared_external_pointer_table((*this).isolate)
         } else {
@@ -130,19 +144,19 @@ impl IsolateForPointerCompression {
     #[inline]
     pub unsafe fn get_external_pointer_table_space_for(
         this: *mut Self,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
         host: usize,
     ) -> *mut ExternalPointerTableSpace {
         if is_shared_external_pointer_type(tag_range) {
             return Isolate::shared_external_pointer_space((*this).isolate);
         }
         if is_maybe_read_only_external_pointer_type(tag_range) && ReadOnlyHeap::contains(host) {
-            return Heap::read_only_external_pointer_space(Isolate::heap((*this).isolate));
+            return Heap::read_only_external_pointer_space(Isolate::heap_mut((*this).isolate));
         }
         if TrustedHeapLayout::in_young_generation(HeapObject::from_address(host)) {
-            return Heap::young_external_pointer_space(Isolate::heap((*this).isolate));
+            return Heap::young_external_pointer_space(Isolate::heap_mut((*this).isolate));
         }
-        Heap::old_external_pointer_space(Isolate::heap((*this).isolate))
+        Heap::old_external_pointer_space(Isolate::heap_mut((*this).isolate))
     }
 
     #[inline]
@@ -152,6 +166,6 @@ impl IsolateForPointerCompression {
 
     #[inline]
     pub unsafe fn get_cpp_heap_pointer_table_space(this: *mut Self) -> *mut CppHeapPointerTableSpace {
-        Heap::cpp_heap_pointer_space(Isolate::heap((*this).isolate))
+        Heap::cpp_heap_pointer_space(Isolate::heap_mut((*this).isolate))
     }
 }

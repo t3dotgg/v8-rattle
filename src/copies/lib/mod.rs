@@ -3,7 +3,6 @@ pub mod algorithm;
 pub mod array;
 pub mod atomic;
 pub mod bit;
-pub mod bit_reference;
 pub mod charconv;
 pub mod compare;
 pub mod cwchar;

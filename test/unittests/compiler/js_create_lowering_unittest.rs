@@ -13,8 +13,8 @@ use crate::lib::memory::{
     UniquePtrJSCreateLoweringTestJSCreateTest, UniquePtrJSCreateLoweringTestJSCreateWithContextTest, allocator,
     make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::{CreateArgumentsType, ScopeType};
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, SparseInputMask};
@@ -47,13 +47,13 @@ use crate::test_::unittests::compiler::node_test_utils::{
     is_allocate, is_begin_region, is_finish_region, is_number_constant,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_js_create_lowering_test;
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    AnythingMatcher, MatcherCastImplNodePtrMatcherNode, PredicateFormatterFromMatcher, __STATIC,
+    AnythingMatcher, MatcherCastImplMatcher, PredicateFormatterFromMatcher, __STATIC,
     make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -62,7 +62,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -80,25 +80,21 @@ impl JSCreateLoweringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypedGraphTest::construct(this as *mut TypedGraphTest, 3);
-        *(this as *mut *const rt::Table) = &raw const JS_CREATE_LOWERING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CREATE_LOWERING_TEST_VTABLE);
         JSOperatorBuilder::construct(
             &raw mut (*this).javascript,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         CompilationDependencies::construct(
             &raw mut (*this).deps,
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const JS_CREATE_LOWERING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CREATE_LOWERING_TEST_VTABLE);
         CompilationDependencies::destroy(&raw mut (*this).deps);
         TypedGraphTest::destroy(this as *mut TypedGraphTest);
     }
@@ -107,25 +103,20 @@ impl JSCreateLoweringTest {
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 MachineType::PointerRepresentation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
         rt::local!(
-            simplified =
-                SimplifiedOperatorBuilder::construct(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ))
+            simplified = SimplifiedOperatorBuilder::construct(TestWithNativeContextAndZone::zone(
+                this as *mut TestWithNativeContextAndZone
+            ))
         );
         rt::object!(
             jsgraph = JSGraph::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::common(this as *mut GraphTest),
                 Self::javascript(this),
@@ -135,9 +126,7 @@ impl JSCreateLoweringTest {
         );
         rt::object!(
             graph_reducer = GraphReducer::construct(
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::tick_counter(this as *mut GraphTest),
                 GraphTest::broker(this as *mut GraphTest),
@@ -149,9 +138,7 @@ impl JSCreateLoweringTest {
             graph_reducer as *mut AdvancedReducerEditor,
             jsgraph,
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         JSCreateLowering::reduce(&raw mut reducer, node)
     }
@@ -237,10 +224,7 @@ impl JSCreateLoweringTestJSCreateTest {
     pub unsafe fn test_body(this: *mut Self) {
         let function = GraphTest::canonical_handle::<JSFunction>(
             this as *mut GraphTest,
-            Isolate::object_function(WithInternalIsolateMixinTestWithContext::isolate(
-                this as *const WithInternalIsolateMixinTestWithContext,
-            ))
-            .deref(),
+            Isolate::object_function(TestWithNativeContext::isolate(this as *const TestWithNativeContext)).deref(),
         );
         let target = TFGraph::new_node_2(
             GraphTest::graph(this as *mut GraphTest),
@@ -276,20 +260,16 @@ impl JSCreateLoweringTestJSCreateTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-create-lowering-unittest.cc"),
                         76,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -363,7 +343,7 @@ impl JSCreateLoweringTestJSCreateTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -391,31 +371,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCreateLoweringTestJSCreateTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"JSCreate".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    67,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                67,
+            ))
+            .0,
             get_type_id_js_create_lowering_test(),
             SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
@@ -425,10 +394,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
                 67,
             ),
-            UniquePtrJSCreateLoweringTestJSCreateTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCreateLoweringTestJSCreateTest>>(TestFactoryImplVtable::<JSCreateLoweringTestJSCreateTest>::new_js_create_lowering_test_js_create_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrJSCreateLoweringTestJSCreateTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<JSCreateLoweringTestJSCreateTest>,
+                    UniquePtrJSCreateLoweringTestJSCreateTest,
+                >(
+                    TestFactoryImpl::<JSCreateLoweringTestJSCreateTest>::new_js_create_lowering_test_js_create_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -437,8 +411,7 @@ impl JSCreateLoweringTestJSCreateTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCreateLoweringTest::construct(this as *mut JSCreateLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CREATE_LOWERING_TEST_JS_CREATE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CREATE_LOWERING_TEST_JS_CREATE_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // JSCreate
     }
@@ -493,11 +466,9 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedMappedTest {
         let shared = GraphTest::canonical_handle::<SharedFunctionInfo>(
             this as *mut GraphTest,
             JSFunction::shared(
-                Isolate::regexp_function(WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ))
-                .arrow()
-                .arrow(),
+                Isolate::regexp_function(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
+                    .arrow()
+                    .arrow(),
             ),
         );
         let frame_state_outer = JSCreateLoweringTest::frame_state(
@@ -533,20 +504,16 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedMappedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-create-lowering-unittest.cc"),
                         99,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -622,7 +589,7 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedMappedTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -651,31 +618,20 @@ pub static JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_MAPPED_TEST_TEST_
 
 pub unsafe fn start_js_create_lowering_test_js_create_arguments_inlined_mapped_test_test_info() {
     *JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_MAPPED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedMappedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"JSCreateArgumentsInlinedMapped".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    88,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                88,
+            ))
+            .0,
             get_type_id_js_create_lowering_test(),
             SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
@@ -685,10 +641,16 @@ pub unsafe fn start_js_create_lowering_test_js_create_arguments_inlined_mapped_t
                 c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
                 88,
             ),
-            UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedMappedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCreateLoweringTestJSCreateArgumentsInlinedMappedTest>>(TestFactoryImplVtable::<JSCreateLoweringTestJSCreateArgumentsInlinedMappedTest>::new_js_create_lowering_test_js_create_arguments_inlined_mapped_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedMappedTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<JSCreateLoweringTestJSCreateArgumentsInlinedMappedTest>,
+                    UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedMappedTest,
+                >(TestFactoryImpl::<
+                    JSCreateLoweringTestJSCreateArgumentsInlinedMappedTest,
+                >::new_js_create_lowering_test_js_create_arguments_inlined_mapped_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -698,8 +660,7 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedMappedTest {
     pub unsafe fn construct(this: *mut Self) {
         JSCreateLoweringTest::construct(this as *mut JSCreateLoweringTest);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_MAPPED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_MAPPED_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // JSCreateArguments
     }
@@ -752,11 +713,9 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest {
         let shared = GraphTest::canonical_handle::<SharedFunctionInfo>(
             this as *mut GraphTest,
             JSFunction::shared(
-                Isolate::regexp_function(WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ))
-                .arrow()
-                .arrow(),
+                Isolate::regexp_function(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
+                    .arrow()
+                    .arrow(),
             ),
         );
         let frame_state_outer = JSCreateLoweringTest::frame_state(
@@ -781,46 +740,7 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest {
                 effect,
             ),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
-                        118,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r.Changed()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        assert_true!(r.changed(), c"../../test/unittests/compiler/js-create-lowering-unittest.cc");
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -881,7 +801,7 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -910,45 +830,7 @@ pub static JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_UNMAPPED_TEST_TES
 
 pub unsafe fn start_js_create_lowering_test_js_create_arguments_inlined_unmapped_test_test_info() {
     *JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_UNMAPPED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSCreateArgumentsInlinedUnmapped".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    107,
-                );
-                t_2.live()
-            },
-            get_type_id_js_create_lowering_test(),
-            SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                107,
-            ),
-            SuiteApiResolver::<JSCreateLoweringTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                107,
-            ),
-            UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest>>(TestFactoryImplVtable::<JSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest>::new_js_create_lowering_test_js_create_arguments_inlined_unmapped_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSCreateArgumentsInlinedUnmapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 107)).0, get_type_id_js_create_lowering_test(), SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), 107), SuiteApiResolver::<JSCreateLoweringTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), 107), UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest>, UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest>(TestFactoryImpl::<JSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest>::new_js_create_lowering_test_js_create_arguments_inlined_unmapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -957,8 +839,7 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedUnmappedTest {
     pub unsafe fn construct(this: *mut Self) {
         JSCreateLoweringTest::construct(this as *mut JSCreateLoweringTest);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_UNMAPPED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_UNMAPPED_TEST_VTABLE);
     }
 
     #[inline]
@@ -1009,11 +890,9 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest {
         let shared = GraphTest::canonical_handle::<SharedFunctionInfo>(
             this as *mut GraphTest,
             JSFunction::shared(
-                Isolate::regexp_function(WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ))
-                .arrow()
-                .arrow(),
+                Isolate::regexp_function(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
+                    .arrow()
+                    .arrow(),
             ),
         );
         let frame_state_outer = JSCreateLoweringTest::frame_state(
@@ -1053,20 +932,16 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-create-lowering-unittest.cc"),
                         141,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1139,7 +1014,7 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1168,50 +1043,7 @@ pub static JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_REST_ARRAY_TEST_T
 
 pub unsafe fn start_js_create_lowering_test_js_create_arguments_inlined_rest_array_test_test_info() {
     *JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_REST_ARRAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSCreateArgumentsInlinedRestArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    126,
-                );
-                t_2.live()
-            },
-            get_type_id_js_create_lowering_test(),
-            SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                126,
-            ),
-            SuiteApiResolver::<JSCreateLoweringTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                126,
-            ),
-            UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<JSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest>,
-                >(TestFactoryImplVtable::<
-                    JSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest,
-                >::new_js_create_lowering_test_js_create_arguments_inlined_rest_array_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSCreateArgumentsInlinedRestArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_js_create_lowering_test(), SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), 126), SuiteApiResolver::<JSCreateLoweringTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), 126), UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest>, UniquePtrJSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest>(TestFactoryImpl::<JSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest>::new_js_create_lowering_test_js_create_arguments_inlined_rest_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1220,8 +1052,7 @@ impl JSCreateLoweringTestJSCreateArgumentsInlinedRestArrayTest {
     pub unsafe fn construct(this: *mut Self) {
         JSCreateLoweringTest::construct(this as *mut JSCreateLoweringTest);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_REST_ARRAY_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CREATE_LOWERING_TEST_JS_CREATE_ARGUMENTS_INLINED_REST_ARRAY_TEST_VTABLE);
     }
 
     #[inline]
@@ -1298,20 +1129,16 @@ impl JSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-create-lowering-unittest.cc"),
                         158,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1387,7 +1214,7 @@ impl JSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1417,45 +1244,7 @@ pub static JS_CREATE_LOWERING_TEST_JS_CREATE_FUNCTION_CONTEXT_VIA_INLINED_ALLOCA
 
 pub unsafe fn start_js_create_lowering_test_js_create_function_context_via_inlined_allocation_test_test_info() {
     *JS_CREATE_LOWERING_TEST_JS_CREATE_FUNCTION_CONTEXT_VIA_INLINED_ALLOCATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSCreateFunctionContextViaInlinedAllocation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    150,
-                );
-                t_2.live()
-            },
-            get_type_id_js_create_lowering_test(),
-            SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                150,
-            ),
-            SuiteApiResolver::<JSCreateLoweringTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                150,
-            ),
-            UniquePtrJSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest>>(TestFactoryImplVtable::<JSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest>::new_js_create_lowering_test_js_create_function_context_via_inlined_allocation_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSCreateFunctionContextViaInlinedAllocation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_js_create_lowering_test(), SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), 150), SuiteApiResolver::<JSCreateLoweringTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), 150), UniquePtrJSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest>, UniquePtrJSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest>(TestFactoryImpl::<JSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest>::new_js_create_lowering_test_js_create_function_context_via_inlined_allocation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1464,8 +1253,7 @@ impl JSCreateLoweringTestJSCreateFunctionContextViaInlinedAllocationTest {
     pub unsafe fn construct(this: *mut Self) {
         JSCreateLoweringTest::construct(this as *mut JSCreateLoweringTest);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CREATE_LOWERING_TEST_JS_CREATE_FUNCTION_CONTEXT_VIA_INLINED_ALLOCATION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CREATE_LOWERING_TEST_JS_CREATE_FUNCTION_CONTEXT_VIA_INLINED_ALLOCATION_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // JSCreateFunctionContext
     }
@@ -1546,20 +1334,16 @@ impl JSCreateLoweringTestJSCreateWithContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-create-lowering-unittest.cc"),
                         178,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1635,7 +1419,7 @@ impl JSCreateLoweringTestJSCreateWithContextTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1663,45 +1447,7 @@ pub static JS_CREATE_LOWERING_TEST_JS_CREATE_WITH_CONTEXT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_js_create_lowering_test_js_create_with_context_test_test_info() {
     *JS_CREATE_LOWERING_TEST_JS_CREATE_WITH_CONTEXT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCreateLoweringTestJSCreateWithContextTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSCreateWithContext".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    169,
-                );
-                t_2.live()
-            },
-            get_type_id_js_create_lowering_test(),
-            SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                169,
-            ),
-            SuiteApiResolver::<JSCreateLoweringTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                169,
-            ),
-            UniquePtrJSCreateLoweringTestJSCreateWithContextTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCreateLoweringTestJSCreateWithContextTest>>(TestFactoryImplVtable::<JSCreateLoweringTestJSCreateWithContextTest>::new_js_create_lowering_test_js_create_with_context_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSCreateWithContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_type_id_js_create_lowering_test(), SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), 169), SuiteApiResolver::<JSCreateLoweringTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), 169), UniquePtrJSCreateLoweringTestJSCreateWithContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCreateLoweringTestJSCreateWithContextTest>, UniquePtrJSCreateLoweringTestJSCreateWithContextTest>(TestFactoryImpl::<JSCreateLoweringTestJSCreateWithContextTest>::new_js_create_lowering_test_js_create_with_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1709,8 +1455,7 @@ impl JSCreateLoweringTestJSCreateWithContextTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCreateLoweringTest::construct(this as *mut JSCreateLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CREATE_LOWERING_TEST_JS_CREATE_WITH_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CREATE_LOWERING_TEST_JS_CREATE_WITH_CONTEXT_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // JSCreateWithContext
     }
@@ -1789,20 +1534,16 @@ impl JSCreateLoweringTestJSCreateCatchContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-create-lowering-unittest.cc"),
                         199,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1878,7 +1619,7 @@ impl JSCreateLoweringTestJSCreateCatchContextTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1906,45 +1647,7 @@ pub static JS_CREATE_LOWERING_TEST_JS_CREATE_CATCH_CONTEXT_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_js_create_lowering_test_js_create_catch_context_test_test_info() {
     *JS_CREATE_LOWERING_TEST_JS_CREATE_CATCH_CONTEXT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCreateLoweringTestJSCreateCatchContextTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSCreateCatchContext".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    190,
-                );
-                t_2.live()
-            },
-            get_type_id_js_create_lowering_test(),
-            SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                190,
-            ),
-            SuiteApiResolver::<JSCreateLoweringTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
-                190,
-            ),
-            UniquePtrJSCreateLoweringTestJSCreateCatchContextTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCreateLoweringTestJSCreateCatchContextTest>>(TestFactoryImplVtable::<JSCreateLoweringTestJSCreateCatchContextTest>::new_js_create_lowering_test_js_create_catch_context_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSCreateCatchContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_type_id_js_create_lowering_test(), SuiteApiResolver::<JSCreateLoweringTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), 190), SuiteApiResolver::<JSCreateLoweringTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(), 190), UniquePtrJSCreateLoweringTestJSCreateCatchContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCreateLoweringTestJSCreateCatchContextTest>, UniquePtrJSCreateLoweringTestJSCreateCatchContextTest>(TestFactoryImpl::<JSCreateLoweringTestJSCreateCatchContextTest>::new_js_create_lowering_test_js_create_catch_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1952,8 +1655,7 @@ impl JSCreateLoweringTestJSCreateCatchContextTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCreateLoweringTest::construct(this as *mut JSCreateLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CREATE_LOWERING_TEST_JS_CREATE_CATCH_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CREATE_LOWERING_TEST_JS_CREATE_CATCH_CONTEXT_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // JSCreateCatchContext
     }

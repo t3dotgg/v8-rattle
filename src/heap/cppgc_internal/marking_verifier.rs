@@ -10,26 +10,28 @@ use crate::include::cppgc::internal::name_trait::HeapObjectNameForUnnamedObject;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
-use crate::lib::memory::{UniquePtrVerificationVisitor, UniquePtrVisitor, make_unique};
+use crate::lib::memory::{default_delete, make_unique, unique_ptr};
 use crate::lib::optional::optional;
 use crate::src::base::logging::{check, check_eq_3, v8_fatal};
 use crate::src::base::platform::platform::OS;
 use crate::src::heap::base::stack::{StackVisitor, StackVisitorVtable};
 use crate::src::heap::cppgc_internal::caged_heap::CagedHeap;
 use crate::src::heap::cppgc_internal::globals::AccessMode;
-use crate::src::heap::cppgc_internal::heap_base::{HeapBase, VisitHeapObjectHeader, VisitLargePage, VisitNormalPage};
+use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::CollectionType;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPage, NormalPageIteratorImpl};
 use crate::src::heap::cppgc_internal::heap_space::BaseSpace;
-use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
+use crate::src::heap::cppgc_internal::heap_visitor::{HeapVisitor, VisitHeapObjectHeader, VisitLargePage, VisitNormalPage};
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::src::heap::cppgc_internal::visitor::{ConservativeTracingVisitor, VisitorFactory};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetHeapObjectHeader, FlatHashSetPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne, raw_hash_set};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne, raw_hash_set_2};
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -55,7 +57,7 @@ pub struct MarkingVerifierBase {
     pub base_conservative_tracing_visitor: ConservativeTracingVisitor,
     pub base_stack_visitor: StackVisitor,
     pub verification_state: *mut VerificationState,
-    pub visitor: UniquePtrVisitor,
+    pub visitor: unique_ptr<Visitor, default_delete<Visitor>>,
     pub in_construction_objects_heap: FlatHashSetHeapObjectHeader,
     pub in_construction_objects_stack: FlatHashSetHeapObjectHeader,
     pub in_construction_objects: *mut FlatHashSetHeapObjectHeader,
@@ -65,16 +67,16 @@ pub struct MarkingVerifierBase {
     pub verifier_found_marked_bytes_in_pages: usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl MarkingVerifierBase {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_conservative_tracing_visitor.vptr =
-            &raw const MARKING_VERIFIER_BASE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_stack_visitor.vptr = &raw const MARKING_VERIFIER_BASE_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_conservative_tracing_visitor.vptr = rt::table!(MARKING_VERIFIER_BASE_VTABLE);
+        (*this).base_stack_visitor.vptr = rt::table!(MARKING_VERIFIER_BASE_VTABLE, 1);
         FlatHashSetHeapObjectHeader::destroy(&raw mut (*this).in_construction_objects_stack);
         FlatHashSetHeapObjectHeader::destroy(&raw mut (*this).in_construction_objects_heap);
-        UniquePtrVisitor::destroy::<(), (), ()>(&raw mut (*this).visitor);
-        StackVisitor::destroy(&raw mut (*this).base_stack_visitor);
+        unique_ptr::<Visitor, default_delete<Visitor>>::destroy::<(), (), ()>(&raw mut (*this).visitor);
+        StackVisitor::destroy(rt::base_after::<ConservativeTracingVisitor, _, _>(this));
         ConservativeTracingVisitor::destroy(this as *mut ConservativeTracingVisitor);
     }
 }
@@ -237,7 +239,7 @@ pub static MARKING_VERIFIER_VTABLE: rt::Const<(rt::VTable<MarkingVerifierVtable>
 
 impl VerificationState {
     pub unsafe fn verify_marked(this: *const Self, base_object_payload: *const rt::c_void) {
-        let child_header = HeapObjectHeader::from_object_2(base_object_payload);
+        let child_header = HeapObjectHeader::from_object(base_object_payload);
         if !HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(child_header) {
             v8_fatal(
                 c"MarkingVerifier: Encountered unmarked object.\n#\n# Hint:\n#   %s (%p)\n#     \\-> %s (%p)".as_ptr(),
@@ -274,21 +276,20 @@ impl MarkingVerifierBase {
         heap: *mut HeapBase,
         collection_type: CollectionType,
         verification_state: *mut VerificationState,
-        mut visitor: UniquePtrVisitor,
+        mut visitor: unique_ptr<Visitor, default_delete<Visitor>>,
     ) {
         let _visitor = rt::guard(&raw mut visitor);
         ConservativeTracingVisitor::construct(
             this as *mut ConservativeTracingVisitor,
             heap,
-            HeapBase::page_backend(heap),
+            HeapBase::page_backend_mut(heap),
             visitor.deref(),
         );
-        (*this).base_stack_visitor = StackVisitor::new();
-        (*this).base_conservative_tracing_visitor.vptr =
-            &raw const MARKING_VERIFIER_BASE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_stack_visitor.vptr = &raw const MARKING_VERIFIER_BASE_VTABLE.0.1.slots as *const rt::Table;
+        *rt::base_after::<ConservativeTracingVisitor, _, StackVisitor>(this) = StackVisitor::new();
+        (*this).base_conservative_tracing_visitor.vptr = rt::table!(MARKING_VERIFIER_BASE_VTABLE);
+        (*this).base_stack_visitor.vptr = rt::table!(MARKING_VERIFIER_BASE_VTABLE, 1);
         (*this).verification_state = verification_state;
-        (*this).visitor = UniquePtrVisitor::new_move(&raw mut visitor);
+        (*this).visitor = unique_ptr::<Visitor, default_delete<Visitor>>::new_move(&raw mut visitor);
         (*this).in_construction_objects_heap = FlatHashSetHeapObjectHeader::new();
         (*this).in_construction_objects_stack = FlatHashSetHeapObjectHeader::new();
         (*this).in_construction_objects = &raw mut (*this).in_construction_objects_heap;
@@ -301,7 +302,7 @@ impl MarkingVerifierBase {
     pub unsafe fn run(this: *mut Self, stack_state: EmbedderStackState, mut expected_marked_bytes: optional<usize>) {
         HeapVisitor::<Self>::traverse(
             this as *mut HeapVisitor<Self>,
-            HeapBase::raw_heap((*this).base_conservative_tracing_visitor.heap),
+            HeapBase::raw_heap_mut((*this).base_conservative_tracing_visitor.heap),
         );
         if expected_marked_bytes.to_bool() && (*this).verifier_found_marked_bytes_are_exact {
             // Report differences in marked objects, if possible.
@@ -333,24 +334,24 @@ impl MarkingVerifierBase {
         callback: Option<unsafe fn(*mut ConservativeTracingVisitor, *const HeapObjectHeader)>,
     ) {
         if ne::<FlatHashSetPolicy<*const HeapObjectHeader>, *const HeapObjectHeader>(
-            &raw_hash_set::<FlatHashSetPolicy<*const HeapObjectHeader>>::find::<
+            &raw_hash_set_2::<FlatHashSetPolicy<*const HeapObjectHeader>>::find_mut::<
                 *mut HeapObjectHeader,
                 *const HeapObjectHeader,
                 (),
                 (),
                 HashEqHash<*const HeapObjectHeader>,
             >(
-                (*this).in_construction_objects as *mut raw_hash_set<FlatHashSetPolicy<*const HeapObjectHeader>>,
+                (*this).in_construction_objects as *mut raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>>,
                 &{ header },
             ),
-            &raw_hash_set::<FlatHashSetPolicy<*const HeapObjectHeader>>::end::<*const HeapObjectHeader>(
-                (*this).in_construction_objects as *mut raw_hash_set<FlatHashSetPolicy<*const HeapObjectHeader>>,
+            &raw_hash_set_2::<FlatHashSetPolicy<*const HeapObjectHeader>>::end_mut::<*const HeapObjectHeader>(
+                (*this).in_construction_objects as *mut raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>>,
             ),
         ) {
             return;
         }
-        raw_hash_set::<FlatHashSetPolicy<*const HeapObjectHeader>>::insert::<*mut HeapObjectHeader>(
-            (*this).in_construction_objects as *mut raw_hash_set<FlatHashSetPolicy<*const HeapObjectHeader>>,
+        raw_hash_set_2::<FlatHashSetPolicy<*const HeapObjectHeader>>::insert_0::<*mut HeapObjectHeader>(
+            (*this).in_construction_objects as *mut raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>>,
             &{ header },
         );
         // Stack case: Parent is stack and this is merely ensuring that the object
@@ -383,12 +384,7 @@ impl MarkingVerifierBase {
     }
 }
 
-impl VisitNormalPage for MarkingVerifierBase {
-    #[inline(always)]
-    unsafe fn visit_normal_page(this: *mut Self, page: *mut NormalPage) -> bool {
-        MarkingVerifierBase::visit_normal_page(this, page)
-    }
-}
+rt::forward!(MarkingVerifierBase as VisitNormalPage: visit_normal_page(this: *mut Self, page: *mut NormalPage) -> bool = Self::visit_normal_page);
 
 impl MarkingVerifierBase {
     pub unsafe fn visit_large_page(this: *mut Self, page: *mut LargePage) -> bool {
@@ -399,13 +395,9 @@ impl MarkingVerifierBase {
     }
 }
 
-impl VisitLargePage for MarkingVerifierBase {
-    #[inline(always)]
-    unsafe fn visit_large_page(this: *mut Self, page: *mut LargePage) -> bool {
-        MarkingVerifierBase::visit_large_page(this, page)
-    }
-}
+rt::forward!(MarkingVerifierBase as VisitLargePage: visit_large_page(this: *mut Self, page: *mut LargePage) -> bool = Self::visit_large_page);
 
+#[cfg(not(feature = "libv8.so"))]
 impl MarkingVerifierBase {
     pub unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
         // Verify only non-free marked objects.
@@ -450,12 +442,7 @@ impl MarkingVerifierBase {
     }
 }
 
-impl VisitHeapObjectHeader for MarkingVerifierBase {
-    #[inline(always)]
-    unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
-        MarkingVerifierBase::visit_heap_object_header(this, header)
-    }
-}
+rt::forward!(MarkingVerifierBase as VisitHeapObjectHeader: visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool = Self::visit_heap_object_header);
 
 impl MarkingVerifierBase {
     pub unsafe fn report_differences(this: *const Self, expected_marked_bytes: usize) {
@@ -469,14 +456,14 @@ impl MarkingVerifierBase {
             ),
         );
         OS::print_error(c"A list of pages with possibly mismatched marked objects follows.\n".as_ptr(), rt::va!());
-        let range = HeapBase::raw_heap((*this).base_conservative_tracing_visitor.heap);
+        let range = HeapBase::raw_heap_mut((*this).base_conservative_tracing_visitor.heap);
         for space in rt::each(RawHeap::begin(range).__i, RawHeap::end(range).__i) {
             let range_2 = (*space).deref();
-            for page in rt::values(BaseSpace::begin(range_2).__i, BaseSpace::end(range_2).__i) {
+            for page in rt::values(BaseSpace::begin_mut(range_2).__i, BaseSpace::end_mut(range_2).__i) {
                 let mut marked_bytes_on_page: usize = 0;
                 if BasePage::is_large(page) {
-                    let large_page = LargePage::from(page) as *const LargePage;
-                    let header = LargePage::object_header_const(large_page);
+                    let large_page = LargePage::from_mut(page) as *const LargePage;
+                    let header = LargePage::object_header(large_page);
                     if HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(header) {
                         {
                             let mut t = rt::room!(ObjectView<{ AccessMode::NonAtomic as u8 }>);
@@ -495,9 +482,9 @@ impl MarkingVerifierBase {
                     Self::report_large_page(this, large_page, marked_bytes_on_page);
                     Self::report_heap_object_header(this, header);
                 } else {
-                    let normal_page = NormalPage::from(page) as *const NormalPage;
-                    let mut begin = NormalPage::begin_const(normal_page);
-                    let end = NormalPage::end_const(normal_page);
+                    let normal_page = NormalPage::from_mut(page) as *const NormalPage;
+                    let mut begin = NormalPage::begin(normal_page);
+                    let end = NormalPage::end(normal_page);
                     while NormalPageIteratorImpl::<*const HeapObjectHeader>::ne(&raw const begin, end) {
                         let header = NormalPageIteratorImpl::<*const HeapObjectHeader>::deref(&raw mut begin);
                         if HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(header) {
@@ -518,8 +505,8 @@ impl MarkingVerifierBase {
                         continue;
                     }
                     Self::report_normal_page(this, normal_page, marked_bytes_on_page);
-                    let mut begin_2 = NormalPage::begin_const(normal_page);
-                    let end_2 = NormalPage::end_const(normal_page);
+                    let mut begin_2 = NormalPage::begin(normal_page);
+                    let end_2 = NormalPage::end(normal_page);
                     while NormalPageIteratorImpl::<*const HeapObjectHeader>::ne(&raw const begin_2, end_2) {
                         let header = NormalPageIteratorImpl::<*const HeapObjectHeader>::deref(&raw mut begin_2);
                         Self::report_heap_object_header(this, header);
@@ -589,13 +576,22 @@ pub struct VerificationVisitor {
 }
 
 impl VerificationVisitor {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const VerificationVisitorVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Visitor::destroy(this as *mut Visitor); }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(VerificationVisitor as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl VerificationVisitor {
     #[inline]
     pub unsafe fn new(state: *mut VerificationState) -> Self {
         let mut this = Self { base: Visitor::new(VisitorFactory::create_key()), state };
-        this.base.vptr = &raw const VERIFICATION_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(VERIFICATION_VISITOR_VTABLE);
         this
     }
 
@@ -604,6 +600,7 @@ impl VerificationVisitor {
         VerificationState::verify_marked((*this).state, desc.base_object_payload);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_weak(
         this: *mut Self,
@@ -618,6 +615,7 @@ impl VerificationVisitor {
         VerificationState::verify_marked((*this).state, desc.base_object_payload);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_weak_container(
         this: *mut Self,
@@ -638,6 +636,7 @@ impl VerificationVisitor {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VerificationVisitorVtable {
@@ -687,6 +686,7 @@ pub struct VerificationVisitorVtable {
     ),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static VERIFICATION_VISITOR_VTABLE: rt::Const<(rt::VTable<VerificationVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -718,21 +718,32 @@ pub static VERIFICATION_VISITOR_VTABLE: rt::Const<(rt::VTable<VerificationVisito
 
 impl MarkingVerifier {
     pub unsafe fn construct(this: *mut Self, heap_base: *mut HeapBase, collection_type: CollectionType) {
-        (*this).base.base_conservative_tracing_visitor.vptr =
-            &raw const MARKING_VERIFIER_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_stack_visitor.vptr = &raw const MARKING_VERIFIER_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_conservative_tracing_visitor.vptr = rt::table!(MARKING_VERIFIER_VTABLE);
+        (*this).base.base_stack_visitor.vptr = rt::table!(MARKING_VERIFIER_VTABLE, 1);
         MarkingVerifierBase::construct(
             this as *mut MarkingVerifierBase,
             heap_base,
             collection_type,
             &raw mut (*this).state,
-            UniquePtrVisitor::from_unique_ptr::<UniquePtrVerificationVisitor, VerificationVisitor>(
-                &mut rt::scoped(make_unique::<VerificationVisitor>(VerificationVisitor::new(&raw mut (*this).state))).0,
+            unique_ptr::<Visitor, default_delete<Visitor>>::from_unique_ptr::<
+                unique_ptr<VerificationVisitor, default_delete<VerificationVisitor>>,
+                VerificationVisitor,
+            >(
+                &mut rt::scoped(make_unique::<
+                    VerificationVisitor,
+                    unique_ptr<VerificationVisitor, default_delete<VerificationVisitor>>,
+                >(VerificationVisitor::new(&raw mut (*this).state)))
+                .0,
             ),
         );
-        (*this).base.base_conservative_tracing_visitor.vptr =
-            &raw const MARKING_VERIFIER_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_stack_visitor.vptr = &raw const MARKING_VERIFIER_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_conservative_tracing_visitor.vptr = rt::table!(MARKING_VERIFIER_VTABLE);
+        (*this).base.base_stack_visitor.vptr = rt::table!(MARKING_VERIFIER_VTABLE, 1);
         (*this).state = VerificationState::new();
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/marking_verifier.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

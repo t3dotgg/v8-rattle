@@ -8,21 +8,17 @@ use crate::include::cppgc::internal::member_storage;
 use crate::include::cppgc::internal::member_storage::{
     CompressedPointer, CompressedPointerAtomicInitializerTag, RawPointer,
 };
-use crate::include::cppgc::internal::pointer_policies::DijkstraWriteBarrierPolicy;
+use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, NoWriteBarrierPolicy};
 use crate::include::cppgc::member::{
-    BasicMemberBaseWithoutName, BasicMemberCompactableGCed, BasicMemberDerivedGCedStrongMemberTag,
-    BasicMemberDerivedMixin, BasicMemberGCedConstUntracedMemberTag,
-    BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy, BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy,
-    BasicMemberGCedWithMembersConst, BasicMemberLinkedNode, BasicMemberSmall, BasicMemberSuperClass, MemberBase,
-    eq_member,
+    BasicMember, BasicMemberCompactableGCed, MemberBase, MemberWithCustomBarrier, MemberWithCustomChecking, eq_member,
 };
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
-use crate::opaque::StrongMemberTag;
+use crate::opaque::{StrongMemberTag, UntracedMemberTag, WeakMemberTag};
 use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed;
 use crate::test_::unittests::heap::cppgc::member_unittest::{
     CustomCheckingPolicy, CustomWriteBarrierPolicy, DerivedGCed, DerivedMixin, GCed, GCedWithMembers,
 };
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest::SimpleGCedVtable;
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest::Small;
 use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::LinkedNode;
 use crate::test_::unittests::heap::cppgc::workloads_unittest::SuperClass;
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::BaseWithoutName;
@@ -51,7 +47,7 @@ impl MemberBase<RawPointer> {
     pub unsafe fn get_raw(this: *const Self) -> *const rt::c_void { (*(this as *mut Self)).raw.load() }
 }
 
-impl BasicMemberGCedWithMembersConst {
+impl BasicMember<GCedWithMembers, WeakMemberTag, DijkstraWriteBarrierPolicy> {
     #[inline(always)]
     pub unsafe fn construct_from_g_ced_with_members(this: *mut Self, raw: *const GCedWithMembers) {
         *(this as *mut MemberBase<CompressedPointer>) =
@@ -66,7 +62,7 @@ impl BasicMemberGCedWithMembersConst {
     pub unsafe fn get_from_gc_g_ced_with_members(this: *const Self) -> *const GCedWithMembers { Self::get_2(this) }
 }
 
-impl BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy {
+impl MemberWithCustomBarrier {
     #[inline(always)]
     pub unsafe fn construct_from_g_ced(this: *mut Self, raw: *mut GCed) {
         *(this as *mut MemberBase<CompressedPointer>) =
@@ -85,51 +81,51 @@ impl BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy {
     }
 }
 
-impl BasicMemberBaseWithoutName {
+impl BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy> {
     #[inline(always)]
     pub unsafe fn construct_from_base_without_name(this: *mut Self, raw: *mut BaseWithoutName) {
         Self::construct(this, raw);
     }
 }
 
-impl BasicMemberDerivedMixin {
+impl BasicMember<DerivedMixin, StrongMemberTag, DijkstraWriteBarrierPolicy> {
     #[inline(always)]
-    pub unsafe fn construct_from_derived_g_ced_dijkstra_write_barrier_policy(
+    pub unsafe fn construct_from_derived_g_ced_copy(
         this: *mut Self,
-        other: *const BasicMemberDerivedGCedStrongMemberTag,
+        other: *const BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     ) {
-        let p_ = BasicMemberDerivedGCedStrongMemberTag::get(other);
+        let p_ = <BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(other);
         Self::construct(
             this,
-            if p_.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { &raw mut (*p_).base_derived_mixin },
+            if p_.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { rt::base_after::<GCed, _, _>(p_) },
         );
     }
 
     #[inline(always)]
-    pub unsafe fn construct_from_derived_g_ced_move(
+    pub unsafe fn construct_from_derived_g_ced(
         this: *mut Self,
-        other: *mut BasicMemberDerivedGCedStrongMemberTag,
+        other: *mut BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     ) {
-        let p_ = BasicMemberDerivedGCedStrongMemberTag::get(other);
+        let p_ = <BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(other);
         Self::construct(
             this,
-            if p_.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { &raw mut (*p_).base_derived_mixin },
+            if p_.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { rt::base_after::<GCed, _, _>(p_) },
         );
-        BasicMemberDerivedGCedStrongMemberTag::clear(other);
+        <BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::clear(other);
     }
 
     /// Heterogeneous copy assignment. When the source pointer have a different
     /// type, perform a compress-decompress round, because the source pointer may
     /// need to be adjusted.
     #[inline(always)]
-    pub unsafe fn assign_basic_member_derived_mixin(
+    pub unsafe fn assign_basic_member_copy(
         this: *mut Self,
-        other: *const BasicMemberDerivedGCedStrongMemberTag,
+        other: *const BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     ) -> *mut Self {
-        let p_ = BasicMemberDerivedGCedStrongMemberTag::get(other);
+        let p_ = <BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(other);
         Self::assign_ptr(
             this,
-            if p_.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { &raw mut (*p_).base_derived_mixin },
+            if p_.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { rt::base_after::<GCed, _, _>(p_) },
         )
     }
 
@@ -137,23 +133,23 @@ impl BasicMemberDerivedMixin {
     /// type, perform a compress-decompress round, because the source pointer may
     /// need to be adjusted.
     #[inline(always)]
-    pub unsafe fn assign_basic_member_move_derived_g_ced(
+    pub unsafe fn assign_basic_member(
         this: *mut Self,
-        other: *mut BasicMemberDerivedGCedStrongMemberTag,
+        other: *mut BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     ) -> *mut Self {
-        let p_ = BasicMemberDerivedGCedStrongMemberTag::get(other);
+        let p_ = <BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(other);
         Self::assign_ptr(
             this,
-            if p_.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { &raw mut (*p_).base_derived_mixin },
+            if p_.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { rt::base_after::<GCed, _, _>(p_) },
         );
-        BasicMemberDerivedGCedStrongMemberTag::clear(other);
+        <BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::clear(other);
         this
     }
 }
 
-impl BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy {
+impl MemberWithCustomChecking {
     #[inline(always)]
-    pub unsafe fn assign_ptr_strong_member_tag(this: *mut Self, other: *mut GCed) -> *mut Self {
+    pub unsafe fn assign_ptr(this: *mut Self, other: *mut GCed) -> *mut Self {
         MemberBase::<CompressedPointer>::set_raw_atomic(
             this as *mut MemberBase<CompressedPointer>,
             other as *const rt::c_void,
@@ -169,9 +165,9 @@ impl BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy {
     }
 }
 
-impl BasicMemberGCedConstUntracedMemberTag {
+impl BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy> {
     #[inline(always)]
-    pub unsafe fn assign_ptr_untraced_member_tag(this: *mut Self, other: *mut GCed) -> *mut Self {
+    pub unsafe fn assign_ptr_g_ced(this: *mut Self, other: *mut GCed) -> *mut Self {
         MemberBase::<CompressedPointer>::set_raw_atomic(
             this as *mut MemberBase<CompressedPointer>,
             other as *const rt::c_void,
@@ -191,17 +187,17 @@ impl BasicMemberCompactableGCed {
     pub unsafe fn to_compactable_g_ced_ptr(this: *const Self) -> *mut CompactableGCed { Self::get(this) }
 }
 
-impl BasicMemberLinkedNode {
+impl BasicMember<LinkedNode, StrongMemberTag, DijkstraWriteBarrierPolicy> {
     #[inline(always)]
     pub unsafe fn to_linked_node_ptr(this: *const Self) -> *mut LinkedNode { Self::get(this) }
 }
 
-impl BasicMemberSmall {
+impl BasicMember<Small, StrongMemberTag, DijkstraWriteBarrierPolicy> {
     #[inline(always)]
-    pub unsafe fn to_small_ptr(this: *const Self) -> *mut SimpleGCedVtable<64> { Self::get(this) }
+    pub unsafe fn to_small_ptr(this: *const Self) -> *mut Small { Self::get(this) }
 }
 
-impl BasicMemberSuperClass {
+impl BasicMember<SuperClass, WeakMemberTag, DijkstraWriteBarrierPolicy> {
     #[inline(always)]
     pub unsafe fn to_super_class_ptr(this: *const Self) -> *mut SuperClass { Self::get(this) }
 }
@@ -209,42 +205,51 @@ impl BasicMemberSuperClass {
 /// Member equality operators.
 #[inline(always)]
 pub unsafe fn eq(
-    member1: *const BasicMemberDerivedGCedStrongMemberTag,
-    member2: *const BasicMemberDerivedMixin,
+    member1: *const BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
+    member2: *const BasicMember<DerivedMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 ) -> bool {
     // Otherwise, check decompressed pointers.
-    let p_ = BasicMemberDerivedGCedStrongMemberTag::get(member1);
-    (if p_.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { &raw mut (*p_).base_derived_mixin })
-        == BasicMemberDerivedMixin::get(member2)
+    let p_ = <BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(member1);
+    (if p_.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { rt::base_after::<GCed, _, DerivedMixin>(p_) })
+        == <BasicMember<DerivedMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(member2)
 }
 
 /// Equality with raw pointers.
 #[inline(always)]
-pub unsafe fn eq_member_derived_mixin(member: *const BasicMemberDerivedMixin, raw: *mut DerivedGCed) -> bool {
+pub unsafe fn eq_member_derived_mixin(
+    member: *const BasicMember<DerivedMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>,
+    raw: *mut DerivedGCed,
+) -> bool {
     // Never allow comparison with erased pointers.
     // Cast the raw pointer to T, which may adjust the pointer.
     member_storage::eq(
-        BasicMemberDerivedMixin::get_raw_storage(member),
+        <BasicMember<DerivedMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get_raw_storage(member),
         CompressedPointer::with_ptr(if raw.is_null() {
             std::ptr::null_mut::<DerivedMixin>()
         } else {
-            &raw mut (*raw).base_derived_mixin
+            rt::base_after::<GCed, _, DerivedMixin>(raw)
         } as *const rt::c_void),
     )
 }
 
 #[inline(always)]
-pub unsafe fn eq_member_g_ced(member: *const BasicMemberGCedConstUntracedMemberTag, raw: *const GCed) -> bool {
+pub unsafe fn eq_member_g_ced(
+    member: *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
+    raw: *const GCed,
+) -> bool {
     // Never allow comparison with erased pointers.
     // Check compressed pointers if types are the same.
     member_storage::eq(
-        BasicMemberGCedConstUntracedMemberTag::get_raw_storage(member),
+        <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::get_raw_storage(member),
         CompressedPointer::with_ptr(raw as *const rt::c_void),
     )
 }
 
 #[inline(always)]
-pub unsafe fn ne(member: *const BasicMemberDerivedMixin, raw: *mut DerivedGCed) -> bool {
+pub unsafe fn ne(
+    member: *const BasicMember<DerivedMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>,
+    raw: *mut DerivedGCed,
+) -> bool {
     !eq_member_derived_mixin(member, raw)
 }
 
@@ -260,17 +265,11 @@ pub unsafe fn ne_compactable_g_ced(raw: *mut CompactableGCed, member: *const Bas
 
 /// Equality with sentinel.
 #[inline(always)]
-pub unsafe fn eq_member_with_custom_barrier(
-    member: *const BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy,
-    p2: SentinelPointer,
-) -> bool {
-    BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy::get_raw_storage(member).is_sentinel()
+pub unsafe fn eq_member_with_custom_barrier(member: *const MemberWithCustomBarrier, p2: SentinelPointer) -> bool {
+    MemberWithCustomBarrier::get_raw_storage(member).is_sentinel()
 }
 
 #[inline(always)]
-pub unsafe fn eq_sentinel_pointer(
-    s: SentinelPointer,
-    member: *const BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy,
-) -> bool {
+pub unsafe fn eq_sentinel_pointer(s: SentinelPointer, member: *const MemberWithCustomBarrier) -> bool {
     eq_member_with_custom_barrier(member, s)
 }

@@ -4,8 +4,8 @@
 //
 // From src/maglev/maglev-ir.h
 
-use crate::src::base::bit_field::{BitFieldOpProperties, BitFieldOpcode, BitFieldUsize16_16};
-use crate::src::maglev::maglev_ir::{Float64Constant, NodeBase, ValueNode};
+use crate::src::base::bit_field::BitField;
+use crate::src::maglev::maglev_ir::{Float64Constant, NodeBase, OpProperties, Opcode, ValueNode};
 use crate::src::sandbox::check::sbxcheck_le;
 use crate::src::zone::zone::Zone;
 
@@ -22,9 +22,9 @@ impl NodeBase {
         let size = size_before_node.wrapping_add(size_of::<Float64Constant>());
         let raw_buffer = Zone::allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
-        let bitfield = BitFieldOpcode::encode_opcode(Self::OPCODE_OF_FLOAT64_CONSTANT)
-            | BitFieldOpProperties::encode_op_properties(Float64Constant::PROPERTIES)
-            | BitFieldUsize16_16::encode_usize_16(input_count);
+        let bitfield = BitField::<Opcode, 0, 16, usize>::encode(Self::OPCODE_OF_FLOAT64_CONSTANT)
+            | BitField::<OpProperties, 32, 16, usize>::encode(Float64Constant::PROPERTIES)
+            | BitField::<usize, 16, 16, usize>::encode(input_count);
         let node =
             rt::new_at(node_buffer as *mut Float64Constant, Float64Constant::new(bitfield, rt::f64_to_usize(*args)));
         node

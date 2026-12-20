@@ -6,10 +6,10 @@
 
 use crate::builtin::__va_list_tag;
 use crate::imports::fwrite;
+use crate::lib::memory::{ConstructWithTargetArch, Delete};
 use crate::lib::x86_64_linux_gnu::bits::stdio2::vsnprintf;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
-use crate::src::snapshot::embedded::platform_embedded_file_writer_aix::Construct;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
     DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase,
 };
@@ -23,15 +23,24 @@ pub struct PlatformEmbeddedFileWriterZOS {
 }
 
 impl PlatformEmbeddedFileWriterZOS {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterZOSVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         PlatformEmbeddedFileWriterBase::destroy(this as *mut PlatformEmbeddedFileWriterBase);
     }
+}
 
+rt::forward!(PlatformEmbeddedFileWriterZOS as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl PlatformEmbeddedFileWriterZOS {
     #[inline]
     pub unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
         *(this as *mut PlatformEmbeddedFileWriterBase) = PlatformEmbeddedFileWriterBase::new();
-        (*this).base.vptr = &raw const PLATFORM_EMBEDDED_FILE_WRITER_ZOS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_ZOS_VTABLE);
         (*this).target_arch = target_arch;
         (*this).target_os = target_os;
     }
@@ -100,7 +109,7 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_ZOS_VTABLE: rt::Const<(rt::VTable<Platf
             declare_external_filename: PlatformEmbeddedFileWriterZOS::declare_external_filename,
             file_epilogue: PlatformEmbeddedFileWriterZOS::file_epilogue,
             indented_data_directive: |p0, p1| unsafe {
-                PlatformEmbeddedFileWriterZOS::indented_data_directive(p0, DataDirective::data_directive(p1))
+                PlatformEmbeddedFileWriterZOS::indented_data_directive(p0, DataDirective::from_raw(p1))
             },
             byte_chunk_data_directive: |p0| unsafe {
                 PlatformEmbeddedFileWriterZOS::byte_chunk_data_directive(p0) as u32
@@ -118,12 +127,7 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_ZOS_VTABLE: rt::Const<(rt::VTable<Platf
         },
     },));
 
-impl Construct for PlatformEmbeddedFileWriterZOS {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
-        PlatformEmbeddedFileWriterZOS::construct(this, target_arch, target_os)
-    }
-}
+rt::forward!(PlatformEmbeddedFileWriterZOS as ConstructWithTargetArch: construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) = Self::construct);
 
 /// https://www.ibm.com/docs/en/zos/2.1.0?topic=conventions-continuation-lines
 /// for length of HLASM statements and continuation.
@@ -138,7 +142,7 @@ pub unsafe fn hlasm_print_line(fp: *mut IOFILE, fmt: *const i8, va_: rt::Varargs
     let mut offset: i32 = 0;
     let mut ap = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut ap as *mut rt::VaList, va_);
-    let mut ret_ = vsnprintf(buffer as *mut i8, size_of::<[i8; 4096]>(), fmt, &raw mut ap as *mut __va_list_tag);
+    let mut ret_ = vsnprintf(buffer as *mut i8, rt::len(buffer), fmt, &raw mut ap as *mut __va_list_tag);
     if *(HLASM_PRINT_LINE_INDENT.p() as *mut i8) == 0 {
         rt::memset_inline(
             HLASM_PRINT_LINE_INDENT.p() as *mut rt::c_void,
@@ -146,7 +150,7 @@ pub unsafe fn hlasm_print_line(fp: *mut IOFILE, fmt: *const i8, va_: rt::Varargs
             size_of::<[i8; ASM_CONT_INDENT_LEN as usize]>(),
         );
     }
-    if ret_ > ASM_MAX_LINE_LEN && (*buffer)[71] as u8 != b'\n' {
+    if ret_ > ASM_MAX_LINE_LEN && (*buffer)[ASM_MAX_LINE_LEN as usize] as u8 != b'\n' {
         offset = offset.wrapping_add(fwrite(
             (buffer as *mut i8).offset(offset as isize) as *const rt::c_void,
             1,

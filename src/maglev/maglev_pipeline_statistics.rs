@@ -4,9 +4,8 @@
 //
 // From src/maglev/maglev-pipeline-statistics.cc, src/maglev/maglev-pipeline-statistics.h
 
-use crate::lib::memory::{UniquePtrI8Array, allocator, shared_ptr};
-use crate::lib::string::basic_string;
-use crate::src::api::api::Destroy;
+use crate::lib::memory::{Destroy, allocator, shared_ptr};
+use crate::lib::string::string;
 use crate::src::compiler::pipeline_statistics::PipelineStatisticsBase;
 use crate::src::compiler::zone_stats::ZoneStats;
 use crate::src::diagnostics::compilation_statistics::{BasicStats, CompilationStatistics};
@@ -38,22 +37,18 @@ impl MaglevPipelineStatistics {
             <shared_ptr<CompilationStatistics>>::new_copy(compilation_stats),
             CodeKind::MAGLEV,
         );
-        {
-            rt::temp!(t, UniquePtrI8Array);
-            rt::temp!(t_2, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(
-                t_2.p(),
-                (*{
-                    *t.p() = SharedFunctionInfo::debug_name_c_str(
-                        JSFunction::shared(MaglevCompilationInfo::toplevel_function(info).arrow().arrow()).arrow(),
-                    );
-                    t.live()
-                })
+        PipelineStatisticsBase::set_function_name(
+            this as *mut PipelineStatisticsBase,
+            &mut rt::scoped(string::with_s(
+                rt::scoped(SharedFunctionInfo::debug_name_c_str(
+                    JSFunction::shared(MaglevCompilationInfo::toplevel_function(info).arrow().arrow()).arrow(),
+                ))
+                .0
                 .get(),
                 rt::zeroed!(allocator<i8>),
-            );
-            PipelineStatisticsBase::set_function_name(this as *mut PipelineStatisticsBase, t_2.live());
-        }
+            ))
+            .0,
+        );
     }
 
     pub unsafe fn destroy(this: *mut Self) {
@@ -64,10 +59,7 @@ impl MaglevPipelineStatistics {
     }
 }
 
-impl Destroy for MaglevPipelineStatistics {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MaglevPipelineStatistics::destroy(this) }
-}
+rt::forward!(MaglevPipelineStatistics as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 impl MaglevPipelineStatistics {
     pub unsafe fn begin_phase_kind(this: *mut Self, name: *const i8) {
@@ -78,8 +70,8 @@ impl MaglevPipelineStatistics {
     }
 
     pub unsafe fn end_phase_kind(this: *mut Self) {
-        rt::object!(diff = BasicStats::construct());
-        PipelineStatisticsBase::end_phase_kind(this as *mut PipelineStatisticsBase, diff);
+        rt::scoped!(BasicStats, diff = BasicStats::new());
+        PipelineStatisticsBase::end_phase_kind(this as *mut PipelineStatisticsBase, &raw mut diff);
     }
 
     pub unsafe fn begin_phase(this: *mut Self, name: *const i8) {
@@ -87,7 +79,7 @@ impl MaglevPipelineStatistics {
     }
 
     pub unsafe fn end_phase(this: *mut Self) {
-        rt::object!(diff = BasicStats::construct());
-        PipelineStatisticsBase::end_phase(this as *mut PipelineStatisticsBase, diff);
+        rt::scoped!(BasicStats, diff = BasicStats::new());
+        PipelineStatisticsBase::end_phase(this as *mut PipelineStatisticsBase, &raw mut diff);
     }
 }

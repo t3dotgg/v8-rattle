@@ -6,9 +6,6 @@
 // From src/debug/debug-interface.cc, src/debug/debug-interface.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::commands::minimize_command;
-use crate::experimental::redline::fast::scope::New;
 use crate::include::{v8_isolate, v8_primitive};
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_container::Array;
@@ -22,8 +19,7 @@ use crate::include::v8_inspector::V8Inspector;
 use crate::include::v8_internal::Internals;
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
-use crate::include::v8_locker::Construct;
-use crate::include::v8_maybe::{Maybe, MaybeU8, just, just_move, just_move_vector, nothing_i32};
+use crate::include::v8_maybe::{Destroy, Maybe, New, just, just_5, just_copy};
 use crate::include::v8_message::{Message, ScriptOrigin, ScriptOriginOptions};
 use crate::include::v8_object::Object;
 use crate::include::v8_platform::Platform;
@@ -33,38 +29,30 @@ use crate::include::v8_script::{CompilationDetails, NoCacheReason, ScriptCompile
 use crate::include::v8_value::Value;
 use crate::lib::algorithm::{__unwrap_iter_impl, sort_with_comp};
 use crate::lib::array::array;
-use crate::lib::functional::{function_108, function_3};
+use crate::lib::functional::{function_3, function_41};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::map::MapI32UnorderedSet;
-use crate::lib::memory::{
-    UniquePtrDebugPropertyIterator, UniquePtrDisableBreak, UniquePtrPostponeInterruptsScope, UniquePtrPropertyIterator,
-    UniquePtrScopeIterator, make_unique, shared_ptr,
-};
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseScriptOrigin, optional, optional_2};
+use crate::lib::memory::{ConstructWithIsolate_2, Delete, allocator, default_delete, make_unique, shared_ptr, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalScriptOrigin, optional};
 use crate::lib::span::span;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
+use crate::lib::type_traits::{CallWithMode, CallWithSeed};
 use crate::lib::utility::{make_pair, pair};
-use crate::lib::vector::{
-    VectorBreakLocationAllocator, VectorBreakLocationAllocator_2, VectorCoverageBlock, VectorCoverageFunction,
-    VectorCoverageScript, VectorDebugSymbolsAllocator, VectorI32Allocator, VectorScriptGlobalAllocator,
-    VectorStringGlobalAllocator, VectorWasmFunction, VectorWasmType,
-};
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
+use crate::lib::vector::{VectorScriptGlobal, VectorStringGlobal, vector};
 use crate::src::api::api::{
-    CallDepthScope, EnterV8BasicScope, EnterV8NoScriptNoExceptionScope, LINE_OFFSET_NOT_FOUND,
-    PrepareForDebugInterfaceExecutionScope, Utils, to_api_handle,
+    CallDepthScope, EnterV8BasicScope, EnterV8NoScriptNoExceptionScope, PrepareForDebugInterfaceExecutionScope, Utils,
+    to_api_handle,
 };
-use crate::src::base::enum_set::EnumSet;
+use crate::src::base::enum_set::BreakReasons;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::codegen::compiler::Compiler;
 use crate::src::codegen::script_details::ScriptDetails;
-use crate::src::common::assert_scope::PerThreadAssertScope;
+use crate::src::common::assert_scope::DisallowGarbageCollectionInRelease;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, ADAPT, AllocationType, IsStaticFlag, LanguageMode, MinimumCapacity, NativesFlag, REPLMode,
     ShouldThrow, TAGGED_SIZE, VariableMode, is_private_accessor_variable_mode_plain,
@@ -72,25 +60,26 @@ use crate::src::common::globals::{
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::base::logging::cmp_eq_impl_builtin;
+use crate::src::copies::include::v8_maybe::nothing_i32;
 use crate::src::copies::lib::functional::function;
 use crate::src::date::date::{ToDateStringMode, to_date_string};
-use crate::src::debug::{debug, debug_coverage, debug_wasm_objects};
+use crate::src::debug::{debug, debug_coverage, debug_wasm_objects, interface_types};
 use crate::src::debug::debug::{BreakLocation, BreakPointKind, Debug, DisableBreak, ExceptionBreakType, IgnoreBreakMode};
 use crate::src::debug::debug_coverage::{CoverageBlock, CoverageFunction, CoverageScript};
 use crate::src::debug::debug_evaluate::DebugEvaluate;
 use crate::src::debug::debug_property_iterator::DebugPropertyIterator;
 use crate::src::debug::debug_stack_trace_iterator::DebugStackTraceIterator;
 use crate::src::debug::debug_wasm_objects::get_wasm_function_debug_name;
-use crate::src::debug::interface_types::{BreakLocationType, ConsoleCallArguments, ConsoleDelegate, CoverageMode, Location};
+use crate::src::debug::interface_types::{
+    BreakLocationType, ConsoleCallArguments, ConsoleDelegate, CoverageMode, DebugAsyncActionType, Location,
+};
 use crate::src::execution::interrupts_scope;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleFixedArraySmi, Handle, HandleScope, direct_handle_tagged, handle,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
@@ -130,11 +119,9 @@ use crate::src::objects::script::{OffsetFlag, ScriptCompilationState, ScriptIter
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoScriptIterator};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::InternalizedString;
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedObject, TaggedSmiUnionFixedArray, TaggedSmiUnionUndefined, TaggedStringUnion,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt};
+use crate::src::objects::union::{JSAny, Union};
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::snapshot::code_serializer::AlignedCachedData;
@@ -144,8 +131,14 @@ use crate::src::wasm::{wasm_disassembler, wasm_objects};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_disassembler::disassemble_wasm_module;
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
-use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmDebugSymbols, WasmDebugSymbolsType, get_containing_wasm_function};
+use crate::src::wasm::wasm_module::{
+    ModuleWireBytes, WasmDebugSymbols, WasmDebugSymbolsType, WasmFunction, get_containing_wasm_function,
+};
 use crate::src::wasm::wasm_objects::{WasmExportedFunctionData, WasmTrustedInstanceData};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::api::api::LINE_OFFSET_NOT_FOUND;
+#[cfg(feature = "libv8.so")]
+use crate::imports::LINE_OFFSET_NOT_FOUND;
 
 pub type PrivateMemberFilter = i32;
 pub mod private_member_filter {
@@ -166,8 +159,8 @@ pub enum ExceptionBreakState {
 impl ExceptionBreakState {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn exception_break_state(number: u32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::BreakOnAnyException as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -201,7 +194,6 @@ pub enum BreakReason {
     Agent,
 }
 
-/// *
 /// An internal representation of the source for a given
 /// `v8::debug::Script`, which can be a `v8::String`, in
 /// which case it represents JavaScript source, or it can
@@ -213,7 +205,6 @@ pub struct ScriptSource {
     pub _empty: u8,
 }
 
-/// *
 /// Native wrapper around v8::internal::Script object.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -236,7 +227,17 @@ pub struct DisassemblyCollector {
 
 impl DisassemblyCollector {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const DISASSEMBLY_COLLECTOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(DISASSEMBLY_COLLECTOR_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn reserve_line_count(this: *mut Self, count: usize) {
+        ((**(this as *const *const DisassemblyCollectorVtable)).reserve_line_count)(this, count)
+    }
+
+    #[inline(always)]
+    pub unsafe fn add_line(this: *mut Self, src: *const i8, length: usize, bytecode_offset: u32) {
+        ((**(this as *const *const DisassemblyCollectorVtable)).add_line)(this, src, length, bytecode_offset)
+    }
 }
 
 #[repr(C)]
@@ -281,8 +282,8 @@ pub enum DebugSymbolsType {
 impl ExceptionType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn exception_type(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::PromiseRejection as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -304,7 +305,7 @@ pub struct DebugDelegate {
 
 impl DebugDelegate {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const DEBUG_DELEGATE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(DEBUG_DELEGATE_VTABLE) } }
 }
 
 #[repr(i32)]
@@ -319,8 +320,32 @@ impl DebugDelegate {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
+    #[inline(always)]
+    pub unsafe fn dyn_script_compiled(this: *mut Self, script: Local<Script>, has_compile_error: bool) {
+        ((**(this as *const *const DebugDelegateVtable)).script_compiled)(
+            this,
+            rt::same_bytes(script),
+            has_compile_error,
+        )
+    }
+
     #[inline]
     pub unsafe fn script_compiled(this: *mut Self, script: Local<Script>, has_compile_error: bool) {}
+
+    #[inline(always)]
+    pub unsafe fn dyn_break_program_requested(
+        this: *mut Self,
+        paused_context: Local<Context>,
+        inspector_break_points_hit: *const vector<i32, allocator<i32>>,
+        break_reasons: BreakReasons,
+    ) {
+        ((**(this as *const *const DebugDelegateVtable)).break_program_requested)(
+            this,
+            rt::same_bytes(paused_context),
+            inspector_break_points_hit,
+            rt::same_bytes(break_reasons),
+        )
+    }
 
     /// |inspector_break_points_hit| contains id of breakpoints installed with
     /// debug::Script::set_breakpoint API.
@@ -328,8 +353,8 @@ impl DebugDelegate {
     pub unsafe fn break_program_requested(
         this: *mut Self,
         paused_context: Local<Context>,
-        inspector_break_points_hit: *const VectorI32Allocator,
-        break_reasons: EnumSet<BreakReason>,
+        inspector_break_points_hit: *const vector<i32, allocator<i32>>,
+        break_reasons: BreakReasons,
     ) {
     }
 }
@@ -337,8 +362,8 @@ impl DebugDelegate {
 impl ActionAfterInstrumentation {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn action_after_instrumentation(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Pause as i32 || number > Self::Continue as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -346,6 +371,21 @@ impl ActionAfterInstrumentation {
 }
 
 impl DebugDelegate {
+    #[inline(always)]
+    pub unsafe fn dyn_break_on_instrumentation(
+        this: *mut Self,
+        paused_context: Local<Context>,
+        instrumentation_id: i32,
+    ) -> ActionAfterInstrumentation {
+        ActionAfterInstrumentation::from_raw(
+            ((**(this as *const *const DebugDelegateVtable)).break_on_instrumentation)(
+                this,
+                rt::same_bytes(paused_context),
+                instrumentation_id,
+            ),
+        )
+    }
+
     #[inline]
     pub unsafe fn break_on_instrumentation(
         this: *mut Self,
@@ -353,6 +393,25 @@ impl DebugDelegate {
         instrumentation_id: i32,
     ) -> ActionAfterInstrumentation {
         ActionAfterInstrumentation::PauseIfBreakpointsHit
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_exception_thrown(
+        this: *mut Self,
+        paused_context: Local<Context>,
+        exception: Local<Value>,
+        promise: Local<Value>,
+        is_uncaught: bool,
+        exception_type: ExceptionType,
+    ) {
+        ((**(this as *const *const DebugDelegateVtable)).exception_thrown)(
+            this,
+            rt::same_bytes(paused_context),
+            rt::same_bytes(exception),
+            rt::same_bytes(promise),
+            is_uncaught,
+            exception_type as u32,
+        )
     }
 
     #[inline]
@@ -366,6 +425,21 @@ impl DebugDelegate {
     ) {
     }
 
+    #[inline(always)]
+    pub unsafe fn dyn_is_function_blackboxed(
+        this: *mut Self,
+        script: Local<Script>,
+        start: *const Location,
+        end: *const Location,
+    ) -> bool {
+        ((**(this as *const *const DebugDelegateVtable)).is_function_blackboxed)(
+            this,
+            rt::same_bytes(script),
+            start,
+            end,
+        )
+    }
+
     #[inline]
     pub unsafe fn is_function_blackboxed(
         this: *mut Self,
@@ -376,8 +450,28 @@ impl DebugDelegate {
         false
     }
 
+    #[inline(always)]
+    pub unsafe fn dyn_should_be_skipped(this: *mut Self, script: Local<Script>, line: i32, column: i32) -> bool {
+        ((**(this as *const *const DebugDelegateVtable)).should_be_skipped)(this, rt::same_bytes(script), line, column)
+    }
+
     #[inline]
     pub unsafe fn should_be_skipped(this: *mut Self, script: Local<Script>, line: i32, column: i32) -> bool { false }
+
+    #[inline(always)]
+    pub unsafe fn dyn_should_enter_function(
+        this: *mut Self,
+        script: Local<Script>,
+        start: *const Location,
+        end: *const Location,
+    ) -> bool {
+        ((**(this as *const *const DebugDelegateVtable)).should_enter_function)(
+            this,
+            rt::same_bytes(script),
+            start,
+            end,
+        )
+    }
 
     /// Only called during a StepOver prepared with {enter_functions}. Returns
     /// whether the step should enter the function spanning [start, end).
@@ -389,6 +483,23 @@ impl DebugDelegate {
         end: *const Location,
     ) -> bool {
         false
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_breakpoint_condition_evaluated(
+        this: *mut Self,
+        context: Local<Context>,
+        breakpoint_id: i32,
+        exception_thrown: bool,
+        exception: Local<Value>,
+    ) {
+        ((**(this as *const *const DebugDelegateVtable)).breakpoint_condition_evaluated)(
+            this,
+            rt::same_bytes(context),
+            breakpoint_id,
+            exception_thrown,
+            rt::same_bytes(exception),
+        )
     }
 
     /// Called every time a breakpoint condition is evaluated. This method is
@@ -410,7 +521,7 @@ pub struct DebugDelegateVtable {
     pub destroy: unsafe fn(*mut DebugDelegate),
     pub delete: unsafe fn(*mut DebugDelegate),
     pub script_compiled: unsafe fn(*mut DebugDelegate, usize, bool),
-    pub break_program_requested: unsafe fn(*mut DebugDelegate, usize, *const VectorI32Allocator, u32),
+    pub break_program_requested: unsafe fn(*mut DebugDelegate, usize, *const vector<i32, allocator<i32>>, u32),
     pub break_on_instrumentation: unsafe fn(*mut DebugDelegate, usize, i32) -> i32,
     pub exception_thrown: unsafe fn(*mut DebugDelegate, usize, usize, usize, bool, u32),
     pub is_function_blackboxed: unsafe fn(*mut DebugDelegate, usize, *const Location, *const Location) -> bool,
@@ -442,7 +553,7 @@ pub static DEBUG_DELEGATE_VTABLE: rt::Const<(rt::VTable<DebugDelegateVtable>,)> 
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 p4,
-                ExceptionType::exception_type(p5),
+                ExceptionType::from_raw(p5),
             )
         },
         is_function_blackboxed: |p0, p1, p2, p3| unsafe {
@@ -466,10 +577,27 @@ pub struct AsyncEventDelegate {
 
 impl AsyncEventDelegate {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const ASYNC_EVENT_DELEGATE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(ASYNC_EVENT_DELEGATE_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn async_event_occurred(
+        this: *mut Self,
+        type_: DebugAsyncActionType,
+        id: i32,
+        is_blackboxed: bool,
+        skip_frame_count: i32,
+    ) {
+        ((**(this as *const *const AsyncEventDelegateVtable)).async_event_occurred)(
+            this,
+            type_ as u32,
+            id,
+            is_blackboxed,
+            skip_frame_count,
+        )
+    }
 }
 
 #[repr(C)]
@@ -500,7 +628,6 @@ pub enum Builtin {
     StringToLowerCase,
 }
 
-/// *
 /// Native wrapper around v8::internal::JSGeneratorObject object.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -552,9 +679,9 @@ pub struct CoverageFunctionData {
 impl CoverageFunctionData {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).function = (*p1).function;
-        <shared_ptr<debug_coverage::Coverage>>::assign_move(&raw mut (*this).coverage, &raw mut (*p1).coverage);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).function = (*other).function;
+        <shared_ptr<debug_coverage::Coverage>>::assign_move(&raw mut (*this).coverage, &raw mut (*other).coverage);
         this
     }
 
@@ -650,7 +777,10 @@ pub enum ScopeIteratorVariableInfo {
 
 impl ScopeIterator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const SCOPE_ITERATOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SCOPE_ITERATOR_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ScopeIteratorVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -659,8 +789,8 @@ impl ScopeIterator {
 impl ScopeIteratorScopeType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn scope_type(number: u32) -> Self {
-        if !matches!(number, 0..=9) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::ScopeTypeWasmExpressionStack as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -670,11 +800,70 @@ impl ScopeIteratorScopeType {
 impl ScopeIteratorVariableInfo {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn variable_info(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Empty as i32 || number > Self::Available as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl ScopeIterator {
+    #[inline(always)]
+    pub unsafe fn done(this: *mut Self) -> bool { ((**(this as *const *const ScopeIteratorVtable)).done)(this) }
+
+    #[inline(always)]
+    pub unsafe fn advance(this: *mut Self) { ((**(this as *const *const ScopeIteratorVtable)).advance)(this) }
+
+    #[inline(always)]
+    pub unsafe fn get_type(this: *mut Self) -> ScopeIteratorScopeType {
+        ScopeIteratorScopeType::from_raw(((**(this as *const *const ScopeIteratorVtable)).get_type)(this))
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_object(this: *mut Self) -> Local<Object> {
+        ((**(this as *const *const ScopeIteratorVtable)).get_object)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_function_debug_name(this: *mut Self) -> Local<Value> {
+        ((**(this as *const *const ScopeIteratorVtable)).get_function_debug_name)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_script_id(this: *mut Self) -> i32 {
+        ((**(this as *const *const ScopeIteratorVtable)).get_script_id)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn has_location_info(this: *mut Self) -> bool {
+        ((**(this as *const *const ScopeIteratorVtable)).has_location_info)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_start_location(this: *mut Self) -> Location {
+        ((**(this as *const *const ScopeIteratorVtable)).get_start_location)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_end_location(this: *mut Self) -> Location {
+        ((**(this as *const *const ScopeIteratorVtable)).get_end_location)(this)
+    }
+
+    /// Whether the scope declares any variables and whether their values are
+    /// available.
+    #[inline(always)]
+    pub unsafe fn get_variable_info(this: *mut Self) -> ScopeIteratorVariableInfo {
+        ScopeIteratorVariableInfo::from_raw(((**(this as *const *const ScopeIteratorVtable)).get_variable_info)(this))
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_variable_value(this: *mut Self, name: Local<String>, value: Local<Value>) -> bool {
+        ((**(this as *const *const ScopeIteratorVtable)).set_variable_value)(
+            this,
+            rt::same_bytes(name),
+            rt::same_bytes(value),
+        )
     }
 }
 
@@ -719,6 +908,8 @@ pub static SCOPE_ITERATOR_VTABLE: rt::Const<(rt::VTable<ScopeIteratorVtable>,)> 
     },
 },));
 
+rt::forward!(ScopeIterator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackTraceIterator {
@@ -727,7 +918,10 @@ pub struct StackTraceIterator {
 
 impl StackTraceIterator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const STACK_TRACE_ITERATOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(STACK_TRACE_ITERATOR_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const StackTraceIteratorVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -748,7 +942,8 @@ pub struct StackTraceIteratorVtable {
     pub get_source_location: unsafe fn(*const StackTraceIterator) -> Location,
     pub get_function_location: unsafe fn(*const StackTraceIterator) -> Location,
     pub get_function: unsafe fn(*const StackTraceIterator) -> Local<Function>,
-    pub get_scope_iterator: unsafe fn(*const StackTraceIterator) -> UniquePtrScopeIterator,
+    pub get_scope_iterator:
+        unsafe fn(*const StackTraceIterator) -> unique_ptr<ScopeIterator, default_delete<ScopeIterator>>,
     pub can_be_restarted: unsafe fn(*const StackTraceIterator) -> bool,
     pub evaluate: unsafe fn(*mut StackTraceIterator, usize, bool, i32) -> MaybeLocal<Value>,
 }
@@ -779,6 +974,8 @@ pub static STACK_TRACE_ITERATOR_VTABLE: rt::Const<(rt::VTable<StackTraceIterator
         },
     },));
 
+rt::forward!(StackTraceIterator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum NativeAccessorType {
@@ -799,7 +996,10 @@ pub enum EvaluateGlobalMode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PostponeInterruptsScope {
-    pub scope: UniquePtrPostponeInterruptsScope,
+    pub scope: unique_ptr<
+        interrupts_scope::PostponeInterruptsScope,
+        default_delete<interrupts_scope::PostponeInterruptsScope>,
+    >,
 }
 
 impl rt::Destroy for PostponeInterruptsScope {
@@ -821,7 +1021,7 @@ impl rt::Destroy for DisallowGarbageCollectionScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisableBreakScope {
-    pub scope: UniquePtrDisableBreak,
+    pub scope: unique_ptr<DisableBreak, default_delete<DisableBreak>>,
 }
 
 impl rt::Destroy for DisableBreakScope {
@@ -833,7 +1033,7 @@ impl rt::Destroy for DisableBreakScope {
 #[derive(Clone, Copy)]
 pub struct SideEffectCheckScope {
     pub isolate: *mut Isolate,
-    pub disable_break_scope: UniquePtrDisableBreak,
+    pub disable_break_scope: unique_ptr<DisableBreak, default_delete<DisableBreak>>,
 }
 
 impl rt::Destroy for SideEffectCheckScope {
@@ -847,7 +1047,6 @@ pub struct EphemeronTable {
     pub _empty: u8,
 }
 
-/// *
 /// Pairs of accessors.
 ///
 /// In the case of private accessors, getters and setters are either null or
@@ -912,10 +1111,7 @@ impl PropertyDescriptor {
     }
 }
 
-impl New for PropertyDescriptor {
-    #[inline(always)]
-    unsafe fn new() -> Self { PropertyDescriptor::new() }
-}
+rt::forward!(PropertyDescriptor as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -925,7 +1121,10 @@ pub struct PropertyIterator {
 
 impl PropertyIterator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const PROPERTY_ITERATOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PROPERTY_ITERATOR_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PropertyIteratorVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -970,6 +1169,8 @@ pub static PROPERTY_ITERATOR_VTABLE: rt::Const<(rt::VTable<PropertyIteratorVtabl
     },
 },));
 
+rt::forward!(PropertyIterator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmValueObject {
@@ -986,7 +1187,7 @@ pub unsafe fn set_context_id(context: Local<Context>, id: i32) {
     );
     contexts::Context::set_debug_context_id(
         v8_context.arrow().arrow().arrow() as *mut contexts::Context,
-        TaggedSmiUnionUndefined::from_tagged_smi(Smi::from_int(id)),
+        TaggedUnion::<Union<Smi, Undefined>, TaggedObject>::from_tagged_smi(Smi::from_int(id)),
     );
 }
 
@@ -1125,10 +1326,7 @@ pub unsafe fn get_date_description(date: Local<Date>) -> Local<String> {
     Utils::to_local::<string::String, String>(
         Factory::new_string_from_utf8(
             Isolate::factory(i_isolate),
-            basic_string_view::<i8, CharTraitsI8>::with_s(
-                <SmallVector<i8, 128>>::data(buffer),
-                <SmallVector<i8, 128>>::size(buffer),
-            ),
+            string_view::with_s(<SmallVector<i8, 128>>::data_mut(buffer), <SmallVector<i8, 128>>::size(buffer)),
             AllocationType::Young,
         )
         .to_handle_checked(),
@@ -1205,7 +1403,6 @@ pub unsafe fn clear_break_on_next_function_call(isolate: *mut v8_isolate::Isolat
     Debug::clear_break_on_next_function_call(Isolate::debug(i_isolate));
 }
 
-/// *
 /// Returns array of internal properties specific to the value type. Result has
 /// the following format: [<name>, <value>,...,<name>, <value>]. Result array
 /// will be allocated in the current context.
@@ -1225,7 +1422,7 @@ pub unsafe fn for_each_context_local(
     context: DirectHandle<contexts::Context>,
     var_mode_filter: *const function,
     flag_filter: *const function_3<u8>,
-    context_local_it: *const function_108,
+    context_local_it: *const function_41,
 ) {
     let scope_info =
         DirectHandle::<ScopeInfo>::with_object(contexts::Context::scope_info(context.arrow().arrow().arrow()), isolate);
@@ -1259,7 +1456,7 @@ pub unsafe fn for_each_context_local(
                 contexts::Context::get_no_cell(context.arrow().arrow().arrow(), context_index),
                 isolate,
             );
-            function_108::call_variable_mode(context_local_it, mode, name, slot_value);
+            function_41::call(context_local_it, mode, name, slot_value);
         }
         LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::inc(&raw mut begin);
     }
@@ -1308,8 +1505,8 @@ pub unsafe fn get_private_members(
     // Estimate number of private fields and private instance methods/accessors.
     let mut private_entries_count: i32 = 0;
     let count_private_entry = GetPrivateMembersClosure_3 { private_entries_count: &raw mut private_entries_count };
-    let keys_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-        keys.arrow().arrow().arrow() as *const FixedArrayBase,
+    let keys_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+        keys.arrow().arrow().arrow() as *const FixedArrayBase
     ));
     for i in 0..keys_len {
         // Exclude the private brand symbols.
@@ -1327,7 +1524,7 @@ pub unsafe fn get_private_members(
                 let mut value = DirectHandle::<objects::Object>::new();
                 if !objects::Object::get_property_isolate(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                     DirectHandle::<name::Name>::from_direct_handle_symbol(key),
                 )
                 .to_direct_handle(&raw mut value)
@@ -1343,7 +1540,7 @@ pub unsafe fn get_private_members(
                 {
                     rt::temp!(t, function);
                     rt::temp!(t_2, function_3<u8>);
-                    rt::temp!(t_3, function_108);
+                    rt::temp!(t_3, function_41);
                     function::construct(t.p(), var_mode_filter);
                     for_each_context_local(
                         isolate,
@@ -1354,7 +1551,7 @@ pub unsafe fn get_private_members(
                             t_2.live()
                         },
                         {
-                            function_108::construct::<GetPrivateMembersClosure_3>(t_3.p(), count_private_entry);
+                            function_41::construct::<GetPrivateMembersClosure_3>(t_3.p(), count_private_entry);
                             t_3.live()
                         },
                     );
@@ -1387,7 +1584,7 @@ pub unsafe fn get_private_members(
                 {
                     rt::temp!(t, function);
                     rt::temp!(t_2, function_3<u8>);
-                    rt::temp!(t_3, function_108);
+                    rt::temp!(t_3, function_41);
                     function::construct(t.p(), var_mode_filter);
                     for_each_context_local(
                         isolate,
@@ -1398,7 +1595,7 @@ pub unsafe fn get_private_members(
                             t_2.live()
                         },
                         {
-                            function_108::construct::<GetPrivateMembersClosure_3>(t_3.p(), count_private_entry);
+                            function_41::construct::<GetPrivateMembersClosure_3>(t_3.p(), count_private_entry);
                             t_3.live()
                         },
                     );
@@ -1420,7 +1617,7 @@ pub unsafe fn get_private_members(
         {
             rt::temp!(t, function);
             rt::temp!(t_2, function_3<u8>);
-            rt::temp!(t_3, function_108);
+            rt::temp!(t_3, function_41);
             function::construct(t.p(), var_mode_filter);
             for_each_context_local(
                 isolate,
@@ -1431,7 +1628,7 @@ pub unsafe fn get_private_members(
                     t_2.live()
                 },
                 {
-                    function_108::construct::<GetPrivateMembersClosure_4>(t_3.p(), add_private_entry);
+                    function_41::construct::<GetPrivateMembersClosure_4>(t_3.p(), add_private_entry);
                     t_3.live()
                 },
             );
@@ -1453,7 +1650,7 @@ pub unsafe fn get_private_members(
         let mut value = DirectHandle::<objects::Object>::new();
         if !objects::Object::get_property_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             DirectHandle::<name::Name>::from_direct_handle_symbol(key),
         )
         .to_direct_handle(&raw mut value)
@@ -1471,7 +1668,7 @@ pub unsafe fn get_private_members(
                 {
                     rt::temp!(t, function);
                     rt::temp!(t_2, function_3<u8>);
-                    rt::temp!(t_3, function_108);
+                    rt::temp!(t_3, function_41);
                     function::construct(t.p(), var_mode_filter);
                     for_each_context_local(
                         isolate,
@@ -1482,7 +1679,7 @@ pub unsafe fn get_private_members(
                             t_2.live()
                         },
                         {
-                            function_108::construct::<GetPrivateMembersClosure_4>(t_3.p(), add_private_entry);
+                            function_41::construct::<GetPrivateMembersClosure_4>(t_3.p(), add_private_entry);
                             t_3.live()
                         },
                     );
@@ -1491,9 +1688,14 @@ pub unsafe fn get_private_members(
         } else if include_fields {
             // Private fields
             let name = DirectHandle::<string::String>::with_object(
-                cast::<TaggedStringUnion, Tagged<string::String>, string::String, Union<string::String, Undefined>>(
-                    Symbol::description(cast::<Tagged<Symbol>, Tagged<Symbol>, Symbol, Symbol>(key.deref()).arrow()),
-                ),
+                cast::<
+                    TaggedUnion<Union<string::String, Undefined>>,
+                    Tagged<string::String>,
+                    string::String,
+                    Union<string::String, Undefined>,
+                >(Symbol::description(
+                    cast::<Tagged<Symbol>, Tagged<Symbol>, Symbol, Symbol>(key.deref()).arrow(),
+                )),
                 isolate,
             );
             LocalVector::<Value>::push_back(names_out, Local::<Value>::from_local(Utils::to_local_string(name)));
@@ -1563,50 +1765,11 @@ impl GetPrivateMembersClosure_4 {
     }
 }
 
-impl minimize_command::Call<IsStaticFlag, bool, 0, (), 0> for GetPrivateMembersClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, flag: IsStaticFlag) -> bool { GetPrivateMembersClosure::call(this, flag) }
-}
+rt::forward!(GetPrivateMembersClosure as CallWithSeed<IsStaticFlag, bool, 0, 0>: call(this: *const Self, flag: IsStaticFlag) -> bool = Self::call);
+rt::forward!(GetPrivateMembersClosure_2 as CallWithSeed<IsStaticFlag, bool, 0, 0>: call(this: *const Self, flag: IsStaticFlag) -> bool = Self::call);
+rt::forward!(GetPrivateMembersClosure_3 as CallWithMode: call(this: *const Self, mode: VariableMode, p2: DirectHandle<string::String>, p3: DirectHandle<objects::Object>) = Self::call);
+rt::forward!(GetPrivateMembersClosure_4 as CallWithMode: call(this: *const Self, mode: VariableMode, name: DirectHandle<string::String>, value: DirectHandle<objects::Object>) = Self::call);
 
-impl minimize_command::Call<IsStaticFlag, bool, 0, (), 0> for GetPrivateMembersClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, flag: IsStaticFlag) -> bool { GetPrivateMembersClosure_2::call(this, flag) }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(
-        this: *const Self,
-        mode: VariableMode,
-        p2: DirectHandle<string::String>,
-        p3: DirectHandle<objects::Object>,
-    );
-}
-
-impl Call for GetPrivateMembersClosure_3 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        mode: VariableMode,
-        p2: DirectHandle<string::String>,
-        p3: DirectHandle<objects::Object>,
-    ) {
-        GetPrivateMembersClosure_3::call(this, mode, p2, p3)
-    }
-}
-
-impl Call for GetPrivateMembersClosure_4 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        mode: VariableMode,
-        name: DirectHandle<string::String>,
-        value: DirectHandle<objects::Object>,
-    ) {
-        GetPrivateMembersClosure_4::call(this, mode, name, value)
-    }
-}
-
-/// *
 /// Forwards to v8::Object::CreationContext, but with special handling for
 /// JSGlobalProxy objects.
 pub unsafe fn get_creation_context(value: Local<Object>) -> MaybeLocal<Context> {
@@ -1618,7 +1781,6 @@ pub unsafe fn get_creation_context(value: Local<Object>) -> MaybeLocal<Context> 
     Object::get_creation_context(Local::<Object>::arrow(&raw const value))
 }
 
-/// *
 /// Defines if VM will pause on exceptions or not.
 /// If BreakOnAnyExceptions is set then VM will pause on caught and uncaught
 /// exception, if BreakOnUncaughtException is set then VM will pause only on
@@ -1654,7 +1816,7 @@ pub unsafe fn prepare_step(v8_isolate: *mut v8_isolate::Isolate, action: StepAct
         Isolate::debug(isolate),
         matches!(action, StepAction::StepOver) && enter_functions,
     );
-    Debug::prepare_step(Isolate::debug(isolate), debug::StepAction::step_action(action as i8));
+    Debug::prepare_step(Isolate::debug(isolate), debug::StepAction::from_raw(action as i8));
 }
 
 pub unsafe fn prepare_restart_frame(v8_isolate: *mut v8_isolate::Isolate, call_frame_ordinal: i32) -> bool {
@@ -1680,7 +1842,7 @@ pub unsafe fn clear_stepping(v8_isolate: *mut v8_isolate::Isolate) {
     Debug::set_step_over_enters_functions(Isolate::debug(isolate), false);
 }
 
-pub unsafe fn break_right_now(v8_isolate: *mut v8_isolate::Isolate, break_reasons: EnumSet<BreakReason>) -> bool {
+pub unsafe fn break_right_now(v8_isolate: *mut v8_isolate::Isolate, break_reasons: BreakReasons) -> bool {
     let isolate = v8_isolate as *mut Isolate;
     let _api_scope = rt::scoped(EnterV8BasicScope::new(isolate));
     let delivered =
@@ -1739,7 +1901,7 @@ impl ScriptSource {
             (),
         >(source.deref_heap_object())
         {
-            return NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow(
+            return NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
                 &mut rt::scoped(
                     CppGCManaged::<NativeModule>::ptr::<{ TypeIdForManaged::<NativeModule>::VALUE as u32 }>(
                         cast::<
@@ -1778,7 +1940,7 @@ impl ScriptSource {
     }
 
     /// When the size is exceeded, returns `just` of an empty vector.
-    pub unsafe fn get_wasm_bytecode(ret: *mut Maybe<VectorWasmType>, this: *const Self, max_size: usize) {
+    pub unsafe fn get_wasm_bytecode(ret: *mut Maybe<vector<u8, allocator<u8>>>, this: *const Self, max_size: usize) {
         let source = Utils::open_direct_handle_script_source(this);
         if !is::<
             TaggedHeapObject,
@@ -1797,7 +1959,7 @@ impl ScriptSource {
             (),
         >(source.deref_heap_object())
         {
-            *ret = Maybe::<VectorWasmType>::new_3();
+            *ret = Maybe::<vector<u8, allocator<u8>>>::new_2();
             return;
         }
         rt::scoped!(
@@ -1809,16 +1971,19 @@ impl ScriptSource {
                 .arrow()
             )
         );
-        let wire_bytes = NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow(&raw mut ptr));
+        let wire_bytes = NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut ptr));
         if wire_bytes.size() > max_size {
-            just_move_vector::<u8>(ret, &mut rt::scoped(VectorWasmType::new()).0);
+            just_5::<vector<u8, allocator<u8>>>(ret, &mut rt::scoped(vector::<u8, allocator<u8>>::new()).0);
             return;
         }
-        {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_with_first_first_5::<*const u8>(t.p(), wire_bytes.begin(), wire_bytes.end());
-            just_move_vector::<u8>(ret, t.live());
-        }
+        just_5::<vector<u8, allocator<u8>>>(
+            ret,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::with_first_first_2::<*const u8>(
+                wire_bytes.begin(),
+                wire_bytes.end(),
+            ))
+            .0,
+        );
     }
 }
 
@@ -1866,9 +2031,12 @@ impl Script {
         script::Script::get_position_info_script(
             script,
             string::String::length(
-                cast::<TaggedStringUnion, Tagged<string::String>, string::String, Union<string::String, Undefined>>(
-                    script::Script::source(script.arrow().arrow().arrow()),
-                )
+                cast::<
+                    TaggedUnion<Union<string::String, Undefined>>,
+                    Tagged<string::String>,
+                    string::String,
+                    Union<string::String, Undefined>,
+                >(script::Script::source(script.arrow().arrow().arrow()))
                 .arrow(),
             ) as i32,
             &raw mut info,
@@ -1880,7 +2048,7 @@ impl Script {
     pub unsafe fn end_column(this: *const Self) -> i32 {
         let script = Utils::open_direct_handle_script_2(this);
         if matches!(script::Script::type_(script.arrow().arrow().arrow()), ScriptType::Wasm) {
-            return NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow(
+            return NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
                 &mut rt::scoped(script::Script::wasm_native_module(script.arrow().arrow().arrow())).0,
             ))
             .length();
@@ -1894,9 +2062,12 @@ impl Script {
         script::Script::get_position_info_script(
             script,
             string::String::length(
-                cast::<TaggedStringUnion, Tagged<string::String>, string::String, Union<string::String, Undefined>>(
-                    script::Script::source(script.arrow().arrow().arrow()),
-                )
+                cast::<
+                    TaggedUnion<Union<string::String, Undefined>>,
+                    Tagged<string::String>,
+                    string::String,
+                    Union<string::String, Undefined>,
+                >(script::Script::source(script.arrow().arrow().arrow()))
                 .arrow(),
             ) as i32,
             &raw mut info,
@@ -2034,7 +2205,7 @@ impl Script {
         start: *const Location,
         end: *const Location,
         restrict_to_function: bool,
-        locations: *mut VectorBreakLocationAllocator,
+        locations: *mut vector<interface_types::BreakLocation, allocator<interface_types::BreakLocation>>,
     ) -> bool {
         check!(!Location::is_empty(start), c"!start.IsEmpty()");
         let script = Utils::open_handle_script_2(this);
@@ -2067,7 +2238,7 @@ impl Script {
         if start_offset >= end_offset {
             return true;
         }
-        rt::scoped!(VectorBreakLocationAllocator_2, v8_locations = VectorBreakLocationAllocator_2::new());
+        rt::scoped!(vector<BreakLocation, allocator<BreakLocation>>, v8_locations = vector::<BreakLocation, allocator<BreakLocation>>::new());
         if !Debug::get_possible_breakpoints(
             Isolate::debug(isolate),
             script,
@@ -2085,16 +2256,23 @@ impl Script {
             (),
             __unwrap_iter_impl<__wrap_iter<*mut BreakLocation>>,
         >(
-            VectorBreakLocationAllocator_2::begin(&raw mut v8_locations),
-            VectorBreakLocationAllocator_2::end(&raw mut v8_locations),
+            vector::<BreakLocation, allocator<BreakLocation>>::begin_mut(&raw mut v8_locations),
+            vector::<BreakLocation, allocator<BreakLocation>>::end_mut(&raw mut v8_locations),
             Some(compare_break_location),
         );
         for v8_location in rt::each(
-            VectorBreakLocationAllocator_2::begin(&raw mut v8_locations).__i,
-            VectorBreakLocationAllocator_2::end(&raw mut v8_locations).__i,
+            vector::<BreakLocation, allocator<BreakLocation>>::begin_mut(&raw mut v8_locations).__i,
+            vector::<BreakLocation, allocator<BreakLocation>>::end_mut(&raw mut v8_locations).__i,
         ) {
             let location = Self::get_source_location(this, BreakLocation::position(v8_location));
-            VectorBreakLocationAllocator::emplace_back_22::<i32, i32, BreakLocationType, i32, i32, BreakLocationType>(
+            vector::<interface_types::BreakLocation, allocator<interface_types::BreakLocation>>::emplace_back_6::<
+                i32,
+                i32,
+                BreakLocationType,
+                i32,
+                i32,
+                BreakLocationType,
+            >(
                 locations,
                 Location::get_line_number(&raw const location),
                 Location::get_column_number(&raw const location),
@@ -2112,7 +2290,7 @@ impl Script {
         let script = Utils::open_direct_handle_script_2(this);
         if matches!(script::Script::type_(script.arrow().arrow().arrow()), ScriptType::Wasm) {
             return if Location::get_line_number(location) == 0 {
-                just_move::<i32>(Location::get_column_number(location))
+                just::<i32>(Location::get_column_number(location))
             } else {
                 nothing_i32()
             };
@@ -2131,30 +2309,31 @@ impl Script {
         }
         let isolate = Isolate::Current();
         script::Script::init_line_ends(isolate, script);
-        let line_ends = cast::<DirectHandleFixedArraySmi, DirectHandle<FixedArray>, FixedArray, Union<Smi, FixedArray>>(
-            direct_handle_tagged::<TaggedSmiUnionFixedArray, Union<Smi, FixedArray>>(
-                script::Script::line_ends(script.arrow().arrow().arrow()),
-                isolate,
-            ),
-        );
+        let line_ends =
+            cast::<DirectHandle<Union<Smi, FixedArray>>, DirectHandle<FixedArray>, FixedArray, Union<Smi, FixedArray>>(
+                direct_handle_tagged::<TaggedUnion<Union<Smi, FixedArray>, TaggedObject>, Union<Smi, FixedArray>>(
+                    script::Script::line_ends(script.arrow().arrow().arrow()),
+                    isolate,
+                ),
+            );
         if line < 0 {
             if matches!(mode, GetSourceOffsetMode::Clamp) {
-                return just_move::<i32>(0);
+                return just::<i32>(0);
             }
-            return Maybe::<i32>::new_i32();
+            return Maybe::<i32>::new();
         }
-        let lines_end_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let lines_end_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             line_ends.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         if line as u32 >= lines_end_len {
             if matches!(mode, GetSourceOffsetMode::Clamp) {
-                return just_move::<i32>(get_smi_value(line_ends, lines_end_len.wrapping_sub(1) as i32));
+                return just::<i32>(get_smi_value(line_ends, lines_end_len.wrapping_sub(1) as i32));
             }
-            return Maybe::<i32>::new_i32();
+            return Maybe::<i32>::new();
         }
         if column < 0 {
             if !matches!(mode, GetSourceOffsetMode::Clamp) {
-                return Maybe::<i32>::new_i32();
+                return Maybe::<i32>::new();
             }
             column = 0;
         }
@@ -2169,11 +2348,11 @@ impl Script {
             // as long as they are clearly within the range
             // of the script.
             if (line as u32) < lines_end_len - 1 || matches!(mode, GetSourceOffsetMode::Clamp) {
-                return just::<i32>(line_end_offset);
+                return just_copy::<i32>(line_end_offset);
             }
-            return Maybe::<i32>::new_i32();
+            return Maybe::<i32>::new();
         }
-        just::<i32>(offset)
+        just_copy::<i32>(offset)
     }
 
     pub unsafe fn get_source_location(this: *const Self, offset: i32) -> Location {
@@ -2275,7 +2454,7 @@ pub unsafe fn get_current_platform() -> *mut Platform { V8::get_current_platform
 pub unsafe fn force_garbage_collection(isolate: *mut v8_isolate::Isolate, embedder_stack_state: EmbedderStackState) {
     rt::object!(
         stack_scope = EmbedderStackStateScope::construct(
-            Isolate::heap(isolate as *mut Isolate),
+            Isolate::heap_mut(isolate as *mut Isolate),
             EmbedderStackStateOrigin::ImplicitThroughTask,
             embedder_stack_state
         )
@@ -2292,37 +2471,40 @@ impl WasmScript {
 
 pub unsafe fn get_debug_symbol_type(type_: WasmDebugSymbolsType) -> Maybe<DebugSymbolsType> {
     match type_ {
-        WasmDebugSymbolsType::EmbeddedDWARF => just_move::<DebugSymbolsType>(DebugSymbolsType::EmbeddedDWARF),
-        WasmDebugSymbolsType::ExternalDWARF => just_move::<DebugSymbolsType>(DebugSymbolsType::ExternalDWARF),
-        WasmDebugSymbolsType::SourceMap => just_move::<DebugSymbolsType>(DebugSymbolsType::SourceMap),
-        WasmDebugSymbolsType::None_ => Maybe::<DebugSymbolsType>::new_debug_symbols_type(),
+        WasmDebugSymbolsType::EmbeddedDWARF => just::<DebugSymbolsType>(DebugSymbolsType::EmbeddedDWARF),
+        WasmDebugSymbolsType::ExternalDWARF => just::<DebugSymbolsType>(DebugSymbolsType::ExternalDWARF),
+        WasmDebugSymbolsType::SourceMap => just::<DebugSymbolsType>(DebugSymbolsType::SourceMap),
+        WasmDebugSymbolsType::None_ => Maybe::<DebugSymbolsType>::new(),
     }
 }
 
 impl WasmScript {
-    pub unsafe fn get_debug_symbols(ret: *mut VectorDebugSymbolsAllocator, this: *const Self) {
+    pub unsafe fn get_debug_symbols(
+        ret: *mut vector<WasmScriptDebugSymbols, allocator<WasmScriptDebugSymbols>>,
+        this: *const Self,
+    ) {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
-        *ret = VectorDebugSymbolsAllocator::new();
+        *ret = vector::<WasmScriptDebugSymbols, allocator<WasmScriptDebugSymbols>>::new();
         let _debug_symbols = rt::guard(ret);
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
         let mut symbols =
-            (*NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module))).debug_symbols;
+            (*NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module))).debug_symbols;
         let mut i: usize = 0;
         while i < array::<WasmDebugSymbols, 3>::size_2(&raw const symbols) {
             'next: {
-                let symbol = array::<WasmDebugSymbols, 3>::index(&raw mut symbols, i) as *const WasmDebugSymbols;
+                let symbol = array::<WasmDebugSymbols, 3>::index_mut(&raw mut symbols, i) as *const WasmDebugSymbols;
                 let type_ = get_debug_symbol_type((*symbol).type_);
                 if type_.is_nothing() {
                     break 'next;
                 }
                 let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(
-                    CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module),
+                    CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module),
                 ));
                 let external_url = ModuleWireBytes::get_name_or_null(&raw const wire_bytes, (*symbol).external_url);
-                VectorDebugSymbolsAllocator::push_back_move_move_2(
+                vector::<WasmScriptDebugSymbols, allocator<WasmScriptDebugSymbols>>::push_back_move_4(
                     ret,
                     &mut WasmScriptDebugSymbols {
                         type_: Maybe::<DebugSymbolsType>::from_just(&raw const type_),
@@ -2341,8 +2523,8 @@ impl WasmScript {
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
-        VectorWasmFunction::size(&raw const (*module).functions) as i32
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions) as i32
     }
 
     pub unsafe fn num_imported_functions(this: *const Self) -> i32 {
@@ -2351,7 +2533,7 @@ impl WasmScript {
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
         (*module).num_imported_functions as i32
     }
 
@@ -2361,8 +2543,11 @@ impl WasmScript {
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
-        let func = VectorWasmFunction::index_const(&raw const (*module).functions, function_index as usize);
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
+            &raw const (*module).functions,
+            function_index as usize,
+        );
         make_pair::<i32, i32>((*func).code.offset() as i32, (*func).code.end_offset() as i32)
     }
 
@@ -2372,28 +2557,28 @@ impl WasmScript {
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
         get_containing_wasm_function(module, byte_offset as u32)
     }
 
     pub unsafe fn disassemble(
         this: *mut Self,
         collector: *mut DisassemblyCollector,
-        function_body_offsets: *mut VectorI32Allocator,
+        function_body_offsets: *mut vector<i32, allocator<i32>>,
     ) {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
-        let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow(
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
             &raw mut native_module,
         )));
         disassemble_wasm_module(
             module,
             wire_bytes,
-            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module)),
+            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module)),
             collector,
             function_body_offsets,
         );
@@ -2405,7 +2590,7 @@ impl WasmScript {
 pub unsafe fn disassemble(
     wire_bytes: ConstVector<u8>,
     collector: *mut DisassemblyCollector,
-    function_body_offsets: *mut VectorI32Allocator,
+    function_body_offsets: *mut vector<i32, allocator<i32>>,
 ) {
     wasm_disassembler::disassemble(wire_bytes, collector, function_body_offsets);
 }
@@ -2417,9 +2602,12 @@ impl WasmScript {
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
-        let func = VectorWasmFunction::index_const(&raw const (*module).functions, function_index as usize);
-        let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow(
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
+            &raw const (*module).functions,
+            function_index as usize,
+        );
+        let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
             &raw mut native_module,
         )));
         let function_bytes = wire_bytes.get_function_bytes(func);
@@ -2432,19 +2620,19 @@ impl WasmScript {
         )
     }
 
-    pub unsafe fn get_module_build_id(this: *const Self) -> MaybeU8 {
+    pub unsafe fn get_module_build_id(this: *const Self) -> Maybe<span<u8, *const u8>> {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let wasm_module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        let wasm_module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
         let build_id = &raw const (*wasm_module).build_id;
         if (*build_id).is_empty() {
-            return MaybeU8::new_3();
+            return Maybe::<span<u8, *const u8>>::new_2();
         }
-        just_move::<span<u8, *const u8>>(span::<u8, *const u8>::with_first(
-            NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module))
+        just::<span<u8, *const u8>>(span::<u8, *const u8>::with_first(
+            NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module))
                 .begin()
                 .offset((*build_id).offset() as isize),
             (*build_id).length() as usize,
@@ -2457,7 +2645,7 @@ impl WasmScript {
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
         // If the module contains at least one function, the code offset must have
         // been initialized, and it cannot be zero.
         (*module).code.offset() as i32
@@ -2471,7 +2659,6 @@ impl Location {
         (*this).is_empty = false;
     }
 
-    /// *
     /// Create empty location.
     pub unsafe fn construct(this: *mut Self) {
         (*this).line_number = *LINE_OFFSET_NOT_FOUND.p();
@@ -2486,7 +2673,7 @@ impl Location {
     pub unsafe fn is_empty(this: *const Self) -> bool { (*this).is_empty }
 }
 
-pub unsafe fn get_loaded_scripts(mut v8_isolate: *mut v8_isolate::Isolate, scripts: *mut VectorScriptGlobalAllocator) {
+pub unsafe fn get_loaded_scripts(mut v8_isolate: *mut v8_isolate::Isolate, scripts: *mut VectorScriptGlobal) {
     let isolate = v8_isolate as *mut Isolate;
     let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(isolate));
     {
@@ -2504,7 +2691,7 @@ pub unsafe fn get_loaded_scripts(mut v8_isolate: *mut v8_isolate::Isolate, scrip
                 }
                 let _handle_scope = rt::scoped(HandleScope::new(isolate));
                 let script_handle = DirectHandle::<script::Script>::with_object(script, isolate);
-                VectorScriptGlobalAllocator::emplace_back_23::<
+                VectorScriptGlobal::emplace_back_7::<
                     *mut v8_isolate::Isolate,
                     Local<Script>,
                     *mut v8_isolate::Isolate,
@@ -2528,10 +2715,7 @@ pub unsafe fn get_context_scripts(v8_isolate: *mut v8_isolate::Isolate, context_
     Debug::get_context_scripts(Isolate::debug(isolate), context_scripts);
 }
 
-pub unsafe fn get_script_origin(
-    v8_isolate: *mut v8_isolate::Isolate,
-    script_id: i32,
-) -> optional_2<ScriptOrigin, OptionalMoveBaseScriptOrigin> {
+pub unsafe fn get_script_origin(v8_isolate: *mut v8_isolate::Isolate, script_id: i32) -> OptionalScriptOrigin {
     let isolate = v8_isolate as *mut Isolate;
     let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(isolate));
     {
@@ -2567,12 +2751,12 @@ pub unsafe fn get_script_origin(
                         Local::<Data>::from_local_value(Utils::to_local_object(host_defined_options))
                     )
                 );
-                return optional_2::from_v_3(origin);
+                return OptionalScriptOrigin::from_v_3(origin);
             }
             script = ScriptIterator::next(iterator);
         }
     }
-    optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT)
+    OptionalScriptOrigin::from_nullopt_t(NULLOPT)
 }
 
 pub unsafe fn compile_inspector_script(
@@ -2593,7 +2777,7 @@ pub unsafe fn compile_inspector_script(
         cached_data,
         ScriptCompiler::NO_COMPILE_OPTIONS,
         NoCacheReason::NoCacheBecauseInspector,
-        if (*V8_FLAGS.p()).expose_inspector_scripts.to_bool() {
+        if V8_FLAGS.expose_inspector_scripts.to_bool() {
             NativesFlag::NOT_NATIVES_CODE
         } else {
             NativesFlag::INSPECTOR_CODE
@@ -2976,7 +3160,7 @@ pub unsafe fn is_builtin_or_api_function_value(value: Local<Value>) -> bool {
     is_builtin_or_api_function(value.as_function())
 }
 
-pub unsafe fn global_lexical_scope_names(v8_context: Local<Context>, names: *mut VectorStringGlobalAllocator) {
+pub unsafe fn global_lexical_scope_names(v8_context: Local<Context>, names: *mut VectorStringGlobal) {
     let context = Utils::open_direct_handle_context(Local::<Context>::deref(&raw const v8_context));
     let isolate = Isolate::Current();
     let table = DirectHandle::<ScriptContextTable>::with_object(
@@ -2986,10 +3170,8 @@ pub unsafe fn global_lexical_scope_names(v8_context: Local<Context>, names: *mut
         ),
         isolate,
     );
-    let len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ScriptContextTable::length(
-        table.arrow().arrow().arrow(),
-        ACQUIRE_LOAD,
-    ));
+    let len =
+        *SafeHeapObjectSize::value_move(&mut ScriptContextTable::length(table.arrow().arrow().arrow(), ACQUIRE_LOAD));
     for i in 0..len {
         let script_context = DirectHandle::<contexts::Context>::with_object(
             ScriptContextTable::get(table.arrow().arrow().arrow(), i),
@@ -3008,7 +3190,7 @@ pub unsafe fn global_lexical_scope_names(v8_context: Local<Context>, names: *mut
                 if ScopeInfo::variable_is_synthetic(LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::name(it)) {
                     break 'next;
                 }
-                VectorStringGlobalAllocator::emplace_back_23::<
+                VectorStringGlobal::emplace_back_7::<
                     *mut v8_isolate::Isolate,
                     Local<String>,
                     v8_isolate::Isolate,
@@ -3080,59 +3262,66 @@ impl PostponeInterruptsScope {
         let p = rt::operator_new(size_of::<interrupts_scope::PostponeInterruptsScope>())
             as *mut interrupts_scope::PostponeInterruptsScope;
         interrupts_scope::PostponeInterruptsScope::construct(p, isolate as *mut Isolate, StackGuard::API_INTERRUPT);
-        (*this).scope = UniquePtrPostponeInterruptsScope::with_p(p);
+        (*this).scope = unique_ptr::<
+            interrupts_scope::PostponeInterruptsScope,
+            default_delete<interrupts_scope::PostponeInterruptsScope>,
+        >::with_p(p);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrPostponeInterruptsScope::destroy_2::<()>(&raw mut (*this).scope);
+        unique_ptr::<
+            interrupts_scope::PostponeInterruptsScope,
+            default_delete<interrupts_scope::PostponeInterruptsScope>,
+        >::destroy_2::<()>(&raw mut (*this).scope);
     }
 }
 
 impl DisallowGarbageCollectionScope {
     pub unsafe fn construct(this: *mut Self) {
-        PerThreadAssertScope::<false>::construct(&raw mut (*this).internal as *mut PerThreadAssertScope<false>);
+        DisallowGarbageCollectionInRelease::construct(
+            &raw mut (*this).internal as *mut DisallowGarbageCollectionInRelease,
+        );
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        PerThreadAssertScope::<false>::destroy(&raw mut (*this).internal as *mut PerThreadAssertScope<false>);
+        DisallowGarbageCollectionInRelease::destroy(
+            &raw mut (*this).internal as *mut DisallowGarbageCollectionInRelease,
+        );
     }
 }
 
 impl DisableBreakScope {
     pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) {
-        (*this).scope = make_unique::<DisableBreak>(DisableBreak::new(Isolate::debug(isolate as *const Isolate), true));
+        (*this).scope = make_unique::<DisableBreak, unique_ptr<DisableBreak, default_delete<DisableBreak>>>(
+            DisableBreak::new(Isolate::debug(isolate as *const Isolate), true),
+        );
     }
 
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrDisableBreak::destroy_2::<()>(&raw mut (*this).scope); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<DisableBreak, default_delete<DisableBreak>>::destroy_2::<()>(&raw mut (*this).scope);
+    }
 }
 
 impl SideEffectCheckScope {
     pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) {
         (*this).isolate = isolate as *mut Isolate;
-        (*this).disable_break_scope =
-            make_unique::<DisableBreak>(DisableBreak::new(Isolate::debug((*this).isolate), true));
+        (*this).disable_break_scope = make_unique::<DisableBreak, unique_ptr<DisableBreak, default_delete<DisableBreak>>>(
+            DisableBreak::new(Isolate::debug((*this).isolate), true),
+        );
         Debug::start_side_effect_check_mode(Isolate::debug((*this).isolate));
     }
 }
 
-impl Construct<v8_isolate::Isolate> for SideEffectCheckScope {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) {
-        SideEffectCheckScope::construct(this, isolate)
-    }
-}
+rt::forward!(SideEffectCheckScope as ConstructWithIsolate_2<v8_isolate::Isolate>: construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) = Self::construct);
 
 impl SideEffectCheckScope {
     pub unsafe fn destroy(this: *mut Self) {
         Debug::stop_side_effect_check_mode(Isolate::debug((*this).isolate));
-        UniquePtrDisableBreak::destroy_2::<()>(&raw mut (*this).disable_break_scope);
+        unique_ptr::<DisableBreak, default_delete<DisableBreak>>::destroy_2::<()>(&raw mut (*this).disable_break_scope);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for SideEffectCheckScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SideEffectCheckScope::destroy(this) }
-}
+rt::forward!(SideEffectCheckScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl SideEffectCheckScope {
     pub unsafe fn is_active(isolate: *mut v8_isolate::Isolate) -> bool {
@@ -3162,14 +3351,14 @@ impl CoverageFunctionData {
     }
 
     pub unsafe fn block_count(this: *const Self) -> usize {
-        VectorCoverageBlock::size(&raw const (*(*this).function).blocks)
+        vector::<CoverageBlock, allocator<CoverageBlock>>::size(&raw const (*(*this).function).blocks)
     }
 
     pub unsafe fn has_block_coverage(this: *const Self) -> bool { (*(*this).function).has_block_coverage }
 
     pub unsafe fn get_block_data(this: *const Self, i: usize) -> CoverageBlockData {
         CoverageBlockData::new(
-            VectorCoverageBlock::at(&raw mut (*(*this).function).blocks, i),
+            vector::<CoverageBlock, allocator<CoverageBlock>>::at_mut(&raw mut (*(*this).function).blocks, i),
             <shared_ptr<debug_coverage::Coverage>>::new_copy((*this).coverage),
         )
     }
@@ -3181,26 +3370,31 @@ impl CoverageScriptData {
     }
 
     pub unsafe fn function_count(this: *const Self) -> usize {
-        VectorCoverageFunction::size(&raw const (*(*this).script).functions)
+        vector::<CoverageFunction, allocator<CoverageFunction>>::size(&raw const (*(*this).script).functions)
     }
 
     pub unsafe fn get_function_data(this: *const Self, i: usize) -> CoverageFunctionData {
         CoverageFunctionData::new(
-            VectorCoverageFunction::at(&raw mut (*(*this).script).functions, i),
+            vector::<CoverageFunction, allocator<CoverageFunction>>::at_mut(&raw mut (*(*this).script).functions, i),
             <shared_ptr<debug_coverage::Coverage>>::new_copy((*this).coverage),
         )
     }
 
     pub unsafe fn construct(this: *mut Self, index: usize, mut coverage: shared_ptr<debug_coverage::Coverage>) {
         let _coverage = rt::guard(&raw mut coverage);
-        (*this).script = VectorCoverageScript::at(coverage.arrow() as *mut VectorCoverageScript, index);
+        (*this).script = vector::<CoverageScript, allocator<CoverageScript>>::at_mut(
+            coverage.arrow() as *mut vector<CoverageScript, allocator<CoverageScript>>,
+            index,
+        );
         (*this).coverage = <shared_ptr<debug_coverage::Coverage>>::new_move(&raw mut coverage);
     }
 }
 
 impl Coverage {
     pub unsafe fn script_count(this: *const Self) -> usize {
-        VectorCoverageScript::size((*this).coverage.arrow() as *const VectorCoverageScript)
+        vector::<CoverageScript, allocator<CoverageScript>>::size(
+            (*this).coverage.arrow() as *const vector<CoverageScript, allocator<CoverageScript>>
+        )
     }
 
     pub unsafe fn get_script_data(this: *const Self, i: usize) -> CoverageScriptData {
@@ -3334,7 +3528,7 @@ pub unsafe fn get_message_from_promise(p: Local<Promise>) -> MaybeLocal<Message>
         isolate,
         DirectHandle::<JSReceiver>::from_direct_handle_js_promise(promise),
         DirectHandle::<name::Name>::from_direct_handle_symbol(key),
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_js_message_object(maybe_message.deref_object()) {
         return MaybeLocal::new();
@@ -3371,13 +3565,16 @@ impl PropertyIterator {
         context: Local<Context>,
         object: Local<Object>,
         skip_indices: bool,
-    ) -> UniquePtrPropertyIterator {
+    ) -> unique_ptr<Self, default_delete<Self>> {
         let isolate = Isolate::Current();
         if Isolate::is_execution_terminating(isolate) {
-            return UniquePtrPropertyIterator::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         rt::object!(call_depth_scope = CallDepthScope::<false>::construct_with_context(isolate, context));
-        UniquePtrPropertyIterator::from_unique_ptr::<UniquePtrDebugPropertyIterator, DebugPropertyIterator>(
+        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr::<
+            unique_ptr<DebugPropertyIterator, default_delete<DebugPropertyIterator>>,
+            DebugPropertyIterator,
+        >(
             &mut rt::scoped(DebugPropertyIterator::create(
                 isolate,
                 Utils::open_direct_handle_object(Local::<Object>::deref(&raw const object)),
@@ -3391,7 +3588,7 @@ impl PropertyIterator {
 impl DebugPropertyIterator {
     pub unsafe fn advance(this: *mut Self) -> Maybe<bool> {
         if Isolate::is_execution_terminating((*this).isolate) {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
         let context = Utils::to_local_native_context(direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
             contexts::Context::native_context(Isolate::context((*this).isolate).arrow()),
@@ -3399,8 +3596,8 @@ impl DebugPropertyIterator {
         ));
         rt::object!(call_depth_scope = CallDepthScope::<false>::construct_with_context((*this).isolate, context));
         if !Self::advance_internal(this) {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 }

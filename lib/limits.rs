@@ -9,6 +9,8 @@
 //
 // From third_party/libc++/src/include/limits
 
+use crate::third_party::fuzztest::src::fuzztest::internal::type_support::MaxDigits10;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LibcppNumericLimitsF32 {
@@ -70,21 +72,6 @@ impl numeric_limits<rt::f80> {
 
 pub static MAX_DIGITS10_RTF80_STATIC: rt::Const<i32> = rt::Const::new(numeric_limits::<rt::f80>::MAX_DIGITS10);
 
-pub trait MaxDigits10: Sized {
-    unsafe fn value() -> &'static rt::Const<i32>;
-}
-
-impl MaxDigits10 for numeric_limits<f64> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<i32> { &MAX_DIGITS10_F64_STATIC }
-}
-
-impl MaxDigits10 for numeric_limits<f32> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<i32> { &MAX_DIGITS10_F32_STATIC }
-}
-
-impl MaxDigits10 for numeric_limits<rt::f80> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<i32> { &MAX_DIGITS10_RTF80_STATIC }
-}
+rt::forward!(numeric_limits<f64> as MaxDigits10: value() -> &'static rt::Const<i32> = &MAX_DIGITS10_F64_STATIC);
+rt::forward!(numeric_limits<f32> as MaxDigits10: value() -> &'static rt::Const<i32> = &MAX_DIGITS10_F32_STATIC);
+rt::forward!(numeric_limits<rt::f80> as MaxDigits10: value() -> &'static rt::Const<i32> = &MAX_DIGITS10_RTF80_STATIC);

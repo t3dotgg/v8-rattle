@@ -23,8 +23,8 @@ use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::strings::string_view::null_safe_string_view;
 use crate::lib::absl::synchronization::mutex::{Mutex, MutexLock};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::{basic_string_view, eq};
+use crate::lib::string::string;
+use crate::lib::string_view::{eq, string_view};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 
 /// Returns a duplicate of `fd` with the close-on-exec flag set, or returns -1
@@ -36,17 +36,17 @@ pub unsafe fn dup_locally(fd: i32) -> i32 {
     // Error conditions below are extremely unlikely, so we don't spend too much
     // effort in handling/logging them.
     if dup_fd == -1 {
-        write(2, DUP_LOCALLY_MSG.p() as *const rt::c_void, size_of::<[i8; 48]>() - 1);
+        write(2, DUP_LOCALLY_MSG.p() as *const rt::c_void, rt::len(DUP_LOCALLY_MSG.p()) - 1);
         return -1;
     }
     let mut flags = fcntl(dup_fd, 1);
     if flags == -1 {
-        write(2, DUP_LOCALLY_MSG_2.p() as *const rt::c_void, size_of::<[i8; 65]>() - 1);
+        write(2, DUP_LOCALLY_MSG_2.p() as *const rt::c_void, rt::len(DUP_LOCALLY_MSG_2.p()) - 1);
         return dup_fd;
     }
     flags |= 1;
     if fcntl_2(dup_fd, 2, flags) == -1 {
-        write(2, DUP_LOCALLY_MSG_3.p() as *const rt::c_void, size_of::<[i8; 65]>() - 1);
+        write(2, DUP_LOCALLY_MSG_3.p() as *const rt::c_void, rt::len(DUP_LOCALLY_MSG_3.p()) - 1);
     }
     dup_fd
 }
@@ -357,21 +357,17 @@ pub unsafe fn restore_target_stdout_and_stderr() {
 
 /// Check if FUZZTEST_SILENCE_TARGET env set.
 pub unsafe fn is_silence_target_enabled() -> bool {
-    eq(
-        null_safe_string_view(getenv(c"FUZZTEST_SILENCE_TARGET".as_ptr())),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"1".as_ptr(), __size: 1, _of: std::marker::PhantomData },
-    )
+    eq(null_safe_string_view(getenv(c"FUZZTEST_SILENCE_TARGET".as_ptr())), string_view::of(c"1"))
 }
 
-pub unsafe fn abort(file: *const i8, line: i32, message: *const basic_string<i8>) {
-    rt::fprintf(get_stderr(), c"%s:%d: %s\n".as_ptr(), rt::va!(file, line, <basic_string<i8>>::c_str(message)));
+pub unsafe fn abort(file: *const i8, line: i32, message: *const string) {
+    rt::fprintf(get_stderr(), c"%s:%d: %s\n".as_ptr(), rt::va!(file, line, string::c_str(message)));
     imports::abort()
 }
 
-pub static TEST_ABORT_MESSAGE: rt::Global<*const basic_string<i8>> =
-    rt::Global::new(std::ptr::null::<basic_string<i8>>());
+pub static TEST_ABORT_MESSAGE: rt::Global<*const string> = rt::Global::new(std::ptr::null::<string>());
 
-pub unsafe fn abort_in_test(message: *const basic_string<i8>) -> ! {
+pub unsafe fn abort_in_test(message: *const string) -> ! {
     // When we are within a test, we set the message here and call abort().
     // The signal handler will pickup the message and print it at the right time.
     rt::store_volatile(TEST_ABORT_MESSAGE.p(), message);

@@ -1,8 +1,12 @@
-pub mod experimental;
+pub mod base;
+pub mod compiler;
+pub mod heap;
 pub mod include;
 pub mod lib;
 pub mod opaque;
+pub mod sandbox;
 pub mod src;
 #[path = "test/mod.rs"]
 pub mod test_;
 pub mod third_party;
+pub mod wasm;

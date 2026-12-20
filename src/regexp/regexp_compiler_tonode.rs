@@ -8,29 +8,28 @@ use crate::imports::{
     add_with_end, construct_4, construct_copy_unicode_set, get_range_count, get_range_end, get_range_start, remove_all,
 };
 use crate::lib::map;
-use crate::lib::hash_table::HashIteratorU32HashValueTypeHashNodePtr;
+use crate::lib::hash_table::{HashNodeCharacterRange, __hash_iterator};
 use crate::lib::map::{MapTree, __map_iterator, ne};
 use crate::lib::optional::optional;
 use crate::lib::third_party::icu::source::common::unicode::uniset::UnicodeSet;
-use crate::lib::tree::{TreeIteratorTree, __tree_node};
+use crate::lib::tree::{TreeIteratorTree, TreeNodeTree};
 use crate::lib::unordered_map::{UnorderedMapCharacterRange, __hash_map_iterator, eq};
-use crate::lib::utility::{PairU32ConstCharacterRange, PairU32VectorConst, swap_ref, swap_ref_6};
-use crate::opaque::ValueTypeTree;
-use crate::src::base::flags::{FlagsFooEnum, FlagsPropertyHandlerFlags};
+use crate::lib::utility::{pair, swap_mut, swap_mut_2};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, unreachable};
 use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED_2, SaturateFastOp, saturated_cast};
 use crate::src::base::numerics::safe_conversions_impl::DstRangeRelationToSrcRangeImplUnsigned;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::vector::{ConstVector, array_vector_const};
+use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::objects::string::String;
 use crate::src::regexp::regexp_ast;
 use crate::src::regexp::regexp_ast::{
     Alternative, Assertion, AssertionType, Atom, BackReference, Capture, CharacterRange, CharacterSet, ClassRanges,
-    ClassSetExpression, ClassSetOperand, Disjunction, Empty, Group, Interval, Lookaround, LookaroundBuilder,
-    LookaroundType, OperationType, Quantifier, StackLimiter, StandardCharacterSet, Text, TextElement, Tree, TreeVtable,
-    standard_character_set,
+    ClassSetExpression, ClassSetOperand, Disjunction, Empty, Group, Lookaround, LookaroundBuilder, LookaroundType,
+    OperationType, Quantifier, StackLimiter, StandardCharacterSet, Text, TextElement, Tree, standard_character_set,
 };
 use crate::src::regexp::regexp_compiler::{
     Compiler, DIGIT_RANGES, DIGIT_RANGE_COUNT, LINE_TERMINATOR_RANGES, LINE_TERMINATOR_RANGE_COUNT, SPACE_RANGES,
@@ -43,12 +42,12 @@ use crate::src::regexp::regexp_macro_assembler::{
 };
 use crate::src::regexp::regexp_nodes::{
     ActionNode, AssertionNode, BackReferenceNode, ChoiceNode, EndNodeAction, Guard, GuardRelation, GuardedAlternative,
-    LoopChoiceNode, NegativeSubmatchSuccess, Node, NodeVtable, TextNode, UnanchoredAdvanceNode,
+    LoopChoiceNode, NegativeSubmatchSuccess, Node, TextNode, UnanchoredAdvanceNode,
 };
 use crate::src::regexp::special_case::{CaseFolding, CaseFoldingMode};
 use crate::src::strings::unicode::Utf16;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneMapTree, ZoneUnorderedMapCharacterRange};
+use crate::src::zone::zone_containers::{CharacterClassStrings, ZoneUnorderedMapCharacterRange};
 use crate::src::zone::zone_list::ZoneList;
 
 pub const MAX_CODE_POINT: u32 = 0x10ffff;
@@ -65,7 +64,7 @@ impl Tree {
         // We try to remove entire subbranches of the node structure that can't
         // succeed by returning backtrack nodes instead of nodes that first match
         // something and then inevitably backtrack.
-        if ((**(on_success as *const *const NodeVtable)).is_backtrack)(on_success) {
+        if Node::dyn_is_backtrack(on_success) {
             return on_success;
         }
         Compiler::to_node_maybe_check_for_stack_overflow(compiler);
@@ -75,7 +74,7 @@ impl Tree {
             let zone = Compiler::zone(compiler);
             return Zone::make_end_node(zone, EndNodeAction::BACKTRACK, Compiler::flags(compiler), zone) as *mut Node;
         }
-        ((**(this as *const *const TreeVtable)).to_node_impl)(this, compiler, on_success)
+        Self::to_node_impl(this, compiler, on_success)
     }
 }
 
@@ -233,10 +232,10 @@ impl ClassRanges {
 
 impl UnicodeRangeSplitter {
     pub unsafe fn construct(this: *mut Self, base: *mut ZoneList<CharacterRange>) {
-        <SmallVector<CharacterRange, 8>>::construct_3(&raw mut (*this).bmp);
-        <SmallVector<CharacterRange, 8>>::construct_3(&raw mut (*this).lead_surrogates);
-        <SmallVector<CharacterRange, 8>>::construct_3(&raw mut (*this).trail_surrogates);
-        <SmallVector<CharacterRange, 8>>::construct_3(&raw mut (*this).non_bmp);
+        <SmallVector<CharacterRange, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).bmp);
+        <SmallVector<CharacterRange, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).lead_surrogates);
+        <SmallVector<CharacterRange, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).trail_surrogates);
+        <SmallVector<CharacterRange, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).non_bmp);
         // The unicode range splitter categorizes given character ranges into:
         // - Code points from the BMP representable by one code unit.
         // - Code points outside the BMP that need to be split into
@@ -312,7 +311,7 @@ pub unsafe fn to_canonical_zone_list(
     );
     let mut i: usize = 0;
     while i < <SmallVector<CharacterRange, 8>>::size(v) {
-        ZoneList::<CharacterRange>::add(result, <SmallVector<CharacterRange, 8>>::at_const(v, i), zone);
+        ZoneList::<CharacterRange>::add(result, <SmallVector<CharacterRange, 8>>::at(v, i), zone);
         i += 1;
     }
     CharacterRange::canonicalize(result);
@@ -373,12 +372,36 @@ pub unsafe fn add_non_bmp_surrogate_pairs(
     // twice. We also create a dedicated grouping for full trailing ranges, i.e.
     // [dc00-dfff].
     rt::object!(grouped_by_leading = ZoneUnorderedMapCharacterRange::construct(zone, 0));
-    let mut leading_with_full_trailing_range =
+    let leading_with_full_trailing_range =
         Zone::make::<ZoneList<CharacterRange>>(zone, ZoneList::<CharacterRange>::new(1, zone));
-    let add_range = AddNonBmpSurrogatePairsClosure {
-        grouped_by_leading,
-        leading_with_full_trailing_range: &raw mut leading_with_full_trailing_range,
-        zone: &raw const zone,
+    let add_range = move |from_l: u16, to_l: u16, from_t: u16, to_t: u16| {
+        let leading_range = to_uc16_range(from_l, to_l);
+        if UnorderedMapCharacterRange::count(
+            grouped_by_leading as *const UnorderedMapCharacterRange,
+            &raw const leading_range,
+        ) == 0
+        {
+            if from_t as u32 == TRAIL_SURROGATE_START && to_t as u32 == TRAIL_SURROGATE_END {
+                ZoneList::<CharacterRange>::add(
+                    leading_with_full_trailing_range,
+                    &CharacterRange::range(from_l as u32, to_l as u32),
+                    zone,
+                );
+                return;
+            }
+            *UnorderedMapCharacterRange::index_copy(
+                grouped_by_leading as *mut UnorderedMapCharacterRange,
+                &raw const leading_range,
+            ) = Zone::make::<ZoneList<CharacterRange>>(zone, ZoneList::<CharacterRange>::new(2, zone));
+        }
+        ZoneList::<CharacterRange>::add(
+            *UnorderedMapCharacterRange::index_copy(
+                grouped_by_leading as *mut UnorderedMapCharacterRange,
+                &raw const leading_range,
+            ),
+            &CharacterRange::range(from_t as u32, to_t as u32),
+            zone,
+        );
     };
     // First, create the grouped ranges.
     CharacterRange::canonicalize(non_bmp);
@@ -398,40 +421,22 @@ pub unsafe fn add_non_bmp_surrogate_pairs(
             let to_t = Utf16::trail_surrogate(to);
             if from_l == to_l {
                 // The lead surrogate is the same.
-                AddNonBmpSurrogatePairsClosure::call(&raw const add_range, from_l, to_l, from_t, to_t);
+                add_range(from_l, to_l, from_t, to_t);
                 break 'next;
             }
             if from_t as u32 != TRAIL_SURROGATE_START {
                 // Add [from_l][from_t-\udfff].
-                AddNonBmpSurrogatePairsClosure::call(
-                    &raw const add_range,
-                    from_l,
-                    from_l,
-                    from_t,
-                    TRAIL_SURROGATE_END as u16,
-                );
+                add_range(from_l, from_l, from_t, TRAIL_SURROGATE_END as u16);
                 from_l = from_l.wrapping_add(1);
             }
             if to_t as u32 != TRAIL_SURROGATE_END {
                 // Add [to_l][\udc00-to_t].
-                AddNonBmpSurrogatePairsClosure::call(
-                    &raw const add_range,
-                    to_l,
-                    to_l,
-                    TRAIL_SURROGATE_START as u16,
-                    to_t,
-                );
+                add_range(to_l, to_l, TRAIL_SURROGATE_START as u16, to_t);
                 to_l = to_l.wrapping_sub(1);
             }
             if from_l <= to_l {
                 // Add [from_l-to_l][\udc00-\udfff].
-                AddNonBmpSurrogatePairsClosure::call(
-                    &raw const add_range,
-                    from_l,
-                    to_l,
-                    TRAIL_SURROGATE_START as u16,
-                    TRAIL_SURROGATE_END as u16,
-                );
+                add_range(from_l, to_l, TRAIL_SURROGATE_START as u16, TRAIL_SURROGATE_END as u16);
             }
         }
         i += 1;
@@ -449,10 +454,10 @@ pub unsafe fn add_non_bmp_surrogate_pairs(
         ) as *mut Node;
         ChoiceNode::add_alternative(result, GuardedAlternative::new(node));
     }
-    let mut begin = UnorderedMapCharacterRange::begin(grouped_by_leading as *mut UnorderedMapCharacterRange);
-    let end = UnorderedMapCharacterRange::end(grouped_by_leading as *mut UnorderedMapCharacterRange);
+    let mut begin = UnorderedMapCharacterRange::begin_mut(grouped_by_leading as *mut UnorderedMapCharacterRange);
+    let end = UnorderedMapCharacterRange::end_mut(grouped_by_leading as *mut UnorderedMapCharacterRange);
     while !eq::<u32, *mut ZoneList<CharacterRange>>(begin, end) {
-        let it = begin.deref() as *const PairU32ConstCharacterRange;
+        let it = begin.deref() as *const pair<u32, *mut ZoneList<CharacterRange>>;
         let leading_range = CharacterRange::range(extract_from((*it).first) as u32, extract_to((*it).first) as u32);
         let trailing_ranges = (*it).second;
         CharacterRange::canonicalize(trailing_ranges);
@@ -465,51 +470,7 @@ pub unsafe fn add_non_bmp_surrogate_pairs(
             Compiler::flags(compiler),
         ) as *mut Node;
         ChoiceNode::add_alternative(result, GuardedAlternative::new(node));
-        __hash_map_iterator::<HashIteratorU32HashValueTypeHashNodePtr>::inc(&raw mut begin);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AddNonBmpSurrogatePairsClosure {
-    pub grouped_by_leading: *mut ZoneUnorderedMapCharacterRange,
-    pub leading_with_full_trailing_range: *mut *mut ZoneList<CharacterRange>,
-    pub zone: *const *mut Zone,
-}
-
-impl AddNonBmpSurrogatePairsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, from_l: u16, to_l: u16, from_t: u16, to_t: u16) {
-        let leading_range = to_uc16_range(from_l, to_l);
-        if UnorderedMapCharacterRange::count(
-            (*this).grouped_by_leading as *const UnorderedMapCharacterRange,
-            &raw const leading_range,
-        ) == 0
-        {
-            if from_t as u32 == TRAIL_SURROGATE_START && to_t as u32 == TRAIL_SURROGATE_END {
-                ZoneList::<CharacterRange>::add(
-                    *(*this).leading_with_full_trailing_range,
-                    &CharacterRange::range(from_l as u32, to_l as u32),
-                    *(*this).zone,
-                );
-                return;
-            }
-            *UnorderedMapCharacterRange::index(
-                (*this).grouped_by_leading as *mut UnorderedMapCharacterRange,
-                &raw const leading_range,
-            ) = Zone::make::<ZoneList<CharacterRange>>(
-                *(*this).zone,
-                ZoneList::<CharacterRange>::new(2, *(*this).zone),
-            );
-        }
-        ZoneList::<CharacterRange>::add(
-            *UnorderedMapCharacterRange::index(
-                (*this).grouped_by_leading as *mut UnorderedMapCharacterRange,
-                &raw const leading_range,
-            ),
-            &CharacterRange::range(from_t as u32, to_t as u32),
-            *(*this).zone,
-        );
+        __hash_map_iterator::<__hash_iterator<*mut HashNodeCharacterRange>>::inc(&raw mut begin);
     }
 }
 
@@ -647,7 +608,6 @@ impl CharacterRange {
     /// Add case equivalent code points to ranges. Only used for /ui and /vi, not
     /// for /i, as the semantics for non-unicode mode are slightly different.
     /// See https://tc39.es/ecma262/#sec-runtime-semantics-canonicalize-ch Note 4.
-    /// static
     /// Only for /ui and /vi, not for /i regexps.
     pub unsafe fn add_unicode_case_equivalents(ranges: *mut ZoneList<Self>, zone: *mut Zone) {
         // Micro-optimization to avoid passing large ranges to UnicodeSet::closeOver.
@@ -779,11 +739,11 @@ impl ClassSetOperand {
         let mut empty_string: *mut Tree = std::ptr::null_mut::<Tree>();
         if Self::has_strings(this) {
             let range = Self::strings(this);
-            let mut begin = MapTree::begin(range as *mut MapTree);
-            let end = MapTree::end(range as *mut MapTree);
-            while ne::<ConstVector<u32>, *mut Tree, __tree_node<ValueTypeTree, PairU32VectorConst>>(begin, end) {
+            let mut begin = MapTree::begin_mut(range as *mut MapTree);
+            let end = MapTree::end_mut(range as *mut MapTree);
+            while ne::<ConstVector<u32>, *mut Tree, TreeNodeTree>(begin, end) {
                 let string = *__map_iterator::<TreeIteratorTree>::deref(&raw const begin);
-                if ((**(string.second as *const *const TreeVtable)).is_empty)(string.second) {
+                if Tree::dyn_is_empty(string.second) {
                     empty_string = string.second;
                 } else {
                     ZoneList::<*mut Tree>::add_2(alternatives, string.second, zone);
@@ -802,7 +762,7 @@ impl ClassSetOperand {
                     zone,
                     zone,
                     Self::ranges(this),
-                    FlagsFooEnum::from_flag(ClassRanges::NO_CASE_FOLDING_NEEDED),
+                    Flags::<u32, u32, u32>::from_flag(ClassRanges::NO_CASE_FOLDING_NEEDED),
                 ) as *mut Tree,
                 zone,
             );
@@ -835,12 +795,12 @@ impl ClassSetOperand {
         ZoneList::<CharacterRange>::add_all(Self::ranges(this), Self::ranges(other), zone);
         if Self::has_strings(other) {
             if (*this).strings.is_null() {
-                (*this).strings = Zone::make_zone::<ZoneMapTree>(zone, zone);
+                (*this).strings = Zone::make_zone::<CharacterClassStrings>(zone, zone);
             }
             MapTree::insert_with_last::<__map_iterator<TreeIteratorTree>>(
                 Self::strings(this) as *mut MapTree,
-                MapTree::begin(Self::strings(other) as *mut MapTree),
-                MapTree::end(Self::strings(other) as *mut MapTree),
+                MapTree::begin_mut(Self::strings(other) as *mut MapTree),
+                MapTree::end_mut(Self::strings(other) as *mut MapTree),
             );
         }
     }
@@ -852,23 +812,23 @@ impl ClassSetOperand {
         zone: *mut Zone,
     ) {
         CharacterRange::intersect(Self::ranges(this), Self::ranges(other), temp_ranges, zone);
-        swap_ref_6::<ZoneList<CharacterRange>>(Self::ranges(this), temp_ranges);
+        swap_mut_2::<ZoneList<CharacterRange>>(Self::ranges(this), temp_ranges);
         ZoneList::<CharacterRange>::rewind(temp_ranges, 0);
         if Self::has_strings(this) {
             if !Self::has_strings(other) {
                 MapTree::clear(Self::strings(this) as *mut MapTree);
             } else {
-                let mut iter = MapTree::begin(Self::strings(this) as *mut MapTree);
-                while ne::<ConstVector<u32>, *mut Tree, __tree_node<ValueTypeTree, PairU32VectorConst>>(
+                let mut iter = MapTree::begin_mut(Self::strings(this) as *mut MapTree);
+                while ne::<ConstVector<u32>, *mut Tree, TreeNodeTree>(
                     iter,
-                    MapTree::end(Self::strings(this) as *mut MapTree),
+                    MapTree::end_mut(Self::strings(this) as *mut MapTree),
                 ) {
-                    if map::eq::<ConstVector<u32>, *mut Tree, __tree_node<ValueTypeTree, PairU32VectorConst>>(
-                        MapTree::find(
+                    if map::eq::<ConstVector<u32>, *mut Tree, TreeNodeTree>(
+                        MapTree::find_mut_2(
                             Self::strings(other) as *mut MapTree,
                             &raw const (*__map_iterator::<TreeIteratorTree>::arrow(&raw const iter)).first,
                         ),
-                        MapTree::end(Self::strings(other) as *mut MapTree),
+                        MapTree::end_mut(Self::strings(other) as *mut MapTree),
                     ) {
                         iter = MapTree::erase(Self::strings(this) as *mut MapTree, iter);
                     } else {
@@ -886,20 +846,20 @@ impl ClassSetOperand {
         zone: *mut Zone,
     ) {
         CharacterRange::subtract(Self::ranges(this), Self::ranges(other), temp_ranges, zone);
-        swap_ref_6::<ZoneList<CharacterRange>>(Self::ranges(this), temp_ranges);
+        swap_mut_2::<ZoneList<CharacterRange>>(Self::ranges(this), temp_ranges);
         ZoneList::<CharacterRange>::rewind(temp_ranges, 0);
         if Self::has_strings(this) && Self::has_strings(other) {
-            let mut iter = MapTree::begin(Self::strings(this) as *mut MapTree);
-            while ne::<ConstVector<u32>, *mut Tree, __tree_node<ValueTypeTree, PairU32VectorConst>>(
+            let mut iter = MapTree::begin_mut(Self::strings(this) as *mut MapTree);
+            while ne::<ConstVector<u32>, *mut Tree, TreeNodeTree>(
                 iter,
-                MapTree::end(Self::strings(this) as *mut MapTree),
+                MapTree::end_mut(Self::strings(this) as *mut MapTree),
             ) {
-                if ne::<ConstVector<u32>, *mut Tree, __tree_node<ValueTypeTree, PairU32VectorConst>>(
-                    MapTree::find(
+                if ne::<ConstVector<u32>, *mut Tree, TreeNodeTree>(
+                    MapTree::find_mut_2(
                         Self::strings(other) as *mut MapTree,
                         &raw const (*__map_iterator::<TreeIteratorTree>::arrow(&raw const iter)).first,
                     ),
-                    MapTree::end(Self::strings(other) as *mut MapTree),
+                    MapTree::end_mut(Self::strings(other) as *mut MapTree),
                 ) {
                     iter = MapTree::erase(Self::strings(this) as *mut MapTree, iter);
                 } else {
@@ -924,10 +884,10 @@ impl ClassSetExpression {
         temp_ranges: *mut ZoneList<CharacterRange>,
         zone: *mut Zone,
     ) -> *mut ClassSetOperand {
-        if ((**(root as *const *const TreeVtable)).is_class_set_operand)(root) {
-            return ((**(root as *const *const TreeVtable)).as_class_set_operand)(root);
+        if Tree::dyn_is_class_set_operand(root) {
+            return Tree::dyn_as_class_set_operand(root);
         }
-        let node: *mut Self = ((**(root as *const *const TreeVtable)).as_class_set_expression)(root);
+        let node = Tree::dyn_as_class_set_expression(root);
         let result = Self::compute_expression(*ZoneList::<*mut Tree>::at(Self::operands(node), 0), temp_ranges, zone);
         match Self::operation(node) {
             OperationType::Union => {
@@ -970,7 +930,7 @@ impl ClassSetExpression {
         }
         if Self::is_negated(node) {
             CharacterRange::negate(ClassSetOperand::ranges(result), temp_ranges, zone);
-            swap_ref_6::<ZoneList<CharacterRange>>(ClassSetOperand::ranges(result), temp_ranges);
+            swap_mut_2::<ZoneList<CharacterRange>>(ClassSetOperand::ranges(result), temp_ranges);
             ZoneList::<CharacterRange>::rewind(temp_ranges, 0);
             (*node).is_negated = false;
         }
@@ -982,18 +942,17 @@ impl ClassSetExpression {
 }
 
 pub unsafe fn starts_with_atom(tree: *mut Tree) -> bool {
-    if ((**(tree as *const *const TreeVtable)).is_atom)(tree) {
+    if Tree::dyn_is_atom(tree) {
         return true;
     }
-    ((**(tree as *const *const TreeVtable)).is_text)(tree)
-        && Text::starts_with_atom(((**(tree as *const *const TreeVtable)).as_text)(tree))
+    Tree::dyn_is_text(tree) && Text::starts_with_atom(Tree::dyn_as_text(tree))
 }
 
 pub unsafe fn first_atom(tree: *mut Tree) -> *mut Atom {
-    if ((**(tree as *const *const TreeVtable)).is_atom)(tree) {
-        return ((**(tree as *const *const TreeVtable)).as_atom)(tree);
+    if Tree::dyn_is_atom(tree) {
+        return Tree::dyn_as_atom(tree);
     }
-    Text::first_atom(((**(tree as *const *const TreeVtable)).as_text)(tree))
+    Text::first_atom(Tree::dyn_as_text(tree))
 }
 
 pub unsafe fn compare_first_char(a: *const *mut Tree, b: *const *mut Tree) -> i32 {
@@ -1010,7 +969,7 @@ pub unsafe fn compare_first_char(a: *const *mut Tree, b: *const *mut Tree) -> i3
     0
 }
 
-pub unsafe fn case_folding_mode(flags: FlagsPropertyHandlerFlags) -> CaseFoldingMode {
+pub unsafe fn case_folding_mode(flags: Flags<i32, i32, i32>) -> CaseFoldingMode {
     if is_either_unicode(flags) { CaseFoldingMode::Unicode } else { CaseFoldingMode::NonUnicode }
 }
 
@@ -1172,8 +1131,7 @@ impl Disjunction {
                 // Find out how long the common prefix is.
                 let run_length = i.wrapping_sub(first_with_prefix);
                 let alt_atom = first_atom(*ZoneList::<*mut Tree>::at(alternatives, first_with_prefix));
-                let object = *ZoneList::<*mut Tree>::at(alternatives, first_with_prefix);
-                ((**(object as *const *const TreeVtable)).as_atom)(object);
+                Tree::dyn_as_atom(*ZoneList::<*mut Tree>::at(alternatives, first_with_prefix));
                 let mut j: i32 = 1;
                 while j < run_length && prefix_length > 1 {
                     let old_atom =
@@ -1194,10 +1152,11 @@ impl Disjunction {
                 ZoneList::<*mut Tree>::add_2(pair, prefix as *mut Tree, zone);
                 let suffixes = Zone::make::<ZoneList<*mut Tree>>(zone, ZoneList::<*mut Tree>::new(run_length, zone));
                 for j in 0..run_length {
-                    let object_2 = *ZoneList::<*mut Tree>::at(alternatives, j.wrapping_add(first_with_prefix));
-                    if ((**(object_2 as *const *const TreeVtable)).is_atom)(object_2) {
-                        let object_3 = *ZoneList::<*mut Tree>::at(alternatives, j.wrapping_add(first_with_prefix));
-                        let old_atom: *mut Atom = ((**(object_3 as *const *const TreeVtable)).as_atom)(object_3);
+                    if Tree::dyn_is_atom(*ZoneList::<*mut Tree>::at(alternatives, j.wrapping_add(first_with_prefix))) {
+                        let old_atom = Tree::dyn_as_atom(*ZoneList::<*mut Tree>::at(
+                            alternatives,
+                            j.wrapping_add(first_with_prefix),
+                        ));
                         let len = Atom::length(old_atom);
                         if len == prefix_length {
                             ZoneList::<*mut Tree>::add_2(
@@ -1214,8 +1173,10 @@ impl Disjunction {
                         }
                     } else {
                         let new_text = Zone::make::<Text>(zone, Text::new(zone));
-                        let object_3 = *ZoneList::<*mut Tree>::at(alternatives, j.wrapping_add(first_with_prefix));
-                        let old_text: *mut Text = ((**(object_3 as *const *const TreeVtable)).as_text)(object_3);
+                        let old_text = Tree::dyn_as_text(*ZoneList::<*mut Tree>::at(
+                            alternatives,
+                            j.wrapping_add(first_with_prefix),
+                        ));
                         let old_atom = Text::first_atom(old_text);
                         let len = Atom::length(old_atom);
                         if len != prefix_length {
@@ -1272,14 +1233,14 @@ impl Disjunction {
         let mut i: i32 = 0;
         while i < length {
             let mut alternative = *ZoneList::<*mut Tree>::at(alternatives, i);
-            if !((**(alternative as *const *const TreeVtable)).is_atom)(alternative) {
+            if !Tree::dyn_is_atom(alternative) {
                 let v = write_posn;
                 write_posn = v.wrapping_add(1);
                 *ZoneList::<*mut Tree>::at(alternatives, v) = *ZoneList::<*mut Tree>::at(alternatives, i);
                 i += 1;
                 continue;
             }
-            let atom: *mut Atom = ((**(alternative as *const *const TreeVtable)).as_atom)(alternative);
+            let atom = Tree::dyn_as_atom(alternative);
             if Atom::length(atom) != 1 {
                 let v = write_posn;
                 write_posn = v.wrapping_add(1);
@@ -1295,10 +1256,10 @@ impl Disjunction {
             // flags (case independence and unicode-ness).
             while i < length {
                 alternative = *ZoneList::<*mut Tree>::at(alternatives, i);
-                if !((**(alternative as *const *const TreeVtable)).is_atom)(alternative) {
+                if !Tree::dyn_is_atom(alternative) {
                     break;
                 }
-                let alt_atom: *mut Atom = ((**(alternative as *const *const TreeVtable)).as_atom)(alternative);
+                let alt_atom = Tree::dyn_as_atom(alternative);
                 if Atom::length(alt_atom) != 1 {
                     break;
                 }
@@ -1310,17 +1271,17 @@ impl Disjunction {
                 let run_length = i.wrapping_sub(first_in_run);
                 let ranges = Zone::make::<ZoneList<CharacterRange>>(zone, ZoneList::<CharacterRange>::new(2, zone));
                 for j in 0..run_length {
-                    let object = *ZoneList::<*mut Tree>::at(alternatives, j.wrapping_add(first_in_run));
-                    let old_atom: *mut Atom = ((**(object as *const *const TreeVtable)).as_atom)(object);
+                    let old_atom =
+                        Tree::dyn_as_atom(*ZoneList::<*mut Tree>::at(alternatives, j.wrapping_add(first_in_run)));
                     ZoneList::<CharacterRange>::add(
                         ranges,
                         &CharacterRange::singleton(*Atom::data(old_atom).at(0) as u32),
                         zone,
                     );
                 }
-                let mut class_ranges_flags = FlagsFooEnum::new();
+                let mut class_ranges_flags = Flags::<u32, u32, u32>::new();
                 if is_either_unicode(flags) && contains_trail_surrogate {
-                    class_ranges_flags = FlagsFooEnum::from_flag(ClassRanges::CONTAINS_SPLIT_SURROGATE);
+                    class_ranges_flags = Flags::<u32, u32, u32>::from_flag(ClassRanges::CONTAINS_SPLIT_SURROGATE);
                 }
                 *ZoneList::<*mut Tree>::at(alternatives, {
                     let v = write_posn;
@@ -1342,7 +1303,7 @@ impl Disjunction {
     pub unsafe fn to_node_impl(this: *mut Self, compiler: *mut Compiler, on_success: *mut Node) -> *mut Node {
         let alternatives = Self::alternatives(this);
         if ZoneList::<*mut Tree>::length(alternatives) > 2 {
-            if !Compiler::read_backward(compiler) && (*V8_FLAGS.p()).regexp_optimization.to_bool() {
+            if !Compiler::read_backward(compiler) && V8_FLAGS.regexp_optimization.to_bool() {
                 // We deliberately disable sort_consecutive_atoms and
                 // rationalize_consecutive_atoms in lookbehinds rather than keep
                 // rationalizing already-adjacent runs. Lookbehind disjunctions must keep
@@ -1370,8 +1331,7 @@ impl Disjunction {
                 compiler,
                 on_success,
             ));
-            let object = alternative.node() as *const Node;
-            if !((**(object as *const *const NodeVtable)).is_backtrack)(object) {
+            if !Node::dyn_is_backtrack(alternative.node()) {
                 ChoiceNode::add_alternative(result, alternative);
             }
         }
@@ -1622,9 +1582,7 @@ impl BackReference {
         // back-references to unmatched captures are treated as empty, we can simply
         // create back-references to all possible captures.
         let range = Self::captures(this);
-        for capture in
-            rt::values(ZoneList::<*mut Capture>::begin_const(range), ZoneList::<*mut Capture>::end_const(range))
-        {
+        for capture in rt::values(ZoneList::<*mut Capture>::begin(range), ZoneList::<*mut Capture>::end(range)) {
             Capture::set_is_backreferenced(capture);
             backref_node = Zone::make::<BackReferenceNode>(
                 Compiler::zone(compiler),
@@ -1651,12 +1609,12 @@ impl Empty {
 #[derive(Clone, Copy)]
 pub struct ModifiersScope {
     pub compiler: *mut Compiler,
-    pub previous_flags: FlagsPropertyHandlerFlags,
+    pub previous_flags: Flags<i32, i32, i32>,
 }
 
 impl ModifiersScope {
     #[inline]
-    pub unsafe fn new(compiler: *mut Compiler, flags: FlagsPropertyHandlerFlags) -> Self {
+    pub unsafe fn new(compiler: *mut Compiler, flags: Flags<i32, i32, i32>) -> Self {
         let this = Self { compiler, previous_flags: Compiler::flags(compiler) };
         Compiler::set_flags(compiler, flags);
         this
@@ -1720,8 +1678,7 @@ impl LookaroundBuilder {
 
     pub unsafe fn for_match(this: *mut Self, compiler: *mut Compiler, match_: *mut Node) -> *mut Node {
         if (*this).is_positive {
-            let on_match_success: *mut ActionNode =
-                ((**((*this).on_match_success as *const *const NodeVtable)).as_action_node)((*this).on_match_success);
+            let on_match_success = Node::dyn_as_action_node((*this).on_match_success);
             let node = ActionNode::begin_positive_submatch(
                 (*this).stack_pointer_register,
                 (*this).position_register,
@@ -1778,9 +1735,7 @@ impl Lookaround {
             )
         );
         let match_ = Tree::to_node((*this).body, compiler, LookaroundBuilder::on_match_success(builder));
-        if ((**(match_ as *const *const NodeVtable)).is_backtrack)(match_)
-            && (Self::is_positive(this) || Compiler::is_regexp_too_big(compiler))
-        {
+        if Node::dyn_is_backtrack(match_) && (Self::is_positive(this) || Compiler::is_regexp_too_big(compiler)) {
             Compiler::set_read_backward(compiler, was_reading_backward);
             return match_;
         }
@@ -1805,12 +1760,12 @@ impl Capture {
         let mut start_reg = Self::start_register(index);
         let mut end_reg = Self::end_register(index);
         if Compiler::read_backward(compiler) {
-            swap_ref::<i32>(&raw mut start_reg, &raw mut end_reg);
+            swap_mut::<i32>(&raw mut start_reg, &raw mut end_reg);
         }
         let store_end =
             ActionNode::store_position(end_reg, on_success, Compiler::flags(compiler), capture) as *mut Node;
         let body_node = Tree::to_node(body, compiler, store_end);
-        if ((**(body_node as *const *const NodeVtable)).is_backtrack)(body_node) {
+        if Node::dyn_is_backtrack(body_node) {
             return body_node;
         }
         let node = ActionNode::store_position(start_reg, body_node, Compiler::flags(compiler), capture) as *mut Node;
@@ -1836,11 +1791,10 @@ impl AssertionSequenceRewriter {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Tree>::length(terms) {
             let t = *ZoneList::<*mut Tree>::at(terms, i);
-            if ((**(t as *const *const TreeVtable)).is_assertion)(t) {
+            if Tree::dyn_is_assertion(t) {
                 has_assertion = true;
-            } else if ((**(t as *const *const TreeVtable)).is_alternative)(t)
-                || (((**(t as *const *const TreeVtable)).is_group)(t)
-                    && Group::flags(((**(t as *const *const TreeVtable)).as_group)(t)).eq_flag(flags))
+            } else if Tree::dyn_is_alternative(t)
+                || (Tree::dyn_is_group(t) && Group::flags(Tree::dyn_as_group(t)).eq(flags))
             {
                 needs_flattening = true;
             }
@@ -1893,13 +1847,13 @@ impl AssertionSequenceRewriter {
     pub unsafe fn append_flattened_and_fold(
         list: *mut ZoneList<*mut Tree>,
         term: *mut Tree,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         zone: *mut Zone,
         seen_assertions: *mut u32,
         sequence_start_idx: *mut i32,
     ) {
-        if ((**(term as *const *const TreeVtable)).is_assertion)(term) {
-            let assertion: *mut Assertion = ((**(term as *const *const TreeVtable)).as_assertion)(term);
+        if Tree::dyn_is_assertion(term) {
+            let assertion = Tree::dyn_as_assertion(term);
             let bit = 1i32.wrapping_shl(Assertion::assertion_type(assertion) as u32) as u32;
             if (*seen_assertions & bit) != 0 {
                 // Duplicate assertion! Skip adding it to the list.
@@ -1915,7 +1869,7 @@ impl AssertionSequenceRewriter {
                 let ranges = Zone::make::<ZoneList<CharacterRange>>(zone, ZoneList::<CharacterRange>::new(0, zone));
                 ZoneList::<*mut Tree>::add_2(
                     list,
-                    Zone::make_class_ranges(zone, zone, ranges, FlagsFooEnum::new()) as *mut Tree,
+                    Zone::make_class_ranges(zone, zone, ranges, Flags::<u32, u32, u32>::new()) as *mut Tree,
                     zone,
                 );
                 return;
@@ -1924,8 +1878,8 @@ impl AssertionSequenceRewriter {
                 *sequence_start_idx = ZoneList::<*mut Tree>::length(list);
             }
             ZoneList::<*mut Tree>::add_2(list, term, zone);
-        } else if ((**(term as *const *const TreeVtable)).is_alternative)(term) {
-            let alternative: *mut Alternative = ((**(term as *const *const TreeVtable)).as_alternative)(term);
+        } else if Tree::dyn_is_alternative(term) {
+            let alternative = Tree::dyn_as_alternative(term);
             let nodes = Alternative::nodes(alternative);
             let mut i: i32 = 0;
             while i < ZoneList::<*mut Tree>::length(nodes) {
@@ -1939,9 +1893,9 @@ impl AssertionSequenceRewriter {
                 );
                 i += 1;
             }
-        } else if ((**(term as *const *const TreeVtable)).is_group)(term) {
-            let group: *mut Group = ((**(term as *const *const TreeVtable)).as_group)(term);
-            if Group::flags(group).eq_flag(flags) {
+        } else if Tree::dyn_is_group(term) {
+            let group = Tree::dyn_as_group(term);
+            if Group::flags(group).eq(flags) {
                 Self::append_flattened_and_fold(
                     list,
                     Group::body(group),
@@ -2084,7 +2038,6 @@ impl CharacterRange {
         }
     }
 
-    /// static
     /// Only for /i, not for /ui or /vi.
     pub unsafe fn add_case_equivalents(
         isolate: *mut Isolate,
@@ -2584,13 +2537,10 @@ impl Quantifier {
             // This can happen due to recursion.
             return on_success;
         }
-        let body_can_be_empty = ((**(body as *const *const TreeVtable)).min_match)(body) == 0;
+        let body_can_be_empty = Tree::min_match(body) == 0;
         let mut body_start_reg = Compiler::NO_REGISTER;
         let zone = Compiler::zone(compiler);
-        let capture_registers: Interval = ((**(body as *const *const TreeVtable)).capture_registers)(
-            body,
-            &mut StackLimiter::new(Node::RECURSION_BUDGET),
-        );
+        let capture_registers = Tree::dyn_capture_registers(body, &mut StackLimiter::new(Node::RECURSION_BUDGET));
         if !capture_registers.is_valid() {
             Compiler::set_regexp_too_big(compiler);
             return Zone::make_end_node(zone, EndNodeAction::BACKTRACK, Compiler::flags(compiler), zone) as *mut Node;
@@ -2600,7 +2550,7 @@ impl Quantifier {
         // (rather than "y" from the first repeat). However, if the max number of
         // iterations is 1 then there is no 'next repeat' so we don't need to do this.
         let needs_capture_clearing = !capture_registers.is_empty() && max != 1;
-        let want_unroll = Compiler::optimize(compiler) && (*V8_FLAGS.p()).regexp_unroll.to_bool();
+        let want_unroll = Compiler::optimize(compiler) && V8_FLAGS.regexp_unroll.to_bool();
         if body_can_be_empty {
             body_start_reg = Compiler::allocate_register(compiler);
         } else if want_unroll && !needs_capture_clearing {
@@ -2662,7 +2612,7 @@ impl Quantifier {
         let center = Zone::make::<LoopChoiceNode>(
             zone,
             LoopChoiceNode::new(
-                ((**(body as *const *const TreeVtable)).min_match)(body) == 0,
+                Tree::min_match(body) == 0,
                 Compiler::read_backward(compiler),
                 Compiler::flags(compiler),
                 zone,
@@ -2683,7 +2633,7 @@ impl Quantifier {
                     as *mut Node;
         }
         let mut body_node = Tree::to_node(body, compiler, loop_return);
-        if ((**(body_node as *const *const NodeVtable)).is_backtrack)(body_node) {
+        if Node::dyn_is_backtrack(body_node) {
             // Body can never match. If there is a minimum number of iterations that
             // means this whole part of the regexp can't match, so we just return the
             // never-match (backtrack) node.
@@ -2723,17 +2673,14 @@ impl Quantifier {
             LoopChoiceNode::add_loop_alternative(center, body_alt);
         }
         let mut result = center as *mut Node;
-        if min > 0 && ((**(body as *const *const TreeVtable)).min_match)(body) > 0 && !Compiler::read_backward(compiler)
-        {
+        if min > 0 && Tree::min_match(body) > 0 && !Compiler::read_backward(compiler) {
             let eats = saturated_cast::<
                 i32,
                 u8,
                 { SATURATE_FAST_OP_IS_SUPPORTED_2 },
                 SaturateFastOp<u8, i32>,
                 DstRangeRelationToSrcRangeImplUnsigned<u8, i32>,
-            >(
-                min.min(256).wrapping_mul(((**(body as *const *const TreeVtable)).min_match)(body).min(256))
-            );
+            >(min.min(256).wrapping_mul(Tree::min_match(body).min(256)));
             result = ActionNode::eats_at_least(eats as i32, result, Compiler::flags(compiler)) as *mut Node;
         }
         if needs_counter {
@@ -2752,7 +2699,6 @@ impl Quantifier {
 //      (r=0)-->(?)---/ [if r < t]
 //               |
 //   [if r >= f] \----> ...
-//
 
 // 15.10.2.5 RepeatMatcher algorithm.
 // The parser has already eliminated the case where max is 0.  In the case

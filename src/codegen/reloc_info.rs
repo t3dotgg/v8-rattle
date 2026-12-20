@@ -8,9 +8,9 @@
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::bounds::is_in_range_reloc_info_mode;
-use crate::src::base::strong_alias::{StrongAlias, eq_2};
+use crate::src::base::strong_alias::{JSDispatchHandle, eq_2};
 use crate::src::base::vector::{ConstVector, Vector};
-use crate::src::base::vlq::{Call, Call_2, vlq_decode_unsigned, vlq_encode_unsigned};
+use crate::src::base::vlq::{vlq_decode_unsigned, vlq_encode_unsigned};
 use crate::src::codegen::code_reference::CodeReference;
 use crate::src::codegen::x64::assembler_x64::{APPLY_MASK, Assembler};
 use crate::src::common::code_memory_access::WritableJitAllocation;
@@ -18,11 +18,12 @@ use crate::src::common::globals::{BITS_PER_BYTE, BITS_PER_INT, INT_SIZE, JS_DISP
 use crate::src::flags::flags::FlagValues;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::code::Code;
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBaseTrustedByteArray;
+use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
-use crate::src::objects::visitors::{ObjectVisitor, ObjectVisitorVtable};
+use crate::src::objects::visitors::ObjectVisitor;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::utils::utils::is_uintn;
 
@@ -208,8 +209,8 @@ impl RelocInfoMode {
 impl RelocInfoMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn mode(number: i8) -> Self {
-        if !matches!(number, 0..=24) {
+    pub const fn from_raw(number: i8) -> Self {
+        if number < Self::NO_INFO as i8 || number > Self::NUMBER_OF_MODES as i8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -459,7 +460,7 @@ impl<RelocInfoT: Copy> RelocIteratorBase<RelocInfoT> {
 
     #[inline]
     pub unsafe fn get_mode(this: *const Self) -> RelocInfoMode {
-        RelocInfoMode::mode(((*(*this).pos as i32 >> TAG_BITS) & ((1 << LONG_TAG_BITS) - 1)) as i8)
+        RelocInfoMode::from_raw(((*(*this).pos as i32 >> TAG_BITS) & ((1 << LONG_TAG_BITS) - 1)) as i8)
     }
 
     #[inline]
@@ -584,12 +585,10 @@ impl RelocIteratorBase<RelocInfo> {
     pub unsafe fn advance_read_long_pc_jump(this: *mut Self) {
         // Read the 32-kSmallPCDeltaBits most significant bits of the
         // pc jump as a VLQ encoded integer.
-        let pc_jump =
-            vlq_decode_unsigned::<AdvanceReadLongPCJumpClosure<RelocInfo>>(&mut AdvanceReadLongPCJumpClosure::<
-                RelocInfo,
-            > {
-                this_: this,
-            });
+        let pc_jump = vlq_decode_unsigned(move || -> u8 {
+            (*this).pos = (*this).pos.sub(1);
+            *(*this).pos
+        });
         // The least significant SMALL_PC_DELTA_BITS bits will be added
         // later.
         (*this).rinfo.pc = (*this).rinfo.pc.wrapping_add((pc_jump << SMALL_PC_DELTA_BITS) as usize);
@@ -636,9 +635,10 @@ impl RelocIteratorBase<WritableRelocInfo> {
     pub unsafe fn advance_read_long_pc_jump(this: *mut Self) {
         // Read the 32-kSmallPCDeltaBits most significant bits of the
         // pc jump as a VLQ encoded integer.
-        let pc_jump = vlq_decode_unsigned::<AdvanceReadLongPCJumpClosure<WritableRelocInfo>>(
-            &mut AdvanceReadLongPCJumpClosure::<WritableRelocInfo> { this_: this },
-        );
+        let pc_jump = vlq_decode_unsigned(move || -> u8 {
+            (*this).pos = (*this).pos.sub(1);
+            *(*this).pos
+        });
         // The least significant SMALL_PC_DELTA_BITS bits will be added
         // later.
         (*this).rinfo.base.pc = (*this).rinfo.base.pc.wrapping_add((pc_jump << SMALL_PC_DELTA_BITS) as usize);
@@ -651,53 +651,12 @@ impl RelocIteratorBase<WritableRelocInfo> {
     }
 }
 
-pub trait SetMode: Sized {
-    unsafe fn set_mode(this: *mut Self, mode: RelocInfoMode) -> bool;
-}
-
-impl SetMode for RelocIteratorBase<RelocInfo> {
-    #[inline(always)]
-    unsafe fn set_mode(this: *mut Self, mode: RelocInfoMode) -> bool {
-        RelocIteratorBase::<RelocInfo>::set_mode(this, mode)
-    }
-}
-
-impl SetMode for RelocIteratorBase<WritableRelocInfo> {
-    #[inline(always)]
-    unsafe fn set_mode(this: *mut Self, mode: RelocInfoMode) -> bool {
-        RelocIteratorBase::<WritableRelocInfo>::set_mode(this, mode)
-    }
-}
-
-pub trait AdvanceReadPc: Sized {
-    unsafe fn advance_read_pc(this: *mut Self);
-}
-
-impl AdvanceReadPc for RelocIteratorBase<RelocInfo> {
-    #[inline(always)]
-    unsafe fn advance_read_pc(this: *mut Self) { RelocIteratorBase::<RelocInfo>::advance_read_pc(this) }
-}
-
-impl AdvanceReadPc for RelocIteratorBase<WritableRelocInfo> {
-    #[inline(always)]
-    unsafe fn advance_read_pc(this: *mut Self) { RelocIteratorBase::<WritableRelocInfo>::advance_read_pc(this) }
-}
-
-pub trait ReadShortTaggedPc: Sized {
-    unsafe fn read_short_tagged_pc(this: *mut Self);
-}
-
-impl ReadShortTaggedPc for RelocIteratorBase<RelocInfo> {
-    #[inline(always)]
-    unsafe fn read_short_tagged_pc(this: *mut Self) { RelocIteratorBase::<RelocInfo>::read_short_tagged_pc(this) }
-}
-
-impl ReadShortTaggedPc for RelocIteratorBase<WritableRelocInfo> {
-    #[inline(always)]
-    unsafe fn read_short_tagged_pc(this: *mut Self) {
-        RelocIteratorBase::<WritableRelocInfo>::read_short_tagged_pc(this)
-    }
-}
+rt::forward!(RelocIteratorBase<RelocInfo> as SetMode: set_mode(this: *mut Self, mode: RelocInfoMode) -> bool = RelocIteratorBase::<RelocInfo>::set_mode);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as SetMode: set_mode(this: *mut Self, mode: RelocInfoMode) -> bool = RelocIteratorBase::<WritableRelocInfo>::set_mode);
+rt::forward!(RelocIteratorBase<RelocInfo> as AdvanceReadPc: advance_read_pc(this: *mut Self) = RelocIteratorBase::<RelocInfo>::advance_read_pc);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as AdvanceReadPc: advance_read_pc(this: *mut Self) = RelocIteratorBase::<WritableRelocInfo>::advance_read_pc);
+rt::forward!(RelocIteratorBase<RelocInfo> as ReadShortTaggedPc: read_short_tagged_pc(this: *mut Self) = RelocIteratorBase::<RelocInfo>::read_short_tagged_pc);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as ReadShortTaggedPc: read_short_tagged_pc(this: *mut Self) = RelocIteratorBase::<WritableRelocInfo>::read_short_tagged_pc);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -717,38 +676,22 @@ impl RelocInfo {
     pub unsafe fn visit(this: *mut Self, host: Tagged<InstructionStream>, visitor: *mut ObjectVisitor) {
         let mode = Self::rmode(this);
         if Self::is_embedded_object_mode(mode) {
-            ((**(visitor as *const *const ObjectVisitorVtable)).visit_embedded_pointer)(
-                visitor,
-                rt::same_bytes(host),
-                this,
-            );
+            ObjectVisitor::dyn_visit_embedded_pointer(visitor, host, this);
         } else if Self::is_code_target_mode(mode) {
-            ((**(visitor as *const *const ObjectVisitorVtable)).visit_code_target)(visitor, rt::same_bytes(host), this);
+            ObjectVisitor::dyn_visit_code_target(visitor, host, this);
         } else if Self::is_external_reference(mode) {
-            ((**(visitor as *const *const ObjectVisitorVtable)).visit_external_reference)(
-                visitor,
-                rt::same_bytes(host),
-                this,
-            );
+            ObjectVisitor::dyn_visit_external_reference(visitor, host, this);
         } else if Self::is_internal_reference(mode) || Self::is_internal_reference_encoded(mode) {
-            ((**(visitor as *const *const ObjectVisitorVtable)).visit_internal_reference)(
-                visitor,
-                rt::same_bytes(host),
-                this,
-            );
+            ObjectVisitor::dyn_visit_internal_reference(visitor, host, this);
         } else if Self::is_builtin_entry_mode(mode) {
-            ((**(visitor as *const *const ObjectVisitorVtable)).visit_off_heap_target)(
-                visitor,
-                rt::same_bytes(host),
-                this,
-            );
+            ObjectVisitor::dyn_visit_off_heap_target(visitor, host, this);
         } else if Self::is_js_dispatch_handle(mode) {
             // This would need to pass the RelocInfo if dispatch entries were allowed
             // to move and we needed to update this slot.
-            ((**(visitor as *const *const ObjectVisitorVtable)).visit_js_dispatch_table_entry_2)(
+            ObjectVisitor::dyn_visit_js_dispatch_table_entry_instruction_stream(
                 visitor,
-                rt::same_bytes(host),
-                rt::same_bytes(Self::js_dispatch_handle(this)),
+                host,
+                Self::js_dispatch_handle(this),
             );
         }
     }
@@ -801,33 +744,17 @@ impl RelocInfoWriter {
         }
         Self::write_mode(this, RelocInfoMode::PC_JUMP);
         let pc_jump = pc_delta >> SMALL_PC_DELTA_BITS;
-        vlq_encode_unsigned::<WriteLongPCJumpClosure>(&mut WriteLongPCJumpClosure { this_: this }, pc_jump);
+        vlq_encode_unsigned(
+            move |byte: u8| {
+                (*this).pos = (*this).pos.sub(1);
+                *(*this).pos = byte;
+            },
+            pc_jump,
+        );
         // Return the remaining SMALL_PC_DELTA_BITS of the pc_delta.
         pc_delta & SMALL_PC_DELTA_MASK as u32
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WriteLongPCJumpClosure {
-    pub this_: *mut RelocInfoWriter,
-}
-
-impl WriteLongPCJumpClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, byte: u8) {
-        let p = &raw mut (*(*this).this_).pos;
-        *p = (*p).sub(1);
-        **p = byte;
-    }
-}
-
-impl Call for WriteLongPCJumpClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, byte: u8) { WriteLongPCJumpClosure::call(this, byte) }
-}
-
-impl RelocInfoWriter {
     #[inline]
     pub unsafe fn write_short_tagged_pc(this: *mut Self, mut pc_delta: u32, tag: i32) {
         // Write a byte of tagged pc-delta, possibly preceded by an explicit pc-jump.
@@ -896,70 +823,35 @@ impl RelocInfoWriter {
     }
 }
 
+rt::forward!(RelocIteratorBase<RelocInfo> as AdvanceReadInt: advance_read_int(this: *mut Self) = RelocIteratorBase::<RelocInfo>::advance_read_int);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as AdvanceReadInt: advance_read_int(this: *mut Self) = RelocIteratorBase::<WritableRelocInfo>::advance_read_int);
+rt::forward!(RelocIteratorBase<RelocInfo> as AdvanceReadLongPcJump: advance_read_long_pc_jump(this: *mut Self) = RelocIteratorBase::<RelocInfo>::advance_read_long_pc_jump);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as AdvanceReadLongPcJump: advance_read_long_pc_jump(this: *mut Self) = RelocIteratorBase::<WritableRelocInfo>::advance_read_long_pc_jump);
+rt::forward!(RelocIteratorBase<RelocInfo> as ReadShortData: read_short_data(this: *mut Self) = RelocIteratorBase::<RelocInfo>::read_short_data);
+rt::forward!(RelocIteratorBase<WritableRelocInfo> as ReadShortData: read_short_data(this: *mut Self) = RelocIteratorBase::<WritableRelocInfo>::read_short_data);
+
 pub trait AdvanceReadInt: Sized {
     unsafe fn advance_read_int(this: *mut Self);
-}
-
-impl AdvanceReadInt for RelocIteratorBase<RelocInfo> {
-    #[inline(always)]
-    unsafe fn advance_read_int(this: *mut Self) { RelocIteratorBase::<RelocInfo>::advance_read_int(this) }
-}
-
-impl AdvanceReadInt for RelocIteratorBase<WritableRelocInfo> {
-    #[inline(always)]
-    unsafe fn advance_read_int(this: *mut Self) { RelocIteratorBase::<WritableRelocInfo>::advance_read_int(this) }
 }
 
 pub trait AdvanceReadLongPcJump: Sized {
     unsafe fn advance_read_long_pc_jump(this: *mut Self);
 }
 
-impl AdvanceReadLongPcJump for RelocIteratorBase<RelocInfo> {
-    #[inline(always)]
-    unsafe fn advance_read_long_pc_jump(this: *mut Self) {
-        RelocIteratorBase::<RelocInfo>::advance_read_long_pc_jump(this)
-    }
-}
-
-impl AdvanceReadLongPcJump for RelocIteratorBase<WritableRelocInfo> {
-    #[inline(always)]
-    unsafe fn advance_read_long_pc_jump(this: *mut Self) {
-        RelocIteratorBase::<WritableRelocInfo>::advance_read_long_pc_jump(this)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AdvanceReadLongPCJumpClosure<RelocInfoT> {
-    pub this_: *mut RelocIteratorBase<RelocInfoT>,
-}
-
-impl<RelocInfoT: Copy> AdvanceReadLongPCJumpClosure<RelocInfoT> {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> u8 {
-        let p = &raw mut (*(*this).this_).pos;
-        *p = (*p).sub(1);
-        **p
-    }
-}
-
-impl<RelocInfoT: Copy> Call_2 for AdvanceReadLongPCJumpClosure<RelocInfoT> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> u8 { AdvanceReadLongPCJumpClosure::<RelocInfoT>::call(this) }
-}
-
 pub trait ReadShortData: Sized {
     unsafe fn read_short_data(this: *mut Self);
 }
 
-impl ReadShortData for RelocIteratorBase<RelocInfo> {
-    #[inline(always)]
-    unsafe fn read_short_data(this: *mut Self) { RelocIteratorBase::<RelocInfo>::read_short_data(this) }
+pub trait SetMode: Sized {
+    unsafe fn set_mode(this: *mut Self, mode: RelocInfoMode) -> bool;
 }
 
-impl ReadShortData for RelocIteratorBase<WritableRelocInfo> {
-    #[inline(always)]
-    unsafe fn read_short_data(this: *mut Self) { RelocIteratorBase::<WritableRelocInfo>::read_short_data(this) }
+pub trait AdvanceReadPc: Sized {
+    unsafe fn advance_read_pc(this: *mut Self);
+}
+
+pub trait ReadShortTaggedPc: Sized {
+    unsafe fn read_short_tagged_pc(this: *mut Self);
 }
 
 impl RelocIterator {
@@ -974,13 +866,13 @@ impl RelocIterator {
             this,
             InstructionStream::instruction_start(istream.arrow()),
             InstructionStream::constant_pool(istream.arrow()),
-            PrimitiveArrayBaseTrustedByteArray::end(
+            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::end(
                 InstructionStream::unchecked_relocation_info(istream.arrow()).arrow()
-                    as *mut PrimitiveArrayBaseTrustedByteArray,
+                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
             ),
-            PrimitiveArrayBaseTrustedByteArray::begin(
+            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
                 InstructionStream::unchecked_relocation_info(istream.arrow()).arrow()
-                    as *mut PrimitiveArrayBaseTrustedByteArray,
+                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
             ),
             mode_mask,
         );
@@ -1069,13 +961,13 @@ impl WritableRelocIterator {
                 0,
                 constant_pool,
             ),
-            PrimitiveArrayBaseTrustedByteArray::end(
+            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::end(
                 InstructionStream::unchecked_relocation_info(istream.arrow()).arrow()
-                    as *mut PrimitiveArrayBaseTrustedByteArray,
+                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
             ),
-            PrimitiveArrayBaseTrustedByteArray::begin(
+            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
                 InstructionStream::unchecked_relocation_info(istream.arrow()).arrow()
-                    as *mut PrimitiveArrayBaseTrustedByteArray,
+                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
             ),
             mode_mask,
         );
@@ -1194,14 +1086,14 @@ impl WritableRelocInfo {
     pub unsafe fn set_js_dispatch_handle(
         this: *mut Self,
         host: Tagged<InstructionStream>,
-        mut handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+        mut handle: JSDispatchHandle,
         write_barrier_mode: WriteBarrierMode,
         icache_flush_mode: ICacheFlushMode,
     ) {
         Assembler::set_uint32_constant_at(
             (*this).base.pc,
             (*this).base.constant_pool,
-            *StrongAlias::<JSDispatchHandleAliasTag, u32>::deref(&raw mut handle),
+            *JSDispatchHandle::deref_mut(&raw mut handle),
             (*this).jit_allocation,
             icache_flush_mode,
         );
@@ -1235,4 +1127,10 @@ impl RelocInfo {
 // TODO(jgruber): Investigate whether WASM_CALL is still appropriate on
 // non-intel platforms now that wasm code is no longer on the heap.
 
-pub const TARGET_ADDRESS_ADDRESS_MODE_MASK: i32 = 18650;
+pub const TARGET_ADDRESS_ADDRESS_MODE_MASK: i32 = (1 << RelocInfoMode::CODE_TARGET as i32)
+    | (1 << RelocInfoMode::FULL_EMBEDDED_OBJECT as i32)
+    | (1 << RelocInfoMode::COMPRESSED_EMBEDDED_OBJECT as i32)
+    | (1 << RelocInfoMode::EXTERNAL_REFERENCE as i32)
+    | (1 << RelocInfoMode::OFF_HEAP_TARGET as i32)
+    | (1 << RelocInfoMode::WASM_CALL as i32)
+    | (1 << RelocInfoMode::WASM_STUB_CALL as i32);

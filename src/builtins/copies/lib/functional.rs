@@ -12,26 +12,20 @@
 use crate::gen_::torque_generated::torque_border::{RunLazy_Lambda, RunLazy_Lazy_JSAny_Lambda};
 use crate::lib::functional;
 use crate::lib::functional::{
-    CREATE_POLICY, __is_null_fn_3, __is_null_member, __policy, __policy_func, __policy_func_100, __policy_func_101,
-    __policy_func_102, __policy_func_103, __policy_func_104, __policy_func_105, __policy_func_106, __policy_func_118,
-    __policy_func_134, __policy_func_135, __policy_func_136, __policy_func_141, __policy_func_142, __policy_func_143,
-    __policy_func_144, __policy_func_145, __policy_func_146, __policy_func_147, __policy_func_148, __policy_func_149,
-    __policy_func_150, __policy_func_151, __policy_func_152, __policy_func_153, __policy_func_154, __policy_func_155,
-    __policy_func_156, __policy_func_157, __policy_func_158, __policy_func_159, __policy_func_164, __policy_func_24,
-    __policy_func_25, __policy_func_40, __policy_func_75, __policy_func_76, __policy_func_77, __policy_func_79,
-    __policy_func_80, __policy_func_81, __policy_func_82, __policy_func_83, __policy_func_84, __policy_func_85,
-    __policy_func_86, __policy_func_87, __policy_func_88, __policy_func_89, __policy_func_90, __policy_func_92,
-    __policy_func_93, __policy_func_94, __policy_func_98, __policy_func_99, __policy_storage,
-    __throw_bad_function_call_2, function, function_100, function_102, function_103, function_104, function_109,
-    function_2, function_63, function_64, function_7, function_83, function_88, function_91, function_94, function_97,
+    CREATE_POLICY, __is_null_fn_3, __is_null_member, __policy, __policy_func, __policy_func_10, __policy_func_106,
+    __policy_func_107, __policy_func_108, __policy_func_109, __policy_func_110, __policy_func_111, __policy_func_112,
+    __policy_func_113, __policy_func_114, __policy_func_115, __policy_func_116, __policy_func_84, __policy_func_86,
+    __policy_func_87, __policy_func_88, __policy_func_90, __policy_func_91, __policy_func_95, __policy_func_96,
+    __policy_func_98, __policy_storage, __throw_bad_function_call_2, function, function_2, function_26, function_27,
+    function_37, function_5, function_7,
 };
 use crate::lib::type_traits::{
-    __invoke_r, __invoke_r_heap_object_ref, __invoke_r_js_any, __invoke_r_move_2, __invoke_r_number_ref,
-    __invoke_r_t_node, __invoke_r_void, __invoke_r_void_3, __invoke_r_void_map_has_property_closure,
-    __invoke_r_void_ref_2, integral_constant,
+    __invoke_r, __invoke_r_3, __invoke_r_js_any_not_smi_has_property_closure, __invoke_r_ref_heap_object,
+    __invoke_r_ref_js_any, __invoke_r_ref_number, __invoke_r_ref_t_node, __invoke_r_ref_void_2, __invoke_r_void,
+    __invoke_r_void_5, false_type,
 };
 use crate::lib::typeinfo::type_info;
-use crate::lib::utility::PairJSFunctionTNode;
+use crate::lib::utility::pair;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::builtins::builtins_array_gen::{
     ArrayBuiltinsAssembler, CloneElementsOfFixedArrayClosure, GenerateArrayPrototypePushImplClosure,
@@ -170,8 +164,7 @@ use crate::src::builtins::builtins_number_gen::{
     GenerateSubtractSmiGenericBaselineImplClosure, GenerateSubtractWithFeedbackImplClosure,
 };
 use crate::src::builtins::builtins_object_gen::{
-    ObjectAssignAssemblerGenerateObjectAssignImplClosure, ObjectAssignAssemblerGenerateObjectAssignImplClosure_2,
-    ObjectToStringAssemblerGenerateObjectToStringImplClosure,
+    GenerateObjectAssignImplClosure, ObjectToStringAssemblerGenerateObjectToStringImplClosure,
     ObjectToStringAssemblerGenerateObjectToStringImplClosure_2,
     ObjectToStringAssemblerGenerateObjectToStringImplClosure_3,
     ObjectToStringAssemblerGenerateObjectToStringImplClosure_4,
@@ -191,9 +184,8 @@ use crate::src::builtins::builtins_regexp_gen::{
 };
 use crate::src::builtins::builtins_shadow_realm_gen::GenerateCallWrappedFunctionImplClosure;
 use crate::src::builtins::builtins_string_gen::{
-    AllocateConsStringClosure, AllocateConsStringClosure_2, CopyStringCharactersClosure,
-    StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure,
-    StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure,
+    AllocAndCopyStringCharactersClosure, AllocateConsStringClosure, AllocateConsStringClosure_2,
+    CopyStringCharactersClosure, StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure,
     StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2, StringBuiltinsAssemblerStringEqualFastLoopClosure,
     StringBuiltinsAssemblerStringEqualFastLoopClosure_2, StringBuiltinsAssemblerStringToArrayClosure,
     StringBuiltinsAssemblerStringToArrayClosure_2, StringBuiltinsAssemblerStringToArrayClosure_3,
@@ -212,7 +204,8 @@ use crate::src::builtins::builtins_typed_array_gen::{
     GetDefaultConstructorClosure, GetTypedArrayElementSizeClosure, GetTypedArrayElementsInfoClosure,
 };
 use crate::src::builtins::copies::lib::type_traits;
-use crate::src::builtins::copies::lib::type_traits::{__invoke_r_name, __invoke_r_smi};
+use crate::src::builtins::copies::lib::type_traits::{__invoke_r_js_any, __invoke_r_name, __invoke_r_smi};
+use crate::src::builtins::copies::src::codegen::code_stub_assembler::{CopyRangeClosureObject, CopyRangeClosureSmi};
 use crate::src::builtins::setup_builtins_internal::{CompileBytecodeHandlerClosure, SetupBuiltinsInternalClosure};
 use crate::src::codegen::code_stub_assembler::{
     AllocateArrayListClosure, BuildAppendJSArrayClosure, BuildFastArrayForEachClosure, CallIteratorNextClosure,
@@ -227,14 +220,12 @@ use crate::src::codegen::code_stub_assembler::{
     CodeStubAssemblerBranchIfSameValueClosure_2, CodeStubAssemblerBranchIfSameValueClosure_3,
     CodeStubAssemblerChangeTaggedNonSmiToInt32Closure, CodeStubAssemblerChangeTaggedNonSmiToInt32Closure_2,
     CodeStubAssemblerChangeTaggedToFloat64Closure, CodeStubAssemblerChangeTaggedToFloat64Closure_2,
-    CodeStubAssemblerCheckClosure, CodeStubAssemblerCheckClosure_2, CodeStubAssemblerCopyRangeClosureObject,
-    CodeStubAssemblerCopyRangeClosureSmi, CodeStubAssemblerCopySwissNameDictionaryClosure,
+    CodeStubAssemblerCheckClosure, CodeStubAssemblerCheckClosure_2, CodeStubAssemblerCopySwissNameDictionaryClosure,
     CodeStubAssemblerCopySwissNameDictionaryClosure_2, CodeStubAssemblerEmitElementStoreClosure,
-    CodeStubAssemblerEmitElementStoreClosure_2, CodeStubAssemblerFastCloneJSObjectClosure,
-    CodeStubAssemblerFillFixedArrayWithValueClosure, CodeStubAssemblerFillFixedArrayWithValueClosure_2,
-    CodeStubAssemblerFillFixedArrayWithValueClosure_3, CodeStubAssemblerForEachEnumerableOwnPropertyClosure,
-    CodeStubAssemblerForEachEnumerableOwnPropertyClosure_2, CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure,
-    CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure_2,
+    CodeStubAssemblerEmitElementStoreClosure_2, CodeStubAssemblerFillFixedArrayWithValueClosure,
+    CodeStubAssemblerFillFixedArrayWithValueClosure_2, CodeStubAssemblerFillFixedArrayWithValueClosure_3,
+    CodeStubAssemblerForEachEnumerableOwnPropertyClosure, CodeStubAssemblerForEachEnumerableOwnPropertyClosure_2,
+    CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure, CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure_2,
     CodeStubAssemblerGetFunctionContextSlotInitialValueClosure,
     CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_2,
     CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_3,
@@ -272,8 +263,8 @@ use crate::src::codegen::code_stub_assembler::{
     CodeStubAssemblerTruncateFloat64ToFloat16Closure_3, CodeStubAssemblerTruncateFloat64ToFloat16Closure_4,
     CodeStubAssemblerTryTaggedToFloat64Closure, CodeStubAssemblerTryTaggedToFloat64Closure_2,
     CodeStubAssemblerWordIsPowerOfTwoClosure, CodeStubAssemblerWordIsPowerOfTwoClosure_2, CopyElementsClosure,
-    CopyPropertyArrayValuesClosure, EqualClosure, ExtractToFixedArrayClosure, FillPropertyArrayWithUndefinedClosure,
-    ForEachClosure, ForOfNextHelperClosure, GenerateEqualAndTryPatchCodeClosure,
+    CopyPropertyArrayValuesClosure, EqualClosure, ExtractToFixedArrayClosure, FastCloneJSObjectClosure,
+    FillPropertyArrayWithUndefinedClosure, ForEachClosure, ForOfNextHelperClosure, GenerateEqualAndTryPatchCodeClosure,
     GenerateGreaterThanAndTryPatchCodeClosure, GenerateGreaterThanOrEqualAndTryPatchCodeClosure,
     GenerateLessThanAndTryPatchCodeClosure, GenerateLessThanOrEqualAndTryPatchCodeClosure,
     GenerateUnaryOpAndTryPatchCodeClosure, InitializeFieldsWithRootClosure,
@@ -287,14 +278,11 @@ use crate::src::codegen::code_stub_assembler::{
 use crate::src::codegen::interface_descriptors::{
     CallTrampolineBaselineCompactDescriptor, CallTrampolineBaselineDescriptor,
 };
-use crate::src::codegen::tnode::{
-    BoolT, Float64T, Int32T, IntPtrT, RawPtrT, TNode, TNodeNumber, TNodeUndefinedFeedbackVector, Uint16T, Uint32T,
-    UintPtrT,
-};
+use crate::src::codegen::tnode::{BoolT, Float64T, Int32T, IntPtrT, RawPtrT, TNode, Uint16T, Uint32T, UintPtrT};
 use crate::src::codegen::turboshaft_builtins_assembler::TaggedToWord32OrBigIntImplClosure;
 use crate::src::common::operation::Operation;
 use crate::src::compiler::code_assembler::{CodeAssemblerLabel, CodeAssemblerState, TypedCodeAssemblerVariable};
-use crate::src::compiler::turboshaft::index::{V, WordWithBits};
+use crate::src::compiler::turboshaft::index::{V, Word32};
 use crate::src::handles::handles::Handle;
 use crate::src::ic::accessor_assembler::{
     AccessorAssemblerGenerateLoadGlobalICClosure, AccessorAssemblerGenerateLoadGlobalICClosure_2,
@@ -315,7 +303,7 @@ use crate::src::ic::accessor_assembler::{
     AccessorAssemblerLazyLoadICParametersClosure_2, AccessorAssemblerLazyLoadICParametersClosure_3,
     AccessorAssemblerLoadGlobalICTryHandlerCaseClosure, AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2,
     AccessorAssemblerLoadICFieldClosure, AccessorAssemblerLoadICFieldClosure_2, ExitPointClosure,
-    GenerateCloneObjectICClosure, GenerateCloneObjectICSlowClosure, HandleLoadICProtoHandlerClosure,
+    GenerateCloneObjectICSlowClosure, HandleLoadICProtoHandlerClosure,
 };
 use crate::src::ic::binary_op_assembler::{
     BinaryOpAssemblerGenerateAddWithFeedbackClosure, BinaryOpAssemblerGenerateAddWithFeedbackClosure_2,
@@ -372,13 +360,18 @@ use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::ReadOnly;
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::transitions::TransitionArray;
-use crate::src::objects::union::{Union, UnionBigInt_2, UnionHeapNumberBigInt};
+use crate::src::objects::union::{JSAny, JSAnyNotSmi, JSPrototype, Number, Union};
 
 pub unsafe fn __is_null(__f: *const function_2<TNode<Name>>) -> bool { !function_2::<TNode<Name>>::to_bool(__f) }
 
 impl __policy {
     /// Returns a pointer to a static policy object suitable for the functor
     /// type.
+    #[inline]
+    pub unsafe fn __create_fast_clone_js_object_closure() -> *const Self {
+        CREATE_POLICY_FAST_CLONE_JS_OBJECT_CLOSURE_2.p()
+    }
+
     #[inline]
     pub unsafe fn __create_member() -> *const Self { CREATE_POLICY.p() }
 }
@@ -1475,7 +1468,7 @@ impl __policy {
     pub unsafe extern "C" fn __large_clone_c_generate_object_assign_impl_closure(
         p0: *const rt::c_void,
     ) -> *mut rt::c_void {
-        Self::__large_clone::<ObjectAssignAssemblerGenerateObjectAssignImplClosure_2>(p0)
+        Self::__large_clone::<GenerateObjectAssignImplClosure>(p0)
     }
 
     pub unsafe extern "C" fn __large_clone_c_regexp_initialize_closure(p0: *const rt::c_void) -> *mut rt::c_void {
@@ -1595,13 +1588,13 @@ impl __policy {
     pub unsafe extern "C" fn __large_clone_c_alloc_and_copy_string_characters_closure_2(
         p0: *const rt::c_void,
     ) -> *mut rt::c_void {
-        Self::__large_clone::<StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<RawPtrT>>(p0)
+        Self::__large_clone::<AllocAndCopyStringCharactersClosure<RawPtrT>>(p0)
     }
 
     pub unsafe extern "C" fn __large_clone_c_alloc_and_copy_string_characters_closure(
         p0: *const rt::c_void,
     ) -> *mut rt::c_void {
-        Self::__large_clone::<StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<String>>(p0)
+        Self::__large_clone::<AllocAndCopyStringCharactersClosure<String>>(p0)
     }
 
     pub unsafe extern "C" fn __large_clone_c_string_equal_fast_loop_closure(p0: *const rt::c_void) -> *mut rt::c_void {
@@ -1619,13 +1612,11 @@ impl __policy {
     }
 
     pub unsafe extern "C" fn __large_clone_c_fast_clone_js_object_closure(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<CodeStubAssemblerFastCloneJSObjectClosure<GenerateCloneObjectICClosure>>(p0)
+        Self::__large_clone::<FastCloneJSObjectClosure>(p0)
     }
 
     pub unsafe extern "C" fn __large_clone_c_fast_clone_js_object_closure_2(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<
-            CodeStubAssemblerFastCloneJSObjectClosure<ObjectAssignAssemblerGenerateObjectAssignImplClosure>,
-        >(p0)
+        Self::__large_clone::<FastCloneJSObjectClosure>(p0)
     }
 
     pub unsafe extern "C" fn __large_clone_c_to_number_inline_closure(p0: *const rt::c_void) -> *mut rt::c_void {
@@ -1781,11 +1772,11 @@ impl __policy {
     }
 
     pub unsafe extern "C" fn __large_clone_c_copy_range_closure(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<CodeStubAssemblerCopyRangeClosureSmi>(p0)
+        Self::__large_clone::<CopyRangeClosureSmi>(p0)
     }
 
     pub unsafe extern "C" fn __large_clone_c_copy_range_closure_2(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<CodeStubAssemblerCopyRangeClosureObject>(p0)
+        Self::__large_clone::<CopyRangeClosureObject>(p0)
     }
 
     pub unsafe extern "C" fn __large_clone_c_copy_property_array_values_closure(
@@ -2045,7 +2036,7 @@ impl __policy {
     }
 
     pub unsafe extern "C" fn __large_destroy_c_generate_object_assign_impl_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<ObjectAssignAssemblerGenerateObjectAssignImplClosure_2>(p0)
+        Self::__large_destroy::<GenerateObjectAssignImplClosure>(p0)
     }
 
     pub unsafe extern "C" fn __large_destroy_c_regexp_initialize_closure(p0: *mut rt::c_void) {
@@ -2133,11 +2124,11 @@ impl __policy {
     }
 
     pub unsafe extern "C" fn __large_destroy_c_alloc_and_copy_string_characters_closure_2(p0: *mut rt::c_void) {
-        Self::__large_destroy::<StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<RawPtrT>>(p0)
+        Self::__large_destroy::<AllocAndCopyStringCharactersClosure<RawPtrT>>(p0)
     }
 
     pub unsafe extern "C" fn __large_destroy_c_alloc_and_copy_string_characters_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<String>>(p0)
+        Self::__large_destroy::<AllocAndCopyStringCharactersClosure<String>>(p0)
     }
 
     pub unsafe extern "C" fn __large_destroy_c_string_equal_fast_loop_closure(p0: *mut rt::c_void) {
@@ -2153,13 +2144,11 @@ impl __policy {
     }
 
     pub unsafe extern "C" fn __large_destroy_c_fast_clone_js_object_closure_2(p0: *mut rt::c_void) {
-        Self::__large_destroy::<CodeStubAssemblerFastCloneJSObjectClosure<GenerateCloneObjectICClosure>>(p0)
+        Self::__large_destroy::<FastCloneJSObjectClosure>(p0)
     }
 
     pub unsafe extern "C" fn __large_destroy_c_fast_clone_js_object_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<
-            CodeStubAssemblerFastCloneJSObjectClosure<ObjectAssignAssemblerGenerateObjectAssignImplClosure>,
-        >(p0)
+        Self::__large_destroy::<FastCloneJSObjectClosure>(p0)
     }
 
     pub unsafe extern "C" fn __large_destroy_c_to_number_inline_closure(p0: *mut rt::c_void) {
@@ -2289,11 +2278,11 @@ impl __policy {
     }
 
     pub unsafe extern "C" fn __large_destroy_c_copy_range_closure_2(p0: *mut rt::c_void) {
-        Self::__large_destroy::<CodeStubAssemblerCopyRangeClosureObject>(p0)
+        Self::__large_destroy::<CopyRangeClosureObject>(p0)
     }
 
     pub unsafe extern "C" fn __large_destroy_c_copy_range_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<CodeStubAssemblerCopyRangeClosureSmi>(p0)
+        Self::__large_destroy::<CopyRangeClosureSmi>(p0)
     }
 
     pub unsafe extern "C" fn __large_destroy_c_copy_property_array_values_closure(p0: *mut rt::c_void) {
@@ -2349,9 +2338,9 @@ impl __policy {
     }
 }
 
-impl __policy_func_79 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Context>> {
     #[inline]
-    pub unsafe fn __empty_func(p1: *const __policy_storage) -> TNode<Context> { __throw_bad_function_call_2() }
+    pub unsafe fn __empty_func_91(p1: *const __policy_storage) -> TNode<Context> { __throw_bad_function_call_2() }
 
     #[inline]
     pub unsafe fn __call_func_generate_construct_with_spread_baseline_impl_closure(
@@ -2363,6 +2352,8 @@ impl __policy_func_79 {
             *mut ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure,
             TNode<Context>,
             ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2376,6 +2367,8 @@ impl __policy_func_79 {
             *mut ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure,
             TNode<Context>,
             ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2389,6 +2382,8 @@ impl __policy_func_79 {
             *mut ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure,
             TNode<Context>,
             ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2402,6 +2397,8 @@ impl __policy_func_79 {
             *mut ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure,
             TNode<Context>,
             ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2415,6 +2412,8 @@ impl __policy_func_79 {
             *mut ConstructBaselineAssemblerGenerateConstructBaselineImplClosure,
             TNode<Context>,
             ConstructBaselineAssemblerGenerateConstructBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2428,6 +2427,8 @@ impl __policy_func_79 {
             *mut ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure,
             TNode<Context>,
             ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2436,9 +2437,13 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateToNumberBaselineImplClosure;
-        __invoke_r::<*mut GenerateToNumberBaselineImplClosure, TNode<Context>, GenerateToNumberBaselineImplClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut GenerateToNumberBaselineImplClosure,
+            TNode<Context>,
+            GenerateToNumberBaselineImplClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -2446,9 +2451,13 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateToNumericBaselineImplClosure;
-        __invoke_r::<*mut GenerateToNumericBaselineImplClosure, TNode<Context>, GenerateToNumericBaselineImplClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut GenerateToNumericBaselineImplClosure,
+            TNode<Context>,
+            GenerateToNumericBaselineImplClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -2456,9 +2465,13 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateAddGenericBaselineImplClosure;
-        __invoke_r::<*mut GenerateAddGenericBaselineImplClosure, TNode<Context>, GenerateAddGenericBaselineImplClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut GenerateAddGenericBaselineImplClosure,
+            TNode<Context>,
+            GenerateAddGenericBaselineImplClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -2471,6 +2484,8 @@ impl __policy_func_79 {
             *mut GenerateSubtractGenericBaselineImplClosure,
             TNode<Context>,
             GenerateSubtractGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2484,6 +2499,8 @@ impl __policy_func_79 {
             *mut GenerateMultiplyGenericBaselineImplClosure,
             TNode<Context>,
             GenerateMultiplyGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2497,6 +2514,8 @@ impl __policy_func_79 {
             *mut GenerateDivideGenericBaselineImplClosure,
             TNode<Context>,
             GenerateDivideGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2510,6 +2529,8 @@ impl __policy_func_79 {
             *mut GenerateModulusGenericBaselineImplClosure,
             TNode<Context>,
             GenerateModulusGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2523,6 +2544,8 @@ impl __policy_func_79 {
             *mut GenerateExponentiateGenericBaselineImplClosure,
             TNode<Context>,
             GenerateExponentiateGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2536,6 +2559,8 @@ impl __policy_func_79 {
             *mut GenerateBitwiseOrGenericBaselineImplClosure,
             TNode<Context>,
             GenerateBitwiseOrGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2549,6 +2574,8 @@ impl __policy_func_79 {
             *mut GenerateBitwiseXorGenericBaselineImplClosure,
             TNode<Context>,
             GenerateBitwiseXorGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2562,6 +2589,8 @@ impl __policy_func_79 {
             *mut GenerateBitwiseAndGenericBaselineImplClosure,
             TNode<Context>,
             GenerateBitwiseAndGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2575,6 +2604,8 @@ impl __policy_func_79 {
             *mut GenerateShiftLeftGenericBaselineImplClosure,
             TNode<Context>,
             GenerateShiftLeftGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2588,6 +2619,8 @@ impl __policy_func_79 {
             *mut GenerateShiftRightGenericBaselineImplClosure,
             TNode<Context>,
             GenerateShiftRightGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2601,6 +2634,8 @@ impl __policy_func_79 {
             *mut GenerateShiftRightLogicalGenericBaselineImplClosure,
             TNode<Context>,
             GenerateShiftRightLogicalGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2614,6 +2649,8 @@ impl __policy_func_79 {
             *mut GenerateAddSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateAddSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2627,6 +2664,8 @@ impl __policy_func_79 {
             *mut GenerateSubtractSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateSubtractSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2640,6 +2679,8 @@ impl __policy_func_79 {
             *mut GenerateMultiplySmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateMultiplySmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2653,6 +2694,8 @@ impl __policy_func_79 {
             *mut GenerateDivideSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateDivideSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2666,6 +2709,8 @@ impl __policy_func_79 {
             *mut GenerateModulusSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateModulusSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2679,6 +2724,8 @@ impl __policy_func_79 {
             *mut GenerateExponentiateSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateExponentiateSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2692,6 +2739,8 @@ impl __policy_func_79 {
             *mut GenerateBitwiseOrSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateBitwiseOrSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2705,6 +2754,8 @@ impl __policy_func_79 {
             *mut GenerateBitwiseXorSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateBitwiseXorSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2718,6 +2769,8 @@ impl __policy_func_79 {
             *mut GenerateBitwiseAndSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateBitwiseAndSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2731,6 +2784,8 @@ impl __policy_func_79 {
             *mut GenerateShiftLeftSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateShiftLeftSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2744,6 +2799,8 @@ impl __policy_func_79 {
             *mut GenerateShiftRightSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateShiftRightSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2757,6 +2814,8 @@ impl __policy_func_79 {
             *mut GenerateShiftRightLogicalSmiGenericBaselineImplClosure,
             TNode<Context>,
             GenerateShiftRightLogicalSmiGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2770,6 +2829,8 @@ impl __policy_func_79 {
             *mut GenerateLessThanGenericBaselineImplClosure,
             TNode<Context>,
             GenerateLessThanGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2783,6 +2844,8 @@ impl __policy_func_79 {
             *mut GenerateLessThanOrEqualGenericBaselineImplClosure,
             TNode<Context>,
             GenerateLessThanOrEqualGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2796,6 +2859,8 @@ impl __policy_func_79 {
             *mut GenerateGreaterThanGenericBaselineImplClosure,
             TNode<Context>,
             GenerateGreaterThanGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2809,6 +2874,8 @@ impl __policy_func_79 {
             *mut GenerateGreaterThanOrEqualGenericBaselineImplClosure,
             TNode<Context>,
             GenerateGreaterThanOrEqualGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2817,7 +2884,7 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure;
-        __invoke_r::<*mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure, TNode<Context>, AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure>(func)
+        __invoke_r::<*mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure, TNode<Context>, AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure, (), ()>(func)
     }
 
     #[inline]
@@ -2825,7 +2892,7 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure;
-        __invoke_r::<*mut AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure, TNode<Context>, AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure>(func)
+        __invoke_r::<*mut AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure, TNode<Context>, AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure, (), ()>(func)
     }
 
     #[inline]
@@ -2833,7 +2900,7 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure;
-        __invoke_r::<*mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure, TNode<Context>, AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure>(func)
+        __invoke_r::<*mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure, TNode<Context>, AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure, (), ()>(func)
     }
 
     #[inline]
@@ -2841,7 +2908,7 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure;
-        __invoke_r::<*mut AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure, TNode<Context>, AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure>(func)
+        __invoke_r::<*mut AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure, TNode<Context>, AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure, (), ()>(func)
     }
 
     #[inline]
@@ -2854,6 +2921,8 @@ impl __policy_func_79 {
             *mut GenerateEqualWithEmbeddedFeedbackImplClosure,
             TNode<Context>,
             GenerateEqualWithEmbeddedFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2867,6 +2936,8 @@ impl __policy_func_79 {
             *mut GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure,
             TNode<Context>,
             GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2879,6 +2950,8 @@ impl __policy_func_79 {
             *mut GenerateEqualGenericBaselineImplClosure,
             TNode<Context>,
             GenerateEqualGenericBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2892,6 +2965,8 @@ impl __policy_func_79 {
             *mut GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure,
             TNode<Context>,
             GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2900,9 +2975,13 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateEqualAnyBaselineImplClosure;
-        __invoke_r::<*mut GenerateEqualAnyBaselineImplClosure, TNode<Context>, GenerateEqualAnyBaselineImplClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut GenerateEqualAnyBaselineImplClosure,
+            TNode<Context>,
+            GenerateEqualAnyBaselineImplClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -2915,6 +2994,8 @@ impl __policy_func_79 {
             *mut GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure,
             TNode<Context>,
             GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2928,6 +3009,8 @@ impl __policy_func_79 {
             *mut GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure,
             TNode<Context>,
             GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2936,7 +3019,9 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateAddWithFeedbackImplClosure;
-        __invoke_r::<*mut GenerateAddWithFeedbackImplClosure, TNode<Context>, GenerateAddWithFeedbackImplClosure>(func)
+        __invoke_r::<*mut GenerateAddWithFeedbackImplClosure, TNode<Context>, GenerateAddWithFeedbackImplClosure, (), ()>(
+            func,
+        )
     }
 
     #[inline]
@@ -2948,6 +3033,8 @@ impl __policy_func_79 {
             *mut GenerateSubtractWithFeedbackImplClosure,
             TNode<Context>,
             GenerateSubtractWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2960,6 +3047,8 @@ impl __policy_func_79 {
             *mut GenerateMultiplyWithFeedbackImplClosure,
             TNode<Context>,
             GenerateMultiplyWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -2968,9 +3057,13 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateDivideWithFeedbackImplClosure;
-        __invoke_r::<*mut GenerateDivideWithFeedbackImplClosure, TNode<Context>, GenerateDivideWithFeedbackImplClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut GenerateDivideWithFeedbackImplClosure,
+            TNode<Context>,
+            GenerateDivideWithFeedbackImplClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -2978,9 +3071,13 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateModulusWithFeedbackImplClosure;
-        __invoke_r::<*mut GenerateModulusWithFeedbackImplClosure, TNode<Context>, GenerateModulusWithFeedbackImplClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut GenerateModulusWithFeedbackImplClosure,
+            TNode<Context>,
+            GenerateModulusWithFeedbackImplClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -2993,6 +3090,8 @@ impl __policy_func_79 {
             *mut GenerateExponentiateWithFeedbackImplClosure,
             TNode<Context>,
             GenerateExponentiateWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3006,6 +3105,8 @@ impl __policy_func_79 {
             *mut GenerateBitwiseOrWithFeedbackImplClosure,
             TNode<Context>,
             GenerateBitwiseOrWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3019,6 +3120,8 @@ impl __policy_func_79 {
             *mut GenerateBitwiseXorWithFeedbackImplClosure,
             TNode<Context>,
             GenerateBitwiseXorWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3032,6 +3135,8 @@ impl __policy_func_79 {
             *mut GenerateBitwiseAndWithFeedbackImplClosure,
             TNode<Context>,
             GenerateBitwiseAndWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3045,6 +3150,8 @@ impl __policy_func_79 {
             *mut GenerateShiftLeftWithFeedbackImplClosure,
             TNode<Context>,
             GenerateShiftLeftWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3058,6 +3165,8 @@ impl __policy_func_79 {
             *mut GenerateShiftRightWithFeedbackImplClosure,
             TNode<Context>,
             GenerateShiftRightWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3071,13 +3180,15 @@ impl __policy_func_79 {
             *mut GenerateShiftRightLogicalWithFeedbackImplClosure,
             TNode<Context>,
             GenerateShiftRightLogicalWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_to_number_closure(__buf: *const __policy_storage) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut ToNumberClosure;
-        __invoke_r::<*mut ToNumberClosure, TNode<Context>, ToNumberClosure>(func)
+        __invoke_r::<*mut ToNumberClosure, TNode<Context>, ToNumberClosure, (), ()>(func)
     }
 
     #[inline]
@@ -3085,9 +3196,13 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateEqualAndTryPatchCodeClosure;
-        __invoke_r::<*mut GenerateEqualAndTryPatchCodeClosure, TNode<Context>, GenerateEqualAndTryPatchCodeClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut GenerateEqualAndTryPatchCodeClosure,
+            TNode<Context>,
+            GenerateEqualAndTryPatchCodeClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -3095,9 +3210,13 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateLessThanAndTryPatchCodeClosure;
-        __invoke_r::<*mut GenerateLessThanAndTryPatchCodeClosure, TNode<Context>, GenerateLessThanAndTryPatchCodeClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut GenerateLessThanAndTryPatchCodeClosure,
+            TNode<Context>,
+            GenerateLessThanAndTryPatchCodeClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -3110,6 +3229,8 @@ impl __policy_func_79 {
             *mut GenerateLessThanOrEqualAndTryPatchCodeClosure,
             TNode<Context>,
             GenerateLessThanOrEqualAndTryPatchCodeClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3123,6 +3244,8 @@ impl __policy_func_79 {
             *mut GenerateGreaterThanAndTryPatchCodeClosure,
             TNode<Context>,
             GenerateGreaterThanAndTryPatchCodeClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3136,6 +3259,8 @@ impl __policy_func_79 {
             *mut GenerateGreaterThanOrEqualAndTryPatchCodeClosure,
             TNode<Context>,
             GenerateGreaterThanOrEqualAndTryPatchCodeClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3149,19 +3274,21 @@ impl __policy_func_79 {
             *mut CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure,
             TNode<Context>,
             CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_relational_comparison_closure(__buf: *const __policy_storage) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RelationalComparisonClosure;
-        __invoke_r::<*mut RelationalComparisonClosure, TNode<Context>, RelationalComparisonClosure>(func)
+        __invoke_r::<*mut RelationalComparisonClosure, TNode<Context>, RelationalComparisonClosure, (), ()>(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_equal_closure(__buf: *const __policy_storage) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut EqualClosure;
-        __invoke_r::<*mut EqualClosure, TNode<Context>, EqualClosure>(func)
+        __invoke_r::<*mut EqualClosure, TNode<Context>, EqualClosure, (), ()>(func)
     }
 
     #[inline]
@@ -3174,6 +3301,8 @@ impl __policy_func_79 {
             *mut AccessorAssemblerLoadGlobalICTryHandlerCaseClosure,
             TNode<Context>,
             AccessorAssemblerLoadGlobalICTryHandlerCaseClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3187,6 +3316,8 @@ impl __policy_func_79 {
             *mut AccessorAssemblerGenerateLoadICFieldBaselineClosure,
             TNode<Context>,
             AccessorAssemblerGenerateLoadICFieldBaselineClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3198,6 +3329,8 @@ impl __policy_func_79 {
             *mut AccessorAssemblerGenerateLoadGlobalICClosure_2,
             TNode<Context>,
             AccessorAssemblerGenerateLoadGlobalICClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -3209,13 +3342,15 @@ impl __policy_func_79 {
             *mut AccessorAssemblerLazyLoadICParametersClosure_2,
             TNode<Context>,
             AccessorAssemblerLazyLoadICParametersClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_generate_bitwise_binary_op_closure(__buf: *const __policy_storage) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateBitwiseBinaryOpClosure;
-        __invoke_r::<*mut GenerateBitwiseBinaryOpClosure, TNode<Context>, GenerateBitwiseBinaryOpClosure>(func)
+        __invoke_r::<*mut GenerateBitwiseBinaryOpClosure, TNode<Context>, GenerateBitwiseBinaryOpClosure, (), ()>(func)
     }
 
     #[inline]
@@ -3228,6 +3363,8 @@ impl __policy_func_79 {
             *mut BinaryOpWithEmbeddedFeedbackWithoutDispatchClosure,
             TNode<Context>,
             BinaryOpWithEmbeddedFeedbackWithoutDispatchClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3241,6 +3378,8 @@ impl __policy_func_79 {
             *mut InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure,
             TNode<Context>,
             InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3249,9 +3388,13 @@ impl __policy_func_79 {
         __buf: *const __policy_storage,
     ) -> TNode<Context> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut BinaryOpSmiWithEmbeddedFeedbackClosure;
-        __invoke_r::<*mut BinaryOpSmiWithEmbeddedFeedbackClosure, TNode<Context>, BinaryOpSmiWithEmbeddedFeedbackClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut BinaryOpSmiWithEmbeddedFeedbackClosure,
+            TNode<Context>,
+            BinaryOpSmiWithEmbeddedFeedbackClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -3264,6 +3407,8 @@ impl __policy_func_79 {
             *mut BitwiseBinaryOpWithEmbeddedFeedbackClosure,
             TNode<Context>,
             BitwiseBinaryOpWithEmbeddedFeedbackClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3277,6 +3422,8 @@ impl __policy_func_79 {
             *mut BitwiseBinarySmiOpWithEmbeddedFeedbackClosure,
             TNode<Context>,
             BitwiseBinarySmiOpWithEmbeddedFeedbackClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -3288,6 +3435,8 @@ impl __policy_func_79 {
             *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure_2,
             TNode<Context>,
             InterpreterLoadGlobalAssemblerLdaGlobalClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -3299,14 +3448,16 @@ impl __policy_func_79 {
             *mut GetNamedPropertyAssemblerGenerateImplClosure_3,
             TNode<Context>,
             GetNamedPropertyAssemblerGenerateImplClosure_3,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
+    pub unsafe fn new_108() -> Self {
         Self {
             __buf: rt::room!(__policy_storage),
-            __func: Some(Self::__empty_func),
+            __func: Some(Self::__empty_func_91),
             __policy: __policy::__create_empty_2(),
         }
     }
@@ -3326,7 +3477,7 @@ impl __policy_func_79 {
         (*this).__func = Some(Self::__call_func_generate_construct_with_spread_baseline_impl_closure);
         (*this).__policy =
             __policy::__create::<ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure,
@@ -3359,7 +3510,7 @@ impl __policy_func_79 {
         (*this).__policy = __policy::__create::<
             ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure,
         >();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure,
@@ -3392,7 +3543,7 @@ impl __policy_func_79 {
         (*this).__policy = __policy::__create::<
             ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure,
         >();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure,
@@ -3425,7 +3576,7 @@ impl __policy_func_79 {
         (*this).__policy = __policy::__create::<
             ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure,
         >();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure>()) as *mut ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure, *__f) as *mut rt::c_void;
@@ -3443,7 +3594,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_construct_baseline_impl_closure);
         (*this).__policy = __policy::__create::<ConstructBaselineAssemblerGenerateConstructBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ConstructBaselineAssemblerGenerateConstructBaselineImplClosure,
                 *__f,
@@ -3469,7 +3620,7 @@ impl __policy_func_79 {
         (*this).__func = Some(Self::__call_func_generate_construct_with_feedback_impl_closure);
         (*this).__policy =
             __policy::__create::<ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure,
@@ -3495,7 +3646,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_to_number_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateToNumberBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateToNumberBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3517,7 +3668,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_to_numeric_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateToNumericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateToNumericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3539,7 +3690,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_add_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAddGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateAddGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3561,7 +3712,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_subtract_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateSubtractGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateSubtractGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3583,7 +3734,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_multiply_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateMultiplyGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateMultiplyGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3605,7 +3756,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_divide_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateDivideGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateDivideGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3627,7 +3778,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_modulus_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateModulusGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateModulusGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3649,7 +3800,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_exponentiate_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateExponentiateGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateExponentiateGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3671,7 +3822,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_bitwise_or_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateBitwiseOrGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateBitwiseOrGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3693,7 +3844,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_bitwise_xor_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateBitwiseXorGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateBitwiseXorGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3715,7 +3866,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_bitwise_and_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateBitwiseAndGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateBitwiseAndGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3737,7 +3888,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_shift_left_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateShiftLeftGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateShiftLeftGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3759,7 +3910,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_shift_right_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateShiftRightGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateShiftRightGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3781,7 +3932,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_shift_right_logical_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateShiftRightLogicalGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateShiftRightLogicalGenericBaselineImplClosure,
                 *__f,
@@ -3806,7 +3957,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_add_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAddSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateAddSmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3828,7 +3979,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_subtract_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateSubtractSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateSubtractSmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3850,7 +4001,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_multiply_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateMultiplySmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateMultiplySmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3872,7 +4023,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_divide_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateDivideSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateDivideSmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3894,7 +4045,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_modulus_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateModulusSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateModulusSmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3916,7 +4067,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_exponentiate_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateExponentiateSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateExponentiateSmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3938,7 +4089,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_bitwise_or_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateBitwiseOrSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateBitwiseOrSmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3960,7 +4111,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_bitwise_xor_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateBitwiseXorSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateBitwiseXorSmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -3982,7 +4133,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_bitwise_and_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateBitwiseAndSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateBitwiseAndSmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4004,7 +4155,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_shift_left_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateShiftLeftSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateShiftLeftSmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4026,7 +4177,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_shift_right_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateShiftRightSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateShiftRightSmiGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4048,7 +4199,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_shift_right_logical_smi_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateShiftRightLogicalSmiGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateShiftRightLogicalSmiGenericBaselineImplClosure,
                 *__f,
@@ -4073,7 +4224,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_less_than_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateLessThanGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateLessThanGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4095,7 +4246,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_less_than_or_equal_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateLessThanOrEqualGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateLessThanOrEqualGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4117,7 +4268,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_greater_than_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateGreaterThanGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateGreaterThanGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4139,7 +4290,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_greater_than_or_equal_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateGreaterThanOrEqualGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateGreaterThanOrEqualGenericBaselineImplClosure,
                 *__f,
@@ -4165,7 +4316,7 @@ impl __policy_func_79 {
         (*this).__func =
             Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_with_vector_impl_closure);
         (*this).__policy = __policy::__create::<AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure>()) as *mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure, *__f) as *mut rt::c_void;
@@ -4184,7 +4335,7 @@ impl __policy_func_79 {
         (*this).__func =
             Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_trampoline_impl_closure);
         (*this).__policy = __policy::__create::<AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure>()) as *mut AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure, *__f) as *mut rt::c_void;
@@ -4203,7 +4354,7 @@ impl __policy_func_79 {
         (*this).__func =
             Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_with_vector_impl_closure);
         (*this).__policy = __policy::__create::<AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure>()) as *mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure, *__f) as *mut rt::c_void;
@@ -4222,7 +4373,7 @@ impl __policy_func_79 {
         (*this).__func =
             Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_trampoline_impl_closure);
         (*this).__policy = __policy::__create::<AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure>()) as *mut AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure, *__f) as *mut rt::c_void;
@@ -4240,7 +4391,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_equal_with_embedded_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateEqualWithEmbeddedFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateEqualWithEmbeddedFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4263,7 +4414,7 @@ impl __policy_func_79 {
         (*this).__func =
             Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure,
                 *__f,
@@ -4288,7 +4439,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_equal_generic_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateEqualGenericBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateEqualGenericBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4311,7 +4462,7 @@ impl __policy_func_79 {
         (*this).__func =
             Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure,
                 *__f,
@@ -4336,7 +4487,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_equal_any_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateEqualAnyBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateEqualAnyBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4358,7 +4509,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure,
                 *__f,
@@ -4383,7 +4534,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure,
                 *__f,
@@ -4408,7 +4559,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_add_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAddWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateAddWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4430,7 +4581,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_subtract_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateSubtractWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateSubtractWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4452,7 +4603,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_multiply_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateMultiplyWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateMultiplyWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4474,7 +4625,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_divide_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateDivideWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateDivideWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4496,7 +4647,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_modulus_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateModulusWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateModulusWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4518,7 +4669,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_exponentiate_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateExponentiateWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateExponentiateWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4540,7 +4691,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_bitwise_or_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateBitwiseOrWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateBitwiseOrWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4562,7 +4713,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_bitwise_xor_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateBitwiseXorWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateBitwiseXorWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4584,7 +4735,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_bitwise_and_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateBitwiseAndWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateBitwiseAndWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4606,7 +4757,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_shift_left_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateShiftLeftWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateShiftLeftWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4628,7 +4779,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_shift_right_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateShiftRightWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateShiftRightWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4650,7 +4801,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_shift_right_logical_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateShiftRightLogicalWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateShiftRightLogicalWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4669,7 +4820,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_to_number_closure);
         (*this).__policy = __policy::__create::<ToNumberClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ToNumberClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -4689,7 +4840,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_equal_and_try_patch_code_closure);
         (*this).__policy = __policy::__create::<GenerateEqualAndTryPatchCodeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateEqualAndTryPatchCodeClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4711,7 +4862,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_less_than_and_try_patch_code_closure);
         (*this).__policy = __policy::__create::<GenerateLessThanAndTryPatchCodeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateLessThanAndTryPatchCodeClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4733,7 +4884,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_less_than_or_equal_and_try_patch_code_closure);
         (*this).__policy = __policy::__create::<GenerateLessThanOrEqualAndTryPatchCodeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateLessThanOrEqualAndTryPatchCodeClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4755,7 +4906,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_greater_than_and_try_patch_code_closure);
         (*this).__policy = __policy::__create::<GenerateGreaterThanAndTryPatchCodeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateGreaterThanAndTryPatchCodeClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4777,7 +4928,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_greater_than_or_equal_and_try_patch_code_closure);
         (*this).__policy = __policy::__create::<GenerateGreaterThanOrEqualAndTryPatchCodeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateGreaterThanOrEqualAndTryPatchCodeClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4799,7 +4950,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_binary_op_and_try_patch_code_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure,
                 *__f,
@@ -4821,7 +4972,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_relational_comparison_closure);
         (*this).__policy = __policy::__create::<RelationalComparisonClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RelationalComparisonClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4839,7 +4990,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_equal_closure);
         (*this).__policy = __policy::__create::<EqualClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut EqualClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -4858,7 +5009,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_load_global_ic_try_handler_case_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerLoadGlobalICTryHandlerCaseClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerLoadGlobalICTryHandlerCaseClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4880,7 +5031,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_load_ic_field_baseline_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLoadICFieldBaselineClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLoadICFieldBaselineClosure,
                 *__f,
@@ -4905,7 +5056,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_load_global_ic_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLoadGlobalICClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLoadGlobalICClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4927,7 +5078,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_lazy_load_ic_parameters_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerLazyLoadICParametersClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerLazyLoadICParametersClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4949,7 +5100,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_bitwise_binary_op_closure);
         (*this).__policy = __policy::__create::<GenerateBitwiseBinaryOpClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateBitwiseBinaryOpClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4970,7 +5121,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_binary_op_with_embedded_feedback_without_dispatch_closure);
         (*this).__policy = __policy::__create::<BinaryOpWithEmbeddedFeedbackWithoutDispatchClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut BinaryOpWithEmbeddedFeedbackWithoutDispatchClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -4993,7 +5144,7 @@ impl __policy_func_79 {
         (*this).__func = Some(Self::__call_func_binary_op_with_feedback_without_dispatch_closure);
         (*this).__policy =
             __policy::__create::<InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure,
@@ -5019,7 +5170,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_binary_op_smi_with_embedded_feedback_closure);
         (*this).__policy = __policy::__create::<BinaryOpSmiWithEmbeddedFeedbackClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut BinaryOpSmiWithEmbeddedFeedbackClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5041,7 +5192,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_bitwise_binary_op_with_embedded_feedback_closure);
         (*this).__policy = __policy::__create::<BitwiseBinaryOpWithEmbeddedFeedbackClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut BitwiseBinaryOpWithEmbeddedFeedbackClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5063,7 +5214,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_bitwise_binary_smi_op_with_embedded_feedback_closure);
         (*this).__policy = __policy::__create::<BitwiseBinarySmiOpWithEmbeddedFeedbackClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut BitwiseBinarySmiOpWithEmbeddedFeedbackClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5085,7 +5236,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_lda_global_closure);
         (*this).__policy = __policy::__create::<InterpreterLoadGlobalAssemblerLdaGlobalClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5107,7 +5258,7 @@ impl __policy_func_79 {
         }
         (*this).__func = Some(Self::__call_func_generate_impl_closure);
         (*this).__policy = __policy::__create::<GetNamedPropertyAssemblerGenerateImplClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GetNamedPropertyAssemblerGenerateImplClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5119,7 +5270,7 @@ impl __policy_func_79 {
     }
 
     #[inline]
-    pub unsafe fn new_copy(__f: *const Self) -> Self {
+    pub unsafe fn new_copy_118(__f: *const Self) -> Self {
         let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__clone.is_some() {
             *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
@@ -5128,19 +5279,19 @@ impl __policy_func_79 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_174(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_100 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<TaggedIndex>> {
     #[inline]
-    pub unsafe fn __empty_func(p1: *const __policy_storage) -> TNode<TaggedIndex> { __throw_bad_function_call_2() }
+    pub unsafe fn __empty_func_94(p1: *const __policy_storage) -> TNode<TaggedIndex> { __throw_bad_function_call_2() }
 
     #[inline]
-    pub unsafe fn __call_func_load_global_ic_try_handler_case_closure(
+    pub unsafe fn __call_func_load_global_ic_try_handler_case_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<TaggedIndex> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -5149,11 +5300,13 @@ impl __policy_func_100 {
             *mut AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2,
             TNode<TaggedIndex>,
             AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_load_ic_field_baseline_closure(
+    pub unsafe fn __call_func_generate_load_ic_field_baseline_closure_3(
         __buf: *const __policy_storage,
     ) -> TNode<TaggedIndex> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -5162,22 +5315,26 @@ impl __policy_func_100 {
             *mut AccessorAssemblerGenerateLoadICFieldBaselineClosure_3,
             TNode<TaggedIndex>,
             AccessorAssemblerGenerateLoadICFieldBaselineClosure_3,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_load_global_ic_closure(__buf: *const __policy_storage) -> TNode<TaggedIndex> {
+    pub unsafe fn __call_func_generate_load_global_ic_closure_3(__buf: *const __policy_storage) -> TNode<TaggedIndex> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AccessorAssemblerGenerateLoadGlobalICClosure;
         __invoke_r::<
             *mut AccessorAssemblerGenerateLoadGlobalICClosure,
             TNode<TaggedIndex>,
             AccessorAssemblerGenerateLoadGlobalICClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_lookup_context_trampoline_closure(
+    pub unsafe fn __call_func_generate_lookup_context_trampoline_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<TaggedIndex> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -5186,11 +5343,13 @@ impl __policy_func_100 {
             *mut AccessorAssemblerGenerateLookupContextTrampolineClosure_2,
             TNode<TaggedIndex>,
             AccessorAssemblerGenerateLookupContextTrampolineClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_lookup_context_baseline_closure(
+    pub unsafe fn __call_func_generate_lookup_context_baseline_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<TaggedIndex> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -5199,22 +5358,28 @@ impl __policy_func_100 {
             *mut AccessorAssemblerGenerateLookupContextBaselineClosure_2,
             TNode<TaggedIndex>,
             AccessorAssemblerGenerateLookupContextBaselineClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_lookup_global_ic_closure(__buf: *const __policy_storage) -> TNode<TaggedIndex> {
+    pub unsafe fn __call_func_generate_lookup_global_ic_closure_3(
+        __buf: *const __policy_storage,
+    ) -> TNode<TaggedIndex> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut AccessorAssemblerGenerateLookupGlobalICClosure_2;
         __invoke_r::<
             *mut AccessorAssemblerGenerateLookupGlobalICClosure_2,
             TNode<TaggedIndex>,
             AccessorAssemblerGenerateLookupGlobalICClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_lookup_global_ic_trampoline_closure(
+    pub unsafe fn __call_func_generate_lookup_global_ic_trampoline_closure_3(
         __buf: *const __policy_storage,
     ) -> TNode<TaggedIndex> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -5223,11 +5388,13 @@ impl __policy_func_100 {
             *mut AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2,
             TNode<TaggedIndex>,
             AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_lookup_global_ic_baseline_closure(
+    pub unsafe fn __call_func_generate_lookup_global_ic_baseline_closure_3(
         __buf: *const __policy_storage,
     ) -> TNode<TaggedIndex> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -5236,53 +5403,61 @@ impl __policy_func_100 {
             *mut AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2,
             TNode<TaggedIndex>,
             AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_lazy_load_ic_parameters_closure(__buf: *const __policy_storage) -> TNode<TaggedIndex> {
+    pub unsafe fn __call_func_lazy_load_ic_parameters_closure_3(__buf: *const __policy_storage) -> TNode<TaggedIndex> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AccessorAssemblerLazyLoadICParametersClosure;
         __invoke_r::<
             *mut AccessorAssemblerLazyLoadICParametersClosure,
             TNode<TaggedIndex>,
             AccessorAssemblerLazyLoadICParametersClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_lda_global_closure(__buf: *const __policy_storage) -> TNode<TaggedIndex> {
+    pub unsafe fn __call_func_lda_global_closure_3(__buf: *const __policy_storage) -> TNode<TaggedIndex> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure;
         __invoke_r::<
             *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure,
             TNode<TaggedIndex>,
             InterpreterLoadGlobalAssemblerLdaGlobalClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_impl_closure(__buf: *const __policy_storage) -> TNode<TaggedIndex> {
+    pub unsafe fn __call_func_generate_impl_closure_3(__buf: *const __policy_storage) -> TNode<TaggedIndex> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GetNamedPropertyAssemblerGenerateImplClosure_2;
         __invoke_r::<
             *mut GetNamedPropertyAssemblerGenerateImplClosure_2,
             TNode<TaggedIndex>,
             GetNamedPropertyAssemblerGenerateImplClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
+    pub unsafe fn new_111() -> Self {
         Self {
             __buf: rt::room!(__policy_storage),
-            __func: Some(Self::__empty_func),
+            __func: Some(Self::__empty_func_94),
             __policy: __policy::__create_empty_2(),
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_load_global_ic_try_handler_case_closure(
+    pub unsafe fn construct_from_load_global_ic_try_handler_case_closure_2(
         this: *mut Self,
         __f: *mut AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2,
     ) {
@@ -5290,9 +5465,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_load_global_ic_try_handler_case_closure);
+        (*this).__func = Some(Self::__call_func_load_global_ic_try_handler_case_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2,
                 *__f,
@@ -5307,7 +5482,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_load_ic_field_baseline_closure(
+    pub unsafe fn construct_from_generate_load_ic_field_baseline_closure_3(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLoadICFieldBaselineClosure_3,
     ) {
@@ -5315,9 +5490,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLoadICFieldBaselineClosure_3>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_load_ic_field_baseline_closure);
+        (*this).__func = Some(Self::__call_func_generate_load_ic_field_baseline_closure_3);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLoadICFieldBaselineClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLoadICFieldBaselineClosure_3,
                 *__f,
@@ -5332,7 +5507,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_load_global_ic_closure(
+    pub unsafe fn construct_from_generate_load_global_ic_closure_3(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLoadGlobalICClosure,
     ) {
@@ -5340,9 +5515,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLoadGlobalICClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_load_global_ic_closure);
+        (*this).__func = Some(Self::__call_func_generate_load_global_ic_closure_3);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLoadGlobalICClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLoadGlobalICClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5354,7 +5529,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_lookup_context_trampoline_closure(
+    pub unsafe fn construct_from_generate_lookup_context_trampoline_closure_2(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLookupContextTrampolineClosure_2,
     ) {
@@ -5362,9 +5537,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLookupContextTrampolineClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_lookup_context_trampoline_closure);
+        (*this).__func = Some(Self::__call_func_generate_lookup_context_trampoline_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupContextTrampolineClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupContextTrampolineClosure_2,
                 *__f,
@@ -5379,7 +5554,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_lookup_context_baseline_closure(
+    pub unsafe fn construct_from_generate_lookup_context_baseline_closure_2(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLookupContextBaselineClosure_2,
     ) {
@@ -5387,9 +5562,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLookupContextBaselineClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_lookup_context_baseline_closure);
+        (*this).__func = Some(Self::__call_func_generate_lookup_context_baseline_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupContextBaselineClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupContextBaselineClosure_2,
                 *__f,
@@ -5404,7 +5579,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_lookup_global_ic_closure(
+    pub unsafe fn construct_from_generate_lookup_global_ic_closure_3(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLookupGlobalICClosure_2,
     ) {
@@ -5412,9 +5587,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLookupGlobalICClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_closure);
+        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_closure_3);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupGlobalICClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupGlobalICClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5426,7 +5601,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_lookup_global_ic_trampoline_closure(
+    pub unsafe fn construct_from_generate_lookup_global_ic_trampoline_closure_3(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2,
     ) {
@@ -5434,9 +5609,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_trampoline_closure);
+        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_trampoline_closure_3);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2,
                 *__f,
@@ -5451,7 +5626,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_lookup_global_ic_baseline_closure(
+    pub unsafe fn construct_from_generate_lookup_global_ic_baseline_closure_3(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2,
     ) {
@@ -5459,9 +5634,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_baseline_closure);
+        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_baseline_closure_3);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2,
                 *__f,
@@ -5476,7 +5651,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_lazy_load_ic_parameters_closure(
+    pub unsafe fn construct_from_lazy_load_ic_parameters_closure_3(
         this: *mut Self,
         __f: *mut AccessorAssemblerLazyLoadICParametersClosure,
     ) {
@@ -5484,9 +5659,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const AccessorAssemblerLazyLoadICParametersClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_lazy_load_ic_parameters_closure);
+        (*this).__func = Some(Self::__call_func_lazy_load_ic_parameters_closure_3);
         (*this).__policy = __policy::__create::<AccessorAssemblerLazyLoadICParametersClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerLazyLoadICParametersClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5498,7 +5673,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_lda_global_closure(
+    pub unsafe fn construct_from_lda_global_closure_3(
         this: *mut Self,
         __f: *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure,
     ) {
@@ -5506,9 +5681,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const InterpreterLoadGlobalAssemblerLdaGlobalClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_lda_global_closure);
+        (*this).__func = Some(Self::__call_func_lda_global_closure_3);
         (*this).__policy = __policy::__create::<InterpreterLoadGlobalAssemblerLdaGlobalClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5520,7 +5695,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_impl_closure(
+    pub unsafe fn construct_from_generate_impl_closure_3(
         this: *mut Self,
         __f: *mut GetNamedPropertyAssemblerGenerateImplClosure_2,
     ) {
@@ -5528,9 +5703,9 @@ impl __policy_func_100 {
         if functional::__is_null::<*const GetNamedPropertyAssemblerGenerateImplClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_impl_closure);
+        (*this).__func = Some(Self::__call_func_generate_impl_closure_3);
         (*this).__policy = __policy::__create::<GetNamedPropertyAssemblerGenerateImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GetNamedPropertyAssemblerGenerateImplClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5542,7 +5717,7 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn new_copy(__f: *const Self) -> Self {
+    pub unsafe fn new_copy_124(__f: *const Self) -> Self {
         let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__clone.is_some() {
             *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
@@ -5551,18 +5726,18 @@ impl __policy_func_100 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_195(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_141 {
+impl __policy_func<unsafe fn(*const __policy_storage, *mut TNode<Code>)> {
     #[inline]
     pub unsafe fn __empty_func_code(p1: *const __policy_storage, p2: *mut TNode<Code>) { __throw_bad_function_call_2() }
 
-    pub unsafe fn __call_func_plain_handle_store_ic_proto_handler_closure(
+    pub unsafe fn __call_func_plain_handle_store_ic_proto_handler_closure_code(
         p0: *const __policy_storage,
         p1: *mut TNode<Code>,
     ) {
@@ -5570,7 +5745,7 @@ impl __policy_func_141 {
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
+    pub unsafe fn new_129() -> Self {
         Self {
             __buf: rt::room!(__policy_storage),
             __func: Some(Self::__empty_func_code),
@@ -5587,9 +5762,9 @@ impl __policy_func_141 {
         if functional::__is_null::<*const AccessorAssemblerHandleStoreICProtoHandlerClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_handle_store_ic_proto_handler_closure);
+        (*this).__func = Some(Self::__call_func_plain_handle_store_ic_proto_handler_closure_code);
         (*this).__policy = __policy::__create::<AccessorAssemblerHandleStoreICProtoHandlerClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerHandleStoreICProtoHandlerClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5601,14 +5776,14 @@ impl __policy_func_141 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_258(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_147 {
+impl __policy_func_110 {
     #[inline]
     pub unsafe fn __empty_func_native_context(
         p1: *const __policy_storage,
@@ -5627,7 +5802,7 @@ impl __policy_func_147 {
         p3: *mut TNode<JSReceiver>,
         p4: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_native_context::<GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure>(
+        Self::__call_func_native_context_js_promise::<GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure>(
             p0, *p1, *p2, *p3, p4,
         )
     }
@@ -5639,13 +5814,13 @@ impl __policy_func_147 {
         p3: *mut TNode<JSReceiver>,
         p4: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_native_context::<GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure>(
+        Self::__call_func_native_context_js_promise::<GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure>(
             p0, *p1, *p2, *p3, p4,
         )
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
+    pub unsafe fn new_130() -> Self {
         Self {
             __buf: rt::room!(__policy_storage),
             __func: Some(Self::__empty_func_native_context),
@@ -5664,7 +5839,7 @@ impl __policy_func_147 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_async_from_sync_iterator_prototype_return_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure,
                 *__f,
@@ -5689,7 +5864,7 @@ impl __policy_func_147 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_async_from_sync_iterator_prototype_throw_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure,
                 *__f,
@@ -5704,14 +5879,14 @@ impl __policy_func_147 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_264(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_148 {
+impl __policy_func<unsafe fn(*const __policy_storage, *mut TNode<Object>)> {
     #[inline]
     pub unsafe fn __empty_func_object(p1: *const __policy_storage, p2: *mut TNode<Object>) {
         __throw_bad_function_call_2()
@@ -5721,7 +5896,7 @@ impl __policy_func_148 {
         p0: *const __policy_storage,
         p1: *mut TNode<Object>,
     ) {
-        Self::__call_func_move_2::<FillFixedArrayFromIterableClosure>(p0, *p1)
+        Self::__call_func_move::<FillFixedArrayFromIterableClosure>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_string_list_from_iterable_closure(
@@ -5772,15 +5947,15 @@ impl __policy_func_148 {
     }
 
     pub unsafe fn __call_func_plain_store_property_closure(p0: *const __policy_storage, p1: *mut TNode<Object>) {
-        Self::__call_func_move_2::<StorePropertyClosure>(p0, *p1)
+        Self::__call_func_move::<StorePropertyClosure>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_lda_global_closure(p0: *const __policy_storage, p1: *mut TNode<Object>) {
-        Self::__call_func_move_2::<InterpreterLoadGlobalAssemblerLdaGlobalClosure_4>(p0, *p1)
+        Self::__call_func_move::<InterpreterLoadGlobalAssemblerLdaGlobalClosure_4>(p0, *p1)
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
+    pub unsafe fn new_131() -> Self {
         Self {
             __buf: rt::room!(__policy_storage),
             __func: Some(Self::__empty_func_object),
@@ -5799,7 +5974,7 @@ impl __policy_func_148 {
         }
         (*this).__func = Some(Self::__call_func_plain_fill_fixed_array_from_iterable_closure);
         (*this).__policy = __policy::__create::<FillFixedArrayFromIterableClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut FillFixedArrayFromIterableClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5821,7 +5996,7 @@ impl __policy_func_148 {
         }
         (*this).__func = Some(Self::__call_func_plain_string_list_from_iterable_closure);
         (*this).__policy = __policy::__create::<StringListFromIterableClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StringListFromIterableClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5832,7 +6007,7 @@ impl __policy_func_148 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_string_prototype_replace_impl_closure(
+    pub unsafe fn construct_from_generate_string_prototype_replace_impl_closure_2(
         this: *mut Self,
         __f: *mut StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure_2,
     ) {
@@ -5845,7 +6020,7 @@ impl __policy_func_148 {
         (*this).__func = Some(Self::__call_func_plain_generate_string_prototype_replace_impl_closure);
         (*this).__policy =
             __policy::__create::<StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure_2,
@@ -5861,7 +6036,7 @@ impl __policy_func_148 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_string_prototype_match_all_impl_closure(
+    pub unsafe fn construct_from_generate_string_prototype_match_all_impl_closure_2(
         this: *mut Self,
         __f: *mut StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure_2,
     ) {
@@ -5874,7 +6049,7 @@ impl __policy_func_148 {
         (*this).__func = Some(Self::__call_func_plain_generate_string_prototype_match_all_impl_closure);
         (*this).__policy =
             __policy::__create::<StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure_2,
@@ -5891,7 +6066,7 @@ impl __policy_func_148 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_string_prototype_split_impl_closure(
+    pub unsafe fn construct_from_generate_string_prototype_split_impl_closure_4(
         this: *mut Self,
         __f: *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3,
     ) {
@@ -5902,7 +6077,7 @@ impl __policy_func_148 {
         (*this).__func = Some(Self::__call_func_plain_generate_string_prototype_split_impl_closure);
         (*this).__policy =
             __policy::__create::<StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3,
@@ -5925,7 +6100,7 @@ impl __policy_func_148 {
         }
         (*this).__func = Some(Self::__call_func_plain_exit_point_closure);
         (*this).__policy = __policy::__create::<ExitPointClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ExitPointClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -5942,7 +6117,7 @@ impl __policy_func_148 {
         }
         (*this).__func = Some(Self::__call_func_plain_store_property_closure);
         (*this).__policy = __policy::__create::<StorePropertyClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StorePropertyClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -5952,7 +6127,7 @@ impl __policy_func_148 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_lda_global_closure(
+    pub unsafe fn construct_from_lda_global_closure_4(
         this: *mut Self,
         __f: *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure_4,
     ) {
@@ -5962,7 +6137,7 @@ impl __policy_func_148 {
         }
         (*this).__func = Some(Self::__call_func_plain_lda_global_closure);
         (*this).__policy = __policy::__create::<InterpreterLoadGlobalAssemblerLdaGlobalClosure_4>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure_4, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -5974,7 +6149,7 @@ impl __policy_func_148 {
     }
 
     #[inline]
-    pub unsafe fn new_copy(__f: *const Self) -> Self {
+    pub unsafe fn new_copy_157(__f: *const Self) -> Self {
         let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__clone.is_some() {
             *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
@@ -5983,7 +6158,7 @@ impl __policy_func_148 {
     }
 }
 
-impl __policy_func_24 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<OrderedHashMap>> {
     #[inline]
     pub unsafe fn __call_func_table_set_closure(__buf: *const __policy_storage) -> TNode<OrderedHashMap> {
         let func = *(*__buf).__large() as *mut CollectionsBuiltinsAssemblerTableSetClosure;
@@ -5991,6 +6166,8 @@ impl __policy_func_24 {
             *mut CollectionsBuiltinsAssemblerTableSetClosure,
             TNode<OrderedHashMap>,
             CollectionsBuiltinsAssemblerTableSetClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6004,6 +6181,8 @@ impl __policy_func_24 {
             *mut MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure,
             TNode<OrderedHashMap>,
             MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6016,6 +6195,8 @@ impl __policy_func_24 {
             *mut CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure,
             TNode<OrderedHashMap>,
             CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6030,7 +6211,7 @@ impl __policy_func_24 {
         }
         (*this).__func = Some(Self::__call_func_table_set_closure);
         (*this).__policy = __policy::__create::<CollectionsBuiltinsAssemblerTableSetClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CollectionsBuiltinsAssemblerTableSetClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6055,7 +6236,7 @@ impl __policy_func_24 {
         (*this).__func = Some(Self::__call_func_generate_map_prototype_get_or_insert_impl_closure);
         (*this).__policy =
             __policy::__create::<MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure,
@@ -6081,7 +6262,7 @@ impl __policy_func_24 {
         }
         (*this).__func = Some(Self::__call_func_add_value_to_keyed_group_closure);
         (*this).__policy = __policy::__create::<CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure,
                 *__f,
@@ -6096,14 +6277,14 @@ impl __policy_func_24 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_25(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_25 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<OrderedHashSet>> {
     #[inline]
     pub unsafe fn __call_func_generate_set_prototype_add_impl_closure(
         __buf: *const __policy_storage,
@@ -6113,6 +6294,8 @@ impl __policy_func_25 {
             *mut SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure,
             TNode<OrderedHashSet>,
             SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6123,6 +6306,8 @@ impl __policy_func_25 {
             *mut CollectionsBuiltinsAssemblerAddToSetTableClosure,
             TNode<OrderedHashSet>,
             CollectionsBuiltinsAssemblerAddToSetTableClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6137,7 +6322,7 @@ impl __policy_func_25 {
         }
         (*this).__func = Some(Self::__call_func_generate_set_prototype_add_impl_closure);
         (*this).__policy = __policy::__create::<SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure,
                 *__f,
@@ -6162,7 +6347,7 @@ impl __policy_func_25 {
         }
         (*this).__func = Some(Self::__call_func_add_to_set_table_closure);
         (*this).__policy = __policy::__create::<CollectionsBuiltinsAssemblerAddToSetTableClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CollectionsBuiltinsAssemblerAddToSetTableClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6174,34 +6359,32 @@ impl __policy_func_25 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_26(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_40 {
+impl __policy_func_10 {
     pub unsafe fn __call_func_plain_await_with_reusable_closures_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<NativeContext>,
-    ) -> PairJSFunctionTNode {
-        Self::__call_func::<TNode<NativeContext>, AwaitWithReusableClosuresClosure, TNode<NativeContext>, (), 0>(
-            p0, *p1,
-        )
+    ) -> pair<TNode<JSFunction>, TNode<JSFunction>> {
+        Self::__call_func::<TNode<NativeContext>, AwaitWithReusableClosuresClosure, TNode<NativeContext>, 0>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_await_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<NativeContext>,
-    ) -> PairJSFunctionTNode {
+    ) -> pair<TNode<JSFunction>, TNode<JSFunction>> {
         Self::__call_func_native_context::<AwaitClosure>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_generate_async_generator_return_impl_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<NativeContext>,
-    ) -> PairJSFunctionTNode {
+    ) -> pair<TNode<JSFunction>, TNode<JSFunction>> {
         Self::__call_func_native_context::<GenerateAsyncGeneratorReturnImplClosure>(p0, *p1)
     }
 
@@ -6216,7 +6399,7 @@ impl __policy_func_40 {
         }
         (*this).__func = Some(Self::__call_func_plain_await_with_reusable_closures_closure);
         (*this).__policy = __policy::__create::<AwaitWithReusableClosuresClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AwaitWithReusableClosuresClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6235,7 +6418,7 @@ impl __policy_func_40 {
         }
         (*this).__func = Some(Self::__call_func_plain_await_closure);
         (*this).__policy = __policy::__create::<AwaitClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AwaitClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -6254,7 +6437,7 @@ impl __policy_func_40 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_async_generator_return_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAsyncGeneratorReturnImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateAsyncGeneratorReturnImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6266,22 +6449,26 @@ impl __policy_func_40 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_45(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_75 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<BoolT>> {
     #[inline]
     pub unsafe fn __call_func_generate_set_prototype_delete_impl_closure(
         __buf: *const __policy_storage,
     ) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateSetPrototypeDeleteImplClosure;
-        __invoke_r::<*mut GenerateSetPrototypeDeleteImplClosure, TNode<BoolT>, GenerateSetPrototypeDeleteImplClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut GenerateSetPrototypeDeleteImplClosure,
+            TNode<BoolT>,
+            GenerateSetPrototypeDeleteImplClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -6294,6 +6481,8 @@ impl __policy_func_75 {
             *mut GenerateWeakMapPrototypeDeleteImplClosure,
             TNode<BoolT>,
             GenerateWeakMapPrototypeDeleteImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6307,15 +6496,21 @@ impl __policy_func_75 {
             *mut GenerateWeakSetPrototypeDeleteImplClosure,
             TNode<BoolT>,
             GenerateWeakSetPrototypeDeleteImplClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_iterate_closure(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut IteratorBuiltinsAssemblerIterateClosure;
-        __invoke_r::<*mut IteratorBuiltinsAssemblerIterateClosure, TNode<BoolT>, IteratorBuiltinsAssemblerIterateClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut IteratorBuiltinsAssemblerIterateClosure,
+            TNode<BoolT>,
+            IteratorBuiltinsAssemblerIterateClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -6326,6 +6521,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerTaggedDoesntHaveInstanceTypeClosure_2,
             TNode<BoolT>,
             CodeStubAssemblerTaggedDoesntHaveInstanceTypeClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -6338,15 +6535,21 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerTaggedDoesntHaveInstanceTypeClosure,
             TNode<BoolT>,
             CodeStubAssemblerTaggedDoesntHaveInstanceTypeClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_zero_or_context_closure(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsZeroOrContextClosure;
-        __invoke_r::<*mut CodeStubAssemblerIsZeroOrContextClosure, TNode<BoolT>, CodeStubAssemblerIsZeroOrContextClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsZeroOrContextClosure,
+            TNode<BoolT>,
+            CodeStubAssemblerIsZeroOrContextClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -6357,6 +6560,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsZeroOrContextClosure_2,
             TNode<BoolT>,
             CodeStubAssemblerIsZeroOrContextClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -6368,6 +6573,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerTaggedIsCallableClosure,
             TNode<BoolT>,
             CodeStubAssemblerTaggedIsCallableClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6379,55 +6586,81 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerTaggedIsCallableClosure_2,
             TNode<BoolT>,
             CodeStubAssemblerTaggedIsCallableClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_tagged_is_code_closure(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerTaggedIsCodeClosure;
-        __invoke_r::<*mut CodeStubAssemblerTaggedIsCodeClosure, TNode<BoolT>, CodeStubAssemblerTaggedIsCodeClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerTaggedIsCodeClosure,
+            TNode<BoolT>,
+            CodeStubAssemblerTaggedIsCodeClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_tagged_is_code_closure_2(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerTaggedIsCodeClosure_2;
-        __invoke_r::<*mut CodeStubAssemblerTaggedIsCodeClosure_2, TNode<BoolT>, CodeStubAssemblerTaggedIsCodeClosure_2>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerTaggedIsCodeClosure_2,
+            TNode<BoolT>,
+            CodeStubAssemblerTaggedIsCodeClosure_2,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_not_any_hole_closure(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsNotAnyHoleClosure;
-        __invoke_r::<*mut CodeStubAssemblerIsNotAnyHoleClosure, TNode<BoolT>, CodeStubAssemblerIsNotAnyHoleClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsNotAnyHoleClosure,
+            TNode<BoolT>,
+            CodeStubAssemblerIsNotAnyHoleClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_not_any_hole_closure_2(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsNotAnyHoleClosure_2;
-        __invoke_r::<*mut CodeStubAssemblerIsNotAnyHoleClosure_2, TNode<BoolT>, CodeStubAssemblerIsNotAnyHoleClosure_2>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsNotAnyHoleClosure_2,
+            TNode<BoolT>,
+            CodeStubAssemblerIsNotAnyHoleClosure_2,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_unique_name_closure(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsUniqueNameClosure;
-        __invoke_r::<*mut CodeStubAssemblerIsUniqueNameClosure, TNode<BoolT>, CodeStubAssemblerIsUniqueNameClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsUniqueNameClosure,
+            TNode<BoolT>,
+            CodeStubAssemblerIsUniqueNameClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_unique_name_closure_2(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsUniqueNameClosure_2;
-        __invoke_r::<*mut CodeStubAssemblerIsUniqueNameClosure_2, TNode<BoolT>, CodeStubAssemblerIsUniqueNameClosure_2>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsUniqueNameClosure_2,
+            TNode<BoolT>,
+            CodeStubAssemblerIsUniqueNameClosure_2,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
@@ -6438,6 +6671,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsUniqueNameNoIndexClosure,
             TNode<BoolT>,
             CodeStubAssemblerIsUniqueNameNoIndexClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6449,6 +6684,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsUniqueNameNoIndexClosure_2,
             TNode<BoolT>,
             CodeStubAssemblerIsUniqueNameNoIndexClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -6460,6 +6697,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsUniqueNameNoCachedIndexClosure,
             TNode<BoolT>,
             CodeStubAssemblerIsUniqueNameNoCachedIndexClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6471,19 +6710,25 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsUniqueNameNoCachedIndexClosure_2,
             TNode<BoolT>,
             CodeStubAssemblerIsUniqueNameNoCachedIndexClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_numeric_closure(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsNumericClosure;
-        __invoke_r::<*mut CodeStubAssemblerIsNumericClosure, TNode<BoolT>, CodeStubAssemblerIsNumericClosure>(func)
+        __invoke_r::<*mut CodeStubAssemblerIsNumericClosure, TNode<BoolT>, CodeStubAssemblerIsNumericClosure, (), ()>(
+            func,
+        )
     }
 
     #[inline]
     pub unsafe fn __call_func_is_numeric_closure_2(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsNumericClosure_2;
-        __invoke_r::<*mut CodeStubAssemblerIsNumericClosure_2, TNode<BoolT>, CodeStubAssemblerIsNumericClosure_2>(func)
+        __invoke_r::<*mut CodeStubAssemblerIsNumericClosure_2, TNode<BoolT>, CodeStubAssemblerIsNumericClosure_2, (), ()>(
+            func,
+        )
     }
 
     #[inline]
@@ -6494,6 +6739,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsNumberPositiveClosure,
             TNode<BoolT>,
             CodeStubAssemblerIsNumberPositiveClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6505,6 +6752,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsNumberPositiveClosure_2,
             TNode<BoolT>,
             CodeStubAssemblerIsNumberPositiveClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -6518,6 +6767,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure,
             TNode<BoolT>,
             CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6531,6 +6782,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_2,
             TNode<BoolT>,
             CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -6544,6 +6797,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_3,
             TNode<BoolT>,
             CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_3,
+            (),
+            (),
         >(func)
     }
 
@@ -6557,79 +6812,113 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_4,
             TNode<BoolT>,
             CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_4,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_safe_integer_closure(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsSafeIntegerClosure;
-        __invoke_r::<*mut CodeStubAssemblerIsSafeIntegerClosure, TNode<BoolT>, CodeStubAssemblerIsSafeIntegerClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsSafeIntegerClosure,
+            TNode<BoolT>,
+            CodeStubAssemblerIsSafeIntegerClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_safe_integer_closure_2(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsSafeIntegerClosure_2;
-        __invoke_r::<*mut CodeStubAssemblerIsSafeIntegerClosure_2, TNode<BoolT>, CodeStubAssemblerIsSafeIntegerClosure_2>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsSafeIntegerClosure_2,
+            TNode<BoolT>,
+            CodeStubAssemblerIsSafeIntegerClosure_2,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_safe_integer_closure_3(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsSafeIntegerClosure_3;
-        __invoke_r::<*mut CodeStubAssemblerIsSafeIntegerClosure_3, TNode<BoolT>, CodeStubAssemblerIsSafeIntegerClosure_3>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsSafeIntegerClosure_3,
+            TNode<BoolT>,
+            CodeStubAssemblerIsSafeIntegerClosure_3,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_safe_integer_closure_4(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsSafeIntegerClosure_4;
-        __invoke_r::<*mut CodeStubAssemblerIsSafeIntegerClosure_4, TNode<BoolT>, CodeStubAssemblerIsSafeIntegerClosure_4>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsSafeIntegerClosure_4,
+            TNode<BoolT>,
+            CodeStubAssemblerIsSafeIntegerClosure_4,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_safe_integer_closure_5(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsSafeIntegerClosure_5;
-        __invoke_r::<*mut CodeStubAssemblerIsSafeIntegerClosure_5, TNode<BoolT>, CodeStubAssemblerIsSafeIntegerClosure_5>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsSafeIntegerClosure_5,
+            TNode<BoolT>,
+            CodeStubAssemblerIsSafeIntegerClosure_5,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_safe_integer_closure_6(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsSafeIntegerClosure_6;
-        __invoke_r::<*mut CodeStubAssemblerIsSafeIntegerClosure_6, TNode<BoolT>, CodeStubAssemblerIsSafeIntegerClosure_6>(
-            func,
-        )
+        __invoke_r::<
+            *mut CodeStubAssemblerIsSafeIntegerClosure_6,
+            TNode<BoolT>,
+            CodeStubAssemblerIsSafeIntegerClosure_6,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_is_integer_closure(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsIntegerClosure;
-        __invoke_r::<*mut CodeStubAssemblerIsIntegerClosure, TNode<BoolT>, CodeStubAssemblerIsIntegerClosure>(func)
+        __invoke_r::<*mut CodeStubAssemblerIsIntegerClosure, TNode<BoolT>, CodeStubAssemblerIsIntegerClosure, (), ()>(
+            func,
+        )
     }
 
     #[inline]
     pub unsafe fn __call_func_is_integer_closure_2(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsIntegerClosure_2;
-        __invoke_r::<*mut CodeStubAssemblerIsIntegerClosure_2, TNode<BoolT>, CodeStubAssemblerIsIntegerClosure_2>(func)
+        __invoke_r::<*mut CodeStubAssemblerIsIntegerClosure_2, TNode<BoolT>, CodeStubAssemblerIsIntegerClosure_2, (), ()>(
+            func,
+        )
     }
 
     #[inline]
     pub unsafe fn __call_func_is_integer_closure_3(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsIntegerClosure_3;
-        __invoke_r::<*mut CodeStubAssemblerIsIntegerClosure_3, TNode<BoolT>, CodeStubAssemblerIsIntegerClosure_3>(func)
+        __invoke_r::<*mut CodeStubAssemblerIsIntegerClosure_3, TNode<BoolT>, CodeStubAssemblerIsIntegerClosure_3, (), ()>(
+            func,
+        )
     }
 
     #[inline]
     pub unsafe fn __call_func_is_integer_closure_4(__buf: *const __policy_storage) -> TNode<BoolT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerIsIntegerClosure_4;
-        __invoke_r::<*mut CodeStubAssemblerIsIntegerClosure_4, TNode<BoolT>, CodeStubAssemblerIsIntegerClosure_4>(func)
+        __invoke_r::<*mut CodeStubAssemblerIsIntegerClosure_4, TNode<BoolT>, CodeStubAssemblerIsIntegerClosure_4, (), ()>(
+            func,
+        )
     }
 
     #[inline]
@@ -6640,6 +6929,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsHeapNumberUint32Closure,
             TNode<BoolT>,
             CodeStubAssemblerIsHeapNumberUint32Closure,
+            (),
+            (),
         >(func)
     }
 
@@ -6651,6 +6942,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsHeapNumberUint32Closure_2,
             TNode<BoolT>,
             CodeStubAssemblerIsHeapNumberUint32Closure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -6662,6 +6955,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsNumberArrayIndexClosure,
             TNode<BoolT>,
             CodeStubAssemblerIsNumberArrayIndexClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6673,6 +6968,8 @@ impl __policy_func_75 {
             *mut CodeStubAssemblerIsNumberArrayIndexClosure_2,
             TNode<BoolT>,
             CodeStubAssemblerIsNumberArrayIndexClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -6684,6 +6981,8 @@ impl __policy_func_75 {
             *mut BinaryOpAssemblerGenerateAddWithFeedbackClosure,
             TNode<BoolT>,
             BinaryOpAssemblerGenerateAddWithFeedbackClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -6695,6 +6994,8 @@ impl __policy_func_75 {
             *mut BinaryOpAssemblerGenerateAddWithFeedbackClosure_2,
             TNode<BoolT>,
             BinaryOpAssemblerGenerateAddWithFeedbackClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -6709,7 +7010,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_generate_set_prototype_delete_impl_closure);
         (*this).__policy = __policy::__create::<GenerateSetPrototypeDeleteImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateSetPrototypeDeleteImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6731,7 +7032,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_generate_weak_map_prototype_delete_impl_closure);
         (*this).__policy = __policy::__create::<GenerateWeakMapPrototypeDeleteImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateWeakMapPrototypeDeleteImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6753,7 +7054,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_generate_weak_set_prototype_delete_impl_closure);
         (*this).__policy = __policy::__create::<GenerateWeakSetPrototypeDeleteImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateWeakSetPrototypeDeleteImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6772,7 +7073,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_iterate_closure);
         (*this).__policy = __policy::__create::<IteratorBuiltinsAssemblerIterateClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut IteratorBuiltinsAssemblerIterateClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6794,7 +7095,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_tagged_doesnt_have_instance_type_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTaggedDoesntHaveInstanceTypeClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerTaggedDoesntHaveInstanceTypeClosure_2,
                 *__f,
@@ -6819,7 +7120,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_tagged_doesnt_have_instance_type_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTaggedDoesntHaveInstanceTypeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerTaggedDoesntHaveInstanceTypeClosure,
                 *__f,
@@ -6844,7 +7145,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_zero_or_context_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsZeroOrContextClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsZeroOrContextClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6866,7 +7167,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_zero_or_context_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsZeroOrContextClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsZeroOrContextClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6888,7 +7189,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_tagged_is_callable_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTaggedIsCallableClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTaggedIsCallableClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6910,7 +7211,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_tagged_is_callable_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTaggedIsCallableClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTaggedIsCallableClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6932,7 +7233,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_tagged_is_code_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTaggedIsCodeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTaggedIsCodeClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6954,7 +7255,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_tagged_is_code_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTaggedIsCodeClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTaggedIsCodeClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6976,7 +7277,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_not_any_hole_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNotAnyHoleClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNotAnyHoleClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -6998,7 +7299,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_not_any_hole_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNotAnyHoleClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNotAnyHoleClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7020,7 +7321,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_unique_name_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsUniqueNameClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsUniqueNameClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7042,7 +7343,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_unique_name_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsUniqueNameClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsUniqueNameClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7064,7 +7365,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_unique_name_no_index_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsUniqueNameNoIndexClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsUniqueNameNoIndexClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7086,7 +7387,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_unique_name_no_index_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsUniqueNameNoIndexClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsUniqueNameNoIndexClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7108,7 +7409,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_unique_name_no_cached_index_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsUniqueNameNoCachedIndexClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsUniqueNameNoCachedIndexClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7130,7 +7431,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_unique_name_no_cached_index_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsUniqueNameNoCachedIndexClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsUniqueNameNoCachedIndexClosure_2,
                 *__f,
@@ -7152,7 +7453,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_numeric_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNumericClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNumericClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7171,7 +7472,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_numeric_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNumericClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNumericClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7193,7 +7494,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_number_positive_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNumberPositiveClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNumberPositiveClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7215,7 +7516,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_number_positive_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNumberPositiveClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNumberPositiveClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7237,7 +7538,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_number_non_negative_safe_integer_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure,
                 *__f,
@@ -7262,7 +7563,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_number_non_negative_safe_integer_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_2,
                 *__f,
@@ -7287,7 +7588,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_number_non_negative_safe_integer_closure_3);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_3,
                 *__f,
@@ -7312,7 +7613,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_number_non_negative_safe_integer_closure_4);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_4>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNumberNonNegativeSafeIntegerClosure_4,
                 *__f,
@@ -7337,7 +7638,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_safe_integer_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsSafeIntegerClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsSafeIntegerClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7359,7 +7660,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_safe_integer_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsSafeIntegerClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsSafeIntegerClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7381,7 +7682,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_safe_integer_closure_3);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsSafeIntegerClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsSafeIntegerClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7403,7 +7704,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_safe_integer_closure_4);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsSafeIntegerClosure_4>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsSafeIntegerClosure_4, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7425,7 +7726,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_safe_integer_closure_5);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsSafeIntegerClosure_5>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsSafeIntegerClosure_5, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7447,7 +7748,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_safe_integer_closure_6);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsSafeIntegerClosure_6>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsSafeIntegerClosure_6, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7466,7 +7767,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_integer_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsIntegerClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsIntegerClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7485,7 +7786,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_integer_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsIntegerClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsIntegerClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7504,7 +7805,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_integer_closure_3);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsIntegerClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsIntegerClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7523,7 +7824,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_integer_closure_4);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsIntegerClosure_4>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsIntegerClosure_4, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7545,7 +7846,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_heap_number_uint32_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsHeapNumberUint32Closure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsHeapNumberUint32Closure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7567,7 +7868,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_heap_number_uint32_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsHeapNumberUint32Closure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsHeapNumberUint32Closure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7589,7 +7890,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_number_array_index_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNumberArrayIndexClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNumberArrayIndexClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7611,7 +7912,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_is_number_array_index_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsNumberArrayIndexClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsNumberArrayIndexClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7633,7 +7934,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_generate_add_with_feedback_closure);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateAddWithFeedbackClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateAddWithFeedbackClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7655,7 +7956,7 @@ impl __policy_func_75 {
         }
         (*this).__func = Some(Self::__call_func_generate_add_with_feedback_closure_2);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateAddWithFeedbackClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateAddWithFeedbackClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7667,7 +7968,7 @@ impl __policy_func_75 {
     }
 
     #[inline]
-    pub unsafe fn new_copy(__f: *const Self) -> Self {
+    pub unsafe fn new_copy_115(__f: *const Self) -> Self {
         let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__clone.is_some() {
             *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
@@ -7676,19 +7977,19 @@ impl __policy_func_75 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_170(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_76 {
+impl __policy_func_84 {
     pub unsafe fn __call_func_plain_generate_strict_equal_symbol_baseline_impl_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<HeapObject>,
     ) -> TNode<BoolT> {
-        Self::__call_func::<TNode<HeapObject>, GenerateStrictEqualSymbolBaselineImplClosure, TNode<HeapObject>, (), 0>(
+        Self::__call_func::<TNode<HeapObject>, GenerateStrictEqualSymbolBaselineImplClosure, TNode<HeapObject>, 0>(
             p0, *p1,
         )
     }
@@ -7697,7 +7998,7 @@ impl __policy_func_76 {
         p0: *const __policy_storage,
         p1: *mut TNode<HeapObject>,
     ) -> TNode<BoolT> {
-        Self::__call_func::<TNode<HeapObject>, GenerateStrictEqualReceiverBaselineImplClosure, TNode<HeapObject>, (), 0>(
+        Self::__call_func::<TNode<HeapObject>, GenerateStrictEqualReceiverBaselineImplClosure, TNode<HeapObject>, 0>(
             p0, *p1,
         )
     }
@@ -7710,7 +8011,6 @@ impl __policy_func_76 {
             TNode<HeapObject>,
             GenerateStrictEqualInternalizedStringBaselineImplClosure,
             TNode<HeapObject>,
-            (),
             0,
         >(p0, *p1)
     }
@@ -7719,22 +8019,16 @@ impl __policy_func_76 {
         p0: *const __policy_storage,
         p1: *mut TNode<HeapObject>,
     ) -> TNode<BoolT> {
-        Self::__call_func::<TNode<HeapObject>, GenerateEqualReceiverBaselineImplClosure, TNode<HeapObject>, (), 0>(
-            p0, *p1,
-        )
+        Self::__call_func::<TNode<HeapObject>, GenerateEqualReceiverBaselineImplClosure, TNode<HeapObject>, 0>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_generate_equal_internalized_string_baseline_impl_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<HeapObject>,
     ) -> TNode<BoolT> {
-        Self::__call_func::<
-            TNode<HeapObject>,
-            GenerateEqualInternalizedStringBaselineImplClosure,
-            TNode<HeapObject>,
-            (),
-            0,
-        >(p0, *p1)
+        Self::__call_func::<TNode<HeapObject>, GenerateEqualInternalizedStringBaselineImplClosure, TNode<HeapObject>, 0>(
+            p0, *p1,
+        )
     }
 
     #[inline]
@@ -7748,7 +8042,7 @@ impl __policy_func_76 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_strict_equal_symbol_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateStrictEqualSymbolBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateStrictEqualSymbolBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7770,7 +8064,7 @@ impl __policy_func_76 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_strict_equal_receiver_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateStrictEqualReceiverBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateStrictEqualReceiverBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7792,7 +8086,7 @@ impl __policy_func_76 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_strict_equal_internalized_string_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateStrictEqualInternalizedStringBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateStrictEqualInternalizedStringBaselineImplClosure,
                 *__f,
@@ -7817,7 +8111,7 @@ impl __policy_func_76 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_equal_receiver_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateEqualReceiverBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateEqualReceiverBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7839,7 +8133,7 @@ impl __policy_func_76 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_equal_internalized_string_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateEqualInternalizedStringBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateEqualInternalizedStringBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7851,24 +8145,26 @@ impl __policy_func_76 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_171(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_77 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Boolean>> {
     #[inline]
     pub unsafe fn __call_func_select_constant_closure(__buf: *const __policy_storage) -> TNode<Boolean> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure<Boolean>;
-        __invoke_r::<*mut SelectConstantClosure<Boolean>, TNode<Boolean>, SelectConstantClosure<Boolean>>(func)
+        __invoke_r::<*mut SelectConstantClosure<Boolean>, TNode<Boolean>, SelectConstantClosure<Boolean>, (), ()>(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_select_constant_closure_2(__buf: *const __policy_storage) -> TNode<Boolean> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure_2<Boolean>;
-        __invoke_r::<*mut SelectConstantClosure_2<Boolean>, TNode<Boolean>, SelectConstantClosure_2<Boolean>>(func)
+        __invoke_r::<*mut SelectConstantClosure_2<Boolean>, TNode<Boolean>, SelectConstantClosure_2<Boolean>, (), ()>(
+            func,
+        )
     }
 
     #[inline]
@@ -7879,7 +8175,7 @@ impl __policy_func_77 {
         }
         (*this).__func = Some(Self::__call_func_select_constant_closure);
         (*this).__policy = __policy::__create::<SelectConstantClosure<Boolean>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure<Boolean>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7900,7 +8196,7 @@ impl __policy_func_77 {
         }
         (*this).__func = Some(Self::__call_func_select_constant_closure_2);
         (*this).__policy = __policy::__create::<SelectConstantClosure_2<Boolean>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure_2<Boolean>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7912,7 +8208,7 @@ impl __policy_func_77 {
     }
 }
 
-impl __policy_func_80 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<FeedbackVector>> {
     #[inline]
     pub unsafe fn __call_func_generate_lookup_global_ic_closure(
         __buf: *const __policy_storage,
@@ -7923,6 +8219,8 @@ impl __policy_func_80 {
             *mut AccessorAssemblerGenerateLookupGlobalICClosure_3,
             TNode<FeedbackVector>,
             AccessorAssemblerGenerateLookupGlobalICClosure_3,
+            (),
+            (),
         >(func)
     }
 
@@ -7936,6 +8234,8 @@ impl __policy_func_80 {
             *mut AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_3,
             TNode<FeedbackVector>,
             AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_3,
+            (),
+            (),
         >(func)
     }
 
@@ -7949,6 +8249,8 @@ impl __policy_func_80 {
             *mut AccessorAssemblerGenerateLookupGlobalICBaselineClosure_3,
             TNode<FeedbackVector>,
             AccessorAssemblerGenerateLookupGlobalICBaselineClosure_3,
+            (),
+            (),
         >(func)
     }
 
@@ -7963,7 +8265,7 @@ impl __policy_func_80 {
         }
         (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupGlobalICClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupGlobalICClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -7985,7 +8287,7 @@ impl __policy_func_80 {
         }
         (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_trampoline_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_3,
                 *__f,
@@ -8010,7 +8312,7 @@ impl __policy_func_80 {
         }
         (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_baseline_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupGlobalICBaselineClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupGlobalICBaselineClosure_3,
                 *__f,
@@ -8025,14 +8327,14 @@ impl __policy_func_80 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_175(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_81 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Float64T>> {
     #[inline]
     pub unsafe fn __call_func_try_tagged_to_float64_closure(__buf: *const __policy_storage) -> TNode<Float64T> {
         let func =
@@ -8041,6 +8343,8 @@ impl __policy_func_81 {
             *mut CodeStubAssemblerTryTaggedToFloat64Closure_2,
             TNode<Float64T>,
             CodeStubAssemblerTryTaggedToFloat64Closure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -8051,6 +8355,8 @@ impl __policy_func_81 {
             *mut CodeStubAssemblerTryTaggedToFloat64Closure,
             TNode<Float64T>,
             CodeStubAssemblerTryTaggedToFloat64Closure,
+            (),
+            (),
         >(func)
     }
 
@@ -8062,6 +8368,8 @@ impl __policy_func_81 {
             *mut CodeStubAssemblerChangeTaggedToFloat64Closure_2,
             TNode<Float64T>,
             CodeStubAssemblerChangeTaggedToFloat64Closure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -8072,6 +8380,8 @@ impl __policy_func_81 {
             *mut CodeStubAssemblerChangeTaggedToFloat64Closure,
             TNode<Float64T>,
             CodeStubAssemblerChangeTaggedToFloat64Closure,
+            (),
+            (),
         >(func)
     }
 
@@ -8086,7 +8396,7 @@ impl __policy_func_81 {
         }
         (*this).__func = Some(Self::__call_func_try_tagged_to_float64_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTryTaggedToFloat64Closure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTryTaggedToFloat64Closure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -8108,7 +8418,7 @@ impl __policy_func_81 {
         }
         (*this).__func = Some(Self::__call_func_try_tagged_to_float64_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTryTaggedToFloat64Closure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTryTaggedToFloat64Closure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -8130,7 +8440,7 @@ impl __policy_func_81 {
         }
         (*this).__func = Some(Self::__call_func_change_tagged_to_float64_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerChangeTaggedToFloat64Closure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerChangeTaggedToFloat64Closure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -8152,7 +8462,7 @@ impl __policy_func_81 {
         }
         (*this).__func = Some(Self::__call_func_change_tagged_to_float64_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerChangeTaggedToFloat64Closure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerChangeTaggedToFloat64Closure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -8164,19 +8474,19 @@ impl __policy_func_81 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_176(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_82 {
-    pub unsafe fn __call_func_plain_negate_closure(
+impl __policy_func_86 {
+    pub unsafe fn __call_func_plain_negate_closure_float64_t(
         p0: *const __policy_storage,
         p1: *mut TNode<Float64T>,
     ) -> TNode<Float64T> {
-        Self::__call_func::<TNode<Float64T>, UnaryOpAssemblerImplNegateClosure_2, TNode<Float64T>, (), 0>(p0, *p1)
+        Self::__call_func::<TNode<Float64T>, UnaryOpAssemblerImplNegateClosure_2, TNode<Float64T>, 0>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_increment_or_decrement_closure_float64_t_2(
@@ -8187,7 +8497,6 @@ impl __policy_func_82 {
             TNode<Float64T>,
             UnaryOpAssemblerImplIncrementOrDecrementClosure_2<{ Operation::Increment as u8 }>,
             TNode<Float64T>,
-            (),
             { ADD_VALUE_INCREMENT },
         >(p0, *p1)
     }
@@ -8200,7 +8509,6 @@ impl __policy_func_82 {
             TNode<Float64T>,
             UnaryOpAssemblerImplIncrementOrDecrementClosure_2<{ Operation::Decrement as u8 }>,
             TNode<Float64T>,
-            (),
             { ADD_VALUE_DECREMENT },
         >(p0, *p1)
     }
@@ -8211,9 +8519,9 @@ impl __policy_func_82 {
         if functional::__is_null::<*const UnaryOpAssemblerImplNegateClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_negate_closure);
+        (*this).__func = Some(Self::__call_func_plain_negate_closure_float64_t);
         (*this).__policy = __policy::__create::<UnaryOpAssemblerImplNegateClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut UnaryOpAssemblerImplNegateClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -8239,7 +8547,7 @@ impl __policy_func_82 {
         (*this).__func = Some(Self::__call_func_plain_increment_or_decrement_closure_float64_t_2);
         (*this).__policy =
             __policy::__create::<UnaryOpAssemblerImplIncrementOrDecrementClosure_2<{ Operation::Increment as u8 }>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut UnaryOpAssemblerImplIncrementOrDecrementClosure_2<{ Operation::Increment as u8 }>,
@@ -8271,7 +8579,7 @@ impl __policy_func_82 {
         (*this).__func = Some(Self::__call_func_plain_increment_or_decrement_closure_float64_t);
         (*this).__policy =
             __policy::__create::<UnaryOpAssemblerImplIncrementOrDecrementClosure_2<{ Operation::Decrement as u8 }>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut UnaryOpAssemblerImplIncrementOrDecrementClosure_2<{ Operation::Decrement as u8 }>,
@@ -8289,20 +8597,20 @@ impl __policy_func_82 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_177(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_83 {
-    pub unsafe fn __call_func_plain_generate_subtract_with_feedback_closure(
+impl __policy_func_87 {
+    pub unsafe fn __call_func_plain_generate_subtract_with_feedback_closure_float64_t(
         p0: *const __policy_storage,
         p1: *mut TNode<Float64T>,
         p2: *mut TNode<Float64T>,
     ) -> TNode<Float64T> {
-        Self::__call_func_5::<
+        Self::__call_func_4::<
             TNode<Float64T>,
             TNode<Float64T>,
             TNode<Float64T>,
@@ -8310,12 +8618,12 @@ impl __policy_func_83 {
         >(p0, *p1, *p2)
     }
 
-    pub unsafe fn __call_func_plain_generate_multiply_with_feedback_closure(
+    pub unsafe fn __call_func_plain_generate_multiply_with_feedback_closure_float64_t(
         p0: *const __policy_storage,
         p1: *mut TNode<Float64T>,
         p2: *mut TNode<Float64T>,
     ) -> TNode<Float64T> {
-        Self::__call_func_5::<
+        Self::__call_func_4::<
             TNode<Float64T>,
             TNode<Float64T>,
             TNode<Float64T>,
@@ -8323,12 +8631,12 @@ impl __policy_func_83 {
         >(p0, *p1, *p2)
     }
 
-    pub unsafe fn __call_func_plain_generate_divide_with_feedback_closure(
+    pub unsafe fn __call_func_plain_generate_divide_with_feedback_closure_float64_t(
         p0: *const __policy_storage,
         p1: *mut TNode<Float64T>,
         p2: *mut TNode<Float64T>,
     ) -> TNode<Float64T> {
-        Self::__call_func_5::<
+        Self::__call_func_4::<
             TNode<Float64T>,
             TNode<Float64T>,
             TNode<Float64T>,
@@ -8336,12 +8644,12 @@ impl __policy_func_83 {
         >(p0, *p1, *p2)
     }
 
-    pub unsafe fn __call_func_plain_generate_modulus_with_feedback_closure(
+    pub unsafe fn __call_func_plain_generate_modulus_with_feedback_closure_float64_t(
         p0: *const __policy_storage,
         p1: *mut TNode<Float64T>,
         p2: *mut TNode<Float64T>,
     ) -> TNode<Float64T> {
-        Self::__call_func_5::<
+        Self::__call_func_4::<
             TNode<Float64T>,
             TNode<Float64T>,
             TNode<Float64T>,
@@ -8349,12 +8657,12 @@ impl __policy_func_83 {
         >(p0, *p1, *p2)
     }
 
-    pub unsafe fn __call_func_plain_generate_exponentiate_with_feedback_closure(
+    pub unsafe fn __call_func_plain_generate_exponentiate_with_feedback_closure_float64_t(
         p0: *const __policy_storage,
         p1: *mut TNode<Float64T>,
         p2: *mut TNode<Float64T>,
     ) -> TNode<Float64T> {
-        Self::__call_func_5::<
+        Self::__call_func_4::<
             TNode<Float64T>,
             TNode<Float64T>,
             TNode<Float64T>,
@@ -8371,9 +8679,9 @@ impl __policy_func_83 {
         if functional::__is_null::<*const BinaryOpAssemblerGenerateSubtractWithFeedbackClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_subtract_with_feedback_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_subtract_with_feedback_closure_float64_t);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateSubtractWithFeedbackClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateSubtractWithFeedbackClosure_2,
                 *__f,
@@ -8396,9 +8704,9 @@ impl __policy_func_83 {
         if functional::__is_null::<*const BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_multiply_with_feedback_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_multiply_with_feedback_closure_float64_t);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure_2,
                 *__f,
@@ -8421,9 +8729,9 @@ impl __policy_func_83 {
         if functional::__is_null::<*const BinaryOpAssemblerGenerateDivideWithFeedbackClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_divide_with_feedback_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_divide_with_feedback_closure_float64_t);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateDivideWithFeedbackClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateDivideWithFeedbackClosure_2,
                 *__f,
@@ -8446,9 +8754,9 @@ impl __policy_func_83 {
         if functional::__is_null::<*const BinaryOpAssemblerGenerateModulusWithFeedbackClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_modulus_with_feedback_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_modulus_with_feedback_closure_float64_t);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateModulusWithFeedbackClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateModulusWithFeedbackClosure_2,
                 *__f,
@@ -8471,9 +8779,9 @@ impl __policy_func_83 {
         if functional::__is_null::<*const BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_exponentiate_with_feedback_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_exponentiate_with_feedback_closure_float64_t);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure_2,
                 *__f,
@@ -8488,19 +8796,19 @@ impl __policy_func_83 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_178(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_84 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<HeapObject>> {
     #[inline]
     pub unsafe fn __call_func_run_promise_hook_closure(__buf: *const __policy_storage) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut MicrotaskQueueBuiltinsAssemblerRunPromiseHookClosure_2;
-        __invoke_r_heap_object_ref::<MicrotaskQueueBuiltinsAssemblerRunPromiseHookClosure_2>(func)
+        __invoke_r_ref_heap_object::<MicrotaskQueueBuiltinsAssemblerRunPromiseHookClosure_2>(func)
     }
 
     #[inline]
@@ -8511,48 +8819,50 @@ impl __policy_func_84 {
             *mut MicrotaskQueueBuiltinsAssemblerRunPromiseHookClosure,
             TNode<HeapObject>,
             MicrotaskQueueBuiltinsAssemblerRunPromiseHookClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_add_lhs_is_string_constant_internalize_with_vector_impl_closure(
+    pub unsafe fn __call_func_generate_add_lhs_is_string_constant_internalize_with_vector_impl_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2;
-        __invoke_r::<*mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2, TNode<HeapObject>, AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2>(func)
+        __invoke_r::<*mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2, TNode<HeapObject>, AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2, (), ()>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_add_lhs_is_string_constant_internalize_trampoline_impl_closure(
+    pub unsafe fn __call_func_generate_add_lhs_is_string_constant_internalize_trampoline_impl_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2;
-        __invoke_r_t_node::<AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2, HeapObject, FeedbackVector>(func)
+        __invoke_r_ref_t_node::<AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2, HeapObject, FeedbackVector>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_add_rhs_is_string_constant_internalize_with_vector_impl_closure(
+    pub unsafe fn __call_func_generate_add_rhs_is_string_constant_internalize_with_vector_impl_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2;
-        __invoke_r::<*mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2, TNode<HeapObject>, AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2>(func)
+        __invoke_r::<*mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2, TNode<HeapObject>, AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2, (), ()>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_add_rhs_is_string_constant_internalize_trampoline_impl_closure(
+    pub unsafe fn __call_func_generate_add_rhs_is_string_constant_internalize_trampoline_impl_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2;
-        __invoke_r_t_node::<AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2, HeapObject, FeedbackVector>(func)
+        __invoke_r_ref_t_node::<AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2, HeapObject, FeedbackVector>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_add_lhs_is_string_constant_internalize_with_feedback_impl_closure(
+    pub unsafe fn __call_func_generate_add_lhs_is_string_constant_internalize_with_feedback_impl_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2,
             HeapObject,
             FeedbackVector,
@@ -8560,12 +8870,12 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_add_rhs_is_string_constant_internalize_with_feedback_impl_closure(
+    pub unsafe fn __call_func_generate_add_rhs_is_string_constant_internalize_with_feedback_impl_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2,
             HeapObject,
             FeedbackVector,
@@ -8573,25 +8883,29 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_add_lhs_is_string_constant_internalize_baseline_impl_closure(
+    pub unsafe fn __call_func_generate_add_lhs_is_string_constant_internalize_baseline_impl_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2;
-        __invoke_r_t_node::<GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2, HeapObject, FeedbackVector>(
-            func,
-        )
+        __invoke_r_ref_t_node::<
+            GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2,
+            HeapObject,
+            FeedbackVector,
+        >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_add_rhs_is_string_constant_internalize_baseline_impl_closure(
+    pub unsafe fn __call_func_generate_add_rhs_is_string_constant_internalize_baseline_impl_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2;
-        __invoke_r_t_node::<GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2, HeapObject, FeedbackVector>(
-            func,
-        )
+        __invoke_r_ref_t_node::<
+            GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2,
+            HeapObject,
+            FeedbackVector,
+        >(func)
     }
 
     #[inline]
@@ -8604,6 +8918,8 @@ impl __policy_func_84 {
             *mut ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure,
             TNode<HeapObject>,
             ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -8617,6 +8933,8 @@ impl __policy_func_84 {
             *mut ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure_2,
             TNode<HeapObject>,
             ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -8624,14 +8942,14 @@ impl __policy_func_84 {
     pub unsafe fn __call_func_load_fast_properties_closure(__buf: *const __policy_storage) -> TNode<HeapObject> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerLoadFastPropertiesClosure;
-        __invoke_r_t_node::<CodeStubAssemblerLoadFastPropertiesClosure, HeapObject, ReadOnly<FixedArray>>(func)
+        __invoke_r_ref_t_node::<CodeStubAssemblerLoadFastPropertiesClosure, HeapObject, ReadOnly<FixedArray>>(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_load_fast_properties_closure_2(__buf: *const __policy_storage) -> TNode<HeapObject> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerLoadFastPropertiesClosure_2;
-        __invoke_r_heap_object_ref::<CodeStubAssemblerLoadFastPropertiesClosure_2>(func)
+        __invoke_r_ref_heap_object::<CodeStubAssemblerLoadFastPropertiesClosure_2>(func)
     }
 
     #[inline]
@@ -8642,6 +8960,8 @@ impl __policy_func_84 {
             *mut CodeStubAssemblerLoadSlowPropertiesClosure,
             TNode<HeapObject>,
             CodeStubAssemblerLoadSlowPropertiesClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -8653,6 +8973,8 @@ impl __policy_func_84 {
             *mut CodeStubAssemblerLoadSlowPropertiesClosure_2,
             TNode<HeapObject>,
             CodeStubAssemblerLoadSlowPropertiesClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -8662,9 +8984,7 @@ impl __policy_func_84 {
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut CodeStubAssemblerIsPrototypeTypedArrayPrototypeClosure;
-        __invoke_r_t_node::<CodeStubAssemblerIsPrototypeTypedArrayPrototypeClosure, HeapObject, Union<JSReceiver, Null>>(
-            func,
-        )
+        __invoke_r_ref_t_node::<CodeStubAssemblerIsPrototypeTypedArrayPrototypeClosure, HeapObject, JSPrototype>(func)
     }
 
     #[inline]
@@ -8673,7 +8993,9 @@ impl __policy_func_84 {
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut CodeStubAssemblerIsPrototypeTypedArrayPrototypeClosure_2;
-        __invoke_r_t_node::<CodeStubAssemblerIsPrototypeTypedArrayPrototypeClosure_2, HeapObject, ReadOnly<Null>>(func)
+        __invoke_r_ref_t_node::<CodeStubAssemblerIsPrototypeTypedArrayPrototypeClosure_2, HeapObject, ReadOnly<Null>>(
+            func,
+        )
     }
 
     #[inline]
@@ -8682,7 +9004,7 @@ impl __policy_func_84 {
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut AccessorAssemblerHandleStoreFieldAndReturnClosure_2;
-        __invoke_r_t_node::<AccessorAssemblerHandleStoreFieldAndReturnClosure_2, HeapObject, JSObject>(func)
+        __invoke_r_ref_t_node::<AccessorAssemblerHandleStoreFieldAndReturnClosure_2, HeapObject, JSObject>(func)
     }
 
     #[inline]
@@ -8695,28 +9017,34 @@ impl __policy_func_84 {
             *mut AccessorAssemblerHandleStoreFieldAndReturnClosure,
             TNode<HeapObject>,
             AccessorAssemblerHandleStoreFieldAndReturnClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_load_ic_field_closure(__buf: *const __policy_storage) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AccessorAssemblerLoadICFieldClosure_2;
-        __invoke_r_heap_object_ref::<AccessorAssemblerLoadICFieldClosure_2>(func)
+        __invoke_r_ref_heap_object::<AccessorAssemblerLoadICFieldClosure_2>(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_load_ic_field_closure_2(__buf: *const __policy_storage) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AccessorAssemblerLoadICFieldClosure;
-        __invoke_r::<*mut AccessorAssemblerLoadICFieldClosure, TNode<HeapObject>, AccessorAssemblerLoadICFieldClosure>(
-            func,
-        )
+        __invoke_r::<
+            *mut AccessorAssemblerLoadICFieldClosure,
+            TNode<HeapObject>,
+            AccessorAssemblerLoadICFieldClosure,
+            (),
+            (),
+        >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_handle_load_field_closure(__buf: *const __policy_storage) -> TNode<HeapObject> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AccessorAssemblerHandleLoadFieldClosure_2;
-        __invoke_r_t_node::<AccessorAssemblerHandleLoadFieldClosure_2, HeapObject, JSObject>(func)
+        __invoke_r_ref_t_node::<AccessorAssemblerHandleLoadFieldClosure_2, HeapObject, JSObject>(func)
     }
 
     #[inline]
@@ -8726,16 +9054,18 @@ impl __policy_func_84 {
             *mut AccessorAssemblerHandleLoadFieldClosure,
             TNode<HeapObject>,
             AccessorAssemblerHandleLoadFieldClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_binary_op_with_feedback_without_dispatch_closure(
+    pub unsafe fn __call_func_binary_op_with_feedback_without_dispatch_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<HeapObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure_2,
             HeapObject,
             Union<FeedbackVector, Undefined>,
@@ -8753,7 +9083,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_run_promise_hook_closure);
         (*this).__policy = __policy::__create::<MicrotaskQueueBuiltinsAssemblerRunPromiseHookClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut MicrotaskQueueBuiltinsAssemblerRunPromiseHookClosure_2,
                 *__f,
@@ -8778,7 +9108,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_run_promise_hook_closure_2);
         (*this).__policy = __policy::__create::<MicrotaskQueueBuiltinsAssemblerRunPromiseHookClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut MicrotaskQueueBuiltinsAssemblerRunPromiseHookClosure,
                 *__f,
@@ -8793,7 +9123,7 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_add_lhs_is_string_constant_internalize_with_vector_impl_closure(
+    pub unsafe fn construct_from_generate_add_lhs_is_string_constant_internalize_with_vector_impl_closure_2(
         this: *mut Self,
         __f: *mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2,
     ) {
@@ -8802,9 +9132,9 @@ impl __policy_func_84 {
             return;
         }
         (*this).__func =
-            Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_with_vector_impl_closure);
+            Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_with_vector_impl_closure_2);
         (*this).__policy = __policy::__create::<AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2>()) as *mut AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2, *__f) as *mut rt::c_void;
@@ -8812,7 +9142,7 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_add_lhs_is_string_constant_internalize_trampoline_impl_closure(
+    pub unsafe fn construct_from_generate_add_lhs_is_string_constant_internalize_trampoline_impl_closure_2(
         this: *mut Self,
         __f: *mut AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2,
     ) {
@@ -8821,9 +9151,9 @@ impl __policy_func_84 {
             return;
         }
         (*this).__func =
-            Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_trampoline_impl_closure);
+            Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_trampoline_impl_closure_2);
         (*this).__policy = __policy::__create::<AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2>()) as *mut AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2, *__f) as *mut rt::c_void;
@@ -8831,7 +9161,7 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_add_rhs_is_string_constant_internalize_with_vector_impl_closure(
+    pub unsafe fn construct_from_generate_add_rhs_is_string_constant_internalize_with_vector_impl_closure_2(
         this: *mut Self,
         __f: *mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2,
     ) {
@@ -8840,9 +9170,9 @@ impl __policy_func_84 {
             return;
         }
         (*this).__func =
-            Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_with_vector_impl_closure);
+            Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_with_vector_impl_closure_2);
         (*this).__policy = __policy::__create::<AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2>()) as *mut AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2, *__f) as *mut rt::c_void;
@@ -8850,7 +9180,7 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_add_rhs_is_string_constant_internalize_trampoline_impl_closure(
+    pub unsafe fn construct_from_generate_add_rhs_is_string_constant_internalize_trampoline_impl_closure_2(
         this: *mut Self,
         __f: *mut AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2,
     ) {
@@ -8859,9 +9189,9 @@ impl __policy_func_84 {
             return;
         }
         (*this).__func =
-            Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_trampoline_impl_closure);
+            Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_trampoline_impl_closure_2);
         (*this).__policy = __policy::__create::<AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2>()) as *mut AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2, *__f) as *mut rt::c_void;
@@ -8869,7 +9199,7 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_add_lhs_is_string_constant_internalize_with_feedback_impl_closure(
+    pub unsafe fn construct_from_generate_add_lhs_is_string_constant_internalize_with_feedback_impl_closure_2(
         this: *mut Self,
         __f: *mut GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2,
     ) {
@@ -8878,9 +9208,9 @@ impl __policy_func_84 {
             return;
         }
         (*this).__func =
-            Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_with_feedback_impl_closure);
+            Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_with_feedback_impl_closure_2);
         (*this).__policy = __policy::__create::<GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2,
@@ -8896,7 +9226,7 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_add_rhs_is_string_constant_internalize_with_feedback_impl_closure(
+    pub unsafe fn construct_from_generate_add_rhs_is_string_constant_internalize_with_feedback_impl_closure_2(
         this: *mut Self,
         __f: *mut GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2,
     ) {
@@ -8905,9 +9235,9 @@ impl __policy_func_84 {
             return;
         }
         (*this).__func =
-            Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_with_feedback_impl_closure);
+            Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_with_feedback_impl_closure_2);
         (*this).__policy = __policy::__create::<GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2,
@@ -8923,7 +9253,7 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_add_lhs_is_string_constant_internalize_baseline_impl_closure(
+    pub unsafe fn construct_from_generate_add_lhs_is_string_constant_internalize_baseline_impl_closure_2(
         this: *mut Self,
         __f: *mut GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2,
     ) {
@@ -8931,9 +9261,10 @@ impl __policy_func_84 {
         if functional::__is_null::<*const GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_baseline_impl_closure);
+        (*this).__func =
+            Some(Self::__call_func_generate_add_lhs_is_string_constant_internalize_baseline_impl_closure_2);
         (*this).__policy = __policy::__create::<GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2,
                 *__f,
@@ -8948,7 +9279,7 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_add_rhs_is_string_constant_internalize_baseline_impl_closure(
+    pub unsafe fn construct_from_generate_add_rhs_is_string_constant_internalize_baseline_impl_closure_2(
         this: *mut Self,
         __f: *mut GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2,
     ) {
@@ -8956,9 +9287,10 @@ impl __policy_func_84 {
         if functional::__is_null::<*const GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_baseline_impl_closure);
+        (*this).__func =
+            Some(Self::__call_func_generate_add_rhs_is_string_constant_internalize_baseline_impl_closure_2);
         (*this).__policy = __policy::__create::<GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2,
                 *__f,
@@ -8986,7 +9318,7 @@ impl __policy_func_84 {
         (*this).__func = Some(Self::__call_func_generate_proxy_get_property_fast_path_impl_closure);
         (*this).__policy =
             __policy::__create::<ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure,
@@ -9016,7 +9348,7 @@ impl __policy_func_84 {
         (*this).__func = Some(Self::__call_func_generate_proxy_get_property_fast_path_impl_closure_2);
         (*this).__policy =
             __policy::__create::<ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure_2,
@@ -9044,7 +9376,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_load_fast_properties_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerLoadFastPropertiesClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerLoadFastPropertiesClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9066,7 +9398,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_load_fast_properties_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerLoadFastPropertiesClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerLoadFastPropertiesClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9088,7 +9420,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_load_slow_properties_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerLoadSlowPropertiesClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerLoadSlowPropertiesClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9110,7 +9442,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_load_slow_properties_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerLoadSlowPropertiesClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerLoadSlowPropertiesClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9132,7 +9464,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_is_prototype_typed_array_prototype_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsPrototypeTypedArrayPrototypeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsPrototypeTypedArrayPrototypeClosure,
                 *__f,
@@ -9157,7 +9489,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_is_prototype_typed_array_prototype_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerIsPrototypeTypedArrayPrototypeClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerIsPrototypeTypedArrayPrototypeClosure_2,
                 *__f,
@@ -9182,7 +9514,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_handle_store_field_and_return_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerHandleStoreFieldAndReturnClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerHandleStoreFieldAndReturnClosure_2,
                 *__f,
@@ -9207,7 +9539,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_handle_store_field_and_return_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerHandleStoreFieldAndReturnClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerHandleStoreFieldAndReturnClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9229,7 +9561,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_load_ic_field_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerLoadICFieldClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerLoadICFieldClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9251,7 +9583,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_load_ic_field_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerLoadICFieldClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerLoadICFieldClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9273,7 +9605,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_handle_load_field_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerHandleLoadFieldClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerHandleLoadFieldClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9295,7 +9627,7 @@ impl __policy_func_84 {
         }
         (*this).__func = Some(Self::__call_func_handle_load_field_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerHandleLoadFieldClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerHandleLoadFieldClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9307,7 +9639,7 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_binary_op_with_feedback_without_dispatch_closure(
+    pub unsafe fn construct_from_binary_op_with_feedback_without_dispatch_closure_2(
         this: *mut Self,
         __f: *mut InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure_2,
     ) {
@@ -9316,10 +9648,10 @@ impl __policy_func_84 {
         {
             return;
         }
-        (*this).__func = Some(Self::__call_func_binary_op_with_feedback_without_dispatch_closure);
+        (*this).__func = Some(Self::__call_func_binary_op_with_feedback_without_dispatch_closure_2);
         (*this).__policy =
             __policy::__create::<InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure_2,
@@ -9335,7 +9667,7 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn new_copy(__f: *const Self) -> Self {
+    pub unsafe fn new_copy_119(__f: *const Self) -> Self {
         let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__clone.is_some() {
             *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
@@ -9344,15 +9676,15 @@ impl __policy_func_84 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_179(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_85 {
-    pub unsafe fn __call_func_plain_negate_closure(
+impl __policy_func_88 {
+    pub unsafe fn __call_func_plain_negate_closure_context(
         p0: *const __policy_storage,
         p1: *mut TNode<Context>,
         p2: *mut TNode<HeapObject>,
@@ -9381,14 +9713,14 @@ impl __policy_func_85 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_negate_closure(this: *mut Self, __f: *mut UnaryOpAssemblerImplNegateClosure_3) {
+    pub unsafe fn construct_from_negate_closure_2(this: *mut Self, __f: *mut UnaryOpAssemblerImplNegateClosure_3) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const UnaryOpAssemblerImplNegateClosure_3>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_negate_closure);
+        (*this).__func = Some(Self::__call_func_plain_negate_closure_context);
         (*this).__policy = __policy::__create::<UnaryOpAssemblerImplNegateClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut UnaryOpAssemblerImplNegateClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9400,7 +9732,7 @@ impl __policy_func_85 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_increment_or_decrement_closure(
+    pub unsafe fn construct_from_increment_or_decrement_closure_3(
         this: *mut Self,
         __f: *mut UnaryOpAssemblerImplIncrementOrDecrementClosure_3<{ Operation::Increment as u8 }>,
     ) {
@@ -9414,7 +9746,7 @@ impl __policy_func_85 {
         (*this).__func = Some(Self::__call_func_plain_increment_or_decrement_closure_context_2);
         (*this).__policy =
             __policy::__create::<UnaryOpAssemblerImplIncrementOrDecrementClosure_3<{ Operation::Increment as u8 }>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut UnaryOpAssemblerImplIncrementOrDecrementClosure_3<{ Operation::Increment as u8 }>,
@@ -9432,7 +9764,7 @@ impl __policy_func_85 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_increment_or_decrement_closure_2(
+    pub unsafe fn construct_from_increment_or_decrement_closure_4(
         this: *mut Self,
         __f: *mut UnaryOpAssemblerImplIncrementOrDecrementClosure_3<{ Operation::Decrement as u8 }>,
     ) {
@@ -9446,7 +9778,7 @@ impl __policy_func_85 {
         (*this).__func = Some(Self::__call_func_plain_increment_or_decrement_closure_context);
         (*this).__policy =
             __policy::__create::<UnaryOpAssemblerImplIncrementOrDecrementClosure_3<{ Operation::Decrement as u8 }>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut UnaryOpAssemblerImplIncrementOrDecrementClosure_3<{ Operation::Decrement as u8 }>,
@@ -9464,14 +9796,14 @@ impl __policy_func_85 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_180(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_86 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Int32T>> {
     #[inline]
     pub unsafe fn __call_func_change_tagged_non_smi_to_int32_closure(__buf: *const __policy_storage) -> TNode<Int32T> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -9480,6 +9812,8 @@ impl __policy_func_86 {
             *mut CodeStubAssemblerChangeTaggedNonSmiToInt32Closure_2,
             TNode<Int32T>,
             CodeStubAssemblerChangeTaggedNonSmiToInt32Closure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -9492,19 +9826,21 @@ impl __policy_func_86 {
             *mut CodeStubAssemblerChangeTaggedNonSmiToInt32Closure,
             TNode<Int32T>,
             CodeStubAssemblerChangeTaggedNonSmiToInt32Closure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure(__buf: *const __policy_storage) -> TNode<Int32T> {
+    pub unsafe fn __call_func_select_constant_closure_3(__buf: *const __policy_storage) -> TNode<Int32T> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure<Int32T>;
-        __invoke_r::<*mut SelectConstantClosure<Int32T>, TNode<Int32T>, SelectConstantClosure<Int32T>>(func)
+        __invoke_r::<*mut SelectConstantClosure<Int32T>, TNode<Int32T>, SelectConstantClosure<Int32T>, (), ()>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure_2(__buf: *const __policy_storage) -> TNode<Int32T> {
+    pub unsafe fn __call_func_select_constant_closure_4(__buf: *const __policy_storage) -> TNode<Int32T> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure_2<Int32T>;
-        __invoke_r::<*mut SelectConstantClosure_2<Int32T>, TNode<Int32T>, SelectConstantClosure_2<Int32T>>(func)
+        __invoke_r::<*mut SelectConstantClosure_2<Int32T>, TNode<Int32T>, SelectConstantClosure_2<Int32T>, (), ()>(func)
     }
 
     #[inline]
@@ -9518,7 +9854,7 @@ impl __policy_func_86 {
         }
         (*this).__func = Some(Self::__call_func_change_tagged_non_smi_to_int32_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerChangeTaggedNonSmiToInt32Closure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerChangeTaggedNonSmiToInt32Closure_2,
                 *__f,
@@ -9543,7 +9879,7 @@ impl __policy_func_86 {
         }
         (*this).__func = Some(Self::__call_func_change_tagged_non_smi_to_int32_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerChangeTaggedNonSmiToInt32Closure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerChangeTaggedNonSmiToInt32Closure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9555,14 +9891,14 @@ impl __policy_func_86 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure(this: *mut Self, __f: *mut SelectConstantClosure<Int32T>) {
+    pub unsafe fn construct_from_select_constant_closure_3(this: *mut Self, __f: *mut SelectConstantClosure<Int32T>) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const SelectConstantClosure<Int32T>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_3);
         (*this).__policy = __policy::__create::<SelectConstantClosure<Int32T>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure<Int32T>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9573,14 +9909,14 @@ impl __policy_func_86 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure_2(this: *mut Self, __f: *mut SelectConstantClosure_2<Int32T>) {
+    pub unsafe fn construct_from_select_constant_closure_4(this: *mut Self, __f: *mut SelectConstantClosure_2<Int32T>) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const SelectConstantClosure_2<Int32T>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure_2);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_4);
         (*this).__policy = __policy::__create::<SelectConstantClosure_2<Int32T>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure_2<Int32T>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9591,14 +9927,14 @@ impl __policy_func_86 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_181(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_87 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<IntPtrT>> {
     #[inline]
     pub unsafe fn __call_func_search_one_byte_in_one_byte_string_closure(
         __buf: *const __policy_storage,
@@ -9609,6 +9945,8 @@ impl __policy_func_87 {
             *mut StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2,
             TNode<IntPtrT>,
             StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -9621,6 +9959,8 @@ impl __policy_func_87 {
             *mut StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure,
             TNode<IntPtrT>,
             StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -9632,6 +9972,8 @@ impl __policy_func_87 {
             *mut CodeStubAssemblerTransitionElementsKindClosure,
             TNode<IntPtrT>,
             CodeStubAssemblerTransitionElementsKindClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -9643,6 +9985,8 @@ impl __policy_func_87 {
             *mut CodeStubAssemblerTransitionElementsKindClosure_2,
             TNode<IntPtrT>,
             CodeStubAssemblerTransitionElementsKindClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -9656,6 +10000,8 @@ impl __policy_func_87 {
             *mut CodeStubAssemblerMapUsedInstanceSizeInWordsClosure,
             TNode<IntPtrT>,
             CodeStubAssemblerMapUsedInstanceSizeInWordsClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -9669,6 +10015,8 @@ impl __policy_func_87 {
             *mut CodeStubAssemblerMapUsedInstanceSizeInWordsClosure_2,
             TNode<IntPtrT>,
             CodeStubAssemblerMapUsedInstanceSizeInWordsClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -9681,6 +10029,8 @@ impl __policy_func_87 {
             *mut ScopeInfoContextLocalNamesOffsetClosure,
             TNode<IntPtrT>,
             ScopeInfoContextLocalNamesOffsetClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -9694,6 +10044,8 @@ impl __policy_func_87 {
             *mut ScopeInfoContextLocalNamesOffsetClosure_2,
             TNode<IntPtrT>,
             ScopeInfoContextLocalNamesOffsetClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -9707,6 +10059,8 @@ impl __policy_func_87 {
             *mut CodeStubAssemblerGetFunctionContextSlotInitialValueClosure,
             TNode<IntPtrT>,
             CodeStubAssemblerGetFunctionContextSlotInitialValueClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -9720,6 +10074,8 @@ impl __policy_func_87 {
             *mut CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_2,
             TNode<IntPtrT>,
             CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -9731,6 +10087,8 @@ impl __policy_func_87 {
             *mut CodeStubAssemblerWordIsPowerOfTwoClosure,
             TNode<IntPtrT>,
             CodeStubAssemblerWordIsPowerOfTwoClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -9742,19 +10100,23 @@ impl __policy_func_87 {
             *mut CodeStubAssemblerWordIsPowerOfTwoClosure_2,
             TNode<IntPtrT>,
             CodeStubAssemblerWordIsPowerOfTwoClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure(__buf: *const __policy_storage) -> TNode<IntPtrT> {
+    pub unsafe fn __call_func_select_constant_closure_5(__buf: *const __policy_storage) -> TNode<IntPtrT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure<IntPtrT>;
-        __invoke_r::<*mut SelectConstantClosure<IntPtrT>, TNode<IntPtrT>, SelectConstantClosure<IntPtrT>>(func)
+        __invoke_r::<*mut SelectConstantClosure<IntPtrT>, TNode<IntPtrT>, SelectConstantClosure<IntPtrT>, (), ()>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure_2(__buf: *const __policy_storage) -> TNode<IntPtrT> {
+    pub unsafe fn __call_func_select_constant_closure_6(__buf: *const __policy_storage) -> TNode<IntPtrT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure_2<IntPtrT>;
-        __invoke_r::<*mut SelectConstantClosure_2<IntPtrT>, TNode<IntPtrT>, SelectConstantClosure_2<IntPtrT>>(func)
+        __invoke_r::<*mut SelectConstantClosure_2<IntPtrT>, TNode<IntPtrT>, SelectConstantClosure_2<IntPtrT>, (), ()>(
+            func,
+        )
     }
 
     #[inline]
@@ -9768,7 +10130,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_search_one_byte_in_one_byte_string_closure);
         (*this).__policy = __policy::__create::<StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2,
                 *__f,
@@ -9793,7 +10155,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_search_one_byte_in_one_byte_string_closure_2);
         (*this).__policy = __policy::__create::<StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure,
                 *__f,
@@ -9818,7 +10180,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_transition_elements_kind_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTransitionElementsKindClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTransitionElementsKindClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9840,7 +10202,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_transition_elements_kind_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTransitionElementsKindClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTransitionElementsKindClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9862,7 +10224,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_map_used_instance_size_in_words_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerMapUsedInstanceSizeInWordsClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerMapUsedInstanceSizeInWordsClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9884,7 +10246,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_map_used_instance_size_in_words_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerMapUsedInstanceSizeInWordsClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerMapUsedInstanceSizeInWordsClosure_2,
                 *__f,
@@ -9909,7 +10271,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_scope_info_context_local_names_offset_closure);
         (*this).__policy = __policy::__create::<ScopeInfoContextLocalNamesOffsetClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ScopeInfoContextLocalNamesOffsetClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9931,7 +10293,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_scope_info_context_local_names_offset_closure_2);
         (*this).__policy = __policy::__create::<ScopeInfoContextLocalNamesOffsetClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ScopeInfoContextLocalNamesOffsetClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -9953,7 +10315,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_get_function_context_slot_initial_value_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerGetFunctionContextSlotInitialValueClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerGetFunctionContextSlotInitialValueClosure,
                 *__f,
@@ -9978,7 +10340,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_get_function_context_slot_initial_value_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_2,
                 *__f,
@@ -10003,7 +10365,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_word_is_power_of_two_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerWordIsPowerOfTwoClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerWordIsPowerOfTwoClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10025,7 +10387,7 @@ impl __policy_func_87 {
         }
         (*this).__func = Some(Self::__call_func_word_is_power_of_two_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerWordIsPowerOfTwoClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerWordIsPowerOfTwoClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10037,14 +10399,14 @@ impl __policy_func_87 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure(this: *mut Self, __f: *mut SelectConstantClosure<IntPtrT>) {
+    pub unsafe fn construct_from_select_constant_closure_5(this: *mut Self, __f: *mut SelectConstantClosure<IntPtrT>) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const SelectConstantClosure<IntPtrT>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_5);
         (*this).__policy = __policy::__create::<SelectConstantClosure<IntPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure<IntPtrT>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10055,7 +10417,7 @@ impl __policy_func_87 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure_2(
+    pub unsafe fn construct_from_select_constant_closure_6(
         this: *mut Self,
         __f: *mut SelectConstantClosure_2<IntPtrT>,
     ) {
@@ -10063,9 +10425,9 @@ impl __policy_func_87 {
         if functional::__is_null::<*const SelectConstantClosure_2<IntPtrT>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure_2);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_6);
         (*this).__policy = __policy::__create::<SelectConstantClosure_2<IntPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure_2<IntPtrT>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10077,14 +10439,14 @@ impl __policy_func_87 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_182(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_88 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<JSObject>> {
     #[inline]
     pub unsafe fn __call_func_allocate_js_collection_closure(__buf: *const __policy_storage) -> TNode<JSObject> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -10093,6 +10455,8 @@ impl __policy_func_88 {
             *mut BaseCollectionsAssemblerAllocateJSCollectionClosure_2,
             TNode<JSObject>,
             BaseCollectionsAssemblerAllocateJSCollectionClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -10103,6 +10467,8 @@ impl __policy_func_88 {
             *mut BaseCollectionsAssemblerAllocateJSCollectionClosure,
             TNode<JSObject>,
             BaseCollectionsAssemblerAllocateJSCollectionClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -10117,7 +10483,7 @@ impl __policy_func_88 {
         }
         (*this).__func = Some(Self::__call_func_allocate_js_collection_closure);
         (*this).__policy = __policy::__create::<BaseCollectionsAssemblerAllocateJSCollectionClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BaseCollectionsAssemblerAllocateJSCollectionClosure_2,
                 *__f,
@@ -10142,7 +10508,7 @@ impl __policy_func_88 {
         }
         (*this).__func = Some(Self::__call_func_allocate_js_collection_closure_2);
         (*this).__policy = __policy::__create::<BaseCollectionsAssemblerAllocateJSCollectionClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BaseCollectionsAssemblerAllocateJSCollectionClosure,
                 *__f,
@@ -10157,14 +10523,14 @@ impl __policy_func_88 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_183(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_89 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<JSReceiver>> {
     #[inline]
     pub unsafe fn __call_func_call_function_template_closure(__buf: *const __policy_storage) -> TNode<JSReceiver> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -10173,6 +10539,8 @@ impl __policy_func_89 {
             *mut CallOrConstructBuiltinsAssemblerCallFunctionTemplateClosure_2,
             TNode<JSReceiver>,
             CallOrConstructBuiltinsAssemblerCallFunctionTemplateClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -10183,6 +10551,8 @@ impl __policy_func_89 {
             *mut CallOrConstructBuiltinsAssemblerCallFunctionTemplateClosure,
             TNode<JSReceiver>,
             CallOrConstructBuiltinsAssemblerCallFunctionTemplateClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -10197,7 +10567,7 @@ impl __policy_func_89 {
         }
         (*this).__func = Some(Self::__call_func_call_function_template_closure);
         (*this).__policy = __policy::__create::<CallOrConstructBuiltinsAssemblerCallFunctionTemplateClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CallOrConstructBuiltinsAssemblerCallFunctionTemplateClosure_2,
                 *__f,
@@ -10222,7 +10592,7 @@ impl __policy_func_89 {
         }
         (*this).__func = Some(Self::__call_func_call_function_template_closure_2);
         (*this).__policy = __policy::__create::<CallOrConstructBuiltinsAssemblerCallFunctionTemplateClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CallOrConstructBuiltinsAssemblerCallFunctionTemplateClosure,
                 *__f,
@@ -10237,45 +10607,49 @@ impl __policy_func_89 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_184(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_90 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Name>> {
     #[inline]
-    pub unsafe fn __call_func_generate_load_global_ic_closure(__buf: *const __policy_storage) -> TNode<Name> {
+    pub unsafe fn __call_func_generate_load_global_ic_closure_2(__buf: *const __policy_storage) -> TNode<Name> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AccessorAssemblerGenerateLoadGlobalICClosure_3;
         __invoke_r::<
             *mut AccessorAssemblerGenerateLoadGlobalICClosure_3,
             TNode<Name>,
             AccessorAssemblerGenerateLoadGlobalICClosure_3,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_lda_global_closure(__buf: *const __policy_storage) -> TNode<Name> {
+    pub unsafe fn __call_func_lda_global_closure_2(__buf: *const __policy_storage) -> TNode<Name> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure_3;
         __invoke_r::<
             *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure_3,
             TNode<Name>,
             InterpreterLoadGlobalAssemblerLdaGlobalClosure_3,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_impl_closure(__buf: *const __policy_storage) -> TNode<Name> {
+    pub unsafe fn __call_func_generate_impl_closure_2(__buf: *const __policy_storage) -> TNode<Name> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GetNamedPropertyAssemblerGenerateImplClosure;
         __invoke_r_name(func)
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_load_global_ic_closure(
+    pub unsafe fn construct_from_generate_load_global_ic_closure_2(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLoadGlobalICClosure_3,
     ) {
@@ -10283,9 +10657,9 @@ impl __policy_func_90 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLoadGlobalICClosure_3>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_load_global_ic_closure);
+        (*this).__func = Some(Self::__call_func_generate_load_global_ic_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLoadGlobalICClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLoadGlobalICClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10297,7 +10671,7 @@ impl __policy_func_90 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_lda_global_closure(
+    pub unsafe fn construct_from_lda_global_closure_2(
         this: *mut Self,
         __f: *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure_3,
     ) {
@@ -10305,9 +10679,9 @@ impl __policy_func_90 {
         if functional::__is_null::<*const InterpreterLoadGlobalAssemblerLdaGlobalClosure_3>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_lda_global_closure);
+        (*this).__func = Some(Self::__call_func_lda_global_closure_2);
         (*this).__policy = __policy::__create::<InterpreterLoadGlobalAssemblerLdaGlobalClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut InterpreterLoadGlobalAssemblerLdaGlobalClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10319,7 +10693,7 @@ impl __policy_func_90 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_impl_closure(
+    pub unsafe fn construct_from_generate_impl_closure_2(
         this: *mut Self,
         __f: *mut GetNamedPropertyAssemblerGenerateImplClosure,
     ) {
@@ -10327,9 +10701,9 @@ impl __policy_func_90 {
         if functional::__is_null::<*const GetNamedPropertyAssemblerGenerateImplClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_impl_closure);
+        (*this).__func = Some(Self::__call_func_generate_impl_closure_2);
         (*this).__policy = __policy::__create::<GetNamedPropertyAssemblerGenerateImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GetNamedPropertyAssemblerGenerateImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10341,7 +10715,7 @@ impl __policy_func_90 {
     }
 
     #[inline]
-    pub unsafe fn new_copy(__f: *const Self) -> Self {
+    pub unsafe fn new_copy_120(__f: *const Self) -> Self {
         let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__clone.is_some() {
             *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
@@ -10350,7 +10724,7 @@ impl __policy_func_90 {
     }
 
     #[inline]
-    pub unsafe fn new_move(__f: *mut Self) -> Self {
+    pub unsafe fn new_move_98(__f: *mut Self) -> Self {
         let this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__destroy.is_some() {
             (*__f).__policy = __policy::__create_empty_2();
@@ -10360,21 +10734,21 @@ impl __policy_func_90 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_185(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_92 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Object>> {
     #[inline]
     pub unsafe fn __call_func_generate_async_from_sync_iterator_method_closure(
         __buf: *const __policy_storage,
     ) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_3;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_3,
             Object,
             ReadOnly<Undefined>,
@@ -10387,7 +10761,7 @@ impl __policy_func_92 {
     ) -> TNode<Object> {
         let func =
             *(*__buf).__large() as *mut AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_2,
             Object,
             JSFunction,
@@ -10400,7 +10774,7 @@ impl __policy_func_92 {
     ) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure_2,
             Object,
             ReadOnly<Undefined>,
@@ -10417,6 +10791,8 @@ impl __policy_func_92 {
             *mut BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure,
             TNode<Object>,
             BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -10429,6 +10805,8 @@ impl __policy_func_92 {
             *mut DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure,
             TNode<Object>,
             DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -10442,6 +10820,8 @@ impl __policy_func_92 {
             *mut DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure_2,
             TNode<Object>,
             DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -10449,7 +10829,7 @@ impl __policy_func_92 {
     pub unsafe fn __call_func_regexp_initialize_closure(__buf: *const __policy_storage) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut RegExpBuiltinsAssemblerRegExpInitializeClosure_3;
-        __invoke_r_t_node::<RegExpBuiltinsAssemblerRegExpInitializeClosure_3, Object, ReadOnly<InternalizedString>>(
+        __invoke_r_ref_t_node::<RegExpBuiltinsAssemblerRegExpInitializeClosure_3, Object, ReadOnly<InternalizedString>>(
             func,
         )
     }
@@ -10457,14 +10837,14 @@ impl __policy_func_92 {
     #[inline]
     pub unsafe fn __call_func_regexp_initialize_closure_2(__buf: *const __policy_storage) -> TNode<Object> {
         let func = *(*__buf).__large() as *mut RegExpBuiltinsAssemblerRegExpInitializeClosure;
-        __invoke_r_t_node::<RegExpBuiltinsAssemblerRegExpInitializeClosure, Object, String>(func)
+        __invoke_r_ref_t_node::<RegExpBuiltinsAssemblerRegExpInitializeClosure, Object, String>(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_regexp_initialize_closure_3(__buf: *const __policy_storage) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut RegExpBuiltinsAssemblerRegExpInitializeClosure_4;
-        __invoke_r_t_node::<RegExpBuiltinsAssemblerRegExpInitializeClosure_4, Object, ReadOnly<InternalizedString>>(
+        __invoke_r_ref_t_node::<RegExpBuiltinsAssemblerRegExpInitializeClosure_4, Object, ReadOnly<InternalizedString>>(
             func,
         )
     }
@@ -10472,19 +10852,19 @@ impl __policy_func_92 {
     #[inline]
     pub unsafe fn __call_func_regexp_initialize_closure_4(__buf: *const __policy_storage) -> TNode<Object> {
         let func = *(*__buf).__large() as *mut RegExpBuiltinsAssemblerRegExpInitializeClosure_2;
-        __invoke_r_t_node::<RegExpBuiltinsAssemblerRegExpInitializeClosure_2, Object, String>(func)
+        __invoke_r_ref_t_node::<RegExpBuiltinsAssemblerRegExpInitializeClosure_2, Object, String>(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_allocate_cons_string_closure_2(__buf: *const __policy_storage) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AllocateConsStringClosure;
-        __invoke_r_t_node::<AllocateConsStringClosure, Object, ReadOnly<Map>>(func)
+        __invoke_r_ref_t_node::<AllocateConsStringClosure, Object, ReadOnly<Map>>(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_allocate_cons_string_closure(__buf: *const __policy_storage) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AllocateConsStringClosure_2;
-        __invoke_r_t_node::<AllocateConsStringClosure_2, Object, ReadOnly<Map>>(func)
+        __invoke_r_ref_t_node::<AllocateConsStringClosure_2, Object, ReadOnly<Map>>(func)
     }
 
     #[inline]
@@ -10496,6 +10876,8 @@ impl __policy_func_92 {
             *mut CodeStubAssemblerForEachEnumerableOwnPropertyClosure,
             TNode<Object>,
             CodeStubAssemblerForEachEnumerableOwnPropertyClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -10503,48 +10885,50 @@ impl __policy_func_92 {
     pub unsafe fn __call_func_load_map_back_pointer_closure(__buf: *const __policy_storage) -> TNode<Object> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerLoadMapBackPointerClosure;
-        __invoke_r_t_node::<CodeStubAssemblerLoadMapBackPointerClosure, Object, HeapObject>(func)
+        __invoke_r_ref_t_node::<CodeStubAssemblerLoadMapBackPointerClosure, Object, HeapObject>(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_load_map_back_pointer_closure_2(__buf: *const __policy_storage) -> TNode<Object> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerLoadMapBackPointerClosure_2;
-        __invoke_r_t_node::<CodeStubAssemblerLoadMapBackPointerClosure_2, Object, ReadOnly<Undefined>>(func)
+        __invoke_r_ref_t_node::<CodeStubAssemblerLoadMapBackPointerClosure_2, Object, ReadOnly<Undefined>>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_get_function_context_slot_initial_value_closure(
+    pub unsafe fn __call_func_get_function_context_slot_initial_value_closure_3(
         __buf: *const __policy_storage,
     ) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_3;
-        __invoke_r_t_node::<CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_3, Object, ReadOnly<ContextCell>>(
-            func,
-        )
+        __invoke_r_ref_t_node::<
+            CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_3,
+            Object,
+            ReadOnly<ContextCell>,
+        >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_get_function_context_slot_initial_value_closure_2(
+    pub unsafe fn __call_func_get_function_context_slot_initial_value_closure_4(
         __buf: *const __policy_storage,
     ) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_4;
-        __invoke_r_t_node::<CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_4, Object, ReadOnly<Undefined>>(
+        __invoke_r_ref_t_node::<CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_4, Object, ReadOnly<Undefined>>(
             func,
         )
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure(__buf: *const __policy_storage) -> TNode<Object> {
+    pub unsafe fn __call_func_select_constant_closure_7(__buf: *const __policy_storage) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure<Object>;
-        __invoke_r::<*mut SelectConstantClosure<Object>, TNode<Object>, SelectConstantClosure<Object>>(func)
+        __invoke_r::<*mut SelectConstantClosure<Object>, TNode<Object>, SelectConstantClosure<Object>, (), ()>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure_2(__buf: *const __policy_storage) -> TNode<Object> {
+    pub unsafe fn __call_func_select_constant_closure_8(__buf: *const __policy_storage) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure_2<Object>;
-        __invoke_r::<*mut SelectConstantClosure_2<Object>, TNode<Object>, SelectConstantClosure_2<Object>>(func)
+        __invoke_r::<*mut SelectConstantClosure_2<Object>, TNode<Object>, SelectConstantClosure_2<Object>, (), ()>(func)
     }
 
     #[inline]
@@ -10557,6 +10941,8 @@ impl __policy_func_92 {
             *mut AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure,
             TNode<Object>,
             AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -10570,17 +10956,23 @@ impl __policy_func_92 {
             *mut AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure_2,
             TNode<Object>,
             AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_load_ic_field_baseline_closure(__buf: *const __policy_storage) -> TNode<Object> {
+    pub unsafe fn __call_func_generate_load_ic_field_baseline_closure_2(
+        __buf: *const __policy_storage,
+    ) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut AccessorAssemblerGenerateLoadICFieldBaselineClosure_2;
         __invoke_r::<
             *mut AccessorAssemblerGenerateLoadICFieldBaselineClosure_2,
             TNode<Object>,
             AccessorAssemblerGenerateLoadICFieldBaselineClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -10594,6 +10986,8 @@ impl __policy_func_92 {
             *mut AccessorAssemblerGenerateLookupContextTrampolineClosure,
             TNode<Object>,
             AccessorAssemblerGenerateLookupContextTrampolineClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -10607,22 +11001,26 @@ impl __policy_func_92 {
             *mut AccessorAssemblerGenerateLookupContextBaselineClosure,
             TNode<Object>,
             AccessorAssemblerGenerateLookupContextBaselineClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_lookup_global_ic_closure(__buf: *const __policy_storage) -> TNode<Object> {
+    pub unsafe fn __call_func_generate_lookup_global_ic_closure_2(__buf: *const __policy_storage) -> TNode<Object> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AccessorAssemblerGenerateLookupGlobalICClosure;
         __invoke_r::<
             *mut AccessorAssemblerGenerateLookupGlobalICClosure,
             TNode<Object>,
             AccessorAssemblerGenerateLookupGlobalICClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_lookup_global_ic_trampoline_closure(
+    pub unsafe fn __call_func_generate_lookup_global_ic_trampoline_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -10631,11 +11029,13 @@ impl __policy_func_92 {
             *mut AccessorAssemblerGenerateLookupGlobalICTrampolineClosure,
             TNode<Object>,
             AccessorAssemblerGenerateLookupGlobalICTrampolineClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_lookup_global_ic_baseline_closure(
+    pub unsafe fn __call_func_generate_lookup_global_ic_baseline_closure_2(
         __buf: *const __policy_storage,
     ) -> TNode<Object> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -10644,24 +11044,28 @@ impl __policy_func_92 {
             *mut AccessorAssemblerGenerateLookupGlobalICBaselineClosure,
             TNode<Object>,
             AccessorAssemblerGenerateLookupGlobalICBaselineClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_lazy_load_ic_parameters_closure(__buf: *const __policy_storage) -> TNode<Object> {
+    pub unsafe fn __call_func_lazy_load_ic_parameters_closure_2(__buf: *const __policy_storage) -> TNode<Object> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut AccessorAssemblerLazyLoadICParametersClosure_3;
         __invoke_r::<
             *mut AccessorAssemblerLazyLoadICParametersClosure_3,
             TNode<Object>,
             AccessorAssemblerLazyLoadICParametersClosure_3,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_fn_function(__buf: *const __policy_storage) -> TNode<Object> {
         let func = *(*__buf).__large() as *mut function_2<TNode<Name>>;
-        __invoke_r_t_node::<function_2<TNode<Name>>, Object, Name>(func)
+        __invoke_r_ref_t_node::<function_2<TNode<Name>>, Object, Name>(func)
     }
 
     #[inline]
@@ -10678,7 +11082,7 @@ impl __policy_func_92 {
         (*this).__func = Some(Self::__call_func_generate_async_from_sync_iterator_method_closure);
         (*this).__policy =
             __policy::__create::<AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_3,
@@ -10707,7 +11111,7 @@ impl __policy_func_92 {
         (*this).__func = Some(Self::__call_func_generate_async_from_sync_iterator_method_closure_2);
         (*this).__policy =
             __policy::__create::<AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_2,
@@ -10733,7 +11137,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_load_and_normalize_fixed_array_element_closure);
         (*this).__policy = __policy::__create::<BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure_2,
@@ -10759,7 +11163,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_load_and_normalize_fixed_array_element_closure_2);
         (*this).__policy = __policy::__create::<BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BaseCollectionsAssemblerLoadAndNormalizeFixedArrayElementClosure,
                 *__f,
@@ -10784,7 +11188,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_generate_debug_break_trampoline_impl_closure);
         (*this).__policy = __policy::__create::<DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure,
@@ -10811,7 +11215,7 @@ impl __policy_func_92 {
         (*this).__func = Some(Self::__call_func_generate_debug_break_trampoline_impl_closure_2);
         (*this).__policy =
             __policy::__create::<DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure_2,
@@ -10837,7 +11241,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_regexp_initialize_closure);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerRegExpInitializeClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerRegExpInitializeClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10859,7 +11263,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_regexp_initialize_closure_2);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerRegExpInitializeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerRegExpInitializeClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10881,7 +11285,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_regexp_initialize_closure_3);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerRegExpInitializeClosure_4>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerRegExpInitializeClosure_4, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10903,7 +11307,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_regexp_initialize_closure_4);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerRegExpInitializeClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerRegExpInitializeClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10922,7 +11326,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_allocate_cons_string_closure_2);
         (*this).__policy = __policy::__create::<AllocateConsStringClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AllocateConsStringClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10940,7 +11344,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_allocate_cons_string_closure);
         (*this).__policy = __policy::__create::<AllocateConsStringClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AllocateConsStringClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -10961,7 +11365,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_for_each_enumerable_own_property_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerForEachEnumerableOwnPropertyClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerForEachEnumerableOwnPropertyClosure,
                 *__f,
@@ -10986,7 +11390,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_load_map_back_pointer_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerLoadMapBackPointerClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerLoadMapBackPointerClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11008,7 +11412,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_load_map_back_pointer_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerLoadMapBackPointerClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerLoadMapBackPointerClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11020,7 +11424,7 @@ impl __policy_func_92 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_get_function_context_slot_initial_value_closure(
+    pub unsafe fn construct_from_get_function_context_slot_initial_value_closure_3(
         this: *mut Self,
         __f: *mut CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_3,
     ) {
@@ -11028,9 +11432,9 @@ impl __policy_func_92 {
         if functional::__is_null::<*const CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_3>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_get_function_context_slot_initial_value_closure);
+        (*this).__func = Some(Self::__call_func_get_function_context_slot_initial_value_closure_3);
         (*this).__policy = __policy::__create::<CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_3,
                 *__f,
@@ -11045,7 +11449,7 @@ impl __policy_func_92 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_get_function_context_slot_initial_value_closure_2(
+    pub unsafe fn construct_from_get_function_context_slot_initial_value_closure_4(
         this: *mut Self,
         __f: *mut CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_4,
     ) {
@@ -11053,9 +11457,9 @@ impl __policy_func_92 {
         if functional::__is_null::<*const CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_4>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_get_function_context_slot_initial_value_closure_2);
+        (*this).__func = Some(Self::__call_func_get_function_context_slot_initial_value_closure_4);
         (*this).__policy = __policy::__create::<CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_4>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerGetFunctionContextSlotInitialValueClosure_4,
                 *__f,
@@ -11070,14 +11474,14 @@ impl __policy_func_92 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure(this: *mut Self, __f: *mut SelectConstantClosure<Object>) {
+    pub unsafe fn construct_from_select_constant_closure_7(this: *mut Self, __f: *mut SelectConstantClosure<Object>) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const SelectConstantClosure<Object>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_7);
         (*this).__policy = __policy::__create::<SelectConstantClosure<Object>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure<Object>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11088,14 +11492,14 @@ impl __policy_func_92 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure_2(this: *mut Self, __f: *mut SelectConstantClosure_2<Object>) {
+    pub unsafe fn construct_from_select_constant_closure_8(this: *mut Self, __f: *mut SelectConstantClosure_2<Object>) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const SelectConstantClosure_2<Object>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure_2);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_8);
         (*this).__policy = __policy::__create::<SelectConstantClosure_2<Object>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure_2<Object>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11116,7 +11520,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_handle_load_ic_smi_handler_load_named_case_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure,
                 *__f,
@@ -11141,7 +11545,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_handle_load_ic_smi_handler_load_named_case_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure_2,
                 *__f,
@@ -11156,7 +11560,7 @@ impl __policy_func_92 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_load_ic_field_baseline_closure(
+    pub unsafe fn construct_from_generate_load_ic_field_baseline_closure_2(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLoadICFieldBaselineClosure_2,
     ) {
@@ -11164,9 +11568,9 @@ impl __policy_func_92 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLoadICFieldBaselineClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_load_ic_field_baseline_closure);
+        (*this).__func = Some(Self::__call_func_generate_load_ic_field_baseline_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLoadICFieldBaselineClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLoadICFieldBaselineClosure_2,
                 *__f,
@@ -11191,7 +11595,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_generate_lookup_context_trampoline_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupContextTrampolineClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupContextTrampolineClosure,
                 *__f,
@@ -11216,7 +11620,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_generate_lookup_context_baseline_closure);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupContextBaselineClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupContextBaselineClosure,
                 *__f,
@@ -11231,7 +11635,7 @@ impl __policy_func_92 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_lookup_global_ic_closure(
+    pub unsafe fn construct_from_generate_lookup_global_ic_closure_2(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLookupGlobalICClosure,
     ) {
@@ -11239,9 +11643,9 @@ impl __policy_func_92 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLookupGlobalICClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_closure);
+        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupGlobalICClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupGlobalICClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11253,7 +11657,7 @@ impl __policy_func_92 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_lookup_global_ic_trampoline_closure(
+    pub unsafe fn construct_from_generate_lookup_global_ic_trampoline_closure_2(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLookupGlobalICTrampolineClosure,
     ) {
@@ -11261,9 +11665,9 @@ impl __policy_func_92 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLookupGlobalICTrampolineClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_trampoline_closure);
+        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_trampoline_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupGlobalICTrampolineClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupGlobalICTrampolineClosure,
                 *__f,
@@ -11278,7 +11682,7 @@ impl __policy_func_92 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_lookup_global_ic_baseline_closure(
+    pub unsafe fn construct_from_generate_lookup_global_ic_baseline_closure_2(
         this: *mut Self,
         __f: *mut AccessorAssemblerGenerateLookupGlobalICBaselineClosure,
     ) {
@@ -11286,9 +11690,9 @@ impl __policy_func_92 {
         if functional::__is_null::<*const AccessorAssemblerGenerateLookupGlobalICBaselineClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_baseline_closure);
+        (*this).__func = Some(Self::__call_func_generate_lookup_global_ic_baseline_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerGenerateLookupGlobalICBaselineClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerGenerateLookupGlobalICBaselineClosure,
                 *__f,
@@ -11303,7 +11707,7 @@ impl __policy_func_92 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_lazy_load_ic_parameters_closure(
+    pub unsafe fn construct_from_lazy_load_ic_parameters_closure_2(
         this: *mut Self,
         __f: *mut AccessorAssemblerLazyLoadICParametersClosure_3,
     ) {
@@ -11311,9 +11715,9 @@ impl __policy_func_92 {
         if functional::__is_null::<*const AccessorAssemblerLazyLoadICParametersClosure_3>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_lazy_load_ic_parameters_closure);
+        (*this).__func = Some(Self::__call_func_lazy_load_ic_parameters_closure_2);
         (*this).__policy = __policy::__create::<AccessorAssemblerLazyLoadICParametersClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AccessorAssemblerLazyLoadICParametersClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11332,7 +11736,7 @@ impl __policy_func_92 {
         }
         (*this).__func = Some(Self::__call_func_fn_function);
         (*this).__policy = __policy::__create::<function_2<TNode<Name>>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut function_2<TNode<Name>>,
                 function_2::<TNode<Name>>::new_move(__f),
@@ -11346,7 +11750,7 @@ impl __policy_func_92 {
     }
 
     #[inline]
-    pub unsafe fn new_move(__f: *mut Self) -> Self {
+    pub unsafe fn new_move_99(__f: *mut Self) -> Self {
         let this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__destroy.is_some() {
             (*__f).__policy = __policy::__create_empty_2();
@@ -11356,7 +11760,7 @@ impl __policy_func_92 {
     }
 }
 
-impl __policy_func_93 {
+impl __policy_func_90 {
     pub unsafe fn __call_func_plain_generate_async_from_sync_iterator_prototype_next_impl_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<JSReceiver>,
@@ -11365,7 +11769,6 @@ impl __policy_func_93 {
             TNode<JSReceiver>,
             GenerateAsyncFromSyncIteratorPrototypeNextImplClosure,
             TNode<JSReceiver>,
-            (),
             0,
         >(p0, *p1)
     }
@@ -11376,12 +11779,12 @@ impl __policy_func_93 {
         __args: TNode<JSReceiver>,
     ) -> TNode<Object> {
         let func = *(*__buf).__large() as *mut AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure;
-        __invoke_r_move_2::<
+        __invoke_r_3::<
             *mut AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure,
             TNode<JSReceiver>,
             TNode<Object>,
-            TNode<UnionHeapNumberBigInt>,
-            UnionHeapNumberBigInt,
+            TNode<JSAny>,
+            JSAny,
             AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure,
         >(func, __args)
     }
@@ -11404,7 +11807,7 @@ impl __policy_func_93 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_async_from_sync_iterator_prototype_next_impl_closure);
         (*this).__policy = __policy::__create::<GenerateAsyncFromSyncIteratorPrototypeNextImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateAsyncFromSyncIteratorPrototypeNextImplClosure,
                 *__f,
@@ -11419,7 +11822,7 @@ impl __policy_func_93 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_async_from_sync_iterator_method_closure(
+    pub unsafe fn construct_from_generate_async_from_sync_iterator_method_closure_3(
         this: *mut Self,
         __f: *mut AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure,
     ) {
@@ -11431,7 +11834,7 @@ impl __policy_func_93 {
         (*this).__func = Some(Self::__call_func_plain_generate_async_from_sync_iterator_method_closure);
         (*this).__policy =
             __policy::__create::<AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure,
@@ -11447,43 +11850,39 @@ impl __policy_func_93 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_188(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_94 {
-    pub unsafe fn __call_func_plain_generate_subtract_with_feedback_closure(
+impl __policy_func_91 {
+    pub unsafe fn __call_func_plain_generate_subtract_with_feedback_closure_smi(
         p0: *const __policy_storage,
         p1: *mut TNode<Smi>,
         p2: *mut TNode<Smi>,
         p3: *mut TypedCodeAssemblerVariable<Smi>,
     ) -> TNode<Object> {
-        Self::__call_func_smi::<BinaryOpAssemblerGenerateSubtractWithFeedbackClosure, Union<Smi, HeapNumber>>(
-            p0, *p1, *p2, p3,
-        )
+        Self::__call_func_smi_t_node::<BinaryOpAssemblerGenerateSubtractWithFeedbackClosure, Number>(p0, *p1, *p2, p3)
     }
 
-    pub unsafe fn __call_func_plain_generate_multiply_with_feedback_closure(
+    pub unsafe fn __call_func_plain_generate_multiply_with_feedback_closure_smi(
         p0: *const __policy_storage,
         p1: *mut TNode<Smi>,
         p2: *mut TNode<Smi>,
         p3: *mut TypedCodeAssemblerVariable<Smi>,
     ) -> TNode<Object> {
-        Self::__call_func_smi::<BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure, Union<Smi, HeapNumber>>(
-            p0, *p1, *p2, p3,
-        )
+        Self::__call_func_smi_t_node::<BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure, Number>(p0, *p1, *p2, p3)
     }
 
-    pub unsafe fn __call_func_plain_generate_divide_with_feedback_closure(
+    pub unsafe fn __call_func_plain_generate_divide_with_feedback_closure_smi(
         p0: *const __policy_storage,
         p1: *mut TNode<Smi>,
         p2: *mut TNode<Smi>,
         p3: *mut TypedCodeAssemblerVariable<Smi>,
     ) -> TNode<Object> {
-        Self::__call_func_4::<
+        Self::__call_func_8::<
             TNode<Smi>,
             TNode<Smi>,
             *mut TypedCodeAssemblerVariable<Smi>,
@@ -11491,28 +11890,28 @@ impl __policy_func_94 {
         >(p0, *p1, *p2, p3)
     }
 
-    pub unsafe fn __call_func_plain_generate_modulus_with_feedback_closure(
+    pub unsafe fn __call_func_plain_generate_modulus_with_feedback_closure_smi(
         p0: *const __policy_storage,
         p1: *mut TNode<Smi>,
         p2: *mut TNode<Smi>,
         p3: *mut TypedCodeAssemblerVariable<Smi>,
     ) -> TNode<Object> {
-        Self::__call_func_smi::<BinaryOpAssemblerGenerateModulusWithFeedbackClosure, Union<Smi, HeapNumber>>(
+        Self::__call_func_smi_t_node::<BinaryOpAssemblerGenerateModulusWithFeedbackClosure, Number>(p0, *p1, *p2, p3)
+    }
+
+    pub unsafe fn __call_func_plain_generate_exponentiate_with_feedback_closure_smi(
+        p0: *const __policy_storage,
+        p1: *mut TNode<Smi>,
+        p2: *mut TNode<Smi>,
+        p3: *mut TypedCodeAssemblerVariable<Smi>,
+    ) -> TNode<Object> {
+        Self::__call_func_smi_t_node::<BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure, HeapNumber>(
             p0, *p1, *p2, p3,
         )
     }
 
-    pub unsafe fn __call_func_plain_generate_exponentiate_with_feedback_closure(
-        p0: *const __policy_storage,
-        p1: *mut TNode<Smi>,
-        p2: *mut TNode<Smi>,
-        p3: *mut TypedCodeAssemblerVariable<Smi>,
-    ) -> TNode<Object> {
-        Self::__call_func_smi::<BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure, HeapNumber>(p0, *p1, *p2, p3)
-    }
-
     #[inline]
-    pub unsafe fn construct_from_generate_subtract_with_feedback_closure(
+    pub unsafe fn construct_from_generate_subtract_with_feedback_closure_2(
         this: *mut Self,
         __f: *mut BinaryOpAssemblerGenerateSubtractWithFeedbackClosure,
     ) {
@@ -11520,9 +11919,9 @@ impl __policy_func_94 {
         if functional::__is_null::<*const BinaryOpAssemblerGenerateSubtractWithFeedbackClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_subtract_with_feedback_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_subtract_with_feedback_closure_smi);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateSubtractWithFeedbackClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateSubtractWithFeedbackClosure,
                 *__f,
@@ -11537,7 +11936,7 @@ impl __policy_func_94 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_multiply_with_feedback_closure(
+    pub unsafe fn construct_from_generate_multiply_with_feedback_closure_2(
         this: *mut Self,
         __f: *mut BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure,
     ) {
@@ -11545,9 +11944,9 @@ impl __policy_func_94 {
         if functional::__is_null::<*const BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_multiply_with_feedback_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_multiply_with_feedback_closure_smi);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure,
                 *__f,
@@ -11562,7 +11961,7 @@ impl __policy_func_94 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_divide_with_feedback_closure(
+    pub unsafe fn construct_from_generate_divide_with_feedback_closure_2(
         this: *mut Self,
         __f: *mut BinaryOpAssemblerGenerateDivideWithFeedbackClosure,
     ) {
@@ -11570,9 +11969,9 @@ impl __policy_func_94 {
         if functional::__is_null::<*const BinaryOpAssemblerGenerateDivideWithFeedbackClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_divide_with_feedback_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_divide_with_feedback_closure_smi);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateDivideWithFeedbackClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateDivideWithFeedbackClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11584,7 +11983,7 @@ impl __policy_func_94 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_modulus_with_feedback_closure(
+    pub unsafe fn construct_from_generate_modulus_with_feedback_closure_2(
         this: *mut Self,
         __f: *mut BinaryOpAssemblerGenerateModulusWithFeedbackClosure,
     ) {
@@ -11592,9 +11991,9 @@ impl __policy_func_94 {
         if functional::__is_null::<*const BinaryOpAssemblerGenerateModulusWithFeedbackClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_modulus_with_feedback_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_modulus_with_feedback_closure_smi);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateModulusWithFeedbackClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateModulusWithFeedbackClosure,
                 *__f,
@@ -11609,7 +12008,7 @@ impl __policy_func_94 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_exponentiate_with_feedback_closure(
+    pub unsafe fn construct_from_generate_exponentiate_with_feedback_closure_2(
         this: *mut Self,
         __f: *mut BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure,
     ) {
@@ -11617,9 +12016,9 @@ impl __policy_func_94 {
         if functional::__is_null::<*const BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_exponentiate_with_feedback_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_exponentiate_with_feedback_closure_smi);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure,
                 *__f,
@@ -11634,18 +12033,18 @@ impl __policy_func_94 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_189(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_98 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Smi>> {
     #[inline]
     pub unsafe fn __call_func_run_lazy_closure(__buf: *const __policy_storage) -> TNode<Smi> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunLazy_Lambda;
-        __invoke_r::<*mut RunLazy_Lambda, TNode<Smi>, RunLazy_Lambda>(func)
+        __invoke_r::<*mut RunLazy_Lambda, TNode<Smi>, RunLazy_Lambda, (), ()>(func)
     }
 
     #[inline]
@@ -11663,6 +12062,8 @@ impl __policy_func_98 {
             *mut RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2,
             TNode<Smi>,
             RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -11674,6 +12075,8 @@ impl __policy_func_98 {
             *mut RegExpBuiltinsAssemblerLoadCaptureCountClosure,
             TNode<Smi>,
             RegExpBuiltinsAssemblerLoadCaptureCountClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -11685,6 +12088,8 @@ impl __policy_func_98 {
             *mut RegExpBuiltinsAssemblerLoadCaptureCountClosure_2,
             TNode<Smi>,
             RegExpBuiltinsAssemblerLoadCaptureCountClosure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -11695,6 +12100,8 @@ impl __policy_func_98 {
             *mut StringBuiltinsAssemblerStringToArrayClosure,
             TNode<Smi>,
             StringBuiltinsAssemblerStringToArrayClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -11706,19 +12113,21 @@ impl __policy_func_98 {
             *mut StringBuiltinsAssemblerStringToArrayClosure_2,
             TNode<Smi>,
             StringBuiltinsAssemblerStringToArrayClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure(__buf: *const __policy_storage) -> TNode<Smi> {
+    pub unsafe fn __call_func_select_constant_closure_9(__buf: *const __policy_storage) -> TNode<Smi> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure<Smi>;
-        __invoke_r::<*mut SelectConstantClosure<Smi>, TNode<Smi>, SelectConstantClosure<Smi>>(func)
+        __invoke_r::<*mut SelectConstantClosure<Smi>, TNode<Smi>, SelectConstantClosure<Smi>, (), ()>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure_2(__buf: *const __policy_storage) -> TNode<Smi> {
+    pub unsafe fn __call_func_select_constant_closure_10(__buf: *const __policy_storage) -> TNode<Smi> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure_2<Smi>;
-        __invoke_r::<*mut SelectConstantClosure_2<Smi>, TNode<Smi>, SelectConstantClosure_2<Smi>>(func)
+        __invoke_r::<*mut SelectConstantClosure_2<Smi>, TNode<Smi>, SelectConstantClosure_2<Smi>, (), ()>(func)
     }
 
     #[inline]
@@ -11729,7 +12138,7 @@ impl __policy_func_98 {
         }
         (*this).__func = Some(Self::__call_func_run_lazy_closure);
         (*this).__policy = __policy::__create::<RunLazy_Lambda>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RunLazy_Lambda, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -11749,7 +12158,7 @@ impl __policy_func_98 {
         }
         (*this).__func = Some(Self::__call_func_allocate_regexp_result_closure);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerAllocateRegExpResultClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerAllocateRegExpResultClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11771,7 +12180,7 @@ impl __policy_func_98 {
         }
         (*this).__func = Some(Self::__call_func_allocate_regexp_result_closure_2);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerAllocateRegExpResultClosure_2,
                 *__f,
@@ -11796,7 +12205,7 @@ impl __policy_func_98 {
         }
         (*this).__func = Some(Self::__call_func_load_capture_count_closure);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerLoadCaptureCountClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerLoadCaptureCountClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11818,7 +12227,7 @@ impl __policy_func_98 {
         }
         (*this).__func = Some(Self::__call_func_load_capture_count_closure_2);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerLoadCaptureCountClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerLoadCaptureCountClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11840,7 +12249,7 @@ impl __policy_func_98 {
         }
         (*this).__func = Some(Self::__call_func_string_to_array_closure);
         (*this).__policy = __policy::__create::<StringBuiltinsAssemblerStringToArrayClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StringBuiltinsAssemblerStringToArrayClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11862,7 +12271,7 @@ impl __policy_func_98 {
         }
         (*this).__func = Some(Self::__call_func_string_to_array_closure_2);
         (*this).__policy = __policy::__create::<StringBuiltinsAssemblerStringToArrayClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StringBuiltinsAssemblerStringToArrayClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11874,14 +12283,14 @@ impl __policy_func_98 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure(this: *mut Self, __f: *mut SelectConstantClosure<Smi>) {
+    pub unsafe fn construct_from_select_constant_closure_9(this: *mut Self, __f: *mut SelectConstantClosure<Smi>) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const SelectConstantClosure<Smi>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_9);
         (*this).__policy = __policy::__create::<SelectConstantClosure<Smi>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure<Smi>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11892,14 +12301,14 @@ impl __policy_func_98 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure_2(this: *mut Self, __f: *mut SelectConstantClosure_2<Smi>) {
+    pub unsafe fn construct_from_select_constant_closure_10(this: *mut Self, __f: *mut SelectConstantClosure_2<Smi>) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const SelectConstantClosure_2<Smi>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure_2);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_10);
         (*this).__policy = __policy::__create::<SelectConstantClosure_2<Smi>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure_2<Smi>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -11910,7 +12319,7 @@ impl __policy_func_98 {
     }
 
     #[inline]
-    pub unsafe fn new_copy(__f: *const Self) -> Self {
+    pub unsafe fn new_copy_122(__f: *const Self) -> Self {
         let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__clone.is_some() {
             *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
@@ -11919,7 +12328,7 @@ impl __policy_func_98 {
     }
 
     #[inline]
-    pub unsafe fn new_move(__f: *mut Self) -> Self {
+    pub unsafe fn new_move_100(__f: *mut Self) -> Self {
         let this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__destroy.is_some() {
             (*__f).__policy = __policy::__create_empty_2();
@@ -11929,19 +12338,19 @@ impl __policy_func_98 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_193(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_99 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<String>> {
     #[inline]
     pub unsafe fn __call_func_generate_object_to_string_impl_closure(__buf: *const __policy_storage) -> TNode<String> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut ObjectToStringAssemblerGenerateObjectToStringImplClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             ObjectToStringAssemblerGenerateObjectToStringImplClosure_2,
             String,
             ReadOnly<InternalizedString>,
@@ -11958,6 +12367,8 @@ impl __policy_func_99 {
             *mut ObjectToStringAssemblerGenerateObjectToStringImplClosure,
             TNode<String>,
             ObjectToStringAssemblerGenerateObjectToStringImplClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -11967,7 +12378,7 @@ impl __policy_func_99 {
     ) -> TNode<String> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut ObjectToStringAssemblerGenerateObjectToStringImplClosure_3;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             ObjectToStringAssemblerGenerateObjectToStringImplClosure_3,
             String,
             ReadOnly<InternalizedString>,
@@ -11980,7 +12391,7 @@ impl __policy_func_99 {
     ) -> TNode<String> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut ObjectToStringAssemblerGenerateObjectToStringImplClosure_4;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             ObjectToStringAssemblerGenerateObjectToStringImplClosure_4,
             String,
             ReadOnly<InternalizedString>,
@@ -11998,7 +12409,7 @@ impl __policy_func_99 {
         }
         (*this).__func = Some(Self::__call_func_generate_object_to_string_impl_closure);
         (*this).__policy = __policy::__create::<ObjectToStringAssemblerGenerateObjectToStringImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ObjectToStringAssemblerGenerateObjectToStringImplClosure_2,
                 *__f,
@@ -12023,7 +12434,7 @@ impl __policy_func_99 {
         }
         (*this).__func = Some(Self::__call_func_generate_object_to_string_impl_closure_2);
         (*this).__policy = __policy::__create::<ObjectToStringAssemblerGenerateObjectToStringImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ObjectToStringAssemblerGenerateObjectToStringImplClosure,
                 *__f,
@@ -12048,7 +12459,7 @@ impl __policy_func_99 {
         }
         (*this).__func = Some(Self::__call_func_generate_object_to_string_impl_closure_3);
         (*this).__policy = __policy::__create::<ObjectToStringAssemblerGenerateObjectToStringImplClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ObjectToStringAssemblerGenerateObjectToStringImplClosure_3,
                 *__f,
@@ -12073,7 +12484,7 @@ impl __policy_func_99 {
         }
         (*this).__func = Some(Self::__call_func_generate_object_to_string_impl_closure_4);
         (*this).__policy = __policy::__create::<ObjectToStringAssemblerGenerateObjectToStringImplClosure_4>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ObjectToStringAssemblerGenerateObjectToStringImplClosure_4,
                 *__f,
@@ -12088,7 +12499,7 @@ impl __policy_func_99 {
     }
 }
 
-impl __policy_func_101 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Uint16T>> {
     #[inline]
     pub unsafe fn __call_func_truncate_float64_to_float16_closure(__buf: *const __policy_storage) -> TNode<Uint16T> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
@@ -12097,6 +12508,8 @@ impl __policy_func_101 {
             *mut CodeStubAssemblerTruncateFloat64ToFloat16Closure,
             TNode<Uint16T>,
             CodeStubAssemblerTruncateFloat64ToFloat16Closure,
+            (),
+            (),
         >(func)
     }
 
@@ -12108,6 +12521,8 @@ impl __policy_func_101 {
             *mut CodeStubAssemblerTruncateFloat64ToFloat16Closure_2,
             TNode<Uint16T>,
             CodeStubAssemblerTruncateFloat64ToFloat16Closure_2,
+            (),
+            (),
         >(func)
     }
 
@@ -12119,6 +12534,8 @@ impl __policy_func_101 {
             *mut CodeStubAssemblerTruncateFloat64ToFloat16Closure_3,
             TNode<Uint16T>,
             CodeStubAssemblerTruncateFloat64ToFloat16Closure_3,
+            (),
+            (),
         >(func)
     }
 
@@ -12130,6 +12547,8 @@ impl __policy_func_101 {
             *mut CodeStubAssemblerTruncateFloat64ToFloat16Closure_4,
             TNode<Uint16T>,
             CodeStubAssemblerTruncateFloat64ToFloat16Closure_4,
+            (),
+            (),
         >(func)
     }
 
@@ -12144,7 +12563,7 @@ impl __policy_func_101 {
         }
         (*this).__func = Some(Self::__call_func_truncate_float64_to_float16_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTruncateFloat64ToFloat16Closure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTruncateFloat64ToFloat16Closure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12166,7 +12585,7 @@ impl __policy_func_101 {
         }
         (*this).__func = Some(Self::__call_func_truncate_float64_to_float16_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTruncateFloat64ToFloat16Closure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTruncateFloat64ToFloat16Closure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12188,7 +12607,7 @@ impl __policy_func_101 {
         }
         (*this).__func = Some(Self::__call_func_truncate_float64_to_float16_closure_3);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTruncateFloat64ToFloat16Closure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTruncateFloat64ToFloat16Closure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12210,7 +12629,7 @@ impl __policy_func_101 {
         }
         (*this).__func = Some(Self::__call_func_truncate_float64_to_float16_closure_4);
         (*this).__policy = __policy::__create::<CodeStubAssemblerTruncateFloat64ToFloat16Closure_4>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerTruncateFloat64ToFloat16Closure_4, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12222,14 +12641,14 @@ impl __policy_func_101 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_196(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_102 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Uint32T>> {
     #[inline]
     pub unsafe fn __call_func_number_of_entries_closure(__buf: *const __policy_storage) -> TNode<Uint32T> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerNumberOfEntriesClosure;
@@ -12237,6 +12656,8 @@ impl __policy_func_102 {
             *mut CodeStubAssemblerNumberOfEntriesClosure,
             TNode<Uint32T>,
             CodeStubAssemblerNumberOfEntriesClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -12248,19 +12669,23 @@ impl __policy_func_102 {
             *mut CodeStubAssemblerNumberOfEntriesClosure_2,
             TNode<Uint32T>,
             CodeStubAssemblerNumberOfEntriesClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure(__buf: *const __policy_storage) -> TNode<Uint32T> {
+    pub unsafe fn __call_func_select_constant_closure_11(__buf: *const __policy_storage) -> TNode<Uint32T> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure<Uint32T>;
-        __invoke_r::<*mut SelectConstantClosure<Uint32T>, TNode<Uint32T>, SelectConstantClosure<Uint32T>>(func)
+        __invoke_r::<*mut SelectConstantClosure<Uint32T>, TNode<Uint32T>, SelectConstantClosure<Uint32T>, (), ()>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure_2(__buf: *const __policy_storage) -> TNode<Uint32T> {
+    pub unsafe fn __call_func_select_constant_closure_12(__buf: *const __policy_storage) -> TNode<Uint32T> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure_2<Uint32T>;
-        __invoke_r::<*mut SelectConstantClosure_2<Uint32T>, TNode<Uint32T>, SelectConstantClosure_2<Uint32T>>(func)
+        __invoke_r::<*mut SelectConstantClosure_2<Uint32T>, TNode<Uint32T>, SelectConstantClosure_2<Uint32T>, (), ()>(
+            func,
+        )
     }
 
     #[inline]
@@ -12274,7 +12699,7 @@ impl __policy_func_102 {
         }
         (*this).__func = Some(Self::__call_func_number_of_entries_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerNumberOfEntriesClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerNumberOfEntriesClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12296,7 +12721,7 @@ impl __policy_func_102 {
         }
         (*this).__func = Some(Self::__call_func_number_of_entries_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerNumberOfEntriesClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerNumberOfEntriesClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12308,14 +12733,14 @@ impl __policy_func_102 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure(this: *mut Self, __f: *mut SelectConstantClosure<Uint32T>) {
+    pub unsafe fn construct_from_select_constant_closure_11(this: *mut Self, __f: *mut SelectConstantClosure<Uint32T>) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const SelectConstantClosure<Uint32T>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_11);
         (*this).__policy = __policy::__create::<SelectConstantClosure<Uint32T>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure<Uint32T>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12326,7 +12751,7 @@ impl __policy_func_102 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure_2(
+    pub unsafe fn construct_from_select_constant_closure_12(
         this: *mut Self,
         __f: *mut SelectConstantClosure_2<Uint32T>,
     ) {
@@ -12334,9 +12759,9 @@ impl __policy_func_102 {
         if functional::__is_null::<*const SelectConstantClosure_2<Uint32T>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure_2);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_12);
         (*this).__policy = __policy::__create::<SelectConstantClosure_2<Uint32T>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure_2<Uint32T>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12348,14 +12773,14 @@ impl __policy_func_102 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_197(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_103 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<UintPtrT>> {
     #[inline]
     pub unsafe fn __call_func_emit_element_store_closure(__buf: *const __policy_storage) -> TNode<UintPtrT> {
         let func =
@@ -12364,6 +12789,8 @@ impl __policy_func_103 {
             *mut CodeStubAssemblerEmitElementStoreClosure,
             TNode<UintPtrT>,
             CodeStubAssemblerEmitElementStoreClosure,
+            (),
+            (),
         >(func)
     }
 
@@ -12375,19 +12802,25 @@ impl __policy_func_103 {
             *mut CodeStubAssemblerEmitElementStoreClosure_2,
             TNode<UintPtrT>,
             CodeStubAssemblerEmitElementStoreClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure(__buf: *const __policy_storage) -> TNode<UintPtrT> {
+    pub unsafe fn __call_func_select_constant_closure_13(__buf: *const __policy_storage) -> TNode<UintPtrT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure<UintPtrT>;
-        __invoke_r::<*mut SelectConstantClosure<UintPtrT>, TNode<UintPtrT>, SelectConstantClosure<UintPtrT>>(func)
+        __invoke_r::<*mut SelectConstantClosure<UintPtrT>, TNode<UintPtrT>, SelectConstantClosure<UintPtrT>, (), ()>(
+            func,
+        )
     }
 
     #[inline]
-    pub unsafe fn __call_func_select_constant_closure_2(__buf: *const __policy_storage) -> TNode<UintPtrT> {
+    pub unsafe fn __call_func_select_constant_closure_14(__buf: *const __policy_storage) -> TNode<UintPtrT> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SelectConstantClosure_2<UintPtrT>;
-        __invoke_r::<*mut SelectConstantClosure_2<UintPtrT>, TNode<UintPtrT>, SelectConstantClosure_2<UintPtrT>>(func)
+        __invoke_r::<*mut SelectConstantClosure_2<UintPtrT>, TNode<UintPtrT>, SelectConstantClosure_2<UintPtrT>, (), ()>(
+            func,
+        )
     }
 
     #[inline]
@@ -12401,7 +12834,7 @@ impl __policy_func_103 {
         }
         (*this).__func = Some(Self::__call_func_emit_element_store_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerEmitElementStoreClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerEmitElementStoreClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12423,7 +12856,7 @@ impl __policy_func_103 {
         }
         (*this).__func = Some(Self::__call_func_emit_element_store_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerEmitElementStoreClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerEmitElementStoreClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12435,14 +12868,17 @@ impl __policy_func_103 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure(this: *mut Self, __f: *mut SelectConstantClosure<UintPtrT>) {
+    pub unsafe fn construct_from_select_constant_closure_13(
+        this: *mut Self,
+        __f: *mut SelectConstantClosure<UintPtrT>,
+    ) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const SelectConstantClosure<UintPtrT>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_13);
         (*this).__policy = __policy::__create::<SelectConstantClosure<UintPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure<UintPtrT>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12453,7 +12889,7 @@ impl __policy_func_103 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_select_constant_closure_2(
+    pub unsafe fn construct_from_select_constant_closure_14(
         this: *mut Self,
         __f: *mut SelectConstantClosure_2<UintPtrT>,
     ) {
@@ -12461,9 +12897,9 @@ impl __policy_func_103 {
         if functional::__is_null::<*const SelectConstantClosure_2<UintPtrT>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_select_constant_closure_2);
+        (*this).__func = Some(Self::__call_func_select_constant_closure_14);
         (*this).__policy = __policy::__create::<SelectConstantClosure_2<UintPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SelectConstantClosure_2<UintPtrT>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12475,170 +12911,174 @@ impl __policy_func_103 {
     }
 }
 
-impl __policy_func_104 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<JSAny>> {
     #[inline]
-    pub unsafe fn __call_func_run_lazy_lazy_js_any_closure(
-        __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn __call_func_run_lazy_lazy_js_any_closure(__buf: *const __policy_storage) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunLazy_Lazy_JSAny_Lambda;
-        __invoke_r::<*mut RunLazy_Lazy_JSAny_Lambda, TNode<UnionHeapNumberBigInt>, RunLazy_Lazy_JSAny_Lambda>(func)
+        __invoke_r::<*mut RunLazy_Lazy_JSAny_Lambda, TNode<JSAny>, RunLazy_Lazy_JSAny_Lambda, (), ()>(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_generate_call_receiver_is_null_or_undefined_with_feedback_impl_closure(
         __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut GenerateCallReceiverIsNullOrUndefinedWithFeedbackImplClosure;
         __invoke_r::<
             *mut GenerateCallReceiverIsNullOrUndefinedWithFeedbackImplClosure,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             GenerateCallReceiverIsNullOrUndefinedWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_generate_call_receiver_is_not_null_or_undefined_with_feedback_impl_closure(
         __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut GenerateCallReceiverIsNotNullOrUndefinedWithFeedbackImplClosure;
         __invoke_r::<
             *mut GenerateCallReceiverIsNotNullOrUndefinedWithFeedbackImplClosure,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             GenerateCallReceiverIsNotNullOrUndefinedWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_generate_call_receiver_is_any_with_feedback_impl_closure(
         __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut GenerateCallReceiverIsAnyWithFeedbackImplClosure;
         __invoke_r::<
             *mut GenerateCallReceiverIsAnyWithFeedbackImplClosure,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             GenerateCallReceiverIsAnyWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_call_receiver_closure_2(__buf: *const __policy_storage) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn __call_func_call_receiver_closure_2(__buf: *const __policy_storage) -> TNode<JSAny> {
         let func = *(*__buf).__large() as *mut CallReceiverClosure<CallTrampolineBaselineCompactDescriptor>;
         __invoke_r::<
             *mut CallReceiverClosure<CallTrampolineBaselineCompactDescriptor>,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             CallReceiverClosure<CallTrampolineBaselineCompactDescriptor>,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_call_receiver_closure(__buf: *const __policy_storage) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn __call_func_call_receiver_closure(__buf: *const __policy_storage) -> TNode<JSAny> {
         let func = *(*__buf).__large() as *mut CallReceiverClosure<CallTrampolineBaselineDescriptor>;
         __invoke_r::<
             *mut CallReceiverClosure<CallTrampolineBaselineDescriptor>,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             CallReceiverClosure<CallTrampolineBaselineDescriptor>,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_generate_call_with_array_like_with_feedback_impl_closure(
         __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut GenerateCallWithArrayLikeWithFeedbackImplClosure;
         __invoke_r::<
             *mut GenerateCallWithArrayLikeWithFeedbackImplClosure,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             GenerateCallWithArrayLikeWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_generate_call_with_spread_baseline_impl_closure(
         __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         let func = *(*__buf).__large() as *mut GenerateCallWithSpreadBaselineImplClosure;
         __invoke_r::<
             *mut GenerateCallWithSpreadBaselineImplClosure,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             GenerateCallWithSpreadBaselineImplClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_generate_call_with_spread_with_feedback_impl_closure(
         __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenerateCallWithSpreadWithFeedbackImplClosure;
         __invoke_r::<
             *mut GenerateCallWithSpreadWithFeedbackImplClosure,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             GenerateCallWithSpreadWithFeedbackImplClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_get_result_value_for_hole_closure(
-        __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn __call_func_get_result_value_for_hole_closure(__buf: *const __policy_storage) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut CodeStubAssemblerGetResultValueForHoleClosure_2;
-        __invoke_r_t_node::<CodeStubAssemblerGetResultValueForHoleClosure_2, UnionHeapNumberBigInt, ReadOnly<Undefined>>(
-            func,
-        )
+        __invoke_r_ref_t_node::<CodeStubAssemblerGetResultValueForHoleClosure_2, JSAny, ReadOnly<Undefined>>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_get_result_value_for_hole_closure_2(
-        __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn __call_func_get_result_value_for_hole_closure_2(__buf: *const __policy_storage) -> TNode<JSAny> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerGetResultValueForHoleClosure;
         __invoke_r::<
             *mut CodeStubAssemblerGetResultValueForHoleClosure,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             CodeStubAssemblerGetResultValueForHoleClosure,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_call_iterator_next_closure(
-        __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn __call_func_call_iterator_next_closure(__buf: *const __policy_storage) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CallIteratorNextClosure;
-        __invoke_r_js_any::<CallIteratorNextClosure>(func)
+        __invoke_r_ref_js_any::<CallIteratorNextClosure>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_for_of_next_helper_closure(
-        __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn __call_func_for_of_next_helper_closure(__buf: *const __policy_storage) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut ForOfNextHelperClosure;
-        __invoke_r_js_any::<ForOfNextHelperClosure>(func)
+        __invoke_r_ref_js_any::<ForOfNextHelperClosure>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_call_js_with_spread_and_dispatch_closure(
-        __buf: *const __policy_storage,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn __call_func_call_js_with_spread_and_dispatch_closure(__buf: *const __policy_storage) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CallJSWithSpreadAndDispatchClosure;
-        __invoke_r_js_any::<CallJSWithSpreadAndDispatchClosure>(func)
+        __invoke_r_ref_js_any::<CallJSWithSpreadAndDispatchClosure>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_js_call_closure(__buf: *const __policy_storage) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn __call_func_js_call_closure(__buf: *const __policy_storage) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut JSCallClosure;
-        __invoke_r::<*mut JSCallClosure, TNode<UnionHeapNumberBigInt>, JSCallClosure>(func)
+        __invoke_r::<*mut JSCallClosure, TNode<JSAny>, JSCallClosure, (), ()>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_js_call_n_closure(__buf: *const __policy_storage) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn __call_func_js_call_n_closure(__buf: *const __policy_storage) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut JSCallNClosure;
-        __invoke_r::<*mut JSCallNClosure, TNode<UnionHeapNumberBigInt>, JSCallNClosure>(func)
+        __invoke_r::<*mut JSCallNClosure, TNode<JSAny>, JSCallNClosure, (), ()>(func)
     }
 
     #[inline]
@@ -12649,7 +13089,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_run_lazy_lazy_js_any_closure);
         (*this).__policy = __policy::__create::<RunLazy_Lazy_JSAny_Lambda>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RunLazy_Lazy_JSAny_Lambda, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12670,7 +13110,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_generate_call_receiver_is_null_or_undefined_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateCallReceiverIsNullOrUndefinedWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateCallReceiverIsNullOrUndefinedWithFeedbackImplClosure,
                 *__f,
@@ -12696,7 +13136,7 @@ impl __policy_func_104 {
         (*this).__func =
             Some(Self::__call_func_generate_call_receiver_is_not_null_or_undefined_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateCallReceiverIsNotNullOrUndefinedWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateCallReceiverIsNotNullOrUndefinedWithFeedbackImplClosure,
                 *__f,
@@ -12721,7 +13161,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_generate_call_receiver_is_any_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateCallReceiverIsAnyWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateCallReceiverIsAnyWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12743,7 +13183,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_call_receiver_closure_2);
         (*this).__policy = __policy::__create::<CallReceiverClosure<CallTrampolineBaselineCompactDescriptor>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CallReceiverClosure<CallTrampolineBaselineCompactDescriptor>,
                 *__f,
@@ -12768,7 +13208,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_call_receiver_closure);
         (*this).__policy = __policy::__create::<CallReceiverClosure<CallTrampolineBaselineDescriptor>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CallReceiverClosure<CallTrampolineBaselineDescriptor>,
                 *__f,
@@ -12793,7 +13233,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_generate_call_with_array_like_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateCallWithArrayLikeWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateCallWithArrayLikeWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12815,7 +13255,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_generate_call_with_spread_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateCallWithSpreadBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateCallWithSpreadBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12837,7 +13277,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_generate_call_with_spread_with_feedback_impl_closure);
         (*this).__policy = __policy::__create::<GenerateCallWithSpreadWithFeedbackImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateCallWithSpreadWithFeedbackImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12859,7 +13299,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_get_result_value_for_hole_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerGetResultValueForHoleClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerGetResultValueForHoleClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12881,7 +13321,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_get_result_value_for_hole_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerGetResultValueForHoleClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerGetResultValueForHoleClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12900,7 +13340,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_call_iterator_next_closure);
         (*this).__policy = __policy::__create::<CallIteratorNextClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CallIteratorNextClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12918,7 +13358,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_for_of_next_helper_closure);
         (*this).__policy = __policy::__create::<ForOfNextHelperClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ForOfNextHelperClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -12938,7 +13378,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_call_js_with_spread_and_dispatch_closure);
         (*this).__policy = __policy::__create::<CallJSWithSpreadAndDispatchClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CallJSWithSpreadAndDispatchClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -12957,7 +13397,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_js_call_closure);
         (*this).__policy = __policy::__create::<JSCallClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut JSCallClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -12973,7 +13413,7 @@ impl __policy_func_104 {
         }
         (*this).__func = Some(Self::__call_func_js_call_n_closure);
         (*this).__policy = __policy::__create::<JSCallNClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut JSCallNClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -12983,7 +13423,7 @@ impl __policy_func_104 {
     }
 
     #[inline]
-    pub unsafe fn new_copy(__f: *const Self) -> Self {
+    pub unsafe fn new_copy_126(__f: *const Self) -> Self {
         let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__clone.is_some() {
             *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
@@ -12992,7 +13432,7 @@ impl __policy_func_104 {
     }
 
     #[inline]
-    pub unsafe fn new_move(__f: *mut Self) -> Self {
+    pub unsafe fn new_move_101(__f: *mut Self) -> Self {
         let this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__destroy.is_some() {
             (*__f).__policy = __policy::__create_empty_2();
@@ -13002,23 +13442,23 @@ impl __policy_func_104 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_199(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_105 {
+impl __policy_func_95 {
     #[inline]
-    pub unsafe fn __call_func_member(
+    pub unsafe fn __call_func_member_object(
         __buf: *const __policy_storage,
         __args: *mut ArrayBuiltinsAssembler,
-        __args_3: TNode<Object>,
-        __args_4: TNode<UintPtrT>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+        __args_2: TNode<Object>,
+        __args_3: TNode<UintPtrT>,
+    ) -> TNode<JSAny> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut rt::MemberFn;
-        type_traits::__invoke_r_js_any(func, __args, __args_3, __args_4)
+        __invoke_r_js_any(func, __args, __args_2, __args_3)
     }
 
     pub unsafe fn __call_func_plain_member(
@@ -13026,8 +13466,8 @@ impl __policy_func_105 {
         p1: *mut ArrayBuiltinsAssembler,
         p2: *mut TNode<Object>,
         p3: *mut TNode<UintPtrT>,
-    ) -> TNode<UnionHeapNumberBigInt> {
-        Self::__call_func_member(p0, p1, *p2, *p3)
+    ) -> TNode<JSAny> {
+        Self::__call_func_member_object(p0, p1, *p2, *p3)
     }
 
     #[inline]
@@ -13038,7 +13478,7 @@ impl __policy_func_105 {
         }
         (*this).__func = Some(Self::__call_func_plain_member);
         (*this).__policy = __policy::__create::<rt::MemberFn>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut rt::MemberFn, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -13047,62 +13487,66 @@ impl __policy_func_105 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_200(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeNumber> {
+impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Number>> {
     #[inline]
     pub unsafe fn __call_func_generate_string_prototype_split_impl_closure(
         __buf: *const __policy_storage,
-    ) -> TNodeNumber {
+    ) -> TNode<Number> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4;
         __invoke_r::<
             *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4,
-            TNodeNumber,
+            TNode<Number>,
             StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
     pub unsafe fn __call_func_generate_string_prototype_split_impl_closure_2(
         __buf: *const __policy_storage,
-    ) -> TNodeNumber {
+    ) -> TNode<Number> {
         let func = *(*__buf).__large() as *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2;
         __invoke_r::<
             *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2,
-            TNodeNumber,
+            TNode<Number>,
             StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2,
+            (),
+            (),
         >(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_to_number_inline_closure(__buf: *const __policy_storage) -> TNodeNumber {
+    pub unsafe fn __call_func_to_number_inline_closure(__buf: *const __policy_storage) -> TNode<Number> {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerToNumberInlineClosure_2;
-        __invoke_r_number_ref::<CodeStubAssemblerToNumberInlineClosure_2>(func)
+        __invoke_r_ref_number::<CodeStubAssemblerToNumberInlineClosure_2>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_to_number_inline_closure_2(__buf: *const __policy_storage) -> TNodeNumber {
+    pub unsafe fn __call_func_to_number_inline_closure_2(__buf: *const __policy_storage) -> TNode<Number> {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerToNumberInlineClosure;
-        __invoke_r_number_ref::<CodeStubAssemblerToNumberInlineClosure>(func)
+        __invoke_r_ref_number::<CodeStubAssemblerToNumberInlineClosure>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_to_length_inline_closure(__buf: *const __policy_storage) -> TNodeNumber {
+    pub unsafe fn __call_func_to_length_inline_closure(__buf: *const __policy_storage) -> TNode<Number> {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerToLengthInlineClosure;
-        __invoke_r_t_node::<CodeStubAssemblerToLengthInlineClosure, Union<Smi, HeapNumber>, Smi>(func)
+        __invoke_r_ref_t_node::<CodeStubAssemblerToLengthInlineClosure, Number, Smi>(func)
     }
 
     #[inline]
-    pub unsafe fn __call_func_to_length_inline_closure_2(__buf: *const __policy_storage) -> TNodeNumber {
+    pub unsafe fn __call_func_to_length_inline_closure_2(__buf: *const __policy_storage) -> TNode<Number> {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerToLengthInlineClosure_2;
-        __invoke_r_number_ref::<CodeStubAssemblerToLengthInlineClosure_2>(func)
+        __invoke_r_ref_number::<CodeStubAssemblerToLengthInlineClosure_2>(func)
     }
 
     #[inline]
@@ -13117,7 +13561,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeNumber> {
         (*this).__func = Some(Self::__call_func_generate_string_prototype_split_impl_closure);
         (*this).__policy =
             __policy::__create::<StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4,
@@ -13144,7 +13588,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeNumber> {
         (*this).__func = Some(Self::__call_func_generate_string_prototype_split_impl_closure_2);
         (*this).__policy =
             __policy::__create::<StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2,
@@ -13170,7 +13614,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeNumber> {
         }
         (*this).__func = Some(Self::__call_func_to_number_inline_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerToNumberInlineClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerToNumberInlineClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -13192,7 +13636,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeNumber> {
         }
         (*this).__func = Some(Self::__call_func_to_number_inline_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerToNumberInlineClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerToNumberInlineClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -13214,7 +13658,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeNumber> {
         }
         (*this).__func = Some(Self::__call_func_to_length_inline_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerToLengthInlineClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerToLengthInlineClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -13236,7 +13680,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeNumber> {
         }
         (*this).__func = Some(Self::__call_func_to_length_inline_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerToLengthInlineClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerToLengthInlineClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -13248,15 +13692,15 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeNumber> {
     }
 }
 
-impl __policy_func_106 {
+impl __policy_func_96 {
     pub unsafe fn __call_func_plain_increment_or_decrement_closure_smi(
         p0: *const __policy_storage,
         p1: *mut TNode<Smi>,
         p2: *mut TypedCodeAssemblerVariable<Smi>,
         p3: *mut CodeAssemblerLabel,
         p4: *mut TypedCodeAssemblerVariable<Float64T>,
-    ) -> TNodeNumber {
-        Self::__call_func_smi::<
+    ) -> TNode<Number> {
+        Self::__call_func_smi_typed_code_assembler_variable::<
             UnaryOpAssemblerImplIncrementOrDecrementClosure<{ Operation::Increment as u8 }>,
             { ADD_VALUE_INCREMENT },
         >(p0, *p1, p2, p3, p4)
@@ -13268,25 +13712,25 @@ impl __policy_func_106 {
         p2: *mut TypedCodeAssemblerVariable<Smi>,
         p3: *mut CodeAssemblerLabel,
         p4: *mut TypedCodeAssemblerVariable<Float64T>,
-    ) -> TNodeNumber {
-        Self::__call_func_smi::<
+    ) -> TNode<Number> {
+        Self::__call_func_smi_typed_code_assembler_variable::<
             UnaryOpAssemblerImplIncrementOrDecrementClosure<{ Operation::Decrement as u8 }>,
             { ADD_VALUE_DECREMENT },
         >(p0, *p1, p2, p3, p4)
     }
 
-    pub unsafe fn __call_func_plain_negate_closure(
+    pub unsafe fn __call_func_plain_negate_closure_smi(
         p0: *const __policy_storage,
         p1: *mut TNode<Smi>,
         p2: *mut TypedCodeAssemblerVariable<Smi>,
         p3: *mut CodeAssemblerLabel,
         p4: *mut TypedCodeAssemblerVariable<Float64T>,
-    ) -> TNodeNumber {
-        Self::__call_func_smi::<UnaryOpAssemblerImplNegateClosure, 0>(p0, *p1, p2, p3, p4)
+    ) -> TNode<Number> {
+        Self::__call_func_smi_typed_code_assembler_variable::<UnaryOpAssemblerImplNegateClosure, 0>(p0, *p1, p2, p3, p4)
     }
 
     #[inline]
-    pub unsafe fn construct_from_increment_or_decrement_closure_2(
+    pub unsafe fn construct_from_increment_or_decrement_closure_6(
         this: *mut Self,
         __f: *mut UnaryOpAssemblerImplIncrementOrDecrementClosure<{ Operation::Decrement as u8 }>,
     ) {
@@ -13299,7 +13743,7 @@ impl __policy_func_106 {
         (*this).__func = Some(Self::__call_func_plain_increment_or_decrement_closure_smi_2);
         (*this).__policy =
             __policy::__create::<UnaryOpAssemblerImplIncrementOrDecrementClosure<{ Operation::Decrement as u8 }>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut UnaryOpAssemblerImplIncrementOrDecrementClosure<{ Operation::Decrement as u8 }>,
@@ -13317,7 +13761,7 @@ impl __policy_func_106 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_increment_or_decrement_closure(
+    pub unsafe fn construct_from_increment_or_decrement_closure_5(
         this: *mut Self,
         __f: *mut UnaryOpAssemblerImplIncrementOrDecrementClosure<{ Operation::Increment as u8 }>,
     ) {
@@ -13330,7 +13774,7 @@ impl __policy_func_106 {
         (*this).__func = Some(Self::__call_func_plain_increment_or_decrement_closure_smi);
         (*this).__policy =
             __policy::__create::<UnaryOpAssemblerImplIncrementOrDecrementClosure<{ Operation::Increment as u8 }>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut UnaryOpAssemblerImplIncrementOrDecrementClosure<{ Operation::Increment as u8 }>,
@@ -13348,14 +13792,14 @@ impl __policy_func_106 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_negate_closure(this: *mut Self, __f: *mut UnaryOpAssemblerImplNegateClosure) {
+    pub unsafe fn construct_from_negate_closure_3(this: *mut Self, __f: *mut UnaryOpAssemblerImplNegateClosure) {
         (*this).__policy = __policy::__create_empty_2();
         if functional::__is_null::<*const UnaryOpAssemblerImplNegateClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_negate_closure);
+        (*this).__func = Some(Self::__call_func_plain_negate_closure_smi);
         (*this).__policy = __policy::__create::<UnaryOpAssemblerImplNegateClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut UnaryOpAssemblerImplNegateClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -13367,21 +13811,21 @@ impl __policy_func_106 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_202(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackVector> {
+impl __policy_func_98 {
     #[inline]
-    pub unsafe fn __call_func_generate_construct_with_spread_baseline_impl_closure(
+    pub unsafe fn __call_func_generate_construct_with_spread_baseline_impl_closure_2(
         __buf: *const __policy_storage,
-    ) -> TNodeUndefinedFeedbackVector {
+    ) -> TNode<Union<Undefined, FeedbackVector>> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure_2,
             Union<Undefined, FeedbackVector>,
             FeedbackVector,
@@ -13389,12 +13833,12 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_construct_with_spread_with_feedback_impl_closure(
+    pub unsafe fn __call_func_generate_construct_with_spread_with_feedback_impl_closure_2(
         __buf: *const __policy_storage,
-    ) -> TNodeUndefinedFeedbackVector {
+    ) -> TNode<Union<Undefined, FeedbackVector>> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2,
             Union<Undefined, FeedbackVector>,
             FeedbackVector,
@@ -13402,12 +13846,12 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_construct_forward_all_args_baseline_impl_closure(
+    pub unsafe fn __call_func_generate_construct_forward_all_args_baseline_impl_closure_2(
         __buf: *const __policy_storage,
-    ) -> TNodeUndefinedFeedbackVector {
+    ) -> TNode<Union<Undefined, FeedbackVector>> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2,
             Union<Undefined, FeedbackVector>,
             FeedbackVector,
@@ -13415,11 +13859,11 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_construct_forward_all_args_with_feedback_impl_closure(
+    pub unsafe fn __call_func_generate_construct_forward_all_args_with_feedback_impl_closure_2(
         __buf: *const __policy_storage,
-    ) -> TNodeUndefinedFeedbackVector {
+    ) -> TNode<Union<Undefined, FeedbackVector>> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2,
             Union<Undefined, FeedbackVector>,
             FeedbackVector,
@@ -13427,12 +13871,12 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_construct_baseline_impl_closure(
+    pub unsafe fn __call_func_generate_construct_baseline_impl_closure_2(
         __buf: *const __policy_storage,
-    ) -> TNodeUndefinedFeedbackVector {
+    ) -> TNode<Union<Undefined, FeedbackVector>> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2,
             Union<Undefined, FeedbackVector>,
             FeedbackVector,
@@ -13440,12 +13884,12 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_construct_with_feedback_impl_closure(
+    pub unsafe fn __call_func_generate_construct_with_feedback_impl_closure_2(
         __buf: *const __policy_storage,
-    ) -> TNodeUndefinedFeedbackVector {
+    ) -> TNode<Union<Undefined, FeedbackVector>> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure_2;
-        __invoke_r_t_node::<
+        __invoke_r_ref_t_node::<
             ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure_2,
             Union<Undefined, FeedbackVector>,
             FeedbackVector,
@@ -13453,7 +13897,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_construct_with_spread_baseline_impl_closure(
+    pub unsafe fn construct_from_generate_construct_with_spread_baseline_impl_closure_2(
         this: *mut Self,
         __f: *mut ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure_2,
     ) {
@@ -13464,11 +13908,11 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
         {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_construct_with_spread_baseline_impl_closure);
+        (*this).__func = Some(Self::__call_func_generate_construct_with_spread_baseline_impl_closure_2);
         (*this).__policy = __policy::__create::<
             ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure_2,
         >();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure_2,
@@ -13486,7 +13930,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_construct_with_spread_with_feedback_impl_closure(
+    pub unsafe fn construct_from_generate_construct_with_spread_with_feedback_impl_closure_2(
         this: *mut Self,
         __f: *mut ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2,
     ) {
@@ -13497,11 +13941,11 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
         {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_construct_with_spread_with_feedback_impl_closure);
+        (*this).__func = Some(Self::__call_func_generate_construct_with_spread_with_feedback_impl_closure_2);
         (*this).__policy = __policy::__create::<
             ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2,
         >();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2>()) as *mut ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2, *__f) as *mut rt::c_void;
@@ -13509,7 +13953,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_construct_forward_all_args_baseline_impl_closure(
+    pub unsafe fn construct_from_generate_construct_forward_all_args_baseline_impl_closure_2(
         this: *mut Self,
         __f: *mut ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2,
     ) {
@@ -13520,11 +13964,11 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
         {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_construct_forward_all_args_baseline_impl_closure);
+        (*this).__func = Some(Self::__call_func_generate_construct_forward_all_args_baseline_impl_closure_2);
         (*this).__policy = __policy::__create::<
             ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2,
         >();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2>()) as *mut ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2, *__f) as *mut rt::c_void;
@@ -13532,7 +13976,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_construct_forward_all_args_with_feedback_impl_closure(
+    pub unsafe fn construct_from_generate_construct_forward_all_args_with_feedback_impl_closure_2(
         this: *mut Self,
         __f: *mut ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2,
     ) {
@@ -13543,11 +13987,11 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
         {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_construct_forward_all_args_with_feedback_impl_closure);
+        (*this).__func = Some(Self::__call_func_generate_construct_forward_all_args_with_feedback_impl_closure_2);
         (*this).__policy = __policy::__create::<
             ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2,
         >();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(rt::operator_new(size_of::<ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2>()) as *mut ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2, *__f) as *mut rt::c_void;
@@ -13555,7 +13999,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_construct_baseline_impl_closure(
+    pub unsafe fn construct_from_generate_construct_baseline_impl_closure_2(
         this: *mut Self,
         __f: *mut ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2,
     ) {
@@ -13563,9 +14007,9 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
         if functional::__is_null::<*const ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_construct_baseline_impl_closure);
+        (*this).__func = Some(Self::__call_func_generate_construct_baseline_impl_closure_2);
         (*this).__policy = __policy::__create::<ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2,
                 *__f,
@@ -13580,7 +14024,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_construct_with_feedback_impl_closure(
+    pub unsafe fn construct_from_generate_construct_with_feedback_impl_closure_2(
         this: *mut Self,
         __f: *mut ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure_2,
     ) {
@@ -13589,10 +14033,10 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
         {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_construct_with_feedback_impl_closure);
+        (*this).__func = Some(Self::__call_func_generate_construct_with_feedback_impl_closure_2);
         (*this).__policy =
             __policy::__create::<ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure_2,
@@ -13608,22 +14052,18 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> TNodeUndefinedFeedbackV
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_204(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_118 {
+impl __policy_func<unsafe fn(*const __policy_storage) -> V<Word32>> {
     #[inline]
-    pub unsafe fn __call_func_tagged_to_word32_or_bigint_impl_closure(
-        __buf: *const __policy_storage,
-    ) -> V<WordWithBits<32>> {
+    pub unsafe fn __call_func_tagged_to_word32_or_bigint_impl_closure(__buf: *const __policy_storage) -> V<Word32> {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TaggedToWord32OrBigIntImplClosure;
-        __invoke_r::<*mut TaggedToWord32OrBigIntImplClosure, V<WordWithBits<32>>, TaggedToWord32OrBigIntImplClosure>(
-            func,
-        )
+        __invoke_r::<*mut TaggedToWord32OrBigIntImplClosure, V<Word32>, TaggedToWord32OrBigIntImplClosure, (), ()>(func)
     }
 
     #[inline]
@@ -13637,7 +14077,7 @@ impl __policy_func_118 {
         }
         (*this).__func = Some(Self::__call_func_tagged_to_word32_or_bigint_impl_closure);
         (*this).__policy = __policy::__create::<TaggedToWord32OrBigIntImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut TaggedToWord32OrBigIntImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -13653,7 +14093,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     #[inline]
     pub unsafe fn __call_func_generate_string_prototype_replace_impl_closure(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure;
-        __invoke_r_void::<
+        __invoke_r_ref_void_2::<
             *mut StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure,
             StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure,
         >(func);
@@ -13663,16 +14103,16 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     pub unsafe fn __call_func_generate_string_prototype_match_all_impl_closure(__buf: *const __policy_storage) {
         let func =
             *(*__buf).__large() as *mut StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure;
-        __invoke_r_void::<
+        __invoke_r_ref_void_2::<
             *mut StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure,
             StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure,
         >(func);
     }
 
     #[inline]
-    pub unsafe fn __call_func_generate_string_prototype_split_impl_closure(__buf: *const __policy_storage) {
+    pub unsafe fn __call_func_generate_string_prototype_split_impl_closure_3(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure;
-        __invoke_r_void::<
+        __invoke_r_ref_void_2::<
             *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure,
             StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure,
         >(func);
@@ -13681,7 +14121,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     #[inline]
     pub unsafe fn __call_func_branch_if_number_relational_comparison_closure(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure;
-        __invoke_r_void::<
+        __invoke_r_ref_void_2::<
             *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure,
             CodeStubAssemblerBranchIfNumberRelationalComparisonClosure,
         >(func);
@@ -13690,7 +14130,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     #[inline]
     pub unsafe fn __call_func_branch_if_number_relational_comparison_closure_2(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_2;
-        __invoke_r_void::<
+        __invoke_r_ref_void_2::<
             *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_2,
             CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_2,
         >(func);
@@ -13699,7 +14139,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     #[inline]
     pub unsafe fn __call_func_branch_if_number_relational_comparison_closure_3(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_3;
-        __invoke_r_void::<
+        __invoke_r_ref_void_2::<
             *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_3,
             CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_3,
         >(func);
@@ -13708,7 +14148,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     #[inline]
     pub unsafe fn __call_func_branch_if_number_relational_comparison_closure_4(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_4;
-        __invoke_r_void::<
+        __invoke_r_ref_void_2::<
             *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_4,
             CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_4,
         >(func);
@@ -13717,7 +14157,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     #[inline]
     pub unsafe fn __call_func_branch_if_number_relational_comparison_closure_5(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_5;
-        __invoke_r_void::<
+        __invoke_r_ref_void_2::<
             *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_5,
             CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_5,
         >(func);
@@ -13726,7 +14166,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     #[inline]
     pub unsafe fn __call_func_branch_if_number_relational_comparison_closure_6(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_6;
-        __invoke_r_void::<
+        __invoke_r_ref_void_2::<
             *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_6,
             CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_6,
         >(func);
@@ -13735,49 +14175,52 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     #[inline]
     pub unsafe fn __call_func_branch_if_same_value_closure(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerBranchIfSameValueClosure;
-        __invoke_r_void::<*mut CodeStubAssemblerBranchIfSameValueClosure, CodeStubAssemblerBranchIfSameValueClosure>(
-            func,
-        );
+        __invoke_r_ref_void_2::<
+            *mut CodeStubAssemblerBranchIfSameValueClosure,
+            CodeStubAssemblerBranchIfSameValueClosure,
+        >(func);
     }
 
     #[inline]
     pub unsafe fn __call_func_branch_if_same_value_closure_2(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerBranchIfSameValueClosure_2;
-        __invoke_r_void::<*mut CodeStubAssemblerBranchIfSameValueClosure_2, CodeStubAssemblerBranchIfSameValueClosure_2>(
-            func,
-        );
+        __invoke_r_ref_void_2::<
+            *mut CodeStubAssemblerBranchIfSameValueClosure_2,
+            CodeStubAssemblerBranchIfSameValueClosure_2,
+        >(func);
     }
 
     #[inline]
     pub unsafe fn __call_func_branch_if_same_value_closure_3(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerBranchIfSameValueClosure_3;
-        __invoke_r_void::<*mut CodeStubAssemblerBranchIfSameValueClosure_3, CodeStubAssemblerBranchIfSameValueClosure_3>(
-            func,
-        );
+        __invoke_r_ref_void_2::<
+            *mut CodeStubAssemblerBranchIfSameValueClosure_3,
+            CodeStubAssemblerBranchIfSameValueClosure_3,
+        >(func);
     }
 
     #[inline]
     pub unsafe fn __call_func_extract_to_fixed_array_closure(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut ExtractToFixedArrayClosure<Smi>;
-        __invoke_r_void::<*mut ExtractToFixedArrayClosure<Smi>, ExtractToFixedArrayClosure<Smi>>(func);
+        __invoke_r_ref_void_2::<*mut ExtractToFixedArrayClosure<Smi>, ExtractToFixedArrayClosure<Smi>>(func);
     }
 
     #[inline]
     pub unsafe fn __call_func_extract_to_fixed_array_closure_2(__buf: *const __policy_storage) {
         let func = *(*__buf).__large() as *mut ExtractToFixedArrayClosure<IntPtrT>;
-        __invoke_r_void::<*mut ExtractToFixedArrayClosure<IntPtrT>, ExtractToFixedArrayClosure<IntPtrT>>(func);
+        __invoke_r_ref_void_2::<*mut ExtractToFixedArrayClosure<IntPtrT>, ExtractToFixedArrayClosure<IntPtrT>>(func);
     }
 
     #[inline]
     pub unsafe fn __call_func_interpreter_assembler_closure(__buf: *const __policy_storage) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut InterpreterAssemblerClosure;
-        __invoke_r_void::<*mut InterpreterAssemblerClosure, InterpreterAssemblerClosure>(func);
+        __invoke_r_ref_void_2::<*mut InterpreterAssemblerClosure, InterpreterAssemblerClosure>(func);
     }
 
     #[inline]
     pub unsafe fn __call_func_interpreter_assembler_closure_2(__buf: *const __policy_storage) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut InterpreterAssemblerClosure_2;
-        __invoke_r_void::<*mut InterpreterAssemblerClosure_2, InterpreterAssemblerClosure_2>(func);
+        __invoke_r_ref_void_2::<*mut InterpreterAssemblerClosure_2, InterpreterAssemblerClosure_2>(func);
     }
 
     #[inline]
@@ -13793,7 +14236,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         (*this).__func = Some(Self::__call_func_generate_string_prototype_replace_impl_closure);
         (*this).__policy =
             __policy::__create::<StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure,
@@ -13822,7 +14265,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         (*this).__func = Some(Self::__call_func_generate_string_prototype_match_all_impl_closure);
         (*this).__policy =
             __policy::__create::<StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure,
@@ -13838,7 +14281,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_string_prototype_split_impl_closure(
+    pub unsafe fn construct_from_generate_string_prototype_split_impl_closure_3(
         this: *mut Self,
         __f: *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure,
     ) {
@@ -13846,9 +14289,9 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         if functional::__is_null::<*const StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_generate_string_prototype_split_impl_closure);
+        (*this).__func = Some(Self::__call_func_generate_string_prototype_split_impl_closure_3);
         (*this).__policy = __policy::__create::<StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure,
@@ -13874,7 +14317,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_branch_if_number_relational_comparison_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerBranchIfNumberRelationalComparisonClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure,
                 *__f,
@@ -13899,7 +14342,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_branch_if_number_relational_comparison_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_2,
                 *__f,
@@ -13924,7 +14367,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_branch_if_number_relational_comparison_closure_3);
         (*this).__policy = __policy::__create::<CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_3,
                 *__f,
@@ -13949,7 +14392,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_branch_if_number_relational_comparison_closure_4);
         (*this).__policy = __policy::__create::<CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_4>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_4,
                 *__f,
@@ -13974,7 +14417,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_branch_if_number_relational_comparison_closure_5);
         (*this).__policy = __policy::__create::<CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_5>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_5,
                 *__f,
@@ -13999,7 +14442,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_branch_if_number_relational_comparison_closure_6);
         (*this).__policy = __policy::__create::<CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_6>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerBranchIfNumberRelationalComparisonClosure_6,
                 *__f,
@@ -14024,7 +14467,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_branch_if_same_value_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerBranchIfSameValueClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerBranchIfSameValueClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14046,7 +14489,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_branch_if_same_value_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerBranchIfSameValueClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerBranchIfSameValueClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14068,7 +14511,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_branch_if_same_value_closure_3);
         (*this).__policy = __policy::__create::<CodeStubAssemblerBranchIfSameValueClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerBranchIfSameValueClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14090,7 +14533,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_extract_to_fixed_array_closure);
         (*this).__policy = __policy::__create::<ExtractToFixedArrayClosure<Smi>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ExtractToFixedArrayClosure<Smi>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14111,7 +14554,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_extract_to_fixed_array_closure_2);
         (*this).__policy = __policy::__create::<ExtractToFixedArrayClosure<IntPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ExtractToFixedArrayClosure<IntPtrT>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14130,7 +14573,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_interpreter_assembler_closure);
         (*this).__policy = __policy::__create::<InterpreterAssemblerClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut InterpreterAssemblerClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14151,7 +14594,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_interpreter_assembler_closure_2);
         (*this).__policy = __policy::__create::<InterpreterAssemblerClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut InterpreterAssemblerClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14170,7 +14613,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
     ) {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut LoadSwissNameDictionaryNumberOfElementsClosure;
-        __invoke_r_void_3::<
+        __invoke_r_void::<
             *mut LoadSwissNameDictionaryNumberOfElementsClosure,
             *mut MetaTableAccessor,
             LoadSwissNameDictionaryNumberOfElementsClosure,
@@ -14186,7 +14629,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut LoadSwissNameDictionaryNumberOfDeletedElementsClosure;
-        __invoke_r_void_3::<
+        __invoke_r_void::<
             *mut LoadSwissNameDictionaryNumberOfDeletedElementsClosure,
             *mut MetaTableAccessor,
             LoadSwissNameDictionaryNumberOfDeletedElementsClosure,
@@ -14201,7 +14644,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
         __args: *mut MetaTableAccessor,
     ) {
         let func = *(*__buf).__large() as *mut StoreSwissNameDictionaryEnumToEntryMappingClosure;
-        __invoke_r_void_3::<
+        __invoke_r_void::<
             *mut StoreSwissNameDictionaryEnumToEntryMappingClosure,
             *mut MetaTableAccessor,
             StoreSwissNameDictionaryEnumToEntryMappingClosure,
@@ -14216,7 +14659,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
         __args: *mut MetaTableAccessor,
     ) {
         let func = *(*__buf).__large() as *mut SwissNameDictionaryIncreaseElementCountOrBailoutClosure;
-        __invoke_r_void_3::<
+        __invoke_r_void::<
             *mut SwissNameDictionaryIncreaseElementCountOrBailoutClosure,
             *mut MetaTableAccessor,
             SwissNameDictionaryIncreaseElementCountOrBailoutClosure,
@@ -14231,7 +14674,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
         __args: *mut MetaTableAccessor,
     ) {
         let func = *(*__buf).__large() as *mut SwissNameDictionaryUpdateCountsForDeletionClosure;
-        __invoke_r_void_3::<
+        __invoke_r_void::<
             *mut SwissNameDictionaryUpdateCountsForDeletionClosure,
             *mut MetaTableAccessor,
             SwissNameDictionaryUpdateCountsForDeletionClosure,
@@ -14247,7 +14690,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut CodeStubAssemblerAllocateSwissNameDictionaryWithCapacityClosure;
-        __invoke_r_void_3::<
+        __invoke_r_void::<
             *mut CodeStubAssemblerAllocateSwissNameDictionaryWithCapacityClosure,
             *mut MetaTableAccessor,
             CodeStubAssemblerAllocateSwissNameDictionaryWithCapacityClosure,
@@ -14267,7 +14710,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
         }
         (*this).__func = Some(Self::__call_func_load_swiss_name_dictionary_number_of_elements_closure);
         (*this).__policy = __policy::__create::<LoadSwissNameDictionaryNumberOfElementsClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut LoadSwissNameDictionaryNumberOfElementsClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14289,7 +14732,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
         }
         (*this).__func = Some(Self::__call_func_load_swiss_name_dictionary_number_of_deleted_elements_closure);
         (*this).__policy = __policy::__create::<LoadSwissNameDictionaryNumberOfDeletedElementsClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut LoadSwissNameDictionaryNumberOfDeletedElementsClosure,
                 *__f,
@@ -14314,7 +14757,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
         }
         (*this).__func = Some(Self::__call_func_store_swiss_name_dictionary_enum_to_entry_mapping_closure);
         (*this).__policy = __policy::__create::<StoreSwissNameDictionaryEnumToEntryMappingClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StoreSwissNameDictionaryEnumToEntryMappingClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14336,7 +14779,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
         }
         (*this).__func = Some(Self::__call_func_swiss_name_dictionary_increase_element_count_or_bailout_closure);
         (*this).__policy = __policy::__create::<SwissNameDictionaryIncreaseElementCountOrBailoutClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut SwissNameDictionaryIncreaseElementCountOrBailoutClosure,
                 *__f,
@@ -14361,7 +14804,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
         }
         (*this).__func = Some(Self::__call_func_swiss_name_dictionary_update_counts_for_deletion_closure);
         (*this).__policy = __policy::__create::<SwissNameDictionaryUpdateCountsForDeletionClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SwissNameDictionaryUpdateCountsForDeletionClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14383,7 +14826,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
         }
         (*this).__func = Some(Self::__call_func_allocate_swiss_name_dictionary_with_capacity_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerAllocateSwissNameDictionaryWithCapacityClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerAllocateSwissNameDictionaryWithCapacityClosure,
                 *__f,
@@ -14398,7 +14841,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
     }
 
     #[inline]
-    pub unsafe fn new_copy(__f: *const Self) -> Self {
+    pub unsafe fn new_copy_152(__f: *const Self) -> Self {
         let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
         if (*this.__policy).__clone.is_some() {
             *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
@@ -14407,7 +14850,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut MetaTableAccessor)> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_245(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
@@ -14422,14 +14865,14 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ArrayBuiltinsAssemble
     }
 
     #[inline]
-    pub unsafe fn construct_from_member(this: *mut Self, __f: *mut rt::MemberFn) {
+    pub unsafe fn construct_from_member_2(this: *mut Self, __f: *mut rt::MemberFn) {
         (*this).__policy = __policy::__create_empty_2();
         if __is_null_member(*__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_member);
         (*this).__policy = __policy::__create_member();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut rt::MemberFn, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -14438,20 +14881,20 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ArrayBuiltinsAssemble
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_247(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_134 {
+impl __policy_func<unsafe fn(*const __policy_storage, Builtin, *mut Handle<Code>)> {
     pub unsafe fn __call_func_plain_setup_builtins_internal_closure(
         p0: *const __policy_storage,
         p1: Builtin,
         p2: *mut Handle<Code>,
     ) {
-        Self::__call_func_6::<Builtin, Handle<Code>, SetupBuiltinsInternalClosure>(p0, p1, *p2)
+        Self::__call_func_5::<Builtin, Handle<Code>, SetupBuiltinsInternalClosure>(p0, p1, *p2)
     }
 
     #[inline]
@@ -14465,7 +14908,7 @@ impl __policy_func_134 {
         }
         (*this).__func = Some(Self::__call_func_plain_setup_builtins_internal_closure);
         (*this).__policy = __policy::__create::<SetupBuiltinsInternalClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SetupBuiltinsInternalClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14480,7 +14923,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, u8)> {
     pub unsafe fn __call_func_plain_generate_store_fast_element_ic_closure(p0: *const __policy_storage, p1: u8) {
         Self::__call_func_3::<ElementsKind, GenerateStoreFastElementICClosure, ElementsKind, ()>(
             p0,
-            ElementsKind::elements_kind(p1),
+            ElementsKind::from_raw(p1),
         )
     }
 
@@ -14495,7 +14938,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, u8)> {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_store_fast_element_ic_closure);
         (*this).__policy = __policy::__create::<GenerateStoreFastElementICClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateStoreFastElementICClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14507,7 +14950,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, u8)> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_249(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
@@ -14519,16 +14962,16 @@ impl __policy_func<unsafe fn(*const __policy_storage, u8)> {
     }
 }
 
-impl __policy_func_135 {
+impl __policy_func<unsafe fn(*const __policy_storage, u8, i32, i32)> {
     pub unsafe fn __call_func_plain_get_typed_array_element_size_closure(
         p0: *const __policy_storage,
         p1: u8,
         p2: i32,
         p3: i32,
     ) {
-        Self::__call_func_7::<ElementsKind, i32, i32, GetTypedArrayElementSizeClosure>(
+        Self::__call_func_6::<ElementsKind, i32, i32, GetTypedArrayElementSizeClosure>(
             p0,
-            ElementsKind::elements_kind(p1),
+            ElementsKind::from_raw(p1),
             p2,
             p3,
         )
@@ -14540,9 +14983,9 @@ impl __policy_func_135 {
         p2: i32,
         p3: i32,
     ) {
-        Self::__call_func_7::<ElementsKind, i32, i32, GetTypedArrayElementsInfoClosure>(
+        Self::__call_func_6::<ElementsKind, i32, i32, GetTypedArrayElementsInfoClosure>(
             p0,
-            ElementsKind::elements_kind(p1),
+            ElementsKind::from_raw(p1),
             p2,
             p3,
         )
@@ -14554,9 +14997,9 @@ impl __policy_func_135 {
         p2: i32,
         p3: i32,
     ) {
-        Self::__call_func_7::<ElementsKind, i32, i32, GetDefaultConstructorClosure>(
+        Self::__call_func_6::<ElementsKind, i32, i32, GetDefaultConstructorClosure>(
             p0,
-            ElementsKind::elements_kind(p1),
+            ElementsKind::from_raw(p1),
             p2,
             p3,
         )
@@ -14573,7 +15016,7 @@ impl __policy_func_135 {
         }
         (*this).__func = Some(Self::__call_func_plain_get_typed_array_element_size_closure);
         (*this).__policy = __policy::__create::<GetTypedArrayElementSizeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GetTypedArrayElementSizeClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14594,7 +15037,7 @@ impl __policy_func_135 {
         }
         (*this).__func = Some(Self::__call_func_plain_get_typed_array_elements_info_closure);
         (*this).__policy = __policy::__create::<GetTypedArrayElementsInfoClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GetTypedArrayElementsInfoClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14616,7 +15059,7 @@ impl __policy_func_135 {
         }
         (*this).__func = Some(Self::__call_func_plain_get_default_constructor_closure);
         (*this).__policy = __policy::__create::<GetDefaultConstructorClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GetDefaultConstructorClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14627,28 +15070,28 @@ impl __policy_func_135 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_250(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 
     #[inline]
-    pub unsafe fn call_elements_kind(this: *const Self, __args: ElementsKind, __args_2: i32, __args_3: i32) {
+    pub unsafe fn call_elements_kind_i32(this: *const Self, __args: ElementsKind, __args_2: i32, __args_3: i32) {
         rt::known((*this).__func)(&raw const (*this).__buf, __args as u8, __args_2, __args_3);
     }
 }
 
-impl __policy_func_136 {
+impl __policy_func<unsafe fn(*const __policy_storage, u8, u8)> {
     pub unsafe fn __call_func_plain_generate_elements_transition_and_store_closure(
         p0: *const __policy_storage,
         p1: u8,
         p2: u8,
     ) {
-        Self::__call_func_8::<ElementsKind, ElementsKind, GenerateElementsTransitionAndStoreClosure>(
+        Self::__call_func_7::<ElementsKind, ElementsKind, GenerateElementsTransitionAndStoreClosure>(
             p0,
-            ElementsKind::elements_kind(p1),
-            ElementsKind::elements_kind(p2),
+            ElementsKind::from_raw(p1),
+            ElementsKind::from_raw(p2),
         )
     }
 
@@ -14663,7 +15106,7 @@ impl __policy_func_136 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_elements_transition_and_store_closure);
         (*this).__policy = __policy::__create::<GenerateElementsTransitionAndStoreClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateElementsTransitionAndStoreClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14675,29 +15118,29 @@ impl __policy_func_136 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_251(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 
     #[inline]
-    pub unsafe fn call_elements_kind(this: *const Self, __args: ElementsKind, __args_2: ElementsKind) {
+    pub unsafe fn call_elements_kind_elements_kind(this: *const Self, __args: ElementsKind, __args_2: ElementsKind) {
         rt::known((*this).__func)(&raw const (*this).__buf, __args as u8, __args_2 as u8);
     }
 }
 
-impl __policy_func_142 {
+impl __policy_func_106 {
     pub unsafe fn __call_func_plain_generate_weak_collection_set_impl_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<EphemeronHashTable>,
         p2: *mut TNode<IntPtrT>,
-        p3: *mut TNode<UnionHeapNumberBigInt>,
+        p3: *mut TNode<JSAny>,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<EphemeronHashTable>,
             TNode<IntPtrT>,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             GenerateWeakCollectionSetImplClosure,
         >(p0, *p1, *p2, *p3)
     }
@@ -14706,12 +15149,12 @@ impl __policy_func_142 {
         p0: *const __policy_storage,
         p1: *mut TNode<EphemeronHashTable>,
         p2: *mut TNode<IntPtrT>,
-        p3: *mut TNode<UnionHeapNumberBigInt>,
+        p3: *mut TNode<JSAny>,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<EphemeronHashTable>,
             TNode<IntPtrT>,
-            TNode<UnionHeapNumberBigInt>,
+            TNode<JSAny>,
             GenerateWeakMapPrototypeGetOrInsertImplClosure,
         >(p0, *p1, *p2, *p3)
     }
@@ -14727,7 +15170,7 @@ impl __policy_func_142 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_weak_collection_set_impl_closure);
         (*this).__policy = __policy::__create::<GenerateWeakCollectionSetImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateWeakCollectionSetImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14749,7 +15192,7 @@ impl __policy_func_142 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_weak_map_prototype_get_or_insert_impl_closure);
         (*this).__policy = __policy::__create::<GenerateWeakMapPrototypeGetOrInsertImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateWeakMapPrototypeGetOrInsertImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14761,20 +15204,20 @@ impl __policy_func_142 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_259(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_143 {
+impl __policy_func_107 {
     pub unsafe fn __call_func_plain_fill_property_array_with_undefined_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<HeapObject>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<TNode<HeapObject>, TNode<IntPtrT>, FillPropertyArrayWithUndefinedClosure>(p0, *p1, *p2)
+        Self::__call_func_5::<TNode<HeapObject>, TNode<IntPtrT>, FillPropertyArrayWithUndefinedClosure>(p0, *p1, *p2)
     }
 
     pub unsafe fn __call_func_plain_fill_fixed_array_with_value_closure_2(
@@ -14782,7 +15225,7 @@ impl __policy_func_143 {
         p1: *mut TNode<HeapObject>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<TNode<HeapObject>, TNode<IntPtrT>, CodeStubAssemblerFillFixedArrayWithValueClosure<IntPtrT>>(
+        Self::__call_func_5::<TNode<HeapObject>, TNode<IntPtrT>, CodeStubAssemblerFillFixedArrayWithValueClosure<IntPtrT>>(
             p0, *p1, *p2,
         )
     }
@@ -14792,7 +15235,7 @@ impl __policy_func_143 {
         p1: *mut TNode<HeapObject>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<TNode<HeapObject>, TNode<IntPtrT>, CodeStubAssemblerFillFixedArrayWithValueClosure<Smi>>(
+        Self::__call_func_5::<TNode<HeapObject>, TNode<IntPtrT>, CodeStubAssemblerFillFixedArrayWithValueClosure<Smi>>(
             p0, *p1, *p2,
         )
     }
@@ -14802,7 +15245,7 @@ impl __policy_func_143 {
         p1: *mut TNode<HeapObject>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<TNode<HeapObject>, TNode<IntPtrT>, CodeStubAssemblerFillFixedArrayWithValueClosure_2<Smi>>(
+        Self::__call_func_5::<TNode<HeapObject>, TNode<IntPtrT>, CodeStubAssemblerFillFixedArrayWithValueClosure_2<Smi>>(
             p0, *p1, *p2,
         )
     }
@@ -14812,7 +15255,7 @@ impl __policy_func_143 {
         p1: *mut TNode<HeapObject>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<
+        Self::__call_func_5::<
             TNode<HeapObject>,
             TNode<IntPtrT>,
             CodeStubAssemblerFillFixedArrayWithValueClosure_2<IntPtrT>,
@@ -14824,7 +15267,7 @@ impl __policy_func_143 {
         p1: *mut TNode<HeapObject>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<TNode<HeapObject>, TNode<IntPtrT>, CodeStubAssemblerFillFixedArrayWithValueClosure_3<Smi>>(
+        Self::__call_func_5::<TNode<HeapObject>, TNode<IntPtrT>, CodeStubAssemblerFillFixedArrayWithValueClosure_3<Smi>>(
             p0, *p1, *p2,
         )
     }
@@ -14834,7 +15277,7 @@ impl __policy_func_143 {
         p1: *mut TNode<HeapObject>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<
+        Self::__call_func_5::<
             TNode<HeapObject>,
             TNode<IntPtrT>,
             CodeStubAssemblerFillFixedArrayWithValueClosure_3<IntPtrT>,
@@ -14846,7 +15289,7 @@ impl __policy_func_143 {
         p1: *mut TNode<HeapObject>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<TNode<HeapObject>, TNode<IntPtrT>, MoveElementsClosure>(p0, *p1, *p2)
+        Self::__call_func_5::<TNode<HeapObject>, TNode<IntPtrT>, MoveElementsClosure>(p0, *p1, *p2)
     }
 
     pub unsafe fn __call_func_plain_copy_elements_closure(
@@ -14854,7 +15297,7 @@ impl __policy_func_143 {
         p1: *mut TNode<HeapObject>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_8::<TNode<HeapObject>, TNode<IntPtrT>, CopyElementsClosure>(p0, *p1, *p2)
+        Self::__call_func_7::<TNode<HeapObject>, TNode<IntPtrT>, CopyElementsClosure>(p0, *p1, *p2)
     }
 
     pub unsafe fn __call_func_plain_copy_property_array_values_closure(
@@ -14862,7 +15305,7 @@ impl __policy_func_143 {
         p1: *mut TNode<HeapObject>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_8::<TNode<HeapObject>, TNode<IntPtrT>, CopyPropertyArrayValuesClosure>(p0, *p1, *p2)
+        Self::__call_func_7::<TNode<HeapObject>, TNode<IntPtrT>, CopyPropertyArrayValuesClosure>(p0, *p1, *p2)
     }
 
     #[inline]
@@ -14876,7 +15319,7 @@ impl __policy_func_143 {
         }
         (*this).__func = Some(Self::__call_func_plain_fill_property_array_with_undefined_closure);
         (*this).__policy = __policy::__create::<FillPropertyArrayWithUndefinedClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut FillPropertyArrayWithUndefinedClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -14898,7 +15341,7 @@ impl __policy_func_143 {
         }
         (*this).__func = Some(Self::__call_func_plain_fill_fixed_array_with_value_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerFillFixedArrayWithValueClosure<Smi>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerFillFixedArrayWithValueClosure<Smi>,
                 *__f,
@@ -14923,7 +15366,7 @@ impl __policy_func_143 {
         }
         (*this).__func = Some(Self::__call_func_plain_fill_fixed_array_with_value_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerFillFixedArrayWithValueClosure<IntPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerFillFixedArrayWithValueClosure<IntPtrT>,
                 *__f,
@@ -14948,7 +15391,7 @@ impl __policy_func_143 {
         }
         (*this).__func = Some(Self::__call_func_plain_fill_fixed_array_with_value_closure_4);
         (*this).__policy = __policy::__create::<CodeStubAssemblerFillFixedArrayWithValueClosure_2<IntPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerFillFixedArrayWithValueClosure_2<IntPtrT>,
                 *__f,
@@ -14973,7 +15416,7 @@ impl __policy_func_143 {
         }
         (*this).__func = Some(Self::__call_func_plain_fill_fixed_array_with_value_closure_3);
         (*this).__policy = __policy::__create::<CodeStubAssemblerFillFixedArrayWithValueClosure_2<Smi>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerFillFixedArrayWithValueClosure_2<Smi>,
                 *__f,
@@ -14998,7 +15441,7 @@ impl __policy_func_143 {
         }
         (*this).__func = Some(Self::__call_func_plain_fill_fixed_array_with_value_closure_6);
         (*this).__policy = __policy::__create::<CodeStubAssemblerFillFixedArrayWithValueClosure_3<IntPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerFillFixedArrayWithValueClosure_3<IntPtrT>,
                 *__f,
@@ -15023,7 +15466,7 @@ impl __policy_func_143 {
         }
         (*this).__func = Some(Self::__call_func_plain_fill_fixed_array_with_value_closure_5);
         (*this).__policy = __policy::__create::<CodeStubAssemblerFillFixedArrayWithValueClosure_3<Smi>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerFillFixedArrayWithValueClosure_3<Smi>,
                 *__f,
@@ -15045,7 +15488,7 @@ impl __policy_func_143 {
         }
         (*this).__func = Some(Self::__call_func_plain_move_elements_closure);
         (*this).__policy = __policy::__create::<MoveElementsClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut MoveElementsClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -15062,7 +15505,7 @@ impl __policy_func_143 {
         }
         (*this).__func = Some(Self::__call_func_plain_copy_elements_closure);
         (*this).__policy = __policy::__create::<CopyElementsClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CopyElementsClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -15082,7 +15525,7 @@ impl __policy_func_143 {
         }
         (*this).__func = Some(Self::__call_func_plain_copy_property_array_values_closure);
         (*this).__policy = __policy::__create::<CopyPropertyArrayValuesClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CopyPropertyArrayValuesClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15093,14 +15536,14 @@ impl __policy_func_143 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_260(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_144 {
+impl __policy_func<unsafe fn(*const __policy_storage, *mut TNode<IntPtrT>)> {
     pub unsafe fn __call_func_plain_clone_elements_of_fixed_array_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
@@ -15186,7 +15629,7 @@ impl __policy_func_144 {
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_move_2::<CopyMutableHeapNumbersInObjectClosure>(p0, *p1)
+        Self::__call_func_move::<CopyMutableHeapNumbersInObjectClosure>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_generate_suspend_generator_baseline_impl_closure(
@@ -15243,8 +15686,11 @@ impl __policy_func_144 {
         Self::__call_func_3::<TNode<IntPtrT>, RegExpExecInternalBatchedClosure, TNode<IntPtrT>, ()>(p0, *p1)
     }
 
-    pub unsafe fn __call_func_plain_regexp_match_global_closure(p0: *const __policy_storage, p1: *mut TNode<IntPtrT>) {
-        Self::__call_func_move_2::<RegExpBuiltinsAssemblerRegExpMatchGlobalClosure_2>(p0, *p1)
+    pub unsafe fn __call_func_plain_regexp_match_global_closure_int_ptr_t(
+        p0: *const __policy_storage,
+        p1: *mut TNode<IntPtrT>,
+    ) {
+        Self::__call_func_move::<RegExpBuiltinsAssemblerRegExpMatchGlobalClosure_2>(p0, *p1)
     }
 
     #[inline]
@@ -15254,7 +15700,7 @@ impl __policy_func_144 {
     ) {
     }
 
-    pub unsafe fn __call_func_plain_regexp_replace_global_simple_string_closure(
+    pub unsafe fn __call_func_plain_regexp_replace_global_simple_string_closure_int_ptr_t(
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
     ) {
@@ -15299,45 +15745,25 @@ impl __policy_func_144 {
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_3::<
-            TNode<IntPtrT>,
-            StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<String>,
-            TNode<IntPtrT>,
-            (),
-        >(p0, *p1)
+        Self::__call_func_3::<TNode<IntPtrT>, AllocAndCopyStringCharactersClosure<String>, TNode<IntPtrT>, ()>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_alloc_and_copy_string_characters_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_3::<
-            TNode<IntPtrT>,
-            StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<RawPtrT>,
-            TNode<IntPtrT>,
-            (),
-        >(p0, *p1)
+        Self::__call_func_3::<TNode<IntPtrT>, AllocAndCopyStringCharactersClosure<RawPtrT>, TNode<IntPtrT>, ()>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_fast_clone_js_object_closure(p0: *const __policy_storage, p1: *mut TNode<IntPtrT>) {
-        Self::__call_func_3::<
-            TNode<IntPtrT>,
-            CodeStubAssemblerFastCloneJSObjectClosure<ObjectAssignAssemblerGenerateObjectAssignImplClosure>,
-            TNode<IntPtrT>,
-            (),
-        >(p0, *p1)
+        Self::__call_func_3::<TNode<IntPtrT>, FastCloneJSObjectClosure, TNode<IntPtrT>, ()>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_fast_clone_js_object_closure_2(
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_3::<
-            TNode<IntPtrT>,
-            CodeStubAssemblerFastCloneJSObjectClosure<GenerateCloneObjectICClosure>,
-            TNode<IntPtrT>,
-            (),
-        >(p0, *p1)
+        Self::__call_func_3::<TNode<IntPtrT>, FastCloneJSObjectClosure, TNode<IntPtrT>, ()>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_lookup_linear_closure(p0: *const __policy_storage, p1: *mut TNode<IntPtrT>) {
@@ -15365,14 +15791,14 @@ impl __policy_func_144 {
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_move_2::<BuildFastArrayForEachClosure<IntPtrT>>(p0, *p1)
+        Self::__call_func_move::<BuildFastArrayForEachClosure<IntPtrT>>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_build_fast_array_for_each_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_move_2::<BuildFastArrayForEachClosure<Smi>>(p0, *p1)
+        Self::__call_func_move::<BuildFastArrayForEachClosure<Smi>>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_initialize_fields_with_root_closure(
@@ -15386,7 +15812,7 @@ impl __policy_func_144 {
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_move_2::<CodeStubAssemblerAllocateSwissNameDictionaryWithCapacityClosure_2>(p0, *p1)
+        Self::__call_func_move::<CodeStubAssemblerAllocateSwissNameDictionaryWithCapacityClosure_2>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_copy_swiss_name_dictionary_closure(
@@ -15415,15 +15841,15 @@ impl __policy_func_144 {
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_move_2::<StoreFieldsNoWriteBarrierClosure>(p0, *p1)
+        Self::__call_func_move::<StoreFieldsNoWriteBarrierClosure>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_copy_range_closure_2(p0: *const __policy_storage, p1: *mut TNode<IntPtrT>) {
-        Self::__call_func_3::<TNode<IntPtrT>, CodeStubAssemblerCopyRangeClosureSmi, TNode<IntPtrT>, ()>(p0, *p1)
+        Self::__call_func_3::<TNode<IntPtrT>, CopyRangeClosureSmi, TNode<IntPtrT>, ()>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_copy_range_closure(p0: *const __policy_storage, p1: *mut TNode<IntPtrT>) {
-        Self::__call_func_3::<TNode<IntPtrT>, CodeStubAssemblerCopyRangeClosureObject, TNode<IntPtrT>, ()>(p0, *p1)
+        Self::__call_func_3::<TNode<IntPtrT>, CopyRangeClosureObject, TNode<IntPtrT>, ()>(p0, *p1)
     }
 
     #[inline]
@@ -15437,7 +15863,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_clone_elements_of_fixed_array_closure);
         (*this).__policy = __policy::__create::<CloneElementsOfFixedArrayClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CloneElementsOfFixedArrayClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15459,7 +15885,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_create_object_from_slow_boilerplate_helper_impl_closure);
         (*this).__policy = __policy::__create::<GenerateCreateObjectFromSlowBoilerplateHelperImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateCreateObjectFromSlowBoilerplateHelperImplClosure,
                 *__f,
@@ -15484,7 +15910,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_add_constructor_entries_from_fast_js_array_closure);
         (*this).__policy = __policy::__create::<BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure,
@@ -15511,7 +15937,7 @@ impl __policy_func_144 {
         (*this).__func = Some(Self::__call_func_plain_add_constructor_entries_from_fast_js_array_closure_2);
         (*this).__policy =
             __policy::__create::<BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut BaseCollectionsAssemblerAddConstructorEntriesFromFastJSArrayClosure_2,
@@ -15537,7 +15963,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_add_constructor_entries_from_set_closure);
         (*this).__policy = __policy::__create::<AddConstructorEntriesFromSetClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AddConstructorEntriesFromSetClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15559,7 +15985,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_fast_new_function_context_closure);
         (*this).__policy = __policy::__create::<ConstructorBuiltinsAssemblerFastNewFunctionContextClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ConstructorBuiltinsAssemblerFastNewFunctionContextClosure,
                 *__f,
@@ -15584,7 +16010,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_fast_new_function_context_closure_2);
         (*this).__policy = __policy::__create::<ConstructorBuiltinsAssemblerFastNewFunctionContextClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ConstructorBuiltinsAssemblerFastNewFunctionContextClosure_2,
                 *__f,
@@ -15609,7 +16035,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_create_shallow_object_literal_closure);
         (*this).__policy = __policy::__create::<CreateShallowObjectLiteralClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CreateShallowObjectLiteralClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15631,7 +16057,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_copy_mutable_heap_numbers_in_object_closure);
         (*this).__policy = __policy::__create::<CopyMutableHeapNumbersInObjectClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CopyMutableHeapNumbersInObjectClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15656,7 +16082,7 @@ impl __policy_func_144 {
         (*this).__func = Some(Self::__call_func_plain_generate_suspend_generator_baseline_impl_closure);
         (*this).__policy =
             __policy::__create::<SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure,
@@ -15686,7 +16112,7 @@ impl __policy_func_144 {
         (*this).__func = Some(Self::__call_func_plain_generate_suspend_generator_baseline_impl_closure_2);
         (*this).__policy =
             __policy::__create::<SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure_2,
@@ -15714,7 +16140,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_resume_generator_baseline_impl_closure);
         (*this).__policy = __policy::__create::<GenerateResumeGeneratorBaselineImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateResumeGeneratorBaselineImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15736,7 +16162,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_set_or_copy_data_properties_closure_int_ptr_t);
         (*this).__policy = __policy::__create::<SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_3,
                 *__f,
@@ -15758,7 +16184,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_to_lower_case_impl_closure);
         (*this).__policy = __policy::__create::<ToLowerCaseImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ToLowerCaseImplClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -15778,7 +16204,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_regexp_exec_internal_batched_closure);
         (*this).__policy = __policy::__create::<RegExpExecInternalBatchedClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RegExpExecInternalBatchedClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15798,9 +16224,9 @@ impl __policy_func_144 {
         if functional::__is_null::<*const RegExpBuiltinsAssemblerRegExpMatchGlobalClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_regexp_match_global_closure);
+        (*this).__func = Some(Self::__call_func_plain_regexp_match_global_closure_int_ptr_t);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerRegExpMatchGlobalClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerRegExpMatchGlobalClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15820,9 +16246,9 @@ impl __policy_func_144 {
         if functional::__is_null::<*const RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_regexp_replace_global_simple_string_closure);
+        (*this).__func = Some(Self::__call_func_plain_regexp_replace_global_simple_string_closure_int_ptr_t);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             &raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure_2;
         } else {
             *(*this).__buf.__large() =
@@ -15841,7 +16267,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_initialize_match_info_from_registers_closure);
         (*this).__policy = __policy::__create::<InitializeMatchInfoFromRegistersClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut InitializeMatchInfoFromRegistersClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15863,7 +16289,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_call_wrapped_function_impl_closure);
         (*this).__policy = __policy::__create::<GenerateCallWrappedFunctionImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateCallWrappedFunctionImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15875,7 +16301,7 @@ impl __policy_func_144 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_string_to_array_closure(
+    pub unsafe fn construct_from_string_to_array_closure_3(
         this: *mut Self,
         __f: *mut StringBuiltinsAssemblerStringToArrayClosure_3,
     ) {
@@ -15885,7 +16311,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_string_to_array_closure);
         (*this).__policy = __policy::__create::<StringBuiltinsAssemblerStringToArrayClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StringBuiltinsAssemblerStringToArrayClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15907,7 +16333,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_copy_string_characters_closure);
         (*this).__policy = __policy::__create::<CopyStringCharactersClosure<RawPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CopyStringCharactersClosure<RawPtrT>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15929,7 +16355,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_copy_string_characters_closure_2);
         (*this).__policy = __policy::__create::<CopyStringCharactersClosure<String>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CopyStringCharactersClosure<String>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -15943,24 +16369,20 @@ impl __policy_func_144 {
     #[inline]
     pub unsafe fn construct_from_alloc_and_copy_string_characters_closure(
         this: *mut Self,
-        __f: *mut StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<String>,
+        __f: *mut AllocAndCopyStringCharactersClosure<String>,
     ) {
         (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<String>>(__f) {
+        if functional::__is_null::<*const AllocAndCopyStringCharactersClosure<String>>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_plain_alloc_and_copy_string_characters_closure_2);
-        (*this).__policy = __policy::__create::<StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<String>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(
-                &raw mut (*this).__buf.__small
-                    as *mut StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<String>,
-                *__f,
-            );
+        (*this).__policy = __policy::__create::<AllocAndCopyStringCharactersClosure<String>>();
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut AllocAndCopyStringCharactersClosure<String>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<String>>())
-                    as *mut StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<String>,
+                rt::operator_new(size_of::<AllocAndCopyStringCharactersClosure<String>>())
+                    as *mut AllocAndCopyStringCharactersClosure<String>,
                 *__f,
             ) as *mut rt::c_void;
         }
@@ -15969,89 +16391,56 @@ impl __policy_func_144 {
     #[inline]
     pub unsafe fn construct_from_alloc_and_copy_string_characters_closure_2(
         this: *mut Self,
-        __f: *mut StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<RawPtrT>,
+        __f: *mut AllocAndCopyStringCharactersClosure<RawPtrT>,
     ) {
         (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<RawPtrT>>(__f) {
+        if functional::__is_null::<*const AllocAndCopyStringCharactersClosure<RawPtrT>>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_plain_alloc_and_copy_string_characters_closure);
-        (*this).__policy = __policy::__create::<StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<RawPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(
-                &raw mut (*this).__buf.__small
-                    as *mut StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<RawPtrT>,
-                *__f,
-            );
+        (*this).__policy = __policy::__create::<AllocAndCopyStringCharactersClosure<RawPtrT>>();
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut AllocAndCopyStringCharactersClosure<RawPtrT>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<RawPtrT>>())
-                    as *mut StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<RawPtrT>,
+                rt::operator_new(size_of::<AllocAndCopyStringCharactersClosure<RawPtrT>>())
+                    as *mut AllocAndCopyStringCharactersClosure<RawPtrT>,
                 *__f,
             ) as *mut rt::c_void;
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_fast_clone_js_object_closure_2(
-        this: *mut Self,
-        __f: *mut CodeStubAssemblerFastCloneJSObjectClosure<ObjectAssignAssemblerGenerateObjectAssignImplClosure>,
-    ) {
+    pub unsafe fn construct_from_fast_clone_js_object_closure_2(this: *mut Self, __f: *mut FastCloneJSObjectClosure) {
         (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<
-            *const CodeStubAssemblerFastCloneJSObjectClosure<ObjectAssignAssemblerGenerateObjectAssignImplClosure>,
-        >(__f)
-        {
+        if functional::__is_null::<*const FastCloneJSObjectClosure>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_plain_fast_clone_js_object_closure);
-        (*this).__policy = __policy::__create::<
-            CodeStubAssemblerFastCloneJSObjectClosure<ObjectAssignAssemblerGenerateObjectAssignImplClosure>,
-        >();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(
-                &raw mut (*this).__buf.__small
-                    as *mut CodeStubAssemblerFastCloneJSObjectClosure<
-                        ObjectAssignAssemblerGenerateObjectAssignImplClosure,
-                    >,
-                *__f,
-            );
+        (*this).__policy = __policy::__create_fast_clone_js_object_closure();
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut FastCloneJSObjectClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<
-                    CodeStubAssemblerFastCloneJSObjectClosure<ObjectAssignAssemblerGenerateObjectAssignImplClosure>,
-                >())
-                    as *mut CodeStubAssemblerFastCloneJSObjectClosure<
-                        ObjectAssignAssemblerGenerateObjectAssignImplClosure,
-                    >,
+                rt::operator_new(size_of::<FastCloneJSObjectClosure>()) as *mut FastCloneJSObjectClosure,
                 *__f,
             ) as *mut rt::c_void;
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_fast_clone_js_object_closure(
-        this: *mut Self,
-        __f: *mut CodeStubAssemblerFastCloneJSObjectClosure<GenerateCloneObjectICClosure>,
-    ) {
+    pub unsafe fn construct_from_fast_clone_js_object_closure(this: *mut Self, __f: *mut FastCloneJSObjectClosure) {
         (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const CodeStubAssemblerFastCloneJSObjectClosure<GenerateCloneObjectICClosure>>(__f)
-        {
+        if functional::__is_null::<*const FastCloneJSObjectClosure>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_plain_fast_clone_js_object_closure_2);
-        (*this).__policy =
-            __policy::__create::<CodeStubAssemblerFastCloneJSObjectClosure<GenerateCloneObjectICClosure>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(
-                &raw mut (*this).__buf.__small
-                    as *mut CodeStubAssemblerFastCloneJSObjectClosure<GenerateCloneObjectICClosure>,
-                *__f,
-            );
+        (*this).__policy = __policy::__create::<FastCloneJSObjectClosure>();
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut FastCloneJSObjectClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeStubAssemblerFastCloneJSObjectClosure<GenerateCloneObjectICClosure>>())
-                    as *mut CodeStubAssemblerFastCloneJSObjectClosure<GenerateCloneObjectICClosure>,
+                rt::operator_new(size_of::<FastCloneJSObjectClosure>()) as *mut FastCloneJSObjectClosure,
                 *__f,
             ) as *mut rt::c_void;
         }
@@ -16068,7 +16457,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_lookup_linear_closure_2);
         (*this).__policy = __policy::__create::<LookupLinearClosure<TransitionArray>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut LookupLinearClosure<TransitionArray>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16090,7 +16479,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_lookup_linear_closure);
         (*this).__policy = __policy::__create::<LookupLinearClosure<DescriptorArray>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut LookupLinearClosure<DescriptorArray>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16102,7 +16491,7 @@ impl __policy_func_144 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_for_each_enumerable_own_property_closure(
+    pub unsafe fn construct_from_for_each_enumerable_own_property_closure_2(
         this: *mut Self,
         __f: *mut CodeStubAssemblerForEachEnumerableOwnPropertyClosure_2,
     ) {
@@ -16112,7 +16501,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_for_each_enumerable_own_property_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerForEachEnumerableOwnPropertyClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerForEachEnumerableOwnPropertyClosure_2,
                 *__f,
@@ -16137,7 +16526,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_build_fast_array_for_each_closure);
         (*this).__policy = __policy::__create::<BuildFastArrayForEachClosure<Smi>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut BuildFastArrayForEachClosure<Smi>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16159,7 +16548,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_build_fast_array_for_each_closure_2);
         (*this).__policy = __policy::__create::<BuildFastArrayForEachClosure<IntPtrT>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut BuildFastArrayForEachClosure<IntPtrT>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16181,7 +16570,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_initialize_fields_with_root_closure);
         (*this).__policy = __policy::__create::<InitializeFieldsWithRootClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut InitializeFieldsWithRootClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16192,7 +16581,7 @@ impl __policy_func_144 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_allocate_swiss_name_dictionary_with_capacity_closure(
+    pub unsafe fn construct_from_allocate_swiss_name_dictionary_with_capacity_closure_2(
         this: *mut Self,
         __f: *mut CodeStubAssemblerAllocateSwissNameDictionaryWithCapacityClosure_2,
     ) {
@@ -16202,7 +16591,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_allocate_swiss_name_dictionary_with_capacity_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerAllocateSwissNameDictionaryWithCapacityClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut CodeStubAssemblerAllocateSwissNameDictionaryWithCapacityClosure_2,
@@ -16228,7 +16617,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_copy_swiss_name_dictionary_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerCopySwissNameDictionaryClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerCopySwissNameDictionaryClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16250,7 +16639,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_copy_swiss_name_dictionary_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerCopySwissNameDictionaryClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerCopySwissNameDictionaryClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16269,7 +16658,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_allocate_array_list_closure);
         (*this).__policy = __policy::__create::<AllocateArrayListClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AllocateArrayListClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16290,7 +16679,7 @@ impl __policy_func_144 {
         }
         (*this).__func = Some(Self::__call_func_plain_store_fields_no_write_barrier_closure);
         (*this).__policy = __policy::__create::<StoreFieldsNoWriteBarrierClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StoreFieldsNoWriteBarrierClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16302,55 +16691,48 @@ impl __policy_func_144 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_copy_range_closure_2(
-        this: *mut Self,
-        __f: *mut CodeStubAssemblerCopyRangeClosureObject,
-    ) {
+    pub unsafe fn construct_from_copy_range_closure_2(this: *mut Self, __f: *mut CopyRangeClosureObject) {
         (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const CodeStubAssemblerCopyRangeClosureObject>(__f) {
+        if functional::__is_null::<*const CopyRangeClosureObject>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_plain_copy_range_closure);
-        (*this).__policy = __policy::__create::<CodeStubAssemblerCopyRangeClosureObject>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerCopyRangeClosureObject, *__f);
+        (*this).__policy = __policy::__create::<CopyRangeClosureObject>();
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut CopyRangeClosureObject, *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeStubAssemblerCopyRangeClosureObject>())
-                    as *mut CodeStubAssemblerCopyRangeClosureObject,
-                *__f,
-            ) as *mut rt::c_void;
+            *(*this).__buf.__large() =
+                rt::new_at(rt::operator_new(size_of::<CopyRangeClosureObject>()) as *mut CopyRangeClosureObject, *__f)
+                    as *mut rt::c_void;
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_copy_range_closure(this: *mut Self, __f: *mut CodeStubAssemblerCopyRangeClosureSmi) {
+    pub unsafe fn construct_from_copy_range_closure(this: *mut Self, __f: *mut CopyRangeClosureSmi) {
         (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const CodeStubAssemblerCopyRangeClosureSmi>(__f) {
+        if functional::__is_null::<*const CopyRangeClosureSmi>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_plain_copy_range_closure_2);
-        (*this).__policy = __policy::__create::<CodeStubAssemblerCopyRangeClosureSmi>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerCopyRangeClosureSmi, *__f);
+        (*this).__policy = __policy::__create::<CopyRangeClosureSmi>();
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut CopyRangeClosureSmi, *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeStubAssemblerCopyRangeClosureSmi>())
-                    as *mut CodeStubAssemblerCopyRangeClosureSmi,
-                *__f,
-            ) as *mut rt::c_void;
+            *(*this).__buf.__large() =
+                rt::new_at(rt::operator_new(size_of::<CopyRangeClosureSmi>()) as *mut CopyRangeClosureSmi, *__f)
+                    as *mut rt::c_void;
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_261(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_145 {
+impl __policy_func_108 {
     pub unsafe fn __call_func_plain_set_or_copy_data_properties_closure_name(
         p0: *const __policy_storage,
         p1: *mut TNode<Name>,
@@ -16376,7 +16758,7 @@ impl __policy_func_145 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_set_or_copy_data_properties_closure(
+    pub unsafe fn construct_from_set_or_copy_data_properties_closure_2(
         this: *mut Self,
         __f: *mut SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure,
     ) {
@@ -16386,7 +16768,7 @@ impl __policy_func_145 {
         }
         (*this).__func = Some(Self::__call_func_plain_set_or_copy_data_properties_closure_name);
         (*this).__policy = __policy::__create::<SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure,
                 *__f,
@@ -16401,7 +16783,7 @@ impl __policy_func_145 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_set_or_copy_data_properties_closure_2(
+    pub unsafe fn construct_from_set_or_copy_data_properties_closure_3(
         this: *mut Self,
         __f: *mut SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_2,
     ) {
@@ -16411,7 +16793,7 @@ impl __policy_func_145 {
         }
         (*this).__func = Some(Self::__call_func_plain_set_or_copy_data_properties_closure_name_2);
         (*this).__policy = __policy::__create::<SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_2,
                 *__f,
@@ -16436,7 +16818,7 @@ impl __policy_func_145 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_clone_object_ic_slow_closure);
         (*this).__policy = __policy::__create::<GenerateCloneObjectICSlowClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateCloneObjectICSlowClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16448,28 +16830,28 @@ impl __policy_func_145 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_262(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_146 {
+impl __policy_func_109 {
     pub unsafe fn __call_func_plain_handle_load_ic_proto_handler_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<NameDictionary>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_8::<TNode<NameDictionary>, TNode<IntPtrT>, HandleLoadICProtoHandlerClosure>(p0, *p1, *p2)
+        Self::__call_func_7::<TNode<NameDictionary>, TNode<IntPtrT>, HandleLoadICProtoHandlerClosure>(p0, *p1, *p2)
     }
 
-    pub unsafe fn __call_func_plain_handle_store_ic_proto_handler_closure(
+    pub unsafe fn __call_func_plain_handle_store_ic_proto_handler_closure_name_dictionary(
         p0: *const __policy_storage,
         p1: *mut TNode<NameDictionary>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_8::<TNode<NameDictionary>, TNode<IntPtrT>, AccessorAssemblerHandleStoreICProtoHandlerClosure_2>(
+        Self::__call_func_7::<TNode<NameDictionary>, TNode<IntPtrT>, AccessorAssemblerHandleStoreICProtoHandlerClosure_2>(
             p0, *p1, *p2,
         )
     }
@@ -16485,7 +16867,7 @@ impl __policy_func_146 {
         }
         (*this).__func = Some(Self::__call_func_plain_handle_load_ic_proto_handler_closure);
         (*this).__policy = __policy::__create::<HandleLoadICProtoHandlerClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut HandleLoadICProtoHandlerClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16496,7 +16878,7 @@ impl __policy_func_146 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_handle_store_ic_proto_handler_closure(
+    pub unsafe fn construct_from_handle_store_ic_proto_handler_closure_2(
         this: *mut Self,
         __f: *mut AccessorAssemblerHandleStoreICProtoHandlerClosure_2,
     ) {
@@ -16504,9 +16886,9 @@ impl __policy_func_146 {
         if functional::__is_null::<*const AccessorAssemblerHandleStoreICProtoHandlerClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_handle_store_ic_proto_handler_closure);
+        (*this).__func = Some(Self::__call_func_plain_handle_store_ic_proto_handler_closure_name_dictionary);
         (*this).__policy = __policy::__create::<AccessorAssemblerHandleStoreICProtoHandlerClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut AccessorAssemblerHandleStoreICProtoHandlerClosure_2,
                 *__f,
@@ -16521,20 +16903,20 @@ impl __policy_func_146 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_263(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_149 {
+impl __policy_func<unsafe fn(*const __policy_storage, *mut TNode<Object>, *mut CodeAssemblerLabel)> {
     pub unsafe fn __call_func_plain_find_key_index_for_insertion_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<Object>,
         p2: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_6::<TNode<Object>, *mut CodeAssemblerLabel, FindKeyIndexForInsertionClosure>(p0, *p1, p2)
+        Self::__call_func_5::<TNode<Object>, *mut CodeAssemblerLabel, FindKeyIndexForInsertionClosure>(p0, *p1, p2)
     }
 
     pub unsafe fn __call_func_plain_find_key_index_for_key_closure(
@@ -16542,7 +16924,7 @@ impl __policy_func_149 {
         p1: *mut TNode<Object>,
         p2: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_8::<TNode<Object>, *mut CodeAssemblerLabel, FindKeyIndexForKeyClosure>(p0, *p1, p2)
+        Self::__call_func_7::<TNode<Object>, *mut CodeAssemblerLabel, FindKeyIndexForKeyClosure>(p0, *p1, p2)
     }
 
     #[inline]
@@ -16556,7 +16938,7 @@ impl __policy_func_149 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_key_index_for_insertion_closure);
         (*this).__policy = __policy::__create::<FindKeyIndexForInsertionClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut FindKeyIndexForInsertionClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16574,7 +16956,7 @@ impl __policy_func_149 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_key_index_for_key_closure);
         (*this).__policy = __policy::__create::<FindKeyIndexForKeyClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut FindKeyIndexForKeyClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -16585,21 +16967,21 @@ impl __policy_func_149 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_266(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_150 {
+impl __policy_func_111 {
     pub unsafe fn __call_func_plain_find_ordered_hash_table_entry_for_smi_key_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<Object>,
         p2: *mut CodeAssemblerLabel,
         p3: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<Object>,
             *mut CodeAssemblerLabel,
             *mut CodeAssemblerLabel,
@@ -16613,7 +16995,7 @@ impl __policy_func_150 {
         p2: *mut CodeAssemblerLabel,
         p3: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<Object>,
             *mut CodeAssemblerLabel,
             *mut CodeAssemblerLabel,
@@ -16627,7 +17009,7 @@ impl __policy_func_150 {
         p2: *mut CodeAssemblerLabel,
         p3: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<Object>,
             *mut CodeAssemblerLabel,
             *mut CodeAssemblerLabel,
@@ -16641,7 +17023,7 @@ impl __policy_func_150 {
         p2: *mut CodeAssemblerLabel,
         p3: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<Object>,
             *mut CodeAssemblerLabel,
             *mut CodeAssemblerLabel,
@@ -16655,7 +17037,7 @@ impl __policy_func_150 {
         p2: *mut CodeAssemblerLabel,
         p3: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<Object>,
             *mut CodeAssemblerLabel,
             *mut CodeAssemblerLabel,
@@ -16669,7 +17051,7 @@ impl __policy_func_150 {
         p2: *mut CodeAssemblerLabel,
         p3: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<Object>,
             *mut CodeAssemblerLabel,
             *mut CodeAssemblerLabel,
@@ -16683,7 +17065,7 @@ impl __policy_func_150 {
         p2: *mut CodeAssemblerLabel,
         p3: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<Object>,
             *mut CodeAssemblerLabel,
             *mut CodeAssemblerLabel,
@@ -16697,7 +17079,7 @@ impl __policy_func_150 {
         p2: *mut CodeAssemblerLabel,
         p3: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<Object>,
             *mut CodeAssemblerLabel,
             *mut CodeAssemblerLabel,
@@ -16711,7 +17093,7 @@ impl __policy_func_150 {
         p2: *mut CodeAssemblerLabel,
         p3: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<Object>,
             *mut CodeAssemblerLabel,
             *mut CodeAssemblerLabel,
@@ -16725,7 +17107,7 @@ impl __policy_func_150 {
         p2: *mut CodeAssemblerLabel,
         p3: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_7::<
+        Self::__call_func_6::<
             TNode<Object>,
             *mut CodeAssemblerLabel,
             *mut CodeAssemblerLabel,
@@ -16744,7 +17126,7 @@ impl __policy_func_150 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_ordered_hash_table_entry_for_smi_key_closure);
         (*this).__policy = __policy::__create::<FindOrderedHashTableEntryForSmiKeyClosure<OrderedHashMap>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut FindOrderedHashTableEntryForSmiKeyClosure<OrderedHashMap>,
                 *__f,
@@ -16769,7 +17151,7 @@ impl __policy_func_150 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_ordered_hash_table_entry_for_smi_key_closure_2);
         (*this).__policy = __policy::__create::<FindOrderedHashTableEntryForSmiKeyClosure<OrderedHashSet>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut FindOrderedHashTableEntryForSmiKeyClosure<OrderedHashSet>,
                 *__f,
@@ -16794,7 +17176,7 @@ impl __policy_func_150 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_ordered_hash_table_entry_for_string_key_closure_2);
         (*this).__policy = __policy::__create::<FindOrderedHashTableEntryForStringKeyClosure<OrderedHashMap>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut FindOrderedHashTableEntryForStringKeyClosure<OrderedHashMap>,
                 *__f,
@@ -16819,7 +17201,7 @@ impl __policy_func_150 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_ordered_hash_table_entry_for_string_key_closure);
         (*this).__policy = __policy::__create::<FindOrderedHashTableEntryForStringKeyClosure<OrderedHashSet>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut FindOrderedHashTableEntryForStringKeyClosure<OrderedHashSet>,
                 *__f,
@@ -16844,7 +17226,7 @@ impl __policy_func_150 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_ordered_hash_table_entry_for_heap_number_key_closure_2);
         (*this).__policy = __policy::__create::<FindOrderedHashTableEntryForHeapNumberKeyClosure<OrderedHashSet>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut FindOrderedHashTableEntryForHeapNumberKeyClosure<OrderedHashSet>,
                 *__f,
@@ -16869,7 +17251,7 @@ impl __policy_func_150 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_ordered_hash_table_entry_for_heap_number_key_closure);
         (*this).__policy = __policy::__create::<FindOrderedHashTableEntryForHeapNumberKeyClosure<OrderedHashMap>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut FindOrderedHashTableEntryForHeapNumberKeyClosure<OrderedHashMap>,
                 *__f,
@@ -16894,7 +17276,7 @@ impl __policy_func_150 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_ordered_hash_table_entry_for_bigint_key_closure_2);
         (*this).__policy = __policy::__create::<FindOrderedHashTableEntryForBigIntKeyClosure<OrderedHashSet>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut FindOrderedHashTableEntryForBigIntKeyClosure<OrderedHashSet>,
                 *__f,
@@ -16919,7 +17301,7 @@ impl __policy_func_150 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_ordered_hash_table_entry_for_bigint_key_closure);
         (*this).__policy = __policy::__create::<FindOrderedHashTableEntryForBigIntKeyClosure<OrderedHashMap>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut FindOrderedHashTableEntryForBigIntKeyClosure<OrderedHashMap>,
                 *__f,
@@ -16944,7 +17326,7 @@ impl __policy_func_150 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_ordered_hash_table_entry_for_other_key_closure_2);
         (*this).__policy = __policy::__create::<FindOrderedHashTableEntryForOtherKeyClosure<OrderedHashSet>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut FindOrderedHashTableEntryForOtherKeyClosure<OrderedHashSet>,
                 *__f,
@@ -16969,7 +17351,7 @@ impl __policy_func_150 {
         }
         (*this).__func = Some(Self::__call_func_plain_find_ordered_hash_table_entry_for_other_key_closure);
         (*this).__policy = __policy::__create::<FindOrderedHashTableEntryForOtherKeyClosure<OrderedHashMap>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut FindOrderedHashTableEntryForOtherKeyClosure<OrderedHashMap>,
                 *__f,
@@ -16984,20 +17366,20 @@ impl __policy_func_150 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_267(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_151 {
-    pub unsafe fn __call_func_plain_transition_and_update_closure(
+impl __policy_func_112 {
+    pub unsafe fn __call_func_plain_transition_and_update_closure_ordered_hash_map(
         p0: *const __policy_storage,
         p1: *mut TNode<OrderedHashMap>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<
+        Self::__call_func_5::<
             TNode<OrderedHashMap>,
             TNode<IntPtrT>,
             TransitionAndUpdateClosure<JSMapIterator, OrderedHashMap>,
@@ -17009,7 +17391,7 @@ impl __policy_func_151 {
         p1: *mut TNode<OrderedHashMap>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_8::<TNode<OrderedHashMap>, TNode<IntPtrT>, CollectionsBuiltinsAssemblerTableSetClosure_2>(
+        Self::__call_func_7::<TNode<OrderedHashMap>, TNode<IntPtrT>, CollectionsBuiltinsAssemblerTableSetClosure_2>(
             p0, *p1, *p2,
         )
     }
@@ -17019,7 +17401,7 @@ impl __policy_func_151 {
         p1: *mut TNode<OrderedHashMap>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<TNode<OrderedHashMap>, TNode<IntPtrT>, CollectionsBuiltinsAssemblerTableSetClosure_3>(
+        Self::__call_func_5::<TNode<OrderedHashMap>, TNode<IntPtrT>, CollectionsBuiltinsAssemblerTableSetClosure_3>(
             p0, *p1, *p2,
         )
     }
@@ -17029,7 +17411,7 @@ impl __policy_func_151 {
         p1: *mut TNode<OrderedHashMap>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_8::<
+        Self::__call_func_7::<
             TNode<OrderedHashMap>,
             TNode<IntPtrT>,
             MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_2,
@@ -17041,7 +17423,7 @@ impl __policy_func_151 {
         p1: *mut TNode<OrderedHashMap>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_8::<
+        Self::__call_func_7::<
             TNode<OrderedHashMap>,
             TNode<IntPtrT>,
             MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_3,
@@ -17053,7 +17435,7 @@ impl __policy_func_151 {
         p1: *mut TNode<OrderedHashMap>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_t_node_move(p0, *p1, *p2)
+        Self::__call_func_t_node(p0, *p1, *p2)
     }
 
     pub unsafe fn __call_func_plain_add_value_to_keyed_group_closure(
@@ -17061,7 +17443,7 @@ impl __policy_func_151 {
         p1: *mut TNode<OrderedHashMap>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_8::<
+        Self::__call_func_7::<
             TNode<OrderedHashMap>,
             TNode<IntPtrT>,
             CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_2,
@@ -17073,7 +17455,7 @@ impl __policy_func_151 {
         p1: *mut TNode<OrderedHashMap>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_8::<
+        Self::__call_func_7::<
             TNode<OrderedHashMap>,
             TNode<IntPtrT>,
             CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_3,
@@ -17089,9 +17471,9 @@ impl __policy_func_151 {
         if functional::__is_null::<*const TransitionAndUpdateClosure<JSMapIterator, OrderedHashMap>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_transition_and_update_closure);
+        (*this).__func = Some(Self::__call_func_plain_transition_and_update_closure_ordered_hash_map);
         (*this).__policy = __policy::__create::<TransitionAndUpdateClosure<JSMapIterator, OrderedHashMap>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut TransitionAndUpdateClosure<JSMapIterator, OrderedHashMap>,
                 *__f,
@@ -17106,7 +17488,7 @@ impl __policy_func_151 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_table_set_closure(
+    pub unsafe fn construct_from_table_set_closure_2(
         this: *mut Self,
         __f: *mut CollectionsBuiltinsAssemblerTableSetClosure_2,
     ) {
@@ -17116,7 +17498,7 @@ impl __policy_func_151 {
         }
         (*this).__func = Some(Self::__call_func_plain_table_set_closure);
         (*this).__policy = __policy::__create::<CollectionsBuiltinsAssemblerTableSetClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CollectionsBuiltinsAssemblerTableSetClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -17128,7 +17510,7 @@ impl __policy_func_151 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_table_set_closure_2(
+    pub unsafe fn construct_from_table_set_closure_3(
         this: *mut Self,
         __f: *mut CollectionsBuiltinsAssemblerTableSetClosure_3,
     ) {
@@ -17138,7 +17520,7 @@ impl __policy_func_151 {
         }
         (*this).__func = Some(Self::__call_func_plain_table_set_closure_2);
         (*this).__policy = __policy::__create::<CollectionsBuiltinsAssemblerTableSetClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CollectionsBuiltinsAssemblerTableSetClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -17150,7 +17532,7 @@ impl __policy_func_151 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_map_prototype_get_or_insert_impl_closure(
+    pub unsafe fn construct_from_generate_map_prototype_get_or_insert_impl_closure_2(
         this: *mut Self,
         __f: *mut MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_2,
     ) {
@@ -17163,7 +17545,7 @@ impl __policy_func_151 {
         (*this).__func = Some(Self::__call_func_plain_generate_map_prototype_get_or_insert_impl_closure);
         (*this).__policy =
             __policy::__create::<MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_2,
@@ -17180,7 +17562,7 @@ impl __policy_func_151 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_map_prototype_get_or_insert_impl_closure_2(
+    pub unsafe fn construct_from_generate_map_prototype_get_or_insert_impl_closure_3(
         this: *mut Self,
         __f: *mut MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_3,
     ) {
@@ -17193,7 +17575,7 @@ impl __policy_func_151 {
         (*this).__func = Some(Self::__call_func_plain_generate_map_prototype_get_or_insert_impl_closure_2);
         (*this).__policy =
             __policy::__create::<MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut MapPrototypeGetOrInsertAssemblerGenerateMapPrototypeGetOrInsertImplClosure_3,
@@ -17220,7 +17602,7 @@ impl __policy_func_151 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_map_prototype_for_each_impl_closure);
         (*this).__policy = __policy::__create::<GenerateMapPrototypeForEachImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             &raw mut (*this).__buf.__small as *mut GenerateMapPrototypeForEachImplClosure;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<GenerateMapPrototypeForEachImplClosure>());
@@ -17228,7 +17610,7 @@ impl __policy_func_151 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_add_value_to_keyed_group_closure(
+    pub unsafe fn construct_from_add_value_to_keyed_group_closure_2(
         this: *mut Self,
         __f: *mut CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_2,
     ) {
@@ -17238,7 +17620,7 @@ impl __policy_func_151 {
         }
         (*this).__func = Some(Self::__call_func_plain_add_value_to_keyed_group_closure);
         (*this).__policy = __policy::__create::<CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_2,
                 *__f,
@@ -17253,7 +17635,7 @@ impl __policy_func_151 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_add_value_to_keyed_group_closure_2(
+    pub unsafe fn construct_from_add_value_to_keyed_group_closure_3(
         this: *mut Self,
         __f: *mut CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_3,
     ) {
@@ -17263,7 +17645,7 @@ impl __policy_func_151 {
         }
         (*this).__func = Some(Self::__call_func_plain_add_value_to_keyed_group_closure_2);
         (*this).__policy = __policy::__create::<CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CollectionsBuiltinsAssemblerAddValueToKeyedGroupClosure_3,
                 *__f,
@@ -17278,20 +17660,20 @@ impl __policy_func_151 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_268(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_152 {
-    pub unsafe fn __call_func_plain_transition_and_update_closure(
+impl __policy_func_113 {
+    pub unsafe fn __call_func_plain_transition_and_update_closure_ordered_hash_set(
         p0: *const __policy_storage,
         p1: *mut TNode<OrderedHashSet>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<
+        Self::__call_func_5::<
             TNode<OrderedHashSet>,
             TNode<IntPtrT>,
             TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet>,
@@ -17303,7 +17685,7 @@ impl __policy_func_152 {
         p1: *mut TNode<OrderedHashSet>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_t_node_move(p0, *p1, *p2)
+        Self::__call_func_t_node(p0, *p1, *p2)
     }
 
     pub unsafe fn __call_func_plain_generate_set_prototype_add_impl_closure(
@@ -17311,7 +17693,7 @@ impl __policy_func_152 {
         p1: *mut TNode<OrderedHashSet>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<
+        Self::__call_func_5::<
             TNode<OrderedHashSet>,
             TNode<IntPtrT>,
             SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure_2,
@@ -17323,7 +17705,7 @@ impl __policy_func_152 {
         p1: *mut TNode<OrderedHashSet>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_t_node_move(p0, *p1, *p2)
+        Self::__call_func_t_node(p0, *p1, *p2)
     }
 
     pub unsafe fn __call_func_plain_add_to_set_table_closure(
@@ -17331,7 +17713,7 @@ impl __policy_func_152 {
         p1: *mut TNode<OrderedHashSet>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<TNode<OrderedHashSet>, TNode<IntPtrT>, CollectionsBuiltinsAssemblerAddToSetTableClosure_2>(
+        Self::__call_func_5::<TNode<OrderedHashSet>, TNode<IntPtrT>, CollectionsBuiltinsAssemblerAddToSetTableClosure_2>(
             p0, *p1, *p2,
         )
     }
@@ -17341,7 +17723,7 @@ impl __policy_func_152 {
         p1: *mut TNode<OrderedHashSet>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_t_node_move(p0, *p1, *p2)
+        Self::__call_func_t_node(p0, *p1, *p2)
     }
 
     pub unsafe fn __call_func_plain_generate_set_prototype_for_each_impl_closure(
@@ -17349,7 +17731,7 @@ impl __policy_func_152 {
         p1: *mut TNode<OrderedHashSet>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_t_node_move(p0, *p1, *p2)
+        Self::__call_func_t_node(p0, *p1, *p2)
     }
 
     pub unsafe fn __call_func_plain_add_new_to_ordered_hash_set_closure(
@@ -17357,11 +17739,11 @@ impl __policy_func_152 {
         p1: *mut TNode<OrderedHashSet>,
         p2: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_6::<TNode<OrderedHashSet>, TNode<IntPtrT>, AddNewToOrderedHashSetClosure>(p0, *p1, *p2)
+        Self::__call_func_5::<TNode<OrderedHashSet>, TNode<IntPtrT>, AddNewToOrderedHashSetClosure>(p0, *p1, *p2)
     }
 
     #[inline]
-    pub unsafe fn construct_from_transition_and_update_closure(
+    pub unsafe fn construct_from_transition_and_update_closure_2(
         this: *mut Self,
         __f: *mut TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet>,
     ) {
@@ -17369,9 +17751,9 @@ impl __policy_func_152 {
         if functional::__is_null::<*const TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet>>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_transition_and_update_closure);
+        (*this).__func = Some(Self::__call_func_plain_transition_and_update_closure_ordered_hash_set);
         (*this).__policy = __policy::__create::<TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut TransitionAndUpdateClosure<JSSetIterator, OrderedHashSet>,
                 *__f,
@@ -17396,7 +17778,7 @@ impl __policy_func_152 {
         }
         (*this).__func = Some(Self::__call_func_plain_transition_ordered_hash_set_no_update_closure);
         (*this).__policy = __policy::__create::<TransitionOrderedHashSetNoUpdateClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             &raw mut (*this).__buf.__small as *mut TransitionOrderedHashSetNoUpdateClosure;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<TransitionOrderedHashSetNoUpdateClosure>());
@@ -17404,7 +17786,7 @@ impl __policy_func_152 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_set_prototype_add_impl_closure(
+    pub unsafe fn construct_from_generate_set_prototype_add_impl_closure_2(
         this: *mut Self,
         __f: *mut SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure_2,
     ) {
@@ -17414,7 +17796,7 @@ impl __policy_func_152 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_set_prototype_add_impl_closure);
         (*this).__policy = __policy::__create::<SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure_2,
                 *__f,
@@ -17429,7 +17811,7 @@ impl __policy_func_152 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_set_prototype_add_impl_closure_2(
+    pub unsafe fn construct_from_generate_set_prototype_add_impl_closure_3(
         this: *mut Self,
         __f: *mut SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure_3,
     ) {
@@ -17439,7 +17821,7 @@ impl __policy_func_152 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_set_prototype_add_impl_closure_2);
         (*this).__policy = __policy::__create::<SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             &raw mut (*this).__buf.__small as *mut SetPrototypeAddAssemblerGenerateSetPrototypeAddImplClosure_3;
         } else {
             *(*this).__buf.__large() =
@@ -17448,7 +17830,7 @@ impl __policy_func_152 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_add_to_set_table_closure(
+    pub unsafe fn construct_from_add_to_set_table_closure_2(
         this: *mut Self,
         __f: *mut CollectionsBuiltinsAssemblerAddToSetTableClosure_2,
     ) {
@@ -17458,7 +17840,7 @@ impl __policy_func_152 {
         }
         (*this).__func = Some(Self::__call_func_plain_add_to_set_table_closure);
         (*this).__policy = __policy::__create::<CollectionsBuiltinsAssemblerAddToSetTableClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CollectionsBuiltinsAssemblerAddToSetTableClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -17470,7 +17852,7 @@ impl __policy_func_152 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_add_to_set_table_closure_2(
+    pub unsafe fn construct_from_add_to_set_table_closure_3(
         this: *mut Self,
         __f: *mut CollectionsBuiltinsAssemblerAddToSetTableClosure_3,
     ) {
@@ -17480,7 +17862,7 @@ impl __policy_func_152 {
         }
         (*this).__func = Some(Self::__call_func_plain_add_to_set_table_closure_2);
         (*this).__policy = __policy::__create::<CollectionsBuiltinsAssemblerAddToSetTableClosure_3>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             &raw mut (*this).__buf.__small as *mut CollectionsBuiltinsAssemblerAddToSetTableClosure_3;
         } else {
             *(*this).__buf.__large() =
@@ -17499,7 +17881,7 @@ impl __policy_func_152 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_set_prototype_for_each_impl_closure);
         (*this).__policy = __policy::__create::<GenerateSetPrototypeForEachImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             &raw mut (*this).__buf.__small as *mut GenerateSetPrototypeForEachImplClosure;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<GenerateSetPrototypeForEachImplClosure>());
@@ -17517,7 +17899,7 @@ impl __policy_func_152 {
         }
         (*this).__func = Some(Self::__call_func_plain_add_new_to_ordered_hash_set_closure);
         (*this).__policy = __policy::__create::<AddNewToOrderedHashSetClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut AddNewToOrderedHashSetClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -17528,14 +17910,14 @@ impl __policy_func_152 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_269(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_153 {
+impl __policy_func<unsafe fn(*const __policy_storage, *mut TNode<RawPtrT>)> {
     pub unsafe fn __call_func_plain_string_equal_fast_loop_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<RawPtrT>,
@@ -17559,7 +17941,7 @@ impl __policy_func_153 {
     }
 
     pub unsafe fn __call_func_plain_for_each_closure(p0: *const __policy_storage, p1: *mut TNode<RawPtrT>) {
-        Self::__call_func_move_2::<ForEachClosure>(p0, *p1)
+        Self::__call_func_move::<ForEachClosure>(p0, *p1)
     }
 
     #[inline]
@@ -17573,7 +17955,7 @@ impl __policy_func_153 {
         }
         (*this).__func = Some(Self::__call_func_plain_string_equal_fast_loop_closure);
         (*this).__policy = __policy::__create::<StringBuiltinsAssemblerStringEqualFastLoopClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StringBuiltinsAssemblerStringEqualFastLoopClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -17595,7 +17977,7 @@ impl __policy_func_153 {
         }
         (*this).__func = Some(Self::__call_func_plain_string_equal_fast_loop_closure_2);
         (*this).__policy = __policy::__create::<StringBuiltinsAssemblerStringEqualFastLoopClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut StringBuiltinsAssemblerStringEqualFastLoopClosure_2,
                 *__f,
@@ -17617,7 +17999,7 @@ impl __policy_func_153 {
         }
         (*this).__func = Some(Self::__call_func_plain_string_equal_loop_closure);
         (*this).__policy = __policy::__create::<StringEqualLoopClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StringEqualLoopClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -17634,7 +18016,7 @@ impl __policy_func_153 {
         }
         (*this).__func = Some(Self::__call_func_plain_for_each_closure);
         (*this).__policy = __policy::__create::<ForEachClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ForEachClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -17644,15 +18026,15 @@ impl __policy_func_153 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_270(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_154 {
-    pub unsafe fn __call_func_plain_regexp_match_global_closure(
+impl __policy_func_114 {
+    pub unsafe fn __call_func_plain_regexp_match_global_closure_raw_ptr_t(
         p0: *const __policy_storage,
         p1: *mut TNode<RawPtrT>,
         p2: *mut TNode<Int32T>,
@@ -17661,7 +18043,7 @@ impl __policy_func_154 {
         Self::__call_func_raw_ptr_t::<RegExpBuiltinsAssemblerRegExpMatchGlobalClosure>(p0, *p1, *p2, *p3)
     }
 
-    pub unsafe fn __call_func_plain_regexp_replace_global_simple_string_closure(
+    pub unsafe fn __call_func_plain_regexp_replace_global_simple_string_closure_raw_ptr_t(
         p0: *const __policy_storage,
         p1: *mut TNode<RawPtrT>,
         p2: *mut TNode<Int32T>,
@@ -17671,7 +18053,7 @@ impl __policy_func_154 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_regexp_match_global_closure(
+    pub unsafe fn construct_from_regexp_match_global_closure_2(
         this: *mut Self,
         __f: *mut RegExpBuiltinsAssemblerRegExpMatchGlobalClosure,
     ) {
@@ -17679,9 +18061,9 @@ impl __policy_func_154 {
         if functional::__is_null::<*const RegExpBuiltinsAssemblerRegExpMatchGlobalClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_regexp_match_global_closure);
+        (*this).__func = Some(Self::__call_func_plain_regexp_match_global_closure_raw_ptr_t);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerRegExpMatchGlobalClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerRegExpMatchGlobalClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -17693,7 +18075,7 @@ impl __policy_func_154 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_regexp_replace_global_simple_string_closure(
+    pub unsafe fn construct_from_regexp_replace_global_simple_string_closure_2(
         this: *mut Self,
         __f: *mut RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure,
     ) {
@@ -17701,9 +18083,9 @@ impl __policy_func_154 {
         if functional::__is_null::<*const RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_regexp_replace_global_simple_string_closure);
+        (*this).__func = Some(Self::__call_func_plain_regexp_replace_global_simple_string_closure_raw_ptr_t);
         (*this).__policy = __policy::__create::<RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut RegExpBuiltinsAssemblerRegExpReplaceGlobalSimpleStringClosure,
                 *__f,
@@ -17718,26 +18100,26 @@ impl __policy_func_154 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_271(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_155 {
+impl __policy_func<unsafe fn(*const __policy_storage, *mut TNode<Smi>)> {
     pub unsafe fn __call_func_plain_generate_binary_op_and_try_patch_code_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<Smi>,
     ) {
-        Self::__call_func_move_2::<CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure_2>(p0, *p1)
+        Self::__call_func_move::<CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure_2>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_generate_unary_op_and_try_patch_code_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<Smi>,
     ) {
-        Self::__call_func_move_2::<GenerateUnaryOpAndTryPatchCodeClosure>(p0, *p1)
+        Self::__call_func_move::<GenerateUnaryOpAndTryPatchCodeClosure>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_make_vector_slot_feedback_updater_closure(
@@ -17762,7 +18144,7 @@ impl __policy_func_155 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_binary_op_and_try_patch_code_closure(
+    pub unsafe fn construct_from_generate_binary_op_and_try_patch_code_closure_2(
         this: *mut Self,
         __f: *mut CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure_2,
     ) {
@@ -17772,7 +18154,7 @@ impl __policy_func_155 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_binary_op_and_try_patch_code_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerGenerateBinaryOpAndTryPatchCodeClosure_2,
                 *__f,
@@ -17797,7 +18179,7 @@ impl __policy_func_155 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_unary_op_and_try_patch_code_closure);
         (*this).__policy = __policy::__create::<GenerateUnaryOpAndTryPatchCodeClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateUnaryOpAndTryPatchCodeClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -17819,7 +18201,7 @@ impl __policy_func_155 {
         }
         (*this).__func = Some(Self::__call_func_plain_make_vector_slot_feedback_updater_closure);
         (*this).__policy = __policy::__create::<MakeVectorSlotFeedbackUpdaterClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut MakeVectorSlotFeedbackUpdaterClosure,
                 MakeVectorSlotFeedbackUpdaterClosure::new_move(__f),
@@ -17844,7 +18226,7 @@ impl __policy_func_155 {
         }
         (*this).__func = Some(Self::__call_func_plain_make_embedded_feedback_updater_closure);
         (*this).__policy = __policy::__create::<BinaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut BinaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure,
                 *__f,
@@ -17869,7 +18251,7 @@ impl __policy_func_155 {
         }
         (*this).__func = Some(Self::__call_func_plain_make_embedded_feedback_updater_closure_2);
         (*this).__policy = __policy::__create::<UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -17881,14 +18263,14 @@ impl __policy_func_155 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_272(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_156 {
+impl __policy_func<unsafe fn(*const __policy_storage, *mut TNode<UintPtrT>)> {
     pub unsafe fn __call_func_plain_visit_all_typed_array_elements_closure(
         p0: *const __policy_storage,
         p1: *mut TNode<UintPtrT>,
@@ -17907,7 +18289,7 @@ impl __policy_func_156 {
         }
         (*this).__func = Some(Self::__call_func_plain_visit_all_typed_array_elements_closure);
         (*this).__policy = __policy::__create::<VisitAllTypedArrayElementsClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut VisitAllTypedArrayElementsClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -17919,18 +18301,18 @@ impl __policy_func_156 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_273(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_157 {
-    pub unsafe fn __call_func_plain_generate_get_property_impl_closure(
+impl __policy_func_115 {
+    pub unsafe fn __call_func_plain_generate_get_property_impl_closure_int_ptr_t(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionBigInt_2>,
-        p2: *mut TNode<UnionBigInt_2>,
+        p1: *mut TNode<JSAnyNotSmi>,
+        p2: *mut TNode<JSAnyNotSmi>,
         p3: *mut TNode<Map>,
         p4: *mut TNode<Int32T>,
         p5: *mut TNode<IntPtrT>,
@@ -17942,10 +18324,10 @@ impl __policy_func_157 {
         )
     }
 
-    pub unsafe fn __call_func_plain_generate_get_property_with_receiver_impl_closure(
+    pub unsafe fn __call_func_plain_generate_get_property_with_receiver_impl_closure_int_ptr_t(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionBigInt_2>,
-        p2: *mut TNode<UnionBigInt_2>,
+        p1: *mut TNode<JSAnyNotSmi>,
+        p2: *mut TNode<JSAnyNotSmi>,
         p3: *mut TNode<Map>,
         p4: *mut TNode<Int32T>,
         p5: *mut TNode<IntPtrT>,
@@ -17958,33 +18340,33 @@ impl __policy_func_157 {
     }
 
     #[inline]
-    pub unsafe fn __call_func_has_property_closure(
+    pub unsafe fn __call_func_has_property_closure_int_ptr_t(
         __buf: *const __policy_storage,
-        __args: TNode<UnionBigInt_2>,
-        __args_3: TNode<UnionBigInt_2>,
-        __args_4: TNode<Map>,
-        __args_5: TNode<Int32T>,
-        __args_6: TNode<IntPtrT>,
+        __args: TNode<JSAnyNotSmi>,
+        __args_2: TNode<JSAnyNotSmi>,
+        __args_3: TNode<Map>,
+        __args_4: TNode<Int32T>,
+        __args_5: TNode<IntPtrT>,
+        __args_6: *mut CodeAssemblerLabel,
         __args_7: *mut CodeAssemblerLabel,
-        __args_8: *mut CodeAssemblerLabel,
     ) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerHasPropertyClosure;
-        __invoke_r_void_map_has_property_closure::<CodeStubAssemblerHasPropertyClosure, IntPtrT>(
-            func, __args, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8,
+        __invoke_r_js_any_not_smi_has_property_closure::<CodeStubAssemblerHasPropertyClosure, IntPtrT>(
+            func, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7,
         );
     }
 
-    pub unsafe fn __call_func_plain_has_property_closure(
+    pub unsafe fn __call_func_plain_has_property_closure_int_ptr_t(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionBigInt_2>,
-        p2: *mut TNode<UnionBigInt_2>,
+        p1: *mut TNode<JSAnyNotSmi>,
+        p2: *mut TNode<JSAnyNotSmi>,
         p3: *mut TNode<Map>,
         p4: *mut TNode<Int32T>,
         p5: *mut TNode<IntPtrT>,
         p6: *mut CodeAssemblerLabel,
         p7: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_has_property_closure(p0, *p1, *p2, *p3, *p4, *p5, p6, p7)
+        Self::__call_func_has_property_closure_int_ptr_t(p0, *p1, *p2, *p3, *p4, *p5, p6, p7)
     }
 
     #[inline]
@@ -17996,9 +18378,9 @@ impl __policy_func_157 {
         if functional::__is_null::<*const GetPropertyAssemblerGenerateGetPropertyImplClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_get_property_impl_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_get_property_impl_closure_int_ptr_t);
         (*this).__policy = __policy::__create::<GetPropertyAssemblerGenerateGetPropertyImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GetPropertyAssemblerGenerateGetPropertyImplClosure_2,
                 *__f,
@@ -18023,10 +18405,10 @@ impl __policy_func_157 {
         ) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_get_property_with_receiver_impl_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_get_property_with_receiver_impl_closure_int_ptr_t);
         (*this).__policy =
             __policy::__create::<GetPropertyWithReceiverAssemblerGenerateGetPropertyWithReceiverImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut GetPropertyWithReceiverAssemblerGenerateGetPropertyWithReceiverImplClosure_2,
@@ -18048,9 +18430,9 @@ impl __policy_func_157 {
         if functional::__is_null::<*const CodeStubAssemblerHasPropertyClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_has_property_closure);
+        (*this).__func = Some(Self::__call_func_plain_has_property_closure_int_ptr_t);
         (*this).__policy = __policy::__create::<CodeStubAssemblerHasPropertyClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerHasPropertyClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -18062,18 +18444,18 @@ impl __policy_func_157 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_274(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_158 {
-    pub unsafe fn __call_func_plain_generate_get_property_impl_closure(
+impl __policy_func_116 {
+    pub unsafe fn __call_func_plain_generate_get_property_impl_closure_name(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionBigInt_2>,
-        p2: *mut TNode<UnionBigInt_2>,
+        p1: *mut TNode<JSAnyNotSmi>,
+        p2: *mut TNode<JSAnyNotSmi>,
         p3: *mut TNode<Map>,
         p4: *mut TNode<Int32T>,
         p5: *mut TNode<Name>,
@@ -18085,10 +18467,10 @@ impl __policy_func_158 {
         )
     }
 
-    pub unsafe fn __call_func_plain_generate_get_property_with_receiver_impl_closure(
+    pub unsafe fn __call_func_plain_generate_get_property_with_receiver_impl_closure_name(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionBigInt_2>,
-        p2: *mut TNode<UnionBigInt_2>,
+        p1: *mut TNode<JSAnyNotSmi>,
+        p2: *mut TNode<JSAnyNotSmi>,
         p3: *mut TNode<Map>,
         p4: *mut TNode<Int32T>,
         p5: *mut TNode<Name>,
@@ -18101,37 +18483,37 @@ impl __policy_func_158 {
     }
 
     #[inline]
-    pub unsafe fn __call_func_has_property_closure(
+    pub unsafe fn __call_func_has_property_closure_name(
         __buf: *const __policy_storage,
-        __args: TNode<UnionBigInt_2>,
-        __args_3: TNode<UnionBigInt_2>,
-        __args_4: TNode<Map>,
-        __args_5: TNode<Int32T>,
-        __args_6: TNode<Name>,
+        __args: TNode<JSAnyNotSmi>,
+        __args_2: TNode<JSAnyNotSmi>,
+        __args_3: TNode<Map>,
+        __args_4: TNode<Int32T>,
+        __args_5: TNode<Name>,
+        __args_6: *mut CodeAssemblerLabel,
         __args_7: *mut CodeAssemblerLabel,
-        __args_8: *mut CodeAssemblerLabel,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerHasPropertyClosure_2;
-        __invoke_r_void_map_has_property_closure::<CodeStubAssemblerHasPropertyClosure_2, Name>(
-            func, __args, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8,
+        __invoke_r_js_any_not_smi_has_property_closure::<CodeStubAssemblerHasPropertyClosure_2, Name>(
+            func, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7,
         );
     }
 
-    pub unsafe fn __call_func_plain_has_property_closure(
+    pub unsafe fn __call_func_plain_has_property_closure_name(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionBigInt_2>,
-        p2: *mut TNode<UnionBigInt_2>,
+        p1: *mut TNode<JSAnyNotSmi>,
+        p2: *mut TNode<JSAnyNotSmi>,
         p3: *mut TNode<Map>,
         p4: *mut TNode<Int32T>,
         p5: *mut TNode<Name>,
         p6: *mut CodeAssemblerLabel,
         p7: *mut CodeAssemblerLabel,
     ) {
-        Self::__call_func_has_property_closure(p0, *p1, *p2, *p3, *p4, *p5, p6, p7)
+        Self::__call_func_has_property_closure_name(p0, *p1, *p2, *p3, *p4, *p5, p6, p7)
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_get_property_impl_closure(
+    pub unsafe fn construct_from_generate_get_property_impl_closure_2(
         this: *mut Self,
         __f: *mut GetPropertyAssemblerGenerateGetPropertyImplClosure,
     ) {
@@ -18139,9 +18521,9 @@ impl __policy_func_158 {
         if functional::__is_null::<*const GetPropertyAssemblerGenerateGetPropertyImplClosure>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_get_property_impl_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_get_property_impl_closure_name);
         (*this).__policy = __policy::__create::<GetPropertyAssemblerGenerateGetPropertyImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GetPropertyAssemblerGenerateGetPropertyImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -18153,7 +18535,7 @@ impl __policy_func_158 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_generate_get_property_with_receiver_impl_closure(
+    pub unsafe fn construct_from_generate_get_property_with_receiver_impl_closure_2(
         this: *mut Self,
         __f: *mut GetPropertyWithReceiverAssemblerGenerateGetPropertyWithReceiverImplClosure,
     ) {
@@ -18163,10 +18545,10 @@ impl __policy_func_158 {
         ) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_generate_get_property_with_receiver_impl_closure);
+        (*this).__func = Some(Self::__call_func_plain_generate_get_property_with_receiver_impl_closure_name);
         (*this).__policy =
             __policy::__create::<GetPropertyWithReceiverAssemblerGenerateGetPropertyWithReceiverImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut GetPropertyWithReceiverAssemblerGenerateGetPropertyWithReceiverImplClosure,
@@ -18182,7 +18564,7 @@ impl __policy_func_158 {
     }
 
     #[inline]
-    pub unsafe fn construct_from_has_property_closure(
+    pub unsafe fn construct_from_has_property_closure_2(
         this: *mut Self,
         __f: *mut CodeStubAssemblerHasPropertyClosure_2,
     ) {
@@ -18190,9 +18572,9 @@ impl __policy_func_158 {
         if functional::__is_null::<*const CodeStubAssemblerHasPropertyClosure_2>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_has_property_closure);
+        (*this).__func = Some(Self::__call_func_plain_has_property_closure_name);
         (*this).__policy = __policy::__create::<CodeStubAssemblerHasPropertyClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerHasPropertyClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -18204,84 +18586,71 @@ impl __policy_func_158 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_275(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_159 {
+impl __policy_func<unsafe fn(*const __policy_storage, *mut TNode<JSAny>)> {
     pub unsafe fn __call_func_plain_generate_array_prototype_push_impl_closure(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionHeapNumberBigInt>,
+        p1: *mut TNode<JSAny>,
     ) {
-        Self::__call_func_move_4::<GenerateArrayPrototypePushImplClosure, TNode<Object>, UnionHeapNumberBigInt>(p0, *p1)
+        Self::__call_func_move_3::<GenerateArrayPrototypePushImplClosure, TNode<Object>, JSAny>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_generate_wasm_string_to_lower_case_intl_impl_closure(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionHeapNumberBigInt>,
+        p1: *mut TNode<JSAny>,
     ) {
-        Self::__call_func_move_3::<GenerateWasmStringToLowerCaseIntlImplClosure, TNode<Object>, UnionHeapNumberBigInt>(
-            p0, *p1,
-        )
+        Self::__call_func_move_4::<GenerateWasmStringToLowerCaseIntlImplClosure, TNode<Object>, JSAny>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_generate_string_prototype_to_locale_lower_case_impl_closure(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionHeapNumberBigInt>,
+        p1: *mut TNode<JSAny>,
     ) {
-        Self::__call_func_move_2::<GenerateStringPrototypeToLocaleLowerCaseImplClosure>(p0, *p1)
+        Self::__call_func_move::<GenerateStringPrototypeToLocaleLowerCaseImplClosure>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_generate_string_to_lower_case_intl_impl_closure(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionHeapNumberBigInt>,
+        p1: *mut TNode<JSAny>,
     ) {
-        Self::__call_func_move_3::<GenerateStringToLowerCaseIntlImplClosure, TNode<Object>, UnionHeapNumberBigInt>(
-            p0, *p1,
-        )
+        Self::__call_func_move_4::<GenerateStringToLowerCaseIntlImplClosure, TNode<Object>, JSAny>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_generate_object_assign_impl_closure(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionHeapNumberBigInt>,
+        p1: *mut TNode<JSAny>,
     ) {
-        Self::__call_func_move_4::<
-            ObjectAssignAssemblerGenerateObjectAssignImplClosure_2,
-            TNode<Object>,
-            UnionHeapNumberBigInt,
-        >(p0, *p1)
+        Self::__call_func_move_3::<GenerateObjectAssignImplClosure, TNode<Object>, JSAny>(p0, *p1)
     }
 
     pub unsafe fn __call_func_plain_generate_string_from_char_code_impl_closure(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionHeapNumberBigInt>,
+        p1: *mut TNode<JSAny>,
     ) {
-        Self::__call_func_move_4::<
-            StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure,
-            TNode<Object>,
-            UnionHeapNumberBigInt,
-        >(p0, *p1)
+        Self::__call_func_move_3::<StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure, TNode<Object>, JSAny>(
+            p0, *p1,
+        )
     }
 
     pub unsafe fn __call_func_plain_generate_string_from_char_code_impl_closure_2(
         p0: *const __policy_storage,
-        p1: *mut TNode<UnionHeapNumberBigInt>,
+        p1: *mut TNode<JSAny>,
     ) {
-        Self::__call_func_move_4::<
+        Self::__call_func_move_3::<
             StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2,
             TNode<Object>,
-            UnionHeapNumberBigInt,
+            JSAny,
         >(p0, *p1)
     }
 
-    pub unsafe fn __call_func_plain_build_append_js_array_closure(
-        p0: *const __policy_storage,
-        p1: *mut TNode<UnionHeapNumberBigInt>,
-    ) {
-        Self::__call_func_move_4::<BuildAppendJSArrayClosure, TNode<Object>, UnionHeapNumberBigInt>(p0, *p1)
+    pub unsafe fn __call_func_plain_build_append_js_array_closure(p0: *const __policy_storage, p1: *mut TNode<JSAny>) {
+        Self::__call_func_move_3::<BuildAppendJSArrayClosure, TNode<Object>, JSAny>(p0, *p1)
     }
 
     #[inline]
@@ -18295,7 +18664,7 @@ impl __policy_func_159 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_array_prototype_push_impl_closure);
         (*this).__policy = __policy::__create::<GenerateArrayPrototypePushImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateArrayPrototypePushImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -18317,7 +18686,7 @@ impl __policy_func_159 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_wasm_string_to_lower_case_intl_impl_closure);
         (*this).__policy = __policy::__create::<GenerateWasmStringToLowerCaseIntlImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateWasmStringToLowerCaseIntlImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -18339,7 +18708,7 @@ impl __policy_func_159 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_string_prototype_to_locale_lower_case_impl_closure);
         (*this).__policy = __policy::__create::<GenerateStringPrototypeToLocaleLowerCaseImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateStringPrototypeToLocaleLowerCaseImplClosure,
                 *__f,
@@ -18364,7 +18733,7 @@ impl __policy_func_159 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_string_to_lower_case_intl_impl_closure);
         (*this).__policy = __policy::__create::<GenerateStringToLowerCaseIntlImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateStringToLowerCaseIntlImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -18378,23 +18747,19 @@ impl __policy_func_159 {
     #[inline]
     pub unsafe fn construct_from_generate_object_assign_impl_closure(
         this: *mut Self,
-        __f: *mut ObjectAssignAssemblerGenerateObjectAssignImplClosure_2,
+        __f: *mut GenerateObjectAssignImplClosure,
     ) {
         (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const ObjectAssignAssemblerGenerateObjectAssignImplClosure_2>(__f) {
+        if functional::__is_null::<*const GenerateObjectAssignImplClosure>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_plain_generate_object_assign_impl_closure);
-        (*this).__policy = __policy::__create::<ObjectAssignAssemblerGenerateObjectAssignImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(
-                &raw mut (*this).__buf.__small as *mut ObjectAssignAssemblerGenerateObjectAssignImplClosure_2,
-                *__f,
-            );
+        (*this).__policy = __policy::__create::<GenerateObjectAssignImplClosure>();
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut GenerateObjectAssignImplClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<ObjectAssignAssemblerGenerateObjectAssignImplClosure_2>())
-                    as *mut ObjectAssignAssemblerGenerateObjectAssignImplClosure_2,
+                rt::operator_new(size_of::<GenerateObjectAssignImplClosure>()) as *mut GenerateObjectAssignImplClosure,
                 *__f,
             ) as *mut rt::c_void;
         }
@@ -18411,7 +18776,7 @@ impl __policy_func_159 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_string_from_char_code_impl_closure);
         (*this).__policy = __policy::__create::<StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure,
                 *__f,
@@ -18436,7 +18801,7 @@ impl __policy_func_159 {
         }
         (*this).__func = Some(Self::__call_func_plain_generate_string_from_char_code_impl_closure_2);
         (*this).__policy = __policy::__create::<StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small
                     as *mut StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2,
@@ -18459,7 +18824,7 @@ impl __policy_func_159 {
         }
         (*this).__func = Some(Self::__call_func_plain_build_append_js_array_closure);
         (*this).__policy = __policy::__create::<BuildAppendJSArrayClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut BuildAppendJSArrayClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -18470,23 +18835,23 @@ impl __policy_func_159 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_276(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
     }
 }
 
-impl __policy_func_164 {
+impl __policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerLabel, *mut CodeAssemblerLabel)> {
     #[inline]
     pub unsafe fn __call_func_check_closure(
         __buf: *const __policy_storage,
         __args: *mut CodeAssemblerLabel,
-        __args_3: *mut CodeAssemblerLabel,
+        __args_2: *mut CodeAssemblerLabel,
     ) {
         let func = *(*__buf).__large() as *mut CodeStubAssemblerCheckClosure;
-        __invoke_r_void_ref_2::<CodeStubAssemblerCheckClosure, *mut CodeAssemblerLabel, *mut CodeAssemblerLabel>(
-            func, __args, __args_3,
+        __invoke_r_void_5::<CodeStubAssemblerCheckClosure, *mut CodeAssemblerLabel, *mut CodeAssemblerLabel>(
+            func, __args, __args_2,
         );
     }
 
@@ -18494,11 +18859,11 @@ impl __policy_func_164 {
     pub unsafe fn __call_func_check_closure_2(
         __buf: *const __policy_storage,
         __args: *mut CodeAssemblerLabel,
-        __args_3: *mut CodeAssemblerLabel,
+        __args_2: *mut CodeAssemblerLabel,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeStubAssemblerCheckClosure_2;
-        __invoke_r_void_ref_2::<CodeStubAssemblerCheckClosure_2, *mut CodeAssemblerLabel, *mut CodeAssemblerLabel>(
-            func, __args, __args_3,
+        __invoke_r_void_5::<CodeStubAssemblerCheckClosure_2, *mut CodeAssemblerLabel, *mut CodeAssemblerLabel>(
+            func, __args, __args_2,
         );
     }
 
@@ -18510,7 +18875,7 @@ impl __policy_func_164 {
         }
         (*this).__func = Some(Self::__call_func_check_closure);
         (*this).__policy = __policy::__create::<CodeStubAssemblerCheckClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CodeStubAssemblerCheckClosure,
                 CodeStubAssemblerCheckClosure::new_move(__f),
@@ -18531,7 +18896,7 @@ impl __policy_func_164 {
         }
         (*this).__func = Some(Self::__call_func_check_closure_2);
         (*this).__policy = __policy::__create::<CodeStubAssemblerCheckClosure_2>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CodeStubAssemblerCheckClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -18542,7 +18907,7 @@ impl __policy_func_164 {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_282(this: *mut Self) {
         if (*(*this).__policy).__destroy.is_some() {
             rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
         }
@@ -18556,7 +18921,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerState)> 
         __args: *mut CodeAssemblerState,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CompileBytecodeHandlerClosure;
-        __invoke_r_void_3::<
+        __invoke_r_void::<
             *mut CompileBytecodeHandlerClosure,
             *mut CodeAssemblerState,
             CompileBytecodeHandlerClosure,
@@ -18566,10 +18931,10 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerState)> 
     }
 
     #[inline]
-    pub unsafe fn __call_func_fn(__buf: *const __policy_storage, __args: *mut CodeAssemblerState) {
+    pub unsafe fn __call_func_fn_code_assembler_state(__buf: *const __policy_storage, __args: *mut CodeAssemblerState) {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut Option<unsafe fn(*mut CodeAssemblerState)>;
-        __invoke_r_void_3::<
+        __invoke_r_void::<
             Option<unsafe fn(*mut CodeAssemblerState)>,
             *mut CodeAssemblerState,
             Option<unsafe fn(*mut CodeAssemblerState)>,
@@ -18589,7 +18954,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerState)> 
         }
         (*this).__func = Some(Self::__call_func_compile_bytecode_handler_closure);
         (*this).__policy = __policy::__create::<CompileBytecodeHandlerClosure>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CompileBytecodeHandlerClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -18600,14 +18965,14 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerState)> 
     }
 
     #[inline]
-    pub unsafe fn construct_from_fn(this: *mut Self, __f: Option<unsafe fn(*mut CodeAssemblerState)>) {
+    pub unsafe fn construct_from_fn_11(this: *mut Self, __f: Option<unsafe fn(*mut CodeAssemblerState)>) {
         (*this).__policy = __policy::__create_empty_2();
         if __is_null_fn_3::<CodeAssemblerState>(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_fn);
+        (*this).__func = Some(Self::__call_func_fn_code_assembler_state);
         (*this).__policy = __policy::__create::<Option<unsafe fn(*mut CodeAssemblerState)>>();
-        if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut Option<unsafe fn(*mut CodeAssemblerState)>, __f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -18619,27 +18984,34 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerState)> 
     }
 }
 
-impl function_109 {
+impl function<*const __policy_storage, *mut TNode<IntPtrT>> {
     #[inline]
-    pub unsafe fn construct_from_check_closure(this: *mut Self, __f: *mut CodeStubAssemblerCheckClosure) {
-        __policy_func_164::construct_from_check_closure(&raw mut (*this).__f, __f);
+    pub unsafe fn construct_from_fast_clone_js_object_closure(this: *mut Self, mut __f: FastCloneJSObjectClosure) {
+        __policy_func::<unsafe fn(*const __policy_storage, *mut TNode<IntPtrT>)>::construct_from_fast_clone_js_object_closure(&raw mut (*this).__f, &raw mut __f);
     }
 }
 
-impl function_63 {
+impl function_5<*const __policy_storage, *mut CodeAssemblerLabel, *mut CodeAssemblerLabel> {
+    #[inline]
+    pub unsafe fn construct_from_check_closure(this: *mut Self, __f: *mut CodeStubAssemblerCheckClosure) {
+        __policy_func::<unsafe fn(*const __policy_storage, *mut CodeAssemblerLabel, *mut CodeAssemblerLabel)>::construct_from_check_closure(&raw mut (*this).__f, __f);
+    }
+}
+
+impl function_26 {
     /// function invocation:
     #[inline]
-    pub unsafe fn call_fn(
+    pub unsafe fn call_object(
         this: *const Self,
         __args: *mut ArrayBuiltinsAssembler,
         mut __args_2: TNode<Object>,
         mut __args_3: TNode<UintPtrT>,
-    ) -> TNode<UnionHeapNumberBigInt> {
-        __policy_func_105::call_move_3(&raw const (*this).__f, __args, &raw mut __args_2, &raw mut __args_3)
+    ) -> TNode<JSAny> {
+        __policy_func_95::call_move_2(&raw const (*this).__f, __args, &raw mut __args_2, &raw mut __args_3)
     }
 }
 
-impl function_64 {
+impl function_27 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -18647,42 +19019,51 @@ impl function_64 {
         __args_2: *mut TypedCodeAssemblerVariable<Smi>,
         __args_3: *mut CodeAssemblerLabel,
         __args_4: *mut TypedCodeAssemblerVariable<Float64T>,
-    ) -> TNodeNumber {
-        __policy_func_106::call_move_move(&raw const (*this).__f, &raw mut __args, __args_2, __args_3, __args_4)
+    ) -> TNode<Number> {
+        __policy_func_96::call_move_move_move(&raw const (*this).__f, &raw mut __args, __args_2, __args_3, __args_4)
     }
 }
 
 impl function<*const __policy_storage, u8> {
     #[inline]
-    pub unsafe fn call_elements_kind(this: *const Self, __args: ElementsKind) {
+    pub unsafe fn call(this: *const Self, __args: ElementsKind) {
         __policy_func::<unsafe fn(*const __policy_storage, u8)>::call_elements_kind(&raw const (*this).__f, __args);
     }
 }
 
 impl function_7<u8, i32> {
     #[inline]
-    pub unsafe fn call_elements_kind(this: *const Self, __args: ElementsKind, __args_2: i32, __args_3: i32) {
-        __policy_func_135::call_elements_kind(&raw const (*this).__f, __args, __args_2, __args_3);
+    pub unsafe fn call(this: *const Self, __args: ElementsKind, __args_2: i32, __args_3: i32) {
+        __policy_func::<unsafe fn(*const __policy_storage, u8, i32, i32)>::call_elements_kind_i32(
+            &raw const (*this).__f,
+            __args,
+            __args_2,
+            __args_3,
+        );
     }
 }
 
-impl function_83 {
+impl function_5<*const __policy_storage, u8, u8> {
     #[inline]
-    pub unsafe fn call_fn(this: *const Self, __args: ElementsKind, __args_2: ElementsKind) {
-        __policy_func_136::call_elements_kind(&raw const (*this).__f, __args, __args_2);
+    pub unsafe fn call(this: *const Self, __args: ElementsKind, __args_2: ElementsKind) {
+        __policy_func::<unsafe fn(*const __policy_storage, u8, u8)>::call_elements_kind_elements_kind(
+            &raw const (*this).__f,
+            __args,
+            __args_2,
+        );
     }
 }
 
-impl function_94 {
+impl function_37 {
     #[inline]
-    pub unsafe fn call_native_context(
+    pub unsafe fn call_fn(
         this: *const Self,
         mut __args: TNode<NativeContext>,
         mut __args_2: TNode<JSPromise>,
         mut __args_3: TNode<JSReceiver>,
         __args_4: *mut CodeAssemblerLabel,
     ) {
-        __policy_func_147::call_move_2(
+        __policy_func_110::call_move_move(
             &raw const (*this).__f,
             &raw mut __args,
             &raw mut __args_2,
@@ -18692,7 +19073,7 @@ impl function_94 {
     }
 }
 
-impl function_97 {
+impl function_7<*mut TNode<Object>, *mut CodeAssemblerLabel> {
     #[inline]
     pub unsafe fn call_object(
         this: *const Self,
@@ -18700,7 +19081,7 @@ impl function_97 {
         __args_2: *mut CodeAssemblerLabel,
         __args_3: *mut CodeAssemblerLabel,
     ) {
-        __policy_func_150::call_7(&raw const (*this).__f, &raw mut __args, __args_2, __args_3);
+        __policy_func_111::call_move_3(&raw const (*this).__f, &raw mut __args, __args_2, __args_3);
     }
 }
 
@@ -18725,32 +19106,44 @@ impl rt::Destroy for function<*const __policy_storage, u8> {
     }
 }
 
-impl rt::Destroy for function_88 {
+impl rt::Destroy for function<*const __policy_storage, *mut TNode<Code>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function_88) { function_88::destroy(this) }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut TNode<Code>>) {
+        function::<*const __policy_storage, *mut TNode<Code>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for function_91 {
+impl rt::Destroy for function<*const __policy_storage, *mut TNode<IntPtrT>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function_91) { function_91::destroy(this) }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut TNode<IntPtrT>>) {
+        function::<*const __policy_storage, *mut TNode<IntPtrT>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for function_100 {
+impl rt::Destroy for function<*const __policy_storage, *mut TNode<RawPtrT>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function_100) { function_100::destroy(this) }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut TNode<RawPtrT>>) {
+        function::<*const __policy_storage, *mut TNode<RawPtrT>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for function_102 {
+impl rt::Destroy for function<*const __policy_storage, *mut TNode<Smi>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function_102) { function_102::destroy(this) }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut TNode<Smi>>) {
+        function::<*const __policy_storage, *mut TNode<Smi>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for function_103 {
+impl rt::Destroy for function<*const __policy_storage, *mut TNode<UintPtrT>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function_103) { function_103::destroy(this) }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut TNode<UintPtrT>>) {
+        function::<*const __policy_storage, *mut TNode<UintPtrT>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for function_104 {
+impl rt::Destroy for function<*const __policy_storage, *mut TNode<JSAny>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function_104) { function_104::destroy(this) }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut TNode<JSAny>>) {
+        function::<*const __policy_storage, *mut TNode<JSAny>>::destroy(this)
+    }
 }

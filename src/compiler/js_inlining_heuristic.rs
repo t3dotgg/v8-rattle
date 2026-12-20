@@ -4,10 +4,11 @@
 //
 // From src/compiler/js-inlining-heuristic.cc, src/compiler/js-inlining-heuristic.h
 
-use crate::lib::ostream::{basic_ostream, print_str, shl, shl_2, shl_3, shl_4};
+use crate::lib::ostream::{ostream, print_str, shl, shl_2, shl_3, shl_4};
 use crate::lib::set::{SetJSInliningHeuristicCandidate, SetU32ZoneAllocator};
 use crate::lib::string::CharTraitsI8;
-use crate::lib::tree::{TreeConstIteratorJSInliningHeuristicCandidate, __tree_node, __tree_node_2, ne_tree_const_iterator};
+use crate::lib::tree::{__tree_const_iterator, __tree_node, __tree_node_2, ne_tree_const_iterator};
+use crate::lib::tuple::tuple_2_2;
 use crate::src::base::logging::{check, check_implies};
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
@@ -20,18 +21,19 @@ use crate::src::compiler::frame_states::FrameStateInfo;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::heap_refs::{
     ArrowOperatorHelper, BytecodeArrayRef, CodeRef, FeedbackCellRef, FeedbackVectorRef, JSFunctionRef, ObjectRef,
-    OptionalRef, SharedFunctionInfoRef, print_object_ref,
+    OptionalBytecodeArrayRef, OptionalJSFunctionRef, OptionalSharedFunctionInfoRef, SharedFunctionInfoRef,
+    print_object_ref,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_handle};
 use crate::src::compiler::js_inlining::JSInliner;
 use crate::src::compiler::js_operator::{
-    CallFrequency, CallParameters, ConstructParameters, JSCallOrConstructNode, JSConstructNodeBaseVtable,
-    JSCreateClosureNode, call_parameters_of, construct_parameters_of, print_call_frequency,
+    CallFrequency, CallParameters, ConstructParameters, JSCallOrConstructNode, JSConstructNode, JSCreateClosureNode,
+    call_parameters_of, construct_parameters_of, print_call_frequency,
 };
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::{Node, UseEdgesIterator, UsesConstIterator};
-use crate::src::compiler::node_matchers::{HeapObjectMatcherImpl, ValueMatcherHeapObject};
+use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher};
 use crate::src::compiler::node_origin_table::NodeOriginTable;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
@@ -45,6 +47,7 @@ use crate::src::handles::handles::Handle;
 use crate::src::numbers::conversions::is_smi_double;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::feedback_cell::FeedbackCell;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoInlineability};
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::wasm::wasm_code_manager::NativeModule;
@@ -73,7 +76,7 @@ pub struct JSInliningHeuristic {
 impl JSInliningHeuristic {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ZoneSetU32::destroy_2(&raw mut (*this).seen);
+        ZoneSetU32::destroy(&raw mut (*this).seen);
         ZoneSetJSInliningHeuristicCandidate::destroy(&raw mut (*this).candidates);
         JSInliner::destroy(&raw mut (*this).inliner);
         AdvancedReducer::destroy(this as *mut AdvancedReducer);
@@ -95,18 +98,18 @@ pub enum JSInliningHeuristicMode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSInliningHeuristicCandidate {
-    pub functions: [OptionalRef<JSFunctionRef>; JSInliningHeuristic::MAX_CALL_POLYMORPHISM as usize],
+    pub functions: [OptionalJSFunctionRef; JSInliningHeuristic::MAX_CALL_POLYMORPHISM as usize],
     /// In the case of polymorphic inlining, this tells if each of the
     /// functions could be inlined.
     pub can_inline_function: [bool; JSInliningHeuristic::MAX_CALL_POLYMORPHISM as usize],
     /// Strong references to bytecode to ensure it is not flushed from SFI
     /// while choosing inlining candidates.
-    pub bytecode: [OptionalRef<BytecodeArrayRef>; JSInliningHeuristic::MAX_CALL_POLYMORPHISM as usize],
+    pub bytecode: [OptionalBytecodeArrayRef; JSInliningHeuristic::MAX_CALL_POLYMORPHISM as usize],
     /// TODO(2206): For now polymorphic inlining is treated orthogonally to
     /// inlining based on SharedFunctionInfo. This should be unified and the
     /// above array should be switched to SharedFunctionInfo instead. Currently
     /// we use {num_functions == 1 && functions[0].is_null()} as an indicator.
-    pub shared_info: OptionalRef<SharedFunctionInfoRef>,
+    pub shared_info: OptionalSharedFunctionInfoRef,
     pub num_functions: i32,
     /// The call site at which to inline.
     pub node: *mut Node,
@@ -146,7 +149,7 @@ impl JSInliningHeuristic {
         wasm_native_module: *const NativeModule,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const JS_INLINING_HEURISTIC_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(JS_INLINING_HEURISTIC_VTABLE);
         JSInliner::construct(
             &raw mut (*this).inliner,
             editor,
@@ -168,9 +171,9 @@ impl JSInliningHeuristic {
         (*this).total_inlined_bytecode_size = 0;
         (*this).total_ignored_bytecode_size = 0;
         (*this).mode = mode;
-        (*this).max_inlined_bytecode_size_cumulative = (*V8_FLAGS.p()).max_inlined_bytecode_size_cumulative.to_i32();
-        (*this).max_inlined_bytecode_size_absolute = (*V8_FLAGS.p()).max_inlined_bytecode_size_absolute.to_i32();
-        (*this).max_inlined_bytecode_size_small_total = (*V8_FLAGS.p()).max_inlined_bytecode_size_small_total.to_i32();
+        (*this).max_inlined_bytecode_size_cumulative = V8_FLAGS.max_inlined_bytecode_size_cumulative.to_i32();
+        (*this).max_inlined_bytecode_size_absolute = V8_FLAGS.max_inlined_bytecode_size_absolute.to_i32();
+        (*this).max_inlined_bytecode_size_small_total = V8_FLAGS.max_inlined_bytecode_size_small_total.to_i32();
     }
 
     #[inline]
@@ -191,21 +194,21 @@ impl JSInliningHeuristicCandidate {
     pub unsafe fn new() -> Self {
         Self {
             functions: {
-                let mut v = rt::room!([OptionalRef<JSFunctionRef>; 4]);
-                rt::construct_array(&raw mut v as *mut OptionalRef<JSFunctionRef>, rt::len(&raw const v), |e_2| {
-                    *e_2 = OptionalRef::<JSFunctionRef>::new()
+                let mut v = rt::room!([OptionalJSFunctionRef; 4]);
+                rt::construct_array(&raw mut v as *mut OptionalJSFunctionRef, rt::len(&raw const v), |e_2| {
+                    *e_2 = OptionalJSFunctionRef::new()
                 });
                 v
             },
             can_inline_function: [false; JSInliningHeuristic::MAX_CALL_POLYMORPHISM as usize],
             bytecode: {
-                let mut v = rt::room!([OptionalRef<BytecodeArrayRef>; 4]);
-                rt::construct_array(&raw mut v as *mut OptionalRef<BytecodeArrayRef>, rt::len(&raw const v), |e_4| {
-                    *e_4 = OptionalRef::<BytecodeArrayRef>::new()
+                let mut v = rt::room!([OptionalBytecodeArrayRef; 4]);
+                rt::construct_array(&raw mut v as *mut OptionalBytecodeArrayRef, rt::len(&raw const v), |e_4| {
+                    *e_4 = OptionalBytecodeArrayRef::new()
                 });
                 v
             },
-            shared_info: OptionalRef::<SharedFunctionInfoRef>::new(),
+            shared_info: OptionalSharedFunctionInfoRef::new(),
             num_functions: 0,
             node: std::ptr::null_mut::<Node>(),
             frequency: CallFrequency::new(),
@@ -259,10 +262,10 @@ pub static JS_INLINING_HEURISTIC_VTABLE: rt::Const<(rt::VTable<JSInliningHeurist
         },
     },));
 
-pub unsafe fn is_small(size: i32) -> bool { size <= (*V8_FLAGS.p()).max_inlined_bytecode_size_small.to_i32() }
+pub unsafe fn is_small(size: i32) -> bool { size <= V8_FLAGS.max_inlined_bytecode_size_small.to_i32() }
 
 pub unsafe fn is_small_with_heap_number_param(size: i32) -> bool {
-    size <= (*V8_FLAGS.p()).max_inlined_bytecode_size_small_with_heapnum_in_out.to_i32()
+    size <= V8_FLAGS.max_inlined_bytecode_size_small_with_heapnum_in_out.to_i32()
 }
 
 pub unsafe fn has_number_inputs_and_outputs(opcode: IrOpcodeValue) -> bool {
@@ -328,18 +331,18 @@ pub unsafe fn has_heap_number_input_or_output(node: *mut Node) -> bool {
 pub unsafe fn can_consider_for_inlining(broker: *mut JSHeapBroker, feedback_cell: FeedbackCellRef) -> bool {
     let feedback_vector = FeedbackCellRef::feedback_vector(&raw const feedback_cell, broker);
     if !feedback_vector.has_value() {
-        if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl::<StdoutStream, 35>(
                         shl_feedback_cell_ref(
                             shl::<StdoutStream, 17>(t.live(), rt::literal(b"Cannot consider \0")),
                             feedback_cell,
                         ),
                         rt::literal(b" for inlining (no feedback vector)\0"),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -351,18 +354,18 @@ pub unsafe fn can_consider_for_inlining(broker: *mut JSHeapBroker, feedback_cell
         broker,
     );
     if !SharedFunctionInfoRef::has_bytecode_array(&raw const shared) {
-        if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl::<StdoutStream, 28>(
                         shl_shared_function_info_ref(
                             shl::<StdoutStream, 17>(t.live(), rt::literal(b"Cannot consider \0")),
                             shared,
                         ),
                         rt::literal(b" for inlining (no bytecode)\0"),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -376,18 +379,18 @@ pub unsafe fn can_consider_for_inlining(broker: *mut JSHeapBroker, feedback_cell
     // prevent flushing above.
     let feedback_vector_again = FeedbackCellRef::feedback_vector(&raw const feedback_cell, broker);
     if !feedback_vector_again.has_value() {
-        if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl::<StdoutStream, 35>(
                         shl_shared_function_info_ref(
                             shl::<StdoutStream, 17>(t.live(), rt::literal(b"Cannot consider \0")),
                             shared,
                         ),
                         rt::literal(b" for inlining (no feedback vector)\0"),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -400,18 +403,18 @@ pub unsafe fn can_consider_for_inlining(broker: *mut JSHeapBroker, feedback_cell
     ) {
         // The new feedback vector likely contains lots of uninitialized slots, so
         // it doesn't make much sense to inline this function now.
-        if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl::<StdoutStream, 40>(
                         shl_shared_function_info_ref(
                             shl::<StdoutStream, 17>(t.live(), rt::literal(b"Not considering \0")),
                             shared,
                         ),
                         rt::literal(b" for inlining (feedback vector changed)\0"),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -420,13 +423,13 @@ pub unsafe fn can_consider_for_inlining(broker: *mut JSHeapBroker, feedback_cell
     }
     let inlineability = SharedFunctionInfoRef::get_inlineability(&raw const shared, CodeKind::TURBOFAN_JS, broker);
     if !matches!(inlineability, SharedFunctionInfoInlineability::IsInlineable) {
-        if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl::<StdoutStream, 2>(
-                        shl_4::<StdoutStream, SharedFunctionInfoInlineability>(
+                        shl_3::<StdoutStream, SharedFunctionInfoInlineability>(
                             shl::<StdoutStream, 24>(
                                 shl_shared_function_info_ref(
                                     shl::<StdoutStream, 17>(t.live(), rt::literal(b"Cannot consider \0")),
@@ -437,18 +440,18 @@ pub unsafe fn can_consider_for_inlining(broker: *mut JSHeapBroker, feedback_cell
                             inlineability,
                         ),
                         rt::literal(b")\0"),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
         }
         return false;
     }
-    if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+    if V8_FLAGS.trace_turbo_inlining.to_bool() {
         {
             rt::temp!(t, StdoutStream);
             StdoutStream::construct(t.p());
-            basic_ostream::shl(
+            ostream::shl(
                 shl_feedback_vector_ref(
                     shl::<StdoutStream, 20>(
                         shl_shared_function_info_ref(
@@ -458,7 +461,7 @@ pub unsafe fn can_consider_for_inlining(broker: *mut JSHeapBroker, feedback_cell
                         rt::literal(b" for inlining with \0"),
                     ),
                     feedback_vector.deref(),
-                ) as *mut basic_ostream,
+                ) as *mut ostream,
                 Some(endl),
             );
         }
@@ -490,20 +493,19 @@ impl JSInliningHeuristic {
         let callee = Node::input_at(node, 0);
         let mut out = JSInliningHeuristicCandidate::new();
         out.node = node;
-        let m = HeapObjectMatcherImpl::new(callee);
-        if ValueMatcherHeapObject::has_resolved_value(&raw const m.base)
-            && ObjectRef::is_js_function(&HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base)
+        let m = HeapObjectMatcher::new(callee);
+        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+            &raw const m.base,
+        ) && ObjectRef::is_js_function(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
         {
-            let function =
-                ObjectRef::as_js_function(&HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base);
-            out.functions[0] = OptionalRef::<JSFunctionRef>::from_ref_js_function_ref(function);
+            let function = ObjectRef::as_js_function(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base);
+            out.functions[0] = OptionalJSFunctionRef::from_ref_js_function_ref(function);
             if can_consider_for_inlining_js_function_ref(Self::broker(this), function) {
-                out.bytecode[0] = OptionalRef::<BytecodeArrayRef>::from_ref_bytecode_array_ref(
-                    SharedFunctionInfoRef::get_bytecode_array(
+                out.bytecode[0] =
+                    OptionalBytecodeArrayRef::from_ref_bytecode_array_ref(SharedFunctionInfoRef::get_bytecode_array(
                         &JSFunctionRef::shared(&raw const function, Self::broker(this)),
                         Self::broker(this),
-                    ),
-                );
+                    ));
                 out.num_functions = 1;
                 out.has_heapnumber_params = has_heap_number_input_or_output(node);
                 return out;
@@ -516,22 +518,22 @@ impl JSInliningHeuristic {
                 return out;
             }
             for n in 0..value_input_count {
-                let m2 = HeapObjectMatcherImpl::new(Node::input_at(callee, n));
-                if !ValueMatcherHeapObject::has_resolved_value(&raw const m2.base)
-                    || !ObjectRef::is_js_function(&HeapObjectMatcherImpl::ref_(&raw const m2, Self::broker(this)).base)
+                let m2 = HeapObjectMatcher::new(Node::input_at(callee, n));
+                if !ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+                    &raw const m2.base,
+                ) || !ObjectRef::is_js_function(&HeapObjectMatcher::ref_(&raw const m2, Self::broker(this)).base)
                 {
                     out.num_functions = 0;
                     return out;
                 }
-                *(&raw mut out.functions as *mut OptionalRef<JSFunctionRef>).offset(n as isize) =
-                    OptionalRef::<JSFunctionRef>::from_ref_js_function_ref(ObjectRef::as_js_function(
-                        &HeapObjectMatcherImpl::ref_(&raw const m2, Self::broker(this)).base,
+                *(&raw mut out.functions as *mut OptionalJSFunctionRef).offset(n as isize) =
+                    OptionalJSFunctionRef::from_ref_js_function_ref(ObjectRef::as_js_function(
+                        &HeapObjectMatcher::ref_(&raw const m2, Self::broker(this)).base,
                     ));
-                let function =
-                    (*(&raw mut out.functions as *mut OptionalRef<JSFunctionRef>).offset(n as isize)).value();
+                let function = (*(&raw mut out.functions as *mut OptionalJSFunctionRef).offset(n as isize)).value();
                 if can_consider_for_inlining_js_function_ref(Self::broker(this), function) {
-                    *(&raw mut out.bytecode as *mut OptionalRef<BytecodeArrayRef>).offset(n as isize) =
-                        OptionalRef::<BytecodeArrayRef>::from_ref_bytecode_array_ref(
+                    *(&raw mut out.bytecode as *mut OptionalBytecodeArrayRef).offset(n as isize) =
+                        OptionalBytecodeArrayRef::from_ref_bytecode_array_ref(
                             SharedFunctionInfoRef::get_bytecode_array(
                                 &JSFunctionRef::shared(&raw const function, Self::broker(this)),
                                 Self::broker(this),
@@ -548,15 +550,14 @@ impl JSInliningHeuristic {
                 feedback_cell_of(m.base.base.op()),
             );
             if can_consider_for_inlining(Self::broker(this), feedback_cell) {
-                out.shared_info = OptionalRef::<SharedFunctionInfoRef>::from_ref_shared_function_info_ref(
+                out.shared_info = OptionalSharedFunctionInfoRef::from_ref_shared_function_info_ref(
                     FeedbackCellRef::shared_function_info(&raw const feedback_cell, Self::broker(this)).value(),
                 );
-                out.bytecode[0] = OptionalRef::<BytecodeArrayRef>::from_ref_bytecode_array_ref(
-                    SharedFunctionInfoRef::get_bytecode_array(
+                out.bytecode[0] =
+                    OptionalBytecodeArrayRef::from_ref_bytecode_array_ref(SharedFunctionInfoRef::get_bytecode_array(
                         ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(&mut out.shared_info.arrow()),
                         Self::broker(this),
-                    ),
-                );
+                    ));
             }
             out.num_functions = 1;
             return out;
@@ -565,15 +566,14 @@ impl JSInliningHeuristic {
             let n = JSCreateClosureNode::new(callee);
             let feedback_cell = JSCreateClosureNode::get_feedback_cell_ref_checked(&raw const n, Self::broker(this));
             if can_consider_for_inlining(Self::broker(this), feedback_cell) {
-                out.shared_info = OptionalRef::<SharedFunctionInfoRef>::from_ref_shared_function_info_ref(
+                out.shared_info = OptionalSharedFunctionInfoRef::from_ref_shared_function_info_ref(
                     FeedbackCellRef::shared_function_info(&raw const feedback_cell, Self::broker(this)).value(),
                 );
-                out.bytecode[0] = OptionalRef::<BytecodeArrayRef>::from_ref_bytecode_array_ref(
-                    SharedFunctionInfoRef::get_bytecode_array(
+                out.bytecode[0] =
+                    OptionalBytecodeArrayRef::from_ref_bytecode_array_ref(SharedFunctionInfoRef::get_bytecode_array(
                         ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(&mut out.shared_info.arrow()),
                         Self::broker(this),
-                    ),
-                );
+                    ));
                 check!(
                     ObjectRef::equals(
                         ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(&mut out.shared_info.arrow())
@@ -604,8 +604,8 @@ impl JSInliningHeuristic {
         }
         // Check if we already saw that {node} before, and if so, just skip it.
         if ne_tree_const_iterator::<u32, __tree_node_2<u32>>(
-            SetU32ZoneAllocator::find::<__tree_node_2<u32>, (), ()>(&raw mut (*this).seen.base, &Node::id(node)),
-            SetU32ZoneAllocator::end_2(&raw mut (*this).seen.base),
+            SetU32ZoneAllocator::find_mut_u32(&raw mut (*this).seen.base, &Node::id(node)),
+            SetU32ZoneAllocator::end_mut_2(&raw mut (*this).seen.base),
         ) {
             return Reducer::no_change();
         }
@@ -623,32 +623,26 @@ impl JSInliningHeuristic {
         let mut i: i32 = 0;
         while i < candidate.num_functions {
             'next: {
-                if !(*(&raw mut candidate.bytecode as *mut OptionalRef<BytecodeArrayRef>).offset(i as isize))
-                    .has_value()
-                {
+                if !(*(&raw mut candidate.bytecode as *mut OptionalBytecodeArrayRef).offset(i as isize)).has_value() {
                     *(&raw mut candidate.can_inline_function as *mut bool).offset(i as isize) = false;
                     break 'next;
                 }
                 let shared: SharedFunctionInfoRef =
-                    if (*(&raw mut candidate.functions as *mut OptionalRef<JSFunctionRef>).offset(i as isize))
-                        .has_value()
-                    {
+                    if (*(&raw mut candidate.functions as *mut OptionalJSFunctionRef).offset(i as isize)).has_value() {
                         JSFunctionRef::shared(
-                            &(*(&raw mut candidate.functions as *mut OptionalRef<JSFunctionRef>).offset(i as isize))
-                                .value(),
+                            &(*(&raw mut candidate.functions as *mut OptionalJSFunctionRef).offset(i as isize)).value(),
                             Self::broker(this),
                         )
                     } else {
                         candidate.shared_info.value()
                     };
                 *(&raw mut candidate.can_inline_function as *mut bool).offset(i as isize) =
-                    (*(&raw mut candidate.bytecode as *mut OptionalRef<BytecodeArrayRef>).offset(i as isize))
-                        .has_value();
+                    (*(&raw mut candidate.bytecode as *mut OptionalBytecodeArrayRef).offset(i as isize)).has_value();
                 // Because of concurrent optimization, optimization of the inlining
                 // candidate could have been disabled meanwhile.
                 // JSInliner will check this again and not actually inline the function in
                 // this case.
-                check_implies!(*(&raw mut candidate.can_inline_function as *mut bool).offset(i as isize), SharedFunctionInfoRef::is_inlineable(&raw const shared, CodeKind::TURBOFAN_JS, Self::broker(this)) || eq::<SharedFunctionInfoInlineability>(SharedFunctionInfoRef::get_inlineability(&raw const shared, CodeKind::TURBOFAN_JS, Self::broker(this)), any_of::<SharedFunctionInfoInlineability>::new(&SharedFunctionInfoInlineability::HasOptimizationDisabled, &SharedFunctionInfoInlineability::MayContainBreakPoints)), c"candidate.can_inline_function[i] implies shared.IsInlineable(CodeKind::TURBOFAN_JS, broker()) || shared.GetInlineability(CodeKind::TURBOFAN_JS, broker()) == turboshaft::any_of(SharedFunctionInfo::kHasOptimizationDisabled, SharedFunctionInfo::kMayContainBreakPoints)");
+                check_implies!(*(&raw mut candidate.can_inline_function as *mut bool).offset(i as isize), SharedFunctionInfoRef::is_inlineable(&raw const shared, CodeKind::TURBOFAN_JS, Self::broker(this)) || eq::<SharedFunctionInfoInlineability>(SharedFunctionInfoRef::get_inlineability(&raw const shared, CodeKind::TURBOFAN_JS, Self::broker(this)), any_of::<tuple_2_2<*const SharedFunctionInfoInlineability, *const SharedFunctionInfoInlineability>>::new(&SharedFunctionInfoInlineability::HasOptimizationDisabled, &SharedFunctionInfoInlineability::MayContainBreakPoints)), c"candidate.can_inline_function[i] implies shared.IsInlineable(CodeKind::TURBOFAN_JS, broker()) || shared.GetInlineability(CodeKind::TURBOFAN_JS, broker()) == turboshaft::any_of(SharedFunctionInfo::kHasOptimizationDisabled, SharedFunctionInfo::kMayContainBreakPoints)");
                 // Do not allow direct recursion i.e. f() -> f(). We still allow indirect
                 // recursion like f() -> g() -> f(). The indirect recursion is helpful in
                 // cases where f() is a small dispatch function that calls the appropriate
@@ -662,15 +656,15 @@ impl JSInliningHeuristic {
                     let a = SharedFunctionInfoRef::object(&raw const shared);
                     frame_shared_info.equals(a)
                 } {
-                    if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+                    if V8_FLAGS.trace_turbo_inlining.to_bool() {
                         {
                             rt::temp!(t, StdoutStream);
                             StdoutStream::construct(t.p());
-                            basic_ostream::shl(
+                            ostream::shl(
                                 shl::<StdoutStream, 32>(
-                                    shl_2::<StdoutStream, *const i8, CharTraitsI8>(
+                                    shl_4::<StdoutStream, *const i8, CharTraitsI8>(
                                         shl::<StdoutStream, 2>(
-                                            shl_3::<StdoutStream, u32>(
+                                            shl_2::<StdoutStream, u32>(
                                                 shl::<StdoutStream, 28>(
                                                     t.live(),
                                                     rt::literal(b"Not considering call site #\0"),
@@ -682,7 +676,7 @@ impl JSInliningHeuristic {
                                         Operator::mnemonic(Node::op(node)),
                                     ),
                                     rt::literal(b", because of recursive inlining\0"),
-                                ) as *mut basic_ostream,
+                                ) as *mut ostream,
                                 Some(endl),
                             );
                         }
@@ -691,16 +685,14 @@ impl JSInliningHeuristic {
                 }
                 if *(&raw mut candidate.can_inline_function as *mut bool).offset(i as isize) {
                     can_inline_candidate = true;
-                    let bytecode = (*(&raw mut candidate.bytecode as *mut OptionalRef<BytecodeArrayRef>)
-                        .offset(i as isize))
-                    .value();
+                    let bytecode =
+                        (*(&raw mut candidate.bytecode as *mut OptionalBytecodeArrayRef).offset(i as isize)).value();
                     let v = BytecodeArrayRef::length(&raw const bytecode);
                     candidate.total_size = candidate.total_size.wrapping_add(v);
                     let v_2 = BytecodeArrayRef::length(&raw const bytecode);
                     candidate.own_size = candidate.own_size.wrapping_add(v_2);
                     let mut inlined_bytecode_size: u32 = 0;
-                    let function =
-                        *(&raw mut candidate.functions as *mut OptionalRef<JSFunctionRef>).offset(i as isize);
+                    let function = *(&raw mut candidate.functions as *mut OptionalJSFunctionRef).offset(i as isize);
                     if function.to_bool() {
                         let code = JSFunctionRef::code(
                             ArrowOperatorHelper::<JSFunctionRef>::arrow(&mut function.arrow()),
@@ -743,7 +735,7 @@ impl JSInliningHeuristic {
         // threshold, i.e. a call site that is only hit once every N
         // invocations of the caller.
         if candidate.frequency.is_known()
-            && (candidate.frequency.value() as f64) < (*V8_FLAGS.p()).min_inlining_frequency.to_f64()
+            && (candidate.frequency.value() as f64) < V8_FLAGS.min_inlining_frequency.to_f64()
         {
             return Reducer::no_change();
         }
@@ -753,21 +745,18 @@ impl JSInliningHeuristic {
         // candidate when first seen, but later reductions may turn it into a valid
         // candidate. In that case, the node should be revisited by
         // JSInliningHeuristic.
-        SetU32ZoneAllocator::insert_move_move_2::<__tree_node_2<u32>, (), (), ()>(
-            &raw mut (*this).seen.base,
-            &mut Node::id(node),
-        );
+        SetU32ZoneAllocator::insert_2(&raw mut (*this).seen.base, &mut Node::id(node));
         // Forcibly inline small functions here. In the case of polymorphic inlining
         // candidate_is_small is set only when all functions are small.
         if candidate_is_small && (*this).total_ignored_bytecode_size < (*this).max_inlined_bytecode_size_small_total {
-            if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+            if V8_FLAGS.trace_turbo_inlining.to_bool() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
-                    basic_ostream::shl(
-                        shl_2::<StdoutStream, *const i8, CharTraitsI8>(
+                    ostream::shl(
+                        shl_4::<StdoutStream, *const i8, CharTraitsI8>(
                             shl::<StdoutStream, 2>(
-                                shl_3::<StdoutStream, u32>(
+                                shl_2::<StdoutStream, u32>(
                                     shl::<StdoutStream, 42>(
                                         t.live(),
                                         rt::literal(b"Inlining small function(s) at call site #\0"),
@@ -777,7 +766,7 @@ impl JSInliningHeuristic {
                                 rt::literal(b":\0"),
                             ),
                             Operator::mnemonic(Node::op(node)),
-                        ) as *mut basic_ostream,
+                        ) as *mut ostream,
                         Some(endl),
                     );
                 }
@@ -788,7 +777,7 @@ impl JSInliningHeuristic {
             return Reducer::no_change();
         }
         // In the general case we remember the candidate for later.
-        SetJSInliningHeuristicCandidate::insert_6(&raw mut (*this).candidates.base, &raw const candidate);
+        SetJSInliningHeuristicCandidate::insert_copy(&raw mut (*this).candidates.base, &raw const candidate);
         Reducer::no_change()
     }
 
@@ -799,7 +788,7 @@ impl JSInliningHeuristic {
             // Nothing to do without candidates.
             return;
         }
-        if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_bool() {
             Self::print_candidates(this);
         }
         // We inline at most one candidate in every iteration of the fixpoint.
@@ -807,9 +796,11 @@ impl JSInliningHeuristic {
         // on things that aren't called very often.
         // TODO(bmeurer): Use std::priority_queue instead of std::set here.
         while !SetJSInliningHeuristicCandidate::empty(&raw const (*this).candidates.base) {
-            let i = SetJSInliningHeuristicCandidate::begin(&raw mut (*this).candidates.base);
-            let candidate =
-                *TreeConstIteratorJSInliningHeuristicCandidate::deref::<JSInliningHeuristicCandidate>(&raw const i);
+            let i = SetJSInliningHeuristicCandidate::begin_mut(&raw mut (*this).candidates.base);
+            let candidate = *__tree_const_iterator::<
+                JSInliningHeuristicCandidate,
+                *mut __tree_node<JSInliningHeuristicCandidate, JSInliningHeuristicCandidate>,
+            >::deref::<JSInliningHeuristicCandidate>(&raw const i);
             SetJSInliningHeuristicCandidate::erase::<
                 __tree_node<JSInliningHeuristicCandidate, JSInliningHeuristicCandidate>,
                 (),
@@ -835,8 +826,7 @@ impl JSInliningHeuristic {
             }
             // Make sure we have some extra budget left, so that any small functions
             // exposed by this function would be given a chance to inline.
-            let size_of_candidate =
-                candidate.total_size as f64 * (*V8_FLAGS.p()).reserve_inline_budget_scale_factor.to_f64();
+            let size_of_candidate = candidate.total_size as f64 * V8_FLAGS.reserve_inline_budget_scale_factor.to_f64();
             let total_size = (*this).total_inlined_bytecode_size.wrapping_add(rt::f64_to_i32(size_of_candidate));
             if total_size > (*this).max_inlined_bytecode_size_cumulative {
                 OptimizedCompilationInfo::set_could_not_inline_all_candidates((*this).info);
@@ -1320,7 +1310,7 @@ impl JSInliningHeuristic {
             // instead of the target JSFunction reference directly.
             let target = JSGraph::constant_no_hole_object_ref(
                 Self::jsgraph(this),
-                (*(&raw const (*candidate).functions as *const OptionalRef<JSFunctionRef>).offset(i as isize))
+                (*(&raw const (*candidate).functions as *const OptionalJSFunctionRef).offset(i as isize))
                     .value()
                     .base
                     .base
@@ -1362,10 +1352,10 @@ impl JSInliningHeuristic {
             // properly inline the JSCreate operations.
             if matches!(Node::opcode(node), IrOpcodeValue::JSConstruct) {
                 // TODO(jgruber, v8:10675): This branch seems unreachable.
-                if *inputs.offset(JSConstructNodeBaseVtable::<1004>::target_index() as isize)
-                    == *inputs.offset(JSConstructNodeBaseVtable::<1004>::new_target_index() as isize)
+                if *inputs.offset(JSConstructNode::target_index() as isize)
+                    == *inputs.offset(JSConstructNode::new_target_index() as isize)
                 {
-                    *inputs.offset(JSConstructNodeBaseVtable::<1004>::new_target_index() as isize) = target;
+                    *inputs.offset(JSConstructNode::new_target_index() as isize) = target;
                 }
             }
             *inputs.offset(JSCallOrConstructNode::target_index() as isize) = target;
@@ -1416,8 +1406,8 @@ impl JSInliningHeuristic {
         }
         for i in 0..(*candidate).num_functions {
             if !heap_refs::eq::<JSFunctionRef>(
-                *(&raw mut current_candidate.functions as *mut OptionalRef<JSFunctionRef>).offset(i as isize),
-                *(&raw const (*candidate).functions as *const OptionalRef<JSFunctionRef>).offset(i as isize),
+                *(&raw mut current_candidate.functions as *mut OptionalJSFunctionRef).offset(i as isize),
+                *(&raw const (*candidate).functions as *const OptionalJSFunctionRef).offset(i as isize),
             ) {
                 // A phi input changed.
                 return Reducer::no_change();
@@ -1527,14 +1517,14 @@ impl JSInliningHeuristic {
                 if reduction.changed() {
                     if small_function {
                         let v = BytecodeArrayRef::length(
-                            &(*(&raw const (*candidate).bytecode as *const OptionalRef<BytecodeArrayRef>)
+                            &(*(&raw const (*candidate).bytecode as *const OptionalBytecodeArrayRef)
                                 .offset(i as isize))
                             .value(),
                         );
                         (*this).total_ignored_bytecode_size = (*this).total_ignored_bytecode_size.wrapping_add(v);
                     } else {
                         let v = BytecodeArrayRef::length(ArrowOperatorHelper::<BytecodeArrayRef>::arrow(
-                            &mut (*(&raw const (*candidate).bytecode as *const OptionalRef<BytecodeArrayRef>)
+                            &mut (*(&raw const (*candidate).bytecode as *const OptionalBytecodeArrayRef)
                                 .offset(i as isize))
                             .arrow(),
                         ));
@@ -1593,14 +1583,14 @@ impl JSInliningHeuristic {
     /// Dumps candidates to console.
     pub unsafe fn print_candidates(this: *mut Self) {
         rt::object!(os = StdoutStream::construct());
-        basic_ostream::shl(
+        ostream::shl(
             print_str(
-                basic_ostream::shl_usize(
+                ostream::shl_usize(
                     print_str(
-                        basic_ostream::shl_i32(
+                        ostream::shl_i32(
                             print_str(
-                                basic_ostream::shl_i32(
-                                    print_str(os as *mut basic_ostream, c"Budget used: ".as_ptr()),
+                                ostream::shl_i32(
+                                    print_str(os as *mut ostream, c"Budget used: ".as_ptr()),
                                     (*this).total_inlined_bytecode_size,
                                 ),
                                 c"/".as_ptr(),
@@ -1615,31 +1605,30 @@ impl JSInliningHeuristic {
             ),
             Some(endl),
         );
-        let mut begin = SetJSInliningHeuristicCandidate::begin(&raw mut (*this).candidates.base);
-        let end = SetJSInliningHeuristicCandidate::end(&raw mut (*this).candidates.base);
+        let mut begin = SetJSInliningHeuristicCandidate::begin_mut(&raw mut (*this).candidates.base);
+        let end = SetJSInliningHeuristicCandidate::end_mut(&raw mut (*this).candidates.base);
         while ne_tree_const_iterator::<
             JSInliningHeuristicCandidate,
             __tree_node<JSInliningHeuristicCandidate, JSInliningHeuristicCandidate>,
         >(begin, end)
         {
-            let candidate =
-                TreeConstIteratorJSInliningHeuristicCandidate::deref::<JSInliningHeuristicCandidate>(&raw const begin);
-            basic_ostream::shl(
+            let candidate = __tree_const_iterator::<
+                JSInliningHeuristicCandidate,
+                *mut __tree_node<JSInliningHeuristicCandidate, JSInliningHeuristicCandidate>,
+            >::deref::<JSInliningHeuristicCandidate>(&raw const begin);
+            ostream::shl(
                 print_str(
-                    basic_ostream::shl_i32(
+                    ostream::shl_i32(
                         print_str(
                             print_str(
-                                basic_ostream::shl_bool(
+                                ostream::shl_bool(
                                     print_str(
                                         print_call_frequency(
                                             print_str(
-                                                basic_ostream::shl_u32(
+                                                ostream::shl_u32(
                                                     print_str(
                                                         print_str(
-                                                            print_str(
-                                                                os as *mut basic_ostream,
-                                                                c"- candidate: ".as_ptr(),
-                                                            ),
+                                                            print_str(os as *mut ostream, c"- candidate: ".as_ptr()),
                                                             Operator::mnemonic(Node::op((*candidate).node)),
                                                         ),
                                                         c" node #".as_ptr(),
@@ -1667,12 +1656,12 @@ impl JSInliningHeuristic {
             let mut i: i32 = 0;
             while i < (*candidate).num_functions {
                 let shared: SharedFunctionInfoRef =
-                    if (*(&raw const (*candidate).functions as *const OptionalRef<JSFunctionRef>).offset(i as isize))
+                    if (*(&raw const (*candidate).functions as *const OptionalJSFunctionRef).offset(i as isize))
                         .has_value()
                     {
                         JSFunctionRef::shared(
                             ArrowOperatorHelper::<JSFunctionRef>::arrow(
-                                &mut (*(&raw const (*candidate).functions as *const OptionalRef<JSFunctionRef>)
+                                &mut (*(&raw const (*candidate).functions as *const OptionalJSFunctionRef)
                                     .offset(i as isize))
                                 .arrow(),
                             ),
@@ -1681,20 +1670,20 @@ impl JSInliningHeuristic {
                     } else {
                         (*candidate).shared_info.value()
                     };
-                print_object_ref(print_str(os as *mut basic_ostream, c"  - target: ".as_ptr()), shared.base.base);
-                if (*(&raw const (*candidate).bytecode as *const OptionalRef<BytecodeArrayRef>).offset(i as isize))
+                print_object_ref(print_str(os as *mut ostream, c"  - target: ".as_ptr()), shared.base.base);
+                if (*(&raw const (*candidate).bytecode as *const OptionalBytecodeArrayRef).offset(i as isize))
                     .has_value()
                 {
-                    basic_ostream::shl_i32(
-                        print_str(os as *mut basic_ostream, c", bytecode size: ".as_ptr()),
+                    ostream::shl_i32(
+                        print_str(os as *mut ostream, c", bytecode size: ".as_ptr()),
                         BytecodeArrayRef::length(ArrowOperatorHelper::<BytecodeArrayRef>::arrow(
-                            &mut (*(&raw const (*candidate).bytecode as *const OptionalRef<BytecodeArrayRef>)
+                            &mut (*(&raw const (*candidate).bytecode as *const OptionalBytecodeArrayRef)
                                 .offset(i as isize))
                             .arrow(),
                         )),
                     );
                     let function =
-                        *(&raw const (*candidate).functions as *const OptionalRef<JSFunctionRef>).offset(i as isize);
+                        *(&raw const (*candidate).functions as *const OptionalJSFunctionRef).offset(i as isize);
                     if function.to_bool() {
                         let code = JSFunctionRef::code(
                             ArrowOperatorHelper::<JSFunctionRef>::arrow(&mut function.arrow()),
@@ -1706,9 +1695,9 @@ impl JSInliningHeuristic {
                                     &mut code.arrow(),
                                 ));
                             if inlined_bytecode_size > 0 {
-                                basic_ostream::shl_u32(
+                                ostream::shl_u32(
                                     print_str(
-                                        os as *mut basic_ostream,
+                                        os as *mut ostream,
                                         c", existing opt code's inlined bytecode size: ".as_ptr(),
                                     ),
                                     inlined_bytecode_size,
@@ -1717,12 +1706,15 @@ impl JSInliningHeuristic {
                         }
                     }
                 } else {
-                    print_str(os as *mut basic_ostream, c", no bytecode".as_ptr());
+                    print_str(os as *mut ostream, c", no bytecode".as_ptr());
                 }
-                basic_ostream::shl(os as *mut basic_ostream, Some(endl));
+                ostream::shl(os as *mut ostream, Some(endl));
                 i += 1;
             }
-            TreeConstIteratorJSInliningHeuristicCandidate::inc(&raw mut begin);
+            __tree_const_iterator::<
+                JSInliningHeuristicCandidate,
+                *mut __tree_node<JSInliningHeuristicCandidate, JSInliningHeuristicCandidate>,
+            >::inc(&raw mut begin);
         }
     }
 

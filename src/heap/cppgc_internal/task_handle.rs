@@ -15,11 +15,13 @@ pub struct SingleThreadedHandle {
 
 impl SingleThreadedHandle {
     #[inline]
-    pub unsafe fn new_copy(p1: Self) -> Self { Self { is_cancelled: <shared_ptr<bool>>::new_copy(p1.is_cancelled) } }
+    pub unsafe fn new_copy(other: Self) -> Self {
+        Self { is_cancelled: <shared_ptr<bool>>::new_copy(other.is_cancelled) }
+    }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        <shared_ptr<bool>>::assign_move(&raw mut (*this).is_cancelled, &raw mut (*p1).is_cancelled);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        <shared_ptr<bool>>::assign_move(&raw mut (*this).is_cancelled, &raw mut (*other).is_cancelled);
         this
     }
 

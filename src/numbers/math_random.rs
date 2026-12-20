@@ -20,7 +20,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::pod_array::{PodArray, PodArrayBase};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUndefinedUnionFixedDoubleArray};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::union::Union;
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -70,12 +70,12 @@ impl MathRandom {
             }
             Context::set_math_random_cache(
                 native_context.arrow().arrow().arrow(),
-                TaggedUndefinedUnionFixedDoubleArray::from_tagged::<FixedDoubleArray>(cache.deref()),
+                <TaggedUnion<Union<Undefined, FixedDoubleArray>>>::from_tagged::<FixedDoubleArray>(cache.deref()),
             );
         } else {
             Context::set_math_random_cache(
                 native_context.arrow().arrow().arrow(),
-                TaggedUndefinedUnionFixedDoubleArray::from_tagged_read_only::<Undefined>(
+                <TaggedUnion<Union<Undefined, FixedDoubleArray>>>::from_tagged_read_only::<Undefined>(
                     ReadOnlyRoots::from_isolate(isolate).undefined_value(),
                 ),
             );
@@ -113,8 +113,8 @@ impl MathRandom {
         // sequence.
         if state.s0 == 0 && state.s1 == 0 {
             let mut seed: usize = 0;
-            if (*V8_FLAGS.p()).random_seed.to_i32() != 0 {
-                seed = (*V8_FLAGS.p()).random_seed.to_i32() as usize;
+            if V8_FLAGS.random_seed.to_i32() != 0 {
+                seed = V8_FLAGS.random_seed.to_i32() as usize;
             } else {
                 RandomNumberGenerator::next_bytes(
                     Isolate::random_number_generator(isolate),
@@ -135,7 +135,7 @@ impl MathRandom {
             return Smi::zero().base.ptr();
         }
         let cache = cast::<
-            TaggedUndefinedUnionFixedDoubleArray,
+            TaggedUnion<Union<Undefined, FixedDoubleArray>>,
             Tagged<FixedDoubleArray>,
             FixedDoubleArray,
             Union<Undefined, FixedDoubleArray>,

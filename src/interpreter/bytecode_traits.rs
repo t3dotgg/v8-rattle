@@ -5,7 +5,9 @@
 // From src/interpreter/bytecode-traits.h
 
 use crate::lib::array::array;
-use crate::src::interpreter::bytecode_operands::{ImplicitRegisterUse, OperandSize, OperandType, OperandTypeInfo};
+use crate::src::interpreter::bytecode_operands::{
+    ImplicitRegisterUse, OperandSize, OperandType, OperandTypeInfo, implicit_register_use, operand_scale,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -300,40 +302,40 @@ pub struct OperandScaler<const OPERAND_TYPE: u8, const OPERAND_SCALE: u8> {
 }
 
 pub const OPERAND_SCALER_SIZE_DOUBLE: i32 = OperandTypeInfoTraitsFixedUnsignedByte::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsFixedUnsignedByte::IS_SCALABLE { 2 } else { 1 };
+    * if OperandTypeInfoTraitsFixedUnsignedByte::IS_SCALABLE { operand_scale::DOUBLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_QUADRUPLE: i32 = OperandTypeInfoTraitsFixedUnsignedByte::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsFixedUnsignedByte::IS_SCALABLE { 4 } else { 1 };
+    * if OperandTypeInfoTraitsFixedUnsignedByte::IS_SCALABLE { operand_scale::QUADRUPLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_SINGLE: i32 = OperandTypeInfoTraitsFixedUnsignedByte::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsFixedUnsignedByte::IS_SCALABLE { 1 } else { 1 };
+    * if OperandTypeInfoTraitsFixedUnsignedByte::IS_SCALABLE { operand_scale::SINGLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_DOUBLE_2: i32 = OperandTypeInfoTraitsScalableUnsignedByte::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsScalableUnsignedByte::IS_SCALABLE { 2 } else { 1 };
+    * if OperandTypeInfoTraitsScalableUnsignedByte::IS_SCALABLE { operand_scale::DOUBLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_QUADRUPLE_2: i32 = OperandTypeInfoTraitsScalableUnsignedByte::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsScalableUnsignedByte::IS_SCALABLE { 4 } else { 1 };
+    * if OperandTypeInfoTraitsScalableUnsignedByte::IS_SCALABLE { operand_scale::QUADRUPLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_SINGLE_2: i32 = OperandTypeInfoTraitsScalableUnsignedByte::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsScalableUnsignedByte::IS_SCALABLE { 1 } else { 1 };
+    * if OperandTypeInfoTraitsScalableUnsignedByte::IS_SCALABLE { operand_scale::SINGLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_DOUBLE_3: i32 = OperandTypeInfoTraitsFixedUnsignedShort::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsFixedUnsignedShort::IS_SCALABLE { 2 } else { 1 };
+    * if OperandTypeInfoTraitsFixedUnsignedShort::IS_SCALABLE { operand_scale::DOUBLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_QUADRUPLE_3: i32 = OperandTypeInfoTraitsFixedUnsignedShort::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsFixedUnsignedShort::IS_SCALABLE { 4 } else { 1 };
+    * if OperandTypeInfoTraitsFixedUnsignedShort::IS_SCALABLE { operand_scale::QUADRUPLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_SINGLE_3: i32 = OperandTypeInfoTraitsFixedUnsignedShort::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsFixedUnsignedShort::IS_SCALABLE { 1 } else { 1 };
+    * if OperandTypeInfoTraitsFixedUnsignedShort::IS_SCALABLE { operand_scale::SINGLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_DOUBLE_4: i32 = OperandTypeInfoTraitsScalableSignedByte::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsScalableSignedByte::IS_SCALABLE { 2 } else { 1 };
+    * if OperandTypeInfoTraitsScalableSignedByte::IS_SCALABLE { operand_scale::DOUBLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_QUADRUPLE_4: i32 = OperandTypeInfoTraitsScalableSignedByte::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsScalableSignedByte::IS_SCALABLE { 4 } else { 1 };
+    * if OperandTypeInfoTraitsScalableSignedByte::IS_SCALABLE { operand_scale::QUADRUPLE as i32 } else { 1 };
 
 pub const OPERAND_SCALER_SIZE_SINGLE_4: i32 = OperandTypeInfoTraitsScalableSignedByte::UNSCALED_SIZE as i32
-    * if OperandTypeInfoTraitsScalableSignedByte::IS_SCALABLE { 1 } else { 1 };
+    * if OperandTypeInfoTraitsScalableSignedByte::IS_SCALABLE { operand_scale::SINGLE as i32 } else { 1 };
 
 pub const OPERAND_SIZE: OperandSize = OperandSize::Byte;
 
@@ -345,7 +347,7 @@ pub const OPERAND_SIZE_NONE: OperandSize = OperandSize::None;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeTraits_3<
+pub struct BytecodeTraits<
     const IMPLICIT_REGISTER_USE: u8,
     const OPERANDS0: u8,
     const OPERANDS1: u8,
@@ -355,8 +357,8 @@ pub struct BytecodeTraits_3<
     pub _empty: u8,
 }
 
-pub type BytecodeTraitsRegListClobberAccumulator = BytecodeTraits_3<
-    4,
+pub type BytecodeTraitsClobberAccumulator = BytecodeTraits<
+    { implicit_register_use::CLOBBER_ACCUMULATOR },
     { OperandType::RuntimeId as u8 },
     { OperandType::RegList as u8 },
     { OperandType::RegCount as u8 },
@@ -365,7 +367,7 @@ pub type BytecodeTraitsRegListClobberAccumulator = BytecodeTraits_3<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeTraits<
+pub struct BytecodeTraits3<
     const IMPLICIT_REGISTER_USE: u8,
     const OPERANDS0: u8,
     const OPERANDS1: u8,
@@ -374,76 +376,32 @@ pub struct BytecodeTraits<
     pub _empty: u8,
 }
 
-pub type BytecodeTraitsImm =
-    BytecodeTraits<4, { OperandType::UImm as u8 }, { OperandType::Imm as u8 }, { OperandType::FeedbackSlot as u8 }>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeTraits_4<const IMPLICIT_REGISTER_USE: u8, const OPERANDS0: u8> {
+pub struct BytecodeTraits1<const IMPLICIT_REGISTER_USE: u8, const OPERANDS0: u8> {
     pub _empty: u8,
 }
 
-pub type BytecodeTraitsRegRegConstantPoolIndex =
-    BytecodeTraits<0, { OperandType::ConstantPoolIndex as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>;
-
-pub type BytecodeTraitsConstantPoolIndexNone = BytecodeTraits<
-    0,
-    { OperandType::Reg as u8 },
-    { OperandType::ConstantPoolIndex as u8 },
-    { OperandType::UImm as u8 },
->;
-
-pub type BytecodeTraitsRegRegOutPair =
-    BytecodeTraits<0, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::RegOutPair as u8 }>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeTraits_2<const IMPLICIT_REGISTER_USE: u8, const OPERANDS0: u8, const OPERANDS1: u8> {
+pub struct BytecodeTraits2<const IMPLICIT_REGISTER_USE: u8, const OPERANDS0: u8, const OPERANDS1: u8> {
     pub _empty: u8,
 }
 
-pub type BytecodeTraitsRegOut = BytecodeTraits_2<0, { OperandType::Reg as u8 }, { OperandType::RegOut as u8 }>;
-
-pub type BytecodeTraitsRegRegUImm =
-    BytecodeTraits<0, { OperandType::UImm as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>;
-
-pub type BytecodeTraitsUImmReadAccumulatorConstantPoolIndex = BytecodeTraits<
-    1,
-    { OperandType::ConstantPoolIndex as u8 },
-    { OperandType::UImm as u8 },
-    { OperandType::Imm as u8 },
->;
-
-pub type BytecodeTraitsUImmReadAccumulatorImm =
-    BytecodeTraits_2<1, { OperandType::Imm as u8 }, { OperandType::UImm as u8 }>;
-
-pub type BytecodeTraitsContextSlotReadAccumulator =
-    BytecodeTraits<1, { OperandType::Reg as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>;
-
-pub type BytecodeTraitsRegFlag8ReadAccumulator = BytecodeTraits_3<
-    1,
+pub type BytecodeTraitsReadAccumulatorReg = BytecodeTraits<
+    { implicit_register_use::READ_ACCUMULATOR },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
     { OperandType::Flag8 as u8 },
     { OperandType::FeedbackSlot as u8 },
 >;
 
-pub type BytecodeTraitsRegListReadAccumulator = BytecodeTraits_3<
-    1,
+pub type BytecodeTraitsReadAccumulatorRegList = BytecodeTraits<
+    { implicit_register_use::READ_ACCUMULATOR },
     { OperandType::Reg as u8 },
     { OperandType::RegList as u8 },
     { OperandType::RegCount as u8 },
     { OperandType::UImm as u8 },
->;
-
-pub type BytecodeTraitsFeedbackSlotReadAndClobberAccumulator =
-    BytecodeTraits_2<5, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }>;
-
-pub type BytecodeTraitsConstantPoolIndexReadAndClobberAccumulator = BytecodeTraits<
-    5,
-    { OperandType::Reg as u8 },
-    { OperandType::ConstantPoolIndex as u8 },
-    { OperandType::FeedbackSlot as u8 },
 >;
 
 #[repr(C)]
@@ -452,205 +410,68 @@ pub struct BytecodeTraitsReg<const IMPLICIT_REGISTER_USE: u8, const OPERANDS1: u
     pub _empty: u8,
 }
 
-pub type BytecodeTraitsContextSlotReadAndClobberAccumulator =
-    BytecodeTraitsReg<5, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>;
-
-pub type BytecodeTraitsRegFeedbackSlotReadAndClobberAccumulator =
-    BytecodeTraits<5, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }>;
-
-pub type BytecodeTraitsRegFlag8ReadAndClobberAccumulator = BytecodeTraits_3<
-    5,
+pub type BytecodeTraitsReadAndClobberAccumulator = BytecodeTraits<
+    { implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
     { OperandType::Flag8 as u8 },
     { OperandType::FeedbackSlot as u8 },
 >;
 
-pub type BytecodeTraitsRegCount =
-    BytecodeTraits_2<5, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>;
-
-pub type BytecodeTraitsFeedbackSlotReadAndClobberAccumulator_2 =
-    BytecodeTraits_2<5, { OperandType::RegOutTriple as u8 }, { OperandType::FeedbackSlot as u8 }>;
-
-pub type BytecodeTraitsFlag8ReadWriteAccumulator =
-    BytecodeTraits_2<3, { OperandType::ConstantPoolIndex as u8 }, { OperandType::Flag8 as u8 }>;
-
-pub type BytecodeTraitsEmbeddedFeedbackImm =
-    BytecodeTraits_2<3, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>;
-
-pub type BytecodeTraitsConstantPoolIndexReadWriteAccumulator = BytecodeTraits<
-    3,
-    { OperandType::Reg as u8 },
-    { OperandType::ConstantPoolIndex as u8 },
-    { OperandType::FeedbackSlot as u8 },
->;
-
-pub type BytecodeTraitsEmbeddedFeedbackReg =
-    BytecodeTraits_2<3, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>;
-
-pub type BytecodeTraitsFeedbackSlotFlag8ReadWriteAccumulator =
-    BytecodeTraits<3, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>;
-
-pub type BytecodeTraitsFeedbackSlotReadWriteAccumulator =
-    BytecodeTraits_2<3, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }>;
-
-pub type BytecodeTraitsRegRegReg = BytecodeTraits_3<
-    3,
+pub type BytecodeTraitsReadWriteAccumulatorRegReg = BytecodeTraits<
+    { implicit_register_use::READ_WRITE_ACCUMULATOR },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
     { OperandType::FeedbackSlot as u8 },
 >;
 
-pub type BytecodeTraitsRegRegReg_2 = BytecodeTraits_3<
-    3,
+pub type BytecodeTraitsReadWriteAccumulatorRegReg_2 = BytecodeTraits<
+    { implicit_register_use::READ_WRITE_ACCUMULATOR },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
 >;
 
-pub type BytecodeTraitsRegRegReg_3 =
-    BytecodeTraits<3, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>;
-
-pub type BytecodeTraitsReg_2 = BytecodeTraits_2<3, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>;
-
-pub type BytecodeTraitsRegListReadWriteAccumulator = BytecodeTraits_3<
-    3,
+pub type BytecodeTraitsReadWriteAccumulatorRegRegList = BytecodeTraits<
+    { implicit_register_use::READ_WRITE_ACCUMULATOR },
     { OperandType::Reg as u8 },
     { OperandType::RegList as u8 },
     { OperandType::RegCount as u8 },
     { OperandType::FeedbackSlot as u8 },
 >;
 
-pub type BytecodeTraitsRegRegRuntimeId = BytecodeTraits_3<
-    3,
+pub type BytecodeTraitsReadWriteAccumulatorRuntimeId = BytecodeTraits<
+    { implicit_register_use::READ_WRITE_ACCUMULATOR },
     { OperandType::RuntimeId as u8 },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
 >;
 
-pub type BytecodeTraitsRegRegRuntimeId_2 =
-    BytecodeTraits<3, { OperandType::RuntimeId as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>;
-
-pub type BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex = BytecodeTraits<
-    2,
-    { OperandType::ConstantPoolIndex as u8 },
-    { OperandType::ContextSlot as u8 },
-    { OperandType::UImm as u8 },
->;
-
-pub type BytecodeTraitsFeedbackSlotFlag16 = BytecodeTraits<
-    2,
-    { OperandType::ConstantPoolIndex as u8 },
-    { OperandType::FeedbackSlot as u8 },
-    { OperandType::Flag16 as u8 },
->;
-
-pub type BytecodeTraitsFeedbackSlotFlag8WriteAccumulator = BytecodeTraits<
-    2,
-    { OperandType::ConstantPoolIndex as u8 },
-    { OperandType::FeedbackSlot as u8 },
-    { OperandType::Flag8 as u8 },
->;
-
-pub type BytecodeTraitsFeedbackSlotUImm = BytecodeTraits<
-    2,
-    { OperandType::ConstantPoolIndex as u8 },
-    { OperandType::FeedbackSlot as u8 },
-    { OperandType::UImm as u8 },
->;
-
-pub type BytecodeTraitsFeedbackSlotWriteAccumulator =
-    BytecodeTraits_2<2, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }>;
-
-pub type BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex =
-    BytecodeTraits_2<2, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>;
-
-pub type BytecodeTraitsUImmWriteAccumulatorImm =
-    BytecodeTraits_2<2, { OperandType::Imm as u8 }, { OperandType::UImm as u8 }>;
-
-pub type BytecodeTraitsRegListWriteAccumulatorIntrinsicId = BytecodeTraits<
-    2,
-    { OperandType::IntrinsicId as u8 },
-    { OperandType::RegList as u8 },
-    { OperandType::RegCount as u8 },
->;
-
-pub type BytecodeTraitsRegListWriteAccumulatorNativeContextIndex = BytecodeTraits<
-    2,
-    { OperandType::NativeContextIndex as u8 },
-    { OperandType::RegList as u8 },
-    { OperandType::RegCount as u8 },
->;
-
-pub type BytecodeTraitsConstantPoolIndexWriteAccumulatorFeedbackSlot = BytecodeTraits<
-    2,
-    { OperandType::Reg as u8 },
-    { OperandType::ConstantPoolIndex as u8 },
-    { OperandType::FeedbackSlot as u8 },
->;
-
-pub type BytecodeTraitsConstantPoolIndexWriteAccumulator =
-    BytecodeTraits_2<2, { OperandType::Reg as u8 }, { OperandType::ConstantPoolIndex as u8 }>;
-
-pub type BytecodeTraitsContextSlotWriteAccumulatorReg =
-    BytecodeTraitsReg<2, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>;
-
-pub type BytecodeTraitsContextSlotWriteAccumulatorReg_2 =
-    BytecodeTraits<2, { OperandType::Reg as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>;
-
-pub type BytecodeTraitsFeedbackSlotFeedbackSlot = BytecodeTraits<
-    2,
-    { OperandType::Reg as u8 },
-    { OperandType::FeedbackSlot as u8 },
-    { OperandType::FeedbackSlot as u8 },
->;
-
-pub type BytecodeTraitsFeedbackSlotWriteAccumulator_2 =
-    BytecodeTraits_2<2, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }>;
-
-pub type BytecodeTraitsFlag8WriteAccumulator =
-    BytecodeTraits<2, { OperandType::Reg as u8 }, { OperandType::Flag8 as u8 }, { OperandType::FeedbackSlot as u8 }>;
-
-pub type BytecodeTraitsRegFeedbackSlotWriteAccumulator =
-    BytecodeTraits<2, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }>;
-
-pub type BytecodeTraitsRegRegReg_4 = BytecodeTraits_3<
-    2,
+pub type BytecodeTraitsWriteAccumulatorReg = BytecodeTraits<
+    { implicit_register_use::WRITE_ACCUMULATOR },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
     { OperandType::FeedbackSlot as u8 },
 >;
 
-pub type BytecodeTraitsRegRegReg_5 = BytecodeTraitsReg<2, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>;
-
-pub type BytecodeTraitsRegRegPair = BytecodeTraits_3<
-    2,
+pub type BytecodeTraitsWriteAccumulatorRegPair = BytecodeTraits<
+    { implicit_register_use::WRITE_ACCUMULATOR },
     { OperandType::Reg as u8 },
     { OperandType::Reg as u8 },
     { OperandType::RegPair as u8 },
     { OperandType::FeedbackSlot as u8 },
 >;
 
-pub type BytecodeTraitsRegListWriteAccumulatorReg = BytecodeTraits_3<
-    2,
+pub type BytecodeTraitsWriteAccumulatorRegCount = BytecodeTraits<
+    { implicit_register_use::WRITE_ACCUMULATOR },
     { OperandType::Reg as u8 },
     { OperandType::RegList as u8 },
     { OperandType::RegCount as u8 },
     { OperandType::FeedbackSlot as u8 },
->;
-
-pub type BytecodeTraitsRegOutList =
-    BytecodeTraits<2, { OperandType::Reg as u8 }, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>;
-
-pub type BytecodeTraitsRegListWriteAccumulatorRuntimeId = BytecodeTraits<
-    2,
-    { OperandType::RuntimeId as u8 },
-    { OperandType::RegList as u8 },
-    { OperandType::RegCount as u8 },
 >;
 
 pub static OPERAND_TYPES_RUNTIME_ID_CLOBBER_ACCUMULATOR: rt::Const<[OperandType; 4]> =
@@ -1612,127 +1433,169 @@ pub static QUADRUPLE_SCALE_OPERAND_OFFSETS_REG_WRITE_ACCUMULATOR_FLAG8: rt::Cons
 pub static QUADRUPLE_SCALE_OPERAND_OFFSETS_REG_WRITE_ACCUMULATOR: rt::Const<array<i32, 2>> =
     rt::Const::new(array::<i32, 2> { __elems: [1, 0] });
 
-impl BytecodeTraitsRegListClobberAccumulator {
-    pub const SINGLE_SCALE_SIZE: i32 = 1
+impl BytecodeTraitsClobberAccumulator {
+    pub const SINGLE_SCALE_SIZE_CLOBBER_ACCUMULATOR: i32 = 1
         + OPERAND_SCALER_SIZE_SINGLE_3
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_2
         + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1
+    pub const DOUBLE_SCALE_SIZE_CLOBBER_ACCUMULATOR: i32 = 1
         + OPERAND_SCALER_SIZE_DOUBLE_3
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_2
         + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1
+    pub const QUADRUPLE_SCALE_SIZE_CLOBBER_ACCUMULATOR: i32 = 1
         + OPERAND_SCALER_SIZE_QUADRUPLE_3
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_2
         + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
-impl BytecodeTraitsImm {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::CLOBBER_ACCUMULATOR },
+        { OperandType::UImm as u8 },
+        { OperandType::Imm as u8 },
+        { OperandType::FeedbackSlot as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraits_4<0, { OperandType::AbortReason as u8 }> {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE;
+impl BytecodeTraits1<{ implicit_register_use::NONE }, { OperandType::AbortReason as u8 }> {
+    pub const SINGLE_SCALE_SIZE_ABORT_REASON: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE;
+    pub const DOUBLE_SCALE_SIZE_ABORT_REASON: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE;
+    pub const QUADRUPLE_SCALE_SIZE_ABORT_REASON: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE;
 }
 
-impl BytecodeTraitsRegRegConstantPoolIndex {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::NONE },
+        { OperandType::ConstantPoolIndex as u8 },
+        { OperandType::Reg as u8 },
+        { OperandType::Reg as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG_CONSTANT_POOL_INDEX: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_REG_CONSTANT_POOL_INDEX: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_REG_CONSTANT_POOL_INDEX: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
 pub const SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-impl BytecodeTraits_4<0, { OperandType::CoverageSlot as u8 }> {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_2;
+impl BytecodeTraits1<{ implicit_register_use::NONE }, { OperandType::CoverageSlot as u8 }> {
+    pub const SINGLE_SCALE_SIZE_COVERAGE_SLOT: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_2;
+    pub const DOUBLE_SCALE_SIZE_COVERAGE_SLOT: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
+    pub const QUADRUPLE_SCALE_SIZE_COVERAGE_SLOT: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsConstantPoolIndexNone {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::NONE },
+        { OperandType::Reg as u8 },
+        { OperandType::ConstantPoolIndex as u8 },
+        { OperandType::UImm as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsRegRegOutPair {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::NONE },
+        { OperandType::Reg as u8 },
+        { OperandType::Reg as u8 },
+        { OperandType::RegOutPair as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG_REG_NONE: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_REG_REG_NONE: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_REG_REG_NONE: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
-impl BytecodeTraitsRegOut {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4;
+impl BytecodeTraits2<{ implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::RegOut as u8 }> {
+    pub const SINGLE_SCALE_SIZE_REG_OUT: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4;
+    pub const DOUBLE_SCALE_SIZE_REG_OUT: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
+    pub const QUADRUPLE_SCALE_SIZE_REG_OUT: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
 pub const SINGLE_SCALE_SIZE_REG: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-impl BytecodeTraits_4<0, { OperandType::RegInOut as u8 }> {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4;
+impl BytecodeTraits1<{ implicit_register_use::NONE }, { OperandType::RegInOut as u8 }> {
+    pub const SINGLE_SCALE_SIZE_REG_IN_OUT: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4;
+    pub const DOUBLE_SCALE_SIZE_REG_IN_OUT: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
+    pub const QUADRUPLE_SCALE_SIZE_REG_IN_OUT: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
-impl BytecodeTraitsRegRegUImm {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::NONE },
+        { OperandType::UImm as u8 },
+        { OperandType::Reg as u8 },
+        { OperandType::Reg as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG_U_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_REG_U_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_REG_U_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
 pub const SINGLE_SCALE_SIZE_U_IMM: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-impl BytecodeTraitsUImmReadAccumulatorConstantPoolIndex {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::READ_ACCUMULATOR },
+        { OperandType::ConstantPoolIndex as u8 },
+        { OperandType::UImm as u8 },
+        { OperandType::Imm as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_U_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_U_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_U_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
@@ -1749,32 +1612,32 @@ pub const SINGLE_SCALE_SIZE_REG_FLAG8: i32 = 1
     + OPERAND_SCALER_SIZE_SINGLE
     + OPERAND_SCALER_SIZE_SINGLE_2;
 
-impl BytecodeTraitsRegListReadAccumulator {
-    pub const SINGLE_SCALE_SIZE: i32 = 1
+impl BytecodeTraitsReadAccumulatorRegList {
+    pub const SINGLE_SCALE_SIZE_READ_ACCUMULATOR: i32 = 1
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_2
         + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1
+    pub const DOUBLE_SCALE_SIZE_READ_ACCUMULATOR: i32 = 1
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_2
         + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1
+    pub const QUADRUPLE_SCALE_SIZE_READ_ACCUMULATOR: i32 = 1
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_2
         + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraits_4<1, { OperandType::RegOut as u8 }> {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4;
+impl BytecodeTraits1<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }> {
+    pub const SINGLE_SCALE_SIZE_REG_OUT: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4;
+    pub const DOUBLE_SCALE_SIZE_REG_OUT: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
+    pub const QUADRUPLE_SCALE_SIZE_REG_OUT: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
 pub const SINGLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX: i32 =
@@ -1793,72 +1656,117 @@ pub const SINGLE_SCALE_SIZE_CONTEXT_SLOT_REG: i32 = 1
 pub const SINGLE_SCALE_SIZE_REG_FEEDBACK_SLOT: i32 =
     1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-impl BytecodeTraitsRegCount {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
+impl
+    BytecodeTraits2<
+        { implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR },
+        { OperandType::RegOutList as u8 },
+        { OperandType::RegCount as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG_COUNT: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
+    pub const DOUBLE_SCALE_SIZE_REG_COUNT: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
+    pub const QUADRUPLE_SCALE_SIZE_REG_COUNT: i32 =
+        1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsFeedbackSlotReadAndClobberAccumulator_2 {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
+impl
+    BytecodeTraits2<
+        { implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR },
+        { OperandType::RegOutTriple as u8 },
+        { OperandType::FeedbackSlot as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_FEEDBACK_SLOT: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
+    pub const DOUBLE_SCALE_SIZE_FEEDBACK_SLOT: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
+    pub const QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT: i32 =
+        1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsFlag8ReadWriteAccumulator {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE;
+impl
+    BytecodeTraits2<
+        { implicit_register_use::READ_WRITE_ACCUMULATOR },
+        { OperandType::ConstantPoolIndex as u8 },
+        { OperandType::Flag8 as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_FLAG8: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE;
+    pub const DOUBLE_SCALE_SIZE_FLAG8: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE;
+    pub const QUADRUPLE_SCALE_SIZE_FLAG8: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE;
 }
 
-impl BytecodeTraits_4<3, { OperandType::EmbeddedFeedback as u8 }> {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE;
+impl BytecodeTraits1<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }> {
+    pub const SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE;
+    pub const DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE;
+    pub const QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE;
 }
 
 pub const SINGLE_SCALE_SIZE_FEEDBACK_SLOT: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-impl BytecodeTraits_4<3, { OperandType::Flag8 as u8 }> {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE;
+impl BytecodeTraits1<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Flag8 as u8 }> {
+    pub const SINGLE_SCALE_SIZE_FLAG8: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE;
+    pub const DOUBLE_SCALE_SIZE_FLAG8: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE;
+    pub const QUADRUPLE_SCALE_SIZE_FLAG8: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE;
 }
 
-impl BytecodeTraitsEmbeddedFeedbackImm {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE;
+impl
+    BytecodeTraits2<
+        { implicit_register_use::READ_WRITE_ACCUMULATOR },
+        { OperandType::Imm as u8 },
+        { OperandType::EmbeddedFeedback as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM: i32 =
+        1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE;
+    pub const DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM: i32 =
+        1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE;
+    pub const QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM: i32 =
+        1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE;
 }
 
-impl BytecodeTraitsEmbeddedFeedbackReg {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE;
+impl
+    BytecodeTraits2<
+        { implicit_register_use::READ_WRITE_ACCUMULATOR },
+        { OperandType::Reg as u8 },
+        { OperandType::EmbeddedFeedback as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG: i32 =
+        1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE;
+    pub const DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG: i32 =
+        1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE;
+    pub const QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG: i32 =
+        1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE;
 }
 
-impl BytecodeTraitsFeedbackSlotFlag8ReadWriteAccumulator {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::READ_WRITE_ACCUMULATOR },
+        { OperandType::Reg as u8 },
+        { OperandType::FeedbackSlot as u8 },
+        { OperandType::Flag8 as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_READ_WRITE_ACCUMULATOR: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_READ_WRITE_ACCUMULATOR: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_READ_WRITE_ACCUMULATOR: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE;
 }
 
@@ -1870,43 +1778,56 @@ pub const SINGLE_SCALE_SIZE_REG_REG: i32 = 1
     + OPERAND_SCALER_SIZE_SINGLE_4
     + OPERAND_SCALER_SIZE_SINGLE_2;
 
-impl BytecodeTraitsRegRegReg_2 {
-    pub const SINGLE_SCALE_SIZE: i32 = 1
+impl BytecodeTraitsReadWriteAccumulatorRegReg_2 {
+    pub const SINGLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_REG: i32 = 1
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1
+    pub const DOUBLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_REG: i32 = 1
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1
+    pub const QUADRUPLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_REG: i32 = 1
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
-impl BytecodeTraitsRegRegReg_3 {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::READ_WRITE_ACCUMULATOR },
+        { OperandType::Reg as u8 },
+        { OperandType::Reg as u8 },
+        { OperandType::Reg as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG_REG_READ_WRITE_ACCUMULATOR: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_REG_REG_READ_WRITE_ACCUMULATOR: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_REG_REG_READ_WRITE_ACCUMULATOR: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
-impl BytecodeTraitsReg_2 {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4;
+impl
+    BytecodeTraits2<
+        { implicit_register_use::READ_WRITE_ACCUMULATOR },
+        { OperandType::Reg as u8 },
+        { OperandType::Reg as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4;
+    pub const DOUBLE_SCALE_SIZE_REG: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
+    pub const QUADRUPLE_SCALE_SIZE_REG: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
 pub const SINGLE_SCALE_SIZE_REG_LIST: i32 = 1
@@ -1915,150 +1836,234 @@ pub const SINGLE_SCALE_SIZE_REG_LIST: i32 = 1
     + OPERAND_SCALER_SIZE_SINGLE_2
     + OPERAND_SCALER_SIZE_SINGLE_2;
 
-impl BytecodeTraitsRegRegRuntimeId {
-    pub const SINGLE_SCALE_SIZE: i32 = 1
+impl BytecodeTraitsReadWriteAccumulatorRuntimeId {
+    pub const SINGLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_RUNTIME_ID: i32 = 1
         + OPERAND_SCALER_SIZE_SINGLE_3
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1
+    pub const DOUBLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_RUNTIME_ID: i32 = 1
         + OPERAND_SCALER_SIZE_DOUBLE_3
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1
+    pub const QUADRUPLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_RUNTIME_ID: i32 = 1
         + OPERAND_SCALER_SIZE_QUADRUPLE_3
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
-impl BytecodeTraitsRegRegRuntimeId_2 {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::READ_WRITE_ACCUMULATOR },
+        { OperandType::RuntimeId as u8 },
+        { OperandType::Reg as u8 },
+        { OperandType::Reg as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG_RUNTIME_ID: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_3 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_REG_RUNTIME_ID: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_3 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_REG_RUNTIME_ID: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_3 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
-impl BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::ConstantPoolIndex as u8 },
+        { OperandType::ContextSlot as u8 },
+        { OperandType::UImm as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_CONTEXT_SLOT: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_CONTEXT_SLOT: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsFeedbackSlotFlag16 {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::ConstantPoolIndex as u8 },
+        { OperandType::FeedbackSlot as u8 },
+        { OperandType::Flag16 as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG16: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_3;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG16: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_3;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG16: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_3;
 }
 
-impl BytecodeTraitsFeedbackSlotFlag8WriteAccumulator {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::ConstantPoolIndex as u8 },
+        { OperandType::FeedbackSlot as u8 },
+        { OperandType::Flag8 as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE;
 }
 
-impl BytecodeTraitsFeedbackSlotUImm {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::ConstantPoolIndex as u8 },
+        { OperandType::FeedbackSlot as u8 },
+        { OperandType::UImm as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_FEEDBACK_SLOT_U_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_U_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_U_IMM: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2;
+impl
+    BytecodeTraits2<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::ConstantPoolIndex as u8 },
+        { OperandType::UImm as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_U_IMM: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2;
+    pub const DOUBLE_SCALE_SIZE_U_IMM: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
+    pub const QUADRUPLE_SCALE_SIZE_U_IMM: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraits_4<2, { OperandType::Imm as u8 }> {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4;
+impl BytecodeTraits1<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }> {
+    pub const SINGLE_SCALE_SIZE_IMM: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4;
+    pub const DOUBLE_SCALE_SIZE_IMM: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
+    pub const QUADRUPLE_SCALE_SIZE_IMM: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4;
 }
 
-impl BytecodeTraitsRegListWriteAccumulatorIntrinsicId {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::IntrinsicId as u8 },
+        { OperandType::RegList as u8 },
+        { OperandType::RegCount as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG_LIST_INTRINSIC_ID: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_REG_LIST_INTRINSIC_ID: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_REG_LIST_INTRINSIC_ID: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsRegListWriteAccumulatorNativeContextIndex {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::NativeContextIndex as u8 },
+        { OperandType::RegList as u8 },
+        { OperandType::RegCount as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG_LIST_NATIVE_CONTEXT_INDEX: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_REG_LIST_NATIVE_CONTEXT_INDEX: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_REG_LIST_NATIVE_CONTEXT_INDEX: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsConstantPoolIndexWriteAccumulator {
-    pub const SINGLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
+impl
+    BytecodeTraits2<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::Reg as u8 },
+        { OperandType::ConstantPoolIndex as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX: i32 =
+        1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
+    pub const DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX: i32 =
+        1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
+    pub const QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX: i32 =
+        1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsFeedbackSlotFeedbackSlot {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::Reg as u8 },
+        { OperandType::FeedbackSlot as u8 },
+        { OperandType::FeedbackSlot as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_FEEDBACK_SLOT_FEEDBACK_SLOT: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_FEEDBACK_SLOT: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_FEEDBACK_SLOT: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsFlag8WriteAccumulator {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::Reg as u8 },
+        { OperandType::Flag8 as u8 },
+        { OperandType::FeedbackSlot as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_FLAG8: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_FLAG8: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_FLAG8: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsRegRegReg_5 {
+impl
+    BytecodeTraitsReg<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::Reg as u8 },
+        { OperandType::Reg as u8 },
+    >
+{
     pub const SINGLE_SCALE_SIZE: i32 = 1
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_4
@@ -2081,45 +2086,59 @@ impl BytecodeTraitsRegRegReg_5 {
         + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsRegRegPair {
-    pub const SINGLE_SCALE_SIZE: i32 = 1
+impl BytecodeTraitsWriteAccumulatorRegPair {
+    pub const SINGLE_SCALE_SIZE_WRITE_ACCUMULATOR: i32 = 1
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_4
         + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 = 1
+    pub const DOUBLE_SCALE_SIZE_WRITE_ACCUMULATOR: i32 = 1
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_4
         + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 = 1
+    pub const QUADRUPLE_SCALE_SIZE_WRITE_ACCUMULATOR: i32 = 1
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_4
         + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsRegOutList {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::Reg as u8 },
+        { OperandType::RegOutList as u8 },
+        { OperandType::RegCount as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG_OUT_LIST: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_REG_OUT_LIST: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_REG_OUT_LIST: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
-impl BytecodeTraitsRegListWriteAccumulatorRuntimeId {
-    pub const SINGLE_SCALE_SIZE: i32 =
+impl
+    BytecodeTraits3<
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::RuntimeId as u8 },
+        { OperandType::RegList as u8 },
+        { OperandType::RegCount as u8 },
+    >
+{
+    pub const SINGLE_SCALE_SIZE_REG_LIST_RUNTIME_ID: i32 =
         1 + OPERAND_SCALER_SIZE_SINGLE_3 + OPERAND_SCALER_SIZE_SINGLE_4 + OPERAND_SCALER_SIZE_SINGLE_2;
 
-    pub const DOUBLE_SCALE_SIZE: i32 =
+    pub const DOUBLE_SCALE_SIZE_REG_LIST_RUNTIME_ID: i32 =
         1 + OPERAND_SCALER_SIZE_DOUBLE_3 + OPERAND_SCALER_SIZE_DOUBLE_4 + OPERAND_SCALER_SIZE_DOUBLE_2;
 
-    pub const QUADRUPLE_SCALE_SIZE: i32 =
+    pub const QUADRUPLE_SCALE_SIZE_REG_LIST_RUNTIME_ID: i32 =
         1 + OPERAND_SCALER_SIZE_QUADRUPLE_3 + OPERAND_SCALER_SIZE_QUADRUPLE_4 + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 }
 
@@ -2226,17 +2245,19 @@ pub const QUADRUPLE_SCALE_SIZE_REG_LIST: i32 = 1
     + OPERAND_SCALER_SIZE_QUADRUPLE_2
     + OPERAND_SCALER_SIZE_QUADRUPLE_2;
 
-pub const IMPLICIT_REGISTER_USE_CLOBBER_ACCUMULATOR: ImplicitRegisterUse = 4;
+pub const IMPLICIT_REGISTER_USE_CLOBBER_ACCUMULATOR: ImplicitRegisterUse = implicit_register_use::CLOBBER_ACCUMULATOR;
 
-pub const IMPLICIT_REGISTER_USE_NONE: ImplicitRegisterUse = 0;
+pub const IMPLICIT_REGISTER_USE_NONE: ImplicitRegisterUse = implicit_register_use::NONE;
 
-pub const IMPLICIT_REGISTER_USE_READ_ACCUMULATOR: ImplicitRegisterUse = 1;
+pub const IMPLICIT_REGISTER_USE_READ_ACCUMULATOR: ImplicitRegisterUse = implicit_register_use::READ_ACCUMULATOR;
 
-pub const IMPLICIT_REGISTER_USE_READ_AND_CLOBBER_ACCUMULATOR: ImplicitRegisterUse = 5;
+pub const IMPLICIT_REGISTER_USE_READ_AND_CLOBBER_ACCUMULATOR: ImplicitRegisterUse =
+    implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR;
 
-pub const IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR: ImplicitRegisterUse = 3;
+pub const IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR: ImplicitRegisterUse =
+    implicit_register_use::READ_WRITE_ACCUMULATOR;
 
-pub const IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR: ImplicitRegisterUse = 2;
+pub const IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR: ImplicitRegisterUse = implicit_register_use::WRITE_ACCUMULATOR;
 
 pub const OPERAND_COUNT_4: i32 = 4;
 
@@ -2250,7 +2271,7 @@ pub const OPERAND_COUNT_REG: i32 = 5;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeTraits_5<const IMPLICIT_REGISTER_USE: u8> {
+pub struct BytecodeTraits0<const IMPLICIT_REGISTER_USE: u8> {
     pub _empty: u8,
 }
 
@@ -2260,28 +2281,31 @@ pub const DOUBLE_SCALE_SIZE: i32 = 1;
 
 pub const QUADRUPLE_SCALE_SIZE: i32 = 1;
 
-impl BytecodeTraits_5<4> {
-    pub const IMPLICIT_REGISTER_USE: ImplicitRegisterUse = 4;
+impl BytecodeTraits0<{ implicit_register_use::CLOBBER_ACCUMULATOR }> {
+    pub const IMPLICIT_REGISTER_USE_CLOBBER_ACCUMULATOR: ImplicitRegisterUse =
+        implicit_register_use::CLOBBER_ACCUMULATOR;
 }
 
-impl BytecodeTraits_5<0> {
-    pub const IMPLICIT_REGISTER_USE: ImplicitRegisterUse = 0;
+impl BytecodeTraits0<{ implicit_register_use::NONE }> {
+    pub const IMPLICIT_REGISTER_USE_NONE: ImplicitRegisterUse = implicit_register_use::NONE;
 }
 
-impl BytecodeTraits_5<1> {
-    pub const IMPLICIT_REGISTER_USE: ImplicitRegisterUse = 1;
+impl BytecodeTraits0<{ implicit_register_use::READ_ACCUMULATOR }> {
+    pub const IMPLICIT_REGISTER_USE_READ_ACCUMULATOR: ImplicitRegisterUse = implicit_register_use::READ_ACCUMULATOR;
 }
 
-impl BytecodeTraits_5<9> {
-    pub const IMPLICIT_REGISTER_USE: ImplicitRegisterUse = 9;
+impl BytecodeTraits0<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }> {
+    pub const IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR: ImplicitRegisterUse =
+        implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR;
 }
 
-impl BytecodeTraits_5<3> {
-    pub const IMPLICIT_REGISTER_USE: ImplicitRegisterUse = 3;
+impl BytecodeTraits0<{ implicit_register_use::READ_WRITE_ACCUMULATOR }> {
+    pub const IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR: ImplicitRegisterUse =
+        implicit_register_use::READ_WRITE_ACCUMULATOR;
 }
 
-impl BytecodeTraits_5<2> {
-    pub const IMPLICIT_REGISTER_USE: ImplicitRegisterUse = 2;
+impl BytecodeTraits0<{ implicit_register_use::WRITE_ACCUMULATOR }> {
+    pub const IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR: ImplicitRegisterUse = implicit_register_use::WRITE_ACCUMULATOR;
 }
 
 pub const BYTECODE_TRAITS_OPERAND_COUNT: i32 = 0;

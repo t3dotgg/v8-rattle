@@ -28,8 +28,8 @@ pub enum CodeSandboxingMode {
 impl CodeSandboxingMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn code_sandboxing_mode(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Unsandboxed as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

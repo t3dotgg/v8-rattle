@@ -4,123 +4,181 @@
 //
 // From src/builtins/builtins-string-gen.cc, src/builtins/builtins-string-gen.h
 
-use crate::instance_types;
-use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::roundtrip_command;
-use crate::experimental::redline::commands::selftest_selection::Call;
-use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
-use crate::include::v8_internal::HEAP_OBJECT_TAG;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::{
-    Construct_2, __policy_func_144, function_100, function_104, function_2, function_6, function_91, function_95,
-};
-use crate::lib::initializer_list::initializer_list;
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::source_location::{CopyStringCharactersValue, source_location};
-use crate::lib::utility::make_pair;
-use crate::src::base::flags::{Flags, FlagsFooEnum};
-use crate::src::builtins::builtins_array_gen;
+use crate::lib::source_location::source_location_impl;
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::builtins_array_gen::Call_2;
+use crate::src::codegen::external_reference::ExternalReference;
+use crate::src::codegen::tnode::TNode;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String;
+#[cfg(feature = "builtins")]
+use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
+#[cfg(feature = "builtins")]
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_117,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_118,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_16,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_32,
 };
+#[cfg(feature = "builtins")]
 use crate::src::builtins::builtins_regexp_gen::{RegExpBuiltinsAssembler, RegExpMatchAllAssembler};
+#[cfg(feature = "builtins")]
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_104_VALUE, SOURCE_LOCATION_IMPL_1057_VALUE, SOURCE_LOCATION_IMPL_1134_VALUE,
-    SOURCE_LOCATION_IMPL_1280_VALUE, SOURCE_LOCATION_IMPL_1405_VALUE, SOURCE_LOCATION_IMPL_1414_VALUE,
-    SOURCE_LOCATION_IMPL_1434_VALUE, SOURCE_LOCATION_IMPL_1489_VALUE, SOURCE_LOCATION_IMPL_1518_VALUE,
-    SOURCE_LOCATION_IMPL_1573_VALUE, SOURCE_LOCATION_IMPL_1601_VALUE, SOURCE_LOCATION_IMPL_1622_VALUE,
-    SOURCE_LOCATION_IMPL_1631_VALUE, SOURCE_LOCATION_IMPL_1642_VALUE, SOURCE_LOCATION_IMPL_1658_VALUE,
-    SOURCE_LOCATION_IMPL_1682_VALUE, SOURCE_LOCATION_IMPL_1720_VALUE, SOURCE_LOCATION_IMPL_1826_VALUE,
+    SOURCE_LOCATION_IMPL_104_VALUE, SOURCE_LOCATION_IMPL_1053_VALUE, SOURCE_LOCATION_IMPL_1132_VALUE,
+    SOURCE_LOCATION_IMPL_1277_VALUE, SOURCE_LOCATION_IMPL_1402_VALUE, SOURCE_LOCATION_IMPL_1411_VALUE,
+    SOURCE_LOCATION_IMPL_1431_VALUE, SOURCE_LOCATION_IMPL_1486_VALUE, SOURCE_LOCATION_IMPL_1516_VALUE,
+    SOURCE_LOCATION_IMPL_1570_VALUE, SOURCE_LOCATION_IMPL_1599_VALUE, SOURCE_LOCATION_IMPL_1620_VALUE,
+    SOURCE_LOCATION_IMPL_1629_VALUE, SOURCE_LOCATION_IMPL_1640_VALUE, SOURCE_LOCATION_IMPL_1656_VALUE,
+    SOURCE_LOCATION_IMPL_1680_VALUE, SOURCE_LOCATION_IMPL_1718_VALUE, SOURCE_LOCATION_IMPL_1826_VALUE,
     SOURCE_LOCATION_IMPL_1924_VALUE, SOURCE_LOCATION_IMPL_1928_VALUE, SOURCE_LOCATION_IMPL_1934_VALUE,
     SOURCE_LOCATION_IMPL_1947_VALUE, SOURCE_LOCATION_IMPL_1955_VALUE, SOURCE_LOCATION_IMPL_1970_VALUE,
     SOURCE_LOCATION_IMPL_197_VALUE, SOURCE_LOCATION_IMPL_198_VALUE, SOURCE_LOCATION_IMPL_2028_VALUE,
     SOURCE_LOCATION_IMPL_208_VALUE, SOURCE_LOCATION_IMPL_20_VALUE, SOURCE_LOCATION_IMPL_337_VALUE,
-    SOURCE_LOCATION_IMPL_363_VALUE, SOURCE_LOCATION_IMPL_393_VALUE, SOURCE_LOCATION_IMPL_473_VALUE,
+    SOURCE_LOCATION_IMPL_363_VALUE, SOURCE_LOCATION_IMPL_394_VALUE, SOURCE_LOCATION_IMPL_473_VALUE,
     SOURCE_LOCATION_IMPL_488_VALUE, SOURCE_LOCATION_IMPL_496_VALUE, SOURCE_LOCATION_IMPL_511_VALUE,
-    SOURCE_LOCATION_IMPL_565_VALUE, SOURCE_LOCATION_IMPL_635_VALUE, SOURCE_LOCATION_IMPL_775_VALUE,
-    SOURCE_LOCATION_IMPL_816_VALUE, SOURCE_LOCATION_IMPL_863_VALUE, SOURCE_LOCATION_IMPL_873_VALUE,
-    SOURCE_LOCATION_IMPL_878_VALUE, SOURCE_LOCATION_IMPL_901_VALUE, SOURCE_LOCATION_IMPL_908_VALUE,
-    SOURCE_LOCATION_IMPL_946_VALUE,
+    SOURCE_LOCATION_IMPL_564_VALUE, SOURCE_LOCATION_IMPL_633_VALUE, SOURCE_LOCATION_IMPL_771_VALUE,
+    SOURCE_LOCATION_IMPL_812_VALUE, SOURCE_LOCATION_IMPL_859_VALUE, SOURCE_LOCATION_IMPL_869_VALUE,
+    SOURCE_LOCATION_IMPL_874_VALUE, SOURCE_LOCATION_IMPL_897_VALUE, SOURCE_LOCATION_IMPL_904_VALUE,
+    SOURCE_LOCATION_IMPL_943_VALUE,
 };
+#[cfg(feature = "builtins")]
 use crate::src::builtins::copies::src::codegen::tnode::{
     MACHINE_REPRESENTATION_OF_VALUE, PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T, PHI_MACHINE_REPRESENTATION_OF_JS_ARRAY,
     PHI_MACHINE_REPRESENTATION_OF_SMI,
 };
+#[cfg(feature = "builtins")]
 use crate::src::codegen::code_stub_assembler::{
-    AllocationFlag, CodeStubArguments, CodeStubAssembler, DescriptorIndexNameValue, IndexAdvanceMode,
-    PrototypeCheckAssembler, ToDirectStringAssembler,
+    CodeStubArguments, CodeStubAssembler, PrototypeCheckAssembler, ToDirectStringAssembler,
 };
+#[cfg(feature = "builtins")]
 use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_2};
-use crate::src::codegen::external_reference::{ExternalReference, SearchStringRaw};
+#[cfg(feature = "builtins")]
 use crate::src::codegen::interface_descriptors::{
-    ArrayIncludesHoleyDoublesDescriptorParameterIndices_16, ArrayIncludesHoleyDoublesDescriptorParameterIndices_31,
-    ArrayIncludesHoleyDoublesDescriptorParameterIndices_32, CompareNoContextDescriptorParameterIndices,
+    ArrayIncludesHoleyDoublesDescriptorParameterIndices_31, ArrayIncludesHoleyDoublesDescriptorParameterIndices_32,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::instance_types;
+#[cfg(not(feature = "libv8.so"))]
+use crate::builtin_definitions::builtin;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_internal::HEAP_OBJECT_TAG;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_source_location::SourceLocation;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional::{
+    ConstructGenJitOptimizeClosure, __policy_func, __policy_storage, function, function_2, function_6,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::initializer_list::initializer_list;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::optional::{NULLOPT, optional};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::source_location::source_location;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::type_traits::{Call, CallWithArgs, CallWithRet, Call_2};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::utility::make_pair;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::flags::Flags;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::builtins::builtins_array_gen::Parameter;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::code_stub_assembler::{AllocationFlag, DescriptorIndexNameValue, IndexAdvanceMode};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::interface_descriptors::{
+    ArrayIncludesHoleyDoublesDescriptorParameterIndices_16, CompareNoContextDescriptorParameterIndices,
     StringAtAsStringDescriptorParameterIndices, StringEqualDescriptorParameterIndices,
     StringSubstringDescriptorParameterIndices,
 };
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, element_size_in_bytes, element_size_log2_of};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::tnode::{
     BoolT, Int32T, IntPtrT, IntegralT, MACHINE_REPRESENTATION_OF_VALUE_2, PHI_MACHINE_REPRESENTATION_OF,
     PHI_MACHINE_REPRESENTATION_OF_NUMBER, PHI_MACHINE_REPRESENTATION_OF_OBJECT,
-    PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T, PHI_MACHINE_REPRESENTATION_OF_STRING, RawPtrT, TNode, TNodeNumber,
-    TNodeSmiContext, Uint16T, Uint32T, UintPtrT, Word32T, Word64T, WordT,
+    PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T, PHI_MACHINE_REPRESENTATION_OF_STRING, RawPtrT, Uint16T, Uint32T, UintPtrT,
+    Word32T, Word64T, WordT,
 };
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::common::globals::{BranchHint, GotoHint, MAX_UINT16, MAX_UINT32, TAGGED_SIZE, UnicodeEncoding};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::common::message_template::MessageTemplate;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::code_assembler::{
-    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerCheckedNodeNumber, CodeAssemblerLabel,
-    CodeAssemblerLabelType, CodeAssemblerState, CodeAssemblerVariable, MessageWithSourceLocation, Parameter,
-    TypedCodeAssemblerVariable, cast_2,
+    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType,
+    CodeAssemblerState, CodeAssemblerVariable, MessageWithSourceLocation, TypedCodeAssemblerVariable, cast_2,
 };
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::execution::isolate::Isolate;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::execution::protectors::Protectors;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::flags::flags::FlagValues;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::handles::handles::Handle;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::factory::Factory;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::factory_base::FactoryBase;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::allocation_site::AllocationSite;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::contexts::{Context, ContextField, NativeContext};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::elements_kind::{ElementsKind, elements_kind_to_shift_size};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::fixed_array::FixedArray;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::heap_number::HeapNumber;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::heap_object::HeapObject;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::instance_type::{
     IS_INDIRECT_STRING_MASK, IS_NOT_INTERNALIZED_MASK, SEQ_ONE_BYTE_STRING_TAG, SEQ_TWO_BYTE_STRING_TAG,
     STRING_ENCODING_MASK, STRING_REPRESENTATION_AND_ENCODING_MASK, STRING_REPRESENTATION_MASK, THIN_STRING_TAG_BIT,
     UNCACHED_EXTERNAL_STRING_MASK, kConsStringTag, kExternalStringTag, kInternalizedTag, kOneByteStringTag,
     kSeqStringTag, kThinStringTag, kTwoByteStringTag, kUncachedExternalStringTag,
 };
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::js_array::JSArray;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::js_objects::JSObject;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::js_regexp::{JSRegExp, JSRegExpFlag};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::map::Map;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::name::{Name, Symbol};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::objects::{Object, WriteBarrierMode};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::property_cell::PropertyCell;
-use crate::src::objects::smi::Smi;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::string::{
-    ConsString, InternalizedString, SeqOneByteString, SeqTwoByteString, SlicedString, String, StringEncoding,
-    ThinString,
+    ConsString, InternalizedString, SeqOneByteString, SeqTwoByteString, SlicedString, StringEncoding, ThinString,
 };
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::tagged::ReadOnly;
-use crate::src::objects::union::{Union, UnionBigInt_2, UnionHeapNumberBigInt, UnionHeapObject, UnionObject};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::union::{JSAny, JSAnyNotSmi, MaybeObject, Number, Union, UnionHeapObject};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::roots::roots::RootIndex;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::runtime::runtime::FunctionId;
-use crate::src::zone::zone_containers::ZoneVector;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::zone::zone_containers::CodeAssemblerVariableList;
+#[cfg(not(feature = "libv8.so"))]
 use rt::offset_of;
+#[cfg(feature = "libv8.so")]
+use crate::test_::cctest::test_api::Call;
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuiltinsAssembler {
     pub base: CodeStubAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
@@ -136,6 +194,7 @@ pub enum StringBuiltinsAssemblerStringComparison {
     Compare,
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
@@ -173,11 +232,13 @@ impl StringBuiltinsAssembler {
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringBuiltinsAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringBuiltinsAssembler) { StringBuiltinsAssembler::destroy(this) }
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     pub unsafe fn direct_string_data(
         this: *mut Self,
@@ -231,6 +292,12 @@ impl StringBuiltinsAssembler {
             BranchHint::None,
         );
         bind!(this, if_sequential);
+        const {
+            assert!(
+                offset_of!(SeqOneByteString, flexible_array_member_data) as i32
+                    == offset_of!(SeqTwoByteString, flexible_array_member_data) as i32
+            )
+        };
         TypedCodeAssemblerVariable::<RawPtrT>::assign(
             var_data,
             CodeAssembler::raw_ptr_add(
@@ -332,7 +399,8 @@ impl StringBuiltinsAssembler {
         to_encoding: StringEncoding,
     ) where
         T: CopyStringCharactersValue,
-        __policy_func_144: Construct_2<CopyStringCharactersClosure<T>>,
+        __policy_func<unsafe fn(*const __policy_storage, *mut TNode<IntPtrT>)>:
+            ConstructGenJitOptimizeClosure<CopyStringCharactersClosure<T>>,
     {
         // from_string could be either a String or a RawPtrT in the case we pass in
         // faked sequential strings when handling external subject strings.
@@ -385,12 +453,8 @@ impl StringBuiltinsAssembler {
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
             >(to_offset, &raw mut (*this).base.base_code_assembler)
         );
-        let vars = ZoneVector::<*mut CodeAssemblerVariable>::with_list(
-            initializer_list::<*mut CodeAssemblerVariable> {
-                __begin: &[current_to_offset as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
-                    as *const *mut CodeAssemblerVariable,
-                __size: 1,
-            },
+        let vars = CodeAssemblerVariableList::with_list(
+            initializer_list::of(&[current_to_offset as *mut CodeAssemblerVariable]),
             CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
         );
         let mut to_index_constant: i32 = 0;
@@ -407,8 +471,8 @@ impl StringBuiltinsAssembler {
                     &raw mut to_index_constant,
                 ) && from_index_constant == to_index_constant));
         {
-            rt::temp!(t, function_91);
-            function_91::construct::<CopyStringCharactersClosure<T>>(
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
+            function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<CopyStringCharactersClosure<T>>(
                 t.p(),
                 CopyStringCharactersClosure::<T> {
                     type_: &raw mut type_,
@@ -422,7 +486,7 @@ impl StringBuiltinsAssembler {
                     _of: std::marker::PhantomData,
                 },
             );
-            CodeStubAssembler::build_fast_loop_code_assembler_variable::<
+            CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
                 IntPtrT,
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
             >(
@@ -437,7 +501,14 @@ impl StringBuiltinsAssembler {
             );
         }
     }
+}
 
+pub trait SearchStringRaw<SubjectChar, PatternChar>: Sized {
+    unsafe fn search_string_raw() -> ExternalReference;
+}
+
+#[cfg(feature = "builtins")]
+impl StringBuiltinsAssembler {
     /// Torque wrapper methods for call_search_string_raw for each combination of
     /// search and subject character widths (char8/char16). This is a workaround
     /// for Torque's current lack of support for extern macros with generics.
@@ -591,12 +662,14 @@ impl StringBuiltinsAssembler {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2 {
     pub this_: *mut StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<IntPtrT> {
@@ -604,6 +677,7 @@ impl StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2 {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure {
@@ -613,6 +687,7 @@ pub struct StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure {
     pub start_position: TNode<IntPtrT>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<IntPtrT> {
@@ -628,20 +703,12 @@ impl StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure {
     }
 }
 
-impl Call<TNode<IntPtrT>, 0> for StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<IntPtrT> {
-        StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2::call(this)
-    }
-}
+#[cfg(feature = "builtins")]
+rt::forward!(StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure_2 as Call<TNode<IntPtrT>, 0, (), ()>: call(this: *const Self) -> TNode<IntPtrT> = Self::call);
+#[cfg(feature = "builtins")]
+rt::forward!(StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure as Call<TNode<IntPtrT>, 0, (), ()>: call(this: *const Self) -> TNode<IntPtrT> = Self::call);
 
-impl Call<TNode<IntPtrT>, 0> for StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<IntPtrT> {
-        StringBuiltinsAssemblerSearchOneByteInOneByteStringClosure::call(this)
-    }
-}
-
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     pub unsafe fn generate_string_equal(
         this: *mut Self,
@@ -682,12 +749,10 @@ impl StringBuiltinsAssembler {
         rt::object!(
             start = CodeAssemblerLabel::construct_with_vars(
                 &raw mut (*this).base.base_code_assembler,
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[var_left as *mut CodeAssemblerVariable, var_right as *mut CodeAssemblerVariable]
-                        as *const [*mut CodeAssemblerVariable; 2]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 2
-                },
+                initializer_list::of(&[
+                    var_left as *mut CodeAssemblerVariable,
+                    var_right as *mut CodeAssemblerVariable
+                ]),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
@@ -721,12 +786,10 @@ impl StringBuiltinsAssembler {
             rt::object!(
                 restart = CodeAssemblerLabel::construct_with_vars(
                     &raw mut (*this).base.base_code_assembler,
-                    initializer_list::<*mut CodeAssemblerVariable> {
-                        __begin: &[var_left as *mut CodeAssemblerVariable, var_right as *mut CodeAssemblerVariable]
-                            as *const [*mut CodeAssemblerVariable; 2]
-                            as *const *mut CodeAssemblerVariable,
-                        __size: 2
-                    },
+                    initializer_list::of(&[
+                        var_left as *mut CodeAssemblerVariable,
+                        var_right as *mut CodeAssemblerVariable
+                    ]),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
@@ -753,8 +816,10 @@ impl StringBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionObject>::from_t_node_string(TypedCodeAssemblerVariable::<String>::value(var_left)),
-                    TNode::<UnionObject>::from_t_node_string(TypedCodeAssemblerVariable::<String>::value(var_right)),
+                    TNode::<UnionHeapObject>::from_t_node_string(TypedCodeAssemblerVariable::<String>::value(var_left)),
+                    TNode::<UnionHeapObject>::from_t_node_string(TypedCodeAssemblerVariable::<String>::value(
+                        var_right,
+                    )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2028_VALUE.p() }),
                 )),
                 if_equal,
@@ -1104,18 +1169,16 @@ impl StringBuiltinsAssembler {
                 { PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T as u8 },
             >(rhs_data, &raw mut (*this).base.base_code_assembler)
         );
-        let vars = ZoneVector::<*mut CodeAssemblerVariable>::with_list(
-            initializer_list::<*mut CodeAssemblerVariable> {
-                __begin: &[rhs_ptr as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
-                    as *const *mut CodeAssemblerVariable,
-                __size: 1,
-            },
+        let vars = CodeAssemblerVariableList::with_list(
+            initializer_list::of(&[rhs_ptr as *mut CodeAssemblerVariable]),
             CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
         );
         if chunk == element_size_in_bytes(MachineRepresentation::Word64) {
             {
-                rt::temp!(t, function_100);
-                function_100::construct::<StringBuiltinsAssemblerStringEqualFastLoopClosure>(
+                rt::temp!(t, function<*const __policy_storage, *mut TNode<RawPtrT>>);
+                function::<*const __policy_storage, *mut TNode<RawPtrT>>::construct::<
+                    StringBuiltinsAssemblerStringEqualFastLoopClosure,
+                >(
                     t.p(),
                     StringBuiltinsAssemblerStringEqualFastLoopClosure {
                         this_: this,
@@ -1123,7 +1186,7 @@ impl StringBuiltinsAssembler {
                         if_not_equal: &raw mut if_not_equal,
                     },
                 );
-                CodeStubAssembler::build_fast_loop_code_assembler_variable::<
+                CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
                     RawPtrT,
                     { PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T as u8 },
                 >(
@@ -1139,8 +1202,10 @@ impl StringBuiltinsAssembler {
             }
         } else {
             {
-                rt::temp!(t, function_100);
-                function_100::construct::<StringBuiltinsAssemblerStringEqualFastLoopClosure_2>(
+                rt::temp!(t, function<*const __policy_storage, *mut TNode<RawPtrT>>);
+                function::<*const __policy_storage, *mut TNode<RawPtrT>>::construct::<
+                    StringBuiltinsAssemblerStringEqualFastLoopClosure_2,
+                >(
                     t.p(),
                     StringBuiltinsAssemblerStringEqualFastLoopClosure_2 {
                         this_: this,
@@ -1148,7 +1213,7 @@ impl StringBuiltinsAssembler {
                         if_not_equal: &raw mut if_not_equal,
                     },
                 );
-                CodeStubAssembler::build_fast_loop_code_assembler_variable::<
+                CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
                     RawPtrT,
                     { PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T as u8 },
                 >(
@@ -1167,6 +1232,7 @@ impl StringBuiltinsAssembler {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuiltinsAssemblerStringEqualFastLoopClosure {
@@ -1175,6 +1241,7 @@ pub struct StringBuiltinsAssemblerStringEqualFastLoopClosure {
     pub if_not_equal: *mut *mut CodeAssemblerLabel,
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssemblerStringEqualFastLoopClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, lhs_ptr: TNode<RawPtrT>) {
@@ -1202,6 +1269,7 @@ impl StringBuiltinsAssemblerStringEqualFastLoopClosure {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuiltinsAssemblerStringEqualFastLoopClosure_2 {
@@ -1210,6 +1278,7 @@ pub struct StringBuiltinsAssemblerStringEqualFastLoopClosure_2 {
     pub if_not_equal: *mut *mut CodeAssemblerLabel,
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssemblerStringEqualFastLoopClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, lhs_ptr: TNode<RawPtrT>) {
@@ -1237,20 +1306,12 @@ impl StringBuiltinsAssemblerStringEqualFastLoopClosure_2 {
     }
 }
 
-impl builtins_array_gen::Call<TNode<RawPtrT>, ()> for StringBuiltinsAssemblerStringEqualFastLoopClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs_ptr: TNode<RawPtrT>) {
-        StringBuiltinsAssemblerStringEqualFastLoopClosure::call(this, lhs_ptr)
-    }
-}
+#[cfg(feature = "builtins")]
+rt::forward!(StringBuiltinsAssemblerStringEqualFastLoopClosure as CallWithArgs<TNode<RawPtrT>, ()>: call(this: *const Self, lhs_ptr: TNode<RawPtrT>) = Self::call);
+#[cfg(feature = "builtins")]
+rt::forward!(StringBuiltinsAssemblerStringEqualFastLoopClosure_2 as CallWithArgs<TNode<RawPtrT>, ()>: call(this: *const Self, lhs_ptr: TNode<RawPtrT>) = Self::call);
 
-impl builtins_array_gen::Call<TNode<RawPtrT>, ()> for StringBuiltinsAssemblerStringEqualFastLoopClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs_ptr: TNode<RawPtrT>) {
-        StringBuiltinsAssemblerStringEqualFastLoopClosure_2::call(this, lhs_ptr)
-    }
-}
-
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     pub unsafe fn string_equal_loop(
         this: *mut Self,
@@ -1292,18 +1353,14 @@ impl StringBuiltinsAssembler {
                 { PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T as u8 },
             >(rhs_data, &raw mut (*this).base.base_code_assembler)
         );
-        let vars = ZoneVector::<*mut CodeAssemblerVariable>::with_list(
-            initializer_list::<*mut CodeAssemblerVariable> {
-                __begin: &[rhs_ptr as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
-                    as *const *mut CodeAssemblerVariable,
-                __size: 1,
-            },
+        let vars = CodeAssemblerVariableList::with_list(
+            initializer_list::of(&[rhs_ptr as *mut CodeAssemblerVariable]),
             CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
         );
         // Loop over the {lhs} and {rhs} strings to see if they are equal.
         {
-            rt::temp!(t, function_100);
-            function_100::construct::<StringEqualLoopClosure>(
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<RawPtrT>>);
+            function::<*const __policy_storage, *mut TNode<RawPtrT>>::construct::<StringEqualLoopClosure>(
                 t.p(),
                 StringEqualLoopClosure {
                     this_: this,
@@ -1313,7 +1370,7 @@ impl StringBuiltinsAssembler {
                     if_not_equal: &raw mut if_not_equal,
                 },
             );
-            CodeStubAssembler::build_fast_loop_code_assembler_variable::<
+            CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
                 RawPtrT,
                 { PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T as u8 },
             >(
@@ -1333,6 +1390,7 @@ impl StringBuiltinsAssembler {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringEqualLoopClosure {
@@ -1343,6 +1401,7 @@ pub struct StringEqualLoopClosure {
     pub if_not_equal: *mut *mut CodeAssemblerLabel,
 }
 
+#[cfg(feature = "builtins")]
 impl StringEqualLoopClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, lhs_ptr: TNode<RawPtrT>) {
@@ -1383,11 +1442,10 @@ impl StringEqualLoopClosure {
     }
 }
 
-impl builtins_array_gen::Call<TNode<RawPtrT>, ()> for StringEqualLoopClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs_ptr: TNode<RawPtrT>) { StringEqualLoopClosure::call(this, lhs_ptr) }
-}
+#[cfg(feature = "builtins")]
+rt::forward!(StringEqualLoopClosure as CallWithArgs<TNode<RawPtrT>, ()>: call(this: *const Self, lhs_ptr: TNode<RawPtrT>) = Self::call);
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     pub unsafe fn string_from_single_utf16_encoded_code_point(
         this: *mut Self,
@@ -1482,7 +1540,7 @@ impl StringBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
                 c"Allocating ConsString".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1434_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1431_VALUE.p() }),
             ),
         );
         rt::object!(
@@ -1513,7 +1571,7 @@ impl StringBuiltinsAssembler {
         );
         TypedCodeAssemblerVariable::<String>::assign(
             first,
-            CodeStubAssembler::load_object_field_string(
+            CodeStubAssembler::load_object_field_as_string(
                 this as *mut CodeStubAssembler,
                 TNode::<HeapObject>::from_t_node_string(left),
                 offset_of!(ThinString, actual) as i32,
@@ -1549,7 +1607,7 @@ impl StringBuiltinsAssembler {
         );
         TypedCodeAssemblerVariable::<String>::assign(
             second,
-            CodeStubAssembler::load_object_field_string(
+            CodeStubAssembler::load_object_field_as_string(
                 this as *mut CodeStubAssembler,
                 TNode::<HeapObject>::from_t_node_string(right),
                 offset_of!(ThinString, actual) as i32,
@@ -1635,18 +1693,21 @@ impl StringBuiltinsAssembler {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocateConsStringClosure {
     pub this_: *mut StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocateConsStringClosure_2 {
     pub this_: *mut StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl AllocateConsStringClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<ReadOnly<Map>> {
@@ -1654,6 +1715,7 @@ impl AllocateConsStringClosure {
     }
 }
 
+#[cfg(feature = "builtins")]
 impl AllocateConsStringClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<ReadOnly<Map>> {
@@ -1661,20 +1723,16 @@ impl AllocateConsStringClosure_2 {
     }
 }
 
-impl Call<TNode<ReadOnly<Map>>, 0> for AllocateConsStringClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<ReadOnly<Map>> { AllocateConsStringClosure::call(this) }
-}
+#[cfg(feature = "builtins")]
+rt::forward!(AllocateConsStringClosure as Call<TNode<ReadOnly<Map>>, 0, (), ()>: call(this: *const Self) -> TNode<ReadOnly<Map>> = Self::call);
+#[cfg(feature = "builtins")]
+rt::forward!(AllocateConsStringClosure_2 as Call<TNode<ReadOnly<Map>>, 0, (), ()>: call(this: *const Self) -> TNode<ReadOnly<Map>> = Self::call);
 
-impl Call<TNode<ReadOnly<Map>>, 0> for AllocateConsStringClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<ReadOnly<Map>> { AllocateConsStringClosure_2::call(this) }
-}
-
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     pub unsafe fn string_add(
         this: *mut Self,
-        context: TNodeSmiContext,
+        context: TNode<Union<Smi, Context>>,
         left: TNode<String>,
         right: TNode<String>,
     ) -> TNode<String> {
@@ -1777,12 +1835,10 @@ impl StringBuiltinsAssembler {
             rt::object!(
                 non_cons = CodeAssemblerLabel::construct_with_vars(
                     &raw mut (*this).base.base_code_assembler,
-                    initializer_list::<*mut CodeAssemblerVariable> {
-                        __begin: &[var_left as *mut CodeAssemblerVariable, var_right as *mut CodeAssemblerVariable]
-                            as *const [*mut CodeAssemblerVariable; 2]
-                            as *const *mut CodeAssemblerVariable,
-                        __size: 2
-                    },
+                    initializer_list::of(&[
+                        var_left as *mut CodeAssemblerVariable,
+                        var_right as *mut CodeAssemblerVariable
+                    ]),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
@@ -1820,7 +1876,7 @@ impl StringBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
                     c"Full string concatenate".as_ptr(),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1489_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1486_VALUE.p() }),
                 ),
             );
             let left_instance_type = TNode::<Int32T>::from_t_node_uint16_t(CodeStubAssembler::load_instance_type(
@@ -1868,7 +1924,26 @@ impl StringBuiltinsAssembler {
             // (which handles any representation) if either transitioned. {result} is
             // only committed once the check passes, so the bailout leaves it unbound
             // like the other paths to {runtime}.
-            let bail_if_not_sequential = StringAddClosure { this_: this, var_left, runtime, var_right };
+            let bail_if_not_sequential = move || {
+                CodeAssembler::goto_if_not(
+                    &raw mut (*this).base.base_code_assembler,
+                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_sequential_string(
+                        this as *mut CodeStubAssembler,
+                        TNode::<HeapObject>::from_t_node_string(TypedCodeAssemblerVariable::<String>::value(var_left)),
+                    )),
+                    runtime,
+                    GotoHint::None,
+                );
+                CodeAssembler::goto_if_not(
+                    &raw mut (*this).base.base_code_assembler,
+                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_sequential_string(
+                        this as *mut CodeStubAssembler,
+                        TNode::<HeapObject>::from_t_node_string(TypedCodeAssemblerVariable::<String>::value(var_right)),
+                    )),
+                    runtime,
+                    GotoHint::None,
+                );
+            };
             rt::object!(
                 two_byte = CodeAssemblerLabel::construct(
                     &raw mut (*this).base.base_code_assembler,
@@ -1897,7 +1972,7 @@ impl StringBuiltinsAssembler {
                     new_length,
                 ),
             );
-            StringAddClosure::call(&raw const bail_if_not_sequential);
+            bail_if_not_sequential();
             TypedCodeAssemblerVariable::<String>::assign(result, one_byte_result);
             Self::copy_string_characters::<String>(
                 this,
@@ -1929,7 +2004,7 @@ impl StringBuiltinsAssembler {
                         new_length,
                     ),
                 );
-                StringAddClosure::call(&raw const bail_if_not_sequential);
+                bail_if_not_sequential();
                 TypedCodeAssemblerVariable::<String>::assign(result, two_byte_result);
                 rt::object!(
                     left_two_byte = CodeAssemblerLabel::construct(
@@ -2043,42 +2118,7 @@ impl StringBuiltinsAssembler {
         bind!(this, done);
         TypedCodeAssemblerVariable::<String>::value(result)
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringAddClosure {
-    pub this_: *mut StringBuiltinsAssembler,
-    pub var_left: *mut TypedCodeAssemblerVariable<String>,
-    pub runtime: *mut CodeAssemblerLabel,
-    pub var_right: *mut TypedCodeAssemblerVariable<String>,
-}
-
-impl StringAddClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        CodeAssembler::goto_if_not(
-            &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_sequential_string(
-                (*this).this_ as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_string(TypedCodeAssemblerVariable::<String>::value((*this).var_left)),
-            )),
-            (*this).runtime,
-            GotoHint::None,
-        );
-        CodeAssembler::goto_if_not(
-            &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_sequential_string(
-                (*this).this_ as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_string(TypedCodeAssemblerVariable::<String>::value((*this).var_right)),
-            )),
-            (*this).runtime,
-            GotoHint::None,
-        );
-    }
-}
-
-impl StringBuiltinsAssembler {
     /// Check if |string| is an indirect (thin or flat cons) string type that can
     /// be dereferenced by deref_indirect_string.
     pub unsafe fn branch_if_can_deref_indirect_string(
@@ -2120,7 +2160,7 @@ impl StringBuiltinsAssembler {
             GotoHint::None,
         );
         // Cons string.
-        let rhs = CodeStubAssembler::load_object_field_string(
+        let rhs = CodeStubAssembler::load_object_field_as_string(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::from_t_node_string(string),
             offset_of!(ConsString, second) as i32,
@@ -2130,7 +2170,7 @@ impl StringBuiltinsAssembler {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_empty_string(
                 this as *mut CodeStubAssembler,
                 TNode::<Object>::from_t_node_string(rhs),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_878_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_874_VALUE.p() }),
             )),
             can_deref,
             GotoHint::None,
@@ -2149,7 +2189,7 @@ impl StringBuiltinsAssembler {
         const { assert!(offset_of!(ThinString, actual) as i32 == offset_of!(ConsString, first) as i32) };
         TypedCodeAssemblerVariable::<String>::assign(
             var_string,
-            CodeStubAssembler::load_object_field_string(
+            CodeStubAssembler::load_object_field_as_string(
                 this as *mut CodeStubAssembler,
                 TNode::<HeapObject>::from_t_node_string(TypedCodeAssemblerVariable::<String>::value(var_string)),
                 offset_of!(ThinString, actual) as i32,
@@ -2236,7 +2276,7 @@ impl StringBuiltinsAssembler {
         Self::branch_if_can_deref_indirect_string(this, string, instance_type, deref, cannot_deref);
         bind!(this, deref);
         const { assert!(offset_of!(ThinString, actual) as i32 == offset_of!(ConsString, first) as i32) };
-        CodeStubAssembler::load_object_field_string(
+        CodeStubAssembler::load_object_field_as_string(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::from_t_node_string(string),
             offset_of!(ThinString, actual) as i32,
@@ -2244,7 +2284,9 @@ impl StringBuiltinsAssembler {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringAdd_NoMapCheck(state: *mut CodeAssemblerState) {
         rt::object!(assembler = StringAddNoMapCheckAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -2258,25 +2300,27 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringAddNoMapCheckAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringAddNoMapCheckAssembler {
     pub unsafe fn generate_string_add_no_map_check_impl(this: *mut Self) {
         let left = Self::parameter(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_16::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_775_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_771_VALUE.p() }),
         );
         let right = Self::parameter(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_16::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_873_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_869_VALUE.p() }),
         );
-        let context = Self::unchecked_parameter(this, ArrayIncludesHoleyDoublesDescriptorParameterIndices_16::Context);
+        let context = Self::unchecked_parameter(this, ArrayIncludesHoleyDoublesDescriptorParameterIndices_16::CONTEXT);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<Object>::from_t_node_string(StringBuiltinsAssembler::string_add(
@@ -2292,37 +2336,20 @@ impl StringAddNoMapCheckAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_16,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
     }
-
-    #[inline]
-    pub unsafe fn unchecked_parameter(
-        this: *mut Self,
-        index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_16,
-    ) -> TNodeSmiContext {
-        CodeAssembler::unchecked_parameter::<Union<Smi, Context>>(
-            &raw mut (*this).base.base.base_code_assembler,
-            index as i32,
-        )
-    }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringAddNoMapCheckAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringAddNoMapCheckAssembler) { StringAddNoMapCheckAssembler::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn SubString(state: *mut CodeAssemblerState) {
         rt::object!(assembler = SubStringAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -2336,18 +2363,20 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubStringAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl SubStringAssembler {
     pub unsafe fn generate_sub_string_impl(this: *mut Self) {
         let string = Self::parameter::<String>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_31::String,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_946_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_943_VALUE.p() }),
         );
         let from = Self::parameter::<Smi>(
             this,
@@ -2357,7 +2386,7 @@ impl SubStringAssembler {
         let to = Self::parameter::<Smi>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_31::To,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1622_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1620_VALUE.p() }),
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
@@ -2391,562 +2420,14 @@ impl SubStringAssembler {
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for SubStringAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut SubStringAssembler) { SubStringAssembler::destroy(this) }
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
-    pub unsafe fn generate_seq_string_relational_comparison_seq_one_byte_string(
-        this: *mut Self,
-        lhs: TNode<String>,
-        rhs: TNode<String>,
-        if_less: *mut CodeAssemblerLabel,
-        if_equal: *mut CodeAssemblerLabel,
-        if_greater: *mut CodeAssemblerLabel,
-    ) {
-        let lhs_length = CodeStubAssembler::load_string_length_as_word(this as *mut CodeStubAssembler, lhs);
-        let rhs_length = CodeStubAssembler::load_string_length_as_word(this as *mut CodeStubAssembler, rhs);
-        let length = CodeStubAssembler::int_ptr_min(this as *mut CodeStubAssembler, lhs_length, rhs_length);
-        // Loop over the {lhs} and {rhs} strings to see if they are equal.
-        let begin_offset: i32 = 11;
-        let begin = CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, begin_offset as isize);
-        rt::object!(
-            TypedCodeAssemblerVariable<IntPtrT>,
-            var_offset = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
-                { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(begin, &raw mut (*this).base.base_code_assembler)
-        );
-        rt::object!(
-            chunk_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                var_offset as *mut CodeAssemblerVariable,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            char_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                var_offset as *mut CodeAssemblerVariable,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            if_done = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        let char_size: i32 = 1;
-        let end = CodeAssembler::int_ptr_add(&raw mut (*this).base.base_code_assembler, begin, length);
-        // Unrolled first iteration.
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(length),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    0,
-                )),
-            )),
-            if_done,
-            GotoHint::None,
-        );
-        let chunk_size = TAGGED_SIZE;
-        if chunk_size == element_size_in_bytes(MachineRepresentation::Word32) {
-            let lhs_chunk = CodeAssembler::load_with_offset_uint32_t(
-                &raw mut (*this).base.base_code_assembler,
-                lhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    begin_offset as isize,
-                )),
-            );
-            let rhs_chunk = CodeAssembler::load_with_offset_uint32_t(
-                &raw mut (*this).base.base_code_assembler,
-                rhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    begin_offset as isize,
-                )),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(lhs_chunk),
-                    TNode::<Word32T>::from_t_node_uint32_t(rhs_chunk),
-                )),
-                char_loop,
-                GotoHint::None,
-            );
-        } else {
-            let lhs_chunk = CodeAssembler::load_with_offset_uint64_t(
-                &raw mut (*this).base.base_code_assembler,
-                lhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    begin_offset as isize,
-                )),
-            );
-            let rhs_chunk = CodeAssembler::load_with_offset_uint64_t(
-                &raw mut (*this).base.base_code_assembler,
-                rhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    begin_offset as isize,
-                )),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word64_not_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word64T>::from_t_node_uint64_t(lhs_chunk),
-                    TNode::<Word64T>::from_t_node_uint64_t(rhs_chunk),
-                )),
-                char_loop,
-                GotoHint::None,
-            );
-        }
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
-            var_offset,
-            CodeAssembler::int_ptr_constant(
-                &raw mut (*this).base.base_code_assembler,
-                SeqOneByteString::offset_of_data_start().wrapping_sub(HEAP_OBJECT_TAG).wrapping_add(chunk_size)
-                    as isize,
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, chunk_loop);
-        // Try skipping over chunks of CHUNK_SIZE identical characters.
-        // This depends on padding (between strings' lengths and the actual end
-        // of the heap object) being zeroed out.
-        bind!(this, chunk_loop);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-                TNode::<WordT>::from_t_node_int_ptr_t(end),
-            )),
-            if_done,
-            GotoHint::None,
-        );
-        if chunk_size == element_size_in_bytes(MachineRepresentation::Word32) {
-            let lhs_chunk = CodeAssembler::load_with_offset_uint32_t(
-                &raw mut (*this).base.base_code_assembler,
-                lhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            let rhs_chunk = CodeAssembler::load_with_offset_uint32_t(
-                &raw mut (*this).base.base_code_assembler,
-                rhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(lhs_chunk),
-                    TNode::<Word32T>::from_t_node_uint32_t(rhs_chunk),
-                )),
-                char_loop,
-                GotoHint::None,
-            );
-        } else {
-            let lhs_chunk = CodeAssembler::load_with_offset_uint64_t(
-                &raw mut (*this).base.base_code_assembler,
-                lhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            let rhs_chunk = CodeAssembler::load_with_offset_uint64_t(
-                &raw mut (*this).base.base_code_assembler,
-                rhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word64_not_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word64T>::from_t_node_uint64_t(lhs_chunk),
-                    TNode::<Word64T>::from_t_node_uint64_t(rhs_chunk),
-                )),
-                char_loop,
-                GotoHint::None,
-            );
-        }
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
-            var_offset,
-            CodeAssembler::int_ptr_add(
-                &raw mut (*this).base.base_code_assembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
-                CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, chunk_size as isize),
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, chunk_loop);
-        bind!(this, char_loop);
-        {
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-                    TNode::<WordT>::from_t_node_int_ptr_t(end),
-                )),
-                if_done,
-                GotoHint::None,
-            );
-            let lhs_char = CodeAssembler::load_with_offset_uint8_t(
-                &raw mut (*this).base.base_code_assembler,
-                lhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            let rhs_char = CodeAssembler::load_with_offset_uint8_t(
-                &raw mut (*this).base.base_code_assembler,
-                rhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            rt::object!(
-                if_charsdiffer = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint8_t(lhs_char),
-                    TNode::<Word32T>::from_t_node_uint8_t(rhs_char),
-                )),
-                if_charsdiffer,
-                GotoHint::None,
-            );
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
-                var_offset,
-                CodeAssembler::int_ptr_add(
-                    &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
-                    CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, char_size as isize),
-                ),
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, char_loop);
-            bind!(this, if_charsdiffer);
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint8_t(lhs_char),
-                    TNode::<Word32T>::from_t_node_uint8_t(rhs_char),
-                )),
-                if_less,
-                if_greater,
-                BranchHint::None,
-            );
-        }
-        bind!(this, if_done);
-        // All characters up to the min length are equal, decide based on
-        // string length.
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(lhs_length),
-                TNode::<WordT>::from_t_node_int_ptr_t(rhs_length),
-            )),
-            if_equal,
-            GotoHint::None,
-        );
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(lhs_length),
-                TNode::<WordT>::from_t_node_int_ptr_t(rhs_length),
-            )),
-            if_less,
-            if_greater,
-            BranchHint::None,
-        );
-    }
-
-    pub unsafe fn generate_seq_string_relational_comparison_seq_two_byte_string(
-        this: *mut Self,
-        lhs: TNode<String>,
-        rhs: TNode<String>,
-        if_less: *mut CodeAssemblerLabel,
-        if_equal: *mut CodeAssemblerLabel,
-        if_greater: *mut CodeAssemblerLabel,
-    ) {
-        let lhs_length = CodeStubAssembler::load_string_length_as_word(this as *mut CodeStubAssembler, lhs);
-        let rhs_length = CodeStubAssembler::load_string_length_as_word(this as *mut CodeStubAssembler, rhs);
-        let length = CodeStubAssembler::int_ptr_min(this as *mut CodeStubAssembler, lhs_length, rhs_length);
-        // Loop over the {lhs} and {rhs} strings to see if they are equal.
-        let begin_offset: i32 = 11;
-        let begin = CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, begin_offset as isize);
-        rt::object!(
-            TypedCodeAssemblerVariable<IntPtrT>,
-            var_offset = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
-                { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(begin, &raw mut (*this).base.base_code_assembler)
-        );
-        rt::object!(
-            chunk_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                var_offset as *mut CodeAssemblerVariable,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            char_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                var_offset as *mut CodeAssemblerVariable,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            if_done = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        let char_size: i32 = 2;
-        let end = CodeAssembler::int_ptr_add(
-            &raw mut (*this).base.base_code_assembler,
-            begin,
-            CodeAssembler::int_ptr_add(&raw mut (*this).base.base_code_assembler, length, length),
-        );
-        // Unrolled first iteration.
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(length),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    0,
-                )),
-            )),
-            if_done,
-            GotoHint::None,
-        );
-        let chunk_size = TAGGED_SIZE;
-        if chunk_size == element_size_in_bytes(MachineRepresentation::Word32) {
-            let lhs_chunk = CodeAssembler::load_with_offset_uint32_t(
-                &raw mut (*this).base.base_code_assembler,
-                lhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    begin_offset as isize,
-                )),
-            );
-            let rhs_chunk = CodeAssembler::load_with_offset_uint32_t(
-                &raw mut (*this).base.base_code_assembler,
-                rhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    begin_offset as isize,
-                )),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(lhs_chunk),
-                    TNode::<Word32T>::from_t_node_uint32_t(rhs_chunk),
-                )),
-                char_loop,
-                GotoHint::None,
-            );
-        } else {
-            let lhs_chunk = CodeAssembler::load_with_offset_uint64_t(
-                &raw mut (*this).base.base_code_assembler,
-                lhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    begin_offset as isize,
-                )),
-            );
-            let rhs_chunk = CodeAssembler::load_with_offset_uint64_t(
-                &raw mut (*this).base.base_code_assembler,
-                rhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    begin_offset as isize,
-                )),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word64_not_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word64T>::from_t_node_uint64_t(lhs_chunk),
-                    TNode::<Word64T>::from_t_node_uint64_t(rhs_chunk),
-                )),
-                char_loop,
-                GotoHint::None,
-            );
-        }
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
-            var_offset,
-            CodeAssembler::int_ptr_constant(
-                &raw mut (*this).base.base_code_assembler,
-                SeqTwoByteString::offset_of_data_start().wrapping_sub(HEAP_OBJECT_TAG).wrapping_add(chunk_size)
-                    as isize,
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, chunk_loop);
-        // Try skipping over chunks of CHUNK_SIZE identical characters.
-        // This depends on padding (between strings' lengths and the actual end
-        // of the heap object) being zeroed out.
-        bind!(this, chunk_loop);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-                TNode::<WordT>::from_t_node_int_ptr_t(end),
-            )),
-            if_done,
-            GotoHint::None,
-        );
-        if chunk_size == element_size_in_bytes(MachineRepresentation::Word32) {
-            let lhs_chunk = CodeAssembler::load_with_offset_uint32_t(
-                &raw mut (*this).base.base_code_assembler,
-                lhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            let rhs_chunk = CodeAssembler::load_with_offset_uint32_t(
-                &raw mut (*this).base.base_code_assembler,
-                rhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(lhs_chunk),
-                    TNode::<Word32T>::from_t_node_uint32_t(rhs_chunk),
-                )),
-                char_loop,
-                GotoHint::None,
-            );
-        } else {
-            let lhs_chunk = CodeAssembler::load_with_offset_uint64_t(
-                &raw mut (*this).base.base_code_assembler,
-                lhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            let rhs_chunk = CodeAssembler::load_with_offset_uint64_t(
-                &raw mut (*this).base.base_code_assembler,
-                rhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word64_not_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word64T>::from_t_node_uint64_t(lhs_chunk),
-                    TNode::<Word64T>::from_t_node_uint64_t(rhs_chunk),
-                )),
-                char_loop,
-                GotoHint::None,
-            );
-        }
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
-            var_offset,
-            CodeAssembler::int_ptr_add(
-                &raw mut (*this).base.base_code_assembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
-                CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, chunk_size as isize),
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, chunk_loop);
-        bind!(this, char_loop);
-        {
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-                    TNode::<WordT>::from_t_node_int_ptr_t(end),
-                )),
-                if_done,
-                GotoHint::None,
-            );
-            let lhs_char = CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                lhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            let rhs_char = CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                rhs.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset)),
-            );
-            rt::object!(
-                if_charsdiffer = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint16_t(lhs_char),
-                    TNode::<Word32T>::from_t_node_uint16_t(rhs_char),
-                )),
-                if_charsdiffer,
-                GotoHint::None,
-            );
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
-                var_offset,
-                CodeAssembler::int_ptr_add(
-                    &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_offset),
-                    CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, char_size as isize),
-                ),
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, char_loop);
-            bind!(this, if_charsdiffer);
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint16_t(lhs_char),
-                    TNode::<Word32T>::from_t_node_uint16_t(rhs_char),
-                )),
-                if_less,
-                if_greater,
-                BranchHint::None,
-            );
-        }
-        bind!(this, if_done);
-        // All characters up to the min length are equal, decide based on
-        // string length.
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(lhs_length),
-                TNode::<WordT>::from_t_node_int_ptr_t(rhs_length),
-            )),
-            if_equal,
-            GotoHint::None,
-        );
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(lhs_length),
-                TNode::<WordT>::from_t_node_int_ptr_t(rhs_length),
-            )),
-            if_less,
-            if_greater,
-            BranchHint::None,
-        );
-    }
-
     pub unsafe fn generate_string_relational_comparison(
         this: *mut Self,
         left: TNode<String>,
@@ -2986,12 +2467,10 @@ impl StringBuiltinsAssembler {
         rt::object!(
             restart = CodeAssemblerLabel::construct_with_vars(
                 &raw mut (*this).base.base_code_assembler,
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[var_left as *mut CodeAssemblerVariable, var_right as *mut CodeAssemblerVariable]
-                        as *const [*mut CodeAssemblerVariable; 2]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 2
-                },
+                initializer_list::of(&[
+                    var_left as *mut CodeAssemblerVariable,
+                    var_right as *mut CodeAssemblerVariable
+                ]),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
@@ -3004,8 +2483,8 @@ impl StringBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_string(lhs),
-                TNode::<UnionObject>::from_t_node_string(rhs),
+                TNode::<UnionHeapObject>::from_t_node_string(lhs),
+                TNode::<UnionHeapObject>::from_t_node_string(rhs),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1924_VALUE.p() }),
             )),
             if_equal,
@@ -3257,7 +2736,9 @@ impl StringBuiltinsAssembler {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringEqual(state: *mut CodeAssemblerState) {
         rt::object!(assembler = StringEqualAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -3271,23 +2752,25 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringEqualAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringEqualAssembler {
     pub unsafe fn generate_string_equal_impl(this: *mut Self) {
         let left = Self::parameter(
             this,
             StringEqualDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_565_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_564_VALUE.p() }),
         );
         let right = Self::parameter(
             this,
             StringEqualDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1405_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1402_VALUE.p() }),
         );
         let length = Self::unchecked_parameter(this, StringEqualDescriptorParameterIndices::Length);
         // Callers must handle the case where {lhs} and {rhs} refer to the same
@@ -3299,31 +2782,20 @@ impl StringEqualAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: StringEqualDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
     }
-
-    #[inline]
-    pub unsafe fn unchecked_parameter(this: *mut Self, index: StringEqualDescriptorParameterIndices) -> TNode<IntPtrT> {
-        CodeAssembler::unchecked_parameter::<IntPtrT>(&raw mut (*this).base.base.base_code_assembler, index as i32)
-    }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringEqualAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringEqualAssembler) { StringEqualAssembler::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringLessThan(state: *mut CodeAssemblerState) {
         rt::object!(assembler = StringLessThanAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -3337,12 +2809,14 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringLessThanAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringLessThanAssembler {
     pub unsafe fn generate_string_less_than_impl(this: *mut Self) {
         let left = Self::parameter(
@@ -3367,26 +2841,20 @@ impl StringLessThanAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: CompareNoContextDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringLessThanAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringLessThanAssembler) { StringLessThanAssembler::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringLessThanOrEqual(state: *mut CodeAssemblerState) {
         rt::object!(assembler = StringLessThanOrEqualAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -3400,23 +2868,25 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringLessThanOrEqualAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringLessThanOrEqualAssembler {
     pub unsafe fn generate_string_less_than_or_equal_impl(this: *mut Self) {
         let left = Self::parameter(
             this,
             CompareNoContextDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1057_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1053_VALUE.p() }),
         );
         let right = Self::parameter(
             this,
             CompareNoContextDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_901_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_897_VALUE.p() }),
         );
         StringBuiltinsAssembler::generate_string_relational_comparison(
             this as *mut StringBuiltinsAssembler,
@@ -3430,26 +2900,20 @@ impl StringLessThanOrEqualAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: CompareNoContextDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringLessThanOrEqualAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringLessThanOrEqualAssembler) { StringLessThanOrEqualAssembler::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringGreaterThan(state: *mut CodeAssemblerState) {
         rt::object!(assembler = StringGreaterThanAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -3463,18 +2927,20 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringGreaterThanAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringGreaterThanAssembler {
     pub unsafe fn generate_string_greater_than_impl(this: *mut Self) {
         let left = Self::parameter(
             this,
             CompareNoContextDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1658_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1656_VALUE.p() }),
         );
         let right = Self::parameter(
             this,
@@ -3493,26 +2959,20 @@ impl StringGreaterThanAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: CompareNoContextDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringGreaterThanAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringGreaterThanAssembler) { StringGreaterThanAssembler::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringCompare(state: *mut CodeAssemblerState) {
         rt::object!(assembler = StringCompareAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -3526,18 +2986,20 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringCompareAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringCompareAssembler {
     pub unsafe fn generate_string_compare_impl(this: *mut Self) {
         let left = Self::parameter(
             this,
             CompareNoContextDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1682_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1680_VALUE.p() }),
         );
         let right = Self::parameter(
             this,
@@ -3556,26 +3018,20 @@ impl StringCompareAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: CompareNoContextDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringCompareAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringCompareAssembler) { StringCompareAssembler::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringGreaterThanOrEqual(state: *mut CodeAssemblerState) {
         rt::object!(assembler = StringGreaterThanOrEqualAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -3589,23 +3045,25 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringGreaterThanOrEqualAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringGreaterThanOrEqualAssembler {
     pub unsafe fn generate_string_greater_than_or_equal_impl(this: *mut Self) {
         let left = Self::parameter(
             this,
             CompareNoContextDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1601_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1599_VALUE.p() }),
         );
         let right = Self::parameter(
             this,
             CompareNoContextDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1573_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1570_VALUE.p() }),
         );
         StringBuiltinsAssembler::generate_string_relational_comparison(
             this as *mut StringBuiltinsAssembler,
@@ -3619,31 +3077,25 @@ impl StringGreaterThanOrEqualAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: CompareNoContextDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringGreaterThanOrEqualAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringGreaterThanOrEqualAssembler) { StringGreaterThanOrEqualAssembler::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
     /// Duplicate of string builtins for wasm. The only difference is that these
     /// builtins are listed in WASM_BUILTIN_LIST. Builtins in this list are
     /// instrumented to check if they are running on a secondary stack and switch
     /// back to the central stack before calling a runtime function or a JS builtin
     /// if needed.
+    #[cfg(feature = "builtins")]
     pub unsafe fn WasmJSStringEqual(state: *mut CodeAssemblerState) {
         // Duplicate of string builtins for wasm. The only difference is that these
         // builtins are listed in WASM_BUILTIN_LIST. Builtins in this list are
@@ -3662,18 +3114,20 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmJSStringEqualAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl WasmJSStringEqualAssembler {
     pub unsafe fn generate_wasm_js_string_equal_impl(this: *mut Self) {
         let left = Self::parameter(
             this,
             StringEqualDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_816_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_812_VALUE.p() }),
         );
         let right = Self::parameter(
             this,
@@ -3690,30 +3144,6 @@ impl WasmJSStringEqualAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: StringEqualDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        // Duplicate of string builtins for wasm. The only difference is that these
-        // builtins are listed in WASM_BUILTIN_LIST. Builtins in this list are
-        // instrumented to check if they are running on a secondary stack and switch
-        // back to the central stack before calling a runtime function or a JS builtin
-        // if needed.
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
-    pub unsafe fn unchecked_parameter(this: *mut Self, index: StringEqualDescriptorParameterIndices) -> TNode<IntPtrT> {
-        // Duplicate of string builtins for wasm. The only difference is that these
-        // builtins are listed in WASM_BUILTIN_LIST. Builtins in this list are
-        // instrumented to check if they are running on a secondary stack and switch
-        // back to the central stack before calling a runtime function or a JS builtin
-        // if needed.
-        CodeAssembler::unchecked_parameter::<IntPtrT>(&raw mut (*this).base.base.base_code_assembler, index as i32)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
         // Duplicate of string builtins for wasm. The only difference is that these
@@ -3724,12 +3154,15 @@ impl WasmJSStringEqualAssembler {
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for WasmJSStringEqualAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut WasmJSStringEqualAssembler) { WasmJSStringEqualAssembler::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn WasmStringAdd_NoMapCheck(state: *mut CodeAssemblerState) {
         rt::object!(assembler = WasmStringAddNoMapCheckAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -3743,12 +3176,14 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmStringAddNoMapCheckAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl WasmStringAddNoMapCheckAssembler {
     pub unsafe fn generate_wasm_string_add_no_map_check_impl(this: *mut Self) {
         let left = Self::parameter(
@@ -3761,7 +3196,7 @@ impl WasmStringAddNoMapCheckAssembler {
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_32::Right,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_473_VALUE.p() }),
         );
-        let context = Self::unchecked_parameter(this, ArrayIncludesHoleyDoublesDescriptorParameterIndices_32::Context);
+        let context = Self::unchecked_parameter(this, ArrayIncludesHoleyDoublesDescriptorParameterIndices_32::CONTEXT);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<Object>::from_t_node_string(StringBuiltinsAssembler::string_add(
@@ -3777,37 +3212,20 @@ impl WasmStringAddNoMapCheckAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_32,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
-    pub unsafe fn unchecked_parameter(
-        this: *mut Self,
-        index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_32,
-    ) -> TNodeSmiContext {
-        CodeAssembler::unchecked_parameter::<Union<Smi, Context>>(
-            &raw mut (*this).base.base.base_code_assembler,
-            index as i32,
-        )
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for WasmStringAddNoMapCheckAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut WasmStringAddNoMapCheckAssembler) { WasmStringAddNoMapCheckAssembler::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn WasmStringCompare(state: *mut CodeAssemblerState) {
         rt::object!(assembler = WasmStringCompareAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -3821,12 +3239,14 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmStringCompareAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl WasmStringCompareAssembler {
     pub unsafe fn generate_wasm_string_compare_impl(this: *mut Self) {
         let left = Self::parameter(
@@ -3851,28 +3271,22 @@ impl WasmStringCompareAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: CompareNoContextDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for WasmStringCompareAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut WasmStringCompareAssembler) { WasmStringCompareAssembler::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
     /// NOTE: This needs to be kept in sync with the Turboshaft implementation in
     /// `builtins-string-tsa.cc`.
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringFromCodePointAt(state: *mut CodeAssemblerState) {
         // NOTE: This needs to be kept in sync with the Turboshaft implementation in
         // `builtins-string-tsa.cc`.
@@ -3888,18 +3302,20 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringFromCodePointAtAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringFromCodePointAtAssembler {
     pub unsafe fn generate_string_from_code_point_at_impl(this: *mut Self) {
         let receiver = Self::parameter(
             this,
             StringAtAsStringDescriptorParameterIndices::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_863_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_859_VALUE.p() }),
         );
         let position = Self::unchecked_parameter(this, StringAtAsStringDescriptorParameterIndices::Position);
         // TODO(sigurds) Figure out if passing length as argument pays off.
@@ -3927,34 +3343,14 @@ impl StringFromCodePointAtAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: StringAtAsStringDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
-        // `builtins-string-tsa.cc`.
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
         // NOTE: This needs to be kept in sync with the Turboshaft implementation in
         // `builtins-string-tsa.cc`.
     }
-
-    #[inline]
-    pub unsafe fn unchecked_parameter(
-        this: *mut Self,
-        index: StringAtAsStringDescriptorParameterIndices,
-    ) -> TNode<IntPtrT> {
-        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
-        // `builtins-string-tsa.cc`.
-        CodeAssembler::unchecked_parameter::<IntPtrT>(&raw mut (*this).base.base.base_code_assembler, index as i32)
-    }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringFromCodePointAtAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringFromCodePointAtAssembler) { StringFromCodePointAtAssembler::destroy(this) }
@@ -3967,6 +3363,7 @@ impl Generate {
     /// https://tc39.es/ecma262/#sec-string.fromcharcode
     /// NOTE: This needs to be kept in sync with the Turboshaft implementation in
     /// `builtins-string-tsa.cc`.
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringFromCharCode(state: *mut CodeAssemblerState) {
         // -----------------------------------------------------------------------------
         // ES6 section 21.1 String Objects
@@ -3986,12 +3383,14 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringFromCharCodeAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringFromCharCodeAssembler {
     pub unsafe fn generate_string_from_char_code_impl(this: *mut Self) {
         // TODO(ishell): use constants from Descriptor once the JSFunction linkage
@@ -4003,7 +3402,7 @@ impl StringFromCharCodeAssembler {
         let mut context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_117::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1280_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1277_VALUE.p() }),
         );
         rt::local!(arguments = CodeStubArguments::construct_int32_t(&raw mut (*this).base.base, argc));
         let unsigned_argc = CodeAssembler::unsigned(
@@ -4050,7 +3449,7 @@ impl StringFromCharCodeAssembler {
         const { assert!(String::MAX_UTF16_CODE_UNIT == MAX_UINT16) };
         let mut code16 = CodeStubAssembler::truncate_word32_to_uint16(&raw mut (*this).base.base, code32);
         let result = CodeStubAssembler::string_from_single_char_code_uint16_t(&raw mut (*this).base.base, code16);
-        CodeStubArguments::pop_and_return(arguments, TNode::<UnionHeapNumberBigInt>::from_t_node_string(result));
+        CodeStubArguments::pop_and_return(arguments, TNode::<JSAny>::from_t_node_string(result));
         let mut code16 = TNode::<Word32T>::new();
         bind_2!(this, if_notoneargument);
         {
@@ -4079,17 +3478,15 @@ impl StringFromCharCodeAssembler {
             // Iterate over the incoming arguments, converting them to 8-bit character
             // codes. Stop if any of the conversions generates a code that doesn't fit
             // in 8 bits.
-            let vars = ZoneVector::<*mut CodeAssemblerVariable>::with_list(
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[var_max_index as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 1,
-                },
+            let vars = CodeAssemblerVariableList::with_list(
+                initializer_list::of(&[var_max_index as *mut CodeAssemblerVariable]),
                 CodeAssembler::zone(&raw const (*this).base.base.base_code_assembler),
             );
             {
-                rt::temp!(t, function_104);
-                function_104::construct::<StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure>(
+                rt::temp!(t, function<*const __policy_storage, *mut TNode<JSAny>>);
+                function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<
+                    StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure,
+                >(
                     t.p(),
                     StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure {
                         this_: this,
@@ -4100,7 +3497,7 @@ impl StringFromCharCodeAssembler {
                         one_byte_result: &raw mut one_byte_result,
                     },
                 );
-                CodeStubArguments::for_each_code_assembler_variable(
+                CodeStubArguments::for_each_code_assembler_variable_list(
                     arguments,
                     &raw const vars,
                     t.live(),
@@ -4108,10 +3505,7 @@ impl StringFromCharCodeAssembler {
                     TNode::<IntPtrT>::new(),
                 );
             }
-            CodeStubArguments::pop_and_return(
-                arguments,
-                TNode::<UnionHeapNumberBigInt>::from_t_node_string(one_byte_result),
-            );
+            CodeStubArguments::pop_and_return(arguments, TNode::<JSAny>::from_t_node_string(one_byte_result));
             bind_2!(this, two_byte);
             // At least one of the characters in the string requires a 16-bit
             // representation.  Allocate a SeqTwoByteString to hold the resulting
@@ -4161,8 +3555,10 @@ impl StringFromCharCodeAssembler {
             // 8-bit copy stopped, but this time copying over all of the characters
             // using a 16-bit representation.
             {
-                rt::temp!(t, function_104);
-                function_104::construct::<StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2>(
+                rt::temp!(t, function<*const __policy_storage, *mut TNode<JSAny>>);
+                function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<
+                    StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2,
+                >(
                     t.p(),
                     StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2 {
                         this_: this,
@@ -4171,7 +3567,7 @@ impl StringFromCharCodeAssembler {
                         two_byte_result: &raw mut two_byte_result,
                     },
                 );
-                CodeStubArguments::for_each_code_assembler_variable(
+                CodeStubArguments::for_each_code_assembler_variable_list(
                     arguments,
                     &raw const vars,
                     t.live(),
@@ -4179,10 +3575,7 @@ impl StringFromCharCodeAssembler {
                     TNode::<IntPtrT>::new(),
                 );
             }
-            CodeStubArguments::pop_and_return(
-                arguments,
-                TNode::<UnionHeapNumberBigInt>::from_t_node_string(two_byte_result),
-            );
+            CodeStubArguments::pop_and_return(arguments, TNode::<JSAny>::from_t_node_string(two_byte_result));
         }
     }
 
@@ -4190,6 +3583,7 @@ impl StringFromCharCodeAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure {
@@ -4201,6 +3595,7 @@ pub struct StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure {
     pub one_byte_result: *mut TNode<String>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, arg: TNode<Object>) {
@@ -4249,6 +3644,7 @@ impl StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2 {
@@ -4258,6 +3654,7 @@ pub struct StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2 {
     pub two_byte_result: *mut TNode<String>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, arg: TNode<Object>) {
@@ -4289,22 +3686,8 @@ impl StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2 {
     }
 }
 
+#[cfg(feature = "builtins")]
 impl StringFromCharCodeAssembler {
-    #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_117,
-        loc: SourceLocation,
-    ) -> TNode<Context> {
-        // -----------------------------------------------------------------------------
-        // ES6 section 21.1 String Objects
-
-        // https://tc39.es/ecma262/#sec-string.fromcharcode
-        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
-        // `builtins-string-tsa.cc`.
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
     #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
@@ -4315,51 +3698,30 @@ impl StringFromCharCodeAssembler {
         // NOTE: This needs to be kept in sync with the Turboshaft implementation in
         // `builtins-string-tsa.cc`.
     }
-
-    #[inline]
-    pub unsafe fn unchecked_parameter(
-        this: *mut Self,
-        index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_117,
-    ) -> TNode<Int32T> {
-        // -----------------------------------------------------------------------------
-        // ES6 section 21.1 String Objects
-
-        // https://tc39.es/ecma262/#sec-string.fromcharcode
-        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
-        // `builtins-string-tsa.cc`.
-        CodeAssembler::unchecked_parameter::<Int32T>(&raw mut (*this).base.base.base_code_assembler, index as i32)
-    }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringFromCharCodeAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringFromCharCodeAssembler) { StringFromCharCodeAssembler::destroy(this) }
 }
 
-impl Call_2<TNode<Object>> for StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, arg: TNode<Object>) {
-        StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure::call(this, arg)
-    }
-}
+#[cfg(feature = "builtins")]
+rt::forward!(StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure as CallWithRet<TNode<Object>>: call(this: *const Self, arg: TNode<Object>) = Self::call);
+#[cfg(feature = "builtins")]
+rt::forward!(StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2 as CallWithRet<TNode<Object>>: call(this: *const Self, arg: TNode<Object>) = Self::call);
 
-impl Call_2<TNode<Object>> for StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, arg: TNode<Object>) {
-        StringFromCharCodeAssemblerGenerateStringFromCharCodeImplClosure_2::call(this, arg)
-    }
-}
-
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     pub unsafe fn maybe_call_function_at_symbol(
         this: *mut Self,
         context: TNode<Context>,
-        object: TNode<UnionHeapNumberBigInt>,
+        object: TNode<JSAny>,
         maybe_string: TNode<Object>,
         symbol: Handle<Symbol>,
         additional_property_to_check: DescriptorIndexNameValue,
         regexp_call: *const function_6,
-        generic_call: *const function_95,
+        generic_call: *const function<*const __policy_storage, *mut TNode<Object>>,
     ) {
         rt::object!(
             out = CodeAssemblerLabel::construct(
@@ -4371,7 +3733,7 @@ impl StringBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_js_any(object),
+                TNode::<MaybeObject>::from_t_node_js_any(object),
             )),
             out,
             GotoHint::None,
@@ -4380,8 +3742,8 @@ impl StringBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_receiver(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                    &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+                <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
+                    &mut CodeAssembler::cast_t_node::<JSAny>(
                         &raw mut (*this).base.base_code_assembler,
                         object,
                         rt::EMPTY.as_ptr(),
@@ -4408,8 +3770,8 @@ impl StringBuiltinsAssembler {
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
-            let heap_object = <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+            let heap_object = <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
+                &mut CodeAssembler::cast_t_node::<JSAny>(
                     &raw mut (*this).base.base_code_assembler,
                     object,
                     rt::EMPTY.as_ptr(),
@@ -4419,7 +3781,7 @@ impl StringBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(maybe_string),
+                    TNode::<MaybeObject>::from_t_node_object(maybe_string),
                 )),
                 slow_lookup,
                 GotoHint::None,
@@ -4448,7 +3810,7 @@ impl StringBuiltinsAssembler {
                 context,
                 heap_object,
                 CodeStubAssembler::load_map(this as *mut CodeStubAssembler, heap_object),
-                FlagsFooEnum::from_flag(PrototypeCheckAssembler::CHECK_PROTOTYPE_PROPERTY_CONSTNESS),
+                Flags::<u32, u32, u32>::from_flag(PrototypeCheckAssembler::CHECK_PROTOTYPE_PROPERTY_CONSTNESS),
                 optional::<DescriptorIndexNameValue>::from_v_ref(additional_property_to_check),
                 stub_call,
                 slow_lookup,
@@ -4476,7 +3838,7 @@ impl StringBuiltinsAssembler {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
                 maybe_func,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1642_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1640_VALUE.p() }),
             )),
             out,
             GotoHint::None,
@@ -4486,13 +3848,13 @@ impl StringBuiltinsAssembler {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_null(
                 this as *mut CodeStubAssembler,
                 maybe_func,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1134_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1132_VALUE.p() }),
             )),
             out,
             GotoHint::None,
         );
         // Attempt to call the function.
-        function_95::call(generic_call, maybe_func);
+        function::<*const __policy_storage, *mut TNode<Object>>::call(generic_call, maybe_func);
         bind!(this, out);
     }
 
@@ -4595,8 +3957,10 @@ impl StringBuiltinsAssembler {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
     /// https://tc39.es/ecma262/#sec-string.prototype.replace
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringPrototypeReplace(state: *mut CodeAssemblerState) {
         // https://tc39.es/ecma262/#sec-string.prototype.replace
         rt::object!(assembler = StringPrototypeReplaceAssembler::construct(state));
@@ -4611,12 +3975,14 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeReplaceAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeReplaceAssembler {
     pub unsafe fn generate_string_prototype_replace_impl(this: *mut Self) {
         rt::object!(
@@ -4625,25 +3991,25 @@ impl StringPrototypeReplaceAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let receiver = Self::parameter::<UnionHeapNumberBigInt>(
+        let receiver = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_16::Receiver,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1928_VALUE.p() }),
         );
-        let search = Self::parameter::<UnionHeapNumberBigInt>(
+        let search = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_16::Search,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1414_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1411_VALUE.p() }),
         );
-        let replace = Self::parameter::<UnionHeapNumberBigInt>(
+        let replace = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_16::Replace,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_393_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_394_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_16::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_635_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_633_VALUE.p() }),
         );
         let smi_zero = CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, 0);
         TorqueGeneratedExportedMacrosAssembler::RequireObjectCoercible(
@@ -4677,7 +4043,7 @@ impl StringPrototypeReplaceAssembler {
             };
             {
                 rt::temp!(t, function_6);
-                rt::temp!(t_2, function_95);
+                rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Object>>);
                 StringBuiltinsAssembler::maybe_call_function_at_symbol(
                     this as *mut StringBuiltinsAssembler,
                     context,
@@ -4689,7 +4055,7 @@ impl StringPrototypeReplaceAssembler {
                         as *mut FactoryBase<Factory>),
                     DescriptorIndexNameValue {
                         descriptor_index: JSRegExp::SYMBOL_REPLACE_FUNCTION_DESCRIPTOR_INDEX,
-                        name_root_index: RootIndex::kreplace_symbol,
+                        name_root_index: RootIndex::KreplaceSymbol,
                         expected_value_context_index: ContextField::REGEXP_REPLACE_FUNCTION_INDEX as i32,
                     },
                     {
@@ -4700,7 +4066,7 @@ impl StringPrototypeReplaceAssembler {
                         t.live()
                     },
                     {
-                        function_95::construct::<
+                        function::<*const __policy_storage, *mut TNode<Object>>::construct::<
                             StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure_2,
                         >(t_2.p(), if_generic_call);
                         t_2.live()
@@ -4763,7 +4129,7 @@ impl StringPrototypeReplaceAssembler {
                 &raw mut (*this).base.base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     &raw mut (*this).base.base,
-                    TNode::<UnionHeapObject>::from_t_node_js_any(replace),
+                    TNode::<MaybeObject>::from_t_node_js_any(replace),
                 )),
                 next,
                 GotoHint::None,
@@ -4772,24 +4138,23 @@ impl StringPrototypeReplaceAssembler {
                 &raw mut (*this).base.base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_string(
                     &raw mut (*this).base.base,
-                    <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                        &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            replace,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
+                        JSAny,
+                    >(
+                        &raw mut (*this).base.base.base_code_assembler,
+                        replace,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 )),
                 next,
                 GotoHint::None,
             );
-            let replace_string = <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_string_t_node(
-                &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+            let replace_string =
+                <CodeAssemblerCheckedNode<JSAny, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
                     &raw mut (*this).base.base.base_code_assembler,
                     replace,
                     rt::EMPTY.as_ptr(),
-                ),
-            );
+                ));
             let subject_instance_type = CodeStubAssembler::load_instance_type(
                 &raw mut (*this).base.base,
                 TNode::<HeapObject>::from_t_node_string(subject_string),
@@ -4882,7 +4247,7 @@ impl StringPrototypeReplaceAssembler {
                 &raw mut (*this).base.base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     &raw mut (*this).base.base,
-                    TNode::<UnionHeapObject>::from_t_node_js_any(replace),
+                    TNode::<MaybeObject>::from_t_node_js_any(replace),
                 )),
                 return_subject,
                 GotoHint::None,
@@ -4893,8 +4258,8 @@ impl StringPrototypeReplaceAssembler {
                     &raw mut (*this).base.base,
                     CodeStubAssembler::load_map(
                         &raw mut (*this).base.base,
-                        <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+                        <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
+                            &mut CodeAssembler::cast_t_node::<JSAny>(
                                 &raw mut (*this).base.base.base_code_assembler,
                                 replace,
                                 rt::EMPTY.as_ptr(),
@@ -4989,7 +4354,7 @@ impl StringPrototypeReplaceAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_js_any(replace),
+                TNode::<MaybeObject>::from_t_node_js_any(replace),
             )),
             if_notcallablereplace,
             GotoHint::None,
@@ -5000,13 +4365,13 @@ impl StringPrototypeReplaceAssembler {
                 &raw mut (*this).base.base,
                 CodeStubAssembler::load_map(
                     &raw mut (*this).base.base,
-                    <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                        &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            replace,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
+                        JSAny,
+                    >(
+                        &raw mut (*this).base.base.base_code_assembler,
+                        replace,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 ),
             )),
             if_iscallablereplace,
@@ -5014,22 +4379,18 @@ impl StringPrototypeReplaceAssembler {
             BranchHint::None,
         );
         bind_2!(this, if_iscallablereplace);
-        let replacement = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_context::<
-            UnionHeapNumberBigInt,
-            String,
-            Smi,
-            String,
-        >(
-            &raw mut (*this).base.base,
-            context,
-            replace,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+        let replacement =
+            TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_context::<JSAny, String, Smi, String>(
                 &raw mut (*this).base.base,
-            )),
-            search_string,
-            match_start_index,
-            subject_string,
-        ));
+                context,
+                replace,
+                TNode::<JSAny>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+                    &raw mut (*this).base.base,
+                )),
+                search_string,
+                match_start_index,
+                subject_string,
+            ));
         let replacement_string = CodeStubAssembler::to_string_inline(&raw mut (*this).base.base, context, replacement);
         TypedCodeAssemblerVariable::<String>::assign(
             var_result,
@@ -5098,27 +4459,24 @@ impl StringPrototypeReplaceAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure {
     pub this_: *mut StringPrototypeReplaceAssembler,
     pub context: TNode<Context>,
-    pub search: TNode<UnionHeapNumberBigInt>,
-    pub receiver: TNode<UnionHeapNumberBigInt>,
-    pub replace: TNode<UnionHeapNumberBigInt>,
+    pub search: TNode<JSAny>,
+    pub receiver: TNode<JSAny>,
+    pub replace: TNode<JSAny>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         CodeAssembler::return_(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
-            CodeAssembler::call_builtin_t_node_object::<
-                UnionHeapNumberBigInt,
-                UnionHeapNumberBigInt,
-                UnionHeapNumberBigInt,
-                Object,
-            >(
+            CodeAssembler::call_builtin_t_node_object::<JSAny, JSAny, JSAny, Object>(
                 &raw mut (*(*this).this_).base.base.base_code_assembler,
                 builtin::RegExpReplace,
                 TNode::<Object>::from_t_node_context((*this).context),
@@ -5130,35 +4488,36 @@ impl StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure_2 {
     pub this_: *mut StringPrototypeReplaceAssembler,
     pub context: TNode<Context>,
-    pub search: TNode<UnionHeapNumberBigInt>,
-    pub receiver: TNode<UnionHeapNumberBigInt>,
-    pub replace: TNode<UnionHeapNumberBigInt>,
+    pub search: TNode<JSAny>,
+    pub receiver: TNode<JSAny>,
+    pub replace: TNode<JSAny>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, fn_: TNode<Object>) {
         CodeAssembler::return_(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_any(
-                CodeStubAssembler::call_js_any_t_node::<Object, UnionHeapNumberBigInt>(
-                    &raw mut (*(*this).this_).base.base,
-                    (*this).context,
-                    fn_,
-                    (*this).search,
-                    (*this).receiver,
-                    (*this).replace,
-                ),
-            ),
+            TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_t_node::<Object, JSAny>(
+                &raw mut (*(*this).this_).base.base,
+                (*this).context,
+                fn_,
+                (*this).search,
+                (*this).receiver,
+                (*this).replace,
+            )),
         );
     }
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeReplaceAssembler {
     #[inline]
     pub unsafe fn parameter<T: Copy>(
@@ -5180,29 +4539,21 @@ impl StringPrototypeReplaceAssembler {
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringPrototypeReplaceAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringPrototypeReplaceAssembler) { StringPrototypeReplaceAssembler::destroy(this) }
 }
 
-impl roundtrip_command::Call for StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure::call(this)
-    }
-}
+#[cfg(feature = "builtins")]
+rt::forward!(StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure as Call_2: call(this: *const Self) = Self::call);
+#[cfg(feature = "builtins")]
+rt::forward!(StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure_2 as CallWithArgs<TNode<Object>, ()>: call(this: *const Self, fn_: TNode<Object>) = Self::call);
 
-impl builtins_array_gen::Call<TNode<Object>, ()>
-    for StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, fn_: TNode<Object>) {
-        StringPrototypeReplaceAssemblerGenerateStringPrototypeReplaceImplClosure_2::call(this, fn_)
-    }
-}
-
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
     /// https://tc39.es/ecma262/#sec-string.prototype.matchAll
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringPrototypeMatchAll(state: *mut CodeAssemblerState) {
         // https://tc39.es/ecma262/#sec-string.prototype.matchAll
         rt::object!(assembler = StringPrototypeMatchAllAssembler::construct(state));
@@ -5217,26 +4568,28 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeMatchAllAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeMatchAllAssembler {
     pub unsafe fn generate_string_prototype_match_all_impl(this: *mut Self) {
         let method_name: *const i8 = c"String.prototype.matchAll".as_ptr();
         let mut context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_32::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1720_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1718_VALUE.p() }),
         );
-        let mut maybe_regexp = Self::parameter::<UnionHeapNumberBigInt>(
+        let mut maybe_regexp = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_32::Regexp,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1518_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1516_VALUE.p() }),
         );
-        let mut receiver = Self::parameter::<UnionHeapNumberBigInt>(
+        let mut receiver = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_32::Receiver,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_488_VALUE.p() }),
@@ -5302,7 +4655,7 @@ impl StringPrototypeMatchAllAssembler {
                 &raw mut (*this).base.base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     &raw mut (*this).base.base,
-                    TNode::<UnionHeapObject>::from_t_node_js_any(maybe_regexp),
+                    TNode::<MaybeObject>::from_t_node_js_any(maybe_regexp),
                 )),
                 next,
                 GotoHint::None,
@@ -5311,24 +4664,25 @@ impl StringPrototypeMatchAllAssembler {
                 &raw mut (*this).base.base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_receiver(
                     &raw mut (*this).base.base,
-                    <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                        &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            maybe_regexp,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
+                        JSAny,
+                    >(
+                        &raw mut (*this).base.base.base_code_assembler,
+                        maybe_regexp,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 )),
                 next,
                 GotoHint::None,
             );
-            let heap_maybe_regexp = <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_js_any_not_smi_t_node(
-                &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+            let heap_maybe_regexp =
+                <CodeAssemblerCheckedNode<JSAny, true>>::to_js_any_not_smi_t_node(&mut CodeAssembler::cast_t_node::<
+                    JSAny,
+                >(
                     &raw mut (*this).base.base.base_code_assembler,
                     maybe_regexp,
                     rt::EMPTY.as_ptr(),
-                ),
-            );
+                ));
             RegExpBuiltinsAssembler::branch_if_fast_regexp_for_match(
                 regexp_asm as *mut RegExpBuiltinsAssembler,
                 context,
@@ -5339,13 +4693,13 @@ impl StringPrototypeMatchAllAssembler {
             bind_2!(this, fast);
             let is_global = RegExpBuiltinsAssembler::fast_flag_getter(
                 regexp_asm as *mut RegExpBuiltinsAssembler,
-                <CodeAssemblerCheckedNode<UnionBigInt_2, true>>::to_js_regexp_t_node(
-                    &mut CodeAssembler::cast_t_node::<UnionBigInt_2>(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        heap_maybe_regexp,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                <CodeAssemblerCheckedNode<JSAnyNotSmi, true>>::to_js_regexp_t_node(&mut CodeAssembler::cast_t_node::<
+                    JSAnyNotSmi,
+                >(
+                    &raw mut (*this).base.base.base_code_assembler,
+                    heap_maybe_regexp,
+                    rt::EMPTY.as_ptr(),
+                )),
                 JSRegExpFlag::Global,
             );
             CodeAssembler::branch_integral_t(
@@ -5361,7 +4715,7 @@ impl StringPrototypeMatchAllAssembler {
                 TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsRegExp(
                     &raw mut (*regexp_asm).base.base.base_torque_generated_exported_macros_assembler,
                     TNode::<Context>::from_t_node_native_context(native_context),
-                    TNode::<UnionHeapNumberBigInt>::from_t_node_js_any_not_smi(heap_maybe_regexp),
+                    TNode::<JSAny>::from_t_node_js_any_not_smi(heap_maybe_regexp),
                 )),
                 maybe_call_matcher,
                 GotoHint::None,
@@ -5369,7 +4723,7 @@ impl StringPrototypeMatchAllAssembler {
             let flags = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::get_property(
                 &raw mut (*this).base.base,
                 context,
-                TNode::<UnionHeapNumberBigInt>::from_t_node_js_any_not_smi(heap_maybe_regexp),
+                TNode::<JSAny>::from_t_node_js_any_not_smi(heap_maybe_regexp),
                 Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::flags_string::<Isolate>(
                     Isolate::factory(CodeAssembler::isolate(&raw const (*this).base.base.base_code_assembler))
                         as *mut FactoryBase<Factory>,
@@ -5448,7 +4802,7 @@ impl StringPrototypeMatchAllAssembler {
             };
             {
                 rt::temp!(t, function_6);
-                rt::temp!(t_2, function_95);
+                rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Object>>);
                 StringBuiltinsAssembler::maybe_call_function_at_symbol(
                     this as *mut StringBuiltinsAssembler,
                     context,
@@ -5460,7 +4814,7 @@ impl StringPrototypeMatchAllAssembler {
                         as *mut FactoryBase<Factory>),
                     DescriptorIndexNameValue {
                         descriptor_index: JSRegExp::SYMBOL_MATCH_ALL_FUNCTION_DESCRIPTOR_INDEX,
-                        name_root_index: RootIndex::kmatch_all_symbol,
+                        name_root_index: RootIndex::KmatchAllSymbol,
                         expected_value_context_index: ContextField::REGEXP_MATCH_ALL_FUNCTION_INDEX as i32,
                     },
                     {
@@ -5470,7 +4824,7 @@ impl StringPrototypeMatchAllAssembler {
                         t.live()
                     },
                     {
-                        function_95::construct::<
+                        function::<*const __policy_storage, *mut TNode<Object>>::construct::<
                             StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure_2,
                         >(t_2.p(), if_generic_call);
                         t_2.live()
@@ -5520,28 +4874,28 @@ impl StringPrototypeMatchAllAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure {
     pub this_: *mut StringPrototypeMatchAllAssembler,
-    pub receiver: *mut TNode<UnionHeapNumberBigInt>,
+    pub receiver: *mut TNode<JSAny>,
     pub context: *mut TNode<Context>,
     pub native_context: *mut TNode<NativeContext>,
-    pub maybe_regexp: *mut TNode<UnionHeapNumberBigInt>,
+    pub maybe_regexp: *mut TNode<JSAny>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         // maybe_call_function_at_symbol guarantees fast path is chosen only if
         // maybe_regexp is a fast regexp and receiver is a string.
-        let s = <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_string_t_node(
-            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
-                &raw mut (*(*this).this_).base.base.base_code_assembler,
-                *(*this).receiver,
-                rt::EMPTY.as_ptr(),
-            ),
-        );
+        let s = <CodeAssemblerCheckedNode<JSAny, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
+            &raw mut (*(*this).this_).base.base.base_code_assembler,
+            *(*this).receiver,
+            rt::EMPTY.as_ptr(),
+        ));
         CodeAssembler::return_(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
             TNode::<Object>::from_t_node_js_any(TorqueGeneratedExportedMacrosAssembler::RegExpPrototypeMatchAllImpl(
@@ -5549,39 +4903,40 @@ impl StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure 
                 *(*this).context,
                 *(*this).native_context,
                 *(*this).maybe_regexp,
-                TNode::<UnionHeapNumberBigInt>::from_t_node_string(s),
+                TNode::<JSAny>::from_t_node_string(s),
             )),
         );
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure_2 {
     pub this_: *mut StringPrototypeMatchAllAssembler,
     pub context: TNode<Context>,
-    pub maybe_regexp: TNode<UnionHeapNumberBigInt>,
-    pub receiver: TNode<UnionHeapNumberBigInt>,
+    pub maybe_regexp: TNode<JSAny>,
+    pub receiver: TNode<JSAny>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, fn_: TNode<Object>) {
         CodeAssembler::return_(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_any(
-                CodeStubAssembler::call_js_any_js_any::<Object, UnionHeapNumberBigInt>(
-                    &raw mut (*(*this).this_).base.base,
-                    (*this).context,
-                    fn_,
-                    (*this).maybe_regexp,
-                    (*this).receiver,
-                ),
-            ),
+            TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_js_any::<Object, JSAny>(
+                &raw mut (*(*this).this_).base.base,
+                (*this).context,
+                fn_,
+                (*this).maybe_regexp,
+                (*this).receiver,
+            )),
         );
     }
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeMatchAllAssembler {
     #[inline]
     pub unsafe fn parameter<T: Copy>(
@@ -5603,34 +4958,25 @@ impl StringPrototypeMatchAllAssembler {
     }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringPrototypeMatchAllAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringPrototypeMatchAllAssembler) { StringPrototypeMatchAllAssembler::destroy(this) }
 }
 
-impl roundtrip_command::Call for StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure::call(this)
-    }
-}
+#[cfg(feature = "builtins")]
+rt::forward!(StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure as Call_2: call(this: *const Self) = Self::call);
+#[cfg(feature = "builtins")]
+rt::forward!(StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure_2 as CallWithArgs<TNode<Object>, ()>: call(this: *const Self, fn_: TNode<Object>) = Self::call);
 
-impl builtins_array_gen::Call<TNode<Object>, ()>
-    for StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, fn_: TNode<Object>) {
-        StringPrototypeMatchAllAssemblerGenerateStringPrototypeMatchAllImplClosure_2::call(this, fn_)
-    }
-}
-
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     pub unsafe fn string_to_array(
         this: *mut Self,
         context: TNode<NativeContext>,
         subject_string: TNode<String>,
         subject_length: TNode<Smi>,
-        limit_number: TNodeNumber,
+        limit_number: TNode<Number>,
     ) -> TNode<JSArray> {
         rt::object!(
             done = CodeAssemblerLabel::construct(
@@ -5678,7 +5024,7 @@ impl StringBuiltinsAssembler {
                     this as *mut CodeStubAssembler,
                     CodeStubAssembler::tagged_is_smi(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_number(limit_number),
+                        TNode::<MaybeObject>::from_t_node_number(limit_number),
                     ),
                     {
                         function_2::<TNode<Smi>>::construct::<StringBuiltinsAssemblerStringToArrayClosure>(
@@ -5702,7 +5048,7 @@ impl StringBuiltinsAssembler {
                 to_direct = ToDirectStringAssembler::construct(
                     CodeAssembler::state(&raw mut (*this).base.base_code_assembler),
                     subject_string,
-                    FlagsFooEnum::new()
+                    Flags::<u32, u32, u32>::new()
                 )
             );
             ToDirectStringAssembler::try_to_direct(to_direct, call_runtime);
@@ -5735,13 +5081,15 @@ impl StringBuiltinsAssembler {
             let mut string_data = ToDirectStringAssembler::pointer_to_data(to_direct, fill_thehole_and_call_runtime);
             let mut string_data_offset = ToDirectStringAssembler::offset(to_direct);
             {
-                rt::temp!(t, function_91);
+                rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
                 CodeStubAssembler::build_fast_loop(
                     this as *mut CodeStubAssembler,
                     CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
                     length,
                     {
-                        function_91::construct::<StringBuiltinsAssemblerStringToArrayClosure_3>(
+                        function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
+                            StringBuiltinsAssemblerStringToArrayClosure_3,
+                        >(
                             t.p(),
                             StringBuiltinsAssemblerStringToArrayClosure_3 {
                                 this_: this,
@@ -5790,7 +5138,7 @@ impl StringBuiltinsAssembler {
             result_array,
             <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(&mut CodeAssembler::cast_t_node::<Object>(
                 &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::call_runtime_function_id::<String, Union<Smi, HeapNumber>, Object>(
+                CodeAssembler::call_runtime_function_id::<String, Number, Object>(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::StringToArray,
                     TNode::<Object>::from_t_node_native_context(context),
@@ -5806,20 +5154,22 @@ impl StringBuiltinsAssembler {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuiltinsAssemblerStringToArrayClosure {
     pub this_: *mut StringBuiltinsAssembler,
-    pub limit_number: TNodeNumber,
+    pub limit_number: TNode<Number>,
     pub subject_length: TNode<Smi>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssemblerStringToArrayClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Smi> {
         CodeStubAssembler::smi_min(
             (*this).this_ as *mut CodeStubAssembler,
-            CodeAssemblerCheckedNodeNumber::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Union<Smi, HeapNumber>>(
+            <CodeAssemblerCheckedNode<Number, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Number>(
                 &raw mut (*(*this).this_).base.base_code_assembler,
                 (*this).limit_number,
                 rt::EMPTY.as_ptr(),
@@ -5840,6 +5190,7 @@ impl StringBuiltinsAssemblerStringToArrayClosure_2 {
     pub unsafe fn call(this: *const Self) -> TNode<Smi> { (*this).subject_length }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuiltinsAssemblerStringToArrayClosure_3 {
@@ -5849,6 +5200,7 @@ pub struct StringBuiltinsAssemblerStringToArrayClosure_3 {
     pub elements: *mut TNode<FixedArray>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssemblerStringToArrayClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
@@ -5880,25 +5232,16 @@ impl StringBuiltinsAssemblerStringToArrayClosure_3 {
     }
 }
 
-impl Call<TNode<Smi>, 0> for StringBuiltinsAssemblerStringToArrayClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Smi> { StringBuiltinsAssemblerStringToArrayClosure::call(this) }
-}
+#[cfg(feature = "builtins")]
+rt::forward!(StringBuiltinsAssemblerStringToArrayClosure as Call<TNode<Smi>, 0, (), ()>: call(this: *const Self) -> TNode<Smi> = Self::call);
+rt::forward!(StringBuiltinsAssemblerStringToArrayClosure_2 as Call<TNode<Smi>, 0, (), ()>: call(this: *const Self) -> TNode<Smi> = Self::call);
+#[cfg(feature = "builtins")]
+rt::forward!(StringBuiltinsAssemblerStringToArrayClosure_3 as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, index: TNode<IntPtrT>) = Self::call);
 
-impl Call<TNode<Smi>, 0> for StringBuiltinsAssemblerStringToArrayClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Smi> { StringBuiltinsAssemblerStringToArrayClosure_2::call(this) }
-}
-
-impl builtins_array_gen::Call<TNode<IntPtrT>, ()> for StringBuiltinsAssemblerStringToArrayClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        StringBuiltinsAssemblerStringToArrayClosure_3::call(this, index)
-    }
-}
-
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
     /// https://tc39.es/ecma262/#sec-string.prototype.split
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringPrototypeSplit(state: *mut CodeAssemblerState) {
         // https://tc39.es/ecma262/#sec-string.prototype.split
         rt::object!(assembler = StringPrototypeSplitAssembler::construct(state));
@@ -5913,12 +5256,14 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeSplitAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeSplitAssembler {
     pub unsafe fn generate_string_prototype_split_impl(this: *mut Self) {
         let separator_arg: i32 = 0;
@@ -5973,7 +5318,7 @@ impl StringPrototypeSplitAssembler {
             };
             {
                 rt::temp!(t, function_6);
-                rt::temp!(t_2, function_95);
+                rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Object>>);
                 StringBuiltinsAssembler::maybe_call_function_at_symbol(
                     this as *mut StringBuiltinsAssembler,
                     TNode::<Context>::from_t_node_native_context(context),
@@ -5985,7 +5330,7 @@ impl StringPrototypeSplitAssembler {
                         as *mut FactoryBase<Factory>),
                     DescriptorIndexNameValue {
                         descriptor_index: JSRegExp::SYMBOL_SPLIT_FUNCTION_DESCRIPTOR_INDEX,
-                        name_root_index: RootIndex::ksplit_symbol,
+                        name_root_index: RootIndex::KsplitSymbol,
                         expected_value_context_index: ContextField::REGEXP_SPLIT_FUNCTION_INDEX as i32,
                     },
                     {
@@ -5996,10 +5341,9 @@ impl StringPrototypeSplitAssembler {
                         t.live()
                     },
                     {
-                        function_95::construct::<StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3>(
-                            t_2.p(),
-                            if_generic_call,
-                        );
+                        function::<*const __policy_storage, *mut TNode<Object>>::construct::<
+                            StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3,
+                        >(t_2.p(), if_generic_call);
                         t_2.live()
                     },
                 );
@@ -6014,18 +5358,18 @@ impl StringPrototypeSplitAssembler {
             TNode::<Context>::from_t_node_native_context(context),
             TNode::<Object>::from_t_node_js_any(receiver),
         );
-        let limit_number: TNodeNumber = {
-            rt::temp!(t, function_2<TNodeNumber>);
-            rt::temp!(t_2, function_2<TNodeNumber>);
-            CodeStubAssembler::select::<Union<Smi, HeapNumber>, { PHI_MACHINE_REPRESENTATION_OF_NUMBER as u8 }>(
+        let limit_number: TNode<Number> = {
+            rt::temp!(t, function_2<TNode<Number>>);
+            rt::temp!(t_2, function_2<TNode<Number>>);
+            CodeStubAssembler::select::<Number, { PHI_MACHINE_REPRESENTATION_OF_NUMBER as u8 }>(
                 &raw mut (*this).base.base,
                 CodeStubAssembler::is_undefined(
                     &raw mut (*this).base.base,
                     TNode::<Object>::from_t_node_js_any(limit),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1631_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1629_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNodeNumber>::construct::<
+                    function_2::<TNode<Number>>::construct::<
                         StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4,
                     >(
                         t.p(), StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4 { this_: this }
@@ -6033,7 +5377,7 @@ impl StringPrototypeSplitAssembler {
                     t.live()
                 },
                 {
-                    function_2::<TNodeNumber>::construct::<
+                    function_2::<TNode<Number>>::construct::<
                         StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2,
                     >(
                         t_2.p(),
@@ -6070,9 +5414,9 @@ impl StringPrototypeSplitAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionObject>::from_t_node_number(limit_number),
-                TNode::<UnionObject>::from_t_node_smi(smi_zero),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_908_VALUE.p() }),
+                TNode::<UnionHeapObject>::from_t_node_number(limit_number),
+                TNode::<UnionHeapObject>::from_t_node_smi(smi_zero),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_904_VALUE.p() }),
             )),
             return_empty_array,
             GotoHint::None,
@@ -6121,7 +5465,7 @@ impl StringPrototypeSplitAssembler {
             );
             CodeStubArguments::pop_and_return(
                 args,
-                TNode::<UnionHeapNumberBigInt>::from_t_node_js_array(StringBuiltinsAssembler::string_to_array(
+                TNode::<JSAny>::from_t_node_js_array(StringBuiltinsAssembler::string_to_array(
                     this as *mut StringBuiltinsAssembler,
                     context,
                     subject_string,
@@ -6163,16 +5507,15 @@ impl StringPrototypeSplitAssembler {
             BranchHint::None,
         );
         bind_2!(this, next_split);
-        let result =
-            CodeAssembler::call_runtime_t_node::<String, String, Union<Smi, HeapNumber>, Smi, UnionHeapNumberBigInt>(
-                &raw mut (*this).base.base.base_code_assembler,
-                FunctionId::StringSplit,
-                TNode::<Object>::from_t_node_native_context(context),
-                subject_string,
-                separator_string,
-                limit_number,
-                first_index,
-            );
+        let result = CodeAssembler::call_runtime_t_node::<String, String, Number, Smi, JSAny>(
+            &raw mut (*this).base.base.base_code_assembler,
+            FunctionId::StringSplit,
+            TNode::<Object>::from_t_node_native_context(context),
+            subject_string,
+            separator_string,
+            limit_number,
+            first_index,
+        );
         CodeStubArguments::pop_and_return(args, result);
         bind_2!(this, return_empty_array);
         let kind = ElementsKind::PACKED_ELEMENTS;
@@ -6195,7 +5538,7 @@ impl StringPrototypeSplitAssembler {
             length,
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
         );
-        CodeStubArguments::pop_and_return(args, TNode::<UnionHeapNumberBigInt>::from_t_node_js_array(result));
+        CodeStubArguments::pop_and_return(args, TNode::<JSAny>::from_t_node_js_array(result));
         bind_2!(this, return_subject_as_array);
         let kind = ElementsKind::PACKED_ELEMENTS;
         let native_context = CodeStubAssembler::load_native_context(
@@ -6236,35 +5579,32 @@ impl StringPrototypeSplitAssembler {
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             CheckBounds::Always,
         );
-        CodeStubArguments::pop_and_return(args, TNode::<UnionHeapNumberBigInt>::from_t_node_js_array(result));
+        CodeStubArguments::pop_and_return(args, TNode::<JSAny>::from_t_node_js_array(result));
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure {
     pub args: *mut CodeStubArguments,
     pub this_: *mut StringPrototypeSplitAssembler,
     pub context: *mut TNode<NativeContext>,
-    pub separator: *const TNode<UnionHeapNumberBigInt>,
-    pub receiver: *mut TNode<UnionHeapNumberBigInt>,
-    pub limit: *const TNode<UnionHeapNumberBigInt>,
+    pub separator: *const TNode<JSAny>,
+    pub receiver: *mut TNode<JSAny>,
+    pub limit: *const TNode<JSAny>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         CodeStubArguments::pop_and_return(
             (*this).args,
-            CodeAssembler::call_builtin_t_node_object::<
-                UnionHeapNumberBigInt,
-                UnionHeapNumberBigInt,
-                UnionHeapNumberBigInt,
-                UnionHeapNumberBigInt,
-            >(
+            CodeAssembler::call_builtin_t_node_object::<JSAny, JSAny, JSAny, JSAny>(
                 &raw mut (*(*this).this_).base.base.base_code_assembler,
                 builtin::RegExpSplit,
                 TNode::<Object>::from_t_node_native_context(*(*this).context),
@@ -6276,23 +5616,25 @@ impl StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3 {
     pub args: *mut CodeStubArguments,
     pub this_: *mut StringPrototypeSplitAssembler,
     pub context: *mut TNode<NativeContext>,
-    pub separator: *const TNode<UnionHeapNumberBigInt>,
-    pub receiver: *mut TNode<UnionHeapNumberBigInt>,
-    pub limit: *const TNode<UnionHeapNumberBigInt>,
+    pub separator: *const TNode<JSAny>,
+    pub receiver: *mut TNode<JSAny>,
+    pub limit: *const TNode<JSAny>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self, fn_: TNode<Object>) {
         CodeStubArguments::pop_and_return(
             (*this).args,
-            CodeStubAssembler::call_js_any_t_node::<Object, UnionHeapNumberBigInt>(
+            CodeStubAssembler::call_js_any_t_node::<Object, JSAny>(
                 &raw mut (*(*this).this_).base.base,
                 TNode::<Context>::from_t_node_native_context(*(*this).context),
                 fn_,
@@ -6304,30 +5646,34 @@ impl StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3 {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4 {
     pub this_: *mut StringPrototypeSplitAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNodeNumber {
+    pub unsafe fn call(this: *const Self) -> TNode<Number> {
         CodeAssembler::number_constant(&raw mut (*(*this).this_).base.base.base_code_assembler, MAX_UINT32 as f64)
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2 {
     pub this_: *mut StringPrototypeSplitAssembler,
     pub context: TNode<NativeContext>,
-    pub limit: TNode<UnionHeapNumberBigInt>,
+    pub limit: TNode<JSAny>,
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNodeNumber {
+    pub unsafe fn call(this: *const Self) -> TNode<Number> {
         CodeStubAssembler::to_uint32(
             &raw mut (*(*this).this_).base.base,
             TNode::<Context>::from_t_node_native_context((*this).context),
@@ -6336,69 +5682,33 @@ impl StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2 {
     }
 }
 
+#[cfg(feature = "builtins")]
 impl StringPrototypeSplitAssembler {
-    #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_118,
-        loc: SourceLocation,
-    ) -> TNode<NativeContext> {
-        // https://tc39.es/ecma262/#sec-string.prototype.split
-        CodeAssembler::parameter_native_context(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
     #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
         // https://tc39.es/ecma262/#sec-string.prototype.split
     }
-
-    #[inline]
-    pub unsafe fn unchecked_parameter(
-        this: *mut Self,
-        index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_118,
-    ) -> TNode<Int32T> {
-        // https://tc39.es/ecma262/#sec-string.prototype.split
-        CodeAssembler::unchecked_parameter::<Int32T>(&raw mut (*this).base.base.base_code_assembler, index as i32)
-    }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringPrototypeSplitAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringPrototypeSplitAssembler) { StringPrototypeSplitAssembler::destroy(this) }
 }
 
-impl roundtrip_command::Call for StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure::call(this)
-    }
-}
+#[cfg(feature = "builtins")]
+rt::forward!(StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure as Call_2: call(this: *const Self) = Self::call);
+#[cfg(feature = "builtins")]
+rt::forward!(StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3 as CallWithArgs<TNode<Object>, ()>: call(this: *const Self, fn_: TNode<Object>) = Self::call);
+#[cfg(feature = "builtins")]
+rt::forward!(StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4 as Call<TNode<Number>, 0, (), ()>: call(this: *const Self) -> TNode<Number> = Self::call);
+#[cfg(feature = "builtins")]
+rt::forward!(StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2 as Call<TNode<Number>, 0, (), ()>: call(this: *const Self) -> TNode<Number> = Self::call);
 
-impl builtins_array_gen::Call<TNode<Object>, ()>
-    for StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, fn_: TNode<Object>) {
-        StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_3::call(this, fn_)
-    }
-}
-
-impl Call<TNodeNumber, 0> for StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNodeNumber {
-        StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_4::call(this)
-    }
-}
-
-impl Call<TNodeNumber, 0> for StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNodeNumber {
-        StringPrototypeSplitAssemblerGenerateStringPrototypeSplitImplClosure_2::call(this)
-    }
-}
-
+#[cfg(not(feature = "libv8.so"))]
 impl Generate {
+    #[cfg(feature = "builtins")]
     pub unsafe fn StringSubstring(state: *mut CodeAssemblerState) {
         rt::object!(assembler = StringSubstringAssembler::construct(state));
         CodeAssemblerState::set_initial_debug_information(
@@ -6412,12 +5722,14 @@ impl Generate {
     }
 }
 
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringSubstringAssembler {
     pub base: StringBuiltinsAssembler,
 }
 
+#[cfg(feature = "builtins")]
 impl StringSubstringAssembler {
     pub unsafe fn generate_string_substring_impl(this: *mut Self) {
         let string = Self::parameter(
@@ -6442,33 +5754,18 @@ impl StringSubstringAssembler {
     pub unsafe fn destroy(this: *mut Self) { StringBuiltinsAssembler::destroy(this as *mut StringBuiltinsAssembler); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: StringSubstringDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
-    }
-
-    #[inline]
     pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::construct(this as *mut StringBuiltinsAssembler, state);
     }
-
-    #[inline]
-    pub unsafe fn unchecked_parameter(
-        this: *mut Self,
-        index: StringSubstringDescriptorParameterIndices,
-    ) -> TNode<IntPtrT> {
-        CodeAssembler::unchecked_parameter::<IntPtrT>(&raw mut (*this).base.base.base_code_assembler, index as i32)
-    }
 }
 
+#[cfg(feature = "builtins")]
 impl rt::Destroy for StringSubstringAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StringSubstringAssembler) { StringSubstringAssembler::destroy(this) }
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     /// Return the |word32| codepoint at {index}. Supports SeqStrings and
     /// ExternalStrings.
@@ -6733,7 +6030,7 @@ impl StringBuiltinsAssembler {
 
     pub unsafe fn branch_if_string_primitive_with_no_custom_iteration(
         this: *mut Self,
-        object: TNode<UnionBigInt_2>,
+        object: TNode<JSAnyNotSmi>,
         if_true: *mut CodeAssemblerLabel,
         if_false: *mut CodeAssemblerLabel,
     ) {
@@ -6753,12 +6050,12 @@ impl StringBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_object(CodeStubAssembler::load_object_field(
+                TNode::<UnionHeapObject>::from_t_node_object(CodeStubAssembler::load_object_field(
                     this as *mut CodeStubAssembler,
                     TNode::<HeapObject>::from_t_node_property_cell(protector_cell),
                     offset_of!(PropertyCell, value) as i32,
                 )),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
                     &raw mut (*this).base.base_code_assembler,
                     Protectors::PROTECTOR_VALID,
                 )),
@@ -6771,6 +6068,11 @@ impl StringBuiltinsAssembler {
     }
 }
 
+pub trait CopyStringCharactersValue: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
+}
+
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CopyStringCharactersClosure<T> {
@@ -6785,6 +6087,7 @@ pub struct CopyStringCharactersClosure<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
+#[cfg(feature = "builtins")]
 impl<T: Copy> CopyStringCharactersClosure<T> {
     #[inline]
     pub unsafe fn call(this: *const Self, offset: TNode<IntPtrT>) {
@@ -6816,816 +6119,24 @@ impl<T: Copy> CopyStringCharactersClosure<T> {
     }
 }
 
-impl<T: Copy> builtins_array_gen::Call<TNode<IntPtrT>, ()> for CopyStringCharactersClosure<T> {
+#[cfg(feature = "builtins")]
+impl<T: Copy> CallWithArgs<TNode<IntPtrT>, ()> for CopyStringCharactersClosure<T> {
     #[inline(always)]
     unsafe fn call(this: *const Self, offset: TNode<IntPtrT>) { CopyStringCharactersClosure::<T>::call(this, offset) }
 }
 
-impl StringBuiltinsAssembler {
-    // LINT.ThenChange(/src/builtins/builtins-string-tsa-inl.h)
-
-    /// A wrapper around copy_string_characters which determines the correct string
-    /// encoding, allocates a corresponding sequential string, and then copies the
-    /// given character range using copy_string_characters.
-    /// |from_string| must be a sequential string.
-    /// 0 <= |from_index| <= |from_index| + |character_count| < from_string.length.
-    /// |character_count| > 0.
-    pub unsafe fn alloc_and_copy_string_characters_raw_ptr_t(
-        this: *mut Self,
-        mut from: TNode<RawPtrT>,
-        mut tagged_source: TNode<String>,
-        from_is_one_byte: TNode<BoolT>,
-        from_index: TNode<IntPtrT>,
-        character_count: TNode<IntPtrT>,
-        mut if_bailout: *mut CodeAssemblerLabel,
-    ) -> TNode<String> {
-        rt::object!(
-            end = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            one_byte_sequential = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            two_byte_sequential = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            TypedCodeAssemblerVariable<String>,
-            var_result = TypedCodeAssemblerVariable::<String>::construct::<
-                { PHI_MACHINE_REPRESENTATION_OF_STRING as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
-        );
-        // Allocations may trigger a GC that internalizes {tagged_source}, which
-        // can forward-to-ThinString or free the external resource. Re-check and
-        // bail to the runtime if the source transitioned.
-        let bail_if_source_transitioned = StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2::<RawPtrT> {
-            this_: this,
-            tagged_source: &raw mut tagged_source,
-            if_bailout: &raw mut if_bailout,
-            _of: std::marker::PhantomData,
-        };
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(from_is_one_byte),
-            one_byte_sequential,
-            two_byte_sequential,
-            BranchHint::None,
-        );
-        // The subject string is a sequential one-byte string.
-        bind!(this, one_byte_sequential);
-        let result = TNode::<String>::from_t_node_seq_one_byte_string(
-            TorqueGeneratedExportedMacrosAssembler::AllocateNonEmptySeqOneByteString(
-                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                CodeAssembler::unsigned(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
-                        this as *mut CodeStubAssembler,
-                        character_count,
-                    )),
-                ),
-            ),
-        );
-        StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2::<RawPtrT>::call(
-            &raw const bail_if_source_transitioned,
-        );
-        Self::copy_string_characters::<RawPtrT>(
-            this,
-            from,
-            result,
-            from_index,
-            CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
-            character_count,
-            StringEncoding::ONE_BYTE_ENCODING,
-            StringEncoding::ONE_BYTE_ENCODING,
-        );
-        TypedCodeAssemblerVariable::<String>::assign(var_result, result);
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
-        // The subject string is a sequential two-byte string.
-        bind!(this, two_byte_sequential);
-        {
-            // Check if the to-be-copied range happens to contain only one-byte
-            // characters, and copy it to a one-byte string if so.
-            // If the range is long enough, we check 8 characters at a time, to reduce
-            // the amount of branching.
-            // For a more readable version of this logic, see {StringFromTwoByteSlice}
-            // in wasm.tq.
-            let start_offset = CodeStubAssembler::element_offset_from_index::<IntPtrT>(
-                this as *mut CodeStubAssembler,
-                from_index,
-                ElementsKind::UINT16_ELEMENTS,
-                SeqTwoByteString::offset_of_data_start().wrapping_sub(HEAP_OBJECT_TAG),
-            );
-            let end_offset = CodeAssembler::int_ptr_add(
-                &raw mut (*this).base.base_code_assembler,
-                start_offset,
-                CodeStubAssembler::element_offset_from_index::<IntPtrT>(
-                    this as *mut CodeStubAssembler,
-                    character_count,
-                    ElementsKind::UINT16_ELEMENTS,
-                    0,
-                ),
-            );
-            let eight_char_loop_end = CodeAssembler::int_ptr_sub(
-                &raw mut (*this).base.base_code_assembler,
-                end_offset,
-                CodeStubAssembler::element_offset_from_index::<IntPtrT>(
-                    this as *mut CodeStubAssembler,
-                    CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 8),
-                    ElementsKind::UINT16_ELEMENTS,
-                    0,
-                ),
-            );
-            rt::object!(
-                TypedCodeAssemblerVariable<IntPtrT>,
-                var_cursor = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
-                    { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-                >(start_offset, &raw mut (*this).base.base_code_assembler)
-            );
-            let raw_from = from;
-            rt::object!(
-                first_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                    &raw mut (*this).base.base_code_assembler,
-                    var_cursor as *mut CodeAssemblerVariable,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            rt::object!(
-                second_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                    &raw mut (*this).base.base_code_assembler,
-                    var_cursor as *mut CodeAssemblerVariable,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            rt::object!(
-                twobyte = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than_or_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(start_offset),
-                    TNode::<WordT>::from_t_node_int_ptr_t(eight_char_loop_end),
-                )),
-                first_loop,
-                second_loop,
-                BranchHint::None,
-            );
-            bind!(this, first_loop);
-            let chunk = CodeAssembler::raw_ptr_add(
-                &raw mut (*this).base.base_code_assembler,
-                raw_from,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_cursor),
-            );
-            let c1 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-            ));
-            let c2 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    2,
-                )),
-            ));
-            let mut bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, c1, c2);
-            let c3 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    4,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c3);
-            let c4 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    6,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c4);
-            let c5 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    8,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c5);
-            let c6 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    10,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c6);
-            let c7 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    12,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c7);
-            let c8 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    14,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c8);
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_greater_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(bits),
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        0xFF,
-                    )),
-                )),
-                twobyte,
-                GotoHint::None,
-            );
-            CodeStubAssembler::increment::<IntPtrT>(
-                this as *mut CodeStubAssembler,
-                var_cursor,
-                (8 * size_of::<u16>()) as i32,
-            );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than_or_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_cursor)),
-                    TNode::<WordT>::from_t_node_int_ptr_t(eight_char_loop_end),
-                )),
-                first_loop,
-                second_loop,
-                BranchHint::None,
-            );
-            bind!(this, second_loop);
-            rt::object!(
-                TypedCodeAssemblerVariable<Uint32T>,
-                var_bits = TypedCodeAssemblerVariable::<Uint32T>::construct_with_initial_value::<
-                    { PHI_MACHINE_REPRESENTATION_OF as u8 },
-                >(
-                    CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 0),
-                    &raw mut (*this).base.base_code_assembler
-                )
-            );
-            let vars = ZoneVector::<*mut CodeAssemblerVariable>::with_list(
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[var_bits as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 1,
-                },
-                CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
-            );
-            rt::object!(
-                function_91,
-                one_char_loop =
-                    function_91::construct::<StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<RawPtrT>>(
-                        StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure::<RawPtrT> {
-                            from: &raw mut from,
-                            this_: this,
-                            var_bits,
-                            _of: std::marker::PhantomData
-                        }
-                    )
-            );
-            CodeStubAssembler::build_fast_loop_code_assembler_variable_typed_code_assembler_variable::<IntPtrT>(
-                this as *mut CodeStubAssembler,
-                &raw const vars,
-                var_cursor,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_cursor),
-                end_offset,
-                one_char_loop,
-                size_of::<u16>() as i32,
-                CodeStubAssembler::NO_LOOP_UNROLLING,
-                IndexAdvanceMode::Post,
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_greater_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(TypedCodeAssemblerVariable::<Uint32T>::value(var_bits)),
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        0xFF,
-                    )),
-                )),
-                twobyte,
-                GotoHint::None,
-            );
-            // Fallthrough: only one-byte characters in the to-be-copied range.
-            let result = TNode::<String>::from_t_node_seq_one_byte_string(
-                TorqueGeneratedExportedMacrosAssembler::AllocateNonEmptySeqOneByteString(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    CodeAssembler::unsigned(
-                        &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
-                            this as *mut CodeStubAssembler,
-                            character_count,
-                        )),
-                    ),
-                ),
-            );
-            StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2::<RawPtrT>::call(
-                &raw const bail_if_source_transitioned,
-            );
-            Self::copy_string_characters::<RawPtrT>(
-                this,
-                from,
-                result,
-                from_index,
-                CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
-                character_count,
-                StringEncoding::TWO_BYTE_ENCODING,
-                StringEncoding::ONE_BYTE_ENCODING,
-            );
-            TypedCodeAssemblerVariable::<String>::assign(var_result, result);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
-            bind!(this, twobyte);
-            let result = TNode::<String>::from_t_node_seq_two_byte_string(
-                TorqueGeneratedExportedMacrosAssembler::AllocateNonEmptySeqTwoByteString(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    CodeAssembler::unsigned(
-                        &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
-                            this as *mut CodeStubAssembler,
-                            character_count,
-                        )),
-                    ),
-                ),
-            );
-            StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2::<RawPtrT>::call(
-                &raw const bail_if_source_transitioned,
-            );
-            Self::copy_string_characters::<RawPtrT>(
-                this,
-                from,
-                result,
-                from_index,
-                CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
-                character_count,
-                StringEncoding::TWO_BYTE_ENCODING,
-                StringEncoding::TWO_BYTE_ENCODING,
-            );
-            TypedCodeAssemblerVariable::<String>::assign(var_result, result);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
-        }
-        bind!(this, end);
-        TypedCodeAssemblerVariable::<String>::value(var_result)
-    }
-
-    pub unsafe fn alloc_and_copy_string_characters_string(
-        this: *mut Self,
-        mut from: TNode<String>,
-        mut tagged_source: TNode<String>,
-        from_is_one_byte: TNode<BoolT>,
-        from_index: TNode<IntPtrT>,
-        character_count: TNode<IntPtrT>,
-        mut if_bailout: *mut CodeAssemblerLabel,
-    ) -> TNode<String> {
-        rt::object!(
-            end = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            one_byte_sequential = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            two_byte_sequential = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            TypedCodeAssemblerVariable<String>,
-            var_result = TypedCodeAssemblerVariable::<String>::construct::<
-                { PHI_MACHINE_REPRESENTATION_OF_STRING as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
-        );
-        // Allocations may trigger a GC that internalizes {tagged_source}, which
-        // can forward-to-ThinString or free the external resource. Re-check and
-        // bail to the runtime if the source transitioned.
-        let bail_if_source_transitioned = StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2::<String> {
-            this_: this,
-            tagged_source: &raw mut tagged_source,
-            if_bailout: &raw mut if_bailout,
-            _of: std::marker::PhantomData,
-        };
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(from_is_one_byte),
-            one_byte_sequential,
-            two_byte_sequential,
-            BranchHint::None,
-        );
-        // The subject string is a sequential one-byte string.
-        bind!(this, one_byte_sequential);
-        let result = TNode::<String>::from_t_node_seq_one_byte_string(
-            TorqueGeneratedExportedMacrosAssembler::AllocateNonEmptySeqOneByteString(
-                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                CodeAssembler::unsigned(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
-                        this as *mut CodeStubAssembler,
-                        character_count,
-                    )),
-                ),
-            ),
-        );
-        StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2::<String>::call(
-            &raw const bail_if_source_transitioned,
-        );
-        Self::copy_string_characters::<String>(
-            this,
-            from,
-            result,
-            from_index,
-            CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
-            character_count,
-            StringEncoding::ONE_BYTE_ENCODING,
-            StringEncoding::ONE_BYTE_ENCODING,
-        );
-        TypedCodeAssemblerVariable::<String>::assign(var_result, result);
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
-        // The subject string is a sequential two-byte string.
-        bind!(this, two_byte_sequential);
-        {
-            // Check if the to-be-copied range happens to contain only one-byte
-            // characters, and copy it to a one-byte string if so.
-            // If the range is long enough, we check 8 characters at a time, to reduce
-            // the amount of branching.
-            // For a more readable version of this logic, see {StringFromTwoByteSlice}
-            // in wasm.tq.
-            let start_offset = CodeStubAssembler::element_offset_from_index::<IntPtrT>(
-                this as *mut CodeStubAssembler,
-                from_index,
-                ElementsKind::UINT16_ELEMENTS,
-                SeqTwoByteString::offset_of_data_start().wrapping_sub(HEAP_OBJECT_TAG),
-            );
-            let end_offset = CodeAssembler::int_ptr_add(
-                &raw mut (*this).base.base_code_assembler,
-                start_offset,
-                CodeStubAssembler::element_offset_from_index::<IntPtrT>(
-                    this as *mut CodeStubAssembler,
-                    character_count,
-                    ElementsKind::UINT16_ELEMENTS,
-                    0,
-                ),
-            );
-            let eight_char_loop_end = CodeAssembler::int_ptr_sub(
-                &raw mut (*this).base.base_code_assembler,
-                end_offset,
-                CodeStubAssembler::element_offset_from_index::<IntPtrT>(
-                    this as *mut CodeStubAssembler,
-                    CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 8),
-                    ElementsKind::UINT16_ELEMENTS,
-                    0,
-                ),
-            );
-            rt::object!(
-                TypedCodeAssemblerVariable<IntPtrT>,
-                var_cursor = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
-                    { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-                >(start_offset, &raw mut (*this).base.base_code_assembler)
-            );
-            let raw_from = CodeAssembler::reinterpret_cast::<RawPtrT>(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::bitcast_tagged_to_word(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Object>::from_t_node_string(from),
-                )
-                .to_node_ptr(),
-            );
-            rt::object!(
-                first_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                    &raw mut (*this).base.base_code_assembler,
-                    var_cursor as *mut CodeAssemblerVariable,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            rt::object!(
-                second_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                    &raw mut (*this).base.base_code_assembler,
-                    var_cursor as *mut CodeAssemblerVariable,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            rt::object!(
-                twobyte = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than_or_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(start_offset),
-                    TNode::<WordT>::from_t_node_int_ptr_t(eight_char_loop_end),
-                )),
-                first_loop,
-                second_loop,
-                BranchHint::None,
-            );
-            bind!(this, first_loop);
-            let chunk = CodeAssembler::raw_ptr_add(
-                &raw mut (*this).base.base_code_assembler,
-                raw_from,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_cursor),
-            );
-            let c1 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-            ));
-            let c2 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    2,
-                )),
-            ));
-            let mut bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, c1, c2);
-            let c3 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    4,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c3);
-            let c4 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    6,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c4);
-            let c5 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    8,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c5);
-            let c6 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    10,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c6);
-            let c7 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    12,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c7);
-            let c8 = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
-                &raw mut (*this).base.base_code_assembler,
-                chunk.to_node_ptr(),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    14,
-                )),
-            ));
-            bits = CodeAssembler::word32_or_uint32_t(&raw mut (*this).base.base_code_assembler, bits, c8);
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_greater_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(bits),
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        0xFF,
-                    )),
-                )),
-                twobyte,
-                GotoHint::None,
-            );
-            CodeStubAssembler::increment::<IntPtrT>(
-                this as *mut CodeStubAssembler,
-                var_cursor,
-                (8 * size_of::<u16>()) as i32,
-            );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than_or_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_cursor)),
-                    TNode::<WordT>::from_t_node_int_ptr_t(eight_char_loop_end),
-                )),
-                first_loop,
-                second_loop,
-                BranchHint::None,
-            );
-            bind!(this, second_loop);
-            rt::object!(
-                TypedCodeAssemblerVariable<Uint32T>,
-                var_bits = TypedCodeAssemblerVariable::<Uint32T>::construct_with_initial_value::<
-                    { PHI_MACHINE_REPRESENTATION_OF as u8 },
-                >(
-                    CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 0),
-                    &raw mut (*this).base.base_code_assembler
-                )
-            );
-            let vars = ZoneVector::<*mut CodeAssemblerVariable>::with_list(
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[var_bits as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 1,
-                },
-                CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
-            );
-            rt::object!(
-                function_91,
-                one_char_loop =
-                    function_91::construct::<StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<String>>(
-                        StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure::<String> {
-                            from: &raw mut from,
-                            this_: this,
-                            var_bits,
-                            _of: std::marker::PhantomData
-                        }
-                    )
-            );
-            CodeStubAssembler::build_fast_loop_code_assembler_variable_typed_code_assembler_variable::<IntPtrT>(
-                this as *mut CodeStubAssembler,
-                &raw const vars,
-                var_cursor,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_cursor),
-                end_offset,
-                one_char_loop,
-                size_of::<u16>() as i32,
-                CodeStubAssembler::NO_LOOP_UNROLLING,
-                IndexAdvanceMode::Post,
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_greater_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(TypedCodeAssemblerVariable::<Uint32T>::value(var_bits)),
-                    TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        0xFF,
-                    )),
-                )),
-                twobyte,
-                GotoHint::None,
-            );
-            // Fallthrough: only one-byte characters in the to-be-copied range.
-            let result = TNode::<String>::from_t_node_seq_one_byte_string(
-                TorqueGeneratedExportedMacrosAssembler::AllocateNonEmptySeqOneByteString(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    CodeAssembler::unsigned(
-                        &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
-                            this as *mut CodeStubAssembler,
-                            character_count,
-                        )),
-                    ),
-                ),
-            );
-            StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2::<String>::call(
-                &raw const bail_if_source_transitioned,
-            );
-            Self::copy_string_characters::<String>(
-                this,
-                from,
-                result,
-                from_index,
-                CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
-                character_count,
-                StringEncoding::TWO_BYTE_ENCODING,
-                StringEncoding::ONE_BYTE_ENCODING,
-            );
-            TypedCodeAssemblerVariable::<String>::assign(var_result, result);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
-            bind!(this, twobyte);
-            let result = TNode::<String>::from_t_node_seq_two_byte_string(
-                TorqueGeneratedExportedMacrosAssembler::AllocateNonEmptySeqTwoByteString(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    CodeAssembler::unsigned(
-                        &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
-                            this as *mut CodeStubAssembler,
-                            character_count,
-                        )),
-                    ),
-                ),
-            );
-            StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2::<String>::call(
-                &raw const bail_if_source_transitioned,
-            );
-            Self::copy_string_characters::<String>(
-                this,
-                from,
-                result,
-                from_index,
-                CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
-                character_count,
-                StringEncoding::TWO_BYTE_ENCODING,
-                StringEncoding::TWO_BYTE_ENCODING,
-            );
-            TypedCodeAssemblerVariable::<String>::assign(var_result, result);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
-        }
-        bind!(this, end);
-        TypedCodeAssemblerVariable::<String>::value(var_result)
-    }
-}
-
+#[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2<T> {
-    pub this_: *mut StringBuiltinsAssembler,
-    pub tagged_source: *mut TNode<String>,
-    pub if_bailout: *mut *mut CodeAssemblerLabel,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-impl StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2<RawPtrT> {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        CodeAssembler::goto_if_not(
-            &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_external_string_map(
-                (*this).this_ as *mut CodeStubAssembler,
-                CodeStubAssembler::load_map(
-                    (*this).this_ as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_string(*(*this).tagged_source),
-                ),
-            )),
-            *(*this).if_bailout,
-            GotoHint::None,
-        );
-    }
-}
-
-impl StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure_2<String> {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        CodeAssembler::goto_if_not(
-            &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_sequential_string(
-                (*this).this_ as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_string(*(*this).tagged_source),
-            )),
-            *(*this).if_bailout,
-            GotoHint::None,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<T> {
+pub struct AllocAndCopyStringCharactersClosure<T> {
     pub from: *mut TNode<T>,
     pub this_: *mut StringBuiltinsAssembler,
     pub var_bits: *mut TypedCodeAssemblerVariable<Uint32T>,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl<T: Copy> StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<T> {
+#[cfg(feature = "builtins")]
+impl<T: Copy> AllocAndCopyStringCharactersClosure<T> {
     #[inline]
     pub unsafe fn call(this: *const Self, offset: TNode<IntPtrT>) {
         let c = TNode::<Uint32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
@@ -7644,15 +6155,15 @@ impl<T: Copy> StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<T> {
     }
 }
 
-impl<T: Copy> builtins_array_gen::Call<TNode<IntPtrT>, ()>
-    for StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure<T>
-{
+#[cfg(feature = "builtins")]
+impl<T: Copy> CallWithArgs<TNode<IntPtrT>, ()> for AllocAndCopyStringCharactersClosure<T> {
     #[inline(always)]
     unsafe fn call(this: *const Self, offset: TNode<IntPtrT>) {
-        StringBuiltinsAssemblerAllocAndCopyStringCharactersClosure::<T>::call(this, offset)
+        AllocAndCopyStringCharactersClosure::<T>::call(this, offset)
     }
 }
 
+#[cfg(feature = "builtins")]
 impl StringBuiltinsAssembler {
     /// Return a new string object which holds a substring containing the range
     /// [from,to[ of string.
@@ -7675,7 +6186,7 @@ impl StringBuiltinsAssembler {
             to_direct = ToDirectStringAssembler::construct(
                 CodeAssembler::state(&raw mut (*this).base.base_code_assembler),
                 string,
-                FlagsFooEnum::new()
+                Flags::<u32, u32, u32>::new()
             )
         );
         rt::object!(

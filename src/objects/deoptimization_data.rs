@@ -4,18 +4,20 @@
 //
 // From src/objects/deoptimization-data-inl.h, src/objects/deoptimization-data.cc, src/objects/deoptimization-data.h
 
-use crate::experimental::redline::commands::minimize_command::Call;
-use crate::experimental::redline::fast::scope;
+use crate::include::v8_maybe;
 use crate::lib::functional::function_3;
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::type_traits::CallWithSeed;
+use crate::src::ast::modules;
+use crate::src::ast::ast::NewNumber;
+use crate::src::ast::ast_value_factory::Factory;
 use crate::src::base::logging::{check, check_lt, unreachable, v8_fatal};
 use crate::src::base::macros::bit_cast;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::base::vlq::{vlq_decode, vlq_decode_unsigned_str};
 use crate::src::codegen::source_position::InliningPosition;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
-use crate::src::common::globals::{AllocationType, PtrComprCageBase};
+use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::globals::{AllocationType, HeapObjectReferenceType, PtrComprCageBase};
 use crate::src::common::ptr_compr::get_ptr_compr_cage_base;
 use crate::src::copies::base::logging::cmp_ne_impl_deoptimization_literal_kind;
 use crate::src::deoptimizer::translation_opcode::{
@@ -23,11 +25,10 @@ use crate::src::deoptimizer::translation_opcode::{
     translation_opcode_is_begin, translation_opcode_operand_count,
 };
 use crate::src::execution::isolate;
-use crate::src::execution::isolate::Factory;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{DirectHandle, Handle, Handle_2, unchecked_cast};
+use crate::src::handles::handles::{DirectHandle, Handle, unchecked_cast};
 use crate::src::heap::factory;
-use crate::src::heap::factory_base::{AllocateRawWithImmortalMap, FactoryBase, Isolate, NewNumber, ReadOnlyRoots};
+use crate::src::heap::factory_base::{AllocateRawWithImmortalMap, FactoryBase, Isolate, ReadOnlyRoots};
 use crate::src::heap::heap::Heap;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::local_heap::LocalHeap;
@@ -36,11 +37,10 @@ use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
 use crate::src::objects::casting::{CastTraitsImpl, cast, is, trusted_cast};
 use crate::src::objects::code::Code;
 use crate::src::objects::fixed_array::{
-    DEFAULT_MODE, ProtectedFixedArray, TaggedArrayBaseProtectedFixedArray, TaggedArrayBaseTrustedWeakFixedArray,
-    TrustedWeakFixedArray,
+    DEFAULT_MODE, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBaseProtectedFixedArray, TrustedWeakFixedArray,
 };
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_regexp::{RegExpData, RegExpDataWrapper};
 use crate::src::objects::objects::{CastTraitsBytecodeArray, CastTraitsRegExpData, Object};
@@ -48,11 +48,11 @@ use crate::src::objects::pod_array::TrustedPodArray;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoWrapper};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedHeapObjectWeak, TaggedMaybeObject, TaggedObject, TaggedSmi,
-    TaggedSmiUnionSharedFunctionInfoWrapper, TaggedSmiUnionTrustedObject, Weak, make_weak_heap_object,
+    Tagged, TaggedHeapObject, TaggedHeapObjectWeak, TaggedObject, TaggedSmi, TaggedUnion, Weak, make_weak_heap_object,
 };
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::{Union, UnionHeapObject};
+use crate::src::objects::union::{MaybeObject, Union};
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::utils::utils::BytecodeOffset;
 
@@ -83,14 +83,14 @@ pub enum DeoptimizationLiteralKind {
 }
 
 impl DeoptimizationLiteralKind {
-    pub const WasmInt64: Self = Self::SignedBigInt64;
+    pub const WASM_INT64: Self = Self::SignedBigInt64;
 }
 
 impl DeoptimizationLiteralKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn deoptimization_literal_kind(number: u8) -> Self {
-        if !matches!(number, 0..=8) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::WasmFloat64 as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -245,43 +245,12 @@ impl DeoptimizationLiteral {
     }
 }
 
-impl scope::New for DeoptimizationLiteral {
-    #[inline(always)]
-    unsafe fn new() -> Self { DeoptimizationLiteral::new() }
-}
-
-pub trait New_2<T>: Sized {
-    unsafe fn new(number: T) -> DeoptimizationLiteral;
-}
-
-impl New_2<Float32> for DeoptimizationLiteral {
-    #[inline(always)]
-    unsafe fn new(number: Float32) -> Self { DeoptimizationLiteral::with_number(number) }
-}
-
-impl New_2<Float64> for DeoptimizationLiteral {
-    #[inline(always)]
-    unsafe fn new(number: Float64) -> Self { DeoptimizationLiteral::with_number_float64(number) }
-}
-
-pub trait New<T>: Sized {
-    unsafe fn new(unsigned_bigint64: T) -> DeoptimizationLiteral;
-}
-
-impl New<isize> for DeoptimizationLiteral {
-    #[inline(always)]
-    unsafe fn new(signed_bigint64: isize) -> Self { DeoptimizationLiteral::with_signed_bigint64(signed_bigint64) }
-}
-
-impl New<usize> for DeoptimizationLiteral {
-    #[inline(always)]
-    unsafe fn new(unsigned_bigint64: usize) -> Self { DeoptimizationLiteral::with_unsigned_bigint64(unsigned_bigint64) }
-}
-
-impl New<i32> for DeoptimizationLiteral {
-    #[inline(always)]
-    unsafe fn new(int32: i32) -> Self { DeoptimizationLiteral::with_int32(int32) }
-}
+rt::forward!(DeoptimizationLiteral as v8_maybe::New: new() -> Self = Self::new);
+rt::forward!(DeoptimizationLiteral as NewWithNumber<Float32>: new(number: Float32) -> Self = Self::with_number);
+rt::forward!(DeoptimizationLiteral as NewWithNumber<Float64>: new(number: Float64) -> Self = Self::with_number_float64);
+rt::forward!(DeoptimizationLiteral as New<isize>: new(signed_bigint64: isize) -> Self = Self::with_signed_bigint64);
+rt::forward!(DeoptimizationLiteral as New<usize>: new(unsigned_bigint64: usize) -> Self = Self::with_unsigned_bigint64);
+rt::forward!(DeoptimizationLiteral as New<i32>: new(int32: i32) -> Self = Self::with_int32);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -326,7 +295,7 @@ impl DeoptTranslationIterator {
 #[derive(Clone, Copy)]
 pub struct DeoptimizationFrameTranslationIterator {
     pub base: DeoptTranslationIterator,
-    pub no_gc: PerThreadAssertScopeEmpty<false>,
+    pub no_gc: DisallowGarbageCollection,
 }
 
 /// DeoptimizationData is a fixed array used to hold the deoptimization data for
@@ -395,11 +364,11 @@ impl DeoptimizationData {
     #[inline]
     pub unsafe fn frame_translation(this: *const Self) -> Tagged<DeoptimizationFrameTranslation> {
         trusted_cast::<
-            TaggedSmiUnionTrustedObject,
+            TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>,
             Tagged<DeoptimizationFrameTranslation>,
             DeoptimizationFrameTranslation,
             Union<Smi, TrustedObject>,
-        >(TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+        >(TaggedArrayBaseProtectedFixedArray::get(
             &raw const (*this).base.base,
             Self::FRAME_TRANSLATION_INDEX as u32,
         ))
@@ -407,18 +376,20 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn set_frame_translation(this: *mut Self, value: Tagged<DeoptimizationFrameTranslation>) {
-        TaggedArrayBaseProtectedFixedArray::set_value_protected_fixed_array(
+        TaggedArrayBaseProtectedFixedArray::set_value(
             &raw mut (*this).base.base,
             Self::FRAME_TRANSLATION_INDEX as u32,
-            TaggedSmiUnionTrustedObject::from_tagged::<DeoptimizationFrameTranslation>(value),
+            TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged::<DeoptimizationFrameTranslation>(
+                value,
+            ),
             DEFAULT_MODE,
         );
     }
 
     #[inline]
     pub unsafe fn inlined_function_count(this: *const Self) -> TaggedSmi {
-        trusted_cast::<TaggedSmiUnionTrustedObject, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
-            TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+        trusted_cast::<TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
+            TaggedArrayBaseProtectedFixedArray::get(
                 &raw const (*this).base.base,
                 Self::INLINED_FUNCTION_COUNT_INDEX as u32,
             ),
@@ -427,7 +398,7 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn set_inlined_function_count(this: *mut Self, value: TaggedSmi) {
-        TaggedArrayBaseProtectedFixedArray::set_smi(
+        TaggedArrayBaseProtectedFixedArray::set(
             &raw mut (*this).base.base,
             Self::INLINED_FUNCTION_COUNT_INDEX as u32,
             value,
@@ -437,11 +408,11 @@ impl DeoptimizationData {
     #[inline]
     pub unsafe fn protected_literal_array(this: *const Self) -> Tagged<ProtectedFixedArray> {
         trusted_cast::<
-            TaggedSmiUnionTrustedObject,
+            TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>,
             Tagged<ProtectedFixedArray>,
             ProtectedFixedArray,
             Union<Smi, TrustedObject>,
-        >(TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+        >(TaggedArrayBaseProtectedFixedArray::get(
             &raw const (*this).base.base,
             Self::PROTECTED_LITERAL_ARRAY_INDEX as u32,
         ))
@@ -449,10 +420,10 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn set_protected_literal_array(this: *mut Self, value: Tagged<ProtectedFixedArray>) {
-        TaggedArrayBaseProtectedFixedArray::set_value_protected_fixed_array(
+        TaggedArrayBaseProtectedFixedArray::set_value(
             &raw mut (*this).base.base,
             Self::PROTECTED_LITERAL_ARRAY_INDEX as u32,
-            TaggedSmiUnionTrustedObject::from_tagged::<ProtectedFixedArray>(value),
+            TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged::<ProtectedFixedArray>(value),
             DEFAULT_MODE,
         );
     }
@@ -460,11 +431,11 @@ impl DeoptimizationData {
     #[inline]
     pub unsafe fn literal_array(this: *const Self) -> Tagged<DeoptimizationLiteralArray> {
         trusted_cast::<
-            TaggedSmiUnionTrustedObject,
+            TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>,
             Tagged<DeoptimizationLiteralArray>,
             DeoptimizationLiteralArray,
             Union<Smi, TrustedObject>,
-        >(TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+        >(TaggedArrayBaseProtectedFixedArray::get(
             &raw const (*this).base.base,
             Self::LITERAL_ARRAY_INDEX as u32,
         ))
@@ -472,17 +443,17 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn set_literal_array(this: *mut Self, value: Tagged<DeoptimizationLiteralArray>) {
-        TaggedArrayBaseProtectedFixedArray::set_value_protected_fixed_array(
+        TaggedArrayBaseProtectedFixedArray::set_value(
             &raw mut (*this).base.base,
             Self::LITERAL_ARRAY_INDEX as u32,
-            TaggedSmiUnionTrustedObject::from_tagged::<DeoptimizationLiteralArray>(value),
+            TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged::<DeoptimizationLiteralArray>(value),
             DEFAULT_MODE,
         );
     }
 
     #[inline]
     pub unsafe fn set_osr_bytecode_offset(this: *mut Self, value: TaggedSmi) {
-        TaggedArrayBaseProtectedFixedArray::set_smi(
+        TaggedArrayBaseProtectedFixedArray::set(
             &raw mut (*this).base.base,
             Self::OSR_BYTECODE_OFFSET_INDEX as u32,
             value,
@@ -491,50 +462,46 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn set_osr_pc_offset(this: *mut Self, value: TaggedSmi) {
-        TaggedArrayBaseProtectedFixedArray::set_smi(
-            &raw mut (*this).base.base,
-            Self::OSR_PC_OFFSET_INDEX as u32,
-            value,
-        );
+        TaggedArrayBaseProtectedFixedArray::set(&raw mut (*this).base.base, Self::OSR_PC_OFFSET_INDEX as u32, value);
     }
 
     #[inline]
     pub unsafe fn optimization_id(this: *const Self) -> TaggedSmi {
-        trusted_cast::<TaggedSmiUnionTrustedObject, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
-            TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
-                &raw const (*this).base.base,
-                Self::OPTIMIZATION_ID_INDEX as u32,
-            ),
+        trusted_cast::<TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
+            TaggedArrayBaseProtectedFixedArray::get(&raw const (*this).base.base, Self::OPTIMIZATION_ID_INDEX as u32),
         )
     }
 
     #[inline]
     pub unsafe fn set_optimization_id(this: *mut Self, value: TaggedSmi) {
-        TaggedArrayBaseProtectedFixedArray::set_smi(
-            &raw mut (*this).base.base,
-            Self::OPTIMIZATION_ID_INDEX as u32,
-            value,
-        );
+        TaggedArrayBaseProtectedFixedArray::set(&raw mut (*this).base.base, Self::OPTIMIZATION_ID_INDEX as u32, value);
     }
 
     #[inline]
-    pub unsafe fn set_wrapped_shared_function_info(this: *mut Self, value: TaggedSmiUnionSharedFunctionInfoWrapper) {
-        TaggedArrayBaseProtectedFixedArray::set_value_protected_fixed_array(
+    pub unsafe fn set_wrapped_shared_function_info(
+        this: *mut Self,
+        value: TaggedUnion<Union<Smi, SharedFunctionInfoWrapper>, TaggedObject>,
+    ) {
+        TaggedArrayBaseProtectedFixedArray::set_value(
             &raw mut (*this).base.base,
             Self::WRAPPED_SHARED_FUNCTION_INFO_INDEX as u32,
-            TaggedSmiUnionTrustedObject::from_tagged_union_2::<Union<Smi, SharedFunctionInfoWrapper>>(value),
+            TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged_union::<
+                Union<Smi, SharedFunctionInfoWrapper>,
+            >(value),
             DEFAULT_MODE,
         );
     }
 
     #[inline]
-    pub unsafe fn wrapped_shared_function_info(this: *const Self) -> TaggedSmiUnionSharedFunctionInfoWrapper {
+    pub unsafe fn wrapped_shared_function_info(
+        this: *const Self,
+    ) -> TaggedUnion<Union<Smi, SharedFunctionInfoWrapper>, TaggedObject> {
         trusted_cast::<
-            TaggedSmiUnionTrustedObject,
-            TaggedSmiUnionSharedFunctionInfoWrapper,
+            TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>,
+            TaggedUnion<Union<Smi, SharedFunctionInfoWrapper>, TaggedObject>,
             Union<Smi, SharedFunctionInfoWrapper>,
             Union<Smi, TrustedObject>,
-        >(TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+        >(TaggedArrayBaseProtectedFixedArray::get(
             &raw const (*this).base.base,
             Self::WRAPPED_SHARED_FUNCTION_INFO_INDEX as u32,
         ))
@@ -543,11 +510,11 @@ impl DeoptimizationData {
     #[inline]
     pub unsafe fn inlining_positions(this: *const Self) -> Tagged<TrustedPodArray<InliningPosition>> {
         trusted_cast::<
-            TaggedSmiUnionTrustedObject,
+            TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>,
             Tagged<TrustedPodArray<InliningPosition>>,
             TrustedPodArray<InliningPosition>,
             Union<Smi, TrustedObject>,
-        >(TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+        >(TaggedArrayBaseProtectedFixedArray::get(
             &raw const (*this).base.base,
             Self::INLINING_POSITIONS_INDEX as u32,
         ))
@@ -555,46 +522,38 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn set_inlining_positions(this: *mut Self, value: Tagged<TrustedPodArray<InliningPosition>>) {
-        TaggedArrayBaseProtectedFixedArray::set_value_protected_fixed_array(
+        TaggedArrayBaseProtectedFixedArray::set_value(
             &raw mut (*this).base.base,
             Self::INLINING_POSITIONS_INDEX as u32,
-            TaggedSmiUnionTrustedObject::from_tagged::<TrustedPodArray<InliningPosition>>(value),
+            TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged::<TrustedPodArray<InliningPosition>>(
+                value,
+            ),
             DEFAULT_MODE,
         );
     }
 
     #[inline]
     pub unsafe fn deopt_exit_start(this: *const Self) -> TaggedSmi {
-        trusted_cast::<TaggedSmiUnionTrustedObject, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
-            TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
-                &raw const (*this).base.base,
-                Self::DEOPT_EXIT_START_INDEX as u32,
-            ),
+        trusted_cast::<TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
+            TaggedArrayBaseProtectedFixedArray::get(&raw const (*this).base.base, Self::DEOPT_EXIT_START_INDEX as u32),
         )
     }
 
     #[inline]
     pub unsafe fn set_deopt_exit_start(this: *mut Self, value: TaggedSmi) {
-        TaggedArrayBaseProtectedFixedArray::set_smi(
-            &raw mut (*this).base.base,
-            Self::DEOPT_EXIT_START_INDEX as u32,
-            value,
-        );
+        TaggedArrayBaseProtectedFixedArray::set(&raw mut (*this).base.base, Self::DEOPT_EXIT_START_INDEX as u32, value);
     }
 
     #[inline]
     pub unsafe fn eager_deopt_count(this: *const Self) -> TaggedSmi {
-        trusted_cast::<TaggedSmiUnionTrustedObject, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
-            TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
-                &raw const (*this).base.base,
-                Self::EAGER_DEOPT_COUNT_INDEX as u32,
-            ),
+        trusted_cast::<TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
+            TaggedArrayBaseProtectedFixedArray::get(&raw const (*this).base.base, Self::EAGER_DEOPT_COUNT_INDEX as u32),
         )
     }
 
     #[inline]
     pub unsafe fn set_eager_deopt_count(this: *mut Self, value: TaggedSmi) {
-        TaggedArrayBaseProtectedFixedArray::set_smi(
+        TaggedArrayBaseProtectedFixedArray::set(
             &raw mut (*this).base.base,
             Self::EAGER_DEOPT_COUNT_INDEX as u32,
             value,
@@ -603,17 +562,13 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn set_lazy_deopt_count(this: *mut Self, value: TaggedSmi) {
-        TaggedArrayBaseProtectedFixedArray::set_smi(
-            &raw mut (*this).base.base,
-            Self::LAZY_DEOPT_COUNT_INDEX as u32,
-            value,
-        );
+        TaggedArrayBaseProtectedFixedArray::set(&raw mut (*this).base.base, Self::LAZY_DEOPT_COUNT_INDEX as u32, value);
     }
 
     #[inline]
     pub unsafe fn bytecode_offset_raw(this: *const Self, i: i32) -> TaggedSmi {
-        cast::<TaggedSmiUnionTrustedObject, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
-            TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+        cast::<TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
+            TaggedArrayBaseProtectedFixedArray::get(
                 &raw const (*this).base.base,
                 (Self::index_for_entry(i) + Self::BYTECODE_OFFSET_RAW_OFFSET) as u32,
             ),
@@ -622,7 +577,7 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn set_bytecode_offset_raw(this: *mut Self, i: i32, value: TaggedSmi) {
-        TaggedArrayBaseProtectedFixedArray::set_smi(
+        TaggedArrayBaseProtectedFixedArray::set(
             &raw mut (*this).base.base,
             (Self::index_for_entry(i) + Self::BYTECODE_OFFSET_RAW_OFFSET) as u32,
             value,
@@ -631,7 +586,7 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn set_translation_index(this: *mut Self, i: i32, value: TaggedSmi) {
-        TaggedArrayBaseProtectedFixedArray::set_smi(
+        TaggedArrayBaseProtectedFixedArray::set(
             &raw mut (*this).base.base,
             Self::index_for_entry(i).wrapping_add(Self::TRANSLATION_INDEX_OFFSET) as u32,
             value,
@@ -640,8 +595,8 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn translation_index(this: *const Self, i: i32) -> TaggedSmi {
-        cast::<TaggedSmiUnionTrustedObject, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
-            TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+        cast::<TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
+            TaggedArrayBaseProtectedFixedArray::get(
                 &raw const (*this).base.base,
                 Self::index_for_entry(i).wrapping_add(Self::TRANSLATION_INDEX_OFFSET) as u32,
             ),
@@ -650,8 +605,8 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn pc(this: *const Self, i: i32) -> TaggedSmi {
-        cast::<TaggedSmiUnionTrustedObject, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
-            TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+        cast::<TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>, TaggedSmi, Smi, Union<Smi, TrustedObject>>(
+            TaggedArrayBaseProtectedFixedArray::get(
                 &raw const (*this).base.base,
                 Self::index_for_entry(i).wrapping_add(Self::PC_OFFSET) as u32,
             ),
@@ -660,7 +615,7 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn set_pc(this: *mut Self, i: i32, value: TaggedSmi) {
-        TaggedArrayBaseProtectedFixedArray::set_smi(
+        TaggedArrayBaseProtectedFixedArray::set(
             &raw mut (*this).base.base,
             Self::index_for_entry(i).wrapping_add(Self::PC_OFFSET) as u32,
             value,
@@ -671,7 +626,7 @@ impl DeoptimizationData {
     pub unsafe fn get_shared_function_info(this: *const Self) -> Tagged<SharedFunctionInfo> {
         SharedFunctionInfoWrapper::shared_info(
             trusted_cast::<
-                TaggedSmiUnionSharedFunctionInfoWrapper,
+                TaggedUnion<Union<Smi, SharedFunctionInfoWrapper>, TaggedObject>,
                 Tagged<SharedFunctionInfoWrapper>,
                 SharedFunctionInfoWrapper,
                 Union<Smi, SharedFunctionInfoWrapper>,
@@ -697,9 +652,8 @@ impl DeoptimizationData {
 
     #[inline]
     pub unsafe fn deopt_count(this: *const Self) -> u32 {
-        let len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
-            &raw const (*this).base.base.base,
-        ));
+        let len =
+            *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(&raw const (*this).base.base.base));
         len.wrapping_sub(Self::FIRST_DEOPT_ENTRY_INDEX as u32) / Self::DEOPT_ENTRY_SIZE as u32
     }
 }
@@ -714,8 +668,8 @@ impl DeoptimizationLiteralArray {
 
     #[inline]
     pub unsafe fn get_ptr_compr_cage_base(this: *const Self, cage_base: PtrComprCageBase, index: i32) -> TaggedObject {
-        let maybe = TaggedArrayBaseTrustedWeakFixedArray::get_u32_2(
-            this as *const TaggedArrayBaseTrustedWeakFixedArray,
+        let maybe = TaggedArrayBase::<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>::get(
+            this as *const TaggedArrayBase<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>,
             index as u32,
         );
         // Slots in the DeoptimizationLiteralArray should only be cleared when there
@@ -727,16 +681,19 @@ impl DeoptimizationLiteralArray {
         // deoptimization literals array might be the only thing keeping the target
         // object alive. Thus, when an InstructionStream is running, we strongly mark
         // all of its deoptimization literals.
-        check!(!maybe.base.is_cleared(), c"!maybe.IsCleared()");
-        maybe.base.get_heap_object_or_smi()
+        check!(!maybe.base.is_cleared_weak(), c"!maybe.IsCleared()");
+        maybe.base.get_heap_object_or_smi_weak()
     }
 
     /// TODO(jgruber): Swap these names around. It's confusing that this
     /// WeakFixedArray subclass redefines `get` with different semantics.
     #[inline]
-    pub unsafe fn get_raw(this: *const Self, index: i32) -> TaggedMaybeObject {
-        TaggedArrayBaseTrustedWeakFixedArray::get_u32_2(
-            this as *const TaggedArrayBaseTrustedWeakFixedArray,
+    pub unsafe fn get_raw(
+        this: *const Self,
+        index: i32,
+    ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
+        TaggedArrayBase::<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>::get(
+            this as *const TaggedArrayBase<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>,
             index as u32,
         )
     }
@@ -745,7 +702,10 @@ impl DeoptimizationLiteralArray {
     /// on InstructionStream::is_weak_object_in_optimized_code.
     #[inline]
     pub unsafe fn set(this: *mut Self, index: i32, value: TaggedObject) {
-        let mut maybe = TaggedMaybeObject::from_tagged_object(value);
+        let mut maybe =
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
+                value,
+            );
         if is::<
             TaggedObject,
             CastTraitsImpl<BytecodeArray>,
@@ -766,7 +726,10 @@ impl DeoptimizationLiteralArray {
             // The BytecodeArray lives in trusted space, so we cannot reference it from
             // a fixed array. However, we can use the BytecodeArray's wrapper object,
             // which exists for exactly this purpose.
-            TaggedMaybeObject::assign::<Tagged<BytecodeWrapper>, BytecodeWrapper>(
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::assign::<
+                Tagged<BytecodeWrapper>,
+                BytecodeWrapper,
+            >(
                 &raw mut maybe,
                 BytecodeArray::wrapper(
                     trusted_cast::<TaggedObject, Tagged<BytecodeArray>, BytecodeArray, Object>(value).arrow(),
@@ -793,20 +756,31 @@ impl DeoptimizationLiteralArray {
             // trusted space. We can't store a tagged value to a trusted space object
             // inside the sandbox, we'd need to go through the trusted pointer table.
             // Otherwise we can store the RegExpData object directly.
-            TaggedMaybeObject::assign::<Tagged<RegExpDataWrapper>, RegExpDataWrapper>(
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::assign::<
+                Tagged<RegExpDataWrapper>,
+                RegExpDataWrapper,
+            >(
                 &raw mut maybe,
                 RegExpData::wrapper(
                     trusted_cast::<TaggedObject, Tagged<RegExpData>, RegExpData, Object>(value).arrow(),
                 ),
             );
         } else if Code::is_weak_object_in_deoptimization_literal_array(value) {
-            TaggedMaybeObject::assign::<TaggedHeapObjectWeak, Weak<HeapObject>>(
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::assign::<
+                TaggedHeapObjectWeak,
+                Weak<HeapObject>,
+            >(
                 &raw mut maybe,
-                make_weak_heap_object(cast::<TaggedMaybeObject, TaggedHeapObject, HeapObject, UnionHeapObject>(maybe)),
+                make_weak_heap_object(cast::<
+                    TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                    TaggedHeapObject,
+                    HeapObject,
+                    MaybeObject,
+                >(maybe)),
             );
         }
-        TaggedArrayBaseTrustedWeakFixedArray::set_value_u32(
-            this as *mut TaggedArrayBaseTrustedWeakFixedArray,
+        TaggedArrayBase::<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>::set_value(
+            this as *mut TaggedArrayBase<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>,
             index as u32,
             maybe,
             DEFAULT_MODE,
@@ -820,7 +794,7 @@ impl DeoptimizationLiteral {
         FactoryBase<T>: NewNumber + AllocateRawWithImmortalMap + ReadOnlyRoots + Isolate<IsolateT>,
         IsolateT: Factory<T>,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt>,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
     {
         (*this).validate();
         match (*this).kind {
@@ -929,7 +903,7 @@ impl WriteClosure {
 
 impl DeoptimizationLiteral {
     pub unsafe fn read(mut buffer: ConstVector<u8>, out: *mut Self) -> usize {
-        let kind = DeoptimizationLiteralKind::deoptimization_literal_kind(*buffer.index(0));
+        let kind = DeoptimizationLiteralKind::from_raw(*buffer.index(0));
         ConstVector::<u8>::add_assign(&raw mut buffer, READ_SIZE_OF_KIND);
         let read = DeoptimizationLiteralReadClosure_2 { _empty: 0 }; // NOLINT(readability/braces)
         match kind {
@@ -1028,17 +1002,17 @@ impl DeoptimizationLiteralReadClosure_2 {
         convert: *mut function_3<*mut T, T>,
     ) -> usize
     where
-        T: scope::New,
-        DeoptimizationLiteral: New_2<T>,
+        T: v8_maybe::New,
+        DeoptimizationLiteral: NewWithNumber<T>,
     {
-        let mut value = <T as scope::New>::new();
+        let mut value = <T as v8_maybe::New>::new();
         rt::memcpy_inline(&raw mut value as *mut rt::c_void, buffer.data() as *const rt::c_void, size_of::<T>());
         let result_value: T = if function_3::<*mut T, T>::to_bool(convert) {
             function_3::<*mut T, T>::call_2(convert, value)
         } else {
             value
         };
-        *out = <DeoptimizationLiteral as New_2<T>>::new(result_value);
+        *out = <DeoptimizationLiteral as NewWithNumber<T>>::new(result_value);
         size_of::<T>() + 1
     }
 
@@ -1067,10 +1041,15 @@ impl DeoptimizationLiteralReadClosure {
     pub unsafe fn call(this: *const Self, value: i32) -> TaggedSmi { Smi::from_int(value) }
 }
 
-impl Call<i32, TaggedSmi, 0, (), 0> for DeoptimizationLiteralReadClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, value: i32) -> TaggedSmi { DeoptimizationLiteralReadClosure::call(this, value) }
+pub trait NewWithNumber<T>: Sized {
+    unsafe fn new(number: T) -> DeoptimizationLiteral;
 }
+
+pub trait New<T>: Sized {
+    unsafe fn new(unsigned_bigint64: T) -> DeoptimizationLiteral;
+}
+
+rt::forward!(DeoptimizationLiteralReadClosure as CallWithSeed<i32, TaggedSmi, 0, 0>: call(this: *const Self, value: i32) -> TaggedSmi = Self::call);
 
 impl DeoptimizationData {
     /// Allocates a DeoptimizationData.
@@ -1140,15 +1119,17 @@ impl DeoptimizationFrameTranslationIterator {
         DeoptTranslationIterator::construct(
             this as *mut DeoptTranslationIterator,
             Vector::<u8>::with_data(
-                PrimitiveArrayBaseTrustedByteArray::begin(buffer.arrow() as *mut PrimitiveArrayBaseTrustedByteArray),
-                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+                PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+                    buffer.arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
+                ),
+                *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
                     buffer.arrow() as *const TrustedFixedArrayBase
                 )) as usize,
             )
             .to_u8_vector(),
             index,
         );
-        _ = PerThreadAssertScopeEmpty::<false>::new();
+        _ = DisallowGarbageCollection::new();
     }
 }
 
@@ -1164,7 +1145,7 @@ impl DeoptTranslationIterator {
     }
 
     pub unsafe fn next_opcode_at_previous_index(this: *mut Self) -> TranslationOpcode {
-        let opcode = TranslationOpcode::translation_opcode(*(*this).buffer.index({
+        let opcode = TranslationOpcode::from_raw(*(*this).buffer.index({
             let v = (*this).previous_index;
             (*this).previous_index = v.wrapping_add(1);
             v
@@ -1210,7 +1191,7 @@ impl DeoptTranslationIterator {
         } else if opcode_byte == TranslationOpcode::MATCH_PREVIOUS_TRANSLATION as u8 {
             (*this).remaining_ops_to_use_from_previous_translation = Self::next_operand_unsigned(this) as i32;
         }
-        let mut opcode = TranslationOpcode::translation_opcode(opcode_byte as i32);
+        let mut opcode = TranslationOpcode::from_raw(opcode_byte as i32);
         if translation_opcode_is_begin(opcode) {
             let mut temp_index = (*this).index;
             // The first argument for BEGIN is the distance, in bytes, since the

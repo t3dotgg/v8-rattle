@@ -18,7 +18,7 @@ pub struct WasmFeatureScope {
 impl WasmFeatureScope {
     #[inline]
     pub unsafe fn new(features: *mut WasmEnabledFeatures, feature: WasmEnabledFeature, val: bool) -> Self {
-        let mut this = Self { prev: (*features).base.contains_2(feature), feature, features };
+        let mut this = Self { prev: (*features).base.contains(feature), feature, features };
         Self::set(&raw mut this, val);
         this
     }

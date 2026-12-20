@@ -7,8 +7,8 @@
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberNumber};
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionJSFunctionJSBoundFunction};
+use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::{JSAny, JSCallable, Number};
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -48,45 +48,45 @@ pub struct JSIteratorHelperSimple {
 #[derive(Clone, Copy)]
 pub struct JSIteratorHelperSimpleIteratorRecord {
     pub object: TaggedMember<JSReceiver>,
-    pub next: TaggedMember<UnionHeapNumberBigInt>,
+    pub next: TaggedMember<JSAny>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIteratorMapHelper {
     pub base: JSIteratorHelperSimple,
-    pub mapper: TaggedMember<UnionJSFunctionJSBoundFunction>,
-    pub counter: TaggedMemberNumber,
+    pub mapper: TaggedMember<JSCallable>,
+    pub counter: TaggedMember<Number>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIteratorFilterHelper {
     pub base: JSIteratorHelperSimple,
-    pub predicate: TaggedMember<UnionJSFunctionJSBoundFunction>,
-    pub counter: TaggedMemberNumber,
+    pub predicate: TaggedMember<JSCallable>,
+    pub counter: TaggedMember<Number>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIteratorTakeHelper {
     pub base: JSIteratorHelperSimple,
-    pub remaining: TaggedMemberNumber,
+    pub remaining: TaggedMember<Number>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIteratorDropHelper {
     pub base: JSIteratorHelperSimple,
-    pub remaining: TaggedMemberNumber,
+    pub remaining: TaggedMember<Number>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIteratorFlatMapHelper {
     pub base: JSIteratorHelperSimple,
-    pub mapper: TaggedMember<UnionJSFunctionJSBoundFunction>,
-    pub counter: TaggedMemberNumber,
+    pub mapper: TaggedMember<JSCallable>,
+    pub counter: TaggedMember<Number>,
     pub inner_iterator: JSIteratorHelperSimpleIteratorRecord,
 }
 

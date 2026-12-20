@@ -4,6 +4,7 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-aix.cc, src/snapshot/embedded/platform-embedded-file-writer-aix.h
 
+use crate::lib::memory::{ConstructWithTargetArch, Delete};
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::CODE_ALIGNMENT_BITS;
 use crate::src::objects::instruction_stream::InstructionStream;
@@ -21,15 +22,24 @@ pub struct PlatformEmbeddedFileWriterAIX {
 }
 
 impl PlatformEmbeddedFileWriterAIX {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterAIXVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         PlatformEmbeddedFileWriterBase::destroy(this as *mut PlatformEmbeddedFileWriterBase);
     }
+}
 
+rt::forward!(PlatformEmbeddedFileWriterAIX as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl PlatformEmbeddedFileWriterAIX {
     #[inline]
     pub unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
         *(this as *mut PlatformEmbeddedFileWriterBase) = PlatformEmbeddedFileWriterBase::new();
-        (*this).base.vptr = &raw const PLATFORM_EMBEDDED_FILE_WRITER_AIX_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_AIX_VTABLE);
         (*this).target_arch = target_arch;
         (*this).target_os = target_os;
     }
@@ -104,7 +114,7 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_AIX_VTABLE: rt::Const<(rt::VTable<Platf
             declare_external_filename: PlatformEmbeddedFileWriterAIX::declare_external_filename,
             file_epilogue: PlatformEmbeddedFileWriterAIX::file_epilogue,
             indented_data_directive: |p0, p1| unsafe {
-                PlatformEmbeddedFileWriterAIX::indented_data_directive(p0, DataDirective::data_directive(p1))
+                PlatformEmbeddedFileWriterAIX::indented_data_directive(p0, DataDirective::from_raw(p1))
             },
             byte_chunk_data_directive: |p0| unsafe {
                 PlatformEmbeddedFileWriterAIX::byte_chunk_data_directive(p0) as u32
@@ -124,16 +134,7 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_AIX_VTABLE: rt::Const<(rt::VTable<Platf
         },
     },));
 
-pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs);
-}
-
-impl Construct for PlatformEmbeddedFileWriterAIX {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
-        PlatformEmbeddedFileWriterAIX::construct(this, target_arch, target_os)
-    }
-}
+rt::forward!(PlatformEmbeddedFileWriterAIX as ConstructWithTargetArch: construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) = Self::construct);
 
 pub unsafe fn directive_as_string(directive: DataDirective) -> *const i8 {
     match directive {

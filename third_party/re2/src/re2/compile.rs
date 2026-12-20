@@ -8,13 +8,13 @@ use crate::imports::construct_with_file_and_severity;
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapI32Usize, FlatHashMapPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapI32Usize;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetConstIteratorUsize, RawHashSetI32Usize, ne, ne_const_iterator_2,
+    RawHashSetIteratorUsizeFlatHashMapPolicyI32, ne, ne_const_iterator, raw_hash_set_2, raw_hash_set_const_iterator,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
@@ -29,7 +29,7 @@ use crate::third_party::re2::src::re2::regexp::{
     REGEXP_HAVE_MATCH, REGEXP_LITERAL, REGEXP_LITERAL_STRING, REGEXP_NO_MATCH, REGEXP_NO_WORD_BOUNDARY, REGEXP_PLUS,
     REGEXP_QUEST, REGEXP_REPEAT, REGEXP_STAR, REGEXP_WORD_BOUNDARY, Regexp, bitand,
 };
-use crate::third_party::re2::src::re2::sparse_set::SparseSetT;
+use crate::third_party::re2::src::re2::sparse_set::SparseSet;
 use crate::third_party::re2::src::re2::walker::RegexpWalker;
 use crate::third_party::re2::src::util::rune::runetochar;
 use crate::third_party::re2::src::util::utf::{RUNEMAX, RUNESELF, UT_FMAX};
@@ -112,18 +112,18 @@ pub struct Frag {
 
 impl Frag {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).begin = (*p1).begin;
-        (*this).end = (*p1).end;
-        (*this).nullable = (*p1).nullable;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).begin = (*other).begin;
+        (*this).end = (*other).end;
+        (*this).nullable = (*other).nullable;
         this
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).begin = (*p1).begin;
-        (*this).end = (*p1).end;
-        (*this).nullable = (*p1).nullable;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).begin = (*other).begin;
+        (*this).end = (*other).end;
+        (*this).nullable = (*other).nullable;
         this
     }
 
@@ -201,7 +201,7 @@ pub static COMPILER_VTABLE: rt::Const<(rt::VTable<CompilerVtable>,)> = rt::Const
 impl Compiler {
     pub unsafe fn construct(this: *mut Self) {
         RegexpWalker::<Frag>::construct(this as *mut RegexpWalker<Frag>);
-        (*this).base.vptr = &raw const COMPILER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(COMPILER_VTABLE);
         (*this).inst = PODArray::<ProgInst>::new();
         (*this).rune_cache = FlatHashMapI32Usize::new();
         (*this).rune_range = Frag::new();
@@ -220,7 +220,7 @@ impl Compiler {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const COMPILER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(COMPILER_VTABLE);
         if !(*this).prog.is_null() {
             Prog::destroy((*this).prog);
             rt::operator_delete((*this).prog as *mut rt::c_void);
@@ -454,7 +454,7 @@ pub unsafe fn max_rune(len: i32) -> i32 {
         7
     } else {
         8i32.wrapping_sub(len.wrapping_add(1)).wrapping_add(6i32.wrapping_mul(len.wrapping_sub(1)))
-    }; // number of Rune bits in len-byte UTF-8 sequence (len < UT_FMAX)
+    }; // number of Rune bits in len-byte UTF-8 sequence (len < UTFmax)
     // maximum Rune for b bits.
     1i32.wrapping_shl(b as u32).wrapping_sub(1)
 }
@@ -472,7 +472,7 @@ impl Compiler {
 
     /// Begins a new alternation.
     pub unsafe fn begin_range(this: *mut Self) {
-        RawHashSetI32Usize::clear::<false, 16>(&raw mut (*this).rune_cache.base.base);
+        raw_hash_set_2::<FlatHashMapPolicy<usize, i32>>::clear::<false, 16>(&raw mut (*this).rune_cache.base.base);
         (*this).rune_range.begin = 0;
         (*this).rune_range.end = NULL_PATCH_LIST;
     }
@@ -496,23 +496,38 @@ pub unsafe fn make_rune_cache_key(lo: u8, hi: u8, foldcase: bool, next: i32) -> 
 impl Compiler {
     pub unsafe fn cached_rune_byte_suffix(this: *mut Self, lo: u8, hi: u8, foldcase: bool, next: i32) -> i32 {
         let key = make_rune_cache_key(lo, hi, foldcase, next);
-        let it = RawHashSetConstIteratorUsize::new(RawHashSetI32Usize::find::<
+        let it = raw_hash_set_const_iterator::<RawHashSetIteratorUsizeFlatHashMapPolicyI32>::new(raw_hash_set_2::<
+            FlatHashMapPolicy<usize, i32>,
+        >::find_mut::<
             usize,
             map_slot_type<usize, i32>,
             (),
             (),
             Hash<usize>,
-        >(&raw mut (*this).rune_cache.base.base, &raw const key));
-        if ne_const_iterator_2::<FlatHashMapPolicy<usize, i32>, map_slot_type<usize, i32>>(
+        >(
+            &raw mut (*this).rune_cache.base.base,
+            &raw const key,
+        ));
+        if ne_const_iterator::<RawHashSetIteratorUsizeFlatHashMapPolicyI32>(
             &raw const it,
-            &RawHashSetConstIteratorUsize::new(RawHashSetI32Usize::end::<map_slot_type<usize, i32>>(
+            &raw_hash_set_const_iterator::<RawHashSetIteratorUsizeFlatHashMapPolicyI32>::new(raw_hash_set_2::<
+                FlatHashMapPolicy<usize, i32>,
+            >::end_mut::<
+                map_slot_type<usize, i32>,
+            >(
                 &raw mut (*this).rune_cache.base.base,
             )),
         ) {
-            return (*RawHashSetConstIteratorUsize::arrow(&raw const it)).second;
+            return (*raw_hash_set_const_iterator::<RawHashSetIteratorUsizeFlatHashMapPolicyI32>::arrow::<usize, i32>(
+                &raw const it,
+            ))
+            .second;
         }
         let id = Self::uncached_rune_byte_suffix(this, lo, hi, foldcase, next);
-        *RawHashMapI32Usize::index_key_3(&raw mut (*this).rune_cache.base, &raw const key) = id;
+        *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<usize, i32>>>::index_flat_hash_map_policy_2(
+            &raw mut (*this).rune_cache.base,
+            &raw const key,
+        ) = id;
         id
     }
 
@@ -524,11 +539,16 @@ impl Compiler {
         let next = ProgInst::out((*this).inst.index(id));
         let key = make_rune_cache_key(lo, hi, foldcase, next);
         ne::<FlatHashMapPolicy<usize, i32>, map_slot_type<usize, i32>>(
-            &RawHashSetI32Usize::find::<usize, map_slot_type<usize, i32>, (), (), Hash<usize>>(
+            &raw_hash_set_2::<FlatHashMapPolicy<usize, i32>>::find_mut::<
+                usize,
+                map_slot_type<usize, i32>,
+                (),
+                (),
+                Hash<usize>,
+            >(&raw mut (*this).rune_cache.base.base, &raw const key),
+            &raw_hash_set_2::<FlatHashMapPolicy<usize, i32>>::end_mut::<map_slot_type<usize, i32>>(
                 &raw mut (*this).rune_cache.base.base,
-                &raw const key,
             ),
-            &RawHashSetI32Usize::end::<map_slot_type<usize, i32>>(&raw mut (*this).rune_cache.base.base),
         )
     }
 
@@ -1328,10 +1348,10 @@ impl Compiler {
         Prog::flatten((*this).prog);
         Prog::compute_byte_map((*this).prog);
         if !Prog::reversed((*this).prog) {
-            rt::object!(basic_string<i8>, prefix = <basic_string<i8>>::construct());
+            rt::scoped!(string, prefix = string::new());
             let mut prefix_foldcase = false;
-            if Regexp::required_prefix_for_accel(re, prefix, &raw mut prefix_foldcase) {
-                Prog::configure_prefix_accel((*this).prog, prefix, prefix_foldcase);
+            if Regexp::required_prefix_for_accel(re, &raw mut prefix, &raw mut prefix_foldcase) {
+                Prog::configure_prefix_accel((*this).prog, &raw const prefix, prefix_foldcase);
             }
         }
         // Record remaining memory for DFA.
@@ -1410,20 +1430,16 @@ impl Compiler {
         // Make sure DFA has enough memory to operate,
         // since we're not going to fall back to the NFA.
         let mut dfa_failed = false;
-        let sp = basic_string_view::<i8, CharTraitsI8> {
-            __data: c"hello, world".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        };
+        let sp = string_view::of(c"hello, world");
         Prog::search_dfa(
             prog,
             sp,
             sp,
             ProgAnchor::Anchored,
             ProgMatchKind::ManyMatch,
-            std::ptr::null_mut::<basic_string_view<i8, CharTraitsI8>>(),
+            std::ptr::null_mut::<string_view>(),
             &raw mut dfa_failed,
-            std::ptr::null_mut::<SparseSetT>(),
+            std::ptr::null_mut::<SparseSet>(),
         );
         if dfa_failed {
             if !prog.is_null() {

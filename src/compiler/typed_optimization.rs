@@ -6,20 +6,20 @@
 
 use crate::include::v8_maybe::Maybe;
 use crate::lib::optional::optional;
-use crate::src::base::flags::{FlagsBytecodeGraphBuilderFlag, bitand_4};
+use crate::src::base::flags::{BytecodeGraphBuilderFlags, bitand_4};
 use crate::src::base::logging::{check, unreachable};
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::BaseTaggedness;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::heap_refs::{
-    ArrowOperatorHelper, HeapObjectRef, JSTypedArrayRef, MapRef, ObjectRef, OptionalRef, StringRef,
+    ArrowOperatorHelper, HeapObjectRef, JSTypedArrayRef, MapRef, ObjectRef, OptionalMapRef, StringRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_matchers::{HeapObjectMatcherImpl, ValueMatcherHeapObject};
+use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::Operator;
@@ -34,14 +34,13 @@ use crate::src::compiler::turbofan_types::{HeapConstantType, Type};
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
+use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::elements_kind::{elements_kind_to_shift_size, is_rab_gsab_typed_array_elements_kind};
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::oddball::Null;
-use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::union::Union;
+use crate::src::objects::union::Number;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetConstIterator};
 use rt::offset_of;
 
@@ -111,7 +110,7 @@ impl TypedOptimization {
         broker: *mut JSHeapBroker,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const TYPED_OPTIMIZATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(TYPED_OPTIMIZATION_VTABLE);
         (*this).dependencies = dependencies;
         (*this).jsgraph = jsgraph;
         (*this).broker = broker;
@@ -188,15 +187,15 @@ impl TypedOptimization {
     }
 }
 
-pub unsafe fn get_stable_map_from_object_type(broker: *mut JSHeapBroker, object_type: Type) -> OptionalRef<MapRef> {
+pub unsafe fn get_stable_map_from_object_type(broker: *mut JSHeapBroker, object_type: Type) -> OptionalMapRef {
     if object_type.is_heap_constant() {
         let object = HeapConstantType::ref_(Type::as_heap_constant(&raw const object_type));
         let object_map = HeapObjectRef::map(&raw const object, broker);
         if MapRef::is_stable(&raw const object_map) {
-            return OptionalRef::from_ref_map_ref(object_map);
+            return OptionalMapRef::from_ref_map_ref(object_map);
         }
     }
-    OptionalRef::new()
+    OptionalMapRef::new()
 }
 
 pub unsafe fn resolve_same_value_renames(mut node: *mut Node) -> *mut Node {
@@ -282,7 +281,7 @@ impl TypedOptimization {
                     SimplifiedOperatorBuilder::check_bounds(
                         Self::simplified(this),
                         &FeedbackSource::new(),
-                        FlagsBytecodeGraphBuilderFlag::from_flag(check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS),
+                        BytecodeGraphBuilderFlags::from_flag(check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS),
                     ),
                     index,
                     length,
@@ -323,9 +322,9 @@ impl TypedOptimization {
                 SimplifiedOperatorBuilder::check_bounds(
                     Self::simplified(this),
                     CheckParameters::feedback(CheckBoundsParameters::check_parameters(p)),
-                    FlagsBytecodeGraphBuilderFlag::without(
+                    BytecodeGraphBuilderFlags::without(
                         &CheckBoundsParameters::flags(p),
-                        FlagsBytecodeGraphBuilderFlag::from_flag(check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO),
+                        BytecodeGraphBuilderFlags::from_flag(check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO),
                     ),
                 ),
             );
@@ -357,7 +356,7 @@ impl TypedOptimization {
 ///  (2) we can add a code dependency on the stability of map
 ///      (to guard the Constant type information).
 pub unsafe fn check_maps_helper(
-    object_map: OptionalRef<MapRef>,
+    object_map: OptionalMapRef,
     maps: ZoneCompactSet<MapRef>,
     dependencies: *mut CompilationDependencies,
 ) -> bool {
@@ -662,10 +661,16 @@ impl TypedOptimization {
     }
 
     pub unsafe fn number_comparison_for(this: *mut Self, op: *const Operator) -> *const Operator {
-        match Operator::opcode(op) {
-            151 /* kStringEqual */ | 154 /* kStringOrOddballStrictEqual */ => return SimplifiedOperatorBuilder::number_equal(Self::simplified(this)),
-            152 /* kStringLessThan */ => return SimplifiedOperatorBuilder::number_less_than(Self::simplified(this)),
-            153 /* kStringLessThanOrEqual */ => return SimplifiedOperatorBuilder::number_less_than_or_equal(Self::simplified(this)),
+        match IrOpcodeValue::try_from_raw(Operator::opcode(op) as u32) {
+            Some(IrOpcodeValue::StringEqual | IrOpcodeValue::StringOrOddballStrictEqual) => {
+                return SimplifiedOperatorBuilder::number_equal(Self::simplified(this));
+            }
+            Some(IrOpcodeValue::StringLessThan) => {
+                return SimplifiedOperatorBuilder::number_less_than(Self::simplified(this));
+            }
+            Some(IrOpcodeValue::StringLessThanOrEqual) => {
+                return SimplifiedOperatorBuilder::number_less_than_or_equal(Self::simplified(this));
+            }
             _ => {}
         }
         unreachable!()
@@ -749,7 +754,7 @@ impl TypedOptimization {
         }
         let constant_repl = JSGraph::constant_no_hole(
             Self::jsgraph(this),
-            *optional::<u16>::value_mut_3(&mut StringRef::get_first_char(&raw const string, Self::broker(this))) as f64,
+            *optional::<u16>::value_move(&mut StringRef::get_first_char(&raw const string, Self::broker(this))) as f64,
         );
         let number_comparison: *mut Node = if inverted {
             // "x..." <= String.fromCharCode(z) is true if x < z.
@@ -847,10 +852,10 @@ impl TypedOptimization {
         match Node::opcode(input) {
             IrOpcodeValue::HeapConstant => {
                 // Constant-fold the String::length of the {input}.
-                let m = HeapObjectMatcherImpl::new(input);
-                if ObjectRef::is_string(&HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base) {
+                let m = HeapObjectMatcher::new(input);
+                if ObjectRef::is_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base) {
                     let length = StringRef::length(&ObjectRef::as_string(
-                        &HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base,
+                        &HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base,
                     ));
                     let value = JSGraph::constant_no_hole(Self::jsgraph(this), length as f64);
                     return AdvancedReducer::replace(value);
@@ -1031,12 +1036,13 @@ impl TypedOptimization {
     pub unsafe fn reduce_typed_array_length(this: *mut Self, node: *mut Node) -> Reduction {
         let input = NodeProperties::get_value_input(node, 0);
         // Constant-fold the length of the {input} if possible.
-        let m = HeapObjectMatcherImpl::new(input);
-        if ValueMatcherHeapObject::has_resolved_value(&raw const m.base)
-            && ObjectRef::is_js_typed_array(&HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base)
+        let m = HeapObjectMatcher::new(input);
+        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+            &raw const m.base,
+        ) && ObjectRef::is_js_typed_array(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
         {
             let typed_array =
-                ObjectRef::as_js_typed_array(&HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base);
+                ObjectRef::as_js_typed_array(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base);
             let byte_length = JSTypedArrayRef::byte_length(&raw const typed_array);
             let elements_kind = JSTypedArrayRef::elements_kind(&raw const typed_array, Self::broker(this));
             if !is_rab_gsab_typed_array_elements_kind(elements_kind) {
@@ -1068,7 +1074,7 @@ impl TypedOptimization {
             Node::replace_input(
                 node,
                 0,
-                TFGraph::new_node::<Union<Smi, HeapNumber>>(
+                TFGraph::new_node::<Number>(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::number_equal(Self::simplified(this)),
                     input,
@@ -1146,19 +1152,27 @@ pub unsafe fn number_op_from_speculative_number_op(
     simplified: *mut SimplifiedOperatorBuilder,
     op: *const Operator,
 ) -> *const Operator {
-    match Operator::opcode(op) {
-        144 /* kSpeculativeNumberEqual */ => return SimplifiedOperatorBuilder::number_equal(simplified),
-        145 /* kSpeculativeNumberLessThan */ => return SimplifiedOperatorBuilder::number_less_than(simplified),
-        146 /* kSpeculativeNumberLessThanOrEqual */ => return SimplifiedOperatorBuilder::number_less_than_or_equal(simplified),
-        187 /* kSpeculativeNumberAdd */ => {
+    match IrOpcodeValue::try_from_raw(Operator::opcode(op) as u32) {
+        Some(IrOpcodeValue::SpeculativeNumberEqual) => return SimplifiedOperatorBuilder::number_equal(simplified),
+        Some(IrOpcodeValue::SpeculativeNumberLessThan) => {
+            return SimplifiedOperatorBuilder::number_less_than(simplified);
+        }
+        Some(IrOpcodeValue::SpeculativeNumberLessThanOrEqual) => {
+            return SimplifiedOperatorBuilder::number_less_than_or_equal(simplified);
+        }
+        Some(IrOpcodeValue::SpeculativeNumberAdd) => {
             // Handled by reduce_speculative_number_add.
             unreachable!();
         }
-        188 /* kSpeculativeNumberSubtract */ => return SimplifiedOperatorBuilder::number_subtract(simplified),
-        189 /* kSpeculativeNumberMultiply */ => return SimplifiedOperatorBuilder::number_multiply(simplified),
-        190 /* kSpeculativeNumberPow */ => return SimplifiedOperatorBuilder::number_pow(simplified),
-        191 /* kSpeculativeNumberDivide */ => return SimplifiedOperatorBuilder::number_divide(simplified),
-        192 /* kSpeculativeNumberModulus */ => return SimplifiedOperatorBuilder::number_modulus(simplified),
+        Some(IrOpcodeValue::SpeculativeNumberSubtract) => {
+            return SimplifiedOperatorBuilder::number_subtract(simplified);
+        }
+        Some(IrOpcodeValue::SpeculativeNumberMultiply) => {
+            return SimplifiedOperatorBuilder::number_multiply(simplified);
+        }
+        Some(IrOpcodeValue::SpeculativeNumberPow) => return SimplifiedOperatorBuilder::number_pow(simplified),
+        Some(IrOpcodeValue::SpeculativeNumberDivide) => return SimplifiedOperatorBuilder::number_divide(simplified),
+        Some(IrOpcodeValue::SpeculativeNumberModulus) => return SimplifiedOperatorBuilder::number_modulus(simplified),
         _ => {}
     }
     unreachable!()
@@ -1201,12 +1215,13 @@ impl TypedOptimization {
         // Try constant-folding of JSToNumber with constant inputs.
         let input_type = NodeProperties::get_type(input);
         if Type::is(&raw const input_type, Type::string()) {
-            let m = HeapObjectMatcherImpl::new(input);
-            if ValueMatcherHeapObject::has_resolved_value(&raw const m.base)
-                && ObjectRef::is_string(&HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base)
+            let m = HeapObjectMatcher::new(input);
+            if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+                &raw const m.base,
+            ) && ObjectRef::is_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
             {
                 let mut input_value =
-                    ObjectRef::as_string(&HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base);
+                    ObjectRef::as_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base);
                 let mut number = StringRef::to_number(&raw mut input_value, Self::broker(this));
                 if !number.base.base.base.base.base.has_value() {
                     return Reducer::no_change();

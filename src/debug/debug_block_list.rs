@@ -4,9 +4,8 @@
 //
 // From src/debug/debug-block-list.cc
 
-use crate::lib::optional::{OptionalStorageBaseDebugScriptScope, optional};
-use crate::opaque::CreateSourcePositionsTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::lib::optional::{OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::src::base::strong_alias::CreateSourcePositions;
 use crate::src::codegen::compiler::{ClearExceptionFlag, Compiler};
 use crate::src::common::globals::VariableLocation;
 use crate::src::debug::debug_scope_info::{DebugScriptScope, ensure_debug_script_scope_info, find_closure_scope};
@@ -22,7 +21,7 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::string_set::StringSet;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedTheHoleUnionStringSet};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedUnion};
 use crate::src::objects::union::Union;
 
 /// Collects stack-allocated parameters and locals from `scope` into `blocklist`.
@@ -70,7 +69,7 @@ pub unsafe fn ensure_locals_block_list(
             handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(shared_info.deref(), isolate),
             ClearExceptionFlag::CLEAR_EXCEPTION,
             &raw mut is_compiled_scope,
-            StrongAlias::<CreateSourcePositionsTag, bool>::from_move(false),
+            CreateSourcePositions::new(false),
         )
     {
         return StringSet::make(isolate);
@@ -82,7 +81,9 @@ pub unsafe fn ensure_locals_block_list(
     let existing = Isolate::locals_block_list_cache_get(isolate, closure_scope_info);
     if is_string_set_heap_object(existing.base) {
         return handle::<Tagged<StringSet>, StringSet>(
-            cast::<TaggedTheHoleUnionStringSet, Tagged<StringSet>, StringSet, Union<TheHole, StringSet>>(existing),
+            cast::<TaggedUnion<Union<TheHole, StringSet>>, Tagged<StringSet>, StringSet, Union<TheHole, StringSet>>(
+                existing,
+            ),
             isolate,
         );
     }
@@ -101,14 +102,18 @@ pub unsafe fn ensure_locals_block_list(
     }
     let mut closure_scope =
         find_closure_scope(DirectHandle::<DebugScriptScopeInfo>::from_handle(debug_scope_info), shared_info.deref());
-    if !OptionalStorageBaseDebugScriptScope::has_value_3(&raw const closure_scope.base.base.base.base.base) {
+    if !__optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+        &raw const closure_scope.base.base.base.base.base,
+    ) {
         return StringSet::make(isolate);
     }
     let mut current_scope_info = closure_scope_info;
     let mut current_blocklist = StringSet::make(isolate);
     let mut closure_blocklist = Handle::<StringSet>::new();
     let mut scope = closure_scope;
-    while OptionalStorageBaseDebugScriptScope::has_value_3(&raw const scope.base.base.base.base.base) {
+    while __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+        &raw const scope.base.base.base.base.base,
+    ) {
         if (*optional::<DebugScriptScope>::arrow_mut(&raw mut scope)).scope_index()
             != (*optional::<DebugScriptScope>::arrow_mut(&raw mut closure_scope)).scope_index()
             && DebugScriptScope::needs_context(optional::<DebugScriptScope>::arrow_mut(&raw mut scope))
@@ -160,8 +165,9 @@ pub unsafe fn ensure_locals_block_list(
 pub unsafe fn calculate_scope_block_list(isolate: *mut Isolate, scope: DebugScriptScope) -> Handle<StringSet> {
     let mut blocklist = StringSet::make(isolate);
     let mut current = optional::<DebugScriptScope>::from_v_ref(scope);
-    while OptionalStorageBaseDebugScriptScope::has_value_3(&raw const current.base.base.base.base.base)
-        && !DebugScriptScope::needs_context(optional::<DebugScriptScope>::arrow_mut(&raw mut current))
+    while __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+        &raw const current.base.base.base.base.base,
+    ) && !DebugScriptScope::needs_context(optional::<DebugScriptScope>::arrow_mut(&raw mut current))
     {
         blocklist = add_scope_stack_locals_to_block_list(
             isolate,

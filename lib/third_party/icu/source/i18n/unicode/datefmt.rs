@@ -34,7 +34,6 @@ use crate::lib::third_party::icu::source::i18n::unicode::numfmt::NumberFormat;
 use crate::lib::third_party::icu::source::i18n::unicode::timezone::TimeZone;
 use crate::lib::third_party::icu::source::i18n::unicode::udat::UDateFormatBooleanAttribute;
 
-/// *
 /// DateFormat is an abstract class for a family of classes that convert dates and
 /// times from their internal representations to textual form and back again in a
 /// language-independent manner. Converting from the internal representation (milliseconds
@@ -133,25 +132,21 @@ use crate::lib::third_party::icu::source::i18n::unicode::udat::UDateFormatBoolea
 #[derive(Clone, Copy)]
 pub struct DateFormat {
     pub base: Format,
-    /// *
     /// The calendar that DateFormat uses to produce the time field values needed
     /// to implement date/time formatting. Subclasses should generally initialize
     /// this to the default calendar for the locale associated with this DateFormat.
     /// @stable ICU 2.4
     pub f_calendar: *mut Calendar,
-    /// *
     /// The number formatter that DateFormat uses to format numbers in dates and
     /// times. Subclasses should generally initialize this to the default number
     /// format for the locale associated with this DateFormat.
     /// @stable ICU 2.4
     pub f_number_format: *mut NumberFormat,
-    /// *
     /// enum set of active boolean attributes for this instance
     pub f_bool_flags: EnumSet,
     pub f_capitalization_context: UDisplayContext,
 }
 
-/// *
 /// Constants for various style patterns. These reflect the order of items in
 /// the DateTimePatterns resource. There are 4 time patterns, 4 date patterns,
 /// the default date-time pattern, and 4 date-time patterns. Each block of 4 values
@@ -186,17 +181,16 @@ impl DateFormat {
     pub const MEDIUM_RELATIVE: EStyle = Self::MEDIUM | Self::RELATIVE;
     pub const SHORT_RELATIVE: EStyle = Self::SHORT | Self::RELATIVE;
     pub const DEFAULT: EStyle = Self::MEDIUM;
-    /// *
     /// These constants are provided for backwards compatibility only.
     /// Please use the C++ style constants defined above.
-    pub const FULL_2: EStyle = Self::FULL;
-    pub const LONG_2: EStyle = Self::LONG;
-    pub const MEDIUM_2: EStyle = Self::MEDIUM;
-    pub const SHORT_2: EStyle = Self::SHORT;
-    pub const DEFAULT_2: EStyle = Self::DEFAULT;
-    pub const DATE_OFFSET_2: EStyle = Self::DATE_OFFSET;
-    pub const NONE_2: EStyle = Self::NONE;
-    pub const DATE_TIME_2: EStyle = Self::DATE_TIME;
+    pub const E_STYLE_FULL: EStyle = Self::FULL;
+    pub const E_STYLE_LONG: EStyle = Self::LONG;
+    pub const E_STYLE_MEDIUM: EStyle = Self::MEDIUM;
+    pub const E_STYLE_SHORT: EStyle = Self::SHORT;
+    pub const E_STYLE_DEFAULT: EStyle = Self::DEFAULT;
+    pub const E_STYLE_DATE_OFFSET: EStyle = Self::DATE_OFFSET;
+    pub const E_STYLE_NONE: EStyle = Self::NONE;
+    pub const E_STYLE_DATE_TIME: EStyle = Self::DATE_TIME;
 }
 
 #[repr(C)]

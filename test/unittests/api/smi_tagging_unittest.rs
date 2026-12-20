@@ -4,13 +4,14 @@
 //
 // From test/unittests/api/smi-tagging-unittest.cc
 
+use crate::include::v8_internal::PlatformSmiTagging;
 use crate::lib::memory::{UniquePtrSmiTaggingTestAssertCornerCasesTest, allocator, make_unique};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
@@ -23,10 +24,16 @@ pub struct SmiTaggingTestAssertCornerCasesTest {
 impl SmiTaggingTestAssertCornerCasesTest {
     pub unsafe fn test_body(this: *mut Self) {
         // int8_t, uint8_t
+        const { assert!(u8::MAX as usize <= PlatformSmiTagging::SMI_MAX_VALUE as usize) };
+        const { assert!(u8::MIN as usize <= PlatformSmiTagging::SMI_MAX_VALUE as usize) };
         // int16_t, uint16_t
+        const { assert!(u16::MAX as usize <= PlatformSmiTagging::SMI_MAX_VALUE as usize) };
+        const { assert!(u16::MIN as usize <= PlatformSmiTagging::SMI_MAX_VALUE as usize) };
         // int31_t, uint31_t
         // int32_t, uint32_t
+        const { assert!(u32::MAX as usize > PlatformSmiTagging::SMI_MAX_VALUE as usize) };
         // int64_t, uint64_t
+        const { assert!(usize::MAX > PlatformSmiTagging::SMI_MAX_VALUE as usize) };
         // int8_t, uint8_t
         // int16_t, uint16_t
         // int31_t, uint31_t
@@ -39,45 +46,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSmiTaggingTestAssertCornerCasesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SmiTaggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AssertCornerCases".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    23,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(),
-                23,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(),
-                23,
-            ),
-            UniquePtrSmiTaggingTestAssertCornerCasesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SmiTaggingTestAssertCornerCasesTest>>(TestFactoryImplVtable::<SmiTaggingTestAssertCornerCasesTest>::new_smi_tagging_test_assert_corner_cases_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SmiTaggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssertCornerCases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(), 23), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(), 23), UniquePtrSmiTaggingTestAssertCornerCasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SmiTaggingTestAssertCornerCasesTest>, UniquePtrSmiTaggingTestAssertCornerCasesTest>(TestFactoryImpl::<SmiTaggingTestAssertCornerCasesTest>::new_smi_tagging_test_assert_corner_cases_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -85,7 +54,7 @@ impl SmiTaggingTestAssertCornerCasesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const SMI_TAGGING_TEST_ASSERT_CORNER_CASES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SMI_TAGGING_TEST_ASSERT_CORNER_CASES_TEST_VTABLE);
     }
 
     #[inline]

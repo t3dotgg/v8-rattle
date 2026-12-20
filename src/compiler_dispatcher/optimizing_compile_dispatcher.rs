@@ -4,40 +4,31 @@
 //
 // From src/compiler-dispatcher/optimizing-compile-dispatcher.cc, src/compiler-dispatcher/optimizing-compile-dispatcher.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::Construct;
-use crate::experimental::redline::commands::minimize_command;
 use crate::imports::stdout;
-use crate::include::v8_platform::{
-    JobDelegate, JobDelegateVtable, JobHandle, JobHandleVtable, JobTask, Platform, PlatformVtable, TaskPriority,
-};
+use crate::include::v8_maybe::Destroy;
+use crate::include::v8_platform::{JobDelegate, JobHandle, JobTask, Platform, TaskPriority};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::algorithm::{
-    UnwrapIterImplFalse, find_if_turbofan_compilation_job, iter_swap_ptr___deque_iterator, sort_with_comp,
-};
-use crate::lib::deque::{DequeIteratorTurbofanCompilationJobPtrRef, deque, eq};
-use crate::lib::memory::{
-    UniquePtrCompileTask_2, UniquePtrJobHandle, UniquePtrJobTask, UniquePtrTurbofanCompilationJob, default_delete,
-    make_unique,
-};
+use crate::lib::algorithm::{find_if_turbofan_compilation_job, iter_swap_deque_iterator};
+use crate::lib::deque::{__deque_iterator, deque, eq};
+use crate::lib::memory::{default_delete, make_unique, unique_ptr};
 use crate::lib::optional::optional;
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_316_VALUE, source_location};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_318_VALUE, source_location};
 use crate::lib::vector::VectorTurbofanCompilationJob;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::{check, check_eq, v8_fatal};
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::{OS, PreventNonDefaultParameters, Stack};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::codegen::compiler::{
-    CompilationJobStatus, Compiler, OptimizedCompilationJob, TurbofanCompilationJob, TurbofanCompilationJobVtable,
-};
+use crate::src::codegen::compiler::{CompilationJobStatus, Compiler, OptimizedCompilationJob, TurbofanCompilationJob};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::common::globals::{BlockingBehavior, HeapObjectReferenceType, ThreadKind};
 use crate::src::copies::base::logging::cmp_eq_impl_compilation_job_status;
+use crate::src::copies::lib::algorithm::sort_with_comp_turbofan_compilation_job;
 use crate::src::copies::lib::deque::erase_if;
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::local_isolate::LocalIsolate;
+use crate::src::execution::local_isolate::{Call, LocalIsolate};
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
@@ -50,6 +41,8 @@ use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_impl::short_print;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::{BytecodeOffset, print_f};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 /// Align the structure to the cache line size to prevent false sharing. While a
 /// task state is owned by a single thread, all tasks states are kept in a vector
@@ -81,13 +74,13 @@ impl OptimizingCompileInputQueue {
 
     #[inline]
     pub unsafe fn is_available(this: *mut Self) -> bool {
-        let _access = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _access = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         deque::<*mut TurbofanCompilationJob>::size(&raw const (*this).queue) < (*this).capacity
     }
 
     #[inline]
     pub unsafe fn length(this: *mut Self) -> usize {
-        let _access_queue = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _access_queue = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         deque::<*mut TurbofanCompilationJob>::size(&raw const (*this).queue)
     }
 
@@ -115,7 +108,7 @@ pub struct OptimizingCompileTaskExecutor {
     /// Since flags might get modified while the background thread is running, it
     /// is not safe to access them directly.
     pub recompilation_delay: i32,
-    pub job_handle: UniquePtrJobHandle,
+    pub job_handle: unique_ptr<JobHandle, default_delete<JobHandle>>,
     pub task_states: UniqueArray<OptimizingCompileTaskState>,
     /// Used to avoid creating the JobHandle twice.
     pub is_initialized: bool,
@@ -175,7 +168,7 @@ impl OptimizingCompileDispatcher {
     }
 
     #[inline]
-    pub unsafe fn enabled() -> bool { (*V8_FLAGS.p()).concurrent_recompilation.to_bool() }
+    pub unsafe fn enabled() -> bool { V8_FLAGS.concurrent_recompilation.to_bool() }
 
     /// Whether to finalize and thus install the optimized code.  Defaults to true.
     /// Only set to false for testing (where finalization is then manually
@@ -210,23 +203,35 @@ pub struct OptimizingCompileTaskExecutorCompileTask {
 }
 
 impl OptimizingCompileTaskExecutorCompileTask {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const OptimizingCompileTaskExecutorCompileTaskVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(OptimizingCompileTaskExecutorCompileTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl OptimizingCompileTaskExecutorCompileTask {
     #[inline]
     pub unsafe fn new(task_executor: *mut OptimizingCompileTaskExecutor) -> Self {
         let mut this = Self { base: JobTask::new(), task_executor };
-        this.base.vptr = &raw const OPTIMIZING_COMPILE_TASK_EXECUTOR_COMPILE_TASK_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(OPTIMIZING_COMPILE_TASK_EXECUTOR_COMPILE_TASK_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         let task_state = <UniqueArray<OptimizingCompileTaskState>>::index(
             &raw const (*(*this).task_executor).task_states,
-            ((**(delegate as *const *const JobDelegateVtable)).get_task_id)(delegate) as usize,
+            JobDelegate::get_task_id(delegate) as usize,
         );
-        let mut should_yield: bool = ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate);
+        let mut should_yield = JobDelegate::should_yield(delegate);
         while !should_yield {
             // next_input() sets the isolate for task_state to job->isolate() while
             // holding the lock.
@@ -254,7 +259,7 @@ impl OptimizingCompileTaskExecutorCompileTask {
                         local_isolate,
                         job,
                     );
-                    should_yield = ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate);
+                    should_yield = JobDelegate::should_yield(delegate);
                     if should_yield {
                         break;
                     }
@@ -286,6 +291,7 @@ impl OptimizingCompileTaskExecutorCompileTask {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizingCompileTaskExecutorCompileTaskVtable {
@@ -295,6 +301,7 @@ pub struct OptimizingCompileTaskExecutorCompileTaskVtable {
     pub get_max_concurrency: unsafe fn(*const OptimizingCompileTaskExecutorCompileTask, usize) -> usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static OPTIMIZING_COMPILE_TASK_EXECUTOR_COMPILE_TASK_VTABLE: rt::Const<(
     rt::VTable<OptimizingCompileTaskExecutorCompileTaskVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -315,47 +322,41 @@ impl OptimizingCompileTaskExecutor {
     pub unsafe fn construct(this: *mut Self) {
         OptimizingCompileInputQueue::construct(
             &raw mut (*this).input_queue,
-            (*V8_FLAGS.p()).concurrent_recompilation_queue_length.to_i32(),
+            V8_FLAGS.concurrent_recompilation_queue_length.to_i32(),
         );
-        (*this).recompilation_delay = (*V8_FLAGS.p()).concurrent_recompilation_delay.to_i32();
-        (*this).job_handle = UniquePtrJobHandle::new();
+        (*this).recompilation_delay = V8_FLAGS.concurrent_recompilation_delay.to_i32();
+        (*this).job_handle = unique_ptr::<JobHandle, default_delete<JobHandle>>::new();
         (*this).task_states = <UniqueArray<OptimizingCompileTaskState>>::new();
         (*this).is_initialized = false;
     }
 }
 
-impl Construct for OptimizingCompileTaskExecutor {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { OptimizingCompileTaskExecutor::construct(this) }
-}
+rt::forward!(OptimizingCompileTaskExecutor as Construct: construct(this: *mut Self) = Self::construct);
 
+#[cfg(not(feature = "libv8.so"))]
 impl OptimizingCompileTaskExecutor {
     pub unsafe fn destroy(this: *mut Self) {
         <UniqueArray<OptimizingCompileTaskState>>::destroy_optimizing_compile_task_state(&raw mut (*this).task_states);
-        UniquePtrJobHandle::destroy::<(), (), ()>(&raw mut (*this).job_handle);
+        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy::<(), (), ()>(&raw mut (*this).job_handle);
         OptimizingCompileInputQueue::destroy(&raw mut (*this).input_queue);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for OptimizingCompileTaskExecutor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { OptimizingCompileTaskExecutor::destroy(this) }
-}
+rt::forward!(OptimizingCompileTaskExecutor as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl OptimizingCompileTaskExecutor {
+    #[cfg(not(feature = "libv8.so"))]
     /// Creates Job with post_job.
     pub unsafe fn ensure_started(this: *mut Self) {
         if (*this).is_initialized {
             return;
         }
         (*this).is_initialized = true;
-        if (*V8_FLAGS.p()).concurrent_recompilation.to_bool() || (*V8_FLAGS.p()).concurrent_builtin_generation.to_bool()
-        {
-            let max_tasks: i32 = if (*V8_FLAGS.p()).concurrent_turbofan_max_threads.to_u32() == 0 {
-                let object = V8::get_current_platform();
-                ((**(object as *const *const PlatformVtable)).number_of_worker_threads)(object)
+        if V8_FLAGS.concurrent_recompilation.to_bool() || V8_FLAGS.concurrent_builtin_generation.to_bool() {
+            let max_tasks: i32 = if V8_FLAGS.concurrent_turbofan_max_threads.to_u32() == 0 {
+                Platform::number_of_worker_threads(V8::get_current_platform())
             } else {
-                (*V8_FLAGS.p()).concurrent_turbofan_max_threads.to_u32() as i32
+                V8_FLAGS.concurrent_turbofan_max_threads.to_u32() as i32
             };
             {
                 rt::temp!(t, UniqueArray<OptimizingCompileTaskState>);
@@ -368,18 +369,45 @@ impl OptimizingCompileTaskExecutor {
                     t.live(),
                 );
             }
-            UniquePtrJobHandle::assign_move::<(), ()>(&raw mut (*this).job_handle, &mut rt::scoped(Platform::post_job(V8::get_current_platform(), Self::TASK_PRIORITY, UniquePtrJobTask::from_unique_ptr::<UniquePtrCompileTask_2, OptimizingCompileTaskExecutorCompileTask>(&mut rt::scoped(make_unique::<OptimizingCompileTaskExecutorCompileTask>(OptimizingCompileTaskExecutorCompileTask::new(this))).0), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_316_VALUE.p() }))).0);
+            unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move::<(), (), ()>(
+                &raw mut (*this).job_handle,
+                &mut rt::scoped(Platform::post_job(
+                    V8::get_current_platform(),
+                    Self::TASK_PRIORITY,
+                    unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
+                        unique_ptr<
+                            OptimizingCompileTaskExecutorCompileTask,
+                            default_delete<OptimizingCompileTaskExecutorCompileTask>,
+                        >,
+                        OptimizingCompileTaskExecutorCompileTask,
+                    >(
+                        &mut rt::scoped(make_unique::<
+                            OptimizingCompileTaskExecutorCompileTask,
+                            unique_ptr<
+                                OptimizingCompileTaskExecutorCompileTask,
+                                default_delete<OptimizingCompileTaskExecutorCompileTask>,
+                            >,
+                        >(OptimizingCompileTaskExecutorCompileTask::new(this)))
+                        .0,
+                    ),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_318_VALUE.p() }),
+                ))
+                .0,
+            );
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Destroys the Job. Invoked after the last isolate in the IsolateGroup tears
     /// down.
     pub unsafe fn stop(this: *mut Self) {
         if (*this).job_handle.to_bool() {
             // Cancel all running tasks.
-            let object = (*this).job_handle.arrow();
-            ((**(object as *const *const JobHandleVtable)).cancel)(object);
-            UniquePtrJobHandle::reset_job_handle(&raw mut (*this).job_handle, std::ptr::null_mut::<JobHandle>());
+            JobHandle::cancel((*this).job_handle.arrow());
+            unique_ptr::<JobHandle, default_delete<JobHandle>>::reset_ptr::<(), (), ()>(
+                &raw mut (*this).job_handle,
+                std::ptr::null_mut::<JobHandle>(),
+            );
         }
         (*this).is_initialized = false;
     }
@@ -445,7 +473,7 @@ impl OptimizingCompileTaskExecutor {
     /// Returns true if there exists a currently running or queued compilation job
     /// for this isolate..
     pub unsafe fn has_compilation_jobs_for_isolate(this: *mut Self, isolate: *mut Isolate) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::from_mutex(&raw mut (*this).input_queue.mutex));
+        let _guard = rt::scoped(MutexGuard::from_mutex(&raw mut (*this).input_queue.mutex));
         OptimizingCompileInputQueue::has_job_for_isolate(&raw mut (*this).input_queue, isolate)
             || Self::is_task_running_for_isolate(this, isolate)
     }
@@ -454,38 +482,39 @@ impl OptimizingCompileTaskExecutor {
     /// clears the current isolate for this task. Only invoke this after the
     /// LocalHeap/LocalIsolate for this thread was destroyed as well.
     pub unsafe fn clear_task_state(this: *mut Self, task_state: *mut OptimizingCompileTaskState) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::from_mutex(&raw mut (*this).input_queue.mutex));
+        let _guard = rt::scoped(MutexGuard::from_mutex(&raw mut (*this).input_queue.mutex));
         (*task_state).isolate = std::ptr::null_mut::<Isolate>();
         ConditionVariable::notify_all(&raw mut (*this).input_queue.task_finished);
     }
 
     pub unsafe fn reset_job(this: *mut Self, task_state: *mut OptimizingCompileTaskState) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::from_mutex(&raw mut (*this).input_queue.mutex));
+        let _guard = rt::scoped(MutexGuard::from_mutex(&raw mut (*this).input_queue.mutex));
         (*task_state).job = std::ptr::null_mut::<TurbofanCompilationJob>();
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Tries to append a new compilation job to the input queue. This may fail if
     /// the input queue was already full.
-    pub unsafe fn try_queue_for_optimization(this: *mut Self, job: *mut UniquePtrTurbofanCompilationJob) -> bool {
+    pub unsafe fn try_queue_for_optimization(
+        this: *mut Self,
+        job: *mut unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
+    ) -> bool {
         let isolate = TurbofanCompilationJob::isolate((*job).arrow());
         if OptimizingCompileInputQueue::enqueue(&raw mut (*this).input_queue, job) {
-            let object = (*this).job_handle.arrow() as *const JobHandle;
-            if ((**(object as *const *const JobHandleVtable)).update_priority_enabled)(object) {
-                let object_2 = (*this).job_handle.arrow();
-                ((**(object_2 as *const *const JobHandleVtable)).update_priority)(
-                    object_2,
+            if JobHandle::dyn_update_priority_enabled((*this).job_handle.arrow()) {
+                JobHandle::dyn_update_priority(
+                    (*this).job_handle.arrow(),
                     if Isolate::efficiency_mode_enabled(isolate) {
                         Self::EFFICIENCY_TASK_PRIORITY
                     } else {
                         Self::TASK_PRIORITY
-                    } as u8,
+                    },
                 );
             }
-            let object_2 = (*this).job_handle.arrow();
-            ((**(object_2 as *const *const JobHandleVtable)).notify_concurrency_increase)(object_2);
+            JobHandle::notify_concurrency_increase((*this).job_handle.arrow());
             true
         } else {
-            if (*V8_FLAGS.p()).trace_concurrent_recompilation.to_bool() {
+            if V8_FLAGS.trace_concurrent_recompilation.to_bool() {
                 let info = TurbofanCompilationJob::compilation_info((*job).arrow());
                 let function =
                     DirectHandle::<JSFunction>::with_object(OptimizedCompilationInfo::closure(info).deref(), isolate);
@@ -504,7 +533,7 @@ impl OptimizingCompileTaskExecutor {
         // know that there are no more LocalHeaps for this isolate from CompileTask.
         // This is because CompileTask::Run() only updates the isolate once the
         // LocalIsolate/LocalHeap for it was destroyed.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).input_queue.mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).input_queue.mutex));
         while OptimizingCompileInputQueue::has_job_for_isolate(&raw mut (*this).input_queue, isolate)
             || Self::is_task_running_for_isolate(this, isolate)
         {
@@ -515,7 +544,7 @@ impl OptimizingCompileTaskExecutor {
     /// Cancels all running compilation jobs for this isolate and then waits until
     /// they stop running.
     pub unsafe fn cancel_compilation_jobs_for_isolate(this: *mut Self, isolate: *mut Isolate) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).input_queue.mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).input_queue.mutex));
         for task_state in rt::each(
             <UniqueArray<OptimizingCompileTaskState>>::begin(&raw const (*this).task_states),
             <UniqueArray<OptimizingCompileTaskState>>::end(&raw const (*this).task_states),
@@ -546,10 +575,7 @@ impl OptimizingCompileDispatcher {
 
     pub unsafe fn flush_output_queue(this: *mut Self) {
         loop {
-            rt::scoped!(
-                UniquePtrTurbofanCompilationJob,
-                job = OptimizingCompileOutputQueue::dequeue(&raw mut (*this).output_queue)
-            );
+            rt::scoped!(unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>, job = OptimizingCompileOutputQueue::dequeue(&raw mut (*this).output_queue));
             if !job.to_bool() {
                 break;
             }
@@ -595,14 +621,7 @@ impl WaitUntilCompilationJobsDoneClosure {
     }
 }
 
-pub trait Call_2: Sized {
-    unsafe fn call(this: *const Self);
-}
-
-impl Call_2 for WaitUntilCompilationJobsDoneClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { WaitUntilCompilationJobsDoneClosure::call(this) }
-}
+rt::forward!(WaitUntilCompilationJobsDoneClosure as Call: call(this: *const Self) = Self::call);
 
 impl OptimizingCompileDispatcher {
     pub unsafe fn flush_queues(this: *mut Self, blocking_behavior: BlockingBehavior) {
@@ -620,7 +639,7 @@ impl OptimizingCompileDispatcher {
     pub unsafe fn flush(this: *mut Self, blocking_behavior: BlockingBehavior) {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
         Self::flush_queues(this, blocking_behavior);
-        if (*V8_FLAGS.p()).trace_concurrent_recompilation.to_bool() {
+        if V8_FLAGS.trace_concurrent_recompilation.to_bool() {
             print_f(
                 c"  ** Flushed concurrent recompilation queues. (mode: %s)\n".as_ptr(),
                 rt::va!(if matches!(blocking_behavior, BlockingBehavior::Block) {
@@ -641,10 +660,7 @@ impl OptimizingCompileDispatcher {
     pub unsafe fn install_optimized_functions(this: *mut Self) {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
         loop {
-            rt::scoped!(
-                UniquePtrTurbofanCompilationJob,
-                job = OptimizingCompileOutputQueue::dequeue(&raw mut (*this).output_queue)
-            );
+            rt::scoped!(unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>, job = OptimizingCompileOutputQueue::dequeue(&raw mut (*this).output_queue));
             if !job.to_bool() {
                 break;
             }
@@ -662,7 +678,7 @@ impl OptimizingCompileDispatcher {
                     OptimizedCompilationInfo::code_kind(info),
                 )
             {
-                if (*V8_FLAGS.p()).trace_concurrent_recompilation.to_bool() {
+                if V8_FLAGS.trace_concurrent_recompilation.to_bool() {
                     print_f(c"  ** Aborting compilation for ".as_ptr(), rt::va!());
                     short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(function.deref().base.base, *stdout.p());
                     print_f(c" as it has already been optimized.\n".as_ptr(), rt::va!());
@@ -712,7 +728,10 @@ impl OptimizingCompileDispatcher {
 
     /// Tries to append the compilation job to the input queue. Takes ownership of
     /// |job| if successful. Fails if the input queue is already full.
-    pub unsafe fn try_queue_for_optimization(this: *mut Self, job: *mut UniquePtrTurbofanCompilationJob) -> bool {
+    pub unsafe fn try_queue_for_optimization(
+        this: *mut Self,
+        job: *mut unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
+    ) -> bool {
         OptimizingCompileTaskExecutor::try_queue_for_optimization((*this).task_executor, job)
     }
 
@@ -725,161 +744,74 @@ impl OptimizingCompileInputQueue {
     pub unsafe fn prioritize(this: *mut Self, isolate: *mut Isolate, function: Tagged<SharedFunctionInfo>) {
         // Ensure that we only run this method on the main thread. This makes sure
         // that we never dereference handles during a safepoint.
-        let _access = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let it = find_if_turbofan_compilation_job::<OptimizingCompileInputQueuePrioritizeClosure_2>(
-            deque::<*mut TurbofanCompilationJob>::begin::<64>(&raw mut (*this).queue),
-            deque::<*mut TurbofanCompilationJob>::end::<64>(&raw mut (*this).queue),
-            OptimizingCompileInputQueuePrioritizeClosure_2 { isolate, function },
+        let _access = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let it = find_if_turbofan_compilation_job(
+            deque::<*mut TurbofanCompilationJob>::begin_mut::<64>(&raw mut (*this).queue),
+            deque::<*mut TurbofanCompilationJob>::end_mut::<64>(&raw mut (*this).queue),
+            move |job: *mut TurbofanCompilationJob| -> bool {
+                // Early bailout to avoid dereferencing handles from other
+                // isolates. The other isolate could be in a safepoint/GC
+                // and dereferencing the handle is therefore invalid.
+                if TurbofanCompilationJob::isolate(job) != isolate {
+                    return false;
+                }
+                OptimizedCompilationInfo::shared_info(TurbofanCompilationJob::compilation_info(job))
+                    .deref()
+                    .base
+                    .base
+                    .eq(function.base.base)
+            },
         );
         if !eq::<*mut TurbofanCompilationJob>(
             it,
-            deque::<*mut TurbofanCompilationJob>::end::<64>(&raw mut (*this).queue),
+            deque::<*mut TurbofanCompilationJob>::end_mut::<64>(&raw mut (*this).queue),
         ) {
-            let first_for_isolate = find_if_turbofan_compilation_job::<OptimizingCompileInputQueuePrioritizeClosure>(
-                deque::<*mut TurbofanCompilationJob>::begin::<64>(&raw mut (*this).queue),
-                deque::<*mut TurbofanCompilationJob>::end::<64>(&raw mut (*this).queue),
-                OptimizingCompileInputQueuePrioritizeClosure { isolate },
+            let first_for_isolate = find_if_turbofan_compilation_job(
+                deque::<*mut TurbofanCompilationJob>::begin_mut::<64>(&raw mut (*this).queue),
+                deque::<*mut TurbofanCompilationJob>::end_mut::<64>(&raw mut (*this).queue),
+                move |job: *mut TurbofanCompilationJob| TurbofanCompilationJob::isolate(job) == isolate,
             );
-            iter_swap_ptr___deque_iterator::<TurbofanCompilationJob>(it, first_for_isolate);
+            iter_swap_deque_iterator::<TurbofanCompilationJob>(it, first_for_isolate);
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptimizingCompileInputQueuePrioritizeClosure_2 {
-    pub isolate: *mut Isolate,
-    pub function: Tagged<SharedFunctionInfo>,
-}
-
-impl OptimizingCompileInputQueuePrioritizeClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, job: *mut TurbofanCompilationJob) -> bool {
-        // Early bailout to avoid dereferencing handles from other
-        // isolates. The other isolate could be in a safepoint/GC
-        // and dereferencing the handle is therefore invalid.
-        if TurbofanCompilationJob::isolate(job) != (*this).isolate {
-            return false;
-        }
-        OptimizedCompilationInfo::shared_info(TurbofanCompilationJob::compilation_info(job))
-            .deref()
-            .base
-            .base
-            .eq((*this).function.base.base)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptimizingCompileInputQueuePrioritizeClosure {
-    pub isolate: *mut Isolate,
-}
-
-impl OptimizingCompileInputQueuePrioritizeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, job: *mut TurbofanCompilationJob) -> bool {
-        TurbofanCompilationJob::isolate(job) == (*this).isolate
-    }
-}
-
-impl minimize_command::Call<*mut TurbofanCompilationJob, bool, 0, (), 0>
-    for OptimizingCompileInputQueuePrioritizeClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, job: *mut TurbofanCompilationJob) -> bool {
-        OptimizingCompileInputQueuePrioritizeClosure_2::call(this, job)
-    }
-}
-
-impl minimize_command::Call<*mut TurbofanCompilationJob, bool, 0, (), 0>
-    for OptimizingCompileInputQueuePrioritizeClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, job: *mut TurbofanCompilationJob) -> bool {
-        OptimizingCompileInputQueuePrioritizeClosure::call(this, job)
-    }
-}
-
-impl OptimizingCompileInputQueue {
     pub unsafe fn flush_jobs_for_isolate(this: *mut Self, isolate: *mut Isolate) {
         // Destructing a Turbofan job may end up back in this queue via scheduling
         // APIs. We use `to_delete` to ensure that jobs are deleted outside of the
         // `mutex` lock.
         rt::scoped!(VectorTurbofanCompilationJob, to_delete = VectorTurbofanCompilationJob::new());
         {
-            let _access = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-            erase_if(&raw mut (*this).queue, FlushJobsForIsolateClosure { isolate, to_delete: &raw mut to_delete });
+            let _access = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            let to_delete = &raw mut to_delete;
+            erase_if(&raw mut (*this).queue, move |mut job: *mut TurbofanCompilationJob| -> bool {
+                if TurbofanCompilationJob::isolate(job) != isolate {
+                    return false;
+                }
+                Compiler::dispose_turbofan_compilation_job(isolate, job);
+                VectorTurbofanCompilationJob::emplace_back_14::<
+                    TurbofanCompilationJob,
+                    default_delete<TurbofanCompilationJob>,
+                    (),
+                    (),
+                >(to_delete, &raw mut job);
+                true
+            });
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlushJobsForIsolateClosure {
-    pub isolate: *mut Isolate,
-    pub to_delete: *mut VectorTurbofanCompilationJob,
-}
-
-impl FlushJobsForIsolateClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, mut job: *mut TurbofanCompilationJob) -> bool {
-        if TurbofanCompilationJob::isolate(job) != (*this).isolate {
-            return false;
-        }
-        Compiler::dispose_turbofan_compilation_job((*this).isolate, job);
-        VectorTurbofanCompilationJob::emplace_back_17::<
-            TurbofanCompilationJob,
-            default_delete<TurbofanCompilationJob>,
-            (),
-            (),
-        >((*this).to_delete, &raw mut job);
-        true
-    }
-}
-
-impl minimize_command::Call<*mut TurbofanCompilationJob, bool, 0, (), 0> for FlushJobsForIsolateClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, job: *mut TurbofanCompilationJob) -> bool {
-        FlushJobsForIsolateClosure::call(this, job)
-    }
-}
-
-impl OptimizingCompileInputQueue {
     pub unsafe fn has_job_for_isolate(this: *mut Self, isolate: *mut Isolate) -> bool {
         !eq::<*mut TurbofanCompilationJob>(
-            find_if_turbofan_compilation_job::<HasJobForIsolateClosure>(
-                deque::<*mut TurbofanCompilationJob>::begin::<64>(&raw mut (*this).queue),
-                deque::<*mut TurbofanCompilationJob>::end::<64>(&raw mut (*this).queue),
-                HasJobForIsolateClosure { isolate },
+            find_if_turbofan_compilation_job(
+                deque::<*mut TurbofanCompilationJob>::begin_mut::<64>(&raw mut (*this).queue),
+                deque::<*mut TurbofanCompilationJob>::end_mut::<64>(&raw mut (*this).queue),
+                move |job: *mut TurbofanCompilationJob| TurbofanCompilationJob::isolate(job) == isolate,
             ),
-            deque::<*mut TurbofanCompilationJob>::end::<64>(&raw mut (*this).queue),
+            deque::<*mut TurbofanCompilationJob>::end_mut::<64>(&raw mut (*this).queue),
         )
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HasJobForIsolateClosure {
-    pub isolate: *mut Isolate,
-}
-
-impl HasJobForIsolateClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, job: *mut TurbofanCompilationJob) -> bool {
-        TurbofanCompilationJob::isolate(job) == (*this).isolate
-    }
-}
-
-impl minimize_command::Call<*mut TurbofanCompilationJob, bool, 0, (), 0> for HasJobForIsolateClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, job: *mut TurbofanCompilationJob) -> bool {
-        HasJobForIsolateClosure::call(this, job)
-    }
-}
-
-impl OptimizingCompileInputQueue {
     pub unsafe fn dequeue(this: *mut Self, task_state: *mut OptimizingCompileTaskState) -> *mut TurbofanCompilationJob {
-        let _access = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _access = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if deque::<*mut TurbofanCompilationJob>::empty(&raw const (*this).queue) {
             return std::ptr::null_mut::<TurbofanCompilationJob>();
         }
@@ -894,7 +826,7 @@ impl OptimizingCompileInputQueue {
         this: *mut Self,
         task_state: *mut OptimizingCompileTaskState,
     ) -> *mut TurbofanCompilationJob {
-        let _access = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _access = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if deque::<*mut TurbofanCompilationJob>::empty(&raw const (*this).queue) {
             return std::ptr::null_mut::<TurbofanCompilationJob>();
         }
@@ -907,12 +839,15 @@ impl OptimizingCompileInputQueue {
         job
     }
 
-    pub unsafe fn enqueue(this: *mut Self, job: *mut UniquePtrTurbofanCompilationJob) -> bool {
-        let _access = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+    pub unsafe fn enqueue(
+        this: *mut Self,
+        job: *mut unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
+    ) -> bool {
+        let _access = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if deque::<*mut TurbofanCompilationJob>::size(&raw const (*this).queue) < (*this).capacity {
             deque::<*mut TurbofanCompilationJob>::push_back_move::<64>(
                 &raw mut (*this).queue,
-                &mut UniquePtrTurbofanCompilationJob::release(job),
+                &mut unique_ptr::<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>::release(job),
             );
             true
         } else {
@@ -923,16 +858,20 @@ impl OptimizingCompileInputQueue {
 
 impl OptimizingCompileOutputQueue {
     pub unsafe fn enqueue(this: *mut Self, job: *mut TurbofanCompilationJob) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        deque::<*mut TurbofanCompilationJob>::push_back::<64>(&raw mut (*this).queue, &raw const job);
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        deque::<*mut TurbofanCompilationJob>::push_back_copy::<64>(&raw mut (*this).queue, &raw const job);
     }
 
-    pub unsafe fn dequeue(this: *mut Self) -> UniquePtrTurbofanCompilationJob {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+    pub unsafe fn dequeue(
+        this: *mut Self,
+    ) -> unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>> {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if deque::<*mut TurbofanCompilationJob>::empty(&raw const (*this).queue) {
-            return UniquePtrTurbofanCompilationJob::new();
+            return unique_ptr::new();
         }
-        let mut job = UniquePtrTurbofanCompilationJob::with_p(*deque::<*mut TurbofanCompilationJob>::front::<64>(
+        let mut job = unique_ptr::<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>::with_p(*deque::<
+            *mut TurbofanCompilationJob,
+        >::front::<64>(
             &raw mut (*this).queue,
         ));
         let _job = rt::guard(&raw mut job);
@@ -946,11 +885,11 @@ impl OptimizingCompileOutputQueue {
         function: DirectHandle<JSFunction>,
         mut osr_offset: optional<BytecodeOffset>,
     ) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let mut it = deque::<*mut TurbofanCompilationJob>::begin::<64>(&raw mut (*this).queue);
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let mut it = deque::<*mut TurbofanCompilationJob>::begin_mut::<64>(&raw mut (*this).queue);
         while !eq::<*mut TurbofanCompilationJob>(
             it,
-            deque::<*mut TurbofanCompilationJob>::end::<64>(&raw mut (*this).queue),
+            deque::<*mut TurbofanCompilationJob>::end_mut::<64>(&raw mut (*this).queue),
         ) {
             let job = *it.deref();
             let info = TurbofanCompilationJob::compilation_info(job);
@@ -963,7 +902,11 @@ impl OptimizingCompileOutputQueue {
                     return true;
                 }
             }
-            DequeIteratorTurbofanCompilationJobPtrRef::inc::<64>(&raw mut it);
+            __deque_iterator::<
+                *mut TurbofanCompilationJob,
+                *mut *mut TurbofanCompilationJob,
+                *mut *mut *mut TurbofanCompilationJob,
+            >::inc::<64>(&raw mut it);
         }
         false
     }
@@ -983,29 +926,20 @@ impl OptimizingCompileOutputQueue {
         // finalization order, which is set at job creation time.
 
         check!(Isolate::is_generating_embedded_builtins(isolate), c"isolate->IsGeneratingEmbeddedBuiltins()");
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        sort_with_comp::<
-            DequeIteratorTurbofanCompilationJobPtrRef,
-            InstallGeneratedBuiltinsClosure,
-            DequeIteratorTurbofanCompilationJobPtrRef,
-            (),
-            UnwrapIterImplFalse<DequeIteratorTurbofanCompilationJobPtrRef>,
-        >(
-            deque::<*mut TurbofanCompilationJob>::begin::<64>(&raw mut (*this).queue),
-            deque::<*mut TurbofanCompilationJob>::end::<64>(&raw mut (*this).queue),
-            InstallGeneratedBuiltinsClosure { _empty: 0 },
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        sort_with_comp_turbofan_compilation_job(
+            deque::<*mut TurbofanCompilationJob>::begin_mut::<64>(&raw mut (*this).queue),
+            deque::<*mut TurbofanCompilationJob>::end_mut::<64>(&raw mut (*this).queue),
+            |job1: *const TurbofanCompilationJob, job2: *const TurbofanCompilationJob| {
+                TurbofanCompilationJob::dyn_finalize_order(job1) < TurbofanCompilationJob::dyn_finalize_order(job2)
+            },
         );
         while !deque::<*mut TurbofanCompilationJob>::empty(&raw const (*this).queue) {
-            let object = *deque::<*mut TurbofanCompilationJob>::front::<64>(&raw mut (*this).queue)
-                as *const TurbofanCompilationJob;
-            let current: i32 = ((**(object as *const *const TurbofanCompilationJobVtable)).finalize_order)(object);
-            check_eq!(installed_count, current, c"installed_count == current");
-            rt::scoped!(
-                UniquePtrTurbofanCompilationJob,
-                job = UniquePtrTurbofanCompilationJob::with_p(*deque::<*mut TurbofanCompilationJob>::front::<64>(
-                    &raw mut (*this).queue
-                ))
+            let current = TurbofanCompilationJob::dyn_finalize_order(
+                *deque::<*mut TurbofanCompilationJob>::front::<64>(&raw mut (*this).queue),
             );
+            check_eq!(installed_count, current, c"installed_count == current");
+            rt::scoped!(unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>, job = unique_ptr::<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>::with_p(*deque::<*mut TurbofanCompilationJob>::front::<64>(&raw mut (*this).queue)));
             deque::<*mut TurbofanCompilationJob>::pop_front::<64>(&raw mut (*this).queue);
             let _cmp = cmp_eq_impl_compilation_job_status(
                 CompilationJobStatus::SUCCEEDED,
@@ -1018,35 +952,8 @@ impl OptimizingCompileOutputQueue {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InstallGeneratedBuiltinsClosure {
-    pub _empty: u8,
-}
-
-impl InstallGeneratedBuiltinsClosure {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        job1: *const TurbofanCompilationJob,
-        job2: *const TurbofanCompilationJob,
-    ) -> bool {
-        ((**(job1 as *const *const TurbofanCompilationJobVtable)).finalize_order)(job1)
-            < ((**(job2 as *const *const TurbofanCompilationJobVtable)).finalize_order)(job2)
-    }
-}
-
-pub trait Call<T>: Sized {
-    unsafe fn call(this: *const Self, a: *const T, b: *const T) -> bool;
-}
-
-impl Call<TurbofanCompilationJob> for InstallGeneratedBuiltinsClosure {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        job1: *const TurbofanCompilationJob,
-        job2: *const TurbofanCompilationJob,
-    ) -> bool {
-        InstallGeneratedBuiltinsClosure::call(this, job1, job2)
-    }
-}
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/compiler_dispatcher/optimizing_compile_dispatcher.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

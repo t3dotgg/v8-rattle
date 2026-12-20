@@ -4,14 +4,15 @@
 //
 // From src/zone/zone.cc, src/zone/zone.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::include::v8_internal::{KB, TagRange};
-use crate::lib::functional;
-use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseUsize, AtomicUsize};
-use crate::lib::functional::{__policy_func, __policy_storage, equal_to, function};
-use crate::lib::memory::{uninitialized_copy, uninitialized_fill_n, uninitialized_value_construct_n, unique_ptr};
-use crate::lib::vector::VectorVoidPtrAllocator_2;
-use crate::src::ast::{ast_source_ranges, scopes, variables};
+use crate::include::v8_internal::{CppHeapPointerTagRange, KB};
+use crate::include::v8_maybe::Destroy;
+use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::functional::{equal_to, function};
+use crate::lib::memory::{
+    New, allocator, uninitialized_copy, uninitialized_fill_n, uninitialized_value_construct_n, unique_ptr,
+};
+use crate::lib::utility::pair;
+use crate::lib::vector::vector;
 use crate::src::ast::ast::{
     ArrayLiteral, Assignment, AstNodeNodeType, AutoAccessorInfo, BinaryOperation, Call, CallNew, CaseClause,
     ClassLiteral, ClassLiteralProperty, ClassLiteralPropertyKind, CompoundAssignment, EagerCompileHint, Expression,
@@ -19,32 +20,28 @@ use crate::src::ast::ast::{
     TaggedTemplateTag, VariableProxy,
 };
 use crate::src::ast::ast_value_factory::{AstConsString, AstRawString, AstValueFactory};
-use crate::src::ast::scopes::{ClassScope, Construct_2, DeclarationScope, ModuleScope, Scope};
+use crate::src::ast::scopes::{ClassScope, DeclarationScope, ModuleScope, Scope};
 use crate::src::ast::variables::Variable;
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::flags::{Flags, FlagsBytecodeGraphBuilderFlag, FlagsFooEnum, FlagsPropertyHandlerFlags};
+use crate::src::base::flags::{BytecodeGraphBuilderFlags, Flags};
 use crate::src::base::hashing::hash;
 use crate::src::base::hashmap::AllocateArray;
 use crate::src::base::logging::{check, check_lt_3, check_not_null, unreachable};
 use crate::src::base::macros::round_up_usize;
-use crate::src::base::threaded_list::ThreadedListBaseLessEqualConstraint;
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListTraits};
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::reglist_base::RegListBase;
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::LocationSignature;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::codegen::x64::assembler_x64::Operand;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::common::globals::{
     CallFeedbackContent, ExternalArrayType, MaybeAssignedFlag, REPLMode, ScopeType, SpeculationMode, StubCallMode,
-};
-use crate::src::compiler::{
-    compiler_source_position_table, csa_load_elimination, heap_refs, js_heap_broker, load_elimination, operator,
-    processed_feedback, simplified_operator,
 };
 use crate::src::compiler::backend::code_generator::CodeGenerator;
 use crate::src::compiler::backend::instruction::{
@@ -61,7 +58,6 @@ use crate::src::compiler::backend::register_allocator::{
 use crate::src::compiler::backend::register_allocator_verifier::{
     BlockAssessments, PendingAssessment, RegisterAllocatorVerifier,
 };
-use crate::src::compiler::backend::x64::code_generator_x64;
 use crate::src::compiler::backend::x64::code_generator_x64::{
     OutOfLineRecordWrite, OutOfLineTruncateDoubleToI, OutOfLineVerifySkippedTrustedWriteBarrier,
     OutOfLineVerifySkippedWriteBarrier, WasmOutOfLineTrap,
@@ -69,24 +65,22 @@ use crate::src::compiler::backend::x64::code_generator_x64::{
 use crate::src::compiler::backend::x64::unwinding_info_writer_x64::UnwindingInfoWriter;
 use crate::src::compiler::bytecode_analysis::LoopInfo;
 use crate::src::compiler::bytecode_liveness_map::BytecodeLivenessState;
-use crate::src::compiler::common_operator::{CommonOperatorBuilder, Construct, LoadTrustedPointerOperator, TrapId};
+use crate::src::compiler::common_operator::{CommonOperatorBuilder, LoadTrustedPointerOperator, TrapId};
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::escape_analysis::{EffectGraphReducer, EscapeAnalysisTracker, VariableTracker, VirtualObject};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::frame::Frame;
 use crate::src::compiler::frame_states::{FrameStateType, OutputFrameStateCombine};
 use crate::src::compiler::heap_refs::{
-    BytecodeArrayRef, ContextRef, FeedbackCellRef, FunctionTemplateInfoRef, HeapObjectRef, JSFunctionRef, MapRef,
-    NameRef, ObjectData, ObjectDataKind, ObjectRef, OptionalRef, PropertyCellRef, SharedFunctionInfoRef,
-    WeakHomomorphicFixedArrayRef,
+    ContextRef, FeedbackCellRef, FunctionTemplateInfoRef, HeapObjectRef, MapRef, NameRef, ObjectData, ObjectDataKind,
+    ObjectRef, OptionalBytecodeArrayRef, OptionalHeapObjectRef, OptionalJSFunctionRef, OptionalObjectRef,
+    PropertyCellRef, SharedFunctionInfoRef, WeakHomomorphicFixedArrayRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::js_operator::{JSOperatorBuilder, JSWasmCallParameters};
 use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, CallDescriptorKind};
-use crate::src::compiler::load_elimination::{
-    AbstractElements, AbstractField, AbstractMaps, ConstructCopy, LoadEliminationFieldInfo,
-};
+use crate::src::compiler::load_elimination::{AbstractElements, AbstractField, AbstractMaps, LoadEliminationFieldInfo};
 use crate::src::compiler::loop_analysis::LoopTree;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::{
@@ -109,13 +103,13 @@ use crate::src::compiler::turbofan_types::HeapConstantType;
 use crate::src::compiler::turboshaft::deopt_data::FrameStateDataInstr;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, GraphOrigin};
 use crate::src::compiler::turboshaft::index::OpIndex;
-use crate::src::compiler::turboshaft::layered_hash_map::New;
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::{
     ElidedStringPart, StringEscapeAnalysisReducerDeduplicator,
 };
 use crate::src::compiler::turboshaft::use_map::Simd128UseMap;
 use crate::src::compiler::turboshaft::wasm_shuffle_reducer::WasmShuffleAnalyzer;
 use crate::src::copies::lib::memory;
+use crate::src::copies::lib::tuple::TupleValueNode;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeHandle;
@@ -142,7 +136,7 @@ use crate::src::maglev::maglev_ir::{
     InlinedArgumentsDeoptFrame, InterpretedDeoptFrame, ValueNode,
 };
 use crate::src::maglev::maglev_known_node_aspects::{KnownNodeAspects, KnownNodeAspectsDeleter};
-use crate::src::maglev::maglev_range_analysis::NodeRangesBlockState;
+use crate::src::maglev::maglev_range_analysis::{LessEqualConstraint, NodeRangesBlockState};
 use crate::src::maglev::maglev_regalloc_node_info::RegallocValueNodeInfo;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::feedback_vector::FeedbackSlotKind;
@@ -157,7 +151,7 @@ use crate::src::objects::tagged::TaggedSmi;
 use crate::src::parsing::preparse_data::{PreparseDataBuilder, ProducedPreparseData};
 use crate::src::parsing::preparse_data_impl::ZonePreparseData;
 use crate::src::parsing::token::TokenValue;
-use crate::src::regexp::{regexp_nodes, regexp_parser};
+use crate::src::regexp::regexp_nodes;
 use crate::src::regexp::regexp_ast::{
     Alternative, CharacterRange, ClassRanges, ClassSetExpression, ClassSetOperand, Disjunction, LookaroundType,
     OperationType, Tree,
@@ -180,22 +174,24 @@ use crate::src::wasm::wasm_objects::WasmInternalFunction;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::{
-    ZoneMapTree, ZoneUnorderedMapNodePtrValueNode, ZoneUnorderedSet, ZoneVector, ZoneVectorAstRawString,
+    CharacterClassStrings, InstructionBlocks, ZoneUnorderedMap, ZoneUnorderedSet, ZoneVector,
 };
 use crate::src::zone::zone_list::ZoneList;
 use crate::src::zone::zone_segment::Segment;
 #[cfg(feature = "tests")]
 use crate::test_::common::node_observer_tester::CreationObserver;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional::{ConstructGenJitOptimizeClosure, __policy_func, __policy_storage};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Zone {
     /// The number of bytes allocated in this zone so far.
-    pub allocation_size: AtomicUsize,
+    pub allocation_size: atomic<usize, AtomicBaseTrue<usize>>,
     /// The number of bytes allocated in segments.  Note that this number
     /// includes memory allocated from the OS but not yet allocated from
     /// the zone.
-    pub segment_bytes_allocated: AtomicUsize,
+    pub segment_bytes_allocated: atomic<usize, AtomicBaseTrue<usize>>,
     /// The free region in the current (front) segment is represented as
     /// the half-open interval [position, limit). The 'position' variable
     /// is guaranteed to be aligned as dictated by kAlignment.
@@ -231,22 +227,22 @@ impl Zone {
     #[inline]
     pub unsafe fn make_call_descriptor<T: Copy>(this: *mut Self, call_descriptor: *const CallDescriptor) -> *mut T
     where
-        T: Construct,
+        T: ConstructWithCallDescriptor,
     {
         let memory = Self::allocate(this, size_of::<T>());
         let p = memory as *mut T;
-        <T as Construct>::construct(p, call_descriptor);
+        <T as ConstructWithCallDescriptor>::construct(p, call_descriptor);
         p
     }
 
     #[inline]
     pub unsafe fn make_2<T: Copy>(this: *mut Self) -> *mut T
     where
-        T: load_elimination::Construct,
+        T: Construct,
     {
         let memory = Self::allocate(this, size_of::<T>());
         let p = memory as *mut T;
-        <T as load_elimination::Construct>::construct(p);
+        <T as Construct>::construct(p);
         p
     }
 
@@ -265,22 +261,22 @@ impl Zone {
         scope_info: Handle<ScopeInfo>,
     ) -> *mut ClassScope
     where
-        ClassScope: scopes::Construct<T>,
+        ClassScope: ConstructWithIsolate<T>,
     {
         let memory = Self::allocate(this, size_of::<ClassScope>());
         let p = memory as *mut ClassScope;
-        <ClassScope as scopes::Construct<T>>::construct(p, isolate, zone, ast_value_factory, scope_info);
+        <ClassScope as ConstructWithIsolate<T>>::construct(p, isolate, zone, ast_value_factory, scope_info);
         p
     }
 
     #[inline]
     pub unsafe fn make_zone<T: Copy>(this: *mut Self, zone: *mut Self) -> *mut T
     where
-        T: ast_source_ranges::Construct,
+        T: ConstructWithZone,
     {
         let memory = Self::allocate(this, size_of::<T>());
         let p = memory as *mut T;
-        <T as ast_source_ranges::Construct>::construct(p, zone);
+        <T as ConstructWithZone>::construct(p, zone);
         p
     }
 
@@ -293,27 +289,27 @@ impl Zone {
         scope_info: Handle<ScopeInfo>,
     ) -> *mut T
     where
-        T: Construct_2,
+        T: ConstructWithZoneAndScopeType,
     {
         let memory = Self::allocate(this, size_of::<T>());
         let p = memory as *mut T;
-        <T as Construct_2>::construct(p, zone, scope_type, ast_value_factory, scope_info);
+        <T as ConstructWithZoneAndScopeType>::construct(p, zone, scope_type, ast_value_factory, scope_info);
         p
     }
 
     #[inline]
     pub unsafe fn make_ptr<T: Copy, T_2: Copy>(this: *mut Self, other: T) -> *mut T_2
     where
-        T_2: variables::Construct<T>,
+        T_2: ConstructWithOther<T>,
     {
         let memory = Self::allocate(this, size_of::<T_2>());
         let p = memory as *mut T_2;
-        <T_2 as variables::Construct<T>>::construct(p, other);
+        <T_2 as ConstructWithOther<T>>::construct(p, other);
         p
     }
 
     #[inline]
-    pub unsafe fn make_ptr_zone_unordered_set<T: Copy>(
+    pub unsafe fn make_ptr_2<T: Copy>(
         this: *mut Self,
         zone: *mut Self,
         bucket_count: usize,
@@ -327,11 +323,11 @@ impl Zone {
     #[inline]
     pub unsafe fn make_code_generator<T: Copy>(this: *mut Self, gen_: *mut CodeGenerator, result: XMMRegister) -> *mut T
     where
-        T: code_generator_x64::Construct,
+        T: ConstructWithGen,
     {
         let memory = Self::allocate(this, size_of::<T>());
         let p = memory as *mut T;
-        <T as code_generator_x64::Construct>::construct(p, gen_, result);
+        <T as ConstructWithGen>::construct(p, gen_, result);
         p
     }
 
@@ -345,11 +341,11 @@ impl Zone {
         kind: ObjectDataKind,
     ) -> *mut T_2
     where
-        T_2: heap_refs::Construct_2<T>,
+        T_2: ConstructWithBroker<T>,
     {
         let memory = Self::allocate(this, size_of::<T_2>());
         let p = memory as *mut T_2;
-        <T_2 as heap_refs::Construct_2<T>>::construct(p, broker, storage, instance_type, object, kind);
+        <T_2 as ConstructWithBroker<T>>::construct(p, broker, storage, instance_type, object, kind);
         p
     }
 
@@ -360,11 +356,11 @@ impl Zone {
         p2: FeedbackSlotKind,
     ) -> *mut T_2
     where
-        T_2: processed_feedback::Construct<T>,
+        T_2: ConstructWithOptionalJsObjectRef<T>,
     {
         let memory = Self::allocate(this, size_of::<T_2>());
         let p = memory as *mut T_2;
-        <T_2 as processed_feedback::Construct<T>>::construct(p, p1, p2);
+        <T_2 as ConstructWithOptionalJsObjectRef<T>>::construct(p, p1, p2);
         p
     }
 
@@ -375,7 +371,7 @@ impl Zone {
         args: *mut Args0,
     ) -> *mut CreationObserver
     where
-        __policy_func<unsafe fn(*const __policy_storage, *const Node)>: functional::Construct_2<Args0>,
+        __policy_func<unsafe fn(*const __policy_storage, *const Node)>: ConstructGenJitOptimizeClosure<Args0>,
     {
         let memory = Self::allocate(this, size_of::<CreationObserver>());
         {
@@ -392,11 +388,11 @@ impl Zone {
         immutable_state: T,
     ) -> *mut T_2
     where
-        T_2: csa_load_elimination::Construct<T>,
+        T_2: ConstructWithMutableState<T>,
     {
         let memory = Self::allocate(this, size_of::<T_2>());
         let p = memory as *mut T_2;
-        <T_2 as csa_load_elimination::Construct<T>>::construct(p, mutable_state, immutable_state);
+        <T_2 as ConstructWithMutableState<T>>::construct(p, mutable_state, immutable_state);
         p
     }
 
@@ -409,22 +405,22 @@ impl Zone {
     #[inline]
     pub unsafe fn make_feedback_slot_kind<T: Copy>(this: *mut Self, slot_kind: FeedbackSlotKind) -> *mut T
     where
-        T: js_heap_broker::Construct,
+        T: ConstructWithSlotKind,
     {
         let memory = Self::allocate(this, size_of::<T>());
         let p = memory as *mut T;
-        <T as js_heap_broker::Construct>::construct(p, slot_kind);
+        <T as ConstructWithSlotKind>::construct(p, slot_kind);
         p
     }
 
     #[inline]
     pub unsafe fn make_value_type<T: Copy>(this: *mut Self, type_: ValueType) -> *mut T
     where
-        T: simplified_operator::Construct_2,
+        T: ConstructWithType,
     {
         let memory = Self::allocate(this, size_of::<T>());
         let p = memory as *mut T;
-        <T as simplified_operator::Construct_2>::construct(p, type_);
+        <T as ConstructWithType>::construct(p, type_);
         p
     }
 
@@ -442,11 +438,11 @@ impl Zone {
     #[inline]
     pub unsafe fn make_tf_graph<T: Copy>(this: *mut Self, graph: *mut TFGraph) -> *mut T
     where
-        T: compiler_source_position_table::Construct,
+        T: ConstructWithGraph,
     {
         let memory = Self::allocate(this, size_of::<T>());
         let p = memory as *mut T;
-        <T as compiler_source_position_table::Construct>::construct(p, graph);
+        <T as ConstructWithGraph>::construct(p, graph);
         p
     }
 
@@ -465,11 +461,11 @@ impl Zone {
         parameter: T,
     ) -> *mut Operator1<T, U, V>
     where
-        Operator1<T, U, V>: operator::Construct<T>,
+        Operator1<T, U, V>: ConstructWithOpcode<T>,
     {
         let memory = Self::allocate(this, size_of::<Operator1<T, U, V>>());
         let p = memory as *mut Operator1<T, U, V>;
-        <Operator1<T, U, V> as operator::Construct<T>>::construct(
+        <Operator1<T, U, V> as ConstructWithOpcode<T>>::construct(
             p,
             opcode,
             properties,
@@ -489,14 +485,14 @@ impl Zone {
     pub unsafe fn make_feedback_source<T: Copy>(
         this: *mut Self,
         feedback: FeedbackSource,
-        flags: FlagsBytecodeGraphBuilderFlag,
+        flags: BytecodeGraphBuilderFlags,
     ) -> *mut T
     where
-        T: simplified_operator::Construct,
+        T: ConstructWithFeedback,
     {
         let memory = Self::allocate(this, size_of::<T>());
         let p = memory as *mut T;
-        <T as simplified_operator::Construct>::construct(p, feedback, flags);
+        <T as ConstructWithFeedback>::construct(p, feedback, flags);
         p
     }
 
@@ -527,15 +523,15 @@ impl Zone {
         lookaround_type: LookaroundType,
         disjunction_capture_index: i32,
         capture_name: *const ZoneVector<u16>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         zone: *mut Self,
     ) -> *mut ParserState<N, T>
     where
-        ParserState<N, T>: regexp_parser::Construct,
+        ParserState<N, T>: ConstructWithPreviousState,
     {
         let memory = Self::allocate(this, size_of::<ParserState<N, T>>());
         let p = memory as *mut ParserState<N, T>;
-        <ParserState<N, T> as regexp_parser::Construct>::construct(
+        <ParserState<N, T> as ConstructWithPreviousState>::construct(
             p,
             previous_state,
             group_type,
@@ -964,7 +960,7 @@ impl Zone {
         this: *mut Self,
         zone: *mut Self,
         parent_builder: *mut PreparseDataBuilder,
-        children_buffer: *mut VectorVoidPtrAllocator_2,
+        children_buffer: *mut vector<*mut rt::c_void, allocator<*mut rt::c_void>>,
     ) -> *mut PreparseDataBuilder {
         let memory = Self::allocate(this, size_of::<PreparseDataBuilder>());
         let p = memory as *mut PreparseDataBuilder;
@@ -975,7 +971,7 @@ impl Zone {
     #[inline]
     pub unsafe fn make_proto_assignment_seq_builder(
         this: *mut Self,
-        properties: *mut ZoneVectorAstRawString,
+        properties: *mut ZoneVector<pair<*const AstRawString, *mut Expression>>,
     ) -> *mut ProtoAssignmentSeqBuilder {
         let memory = Self::allocate(this, size_of::<ProtoAssignmentSeqBuilder>());
         let p = memory as *mut ProtoAssignmentSeqBuilder;
@@ -1202,7 +1198,7 @@ impl Zone {
         tag: CodeEntrypointTag,
         target_type: MachineType,
         target_loc: LinkageLocation,
-        location_sig: *mut Signature<LinkageLocation>,
+        location_sig: *mut LocationSignature,
         param_slot_count: usize,
         properties: Flags<OperatorProperty, u8>,
         callee_saved_registers: RegListBase<Register>,
@@ -1240,7 +1236,7 @@ impl Zone {
     #[inline]
     pub unsafe fn make_call_feedback(
         this: *mut Self,
-        target: OptionalRef<HeapObjectRef>,
+        target: OptionalHeapObjectRef,
         frequency: f32,
         mode: SpeculationMode,
         call_feedback_content: CallFeedbackContent,
@@ -1443,7 +1439,7 @@ impl Zone {
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Self,
-        instruction_blocks: *mut ZoneVector<*mut InstructionBlock>,
+        instruction_blocks: *mut InstructionBlocks,
     ) -> *mut InstructionSequence {
         let memory = Self::allocate(this, size_of::<InstructionSequence>());
         let p = memory as *mut InstructionSequence;
@@ -1572,7 +1568,7 @@ impl Zone {
     pub unsafe fn make_load_trusted_pointer_operator(
         this: *mut Self,
         offset: i32,
-        tag: TagRange,
+        tag: CppHeapPointerTagRange,
     ) -> *mut LoadTrustedPointerOperator {
         let memory = Self::allocate(this, size_of::<LoadTrustedPointerOperator>());
         let p = memory as *mut LoadTrustedPointerOperator;
@@ -1649,7 +1645,7 @@ impl Zone {
         broker: *mut JSHeapBroker,
         name: NameRef,
         maps: *const ZoneVector<MapRef>,
-        handlers: *const ZoneVector<OptionalRef<ObjectRef>>,
+        handlers: *const ZoneVector<OptionalObjectRef>,
         slot_kind: FeedbackSlotKind,
         has_deprecated_map_without_migration_target: bool,
     ) -> *mut NamedAccessFeedback {
@@ -2137,7 +2133,7 @@ impl Zone {
         builtin_id: Builtin,
         parameters: Vector<*mut ValueNode>,
         context: *mut ValueNode,
-        maybe_js_target: OptionalRef<JSFunctionRef>,
+        maybe_js_target: OptionalJSFunctionRef,
         parent: *mut DeoptFrame,
     ) -> *mut BuiltinContinuationDeoptFrame {
         let memory = Self::allocate(this, size_of::<BuiltinContinuationDeoptFrame>());
@@ -2252,7 +2248,7 @@ impl Zone {
         args_2: *mut *mut DeoptFrame,
         args_3: *mut unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter>,
         args_4: *mut *mut LoopEffects,
-        args_5: *mut ZoneUnorderedMapNodePtrValueNode,
+        args_5: *mut ZoneUnorderedMap<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>,
         args_6: *mut CatchBlockDetails,
         args_7: *mut i32,
         args_8: *mut i32,
@@ -2267,7 +2263,10 @@ impl Zone {
         (*p).deopt_frame = *args_2;
         (*p).known_node_aspects = unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::new_move(args_3);
         (*p).loop_effects = *args_4;
-        ZoneUnorderedMapNodePtrValueNode::construct_copy(&raw mut (*p).unobserved_context_slot_stores, args_5);
+        <ZoneUnorderedMap<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>>::construct_copy(
+            &raw mut (*p).unobserved_context_slot_stores,
+            args_5,
+        );
         (*p).catch_block = *args_6;
         (*p).loop_depth = *args_7;
         (*p).peeled_iteration_count = *args_8;
@@ -2302,7 +2301,7 @@ impl Zone {
         feedback_cell: FeedbackCellRef,
         context: *mut ValueNode,
         function: *mut ValueNode,
-        bytecode: OptionalRef<BytecodeArrayRef>,
+        bytecode: OptionalBytecodeArrayRef,
     ) -> *mut MaglevCompilationUnit {
         let memory = Self::allocate(this, size_of::<MaglevCompilationUnit>());
         let p = memory as *mut MaglevCompilationUnit;
@@ -2391,7 +2390,7 @@ impl Zone {
         this: *mut Self,
         action_type: ActionType,
         on_success: *mut regexp_nodes::Node,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         from: i32,
         to: i32,
         value: i32,
@@ -2428,7 +2427,7 @@ impl Zone {
         this: *mut Self,
         zone: *mut Self,
         ranges: *mut ZoneList<CharacterRange>,
-        class_ranges_flags: FlagsFooEnum,
+        class_ranges_flags: Flags<u32, u32, u32>,
     ) -> *mut ClassRanges {
         let memory = Self::allocate(this, size_of::<ClassRanges>());
         let p = memory as *mut ClassRanges;
@@ -2454,7 +2453,7 @@ impl Zone {
     pub unsafe fn make_class_set_operand(
         this: *mut Self,
         ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut ZoneMapTree,
+        strings: *mut CharacterClassStrings,
     ) -> *mut ClassSetOperand {
         let memory = Self::allocate(this, size_of::<ClassSetOperand>());
         let p = memory as *mut ClassSetOperand;
@@ -2474,7 +2473,7 @@ impl Zone {
     pub unsafe fn make_end_node(
         this: *mut Self,
         action: EndNodeAction,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         zone: *mut Self,
     ) -> *mut EndNode {
         let memory = Self::allocate(this, size_of::<EndNode>());
@@ -2488,7 +2487,7 @@ impl Zone {
         this: *mut Self,
         this_must_fail: GuardedAlternative,
         then_do_this: GuardedAlternative,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         zone: *mut Self,
     ) -> *mut NegativeLookaroundChoiceNode {
         let memory = Self::allocate(this, size_of::<NegativeLookaroundChoiceNode>());
@@ -2503,7 +2502,7 @@ impl Zone {
         that: *mut ClassRanges,
         read_backward: bool,
         on_success: *mut regexp_nodes::Node,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
     ) -> *mut TextNode {
         let memory = Self::allocate(this, size_of::<TextNode>());
         let p = memory as *mut TextNode;
@@ -2568,8 +2567,10 @@ impl Zone {
     pub unsafe fn new_vector_less_equal_constraint(
         this: *mut Self,
         length: usize,
-    ) -> Vector<ThreadedListBaseLessEqualConstraint> {
-        let new_array = Self::allocate_array::<ThreadedListBaseLessEqualConstraint>(this, length);
+    ) -> Vector<ThreadedListBase<LessEqualConstraint, ThreadedListTraits<LessEqualConstraint>>> {
+        let new_array = Self::allocate_array::<
+            ThreadedListBase<LessEqualConstraint, ThreadedListTraits<LessEqualConstraint>>,
+        >(this, length);
         memory::uninitialized_value_construct_n(new_array, length);
         Vector::with_data(new_array, length)
     }
@@ -2607,7 +2608,9 @@ impl Zone {
 
     #[inline]
     pub unsafe fn segment_bytes_allocated(this: *const Self) -> usize {
-        AtomicBaseUsize::to_usize(&raw const (*this).segment_bytes_allocated.base.base)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
+            &raw const (*this).segment_bytes_allocated.base.base,
+        )
     }
 
     #[inline]
@@ -2622,7 +2625,8 @@ impl Zone {
         } else {
             0
         };
-        AtomicBaseUsize::to_usize(&raw const (*this).allocation_size.base.base).wrapping_add(extra)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).allocation_size.base.base)
+            .wrapping_add(extra)
     }
 
     /// When V8_ENABLE_PRECISE_ZONE_STATS is not defined, returns used zone memory
@@ -2630,7 +2634,7 @@ impl Zone {
     /// Can be called from threads not owning the zone.
     #[inline]
     pub unsafe fn allocation_size_for_tracing(this: *const Self) -> usize {
-        AtomicBaseUsize::to_usize(&raw const (*this).allocation_size.base.base)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).allocation_size.base.base)
     }
 
     /// Returns number of bytes freed in this zone via Delete<T>()/DeleteArray<T>()
@@ -2663,6 +2667,114 @@ impl Zone {
 impl rt::Destroy for Zone {
     #[inline(always)]
     unsafe fn destroy(this: *mut Zone) { Zone::destroy(this) }
+}
+
+pub trait ConstructWithZone: Sized {
+    unsafe fn construct(this: *mut Self, zone: *mut Zone);
+}
+
+pub trait ConstructWithIsolate<IsolateT>: Sized {
+    unsafe fn construct(
+        this: *mut ClassScope,
+        isolate: *mut IsolateT,
+        zone: *mut Zone,
+        ast_value_factory: *mut AstValueFactory,
+        scope_info: Handle<ScopeInfo>,
+    );
+}
+
+pub trait ConstructWithZoneAndScopeType: Sized {
+    unsafe fn construct(
+        this: *mut Self,
+        zone: *mut Zone,
+        scope_type: ScopeType,
+        ast_value_factory: *mut AstValueFactory,
+        scope_info: Handle<ScopeInfo>,
+    );
+}
+
+pub trait ConstructWithOther<T>: Sized {
+    unsafe fn construct(this: *mut Self, other: T);
+}
+
+pub trait ConstructWithGen: Sized {
+    unsafe fn construct(this: *mut Self, gen_: *mut CodeGenerator, result: XMMRegister);
+}
+
+pub trait ConstructWithCallDescriptor: Sized {
+    unsafe fn construct(this: *mut Self, call_descriptor: *const CallDescriptor);
+}
+
+pub trait ConstructWithGraph: Sized {
+    unsafe fn construct(this: *mut Self, graph: *mut TFGraph);
+}
+
+pub trait ConstructWithMutableState<T>: Sized {
+    unsafe fn construct(this: *mut Self, mutable_state: T, immutable_state: T);
+}
+
+pub trait ConstructWithBroker<T>: Sized {
+    unsafe fn construct(
+        this: *mut Self,
+        broker: *mut JSHeapBroker,
+        storage: *mut *mut ObjectData,
+        instance_type: InstanceType,
+        object: Handle<T>,
+        kind: ObjectDataKind,
+    );
+}
+
+pub trait ConstructWithSlotKind: Sized {
+    unsafe fn construct(this: *mut Self, slot_kind: FeedbackSlotKind);
+}
+
+pub trait ConstructCopy: Sized {
+    unsafe fn construct_copy(this: *mut Self, other: *const Self);
+}
+
+pub trait Construct: Sized {
+    unsafe fn construct(this: *mut Self);
+}
+
+pub trait ConstructWithOpcode<T>: Sized {
+    unsafe fn construct(
+        this: *mut Self,
+        opcode: u16,
+        properties: Flags<OperatorProperty, u8>,
+        mnemonic: *const i8,
+        value_in: usize,
+        effect_in: usize,
+        control_in: usize,
+        value_out: usize,
+        effect_out: usize,
+        control_out: usize,
+        parameter: T,
+    );
+}
+
+pub trait ConstructWithOptionalJsObjectRef<T>: Sized {
+    unsafe fn construct(this: *mut Self, p1: T, p2: FeedbackSlotKind);
+}
+
+pub trait ConstructWithFeedback: Sized {
+    unsafe fn construct(this: *mut Self, feedback: FeedbackSource, flags: BytecodeGraphBuilderFlags);
+}
+
+pub trait ConstructWithType: Sized {
+    unsafe fn construct(this: *mut Self, type_: ValueType);
+}
+
+pub trait ConstructWithPreviousState: Sized {
+    unsafe fn construct(
+        this: *mut Self,
+        previous_state: *mut Self,
+        group_type: SubexpressionType,
+        lookaround_type: LookaroundType,
+        disjunction_capture_index: i32,
+        capture_name: *const ZoneVector<u16>,
+        flags: Flags<i32, i32, i32>,
+        zone: *mut Zone,
+    );
 }
 
 /// A `ZoneSnapshot` stores the allocation state of a zone. The zone can later be
@@ -2761,8 +2873,8 @@ pub const A_SAN_REDZONE_BYTES: usize = 0;
 
 impl Zone {
     pub unsafe fn construct(this: *mut Self, allocator: *mut AccountingAllocator, name: *const i8) {
-        (*this).allocation_size = AtomicUsize::from_d(0);
-        (*this).segment_bytes_allocated = AtomicUsize::from_d(0);
+        (*this).allocation_size = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).segment_bytes_allocated = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
         (*this).position = 0;
         (*this).limit = 0;
         (*this).allocator = allocator;
@@ -2775,10 +2887,7 @@ impl Zone {
     pub unsafe fn destroy(this: *mut Self) { Self::delete_all(this); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for Zone {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Zone::destroy(this) }
-}
+rt::forward!(Zone as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl Zone {
     pub unsafe fn asan_new(this: *mut Self, mut size: usize) -> *mut rt::c_void {
@@ -2836,7 +2945,10 @@ impl Zone {
             // Commit the allocation_size of segment_head and disconnect the segments
             // list from the zone in order to ensure that tracing accounting allocator
             // will observe value including memory from the head segment.
-            AtomicUsize::assign(&raw mut (*this).allocation_size, Self::allocation_size(this));
+            atomic::<usize, AtomicBaseTrue<usize>>::assign(
+                &raw mut (*this).allocation_size,
+                Self::allocation_size(this),
+            );
             (*this).segment_head = std::ptr::null_mut::<Segment>();
         }
         AccountingAllocator::trace_zone_destruction((*this).allocator, this);
@@ -2852,7 +2964,7 @@ impl Zone {
         }
         (*this).limit = 0;
         (*this).position = 0;
-        AtomicUsize::assign(&raw mut (*this).allocation_size, 0);
+        atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*this).allocation_size, 0);
     }
 
     /// Releases the current segment without performing any local bookkeeping
@@ -2909,7 +3021,7 @@ impl Zone {
         // Commit the allocation_size of segment_head if any, in order to ensure
         // that tracing accounting allocator will observe value including memory
         // from the previous head segment.
-        AtomicUsize::assign(&raw mut (*this).allocation_size, Self::allocation_size(this));
+        atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*this).allocation_size, Self::allocation_size(this));
         (*this).segment_head = segment;
         AccountingAllocator::trace_allocate_segment((*this).allocator, segment);
         // Recompute 'top' and 'limit' based on the new segment.
@@ -2930,9 +3042,12 @@ impl Zone {
 
 impl ZoneSnapshot {
     pub unsafe fn construct(this: *mut Self, zone: *const Zone) {
-        (*this).allocation_size = AtomicBaseUsize::to_usize(&raw const (*zone).allocation_size.base.base);
-        (*this).segment_bytes_allocated =
-            AtomicBaseUsize::to_usize(&raw const (*zone).segment_bytes_allocated.base.base);
+        (*this).allocation_size = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
+            &raw const (*zone).allocation_size.base.base,
+        );
+        (*this).segment_bytes_allocated = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
+            &raw const (*zone).segment_bytes_allocated.base.base,
+        );
         (*this).position = (*zone).position;
         (*this).limit = (*zone).limit;
         (*this).segment_head = (*zone).segment_head;
@@ -2957,8 +3072,11 @@ impl ZoneSnapshot {
             Segment::end(current).wrapping_sub(start as usize);
         }
         // Reset the Zone to the stored state.
-        AtomicUsize::assign(&raw mut (*zone).allocation_size, (*this).allocation_size);
-        AtomicUsize::assign(&raw mut (*zone).segment_bytes_allocated, (*this).segment_bytes_allocated);
+        atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*zone).allocation_size, (*this).allocation_size);
+        atomic::<usize, AtomicBaseTrue<usize>>::assign(
+            &raw mut (*zone).segment_bytes_allocated,
+            (*this).segment_bytes_allocated,
+        );
         (*zone).position = (*this).position;
         (*zone).limit = (*this).limit;
         (*zone).segment_head = (*this).segment_head;

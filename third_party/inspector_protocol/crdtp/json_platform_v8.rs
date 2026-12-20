@@ -7,7 +7,7 @@
 use crate::lib::array::array;
 use crate::lib::math::isfinite_f64;
 use crate::lib::memory::allocator;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::vector::Vector;
 use crate::src::numbers::conversions::{ConversionFlag, double_to_string_view, string_to_double};
 
@@ -25,10 +25,9 @@ pub unsafe fn str_to_d(str_: *const i8, result: *mut f64) -> bool {
 }
 
 /// Prints |value| in a format suitable for JSON.
-pub unsafe fn d_to_str(ret: *mut basic_string<i8>, value: f64) {
+pub unsafe fn d_to_str(ret: *mut string, value: f64) {
     rt::local!(buffer, array<i8, 100>);
-    <basic_string<i8>>::construct_with_t(
-        ret,
+    *ret = string::with_t(
         double_to_string_view(value, Vector::<i8>::from_array::<100>(buffer)),
         rt::zeroed!(allocator<i8>),
     );

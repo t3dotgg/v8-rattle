@@ -27,12 +27,12 @@
 //
 // From test/cctest/cctest.cc, test/cctest/cctest.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::{stderr, strcmp};
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, MessageLoopBehavior, PriorityMode};
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_context::{Context, ExtensionConfiguration};
 use crate::include::v8_data::Data;
+use crate::include::v8_extension::Extension;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
@@ -41,14 +41,14 @@ use crate::include::v8_internal::{Internals, ValueHelper};
 use crate::include::v8_isolate::{CreateParams, Isolate};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_locker::Locker;
-use crate::include::v8_maybe::Maybe;
+use crate::include::v8_maybe::{Destroy, Maybe};
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
 use crate::include::v8_platform::{
-    BlockingType, HighAllocationThroughputObserver, PageAllocator, Platform, PlatformVtable, TaskPriority, TaskRunner,
-    ThreadIsolatedAllocator, TracingController,
+    BlockingType, HighAllocationThroughputObserver, JobHandle, JobTask, PageAllocator, Platform, ScopedBlockingCall,
+    ScopedBoostablePriority, Task, TaskPriority, TaskRunner, ThreadIsolatedAllocator, TracingController,
 };
 use crate::include::v8_primitive::{BigInt, Integer, NewStringType, Number, String, Symbol, Utf8Value};
 use crate::include::v8_script::{
@@ -63,26 +63,22 @@ use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectT
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::{MapCcTest, __map_const_iterator, eq_tree_const_iterator, ne_tree_const_iterator};
-use crate::lib::memory::{
-    UniquePtrExtension, UniquePtrInitializedHandleScopeImpl, UniquePtrJobHandle, UniquePtrJobTask, UniquePtrPlatform,
-    UniquePtrPrintExtension_2, UniquePtrProfilerExtension, UniquePtrScopedBlockingCall,
-    UniquePtrScopedBoostablePriority, UniquePtrStringValueTypeTreeNodeCcTest, UniquePtrTask, UniquePtrTestPlatform,
-    UniquePtrTracingController, UniquePtrZone, allocator, default_delete, make_unique_2, shared_ptr,
+use crate::lib::map::{
+    CcTestMapType, MapConstIteratorCcTest, MapIteratorCcTest, eq_tree_const_iterator, ne_tree_const_iterator,
 };
+use crate::lib::memory::{Delete, allocator, default_delete, make_unique_2, shared_ptr, unique_ptr};
 use crate::lib::source_location::source_location;
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, CharTraitsU16, add_move_str, add_str_move, basic_string, strrchr};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::{TreeConstIteratorStringValueTypeCcTest, __tree_node};
-use crate::lib::utility::{PairStringBasicStringConstCcTest, PairStringValueTypeTreeIteratorMapIteratorCcTest};
-use crate::lib::vector::VectorRegisterThreadedTest;
-use crate::opaque::ValueTypeCcTest;
+use crate::lib::string::{CharTraitsU16, add_str, add_str_string, string, strrchr};
+use crate::lib::string_view::string_view;
+use crate::lib::tree::TreeNodeCcTest;
+use crate::lib::utility::pair;
+use crate::lib::vector::vector;
 use crate::src::api::api::register_extension;
 use crate::src::base::atomicops::{relaxed_load_i32, relaxed_store_i32};
 use crate::src::base::bounds::is_in_range;
-use crate::src::base::enum_set::EnumSet;
-use crate::src::base::lazy_instance::LazyInstanceImplString;
+use crate::src::base::enum_set::CcTestExtensionFlags;
+use crate::src::base::lazy_instance::{DefaultConstructTrait, LazyInstanceImpl};
 use crate::src::base::logging::{
     check, check_eq, check_eq_4, check_not_null, check_null, check_with_msg, unimplemented, v8_fatal,
 };
@@ -93,10 +89,10 @@ use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::codegen::compiler::{ClearExceptionFlag, Compiler};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::pipeline::Pipeline;
-use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::Call_2;
 use crate::src::copies::base::logging::cmp_le_impl_f64;
 use crate::src::debug::debug_interface::{DEBUG_DELEGATE_VTABLE, DebugDelegate, set_debug_delegate};
 use crate::src::execution::isolate;
+use crate::src::execution::local_isolate::Call;
 use crate::src::flags::flags::{ExitBehavior, FlagList, FlagValue, HelpOptions, V8_FLAGS};
 use crate::src::handles::handles;
 use crate::src::handles::handles::{DirectHandle, Handle};
@@ -107,7 +103,6 @@ use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::init::v8;
 use crate::src::libplatform::default_platform::{new_default_platform, pump_message_loop};
-use crate::src::objects::string;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::js_function::JSFunction;
@@ -128,8 +123,8 @@ use crate::test_::shared::copies::src::base::logging::cmp_ge_impl;
 impl CcTestExtensionId {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn cc_test_extension_id(number: u32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::MaxExtensions as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -153,13 +148,13 @@ pub static EXTENSION_NAME: rt::Const<[*const i8; 3]> =
 pub struct CcTest {
     pub callback: Option<unsafe fn()>,
     pub initialize: bool,
-    pub custom_v8_flags: basic_string<i8>,
-    pub test_platform_factory: Option<unsafe fn() -> UniquePtrTestPlatform>,
+    pub custom_v8_flags: string,
+    pub test_platform_factory: Option<unsafe fn() -> unique_ptr<TestPlatform, default_delete<TestPlatform>>>,
 }
 
 impl CcTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).custom_v8_flags); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).custom_v8_flags); }
 
     #[inline]
     pub unsafe fn isolate() -> *mut Isolate {
@@ -202,10 +197,7 @@ impl CcTest {
         extensions: initializer_list<CcTestExtensionId>,
         isolate: *mut Isolate,
     ) -> Local<Context> {
-        Self::new_context_cc_test_extension_flags(
-            <EnumSet<CcTestExtensionId>>::from_initializer_list(extensions),
-            isolate,
-        )
+        Self::new_context_cc_test_extension_flags(CcTestExtensionFlags::from_initializer_list(extensions), isolate)
     }
 }
 
@@ -251,9 +243,12 @@ impl PartOfTest {
 }
 
 impl ApiTestFuzzer {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ApiTestFuzzerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const API_TEST_FUZZER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(API_TEST_FUZZER_VTABLE);
         Semaphore::destroy(&raw mut (*this).gate);
         SandboxableThread::destroy(this as *mut SandboxableThread);
     }
@@ -264,7 +259,7 @@ impl ApiTestFuzzer {
             this as *mut SandboxableThread,
             &ThreadOptions::with_name(c"ApiTestFuzzer".as_ptr(), 0),
         );
-        (*this).base.base.vptr = &raw const API_TEST_FUZZER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(API_TEST_FUZZER_VTABLE);
         (*this).test_number = num;
         Semaphore::construct(&raw mut (*this).gate, 0);
         (*this).active = true;
@@ -296,6 +291,8 @@ pub static API_TEST_FUZZER_VTABLE: rt::Const<(rt::VTable<ApiTestFuzzerVtable>,)>
     },
 },));
 
+rt::forward!(ApiTestFuzzer as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisterThreadedTest {
@@ -308,17 +305,19 @@ impl RegisterThreadedTest {
     pub unsafe fn construct(this: *mut Self, callback: Option<unsafe fn()>, name: *const i8) {
         (*this).callback = callback;
         (*this).name = name;
-        VectorRegisterThreadedTest::push_back_move_move(REGISTER_THREADED_TEST_TESTS.p(), this);
+        vector::<*const Self, allocator<*const Self>>::push_back_move(REGISTER_THREADED_TEST_TESTS.p(), this);
     }
 
     #[inline]
-    pub unsafe fn count() -> i32 { VectorRegisterThreadedTest::size(REGISTER_THREADED_TEST_TESTS.p()) as i32 }
+    pub unsafe fn count() -> i32 {
+        vector::<*const Self, allocator<*const Self>>::size(REGISTER_THREADED_TEST_TESTS.p()) as i32
+    }
 
     #[inline]
     pub unsafe fn nth(i: i32) -> *const Self {
         // Added tests used to be prepended to a linked list and therefore the last
         // one to be added was at index 0. This ensures that we keep this behavior.
-        *VectorRegisterThreadedTest::index(
+        *vector::<*const Self, allocator<*const Self>>::index_mut(
             REGISTER_THREADED_TEST_TESTS.p(),
             Self::count().wrapping_sub(i).wrapping_sub(1) as usize,
         )
@@ -349,7 +348,7 @@ impl LocalContext {
         global_template: Local<ObjectTemplate>,
         global_object: Local<Value>,
     ) {
-        (*this).vptr = &raw const LOCAL_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(LOCAL_CONTEXT_VTABLE);
         (*this).context = Persistent::<Context>::new();
         (*this).isolate = isolate;
         Self::initialize(this, extensions, global_template, global_object);
@@ -592,7 +591,7 @@ pub unsafe fn compile_run_str(source: *const i8) -> Local<Value> { compile_run(v
 pub unsafe fn v8_run_int32value(script: Local<Script>) -> i32 {
     let isolate = Isolate::get_current();
     let context = Isolate::get_current_context(isolate);
-    Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+    Maybe::<i32>::from_just_move(&mut Value::int32_value(
         Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Script::run(
             Local::<Script>::arrow(&raw const script),
             context,
@@ -605,7 +604,7 @@ pub unsafe fn v8_run_int32value(script: Local<Script>) -> i32 {
 pub unsafe fn v8_run_int32(source: *const i8) -> i32 {
     let isolate = Isolate::get_current();
     let context = Isolate::get_current_context(isolate);
-    Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+    Maybe::<i32>::from_just_move(&mut Value::int32_value(
         Local::<Value>::arrow(&compile_run_checked(isolate, source)),
         context,
     ))
@@ -752,7 +751,7 @@ impl StreamerThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, task: *mut ScriptStreamingTask) {
         Thread::construct(this as *mut Thread, &ThreadOptions::new());
-        (*this).base.vptr = &raw const STREAMER_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STREAMER_THREAD_VTABLE);
         (*this).task = task;
     }
 
@@ -790,17 +789,14 @@ pub static STREAMER_THREAD_VTABLE: rt::Const<(rt::VTable<StreamerThreadVtable>,)
     },
 },));
 
-impl Call_2 for StartThreadForTaskAndJoinClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { StartThreadForTaskAndJoinClosure::call(this) }
-}
+rt::forward!(StartThreadForTaskAndJoinClosure as Call: call(this: *const Self) = Self::call);
 
 #[inline]
 pub unsafe fn expect_string(code: *const i8, expected: *const i8) {
     let result = compile_run_str(code);
     check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
     rt::object!(utf8 = Utf8Value::construct(Isolate::get_current(), result));
-    check_eq!(0, strcmp(expected, Utf8Value::deref(utf8)), c"0 == strcmp(expected, *utf8)");
+    check_eq!(0, strcmp(expected, Utf8Value::deref_mut(utf8)), c"0 == strcmp(expected, *utf8)");
 }
 
 #[inline]
@@ -809,7 +805,7 @@ pub unsafe fn expect_int32(code: *const i8, expected: i32) {
     check!(Value::is_int32(Local::<Value>::arrow(&raw const result)), c"result->IsInt32()");
     check_eq!(
         expected,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             Isolate::get_current_context(Isolate::get_current())
         )),
@@ -856,7 +852,7 @@ pub unsafe fn check_double_equals(expected: f64, actual: f64) {
 }
 
 pub static DUMMY_DELEGATE: rt::Global<DebugDelegate> =
-    rt::Global::new(DebugDelegate { vptr: &raw const DEBUG_DELEGATE_VTABLE.0.0.slots as *const rt::Table });
+    rt::Global::new(DebugDelegate { vptr: rt::table!(DEBUG_DELEGATE_VTABLE) });
 
 #[inline]
 pub unsafe fn enable_debugger(isolate: *mut Isolate) { set_debug_delegate(isolate, DUMMY_DELEGATE.p()); }
@@ -875,7 +871,8 @@ pub unsafe fn empty_message_queues(isolate: *mut Isolate) {
 #[derive(Clone, Copy)]
 pub struct InitializedHandleScope {
     pub main_isolate: *mut isolate::Isolate,
-    pub initialized_handle_scope_impl: UniquePtrInitializedHandleScopeImpl,
+    pub initialized_handle_scope_impl:
+        unique_ptr<InitializedHandleScopeImpl, default_delete<InitializedHandleScopeImpl>>,
 }
 
 impl InitializedHandleScope {
@@ -889,7 +886,7 @@ impl InitializedHandleScope {
 pub struct HandleAndZoneScope {
     pub base: InitializedHandleScope,
     pub allocator: AccountingAllocator,
-    pub main_zone: UniquePtrZone,
+    pub main_zone: unique_ptr<Zone, default_delete<Zone>>,
 }
 
 /// This is a base class that can be overridden to implement a test platform. It
@@ -901,13 +898,16 @@ pub struct TestPlatform {
 }
 
 impl TestPlatform {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TestPlatformVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Platform::destroy(this as *mut Platform); }
 
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Platform::new() };
-        this.base.vptr = &raw const TEST_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TEST_PLATFORM_VTABLE);
         this
     }
 }
@@ -924,8 +924,10 @@ pub struct TestPlatformVtable {
     pub number_of_worker_threads: unsafe fn(*mut TestPlatform) -> i32,
     pub get_foreground_task_runner: unsafe fn(*mut TestPlatform, *mut Isolate, u8) -> shared_ptr<TaskRunner>,
     pub idle_tasks_enabled: unsafe fn(*mut TestPlatform, *mut Isolate) -> bool,
-    pub create_boostable_priority_scope: unsafe fn(*mut TestPlatform) -> UniquePtrScopedBoostablePriority,
-    pub create_blocking_scope: unsafe fn(*mut TestPlatform, i32) -> UniquePtrScopedBlockingCall,
+    pub create_boostable_priority_scope:
+        unsafe fn(*mut TestPlatform) -> unique_ptr<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>,
+    pub create_blocking_scope:
+        unsafe fn(*mut TestPlatform, i32) -> unique_ptr<ScopedBlockingCall, default_delete<ScopedBlockingCall>>,
     pub monotonically_increasing_time: unsafe fn(*mut TestPlatform) -> f64,
     pub current_clock_time_milliseconds: unsafe fn(*mut TestPlatform) -> isize,
     pub current_clock_time_millis: unsafe fn(*mut TestPlatform) -> f64,
@@ -934,7 +936,12 @@ pub struct TestPlatformVtable {
     pub get_tracing_controller: unsafe fn(*mut TestPlatform) -> *mut TracingController,
     pub dump_without_crashing: unsafe fn(*mut TestPlatform),
     pub get_high_allocation_throughput_observer: unsafe fn(*mut TestPlatform) -> *mut HighAllocationThroughputObserver,
-    pub create_job_impl: unsafe fn(*mut TestPlatform, u8, usize, *const SourceLocation) -> UniquePtrJobHandle,
+    pub create_job_impl: unsafe fn(
+        *mut TestPlatform,
+        u8,
+        usize,
+        *const SourceLocation,
+    ) -> unique_ptr<JobHandle, default_delete<JobHandle>>,
     pub post_task_on_worker_thread_impl: unsafe fn(*mut TestPlatform, u8, usize, *const SourceLocation),
     pub post_delayed_task_on_worker_thread_impl: unsafe fn(*mut TestPlatform, u8, usize, f64, *const SourceLocation),
 }
@@ -954,12 +961,12 @@ pub static TEST_PLATFORM_VTABLE: rt::Const<(rt::VTable<TestPlatformVtable>,)> = 
         on_critical_memory_pressure: TestPlatform::on_critical_memory_pressure,
         number_of_worker_threads: TestPlatform::number_of_worker_threads,
         get_foreground_task_runner: |p0, p1, p2| unsafe {
-            TestPlatform::get_foreground_task_runner(p0, p1, TaskPriority::task_priority(p2))
+            TestPlatform::get_foreground_task_runner(p0, p1, TaskPriority::from_raw(p2))
         },
         idle_tasks_enabled: TestPlatform::idle_tasks_enabled,
         create_boostable_priority_scope: |p0| unsafe { Platform::create_boostable_priority_scope(p0 as *mut Platform) },
         create_blocking_scope: |p0, p1| unsafe {
-            Platform::create_blocking_scope(p0 as *mut Platform, BlockingType::blocking_type(p1))
+            Platform::create_blocking_scope(p0 as *mut Platform, BlockingType::from_raw(p1))
         },
         monotonically_increasing_time: TestPlatform::monotonically_increasing_time,
         current_clock_time_milliseconds: |p0| unsafe { Platform::current_clock_time_milliseconds(p0 as *mut Platform) },
@@ -974,15 +981,15 @@ pub static TEST_PLATFORM_VTABLE: rt::Const<(rt::VTable<TestPlatformVtable>,)> = 
             Platform::get_high_allocation_throughput_observer(p0 as *mut Platform)
         },
         create_job_impl: |p0, p1, p2, p3| unsafe {
-            TestPlatform::create_job_impl(p0, TaskPriority::task_priority(p1), rt::same_bytes(p2), p3)
+            TestPlatform::create_job_impl(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2), p3)
         },
         post_task_on_worker_thread_impl: |p0, p1, p2, p3| unsafe {
-            TestPlatform::post_task_on_worker_thread_impl(p0, TaskPriority::task_priority(p1), rt::same_bytes(p2), p3)
+            TestPlatform::post_task_on_worker_thread_impl(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2), p3)
         },
         post_delayed_task_on_worker_thread_impl: |p0, p1, p2, p3, p4| unsafe {
             TestPlatform::post_delayed_task_on_worker_thread_impl(
                 p0,
-                TaskPriority::task_priority(p1),
+                TaskPriority::from_raw(p1),
                 rt::same_bytes(p2),
                 p3,
                 p4,
@@ -990,6 +997,8 @@ pub static TEST_PLATFORM_VTABLE: rt::Const<(rt::VTable<TestPlatformVtable>,)> = 
         },
     },
 },));
+
+rt::forward!(TestPlatform as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 pub const V8_WRAPPER_OBJECT_INDEX: i32 = 1;
 
@@ -1015,7 +1024,8 @@ pub enum InitializationState {
 
 pub static INITIALIZATION_STATE: rt::Global<InitializationState> = rt::Global::new(InitializationState::Unset);
 
-pub static G_CCTESTS: rt::Global<LazyInstanceImplString> = rt::Global::zeroed();
+pub static G_CCTESTS: rt::Global<LazyInstanceImpl<CcTestMapType, DefaultConstructTrait<CcTestMapType>>> =
+    rt::Global::zeroed();
 
 pub static TESTS: rt::Global<*mut UnorderedMapCcTest> = rt::Global::zeroed();
 
@@ -1048,12 +1058,11 @@ impl CcTest {
         enabled: bool,
         initialize: bool,
         custom_v8_flags: *const i8,
-        test_platform_factory: Option<unsafe fn() -> UniquePtrTestPlatform>,
+        test_platform_factory: Option<unsafe fn() -> unique_ptr<TestPlatform, default_delete<TestPlatform>>>,
     ) {
         (*this).callback = callback;
         (*this).initialize = initialize;
-        <basic_string<i8>>::construct_with_s(
-            &raw mut (*this).custom_v8_flags,
+        (*this).custom_v8_flags = string::with_s(
             if !custom_v8_flags.is_null() { custom_v8_flags } else { rt::EMPTY.as_ptr() },
             rt::zeroed!(allocator<i8>),
         );
@@ -1076,33 +1085,22 @@ impl CcTest {
         // Install this test in the list of tests
 
         if enabled {
-            let it: PairStringValueTypeTreeIteratorMapIteratorCcTest = {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                MapCcTest::emplace::<
-                    *mut basic_string<i8>,
-                    *mut *mut Self,
-                    __tree_node<ValueTypeCcTest, PairStringBasicStringConstCcTest>,
-                    basic_string<i8>,
-                    *mut Self,
-                    (),
-                    (),
-                    UniquePtrStringValueTypeTreeNodeCcTest,
-                >(
-                    LazyInstanceImplString::pointer::<24>(G_CCTESTS.p()),
+            let it: pair<MapIteratorCcTest, bool> = {
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, string);
+                CcTestMapType::emplace_cc_test(
+                    LazyInstanceImpl::<CcTestMapType, DefaultConstructTrait<CcTestMapType>>::pointer::<24>(
+                        G_CCTESTS.p(),
+                    ),
                     {
-                        add_move_str(
+                        add_str_string(
                             t_3.p(),
                             {
-                                add_move_str(
+                                add_str_string(
                                     t_2.p(),
                                     {
-                                        <basic_string<i8>>::construct_with_s(
-                                            t.p(),
-                                            basename,
-                                            rt::zeroed!(allocator<i8>),
-                                        );
+                                        *t.p() = string::with_s(basename, rt::zeroed!(allocator<i8>));
                                         t.live()
                                     },
                                     c"/".as_ptr(),
@@ -1126,35 +1124,28 @@ impl CcTest {
             V8::initialize_icu_default_location(snapshot_directory, std::ptr::null::<i8>()),
             c"v8::V8::InitializeICUDefaultLocation(snapshot_directory)"
         );
-        rt::scoped!(
-            UniquePtrPlatform,
-            underlying_default_platform = new_default_platform(
-                0,
-                IdleTaskSupport::Disabled,
-                InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
-                PriorityMode::DontApply
-            )
-        );
+        rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, underlying_default_platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::<TracingController, default_delete<TracingController>>::new(), PriorityMode::DontApply));
         *DEFAULT_PLATFORM.p() = underlying_default_platform.get();
-        rt::scoped!(UniquePtrPlatform, platform = UniquePtrPlatform::new());
+        rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = unique_ptr::<Platform, default_delete<Platform>>::new());
         if (*this).test_platform_factory.is_some() {
-            UniquePtrPlatform::assign::<TestPlatform, default_delete<TestPlatform>>(
+            unique_ptr::<Platform, default_delete<Platform>>::assign::<TestPlatform, default_delete<TestPlatform>>(
                 &raw mut platform,
                 &mut rt::scoped(rt::known((*this).test_platform_factory)()).0,
             );
         } else {
-            UniquePtrPlatform::assign_move::<(), ()>(&raw mut platform, &raw mut underlying_default_platform);
+            unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
+                &raw mut platform,
+                &raw mut underlying_default_platform,
+            );
         }
         *SHOULD_CALL_DISPOSE.p() = true;
         v8::V8::initialize_platform_for_testing(platform.get());
-        let object = platform.arrow();
-        initialize_process(((**(object as *const *const PlatformVtable)).get_page_allocator)(object), 0);
+        initialize_process(Platform::dyn_get_page_allocator(platform.arrow()), 0);
         // Allow changing flags in cctests.
-        if !<basic_string<i8>>::empty(&raw const (*this).custom_v8_flags) {
+        if !string::empty(&raw const (*this).custom_v8_flags) {
             V8::set_flags_from_string_with_length(
-                <basic_string<i8>>::c_str(&raw const (*this).custom_v8_flags),
-                <basic_string<i8>>::length(&raw const (*this).custom_v8_flags),
+                string::c_str(&raw const (*this).custom_v8_flags),
+                string::length(&raw const (*this).custom_v8_flags),
             );
         }
         // TODO(12887): Fix tests to avoid changing flag values after initialization.
@@ -1169,12 +1160,14 @@ impl CcTest {
             );
         }
         Self::set_array_buffer_allocator(ArrayBufferAllocator::new_default_allocator());
-        register_extension(UniquePtrExtension::from_unique_ptr::<UniquePtrPrintExtension_2, PrintExtension>(
-            &mut rt::scoped(make_unique_2::<PrintExtension>()).0,
-        ));
-        register_extension(UniquePtrExtension::from_unique_ptr::<UniquePtrProfilerExtension, ProfilerExtension>(
-            &mut rt::scoped(make_unique_2::<ProfilerExtension>()).0,
-        ));
+        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
+            unique_ptr<PrintExtension, default_delete<PrintExtension>>,
+            PrintExtension,
+        >(&mut rt::scoped(make_unique_2::<PrintExtension>()).0));
+        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
+            unique_ptr<ProfilerExtension, default_delete<ProfilerExtension>>,
+            ProfilerExtension,
+        >(&mut rt::scoped(make_unique_2::<ProfilerExtension>()).0));
         if !(*this).initialize {
             let _cmp = cmp_ne_impl(*INITIALIZATION_STATE.p(), InitializationState::Initialized);
             rt::check!(_cmp, v8_fatal, c"initialization_state_ != kInitialized");
@@ -1213,7 +1206,7 @@ impl CcTest {
         }
     }
 
-    pub unsafe fn heap() -> *mut Heap { isolate::Isolate::heap(Self::i_isolate()) }
+    pub unsafe fn heap() -> *mut Heap { isolate::Isolate::heap_mut(Self::i_isolate()) }
 
     pub unsafe fn read_only_heap() -> *mut ReadOnlyHeap { isolate::Isolate::read_only_heap(Self::i_isolate()) }
 
@@ -1242,7 +1235,7 @@ impl CcTest {
             env,
         ));
         Function::set_name(Local::<Function>::arrow(&raw const func), v8_str(name));
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env))),
             env,
             Local::<Value>::from_local(v8_str(name)),
@@ -1250,16 +1243,16 @@ impl CcTest {
         ));
     }
 
-    pub unsafe fn make_string(str_: *const i8) -> Handle<string::String> {
+    pub unsafe fn make_string(str_: *const i8) -> Handle<crate::src::objects::string::String> {
         let isolate = Self::i_isolate();
         let factory = isolate::Isolate::factory(isolate);
-        Factory::internalize_utf8_string(factory, basic_string_view::<i8, CharTraitsI8>::from_s(str_))
+        Factory::internalize_utf8_string(factory, string_view::from_s(str_))
     }
 
-    pub unsafe fn make_name(str_: *const i8, suffix: i32) -> Handle<string::String> {
+    pub unsafe fn make_name(str_: *const i8, suffix: i32) -> Handle<crate::src::objects::string::String> {
         rt::local!(buffer, array<i8, 128>);
-        sn_print_f(<span<i8>>::from_array::<array<i8, 128>, 128>(buffer), c"%s%d".as_ptr(), rt::va!(str_, suffix));
-        Self::make_string(array::<i8, 128>::data(buffer))
+        sn_print_f(<span<i8>>::from_array_mut::<array<i8, 128>, 128>(buffer), c"%s%d".as_ptr(), rt::va!(str_, suffix));
+        Self::make_string(array::<i8, 128>::data_mut(buffer))
     }
 
     pub unsafe fn random_number_generator() -> *mut RandomNumberGenerator {
@@ -1290,13 +1283,13 @@ impl CcTest {
     }
 
     pub unsafe fn new_context_cc_test_extension_flags(
-        extension_flags: EnumSet<CcTestExtensionId>,
+        extension_flags: CcTestExtensionFlags,
         isolate: *mut Isolate,
     ) -> Local<Context> {
         let mut extension_names = rt::room!([*const i8; CcTestExtensionId::MaxExtensions as usize]);
         let mut extension_count: i32 = 0;
         for i in 0..CcTestExtensionId::MaxExtensions as i32 {
-            if !extension_flags.contains_2(CcTestExtensionId::cc_test_extension_id(i as u32)) {
+            if !extension_flags.contains(CcTestExtensionId::from_raw(i as u32)) {
                 continue;
             }
             *(&raw mut extension_names as *mut *const i8).offset(extension_count as isize) =
@@ -1322,7 +1315,7 @@ impl CcTest {
 
 impl LocalContext {
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const LOCAL_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(LOCAL_CONTEXT_VTABLE);
         {
             let _scope = rt::scoped(HandleScope::new((*this).isolate));
             Context::exit(Local::<Context>::arrow(&Local::<Context>::make_persistent_base(
@@ -1373,10 +1366,7 @@ impl InitializedHandleScopeImpl {
     pub unsafe fn destroy(this: *mut Self) { handles::HandleScope::destroy(&raw mut (*this).handle_scope); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for InitializedHandleScopeImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { InitializedHandleScopeImpl::destroy(this) }
-}
+rt::forward!(InitializedHandleScopeImpl as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl InitializedHandleScopeImpl {
     #[inline]
@@ -1388,14 +1378,17 @@ impl InitializedHandleScopeImpl {
 impl InitializedHandleScope {
     pub unsafe fn construct(this: *mut Self, isolate: *mut isolate::Isolate) {
         (*this).main_isolate = if !isolate.is_null() { isolate } else { CcTest::init_isolate_once() };
-        (*this).initialized_handle_scope_impl = UniquePtrInitializedHandleScopeImpl::with_p(rt::new_at(
-            rt::operator_new(size_of::<InitializedHandleScopeImpl>()) as *mut InitializedHandleScopeImpl,
-            InitializedHandleScopeImpl::new((*this).main_isolate),
-        ));
+        (*this).initialized_handle_scope_impl =
+            unique_ptr::<InitializedHandleScopeImpl, default_delete<InitializedHandleScopeImpl>>::with_p(rt::new_at(
+                rt::operator_new(size_of::<InitializedHandleScopeImpl>()) as *mut InitializedHandleScopeImpl,
+                InitializedHandleScopeImpl::new((*this).main_isolate),
+            ));
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrInitializedHandleScopeImpl::destroy_2::<()>(&raw mut (*this).initialized_handle_scope_impl);
+        unique_ptr::<InitializedHandleScopeImpl, default_delete<InitializedHandleScopeImpl>>::destroy_2::<()>(
+            &raw mut (*this).initialized_handle_scope_impl,
+        );
     }
 }
 
@@ -1408,11 +1401,11 @@ impl HandleAndZoneScope {
         AccountingAllocator::construct(&raw mut (*this).allocator);
         let p = rt::operator_new(size_of::<Zone>()) as *mut Zone;
         Zone::construct(p, &raw mut (*this).allocator, c"HandleAndZoneScope".as_ptr());
-        (*this).main_zone = UniquePtrZone::with_p(p);
+        (*this).main_zone = unique_ptr::<Zone, default_delete<Zone>>::with_p(p);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrZone::destroy_2::<()>(&raw mut (*this).main_zone);
+        unique_ptr::<Zone, default_delete<Zone>>::destroy_2::<()>(&raw mut (*this).main_zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
         InitializedHandleScope::destroy(this as *mut InitializedHandleScope);
     }
@@ -1462,54 +1455,45 @@ pub unsafe fn optimize(
 
 pub unsafe fn print_test_list() {
     let mut test_num: i32 = 0;
-    let range = LazyInstanceImplString::get(G_CCTESTS.p());
-    let mut begin = MapCcTest::begin_const(range);
-    let end = MapCcTest::end_const(range);
-    while ne_tree_const_iterator::<
-        basic_string<i8>,
-        *mut CcTest,
-        __tree_node<ValueTypeCcTest, PairStringBasicStringConstCcTest>,
-    >(begin, end)
-    {
-        let entry = __map_const_iterator::<TreeConstIteratorStringValueTypeCcTest>::deref(&raw const begin);
-        rt::printf(c"**>Test: %s\n".as_ptr(), rt::va!(<basic_string<i8>>::c_str(&raw const (*entry).first)));
+    let range = LazyInstanceImpl::<CcTestMapType, DefaultConstructTrait<CcTestMapType>>::get(G_CCTESTS.p());
+    let mut begin = CcTestMapType::begin(range);
+    let end = CcTestMapType::end(range);
+    while ne_tree_const_iterator::<string, *mut CcTest, TreeNodeCcTest>(begin, end) {
+        let entry = MapConstIteratorCcTest::deref(&raw const begin);
+        rt::printf(c"**>Test: %s\n".as_ptr(), rt::va!(string::c_str(&raw const (*entry).first)));
         test_num = test_num.wrapping_add(1);
-        __map_const_iterator::<TreeConstIteratorStringValueTypeCcTest>::inc(&raw mut begin);
+        MapConstIteratorCcTest::inc(&raw mut begin);
     }
     rt::printf(c"\nTotal number of tests: %d\n".as_ptr(), rt::va!(test_num));
 }
 
 pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
-    let mut usage = rt::room!(basic_string<i8>);
+    let mut usage = rt::room!(string);
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_6, basic_string<i8>);
-        rt::temp!(t_5, basic_string<i8>);
-        rt::temp!(t_4, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_7, basic_string<i8>);
-        add_move_str(
+        rt::temp!(t, string);
+        rt::temp!(t_6, string);
+        rt::temp!(t_5, string);
+        rt::temp!(t_4, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, string);
+        rt::temp!(t_7, string);
+        add_str_string(
             t_7.p(),
             {
-                add_move_str(
+                add_str_string(
                     t_2.p(),
                     {
-                        add_move_str(
+                        add_str_string(
                             t_3.p(),
                             {
-                                add_move_str(
+                                add_str_string(
                                     t_4.p(),
                                     {
-                                        add_move_str(
+                                        add_str_string(
                                             t_5.p(),
                                             {
-                                                add_str_move(t_6.p(), c"Usage: ".as_ptr(), {
-                                                    <basic_string<i8>>::construct_with_s(
-                                                        t.p(),
-                                                        *argv.add(0),
-                                                        rt::zeroed!(allocator<i8>),
-                                                    );
+                                                add_str(t_6.p(), c"Usage: ".as_ptr(), {
+                                                    *t.p() = string::with_s(*argv.add(0), rt::zeroed!(allocator<i8>));
                                                     t.live()
                                                 });
                                                 t_6.live()
@@ -1532,14 +1516,14 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
             },
             c"  CCTEST:   cctest identfier returned by --list\n".as_ptr(),
         );
-        add_move_str(&raw mut usage, t_7.live(), c"  V8_FLAGS: see V8 options below\n\n\n".as_ptr());
+        add_str_string(&raw mut usage, t_7.live(), c"  V8_FLAGS: see V8 options below\n\n\n".as_ptr());
     }
     let _usage = rt::guard(&raw mut usage);
     FlagList::set_flags_from_command_line(
         &raw mut argc,
         argv,
         true,
-        HelpOptions::new(ExitBehavior::Exit, <basic_string<i8>>::c_str(&raw const usage)),
+        HelpOptions::new(ExitBehavior::Exit, string::c_str(&raw const usage)),
     );
     let mut test_arg: *const i8 = std::ptr::null::<i8>();
     let mut i: i32 = 1;
@@ -1570,22 +1554,25 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         rt::printf(c"Ran 0 tests.\n".as_ptr(), rt::va!());
         return 0;
     }
-    let it = MapCcTest::find_const_less::<*const i8>(LazyInstanceImplString::get(G_CCTESTS.p()), &raw const test_arg);
-    if eq_tree_const_iterator::<
-        basic_string<i8>,
-        *mut CcTest,
-        __tree_node<ValueTypeCcTest, PairStringBasicStringConstCcTest>,
-    >(it, MapCcTest::end_const(LazyInstanceImplString::get(G_CCTESTS.p())))
-    {
+    let it = CcTestMapType::find_less::<*const i8>(
+        LazyInstanceImpl::<CcTestMapType, DefaultConstructTrait<CcTestMapType>>::get(G_CCTESTS.p()),
+        &raw const test_arg,
+    );
+    if eq_tree_const_iterator::<string, *mut CcTest, TreeNodeCcTest>(
+        it,
+        CcTestMapType::end(LazyInstanceImpl::<CcTestMapType, DefaultConstructTrait<CcTestMapType>>::get(G_CCTESTS.p())),
+    ) {
         rt::fprintf(*stderr.p(), c"ERROR: Did not find test %s.\n".as_ptr(), rt::va!(test_arg));
         return 1;
     }
-    let test = (*__map_const_iterator::<TreeConstIteratorStringValueTypeCcTest>::arrow(&raw const it)).second;
+    let test = (*MapConstIteratorCcTest::arrow(&raw const it)).second;
     CcTest::run(test, *argv.add(0));
     0
 }
 
-pub static REGISTER_THREADED_TEST_TESTS: rt::Global<VectorRegisterThreadedTest> = rt::Global::zeroed();
+pub static REGISTER_THREADED_TEST_TESTS: rt::Global<
+    vector<*const RegisterThreadedTest, allocator<*const RegisterThreadedTest>>,
+> = rt::Global::zeroed();
 
 pub unsafe fn start_register_threaded_test_tests() {
     rt::at_exit!(REGISTER_THREADED_TEST_TESTS.p());
@@ -1605,18 +1592,15 @@ pub unsafe fn is_valid_unwrap_object(object: *mut Object) -> bool {
 impl TestPlatform {
     /// v8::Platform implementation.
     pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator {
-        let object = CcTest::default_platform();
-        ((**(object as *const *const PlatformVtable)).get_page_allocator)(object)
+        Platform::dyn_get_page_allocator(CcTest::default_platform())
     }
 
     pub unsafe fn on_critical_memory_pressure(this: *mut Self) {
-        let object = CcTest::default_platform();
-        ((**(object as *const *const PlatformVtable)).on_critical_memory_pressure)(object);
+        Platform::dyn_on_critical_memory_pressure(CcTest::default_platform());
     }
 
     pub unsafe fn number_of_worker_threads(this: *mut Self) -> i32 {
-        let object = CcTest::default_platform();
-        ((**(object as *const *const PlatformVtable)).number_of_worker_threads)(object)
+        Platform::number_of_worker_threads(CcTest::default_platform())
     }
 
     pub unsafe fn get_foreground_task_runner(
@@ -1624,21 +1608,20 @@ impl TestPlatform {
         isolate: *mut Isolate,
         priority: TaskPriority,
     ) -> shared_ptr<TaskRunner> {
-        let object = CcTest::default_platform();
-        ((**(object as *const *const PlatformVtable)).get_foreground_task_runner)(object, isolate, priority as u8)
+        Platform::get_foreground_task_runner_with_priority(CcTest::default_platform(), isolate, priority)
     }
 
     pub unsafe fn post_task_on_worker_thread_impl(
         this: *mut Self,
         priority: TaskPriority,
-        mut task: UniquePtrTask,
+        mut task: unique_ptr<Task, default_delete<Task>>,
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
         Platform::post_task_on_worker_thread(
             CcTest::default_platform(),
             priority,
-            UniquePtrTask::new_move(&raw mut task),
+            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_26_VALUE.p() }),
         );
     }
@@ -1646,7 +1629,7 @@ impl TestPlatform {
     pub unsafe fn post_delayed_task_on_worker_thread_impl(
         this: *mut Self,
         priority: TaskPriority,
-        mut task: UniquePtrTask,
+        mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
         location: *const SourceLocation,
     ) {
@@ -1654,7 +1637,7 @@ impl TestPlatform {
         Platform::post_delayed_task_on_worker_thread(
             CcTest::default_platform(),
             priority,
-            UniquePtrTask::new_move(&raw mut task),
+            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
             delay_in_seconds,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_16_VALUE.p() }),
         );
@@ -1663,40 +1646,35 @@ impl TestPlatform {
     pub unsafe fn create_job_impl(
         this: *mut Self,
         priority: TaskPriority,
-        mut job_task: UniquePtrJobTask,
+        mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
         location: *const SourceLocation,
-    ) -> UniquePtrJobHandle {
+    ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
         Platform::create_job(
             CcTest::default_platform(),
             priority,
-            UniquePtrJobTask::new_move(&raw mut job_task),
+            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
             *location,
         )
     }
 
     pub unsafe fn monotonically_increasing_time(this: *mut Self) -> f64 {
-        let object = CcTest::default_platform();
-        ((**(object as *const *const PlatformVtable)).monotonically_increasing_time)(object)
+        Platform::monotonically_increasing_time(CcTest::default_platform())
     }
 
     pub unsafe fn current_clock_time_millis(this: *mut Self) -> f64 {
-        let object = CcTest::default_platform();
-        ((**(object as *const *const PlatformVtable)).current_clock_time_millis)(object)
+        Platform::current_clock_time_millis(CcTest::default_platform())
     }
 
     pub unsafe fn idle_tasks_enabled(this: *mut Self, isolate: *mut Isolate) -> bool {
-        let object = CcTest::default_platform();
-        ((**(object as *const *const PlatformVtable)).idle_tasks_enabled)(object, isolate)
+        Platform::dyn_idle_tasks_enabled(CcTest::default_platform(), isolate)
     }
 
     pub unsafe fn get_tracing_controller(this: *mut Self) -> *mut TracingController {
-        let object = CcTest::default_platform();
-        ((**(object as *const *const PlatformVtable)).get_tracing_controller)(object)
+        Platform::get_tracing_controller(CcTest::default_platform())
     }
 
     pub unsafe fn get_thread_isolated_allocator(this: *mut Self) -> *mut ThreadIsolatedAllocator {
-        let object = CcTest::default_platform();
-        ((**(object as *const *const PlatformVtable)).get_thread_isolated_allocator)(object)
+        Platform::dyn_get_thread_isolated_allocator(CcTest::default_platform())
     }
 }

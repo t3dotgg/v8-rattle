@@ -4,9 +4,8 @@
 //
 // From src/snapshot/context-deserializer.cc, src/snapshot/context-deserializer.h
 
-use crate::include::v8_platform::TracingControllerVtable;
 use crate::include::v8_snapshot::{DeserializeAPIWrapperCallback, StartupData};
-use crate::lib::memory::UniquePtrI8Array;
+use crate::lib::memory::UniquePtrArray_2;
 use crate::src::api::api::Utils;
 use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
@@ -36,6 +35,8 @@ use crate::src::tracing::trace_event::{
     ScopedTracer, TraceEventHelper, add_trace_event,
 };
 use crate::src::utils::utils::print_f;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::TracingController;
 
 /// Deserializes the context-dependent object graph rooted at a given object.
 /// The ContextDeserializer is not expected to deserialize any code objects.
@@ -61,7 +62,7 @@ impl ContextDeserializer {
             can_rehash,
             SnapshotTrustLevel::Trusted,
         );
-        *(this as *mut *const rt::Table) = &raw const CONTEXT_DESERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONTEXT_DESERIALIZER_VTABLE);
     }
 }
 
@@ -96,19 +97,19 @@ pub static CONTEXT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ContextDeserialize
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 Deserializer::<Isolate>::visit_root_pointers::<V8FileLogger>(
                     p0 as *mut Deserializer<Isolate>,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -118,12 +119,13 @@ pub static CONTEXT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ContextDeserialize
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::sync_tag(p1))
+                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::from_raw(p1))
             },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
 impl ContextDeserializer {
     pub unsafe fn deserialize_context(
         isolate: *mut Isolate,
@@ -136,10 +138,9 @@ impl ContextDeserializer {
         let mut trace_event_unique_category_group_enabled =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC22.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"v8".as_ptr()
+            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"v8".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC22.p(),
@@ -169,7 +170,7 @@ impl ContextDeserializer {
             );
         }
         let mut timer = ElapsedTimer::new();
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             ElapsedTimer::start(&raw mut timer);
         }
         rt::object!(
@@ -180,7 +181,7 @@ impl ContextDeserializer {
         );
         rt::object!(d = Self::construct(isolate, data, can_rehash));
         let maybe_result = Self::deserialize(d, isolate, global_proxy, embedder_fields_deserializer);
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             // ATTENTION: The Memory.json benchmark greps for this exact output. Do not
             // change it without also updating Memory.json.
             let bytes = SnapshotData::raw_data(data).size() as i32;
@@ -249,16 +250,16 @@ impl ContextDeserializer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlainBuffer {
-    pub data: UniquePtrI8Array,
+    pub data: UniquePtrArray_2<[i8; 0], *mut i8>,
     pub capacity: usize,
 }
 
 impl PlainBuffer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { data: UniquePtrI8Array::new(), capacity: 0 } }
+    pub unsafe fn new() -> Self { Self { data: UniquePtrArray_2::<[i8; 0], *mut i8>::new(), capacity: 0 } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrI8Array::destroy(&raw mut (*this).data); }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray_2::<[i8; 0], *mut i8>::destroy(&raw mut (*this).data); }
 
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut i8 { (*this).data.get() }
@@ -266,9 +267,9 @@ impl PlainBuffer {
     #[inline]
     pub unsafe fn ensure_capacity(this: *mut Self, new_capacity: usize) {
         if new_capacity > (*this).capacity {
-            UniquePtrI8Array::reset_with_ptr(
+            UniquePtrArray_2::<[i8; 0], *mut i8>::reset_with_ptr(
                 &raw mut (*this).data,
-                rt::operator_new(rt::array_size::<i8>(new_capacity, 0)) as *mut i8,
+                rt::operator_new_array(rt::array_size::<i8>(new_capacity, 0)) as *mut i8,
             );
             (*this).capacity = new_capacity;
         }
@@ -419,3 +420,9 @@ impl ContextDeserializer {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/snapshot/context_deserializer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

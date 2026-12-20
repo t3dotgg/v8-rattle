@@ -7,25 +7,23 @@
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::KB;
 use crate::include::v8_maybe::NULL_MAYBE;
-use crate::lib::algorithm::sort_with_comp_ptr;
-use crate::lib::memory::UniquePtrRegExpMacroAssembler;
+use crate::lib::algorithm::sort_with_comp_2;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_i8};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::flags::{FlagsPropertyHandlerFlags, bitand_4};
-use crate::src::base::logging::{
-    check_eq, check_le_3, cmp_eq_impl_i32, cmp_le_impl_i32, fatal_no_security_impact, v8_fatal,
-};
+use crate::lib::ostream::{ostream, print_i8};
+use crate::lib::string_view::string_view;
+use crate::src::base::flags::{Flags, bitand_4};
+use crate::src::base::logging::{check_eq, check_le_3, cmp_le_impl_i32, fatal_no_security_impact, v8_fatal};
 use crate::src::base::macros::{Use, use_2};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::synchronization_point_support::synchronization_point;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::compilation_cache::CompilationCache;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
-use crate::src::common::globals::{AllocationHint, AllocationType, STACK_SPACE_REQUIRED_FOR_COMPILATION};
+use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::globals::{
+    AllocationHint, AllocationType, HeapObjectReferenceType, STACK_SPACE_REQUIRED_FOR_COMPILATION,
+};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::execution::interrupts_scope::PostponeInterruptsScope;
@@ -42,10 +40,8 @@ use crate::src::objects::casting::{CastTraitsImpl, cast, is, sbx_cast, sbx_cast_
 use crate::src::objects::code::Code;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::{
-    DEFAULT_MODE, FixedArray, TaggedArrayBase, TaggedArrayBaseTrustedFixedArray, TrustedFixedArray,
-};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase, TrustedFixedArray};
+use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::{
     CastTraitsSlicedString, HeapObject, is_internalized_string, is_internalized_string_heap_object,
@@ -70,10 +66,12 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
     FlatContent, InternalizedString, SeqOneByteString, SeqTwoByteString, SlicedString, String,
 };
-use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::TrustedObject;
+use crate::src::objects::union::MaybeObject;
 use crate::src::regexp::experimental::experimental::ExperimentalRegExp;
-use crate::src::regexp::regexp_ast::{Atom, Capture, Tree, TreeVtable};
+use crate::src::regexp::regexp_ast::{Atom, Capture, Tree};
 use crate::src::regexp::regexp_bytecode_generator::BytecodeGenerator;
 use crate::src::regexp::regexp_code_generator::CodeGenerator;
 use crate::src::regexp::regexp_compiler::{
@@ -88,7 +86,7 @@ use crate::src::regexp::regexp_flags::{
 use crate::src::regexp::regexp_interpreter::{IrregexpInterpreter, IrregexpInterpreterResult};
 use crate::src::regexp::regexp_macro_assembler::{
     NativeRegExpMacroAssembler, NativeRegExpMacroAssemblerResult, RegExpMacroAssembler, RegExpMacroAssemblerGlobalMode,
-    RegExpMacroAssemblerMode, RegExpMacroAssemblerVtable,
+    RegExpMacroAssemblerMode,
 };
 use crate::src::regexp::regexp_nodes::Node;
 use crate::src::regexp::regexp_parser::{ParseMode, Parser, ParserImpl, ReadNext, ReadNext_2};
@@ -99,11 +97,15 @@ use crate::src::regexp::x64::regexp_macro_assembler_x64::RegExpMacroAssemblerX64
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::strings::unicode;
-use crate::src::strings::string_search::{New, StringSearch};
+use crate::src::strings::string_search::StringSearch;
 use crate::src::strings::unicode::Utf16;
 use crate::src::utils::utils::print_f;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::cmp_eq_impl_i32;
+#[cfg(feature = "libv8.so")]
+use crate::src::copies::base::logging::cmp_eq_impl_i32;
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -192,8 +194,8 @@ pub enum IrregexpResult {
 impl RegExpCallOrigin {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn call_origin(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::FromRuntime as i32 || number > Self::FromJs as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -261,6 +263,19 @@ impl rt::Destroy for GlobalExecRunner {
 pub struct ResultsCache {
     pub _empty: u8,
 }
+// Sizes are used as masks.
+const _: () = assert!(
+    ResultsCache::REGEXP_RESULTS_CACHE_SIZE > 0
+        && (ResultsCache::REGEXP_RESULTS_CACHE_SIZE & (ResultsCache::REGEXP_RESULTS_CACHE_SIZE - 1)) == 0
+);
+const _: () = assert!(
+    ResultsCache::REGEXP_SPLIT_RESULTS_CACHE_SIZE > 0
+        && (ResultsCache::REGEXP_SPLIT_RESULTS_CACHE_SIZE & (ResultsCache::REGEXP_SPLIT_RESULTS_CACHE_SIZE - 1)) == 0
+);
+const _: () = assert!(
+    ResultsCache::ARRAY_ENTRIES_PER_CACHE_ENTRY > 0
+        && (ResultsCache::ARRAY_ENTRIES_PER_CACHE_ENTRY & (ResultsCache::ARRAY_ENTRIES_PER_CACHE_ENTRY - 1)) == 0
+);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -348,10 +363,10 @@ pub struct RegExpImpl {
 impl RegExp {
     /// Whether the irregexp engine generates interpreter bytecode.
     pub unsafe fn can_generate_bytecode() -> bool {
-        (*V8_FLAGS.p()).regexp_interpret_all.to_bool() || (*V8_FLAGS.p()).regexp_tier_up.to_bool()
+        V8_FLAGS.regexp_interpret_all.to_bool() || V8_FLAGS.regexp_tier_up.to_bool()
     }
 
-    pub unsafe fn verify_flags(flags: FlagsPropertyHandlerFlags) -> bool {
+    pub unsafe fn verify_flags(flags: Flags<i32, i32, i32>) -> bool {
         if is_unicode(flags) && is_unicode_sets(flags) {
             return false;
         }
@@ -365,9 +380,9 @@ impl RegExp {
         stack_limit: usize,
         input: *const CharT,
         input_length: i32,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         regexp_error_out: *mut Error,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool
     where
         ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }>: ReadNext + ReadNext_2,
@@ -381,11 +396,11 @@ impl RegExp {
 
     pub unsafe fn throw_regexp_exception_flags(
         isolate: *mut Isolate,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         original_source: DirectHandle<String>,
         error: Error,
     ) -> MaybeDirectHandle<Object> {
-        if (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() && error_is_stack_overflow(error) {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() && error_is_stack_overflow(error) {
             fatal_no_security_impact(c"Aborting on stack overflow".as_ptr(), rt::va!());
         }
         let error_text = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -397,7 +412,7 @@ impl RegExp {
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_syntax_error_with_args_string(
+                Factory::new_syntax_error_with_3_args(
                     Isolate::factory(isolate),
                     MessageTemplate::MalformedRegExp,
                     original_source,
@@ -441,7 +456,7 @@ pub unsafe fn has_few_different_characters(pattern: DirectHandle<String>) -> boo
     let mod_: i32 = 128;
     rt::local!(character_found, [bool; 128]);
     let mut different: u32 = 0;
-    rt::memset_inline(&raw mut (*character_found)[0] as *mut rt::c_void, 0i32, size_of::<[bool; 128]>());
+    rt::memset_inline(&raw mut (*character_found)[0] as *mut rt::c_void, 0i32, rt::len(character_found));
     for i in 0..length {
         let ch = String::get(pattern.arrow().arrow().arrow(), i) as i32 & (mod_ - 1);
         if !*(character_found as *mut bool).offset(ch as isize) {
@@ -468,7 +483,7 @@ pub unsafe fn is_line_terminator(c: i32) -> bool {
 /// write_escaped_regexp_source into a single function to deduplicate dispatch logic
 /// and move related code closer to each other.
 pub unsafe fn count_additional_escape_chars_u8(source: DirectHandle<String>, needs_escapes_out: *mut bool) -> u32 {
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let mut escapes: u32 = 0;
     // The maximum growth-factor is 5 (for \u2028 and \u2029). Make sure that we
     // won't overflow |escapes| given the current constraints on string length.
@@ -514,7 +529,7 @@ pub unsafe fn count_additional_escape_chars_u8(source: DirectHandle<String>, nee
 }
 
 pub unsafe fn count_additional_escape_chars_u16(source: DirectHandle<String>, needs_escapes_out: *mut bool) -> u32 {
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let mut escapes: u32 = 0;
     // The maximum growth-factor is 5 (for \u2028 and \u2029). Make sure that we
     // won't overflow |escapes| given the current constraints on string length.
@@ -587,7 +602,7 @@ pub unsafe fn write_escaped_regexp_source_u8(
     source: DirectHandle<String>,
     result: DirectHandle<SeqOneByteString>,
 ) -> DirectHandle<SeqOneByteString> {
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let src = String::get_char_vector(source.arrow().arrow().arrow(), &raw const no_gc);
     let dst = Vector::<u8>::with_data(
         SeqOneByteString::get_chars(result.arrow().arrow().arrow(), no_gc),
@@ -657,7 +672,7 @@ pub unsafe fn write_escaped_regexp_source_u16(
     source: DirectHandle<String>,
     result: DirectHandle<SeqTwoByteString>,
 ) -> DirectHandle<SeqTwoByteString> {
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let src = String::get_char_vector_u16(source.arrow().arrow().arrow(), &raw const no_gc);
     let dst = Vector::<u16>::with_data(
         SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc),
@@ -795,7 +810,7 @@ impl RegExp {
         isolate: *mut Isolate,
         re: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         backtrack_limit: u32,
     ) -> MaybeDirectHandle<Object> {
         // Caching is based only on the pattern and flags, but code also differs when
@@ -825,8 +840,8 @@ impl RegExp {
         }
         let mut has_been_compiled = false;
         let mut is_linear_executable = false;
-        if (*V8_FLAGS.p()).enable_experimental_regexp_engine.to_bool()
-            || (*V8_FLAGS.p()).enable_experimental_regexp_engine_on_excessive_backtracks.to_bool()
+        if V8_FLAGS.enable_experimental_regexp_engine.to_bool()
+            || V8_FLAGS.enable_experimental_regexp_engine_on_excessive_backtracks.to_bool()
         {
             is_linear_executable = ExperimentalRegExp::can_be_handled(
                 parse_result.tree,
@@ -839,7 +854,7 @@ impl RegExp {
         if !escape_regexp_source(isolate, original_source).to(&raw mut escaped_source) {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        if (*V8_FLAGS.p()).default_to_experimental_regexp_engine.to_bool() && is_linear_executable {
+        if V8_FLAGS.default_to_experimental_regexp_engine.to_bool() && is_linear_executable {
             ExperimentalRegExp::initialize(
                 isolate,
                 re,
@@ -874,11 +889,8 @@ impl RegExp {
             // Parse-tree is a single atom that is equal to the pattern.
             RegExpImpl::atom_compile(isolate, re, original_source, escaped_source, flags, original_source);
             has_been_compiled = true;
-        } else if ((**(parse_result.tree as *const *const TreeVtable)).is_atom)(parse_result.tree)
-            && !is_sticky(flags)
-            && parse_result.capture_count == 0
-        {
-            let atom: *mut Atom = ((**(parse_result.tree as *const *const TreeVtable)).as_atom)(parse_result.tree);
+        } else if Tree::dyn_is_atom(parse_result.tree) && !is_sticky(flags) && parse_result.capture_count == 0 {
+            let atom = Tree::dyn_as_atom(parse_result.tree);
             // The pattern source might (?) contain escape sequences, but they're
             // resolved in atom_string.
             let atom_pattern = Atom::data(atom);
@@ -893,8 +905,7 @@ impl RegExp {
             }
         }
         if !has_been_compiled {
-            let can_be_zero_length =
-                ((**(parse_result.tree as *const *const TreeVtable)).min_match)(parse_result.tree) == 0;
+            let can_be_zero_length = Tree::min_match(parse_result.tree) == 0;
             let bit_field = IrRegExpDataBits::new()
                 .with_can_be_zero_length(can_be_zero_length)
                 .with_is_linear_executable(is_linear_executable);
@@ -1074,7 +1085,7 @@ impl RegExp {
         result_offsets_vector: *mut i32,
         result_offsets_vector_length: i32,
     ) -> isize {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let data = sbx_cast::<TrustedObject, AtomRegExpData, CastTraitsAtomRegExpData>(trusted_cast::<
             TaggedObject,
             Tagged<TrustedObject>,
@@ -1127,9 +1138,9 @@ impl RegExp {
         // Named captures are sorted by name (because the set is used to ensure
         // name uniqueness). But the capture name map must to be sorted by index.
 
-        sort_with_comp_ptr::<*mut Capture, CaptureIndexLess>(
-            ZoneVector::<*mut Capture>::begin(named_captures),
-            ZoneVector::<*mut Capture>::end(named_captures),
+        sort_with_comp_2::<*mut Capture, CaptureIndexLess>(
+            ZoneVector::<*mut Capture>::begin_mut(named_captures),
+            ZoneVector::<*mut Capture>::end_mut(named_captures),
             CaptureIndexLess { _empty: 0 },
         );
         let len = (ZoneVector::<*mut Capture>::size(named_captures) as i32).wrapping_mul(2);
@@ -1139,12 +1150,13 @@ impl RegExp {
             AllocationType::Trusted,
         ));
         let mut i: i32 = 0;
-        for at_1 in
-            rt::each(ZoneVector::<*mut Capture>::begin(named_captures), ZoneVector::<*mut Capture>::end(named_captures))
-        {
+        for at_1 in rt::each(
+            ZoneVector::<*mut Capture>::begin_mut(named_captures),
+            ZoneVector::<*mut Capture>::end_mut(named_captures),
+        ) {
             let capture = *at_1 as *const Capture;
             let capture_name = ConstVector::<u16>::with_data(
-                ZoneVector::<u16>::data_const(Capture::name(capture)),
+                ZoneVector::<u16>::data(Capture::name(capture)),
                 ZoneVector::<u16>::size(Capture::name(capture)),
             );
             // CSA code in ConstructNewResultFromMatchInfo requires these strings to be
@@ -1155,14 +1167,14 @@ impl RegExp {
                     capture_name,
                 ),
             );
-            TaggedArrayBaseTrustedFixedArray::set_value(
-                array.arrow().arrow().arrow() as *mut TaggedArrayBaseTrustedFixedArray,
+            TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set_value(
+                array.arrow().arrow().arrow() as *mut TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                 i.wrapping_mul(2) as u32,
                 TaggedObject::from_tagged_impl(name.deref().base.base),
                 DEFAULT_MODE,
             );
-            TaggedArrayBaseTrustedFixedArray::set(
-                array.arrow().arrow().arrow() as *mut TaggedArrayBaseTrustedFixedArray,
+            TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set(
+                array.arrow().arrow().arrow() as *mut TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                 i.wrapping_mul(2).wrapping_add(1) as u32,
                 Smi::from_int(Capture::index(capture)),
             );
@@ -1221,7 +1233,7 @@ impl RegExp {
         isolate: *mut Isolate,
         zone: *mut Zone,
         data: *mut CompileData,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         pattern: DirectHandle<String>,
         sample_subject: DirectHandle<String>,
         re_data: DirectHandle<IrRegExpData>,
@@ -1238,10 +1250,10 @@ pub unsafe fn atom_exec_raw_impl<PChar: Copy>(
     subject: ConstVector<u8>,
     pattern: ConstVector<PChar>,
     mut index: i32,
-    flags: FlagsPropertyHandlerFlags,
+    flags: Flags<i32, i32, i32>,
     output: *mut i32,
     output_size: i32,
-    no_gc: PerThreadAssertScopeEmpty<false>,
+    no_gc: DisallowGarbageCollection,
 ) -> i32
 where
     StringSearch<PChar, u8>: New<PChar>,
@@ -1275,10 +1287,10 @@ pub unsafe fn atom_exec_raw_impl_u16<PChar: Copy>(
     subject: ConstVector<u16>,
     pattern: ConstVector<PChar>,
     mut index: i32,
-    flags: FlagsPropertyHandlerFlags,
+    flags: Flags<i32, i32, i32>,
     output: *mut i32,
     output_size: i32,
-    no_gc: PerThreadAssertScopeEmpty<false>,
+    no_gc: DisallowGarbageCollection,
 ) -> i32
 where
     StringSearch<PChar, u16>: New<PChar>,
@@ -1316,13 +1328,17 @@ where
     output_size / JSRegExp::ATOM_REGISTER_COUNT
 }
 
+pub trait New<PatternChar>: Sized {
+    unsafe fn new(isolate: *mut Isolate, pattern: ConstVector<PatternChar>) -> Self;
+}
+
 impl RegExpImpl {
     pub unsafe fn atom_compile(
         isolate: *mut Isolate,
         re: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String>,
         escaped_source: DirectHandle<String>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         match_pattern: DirectHandle<String>,
     ) {
         Factory::set_regexp_atom_data(
@@ -1344,7 +1360,7 @@ impl RegExpImpl {
         result_offsets_vector_length: i32,
     ) -> i32 {
         subject = String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young);
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let needle = AtomRegExpData::pattern(regexp_data.arrow().arrow().arrow());
         let flags =
             JSRegExp::as_regexp_flags(RegExpData::flags(regexp_data.arrow().arrow().arrow() as *const RegExpData));
@@ -1369,10 +1385,10 @@ impl RegExpImpl {
         pattern: *const FlatContent,
         subject: *const FlatContent,
         index: i32,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         result_offsets_vector: *mut i32,
         result_offsets_vector_length: i32,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> i32 {
         check_eq!(
             result_offsets_vector_length % JSRegExp::ATOM_REGISTER_COUNT,
@@ -1472,7 +1488,7 @@ impl RegExpImpl {
         if !needs_initial_compilation && !needs_tier_up_compilation {
             return true;
         }
-        if (*V8_FLAGS.p()).regexp_assemble_from_bytecode.to_bool() && needs_tier_up_compilation {
+        if V8_FLAGS.regexp_assemble_from_bytecode.to_bool() && needs_tier_up_compilation {
             if Self::compile_irregexp_from_bytecode(isolate, re_data, sample_subject, is_one_byte) {
                 return true;
             }
@@ -1550,8 +1566,7 @@ impl RegExpImpl {
         let _cmp =
             cmp_eq_impl_i32(compile_data.capture_count, IrRegExpData::capture_count(re_data.arrow().arrow().arrow()));
         rt::check!(_cmp, v8_fatal, c"compile_data.capture_count == re_data->capture_count()");
-        let can_be_zero_length =
-            ((**(compile_data.tree as *const *const TreeVtable)).min_match)(compile_data.tree) == 0;
+        let can_be_zero_length = Tree::min_match(compile_data.tree) == 0;
         IrRegExpData::set_can_be_zero_length(re_data.arrow().arrow().arrow(), can_be_zero_length);
         compile_data.compilation_target = compilation_target;
         let compilation_succeeded =
@@ -1613,14 +1628,14 @@ pub unsafe fn create_native_macro_assembler(
     zone: *mut Zone,
     is_one_byte: bool,
     output_register_count: i32,
-) -> UniquePtrRegExpMacroAssembler {
-    let mut macro_assembler = UniquePtrRegExpMacroAssembler::new();
+) -> unique_ptr<RegExpMacroAssembler, default_delete<RegExpMacroAssembler>> {
+    let mut macro_assembler = unique_ptr::<RegExpMacroAssembler, default_delete<RegExpMacroAssembler>>::new();
     let _macro_assembler = rt::guard(&raw mut macro_assembler);
     let mode: RegExpMacroAssemblerMode =
         if is_one_byte { RegExpMacroAssembler::LATIN1 } else { RegExpMacroAssembler::UC16 };
     let p = rt::operator_new(size_of::<RegExpMacroAssemblerX64>()) as *mut RegExpMacroAssemblerX64;
     RegExpMacroAssemblerX64::construct(p, isolate, zone, mode, output_register_count);
-    UniquePtrRegExpMacroAssembler::reset_regexp_macro_assembler(
+    unique_ptr::<RegExpMacroAssembler, default_delete<RegExpMacroAssembler>>::reset_ptr::<(), (), ()>(
         &raw mut macro_assembler,
         p as *mut RegExpMacroAssembler,
     );
@@ -1633,13 +1648,13 @@ pub unsafe fn set_backtrack_and_experimental_fallback(
     re_data: DirectHandle<IrRegExpData>,
 ) {
     let mut backtrack_limit = IrRegExpData::backtrack_limit(re_data.arrow().arrow().arrow()) as u32;
-    if (*V8_FLAGS.p()).enable_experimental_regexp_engine_on_excessive_backtracks.to_bool()
+    if V8_FLAGS.enable_experimental_regexp_engine_on_excessive_backtracks.to_bool()
         && IrRegExpData::is_linear_executable(re_data.arrow().arrow().arrow())
     {
         if backtrack_limit == JSRegExp::NO_BACKTRACK_LIMIT {
-            backtrack_limit = (*V8_FLAGS.p()).regexp_backtracks_before_fallback.to_u32();
+            backtrack_limit = V8_FLAGS.regexp_backtracks_before_fallback.to_u32();
         } else {
-            backtrack_limit = backtrack_limit.min((*V8_FLAGS.p()).regexp_backtracks_before_fallback.value());
+            backtrack_limit = backtrack_limit.min(V8_FLAGS.regexp_backtracks_before_fallback.value());
         }
         IrRegExpData::set_backtrack_limit(re_data.arrow().arrow().arrow(), backtrack_limit as i32);
         RegExpMacroAssembler::set_backtrack_limit(macro_assembler, backtrack_limit);
@@ -1679,10 +1694,7 @@ impl RegExpImpl {
         let flags = JSRegExp::as_regexp_flags(RegExpData::flags(re_data.arrow().arrow().arrow() as *const RegExpData));
         let output_register_count =
             JSRegExp::registers_for_capture_count(IrRegExpData::capture_count(re_data.arrow().arrow().arrow()));
-        rt::scoped!(
-            UniquePtrRegExpMacroAssembler,
-            macro_assembler = create_native_macro_assembler(isolate, zone, is_one_byte, output_register_count)
-        );
+        rt::scoped!(unique_ptr<RegExpMacroAssembler, default_delete<RegExpMacroAssembler>>, macro_assembler = create_native_macro_assembler(isolate, zone, is_one_byte, output_register_count));
         if is_global(flags) {
             let mut mode = RegExpMacroAssemblerGlobalMode::GLOBAL;
             if !IrRegExpData::can_be_zero_length(re_data.arrow().arrow().arrow()) {
@@ -1690,8 +1702,7 @@ impl RegExpImpl {
             } else if is_either_unicode(flags) {
                 mode = RegExpMacroAssemblerGlobalMode::GLOBAL_UNICODE;
             }
-            let object = macro_assembler.arrow();
-            RegExpMacroAssembler::set_global_mode(object, mode);
+            RegExpMacroAssembler::set_global_mode(macro_assembler.arrow(), mode);
         }
         set_backtrack_and_experimental_fallback(macro_assembler.get(), re_data);
         rt::object!(code_gen = CodeGenerator::construct(isolate, macro_assembler.get(), bytecode));
@@ -1718,7 +1729,7 @@ impl RegExpImpl {
         re: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String>,
         escaped_source: DirectHandle<String>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         capture_count: i32,
         backtrack_limit: u32,
         bit_field: u32,
@@ -1779,11 +1790,7 @@ impl RegExpImpl {
         if !IrRegExpData::should_produce_bytecode(regexp_data.arrow().arrow().arrow()) {
             loop {
                 Self::ensure_compiled_irregexp(isolate, regexp_data, subject, is_one_byte);
-                synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"IrregexpExecRaw_JIT".as_ptr(),
-                    __size: 19,
-                    _of: std::marker::PhantomData
-                });
+                synchronization_point!(string_view::of(c"IrregexpExecRaw_JIT"));
                 // The stack is used to allocate registers for the compiled regexp code.
                 // This means that in case of failure, the output registers array is left
                 // untouched and contains the capture results from the previous successful
@@ -1836,7 +1843,7 @@ impl RegExpImpl {
                 if result == IrregexpInterpreterResult::RETRY as i32 {
                     // The string has changed representation, and we must restart the
                     // match. We need to reset the tier up to start over with compilation.
-                    if (*V8_FLAGS.p()).regexp_tier_up.to_bool() {
+                    if V8_FLAGS.regexp_tier_up.to_bool() {
                         IrRegExpData::reset_last_tier_up_tick(regexp_data.arrow().arrow().arrow());
                     }
                     is_one_byte = String::is_one_byte_representation_underneath(subject.deref());
@@ -1862,7 +1869,7 @@ impl RegExpImpl {
         let original_register_count =
             JSRegExp::registers_for_capture_count(IrRegExpData::capture_count(regexp_data.arrow().arrow().arrow()));
         // Maybe force early tier up:
-        if (*V8_FLAGS.p()).regexp_tier_up.to_bool() {
+        if V8_FLAGS.regexp_tier_up.to_bool() {
             if String::length(subject.arrow().arrow().arrow()) >= JSRegExp::TIER_UP_FOR_SUBJECT_LENGTH_VALUE as u32 {
                 // For very long subject strings, the regexp interpreter is currently much
                 // slower than the jitted code execution. If the tier-up strategy is
@@ -1885,7 +1892,7 @@ impl RegExpImpl {
         // the builtin's check while they were still empty.  Check it here instead,
         // so that the exec which compiles rejects like every later one.
         if !had_code && IrRegExpData::has_code(regexp_data.arrow().arrow().arrow(), is_one_byte) {
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             let mut content = rt::room!(FlatContent);
             String::get_flat_content(&raw mut content, subject.arrow().arrow().arrow(), &raw const no_gc);
             if FlatContent::is_one_byte(&raw const content)
@@ -1938,7 +1945,7 @@ impl RegExpImpl {
         isolate: *mut Isolate,
         zone: *mut Zone,
         data: *mut CompileData,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         mut sample_subject: DirectHandle<String>,
         re_data: DirectHandle<IrRegExpData>,
         is_one_byte: bool,
@@ -1981,11 +1988,11 @@ impl RegExpImpl {
         if !matches!((*data).error, Error::None) {
             return false;
         }
-        rt::scoped!(UniquePtrRegExpMacroAssembler, macro_assembler = UniquePtrRegExpMacroAssembler::new());
+        rt::scoped!(unique_ptr<RegExpMacroAssembler, default_delete<RegExpMacroAssembler>>, macro_assembler = unique_ptr::<RegExpMacroAssembler, default_delete<RegExpMacroAssembler>>::new());
         if matches!((*data).compilation_target, CompilationTarget::Native) {
             // Native regexp implementation.
             let output_register_count = JSRegExp::registers_for_capture_count((*data).capture_count);
-            UniquePtrRegExpMacroAssembler::assign_move::<(), ()>(
+            unique_ptr::<RegExpMacroAssembler, default_delete<RegExpMacroAssembler>>::assign_move::<(), (), ()>(
                 &raw mut macro_assembler,
                 &mut rt::scoped(create_native_macro_assembler(isolate, zone, is_one_byte, output_register_count)).0,
             );
@@ -1998,7 +2005,7 @@ impl RegExpImpl {
                 zone,
                 if is_one_byte { RegExpMacroAssembler::LATIN1 } else { RegExpMacroAssembler::UC16 },
             );
-            UniquePtrRegExpMacroAssembler::reset_regexp_macro_assembler(
+            unique_ptr::<RegExpMacroAssembler, default_delete<RegExpMacroAssembler>>::reset_ptr::<(), (), ()>(
                 &raw mut macro_assembler,
                 p as *mut RegExpMacroAssembler,
             );
@@ -2006,30 +2013,20 @@ impl RegExpImpl {
         set_backtrack_and_experimental_fallback(macro_assembler.get(), re_data);
         // Inserted here, instead of in Assembler, because it depends on information
         // in the AST that isn't replicated in the Node structure.
-        let is_end_anchored: bool = ((**((*data).tree as *const *const TreeVtable)).is_certainly_anchored_at_end)(
-            (*data).tree,
-            Node::RECURSION_BUDGET,
-        );
-        let is_start_anchored: bool = ((**((*data).tree as *const *const TreeVtable)).is_certainly_anchored_at_start)(
-            (*data).tree,
-            Node::RECURSION_BUDGET,
-        );
-        let max_length: i32 = ((**((*data).tree as *const *const TreeVtable)).max_match)((*data).tree);
+        let is_end_anchored = Tree::dyn_is_certainly_anchored_at_end((*data).tree, Node::RECURSION_BUDGET);
+        let is_start_anchored = Tree::dyn_is_certainly_anchored_at_start((*data).tree, Node::RECURSION_BUDGET);
+        let max_length = Tree::max_match((*data).tree);
         if is_end_anchored && !is_start_anchored && !is_sticky(flags) && max_length < MAX_BACKSEARCH_LIMIT {
-            let object = macro_assembler.arrow();
-            ((**(object as *const *const RegExpMacroAssemblerVtable)).set_current_position_from_end)(
-                object, max_length,
-            );
+            RegExpMacroAssembler::set_current_position_from_end(macro_assembler.arrow(), max_length);
         }
         if is_global(flags) {
             let mut mode = RegExpMacroAssemblerGlobalMode::GLOBAL;
-            if ((**((*data).tree as *const *const TreeVtable)).min_match)((*data).tree) > 0 {
+            if Tree::min_match((*data).tree) > 0 {
                 mode = RegExpMacroAssemblerGlobalMode::GLOBAL_NO_ZERO_LENGTH_CHECK;
             } else if is_either_unicode(flags) {
                 mode = RegExpMacroAssemblerGlobalMode::GLOBAL_UNICODE;
             }
-            let object = macro_assembler.arrow();
-            RegExpMacroAssembler::set_global_mode(object, mode);
+            RegExpMacroAssembler::set_global_mode(macro_assembler.arrow(), mode);
         }
         let result = Compiler::assemble(
             compiler,
@@ -2286,7 +2283,7 @@ pub unsafe fn ensure_regexp_split_cache(isolate: *mut Isolate) -> DirectHandle<F
         ResultsCache::REGEXP_SPLIT_RESULTS_CACHE_SIZE as u32,
         AllocationType::Old,
     );
-    Heap::set_regexp_split_cache_2(Isolate::heap(isolate), cache.deref());
+    Heap::set_regexp_split_cache_2(Isolate::heap_mut(isolate), cache.deref());
     cache
 }
 
@@ -2300,7 +2297,7 @@ impl ResultsCache {
         last_match_cache: *mut Tagged<FixedArray>,
         type_: ResultsCacheType,
     ) -> TaggedObject {
-        if !(*V8_FLAGS.p()).regexp_results_cache.to_bool() {
+        if !V8_FLAGS.regexp_results_cache.to_bool() {
             return TaggedObject::from_tagged_impl(Smi::zero().base);
         }
         if !is_internalized_string_heap_object(key_string.base) {
@@ -2379,7 +2376,7 @@ impl ResultsCache {
         last_match_cache: DirectHandle<FixedArray>,
         type_: ResultsCacheType,
     ) {
-        if !(*V8_FLAGS.p()).regexp_results_cache.to_bool() {
+        if !V8_FLAGS.regexp_results_cache.to_bool() {
             return;
         }
         let factory = Isolate::factory(isolate);
@@ -2515,7 +2512,7 @@ impl ResultsCache {
         }
         // If the array is a reasonably short list of substrings, convert it into a
         // list of internalized strings.
-        let value_array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let value_array_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             value_array.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         if matches!(type_, ResultsCacheType::STRING_SPLIT_SUBSTRINGS) && value_array_len < 100 {
@@ -2602,9 +2599,8 @@ impl ResultsCache {
 
     pub unsafe fn clear(cache: Tagged<FixedArray>) {
         let mut i: i32 = 0;
-        let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            cache.arrow() as *const FixedArrayBase
-        )) as i32;
+        let length =
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(cache.arrow() as *const FixedArrayBase)) as i32;
         while i < length {
             <TaggedArrayBase<FixedArray, Object>>::set(
                 cache.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -2627,7 +2623,7 @@ impl ResultsCacheMatchGlobalAtom {
         if !is_sliced_string_heap_object(subject.base) {
             return;
         }
-        let cache = Heap::regexp_match_global_atom_cache(Isolate::heap(isolate));
+        let cache = Heap::regexp_match_global_atom_cache(Isolate::heap_mut(isolate));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             cache.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::SUBJECT_INDEX as u32,
@@ -2659,7 +2655,7 @@ impl ResultsCacheMatchGlobalAtom {
         number_of_matches_out: *mut u32,
         last_match_index_out: *mut i32,
     ) -> bool {
-        let cache = Heap::regexp_match_global_atom_cache(Isolate::heap(isolate));
+        let cache = Heap::regexp_match_global_atom_cache(Isolate::heap_mut(isolate));
         if !is_sliced_string_heap_object(subject.base) {
             return false;
         }
@@ -2697,7 +2693,7 @@ impl ResultsCacheMatchGlobalAtom {
         {
             // Note while we insert only sliced strings, they may be converted into
             // other kinds, e.g. during GC or internalization.
-            Self::clear(Isolate::heap(isolate));
+            Self::clear(Isolate::heap_mut(isolate));
             return false;
         }
         let cached_subject = cast::<TaggedObject, Tagged<SlicedString>, SlicedString, Object>(cached_subject_object);
@@ -2733,7 +2729,9 @@ impl ResultsCacheMatchGlobalAtom {
                 Heap::regexp_match_global_atom_cache(heap).arrow() as *const TaggedArrayBase<FixedArray, Object>,
             )
             .base,
-            TaggedMaybeObject::from_tagged_smi(Smi::zero()),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Smi::zero(),
+            ),
             Self::SIZE as usize,
         );
     }
@@ -2741,7 +2739,7 @@ impl ResultsCacheMatchGlobalAtom {
 
 // clang-format on
 
-pub unsafe fn print_flags(os: *mut basic_ostream, flags: FlagsPropertyHandlerFlags) -> *mut basic_ostream {
+pub unsafe fn print_flags(os: *mut ostream, flags: Flags<i32, i32, i32>) -> *mut ostream {
     if bitand_4::<Flag, i32>(flags, flag::HAS_INDICES).to_i32() != 0 {
         print_i8(os, b'd' as i8);
     }

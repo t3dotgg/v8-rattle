@@ -4,6 +4,7 @@
 //
 // From src/baseline/x64/baseline-compiler-x64-inl.h
 
+use crate::builtin_definitions::builtin;
 use crate::src::baseline::baseline_assembler::BaselineAssembler;
 use crate::src::baseline::baseline_compiler::BaselineCompiler;
 use crate::src::baseline::x64::baseline_assembler_x64::{PushHelper, ScratchRegisterScope};
@@ -24,7 +25,7 @@ use crate::src::handles::handles::{Handle, handle_local_isolate};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
-use crate::src::objects::tagged::{ReadOnly, TaggedUndefinedReadOnly};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedReadOnly};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 /// A builtin call/jump mode that is used then short builtin calls feature is
@@ -45,7 +46,7 @@ impl BaselineCompiler {
             0,
             0,
             { BaselineOutOfLinePrologueDescriptor::NO_CONTEXT },
-            97,
+            { builtin::BaselineOutOfLinePrologue },
         >(
             this,
             CONTEXT_REGISTER,
@@ -67,7 +68,7 @@ impl BaselineCompiler {
                 BaselineAssembler::masm(&raw mut (*this).basm),
                 INTERPRETER_ACCUMULATOR_REGISTER,
                 Handle::<Object>::from_handle::<ReadOnly<Undefined>>(handle_local_isolate::<
-                    TaggedUndefinedReadOnly,
+                    TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
                     ReadOnly<Undefined>,
                 >(
                     ReadOnlyRoots::from_local_isolate((*this).local_isolate).undefined_value(),
@@ -127,7 +128,7 @@ impl BaselineCompiler {
             Assembler::decl::<Register>(BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler, scratch);
             Assembler::j(
                 BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler,
-                Condition::greater,
+                Condition::Greater,
                 &raw mut loop_,
                 LabelDistance::Far,
             );

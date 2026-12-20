@@ -4,25 +4,25 @@
 //
 // From test/unittests/maglev/maglev-test.cc, test/unittests/maglev/maglev-test.h
 
-use crate::lib::memory::UniquePtrPersistentHandles;
-use crate::lib::optional::{OptionalMoveBasePersistentHandlesScope, optional_2};
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::optional::OptionalPersistentHandlesScope;
 use crate::src::compiler::js_heap_broker::{CurrentHeapBrokerScope, JSHeapBroker, JSHeapBrokerScopeForTesting};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::handles::persistent_handles::PersistentHandlesScope;
+use crate::src::handles::persistent_handles::{PersistentHandles, PersistentHandlesScope};
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::contexts::NativeContext;
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevTest {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
     pub broker: JSHeapBroker,
     pub broker_scope: JSHeapBrokerScopeForTesting,
-    pub persistent_scope: optional_2<PersistentHandlesScope, OptionalMoveBasePersistentHandlesScope>,
+    pub persistent_scope: OptionalPersistentHandlesScope,
     pub current_broker: CurrentHeapBrokerScope,
 }
 
@@ -60,68 +60,47 @@ pub static MAGLEV_TEST_VTABLE: rt::Const<(rt::VTable<MaglevTestVtable>,)> = rt::
 
 impl MaglevTest {
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
-        *(this as *mut *const rt::Table) = &raw const MAGLEV_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_TEST_VTABLE);
         JSHeapBroker::construct_with_tracing_enabled(
             &raw mut (*this).broker,
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
-            (*V8_FLAGS.p()).trace_heap_broker.to_bool(),
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            V8_FLAGS.trace_heap_broker.to_bool(),
             CodeKind::MAGLEV,
         );
         (*this).broker_scope = JSHeapBrokerScopeForTesting::with_isolate(
             &raw mut (*this).broker,
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        (*this).persistent_scope = optional_2::<PersistentHandlesScope, OptionalMoveBasePersistentHandlesScope>::new();
+        (*this).persistent_scope = OptionalPersistentHandlesScope::new();
         _ = CurrentHeapBrokerScope::new(&raw mut (*this).broker);
-        if !PersistentHandlesScope::is_active(WithInternalIsolateMixinTestWithContext::isolate(
-            this as *const WithInternalIsolateMixinTestWithContext,
-        )) {
-            optional_2::<PersistentHandlesScope, OptionalMoveBasePersistentHandlesScope>::emplace_3::<Isolate>(
+        if !PersistentHandlesScope::is_active(TestWithNativeContext::isolate(this as *const TestWithNativeContext)) {
+            OptionalPersistentHandlesScope::emplace_3::<Isolate>(
                 &raw mut (*this).persistent_scope,
-                &mut WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
+                &mut TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             );
         }
         JSHeapBroker::set_target_native_context_ref(
             Self::broker(this),
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
-            )),
+            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(TestWithNativeContext::isolate(
+                this as *const TestWithNativeContext,
+            ))),
         );
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const MAGLEV_TEST_VTABLE.0.0.slots as *const rt::Table;
-        if optional_2::<PersistentHandlesScope, OptionalMoveBasePersistentHandlesScope>::to_bool(
-            &raw const (*this).persistent_scope,
-        ) {
-            &mut rt::scoped(PersistentHandlesScope::detach(optional_2::<
-                PersistentHandlesScope,
-                OptionalMoveBasePersistentHandlesScope,
-            >::arrow_mut_2(
-                &raw mut (*this).persistent_scope
+        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_TEST_VTABLE);
+        if OptionalPersistentHandlesScope::to_bool(&raw const (*this).persistent_scope) {
+            &mut rt::scoped(PersistentHandlesScope::detach(OptionalPersistentHandlesScope::arrow_mut_2(
+                &raw mut (*this).persistent_scope,
             )))
-            .0 as *mut UniquePtrPersistentHandles;
+            .0 as *mut unique_ptr<PersistentHandles, default_delete<PersistentHandles>>;
         }
-        optional_2::<PersistentHandlesScope, OptionalMoveBasePersistentHandlesScope>::destroy(
-            &raw mut (*this).persistent_scope,
-        );
+        OptionalPersistentHandlesScope::destroy(&raw mut (*this).persistent_scope);
         JSHeapBrokerScopeForTesting::destroy(&raw mut (*this).broker_scope);
         JSHeapBroker::destroy(&raw mut (*this).broker);
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }

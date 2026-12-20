@@ -32,11 +32,14 @@
 //
 // From third_party/abseil-cpp/absl/functional/any_invocable.h
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::include::v8_maybe;
 use crate::lib::absl::functional::internal::any_invocable::{
-    Construct, ConstructMove, ConversionConstruct, Destroy, Impl_2, New,
+    ConstructMove, ConversionConstruct, CoreImpl, Impl_2, TypeErasedState,
 };
+use crate::lib::absl::types::span::Span;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::heap::memory_pool;
 
 /// absl::AnyInvocable
 ///
@@ -154,16 +157,18 @@ pub struct AnyInvocable<T> {
     pub base: T,
 }
 
+pub type AnyInvocable_2 = AnyInvocable<Impl_2<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>>;
+
 impl<T: Copy> AnyInvocable<Impl_2<T>> {
     /// Constructs the `AnyInvocable` from an existing `AnyInvocable` by a move.
     /// Note that `f` is not guaranteed to be empty after move-construction,
     /// although it may be.
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self)
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        T: ConstructMove,
+        CoreImpl<T>: ConstructMove,
     {
-        Impl_2::<T>::construct_move(this as *mut Impl_2<T>, p1 as *mut Impl_2<T>);
+        Impl_2::<T>::construct_move(this as *mut Impl_2<T>, other as *mut Impl_2<T>);
     }
 }
 
@@ -209,16 +214,30 @@ where
     unsafe fn destroy(this: *mut AnyInvocable<T>) { AnyInvocable::<T>::destroy(this) }
 }
 
-impl<T: Copy> ConstructCopy<*mut AnyInvocable<Impl_2<T>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+impl<T: Copy> memory_pool::ConstructMove<*mut AnyInvocable<Impl_2<T>>, 0, (), (), (), (), (), (), (), (), (), ()>
     for AnyInvocable<Impl_2<T>>
 where
-    T: ConstructMove,
+    CoreImpl<T>: ConstructMove,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { AnyInvocable::<Impl_2<T>>::construct_move(this, p1) }
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        AnyInvocable::<Impl_2<T>>::construct_move(this, other)
+    }
 }
 
-impl<T: Copy> modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for AnyInvocable<T>
+pub trait New<F>: Sized {
+    unsafe fn new(p1: ConversionConstruct, f: *mut F) -> Self;
+}
+
+pub trait Construct<F>: Sized {
+    unsafe fn construct(this: *mut Self, p1: ConversionConstruct, f: *mut F);
+}
+
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
+impl<T: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for AnyInvocable<T>
 where
     T: Destroy,
 {

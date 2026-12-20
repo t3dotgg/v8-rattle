@@ -5,7 +5,6 @@
 // From test/unittests/execution/unwinder-code-pages-unittest.cc
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::minimize_command::Call;
 use crate::include::v8_isolate;
 use crate::include::v8_context::{Context, ExtensionConfiguration};
 use crate::include::v8_function::Function;
@@ -14,9 +13,8 @@ use crate::include::v8_object::Object;
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_unwinder::{JSEntryStubs, MemoryRange, RegisterState, Unwinder};
 use crate::include::v8_value::Value;
-use crate::lib::algorithm::find_if_ptr;
 use crate::lib::memory::{
-    UniquePtrU8ArrayU8, UniquePtrUnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest,
+    UniquePtrArray_2, UniquePtrUnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest,
     UniquePtrUnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest,
     UniquePtrUnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest,
     UniquePtrUnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest,
@@ -31,15 +29,14 @@ use crate::lib::memory::{
     UniquePtrUnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest,
     UniquePtrUnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{check, check_gt, check_le, check_null, cmp_eq_impl_ptr_3, v8_fatal};
+use crate::src::base::logging::{check, check_gt, check_le, check_null, cmp_eq_impl_ptr_2, cmp_lt_impl_lhs, v8_fatal};
 use crate::src::base::macros::arraysize;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::globals::AllocationSpace;
-use crate::src::copies::base::logging::cmp_lt_impl_usize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::handles::handles::{DirectHandle, HandleScope};
@@ -54,15 +51,14 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::test_::unittests::api::api_test_utils::{LocalContext, compile_run_str, v8_str};
+use crate::test_::unittests::copies::lib::algorithm::find_if_memory_range;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_isolate_scope_mixin;
-use crate::test_::unittests::test_utils::{
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -90,7 +86,7 @@ pub static FAKE_STACK_BASE: rt::Global<*const rt::c_void> = rt::Global::new(std:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest {
@@ -118,72 +114,21 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Unwind_BadState_Fail_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    131,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                131,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                131,
-            ),
-            UniquePtrUnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest>::new_unwinder_code_pages_test_unwind_bad_state_fail_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unwind_BadState_Fail_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 131)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 131), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 131), UniquePtrUnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest>, UniquePtrUnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest>::new_unwinder_code_pages_test_unwind_bad_state_fail_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestUnwindBadStateFailCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_UNWIND_BAD_STATE_FAIL_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_UNWIND_BAD_STATE_FAIL_CODE_PAGES_API_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -221,7 +166,7 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_BAD_STATE_FAIL_CODE_PAGES_API_TEST_VT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest {
@@ -256,7 +201,7 @@ impl UnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest {
         // Put the current PC inside of a valid builtin.
         let builtin = Builtins::code_handle(Isolate::builtins(i_isolate), builtin::StringEqual).deref();
         let offset: usize = 40;
-        let _cmp = cmp_lt_impl_usize(offset, Code::instruction_size(builtin.arrow()));
+        let _cmp = cmp_lt_impl_lhs::<usize>(offset, Code::instruction_size(builtin.arrow()));
         rt::check!(_cmp, v8_fatal, c"offset < builtin->instruction_size()");
         (*register_state).pc = Code::instruction_start(builtin.arrow()).wrapping_add(offset) as *mut rt::c_void;
         let unwound = Unwinder::try_unwind_v8_frames(
@@ -291,73 +236,22 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_BUILTIN_PC_IN_MIDDLE_SUCCESS_CODE_PAG
 
 pub unsafe fn start_unwinder_code_pages_test_unwind_builtin_pc_in_middle_success_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_UNWIND_BUILTIN_PC_IN_MIDDLE_SUCCESS_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Unwind_BuiltinPCInMiddle_Success_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    147,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                147,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                147,
-            ),
-            UniquePtrUnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest>::new_unwinder_code_pages_test_unwind_builtin_pc_in_middle_success_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unwind_BuiltinPCInMiddle_Success_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 147), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 147), UniquePtrUnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest>, UniquePtrUnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest>::new_unwinder_code_pages_test_unwind_builtin_pc_in_middle_success_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestUnwindBuiltinPCInMiddleSuccessCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_UNWIND_BUILTIN_PC_IN_MIDDLE_SUCCESS_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_UNWIND_BUILTIN_PC_IN_MIDDLE_SUCCESS_CODE_PAGES_API_TEST_VTABLE);
         // Unwind a middle JS frame (i.e not the js_entry one).
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -400,7 +294,7 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_BUILTIN_PC_IN_MIDDLE_SUCCESS_CODE_PAG
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest {
@@ -475,63 +369,16 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_BUILTIN_PC_AT_START_SUCCESS_CODE_PAGE
 
 pub unsafe fn start_unwinder_code_pages_test_unwind_builtin_pc_at_start_success_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_UNWIND_BUILTIN_PC_AT_START_SUCCESS_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Unwind_BuiltinPCAtStart_Success_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    193,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                193,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                193,
-            ),
-            UniquePtrUnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest>::new_unwinder_code_pages_test_unwind_builtin_pc_at_start_success_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unwind_BuiltinPCAtStart_Success_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 193), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 193), UniquePtrUnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest>, UniquePtrUnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest>::new_unwinder_code_pages_test_unwind_builtin_pc_at_start_success_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_UNWIND_BUILTIN_PC_AT_START_SUCCESS_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_UNWIND_BUILTIN_PC_AT_START_SUCCESS_CODE_PAGES_API_TEST_VTABLE);
         // The unwinder should be able to unwind even if we haven't properly set up the
         // current frame, as long as there is another JS frame underneath us (i.e. as
         // long as the PC isn't in js_entry). This test puts the PC at the start
@@ -541,11 +388,7 @@ impl UnwinderCodePagesTestUnwindBuiltinPCAtStartSuccessCodePagesAPITest {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -584,32 +427,12 @@ pub static FOO_SOURCE: rt::Global<*const i8> = rt::Global::new(c"\n  function fo
 
 pub unsafe fn pages_contains_address(length: usize, pages: *mut MemoryRange, search_address: usize) -> bool {
     let addr = search_address as *mut u8;
-    let it = find_if_ptr::<MemoryRange, PagesContainsAddressClosure>(
-        pages,
-        pages.add(length),
-        PagesContainsAddressClosure { addr },
-    );
-    it != pages.add(length)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PagesContainsAddressClosure {
-    pub addr: *mut u8,
-}
-
-impl PagesContainsAddressClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, r: MemoryRange) -> bool {
+    let it = find_if_memory_range(pages, pages.add(length), move |r: MemoryRange| -> bool {
         let page_start = r.start as *const u8;
         let page_end = page_start.add(r.length_in_bytes);
-        (*this).addr as *const u8 >= page_start && ((*this).addr as *const u8) < page_end
-    }
-}
-
-impl Call<MemoryRange, bool, 0, (), 0> for PagesContainsAddressClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, r: MemoryRange) -> bool { PagesContainsAddressClosure::call(this, r) }
+        addr as *const u8 >= page_start && (addr as *const u8) < page_end
+    });
+    it != pages.add(length)
 }
 
 /// Check that we can unwind when the pc is within an optimized code object on
@@ -617,7 +440,7 @@ impl Call<MemoryRange, bool, 0, (), 0> for PagesContainsAddressClosure {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest {
@@ -668,7 +491,7 @@ impl UnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest {
         // instruction (which is not at the start of generated code, because the lazy
         // deopt check happens before frame setup).
         let offset = Code::instruction_size(code.arrow()).wrapping_sub(20) as usize;
-        let _cmp = cmp_lt_impl_usize(offset, Code::instruction_size(code.arrow()));
+        let _cmp = cmp_lt_impl_lhs::<usize>(offset, Code::instruction_size(code.arrow()));
         rt::check!(_cmp, v8_fatal, c"offset < code->instruction_size()");
         let pc = Code::instruction_start(code.arrow()).wrapping_add(offset);
         (*register_state).pc = pc as *mut rt::c_void;
@@ -713,76 +536,23 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_CODE_OBJECT_PC_IN_MIDDLE_SUCCESS_CODE
 
 pub unsafe fn start_unwinder_code_pages_test_unwind_code_object_pc_in_middle_success_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_UNWIND_CODE_OBJECT_PC_IN_MIDDLE_SUCCESS_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    271,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                271,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                271,
-            ),
-            UniquePtrUnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest>::new_unwinder_code_pages_test_unwind_code_object_pc_in_middle_success_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 271), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 271), UniquePtrUnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest>, UniquePtrUnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest>::new_unwinder_code_pages_test_unwind_code_object_pc_in_middle_success_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestUnwindCodeObjectPCInMiddleSuccessCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_UNWIND_CODE_OBJECT_PC_IN_MIDDLE_SUCCESS_CODE_PAGES_API_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_UNWIND_CODE_OBJECT_PC_IN_MIDDLE_SUCCESS_CODE_PAGES_API_TEST_VTABLE);
         // Check that we can unwind when the pc is within an optimized code object on
         // the V8 heap.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -822,7 +592,7 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_CODE_OBJECT_PC_IN_MIDDLE_SUCCESS_CODE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest {
@@ -887,7 +657,7 @@ impl UnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest {
             (*register_state).sp,
             c"reinterpret_cast<void*>(&stack[5]) == register_state.sp"
         );
-        let _cmp = cmp_eq_impl_ptr_3::<usize, rt::c_void>(jsentry_pc_value, (*register_state).pc);
+        let _cmp = cmp_eq_impl_ptr_2::<usize, rt::c_void>(jsentry_pc_value, (*register_state).pc);
         rt::check!(_cmp, v8_fatal, c"jsentry_pc_value == register_state.pc");
         // Change the PC to a few instructions later, after the frame is set up.
         jsentry_pc_value = (&raw mut code as *mut usize).add(16);
@@ -913,7 +683,7 @@ impl UnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest {
             (*register_state).sp,
             c"reinterpret_cast<void*>(&stack[5]) == register_state.sp"
         );
-        let _cmp = cmp_eq_impl_ptr_3::<usize, rt::c_void>(jsentry_pc_value, (*register_state).pc);
+        let _cmp = cmp_eq_impl_ptr_2::<usize, rt::c_void>(jsentry_pc_value, (*register_state).pc);
         rt::check!(_cmp, v8_fatal, c"jsentry_pc_value == register_state.pc");
     }
 }
@@ -924,74 +694,23 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_JS_ENTRY_BEFORE_FRAME_FAIL_CODE_PAGES
 
 pub unsafe fn start_unwinder_code_pages_test_unwind_js_entry_before_frame_fail_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_UNWIND_JS_ENTRY_BEFORE_FRAME_FAIL_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    333,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                333,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                333,
-            ),
-            UniquePtrUnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest>::new_unwinder_code_pages_test_unwind_js_entry_before_frame_fail_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 333)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 333), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 333), UniquePtrUnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest>, UniquePtrUnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest>::new_unwinder_code_pages_test_unwind_js_entry_before_frame_fail_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestUnwindJSEntryBeforeFrameFailCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_UNWIND_JS_ENTRY_BEFORE_FRAME_FAIL_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_UNWIND_JS_ENTRY_BEFORE_FRAME_FAIL_CODE_PAGES_API_TEST_VTABLE);
         // If the PC is within js_entry but we haven't set up the frame yet, then we
         // cannot unwind.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -1032,7 +751,7 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_JS_ENTRY_BEFORE_FRAME_FAIL_CODE_PAGES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest {
@@ -1108,63 +827,16 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_TWO_JS_FRAMES_SUCCESS_CODE_PAGES_API_
 
 pub unsafe fn start_unwinder_code_pages_test_unwind_two_js_frames_success_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_UNWIND_TWO_JS_FRAMES_SUCCESS_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Unwind_TwoJSFrames_Success_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    396,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                396,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                396,
-            ),
-            UniquePtrUnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest>::new_unwinder_code_pages_test_unwind_two_js_frames_success_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unwind_TwoJSFrames_Success_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 396)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 396), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 396), UniquePtrUnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest>, UniquePtrUnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest>::new_unwinder_code_pages_test_unwind_two_js_frames_success_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_UNWIND_TWO_JS_FRAMES_SUCCESS_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_UNWIND_TWO_JS_FRAMES_SUCCESS_CODE_PAGES_API_TEST_VTABLE);
         // Creates a fake stack with two JS frames on top of a C++ frame and checks that
         // the unwinder correctly unwinds past the JS frames and returns the C++ frame's
         // details.
@@ -1172,11 +844,7 @@ impl UnwinderCodePagesTestUnwindTwoJSFramesSuccessCodePagesAPITest {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -1216,7 +884,7 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_TWO_JS_FRAMES_SUCCESS_CODE_PAGES_API_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest {
@@ -1251,7 +919,7 @@ impl UnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest {
         // The register state should not change when unwinding fails.
         check_null!((*register_state).fp, c"(register_state.fp) == nullptr");
         check_null!((*register_state).sp, c"(register_state.sp) == nullptr");
-        let _cmp = cmp_eq_impl_ptr_3::<u8, rt::c_void>(start.add(10), (*register_state).pc);
+        let _cmp = cmp_eq_impl_ptr_2::<u8, rt::c_void>(start.add(10), (*register_state).pc);
         rt::check!(_cmp, v8_fatal, c"start + 10 == register_state.pc");
     }
 }
@@ -1261,74 +929,23 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_JS_ENTRY_FAIL_CODE_PAGES_API_TEST_TES
 
 pub unsafe fn start_unwinder_code_pages_test_unwind_js_entry_fail_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_UNWIND_JS_ENTRY_FAIL_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Unwind_JSEntry_Fail_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    450,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                450,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                450,
-            ),
-            UniquePtrUnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest>::new_unwinder_code_pages_test_unwind_js_entry_fail_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unwind_JSEntry_Fail_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 450)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 450), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 450), UniquePtrUnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest>, UniquePtrUnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest>::new_unwinder_code_pages_test_unwind_js_entry_fail_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestUnwindJSEntryFailCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_UNWIND_JS_ENTRY_FAIL_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_UNWIND_JS_ENTRY_FAIL_CODE_PAGES_API_TEST_VTABLE);
         // If the PC is in js_entry then the frame might not be set up correctly, meaning
         // we can't unwind the stack properly.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -1367,7 +984,7 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_JS_ENTRY_FAIL_CODE_PAGES_API_TEST_VTA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest {
@@ -1426,74 +1043,23 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_STACK_BOUNDS_BASIC_CODE_PAGES_API_TES
 
 pub unsafe fn start_unwinder_code_pages_test_unwind_stack_bounds_basic_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_UNWIND_STACK_BOUNDS_BASIC_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Unwind_StackBounds_Basic_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    477,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                477,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                477,
-            ),
-            UniquePtrUnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest>::new_unwinder_code_pages_test_unwind_stack_bounds_basic_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unwind_StackBounds_Basic_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 477)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 477), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 477), UniquePtrUnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest>, UniquePtrUnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest>::new_unwinder_code_pages_test_unwind_stack_bounds_basic_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestUnwindStackBoundsBasicCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_UNWIND_STACK_BOUNDS_BASIC_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_UNWIND_STACK_BOUNDS_BASIC_CODE_PAGES_API_TEST_VTABLE);
         // Tries to unwind a middle frame (i.e not a js_entry frame) first with a wrong
         // stack base, and then with the correct one.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -1531,7 +1097,7 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_STACK_BOUNDS_BASIC_CODE_PAGES_API_TES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest {
@@ -1612,72 +1178,21 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_STACK_BOUNDS_WITH_UNWINDING_CODE_PAGE
 
 pub unsafe fn start_unwinder_code_pages_test_unwind_stack_bounds_with_unwinding_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_UNWIND_STACK_BOUNDS_WITH_UNWINDING_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Unwind_StackBounds_WithUnwinding_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    514,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                514,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                514,
-            ),
-            UniquePtrUnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest>::new_unwinder_code_pages_test_unwind_stack_bounds_with_unwinding_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unwind_StackBounds_WithUnwinding_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 514)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 514), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 514), UniquePtrUnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest>, UniquePtrUnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest>::new_unwinder_code_pages_test_unwind_stack_bounds_with_unwinding_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestUnwindStackBoundsWithUnwindingCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_UNWIND_STACK_BOUNDS_WITH_UNWINDING_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_UNWIND_STACK_BOUNDS_WITH_UNWINDING_CODE_PAGES_API_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -1715,7 +1230,7 @@ pub static UNWINDER_CODE_PAGES_TEST_UNWIND_STACK_BOUNDS_WITH_UNWINDING_CODE_PAGE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest {
@@ -1735,72 +1250,21 @@ pub static UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_BAD_STATE_FAIL_CODE_PAGES_API_TES
 
 pub unsafe fn start_unwinder_code_pages_test_pcis_in_v8_bad_state_fail_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_BAD_STATE_FAIL_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PCIsInV8_BadState_Fail_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    577,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                577,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                577,
-            ),
-            UniquePtrUnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest>::new_unwinder_code_pages_test_pcis_in_v8_bad_state_fail_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PCIsInV8_BadState_Fail_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 577)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 577), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 577), UniquePtrUnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest>, UniquePtrUnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest>::new_unwinder_code_pages_test_pcis_in_v8_bad_state_fail_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestPCIsInV8BadStateFailCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_BAD_STATE_FAIL_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_BAD_STATE_FAIL_CODE_PAGES_API_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -1837,7 +1301,7 @@ pub static UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_BAD_STATE_FAIL_CODE_PAGES_API_TES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest {
@@ -1869,72 +1333,21 @@ pub static UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_VALID_STATE_NULL_PC_FAIL_CODE_PAG
 
 pub unsafe fn start_unwinder_code_pages_test_pcis_in_v8_valid_state_null_pc_fail_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_VALID_STATE_NULL_PC_FAIL_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    585,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                585,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                585,
-            ),
-            UniquePtrUnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest>::new_unwinder_code_pages_test_pcis_in_v8_valid_state_null_pc_fail_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 585), UniquePtrUnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest>, UniquePtrUnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest>::new_unwinder_code_pages_test_pcis_in_v8_valid_state_null_pc_fail_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestPCIsInV8ValidStateNullPCFailCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_VALID_STATE_NULL_PC_FAIL_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_VALID_STATE_NULL_PC_FAIL_CODE_PAGES_API_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -2001,7 +1414,7 @@ pub unsafe fn test_range_boundaries(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest {
@@ -2033,72 +1446,21 @@ pub static UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_IN_ALL_CODE_PAGES_CODE_PAGES_API_
 
 pub unsafe fn start_unwinder_code_pages_test_pcis_in_v8_in_all_code_pages_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_IN_ALL_CODE_PAGES_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PCIsInV8_InAllCodePages_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    615,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                615,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                615,
-            ),
-            UniquePtrUnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest>::new_unwinder_code_pages_test_pcis_in_v8_in_all_code_pages_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PCIsInV8_InAllCodePages_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 615)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 615), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 615), UniquePtrUnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest>, UniquePtrUnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest>::new_unwinder_code_pages_test_pcis_in_v8_in_all_code_pages_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestPCIsInV8InAllCodePagesCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_IN_ALL_CODE_PAGES_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_IN_ALL_CODE_PAGES_CODE_PAGES_API_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -2138,7 +1500,7 @@ pub static UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_IN_ALL_CODE_PAGES_CODE_PAGES_API_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest {
@@ -2184,74 +1546,23 @@ pub static UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_IN_JS_ENTRY_RANGE_CODE_PAGES_API_
 
 pub unsafe fn start_unwinder_code_pages_test_pcis_in_v8_in_js_entry_range_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_IN_JS_ENTRY_RANGE_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PCIsInV8_InJSEntryRange_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    634,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                634,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                634,
-            ),
-            UniquePtrUnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest>::new_unwinder_code_pages_test_pcis_in_v8_in_js_entry_range_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PCIsInV8_InJSEntryRange_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 634)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 634), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 634), UniquePtrUnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest>, UniquePtrUnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest>::new_unwinder_code_pages_test_pcis_in_v8_in_js_entry_range_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestPCIsInV8InJSEntryRangeCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_IN_JS_ENTRY_RANGE_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_IN_JS_ENTRY_RANGE_CODE_PAGES_API_TEST_VTABLE);
         // pcis_in_v8 doesn't check if the PC is in js_entry directly. It's assumed that
         // the CodeRange or EmbeddedCodeRange contain js_entry.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -2291,7 +1602,7 @@ pub static UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_IN_JS_ENTRY_RANGE_CODE_PAGES_API_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl UnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest {
@@ -2314,10 +1625,7 @@ impl UnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest {
             MemoryChunkLayout::max_regular_code_object_size(),
             c"instruction_size > MemoryChunkLayout::MaxRegularCodeObjectSize()"
         );
-        rt::scoped!(
-            UniquePtrU8ArrayU8,
-            instructions = UniquePtrU8ArrayU8::with_ptr(rt::operator_new(size_of::<[u8; 262145]>()) as *mut u8)
-        );
+        rt::scoped!(UniquePtrArray_2<[u8; 0], *mut u8>, instructions = UniquePtrArray_2::<[u8; 0], *mut u8>::with_ptr(rt::operator_new_array(instruction_size as usize * size_of::<u8>()) as *mut u8));
         let mut desc = CodeDesc::new();
         desc.buffer = instructions.get();
         desc.buffer_size = instruction_size;
@@ -2333,7 +1641,7 @@ impl UnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest {
         };
         check!(
             Heap::in_space(
-                Isolate::heap(i_isolate),
+                Isolate::heap_mut(i_isolate),
                 Code::instruction_stream(foo_code.arrow().arrow().arrow()).base,
                 AllocationSpace::CODE_LO_SPACE
             ),
@@ -2359,74 +1667,23 @@ pub static UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_LARGE_CODE_OBJECT_CODE_PAGES_API_
 
 pub unsafe fn start_unwinder_code_pages_test_pcis_in_v8_large_code_object_code_pages_api_test_test_info() {
     *UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_LARGE_CODE_OBJECT_CODE_PAGES_API_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PCIsInV8_LargeCodeObject_CodePagesAPI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    658,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                658,
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
-                658,
-            ),
-            UniquePtrUnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest>>(TestFactoryImplVtable::<UnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest>::new_unwinder_code_pages_test_pcis_in_v8_large_code_object_code_pages_api_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PCIsInV8_LargeCodeObject_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 658)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 658), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 658), UniquePtrUnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest>, UniquePtrUnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest>(TestFactoryImpl::<UnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest>::new_unwinder_code_pages_test_pcis_in_v8_large_code_object_code_pages_api_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnwinderCodePagesTestPCIsInV8LargeCodeObjectCodePagesAPITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_LARGE_CODE_OBJECT_CODE_PAGES_API_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNWINDER_CODE_PAGES_TEST_PCIS_IN_V8_LARGE_CODE_OBJECT_CODE_PAGES_API_TEST_VTABLE);
         // Large code objects can be allocated in large object space. Check that this is
         // inside the CodeRange.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 

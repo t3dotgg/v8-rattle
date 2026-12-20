@@ -31,11 +31,10 @@
 
 use crate::imports::{fflush, stderr};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_ptr};
-use crate::lib::memory::{UniquePtrStringTreeNode, allocator};
+use crate::lib::memory::allocator;
 use crate::lib::set::SetStringString;
-use crate::lib::string::basic_string;
-use crate::lib::tree::TreeNodeI8CharTraitsString;
-use crate::lib::vector::VectorStringAllocator;
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     CodeLocation, RegisteredTest, TypedTestSuitePState, get_prefix_until_comma, skip_comma,
@@ -55,19 +54,19 @@ pub unsafe fn skip_spaces(mut str_: *const i8) -> *const i8 {
     str_
 }
 
-pub unsafe fn split_into_test_names(ret: *mut VectorStringAllocator, mut src: *const i8) {
-    *ret = VectorStringAllocator::new();
+pub unsafe fn split_into_test_names(ret: *mut vector<string, allocator<string>>, mut src: *const i8) {
+    *ret = vector::<string, allocator<string>>::new();
     let _name_vec = rt::guard(ret);
     src = skip_spaces(src);
     while !src.is_null() {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             strip_trailing_spaces(t_2.p(), {
                 get_prefix_until_comma(t.p(), src);
                 t.live()
             });
-            VectorStringAllocator::push_back_move_string_basic_string(ret, t_2.live());
+            vector::<string, allocator<string>>::push_back(ret, t_2.live());
         }
         src = skip_comma(src);
     }
@@ -85,25 +84,21 @@ impl TypedTestSuitePState {
         line: i32,
         registered_tests: *const i8,
     ) -> *const i8 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            CodeLocation::construct(
-                t_2.p(),
-                {
-                    <basic_string<i8>>::construct_with_s(t.p(), file, rt::zeroed!(allocator<i8>));
-                    t.live()
-                },
+        register_type_parameterized_test_suite(
+            test_suite_name,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(file, rt::zeroed!(allocator<i8>))).0,
                 line,
-            );
-            register_type_parameterized_test_suite(test_suite_name, t_2.live());
-        }
+            ))
+            .0,
+        );
         (*this).registered = true;
-        rt::object!(VectorStringAllocator, name_vec = split_into_test_names(registered_tests));
+        rt::object!(vector<string, allocator<string>>, name_vec = split_into_test_names(registered_tests));
         rt::object!(errors = Message::construct());
         rt::object!(tests = SetStringString::construct());
-        let mut name_it = __wrap_iter::<*const basic_string<i8>>::from_ptr(VectorStringAllocator::begin(name_vec));
-        while !eq_wrap_iter_ptr::<basic_string<i8>>(name_it, VectorStringAllocator::end(name_vec)) {
+        let mut name_it =
+            __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::begin_mut(name_vec));
+        while !eq_wrap_iter_ptr::<string>(name_it, vector::<string, allocator<string>>::end_mut(name_vec)) {
             'next: {
                 let name = name_it.deref();
                 if SetStringString::count_string(tests, name) != 0 {
@@ -114,9 +109,7 @@ impl TypedTestSuitePState {
                     break 'next;
                 }
                 if (*this).test_exists(name) {
-                    SetStringString::insert::<TreeNodeI8CharTraitsString, basic_string<i8>, (), UniquePtrStringTreeNode>(
-                        tests, name,
-                    );
+                    SetStringString::insert_copy_string(tests, name);
                 } else {
                     Message::shl_i8_array::<35>(
                         Message::shl_string(
@@ -127,15 +120,15 @@ impl TypedTestSuitePState {
                     );
                 }
             }
-            __wrap_iter::<*const basic_string<i8>>::inc(&raw mut name_it);
+            __wrap_iter::<*const string>::inc(&raw mut name_it);
         }
         let mut it = (*this).registered_tests as *const RegisteredTest;
         while !it.is_null() {
-            if {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), (*it).name, rt::zeroed!(allocator<i8>));
-                SetStringString::count_string(tests, t.live()) == 0
-            } {
+            if SetStringString::count_string(
+                tests,
+                &rt::scoped(string::with_s((*it).name, rt::zeroed!(allocator<i8>))).0,
+            ) == 0
+            {
                 Message::shl_i8_array::<3>(
                     Message::shl_i8_const(
                         Message::shl_i8_array::<25>(errors, rt::literal(b"You forgot to list test \0")),
@@ -146,19 +139,19 @@ impl TypedTestSuitePState {
             }
             it = (*it).next;
         }
-        rt::object!(basic_string<i8>, errors_str = Message::get_string(errors));
-        if !<basic_string<i8>>::empty(errors_str) {
+        rt::object!(string, errors_str = Message::get_string(errors));
+        if !string::empty(errors_str) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::fprintf(
                     *stderr.p(),
                     c"%s %s".as_ptr(),
                     rt::va!(
-                        <basic_string<i8>>::c_str({
+                        string::c_str({
                             format_file_location(t.p(), file, line);
                             t.live()
                         }),
-                        <basic_string<i8>>::c_str(errors_str)
+                        string::c_str(errors_str)
                     ),
                 );
             }

@@ -9,57 +9,42 @@
 //
 // From third_party/libc++/src/include/tuple
 
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::tuple::{
-    TupleImplStringBasicStringUsize, TupleLeafStringBasicString1, TupleStringBasicStringUsize, TupleStringRefUsize,
-    __forward_args, __ignore_type, __swallow, __tuple_leaf, get_0_tuple_ref, get_0_tuple_ref_2, get_1_tuple_ref,
-    get_1_tuple_ref_2, get_t_0_tuple_2, tuple_2,
+    __forward_args, __ignore_type, __swallow, __tuple_impl, __tuple_leaf, get_mut_0_5, get_mut_1_5, tuple_2, tuple_2_4,
 };
-use crate::lib::type_traits::TypeListString;
-use crate::lib::utility::IntegerSequence0_1;
+use crate::lib::type_traits::__type_list;
+use crate::lib::utility::__integer_sequence_2;
 
-impl rt::Destroy for TupleLeafStringBasicString1 {
+impl rt::Destroy for __tuple_leaf<1, string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleLeafStringBasicString1) { TupleLeafStringBasicString1::destroy(this) }
+    unsafe fn destroy(this: *mut __tuple_leaf<1, string>) { __tuple_leaf::<1, string>::destroy(this) }
 }
 
-impl TupleImplStringBasicStringUsize {
+impl __tuple_impl<usize, string> {
     #[inline]
-    pub unsafe fn construct_with___forward_args_string(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: usize,
-        __args_3: *mut basic_string<i8>,
-    ) {
-        *(this as *mut __tuple_leaf<0, usize>) = __tuple_leaf::<0, usize>::with_t(__args);
-        TupleLeafStringBasicString1::construct_with_t_2(&raw mut (*this).base___tuple_leaf_, __args_3);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_usize(this: *mut Self, p1: *mut Self) {
-        *(this as *mut __tuple_leaf<0, usize>) = (*p1).base___tuple_leaf;
-        TupleLeafStringBasicString1::construct_move(
-            &raw mut (*this).base___tuple_leaf_,
-            &raw mut (*p1).base___tuple_leaf_,
-        );
+    pub unsafe fn with___forward_args_usize(p1: __forward_args, __args: usize, __args_2: *mut string) -> Self {
+        Self {
+            base___tuple_leaf: __tuple_leaf::<0, usize>::with_t(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, string>::with_t_5::<()>(__args_2),
+        }
     }
 }
 
-impl rt::Destroy for TupleImplStringBasicStringUsize {
+impl rt::Destroy for __tuple_impl<usize, string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleImplStringBasicStringUsize) { TupleImplStringBasicStringUsize::destroy(this) }
+    unsafe fn destroy(this: *mut __tuple_impl<usize, string>) { __tuple_impl::<usize, string>::destroy_5(this) }
 }
 
 #[inline]
 pub unsafe fn __memberwise_copy_assign(
-    __dest: *mut tuple_2<*mut usize, *const __ignore_type>,
-    __source: *const TupleStringBasicStringUsize,
-    p3: IntegerSequence0_1,
+    __dest: *mut tuple_2_4<*mut usize, *const __ignore_type>,
+    __source: *const TupleUsizeString,
+    p3: __integer_sequence_2,
 ) {
     __swallow(
         &mut {
-            *get_0_tuple_ref_2::<*mut usize, *const __ignore_type>(__dest) =
-                *get_t_0_tuple_2::<usize, basic_string<i8>>(__source);
+            *get_0_ref(__dest) = *get_usize_copy(__source);
             0
         },
         &mut 0,
@@ -68,15 +53,14 @@ pub unsafe fn __memberwise_copy_assign(
 
 #[inline]
 pub unsafe fn __memberwise_forward_assign(
-    __dest: *mut tuple_2<*mut usize, *const __ignore_type>,
-    __source: *mut TupleStringBasicStringUsize,
-    p3: TypeListString,
-    p4: IntegerSequence0_1,
+    __dest: *mut tuple_2_4<*mut usize, *const __ignore_type>,
+    __source: *mut TupleUsizeString,
+    p3: __type_list<usize, string>,
+    p4: __integer_sequence_2,
 ) {
     __swallow(
         &mut {
-            *get_0_tuple_ref_2::<*mut usize, *const __ignore_type>(__dest) =
-                *get_0_tuple_ref::<usize, basic_string<i8>>(__source);
+            *get_0_ref(__dest) = *get_0(__source);
             0
         },
         &mut 0,
@@ -85,53 +69,111 @@ pub unsafe fn __memberwise_forward_assign(
 
 #[inline]
 pub unsafe fn __memberwise_forward_assign_2(
-    __dest: *mut TupleStringRefUsize,
-    __source: *mut TupleStringBasicStringUsize,
-    p3: TypeListString,
-    p4: IntegerSequence0_1,
+    __dest: *mut tuple_2<*mut usize, *mut string>,
+    __source: *mut TupleUsizeString,
+    p3: __type_list<usize, string>,
+    p4: __integer_sequence_2,
 ) {
     __swallow(
         &mut {
-            *get_0_tuple_ref_2::<*mut usize, *mut basic_string<i8>>(__dest) =
-                *get_0_tuple_ref::<usize, basic_string<i8>>(__source);
+            *get_mut_0_5::<usize, string>(__dest) = *get_0(__source);
             0
         },
         &mut {
-            <basic_string<i8>>::assign_move(
-                get_1_tuple_ref_2::<*mut usize, *mut basic_string<i8>>(__dest),
-                get_1_tuple_ref::<usize, basic_string<i8>>(__source),
-            );
+            string::assign_move(get_mut_1_5::<usize, string>(__dest), get_1(__source));
             0
         },
     );
 }
 
-impl TupleStringBasicStringUsize {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TupleUsizeString {
+    pub __base: __tuple_impl<usize, string>,
+}
+
+impl TupleUsizeString {
     #[inline]
-    pub unsafe fn construct_with_u_string(this: *mut Self, __u: usize, __u_2: *mut basic_string<i8>) {
-        TupleImplStringBasicStringUsize::construct_with___forward_args_string(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::<usize, string>::destroy_5(&raw mut (*this).__base); }
+
+    #[inline]
+    pub unsafe fn new(__u: usize, __u_2: *mut string) -> Self {
+        Self {
+            __base: __tuple_impl::<usize, string>::with___forward_args_usize(__forward_args { _empty: 0 }, __u, __u_2),
+        }
+    }
+
+    /// Copy and move constructors (including the allocator_arg_t variants)
+    #[inline]
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self { __base: __tuple_impl::<usize, string>::new_copy_2(&raw const (*other).__base) }
     }
 
     #[inline]
-    pub unsafe fn construct_move_usize(this: *mut Self, p1: *mut Self) {
-        TupleImplStringBasicStringUsize::construct_move_usize(&raw mut (*this).__base, &raw mut (*p1).__base);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { __base: __tuple_impl::<usize, string>::new_move_3(&raw mut (*other).__base) }
     }
 }
 
-impl tuple_2<*mut usize, *const __ignore_type> {
+impl tuple_2_4<*mut usize, *const __ignore_type> {
+    /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
-    pub unsafe fn assign_usize(this: *mut Self, __tuple: *const TupleStringBasicStringUsize) -> *mut Self {
-        __memberwise_copy_assign(this, __tuple, rt::zeroed!(IntegerSequence0_1));
+    pub unsafe fn new(__t: *mut usize, __t_2: *const __ignore_type) -> Self {
+        Self {
+            __base: __tuple_impl::<*mut usize, *const __ignore_type>::with___forward_args(
+                __forward_args { _empty: 0 },
+                __t,
+                __t_2,
+            ),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn assign_copy(this: *mut Self, __tuple: *const TupleUsizeString) -> *mut Self {
+        __memberwise_copy_assign(this, __tuple, rt::zeroed!(__integer_sequence_2));
+        this
+    }
+
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, __tuple: *mut TupleUsizeString) -> *mut Self {
+        __memberwise_forward_assign(
+            this,
+            __tuple,
+            rt::zeroed!(__type_list<usize, string>),
+            rt::zeroed!(__integer_sequence_2),
+        );
         this
     }
 }
 
-impl rt::Destroy for TupleStringBasicStringUsize {
+impl rt::Destroy for TupleUsizeString {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleStringBasicStringUsize) { TupleStringBasicStringUsize::destroy_2(this) }
+    unsafe fn destroy(this: *mut TupleUsizeString) { TupleUsizeString::destroy(this) }
+}
+
+// get
+
+#[inline]
+pub unsafe fn get_0_ref(__t: *mut tuple_2_4<*mut usize, *const __ignore_type>) -> *mut usize {
+    __tuple_leaf::<0, *mut usize>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
+}
+
+#[inline]
+pub unsafe fn get_0(__t: *mut TupleUsizeString) -> *mut usize {
+    __tuple_leaf::<0, usize>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+}
+
+#[inline]
+pub unsafe fn get_1(__t: *mut TupleUsizeString) -> *mut string {
+    __tuple_leaf::<1, string>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+}
+
+#[inline]
+pub unsafe fn get_usize_copy(__t: *const TupleUsizeString) -> *const usize {
+    __tuple_leaf::<0, usize>::get(&raw const (*__t).__base.base___tuple_leaf)
+}
+
+#[inline]
+pub unsafe fn get_usize(__t: *mut TupleUsizeString) -> *mut usize {
+    __tuple_leaf::<0, usize>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }

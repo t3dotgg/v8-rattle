@@ -10,7 +10,7 @@
 // From third_party/libc++/src/include/span
 
 use crate::imports::__libcpp_verbose_abort;
-use crate::lib::iterator::{__wrap_iter, sub_wrap_iter_ptr_ptr___wrap_iter};
+use crate::lib::iterator::{__wrap_iter, sub_wrap_iter_ptr_ptr};
 use crate::lib::memory::to_address;
 use crate::lib::ranges::{DATA, SIZE};
 use crate::lib::span::span;
@@ -21,17 +21,17 @@ impl span<i32> {
     pub unsafe fn with_first_i32(__first: __wrap_iter<*mut i32>, __last: __wrap_iter<*mut i32>) -> Self {
         let this = Self {
             __data: to_address::<*mut i32>(__first),
-            __size: sub_wrap_iter_ptr_ptr___wrap_iter::<i32>(__last, __first) as usize,
+            __size: sub_wrap_iter_ptr_ptr::<i32>(__last, __first) as usize,
             _of: std::marker::PhantomData,
         };
-        rt::check!(sub_wrap_iter_ptr_ptr___wrap_iter::<i32>(__last, __first) >= 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"span:448: libc++ Hardening assertion __last - __first >= 0 failed: invalid range in span's constructor (iterator, sentinel)\n".as_ptr()));
+        rt::check!(sub_wrap_iter_ptr_ptr::<i32>(__last, __first) >= 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"span:448: libc++ Hardening assertion __last - __first >= 0 failed: invalid range in span's constructor (iterator, sentinel)\n".as_ptr()));
         this
     }
 
     #[inline]
     pub unsafe fn last(self, __count: usize) -> Self {
         rt::check!(__count <= self.size(), __libcpp_verbose_abort(c"%s".as_ptr(), c"span:491: libc++ Hardening assertion __count <= size() failed: span<T>::last(count): count out of range\n".as_ptr()));
-        Self::with_first_ptr(self.data().add(self.size()).offset((__count as isize).wrapping_neg()), __count)
+        Self::with_first(self.data().add(self.size()).offset((__count as isize).wrapping_neg()), __count)
     }
 }
 

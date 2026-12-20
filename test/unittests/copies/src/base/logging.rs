@@ -11,19 +11,15 @@ use crate::include::v8_isolate::IsolatePriority;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_script::{CompatibilityCheckResult, ModuleStatus};
 use crate::include::v8_value::Value;
-use crate::lib::string_view;
-use crate::lib::atomic::{AtomicBasePerThreadSynchState, AtomicU32};
-use crate::lib::map::{__map_iterator, eq, ne};
-use crate::lib::memory::{eq_shared_ptr, shared_ptr};
-use crate::lib::ostream::{basic_ostream, print_str, print_string_view};
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::{CharTraitsI8, basic_string, eq_str};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::{
-    TreeConstIteratorRegionAllocatorRegion, TreeIteratorAssessment, TreeNodeAssessment, __tree_node,
-    ne_tree_const_iterator,
-};
-use crate::lib::vector::{VectorTestClass1, VectorWasmType, eq_2};
+use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::map::{MapIteratorAssessment, eq, ne};
+use crate::lib::memory::{allocator, eq_shared_ptr, shared_ptr};
+use crate::lib::ostream::{ostream, print_str, print_string_view};
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::{eq_str, string};
+use crate::lib::string_view::string_view;
+use crate::lib::tree::{TreeNodeAssessment, __tree_const_iterator, __tree_node, ne_tree_const_iterator};
+use crate::lib::vector::{eq_2, vector};
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::logging::{CheckMessageStream, cmp_ne_impl_i32};
 use crate::src::base::region_allocator::RegionAllocatorRegion;
@@ -31,10 +27,11 @@ use crate::src::base::thread_id::ThreadId;
 use crate::src::base::threaded_list::ThreadedListBaseIterator;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::builtins::builtins::Builtin;
-use crate::src::codegen::tnode::{Int32T, TNode, TNodeNumber};
+use crate::src::codegen::tnode::{Int32T, TNode};
 use crate::src::common::globals::{
     AliasingKind, AllocationSpace, BinaryOperationFeedbackType, BranchHint, CallFeedbackContent,
-    CompareOperationFeedbackType, LanguageMode, MaybeAssignedFlag, PtrComprCageBase, SpeculationMode, VariableLocation,
+    CompareOperationFeedbackType, HeapObjectReferenceType, LanguageMode, MaybeAssignedFlag, PtrComprCageBase,
+    SpeculationMode, VariableLocation,
 };
 use crate::src::compiler::backend::instruction::{InstructionOperand, RpoNumber};
 use crate::src::compiler::backend::instruction_codes::ArchOpcode;
@@ -42,7 +39,7 @@ use crate::src::compiler::backend::register_allocator_verifier::Assessment;
 use crate::src::compiler::globals::CheckForMinusZeroMode;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::opcodes::IrOpcodeValue;
-use crate::src::copies::base::logging::{cmp_ge_impl_u32_i32, cmp_le_impl_i32_u16};
+use crate::src::copies::base::logging::{cmp_ge_impl_u32_2, cmp_le_impl_i32_u16};
 use crate::src::debug::debug_interface::ScopeIteratorScopeType;
 use crate::src::flags::flags::FlagValue;
 use crate::src::flags::flags_impl::Flag;
@@ -51,17 +48,22 @@ use crate::src::heap::spaces::Space;
 use crate::src::interpreter::bytecode_operands::OperandSize;
 use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::objects::contexts::ContextField;
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::hole::TheHole;
+use crate::src::objects::intl_objects::NumberFormatSpan;
 use crate::src::objects::js_array_buffer::JSArrayBuffer;
 use crate::src::objects::js_regexp::RegExpDataType;
 use crate::src::objects::objects::{ComparisonResult, print_object};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property_details::PropertyDetails;
 use crate::src::objects::script::ScriptType;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{
-    Tagged, TaggedFixedArrayReadOnly, TaggedHeapObject, TaggedJSArrayBuffer, TaggedMaybeObject, TaggedObject,
-    TaggedSmi, TaggedTheHoleReadOnly, TaggedUndefinedReadOnly, TaggedUnion, TaggedWeak, Weak,
+    ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedReadOnly, TaggedSmi, TaggedUnion,
+    TaggedUnionSwissNameDictionary, TaggedWeak, Weak,
 };
-use crate::src::objects::union::UnionSwissNameDictionary;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{MaybeObject, Number, Union};
 use crate::src::parsing::preparser::PreParseResult;
 use crate::src::parsing::token::TokenValue;
 use crate::src::regexp::regexp_bytecodes::Bytecode;
@@ -85,76 +87,63 @@ use crate::test_::unittests::base::logging_unittest::{
 };
 use crate::test_::unittests::base::small_vector_unittest::CounterType;
 use crate::test_::unittests::base::threaded_list_unittest::{OtherTraits, ThreadedListTestNode};
-use crate::test_::unittests::copies::lib::vector;
+use crate::test_::unittests::copies::lib::vector::{eq_debug_side_table_entry, eq_number_format_span, eq_u8};
 use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::CheckGCedWithMixinInConstructionBeforeInitializerList;
 use crate::test_::unittests::interpreter::interpreter_unittest::{StringType, WhichSideString};
 use crate::test_::unittests::sandbox::pointer_table_unittest::DummyAddress;
+use crate::test_::unittests::wasm::liftoff_inspection_unittest::DebugSideTableEntry;
 use crate::test_::unittests::wasm::wasm_metrics_unittest::CompilationStatus;
 use crate::tools::debug_helper::debug_helper::TypeCheckResult;
 
-pub unsafe fn print_to_string(ret: *mut basic_string<i8>, ts: *mut TaggedSmi) {
+pub unsafe fn print_to_string(ret: *mut string, ts: *mut TaggedSmi) {
     rt::object!(oss = CheckMessageStream::construct());
-    print_object(oss as *mut basic_ostream, TaggedObject::from_tagged_impl((*ts).base));
-    basic_ostringstream::str(ret, oss as *const basic_ostringstream);
+    print_object(oss as *mut ostream, TaggedObject::from_tagged_impl((*ts).base));
+    ostringstream::str(ret, oss as *const ostringstream);
 }
 
 /// Define PrintCheckOperand<T> for each T which defines operator<< for ostream,
 /// except types explicitly specialized below.
-pub unsafe fn print_check_operand(ret: *mut basic_string<i8>, mut val: TaggedSmi) {
-    print_to_string(ret, &raw mut val);
-}
+pub unsafe fn print_check_operand(ret: *mut string, mut val: TaggedSmi) { print_to_string(ret, &raw mut val); }
 
 /// Build the error message string.  This is separate from the "Impl"
 /// function template because it is not performance critical and so can
 /// be out of line, while the "Impl" code should be inline. Caller
 /// takes ownership of the returned string.
 #[inline(never)]
-pub unsafe fn make_check_op_string(
-    lhs: *const TaggedSmi,
-    rhs: *const TaggedSmi,
-    msg: *const i8,
-) -> *mut basic_string<i8> {
+pub unsafe fn make_check_op_string(lhs: *const TaggedSmi, rhs: *const TaggedSmi, msg: *const i8) -> *mut string {
     let lhs_is_printable = true;
     let rhs_is_printable = true;
     rt::object!(ss = CheckMessageStream::construct());
-    print_str(ss as *mut basic_ostream, msg);
+    print_str(ss as *mut ostream, msg);
     {
-        rt::object!(basic_string<i8>, tmp_lhs_str = <basic_string<i8>>::construct());
-        rt::object!(basic_string<i8>, tmp_rhs_str = <basic_string<i8>>::construct());
+        rt::scoped!(string, tmp_lhs_str = string::new());
+        rt::scoped!(string, tmp_rhs_str = string::new());
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             print_check_operand(t.p(), *lhs);
-            <basic_string<i8>>::assign_move(tmp_lhs_str, t.live());
+            string::assign_move(&raw mut tmp_lhs_str, t.live());
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             print_check_operand(t.p(), *rhs);
-            <basic_string<i8>>::assign_move(tmp_rhs_str, t.live());
+            string::assign_move(&raw mut tmp_rhs_str, t.live());
         }
-        let lhs_str: basic_string_view<i8, CharTraitsI8> = if lhs_is_printable {
-            <basic_string<i8>>::to_string_view(tmp_lhs_str)
+        let lhs_str: string_view = if lhs_is_printable {
+            string::to_string_view(&raw const tmp_lhs_str)
         } else {
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"<unprintable>".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            }
+            string_view::of(c"<unprintable>")
         };
-        let rhs_str: basic_string_view<i8, CharTraitsI8> = if rhs_is_printable {
-            <basic_string<i8>>::to_string_view(tmp_rhs_str)
+        let rhs_str: string_view = if rhs_is_printable {
+            string::to_string_view(&raw const tmp_rhs_str)
         } else {
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"<unprintable>".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            }
+            string_view::of(c"<unprintable>")
         };
         let max_inline_length: usize = 50;
         if lhs_str.size().max(rhs_str.size()) <= max_inline_length {
             print_str(
                 print_string_view(
                     print_str(
-                        print_string_view(print_str(ss as *mut basic_ostream, c" (".as_ptr()), lhs_str),
+                        print_string_view(print_str(ss as *mut ostream, c" (".as_ptr()), lhs_str),
                         c" vs. ".as_ptr(),
                     ),
                     rhs_str,
@@ -165,7 +154,7 @@ pub unsafe fn make_check_op_string(
             print_str(
                 print_string_view(
                     print_str(
-                        print_string_view(print_str(ss as *mut basic_ostream, c"\n   ".as_ptr()), lhs_str),
+                        print_string_view(print_str(ss as *mut ostream, c"\n   ".as_ptr()), lhs_str),
                         c"\n vs.\n   ".as_ptr(),
                     ),
                     rhs_str,
@@ -174,8 +163,8 @@ pub unsafe fn make_check_op_string(
             );
         }
     }
-    let p = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
-    basic_ostringstream::str(p, ss as *const basic_ostringstream);
+    let p = rt::operator_new(size_of::<string>()) as *mut string;
+    ostringstream::str(p, ss as *const ostringstream);
     p
 }
 
@@ -186,26 +175,41 @@ pub unsafe fn cmp_eq_impl_string_type(lhs: StringType, rhs: StringType) -> bool 
 pub unsafe fn cmp_eq_impl_which_side_string(lhs: WhichSideString, rhs: WhichSideString) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_instruction_operand(
-    lhs: __map_iterator<TreeIteratorAssessment>,
-    rhs: __map_iterator<TreeIteratorAssessment>,
-) -> bool {
+pub unsafe fn cmp_eq_impl_instruction_operand(lhs: MapIteratorAssessment, rhs: MapIteratorAssessment) -> bool {
     eq::<InstructionOperand, *mut Assessment, TreeNodeAssessment>(lhs, rhs)
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_i8_ptr(lhs: *const basic_string<i8>, rhs: *mut i8) -> bool { eq_str(lhs, rhs) }
+pub unsafe fn cmp_eq_impl_i8_ptr(lhs: *const string, rhs: *mut i8) -> bool { eq_str(lhs, rhs) }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_string_2(lhs: *const basic_string<i8>, rhs: *const i8) -> bool { eq_str(lhs, rhs) }
+pub unsafe fn cmp_eq_impl_string_2(lhs: *const string, rhs: *const i8) -> bool { eq_str(lhs, rhs) }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_string(lhs: basic_string_view<i8, CharTraitsI8>, rhs: *const basic_string<i8>) -> bool {
-    string_view::eq(lhs, <basic_string<i8>>::to_string_view(rhs))
+pub unsafe fn cmp_eq_impl_string(lhs: string_view, rhs: *const string) -> bool {
+    crate::lib::string_view::eq(lhs, string::to_string_view(rhs))
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_u8_2(lhs: *const VectorWasmType, rhs: *const VectorWasmType) -> bool { vector::eq(lhs, rhs) }
+pub unsafe fn cmp_eq_impl_u8_2(lhs: *const vector<u8, allocator<u8>>, rhs: *const vector<u8, allocator<u8>>) -> bool {
+    eq_u8(lhs, rhs)
+}
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_number_format_span(
+    lhs: *const vector<NumberFormatSpan, allocator<NumberFormatSpan>>,
+    rhs: *const vector<NumberFormatSpan, allocator<NumberFormatSpan>>,
+) -> bool {
+    eq_number_format_span(lhs, rhs)
+}
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_debug_side_table_entry(
+    lhs: *const vector<DebugSideTableEntry, allocator<DebugSideTableEntry>>,
+    rhs: *const vector<DebugSideTableEntry, allocator<DebugSideTableEntry>>,
+) -> bool {
+    eq_debug_side_table_entry(lhs, rhs)
+}
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_value(lhs: *const Local<Value>, rhs: *const Local<Value>) -> bool {
@@ -266,7 +270,10 @@ pub unsafe fn cmp_eq_impl_heap_object_heap_object(lhs: TaggedHeapObject, rhs: Ta
 pub unsafe fn cmp_eq_impl_object_heap_object(lhs: TaggedHeapObject, rhs: TaggedObject) -> bool { lhs.base.eq(rhs.base) }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_undefined(lhs: TaggedHeapObject, rhs: TaggedUndefinedReadOnly) -> bool {
+pub unsafe fn cmp_eq_impl_undefined(
+    lhs: TaggedHeapObject,
+    rhs: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
+) -> bool {
     lhs.base.eq(rhs.base.base.base)
 }
 
@@ -274,25 +281,28 @@ pub unsafe fn cmp_eq_impl_undefined(lhs: TaggedHeapObject, rhs: TaggedUndefinedR
 pub unsafe fn cmp_eq_impl_heap_object_object(lhs: TaggedObject, rhs: TaggedHeapObject) -> bool { lhs.base.eq(rhs.base) }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_the_hole(lhs: TaggedObject, rhs: TaggedTheHoleReadOnly) -> bool {
+pub unsafe fn cmp_eq_impl_the_hole(lhs: TaggedObject, rhs: TaggedReadOnly<ReadOnly<TheHole>, Tagged<TheHole>>) -> bool {
     lhs.base.eq(rhs.base.base.base)
 }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_smi_fixed_array(
-    lhs: TaggedFixedArrayReadOnly,
-    rhs: TaggedUnion<UnionSwissNameDictionary, TaggedObject>,
+    lhs: TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>,
+    rhs: TaggedUnionSwissNameDictionary,
 ) -> bool {
     lhs.base.base.base.eq(rhs.base.base)
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_object_undefined(lhs: TaggedUndefinedReadOnly, rhs: TaggedObject) -> bool {
+pub unsafe fn cmp_eq_impl_object_undefined(
+    lhs: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
+    rhs: TaggedObject,
+) -> bool {
     lhs.base.base.base.eq(rhs.base)
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_smi_smi(lhs: TaggedSmi, rhs: TaggedUnion<UnionSwissNameDictionary, TaggedObject>) -> bool {
+pub unsafe fn cmp_eq_impl_smi_smi(lhs: TaggedSmi, rhs: TaggedUnionSwissNameDictionary) -> bool {
     lhs.base.eq(rhs.base.base)
 }
 
@@ -372,8 +382,8 @@ pub unsafe fn cmp_eq_impl_u32(lhs: u8, rhs: u32) -> bool { lhs as u32 == rhs }
 pub unsafe fn cmp_eq_impl_usize_u8(lhs: u8, rhs: usize) -> bool { lhs as usize == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_u32_atomic(lhs: u32, rhs: *const AtomicU32) -> bool {
-    lhs == AtomicBasePerThreadSynchState::to_u32(&raw const (*rhs).base.base)
+pub unsafe fn cmp_eq_impl_u32_atomic(lhs: u32, rhs: *const atomic<u32, AtomicBaseTrue<u32>>) -> bool {
+    lhs == __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::to_u32(&raw const (*rhs).base.base)
 }
 
 #[inline(always)]
@@ -492,7 +502,7 @@ pub unsafe fn cmp_eq_impl_check_for_minus_zero_mode(lhs: CheckForMinusZeroMode, 
 pub unsafe fn cmp_eq_impl_u16_ir_opcode_value(lhs: IrOpcodeValue, rhs: u16) -> bool { lhs as i32 == rhs as i32 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_number(lhs: *mut Node, rhs: TNodeNumber) -> bool { lhs == rhs.to_node_ptr() }
+pub unsafe fn cmp_eq_impl_number(lhs: *mut Node, rhs: TNode<Number>) -> bool { lhs == rhs.to_node_ptr() }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_operand_size(lhs: OperandSize, rhs: OperandSize) -> bool { lhs == rhs }
@@ -537,17 +547,20 @@ pub unsafe fn cmp_eq_impl_result_type(lhs: EvaluateResultResultType, rhs: Evalua
 pub unsafe fn cmp_ne_impl_str(lhs: *const i8, rhs: *const i8) -> bool { lhs != rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_instruction_operand(
-    lhs: __map_iterator<TreeIteratorAssessment>,
-    rhs: __map_iterator<TreeIteratorAssessment>,
-) -> bool {
+pub unsafe fn cmp_ne_impl_instruction_operand(lhs: MapIteratorAssessment, rhs: MapIteratorAssessment) -> bool {
     ne::<InstructionOperand, *mut Assessment, TreeNodeAssessment>(lhs, rhs)
 }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_region_allocator_region(
-    lhs: TreeConstIteratorRegionAllocatorRegion,
-    rhs: TreeConstIteratorRegionAllocatorRegion,
+    lhs: __tree_const_iterator<
+        *mut RegionAllocatorRegion,
+        *mut __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>,
+    >,
+    rhs: __tree_const_iterator<
+        *mut RegionAllocatorRegion,
+        *mut __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>,
+    >,
 ) -> bool {
     ne_tree_const_iterator::<
         *mut RegionAllocatorRegion,
@@ -564,7 +577,10 @@ pub unsafe fn cmp_ne_impl_wasm_wrapper_handle(
 }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_test_class1_vector(lhs: *const VectorTestClass1, rhs: *const VectorTestClass1) -> bool {
+pub unsafe fn cmp_ne_impl_test_class1_vector(
+    lhs: *const vector<TestClass1, allocator<TestClass1>>,
+    rhs: *const vector<TestClass1, allocator<TestClass1>>,
+) -> bool {
     !eq_2::<TestClass1>(lhs, rhs)
 }
 
@@ -583,7 +599,10 @@ pub unsafe fn cmp_ne_impl_int32_t(lhs: TNode<Int32T>, rhs: TNode<Int32T>) -> boo
 pub unsafe fn cmp_ne_impl_heap_object(lhs: TaggedHeapObject, rhs: TaggedHeapObject) -> bool { lhs.base.ne(rhs.base) }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_js_array_buffer(lhs: Tagged<JSArrayBuffer>, rhs: TaggedJSArrayBuffer) -> bool {
+pub unsafe fn cmp_ne_impl_js_array_buffer(
+    lhs: Tagged<JSArrayBuffer>,
+    rhs: TaggedUnion<Union<JSArrayBuffer, Undefined>>,
+) -> bool {
     lhs.base.base.ne(rhs.base.base)
 }
 
@@ -599,7 +618,7 @@ pub unsafe fn cmp_ne_impl_smi(lhs: TaggedSmi, rhs: TaggedSmi) -> bool { lhs.base
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_shared_function_info(
     lhs: TaggedWeak<Weak<SharedFunctionInfo>>,
-    rhs: TaggedMaybeObject,
+    rhs: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
 ) -> bool {
     lhs.base.base.ne(rhs.base)
 }
@@ -753,20 +772,16 @@ pub unsafe fn cmp_ne_impl_test_enum2(lhs: TestEnum2, rhs: i32) -> bool { cmp_ne_
 pub unsafe fn cmp_ge_impl_u16(lhs: u16, rhs: i32) -> bool { cmp_le_impl_i32_u16(rhs, lhs) }
 
 #[inline(always)]
-pub unsafe fn check_eq_impl(lhs: TaggedSmi, rhs: TaggedSmi, msg: *const i8) -> *mut basic_string<i8> {
+pub unsafe fn check_eq_impl(lhs: TaggedSmi, rhs: TaggedSmi, msg: *const i8) -> *mut string {
     let cmp = logging::cmp_eq_impl_smi_smi(lhs, rhs);
-    if cmp {
-        std::ptr::null_mut::<basic_string<i8>>()
-    } else {
-        make_check_op_string(&raw const lhs, &raw const rhs, msg)
-    }
+    if cmp { std::ptr::null_mut::<string>() } else { make_check_op_string(&raw const lhs, &raw const rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn check_ge_impl(lhs: u32, rhs: i32, msg: *const i8) -> *mut basic_string<i8> {
-    let cmp = cmp_ge_impl_u32_i32(lhs, rhs);
+pub unsafe fn check_ge_impl(lhs: u32, rhs: i32, msg: *const i8) -> *mut string {
+    let cmp = cmp_ge_impl_u32_2(lhs, rhs);
     if cmp {
-        std::ptr::null_mut::<basic_string<i8>>()
+        std::ptr::null_mut::<string>()
     } else {
         crate::src::base::logging::make_check_op_string::<u32, i32>(lhs, rhs, msg)
     }

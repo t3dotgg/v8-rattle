@@ -4,12 +4,12 @@
 //
 // From src/compiler/wasm-load-elimination.cc, src/compiler/wasm-load-elimination.h
 
+use crate::lib::deque::deque;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::queue::QueueNodePtrDeque;
-use crate::lib::tuple::{get_0_tuple_ref, get_1_tuple_ref, tuple_2};
-use crate::lib::unordered_set::UnorderedSetNodeNodePtrZoneAllocator;
+use crate::lib::queue::queue;
+use crate::lib::tuple::tuple_2;
+use crate::lib::unordered_set::UnorderedSetNodeZoneAllocator;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
-use crate::src::compiler::csa_load_elimination::Construct;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::machine_graph::MachineGraph;
@@ -20,19 +20,19 @@ use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{OpEqualTo, OpHash, Operator, OperatorProperty, op_parameter};
 use crate::src::compiler::persistent_map::{
-    PersistentMap, PersistentMapI32, PersistentMapIterator, PersistentMapIteratorI32Node,
-    PersistentMapIteratorNodeFieldOrElementValue, PersistentMapNodePtrHashFieldOrElementValue,
+    PersistentMap, PersistentMapIterator, PersistentMapIteratorNode, PersistentMapNode,
 };
 use crate::src::compiler::simplified_operator::WasmFieldInfo;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
+use crate::src::copies::lib::tuple::{get_mut_node_0, get_mut_node_1};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::wasm::struct_types::{StructType, StructTypeBase};
 use crate::src::wasm::value_type::{ValueType, WASM_I16, WASM_I8, WASM_NULL_REF, WASM_SHARED_NULL_REF};
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_subtyping::{TypeInModule, is_subtype_of_value_type};
-use crate::src::zone::zone::Zone;
+use crate::src::zone::zone::{ConstructWithMutableState, Zone};
 use crate::src::zone::zone_containers::ZoneUnorderedSetNode;
 
 #[repr(C)]
@@ -73,8 +73,8 @@ impl FieldOrElementValue {
 #[derive(Clone, Copy)]
 pub struct WasmLoadEliminationHalfState {
     pub zone: *mut Zone,
-    pub fields: PersistentMapI32,
-    pub elements: PersistentMapNodePtrHashFieldOrElementValue,
+    pub fields: PersistentMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
+    pub elements: PersistentMapNode,
 }
 
 impl WasmLoadEliminationHalfState {
@@ -82,11 +82,11 @@ impl WasmLoadEliminationHalfState {
     pub unsafe fn new(zone: *mut Zone) -> Self {
         Self {
             zone,
-            fields: PersistentMapI32::new(
+            fields: PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::new(
                 zone,
                 PersistentMap::<*mut Node, FieldOrElementValue>::new(zone, FieldOrElementValue::new()),
             ),
-            elements: PersistentMapNodePtrHashFieldOrElementValue::new(
+            elements: PersistentMapNode::new(
                 zone,
                 PersistentMap::<*mut Node, FieldOrElementValue>::new(zone, FieldOrElementValue::new()),
             ),
@@ -95,27 +95,37 @@ impl WasmLoadEliminationHalfState {
 
     #[inline]
     pub unsafe fn equals(this: *const Self, that: *const Self) -> bool {
-        PersistentMapI32::eq(&raw const (*this).fields, &raw const (*that).fields)
-            && PersistentMapNodePtrHashFieldOrElementValue::eq(&raw const (*this).elements, &raw const (*that).elements)
+        PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::eq(
+            &raw const (*this).fields,
+            &raw const (*that).fields,
+        ) && PersistentMapNode::eq(&raw const (*this).elements, &raw const (*that).elements)
     }
 
     #[inline]
     pub unsafe fn is_empty(this: *const Self) -> bool {
-        PersistentMapIteratorI32Node::eq_persistent_map_iterator(
-            &PersistentMapI32::begin::<PersistentMapI32>(&raw const (*this).fields),
-            &PersistentMapI32::end(&raw const (*this).fields),
-        ) && PersistentMapIteratorNodeFieldOrElementValue::eq(
-            &PersistentMapNodePtrHashFieldOrElementValue::begin(&raw const (*this).elements),
-            &PersistentMapNodePtrHashFieldOrElementValue::end(&raw const (*this).elements),
+        <PersistentMapIterator<i32, PersistentMap<*mut Node, FieldOrElementValue>>>::eq(
+            &PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::begin::<
+                PersistentMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
+            >(&raw const (*this).fields),
+            &PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::end(&raw const (*this).fields),
+        ) && PersistentMapIteratorNode::eq(
+            &PersistentMapNode::begin(&raw const (*this).elements),
+            &PersistentMapNode::end(&raw const (*this).elements),
         )
     }
 
     /// Update {map} so that {map.Get(outer_key).Get(inner_key)} returns {info}.
     #[inline]
-    pub unsafe fn update(map: *mut PersistentMapI32, outer_key: i32, inner_key: *mut Node, info: FieldOrElementValue) {
-        let mut map_copy = *PersistentMapI32::get_i32(map, &raw const outer_key);
+    pub unsafe fn update(
+        map: *mut PersistentMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
+        outer_key: i32,
+        inner_key: *mut Node,
+        info: FieldOrElementValue,
+    ) {
+        let mut map_copy =
+            *PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::get(map, &raw const outer_key);
         PersistentMap::<*mut Node, FieldOrElementValue>::set(&raw mut map_copy, inner_key, info);
-        PersistentMapI32::set(map, outer_key, map_copy);
+        PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::set(map, outer_key, map_copy);
     }
 }
 
@@ -216,18 +226,9 @@ pub static WASM_LOAD_ELIMINATION_VTABLE: rt::Const<(rt::VTable<WasmLoadEliminati
         },
     },));
 
-impl Construct<WasmLoadEliminationHalfState> for WasmLoadEliminationAbstractState {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        mutable_state: WasmLoadEliminationHalfState,
-        immutable_state: WasmLoadEliminationHalfState,
-    ) {
-        WasmLoadEliminationAbstractState::construct_with_mutable_state(this, mutable_state, immutable_state)
-    }
-}
+rt::forward!(WasmLoadEliminationAbstractState as ConstructWithMutableState<WasmLoadEliminationHalfState>: construct(this: *mut Self, mutable_state: WasmLoadEliminationHalfState, immutable_state: WasmLoadEliminationHalfState) = Self::construct_with_mutable_state);
 
-// *** Helpers ***
+// Helpers
 
 pub unsafe fn types_unrelated_value_type(type1: ValueType, type2: ValueType, module: *const WasmModule) -> bool {
     !is_subtype_of_value_type(type1, type2, module) && !is_subtype_of_value_type(type2, type1, module)
@@ -319,27 +320,27 @@ impl WasmLoadElimination {
     ) -> tuple_2<*mut Node, *mut Node> {
         if matches!(Node::opcode(value), IrOpcodeValue::Dead) || matches!(Node::opcode(value), IrOpcodeValue::DeadValue)
         {
-            return tuple_2::with_u(Self::dead(this), Self::dead(this));
+            return tuple_2::new_0(Self::dead(this), Self::dead(this));
         }
         // The value might be untyped or have a non-Wasm type (e.g. Type::None() from
         // DeadCodeElimination, or a JS node in case of Wasm inlined into JS). Without
         // a concrete Wasm type we cannot verify representation compatibility.
         if !NodeProperties::is_typed(value) {
-            return tuple_2::<*mut Node, *mut Node>::with_u_node(
+            return tuple_2::<*mut Node, *mut Node>::new_0_mutrtcvoid(
                 &mut std::ptr::null_mut::<rt::c_void>(),
                 &mut std::ptr::null_mut::<rt::c_void>(),
             );
         }
         let value_type = NodeProperties::get_type(value);
         if !value_type.is_wasm() {
-            return tuple_2::<*mut Node, *mut Node>::with_u_node(
+            return tuple_2::<*mut Node, *mut Node>::new_0_mutrtcvoid(
                 &mut std::ptr::null_mut::<rt::c_void>(),
                 &mut std::ptr::null_mut::<rt::c_void>(),
             );
         }
         let node_type = Type::as_wasm(&raw const value_type);
         if node_type.type_.base.is_top() {
-            return tuple_2::<*mut Node, *mut Node>::with_u_node(
+            return tuple_2::<*mut Node, *mut Node>::new_0_mutrtcvoid(
                 &mut std::ptr::null_mut::<rt::c_void>(),
                 &mut std::ptr::null_mut::<rt::c_void>(),
             );
@@ -352,7 +353,7 @@ impl WasmLoadElimination {
             // Example: Storing a value x of type A in a struct, then casting the struct
             // to a different struct type to then load type B from the same offset
             // results in trying to replace the load with value x.
-            return tuple_2::with_u(Self::dead(this), Self::dead(this));
+            return tuple_2::new_0(Self::dead(this), Self::dead(this));
         }
         if WASM_I8.eq(field_type) || WASM_I16.eq(field_type) {
             let ret_: *mut Node = if is_signed {
@@ -379,7 +380,7 @@ impl WasmLoadElimination {
                 )
             };
             NodeProperties::set_type(ret_, value_type);
-            return tuple_2::with_u(ret_, effect);
+            return tuple_2::new_0(ret_, effect);
         }
         if !is_subtype_of_value_type(node_type.type_, field_type, node_type.module) {
             let type_ =
@@ -392,15 +393,15 @@ impl WasmLoadElimination {
                 control,
             );
             NodeProperties::set_type(ret_, type_);
-            return tuple_2::with_u(ret_, ret_);
+            return tuple_2::new_0(ret_, ret_);
         }
-        tuple_2::with_u(value, effect)
+        tuple_2::new_0(value, effect)
     }
 
-    // **** Reductions ****
+    // Reductions
 
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if (*V8_FLAGS.p()).trace_turbo_load_elimination.to_bool() {
+        if V8_FLAGS.trace_turbo_load_elimination.to_bool() {
             // TODO(manoskouk): Add some tracing.
         }
         match Node::opcode(node) {
@@ -494,7 +495,7 @@ impl WasmLoadElimination {
                 StructType::field((*field_info).type_, (*field_info).field_index as u32),
                 (*field_info).is_signed,
             );
-            if *get_0_tuple_ref::<*mut Node, *mut Node>(&raw mut replacement) == Self::dead(this) {
+            if *get_mut_node_0(&raw mut replacement) == Self::dead(this) {
                 // If the value is dead (unreachable), this whole code path is unreachable
                 // and we can mark this control flow path as dead.
                 AdvancedReducer::replace_with_value(
@@ -518,16 +519,16 @@ impl WasmLoadElimination {
                 Node::kill(node);
                 return AdvancedReducer::replace(Self::dead(this));
             }
-            if !(*get_0_tuple_ref::<*mut Node, *mut Node>(&raw mut replacement)).is_null() {
+            if !(*get_mut_node_0(&raw mut replacement)).is_null() {
                 AdvancedReducer::replace_with_value(
                     this as *mut AdvancedReducer,
                     node,
-                    *get_0_tuple_ref::<*mut Node, *mut Node>(&raw mut replacement),
-                    *get_1_tuple_ref::<*mut Node, *mut Node>(&raw mut replacement),
+                    *get_mut_node_0(&raw mut replacement),
+                    *get_mut_node_1(&raw mut replacement),
                     control,
                 );
                 Node::kill(node);
-                return AdvancedReducer::replace(*get_0_tuple_ref::<*mut Node, *mut Node>(&raw mut replacement));
+                return AdvancedReducer::replace(*get_mut_node_0(&raw mut replacement));
             }
         }
         half_state = WasmLoadEliminationHalfState::add_field(half_state, (*field_info).field_index, object, node);
@@ -732,7 +733,7 @@ impl WasmLoadElimination {
                 *(&raw mut t as *mut i32) = 0;
                 *(&raw mut t as *mut i32).add(1) = 1;
                 *(&raw mut t as *mut i32).add(2) = 2;
-                let range = initializer_list::<i32> { __begin: &raw mut t as *const i32, __size: 3 };
+                let range = initializer_list::<i32>::of(&raw mut t);
                 for at_1 in rt::each(range.begin(), range.end()) {
                     let i = *at_1 as usize;
                     let proj_to_replace = NodeProperties::find_projection(node, i);
@@ -858,11 +859,14 @@ impl WasmLoadElimination {
 }
 
 impl WasmLoadEliminationHalfState {
-    // **** AbstractState implementation ****
+    // AbstractState implementation
 
     pub unsafe fn lookup_field(this: *const Self, field_index: i32, object: *mut Node) -> FieldOrElementValue {
         *PersistentMap::<*mut Node, FieldOrElementValue>::get(
-            PersistentMapI32::get_i32(&raw const (*this).fields, &raw const field_index),
+            PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::get(
+                &raw const (*this).fields,
+                &raw const field_index,
+            ),
             &raw const object,
         )
     }
@@ -874,7 +878,10 @@ impl WasmLoadEliminationHalfState {
     }
 
     pub unsafe fn kill_field(this: *const Self, field_index: i32, object: *mut Node) -> *const Self {
-        let same_index_map = PersistentMapI32::get_i32(&raw const (*this).fields, &raw const field_index);
+        let same_index_map = PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::get(
+            &raw const (*this).fields,
+            &raw const field_index,
+        );
         let mut new_map = *same_index_map;
         let mut begin = PersistentMap::<*mut Node, FieldOrElementValue>::begin::<()>(same_index_map);
         let end = PersistentMap::<*mut Node, FieldOrElementValue>::end(same_index_map);
@@ -887,10 +894,14 @@ impl WasmLoadEliminationHalfState {
                     FieldOrElementValue::new(),
                 );
             }
-            <PersistentMapIterator<*mut Node, FieldOrElementValue>>::inc_field_or_element_value(&raw mut begin);
+            <PersistentMapIterator<*mut Node, FieldOrElementValue>>::inc(&raw mut begin);
         }
         let result = Zone::make::<Self>((*this).zone, *this);
-        PersistentMapI32::set(&raw mut (*result).fields, field_index, new_map);
+        PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::set(
+            &raw mut (*result).fields,
+            field_index,
+            new_map,
+        );
         result
     }
 }
@@ -904,23 +915,20 @@ impl WasmLoadElimination {
         if WasmLoadEliminationHalfState::is_empty(&raw const (*state).mutable_state) {
             return state;
         }
-        rt::scoped!(QueueNodePtrDeque, queue = QueueNodePtrDeque::new());
+        rt::scoped!(queue<*mut Node, deque<*mut Node>>, queue = queue::<*mut Node, deque<*mut Node>>::new());
         rt::object!(temp_set_zone = Zone::construct(Zone::allocator(Self::zone(this)), c"ComputeLoopState".as_ptr()));
         rt::object!(visited = ZoneUnorderedSetNode::construct(temp_set_zone, 0));
-        UnorderedSetNodeNodePtrZoneAllocator::insert_x(
-            visited as *mut UnorderedSetNodeNodePtrZoneAllocator,
-            &raw const node,
-        );
+        UnorderedSetNodeZoneAllocator::insert_copy(visited as *mut UnorderedSetNodeZoneAllocator, &raw const node);
         let mut i: i32 = 1;
         while i < Node::input_count(node).wrapping_sub(1) {
-            QueueNodePtrDeque::push_move_move_2::<64>(&raw mut queue, &mut Node::input_at(node, i));
+            queue::<*mut Node, deque<*mut Node>>::push_move::<64>(&raw mut queue, &mut Node::input_at(node, i));
             i += 1;
         }
-        while !QueueNodePtrDeque::empty(&raw const queue) {
-            let current = *QueueNodePtrDeque::front::<64>(&raw mut queue);
-            QueueNodePtrDeque::pop_2::<64>(&raw mut queue);
-            if UnorderedSetNodeNodePtrZoneAllocator::insert_x(
-                visited as *mut UnorderedSetNodeNodePtrZoneAllocator,
+        while !queue::<*mut Node, deque<*mut Node>>::empty(&raw const queue) {
+            let current = *queue::<*mut Node, deque<*mut Node>>::front::<64>(&raw mut queue);
+            queue::<*mut Node, deque<*mut Node>>::pop_2::<64>(&raw mut queue);
+            if UnorderedSetNodeZoneAllocator::insert_copy(
+                visited as *mut UnorderedSetNodeZoneAllocator,
                 &raw const current,
             )
             .second
@@ -971,7 +979,7 @@ impl WasmLoadElimination {
                 }
                 let mut i: i32 = 0;
                 while i < Operator::effect_input_count(Node::op(current)) {
-                    QueueNodePtrDeque::push_move_move_2::<64>(
+                    queue::<*mut Node, deque<*mut Node>>::push_move::<64>(
                         &raw mut queue,
                         &mut NodeProperties::get_effect_input(current, i),
                     );
@@ -986,13 +994,22 @@ impl WasmLoadElimination {
 impl WasmLoadEliminationHalfState {
     pub unsafe fn intersect_with(this: *mut Self, that: *const Self) {
         let empty = FieldOrElementValue::new();
-        let mut begin = PersistentMapI32::begin::<PersistentMapI32>(&raw const (*this).fields);
-        let end = PersistentMapI32::end(&raw const (*this).fields);
-        while PersistentMapIteratorI32Node::ne(&raw const begin, &raw const end) {
-            let to_map = PersistentMapIteratorI32Node::deref(&raw const begin);
+        let mut begin = PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::begin::<
+            PersistentMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
+        >(&raw const (*this).fields);
+        let end = PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::end(&raw const (*this).fields);
+        while <PersistentMapIterator<i32, PersistentMap<*mut Node, FieldOrElementValue>>>::ne(
+            &raw const begin,
+            &raw const end,
+        ) {
+            let to_map =
+                <PersistentMapIterator<i32, PersistentMap<*mut Node, FieldOrElementValue>>>::deref(&raw const begin);
             let mut to_map_copy = to_map.second;
             let key = to_map.first;
-            let current_map = PersistentMapI32::get_i32(&raw const (*that).fields, &raw const key);
+            let current_map = PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::get(
+                &raw const (*that).fields,
+                &raw const key,
+            );
             let mut begin_2 = PersistentMap::<*mut Node, FieldOrElementValue>::begin::<()>(&raw const to_map.second);
             let end_2 = PersistentMap::<*mut Node, FieldOrElementValue>::end(&raw const to_map.second);
             while <PersistentMapIterator<*mut Node, FieldOrElementValue>>::ne(&raw const begin_2, &raw const end_2) {
@@ -1002,16 +1019,22 @@ impl WasmLoadEliminationHalfState {
                 {
                     PersistentMap::<*mut Node, FieldOrElementValue>::set(&raw mut to_map_copy, value.first, empty);
                 }
-                <PersistentMapIterator<*mut Node, FieldOrElementValue>>::inc_field_or_element_value(&raw mut begin_2);
+                <PersistentMapIterator<*mut Node, FieldOrElementValue>>::inc(&raw mut begin_2);
             }
-            PersistentMapI32::set(&raw mut (*this).fields, key, to_map_copy);
-            PersistentMapIteratorI32Node::inc::<PersistentMapI32>(&raw mut begin);
+            PersistentMap::<i32, PersistentMap<*mut Node, FieldOrElementValue>>::set(
+                &raw mut (*this).fields,
+                key,
+                to_map_copy,
+            );
+            <PersistentMapIterator<i32, PersistentMap<*mut Node, FieldOrElementValue>>>::inc::<
+                PersistentMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
+            >(&raw mut begin);
         }
     }
 }
 
 impl WasmLoadElimination {
-    /// **** Constructor/ trivial accessors ****
+    /// Constructor/ trivial accessors
     pub unsafe fn construct(
         this: *mut Self,
         editor: *mut AdvancedReducerEditor,
@@ -1019,7 +1042,7 @@ impl WasmLoadElimination {
         zone: *mut Zone,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const WASM_LOAD_ELIMINATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WASM_LOAD_ELIMINATION_VTABLE);
         WasmLoadEliminationAbstractState::construct(&raw mut (*this).empty_state, zone);
         (*this).node_states = NodeAuxData::<*const WasmLoadEliminationAbstractState>::with_initial_size(
             TFGraph::node_count(MachineGraph::graph(jsgraph as *const MachineGraph)),

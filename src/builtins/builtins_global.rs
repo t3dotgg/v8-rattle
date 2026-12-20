@@ -5,7 +5,7 @@
 // From src/builtins/builtins-global.cc
 
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::lib::utility::PairStringMaybeDirectHandle;
+use crate::lib::utility::pair;
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::builtins::{Builtins, CppBuiltin};
 use crate::src::builtins::builtins_utils::BuiltinArguments;
@@ -165,16 +165,15 @@ pub unsafe fn builtin_impl_global_eval(args: BuiltinArguments, isolate: *mut Iso
     // Run embedder pre-checks before executing eval. If the argument is a
     // non-String (or other object the embedder doesn't know to handle), then
     // return it directly.
-    let PairStringMaybeDirectHandle { first: source, second: unhandled_object } =
-        Compiler::validate_dynamic_compilation_source(
+    let pair { first: source, second: unhandled_object } = Compiler::validate_dynamic_compilation_source(
+        isolate,
+        direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
+            JSFunction::native_context(target.arrow().arrow().arrow()),
             isolate,
-            direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
-                JSFunction::native_context(target.arrow().arrow().arrow()),
-                isolate,
-            ),
-            x,
-            false,
-        );
+        ),
+        x,
+        false,
+    );
     if unhandled_object {
         return x.deref_object();
     }

@@ -1,0 +1,68 @@
+== v8-initialization.h
+icu 1
+sandbox 3, 1376 GB
+entropy 1
+== v8-isolate.h
+external 1048576 0
+contexts gone 1
+limit raised 0 0 0
+dead 0
+tries 2, 1
+object statistics 0 0
+group 1 1
+typeof Error.isError == 'function' ? Error.isError(wrapped) + ' ' + Error.isError({}) : 'no isError': true false
+module from a text
+new WebAssembly.Module('a text'): throws Error: no text
+module from 0,97,115,109,1,0,0,0
+instance of 1
+String(new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])))): [object WebAssembly.Instance]
+module from 0,97,115,109,1,0,0,0
+again from 0,97,115,109,1,0,0,0
+instance of 1
+again of 1
+String(new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])))): [object WebAssembly.Instance]
+== v8-context.h, v8-data.h, v8-debug.h, v8-script.h
+again from 0,97,115,109,1,0,0,0
+new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])): throws CompileError: WebAssembly.Module(): no wasm here
+typeof Temporal == 'object' ? String(Temporal.Now.instant()) : 'no Temporal': 1970-01-02T00:00:00Z
+1 1 0
+opaque 0
+nop 1 0, hints 0
+opaque 1
+nop 1 0, hints 0
+import from test.js, options 1
+imported: there
+== v8-object.h, v8-template.h, v8-function.h, v8-fast-api-calls.h
+propagates: 2 Interface method
+thrower(): throws TypeError: thrown
+1 3, 1 3, 1 3.5, 1 1.25, too long 0
+== v8-primitive.h, v8-external-memory-accounter.h
+1 1, an external string of the program
+accounted
+== v8-profiler.h, v8-snapshot.h, v8-inspector.h
+0 0
+status 0, profile 1, at most 100 samples 1
+node 1
+events 1
+1 0 1
+ambiguous assert CSPViolation debugCommand DOM EventListener exception instrumentation OOM other promiseRejection XHR step 
+0 0 0 0 0
+function deep(n) { return n ? deep(n - 1) + 1 : new Error('e').stack.split('\n').length; } deep(20): 31
+resolved 1
+== v8-snapshot.h: the older constructors
+first, second, third
+== libplatform/v8-tracing.h
+seq 3, size 1, index 0, X name 11 12, ts 100, took 30 11
+last 63
+seq 4, size 0
+clock 1 1
+== v8-cppgc.h, v8-object.h, cppgc: scopes by hand
+wrapped 1, checked 1
+allowed 0 1 1, old 0
+released 1
+== v8-initialization.h: how a program ends
+fatal: a reason
+cppgc::internal::Fatal: exit 3
+no memory: heap 1, data 5
+with a handler for the isolate: exit 5
+exit 0

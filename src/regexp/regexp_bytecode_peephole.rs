@@ -4,18 +4,17 @@
 //
 // From src/regexp/regexp-bytecode-peephole.cc, src/regexp/regexp-bytecode-peephole.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::Construct;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::list::{ListU32, __list_iterator};
-use crate::lib::map::{MapI32I32PairZoneAllocator, __map_const_iterator, __map_iterator, ne, ne_tree_const_iterator};
-use crate::lib::memory::{UniquePtrBytecodeSequenceNode, UniquePtrI8Array};
-use crate::lib::optional::{NULLOPT, OptionalU8ZoneVector, optional};
-use crate::lib::tree::{TreeConstIteratorI32ValueTypeI32, TreeIteratorI32I32ValueType, TreeNodeI32I32};
+use crate::lib::map::{MapConstIteratorI32I32, MapI32I32ZoneAllocator, MapIteratorI32I32, ne, ne_tree_const_iterator};
+use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalMoveBaseU8ZoneVector, optional, optional_2};
+use crate::lib::tree::TreeNodeI32I32ValueType;
 use crate::lib::unordered_map::{UnorderedMapBytecodeSequenceNode, eq, eq_hash_const_iterator};
-use crate::lib::vector::{VectorBytecodeArgument, VectorBytecodeArgumentCheck, VectorBytecodeArgumentMapping};
-use crate::src::base::lazy_instance::LeakyObject;
+use crate::lib::vector::vector;
+use crate::src::base::lazy_instance::{Construct, LeakyObject};
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{AllocationType, SYSTEM_POINTER_SIZE};
 use crate::src::copies::lib::memory::make_unique_bytecode_sequence_node;
@@ -24,7 +23,8 @@ use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
+use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::js_regexp::RegExpData;
 use crate::src::objects::string::String;
 use crate::src::regexp::regexp_ast::StandardCharacterSet;
@@ -84,7 +84,7 @@ impl OpInfo {
     ///   BytecodeOperands<BYTECODE>::Operand::OPERAND>()
     #[inline]
     pub unsafe fn get<const N: i32, const M: u8>() -> Self {
-        Self { offset: N as u16, type_: BytecodeOperandType::bytecode_operand_type(M) }
+        Self { offset: N as u16, type_: BytecodeOperandType::from_raw(M) }
     }
 }
 
@@ -234,9 +234,9 @@ pub struct BytecodeSequenceNode {
     pub start_offset: i32,
     pub parent: *mut BytecodeSequenceNode,
     pub children: UnorderedMapBytecodeSequenceNode,
-    pub argument_mapping: VectorBytecodeArgumentMapping,
-    pub argument_check: VectorBytecodeArgumentCheck,
-    pub argument_ignored: VectorBytecodeArgument,
+    pub argument_mapping: vector<BytecodeArgumentMapping, allocator<BytecodeArgumentMapping>>,
+    pub argument_check: vector<BytecodeArgumentCheck, allocator<BytecodeArgumentCheck>>,
+    pub argument_ignored: vector<BytecodeArgument, allocator<BytecodeArgument>>,
     /// True, iff the node has been fully created (including conditions). This
     /// implies that it is invalid to add further conditions.
     /// Note that it currently *is* valid to define the replacement bytecode and
@@ -247,17 +247,16 @@ pub struct BytecodeSequenceNode {
 impl BytecodeSequenceNode {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorBytecodeArgument::destroy(&raw mut (*this).argument_ignored);
-        VectorBytecodeArgumentCheck::destroy(&raw mut (*this).argument_check);
-        VectorBytecodeArgumentMapping::destroy(&raw mut (*this).argument_mapping);
+        vector::<BytecodeArgument, allocator<BytecodeArgument>>::destroy(&raw mut (*this).argument_ignored);
+        vector::<BytecodeArgumentCheck, allocator<BytecodeArgumentCheck>>::destroy(&raw mut (*this).argument_check);
+        vector::<BytecodeArgumentMapping, allocator<BytecodeArgumentMapping>>::destroy(
+            &raw mut (*this).argument_mapping,
+        );
         UnorderedMapBytecodeSequenceNode::destroy_4(&raw mut (*this).children);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for BytecodeSequenceNode {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BytecodeSequenceNode::destroy(this) }
-}
+rt::forward!(BytecodeSequenceNode as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -328,23 +327,20 @@ impl BytecodeSequenceNode {
         (*this).start_offset = 0;
         (*this).parent = std::ptr::null_mut::<Self>();
         (*this).children = UnorderedMapBytecodeSequenceNode::new();
-        (*this).argument_mapping = VectorBytecodeArgumentMapping::new();
-        (*this).argument_check = VectorBytecodeArgumentCheck::new();
-        (*this).argument_ignored = VectorBytecodeArgument::new();
+        (*this).argument_mapping = vector::<BytecodeArgumentMapping, allocator<BytecodeArgumentMapping>>::new();
+        (*this).argument_check = vector::<BytecodeArgumentCheck, allocator<BytecodeArgumentCheck>>::new();
+        (*this).argument_ignored = vector::<BytecodeArgument, allocator<BytecodeArgument>>::new();
         (*this).sealed = false;
     }
 
     /// Adds a new node as child of the current node if it isn't a child already.
     pub unsafe fn followed_by(this: *mut Self, bytecode: Bytecode) -> *mut Self {
         (*this).sealed = true;
-        if eq::<Bytecode, UniquePtrBytecodeSequenceNode>(
-            UnorderedMapBytecodeSequenceNode::find(&raw mut (*this).children, &raw const bytecode),
-            UnorderedMapBytecodeSequenceNode::end(&raw mut (*this).children),
+        if eq::<Bytecode, unique_ptr<Self, default_delete<Self>>>(
+            UnorderedMapBytecodeSequenceNode::find_mut(&raw mut (*this).children, &raw const bytecode),
+            UnorderedMapBytecodeSequenceNode::end_mut(&raw mut (*this).children),
         ) {
-            rt::scoped!(
-                UniquePtrBytecodeSequenceNode,
-                new_node = make_unique_bytecode_sequence_node(optional::<Bytecode>::from_v_ref(bytecode))
-            );
+            rt::scoped!(unique_ptr<Self, default_delete<Self>>, new_node = make_unique_bytecode_sequence_node(optional::<Bytecode>::from_v_ref(bytecode)));
             // If node is not the first in the sequence, set offsets and parent.
             if (*this).bytecode.base.base.base.base.base.has_value() {
                 (*new_node.arrow()).start_offset =
@@ -354,12 +350,13 @@ impl BytecodeSequenceNode {
                 (*new_node.arrow()).index_in_sequence = (*this).index_in_sequence.wrapping_add(1);
                 (*new_node.arrow()).parent = this;
             }
-            UniquePtrBytecodeSequenceNode::assign_move_unique_ptr_move(
-                UnorderedMapBytecodeSequenceNode::index(&raw mut (*this).children, &raw const bytecode),
+            unique_ptr::<Self, default_delete<Self>>::assign_move_unique_ptr(
+                UnorderedMapBytecodeSequenceNode::index_copy(&raw mut (*this).children, &raw const bytecode),
                 &raw mut new_node,
             );
         }
-        let node = (*UnorderedMapBytecodeSequenceNode::index(&raw mut (*this).children, &raw const bytecode)).get();
+        let node =
+            (*UnorderedMapBytecodeSequenceNode::index_copy(&raw mut (*this).children, &raw const bytecode)).get();
         // If this fails, the node was previously created as part of another
         // sequence. We can reuse it, but only if there are no condition for both the
         // previous and the current use.
@@ -399,7 +396,7 @@ impl BytecodeSequenceNode {
         let src_size = from_op_info.size();
         let ref_node = Self::get_node_by_index_in_sequence(this, from_bytecode_sequence_index);
         let offset_from_start_of_sequence = (*ref_node).start_offset.wrapping_add(src_offset);
-        VectorBytecodeArgumentMapping::push_back_move_move(
+        vector::<BytecodeArgumentMapping, allocator<BytecodeArgumentMapping>>::push_back_move(
             &raw mut (*this).argument_mapping,
             BytecodeArgumentMapping::with_offset(offset_from_start_of_sequence, src_size, to_op_info),
         );
@@ -413,7 +410,7 @@ impl BytecodeSequenceNode {
     /// sequence. The emitted offset is after these potentially preserved
     /// bytecodes.
     pub unsafe fn emit_offset_after_sequence(this: *mut Self, op_info: OpInfo) -> *mut Self {
-        VectorBytecodeArgumentMapping::push_back_move_move(
+        vector::<BytecodeArgumentMapping, allocator<BytecodeArgumentMapping>>::push_back_move(
             &raw mut (*this).argument_mapping,
             BytecodeArgumentMapping::new(BytecodeArgumentMappingType::OffsetAfterSequence, op_info),
         );
@@ -432,7 +429,7 @@ impl BytecodeSequenceNode {
         let size = op_info.size();
         let offset = op_info.offset as i32;
         let offset_from_start_of_sequence = (*this).start_offset.wrapping_add(offset);
-        VectorBytecodeArgumentCheck::push_back_move_move_2(
+        vector::<BytecodeArgumentCheck, allocator<BytecodeArgumentCheck>>::push_back_move_4(
             &raw mut (*this).argument_check,
             &mut BytecodeArgumentCheck::new(offset_from_start_of_sequence, size, check_byte_offset),
         );
@@ -455,7 +452,7 @@ impl BytecodeSequenceNode {
         let ref_node = Self::get_node_by_index_in_sequence(this, other_bytecode_index_in_sequence);
         let offset_from_start_of_sequence = (*this).start_offset.wrapping_add(this_op_info.offset as i32);
         let other_offset_from_start_of_sequence = (*ref_node).start_offset.wrapping_add(other_op_info.offset as i32);
-        VectorBytecodeArgumentCheck::push_back_move_move_2(
+        vector::<BytecodeArgumentCheck, allocator<BytecodeArgumentCheck>>::push_back_move_4(
             &raw mut (*this).argument_check,
             &mut BytecodeArgumentCheck::with_check_length(
                 offset_from_start_of_sequence,
@@ -478,7 +475,7 @@ impl BytecodeSequenceNode {
         let offset = op_info.offset as i32;
         let ref_node = Self::get_node_by_index_in_sequence(this, bytecode_index_in_sequence);
         let offset_from_start_of_sequence = (*ref_node).start_offset.wrapping_add(offset);
-        VectorBytecodeArgument::push_back_move_move(
+        vector::<BytecodeArgument, allocator<BytecodeArgument>>::push_back_move(
             &raw mut (*this).argument_ignored,
             BytecodeArgument::new(offset_from_start_of_sequence, size),
         );
@@ -490,10 +487,11 @@ impl BytecodeSequenceNode {
     /// node for the actual bytecode sequence.
     pub unsafe fn check_arguments(this: *const Self, bytecode: *const u8, pc: i32) -> bool {
         let mut is_valid = true;
-        let mut check_iter = VectorBytecodeArgumentCheck::begin_const(&raw const (*this).argument_check);
+        let mut check_iter =
+            vector::<BytecodeArgumentCheck, allocator<BytecodeArgumentCheck>>::begin(&raw const (*this).argument_check);
         while !eq_wrap_iter_wrap_iter::<BytecodeArgumentCheck>(
             check_iter,
-            VectorBytecodeArgumentCheck::end_const(&raw const (*this).argument_check),
+            vector::<BytecodeArgumentCheck, allocator<BytecodeArgumentCheck>>::end(&raw const (*this).argument_check),
         ) && is_valid
         {
             let value = get_argument_value(
@@ -539,10 +537,10 @@ impl BytecodeSequenceNode {
     /// Returns the child of the current node matching the given bytecode or
     /// nullptr if no such child is found.
     pub unsafe fn find(this: *const Self, bytecode: Bytecode) -> *mut Self {
-        let found = UnorderedMapBytecodeSequenceNode::find_const(&raw const (*this).children, &raw const bytecode);
-        if eq_hash_const_iterator::<Bytecode, UniquePtrBytecodeSequenceNode>(
+        let found = UnorderedMapBytecodeSequenceNode::find(&raw const (*this).children, &raw const bytecode);
+        if eq_hash_const_iterator::<Bytecode, unique_ptr<Self, default_delete<Self>>>(
             found,
-            UnorderedMapBytecodeSequenceNode::end_const(&raw const (*this).children),
+            UnorderedMapBytecodeSequenceNode::end(&raw const (*this).children),
         ) {
             return std::ptr::null_mut::<Self>();
         }
@@ -553,14 +551,17 @@ impl BytecodeSequenceNode {
     /// Invoking this method is only allowed on nodes that mark the end of a valid
     /// sequence (i.e. if is_sequence())
     pub unsafe fn argument_size(this: *const Self) -> usize {
-        VectorBytecodeArgumentMapping::size(&raw const (*this).argument_mapping)
+        vector::<BytecodeArgumentMapping, allocator<BytecodeArgumentMapping>>::size(&raw const (*this).argument_mapping)
     }
 
     /// Returns the argument-mapping of the argument at index.
     /// Invoking this method is only allowed on nodes that mark the end of a valid
     /// sequence (i.e. if is_sequence())
     pub unsafe fn argument_mapping(this: *const Self, index: usize) -> BytecodeArgumentMapping {
-        *VectorBytecodeArgumentMapping::at_const(&raw const (*this).argument_mapping, index)
+        *vector::<BytecodeArgumentMapping, allocator<BytecodeArgumentMapping>>::at(
+            &raw const (*this).argument_mapping,
+            index,
+        )
     }
 
     /// Returns a node in the sequence specified by its index within the sequence.
@@ -583,10 +584,7 @@ impl BytecodePeepholeSequences {
     }
 }
 
-impl Construct for BytecodePeepholeSequences {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { BytecodePeepholeSequences::construct(this) }
-}
+rt::forward!(BytecodePeepholeSequences as Construct: construct(this: *mut Self) = Self::construct);
 
 impl BytecodePeepholeSequences {
     pub unsafe fn create_sequence(this: *mut Self, bytecode: Bytecode) -> *mut BytecodeSequenceNode {
@@ -607,21 +605,23 @@ impl BytecodePeephole {
         ZoneMapLess::<i32, i32>::construct(&raw mut (*this).jump_destination_fixups, zone);
         (*this).zone = zone;
         (*this).next_src_pc_to_emit = 0;
-        ZoneVector::<u8>::reserve_3(
-            BytecodeWriter::buffer((*this).dst_writer),
+        ZoneVector::<u8>::reserve_4(
+            BytecodeWriter::buffer_mut((*this).dst_writer),
             BytecodeWriter::length((*this).src_writer) as usize,
         );
         // Prepare jump usage counts.
-        let range = BytecodeWriter::jump_edges_const((*this).src_writer);
-        let mut begin = MapI32I32PairZoneAllocator::begin_const(range as *const MapI32I32PairZoneAllocator);
-        let end = MapI32I32PairZoneAllocator::end_const(range as *const MapI32I32PairZoneAllocator);
-        while ne_tree_const_iterator::<i32, i32, TreeNodeI32I32>(begin, end) {
-            let jump_edge = *__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::deref(&raw const begin);
+        let range = BytecodeWriter::jump_edges((*this).src_writer);
+        let mut begin = MapI32I32ZoneAllocator::begin(range as *const MapI32I32ZoneAllocator);
+        let end = MapI32I32ZoneAllocator::end(range as *const MapI32I32ZoneAllocator);
+        while ne_tree_const_iterator::<i32, i32, TreeNodeI32I32ValueType>(begin, end) {
+            let jump_edge = *MapConstIteratorI32I32::deref(&raw const begin);
             let jump_destination = jump_edge.second;
-            let p =
-                MapI32I32PairZoneAllocator::index(&raw mut (*this).jump_usage_counts.base, &raw const jump_destination);
+            let p = MapI32I32ZoneAllocator::index_copy(
+                &raw mut (*this).jump_usage_counts.base,
+                &raw const jump_destination,
+            );
             *p = (*p).wrapping_add(1);
-            __map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::inc(&raw mut begin);
+            MapConstIteratorI32I32::inc(&raw mut begin);
         }
         // Sentinel fixups at beginning of bytecode (position -1) so we don't have to
         // check for end of iterator inside the fixup loop.
@@ -629,14 +629,14 @@ impl BytecodePeephole {
         // sources/destinations (in the old bytecode) to find them in the new
         // bytecode. All jump targets are fixed after the new bytecode is fully
         // emitted in the internal buffer.
-        MapI32I32PairZoneAllocator::emplace::<*mut i32, *mut i32, i32, i32, (), ()>(
+        MapI32I32ZoneAllocator::emplace::<*mut i32, *mut i32, i32, i32>(
             &raw mut (*this).jump_destination_fixups.base,
             &mut -1,
             &mut 0,
         );
         // Sentinel fixups at end of (old) bytecode so we don't have to check for
         // end of iterator inside the fixup loop.
-        MapI32I32PairZoneAllocator::emplace::<*mut i32, *mut i32, i32, i32, (), ()>(
+        MapI32I32ZoneAllocator::emplace::<*mut i32, *mut i32, i32, i32>(
             &raw mut (*this).jump_destination_fixups.base,
             &mut (BytecodeWriter::length((*this).src_writer) as i32),
             &mut 0,
@@ -1021,7 +1021,7 @@ impl BytecodePeephole {
         dst_writer: *mut BytecodeWriter,
     ) -> bool {
         rt::object!(p = Self::construct(zone, src_writer, dst_writer));
-        let bytecode = ZoneVector::<u8>::data_const(BytecodeWriter::buffer_const(src_writer));
+        let bytecode = ZoneVector::<u8>::data(BytecodeWriter::buffer(src_writer));
         // TODO(375937549): Convert length to uint32_t.
         let length = BytecodeWriter::length(src_writer) as i32;
         let mut old_pc: i32 = 0;
@@ -1056,7 +1056,7 @@ impl BytecodePeephole {
 
 pub unsafe fn get_standard_sequences() -> *mut BytecodePeepholeSequences {
     if GET_STANDARD_SEQUENCES_OBJECT_GUARD.begin() {
-        LeakyObject::<BytecodePeepholeSequences>::construct_3(GET_STANDARD_SEQUENCES_OBJECT.p());
+        LeakyObject::<BytecodePeepholeSequences>::construct_2(GET_STANDARD_SEQUENCES_OBJECT.p());
         GET_STANDARD_SEQUENCES_OBJECT_GUARD.end();
     }
     LeakyObject::<BytecodePeepholeSequences>::get(GET_STANDARD_SEQUENCES_OBJECT.p())
@@ -1124,23 +1124,20 @@ impl BytecodePeephole {
         // Update usage counts for all jumps originating in the sequence we are about
         // to replace. Counts for the target locations are decremented here. Emitting
         // JumpTarget below will again increment for newly emitted destinations.
-        let mut edge_it = MapI32I32PairZoneAllocator::lower_bound_const(
-            BytecodeWriter::jump_edges_const((*this).src_writer) as *const MapI32I32PairZoneAllocator,
+        let mut edge_it = MapI32I32ZoneAllocator::lower_bound(
+            BytecodeWriter::jump_edges((*this).src_writer) as *const MapI32I32ZoneAllocator,
             &raw const start_pc,
         );
-        while ne_tree_const_iterator::<i32, i32, TreeNodeI32I32>(
+        while ne_tree_const_iterator::<i32, i32, TreeNodeI32I32ValueType>(
             edge_it,
-            MapI32I32PairZoneAllocator::end_const(
-                BytecodeWriter::jump_edges_const((*this).src_writer) as *const MapI32I32PairZoneAllocator
-            ),
-        ) && (*__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::arrow(&raw const edge_it)).first
-            < start_pc.wrapping_add(sequence_length)
+            MapI32I32ZoneAllocator::end(BytecodeWriter::jump_edges((*this).src_writer) as *const MapI32I32ZoneAllocator),
+        ) && (*MapConstIteratorI32I32::arrow(&raw const edge_it)).first < start_pc.wrapping_add(sequence_length)
         {
-            let target = (*__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::arrow(&raw const edge_it)).second;
-            let count_it = MapI32I32PairZoneAllocator::find(&raw mut (*this).jump_usage_counts.base, &raw const target);
-            let p = &raw mut (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(&raw const count_it)).second;
+            let target = (*MapConstIteratorI32I32::arrow(&raw const edge_it)).second;
+            let count_it = MapI32I32ZoneAllocator::find_mut(&raw mut (*this).jump_usage_counts.base, &raw const target);
+            let p = &raw mut (*MapIteratorI32I32::arrow(&raw const count_it)).second;
             *p = (*p).wrapping_sub(1);
-            __map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::post_inc(&raw mut edge_it, 0);
+            MapConstIteratorI32I32::post_inc(&raw mut edge_it, 0);
         }
         let optimized_start_pc = Self::pc(this);
         // List of offsets in the optimized sequence that need to be patched to the
@@ -1159,7 +1156,7 @@ impl BytecodePeephole {
                         arg_map.base.length(),
                     );
                     let p =
-                        MapI32I32PairZoneAllocator::index(&raw mut (*this).jump_usage_counts.base, &raw const target);
+                        MapI32I32ZoneAllocator::index_copy(&raw mut (*this).jump_usage_counts.base, &raw const target);
                     *p = (*p).wrapping_add(1);
                 }
                 Self::emit_argument(this, start_pc, bytecode, arg_map);
@@ -1179,27 +1176,23 @@ impl BytecodePeephole {
         // Check if there are any jumps inside the old sequence.
         // If so we have to keep the bytecodes that are jumped to around.
         let mut jump_destination_candidate =
-            MapI32I32PairZoneAllocator::upper_bound(&raw mut (*this).jump_usage_counts.base, &raw const start_pc);
-        let mut jump_candidate_destination =
-            (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(&raw const jump_destination_candidate)).first;
-        let mut jump_candidate_count =
-            (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(&raw const jump_destination_candidate)).second;
+            MapI32I32ZoneAllocator::upper_bound_mut(&raw mut (*this).jump_usage_counts.base, &raw const start_pc);
+        let mut jump_candidate_destination = (*MapIteratorI32I32::arrow(&raw const jump_destination_candidate)).first;
+        let mut jump_candidate_count = (*MapIteratorI32I32::arrow(&raw const jump_destination_candidate)).second;
         // Jump destinations only jumped to from inside the sequence will be ignored.
-        while ne::<i32, i32, TreeNodeI32I32>(
+        while ne::<i32, i32, TreeNodeI32I32ValueType>(
             jump_destination_candidate,
-            MapI32I32PairZoneAllocator::end(&raw mut (*this).jump_usage_counts.base),
+            MapI32I32ZoneAllocator::end_mut(&raw mut (*this).jump_usage_counts.base),
         ) && jump_candidate_count == 0
         {
-            __map_iterator::<TreeIteratorI32I32ValueType>::inc(&raw mut jump_destination_candidate);
-            jump_candidate_destination =
-                (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(&raw const jump_destination_candidate)).first;
-            jump_candidate_count =
-                (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(&raw const jump_destination_candidate)).second;
+            MapIteratorI32I32::inc(&raw mut jump_destination_candidate);
+            jump_candidate_destination = (*MapIteratorI32I32::arrow(&raw const jump_destination_candidate)).first;
+            jump_candidate_count = (*MapIteratorI32I32::arrow(&raw const jump_destination_candidate)).second;
         }
         let mut preserve_from = start_pc.wrapping_add(sequence_length);
-        if ne::<i32, i32, TreeNodeI32I32>(
+        if ne::<i32, i32, TreeNodeI32I32ValueType>(
             jump_destination_candidate,
-            MapI32I32PairZoneAllocator::end(&raw mut (*this).jump_usage_counts.base),
+            MapI32I32ZoneAllocator::end_mut(&raw mut (*this).jump_usage_counts.base),
         ) && jump_candidate_destination < start_pc.wrapping_add(sequence_length)
         {
             preserve_from = jump_candidate_destination;
@@ -1208,24 +1201,23 @@ impl BytecodePeephole {
             // want to preserve. If so we have to preserve all bytecodes starting at
             // this jump destination.
             // jump source
-            let mut jump_iter = MapI32I32PairZoneAllocator::lower_bound_const(
-                BytecodeWriter::jump_edges_const((*this).src_writer) as *const MapI32I32PairZoneAllocator,
+            let mut jump_iter = MapI32I32ZoneAllocator::lower_bound(
+                BytecodeWriter::jump_edges((*this).src_writer) as *const MapI32I32ZoneAllocator,
                 &raw const preserve_from,
             );
-            while ne_tree_const_iterator::<i32, i32, TreeNodeI32I32>(
+            while ne_tree_const_iterator::<i32, i32, TreeNodeI32I32ValueType>(
                 jump_iter,
-                MapI32I32PairZoneAllocator::end_const(
-                    BytecodeWriter::jump_edges_const((*this).src_writer) as *const MapI32I32PairZoneAllocator
+                MapI32I32ZoneAllocator::end(
+                    BytecodeWriter::jump_edges((*this).src_writer) as *const MapI32I32ZoneAllocator
                 ),
-            ) && (*__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::arrow(&raw const jump_iter)).first
+            ) && (*MapConstIteratorI32I32::arrow(&raw const jump_iter)).first
                 < start_pc.wrapping_add(sequence_length)
             {
-                let jump_destination =
-                    (*__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::arrow(&raw const jump_iter)).second;
+                let jump_destination = (*MapConstIteratorI32I32::arrow(&raw const jump_iter)).second;
                 if jump_destination > start_pc && jump_destination < preserve_from {
                     preserve_from = jump_destination;
                 }
-                __map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::inc(&raw mut jump_iter);
+                MapConstIteratorI32I32::inc(&raw mut jump_iter);
             }
             // We preserve everything to the end of the sequence. This is conservative
             // since it would be enough to preserve all bytecodes up to an unconditional
@@ -1255,8 +1247,8 @@ impl BytecodePeephole {
             BytecodeWriter::overwrite_value((*this).dst_writer, Self::pc(this) as u32, offset as i32);
             // Register the offset in jump_edges so that subsequent peephole passes
             // adjust it when bytecodes shift.
-            MapI32I32PairZoneAllocator::emplace_2::<u32, i32, *mut u32, i32>(
-                BytecodeWriter::jump_edges((*this).dst_writer) as *mut MapI32I32PairZoneAllocator,
+            MapI32I32ZoneAllocator::emplace::<*mut u32, *mut i32, *mut u32, i32>(
+                BytecodeWriter::jump_edges_mut((*this).dst_writer) as *mut MapI32I32ZoneAllocator,
                 &raw mut offset,
                 &mut start_pc.wrapping_add(sequence_length),
             );
@@ -1269,31 +1261,24 @@ impl BytecodePeephole {
     /// can be jumped to.
     pub unsafe fn add_jump_destination_fixup(this: *mut Self, fixup: i32, pos: i32) {
         let mut previous_fixup =
-            MapI32I32PairZoneAllocator::lower_bound(&raw mut (*this).jump_destination_fixups.base, &raw const pos);
-        let previous_fixup_value =
-            (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(
-                __map_iterator::<TreeIteratorI32I32ValueType>::dec(&raw mut previous_fixup),
-            ))
-            .second;
-        *MapI32I32PairZoneAllocator::index(&raw mut (*this).jump_destination_fixups.base, &raw const pos) =
+            MapI32I32ZoneAllocator::lower_bound_mut(&raw mut (*this).jump_destination_fixups.base, &raw const pos);
+        let previous_fixup_value = (*MapIteratorI32I32::arrow(MapIteratorI32I32::dec(&raw mut previous_fixup))).second;
+        *MapI32I32ZoneAllocator::index_copy(&raw mut (*this).jump_destination_fixups.base, &raw const pos) =
             previous_fixup_value.wrapping_add(fixup);
     }
 
     /// Sets an absolute jump destination fixup at pos.
     pub unsafe fn set_jump_destination_fixup(this: *mut Self, mut fixup: i32, mut pos: i32) {
         let mut previous_fixup =
-            MapI32I32PairZoneAllocator::lower_bound(&raw mut (*this).jump_destination_fixups.base, &raw const pos);
+            MapI32I32ZoneAllocator::lower_bound_mut(&raw mut (*this).jump_destination_fixups.base, &raw const pos);
         let mut previous_fixup_value =
-            (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(
-                __map_iterator::<TreeIteratorI32I32ValueType>::dec(&raw mut previous_fixup),
-            ))
-            .second;
-        MapI32I32PairZoneAllocator::emplace::<*mut i32, *mut i32, *mut i32, *mut i32, (), ()>(
+            (*MapIteratorI32I32::arrow(MapIteratorI32I32::dec(&raw mut previous_fixup))).second;
+        MapI32I32ZoneAllocator::emplace::<*mut i32, *mut i32, *mut i32, *mut i32>(
             &raw mut (*this).jump_destination_fixups.base,
             &raw mut pos,
             &raw mut fixup,
         );
-        MapI32I32PairZoneAllocator::emplace::<*mut i32, *mut i32, i32, *mut i32, (), ()>(
+        MapI32I32ZoneAllocator::emplace::<*mut i32, *mut i32, i32, *mut i32>(
             &raw mut (*this).jump_destination_fixups.base,
             &mut pos.wrapping_add(1),
             &raw mut previous_fixup_value,
@@ -1302,20 +1287,18 @@ impl BytecodePeephole {
 
     /// Updates all jump targets in the new bytecode.
     pub unsafe fn fix_jumps(this: *mut Self) {
-        let range = BytecodeWriter::jump_edges((*this).dst_writer);
-        let mut begin = MapI32I32PairZoneAllocator::begin(range as *mut MapI32I32PairZoneAllocator);
-        let end = MapI32I32PairZoneAllocator::end(range as *mut MapI32I32PairZoneAllocator);
-        while ne::<i32, i32, TreeNodeI32I32>(begin, end) {
-            let jump_edge = *__map_iterator::<TreeIteratorI32I32ValueType>::deref(&raw const begin);
+        let range = BytecodeWriter::jump_edges_mut((*this).dst_writer);
+        let mut begin = MapI32I32ZoneAllocator::begin_mut(range as *mut MapI32I32ZoneAllocator);
+        let end = MapI32I32ZoneAllocator::end_mut(range as *mut MapI32I32ZoneAllocator);
+        while ne::<i32, i32, TreeNodeI32I32ValueType>(begin, end) {
+            let jump_edge = *MapIteratorI32I32::deref(&raw const begin);
             let jump_source = jump_edge.first;
             let jump_destination = jump_edge.second;
             let fixed_jump_destination = jump_destination.wrapping_add(
-                (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(
-                    __map_iterator::<TreeIteratorI32I32ValueType>::dec(&mut MapI32I32PairZoneAllocator::upper_bound(
-                        &raw mut (*this).jump_destination_fixups.base,
-                        &raw const jump_destination,
-                    )),
-                ))
+                (*MapIteratorI32I32::arrow(MapIteratorI32I32::dec(&mut MapI32I32ZoneAllocator::upper_bound_mut(
+                    &raw mut (*this).jump_destination_fixups.base,
+                    &raw const jump_destination,
+                ))))
                 .second,
             );
             // TODO(pthier): This check could be better if we track the bytecodes
@@ -1323,7 +1306,7 @@ impl BytecodePeephole {
             if jump_destination != fixed_jump_destination {
                 BytecodeWriter::patch_jump((*this).dst_writer, fixed_jump_destination, jump_source);
             }
-            __map_iterator::<TreeIteratorI32I32ValueType>::inc(&raw mut begin);
+            MapIteratorI32I32::inc(&raw mut begin);
         }
     }
 
@@ -1369,7 +1352,7 @@ impl BytecodePeephole {
                 BytecodeWriter::emit_operand::<u16>((*this).dst_writer, value, arg.new_offset());
             }
             BytecodeOperandType::StackCheckFlag => {
-                let value = StackCheckFlag::stack_check_flag(get_argument_value(
+                let value = StackCheckFlag::from_raw(get_argument_value(
                     bytecode,
                     start_pc.wrapping_add(arg.base.offset()),
                     arg.base.length(),
@@ -1407,11 +1390,14 @@ impl BytecodePeepholeOptimization {
     ) -> DirectHandle<TrustedByteArray> {
         rt::object!(dst_writer = BytecodeWriter::construct(zone));
         // Preserve the original bytecode for tracing if needed.
-        rt::scoped!(OptionalU8ZoneVector, original_bytecode = OptionalU8ZoneVector::new());
+        rt::scoped!(
+            optional_2<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>,
+            original_bytecode = optional_2::<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>::new()
+        );
         if FlagValues::TRACE_REGEXP_PEEPHOLE_OPTIMIZATION.to_bool() {
-            let src_buffer = BytecodeWriter::buffer(src_writer) as *const ZoneVector<u8>;
-            let begin = ZoneVector::<u8>::begin_const(src_buffer);
-            OptionalU8ZoneVector::emplace_str(
+            let src_buffer = BytecodeWriter::buffer_mut(src_writer) as *const ZoneVector<u8>;
+            let begin = ZoneVector::<u8>::begin(src_buffer);
+            optional_2::<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>::emplace_str(
                 &raw mut original_bytecode,
                 &raw const begin,
                 &mut begin.offset(BytecodeWriter::length(src_writer) as isize),
@@ -1422,7 +1408,7 @@ impl BytecodePeepholeOptimization {
         // The result is in dst_writer iff a peephole rule fired; otherwise the
         // unchanged input bytecode is still in src_writer.
         let result: *mut BytecodeWriter = if did_optimize { dst_writer } else { src_writer };
-        let optimized_bytecode = ZoneVector::<u8>::data(BytecodeWriter::buffer(result)) as *const u8;
+        let optimized_bytecode = ZoneVector::<u8>::data_mut(BytecodeWriter::buffer_mut(result)) as *const u8;
         let optimized_length = BytecodeWriter::length(result);
         let array = DirectHandle::<TrustedByteArray>::from_handle(FactoryBase::<Factory>::new_trusted_byte_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1430,31 +1416,28 @@ impl BytecodePeepholeOptimization {
             AllocationType::Trusted,
         ));
         mem_copy(
-            PrimitiveArrayBaseTrustedByteArray::begin(
-                array.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
+            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+                array.arrow().arrow().arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
             ) as *mut rt::c_void,
             optimized_bytecode as *const rt::c_void,
             optimized_length as usize,
         );
         if did_optimize && FlagValues::TRACE_REGEXP_PEEPHOLE_OPTIMIZATION.to_bool() {
-            rt::scoped!(
-                UniquePtrI8Array,
-                pattern_cstring = String::to_c_string(
-                    RegExpData::escaped_source(re_data.arrow().arrow().arrow()).arrow(),
-                    std::ptr::null_mut::<usize>()
-                )
-            );
+            rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, pattern_cstring = String::to_c_string(RegExpData::escaped_source(re_data.arrow().arrow().arrow()).arrow(), std::ptr::null_mut::<usize>()));
             print_f(c"Original Bytecode:\n".as_ptr(), rt::va!());
             regexp_bytecode_disassemble(
-                ZoneVector::<u8>::data(OptionalU8ZoneVector::arrow_mut_2(&raw mut original_bytecode)),
-                ZoneVector::<u8>::size(OptionalU8ZoneVector::arrow_mut_2(&raw mut original_bytecode)) as u32,
+                ZoneVector::<u8>::data_mut(optional_2::<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>::arrow_mut_2(
+                    &raw mut original_bytecode,
+                )),
+                ZoneVector::<u8>::size(optional_2::<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>::arrow_mut_2(
+                    &raw mut original_bytecode,
+                )) as u32,
                 pattern_cstring.get(),
             );
             print_f(c"Optimized Bytecode:\n".as_ptr(), rt::va!());
             regexp_bytecode_disassemble(
-                PrimitiveArrayBaseTrustedByteArray::begin(
-                    array.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
-                ),
+                PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(array.arrow().arrow().arrow()
+                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>),
                 optimized_length,
                 pattern_cstring.get(),
             );

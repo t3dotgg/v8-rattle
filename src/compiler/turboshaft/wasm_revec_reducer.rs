@@ -8,63 +8,57 @@ use crate::lib::algorithm::find;
 use crate::lib::array::array;
 use crate::lib::deque::DequeRecyclingZoneAllocator;
 use crate::lib::hash_table::{
-    HashConstIteratorOpIndexHashValueTypeHashNodePtr, HashIteratorOpIndexHashValueTypeHashNodePtr,
-    HashIteratorOpIndexHashValueTypeHashNodePtr_2, HashNodePackNode, __hash_const_iterator, __hash_iterator,
+    HashNodePackNode, HashNodePackNodeZoneVector, HashNodeShufflePackNode, __hash_const_iterator, __hash_iterator,
 };
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{distance_tree_const_iterator, ne_block, ne_operation, next, prev, reverse_iterator};
-use crate::lib::optional::{OptionalStorageBaseOffsetDiff, optional};
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::optional::{OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::ostream::{ostream, print_str};
 use crate::lib::set::SetStoreOp;
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::basic_string;
-use crate::lib::tree::{TreeConstIteratorStoreOp, TreeNodeStoreOp, ne_tree_const_iterator};
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::string;
+use crate::lib::tree::{TreeConstIteratorStoreOp, __tree_node, ne_tree_const_iterator};
 use crate::lib::unordered_map::{
-    UnorderedMapPackNodePtr, UnorderedMapPackNodePtrZoneVector, UnorderedMapShufflePackNode, __hash_map_const_iterator,
+    UnorderedMapPackNode, UnorderedMapPackNodeZoneVector, UnorderedMapShufflePackNode, __hash_map_const_iterator,
     __hash_map_iterator, eq, eq_hash_const_iterator,
 };
-use crate::lib::unordered_set::UnorderedSetOpIndexOpIndexZoneAllocator;
-use crate::lib::utility::{PairOpIndexConstPackNode, PairOpIndexConstShufflePackNode, pair};
+use crate::lib::unordered_set::UnorderedSetOpIndexZoneAllocator;
+use crate::lib::utility::pair;
 use crate::src::base::bounds::{is_in_range_simd128_binop_op_kind, is_in_range_simd128_unary_op_kind};
-use crate::src::base::iterator::{
-    DerefPtrIterator, IteratorRangeOperationOperation, iterator_range, reversed_iterator_range,
-};
+use crate::src::base::iterator::{DerefPtrIterator, iterator_range, reversed_iterator_range};
 use crate::src::base::logging::{unimplemented, unreachable};
 use crate::src::base::numerics::safe_conversions::checked_cast_u8_isize;
+use crate::src::base::template_meta_programming::list::List1GraphEmitter;
 use crate::src::base::vector::{ConstVector, vector_of_initializer_list};
 use crate::src::common::globals::{SIMD128_SIZE, SIMD256_SIZE};
 use crate::src::compiler::backend::instruction_codes::ArchOpcode;
 use crate::src::compiler::backend::simd_shuffle::{ShuffleEntry32, SimdShuffle};
-use crate::src::compiler::turboshaft::representations;
+use crate::src::compiler::turboshaft::{index, representations};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, AssemblerWasmRevecReducer, Construct, Destroy,
-    EmitProjectionReducerWasmRevecReducer, GraphEmitterWasmRevecReducer, ReducerBase,
+    AssemblerData, AssemblerOpInterfaceWasmRevecReducer, AssemblerWasmRevecReducer, EmitProjectionReducer,
+    GraphEmitter, ReducerBase, StackBottom,
 };
-use crate::src::compiler::turboshaft::assert_types_reducer::ReduceInputGraphOperation;
-use crate::src::compiler::turboshaft::copying_phase::{Call_50, GraphVisitor};
+use crate::src::compiler::turboshaft::assert_types_reducer::{New, ReduceInputGraph};
+use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
+use crate::src::compiler::turboshaft::copying_phase::{FixLoopPhi, GraphVisitor};
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OperationIterator};
-use crate::src::compiler::turboshaft::index::{
-    ConstOrVWord64, OpIndex, UntaggedUnion, UntaggedUnionFloat32, UntaggedUnionWord32, V, WordWithBits,
-};
+use crate::src::compiler::turboshaft::index::{Any, ConstOrV, OpIndex, Simd128, Simd256, Untagged, V, Word, Word32, Word64};
 use crate::src::compiler::turboshaft::operations::{
-    ChangeOp, ChangeOpKind, ConstantOp, LoadOp, LoadOpKind, OPERATION_T_OPCODE, OpEffects, OpMaskT150323855399,
-    OpMaskT158913789991, OpMaskT167503724583, OpMaskT176093659175, OpMaskT184683593767, OpMaskT193273528359,
-    OpMaskT21474836526, OpMaskT412316860454, OpMaskT420906795046, OpMaskT429496729638, OpMaskT438086664230,
-    OpMaskT446676598822, OpMaskT455266533414, Opcode, Operation, OperationT, PendingLoopPhiOp, PhiOp, Simd128BinopOp,
-    Simd128BinopOpKind, Simd128ConstantOp, Simd128ExtractLaneOp, Simd128ExtractLaneOpKind, Simd128LaneMemoryOp,
-    Simd128LoadTransformOp, Simd128LoadTransformOpTransformKind, Simd128ReplaceLaneOp, Simd128ShiftOp,
-    Simd128ShiftOpKind, Simd128ShuffleOp, Simd128ShuffleOpKind, Simd128SplatOp, Simd128SplatOpKind, Simd128TernaryOp,
-    Simd128TernaryOpKind, Simd128TestOp, Simd128UnaryOp, Simd128UnaryOpKind, Simd256BinopOpKind,
-    Simd256LoadTransformOpTransformKind, Simd256ShiftOpKind, Simd256SplatOpKind, Simd256TernaryOpKind,
-    Simd256UnaryOpKind, Simd256UnpackOpKind, StoreOp, WordBinopOp, WordBinopOpKind, cannot_swap_operations,
-    cannot_swap_trapping_loads, opcode_name,
+    ChangeOp, ChangeOpKind, ConstantOp, LoadOp, LoadOpKind, OPERATION_T_OPCODE, OpEffects, OpMaskT, Opcode, Operation,
+    OperationT, PendingLoopPhiOp, PhiOp, Simd128BinopOp, Simd128BinopOpKind, Simd128ConstantOp, Simd128ExtractLaneOp,
+    Simd128ExtractLaneOpKind, Simd128LaneMemoryOp, Simd128LoadTransformOp, Simd128LoadTransformOpTransformKind,
+    Simd128ReplaceLaneOp, Simd128ShiftOp, Simd128ShiftOpKind, Simd128ShuffleOp, Simd128ShuffleOpKind, Simd128SplatOp,
+    Simd128SplatOpKind, Simd128TernaryOp, Simd128TernaryOpKind, Simd128TestOp, Simd128UnaryOp, Simd128UnaryOpKind,
+    Simd256BinopOpKind, Simd256LoadTransformOpTransformKind, Simd256ShiftOpKind, Simd256SplatOpKind,
+    Simd256TernaryOpKind, Simd256UnaryOpKind, Simd256UnpackOpKind, StoreOp, WordBinopOp, WordBinopOpKind,
+    cannot_swap_operations, cannot_swap_trapping_loads, opcode_name,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::{
     MemoryRepresentation, RegisterRepresentation, WordRepresentation, eq_memory_representation, ne,
     ne_memory_representation,
 };
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::{New, ReduceInputGraph, UniformReducerAdapter};
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::{ReduceInputGraphOperation, UniformReducerAdapter};
 use crate::src::compiler::turboshaft::use_map::{Simd128UseMap, UseMap};
 use crate::src::copies::lib::iterator::advance_store_op;
 use crate::src::copies::lib::math::abs;
@@ -75,12 +69,12 @@ use crate::src::utils::utils::{compare_chars_equal, print_f};
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    ZoneDeque, ZoneSetStoreOp, ZoneUnorderedMapPackNodePtr, ZoneUnorderedMapPackNodePtrZoneVector,
-    ZoneUnorderedMapShufflePackNode, ZoneUnorderedSetOpIndex, ZoneVector, ZoneVectorOpIndexPairOpIndex,
+    StoreInfoSet, ZoneDeque, ZoneUnorderedMapPackNode, ZoneUnorderedMapPackNodeZoneVector,
+    ZoneUnorderedMapShufflePackNode, ZoneUnorderedSetOpIndex, ZoneVector,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPackNode, FlatHashSetPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_2;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -139,7 +133,7 @@ pub unsafe fn is_splat(node_group: NodeGroup) -> bool { node_group.index(1).eq(n
 pub struct PackNode {
     pub nodes: NodeGroup,
     pub operands: ZoneVector<*mut PackNode>,
-    pub revectorized_node: V<WordWithBits<256>>,
+    pub revectorized_node: V<Simd256>,
     pub node_type: PackNodeNodeType,
 }
 
@@ -169,7 +163,7 @@ impl PackNode {
         Self {
             nodes: node_group,
             operands: ZoneVector::<*mut Self>::new(zone),
-            revectorized_node: V::<WordWithBits<256>>::new(),
+            revectorized_node: V::<Simd256>::new(),
             node_type,
         }
     }
@@ -181,12 +175,10 @@ impl PackNode {
     pub unsafe fn is_same(this: *const Self, node_group: NodeGroup) -> bool { (*this).nodes.eq(node_group) }
 
     #[inline]
-    pub unsafe fn revectorized_node(this: *const Self) -> V<WordWithBits<256>> { (*this).revectorized_node }
+    pub unsafe fn revectorized_node(this: *const Self) -> V<Simd256> { (*this).revectorized_node }
 
     #[inline]
-    pub unsafe fn set_revectorized_node(this: *mut Self, node: V<WordWithBits<256>>) {
-        (*this).revectorized_node = node;
-    }
+    pub unsafe fn set_revectorized_node(this: *mut Self, node: V<Simd256>) { (*this).revectorized_node = node; }
 
     #[inline]
     pub unsafe fn is_default_pack_node(this: *const Self) -> bool {
@@ -211,7 +203,7 @@ impl PackNode {
 
     #[inline]
     pub unsafe fn get_operand(this: *const Self, index: usize) -> *mut Self {
-        *ZoneVector::<*mut Self>::index_const(&raw const (*this).operands, index)
+        *ZoneVector::<*mut Self>::index(&raw const (*this).operands, index)
     }
 
     #[inline]
@@ -219,7 +211,7 @@ impl PackNode {
         if ZoneVector::<*mut Self>::size(&raw const (*this).operands) < index.wrapping_add(1) {
             ZoneVector::<*mut Self>::resize(&raw mut (*this).operands, index.wrapping_add(1));
         }
-        *ZoneVector::<*mut Self>::index(&raw mut (*this).operands, index) = pnode;
+        *ZoneVector::<*mut Self>::index_mut(&raw mut (*this).operands, index) = pnode;
     }
 
     #[inline]
@@ -233,7 +225,7 @@ impl PackNode {
 pub struct ForcePackNode {
     pub nodes: NodeGroup,
     pub operands: ZoneVector<*mut PackNode>,
-    pub revectorized_node: V<WordWithBits<256>>,
+    pub revectorized_node: V<Simd256>,
     pub node_type: PackNodeNodeType,
     pub force_pack_type: ForcePackType,
 }
@@ -253,7 +245,7 @@ impl ForcePackNode {
         let mut this = Self {
             nodes: rt::room!(NodeGroup),
             operands: rt::room!(ZoneVector<*mut PackNode>),
-            revectorized_node: rt::room!(V<WordWithBits<256>>),
+            revectorized_node: rt::room!(V<Simd256>),
             node_type: PackNodeNodeType::Default,
             force_pack_type: ForcePackType::Splat,
         };
@@ -446,9 +438,9 @@ pub struct SLPTree {
     pub phase_zone: *mut Zone,
     pub root: *mut PackNode,
     /// Maps a specific node to PackNode.
-    pub node_to_packnode: ZoneUnorderedMapPackNodePtr,
+    pub node_to_packnode: ZoneUnorderedMapPackNode,
     /// Maps a node to multiple IntersectPackNodes.
-    pub node_to_intersect_packnodes: ZoneUnorderedMapPackNodePtrZoneVector,
+    pub node_to_intersect_packnodes: ZoneUnorderedMapPackNodeZoneVector,
     /// Maps the shared Load/Simd128LoadTransform of matched shuffle-splat or
     /// Load8x8U patterns to the ShufflePackNodes that consume it.
     pub load_to_shuffle_packnodes: ZoneUnorderedMapShufflePackNode,
@@ -460,8 +452,8 @@ impl SLPTree {
     pub unsafe fn destroy(this: *mut Self) {
         ZoneUnorderedSetOpIndex::destroy(&raw mut (*this).reorder_inputs);
         ZoneUnorderedMapShufflePackNode::destroy_2(&raw mut (*this).load_to_shuffle_packnodes);
-        ZoneUnorderedMapPackNodePtrZoneVector::destroy_2(&raw mut (*this).node_to_intersect_packnodes);
-        ZoneUnorderedMapPackNodePtr::destroy(&raw mut (*this).node_to_packnode);
+        ZoneUnorderedMapPackNodeZoneVector::destroy_2(&raw mut (*this).node_to_intersect_packnodes);
+        ZoneUnorderedMapPackNode::destroy(&raw mut (*this).node_to_packnode);
     }
 }
 
@@ -500,8 +492,8 @@ impl SLPTree {
         (*this).analyzer = analyzer;
         (*this).phase_zone = zone;
         (*this).root = std::ptr::null_mut::<PackNode>();
-        ZoneUnorderedMapPackNodePtr::construct(&raw mut (*this).node_to_packnode, zone, 0);
-        ZoneUnorderedMapPackNodePtrZoneVector::construct(&raw mut (*this).node_to_intersect_packnodes, zone, 0);
+        ZoneUnorderedMapPackNode::construct(&raw mut (*this).node_to_packnode, zone, 0);
+        ZoneUnorderedMapPackNodeZoneVector::construct(&raw mut (*this).node_to_intersect_packnodes, zone, 0);
         ZoneUnorderedMapShufflePackNode::construct(&raw mut (*this).load_to_shuffle_packnodes, zone, 0);
         ZoneUnorderedSetOpIndex::construct(&raw mut (*this).reorder_inputs, (*this).phase_zone, 0);
     }
@@ -535,12 +527,12 @@ impl LaneExtendInfo {
 
 impl SLPTree {
     #[inline]
-    pub unsafe fn get_node_mapping(this: *mut Self) -> *mut ZoneUnorderedMapPackNodePtr {
+    pub unsafe fn get_node_mapping(this: *mut Self) -> *mut ZoneUnorderedMapPackNode {
         &raw mut (*this).node_to_packnode
     }
 
     #[inline]
-    pub unsafe fn get_intersect_node_mapping(this: *mut Self) -> *mut ZoneUnorderedMapPackNodePtrZoneVector {
+    pub unsafe fn get_intersect_node_mapping(this: *mut Self) -> *mut ZoneUnorderedMapPackNodeZoneVector {
         &raw mut (*this).node_to_intersect_packnodes
     }
 
@@ -575,11 +567,11 @@ pub struct WasmRevecAnalyzer {
     pub data: *mut PipelineData,
     pub graph: *mut Graph,
     pub phase_zone: *mut Zone,
-    pub store_seeds: ZoneVectorOpIndexPairOpIndex,
-    pub reduce_seeds: ZoneVectorOpIndexPairOpIndex,
+    pub store_seeds: ZoneVector<pair<OpIndex, OpIndex>>,
+    pub reduce_seeds: ZoneVector<pair<OpIndex, OpIndex>>,
     pub module: *const WasmModule,
-    pub revectorizable_node: ZoneUnorderedMapPackNodePtr,
-    pub revectorizable_intersect_node: ZoneUnorderedMapPackNodePtrZoneVector,
+    pub revectorizable_node: ZoneUnorderedMapPackNode,
+    pub revectorizable_intersect_node: ZoneUnorderedMapPackNodeZoneVector,
     pub revectorizable_load_shuffle_node: ZoneUnorderedMapShufflePackNode,
     pub should_reduce: bool,
     /// Numerator/denominator for revectorized_percent(): number of SIMD128
@@ -603,8 +595,8 @@ impl WasmRevecAnalyzer {
         ZoneUnorderedSetOpIndex::destroy(&raw mut (*this).shared_set);
         ZoneUnorderedSetOpIndex::destroy(&raw mut (*this).reorder_inputs);
         ZoneUnorderedMapShufflePackNode::destroy_2(&raw mut (*this).revectorizable_load_shuffle_node);
-        ZoneUnorderedMapPackNodePtrZoneVector::destroy_2(&raw mut (*this).revectorizable_intersect_node);
-        ZoneUnorderedMapPackNodePtr::destroy(&raw mut (*this).revectorizable_node);
+        ZoneUnorderedMapPackNodeZoneVector::destroy_2(&raw mut (*this).revectorizable_intersect_node);
+        ZoneUnorderedMapPackNode::destroy(&raw mut (*this).revectorizable_node);
     }
 
     #[inline]
@@ -612,11 +604,11 @@ impl WasmRevecAnalyzer {
         (*this).data = data;
         (*this).graph = graph;
         (*this).phase_zone = zone;
-        (*this).store_seeds = ZoneVectorOpIndexPairOpIndex::new((*this).phase_zone);
-        (*this).reduce_seeds = ZoneVectorOpIndexPairOpIndex::new((*this).phase_zone);
+        (*this).store_seeds = ZoneVector::<pair<OpIndex, OpIndex>>::new((*this).phase_zone);
+        (*this).reduce_seeds = ZoneVector::<pair<OpIndex, OpIndex>>::new((*this).phase_zone);
         (*this).module = PipelineData::wasm_module((*this).data);
-        ZoneUnorderedMapPackNodePtr::construct(&raw mut (*this).revectorizable_node, (*this).phase_zone, 0);
-        ZoneUnorderedMapPackNodePtrZoneVector::construct(
+        ZoneUnorderedMapPackNode::construct(&raw mut (*this).revectorizable_node, (*this).phase_zone, 0);
+        ZoneUnorderedMapPackNodeZoneVector::construct(
             &raw mut (*this).revectorizable_intersect_node,
             (*this).phase_zone,
             0,
@@ -652,8 +644,9 @@ impl WasmRevecAnalyzer {
 
     #[inline]
     pub unsafe fn get_pack_node(this: *mut Self, ig_index: OpIndex) -> *mut PackNode {
-        let it = UnorderedMapPackNodePtr::find_op_index(&raw mut (*this).revectorizable_node.base, &raw const ig_index);
-        if !eq::<OpIndex, *mut PackNode>(it, UnorderedMapPackNodePtr::end(&raw mut (*this).revectorizable_node.base)) {
+        let it =
+            UnorderedMapPackNode::find_mut_op_index(&raw mut (*this).revectorizable_node.base, &raw const ig_index);
+        if !eq::<OpIndex, *mut PackNode>(it, UnorderedMapPackNode::end_mut(&raw mut (*this).revectorizable_node.base)) {
             return (*it.arrow()).second;
         }
         std::ptr::null_mut::<PackNode>()
@@ -661,13 +654,13 @@ impl WasmRevecAnalyzer {
 
     #[inline]
     pub unsafe fn get_intersect_pack_nodes(this: *mut Self, node: OpIndex) -> *mut ZoneVector<*mut PackNode> {
-        let it = UnorderedMapPackNodePtrZoneVector::find(
+        let it = UnorderedMapPackNodeZoneVector::find_mut(
             &raw mut (*this).revectorizable_intersect_node.base,
             &raw const node,
         );
         if !eq::<OpIndex, ZoneVector<*mut PackNode>>(
             it,
-            UnorderedMapPackNodePtrZoneVector::end(&raw mut (*this).revectorizable_intersect_node.base),
+            UnorderedMapPackNodeZoneVector::end_mut(&raw mut (*this).revectorizable_intersect_node.base),
         ) {
             return &raw mut (*it.arrow()).second;
         }
@@ -680,11 +673,13 @@ impl WasmRevecAnalyzer {
     /// patterns (e.g. two different splats of the same 128-bit load).
     #[inline]
     pub unsafe fn get_load_shuffle_pack_nodes(this: *mut Self, node: OpIndex) -> *mut ZoneVector<*mut ShufflePackNode> {
-        let it =
-            UnorderedMapShufflePackNode::find(&raw mut (*this).revectorizable_load_shuffle_node.base, &raw const node);
+        let it = UnorderedMapShufflePackNode::find_mut(
+            &raw mut (*this).revectorizable_load_shuffle_node.base,
+            &raw const node,
+        );
         if !eq::<OpIndex, ZoneVector<*mut ShufflePackNode>>(
             it,
-            UnorderedMapShufflePackNode::end(&raw mut (*this).revectorizable_load_shuffle_node.base),
+            UnorderedMapShufflePackNode::end_mut(&raw mut (*this).revectorizable_load_shuffle_node.base),
         ) {
             return &raw mut (*it.arrow()).second;
         }
@@ -717,7 +712,7 @@ impl WasmRevecAnalyzer {
 
     #[inline]
     pub unsafe fn has_reorder_input(this: *mut Self, node: OpIndex) -> bool {
-        UnorderedSetOpIndexOpIndexZoneAllocator::contains(&raw const (*this).reorder_inputs.base, &raw const node)
+        UnorderedSetOpIndexZoneAllocator::contains(&raw const (*this).reorder_inputs.base, &raw const node)
     }
 
     #[inline]
@@ -739,7 +734,7 @@ impl rt::Destroy for WasmRevecAnalyzer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmRevecReducer {
-    pub base: UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>,
+    pub base: UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
     pub module: *const WasmModule,
     pub analyzer: *mut WasmRevecAnalyzer,
 }
@@ -747,17 +742,23 @@ pub struct WasmRevecReducer {
 impl WasmRevecReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::construct::<(), (), (), (), ()>(
-            this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>,
-        );
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>::construct::<
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>);
         (*this).module = PipelineData::wasm_module(AssemblerWasmRevecReducer::data(Self::asm(this)));
         (*this).analyzer = PipelineData::wasm_revec_analyzer(AssemblerWasmRevecReducer::data(Self::asm(this)));
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::destroy(
-            this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>,
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>::destroy(
+            this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
         );
     }
 
@@ -773,7 +774,13 @@ impl WasmRevecReducer {
         ig_index: OpIndex,
         og_index: OpIndex,
     ) -> OpIndex {
-        if GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, ig_index, -1).valid() {
+        if GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_can_be_invalid::<AssemblerWasmRevecReducer>(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            ig_index,
+            -1,
+        )
+        .valid()
+        {
             // The op is already emitted while emitting ForcePackNode input trees.
             return OpIndex::invalid();
         }
@@ -802,10 +809,9 @@ impl WasmRevecReducer {
                     continue;
                 }
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_extract128_lane(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
-                V::<WordWithBits<256>>::from_op_index(og_index),
+            return AssemblerOpInterfaceWasmRevecReducer::simd256_extract128_lane(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                V::<Simd256>::from_op_index(og_index),
                 lane,
             );
         }
@@ -815,54 +821,59 @@ impl WasmRevecReducer {
         OpIndex::invalid()
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_simd128_constant(
         this: *mut Self,
-        ig_index: V<WordWithBits<128>>,
+        ig_index: V<Simd128>,
         constant_op: *const Simd128ConstantOp,
-    ) -> V<WordWithBits<128>> {
+    ) -> V<Simd128> {
         let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index.base);
         if pnode.is_null() {
-            return V::from_op_index(
-                UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_simd128_constant_2::<
-                    Self,
-                    (),
-                    0,
-                    (),
-                    (),
-                >(
-                    this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>,
-                    ig_index.base,
-                    constant_op,
-                ),
-            );
+            return V::from_op_index(UniformReducerAdapter::<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+            >::reduce_input_graph_simd128_constant_op_index::<
+                Self,
+                Self,
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+                AssemblerOpInterfaceWasmRevecReducer,
+                (),
+                (),
+                (),
+                0,
+                AssemblerOpInterfaceWasmRevecReducer,
+                AssemblerOpInterfaceWasmRevecReducer,
+            >(
+                this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
+                ig_index.base,
+                constant_op,
+            ));
         }
         let mut og_index = PackNode::revectorized_node(pnode);
         // Skip revectorized node.
         if !og_index.base.valid() {
             let inputs = *PackNode::nodes(pnode);
-            let op0 = Operation::cast_const::<Simd128ConstantOp>(Graph::get(
+            let op0 = Operation::cast::<Simd128ConstantOp>(Graph::get(
                 AssemblerWasmRevecReducer::input_graph(Self::asm(this)),
                 inputs.index(0),
             ));
-            let op1 = Operation::cast_const::<Simd128ConstantOp>(Graph::get(
+            let op1 = Operation::cast::<Simd128ConstantOp>(Graph::get(
                 AssemblerWasmRevecReducer::input_graph(Self::asm(this)),
                 inputs.index(1),
             ));
             rt::local!(value, [u8; SIMD256_SIZE as usize]);
             rt::memcpy_inline(
                 value as *mut rt::c_void,
-                array::<u8, 16>::data_const(&raw const (*op0).value) as *const rt::c_void,
+                array::<u8, 16>::data(&raw const (*op0).value) as *const rt::c_void,
                 SIMD128_SIZE as usize,
             );
             rt::memcpy_inline(
                 (value as *mut u8).offset(SIMD128_SIZE as isize) as *mut rt::c_void,
-                array::<u8, 16>::data_const(&raw const (*op1).value) as *const rt::c_void,
+                array::<u8, 16>::data(&raw const (*op1).value) as *const rt::c_void,
                 SIMD128_SIZE as usize,
             );
-            og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_constant(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+            og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_constant(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 value as *const u8,
             );
             PackNode::set_revectorized_node(pnode, og_index);
@@ -870,12 +881,13 @@ impl WasmRevecReducer {
         V::from_op_index(Self::get_extract_op_if_needed(this, pnode, ig_index.base, og_index.base))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_simd128_load_transform(
         this: *mut Self,
-        ig_index: V<WordWithBits<128>>,
+        ig_index: V<Simd128>,
         load_transform: *const Simd128LoadTransformOp,
-    ) -> V<WordWithBits<128>> {
+    ) -> V<Simd128> {
         // If this load transform is the shared k64Zero input of one or more
         // matched Load8x8U shuffle patterns, emit the vector load-transform(s)
         // here, at the load transform's own position, so they can't be
@@ -885,81 +897,108 @@ impl WasmRevecReducer {
         let shuffle_pnodes = WasmRevecAnalyzer::get_load_shuffle_pack_nodes((*this).analyzer, ig_index.base);
         if !shuffle_pnodes.is_null() {
             for shuffle_pnode in rt::values(
-                ZoneVector::<*mut ShufflePackNode>::begin(shuffle_pnodes),
-                ZoneVector::<*mut ShufflePackNode>::end(shuffle_pnodes),
+                ZoneVector::<*mut ShufflePackNode>::begin_mut(shuffle_pnodes),
+                ZoneVector::<*mut ShufflePackNode>::end_mut(shuffle_pnodes),
             ) {
                 if PackNode::revectorized_node(shuffle_pnode as *const PackNode).base.valid() {
                     continue;
                 }
-                let mut base = GraphVisitor::<Self>::map_to_new_graph_v_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer(&raw mut (*Self::asm(this)).base_reducer_stack, Simd128LoadTransformOp::base(load_transform), -1);
-                let index = GraphVisitor::<Self>::map_to_new_graph_v_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer(&raw mut (*Self::asm(this)).base_reducer_stack, Simd128LoadTransformOp::index(load_transform), -1);
-                let shuffle_og_index =
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_load_transform(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
-                        base,
-                        index,
-                        (*load_transform).load_kind,
-                        Simd256LoadTransformOpTransformKind::_8x8U,
-                        (*load_transform).offset,
-                    );
+                let mut base = GraphVisitor::<Self>::map_to_new_graph_v::<Word64, false, AssemblerWasmRevecReducer>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    Simd128LoadTransformOp::base(load_transform),
+                    -1,
+                );
+                let index = GraphVisitor::<Self>::map_to_new_graph_v::<Word64, false, AssemblerWasmRevecReducer>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    Simd128LoadTransformOp::index(load_transform),
+                    -1,
+                );
+                let shuffle_og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_load_transform(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    base,
+                    index,
+                    (*load_transform).load_kind,
+                    Simd256LoadTransformOpTransformKind::_8x8U,
+                    (*load_transform).offset,
+                );
                 PackNode::set_revectorized_node(shuffle_pnode as *mut PackNode, shuffle_og_index);
             }
         }
         let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index.base);
         if pnode.is_null() || !PackNode::is_default_pack_node(pnode) {
-            return V::from_op_index(UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_simd128_load_transform_2::<Self, (), 0, (), ()>(this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index.base, load_transform));
+            return V::from_op_index(UniformReducerAdapter::<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+            >::reduce_input_graph_simd128_load_transform_op_index::<
+                Self,
+                Self,
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+                AssemblerOpInterfaceWasmRevecReducer,
+                (),
+                GraphEmitter<StackBottom<AssemblerWasmRevecReducer, List1GraphEmitter>>,
+                (),
+                (),
+                (),
+                0,
+                AssemblerOpInterfaceWasmRevecReducer,
+                AssemblerOpInterfaceWasmRevecReducer,
+            >(
+                this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
+                ig_index.base,
+                load_transform,
+            ));
         }
         let mut og_index = PackNode::revectorized_node(pnode);
         // Skip revectorized node.
         if !og_index.base.valid() {
-            let mut base = GraphVisitor::<Self>::map_to_new_graph_v_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer(&raw mut (*Self::asm(this)).base_reducer_stack, Simd128LoadTransformOp::base(load_transform), -1);
-            let index = GraphVisitor::<Self>::map_to_new_graph_v_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer(&raw mut (*Self::asm(this)).base_reducer_stack, Simd128LoadTransformOp::index(load_transform), -1);
+            let mut base = GraphVisitor::<Self>::map_to_new_graph_v::<Word64, false, AssemblerWasmRevecReducer>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                Simd128LoadTransformOp::base(load_transform),
+                -1,
+            );
+            let index = GraphVisitor::<Self>::map_to_new_graph_v::<Word64, false, AssemblerWasmRevecReducer>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                Simd128LoadTransformOp::index(load_transform),
+                -1,
+            );
             let offset = (*load_transform).offset;
             if !is_splat(*PackNode::nodes(pnode)) && (*PackNode::nodes(pnode)).index(0).ne(ig_index.base) {
                 // Needs to update offset and base to align with node0.
-                let op0 = Operation::cast_const::<Simd128LoadTransformOp>(Graph::get(
+                let op0 = Operation::cast::<Simd128LoadTransformOp>(Graph::get(
                     AssemblerWasmRevecReducer::input_graph(Self::asm(this)),
                     (*PackNode::nodes(pnode)).index(0),
                 ));
-                let add_op0 = Operation::cast_const::<WordBinopOp>(Graph::get(
+                let add_op0 = Operation::cast::<WordBinopOp>(Graph::get(
                     AssemblerWasmRevecReducer::input_graph(Self::asm(this)),
                     Simd128LoadTransformOp::base(op0).base,
                 ));
-                let offset0 = Operation::cast_const::<ConstantOp>(Graph::get(
+                let offset0 = Operation::cast::<ConstantOp>(Graph::get(
                     AssemblerWasmRevecReducer::input_graph(Self::asm(this)),
                     WordBinopOp::right(add_op0).base,
                 ));
-                let add_op = Operation::cast::<WordBinopOp>(Graph::get_mut(
+                let add_op = Operation::cast_mut::<WordBinopOp>(Graph::get_mut(
                     AssemblerWasmRevecReducer::output_graph(Self::asm(this)),
                     base.base,
                 )) as *const WordBinopOp;
-                let offset1 = Operation::cast::<ConstantOp>(Graph::get_mut(
+                let offset1 = Operation::cast_mut::<ConstantOp>(Graph::get_mut(
                     AssemblerWasmRevecReducer::output_graph(Self::asm(this)),
                     WordBinopOp::right(add_op).base,
                 )) as *const ConstantOp;
                 if !ConstantOp::eq(offset0, offset1) {
-                    let og_offset0 =
-                        AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::word_ptr_constant(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
-                            ConstantOp::word64(offset0),
-                        );
-                    base = V::<WordWithBits<64>>::cast::<UntaggedUnionWord32>(AssemblerOpInterface::<
-                        ReducerBase<GraphEmitterWasmRevecReducer>,
-                    >::word_binop(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                    let og_offset0 = AssemblerOpInterfaceWasmRevecReducer::word_ptr_constant::<(), (), (), ()>(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConstantOp::word64(offset0),
+                    );
+                    base = V::<Word64>::cast::<Word>(AssemblerOpInterfaceWasmRevecReducer::word_binop(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         WordBinopOp::left(add_op),
-                        V::<UntaggedUnionWord32>::from_v_word64_word_with_bits(og_offset0),
+                        V::<Word>::from_v::<Word64>(og_offset0),
                         WordBinopOpKind::Add,
                         WordRepresentation::word64(),
                     ));
                 }
             }
-            og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_load_transform(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+            og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_load_transform(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 base,
                 index,
                 (*load_transform).load_kind,
@@ -971,6 +1010,7 @@ impl WasmRevecReducer {
         V::from_op_index(Self::get_extract_op_if_needed(this, pnode, ig_index.base, og_index.base))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_load(this: *mut Self, ig_index: OpIndex, load: *const LoadOp) -> OpIndex {
         // If this load is the shared input of one or more matched shuffle-splat
@@ -983,8 +1023,8 @@ impl WasmRevecReducer {
         let shuffle_pnodes = WasmRevecAnalyzer::get_load_shuffle_pack_nodes((*this).analyzer, ig_index);
         if !shuffle_pnodes.is_null() {
             for shuffle_pnode in rt::values(
-                ZoneVector::<*mut ShufflePackNode>::begin(shuffle_pnodes),
-                ZoneVector::<*mut ShufflePackNode>::end(shuffle_pnodes),
+                ZoneVector::<*mut ShufflePackNode>::begin_mut(shuffle_pnodes),
+                ZoneVector::<*mut ShufflePackNode>::end_mut(shuffle_pnodes),
             ) {
                 if PackNode::revectorized_node(shuffle_pnode as *const PackNode).base.valid() {
                     continue;
@@ -1005,13 +1045,29 @@ impl WasmRevecReducer {
                 let splat_offset =
                     (((*ShufflePackNode::info(shuffle_pnode)).splat_index() & lane_mask) * bytes_per_lane) as isize;
                 let offset = splat_offset + (*load).offset as isize;
-                let base = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::word_ptr_add(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>, ConstOrVWord64::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, LoadOp::base(load), -1)), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>, offset)));
-                let index = V::<WordWithBits<64>>::from_op_index(if LoadOp::index(load).has_value() {
-                    GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, LoadOp::index(load).value(), -1)
+                let base = AssemblerOpInterfaceWasmRevecReducer::word_ptr_add(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word64, usize>::from_op_index(
+                        GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<AssemblerWasmRevecReducer>(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            LoadOp::base(load),
+                            -1,
+                        ),
+                    ),
+                    ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceWasmRevecReducer::int_ptr_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        offset,
+                    )),
+                );
+                let index = V::<Word64>::from_op_index(if LoadOp::index(load).has_value() {
+                    GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<AssemblerWasmRevecReducer>(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        LoadOp::index(load).value(),
+                        -1,
+                    )
                 } else {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::int_ptr_constant(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                    AssemblerOpInterfaceWasmRevecReducer::int_ptr_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         0,
                     )
                     .base
@@ -1021,52 +1077,45 @@ impl WasmRevecReducer {
                 } else {
                     Simd256LoadTransformOpTransformKind::_64Splat
                 };
-                let shuffle_og_index =
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_load_transform(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
-                        base,
-                        index,
-                        (*load).kind,
-                        transform_kind,
-                        0,
-                    );
+                let shuffle_og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_load_transform(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    base,
+                    index,
+                    (*load).kind,
+                    transform_kind,
+                    0,
+                );
                 PackNode::set_revectorized_node(shuffle_pnode as *mut PackNode, shuffle_og_index);
             }
         }
         let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index);
         if pnode.is_null() || !PackNode::is_default_pack_node(pnode) {
-            return UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_load_2::<
-                Self,
-                (),
-                0,
-                (),
-                (),
-            >(
-                this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index, load
-            );
+            return UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>::reduce_input_graph_load_op_index_2::<Self, Self, EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>, AssemblerOpInterfaceWasmRevecReducer, (), (), (), 0, AssemblerOpInterfaceWasmRevecReducer, AssemblerOpInterfaceWasmRevecReducer>(this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>, ig_index, load);
         }
         let mut og_index = PackNode::revectorized_node(pnode).base;
         // Skip revectorized node.
         if !og_index.valid() {
-            let start = Operation::cast_const::<LoadOp>(WasmRevecAnalyzer::get_start_operation(
+            let start = Operation::cast::<LoadOp>(WasmRevecAnalyzer::get_start_operation(
                 (*this).analyzer,
                 pnode,
                 ig_index,
                 &raw const (*load).base.base,
             ));
-            let base = GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, LoadOp::base(load), -1);
+            let base = GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<AssemblerWasmRevecReducer>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                LoadOp::base(load),
+                -1,
+            );
             // We need to use {load}'s index here because there could be different
             // ChangeOps from the same index. If {start} != {load}, it's possible
             // that the ChangeOp of {start} has not been visited yet.
-            let index = GraphVisitor::<Self>::map_to_new_graph_optional_op_index(
-                &raw mut (*Self::asm(this)).base_reducer_stack,
+            let index = GraphVisitor::<Self>::map_to_new_graph_optional_op_index::<AssemblerWasmRevecReducer>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 LoadOp::index(load),
                 -1,
             );
-            og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::load_optional_op_index(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+            og_index = AssemblerOpInterfaceWasmRevecReducer::load_optional_op_index_graph_visitor(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 base,
                 index,
                 (*load).kind,
@@ -1074,7 +1123,7 @@ impl WasmRevecReducer {
                 (*start).offset,
                 0,
             );
-            PackNode::set_revectorized_node(pnode, V::<WordWithBits<256>>::from_op_index(og_index));
+            PackNode::set_revectorized_node(pnode, V::<Simd256>::from_op_index(og_index));
         }
         // Emit extract op if needed.
         Self::get_extract_op_if_needed(this, pnode, ig_index, og_index)
@@ -1084,19 +1133,12 @@ impl WasmRevecReducer {
     pub unsafe fn reduce_input_graph_store(this: *mut Self, ig_index: OpIndex, store: *const StoreOp) -> OpIndex {
         let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index);
         if pnode.is_null() {
-            return UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_store_2::<
-                Self,
-                (),
-                0,
-                (),
-            >(
-                this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index, store
-            );
+            return UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>::reduce_input_graph_store_3::<Self, Self, EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>, AssemblerOpInterfaceWasmRevecReducer, 0, AssemblerOpInterfaceWasmRevecReducer, (), (), ()>(this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>, ig_index, store);
         }
         let og_index = PackNode::revectorized_node(pnode).base;
         // Skip revectorized node.
         if !og_index.valid() {
-            let start = Operation::cast_const::<StoreOp>(WasmRevecAnalyzer::get_start_operation(
+            let start = Operation::cast::<StoreOp>(WasmRevecAnalyzer::get_start_operation(
                 (*this).analyzer,
                 pnode,
                 ig_index,
@@ -1107,29 +1149,38 @@ impl WasmRevecReducer {
             // memory state before and after revectorization, emit the first 128-bit
             // store before the 256-bit revectorized store.
             if ig_index.eq((*PackNode::nodes(pnode)).index(0)) {
-                UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_store_2::<
-                    Self,
-                    (),
-                    0,
-                    (),
-                >(
-                    this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index, store
-                );
+                UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>::reduce_input_graph_store_3::<Self, Self, EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>, AssemblerOpInterfaceWasmRevecReducer, 0, AssemblerOpInterfaceWasmRevecReducer, (), (), ()>(this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>, ig_index, store);
             }
-            let base = GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::base(store), -1);
+            let base = GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<AssemblerWasmRevecReducer>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                StoreOp::base(store),
+                -1,
+            );
             // We need to use {store}'s index here because there could be different
             // ChangeOps from the same index. If {start} != {store}, it's possible
             // that the ChangeOp of {start} has not been visited yet.
-            let index = GraphVisitor::<Self>::map_to_new_graph_optional_op_index(
-                &raw mut (*Self::asm(this)).base_reducer_stack,
+            let index = GraphVisitor::<Self>::map_to_new_graph_optional_op_index::<AssemblerWasmRevecReducer>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 StoreOp::index(store),
                 -1,
             );
-            let value =
-                V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 0));
-            AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::store_optional_op_index_atomic_memory_order(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>, base, index, value.base, (*store).kind, MemoryRepresentation::simd256(), (*store).write_barrier, StoreOp::memory_order(store), (*start).offset, 0, false, TRUSTED_POINTER_NULL_TAG);
+            let value = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 0));
+            AssemblerOpInterfaceWasmRevecReducer::store_optional_op_index_atomic_memory_order_graph_visitor(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                base,
+                index,
+                value.base,
+                (*store).kind,
+                MemoryRepresentation::simd256(),
+                (*store).write_barrier,
+                StoreOp::memory_order(store),
+                (*start).offset,
+                0,
+                false,
+                TRUSTED_POINTER_NULL_TAG,
+            );
             // Set an arbitrary valid OpIndex here to skip reduce later.
-            PackNode::set_revectorized_node(pnode, V::<WordWithBits<256>>::from_op_index(ig_index));
+            PackNode::set_revectorized_node(pnode, V::<Simd256>::from_op_index(ig_index));
         }
         // No extract op needed for Store.
         OpIndex::invalid()
@@ -1138,18 +1189,20 @@ impl WasmRevecReducer {
     #[inline]
     pub unsafe fn reduce_input_graph_phi(this: *mut Self, ig_index: OpIndex, phi: *const PhiOp) -> OpIndex {
         if representations::eq((*phi).rep.base, RegisterRepresentation::simd128().base) {
-            let mut pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index);
+            let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index);
             if !pnode.is_null() {
                 let mut og_index = PackNode::revectorized_node(pnode).base;
                 // Don't reduce revectorized node.
                 if !og_index.valid() {
-                    og_index = GraphVisitor::<Self>::resolve_phi::<ReduceInputGraphPhiClosure>(
-                        &raw mut (*Self::asm(this)).base_reducer_stack,
+                    og_index = GraphVisitor::<Self>::resolve_phi::<AssemblerWasmRevecReducer, List1GraphEmitter, (), ()>(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         phi,
-                        &mut ReduceInputGraphPhiClosure { this_: this, pnode: &raw mut pnode },
+                        move |ind: OpIndex, block_id: i32, old_block_id: i32| {
+                            WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, old_block_id as usize)
+                        },
                         RegisterRepresentation::simd256(),
                     );
-                    PackNode::set_revectorized_node(pnode, V::<WordWithBits<256>>::from_op_index(og_index));
+                    PackNode::set_revectorized_node(pnode, V::<Simd256>::from_op_index(og_index));
                 }
                 let extract_op_index = Self::get_extract_op_if_needed(this, pnode, ig_index, og_index);
                 // If phis are not be mapped to anything in the new graph,
@@ -1162,16 +1215,7 @@ impl WasmRevecReducer {
                 }
             }
         }
-        UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_phi_2::<
-            Self,
-            (),
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index, phi)
+        UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>::reduce_input_graph_phi_op_index::<Self, (), (), 0>(this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>, ig_index, phi)
     }
 
     #[inline]
@@ -1202,13 +1246,10 @@ impl WasmRevecReducer {
                         Graph::replace::<RegisterRepresentation>(
                             AssemblerWasmRevecReducer::output_graph(Self::asm(this)),
                             pending_index.base,
-                            vector_of_initializer_list::<OpIndex>(initializer_list::<OpIndex> {
-                                __begin: &[
-                                    PendingLoopPhiOp::first(pending_phi),
-                                    WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 1),
-                                ] as *const [OpIndex; 2] as *const OpIndex,
-                                __size: 2,
-                            }),
+                            vector_of_initializer_list::<OpIndex>(initializer_list::of(&[
+                                PendingLoopPhiOp::first(pending_phi),
+                                WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 1),
+                            ])),
                             RegisterRepresentation::simd256(),
                         );
                         return;
@@ -1216,8 +1257,8 @@ impl WasmRevecReducer {
                 }
             }
         }
-        ReducerBase::<GraphEmitterWasmRevecReducer>::fix_loop_phi_wasm_revec_reducer(
-            this as *mut ReducerBase<GraphEmitterWasmRevecReducer>,
+        ReducerBase::<GraphEmitter<StackBottom<AssemblerWasmRevecReducer, List1GraphEmitter>>>::fix_loop_phi::<Self>(
+            this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerWasmRevecReducer, List1GraphEmitter>>>,
             input_phi,
             output_index,
             output_graph_loop,
@@ -1227,44 +1268,50 @@ impl WasmRevecReducer {
     #[inline]
     pub unsafe fn reduce_input_graph_simd128_unary(
         this: *mut Self,
-        ig_index: V<WordWithBits<128>>,
+        ig_index: V<Simd128>,
         unary: *const Simd128UnaryOp,
-    ) -> V<WordWithBits<128>> {
+    ) -> V<Simd128> {
         let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index.base);
         if pnode.is_null() || !PackNode::is_default_pack_node(pnode) {
-            return V::from_op_index(
-                UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_simd128_unary_2::<
-                    Self,
-                    (),
-                    0,
-                    (),
-                    (),
-                >(
-                    this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index.base, unary
-                ),
-            );
+            return V::from_op_index(UniformReducerAdapter::<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+            >::reduce_input_graph_simd128_unary_op_index::<
+                Self,
+                Self,
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+                AssemblerOpInterfaceWasmRevecReducer,
+                (),
+                GraphEmitter<StackBottom<AssemblerWasmRevecReducer, List1GraphEmitter>>,
+                (),
+                (),
+                (),
+                0,
+                AssemblerOpInterfaceWasmRevecReducer,
+                AssemblerOpInterfaceWasmRevecReducer,
+            >(
+                this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
+                ig_index.base,
+                unary,
+            ));
         }
         let mut og_index = PackNode::revectorized_node(pnode);
         // Skip revectorized node.
         if !og_index.base.valid() {
-            let input =
-                V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 0));
+            let input = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 0));
             if !input.base.valid() {
-                let input_128 = GraphVisitor::<Self>::map_to_new_graph_v_simd128(
-                    &raw mut (*Self::asm(this)).base_reducer_stack,
+                let input_128 = GraphVisitor::<Self>::map_to_new_graph_v::<Simd128, false, AssemblerWasmRevecReducer>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Simd128UnaryOp::input(unary),
                     -1,
                 );
-                og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_unary_simd128(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_unary_simd128(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     input_128,
                     Self::get_simd256_unary_kind((*unary).kind),
                 );
             } else {
-                og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_unary(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_unary(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     input,
                     Self::get_simd256_unary_kind((*unary).kind),
                 );
@@ -1274,61 +1321,64 @@ impl WasmRevecReducer {
         V::from_op_index(Self::get_extract_op_if_needed(this, pnode, ig_index.base, og_index.base))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_simd128_binop(
         this: *mut Self,
-        ig_index: V<WordWithBits<128>>,
+        ig_index: V<Simd128>,
         op: *const Simd128BinopOp,
-    ) -> V<WordWithBits<128>> {
+    ) -> V<Simd128> {
         let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index.base);
         if pnode.is_null() || !PackNode::is_default_pack_node(pnode) {
-            return V::from_op_index(
-                UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_simd128_binop_2::<
-                    Self,
-                    (),
-                    0,
-                    (),
-                    (),
-                >(
-                    this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index.base, op
-                ),
-            );
+            return V::from_op_index(UniformReducerAdapter::<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+            >::reduce_input_graph_simd128_binop_2::<
+                Self,
+                Self,
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+                AssemblerOpInterfaceWasmRevecReducer,
+                (),
+                (),
+                GraphEmitter<StackBottom<AssemblerWasmRevecReducer, List1GraphEmitter>>,
+                (),
+                (),
+                0,
+                AssemblerOpInterfaceWasmRevecReducer,
+                GraphEmitter<StackBottom<AssemblerWasmRevecReducer, List1GraphEmitter>>,
+                AssemblerOpInterfaceWasmRevecReducer,
+            >(
+                this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
+                ig_index.base,
+                op,
+            ));
         }
         let mut og_index = PackNode::revectorized_node(pnode);
         // Skip revectorized node.
         if !og_index.base.valid() {
             if PackNode::get_operands_size(pnode) < 2 {
-                let left = GraphVisitor::<Self>::map_to_new_graph_v_simd128(
-                    &raw mut (*Self::asm(this)).base_reducer_stack,
+                let left = GraphVisitor::<Self>::map_to_new_graph_v::<Simd128, false, AssemblerWasmRevecReducer>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Simd128BinopOp::left(op),
                     -1,
                 );
-                let right = GraphVisitor::<Self>::map_to_new_graph_v_simd128(
-                    &raw mut (*Self::asm(this)).base_reducer_stack,
+                let right = GraphVisitor::<Self>::map_to_new_graph_v::<Simd128, false, AssemblerWasmRevecReducer>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Simd128BinopOp::right(op),
                     -1,
                 );
-                og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_binop_simd128(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_binop_simd128(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     left,
                     right,
                     Self::get_simd256_bin_op_kind((*op).kind),
                 );
             } else {
-                let left = V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
-                    (*this).analyzer,
-                    pnode,
-                    0,
-                ));
-                let right = V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
-                    (*this).analyzer,
-                    pnode,
-                    1,
-                ));
-                og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_binop(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                let left =
+                    V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 0));
+                let right =
+                    V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 1));
+                og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_binop(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     left,
                     right,
                     Self::get_simd256_bin_op_kind((*op).kind),
@@ -1339,39 +1389,45 @@ impl WasmRevecReducer {
         V::from_op_index(Self::get_extract_op_if_needed(this, pnode, ig_index.base, og_index.base))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_simd128_shift(
         this: *mut Self,
-        ig_index: V<WordWithBits<128>>,
+        ig_index: V<Simd128>,
         op: *const Simd128ShiftOp,
-    ) -> V<WordWithBits<128>> {
+    ) -> V<Simd128> {
         let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index.base);
         if pnode.is_null() {
-            return V::from_op_index(
-                UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_simd128_shift_2::<
-                    Self,
-                    (),
-                    0,
-                    (),
-                    (),
-                >(
-                    this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index.base, op
-                ),
-            );
+            return V::from_op_index(UniformReducerAdapter::<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+            >::reduce_input_graph_simd128_shift_op_index::<
+                Self,
+                Self,
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+                AssemblerOpInterfaceWasmRevecReducer,
+                (),
+                (),
+                (),
+                0,
+                AssemblerOpInterfaceWasmRevecReducer,
+                AssemblerOpInterfaceWasmRevecReducer,
+            >(
+                this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
+                ig_index.base,
+                op,
+            ));
         }
         let mut og_index = PackNode::revectorized_node(pnode);
         // Skip revectorized node.
         if !og_index.base.valid() {
-            let input =
-                V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 0));
-            let shift = GraphVisitor::<Self>::map_to_new_graph_v(
-                &raw mut (*Self::asm(this)).base_reducer_stack,
+            let input = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 0));
+            let shift = GraphVisitor::<Self>::map_to_new_graph_v::<Word32, false, AssemblerWasmRevecReducer>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 Simd128ShiftOp::shift(op),
                 -1,
             );
-            og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_shift(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+            og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_shift(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 input,
                 shift,
                 Self::get_simd256_shift_op_kind((*op).kind),
@@ -1384,35 +1440,40 @@ impl WasmRevecReducer {
     #[inline]
     pub unsafe fn reduce_input_graph_simd128_ternary(
         this: *mut Self,
-        ig_index: V<WordWithBits<128>>,
+        ig_index: V<Simd128>,
         ternary: *const Simd128TernaryOp,
-    ) -> V<WordWithBits<128>> {
+    ) -> V<Simd128> {
         let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index.base);
         if pnode.is_null() {
-            return V::from_op_index(
-                UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_simd128_ternary_2::<
-                    Self,
-                    (),
-                    0,
-                    (),
-                    (),
-                >(
-                    this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index.base, ternary
-                ),
-            );
+            return V::from_op_index(UniformReducerAdapter::<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+            >::reduce_input_graph_simd128_ternary_op_index::<
+                Self,
+                Self,
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+                AssemblerOpInterfaceWasmRevecReducer,
+                (),
+                GraphEmitter<StackBottom<AssemblerWasmRevecReducer, List1GraphEmitter>>,
+                (),
+                (),
+                (),
+                0,
+                AssemblerOpInterfaceWasmRevecReducer,
+                AssemblerOpInterfaceWasmRevecReducer,
+            >(
+                this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
+                ig_index.base,
+                ternary,
+            ));
         }
         let mut og_index = PackNode::revectorized_node(pnode);
         // Skip revectorized node.
         if !og_index.base.valid() {
-            let first =
-                V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 0));
-            let second =
-                V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 1));
-            let third =
-                V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 2));
-            og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_ternary(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+            let first = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 0));
+            let second = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 1));
+            let third = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input((*this).analyzer, pnode, 2));
+            og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_ternary(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 first,
                 second,
                 third,
@@ -1423,34 +1484,41 @@ impl WasmRevecReducer {
         V::from_op_index(Self::get_extract_op_if_needed(this, pnode, ig_index.base, og_index.base))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_simd128_splat(
         this: *mut Self,
-        ig_index: V<WordWithBits<128>>,
+        ig_index: V<Simd128>,
         op: *const Simd128SplatOp,
-    ) -> V<WordWithBits<128>> {
+    ) -> V<Simd128> {
         let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index.base);
         if pnode.is_null() {
-            return V::from_op_index(
-                UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_simd128_splat_2::<
-                    Self,
-                    (),
-                    0,
-                    (),
-                    (),
-                >(
-                    this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index.base, op
-                ),
-            );
+            return V::from_op_index(UniformReducerAdapter::<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+            >::reduce_input_graph_simd128_splat_op_index::<
+                Self,
+                Self,
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+                AssemblerOpInterfaceWasmRevecReducer,
+                (),
+                (),
+                (),
+                0,
+                AssemblerOpInterfaceWasmRevecReducer,
+                AssemblerOpInterfaceWasmRevecReducer,
+            >(
+                this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
+                ig_index.base,
+                op,
+            ));
         }
         let mut og_index = PackNode::revectorized_node(pnode);
         // Skip revectorized node.
         if !og_index.base.valid() {
-            og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_splat(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
-                GraphVisitor::<Self>::map_to_new_graph_v_any(
-                    &raw mut (*Self::asm(this)).base_reducer_stack,
+            og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_splat(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                GraphVisitor::<Self>::map_to_new_graph_v::<Any, false, AssemblerWasmRevecReducer>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Simd128SplatOp::input(op),
                     -1,
                 )
@@ -1465,22 +1533,31 @@ impl WasmRevecReducer {
     #[inline]
     pub unsafe fn reduce_input_graph_simd128_shuffle(
         this: *mut Self,
-        ig_index: V<WordWithBits<128>>,
+        ig_index: V<Simd128>,
         op: *const Simd128ShuffleOp,
-    ) -> V<WordWithBits<128>> {
+    ) -> V<Simd128> {
         let p = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index.base);
         if p.is_null() {
-            return V::from_op_index(
-                UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_simd128_shuffle_2::<
-                    Self,
-                    (),
-                    0,
-                    (),
-                    (),
-                >(
-                    this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index.base, op
-                ),
-            );
+            return V::from_op_index(UniformReducerAdapter::<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+            >::reduce_input_graph_simd128_shuffle_op_index::<
+                Self,
+                Self,
+                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+                AssemblerOpInterfaceWasmRevecReducer,
+                (),
+                GraphEmitter<StackBottom<AssemblerWasmRevecReducer, List1GraphEmitter>>,
+                (),
+                (),
+                (),
+                0,
+                AssemblerOpInterfaceWasmRevecReducer,
+                AssemblerOpInterfaceWasmRevecReducer,
+            >(
+                this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
+                ig_index.base,
+                op,
+            ));
         }
         let pnode = PackNode::as_shuffle_pack_node(p);
         let mut og_index = PackNode::revectorized_node(pnode as *const PackNode);
@@ -1501,33 +1578,31 @@ impl WasmRevecReducer {
                     unreachable!();
                 }
                 SpecificInfoKind::Shufd => {
-                    let og_left = V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
+                    let og_left = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
                         (*this).analyzer,
                         pnode as *const PackNode,
                         0,
                     ));
-                    og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_shufd(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                    og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_shufd(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         og_left,
                         (*ShufflePackNode::info(pnode)).shufd_control(),
                     );
                     PackNode::set_revectorized_node(pnode as *mut PackNode, og_index);
                 }
                 SpecificInfoKind::Shufps => {
-                    let og_left = V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
+                    let og_left = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
                         (*this).analyzer,
                         pnode as *const PackNode,
                         0,
                     ));
-                    let og_right = V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
+                    let og_right = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
                         (*this).analyzer,
                         pnode as *const PackNode,
                         1,
                     ));
-                    og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_shufps(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                    og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_shufps(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         og_left,
                         og_right,
                         (*ShufflePackNode::info(pnode)).shufps_control(),
@@ -1535,19 +1610,18 @@ impl WasmRevecReducer {
                     PackNode::set_revectorized_node(pnode as *mut PackNode, og_index);
                 }
                 SpecificInfoKind::S32x8UnpackLow => {
-                    let og_left = V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
+                    let og_left = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
                         (*this).analyzer,
                         pnode as *const PackNode,
                         0,
                     ));
-                    let og_right = V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
+                    let og_right = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
                         (*this).analyzer,
                         pnode as *const PackNode,
                         1,
                     ));
-                    og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_unpack(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                    og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_unpack(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         og_left,
                         og_right,
                         Simd256UnpackOpKind::_32x8Low,
@@ -1555,19 +1629,18 @@ impl WasmRevecReducer {
                     PackNode::set_revectorized_node(pnode as *mut PackNode, og_index);
                 }
                 SpecificInfoKind::S32x8UnpackHigh => {
-                    let og_left = V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
+                    let og_left = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
                         (*this).analyzer,
                         pnode as *const PackNode,
                         0,
                     ));
-                    let og_right = V::<WordWithBits<256>>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
+                    let og_right = V::<Simd256>::from_op_index(WasmRevecAnalyzer::get_reduced_input(
                         (*this).analyzer,
                         pnode as *const PackNode,
                         1,
                     ));
-                    og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_unpack(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                    og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_unpack(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         og_left,
                         og_right,
                         Simd256UnpackOpKind::_32x8High,
@@ -1587,74 +1660,72 @@ impl WasmRevecReducer {
     ) -> OpIndex {
         let pnode = WasmRevecAnalyzer::get_pack_node((*this).analyzer, ig_index);
         if pnode.is_null() || !PackNode::is_bundle_pack_node(pnode) {
-            return UniformReducerAdapter::<EmitProjectionReducerWasmRevecReducer>::reduce_input_graph_simd128_replace_lane_2::<Self, (), 0, (), ()>(this as *mut UniformReducerAdapter<EmitProjectionReducerWasmRevecReducer>, ig_index, replace);
+            return UniformReducerAdapter::<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>::reduce_input_graph_simd128_replace_lane_op_index::<Self, Self, EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>, AssemblerOpInterfaceWasmRevecReducer, (), GraphEmitter<StackBottom<AssemblerWasmRevecReducer, List1GraphEmitter>>, (), (), (), 0, AssemblerOpInterfaceWasmRevecReducer, AssemblerOpInterfaceWasmRevecReducer>(this as *mut UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>, ig_index, replace);
         }
         let mut og_index = PackNode::revectorized_node(pnode);
         // Don't reduce revectorized node.
         if !og_index.base.valid() {
             let bundle_pnode = PackNode::as_bundle_pack_node(pnode) as *const BundlePackNode;
-            let base_index = V::<WordWithBits<128>>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, BundlePackNode::base(bundle_pnode), -1));
+            let base_index = V::<Simd128>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<
+                AssemblerWasmRevecReducer,
+            >(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                BundlePackNode::base(bundle_pnode),
+                -1,
+            ));
             let mut i16x8_index = base_index;
-            let i32x8_index: V<WordWithBits<256>> = if BundlePackNode::is_sign_extract(bundle_pnode) {
+            let i32x8_index: V<Simd256> = if BundlePackNode::is_sign_extract(bundle_pnode) {
                 if BundlePackNode::lane_size(bundle_pnode) == 1 {
                     if BundlePackNode::offset(bundle_pnode) == 0 {
-                        i16x8_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd128_unary(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                        i16x8_index = AssemblerOpInterfaceWasmRevecReducer::simd128_unary_graph_visitor(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             base_index,
                             Simd128UnaryOpKind::I16x8SConvertI8x16Low,
                         );
                     } else {
-                        i16x8_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd128_unary(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                        i16x8_index = AssemblerOpInterfaceWasmRevecReducer::simd128_unary_graph_visitor(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             base_index,
                             Simd128UnaryOpKind::I16x8SConvertI8x16High,
                         );
                     }
                 }
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_unary_simd128(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                AssemblerOpInterfaceWasmRevecReducer::simd256_unary_simd128(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     i16x8_index,
                     Simd256UnaryOpKind::I32x8SConvertI16x8,
                 )
             } else {
                 if BundlePackNode::lane_size(bundle_pnode) == 1 {
                     if BundlePackNode::offset(bundle_pnode) == 0 {
-                        i16x8_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd128_unary(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                        i16x8_index = AssemblerOpInterfaceWasmRevecReducer::simd128_unary_graph_visitor(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             base_index,
                             Simd128UnaryOpKind::I16x8UConvertI8x16Low,
                         );
                     } else {
-                        i16x8_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd128_unary(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                        i16x8_index = AssemblerOpInterfaceWasmRevecReducer::simd128_unary_graph_visitor(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             base_index,
                             Simd128UnaryOpKind::I16x8UConvertI8x16High,
                         );
                     }
                 }
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_unary_simd128(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                AssemblerOpInterfaceWasmRevecReducer::simd256_unary_simd128(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     i16x8_index,
                     Simd256UnaryOpKind::I32x8UConvertI16x8,
                 )
             };
             if BundlePackNode::is_sign_convert(bundle_pnode) {
-                og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_unary(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_unary(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     i32x8_index,
                     Simd256UnaryOpKind::F32x8SConvertI32x8,
                 );
             } else {
-                og_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd256_unary(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
+                og_index = AssemblerOpInterfaceWasmRevecReducer::simd256_unary(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     i32x8_index,
                     Simd256UnaryOpKind::F32x8UConvertI32x8,
                 );
@@ -1670,10 +1741,10 @@ impl WasmRevecReducer {
         // bigger than the start_marker. The traversal is done in BFS to ensure all
         // inputs are visited. Inputs will be sorted to keep the original order.
         let current_input_block =
-            GraphVisitor::<Self>::current_input_block(&raw mut (*Self::asm(this)).base_reducer_stack);
+            GraphVisitor::<Self>::current_input_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)));
         let inputs = WasmRevecAnalyzer::get_shared_op_index_deque((*this).analyzer);
         let visited = WasmRevecAnalyzer::get_shared_op_index_set((*this).analyzer);
-        DequeRecyclingZoneAllocator::<OpIndex>::push_back::<128>(
+        DequeRecyclingZoneAllocator::<OpIndex>::push_back_copy::<128>(
             inputs as *mut DequeRecyclingZoneAllocator<OpIndex>,
             &raw const op_index,
         );
@@ -1688,15 +1759,15 @@ impl WasmRevecReducer {
             let range = Operation::inputs(op);
             for input in rt::values(range.begin(), range.end()) {
                 if input.gt(start_marker) {
-                    if !UnorderedSetOpIndexOpIndexZoneAllocator::insert_x(
-                        visited as *mut UnorderedSetOpIndexOpIndexZoneAllocator,
+                    if !UnorderedSetOpIndexZoneAllocator::insert_copy(
+                        visited as *mut UnorderedSetOpIndexZoneAllocator,
                         &raw const input,
                     )
                     .second
                     {
                         continue;
                     }
-                    DequeRecyclingZoneAllocator::<OpIndex>::push_back::<128>(
+                    DequeRecyclingZoneAllocator::<OpIndex>::push_back_copy::<128>(
                         inputs as *mut DequeRecyclingZoneAllocator<OpIndex>,
                         &raw const input,
                     );
@@ -1706,29 +1777,44 @@ impl WasmRevecReducer {
         // Reduce inputs in original order.
         let mut idx = Graph::next_index(AssemblerWasmRevecReducer::input_graph(Self::asm(this)), start_marker);
         while idx.lt(op_index) {
-            if UnorderedSetOpIndexOpIndexZoneAllocator::contains(
-                visited as *const UnorderedSetOpIndexOpIndexZoneAllocator,
+            if UnorderedSetOpIndexZoneAllocator::contains(
+                visited as *const UnorderedSetOpIndexZoneAllocator,
                 &raw const idx,
             ) {
                 GraphVisitor::<Self>::visit_op_and_update_mapping::<AssemblerWasmRevecReducer>(
-                    &raw mut (*Self::asm(this)).base_reducer_stack,
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     idx,
                     current_input_block,
                 );
             }
             idx = Graph::next_index(AssemblerWasmRevecReducer::input_graph(Self::asm(this)), idx);
         }
-        UnorderedSetOpIndexOpIndexZoneAllocator::clear(visited as *mut UnorderedSetOpIndexOpIndexZoneAllocator);
+        UnorderedSetOpIndexZoneAllocator::clear(visited as *mut UnorderedSetOpIndexZoneAllocator);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_force_or_intersect_pack_node<Op: Copy, Continuation: Copy>(
+    pub unsafe fn reduce_force_or_intersect_pack_node<
+        Op: Copy,
+        Continuation: Copy,
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        W: Copy,
+        X: Copy,
+        Y: Copy,
+        Z: Copy,
+        T2: Copy,
+        T2_2: Copy,
+        T2_3: Copy,
+    >(
         this: *mut Self,
         pnode: *mut PackNode,
         ig_index: OpIndex,
         og_index: *mut OpIndex,
     ) where
-        Continuation: ReduceInputGraph<Op, (), (), (), (), (), ()> + New<EmitProjectionReducerWasmRevecReducer>,
+        Continuation: ReduceInputGraph<Op, T, U, T2_3, W, X, T2, T2_2, (), (), (), (), ()>
+            + New<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>,
     {
         let mut og_inputs = array::<OpIndex, 2>::new();
         // The operation order in pnode is determined by the store or reduce
@@ -1744,57 +1830,91 @@ impl WasmRevecReducer {
                 let i: usize = if swap_order { 1usize.wrapping_sub(idx) } else { idx };
                 let cur_index = (*PackNode::nodes(pnode)).index(i);
                 if (*og_index).valid() && cur_index.eq(ig_index) {
-                    *array::<OpIndex, 2>::index(&raw mut og_inputs, i) = *og_index;
+                    *array::<OpIndex, 2>::index_mut(&raw mut og_inputs, i) = *og_index;
                 } else {
                     // The current index may already be reduced by the IntersectPackNode.
-                    *array::<OpIndex, 2>::index(&raw mut og_inputs, i) = GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, cur_index, -1);
+                    *array::<OpIndex, 2>::index_mut(&raw mut og_inputs, i) =
+                        GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_can_be_invalid::<
+                            AssemblerWasmRevecReducer,
+                        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), cur_index, -1);
                 }
-                if (*array::<OpIndex, 2>::index(&raw mut og_inputs, i)).valid() {
+                if (*array::<OpIndex, 2>::index_mut(&raw mut og_inputs, i)).valid() {
                     break 'next;
                 }
                 if cur_index.ne(ig_index) {
                     Self::reduce_inputs_of_op(this, ig_index, cur_index);
                 }
-                let op = Operation::cast_const::<Op>(Graph::get(
+                let op = Operation::cast::<Op>(Graph::get(
                     AssemblerWasmRevecReducer::input_graph(Self::asm(this)),
                     cur_index,
                 ));
-                *array::<OpIndex, 2>::index(&raw mut og_inputs, i) =
-                    <Continuation as ReduceInputGraph<Op, (), (), (), (), (), ()>>::reduce_input_graph(
-                        &mut <Continuation as New<EmitProjectionReducerWasmRevecReducer>>::new(
-                            this as *mut EmitProjectionReducerWasmRevecReducer,
-                        ),
-                        cur_index,
-                        op,
-                    );
+                *array::<OpIndex, 2>::index_mut(&raw mut og_inputs, i) = <Continuation as ReduceInputGraph<
+                    Op,
+                    T,
+                    U,
+                    T2_3,
+                    W,
+                    X,
+                    T2,
+                    T2_2,
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >>::reduce_input_graph(
+                    &mut <Continuation as New<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>>::new(
+                        this as *mut EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+                    ),
+                    cur_index,
+                    op,
+                );
                 if cur_index.eq(ig_index) {
-                    *og_index = *array::<OpIndex, 2>::index(&raw mut og_inputs, i);
+                    *og_index = *array::<OpIndex, 2>::index_mut(&raw mut og_inputs, i);
                 } else {
                     // We have to create the mapping as cur_index may exist in other
                     // IntersectPackNode and reduce again.
-                    GraphVisitor::<Self>::create_old_to_new_mapping_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer(&raw mut (*Self::asm(this)).base_reducer_stack, cur_index, *array::<OpIndex, 2>::index(&raw mut og_inputs, i));
+                    GraphVisitor::<Self>::create_old_to_new_mapping::<AssemblerWasmRevecReducer>(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        cur_index,
+                        *array::<OpIndex, 2>::index_mut(&raw mut og_inputs, i),
+                    );
                 }
             }
             idx += 1;
         }
-        let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd_pack128_to256(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
-            V::<WordWithBits<128>>::from_op_index(*array::<OpIndex, 2>::index(&raw mut og_inputs, 0)),
-            V::<WordWithBits<128>>::from_op_index(*array::<OpIndex, 2>::index(&raw mut og_inputs, 1)),
+        let revec_index = AssemblerOpInterfaceWasmRevecReducer::simd_pack128_to256(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            index::V::<Simd128>::from_op_index(*array::<OpIndex, 2>::index_mut(&raw mut og_inputs, 0)),
+            index::V::<Simd128>::from_op_index(*array::<OpIndex, 2>::index_mut(&raw mut og_inputs, 1)),
         )
         .base;
-        PackNode::set_revectorized_node(pnode, V::<WordWithBits<256>>::from_op_index(revec_index));
+        PackNode::set_revectorized_node(pnode, index::V::<Simd256>::from_op_index(revec_index));
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_input_graph_operation<Op: Copy, Continuation: Copy>(
+    pub unsafe fn reduce_input_graph_operation<
+        Op: Copy,
+        Continuation: Copy,
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        W: Copy,
+        X: Copy,
+        Y: Copy,
+        Z: Copy,
+        T2: Copy,
+        T2_2: Copy,
+        T2_3: Copy,
+    >(
         this: *mut Self,
         ig_index: OpIndex,
         op: *const Op,
     ) -> OpIndex
     where
-        Continuation: New<EmitProjectionReducerWasmRevecReducer> + ReduceInputGraph<Op, (), (), (), (), (), ()>,
+        Continuation: New<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>
+            + ReduceInputGraph<Op, T, U, T2_3, W, X, T2, T2_2, (), (), (), (), ()>,
     {
         let mut og_index = OpIndex::new();
         // Reduce ForcePackNode.
@@ -1805,37 +1925,60 @@ impl WasmRevecReducer {
                 match ForcePackNode::force_pack_type(pnode) {
                     ForcePackType::Splat => {
                         // The og_index may already be reduced by an IntersectPackNode.
-                        let mut reduced_index = GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, ig_index, -1);
+                        let mut reduced_index = GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_can_be_invalid::<
+                            AssemblerWasmRevecReducer,
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ig_index, -1
+                        );
                         if !reduced_index.valid() {
-                            let mut t = <Continuation as New<EmitProjectionReducerWasmRevecReducer>>::new(
-                                this as *mut EmitProjectionReducerWasmRevecReducer,
+                            let mut t = <Continuation as New<
+                                EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
+                            >>::new(
+                                this as *mut EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>
                             );
-                            reduced_index =
-                                <Continuation as ReduceInputGraph<Op, (), (), (), (), (), ()>>::reduce_input_graph(
-                                    &raw mut t, ig_index, op,
-                                );
+                            reduced_index = <Continuation as ReduceInputGraph<
+                                Op,
+                                T,
+                                U,
+                                T2_3,
+                                W,
+                                X,
+                                T2,
+                                T2_2,
+                                (),
+                                (),
+                                (),
+                                (),
+                                (),
+                            >>::reduce_input_graph(&raw mut t, ig_index, op);
                             og_index = reduced_index;
                         }
-                        let revec_index =
-                            AssemblerOpInterface::<ReducerBase<GraphEmitterWasmRevecReducer>>::simd_pack128_to256(
-                                &raw mut (*Self::asm(this)).base_reducer_stack
-                                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmRevecReducer>>,
-                                V::<WordWithBits<128>>::from_op_index(reduced_index),
-                                V::<WordWithBits<128>>::from_op_index(reduced_index),
-                            )
-                            .base;
+                        let revec_index = AssemblerOpInterfaceWasmRevecReducer::simd_pack128_to256(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            index::V::<Simd128>::from_op_index(reduced_index),
+                            index::V::<Simd128>::from_op_index(reduced_index),
+                        )
+                        .base;
                         PackNode::set_revectorized_node(
                             pnode as *mut PackNode,
-                            V::<WordWithBits<256>>::from_op_index(revec_index),
+                            index::V::<Simd256>::from_op_index(revec_index),
                         );
                     }
                     ForcePackType::General => {
-                        Self::reduce_force_or_intersect_pack_node::<Op, Continuation>(
-                            this,
-                            pnode as *mut PackNode,
-                            ig_index,
-                            &raw mut og_index,
-                        );
+                        Self::reduce_force_or_intersect_pack_node::<
+                            Op,
+                            Continuation,
+                            T,
+                            U,
+                            V,
+                            W,
+                            X,
+                            Y,
+                            Z,
+                            T2,
+                            T2_2,
+                            T2_3,
+                        >(this, pnode as *mut PackNode, ig_index, &raw mut og_index);
                     }
                 }
             }
@@ -1844,11 +1987,11 @@ impl WasmRevecReducer {
         let intersect_packnodes = WasmRevecAnalyzer::get_intersect_pack_nodes((*this).analyzer, ig_index);
         if !intersect_packnodes.is_null() {
             for pnode in rt::values(
-                ZoneVector::<*mut PackNode>::begin(intersect_packnodes),
-                ZoneVector::<*mut PackNode>::end(intersect_packnodes),
+                ZoneVector::<*mut PackNode>::begin_mut(intersect_packnodes),
+                ZoneVector::<*mut PackNode>::end_mut(intersect_packnodes),
             ) {
                 if !PackNode::revectorized_node(pnode).base.valid() {
-                    Self::reduce_force_or_intersect_pack_node::<Op, Continuation>(
+                    Self::reduce_force_or_intersect_pack_node::<Op, Continuation, T, U, V, W, X, Y, Z, T2, T2_2, T2_3>(
                         this,
                         pnode,
                         ig_index,
@@ -1860,13 +2003,19 @@ impl WasmRevecReducer {
         if og_index.valid() {
             return og_index;
         }
-        if GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_revec_reducer_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, ig_index, -1).valid() {
+        if GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_can_be_invalid::<AssemblerWasmRevecReducer>(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            ig_index,
+            -1,
+        )
+        .valid()
+        {
             // The op is already emitted while emitting ForcePackNode input trees.
             return OpIndex::invalid();
         }
-        <Continuation as ReduceInputGraph<Op, (), (), (), (), (), ()>>::reduce_input_graph(
-            &mut <Continuation as New<EmitProjectionReducerWasmRevecReducer>>::new(
-                this as *mut EmitProjectionReducerWasmRevecReducer,
+        <Continuation as ReduceInputGraph<Op, T, U, T2_3, W, X, T2, T2_2, (), (), (), (), ()>>::reduce_input_graph(
+            &mut <Continuation as New<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>>::new(
+                this as *mut EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>,
             ),
             ig_index,
             op,
@@ -2108,51 +2257,75 @@ impl WasmRevecReducer {
     }
 }
 
-impl Construct<(), (), (), (), (), ()> for WasmRevecReducer {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { WasmRevecReducer::construct(this) }
-}
+rt::forward!(WasmRevecReducer as Construct<(), (), (), (), (), (), (), (), (), ()>: construct(this: *mut Self) = Self::construct);
+rt::forward!(WasmRevecReducer as Destroy: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WasmRevecReducer as FixLoopPhi<()>: fix_loop_phi(this: *mut Self, input_phi: *const PhiOp, output_index: OpIndex, output_graph_loop: *mut Block) = Self::fix_loop_phi);
 
-impl Destroy for WasmRevecReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WasmRevecReducer::destroy(this) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReduceInputGraphPhiClosure {
-    pub this_: *mut WasmRevecReducer,
-    pub pnode: *mut *mut PackNode,
-}
-
-impl ReduceInputGraphPhiClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, ind: OpIndex, block_id: i32, old_block_id: i32) -> OpIndex {
-        WasmRevecAnalyzer::get_reduced_input((*(*this).this_).analyzer, *(*this).pnode, old_block_id as usize)
-    }
-}
-
-impl Call_50 for ReduceInputGraphPhiClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, ind: OpIndex, block_id: i32, old_block_id: i32) -> OpIndex {
-        ReduceInputGraphPhiClosure::call(this, ind, block_id, old_block_id)
-    }
-}
-
-impl<Op: Copy, Continuation: Copy>
-    ReduceInputGraphOperation<Op, Continuation, (), 0, (), (), (), (), (), (), (), (), ()> for WasmRevecReducer
+#[cfg(not(feature = "libv8.so"))]
+impl<
+    Op: Copy,
+    Continuation: Copy,
+    T: Copy,
+    U: Copy,
+    V: Copy,
+    W: Copy,
+    X: Copy,
+    Y: Copy,
+    Z: Copy,
+    T2: Copy,
+    T2_2: Copy,
+    T2_3: Copy,
+>
+    ReduceInputGraphOperation<
+        Op,
+        Continuation,
+        T,
+        U,
+        V,
+        W,
+        X,
+        Y,
+        Z,
+        T2,
+        0,
+        T2_2,
+        T2_3,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for WasmRevecReducer
 where
-    Continuation: New<EmitProjectionReducerWasmRevecReducer> + ReduceInputGraph<Op, (), (), (), (), (), ()>,
+    Continuation: New<EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>>
+        + ReduceInputGraph<Op, T, U, T2_3, W, X, T2, T2_2, (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn reduce_input_graph_operation(this: *mut Self, ig_index: OpIndex, op: *const Op) -> OpIndex {
-        WasmRevecReducer::reduce_input_graph_operation::<Op, Continuation>(this, ig_index, op)
+        WasmRevecReducer::reduce_input_graph_operation::<Op, Continuation, T, U, V, W, X, Y, Z, T2, T2_2, T2_3>(
+            this, ig_index, op,
+        )
     }
 }
 
 macro_rules! trace {
     ($a:expr) => {
-        if (*crate::src::flags::flags::V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if crate::src::flags::flags::V8_FLAGS.trace_wasm_revectorize.to_bool() {
             crate::src::utils::utils::print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"StoreLoadInfo".as_ptr(), 173i32));
             crate::src::utils::utils::print_f($a, rt::va!());
         }
@@ -2165,34 +2338,34 @@ pub unsafe fn is_extension_op(op: *const Operation) -> bool {
     if !unop.is_null() {
         return is_in_range_simd128_unary_op_kind(
             (*unop).kind,
-            Simd128UnaryOpKind::FirstExtensionOp,
-            Simd128UnaryOpKind::LastExtensionOp,
+            Simd128UnaryOpKind::FIRST_EXTENSION_OP,
+            Simd128UnaryOpKind::LAST_EXTENSION_OP,
         );
     } else {
         let binop = Operation::try_cast::<Simd128BinopOp, { OperationT::<Simd128BinopOp>::OPCODE as u8 }>(op);
         if !binop.is_null() {
             return is_in_range_simd128_binop_op_kind(
                 (*binop).kind,
-                Simd128BinopOpKind::FirstExtensionOp,
-                Simd128BinopOpKind::LastExtensionOp,
+                Simd128BinopOpKind::FIRST_EXTENSION_OP,
+                Simd128BinopOpKind::LAST_EXTENSION_OP,
             );
         }
     }
     false
 }
 
-pub unsafe fn get_simd_opcode_name(ret: *mut basic_string<i8>, op: *const Operation) {
-    rt::object!(oss = basic_ostringstream::construct());
-    print_str(oss as *mut basic_ostream, opcode_name((*op).opcode));
+pub unsafe fn get_simd_opcode_name(ret: *mut string, op: *const Operation) {
+    rt::object!(oss = ostringstream::construct());
+    print_str(oss as *mut ostream, opcode_name((*op).opcode));
     if Operation::is::<{ OperationT::<Simd128BinopOp>::OPCODE as u8 }>(op)
         || Operation::is::<{ OperationT::<Simd128UnaryOp>::OPCODE as u8 }>(op)
         || Operation::is::<{ OperationT::<Simd128ShiftOp>::OPCODE as u8 }>(op)
         || Operation::is::<{ OperationT::<Simd128TestOp>::OPCODE as u8 }>(op)
         || Operation::is::<{ OperationT::<Simd128TernaryOp>::OPCODE as u8 }>(op)
     {
-        Operation::print_options(op, oss as *mut basic_ostream);
+        Operation::print_options(op, oss as *mut ostream);
     }
-    basic_ostringstream::str(ret, oss);
+    ostringstream::str(ret, oss);
 }
 
 /// Compares the {kind} of two ops with the same SIMD opcode.
@@ -2200,38 +2373,34 @@ pub unsafe fn is_supported_same_simd128_op_kind(op0: *const Operation, op1: *con
     match (*op0).opcode {
         // Nodes with kinds to compare:
         Opcode::Simd128Unary => {
-            (*Operation::cast_const::<Simd128UnaryOp>(op0)).kind == (*Operation::cast_const::<Simd128UnaryOp>(op1)).kind
+            (*Operation::cast::<Simd128UnaryOp>(op0)).kind == (*Operation::cast::<Simd128UnaryOp>(op1)).kind
         }
         Opcode::Simd128Binop => {
-            (*Operation::cast_const::<Simd128BinopOp>(op0)).kind == (*Operation::cast_const::<Simd128BinopOp>(op1)).kind
+            (*Operation::cast::<Simd128BinopOp>(op0)).kind == (*Operation::cast::<Simd128BinopOp>(op1)).kind
         }
         Opcode::Simd128Shift => {
-            (*Operation::cast_const::<Simd128ShiftOp>(op0)).kind == (*Operation::cast_const::<Simd128ShiftOp>(op1)).kind
+            (*Operation::cast::<Simd128ShiftOp>(op0)).kind == (*Operation::cast::<Simd128ShiftOp>(op1)).kind
         }
         Opcode::Simd128Ternary => {
-            (*Operation::cast_const::<Simd128TernaryOp>(op0)).kind
-                == (*Operation::cast_const::<Simd128TernaryOp>(op1)).kind
+            (*Operation::cast::<Simd128TernaryOp>(op0)).kind == (*Operation::cast::<Simd128TernaryOp>(op1)).kind
         }
         Opcode::Simd128Splat => {
-            (*Operation::cast_const::<Simd128SplatOp>(op0)).kind == (*Operation::cast_const::<Simd128SplatOp>(op1)).kind
+            (*Operation::cast::<Simd128SplatOp>(op0)).kind == (*Operation::cast::<Simd128SplatOp>(op1)).kind
         }
-        Opcode::Load => (*Operation::cast_const::<LoadOp>(op0)).kind.eq((*Operation::cast_const::<LoadOp>(op1)).kind),
-        Opcode::Store => {
-            (*Operation::cast_const::<StoreOp>(op0)).kind.eq((*Operation::cast_const::<StoreOp>(op1)).kind)
-        }
+        Opcode::Load => (*Operation::cast::<LoadOp>(op0)).kind.eq((*Operation::cast::<LoadOp>(op1)).kind),
+        Opcode::Store => (*Operation::cast::<StoreOp>(op0)).kind.eq((*Operation::cast::<StoreOp>(op1)).kind),
         // Force-pack only, ignore the lane kind.
-        Opcode::Simd128LaneMemory => (*Operation::cast_const::<Simd128LaneMemoryOp>(op0))
-            .kind
-            .eq((*Operation::cast_const::<Simd128LaneMemoryOp>(op1)).kind),
+        Opcode::Simd128LaneMemory => {
+            (*Operation::cast::<Simd128LaneMemoryOp>(op0)).kind.eq((*Operation::cast::<Simd128LaneMemoryOp>(op1)).kind)
+        }
         Opcode::Simd128Shuffle => {
-            (*Operation::cast_const::<Simd128ShuffleOp>(op0)).kind
-                == (*Operation::cast_const::<Simd128ShuffleOp>(op1)).kind
+            (*Operation::cast::<Simd128ShuffleOp>(op0)).kind == (*Operation::cast::<Simd128ShuffleOp>(op1)).kind
         }
         Opcode::Simd128LoadTransform => {
             // Support force-packing, check the transform_kind later.
-            (*Operation::cast_const::<Simd128LoadTransformOp>(op0))
+            (*Operation::cast::<Simd128LoadTransformOp>(op0))
                 .load_kind
-                .eq((*Operation::cast_const::<Simd128LoadTransformOp>(op1)).load_kind)
+                .eq((*Operation::cast::<Simd128LoadTransformOp>(op1)).load_kind)
         }
         // Support force-packing, check the lane kind later.
         // Nodes without kinds.
@@ -2241,13 +2410,13 @@ pub unsafe fn is_supported_same_simd128_op_kind(op0: *const Operation, op1: *con
             // Simd128Reduce and Simd128MoveLane are generated by machine optimizer.
             // They don't expect to occur here. Others (global_get, Parameter,
             // DidntThrow, Projection, struct_get, array_get, etc.) are not supported.
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"IsSupportedSameSimd128OpKind".as_ptr(), 79i32));
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     print_f(
                         c"Unsupported operation: %s\n".as_ptr(),
-                        rt::va!(<basic_string<i8>>::c_str({
+                        rt::va!(string::c_str({
                             get_simd_opcode_name(t.p(), op0);
                             t.live()
                         })),
@@ -2357,10 +2526,7 @@ impl StoreLoadInfo<LoadOp> {
                 Self::set_invalid(&raw mut this);
                 return this;
             }
-            this.index = Graph::get(
-                graph,
-                ChangeOp::input::<UntaggedUnion<UntaggedUnionWord32, UntaggedUnionFloat32>>(change_op).base,
-            );
+            this.index = Graph::get(graph, ChangeOp::input::<Untagged>(change_op).base);
             // If index is constant, fold it into offset.
             let const_op = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(this.index);
             if !const_op.is_null() {
@@ -2464,10 +2630,7 @@ impl StoreLoadInfo<Simd128LoadTransformOp> {
                 Self::set_invalid(&raw mut this);
                 return this;
             }
-            this.index = Graph::get(
-                graph,
-                ChangeOp::input::<UntaggedUnion<UntaggedUnionWord32, UntaggedUnionFloat32>>(change_op).base,
-            );
+            this.index = Graph::get(graph, ChangeOp::input::<Untagged>(change_op).base);
             // If index is constant, fold it into offset.
             let const_op = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(this.index);
             if !const_op.is_null() {
@@ -2560,10 +2723,7 @@ impl StoreLoadInfo<StoreOp> {
                 Self::set_invalid(&raw mut this);
                 return this;
             }
-            this.index = Graph::get(
-                graph,
-                ChangeOp::input::<UntaggedUnion<UntaggedUnionWord32, UntaggedUnionFloat32>>(change_op).base,
-            );
+            this.index = Graph::get(graph, ChangeOp::input::<Untagged>(change_op).base);
             // If index is constant, fold it into offset.
             let const_op = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(this.index);
             if !const_op.is_null() {
@@ -2693,14 +2853,14 @@ impl StoreInfoCompare {
 impl PackNode {
     pub unsafe fn print(this: *const Self, graph: *mut Graph) {
         let op = Graph::get_mut(graph, (*this).nodes.index(0));
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Print".as_ptr(), 296i32));
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_f(
                     c"%s(#%d, #%d)\n".as_ptr(),
                     rt::va!(
-                        <basic_string<i8>>::c_str({
+                        string::c_str({
                             get_simd_opcode_name(t.p(), op);
                             t.live()
                         }),
@@ -2715,19 +2875,21 @@ impl PackNode {
 
 impl SLPTree {
     pub unsafe fn get_pack_node(this: *mut Self, node: OpIndex) -> *mut PackNode {
-        let it = UnorderedMapPackNodePtr::find_op_index(&raw mut (*this).node_to_packnode.base, &raw const node);
-        if !eq::<OpIndex, *mut PackNode>(it, UnorderedMapPackNodePtr::end(&raw mut (*this).node_to_packnode.base)) {
+        let it = UnorderedMapPackNode::find_mut_op_index(&raw mut (*this).node_to_packnode.base, &raw const node);
+        if !eq::<OpIndex, *mut PackNode>(it, UnorderedMapPackNode::end_mut(&raw mut (*this).node_to_packnode.base)) {
             return (*it.arrow()).second;
         }
         WasmRevecAnalyzer::get_pack_node((*this).analyzer, node)
     }
 
     pub unsafe fn get_intersect_pack_nodes(this: *mut Self, node: OpIndex) -> *mut ZoneVector<*mut PackNode> {
-        let it =
-            UnorderedMapPackNodePtrZoneVector::find(&raw mut (*this).node_to_intersect_packnodes.base, &raw const node);
+        let it = UnorderedMapPackNodeZoneVector::find_mut(
+            &raw mut (*this).node_to_intersect_packnodes.base,
+            &raw const node,
+        );
         if !eq::<OpIndex, ZoneVector<*mut PackNode>>(
             it,
-            UnorderedMapPackNodePtrZoneVector::end(&raw mut (*this).node_to_intersect_packnodes.base),
+            UnorderedMapPackNodeZoneVector::end_mut(&raw mut (*this).node_to_intersect_packnodes.base),
         ) {
             return &raw mut (*it.arrow()).second;
         }
@@ -2735,19 +2897,16 @@ impl SLPTree {
     }
 }
 
-pub unsafe fn for_each<FunctionType: Copy>(callback: FunctionType, node_map: *const ZoneUnorderedMapPackNodePtr)
-where
-    FunctionType: Call,
-{
+pub unsafe fn for_each(callback: impl Fn(*const PackNode) + Copy, node_map: *const ZoneUnorderedMapPackNode) {
     rt::scoped!(FlatHashSetPackNode, visited = FlatHashSetPackNode::new());
-    let mut begin = UnorderedMapPackNodePtr::begin_const(node_map as *const UnorderedMapPackNodePtr);
-    let end = UnorderedMapPackNodePtr::end_const(node_map as *const UnorderedMapPackNodePtr);
+    let mut begin = UnorderedMapPackNode::begin(node_map as *const UnorderedMapPackNode);
+    let end = UnorderedMapPackNode::end(node_map as *const UnorderedMapPackNode);
     while !eq_hash_const_iterator::<OpIndex, *mut PackNode>(begin, end) {
         'next: {
             let entry = begin.deref();
             let pnode = (*entry).second as *const PackNode;
             if pnode.is_null()
-                || raw_hash_set::<FlatHashSetPolicy<*const PackNode>>::contains::<
+                || raw_hash_set_2::<FlatHashSetPolicy<*const PackNode>>::contains::<
                     *const PackNode,
                     *const PackNode,
                     (),
@@ -2757,31 +2916,28 @@ where
             {
                 break 'next;
             }
-            raw_hash_set::<FlatHashSetPolicy<*const PackNode>>::insert_2(&raw mut visited.base, pnode);
-            <FunctionType as Call>::call(&raw const callback, pnode);
+            raw_hash_set_2::<FlatHashSetPolicy<*const PackNode>>::insert(&raw mut visited.base, pnode);
+            callback(pnode);
         }
         __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodePackNode>>::inc(&raw mut begin);
     }
 }
 
-pub unsafe fn for_each_2<FunctionType: Copy>(
-    callback: FunctionType,
-    node_map: *const ZoneUnorderedMapPackNodePtrZoneVector,
-) where
-    FunctionType: Call_2,
-{
+pub unsafe fn for_each_2(
+    callback: impl Fn(*const PackNode) + Copy,
+    node_map: *const ZoneUnorderedMapPackNodeZoneVector,
+) {
     rt::scoped!(FlatHashSetPackNode, visited = FlatHashSetPackNode::new());
-    let mut begin =
-        UnorderedMapPackNodePtrZoneVector::begin_const(node_map as *const UnorderedMapPackNodePtrZoneVector);
-    let end = UnorderedMapPackNodePtrZoneVector::end_const(node_map as *const UnorderedMapPackNodePtrZoneVector);
+    let mut begin = UnorderedMapPackNodeZoneVector::begin(node_map as *const UnorderedMapPackNodeZoneVector);
+    let end = UnorderedMapPackNodeZoneVector::end(node_map as *const UnorderedMapPackNodeZoneVector);
     while !eq_hash_const_iterator::<OpIndex, ZoneVector<*mut PackNode>>(begin, end) {
         let entry = begin.deref();
         for at_2 in rt::each(
-            ZoneVector::<*mut PackNode>::begin_const(&raw const (*entry).second),
-            ZoneVector::<*mut PackNode>::end_const(&raw const (*entry).second),
+            ZoneVector::<*mut PackNode>::begin(&raw const (*entry).second),
+            ZoneVector::<*mut PackNode>::end(&raw const (*entry).second),
         ) {
             let pnode = *at_2 as *const PackNode;
-            if raw_hash_set::<FlatHashSetPolicy<*const PackNode>>::contains::<
+            if raw_hash_set_2::<FlatHashSetPolicy<*const PackNode>>::contains::<
                 *const PackNode,
                 *const PackNode,
                 (),
@@ -2791,82 +2947,46 @@ pub unsafe fn for_each_2<FunctionType: Copy>(
             {
                 continue;
             }
-            raw_hash_set::<FlatHashSetPolicy<*const PackNode>>::insert_2(&raw mut visited.base, pnode);
-            <FunctionType as Call_2>::call(&raw const callback, pnode);
+            raw_hash_set_2::<FlatHashSetPolicy<*const PackNode>>::insert(&raw mut visited.base, pnode);
+            callback(pnode);
         }
-        __hash_map_const_iterator::<HashConstIteratorOpIndexHashValueTypeHashNodePtr>::inc(&raw mut begin);
+        __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodePackNodeZoneVector>>::inc(&raw mut begin);
     }
 }
 
 impl SLPTree {
     pub unsafe fn print(this: *mut Self, info: *const i8) {
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Print".as_ptr(), 348i32));
             print_f(
                 c"%s, %zu Packed node:\n".as_ptr(),
-                rt::va!(info, UnorderedMapPackNodePtr::size(&raw const (*this).node_to_packnode.base)),
+                rt::va!(info, UnorderedMapPackNode::size(&raw const (*this).node_to_packnode.base)),
             );
         }
-        if !(*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if !V8_FLAGS.trace_wasm_revectorize.to_bool() {
             return;
         }
-        for_each::<SLPTreePrintClosure>(SLPTreePrintClosure { this_: this }, &raw const (*this).node_to_packnode);
-        for_each_2::<SLPTreePrintClosure_2>(
-            SLPTreePrintClosure_2 { this_: this },
+        for_each(
+            move |pnode: *const PackNode| {
+                PackNode::print(pnode, (*this).graph);
+            },
+            &raw const (*this).node_to_packnode,
+        );
+        for_each_2(
+            move |pnode: *const PackNode| {
+                PackNode::print(pnode, (*this).graph);
+            },
             &raw const (*this).node_to_intersect_packnodes,
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SLPTreePrintClosure {
-    pub this_: *mut SLPTree,
-}
-
-impl SLPTreePrintClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, pnode: *const PackNode) { PackNode::print(pnode, (*(*this).this_).graph); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SLPTreePrintClosure_2 {
-    pub this_: *mut SLPTree,
-}
-
-impl SLPTreePrintClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, pnode: *const PackNode) { PackNode::print(pnode, (*(*this).this_).graph); }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, pnode: *const PackNode);
-}
-
-impl Call for SLPTreePrintClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, pnode: *const PackNode) { SLPTreePrintClosure::call(this, pnode) }
-}
-
-pub trait Call_2: Sized {
-    unsafe fn call(this: *const Self, pnode: *const PackNode);
-}
-
-impl Call_2 for SLPTreePrintClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, pnode: *const PackNode) { SLPTreePrintClosure_2::call(this, pnode) }
-}
-
-impl SLPTree {
     pub unsafe fn has_reorder_input(this: *mut Self, node_group: *const NodeGroup) -> bool {
-        UnorderedSetOpIndexOpIndexZoneAllocator::contains(
-            &raw const (*this).reorder_inputs.base,
-            &(*node_group).index(0),
-        ) || UnorderedSetOpIndexOpIndexZoneAllocator::contains(
-            &raw const (*this).reorder_inputs.base,
-            &(*node_group).index(1),
-        ) || WasmRevecAnalyzer::has_reorder_input((*this).analyzer, (*node_group).index(0))
+        UnorderedSetOpIndexZoneAllocator::contains(&raw const (*this).reorder_inputs.base, &(*node_group).index(0))
+            || UnorderedSetOpIndexZoneAllocator::contains(
+                &raw const (*this).reorder_inputs.base,
+                &(*node_group).index(1),
+            )
+            || WasmRevecAnalyzer::has_reorder_input((*this).analyzer, (*node_group).index(0))
             || WasmRevecAnalyzer::has_reorder_input((*this).analyzer, (*node_group).index(1))
     }
 
@@ -2878,7 +2998,7 @@ impl SLPTree {
         // will be visited earlier. Since this pattern is rare in real-life, we will
         // not allow the reordering inputs to be force-packed.
         if Self::has_reorder_input(this, node_group) {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"HasInputDependencies".as_ptr(), 374i32));
                 print_f(c"NodeGroup has force-pack inputs.\n".as_ptr(), rt::va!());
             }
@@ -2901,7 +3021,7 @@ impl SLPTree {
         // function.
         let to_visit = WasmRevecAnalyzer::get_shared_op_index_deque((*this).analyzer);
         let inputs_set = WasmRevecAnalyzer::get_shared_op_index_set((*this).analyzer);
-        DequeRecyclingZoneAllocator::<OpIndex>::push_back::<128>(
+        DequeRecyclingZoneAllocator::<OpIndex>::push_back_copy::<128>(
             to_visit as *mut DequeRecyclingZoneAllocator<OpIndex>,
             &raw const end,
         );
@@ -2920,8 +3040,8 @@ impl SLPTree {
                     result = true;
                     break;
                 } else if input.gt(start) {
-                    if !UnorderedSetOpIndexOpIndexZoneAllocator::insert_x(
-                        inputs_set as *mut UnorderedSetOpIndexOpIndexZoneAllocator,
+                    if !UnorderedSetOpIndexZoneAllocator::insert_copy(
+                        inputs_set as *mut UnorderedSetOpIndexZoneAllocator,
                         &raw const input,
                     )
                     .second
@@ -2942,7 +3062,7 @@ impl SLPTree {
                         break;
                     }
                     // We should ensure that there is no back edge.
-                    DequeRecyclingZoneAllocator::<OpIndex>::push_back::<128>(
+                    DequeRecyclingZoneAllocator::<OpIndex>::push_back_copy::<128>(
                         to_visit as *mut DequeRecyclingZoneAllocator<OpIndex>,
                         &raw const input,
                     );
@@ -2957,25 +3077,25 @@ impl SLPTree {
                 to_visit as *mut DequeRecyclingZoneAllocator<OpIndex>,
             );
         } else {
-            UnorderedSetOpIndexOpIndexZoneAllocator::merge(
+            UnorderedSetOpIndexZoneAllocator::merge(
                 &raw mut (*this).reorder_inputs.base,
-                inputs_set as *mut UnorderedSetOpIndexOpIndexZoneAllocator,
+                inputs_set as *mut UnorderedSetOpIndexZoneAllocator,
             );
         }
-        UnorderedSetOpIndexOpIndexZoneAllocator::clear(inputs_set as *mut UnorderedSetOpIndexOpIndexZoneAllocator);
+        UnorderedSetOpIndexZoneAllocator::clear(inputs_set as *mut UnorderedSetOpIndexZoneAllocator);
         result
     }
 
     /// Baseline: create a new PackNode, and return.
     pub unsafe fn new_pack_node(this: *mut Self, node_group: *const NodeGroup) -> *mut PackNode {
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewPackNode".as_ptr(), 444i32));
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_f(
                     c"PackNode %s(#%d, #%d)\n".as_ptr(),
                     rt::va!(
-                        <basic_string<i8>>::c_str({
+                        string::c_str({
                             get_simd_opcode_name(t.p(), Graph::get_mut((*this).graph, (*node_group).index(0)));
                             t.live()
                         }),
@@ -2990,7 +3110,7 @@ impl SLPTree {
             PackNode::new((*this).phase_zone, *node_group, PackNodeNodeType::Default),
         );
         for node in rt::values(NodeGroup::begin(node_group), NodeGroup::end(node_group)) {
-            *UnorderedMapPackNodePtr::index(&raw mut (*this).node_to_packnode.base, &raw const node) = pnode;
+            *UnorderedMapPackNode::index_copy(&raw mut (*this).node_to_packnode.base, &raw const node) = pnode;
         }
         pnode
     }
@@ -3003,15 +3123,15 @@ impl SLPTree {
     ) -> *mut ForcePackNode {
         // Currently we only support force packing two nodes.
         if recursion_depth < 1 {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewForcePackNode".as_ptr(), 461i32));
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     print_f(
                         c"Do not force pack at root #%d:%s\n".as_ptr(),
                         rt::va!(
                             (*node_group).index(0).id(),
-                            <basic_string<i8>>::c_str({
+                            string::c_str({
                                 get_simd_opcode_name(t.p(), Graph::get_mut((*this).graph, (*node_group).index(0)));
                                 t.live()
                             })
@@ -3029,14 +3149,14 @@ impl SLPTree {
         // and the result will be {A, B, C}, {B, D}. This increases the cost of
         // ForcePack so currently we do not support it.
         if Self::has_input_dependencies(this, node_group) {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewForcePackNode".as_ptr(), 475i32));
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     print_f(
                         c"ForcePackNode %s(#%d, #%d) failed due to input dependencies.\n".as_ptr(),
                         rt::va!(
-                            <basic_string<i8>>::c_str({
+                            string::c_str({
                                 get_simd_opcode_name(t.p(), Graph::get_mut((*this).graph, (*node_group).index(0)));
                                 t.live()
                             }),
@@ -3048,14 +3168,14 @@ impl SLPTree {
             }
             return std::ptr::null_mut::<ForcePackNode>();
         }
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewForcePackNode".as_ptr(), 481i32));
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_f(
                     c"ForcePackNode %s(#%d, #%d)\n".as_ptr(),
                     rt::va!(
-                        <basic_string<i8>>::c_str({
+                        string::c_str({
                             get_simd_opcode_name(t.p(), Graph::get_mut((*this).graph, (*node_group).index(0)));
                             t.live()
                         }),
@@ -3068,7 +3188,7 @@ impl SLPTree {
         let pnode =
             Zone::make::<ForcePackNode>((*this).phase_zone, ForcePackNode::new((*this).phase_zone, *node_group, type_));
         for node in rt::values(NodeGroup::begin(node_group), NodeGroup::end(node_group)) {
-            *UnorderedMapPackNodePtr::index(&raw mut (*this).node_to_packnode.base, &raw const node) =
+            *UnorderedMapPackNode::index_copy(&raw mut (*this).node_to_packnode.base, &raw const node) =
                 pnode as *mut PackNode;
         }
         pnode
@@ -3084,14 +3204,14 @@ impl SLPTree {
         is_sign_convert: bool,
     ) -> *mut BundlePackNode {
         let op = Graph::get_mut((*this).graph, (*node_group).index(0));
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewBundlePackNode".as_ptr(), 498i32));
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_f(
                     c"PackNode %s(#%d:, #%d)\n".as_ptr(),
                     rt::va!(
-                        <basic_string<i8>>::c_str({
+                        string::c_str({
                             get_simd_opcode_name(t.p(), op);
                             t.live()
                         }),
@@ -3114,7 +3234,7 @@ impl SLPTree {
             ),
         );
         for node in rt::values(NodeGroup::begin(node_group), NodeGroup::end(node_group)) {
-            *UnorderedMapPackNodePtr::index(&raw mut (*this).node_to_packnode.base, &raw const node) =
+            *UnorderedMapPackNode::index_copy(&raw mut (*this).node_to_packnode.base, &raw const node) =
                 pnode as *mut PackNode;
         }
         pnode
@@ -3125,14 +3245,14 @@ impl SLPTree {
     pub unsafe fn new_intersect_pack_node(this: *mut Self, node_group: *const NodeGroup) -> *mut PackNode {
         // Similar to ForcePackNode, dependent inputs are not supported.
         if Self::has_input_dependencies(this, node_group) {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewIntersectPackNode".as_ptr(), 513i32));
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     print_f(
                         c"IntersectPackNode %s(#%d, #%d) failed due to input dependencies.\n".as_ptr(),
                         rt::va!(
-                            <basic_string<i8>>::c_str({
+                            string::c_str({
                                 get_simd_opcode_name(t.p(), Graph::get_mut((*this).graph, (*node_group).index(0)));
                                 t.live()
                             }),
@@ -3144,14 +3264,14 @@ impl SLPTree {
             }
             return std::ptr::null_mut::<PackNode>();
         }
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewIntersectPackNode".as_ptr(), 519i32));
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_f(
                     c"IntersectPackNode %s(#%d, #%d)\n".as_ptr(),
                     rt::va!(
-                        <basic_string<i8>>::c_str({
+                        string::c_str({
                             get_simd_opcode_name(t.p(), Graph::get_mut((*this).graph, (*node_group).index(0)));
                             t.live()
                         }),
@@ -3172,16 +3292,16 @@ impl SLPTree {
                 if i > 0 && op_idx.eq((*node_group).index(0)) {
                     break 'next;
                 }
-                let mut it = UnorderedMapPackNodePtrZoneVector::find(
+                let mut it = UnorderedMapPackNodeZoneVector::find_mut(
                     &raw mut (*this).node_to_intersect_packnodes.base,
                     &raw const op_idx,
                 );
                 if eq::<OpIndex, ZoneVector<*mut PackNode>>(
                     it,
-                    UnorderedMapPackNodePtrZoneVector::end(&raw mut (*this).node_to_intersect_packnodes.base),
+                    UnorderedMapPackNodeZoneVector::end_mut(&raw mut (*this).node_to_intersect_packnodes.base),
                 ) {
                     let mut t = ZoneVector::<*mut PackNode>::new((*this).phase_zone);
-                    let t_2 = UnorderedMapPackNodePtrZoneVector::emplace::<*mut OpIndex, ZoneVector<*mut PackNode>>(
+                    let t_2 = UnorderedMapPackNodeZoneVector::emplace::<*mut OpIndex, ZoneVector<*mut PackNode>>(
                         &raw mut (*this).node_to_intersect_packnodes.base,
                         &raw mut op_idx,
                         &raw mut t,
@@ -3189,7 +3309,7 @@ impl SLPTree {
                     it = t_2.first;
                     let result = t_2.second;
                 }
-                ZoneVector::<*mut PackNode>::push_back(&raw mut (*it.arrow()).second, &raw const intersect_pnode);
+                ZoneVector::<*mut PackNode>::push_back_copy(&raw mut (*it.arrow()).second, &raw const intersect_pnode);
             }
             i += 1;
         }
@@ -3202,10 +3322,10 @@ impl SLPTree {
     /// it visits {load_idx} itself.
     pub unsafe fn add_load_to_shuffle_pack_node(this: *mut Self, mut load_idx: OpIndex, pnode: *mut ShufflePackNode) {
         let mut it =
-            UnorderedMapShufflePackNode::find(&raw mut (*this).load_to_shuffle_packnodes.base, &raw const load_idx);
+            UnorderedMapShufflePackNode::find_mut(&raw mut (*this).load_to_shuffle_packnodes.base, &raw const load_idx);
         if eq::<OpIndex, ZoneVector<*mut ShufflePackNode>>(
             it,
-            UnorderedMapShufflePackNode::end(&raw mut (*this).load_to_shuffle_packnodes.base),
+            UnorderedMapShufflePackNode::end_mut(&raw mut (*this).load_to_shuffle_packnodes.base),
         ) {
             let mut t = ZoneVector::<*mut ShufflePackNode>::new((*this).phase_zone);
             let t_2 = UnorderedMapShufflePackNode::emplace::<*mut OpIndex, ZoneVector<*mut ShufflePackNode>>(
@@ -3216,7 +3336,7 @@ impl SLPTree {
             it = t_2.first;
             let result = t_2.second;
         }
-        ZoneVector::<*mut ShufflePackNode>::push_back(&raw mut (*it.arrow()).second, &raw const pnode);
+        ZoneVector::<*mut ShufflePackNode>::push_back_copy(&raw mut (*it.arrow()).second, &raw const pnode);
     }
 
     pub unsafe fn new_commutative_pack_node_and_recurse(
@@ -3225,9 +3345,9 @@ impl SLPTree {
         depth: u32,
     ) -> *mut PackNode {
         let pnode = Self::new_pack_node(this, node_group);
-        let op0 = Operation::cast::<Simd128BinopOp>(Graph::get_mut((*this).graph, (*node_group).index(0)))
+        let op0 = Operation::cast_mut::<Simd128BinopOp>(Graph::get_mut((*this).graph, (*node_group).index(0)))
             as *const Simd128BinopOp;
-        let op1 = Operation::cast::<Simd128BinopOp>(Graph::get_mut((*this).graph, (*node_group).index(1)))
+        let op1 = Operation::cast_mut::<Simd128BinopOp>(Graph::get_mut((*this).graph, (*node_group).index(1)))
             as *const Simd128BinopOp;
         let compatible_kind = Simd128BinopOp::left(op0).base.eq(Simd128BinopOp::left(op1).base)
             || is_compatible_op_and_kind(
@@ -3239,7 +3359,7 @@ impl SLPTree {
         // another chance at success.
         let swap_inputs = Simd128BinopOp::is_commutative((*op1).kind) && !compatible_kind;
         if swap_inputs {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewCommutativePackNodeAndRecurse".as_ptr(), 567i32));
                 print_f(c"Change the order of binop operands\n".as_ptr(), rt::va!());
             }
@@ -3248,8 +3368,8 @@ impl SLPTree {
             // Swap the left and right input if necessary.
             let node1_input_index: usize = if swap_inputs { 1 - i } else { i };
             let operands = NodeGroup::new(
-                OperationT::<Simd128BinopOp>::input_const_usize_3(&raw const (*op0).base.base, i).base,
-                OperationT::<Simd128BinopOp>::input_const_usize_3(&raw const (*op1).base.base, node1_input_index).base,
+                OperationT::<Simd128BinopOp>::input(&raw const (*op0).base.base, i).base,
+                OperationT::<Simd128BinopOp>::input(&raw const (*op1).base.base, node1_input_index).base,
             );
             let child = Self::build_tree_rec(this, &raw const operands, depth.wrapping_add(1));
             if child.is_null() {
@@ -3289,14 +3409,14 @@ impl SLPTree {
         node_group: *const NodeGroup,
         kind: SpecificInfoKind,
     ) -> *mut ShufflePackNode {
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewShufflePackNode".as_ptr(), 601i32));
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_f(
                     c"PackNode %s(#%d:, #%d)\n".as_ptr(),
                     rt::va!(
-                        <basic_string<i8>>::c_str({
+                        string::c_str({
                             get_simd_opcode_name(t.p(), Graph::get_mut((*this).graph, (*node_group).index(0)));
                             t.live()
                         }),
@@ -3311,7 +3431,7 @@ impl SLPTree {
             ShufflePackNode::new((*this).phase_zone, *node_group, kind),
         );
         for node in rt::values(NodeGroup::begin(node_group), NodeGroup::end(node_group)) {
-            *UnorderedMapPackNodePtr::index(&raw mut (*this).node_to_packnode.base, &raw const node) =
+            *UnorderedMapPackNode::index_copy(&raw mut (*this).node_to_packnode.base, &raw const node) =
                 pnode as *mut PackNode;
         }
         pnode
@@ -3332,16 +3452,16 @@ impl SLPTree {
     ) -> *mut ShufflePackNode {
         rt::local!(shuffle_copy0, [u8; SIMD128_SIZE as usize]);
         rt::local!(shuffle_copy1, [u8; SIMD128_SIZE as usize]);
-        let op_idx0 = V::<WordWithBits<128>>::from_op_index((*node_group).index(0));
-        let op_idx1 = V::<WordWithBits<128>>::from_op_index((*node_group).index(1));
-        let op0 =
-            Operation::cast::<Simd128ShuffleOp>(Graph::get_mut((*this).graph, op_idx0.base)) as *const Simd128ShuffleOp;
-        let op1 =
-            Operation::cast::<Simd128ShuffleOp>(Graph::get_mut((*this).graph, op_idx1.base)) as *const Simd128ShuffleOp;
+        let op_idx0 = V::<Simd128>::from_op_index((*node_group).index(0));
+        let op_idx1 = V::<Simd128>::from_op_index((*node_group).index(1));
+        let op0 = Operation::cast_mut::<Simd128ShuffleOp>(Graph::get_mut((*this).graph, op_idx0.base))
+            as *const Simd128ShuffleOp;
+        let op1 = Operation::cast_mut::<Simd128ShuffleOp>(Graph::get_mut((*this).graph, op_idx1.base))
+            as *const Simd128ShuffleOp;
         if Simd128ShuffleOp::left(op0).base.eq(Simd128ShuffleOp::right(op0).base)
             || Simd128ShuffleOp::left(op1).base.eq(Simd128ShuffleOp::right(op1).base)
         {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 625i32));
                 print_f(c"Shuffle couldn't be swizzle when match load extend 8x8u!\n".as_ptr(), rt::va!());
             }
@@ -3358,15 +3478,15 @@ impl SLPTree {
             &raw mut is_swizzle,
         );
         if is_swizzle {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 644i32));
                 print_f(c"Shuffle couldn't be swizzle.\n".as_ptr(), rt::va!());
             }
             return std::ptr::null_mut::<ShufflePackNode>();
         }
-        let shuffle0_left_idx: V<WordWithBits<128>> =
+        let shuffle0_left_idx: V<Simd128> =
             if need_swap { Simd128ShuffleOp::right(op0) } else { Simd128ShuffleOp::left(op0) };
-        let shuffle0_right_idx: V<WordWithBits<128>> =
+        let shuffle0_right_idx: V<Simd128> =
             if need_swap { Simd128ShuffleOp::left(op0) } else { Simd128ShuffleOp::right(op0) };
         SimdShuffle::canonicalize_shuffle::<16>(
             false,
@@ -3375,18 +3495,18 @@ impl SLPTree {
             &raw mut is_swizzle,
         );
         if is_swizzle {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 645i32));
                 print_f(c"Shuffle couldn't be swizzle.\n".as_ptr(), rt::va!());
             }
             return std::ptr::null_mut::<ShufflePackNode>();
         }
-        let shuffle1_left_idx: V<WordWithBits<128>> =
+        let shuffle1_left_idx: V<Simd128> =
             if need_swap { Simd128ShuffleOp::right(op1) } else { Simd128ShuffleOp::left(op1) };
-        let shuffle1_right_idx: V<WordWithBits<128>> =
+        let shuffle1_right_idx: V<Simd128> =
             if need_swap { Simd128ShuffleOp::left(op1) } else { Simd128ShuffleOp::right(op1) };
         if shuffle0_left_idx.base.ne(shuffle1_left_idx.base) {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 649i32));
                 print_f(c"Shuffles don't have the same left node.\n".as_ptr(), rt::va!());
             }
@@ -3397,7 +3517,7 @@ impl SLPTree {
                 Graph::get_mut((*this).graph, shuffle0_left_idx.base),
             ) as *const Simd128LoadTransformOp;
         if load_transform.is_null() {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 657i32));
                 print_f(c"Shuffle's left input is not Simd128LoadTransformOp.\n".as_ptr(), rt::va!());
             }
@@ -3416,7 +3536,7 @@ impl SLPTree {
             || !Simd128ConstantOp::is_zero(shuffle0_const)
             || !Simd128ConstantOp::is_zero(shuffle1_const)
         {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 668i32));
                 print_f(c"Shuffle's right input is not zero.\n".as_ptr(), rt::va!());
             }
@@ -3432,7 +3552,7 @@ impl SLPTree {
                 if *(shuffle_copy0 as *mut u8).offset((i * 4) as isize) as i32 != i
                     || *(shuffle_copy1 as *mut u8).offset((i * 4) as isize) as i32 != i + 4
                 {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 683i32));
                         print_f(c"Shuffle's index does not match.\n".as_ptr(), rt::va!());
                     }
@@ -3445,7 +3565,7 @@ impl SLPTree {
                     || (*(shuffle_copy1 as *mut u8).offset((i * 4 + 2) as isize) as i32) < SIMD128_SIZE
                     || (*(shuffle_copy1 as *mut u8).offset((i * 4 + 3) as isize) as i32) < SIMD128_SIZE
                 {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 693i32));
                         print_f(c"Shuffle's index is not selecting from zero input.\n".as_ptr(), rt::va!());
                     }
@@ -3461,13 +3581,13 @@ impl SLPTree {
             if Graph::block_index_of((*this).graph, shuffle0_left_idx.base)
                 .ne(Graph::block_index_of((*this).graph, op_idx0.base))
             {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 707i32));
                     print_f(c"Load transform and shuffle are not in the same block for k8x8U\n".as_ptr(), rt::va!());
                 }
                 return std::ptr::null_mut::<ShufflePackNode>();
             }
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 710i32));
                 print_f(c"match load extend 8x8->32x8\n".as_ptr(), rt::va!());
             }
@@ -3475,7 +3595,7 @@ impl SLPTree {
             Self::add_load_to_shuffle_pack_node(this, shuffle0_left_idx.base, pnode);
             return pnode;
         }
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 716i32));
             print_f(c"Shuffle's left input is not k64Zero load transform.\n".as_ptr(), rt::va!());
         }
@@ -3504,9 +3624,9 @@ impl SLPTree {
         let op_idx0 = (*node_group).index(0);
         let op_idx1 = (*node_group).index(1);
         let op0 =
-            Operation::cast::<Simd128ShuffleOp>(Graph::get_mut((*this).graph, op_idx0)) as *const Simd128ShuffleOp;
+            Operation::cast_mut::<Simd128ShuffleOp>(Graph::get_mut((*this).graph, op_idx0)) as *const Simd128ShuffleOp;
         let op1 =
-            Operation::cast::<Simd128ShuffleOp>(Graph::get_mut((*this).graph, op_idx1)) as *const Simd128ShuffleOp;
+            Operation::cast_mut::<Simd128ShuffleOp>(Graph::get_mut((*this).graph, op_idx1)) as *const Simd128ShuffleOp;
         rt::local!(shuffle8x32, [u8; 32]);
         if Simd128ShuffleOp::left(op0).base.eq(Simd128ShuffleOp::right(op0).base)
             && Simd128ShuffleOp::left(op1).base.eq(Simd128ShuffleOp::right(op1).base)
@@ -3576,7 +3696,7 @@ impl SLPTree {
                 }
             }
         }
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"X64TryMatch256Shuffle".as_ptr(), 794i32));
             print_f(c"Cannot match Simd256Shuffle.\n".as_ptr(), rt::va!());
         }
@@ -3615,11 +3735,12 @@ impl SLPTree {
         // Get information for lane 1 to lane 3.
         let mut lane_index: i32 = 3;
         while lane_index > 0 {
-            let replace_lane = Operation::try_cast_mut_op_mask_t::<Simd128ReplaceLaneOp, { OpMaskT21474836526::VALUE }>(
-                Graph::get_mut((*this).graph, current),
-            ) as *const Simd128ReplaceLaneOp;
+            let replace_lane = Operation::try_cast_mut_op_mask_t::<
+                Simd128ReplaceLaneOp,
+                { OpMaskT::<Simd128ReplaceLaneOp, 0xff000000ff, 21474836526>::VALUE },
+            >(Graph::get_mut((*this).graph, current)) as *const Simd128ReplaceLaneOp;
             if replace_lane.is_null() || (*replace_lane).lane as i32 != lane_index {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"TryGetExtendIntToF32x4Info".as_ptr(), 831i32));
                     print_f(c"Mismatch in replace lane\n".as_ptr(), rt::va!());
                 }
@@ -3630,21 +3751,18 @@ impl SLPTree {
                 Simd128ReplaceLaneOp::new_lane(replace_lane).base,
             )) as *const ChangeOp;
             if change.is_null() {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"TryGetExtendIntToF32x4Info".as_ptr(), 837i32));
                     print_f(c"Mismatch in type convert\n".as_ptr(), rt::va!());
                 }
                 return optional::new();
             }
-            let extract_lane = Operation::try_cast_mut::<
-                Simd128ExtractLaneOp,
-                { OperationT::<Simd128ExtractLaneOp>::OPCODE as u8 },
-            >(Graph::get_mut(
-                (*this).graph,
-                ChangeOp::input::<UntaggedUnion<UntaggedUnionWord32, UntaggedUnionFloat32>>(change).base,
-            )) as *const Simd128ExtractLaneOp;
+            let extract_lane =
+                Operation::try_cast_mut::<Simd128ExtractLaneOp, { OperationT::<Simd128ExtractLaneOp>::OPCODE as u8 }>(
+                    Graph::get_mut((*this).graph, ChangeOp::input::<Untagged>(change).base),
+                ) as *const Simd128ExtractLaneOp;
             if extract_lane.is_null() {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"TryGetExtendIntToF32x4Info".as_ptr(), 843i32));
                     print_f(c"Mismatch in extract lane\n".as_ptr(), rt::va!());
                 }
@@ -3660,7 +3778,7 @@ impl SLPTree {
                 (*extract_lane).kind;
             (*(&raw mut lane_extend_info as *mut LaneExtendInfo).offset(lane_index as isize)).extract_lane_index =
                 (*extract_lane).lane;
-            current = Simd128ReplaceLaneOp::into(replace_lane).base;
+            current = Simd128ReplaceLaneOp::into_(replace_lane).base;
             lane_index -= 1;
         }
         // Get information for lane 0 (splat).
@@ -3668,7 +3786,7 @@ impl SLPTree {
             Graph::get_mut((*this).graph, current),
         ) as *const Simd128SplatOp;
         if splat.is_null() || !matches!((*splat).kind, Simd128SplatOpKind::F32x4) {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"TryGetExtendIntToF32x4Info".as_ptr(), 858i32));
                 print_f(c"Mismatch in splat\n".as_ptr(), rt::va!());
             }
@@ -3679,19 +3797,16 @@ impl SLPTree {
             Simd128SplatOp::input(splat).base,
         )) as *const ChangeOp;
         if change.is_null() || !matches!((*change).kind, ChangeOpKind::SignedToFloat | ChangeOpKind::UnsignedToFloat) {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"TryGetExtendIntToF32x4Info".as_ptr(), 864i32));
                 print_f(c"Mismatch in splat type convert\n".as_ptr(), rt::va!());
             }
             return optional::new();
         }
-        let extract_lane = Operation::try_cast_mut::<
-            Simd128ExtractLaneOp,
-            { OperationT::<Simd128ExtractLaneOp>::OPCODE as u8 },
-        >(Graph::get_mut(
-            (*this).graph,
-            ChangeOp::input::<UntaggedUnion<UntaggedUnionWord32, UntaggedUnionFloat32>>(change).base,
-        )) as *const Simd128ExtractLaneOp;
+        let extract_lane =
+            Operation::try_cast_mut::<Simd128ExtractLaneOp, { OperationT::<Simd128ExtractLaneOp>::OPCODE as u8 }>(
+                Graph::get_mut((*this).graph, ChangeOp::input::<Untagged>(change).base),
+            ) as *const Simd128ExtractLaneOp;
         if extract_lane.is_null()
             || !matches!(
                 (*extract_lane).kind,
@@ -3701,7 +3816,7 @@ impl SLPTree {
                     | Simd128ExtractLaneOpKind::I16x8U
             )
         {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"TryGetExtendIntToF32x4Info".as_ptr(), 874i32));
                 print_f(c"Mismatch in splat extract lane\n".as_ptr(), rt::va!());
             }
@@ -3842,7 +3957,7 @@ impl SLPTree {
             } else {
                 cannot_swap_operations(prev_effects, effects)
             } {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"IsSideEffectFreeRange".as_ptr(), 989i32));
                     print_f(c"break side effect %d, %d\n".as_ptr(), rt::va!(prev_node.id(), to.id()));
                 }
@@ -3884,7 +3999,7 @@ impl SLPTree {
         let op0 = Graph::get_mut((*this).graph, node0);
         let op1 = Graph::get_mut((*this).graph, node1);
         if recursion_depth as usize == Self::MAX_RECURSION_DEPTH {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1021i32));
                 print_f(c"Failed due to max recursion depth!\n".as_ptr(), rt::va!());
             }
@@ -3892,26 +4007,26 @@ impl SLPTree {
         }
         // Check if this node group can be packed.
         if Graph::block_index_of((*this).graph, node0).ne(Graph::block_index_of((*this).graph, node1)) {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1027i32));
                 print_f(c"Can't pack operations in different basic blocks\n".as_ptr(), rt::va!());
             }
             return std::ptr::null_mut::<PackNode>();
         }
         if !is_compatible_op_and_kind(op0, op1) {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1033i32));
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
                     print_f(
                         c"(%s, %s) have incompatible kinds\n".as_ptr(),
                         rt::va!(
-                            <basic_string<i8>>::c_str({
+                            string::c_str({
                                 get_simd_opcode_name(t.p(), op0);
                                 t.live()
                             }),
-                            <basic_string<i8>>::c_str({
+                            string::c_str({
                                 get_simd_opcode_name(t_2.p(), op1);
                                 t_2.live()
                             })
@@ -3926,7 +4041,7 @@ impl SLPTree {
         } else {
             !Self::is_side_effect_free_range(this, node1, node0)
         } {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1039i32));
                 print_f(c"Can't pack nodes with side effects between them\n".as_ptr(), rt::va!());
             }
@@ -3938,15 +4053,15 @@ impl SLPTree {
         let pnode = Self::get_pack_node(this, node0);
         if !pnode.is_null() {
             if PackNode::is_same(pnode, *node_group) {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1049i32));
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         print_f(
                             c"Perfect diamond merge at #%d,%s\n".as_ptr(),
                             rt::va!(
                                 node0.id(),
-                                <basic_string<i8>>::c_str({
+                                string::c_str({
                                     get_simd_opcode_name(t.p(), op0);
                                     t.live()
                                 })
@@ -3958,15 +4073,15 @@ impl SLPTree {
             }
             // TODO(yolanda): Support other intersect PackNode e.g. overlapped loads.
             if !PackNode::is_force_pack_node(pnode) {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1056i32));
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         print_f(
                             c"Unsupported partial overlap at #%d,%s!\n".as_ptr(),
                             rt::va!(
                                 node0.id(),
-                                <basic_string<i8>>::c_str({
+                                string::c_str({
                                     get_simd_opcode_name(t.p(), op0);
                                     t.live()
                                 })
@@ -3982,19 +4097,19 @@ impl SLPTree {
         let intersect_packnodes = Self::get_intersect_pack_nodes(this, node0);
         if !intersect_packnodes.is_null() {
             for intersect_pnode in rt::values(
-                ZoneVector::<*mut PackNode>::begin(intersect_packnodes),
-                ZoneVector::<*mut PackNode>::end(intersect_packnodes),
+                ZoneVector::<*mut PackNode>::begin_mut(intersect_packnodes),
+                ZoneVector::<*mut PackNode>::end_mut(intersect_packnodes),
             ) {
                 if PackNode::is_same(intersect_pnode, *node_group) {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1069i32));
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             print_f(
                                 c"Perfect diamond merge at intersect pack node #%d,%s, #%d\n".as_ptr(),
                                 rt::va!(
                                     node0.id(),
-                                    <basic_string<i8>>::c_str({
+                                    string::c_str({
                                         get_simd_opcode_name(t.p(), op0);
                                         t.live()
                                     }),
@@ -4012,19 +4127,19 @@ impl SLPTree {
         let intersect_packnodes = WasmRevecAnalyzer::get_intersect_pack_nodes((*this).analyzer, node0);
         if !intersect_packnodes.is_null() {
             for intersect_pnode in rt::values(
-                ZoneVector::<*mut PackNode>::begin(intersect_packnodes),
-                ZoneVector::<*mut PackNode>::end(intersect_packnodes),
+                ZoneVector::<*mut PackNode>::begin_mut(intersect_packnodes),
+                ZoneVector::<*mut PackNode>::end_mut(intersect_packnodes),
             ) {
                 if PackNode::is_same(intersect_pnode, *node_group) {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1083i32));
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             print_f(
                                 c"Perfect diamond merge at intersect pack node #%d,%s, #%d\n".as_ptr(),
                                 rt::va!(
                                     node0.id(),
-                                    <basic_string<i8>>::c_str({
+                                    string::c_str({
                                         get_simd_opcode_name(t.p(), op0);
                                         t.live()
                                     }),
@@ -4039,15 +4154,15 @@ impl SLPTree {
             is_intersected = true;
         }
         if is_intersected {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1093i32));
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     print_f(
                         c"Partial overlap at #%d,%s!\n".as_ptr(),
                         rt::va!(
                             node0.id(),
-                            <basic_string<i8>>::c_str({
+                            string::c_str({
                                 get_simd_opcode_name(t.p(), op0);
                                 t.live()
                             })
@@ -4062,15 +4177,15 @@ impl SLPTree {
             let pnode1 = Self::get_pack_node(this, node1);
             if !pnode1.is_null() {
                 if !PackNode::is_force_pack_node(pnode1) {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1101i32));
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             print_f(
                                 c"Unsupported partial overlap at #%d,%s!\n".as_ptr(),
                                 rt::va!(
                                     node1.id(),
-                                    <basic_string<i8>>::c_str({
+                                    string::c_str({
                                         get_simd_opcode_name(t.p(), op1);
                                         t.live()
                                     })
@@ -4086,15 +4201,15 @@ impl SLPTree {
             let pnode = Self::get_pack_node(this, node1);
             if !pnode.is_null() {
                 if !PackNode::is_force_pack_node(pnode) {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1110i32));
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             print_f(
                                 c"Unsupported partial overlap at #%d,%s!\n".as_ptr(),
                                 rt::va!(
                                     node1.id(),
-                                    <basic_string<i8>>::c_str({
+                                    string::c_str({
                                         get_simd_opcode_name(t.p(), op1);
                                         t.live()
                                     })
@@ -4113,15 +4228,15 @@ impl SLPTree {
                 is_intersected = true;
             }
             if is_intersected {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1123i32));
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         print_f(
                             c"Partial overlap at #%d,%s!\n".as_ptr(),
                             rt::va!(
                                 node1.id(),
-                                <basic_string<i8>>::c_str({
+                                string::c_str({
                                     get_simd_opcode_name(t.p(), op1);
                                     t.live()
                                 })
@@ -4133,15 +4248,15 @@ impl SLPTree {
         }
         if is_intersected {
             if recursion_depth < 1 {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1130i32));
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         print_f(
                             c"Do not intersect at root #%d:%s\n".as_ptr(),
                             rt::va!(
                                 node0.id(),
-                                <basic_string<i8>>::c_str({
+                                string::c_str({
                                     get_simd_opcode_name(t.p(), Graph::get_mut((*this).graph, node0));
                                     t.live()
                                 })
@@ -4151,7 +4266,7 @@ impl SLPTree {
                 }
                 return std::ptr::null_mut::<PackNode>();
             }
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1134i32));
                 print_f(c"Create IntersectPackNode due to partial overlap!\n".as_ptr(), rt::va!());
             }
@@ -4165,8 +4280,8 @@ impl SLPTree {
                 p
             }
             Opcode::Simd128LoadTransform => {
-                let transform_op0 = Operation::cast::<Simd128LoadTransformOp>(op0) as *const Simd128LoadTransformOp;
-                let transform_op1 = Operation::cast::<Simd128LoadTransformOp>(op1) as *const Simd128LoadTransformOp;
+                let transform_op0 = Operation::cast_mut::<Simd128LoadTransformOp>(op0) as *const Simd128LoadTransformOp;
+                let transform_op1 = Operation::cast_mut::<Simd128LoadTransformOp>(op1) as *const Simd128LoadTransformOp;
                 let info0 = StoreLoadInfo::<Simd128LoadTransformOp>::new((*this).graph, transform_op0);
                 let info1 = StoreLoadInfo::<Simd128LoadTransformOp>::new((*this).graph, transform_op1);
                 if !StoreLoadInfo::<Simd128LoadTransformOp>::is_valid(&raw const info0)
@@ -4183,11 +4298,13 @@ impl SLPTree {
                     | Simd128LoadTransformOpTransformKind::_16x4U
                     | Simd128LoadTransformOpTransformKind::_32x2S
                     | Simd128LoadTransformOpTransformKind::_32x2U => {
-                        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1166i32));
                             print_f(c"Simd128LoadTransform: LoadExtend\n".as_ptr(), rt::va!());
                         }
-                        if OptionalStorageBaseOffsetDiff::has_value_3(&raw const stride.base.base.base.base.base) {
+                        if __optional_storage_base::<OffsetDiff, OptionalDestructBaseTrue<OffsetDiff>>::has_value_2(
+                            &raw const stride.base.base.base.base.base,
+                        ) {
                             let value = *optional::<OffsetDiff>::value_mut_2(&raw mut stride);
                             if value.eq((SIMD128_SIZE / 2) as isize) {
                                 return Self::new_pack_node(this, node_group);
@@ -4207,12 +4324,14 @@ impl SLPTree {
                     | Simd128LoadTransformOpTransformKind::_16Splat
                     | Simd128LoadTransformOpTransformKind::_32Splat
                     | Simd128LoadTransformOpTransformKind::_64Splat => {
-                        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1183i32));
                             print_f(c"Simd128LoadTransform: LoadSplat\n".as_ptr(), rt::va!());
                         }
                         if is_splat(*node_group)
-                            || (OptionalStorageBaseOffsetDiff::has_value_3(&raw const stride.base.base.base.base.base)
+                            || (__optional_storage_base::<OffsetDiff, OptionalDestructBaseTrue<OffsetDiff>>::has_value_2(
+                                &raw const stride.base.base.base.base.base,
+                            )
                                 && (*optional::<OffsetDiff>::value_mut_2(&raw mut stride)).eq(0))
                         {
                             return Self::new_pack_node(this, node_group);
@@ -4221,12 +4340,13 @@ impl SLPTree {
                             as *mut PackNode
                     }
                     Simd128LoadTransformOpTransformKind::_32Zero | Simd128LoadTransformOpTransformKind::_64Zero => {
-                        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1193i32));
                             print_f(c"Simd128LoadTransform: k64Zero/k32Zero\n".as_ptr(), rt::va!());
                         }
-                        if OptionalStorageBaseOffsetDiff::has_value_3(&raw const stride.base.base.base.base.base)
-                            && (*optional::<OffsetDiff>::value_mut_2(&raw mut stride)).eq(0)
+                        if __optional_storage_base::<OffsetDiff, OptionalDestructBaseTrue<OffsetDiff>>::has_value_2(
+                            &raw const stride.base.base.base.base.base,
+                        ) && (*optional::<OffsetDiff>::value_mut_2(&raw mut stride)).eq(0)
                         {
                             return Self::new_force_pack_node(this, node_group, ForcePackType::Splat, recursion_depth)
                                 as *mut PackNode;
@@ -4237,16 +4357,16 @@ impl SLPTree {
                 }
             }
             Opcode::Load => {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1206i32));
                     print_f(c"Load leaf node\n".as_ptr(), rt::va!());
                 }
-                let load0 = Operation::cast::<LoadOp>(op0) as *const LoadOp;
-                let load1 = Operation::cast::<LoadOp>(op1) as *const LoadOp;
+                let load0 = Operation::cast_mut::<LoadOp>(op0) as *const LoadOp;
+                let load1 = Operation::cast_mut::<LoadOp>(op1) as *const LoadOp;
                 if ne_memory_representation((*load0).loaded_rep, MemoryRepresentation::simd128())
                     || ne_memory_representation((*load1).loaded_rep, MemoryRepresentation::simd128())
                 {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1211i32));
                         print_f(c"Failed due to non-simd load representation!\n".as_ptr(), rt::va!());
                     }
@@ -4258,7 +4378,9 @@ impl SLPTree {
                     && StoreLoadInfo::<LoadOp>::is_valid(&raw const info1)
                 {
                     let mut stride = StoreLoadInfo::<LoadOp>::sub(&raw const info1, &raw const info0);
-                    if OptionalStorageBaseOffsetDiff::has_value_3(&raw const stride.base.base.base.base.base) {
+                    if __optional_storage_base::<OffsetDiff, OptionalDestructBaseTrue<OffsetDiff>>::has_value_2(
+                        &raw const stride.base.base.base.base.base,
+                    ) {
                         let value = *optional::<OffsetDiff>::value_mut_2(&raw mut stride);
                         if value.eq(SIMD128_SIZE as isize) {
                             // TODO(jiepan): Sort load. We can support {value == -kSimd128Size}
@@ -4279,7 +4401,7 @@ impl SLPTree {
                 recursion_depth,
             ) as *mut PackNode,
             Opcode::Store => {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1242i32));
                     print_f(c"Added a vector of stores.\n".as_ptr(), rt::va!());
                 }
@@ -4288,15 +4410,15 @@ impl SLPTree {
                 pnode
             }
             Opcode::Phi => {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1250i32));
                     print_f(c"Added a vector of phi nodes.\n".as_ptr(), rt::va!());
                 }
-                let phi = Operation::cast::<PhiOp>(op0) as *const PhiOp;
+                let phi = Operation::cast_mut::<PhiOp>(op0) as *const PhiOp;
                 if ne((*phi).rep.base, RegisterRepresentation::simd128().base)
                     || (*op0).input_count != (*op1).input_count
                 {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1254i32));
                         print_f(c"Failed due to invalid phi\n".as_ptr(), rt::va!());
                     }
@@ -4306,16 +4428,16 @@ impl SLPTree {
                 pnode
             }
             Opcode::Simd128Unary => {
-                let on = (*Operation::cast::<Simd128UnaryOp>(op0)).kind;
+                let on = (*Operation::cast_mut::<Simd128UnaryOp>(op0)).kind;
                 match on {
                     Simd128UnaryOpKind::I64x2SConvertI32x4Low | Simd128UnaryOpKind::I64x2SConvertI32x4High => {
                         if on == Simd128UnaryOpKind::I64x2SConvertI32x4Low {
                             let unop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128UnaryOp,
-                                { OpMaskT184683593767::VALUE },
+                                { OpMaskT::<Simd128UnaryOp, 0xff000000ff, 184683593767>::VALUE },
                             >(op1) as *const Simd128UnaryOp;
                             if !unop1.is_null()
-                                && Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0))
+                                && Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0))
                                     .base
                                     .eq(Simd128UnaryOp::input(unop1).base)
                             {
@@ -4328,7 +4450,7 @@ impl SLPTree {
                                 { OperationT::<Simd128LoadTransformOp>::OPCODE as u8 },
                             >(Graph::get_mut(
                                 (*this).graph,
-                                Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0)).base,
+                                Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0)).base,
                             )) as *const Simd128LoadTransformOp;
                             if !load_transform0.is_null()
                                 && matches!(
@@ -4339,7 +4461,7 @@ impl SLPTree {
                                         | Simd128LoadTransformOpTransformKind::_64Splat
                                 )
                             {
-                                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1301i32));
                                     print_f(
                                         c"Added a vector of unary extension with load splat.\n".as_ptr(),
@@ -4349,8 +4471,8 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128UnaryOp>(op1)).kind
-                            == (*Operation::cast::<Simd128UnaryOp>(op0)).kind
+                        if (*Operation::cast_mut::<Simd128UnaryOp>(op1)).kind
+                            == (*Operation::cast_mut::<Simd128UnaryOp>(op0)).kind
                         {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
@@ -4364,10 +4486,10 @@ impl SLPTree {
                         if on == Simd128UnaryOpKind::I64x2UConvertI32x4Low {
                             let unop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128UnaryOp,
-                                { OpMaskT193273528359::VALUE },
+                                { OpMaskT::<Simd128UnaryOp, 0xff000000ff, 193273528359>::VALUE },
                             >(op1) as *const Simd128UnaryOp;
                             if !unop1.is_null()
-                                && Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0))
+                                && Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0))
                                     .base
                                     .eq(Simd128UnaryOp::input(unop1).base)
                             {
@@ -4380,7 +4502,7 @@ impl SLPTree {
                                 { OperationT::<Simd128LoadTransformOp>::OPCODE as u8 },
                             >(Graph::get_mut(
                                 (*this).graph,
-                                Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0)).base,
+                                Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0)).base,
                             )) as *const Simd128LoadTransformOp;
                             if !load_transform0.is_null()
                                 && matches!(
@@ -4391,7 +4513,7 @@ impl SLPTree {
                                         | Simd128LoadTransformOpTransformKind::_64Splat
                                 )
                             {
-                                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1301i32));
                                     print_f(
                                         c"Added a vector of unary extension with load splat.\n".as_ptr(),
@@ -4401,8 +4523,8 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128UnaryOp>(op1)).kind
-                            == (*Operation::cast::<Simd128UnaryOp>(op0)).kind
+                        if (*Operation::cast_mut::<Simd128UnaryOp>(op1)).kind
+                            == (*Operation::cast_mut::<Simd128UnaryOp>(op0)).kind
                         {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
@@ -4416,10 +4538,10 @@ impl SLPTree {
                         if on == Simd128UnaryOpKind::I32x4SConvertI16x8Low {
                             let unop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128UnaryOp,
-                                { OpMaskT167503724583::VALUE },
+                                { OpMaskT::<Simd128UnaryOp, 0xff000000ff, 167503724583>::VALUE },
                             >(op1) as *const Simd128UnaryOp;
                             if !unop1.is_null()
-                                && Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0))
+                                && Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0))
                                     .base
                                     .eq(Simd128UnaryOp::input(unop1).base)
                             {
@@ -4432,7 +4554,7 @@ impl SLPTree {
                                 { OperationT::<Simd128LoadTransformOp>::OPCODE as u8 },
                             >(Graph::get_mut(
                                 (*this).graph,
-                                Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0)).base,
+                                Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0)).base,
                             )) as *const Simd128LoadTransformOp;
                             if !load_transform0.is_null()
                                 && matches!(
@@ -4443,7 +4565,7 @@ impl SLPTree {
                                         | Simd128LoadTransformOpTransformKind::_64Splat
                                 )
                             {
-                                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1301i32));
                                     print_f(
                                         c"Added a vector of unary extension with load splat.\n".as_ptr(),
@@ -4453,8 +4575,8 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128UnaryOp>(op1)).kind
-                            == (*Operation::cast::<Simd128UnaryOp>(op0)).kind
+                        if (*Operation::cast_mut::<Simd128UnaryOp>(op1)).kind
+                            == (*Operation::cast_mut::<Simd128UnaryOp>(op0)).kind
                         {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
@@ -4468,10 +4590,10 @@ impl SLPTree {
                         if on == Simd128UnaryOpKind::I32x4UConvertI16x8Low {
                             let unop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128UnaryOp,
-                                { OpMaskT176093659175::VALUE },
+                                { OpMaskT::<Simd128UnaryOp, 0xff000000ff, 176093659175>::VALUE },
                             >(op1) as *const Simd128UnaryOp;
                             if !unop1.is_null()
-                                && Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0))
+                                && Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0))
                                     .base
                                     .eq(Simd128UnaryOp::input(unop1).base)
                             {
@@ -4484,7 +4606,7 @@ impl SLPTree {
                                 { OperationT::<Simd128LoadTransformOp>::OPCODE as u8 },
                             >(Graph::get_mut(
                                 (*this).graph,
-                                Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0)).base,
+                                Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0)).base,
                             )) as *const Simd128LoadTransformOp;
                             if !load_transform0.is_null()
                                 && matches!(
@@ -4495,7 +4617,7 @@ impl SLPTree {
                                         | Simd128LoadTransformOpTransformKind::_64Splat
                                 )
                             {
-                                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1301i32));
                                     print_f(
                                         c"Added a vector of unary extension with load splat.\n".as_ptr(),
@@ -4505,8 +4627,8 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128UnaryOp>(op1)).kind
-                            == (*Operation::cast::<Simd128UnaryOp>(op0)).kind
+                        if (*Operation::cast_mut::<Simd128UnaryOp>(op1)).kind
+                            == (*Operation::cast_mut::<Simd128UnaryOp>(op0)).kind
                         {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
@@ -4520,10 +4642,10 @@ impl SLPTree {
                         if on == Simd128UnaryOpKind::I16x8SConvertI8x16Low {
                             let unop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128UnaryOp,
-                                { OpMaskT150323855399::VALUE },
+                                { OpMaskT::<Simd128UnaryOp, 0xff000000ff, 150323855399>::VALUE },
                             >(op1) as *const Simd128UnaryOp;
                             if !unop1.is_null()
-                                && Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0))
+                                && Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0))
                                     .base
                                     .eq(Simd128UnaryOp::input(unop1).base)
                             {
@@ -4536,7 +4658,7 @@ impl SLPTree {
                                 { OperationT::<Simd128LoadTransformOp>::OPCODE as u8 },
                             >(Graph::get_mut(
                                 (*this).graph,
-                                Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0)).base,
+                                Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0)).base,
                             )) as *const Simd128LoadTransformOp;
                             if !load_transform0.is_null()
                                 && matches!(
@@ -4547,7 +4669,7 @@ impl SLPTree {
                                         | Simd128LoadTransformOpTransformKind::_64Splat
                                 )
                             {
-                                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1301i32));
                                     print_f(
                                         c"Added a vector of unary extension with load splat.\n".as_ptr(),
@@ -4557,8 +4679,8 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128UnaryOp>(op1)).kind
-                            == (*Operation::cast::<Simd128UnaryOp>(op0)).kind
+                        if (*Operation::cast_mut::<Simd128UnaryOp>(op1)).kind
+                            == (*Operation::cast_mut::<Simd128UnaryOp>(op0)).kind
                         {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
@@ -4572,10 +4694,10 @@ impl SLPTree {
                         if on == Simd128UnaryOpKind::I16x8UConvertI8x16Low {
                             let unop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128UnaryOp,
-                                { OpMaskT158913789991::VALUE },
+                                { OpMaskT::<Simd128UnaryOp, 0xff000000ff, 158913789991>::VALUE },
                             >(op1) as *const Simd128UnaryOp;
                             if !unop1.is_null()
-                                && Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0))
+                                && Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0))
                                     .base
                                     .eq(Simd128UnaryOp::input(unop1).base)
                             {
@@ -4588,7 +4710,7 @@ impl SLPTree {
                                 { OperationT::<Simd128LoadTransformOp>::OPCODE as u8 },
                             >(Graph::get_mut(
                                 (*this).graph,
-                                Simd128UnaryOp::input(Operation::cast::<Simd128UnaryOp>(op0)).base,
+                                Simd128UnaryOp::input(Operation::cast_mut::<Simd128UnaryOp>(op0)).base,
                             )) as *const Simd128LoadTransformOp;
                             if !load_transform0.is_null()
                                 && matches!(
@@ -4599,7 +4721,7 @@ impl SLPTree {
                                         | Simd128LoadTransformOpTransformKind::_64Splat
                                 )
                             {
-                                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1301i32));
                                     print_f(
                                         c"Added a vector of unary extension with load splat.\n".as_ptr(),
@@ -4609,8 +4731,8 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128UnaryOp>(op1)).kind
-                            == (*Operation::cast::<Simd128UnaryOp>(op0)).kind
+                        if (*Operation::cast_mut::<Simd128UnaryOp>(op1)).kind
+                            == (*Operation::cast_mut::<Simd128UnaryOp>(op0)).kind
                         {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
@@ -4647,7 +4769,7 @@ impl SLPTree {
                     | Simd128UnaryOpKind::F32x4Floor
                     | Simd128UnaryOpKind::F32x4Trunc
                     | Simd128UnaryOpKind::F32x4NearestInt => {
-                        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1303i32));
                             print_f(c"Added a vector of Unary\n".as_ptr(), rt::va!());
                         }
@@ -4656,13 +4778,13 @@ impl SLPTree {
                         pnode
                     }
                     _ => {
-                        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1310i32));
                             {
-                                rt::temp!(t, basic_string<i8>);
+                                rt::temp!(t, string);
                                 print_f(
                                     c"Unsupported Simd128Unary: %s\n".as_ptr(),
-                                    rt::va!(<basic_string<i8>>::c_str({
+                                    rt::va!(string::c_str({
                                         get_simd_opcode_name(t.p(), op0);
                                         t.live()
                                     })),
@@ -4674,14 +4796,14 @@ impl SLPTree {
                 }
             }
             Opcode::Simd128Binop => {
-                let binop0 = Operation::cast::<Simd128BinopOp>(op0) as *const Simd128BinopOp;
+                let binop0 = Operation::cast_mut::<Simd128BinopOp>(op0) as *const Simd128BinopOp;
                 let on = (*binop0).kind;
                 match on {
                     Simd128BinopOpKind::I16x8ExtMulLowI8x16S | Simd128BinopOpKind::I16x8ExtMulHighI8x16S => {
                         if on == Simd128BinopOpKind::I16x8ExtMulLowI8x16S {
                             let binop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128BinopOp,
-                                { OpMaskT412316860454::VALUE },
+                                { OpMaskT::<Simd128BinopOp, 0xff000000ff, 412316860454>::VALUE },
                             >(op1) as *const Simd128BinopOp;
                             if !binop1.is_null()
                                 && Simd128BinopOp::left(binop0).base.eq(Simd128BinopOp::left(binop1).base)
@@ -4690,7 +4812,7 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
+                        if (*Operation::cast_mut::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
                             return Self::new_force_pack_node(this, node_group, force_pack_type, recursion_depth)
@@ -4702,7 +4824,7 @@ impl SLPTree {
                         if on == Simd128BinopOpKind::I16x8ExtMulLowI8x16U {
                             let binop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128BinopOp,
-                                { OpMaskT420906795046::VALUE },
+                                { OpMaskT::<Simd128BinopOp, 0xff000000ff, 420906795046>::VALUE },
                             >(op1) as *const Simd128BinopOp;
                             if !binop1.is_null()
                                 && Simd128BinopOp::left(binop0).base.eq(Simd128BinopOp::left(binop1).base)
@@ -4711,7 +4833,7 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
+                        if (*Operation::cast_mut::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
                             return Self::new_force_pack_node(this, node_group, force_pack_type, recursion_depth)
@@ -4723,7 +4845,7 @@ impl SLPTree {
                         if on == Simd128BinopOpKind::I32x4ExtMulLowI16x8S {
                             let binop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128BinopOp,
-                                { OpMaskT429496729638::VALUE },
+                                { OpMaskT::<Simd128BinopOp, 0xff000000ff, 429496729638>::VALUE },
                             >(op1) as *const Simd128BinopOp;
                             if !binop1.is_null()
                                 && Simd128BinopOp::left(binop0).base.eq(Simd128BinopOp::left(binop1).base)
@@ -4732,7 +4854,7 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
+                        if (*Operation::cast_mut::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
                             return Self::new_force_pack_node(this, node_group, force_pack_type, recursion_depth)
@@ -4744,7 +4866,7 @@ impl SLPTree {
                         if on == Simd128BinopOpKind::I32x4ExtMulLowI16x8U {
                             let binop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128BinopOp,
-                                { OpMaskT438086664230::VALUE },
+                                { OpMaskT::<Simd128BinopOp, 0xff000000ff, 438086664230>::VALUE },
                             >(op1) as *const Simd128BinopOp;
                             if !binop1.is_null()
                                 && Simd128BinopOp::left(binop0).base.eq(Simd128BinopOp::left(binop1).base)
@@ -4753,7 +4875,7 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
+                        if (*Operation::cast_mut::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
                             return Self::new_force_pack_node(this, node_group, force_pack_type, recursion_depth)
@@ -4765,7 +4887,7 @@ impl SLPTree {
                         if on == Simd128BinopOpKind::I64x2ExtMulLowI32x4S {
                             let binop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128BinopOp,
-                                { OpMaskT446676598822::VALUE },
+                                { OpMaskT::<Simd128BinopOp, 0xff000000ff, 446676598822>::VALUE },
                             >(op1) as *const Simd128BinopOp;
                             if !binop1.is_null()
                                 && Simd128BinopOp::left(binop0).base.eq(Simd128BinopOp::left(binop1).base)
@@ -4774,7 +4896,7 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
+                        if (*Operation::cast_mut::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
                             return Self::new_force_pack_node(this, node_group, force_pack_type, recursion_depth)
@@ -4786,7 +4908,7 @@ impl SLPTree {
                         if on == Simd128BinopOpKind::I64x2ExtMulLowI32x4U {
                             let binop1 = Operation::try_cast_mut_op_mask_t::<
                                 Simd128BinopOp,
-                                { OpMaskT455266533414::VALUE },
+                                { OpMaskT::<Simd128BinopOp, 0xff000000ff, 455266533414>::VALUE },
                             >(op1) as *const Simd128BinopOp;
                             if !binop1.is_null()
                                 && Simd128BinopOp::left(binop0).base.eq(Simd128BinopOp::left(binop1).base)
@@ -4795,7 +4917,7 @@ impl SLPTree {
                                 return Self::new_pack_node(this, node_group);
                             }
                         }
-                        if (*Operation::cast::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
+                        if (*Operation::cast_mut::<Simd128BinopOp>(op1)).kind == (*binop0).kind {
                             let force_pack_type: ForcePackType =
                                 if node0.eq(node1) { ForcePackType::Splat } else { ForcePackType::General };
                             return Self::new_force_pack_node(this, node_group, force_pack_type, recursion_depth)
@@ -4896,7 +5018,7 @@ impl SLPTree {
                     | Simd128BinopOpKind::F64x2RelaxedMin
                     | Simd128BinopOpKind::F64x2RelaxedMax
                     | Simd128BinopOpKind::I16x8DotI8x16I7x16S => {
-                        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1345i32));
                             print_f(c"Added a vector of Binop\n".as_ptr(), rt::va!());
                         }
@@ -4904,13 +5026,13 @@ impl SLPTree {
                         pnode
                     }
                     _ => {
-                        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1354i32));
                             {
-                                rt::temp!(t, basic_string<i8>);
+                                rt::temp!(t, string);
                                 print_f(
                                     c"Unsupported Simd128Binop: %s\n".as_ptr(),
-                                    rt::va!(<basic_string<i8>>::c_str({
+                                    rt::va!(string::c_str({
                                         get_simd_opcode_name(t.p(), op0);
                                         t.live()
                                     })),
@@ -4922,8 +5044,8 @@ impl SLPTree {
                 }
             }
             Opcode::Simd128Shift => {
-                let shift_op0 = Operation::cast::<Simd128ShiftOp>(op0);
-                let shift_op1 = Operation::cast::<Simd128ShiftOp>(op1);
+                let shift_op0 = Operation::cast_mut::<Simd128ShiftOp>(op0);
+                let shift_op1 = Operation::cast_mut::<Simd128ShiftOp>(op1);
                 if Self::is_equal(this, Simd128ShiftOp::shift(shift_op0).base, Simd128ShiftOp::shift(shift_op1).base) {
                     match (*shift_op0).kind {
                         Simd128ShiftOpKind::I16x8Shl
@@ -4934,7 +5056,7 @@ impl SLPTree {
                         | Simd128ShiftOpKind::I32x4ShrU
                         | Simd128ShiftOpKind::I64x2Shl
                         | Simd128ShiftOpKind::I64x2ShrU => {
-                            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1367i32));
                                 print_f(c"Added a vector of Shift op.\n".as_ptr(), rt::va!());
                             }
@@ -4954,13 +5076,13 @@ impl SLPTree {
                             return pnode;
                         }
                         _ => {
-                            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1381i32));
                                 {
-                                    rt::temp!(t, basic_string<i8>);
+                                    rt::temp!(t, string);
                                     print_f(
                                         c"Unsupported Simd128ShiftOp: %s\n".as_ptr(),
-                                        rt::va!(<basic_string<i8>>::c_str({
+                                        rt::va!(string::c_str({
                                             get_simd_opcode_name(t.p(), op0);
                                             t.live()
                                         })),
@@ -4971,13 +5093,13 @@ impl SLPTree {
                         }
                     }
                 }
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1386i32));
                     print_f(c"Failed due to different shift amounts!\n".as_ptr(), rt::va!());
                 }
                 std::ptr::null_mut::<PackNode>()
             }
-            Opcode::Simd128Ternary => match (*Operation::cast::<Simd128TernaryOp>(op0)).kind {
+            Opcode::Simd128Ternary => match (*Operation::cast_mut::<Simd128TernaryOp>(op0)).kind {
                 Simd128TernaryOpKind::S128Select
                 | Simd128TernaryOpKind::F32x4Qfma
                 | Simd128TernaryOpKind::F32x4Qfms
@@ -4988,7 +5110,7 @@ impl SLPTree {
                 | Simd128TernaryOpKind::I32x4RelaxedLaneSelect
                 | Simd128TernaryOpKind::I64x2RelaxedLaneSelect
                 | Simd128TernaryOpKind::I32x4DotI8x16I7x16AddS => {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1393i32));
                         print_f(c"Added a vector of Ternary\n".as_ptr(), rt::va!());
                     }
@@ -4996,13 +5118,13 @@ impl SLPTree {
                     pnode
                 }
                 _ => {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1401i32));
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             print_f(
                                 c"Unsupported Simd128Ternary: %s\n".as_ptr(),
-                                rt::va!(<basic_string<i8>>::c_str({
+                                rt::va!(string::c_str({
                                     get_simd_opcode_name(t.p(), op0);
                                     t.live()
                                 })),
@@ -5014,7 +5136,7 @@ impl SLPTree {
             },
             Opcode::Simd128Splat => {
                 if !Self::is_equal(this, Operation::input(op0, 0), Operation::input(op1, 0)) {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1409i32));
                         print_f(c"Failed due to different splat input!\n".as_ptr(), rt::va!());
                     }
@@ -5024,12 +5146,12 @@ impl SLPTree {
                 pnode
             }
             Opcode::Simd128Shuffle => {
-                let shuffle_op0 = Operation::cast::<Simd128ShuffleOp>(op0) as *const Simd128ShuffleOp;
-                let shuffle_op1 = Operation::cast::<Simd128ShuffleOp>(op1) as *const Simd128ShuffleOp;
+                let shuffle_op0 = Operation::cast_mut::<Simd128ShuffleOp>(op0) as *const Simd128ShuffleOp;
+                let shuffle_op1 = Operation::cast_mut::<Simd128ShuffleOp>(op1) as *const Simd128ShuffleOp;
                 if !matches!((*shuffle_op0).kind, Simd128ShuffleOpKind::I8x16)
                     || !matches!((*shuffle_op1).kind, Simd128ShuffleOpKind::I8x16)
                 {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1421i32));
                         print_f(c"Failed due to unsupported Simd128Shuffle op kind!\n".as_ptr(), rt::va!());
                     }
@@ -5039,8 +5161,8 @@ impl SLPTree {
                 // load-transform at the load's position (earlier in the program) is safe.
                 // We pack shuffles only if it can match specific patterns. We should
                 // avoid packing general shuffles because it will cause regression.
-                let shuffle0 = array::<u8, 16>::data_const(&raw const (*shuffle_op0).shuffle);
-                let shuffle1 = array::<u8, 16>::data_const(&raw const (*shuffle_op1).shuffle);
+                let shuffle0 = array::<u8, 16>::data(&raw const (*shuffle_op0).shuffle);
+                let shuffle1 = array::<u8, 16>::data(&raw const (*shuffle_op1).shuffle);
                 if compare_chars_equal::<u8, u8>(shuffle0, shuffle1, SIMD128_SIZE as usize) {
                     if is_splat(*node_group) {
                         // Check if the shuffle can be replaced by a loadsplat.
@@ -5080,7 +5202,7 @@ impl SLPTree {
                             if Graph::block_index_of((*this).graph, load_index)
                                 .ne(Graph::block_index_of((*this).graph, node0))
                             {
-                                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1468i32));
                                     print_f(
                                         c"Load and shuffle are not in the same block for k32Splat\n".as_ptr(),
@@ -5111,7 +5233,7 @@ impl SLPTree {
                             if Graph::block_index_of((*this).graph, load_index)
                                 .ne(Graph::block_index_of((*this).graph, node0))
                             {
-                                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1492i32));
                                     print_f(
                                         c"Load and shuffle are not in the same block for k64Splat\n".as_ptr(),
@@ -5143,7 +5265,7 @@ impl SLPTree {
                         }
                         return pnode as *mut PackNode;
                     }
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1520i32));
                         print_f(c"Unsupported Simd128Shuffle\n".as_ptr(), rt::va!());
                     }
@@ -5155,7 +5277,7 @@ impl SLPTree {
             Opcode::Simd128ReplaceLane => {
                 let mut info = ExtendIntToF32x4Info::new();
                 if Self::try_match_extend_int_to_f32x4(this, node_group, &raw mut info) {
-                    if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                         print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1530i32));
                         print_f(c"Match extend i8x4/i16x4 to f32x4\n".as_ptr(), rt::va!());
                     }
@@ -5186,20 +5308,20 @@ impl WasmRevecAnalyzer {
     pub unsafe fn merge_slp_tree(this: *mut Self, slp_tree: *mut SLPTree) {
         // We ensured the SLP trees are mergable when build_tree_rec.
         let range = SLPTree::get_intersect_node_mapping(slp_tree);
-        let mut begin = UnorderedMapPackNodePtrZoneVector::begin(range as *mut UnorderedMapPackNodePtrZoneVector);
-        let end = UnorderedMapPackNodePtrZoneVector::end(range as *mut UnorderedMapPackNodePtrZoneVector);
+        let mut begin = UnorderedMapPackNodeZoneVector::begin_mut(range as *mut UnorderedMapPackNodeZoneVector);
+        let end = UnorderedMapPackNodeZoneVector::end_mut(range as *mut UnorderedMapPackNodeZoneVector);
         while !eq::<OpIndex, ZoneVector<*mut PackNode>>(begin, end) {
-            let entry = begin.deref() as *const PairOpIndexConstPackNode;
-            let mut it = UnorderedMapPackNodePtrZoneVector::find(
+            let entry = begin.deref() as *const pair<OpIndex, ZoneVector<*mut PackNode>>;
+            let mut it = UnorderedMapPackNodeZoneVector::find_mut(
                 &raw mut (*this).revectorizable_intersect_node.base,
                 &raw const (*entry).first,
             );
             if eq::<OpIndex, ZoneVector<*mut PackNode>>(
                 it,
-                UnorderedMapPackNodePtrZoneVector::end(&raw mut (*this).revectorizable_intersect_node.base),
+                UnorderedMapPackNodeZoneVector::end_mut(&raw mut (*this).revectorizable_intersect_node.base),
             ) {
                 let mut t = ZoneVector::<*mut PackNode>::new((*this).phase_zone);
-                let t_2 = UnorderedMapPackNodePtrZoneVector::emplace::<*const OpIndex, ZoneVector<*mut PackNode>>(
+                let t_2 = UnorderedMapPackNodeZoneVector::emplace::<*const OpIndex, ZoneVector<*mut PackNode>>(
                     &raw mut (*this).revectorizable_intersect_node.base,
                     &raw const (*entry).first,
                     &raw mut t,
@@ -5208,30 +5330,30 @@ impl WasmRevecAnalyzer {
                 let result = t_2.second;
             }
             let intersect_pnodes = &raw mut (*it.arrow()).second;
-            ZoneVector::<*mut PackNode>::insert_ptr(
+            ZoneVector::<*mut PackNode>::insert_ptr_2(
                 intersect_pnodes,
-                ZoneVector::<*mut PackNode>::end(intersect_pnodes),
-                ZoneVector::<*mut PackNode>::begin_const(&raw const (*entry).second),
-                ZoneVector::<*mut PackNode>::end_const(&raw const (*entry).second),
+                ZoneVector::<*mut PackNode>::end_mut(intersect_pnodes),
+                ZoneVector::<*mut PackNode>::begin(&raw const (*entry).second),
+                ZoneVector::<*mut PackNode>::end(&raw const (*entry).second),
             );
-            __hash_map_iterator::<HashIteratorOpIndexHashValueTypeHashNodePtr>::inc(&raw mut begin);
+            __hash_map_iterator::<__hash_iterator<*mut HashNodePackNodeZoneVector>>::inc(&raw mut begin);
         }
         // Different SLPTrees (rooted at different store seeds) can independently
         // match distinct shuffle patterns that share the same underlying load, so
         // accumulate into the existing vector rather than dropping on key
         // collision (as a plain unordered_map::merge would).
         let range_2 = SLPTree::get_load_to_shuffle_pack_nodes_mapping(slp_tree);
-        let mut begin_2 = UnorderedMapShufflePackNode::begin(range_2 as *mut UnorderedMapShufflePackNode);
-        let end_2 = UnorderedMapShufflePackNode::end(range_2 as *mut UnorderedMapShufflePackNode);
+        let mut begin_2 = UnorderedMapShufflePackNode::begin_mut(range_2 as *mut UnorderedMapShufflePackNode);
+        let end_2 = UnorderedMapShufflePackNode::end_mut(range_2 as *mut UnorderedMapShufflePackNode);
         while !eq::<OpIndex, ZoneVector<*mut ShufflePackNode>>(begin_2, end_2) {
-            let entry = begin_2.deref() as *const PairOpIndexConstShufflePackNode;
-            let mut it = UnorderedMapShufflePackNode::find(
+            let entry = begin_2.deref() as *const pair<OpIndex, ZoneVector<*mut ShufflePackNode>>;
+            let mut it = UnorderedMapShufflePackNode::find_mut(
                 &raw mut (*this).revectorizable_load_shuffle_node.base,
                 &raw const (*entry).first,
             );
             if eq::<OpIndex, ZoneVector<*mut ShufflePackNode>>(
                 it,
-                UnorderedMapShufflePackNode::end(&raw mut (*this).revectorizable_load_shuffle_node.base),
+                UnorderedMapShufflePackNode::end_mut(&raw mut (*this).revectorizable_load_shuffle_node.base),
             ) {
                 let mut t = ZoneVector::<*mut ShufflePackNode>::new((*this).phase_zone);
                 let t_2 = UnorderedMapShufflePackNode::emplace::<*const OpIndex, ZoneVector<*mut ShufflePackNode>>(
@@ -5243,21 +5365,21 @@ impl WasmRevecAnalyzer {
                 let result = t_2.second;
             }
             let shuffle_pnodes = &raw mut (*it.arrow()).second;
-            ZoneVector::<*mut ShufflePackNode>::insert_ptr(
+            ZoneVector::<*mut ShufflePackNode>::insert_ptr_2(
                 shuffle_pnodes,
-                ZoneVector::<*mut ShufflePackNode>::end(shuffle_pnodes),
-                ZoneVector::<*mut ShufflePackNode>::begin_const(&raw const (*entry).second),
-                ZoneVector::<*mut ShufflePackNode>::end_const(&raw const (*entry).second),
+                ZoneVector::<*mut ShufflePackNode>::end_mut(shuffle_pnodes),
+                ZoneVector::<*mut ShufflePackNode>::begin(&raw const (*entry).second),
+                ZoneVector::<*mut ShufflePackNode>::end(&raw const (*entry).second),
             );
-            __hash_map_iterator::<HashIteratorOpIndexHashValueTypeHashNodePtr_2>::inc(&raw mut begin_2);
+            __hash_map_iterator::<__hash_iterator<*mut HashNodeShufflePackNode>>::inc(&raw mut begin_2);
         }
-        UnorderedMapPackNodePtr::merge(
+        UnorderedMapPackNode::merge(
             &raw mut (*this).revectorizable_node.base,
-            SLPTree::get_node_mapping(slp_tree) as *mut UnorderedMapPackNodePtr,
+            SLPTree::get_node_mapping(slp_tree) as *mut UnorderedMapPackNode,
         );
-        UnorderedSetOpIndexOpIndexZoneAllocator::merge(
+        UnorderedSetOpIndexZoneAllocator::merge(
             &raw mut (*this).reorder_inputs.base,
-            SLPTree::get_reorder_inputs(slp_tree) as *mut UnorderedSetOpIndexOpIndexZoneAllocator,
+            SLPTree::get_reorder_inputs(slp_tree) as *mut UnorderedSetOpIndexZoneAllocator,
         );
     }
 
@@ -5265,7 +5387,7 @@ impl WasmRevecAnalyzer {
         if !Operation::is::<{ OperationT::<Simd128BinopOp>::OPCODE as u8 }>(op) {
             return false;
         }
-        match (*Operation::cast_const::<Simd128BinopOp>(op)).kind {
+        match (*Operation::cast::<Simd128BinopOp>(op)).kind {
             Simd128BinopOpKind::I64x2Add
             | Simd128BinopOpKind::I32x4Add
             | Simd128BinopOpKind::I8x16Add
@@ -5282,15 +5404,15 @@ impl WasmRevecAnalyzer {
     }
 
     pub unsafe fn process_block(this: *mut Self, block: *const Block) {
-        rt::object!(simd128_stores = ZoneSetStoreOp::construct((*this).phase_zone));
+        rt::object!(simd128_stores = StoreInfoSet::construct((*this).phase_zone));
         let range = reversed_iterator_range::<
             *const iterator_range<OperationIterator<*mut Graph>>,
             OperationIterator<*mut Graph>,
-        >(&Graph::operations((*this).graph, block));
-        let mut begin = IteratorRangeOperationOperation::begin_2(&raw const range);
-        let end = IteratorRangeOperationOperation::end_2(&raw const range);
-        while ne_operation::<*mut Graph>(begin, end) {
-            let op = begin.deref_7::<*mut Operation>() as *const Operation;
+        >(&Graph::operations_mut((*this).graph, block));
+        let mut begin = iterator_range::<reverse_iterator<OperationIterator<*mut Graph>>>::begin_2(&raw const range);
+        let end_2 = iterator_range::<reverse_iterator<OperationIterator<*mut Graph>>>::end_2(&raw const range);
+        while ne_operation::<*mut Graph>(begin, end_2) {
+            let op = begin.deref::<*mut Operation>() as *const Operation;
             if is_simd128_operation(op) {
                 (*this).simd128_op_count = (*this).simd128_op_count.wrapping_add(1);
             }
@@ -5299,13 +5421,13 @@ impl WasmRevecAnalyzer {
                 if eq_memory_representation((*store_op).stored_rep, MemoryRepresentation::simd128()) {
                     let info = StoreLoadInfo::<StoreOp>::new((*this).graph, store_op);
                     if StoreLoadInfo::<StoreOp>::is_valid(&raw const info) {
-                        SetStoreOp::insert_6(simd128_stores as *mut SetStoreOp, &raw const info);
+                        SetStoreOp::insert_copy(simd128_stores as *mut SetStoreOp, &raw const info);
                     }
                 }
             }
             // Try to find reduce op which can be used as revec seeds.
             if Self::is_supported_reduce_seed(this, op) {
-                let binop = Operation::cast_const::<Simd128BinopOp>(op);
+                let binop = Operation::cast::<Simd128BinopOp>(op);
                 let left_index = Simd128BinopOp::left(binop);
                 let right_index = Simd128BinopOp::right(binop);
                 let left_op = Graph::get_mut((*this).graph, left_index.base) as *const Operation;
@@ -5314,36 +5436,49 @@ impl WasmRevecAnalyzer {
                     && (*left_op).opcode == (*right_op).opcode
                     && is_supported_same_simd128_op_kind(left_op, right_op)
                 {
-                    ZoneVectorOpIndexPairOpIndex::push_back_move_3(
+                    ZoneVector::<pair<OpIndex, OpIndex>>::push_back_2(
                         &raw mut (*this).reduce_seeds,
                         &mut pair::<OpIndex, OpIndex>::with_u1_simd128(left_index, right_index),
                     );
                 }
             }
-            reverse_iterator::<OperationIterator<*mut Graph>>::inc(&raw mut begin);
+            reverse_iterator::<OperationIterator<*mut Graph>>::inc_2(&raw mut begin);
         }
         if SetStoreOp::size(simd128_stores as *const SetStoreOp) >= 2 {
             let mut it = next::<TreeConstIteratorStoreOp>(
-                SetStoreOp::cbegin::<TreeNodeStoreOp>(simd128_stores as *const SetStoreOp),
+                SetStoreOp::cbegin::<__tree_node<StoreLoadInfo<StoreOp>, StoreLoadInfo<StoreOp>>>(
+                    simd128_stores as *const SetStoreOp,
+                ),
                 1,
             );
             let end = SetStoreOp::cend(simd128_stores as *const SetStoreOp);
-            while ne_tree_const_iterator::<StoreLoadInfo<StoreOp>, TreeNodeStoreOp>(it, end) {
+            while ne_tree_const_iterator::<
+                StoreLoadInfo<StoreOp>,
+                __tree_node<StoreLoadInfo<StoreOp>, StoreLoadInfo<StoreOp>>,
+            >(it, end)
+            {
                 let info0 =
                     TreeConstIteratorStoreOp::deref::<StoreLoadInfo<StoreOp>>(&prev::<TreeConstIteratorStoreOp>(it));
                 let info1 = TreeConstIteratorStoreOp::deref::<StoreLoadInfo<StoreOp>>(&raw const it);
                 let mut diff = StoreLoadInfo::<StoreOp>::sub(info1, info0);
-                if OptionalStorageBaseOffsetDiff::has_value_3(&raw const diff.base.base.base.base.base) {
+                if __optional_storage_base::<OffsetDiff, OptionalDestructBaseTrue<OffsetDiff>>::has_value_2(
+                    &raw const diff.base.base.base.base.base,
+                ) {
                     let value = *optional::<OffsetDiff>::value_mut_2(&raw mut diff);
                     if value.eq(SIMD128_SIZE as isize) {
-                        ZoneVectorOpIndexPairOpIndex::push_back_move_3(
+                        ZoneVector::<pair<OpIndex, OpIndex>>::push_back_2(
                             &raw mut (*this).store_seeds,
                             &mut pair::<OpIndex, OpIndex>::with_u1(
                                 Graph::index((*this).graph, StoreLoadInfo::<StoreOp>::op(info0) as *const Operation),
                                 Graph::index((*this).graph, StoreLoadInfo::<StoreOp>::op(info1) as *const Operation),
                             ),
                         );
-                        if distance_tree_const_iterator::<StoreLoadInfo<StoreOp>, TreeNodeStoreOp>(it, end) < 2 {
+                        if distance_tree_const_iterator::<
+                            StoreLoadInfo<StoreOp>,
+                            __tree_node<StoreLoadInfo<StoreOp>, StoreLoadInfo<StoreOp>>,
+                        >(it, end)
+                            < 2
+                        {
                             break;
                         }
                         advance_store_op(&raw mut it, 2);
@@ -5357,29 +5492,29 @@ impl WasmRevecAnalyzer {
 
     pub unsafe fn run(this: *mut Self) {
         let range = reversed_iterator_range::<iterator_range<DerefPtrIterator<*mut Block>>, DerefPtrIterator<*mut Block>>(
-            Graph::blocks((*this).graph),
+            Graph::blocks_mut((*this).graph),
         );
         let mut begin = range.begin();
         let end = range.end();
         while ne_block::<*mut Block>(begin, end) {
-            let block = begin.deref_6();
+            let block = begin.deref();
             Self::process_block(this, block);
-            reverse_iterator::<DerefPtrIterator<*mut Block>>::inc(&raw mut begin);
+            reverse_iterator::<DerefPtrIterator<*mut Block>>::inc_2(&raw mut begin);
         }
-        if ZoneVectorOpIndexPairOpIndex::empty(&raw const (*this).store_seeds)
-            && ZoneVectorOpIndexPairOpIndex::empty(&raw const (*this).reduce_seeds)
+        if ZoneVector::<pair<OpIndex, OpIndex>>::empty(&raw const (*this).store_seeds)
+            && ZoneVector::<pair<OpIndex, OpIndex>>::empty(&raw const (*this).reduce_seeds)
         {
-            if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+            if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                 print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Run".as_ptr(), 1659i32));
                 print_f(c"Empty seed\n".as_ptr(), rt::va!());
             }
             return;
         }
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"store seeds:\n".as_ptr(), rt::va!());
             for pair in rt::values(
-                ZoneVectorOpIndexPairOpIndex::begin(&raw mut (*this).store_seeds),
-                ZoneVectorOpIndexPairOpIndex::end(&raw mut (*this).store_seeds),
+                ZoneVector::<pair<OpIndex, OpIndex>>::begin_mut(&raw mut (*this).store_seeds),
+                ZoneVector::<pair<OpIndex, OpIndex>>::end_mut(&raw mut (*this).store_seeds),
             ) {
                 print_f(c"{\n".as_ptr(), rt::va!());
                 print_f(c"#%u ".as_ptr(), rt::va!(pair.first.id()));
@@ -5390,8 +5525,8 @@ impl WasmRevecAnalyzer {
             }
             print_f(c"reduce seeds:\n".as_ptr(), rt::va!());
             for pair in rt::values(
-                ZoneVectorOpIndexPairOpIndex::begin(&raw mut (*this).reduce_seeds),
-                ZoneVectorOpIndexPairOpIndex::end(&raw mut (*this).reduce_seeds),
+                ZoneVector::<pair<OpIndex, OpIndex>>::begin_mut(&raw mut (*this).reduce_seeds),
+                ZoneVector::<pair<OpIndex, OpIndex>>::end_mut(&raw mut (*this).reduce_seeds),
             ) {
                 print_f(c"{ ".as_ptr(), rt::va!());
                 print_f(c"#%u, ".as_ptr(), rt::va!(pair.first.id()));
@@ -5399,26 +5534,26 @@ impl WasmRevecAnalyzer {
                 print_f(c"}\n".as_ptr(), rt::va!());
             }
         }
-        let mut all_seeds = ZoneVectorOpIndexPairOpIndex::with_first_op_index(
-            ZoneVectorOpIndexPairOpIndex::begin(&raw mut (*this).store_seeds),
-            ZoneVectorOpIndexPairOpIndex::end(&raw mut (*this).store_seeds),
+        let mut all_seeds = ZoneVector::<pair<OpIndex, OpIndex>>::with_first_op_index(
+            ZoneVector::<pair<OpIndex, OpIndex>>::begin_mut(&raw mut (*this).store_seeds),
+            ZoneVector::<pair<OpIndex, OpIndex>>::end_mut(&raw mut (*this).store_seeds),
             (*this).phase_zone,
         );
-        ZoneVectorOpIndexPairOpIndex::insert_op_index(
+        ZoneVector::<pair<OpIndex, OpIndex>>::insert_op_index(
             &raw mut all_seeds,
-            ZoneVectorOpIndexPairOpIndex::end(&raw mut all_seeds),
-            ZoneVectorOpIndexPairOpIndex::begin(&raw mut (*this).reduce_seeds),
-            ZoneVectorOpIndexPairOpIndex::end(&raw mut (*this).reduce_seeds),
+            ZoneVector::<pair<OpIndex, OpIndex>>::end_mut(&raw mut all_seeds),
+            ZoneVector::<pair<OpIndex, OpIndex>>::begin_mut(&raw mut (*this).reduce_seeds),
+            ZoneVector::<pair<OpIndex, OpIndex>>::end_mut(&raw mut (*this).reduce_seeds),
         );
         for pair in rt::values(
-            ZoneVectorOpIndexPairOpIndex::begin(&raw mut all_seeds),
-            ZoneVectorOpIndexPairOpIndex::end(&raw mut all_seeds),
+            ZoneVector::<pair<OpIndex, OpIndex>>::begin_mut(&raw mut all_seeds),
+            ZoneVector::<pair<OpIndex, OpIndex>>::end_mut(&raw mut all_seeds),
         ) {
             let roots = NodeGroup::new(pair.first, pair.second);
             rt::object!(slp_tree = SLPTree::construct((*this).graph, this, (*this).phase_zone));
             let root = SLPTree::build_tree(slp_tree, &raw const roots);
             if root.is_null() {
-                if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+                if V8_FLAGS.trace_wasm_revectorize.to_bool() {
                     print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Run".as_ptr(), 1692i32));
                     print_f(c"Building SLP tree failed!\n".as_ptr(), rt::va!());
                 }
@@ -5427,14 +5562,14 @@ impl WasmRevecAnalyzer {
             SLPTree::print(slp_tree, c"After tree building".as_ptr());
             Self::merge_slp_tree(this, slp_tree);
         }
-        if UnorderedMapPackNodePtr::empty(&raw const (*this).revectorizable_node.base) {
+        if UnorderedMapPackNode::empty(&raw const (*this).revectorizable_node.base) {
             return;
         }
         (*this).use_map = Zone::make_simd128_use_map((*this).phase_zone, (*this).graph, (*this).phase_zone);
         if Self::decide_vectorize(this) {
             (*this).should_reduce = true;
-            let mut begin_2 = UnorderedMapPackNodePtr::begin(&raw mut (*this).revectorizable_node.base);
-            let end_2 = UnorderedMapPackNodePtr::end(&raw mut (*this).revectorizable_node.base);
+            let mut begin_2 = UnorderedMapPackNode::begin_mut(&raw mut (*this).revectorizable_node.base);
+            let end_2 = UnorderedMapPackNode::end_mut(&raw mut (*this).revectorizable_node.base);
             while !eq::<OpIndex, *mut PackNode>(begin_2, end_2) {
                 let entry = begin_2.deref() as *const pair<OpIndex, *mut PackNode>;
                 // Force-packed and intersect nodes still execute as two SIMD128
@@ -5450,191 +5585,138 @@ impl WasmRevecAnalyzer {
     }
 
     pub unsafe fn decide_vectorize(this: *mut Self) -> bool {
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"DecideVectorize".as_ptr(), 1716i32));
             print_f(c"Entering\n".as_ptr(), rt::va!());
         }
         let mut save: i32 = 0;
         let mut cost: i32 = 0;
-        for_each::<WasmRevecAnalyzerDecideVectorizeClosure_2>(
-            WasmRevecAnalyzerDecideVectorizeClosure_2 { this_: this, save: &raw mut save, cost: &raw mut cost },
+        for_each(
+            {
+                let save = &raw mut save;
+                let cost = &raw mut cost;
+                move |pnode: *const PackNode| {
+                    let nodes = PackNode::nodes(pnode);
+                    // An additional store is emitted in case of OOB trap at the higher
+                    // 128-bit address. Thus we don't save anything if the store at lower
+                    // address is executed first. Return directly as we don't need to check
+                    // external uses for stores.
+                    if matches!((*Graph::get_mut((*this).graph, (*nodes).index(0))).opcode, Opcode::Store) {
+                        if (*nodes).index(0).gt((*nodes).index(1)) {
+                            *save = (*save).wrapping_add(1);
+                        }
+                        return;
+                    }
+                    if PackNode::is_force_pack_node(pnode) {
+                        *cost = (*cost).wrapping_add(1);
+                        return;
+                    }
+                    // Splat nodes will not cause a saving as it simply extends itself.
+                    if !is_splat(*nodes) {
+                        *save = (*save).wrapping_add(1);
+                    }
+                    // On x64 platform, we don't emit extract for lane 0 as the source ymm
+                    // register is an alias for the corresponding xmm register in its lower
+                    // 128 bits.
+                    let start: usize = 1;
+                    let mut i = start;
+                    while i < (*nodes).size() {
+                        'next: {
+                            if i > 0 && (*nodes).index(i).eq((*nodes).index(0)) {
+                                break 'next;
+                            }
+                            let range = UseMap::uses((*this).use_map as *const UseMap, (*nodes).index(i));
+                            for use_ in rt::values(range.begin(), range.end()) {
+                                let use_op = Graph::get_mut((*this).graph, use_) as *const Operation;
+                                let use_pnode = Self::get_pack_node(this, use_) as *const PackNode;
+                                // Packed extension unary/binary ops still use SIMD128
+                                // inputs that need an extract node.
+                                if use_pnode.is_null()
+                                    || PackNode::is_force_packing(use_pnode)
+                                    || is_extension_op(use_op)
+                                {
+                                    if V8_FLAGS.trace_wasm_revectorize.to_bool() {
+                                        print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"operator()".as_ptr(), 1759i32));
+                                        print_f(
+                                            c"External use edge: (%d:%s) -> (%d:%s)\n".as_ptr(),
+                                            rt::va!(
+                                                use_.id(),
+                                                opcode_name((*use_op).opcode),
+                                                (*nodes).index(i).id(),
+                                                opcode_name((*Graph::get_mut((*this).graph, (*nodes).index(i))).opcode)
+                                            ),
+                                        );
+                                    }
+                                    *cost = (*cost).wrapping_add(1);
+                                    // We only need one Extract node and all other uses can share.
+                                    break;
+                                }
+                            }
+                        }
+                        i += 1;
+                    }
+                }
+            },
             &raw const (*this).revectorizable_node,
         );
         // Note: {cost += revectorizable_intersect_node.size()} would have
         // different behavior, because the map contains vectors, and {ForEach}
         // iterates over those vectors' elements.
-        for_each_2::<WasmRevecAnalyzerDecideVectorizeClosure>(
-            WasmRevecAnalyzerDecideVectorizeClosure { cost: &raw mut cost },
+        for_each_2(
+            {
+                let cost = &raw mut cost;
+                move |pnode: *const PackNode| {
+                    // We always generate SimdPack128To256Op for IntersectPackNode.
+                    *cost = (*cost).wrapping_add(1);
+                }
+            },
             &raw const (*this).revectorizable_intersect_node,
         );
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"DecideVectorize".as_ptr(), 1781i32));
             print_f(c"Save: %d, cost: %d\n".as_ptr(), rt::va!(save, cost));
         }
         save > cost
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmRevecAnalyzerDecideVectorizeClosure_2 {
-    pub this_: *mut WasmRevecAnalyzer,
-    pub save: *mut i32,
-    pub cost: *mut i32,
-}
-
-impl WasmRevecAnalyzerDecideVectorizeClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, pnode: *const PackNode) {
-        let nodes = PackNode::nodes(pnode);
-        // An additional store is emitted in case of OOB trap at the higher
-        // 128-bit address. Thus we don't save anything if the store at lower
-        // address is executed first. Return directly as we don't need to check
-        // external uses for stores.
-        if matches!((*Graph::get_mut((*(*this).this_).graph, (*nodes).index(0))).opcode, Opcode::Store) {
-            if (*nodes).index(0).gt((*nodes).index(1)) {
-                *(*this).save = (*(*this).save).wrapping_add(1);
-            }
-            return;
-        }
-        if PackNode::is_force_pack_node(pnode) {
-            *(*this).cost = (*(*this).cost).wrapping_add(1);
-            return;
-        }
-        // Splat nodes will not cause a saving as it simply extends itself.
-        if !is_splat(*nodes) {
-            *(*this).save = (*(*this).save).wrapping_add(1);
-        }
-        // On x64 platform, we don't emit extract for lane 0 as the source ymm
-        // register is an alias for the corresponding xmm register in its lower
-        // 128 bits.
-        let start: usize = 1;
-        let mut i = start;
-        while i < (*nodes).size() {
-            'next: {
-                if i > 0 && (*nodes).index(i).eq((*nodes).index(0)) {
-                    break 'next;
-                }
-                let range = UseMap::uses((*(*this).this_).use_map as *const UseMap, (*nodes).index(i));
-                for use_ in rt::values(range.begin(), range.end()) {
-                    let use_op = Graph::get_mut((*(*this).this_).graph, use_) as *const Operation;
-                    let use_pnode = WasmRevecAnalyzer::get_pack_node((*this).this_, use_) as *const PackNode;
-                    // Packed extension unary/binary ops still use SIMD128
-                    // inputs that need an extract node.
-                    if use_pnode.is_null() || PackNode::is_force_packing(use_pnode) || is_extension_op(use_op) {
-                        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
-                            print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"operator()".as_ptr(), 1759i32));
-                            print_f(
-                                c"External use edge: (%d:%s) -> (%d:%s)\n".as_ptr(),
-                                rt::va!(
-                                    use_.id(),
-                                    opcode_name((*use_op).opcode),
-                                    (*nodes).index(i).id(),
-                                    opcode_name((*Graph::get_mut((*(*this).this_).graph, (*nodes).index(i))).opcode)
-                                ),
-                            );
-                        }
-                        *(*this).cost = (*(*this).cost).wrapping_add(1);
-                        // We only need one Extract node and all other uses can share.
-                        break;
-                    }
-                }
-            }
-            i += 1;
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmRevecAnalyzerDecideVectorizeClosure {
-    /// We always generate SimdPack128To256Op for IntersectPackNode.
-    pub cost: *mut i32,
-}
-
-impl WasmRevecAnalyzerDecideVectorizeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, pnode: *const PackNode) {
-        // We always generate SimdPack128To256Op for IntersectPackNode.
-        *(*this).cost = (*(*this).cost).wrapping_add(1);
-    }
-}
-
-impl Call for WasmRevecAnalyzerDecideVectorizeClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, pnode: *const PackNode) {
-        WasmRevecAnalyzerDecideVectorizeClosure_2::call(this, pnode)
-    }
-}
-
-impl Call_2 for WasmRevecAnalyzerDecideVectorizeClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, pnode: *const PackNode) {
-        WasmRevecAnalyzerDecideVectorizeClosure::call(this, pnode)
-    }
-}
-
-impl WasmRevecAnalyzer {
     pub unsafe fn print(this: *mut Self, info: *const i8) {
-        if !(*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if !V8_FLAGS.trace_wasm_revectorize.to_bool() {
             return;
         }
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Print".as_ptr(), 1790i32));
             print_f(
                 c"%s, %zu revectorizable nodes:\n".as_ptr(),
-                rt::va!(info, UnorderedMapPackNodePtr::size(&raw const (*this).revectorizable_node.base)),
+                rt::va!(info, UnorderedMapPackNode::size(&raw const (*this).revectorizable_node.base)),
             );
         }
-        for_each::<WasmRevecAnalyzerPrintClosure>(
-            WasmRevecAnalyzerPrintClosure { this_: this },
+        for_each(
+            move |pnode: *const PackNode| {
+                PackNode::print(pnode, (*this).graph);
+            },
             &raw const (*this).revectorizable_node,
         );
-        if (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool() {
+        if V8_FLAGS.trace_wasm_revectorize.to_bool() {
             print_f(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Print".as_ptr(), 1794i32));
             print_f(
                 c"%s, %zu revectorizable intersect nodes:\n".as_ptr(),
                 rt::va!(
                     info,
-                    UnorderedMapPackNodePtrZoneVector::size(&raw const (*this).revectorizable_intersect_node.base)
+                    UnorderedMapPackNodeZoneVector::size(&raw const (*this).revectorizable_intersect_node.base)
                 ),
             );
         }
-        for_each_2::<WasmRevecAnalyzerPrintClosure_2>(
-            WasmRevecAnalyzerPrintClosure_2 { this_: this },
+        for_each_2(
+            move |pnode: *const PackNode| {
+                PackNode::print(pnode, (*this).graph);
+            },
             &raw const (*this).revectorizable_intersect_node,
         );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmRevecAnalyzerPrintClosure {
-    pub this_: *mut WasmRevecAnalyzer,
-}
-
-impl WasmRevecAnalyzerPrintClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, pnode: *const PackNode) { PackNode::print(pnode, (*(*this).this_).graph); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmRevecAnalyzerPrintClosure_2 {
-    pub this_: *mut WasmRevecAnalyzer,
-}
-
-impl WasmRevecAnalyzerPrintClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, pnode: *const PackNode) { PackNode::print(pnode, (*(*this).this_).graph); }
-}
-
-impl Call for WasmRevecAnalyzerPrintClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, pnode: *const PackNode) { WasmRevecAnalyzerPrintClosure::call(this, pnode) }
-}
-
-impl Call_2 for WasmRevecAnalyzerPrintClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, pnode: *const PackNode) { WasmRevecAnalyzerPrintClosure_2::call(this, pnode) }
-}
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/compiler/turboshaft/wasm_revec_reducer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

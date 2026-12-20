@@ -6,34 +6,35 @@
 // From src/logging/log-file.cc, src/logging/log-file.h
 
 use crate::builtin::__va_list_tag;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::{fflush, stdout};
+use crate::include::v8_maybe::Destroy;
 use crate::lib::ctype::isprint;
 use crate::lib::ios::{dec, hex};
-use crate::lib::memory::{UniquePtrI8Array, UniquePtrMessageBuilder};
+use crate::lib::memory::{ConstructWithIsolateAndFunc, UniquePtrArray_2, default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{Shl, basic_ostream, print_i8, print_str};
+use crate::lib::ostream::{ostream, print_i8, print_str};
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::logging::Shl;
 use crate::src::base::platform::mutex::Mutex;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::platform_posix::LOG_FILE_OPEN_MODE;
 use crate::src::base::strings::vsn_print_f;
-use crate::src::base::strong_alias::{StrongAlias, print_gc_epoch};
+use crate::src::base::strong_alias::{SafeHeapObjectSize, print_gc_epoch};
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::common::assert_scope::NoGarbageCollectionMutexGuard;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
-use crate::src::logging::log::{PrintLogEventListenerEvent, V8FileLogger};
+use crate::src::logging::log::V8FileLogger;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::is_string_heap_object;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::string::{SharedStringAccessGuardIfNeeded, String, StringShape};
-use crate::src::objects::tagged::{Tagged, TaggedStringUnion};
+use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::objects::union::Union;
 use crate::src::utils::allocation::new_array;
 use crate::src::utils::ostreams::{AsHex, OFStream, print_as_hex};
@@ -50,7 +51,7 @@ pub enum LogSeparator {
 #[derive(Clone, Copy)]
 pub struct LogFile {
     pub logger: *mut V8FileLogger,
-    pub file_name: basic_string<i8>,
+    pub file_name: string,
     /// When logging is active output_handle is used to store a pointer to log
     /// destination.  mutex should be acquired before using output_handle.
     pub output_handle: *mut IOFILE,
@@ -60,23 +61,20 @@ pub struct LogFile {
     pub mutex: Mutex,
     /// Buffer used for formatting log messages. This is a singleton buffer and
     /// mutex should be acquired before using it.
-    pub format_buffer: UniquePtrI8Array,
+    pub format_buffer: UniquePtrArray_2<[i8; 0], *mut i8>,
 }
 
 impl LogFile {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrI8Array::destroy(&raw mut (*this).format_buffer);
+        UniquePtrArray_2::<[i8; 0], *mut i8>::destroy(&raw mut (*this).format_buffer);
         Mutex::destroy(&raw mut (*this).mutex);
         OFStream::destroy(&raw mut (*this).os);
-        <basic_string<i8>>::destroy(&raw mut (*this).file_name);
+        string::destroy(&raw mut (*this).file_name);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for LogFile {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { LogFile::destroy(this) }
-}
+rt::forward!(LogFile as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// Utility class for formatting log messages. It escapes the given messages
 /// and then appends them to the static buffer in Log.
@@ -96,19 +94,19 @@ impl LogFileMessageBuilder {
     #[inline]
     pub unsafe fn shl<T: Copy>(this: *mut Self, value: T) -> *mut Self
     where
-        basic_ostream: Shl<T>,
+        ostream: Shl<T>,
     {
-        <basic_ostream as Shl<T>>::shl(&raw mut (*(*this).log).os as *mut basic_ostream, value);
+        <ostream as Shl<T>>::shl(&raw mut (*(*this).log).os as *mut ostream, value);
         this
     }
 
     #[inline]
     pub unsafe fn shl_2<T: Copy>(this: *mut Self, value: T) -> *mut Self
     where
-        *mut basic_ostream: PrintLogEventListenerEvent<T>,
+        *mut ostream: PrintLogEventListenerEvent<T>,
     {
-        <*mut basic_ostream as PrintLogEventListenerEvent<T>>::print_log_event_listener_event(
-            &raw mut (*(*this).log).os as *mut basic_ostream,
+        <*mut ostream as PrintLogEventListenerEvent<T>>::print_log_event_listener_event(
+            &raw mut (*(*this).log).os as *mut ostream,
             value,
         );
         this
@@ -116,25 +114,25 @@ impl LogFileMessageBuilder {
 
     #[inline]
     pub unsafe fn shl_i8(this: *mut Self, value: *mut i8) -> *mut Self {
-        print_str(&raw mut (*(*this).log).os as *mut basic_ostream, value);
+        print_str(&raw mut (*(*this).log).os as *mut ostream, value);
         this
     }
 
     #[inline]
-    pub unsafe fn shl_safe_heap_object_size(this: *mut Self, value: StrongAlias<HeapObjectSizeTag, u32>) -> *mut Self {
-        print_gc_epoch::<HeapObjectSizeTag>(&raw mut (*(*this).log).os as *mut basic_ostream, &raw const value);
+    pub unsafe fn shl_safe_heap_object_size(this: *mut Self, value: SafeHeapObjectSize) -> *mut Self {
+        print_gc_epoch::<HeapObjectSizeTag>(&raw mut (*(*this).log).os as *mut ostream, &raw const value);
         this
     }
 
     #[inline]
     pub unsafe fn shl_as_hex(this: *mut Self, value: AsHex) -> *mut Self {
-        print_as_hex(&raw mut (*(*this).log).os as *mut basic_ostream, &raw const value);
+        print_as_hex(&raw mut (*(*this).log).os as *mut ostream, &raw const value);
         this
     }
 
     #[inline]
     pub unsafe fn shl_i32(this: *mut Self, value: FlagValue<i32>) -> *mut Self {
-        basic_ostream::shl_i32(&raw mut (*(*this).log).os as *mut basic_ostream, value.to_i32());
+        ostream::shl_i32(&raw mut (*(*this).log).os as *mut ostream, value.to_i32());
         this
     }
 }
@@ -152,9 +150,10 @@ impl LogFile {
     pub unsafe fn mutex(this: *mut Self) -> *mut Mutex { &raw mut (*this).mutex }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for LogFileMessageBuilder {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { LogFileMessageBuilder::destroy(this) }
+rt::forward!(LogFileMessageBuilder as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+
+pub trait PrintLogEventListenerEvent<T>: Sized {
+    unsafe fn print_log_event_listener_event(os: *mut ostream, event: T) -> *mut ostream;
 }
 
 pub static LOG_TO_TEMPORARY_FILE: rt::Const<*const i8> = rt::Const::new(c"+".as_ptr());
@@ -162,67 +161,45 @@ pub static LOG_TO_TEMPORARY_FILE: rt::Const<*const i8> = rt::Const::new(c"+".as_
 pub static LOG_TO_CONSOLE: rt::Const<*const i8> = rt::Const::new(c"-".as_ptr());
 
 impl LogFile {
-    pub unsafe fn create_output_handle(file_name: *mut basic_string<i8>) -> *mut IOFILE {
+    pub unsafe fn create_output_handle(file_name: *mut string) -> *mut IOFILE {
         // If we're logging anything, we need to open the log file.
-        if !(*V8_FLAGS.p()).log.to_bool() {
+        if !V8_FLAGS.log.to_bool() {
             std::ptr::null_mut::<IOFILE>()
-        } else if {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_copy(t.p(), file_name);
-            Self::is_logging_to_console(t.live())
-        } {
+        } else if Self::is_logging_to_console(&mut rt::scoped(string::new_copy(file_name)).0) {
             *stdout.p()
-        } else if {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_copy(t.p(), file_name);
-            Self::is_logging_to_temporary_file(t.live())
-        } {
+        } else if Self::is_logging_to_temporary_file(&mut rt::scoped(string::new_copy(file_name)).0) {
             OS::open_temporary_file()
         } else {
-            OS::f_open(<basic_string<i8>>::c_str(file_name), *LOG_FILE_OPEN_MODE.p())
+            OS::f_open(string::c_str(file_name), *LOG_FILE_OPEN_MODE.p())
         }
     }
 
-    pub unsafe fn is_logging_to_console(file_name: *mut basic_string<i8>) -> bool {
-        <basic_string<i8>>::compare_s(file_name, *LOG_TO_CONSOLE.p()) == 0
+    pub unsafe fn is_logging_to_console(file_name: *mut string) -> bool {
+        string::compare_s(file_name, *LOG_TO_CONSOLE.p()) == 0
     }
 
-    pub unsafe fn is_logging_to_temporary_file(file_name: *mut basic_string<i8>) -> bool {
-        <basic_string<i8>>::compare_s(file_name, *LOG_TO_TEMPORARY_FILE.p()) == 0
+    pub unsafe fn is_logging_to_temporary_file(file_name: *mut string) -> bool {
+        string::compare_s(file_name, *LOG_TO_TEMPORARY_FILE.p()) == 0
     }
-}
 
-pub trait Construct<T, U>: Sized {
-    unsafe fn construct(this: *mut Self, enabled_features: T, compile_imports: *mut U);
-}
-
-impl LogFile {
-    pub unsafe fn construct(this: *mut Self, logger: *mut V8FileLogger, file_name: *mut basic_string<i8>) {
+    pub unsafe fn construct(this: *mut Self, logger: *mut V8FileLogger, file_name: *mut string) {
         (*this).logger = logger;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).file_name, file_name);
-        (*this).output_handle = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_copy(t.p(), file_name);
-            Self::create_output_handle(t.live())
-        };
+        (*this).file_name = string::new_copy(file_name);
+        (*this).output_handle = { Self::create_output_handle(&mut rt::scoped(string::new_copy(file_name)).0) };
         OFStream::construct(
             &raw mut (*this).os,
             if (*this).output_handle.is_null() { *stdout.p() } else { (*this).output_handle },
         );
         Mutex::construct(&raw mut (*this).mutex);
-        (*this).format_buffer = UniquePtrI8Array::with_ptr(new_array::<i8>(Self::MESSAGE_BUFFER_SIZE as usize));
+        (*this).format_buffer =
+            UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(new_array::<i8>(Self::MESSAGE_BUFFER_SIZE as usize));
         if !(*this).output_handle.is_null() {
             Self::write_log_header(this);
         }
     }
 }
 
-impl Construct<*mut V8FileLogger, basic_string<i8>> for LogFile {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, logger: *mut V8FileLogger, file_name: *mut basic_string<i8>) {
-        LogFile::construct(this, logger, file_name)
-    }
-}
+rt::forward!(LogFile as ConstructWithIsolateAndFunc<V8FileLogger, string>: construct(this: *mut Self, logger: *mut V8FileLogger, file_name: *mut string) = Self::construct);
 
 impl LogFile {
     pub unsafe fn write_log_header(this: *mut Self) {
@@ -282,22 +259,24 @@ impl LogFile {
 
     /// Use this method to create an instance of LogFile::MessageBuilder. This
     /// method will return null if logging is disabled.
-    pub unsafe fn new_message_builder(this: *mut Self) -> UniquePtrMessageBuilder {
+    pub unsafe fn new_message_builder(
+        this: *mut Self,
+    ) -> unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>> {
         // Fast check of is_logging() without taking the lock. Bail out immediately if
         // logging isn't enabled.
         if !V8FileLogger::is_logging((*this).logger) {
-            return UniquePtrMessageBuilder::new();
+            return unique_ptr::new();
         }
         let p = rt::operator_new(size_of::<LogFileMessageBuilder>()) as *mut LogFileMessageBuilder;
         LogFileMessageBuilder::construct(p, this);
-        rt::scoped!(UniquePtrMessageBuilder, result = UniquePtrMessageBuilder::with_p(p));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, result = unique_ptr::<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>::with_p(p));
         // The first invocation of is_logging() might still read an old value. It is
         // fine if a background thread starts logging a bit later, but we want to
         // avoid background threads continue logging after logging was already closed.
         if !V8FileLogger::is_logging((*this).logger) {
-            return UniquePtrMessageBuilder::new();
+            return unique_ptr::new();
         }
-        UniquePtrMessageBuilder::new_move(&raw mut result)
+        unique_ptr::new_move(&raw mut result)
     }
 
     /// Frees all resources acquired in Initialize and Open... functions.
@@ -310,12 +289,12 @@ impl LogFile {
             result = (*this).output_handle;
         }
         (*this).output_handle = std::ptr::null_mut::<IOFILE>();
-        UniquePtrI8Array::reset(&raw mut (*this).format_buffer);
+        UniquePtrArray_2::<[i8; 0], *mut i8>::reset(&raw mut (*this).format_buffer);
         result
     }
 
-    pub unsafe fn file_name(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct_copy(ret, &raw const (*this).file_name);
+    pub unsafe fn file_name(ret: *mut string, this: *const Self) {
+        *ret = string::new_copy(&raw const (*this).file_name);
     }
 }
 
@@ -379,6 +358,7 @@ impl LogFileMessageBuilder {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn append_format_string(this: *mut Self, format: *const i8, va_: rt::Varargs) {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
@@ -419,22 +399,22 @@ impl LogFileMessageBuilder {
 
     pub unsafe fn append_symbol_name(this: *mut Self, symbol: Tagged<Symbol>) {
         let os = &raw mut (*(*this).log).os;
-        print_str(os as *mut basic_ostream, c"symbol(".as_ptr());
+        print_str(os as *mut ostream, c"symbol(".as_ptr());
         if !is_undefined(Symbol::description(symbol.arrow()).base) {
-            print_str(os as *mut basic_ostream, c"\"".as_ptr());
+            print_str(os as *mut ostream, c"\"".as_ptr());
             Self::append_symbol_name_details(
                 this,
-                cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(Symbol::description(
-                    symbol.arrow(),
-                )),
+                cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
+                    Symbol::description(symbol.arrow()),
+                ),
                 false,
             );
-            print_str(os as *mut basic_ostream, c"\" ".as_ptr());
+            print_str(os as *mut ostream, c"\" ".as_ptr());
         }
         print_str(
-            basic_ostream::shl_2(
-                basic_ostream::shl_u32(
-                    basic_ostream::shl_2(print_str(os as *mut basic_ostream, c"hash ".as_ptr()), Some(hex)),
+            ostream::shl_2(
+                ostream::shl_u32(
+                    ostream::shl_2(print_str(os as *mut ostream, c"hash ".as_ptr()), Some(hex)),
                     Name::hash(symbol.arrow() as *const Name),
                 ),
                 Some(dec),
@@ -454,17 +434,17 @@ impl LogFileMessageBuilder {
         }
         if show_impl_info {
             print_i8(
-                os as *mut basic_ostream,
+                os as *mut ostream,
                 if String::is_one_byte_representation(str_.arrow()) { b'a' as i8 } else { b'2' as i8 },
             );
             if StringShape::new(str_).is_external() {
-                print_i8(os as *mut basic_ostream, b'e' as i8);
+                print_i8(os as *mut ostream, b'e' as i8);
             }
             if StringShape::new(str_).is_internalized() {
-                print_i8(os as *mut basic_ostream, b'#' as i8);
+                print_i8(os as *mut ostream, b'#' as i8);
             }
             print_i8(
-                basic_ostream::shl_u32(print_i8(os as *mut basic_ostream, b':' as i8), String::length(str_.arrow())),
+                ostream::shl_u32(print_i8(os as *mut ostream, b':' as i8), String::length(str_.arrow())),
                 b':' as i8,
             );
         }
@@ -483,6 +463,7 @@ impl LogFileMessageBuilder {
         length
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn append_raw_format_string(this: *mut Self, format: *const i8, va_: rt::Varargs) {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
@@ -493,16 +474,16 @@ impl LogFileMessageBuilder {
     }
 
     pub unsafe fn append_raw_string(this: *mut Self, str_: *const i8) {
-        print_str(&raw mut (*(*this).log).os as *mut basic_ostream, str_);
+        print_str(&raw mut (*(*this).log).os as *mut ostream, str_);
     }
 
     pub unsafe fn append_raw_character(this: *mut Self, c: i8) {
-        print_i8(&raw mut (*(*this).log).os as *mut basic_ostream, c);
+        print_i8(&raw mut (*(*this).log).os as *mut ostream, c);
     }
 
     /// Finish the current log line an flush the it to the log file.
     pub unsafe fn write_to_log_file(this: *mut Self) {
-        basic_ostream::shl(&raw mut (*(*this).log).os as *mut basic_ostream, Some(endl));
+        ostream::shl(&raw mut (*(*this).log).os as *mut ostream, Some(endl));
     }
 
     pub unsafe fn shl_str(this: *mut Self, string: *const i8) -> *mut Self {
@@ -514,9 +495,9 @@ impl LogFileMessageBuilder {
         let os = &raw mut (*(*this).log).os;
         // Manually format the pointer since on Windows we do not consistently
         // get a "0x" prefix.
-        basic_ostream::shl_2(
-            basic_ostream::shl_isize(
-                basic_ostream::shl_2(print_str(os as *mut basic_ostream, c"0x".as_ptr()), Some(hex)),
+        ostream::shl_2(
+            ostream::shl_isize(
+                ostream::shl_2(print_str(os as *mut ostream, c"0x".as_ptr()), Some(hex)),
                 pointer as usize as isize,
             ),
             Some(dec),
@@ -558,3 +539,9 @@ impl LogFileMessageBuilder {
         this
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/logging/log_file.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

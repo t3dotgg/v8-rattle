@@ -5,7 +5,7 @@
 //
 // From src/parsing/token.cc, src/parsing/token.h
 
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BitFieldBool0U8, BitFieldBool1U8};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BitField};
 use crate::src::base::bounds::is_in_range_token_value;
 use crate::src::common::globals::{LanguageMode, is_sloppy};
 
@@ -145,8 +145,8 @@ pub enum TokenValue {
 
 impl TokenValue {
     #[inline(always)]
-    pub const fn value(number: u8) -> Self {
-        if !matches!(number, 0..=120) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::NumTokens as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -155,13 +155,13 @@ impl TokenValue {
 
 impl Token {
     /// Returns a string corresponding to the C++ token name
-    /// (e.g. "kLessThan" for the token LessThan).
+    /// (e.g. "kLessThan" for the token kLessThan).
     #[inline]
     pub unsafe fn name(token: TokenValue) -> *const i8 { *(TOKEN_NAME.p() as *const *const i8).offset(token as isize) }
 
     #[inline]
     pub unsafe fn is_property_name(token: TokenValue) -> bool {
-        BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>(
+        BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(
             *(TOKEN_FLAGS.p() as *const u8).offset(token as isize),
         )
     }
@@ -266,7 +266,7 @@ impl Token {
     #[inline]
     pub unsafe fn binary_op_for_assignment(op: TokenValue) -> TokenValue {
         let result =
-            TokenValue::value((op as i32 - TokenValue::AssignNullish as i32 + TokenValue::Nullish as i32) as u8);
+            TokenValue::from_raw((op as i32 - TokenValue::AssignNullish as i32 + TokenValue::Nullish as i32) as u8);
         result
     }
 
@@ -290,7 +290,7 @@ impl Token {
     pub unsafe fn is_shift_op(op: TokenValue) -> bool { is_in_range_token_value(op, TokenValue::Shl, TokenValue::Shr) }
 
     /// Returns a string corresponding to the JS token string
-    /// (.e., "<" for the token LessThan) or nullptr if the token doesn't
+    /// (.e., "<" for the token kLessThan) or nullptr if the token doesn't
     /// have a (unique) string (e.g. a Identifier).
     #[inline]
     pub unsafe fn string(token: TokenValue) -> *const i8 {
@@ -301,8 +301,7 @@ impl Token {
     /// operators; returns 0 otherwise.
     #[inline]
     pub unsafe fn precedence(token: TokenValue, accept_in: bool) -> i32 {
-        *((TOKEN_PRECEDENCE.p() as *const [i8; 120]).offset(accept_in as isize) as *const i8).offset(token as isize)
-            as i32
+        *((&raw const (*TOKEN_PRECEDENCE.p())[0]).offset(accept_in as isize) as *const i8).offset(token as isize) as i32
     }
 }
 
@@ -695,284 +694,330 @@ pub static TOKEN_FLAGS: rt::Late<[u8; 120]> = rt::Late::zeroed();
 
 pub unsafe fn start_token_flags() {
     *TOKEN_FLAGS.start() = [
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::TemplateSpan)
                 || TokenValue::TemplateSpan == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::TemplateTail)
                 || TokenValue::TemplateTail == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Period) || TokenValue::Period == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::LeftBracket) || TokenValue::LeftBracket == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::QuestionPeriod)
                 || TokenValue::QuestionPeriod == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::LeftParen) || TokenValue::LeftParen == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::RightParen) || TokenValue::RightParen == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::RightBracket)
                 || TokenValue::RightBracket == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::LeftBrace) || TokenValue::LeftBrace == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Colon) || TokenValue::Colon == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Ellipsis) || TokenValue::Ellipsis == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Conditional) || TokenValue::Conditional == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Semicolon) || TokenValue::Semicolon == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::RightBrace) || TokenValue::RightBrace == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Eos) || TokenValue::Eos == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Arrow) || TokenValue::Arrow == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Init) || TokenValue::Init == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Assign) || TokenValue::Assign == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignNullish)
                 || TokenValue::AssignNullish == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignOr) || TokenValue::AssignOr == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignAnd) || TokenValue::AssignAnd == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignBitOr) || TokenValue::AssignBitOr == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignBitXor)
                 || TokenValue::AssignBitXor == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignBitAnd)
                 || TokenValue::AssignBitAnd == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignShl) || TokenValue::AssignShl == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignSar) || TokenValue::AssignSar == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignShr) || TokenValue::AssignShr == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignMul) || TokenValue::AssignMul == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignDiv) || TokenValue::AssignDiv == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignMod) || TokenValue::AssignMod == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignExp) || TokenValue::AssignExp == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignAdd) || TokenValue::AssignAdd == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::AssignSub) || TokenValue::AssignSub == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Comma) || TokenValue::Comma == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Nullish) || TokenValue::Nullish == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Or) || TokenValue::Or == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::And) || TokenValue::And == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::BitOr) || TokenValue::BitOr == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::BitXor) || TokenValue::BitXor == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::BitAnd) || TokenValue::BitAnd == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Shl) || TokenValue::Shl == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Sar) || TokenValue::Sar == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Shr) || TokenValue::Shr == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Mul) || TokenValue::Mul == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Div) || TokenValue::Div == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Mod) || TokenValue::Mod == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Exp) || TokenValue::Exp == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Add) || TokenValue::Add == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Sub) || TokenValue::Sub == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Not) || TokenValue::Not == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::BitNot) || TokenValue::BitNot == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Inc) || TokenValue::Inc == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Dec) || TokenValue::Dec == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Eq) || TokenValue::Eq == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::EqStrict) || TokenValue::EqStrict == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::NotEq) || TokenValue::NotEq == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::NotEqStrict) || TokenValue::NotEqStrict == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::LessThan) || TokenValue::LessThan == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::GreaterThan) || TokenValue::GreaterThan == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::LessThanEq) || TokenValue::LessThanEq == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::GreaterThanEq)
                 || TokenValue::GreaterThanEq == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Number) || TokenValue::Number == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Smi) || TokenValue::Smi == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::BigInt) || TokenValue::BigInt == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::String) || TokenValue::String == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Identifier) || TokenValue::Identifier == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::FutureStrictReservedWord)
                 || TokenValue::FutureStrictReservedWord == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::EscapedStrictReservedWord)
                 || TokenValue::EscapedStrictReservedWord == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(true) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(true)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true),
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::PrivateName) || TokenValue::PrivateName == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Illegal) || TokenValue::Illegal == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::EscapedKeyword)
                 || TokenValue::EscapedKeyword == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Whitespace) || TokenValue::Whitespace == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::Uninitialized)
                 || TokenValue::Uninitialized == TokenValue::EscapedKeyword,
         ),
-        BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(
+        BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
             Token::is_any_identifier(TokenValue::RegExpLiteral)
                 || TokenValue::RegExpLiteral == TokenValue::EscapedKeyword,
         ),

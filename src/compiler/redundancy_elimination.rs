@@ -119,7 +119,7 @@ impl RedundancyElimination {
         zone: *mut Zone,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const REDUNDANCY_ELIMINATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(REDUNDANCY_ELIMINATION_VTABLE);
         (*this).node_checks = PathChecksForEffectNodes::new(zone);
         (*this).jsgraph = jsgraph;
         (*this).zone = zone;
@@ -513,7 +513,7 @@ impl PathChecksForEffectNodes {
     pub unsafe fn get(this: *const Self, node: *mut Node) -> *const EffectPathChecks {
         let id = Node::id(node) as usize;
         if id < ZoneVector::<*const EffectPathChecks>::size(&raw const (*this).info_for_node) {
-            return *ZoneVector::<*const EffectPathChecks>::index_const(&raw const (*this).info_for_node, id);
+            return *ZoneVector::<*const EffectPathChecks>::index(&raw const (*this).info_for_node, id);
         }
         std::ptr::null::<EffectPathChecks>()
     }
@@ -527,7 +527,7 @@ impl PathChecksForEffectNodes {
                 &std::ptr::null::<EffectPathChecks>(),
             );
         }
-        *ZoneVector::<*const EffectPathChecks>::index(&raw mut (*this).info_for_node, id) = checks;
+        *ZoneVector::<*const EffectPathChecks>::index_mut(&raw mut (*this).info_for_node, id) = checks;
     }
 }
 

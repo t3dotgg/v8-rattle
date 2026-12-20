@@ -34,7 +34,7 @@ pub unsafe fn split(value: u128) -> DoubleWide {
 
 /// The high part of a DoubleWide value.
 #[inline(always)]
-pub unsafe fn hi(value: *const DoubleWide) -> usize { *array::<2>::index_const(value as *const array<2>, 1) }
+pub unsafe fn hi(value: *const DoubleWide) -> usize { *array::<2>::index(value as *const array<2>, 1) }
 
 /// The high part of an unsigned value.
 #[inline(always)]
@@ -54,10 +54,10 @@ pub unsafe fn inplace_binop<const N: usize>(
     let mut carry_out: usize = 0;
     for i in 0..N {
         let has_rhs_value = i < N;
-        let rhs_value: usize = if has_rhs_value { *array::<N>::index_const(rhs, i) } else { 0 };
+        let rhs_value: usize = if has_rhs_value { *array::<N>::index(rhs, i) } else { 0 };
         let carry_in = carry_out;
-        *array::<N>::index(dst, i) =
-            rt::known(op_with_carry)(*array::<N>::index(dst, i), rhs_value, carry_in, &raw mut carry_out);
+        *array::<N>::index_mut(dst, i) =
+            rt::known(op_with_carry)(*array::<N>::index_mut(dst, i), rhs_value, carry_in, &raw mut carry_out);
         // stop early when rhs is over and no carry is to be propagated.
         if !has_rhs_value && carry_out == 0 {
             break;
@@ -99,17 +99,17 @@ impl Accumulator {
 
     #[inline]
     pub unsafe fn advance(this: *mut Self, carry_in: usize) -> usize {
-        let result = *array::<2>::front(this as *mut array<2>);
-        *array::<2>::front(this as *mut array<2>) = *array::<2>::back::<1>(this as *mut array<2>);
-        *array::<2>::back::<1>(this as *mut array<2>) = carry_in;
+        let result = *array::<2>::front_mut(this as *mut array<2>);
+        *array::<2>::front_mut(this as *mut array<2>) = *array::<2>::back_mut(this as *mut array<2>);
+        *array::<2>::back_mut(this as *mut array<2>) = carry_in;
         result
     }
 
     #[inline]
-    pub unsafe fn sum(this: *const Self) -> usize { *array::<2>::front_const(this as *const array<2>) }
+    pub unsafe fn sum(this: *const Self) -> usize { *array::<2>::front(this as *const array<2>) }
 
     #[inline]
-    pub unsafe fn carry(this: *const Self) -> usize { *array::<2>::back_const(this as *const array<2>) }
+    pub unsafe fn carry(this: *const Self) -> usize { *array::<2>::back(this as *const array<2>) }
 }
 
 /// Multiplication of 'lhs' by 'rhs' into 'dst'. Returns carry.
@@ -123,67 +123,48 @@ pub unsafe fn multiply_with_carry<const O: usize, const M: usize>(
     rhs: *const array<1>,
 ) -> usize {
     let mut acc = Accumulator::new();
-    let step = MultiplyWithCarryClosure::<O, M> { acc: &raw mut acc, lhs, rhs, dst };
+    let step = {
+        let acc = &raw mut acc;
+        move |i: usize| {
+            let lower_idx: usize = if i < 1 { 0 } else { i - 1 + 1 };
+            let upper_idx: usize = if i < M { i } else { M - 1 };
+            let mut carry: usize = 0;
+            let mut j = lower_idx;
+            while j <= upper_idx {
+                carry = carry.wrapping_add(mul_add_with_carry(
+                    acc as *mut array<2>,
+                    *array::<M>::index(lhs, j),
+                    *array::<1>::index(rhs, i.wrapping_sub(j)),
+                ));
+                j = j.wrapping_add(1);
+            }
+            *array::<O>::index_mut(dst, i) = Accumulator::advance(acc, carry);
+        }
+    };
     for i in 0..O {
-        MultiplyWithCarryClosure::<O, M>::call(&raw const step, i);
+        step(i);
     }
     Accumulator::carry(&raw const acc)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MultiplyWithCarryClosure<const O: usize, const M: usize> {
-    pub acc: *mut Accumulator,
-    pub lhs: *const array<M>,
-    pub rhs: *const array<1>,
-    pub dst: *mut array<O>,
-}
-
-impl<const O: usize, const M: usize> MultiplyWithCarryClosure<O, M> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: usize) {
-        let lower_idx: usize = if i < 1 { 0 } else { i - 1 + 1 };
-        let upper_idx: usize = if i < M { i } else { M - 1 };
-        let mut carry: usize = 0;
-        let mut j = lower_idx;
-        while j <= upper_idx {
-            carry = carry.wrapping_add(mul_add_with_carry(
-                (*this).acc as *mut array<2>,
-                *array::<M>::index_const((*this).lhs, j),
-                *array::<1>::index_const((*this).rhs, i.wrapping_sub(j)),
-            ));
-            j = j.wrapping_add(1);
-        }
-        *array::<O>::index((*this).dst, i) = Accumulator::advance((*this).acc, carry);
-    }
-}
-
-pub trait QuickMulHi<const N: usize>: Sized {
-    unsafe fn quick_mul_hi(dst: Self, lhs: *const array<N>, rhs: *const array<N>);
 }
 
 #[inline(always)]
 pub unsafe fn quick_mul_hi_1(dst: *mut array<1>, lhs: *const array<1>, rhs: *const array<1>) {
     // LIBC_TYPES_HAS_INT64
     // LIBC_TYPES_HAS_INT128
-    *array::<1>::index(dst, 0) =
-        hi_u128((*array::<1>::index_const(lhs, 0) as u128).wrapping_mul(*array::<1>::index_const(rhs, 0) as u128));
+    *array::<1>::index_mut(dst, 0) =
+        hi_u128((*array::<1>::index(lhs, 0) as u128).wrapping_mul(*array::<1>::index(rhs, 0) as u128));
 }
 
 #[inline(always)]
-pub unsafe fn quick_mul_hi<const N: usize, const M: usize>(
-    dst: *mut array<N>,
-    lhs: *const array<N>,
-    rhs: *const array<N>,
-) {
+pub unsafe fn quick_mul_hi<const N: usize>(dst: *mut array<N>, lhs: *const array<N>, rhs: *const array<N>) {
     let mut acc = Accumulator::new();
     let mut carry: usize = 0;
     // First round of accumulation for those at N - 1 in the full product.
     for i in 0..N {
         carry = carry.wrapping_add(mul_add_with_carry(
             &raw mut acc.base,
-            *array::<N>::index_const(lhs, i),
-            *array::<N>::index_const(rhs, N - 1 - i),
+            *array::<N>::index(lhs, i),
+            *array::<N>::index(rhs, N - 1 - i),
         ));
     }
     for i in N..2usize * N - 1 {
@@ -192,45 +173,18 @@ pub unsafe fn quick_mul_hi<const N: usize, const M: usize>(
         for j in i - N + 1..N {
             carry = carry.wrapping_add(mul_add_with_carry(
                 &raw mut acc.base,
-                *array::<N>::index_const(lhs, j),
-                *array::<N>::index_const(rhs, i - j),
+                *array::<N>::index(lhs, j),
+                *array::<N>::index(rhs, i - j),
             ));
         }
-        *array::<N>::index(dst, i - N) = Accumulator::sum(&raw const acc);
+        *array::<N>::index_mut(dst, i - N) = Accumulator::sum(&raw const acc);
     }
-    *array::<N>::back::<M>(dst) = Accumulator::carry(&raw const acc);
+    *array::<N>::back_mut(dst) = Accumulator::carry(&raw const acc);
 }
 
-impl QuickMulHi<1> for *mut array<1> {
-    #[inline(always)]
-    unsafe fn quick_mul_hi(dst: Self, lhs: *const array<1>, rhs: *const array<1>) { quick_mul_hi_1(dst, lhs, rhs) }
-}
-
-impl QuickMulHi<2> for *mut array<2> {
-    #[inline(always)]
-    unsafe fn quick_mul_hi(dst: Self, lhs: *const array<2>, rhs: *const array<2>) {
-        quick_mul_hi::<2, 1>(dst, lhs, rhs)
-    }
-}
-
-impl QuickMulHi<4> for *mut array<4> {
-    #[inline(always)]
-    unsafe fn quick_mul_hi(dst: Self, lhs: *const array<4>, rhs: *const array<4>) {
-        quick_mul_hi::<4, 3>(dst, lhs, rhs)
-    }
-}
-
-/// An enum for the shift function below.
-#[repr(u32)]
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Direction {
-    LEFT,
-    RIGHT,
-}
-
-pub trait Shift: Sized {
-    unsafe fn shift(array: Self, offset: usize) -> Self;
-}
+rt::forward!(*mut array<1> as QuickMulHi<1>: quick_mul_hi(dst: Self, lhs: *const array<1>, rhs: *const array<1>) = quick_mul_hi_1);
+rt::forward!(*mut array<2> as QuickMulHi<2>: quick_mul_hi(dst: Self, lhs: *const array<2>, rhs: *const array<2>) = quick_mul_hi::<2>);
+rt::forward!(*mut array<4> as QuickMulHi<4>: quick_mul_hi(dst: Self, lhs: *const array<4>, rhs: *const array<4>) = quick_mul_hi::<4>);
 
 /// A bitwise shift on an array of elements.
 /// 'offset' must be less than TOTAL_BITS (i.e., sizeof(word) * CHAR_BIT * N)
@@ -248,19 +202,30 @@ pub unsafe fn shift_left_4(mut array: array<4>, offset: usize) -> array<4> {
     if offset == 0 {
         return array;
     }
-    let at = ShiftClosure::<{ Direction::LEFT as u32 }> { _empty: 0 };
-    let safe_get_at = ShiftClosure_2::<{ Direction::LEFT as u32 }> { at: &raw const at, array: &raw mut array };
+    let is_neg = false;
+    let at = |index: usize| -> i32 {
+        // reverse iteration when direction == LEFT.
+        4i32.wrapping_sub(index as i32).wrapping_sub(1)
+    };
+    let array = &raw mut array;
+    let safe_get_at = move |index: usize| -> usize {
+        // return appropriate value when accessing out of bound elements.
+        let i: i32 = at(index);
+        if i < 0 {
+            return 0;
+        }
+        if i >= 4 {
+            return if is_neg { numeric_limits_impl::max() } else { 0 };
+        }
+        *array::<4>::index_mut(array, i as u32 as usize)
+    };
     let index_offset = offset / word_bits;
     let bit_offset = offset % word_bits;
     let mut out = array::<4> { data: [0; 4] };
     for index in 0..4usize {
-        let part1 = ShiftClosure_2::<{ Direction::LEFT as u32 }>::call(&raw const safe_get_at, index + index_offset);
-        let part2 =
-            ShiftClosure_2::<{ Direction::LEFT as u32 }>::call(&raw const safe_get_at, index + index_offset + 1);
-        let dst = array::<4>::index(
-            &raw mut out,
-            ShiftClosure::<{ Direction::LEFT as u32 }>::call(&raw const at, index) as u32 as usize,
-        );
+        let part1: usize = safe_get_at(index + index_offset);
+        let part2: usize = safe_get_at(index + index_offset + 1);
+        let dst = array::<4>::index_mut(&raw mut out, at(index) as u32 as usize);
         if bit_offset == 0 {
             *dst = part1; // no crosstalk between parts.
         } else {
@@ -268,10 +233,6 @@ pub unsafe fn shift_left_4(mut array: array<4>, offset: usize) -> array<4> {
         }
     }
     out
-}
-
-pub trait Shift_2: Sized {
-    unsafe fn shift(array: Self, offset: usize) -> Self;
 }
 
 #[inline]
@@ -287,19 +248,30 @@ pub unsafe fn shift_right_4(mut array: array<4>, offset: usize) -> array<4> {
     if offset == 0 {
         return array;
     }
-    let at = ShiftClosure::<{ Direction::RIGHT as u32 }> { _empty: 0 };
-    let safe_get_at = ShiftClosure_2::<{ Direction::RIGHT as u32 }> { at: &raw const at, array: &raw mut array };
+    let is_neg = false;
+    let at = |index: usize| -> i32 {
+        // reverse iteration when direction == LEFT.
+        index as i32
+    };
+    let array = &raw mut array;
+    let safe_get_at = move |index: usize| -> usize {
+        // return appropriate value when accessing out of bound elements.
+        let i: i32 = at(index);
+        if i < 0 {
+            return 0;
+        }
+        if i >= 4 {
+            return if is_neg { numeric_limits_impl::max() } else { 0 };
+        }
+        *array::<4>::index_mut(array, i as u32 as usize)
+    };
     let index_offset = offset / word_bits;
     let bit_offset = offset % word_bits;
     let mut out = array::<4> { data: [0; 4] };
     for index in 0..4usize {
-        let part1 = ShiftClosure_2::<{ Direction::RIGHT as u32 }>::call(&raw const safe_get_at, index + index_offset);
-        let part2 =
-            ShiftClosure_2::<{ Direction::RIGHT as u32 }>::call(&raw const safe_get_at, index + index_offset + 1);
-        let dst = array::<4>::index(
-            &raw mut out,
-            ShiftClosure::<{ Direction::RIGHT as u32 }>::call(&raw const at, index) as u32 as usize,
-        );
+        let part1: usize = safe_get_at(index + index_offset);
+        let part2: usize = safe_get_at(index + index_offset + 1);
+        let dst = array::<4>::index_mut(&raw mut out, at(index) as u32 as usize);
         if bit_offset == 0 {
             *dst = part1; // no crosstalk between parts.
         } else {
@@ -309,90 +281,10 @@ pub unsafe fn shift_right_4(mut array: array<4>, offset: usize) -> array<4> {
     out
 }
 
-impl Shift for array<2> {
-    #[inline(always)]
-    unsafe fn shift(array: Self, offset: usize) -> Self { shift_left_2(array, offset) }
-}
-
-impl Shift for array<4> {
-    #[inline(always)]
-    unsafe fn shift(array: Self, offset: usize) -> Self { shift_left_4(array, offset) }
-}
-
-impl Shift_2 for array<2> {
-    #[inline(always)]
-    unsafe fn shift(array: Self, offset: usize) -> Self { shift_right_2(array, offset) }
-}
-
-impl Shift_2 for array<4> {
-    #[inline(always)]
-    unsafe fn shift(array: Self, offset: usize) -> Self { shift_right_4(array, offset) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ShiftClosure<const DIRECTION: u32> {
-    pub _empty: u8,
-}
-
-impl ShiftClosure<{ Direction::LEFT as u32 }> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, index: usize) -> i32 {
-        // reverse iteration when direction == LEFT.
-        4i32.wrapping_sub(index as i32).wrapping_sub(1)
-    }
-}
-
-impl ShiftClosure<{ Direction::RIGHT as u32 }> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, index: usize) -> i32 {
-        // reverse iteration when direction == LEFT.
-        index as i32
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ShiftClosure_2<const DIRECTION: u32> {
-    pub at: *const ShiftClosure<DIRECTION>,
-    pub array: *mut array<4>,
-}
-
-impl<const DIRECTION: u32> ShiftClosure_2<DIRECTION> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, index: usize) -> usize
-    where
-        ShiftClosure<DIRECTION>: Call,
-    {
-        // return appropriate value when accessing out of bound elements.
-        let i = <ShiftClosure<DIRECTION> as Call>::call((*this).at, index);
-        if i < 0 {
-            return 0;
-        }
-        if i >= 4 {
-            return 0;
-        }
-        *array::<4>::index((*this).array, i as u32 as usize)
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, index: usize) -> i32;
-}
-
-impl Call for ShiftClosure<{ Direction::LEFT as u32 }> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: usize) -> i32 {
-        ShiftClosure::<{ Direction::LEFT as u32 }>::call(this, index)
-    }
-}
-
-impl Call for ShiftClosure<{ Direction::RIGHT as u32 }> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: usize) -> i32 {
-        ShiftClosure::<{ Direction::RIGHT as u32 }>::call(this, index)
-    }
-}
+rt::forward!(array<2> as Shift: shift(array: Self, offset: usize) -> Self = shift_left_2);
+rt::forward!(array<4> as Shift: shift(array: Self, offset: usize) -> Self = shift_left_4);
+rt::forward!(array<2> as Shift_2: shift(array: Self, offset: usize) -> Self = shift_right_2);
+rt::forward!(array<4> as Shift_2: shift(array: Self, offset: usize) -> Self = shift_right_4);
 
 /// iterating backward
 #[inline]
@@ -400,7 +292,7 @@ pub unsafe fn countl_zero<const N: usize>(val: *const array<N>) -> i32 {
     // iterating backward
     let mut bit_count: i32 = 0;
     for i in 0..N {
-        let word_count = bit::countl_zero(*array::<N>::index_const(val, N - i - 1));
+        let word_count = bit::countl_zero(*array::<N>::index(val, N - i - 1));
         bit_count = bit_count.wrapping_add(word_count);
         if word_count != numeric_limits_impl::DIGITS {
             break;
@@ -430,7 +322,7 @@ impl BigInt<128, 2> {
                 Self::extend::<{ Self::WORD_COUNT }>(this, i, is_neg);
                 return;
             }
-            *array::<2>::index(&raw mut (*this).val, i) = v as usize;
+            *array::<2>::index_mut(&raw mut (*this).val, i) = v as usize;
             v = v.wrapping_shr(WORD_SIZE as u32);
         }
     }
@@ -444,7 +336,7 @@ impl BigInt<128, 2> {
                 Self::extend::<{ Self::WORD_COUNT }>(this, i, is_neg);
                 return;
             }
-            *array::<2>::index(&raw mut (*this).val, i) = v as usize;
+            *array::<2>::index_mut(&raw mut (*this).val, i) = v as usize;
             v = 0;
         }
     }
@@ -456,14 +348,14 @@ impl BigInt<128, 2> {
     }
 
     #[inline]
-    pub unsafe fn sub(self, other: *const Self) -> Self {
+    pub unsafe fn sub_copy(self, other: *const Self) -> Self {
         let mut result = self;
         Self::sub_overflow(&raw mut result, other); // Returned carry value is ignored.
         result
     }
 
     #[inline]
-    pub unsafe fn sub_move(self, other: *mut Self) -> Self {
+    pub unsafe fn sub(self, other: *mut Self) -> Self {
         let mut result = self;
         Self::sub_overflow(&raw mut result, other); // Returned carry value is ignored.
         result
@@ -479,7 +371,7 @@ impl BigInt<128, 2> {
     pub unsafe fn bitnot(this: *const Self) -> Self {
         let mut result: Self = rt::zeroed!(Self);
         for i in 0..Self::WORD_COUNT {
-            *Self::index_mut(&raw mut result, i) = !*array::<2>::index_const(&raw const (*this).val, i);
+            *Self::index_mut(&raw mut result, i) = !*array::<2>::index(&raw const (*this).val, i);
         }
         result
     }
@@ -498,14 +390,14 @@ impl BigInt<256, 4> {
     }
 
     #[inline]
-    pub unsafe fn sub(this: *const Self, other: *const Self) -> Self {
+    pub unsafe fn sub_copy(this: *const Self, other: *const Self) -> Self {
         let mut result = *this;
         Self::sub_overflow(&raw mut result, other); // Returned carry value is ignored.
         result
     }
 
     #[inline]
-    pub unsafe fn sub_move(this: *const Self, other: *mut Self) -> Self {
+    pub unsafe fn sub(this: *const Self, other: *mut Self) -> Self {
         let mut result = *this;
         Self::sub_overflow(&raw mut result, other); // Returned carry value is ignored.
         result
@@ -530,7 +422,7 @@ impl<const BITS: usize, const N: usize> BigInt<BITS, N> {
     pub unsafe fn construct<const M: usize>(this: *mut Self, nums: *const [usize; N]) {
         (*this).val = array::<N> { data: [0; N] };
         for i in 0..M {
-            *array::<N>::index(&raw mut (*this).val, i) = *(nums as *const usize).add(i);
+            *array::<N>::index_mut(&raw mut (*this).val, i) = *(nums as *const usize).add(i);
         }
     }
 
@@ -550,7 +442,7 @@ impl<const BITS: usize, const N: usize> BigInt<BITS, N> {
                 Self::extend::<M>(this, i, is_neg);
                 return;
             }
-            *array::<N>::index(&raw mut (*this).val, i) = v as usize;
+            *array::<N>::index_mut(&raw mut (*this).val, i) = v as usize;
             v = 0;
         }
     }
@@ -564,7 +456,7 @@ impl<const BITS: usize, const N: usize> BigInt<BITS, N> {
                 Self::extend::<M>(this, i, is_neg);
                 return;
             }
-            *array::<N>::index(&raw mut (*this).val, i) = v;
+            *array::<N>::index_mut(&raw mut (*this).val, i) = v;
             v = 0;
         }
     }
@@ -574,7 +466,7 @@ impl<const BITS: usize, const N: usize> BigInt<BITS, N> {
 
     #[inline]
     pub unsafe fn to(this: *const Self) -> usize {
-        let lo = *array::<N>::index_const(&raw const (*this).val, 0);
+        let lo = *array::<N>::index(&raw const (*this).val, 0);
         lo
     }
 
@@ -682,19 +574,17 @@ impl<const BITS: usize, const N: usize> BigInt<BITS, N> {
 
     /// Return the i-th word of the number.
     #[inline]
-    pub unsafe fn index(this: *const Self, i: usize) -> *const usize {
-        array::<N>::index_const(&raw const (*this).val, i)
-    }
+    pub unsafe fn index(this: *const Self, i: usize) -> *const usize { array::<N>::index(&raw const (*this).val, i) }
 
     /// Return the i-th word of the number.
     #[inline]
-    pub unsafe fn index_mut(this: *mut Self, i: usize) -> *mut usize { array::<N>::index(&raw mut (*this).val, i) }
+    pub unsafe fn index_mut(this: *mut Self, i: usize) -> *mut usize { array::<N>::index_mut(&raw mut (*this).val, i) }
 
     #[inline]
     pub unsafe fn extend<const M: usize>(this: *mut Self, index: usize, is_neg: bool) {
         let value: usize = if is_neg { numeric_limits_impl::max() } else { numeric_limits_impl::min() };
         for i in index..M {
-            *array::<N>::index(&raw mut (*this).val, i) = value;
+            *array::<N>::index_mut(&raw mut (*this).val, i) = value;
         }
     }
 }
@@ -758,7 +648,15 @@ pub unsafe fn cmp<const BITS: usize, const N: usize, const M: usize>(
     lhs: *const BigInt<BITS, N>,
     rhs: *const BigInt<BITS, N>,
 ) -> i32 {
-    let compare = CmpClosure::<BITS> { _empty: 0 };
+    let compare = |a: usize, b: usize| {
+        if a == b {
+            0i32
+        } else if a > b {
+            1i32
+        } else {
+            -1i32
+        }
+    };
     let mut i = M;
     while {
         let v = i;
@@ -766,11 +664,7 @@ pub unsafe fn cmp<const BITS: usize, const N: usize, const M: usize>(
         v
     } > 0
     {
-        let cmp = CmpClosure::<BITS>::call(
-            &raw const compare,
-            *BigInt::<BITS, N>::index(lhs, i),
-            *BigInt::<BITS, N>::index(rhs, i),
-        );
+        let cmp: i32 = compare(*BigInt::<BITS, N>::index(lhs, i), *BigInt::<BITS, N>::index(rhs, i));
         if cmp != 0 {
             return cmp;
         }
@@ -778,23 +672,16 @@ pub unsafe fn cmp<const BITS: usize, const N: usize, const M: usize>(
     0
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CmpClosure<const BITS: usize> {
-    pub _empty: u8,
+pub trait QuickMulHi<const N: usize>: Sized {
+    unsafe fn quick_mul_hi(dst: Self, lhs: *const array<N>, rhs: *const array<N>);
 }
 
-impl<const BITS: usize> CmpClosure<BITS> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: usize, b: usize) -> i32 {
-        if a == b {
-            0
-        } else if a > b {
-            1
-        } else {
-            -1
-        }
-    }
+pub trait Shift: Sized {
+    unsafe fn shift(array: Self, offset: usize) -> Self;
+}
+
+pub trait Shift_2: Sized {
+    unsafe fn shift(array: Self, offset: usize) -> Self;
 }
 
 /// Specialization of cpp::countl_zero ('bit.h') for BigInt.

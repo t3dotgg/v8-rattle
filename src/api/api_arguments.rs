@@ -10,7 +10,7 @@ use crate::include::v8_container::Array;
 use crate::include::v8_exception::ExceptionContext;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo};
 use crate::include::v8_internal::Internals;
-use crate::include::v8_maybe::{Maybe, just_move, nothing_interceptor_result};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::include::v8_object::{NONE, PropertyDescriptor};
 use crate::include::v8_primitive::Integer;
 use crate::include::v8_template::Intercepted;
@@ -20,26 +20,28 @@ use crate::src::base::small_vector::SmallVector;
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{InterceptorResult, ShouldThrow};
+use crate::src::copies::base::small_vector::INLINE_SIZE_16;
+use crate::src::copies::include::v8_maybe::nothing_interceptor_result;
 use crate::src::debug::debug::Debug;
 use crate::src::execution::frame_constants::BuiltinExitFrameConstants;
 use crate::src::execution::frames::StackFrame;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::vm_state::ExternalCallbackScope;
-use crate::src::handles::handles::{DirectHandle, DirectHandleUndefinedJSObjectOrUndefined, Handle, handle};
+use crate::src::handles::handles::{DirectHandle, Handle, handle};
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{AccessorComponent, Object, Relocatable};
-use crate::src::objects::oddball::{Boolean, Undefined};
+use crate::src::objects::oddball::Boolean;
 use crate::src::objects::oddball_predicates::is_true;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt};
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
+use crate::src::objects::union::{JSAny, JSObjectOrUndefined};
+use crate::src::objects::visitors::{Root, RootVisitor};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 
@@ -66,6 +68,8 @@ impl PropertyCallbackArguments {
     pub const CALLBACK_INFO_INDEX: i32 = PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX as i32;
 
     pub const RETURN_VALUE_INDEX: i32 = PropertyCallbackInfo::<Value>::RETURN_VALUE_INDEX as i32;
+
+    pub const PROPERTY_KEY_INDEX: i32 = PropertyCallbackInfo::<Value>::PROPERTY_KEY_INDEX as i32;
 
     pub const VALUE_INDEX: i32 = PropertyCallbackInfo::<Value>::VALUE_INDEX as i32;
 
@@ -98,7 +102,7 @@ impl PropertyCallbackArguments {
     #[inline]
     pub unsafe fn get_property_name<T: Copy>(info: *const PropertyCallbackInfo<T>) -> DirectHandle<Name> {
         cast::<DirectHandle<Object>, DirectHandle<Name>, Name, Object>(DirectHandle::<Object>::from_slot(
-            &raw mut (*(info as *mut PropertyCallbackInfo<T>)).args[0],
+            &raw mut (*(info as *mut PropertyCallbackInfo<T>)).args[Self::PROPERTY_KEY_INDEX as usize],
         ))
     }
 
@@ -125,7 +129,7 @@ impl PropertyCallbackArguments {
     /// interceptors).
     #[inline]
     pub unsafe fn get_property_index(info: *const PropertyCallbackInfo<Value>) -> u32 {
-        (*(info as *mut PropertyCallbackInfo<Value>)).args[0] as u32
+        (*(info as *mut PropertyCallbackInfo<Value>)).args[Self::PROPERTY_KEY_INDEX as usize] as u32
     }
 
     #[inline]
@@ -174,6 +178,12 @@ pub struct FunctionCallbackArguments {
 }
 
 impl FunctionCallbackArguments {
+    /// Frame arguments block, the values are located on stack in the frame.
+    pub const ARGC_INDEX: i32 = FunctionCallbackInfo::<Value>::ARGC_INDEX;
+
+    /// Api arguments block, the values are located on stack right above PC.
+    pub const ISOLATE_INDEX: i32 = FunctionCallbackInfo::<Value>::ISOLATE_INDEX;
+
     pub const TARGET_INDEX: i32 = FunctionCallbackInfo::<Value>::TARGET_INDEX;
 
     pub const FIRST_JS_ARGUMENT_INDEX: i32 = FunctionCallbackInfo::<Value>::FIRST_JS_ARGUMENT_INDEX;
@@ -195,9 +205,7 @@ impl FunctionCallbackArguments {
         // This allows index == values.size() so "one past the end" slots
         // can be retrieved for iterating purposes.
         // Don't use operator[] because it doesn't allow one past end index.
-        FullObjectSlot::with_ptr_ptr(
-            <SmallVector<usize, 16>>::data_const(&raw const (*this).values).offset(index as isize),
-        )
+        FullObjectSlot::with_ptr_ptr(<SmallVector<usize, 16>>::data(&raw const (*this).values).offset(index as isize))
     }
 }
 
@@ -240,21 +248,25 @@ impl PropertyCallbackArguments {
     /// it's one for an indexed callback.
     #[inline]
     pub unsafe fn is_named(this: *const Self) -> bool {
-        let frame_type = Smi::to_int(TaggedObject::with_o((*this).values[2]));
+        let frame_type =
+            Smi::to_int(TaggedObject::with_o((*this).values[PropertyCallbackInfo::<Value>::FRAME_TYPE_INDEX as usize]));
         frame_type == StackFrame::API_NAMED_ACCESSOR_EXIT as i32
     }
 
     /// Set property key and a respective frame type (named vs. indexed).
     #[inline]
     pub unsafe fn set_property_key(this: *mut Self, name: Tagged<Name>) {
-        (*this).values[0] = HeapObject::ptr(name.arrow() as *const HeapObject);
-        (*this).values[2] = Smi::from_int(StackFrame::API_NAMED_ACCESSOR_EXIT as i32).base.ptr();
+        (*this).values[PropertyCallbackInfo::<Value>::PROPERTY_KEY_INDEX as usize] =
+            HeapObject::ptr(name.arrow() as *const HeapObject);
+        (*this).values[PropertyCallbackInfo::<Value>::FRAME_TYPE_INDEX as usize] =
+            Smi::from_int(StackFrame::API_NAMED_ACCESSOR_EXIT as i32).base.ptr();
     }
 
     #[inline]
     pub unsafe fn set_property_key_u32(this: *mut Self, index: u32) {
-        (*this).values[0] = index as usize;
-        (*this).values[2] = Smi::from_int(StackFrame::API_INDEXED_ACCESSOR_EXIT as i32).base.ptr();
+        (*this).values[PropertyCallbackInfo::<Value>::PROPERTY_KEY_INDEX as usize] = index as usize;
+        (*this).values[PropertyCallbackInfo::<Value>::FRAME_TYPE_INDEX as usize] =
+            Smi::from_int(StackFrame::API_INDEXED_ACCESSOR_EXIT as i32).base.ptr();
     }
 
     #[inline]
@@ -278,8 +290,8 @@ impl FunctionCallbackArguments {
         Self: Initialize<ArgT>,
     {
         Relocatable::construct(this as *mut Relocatable, isolate);
-        (*this).base.vptr = &raw const FUNCTION_CALLBACK_ARGUMENTS_VTABLE.0.0.slots as *const rt::Table;
-        <SmallVector<usize, 16>>::construct(&raw mut (*this).values);
+        (*this).base.vptr = rt::table!(FUNCTION_CALLBACK_ARGUMENTS_VTABLE);
+        <SmallVector<usize, 16>>::construct::<{ INLINE_SIZE_16 }>(&raw mut (*this).values);
         <Self as Initialize<ArgT>>::initialize(
             this,
             isolate,
@@ -303,8 +315,8 @@ impl FunctionCallbackArguments {
         Self: Initialize_2<ArgT>,
     {
         Relocatable::construct(this as *mut Relocatable, isolate);
-        (*this).base.vptr = &raw const FUNCTION_CALLBACK_ARGUMENTS_VTABLE.0.0.slots as *const rt::Table;
-        <SmallVector<usize, 16>>::construct(&raw mut (*this).values);
+        (*this).base.vptr = rt::table!(FUNCTION_CALLBACK_ARGUMENTS_VTABLE);
+        <SmallVector<usize, 16>>::construct::<{ INLINE_SIZE_16 }>(&raw mut (*this).values);
         <Self as Initialize_2<ArgT>>::initialize(
             this,
             isolate,
@@ -317,6 +329,17 @@ impl FunctionCallbackArguments {
 }
 
 pub trait Initialize<ArgT>: Sized {
+    unsafe fn initialize(
+        this: *mut FunctionCallbackArguments,
+        isolate: *mut Isolate,
+        target: Tagged<FunctionTemplateInfo>,
+        new_target: TaggedObject,
+        receiver: TaggedObject,
+        args: ConstVector<ArgT>,
+    );
+}
+
+pub trait Initialize_2<ArgT>: Sized {
     unsafe fn initialize(
         this: *mut FunctionCallbackArguments,
         isolate: *mut Isolate,
@@ -343,7 +366,7 @@ impl FunctionCallbackArguments {
             argc.wrapping_add(FunctionCallbackInfo::<Value>::ARGS_LENGTH as u32)
                 .wrapping_add(FunctionCallbackInfo::<Value>::OPTIONAL_ARGS_LENGTH as u32) as usize,
         );
-        let values = <SmallVector<usize, 16>>::data(&raw mut (*this).values)
+        let values = <SmallVector<usize, 16>>::data_mut(&raw mut (*this).values)
             .offset(FunctionCallbackInfo::<Value>::OPTIONAL_ARGS_LENGTH as isize);
         // Initialize frame part.
         *values.offset(FunctionCallbackInfo::<Value>::NEW_TARGET_INDEX as isize) = 0;
@@ -382,7 +405,7 @@ impl FunctionCallbackArguments {
             argc.wrapping_add(FunctionCallbackInfo::<Value>::ARGS_LENGTH as u32)
                 .wrapping_add(FunctionCallbackInfo::<Value>::OPTIONAL_ARGS_LENGTH as u32) as usize,
         );
-        let values = <SmallVector<usize, 16>>::data(&raw mut (*this).values)
+        let values = <SmallVector<usize, 16>>::data_mut(&raw mut (*this).values)
             .offset(FunctionCallbackInfo::<Value>::OPTIONAL_ARGS_LENGTH as isize);
         // Initialize frame part.
         *values.offset(FunctionCallbackInfo::<Value>::NEW_TARGET_INDEX as isize) = 0;
@@ -405,20 +428,7 @@ impl FunctionCallbackArguments {
                 (*args.index(i as usize)).deref_object().base.ptr();
         }
     }
-}
 
-pub trait Initialize_2<ArgT>: Sized {
-    unsafe fn initialize(
-        this: *mut FunctionCallbackArguments,
-        isolate: *mut Isolate,
-        target: Tagged<FunctionTemplateInfo>,
-        new_target: TaggedObject,
-        receiver: TaggedObject,
-        args: ConstVector<ArgT>,
-    );
-}
-
-impl FunctionCallbackArguments {
     #[inline]
     pub unsafe fn initialize_is_construct_usize(
         this: *mut Self,
@@ -434,7 +444,7 @@ impl FunctionCallbackArguments {
             argc.wrapping_add(FunctionCallbackInfo::<Value>::ARGS_LENGTH as u32)
                 .wrapping_add(FunctionCallbackInfo::<Value>::OPTIONAL_ARGS_LENGTH as u32) as usize,
         );
-        let values = <SmallVector<usize, 16>>::data(&raw mut (*this).values)
+        let values = <SmallVector<usize, 16>>::data_mut(&raw mut (*this).values)
             .offset(FunctionCallbackInfo::<Value>::OPTIONAL_ARGS_LENGTH as isize);
         // Initialize frame part.
         *values.offset(FunctionCallbackInfo::<Value>::NEW_TARGET_INDEX as isize) = new_target.base.ptr();
@@ -473,7 +483,7 @@ impl FunctionCallbackArguments {
             argc.wrapping_add(FunctionCallbackInfo::<Value>::ARGS_LENGTH as u32)
                 .wrapping_add(FunctionCallbackInfo::<Value>::OPTIONAL_ARGS_LENGTH as u32) as usize,
         );
-        let values = <SmallVector<usize, 16>>::data(&raw mut (*this).values)
+        let values = <SmallVector<usize, 16>>::data_mut(&raw mut (*this).values)
             .offset(FunctionCallbackInfo::<Value>::OPTIONAL_ARGS_LENGTH as isize);
         // Initialize frame part.
         *values.offset(FunctionCallbackInfo::<Value>::NEW_TARGET_INDEX as isize) = new_target.base.ptr();
@@ -498,70 +508,20 @@ impl FunctionCallbackArguments {
     }
 }
 
-impl Initialize<usize> for FunctionCallbackArguments {
-    #[inline(always)]
-    unsafe fn initialize(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        target: Tagged<FunctionTemplateInfo>,
-        new_target: TaggedObject,
-        receiver: TaggedObject,
-        args: ConstVector<usize>,
-    ) {
-        FunctionCallbackArguments::initialize_no_is_construct_usize(this, isolate, target, new_target, receiver, args)
-    }
-}
-
-impl Initialize<DirectHandle<Object>> for FunctionCallbackArguments {
-    #[inline(always)]
-    unsafe fn initialize(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        target: Tagged<FunctionTemplateInfo>,
-        new_target: TaggedObject,
-        receiver: TaggedObject,
-        args: ConstVector<DirectHandle<Object>>,
-    ) {
-        FunctionCallbackArguments::initialize_no_is_construct_object(this, isolate, target, new_target, receiver, args)
-    }
-}
-
-impl Initialize_2<usize> for FunctionCallbackArguments {
-    #[inline(always)]
-    unsafe fn initialize(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        target: Tagged<FunctionTemplateInfo>,
-        new_target: TaggedObject,
-        receiver: TaggedObject,
-        args: ConstVector<usize>,
-    ) {
-        FunctionCallbackArguments::initialize_is_construct_usize(this, isolate, target, new_target, receiver, args)
-    }
-}
-
-impl Initialize_2<DirectHandle<Object>> for FunctionCallbackArguments {
-    #[inline(always)]
-    unsafe fn initialize(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        target: Tagged<FunctionTemplateInfo>,
-        new_target: TaggedObject,
-        receiver: TaggedObject,
-        args: ConstVector<DirectHandle<Object>>,
-    ) {
-        FunctionCallbackArguments::initialize_is_construct_object(this, isolate, target, new_target, receiver, args)
-    }
-}
+rt::forward!(FunctionCallbackArguments as Initialize<usize>: initialize(this: *mut Self, isolate: *mut Isolate, target: Tagged<FunctionTemplateInfo>, new_target: TaggedObject, receiver: TaggedObject, args: ConstVector<usize>) = Self::initialize_no_is_construct_usize);
+rt::forward!(FunctionCallbackArguments as Initialize<DirectHandle<Object>>: initialize(this: *mut Self, isolate: *mut Isolate, target: Tagged<FunctionTemplateInfo>, new_target: TaggedObject, receiver: TaggedObject, args: ConstVector<DirectHandle<Object>>) = Self::initialize_no_is_construct_object);
+rt::forward!(FunctionCallbackArguments as Initialize_2<usize>: initialize(this: *mut Self, isolate: *mut Isolate, target: Tagged<FunctionTemplateInfo>, new_target: TaggedObject, receiver: TaggedObject, args: ConstVector<usize>) = Self::initialize_is_construct_usize);
+rt::forward!(FunctionCallbackArguments as Initialize_2<DirectHandle<Object>>: initialize(this: *mut Self, isolate: *mut Isolate, target: Tagged<FunctionTemplateInfo>, new_target: TaggedObject, receiver: TaggedObject, args: ConstVector<DirectHandle<Object>>) = Self::initialize_is_construct_object);
 
 impl FunctionCallbackArguments {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const FUNCTION_CALLBACK_ARGUMENTS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(FUNCTION_CALLBACK_ARGUMENTS_VTABLE);
         <SmallVector<usize, 16>>::destroy(&raw mut (*this).values);
         Relocatable::destroy(this as *mut Relocatable);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Performs [[Call]] of [[Construct]] operation for a given function
     /// and new_target.
     /// Exception is supposed to be checked by the caller.
@@ -573,7 +533,7 @@ impl FunctionCallbackArguments {
         isolate: *mut Isolate,
         function: Tagged<FunctionTemplateInfo>,
         is_construct: bool,
-    ) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
+    ) -> TaggedUnion<JSAny, TaggedObject> {
         let f: Option<unsafe fn(*const FunctionCallbackInfo<Value>)> = rt::fn_from_address(
             FunctionTemplateInfo::callback(function.arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
         );
@@ -583,7 +543,7 @@ impl FunctionCallbackArguments {
                 handle::<Tagged<FunctionTemplateInfo>, FunctionTemplateInfo>(function, isolate),
             )
         {
-            return TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::new();
+            return TaggedUnion::<JSAny, TaggedObject>::new();
         }
         // v8::FunctionCallbackInfo structure might start at different positions in
         // values array depending on whether it's a construct call or not.
@@ -598,7 +558,7 @@ impl FunctionCallbackArguments {
         );
         rt::known(f)(info);
         let result = Self::slot_at(this, FunctionCallbackInfo::<Value>::RETURN_VALUE_INDEX as u32).deref();
-        cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(result)
+        cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(result)
     }
 }
 
@@ -612,7 +572,7 @@ impl PropertyCallbackArguments {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, holder: Tagged<JSObject>) {
         Relocatable::construct(this as *mut Relocatable, isolate);
-        (*this).base.vptr = &raw const PROPERTY_CALLBACK_ARGUMENTS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PROPERTY_CALLBACK_ARGUMENTS_VTABLE);
         Self::initialize(this, isolate, holder);
     }
 
@@ -624,7 +584,7 @@ impl PropertyCallbackArguments {
         should_throw: Maybe<ShouldThrow>,
     ) {
         Relocatable::construct(this as *mut Relocatable, isolate);
-        (*this).base.vptr = &raw const PROPERTY_CALLBACK_ARGUMENTS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PROPERTY_CALLBACK_ARGUMENTS_VTABLE);
         Self::initialize(this, isolate, holder);
         let mut value = Internals::INFER_SHOULD_THROW_MODE;
         if should_throw.is_just() {
@@ -636,8 +596,8 @@ impl PropertyCallbackArguments {
 
     #[inline]
     pub unsafe fn initialize(this: *mut Self, isolate: *mut Isolate, holder: Tagged<JSObject>) {
-        (*this).values[5] = isolate as usize;
-        (*this).values[8] = holder.base.base.ptr();
+        (*this).values[PropertyCallbackInfo::<Value>::ISOLATE_INDEX as usize] = isolate as usize;
+        (*this).values[PropertyCallbackInfo::<Value>::HOLDER_INDEX as usize] = holder.base.base.ptr();
         // Make sure the Isolate slot is safe to visit by GC (Isolate pointer
         // is guaranteed to be page aligned).
     }
@@ -665,13 +625,13 @@ impl PropertyCallbackArguments {
         }
         if matches!(intercepted, Intercepted::No) {
             // Not intercepted, there must be no side effects including exceptions.
-            return just_move::<InterceptorResult>(InterceptorResult::NotIntercepted);
+            return just::<InterceptorResult>(InterceptorResult::NotIntercepted);
         }
         if ignore_return_value {
-            return just_move::<InterceptorResult>(InterceptorResult::True);
+            return just::<InterceptorResult>(InterceptorResult::True);
         }
         let result = is_true(Self::get_return_value::<Boolean>(this).deref().base);
-        just_move::<InterceptorResult>(if result { InterceptorResult::True } else { InterceptorResult::False })
+        just::<InterceptorResult>(if result { InterceptorResult::True } else { InterceptorResult::False })
     }
 
     // -------------------------------------------------------------------------
@@ -683,13 +643,14 @@ impl PropertyCallbackArguments {
         this: *mut Self,
         isolate: *mut Isolate,
         interceptor: DirectHandle<InterceptorInfo>,
-    ) -> DirectHandleUndefinedJSObjectOrUndefined {
+    ) -> DirectHandle<JSObjectOrUndefined> {
         Self::call_property_enumerator(this, isolate, interceptor)
     }
 
     // -------------------------------------------------------------------------
     // Named Interceptor Callbacks
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Empty handle means that the request was not intercepted.
     /// Pending exception handling should be done by the caller.
     /// TODO(ishell): return std::optional<PropertyAttributes>.
@@ -725,20 +686,21 @@ impl PropertyCallbackArguments {
             )
         );
         let intercepted =
-            Intercepted::intercepted(rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), callback_info));
+            Intercepted::from_raw(rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), callback_info));
         if matches!(intercepted, Intercepted::No) {
             return DirectHandle::new();
         }
         DirectHandle::from_handle(Self::get_return_value::<Object>(this))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn call_named_getter(
         this: *mut Self,
         isolate: *mut Isolate,
         interceptor: DirectHandle<InterceptorInfo>,
         name: DirectHandle<Name>,
-    ) -> DirectHandle<UnionHeapNumberBigInt> {
+    ) -> DirectHandle<JSAny> {
         Self::set_property_key(this, name.deref());
         Self::slot_at(this, Self::CALLBACK_INFO_INDEX)
             .store(TaggedObject::from_tagged_impl(interceptor.deref().base.base));
@@ -765,13 +727,14 @@ impl PropertyCallbackArguments {
             )
         );
         let intercepted =
-            Intercepted::intercepted(rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), callback_info));
+            Intercepted::from_raw(rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), callback_info));
         if matches!(intercepted, Intercepted::No) {
             return DirectHandle::new();
         }
-        DirectHandle::from_handle(Self::get_return_value::<UnionHeapNumberBigInt>(this))
+        DirectHandle::from_handle(Self::get_return_value::<JSAny>(this))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Empty handle means that the request was not intercepted.
     /// Pending exception handling should be done by the caller.
     #[inline]
@@ -780,7 +743,7 @@ impl PropertyCallbackArguments {
         isolate: *mut Isolate,
         interceptor: DirectHandle<InterceptorInfo>,
         name: DirectHandle<Name>,
-    ) -> Handle<UnionHeapNumberBigInt> {
+    ) -> Handle<JSAny> {
         Self::set_property_key(this, name.deref());
         Self::slot_at(this, Self::CALLBACK_INFO_INDEX)
             .store(TaggedObject::from_tagged_impl(interceptor.deref().base.base));
@@ -807,13 +770,14 @@ impl PropertyCallbackArguments {
             )
         );
         let intercepted =
-            Intercepted::intercepted(rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), callback_info));
+            Intercepted::from_raw(rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), callback_info));
         if matches!(intercepted, Intercepted::No) {
             return Handle::new();
         }
-        Self::get_return_value::<UnionHeapNumberBigInt>(this)
+        Self::get_return_value::<JSAny>(this)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Calls Setter/Definer/Deleter callback and returns whether the request
     /// was intercepted.
     /// Pending exception handling and interpretation of the result should be
@@ -851,7 +815,7 @@ impl PropertyCallbackArguments {
                 callback_info as *const rt::c_void
             )
         );
-        let intercepted = Intercepted::intercepted(rt::known(f)(
+        let intercepted = Intercepted::from_raw(rt::known(f)(
             rt::same_bytes(Utils::to_local_name(name)),
             rt::same_bytes(Utils::to_local_object(value)),
             callback_info,
@@ -859,6 +823,7 @@ impl PropertyCallbackArguments {
         intercepted
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn call_named_definer(
         this: *mut Self,
@@ -894,10 +859,11 @@ impl PropertyCallbackArguments {
             )
         );
         let intercepted =
-            Intercepted::intercepted(rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), desc, callback_info));
+            Intercepted::from_raw(rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), desc, callback_info));
         intercepted
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn call_named_deleter(
         this: *mut Self,
@@ -931,7 +897,7 @@ impl PropertyCallbackArguments {
             )
         );
         let intercepted =
-            Intercepted::intercepted(rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), callback_info));
+            Intercepted::from_raw(rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), callback_info));
         intercepted
     }
 
@@ -944,13 +910,14 @@ impl PropertyCallbackArguments {
         this: *mut Self,
         isolate: *mut Isolate,
         interceptor: DirectHandle<InterceptorInfo>,
-    ) -> DirectHandleUndefinedJSObjectOrUndefined {
+    ) -> DirectHandle<JSObjectOrUndefined> {
         Self::call_property_enumerator(this, isolate, interceptor)
     }
 
     // -------------------------------------------------------------------------
     // Indexed Interceptor Callbacks
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Empty handle means that the request was not intercepted.
     /// Pending exception handling should be done by the caller.
     /// TODO(ishell): return std::optional<PropertyAttributes>.
@@ -985,20 +952,21 @@ impl PropertyCallbackArguments {
                 callback_info as *const rt::c_void
             )
         );
-        let intercepted = Intercepted::intercepted(rt::known(f)(index, callback_info));
+        let intercepted = Intercepted::from_raw(rt::known(f)(index, callback_info));
         if matches!(intercepted, Intercepted::No) {
             return DirectHandle::new();
         }
         DirectHandle::from_handle(Self::get_return_value::<Object>(this))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn call_indexed_getter(
         this: *mut Self,
         isolate: *mut Isolate,
         interceptor: DirectHandle<InterceptorInfo>,
         index: u32,
-    ) -> DirectHandle<UnionHeapNumberBigInt> {
+    ) -> DirectHandle<JSAny> {
         Self::set_property_key_u32(this, index);
         Self::slot_at(this, Self::CALLBACK_INFO_INDEX)
             .store(TaggedObject::from_tagged_impl(interceptor.deref().base.base));
@@ -1024,13 +992,14 @@ impl PropertyCallbackArguments {
                 callback_info as *const rt::c_void
             )
         );
-        let intercepted = Intercepted::intercepted(rt::known(f)(index, callback_info));
+        let intercepted = Intercepted::from_raw(rt::known(f)(index, callback_info));
         if matches!(intercepted, Intercepted::No) {
             return DirectHandle::new();
         }
-        DirectHandle::from_handle(Self::get_return_value::<UnionHeapNumberBigInt>(this))
+        DirectHandle::from_handle(Self::get_return_value::<JSAny>(this))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Empty handle means that the request was not intercepted.
     /// Pending exception handling should be done by the caller.
     #[inline]
@@ -1039,7 +1008,7 @@ impl PropertyCallbackArguments {
         isolate: *mut Isolate,
         interceptor: DirectHandle<InterceptorInfo>,
         index: u32,
-    ) -> Handle<UnionHeapNumberBigInt> {
+    ) -> Handle<JSAny> {
         Self::set_property_key_u32(this, index);
         Self::slot_at(this, Self::CALLBACK_INFO_INDEX)
             .store(TaggedObject::from_tagged_impl(interceptor.deref().base.base));
@@ -1065,13 +1034,14 @@ impl PropertyCallbackArguments {
                 callback_info as *const rt::c_void
             )
         );
-        let intercepted = Intercepted::intercepted(rt::known(f)(index, callback_info));
+        let intercepted = Intercepted::from_raw(rt::known(f)(index, callback_info));
         if matches!(intercepted, Intercepted::No) {
             return Handle::new();
         }
-        Self::get_return_value::<UnionHeapNumberBigInt>(this)
+        Self::get_return_value::<JSAny>(this)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Calls Setter/Definer/Deleter callback and returns whether the request
     /// was intercepted.
     /// Pending exception handling and interpretation of the result should be
@@ -1110,10 +1080,11 @@ impl PropertyCallbackArguments {
             )
         );
         let intercepted =
-            Intercepted::intercepted(rt::known(f)(index, rt::same_bytes(Utils::to_local_object(value)), callback_info));
+            Intercepted::from_raw(rt::known(f)(index, rt::same_bytes(Utils::to_local_object(value)), callback_info));
         intercepted
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn call_indexed_definer(
         this: *mut Self,
@@ -1148,10 +1119,11 @@ impl PropertyCallbackArguments {
                 callback_info as *const rt::c_void
             )
         );
-        let intercepted = Intercepted::intercepted(rt::known(f)(index, desc, callback_info));
+        let intercepted = Intercepted::from_raw(rt::known(f)(index, desc, callback_info));
         intercepted
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn call_indexed_deleter(
         this: *mut Self,
@@ -1183,17 +1155,18 @@ impl PropertyCallbackArguments {
                 callback_info as *const rt::c_void
             )
         );
-        let intercepted = Intercepted::intercepted(rt::known(f)(index, callback_info));
+        let intercepted = Intercepted::from_raw(rt::known(f)(index, callback_info));
         intercepted
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns JSArray-like object with property names or undefined.
     #[inline]
     pub unsafe fn call_property_enumerator(
         this: *mut Self,
         isolate: *mut Isolate,
         interceptor: DirectHandle<InterceptorInfo>,
-    ) -> DirectHandleUndefinedJSObjectOrUndefined {
+    ) -> DirectHandle<JSObjectOrUndefined> {
         // Named and indexed enumerator callbacks have same signatures.
         // The actual property key is not relevant for this callback.
         Self::set_property_key_u32(this, 0);
@@ -1221,7 +1194,7 @@ impl PropertyCallbackArguments {
         if Isolate::should_check_side_effects(isolate)
             && !Debug::perform_side_effect_check_for_interceptor(Isolate::debug(isolate), interceptor)
         {
-            return DirectHandleUndefinedJSObjectOrUndefined::new();
+            return DirectHandle::new();
         }
         let callback_info = Self::get_property_callback_info::<Array>(this);
         rt::object!(
@@ -1233,16 +1206,11 @@ impl PropertyCallbackArguments {
             )
         );
         rt::known(f)(callback_info);
-        let result =
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle(Self::get_return_value::<UnionHeapNumberBigInt>(this));
-        cast::<
-            DirectHandle<UnionHeapNumberBigInt>,
-            DirectHandleUndefinedJSObjectOrUndefined,
-            Union<JSObject, Undefined>,
-            UnionHeapNumberBigInt,
-        >(result)
+        let result = DirectHandle::<JSAny>::from_handle(Self::get_return_value::<JSAny>(this));
+        cast::<DirectHandle<JSAny>, DirectHandle<JSObjectOrUndefined>, JSObjectOrUndefined, JSAny>(result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Pending exception handling should be done by the caller.
     #[inline]
     pub unsafe fn call_indexed_index_of(
@@ -1290,13 +1258,14 @@ impl PropertyCallbackArguments {
         )
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Pending exception handling should be done by the caller.
     #[inline]
     pub unsafe fn call_indexed_iterable_to_list(
         this: *mut Self,
         isolate: *mut Isolate,
         interceptor: DirectHandle<InterceptorInfo>,
-    ) -> DirectHandle<UnionHeapNumberBigInt> {
+    ) -> DirectHandle<JSAny> {
         Self::set_property_key_u32(this, 0);
         Self::slot_at(this, Self::CALLBACK_INFO_INDEX)
             .store(TaggedObject::from_tagged_impl(interceptor.deref().base.base));
@@ -1323,7 +1292,7 @@ impl PropertyCallbackArguments {
             )
         );
         rt::known(f)(callback_info);
-        DirectHandle::from_handle(Self::get_return_value::<UnionHeapNumberBigInt>(this))
+        DirectHandle::from_handle(Self::get_return_value::<JSAny>(this))
     }
 
     // -------------------------------------------------------------------------
@@ -1332,6 +1301,7 @@ impl PropertyCallbackArguments {
     // -------------------------------------------------------------------------
     // Accessors
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns the result of [[Get]] operation or throws an exception.
     /// In case of exception empty handle is returned.
     /// TODO(ishell, 328490288): stop returning empty handles.
@@ -1341,7 +1311,7 @@ impl PropertyCallbackArguments {
         isolate: *mut Isolate,
         accessor_info: DirectHandle<AccessorInfo>,
         name: DirectHandle<Name>,
-    ) -> DirectHandle<UnionHeapNumberBigInt> {
+    ) -> DirectHandle<JSAny> {
         // Unlike interceptor callbacks we know that the property exists, so
         // the callback is allowed to have side effects.
         Self::set_property_key(this, name.deref());
@@ -1373,9 +1343,10 @@ impl PropertyCallbackArguments {
             )
         );
         rt::known(f)(rt::same_bytes(Utils::to_local_name(name)), callback_info);
-        DirectHandle::from_handle(Self::get_return_value::<UnionHeapNumberBigInt>(this))
+        DirectHandle::from_handle(Self::get_return_value::<JSAny>(this))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns the result of [[Set]] operation or throws an exception.
     #[inline]
     pub unsafe fn call_accessor_setter(
@@ -1448,19 +1419,19 @@ impl PropertyCallbackArguments {
 impl FunctionCallbackArguments {
     pub unsafe fn iterate_instance(this: *mut Self, v: *mut RootVisitor) {
         // Visit newTargetSlot which is located in the frame.
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::Relocatable as i32,
+            Root::Relocatable,
             std::ptr::null::<i8>(),
-            rt::same_bytes(Self::slot_at(this, FunctionCallbackInfo::<Value>::NEW_TARGET_INDEX as u32)),
+            Self::slot_at(this, FunctionCallbackInfo::<Value>::NEW_TARGET_INDEX as u32),
         );
         // Visit all slots above "pc" in this artificial Api callback frame object.
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+        RootVisitor::visit_root_pointers(
             v,
-            Root::Relocatable as i32,
+            Root::Relocatable,
             std::ptr::null::<i8>(),
-            rt::same_bytes(Self::slot_at(this, FunctionCallbackInfo::<Value>::FIRST_API_ARGUMENT_INDEX as u32)),
-            rt::same_bytes(FullObjectSlot::with_ptr_ptr(<SmallVector<usize, 16>>::end(&raw mut (*this).values))),
+            Self::slot_at(this, FunctionCallbackInfo::<Value>::FIRST_API_ARGUMENT_INDEX as u32),
+            FullObjectSlot::with_ptr_ptr(<SmallVector<usize, 16>>::end_mut(&raw mut (*this).values)),
         );
     }
 }
@@ -1470,22 +1441,28 @@ impl PropertyCallbackArguments {
         // Visit property key slot for named case (for indexed case it contains
         // raw uint32_t value).
         if Self::is_named(this) {
-            ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+            RootVisitor::dyn_visit_root_pointer(
                 v,
-                Root::Relocatable as i32,
+                Root::Relocatable,
                 std::ptr::null::<i8>(),
-                rt::same_bytes(Self::slot_at(this, PropertyCallbackInfo::<Value>::PROPERTY_KEY_INDEX as i32)),
+                Self::slot_at(this, PropertyCallbackInfo::<Value>::PROPERTY_KEY_INDEX as i32),
             );
         }
         // It's not necessary to visit the optional part because it doesn't contain
         // tagged values (the VALUE_INDEX slot is used as a handle storage only
         // by CallApiSetter builtin).
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+        RootVisitor::visit_root_pointers(
             v,
-            Root::Relocatable as i32,
+            Root::Relocatable,
             std::ptr::null::<i8>(),
-            rt::same_bytes(Self::slot_at(this, PropertyCallbackInfo::<Value>::FIRST_API_ARGUMENT_INDEX as i32)),
-            rt::same_bytes(Self::slot_at(this, Self::MANDATORY_ARGS_LENGTH)),
+            Self::slot_at(this, PropertyCallbackInfo::<Value>::FIRST_API_ARGUMENT_INDEX as i32),
+            Self::slot_at(this, Self::MANDATORY_ARGS_LENGTH),
         );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/api/api_arguments.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

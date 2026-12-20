@@ -5,10 +5,7 @@
 // From src/base/unique-array.h
 
 use crate::lib::iterator::{make_reverse_iterator, reverse_iterator};
-use crate::lib::memory::{
-    UniquePtrCallSiteFeedback, UniquePtrOptimizingCompileTaskState, UniquePtrWasmFunctionCoverageData,
-    make_unique_with_n_2,
-};
+use crate::lib::memory::{UniquePtrArray_2, default_delete, make_unique_with_n_2, unique_ptr};
 use crate::lib::span::span;
 use crate::src::base::algorithm::copy;
 use crate::src::base::unique_array::UniqueArray;
@@ -19,7 +16,7 @@ use crate::src::copies::lib::memory::{
 };
 use crate::src::wasm::module_compiler::ValidateFunctionsStreamingJobDataUnit;
 use crate::src::wasm::value_type::ValueType;
-use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
+use crate::src::wasm::wasm_code_coverage::{WasmCodeRange, WasmFunctionCoverageData};
 use crate::src::wasm::wasm_debug::EntryValue;
 use crate::src::wasm::wasm_deopt_data::WasmDeoptEntry;
 use crate::src::wasm::wasm_module::CallSiteFeedback;
@@ -27,7 +24,7 @@ use crate::src::wasm::wasm_module::CallSiteFeedback;
 impl UniqueArray<OptimizingCompileTaskState> {
     #[inline]
     pub unsafe fn destroy_optimizing_compile_task_state(this: *mut Self) {
-        UniquePtrOptimizingCompileTaskState::destroy_optimizing_compile_task_state(&raw mut (*this).data);
+        UniquePtrArray_2::<[OptimizingCompileTaskState; 0], *mut OptimizingCompileTaskState>::destroy_optimizing_compile_task_state(&raw mut (*this).data);
     }
 
     /// Allocates a new array of the specified size via the default allocator.
@@ -43,17 +40,14 @@ impl UniqueArray<OptimizingCompileTaskState> {
 
     #[inline]
     pub unsafe fn assign_optimizing_compile_task_state(this: *mut Self, other: *mut Self) -> *mut Self {
-        UniquePtrOptimizingCompileTaskState::assign_move_optimizing_compile_task_state(
-            &raw mut (*this).data,
-            &raw mut (*other).data,
-        );
+        UniquePtrArray_2::<[OptimizingCompileTaskState; 0], *mut OptimizingCompileTaskState>::assign_move_optimizing_compile_task_state(&raw mut (*this).data, &raw mut (*other).data);
         (*this).length = (*other).length;
         (*other).length = 0;
         this
     }
 }
 
-impl UniqueArray<UniquePtrWasmFunctionCoverageData> {
+impl UniqueArray<unique_ptr<WasmFunctionCoverageData, default_delete<WasmFunctionCoverageData>>> {
     #[inline]
     pub unsafe fn make_wasm_function_coverage_data(ret: *mut Self, size: usize) {
         if size == 0 {
@@ -95,9 +89,9 @@ impl UniqueArray<CallSiteFeedback> {
     /// `other` is left as an empty array.
     #[inline]
     pub unsafe fn construct_from_call_site_feedback(this: *mut Self, other: *mut Self) {
-        (*this).data = UniquePtrCallSiteFeedback::new();
+        (*this).data = UniquePtrArray_2::<[CallSiteFeedback; 0], *mut CallSiteFeedback>::new();
         (*this).length = 0;
-        Self::assign_3(this, other);
+        Self::assign_2(this, other);
     }
 }
 
@@ -114,7 +108,7 @@ impl UniqueArray<WasmCodeRange> {
 
 impl UniqueArray<u8> {
     #[inline]
-    pub unsafe fn copied_from_u8(ret: *mut Self, that: span<u8, *const u8>) {
+    pub unsafe fn copied_from(ret: *mut Self, that: span<u8, *const u8>) {
         Self::copied_from_data(ret, that.data(), that.size());
     }
 }
@@ -133,7 +127,7 @@ impl UniqueArray<ValueType> {
 
 impl UniqueArray<u8, *const u8> {
     #[inline]
-    pub unsafe fn subspan_u8(this: *const Self, offset: usize, count: usize) -> span<u8, *const u8> {
+    pub unsafe fn subspan(this: *const Self, offset: usize, count: usize) -> span<u8, *const u8> {
         Self::as_span(this).subspan(offset, count)
     }
 }
@@ -170,10 +164,12 @@ impl rt::Destroy for UniqueArray<i32> {
     unsafe fn destroy(this: *mut UniqueArray<i32>) { <UniqueArray<i32>>::destroy(this) }
 }
 
-impl rt::Destroy for UniqueArray<UniquePtrWasmFunctionCoverageData> {
+impl rt::Destroy for UniqueArray<unique_ptr<WasmFunctionCoverageData, default_delete<WasmFunctionCoverageData>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<UniquePtrWasmFunctionCoverageData>) {
-        <UniqueArray<UniquePtrWasmFunctionCoverageData>>::destroy_2(this)
+    unsafe fn destroy(
+        this: *mut UniqueArray<unique_ptr<WasmFunctionCoverageData, default_delete<WasmFunctionCoverageData>>>,
+    ) {
+        <UniqueArray<unique_ptr<WasmFunctionCoverageData, default_delete<WasmFunctionCoverageData>>>>::destroy_2(this)
     }
 }
 

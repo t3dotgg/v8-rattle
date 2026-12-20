@@ -4,9 +4,9 @@
 //
 // From src/runtime/runtime-collections.cc
 
-use crate::src::common::globals::{AllocationType, ArgumentsType};
+use crate::src::common::globals::AllocationType;
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::execution::arguments::Arguments;
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
@@ -21,28 +21,22 @@ use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn runtime_the_hole(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_the_hole_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_the_hole_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_the_hole_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).the_hole_value().base.base.base)
 }
 
 pub unsafe fn runtime_ordered_hash_set_grow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_ordered_hash_set_grow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_ordered_hash_set_grow_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_ordered_hash_set_grow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut table = args.at::<OrderedHashSet>(0);
     let method_name = args.at::<String>(1);
@@ -70,15 +64,12 @@ pub unsafe fn runtime_ordered_hash_set_grow_impl(
 }
 
 pub unsafe fn runtime_set_grow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_grow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_grow_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_grow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let holder = DirectHandle::<JSSet>::from_handle(args.at::<JSSet>(0));
     let mut table = Handle::<OrderedHashSet>::with_object(
@@ -120,15 +111,12 @@ pub unsafe fn runtime_set_grow_impl(
 }
 
 pub unsafe fn runtime_set_shrink(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_shrink_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_shrink_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_shrink_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let holder = DirectHandle::<JSSet>::from_handle(args.at::<JSSet>(0));
     let mut table = Handle::<OrderedHashSet>::with_object(
@@ -151,15 +139,12 @@ pub unsafe fn runtime_ordered_hash_set_shrink(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_ordered_hash_set_shrink_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_ordered_hash_set_shrink_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_ordered_hash_set_shrink_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut table = args.at::<OrderedHashSet>(0);
     table = OrderedHashTable::<OrderedHashSet, 1>::shrink(isolate, table);
@@ -167,15 +152,12 @@ pub unsafe fn runtime_ordered_hash_set_shrink_impl(
 }
 
 pub unsafe fn runtime_map_shrink(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_map_shrink_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_map_shrink_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_map_shrink_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let holder = DirectHandle::<JSMap>::from_handle(args.at::<JSMap>(0));
     let mut table = Handle::<OrderedHashMap>::with_object(
@@ -194,15 +176,12 @@ pub unsafe fn runtime_map_shrink_impl(
 }
 
 pub unsafe fn runtime_map_grow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_map_grow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_map_grow_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_map_grow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let holder = DirectHandle::<JSMap>::from_handle(args.at::<JSMap>(0));
     let mut table = Handle::<OrderedHashMap>::with_object(
@@ -244,15 +223,12 @@ pub unsafe fn runtime_map_grow_impl(
 }
 
 pub unsafe fn runtime_ordered_hash_map_grow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_ordered_hash_map_grow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_ordered_hash_map_grow_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_ordered_hash_map_grow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut table = args.at::<OrderedHashMap>(0);
     let method_name = args.at::<String>(1);
@@ -284,15 +260,12 @@ pub unsafe fn runtime_weak_collection_delete(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_weak_collection_delete_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_weak_collection_delete_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_weak_collection_delete_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let weak_collection = DirectHandle::<JSWeakCollection>::from_handle(args.at::<JSWeakCollection>(0));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -302,15 +275,12 @@ pub unsafe fn runtime_weak_collection_delete_impl(
 }
 
 pub unsafe fn runtime_weak_collection_set(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_weak_collection_set_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_weak_collection_set_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_weak_collection_set_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let weak_collection = DirectHandle::<JSWeakCollection>::from_handle(args.at::<JSWeakCollection>(0));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));

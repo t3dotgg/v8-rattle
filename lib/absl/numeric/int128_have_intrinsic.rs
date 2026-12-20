@@ -15,36 +15,34 @@
 //
 // From third_party/abseil-cpp/absl/numeric/int128_have_intrinsic.inc
 
-use crate::lib::absl::numeric::int128::{New, bit_cast_to_signed, int128};
+use crate::lib::absl::numeric::int128::{Int128, bit_cast_to_signed};
+use crate::third_party::fuzztest::src::fuzztest::internal::type_support::New;
 
 /// int128_low64()
 ///
 /// Returns the lower 64-bit value of a `int128` value.
 #[inline]
-pub unsafe fn int128_low64(v: int128) -> usize { v.v as usize & !0 }
+pub unsafe fn int128_low64(v: Int128) -> usize { v.v as usize & !0 }
 
 /// int128_high64()
 ///
 /// Returns the higher 64-bit value of a `int128` value.
 #[inline]
-pub unsafe fn int128_high64(v: int128) -> isize {
+pub unsafe fn int128_high64(v: Int128) -> isize {
     // Initially cast to unsigned to prevent a right shift on a negative value.
     bit_cast_to_signed((v.v as u128 >> 64) as usize)
 }
 
-impl int128 {
+impl Int128 {
     /// Constructors from arithmetic types
     /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new(v: i32) -> Self { Self { v: v as i128 } }
 }
 
-impl New<i32> for int128 {
-    #[inline(always)]
-    unsafe fn new(v: i32) -> Self { int128::new(v) }
-}
+rt::forward!(Int128 as New<i32>: new(v: i32) -> Self = Self::new);
 
-impl int128 {
+impl Int128 {
     /// NOLINT(runtime/int)
     #[inline]
     pub unsafe fn from_isize(v: isize) -> Self { Self { v: v as i128 } }
@@ -60,7 +58,7 @@ impl int128 {
 // Arithmetic operators.
 
 #[inline]
-pub unsafe fn add(lhs: int128, rhs: int128) -> int128 { int128::from_i128(lhs.to_i128().wrapping_add(rhs.to_i128())) }
+pub unsafe fn add(lhs: Int128, rhs: Int128) -> Int128 { Int128::from_i128(lhs.to_i128().wrapping_add(rhs.to_i128())) }
 
 #[inline]
-pub unsafe fn mul(lhs: int128, rhs: int128) -> int128 { int128::from_i128(lhs.to_i128().wrapping_mul(rhs.to_i128())) }
+pub unsafe fn mul(lhs: Int128, rhs: Int128) -> Int128 { Int128::from_i128(lhs.to_i128().wrapping_mul(rhs.to_i128())) }

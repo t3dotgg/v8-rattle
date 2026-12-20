@@ -4,9 +4,10 @@
 //
 // From src/libplatform/task-queue.cc, src/libplatform/task-queue.h
 
-use crate::lib::memory::UniquePtrTask;
+use crate::include::v8_platform::Task;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::queue::QueueTask;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
@@ -35,7 +36,7 @@ impl TaskQueue {
 
     pub unsafe fn destroy(this: *mut Self) {
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
         }
         QueueTask::destroy(&raw mut (*this).task_queue);
         Mutex::destroy(&raw mut (*this).lock);
@@ -43,29 +44,31 @@ impl TaskQueue {
     }
 
     /// Appends a task to the queue. The queue takes ownership of |task|.
-    pub unsafe fn append(this: *mut Self, mut task: UniquePtrTask) {
+    pub unsafe fn append(this: *mut Self, mut task: unique_ptr<Task, default_delete<Task>>) {
         let _task = rt::guard(&raw mut task);
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
-        QueueTask::push_move(&raw mut (*this).task_queue, &raw mut task);
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
+        QueueTask::push(&raw mut (*this).task_queue, &raw mut task);
         Semaphore::signal(&raw mut (*this).process_queue_semaphore);
     }
 
     /// Returns the next task to process. Blocks if no task is available. Returns
     /// nullptr if the queue is terminated.
-    pub unsafe fn get_next(this: *mut Self) -> UniquePtrTask {
+    pub unsafe fn get_next(this: *mut Self) -> unique_ptr<Task, default_delete<Task>> {
         loop {
             {
-                let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+                let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
                 if !QueueTask::empty(&raw const (*this).task_queue) {
-                    let mut result = UniquePtrTask::new_move(QueueTask::front::<64>(&raw mut (*this).task_queue));
+                    let mut result = unique_ptr::<Task, default_delete<Task>>::new_move(QueueTask::front::<64>(
+                        &raw mut (*this).task_queue,
+                    ));
                     let _result = rt::guard(&raw mut result);
-                    QueueTask::pop_3(&raw mut (*this).task_queue);
+                    QueueTask::pop(&raw mut (*this).task_queue);
                     core::mem::forget(_result);
                     return result;
                 }
                 if (*this).terminated {
                     Semaphore::signal(&raw mut (*this).process_queue_semaphore);
-                    return UniquePtrTask::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                    return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
                 }
             }
             Semaphore::wait(&raw mut (*this).process_queue_semaphore);
@@ -74,7 +77,7 @@ impl TaskQueue {
 
     /// Terminate the queue.
     pub unsafe fn terminate(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
         (*this).terminated = true;
         Semaphore::signal(&raw mut (*this).process_queue_semaphore);
     }
@@ -82,7 +85,7 @@ impl TaskQueue {
     pub unsafe fn block_until_queue_empty_for_testing(this: *mut Self) {
         loop {
             {
-                let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+                let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
                 if QueueTask::empty(&raw const (*this).task_queue) {
                     return;
                 }

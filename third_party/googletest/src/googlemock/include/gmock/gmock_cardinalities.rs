@@ -29,8 +29,8 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-cardinalities.h
 
-use crate::lib::memory::{ConstUniquePtr, shared_ptr, shared_ptr_shared_ptr_default_delete};
-use crate::lib::ostream::basic_ostream;
+use crate::lib::memory::{Delete, UniquePtrDefaultDelete, shared_ptr, shared_ptr_shared_ptr_default_delete};
+use crate::lib::ostream::ostream;
 use crate::third_party::googletest::src::googlemock::src::gmock_cardinalities::BetweenCardinalityImpl;
 
 // To implement a cardinality Foo, define:
@@ -52,15 +52,28 @@ pub struct CardinalityInterface {
 
 impl CardinalityInterface {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const CARDINALITY_INTERFACE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(CARDINALITY_INTERFACE_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CardinalityInterfaceVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn dyn_conservative_lower_bound(this: *const Self) -> i32 {
+        ((**(this as *const *const CardinalityInterfaceVtable)).conservative_lower_bound)(this)
+    }
 
     /// Conservative estimate on the lower/upper bound of the number of
     /// calls allowed.
     #[inline]
     pub unsafe fn conservative_lower_bound(this: *const Self) -> i32 { 0 }
+
+    #[inline(always)]
+    pub unsafe fn dyn_conservative_upper_bound(this: *const Self) -> i32 {
+        ((**(this as *const *const CardinalityInterfaceVtable)).conservative_upper_bound)(this)
+    }
 
     #[inline]
     pub unsafe fn conservative_upper_bound(this: *const Self) -> i32 { i32::MAX }
@@ -75,7 +88,7 @@ pub struct CardinalityInterfaceVtable {
     pub conservative_upper_bound: unsafe fn(*const CardinalityInterface) -> i32,
     pub is_satisfied_by_call_count: unsafe fn(*const CardinalityInterface, i32) -> bool,
     pub is_saturated_by_call_count: unsafe fn(*const CardinalityInterface, i32) -> bool,
-    pub describe_to: unsafe fn(*const CardinalityInterface, *mut basic_ostream),
+    pub describe_to: unsafe fn(*const CardinalityInterface, *mut ostream),
 }
 
 pub static CARDINALITY_INTERFACE_VTABLE: rt::Const<(rt::VTable<CardinalityInterfaceVtable>,)> =
@@ -96,6 +109,8 @@ pub static CARDINALITY_INTERFACE_VTABLE: rt::Const<(rt::VTable<CardinalityInterf
         },
     },));
 
+rt::forward!(CardinalityInterface as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// A Cardinality is a copyable and IMMUTABLE (except by assignment)
 /// object that specifies how many times a mock function is expected to
 /// be called.  The implementation of Cardinality is just a std::shared_ptr
@@ -108,8 +123,8 @@ pub struct Cardinality {
 
 impl Cardinality {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: Self) -> *mut Self {
-        shared_ptr::<CardinalityInterface, *const CardinalityInterface>::assign(&raw mut (*this).impl_, p1.impl_);
+    pub unsafe fn assign(this: *mut Self, other: Self) -> *mut Self {
+        shared_ptr::<CardinalityInterface, *const CardinalityInterface>::assign(&raw mut (*this).impl_, other.impl_);
         this
     }
 
@@ -123,7 +138,7 @@ impl Cardinality {
     pub unsafe fn new(impl_: *const CardinalityInterface) -> Self {
         Self {
             impl_: shared_ptr::<CardinalityInterface, *const CardinalityInterface>::with_p::<
-                ConstUniquePtr<CardinalityInterface>,
+                UniquePtrDefaultDelete<CardinalityInterface>,
                 CardinalityInterface,
                 shared_ptr_shared_ptr_default_delete<CardinalityInterface, CardinalityInterface>,
             >(impl_),
@@ -134,52 +149,51 @@ impl Cardinality {
     /// calls allowed.
     #[inline]
     pub unsafe fn conservative_lower_bound(self) -> i32 {
-        let object = self.impl_.arrow();
-        ((**(object as *const *const CardinalityInterfaceVtable)).conservative_lower_bound)(object)
+        CardinalityInterface::dyn_conservative_lower_bound(self.impl_.arrow())
     }
 
     #[inline]
     pub unsafe fn conservative_upper_bound(self) -> i32 {
-        let object = self.impl_.arrow();
-        ((**(object as *const *const CardinalityInterfaceVtable)).conservative_upper_bound)(object)
+        CardinalityInterface::dyn_conservative_upper_bound(self.impl_.arrow())
     }
 
     /// Returns true if and only if call_count calls will satisfy this
     /// cardinality.
     #[inline]
     pub unsafe fn is_satisfied_by_call_count(self, call_count: i32) -> bool {
-        let object = self.impl_.arrow();
-        BetweenCardinalityImpl::is_satisfied_by_call_count(object as *const BetweenCardinalityImpl, call_count)
+        BetweenCardinalityImpl::is_satisfied_by_call_count(
+            self.impl_.arrow() as *const BetweenCardinalityImpl,
+            call_count,
+        )
     }
 
     /// Returns true if and only if call_count calls will saturate this
     /// cardinality.
     #[inline]
     pub unsafe fn is_saturated_by_call_count(self, call_count: i32) -> bool {
-        let object = self.impl_.arrow();
-        BetweenCardinalityImpl::is_saturated_by_call_count(object as *const BetweenCardinalityImpl, call_count)
+        BetweenCardinalityImpl::is_saturated_by_call_count(
+            self.impl_.arrow() as *const BetweenCardinalityImpl,
+            call_count,
+        )
     }
 
     /// Returns true if and only if call_count calls will over-saturate this
     /// cardinality, i.e. exceed the maximum number of allowed calls.
     #[inline]
     pub unsafe fn is_over_saturated_by_call_count(this: *const Self, call_count: i32) -> bool {
-        let object = (*this).impl_.arrow();
-        BetweenCardinalityImpl::is_saturated_by_call_count(object as *const BetweenCardinalityImpl, call_count)
-            && !{
-                let object_2 = (*this).impl_.arrow();
-                BetweenCardinalityImpl::is_satisfied_by_call_count(
-                    object_2 as *const BetweenCardinalityImpl,
-                    call_count,
-                )
-            }
+        BetweenCardinalityImpl::is_saturated_by_call_count(
+            (*this).impl_.arrow() as *const BetweenCardinalityImpl,
+            call_count,
+        ) && !BetweenCardinalityImpl::is_satisfied_by_call_count(
+            (*this).impl_.arrow() as *const BetweenCardinalityImpl,
+            call_count,
+        )
     }
 
     /// Describes self to an ostream
     #[inline]
-    pub unsafe fn describe_to(self, os: *mut basic_ostream) {
-        let object = self.impl_.arrow();
-        BetweenCardinalityImpl::describe_to(object as *const BetweenCardinalityImpl, os);
+    pub unsafe fn describe_to(self, os: *mut ostream) {
+        BetweenCardinalityImpl::describe_to(self.impl_.arrow() as *const BetweenCardinalityImpl, os);
     }
 }
 

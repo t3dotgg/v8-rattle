@@ -5,20 +5,23 @@
 // From src/base/contextual.h
 
 use crate::lib::memory::allocator;
-use crate::lib::string::basic_string;
-use crate::lib::vector::{VectorSourceId, VectorStringAllocator, VectorTorqueMessage};
+use crate::lib::optional::OptionalVisitResult;
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 use crate::src::base::contextual::{
-    ContextualVariable, ContextualVariableCurrentReturnValue, ContextualVariableLabelBindingsManager,
-    ContextualVariableScope, ContextualVariableScopeCurrentReturnValue, ContextualVariableScopeLabelBindingsManager,
-    ContextualVariableScopeValueBindingsManager, ContextualVariableValueBindingsManager,
+    ContextualVariable, ContextualVariableDiagnosticsFiles, ContextualVariableScope,
+    ContextualVariableScopeDiagnosticsFiles, ContextualVariableScopeTorqueFileList,
+    ContextualVariableScopeTorqueMessages, ContextualVariableTorqueFileList, ContextualVariableTorqueMessages,
 };
 use crate::src::torque::ast::{Ast, CurrentAst};
 use crate::src::torque::declarable::{Callable, CurrentScope, Scope};
 use crate::src::torque::global_context::{GlobalContext, PerFileStreams, TargetArchitecture};
-use crate::src::torque::implementation_visitor::{CurrentCallable, CurrentFileStreams};
+use crate::src::torque::implementation_visitor::{
+    BindingsManager, CurrentCallable, CurrentFileStreams, CurrentReturnValue, LabelBindingsManager, LocalLabel,
+    LocalValue, ValueBindingsManager,
+};
 use crate::src::torque::kythe_data::KytheData;
-use crate::src::torque::ls::globals::{Logger, TorqueFileList};
-use crate::src::torque::ls::message_handler::DiagnosticsFiles;
+use crate::src::torque::ls::globals::Logger;
 use crate::src::torque::rust_generator::RustBorder;
 use crate::src::torque::server_data::LanguageServerData;
 use crate::src::torque::source_positions::{
@@ -27,7 +30,16 @@ use crate::src::torque::source_positions::{
 use crate::src::torque::torque_compiler::{CurrentCompilerOptions, TorqueCompilerOptions};
 use crate::src::torque::torque_parser::BuildFlags;
 use crate::src::torque::type_oracle::TypeOracle;
-use crate::src::torque::utils::TorqueMessages;
+
+impl ContextualVariableScope<CurrentCompilerOptions, TorqueCompilerOptions> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, args: *mut TorqueCompilerOptions) {
+        TorqueCompilerOptions::construct_copy(&raw mut (*this).value, args);
+
+        (*this).previous = *ContextualVariable::<CurrentCompilerOptions, TorqueCompilerOptions>::top();
+        *ContextualVariable::<CurrentCompilerOptions, TorqueCompilerOptions>::top() = this;
+    }
+}
 
 impl ContextualVariableScope<CurrentSourcePosition, SourcePosition> {
     #[inline]
@@ -40,7 +52,7 @@ impl ContextualVariableScope<CurrentSourcePosition, SourcePosition> {
 
 impl ContextualVariableScope<GlobalContext, GlobalContext> {
     #[inline]
-    pub unsafe fn construct_from_ast(this: *mut Self, args: *mut Ast) {
+    pub unsafe fn construct(this: *mut Self, args: *mut Ast) {
         {
             rt::temp!(t, Ast);
             GlobalContext::construct(&raw mut (*this).value, {
@@ -56,28 +68,25 @@ impl ContextualVariableScope<GlobalContext, GlobalContext> {
 
 impl ContextualVariableScope<SourceFileMap, SourceFileMap> {
     #[inline]
-    pub unsafe fn construct_from_i8(this: *mut Self, args: *const [i8; 1]) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            SourceFileMap::construct(&raw mut (*this).value, {
-                <basic_string<i8>>::construct_with_s(t.p(), args as *const i8, rt::zeroed!(allocator<i8>));
-                t.live()
-            });
-        }
+    pub unsafe fn construct(this: *mut Self, args: *const [i8; 1]) {
+        (*this).value =
+            { SourceFileMap::new(&mut rt::scoped(string::with_s(args as *const i8, rt::zeroed!(allocator<i8>))).0) };
 
         (*this).previous = *ContextualVariable::<SourceFileMap, SourceFileMap>::top();
         *ContextualVariable::<SourceFileMap, SourceFileMap>::top() = this;
     }
 
     #[inline]
-    pub unsafe fn construct_from_string(this: *mut Self, args: *mut basic_string<i8>) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            SourceFileMap::construct(&raw mut (*this).value, {
-                <basic_string<i8>>::construct_copy(t.p(), args);
-                t.live()
-            });
-        }
+    pub unsafe fn construct_from_string(this: *mut Self, args: *mut string) {
+        (*this).value = { SourceFileMap::new(&mut rt::scoped(string::new_copy(args)).0) };
+
+        (*this).previous = *ContextualVariable::<SourceFileMap, SourceFileMap>::top();
+        *ContextualVariable::<SourceFileMap, SourceFileMap>::top() = this;
+    }
+
+    #[inline]
+    pub unsafe fn construct_from_source_file_map(this: *mut Self, args: *mut SourceFileMap) {
+        (*this).value = SourceFileMap::new_copy(args);
 
         (*this).previous = *ContextualVariable::<SourceFileMap, SourceFileMap>::top();
         *ContextualVariable::<SourceFileMap, SourceFileMap>::top() = this;
@@ -86,19 +95,19 @@ impl ContextualVariableScope<SourceFileMap, SourceFileMap> {
 
 impl ContextualVariableScope<TargetArchitecture, TargetArchitecture> {
     #[inline]
-    pub unsafe fn construct_from_bool(this: *mut Self, args: bool) {
+    pub unsafe fn construct(this: *mut Self, args: bool) {
         TargetArchitecture::construct(&raw mut (*this).value, args);
         (*this).previous = *ContextualVariable::<TargetArchitecture, TargetArchitecture>::top();
         *ContextualVariable::<TargetArchitecture, TargetArchitecture>::top() = this;
     }
 }
 
-impl ContextualVariableScope<DiagnosticsFiles, VectorSourceId> {
+impl ContextualVariableScopeDiagnosticsFiles {
     #[inline]
     pub unsafe fn destroy_diagnostics_files(this: *mut Self) {
         // Ensure stack discipline.
-        *ContextualVariable::<DiagnosticsFiles, VectorSourceId>::top() = (*this).previous;
-        VectorSourceId::destroy_3(&raw mut (*this).value);
+        *ContextualVariableDiagnosticsFiles::top() = (*this).previous;
+        vector::<SourceId, allocator<SourceId>>::destroy_3(&raw mut (*this).value);
     }
 }
 
@@ -149,10 +158,10 @@ impl rt::Destroy for ContextualVariableScope<CurrentSourcePosition, SourcePositi
     }
 }
 
-impl rt::Destroy for ContextualVariableScope<DiagnosticsFiles, VectorSourceId> {
+impl rt::Destroy for ContextualVariableScopeDiagnosticsFiles {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextualVariableScope<DiagnosticsFiles, VectorSourceId>) {
-        ContextualVariableScope::<DiagnosticsFiles, VectorSourceId>::destroy_diagnostics_files(this)
+    unsafe fn destroy(this: *mut ContextualVariableScopeDiagnosticsFiles) {
+        ContextualVariableScopeDiagnosticsFiles::destroy_diagnostics_files(this)
     }
 }
 
@@ -177,24 +186,24 @@ impl rt::Destroy for ContextualVariableScope<CurrentFileStreams, *mut PerFileStr
     }
 }
 
-impl rt::Destroy for ContextualVariableScopeCurrentReturnValue {
+impl rt::Destroy for ContextualVariableScope<CurrentReturnValue, OptionalVisitResult> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextualVariableScopeCurrentReturnValue) {
-        ContextualVariableScopeCurrentReturnValue::destroy(this)
+    unsafe fn destroy(this: *mut ContextualVariableScope<CurrentReturnValue, OptionalVisitResult>) {
+        ContextualVariableScope::<CurrentReturnValue, OptionalVisitResult>::destroy(this)
     }
 }
 
-impl rt::Destroy for ContextualVariableScopeLabelBindingsManager {
+impl rt::Destroy for ContextualVariableScope<LabelBindingsManager, BindingsManager<LocalLabel>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextualVariableScopeLabelBindingsManager) {
-        ContextualVariableScopeLabelBindingsManager::destroy(this)
+    unsafe fn destroy(this: *mut ContextualVariableScope<LabelBindingsManager, BindingsManager<LocalLabel>>) {
+        ContextualVariableScope::<LabelBindingsManager, BindingsManager<LocalLabel>>::destroy(this)
     }
 }
 
-impl rt::Destroy for ContextualVariableScopeValueBindingsManager {
+impl rt::Destroy for ContextualVariableScope<ValueBindingsManager, BindingsManager<LocalValue>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextualVariableScopeValueBindingsManager) {
-        ContextualVariableScopeValueBindingsManager::destroy(this)
+    unsafe fn destroy(this: *mut ContextualVariableScope<ValueBindingsManager, BindingsManager<LocalValue>>) {
+        ContextualVariableScope::<ValueBindingsManager, BindingsManager<LocalValue>>::destroy(this)
     }
 }
 
@@ -240,17 +249,17 @@ impl rt::Destroy for ContextualVariableScope<TargetArchitecture, TargetArchitect
     }
 }
 
-impl rt::Destroy for ContextualVariableScope<TorqueFileList, VectorStringAllocator> {
+impl rt::Destroy for ContextualVariableScopeTorqueFileList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextualVariableScope<TorqueFileList, VectorStringAllocator>) {
-        ContextualVariableScope::<TorqueFileList, VectorStringAllocator>::destroy_3(this)
+    unsafe fn destroy(this: *mut ContextualVariableScopeTorqueFileList) {
+        ContextualVariableScopeTorqueFileList::destroy_3(this)
     }
 }
 
-impl rt::Destroy for ContextualVariableScope<TorqueMessages, VectorTorqueMessage> {
+impl rt::Destroy for ContextualVariableScopeTorqueMessages {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextualVariableScope<TorqueMessages, VectorTorqueMessage>) {
-        ContextualVariableScope::<TorqueMessages, VectorTorqueMessage>::destroy_3(this)
+    unsafe fn destroy(this: *mut ContextualVariableScopeTorqueMessages) {
+        ContextualVariableScopeTorqueMessages::destroy_3(this)
     }
 }
 
@@ -273,7 +282,7 @@ rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_CURRENT_SOURCE_FILE: *mut
 
 rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_CURRENT_SOURCE_POSITION: *mut ContextualVariableScope<CurrentSourcePosition, SourcePosition>; }
 
-rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_DIAGNOSTICS_FILES: *mut ContextualVariableScope<DiagnosticsFiles, VectorSourceId>; }
+rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_DIAGNOSTICS_FILES: *mut ContextualVariableScopeDiagnosticsFiles; }
 
 rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_GLOBAL_CONTEXT: *mut ContextualVariableScope<GlobalContext, GlobalContext>; }
 
@@ -281,11 +290,11 @@ rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_CURRENT_CALLABLE: *mut Co
 
 rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_CURRENT_FILE_STREAMS: *mut ContextualVariableScope<CurrentFileStreams, *mut PerFileStreams>; }
 
-rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_CURRENT_RETURN_VALUE: *mut ContextualVariableScopeCurrentReturnValue; }
+rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_CURRENT_RETURN_VALUE: *mut ContextualVariableScope<CurrentReturnValue, OptionalVisitResult>; }
 
-rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_LABEL_BINDINGS_MANAGER: *mut ContextualVariableScopeLabelBindingsManager; }
+rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_LABEL_BINDINGS_MANAGER: *mut ContextualVariableScope<LabelBindingsManager, BindingsManager<LocalLabel>>; }
 
-rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_VALUE_BINDINGS_MANAGER: *mut ContextualVariableScopeValueBindingsManager; }
+rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_VALUE_BINDINGS_MANAGER: *mut ContextualVariableScope<ValueBindingsManager, BindingsManager<LocalValue>>; }
 
 rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_KYTHE_DATA: *mut ContextualVariableScope<KytheData, KytheData>; }
 
@@ -299,9 +308,9 @@ rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_SOURCE_FILE_MAP: *mut Con
 
 rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_TARGET_ARCHITECTURE: *mut ContextualVariableScope<TargetArchitecture, TargetArchitecture>; }
 
-rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_TORQUE_FILE_LIST: *mut ContextualVariableScope<TorqueFileList, VectorStringAllocator>; }
+rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_TORQUE_FILE_LIST: *mut ContextualVariableScopeTorqueFileList; }
 
-rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_TORQUE_MESSAGES: *mut ContextualVariableScope<TorqueMessages, VectorTorqueMessage>; }
+rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_TORQUE_MESSAGES: *mut ContextualVariableScopeTorqueMessages; }
 
 rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_TYPE_ORACLE: *mut ContextualVariableScope<TypeOracle, TypeOracle>; }
 
@@ -347,9 +356,9 @@ impl ContextualVariable<CurrentSourcePosition, SourcePosition> {
     }
 }
 
-impl ContextualVariable<DiagnosticsFiles, VectorSourceId> {
+impl ContextualVariableDiagnosticsFiles {
     #[inline]
-    pub unsafe fn top() -> *mut *mut ContextualVariableScope<DiagnosticsFiles, VectorSourceId> {
+    pub unsafe fn top() -> *mut *mut ContextualVariableScopeDiagnosticsFiles {
         CONTEXTUAL_VARIABLE_TOP_DIAGNOSTICS_FILES.p()
     }
 }
@@ -375,23 +384,23 @@ impl ContextualVariable<CurrentFileStreams, *mut PerFileStreams> {
     }
 }
 
-impl ContextualVariableCurrentReturnValue {
+impl ContextualVariable<CurrentReturnValue, OptionalVisitResult> {
     #[inline]
-    pub unsafe fn top() -> *mut *mut ContextualVariableScopeCurrentReturnValue {
+    pub unsafe fn top() -> *mut *mut ContextualVariableScope<CurrentReturnValue, OptionalVisitResult> {
         CONTEXTUAL_VARIABLE_TOP_CURRENT_RETURN_VALUE.p()
     }
 }
 
-impl ContextualVariableLabelBindingsManager {
+impl ContextualVariable<LabelBindingsManager, BindingsManager<LocalLabel>> {
     #[inline]
-    pub unsafe fn top() -> *mut *mut ContextualVariableScopeLabelBindingsManager {
+    pub unsafe fn top() -> *mut *mut ContextualVariableScope<LabelBindingsManager, BindingsManager<LocalLabel>> {
         CONTEXTUAL_VARIABLE_TOP_LABEL_BINDINGS_MANAGER.p()
     }
 }
 
-impl ContextualVariableValueBindingsManager {
+impl ContextualVariable<ValueBindingsManager, BindingsManager<LocalValue>> {
     #[inline]
-    pub unsafe fn top() -> *mut *mut ContextualVariableScopeValueBindingsManager {
+    pub unsafe fn top() -> *mut *mut ContextualVariableScope<ValueBindingsManager, BindingsManager<LocalValue>> {
         CONTEXTUAL_VARIABLE_TOP_VALUE_BINDINGS_MANAGER.p()
     }
 }
@@ -436,16 +445,16 @@ impl ContextualVariable<TargetArchitecture, TargetArchitecture> {
     }
 }
 
-impl ContextualVariable<TorqueFileList, VectorStringAllocator> {
+impl ContextualVariableTorqueFileList {
     #[inline]
-    pub unsafe fn top() -> *mut *mut ContextualVariableScope<TorqueFileList, VectorStringAllocator> {
+    pub unsafe fn top() -> *mut *mut ContextualVariableScopeTorqueFileList {
         CONTEXTUAL_VARIABLE_TOP_TORQUE_FILE_LIST.p()
     }
 }
 
-impl ContextualVariable<TorqueMessages, VectorTorqueMessage> {
+impl ContextualVariableTorqueMessages {
     #[inline]
-    pub unsafe fn top() -> *mut *mut ContextualVariableScope<TorqueMessages, VectorTorqueMessage> {
+    pub unsafe fn top() -> *mut *mut ContextualVariableScopeTorqueMessages {
         CONTEXTUAL_VARIABLE_TOP_TORQUE_MESSAGES.p()
     }
 }

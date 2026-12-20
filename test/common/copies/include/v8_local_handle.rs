@@ -8,7 +8,6 @@ use crate::include::v8_local_handle::{Local, LocalBase};
 use crate::include::v8_primitive::{Int32, Integer};
 
 impl Local<Integer> {
-    /// *
     /// Constructor for handling automatic up casting.
     /// Ex. Local<Object> can be passed when Local<Value> is expected but not
     /// the other way round.
@@ -19,7 +18,6 @@ impl Local<Integer> {
 }
 
 impl Local<Int32> {
-    /// *
     /// Cast a handle to a subclass, e.g. Local<Value> to Local<Object>.
     /// This is only valid if the handle actually refers to a value of the
     /// target type or if the handle is empty.

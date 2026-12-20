@@ -1,4 +1,4 @@
-#[cfg(feature = "unittests")]
+#[cfg(feature = "v8")]
 pub mod domain_core;
 #[cfg(feature = "unittests")]
 pub mod fuzzing_bit_gen;

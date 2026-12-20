@@ -4,13 +4,16 @@
 //
 // From third_party/inspector_protocol/crdtp/find_by_first.h
 
-use crate::experimental::redline::core_::tunable::Call;
-use crate::lib::algorithm::lower_bound_with_comp;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::iterator::eq_wrap_iter_wrap_iter;
+use crate::lib::memory::allocator;
 use crate::lib::span::span;
-use crate::lib::utility::pair;
-use crate::lib::vector::vector;
+use crate::lib::utility::{PairU8SpanDomainDispatcher, PairU8SpanU8, pair};
+use crate::lib::vector::{VectorU8Pair, vector};
+use crate::src::copies::lib::algorithm::{
+    lower_bound_u8, lower_bound_u8_2, lower_bound_u8_3, lower_bound_u8_4, lower_bound_u8_5, lower_bound_u8_6,
+    lower_bound_u8_7, lower_bound_u8_8,
+};
+use crate::third_party::inspector_protocol::crdtp::dispatch::DomainDispatcher;
 use crate::third_party::inspector_protocol::crdtp::span::{span_equals, span_less_than};
 
 // =============================================================================
@@ -24,24 +27,20 @@ use crate::third_party::inspector_protocol::crdtp::span::{span_equals, span_less
 
 /// In this variant, the template parameter |T| is a value type and a
 /// |default_value| is provided.
-pub unsafe fn find_by_first_with_default_value<T: Copy>(
-    sorted_by_first: *const vector<pair<span<u8, *const u8>, T>, allocator<pair<span<u8, *const u8>, T>>>,
+pub unsafe fn find_by_first_with_default_value_u8(
+    sorted_by_first: *const vector<PairU8SpanU8, allocator<PairU8SpanU8>>,
     key: span<u8, *const u8>,
-    default_value: T,
-) -> T {
-    let it = lower_bound_with_comp::<
-        __wrap_iter<*const pair<span<u8, *const u8>, T>>,
-        span<u8, *const u8>,
-        FindByFirstClosure<T>,
-    >(
-        vector::<pair<span<u8, *const u8>, T>, allocator<pair<span<u8, *const u8>, T>>>::begin_const(sorted_by_first),
-        vector::<pair<span<u8, *const u8>, T>, allocator<pair<span<u8, *const u8>, T>>>::end_const(sorted_by_first),
+    default_value: span<u8, *const u8>,
+) -> span<u8, *const u8> {
+    let it = lower_bound_u8(
+        vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::begin(sorted_by_first),
+        vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::end(sorted_by_first),
         &raw const key,
-        FindByFirstClosure::<T> { _empty: 0, _of: std::marker::PhantomData },
+        |left: *const PairU8SpanU8, right: span<u8, *const u8>| span_less_than((*left).first, right),
     );
-    if !eq_wrap_iter_wrap_iter::<pair<span<u8, *const u8>, T>>(
+    if !eq_wrap_iter_wrap_iter::<PairU8SpanU8>(
         it,
-        vector::<pair<span<u8, *const u8>, T>, allocator<pair<span<u8, *const u8>, T>>>::end_const(sorted_by_first),
+        vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::end(sorted_by_first),
     ) && span_equals((*it.arrow()).first, key)
     {
         (*it.arrow()).second
@@ -50,99 +49,157 @@ pub unsafe fn find_by_first_with_default_value<T: Copy>(
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FindByFirstClosure<T> {
-    pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-impl<T: Copy> FindByFirstClosure<T> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        left: *const pair<span<u8, *const u8>, T>,
-        right: span<u8, *const u8>,
-    ) -> bool {
-        span_less_than((*left).first, right)
+pub unsafe fn find_by_first_with_default_value_member(
+    sorted_by_first: *const VectorU8Pair,
+    key: span<u8, *const u8>,
+    default_value: rt::MemberFn,
+) -> rt::MemberFn {
+    let it = lower_bound_u8_3(
+        VectorU8Pair::begin(sorted_by_first),
+        VectorU8Pair::end(sorted_by_first),
+        &raw const key,
+        |left: *const pair<span<u8, *const u8>, rt::MemberFn>, right: span<u8, *const u8>| {
+            span_less_than((*left).first, right)
+        },
+    );
+    if !eq_wrap_iter_wrap_iter::<pair<span<u8, *const u8>, rt::MemberFn>>(it, VectorU8Pair::end(sorted_by_first))
+        && span_equals((*it.arrow()).first, key)
+    {
+        (*it.arrow()).second
+    } else {
+        default_value
     }
 }
 
-pub type FindByFirstClosureU8 = FindByFirstClosure<span<u8, *const u8>>;
+pub unsafe fn find_by_first_with_default_value_member_2(
+    sorted_by_first: *const VectorU8Pair,
+    key: span<u8, *const u8>,
+    default_value: rt::MemberFn,
+) -> rt::MemberFn {
+    let it = lower_bound_u8_4(
+        VectorU8Pair::begin(sorted_by_first),
+        VectorU8Pair::end(sorted_by_first),
+        &raw const key,
+        |left: *const pair<span<u8, *const u8>, rt::MemberFn>, right: span<u8, *const u8>| {
+            span_less_than((*left).first, right)
+        },
+    );
+    if !eq_wrap_iter_wrap_iter::<pair<span<u8, *const u8>, rt::MemberFn>>(it, VectorU8Pair::end(sorted_by_first))
+        && span_equals((*it.arrow()).first, key)
+    {
+        (*it.arrow()).second
+    } else {
+        default_value
+    }
+}
 
-impl<T: Copy> Call<*const pair<span<u8, *const u8>, T>, span<u8, *const u8>, bool> for FindByFirstClosure<T> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, left: *const pair<span<u8, *const u8>, T>, right: span<u8, *const u8>) -> bool {
-        FindByFirstClosure::<T>::call(this, left, right)
+pub unsafe fn find_by_first_with_default_value_member_3(
+    sorted_by_first: *const VectorU8Pair,
+    key: span<u8, *const u8>,
+    default_value: rt::MemberFn,
+) -> rt::MemberFn {
+    let it = lower_bound_u8_5(
+        VectorU8Pair::begin(sorted_by_first),
+        VectorU8Pair::end(sorted_by_first),
+        &raw const key,
+        |left: *const pair<span<u8, *const u8>, rt::MemberFn>, right: span<u8, *const u8>| {
+            span_less_than((*left).first, right)
+        },
+    );
+    if !eq_wrap_iter_wrap_iter::<pair<span<u8, *const u8>, rt::MemberFn>>(it, VectorU8Pair::end(sorted_by_first))
+        && span_equals((*it.arrow()).first, key)
+    {
+        (*it.arrow()).second
+    } else {
+        default_value
+    }
+}
+
+pub unsafe fn find_by_first_with_default_value_member_4(
+    sorted_by_first: *const VectorU8Pair,
+    key: span<u8, *const u8>,
+    default_value: rt::MemberFn,
+) -> rt::MemberFn {
+    let it = lower_bound_u8_6(
+        VectorU8Pair::begin(sorted_by_first),
+        VectorU8Pair::end(sorted_by_first),
+        &raw const key,
+        |left: *const pair<span<u8, *const u8>, rt::MemberFn>, right: span<u8, *const u8>| {
+            span_less_than((*left).first, right)
+        },
+    );
+    if !eq_wrap_iter_wrap_iter::<pair<span<u8, *const u8>, rt::MemberFn>>(it, VectorU8Pair::end(sorted_by_first))
+        && span_equals((*it.arrow()).first, key)
+    {
+        (*it.arrow()).second
+    } else {
+        default_value
+    }
+}
+
+pub unsafe fn find_by_first_with_default_value_member_5(
+    sorted_by_first: *const VectorU8Pair,
+    key: span<u8, *const u8>,
+    default_value: rt::MemberFn,
+) -> rt::MemberFn {
+    let it = lower_bound_u8_7(
+        VectorU8Pair::begin(sorted_by_first),
+        VectorU8Pair::end(sorted_by_first),
+        &raw const key,
+        |left: *const pair<span<u8, *const u8>, rt::MemberFn>, right: span<u8, *const u8>| {
+            span_less_than((*left).first, right)
+        },
+    );
+    if !eq_wrap_iter_wrap_iter::<pair<span<u8, *const u8>, rt::MemberFn>>(it, VectorU8Pair::end(sorted_by_first))
+        && span_equals((*it.arrow()).first, key)
+    {
+        (*it.arrow()).second
+    } else {
+        default_value
+    }
+}
+
+pub unsafe fn find_by_first_with_default_value_member_6(
+    sorted_by_first: *const VectorU8Pair,
+    key: span<u8, *const u8>,
+    default_value: rt::MemberFn,
+) -> rt::MemberFn {
+    let it = lower_bound_u8_8(
+        VectorU8Pair::begin(sorted_by_first),
+        VectorU8Pair::end(sorted_by_first),
+        &raw const key,
+        |left: *const pair<span<u8, *const u8>, rt::MemberFn>, right: span<u8, *const u8>| {
+            span_less_than((*left).first, right)
+        },
+    );
+    if !eq_wrap_iter_wrap_iter::<pair<span<u8, *const u8>, rt::MemberFn>>(it, VectorU8Pair::end(sorted_by_first))
+        && span_equals((*it.arrow()).first, key)
+    {
+        (*it.arrow()).second
+    } else {
+        default_value
     }
 }
 
 /// In this variant, the template parameter |T| is a class or struct that's
 /// instantiated in std::unique_ptr, and we return either a T* or a nullptr.
-pub unsafe fn find_by_first<T: Copy>(
-    sorted_by_first: *const vector<
-        pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>,
-        allocator<pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>>,
-    >,
+pub unsafe fn find_by_first(
+    sorted_by_first: *const vector<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>>,
     key: span<u8, *const u8>,
-) -> *mut T {
-    let it = lower_bound_with_comp::<
-        __wrap_iter<*const pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>>,
-        span<u8, *const u8>,
-        FindByFirstClosure_2<T>,
-    >(
-        vector::<
-            pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>,
-            allocator<pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>>,
-        >::begin_const(sorted_by_first),
-        vector::<
-            pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>,
-            allocator<pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>>,
-        >::end_const(sorted_by_first),
+) -> *mut DomainDispatcher {
+    let it = lower_bound_u8_2(
+        vector::<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>>::begin(sorted_by_first),
+        vector::<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>>::end(sorted_by_first),
         &raw const key,
-        FindByFirstClosure_2::<T> { _empty: 0, _of: std::marker::PhantomData },
+        |left: *const PairU8SpanDomainDispatcher, right: span<u8, *const u8>| span_less_than((*left).first, right),
     );
-    if !eq_wrap_iter_wrap_iter::<pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>>(
+    if !eq_wrap_iter_wrap_iter::<PairU8SpanDomainDispatcher>(
         it,
-        vector::<
-            pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>,
-            allocator<pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>>,
-        >::end_const(sorted_by_first),
+        vector::<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>>::end(sorted_by_first),
     ) && span_equals((*it.arrow()).first, key)
     {
         (*it.arrow()).second.get()
     } else {
-        std::ptr::null_mut::<T>()
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FindByFirstClosure_2<T> {
-    pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-impl<T: Copy> FindByFirstClosure_2<T> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        left: *const pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>,
-        right: span<u8, *const u8>,
-    ) -> bool {
-        span_less_than((*left).first, right)
-    }
-}
-
-impl<T: Copy> Call<*const pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>, span<u8, *const u8>, bool>
-    for FindByFirstClosure_2<T>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        left: *const pair<span<u8, *const u8>, unique_ptr<T, default_delete<T>>>,
-        right: span<u8, *const u8>,
-    ) -> bool {
-        FindByFirstClosure_2::<T>::call(this, left, right)
+        std::ptr::null_mut::<DomainDispatcher>()
     }
 }

@@ -21,12 +21,10 @@ use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
 /// can't be #ifndef U_HIDE_INTERNAL_API; needed for char[] field size
-/// *
 /// Size of a numbering system name.
 /// @internal
 pub const INTERNAL_NUM_SYS_NAME_CAPACITY: usize = 8;
 
-// *
 // Defines numbering systems. A numbering system describes the scheme by which
 // numbers are to be presented to the end user.  In its simplest form, a numbering
 // system describes the set of digit characters that are to be used to display

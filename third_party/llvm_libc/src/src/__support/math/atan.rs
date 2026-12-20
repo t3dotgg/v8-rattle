@@ -9,7 +9,7 @@
 // From third_party/llvm-libc/src/src/__support/math/atan.h
 
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
+    FPBits, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{div, exact_add_fast2_sum, exact_mult};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
@@ -52,7 +52,7 @@ use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 pub unsafe fn atan(x: f64) -> f64 {
     let pi_over_2 = NumberPair { lo: 6.123233995736766e-17, hi: 1.5707963267948966 };
     let mpi_over_2 = NumberPair { lo: -6.123233995736766e-17, hi: -1.5707963267948966 };
-    let mut xbits = FPBitsF64::new(x);
+    let mut xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let x_sign = xbits.base.is_neg();
     xbits = xbits.base.abs();
     let x_abs = xbits.base.uintval();
@@ -67,7 +67,7 @@ pub unsafe fn atan(x: f64) -> f64 {
             // |x| < 2^-26
             return multiply_add(-5.551115123125783e-17, x, x);
         }
-        let x_d = FPBitsF64::get_val(&raw const xbits);
+        let x_d = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&raw const xbits);
         // k = 2^-6 * round(2^6 * |x|)
         let mut k = nearest_integer(64.0 * x_d);
         let idx: u32 = rt::f64_to_u32(k);
@@ -96,7 +96,9 @@ pub unsafe fn atan(x: f64) -> f64 {
         // x is nan
         if xbits.base.base.is_nan() {
             if xbits.base.base.is_signaling_nan() {
-                return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
+                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                    &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+                );
             }
             return x;
         }
@@ -110,7 +112,7 @@ pub unsafe fn atan(x: f64) -> f64 {
             );
         }
     }
-    let x_d = FPBitsF64::get_val(&raw const xbits);
+    let x_d = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&raw const xbits);
     let y: f64 = 1.0 / x_d;
     // k = 2^-6 * round(2^6 / |x|)
     let mut k = nearest_integer(64.0 * y);
@@ -120,8 +122,8 @@ pub unsafe fn atan(x: f64) -> f64 {
     let mut den = exact_add_fast2_sum(x_d, k);
     // numerator = 1 - k * |x|
     let mut num = NumberPair::new();
-    num.hi = multiply_add(-x_d, k, 1.0);
     let prod = exact_mult(x_d, k);
+    num.hi = 1.0 - prod.hi;
     // Using Dekker's 2SUM algorithm to compute the lower part.
     num.lo = 1.0 - num.hi - prod.hi - prod.lo;
     // x_r = (1/|x| - k) / (1 - k/|x|)

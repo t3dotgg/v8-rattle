@@ -4,10 +4,10 @@
 //
 // From src/execution/v8threads.cc, src/execution/v8threads.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_isolate;
 use crate::include::v8_locker::{Locker, Unlocker};
-use crate::lib::atomic::{AtomicBaseThreadId, MEMORY_ORDER_RELAXED, atomic};
+use crate::include::v8_maybe::Destroy;
+use crate::lib::atomic::{AtomicThreadId, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 use crate::src::base::atomicops::relaxed_store_isize;
 use crate::src::base::platform::mutex::Mutex;
 use crate::src::base::thread_id::ThreadId;
@@ -57,7 +57,13 @@ pub struct ThreadVisitor {
 
 impl ThreadVisitor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const THREAD_VISITOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(THREAD_VISITOR_VTABLE) } }
+
+    /// ThreadLocalTop may be only available during this call.
+    #[inline(always)]
+    pub unsafe fn visit_thread(this: *mut Self, isolate: *mut Isolate, top: *mut ThreadLocalTop) {
+        ((**(this as *const *const ThreadVisitorVtable)).visit_thread)(this, isolate, top)
+    }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -88,7 +94,7 @@ pub static THREAD_VISITOR_VTABLE: rt::Const<(rt::VTable<ThreadVisitorVtable>,)> 
 #[derive(Clone, Copy)]
 pub struct ThreadManager {
     pub mutex: Mutex,
-    pub mutex_owner: atomic<ThreadId, AtomicBaseThreadId>,
+    pub mutex_owner: AtomicThreadId,
     pub lazily_archived_thread: ThreadId,
     pub lazily_archived_thread_state: *mut ThreadState,
     /// In the following two lists there is always at least one object on the list.
@@ -104,12 +110,20 @@ pub struct ThreadManager {
 impl ThreadManager {
     #[inline]
     pub unsafe fn is_locked_by_current_thread(this: *const Self) -> bool {
-        AtomicBaseThreadId::load(&raw const (*this).mutex_owner.base, MEMORY_ORDER_RELAXED).eq(ThreadId::current())
+        __atomic_base::<ThreadId, __cxx_atomic_base_impl<ThreadId>>::load(
+            &raw const (*this).mutex_owner.base,
+            MEMORY_ORDER_RELAXED,
+        )
+        .eq(ThreadId::current())
     }
 
     #[inline]
     pub unsafe fn is_locked_by_thread(this: *const Self, id: ThreadId) -> bool {
-        AtomicBaseThreadId::load(&raw const (*this).mutex_owner.base, MEMORY_ORDER_RELAXED).eq(id)
+        __atomic_base::<ThreadId, __cxx_atomic_base_impl<ThreadId>>::load(
+            &raw const (*this).mutex_owner.base,
+            MEMORY_ORDER_RELAXED,
+        )
+        .eq(id)
     }
 }
 
@@ -139,7 +153,6 @@ impl Locker {
         }
     }
 
-    /// *
     /// Returns whether or not the locker for a given isolate, is locked by the
     /// current thread.
     pub unsafe fn is_locked(isolate: *mut v8_isolate::Isolate) -> bool {
@@ -159,10 +172,7 @@ impl Locker {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for Locker {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Locker::destroy(this) }
-}
+rt::forward!(Locker as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl Unlocker {
     pub unsafe fn initialize(this: *mut Self, isolate: *mut v8_isolate::Isolate) {
@@ -234,11 +244,19 @@ impl ThreadManager {
 
     pub unsafe fn lock(this: *mut Self) {
         Mutex::lock(&raw mut (*this).mutex);
-        AtomicBaseThreadId::store(&raw mut (*this).mutex_owner.base, ThreadId::current(), MEMORY_ORDER_RELAXED);
+        __atomic_base::<ThreadId, __cxx_atomic_base_impl<ThreadId>>::store(
+            &raw mut (*this).mutex_owner.base,
+            ThreadId::current(),
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     pub unsafe fn unlock(this: *mut Self) {
-        AtomicBaseThreadId::store(&raw mut (*this).mutex_owner.base, ThreadId::invalid(), MEMORY_ORDER_RELAXED);
+        __atomic_base::<ThreadId, __cxx_atomic_base_impl<ThreadId>>::store(
+            &raw mut (*this).mutex_owner.base,
+            ThreadId::invalid(),
+            MEMORY_ORDER_RELAXED,
+        );
         Mutex::unlock(&raw mut (*this).mutex);
     }
 }
@@ -321,7 +339,7 @@ impl ThreadManager {
     /// defined as 0.)
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         Mutex::construct(&raw mut (*this).mutex);
-        (*this).mutex_owner = atomic::<ThreadId, AtomicBaseThreadId>::from_d(ThreadId::invalid());
+        (*this).mutex_owner = AtomicThreadId::from_d(ThreadId::invalid());
         (*this).lazily_archived_thread = ThreadId::invalid();
         (*this).lazily_archived_thread_state = std::ptr::null_mut::<ThreadState>();
         (*this).free_anchor = std::ptr::null_mut::<ThreadState>();
@@ -427,3 +445,9 @@ impl ThreadManager {
 
     pub unsafe fn current_id(this: *mut Self) -> ThreadId { ThreadId::current() }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/execution/v8threads.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

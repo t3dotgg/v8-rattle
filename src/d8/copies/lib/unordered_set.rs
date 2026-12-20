@@ -21,5 +21,5 @@ impl UnorderedSetWorker {
 
 impl rt::Destroy for UnorderedSetWorker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetWorker) { UnorderedSetWorker::destroy_3(this) }
+    unsafe fn destroy(this: *mut UnorderedSetWorker) { UnorderedSetWorker::destroy_2(this) }
 }

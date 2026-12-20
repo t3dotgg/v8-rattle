@@ -9,10 +9,10 @@
 //
 // From third_party/libc++/src/include/array
 
-use crate::lib::array::Array0;
+use crate::lib::array::array_0;
 use crate::src::codegen::machine_type::MachineType;
 
-impl Array0<MachineType, 2> {
+impl array_0<MachineType, 2> {
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut MachineType { std::ptr::null_mut::<MachineType>() }
+    pub unsafe fn data_mut(this: *mut Self) -> *mut MachineType { std::ptr::null_mut::<MachineType>() }
 }

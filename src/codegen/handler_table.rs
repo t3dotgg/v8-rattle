@@ -4,42 +4,24 @@
 //
 // From src/codegen/handler-table.cc, src/codegen/handler-table.h
 
-use crate::lib::algorithm::lower_bound;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::logging::fatal_no_security_impact;
-#[cfg(feature = "v8")]
 use crate::include::v8_source_location::SourceLocation;
-#[cfg(feature = "v8")]
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_824_VALUE, source_location};
-#[cfg(feature = "v8")]
+use crate::lib::algorithm::lower_bound;
+use crate::lib::iterator::AddAssign;
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_825_VALUE, source_location};
+use crate::lib::string_view::string_view;
 use crate::src::base::atomicops::{relaxed_load_i32, relaxed_store_i32};
-#[cfg(feature = "v8")]
-use crate::src::base::bit_field::{
-    BIT_FIELD_MASK_4, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitFieldBool3U32, BitFieldCatchPrediction, BitFieldI32_4_28,
-};
-#[cfg(feature = "v8")]
+use crate::src::base::bit_field::{BIT_FIELD_MASK_4, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitField};
+use crate::src::base::logging::fatal_no_security_impact;
 use crate::src::base::memory::memory;
-#[cfg(feature = "v8")]
-use crate::src::base::strong_alias::StrongAlias;
-#[cfg(feature = "v8")]
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::assembler::AssemblerBase;
-#[cfg(feature = "v8")]
 use crate::src::codegen::x64::assembler_x64::Assembler;
-#[cfg(feature = "v8")]
 use crate::src::objects::bytecode_array::BytecodeArray;
-#[cfg(feature = "v8")]
 use crate::src::objects::code::Code;
-#[cfg(feature = "v8")]
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-#[cfg(feature = "v8")]
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
-#[cfg(feature = "v8")]
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::instruction_stream::InstructionStream;
-#[cfg(feature = "v8")]
 use crate::src::objects::tagged::Tagged;
-#[cfg(feature = "v8")]
 use crate::src::wasm::wasm_code_manager::WasmCode;
 
 /// HandlerTable is a byte array containing entries for exception handlers in
@@ -99,8 +81,8 @@ pub enum EncodingMode {
 impl CatchPrediction {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn catch_prediction(number: u32) -> Self {
-        if !matches!(number, 0..=4) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::UNCAUGHT_ASYNC_AWAIT as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -128,10 +110,8 @@ impl HandlerTable {
 
     pub const RETURN_ENTRY_SIZE: i32 = 2;
 
-    #[cfg(feature = "v8")]
-    pub const LAZY_DEOPT: i32 = BitFieldI32_4_28::MAX as i32;
+    pub const LAZY_DEOPT: i32 = <BitField<i32, 4, 28>>::MAX as i32;
 
-    #[cfg(feature = "v8")]
     pub unsafe fn construct(this: *mut Self, code: Tagged<Code>) {
         Self::construct_with_handler_table(
             this,
@@ -141,7 +121,6 @@ impl HandlerTable {
         );
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn construct_from_wasm_code(this: *mut Self, code: *const WasmCode) {
         Self::construct_with_handler_table(
             this,
@@ -151,18 +130,17 @@ impl HandlerTable {
         );
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn construct_from_bytecode_array(this: *mut Self, bytecode_array: Tagged<BytecodeArray>) {
         Self::construct_from_trusted_byte_array(this, BytecodeArray::handler_table(bytecode_array.arrow()));
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn construct_from_trusted_byte_array(this: *mut Self, byte_array: Tagged<TrustedByteArray>) {
         Self::construct_with_handler_table(
             this,
-            PrimitiveArrayBaseTrustedByteArray::begin(byte_array.arrow() as *mut PrimitiveArrayBaseTrustedByteArray)
-                as usize,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+                byte_array.arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
+            ) as usize,
+            *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
                 byte_array.arrow() as *const TrustedFixedArrayBase
             )),
             EncodingMode::RangeBasedEncoding,
@@ -194,102 +172,93 @@ impl HandlerTable {
     }
 
     /// Getters for handler table based on ranges.
-    #[cfg(feature = "v8")]
     pub unsafe fn get_range_start(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32) + Self::RANGE_START_INDEX as u32;
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn get_range_end(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_END_INDEX as u32);
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn get_range_handler_bitfield(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_HANDLER_INDEX as u32);
         relaxed_load_i32(memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>())))
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn get_range_handler(this: *const Self, index: u32) -> i32 {
-        BitFieldI32_4_28::decode_u32::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(Self::get_range_handler_bitfield(
+        <BitField<i32, 4, 28>>::decode::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(Self::get_range_handler_bitfield(
             this, index,
         ) as u32)
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn get_range_data(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_DATA_INDEX as u32);
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
     /// Getters for handler table based on ranges.
-    #[cfg(feature = "v8")]
     pub unsafe fn get_range_prediction(this: *const Self, index: u32) -> CatchPrediction {
-        BitFieldCatchPrediction::decode_catch_prediction(Self::get_range_handler_bitfield(this, index) as u32)
+        <BitField<CatchPrediction, 0, 3>>::decode(Self::get_range_handler_bitfield(this, index) as u32)
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn handler_was_used(this: *const Self, index: u32) -> bool {
-        BitFieldBool3U32::decode::<{ BitFieldBool3U32::MASK_BOOL }>(Self::get_range_handler_bitfield(this, index) as u32)
+        <BitField<bool, 3, 1>>::decode::<{ <BitField<bool, 3, 1>>::MASK_BOOL }>(Self::get_range_handler_bitfield(
+            this, index,
+        ) as u32)
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn mark_handler_used(this: *mut Self, index: u32) {
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_HANDLER_INDEX as u32);
         let mem = memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()));
         relaxed_store_i32(
             mem,
-            BitFieldBool3U32::update::<{ BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0>(*mem as u32, true)
-                as i32,
+            <BitField<bool, 3, 1>>::update::<{ <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0>(
+                *mem as u32,
+                true,
+            ) as i32,
         );
     }
 
     /// Getters for handler table based on return addresses.
-    #[cfg(feature = "v8")]
     pub unsafe fn get_return_offset(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::RETURN_ENTRY_SIZE as u32) + Self::RETURN_OFFSET_INDEX as u32;
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn get_return_handler(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::RETURN_ENTRY_SIZE as u32).wrapping_add(Self::RETURN_HANDLER_INDEX as u32);
-        BitFieldI32_4_28::decode_u32::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(*memory::<i32>(
+        <BitField<i32, 4, 28>>::decode::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(*memory::<i32>(
             (*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()),
         ) as u32)
     }
 
     /// Setters for handler table based on ranges.
-    #[cfg(feature = "v8")]
     pub unsafe fn set_range_start(this: *mut Self, index: u32, value: i32) {
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32) + Self::RANGE_START_INDEX as u32;
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>())) = value;
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn set_range_end(this: *mut Self, index: u32, value: i32) {
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_END_INDEX as u32);
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>())) = value;
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn set_range_handler(this: *mut Self, index: u32, handler_offset: i32, prediction: CatchPrediction) {
         // Use CHECK_NO_SECURITY_IMPACT to prevent fuzzers from reporting bitfield
         // overflow on large functions as a security bug.
-        if !BitFieldI32_4_28::is_valid_i32::<{ BitFieldI32_4_28::MAX }>(handler_offset) {
+        if !<BitField<i32, 4, 28>>::is_valid::<{ <BitField<i32, 4, 28>>::MAX }>(handler_offset) {
             fatal_no_security_impact(c"HandlerOffsetField::is_valid(handler_offset)".as_ptr(), rt::va!());
         }
-        let value = (BitFieldI32_4_28::encode_i32::<{ BitFieldI32_4_28::MAX }, { BIT_FIELD_SHIFT_4 }>(handler_offset)
-            | BitFieldBool3U32::encode_bool::<{ BIT_FIELD_SHIFT_3 }>(false)
-            | BitFieldCatchPrediction::encode_catch_prediction(prediction)) as i32;
+        let value =
+            (<BitField<i32, 4, 28>>::encode::<{ <BitField<i32, 4, 28>>::MAX }, { BIT_FIELD_SHIFT_4 }>(handler_offset)
+                | <BitField<bool, 3, 1>>::encode::<{ BIT_FIELD_SHIFT_3 }>(false)
+                | <BitField<CatchPrediction, 0, 3>>::encode(prediction)) as i32;
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_HANDLER_INDEX as u32);
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>())) = value;
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn set_range_data(this: *mut Self, index: u32, value: i32) {
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_DATA_INDEX as u32);
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>())) = value;
@@ -301,26 +270,23 @@ impl HandlerTable {
     }
 
     /// Emitters for handler table based on return addresses.
-    #[cfg(feature = "v8")]
     pub unsafe fn emit_return_table_start(masm: *mut Assembler) -> i32 {
         Assembler::data_align(masm, InstructionStream::METADATA_ALIGNMENT);
         AssemblerBase::record_comment(
             masm as *mut AssemblerBase,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c";;; Exception handler table.".as_ptr(),
-                __size: 28,
-                _of: std::marker::PhantomData,
-            },
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_824_VALUE.p() }),
+            string_view::of(c";;; Exception handler table."),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_825_VALUE.p() }),
         );
         let table_start = AssemblerBase::pc_offset(masm as *const AssemblerBase);
         table_start
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn emit_return_entry(masm: *mut Assembler, offset: i32, handler: i32) {
         Assembler::dd(masm, offset as u32);
-        Assembler::dd(masm, BitFieldI32_4_28::encode_i32::<{ BitFieldI32_4_28::MAX }, { BIT_FIELD_SHIFT_4 }>(handler));
+        Assembler::dd(
+            masm,
+            <BitField<i32, 4, 28>>::encode::<{ <BitField<i32, 4, 28>>::MAX }, { BIT_FIELD_SHIFT_4 }>(handler),
+        );
     }
 
     /// Returns the number of entries in the table.
@@ -331,7 +297,6 @@ impl HandlerTable {
     /// Lookup handler in a table based on ranges. The {pc_offset} is an offset to
     /// the start of the potentially throwing instruction (using return addresses
     /// for this value would be invalid).
-    #[cfg(feature = "v8")]
     pub unsafe fn lookup_handler_index_for_range(this: *const Self, pc_offset: i32) -> i32 {
         let mut innermost_handler = Self::NO_HANDLER_FOUND;
         let mut i: u32 = 0;
@@ -353,7 +318,6 @@ impl HandlerTable {
     }
 
     /// Lookup handler in a table based on return addresses.
-    #[cfg(feature = "v8")]
     pub unsafe fn lookup_return(this: *mut Self, pc_offset: i32) -> i32 {
         // We only implement the methods needed by the standard libraries we care
         // about. This is not technically a full random access iterator by the spec.
@@ -380,7 +344,6 @@ impl LookupReturnIterator {
     #[inline]
     pub unsafe fn new(tbl: *mut HandlerTable, idx: u32) -> Self { Self { table: tbl, index: idx } }
 
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn deref(self) -> i32 { HandlerTable::get_return_offset(self.table, self.index) }
 
@@ -406,11 +369,4 @@ impl LookupReturnIterator {
     pub unsafe fn sub(self, other: Self) -> isize { self.index.wrapping_sub(other.index) as isize }
 }
 
-pub trait AddAssign<const N: isize>: Sized {
-    unsafe fn add_assign(this: *mut Self, __n: isize) -> *mut Self;
-}
-
-impl AddAssign<0> for LookupReturnIterator {
-    #[inline(always)]
-    unsafe fn add_assign(this: *mut Self, offset: isize) -> *mut Self { LookupReturnIterator::add_assign(this, offset) }
-}
+rt::forward!(LookupReturnIterator as AddAssign<0>: add_assign(this: *mut Self, offset: isize) -> *mut Self = Self::add_assign);

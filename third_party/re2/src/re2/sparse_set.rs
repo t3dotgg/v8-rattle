@@ -4,7 +4,7 @@
 //
 // From third_party/re2/src/re2/sparse_set.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_maybe::Destroy;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 
 // DESCRIPTION
@@ -53,13 +53,13 @@ use crate::third_party::re2::src::re2::pod_array::PODArray;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SparseSetT {
+pub struct SparseSet {
     pub size: i32,
     pub sparse: PODArray<i32>,
     pub dense: PODArray<i32>,
 }
 
-impl SparseSetT {
+impl SparseSet {
     /// Indicate whether the set is empty.
     #[inline]
     pub unsafe fn empty(this: *const Self) -> i32 { ((*this).size == 0) as i32 }
@@ -136,12 +136,9 @@ impl SparseSetT {
     }
 }
 
-impl rt::Destroy for SparseSetT {
+impl rt::Destroy for SparseSet {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SparseSetT) { SparseSetT::destroy(this) }
+    unsafe fn destroy(this: *mut SparseSet) { SparseSet::destroy(this) }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for SparseSetT {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SparseSetT::destroy(this) }
-}
+rt::forward!(SparseSet as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);

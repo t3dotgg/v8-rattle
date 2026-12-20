@@ -8,18 +8,16 @@
 
 use crate::builtin::__va_list_tag;
 use crate::imports::{feof, ferror, fflush, fseek, ftell, fwrite, rewind, stdin, stdout};
-use crate::include::v8_platform::PlatformVtable;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::math::{isnan, isnan_f64};
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorI8Allocator;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::{fgets, fread};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::src::ast::ast_value_factory::{GetNext, HasMore};
-use crate::src::base::hashing::{HashValue, hash, hash32, hash64};
+use crate::src::base::hashing::{HashValueWithId, hash, hash32, hash64};
 use crate::src::base::macros::round_up_usize;
 use crate::src::base::memory::read_unaligned_value_str;
 use crate::src::base::platform::platform::OS;
@@ -32,7 +30,7 @@ use crate::src::copies::base::bits::count_leading_zeros_usize;
 use crate::src::copies::lib::algorithm::mismatch;
 use crate::src::copies::lib::math::{signbit, signbit_f64};
 use crate::src::init::v8::V8;
-use crate::src::objects::string::StringCharacterStream;
+use crate::src::objects::string::{CompareCharsEqual, StringCharacterStream};
 use crate::src::strings::char_predicates::is_decimal_digit;
 use crate::src::utils::allocation::{delete_array, new_array};
 #[cfg(feature = "unittests")]
@@ -40,6 +38,10 @@ use crate::test_::unittests::copies::src::utils::utils::{
     add_long_i16, add_long_i32, add_long_u16, add_long_u32, multiply_long_i16, multiply_long_i32, multiply_long_u16,
     multiply_long_u32,
 };
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::wasm::run_wasm_simd_unittest::{AddLong, MultiplyLong};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
 
 // ----------------------------------------------------------------------------
 // General helper functions
@@ -138,61 +140,22 @@ pub unsafe fn saturate_add(a: u16, b: u16) -> u16 {
     a.wrapping_add(b)
 }
 
-pub trait MultiplyLong<Wide>: Sized {
-    unsafe fn multiply_long(a: Self, b: Self) -> Wide;
-}
-
 #[cfg(feature = "unittests")]
-impl MultiplyLong<i32> for i16 {
-    #[inline(always)]
-    unsafe fn multiply_long(a: Self, b: Self) -> i32 { multiply_long_i32(a, b) }
-}
-
+rt::forward!(i16 as MultiplyLong<i32>: multiply_long(a: Self, b: Self) -> i32 = multiply_long_i32);
 #[cfg(feature = "unittests")]
-impl MultiplyLong<i16> for i8 {
-    #[inline(always)]
-    unsafe fn multiply_long(a: Self, b: Self) -> i16 { multiply_long_i16(a, b) }
-}
-
+rt::forward!(i8 as MultiplyLong<i16>: multiply_long(a: Self, b: Self) -> i16 = multiply_long_i16);
 #[cfg(feature = "unittests")]
-impl MultiplyLong<u32> for u16 {
-    #[inline(always)]
-    unsafe fn multiply_long(a: Self, b: Self) -> u32 { multiply_long_u32(a, b) }
-}
-
+rt::forward!(u16 as MultiplyLong<u32>: multiply_long(a: Self, b: Self) -> u32 = multiply_long_u32);
 #[cfg(feature = "unittests")]
-impl MultiplyLong<u16> for u8 {
-    #[inline(always)]
-    unsafe fn multiply_long(a: Self, b: Self) -> u16 { multiply_long_u16(a, b) }
-}
-
-pub trait AddLong<Wide>: Sized {
-    unsafe fn add_long(a: Self, b: Self) -> Wide;
-}
-
+rt::forward!(u8 as MultiplyLong<u16>: multiply_long(a: Self, b: Self) -> u16 = multiply_long_u16);
 #[cfg(feature = "unittests")]
-impl AddLong<i32> for i16 {
-    #[inline(always)]
-    unsafe fn add_long(a: Self, b: Self) -> i32 { add_long_i32(a, b) }
-}
-
+rt::forward!(i16 as AddLong<i32>: add_long(a: Self, b: Self) -> i32 = add_long_i32);
 #[cfg(feature = "unittests")]
-impl AddLong<i16> for i8 {
-    #[inline(always)]
-    unsafe fn add_long(a: Self, b: Self) -> i16 { add_long_i16(a, b) }
-}
-
+rt::forward!(i8 as AddLong<i16>: add_long(a: Self, b: Self) -> i16 = add_long_i16);
 #[cfg(feature = "unittests")]
-impl AddLong<u32> for u16 {
-    #[inline(always)]
-    unsafe fn add_long(a: Self, b: Self) -> u32 { add_long_u32(a, b) }
-}
-
+rt::forward!(u16 as AddLong<u32>: add_long(a: Self, b: Self) -> u32 = add_long_u32);
 #[cfg(feature = "unittests")]
-impl AddLong<u16> for u8 {
-    #[inline(always)]
-    unsafe fn add_long(a: Self, b: Self) -> u16 { add_long_u16(a, b) }
-}
+rt::forward!(u8 as AddLong<u16>: add_long(a: Self, b: Self) -> u16 = add_long_u16);
 
 // ----------------------------------------------------------------------------
 // Hash function.
@@ -412,10 +375,6 @@ pub unsafe fn compare_one_and_two_byte_chars(one_byte: *const u8, two_byte: *con
 
 pub const CHUNK_SIZE: usize = 8;
 
-pub trait CompareCharsEqualUnsigned<rchar>: Sized {
-    unsafe fn compare_chars_equal_unsigned(lhs: Self, rhs: *const rchar, chars: usize) -> bool;
-}
-
 /// Compare 8bit/16bit chars to 8bit/16bit chars.
 #[inline]
 pub unsafe fn compare_chars_equal_unsigned_u8_u8(lhs: *const u8, rhs: *const u8, chars: usize) -> bool {
@@ -439,32 +398,13 @@ pub unsafe fn compare_chars_equal_unsigned_u16_u16(lhs: *const u16, rhs: *const 
     rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, chars.wrapping_mul(size_of::<u16>())) == 0
 }
 
-impl CompareCharsEqualUnsigned<u8> for *const u8 {
-    #[inline(always)]
-    unsafe fn compare_chars_equal_unsigned(lhs: Self, rhs: Self, chars: usize) -> bool {
-        compare_chars_equal_unsigned_u8_u8(lhs, rhs, chars)
-    }
-}
+rt::forward!(*const u8 as CompareCharsEqualUnsigned<u8>: compare_chars_equal_unsigned(lhs: Self, rhs: Self, chars: usize) -> bool = compare_chars_equal_unsigned_u8_u8);
+rt::forward!(*const u8 as CompareCharsEqualUnsigned<u16>: compare_chars_equal_unsigned(lhs: Self, rhs: *const u16, chars: usize) -> bool = compare_chars_equal_unsigned_u8_u16);
+rt::forward!(*const u16 as CompareCharsEqualUnsigned<u8>: compare_chars_equal_unsigned(lhs: Self, rhs: *const u8, chars: usize) -> bool = compare_chars_equal_unsigned_u16_u8);
+rt::forward!(*const u16 as CompareCharsEqualUnsigned<u16>: compare_chars_equal_unsigned(lhs: Self, rhs: Self, chars: usize) -> bool = compare_chars_equal_unsigned_u16_u16);
 
-impl CompareCharsEqualUnsigned<u16> for *const u8 {
-    #[inline(always)]
-    unsafe fn compare_chars_equal_unsigned(lhs: Self, rhs: *const u16, chars: usize) -> bool {
-        compare_chars_equal_unsigned_u8_u16(lhs, rhs, chars)
-    }
-}
-
-impl CompareCharsEqualUnsigned<u8> for *const u16 {
-    #[inline(always)]
-    unsafe fn compare_chars_equal_unsigned(lhs: Self, rhs: *const u8, chars: usize) -> bool {
-        compare_chars_equal_unsigned_u16_u8(lhs, rhs, chars)
-    }
-}
-
-impl CompareCharsEqualUnsigned<u16> for *const u16 {
-    #[inline(always)]
-    unsafe fn compare_chars_equal_unsigned(lhs: Self, rhs: Self, chars: usize) -> bool {
-        compare_chars_equal_unsigned_u16_u16(lhs, rhs, chars)
-    }
+pub trait CompareCharsEqualUnsigned<rchar>: Sized {
+    unsafe fn compare_chars_equal_unsigned(lhs: Self, rhs: *const rchar, chars: usize) -> bool;
 }
 
 #[inline]
@@ -481,10 +421,6 @@ where
     *const lchar: CompareCharsEqualUnsigned<u8>,
 {
     <*const lchar as CompareCharsEqualUnsigned<u8>>::compare_chars_equal_unsigned(lhs, rhs as *const u8, chars)
-}
-
-pub trait CompareCharsEqual<rchar>: Sized {
-    unsafe fn compare_chars_equal(lhs: Self, rhs: *const rchar, chars: usize) -> bool;
 }
 
 #[inline]
@@ -523,10 +459,6 @@ where
     unsafe fn compare_chars_equal(lhs: Self, rhs: *const u16, chars: usize) -> bool {
         compare_chars_equal::<T, u16>(lhs, rhs, chars)
     }
-}
-
-pub trait CompareCharsUnsigned<rchar>: Sized {
-    unsafe fn compare_chars_unsigned(lhs: Self, rhs: *const rchar, chars: usize) -> i32;
 }
 
 /// Compare 8bit/16bit chars to 8bit/16bit chars.
@@ -606,32 +538,13 @@ pub unsafe fn compare_chars_unsigned_u16_u16(mut lhs: *const u16, mut rhs: *cons
     0
 }
 
-impl CompareCharsUnsigned<u8> for *const u8 {
-    #[inline(always)]
-    unsafe fn compare_chars_unsigned(lhs: Self, rhs: Self, chars: usize) -> i32 {
-        compare_chars_unsigned_u8_u8(lhs, rhs, chars)
-    }
-}
+rt::forward!(*const u8 as CompareCharsUnsigned<u8>: compare_chars_unsigned(lhs: Self, rhs: Self, chars: usize) -> i32 = compare_chars_unsigned_u8_u8);
+rt::forward!(*const u8 as CompareCharsUnsigned<u16>: compare_chars_unsigned(lhs: Self, rhs: *const u16, chars: usize) -> i32 = compare_chars_unsigned_u8_u16);
+rt::forward!(*const u16 as CompareCharsUnsigned<u8>: compare_chars_unsigned(lhs: Self, rhs: *const u8, chars: usize) -> i32 = compare_chars_unsigned_u16_u8);
+rt::forward!(*const u16 as CompareCharsUnsigned<u16>: compare_chars_unsigned(lhs: Self, rhs: Self, chars: usize) -> i32 = compare_chars_unsigned_u16_u16);
 
-impl CompareCharsUnsigned<u16> for *const u8 {
-    #[inline(always)]
-    unsafe fn compare_chars_unsigned(lhs: Self, rhs: *const u16, chars: usize) -> i32 {
-        compare_chars_unsigned_u8_u16(lhs, rhs, chars)
-    }
-}
-
-impl CompareCharsUnsigned<u8> for *const u16 {
-    #[inline(always)]
-    unsafe fn compare_chars_unsigned(lhs: Self, rhs: *const u8, chars: usize) -> i32 {
-        compare_chars_unsigned_u16_u8(lhs, rhs, chars)
-    }
-}
-
-impl CompareCharsUnsigned<u16> for *const u16 {
-    #[inline(always)]
-    unsafe fn compare_chars_unsigned(lhs: Self, rhs: Self, chars: usize) -> i32 {
-        compare_chars_unsigned_u16_u16(lhs, rhs, chars)
-    }
+pub trait CompareCharsUnsigned<rchar>: Sized {
+    unsafe fn compare_chars_unsigned(lhs: Self, rhs: *const rchar, chars: usize) -> i32;
 }
 
 #[inline]
@@ -717,10 +630,7 @@ impl FeedbackSlot {
     pub const INVALID_SLOT: i32 = -1;
 }
 
-impl HashValue for FeedbackSlot {
-    #[inline(always)]
-    unsafe fn hash_value(slot: Self) -> usize { hash_value(slot) }
-}
+rt::forward!(FeedbackSlot as HashValueWithId: hash_value(slot: Self) -> usize = hash_value);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -764,10 +674,7 @@ impl BytecodeOffset {
     pub const FIRST_BUILTIN_CONTINUATION_ID: i32 = 1;
 }
 
-impl HashValue for BytecodeOffset {
-    #[inline(always)]
-    unsafe fn hash_value(id: Self) -> usize { hash_value_bytecode_offset(id) }
-}
+rt::forward!(BytecodeOffset as HashValueWithId: hash_value(id: Self) -> usize = hash_value_bytecode_offset);
 
 /// Zap the specified area with a specific byte pattern. This currently defaults
 /// to int3 on x64 and ia32. On other architectures this will produce unspecified
@@ -816,10 +723,10 @@ impl TimedScope {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { *(*this).result = Self::timestamp_ms() - (*this).start; }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn timestamp_ms() -> f64 {
-        let object = V8::get_current_platform();
-        ((**(object as *const *const PlatformVtable)).monotonically_increasing_time)(object)
+        Platform::monotonically_increasing_time(V8::get_current_platform())
             * TimeConstants::MILLISECONDS_PER_SECOND as f64
     }
 }
@@ -872,6 +779,14 @@ pub unsafe fn try_add_integer_index_char(index: *mut usize, c: u32) -> bool {
     let d = c.wrapping_sub(b'0' as u32) as i32;
     *index = (*index).wrapping_mul(10).wrapping_add(d as usize);
     *index <= MAX_SAFE_INTEGER_UINT64
+}
+
+pub trait HasMore: Sized {
+    unsafe fn has_more(this: *mut Self) -> bool;
+}
+
+pub trait GetNext: Sized {
+    unsafe fn get_next(this: *mut Self) -> u16;
 }
 
 /// {index_t} is meant to be {uint32_t} or {size_t}.
@@ -950,26 +865,29 @@ pub unsafe fn string_to_index_string_character_stream(stream: *mut StringCharact
     true
 }
 
-pub unsafe fn print_feedback_slot(os: *mut basic_ostream, slot: FeedbackSlot) -> *mut basic_ostream {
-    basic_ostream::shl_i32(print_str(os, c"#".as_ptr()), slot.id)
+pub unsafe fn print_feedback_slot(os: *mut ostream, slot: FeedbackSlot) -> *mut ostream {
+    ostream::shl_i32(print_str(os, c"#".as_ptr()), slot.id)
 }
 
-pub unsafe fn print_bytecode_offset(os: *mut basic_ostream, id: BytecodeOffset) -> *mut basic_ostream {
-    basic_ostream::shl_i32(os, id.id)
+pub unsafe fn print_bytecode_offset(os: *mut ostream, id: BytecodeOffset) -> *mut ostream {
+    ostream::shl_i32(os, id.id)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn print_f(format: *const i8, va_: rt::Varargs) {
     let mut arguments = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut arguments as *mut rt::VaList, va_);
     OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn print_f_io_file(out: *mut IOFILE, format: *const i8, va_: rt::Varargs) {
     let mut arguments = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut arguments as *mut rt::VaList, va_);
     OS::vf_print(out, format, &raw mut arguments as *mut __va_list_tag);
 }
 
+#[cfg(not(feature = "libv8.so"))]
 /// Prepends the current process ID to the output.
 pub unsafe fn print_pid(format: *const i8, va_: rt::Varargs) {
     OS::print(c"[%d] ".as_ptr(), rt::va!(OS::get_current_process_id()));
@@ -978,6 +896,7 @@ pub unsafe fn print_pid(format: *const i8, va_: rt::Varargs) {
     OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
 }
 
+#[cfg(not(feature = "libv8.so"))]
 /// Prepends the current process ID and given isolate pointer to the output.
 pub unsafe fn print_isolate(isolate: *mut rt::c_void, format: *const i8, va_: rt::Varargs) {
     OS::print(c"[%d:%p] ".as_ptr(), rt::va!(OS::get_current_process_id(), isolate));
@@ -996,7 +915,7 @@ pub unsafe fn read_line(prompt: *const i8) -> *mut i8 {
     rt::fprintf(*stdout.p(), c"%s".as_ptr(), rt::va!(prompt));
     fflush(*stdout.p());
     while keep_going {
-        if fgets(line_buf as *mut i8, size_of::<[i8; 256]>() as i32, *stdin.p()).is_null() {
+        if fgets(line_buf as *mut i8, rt::len(line_buf) as i32, *stdin.p()).is_null() {
             // fgets got an error. Just give up.
             if !result.is_null() {
                 delete_array::<i8>(result);
@@ -1037,7 +956,7 @@ pub unsafe fn read_line(prompt: *const i8) -> *mut i8 {
 }
 
 pub unsafe fn read_chars_from_file_io_file(
-    ret: *mut VectorI8Allocator,
+    ret: *mut vector<i8, allocator<i8>>,
     file: *mut IOFILE,
     exists: *mut bool,
     verbose: bool,
@@ -1048,31 +967,39 @@ pub unsafe fn read_chars_from_file_io_file(
             OS::print_error(c"Cannot read from file %s.\n".as_ptr(), rt::va!(filename));
         }
         *exists = false;
-        *ret = VectorI8Allocator::new();
+        *ret = vector::<i8, allocator<i8>>::new();
         return;
     }
     // Get the size of the file and rewind it.
     let size = ftell(file);
     rewind(file);
-    rt::object!(result = VectorI8Allocator::construct_from_usize(size as usize));
+    rt::scoped!(vector<i8, allocator<i8>>, result = vector::<i8, allocator<i8>>::with_n_usize(size as usize));
     let mut i: isize = 0;
     while i < size && feof(file) == 0 {
-        let read =
-            fread(VectorI8Allocator::data(result).offset(i) as *mut rt::c_void, 1, size.wrapping_sub(i) as usize, file)
-                as isize;
+        let read = fread(
+            vector::<i8, allocator<i8>>::data_mut(&raw mut result).offset(i) as *mut rt::c_void,
+            1,
+            size.wrapping_sub(i) as usize,
+            file,
+        ) as isize;
         if read != size.wrapping_sub(i) && ferror(file) != 0 {
             fclose(file);
             *exists = false;
-            *ret = VectorI8Allocator::new();
+            *ret = vector::<i8, allocator<i8>>::new();
             return;
         }
         i = i.wrapping_add(read);
     }
     *exists = true;
-    *ret = VectorI8Allocator::new_move(result);
+    *ret = vector::<i8, allocator<i8>>::new_move(&raw mut result);
 }
 
-pub unsafe fn read_chars_from_file(ret: *mut VectorI8Allocator, filename: *const i8, exists: *mut bool, verbose: bool) {
+pub unsafe fn read_chars_from_file(
+    ret: *mut vector<i8, allocator<i8>>,
+    filename: *const i8,
+    exists: *mut bool,
+    verbose: bool,
+) {
     let file = OS::f_open(filename, c"rb".as_ptr());
     read_chars_from_file_io_file(ret, file, exists, verbose, filename);
     let _result = rt::guard(ret);
@@ -1082,15 +1009,14 @@ pub unsafe fn read_chars_from_file(ret: *mut VectorI8Allocator, filename: *const
     core::mem::forget(_result);
 }
 
-pub unsafe fn vector_to_string(ret: *mut basic_string<i8>, chars: *const VectorI8Allocator) {
-    if VectorI8Allocator::empty(chars) {
-        <basic_string<i8>>::construct(ret);
+pub unsafe fn vector_to_string(ret: *mut string, chars: *const vector<i8, allocator<i8>>) {
+    if vector::<i8, allocator<i8>>::empty(chars) {
+        *ret = string::new();
         return;
     }
-    <basic_string<i8>>::construct_with_first::<__wrap_iter<*const i8>, ()>(
-        ret,
-        VectorI8Allocator::begin_const(chars),
-        VectorI8Allocator::end_const(chars),
+    *ret = string::with_first::<__wrap_iter<*const i8>, ()>(
+        vector::<i8, allocator<i8>>::begin(chars),
+        vector::<i8, allocator<i8>>::end(chars),
         rt::zeroed!(allocator<i8>),
     );
 }
@@ -1108,13 +1034,13 @@ pub unsafe fn write_chars_to_file(mut str_: *const i8, size: i32, f: *mut IOFILE
     total
 }
 
-pub unsafe fn read_file(ret: *mut basic_string<i8>, filename: *const i8, exists: *mut bool, verbose: bool) {
-    rt::object!(VectorI8Allocator, result = read_chars_from_file(filename, exists, verbose));
+pub unsafe fn read_file(ret: *mut string, filename: *const i8, exists: *mut bool, verbose: bool) {
+    rt::object!(vector<i8, allocator<i8>>, result = read_chars_from_file(filename, exists, verbose));
     vector_to_string(ret, result);
 }
 
-pub unsafe fn read_file_io_file(ret: *mut basic_string<i8>, file: *mut IOFILE, exists: *mut bool, verbose: bool) {
-    rt::object!(VectorI8Allocator, result = read_chars_from_file_io_file(file, exists, verbose, rt::EMPTY.as_ptr()));
+pub unsafe fn read_file_io_file(ret: *mut string, file: *mut IOFILE, exists: *mut bool, verbose: bool) {
+    rt::object!(vector<i8, allocator<i8>>, result = read_chars_from_file_io_file(file, exists, verbose, rt::EMPTY.as_ptr()));
     vector_to_string(ret, result);
 }
 
@@ -1177,10 +1103,7 @@ pub unsafe fn get_current_stack_position() -> usize {
 ///   "name"   only the function "name"
 ///   "name*"  only functions starting with "name"
 ///   "~"      none; the tilde is not an identifier
-pub unsafe fn passes_filter(
-    name: basic_string_view<i8, CharTraitsI8>,
-    filter: basic_string_view<i8, CharTraitsI8>,
-) -> bool {
+pub unsafe fn passes_filter(name: string_view, filter: string_view) -> bool {
     if filter.empty() {
         return name.empty();
     }
@@ -1228,3 +1151,9 @@ pub unsafe fn passes_filter(
     // We don't match, so {name} passes if we don't have a {positive_filter}.
     !positive_filter
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/utils/utils.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

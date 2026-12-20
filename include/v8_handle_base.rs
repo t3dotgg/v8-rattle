@@ -25,7 +25,6 @@ impl StackAllocated {
     pub unsafe fn new(p1: no_checking_tag) -> Self { Self { _empty: 0 } }
 }
 
-/// *
 /// A base class for abstract handles containing indirect pointers.
 /// These are useful regardless of whether direct local support is enabled.
 #[repr(C)]

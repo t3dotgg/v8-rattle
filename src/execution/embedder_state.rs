@@ -4,12 +4,12 @@
 //
 // From src/execution/embedder-state.cc, src/execution/embedder-state.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_isolate;
 use crate::include::v8_context::Context;
 use crate::include::v8_embedder_state_scope::EmbedderStateTag;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_local_handle::Local;
+use crate::include::v8_maybe::Destroy;
 use crate::src::api::api::Utils;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::contexts;
@@ -63,10 +63,7 @@ impl EmbedderState {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for EmbedderState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { EmbedderState::destroy(this) }
-}
+rt::forward!(EmbedderState as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl EmbedderState {
     pub unsafe fn on_move_event(this: *mut Self, from: usize, to: usize) {

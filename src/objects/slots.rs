@@ -5,30 +5,25 @@
 // From src/objects/slots-inl.h, src/objects/slots.h
 
 use crate::include::v8_internal::{
-    ExternalPointerTag, NULL_ADDRESS, NULL_CPP_HEAP_POINTER_HANDLE, NULL_EXTERNAL_POINTER_HANDLE,
-    NULL_TRUSTED_POINTER_HANDLE, TagRange,
+    CppHeapPointerTagRange, ExternalPointerTag, NULL_ADDRESS, NULL_CPP_HEAP_POINTER_HANDLE,
+    NULL_EXTERNAL_POINTER_HANDLE, NULL_TRUSTED_POINTER_HANDLE,
 };
-use crate::lib::algorithm::fill_n;
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper};
+use crate::lib::algorithm::{Inc, Sub, fill_n};
+use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper, AsAtomicWord};
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::code_memory_access::WritableJitAllocation;
 use crate::src::common::globals::{HeapObjectReferenceType, PtrComprCageBase, RELAXED_STORE};
-use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::objects::casting::cast;
-use crate::src::objects::compressed_slots::{
-    CompressedHeapObjectSlot, CompressedMaybeObjectSlot, CompressedObjectSlot, New, OffHeapCompressedMaybeObjectSlot,
-    OffHeapCompressedObjectSlot,
-};
-use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
+use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot, ProtectedPointerSlot};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
-use crate::src::objects::slots_atomic::AtomicSlot;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedHeapObjectReference, TaggedMaybeObject, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::ExposedTrustedObject;
-use crate::src::objects::union::{UnionHeapObject, UnionHeapObjectWeakHeapObject};
+use crate::src::objects::union::{HeapObjectReference, MaybeObject};
 use crate::src::sandbox::cppheap_pointer::CppHeapPointerMember;
 use crate::src::sandbox::external_pointer::{ExternalPointerMember, ExternalPointerMember_2};
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
@@ -48,186 +43,134 @@ pub struct SlotBase<Subclass, Data, const SLOT_DATA_ALIGNMENT: usize> {
     pub _of: std::marker::PhantomData<(Subclass, Data)>,
 }
 
-pub type SlotBaseAtomicSlot = SlotBase<AtomicSlot, u32, 4>;
-
-pub type SlotBaseCompressedHeapObjectSlot = SlotBase<CompressedHeapObjectSlot, u32, 4>;
-
-pub type SlotBaseCompressedMaybeObjectSlot = SlotBase<CompressedMaybeObjectSlot, u32, 4>;
-
-pub type SlotBaseCompressedObjectSlot = SlotBase<CompressedObjectSlot, u32, 4>;
-
-pub type SlotBaseCppHeapPointerSlot = SlotBase<CppHeapPointerSlot, u32, 4>;
-
-pub type SlotBaseEmbedderDataSlot = SlotBase<EmbedderDataSlot, usize, 4>;
-
-pub type SlotBaseExternalPointerSlot = SlotBase<ExternalPointerSlot, u32, 4>;
-
-pub type SlotBaseFullHeapObjectSlot = SlotBase<FullHeapObjectSlot, usize, 8>;
-
-pub type SlotBaseFullMaybeObjectSlot = SlotBase<FullMaybeObjectSlot, usize, 8>;
-
-pub type SlotBaseFullObjectSlot = SlotBase<FullObjectSlot, usize, 8>;
-
-pub type SlotBaseProtectedMaybeObjectSlot = SlotBase<OffHeapCompressedMaybeObjectSlot, u32, 4>;
-
-pub type SlotBaseInstructionStreamSlot = SlotBase<OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>, u32, 4>;
-
-pub type SlotBaseOffHeapObjectSlot =
-    SlotBase<OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>, u32, 4>;
-
-pub type SlotBaseProtectedPointerSlot =
-    SlotBase<OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>, u32, 4>;
-
-pub type SlotBaseTrustedPointerSlot = SlotBase<TrustedPointerSlot, u32, 4>;
-
-pub type SlotBaseF64 = SlotBase<UnalignedSlot<f64>, f64, 1>;
-
-pub type SlotBaseF32 = SlotBase<UnalignedSlot<f32>, f32, 1>;
-
-pub type SlotBaseI32 = SlotBase<UnalignedSlot<i32>, i32, 1>;
-
-pub type SlotBaseIsize = SlotBase<UnalignedSlot<isize>, isize, 1>;
-
-pub type SlotBaseI16 = SlotBase<UnalignedSlot<i16>, i16, 1>;
-
-pub type SlotBaseI8 = SlotBase<UnalignedSlot<i8>, i8, 1>;
-
-pub type SlotBaseU8 = SlotBase<UnalignedSlot<u8>, u8, 1>;
-
-pub type SlotBaseU32 = SlotBase<UnalignedSlot<u32>, u32, 1>;
-
-pub type SlotBaseUsize = SlotBase<UnalignedSlot<usize>, usize, 1>;
-
-pub type SlotBaseU16 = SlotBase<UnalignedSlot<u16>, u16, 1>;
-
 pub const SLOT_DATA_SIZE_U32: usize = size_of::<u32>();
 
 pub const SLOT_DATA_SIZE_USIZE: usize = size_of::<usize>();
 
-impl SlotBaseF64 {
+impl SlotBase<UnalignedSlot<f64>, f64, 1> {
     pub const SLOT_DATA_SIZE: usize = size_of::<f64>();
 
     #[inline]
-    pub unsafe fn inc_f64(this: *mut Self) -> *mut UnalignedSlot<f64> {
+    pub unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<f64> {
         // Prefix increment.
         (*this).ptr = (*this).ptr.wrapping_add(Self::SLOT_DATA_SIZE);
         this as *mut UnalignedSlot<f64>
     }
 
     #[inline]
-    pub unsafe fn add_f64(self, i: u32) -> UnalignedSlot<f64> {
+    pub unsafe fn add(self, i: u32) -> UnalignedSlot<f64> {
         UnalignedSlot::<f64>::new(self.ptr.wrapping_add(i as usize * Self::SLOT_DATA_SIZE))
     }
 }
 
-impl SlotBaseF32 {
+impl SlotBase<UnalignedSlot<f32>, f32, 1> {
     pub const SLOT_DATA_SIZE: usize = size_of::<f32>();
 
     #[inline]
-    pub unsafe fn inc_f32(this: *mut Self) -> *mut UnalignedSlot<f32> {
+    pub unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<f32> {
         // Prefix increment.
         (*this).ptr = (*this).ptr.wrapping_add(Self::SLOT_DATA_SIZE);
         this as *mut UnalignedSlot<f32>
     }
 
     #[inline]
-    pub unsafe fn add_f32(self, i: u32) -> UnalignedSlot<f32> {
+    pub unsafe fn add(self, i: u32) -> UnalignedSlot<f32> {
         UnalignedSlot::<f32>::new(self.ptr.wrapping_add(i as usize * Self::SLOT_DATA_SIZE))
     }
 }
 
-impl SlotBaseI32 {
+impl SlotBase<UnalignedSlot<i32>, i32, 1> {
     pub const SLOT_DATA_SIZE: usize = size_of::<i32>();
 
     #[inline]
-    pub unsafe fn inc_i32(this: *mut Self) -> *mut UnalignedSlot<i32> {
+    pub unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<i32> {
         // Prefix increment.
         (*this).ptr = (*this).ptr.wrapping_add(Self::SLOT_DATA_SIZE);
         this as *mut UnalignedSlot<i32>
     }
 
     #[inline]
-    pub unsafe fn add_i32(self, i: u32) -> UnalignedSlot<i32> {
+    pub unsafe fn add(self, i: u32) -> UnalignedSlot<i32> {
         UnalignedSlot::<i32>::new(self.ptr.wrapping_add(i as usize * Self::SLOT_DATA_SIZE))
     }
 }
 
-impl SlotBaseIsize {
+impl SlotBase<UnalignedSlot<isize>, isize, 1> {
     pub const SLOT_DATA_SIZE: usize = size_of::<isize>();
 
     #[inline]
-    pub unsafe fn inc_isize(this: *mut Self) -> *mut UnalignedSlot<isize> {
+    pub unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<isize> {
         // Prefix increment.
         (*this).ptr = (*this).ptr.wrapping_add(Self::SLOT_DATA_SIZE);
         this as *mut UnalignedSlot<isize>
     }
 
     #[inline]
-    pub unsafe fn add_isize(self, i: u32) -> UnalignedSlot<isize> {
+    pub unsafe fn add(self, i: u32) -> UnalignedSlot<isize> {
         UnalignedSlot::<isize>::new(self.ptr.wrapping_add(i as usize * Self::SLOT_DATA_SIZE))
     }
 }
 
-impl SlotBaseI16 {
+impl SlotBase<UnalignedSlot<i16>, i16, 1> {
     pub const SLOT_DATA_SIZE: usize = size_of::<i16>();
 
     #[inline]
-    pub unsafe fn inc_i16(this: *mut Self) -> *mut UnalignedSlot<i16> {
+    pub unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<i16> {
         // Prefix increment.
         (*this).ptr = (*this).ptr.wrapping_add(Self::SLOT_DATA_SIZE);
         this as *mut UnalignedSlot<i16>
     }
 
     #[inline]
-    pub unsafe fn add_i16(self, i: u32) -> UnalignedSlot<i16> {
+    pub unsafe fn add(self, i: u32) -> UnalignedSlot<i16> {
         UnalignedSlot::<i16>::new(self.ptr.wrapping_add(i as usize * Self::SLOT_DATA_SIZE))
     }
 }
 
-impl SlotBaseI8 {
+impl SlotBase<UnalignedSlot<i8>, i8, 1> {
     pub const SLOT_DATA_SIZE: usize = size_of::<i8>();
 
     #[inline]
-    pub unsafe fn inc_i8(this: *mut Self) -> *mut UnalignedSlot<i8> {
+    pub unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<i8> {
         // Prefix increment.
         (*this).ptr = (*this).ptr.wrapping_add(Self::SLOT_DATA_SIZE);
         this as *mut UnalignedSlot<i8>
     }
 
     #[inline]
-    pub unsafe fn add_i8(self, i: u32) -> UnalignedSlot<i8> {
+    pub unsafe fn add(self, i: u32) -> UnalignedSlot<i8> {
         UnalignedSlot::<i8>::new(self.ptr.wrapping_add(i as usize * Self::SLOT_DATA_SIZE))
     }
 }
 
-impl SlotBaseU8 {
+impl SlotBase<UnalignedSlot<u8>, u8, 1> {
     pub const SLOT_DATA_SIZE: usize = size_of::<u8>();
 
     #[inline]
-    pub unsafe fn inc_u8(this: *mut Self) -> *mut UnalignedSlot<u8> {
+    pub unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<u8> {
         // Prefix increment.
         (*this).ptr = (*this).ptr.wrapping_add(Self::SLOT_DATA_SIZE);
         this as *mut UnalignedSlot<u8>
     }
 
     #[inline]
-    pub unsafe fn add_u8(self, i: u32) -> UnalignedSlot<u8> {
+    pub unsafe fn add(self, i: u32) -> UnalignedSlot<u8> {
         UnalignedSlot::<u8>::new(self.ptr.wrapping_add(i as usize * Self::SLOT_DATA_SIZE))
     }
 }
 
-impl SlotBaseU16 {
+impl SlotBase<UnalignedSlot<u16>, u16, 1> {
     pub const SLOT_DATA_SIZE: usize = size_of::<u16>();
 
     #[inline]
-    pub unsafe fn inc_u16(this: *mut Self) -> *mut UnalignedSlot<u16> {
+    pub unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<u16> {
         // Prefix increment.
         (*this).ptr = (*this).ptr.wrapping_add(Self::SLOT_DATA_SIZE);
         this as *mut UnalignedSlot<u16>
     }
 
     #[inline]
-    pub unsafe fn add_u16(self, i: u32) -> UnalignedSlot<u16> {
+    pub unsafe fn add(self, i: u32) -> UnalignedSlot<u16> {
         UnalignedSlot::<u16>::new(self.ptr.wrapping_add(i as usize * Self::SLOT_DATA_SIZE))
     }
 }
@@ -251,14 +194,14 @@ impl<Subclass: Copy, const SLOT_DATA_ALIGNMENT: usize> SlotBase<Subclass, u32, S
 
 impl<Subclass: Copy, const SLOT_DATA_ALIGNMENT: usize> SlotBase<Subclass, usize, SLOT_DATA_ALIGNMENT> {
     #[inline]
-    pub unsafe fn inc_2(this: *mut Self) -> *mut Subclass {
+    pub unsafe fn inc(this: *mut Self) -> *mut Subclass {
         // Prefix increment.
         (*this).ptr = (*this).ptr.wrapping_add(SLOT_DATA_SIZE_USIZE);
         this as *mut Subclass
     }
 
     #[inline]
-    pub unsafe fn add_u32(self, i: u32) -> Subclass
+    pub unsafe fn add(self, i: u32) -> Subclass
     where
         Subclass: New,
     {
@@ -330,7 +273,7 @@ impl<Subclass: Copy, Data: Copy, const SLOT_DATA_ALIGNMENT: usize> SlotBase<Subc
     pub unsafe fn new(ptr: usize) -> Self { Self { ptr, _of: std::marker::PhantomData } }
 }
 
-impl SlotBaseCompressedMaybeObjectSlot {
+impl SlotBase<CompressedMaybeObjectSlot, u32, 4> {
     #[inline]
     pub unsafe fn le(self, other: Self) -> bool { self.ptr <= other.ptr }
 }
@@ -338,10 +281,6 @@ impl SlotBaseCompressedMaybeObjectSlot {
 impl<Subclass: Copy> SlotBase<Subclass, u32, 4> {
     #[inline]
     pub unsafe fn to_void_ptr(self) -> *mut rt::c_void { self.address() as *mut rt::c_void }
-}
-
-pub trait Inc<Subclass>: Sized {
-    unsafe fn inc(this: *mut Self) -> *mut Subclass;
 }
 
 impl<Subclass: Copy, const SLOT_DATA_ALIGNMENT: usize> Inc<Subclass> for SlotBase<Subclass, u32, SLOT_DATA_ALIGNMENT> {
@@ -353,47 +292,20 @@ impl<Subclass: Copy, const SLOT_DATA_ALIGNMENT: usize> Inc<Subclass>
     for SlotBase<Subclass, usize, SLOT_DATA_ALIGNMENT>
 {
     #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut Subclass { SlotBase::<Subclass, usize, SLOT_DATA_ALIGNMENT>::inc_2(this) }
+    unsafe fn inc(this: *mut Self) -> *mut Subclass { SlotBase::<Subclass, usize, SLOT_DATA_ALIGNMENT>::inc(this) }
 }
 
-impl Inc<UnalignedSlot<f64>> for SlotBaseF64 {
-    #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<f64> { SlotBaseF64::inc_f64(this) }
-}
+rt::forward!(SlotBase<UnalignedSlot<f64>, f64, 1> as Inc<UnalignedSlot<f64>>: inc(this: *mut Self) -> *mut UnalignedSlot<f64> = SlotBase::<UnalignedSlot<f64>, f64, 1>::inc);
+rt::forward!(SlotBase<UnalignedSlot<f32>, f32, 1> as Inc<UnalignedSlot<f32>>: inc(this: *mut Self) -> *mut UnalignedSlot<f32> = SlotBase::<UnalignedSlot<f32>, f32, 1>::inc);
+rt::forward!(SlotBase<UnalignedSlot<i32>, i32, 1> as Inc<UnalignedSlot<i32>>: inc(this: *mut Self) -> *mut UnalignedSlot<i32> = SlotBase::<UnalignedSlot<i32>, i32, 1>::inc);
+rt::forward!(SlotBase<UnalignedSlot<isize>, isize, 1> as Inc<UnalignedSlot<isize>>: inc(this: *mut Self) -> *mut UnalignedSlot<isize> = SlotBase::<UnalignedSlot<isize>, isize, 1>::inc);
+rt::forward!(SlotBase<UnalignedSlot<i16>, i16, 1> as Inc<UnalignedSlot<i16>>: inc(this: *mut Self) -> *mut UnalignedSlot<i16> = SlotBase::<UnalignedSlot<i16>, i16, 1>::inc);
+rt::forward!(SlotBase<UnalignedSlot<i8>, i8, 1> as Inc<UnalignedSlot<i8>>: inc(this: *mut Self) -> *mut UnalignedSlot<i8> = SlotBase::<UnalignedSlot<i8>, i8, 1>::inc);
+rt::forward!(SlotBase<UnalignedSlot<u8>, u8, 1> as Inc<UnalignedSlot<u8>>: inc(this: *mut Self) -> *mut UnalignedSlot<u8> = SlotBase::<UnalignedSlot<u8>, u8, 1>::inc);
+rt::forward!(SlotBase<UnalignedSlot<u16>, u16, 1> as Inc<UnalignedSlot<u16>>: inc(this: *mut Self) -> *mut UnalignedSlot<u16> = SlotBase::<UnalignedSlot<u16>, u16, 1>::inc);
 
-impl Inc<UnalignedSlot<f32>> for SlotBaseF32 {
-    #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<f32> { SlotBaseF32::inc_f32(this) }
-}
-
-impl Inc<UnalignedSlot<i32>> for SlotBaseI32 {
-    #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<i32> { SlotBaseI32::inc_i32(this) }
-}
-
-impl Inc<UnalignedSlot<isize>> for SlotBaseIsize {
-    #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<isize> { SlotBaseIsize::inc_isize(this) }
-}
-
-impl Inc<UnalignedSlot<i16>> for SlotBaseI16 {
-    #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<i16> { SlotBaseI16::inc_i16(this) }
-}
-
-impl Inc<UnalignedSlot<i8>> for SlotBaseI8 {
-    #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<i8> { SlotBaseI8::inc_i8(this) }
-}
-
-impl Inc<UnalignedSlot<u8>> for SlotBaseU8 {
-    #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<u8> { SlotBaseU8::inc_u8(this) }
-}
-
-impl Inc<UnalignedSlot<u16>> for SlotBaseU16 {
-    #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut UnalignedSlot<u16> { SlotBaseU16::inc_u16(this) }
+pub trait New: Sized {
+    unsafe fn new(address: usize) -> Self;
 }
 
 /// An FullObjectSlot instance describes a kSystemPointerSize-sized field
@@ -403,24 +315,23 @@ impl Inc<UnalignedSlot<u16>> for SlotBaseU16 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FullObjectSlot {
-    pub base: SlotBaseFullObjectSlot,
+    pub base: SlotBase<FullObjectSlot, usize, 8>,
 }
 
 impl FullObjectSlot {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: SlotBaseFullObjectSlot::new(NULL_ADDRESS) } }
+    pub unsafe fn new() -> Self { Self { base: SlotBase::<Self, usize, 8>::new(NULL_ADDRESS) } }
 
     #[inline]
-    pub unsafe fn with_ptr(ptr: usize) -> Self { Self { base: SlotBaseFullObjectSlot::new(ptr) } }
+    pub unsafe fn with_ptr(ptr: usize) -> Self { Self { base: SlotBase::<Self, usize, 8>::new(ptr) } }
 
     #[inline]
-    pub unsafe fn with_ptr_ptr(ptr: *const usize) -> Self { Self { base: SlotBaseFullObjectSlot::new(ptr as usize) } }
+    pub unsafe fn with_ptr_ptr(ptr: *const usize) -> Self {
+        Self { base: SlotBase::<Self, usize, 8>::new(ptr as usize) }
+    }
 }
 
-impl New for FullObjectSlot {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { FullObjectSlot::with_ptr(ptr) }
-}
+rt::forward!(FullObjectSlot as New: new(ptr: usize) -> Self = Self::with_ptr);
 
 /// A FullMaybeObjectSlot instance describes a kSystemPointerSize-sized field
 /// ("slot") holding a possibly-weak tagged pointer (think: Tagged<MaybeObject>).
@@ -429,28 +340,25 @@ impl New for FullObjectSlot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FullMaybeObjectSlot {
-    pub base: SlotBaseFullMaybeObjectSlot,
+    pub base: SlotBase<FullMaybeObjectSlot, usize, 8>,
 }
 
 impl FullMaybeObjectSlot {
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBaseFullMaybeObjectSlot::new(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase::<Self, usize, 8>::new(ptr) } }
 
     #[inline]
     pub unsafe fn from_tagged_impl(ptr: *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> Self {
-        Self { base: SlotBaseFullMaybeObjectSlot::new(ptr as usize) }
+        Self { base: SlotBase::<Self, usize, 8>::new(ptr as usize) }
     }
 
     #[inline]
-    pub unsafe fn from_full_object_slot(slot: SlotBaseFullObjectSlot) -> Self {
-        Self { base: SlotBaseFullMaybeObjectSlot::new(slot.address()) }
+    pub unsafe fn from_full_object_slot(slot: SlotBase<FullObjectSlot, usize, 8>) -> Self {
+        Self { base: SlotBase::<Self, usize, 8>::new(slot.address()) }
     }
 }
 
-impl New for FullMaybeObjectSlot {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { FullMaybeObjectSlot::new(ptr) }
-}
+rt::forward!(FullMaybeObjectSlot as New: new(ptr: usize) -> Self = Self::new);
 
 /// A FullHeapObjectSlot instance describes a kSystemPointerSize-sized field
 /// ("slot") holding a weak or strong pointer to a heap object (think:
@@ -462,16 +370,16 @@ impl New for FullMaybeObjectSlot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FullHeapObjectSlot {
-    pub base: SlotBaseFullHeapObjectSlot,
+    pub base: SlotBase<FullHeapObjectSlot, usize, 8>,
 }
 
 impl FullHeapObjectSlot {
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBaseFullHeapObjectSlot::new(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase::<Self, usize, 8>::new(ptr) } }
 
     #[inline]
     pub unsafe fn from_slot_base<T: Copy>(slot: SlotBase<T, usize, 8>) -> Self {
-        Self { base: SlotBaseFullHeapObjectSlot::new(slot.address()) }
+        Self { base: SlotBase::<Self, usize, 8>::new(slot.address()) }
     }
 }
 
@@ -651,59 +559,16 @@ impl<T: Copy> New for UnalignedSlot<T> {
     unsafe fn new(address: usize) -> Self { UnalignedSlot::<T>::new(address) }
 }
 
-pub trait Sub: Sized {
-    unsafe fn sub(a: Self, b: Self) -> i32;
-}
-
-impl Sub for UnalignedSlot<f64> {
-    #[inline(always)]
-    unsafe fn sub(a: Self, b: Self) -> i32 { sub::<f64>(a, b) }
-}
-
-impl Sub for UnalignedSlot<isize> {
-    #[inline(always)]
-    unsafe fn sub(a: Self, b: Self) -> i32 { sub::<isize>(a, b) }
-}
-
-impl Sub for UnalignedSlot<i32> {
-    #[inline(always)]
-    unsafe fn sub(a: Self, b: Self) -> i32 { sub::<i32>(a, b) }
-}
-
-impl Sub for UnalignedSlot<f32> {
-    #[inline(always)]
-    unsafe fn sub(a: Self, b: Self) -> i32 { sub::<f32>(a, b) }
-}
-
-impl Sub for UnalignedSlot<usize> {
-    #[inline(always)]
-    unsafe fn sub(a: Self, b: Self) -> i32 { sub::<usize>(a, b) }
-}
-
-impl Sub for UnalignedSlot<u16> {
-    #[inline(always)]
-    unsafe fn sub(a: Self, b: Self) -> i32 { sub::<u16>(a, b) }
-}
-
-impl Sub for UnalignedSlot<u32> {
-    #[inline(always)]
-    unsafe fn sub(a: Self, b: Self) -> i32 { sub::<u32>(a, b) }
-}
-
-impl Sub for UnalignedSlot<i16> {
-    #[inline(always)]
-    unsafe fn sub(a: Self, b: Self) -> i32 { sub::<i16>(a, b) }
-}
-
-impl Sub for UnalignedSlot<u8> {
-    #[inline(always)]
-    unsafe fn sub(a: Self, b: Self) -> i32 { sub_2::<u8>(a, b) }
-}
-
-impl Sub for UnalignedSlot<i8> {
-    #[inline(always)]
-    unsafe fn sub(a: Self, b: Self) -> i32 { sub_2::<i8>(a, b) }
-}
+rt::forward!(UnalignedSlot<f64> as Sub: sub(a: Self, b: Self) -> i32 = sub::<f64>);
+rt::forward!(UnalignedSlot<isize> as Sub: sub(a: Self, b: Self) -> i32 = sub::<isize>);
+rt::forward!(UnalignedSlot<i32> as Sub: sub(a: Self, b: Self) -> i32 = sub::<i32>);
+rt::forward!(UnalignedSlot<f32> as Sub: sub(a: Self, b: Self) -> i32 = sub::<f32>);
+rt::forward!(UnalignedSlot<usize> as Sub: sub(a: Self, b: Self) -> i32 = sub::<usize>);
+rt::forward!(UnalignedSlot<u16> as Sub: sub(a: Self, b: Self) -> i32 = sub::<u16>);
+rt::forward!(UnalignedSlot<u32> as Sub: sub(a: Self, b: Self) -> i32 = sub::<u32>);
+rt::forward!(UnalignedSlot<i16> as Sub: sub(a: Self, b: Self) -> i32 = sub::<i16>);
+rt::forward!(UnalignedSlot<u8> as Sub: sub(a: Self, b: Self) -> i32 = sub_2::<u8>);
+rt::forward!(UnalignedSlot<i8> as Sub: sub(a: Self, b: Self) -> i32 = sub_2::<i8>);
 
 /// An ExternalPointerSlot instance describes a kExternalPointerSlotSize-sized
 /// field ("slot") holding a pointer to objects located outside the V8 heap and
@@ -713,48 +578,48 @@ impl Sub for UnalignedSlot<i8> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalPointerSlot {
-    pub base: SlotBaseExternalPointerSlot,
+    pub base: SlotBase<ExternalPointerSlot, u32, 4>,
     /// The tag range associated with this slot.
-    pub tag_range: TagRange,
+    pub tag_range: CppHeapPointerTagRange,
 }
 
 impl ExternalPointerSlot {
     #[inline]
     pub unsafe fn with_ptr(ptr: usize, tag_range: ExternalPointerTag) -> Self {
-        Self { base: SlotBaseExternalPointerSlot::new(ptr), tag_range: TagRange::new(tag_range) }
+        Self { base: SlotBase::<Self, u32, 4>::new(ptr), tag_range: CppHeapPointerTagRange::new(tag_range) }
     }
 
     #[inline]
-    pub unsafe fn with_ptr_external_pointer_tag_range(ptr: usize, tag_range: TagRange) -> Self {
-        Self { base: SlotBaseExternalPointerSlot::new(ptr), tag_range }
+    pub unsafe fn with_ptr_external_pointer_tag_range(ptr: usize, tag_range: CppHeapPointerTagRange) -> Self {
+        Self { base: SlotBase::<Self, u32, 4>::new(ptr), tag_range }
     }
 
     #[inline]
     pub unsafe fn from_1_1(member: *mut ExternalPointerMember) -> Self {
         Self {
-            base: SlotBaseExternalPointerSlot::new(ExternalPointerMember::storage_address(member)),
-            tag_range: TagRange { first: 1, last: 1 },
+            base: SlotBase::<Self, u32, 4>::new(ExternalPointerMember::storage_address(member)),
+            tag_range: CppHeapPointerTagRange { first: 1, last: 1 },
         }
     }
 
     #[inline]
     pub unsafe fn from_58_58(member: *mut ExternalPointerMember_2) -> Self {
         Self {
-            base: SlotBaseExternalPointerSlot::new(ExternalPointerMember_2::storage_address(member)),
-            tag_range: TagRange { first: 58, last: 58 },
+            base: SlotBase::<Self, u32, 4>::new(ExternalPointerMember_2::storage_address(member)),
+            tag_range: CppHeapPointerTagRange { first: 58, last: 58 },
         }
     }
 
     #[inline]
-    pub unsafe fn with_tag_range(member: *mut ExternalPointerMember, tag_range: TagRange) -> Self {
-        Self { base: SlotBaseExternalPointerSlot::new(ExternalPointerMember::storage_address(member)), tag_range }
+    pub unsafe fn with_tag_range(member: *mut ExternalPointerMember, tag_range: CppHeapPointerTagRange) -> Self {
+        Self { base: SlotBase::<Self, u32, 4>::new(ExternalPointerMember::storage_address(member)), tag_range }
     }
 
     #[inline]
     pub unsafe fn exact_tag(self) -> ExternalPointerTag { self.tag_range.first }
 
     #[inline]
-    pub unsafe fn tag_range(self) -> TagRange { self.tag_range }
+    pub unsafe fn tag_range(self) -> CppHeapPointerTagRange { self.tag_range }
 
     #[inline]
     pub unsafe fn handle_location(self) -> *mut u32 { self.base.address() as *mut u32 }
@@ -766,16 +631,16 @@ impl ExternalPointerSlot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapPointerSlot {
-    pub base: SlotBaseCppHeapPointerSlot,
+    pub base: SlotBase<CppHeapPointerSlot, u32, 4>,
 }
 
 impl CppHeapPointerSlot {
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBaseCppHeapPointerSlot::new(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase::<Self, u32, 4>::new(ptr) } }
 
     #[inline]
     pub unsafe fn from_cpp_heap_pointer_member(member: *mut CppHeapPointerMember) -> Self {
-        Self { base: SlotBaseCppHeapPointerSlot::new(CppHeapPointerMember::storage_address(member)) }
+        Self { base: SlotBase::<Self, u32, 4>::new(CppHeapPointerMember::storage_address(member)) }
     }
 }
 
@@ -787,35 +652,35 @@ impl CppHeapPointerSlot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerSlot {
-    pub base: SlotBaseTrustedPointerSlot,
+    pub base: SlotBase<TrustedPointerSlot, u32, 4>,
     /// The tag associated with this slot.
-    pub tag_range: TagRange,
+    pub tag_range: CppHeapPointerTagRange,
 }
 
 impl TrustedPointerSlot {
     #[inline]
-    pub unsafe fn with_ptr(ptr: usize, tag_range: TagRange) -> Self {
-        Self { base: SlotBaseTrustedPointerSlot::new(ptr), tag_range }
+    pub unsafe fn with_ptr(ptr: usize, tag_range: CppHeapPointerTagRange) -> Self {
+        Self { base: SlotBase::<Self, u32, 4>::new(ptr), tag_range }
     }
 
     #[inline]
     pub unsafe fn new<T: Copy, const N: u16>(member: *mut TrustedPointerMember<T>) -> Self {
         Self {
-            base: SlotBaseTrustedPointerSlot::new(TrustedPointerMember::<T>::storage_address(member)),
-            tag_range: TagRange { first: N, last: N },
+            base: SlotBase::<Self, u32, 4>::new(TrustedPointerMember::<T>::storage_address(member)),
+            tag_range: CppHeapPointerTagRange { first: N, last: N },
         }
     }
 
     #[inline]
     pub unsafe fn from_ptr<T: Copy, const N: u16>(member: *mut TrustedPointerMember<T>) -> Self {
         Self {
-            base: SlotBaseTrustedPointerSlot::new(TrustedPointerMember::<T>::storage_address(member)),
-            tag_range: TagRange { first: N, last: N },
+            base: SlotBase::<Self, u32, 4>::new(TrustedPointerMember::<T>::storage_address(member)),
+            tag_range: CppHeapPointerTagRange { first: N, last: N },
         }
     }
 
     #[inline]
-    pub unsafe fn tag_range(self) -> TagRange { self.tag_range }
+    pub unsafe fn tag_range(self) -> CppHeapPointerTagRange { self.tag_range }
 }
 
 #[repr(C)]
@@ -824,9 +689,6 @@ pub struct WriteProtectedSlot<SlotT> {
     pub base: SlotT,
     pub jit_allocation: *mut WritableJitAllocation,
 }
-
-pub type WriteProtectedSlotProtectedPointerSlot =
-    WriteProtectedSlot<OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>>;
 
 impl<SlotT: Copy> WriteProtectedSlot<SlotT> {
     #[inline]
@@ -855,7 +717,7 @@ impl WriteProtectedSlot<CompressedObjectSlot> {
     }
 }
 
-impl WriteProtectedSlotProtectedPointerSlot {
+impl WriteProtectedSlot<ProtectedPointerSlot> {
     #[inline]
     pub unsafe fn relaxed_load(self, cage_base: PtrComprCageBase) -> TaggedObject {
         self.base.base.relaxed_load_with_cage_base(cage_base)
@@ -877,11 +739,10 @@ impl FullObjectSlot {
 
     //
     // FullObjectSlot implementation.
-    //
 
     #[inline]
     pub unsafe fn with_object(object: *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> Self {
-        Self { base: SlotBaseFullObjectSlot::new(&raw mut (*object).ptr as usize) }
+        Self { base: SlotBase::<Self, usize, 8>::new(&raw mut (*object).ptr as usize) }
     }
 
     #[inline]
@@ -898,21 +759,21 @@ impl FullObjectSlot {
 
     #[inline]
     pub unsafe fn relaxed_load(self) -> TaggedObject {
-        TaggedObject::with_o(AsAtomicImpl::<isize>::relaxed_load_usize(self.base.location()))
+        TaggedObject::with_o(AsAtomicWord::relaxed_load_usize(self.base.location()))
     }
 
     #[inline]
     pub unsafe fn relaxed_load_with_cage_base(self, cage_base: PtrComprCageBase) -> TaggedObject { self.relaxed_load() }
 
     #[inline]
-    pub unsafe fn relaxed_load_raw(self) -> usize { AsAtomicImpl::<isize>::relaxed_load_usize(self.base.location()) }
+    pub unsafe fn relaxed_load_raw(self) -> usize { AsAtomicWord::relaxed_load_usize(self.base.location()) }
 
     #[inline]
     pub unsafe fn raw_to_tagged(cage_base: PtrComprCageBase, raw: usize) -> TaggedObject { TaggedObject::with_o(raw) }
 
     #[inline]
     pub unsafe fn relaxed_store(self, value: TaggedObject) {
-        AsAtomicImpl::<isize>::relaxed_store::<usize, AsAtomicImplCastHelper<isize, usize>>(
+        AsAtomicWord::relaxed_store::<usize, AsAtomicImplCastHelper<isize, usize>>(
             self.base.location(),
             value.base.ptr(),
         );
@@ -920,11 +781,8 @@ impl FullObjectSlot {
 
     #[inline]
     pub unsafe fn relaxed_compare_and_swap(self, old: TaggedObject, target: TaggedObject) -> TaggedObject {
-        let result = AsAtomicImpl::<isize>::relaxed_compare_and_swap::<usize>(
-            self.base.location(),
-            old.base.ptr(),
-            target.base.ptr(),
-        );
+        let result =
+            AsAtomicWord::relaxed_compare_and_swap::<usize>(self.base.location(), old.base.ptr(), target.base.ptr());
         TaggedObject::with_o(result)
     }
 }
@@ -932,33 +790,51 @@ impl FullObjectSlot {
 impl FullMaybeObjectSlot {
     //
     // FullMaybeObjectSlot implementation.
-    //
 
     #[inline]
-    pub unsafe fn deref(self) -> TaggedMaybeObject { TaggedMaybeObject::with_ptr(*self.base.location()) }
-
-    #[inline]
-    pub unsafe fn store(self, value: TaggedMaybeObject) { *self.base.location() = value.base.ptr(); }
-
-    #[inline]
-    pub unsafe fn relaxed_load(self) -> TaggedMaybeObject {
-        TaggedMaybeObject::with_ptr(AsAtomicImpl::<isize>::relaxed_load_usize(self.base.location()))
+    pub unsafe fn deref(self) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
+        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
+            *self.base.location(),
+        )
     }
 
     #[inline]
-    pub unsafe fn relaxed_load_with_cage_base(self, cage_base: PtrComprCageBase) -> TaggedMaybeObject {
+    pub unsafe fn store(
+        self,
+        value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    ) {
+        *self.base.location() = value.base.ptr();
+    }
+
+    #[inline]
+    pub unsafe fn relaxed_load(
+        self,
+    ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
+        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
+            AsAtomicWord::relaxed_load_usize(self.base.location()),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn relaxed_load_with_cage_base(
+        self,
+        cage_base: PtrComprCageBase,
+    ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
         self.relaxed_load()
     }
 
     #[inline]
-    pub unsafe fn relaxed_load_raw(self) -> usize { AsAtomicImpl::<isize>::relaxed_load_usize(self.base.location()) }
+    pub unsafe fn relaxed_load_raw(self) -> usize { AsAtomicWord::relaxed_load_usize(self.base.location()) }
 
     #[inline]
     pub unsafe fn raw_to_tagged(cage_base: PtrComprCageBase, raw: usize) -> TaggedObject { TaggedObject::with_o(raw) }
 
     #[inline]
-    pub unsafe fn relaxed_store(self, value: TaggedMaybeObject) {
-        AsAtomicImpl::<isize>::relaxed_store::<usize, AsAtomicImplCastHelper<isize, usize>>(
+    pub unsafe fn relaxed_store(
+        self,
+        value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    ) {
+        AsAtomicWord::relaxed_store::<usize, AsAtomicImplCastHelper<isize, usize>>(
             self.base.location(),
             value.base.ptr(),
         );
@@ -968,17 +844,28 @@ impl FullMaybeObjectSlot {
 impl FullHeapObjectSlot {
     //
     // FullHeapObjectSlot implementation.
-    //
 
     #[inline]
-    pub unsafe fn deref(self) -> TaggedHeapObjectReference {
-        cast::<TaggedMaybeObject, TaggedHeapObjectReference, UnionHeapObjectWeakHeapObject, UnionHeapObject>(
-            TaggedMaybeObject::with_ptr(*self.base.location()),
-        )
+    pub unsafe fn deref(
+        self,
+    ) -> TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
+        cast::<
+            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+            TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+            HeapObjectReference,
+            MaybeObject,
+        >(TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
+            *self.base.location(),
+        ))
     }
 
     #[inline]
-    pub unsafe fn store(self, value: TaggedHeapObjectReference) { *self.base.location() = value.base.ptr(); }
+    pub unsafe fn store(
+        self,
+        value: TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    ) {
+        *self.base.location() = value.base.ptr();
+    }
 
     #[inline]
     pub unsafe fn to_heap_object(self) -> TaggedHeapObject {
@@ -1001,12 +888,13 @@ impl ExternalPointerSlot {
         value: usize,
         tag: ExternalPointerTag,
     ) {
-        let table = IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange::new(tag));
+        let table =
+            IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, CppHeapPointerTagRange::new(tag));
         let handle = ExternalPointerTable::allocate_and_initialize_entry(
             table,
             IsolateForSandbox::get_external_pointer_table_space_for(
                 &raw mut isolate,
-                TagRange::new(tag),
+                CppHeapPointerTagRange::new(tag),
                 host.address(),
             ),
             value,
@@ -1024,16 +912,16 @@ impl ExternalPointerSlot {
     /// pointer. Handles should generally be accessed atomically as they may be
     /// accessed from other threads, for example GC marking threads.
     #[inline]
-    pub unsafe fn relaxed_load_handle(self) -> u32 { AsAtomicImpl::<i32>::relaxed_load_u32(self.handle_location()) }
+    pub unsafe fn relaxed_load_handle(self) -> u32 { AsAtomic32::relaxed_load_u32(self.handle_location()) }
 
     #[inline]
     pub unsafe fn relaxed_store_handle(self, handle: u32) {
-        AsAtomicImpl::<i32>::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.handle_location(), handle);
+        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.handle_location(), handle);
     }
 
     #[inline]
     pub unsafe fn release_store_handle(self, handle: u32) {
-        AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.handle_location(), handle);
+        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.handle_location(), handle);
     }
 
     #[inline]
@@ -1057,17 +945,14 @@ impl ExternalPointerSlot {
     #[inline]
     pub unsafe fn replace_content_with_index_for_serialization(
         this: *mut Self,
-        no_gc: PerThreadAssertScopeEmpty<false>,
+        no_gc: DisallowGarbageCollection,
         index: u32,
     ) {
         (*this).relaxed_store_handle(index);
     }
 
     #[inline]
-    pub unsafe fn get_content_as_index_after_deserialization(
-        this: *mut Self,
-        no_gc: PerThreadAssertScopeEmpty<false>,
-    ) -> u32 {
+    pub unsafe fn get_content_as_index_after_deserialization(this: *mut Self, no_gc: DisallowGarbageCollection) -> u32 {
         (*this).relaxed_load_handle()
     }
 }
@@ -1080,21 +965,21 @@ impl CppHeapPointerSlot {
     /// should generally be accessed atomically as they may be accessed from other
     /// threads, for example GC marking threads.
     #[inline]
-    pub unsafe fn relaxed_load_handle(self) -> u32 { AsAtomicImpl::<i32>::relaxed_load_u32(self.base.location()) }
+    pub unsafe fn relaxed_load_handle(self) -> u32 { AsAtomic32::relaxed_load_u32(self.base.location()) }
 
     #[inline]
     pub unsafe fn release_store_handle(self, handle: u32) {
-        AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), handle);
+        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), handle);
     }
 
     #[inline]
     pub unsafe fn relaxed_store_handle(self, handle: u32) {
-        AsAtomicImpl::<i32>::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), handle);
+        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), handle);
     }
 
     #[inline]
     pub unsafe fn init(self) {
-        AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
             self.base.location(),
             NULL_CPP_HEAP_POINTER_HANDLE,
         );
@@ -1138,16 +1023,16 @@ impl TrustedPointerSlot {
     }
 
     #[inline]
-    pub unsafe fn relaxed_load_handle(self) -> u32 { AsAtomicImpl::<i32>::relaxed_load_u32(self.base.location()) }
+    pub unsafe fn relaxed_load_handle(self) -> u32 { AsAtomic32::relaxed_load_u32(self.base.location()) }
 
     #[inline]
     pub unsafe fn relaxed_store_handle(self, handle: u32) {
-        AsAtomicImpl::<i32>::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), handle);
+        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), handle);
     }
 
     #[inline]
     pub unsafe fn release_store_handle(self, handle: u32) {
-        AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), handle);
+        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(self.base.location(), handle);
     }
 
     /// Whether this slot is empty, i.e. contains a null handle.
@@ -1205,31 +1090,43 @@ impl TrustedPointerSlot {
 
 /// Fills `start` with `count` `value`s.
 #[inline]
-pub unsafe fn memset_tagged(start: *mut u32, value: TaggedMaybeObject, count: usize) {
+pub unsafe fn memset_tagged(
+    start: *mut u32,
+    value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    count: usize,
+) {
     // compress_any since many callers pass values which are not valid objects.
-    let raw_value = V8HeapCompressionSchemeImpl::<MainCage>::compress_any(value.base.ptr());
+    let raw_value = V8HeapCompressionScheme::compress_any(value.base.ptr());
     fill_n::<*mut u32, usize, u32>(start, count, &raw const raw_value);
 }
 
 /// Fills `start` with `count` `value`s using relaxed atomic stores.
 #[inline]
-pub unsafe fn relaxed_memset_tagged(start: *mut u32, value: TaggedMaybeObject, count: usize) {
+pub unsafe fn relaxed_memset_tagged(
+    start: *mut u32,
+    value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    count: usize,
+) {
     // compress_any since many callers pass values which are not valid objects.
-    let raw_value = V8HeapCompressionSchemeImpl::<MainCage>::compress_any(value.base.ptr());
+    let raw_value = V8HeapCompressionScheme::compress_any(value.base.ptr());
     relaxed_memset(start, raw_value, count);
 }
 
 /// Fills `start` with `count` `value`s.
 #[inline]
-pub unsafe fn memset_tagged_slot_base<T: Copy>(start: SlotBase<T, u32, 4>, value: TaggedMaybeObject, count: usize) {
+pub unsafe fn memset_tagged_slot_base<T: Copy>(
+    start: SlotBase<T, u32, 4>,
+    value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    count: usize,
+) {
     memset_tagged(start.location(), value, count);
 }
 
 /// Fills `start` with `count` `value`s using relaxed atomic stores.
 #[inline]
 pub unsafe fn relaxed_memset_tagged_compressed_object_slot(
-    start: SlotBaseCompressedObjectSlot,
-    value: TaggedMaybeObject,
+    start: SlotBase<CompressedObjectSlot, u32, 4>,
+    value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     count: usize,
 ) {
     relaxed_memset_tagged(start.location(), value, count);

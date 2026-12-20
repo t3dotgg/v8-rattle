@@ -5,36 +5,37 @@
 // From src/objects/literal-objects-inl.h, src/objects/literal-objects.cc, src/objects/literal-objects.h
 
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::ast::ast::{AstNode, ClassLiteral, ClassLiteralProperty, ClassLiteralPropertyKind, Literal};
-use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BitFieldU32_2_29, BitFieldValueKind};
-use crate::src::base::logging::{check_le, cmp_eq_impl_tagged, cmp_eq_impl_tagged_tagged, unreachable, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::ast::{ast, modules};
+use crate::src::ast::ast::{AstNode, ClassLiteral, ClassLiteralProperty, ClassLiteralPropertyKind, Literal, NullValue};
+use crate::src::ast::ast_value_factory::{AstRawString, Factory};
+use crate::src::ast::modules::NewFixedArray;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BitField};
+use crate::src::base::logging::{check_le, cmp_eq_impl_tagged, unreachable, v8_fatal};
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::codegen::code_stub_assembler::OffsetOfDataStart;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     AllocationHint, AllocationType, HeapObjectReferenceType, MinimumCapacity, RELEASE_STORE, ReleaseStoreTag,
     TAGGED_SIZE,
 };
 use crate::src::common::ptr_compr::MainCage;
-use crate::src::execution::isolate::{Factory, Isolate, RootsTable};
+use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandle_2, Handle, HandleScope, Handle_2, direct_handle_tagged, indirect_handle_with_isolate,
+    DirectHandle, Handle, HandleScope, direct_handle_tagged, indirect_handle_with_isolate,
     indirect_handle_with_isolate_local_isolate,
 };
 use crate::src::handles::local_handles::LocalHandleScope;
 use crate::src::heap::{factory, factory_base};
 use crate::src::heap::factory_base::{
-    AllocateRawWithImmortalMap, EmptyFixedArray, FactoryBase, NewAccessorPair, NewFixedArray, NullValue,
+    AllocateRawWithImmortalMap, ConstructWithCallable, ConstructWithId, ConstructWithSource, EmptyFixedArray,
+    FactoryBase, MakeWithIsolateAndBoilerplate, RootsTable,
 };
 use crate::src::heap::local_factory::LocalFactory;
-use crate::src::objects::{debug_objects, objects};
-use crate::src::objects::arguments::OffsetOfDataStart;
 use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::contexts::{Context, Objects, Objects_2};
+use crate::src::objects::contexts::Context;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{
     BaseDictionaryShape, BaseNameDictionary, BaseNameDictionaryShape, Dictionary, HAS_DETAILS,
@@ -43,16 +44,17 @@ use crate::src::objects::dictionary::{
 };
 use crate::src::objects::elements_kind::{ElementsKind, elements_kind_to_string};
 use crate::src::objects::feedback_vector::ClosureFeedbackCellArray;
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, Objects, Objects_2, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::{FindEntry, HashTable};
+use crate::src::objects::hash_table::HashTable;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject, is_accessor_info, is_accessor_pair};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::js_regexp::{JSRegExp, RegExpData};
 use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_smi_object;
-use crate::src::objects::objects::{AccessorComponent, Add, Brief, Object, WriteBarrierMode, print_brief};
+use crate::src::objects::objects::{AccessorComponent, Brief, Object, WriteBarrierMode, print_brief};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property::Descriptor;
 use crate::src::objects::property_details::{
@@ -64,15 +66,18 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, Struct};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
-use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionInternalizedString};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::union::UnionInternalizedString;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{MaybeObject, Union3};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use crate::src::sandbox::isolate::{IsolateForSandbox, get_current_isolate_for_sandbox};
 use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
 use crate::src::sandbox::trusted_pointer_tag::REGEXP_DATA_TRUSTED_POINTER_TAG;
 use crate::src::zone::zone_list::ZoneList;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::interpreter::bytecode_generator;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -108,32 +113,19 @@ impl ObjectBoilerplateDescription {
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
+    pub unsafe fn objects(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
+    pub unsafe fn objects_mut(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data
     }
 }
 
-impl OffsetOfDataStart for ObjectBoilerplateDescription {
-    #[inline(always)]
-    unsafe fn offset_of_data_start() -> i32 { ObjectBoilerplateDescription::offset_of_data_start() }
-}
-
-impl Objects<Object, MainCage> for ObjectBoilerplateDescription {
-    #[inline(always)]
-    unsafe fn objects(this: *const Self) -> *const [TaggedMember<Object>; 0] {
-        ObjectBoilerplateDescription::objects_const(this)
-    }
-}
-
-impl Objects_2<Object> for ObjectBoilerplateDescription {
-    #[inline(always)]
-    unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] { ObjectBoilerplateDescription::objects(this) }
-}
+rt::forward!(ObjectBoilerplateDescription as OffsetOfDataStart: offset_of_data_start() -> i32 = Self::offset_of_data_start);
+rt::forward!(ObjectBoilerplateDescription as Objects<Object, MainCage>: objects(this: *const Self) -> *const [TaggedMember<Object>; 0] = Self::objects);
+rt::forward!(ObjectBoilerplateDescription as Objects_2<Object>: objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] = Self::objects_mut);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -186,8 +178,8 @@ impl ClassBoilerplate {
 impl ClassBoilerplateValueKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn value_kind(number: u32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::AutoAccessor as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -200,15 +192,6 @@ impl ClassBoilerplate {
     pub const MINIMUM_PROTOTYPE_PROPERTIES_COUNT: i32 = 1;
 }
 
-pub trait Make<IsolateT>: Sized {
-    unsafe fn make(
-        isolate: *mut IsolateT,
-        boilerplate: u32,
-        backing_store_size: u32,
-        allocation: AllocationType,
-    ) -> Handle<ObjectBoilerplateDescription>;
-}
-
 impl ObjectBoilerplateDescription {
     // Include the non-inl header before the rest of the headers.
 
@@ -216,7 +199,6 @@ impl ObjectBoilerplateDescription {
 
     //
     // ObjectBoilerplateDescription
-    //
 
     #[inline]
     pub unsafe fn make_isolate(
@@ -231,7 +213,7 @@ impl ObjectBoilerplateDescription {
         // empty_object_boilerplate_description here since `flags` may be modified
         // even on empty descriptions.
 
-        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        let mut no_gc = optional::<DisallowGarbageCollection>::new();
         let result = cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, Object>>::allocate::<
             { Self::MAP_ROOT_INDEX as u16 },
         >(
@@ -243,16 +225,7 @@ impl ObjectBoilerplateDescription {
         ));
         Self::set_flags(result.arrow().arrow(), 0);
         Self::set_backing_store_size(result.arrow().arrow(), backing_store_size as i32);
-        memset_tagged_slot_base::<CompressedObjectSlot>(
-            <TaggedArrayBase<Self, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
-                result.deref().arrow() as *const TaggedArrayBase<Self, Object>,
-            )
-            .base,
-            TaggedMaybeObject::from_tagged_read_only::<Undefined>(
-                ReadOnlyRoots::from_isolate(isolate).undefined_value(),
-            ),
-            capacity as usize,
-        );
+        memset_tagged_slot_base::<CompressedObjectSlot>(<TaggedArrayBase<Self, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(result.deref().arrow() as *const TaggedArrayBase<Self, Object>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_isolate(isolate).undefined_value()), capacity as usize);
         result
     }
 
@@ -269,7 +242,7 @@ impl ObjectBoilerplateDescription {
         // empty_object_boilerplate_description here since `flags` may be modified
         // even on empty descriptions.
 
-        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        let mut no_gc = optional::<DisallowGarbageCollection>::new();
         let result =
             cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, Object>>::allocate_local_isolate::<
                 { Self::MAP_ROOT_INDEX as u16 },
@@ -282,43 +255,13 @@ impl ObjectBoilerplateDescription {
             ));
         Self::set_flags(result.arrow().arrow(), 0);
         Self::set_backing_store_size(result.arrow().arrow(), backing_store_size as i32);
-        memset_tagged_slot_base::<CompressedObjectSlot>(
-            <TaggedArrayBase<Self, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
-                result.deref().arrow() as *const TaggedArrayBase<Self, Object>,
-            )
-            .base,
-            TaggedMaybeObject::from_tagged_read_only::<Undefined>(
-                ReadOnlyRoots::from_local_isolate(isolate).undefined_value(),
-            ),
-            capacity as usize,
-        );
+        memset_tagged_slot_base::<CompressedObjectSlot>(<TaggedArrayBase<Self, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(result.deref().arrow() as *const TaggedArrayBase<Self, Object>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_local_isolate(isolate).undefined_value()), capacity as usize);
         result
     }
 }
 
-impl Make<Isolate> for ObjectBoilerplateDescription {
-    #[inline(always)]
-    unsafe fn make(
-        isolate: *mut Isolate,
-        boilerplate: u32,
-        backing_store_size: u32,
-        allocation: AllocationType,
-    ) -> Handle<ObjectBoilerplateDescription> {
-        ObjectBoilerplateDescription::make_isolate(isolate, boilerplate, backing_store_size, allocation)
-    }
-}
-
-impl Make<LocalIsolate> for ObjectBoilerplateDescription {
-    #[inline(always)]
-    unsafe fn make(
-        isolate: *mut LocalIsolate,
-        boilerplate: u32,
-        backing_store_size: u32,
-        allocation: AllocationType,
-    ) -> Handle<ObjectBoilerplateDescription> {
-        ObjectBoilerplateDescription::make_local_isolate(isolate, boilerplate, backing_store_size, allocation)
-    }
-}
+rt::forward!(ObjectBoilerplateDescription as MakeWithIsolateAndBoilerplate<Isolate>: make(isolate: *mut Isolate, boilerplate: u32, backing_store_size: u32, allocation: AllocationType) -> Handle<ObjectBoilerplateDescription> = Self::make_isolate);
+rt::forward!(ObjectBoilerplateDescription as MakeWithIsolateAndBoilerplate<LocalIsolate>: make(isolate: *mut LocalIsolate, boilerplate: u32, backing_store_size: u32, allocation: AllocationType) -> Handle<ObjectBoilerplateDescription> = Self::make_local_isolate);
 
 impl ObjectBoilerplateDescription {
     /// Number of boilerplate properties and properties with computed names.
@@ -350,8 +293,8 @@ impl ObjectBoilerplateDescription {
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self, index: i32) -> TaggedUnion<UnionInternalizedString, TaggedObject> {
-        cast::<TaggedObject, TaggedUnion<UnionInternalizedString, TaggedObject>, UnionInternalizedString, Object>(
+    pub unsafe fn name(this: *const Self, index: i32) -> TaggedUnionInternalizedString {
+        cast::<TaggedObject, TaggedUnionInternalizedString, Union3<Smi, InternalizedString, HeapNumber>, Object>(
             <TaggedArrayBase<Self, Object>>::get(
                 this as *const TaggedArrayBase<Self, Object>,
                 Self::name_index(index) as u32,
@@ -368,12 +311,7 @@ impl ObjectBoilerplateDescription {
     }
 
     #[inline]
-    pub unsafe fn set_key_value(
-        this: *mut Self,
-        index: i32,
-        key: TaggedUnion<UnionInternalizedString, TaggedObject>,
-        value: TaggedObject,
-    ) {
+    pub unsafe fn set_key_value(this: *mut Self, index: i32, key: TaggedUnionInternalizedString, value: TaggedObject) {
         <TaggedArrayBase<Self, Object>>::set_value(
             this as *mut TaggedArrayBase<Self, Object>,
             Self::name_index(index) as u32,
@@ -401,7 +339,7 @@ impl ObjectBoilerplateDescription {
     /// TODO(375937549): Convert to uint32_t.
     #[inline]
     pub unsafe fn boilerplate_properties_count(this: *const Self) -> i32 {
-        let cap = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut <TaggedArrayBase<Self, Object>>::capacity(
+        let cap = *SafeHeapObjectSize::value_move(&mut <TaggedArrayBase<Self, Object>>::capacity(
             this as *const TaggedArrayBase<Self, Object>,
         ));
         (cap / Self::ELEMENTS_PER_ENTRY as u32) as i32
@@ -411,7 +349,6 @@ impl ObjectBoilerplateDescription {
 impl ClassBoilerplate {
     //
     // ClassBoilerplate
-    //
 
     #[inline]
     pub unsafe fn construct(
@@ -493,7 +430,6 @@ impl ClassBoilerplate {
 impl ArrayBoilerplateDescription {
     //
     // ArrayBoilerplateDescription
-    //
 
     #[inline]
     pub unsafe fn construct(
@@ -512,17 +448,7 @@ impl ArrayBoilerplateDescription {
     }
 }
 
-impl debug_objects::Construct_2<ElementsKind, FixedArrayBase> for ArrayBoilerplateDescription {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        elements_kind: ElementsKind,
-        constant_values: Tagged<FixedArrayBase>,
-    ) {
-        ArrayBoilerplateDescription::construct(this, witness, elements_kind, constant_values)
-    }
-}
+rt::forward!(ArrayBoilerplateDescription as ConstructWithId<ElementsKind, FixedArrayBase>: construct(this: *mut Self, witness: *const AllocationWitness, elements_kind: ElementsKind, constant_values: Tagged<FixedArrayBase>) = Self::construct);
 
 impl ArrayBoilerplateDescription {
     #[inline]
@@ -533,18 +459,13 @@ impl ArrayBoilerplateDescription {
 
     #[inline]
     pub unsafe fn elements_kind(this: *const Self) -> ElementsKind {
-        ElementsKind::elements_kind(Self::flags(this).value() as u8)
+        ElementsKind::from_raw(Self::flags(this).value() as u8)
     }
-}
-
-pub trait Construct_2<T, U>: Sized {
-    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, source: T, script_id: U);
 }
 
 impl RegExpBoilerplateDescription {
     //
     // RegExpBoilerplateDescription
-    //
 
     #[inline]
     pub unsafe fn construct(
@@ -559,17 +480,7 @@ impl RegExpBoilerplateDescription {
     }
 }
 
-impl Construct_2<Tagged<RegExpData>, TaggedSmi> for RegExpBoilerplateDescription {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        data: Tagged<RegExpData>,
-        flags: TaggedSmi,
-    ) {
-        RegExpBoilerplateDescription::construct(this, witness, data, flags)
-    }
-}
+rt::forward!(RegExpBoilerplateDescription as ConstructWithSource<Tagged<RegExpData>, TaggedSmi>: construct(this: *mut Self, witness: *const AllocationWitness, data: Tagged<RegExpData>, flags: TaggedSmi) = Self::construct);
 
 impl RegExpBoilerplateDescription {
     #[inline]
@@ -582,16 +493,6 @@ impl RegExpBoilerplateDescription {
 
     #[inline]
     pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags.load_smi().value() }
-}
-
-pub trait Construct<T, U, V>: Sized {
-    unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        callable: Tagged<T>,
-        context: U,
-        continuation_preserved_embedder_data: V,
-    );
 }
 
 impl PrototypeSharedClosureInfo {
@@ -618,26 +519,7 @@ impl PrototypeSharedClosureInfo {
     }
 }
 
-impl Construct<ObjectBoilerplateDescription, Tagged<ClosureFeedbackCellArray>, Tagged<Context>>
-    for PrototypeSharedClosureInfo
-{
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        boilerplate_description: Tagged<ObjectBoilerplateDescription>,
-        closure_feedback_cell_array: Tagged<ClosureFeedbackCellArray>,
-        context: Tagged<Context>,
-    ) {
-        PrototypeSharedClosureInfo::construct(
-            this,
-            witness,
-            boilerplate_description,
-            closure_feedback_cell_array,
-            context,
-        )
-    }
-}
+rt::forward!(PrototypeSharedClosureInfo as ConstructWithCallable<ObjectBoilerplateDescription, Tagged<ClosureFeedbackCellArray>, Tagged<Context>>: construct(this: *mut Self, witness: *const AllocationWitness, boilerplate_description: Tagged<ObjectBoilerplateDescription>, closure_feedback_cell_array: Tagged<ClosureFeedbackCellArray>, context: Tagged<Context>) = Self::construct);
 
 impl PrototypeSharedClosureInfo {
     #[inline]
@@ -661,8 +543,8 @@ pub const DUMMY_ENUMERATION_INDEX: i32 = 0;
 
 #[inline]
 pub unsafe fn encode_computed_entry(value_kind: ClassBoilerplateValueKind, key_index: u32) -> i32 {
-    let flags = (BitFieldValueKind::encode_value_kind(value_kind)
-        | BitFieldU32_2_29::encode_u32::<{ BitFieldU32_2_29::MAX }, { BIT_FIELD_SHIFT_2 }>(key_index))
+    let flags = (<BitField<ClassBoilerplateValueKind, 0, 2>>::encode(value_kind)
+        | BitField::<u32, 2, 29, u32>::encode::<{ BitField::<u32, 2, 29, u32>::MAX }, { BIT_FIELD_SHIFT_2 }>(key_index))
         as i32;
     flags
 }
@@ -752,6 +634,10 @@ pub unsafe fn set_accessor_placeholder_indices_with_tag(
             unreachable!();
         }
     }
+}
+
+pub trait NewAccessorPair: Sized {
+    unsafe fn new_accessor_pair(this: *mut Self) -> Handle<AccessorPair>;
 }
 
 pub unsafe fn add_to_descriptor_array_template<IsolateT: Copy, T: Copy>(
@@ -913,6 +799,19 @@ where
     >>::add(isolate, dictionary, element, value, details, entry_out))
 }
 
+pub trait Add<IsolateT, T, U, V, const N: i32, const M: bool, W, X, const K: i32, const L: i32, const N2: i32>:
+    Sized
+{
+    unsafe fn add(
+        isolate: *mut IsolateT,
+        dictionary: T,
+        key: U,
+        value: DirectHandle<Object>,
+        details: PropertyDetails,
+        entry_out: *mut InternalIndex,
+    ) -> T;
+}
+
 pub unsafe fn dictionary_update_max_number_key(dictionary: DirectHandle<NumberDictionary>, element: u32) {
     NumberDictionary::update_max_number_key(
         dictionary.arrow().arrow().arrow(),
@@ -939,6 +838,10 @@ pub unsafe fn get_existing_value_index(value: TaggedObject) -> i32 {
     if is_smi_object(value) { Smi::to_int(value) } else { ACCESSOR_NOT_DEFINED }
 }
 
+pub trait FindEntry<IsolateT, T, const N: bool, U, V>: Sized {
+    unsafe fn find_entry(this: *mut Self, isolate: *mut IsolateT, key: T) -> InternalIndex;
+}
+
 pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
     isolate: *mut IsolateT,
     dictionary: Handle<NameDictionary>,
@@ -954,7 +857,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
             BaseNameDictionaryShape,
             T,
         >,
-    TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+    TaggedSmi: ast::DirectHandle<IsolateT, Smi>,
     FactoryBase<U>: NewAccessorPair + NullValue,
     IsolateT: Factory<U>,
     Dictionary<NameDictionary, NameDictionaryShape>: Add<
@@ -1001,9 +904,9 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
             enum_order,
         );
         let value_handle: DirectHandle<Object> = if matches!(value_kind, ClassBoilerplateValueKind::Data) {
-            DirectHandle::<Object>::from_direct_handle_smi(<TaggedSmi as DirectHandle_2<IsolateT, Smi>>::direct_handle(
-                value, isolate,
-            ))
+            DirectHandle::<Object>::from_direct_handle_smi(
+                <TaggedSmi as ast::DirectHandle<IsolateT, Smi>>::direct_handle(value, isolate),
+            )
         } else {
             let pair =
                 DirectHandle::<AccessorPair>::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
@@ -1027,7 +930,7 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
         // It is crucial to avoid dictionary reallocations because it may remove
         // potential gaps in enumeration indices values that are necessary for
         // inserting computed properties into right places in the enumeration order.
-        let _cmp = cmp_eq_impl_tagged_tagged::<NameDictionary, NameDictionary>(dict.deref(), dictionary.deref());
+        let _cmp = cmp_eq_impl_tagged::<NameDictionary, NameDictionary>(dict.deref(), dictionary.deref());
         rt::check!(_cmp, v8_fatal, c"*dict == *dictionary");
     } else {
         // Entry found, update it.
@@ -1351,17 +1254,6 @@ pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
     }
 }
 
-pub trait AddToDictionaryTemplate<Dictionary, T, U>: Sized {
-    unsafe fn add_to_dictionary_template(
-        isolate: Self,
-        dictionary: Handle<Dictionary>,
-        key: Handle<Name>,
-        key_index: i32,
-        value_kind: ClassBoilerplateValueKind,
-        value: TaggedSmi,
-    );
-}
-
 pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Copy, U: Copy>(
     isolate: *mut IsolateT,
     dictionary: Handle<NumberDictionary>,
@@ -1372,7 +1264,7 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
 ) where
     HashTable<NumberDictionary, NumberDictionaryShape>:
         FindEntry<IsolateT, u32, { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK }, NumberDictionaryBaseShape, T>,
-    TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+    TaggedSmi: ast::DirectHandle<IsolateT, Smi>,
     FactoryBase<U>: NewAccessorPair + NullValue,
     IsolateT: Factory<U>,
     Dictionary<NumberDictionary, NumberDictionaryShape>: Add<
@@ -1419,9 +1311,9 @@ pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Co
             enum_order,
         );
         let value_handle: DirectHandle<Object> = if matches!(value_kind, ClassBoilerplateValueKind::Data) {
-            DirectHandle::<Object>::from_direct_handle_smi(<TaggedSmi as DirectHandle_2<IsolateT, Smi>>::direct_handle(
-                value, isolate,
-            ))
+            DirectHandle::<Object>::from_direct_handle_smi(
+                <TaggedSmi as ast::DirectHandle<IsolateT, Smi>>::direct_handle(value, isolate),
+            )
         } else {
             let pair =
                 DirectHandle::<AccessorPair>::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
@@ -2071,7 +1963,7 @@ where
             BaseNameDictionaryShape,
             T,
         >,
-    TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+    TaggedSmi: ast::DirectHandle<IsolateT, Smi>,
     FactoryBase<U>: NewAccessorPair + NullValue,
     IsolateT: Factory<U>,
     Dictionary<NameDictionary, NameDictionaryShape>: Add<
@@ -2101,19 +1993,7 @@ where
     }
 }
 
-impl AddToDictionaryTemplate<SwissNameDictionary, (), ()> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn add_to_dictionary_template(
-        isolate: Self,
-        dictionary: Handle<SwissNameDictionary>,
-        key: Handle<Name>,
-        key_index: i32,
-        value_kind: ClassBoilerplateValueKind,
-        value: TaggedSmi,
-    ) {
-        add_to_dictionary_template_swiss_name_dictionary(isolate, dictionary, key, key_index, value_kind, value)
-    }
-}
+rt::forward!(*mut Isolate as AddToDictionaryTemplate<SwissNameDictionary, (), ()>: add_to_dictionary_template(isolate: Self, dictionary: Handle<SwissNameDictionary>, key: Handle<Name>, key_index: i32, value_kind: ClassBoilerplateValueKind, value: TaggedSmi) = add_to_dictionary_template_swiss_name_dictionary);
 
 /// Helper class that eases building of a properties, elements and computed
 /// properties templates.
@@ -2200,10 +2080,10 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
             + factory_base::ReadOnlyRoots
             + NewFixedArray
             + EmptyFixedArray,
-        HashTable<NameDictionary, NameDictionaryShape>: objects::Make<IsolateT, NameDictionary>,
-        Tagged<DescriptorArray>: Handle_2<IsolateT, DescriptorArray>,
-        HashTable<NumberDictionary, NumberDictionaryShape>: objects::Make<IsolateT, NumberDictionary>,
-        TaggedSmi: Handle_2<IsolateT, Smi>,
+        HashTable<NameDictionary, NameDictionaryShape>: Make<IsolateT, NameDictionary>,
+        Tagged<DescriptorArray>: modules::Handle<IsolateT, DescriptorArray>,
+        HashTable<NumberDictionary, NumberDictionaryShape>: Make<IsolateT, NumberDictionary>,
+        TaggedSmi: modules::Handle<IsolateT, Smi>,
     {
         let factory = <IsolateT as Factory<T>>::factory(isolate);
         (*this).descriptor_array_template =
@@ -2232,7 +2112,7 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
             }
         }
         (*this).elements_dictionary_template = if (*this).element_count != 0 || (*this).computed_count != 0 {
-            <HashTable<NumberDictionary, NumberDictionaryShape> as objects::Make<IsolateT, NumberDictionary>>::make(
+            <HashTable<NumberDictionary, NumberDictionaryShape> as Make<IsolateT, NumberDictionary>>::make(
                 isolate,
                 (*this).element_count.wrapping_add((*this).computed_count) as u32,
                 AllocationType::Old,
@@ -2251,8 +2131,9 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
         } else {
             <FactoryBase<T> as EmptyFixedArray>::empty_fixed_array(factory as *mut FactoryBase<T>)
         };
-        (*this).temp_handle =
-            Handle::<Object>::from_handle::<Smi>(<TaggedSmi as Handle_2<IsolateT, Smi>>::handle(Smi::zero(), isolate));
+        (*this).temp_handle = Handle::<Object>::from_handle::<Smi>(
+            <TaggedSmi as modules::Handle<IsolateT, Smi>>::handle(Smi::zero(), isolate),
+        );
     }
 
     #[inline]
@@ -2282,7 +2163,7 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
             let kind: PropertyKind = if is_accessor { PropertyKind::Accessor } else { PropertyKind::Data };
             let enum_order = (*this).next_enumeration_index;
             (*this).next_enumeration_index = enum_order.wrapping_add(1);
-            let details = PropertyDetails::with_kind(kind, attribs, PropertyCellType::NoCell, enum_order);
+            let details = PropertyDetails::with_kind(kind, attribs, PropertyCellType::NO_CELL, enum_order);
             (*this).properties_dictionary_template = Handle::<HeapObject>::from_handle::<NameDictionary>(
                 dictionary_add_no_update_next_enumeration_index_isolate::<IsolateT>(
                     isolate,
@@ -2318,7 +2199,7 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
                 BaseNameDictionaryShape,
                 T,
             >,
-        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        TaggedSmi: ast::DirectHandle<IsolateT, Smi>,
         FactoryBase<U>: NewAccessorPair + NullValue,
         IsolateT: Factory<U>,
         Dictionary<NameDictionary, NameDictionaryShape>: Add<
@@ -2376,7 +2257,7 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
                 NumberDictionaryBaseShape,
                 T,
             >,
-        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        TaggedSmi: ast::DirectHandle<IsolateT, Smi>,
         FactoryBase<U>: NewAccessorPair + NullValue,
         IsolateT: Factory<U>,
         Dictionary<NumberDictionary, NumberDictionaryShape>: Add<
@@ -2447,6 +2328,26 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
     }
 }
 
+pub trait Make<IsolateT, Derived>: Sized {
+    unsafe fn make(
+        isolate: *mut IsolateT,
+        at_least_space_for: u32,
+        allocation: AllocationType,
+        capacity_option: MinimumCapacity,
+    ) -> Handle<Derived>;
+}
+
+pub trait AddToDictionaryTemplate<Dictionary, T, U>: Sized {
+    unsafe fn add_to_dictionary_template(
+        isolate: Self,
+        dictionary: Handle<Dictionary>,
+        key: Handle<Name>,
+        key_index: i32,
+        value_kind: ClassBoilerplateValueKind,
+        value: TaggedSmi,
+    );
+}
+
 impl ClassBoilerplate {
     pub unsafe fn add_to_properties_template<IsolateT: Copy, PropertyDict: Copy, T: Copy, U: Copy>(
         isolate: *mut IsolateT,
@@ -2478,7 +2379,7 @@ impl ClassBoilerplate {
                 NumberDictionaryBaseShape,
                 T,
             >,
-        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        TaggedSmi: ast::DirectHandle<IsolateT, Smi>,
         FactoryBase<U>: NewAccessorPair + NullValue,
         IsolateT: Factory<U>,
         Dictionary<NumberDictionary, NumberDictionaryShape>: Add<
@@ -2499,17 +2400,7 @@ impl ClassBoilerplate {
             isolate, dictionary, key, key_index, value_kind, value,
         );
     }
-}
 
-pub trait Make_2<IsolateT>: Sized {
-    unsafe fn make(
-        isolate: *mut IsolateT,
-        expr: *mut ClassLiteral,
-        allocation: AllocationType,
-    ) -> Handle<ClassBoilerplate>;
-}
-
-impl ClassBoilerplate {
     pub unsafe fn make_isolate(
         isolate: *mut Isolate,
         expr: *mut ClassLiteral,
@@ -2531,7 +2422,7 @@ impl ClassBoilerplate {
                 if !matches!(ClassLiteralProperty::kind(property), ClassLiteralPropertyKind::FIELD) {
                     ObjectDescriptor::<Isolate>::inc_computed_count(desc);
                 }
-            } else if Literal::is_property_name(AstNode::as_literal((*property).base.key() as *mut AstNode)) {
+            } else if Literal::is_property_name(AstNode::as_literal_mut((*property).base.key() as *mut AstNode)) {
                 ObjectDescriptor::<Isolate>::inc_properties_count(desc);
             } else {
                 ObjectDescriptor::<Isolate>::inc_elements_count(desc);
@@ -2655,7 +2546,7 @@ impl ClassBoilerplate {
                     break 'next;
                 }
                 dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
-                let key_literal = AstNode::as_literal((*property).base.key() as *mut AstNode);
+                let key_literal = AstNode::as_literal_mut((*property).base.key() as *mut AstNode);
                 let mut index: u32 = 0;
                 if Literal::as_array_index(key_literal, &raw mut index) {
                     ObjectDescriptor::<Isolate>::add_indexed_property::<NumberDictionaryBaseShape, factory::Factory>(
@@ -2720,7 +2611,7 @@ impl ClassBoilerplate {
                 if !matches!(ClassLiteralProperty::kind(property), ClassLiteralPropertyKind::FIELD) {
                     ObjectDescriptor::<LocalIsolate>::inc_computed_count(desc);
                 }
-            } else if Literal::is_property_name(AstNode::as_literal((*property).base.key() as *mut AstNode)) {
+            } else if Literal::is_property_name(AstNode::as_literal_mut((*property).base.key() as *mut AstNode)) {
                 ObjectDescriptor::<LocalIsolate>::inc_properties_count(desc);
             } else {
                 ObjectDescriptor::<LocalIsolate>::inc_elements_count(desc);
@@ -2846,7 +2737,7 @@ impl ClassBoilerplate {
                     break 'next;
                 }
                 dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
-                let key_literal = AstNode::as_literal((*property).base.key() as *mut AstNode);
+                let key_literal = AstNode::as_literal_mut((*property).base.key() as *mut AstNode);
                 let mut index: u32 = 0;
                 if Literal::as_array_index(key_literal, &raw mut index) {
                     ObjectDescriptor::<LocalIsolate>::add_indexed_property::<(), LocalFactory>(
@@ -2891,30 +2782,13 @@ impl ClassBoilerplate {
     }
 }
 
-impl Make_2<Isolate> for ClassBoilerplate {
-    #[inline(always)]
-    unsafe fn make(
-        isolate: *mut Isolate,
-        expr: *mut ClassLiteral,
-        allocation: AllocationType,
-    ) -> Handle<ClassBoilerplate> {
-        ClassBoilerplate::make_isolate(isolate, expr, allocation)
-    }
-}
-
-impl Make_2<LocalIsolate> for ClassBoilerplate {
-    #[inline(always)]
-    unsafe fn make(
-        isolate: *mut LocalIsolate,
-        expr: *mut ClassLiteral,
-        allocation: AllocationType,
-    ) -> Handle<ClassBoilerplate> {
-        ClassBoilerplate::make_local_isolate(isolate, expr, allocation)
-    }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ClassBoilerplate as bytecode_generator::Make<Isolate>: make(isolate: *mut Isolate, expr: *mut ClassLiteral, allocation: AllocationType) -> Handle<ClassBoilerplate> = Self::make_isolate);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ClassBoilerplate as bytecode_generator::Make<LocalIsolate>: make(isolate: *mut LocalIsolate, expr: *mut ClassLiteral, allocation: AllocationType) -> Handle<ClassBoilerplate> = Self::make_local_isolate);
 
 impl ArrayBoilerplateDescription {
-    pub unsafe fn brief_print_details(this: *mut Self, os: *mut basic_ostream) {
+    pub unsafe fn brief_print_details(this: *mut Self, os: *mut ostream) {
         print_brief(
             print_str(
                 print_str(print_str(os, c" ".as_ptr()), elements_kind_to_string(Self::elements_kind(this))),
@@ -2927,13 +2801,13 @@ impl ArrayBoilerplateDescription {
 
 impl RegExpBoilerplateDescription {
     /// Dispatched behavior.
-    pub unsafe fn brief_print_details(this: *mut Self, os: *mut basic_ostream) {
+    pub unsafe fn brief_print_details(this: *mut Self, os: *mut ostream) {
         // Note: keep boilerplate layout synced with JSRegExp layout.
         const { assert!(offset_of!(JSRegExp, data) == JSObject::HEADER_SIZE as usize) };
         const { assert!(offset_of!(JSRegExp, flags) == offset_of!(JSRegExp, data) + TAGGED_SIZE as usize) };
         const { assert!(JSRegExp::HEADER_SIZE as usize == offset_of!(JSRegExp, flags) + TAGGED_SIZE as usize) };
         let isolate = get_current_isolate_for_sandbox();
-        basic_ostream::shl_i32(
+        ostream::shl_i32(
             print_str(
                 print_brief(
                     print_str(os, c" ".as_ptr()),

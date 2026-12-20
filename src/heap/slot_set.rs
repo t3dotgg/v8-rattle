@@ -6,32 +6,21 @@
 // From src/heap/slot-set.cc, src/heap/slot-set.h
 
 use crate::include::v8_internal::{KB, NULL_ADDRESS};
-use crate::lib::map::{MapU32U32, __map_const_iterator, eq_tree_const_iterator};
-use crate::lib::tree::{TreeConstIteratorU32ValueTypeU32, TreeNodeU32U32};
-use crate::lib::vector::VectorTypedSlot;
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelperPtr};
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitFieldI32_0_29, BitFieldSlotType};
+use crate::lib::map::{MapConstIteratorU32U32, MapU32U32, eq_tree_const_iterator};
+use crate::lib::memory::{Delete, allocator};
+use crate::lib::tree::TreeNodeU32U32;
+use crate::lib::vector::vector;
+use crate::src::base::atomic_utils::{AsAtomicImplCastHelperPtr, AsAtomicWord};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
 use crate::src::base::build_config::PAGE_SIZE_BITS;
 use crate::src::base::logging::check_with_msg;
-use crate::src::common::globals::{AccessMode, BITS_PER_BYTE, SYSTEM_POINTER_SIZE, TAGGED_SIZE};
-use crate::src::heap::mark_compact;
-use crate::src::heap::base::basic_slot_set;
+use crate::src::common::globals::{BITS_PER_BYTE, SYSTEM_POINTER_SIZE, TAGGED_SIZE};
 use crate::src::heap::base::basic_slot_set::{
     BITS_PER_CELL, BasicSlotSet, BasicSlotSetAccessMode, BasicSlotSetBucket, CELLS_PER_BUCKET, ClearCellBits,
     EmptyBucketMode, LoadCell, SlotCallbackResult,
 };
-use crate::src::heap::cppgc_internal::remembered_set;
-use crate::src::heap::mark_compact::UpdateUntypedOldToNewPointersClosure;
-use crate::src::heap::minor_mark_sweep::MarkUntypedPointersClosure;
-use crate::src::heap::mutable_page::RememberedSetType;
-use crate::src::heap::scavenger::Call_2;
-use crate::src::heap::young_generation_marking_visitor::{
-    YoungGenerationMarkingVisitationMode, YoungGenerationMarkingVisitorVtable,
-};
 use crate::src::objects::compressed_slots::CompressedMaybeObjectSlot;
 use crate::src::utils::allocation::{aligned_alloc_with_retry, aligned_free};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::heap_unittest::GetRememberedSetSizeClosure;
 
 /// Possibly empty buckets (buckets that do not contain any slots) are discovered
 /// by the scavenger. Buckets might become non-empty when promoting objects later
@@ -147,30 +136,28 @@ impl SlotSet {
     /// Similar to BasicSlotSet::iterate() but Callback takes the parameter of type
     /// MaybeObjectSlot.
     #[inline]
-    pub unsafe fn iterate<Callback: Copy, const ACCESS_MODE: i32, const N: u8>(
+    pub unsafe fn iterate<const N: u8>(
         this: *mut Self,
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        mut callback: Callback,
+        callback: impl Fn(CompressedMaybeObjectSlot) -> SlotCallbackResult + Copy,
         mode: EmptyBucketMode,
     ) -> usize
     where
         BasicSlotSetBucket<4>: LoadCell<N> + ClearCellBits<N>,
-        Callback: mark_compact::Call,
     {
-        BasicSlotSet::<4>::iterate_empty_bucket_callback::<
-            SlotSetIterateClosure<ACCESS_MODE, Callback>,
-            SlotSetIterateClosure_2<ACCESS_MODE, Callback>,
-            { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 },
-            N,
-        >(
+        BasicSlotSet::<4>::iterate_closure::<{ BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 }, N>(
             this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            SlotSetIterateClosure::<ACCESS_MODE, Callback> { callback: &raw mut callback },
-            SlotSetIterateClosure_2::<ACCESS_MODE, Callback> { this_: this, mode, _of: std::marker::PhantomData },
+            move |slot: usize| callback(CompressedMaybeObjectSlot::new(slot)),
+            move |bucket_index: usize| {
+                if matches!(mode, EmptyBucketMode::FREE_EMPTY_BUCKETS) {
+                    BasicSlotSet::<4>::release_bucket(this as *mut BasicSlotSet<4>, bucket_index);
+                }
+            },
         )
     }
 
@@ -179,20 +166,15 @@ impl SlotSet {
     /// bucket was found. Assumes that the possibly empty-array was already cleared
     /// by check_possibly_empty_buckets.
     #[inline]
-    pub unsafe fn iterate_and_track_empty_buckets<Callback: Copy>(
+    pub unsafe fn iterate_and_track_empty_buckets(
         this: *mut Self,
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        mut callback: Callback,
+        callback: impl Fn(CompressedMaybeObjectSlot) -> SlotCallbackResult + Copy,
         possibly_empty_buckets: *mut PossiblyEmptyBuckets,
-    ) -> usize
-    where
-        Callback: Call_2,
-    {
-        BasicSlotSet::<4>::iterate_empty_bucket_callback::<
-            SlotSetIterateAndTrackEmptyBucketsClosure<Callback>,
-            SlotSetIterateAndTrackEmptyBucketsClosure_2<Callback>,
+    ) -> usize {
+        BasicSlotSet::<4>::iterate_closure::<
             { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 },
             { BasicSlotSetAccessMode::ATOMIC as u8 },
         >(
@@ -200,81 +182,13 @@ impl SlotSet {
             chunk_start,
             start_bucket,
             end_bucket,
-            SlotSetIterateAndTrackEmptyBucketsClosure::<Callback> { callback: &raw mut callback },
-            SlotSetIterateAndTrackEmptyBucketsClosure_2::<Callback> {
-                possibly_empty_buckets,
-                end_bucket,
-                _of: std::marker::PhantomData,
+            move |slot: usize| callback(CompressedMaybeObjectSlot::new(slot)),
+            move |bucket_index: usize| {
+                PossiblyEmptyBuckets::insert(possibly_empty_buckets, bucket_index, end_bucket);
             },
         )
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SlotSetIterateClosure<const ACCESS_MODE: i32, Callback> {
-    pub callback: *mut Callback,
-}
-
-impl<const ACCESS_MODE: i32, Callback: Copy> SlotSetIterateClosure<ACCESS_MODE, Callback> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult
-    where
-        Callback: mark_compact::Call,
-    {
-        <Callback as mark_compact::Call>::call((*this).callback, CompressedMaybeObjectSlot::new(slot))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SlotSetIterateClosure_2<const ACCESS_MODE: i32, Callback> {
-    pub this_: *mut SlotSet,
-    pub mode: EmptyBucketMode,
-    pub _of: std::marker::PhantomData<Callback>,
-}
-
-impl<const ACCESS_MODE: i32, Callback: Copy> SlotSetIterateClosure_2<ACCESS_MODE, Callback> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if matches!((*this).mode, EmptyBucketMode::FREE_EMPTY_BUCKETS) {
-            BasicSlotSet::<4>::release_bucket((*this).this_ as *mut BasicSlotSet<4>, bucket_index);
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SlotSetIterateAndTrackEmptyBucketsClosure<Callback> {
-    pub callback: *mut Callback,
-}
-
-impl<Callback: Copy> SlotSetIterateAndTrackEmptyBucketsClosure<Callback> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult
-    where
-        Callback: Call_2,
-    {
-        <Callback as Call_2>::call((*this).callback, CompressedMaybeObjectSlot::new(slot))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SlotSetIterateAndTrackEmptyBucketsClosure_2<Callback> {
-    pub possibly_empty_buckets: *mut PossiblyEmptyBuckets,
-    pub end_bucket: usize,
-    pub _of: std::marker::PhantomData<Callback>,
-}
-
-impl<Callback: Copy> SlotSetIterateAndTrackEmptyBucketsClosure_2<Callback> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        PossiblyEmptyBuckets::insert((*this).possibly_empty_buckets, bucket_index, (*this).end_bucket);
-    }
-}
-
-impl SlotSet {
     /// Check whether possibly empty buckets are really empty. Empty buckets are
     /// freed and the possibly empty state is cleared for all buckets.
     #[inline]
@@ -334,112 +248,6 @@ impl SlotSet {
     }
 }
 
-#[cfg(feature = "unittests")]
-pub type SlotSetIterateClosureGetRememberedSetSizeClosure = SlotSetIterateClosure<
-    { AccessMode::ATOMIC as i32 },
-    GetRememberedSetSizeClosure<{ RememberedSetType::OLD_TO_NEW_BACKGROUND as u32 }>,
->;
-
-pub type SlotSetIterateClosureUpdateUntypedOldToNewPointersClosure_2 = SlotSetIterateClosure<
-    { AccessMode::ATOMIC as i32 },
-    UpdateUntypedOldToNewPointersClosure<{ RememberedSetType::OLD_TO_NEW as u32 }>,
->;
-
-#[cfg(feature = "unittests")]
-pub type SlotSetIterateClosureGetRememberedSetSizeClosure_2 = SlotSetIterateClosure<
-    { AccessMode::ATOMIC as i32 },
-    GetRememberedSetSizeClosure<{ RememberedSetType::OLD_TO_NEW as u32 }>,
->;
-
-pub type SlotSetIterateClosureMarkUntypedPointersClosure_2 = SlotSetIterateClosure<
-    { AccessMode::NON_ATOMIC as i32 },
-    MarkUntypedPointersClosure<
-        YoungGenerationMarkingVisitorVtable<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
-    >,
->;
-
-pub type SlotSetIterateClosureUpdateUntypedOldToNewPointersClosure = SlotSetIterateClosure<
-    { AccessMode::ATOMIC as i32 },
-    UpdateUntypedOldToNewPointersClosure<{ RememberedSetType::OLD_TO_NEW_BACKGROUND as u32 }>,
->;
-
-pub type SlotSetIterateClosureMarkUntypedPointersClosure = SlotSetIterateClosure<
-    { AccessMode::NON_ATOMIC as i32 },
-    MarkUntypedPointersClosure<
-        YoungGenerationMarkingVisitorVtable<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>,
-    >,
->;
-
-impl<const ACCESS_MODE: i32, Callback: Copy> remembered_set::Call for SlotSetIterateClosure<ACCESS_MODE, Callback>
-where
-    Callback: mark_compact::Call,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        SlotSetIterateClosure::<ACCESS_MODE, Callback>::call(this, slot)
-    }
-}
-
-pub type SlotSetIterateClosureUpdateUntypedOldToNewPointersClosure_3 = SlotSetIterateClosure_2<
-    { AccessMode::ATOMIC as i32 },
-    UpdateUntypedOldToNewPointersClosure<{ RememberedSetType::OLD_TO_NEW_BACKGROUND as u32 }>,
->;
-
-#[cfg(feature = "unittests")]
-pub type SlotSetIterateClosureGetRememberedSetSizeClosure_3 = SlotSetIterateClosure_2<
-    { AccessMode::ATOMIC as i32 },
-    GetRememberedSetSizeClosure<{ RememberedSetType::OLD_TO_NEW_BACKGROUND as u32 }>,
->;
-
-#[cfg(feature = "unittests")]
-pub type SlotSetIterateClosureGetRememberedSetSizeClosure_4 = SlotSetIterateClosure_2<
-    { AccessMode::ATOMIC as i32 },
-    GetRememberedSetSizeClosure<{ RememberedSetType::OLD_TO_NEW as u32 }>,
->;
-
-pub type SlotSetIterateClosureUpdateUntypedOldToNewPointersClosure_4 = SlotSetIterateClosure_2<
-    { AccessMode::ATOMIC as i32 },
-    UpdateUntypedOldToNewPointersClosure<{ RememberedSetType::OLD_TO_NEW as u32 }>,
->;
-
-pub type SlotSetIterateClosureMarkUntypedPointersClosure_3 = SlotSetIterateClosure_2<
-    { AccessMode::NON_ATOMIC as i32 },
-    MarkUntypedPointersClosure<
-        YoungGenerationMarkingVisitorVtable<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
-    >,
->;
-
-pub type SlotSetIterateClosureMarkUntypedPointersClosure_4 = SlotSetIterateClosure_2<
-    { AccessMode::NON_ATOMIC as i32 },
-    MarkUntypedPointersClosure<
-        YoungGenerationMarkingVisitorVtable<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>,
-    >,
->;
-
-impl<const ACCESS_MODE: i32, Callback: Copy> basic_slot_set::Call for SlotSetIterateClosure_2<ACCESS_MODE, Callback> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, bucket_index: usize) {
-        SlotSetIterateClosure_2::<ACCESS_MODE, Callback>::call(this, bucket_index)
-    }
-}
-
-impl<Callback: Copy> remembered_set::Call for SlotSetIterateAndTrackEmptyBucketsClosure<Callback>
-where
-    Callback: Call_2,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        SlotSetIterateAndTrackEmptyBucketsClosure::<Callback>::call(this, slot)
-    }
-}
-
-impl<Callback: Copy> basic_slot_set::Call for SlotSetIterateAndTrackEmptyBucketsClosure_2<Callback> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, bucket_index: usize) {
-        SlotSetIterateAndTrackEmptyBucketsClosure_2::<Callback>::call(this, bucket_index)
-    }
-}
-
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SlotType {
@@ -469,14 +277,14 @@ pub enum SlotType {
 }
 
 impl SlotType {
-    pub const Last: Self = Self::Cleared;
+    pub const LAST: Self = Self::Cleared;
 }
 
 impl SlotType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn slot_type(number: u8) -> Self {
-        if !matches!(number, 0..=6) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LAST as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -508,7 +316,7 @@ pub struct TypedSlot {
 #[derive(Clone, Copy)]
 pub struct TypedSlotsChunk {
     pub next: *mut TypedSlotsChunk,
-    pub buffer: VectorTypedSlot,
+    pub buffer: vector<TypedSlot, allocator<TypedSlot>>,
 }
 
 impl TypedSlots {
@@ -517,19 +325,26 @@ impl TypedSlots {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            vptr: &raw const TYPED_SLOTS_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(TYPED_SLOTS_VTABLE),
             head: std::ptr::null_mut::<TypedSlotsChunk>(),
             tail: std::ptr::null_mut::<TypedSlotsChunk>(),
         }
     }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TypedSlotsVtable)).delete)(this) }
 }
 
 impl TypedSlotsChunk {
     #[inline]
-    pub unsafe fn new() -> Self { Self { next: std::ptr::null_mut::<Self>(), buffer: VectorTypedSlot::new() } }
+    pub unsafe fn new() -> Self {
+        Self { next: std::ptr::null_mut::<Self>(), buffer: vector::<TypedSlot, allocator<TypedSlot>>::new() }
+    }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorTypedSlot::destroy(&raw mut (*this).buffer); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<TypedSlot, allocator<TypedSlot>>::destroy(&raw mut (*this).buffer);
+    }
 }
 
 impl TypedSlots {
@@ -560,6 +375,8 @@ pub static TYPED_SLOTS_VTABLE: rt::Const<(rt::VTable<TypedSlotsVtable>,)> = rt::
     },
 },));
 
+rt::forward!(TypedSlots as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// A multiset of per-page typed slots that allows concurrent iteration
 /// clearing of invalid slots.
 #[repr(C)]
@@ -570,6 +387,9 @@ pub struct TypedSlotSet {
 }
 
 impl TypedSlotSet {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TypedSlotSetVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { TypedSlots::destroy(this as *mut TypedSlots); }
 }
@@ -585,7 +405,7 @@ impl TypedSlotSet {
     #[inline]
     pub unsafe fn new(page_start: usize) -> Self {
         let mut this = Self { base: TypedSlots::new(), page_start };
-        this.base.vptr = &raw const TYPED_SLOT_SET_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TYPED_SLOT_SET_VTABLE);
         this
     }
 
@@ -600,29 +420,28 @@ impl TypedSlotSet {
     /// });
     /// This can run concurrently to clear_invalid_slots().
     #[inline]
-    pub unsafe fn iterate<Callback: Copy>(this: *mut Self, callback: Callback, mode: IterationMode) -> i32
-    where
-        Callback: mark_compact::Call_2,
-    {
+    pub unsafe fn iterate(
+        this: *mut Self,
+        callback: impl Fn(SlotType, usize) -> SlotCallbackResult + Copy,
+        mode: IterationMode,
+    ) -> i32 {
         let mut chunk = (*this).base.head;
         let mut previous: *mut TypedSlotsChunk = std::ptr::null_mut::<TypedSlotsChunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
             let mut empty = true;
             for slot in rt::each(
-                VectorTypedSlot::begin(&raw mut (*chunk).buffer).__i,
-                VectorTypedSlot::end(&raw mut (*chunk).buffer).__i,
+                vector::<TypedSlot, allocator<TypedSlot>>::begin_mut(&raw mut (*chunk).buffer).__i,
+                vector::<TypedSlot, allocator<TypedSlot>>::end_mut(&raw mut (*chunk).buffer).__i,
             ) {
-                let type_ = BitFieldSlotType::decode_slot_type((*slot).type_and_offset);
+                let type_ = <BitField<SlotType, 29, 3>>::decode((*slot).type_and_offset);
                 if !matches!(type_, SlotType::Cleared) {
-                    let offset = BitFieldI32_0_29::decode_u32::<{ BitFieldI32_0_29::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
-                        (*slot).type_and_offset,
-                    ) as u32;
+                    let offset = <BitField<i32, 0, 29>>::decode::<
+                        { <BitField<i32, 0, 29>>::MASK_I32 },
+                        { BIT_FIELD_SHIFT_0 },
+                    >((*slot).type_and_offset) as u32;
                     let addr = (*this).page_start.wrapping_add(offset as usize);
-                    if matches!(
-                        <Callback as mark_compact::Call_2>::call(&raw const callback, type_, addr),
-                        SlotCallbackResult::KEEP_SLOT
-                    ) {
+                    if matches!(callback(type_, addr), SlotCallbackResult::KEEP_SLOT) {
                         new_count = new_count.wrapping_add(1);
                         empty = false;
                     } else {
@@ -651,37 +470,36 @@ impl TypedSlotSet {
         new_count
     }
 
-    pub unsafe fn iterate_slots_in_ranges<Callback: Copy>(this: *mut Self, callback: Callback, ranges: *const MapU32U32)
-    where
-        Callback: Call,
-    {
+    pub unsafe fn iterate_slots_in_ranges(
+        this: *mut Self,
+        callback: impl Fn(*mut TypedSlot) + Copy,
+        ranges: *const MapU32U32,
+    ) {
         if MapU32U32::empty(ranges) {
             return;
         }
         let mut chunk = Self::load_head(this);
         while !chunk.is_null() {
             for slot in rt::each(
-                VectorTypedSlot::begin(&raw mut (*chunk).buffer).__i,
-                VectorTypedSlot::end(&raw mut (*chunk).buffer).__i,
+                vector::<TypedSlot, allocator<TypedSlot>>::begin_mut(&raw mut (*chunk).buffer).__i,
+                vector::<TypedSlot, allocator<TypedSlot>>::end_mut(&raw mut (*chunk).buffer).__i,
             ) {
-                let type_ = BitFieldSlotType::decode_slot_type((*slot).type_and_offset);
+                let type_ = <BitField<SlotType, 29, 3>>::decode((*slot).type_and_offset);
                 if matches!(type_, SlotType::Cleared) {
                     continue;
                 }
-                let offset = BitFieldI32_0_29::decode_u32::<{ BitFieldI32_0_29::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
+                let offset = <BitField<i32, 0, 29>>::decode::<{ <BitField<i32, 0, 29>>::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
                     (*slot).type_and_offset,
                 ) as u32;
-                let mut upper_bound = MapU32U32::upper_bound_const::<TreeNodeU32U32, ()>(ranges, &raw const offset);
-                if eq_tree_const_iterator::<u32, u32, TreeNodeU32U32>(upper_bound, MapU32U32::begin_const_2(ranges)) {
+                let mut upper_bound = MapU32U32::upper_bound::<TreeNodeU32U32, ()>(ranges, &raw const offset);
+                if eq_tree_const_iterator::<u32, u32, TreeNodeU32U32>(upper_bound, MapU32U32::begin_2(ranges)) {
                     continue;
                 }
                 // upper_bounds points to the invalid range after the given slot. Hence,
                 // we have to go to the previous element.
-                __map_const_iterator::<TreeConstIteratorU32ValueTypeU32>::post_dec(&raw mut upper_bound, 0);
-                if (*__map_const_iterator::<TreeConstIteratorU32ValueTypeU32>::arrow(&raw const upper_bound)).second
-                    > offset
-                {
-                    <Callback as Call>::call(&raw const callback, slot);
+                MapConstIteratorU32U32::post_dec(&raw mut upper_bound, 0);
+                if (*MapConstIteratorU32U32::arrow(&raw const upper_bound)).second > offset {
+                    callback(slot);
                 }
             }
             chunk = Self::load_next(this, chunk);
@@ -691,12 +509,12 @@ impl TypedSlotSet {
     /// Atomic operations used by Iterate and clear_invalid_slots;
     #[inline]
     pub unsafe fn load_next(this: *mut Self, chunk: *mut TypedSlotsChunk) -> *mut TypedSlotsChunk {
-        AsAtomicImpl::<isize>::relaxed_load_typed_slots_chunk(&raw mut (*chunk).next)
+        AsAtomicWord::relaxed_load_typed_slots_chunk(&raw mut (*chunk).next)
     }
 
     #[inline]
     pub unsafe fn store_next(this: *mut Self, chunk: *mut TypedSlotsChunk, next: *mut TypedSlotsChunk) {
-        AsAtomicImpl::<isize>::relaxed_store::<*mut TypedSlotsChunk, AsAtomicImplCastHelperPtr<*mut TypedSlotsChunk>>(
+        AsAtomicWord::relaxed_store::<*mut TypedSlotsChunk, AsAtomicImplCastHelperPtr<*mut TypedSlotsChunk>>(
             &raw mut (*chunk).next,
             next,
         );
@@ -704,12 +522,12 @@ impl TypedSlotSet {
 
     #[inline]
     pub unsafe fn load_head(this: *mut Self) -> *mut TypedSlotsChunk {
-        AsAtomicImpl::<isize>::relaxed_load_typed_slots_chunk(&raw mut (*this).base.head)
+        AsAtomicWord::relaxed_load_typed_slots_chunk(&raw mut (*this).base.head)
     }
 
     #[inline]
     pub unsafe fn store_head(this: *mut Self, chunk: *mut TypedSlotsChunk) {
-        AsAtomicImpl::<isize>::relaxed_store::<*mut TypedSlotsChunk, AsAtomicImplCastHelperPtr<*mut TypedSlotsChunk>>(
+        AsAtomicWord::relaxed_store::<*mut TypedSlotsChunk, AsAtomicImplCastHelperPtr<*mut TypedSlotsChunk>>(
             &raw mut (*this).base.head,
             chunk,
         );
@@ -718,8 +536,8 @@ impl TypedSlotSet {
     #[inline]
     pub unsafe fn cleared_typed_slot() -> TypedSlot {
         TypedSlot {
-            type_and_offset: BitFieldSlotType::encode_slot_type(SlotType::Cleared)
-                | BitFieldI32_0_29::encode_i32::<{ BitFieldI32_0_29::MAX }, { BIT_FIELD_SHIFT_0 }>(0),
+            type_and_offset: <BitField<SlotType, 29, 3>>::encode(SlotType::Cleared)
+                | <BitField<i32, 0, 29>>::encode::<{ <BitField<i32, 0, 29>>::MAX }, { BIT_FIELD_SHIFT_0 }>(0),
         }
     }
 }
@@ -750,7 +568,7 @@ pub static TYPED_SLOT_SET_VTABLE: rt::Const<(rt::VTable<TypedSlotSetVtable>,)> =
 
 impl TypedSlots {
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const TYPED_SLOTS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(TYPED_SLOTS_VTABLE);
         let mut chunk = (*this).head;
         while !chunk.is_null() {
             let next = (*chunk).next;
@@ -766,11 +584,13 @@ impl TypedSlots {
 
     pub unsafe fn insert(this: *mut Self, type_: SlotType, offset: u32) {
         let slot = TypedSlot {
-            type_and_offset: BitFieldSlotType::encode_slot_type(type_)
-                | BitFieldI32_0_29::encode_i32::<{ BitFieldI32_0_29::MAX }, { BIT_FIELD_SHIFT_0 }>(offset as i32),
+            type_and_offset: <BitField<SlotType, 29, 3>>::encode(type_)
+                | <BitField<i32, 0, 29>>::encode::<{ <BitField<i32, 0, 29>>::MAX }, { BIT_FIELD_SHIFT_0 }>(
+                    offset as i32,
+                ),
         };
         let chunk = Self::ensure_chunk(this);
-        VectorTypedSlot::push_back(&raw mut (*chunk).buffer, slot);
+        vector::<TypedSlot, allocator<TypedSlot>>::push_back_copy(&raw mut (*chunk).buffer, slot);
     }
 
     pub unsafe fn merge(this: *mut Self, other: *mut Self) {
@@ -793,13 +613,15 @@ impl TypedSlots {
             (*this).tail = Self::new_chunk(this, std::ptr::null_mut::<TypedSlotsChunk>(), Self::INITIAL_BUFFER_SIZE);
             (*this).head = (*this).tail;
         }
-        if VectorTypedSlot::size(&raw const (*(*this).head).buffer)
-            == VectorTypedSlot::capacity(&raw const (*(*this).head).buffer)
+        if vector::<TypedSlot, allocator<TypedSlot>>::size(&raw const (*(*this).head).buffer)
+            == vector::<TypedSlot, allocator<TypedSlot>>::capacity(&raw const (*(*this).head).buffer)
         {
             (*this).head = Self::new_chunk(
                 this,
                 (*this).head,
-                Self::next_capacity(VectorTypedSlot::capacity(&raw const (*(*this).head).buffer)),
+                Self::next_capacity(vector::<TypedSlot, allocator<TypedSlot>>::capacity(
+                    &raw const (*(*this).head).buffer,
+                )),
             );
         }
         (*this).head
@@ -809,7 +631,7 @@ impl TypedSlots {
         let chunk =
             rt::new_at(rt::operator_new(size_of::<TypedSlotsChunk>()) as *mut TypedSlotsChunk, TypedSlotsChunk::new());
         (*chunk).next = next;
-        VectorTypedSlot::reserve(&raw mut (*chunk).buffer, capacity);
+        vector::<TypedSlot, allocator<TypedSlot>>::reserve(&raw mut (*chunk).buffer, capacity);
         chunk
     }
 }
@@ -818,59 +640,23 @@ impl TypedSlotSet {
     /// Clears all slots that have the offset in the specified ranges.
     /// This can run concurrently to iterate().
     pub unsafe fn clear_invalid_slots(this: *mut Self, invalid_ranges: *const MapU32U32) {
-        Self::iterate_slots_in_ranges::<ClearInvalidSlotsClosure>(
+        Self::iterate_slots_in_ranges(
             this,
-            ClearInvalidSlotsClosure { _empty: 0 },
+            |slot: *mut TypedSlot| {
+                *slot = Self::cleared_typed_slot();
+            },
             invalid_ranges,
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ClearInvalidSlotsClosure {
-    pub _empty: u8,
-}
-
-impl ClearInvalidSlotsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: *mut TypedSlot) { *slot = TypedSlotSet::cleared_typed_slot(); }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, slot: *mut TypedSlot);
-}
-
-impl Call for ClearInvalidSlotsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, slot: *mut TypedSlot) { ClearInvalidSlotsClosure::call(this, slot) }
-}
-
-impl TypedSlotSet {
     /// Asserts that there are no recorded slots in the specified ranges.
     pub unsafe fn assert_no_invalid_slots(this: *mut Self, invalid_ranges: *const MapU32U32) {
-        Self::iterate_slots_in_ranges::<AssertNoInvalidSlotsClosure>(
+        Self::iterate_slots_in_ranges(
             this,
-            AssertNoInvalidSlotsClosure { _empty: 0 },
+            |slot: *mut TypedSlot| {
+                check_with_msg!(false, c"No slot in ranges expected.");
+            },
             invalid_ranges,
         );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AssertNoInvalidSlotsClosure {
-    pub _empty: u8,
-}
-
-impl AssertNoInvalidSlotsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: *mut TypedSlot) {
-        check_with_msg!(false, c"No slot in ranges expected.");
-    }
-}
-
-impl Call for AssertNoInvalidSlotsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, slot: *mut TypedSlot) { AssertNoInvalidSlotsClosure::call(this, slot) }
 }

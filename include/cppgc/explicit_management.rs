@@ -13,7 +13,6 @@ pub struct ExplicitManagementImpl {
     pub _empty: u8,
 }
 
-/// *
 /// Informs the garbage collector that `object` can be immediately reclaimed. The
 /// destructor may not be invoked immediately but only on next garbage
 /// collection.
@@ -33,7 +32,6 @@ pub unsafe fn free_unreferenced_object<T: Copy>(heap_handle: *mut HeapHandle, ob
     ExplicitManagementImpl::free_unreferenced_object(heap_handle, object as *mut rt::c_void);
 }
 
-/// *
 /// Tries to resize `object` of type `T` with additional bytes on top of
 /// sizeof(T). Resizing is only useful with trailing inlined storage, see e.g.
 /// `MakeGarbageCollected(AllocationHandle&, AdditionalBytes)`.

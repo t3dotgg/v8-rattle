@@ -12,14 +12,13 @@
 // From src/strings/unicode-inl.h, src/strings/unicode.cc, src/strings/unicode.h
 
 use crate::imports::{to_well_formed_utf16, u_isalpha_78, u_isupper_78, validate_utf16, validate_utf8};
-use crate::lib::vector::VectorElementOfImplCorpusTypeAllocator;
-use crate::opaque::SharedFlagTag;
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitFieldBool3U32, BitFieldBool4U32, BitFieldUtf8Variant,
-};
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitField};
 use crate::src::base::logging::check_le;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::vector::ConstVector;
+use crate::src::runtime::runtime_wasm::Encode;
 use crate::third_party::highway::src::hwy::ops::generic_ops::ge;
 use crate::third_party::highway::src::hwy::ops::shared::Simd;
 use crate::third_party::highway::src::hwy::ops::x86_128::{all_true, load_u, or, store_u, zero};
@@ -99,14 +98,14 @@ pub enum Utf8Variant {
 }
 
 impl Utf8Variant {
-    pub const LastUtf8Variant: Self = Self::LossyUtf8;
+    pub const LAST_UTF8_VARIANT: Self = Self::LossyUtf8;
 }
 
 impl Utf8Variant {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn utf8_variant(number: u8) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LAST_UTF8_VARIANT as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -216,41 +215,32 @@ pub struct UnicodeConfig {
 impl UnicodeConfig {
     #[inline]
     pub unsafe fn new(variant: Utf8Variant) -> Self {
-        Self::with_source_shared_and_variant(
-            variant,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-        )
+        Self::with_source_shared_and_variant(variant, SharedFlag::new(false), SharedFlag::new(false))
     }
 
     #[inline]
     pub unsafe fn with_source_shared_and_variant(
         variant: Utf8Variant,
-        mut source_shared: StrongAlias<SharedFlagTag, bool>,
-        mut dest_shared: StrongAlias<SharedFlagTag, bool>,
+        mut source_shared: SharedFlag,
+        mut dest_shared: SharedFlag,
     ) -> Self {
         Self {
-            flags: BitFieldUtf8Variant::encode_utf8_variant(variant)
-                | BitFieldBool3U32::encode_bool::<{ BIT_FIELD_SHIFT_3 }>(*StrongAlias::<SharedFlagTag, bool>::value(
+            flags: <BitField<Utf8Variant, 0, 3>>::encode(variant)
+                | <BitField<bool, 3, 1>>::encode::<{ BIT_FIELD_SHIFT_3 }>(*SharedFlag::value_mut(
                     &raw mut source_shared,
                 ))
-                | BitFieldBool4U32::encode_bool::<{ BIT_FIELD_SHIFT_4 }>(*StrongAlias::<SharedFlagTag, bool>::value(
-                    &raw mut dest_shared,
-                )),
+                | <BitField<bool, 4, 1>>::encode::<{ BIT_FIELD_SHIFT_4 }>(*SharedFlag::value_mut(&raw mut dest_shared)),
         }
     }
 
     #[inline]
-    pub unsafe fn with_source_shared(
-        mut source_shared: StrongAlias<SharedFlagTag, bool>,
-        mut dest_shared: StrongAlias<SharedFlagTag, bool>,
-    ) -> Self {
+    pub unsafe fn with_source_shared(mut source_shared: SharedFlag, mut dest_shared: SharedFlag) -> Self {
         Self {
-            flags: BitFieldBool3U32::encode_bool::<{ BIT_FIELD_SHIFT_3 }>(*StrongAlias::<SharedFlagTag, bool>::value(
+            flags: <BitField<bool, 3, 1>>::encode::<{ BIT_FIELD_SHIFT_3 }>(*SharedFlag::value_mut(
                 &raw mut source_shared,
-            )) | BitFieldBool4U32::encode_bool::<{ BIT_FIELD_SHIFT_4 }>(
-                *StrongAlias::<SharedFlagTag, bool>::value(&raw mut dest_shared),
-            ),
+            )) | <BitField<bool, 4, 1>>::encode::<{ BIT_FIELD_SHIFT_4 }>(*SharedFlag::value_mut(
+                &raw mut dest_shared,
+            )),
         }
     }
 
@@ -258,15 +248,17 @@ impl UnicodeConfig {
     pub unsafe fn from_u32(raw_flags: u32) -> Self { Self { flags: raw_flags } }
 
     #[inline]
-    pub unsafe fn variant(self) -> Utf8Variant { BitFieldUtf8Variant::decode_utf8_variant(self.flags) }
+    pub unsafe fn variant(self) -> Utf8Variant { <BitField<Utf8Variant, 0, 3>>::decode(self.flags) }
 
     #[inline]
     pub unsafe fn source_shared(self) -> bool {
-        BitFieldBool3U32::decode::<{ BitFieldBool3U32::MASK_BOOL }>(self.flags)
+        <BitField<bool, 3, 1>>::decode::<{ <BitField<bool, 3, 1>>::MASK_BOOL }>(self.flags)
     }
 
     #[inline]
-    pub unsafe fn dest_shared(self) -> bool { BitFieldBool4U32::decode::<{ BitFieldBool4U32::MASK_BOOL }>(self.flags) }
+    pub unsafe fn dest_shared(self) -> bool {
+        <BitField<bool, 4, 1>>::decode::<{ <BitField<bool, 4, 1>>::MASK_BOOL }>(self.flags)
+    }
 
     #[inline]
     pub unsafe fn raw_as_int(self) -> i32 { self.flags as i32 }
@@ -415,19 +407,7 @@ impl Utf8 {
             4
         }
     }
-}
 
-pub trait Encode<Char>: Sized {
-    unsafe fn encode(
-        string: ConstVector<Char>,
-        buffer: *mut i8,
-        capacity: usize,
-        write_null: bool,
-        replace_invalid_utf8: bool,
-    ) -> EncodingResult;
-}
-
-impl Utf8 {
     pub unsafe fn encode_vector_u8(
         string: ConstVector<u8>,
         buffer: *mut i8,
@@ -539,31 +519,8 @@ impl Utf8 {
     }
 }
 
-impl Encode<u8> for Utf8 {
-    #[inline(always)]
-    unsafe fn encode(
-        string: ConstVector<u8>,
-        buffer: *mut i8,
-        capacity: usize,
-        write_null: bool,
-        replace_invalid_utf8: bool,
-    ) -> EncodingResult {
-        Utf8::encode_vector_u8(string, buffer, capacity, write_null, replace_invalid_utf8)
-    }
-}
-
-impl Encode<u16> for Utf8 {
-    #[inline(always)]
-    unsafe fn encode(
-        string: ConstVector<u16>,
-        buffer: *mut i8,
-        capacity: usize,
-        write_null: bool,
-        replace_invalid_utf8: bool,
-    ) -> EncodingResult {
-        Utf8::encode_vector_u16(string, buffer, capacity, write_null, replace_invalid_utf8)
-    }
-}
+rt::forward!(Utf8 as Encode<u8>: encode(string: ConstVector<u8>, buffer: *mut i8, capacity: usize, write_null: bool, replace_invalid_utf8: bool) -> EncodingResult = Self::encode_vector_u8);
+rt::forward!(Utf8 as Encode<u16>: encode(string: ConstVector<u16>, buffer: *mut i8, capacity: usize, write_null: bool, replace_invalid_utf8: bool) -> EncodingResult = Self::encode_vector_u16);
 
 impl Utf8 {
     pub unsafe fn write_leading_ascii(src: *const u8, dest: *mut i8, length: usize) -> usize {
@@ -679,10 +636,7 @@ impl Wtf8 {
     }
 
     /// Precondition: valid WTF-8.
-    pub unsafe fn scan_for_surrogates(
-        wtf8: ConstVector<u8>,
-        surrogate_offsets: *mut VectorElementOfImplCorpusTypeAllocator,
-    ) {
+    pub unsafe fn scan_for_surrogates(wtf8: ConstVector<u8>, surrogate_offsets: *mut vector<usize, allocator<usize>>) {
         // A surrogate codepoint is encoded in a three-byte sequence:
         //
         //   0xED [0xA0,0xBF] [0x80,0xBF]
@@ -700,7 +654,7 @@ impl Wtf8 {
                 && (*wtf8.index(i.wrapping_add(1)) & wtf8_surrogate_second_byte_high_bit) != 0
             {
                 // Record the byte offset of the encoded surrogate.
-                VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(surrogate_offsets, i);
+                vector::<usize, allocator<usize>>::push_back_copy_usize_2(surrogate_offsets, i);
             }
             i = i.wrapping_add(1);
         }

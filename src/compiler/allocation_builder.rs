@@ -6,9 +6,8 @@
 // From src/compiler/allocation-builder-inl.h, src/compiler/allocation-builder.h
 
 use crate::instance_types;
-use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::check_gt;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::AllocationType;
 use crate::src::compiler::access_builder::AccessBuilder;
@@ -25,10 +24,14 @@ use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
+use crate::src::objects::arguments::SloppyArgumentsElements;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, TaggedArrayBaseSloppyArgumentsElements};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, PrimitiveArrayBase};
+use crate::src::objects::hole::Hole;
 use crate::src::objects::objects::Object;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::union::Union;
 
 /// A helper class to construct inline allocations on the simplified operator
 /// level. This keeps track of the effect chain for initial stores on a newly
@@ -84,7 +87,7 @@ impl AllocationBuilder {
     /// Compound store of a constant into a field.
     #[inline]
     pub unsafe fn store_object_ref(this: *mut Self, access: *const FieldAccess, value: ObjectRef) {
-        if (*access).machine_type.op_eq(MachineType::TrustedPointer()) {
+        if (*access).machine_type.eq(MachineType::TrustedPointer()) {
             Self::store(
                 this,
                 access,
@@ -162,10 +165,7 @@ impl AllocationBuilder {
         Self::allocate(this, size, AllocationType::Young, Type::other_internal());
         Self::store_object_ref(
             this,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             map.base.base,
         );
         Self::store(
@@ -183,7 +183,7 @@ impl AllocationBuilder {
         } else {
             <PrimitiveArrayBase<FixedDoubleArray, f64>>::size_for(length)
         };
-        size <= Heap::max_regular_heap_object_size(Isolate::heap(Self::isolate(this)), allocation)
+        size <= Heap::max_regular_heap_object_size(Isolate::heap_mut(Self::isolate(this)), allocation)
     }
 
     /// Compound allocation of a FixedArray.
@@ -197,10 +197,7 @@ impl AllocationBuilder {
         Self::allocate(this, size, allocation, Type::other_internal());
         Self::store_object_ref(
             this,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             map.base.base,
         );
         Self::store(
@@ -218,8 +215,8 @@ impl AllocationBuilder {
         map: MapRef,
         allocation: AllocationType,
     ) -> bool {
-        let size = TaggedArrayBaseSloppyArgumentsElements::size_for(length);
-        size <= Heap::max_regular_heap_object_size(Isolate::heap(Self::isolate(this)), allocation)
+        let size = <TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>>::size_for(length);
+        size <= Heap::max_regular_heap_object_size(Isolate::heap_mut(Self::isolate(this)), allocation)
     }
 
     #[inline]
@@ -229,14 +226,11 @@ impl AllocationBuilder {
         map: MapRef,
         allocation: AllocationType,
     ) {
-        let size = TaggedArrayBaseSloppyArgumentsElements::size_for(length);
+        let size = <TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>>::size_for(length);
         Self::allocate(this, size, allocation, Type::other_internal());
         Self::store_object_ref(
             this,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             map.base.base,
         );
         Self::store(

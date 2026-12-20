@@ -11,9 +11,9 @@
 
 use crate::lib::stdexcept::__throw_out_of_range_2;
 use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 
-impl basic_string_view<i8, CharTraitsI8> {
+impl string_view {
     #[inline]
     pub unsafe fn copy(self, __s: *mut i8, __n: usize, __pos: usize) -> usize {
         if __pos > self.size() {

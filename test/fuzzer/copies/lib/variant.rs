@@ -10,241 +10,256 @@
 // From third_party/libc++/src/include/variant
 
 use crate::lib::functional::{EqualToVoid, not_equal_to};
-use crate::lib::memory::{__construct_at_ptr_ptr_3, allocator};
-use crate::lib::string::basic_string;
+use crate::lib::memory::allocator;
+use crate::lib::string::string;
 use crate::lib::type_traits::{__invoke, __invoke_13};
 use crate::lib::utility::{IN_PLACE, in_place_index_t, in_place_t};
 use crate::lib::variant::{
-    AccessBase, AltStringBasicString1, AssignmentI32String, BaseI32Available, CopyAssignmentString, DestroyClosure,
-    Farray2, Farray2_2, Farray2_3, ImplI32String, TraitsI32String, UnionI32String, UnionStringBasicString1,
-    VariantString, VisitationBase, VisitationVariant, __alt, __base_dispatcher, __base_dispatcher_2, __convert_to_bool,
-    __dtor, __throw_bad_variant_access, __value_visitor, __variant,
+    AccessBase, AssignmentString, CopyAssignmentI8I32, CtorString, DestroyClosure, MoveAssignmentI8I32,
+    UnionAvailable_4, UnionI32Available, VariantI8I32, VisitationBase, VisitationVariant, __alt, __base,
+    __base_dispatcher, __base_dispatcher_2, __convert_to_bool, __copy_constructor, __dtor, __farray_2, __farray_2_2,
+    __farray_2_3, __impl, __move_constructor, __throw_bad_variant_access, __traits_2, __value_visitor, __variant,
 };
 use crate::src::copies::lib::utility::{IN_PLACE_INDEX_0, IN_PLACE_INDEX_1};
 use crate::test_::fuzzer::wasm::deopt::PrintI32Closure;
 
-impl __base_dispatcher<0> {
-    #[inline]
-    pub unsafe fn __dispatch_void_equal_to___convert_to_bool___value_visitor_move_0(
-        __f: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
-        __vs: *const BaseI32Available,
-        __vs_3: *const BaseI32Available,
-    ) -> bool {
-        __invoke_13::<
-            __value_visitor<__convert_to_bool<EqualToVoid>>,
-            __alt<0, i32>,
-            __alt<0, i32>,
-            bool,
-            *const __alt<0, i32>,
-            *const __alt<0, i32>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-        >(
-            __f,
-            *AccessBase::__get_alt_base_0_3::<i32, basic_string<i8>, UnionI32String>(__vs),
-            *AccessBase::__get_alt_base_0_3::<i32, basic_string<i8>, UnionI32String>(__vs_3),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_void_not_equal_to___convert_to_bool___value_visitor_move(
-        __f: *mut __value_visitor<__convert_to_bool<not_equal_to>>,
-        __vs: *const BaseI32Available,
-        __vs_3: *const BaseI32Available,
-    ) -> bool {
-        __invoke_13::<
-            __value_visitor<__convert_to_bool<not_equal_to>>,
-            __alt<0, i32>,
-            __alt<0, i32>,
-            bool,
-            *const __alt<0, i32>,
-            *const __alt<0, i32>,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-        >(
-            __f,
-            *AccessBase::__get_alt_base_0_3::<i32, basic_string<i8>, UnionI32String>(__vs),
-            *AccessBase::__get_alt_base_0_3::<i32, basic_string<i8>, UnionI32String>(__vs_3),
-        )
-    }
-}
-
 impl __base_dispatcher_2<0> {
     #[inline]
-    pub unsafe fn __dispatch_0_base_ref_5(__f: *mut DestroyClosure<TraitsI32String>, __vs: *mut BaseI32Available) {}
-}
-
-impl __base_dispatcher<1> {
-    #[inline]
-    pub unsafe fn __dispatch_void_equal_to___convert_to_bool___value_visitor_move_1(
+    pub unsafe fn __dispatch_void_equal_to_0(
         __f: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
-        __vs: *const BaseI32Available,
-        __vs_3: *const BaseI32Available,
+        __vs: *const __base<UnionI32Available>,
+        __vs_2: *const __base<UnionI32Available>,
     ) -> bool {
         __invoke_13::<
             __value_visitor<__convert_to_bool<EqualToVoid>>,
-            *const AltStringBasicString1,
-            *const AltStringBasicString1,
+            __alt<0, i32>,
+            __alt<0, i32>,
             bool,
-            *const AltStringBasicString1,
-            *const AltStringBasicString1,
+            *const __alt<0, i32>,
+            *const __alt<0, i32>,
+            (),
             0,
             0,
             0,
             0,
             0,
             0,
+            (),
         >(
             __f,
-            AccessBase::__get_alt_base_1_3::<i32, basic_string<i8>, UnionI32String>(__vs),
-            AccessBase::__get_alt_base_1_3::<i32, basic_string<i8>, UnionI32String>(__vs_3),
+            *AccessBase::__get_alt_base_0::<UnionI32Available, i32>(__vs),
+            *AccessBase::__get_alt_base_0::<UnionI32Available, i32>(__vs_2),
         )
     }
 
     #[inline]
-    pub unsafe fn __dispatch_void_not_equal_to___convert_to_bool___value_visitor_move(
+    pub unsafe fn __dispatch_void_not_equal_to(
         __f: *mut __value_visitor<__convert_to_bool<not_equal_to>>,
-        __vs: *const BaseI32Available,
-        __vs_3: *const BaseI32Available,
+        __vs: *const __base<UnionI32Available>,
+        __vs_2: *const __base<UnionI32Available>,
     ) -> bool {
         __invoke_13::<
             __value_visitor<__convert_to_bool<not_equal_to>>,
-            *const AltStringBasicString1,
-            *const AltStringBasicString1,
+            __alt<0, i32>,
+            __alt<0, i32>,
             bool,
-            *const AltStringBasicString1,
-            *const AltStringBasicString1,
+            *const __alt<0, i32>,
+            *const __alt<0, i32>,
+            (),
             0,
             0,
             0,
             0,
             0,
             0,
+            (),
         >(
             __f,
-            AccessBase::__get_alt_base_1_3::<i32, basic_string<i8>, UnionI32String>(__vs),
-            AccessBase::__get_alt_base_1_3::<i32, basic_string<i8>, UnionI32String>(__vs_3),
+            *AccessBase::__get_alt_base_0::<UnionI32Available, i32>(__vs),
+            *AccessBase::__get_alt_base_0::<UnionI32Available, i32>(__vs_2),
         )
+    }
+}
+
+impl __base_dispatcher<0> {
+    #[inline]
+    pub unsafe fn __dispatch_0_ref_5(
+        __f: *mut DestroyClosure<__traits_2<i32, string>>,
+        __vs: *mut __base<UnionI32Available>,
+    ) {
     }
 }
 
 impl __base_dispatcher_2<1> {
     #[inline]
-    pub unsafe fn __dispatch_1_base_ref_5(__f: *mut DestroyClosure<TraitsI32String>, __vs: *mut BaseI32Available) {
-        __invoke::<DestroyClosure<TraitsI32String>, *mut AltStringBasicString1, AltStringBasicString1, 0, 0, ()>(
+    pub unsafe fn __dispatch_void_equal_to_1(
+        __f: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
+        __vs: *const __base<UnionI32Available>,
+        __vs_2: *const __base<UnionI32Available>,
+    ) -> bool {
+        __invoke_13::<
+            __value_visitor<__convert_to_bool<EqualToVoid>>,
+            *const __alt<1, string>,
+            *const __alt<1, string>,
+            bool,
+            *const __alt<1, string>,
+            *const __alt<1, string>,
+            (),
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            (),
+        >(
             __f,
-            AccessBase::__get_alt_1_3::<i32, basic_string<i8>, UnionI32String, *mut UnionI32String>(__vs),
+            AccessBase::__get_alt_base_1::<UnionI32Available, string>(__vs),
+            AccessBase::__get_alt_base_1::<UnionI32Available, string>(__vs_2),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_void_not_equal_to(
+        __f: *mut __value_visitor<__convert_to_bool<not_equal_to>>,
+        __vs: *const __base<UnionI32Available>,
+        __vs_2: *const __base<UnionI32Available>,
+    ) -> bool {
+        __invoke_13::<
+            __value_visitor<__convert_to_bool<not_equal_to>>,
+            *const __alt<1, string>,
+            *const __alt<1, string>,
+            bool,
+            *const __alt<1, string>,
+            *const __alt<1, string>,
+            (),
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            (),
+        >(
+            __f,
+            AccessBase::__get_alt_base_1::<UnionI32Available, string>(__vs),
+            AccessBase::__get_alt_base_1::<UnionI32Available, string>(__vs_2),
+        )
+    }
+}
+
+impl __base_dispatcher<1> {
+    #[inline]
+    pub unsafe fn __dispatch_1_ref_5(
+        __f: *mut DestroyClosure<__traits_2<i32, string>>,
+        __vs: *mut __base<UnionI32Available>,
+    ) {
+        __invoke::<DestroyClosure<__traits_2<i32, string>>, *mut __alt<1, string>, __alt<1, string>, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionI32Available,
+                string,
+                *mut UnionI32Available,
+                *mut UnionAvailable_4<1, string, 2>,
+            >(__vs),
         );
     }
 }
 
 impl VisitationBase {
     #[inline]
-    pub unsafe fn __visit_alt_at_i32_void_equal_to___convert_to_bool___value_visitor(
+    pub unsafe fn __visit_alt_at_i32_equal_to(
         __index: usize,
         __visitor: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
-        __vs: *const ImplI32String,
-        __vs_4: *const ImplI32String,
+        __vs: *const __impl<CopyAssignmentI8I32>,
+        __vs_2: *const __impl<CopyAssignmentI8I32>,
     ) -> bool {
-        rt::known(*Farray2::index(VISIT_ALT_AT_FDIAGONAL_VOID_EQUAL_TO_CONVERT_TO_BOOL_VALUE_VISITOR.p(), __index))(
+        rt::known(*__farray_2::index(VISIT_ALT_AT_FDIAGONAL_EQUAL_TO.p(), __index))(
             __visitor,
-            BaseI32Available::__as_base_const(&raw const (*__vs).base.base.base.base.base.base.base.base),
-            BaseI32Available::__as_base_const(&raw const (*__vs_4).base.base.base.base.base.base.base.base),
+            __base::<UnionI32Available>::__as_base(&raw const (*__vs).base.base.base.base.base.base.base.base),
+            __base::<UnionI32Available>::__as_base(&raw const (*__vs_2).base.base.base.base.base.base.base.base),
         )
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_i32_void_not_equal_to___convert_to_bool___value_visitor(
+    pub unsafe fn __visit_alt_at_i32_not_equal_to(
         __index: usize,
         __visitor: *mut __value_visitor<__convert_to_bool<not_equal_to>>,
-        __vs: *const ImplI32String,
-        __vs_4: *const ImplI32String,
+        __vs: *const __impl<CopyAssignmentI8I32>,
+        __vs_2: *const __impl<CopyAssignmentI8I32>,
     ) -> bool {
-        rt::known(*Farray2_2::index(
-            VISIT_ALT_AT_FDIAGONAL_VOID_NOT_EQUAL_TO_CONVERT_TO_BOOL_VALUE_VISITOR.p(),
-            __index,
-        ))(
+        rt::known(*__farray_2_2::index(VISIT_ALT_AT_FDIAGONAL_NOT_EQUAL_TO.p(), __index))(
             __visitor,
-            BaseI32Available::__as_base_const(&raw const (*__vs).base.base.base.base.base.base.base.base),
-            BaseI32Available::__as_base_const(&raw const (*__vs_4).base.base.base.base.base.base.base.base),
+            __base::<UnionI32Available>::__as_base(&raw const (*__vs).base.base.base.base.base.base.base.base),
+            __base::<UnionI32Available>::__as_base(&raw const (*__vs_2).base.base.base.base.base.base.base.base),
         )
     }
 }
 
-pub static VISIT_ALT_AT_FDIAGONAL_VOID_NOT_EQUAL_TO_CONVERT_TO_BOOL_VALUE_VISITOR: rt::Const<Farray2_2> =
-    rt::Const::new(Farray2_2 {
-        __buf: [
-            Some(
-                __base_dispatcher::<0>::__dispatch_void_not_equal_to___convert_to_bool___value_visitor_move
-                    as unsafe fn(
-                        *mut __value_visitor<__convert_to_bool<not_equal_to>>,
-                        *const BaseI32Available,
-                        *const BaseI32Available,
-                    ) -> bool,
-            ),
-            Some(
-                __base_dispatcher::<1>::__dispatch_void_not_equal_to___convert_to_bool___value_visitor_move
-                    as unsafe fn(
-                        *mut __value_visitor<__convert_to_bool<not_equal_to>>,
-                        *const BaseI32Available,
-                        *const BaseI32Available,
-                    ) -> bool,
-            ),
-        ],
-    });
+pub static VISIT_ALT_AT_FDIAGONAL_NOT_EQUAL_TO: rt::Const<__farray_2_2> = rt::Const::new(__farray_2_2 {
+    __buf: [
+        Some(
+            __base_dispatcher_2::<0>::__dispatch_void_not_equal_to
+                as unsafe fn(
+                    *mut __value_visitor<__convert_to_bool<not_equal_to>>,
+                    *const __base<UnionI32Available>,
+                    *const __base<UnionI32Available>,
+                ) -> bool,
+        ),
+        Some(
+            __base_dispatcher_2::<1>::__dispatch_void_not_equal_to
+                as unsafe fn(
+                    *mut __value_visitor<__convert_to_bool<not_equal_to>>,
+                    *const __base<UnionI32Available>,
+                    *const __base<UnionI32Available>,
+                ) -> bool,
+        ),
+    ],
+});
 
-pub static VISIT_ALT_AT_FDIAGONAL_VOID_EQUAL_TO_CONVERT_TO_BOOL_VALUE_VISITOR: rt::Const<Farray2> =
-    rt::Const::new(Farray2 {
-        __buf: [
-            Some(
-                __base_dispatcher::<0>::__dispatch_void_equal_to___convert_to_bool___value_visitor_move_0
-                    as unsafe fn(
-                        *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
-                        *const BaseI32Available,
-                        *const BaseI32Available,
-                    ) -> bool,
-            ),
-            Some(
-                __base_dispatcher::<1>::__dispatch_void_equal_to___convert_to_bool___value_visitor_move_1
-                    as unsafe fn(
-                        *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
-                        *const BaseI32Available,
-                        *const BaseI32Available,
-                    ) -> bool,
-            ),
-        ],
-    });
+pub static VISIT_ALT_AT_FDIAGONAL_EQUAL_TO: rt::Const<__farray_2> = rt::Const::new(__farray_2 {
+    __buf: [
+        Some(
+            __base_dispatcher_2::<0>::__dispatch_void_equal_to_0
+                as unsafe fn(
+                    *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
+                    *const __base<UnionI32Available>,
+                    *const __base<UnionI32Available>,
+                ) -> bool,
+        ),
+        Some(
+            __base_dispatcher_2::<1>::__dispatch_void_equal_to_1
+                as unsafe fn(
+                    *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
+                    *const __base<UnionI32Available>,
+                    *const __base<UnionI32Available>,
+                ) -> bool,
+        ),
+    ],
+});
 
 impl VisitationBase {
     #[inline]
     pub unsafe fn __visit_alt_i32(
-        __visitor: *mut DestroyClosure<TraitsI32String>,
-        __vs: *mut __dtor<TraitsI32String, BaseI32Available>,
+        __visitor: *mut DestroyClosure<__traits_2<i32, string>>,
+        __vs: *mut __dtor<__traits_2<i32, string>, UnionI32Available>,
     ) {
-        rt::known(*Self::__at::<TraitsI32String, BaseI32Available, 2>(
+        rt::known(*Self::__at::<__traits_2<i32, string>, UnionI32Available, 2>(
             VISIT_ALT_FMATRIX.p(),
-            BaseI32Available::index(__vs as *const BaseI32Available),
-        ))(__visitor, BaseI32Available::__as_base(__vs as *mut BaseI32Available));
+            __base::<UnionI32Available>::index(__vs as *const __base<UnionI32Available>),
+        ))(__visitor, __base::<UnionI32Available>::__as_base_mut(__vs as *mut __base<UnionI32Available>));
     }
 }
 
-pub static VISIT_ALT_FMATRIX: rt::Const<Farray2_3> = rt::Const::new(Farray2_3 {
+pub static VISIT_ALT_FMATRIX: rt::Const<__farray_2_3> = rt::Const::new(__farray_2_3 {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_ref_5
-                as unsafe fn(*mut DestroyClosure<TraitsI32String>, *mut BaseI32Available),
+            __base_dispatcher::<0>::__dispatch_0_ref_5
+                as unsafe fn(*mut DestroyClosure<__traits_2<i32, string>>, *mut __base<UnionI32Available>),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_ref_5
-                as unsafe fn(*mut DestroyClosure<TraitsI32String>, *mut BaseI32Available),
+            __base_dispatcher::<1>::__dispatch_1_ref_5
+                as unsafe fn(*mut DestroyClosure<__traits_2<i32, string>>, *mut __base<UnionI32Available>),
         ),
     ],
 });
@@ -254,98 +269,153 @@ impl __alt<0, i32> {
     pub unsafe fn from_0(p1: in_place_t) -> Self { Self { __value: 0 } }
 }
 
-impl AltStringBasicString1 {
+impl __alt<1, string> {
     #[inline]
-    pub unsafe fn construct_str(this: *mut Self, p1: in_place_t, __args: *const i8) {
-        <basic_string<i8>>::construct_with_s(&raw mut (*this).__value, __args, rt::zeroed!(allocator<i8>));
+    pub unsafe fn new_str(p1: in_place_t, __args: *const i8) -> Self {
+        Self { __value: string::with_s(__args, rt::zeroed!(allocator<i8>)) }
     }
 }
 
-impl UnionI32String {
+impl UnionI32Available {
     #[inline]
-    pub unsafe fn construct_str(this: *mut Self, p1: in_place_index_t<1>, __args: *const i8) {
-        UnionStringBasicString1::construct_str(&raw mut (*this).__tail, IN_PLACE_INDEX_0, __args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_string(this: *mut Self, p1: in_place_index_t<1>, __args: *mut basic_string<i8>) {
-        UnionStringBasicString1::construct::<*mut basic_string<i8>>(&raw mut (*this).__tail, IN_PLACE_INDEX_0, __args);
-    }
-
-    #[inline]
-    pub unsafe fn new(p1: in_place_index_t<0>) -> Self {
-        let mut this = Self { __tail: rt::room!(UnionStringBasicString1), _of: std::marker::PhantomData };
-        *this.__head() = __alt::<0, i32>::from_0(IN_PLACE);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn with_args(p1: in_place_index_t<0>, __args: i32) -> Self {
-        let mut this = Self { __tail: rt::room!(UnionStringBasicString1), _of: std::marker::PhantomData };
-        *this.__head() = __alt::<0, i32>::new(IN_PLACE, __args);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-}
-
-impl UnionStringBasicString1 {
-    #[inline]
-    pub unsafe fn construct_str(this: *mut Self, p1: in_place_index_t<0>, __args: *const i8) {
-        AltStringBasicString1::construct_str(&raw mut (*this).__head, IN_PLACE, __args);
-    }
-}
-
-impl BaseI32Available {
-    #[inline]
-    pub unsafe fn from_in_place_index_t_string(p1: in_place_index_t<0>) -> Self {
-        Self { __data: UnionI32String::new(IN_PLACE_INDEX_0), __index: 0, _of: std::marker::PhantomData }
-    }
-}
-
-impl AssignmentI32String {
-    #[inline]
-    pub unsafe fn __emplace_i32(this: *mut Self, __args: *mut i32) -> *mut i32 {
-        __dtor::<TraitsI32String, BaseI32Available>::__destroy_3(&raw mut (*this).base.base.base.base);
-        __construct_at_ptr_ptr_3::<UnionI32String, in_place_index_t<0>, i32, *mut i32>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-            *__args,
-        );
-        (*this).base.base.base.base.base.__index = 0;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_0_4::<i32, basic_string<i8>, UnionI32String>(this))
-            .__value
-    }
-
-    #[inline]
-    pub unsafe fn __assign_alt_string(this: *mut Self, __a: *mut AltStringBasicString1, __arg: *const i8) {
-        if BaseI32Available::index(&raw const (*this).base.base.base.base.base) == 1 {
-            <basic_string<i8>>::assign_str_2(&raw mut (*__a).__value, __arg);
-        } else {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), __arg, rt::zeroed!(allocator<i8>));
-                Self::__emplace_1_2(this, t.live());
-            }
+    pub unsafe fn new_in_place_index_t_str(p1: in_place_index_t<1>, __args: *const i8) -> Self {
+        Self {
+            __tail: UnionAvailable_4::<1, string, 2>::with_args_str(IN_PLACE_INDEX_0, __args),
+            _of: std::marker::PhantomData,
         }
     }
 }
 
-impl ImplI32String {
+impl UnionAvailable_4<1, string, 2> {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t<0>) -> Self {
-        Self { base: CopyAssignmentString::new(p1), _of: std::marker::PhantomData }
+    pub unsafe fn with_args_str(p1: in_place_index_t<0>, __args: *const i8) -> Self {
+        Self { __head: __alt::<1, string>::new_str(IN_PLACE, __args) }
     }
 }
 
-impl VariantString {
+impl __base<UnionI32Available> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __impl: ImplI32String::new(IN_PLACE_INDEX_0), _of: std::marker::PhantomData } }
+    pub unsafe fn from_in_place_index_t_i32(p1: in_place_index_t<1>, __args: *const i8) -> Self {
+        Self { __data: UnionI32Available::new_in_place_index_t_str(IN_PLACE_INDEX_1, __args), __index: 1 }
+    }
+}
+
+impl __dtor<__traits_2<i32, string>, UnionI32Available> {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_i32(p1: in_place_index_t<1>, p2: *const i8) -> Self {
+        Self { base: __base::<UnionI32Available>::from_in_place_index_t_i32(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl CtorString {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_i32(p1: in_place_index_t<1>, p2: *const i8) -> Self {
+        Self {
+            base: __dtor::<__traits_2<i32, string>, UnionI32Available>::new_in_place_index_t_i32(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl __move_constructor<__traits_2<i32, string>, UnionI32Available> {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_i32(p1: in_place_index_t<1>, p2: *const i8) -> Self {
+        Self { base: CtorString::new_in_place_index_t_i32(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl __copy_constructor<__traits_2<i32, string>, UnionI32Available> {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_i32(p1: in_place_index_t<1>, p2: *const i8) -> Self {
+        Self {
+            base: __move_constructor::<__traits_2<i32, string>, UnionI32Available>::new_in_place_index_t_i32(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl AssignmentString {
+    #[inline]
+    pub unsafe fn with__i32(p1: in_place_index_t<1>, p2: *const i8) -> Self {
+        Self {
+            base: __copy_constructor::<__traits_2<i32, string>, UnionI32Available>::new_in_place_index_t_i32(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __arg: *const i8) {
-        ImplI32String::construct::<1, *const i8, *const i8>(&raw mut (*this).__impl, IN_PLACE_INDEX_1, __arg);
+    pub unsafe fn __assign_alt(this: *mut Self, __a: *mut __alt<0, i32>, __arg: *mut i32) {
+        if __base::<UnionI32Available>::index(&raw const (*this).base.base.base.base.base) == 0 {
+            (*__a).__value = *__arg;
+        } else {
+            Self::__emplace_0::<*mut i32>(this, __arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn __assign_alt_string(this: *mut Self, __a: *mut __alt<1, string>, __arg: *const i8) {
+        if __base::<UnionI32Available>::index(&raw const (*this).base.base.base.base.base) == 1 {
+            string::assign_str_2(&raw mut (*__a).__value, __arg);
+        } else {
+            Self::__emplace_1::<string, *mut UnionAvailable_4<1, string, 2>>(
+                this,
+                &mut rt::scoped(string::with_s(__arg, rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl MoveAssignmentI8I32 {
+    #[inline]
+    pub unsafe fn with__i32(p1: in_place_index_t<1>, p2: *const i8) -> Self {
+        Self { base: AssignmentString::with__i32(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl CopyAssignmentI8I32 {
+    #[inline]
+    pub unsafe fn with__i32(p1: in_place_index_t<1>, p2: *const i8) -> Self {
+        Self { base: MoveAssignmentI8I32::with__i32(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl __impl<CopyAssignmentI8I32> {
+    #[inline]
+    pub unsafe fn with__string(p1: in_place_index_t<1>, p2: *const i8) -> Self {
+        Self { base: CopyAssignmentI8I32::with__i32(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn __assign(this: *mut Self, __arg: *mut i32) {
+        AssignmentString::__assign_alt(
+            &raw mut (*this).base.base.base,
+            AccessBase::__get_alt_impl_ref_0_2::<__traits_2<i32, string>, UnionI32Available, i32>(this),
+            __arg,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __assign_str(this: *mut Self, __arg: *const i8) {
+        AssignmentString::__assign_alt_string(
+            &raw mut (*this).base.base.base,
+            AccessBase::__get_alt_impl_ref_1_2::<
+                __traits_2<i32, string>,
+                UnionI32Available,
+                string,
+                *mut UnionAvailable_4<1, string, 2>,
+            >(this),
+            __arg,
+        );
+    }
+}
+
+impl VariantI8I32 {
+    #[inline]
+    pub unsafe fn from_arg_str(__arg: *const i8) -> Self {
+        Self {
+            __impl: __impl::<CopyAssignmentI8I32>::with__string(IN_PLACE_INDEX_1, __arg),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
@@ -354,8 +424,8 @@ impl __convert_to_bool<EqualToVoid> {
     pub unsafe fn call_i32(self, __t1: i32, __t2: i32) -> bool { EqualToVoid { _empty: 0 }.call_i32(__t1, __t2) }
 
     #[inline]
-    pub unsafe fn call_string(self, __t1: *const basic_string<i8>, __t2: *const basic_string<i8>) -> bool {
-        EqualToVoid { _empty: 0 }.call_string::<basic_string<i8>>(__t1, __t2)
+    pub unsafe fn call_string(self, __t1: *const string, __t2: *const string) -> bool {
+        EqualToVoid { _empty: 0 }.call::<string>(__t1, __t2)
     }
 }
 
@@ -364,21 +434,21 @@ impl __convert_to_bool<not_equal_to> {
     pub unsafe fn call_i32(self, __t1: i32, __t2: i32) -> bool { not_equal_to { _empty: 0 }.call_i32(__t1, __t2) }
 
     #[inline]
-    pub unsafe fn call_string(self, __t1: *const basic_string<i8>, __t2: *const basic_string<i8>) -> bool {
+    pub unsafe fn call_string(self, __t1: *const string, __t2: *const string) -> bool {
         not_equal_to { _empty: 0 }.call_string(__t1, __t2)
     }
 }
 
 #[inline]
-pub unsafe fn eq(__lhs: *const VariantString, __rhs: *const VariantString) -> bool {
-    if VariantString::index(__lhs) != VariantString::index(__rhs) {
+pub unsafe fn eq(__lhs: *const VariantI8I32, __rhs: *const VariantI8I32) -> bool {
+    if VariantI8I32::index(__lhs) != VariantI8I32::index(__rhs) {
         return false;
     }
-    if VariantString::valueless_by_exception(__lhs) {
+    if VariantI8I32::valueless_by_exception(__lhs) {
         return true;
     }
-    VisitationVariant::__visit_value_at::<EqualToVoid, VariantString>(
-        VariantString::index(__lhs),
+    VisitationVariant::__visit_value_at::<EqualToVoid, VariantI8I32>(
+        VariantI8I32::index(__lhs),
         &mut __convert_to_bool::<EqualToVoid> { _empty: 0, _of: std::marker::PhantomData },
         __lhs,
         __rhs,
@@ -386,15 +456,15 @@ pub unsafe fn eq(__lhs: *const VariantString, __rhs: *const VariantString) -> bo
 }
 
 #[inline]
-pub unsafe fn ne(__lhs: *const VariantString, __rhs: *const VariantString) -> bool {
-    if VariantString::index(__lhs) != VariantString::index(__rhs) {
+pub unsafe fn ne(__lhs: *const VariantI8I32, __rhs: *const VariantI8I32) -> bool {
+    if VariantI8I32::index(__lhs) != VariantI8I32::index(__rhs) {
         return true;
     }
-    if VariantString::valueless_by_exception(__lhs) {
+    if VariantI8I32::valueless_by_exception(__lhs) {
         return false;
     }
-    VisitationVariant::__visit_value_at::<not_equal_to, VariantString>(
-        VariantString::index(__lhs),
+    VisitationVariant::__visit_value_at::<not_equal_to, VariantI8I32>(
+        VariantI8I32::index(__lhs),
         &mut __convert_to_bool::<not_equal_to> { _empty: 0, _of: std::marker::PhantomData },
         __lhs,
         __rhs,
@@ -402,30 +472,26 @@ pub unsafe fn ne(__lhs: *const VariantString, __rhs: *const VariantString) -> bo
 }
 
 #[inline]
-pub unsafe fn visit(__visitor: *mut PrintI32Closure, __vs: *const VariantString) {
+pub unsafe fn visit(__visitor: *mut PrintI32Closure, __vs: *const VariantI8I32) {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = VariantString::index(__vs);
+    let on = VariantI8I32::index(__vs);
     match on {
         0 => {
             // New line required
-            __invoke::<PrintI32Closure, i32, *const i32, 0, 0, ()>(
+            __invoke::<PrintI32Closure, i32, *const i32, 0, (), 0, 0, 0>(
                 __visitor,
-                (*__variant::__get_alt_variant_4::<i32, basic_string<i8>, UnionI32String, 0, i32>(__vs)).__value,
+                (*__variant::__get_alt_variant::<__traits_2<i32, string>, UnionI32Available, 0, i32>(__vs)).__value,
             );
         }
         1 => {
             // New line required
-            __invoke::<PrintI32Closure, *const basic_string<i8>, *const basic_string<i8>, 0, 0, ()>(
+            __invoke::<PrintI32Closure, *const string, *const string, 0, (), 0, 0, 0>(
                 __visitor,
-                &raw const (*__variant::__get_alt_variant_4::<
-                    i32,
-                    basic_string<i8>,
-                    UnionI32String,
-                    1,
-                    basic_string<i8>,
-                >(__vs))
+                &raw const (*__variant::__get_alt_variant::<__traits_2<i32, string>, UnionI32Available, 1, string>(
+                    __vs,
+                ))
                 .__value,
             );
         }

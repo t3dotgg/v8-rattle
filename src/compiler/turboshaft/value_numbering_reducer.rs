@@ -4,19 +4,23 @@
 //
 // From src/compiler/turboshaft/value-numbering-reducer.h
 
-use crate::include::v8_internal::TagRange;
+use crate::include::v8_internal::CppHeapPointerTagRange;
+use crate::lib::memory;
 use crate::lib::array::array;
 use crate::lib::bit::bit_ceil;
 use crate::lib::optional::optional;
 use crate::lib::tuple::{
-    TupleImpl1_2, TupleMemoryRepresentationAtomicMemoryOrder, TupleMemoryRepresentationI32,
-    TupleModuleTypeIndexCheckForNull, TupleRegisterRepresentationBinOp, TupleWeakHomomorphicFixedArrayRefBool, tuple,
-    tuple_2, tuple_9,
+    TupleArray, TupleArrayType, TupleHandle, TupleLoadOpKindRegisterRepresentation, TupleLoadOpKindWriteBarrierKind,
+    TupleNameRefWeakHomomorphicFixedArrayRef, TupleSimd128LaneMemoryOpMode, TupleStructTypeCheckForNull,
+    TupleTransitionAndStoreArrayElementOpKind, tuple, tuple_1, tuple_1_3, tuple_1_4, tuple_1_5, tuple_1_6, tuple_4,
+    tuple_6,
 };
-use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
-use crate::src::base::flags::Flags;
+use crate::src::base::flags::CheckMapsFlags;
+use crate::src::base::hashing::HashValueWithTransition;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{LazyDeoptOnThrow, SharedFlag};
+use crate::src::base::template_meta_programming::list::List1;
+use crate::src::base::template_utils::GetOperation;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::bailout_reason::AbortReason;
@@ -27,10 +31,11 @@ use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::{CheckForMinusZeroMode, MemoryAccessKind, StackCheckKind};
 use crate::src::compiler::heap_refs::{MapRef, NameRef, WeakHomomorphicFixedArrayRef};
+use crate::src::compiler::pipeline::{HashValue, HashValue_2};
 use crate::src::compiler::simplified_operator::{
-    CheckMapsFlag, ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
+    ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
 };
-use crate::src::compiler::turboshaft::{assembler, layered_hash_map};
+use crate::src::compiler::turboshaft::{fast_hash, index, operations, uniform_reducer_adapter};
 use crate::src::compiler::turboshaft::assembler::{
     AddPredecessor, AssemblerAssertTypesReducer, AssemblerBlockInstrumentationReducer, AssemblerData,
     AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, AssemblerIfElseCascadeToSwitchReducer,
@@ -43,102 +48,71 @@ use crate::src::compiler::turboshaft::assembler::{
     AssemblerMachineOptimizationReducerBranchEliminationReducer,
     AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
     AssemblerMachineOptimizationReducerValueNumberingReducer, AssemblerMaglevAssertTypesReducer, AssemblerOpInterface,
+    AssemblerOpInterfaceAssertTypesReducer, AssemblerOpInterfaceBlockInstrumentationReducer,
+    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer,
+    AssemblerOpInterfaceIfElseCascadeToSwitchReducer,
+    AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    AssemblerOpInterfaceLateEscapeAnalysisReducerValueNumberingReducer,
+    AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer,
+    AssemblerOpInterfaceLoopOptimizationReducer, AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer,
+    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer, AssemblerOpInterfaceMaglevAssertTypesReducer,
+    AssemblerOpInterfaceSimplifiedOptimizationReducer, AssemblerOpInterfaceTurbolevEarlyLoweringReducer,
+    AssemblerOpInterfaceWasmInJSInliningReducer, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer,
     AssemblerSimplifiedOptimizationReducer, AssemblerTurbolevEarlyLoweringReducer, AssemblerWasmInJSInliningReducer,
-    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, BindReachable, Construct, CurrentBlock, CurrentCatchBlock,
-    Destroy, EffectHandlersForNextCall, EmitProjectionReducer, Emit_11, Emit_2, Emit_3, Emit_8, Get, GraphEmitter,
-    GraphEmitterBlockInstrumentationReducer, GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer,
-    GraphEmitterIfElseCascadeToSwitchReducer, GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer,
-    GraphEmitterLateEscapeAnalysisReducerValueNumberingReducer,
-    GraphEmitterLateLoadEliminationReducerMachineOptimizationReducer, GraphEmitterLoopOptimizationReducer,
-    GraphEmitterLoopPeelingReducerMachineOptimizationReducer,
-    GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
-    GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer,
-    GraphEmitterMachineOptimizationReducerBranchEliminationReducer,
-    GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer,
-    GraphEmitterMachineOptimizationReducerValueNumberingReducer, GraphEmitterMaglevAssertTypesReducer,
-    GraphEmitterSimplifiedOptimizationReducer, GraphEmitterTurbolevEarlyLoweringReducer,
-    GraphEmitterWasmInJSInliningReducer, GraphEmitterWasmLoweringReducerStringEscapeAnalysisReducer, InputGraph,
-    NewBlock, OutputGraph, PhaseZone, ReduceAbortCsaDcheck, ReduceAllocate, ReduceAnyConvertExtern,
-    ReduceArgumentsLength, ReduceArrayAtomicRmw, ReduceArrayGet, ReduceArrayLength, ReduceArraySet,
-    ReduceAssertNotNull, ReduceAssumeMap, ReduceAtomicRmw, ReduceAtomicWord32Pair, ReduceBigintBinop,
-    ReduceBigintComparison, ReduceBigintUnary, ReduceBitcastWord32PairToFloat64, ReduceCatchBlockBegin_2, ReduceChange,
-    ReduceChangeOrDeopt, ReduceCheckEqualsInternalizedString, ReduceCheckHomomorphic, ReduceCheckMaglevType,
-    ReduceCheckMaps, ReduceCheckedClosure, ReduceComment, ReduceCompareMaps, ReduceConvert,
-    ReduceConvertJsPrimitiveToObject, ReduceConvertJsPrimitiveToUntagged, ReduceConvertJsPrimitiveToUntaggedOrDeopt,
-    ReduceConvertUntaggedToJsPrimitive, ReduceConvertWordToSmiOrDeopt, ReduceDead, ReduceDebugBreak, ReduceDebugPrint,
-    ReduceDeoptimize, ReduceDeoptimizeIf, ReduceDoubleArrayMinMax, ReduceEnsureWritableFastElements,
-    ReduceExternConvertAny, ReduceFindOrderedHashEntry, ReduceFloat64SameValue, ReduceFloatIs, ReduceFloatUnary,
-    ReduceFrameConstant, ReduceFrameState, ReduceFrameState_2, ReduceGetContinuationPreservedEmbedderData,
-    ReduceGlobalGet, ReduceGlobalSet, ReduceIsNull, ReduceIsRootConstant, ReduceJsStackCheck, ReduceLoad,
-    ReduceLoadDataViewElement, ReduceLoadExternalPointer, ReduceLoadFieldByIndex, ReduceLoadMessage,
-    ReduceLoadRootRegister, ReduceLoadStackArgument, ReduceLoadStackPointer, ReduceLoadTrustedPointer,
-    ReduceLoadTypedElement, ReduceMajorGcForCompilerTesting, ReduceMakeTuple, ReduceMakeTuple_2,
-    ReduceMaybeGrowFastElements, ReduceMemoryBarrier, ReduceMemoryCopy, ReduceMemoryFill, ReduceNewArgumentsElements,
-    ReduceNewArray, ReduceNewConsString, ReduceNull, ReduceObjectIs, ReduceObjectIsNumericValue, ReduceOperation,
-    ReduceOsrValue, ReduceOverflowCheckedUnary, ReduceParameter, ReducePause, ReducePendingLoopPhi, ReducePhi,
-    ReducePrepareForLoop, ReduceProcessWasmArgument, ReduceProjection_2, ReduceRetain, ReduceReturn,
-    ReduceRootConstant, ReduceRttCanon, ReduceRttCanon_2, ReduceRuntimeAbort, ReduceSameValue, ReduceSelect,
-    ReduceSetContinuationPreservedEmbedderData, ReduceSetStackPointer, ReduceShift, ReduceSimd128Binop,
-    ReduceSimd128Constant, ReduceSimd128ExtractLane, ReduceSimd128LaneMemory, ReduceSimd128LoadPairDeinterleave,
-    ReduceSimd128LoadTransform, ReduceSimd128MoveLane, ReduceSimd128Reduce, ReduceSimd128ReplaceLane,
-    ReduceSimd128Shift, ReduceSimd128Shuffle, ReduceSimd128Splat, ReduceSimd128Ternary, ReduceSimd128Test,
-    ReduceSimd128Unary, ReduceSimd256Binop, ReduceSimd256Constant, ReduceSimd256Extract128Lane,
-    ReduceSimd256LoadTransform, ReduceSimd256Shift, ReduceSimd256Shufd, ReduceSimd256Shufps, ReduceSimd256Splat,
-    ReduceSimd256Ternary, ReduceSimd256Unary, ReduceSimd256Unpack, ReduceSimdPack128To256,
-    ReduceStackPointerGreaterThan, ReduceStackSlot, ReduceStaticAssert, ReduceStore, ReduceStoreDataViewElement,
-    ReduceStoreMessage, ReduceStoreTypedElement, ReduceStringAsWtf16, ReduceStringAt, ReduceStringComparison,
-    ReduceStringConcat, ReduceStringFromCodePointAt, ReduceStringIndexOf, ReduceStringLength,
-    ReduceStringOrOddballStrictEqual, ReduceStringPrepareForGetCodeUnit, ReduceStringSlice, ReduceStringSubstring,
-    ReduceStructAtomicRmw, ReduceStructGet, ReduceStructSet, ReduceTaggedBitcast, ReduceTailCall,
-    ReduceTransitionAndStoreArrayElement, ReduceTransitionElementsKind, ReduceTransitionElementsKindOrCheckMap,
-    ReduceTrapIf, ReduceTruncateJsPrimitiveToUntagged, ReduceTruncateJsPrimitiveToWord32OrDeopt, ReduceTryChange,
-    ReduceTypedArrayLength, ReduceUnreachable, ReduceWasmAllocateArray, ReduceWasmAllocateStruct,
-    ReduceWasmFxArgBuffer, ReduceWasmIncCoverageCounter, ReduceWasmRefFunc, ReduceWasmStackCheck, ReduceWasmTrap,
-    ReduceWasmTypeAnnotation, ReduceWasmTypeCast, ReduceWasmTypeCheck, ReduceWeakCollectionGet, ReduceWord32PairBinop,
-    ReduceWord64Add3, ReduceWord64AddSub128Binop, ReduceWord64MulWide, ReduceWordBinopDeoptOnOverflow, ReduceWordUnary,
-    ReducerBase, RemoveLast, StackBottom,
+    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, BindReachable, CurrentBlock, CurrentCatchBlock,
+    CurrentOperationOrigin, EffectHandlersForNextCall, EmitProjectionReducer, FinalizeBlock, GetSourcePositionFor,
+    GraphEmitter, InputGraph, NewBlock, OutputGraph, PhiOpIndex, ReduceCatchBlockBegin_2, ReduceGenericBinop,
+    ReduceGenericUnop, ReduceLoadDictionaryField, ReducePhi, ReduceStringLocaleCompareIntl, ReduceStringToCaseIntl,
+    ReduceToNumberOrNumeric, ReducerBase, StackBottom,
 };
-use crate::src::compiler::turboshaft::branch_elimination_reducer::Bind;
+use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy, PhaseZone};
+use crate::src::compiler::turboshaft::copying_phase::{
+    ReduceGetContinuationPreservedEmbedderData, ReduceMajorGcForCompilerTesting,
+};
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
-use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
+use crate::src::compiler::turboshaft::duplication_optimization_reducer::{DuplicationOptimizationReducer, Get, New};
 use crate::src::compiler::turboshaft::fast_hash::{
-    FastHashCombine_2, FastHashCombine_3, fast_hash_combine_with_v_block_index_usize,
-    fast_hash_combine_with_v_i32_usize,
+    FastHashCombine, FastHashCombineGrowFastElementsMode, FastHashCombineOpIndex, Get_2,
+    fast_hash_combine_with_v_block_index_usize, fast_hash_combine_with_v_i32_usize,
 };
 use crate::src::compiler::turboshaft::graph::{Block, Graph, RandomAccessStackDominatorNode};
 use crate::src::compiler::turboshaft::index::{
-    Any, BlockIndex, LazyFrameState, OpIndex, OptionalOpIndex, OptionalV, ShadowyOpIndex, ShadowyOpIndexVectorWrapper,
-    UntaggedUnionFloat32, UntaggedUnionWord32, UntaggedUnionWord64, V, WordWithBits,
+    Any, BlockIndex, CallTarget, Float, LazyFrameState, OpIndex, OptionalOpIndex, OptionalV, ShadowyOpIndex, Simd128,
+    V, Word, Word32,
 };
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
+use crate::src::compiler::turboshaft::loop_unrolling_reducer::Bind;
 use crate::src::compiler::turboshaft::operations::{
     AbortCSADcheckOp, AllocateOp, AnyConvertExternOp, ArgumentsLengthOp, ArgumentsLengthOpKind, ArrayAtomicRMWOp,
     ArrayGetOp, ArrayLengthOp, ArraySetOp, ArraySetOpKind, AssertNotNullOp, AssumeMapOp, AtomicRMWOp, AtomicRMWOpBinOp,
     AtomicWord32PairOp, AtomicWord32PairOpKind, BigIntBinopOp, BigIntBinopOpKind, BigIntComparisonOp,
     BigIntComparisonOpKind, BigIntUnaryOp, BigIntUnaryOpKind, BitcastWord32PairToFloat64Op, BranchOp, CallOp,
     CatchBlockBeginOp, ChangeOp, ChangeOpAssumption, ChangeOpKind, ChangeOrDeoptOp, ChangeOrDeoptOpKind,
-    CheckEqualsInternalizedStringOp, CheckExceptionOp, CheckHomomorphicOp, CheckMaglevTypeOp, CheckMapsOp,
-    CheckTurboshaftTypeOfOp, CheckedClosureOp, CommentOp, CompareMapsOp, ComparisonOp, ComparisonOpKind, ConstantOp,
-    ConstantOpKind, ConstantOpStorage, ConvertJSPrimitiveToObjectOp, ConvertJSPrimitiveToUntaggedOp,
+    CheckEqualsInternalizedStringOp, CheckHomomorphicOp, CheckMaglevTypeOp, CheckMapsOp, CheckTurboshaftTypeOfOp,
+    CheckedClosureOp, CommentOp, CompareMapsOp, ComparisonOp, ComparisonOpKind, ConstantOp, ConstantOpKind,
+    ConstantOpStorage, ConvertJSPrimitiveToObjectOp, ConvertJSPrimitiveToUntaggedOp,
     ConvertJSPrimitiveToUntaggedOpInputAssumptions, ConvertJSPrimitiveToUntaggedOpUntaggedKind,
     ConvertJSPrimitiveToUntaggedOrDeoptOp, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
     ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind, ConvertOp, ConvertOpKind, ConvertUntaggedToJSPrimitiveOp,
     ConvertUntaggedToJSPrimitiveOpInputInterpretation, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
     ConvertWordToSmiOrDeoptOp, ConvertWordToSmiOrDeoptOpInputInterpretation, DeadOp, DebugBreakOp, DebugPrintOp,
-    DeoptimizeIfOp, DeoptimizeOp, DidntThrowOp, DoubleArrayMinMaxOp, DoubleArrayMinMaxOpKind, EffectHandler, Effects,
-    Effects_2, EnsureWritableFastElementsOp, ExternConvertAnyOp, FastApiCallOp, FastApiCallParameters,
-    FindOrderedHashEntryOp, FindOrderedHashEntryOpKind, FixedArityOperationT, Float64SameValueOp, FloatBinopOp,
-    FloatBinopOpKind, FloatIsOp, FloatUnaryOp, FloatUnaryOpKind, FrameConstantOp, FrameConstantOpKind, FrameStateOp,
-    GenericBinopOp, GenericBinopOpKind, GenericUnopOp, GenericUnopOpKind, GetContinuationPreservedEmbedderDataOp,
-    GlobalGetOp, GlobalSetOp, GotoOp, HashValue, HashValue_3, HashingStrategy, InputCount, InputCount_2, InputCount_3,
-    InputCount_4, IsNullOp, IsRootConstantOp, JSStackCheckOp, JSStackCheckOpKind, LaneKind, LoadDataViewElementOp,
-    LoadDictionaryFieldOp, LoadExternalPointerOp, LoadFieldByIndexOp, LoadMessageOp, LoadOp, LoadOpKind,
-    LoadRootRegisterOp, LoadStackArgumentOp, LoadStackPointerOp, LoadTrustedPointerOp, LoadTypedElementOp,
-    MajorGCForCompilerTestingOp, MakeTupleOp, MaybeGrowFastElementsOp, MemoryBarrierOp, MemoryCopyOp, MemoryFillOp,
-    New, NewArgumentsElementsOp, NewArrayOp, NewArrayOpKind, NewConsStringOp, NullOp, NumericKind, OPERATION_T_OPCODE,
-    ObjectIsNumericValueOp, ObjectIsOp, ObjectIsOpInputAssumptions, ObjectIsOpKind, OpEffects, Opcode_10, Opcode_11,
-    Opcode_12, Opcode_13, Opcode_14, Opcode_2, Opcode_3, Opcode_4, Opcode_5, Opcode_6, Opcode_7, Opcode_9, Operation,
-    OperationT, Options, OptionsTupleEquals, OptionsTupleEquals_5, OptionsTupleEquals_7, Options_2, OsrValueOp,
+    DeoptimizeIfOp, DeoptimizeOp, DoubleArrayMinMaxOp, DoubleArrayMinMaxOpKind, EnsureWritableFastElementsOp,
+    ExternConvertAnyOp, FastApiCallOp, FastApiCallParameters, FindOrderedHashEntryOp, FindOrderedHashEntryOpKind,
+    FixedArityOperationT, Float64SameValueOp, FloatBinopOp, FloatBinopOpKind, FloatIsOp, FloatUnaryOp,
+    FloatUnaryOpKind, FrameConstantOp, FrameConstantOpKind, FrameStateOp, GenericBinopOp, GenericBinopOpKind,
+    GenericUnopOp, GenericUnopOpKind, GetContinuationPreservedEmbedderDataOp, GlobalGetOp, GlobalSetOp, GotoOp,
+    HashingStrategy, InputCount, IsNullOp, IsRootConstantOp, JSStackCheckOp, JSStackCheckOpKind, LaneKind,
+    LoadDataViewElementOp, LoadDictionaryFieldOp, LoadExternalPointerOp, LoadFieldByIndexOp, LoadMessageOp, LoadOp,
+    LoadOpKind, LoadRootRegisterOp, LoadStackArgumentOp, LoadStackPointerOp, LoadTrustedPointerOp, LoadTypedElementOp,
+    MajorGCForCompilerTestingOp, Make, MakeShadowyOpIndex, MakeTupleOp, MaybeGrowFastElementsOp, MemoryBarrierOp,
+    MemoryCopyOp, MemoryFillOp, NewArgumentsElementsOp, NewArrayOp, NewArrayOpKind, NewConsStringOp, NullOp,
+    NumericKind, OPERATION_T_OPCODE, ObjectIsNumericValueOp, ObjectIsOp, ObjectIsOpInputAssumptions, ObjectIsOpKind,
+    OpEffects, Opcode_10, Opcode_12, Opcode_2, Opcode_3, Opcode_4, Opcode_5, Opcode_8, Opcode_9, Operation, OperationT,
+    Options, OptionsTupleEquals, OptionsTupleEqualsBool, OptionsTupleEqualsStructType_2, Options_2, OsrValueOp,
     OverflowCheckedBinopOp, OverflowCheckedBinopOpKind, OverflowCheckedUnaryOp, OverflowCheckedUnaryOpKind,
     ParameterOp, PauseOp, PendingLoopPhiOp, PhiOp, PrepareForLoopOp, ProcessWasmArgumentOp, ProjectionOp, RetainOp,
     ReturnOp, RootConstantOp, RttCanonOp, RuntimeAbortOp, SameValueOp, SameValueOpMode, SelectOp,
@@ -172,14 +146,72 @@ use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MemoryRepresentation, RegisterRepresentation, WordRepresentation,
 };
 use crate::src::compiler::turboshaft::sidetable::{GrowingBlockSidetable, GrowingSidetable};
-use crate::src::compiler::turboshaft::type_inference_reducer::TypeInferenceReducerAssembler;
+use crate::src::compiler::turboshaft::type_inference_reducer::TypeInferenceReducer;
 use crate::src::compiler::turboshaft::types::Type;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    UniformReducerAdapterAssertTypesReducer, UniformReducerAdapterReduceCallContinuationAssertTypesReducer,
+    ReduceAbortCsaDcheck, ReduceAllocate, ReduceAnyConvertExtern, ReduceArgumentsLength, ReduceArrayAtomicRmw,
+    ReduceArrayGet, ReduceArrayLength, ReduceArraySet, ReduceAssertNotNull, ReduceAssumeMap, ReduceAtomicRmw,
+    ReduceAtomicWord32PairWithArgs, ReduceBigintBinop, ReduceBigintComparison, ReduceBigintUnary,
+    ReduceBitcastWord32PairToFloat64, ReduceBranch, ReduceCall, ReduceCallContinuation, ReduceChange,
+    ReduceChangeOrDeopt, ReduceCheckEqualsInternalizedString, ReduceCheckHomomorphic, ReduceCheckMaglevType,
+    ReduceCheckMaps, ReduceCheckTurboshaftTypeOf, ReduceCheckedClosure, ReduceComment, ReduceCompareMaps,
+    ReduceComparison, ReduceConstant, ReduceConvert, ReduceConvertJsPrimitiveToObject,
+    ReduceConvertJsPrimitiveToUntagged, ReduceConvertJsPrimitiveToUntaggedOrDeopt, ReduceConvertUntaggedToJsPrimitive,
+    ReduceConvertWordToSmiOrDeopt, ReduceDead, ReduceDebugBreak, ReduceDebugPrint, ReduceDeoptimize,
+    ReduceDeoptimizeIf, ReduceDoubleArrayMinMax, ReduceEnsureWritableFastElements, ReduceExternConvertAny,
+    ReduceFastApiCall, ReduceFindOrderedHashEntry, ReduceFloat64SameValue, ReduceFloatBinop, ReduceFloatIs,
+    ReduceFloatUnary, ReduceFrameConstant, ReduceFrameState, ReduceGlobalGet, ReduceGlobalSet, ReduceGotoWithArgs,
+    ReduceIsNull, ReduceIsRootConstant, ReduceJsStackCheckWithArgs, ReduceLoadDataViewElement,
+    ReduceLoadExternalPointer, ReduceLoadFieldByIndex, ReduceLoadMessage, ReduceLoadRootRegister,
+    ReduceLoadStackArgument, ReduceLoadStackPointer, ReduceLoadTrustedPointer, ReduceLoadTypedElement,
+    ReduceLoadWithArgs, ReduceMakeTuple, ReduceMaybeGrowFastElements, ReduceMemoryBarrier, ReduceMemoryCopy,
+    ReduceMemoryFill, ReduceNewArgumentsElements, ReduceNewArray, ReduceNewConsString, ReduceNull, ReduceObjectIs,
+    ReduceObjectIsNumericValue, ReduceOperationWith5ArgsCallTarget, ReduceOsrValue, ReduceOverflowCheckedBinop,
+    ReduceOverflowCheckedUnary, ReduceParameter, ReducePause, ReducePrepareForLoop, ReduceProcessWasmArgument,
+    ReduceProjection, ReduceProjection_2, ReduceRetain, ReduceReturn, ReduceRootConstant, ReduceRttCanon,
+    ReduceRuntimeAbort, ReduceSameValue, ReduceSelect, ReduceSetContinuationPreservedEmbedderData,
+    ReduceSetStackPointer, ReduceShift, ReduceSimd128Binop, ReduceSimd128Constant, ReduceSimd128ExtractLane,
+    ReduceSimd128LaneMemory, ReduceSimd128LoadPairDeinterleave, ReduceSimd128LoadTransform, ReduceSimd128MoveLane,
+    ReduceSimd128Reduce, ReduceSimd128ReplaceLane, ReduceSimd128Shift, ReduceSimd128Shift_2, ReduceSimd128Shuffle,
+    ReduceSimd128Splat, ReduceSimd128Splat_2, ReduceSimd128Ternary, ReduceSimd128Test, ReduceSimd128Unary,
+    ReduceSimd256Binop, ReduceSimd256Constant, ReduceSimd256Extract128Lane, ReduceSimd256LoadTransform,
+    ReduceSimd256Shift, ReduceSimd256Shufd, ReduceSimd256Shufps, ReduceSimd256Splat, ReduceSimd256Ternary,
+    ReduceSimd256Unary, ReduceSimd256Unpack, ReduceSimdPack128To256, ReduceStackPointerGreaterThan, ReduceStackSlot,
+    ReduceStaticAssert, ReduceStoreDataViewElement, ReduceStoreMessage, ReduceStoreTypedElement, ReduceStoreWithArgs,
+    ReduceStringAsWtf16, ReduceStringAt, ReduceStringComparison, ReduceStringConcat, ReduceStringFromCodePointAt,
+    ReduceStringIndexOf, ReduceStringLength, ReduceStringOrOddballStrictEqual, ReduceStringPrepareForGetCodeUnit,
+    ReduceStringSlice, ReduceStringSubstring, ReduceStructAtomicRmw, ReduceStructGet, ReduceStructSet, ReduceSwitch,
+    ReduceTaggedBitcast, ReduceTailCall, ReduceTransitionAndStoreArrayElement, ReduceTransitionElementsKind,
+    ReduceTransitionElementsKindOrCheckMap, ReduceTrapIf, ReduceTruncateJsPrimitiveToUntagged,
+    ReduceTruncateJsPrimitiveToWord32OrDeopt, ReduceTryChange, ReduceTypedArrayLength, ReduceUnreachable,
+    ReduceWasmAllocateArray, ReduceWasmAllocateStruct, ReduceWasmFxArgBuffer, ReduceWasmIncCoverageCounter,
+    ReduceWasmRefFunc, ReduceWasmStackCheckWithArgs, ReduceWasmTrap, ReduceWasmTypeAnnotation, ReduceWasmTypeCast,
+    ReduceWasmTypeCheck, ReduceWeakCollectionGet, ReduceWord32PairBinop, ReduceWord64Add3, ReduceWord64AddSub128Binop,
+    ReduceWord64MulWide, ReduceWordBinopDeoptOnOverflow, ReduceWordBinopWithArgs, ReduceWordUnary,
+    UniformReducerAdapter,
 };
 use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
 use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeCheckConfig};
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::copies::lib::tuple::{
+    TupleAbortReason, TupleAllocationType, TupleArgumentsLengthOpKind, TupleAtomicWord32PairOpKind,
+    TupleBigIntBinopOpKind, TupleBigIntComparisonOpKind, TupleBigIntUnaryOpKind, TupleBool, TupleBoolTrapId,
+    TupleCheckForNull, TupleComparisonOpKind, TupleConvertOpKind, TupleConvertReceiverMode, TupleCreateArgumentsType,
+    TupleDoubleArrayMinMaxOpKind, TupleElementsKind, TupleElementsTransition,
+    TupleElementsTransitionWithMultipleSources, TupleExternalPointerTagRange, TupleFeedbackSource,
+    TupleFindOrderedHashEntryOpKind, TupleFloatBinopOpKind, TupleFloatUnaryOpKind, TupleFrameConstantOpKind,
+    TupleGrowFastElementsMode, TupleJSPrimitiveKind, TupleJSStackCheckOpKind, TupleLoadOpKind, TupleMapRef,
+    TupleModuleTypeIndex, TupleNewArrayOpKind, TupleNumericKind, TupleObjectIsOpKind, TupleOverflowCheckedBinopOpKind,
+    TupleOverflowCheckedUnaryOpKind, TupleRegisterRepresentation, TupleRootIndex, TupleSameValueOpMode,
+    TupleSharedFlag, TupleShiftOpKind, TupleSimd128BinopOpKind, TupleSimd128ExtractLaneOpKind,
+    TupleSimd128ReduceOpKind, TupleSimd128ReplaceLaneOpKind, TupleSimd128ShiftOpKind, TupleSimd128ShuffleOpKind,
+    TupleSimd128SplatOpKind, TupleSimd128TernaryOpKind, TupleSimd128TestOpKind, TupleSimd128UnaryOpKind,
+    TupleSimd256BinopOpKind, TupleSimd256ShiftOpKind, TupleSimd256SplatOpKind, TupleSimd256TernaryOpKind,
+    TupleSimd256UnaryOpKind, TupleSimd256UnpackOpKind, TupleStackCheckKind, TupleStringAtOpKind,
+    TupleStringComparisonOpKind, TupleStructType, TupleU16RegisterRepresentation, TupleUntaggedKind,
+    TupleUntaggedKind_2, TupleValueType, TupleValueTypeTrapId, TupleWasmTypeCheckConfig, TupleWord32PairBinopOpKind,
+    TupleWord64AddSub128BinopOpKind, TupleWord64MulWideOpKind, TupleWordBinopOpKind, TupleWordUnaryOpKind,
+};
 use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::maglev::maglev_node_type::NodeType;
@@ -197,11 +229,17 @@ use crate::src::wasm::wasm_module::WasmGlobal;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::offset_of;
 #[cfg(feature = "unittests")]
-use crate::src::compiler::turboshaft::assembler::GraphEmitterValueNumberingReducer;
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterfaceDuplicationOptimizationReducer, AssemblerOpInterfaceValueNumberingReducer,
+};
+#[cfg(feature = "unittests")]
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::{ReduceFrameState_2, ReduceMakeTuple_2, ReduceRttCanon_2};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerValueNumberingReducer;
-use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::fixed_array::FixedArray;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -261,6 +299,39 @@ impl rt::Destroy for DisableValueNumbering {
     unsafe fn destroy(this: *mut DisableValueNumbering) { DisableValueNumbering::destroy(this) }
 }
 
+#[cfg(feature = "unittests")]
+rt::forward!(DisableValueNumbering as New<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>, DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>>: new(reducer: *mut DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>) -> Self = Self::from_assembler);
+
+impl<T: Copy, U: Copy>
+    New<
+        InstructionSelectionNormalizationReducer<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
+            >,
+        >,
+        DuplicationOptimizationReducer<
+            InstructionSelectionNormalizationReducer<
+                EmitProjectionReducer<
+                    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
+                >,
+            >,
+        >,
+    > for DisableValueNumbering
+{
+    #[inline(always)]
+    unsafe fn new(
+        reducer: *mut DuplicationOptimizationReducer<
+            InstructionSelectionNormalizationReducer<
+                EmitProjectionReducer<
+                    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
+                >,
+            >,
+        >,
+    ) -> Self {
+        DisableValueNumbering::new::<T, U>(reducer)
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueNumberingReducer<Next> {
@@ -276,9 +347,6 @@ pub struct ValueNumberingReducer<Next> {
     pub block_end_epochs: GrowingBlockSidetable<i32>,
 }
 
-pub type ValueNumberingReducerTurbolevEarlyLoweringReducer =
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitterTurbolevEarlyLoweringReducer>>>;
-
 impl<Next: Copy> ValueNumberingReducer<Next> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
@@ -291,11 +359,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     #[inline]
     pub unsafe fn construct<T: Copy, U: Copy>(this: *mut Self)
     where
-        Next: Construct<U, (), (), (), (), ()>,
+        Next: Construct<U, (), (), (), (), (), (), (), (), ()>,
         T: PhaseZone + InputGraph,
         Self: Asm<T>,
     {
-        <Next as Construct<U, (), (), (), (), ()>>::construct(this as *mut Next);
+        <Next as Construct<U, (), (), (), (), (), (), (), (), ()>>::construct(this as *mut Next);
         (*this).dominator_path =
             ZoneVector::<*mut Block>::new(<T as PhaseZone>::phase_zone(<Self as Asm<T>>::asm(this)));
         (*this).table = Zone::new_vector::<ValueNumberingReducerEntry<Next>>(
@@ -327,11 +395,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceAllocate<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceAllocate<Args0, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceAllocate<Args0, V, W, X, (), (), (), ()>>::reduce_allocate(
+        let result = <U as ReduceAllocate<Args0, W, X, Y, (), X, (), (), ()>>::reduce_allocate(
             this as *mut U,
             args,
             args_2,
@@ -341,7 +409,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<AllocateOp, T, Y>(this, result)
+        Self::add_or_find::<AllocateOp, T, V>(this, result)
     }
 
     #[inline]
@@ -353,11 +421,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceArgumentsLength<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceArgumentsLength<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceArgumentsLength<V, W, X, (), (), (), ()>>::reduce_arguments_length(
+        let result = <U as ReduceArgumentsLength<W, X, (), (), (), (), Y, Y, ()>>::reduce_arguments_length(
             this as *mut U,
             args,
             args_2,
@@ -366,7 +434,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ArgumentsLengthOp, T, Y>(this, result)
+        Self::add_or_find::<ArgumentsLengthOp, T, V>(this, result)
     }
 
     #[inline]
@@ -378,17 +446,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceAssumeMap<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceAssumeMap<Args0, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceAssumeMap<Args0, V, W, X, (), (), (), ()>>::reduce_assume_map(this as *mut U, args, args_2);
+            <U as ReduceAssumeMap<Args0, W, X, Y, (), X, (), (), ()>>::reduce_assume_map(this as *mut U, args, args_2);
         Self::update_epoch::<AssumeMapOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<AssumeMapOp, T, Y>(this, result)
+        Self::add_or_find::<AssumeMapOp, T, V>(this, result)
     }
 
     #[inline]
@@ -402,11 +470,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceBigintBinop<Args0, Args2, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceBigintBinop<Args0, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceBigintBinop<Args0, Args2, V, W, X, (), (), (), ()>>::reduce_bigint_binop(
+        let result = <U as ReduceBigintBinop<Args0, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_bigint_binop(
             this as *mut U,
             args,
             args_2,
@@ -417,7 +485,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<BigIntBinopOp, T, Y>(this, result)
+        Self::add_or_find::<BigIntBinopOp, T, V>(this, result)
     }
 
     #[inline]
@@ -430,11 +498,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceBigintComparison<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceBigintComparison<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceBigintComparison<Args0, V, W, X, (), (), (), ()>>::reduce_bigint_comparison(
+        let result = <U as ReduceBigintComparison<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_bigint_comparison(
             this as *mut U,
             args,
             args_2,
@@ -444,7 +512,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<BigIntComparisonOp, T, Y>(this, result)
+        Self::add_or_find::<BigIntComparisonOp, T, V>(this, result)
     }
 
     #[inline]
@@ -456,17 +524,20 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceBigintUnary<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceBigintUnary<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceBigintUnary<Args0, V, W, X, (), (), (), ()>>::reduce_bigint_unary(this as *mut U, args, args_2);
+        let result = <U as ReduceBigintUnary<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_bigint_unary(
+            this as *mut U,
+            args,
+            args_2,
+        );
         Self::update_epoch::<BigIntUnaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<BigIntUnaryOp, T, Y>(this, result)
+        Self::add_or_find::<BigIntUnaryOp, T, V>(this, result)
     }
 
     #[inline]
@@ -491,11 +562,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceChange<Args0, Args3, Args4, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceChange<Args0, Args3, Args4, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceChange<Args0, Args3, Args4, V, W, X, (), (), (), ()>>::reduce_change(
+        let result = <U as ReduceChange<Args0, Args3, Args4, W, X, Y, (), X, (), (), ()>>::reduce_change(
             this as *mut U,
             args,
             args_2,
@@ -507,7 +578,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ChangeOp, T, Y>(this, result)
+        Self::add_or_find::<ChangeOp, T, V>(this, result)
     }
 
     #[inline]
@@ -531,11 +602,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceChangeOrDeopt<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceChangeOrDeopt<Args0, Args1, W, X, Y, (), (), (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceChangeOrDeopt<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_change_or_deopt(
+        let result = <U as ReduceChangeOrDeopt<Args0, Args1, W, X, Y, (), (), (), (), ()>>::reduce_change_or_deopt(
             this as *mut U,
             args,
             args_2,
@@ -547,7 +618,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ChangeOrDeoptOp, T, Y>(this, result)
+        Self::add_or_find::<ChangeOrDeoptOp, T, V>(this, result)
     }
 
     #[inline]
@@ -573,25 +644,26 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceCheckHomomorphic<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceCheckHomomorphic<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceCheckHomomorphic<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_check_homomorphic(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-        );
+        let result =
+            <U as ReduceCheckHomomorphic<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_check_homomorphic(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+                args_6,
+                args_7,
+            );
         Self::update_epoch::<CheckHomomorphicOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<CheckHomomorphicOp, T, Y>(this, result)
+        Self::add_or_find::<CheckHomomorphicOp, T, V>(this, result)
     }
 
     #[inline]
@@ -603,11 +675,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceCheckMaglevType<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceCheckMaglevType<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceCheckMaglevType<Args0, V, W, X, (), (), (), ()>>::reduce_check_maglev_type(
+        let result = <U as ReduceCheckMaglevType<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_check_maglev_type(
             this as *mut U,
             args,
             args_2,
@@ -616,7 +688,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<CheckMaglevTypeOp, T, Y>(this, result)
+        Self::add_or_find::<CheckMaglevTypeOp, T, V>(this, result)
     }
 
     #[inline]
@@ -636,17 +708,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         args_2: Args1,
         args_3: Args2,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<CheckMapsFlag, u8>,
+        args_5: CheckMapsFlags,
         args_6: FeedbackSource,
     ) -> OpIndex
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceCheckMaps<Args0, Args1, Args2, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceCheckMaps<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceCheckMaps<Args0, Args1, Args2, V, W, X, (), (), (), ()>>::reduce_check_maps(
+        let result = <U as ReduceCheckMaps<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_check_maps(
             this as *mut U,
             args,
             args_2,
@@ -659,7 +731,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<CheckMapsOp, T, Y>(this, result)
+        Self::add_or_find::<CheckMapsOp, T, V>(this, result)
     }
 
     #[inline]
@@ -680,16 +752,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceConvertJsPrimitiveToUntagged<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceConvertJsPrimitiveToUntagged<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceConvertJsPrimitiveToUntagged<Args0, V, W, X, (), (), (), ()>>::reduce_convert_js_primitive_to_untagged(this as *mut U, args, args_2, args_3);
+        let result = <U as ReduceConvertJsPrimitiveToUntagged<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_convert_js_primitive_to_untagged(this as *mut U, args, args_2, args_3);
         Self::update_epoch::<ConvertJSPrimitiveToUntaggedOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ConvertJSPrimitiveToUntaggedOp, T, Y>(this, result)
+        Self::add_or_find::<ConvertJSPrimitiveToUntaggedOp, T, V>(this, result)
     }
 
     #[inline]
@@ -714,16 +786,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceConvertJsPrimitiveToUntaggedOrDeopt<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceConvertJsPrimitiveToUntaggedOrDeopt<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceConvertJsPrimitiveToUntaggedOrDeopt<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_convert_js_primitive_to_untagged_or_deopt(this as *mut U, args, args_2, args_3, args_4, args_5, args_6);
+        let result = <U as ReduceConvertJsPrimitiveToUntaggedOrDeopt<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_convert_js_primitive_to_untagged_or_deopt(this as *mut U, args, args_2, args_3, args_4, args_5, args_6);
         Self::update_epoch::<ConvertJSPrimitiveToUntaggedOrDeoptOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ConvertJSPrimitiveToUntaggedOrDeoptOp, T, Y>(this, result)
+        Self::add_or_find::<ConvertJSPrimitiveToUntaggedOrDeoptOp, T, V>(this, result)
     }
 
     #[inline]
@@ -746,16 +818,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceConvertUntaggedToJsPrimitive<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceConvertUntaggedToJsPrimitive<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceConvertUntaggedToJsPrimitive<Args0, V, W, X, (), (), (), ()>>::reduce_convert_untagged_to_js_primitive(this as *mut U, args, args_2, args_3, args_4, args_5);
+        let result = <U as ReduceConvertUntaggedToJsPrimitive<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_convert_untagged_to_js_primitive(this as *mut U, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<ConvertUntaggedToJSPrimitiveOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ConvertUntaggedToJSPrimitiveOp, T, Y>(this, result)
+        Self::add_or_find::<ConvertUntaggedToJSPrimitiveOp, T, V>(this, result)
     }
 
     #[inline]
@@ -779,16 +851,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceConvertWordToSmiOrDeopt<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceConvertWordToSmiOrDeopt<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceConvertWordToSmiOrDeopt<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_convert_word_to_smi_or_deopt(this as *mut U, args, args_2, args_3, args_4, args_5);
+        let result = <U as ReduceConvertWordToSmiOrDeopt<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_convert_word_to_smi_or_deopt(this as *mut U, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<ConvertWordToSmiOrDeoptOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ConvertWordToSmiOrDeoptOp, T, Y>(this, result)
+        Self::add_or_find::<ConvertWordToSmiOrDeoptOp, T, V>(this, result)
     }
 
     #[inline]
@@ -796,16 +868,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceDebugBreak<V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceDebugBreak<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceDebugBreak<V, W, (), (), (), X, (), (), ()>>::reduce_debug_break(this as *mut U);
+        let result = <U as ReduceDebugBreak<W, X, (), (), (), (), Y, Y, ()>>::reduce_debug_break(this as *mut U);
         Self::update_epoch::<DebugBreakOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<DebugBreakOp, T, Y>(this, result)
+        Self::add_or_find::<DebugBreakOp, T, V>(this, result)
     }
 
     #[inline]
@@ -817,11 +889,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph,
         Self: Asm<T>,
-        U: ReduceDeoptimize<Args0, V, W, X, (), (), ()>,
+        U: ReduceDeoptimize<Args0, V, W, X, W, (), ()>,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceDeoptimize<Args0, V, W, X, (), (), ()>>::reduce_deoptimize(this as *mut U, args, args_2);
+            <U as ReduceDeoptimize<Args0, V, W, X, W, (), ()>>::reduce_deoptimize(this as *mut U, args, args_2);
         Self::update_epoch::<DeoptimizeOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -840,11 +912,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceDeoptimizeIf<Args0, Args1, W, X, Y, (), (), (), (), ()>,
+        U: ReduceDeoptimizeIf<Args0, Args1, W, X, Y, (), X, (), (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceDeoptimizeIf<Args0, Args1, W, X, Y, (), (), (), (), ()>>::reduce_deoptimize_if(
+        let result = <U as ReduceDeoptimizeIf<Args0, Args1, W, X, Y, (), X, (), (), ()>>::reduce_deoptimize_if(
             this as *mut U,
             args,
             args_2,
@@ -875,16 +947,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceEnsureWritableFastElements<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceEnsureWritableFastElements<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceEnsureWritableFastElements<Args0, V, W, X, (), (), (), ()>>::reduce_ensure_writable_fast_elements(this as *mut U, args, args_2);
+        let result = <U as ReduceEnsureWritableFastElements<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_ensure_writable_fast_elements(this as *mut U, args, args_2);
         Self::update_epoch::<EnsureWritableFastElementsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<EnsureWritableFastElementsOp, T, Y>(this, result)
+        Self::add_or_find::<EnsureWritableFastElementsOp, T, V>(this, result)
     }
 
     #[inline]
@@ -897,12 +969,12 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceFindOrderedHashEntry<Args0, W, X, Y, (), (), (), (), ()>,
+        U: ReduceFindOrderedHashEntry<Args0, W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceFindOrderedHashEntry<Args0, W, X, Y, (), (), (), (), ()>>::reduce_find_ordered_hash_entry(
+            <U as ReduceFindOrderedHashEntry<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_find_ordered_hash_entry(
                 this as *mut U,
                 args,
                 args_2,
@@ -924,11 +996,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceFloat64SameValue<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceFloat64SameValue<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceFloat64SameValue<Args0, V, W, X, (), (), (), ()>>::reduce_float64_same_value(
+        let result = <U as ReduceFloat64SameValue<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_float64_same_value(
             this as *mut U,
             args,
             args_2,
@@ -937,7 +1009,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Float64SameValueOp, T, Y>(this, result)
+        Self::add_or_find::<Float64SameValueOp, T, V>(this, result)
     }
 
     #[inline]
@@ -950,17 +1022,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceFloatIs<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceFloatIs<Args0, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceFloatIs<Args0, V, W, X, (), (), (), ()>>::reduce_float_is(this as *mut U, args, args_2, args_3);
+        let result = <U as ReduceFloatIs<Args0, W, X, Y, (), X, (), (), ()>>::reduce_float_is(
+            this as *mut U,
+            args,
+            args_2,
+            args_3,
+        );
         Self::update_epoch::<FloatIsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<FloatIsOp, T, Y>(this, result)
+        Self::add_or_find::<FloatIsOp, T, V>(this, result)
     }
 
     #[inline]
@@ -973,11 +1049,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceFloatUnary<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceFloatUnary<Args0, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceFloatUnary<Args0, V, W, X, (), (), (), ()>>::reduce_float_unary(
+        let result = <U as ReduceFloatUnary<Args0, W, X, Y, (), X, (), (), ()>>::reduce_float_unary(
             this as *mut U,
             args,
             args_2,
@@ -987,9 +1063,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<FloatUnaryOp, T, Y>(this, result)
+        Self::add_or_find::<FloatUnaryOp, T, V>(this, result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_frame_state<Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
@@ -1000,11 +1077,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceFrameState<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceFrameState<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceFrameState<Args0, V, W, X, (), (), (), ()>>::reduce_frame_state(
+        let result = <U as ReduceFrameState<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_frame_state(
             this as *mut U,
             args,
             args_2,
@@ -1014,7 +1091,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<FrameStateOp, T, Y>(this, result)
+        Self::add_or_find::<FrameStateOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1031,16 +1108,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceGetContinuationPreservedEmbedderData<V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceGetContinuationPreservedEmbedderData<OpIndex, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceGetContinuationPreservedEmbedderData<V, W, (), (), (), X, (), (), ()>>::reduce_get_continuation_preserved_embedder_data(this as *mut U);
+        let result = <U as ReduceGetContinuationPreservedEmbedderData<OpIndex, W, X, (), (), (), (), Y, Y, ()>>::reduce_get_continuation_preserved_embedder_data(this as *mut U);
         Self::update_epoch::<GetContinuationPreservedEmbedderDataOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<GetContinuationPreservedEmbedderDataOp, T, Y>(this, result)
+        Self::add_or_find::<GetContinuationPreservedEmbedderDataOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1062,16 +1139,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceJsStackCheck<Args0, Args1, W, X, Y, (), (), (), (), ()>,
+        U: ReduceJsStackCheckWithArgs<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceJsStackCheck<Args0, Args1, W, X, Y, (), (), (), (), ()>>::reduce_js_stack_check(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            <U as ReduceJsStackCheckWithArgs<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_js_stack_check(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch_2::<JSStackCheckOp, T>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1079,8 +1157,9 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         Self::add_or_find_2::<JSStackCheckOp, T, V>(this, result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_load<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: u8>(
+    pub unsafe fn reduce_load<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -1093,11 +1172,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceLoad<W, X, Y, (), N, (), 0, (), (), (), 0>,
+        U: ReduceLoadWithArgs<W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceLoad<W, X, Y, (), N, (), 0, (), (), (), 0>>::reduce_load(
+        let result = <U as ReduceLoadWithArgs<W, X, (), (), (), (), Y, Y, ()>>::reduce_load(
             this as *mut U,
             args,
             args_2,
@@ -1136,16 +1215,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceLoadDataViewElement<Args0, Args1, Args3, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceLoadDataViewElement<Args0, Args1, Args3, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceLoadDataViewElement<Args0, Args1, Args3, V, W, X, (), (), (), ()>>::reduce_load_data_view_element(this as *mut U, args, args_2, args_3, args_4, args_5);
+        let result = <U as ReduceLoadDataViewElement<Args0, Args1, Args3, W, X, (), (), (), (), Y, Y, ()>>::reduce_load_data_view_element(this as *mut U, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<LoadDataViewElementOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<LoadDataViewElementOp, T, Y>(this, result)
+        Self::add_or_find::<LoadDataViewElementOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1166,12 +1245,12 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceLoadExternalPointer<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceLoadExternalPointer<Args0, Args1, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceLoadExternalPointer<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_load_external_pointer(
+            <U as ReduceLoadExternalPointer<Args0, Args1, W, X, Y, (), X, (), (), ()>>::reduce_load_external_pointer(
                 this as *mut U,
                 args,
                 args_2,
@@ -1180,7 +1259,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<LoadExternalPointerOp, T, Y>(this, result)
+        Self::add_or_find::<LoadExternalPointerOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1201,20 +1280,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceLoadFieldByIndex<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceLoadFieldByIndex<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceLoadFieldByIndex<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_load_field_by_index(
-            this as *mut U,
-            args,
-            args_2,
-        );
+        let result =
+            <U as ReduceLoadFieldByIndex<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_load_field_by_index(
+                this as *mut U,
+                args,
+                args_2,
+            );
         Self::update_epoch::<LoadFieldByIndexOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<LoadFieldByIndexOp, T, Y>(this, result)
+        Self::add_or_find::<LoadFieldByIndexOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1225,17 +1305,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceLoadMessage<Args0, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceLoadMessage<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceLoadMessage<Args0, V, W, (), (), (), X, (), (), ()>>::reduce_load_message(this as *mut U, args);
+            <U as ReduceLoadMessage<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_load_message(this as *mut U, args);
         Self::update_epoch::<LoadMessageOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<LoadMessageOp, T, Y>(this, result)
+        Self::add_or_find::<LoadMessageOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1245,17 +1325,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceLoadRootRegister<V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceLoadRootRegister<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceLoadRootRegister<V, W, (), (), (), X, (), (), ()>>::reduce_load_root_register(this as *mut U);
+            <U as ReduceLoadRootRegister<W, X, (), (), (), (), Y, Y, ()>>::reduce_load_root_register(this as *mut U);
         Self::update_epoch::<LoadRootRegisterOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<LoadRootRegisterOp, T, Y>(this, result)
+        Self::add_or_find::<LoadRootRegisterOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1279,25 +1359,27 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceLoadTypedElement<Args1, Args2, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceLoadTypedElement<Args1, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceLoadTypedElement<Args1, Args2, V, W, X, (), (), (), ()>>::reduce_load_typed_element(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result =
+            <U as ReduceLoadTypedElement<Args1, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_load_typed_element(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+            );
         Self::update_epoch::<LoadTypedElementOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<LoadTypedElementOp, T, Y>(this, result)
+        Self::add_or_find::<LoadTypedElementOp, T, V>(this, result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_major_gc_for_compiler_testing<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
@@ -1305,16 +1387,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceMajorGcForCompilerTesting<V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceMajorGcForCompilerTesting<OpIndex, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceMajorGcForCompilerTesting<V, W, (), (), (), X, (), (), ()>>::reduce_major_gc_for_compiler_testing(this as *mut U);
+        let result = <U as ReduceMajorGcForCompilerTesting<OpIndex, W, X, Y, (), X, (), (), ()>>::reduce_major_gc_for_compiler_testing(this as *mut U);
         Self::update_epoch::<MajorGCForCompilerTestingOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<MajorGCForCompilerTestingOp, T, Y>(this, result)
+        Self::add_or_find::<MajorGCForCompilerTestingOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1325,12 +1407,12 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceMakeTuple<Args0, W, X, Y, (), (), (), (), ()>,
+        U: ReduceMakeTuple<Args0, W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceMakeTuple<Args0, W, X, Y, (), (), (), (), ()>>::reduce_make_tuple(this as *mut U, args);
+            <U as ReduceMakeTuple<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_make_tuple(this as *mut U, args);
         Self::update_epoch::<MakeTupleOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1362,16 +1444,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceMaybeGrowFastElements<Args0, Args2, Args4, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceMaybeGrowFastElements<Args0, Args2, Args4, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceMaybeGrowFastElements<Args0, Args2, Args4, V, W, X, (), (), (), ()>>::reduce_maybe_grow_fast_elements(this as *mut U, args, args_2, args_3, args_4, args_5, args_6, args_7);
+        let result = <U as ReduceMaybeGrowFastElements<Args0, Args2, Args4, W, X, (), (), (), (), Y, Y, ()>>::reduce_maybe_grow_fast_elements(this as *mut U, args, args_2, args_3, args_4, args_5, args_6, args_7);
         Self::update_epoch::<MaybeGrowFastElementsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<MaybeGrowFastElementsOp, T, Y>(this, result)
+        Self::add_or_find::<MaybeGrowFastElementsOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1384,21 +1466,22 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceNewArgumentsElements<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceNewArgumentsElements<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceNewArgumentsElements<Args0, V, W, X, (), (), (), ()>>::reduce_new_arguments_elements(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            <U as ReduceNewArgumentsElements<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_new_arguments_elements(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<NewArgumentsElementsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<NewArgumentsElementsOp, T, Y>(this, result)
+        Self::add_or_find::<NewArgumentsElementsOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1411,11 +1494,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceNewArray<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceNewArray<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceNewArray<Args0, V, W, X, (), (), (), ()>>::reduce_new_array(
+        let result = <U as ReduceNewArray<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_new_array(
             this as *mut U,
             args,
             args_2,
@@ -1425,7 +1508,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<NewArrayOp, T, Y>(this, result)
+        Self::add_or_find::<NewArrayOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1447,11 +1530,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceNewConsString<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceNewConsString<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceNewConsString<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_new_cons_string(
+        let result = <U as ReduceNewConsString<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_new_cons_string(
             this as *mut U,
             args,
             args_2,
@@ -1461,7 +1544,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<NewConsStringOp, T, Y>(this, result)
+        Self::add_or_find::<NewConsStringOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1474,11 +1557,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceObjectIs<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceObjectIs<Args0, W, X, Y, (), X, (), (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceObjectIs<Args0, V, W, X, (), (), (), ()>>::reduce_object_is(
+        let result = <U as ReduceObjectIs<Args0, W, X, Y, (), X, (), (), (), ()>>::reduce_object_is(
             this as *mut U,
             args,
             args_2,
@@ -1488,7 +1571,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ObjectIsOp, T, Y>(this, result)
+        Self::add_or_find::<ObjectIsOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1499,16 +1582,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceOsrValue<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceOsrValue<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceOsrValue<V, W, X, (), (), (), ()>>::reduce_osr_value(this as *mut U, args);
+        let result = <U as ReduceOsrValue<W, X, (), (), (), (), Y, Y, ()>>::reduce_osr_value(this as *mut U, args);
         Self::update_epoch::<OsrValueOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<OsrValueOp, T, Y>(this, result)
+        Self::add_or_find::<OsrValueOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1521,11 +1604,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceParameter<V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceParameter<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceParameter<V, W, (), (), (), X, (), (), ()>>::reduce_parameter(
+        let result = <U as ReduceParameter<W, X, (), (), (), (), Y, Y, ()>>::reduce_parameter(
             this as *mut U,
             args,
             args_2,
@@ -1535,11 +1618,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ParameterOp, T, Y>(this, result)
+        Self::add_or_find::<ParameterOp, T, V>(this, result)
     }
 
     #[inline]
-    pub unsafe fn reduce_pending_loop_phi<T: Copy, U: Copy>(
+    pub unsafe fn reduce_pending_loop_phi<T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         args: OpIndex,
         args_2: RegisterRepresentation,
@@ -1547,10 +1630,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph,
         Self: Asm<T>,
-        U: ReducePendingLoopPhi,
+        U: ReducePendingLoopPhi<V>,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReducePendingLoopPhi>::reduce_pending_loop_phi(this as *mut U, args, args_2);
+        let result = <U as ReducePendingLoopPhi<V>>::reduce_pending_loop_phi(this as *mut U, args, args_2);
         Self::update_epoch::<PendingLoopPhiOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1559,7 +1642,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn reduce_phi<T: Copy, U: Copy>(
+    pub unsafe fn reduce_phi<T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         args: ConstVector<OpIndex>,
         args_2: RegisterRepresentation,
@@ -1567,10 +1650,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReducePhi + RemoveLast,
+        U: ReducePhi<V, ()> + RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReducePhi>::reduce_phi(this as *mut U, args, args_2);
+        let result = <U as ReducePhi<V, ()>>::reduce_phi(this as *mut U, args, args_2);
         Self::update_epoch::<PhiOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1596,21 +1679,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceProcessWasmArgument<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceProcessWasmArgument<Args0, Args1, W, X, (), (), (), (), Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceProcessWasmArgument<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_process_wasm_argument(
-                this as *mut U,
-                args,
-                args_2,
-            );
+        let result = <U as ReduceProcessWasmArgument<Args0, Args1, W, X, (), (), (), (), Y, (), ()>>::reduce_process_wasm_argument(this as *mut U, args, args_2);
         Self::update_epoch::<ProcessWasmArgumentOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ProcessWasmArgumentOp, T, Y>(this, result)
+        Self::add_or_find::<ProcessWasmArgumentOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1621,16 +1699,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceRetain<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceRetain<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceRetain<Args0, V, W, X, (), (), (), ()>>::reduce_retain(this as *mut U, args);
+        let result = <U as ReduceRetain<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_retain(this as *mut U, args);
         Self::update_epoch_retain_op(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<RetainOp, T, Y>(this, result)
+        Self::add_or_find::<RetainOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1642,11 +1720,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph,
         Self: Asm<T>,
-        U: ReduceReturn<Args0, Args1, V, W, X, (), (), ()>,
+        U: ReduceReturn<Args0, Args1, V, W, (), (), (), X, X, ()>,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceReturn<Args0, Args1, V, W, X, (), (), ()>>::reduce_return(this as *mut U, args, args_2);
+            <U as ReduceReturn<Args0, Args1, V, W, (), (), (), X, X, ()>>::reduce_return(this as *mut U, args, args_2);
         Self::update_epoch::<ReturnOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1663,16 +1741,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceRttCanon<Args0, V, W, X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceRttCanon<Args0, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceRttCanon<Args0, V, W, X, (), (), ()>>::reduce_rtt_canon(this as *mut U, args, args_2);
+        let result =
+            <U as ReduceRttCanon<Args0, W, X, Y, (), X, (), (), ()>>::reduce_rtt_canon(this as *mut U, args, args_2);
         Self::update_epoch::<RttCanonOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<RttCanonOp, T, Y>(this, result)
+        Self::add_or_find::<RttCanonOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1683,16 +1762,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceRuntimeAbort<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceRuntimeAbort<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceRuntimeAbort<V, W, X, (), (), (), ()>>::reduce_runtime_abort(this as *mut U, args);
+        let result =
+            <U as ReduceRuntimeAbort<W, X, (), (), (), (), Y, Y, ()>>::reduce_runtime_abort(this as *mut U, args);
         Self::update_epoch::<RuntimeAbortOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<RuntimeAbortOp, T, Y>(this, result)
+        Self::add_or_find::<RuntimeAbortOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1705,7 +1785,6 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         V: Copy,
         W: Copy,
         X: Copy,
-        const N: u8,
         Y: Copy,
     >(
         this: *mut Self,
@@ -1719,11 +1798,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSelect<Args0, Args1, Args2, V, W, X, N, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSelect<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSelect<Args0, Args1, Args2, V, W, X, N, (), (), (), ()>>::reduce_select(
+        let result = <U as ReduceSelect<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_select(
             this as *mut U,
             args,
             args_2,
@@ -1736,7 +1815,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<SelectOp, T, Y>(this, result)
+        Self::add_or_find::<SelectOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1755,16 +1834,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSetContinuationPreservedEmbedderData<Args0, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSetContinuationPreservedEmbedderData<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSetContinuationPreservedEmbedderData<Args0, V, W, (), (), (), X, (), (), ()>>::reduce_set_continuation_preserved_embedder_data(this as *mut U, args);
+        let result = <U as ReduceSetContinuationPreservedEmbedderData<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_set_continuation_preserved_embedder_data(this as *mut U, args);
         Self::update_epoch::<SetContinuationPreservedEmbedderDataOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<SetContinuationPreservedEmbedderDataOp, T, Y>(this, result)
+        Self::add_or_find::<SetContinuationPreservedEmbedderDataOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1778,11 +1857,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceShift<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceShift<Args0, Args1, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceShift<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_shift(
+        let result = <U as ReduceShift<Args0, Args1, W, X, Y, (), X, (), (), ()>>::reduce_shift(
             this as *mut U,
             args,
             args_2,
@@ -1793,7 +1872,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ShiftOp, T, Y>(this, result)
+        Self::add_or_find::<ShiftOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1805,11 +1884,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStaticAssert<Args0, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStaticAssert<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStaticAssert<Args0, V, W, (), (), (), X, (), (), ()>>::reduce_static_assert(
+        let result = <U as ReduceStaticAssert<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_static_assert(
             this as *mut U,
             args,
             args_2,
@@ -1818,7 +1897,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StaticAssertOp, T, Y>(this, result)
+        Self::add_or_find::<StaticAssertOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1839,11 +1918,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStore<W, X, Y, (), (), (), (), ()>,
+        U: ReduceStoreWithArgs<W, X, Y, (), X, (), (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStore<W, X, Y, (), (), (), (), ()>>::reduce_store(
+        let result = <U as ReduceStoreWithArgs<W, X, Y, (), X, (), (), ()>>::reduce_store(
             this as *mut U,
             args,
             args_2,
@@ -1887,16 +1966,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStoreDataViewElement<Args0, Args1, Args4, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStoreDataViewElement<Args0, Args1, Args4, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStoreDataViewElement<Args0, Args1, Args4, V, W, X, (), (), (), ()>>::reduce_store_data_view_element(this as *mut U, args, args_2, args_3, args_4, args_5, args_6);
+        let result = <U as ReduceStoreDataViewElement<Args0, Args1, Args4, W, X, (), (), (), (), Y, Y, ()>>::reduce_store_data_view_element(this as *mut U, args, args_2, args_3, args_4, args_5, args_6);
         Self::update_epoch::<StoreDataViewElementOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StoreDataViewElementOp, T, Y>(this, result)
+        Self::add_or_find::<StoreDataViewElementOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1908,11 +1987,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStoreMessage<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStoreMessage<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStoreMessage<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_store_message(
+        let result = <U as ReduceStoreMessage<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_store_message(
             this as *mut U,
             args,
             args_2,
@@ -1921,7 +2000,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StoreMessageOp, T, Y>(this, result)
+        Self::add_or_find::<StoreMessageOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1946,12 +2025,12 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStoreTypedElement<Args1, Args2, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStoreTypedElement<Args1, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceStoreTypedElement<Args1, Args2, V, W, (), (), (), X, (), (), ()>>::reduce_store_typed_element(
+            <U as ReduceStoreTypedElement<Args1, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_store_typed_element(
                 this as *mut U,
                 args,
                 args_2,
@@ -1964,7 +2043,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StoreTypedElementOp, T, Y>(this, result)
+        Self::add_or_find::<StoreTypedElementOp, T, V>(this, result)
     }
 
     #[inline]
@@ -1977,11 +2056,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStringAt<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStringAt<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStringAt<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_string_at(
+        let result = <U as ReduceStringAt<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_string_at(
             this as *mut U,
             args,
             args_2,
@@ -1991,7 +2070,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringAtOp, T, Y>(this, result)
+        Self::add_or_find::<StringAtOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2004,11 +2083,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStringComparison<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStringComparison<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStringComparison<Args0, V, W, X, (), (), (), ()>>::reduce_string_comparison(
+        let result = <U as ReduceStringComparison<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_string_comparison(
             this as *mut U,
             args,
             args_2,
@@ -2018,7 +2097,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringComparisonOp, T, Y>(this, result)
+        Self::add_or_find::<StringComparisonOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2031,11 +2110,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStringConcat<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStringConcat<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStringConcat<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_string_concat(
+        let result = <U as ReduceStringConcat<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_string_concat(
             this as *mut U,
             args,
             args_2,
@@ -2045,7 +2124,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringConcatOp, T, Y>(this, result)
+        Self::add_or_find::<StringConcatOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2067,11 +2146,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStringIndexOf<Args0, Args2, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStringIndexOf<Args0, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStringIndexOf<Args0, Args2, V, W, X, (), (), (), ()>>::reduce_string_index_of(
+        let result = <U as ReduceStringIndexOf<Args0, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_string_index_of(
             this as *mut U,
             args,
             args_2,
@@ -2081,7 +2160,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringIndexOfOp, T, Y>(this, result)
+        Self::add_or_find::<StringIndexOfOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2092,11 +2171,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStringLength<Args0, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStringLength<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStringLength<Args0, V, W, (), (), (), X, (), (), ()>>::reduce_string_length(
+        let result = <U as ReduceStringLength<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_string_length(
             this as *mut U,
             args,
         );
@@ -2104,7 +2183,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringLengthOp, T, Y>(this, result)
+        Self::add_or_find::<StringLengthOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2124,16 +2203,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStringOrOddballStrictEqual<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStringOrOddballStrictEqual<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStringOrOddballStrictEqual<Args0, V, W, X, (), (), (), ()>>::reduce_string_or_oddball_strict_equal(this as *mut U, args, args_2);
+        let result = <U as ReduceStringOrOddballStrictEqual<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_string_or_oddball_strict_equal(this as *mut U, args, args_2);
         Self::update_epoch::<StringOrOddballStrictEqualOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringOrOddballStrictEqualOp, T, Y>(this, result)
+        Self::add_or_find::<StringOrOddballStrictEqualOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2146,11 +2225,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStringSlice<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStringSlice<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStringSlice<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_string_slice(
+        let result = <U as ReduceStringSlice<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_string_slice(
             this as *mut U,
             args,
             args_2,
@@ -2160,7 +2239,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringSliceOp, T, Y>(this, result)
+        Self::add_or_find::<StringSliceOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2182,23 +2261,25 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStringSubstring<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStringSubstring<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStringSubstring<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_string_substring(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            <U as ReduceStringSubstring<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_string_substring(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<StringSubstringOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringSubstringOp, T, Y>(this, result)
+        Self::add_or_find::<StringSubstringOp, T, V>(this, result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_tagged_bitcast<Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
@@ -2210,11 +2291,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceTaggedBitcast<Args0, W, X, Y, (), (), (), (), ()>,
+        U: ReduceTaggedBitcast<Args0, W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceTaggedBitcast<Args0, W, X, Y, (), (), (), (), ()>>::reduce_tagged_bitcast(
+        let result = <U as ReduceTaggedBitcast<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_tagged_bitcast(
             this as *mut U,
             args,
             args_2,
@@ -2251,16 +2332,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceTransitionAndStoreArrayElement<Args0, Args1, Args2, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceTransitionAndStoreArrayElement<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceTransitionAndStoreArrayElement<Args0, Args1, Args2, V, W, X, (), (), (), ()>>::reduce_transition_and_store_array_element(this as *mut U, args, args_2, args_3, args_4, args_5, args_6);
+        let result = <U as ReduceTransitionAndStoreArrayElement<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_transition_and_store_array_element(this as *mut U, args, args_2, args_3, args_4, args_5, args_6);
         Self::update_epoch::<TransitionAndStoreArrayElementOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<TransitionAndStoreArrayElementOp, T, Y>(this, result)
+        Self::add_or_find::<TransitionAndStoreArrayElementOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2284,16 +2365,31 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceTransitionElementsKindOrCheckMap<Args0, Args1, Args2, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceTransitionElementsKindOrCheckMap<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceTransitionElementsKindOrCheckMap<Args0, Args1, Args2, V, W, X, (), (), (), ()>>::reduce_transition_elements_kind_or_check_map(this as *mut U, args, args_2, args_3, args_4);
+        let result = <U as ReduceTransitionElementsKindOrCheckMap<
+            Args0,
+            Args1,
+            Args2,
+            W,
+            X,
+            (),
+            (),
+            (),
+            (),
+            Y,
+            Y,
+            (),
+        >>::reduce_transition_elements_kind_or_check_map(
+            this as *mut U, args, args_2, args_3, args_4
+        );
         Self::update_epoch::<TransitionElementsKindOrCheckMapOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<TransitionElementsKindOrCheckMapOp, T, Y>(this, result)
+        Self::add_or_find::<TransitionElementsKindOrCheckMapOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2314,16 +2410,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceTruncateJsPrimitiveToUntagged<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceTruncateJsPrimitiveToUntagged<Args0, W, X, (), (), (), (), Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceTruncateJsPrimitiveToUntagged<Args0, V, W, X, (), (), (), ()>>::reduce_truncate_js_primitive_to_untagged(this as *mut U, args, args_2, args_3);
+        let result = <U as ReduceTruncateJsPrimitiveToUntagged<Args0, W, X, (), (), (), (), Y, (), ()>>::reduce_truncate_js_primitive_to_untagged(this as *mut U, args, args_2, args_3);
         Self::update_epoch::<TruncateJSPrimitiveToUntaggedOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<TruncateJSPrimitiveToUntaggedOp, T, Y>(this, result)
+        Self::add_or_find::<TruncateJSPrimitiveToUntaggedOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2346,16 +2442,31 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceTruncateJsPrimitiveToWord32OrDeopt<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceTruncateJsPrimitiveToWord32OrDeopt<Args0, Args1, W, X, (), (), (), (), X, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceTruncateJsPrimitiveToWord32OrDeopt<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_truncate_js_primitive_to_word32_or_deopt(this as *mut U, args, args_2, args_3, args_4);
+        let result = <U as ReduceTruncateJsPrimitiveToWord32OrDeopt<
+            Args0,
+            Args1,
+            W,
+            X,
+            (),
+            (),
+            (),
+            (),
+            X,
+            Y,
+            (),
+            (),
+        >>::reduce_truncate_js_primitive_to_word32_or_deopt(
+            this as *mut U, args, args_2, args_3, args_4
+        );
         Self::update_epoch::<TruncateJSPrimitiveToWord32OrDeoptOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<TruncateJSPrimitiveToWord32OrDeoptOp, T, Y>(this, result)
+        Self::add_or_find::<TruncateJSPrimitiveToWord32OrDeoptOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2363,10 +2474,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph,
         Self: Asm<T>,
-        U: ReduceUnreachable<V, W, X, (), (), ()>,
+        U: ReduceUnreachable<V, W, X, W, (), ()>,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceUnreachable<V, W, X, (), (), ()>>::reduce_unreachable(this as *mut U);
+        let result = <U as ReduceUnreachable<V, W, X, W, (), ()>>::reduce_unreachable(this as *mut U);
         Self::update_epoch::<UnreachableOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2392,20 +2503,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWeakCollectionGet<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWeakCollectionGet<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWeakCollectionGet<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_weak_collection_get(
-            this as *mut U,
-            args,
-            args_2,
-        );
+        let result =
+            <U as ReduceWeakCollectionGet<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_weak_collection_get(
+                this as *mut U,
+                args,
+                args_2,
+            );
         Self::update_epoch::<WeakCollectionGetOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WeakCollectionGetOp, T, Y>(this, result)
+        Self::add_or_find::<WeakCollectionGetOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2431,16 +2543,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWordBinopDeoptOnOverflow<Args0, Args2, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWordBinopDeoptOnOverflow<Args0, Args2, W, X, (), (), (), (), Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWordBinopDeoptOnOverflow<Args0, Args2, V, W, X, (), (), (), ()>>::reduce_word_binop_deopt_on_overflow(this as *mut U, args, args_2, args_3, args_4, args_5, args_6, args_7);
+        let result = <U as ReduceWordBinopDeoptOnOverflow<Args0, Args2, W, X, (), (), (), (), Y, (), ()>>::reduce_word_binop_deopt_on_overflow(this as *mut U, args, args_2, args_3, args_4, args_5, args_6, args_7);
         Self::update_epoch::<WordBinopDeoptOnOverflowOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WordBinopDeoptOnOverflowOp, T, Y>(this, result)
+        Self::add_or_find::<WordBinopDeoptOnOverflowOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2453,11 +2565,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWordUnary<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWordUnary<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWordUnary<Args0, V, W, X, (), (), (), ()>>::reduce_word_unary(
+        let result = <U as ReduceWordUnary<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_word_unary(
             this as *mut U,
             args,
             args_2,
@@ -2467,7 +2579,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WordUnaryOp, T, Y>(this, result)
+        Self::add_or_find::<WordUnaryOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2478,17 +2590,19 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceAbortCsaDcheck<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceAbortCsaDcheck<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceAbortCsaDcheck<Args0, V, W, X, (), (), (), ()>>::reduce_abort_csa_dcheck(this as *mut U, args);
+        let result = <U as ReduceAbortCsaDcheck<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_abort_csa_dcheck(
+            this as *mut U,
+            args,
+        );
         Self::update_epoch::<AbortCSADcheckOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<AbortCSADcheckOp, T, Y>(this, result)
+        Self::add_or_find::<AbortCSADcheckOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2502,8 +2616,6 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         W: Copy,
         X: Copy,
         Y: Copy,
-        const N: u8,
-        const M: u8,
     >(
         this: *mut Self,
         args: Args0,
@@ -2519,22 +2631,23 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceAtomicRmw<Args0, Args1, Args3, W, X, Y, (), M, (), (), (), (), 0>,
+        U: ReduceAtomicRmw<Args0, Args1, Args3, W, X, (), (), (), (), X, Y, Y, (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceAtomicRmw<Args0, Args1, Args3, W, X, Y, (), M, (), (), (), (), 0>>::reduce_atomic_rmw(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-            args_9,
-        );
+        let result =
+            <U as ReduceAtomicRmw<Args0, Args1, Args3, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_atomic_rmw(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+                args_6,
+                args_7,
+                args_8,
+                args_9,
+            );
         Self::update_epoch_2::<AtomicRMWOp, T>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2553,8 +2666,6 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         W: Copy,
         X: Copy,
         Y: Copy,
-        const N: u8,
-        const M: u8,
     >(
         this: *mut Self,
         args: Args0,
@@ -2569,11 +2680,28 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceAtomicWord32Pair<Args0, Args1, Args2, W, X, Y, (), M, (), (), (), (), 0>,
+        U: ReduceAtomicWord32PairWithArgs<Args0, Args1, Args2, W, X, (), (), (), (), X, Y, Y, (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceAtomicWord32Pair<Args0, Args1, Args2, W, X, Y, (), M, (), (), (), (), 0>>::reduce_atomic_word32_pair(this as *mut U, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
+        let result = <U as ReduceAtomicWord32PairWithArgs<
+            Args0,
+            Args1,
+            Args2,
+            W,
+            X,
+            (),
+            (),
+            (),
+            (),
+            X,
+            Y,
+            Y,
+            (),
+            (),
+        >>::reduce_atomic_word32_pair(
+            this as *mut U, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8
+        );
         Self::update_epoch_2::<AtomicWord32PairOp, T>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2598,16 +2726,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceBitcastWord32PairToFloat64<Args0, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceBitcastWord32PairToFloat64<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceBitcastWord32PairToFloat64<Args0, V, W, (), (), (), X, (), (), ()>>::reduce_bitcast_word32_pair_to_float64(this as *mut U, args, args_2);
+        let result = <U as ReduceBitcastWord32PairToFloat64<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_bitcast_word32_pair_to_float64(this as *mut U, args, args_2);
         Self::update_epoch::<BitcastWord32PairToFloat64Op>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<BitcastWord32PairToFloat64Op, T, Y>(this, result)
+        Self::add_or_find::<BitcastWord32PairToFloat64Op, T, V>(this, result)
     }
 
     #[inline]
@@ -2629,16 +2757,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceCheckEqualsInternalizedString<Args0, Args2, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceCheckEqualsInternalizedString<Args0, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceCheckEqualsInternalizedString<Args0, Args2, V, W, X, (), (), (), ()>>::reduce_check_equals_internalized_string(this as *mut U, args, args_2, args_3);
+        let result = <U as ReduceCheckEqualsInternalizedString<Args0, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_check_equals_internalized_string(this as *mut U, args, args_2, args_3);
         Self::update_epoch::<CheckEqualsInternalizedStringOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<CheckEqualsInternalizedStringOp, T, Y>(this, result)
+        Self::add_or_find::<CheckEqualsInternalizedStringOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2660,11 +2788,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceCheckedClosure<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceCheckedClosure<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceCheckedClosure<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_checked_closure(
+        let result = <U as ReduceCheckedClosure<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_checked_closure(
             this as *mut U,
             args,
             args_2,
@@ -2674,7 +2802,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<CheckedClosureOp, T, Y>(this, result)
+        Self::add_or_find::<CheckedClosureOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2685,10 +2813,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph,
         Self: Asm<T>,
-        U: ReduceComment<V, W, X, (), (), ()>,
+        U: ReduceComment<V, W, (), (), (), X, X, ()>,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceComment<V, W, X, (), (), ()>>::reduce_comment(this as *mut U, args);
+        let result = <U as ReduceComment<V, W, (), (), (), X, X, ()>>::reduce_comment(this as *mut U, args);
         Self::update_epoch::<CommentOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2706,11 +2834,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceCompareMaps<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceCompareMaps<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceCompareMaps<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_compare_maps(
+        let result = <U as ReduceCompareMaps<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_compare_maps(
             this as *mut U,
             args,
             args_2,
@@ -2720,7 +2848,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<CompareMapsOp, T, Y>(this, result)
+        Self::add_or_find::<CompareMapsOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2733,17 +2861,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceConvert<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceConvert<Args0, W, X, (), (), (), (), Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceConvert<Args0, V, W, X, (), (), (), ()>>::reduce_convert(this as *mut U, args, args_2, args_3);
+        let result = <U as ReduceConvert<Args0, W, X, (), (), (), (), Y, (), ()>>::reduce_convert(
+            this as *mut U,
+            args,
+            args_2,
+            args_3,
+        );
         Self::update_epoch::<ConvertOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ConvertOp, T, Y>(this, result)
+        Self::add_or_find::<ConvertOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2767,16 +2899,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceConvertJsPrimitiveToObject<Args0, Args1, Args2, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceConvertJsPrimitiveToObject<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceConvertJsPrimitiveToObject<Args0, Args1, Args2, V, W, X, (), (), (), ()>>::reduce_convert_js_primitive_to_object(this as *mut U, args, args_2, args_3, args_4);
+        let result = <U as ReduceConvertJsPrimitiveToObject<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_convert_js_primitive_to_object(this as *mut U, args, args_2, args_3, args_4);
         Self::update_epoch::<ConvertJSPrimitiveToObjectOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ConvertJSPrimitiveToObjectOp, T, Y>(this, result)
+        Self::add_or_find::<ConvertJSPrimitiveToObjectOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2788,11 +2920,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceDoubleArrayMinMax<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceDoubleArrayMinMax<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceDoubleArrayMinMax<Args0, V, W, X, (), (), (), ()>>::reduce_double_array_min_max(
+        let result = <U as ReduceDoubleArrayMinMax<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_double_array_min_max(
             this as *mut U,
             args,
             args_2,
@@ -2801,7 +2933,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<DoubleArrayMinMaxOp, T, Y>(this, result)
+        Self::add_or_find::<DoubleArrayMinMaxOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2812,16 +2944,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceFrameConstant<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceFrameConstant<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceFrameConstant<V, W, X, (), (), (), ()>>::reduce_frame_constant(this as *mut U, args);
+        let result =
+            <U as ReduceFrameConstant<W, X, (), (), (), (), Y, Y, ()>>::reduce_frame_constant(this as *mut U, args);
         Self::update_epoch::<FrameConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<FrameConstantOp, T, Y>(this, result)
+        Self::add_or_find::<FrameConstantOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2842,20 +2975,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceLoadStackArgument<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceLoadStackArgument<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceLoadStackArgument<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_load_stack_argument(
-            this as *mut U,
-            args,
-            args_2,
-        );
+        let result =
+            <U as ReduceLoadStackArgument<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_load_stack_argument(
+                this as *mut U,
+                args,
+                args_2,
+            );
         Self::update_epoch::<LoadStackArgumentOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<LoadStackArgumentOp, T, Y>(this, result)
+        Self::add_or_find::<LoadStackArgumentOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2865,17 +2999,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceLoadStackPointer<V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceLoadStackPointer<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceLoadStackPointer<V, W, (), (), (), X, (), (), ()>>::reduce_load_stack_pointer(this as *mut U);
+            <U as ReduceLoadStackPointer<W, X, (), (), (), (), Y, Y, ()>>::reduce_load_stack_pointer(this as *mut U);
         Self::update_epoch::<LoadStackPointerOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<LoadStackPointerOp, T, Y>(this, result)
+        Self::add_or_find::<LoadStackPointerOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2893,18 +3027,18 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         args: Args0,
         args_2: Args1,
         args_3: LoadOpKind,
-        args_4: TagRange,
+        args_4: CppHeapPointerTagRange,
         args_5: i32,
     ) -> OpIndex
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceLoadTrustedPointer<Args0, Args1, W, X, Y, (), (), (), (), ()>,
+        U: ReduceLoadTrustedPointer<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceLoadTrustedPointer<Args0, Args1, W, X, Y, (), (), (), (), ()>>::reduce_load_trusted_pointer(
+            <U as ReduceLoadTrustedPointer<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_load_trusted_pointer(
                 this as *mut U,
                 args,
                 args_2,
@@ -2927,16 +3061,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceMemoryBarrier<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceMemoryBarrier<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceMemoryBarrier<V, W, X, (), (), (), ()>>::reduce_memory_barrier(this as *mut U, args);
+        let result =
+            <U as ReduceMemoryBarrier<W, X, (), (), (), (), Y, Y, ()>>::reduce_memory_barrier(this as *mut U, args);
         Self::update_epoch::<MemoryBarrierOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<MemoryBarrierOp, T, Y>(this, result)
+        Self::add_or_find::<MemoryBarrierOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2949,21 +3084,22 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceObjectIsNumericValue<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceObjectIsNumericValue<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceObjectIsNumericValue<Args0, V, W, X, (), (), (), ()>>::reduce_object_is_numeric_value(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            <U as ReduceObjectIsNumericValue<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_object_is_numeric_value(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<ObjectIsNumericValueOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ObjectIsNumericValueOp, T, Y>(this, result)
+        Self::add_or_find::<ObjectIsNumericValueOp, T, V>(this, result)
     }
 
     #[inline]
@@ -2976,21 +3112,22 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceOverflowCheckedUnary<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceOverflowCheckedUnary<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceOverflowCheckedUnary<Args0, V, W, X, (), (), (), ()>>::reduce_overflow_checked_unary(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            <U as ReduceOverflowCheckedUnary<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_overflow_checked_unary(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<OverflowCheckedUnaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<OverflowCheckedUnaryOp, T, Y>(this, result)
+        Self::add_or_find::<OverflowCheckedUnaryOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3002,11 +3139,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReducePrepareForLoop<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReducePrepareForLoop<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReducePrepareForLoop<Args0, V, W, X, (), (), (), ()>>::reduce_prepare_for_loop(
+        let result = <U as ReducePrepareForLoop<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_prepare_for_loop(
             this as *mut U,
             args,
             args_2,
@@ -3015,7 +3152,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<PrepareForLoopOp, T, Y>(this, result)
+        Self::add_or_find::<PrepareForLoopOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3028,11 +3165,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSameValue<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSameValue<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSameValue<Args0, V, W, X, (), (), (), ()>>::reduce_same_value(
+        let result = <U as ReduceSameValue<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_same_value(
             this as *mut U,
             args,
             args_2,
@@ -3042,7 +3179,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<SameValueOp, T, Y>(this, result)
+        Self::add_or_find::<SameValueOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3053,19 +3190,20 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSetStackPointer<Args0, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSetStackPointer<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSetStackPointer<Args0, V, W, (), (), (), X, (), (), ()>>::reduce_set_stack_pointer(
-            this as *mut U,
-            args,
-        );
+        let result =
+            <U as ReduceSetStackPointer<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_set_stack_pointer(
+                this as *mut U,
+                args,
+            );
         Self::update_epoch::<SetStackPointerOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<SetStackPointerOp, T, Y>(this, result)
+        Self::add_or_find::<SetStackPointerOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3078,11 +3216,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128Binop<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128Binop<Args0, W, X, Y, (), X, X, (), (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd128Binop<Args0, V, W, X, (), (), (), ()>>::reduce_simd128_binop(
+        let result = <U as ReduceSimd128Binop<Args0, W, X, Y, (), X, X, (), (), (), ()>>::reduce_simd128_binop(
             this as *mut U,
             args,
             args_2,
@@ -3092,7 +3230,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128BinopOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128BinopOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3105,21 +3243,22 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128ExtractLane<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128ExtractLane<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd128ExtractLane<Args0, V, W, X, (), (), (), ()>>::reduce_simd128_extract_lane(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            <U as ReduceSimd128ExtractLane<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd128_extract_lane(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<Simd128ExtractLaneOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128ExtractLaneOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128ExtractLaneOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3142,66 +3281,60 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128ReplaceLane<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128ReplaceLane<Args0, Args1, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceSimd128ReplaceLane<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_simd128_replace_lane(
-                this as *mut U,
-                args,
-                args_2,
-                args_3,
-                args_4,
-            );
+        let result = <U as ReduceSimd128ReplaceLane<Args0, Args1, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd128_replace_lane(this as *mut U, args, args_2, args_3, args_4);
         Self::update_epoch::<Simd128ReplaceLaneOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128ReplaceLaneOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128ReplaceLaneOp, T, V>(this, result)
     }
 
     #[inline]
-    pub unsafe fn reduce_simd128_shift<Args0: Copy, Args1: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn reduce_simd128_shift<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
-        args: Args0,
-        args_2: Args1,
+        args: OpIndex,
+        args_2: OpIndex,
         args_3: Simd128ShiftOpKind,
     ) -> OpIndex
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128Shift<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128Shift<OpIndex, OpIndex, W, X, (), (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd128Shift<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_simd128_shift(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            <U as ReduceSimd128Shift<OpIndex, OpIndex, W, X, (), (), (), (), (), Y, Y, ()>>::reduce_simd128_shift(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<Simd128ShiftOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128ShiftOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128ShiftOp, T, V>(this, result)
     }
 
     #[inline]
-    pub unsafe fn reduce_simd128_splat<Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn reduce_simd128_splat<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
-        args: Args0,
+        args: OpIndex,
         args_2: Simd128SplatOpKind,
     ) -> OpIndex
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128Splat<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128Splat<OpIndex, W, X, (), (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd128Splat<Args0, V, W, X, (), (), (), ()>>::reduce_simd128_splat(
+        let result = <U as ReduceSimd128Splat<OpIndex, W, X, (), (), (), (), (), Y, Y, ()>>::reduce_simd128_splat(
             this as *mut U,
             args,
             args_2,
@@ -3210,7 +3343,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128SplatOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128SplatOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3224,11 +3357,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128Ternary<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128Ternary<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd128Ternary<Args0, V, W, X, (), (), (), ()>>::reduce_simd128_ternary(
+        let result = <U as ReduceSimd128Ternary<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd128_ternary(
             this as *mut U,
             args,
             args_2,
@@ -3239,7 +3372,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128TernaryOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128TernaryOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3251,17 +3384,20 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128Test<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128Test<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceSimd128Test<Args0, V, W, X, (), (), (), ()>>::reduce_simd128_test(this as *mut U, args, args_2);
+        let result = <U as ReduceSimd128Test<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd128_test(
+            this as *mut U,
+            args,
+            args_2,
+        );
         Self::update_epoch::<Simd128TestOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128TestOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128TestOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3273,11 +3409,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128Unary<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128Unary<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd128Unary<Args0, V, W, X, (), (), (), ()>>::reduce_simd128_unary(
+        let result = <U as ReduceSimd128Unary<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd128_unary(
             this as *mut U,
             args,
             args_2,
@@ -3286,7 +3422,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128UnaryOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128UnaryOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3298,21 +3434,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStackPointerGreaterThan<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStackPointerGreaterThan<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceStackPointerGreaterThan<Args0, V, W, X, (), (), (), ()>>::reduce_stack_pointer_greater_than(
-                this as *mut U,
-                args,
-                args_2,
-            );
+        let result = <U as ReduceStackPointerGreaterThan<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_stack_pointer_greater_than(this as *mut U, args, args_2);
         Self::update_epoch::<StackPointerGreaterThanOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StackPointerGreaterThanOp, T, Y>(this, result)
+        Self::add_or_find::<StackPointerGreaterThanOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3325,17 +3456,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStackSlot<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStackSlot<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceStackSlot<V, W, X, (), (), (), ()>>::reduce_stack_slot(this as *mut U, args, args_2, args_3);
+        let result = <U as ReduceStackSlot<W, X, (), (), (), (), Y, Y, ()>>::reduce_stack_slot(
+            this as *mut U,
+            args,
+            args_2,
+            args_3,
+        );
         Self::update_epoch::<StackSlotOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StackSlotOp, T, Y>(this, result)
+        Self::add_or_find::<StackSlotOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3356,21 +3491,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStringFromCodePointAt<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStringFromCodePointAt<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceStringFromCodePointAt<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_string_from_code_point_at(
-                this as *mut U,
-                args,
-                args_2,
-            );
+        let result = <U as ReduceStringFromCodePointAt<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_string_from_code_point_at(this as *mut U, args, args_2);
         Self::update_epoch::<StringFromCodePointAtOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringFromCodePointAtOp, T, Y>(this, result)
+        Self::add_or_find::<StringFromCodePointAtOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3383,10 +3513,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph,
         Self: Asm<T>,
-        U: ReduceTailCall<Args0, Args1, V, W, X, (), (), ()>,
+        U: ReduceTailCall<Args0, Args1, V, W, (), (), (), W, X, X, (), ()>,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceTailCall<Args0, Args1, V, W, X, (), (), ()>>::reduce_tail_call(
+        let result = <U as ReduceTailCall<Args0, Args1, V, W, (), (), (), W, X, X, (), ()>>::reduce_tail_call(
             this as *mut U,
             args,
             args_2,
@@ -3408,12 +3538,12 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceTransitionElementsKind<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceTransitionElementsKind<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result =
-            <U as ReduceTransitionElementsKind<Args0, V, W, X, (), (), (), ()>>::reduce_transition_elements_kind(
+            <U as ReduceTransitionElementsKind<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_transition_elements_kind(
                 this as *mut U,
                 args,
                 args_2,
@@ -3422,7 +3552,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<TransitionElementsKindOp, T, Y>(this, result)
+        Self::add_or_find::<TransitionElementsKindOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3436,11 +3566,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceTrapIf<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceTrapIf<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceTrapIf<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_trap_if(
+        let result = <U as ReduceTrapIf<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_trap_if(
             this as *mut U,
             args,
             args_2,
@@ -3451,7 +3581,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<TrapIfOp, T, Y>(this, result)
+        Self::add_or_find::<TrapIfOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3465,11 +3595,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceTryChange<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceTryChange<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceTryChange<Args0, V, W, X, (), (), (), ()>>::reduce_try_change(
+        let result = <U as ReduceTryChange<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_try_change(
             this as *mut U,
             args,
             args_2,
@@ -3480,7 +3610,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<TryChangeOp, T, Y>(this, result)
+        Self::add_or_find::<TryChangeOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3492,11 +3622,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceTypedArrayLength<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceTypedArrayLength<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceTypedArrayLength<Args0, V, W, X, (), (), (), ()>>::reduce_typed_array_length(
+        let result = <U as ReduceTypedArrayLength<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_typed_array_length(
             this as *mut U,
             args,
             args_2,
@@ -3505,7 +3635,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<TypedArrayLengthOp, T, Y>(this, result)
+        Self::add_or_find::<TypedArrayLengthOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3520,11 +3650,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWord32PairBinop<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWord32PairBinop<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWord32PairBinop<Args0, V, W, X, (), (), (), ()>>::reduce_word32_pair_binop(
+        let result = <U as ReduceWord32PairBinop<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_word32_pair_binop(
             this as *mut U,
             args,
             args_2,
@@ -3536,24 +3666,24 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Word32PairBinopOp, T, Y>(this, result)
+        Self::add_or_find::<Word32PairBinopOp, T, V>(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_any_convert_extern<Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
         args: Args0,
-        args_2: StrongAlias<SharedFlagTag, bool>,
+        args_2: SharedFlag,
         args_3: bool,
     ) -> OpIndex
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceAnyConvertExtern<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceAnyConvertExtern<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceAnyConvertExtern<Args0, V, W, X, (), (), (), ()>>::reduce_any_convert_extern(
+        let result = <U as ReduceAnyConvertExtern<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_any_convert_extern(
             this as *mut U,
             args,
             args_2,
@@ -3563,7 +3693,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<AnyConvertExternOp, T, Y>(this, result)
+        Self::add_or_find::<AnyConvertExternOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3575,13 +3705,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         args_4: OptionalOpIndex,
         args_5: AtomicRMWOpBinOp,
         args_6: ValueType,
-        args_7: StrongAlias<SharedFlagTag, bool>,
+        args_7: SharedFlag,
         args_8: AtomicMemoryOrder,
     ) -> OpIndex
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceArrayAtomicRmw<OpIndex, OpIndex, OpIndex, OptionalOpIndex, W, X, Y, (), (), (), (), ()>,
+        U: ReduceArrayAtomicRmw<OpIndex, OpIndex, OpIndex, OptionalOpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
@@ -3592,10 +3722,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
             OptionalOpIndex,
             W,
             X,
+            (),
+            (),
+            (),
+            (),
+            X,
             Y,
-            (),
-            (),
-            (),
+            Y,
             (),
             (),
         >>::reduce_array_atomic_rmw(
@@ -3616,16 +3749,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         args_3: *const ArrayType,
         args_4: bool,
         args_5: optional<u8>,
-        args_6: StrongAlias<SharedFlagTag, bool>,
+        args_6: SharedFlag,
     ) -> OpIndex
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceArrayGet<Args0, Args1, W, X, Y, (), (), (), (), ()>,
+        U: ReduceArrayGet<Args0, Args1, W, X, Y, (), X, (), (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceArrayGet<Args0, Args1, W, X, Y, (), (), (), (), ()>>::reduce_array_get(
+        let result = <U as ReduceArrayGet<Args0, Args1, W, X, Y, (), X, (), (), ()>>::reduce_array_get(
             this as *mut U,
             args,
             args_2,
@@ -3647,16 +3780,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         args: Args0,
         args_2: Args1,
         args_3: CheckForNull,
-        args_4: StrongAlias<SharedFlagTag, bool>,
+        args_4: SharedFlag,
     ) -> OpIndex
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceArrayLength<Args0, Args1, W, X, Y, (), (), (), (), ()>,
+        U: ReduceArrayLength<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceArrayLength<Args0, Args1, W, X, Y, (), (), (), (), ()>>::reduce_array_length(
+        let result = <U as ReduceArrayLength<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_array_length(
             this as *mut U,
             args,
             args_2,
@@ -3687,7 +3820,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         args_2: Args1,
         args_3: Args2,
         args_4: ValueType,
-        args_5: StrongAlias<SharedFlagTag, bool>,
+        args_5: SharedFlag,
         args_6: optional<u8>,
         args_7: WriteBarrierKind,
         args_8: ArraySetOpKind,
@@ -3695,11 +3828,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceArraySet<Args0, Args1, Args2, W, X, Y, (), (), (), (), ()>,
+        U: ReduceArraySet<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceArraySet<Args0, Args1, Args2, W, X, Y, (), (), (), (), ()>>::reduce_array_set(
+        let result = <U as ReduceArraySet<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_array_set(
             this as *mut U,
             args,
             args_2,
@@ -3737,11 +3870,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceAssertNotNull<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceAssertNotNull<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceAssertNotNull<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_assert_not_null(
+        let result = <U as ReduceAssertNotNull<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_assert_not_null(
             this as *mut U,
             args,
             args_2,
@@ -3752,7 +3885,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<AssertNotNullOp, T, Y>(this, result)
+        Self::add_or_find::<AssertNotNullOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3760,16 +3893,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceDead<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceDead<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceDead<V, W, X, (), (), (), ()>>::reduce_dead(this as *mut U);
+        let result = <U as ReduceDead<W, X, (), (), (), (), Y, Y, ()>>::reduce_dead(this as *mut U);
         Self::update_epoch::<DeadOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<DeadOp, T, Y>(this, result)
+        Self::add_or_find::<DeadOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3782,17 +3915,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceDebugPrint<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceDebugPrint<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceDebugPrint<V, W, X, (), (), (), ()>>::reduce_debug_print(this as *mut U, args, args_2, args_3);
+        let result = <U as ReduceDebugPrint<W, X, (), (), (), (), Y, Y, ()>>::reduce_debug_print(
+            this as *mut U,
+            args,
+            args_2,
+            args_3,
+        );
         Self::update_epoch::<DebugPrintOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<DebugPrintOp, T, Y>(this, result)
+        Self::add_or_find::<DebugPrintOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3804,11 +3941,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceExternConvertAny<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceExternConvertAny<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceExternConvertAny<Args0, V, W, X, (), (), (), ()>>::reduce_extern_convert_any(
+        let result = <U as ReduceExternConvertAny<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_extern_convert_any(
             this as *mut U,
             args,
             args_2,
@@ -3817,7 +3954,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ExternConvertAnyOp, T, Y>(this, result)
+        Self::add_or_find::<ExternConvertAnyOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3829,17 +3966,20 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceGlobalGet<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceGlobalGet<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceGlobalGet<Args0, V, W, X, (), (), (), ()>>::reduce_global_get(this as *mut U, args, args_2);
+        let result = <U as ReduceGlobalGet<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_global_get(
+            this as *mut U,
+            args,
+            args_2,
+        );
         Self::update_epoch::<GlobalGetOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<GlobalGetOp, T, Y>(this, result)
+        Self::add_or_find::<GlobalGetOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3852,11 +3992,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceGlobalSet<Args0, Args1, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceGlobalSet<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceGlobalSet<Args0, Args1, V, W, X, (), (), (), ()>>::reduce_global_set(
+        let result = <U as ReduceGlobalSet<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_global_set(
             this as *mut U,
             args,
             args_2,
@@ -3866,7 +4006,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<GlobalSetOp, T, Y>(this, result)
+        Self::add_or_find::<GlobalSetOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3878,16 +4018,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceIsNull<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceIsNull<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceIsNull<Args0, V, W, X, (), (), (), ()>>::reduce_is_null(this as *mut U, args, args_2);
+        let result =
+            <U as ReduceIsNull<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_is_null(this as *mut U, args, args_2);
         Self::update_epoch::<IsNullOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<IsNullOp, T, Y>(this, result)
+        Self::add_or_find::<IsNullOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3899,20 +4040,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceIsRootConstant<OpIndex, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceIsRootConstant<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceIsRootConstant<OpIndex, V, W, X, (), (), (), ()>>::reduce_is_root_constant(
-            this as *mut U,
-            args,
-            args_2,
-        );
+        let result =
+            <U as ReduceIsRootConstant<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_is_root_constant(
+                this as *mut U,
+                args,
+                args_2,
+            );
         Self::update_epoch::<IsRootConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<IsRootConstantOp, T, Y>(this, result)
+        Self::add_or_find::<IsRootConstantOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3925,17 +4067,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceMemoryCopy<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceMemoryCopy<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceMemoryCopy<V, W, X, (), (), (), ()>>::reduce_memory_copy(this as *mut U, args, args_2, args_3);
+        let result = <U as ReduceMemoryCopy<W, X, (), (), (), (), Y, Y, ()>>::reduce_memory_copy(
+            this as *mut U,
+            args,
+            args_2,
+            args_3,
+        );
         Self::update_epoch::<MemoryCopyOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<MemoryCopyOp, T, Y>(this, result)
+        Self::add_or_find::<MemoryCopyOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3948,17 +4094,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceMemoryFill<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceMemoryFill<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceMemoryFill<V, W, X, (), (), (), ()>>::reduce_memory_fill(this as *mut U, args, args_2, args_3);
+        let result = <U as ReduceMemoryFill<W, X, (), (), (), (), Y, Y, ()>>::reduce_memory_fill(
+            this as *mut U,
+            args,
+            args_2,
+            args_3,
+        );
         Self::update_epoch::<MemoryFillOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<MemoryFillOp, T, Y>(this, result)
+        Self::add_or_find::<MemoryFillOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3969,16 +4119,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceNull<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceNull<W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceNull<V, W, X, (), (), (), ()>>::reduce_null(this as *mut U, args);
+        let result = <U as ReduceNull<W, X, Y, (), X, (), (), ()>>::reduce_null(this as *mut U, args);
         Self::update_epoch::<NullOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<NullOp, T, Y>(this, result)
+        Self::add_or_find::<NullOp, T, V>(this, result)
     }
 
     #[inline]
@@ -3986,16 +4136,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReducePause<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReducePause<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReducePause<V, W, X, (), (), (), ()>>::reduce_pause(this as *mut U);
+        let result = <U as ReducePause<W, X, (), (), (), (), Y, Y, ()>>::reduce_pause(this as *mut U);
         Self::update_epoch::<PauseOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<PauseOp, T, Y>(this, result)
+        Self::add_or_find::<PauseOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4006,16 +4156,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceRootConstant<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceRootConstant<W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceRootConstant<V, W, X, (), (), (), ()>>::reduce_root_constant(this as *mut U, args);
+        let result = <U as ReduceRootConstant<W, X, Y, (), X, (), (), ()>>::reduce_root_constant(this as *mut U, args);
         Self::update_epoch::<RootConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<RootConstantOp, T, Y>(this, result)
+        Self::add_or_find::<RootConstantOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4026,17 +4176,19 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128Constant<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128Constant<Args0, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceSimd128Constant<Args0, V, W, X, (), (), (), ()>>::reduce_simd128_constant(this as *mut U, args);
+        let result = <U as ReduceSimd128Constant<Args0, W, X, Y, (), X, (), (), ()>>::reduce_simd128_constant(
+            this as *mut U,
+            args,
+        );
         Self::update_epoch::<Simd128ConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128ConstantOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128ConstantOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4054,22 +4206,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128LaneMemory<OpIndex, OpIndex, W, X, Y, (), (), (), (), ()>,
+        U: ReduceSimd128LaneMemory<OpIndex, OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceSimd128LaneMemory<OpIndex, OpIndex, W, X, Y, (), (), (), (), ()>>::reduce_simd128_lane_memory(
-                this as *mut U,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-                args_6,
-                args_7,
-                args_8,
-            );
+        let result = <U as ReduceSimd128LaneMemory<OpIndex, OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd128_lane_memory(this as *mut U, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
         Self::update_epoch_2::<Simd128LaneMemoryOp, T>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4088,11 +4229,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128LoadPairDeinterleave<W, X, Y, (), (), (), (), ()>,
+        U: ReduceSimd128LoadPairDeinterleave<W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd128LoadPairDeinterleave<W, X, Y, (), (), (), (), ()>>::reduce_simd128_load_pair_deinterleave(this as *mut U, args, args_2, args_3, args_4);
+        let result = <U as ReduceSimd128LoadPairDeinterleave<W, X, (), (), (), (), Y, Y, ()>>::reduce_simd128_load_pair_deinterleave(this as *mut U, args, args_2, args_3, args_4);
         Self::update_epoch_2::<Simd128LoadPairDeinterleaveOp, T>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4100,6 +4241,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         Self::add_or_find_2::<Simd128LoadPairDeinterleaveOp, T, V>(this, result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_simd128_load_transform<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
@@ -4112,19 +4254,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128LoadTransform<OpIndex, W, X, Y, (), (), (), (), ()>,
+        U: ReduceSimd128LoadTransform<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceSimd128LoadTransform<OpIndex, W, X, Y, (), (), (), (), ()>>::reduce_simd128_load_transform(
-                this as *mut U,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-            );
+        let result = <U as ReduceSimd128LoadTransform<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd128_load_transform(this as *mut U, args, args_2, args_3, args_4, args_5);
         Self::update_epoch_2::<Simd128LoadTransformOp, T>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4132,6 +4266,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         Self::add_or_find_2::<Simd128LoadTransformOp, T, V>(this, result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_simd128_move_lane<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
@@ -4144,11 +4279,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128MoveLane<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128MoveLane<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd128MoveLane<V, W, X, (), (), (), ()>>::reduce_simd128_move_lane(
+        let result = <U as ReduceSimd128MoveLane<W, X, (), (), (), (), Y, Y, ()>>::reduce_simd128_move_lane(
             this as *mut U,
             args,
             args_2,
@@ -4160,7 +4295,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128MoveLaneOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128MoveLaneOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4172,17 +4307,20 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128Reduce<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128Reduce<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceSimd128Reduce<V, W, X, (), (), (), ()>>::reduce_simd128_reduce(this as *mut U, args, args_2);
+        let result = <U as ReduceSimd128Reduce<W, X, (), (), (), (), Y, Y, ()>>::reduce_simd128_reduce(
+            this as *mut U,
+            args,
+            args_2,
+        );
         Self::update_epoch::<Simd128ReduceOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128ReduceOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128ReduceOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4196,23 +4334,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd128Shuffle<OpIndex, array<u8, 16>, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd128Shuffle<OpIndex, array<u8, 16>, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceSimd128Shuffle<OpIndex, array<u8, 16>, V, W, X, (), (), (), ()>>::reduce_simd128_shuffle(
-                this as *mut U,
-                args,
-                args_2,
-                args_3,
-                args_4,
-            );
+        let result = <U as ReduceSimd128Shuffle<OpIndex, array<u8, 16>, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd128_shuffle(this as *mut U, args, args_2, args_3, args_4);
         Self::update_epoch::<Simd128ShuffleOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128ShuffleOp, T, Y>(this, result)
+        Self::add_or_find::<Simd128ShuffleOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4225,11 +4356,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256Binop<OpIndex, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd256Binop<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd256Binop<OpIndex, V, W, (), (), (), X, (), (), ()>>::reduce_simd256_binop(
+        let result = <U as ReduceSimd256Binop<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd256_binop(
             this as *mut U,
             args,
             args_2,
@@ -4239,7 +4370,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd256BinopOp, T, Y>(this, result)
+        Self::add_or_find::<Simd256BinopOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4250,11 +4381,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256Constant<array<u8, 32>, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd256Constant<array<u8, 32>, W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd256Constant<array<u8, 32>, V, W, X, (), (), (), ()>>::reduce_simd256_constant(
+        let result = <U as ReduceSimd256Constant<array<u8, 32>, W, X, Y, (), X, (), (), ()>>::reduce_simd256_constant(
             this as *mut U,
             args,
         );
@@ -4262,7 +4393,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd256ConstantOp, T, Y>(this, result)
+        Self::add_or_find::<Simd256ConstantOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4274,23 +4405,19 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256Extract128Lane<Args0, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd256Extract128Lane<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceSimd256Extract128Lane<Args0, V, W, (), (), (), X, (), (), ()>>::reduce_simd256_extract128_lane(
-                this as *mut U,
-                args,
-                args_2,
-            );
+        let result = <U as ReduceSimd256Extract128Lane<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd256_extract128_lane(this as *mut U, args, args_2);
         Self::update_epoch::<Simd256Extract128LaneOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd256Extract128LaneOp, T, Y>(this, result)
+        Self::add_or_find::<Simd256Extract128LaneOp, T, V>(this, result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_simd256_load_transform<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
@@ -4303,19 +4430,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256LoadTransform<OpIndex, W, X, (), (), (), (), Y, (), ()>,
+        U: ReduceSimd256LoadTransform<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceSimd256LoadTransform<OpIndex, W, X, (), (), (), (), Y, (), ()>>::reduce_simd256_load_transform(
-                this as *mut U,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-            );
+        let result = <U as ReduceSimd256LoadTransform<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd256_load_transform(this as *mut U, args, args_2, args_3, args_4, args_5);
         Self::update_epoch_2::<Simd256LoadTransformOp, T>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4333,21 +4452,22 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256Shift<OpIndex, OpIndex, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd256Shift<OpIndex, OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd256Shift<OpIndex, OpIndex, V, W, (), (), (), X, (), (), ()>>::reduce_simd256_shift(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            <U as ReduceSimd256Shift<OpIndex, OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd256_shift(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<Simd256ShiftOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd256ShiftOp, T, Y>(this, result)
+        Self::add_or_find::<Simd256ShiftOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4359,11 +4479,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256Shufd<OpIndex, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd256Shufd<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd256Shufd<OpIndex, V, W, X, (), (), (), ()>>::reduce_simd256_shufd(
+        let result = <U as ReduceSimd256Shufd<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd256_shufd(
             this as *mut U,
             args,
             args_2,
@@ -4372,7 +4492,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd256ShufdOp, T, Y>(this, result)
+        Self::add_or_find::<Simd256ShufdOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4385,11 +4505,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256Shufps<OpIndex, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd256Shufps<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd256Shufps<OpIndex, V, W, (), (), (), X, (), (), ()>>::reduce_simd256_shufps(
+        let result = <U as ReduceSimd256Shufps<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd256_shufps(
             this as *mut U,
             args,
             args_2,
@@ -4399,7 +4519,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd256ShufpsOp, T, Y>(this, result)
+        Self::add_or_find::<Simd256ShufpsOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4411,11 +4531,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256Splat<V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd256Splat<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd256Splat<V, W, (), (), (), X, (), (), ()>>::reduce_simd256_splat(
+        let result = <U as ReduceSimd256Splat<W, X, (), (), (), (), Y, Y, ()>>::reduce_simd256_splat(
             this as *mut U,
             args,
             args_2,
@@ -4424,7 +4544,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd256SplatOp, T, Y>(this, result)
+        Self::add_or_find::<Simd256SplatOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4438,22 +4558,23 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256Ternary<OpIndex, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd256Ternary<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd256Ternary<OpIndex, V, W, (), (), (), X, (), (), ()>>::reduce_simd256_ternary(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            <U as ReduceSimd256Ternary<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd256_ternary(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<Simd256TernaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd256TernaryOp, T, Y>(this, result)
+        Self::add_or_find::<Simd256TernaryOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4465,11 +4586,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256Unary<OpIndex, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd256Unary<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd256Unary<OpIndex, V, W, (), (), (), X, (), (), ()>>::reduce_simd256_unary(
+        let result = <U as ReduceSimd256Unary<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd256_unary(
             this as *mut U,
             args,
             args_2,
@@ -4478,7 +4599,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd256UnaryOp, T, Y>(this, result)
+        Self::add_or_find::<Simd256UnaryOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4491,11 +4612,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimd256Unpack<OpIndex, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimd256Unpack<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimd256Unpack<OpIndex, V, W, (), (), (), X, (), (), ()>>::reduce_simd256_unpack(
+        let result = <U as ReduceSimd256Unpack<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd256_unpack(
             this as *mut U,
             args,
             args_2,
@@ -4505,7 +4626,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd256UnpackOp, T, Y>(this, result)
+        Self::add_or_find::<Simd256UnpackOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4517,20 +4638,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceSimdPack128To256<OpIndex, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceSimdPack128To256<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceSimdPack128To256<OpIndex, V, W, (), (), (), X, (), (), ()>>::reduce_simd_pack128_to256(
-            this as *mut U,
-            args,
-            args_2,
-        );
+        let result =
+            <U as ReduceSimdPack128To256<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_simd_pack128_to256(
+                this as *mut U,
+                args,
+                args_2,
+            );
         Self::update_epoch::<SimdPack128To256Op>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<SimdPack128To256Op, T, Y>(this, result)
+        Self::add_or_find::<SimdPack128To256Op, T, V>(this, result)
     }
 
     #[inline]
@@ -4541,17 +4663,19 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStringAsWtf16<OpIndex, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceStringAsWtf16<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceStringAsWtf16<OpIndex, V, W, X, (), (), (), ()>>::reduce_string_as_wtf16(this as *mut U, args);
+        let result = <U as ReduceStringAsWtf16<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_string_as_wtf16(
+            this as *mut U,
+            args,
+        );
         Self::update_epoch::<StringAsWtf16Op>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringAsWtf16Op, T, Y>(this, result)
+        Self::add_or_find::<StringAsWtf16Op, T, V>(this, result)
     }
 
     #[inline]
@@ -4562,10 +4686,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph,
         Self: Asm<T>,
-        U: ReduceStringPrepareForGetCodeUnit<OpIndex, V, W, X, (), (), ()>,
+        U: ReduceStringPrepareForGetCodeUnit<OpIndex, V, W, (), (), (), W, X, X, (), ()>,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStringPrepareForGetCodeUnit<OpIndex, V, W, X, (), (), ()>>::reduce_string_prepare_for_get_code_unit(this as *mut U, args);
+        let result = <U as ReduceStringPrepareForGetCodeUnit<OpIndex, V, W, (), (), (), W, X, X, (), ()>>::reduce_string_prepare_for_get_code_unit(this as *mut U, args);
         Self::update_epoch::<StringPrepareForGetCodeUnitOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4589,11 +4713,37 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStructAtomicRmw<OpIndex, OpIndex, OptionalOpIndex, W, X, Y, (), (), (), (), ()>,
+        U: ReduceStructAtomicRmw<OpIndex, OpIndex, OptionalOpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStructAtomicRmw<OpIndex, OpIndex, OptionalOpIndex, W, X, Y, (), (), (), (), ()>>::reduce_struct_atomic_rmw(this as *mut U, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9);
+        let result = <U as ReduceStructAtomicRmw<
+            OpIndex,
+            OpIndex,
+            OptionalOpIndex,
+            W,
+            X,
+            (),
+            (),
+            (),
+            (),
+            X,
+            Y,
+            Y,
+            (),
+            (),
+        >>::reduce_struct_atomic_rmw(
+            this as *mut U,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+            args_8,
+            args_9,
+        );
         Self::update_epoch_2::<StructAtomicRMWOp, T>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4616,11 +4766,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStructGet<Args0, Args1, W, X, Y, (), (), (), (), ()>,
+        U: ReduceStructGet<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStructGet<Args0, Args1, W, X, Y, (), (), (), (), ()>>::reduce_struct_get(
+        let result = <U as ReduceStructGet<Args0, Args1, W, X, (), (), (), (), Y, Y, ()>>::reduce_struct_get(
             this as *mut U,
             args,
             args_2,
@@ -4665,11 +4815,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceStructSet<Args0, Args1, Args2, W, X, Y, (), (), (), (), ()>,
+        U: ReduceStructSet<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceStructSet<Args0, Args1, Args2, W, X, Y, (), (), (), (), ()>>::reduce_struct_set(
+        let result = <U as ReduceStructSet<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_struct_set(
             this as *mut U,
             args,
             args_2,
@@ -4699,22 +4849,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWasmAllocateArray<OpIndex, OpIndex, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWasmAllocateArray<OpIndex, OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceWasmAllocateArray<OpIndex, OpIndex, V, W, X, (), (), (), ()>>::reduce_wasm_allocate_array(
-                this as *mut U,
-                args,
-                args_2,
-                args_3,
-            );
+        let result = <U as ReduceWasmAllocateArray<OpIndex, OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_wasm_allocate_array(this as *mut U, args, args_2, args_3);
         Self::update_epoch::<WasmAllocateArrayOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WasmAllocateArrayOp, T, Y>(this, result)
+        Self::add_or_find::<WasmAllocateArrayOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4727,21 +4871,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWasmAllocateStruct<OpIndex, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWasmAllocateStruct<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWasmAllocateStruct<OpIndex, V, W, X, (), (), (), ()>>::reduce_wasm_allocate_struct(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = <U as ReduceWasmAllocateStruct<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_wasm_allocate_struct(this as *mut U, args, args_2, args_3);
         Self::update_epoch::<WasmAllocateStructOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WasmAllocateStructOp, T, Y>(this, result)
+        Self::add_or_find::<WasmAllocateStructOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4751,16 +4890,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWasmFxArgBuffer<V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWasmFxArgBuffer<W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWasmFxArgBuffer<V, W, X, (), (), (), ()>>::reduce_wasm_fx_arg_buffer(this as *mut U);
+        let result =
+            <U as ReduceWasmFxArgBuffer<W, X, (), (), (), (), Y, Y, ()>>::reduce_wasm_fx_arg_buffer(this as *mut U);
         Self::update_epoch::<WasmFXArgBufferOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WasmFXArgBufferOp, T, Y>(this, result)
+        Self::add_or_find::<WasmFXArgBufferOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4771,20 +4911,19 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWasmIncCoverageCounter<V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWasmIncCoverageCounter<W, X, Y, (), X, (), (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceWasmIncCoverageCounter<V, W, (), (), (), X, (), (), ()>>::reduce_wasm_inc_coverage_counter(
-                this as *mut U,
-                args,
-            );
+        let result = <U as ReduceWasmIncCoverageCounter<W, X, Y, (), X, (), (), ()>>::reduce_wasm_inc_coverage_counter(
+            this as *mut U,
+            args,
+        );
         Self::update_epoch::<WasmIncCoverageCounterOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WasmIncCoverageCounterOp, T, Y>(this, result)
+        Self::add_or_find::<WasmIncCoverageCounterOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4796,11 +4935,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWasmRefFunc<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWasmRefFunc<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWasmRefFunc<Args0, V, W, X, (), (), (), ()>>::reduce_wasm_ref_func(
+        let result = <U as ReduceWasmRefFunc<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_wasm_ref_func(
             this as *mut U,
             args,
             args_2,
@@ -4809,7 +4948,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WasmRefFuncOp, T, Y>(this, result)
+        Self::add_or_find::<WasmRefFuncOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4820,12 +4959,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + Get + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWasmStackCheck<W, X, Y, (), (), (), (), ()>,
+        U: ReduceWasmStackCheckWithArgs<W, X, Y, (), X, (), (), ()>,
         V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceWasmStackCheck<W, X, Y, (), (), (), (), ()>>::reduce_wasm_stack_check(this as *mut U, args);
+        let result = <U as ReduceWasmStackCheckWithArgs<W, X, Y, (), X, (), (), ()>>::reduce_wasm_stack_check(
+            this as *mut U,
+            args,
+        );
         Self::update_epoch_2::<WasmStackCheckOp, T>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4842,10 +4983,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph,
         Self: Asm<T>,
-        U: ReduceWasmTrap<Args0, V, W, X, (), (), ()>,
+        U: ReduceWasmTrap<Args0, V, W, (), (), (), X, X, ()>,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWasmTrap<Args0, V, W, X, (), (), ()>>::reduce_wasm_trap(this as *mut U, args, args_2);
+        let result =
+            <U as ReduceWasmTrap<Args0, V, W, (), (), (), X, X, ()>>::reduce_wasm_trap(this as *mut U, args, args_2);
         Self::update_epoch::<WasmTrapOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4862,20 +5004,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWasmTypeAnnotation<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWasmTypeAnnotation<Args0, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWasmTypeAnnotation<Args0, V, W, X, (), (), (), ()>>::reduce_wasm_type_annotation(
-            this as *mut U,
-            args,
-            args_2,
-        );
+        let result =
+            <U as ReduceWasmTypeAnnotation<Args0, W, X, (), (), (), (), Y, Y, ()>>::reduce_wasm_type_annotation(
+                this as *mut U,
+                args,
+                args_2,
+            );
         Self::update_epoch::<WasmTypeAnnotationOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WasmTypeAnnotationOp, T, Y>(this, result)
+        Self::add_or_find::<WasmTypeAnnotationOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4899,22 +5042,23 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWasmTypeCast<Args0, Args1, Args2, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWasmTypeCast<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWasmTypeCast<Args0, Args1, Args2, V, W, X, (), (), (), ()>>::reduce_wasm_type_cast(
-            this as *mut U,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            <U as ReduceWasmTypeCast<Args0, Args1, Args2, W, X, (), (), (), (), Y, Y, ()>>::reduce_wasm_type_cast(
+                this as *mut U,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<WasmTypeCastOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WasmTypeCastOp, T, Y>(this, result)
+        Self::add_or_find::<WasmTypeCastOp, T, V>(this, result)
     }
 
     #[inline]
@@ -4927,24 +5071,19 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWasmTypeCheck<OpIndex, OptionalOpIndex, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWasmTypeCheck<OpIndex, OptionalOpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceWasmTypeCheck<OpIndex, OptionalOpIndex, V, W, X, (), (), (), ()>>::reduce_wasm_type_check(
-                this as *mut U,
-                args,
-                args_2,
-                args_3,
-            );
+        let result = <U as ReduceWasmTypeCheck<OpIndex, OptionalOpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_wasm_type_check(this as *mut U, args, args_2, args_3);
         Self::update_epoch::<WasmTypeCheckOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WasmTypeCheckOp, T, Y>(this, result)
+        Self::add_or_find::<WasmTypeCheckOp, T, V>(this, result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_word64_add3<Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
@@ -4955,11 +5094,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWord64Add3<Args0, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWord64Add3<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWord64Add3<Args0, V, W, X, (), (), (), ()>>::reduce_word64_add3(
+        let result = <U as ReduceWord64Add3<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_word64_add3(
             this as *mut U,
             args,
             args_2,
@@ -4969,9 +5108,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Word64Add3Op, T, Y>(this, result)
+        Self::add_or_find::<Word64Add3Op, T, V>(this, result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_word64_add_sub128_binop<Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
@@ -4984,24 +5124,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWord64AddSub128Binop<Args0, V, W, (), (), (), X, (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWord64AddSub128Binop<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <U as ReduceWord64AddSub128Binop<Args0, V, W, (), (), (), X, (), (), ()>>::reduce_word64_add_sub128_binop(
-                this as *mut U,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-            );
+        let result = <U as ReduceWord64AddSub128Binop<Args0, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_word64_add_sub128_binop(this as *mut U, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<Word64AddSub128BinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Word64AddSub128BinopOp, T, Y>(this, result)
+        Self::add_or_find::<Word64AddSub128BinopOp, T, V>(this, result)
     }
 
     #[inline]
@@ -5014,11 +5146,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        U: ReduceWord64MulWide<OpIndex, V, W, X, (), (), (), ()>,
-        Y: RemoveLast,
+        U: ReduceWord64MulWide<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>,
+        V: RemoveLast,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <U as ReduceWord64MulWide<OpIndex, V, W, X, (), (), (), ()>>::reduce_word64_mul_wide(
+        let result = <U as ReduceWord64MulWide<OpIndex, W, X, (), (), (), (), X, Y, Y, (), ()>>::reduce_word64_mul_wide(
             this as *mut U,
             args,
             args_2,
@@ -5028,20 +5160,20 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Word64MulWideOp, T, Y>(this, result)
+        Self::add_or_find::<Word64MulWideOp, T, V>(this, result)
     }
 
     #[inline]
     pub unsafe fn update_epoch<Op: Copy>(this: *mut Self, idx: OpIndex)
     where
-        OperationT<Op>: Effects,
+        OperationT<Op>: operations::Effects,
     {
         let mut effects = OperationT::<Op>::effects_if_static();
         if effects.to_bool() {
             if (*optional::<OpEffects>::value_mut(&raw mut effects)).can_write() {
                 (*this).current_epoch = (*this).current_epoch.wrapping_add(1);
             }
-        } else if <OperationT<Op> as Effects>::effects().can_write() {
+        } else if <OperationT<Op> as operations::Effects>::effects().can_write() {
             (*this).current_epoch = (*this).current_epoch.wrapping_add(1);
         }
     }
@@ -5051,7 +5183,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: Get,
         Self: Asm<T>,
-        Op: Effects_2,
+        Op: Effects,
     {
         let mut effects = OperationT::<Op>::effects_if_static_2();
         if effects.to_bool() {
@@ -5059,8 +5191,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                 (*this).current_epoch = (*this).current_epoch.wrapping_add(1);
             }
         } else {
-            let op = Operation::cast_const::<Op>(<T as Get>::get(<Self as Asm<T>>::asm(this), idx));
-            if <Op as Effects_2>::effects(op).can_write() {
+            let op = Operation::cast::<Op>(<T as Get>::get(<Self as Asm<T>>::asm(this), idx));
+            if <Op as Effects>::effects(op).can_write() {
                 (*this).current_epoch = (*this).current_epoch.wrapping_add(1);
             }
         }
@@ -5086,8 +5218,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
             Block::predecessors(&raw mut range, block);
             let _range = rt::guard(&raw mut range);
             for pred in rt::values(
-                <SmallVector<*mut Block, 8>>::begin(&raw mut range),
-                <SmallVector<*mut Block, 8>>::end(&raw mut range),
+                <SmallVector<*mut Block, 8>>::begin_mut(&raw mut range),
+                <SmallVector<*mut Block, 8>>::end_mut(&raw mut range),
             ) {
                 if *GrowingSidetable::<i32, BlockIndex>::index(
                     &raw mut (*this).block_end_epochs.base,
@@ -5118,14 +5250,15 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         let mut target = RandomAccessStackDominatorNode::get_dominator(block as *const RandomAccessStackDominatorNode);
         while !ZoneVector::<*mut Block>::empty(&raw const (*this).dominator_path)
             && !target.is_null()
-            && *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path) != target
+            && *ZoneVector::<*mut Block>::back_mut(&raw mut (*this).dominator_path) != target
         {
-            if RandomAccessStackDominatorNode::depth(*ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path)
-                as *const RandomAccessStackDominatorNode)
+            if RandomAccessStackDominatorNode::depth(*ZoneVector::<*mut Block>::back_mut(
+                &raw mut (*this).dominator_path,
+            ) as *const RandomAccessStackDominatorNode)
                 > RandomAccessStackDominatorNode::depth(target as *const RandomAccessStackDominatorNode)
             {
                 Self::clear_current_depth_entries(this);
-            } else if RandomAccessStackDominatorNode::depth(*ZoneVector::<*mut Block>::back(
+            } else if RandomAccessStackDominatorNode::depth(*ZoneVector::<*mut Block>::back_mut(
                 &raw mut (*this).dominator_path,
             ) as *const RandomAccessStackDominatorNode)
                 < RandomAccessStackDominatorNode::depth(target as *const RandomAccessStackDominatorNode)
@@ -5155,9 +5288,9 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     #[inline]
     pub unsafe fn effects_allow_gvn_op<Op: Copy>(this: *mut Self, op: *const Op) -> bool
     where
-        OperationT<Op>: Effects,
+        OperationT<Op>: operations::Effects,
     {
-        Self::effects_allow_gvn(this, <OperationT<Op> as Effects>::effects())
+        Self::effects_allow_gvn(this, <OperationT<Op> as operations::Effects>::effects())
     }
 
     #[inline]
@@ -5169,9 +5302,9 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     #[inline]
     pub unsafe fn effects_allow_gvn_op_2<Op: Copy>(this: *mut Self, op: *const Op) -> bool
     where
-        Op: Effects_2,
+        Op: Effects,
     {
-        Self::effects_allow_gvn(this, <Op as Effects_2>::effects(op))
+        Self::effects_allow_gvn(this, <Op as Effects>::effects(op))
     }
 
     #[inline]
@@ -5191,13 +5324,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T> + Find<Op, Next, T>,
-        OperationT<Op>: Effects,
+        OperationT<Op>: operations::Effects,
         U: RemoveLast,
     {
         if Self::is_disabled(this) {
             return op_idx;
         }
-        let op = Operation::cast::<Op>(Graph::get_mut(
+        let op = Operation::cast_mut::<Op>(Graph::get_mut(
             <T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)),
             op_idx,
         )) as *const Op;
@@ -5214,14 +5347,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                     value: op_idx,
                     block: Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this))),
                     hash,
-                    depth_neighboring_entry: *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back(
+                    depth_neighboring_entry: *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back_mut(
                         &raw mut (*this).depths_heads,
                     ),
                     epoch: (*this).current_epoch,
                     _of: std::marker::PhantomData,
                 },
             );
-            *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back(&raw mut (*this).depths_heads) = entry;
+            *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back_mut(&raw mut (*this).depths_heads) = entry;
             (*this).entry_count = (*this).entry_count.wrapping_add(1);
             op_idx
         } else {
@@ -5240,7 +5373,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if Self::is_disabled(this) {
             return op_idx;
         }
-        let op = Operation::cast::<DeoptimizeIfOp>(Graph::get_mut(
+        let op = Operation::cast_mut::<DeoptimizeIfOp>(Graph::get_mut(
             <T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)),
             op_idx,
         )) as *const DeoptimizeIfOp;
@@ -5257,14 +5390,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                     value: op_idx,
                     block: Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this))),
                     hash,
-                    depth_neighboring_entry: *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back(
+                    depth_neighboring_entry: *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back_mut(
                         &raw mut (*this).depths_heads,
                     ),
                     epoch: (*this).current_epoch,
                     _of: std::marker::PhantomData,
                 },
             );
-            *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back(&raw mut (*this).depths_heads) = entry;
+            *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back_mut(&raw mut (*this).depths_heads) = entry;
             (*this).entry_count = (*this).entry_count.wrapping_add(1);
             op_idx
         } else {
@@ -5277,14 +5410,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     pub unsafe fn add_or_find_2<Op: Copy, T: Copy, U: Copy>(this: *mut Self, op_idx: OpIndex) -> OpIndex
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
-        Self: Asm<T> + Find_2<Op, Next, T>,
-        Op: Effects_2,
+        Self: Asm<T> + FindStructAtomicRmwOp<Op, Next, T>,
+        Op: Effects,
         U: RemoveLast,
     {
         if Self::is_disabled(this) {
             return op_idx;
         }
-        let op = Operation::cast::<Op>(Graph::get_mut(
+        let op = Operation::cast_mut::<Op>(Graph::get_mut(
             <T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)),
             op_idx,
         )) as *const Op;
@@ -5293,7 +5426,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         }
         Self::rehash_if_needed::<T>(this);
         let mut hash: usize = 0;
-        let entry = <Self as Find_2<Op, Next, T>>::find(this, op, &raw mut hash);
+        let entry = <Self as FindStructAtomicRmwOp<Op, Next, T>>::find(this, op, &raw mut hash);
         if ValueNumberingReducerEntry::<Next>::is_empty(entry) {
             ValueNumberingReducerEntry::<Next>::assign_move(
                 entry,
@@ -5301,14 +5434,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                     value: op_idx,
                     block: Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this))),
                     hash,
-                    depth_neighboring_entry: *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back(
+                    depth_neighboring_entry: *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back_mut(
                         &raw mut (*this).depths_heads,
                     ),
                     epoch: (*this).current_epoch,
                     _of: std::marker::PhantomData,
                 },
             );
-            *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back(&raw mut (*this).depths_heads) = entry;
+            *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back_mut(&raw mut (*this).depths_heads) = entry;
             (*this).entry_count = (*this).entry_count.wrapping_add(1);
             op_idx
         } else {
@@ -5327,7 +5460,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         if Self::is_disabled(this) {
             return op_idx;
         }
-        let op = Operation::cast::<LoadOp>(Graph::get_mut(
+        let op = Operation::cast_mut::<LoadOp>(Graph::get_mut(
             <T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)),
             op_idx,
         )) as *const LoadOp;
@@ -5344,14 +5477,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                     value: op_idx,
                     block: Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this))),
                     hash,
-                    depth_neighboring_entry: *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back(
+                    depth_neighboring_entry: *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back_mut(
                         &raw mut (*this).depths_heads,
                     ),
                     epoch: (*this).current_epoch,
                     _of: std::marker::PhantomData,
                 },
             );
-            *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back(&raw mut (*this).depths_heads) = entry;
+            *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back_mut(&raw mut (*this).depths_heads) = entry;
             (*this).entry_count = (*this).entry_count.wrapping_add(1);
             op_idx
         } else {
@@ -5363,23 +5496,23 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     #[inline]
     pub unsafe fn needs_epoch_check<Op: Copy>(this: *mut Self, op: *const Op) -> bool
     where
-        OperationT<Op>: Effects,
+        OperationT<Op>: operations::Effects,
     {
-        <OperationT<Op> as Effects>::effects().can_read_mutable_memory()
+        <OperationT<Op> as operations::Effects>::effects().can_read_mutable_memory()
     }
 
     #[inline]
     pub unsafe fn needs_epoch_check_2<Op: Copy>(this: *mut Self, op: *const Op) -> bool
     where
-        Op: Effects_2,
+        Op: Effects,
     {
-        <Op as Effects_2>::effects(op).can_read_mutable_memory()
+        <Op as Effects>::effects(op).can_read_mutable_memory()
     }
 
     #[inline]
     pub unsafe fn needs_epoch_check_load_op(this: *mut Self, op: *const LoadOp) -> bool {
         // Immutable loads don't need epoch check.
-        !(*Operation::cast_const::<LoadOp>(op as *const Operation)).kind.is_immutable()
+        !(*Operation::cast::<LoadOp>(op as *const Operation)).kind.is_immutable()
     }
 
     #[inline]
@@ -5415,8 +5548,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<AllocateOp>::equals_for_gvn_operation_t_2::<AllocationType, AllocationAlignment>(
-                        &raw const (*Operation::cast_const::<AllocateOp>(entry_op)).base.base,
+                    && OperationT::<AllocateOp>::equals_for_gvn_operation_t_2::<TupleAllocationType, 1>(
+                        &raw const (*Operation::cast::<AllocateOp>(entry_op)).base.base,
                         op as *const OperationT<AllocateOp>,
                     )
                 {
@@ -5440,7 +5573,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<ArgumentsLengthOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_arguments_length_op(this, op, needs_epoch_check);
+        let hash =
+            Self::compute_hash_3::<ArgumentsLengthOp, TupleArgumentsLengthOpKind, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -5461,8 +5595,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ArgumentsLengthOp>::equals_for_gvn_arguments_length_op(
-                        &raw const (*Operation::cast_const::<ArgumentsLengthOp>(entry_op)).base.base,
+                    && OperationT::<ArgumentsLengthOp>::equals_for_gvn_operation_t_2::<TupleArgumentsLengthOpKind, 0>(
+                        &raw const (*Operation::cast::<ArgumentsLengthOp>(entry_op)).base.base,
                         op as *const OperationT<ArgumentsLengthOp>,
                     )
                 {
@@ -5507,8 +5641,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<AssumeMapOp>::equals_for_gvn::<ZoneCompactSet<MapRef>>(
-                        &raw const (*Operation::cast_const::<AssumeMapOp>(entry_op)).base.base,
+                    && OperationT::<AssumeMapOp>::equals_for_gvn::<TupleMapRef, 1>(
+                        &raw const (*Operation::cast::<AssumeMapOp>(entry_op)).base.base,
                         op as *const OperationT<AssumeMapOp>,
                     )
                 {
@@ -5553,8 +5687,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<BigIntBinopOp>::equals_for_gvn_operation_t_5::<BigIntBinopOpKind>(
-                        &raw const (*Operation::cast_const::<BigIntBinopOp>(entry_op)).base.base,
+                    && OperationT::<BigIntBinopOp>::equals_for_gvn::<TupleBigIntBinopOpKind, 3>(
+                        &raw const (*Operation::cast::<BigIntBinopOp>(entry_op)).base.base,
                         op as *const OperationT<BigIntBinopOp>,
                     )
                 {
@@ -5599,8 +5733,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<BigIntComparisonOp>::equals_for_gvn_operation_t_6::<BigIntComparisonOpKind>(
-                        &raw const (*Operation::cast_const::<BigIntComparisonOp>(entry_op)).base.base,
+                    && OperationT::<BigIntComparisonOp>::equals_for_gvn::<TupleBigIntComparisonOpKind, 2>(
+                        &raw const (*Operation::cast::<BigIntComparisonOp>(entry_op)).base.base,
                         op as *const OperationT<BigIntComparisonOp>,
                     )
                 {
@@ -5645,8 +5779,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<BigIntUnaryOp>::equals_for_gvn::<BigIntUnaryOpKind>(
-                        &raw const (*Operation::cast_const::<BigIntUnaryOp>(entry_op)).base.base,
+                    && OperationT::<BigIntUnaryOp>::equals_for_gvn::<TupleBigIntUnaryOpKind, 1>(
+                        &raw const (*Operation::cast::<BigIntUnaryOp>(entry_op)).base.base,
                         op as *const OperationT<BigIntUnaryOp>,
                     )
                 {
@@ -5691,13 +5825,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ChangeOp>::equals_for_gvn_operation_t_8::<
+                    && OperationT::<ChangeOp>::equals_for_gvn_operation_t_4::<
                         ChangeOpKind,
                         ChangeOpAssumption,
                         RegisterRepresentation,
                         RegisterRepresentation,
+                        1,
                     >(
-                        &raw const (*Operation::cast_const::<ChangeOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<ChangeOp>(entry_op)).base.base,
                         op as *const OperationT<ChangeOp>,
                     )
                 {
@@ -5721,7 +5856,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<ChangeOrDeoptOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_change_or_deopt_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<
+            ChangeOrDeoptOp,
+            tuple<ChangeOrDeoptOpKind, CheckForMinusZeroMode, FeedbackSource>,
+            2,
+        >(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -5742,12 +5881,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ChangeOrDeoptOp>::equals_for_gvn_operation_t_9::<
+                    && OperationT::<ChangeOrDeoptOp>::equals_for_gvn_operation_t_3::<
                         ChangeOrDeoptOpKind,
                         CheckForMinusZeroMode,
                         FeedbackSource,
+                        2,
                     >(
-                        &raw const (*Operation::cast_const::<ChangeOrDeoptOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<ChangeOrDeoptOp>(entry_op)).base.base,
                         op as *const OperationT<ChangeOrDeoptOp>,
                     )
                 {
@@ -5771,7 +5911,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<CheckHomomorphicOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_2::<CheckHomomorphicOp, TupleWeakHomomorphicFixedArrayRefBool>(
+        let hash = Self::compute_hash_3::<CheckHomomorphicOp, TupleNameRefWeakHomomorphicFixedArrayRef, 2>(
             this,
             op,
             needs_epoch_check,
@@ -5796,8 +5936,15 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<CheckHomomorphicOp>::equals_for_gvn_check_homomorphic_op(
-                        &raw const (*Operation::cast_const::<CheckHomomorphicOp>(entry_op)).base.base,
+                    && OperationT::<CheckHomomorphicOp>::equals_for_gvn_operation_t_8::<
+                        NameRef,
+                        WeakHomomorphicFixedArrayRef,
+                        i32,
+                        bool,
+                        FeedbackSource,
+                        2,
+                    >(
+                        &raw const (*Operation::cast::<CheckHomomorphicOp>(entry_op)).base.base,
                         op as *const OperationT<CheckHomomorphicOp>,
                     )
                 {
@@ -5842,8 +5989,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<CheckMaglevTypeOp>::equals_for_gvn::<NodeType>(
-                        &raw const (*Operation::cast_const::<CheckMaglevTypeOp>(entry_op)).base.base,
+                    && OperationT::<CheckMaglevTypeOp>::equals_for_gvn::<tuple_1_5, 1>(
+                        &raw const (*Operation::cast::<CheckMaglevTypeOp>(entry_op)).base.base,
                         op as *const OperationT<CheckMaglevTypeOp>,
                     )
                 {
@@ -5867,7 +6014,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<CheckMapsOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_check_maps_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_4::<CheckMapsOp, tuple<ZoneCompactSet<MapRef>, CheckMapsFlags, FeedbackSource>>(
+            this,
+            op,
+            needs_epoch_check,
+        );
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -5889,7 +6040,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<CheckMapsOp>::equals_for_gvn_check_maps_op(
-                        Operation::cast_const::<CheckMapsOp>(entry_op) as *const OperationT<CheckMapsOp>,
+                        Operation::cast::<CheckMapsOp>(entry_op) as *const OperationT<CheckMapsOp>,
                         op as *const OperationT<CheckMapsOp>,
                     )
                 {
@@ -5934,11 +6085,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ComparisonOp>::equals_for_gvn_operation_t_12::<
-                        ComparisonOpKind,
-                        RegisterRepresentation,
-                    >(
-                        &raw const (*Operation::cast_const::<ComparisonOp>(entry_op)).base.base,
+                    && OperationT::<ComparisonOp>::equals_for_gvn_operation_t_2::<TupleComparisonOpKind, 2>(
+                        &raw const (*Operation::cast::<ComparisonOp>(entry_op)).base.base,
                         op as *const OperationT<ComparisonOp>,
                     )
                 {
@@ -5984,7 +6132,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<ConstantOp>::equals_for_gvn_constant_op(
-                        &raw const (*Operation::cast_const::<ConstantOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<ConstantOp>(entry_op)).base.base,
                         op as *const OperationT<ConstantOp>,
                     )
                 {
@@ -6029,11 +6177,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ConvertJSPrimitiveToUntaggedOp>::equals_for_gvn_operation_t_2::<
-                        ConvertJSPrimitiveToUntaggedOpUntaggedKind,
-                        ConvertJSPrimitiveToUntaggedOpInputAssumptions,
-                    >(
-                        &raw const (*Operation::cast_const::<ConvertJSPrimitiveToUntaggedOp>(entry_op)).base.base,
+                    && OperationT::<ConvertJSPrimitiveToUntaggedOp>::equals_for_gvn_operation_t_2::<TupleUntaggedKind, 1>(
+                        &raw const (*Operation::cast::<ConvertJSPrimitiveToUntaggedOp>(entry_op)).base.base,
                         op as *const OperationT<ConvertJSPrimitiveToUntaggedOp>,
                     )
                 {
@@ -6057,7 +6202,16 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<ConvertJSPrimitiveToUntaggedOrDeoptOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_convert_js_primitive_to_untagged_or_deopt_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<
+            ConvertJSPrimitiveToUntaggedOrDeoptOp,
+            tuple_4<
+                ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+                ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
+                CheckForMinusZeroMode,
+                FeedbackSource,
+            >,
+            2,
+        >(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6072,7 +6226,23 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                 let entry_op =
                     Graph::get_mut(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)), (*entry).value)
                         as *const Operation;
-                if Operation::is::<{ OperationT::<ConvertJSPrimitiveToUntaggedOrDeoptOp>::OPCODE as u8 }>(entry_op) && (!same_block_only || (*entry).block.eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this))))) && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch) && OperationT::<ConvertJSPrimitiveToUntaggedOrDeoptOp>::equals_for_gvn_convert_js_primitive_to_untagged_or_deopt_op(&raw const (*Operation::cast_const::<ConvertJSPrimitiveToUntaggedOrDeoptOp>(entry_op)).base.base, op as *const OperationT<ConvertJSPrimitiveToUntaggedOrDeoptOp>) {
+                if Operation::is::<{ OperationT::<ConvertJSPrimitiveToUntaggedOrDeoptOp>::OPCODE as u8 }>(entry_op)
+                    && (!same_block_only
+                        || (*entry)
+                            .block
+                            .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
+                    && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
+                    && OperationT::<ConvertJSPrimitiveToUntaggedOrDeoptOp>::equals_for_gvn_operation_t_4::<
+                        ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+                        ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
+                        CheckForMinusZeroMode,
+                        FeedbackSource,
+                        2,
+                    >(
+                        &raw const (*Operation::cast::<ConvertJSPrimitiveToUntaggedOrDeoptOp>(entry_op)).base.base,
+                        op as *const OperationT<ConvertJSPrimitiveToUntaggedOrDeoptOp>,
+                    )
+                {
                     return entry;
                 }
             }
@@ -6114,13 +6284,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ConvertUntaggedToJSPrimitiveOp>::equals_for_gvn_operation_t_8::<
+                    && OperationT::<ConvertUntaggedToJSPrimitiveOp>::equals_for_gvn_operation_t_4::<
                         ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
                         RegisterRepresentation,
                         ConvertUntaggedToJSPrimitiveOpInputInterpretation,
                         CheckForMinusZeroMode,
+                        1,
                     >(
-                        &raw const (*Operation::cast_const::<ConvertUntaggedToJSPrimitiveOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<ConvertUntaggedToJSPrimitiveOp>(entry_op)).base.base,
                         op as *const OperationT<ConvertUntaggedToJSPrimitiveOp>,
                     )
                 {
@@ -6144,7 +6315,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<ConvertWordToSmiOrDeoptOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_convert_word_to_smi_or_deopt_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<
+            ConvertWordToSmiOrDeoptOp,
+            tuple<RegisterRepresentation, ConvertWordToSmiOrDeoptOpInputInterpretation, FeedbackSource>,
+            2,
+        >(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6165,12 +6340,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ConvertWordToSmiOrDeoptOp>::equals_for_gvn_operation_t_9::<
+                    && OperationT::<ConvertWordToSmiOrDeoptOp>::equals_for_gvn_operation_t_3::<
                         RegisterRepresentation,
                         ConvertWordToSmiOrDeoptOpInputInterpretation,
                         FeedbackSource,
+                        2,
                     >(
-                        &raw const (*Operation::cast_const::<ConvertWordToSmiOrDeoptOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<ConvertWordToSmiOrDeoptOp>(entry_op)).base.base,
                         op as *const OperationT<ConvertWordToSmiOrDeoptOp>,
                     )
                 {
@@ -6194,7 +6370,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<DebugBreakOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_3::<DebugBreakOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<DebugBreakOp, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6215,8 +6391,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<DebugBreakOp>::equals_for_gvn_operation_t_13(
-                        &raw const (*Operation::cast_const::<DebugBreakOp>(entry_op)).base.base,
+                    && OperationT::<DebugBreakOp>::equals_for_gvn_operation_t::<0>(
+                        &raw const (*Operation::cast::<DebugBreakOp>(entry_op)).base.base,
                         op as *const OperationT<DebugBreakOp>,
                     )
                 {
@@ -6240,7 +6416,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<DeoptimizeIfOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_4::<DeoptimizeIfOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_7::<DeoptimizeIfOp>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6261,7 +6437,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && DeoptimizeIfOp::equals_for_gvn(Operation::cast_const::<DeoptimizeIfOp>(entry_op), op)
+                    && DeoptimizeIfOp::equals_for_gvn(Operation::cast::<DeoptimizeIfOp>(entry_op), op)
                 {
                     return entry;
                 }
@@ -6283,7 +6459,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<EnsureWritableFastElementsOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<EnsureWritableFastElementsOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<EnsureWritableFastElementsOp, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6304,8 +6480,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<EnsureWritableFastElementsOp>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<EnsureWritableFastElementsOp>(entry_op)).base.base,
+                    && OperationT::<EnsureWritableFastElementsOp>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<EnsureWritableFastElementsOp>(entry_op)).base.base,
                         op as *const OperationT<EnsureWritableFastElementsOp>,
                     )
                 {
@@ -6350,8 +6526,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<FindOrderedHashEntryOp>::equals_for_gvn_operation_t_6::<FindOrderedHashEntryOpKind>(
-                        &raw const (*Operation::cast_const::<FindOrderedHashEntryOp>(entry_op)).base.base,
+                    && OperationT::<FindOrderedHashEntryOp>::equals_for_gvn::<TupleFindOrderedHashEntryOpKind, 2>(
+                        &raw const (*Operation::cast::<FindOrderedHashEntryOp>(entry_op)).base.base,
                         op as *const OperationT<FindOrderedHashEntryOp>,
                     )
                 {
@@ -6375,7 +6551,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<Float64SameValueOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<Float64SameValueOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<Float64SameValueOp, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6396,8 +6572,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Float64SameValueOp>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<Float64SameValueOp>(entry_op)).base.base,
+                    && OperationT::<Float64SameValueOp>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<Float64SameValueOp>(entry_op)).base.base,
                         op as *const OperationT<Float64SameValueOp>,
                     )
                 {
@@ -6442,8 +6618,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<FloatBinopOp>::equals_for_gvn_operation_t_12::<FloatBinopOpKind, FloatRepresentation>(
-                        &raw const (*Operation::cast_const::<FloatBinopOp>(entry_op)).base.base,
+                    && OperationT::<FloatBinopOp>::equals_for_gvn_operation_t_2::<TupleFloatBinopOpKind, 2>(
+                        &raw const (*Operation::cast::<FloatBinopOp>(entry_op)).base.base,
                         op as *const OperationT<FloatBinopOp>,
                     )
                 {
@@ -6488,8 +6664,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<FloatIsOp>::equals_for_gvn_operation_t_2::<NumericKind, FloatRepresentation>(
-                        &raw const (*Operation::cast_const::<FloatIsOp>(entry_op)).base.base,
+                    && OperationT::<FloatIsOp>::equals_for_gvn_operation_t_2::<TupleNumericKind, 1>(
+                        &raw const (*Operation::cast::<FloatIsOp>(entry_op)).base.base,
                         op as *const OperationT<FloatIsOp>,
                     )
                 {
@@ -6534,8 +6710,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<FloatUnaryOp>::equals_for_gvn_operation_t_2::<FloatUnaryOpKind, FloatRepresentation>(
-                        &raw const (*Operation::cast_const::<FloatUnaryOp>(entry_op)).base.base,
+                    && OperationT::<FloatUnaryOp>::equals_for_gvn_operation_t_2::<TupleFloatUnaryOpKind, 1>(
+                        &raw const (*Operation::cast::<FloatUnaryOp>(entry_op)).base.base,
                         op as *const OperationT<FloatUnaryOp>,
                     )
                 {
@@ -6559,7 +6735,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<FrameStateOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_4::<FrameStateOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_7::<FrameStateOp>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6581,7 +6757,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<FrameStateOp>::equals_for_gvn_frame_state_op(
-                        Operation::cast_const::<FrameStateOp>(entry_op) as *const OperationT<FrameStateOp>,
+                        Operation::cast::<FrameStateOp>(entry_op) as *const OperationT<FrameStateOp>,
                         op as *const OperationT<FrameStateOp>,
                     )
                 {
@@ -6605,7 +6781,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<GetContinuationPreservedEmbedderDataOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_3::<GetContinuationPreservedEmbedderDataOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<GetContinuationPreservedEmbedderDataOp, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6626,10 +6802,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<GetContinuationPreservedEmbedderDataOp>::equals_for_gvn_operation_t_13(
-                        &raw const (*Operation::cast_const::<GetContinuationPreservedEmbedderDataOp>(entry_op))
-                            .base
-                            .base,
+                    && OperationT::<GetContinuationPreservedEmbedderDataOp>::equals_for_gvn_operation_t::<0>(
+                        &raw const (*Operation::cast::<GetContinuationPreservedEmbedderDataOp>(entry_op)).base.base,
                         op as *const OperationT<GetContinuationPreservedEmbedderDataOp>,
                     )
                 {
@@ -6653,7 +6827,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<JSStackCheckOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_6::<JSStackCheckOp, tuple<JSStackCheckOpKind>>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_6::<JSStackCheckOp, TupleJSStackCheckOpKind, JSStackCheckOpKind>(
+            this,
+            op,
+            needs_epoch_check,
+        );
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6674,8 +6852,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<JSStackCheckOp>::equals_for_gvn_operation_t_11::<JSStackCheckOpKind>(
-                        Operation::cast_const::<JSStackCheckOp>(entry_op) as *const OperationT<JSStackCheckOp>,
+                    && OperationT::<JSStackCheckOp>::equals_for_gvn_operation_t_5::<TupleJSStackCheckOpKind>(
+                        Operation::cast::<JSStackCheckOp>(entry_op) as *const OperationT<JSStackCheckOp>,
                         op as *const OperationT<JSStackCheckOp>,
                     )
                 {
@@ -6720,8 +6898,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<LoadDataViewElementOp>::equals_for_gvn_operation_t_15::<ExternalArrayType>(
-                        &raw const (*Operation::cast_const::<LoadDataViewElementOp>(entry_op)).base.base,
+                    && OperationT::<LoadDataViewElementOp>::equals_for_gvn::<tuple_1_5, 4>(
+                        &raw const (*Operation::cast::<LoadDataViewElementOp>(entry_op)).base.base,
                         op as *const OperationT<LoadDataViewElementOp>,
                     )
                 {
@@ -6766,8 +6944,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<LoadExternalPointerOp>::equals_for_gvn::<TagRange>(
-                        &raw const (*Operation::cast_const::<LoadExternalPointerOp>(entry_op)).base.base,
+                    && OperationT::<LoadExternalPointerOp>::equals_for_gvn::<TupleExternalPointerTagRange, 1>(
+                        &raw const (*Operation::cast::<LoadExternalPointerOp>(entry_op)).base.base,
                         op as *const OperationT<LoadExternalPointerOp>,
                     )
                 {
@@ -6791,7 +6969,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<LoadFieldByIndexOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<LoadFieldByIndexOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<LoadFieldByIndexOp, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6812,8 +6990,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<LoadFieldByIndexOp>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<LoadFieldByIndexOp>(entry_op)).base.base,
+                    && OperationT::<LoadFieldByIndexOp>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<LoadFieldByIndexOp>(entry_op)).base.base,
                         op as *const OperationT<LoadFieldByIndexOp>,
                     )
                 {
@@ -6837,7 +7015,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<LoadMessageOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_7::<LoadMessageOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<LoadMessageOp, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6858,8 +7036,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<LoadMessageOp>::equals_for_gvn_operation_t(
-                        &raw const (*Operation::cast_const::<LoadMessageOp>(entry_op)).base.base,
+                    && OperationT::<LoadMessageOp>::equals_for_gvn_operation_t::<1>(
+                        &raw const (*Operation::cast::<LoadMessageOp>(entry_op)).base.base,
                         op as *const OperationT<LoadMessageOp>,
                     )
                 {
@@ -6883,7 +7061,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_load_op(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_8::<LoadOp, TupleMemoryRepresentationI32>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_4::<LoadOp, TupleLoadOpKindRegisterRepresentation>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6904,14 +7082,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<LoadOp>::equals_for_gvn_operation_t_4::<
+                    && OperationT::<LoadOp>::equals_for_gvn_operation_t_7::<
                         LoadOpKind,
                         MemoryRepresentation,
                         RegisterRepresentation,
                         i32,
                         u8,
                     >(
-                        Operation::cast_const::<LoadOp>(entry_op) as *const OperationT<LoadOp>,
+                        Operation::cast::<LoadOp>(entry_op) as *const OperationT<LoadOp>,
                         op as *const OperationT<LoadOp>,
                     )
                 {
@@ -6935,7 +7113,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<LoadRootRegisterOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_3::<LoadRootRegisterOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<LoadRootRegisterOp, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -6956,8 +7134,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<LoadRootRegisterOp>::equals_for_gvn_operation_t_13(
-                        &raw const (*Operation::cast_const::<LoadRootRegisterOp>(entry_op)).base.base,
+                    && OperationT::<LoadRootRegisterOp>::equals_for_gvn_operation_t::<0>(
+                        &raw const (*Operation::cast::<LoadRootRegisterOp>(entry_op)).base.base,
                         op as *const OperationT<LoadRootRegisterOp>,
                     )
                 {
@@ -7002,8 +7180,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<LoadTypedElementOp>::equals_for_gvn_operation_t_15::<ExternalArrayType>(
-                        &raw const (*Operation::cast_const::<LoadTypedElementOp>(entry_op)).base.base,
+                    && OperationT::<LoadTypedElementOp>::equals_for_gvn::<tuple_1_5, 4>(
+                        &raw const (*Operation::cast::<LoadTypedElementOp>(entry_op)).base.base,
                         op as *const OperationT<LoadTypedElementOp>,
                     )
                 {
@@ -7027,7 +7205,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<MajorGCForCompilerTestingOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_3::<MajorGCForCompilerTestingOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<MajorGCForCompilerTestingOp, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -7048,8 +7226,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<MajorGCForCompilerTestingOp>::equals_for_gvn_operation_t_13(
-                        &raw const (*Operation::cast_const::<MajorGCForCompilerTestingOp>(entry_op)).base.base,
+                    && OperationT::<MajorGCForCompilerTestingOp>::equals_for_gvn_operation_t::<0>(
+                        &raw const (*Operation::cast::<MajorGCForCompilerTestingOp>(entry_op)).base.base,
                         op as *const OperationT<MajorGCForCompilerTestingOp>,
                     )
                 {
@@ -7095,7 +7273,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<MakeTupleOp>::equals_for_gvn_make_tuple_op(
-                        Operation::cast_const::<MakeTupleOp>(entry_op) as *const OperationT<MakeTupleOp>,
+                        Operation::cast::<MakeTupleOp>(entry_op) as *const OperationT<MakeTupleOp>,
                         op as *const OperationT<MakeTupleOp>,
                     )
                 {
@@ -7119,7 +7297,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<MaybeGrowFastElementsOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_maybe_grow_fast_elements_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_5::<
+            MaybeGrowFastElementsOp,
+            TupleGrowFastElementsMode,
+            GrowFastElementsMode,
+            FeedbackSource,
+            5,
+        >(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -7140,8 +7324,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<MaybeGrowFastElementsOp>::equals_for_gvn_maybe_grow_fast_elements_op(
-                        &raw const (*Operation::cast_const::<MaybeGrowFastElementsOp>(entry_op)).base.base,
+                    && OperationT::<MaybeGrowFastElementsOp>::equals_for_gvn_operation_t_2::<TupleGrowFastElementsMode, 5>(
+                        &raw const (*Operation::cast::<MaybeGrowFastElementsOp>(entry_op)).base.base,
                         op as *const OperationT<MaybeGrowFastElementsOp>,
                     )
                 {
@@ -7165,7 +7349,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<NewArgumentsElementsOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_new_arguments_elements_op(this, op, needs_epoch_check);
+        let hash =
+            Self::compute_hash_3::<NewArgumentsElementsOp, TupleCreateArgumentsType, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -7186,8 +7371,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<NewArgumentsElementsOp>::equals_for_gvn_operation_t_2::<CreateArgumentsType, i32>(
-                        &raw const (*Operation::cast_const::<NewArgumentsElementsOp>(entry_op)).base.base,
+                    && OperationT::<NewArgumentsElementsOp>::equals_for_gvn_operation_t_2::<TupleCreateArgumentsType, 1>(
+                        &raw const (*Operation::cast::<NewArgumentsElementsOp>(entry_op)).base.base,
                         op as *const OperationT<NewArgumentsElementsOp>,
                     )
                 {
@@ -7232,8 +7417,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<NewArrayOp>::equals_for_gvn_operation_t_2::<NewArrayOpKind, AllocationType>(
-                        &raw const (*Operation::cast_const::<NewArrayOp>(entry_op)).base.base,
+                    && OperationT::<NewArrayOp>::equals_for_gvn_operation_t_2::<TupleNewArrayOpKind, 1>(
+                        &raw const (*Operation::cast::<NewArrayOp>(entry_op)).base.base,
                         op as *const OperationT<NewArrayOp>,
                     )
                 {
@@ -7257,7 +7442,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<NewConsStringOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_9::<NewConsStringOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<NewConsStringOp, 3>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -7278,8 +7463,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<NewConsStringOp>::equals_for_gvn_operation_t_10(
-                        &raw const (*Operation::cast_const::<NewConsStringOp>(entry_op)).base.base,
+                    && OperationT::<NewConsStringOp>::equals_for_gvn_operation_t::<3>(
+                        &raw const (*Operation::cast::<NewConsStringOp>(entry_op)).base.base,
                         op as *const OperationT<NewConsStringOp>,
                     )
                 {
@@ -7324,11 +7509,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ObjectIsOp>::equals_for_gvn_operation_t_2::<
-                        ObjectIsOpKind,
-                        ObjectIsOpInputAssumptions,
-                    >(
-                        &raw const (*Operation::cast_const::<ObjectIsOp>(entry_op)).base.base,
+                    && OperationT::<ObjectIsOp>::equals_for_gvn_operation_t_2::<TupleObjectIsOpKind, 1>(
+                        &raw const (*Operation::cast::<ObjectIsOp>(entry_op)).base.base,
                         op as *const OperationT<ObjectIsOp>,
                     )
                 {
@@ -7352,7 +7534,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<OsrValueOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_osr_value_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_8::<OsrValueOp, tuple_1_3, i32, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -7373,8 +7555,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<OsrValueOp>::equals_for_gvn_operation_t_14::<i32>(
-                        &raw const (*Operation::cast_const::<OsrValueOp>(entry_op)).base.base,
+                    && OperationT::<OsrValueOp>::equals_for_gvn::<tuple_1_3, 0>(
+                        &raw const (*Operation::cast::<OsrValueOp>(entry_op)).base.base,
                         op as *const OperationT<OsrValueOp>,
                     )
                 {
@@ -7419,11 +7601,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<OverflowCheckedBinopOp>::equals_for_gvn_operation_t_12::<
-                        OverflowCheckedBinopOpKind,
-                        WordRepresentation,
+                    && OperationT::<OverflowCheckedBinopOp>::equals_for_gvn_operation_t_2::<
+                        TupleOverflowCheckedBinopOpKind,
+                        2,
                     >(
-                        &raw const (*Operation::cast_const::<OverflowCheckedBinopOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<OverflowCheckedBinopOp>(entry_op)).base.base,
                         op as *const OperationT<OverflowCheckedBinopOp>,
                     )
                 {
@@ -7447,7 +7629,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<ParameterOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_parameter_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<ParameterOp, tuple<i32, RegisterRepresentation, *const i8>, 0>(
+            this,
+            op,
+            needs_epoch_check,
+        );
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -7468,8 +7654,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ParameterOp>::equals_for_gvn_operation_t_16::<RegisterRepresentation, *const i8>(
-                        &raw const (*Operation::cast_const::<ParameterOp>(entry_op)).base.base,
+                    && OperationT::<ParameterOp>::equals_for_gvn_operation_t_3::<
+                        i32,
+                        RegisterRepresentation,
+                        *const i8,
+                        0,
+                    >(
+                        &raw const (*Operation::cast::<ParameterOp>(entry_op)).base.base,
                         op as *const OperationT<ParameterOp>,
                     )
                 {
@@ -7488,11 +7679,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         hash_ret: *mut usize,
     ) -> *mut ValueNumberingReducerEntry<Next>
     where
-        OperationT<Op>: Effects,
+        OperationT<Op>: operations::Effects,
         Self: ComputeHash<Op, N, T> + Asm<U>,
         U: OutputGraph + CurrentBlock,
-        Op: Options<tuple<V>>,
-        *const tuple<V>: OptionsTupleEquals,
+        Op: Options<V>,
+        *const V: OptionsTupleEquals,
     {
         let needs_epoch_check = Self::needs_epoch_check::<Op>(this, op);
         let same_block_only = N;
@@ -7517,8 +7708,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<U as CurrentBlock>::current_block(<Self as Asm<U>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Op>::equals_for_gvn_operation_t_11::<V>(
-                        Operation::cast_const::<Op>(entry_op) as *const OperationT<Op>,
+                    && OperationT::<Op>::equals_for_gvn_operation_t_5::<V>(
+                        Operation::cast::<Op>(entry_op) as *const OperationT<Op>,
                         op as *const OperationT<Op>,
                     )
                 {
@@ -7542,7 +7733,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<ProcessWasmArgumentOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<ProcessWasmArgumentOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<ProcessWasmArgumentOp, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -7563,8 +7754,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ProcessWasmArgumentOp>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<ProcessWasmArgumentOp>(entry_op)).base.base,
+                    && OperationT::<ProcessWasmArgumentOp>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<ProcessWasmArgumentOp>(entry_op)).base.base,
                         op as *const OperationT<ProcessWasmArgumentOp>,
                     )
                 {
@@ -7609,8 +7800,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ProjectionOp>::equals_for_gvn_operation_t_2::<u16, RegisterRepresentation>(
-                        &raw const (*Operation::cast_const::<ProjectionOp>(entry_op)).base.base,
+                    && OperationT::<ProjectionOp>::equals_for_gvn_operation_t_2::<TupleU16RegisterRepresentation, 1>(
+                        &raw const (*Operation::cast::<ProjectionOp>(entry_op)).base.base,
                         op as *const OperationT<ProjectionOp>,
                     )
                 {
@@ -7634,7 +7825,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<RetainOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_7::<RetainOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<RetainOp, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -7655,8 +7846,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<RetainOp>::equals_for_gvn_operation_t(
-                        &raw const (*Operation::cast_const::<RetainOp>(entry_op)).base.base,
+                    && OperationT::<RetainOp>::equals_for_gvn_operation_t::<1>(
+                        &raw const (*Operation::cast::<RetainOp>(entry_op)).base.base,
                         op as *const OperationT<RetainOp>,
                     )
                 {
@@ -7701,8 +7892,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<RttCanonOp>::equals_for_gvn::<ModuleTypeIndex>(
-                        &raw const (*Operation::cast_const::<RttCanonOp>(entry_op)).base.base,
+                    && OperationT::<RttCanonOp>::equals_for_gvn::<TupleModuleTypeIndex, 1>(
+                        &raw const (*Operation::cast::<RttCanonOp>(entry_op)).base.base,
                         op as *const OperationT<RttCanonOp>,
                     )
                 {
@@ -7747,8 +7938,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<RuntimeAbortOp>::equals_for_gvn_operation_t_14::<AbortReason>(
-                        &raw const (*Operation::cast_const::<RuntimeAbortOp>(entry_op)).base.base,
+                    && OperationT::<RuntimeAbortOp>::equals_for_gvn::<TupleAbortReason, 0>(
+                        &raw const (*Operation::cast::<RuntimeAbortOp>(entry_op)).base.base,
                         op as *const OperationT<RuntimeAbortOp>,
                     )
                 {
@@ -7793,12 +7984,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<SelectOp>::equals_for_gvn_operation_t_17::<
+                    && OperationT::<SelectOp>::equals_for_gvn_operation_t_3::<
                         RegisterRepresentation,
                         BranchHint,
                         SelectOpImplementation,
+                        3,
                     >(
-                        &raw const (*Operation::cast_const::<SelectOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<SelectOp>(entry_op)).base.base,
                         op as *const OperationT<SelectOp>,
                     )
                 {
@@ -7822,7 +8014,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<SetContinuationPreservedEmbedderDataOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_7::<SetContinuationPreservedEmbedderDataOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<SetContinuationPreservedEmbedderDataOp, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -7843,10 +8035,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<SetContinuationPreservedEmbedderDataOp>::equals_for_gvn_operation_t(
-                        &raw const (*Operation::cast_const::<SetContinuationPreservedEmbedderDataOp>(entry_op))
-                            .base
-                            .base,
+                    && OperationT::<SetContinuationPreservedEmbedderDataOp>::equals_for_gvn_operation_t::<1>(
+                        &raw const (*Operation::cast::<SetContinuationPreservedEmbedderDataOp>(entry_op)).base.base,
                         op as *const OperationT<SetContinuationPreservedEmbedderDataOp>,
                     )
                 {
@@ -7891,8 +8081,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ShiftOp>::equals_for_gvn_operation_t_12::<ShiftOpKind, WordRepresentation>(
-                        &raw const (*Operation::cast_const::<ShiftOp>(entry_op)).base.base,
+                    && OperationT::<ShiftOp>::equals_for_gvn_operation_t_2::<TupleShiftOpKind, 2>(
+                        &raw const (*Operation::cast::<ShiftOp>(entry_op)).base.base,
                         op as *const OperationT<ShiftOp>,
                     )
                 {
@@ -7916,7 +8106,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StaticAssertOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_10::<StaticAssertOp, i8>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<StaticAssertOp, tuple_1<*const i8>, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -7937,8 +8127,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StaticAssertOp>::equals_for_gvn::<*const i8>(
-                        &raw const (*Operation::cast_const::<StaticAssertOp>(entry_op)).base.base,
+                    && OperationT::<StaticAssertOp>::equals_for_gvn::<tuple_1<*const i8>, 1>(
+                        &raw const (*Operation::cast::<StaticAssertOp>(entry_op)).base.base,
                         op as *const OperationT<StaticAssertOp>,
                     )
                 {
@@ -7983,8 +8173,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StoreDataViewElementOp>::equals_for_gvn_operation_t_19(
-                        &raw const (*Operation::cast_const::<StoreDataViewElementOp>(entry_op)).base.base,
+                    && OperationT::<StoreDataViewElementOp>::equals_for_gvn::<tuple_1_5, 5>(
+                        &raw const (*Operation::cast::<StoreDataViewElementOp>(entry_op)).base.base,
                         op as *const OperationT<StoreDataViewElementOp>,
                     )
                 {
@@ -8008,7 +8198,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StoreMessageOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<StoreMessageOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<StoreMessageOp, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8029,8 +8219,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StoreMessageOp>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<StoreMessageOp>(entry_op)).base.base,
+                    && OperationT::<StoreMessageOp>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<StoreMessageOp>(entry_op)).base.base,
                         op as *const OperationT<StoreMessageOp>,
                     )
                 {
@@ -8054,8 +8244,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<StoreOp>(this, op);
         let same_block_only = false;
-        let hash =
-            Self::compute_hash_8::<StoreOp, TupleMemoryRepresentationAtomicMemoryOrder>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_4::<StoreOp, TupleLoadOpKindWriteBarrierKind>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8077,7 +8266,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<StoreOp>::equals_for_gvn_store_op(
-                        Operation::cast_const::<StoreOp>(entry_op) as *const OperationT<StoreOp>,
+                        Operation::cast::<StoreOp>(entry_op) as *const OperationT<StoreOp>,
                         op as *const OperationT<StoreOp>,
                     )
                 {
@@ -8122,8 +8311,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StoreTypedElementOp>::equals_for_gvn_operation_t_19(
-                        &raw const (*Operation::cast_const::<StoreTypedElementOp>(entry_op)).base.base,
+                    && OperationT::<StoreTypedElementOp>::equals_for_gvn::<tuple_1_5, 5>(
+                        &raw const (*Operation::cast::<StoreTypedElementOp>(entry_op)).base.base,
                         op as *const OperationT<StoreTypedElementOp>,
                     )
                 {
@@ -8168,8 +8357,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StringAtOp>::equals_for_gvn_operation_t_6::<StringAtOpKind>(
-                        &raw const (*Operation::cast_const::<StringAtOp>(entry_op)).base.base,
+                    && OperationT::<StringAtOp>::equals_for_gvn::<TupleStringAtOpKind, 2>(
+                        &raw const (*Operation::cast::<StringAtOp>(entry_op)).base.base,
                         op as *const OperationT<StringAtOp>,
                     )
                 {
@@ -8214,8 +8403,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StringComparisonOp>::equals_for_gvn_operation_t_6::<StringComparisonOpKind>(
-                        &raw const (*Operation::cast_const::<StringComparisonOp>(entry_op)).base.base,
+                    && OperationT::<StringComparisonOp>::equals_for_gvn::<TupleStringComparisonOpKind, 2>(
+                        &raw const (*Operation::cast::<StringComparisonOp>(entry_op)).base.base,
                         op as *const OperationT<StringComparisonOp>,
                     )
                 {
@@ -8239,7 +8428,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StringConcatOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_9::<StringConcatOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<StringConcatOp, 3>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8260,8 +8449,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StringConcatOp>::equals_for_gvn_operation_t_10(
-                        &raw const (*Operation::cast_const::<StringConcatOp>(entry_op)).base.base,
+                    && OperationT::<StringConcatOp>::equals_for_gvn_operation_t::<3>(
+                        &raw const (*Operation::cast::<StringConcatOp>(entry_op)).base.base,
                         op as *const OperationT<StringConcatOp>,
                     )
                 {
@@ -8285,7 +8474,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StringIndexOfOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_9::<StringIndexOfOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<StringIndexOfOp, 3>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8306,8 +8495,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StringIndexOfOp>::equals_for_gvn_operation_t_10(
-                        &raw const (*Operation::cast_const::<StringIndexOfOp>(entry_op)).base.base,
+                    && OperationT::<StringIndexOfOp>::equals_for_gvn_operation_t::<3>(
+                        &raw const (*Operation::cast::<StringIndexOfOp>(entry_op)).base.base,
                         op as *const OperationT<StringIndexOfOp>,
                     )
                 {
@@ -8331,7 +8520,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StringLengthOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_7::<StringLengthOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<StringLengthOp, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8352,8 +8541,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StringLengthOp>::equals_for_gvn_operation_t(
-                        &raw const (*Operation::cast_const::<StringLengthOp>(entry_op)).base.base,
+                    && OperationT::<StringLengthOp>::equals_for_gvn_operation_t::<1>(
+                        &raw const (*Operation::cast::<StringLengthOp>(entry_op)).base.base,
                         op as *const OperationT<StringLengthOp>,
                     )
                 {
@@ -8377,7 +8566,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StringOrOddballStrictEqualOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<StringOrOddballStrictEqualOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<StringOrOddballStrictEqualOp, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8398,8 +8587,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StringOrOddballStrictEqualOp>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<StringOrOddballStrictEqualOp>(entry_op)).base.base,
+                    && OperationT::<StringOrOddballStrictEqualOp>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<StringOrOddballStrictEqualOp>(entry_op)).base.base,
                         op as *const OperationT<StringOrOddballStrictEqualOp>,
                     )
                 {
@@ -8423,7 +8612,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StringSliceOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_9::<StringSliceOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<StringSliceOp, 3>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8444,8 +8633,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StringSliceOp>::equals_for_gvn_operation_t_10(
-                        &raw const (*Operation::cast_const::<StringSliceOp>(entry_op)).base.base,
+                    && OperationT::<StringSliceOp>::equals_for_gvn_operation_t::<3>(
+                        &raw const (*Operation::cast::<StringSliceOp>(entry_op)).base.base,
                         op as *const OperationT<StringSliceOp>,
                     )
                 {
@@ -8469,7 +8658,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StringSubstringOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_9::<StringSubstringOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<StringSubstringOp, 3>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8490,8 +8679,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StringSubstringOp>::equals_for_gvn_operation_t_10(
-                        &raw const (*Operation::cast_const::<StringSubstringOp>(entry_op)).base.base,
+                    && OperationT::<StringSubstringOp>::equals_for_gvn_operation_t::<3>(
+                        &raw const (*Operation::cast::<StringSubstringOp>(entry_op)).base.base,
                         op as *const OperationT<StringSubstringOp>,
                     )
                 {
@@ -8536,12 +8725,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<TaggedBitcastOp>::equals_for_gvn_operation_t_21::<
+                    && OperationT::<TaggedBitcastOp>::equals_for_gvn_operation_t_3::<
                         RegisterRepresentation,
                         RegisterRepresentation,
                         TaggedBitcastOpKind,
+                        1,
                     >(
-                        &raw const (*Operation::cast_const::<TaggedBitcastOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<TaggedBitcastOp>(entry_op)).base.base,
                         op as *const OperationT<TaggedBitcastOp>,
                     )
                 {
@@ -8565,7 +8755,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<TransitionAndStoreArrayElementOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_transition_and_store_array_element_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<TransitionAndStoreArrayElementOp, TupleTransitionAndStoreArrayElementOpKind, 3>(
+            this,
+            op,
+            needs_epoch_check,
+        );
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8586,12 +8780,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<TransitionAndStoreArrayElementOp>::equals_for_gvn_operation_t_17::<
+                    && OperationT::<TransitionAndStoreArrayElementOp>::equals_for_gvn_operation_t_3::<
                         TransitionAndStoreArrayElementOpKind,
                         MaybeHandle<Map>,
                         MaybeHandle<Map>,
+                        3,
                     >(
-                        &raw const (*Operation::cast_const::<TransitionAndStoreArrayElementOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<TransitionAndStoreArrayElementOp>(entry_op)).base.base,
                         op as *const OperationT<TransitionAndStoreArrayElementOp>,
                     )
                 {
@@ -8615,7 +8810,12 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<TransitionElementsKindOrCheckMapOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_transition_elements_kind_or_check_map_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_9::<
+            TransitionElementsKindOrCheckMapOp,
+            TupleElementsTransitionWithMultipleSources,
+            ElementsTransitionWithMultipleSources,
+            3,
+        >(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8630,7 +8830,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                 let entry_op =
                     Graph::get_mut(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)), (*entry).value)
                         as *const Operation;
-                if Operation::is::<{ OperationT::<TransitionElementsKindOrCheckMapOp>::OPCODE as u8 }>(entry_op) && (!same_block_only || (*entry).block.eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this))))) && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch) && OperationT::<TransitionElementsKindOrCheckMapOp>::equals_for_gvn_transition_elements_kind_or_check_map_op(&raw const (*Operation::cast_const::<TransitionElementsKindOrCheckMapOp>(entry_op)).base.base, op as *const OperationT<TransitionElementsKindOrCheckMapOp>) {
+                if Operation::is::<{ OperationT::<TransitionElementsKindOrCheckMapOp>::OPCODE as u8 }>(entry_op)
+                    && (!same_block_only
+                        || (*entry)
+                            .block
+                            .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
+                    && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
+                    && OperationT::<TransitionElementsKindOrCheckMapOp>::equals_for_gvn_operation_t_10::<
+                        TupleElementsTransitionWithMultipleSources,
+                        3,
+                        ElementsTransitionWithMultipleSources,
+                    >(
+                        &raw const (*Operation::cast::<TransitionElementsKindOrCheckMapOp>(entry_op)).base.base,
+                        op as *const OperationT<TransitionElementsKindOrCheckMapOp>,
+                    )
+                {
                     return entry;
                 }
             }
@@ -8673,10 +8887,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<TruncateJSPrimitiveToUntaggedOp>::equals_for_gvn_operation_t_2::<
-                        TruncateJSPrimitiveToUntaggedOpUntaggedKind,
-                        TruncateJSPrimitiveToUntaggedOpInputAssumptions,
+                        TupleUntaggedKind_2,
+                        1,
                     >(
-                        &raw const (*Operation::cast_const::<TruncateJSPrimitiveToUntaggedOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<TruncateJSPrimitiveToUntaggedOp>(entry_op)).base.base,
                         op as *const OperationT<TruncateJSPrimitiveToUntaggedOp>,
                     )
                 {
@@ -8700,10 +8914,12 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<TruncateJSPrimitiveToWord32OrDeoptOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_11::<
+        let hash = Self::compute_hash_5::<
             TruncateJSPrimitiveToWord32OrDeoptOp,
+            TupleJSPrimitiveKind,
             ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
             FeedbackSource,
+            2,
         >(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
@@ -8725,11 +8941,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<TruncateJSPrimitiveToWord32OrDeoptOp>::equals_for_gvn_operation_t_12::<
-                        ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-                        FeedbackSource,
+                    && OperationT::<TruncateJSPrimitiveToWord32OrDeoptOp>::equals_for_gvn_operation_t_2::<
+                        TupleJSPrimitiveKind,
+                        2,
                     >(
-                        &raw const (*Operation::cast_const::<TruncateJSPrimitiveToWord32OrDeoptOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<TruncateJSPrimitiveToWord32OrDeoptOp>(entry_op)).base.base,
                         op as *const OperationT<TruncateJSPrimitiveToWord32OrDeoptOp>,
                     )
                 {
@@ -8753,7 +8969,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<WeakCollectionGetOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<WeakCollectionGetOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<WeakCollectionGetOp, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8774,8 +8990,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WeakCollectionGetOp>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<WeakCollectionGetOp>(entry_op)).base.base,
+                    && OperationT::<WeakCollectionGetOp>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<WeakCollectionGetOp>(entry_op)).base.base,
                         op as *const OperationT<WeakCollectionGetOp>,
                     )
                 {
@@ -8799,7 +9015,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<WordBinopDeoptOnOverflowOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_word_binop_deopt_on_overflow_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<
+            WordBinopDeoptOnOverflowOp,
+            tuple_4<WordBinopDeoptOnOverflowOpKind, WordRepresentation, FeedbackSource, CheckForMinusZeroMode>,
+            3,
+        >(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8820,8 +9040,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WordBinopDeoptOnOverflowOp>::equals_for_gvn_word_binop_deopt_on_overflow_op(
-                        &raw const (*Operation::cast_const::<WordBinopDeoptOnOverflowOp>(entry_op)).base.base,
+                    && OperationT::<WordBinopDeoptOnOverflowOp>::equals_for_gvn_operation_t_4::<
+                        WordBinopDeoptOnOverflowOpKind,
+                        WordRepresentation,
+                        FeedbackSource,
+                        CheckForMinusZeroMode,
+                        3,
+                    >(
+                        &raw const (*Operation::cast::<WordBinopDeoptOnOverflowOp>(entry_op)).base.base,
                         op as *const OperationT<WordBinopDeoptOnOverflowOp>,
                     )
                 {
@@ -8866,8 +9092,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WordBinopOp>::equals_for_gvn_operation_t_12::<WordBinopOpKind, WordRepresentation>(
-                        &raw const (*Operation::cast_const::<WordBinopOp>(entry_op)).base.base,
+                    && OperationT::<WordBinopOp>::equals_for_gvn_operation_t_2::<TupleWordBinopOpKind, 2>(
+                        &raw const (*Operation::cast::<WordBinopOp>(entry_op)).base.base,
                         op as *const OperationT<WordBinopOp>,
                     )
                 {
@@ -8912,8 +9138,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WordUnaryOp>::equals_for_gvn_operation_t_2::<WordUnaryOpKind, WordRepresentation>(
-                        &raw const (*Operation::cast_const::<WordUnaryOp>(entry_op)).base.base,
+                    && OperationT::<WordUnaryOp>::equals_for_gvn_operation_t_2::<TupleWordUnaryOpKind, 1>(
+                        &raw const (*Operation::cast::<WordUnaryOp>(entry_op)).base.base,
                         op as *const OperationT<WordUnaryOp>,
                     )
                 {
@@ -8937,7 +9163,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<AbortCSADcheckOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_7::<AbortCSADcheckOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<AbortCSADcheckOp, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -8958,8 +9184,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<AbortCSADcheckOp>::equals_for_gvn_operation_t(
-                        &raw const (*Operation::cast_const::<AbortCSADcheckOp>(entry_op)).base.base,
+                    && OperationT::<AbortCSADcheckOp>::equals_for_gvn_operation_t::<1>(
+                        &raw const (*Operation::cast::<AbortCSADcheckOp>(entry_op)).base.base,
                         op as *const OperationT<AbortCSADcheckOp>,
                     )
                 {
@@ -8983,7 +9209,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<AtomicRMWOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_6::<AtomicRMWOp, TupleRegisterRepresentationBinOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_atomic_rmw_op(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -9004,14 +9230,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<AtomicRMWOp>::equals_for_gvn_operation_t_4::<
+                    && OperationT::<AtomicRMWOp>::equals_for_gvn_operation_t_7::<
                         AtomicRMWOpBinOp,
                         RegisterRepresentation,
                         MemoryRepresentation,
                         MemoryAccessKind,
                         RegisterRepresentation,
                     >(
-                        Operation::cast_const::<AtomicRMWOp>(entry_op) as *const OperationT<AtomicRMWOp>,
+                        Operation::cast::<AtomicRMWOp>(entry_op) as *const OperationT<AtomicRMWOp>,
                         op as *const OperationT<AtomicRMWOp>,
                     )
                 {
@@ -9035,7 +9261,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<AtomicWord32PairOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_atomic_word32_pair_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_4::<AtomicWord32PairOp, TupleAtomicWord32PairOpKind>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -9056,8 +9282,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<AtomicWord32PairOp>::equals_for_gvn_operation_t_3::<AtomicWord32PairOpKind, i32>(
-                        Operation::cast_const::<AtomicWord32PairOp>(entry_op) as *const OperationT<AtomicWord32PairOp>,
+                    && OperationT::<AtomicWord32PairOp>::equals_for_gvn_operation_t_6::<TupleAtomicWord32PairOpKind>(
+                        Operation::cast::<AtomicWord32PairOp>(entry_op) as *const OperationT<AtomicWord32PairOp>,
                         op as *const OperationT<AtomicWord32PairOp>,
                     )
                 {
@@ -9081,7 +9307,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<BitcastWord32PairToFloat64Op>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<BitcastWord32PairToFloat64Op>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<BitcastWord32PairToFloat64Op, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -9102,8 +9328,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<BitcastWord32PairToFloat64Op>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<BitcastWord32PairToFloat64Op>(entry_op)).base.base,
+                    && OperationT::<BitcastWord32PairToFloat64Op>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<BitcastWord32PairToFloat64Op>(entry_op)).base.base,
                         op as *const OperationT<BitcastWord32PairToFloat64Op>,
                     )
                 {
@@ -9127,7 +9353,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<CheckEqualsInternalizedStringOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_9::<CheckEqualsInternalizedStringOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<CheckEqualsInternalizedStringOp, 3>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -9148,8 +9374,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<CheckEqualsInternalizedStringOp>::equals_for_gvn_operation_t_10(
-                        &raw const (*Operation::cast_const::<CheckEqualsInternalizedStringOp>(entry_op)).base.base,
+                    && OperationT::<CheckEqualsInternalizedStringOp>::equals_for_gvn_operation_t::<3>(
+                        &raw const (*Operation::cast::<CheckEqualsInternalizedStringOp>(entry_op)).base.base,
                         op as *const OperationT<CheckEqualsInternalizedStringOp>,
                     )
                 {
@@ -9195,7 +9421,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<CheckTurboshaftTypeOfOp>::equals_for_gvn_check_turboshaft_type_of_op(
-                        &raw const (*Operation::cast_const::<CheckTurboshaftTypeOfOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<CheckTurboshaftTypeOfOp>(entry_op)).base.base,
                         op as *const OperationT<CheckTurboshaftTypeOfOp>,
                     )
                 {
@@ -9219,7 +9445,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<CheckedClosureOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_2::<CheckedClosureOp, tuple<Handle<FeedbackCell>>>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_8::<CheckedClosureOp, TupleHandle<Handle<FeedbackCell>>, Handle<FeedbackCell>, 2>(
+            this,
+            op,
+            needs_epoch_check,
+        );
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -9240,8 +9470,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<CheckedClosureOp>::equals_for_gvn_operation_t_6::<Handle<FeedbackCell>>(
-                        &raw const (*Operation::cast_const::<CheckedClosureOp>(entry_op)).base.base,
+                    && OperationT::<CheckedClosureOp>::equals_for_gvn::<TupleHandle<Handle<FeedbackCell>>, 2>(
+                        &raw const (*Operation::cast::<CheckedClosureOp>(entry_op)).base.base,
                         op as *const OperationT<CheckedClosureOp>,
                     )
                 {
@@ -9286,8 +9516,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ConvertJSPrimitiveToObjectOp>::equals_for_gvn_operation_t_5::<ConvertReceiverMode>(
-                        &raw const (*Operation::cast_const::<ConvertJSPrimitiveToObjectOp>(entry_op)).base.base,
+                    && OperationT::<ConvertJSPrimitiveToObjectOp>::equals_for_gvn::<TupleConvertReceiverMode, 3>(
+                        &raw const (*Operation::cast::<ConvertJSPrimitiveToObjectOp>(entry_op)).base.base,
                         op as *const OperationT<ConvertJSPrimitiveToObjectOp>,
                     )
                 {
@@ -9332,8 +9562,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ConvertOp>::equals_for_gvn_operation_t_2::<ConvertOpKind, ConvertOpKind>(
-                        &raw const (*Operation::cast_const::<ConvertOp>(entry_op)).base.base,
+                    && OperationT::<ConvertOp>::equals_for_gvn_operation_t_2::<TupleConvertOpKind, 1>(
+                        &raw const (*Operation::cast::<ConvertOp>(entry_op)).base.base,
                         op as *const OperationT<ConvertOp>,
                     )
                 {
@@ -9378,8 +9608,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<DoubleArrayMinMaxOp>::equals_for_gvn::<DoubleArrayMinMaxOpKind>(
-                        &raw const (*Operation::cast_const::<DoubleArrayMinMaxOp>(entry_op)).base.base,
+                    && OperationT::<DoubleArrayMinMaxOp>::equals_for_gvn::<TupleDoubleArrayMinMaxOpKind, 1>(
+                        &raw const (*Operation::cast::<DoubleArrayMinMaxOp>(entry_op)).base.base,
                         op as *const OperationT<DoubleArrayMinMaxOp>,
                     )
                 {
@@ -9424,8 +9654,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<FrameConstantOp>::equals_for_gvn_operation_t_14::<FrameConstantOpKind>(
-                        &raw const (*Operation::cast_const::<FrameConstantOp>(entry_op)).base.base,
+                    && OperationT::<FrameConstantOp>::equals_for_gvn::<TupleFrameConstantOpKind, 0>(
+                        &raw const (*Operation::cast::<FrameConstantOp>(entry_op)).base.base,
                         op as *const OperationT<FrameConstantOp>,
                     )
                 {
@@ -9449,7 +9679,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<LoadStackArgumentOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<LoadStackArgumentOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<LoadStackArgumentOp, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -9470,8 +9700,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<LoadStackArgumentOp>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<LoadStackArgumentOp>(entry_op)).base.base,
+                    && OperationT::<LoadStackArgumentOp>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<LoadStackArgumentOp>(entry_op)).base.base,
                         op as *const OperationT<LoadStackArgumentOp>,
                     )
                 {
@@ -9495,7 +9725,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<LoadStackPointerOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_3::<LoadStackPointerOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<LoadStackPointerOp, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -9516,8 +9746,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<LoadStackPointerOp>::equals_for_gvn_operation_t_13(
-                        &raw const (*Operation::cast_const::<LoadStackPointerOp>(entry_op)).base.base,
+                    && OperationT::<LoadStackPointerOp>::equals_for_gvn_operation_t::<0>(
+                        &raw const (*Operation::cast::<LoadStackPointerOp>(entry_op)).base.base,
                         op as *const OperationT<LoadStackPointerOp>,
                     )
                 {
@@ -9541,7 +9771,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<LoadTrustedPointerOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_load_trusted_pointer_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<LoadTrustedPointerOp, tuple<LoadOpKind, CppHeapPointerTagRange, i32>, 2>(
+            this,
+            op,
+            needs_epoch_check,
+        );
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -9562,8 +9796,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<LoadTrustedPointerOp>::equals_for_gvn_operation_t_9::<LoadOpKind, TagRange, i32>(
-                        &raw const (*Operation::cast_const::<LoadTrustedPointerOp>(entry_op)).base.base,
+                    && OperationT::<LoadTrustedPointerOp>::equals_for_gvn_operation_t_3::<
+                        LoadOpKind,
+                        CppHeapPointerTagRange,
+                        i32,
+                        2,
+                    >(
+                        &raw const (*Operation::cast::<LoadTrustedPointerOp>(entry_op)).base.base,
                         op as *const OperationT<LoadTrustedPointerOp>,
                     )
                 {
@@ -9608,8 +9847,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<MemoryBarrierOp>::equals_for_gvn_operation_t_14::<AtomicMemoryOrder>(
-                        &raw const (*Operation::cast_const::<MemoryBarrierOp>(entry_op)).base.base,
+                    && OperationT::<MemoryBarrierOp>::equals_for_gvn::<tuple_1_6, 0>(
+                        &raw const (*Operation::cast::<MemoryBarrierOp>(entry_op)).base.base,
                         op as *const OperationT<MemoryBarrierOp>,
                     )
                 {
@@ -9654,11 +9893,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ObjectIsNumericValueOp>::equals_for_gvn_operation_t_2::<
-                        NumericKind,
-                        FloatRepresentation,
-                    >(
-                        &raw const (*Operation::cast_const::<ObjectIsNumericValueOp>(entry_op)).base.base,
+                    && OperationT::<ObjectIsNumericValueOp>::equals_for_gvn_operation_t_2::<TupleNumericKind, 1>(
+                        &raw const (*Operation::cast::<ObjectIsNumericValueOp>(entry_op)).base.base,
                         op as *const OperationT<ObjectIsNumericValueOp>,
                     )
                 {
@@ -9704,10 +9940,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<OverflowCheckedUnaryOp>::equals_for_gvn_operation_t_2::<
-                        OverflowCheckedUnaryOpKind,
-                        WordRepresentation,
+                        TupleOverflowCheckedUnaryOpKind,
+                        1,
                     >(
-                        &raw const (*Operation::cast_const::<OverflowCheckedUnaryOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<OverflowCheckedUnaryOp>(entry_op)).base.base,
                         op as *const OperationT<OverflowCheckedUnaryOp>,
                     )
                 {
@@ -9752,8 +9988,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<PrepareForLoopOp>::equals_for_gvn::<FeedbackSource>(
-                        &raw const (*Operation::cast_const::<PrepareForLoopOp>(entry_op)).base.base,
+                    && OperationT::<PrepareForLoopOp>::equals_for_gvn::<TupleFeedbackSource, 1>(
+                        &raw const (*Operation::cast::<PrepareForLoopOp>(entry_op)).base.base,
                         op as *const OperationT<PrepareForLoopOp>,
                     )
                 {
@@ -9798,8 +10034,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<SameValueOp>::equals_for_gvn_operation_t_6::<SameValueOpMode>(
-                        &raw const (*Operation::cast_const::<SameValueOp>(entry_op)).base.base,
+                    && OperationT::<SameValueOp>::equals_for_gvn::<TupleSameValueOpMode, 2>(
+                        &raw const (*Operation::cast::<SameValueOp>(entry_op)).base.base,
                         op as *const OperationT<SameValueOp>,
                     )
                 {
@@ -9823,7 +10059,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<SetStackPointerOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_7::<SetStackPointerOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<SetStackPointerOp, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -9844,8 +10080,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<SetStackPointerOp>::equals_for_gvn_operation_t(
-                        &raw const (*Operation::cast_const::<SetStackPointerOp>(entry_op)).base.base,
+                    && OperationT::<SetStackPointerOp>::equals_for_gvn_operation_t::<1>(
+                        &raw const (*Operation::cast::<SetStackPointerOp>(entry_op)).base.base,
                         op as *const OperationT<SetStackPointerOp>,
                     )
                 {
@@ -9890,8 +10126,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128BinopOp>::equals_for_gvn_operation_t_6::<Simd128BinopOpKind>(
-                        &raw const (*Operation::cast_const::<Simd128BinopOp>(entry_op)).base.base,
+                    && OperationT::<Simd128BinopOp>::equals_for_gvn::<TupleSimd128BinopOpKind, 2>(
+                        &raw const (*Operation::cast::<Simd128BinopOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128BinopOp>,
                     )
                 {
@@ -9936,8 +10172,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128ExtractLaneOp>::equals_for_gvn_operation_t_2::<Simd128ExtractLaneOpKind, u8>(
-                        &raw const (*Operation::cast_const::<Simd128ExtractLaneOp>(entry_op)).base.base,
+                    && OperationT::<Simd128ExtractLaneOp>::equals_for_gvn_operation_t_2::<
+                        TupleSimd128ExtractLaneOpKind,
+                        1,
+                    >(
+                        &raw const (*Operation::cast::<Simd128ExtractLaneOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128ExtractLaneOp>,
                     )
                 {
@@ -9982,8 +10221,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128ReplaceLaneOp>::equals_for_gvn_operation_t_12::<Simd128ReplaceLaneOpKind, u8>(
-                        &raw const (*Operation::cast_const::<Simd128ReplaceLaneOp>(entry_op)).base.base,
+                    && OperationT::<Simd128ReplaceLaneOp>::equals_for_gvn_operation_t_2::<
+                        TupleSimd128ReplaceLaneOpKind,
+                        2,
+                    >(
+                        &raw const (*Operation::cast::<Simd128ReplaceLaneOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128ReplaceLaneOp>,
                     )
                 {
@@ -10028,8 +10270,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128ShiftOp>::equals_for_gvn_operation_t_6::<Simd128ShiftOpKind>(
-                        &raw const (*Operation::cast_const::<Simd128ShiftOp>(entry_op)).base.base,
+                    && OperationT::<Simd128ShiftOp>::equals_for_gvn::<TupleSimd128ShiftOpKind, 2>(
+                        &raw const (*Operation::cast::<Simd128ShiftOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128ShiftOp>,
                     )
                 {
@@ -10074,8 +10316,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128SplatOp>::equals_for_gvn::<Simd128SplatOpKind>(
-                        &raw const (*Operation::cast_const::<Simd128SplatOp>(entry_op)).base.base,
+                    && OperationT::<Simd128SplatOp>::equals_for_gvn::<TupleSimd128SplatOpKind, 1>(
+                        &raw const (*Operation::cast::<Simd128SplatOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128SplatOp>,
                     )
                 {
@@ -10120,8 +10362,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128TernaryOp>::equals_for_gvn_operation_t_5::<Simd128TernaryOpKind>(
-                        &raw const (*Operation::cast_const::<Simd128TernaryOp>(entry_op)).base.base,
+                    && OperationT::<Simd128TernaryOp>::equals_for_gvn::<TupleSimd128TernaryOpKind, 3>(
+                        &raw const (*Operation::cast::<Simd128TernaryOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128TernaryOp>,
                     )
                 {
@@ -10166,8 +10408,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128TestOp>::equals_for_gvn::<Simd128TestOpKind>(
-                        &raw const (*Operation::cast_const::<Simd128TestOp>(entry_op)).base.base,
+                    && OperationT::<Simd128TestOp>::equals_for_gvn::<TupleSimd128TestOpKind, 1>(
+                        &raw const (*Operation::cast::<Simd128TestOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128TestOp>,
                     )
                 {
@@ -10212,8 +10454,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128UnaryOp>::equals_for_gvn::<Simd128UnaryOpKind>(
-                        &raw const (*Operation::cast_const::<Simd128UnaryOp>(entry_op)).base.base,
+                    && OperationT::<Simd128UnaryOp>::equals_for_gvn::<TupleSimd128UnaryOpKind, 1>(
+                        &raw const (*Operation::cast::<Simd128UnaryOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128UnaryOp>,
                     )
                 {
@@ -10258,8 +10500,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StackPointerGreaterThanOp>::equals_for_gvn::<StackCheckKind>(
-                        &raw const (*Operation::cast_const::<StackPointerGreaterThanOp>(entry_op)).base.base,
+                    && OperationT::<StackPointerGreaterThanOp>::equals_for_gvn::<TupleStackCheckKind, 1>(
+                        &raw const (*Operation::cast::<StackPointerGreaterThanOp>(entry_op)).base.base,
                         op as *const OperationT<StackPointerGreaterThanOp>,
                     )
                 {
@@ -10283,7 +10525,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StackSlotOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_stack_slot_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<StackSlotOp, tuple<i32, i32, bool>, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -10304,8 +10546,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StackSlotOp>::equals_for_gvn_operation_t_16::<i32, bool>(
-                        &raw const (*Operation::cast_const::<StackSlotOp>(entry_op)).base.base,
+                    && OperationT::<StackSlotOp>::equals_for_gvn_operation_t_3::<i32, i32, bool, 0>(
+                        &raw const (*Operation::cast::<StackSlotOp>(entry_op)).base.base,
                         op as *const OperationT<StackSlotOp>,
                     )
                 {
@@ -10329,7 +10571,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StringFromCodePointAtOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<StringFromCodePointAtOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<StringFromCodePointAtOp, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -10350,8 +10592,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StringFromCodePointAtOp>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<StringFromCodePointAtOp>(entry_op)).base.base,
+                    && OperationT::<StringFromCodePointAtOp>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<StringFromCodePointAtOp>(entry_op)).base.base,
                         op as *const OperationT<StringFromCodePointAtOp>,
                     )
                 {
@@ -10375,7 +10617,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<TransitionElementsKindOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_transition_elements_kind_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_9::<TransitionElementsKindOp, TupleElementsTransition, ElementsTransition, 1>(
+            this,
+            op,
+            needs_epoch_check,
+        );
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -10396,8 +10642,12 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<TransitionElementsKindOp>::equals_for_gvn_transition_elements_kind_op(
-                        &raw const (*Operation::cast_const::<TransitionElementsKindOp>(entry_op)).base.base,
+                    && OperationT::<TransitionElementsKindOp>::equals_for_gvn_operation_t_10::<
+                        TupleElementsTransition,
+                        1,
+                        ElementsTransition,
+                    >(
+                        &raw const (*Operation::cast::<TransitionElementsKindOp>(entry_op)).base.base,
                         op as *const OperationT<TransitionElementsKindOp>,
                     )
                 {
@@ -10416,15 +10666,15 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         hash_ret: *mut usize,
     ) -> *mut ValueNumberingReducerEntry<Next>
     where
-        OperationT<Op>: Effects,
-        Self: ComputeHash_2<Op> + Asm<T>,
+        OperationT<Op>: operations::Effects,
+        Self: ComputeHashTrapIfOp<Op> + Asm<T>,
         T: OutputGraph + CurrentBlock,
-        Op: Options<tuple_2<U, TrapId>>,
-        *const tuple_2<U, TrapId>: OptionsTupleEquals_5,
+        Op: Options<U>,
+        *const U: OptionsTupleEqualsBool,
     {
         let needs_epoch_check = Self::needs_epoch_check::<Op>(this, op);
         let same_block_only = false;
-        let hash = <Self as ComputeHash_2<Op>>::compute_hash(this, op, needs_epoch_check);
+        let hash = <Self as ComputeHashTrapIfOp<Op>>::compute_hash(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -10445,8 +10695,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Op>::equals_for_gvn_operation_t_3::<U, TrapId>(
-                        Operation::cast_const::<Op>(entry_op) as *const OperationT<Op>,
+                    && OperationT::<Op>::equals_for_gvn_operation_t_6::<U>(
+                        Operation::cast::<Op>(entry_op) as *const OperationT<Op>,
                         op as *const OperationT<Op>,
                     )
                 {
@@ -10491,12 +10741,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<TryChangeOp>::equals_for_gvn_operation_t_21::<
+                    && OperationT::<TryChangeOp>::equals_for_gvn_operation_t_3::<
                         TryChangeOpKind,
                         FloatRepresentation,
                         WordRepresentation,
+                        1,
                     >(
-                        &raw const (*Operation::cast_const::<TryChangeOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<TryChangeOp>(entry_op)).base.base,
                         op as *const OperationT<TryChangeOp>,
                     )
                 {
@@ -10541,8 +10792,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<TypedArrayLengthOp>::equals_for_gvn::<ElementsKind>(
-                        &raw const (*Operation::cast_const::<TypedArrayLengthOp>(entry_op)).base.base,
+                    && OperationT::<TypedArrayLengthOp>::equals_for_gvn::<TupleElementsKind, 1>(
+                        &raw const (*Operation::cast::<TypedArrayLengthOp>(entry_op)).base.base,
                         op as *const OperationT<TypedArrayLengthOp>,
                     )
                 {
@@ -10587,8 +10838,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Word32PairBinopOp>::equals_for_gvn_operation_t_15::<Word32PairBinopOpKind>(
-                        &raw const (*Operation::cast_const::<Word32PairBinopOp>(entry_op)).base.base,
+                    && OperationT::<Word32PairBinopOp>::equals_for_gvn::<TupleWord32PairBinopOpKind, 4>(
+                        &raw const (*Operation::cast::<Word32PairBinopOp>(entry_op)).base.base,
                         op as *const OperationT<Word32PairBinopOp>,
                     )
                 {
@@ -10633,11 +10884,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<AnyConvertExternOp>::equals_for_gvn_operation_t_2::<
-                        StrongAlias<SharedFlagTag, bool>,
-                        bool,
-                    >(
-                        &raw const (*Operation::cast_const::<AnyConvertExternOp>(entry_op)).base.base,
+                    && OperationT::<AnyConvertExternOp>::equals_for_gvn_operation_t_2::<TupleSharedFlag, 1>(
+                        &raw const (*Operation::cast::<AnyConvertExternOp>(entry_op)).base.base,
                         op as *const OperationT<AnyConvertExternOp>,
                     )
                 {
@@ -10683,7 +10931,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<ArrayAtomicRMWOp>::equals_for_gvn_array_atomic_rmw_op(
-                        Operation::cast_const::<ArrayAtomicRMWOp>(entry_op) as *const OperationT<ArrayAtomicRMWOp>,
+                        Operation::cast::<ArrayAtomicRMWOp>(entry_op) as *const OperationT<ArrayAtomicRMWOp>,
                         op as *const OperationT<ArrayAtomicRMWOp>,
                     )
                 {
@@ -10707,7 +10955,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<ArrayGetOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_array_get_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<ArrayGetOp, TupleArrayType, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -10729,7 +10977,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<ArrayGetOp>::equals_for_gvn_array_get_op(
-                        &raw const (*Operation::cast_const::<ArrayGetOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<ArrayGetOp>(entry_op)).base.base,
                         op as *const OperationT<ArrayGetOp>,
                     )
                 {
@@ -10774,11 +11022,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ArrayLengthOp>::equals_for_gvn_operation_t_3::<
-                        CheckForNull,
-                        StrongAlias<SharedFlagTag, bool>,
-                    >(
-                        Operation::cast_const::<ArrayLengthOp>(entry_op) as *const OperationT<ArrayLengthOp>,
+                    && OperationT::<ArrayLengthOp>::equals_for_gvn_operation_t_6::<TupleCheckForNull>(
+                        Operation::cast::<ArrayLengthOp>(entry_op) as *const OperationT<ArrayLengthOp>,
                         op as *const OperationT<ArrayLengthOp>,
                     )
                 {
@@ -10824,7 +11069,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<ArraySetOp>::equals_for_gvn_array_set_op(
-                        &raw const (*Operation::cast_const::<ArraySetOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<ArraySetOp>(entry_op)).base.base,
                         op as *const OperationT<ArraySetOp>,
                     )
                 {
@@ -10848,7 +11093,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<DeadOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_3::<DeadOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<DeadOp, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -10869,8 +11114,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<DeadOp>::equals_for_gvn_operation_t_13(
-                        &raw const (*Operation::cast_const::<DeadOp>(entry_op)).base.base,
+                    && OperationT::<DeadOp>::equals_for_gvn_operation_t::<0>(
+                        &raw const (*Operation::cast::<DeadOp>(entry_op)).base.base,
                         op as *const OperationT<DeadOp>,
                     )
                 {
@@ -10915,8 +11160,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<ExternConvertAnyOp>::equals_for_gvn::<bool>(
-                        &raw const (*Operation::cast_const::<ExternConvertAnyOp>(entry_op)).base.base,
+                    && OperationT::<ExternConvertAnyOp>::equals_for_gvn::<TupleBool, 1>(
+                        &raw const (*Operation::cast::<ExternConvertAnyOp>(entry_op)).base.base,
                         op as *const OperationT<ExternConvertAnyOp>,
                     )
                 {
@@ -10940,7 +11185,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<GlobalGetOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_10::<GlobalGetOp, WasmGlobal>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<GlobalGetOp, tuple_1<*const WasmGlobal>, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -10961,8 +11206,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<GlobalGetOp>::equals_for_gvn::<*const WasmGlobal>(
-                        &raw const (*Operation::cast_const::<GlobalGetOp>(entry_op)).base.base,
+                    && OperationT::<GlobalGetOp>::equals_for_gvn::<tuple_1<*const WasmGlobal>, 1>(
+                        &raw const (*Operation::cast::<GlobalGetOp>(entry_op)).base.base,
                         op as *const OperationT<GlobalGetOp>,
                     )
                 {
@@ -10986,7 +11231,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<GlobalSetOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_12::<GlobalSetOp, WasmGlobal>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<GlobalSetOp, tuple_1<*const WasmGlobal>, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11007,8 +11252,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<GlobalSetOp>::equals_for_gvn_operation_t_6::<*const WasmGlobal>(
-                        &raw const (*Operation::cast_const::<GlobalSetOp>(entry_op)).base.base,
+                    && OperationT::<GlobalSetOp>::equals_for_gvn::<tuple_1<*const WasmGlobal>, 2>(
+                        &raw const (*Operation::cast::<GlobalSetOp>(entry_op)).base.base,
                         op as *const OperationT<GlobalSetOp>,
                     )
                 {
@@ -11053,8 +11298,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<IsNullOp>::equals_for_gvn::<ValueType>(
-                        &raw const (*Operation::cast_const::<IsNullOp>(entry_op)).base.base,
+                    && OperationT::<IsNullOp>::equals_for_gvn::<TupleValueType, 1>(
+                        &raw const (*Operation::cast::<IsNullOp>(entry_op)).base.base,
                         op as *const OperationT<IsNullOp>,
                     )
                 {
@@ -11099,8 +11344,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<IsRootConstantOp>::equals_for_gvn::<RootIndex>(
-                        &raw const (*Operation::cast_const::<IsRootConstantOp>(entry_op)).base.base,
+                    && OperationT::<IsRootConstantOp>::equals_for_gvn::<TupleRootIndex, 1>(
+                        &raw const (*Operation::cast::<IsRootConstantOp>(entry_op)).base.base,
                         op as *const OperationT<IsRootConstantOp>,
                     )
                 {
@@ -11124,7 +11369,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<MemoryCopyOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_9::<MemoryCopyOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<MemoryCopyOp, 3>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11145,8 +11390,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<MemoryCopyOp>::equals_for_gvn_operation_t_10(
-                        &raw const (*Operation::cast_const::<MemoryCopyOp>(entry_op)).base.base,
+                    && OperationT::<MemoryCopyOp>::equals_for_gvn_operation_t::<3>(
+                        &raw const (*Operation::cast::<MemoryCopyOp>(entry_op)).base.base,
                         op as *const OperationT<MemoryCopyOp>,
                     )
                 {
@@ -11170,7 +11415,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<MemoryFillOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_9::<MemoryFillOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<MemoryFillOp, 3>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11191,8 +11436,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<MemoryFillOp>::equals_for_gvn_operation_t_10(
-                        &raw const (*Operation::cast_const::<MemoryFillOp>(entry_op)).base.base,
+                    && OperationT::<MemoryFillOp>::equals_for_gvn_operation_t::<3>(
+                        &raw const (*Operation::cast::<MemoryFillOp>(entry_op)).base.base,
                         op as *const OperationT<MemoryFillOp>,
                     )
                 {
@@ -11237,8 +11482,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<NullOp>::equals_for_gvn_operation_t_14::<ValueType>(
-                        &raw const (*Operation::cast_const::<NullOp>(entry_op)).base.base,
+                    && OperationT::<NullOp>::equals_for_gvn::<TupleValueType, 0>(
+                        &raw const (*Operation::cast::<NullOp>(entry_op)).base.base,
                         op as *const OperationT<NullOp>,
                     )
                 {
@@ -11262,7 +11507,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<PauseOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_3::<PauseOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<PauseOp, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11283,8 +11528,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<PauseOp>::equals_for_gvn_operation_t_13(
-                        &raw const (*Operation::cast_const::<PauseOp>(entry_op)).base.base,
+                    && OperationT::<PauseOp>::equals_for_gvn_operation_t::<0>(
+                        &raw const (*Operation::cast::<PauseOp>(entry_op)).base.base,
                         op as *const OperationT<PauseOp>,
                     )
                 {
@@ -11329,8 +11574,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<RootConstantOp>::equals_for_gvn_operation_t_14::<RootIndex>(
-                        &raw const (*Operation::cast_const::<RootConstantOp>(entry_op)).base.base,
+                    && OperationT::<RootConstantOp>::equals_for_gvn::<TupleRootIndex, 0>(
+                        &raw const (*Operation::cast::<RootConstantOp>(entry_op)).base.base,
                         op as *const OperationT<RootConstantOp>,
                     )
                 {
@@ -11354,7 +11599,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<Simd128ConstantOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_13::<Simd128ConstantOp, 16>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<Simd128ConstantOp, TupleArray<array<u8, 16>>, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11375,8 +11620,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128ConstantOp>::equals_for_gvn_operation_t_18::<16>(
-                        &raw const (*Operation::cast_const::<Simd128ConstantOp>(entry_op)).base.base,
+                    && OperationT::<Simd128ConstantOp>::equals_for_gvn_operation_t_9::<16>(
+                        &raw const (*Operation::cast::<Simd128ConstantOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128ConstantOp>,
                     )
                 {
@@ -11400,7 +11645,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<Simd128LaneMemoryOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_simd128_lane_memory_op(this, op, needs_epoch_check);
+        let hash =
+            Self::compute_hash_3::<Simd128LaneMemoryOp, TupleSimd128LaneMemoryOpMode, 3>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11421,8 +11667,15 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128LaneMemoryOp>::equals_for_gvn_simd128_lane_memory_op(
-                        &raw const (*Operation::cast_const::<Simd128LaneMemoryOp>(entry_op)).base.base,
+                    && OperationT::<Simd128LaneMemoryOp>::equals_for_gvn_operation_t_8::<
+                        Simd128LaneMemoryOpMode,
+                        LoadOpKind,
+                        LaneKind,
+                        u8,
+                        i32,
+                        3,
+                    >(
+                        &raw const (*Operation::cast::<Simd128LaneMemoryOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128LaneMemoryOp>,
                     )
                 {
@@ -11446,10 +11699,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<Simd128LoadPairDeinterleaveOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_2::<
-            Simd128LoadPairDeinterleaveOp,
-            tuple_2<LoadOpKind, Simd128LoadPairDeinterleaveOpKind>,
-        >(this, op, needs_epoch_check);
+        let hash =
+            Self::compute_hash_3::<Simd128LoadPairDeinterleaveOp, TupleLoadOpKind, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11470,11 +11721,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128LoadPairDeinterleaveOp>::equals_for_gvn_operation_t_12::<
-                        LoadOpKind,
-                        Simd128LoadPairDeinterleaveOpKind,
-                    >(
-                        &raw const (*Operation::cast_const::<Simd128LoadPairDeinterleaveOp>(entry_op)).base.base,
+                    && OperationT::<Simd128LoadPairDeinterleaveOp>::equals_for_gvn_operation_t_2::<TupleLoadOpKind, 2>(
+                        &raw const (*Operation::cast::<Simd128LoadPairDeinterleaveOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128LoadPairDeinterleaveOp>,
                     )
                 {
@@ -11498,7 +11746,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<Simd128LoadTransformOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_simd128_load_transform_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<
+            Simd128LoadTransformOp,
+            tuple<LoadOpKind, Simd128LoadTransformOpTransformKind, i32>,
+            2,
+        >(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11519,12 +11771,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128LoadTransformOp>::equals_for_gvn_operation_t_9::<
+                    && OperationT::<Simd128LoadTransformOp>::equals_for_gvn_operation_t_3::<
                         LoadOpKind,
                         Simd128LoadTransformOpTransformKind,
                         i32,
+                        2,
                     >(
-                        &raw const (*Operation::cast_const::<Simd128LoadTransformOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<Simd128LoadTransformOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128LoadTransformOp>,
                     )
                 {
@@ -11569,8 +11822,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128MoveLaneOp>::equals_for_gvn_operation_t_9::<Simd128ReplaceLaneOpKind, u8, u8>(
-                        &raw const (*Operation::cast_const::<Simd128MoveLaneOp>(entry_op)).base.base,
+                    && OperationT::<Simd128MoveLaneOp>::equals_for_gvn_operation_t_3::<
+                        Simd128ReplaceLaneOpKind,
+                        u8,
+                        u8,
+                        2,
+                    >(
+                        &raw const (*Operation::cast::<Simd128MoveLaneOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128MoveLaneOp>,
                     )
                 {
@@ -11615,8 +11873,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd128ReduceOp>::equals_for_gvn::<Simd128ReduceOpKind>(
-                        &raw const (*Operation::cast_const::<Simd128ReduceOp>(entry_op)).base.base,
+                    && OperationT::<Simd128ReduceOp>::equals_for_gvn::<TupleSimd128ReduceOpKind, 1>(
+                        &raw const (*Operation::cast::<Simd128ReduceOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128ReduceOp>,
                     )
                 {
@@ -11640,8 +11898,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<Simd128ShuffleOp>(this, op);
         let same_block_only = false;
-        let hash =
-            Self::compute_hash_11::<Simd128ShuffleOp, Simd128ShuffleOpKind, array<u8, 16>>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_5::<
+            Simd128ShuffleOp,
+            TupleSimd128ShuffleOpKind,
+            Simd128ShuffleOpKind,
+            array<u8, 16>,
+            2,
+        >(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11663,7 +11926,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<Simd128ShuffleOp>::equals_for_gvn_simd128_shuffle_op(
-                        &raw const (*Operation::cast_const::<Simd128ShuffleOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<Simd128ShuffleOp>(entry_op)).base.base,
                         op as *const OperationT<Simd128ShuffleOp>,
                     )
                 {
@@ -11708,8 +11971,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256BinopOp>::equals_for_gvn_operation_t_6::<Simd256BinopOpKind>(
-                        &raw const (*Operation::cast_const::<Simd256BinopOp>(entry_op)).base.base,
+                    && OperationT::<Simd256BinopOp>::equals_for_gvn::<TupleSimd256BinopOpKind, 2>(
+                        &raw const (*Operation::cast::<Simd256BinopOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256BinopOp>,
                     )
                 {
@@ -11733,7 +11996,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<Simd256ConstantOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_13::<Simd256ConstantOp, 32>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<Simd256ConstantOp, TupleArray<array<u8, 32>>, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11754,8 +12017,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256ConstantOp>::equals_for_gvn_operation_t_18::<32>(
-                        &raw const (*Operation::cast_const::<Simd256ConstantOp>(entry_op)).base.base,
+                    && OperationT::<Simd256ConstantOp>::equals_for_gvn_operation_t_9::<32>(
+                        &raw const (*Operation::cast::<Simd256ConstantOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256ConstantOp>,
                     )
                 {
@@ -11800,8 +12063,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256Extract128LaneOp>::equals_for_gvn::<u8>(
-                        &raw const (*Operation::cast_const::<Simd256Extract128LaneOp>(entry_op)).base.base,
+                    && OperationT::<Simd256Extract128LaneOp>::equals_for_gvn::<tuple_1_6, 1>(
+                        &raw const (*Operation::cast::<Simd256Extract128LaneOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256Extract128LaneOp>,
                     )
                 {
@@ -11825,7 +12088,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<Simd256LoadTransformOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_simd256_load_transform_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<
+            Simd256LoadTransformOp,
+            tuple<LoadOpKind, Simd256LoadTransformOpTransformKind, i32>,
+            2,
+        >(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -11846,12 +12113,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256LoadTransformOp>::equals_for_gvn_operation_t_9::<
+                    && OperationT::<Simd256LoadTransformOp>::equals_for_gvn_operation_t_3::<
                         LoadOpKind,
                         Simd256LoadTransformOpTransformKind,
                         i32,
+                        2,
                     >(
-                        &raw const (*Operation::cast_const::<Simd256LoadTransformOp>(entry_op)).base.base,
+                        &raw const (*Operation::cast::<Simd256LoadTransformOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256LoadTransformOp>,
                     )
                 {
@@ -11896,8 +12164,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256ShiftOp>::equals_for_gvn_operation_t_6::<Simd256ShiftOpKind>(
-                        &raw const (*Operation::cast_const::<Simd256ShiftOp>(entry_op)).base.base,
+                    && OperationT::<Simd256ShiftOp>::equals_for_gvn::<TupleSimd256ShiftOpKind, 2>(
+                        &raw const (*Operation::cast::<Simd256ShiftOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256ShiftOp>,
                     )
                 {
@@ -11942,8 +12210,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256ShufdOp>::equals_for_gvn::<u8>(
-                        &raw const (*Operation::cast_const::<Simd256ShufdOp>(entry_op)).base.base,
+                    && OperationT::<Simd256ShufdOp>::equals_for_gvn::<tuple_1_6, 1>(
+                        &raw const (*Operation::cast::<Simd256ShufdOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256ShufdOp>,
                     )
                 {
@@ -11988,8 +12256,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256ShufpsOp>::equals_for_gvn_operation_t_6::<u8>(
-                        &raw const (*Operation::cast_const::<Simd256ShufpsOp>(entry_op)).base.base,
+                    && OperationT::<Simd256ShufpsOp>::equals_for_gvn::<tuple_1_6, 2>(
+                        &raw const (*Operation::cast::<Simd256ShufpsOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256ShufpsOp>,
                     )
                 {
@@ -12034,8 +12302,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256SplatOp>::equals_for_gvn::<Simd256SplatOpKind>(
-                        &raw const (*Operation::cast_const::<Simd256SplatOp>(entry_op)).base.base,
+                    && OperationT::<Simd256SplatOp>::equals_for_gvn::<TupleSimd256SplatOpKind, 1>(
+                        &raw const (*Operation::cast::<Simd256SplatOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256SplatOp>,
                     )
                 {
@@ -12080,8 +12348,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256TernaryOp>::equals_for_gvn_operation_t_5::<Simd256TernaryOpKind>(
-                        &raw const (*Operation::cast_const::<Simd256TernaryOp>(entry_op)).base.base,
+                    && OperationT::<Simd256TernaryOp>::equals_for_gvn::<TupleSimd256TernaryOpKind, 3>(
+                        &raw const (*Operation::cast::<Simd256TernaryOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256TernaryOp>,
                     )
                 {
@@ -12126,8 +12394,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256UnaryOp>::equals_for_gvn::<Simd256UnaryOpKind>(
-                        &raw const (*Operation::cast_const::<Simd256UnaryOp>(entry_op)).base.base,
+                    && OperationT::<Simd256UnaryOp>::equals_for_gvn::<TupleSimd256UnaryOpKind, 1>(
+                        &raw const (*Operation::cast::<Simd256UnaryOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256UnaryOp>,
                     )
                 {
@@ -12172,8 +12440,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Simd256UnpackOp>::equals_for_gvn_operation_t_6::<Simd256UnpackOpKind>(
-                        &raw const (*Operation::cast_const::<Simd256UnpackOp>(entry_op)).base.base,
+                    && OperationT::<Simd256UnpackOp>::equals_for_gvn::<TupleSimd256UnpackOpKind, 2>(
+                        &raw const (*Operation::cast::<Simd256UnpackOp>(entry_op)).base.base,
                         op as *const OperationT<Simd256UnpackOp>,
                     )
                 {
@@ -12197,7 +12465,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<SimdPack128To256Op>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_5::<SimdPack128To256Op>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<SimdPack128To256Op, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -12218,8 +12486,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<SimdPack128To256Op>::equals_for_gvn_operation_t_7(
-                        &raw const (*Operation::cast_const::<SimdPack128To256Op>(entry_op)).base.base,
+                    && OperationT::<SimdPack128To256Op>::equals_for_gvn_operation_t::<2>(
+                        &raw const (*Operation::cast::<SimdPack128To256Op>(entry_op)).base.base,
                         op as *const OperationT<SimdPack128To256Op>,
                     )
                 {
@@ -12243,7 +12511,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<StringAsWtf16Op>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_7::<StringAsWtf16Op>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<StringAsWtf16Op, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -12264,8 +12532,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<StringAsWtf16Op>::equals_for_gvn_operation_t(
-                        &raw const (*Operation::cast_const::<StringAsWtf16Op>(entry_op)).base.base,
+                    && OperationT::<StringAsWtf16Op>::equals_for_gvn_operation_t::<1>(
+                        &raw const (*Operation::cast::<StringAsWtf16Op>(entry_op)).base.base,
                         op as *const OperationT<StringAsWtf16Op>,
                     )
                 {
@@ -12284,19 +12552,21 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         hash_ret: *mut usize,
     ) -> *mut ValueNumberingReducerEntry<Next>
     where
-        Op: Effects_2 + Options<tuple_9<T, U, V, W, CheckForNull, X, TupleImpl1_2<T, U, V, W, CheckForNull, X>>>,
-        *const tuple_9<T, U, V, W, CheckForNull, X, TupleImpl1_2<T, U, V, W, CheckForNull, X>>: FastHashCombine_2<tuple_9<T, U, V, W, CheckForNull, X, TupleImpl1_2<T, U, V, W, CheckForNull, X>>>
-            + OptionsTupleEquals_7,
-        OperationT<Op>: Opcode_7,
+        Op: Effects + Options<tuple_6<T, U, V, W, CheckForNull, X>>,
+        *const ConstVector<OpIndex>: FastHashCombineOpIndex<
+                *const tuple_6<T, U, V, W, CheckForNull, X>,
+                ConstVector<OpIndex>,
+                tuple_6<T, U, V, W, CheckForNull, X>,
+                (),
+            >,
+        OperationT<Op>: Opcode_4,
         Y: OutputGraph + CurrentBlock,
         Self: Asm<Y>,
+        *const tuple_6<T, U, V, W, CheckForNull, X>: OptionsTupleEqualsStructType_2,
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<Op>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_8::<
-            Op,
-            tuple_9<T, U, V, W, CheckForNull, X, TupleImpl1_2<T, U, V, W, CheckForNull, X>>,
-        >(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_4::<Op, tuple_6<T, U, V, W, CheckForNull, X>>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -12317,8 +12587,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<Y as CurrentBlock>::current_block(<Self as Asm<Y>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Op>::equals_for_gvn_operation_t_20::<T, U, V, W, X>(
-                        Operation::cast_const::<Op>(entry_op) as *const OperationT<Op>,
+                    && OperationT::<Op>::equals_for_gvn_operation_t_11::<T, U, V, W, X>(
+                        Operation::cast::<Op>(entry_op) as *const OperationT<Op>,
                         op as *const OperationT<Op>,
                     )
                 {
@@ -12342,7 +12612,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check_2::<StructSetOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_8::<StructSetOp, TupleModuleTypeIndexCheckForNull>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_4::<StructSetOp, TupleStructTypeCheckForNull>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -12364,7 +12634,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
                     && OperationT::<StructSetOp>::equals_for_gvn_struct_set_op(
-                        Operation::cast_const::<StructSetOp>(entry_op) as *const OperationT<StructSetOp>,
+                        Operation::cast::<StructSetOp>(entry_op) as *const OperationT<StructSetOp>,
                         op as *const OperationT<StructSetOp>,
                     )
                 {
@@ -12388,7 +12658,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<WasmAllocateArrayOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_12::<WasmAllocateArrayOp, ArrayType>(this, op, needs_epoch_check);
+        let hash =
+            Self::compute_hash_3::<WasmAllocateArrayOp, tuple_1<*const ArrayType>, 2>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -12409,8 +12680,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WasmAllocateArrayOp>::equals_for_gvn_operation_t_6::<*const ArrayType>(
-                        &raw const (*Operation::cast_const::<WasmAllocateArrayOp>(entry_op)).base.base,
+                    && OperationT::<WasmAllocateArrayOp>::equals_for_gvn::<tuple_1<*const ArrayType>, 2>(
+                        &raw const (*Operation::cast::<WasmAllocateArrayOp>(entry_op)).base.base,
                         op as *const OperationT<WasmAllocateArrayOp>,
                     )
                 {
@@ -12434,7 +12705,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<WasmAllocateStructOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_wasm_allocate_struct_op(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_3::<WasmAllocateStructOp, TupleStructType, 1>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -12455,11 +12726,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WasmAllocateStructOp>::equals_for_gvn_operation_t_2::<
-                        *const StructType,
-                        ModuleTypeIndex,
-                    >(
-                        &raw const (*Operation::cast_const::<WasmAllocateStructOp>(entry_op)).base.base,
+                    && OperationT::<WasmAllocateStructOp>::equals_for_gvn_operation_t_2::<TupleStructType, 1>(
+                        &raw const (*Operation::cast::<WasmAllocateStructOp>(entry_op)).base.base,
                         op as *const OperationT<WasmAllocateStructOp>,
                     )
                 {
@@ -12483,7 +12751,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<WasmFXArgBufferOp>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_3::<WasmFXArgBufferOp>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<WasmFXArgBufferOp, 0>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -12504,8 +12772,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WasmFXArgBufferOp>::equals_for_gvn_operation_t_13(
-                        &raw const (*Operation::cast_const::<WasmFXArgBufferOp>(entry_op)).base.base,
+                    && OperationT::<WasmFXArgBufferOp>::equals_for_gvn_operation_t::<0>(
+                        &raw const (*Operation::cast::<WasmFXArgBufferOp>(entry_op)).base.base,
                         op as *const OperationT<WasmFXArgBufferOp>,
                     )
                 {
@@ -12550,8 +12818,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WasmIncCoverageCounterOp>::equals_for_gvn_operation_t_14::<usize>(
-                        &raw const (*Operation::cast_const::<WasmIncCoverageCounterOp>(entry_op)).base.base,
+                    && OperationT::<WasmIncCoverageCounterOp>::equals_for_gvn::<tuple_1_4, 0>(
+                        &raw const (*Operation::cast::<WasmIncCoverageCounterOp>(entry_op)).base.base,
                         op as *const OperationT<WasmIncCoverageCounterOp>,
                     )
                 {
@@ -12596,8 +12864,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WasmRefFuncOp>::equals_for_gvn::<u32>(
-                        &raw const (*Operation::cast_const::<WasmRefFuncOp>(entry_op)).base.base,
+                    && OperationT::<WasmRefFuncOp>::equals_for_gvn::<tuple_1_5, 1>(
+                        &raw const (*Operation::cast::<WasmRefFuncOp>(entry_op)).base.base,
                         op as *const OperationT<WasmRefFuncOp>,
                     )
                 {
@@ -12642,8 +12910,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WasmStackCheckOp>::equals_for_gvn_operation_t_14::<JSStackCheckOpKind>(
-                        &raw const (*Operation::cast_const::<WasmStackCheckOp>(entry_op)).base.base,
+                    && OperationT::<WasmStackCheckOp>::equals_for_gvn::<TupleJSStackCheckOpKind, 0>(
+                        &raw const (*Operation::cast::<WasmStackCheckOp>(entry_op)).base.base,
                         op as *const OperationT<WasmStackCheckOp>,
                     )
                 {
@@ -12688,8 +12956,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<WasmTypeAnnotationOp>::equals_for_gvn::<ValueType>(
-                        &raw const (*Operation::cast_const::<WasmTypeAnnotationOp>(entry_op)).base.base,
+                    && OperationT::<WasmTypeAnnotationOp>::equals_for_gvn::<TupleValueType, 1>(
+                        &raw const (*Operation::cast::<WasmTypeAnnotationOp>(entry_op)).base.base,
                         op as *const OperationT<WasmTypeAnnotationOp>,
                     )
                 {
@@ -12708,14 +12976,14 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         hash_ret: *mut usize,
     ) -> *mut ValueNumberingReducerEntry<Next>
     where
-        OperationT<Op>: Effects + Opcode_11,
-        Op: Options<tuple<WasmTypeCheckConfig>>,
+        OperationT<Op>: operations::Effects + Opcode_9,
+        Op: Options<TupleWasmTypeCheckConfig>,
         T: OutputGraph + CurrentBlock,
         Self: Asm<T>,
     {
         let needs_epoch_check = Self::needs_epoch_check::<Op>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_14::<Op>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_10::<Op>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -12736,8 +13004,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Op>::equals_for_gvn_operation_t_11::<WasmTypeCheckConfig>(
-                        Operation::cast_const::<Op>(entry_op) as *const OperationT<Op>,
+                    && OperationT::<Op>::equals_for_gvn_operation_t_5::<TupleWasmTypeCheckConfig>(
+                        Operation::cast::<Op>(entry_op) as *const OperationT<Op>,
                         op as *const OperationT<Op>,
                     )
                 {
@@ -12761,7 +13029,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     {
         let needs_epoch_check = Self::needs_epoch_check::<Word64Add3Op>(this, op);
         let same_block_only = false;
-        let hash = Self::compute_hash_9::<Word64Add3Op>(this, op, needs_epoch_check);
+        let hash = Self::compute_hash_2::<Word64Add3Op, 3>(this, op, needs_epoch_check);
         let start_index = hash & (*this).mask;
         let mut i = start_index;
         loop {
@@ -12782,8 +13050,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Word64Add3Op>::equals_for_gvn_operation_t_10(
-                        &raw const (*Operation::cast_const::<Word64Add3Op>(entry_op)).base.base,
+                    && OperationT::<Word64Add3Op>::equals_for_gvn_operation_t::<3>(
+                        &raw const (*Operation::cast::<Word64Add3Op>(entry_op)).base.base,
                         op as *const OperationT<Word64Add3Op>,
                     )
                 {
@@ -12828,8 +13096,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Word64AddSub128BinopOp>::equals_for_gvn_operation_t_15::<Word64AddSub128BinopOpKind>(
-                        &raw const (*Operation::cast_const::<Word64AddSub128BinopOp>(entry_op)).base.base,
+                    && OperationT::<Word64AddSub128BinopOp>::equals_for_gvn::<TupleWord64AddSub128BinopOpKind, 4>(
+                        &raw const (*Operation::cast::<Word64AddSub128BinopOp>(entry_op)).base.base,
                         op as *const OperationT<Word64AddSub128BinopOp>,
                     )
                 {
@@ -12874,8 +13142,8 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                             .block
                             .eq(Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this)))))
                     && (!needs_epoch_check || (*this).current_epoch == (*entry).epoch)
-                    && OperationT::<Word64MulWideOp>::equals_for_gvn_operation_t_6::<Word64MulWideOpKind>(
-                        &raw const (*Operation::cast_const::<Word64MulWideOp>(entry_op)).base.base,
+                    && OperationT::<Word64MulWideOp>::equals_for_gvn::<TupleWord64MulWideOpKind, 2>(
+                        &raw const (*Operation::cast::<Word64MulWideOp>(entry_op)).base.base,
                         op as *const OperationT<Word64MulWideOp>,
                     )
                 {
@@ -12890,7 +13158,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     /// Remove all of the Entries of the current depth.
     #[inline]
     pub unsafe fn clear_current_depth_entries(this: *mut Self) {
-        let mut entry = *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back(&raw mut (*this).depths_heads);
+        let mut entry = *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::back_mut(&raw mut (*this).depths_heads);
         while !entry.is_null() {
             (*entry).hash = 0;
             let next_entry = (*entry).depth_neighboring_entry;
@@ -12953,9 +13221,11 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
             //  ---+------+------+------+----
             //
             // Where we can still find a1 and a2.
-            let mut entry =
-                *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::index(&raw mut (*this).depths_heads, depth_idx);
-            *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::index(&raw mut (*this).depths_heads, depth_idx) =
+            let mut entry = *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::index_mut(
+                &raw mut (*this).depths_heads,
+                depth_idx,
+            );
+            *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::index_mut(&raw mut (*this).depths_heads, depth_idx) =
                 std::ptr::null_mut::<ValueNumberingReducerEntry<Next>>();
             while !entry.is_null() {
                 let mut i = (*entry).hash & mask;
@@ -12965,10 +13235,10 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
                         let next_entry = (*entry).depth_neighboring_entry;
                         (*new_table.index(i)).depth_neighboring_entry = *ZoneVector::<
                             *mut ValueNumberingReducerEntry<Next>,
-                        >::index(
+                        >::index_mut(
                             &raw mut (*this).depths_heads, depth_idx
                         );
-                        *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::index(
+                        *ZoneVector::<*mut ValueNumberingReducerEntry<Next>>::index_mut(
                             &raw mut (*this).depths_heads,
                             depth_idx,
                         ) = new_table.index(i);
@@ -12998,48 +13268,18 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn compute_hash_arguments_length_op(
+    pub unsafe fn compute_hash_3<Op: Copy, T: Copy, const N: usize>(
         this: *mut Self,
-        op: *const ArgumentsLengthOp,
+        op: *const Op,
         needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash =
-            OperationT::<ArgumentsLengthOp>::hash_value_arguments_length_op(op as *const OperationT<ArgumentsLengthOp>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_change_or_deopt_op(
-        this: *mut Self,
-        op: *const ChangeOrDeoptOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash =
-            OperationT::<ChangeOrDeoptOp>::hash_value_change_or_deopt_op(op as *const OperationT<ChangeOrDeoptOp>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_2<Op: Copy, T: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
+    ) -> usize
     where
-        *const T: FastHashCombine_2<T>,
-        OperationT<Op>: Opcode_9,
-        FixedArityOperationT<2, Op>: InputCount_3,
+        *const ConstVector<OpIndex>: FastHashCombineOpIndex<*const T, ConstVector<OpIndex>, T, ()>,
+        OperationT<Op>: Opcode_3,
+        FixedArityOperationT<N, Op>: InputCount,
         Op: Options<T>,
     {
-        let mut hash = OperationT::<Op>::hash_value_10::<T>(op as *const OperationT<Op>);
+        let mut hash = OperationT::<Op>::hash_value_3::<T, N>(op as *const OperationT<Op>);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13050,12 +13290,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn compute_hash_check_maps_op(
-        this: *mut Self,
-        op: *const CheckMapsOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<CheckMapsOp>::hash_value_check_maps_op(op as *const OperationT<CheckMapsOp>);
+    pub unsafe fn compute_hash_4<Op: Copy, T: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
+    where
+        *const ConstVector<OpIndex>: FastHashCombineOpIndex<*const T, ConstVector<OpIndex>, T, ()>,
+        OperationT<Op>: Opcode_4,
+        Op: Options<T>,
+    {
+        let mut hash = OperationT::<Op>::hash_value_8::<T>(op as *const OperationT<Op>);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13078,96 +13319,17 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn compute_hash_convert_js_primitive_to_untagged_or_deopt_op(
+    pub unsafe fn compute_hash_2<Op: Copy, const N: usize>(
         this: *mut Self,
-        op: *const ConvertJSPrimitiveToUntaggedOrDeoptOp,
+        op: *const Op,
         needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<ConvertJSPrimitiveToUntaggedOrDeoptOp>::hash_value_convert_js_primitive_to_untagged_or_deopt_op(op as *const OperationT<ConvertJSPrimitiveToUntaggedOrDeoptOp>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_convert_word_to_smi_or_deopt_op(
-        this: *mut Self,
-        op: *const ConvertWordToSmiOrDeoptOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<ConvertWordToSmiOrDeoptOp>::hash_value_convert_word_to_smi_or_deopt_op(
-            op as *const OperationT<ConvertWordToSmiOrDeoptOp>,
-        );
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_3<Op: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
+    ) -> usize
     where
-        OperationT<Op>: Opcode_5,
-        FixedArityOperationT<0, Op>: InputCount,
+        OperationT<Op>: Opcode_2,
+        FixedArityOperationT<N, Op>: InputCount,
         Op: Options_2,
     {
-        let mut hash = OperationT::<Op>::hash_value_8(op as *const OperationT<Op>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_4<Op: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
-    where
-        Op: HashValue_3,
-    {
-        let mut hash = <Op as HashValue_3>::hash_value(op);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_5<Op: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
-    where
-        OperationT<Op>: Opcode_3,
-        FixedArityOperationT<2, Op>: InputCount_3,
-        Op: Options_2,
-    {
-        let mut hash = OperationT::<Op>::hash_value_7(op as *const OperationT<Op>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_6<Op: Copy, T: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
-    where
-        *const T: FastHashCombine_2<T>,
-        OperationT<Op>: Opcode_6,
-        Op: Options<T>,
-    {
-        let mut hash = OperationT::<Op>::hash_value_5::<T>(op as *const OperationT<Op>);
+        let mut hash = OperationT::<Op>::hash_value_7::<N>(op as *const OperationT<Op>);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13180,11 +13342,9 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     #[inline]
     pub unsafe fn compute_hash_7<Op: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
     where
-        OperationT<Op>: Opcode_2,
-        FixedArityOperationT<1, Op>: InputCount_2,
-        Op: Options_2,
+        Op: HashValue_2,
     {
-        let mut hash = OperationT::<Op>::hash_value_2(op as *const OperationT<Op>);
+        let mut hash = <Op as HashValue_2>::hash_value(op);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13195,13 +13355,18 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn compute_hash_8<Op: Copy, T: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
+    pub unsafe fn compute_hash_6<Op: Copy, T: Copy, U: Copy>(
+        this: *mut Self,
+        op: *const Op,
+        needs_epoch_check: bool,
+    ) -> usize
     where
-        *const T: FastHashCombine_2<T>,
-        OperationT<Op>: Opcode_7,
+        U: FastHashCombine,
+        *const T: GetOperation<*const U, U>,
+        OperationT<Op>: Opcode_5,
         Op: Options<T>,
     {
-        let mut hash = OperationT::<Op>::hash_value_16::<T>(op as *const OperationT<Op>);
+        let mut hash = OperationT::<Op>::hash_value_6::<T, U>(op as *const OperationT<Op>);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13217,7 +13382,7 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         op: *const MakeTupleOp,
         needs_epoch_check: bool,
     ) -> usize {
-        let mut hash = OperationT::<MakeTupleOp>::hash_value_17(op as *const OperationT<MakeTupleOp>);
+        let mut hash = OperationT::<MakeTupleOp>::hash_value_13(op as *const OperationT<MakeTupleOp>);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13228,149 +13393,19 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn compute_hash_maybe_grow_fast_elements_op(
-        this: *mut Self,
-        op: *const MaybeGrowFastElementsOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<MaybeGrowFastElementsOp>::hash_value_maybe_grow_fast_elements_op(
-            op as *const OperationT<MaybeGrowFastElementsOp>,
-        );
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_new_arguments_elements_op(
-        this: *mut Self,
-        op: *const NewArgumentsElementsOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<NewArgumentsElementsOp>::hash_value_new_arguments_elements_op(
-            op as *const OperationT<NewArgumentsElementsOp>,
-        );
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_9<Op: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
-    where
-        OperationT<Op>: Opcode_4,
-        FixedArityOperationT<3, Op>: InputCount_4,
-        Op: Options_2,
-    {
-        let mut hash = OperationT::<Op>::hash_value_9(op as *const OperationT<Op>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_osr_value_op(this: *mut Self, op: *const OsrValueOp, needs_epoch_check: bool) -> usize {
-        let mut hash = OperationT::<OsrValueOp>::hash_value_osr_value_op(op as *const OperationT<OsrValueOp>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_parameter_op(this: *mut Self, op: *const ParameterOp, needs_epoch_check: bool) -> usize {
-        let mut hash = OperationT::<ParameterOp>::hash_value_parameter_op(op as *const OperationT<ParameterOp>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_10<Op: Copy, T: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
-    where
-        OperationT<Op>: Opcode_10,
-        FixedArityOperationT<1, Op>: InputCount_2,
-        Op: Options<tuple<*const T>>,
-    {
-        let mut hash = OperationT::<Op>::hash_value_11::<T>(op as *const OperationT<Op>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_transition_and_store_array_element_op(
-        this: *mut Self,
-        op: *const TransitionAndStoreArrayElementOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<TransitionAndStoreArrayElementOp>::hash_value_transition_and_store_array_element_op(
-            op as *const OperationT<TransitionAndStoreArrayElementOp>,
-        );
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_transition_elements_kind_or_check_map_op(
-        this: *mut Self,
-        op: *const TransitionElementsKindOrCheckMapOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash =
-            OperationT::<TransitionElementsKindOrCheckMapOp>::hash_value_transition_elements_kind_or_check_map_op(
-                op as *const OperationT<TransitionElementsKindOrCheckMapOp>,
-            );
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_11<Op: Copy, T: Copy, U: Copy>(
+    pub unsafe fn compute_hash_5<Op: Copy, T: Copy, U: Copy, V: Copy, const N: usize>(
         this: *mut Self,
         op: *const Op,
         needs_epoch_check: bool,
     ) -> usize
     where
-        *const T: FastHashCombine_3<U>,
-        OperationT<Op>: Opcode_14,
-        FixedArityOperationT<2, Op>: InputCount_3,
-        Op: Options<tuple_2<T, U>>,
+        *const U: FastHashCombineGrowFastElementsMode<V>,
+        *const T: fast_hash::Get<U, V> + Get_2<V, U>,
+        OperationT<Op>: Opcode_8,
+        FixedArityOperationT<N, Op>: InputCount,
+        Op: Options<T>,
     {
-        let mut hash = OperationT::<Op>::hash_value_19::<T, U>(op as *const OperationT<Op>);
+        let mut hash = OperationT::<Op>::hash_value_9::<T, U, V, N>(op as *const OperationT<Op>);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13381,14 +13416,42 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn compute_hash_word_binop_deopt_on_overflow_op(
+    pub unsafe fn compute_hash_8<Op: Copy, T: Copy, U: Copy, const N: usize>(
         this: *mut Self,
-        op: *const WordBinopDeoptOnOverflowOp,
+        op: *const Op,
         needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<WordBinopDeoptOnOverflowOp>::hash_value_word_binop_deopt_on_overflow_op(
-            op as *const OperationT<WordBinopDeoptOnOverflowOp>,
-        );
+    ) -> usize
+    where
+        U: FastHashCombine,
+        *const T: GetOperation<*const U, U>,
+        OperationT<Op>: Opcode_10,
+        FixedArityOperationT<N, Op>: InputCount,
+        Op: Options<T>,
+    {
+        let mut hash = OperationT::<Op>::hash_value_11::<T, U, N>(op as *const OperationT<Op>);
+        if needs_epoch_check {
+            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
+        }
+        if hash == 0 {
+            return 1;
+        }
+        hash
+    }
+
+    #[inline]
+    pub unsafe fn compute_hash_9<Op: Copy, T: Copy, U: Copy, const N: usize>(
+        this: *mut Self,
+        op: *const Op,
+        needs_epoch_check: bool,
+    ) -> usize
+    where
+        U: HashValueWithTransition,
+        *const T: GetOperation<*const U, U>,
+        OperationT<Op>: Opcode_12,
+        FixedArityOperationT<N, Op>: InputCount,
+        Op: Options<T>,
+    {
+        let mut hash = OperationT::<Op>::hash_value_14::<T, U, N>(op as *const OperationT<Op>);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13404,8 +13467,9 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         T: CurrentBlock,
         Self: Asm<T>,
     {
-        let mut hash =
-            OperationT::<PhiOp>::hash_value_5::<tuple<RegisterRepresentation>>(op as *const OperationT<PhiOp>);
+        let mut hash = OperationT::<PhiOp>::hash_value_6::<TupleRegisterRepresentation, RegisterRepresentation>(
+            op as *const OperationT<PhiOp>,
+        );
         hash = fast_hash_combine_with_v_block_index_usize(
             Block::index(<T as CurrentBlock>::current_block(<Self as Asm<T>>::asm(this))),
             hash,
@@ -13420,14 +13484,12 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn compute_hash_atomic_word32_pair_op(
+    pub unsafe fn compute_hash_atomic_rmw_op(
         this: *mut Self,
-        op: *const AtomicWord32PairOp,
+        op: *const AtomicRMWOp,
         needs_epoch_check: bool,
     ) -> usize {
-        let mut hash = OperationT::<AtomicWord32PairOp>::hash_value_atomic_word32_pair_op(
-            op as *const OperationT<AtomicWord32PairOp>,
-        );
+        let mut hash = OperationT::<AtomicRMWOp>::hash_value_atomic_rmw_op(op as *const OperationT<AtomicRMWOp>);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13444,24 +13506,6 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         needs_epoch_check: bool,
     ) -> usize {
         let mut hash = OperationT::<CompareMapsOp>::hash_value_compare_maps_op(op as *const OperationT<CompareMapsOp>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_load_trusted_pointer_op(
-        this: *mut Self,
-        op: *const LoadTrustedPointerOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<LoadTrustedPointerOp>::hash_value_load_trusted_pointer_op(
-            op as *const OperationT<LoadTrustedPointerOp>,
-        );
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13506,40 +13550,6 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn compute_hash_stack_slot_op(
-        this: *mut Self,
-        op: *const StackSlotOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<StackSlotOp>::hash_value_stack_slot_op(op as *const OperationT<StackSlotOp>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_transition_elements_kind_op(
-        this: *mut Self,
-        op: *const TransitionElementsKindOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<TransitionElementsKindOp>::hash_value_transition_elements_kind_op(
-            op as *const OperationT<TransitionElementsKindOp>,
-        );
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
     pub unsafe fn compute_hash_trap_if_op(this: *mut Self, op: *const TrapIfOp, needs_epoch_check: bool) -> usize {
         let mut hash = OperationT::<TrapIfOp>::hash_value_trap_if_op(op as *const OperationT<TrapIfOp>);
         if needs_epoch_check {
@@ -13559,18 +13569,6 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     ) -> usize {
         let mut hash =
             OperationT::<ArrayAtomicRMWOp>::hash_value_array_atomic_rmw_op(op as *const OperationT<ArrayAtomicRMWOp>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_array_get_op(this: *mut Self, op: *const ArrayGetOp, needs_epoch_check: bool) -> usize {
-        let mut hash = OperationT::<ArrayGetOp>::hash_value_array_get_op(op as *const OperationT<ArrayGetOp>);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13614,116 +13612,6 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn compute_hash_12<Op: Copy, T: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
-    where
-        OperationT<Op>: Opcode_12,
-        FixedArityOperationT<2, Op>: InputCount_3,
-        Op: Options<tuple<*const T>>,
-    {
-        let mut hash = OperationT::<Op>::hash_value_14::<T>(op as *const OperationT<Op>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_13<Op: Copy, const N: usize>(
-        this: *mut Self,
-        op: *const Op,
-        needs_epoch_check: bool,
-    ) -> usize
-    where
-        OperationT<Op>: Opcode_13,
-        FixedArityOperationT<0, Op>: InputCount,
-        Op: Options<tuple<array<u8, N>>>,
-    {
-        let mut hash = OperationT::<Op>::hash_value_18::<N>(op as *const OperationT<Op>);
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_simd128_lane_memory_op(
-        this: *mut Self,
-        op: *const Simd128LaneMemoryOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<Simd128LaneMemoryOp>::hash_value_simd128_lane_memory_op(
-            op as *const OperationT<Simd128LaneMemoryOp>,
-        );
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_simd128_load_transform_op(
-        this: *mut Self,
-        op: *const Simd128LoadTransformOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<Simd128LoadTransformOp>::hash_value_simd128_load_transform_op(
-            op as *const OperationT<Simd128LoadTransformOp>,
-        );
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_simd256_load_transform_op(
-        this: *mut Self,
-        op: *const Simd256LoadTransformOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<Simd256LoadTransformOp>::hash_value_simd256_load_transform_op(
-            op as *const OperationT<Simd256LoadTransformOp>,
-        );
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
-    pub unsafe fn compute_hash_wasm_allocate_struct_op(
-        this: *mut Self,
-        op: *const WasmAllocateStructOp,
-        needs_epoch_check: bool,
-    ) -> usize {
-        let mut hash = OperationT::<WasmAllocateStructOp>::hash_value_wasm_allocate_struct_op(
-            op as *const OperationT<WasmAllocateStructOp>,
-        );
-        if needs_epoch_check {
-            hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
-        }
-        if hash == 0 {
-            return 1;
-        }
-        hash
-    }
-
-    #[inline]
     pub unsafe fn compute_hash_wasm_ref_func_op(
         this: *mut Self,
         op: *const WasmRefFuncOp,
@@ -13740,12 +13628,12 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn compute_hash_14<Op: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
+    pub unsafe fn compute_hash_10<Op: Copy>(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize
     where
-        OperationT<Op>: Opcode_11,
-        Op: Options<tuple<WasmTypeCheckConfig>>,
+        OperationT<Op>: Opcode_9,
+        Op: Options<TupleWasmTypeCheckConfig>,
     {
-        let mut hash = OperationT::<Op>::hash_value_21(op as *const OperationT<Op>);
+        let mut hash = OperationT::<Op>::hash_value_15(op as *const OperationT<Op>);
         if needs_epoch_check {
             hash = fast_hash_combine_with_v_i32_usize((*this).current_epoch, hash);
         }
@@ -13761,71 +13649,6 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
     #[inline]
     pub unsafe fn is_disabled(this: *mut Self) -> bool { ScopeCounter::is_active(&raw mut (*this).disabled_scope) }
 }
-
-pub type ValueNumberingReducerSimplifiedOptimizationReducer =
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitterSimplifiedOptimizationReducer>>>;
-
-pub type ValueNumberingReducerBlockInstrumentationReducer =
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>>;
-
-pub type ValueNumberingReducerDeadCodeEliminationReducer = ValueNumberingReducer<
-    AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>,
->;
-
-pub type ValueNumberingReducerIfElseCascadeToSwitchReducer =
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>>;
-
-pub type ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer = ValueNumberingReducer<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>,
->;
-
-pub type ValueNumberingReducerLateEscapeAnalysisReducerValueNumberingReducer = ValueNumberingReducer<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerValueNumberingReducer>>,
->;
-
-pub type ValueNumberingReducerLateLoadEliminationReducer = ValueNumberingReducer<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLateLoadEliminationReducerMachineOptimizationReducer>>,
->;
-
-pub type ValueNumberingReducerLoopOptimizationReducer =
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitterLoopOptimizationReducer>>>;
-
-pub type ValueNumberingReducerLoopPeelingReducer =
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitterLoopPeelingReducerMachineOptimizationReducer>>>;
-
-pub type ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer = ValueNumberingReducer<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>,
->;
-
-pub type ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer = ValueNumberingReducer<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer>>,
->;
-
-pub type ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer = ValueNumberingReducer<
-    AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>,
->;
-
-pub type ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer = ValueNumberingReducer<
-    AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>,
->;
-
-pub type ValueNumberingReducerMachineOptimizationReducerValueNumberingReducer = ValueNumberingReducer<
-    AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerValueNumberingReducer>>,
->;
-
-pub type ValueNumberingReducerMaglevAssertTypesReducer =
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>>;
-
-#[cfg(feature = "unittests")]
-pub type ValueNumberingReducerValueNumberingReducer =
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitterValueNumberingReducer>>>;
-
-pub type ValueNumberingReducerWasmInJSInliningReducer =
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitterWasmInJSInliningReducer>>>;
-
-pub type ValueNumberingReducerWasmLoweringReducer = ValueNumberingReducer<
-    AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoweringReducerStringEscapeAnalysisReducer>>,
->;
 
 impl<Next: Copy> Destroy for ValueNumberingReducer<Next>
 where
@@ -13865,41 +13688,41 @@ impl<Next: Copy> ValueNumberingReducerEntry<Next> {
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).value = (*p1).value;
-        (*this).block = (*p1).block;
-        (*this).hash = (*p1).hash;
-        (*this).depth_neighboring_entry = (*p1).depth_neighboring_entry;
-        (*this).epoch = (*p1).epoch;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).value = (*other).value;
+        (*this).block = (*other).block;
+        (*this).hash = (*other).hash;
+        (*this).depth_neighboring_entry = (*other).depth_neighboring_entry;
+        (*this).epoch = (*other).epoch;
         this
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).value = (*p1).value;
-        (*this).block = (*p1).block;
-        (*this).hash = (*p1).hash;
-        (*this).depth_neighboring_entry = (*p1).depth_neighboring_entry;
-        (*this).epoch = (*p1).epoch;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).value = (*other).value;
+        (*this).block = (*other).block;
+        (*this).hash = (*other).hash;
+        (*this).depth_neighboring_entry = (*other).depth_neighboring_entry;
+        (*this).epoch = (*other).epoch;
         this
     }
 }
 
-impl ValueNumberingReducerTurbolevEarlyLoweringReducer {
+impl ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer> {
     #[inline]
     pub unsafe fn asm(this: *mut Self) -> *mut AssemblerTurbolevEarlyLoweringReducer {
         (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerTurbolevEarlyLoweringReducer
     }
 }
 
-impl ValueNumberingReducerSimplifiedOptimizationReducer {
+impl ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer> {
     #[inline]
     pub unsafe fn asm(this: *mut Self) -> *mut AssemblerSimplifiedOptimizationReducer {
         (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerSimplifiedOptimizationReducer
     }
 
     #[inline]
-    pub unsafe fn reduce_fast_api_call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(
+    pub unsafe fn reduce_fast_api_call_object(
         this: *mut Self,
         args: V<LazyFrameState>,
         args_2: V<Object>,
@@ -13910,8 +13733,352 @@ impl ValueNumberingReducerSimplifiedOptimizationReducer {
     ) -> OpIndex {
         let next_index =
             Graph::next_operation_index(AssemblerSimplifiedOptimizationReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterSimplifiedOptimizationReducer>::reduce_fast_api_call(
-            this as *mut ReducerBase<GraphEmitterSimplifiedOptimizationReducer>,
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>::reduce_fast_api_call::<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>, args, args_2, args_3, args_4, args_5, args_6);
+        Self::update_epoch::<FastApiCallOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        result
+    }
+
+    #[inline]
+    pub unsafe fn reduce_simd128_shift_simd128(
+        this: *mut Self,
+        args: V<Simd128>,
+        args_2: V<Word32>,
+        args_3: Simd128ShiftOpKind,
+    ) -> OpIndex {
+        let next_index =
+            Graph::next_operation_index(AssemblerSimplifiedOptimizationReducer::output_graph(Self::asm(this)));
+        let result = GraphEmitter::<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>::reduce_simd128_shift(
+            this as *mut GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
+            args,
+            args_2,
+            args_3,
+        );
+        Self::update_epoch::<Simd128ShiftOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            Simd128ShiftOp,
+            AssemblerSimplifiedOptimizationReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_simd128_splat_any(this: *mut Self, args: V<Any>, args_2: Simd128SplatOpKind) -> OpIndex {
+        let next_index =
+            Graph::next_operation_index(AssemblerSimplifiedOptimizationReducer::output_graph(Self::asm(this)));
+        let result = GraphEmitter::<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>::reduce_simd128_splat(
+            this as *mut GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
+            args,
+            args_2,
+        );
+        Self::update_epoch::<Simd128SplatOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            Simd128SplatOp,
+            AssemblerSimplifiedOptimizationReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_switch_op_index(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: Vector<SwitchOpCase>,
+        args_3: *mut Block,
+        args_4: BranchHint,
+    ) -> OpIndex {
+        let next_index =
+            Graph::next_operation_index(AssemblerSimplifiedOptimizationReducer::output_graph(Self::asm(this)));
+        let result =
+            ReducerBase::<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>::reduce_switch::<
+                GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
+            >(
+                this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>,
+                V::<Word32>::from_op_index(args),
+                args_2,
+                args_3,
+                args_4,
+            )
+            .base;
+        Self::update_epoch::<SwitchOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        result
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerBlockInstrumentationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerBlockInstrumentationReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerIfElseCascadeToSwitchReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerIfElseCascadeToSwitchReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerValueNumberingReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLateEscapeAnalysisReducerValueNumberingReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerLateEscapeAnalysisReducerValueNumberingReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLateLoadEliminationReducerMachineOptimizationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerLateLoadEliminationReducerMachineOptimizationReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopOptimizationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerLoopOptimizationReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopPeelingReducerMachineOptimizationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerLoopPeelingReducerMachineOptimizationReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerBranchEliminationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerMachineOptimizationReducerBranchEliminationReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerMemoryOptimizationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerMachineOptimizationReducerMemoryOptimizationReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerValueNumberingReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerMachineOptimizationReducerValueNumberingReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMaglevAssertTypesReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerMaglevAssertTypesReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerWasmInJSInliningReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerWasmInJSInliningReducer
+    }
+}
+
+impl ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer
+    }
+}
+
+impl ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> {
+    #[inline]
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerAssertTypesReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerAssertTypesReducer
+    }
+
+    #[inline]
+    pub unsafe fn reduce_branch(
+        this: *mut Self,
+        args: V<Word32>,
+        args_2: *mut Block,
+        args_3: *mut Block,
+        args_4: BranchHint,
+    ) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
+        let result =
+            UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_branch::<
+                V<Word32>,
+                TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+                (),
+                (),
+            >(
+                this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>, args, args_2, args_3, args_4
+            );
+        Self::update_epoch::<BranchOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        result
+    }
+
+    #[inline]
+    pub unsafe fn reduce_catch_block_begin(this: *mut Self) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
+        let result = UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_catch_block_begin::<
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+        >(this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>);
+        Self::update_epoch::<CatchBlockBeginOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        result
+    }
+
+    #[inline]
+    pub unsafe fn reduce_check_turboshaft_type_of(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: RegisterRepresentation,
+        args_3: Type,
+        args_4: bool,
+    ) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
+        let result = TypeInferenceReducer::<AssemblerOpInterfaceAssertTypesReducer>::reduce_check_turboshaft_type_of(
+            this as *mut TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
+        Self::update_epoch::<CheckTurboshaftTypeOfOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            CheckTurboshaftTypeOfOp,
+            AssemblerAssertTypesReducer,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_comparison(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: ComparisonOpKind,
+        args_4: RegisterRepresentation,
+    ) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
+        let result = TypeInferenceReducer::<AssemblerOpInterfaceAssertTypesReducer>::reduce_comparison(
+            this as *mut TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            V::<Any>::from_op_index(args),
+            V::<Any>::from_op_index(args_2),
+            args_3,
+            args_4,
+        )
+        .base;
+        Self::update_epoch::<ComparisonOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            ComparisonOp,
+            AssemblerAssertTypesReducer,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_constant_constant_op_storage(
+        this: *mut Self,
+        args: ConstantOpKind,
+        args_2: ConstantOpStorage,
+    ) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
+        let result = TypeInferenceReducer::<AssemblerOpInterfaceAssertTypesReducer>::reduce_constant(
+            this as *mut TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            args,
+            args_2,
+        );
+        Self::update_epoch::<ConstantOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            ConstantOp,
+            AssemblerAssertTypesReducer,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_fast_api_call(
+        this: *mut Self,
+        args: V<LazyFrameState>,
+        args_2: OpIndex,
+        args_3: V<Context>,
+        args_4: Vector<OpIndex>,
+        args_5: *const FastApiCallParameters,
+        args_6: ConstVector<RegisterRepresentation>,
+    ) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
+        let result = UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_fast_api_call::<
+            OpIndex,
+            Vector<OpIndex>,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>,
             args,
             args_2,
             args_3,
@@ -13927,287 +14094,7 @@ impl ValueNumberingReducerSimplifiedOptimizationReducer {
     }
 
     #[inline]
-    pub unsafe fn reduce_switch_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Vector<SwitchOpCase>,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex {
-        let next_index =
-            Graph::next_operation_index(AssemblerSimplifiedOptimizationReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterSimplifiedOptimizationReducer>::reduce_switch(
-            this as *mut ReducerBase<GraphEmitterSimplifiedOptimizationReducer>,
-            V::<WordWithBits<32>>::from_op_index(args),
-            args_2,
-            args_3,
-            args_4,
-        )
-        .base;
-        Self::update_epoch::<SwitchOp>(this, next_index);
-        if should_skip_optimization_step() {
-            return result;
-        }
-        result
-    }
-}
-
-impl ValueNumberingReducerBlockInstrumentationReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerBlockInstrumentationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerBlockInstrumentationReducer
-    }
-}
-
-impl ValueNumberingReducerDeadCodeEliminationReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer
-    }
-}
-
-impl ValueNumberingReducerIfElseCascadeToSwitchReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerIfElseCascadeToSwitchReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerIfElseCascadeToSwitchReducer
-    }
-}
-
-impl ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer
-    }
-}
-
-impl ValueNumberingReducerLateEscapeAnalysisReducerValueNumberingReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLateEscapeAnalysisReducerValueNumberingReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerLateEscapeAnalysisReducerValueNumberingReducer
-    }
-}
-
-impl ValueNumberingReducerLateLoadEliminationReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLateLoadEliminationReducerMachineOptimizationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerLateLoadEliminationReducerMachineOptimizationReducer
-    }
-}
-
-impl ValueNumberingReducerLoopOptimizationReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopOptimizationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerLoopOptimizationReducer
-    }
-}
-
-impl ValueNumberingReducerLoopPeelingReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopPeelingReducerMachineOptimizationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerLoopPeelingReducerMachineOptimizationReducer
-    }
-}
-
-impl ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer
-    }
-}
-
-impl ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer
-    }
-}
-
-impl ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerBranchEliminationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerMachineOptimizationReducerBranchEliminationReducer
-    }
-}
-
-impl ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerMemoryOptimizationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerMachineOptimizationReducerMemoryOptimizationReducer
-    }
-}
-
-impl ValueNumberingReducerMachineOptimizationReducerValueNumberingReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerValueNumberingReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerMachineOptimizationReducerValueNumberingReducer
-    }
-}
-
-impl ValueNumberingReducerMaglevAssertTypesReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMaglevAssertTypesReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerMaglevAssertTypesReducer
-    }
-}
-
-impl ValueNumberingReducerWasmInJSInliningReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerWasmInJSInliningReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerWasmInJSInliningReducer
-    }
-}
-
-impl ValueNumberingReducerWasmLoweringReducer {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer
-    }
-}
-
-impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerAssertTypesReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerAssertTypesReducer
-    }
-
-    #[inline]
-    pub unsafe fn reduce_branch_assembler(
-        this: *mut Self,
-        args: V<WordWithBits<32>>,
-        args_2: *mut Block,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex {
-        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = UniformReducerAdapterAssertTypesReducer::reduce_branch::<
-            V<WordWithBits<32>>,
-            TypeInferenceReducerAssembler,
-            (),
-        >(this as *mut UniformReducerAdapterAssertTypesReducer, args, args_2, args_3, args_4);
-        Self::update_epoch::<BranchOp>(this, next_index);
-        if should_skip_optimization_step() {
-            return result;
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn reduce_catch_block_begin_assembler(this: *mut Self) -> OpIndex {
-        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = UniformReducerAdapterAssertTypesReducer::reduce_catch_block_begin_3::<TypeInferenceReducerAssembler>(
-            this as *mut UniformReducerAdapterAssertTypesReducer,
-        );
-        Self::update_epoch::<CatchBlockBeginOp>(this, next_index);
-        if should_skip_optimization_step() {
-            return result;
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn reduce_check_turboshaft_type_of_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: RegisterRepresentation,
-        args_3: Type,
-        args_4: bool,
-    ) -> OpIndex {
-        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = TypeInferenceReducerAssembler::reduce_check_turboshaft_type_of(
-            this as *mut TypeInferenceReducerAssembler,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
-        Self::update_epoch::<CheckTurboshaftTypeOfOp>(this, next_index);
-        if should_skip_optimization_step() {
-            return result;
-        }
-        Self::add_or_find::<CheckTurboshaftTypeOfOp, AssemblerAssertTypesReducer, TypeInferenceReducerAssembler>(
-            this, result,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn reduce_comparison_op_index(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: ComparisonOpKind,
-        args_4: RegisterRepresentation,
-    ) -> OpIndex {
-        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = TypeInferenceReducerAssembler::reduce_comparison(
-            this as *mut TypeInferenceReducerAssembler,
-            V::<Any>::from_op_index(args),
-            V::<Any>::from_op_index(args_2),
-            args_3,
-            args_4,
-        )
-        .base;
-        Self::update_epoch::<ComparisonOp>(this, next_index);
-        if should_skip_optimization_step() {
-            return result;
-        }
-        Self::add_or_find::<ComparisonOp, AssemblerAssertTypesReducer, TypeInferenceReducerAssembler>(this, result)
-    }
-
-    #[inline]
-    pub unsafe fn reduce_constant_constant_op_storage(
-        this: *mut Self,
-        args: ConstantOpKind,
-        args_2: ConstantOpStorage,
-    ) -> OpIndex {
-        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result =
-            TypeInferenceReducerAssembler::reduce_constant(this as *mut TypeInferenceReducerAssembler, args, args_2);
-        Self::update_epoch::<ConstantOp>(this, next_index);
-        if should_skip_optimization_step() {
-            return result;
-        }
-        Self::add_or_find::<ConstantOp, AssemblerAssertTypesReducer, TypeInferenceReducerAssembler>(this, result)
-    }
-
-    #[inline]
-    pub unsafe fn reduce_fast_api_call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_type_inference_reducer(
-        this: *mut Self,
-        args: V<LazyFrameState>,
-        args_2: OpIndex,
-        args_3: V<Context>,
-        args_4: Vector<OpIndex>,
-        args_5: *const FastApiCallParameters,
-        args_6: ConstVector<RegisterRepresentation>,
-    ) -> OpIndex {
-        let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result =
-            UniformReducerAdapterAssertTypesReducer::reduce_fast_api_call::<
-                OpIndex,
-                Vector<OpIndex>,
-                TypeInferenceReducerAssembler,
-                (),
-            >(
-                this as *mut UniformReducerAdapterAssertTypesReducer, args, args_2, args_3, args_4, args_5, args_6
-            );
-        Self::update_epoch::<FastApiCallOp>(this, next_index);
-        if should_skip_optimization_step() {
-            return result;
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn reduce_float_binop_op_index(
+    pub unsafe fn reduce_float_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -14215,10 +14102,10 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
         args_4: FloatRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = TypeInferenceReducerAssembler::reduce_float_binop(
-            this as *mut TypeInferenceReducerAssembler,
-            V::<UntaggedUnionFloat32>::from_op_index(args),
-            V::<UntaggedUnionFloat32>::from_op_index(args_2),
+        let result = TypeInferenceReducer::<AssemblerOpInterfaceAssertTypesReducer>::reduce_float_binop(
+            this as *mut TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            V::<Float>::from_op_index(args),
+            V::<Float>::from_op_index(args_2),
             args_3,
             args_4,
         )
@@ -14227,30 +14114,41 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<FloatBinopOp, AssemblerAssertTypesReducer, TypeInferenceReducerAssembler>(this, result)
+        Self::add_or_find::<
+            FloatBinopOp,
+            AssemblerAssertTypesReducer,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+        >(this, result)
     }
 
     #[inline]
-    pub unsafe fn reduce_generic_binop_op_index(
+    pub unsafe fn reduce_generic_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: OpIndex,
         args_5: GenericBinopOpKind,
-        args_6: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_6: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result =
-            UniformReducerAdapterAssertTypesReducer::reduce_generic_binop::<
-                OpIndex,
-                OpIndex,
-                OpIndex,
-                TypeInferenceReducerAssembler,
-                (),
-            >(
-                this as *mut UniformReducerAdapterAssertTypesReducer, args, args_2, args_3, args_4, args_5, args_6
-            );
+        let result = UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_generic_binop::<
+            OpIndex,
+            OpIndex,
+            OpIndex,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            (),
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+        );
         Self::update_epoch::<GenericBinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -14259,23 +14157,31 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
     }
 
     #[inline]
-    pub unsafe fn reduce_generic_unop_op_index(
+    pub unsafe fn reduce_generic_unop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: GenericUnopOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result =
-            UniformReducerAdapterAssertTypesReducer::reduce_generic_unop::<
-                OpIndex,
-                OpIndex,
-                OpIndex,
-                TypeInferenceReducerAssembler,
-                (),
-            >(this as *mut UniformReducerAdapterAssertTypesReducer, args, args_2, args_3, args_4, args_5);
+        let result = UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_generic_unop::<
+            OpIndex,
+            OpIndex,
+            OpIndex,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            (),
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+        );
         Self::update_epoch::<GenericUnopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -14284,13 +14190,13 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
     }
 
     #[inline]
-    pub unsafe fn reduce_goto_assembler(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
+    pub unsafe fn reduce_goto(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = UniformReducerAdapterAssertTypesReducer::reduce_goto::<TypeInferenceReducerAssembler, ()>(
-            this as *mut UniformReducerAdapterAssertTypesReducer,
-            args,
-            args_2,
-        );
+        let result = UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_goto::<
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            (),
+            (),
+        >(this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>, args, args_2);
         Self::update_epoch::<GotoOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -14299,7 +14205,7 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
     }
 
     #[inline]
-    pub unsafe fn reduce_load_dictionary_field_op_index(
+    pub unsafe fn reduce_load_dictionary_field(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -14309,19 +14215,19 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
         args_6: NameRef,
         args_7: FeedbackSource,
         args_8: bool,
-        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_9: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = UniformReducerAdapterAssertTypesReducer::reduce_load_dictionary_field::<
+        let result = UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_load_dictionary_field::<
             OpIndex,
             OpIndex,
             OpIndex,
             OpIndex,
-            TypeInferenceReducerAssembler,
-            0,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            (),
             (),
         >(
-            this as *mut UniformReducerAdapterAssertTypesReducer,
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>,
             args,
             args_2,
             args_3,
@@ -14340,7 +14246,7 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
     }
 
     #[inline]
-    pub unsafe fn reduce_overflow_checked_binop_op_index(
+    pub unsafe fn reduce_overflow_checked_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -14348,10 +14254,10 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
         args_4: WordRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = TypeInferenceReducerAssembler::reduce_overflow_checked_binop(
-            this as *mut TypeInferenceReducerAssembler,
-            V::<UntaggedUnionWord32>::from_op_index(args),
-            V::<UntaggedUnionWord32>::from_op_index(args_2),
+        let result = TypeInferenceReducer::<AssemblerOpInterfaceAssertTypesReducer>::reduce_overflow_checked_binop(
+            this as *mut TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            V::<Word>::from_op_index(args),
+            V::<Word>::from_op_index(args_2),
             args_3,
             args_4,
         );
@@ -14359,21 +14265,23 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<OverflowCheckedBinopOp, AssemblerAssertTypesReducer, TypeInferenceReducerAssembler>(
-            this, result,
-        )
+        Self::add_or_find::<
+            OverflowCheckedBinopOp,
+            AssemblerAssertTypesReducer,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+        >(this, result)
     }
 
     #[inline]
-    pub unsafe fn reduce_projection_any(
+    pub unsafe fn reduce_projection(
         this: *mut Self,
         args: V<Any>,
         args_2: u16,
         args_3: RegisterRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = TypeInferenceReducerAssembler::reduce_projection(
-            this as *mut TypeInferenceReducerAssembler,
+        let result = TypeInferenceReducer::<AssemblerOpInterfaceAssertTypesReducer>::reduce_projection(
+            this as *mut TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
             args,
             args_2,
             args_3,
@@ -14383,11 +14291,15 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ProjectionOp, AssemblerAssertTypesReducer, TypeInferenceReducerAssembler>(this, result)
+        Self::add_or_find::<
+            ProjectionOp,
+            AssemblerAssertTypesReducer,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+        >(this, result)
     }
 
     #[inline]
-    pub unsafe fn reduce_string_locale_compare_intl_op_index(
+    pub unsafe fn reduce_string_locale_compare_intl(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -14395,19 +14307,20 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
         args_4: OpIndex,
         args_5: OpIndex,
         args_6: OpIndex,
-        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_7: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = UniformReducerAdapterAssertTypesReducer::reduce_string_locale_compare_intl::<
+        let result = UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_string_locale_compare_intl::<
             OpIndex,
             OpIndex,
             OpIndex,
             OpIndex,
             OpIndex,
-            TypeInferenceReducerAssembler,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            (),
             (),
         >(
-            this as *mut UniformReducerAdapterAssertTypesReducer,
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>,
             args,
             args_2,
             args_3,
@@ -14424,23 +14337,31 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
     }
 
     #[inline]
-    pub unsafe fn reduce_string_to_case_intl_op_index(
+    pub unsafe fn reduce_string_to_case_intl(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: StringToCaseIntlOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result =
-            UniformReducerAdapterAssertTypesReducer::reduce_string_to_case_intl::<
-                OpIndex,
-                OpIndex,
-                OpIndex,
-                TypeInferenceReducerAssembler,
-                (),
-            >(this as *mut UniformReducerAdapterAssertTypesReducer, args, args_2, args_3, args_4, args_5);
+        let result = UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_string_to_case_intl::<
+            OpIndex,
+            OpIndex,
+            OpIndex,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            (),
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+        );
         Self::update_epoch::<StringToCaseIntlOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -14449,19 +14370,23 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
     }
 
     #[inline]
-    pub unsafe fn reduce_switch_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_type_inference_reducer(
+    pub unsafe fn reduce_switch(
         this: *mut Self,
-        args: V<WordWithBits<32>>,
+        args: V<Word32>,
         args_2: Vector<SwitchOpCase>,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = UniformReducerAdapterAssertTypesReducer::reduce_switch::<
-            V<WordWithBits<32>>,
-            TypeInferenceReducerAssembler,
-            (),
-        >(this as *mut UniformReducerAdapterAssertTypesReducer, args, args_2, args_3, args_4);
+        let result =
+            UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_switch::<
+                V<Word32>,
+                TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+                (),
+                (),
+            >(
+                this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>, args, args_2, args_3, args_4
+            );
         Self::update_epoch::<SwitchOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -14470,23 +14395,31 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
     }
 
     #[inline]
-    pub unsafe fn reduce_to_number_or_numeric_op_index(
+    pub unsafe fn reduce_to_number_or_numeric(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: ObjectConversion,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result =
-            UniformReducerAdapterAssertTypesReducer::reduce_to_number_or_numeric::<
-                OpIndex,
-                OpIndex,
-                OpIndex,
-                TypeInferenceReducerAssembler,
-                (),
-            >(this as *mut UniformReducerAdapterAssertTypesReducer, args, args_2, args_3, args_4, args_5);
+        let result = UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_to_number_or_numeric::<
+            OpIndex,
+            OpIndex,
+            OpIndex,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            (),
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+        );
         Self::update_epoch::<ToNumberOrNumericOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -14495,7 +14428,7 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
     }
 
     #[inline]
-    pub unsafe fn reduce_word_binop_op_index(
+    pub unsafe fn reduce_word_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -14503,10 +14436,10 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
         args_4: WordRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(Self::asm(this)));
-        let result = TypeInferenceReducerAssembler::reduce_word_binop(
-            this as *mut TypeInferenceReducerAssembler,
-            V::<UntaggedUnionWord32>::from_op_index(args),
-            V::<UntaggedUnionWord32>::from_op_index(args_2),
+        let result = TypeInferenceReducer::<AssemblerOpInterfaceAssertTypesReducer>::reduce_word_binop(
+            this as *mut TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            V::<Word>::from_op_index(args),
+            V::<Word>::from_op_index(args_2),
             args_3,
             args_4,
         )
@@ -14515,28 +14448,29 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WordBinopOp, AssemblerAssertTypesReducer, TypeInferenceReducerAssembler>(this, result)
+        Self::add_or_find::<
+            WordBinopOp,
+            AssemblerAssertTypesReducer,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+        >(this, result)
     }
 
     #[inline]
-    pub unsafe fn bind_assembler(this: *mut Self, block: *mut Block) {
+    pub unsafe fn bind(this: *mut Self, block: *mut Block) {
         Self::record_old_epoch_and_set_new(this, block);
-        TypeInferenceReducerAssembler::bind::<AssemblerAssertTypesReducer>(
-            this as *mut TypeInferenceReducerAssembler,
+        TypeInferenceReducer::<AssemblerOpInterfaceAssertTypesReducer>::bind::<AssemblerAssertTypesReducer>(
+            this as *mut TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
             block,
         );
         Self::reset_to_block(this, block);
-        ZoneVector::<*mut Block>::push_back(&raw mut (*this).dominator_path, &raw const block);
-        ZoneVector::<*mut ValueNumberingReducerEntry<TypeInferenceReducerAssembler>>::push_back_move(
-            &raw mut (*this).depths_heads,
-            &mut std::ptr::null_mut::<ValueNumberingReducerEntry<TypeInferenceReducerAssembler>>(),
-        );
+        ZoneVector::<*mut Block>::push_back_copy(&raw mut (*this).dominator_path, &raw const block);
+        ZoneVector::<*mut ValueNumberingReducerEntry<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>>::push_back(&raw mut (*this).depths_heads, &mut std::ptr::null_mut::<ValueNumberingReducerEntry<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>>());
     }
 }
 
 impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>> {
     #[inline]
-    pub unsafe fn reduce_branch(
+    pub unsafe fn reduce_branch<V: Copy>(
         this: *mut Self,
         args: OpIndex,
         args_2: *mut Block,
@@ -14544,15 +14478,14 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
         args_4: BranchHint,
     ) -> OpIndex
     where
-        T: OutputGraph + CurrentBlock + AddPredecessor,
+        T: OutputGraph + CurrentBlock + CurrentOperationOrigin + InputGraph + FinalizeBlock + AddPredecessor,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>:
-            Emit_3<*mut Block, *mut Block, BranchHint, BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>,
+        V: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_branch_2(
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_branch_2::<V>(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
-            V::<WordWithBits<32>>::from_op_index(args),
+            index::V::<Word32>::from_op_index(args),
             args_2,
             args_3,
             args_4,
@@ -14566,9 +14499,9 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_call_2(
+    pub unsafe fn reduce_call_2<V: Copy>(
         this: *mut Self,
-        args: V<UntaggedUnionWord64>,
+        args: index::V<CallTarget>,
         args_2: OptionalV<LazyFrameState>,
         args_3: ConstVector<OpIndex>,
         args_4: *const TSCallDescriptor,
@@ -14576,6 +14509,9 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     ) -> OpIndex
     where
         T: OutputGraph
+            + CurrentOperationOrigin
+            + InputGraph
+            + FinalizeBlock
             + EffectHandlersForNextCall
             + CurrentCatchBlock
             + NewBlock
@@ -14584,29 +14520,10 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             + BindReachable
             + Get,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: Emit_8<
-                OptionalV<LazyFrameState>,
-                ShadowyOpIndexVectorWrapper,
-                *const TSCallDescriptor,
-                OpEffects,
-                CallOp,
-                { OperationT::<CallOp>::OPCODE as u8 },
-            > + Emit_3<
-                *mut Block,
-                *mut Block,
-                Vector<EffectHandler>,
-                CheckExceptionOp,
-                { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-            > + Emit_3<
-                bool,
-                *const ConstVector<RegisterRepresentation>,
-                OpEffects,
-                DidntThrowOp,
-                { OperationT::<DidntThrowOp>::OPCODE as u8 },
-            >,
+        V: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_call_2(
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_call_2::<V>(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
             args,
             args_2,
@@ -14623,18 +14540,18 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_catch_block_begin(this: *mut Self) -> OpIndex
+    pub unsafe fn reduce_catch_block_begin<V: Copy, W: Copy, X: Copy, Y: Copy>(this: *mut Self) -> OpIndex
     where
-        T: OutputGraph,
+        T: OutputGraph + CurrentBlock + CurrentOperationOrigin + InputGraph + FinalizeBlock,
         Self: Asm<T>,
-        ReducerBase<GraphEmitter<StackBottom<T, U>>>: ReduceCatchBlockBegin_2,
+        V: GetSourcePositionFor,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: PhiOpIndex<W, X, Y>,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <ReducerBase<GraphEmitter<StackBottom<T, U>>> as ReduceCatchBlockBegin_2>::reduce_catch_block_begin(
-                this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
-            )
-            .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_catch_block_begin_2::<V, W, X, Y>(
+            this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
+        )
+        .base;
         Self::update_epoch::<CatchBlockBeginOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -14643,27 +14560,27 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_comparison<Args0: Copy, Args3: Copy>(
+    pub unsafe fn reduce_comparison<V: Copy, Args3: Copy, W: Copy>(
         this: *mut Self,
-        args: Args0,
-        args_2: Args0,
+        args: index::V<V>,
+        args_2: index::V<V>,
         args_3: ComparisonOpKind,
         args_4: Args3,
     ) -> OpIndex
     where
-        T: OutputGraph + PhaseZone + CurrentBlock,
+        T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: assembler::ReduceComparison<Args0, Args3, (), ()>,
+        OperationT<ComparisonOp>: MakeShadowyOpIndex<ShadowyOpIndex, ComparisonOpKind, Args3, ComparisonOp>,
+        W: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <GraphEmitter<StackBottom<T, U>> as assembler::ReduceComparison<Args0, Args3, (), ()>>::reduce_comparison(
-                this as *mut GraphEmitter<StackBottom<T, U>>,
-                args,
-                args_2,
-                args_3,
-                args_4,
-            );
+        let result = GraphEmitter::<StackBottom<T, U>>::reduce_comparison_2::<V, Args3, W>(
+            this as *mut GraphEmitter<StackBottom<T, U>>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
         Self::update_epoch::<ComparisonOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -14672,14 +14589,15 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_constant<Args1: Copy>(this: *mut Self, args: ConstantOpKind, args_2: Args1) -> OpIndex
+    pub unsafe fn reduce_constant<Args1: Copy, V: Copy>(this: *mut Self, args: ConstantOpKind, args_2: Args1) -> OpIndex
     where
-        T: OutputGraph + PhaseZone + CurrentBlock,
+        T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: Emit_2<ConstantOpKind, Args1, ConstantOp, { OPERATION_T_OPCODE as u8 }>,
+        OperationT<ConstantOp>: Make<ConstantOpKind, Args1, ConstantOp>,
+        V: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = GraphEmitter::<StackBottom<T, U>>::reduce_constant_2::<Args1>(
+        let result = GraphEmitter::<StackBottom<T, U>>::reduce_constant_2::<Args1, V>(
             this as *mut GraphEmitter<StackBottom<T, U>>,
             args,
             args_2,
@@ -14692,27 +14610,26 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_float_binop<Args0: Copy>(
+    pub unsafe fn reduce_float_binop<V: Copy, W: Copy>(
         this: *mut Self,
-        args: Args0,
-        args_2: Args0,
+        args: index::V<V>,
+        args_2: index::V<V>,
         args_3: FloatBinopOpKind,
         args_4: FloatRepresentation,
     ) -> OpIndex
     where
-        T: OutputGraph + PhaseZone + CurrentBlock,
+        T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: assembler::ReduceFloatBinop<Args0, (), ()>,
+        W: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            <GraphEmitter<StackBottom<T, U>> as assembler::ReduceFloatBinop<Args0, (), ()>>::reduce_float_binop(
-                this as *mut GraphEmitter<StackBottom<T, U>>,
-                args,
-                args_2,
-                args_3,
-                args_4,
-            );
+        let result = GraphEmitter::<StackBottom<T, U>>::reduce_float_binop_args::<V, W>(
+            this as *mut GraphEmitter<StackBottom<T, U>>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
         Self::update_epoch::<FloatBinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -14721,14 +14638,14 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_generic_binop<Args0: Copy, Args2: Copy, Args3: Copy>(
+    pub unsafe fn reduce_generic_binop<Args0: Copy, Args2: Copy, Args3: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         args: Args0,
         args_2: Args0,
         args_3: Args2,
         args_4: Args3,
         args_5: GenericBinopOpKind,
-        args_6: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_6: LazyDeoptOnThrow,
     ) -> OpIndex
     where
         T: OutputGraph
@@ -14736,26 +14653,17 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             + EffectHandlersForNextCall
             + NewBlock
             + CurrentBlock
+            + CurrentOperationOrigin
+            + InputGraph
+            + FinalizeBlock
             + AddPredecessor
             + BindReachable,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: assembler::ReduceGenericBinop<Args0, Args2, Args3>
-            + Emit_3<
-                bool,
-                *const ConstVector<RegisterRepresentation>,
-                OpEffects,
-                DidntThrowOp,
-                { OperationT::<DidntThrowOp>::OPCODE as u8 },
-            > + Emit_3<
-                *mut Block,
-                *mut Block,
-                Vector<EffectHandler>,
-                CheckExceptionOp,
-                { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-            >,
+        GraphEmitter<StackBottom<T, U>>: ReduceGenericBinop<Args0, Args2, Args3, V>,
+        W: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_generic_binop::<Args0, Args2, Args3>(
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_generic_binop::<Args0, Args2, Args3, V, W>(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
             args,
             args_2,
@@ -14773,13 +14681,13 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_generic_unop<Args0: Copy, Args1: Copy, Args2: Copy>(
+    pub unsafe fn reduce_generic_unop<Args0: Copy, Args1: Copy, Args2: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         args: Args0,
         args_2: Args1,
         args_3: Args2,
         args_4: GenericUnopOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex
     where
         T: OutputGraph
@@ -14787,26 +14695,17 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             + EffectHandlersForNextCall
             + NewBlock
             + CurrentBlock
+            + CurrentOperationOrigin
+            + InputGraph
+            + FinalizeBlock
             + AddPredecessor
             + BindReachable,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: assembler::ReduceGenericUnop<Args0, Args1, Args2>
-            + Emit_3<
-                *mut Block,
-                *mut Block,
-                Vector<EffectHandler>,
-                CheckExceptionOp,
-                { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-            > + Emit_3<
-                bool,
-                *const ConstVector<RegisterRepresentation>,
-                OpEffects,
-                DidntThrowOp,
-                { OperationT::<DidntThrowOp>::OPCODE as u8 },
-            >,
+        GraphEmitter<StackBottom<T, U>>: ReduceGenericUnop<Args0, Args1, Args2, V>,
+        W: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_generic_unop::<Args0, Args1, Args2>(
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_generic_unop::<Args0, Args1, Args2, V, W>(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
             args,
             args_2,
@@ -14823,14 +14722,14 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_goto(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex
+    pub unsafe fn reduce_goto<V: Copy>(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex
     where
-        T: OutputGraph + CurrentBlock + AddPredecessor,
+        T: OutputGraph + CurrentBlock + CurrentOperationOrigin + InputGraph + FinalizeBlock + AddPredecessor,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: Emit_2<*mut Block, bool, GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>,
+        V: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_goto_2(
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_goto_2::<V>(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
             args,
             args_2,
@@ -14844,7 +14743,7 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_load_dictionary_field<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, const N: u8>(
+    pub unsafe fn reduce_load_dictionary_field<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, V: Copy>(
         this: *mut Self,
         args: Args0,
         args_2: Args1,
@@ -14854,7 +14753,7 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
         args_6: NameRef,
         args_7: FeedbackSource,
         args_8: bool,
-        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_9: LazyDeoptOnThrow,
     ) -> OpIndex
     where
         T: OutputGraph
@@ -14862,23 +14761,14 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             + EffectHandlersForNextCall
             + NewBlock
             + CurrentBlock
+            + CurrentOperationOrigin
+            + InputGraph
+            + FinalizeBlock
             + AddPredecessor
             + BindReachable,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: assembler::ReduceLoadDictionaryField<Args0, Args1, Args2, Args3, N>
-            + Emit_3<
-                bool,
-                *const ConstVector<RegisterRepresentation>,
-                OpEffects,
-                DidntThrowOp,
-                { OperationT::<DidntThrowOp>::OPCODE as u8 },
-            > + Emit_3<
-                *mut Block,
-                *mut Block,
-                Vector<EffectHandler>,
-                CheckExceptionOp,
-                { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-            >,
+        GraphEmitter<StackBottom<T, U>>: ReduceLoadDictionaryField<Args0, Args1, Args2, Args3, V>,
+        V: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_load_dictionary_field::<
@@ -14886,7 +14776,7 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             Args1,
             Args2,
             Args3,
-            N,
+            V,
         >(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
             args,
@@ -14908,20 +14798,26 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_overflow_checked_binop<Args0: Copy>(
+    pub unsafe fn reduce_overflow_checked_binop<V: Copy, W: Copy>(
         this: *mut Self,
-        args: Args0,
-        args_2: Args0,
+        args: index::V<V>,
+        args_2: index::V<V>,
         args_3: OverflowCheckedBinopOpKind,
         args_4: WordRepresentation,
     ) -> OpIndex
     where
-        T: OutputGraph + PhaseZone + CurrentBlock,
+        T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: assembler::ReduceOverflowCheckedBinop<Args0, (), ()>,
+        W: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <GraphEmitter<StackBottom<T, U>> as assembler::ReduceOverflowCheckedBinop<Args0, (), ()>>::reduce_overflow_checked_binop(this as *mut GraphEmitter<StackBottom<T, U>>, args, args_2, args_3, args_4);
+        let result = GraphEmitter::<StackBottom<T, U>>::reduce_overflow_checked_binop_args::<V, W>(
+            this as *mut GraphEmitter<StackBottom<T, U>>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
         Self::update_epoch::<OverflowCheckedBinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -14930,7 +14826,7 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_projection<Args0: Copy>(
+    pub unsafe fn reduce_projection<Args0: Copy, V: Copy>(
         this: *mut Self,
         args: Args0,
         args_2: u16,
@@ -14939,10 +14835,10 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     where
         T: OutputGraph + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: ReduceProjection_2<Args0, (), ()>,
+        GraphEmitter<StackBottom<T, U>>: ReduceProjection<Args0, V, (), ()>,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <GraphEmitter<StackBottom<T, U>> as ReduceProjection_2<Args0, (), ()>>::reduce_projection(
+        let result = <GraphEmitter<StackBottom<T, U>> as ReduceProjection<Args0, V, (), ()>>::reduce_projection(
             this as *mut GraphEmitter<StackBottom<T, U>>,
             args,
             args_2,
@@ -14956,7 +14852,14 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_string_locale_compare_intl<Args0: Copy, Args1: Copy, Args3: Copy, Args4: Copy, Args5: Copy>(
+    pub unsafe fn reduce_string_locale_compare_intl<
+        Args0: Copy,
+        Args1: Copy,
+        Args3: Copy,
+        Args4: Copy,
+        Args5: Copy,
+        V: Copy,
+    >(
         this: *mut Self,
         args: Args0,
         args_2: Args1,
@@ -14964,7 +14867,7 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
         args_4: Args3,
         args_5: Args4,
         args_6: Args5,
-        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_7: LazyDeoptOnThrow,
     ) -> OpIndex
     where
         T: OutputGraph
@@ -14972,23 +14875,14 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             + EffectHandlersForNextCall
             + NewBlock
             + CurrentBlock
+            + CurrentOperationOrigin
+            + InputGraph
+            + FinalizeBlock
             + AddPredecessor
             + BindReachable,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: assembler::ReduceStringLocaleCompareIntl<Args0, Args1, Args3, Args4, Args5>
-            + Emit_3<
-                bool,
-                *const ConstVector<RegisterRepresentation>,
-                OpEffects,
-                DidntThrowOp,
-                { OperationT::<DidntThrowOp>::OPCODE as u8 },
-            > + Emit_3<
-                *mut Block,
-                *mut Block,
-                Vector<EffectHandler>,
-                CheckExceptionOp,
-                { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-            >,
+        GraphEmitter<StackBottom<T, U>>: ReduceStringLocaleCompareIntl<Args0, Args1, Args3, Args4, Args5, V>,
+        V: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
         let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_string_locale_compare_intl::<
@@ -14997,6 +14891,7 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             Args3,
             Args4,
             Args5,
+            V,
         >(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
             args,
@@ -15016,21 +14911,20 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_switch(
+    pub unsafe fn reduce_switch<V: Copy>(
         this: *mut Self,
-        args: V<WordWithBits<32>>,
+        args: index::V<Word32>,
         args_2: Vector<SwitchOpCase>,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex
     where
-        T: OutputGraph + CurrentBlock + AddPredecessor,
+        T: OutputGraph + CurrentBlock + CurrentOperationOrigin + InputGraph + FinalizeBlock + AddPredecessor,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>:
-            Emit_3<Vector<SwitchOpCase>, *mut Block, BranchHint, SwitchOp, { OperationT::<SwitchOp>::OPCODE as u8 }>,
+        V: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_switch(
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_switch::<V>(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
             args,
             args_2,
@@ -15046,13 +14940,13 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_to_number_or_numeric<Args0: Copy, Args1: Copy, Args2: Copy>(
+    pub unsafe fn reduce_to_number_or_numeric<Args0: Copy, Args1: Copy, Args2: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         args: Args0,
         args_2: Args1,
         args_3: Args2,
         args_4: ObjectConversion,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex
     where
         T: OutputGraph
@@ -15060,35 +14954,26 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             + EffectHandlersForNextCall
             + NewBlock
             + CurrentBlock
+            + CurrentOperationOrigin
+            + InputGraph
+            + FinalizeBlock
             + AddPredecessor
             + BindReachable,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: assembler::ReduceToNumberOrNumeric<Args0, Args1, Args2>
-            + Emit_3<
-                *mut Block,
-                *mut Block,
-                Vector<EffectHandler>,
-                CheckExceptionOp,
-                { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-            > + Emit_3<
-                bool,
-                *const ConstVector<RegisterRepresentation>,
-                OpEffects,
-                DidntThrowOp,
-                { OperationT::<DidntThrowOp>::OPCODE as u8 },
-            >,
+        GraphEmitter<StackBottom<T, U>>: ReduceToNumberOrNumeric<Args0, Args1, Args2, V>,
+        W: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result =
-            ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_to_number_or_numeric::<Args0, Args1, Args2>(
-                this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-            )
-            .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_to_number_or_numeric::<
+            Args0,
+            Args1,
+            Args2,
+            V,
+            W,
+        >(
+            this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>, args, args_2, args_3, args_4, args_5
+        )
+        .base;
         Self::update_epoch::<ToNumberOrNumericOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -15097,20 +14982,20 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_word_binop<Args0: Copy>(
+    pub unsafe fn reduce_word_binop<V: Copy, W: Copy>(
         this: *mut Self,
-        args: Args0,
-        args_2: Args0,
+        args: index::V<V>,
+        args_2: index::V<V>,
         args_3: WordBinopOpKind,
         args_4: WordRepresentation,
     ) -> OpIndex
     where
-        T: OutputGraph + PhaseZone + CurrentBlock,
+        T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: assembler::ReduceWordBinop<Args0, (), ()>,
+        W: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = <GraphEmitter<StackBottom<T, U>> as assembler::ReduceWordBinop<Args0, (), ()>>::reduce_word_binop(
+        let result = GraphEmitter::<StackBottom<T, U>>::reduce_word_binop_args::<V, W>(
             this as *mut GraphEmitter<StackBottom<T, U>>,
             args,
             args_2,
@@ -15125,21 +15010,20 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_branch_word32(
+    pub unsafe fn reduce_branch_word32<V: Copy>(
         this: *mut Self,
-        args: V<WordWithBits<32>>,
+        args: index::V<Word32>,
         args_2: *mut Block,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex
     where
-        T: OutputGraph + CurrentBlock + AddPredecessor,
+        T: OutputGraph + CurrentBlock + CurrentOperationOrigin + InputGraph + FinalizeBlock + AddPredecessor,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>:
-            Emit_3<*mut Block, *mut Block, BranchHint, BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>,
+        V: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_branch_2(
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_branch_2::<V>(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
             args,
             args_2,
@@ -15157,7 +15041,7 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     #[inline]
     pub unsafe fn reduce_call(
         this: *mut Self,
-        args: V<UntaggedUnionWord64>,
+        args: V<CallTarget>,
         args_2: OptionalV<LazyFrameState>,
         args_3: Vector<OpIndex>,
         args_4: *const TSCallDescriptor,
@@ -15165,6 +15049,9 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     ) -> OpIndex
     where
         T: OutputGraph
+            + CurrentOperationOrigin
+            + InputGraph
+            + FinalizeBlock
             + EffectHandlersForNextCall
             + CurrentCatchBlock
             + NewBlock
@@ -15173,29 +15060,9 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             + BindReachable
             + Get,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: Emit_8<
-                OptionalV<LazyFrameState>,
-                ShadowyOpIndexVectorWrapper,
-                *const TSCallDescriptor,
-                OpEffects,
-                CallOp,
-                { OperationT::<CallOp>::OPCODE as u8 },
-            > + Emit_3<
-                *mut Block,
-                *mut Block,
-                Vector<EffectHandler>,
-                CheckExceptionOp,
-                { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-            > + Emit_3<
-                bool,
-                *const ConstVector<RegisterRepresentation>,
-                OpEffects,
-                DidntThrowOp,
-                { OperationT::<DidntThrowOp>::OPCODE as u8 },
-            >,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_call_2(
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_call_2::<GraphEmitter<StackBottom<T, U>>>(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
             args,
             args_2,
@@ -15212,7 +15079,7 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_check_turboshaft_type_of(
+    pub unsafe fn reduce_check_turboshaft_type_of<V: Copy>(
         this: *mut Self,
         args: OpIndex,
         args_2: RegisterRepresentation,
@@ -15220,18 +15087,12 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
         args_4: bool,
     ) -> OpIndex
     where
-        T: OutputGraph + PhaseZone + CurrentBlock,
+        T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: Emit_3<
-                RegisterRepresentation,
-                Type,
-                bool,
-                CheckTurboshaftTypeOfOp,
-                { OperationT::<CheckTurboshaftTypeOfOp>::OPCODE as u8 },
-            >,
+        V: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = GraphEmitter::<StackBottom<T, U>>::reduce_check_turboshaft_type_of(
+        let result = GraphEmitter::<StackBottom<T, U>>::reduce_check_turboshaft_type_of::<V>(
             this as *mut GraphEmitter<StackBottom<T, U>>,
             args,
             args_2,
@@ -15246,17 +15107,48 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_fast_api_call(
+    pub unsafe fn reduce_comparison_op_index<V: Copy>(
         this: *mut Self,
-        args: V<LazyFrameState>,
+        args: OpIndex,
         args_2: OpIndex,
-        args_3: V<Context>,
+        args_3: ComparisonOpKind,
+        args_4: RegisterRepresentation,
+    ) -> OpIndex
+    where
+        T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
+        Self: Asm<T>,
+        V: GetSourcePositionFor,
+    {
+        let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
+        let result = GraphEmitter::<StackBottom<T, U>>::reduce_comparison_op_index_2::<V>(
+            this as *mut GraphEmitter<StackBottom<T, U>>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
+        Self::update_epoch::<ComparisonOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<ComparisonOp, T, ReducerBase<GraphEmitter<StackBottom<T, U>>>>(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_fast_api_call<V: Copy>(
+        this: *mut Self,
+        args: index::V<LazyFrameState>,
+        args_2: OpIndex,
+        args_3: index::V<Context>,
         args_4: Vector<OpIndex>,
         args_5: *const FastApiCallParameters,
         args_6: ConstVector<RegisterRepresentation>,
     ) -> OpIndex
     where
         T: OutputGraph
+            + CurrentOperationOrigin
+            + InputGraph
+            + FinalizeBlock
             + CurrentCatchBlock
             + EffectHandlersForNextCall
             + NewBlock
@@ -15264,32 +15156,13 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             + AddPredecessor
             + BindReachable,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: Emit_11<
-                ShadowyOpIndex,
-                ShadowyOpIndexVectorWrapper,
-                *const FastApiCallParameters,
-                ConstVector<RegisterRepresentation>,
-                FastApiCallOp,
-                { OperationT::<FastApiCallOp>::OPCODE as u8 },
-            > + Emit_3<
-                bool,
-                *mut ConstVector<RegisterRepresentation>,
-                OpEffects,
-                DidntThrowOp,
-                { OperationT::<DidntThrowOp>::OPCODE as u8 },
-            > + Emit_3<
-                *mut Block,
-                *mut Block,
-                Vector<EffectHandler>,
-                CheckExceptionOp,
-                { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-            >,
+        V: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_fast_api_call(
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_fast_api_call::<V>(
             this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
             args,
-            V::<Object>::from_op_index(args_2),
+            index::V::<Object>::from_op_index(args_2),
             args_3,
             args_4.to_op_index_vector(),
             args_5,
@@ -15303,13 +15176,69 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
-    pub unsafe fn reduce_string_to_case_intl<Args0: Copy, Args1: Copy, Args2: Copy>(
+    pub unsafe fn reduce_float_binop_op_index<V: Copy>(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: FloatBinopOpKind,
+        args_4: FloatRepresentation,
+    ) -> OpIndex
+    where
+        T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
+        Self: Asm<T>,
+        V: GetSourcePositionFor,
+    {
+        let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
+        let result = GraphEmitter::<StackBottom<T, U>>::reduce_float_binop_args_op_index::<V>(
+            this as *mut GraphEmitter<StackBottom<T, U>>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
+        Self::update_epoch::<FloatBinopOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<FloatBinopOp, T, ReducerBase<GraphEmitter<StackBottom<T, U>>>>(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_overflow_checked_binop_op_index<V: Copy>(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OverflowCheckedBinopOpKind,
+        args_4: WordRepresentation,
+    ) -> OpIndex
+    where
+        T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
+        Self: Asm<T>,
+        V: GetSourcePositionFor,
+    {
+        let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
+        let result = GraphEmitter::<StackBottom<T, U>>::reduce_overflow_checked_binop_args_op_index::<V>(
+            this as *mut GraphEmitter<StackBottom<T, U>>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
+        Self::update_epoch::<OverflowCheckedBinopOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<OverflowCheckedBinopOp, T, ReducerBase<GraphEmitter<StackBottom<T, U>>>>(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_string_to_case_intl<Args0: Copy, Args1: Copy, Args2: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         args: Args0,
         args_2: Args1,
         args_3: Args2,
         args_4: StringToCaseIntlOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex
     where
         T: OutputGraph
@@ -15317,32 +15246,24 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
             + EffectHandlersForNextCall
             + NewBlock
             + CurrentBlock
+            + CurrentOperationOrigin
+            + InputGraph
+            + FinalizeBlock
             + AddPredecessor
             + BindReachable,
         Self: Asm<T>,
-        GraphEmitter<StackBottom<T, U>>: assembler::ReduceStringToCaseIntl<Args0, Args1, Args2>
-            + Emit_3<
-                *mut Block,
-                *mut Block,
-                Vector<EffectHandler>,
-                CheckExceptionOp,
-                { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-            > + Emit_3<
-                bool,
-                *const ConstVector<RegisterRepresentation>,
-                OpEffects,
-                DidntThrowOp,
-                { OperationT::<DidntThrowOp>::OPCODE as u8 },
-            >,
+        GraphEmitter<StackBottom<T, U>>: ReduceStringToCaseIntl<Args0, Args1, Args2, V>,
+        W: GetSourcePositionFor,
     {
         let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
-        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_string_to_case_intl::<Args0, Args1, Args2>(
-            this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
+        let result = ReducerBase::<GraphEmitter<StackBottom<T, U>>>::reduce_string_to_case_intl::<
+            Args0,
+            Args1,
+            Args2,
+            V,
+            W,
+        >(
+            this as *mut ReducerBase<GraphEmitter<StackBottom<T, U>>>, args, args_2, args_3, args_4, args_5
         )
         .base;
         Self::update_epoch::<StringToCaseIntlOp>(this, next_index);
@@ -15353,11 +15274,39 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     }
 
     #[inline]
+    pub unsafe fn reduce_word_binop_op_index<V: Copy>(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: WordBinopOpKind,
+        args_4: WordRepresentation,
+    ) -> OpIndex
+    where
+        T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
+        Self: Asm<T>,
+        V: GetSourcePositionFor,
+    {
+        let next_index = Graph::next_operation_index(<T as OutputGraph>::output_graph(<Self as Asm<T>>::asm(this)));
+        let result = GraphEmitter::<StackBottom<T, U>>::reduce_word_binop_args_op_index::<V>(
+            this as *mut GraphEmitter<StackBottom<T, U>>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
+        Self::update_epoch::<WordBinopOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<WordBinopOp, T, ReducerBase<GraphEmitter<StackBottom<T, U>>>>(this, result)
+    }
+
+    #[inline]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) {
         Self::record_old_epoch_and_set_new(this, block);
         Self::reset_to_block(this, block);
-        ZoneVector::<*mut Block>::push_back(&raw mut (*this).dominator_path, &raw const block);
-        ZoneVector::<*mut ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>>::push_back_move(&raw mut (*this).depths_heads, &mut std::ptr::null_mut::<ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>>());
+        ZoneVector::<*mut Block>::push_back_copy(&raw mut (*this).dominator_path, &raw const block);
+        ZoneVector::<*mut ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>>::push_back(&raw mut (*this).depths_heads, &mut std::ptr::null_mut::<ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>>());
     }
 
     #[inline]
@@ -15376,100 +15325,35 @@ impl<T: Copy, U: Copy> ValueNumberingReducer<AssemblerOpInterface<ReducerBase<Gr
     pub unsafe fn gvn_disabled_scope(this: *mut Self) -> *mut ScopeCounter { &raw mut (*this).disabled_scope }
 }
 
-#[cfg(feature = "unittests")]
-impl ValueNumberingReducerValueNumberingReducer {
+impl ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> {
     #[inline]
-    pub unsafe fn reduce_frame_state_2<Args0: Copy>(
+    pub unsafe fn reduce_call<Args2: Copy>(
         this: *mut Self,
-        args: Args0,
-        args_2: bool,
-        args_3: *const FrameStateData,
-    ) -> OpIndex
-    where
-        GraphEmitterValueNumberingReducer: ReduceFrameState_2<Args0>,
-    {
-        let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(
-            ValueNumberingReducerValueNumberingReducer::asm(this),
-        ));
-        let result = <GraphEmitterValueNumberingReducer as ReduceFrameState_2<Args0>>::reduce_frame_state(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
-        Self::update_epoch::<FrameStateOp>(this, next_index);
-        if should_skip_optimization_step() {
-            return result;
-        }
-        Self::add_or_find::<FrameStateOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn reduce_make_tuple_2<Args0: Copy, const N: u8>(this: *mut Self, args: Args0) -> OpIndex
-    where
-        GraphEmitterValueNumberingReducer: ReduceMakeTuple_2<Args0, N>,
-    {
-        let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(
-            ValueNumberingReducerValueNumberingReducer::asm(this),
-        ));
-        let result = <GraphEmitterValueNumberingReducer as ReduceMakeTuple_2<Args0, N>>::reduce_make_tuple(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
-        Self::update_epoch::<MakeTupleOp>(this, next_index);
-        if should_skip_optimization_step() {
-            return result;
-        }
-        Self::add_or_find::<MakeTupleOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn reduce_rtt_canon_2<Args0: Copy>(this: *mut Self, args: Args0, args_2: ModuleTypeIndex) -> OpIndex
-    where
-        GraphEmitterValueNumberingReducer: ReduceRttCanon_2<Args0>,
-    {
-        let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(
-            ValueNumberingReducerValueNumberingReducer::asm(this),
-        ));
-        let result = <GraphEmitterValueNumberingReducer as ReduceRttCanon_2<Args0>>::reduce_rtt_canon(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
-        Self::update_epoch::<RttCanonOp>(this, next_index);
-        if should_skip_optimization_step() {
-            return result;
-        }
-        Self::add_or_find::<RttCanonOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
-    }
-}
-
-impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline]
-    pub unsafe fn reduce_call_3<Args2: Copy>(
-        this: *mut Self,
-        args: V<UntaggedUnionWord64>,
+        args: V<CallTarget>,
         args_2: OptionalV<LazyFrameState>,
         args_3: Args2,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex
     where
-        TypeInferenceReducerAssembler:
-            ReduceOperation<Args2, UniformReducerAdapterReduceCallContinuationAssertTypesReducer, ()>,
+        TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>: ReduceOperationWith5ArgsCallTarget<
+                Args2,
+                ReduceCallContinuation<AssemblerOpInterfaceAssertTypesReducer>,
+                (),
+                (),
+            >,
     {
         let next_index =
             Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(ValueNumberingReducer::<
-                TypeInferenceReducerAssembler,
+                TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
             >::asm(this)));
-        let result = UniformReducerAdapterAssertTypesReducer::reduce_call::<Args2, TypeInferenceReducerAssembler, ()>(
-            this as *mut UniformReducerAdapterAssertTypesReducer,
+        let result = UniformReducerAdapter::<AssemblerOpInterfaceAssertTypesReducer>::reduce_call::<
+            Args2,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>,
             args,
             args_2,
             args_3,
@@ -15484,195 +15368,62 @@ impl ValueNumberingReducer<TypeInferenceReducerAssembler> {
     }
 
     #[inline]
-    pub unsafe fn reduce_constant_2<Args1: Copy>(this: *mut Self, args: ConstantOpKind, args_2: Args1) -> OpIndex
+    pub unsafe fn reduce_constant<Args1: Copy>(this: *mut Self, args: ConstantOpKind, args_2: Args1) -> OpIndex
     where
-        ConstantOpStorage: New<Args1>,
+        ConstantOpStorage: operations::New<Args1>,
     {
         let next_index =
             Graph::next_operation_index(AssemblerAssertTypesReducer::output_graph(ValueNumberingReducer::<
-                TypeInferenceReducerAssembler,
+                TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
             >::asm(this)));
-        let result = TypeInferenceReducerAssembler::reduce_constant(
-            this as *mut TypeInferenceReducerAssembler,
+        let result = TypeInferenceReducer::<AssemblerOpInterfaceAssertTypesReducer>::reduce_constant(
+            this as *mut TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
             args,
-            <ConstantOpStorage as New<Args1>>::new(args_2),
+            <ConstantOpStorage as operations::New<Args1>>::new(args_2),
         );
         Self::update_epoch::<ConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ConstantOp, AssemblerAssertTypesReducer, TypeInferenceReducerAssembler>(this, result)
+        Self::add_or_find::<
+            ConstantOp,
+            AssemblerAssertTypesReducer,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+        >(this, result)
     }
 }
 
 pub const MAX_EPOCH: i32 = i32::MAX;
 
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer> as Asm<AssemblerTurbolevEarlyLoweringReducer>: asm(this: *mut Self) -> *mut AssemblerTurbolevEarlyLoweringReducer = ValueNumberingReducer::<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer> as Asm<AssemblerSimplifiedOptimizationReducer>: asm(this: *mut Self) -> *mut AssemblerSimplifiedOptimizationReducer = ValueNumberingReducer::<AssemblerOpInterfaceSimplifiedOptimizationReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer> as Asm<AssemblerBlockInstrumentationReducer>: asm(this: *mut Self) -> *mut AssemblerBlockInstrumentationReducer = ValueNumberingReducer::<AssemblerOpInterfaceBlockInstrumentationReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer> as Asm<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>: asm(this: *mut Self) -> *mut AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer = ValueNumberingReducer::<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer> as Asm<AssemblerIfElseCascadeToSwitchReducer>: asm(this: *mut Self) -> *mut AssemblerIfElseCascadeToSwitchReducer = ValueNumberingReducer::<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer> as Asm<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>: asm(this: *mut Self) -> *mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer = ValueNumberingReducer::<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerValueNumberingReducer> as Asm<AssemblerLateEscapeAnalysisReducerValueNumberingReducer>: asm(this: *mut Self) -> *mut AssemblerLateEscapeAnalysisReducerValueNumberingReducer = ValueNumberingReducer::<AssemblerOpInterfaceLateEscapeAnalysisReducerValueNumberingReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer> as Asm<AssemblerLateLoadEliminationReducerMachineOptimizationReducer>: asm(this: *mut Self) -> *mut AssemblerLateLoadEliminationReducerMachineOptimizationReducer = ValueNumberingReducer::<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer> as Asm<AssemblerLoopOptimizationReducer>: asm(this: *mut Self) -> *mut AssemblerLoopOptimizationReducer = ValueNumberingReducer::<AssemblerOpInterfaceLoopOptimizationReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer> as Asm<AssemblerLoopPeelingReducerMachineOptimizationReducer>: asm(this: *mut Self) -> *mut AssemblerLoopPeelingReducerMachineOptimizationReducer = ValueNumberingReducer::<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer> as Asm<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>: asm(this: *mut Self) -> *mut AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer = ValueNumberingReducer::<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer> as Asm<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer>: asm(this: *mut Self) -> *mut AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer = ValueNumberingReducer::<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer> as Asm<AssemblerMachineOptimizationReducerBranchEliminationReducer>: asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerBranchEliminationReducer = ValueNumberingReducer::<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer> as Asm<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>: asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerMemoryOptimizationReducer = ValueNumberingReducer::<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer> as Asm<AssemblerMachineOptimizationReducerValueNumberingReducer>: asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerValueNumberingReducer = ValueNumberingReducer::<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer> as Asm<AssemblerMaglevAssertTypesReducer>: asm(this: *mut Self) -> *mut AssemblerMaglevAssertTypesReducer = ValueNumberingReducer::<AssemblerOpInterfaceMaglevAssertTypesReducer>::asm);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer> as Asm<AssemblerValueNumberingReducer>: asm(this: *mut Self) -> *mut AssemblerValueNumberingReducer = ValueNumberingReducer::<AssemblerOpInterfaceValueNumberingReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer> as Asm<AssemblerWasmInJSInliningReducer>: asm(this: *mut Self) -> *mut AssemblerWasmInJSInliningReducer = ValueNumberingReducer::<AssemblerOpInterfaceWasmInJSInliningReducer>::asm);
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer> as Asm<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>: asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer = ValueNumberingReducer::<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>::asm);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as Asm<AssemblerAssertTypesReducer>: asm(this: *mut Self) -> *mut AssemblerAssertTypesReducer = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::asm);
+
 pub trait Asm<T>: Sized {
     unsafe fn asm(this: *mut Self) -> *mut T;
 }
 
-impl Asm<AssemblerTurbolevEarlyLoweringReducer> for ValueNumberingReducerTurbolevEarlyLoweringReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerTurbolevEarlyLoweringReducer {
-        ValueNumberingReducerTurbolevEarlyLoweringReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerSimplifiedOptimizationReducer> for ValueNumberingReducerSimplifiedOptimizationReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerSimplifiedOptimizationReducer {
-        ValueNumberingReducerSimplifiedOptimizationReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerBlockInstrumentationReducer> for ValueNumberingReducerBlockInstrumentationReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerBlockInstrumentationReducer {
-        ValueNumberingReducerBlockInstrumentationReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>
-    for ValueNumberingReducerDeadCodeEliminationReducer
-{
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer {
-        ValueNumberingReducerDeadCodeEliminationReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerIfElseCascadeToSwitchReducer> for ValueNumberingReducerIfElseCascadeToSwitchReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerIfElseCascadeToSwitchReducer {
-        ValueNumberingReducerIfElseCascadeToSwitchReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>
-    for ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer
-{
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer {
-        ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerLateEscapeAnalysisReducerValueNumberingReducer>
-    for ValueNumberingReducerLateEscapeAnalysisReducerValueNumberingReducer
-{
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerLateEscapeAnalysisReducerValueNumberingReducer {
-        ValueNumberingReducerLateEscapeAnalysisReducerValueNumberingReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerLateLoadEliminationReducerMachineOptimizationReducer>
-    for ValueNumberingReducerLateLoadEliminationReducer
-{
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerLateLoadEliminationReducerMachineOptimizationReducer {
-        ValueNumberingReducerLateLoadEliminationReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerLoopOptimizationReducer> for ValueNumberingReducerLoopOptimizationReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopOptimizationReducer {
-        ValueNumberingReducerLoopOptimizationReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerLoopPeelingReducerMachineOptimizationReducer> for ValueNumberingReducerLoopPeelingReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopPeelingReducerMachineOptimizationReducer {
-        ValueNumberingReducerLoopPeelingReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>
-    for ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer
-{
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer {
-        ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer>
-    for ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer
-{
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer {
-        ValueNumberingReducerLoopStackCheckElisionReducerLoopUnrollingReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerMachineOptimizationReducerBranchEliminationReducer>
-    for ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer
-{
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerBranchEliminationReducer {
-        ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>
-    for ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer
-{
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerMemoryOptimizationReducer {
-        ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerMachineOptimizationReducerValueNumberingReducer>
-    for ValueNumberingReducerMachineOptimizationReducerValueNumberingReducer
-{
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerValueNumberingReducer {
-        ValueNumberingReducerMachineOptimizationReducerValueNumberingReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerMaglevAssertTypesReducer> for ValueNumberingReducerMaglevAssertTypesReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerMaglevAssertTypesReducer {
-        ValueNumberingReducerMaglevAssertTypesReducer::asm(this)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Asm<AssemblerValueNumberingReducer> for ValueNumberingReducerValueNumberingReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerValueNumberingReducer {
-        ValueNumberingReducerValueNumberingReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerWasmInJSInliningReducer> for ValueNumberingReducerWasmInJSInliningReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerWasmInJSInliningReducer {
-        ValueNumberingReducerWasmInJSInliningReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer> for ValueNumberingReducerWasmLoweringReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer {
-        ValueNumberingReducerWasmLoweringReducer::asm(this)
-    }
-}
-
-impl Asm<AssemblerAssertTypesReducer> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerAssertTypesReducer {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::asm(this)
-    }
-}
-
-impl<Next: Copy, T: Copy, U: Copy> Construct<T, U, (), (), (), ()> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy, U: Copy> Construct<T, U, (), (), (), (), (), (), (), ()> for ValueNumberingReducer<Next>
 where
-    Next: Construct<U, (), (), (), (), ()>,
+    Next: Construct<U, (), (), (), (), (), (), (), (), ()>,
     T: PhaseZone + InputGraph,
     Self: Asm<T>,
 {
@@ -15680,195 +15431,16 @@ where
     unsafe fn construct(this: *mut Self) { ValueNumberingReducer::<Next>::construct::<T, U>(this) }
 }
 
-pub trait ReduceBranch<Args0>: Sized {
-    unsafe fn reduce_branch(
-        this: *mut Self,
-        args: Args0,
-        args_2: *mut Block,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex;
+pub trait ReducePendingLoopPhi<T>: Sized {
+    unsafe fn reduce_pending_loop_phi(this: *mut Self, first: OpIndex, rep: RegisterRepresentation) -> OpIndex;
 }
 
-pub trait ReduceCall<Args2>: Sized {
-    unsafe fn reduce_call(
-        this: *mut Self,
-        args: V<UntaggedUnionWord64>,
-        args_2: OptionalV<LazyFrameState>,
-        args_3: Args2,
-        args_4: *const TSCallDescriptor,
-        args_5: OpEffects,
-    ) -> OpIndex;
-}
-
-pub trait ReduceCatchBlockBegin: Sized {
-    unsafe fn reduce_catch_block_begin(this: *mut Self) -> OpIndex;
-}
-
-pub trait ReduceComparison<Args0, Args3>: Sized {
-    unsafe fn reduce_comparison(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args0,
-        args_3: ComparisonOpKind,
-        args_4: Args3,
-    ) -> OpIndex;
-}
-
-pub trait ReduceConstant<Args1>: Sized {
-    unsafe fn reduce_constant(this: *mut Self, args: ConstantOpKind, args_2: Args1) -> OpIndex;
-}
-
-pub trait ReduceFloatBinop<Args0>: Sized {
-    unsafe fn reduce_float_binop(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args0,
-        args_3: FloatBinopOpKind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex;
-}
-
-pub trait ReduceGenericBinop<Args0, Args2, Args3>: Sized {
-    unsafe fn reduce_generic_binop(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args0,
-        args_3: Args2,
-        args_4: Args3,
-        args_5: GenericBinopOpKind,
-        args_6: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex;
-}
-
-pub trait ReduceGenericUnop<Args0, Args1, Args2>: Sized {
-    unsafe fn reduce_generic_unop(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args1,
-        args_3: Args2,
-        args_4: GenericUnopOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex;
-}
-
-pub trait ReduceGoto: Sized {
-    unsafe fn reduce_goto(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex;
-}
-
-pub trait ReduceLoadDictionaryField<Args0, Args1, Args2, Args3, const N: u8>: Sized {
-    unsafe fn reduce_load_dictionary_field(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args1,
-        args_3: Args2,
-        args_4: Args3,
-        args_5: usize,
-        args_6: NameRef,
-        args_7: FeedbackSource,
-        args_8: bool,
-        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex;
-}
-
-pub trait ReduceOverflowCheckedBinop<Args0>: Sized {
-    unsafe fn reduce_overflow_checked_binop(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args0,
-        args_3: OverflowCheckedBinopOpKind,
-        args_4: WordRepresentation,
-    ) -> OpIndex;
-}
-
-pub trait ReduceProjection<Args0>: Sized {
-    unsafe fn reduce_projection(this: *mut Self, args: Args0, args_2: u16, args_3: RegisterRepresentation) -> OpIndex;
-}
-
-pub trait ReduceStringLocaleCompareIntl<Args0, Args1, Args3, Args4, Args5>: Sized {
-    unsafe fn reduce_string_locale_compare_intl(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args1,
-        args_3: Args1,
-        args_4: Args3,
-        args_5: Args4,
-        args_6: Args5,
-        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex;
-}
-
-pub trait ReduceSwitch<Args0>: Sized {
-    unsafe fn reduce_switch(
-        this: *mut Self,
-        args: Args0,
-        args_2: Vector<SwitchOpCase>,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex;
-}
-
-pub trait ReduceToNumberOrNumeric<Args0, Args1, Args2>: Sized {
-    unsafe fn reduce_to_number_or_numeric(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args1,
-        args_3: Args2,
-        args_4: ObjectConversion,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex;
-}
-
-pub trait ReduceWordBinop<Args0>: Sized {
-    unsafe fn reduce_word_binop(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args0,
-        args_3: WordBinopOpKind,
-        args_4: WordRepresentation,
-    ) -> OpIndex;
-}
-
-pub trait ReduceCheckTurboshaftTypeOf: Sized {
-    unsafe fn reduce_check_turboshaft_type_of(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: RegisterRepresentation,
-        args_3: Type,
-        args_4: bool,
-    ) -> OpIndex;
-}
-
-pub trait ReduceFastApiCall<Args1, Args3>: Sized {
-    unsafe fn reduce_fast_api_call(
-        this: *mut Self,
-        args: V<LazyFrameState>,
-        args_2: Args1,
-        args_3: V<Context>,
-        args_4: Args3,
-        args_5: *const FastApiCallParameters,
-        args_6: ConstVector<RegisterRepresentation>,
-    ) -> OpIndex;
-}
-
-pub trait ReduceStringToCaseIntl<Args0, Args1, Args2>: Sized {
-    unsafe fn reduce_string_to_case_intl(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args1,
-        args_3: Args2,
-        args_4: StringToCaseIntlOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex;
-}
-
-impl<T: Copy, U: Copy> ReduceBranch<OpIndex>
+impl<T: Copy, U: Copy, V: Copy> ReduceBranch<OpIndex, V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph + CurrentBlock + AddPredecessor,
+    T: OutputGraph + CurrentBlock + CurrentOperationOrigin + InputGraph + FinalizeBlock + AddPredecessor,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>:
-        Emit_3<*mut Block, *mut Block, BranchHint, BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>,
+    V: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_branch(
@@ -15878,16 +15450,19 @@ where
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_branch(
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_branch::<V>(
             this, args, args_2, args_3, args_4,
         )
     }
 }
 
-impl<T: Copy, U: Copy> ReduceCall<ConstVector<OpIndex>>
+impl<T: Copy, U: Copy, V: Copy> ReduceCall<ConstVector<OpIndex>, V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
     T: OutputGraph
+        + CurrentOperationOrigin
+        + InputGraph
+        + FinalizeBlock
         + EffectHandlersForNextCall
         + CurrentCatchBlock
         + NewBlock
@@ -15896,114 +15471,102 @@ where
         + BindReachable
         + Get,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: Emit_8<
-            OptionalV<LazyFrameState>,
-            ShadowyOpIndexVectorWrapper,
-            *const TSCallDescriptor,
-            OpEffects,
-            CallOp,
-            { OperationT::<CallOp>::OPCODE as u8 },
-        > + Emit_3<
-            *mut Block,
-            *mut Block,
-            Vector<EffectHandler>,
-            CheckExceptionOp,
-            { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-        > + Emit_3<
-            bool,
-            *const ConstVector<RegisterRepresentation>,
-            OpEffects,
-            DidntThrowOp,
-            { OperationT::<DidntThrowOp>::OPCODE as u8 },
-        >,
+    V: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_call(
         this: *mut Self,
-        args: V<UntaggedUnionWord64>,
+        args: index::V<CallTarget>,
         args_2: OptionalV<LazyFrameState>,
         args_3: ConstVector<OpIndex>,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_call_2(
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_call_2::<V>(
             this, args, args_2, args_3, args_4, args_5,
         )
     }
 }
 
-impl<T: Copy, U: Copy> ReduceCatchBlockBegin
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> ReduceCatchBlockBegin_2<V, W, X, Y>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph,
+    T: OutputGraph + CurrentBlock + CurrentOperationOrigin + InputGraph + FinalizeBlock,
     Self: Asm<T>,
-    ReducerBase<GraphEmitter<StackBottom<T, U>>>: ReduceCatchBlockBegin_2,
+    V: GetSourcePositionFor,
+    AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: PhiOpIndex<W, X, Y>,
 {
     #[inline(always)]
     unsafe fn reduce_catch_block_begin(this: *mut Self) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_catch_block_begin(this)
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_catch_block_begin::<V, W, X, Y>(this)
     }
 }
 
-impl<Args0: Copy, Args3: Copy, T: Copy, U: Copy> ReduceComparison<Args0, Args3>
+impl<V: Copy, Args3: Copy, T: Copy, U: Copy, W: Copy> ReduceComparison<index::V<V>, Args3, W>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph + PhaseZone + CurrentBlock,
+    T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: assembler::ReduceComparison<Args0, Args3, (), ()>,
+    OperationT<ComparisonOp>: MakeShadowyOpIndex<ShadowyOpIndex, ComparisonOpKind, Args3, ComparisonOp>,
+    W: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_comparison(
         this: *mut Self,
-        args: Args0,
-        args_2: Args0,
+        args: index::V<V>,
+        args_2: index::V<V>,
         args_3: ComparisonOpKind,
         args_4: Args3,
     ) -> OpIndex {
         ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_comparison::<
-            Args0,
+            V,
             Args3,
+            W,
         >(this, args, args_2, args_3, args_4)
     }
 }
 
-impl<Args1: Copy, T: Copy, U: Copy> ReduceConstant<Args1>
+impl<Args1: Copy, T: Copy, U: Copy, V: Copy> ReduceConstant<Args1, V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph + PhaseZone + CurrentBlock,
+    T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: Emit_2<ConstantOpKind, Args1, ConstantOp, { OPERATION_T_OPCODE as u8 }>,
+    OperationT<ConstantOp>: Make<ConstantOpKind, Args1, ConstantOp>,
+    V: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_constant(this: *mut Self, args: ConstantOpKind, args_2: Args1) -> OpIndex {
         ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_constant::<
             Args1,
+            V,
         >(this, args, args_2)
     }
 }
 
-impl<Args0: Copy, T: Copy, U: Copy> ReduceFloatBinop<Args0>
+impl<V: Copy, T: Copy, U: Copy, W: Copy> ReduceFloatBinop<index::V<V>, W>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph + PhaseZone + CurrentBlock,
+    T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: assembler::ReduceFloatBinop<Args0, (), ()>,
+    W: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_float_binop(
         this: *mut Self,
-        args: Args0,
-        args_2: Args0,
+        args: index::V<V>,
+        args_2: index::V<V>,
         args_3: FloatBinopOpKind,
         args_4: FloatRepresentation,
     ) -> OpIndex {
         ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_float_binop::<
-            Args0,
+            V,
+            W,
         >(this, args, args_2, args_3, args_4)
     }
 }
 
-impl<Args0: Copy, Args2: Copy, Args3: Copy, T: Copy, U: Copy> ReduceGenericBinop<Args0, Args2, Args3>
+impl<Args0: Copy, Args2: Copy, Args3: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    uniform_reducer_adapter::ReduceGenericBinop<Args0, Args2, Args3, V, W>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
     T: OutputGraph
@@ -16011,23 +15574,14 @@ where
         + EffectHandlersForNextCall
         + NewBlock
         + CurrentBlock
+        + CurrentOperationOrigin
+        + InputGraph
+        + FinalizeBlock
         + AddPredecessor
         + BindReachable,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: assembler::ReduceGenericBinop<Args0, Args2, Args3>
-        + Emit_3<
-            bool,
-            *const ConstVector<RegisterRepresentation>,
-            OpEffects,
-            DidntThrowOp,
-            { OperationT::<DidntThrowOp>::OPCODE as u8 },
-        > + Emit_3<
-            *mut Block,
-            *mut Block,
-            Vector<EffectHandler>,
-            CheckExceptionOp,
-            { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-        >,
+    GraphEmitter<StackBottom<T, U>>: ReduceGenericBinop<Args0, Args2, Args3, V>,
+    W: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_generic_binop(
@@ -16037,13 +15591,14 @@ where
         args_3: Args2,
         args_4: Args3,
         args_5: GenericBinopOpKind,
-        args_6: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_6: LazyDeoptOnThrow,
     ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_generic_binop::<Args0, Args2, Args3>(this, args, args_2, args_3, args_4, args_5, args_6)
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_generic_binop::<Args0, Args2, Args3, V, W>(this, args, args_2, args_3, args_4, args_5, args_6)
     }
 }
 
-impl<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, U: Copy> ReduceGenericUnop<Args0, Args1, Args2>
+impl<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    uniform_reducer_adapter::ReduceGenericUnop<Args0, Args1, Args2, V, W>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
     T: OutputGraph
@@ -16051,23 +15606,14 @@ where
         + EffectHandlersForNextCall
         + NewBlock
         + CurrentBlock
+        + CurrentOperationOrigin
+        + InputGraph
+        + FinalizeBlock
         + AddPredecessor
         + BindReachable,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: assembler::ReduceGenericUnop<Args0, Args1, Args2>
-        + Emit_3<
-            *mut Block,
-            *mut Block,
-            Vector<EffectHandler>,
-            CheckExceptionOp,
-            { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-        > + Emit_3<
-            bool,
-            *const ConstVector<RegisterRepresentation>,
-            OpEffects,
-            DidntThrowOp,
-            { OperationT::<DidntThrowOp>::OPCODE as u8 },
-        >,
+    GraphEmitter<StackBottom<T, U>>: ReduceGenericUnop<Args0, Args1, Args2, V>,
+    W: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_generic_unop(
@@ -16076,33 +15622,35 @@ where
         args_2: Args1,
         args_3: Args2,
         args_4: GenericUnopOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
         ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_generic_unop::<
             Args0,
             Args1,
             Args2,
+            V,
+            W,
         >(this, args, args_2, args_3, args_4, args_5)
     }
 }
 
-impl<T: Copy, U: Copy> ReduceGoto
+impl<T: Copy, U: Copy, V: Copy> ReduceGotoWithArgs<V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph + CurrentBlock + AddPredecessor,
+    T: OutputGraph + CurrentBlock + CurrentOperationOrigin + InputGraph + FinalizeBlock + AddPredecessor,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: Emit_2<*mut Block, bool, GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>,
+    V: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_goto(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_goto(
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_goto::<V>(
             this, args, args_2,
         )
     }
 }
 
-impl<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, T: Copy, U: Copy, const N: u8>
-    ReduceLoadDictionaryField<Args0, Args1, Args2, Args3, N>
+impl<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, T: Copy, U: Copy, V: Copy>
+    uniform_reducer_adapter::ReduceLoadDictionaryField<Args0, Args1, Args2, Args3, V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
     T: OutputGraph
@@ -16110,23 +15658,14 @@ where
         + EffectHandlersForNextCall
         + NewBlock
         + CurrentBlock
+        + CurrentOperationOrigin
+        + InputGraph
+        + FinalizeBlock
         + AddPredecessor
         + BindReachable,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: assembler::ReduceLoadDictionaryField<Args0, Args1, Args2, Args3, N>
-        + Emit_3<
-            bool,
-            *const ConstVector<RegisterRepresentation>,
-            OpEffects,
-            DidntThrowOp,
-            { OperationT::<DidntThrowOp>::OPCODE as u8 },
-        > + Emit_3<
-            *mut Block,
-            *mut Block,
-            Vector<EffectHandler>,
-            CheckExceptionOp,
-            { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-        >,
+    GraphEmitter<StackBottom<T, U>>: ReduceLoadDictionaryField<Args0, Args1, Args2, Args3, V>,
+    V: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_load_dictionary_field(
@@ -16139,48 +15678,49 @@ where
         args_6: NameRef,
         args_7: FeedbackSource,
         args_8: bool,
-        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_9: LazyDeoptOnThrow,
     ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_load_dictionary_field::<Args0, Args1, Args2, Args3, N>(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_load_dictionary_field::<Args0, Args1, Args2, Args3, V>(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
     }
 }
 
-impl<Args0: Copy, T: Copy, U: Copy> ReduceOverflowCheckedBinop<Args0>
+impl<V: Copy, T: Copy, U: Copy, W: Copy> ReduceOverflowCheckedBinop<index::V<V>, W>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph + PhaseZone + CurrentBlock,
+    T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: assembler::ReduceOverflowCheckedBinop<Args0, (), ()>,
+    W: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_overflow_checked_binop(
         this: *mut Self,
-        args: Args0,
-        args_2: Args0,
+        args: index::V<V>,
+        args_2: index::V<V>,
         args_3: OverflowCheckedBinopOpKind,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_overflow_checked_binop::<Args0>(this, args, args_2, args_3, args_4)
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_overflow_checked_binop::<V, W>(this, args, args_2, args_3, args_4)
     }
 }
 
-impl<Args0: Copy, T: Copy, U: Copy> ReduceProjection<Args0>
+impl<Args0: Copy, T: Copy, U: Copy, V: Copy> ReduceProjection_2<Args0, V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
     T: OutputGraph + PhaseZone + CurrentBlock,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: ReduceProjection_2<Args0, (), ()>,
+    GraphEmitter<StackBottom<T, U>>: ReduceProjection<Args0, V, (), ()>,
 {
     #[inline(always)]
     unsafe fn reduce_projection(this: *mut Self, args: Args0, args_2: u16, args_3: RegisterRepresentation) -> OpIndex {
         ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_projection::<
             Args0,
+            V,
         >(this, args, args_2, args_3)
     }
 }
 
-impl<Args0: Copy, Args1: Copy, Args3: Copy, Args4: Copy, Args5: Copy, T: Copy, U: Copy>
-    ReduceStringLocaleCompareIntl<Args0, Args1, Args3, Args4, Args5>
+impl<Args0: Copy, Args1: Copy, Args3: Copy, Args4: Copy, Args5: Copy, T: Copy, U: Copy, V: Copy>
+    uniform_reducer_adapter::ReduceStringLocaleCompareIntl<Args0, Args1, Args3, Args4, Args5, V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
     T: OutputGraph
@@ -16188,23 +15728,14 @@ where
         + EffectHandlersForNextCall
         + NewBlock
         + CurrentBlock
+        + CurrentOperationOrigin
+        + InputGraph
+        + FinalizeBlock
         + AddPredecessor
         + BindReachable,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: assembler::ReduceStringLocaleCompareIntl<Args0, Args1, Args3, Args4, Args5>
-        + Emit_3<
-            bool,
-            *const ConstVector<RegisterRepresentation>,
-            OpEffects,
-            DidntThrowOp,
-            { OperationT::<DidntThrowOp>::OPCODE as u8 },
-        > + Emit_3<
-            *mut Block,
-            *mut Block,
-            Vector<EffectHandler>,
-            CheckExceptionOp,
-            { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-        >,
+    GraphEmitter<StackBottom<T, U>>: ReduceStringLocaleCompareIntl<Args0, Args1, Args3, Args4, Args5, V>,
+    V: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_string_locale_compare_intl(
@@ -16215,35 +15746,35 @@ where
         args_4: Args3,
         args_5: Args4,
         args_6: Args5,
-        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_7: LazyDeoptOnThrow,
     ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_string_locale_compare_intl::<Args0, Args1, Args3, Args4, Args5>(this, args, args_2, args_3, args_4, args_5, args_6, args_7)
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_string_locale_compare_intl::<Args0, Args1, Args3, Args4, Args5, V>(this, args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 }
 
-impl<T: Copy, U: Copy> ReduceSwitch<V<WordWithBits<32>>>
+impl<T: Copy, U: Copy, V: Copy> ReduceSwitch<index::V<Word32>, V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph + CurrentBlock + AddPredecessor,
+    T: OutputGraph + CurrentBlock + CurrentOperationOrigin + InputGraph + FinalizeBlock + AddPredecessor,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>:
-        Emit_3<Vector<SwitchOpCase>, *mut Block, BranchHint, SwitchOp, { OperationT::<SwitchOp>::OPCODE as u8 }>,
+    V: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_switch(
         this: *mut Self,
-        args: V<WordWithBits<32>>,
+        args: index::V<Word32>,
         args_2: Vector<SwitchOpCase>,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_switch(
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_switch::<V>(
             this, args, args_2, args_3, args_4,
         )
     }
 }
 
-impl<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, U: Copy> ReduceToNumberOrNumeric<Args0, Args1, Args2>
+impl<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    uniform_reducer_adapter::ReduceToNumberOrNumeric<Args0, Args1, Args2, V, W>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
     T: OutputGraph
@@ -16251,23 +15782,14 @@ where
         + EffectHandlersForNextCall
         + NewBlock
         + CurrentBlock
+        + CurrentOperationOrigin
+        + InputGraph
+        + FinalizeBlock
         + AddPredecessor
         + BindReachable,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: assembler::ReduceToNumberOrNumeric<Args0, Args1, Args2>
-        + Emit_3<
-            *mut Block,
-            *mut Block,
-            Vector<EffectHandler>,
-            CheckExceptionOp,
-            { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-        > + Emit_3<
-            bool,
-            *const ConstVector<RegisterRepresentation>,
-            OpEffects,
-            DidntThrowOp,
-            { OperationT::<DidntThrowOp>::OPCODE as u8 },
-        >,
+    GraphEmitter<StackBottom<T, U>>: ReduceToNumberOrNumeric<Args0, Args1, Args2, V>,
+    W: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_to_number_or_numeric(
@@ -16276,57 +15798,60 @@ where
         args_2: Args1,
         args_3: Args2,
         args_4: ObjectConversion,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_to_number_or_numeric::<Args0, Args1, Args2>(this, args, args_2, args_3, args_4, args_5)
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_to_number_or_numeric::<Args0, Args1, Args2, V, W>(this, args, args_2, args_3, args_4, args_5)
     }
 }
 
-impl<Args0: Copy, T: Copy, U: Copy> ReduceWordBinop<Args0>
+impl<V: Copy, T: Copy, U: Copy, W: Copy> ReduceWordBinopWithArgs<index::V<V>, W>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph + PhaseZone + CurrentBlock,
+    T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: assembler::ReduceWordBinop<Args0, (), ()>,
+    W: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_word_binop(
         this: *mut Self,
-        args: Args0,
-        args_2: Args0,
+        args: index::V<V>,
+        args_2: index::V<V>,
         args_3: WordBinopOpKind,
         args_4: WordRepresentation,
     ) -> OpIndex {
         ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_word_binop::<
-            Args0,
+            V,
+            W,
         >(this, args, args_2, args_3, args_4)
     }
 }
 
-impl<T: Copy, U: Copy> ReduceBranch<V<WordWithBits<32>>>
+impl<T: Copy, U: Copy, V: Copy> ReduceBranch<index::V<Word32>, V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph + CurrentBlock + AddPredecessor,
+    T: OutputGraph + CurrentBlock + CurrentOperationOrigin + InputGraph + FinalizeBlock + AddPredecessor,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>:
-        Emit_3<*mut Block, *mut Block, BranchHint, BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>,
+    V: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_branch(
         this: *mut Self,
-        args: V<WordWithBits<32>>,
+        args: index::V<Word32>,
         args_2: *mut Block,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_branch_word32(this, args, args_2, args_3, args_4)
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_branch_word32::<V>(this, args, args_2, args_3, args_4)
     }
 }
 
-impl<T: Copy, U: Copy> ReduceCall<Vector<OpIndex>>
+impl<T: Copy, U: Copy> ReduceCall<Vector<OpIndex>, ()>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
     T: OutputGraph
+        + CurrentOperationOrigin
+        + InputGraph
+        + FinalizeBlock
         + EffectHandlersForNextCall
         + CurrentCatchBlock
         + NewBlock
@@ -16335,31 +15860,11 @@ where
         + BindReachable
         + Get,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: Emit_8<
-            OptionalV<LazyFrameState>,
-            ShadowyOpIndexVectorWrapper,
-            *const TSCallDescriptor,
-            OpEffects,
-            CallOp,
-            { OperationT::<CallOp>::OPCODE as u8 },
-        > + Emit_3<
-            *mut Block,
-            *mut Block,
-            Vector<EffectHandler>,
-            CheckExceptionOp,
-            { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-        > + Emit_3<
-            bool,
-            *const ConstVector<RegisterRepresentation>,
-            OpEffects,
-            DidntThrowOp,
-            { OperationT::<DidntThrowOp>::OPCODE as u8 },
-        >,
 {
     #[inline(always)]
     unsafe fn reduce_call(
         this: *mut Self,
-        args: V<UntaggedUnionWord64>,
+        args: V<CallTarget>,
         args_2: OptionalV<LazyFrameState>,
         args_3: Vector<OpIndex>,
         args_4: *const TSCallDescriptor,
@@ -16371,18 +15876,12 @@ where
     }
 }
 
-impl<T: Copy, U: Copy> ReduceCheckTurboshaftTypeOf
+impl<T: Copy, U: Copy, V: Copy> ReduceCheckTurboshaftTypeOf<V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph + PhaseZone + CurrentBlock,
+    T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: Emit_3<
-            RegisterRepresentation,
-            Type,
-            bool,
-            CheckTurboshaftTypeOfOp,
-            { OperationT::<CheckTurboshaftTypeOfOp>::OPCODE as u8 },
-        >,
+    V: GetSourcePositionFor,
 {
     #[inline(always)]
     unsafe fn reduce_check_turboshaft_type_of(
@@ -16392,181 +15891,17 @@ where
         args_3: Type,
         args_4: bool,
     ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_check_turboshaft_type_of(this, args, args_2, args_3, args_4)
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_check_turboshaft_type_of::<V>(this, args, args_2, args_3, args_4)
     }
 }
 
-impl<T: Copy, U: Copy> ReduceFastApiCall<OpIndex, Vector<OpIndex>>
+impl<T: Copy, U: Copy, V: Copy> ReduceComparison<OpIndex, RegisterRepresentation, V>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    T: OutputGraph
-        + CurrentCatchBlock
-        + EffectHandlersForNextCall
-        + NewBlock
-        + CurrentBlock
-        + AddPredecessor
-        + BindReachable,
+    T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
     Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: Emit_11<
-            ShadowyOpIndex,
-            ShadowyOpIndexVectorWrapper,
-            *const FastApiCallParameters,
-            ConstVector<RegisterRepresentation>,
-            FastApiCallOp,
-            { OperationT::<FastApiCallOp>::OPCODE as u8 },
-        > + Emit_3<
-            bool,
-            *mut ConstVector<RegisterRepresentation>,
-            OpEffects,
-            DidntThrowOp,
-            { OperationT::<DidntThrowOp>::OPCODE as u8 },
-        > + Emit_3<
-            *mut Block,
-            *mut Block,
-            Vector<EffectHandler>,
-            CheckExceptionOp,
-            { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-        >,
+    V: GetSourcePositionFor,
 {
-    #[inline(always)]
-    unsafe fn reduce_fast_api_call(
-        this: *mut Self,
-        args: V<LazyFrameState>,
-        args_2: OpIndex,
-        args_3: V<Context>,
-        args_4: Vector<OpIndex>,
-        args_5: *const FastApiCallParameters,
-        args_6: ConstVector<RegisterRepresentation>,
-    ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_fast_api_call(this, args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl ReduceFastApiCall<V<Object>, ConstVector<OpIndex>> for ValueNumberingReducerSimplifiedOptimizationReducer {
-    #[inline(always)]
-    unsafe fn reduce_fast_api_call(
-        this: *mut Self,
-        args: V<LazyFrameState>,
-        args_2: V<Object>,
-        args_3: V<Context>,
-        args_4: ConstVector<OpIndex>,
-        args_5: *const FastApiCallParameters,
-        args_6: ConstVector<RegisterRepresentation>,
-    ) -> OpIndex {
-        ValueNumberingReducerSimplifiedOptimizationReducer::reduce_fast_api_call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this, args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, U: Copy> ReduceStringToCaseIntl<Args0, Args1, Args2>
-    for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
-where
-    T: OutputGraph
-        + CurrentCatchBlock
-        + EffectHandlersForNextCall
-        + NewBlock
-        + CurrentBlock
-        + AddPredecessor
-        + BindReachable,
-    Self: Asm<T>,
-    GraphEmitter<StackBottom<T, U>>: assembler::ReduceStringToCaseIntl<Args0, Args1, Args2>
-        + Emit_3<
-            *mut Block,
-            *mut Block,
-            Vector<EffectHandler>,
-            CheckExceptionOp,
-            { OperationT::<CheckExceptionOp>::OPCODE as u8 },
-        > + Emit_3<
-            bool,
-            *const ConstVector<RegisterRepresentation>,
-            OpEffects,
-            DidntThrowOp,
-            { OperationT::<DidntThrowOp>::OPCODE as u8 },
-        >,
-{
-    #[inline(always)]
-    unsafe fn reduce_string_to_case_intl(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args1,
-        args_3: Args2,
-        args_4: StringToCaseIntlOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex {
-        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_string_to_case_intl::<Args0, Args1, Args2>(this, args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl ReduceSwitch<OpIndex> for ValueNumberingReducerSimplifiedOptimizationReducer {
-    #[inline(always)]
-    unsafe fn reduce_switch(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Vector<SwitchOpCase>,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex {
-        ValueNumberingReducerSimplifiedOptimizationReducer::reduce_switch_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl ReduceBranch<V<WordWithBits<32>>> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline(always)]
-    unsafe fn reduce_branch(
-        this: *mut Self,
-        args: V<WordWithBits<32>>,
-        args_2: *mut Block,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_branch_assembler(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl<Args2: Copy> ReduceCall<Args2> for ValueNumberingReducer<TypeInferenceReducerAssembler>
-where
-    TypeInferenceReducerAssembler:
-        ReduceOperation<Args2, UniformReducerAdapterReduceCallContinuationAssertTypesReducer, ()>,
-{
-    #[inline(always)]
-    unsafe fn reduce_call(
-        this: *mut Self,
-        args: V<UntaggedUnionWord64>,
-        args_2: OptionalV<LazyFrameState>,
-        args_3: Args2,
-        args_4: *const TSCallDescriptor,
-        args_5: OpEffects,
-    ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_call_3::<Args2>(
-            this, args, args_2, args_3, args_4, args_5,
-        )
-    }
-}
-
-impl ReduceCatchBlockBegin for ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline(always)]
-    unsafe fn reduce_catch_block_begin(this: *mut Self) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_catch_block_begin_assembler(this)
-    }
-}
-
-impl ReduceCheckTurboshaftTypeOf for ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline(always)]
-    unsafe fn reduce_check_turboshaft_type_of(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: RegisterRepresentation,
-        args_3: Type,
-        args_4: bool,
-    ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_check_turboshaft_type_of_assembler(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl ReduceComparison<OpIndex, RegisterRepresentation> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
     #[inline(always)]
     unsafe fn reduce_comparison(
         this: *mut Self,
@@ -16575,38 +15910,49 @@ impl ReduceComparison<OpIndex, RegisterRepresentation> for ValueNumberingReducer
         args_3: ComparisonOpKind,
         args_4: RegisterRepresentation,
     ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_comparison_op_index(
-            this, args, args_2, args_3, args_4,
-        )
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_comparison_op_index::<V>(this, args, args_2, args_3, args_4)
     }
 }
 
-impl<Args1: Copy> ReduceConstant<Args1> for ValueNumberingReducer<TypeInferenceReducerAssembler>
+impl<T: Copy, U: Copy, V: Copy> ReduceFastApiCall<OpIndex, Vector<OpIndex>, V>
+    for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 where
-    ConstantOpStorage: New<Args1>,
+    T: OutputGraph
+        + CurrentOperationOrigin
+        + InputGraph
+        + FinalizeBlock
+        + CurrentCatchBlock
+        + EffectHandlersForNextCall
+        + NewBlock
+        + CurrentBlock
+        + AddPredecessor
+        + BindReachable,
+    Self: Asm<T>,
+    V: GetSourcePositionFor,
 {
-    #[inline(always)]
-    unsafe fn reduce_constant(this: *mut Self, args: ConstantOpKind, args_2: Args1) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_constant_2::<Args1>(this, args, args_2)
-    }
-}
-
-impl ReduceFastApiCall<OpIndex, Vector<OpIndex>> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
     #[inline(always)]
     unsafe fn reduce_fast_api_call(
         this: *mut Self,
-        args: V<LazyFrameState>,
+        args: index::V<LazyFrameState>,
         args_2: OpIndex,
-        args_3: V<Context>,
+        args_3: index::V<Context>,
         args_4: Vector<OpIndex>,
         args_5: *const FastApiCallParameters,
         args_6: ConstVector<RegisterRepresentation>,
     ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_fast_api_call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_type_inference_reducer(this, args, args_2, args_3, args_4, args_5, args_6)
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_fast_api_call::<V>(this, args, args_2, args_3, args_4, args_5, args_6)
     }
 }
 
-impl ReduceFloatBinop<OpIndex> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer> as ReduceFastApiCall<V<Object>, ConstVector<OpIndex>, ()>: reduce_fast_api_call(this: *mut Self, args: V<LazyFrameState>, args_2: V<Object>, args_3: V<Context>, args_4: ConstVector<OpIndex>, args_5: *const FastApiCallParameters, args_6: ConstVector<RegisterRepresentation>) -> OpIndex = ValueNumberingReducer::<AssemblerOpInterfaceSimplifiedOptimizationReducer>::reduce_fast_api_call_object);
+
+impl<T: Copy, U: Copy, V: Copy> ReduceFloatBinop<OpIndex, V>
+    for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
+where
+    T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
+    Self: Asm<T>,
+    V: GetSourcePositionFor,
+{
     #[inline(always)]
     unsafe fn reduce_float_binop(
         this: *mut Self,
@@ -16615,75 +15961,17 @@ impl ReduceFloatBinop<OpIndex> for ValueNumberingReducer<TypeInferenceReducerAss
         args_3: FloatBinopOpKind,
         args_4: FloatRepresentation,
     ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_float_binop_op_index(
-            this, args, args_2, args_3, args_4,
-        )
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_float_binop_op_index::<V>(this, args, args_2, args_3, args_4)
     }
 }
 
-impl ReduceGenericBinop<OpIndex, OpIndex, OpIndex> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline(always)]
-    unsafe fn reduce_generic_binop(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: GenericBinopOpKind,
-        args_6: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_generic_binop_op_index(
-            this, args, args_2, args_3, args_4, args_5, args_6,
-        )
-    }
-}
-
-impl ReduceGenericUnop<OpIndex, OpIndex, OpIndex> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline(always)]
-    unsafe fn reduce_generic_unop(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: GenericUnopOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_generic_unop_op_index(
-            this, args, args_2, args_3, args_4, args_5,
-        )
-    }
-}
-
-impl ReduceGoto for ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline(always)]
-    unsafe fn reduce_goto(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_goto_assembler(this, args, args_2)
-    }
-}
-
-impl ReduceLoadDictionaryField<OpIndex, OpIndex, OpIndex, OpIndex, 0>
-    for ValueNumberingReducer<TypeInferenceReducerAssembler>
+impl<T: Copy, U: Copy, V: Copy> ReduceOverflowCheckedBinop<OpIndex, V>
+    for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
+where
+    T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
+    Self: Asm<T>,
+    V: GetSourcePositionFor,
 {
-    #[inline(always)]
-    unsafe fn reduce_load_dictionary_field(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: usize,
-        args_6: NameRef,
-        args_7: FeedbackSource,
-        args_8: bool,
-        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_load_dictionary_field_op_index(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9,
-        )
-    }
-}
-
-impl ReduceOverflowCheckedBinop<OpIndex> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
     #[inline(always)]
     unsafe fn reduce_overflow_checked_binop(
         this: *mut Self,
@@ -16692,85 +15980,87 @@ impl ReduceOverflowCheckedBinop<OpIndex> for ValueNumberingReducer<TypeInference
         args_3: OverflowCheckedBinopOpKind,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_overflow_checked_binop_op_index(
-            this, args, args_2, args_3, args_4,
-        )
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_overflow_checked_binop_op_index::<V>(this, args, args_2, args_3, args_4)
     }
 }
 
-impl ReduceProjection<V<Any>> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline(always)]
-    unsafe fn reduce_projection(this: *mut Self, args: V<Any>, args_2: u16, args_3: RegisterRepresentation) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_projection_any(this, args, args_2, args_3)
-    }
-}
-
-impl ReduceStringLocaleCompareIntl<OpIndex, OpIndex, OpIndex, OpIndex, OpIndex>
-    for ValueNumberingReducer<TypeInferenceReducerAssembler>
+impl<Next: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
+    ReduceSimd128Shift_2<OpIndex, OpIndex, T, U, V, W, X, Y> for ValueNumberingReducer<Next>
+where
+    T: OutputGraph + PhaseZone + CurrentBlock,
+    Self: Asm<T>,
+    U: ReduceSimd128Shift<OpIndex, OpIndex, W, X, (), (), (), (), (), Y, Y, ()>,
+    V: RemoveLast,
 {
     #[inline(always)]
-    unsafe fn reduce_string_locale_compare_intl(
+    unsafe fn reduce_simd128_shift(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: OpIndex,
-        args_6: OpIndex,
-        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_3: Simd128ShiftOpKind,
     ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_string_locale_compare_intl_op_index(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7,
-        )
+        ValueNumberingReducer::<Next>::reduce_simd128_shift::<T, U, V, W, X, Y>(this, args, args_2, args_3)
     }
 }
 
-impl ReduceStringToCaseIntl<OpIndex, OpIndex, OpIndex> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer> as ReduceSimd128Shift_2<V<Simd128>, V<Word32>, (), (), (), (), (), ()>: reduce_simd128_shift(this: *mut Self, args: V<Simd128>, args_2: V<Word32>, args_3: Simd128ShiftOpKind) -> OpIndex = ValueNumberingReducer::<AssemblerOpInterfaceSimplifiedOptimizationReducer>::reduce_simd128_shift_simd128);
+
+impl<Next: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> ReduceSimd128Splat_2<OpIndex, T, U, V, W, X, Y>
+    for ValueNumberingReducer<Next>
+where
+    T: OutputGraph + PhaseZone + CurrentBlock,
+    Self: Asm<T>,
+    U: ReduceSimd128Splat<OpIndex, W, X, (), (), (), (), (), Y, Y, ()>,
+    V: RemoveLast,
+{
+    #[inline(always)]
+    unsafe fn reduce_simd128_splat(this: *mut Self, args: OpIndex, args_2: Simd128SplatOpKind) -> OpIndex {
+        ValueNumberingReducer::<Next>::reduce_simd128_splat::<T, U, V, W, X, Y>(this, args, args_2)
+    }
+}
+
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer> as ReduceSimd128Splat_2<V<Any>, (), (), (), (), (), ()>: reduce_simd128_splat(this: *mut Self, args: V<Any>, args_2: Simd128SplatOpKind) -> OpIndex = ValueNumberingReducer::<AssemblerOpInterfaceSimplifiedOptimizationReducer>::reduce_simd128_splat_any);
+
+impl<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    uniform_reducer_adapter::ReduceStringToCaseIntl<Args0, Args1, Args2, V, W>
+    for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
+where
+    T: OutputGraph
+        + CurrentCatchBlock
+        + EffectHandlersForNextCall
+        + NewBlock
+        + CurrentBlock
+        + CurrentOperationOrigin
+        + InputGraph
+        + FinalizeBlock
+        + AddPredecessor
+        + BindReachable,
+    Self: Asm<T>,
+    GraphEmitter<StackBottom<T, U>>: ReduceStringToCaseIntl<Args0, Args1, Args2, V>,
+    W: GetSourcePositionFor,
+{
     #[inline(always)]
     unsafe fn reduce_string_to_case_intl(
         this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
+        args: Args0,
+        args_2: Args1,
+        args_3: Args2,
         args_4: StringToCaseIntlOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_string_to_case_intl_op_index(
-            this, args, args_2, args_3, args_4, args_5,
-        )
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_string_to_case_intl::<Args0, Args1, Args2, V, W>(this, args, args_2, args_3, args_4, args_5)
     }
 }
 
-impl ReduceSwitch<V<WordWithBits<32>>> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline(always)]
-    unsafe fn reduce_switch(
-        this: *mut Self,
-        args: V<WordWithBits<32>>,
-        args_2: Vector<SwitchOpCase>,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_switch_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_type_inference_reducer(this, args, args_2, args_3, args_4)
-    }
-}
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer> as ReduceSwitch<OpIndex, ()>: reduce_switch(this: *mut Self, args: OpIndex, args_2: Vector<SwitchOpCase>, args_3: *mut Block, args_4: BranchHint) -> OpIndex = ValueNumberingReducer::<AssemblerOpInterfaceSimplifiedOptimizationReducer>::reduce_switch_op_index);
 
-impl ReduceToNumberOrNumeric<OpIndex, OpIndex, OpIndex> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
-    #[inline(always)]
-    unsafe fn reduce_to_number_or_numeric(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: ObjectConversion,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_to_number_or_numeric_op_index(
-            this, args, args_2, args_3, args_4, args_5,
-        )
-    }
-}
-
-impl ReduceWordBinop<OpIndex> for ValueNumberingReducer<TypeInferenceReducerAssembler> {
+impl<T: Copy, U: Copy, V: Copy> ReduceWordBinopWithArgs<OpIndex, V>
+    for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
+where
+    T: OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
+    Self: Asm<T>,
+    V: GetSourcePositionFor,
+{
     #[inline(always)]
     unsafe fn reduce_word_binop(
         this: *mut Self,
@@ -16779,13 +16069,86 @@ impl ReduceWordBinop<OpIndex> for ValueNumberingReducer<TypeInferenceReducerAsse
         args_3: WordBinopOpKind,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        ValueNumberingReducer::<TypeInferenceReducerAssembler>::reduce_word_binop_op_index(
-            this, args, args_2, args_3, args_4,
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::reduce_word_binop_op_index::<V>(this, args, args_2, args_3, args_4)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer> as ReduceFrameState_2<ConstVector<OpIndex>>: reduce_frame_state(this: *mut Self, args: ConstVector<OpIndex>, args_2: bool, args_3: *const FrameStateData) -> OpIndex = ValueNumberingReducer::<AssemblerOpInterfaceValueNumberingReducer>::reduce_frame_state_2);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer> as ReduceFrameState_2<Vector<OpIndex>>: reduce_frame_state(this: *mut Self, args: Vector<OpIndex>, args_2: bool, args_3: *const FrameStateData) -> OpIndex = ValueNumberingReducer::<AssemblerOpInterfaceValueNumberingReducer>::reduce_frame_state_3);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer> as ReduceMakeTuple_2<ConstVector<V<Any>>>: reduce_make_tuple(this: *mut Self, args: ConstVector<V<Any>>) -> OpIndex = ValueNumberingReducer::<AssemblerOpInterfaceValueNumberingReducer>::reduce_make_tuple_any);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer> as ReduceMakeTuple_2<Vector<OpIndex>>: reduce_make_tuple(this: *mut Self, args: Vector<OpIndex>) -> OpIndex = ValueNumberingReducer::<AssemblerOpInterfaceValueNumberingReducer>::reduce_make_tuple_op_index);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer> as ReduceRttCanon_2<OpIndex>: reduce_rtt_canon(this: *mut Self, args: OpIndex, args_2: ModuleTypeIndex) -> OpIndex = ValueNumberingReducer::<AssemblerOpInterfaceValueNumberingReducer>::reduce_rtt_canon_op_index);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer> as ReduceRttCanon_2<V<FixedArray>>: reduce_rtt_canon(this: *mut Self, args: V<FixedArray>, args_2: ModuleTypeIndex) -> OpIndex = ValueNumberingReducer::<AssemblerOpInterfaceValueNumberingReducer>::reduce_rtt_canon_fixed_array);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceBranch<V<Word32>, ()>: reduce_branch(this: *mut Self, args: V<Word32>, args_2: *mut Block, args_3: *mut Block, args_4: BranchHint) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_branch);
+
+impl<Args2: Copy> ReduceCall<Args2, ()>
+    for ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>
+where
+    TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>: ReduceOperationWith5ArgsCallTarget<
+            Args2,
+            ReduceCallContinuation<AssemblerOpInterfaceAssertTypesReducer>,
+            (),
+            (),
+        >,
+{
+    #[inline(always)]
+    unsafe fn reduce_call(
+        this: *mut Self,
+        args: V<CallTarget>,
+        args_2: OptionalV<LazyFrameState>,
+        args_3: Args2,
+        args_4: *const TSCallDescriptor,
+        args_5: OpEffects,
+    ) -> OpIndex {
+        ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_call::<Args2>(
+            this, args, args_2, args_3, args_4, args_5,
         )
     }
 }
 
-impl<T: Copy, U: Copy> Bind<(), ()>
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceCatchBlockBegin_2<(), (), (), ()>: reduce_catch_block_begin(this: *mut Self) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_catch_block_begin);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceCheckTurboshaftTypeOf<()>: reduce_check_turboshaft_type_of(this: *mut Self, args: OpIndex, args_2: RegisterRepresentation, args_3: Type, args_4: bool) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_check_turboshaft_type_of);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceComparison<OpIndex, RegisterRepresentation, ()>: reduce_comparison(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: ComparisonOpKind, args_4: RegisterRepresentation) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_comparison);
+
+impl<Args1: Copy> ReduceConstant<Args1, ()>
+    for ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>
+where
+    ConstantOpStorage: operations::New<Args1>,
+{
+    #[inline(always)]
+    unsafe fn reduce_constant(this: *mut Self, args: ConstantOpKind, args_2: Args1) -> OpIndex {
+        ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_constant::<Args1>(
+            this, args, args_2,
+        )
+    }
+}
+
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceFastApiCall<OpIndex, Vector<OpIndex>, ()>: reduce_fast_api_call(this: *mut Self, args: V<LazyFrameState>, args_2: OpIndex, args_3: V<Context>, args_4: Vector<OpIndex>, args_5: *const FastApiCallParameters, args_6: ConstVector<RegisterRepresentation>) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_fast_api_call);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceFloatBinop<OpIndex, ()>: reduce_float_binop(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: FloatBinopOpKind, args_4: FloatRepresentation) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_float_binop);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as uniform_reducer_adapter::ReduceGenericBinop<OpIndex, OpIndex, OpIndex, (), ()>: reduce_generic_binop(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex, args_4: OpIndex, args_5: GenericBinopOpKind, args_6: LazyDeoptOnThrow) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_generic_binop);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as uniform_reducer_adapter::ReduceGenericUnop<OpIndex, OpIndex, OpIndex, (), ()>: reduce_generic_unop(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex, args_4: GenericUnopOpKind, args_5: LazyDeoptOnThrow) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_generic_unop);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceGotoWithArgs<()>: reduce_goto(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_goto);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as uniform_reducer_adapter::ReduceLoadDictionaryField<OpIndex, OpIndex, OpIndex, OpIndex, ()>: reduce_load_dictionary_field(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex, args_4: OpIndex, args_5: usize, args_6: NameRef, args_7: FeedbackSource, args_8: bool, args_9: LazyDeoptOnThrow) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_load_dictionary_field);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceOverflowCheckedBinop<OpIndex, ()>: reduce_overflow_checked_binop(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OverflowCheckedBinopOpKind, args_4: WordRepresentation) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_overflow_checked_binop);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceProjection_2<V<Any>, ()>: reduce_projection(this: *mut Self, args: V<Any>, args_2: u16, args_3: RegisterRepresentation) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_projection);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as uniform_reducer_adapter::ReduceStringLocaleCompareIntl<OpIndex, OpIndex, OpIndex, OpIndex, OpIndex, ()>: reduce_string_locale_compare_intl(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex, args_4: OpIndex, args_5: OpIndex, args_6: OpIndex, args_7: LazyDeoptOnThrow) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_string_locale_compare_intl);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as uniform_reducer_adapter::ReduceStringToCaseIntl<OpIndex, OpIndex, OpIndex, (), ()>: reduce_string_to_case_intl(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex, args_4: StringToCaseIntlOpKind, args_5: LazyDeoptOnThrow) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_string_to_case_intl);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceSwitch<V<Word32>, ()>: reduce_switch(this: *mut Self, args: V<Word32>, args_2: Vector<SwitchOpCase>, args_3: *mut Block, args_4: BranchHint) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_switch);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as uniform_reducer_adapter::ReduceToNumberOrNumeric<OpIndex, OpIndex, OpIndex, (), ()>: reduce_to_number_or_numeric(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex, args_4: ObjectConversion, args_5: LazyDeoptOnThrow) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_to_number_or_numeric);
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as ReduceWordBinopWithArgs<OpIndex, ()>: reduce_word_binop(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: WordBinopOpKind, args_4: WordRepresentation) -> OpIndex = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::reduce_word_binop);
+
+pub trait Effects: Sized {
+    unsafe fn effects(this: *const Self) -> OpEffects;
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, U: Copy> Bind<(), (), (), (), (), (), (), (), (), (), ()>
     for ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>
 {
     #[inline(always)]
@@ -16794,86 +16157,32 @@ impl<T: Copy, U: Copy> Bind<(), ()>
     }
 }
 
-pub type ValueNumberingReducerEntryTurbolevEarlyLoweringReducer =
-    ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitterTurbolevEarlyLoweringReducer>>>;
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>> as Bind<(), (), (), (), (), (), (), (), (), (), ()>: bind(this: *mut Self, block: *mut Block) = ValueNumberingReducer::<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>::bind);
 
-pub type ValueNumberingReducerEntrySimplifiedOptimizationReducer =
-    ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitterSimplifiedOptimizationReducer>>>;
-
-pub type ValueNumberingReducerEntryBlockInstrumentationReducer =
-    ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>>;
-
-pub type ValueNumberingReducerEntryDeadCodeEliminationReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>,
->;
-
-pub type ValueNumberingReducerEntryIfElseCascadeToSwitchReducer =
-    ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>>;
-
-pub type ValueNumberingReducerEntryLateEscapeAnalysisReducerMemoryOptimizationReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>,
->;
-
-pub type ValueNumberingReducerEntryLateEscapeAnalysisReducerValueNumberingReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerValueNumberingReducer>>,
->;
-
-pub type ValueNumberingReducerEntryLateLoadEliminationReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLateLoadEliminationReducerMachineOptimizationReducer>>,
->;
-
-pub type ValueNumberingReducerEntryLoopOptimizationReducer =
-    ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitterLoopOptimizationReducer>>>;
-
-pub type ValueNumberingReducerEntryLoopPeelingReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLoopPeelingReducerMachineOptimizationReducer>>,
->;
-
-pub type ValueNumberingReducerEntryLoopStackCheckElisionReducerLateLoadEliminationReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>,
->;
-
-pub type ValueNumberingReducerEntryLoopStackCheckElisionReducerLoopUnrollingReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLoopUnrollingReducer>>,
->;
-
-pub type ValueNumberingReducerEntryMachineOptimizationReducerBranchEliminationReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>,
->;
-
-pub type ValueNumberingReducerEntryMachineOptimizationReducerMemoryOptimizationReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>,
->;
-
-pub type ValueNumberingReducerEntryMachineOptimizationReducerValueNumberingReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerValueNumberingReducer>>,
->;
-
-pub type ValueNumberingReducerEntryMaglevAssertTypesReducer =
-    ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>>;
-
-#[cfg(feature = "unittests")]
-pub type ValueNumberingReducerEntryValueNumberingReducer =
-    ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitterValueNumberingReducer>>>;
-
-pub type ValueNumberingReducerEntryWasmInJSInliningReducer =
-    ValueNumberingReducerEntry<AssemblerOpInterface<ReducerBase<GraphEmitterWasmInJSInliningReducer>>>;
-
-pub type ValueNumberingReducerEntryWasmLoweringReducer = ValueNumberingReducerEntry<
-    AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoweringReducerStringEscapeAnalysisReducer>>,
->;
-
-impl<Next: Copy> layered_hash_map::New for ValueNumberingReducerEntry<Next> {
+impl<Next: Copy> memory::New for ValueNumberingReducerEntry<Next> {
     #[inline(always)]
     unsafe fn new() -> Self { ValueNumberingReducerEntry::<Next>::new() }
+}
+
+pub trait RemoveLast: Sized {
+    unsafe fn remove_last(this: *mut Self, index_of_last_operation: OpIndex);
 }
 
 pub trait Find<Op, Next, T>: Sized {
     unsafe fn find(this: *mut Self, op: *const Op, hash_ret: *mut usize) -> *mut ValueNumberingReducerEntry<Next>;
 }
 
-pub trait Find_2<Op, Next, T>: Sized {
+pub trait FindStructAtomicRmwOp<Op, Next, T>: Sized {
     unsafe fn find(this: *mut Self, op: *const Op, hash_ret: *mut usize) -> *mut ValueNumberingReducerEntry<Next>;
+}
+
+pub trait ComputeHash<Op, const SAME_BLOCK_ONLY: bool, T>: Sized {
+    unsafe fn compute_hash(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize;
+}
+
+pub trait ComputeHashTrapIfOp<Op>: Sized {
+    unsafe fn compute_hash(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize;
 }
 
 impl<Next: Copy, T: Copy> Find<AllocateOp, Next, T> for ValueNumberingReducer<Next>
@@ -17161,7 +16470,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<FindOrderedHashEntryOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<FindOrderedHashEntryOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -17266,7 +16575,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<JSStackCheckOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<JSStackCheckOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -17534,7 +16843,7 @@ where
             U,
             U,
             { OperationT::<PhiOp>::OPCODE as u8 },
-            RegisterRepresentation,
+            TupleRegisterRepresentation,
         >(this, op, hash_ret)
     }
 }
@@ -17556,7 +16865,7 @@ where
             (),
             U,
             { OperationT::<CompareMapsOp>::OPCODE as u8 },
-            ZoneCompactSet<MapRef>,
+            TupleMapRef,
         >(this, op, hash_ret)
     }
 }
@@ -17578,7 +16887,7 @@ where
             (),
             U,
             { OperationT::<DebugPrintOp>::OPCODE as u8 },
-            RegisterRepresentation,
+            TupleRegisterRepresentation,
         >(this, op, hash_ret)
     }
 }
@@ -17744,7 +17053,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<StoreOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<StoreOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -17890,7 +17199,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<TaggedBitcastOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<TaggedBitcastOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18040,7 +17349,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<AtomicRMWOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<AtomicRMWOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18055,7 +17364,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<AtomicWord32PairOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<AtomicWord32PairOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18220,7 +17529,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<LoadTrustedPointerOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<LoadTrustedPointerOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18512,7 +17821,7 @@ where
 {
     #[inline(always)]
     unsafe fn find(this: *mut Self, op: *const TrapIfOp, hash_ret: *mut usize) -> *mut ValueNumberingReducerEntry<T> {
-        ValueNumberingReducer::<T>::find_2::<TrapIfOp, U, { OperationT::<TrapIfOp>::OPCODE as u8 }, bool>(
+        ValueNumberingReducer::<T>::find_2::<TrapIfOp, U, { OperationT::<TrapIfOp>::OPCODE as u8 }, TupleBoolTrapId>(
             this, op, hash_ret,
         )
     }
@@ -18533,7 +17842,7 @@ where
             AssertNotNullOp,
             U,
             { OperationT::<AssertNotNullOp>::OPCODE as u8 },
-            ValueType,
+            TupleValueTypeTrapId,
         >(this, op, hash_ret)
     }
 }
@@ -18598,7 +17907,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<ArrayAtomicRMWOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<ArrayAtomicRMWOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18613,7 +17922,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<ArrayGetOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<ArrayGetOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18628,7 +17937,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<ArrayLengthOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<ArrayLengthOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18643,7 +17952,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<ArraySetOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<ArraySetOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18826,7 +18135,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<Simd128LaneMemoryOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<Simd128LaneMemoryOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18841,7 +18150,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<Simd128LoadPairDeinterleaveOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<Simd128LoadPairDeinterleaveOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18856,7 +18165,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<Simd128LoadTransformOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<Simd128LoadTransformOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -18961,7 +18270,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<Simd256LoadTransformOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<Simd256LoadTransformOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -19111,7 +18420,7 @@ where
     }
 }
 
-impl<T: Copy, U: Copy> Find_2<StructAtomicRMWOp, T, U> for ValueNumberingReducer<T>
+impl<T: Copy, U: Copy> FindStructAtomicRmwOp<StructAtomicRMWOp, T, U> for ValueNumberingReducer<T>
 where
     U: OutputGraph + CurrentBlock,
     Self: Asm<U>,
@@ -19135,7 +18444,7 @@ where
     }
 }
 
-impl<T: Copy, U: Copy> Find_2<StructGetOp, T, U> for ValueNumberingReducer<T>
+impl<T: Copy, U: Copy> FindStructAtomicRmwOp<StructGetOp, T, U> for ValueNumberingReducer<T>
 where
     U: OutputGraph + CurrentBlock,
     Self: Asm<U>,
@@ -19159,7 +18468,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<StructSetOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<StructSetOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -19249,7 +18558,7 @@ where
     }
 }
 
-impl<Next: Copy, T: Copy> Find_2<WasmStackCheckOp, Next, T> for ValueNumberingReducer<Next>
+impl<Next: Copy, T: Copy> FindStructAtomicRmwOp<WasmStackCheckOp, Next, T> for ValueNumberingReducer<Next>
 where
     T: OutputGraph + CurrentBlock,
     Self: Asm<T>,
@@ -19358,29 +18667,10 @@ where
     }
 }
 
-pub trait ComputeHash<Op, const SAME_BLOCK_ONLY: bool, T>: Sized {
-    unsafe fn compute_hash(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize;
-}
-
-pub trait ComputeHash_2<Op>: Sized {
-    unsafe fn compute_hash(this: *mut Self, op: *const Op, needs_epoch_check: bool) -> usize;
-}
-
 impl<T: Copy> ComputeHash<JSStackCheckOp, false, ()> for ValueNumberingReducer<T> {
     #[inline(always)]
     unsafe fn compute_hash(this: *mut Self, op: *const JSStackCheckOp, needs_epoch_check: bool) -> usize {
-        ValueNumberingReducer::<T>::compute_hash_6::<JSStackCheckOp, tuple<JSStackCheckOpKind>>(
-            this,
-            op,
-            needs_epoch_check,
-        )
-    }
-}
-
-impl<T: Copy> ComputeHash<AtomicRMWOp, false, ()> for ValueNumberingReducer<T> {
-    #[inline(always)]
-    unsafe fn compute_hash(this: *mut Self, op: *const AtomicRMWOp, needs_epoch_check: bool) -> usize {
-        ValueNumberingReducer::<T>::compute_hash_6::<AtomicRMWOp, TupleRegisterRepresentationBinOp>(
+        ValueNumberingReducer::<T>::compute_hash_6::<JSStackCheckOp, TupleJSStackCheckOpKind, JSStackCheckOpKind>(
             this,
             op,
             needs_epoch_check,
@@ -19391,7 +18681,7 @@ impl<T: Copy> ComputeHash<AtomicRMWOp, false, ()> for ValueNumberingReducer<T> {
 impl<T: Copy> ComputeHash<DebugPrintOp, false, ()> for ValueNumberingReducer<T> {
     #[inline(always)]
     unsafe fn compute_hash(this: *mut Self, op: *const DebugPrintOp, needs_epoch_check: bool) -> usize {
-        ValueNumberingReducer::<T>::compute_hash_6::<DebugPrintOp, tuple<RegisterRepresentation>>(
+        ValueNumberingReducer::<T>::compute_hash_6::<DebugPrintOp, TupleRegisterRepresentation, RegisterRepresentation>(
             this,
             op,
             needs_epoch_check,
@@ -19417,16 +18707,22 @@ impl<Next: Copy> ComputeHash<CompareMapsOp, false, ()> for ValueNumberingReducer
     }
 }
 
-impl<Next: Copy> ComputeHash_2<TrapIfOp> for ValueNumberingReducer<Next> {
+impl<Next: Copy> ComputeHashTrapIfOp<TrapIfOp> for ValueNumberingReducer<Next> {
     #[inline(always)]
     unsafe fn compute_hash(this: *mut Self, op: *const TrapIfOp, needs_epoch_check: bool) -> usize {
         ValueNumberingReducer::<Next>::compute_hash_trap_if_op(this, op, needs_epoch_check)
     }
 }
 
-impl<Next: Copy> ComputeHash_2<AssertNotNullOp> for ValueNumberingReducer<Next> {
+impl<Next: Copy> ComputeHashTrapIfOp<AssertNotNullOp> for ValueNumberingReducer<Next> {
     #[inline(always)]
     unsafe fn compute_hash(this: *mut Self, op: *const AssertNotNullOp, needs_epoch_check: bool) -> usize {
         ValueNumberingReducer::<Next>::compute_hash_assert_not_null_op(this, op, needs_epoch_check)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/compiler/turboshaft/value_numbering_reducer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

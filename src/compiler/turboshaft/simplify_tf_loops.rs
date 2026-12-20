@@ -13,6 +13,7 @@ use crate::src::compiler::node::{Edge, Node, UseEdgesIterator};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::turbofan_graph::TFGraph;
+use crate::src::copies::base::small_vector::INLINE_SIZE_4;
 
 /// Constrain loop nodes to have at most two inputs, by introducing additional
 /// merges as needed.
@@ -75,7 +76,7 @@ impl SimplifyTFLoops {
             node,
             CommonOperatorBuilder::merge(MachineGraph::common((*this).mcgraph), Node::input_count(node)),
         );
-        rt::object!(SmallVector<Edge, 4>, control_uses = <SmallVector<Edge, 4>>::construct_5());
+        rt::object!(SmallVector<Edge, 4>, control_uses = <SmallVector<Edge, 4>>::construct::<{ INLINE_SIZE_4 }>());
         let range = Node::use_edges(node);
         let mut begin = range.begin();
         let end = range.end();
@@ -125,7 +126,9 @@ impl SimplifyTFLoops {
             }
             UseEdgesIterator::inc(&raw mut begin);
         }
-        for edge in rt::values(<SmallVector<Edge, 4>>::begin(control_uses), <SmallVector<Edge, 4>>::end(control_uses)) {
+        for edge in
+            rt::values(<SmallVector<Edge, 4>>::begin_mut(control_uses), <SmallVector<Edge, 4>>::end_mut(control_uses))
+        {
             if edge.from() != new_loop {
                 Node::replace_input(edge.from(), edge.index(), new_loop);
             }

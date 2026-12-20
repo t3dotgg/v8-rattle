@@ -4,39 +4,52 @@
 //
 // From src/interpreter/prototype-assignment-sequence-builder.cc, src/interpreter/prototype-assignment-sequence-builder.h
 
-use crate::src::ast::ast::{AggregateLiteralFlags, AstNode, Expression, Literal};
-use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::base::logging::unreachable;
-use crate::src::codegen::compiler::{Compiler, GetSharedFunctionInfo};
-use crate::src::execution::isolate::{BigintProcessor, Factory};
-use crate::src::handles::handles::{DirectHandle, DirectHandle_2, Handle, Handle_2};
-use crate::src::heap::factory::AllocationTypeForInPlaceInternalizableString;
-use crate::src::heap::factory_base::{
-    AllocateRawWithImmortalMap, EmptyString, FactoryBase, Isolate, NewNumber, NewRawStringWithMap, NullValue,
-    ReadOnlyRoots, TheHoleValue, ToBoolean, UndefinedValue,
+use crate::lib::utility::pair;
+use crate::src::ast::modules;
+use crate::src::ast::ast::{
+    AggregateLiteralFlags, AstNode, DirectHandle, Expression, Literal, NewNumber, NullValue, TheHoleValue, ToBoolean,
+    UndefinedValue,
 };
-use crate::src::numbers::conversions::{Construct, StringToBigIntHelper};
+use crate::src::ast::ast_value_factory::{AstRawString, EmptyString, Factory};
+use crate::src::base::logging::unreachable;
+use crate::src::codegen::compiler;
+use crate::src::codegen::compiler::{Compiler, CreateAndSetUncompiledData, Serialize};
+use crate::src::handles::handles;
+use crate::src::handles::handles::{Handle, New};
+use crate::src::heap::factory_base;
+use crate::src::heap::factory_base::{
+    AllocateRaw, AllocateRawWithImmortalMap, AllocationTypeForInPlaceInternalizableString, FactoryBase,
+    GetAndIncNextUniqueSfiId, IndirectHandle, InitAndPublish, Isolate, MakeWithIsolateAndBoilerplate,
+    NewRawStringWithMap, ReadOnlyRoots,
+};
+use crate::src::numbers::conversions::{BigintProcessor, Construct, StringToBigIntHelper};
 use crate::src::objects::bigint::{FreshlyAllocatedBigInt, MutableBigInt, Terminate, ThrowBigintTooBig};
-use crate::src::objects::literal_objects::{Make, ObjectBoilerplateDescription};
+use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
 use crate::src::objects::objects::Object;
 use crate::src::objects::script::Script;
+use crate::src::objects::shared_function_info::{SharedFunctionInfo, UncompiledData, UncompiledDataWithPreparseData};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString};
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
-use crate::src::objects::union::UnionInternalizedString;
-use crate::src::zone::zone_containers::ZoneVectorAstRawString;
+use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString, String};
+use crate::src::objects::tagged::{Tagged, TaggedSmi, TaggedUnionInternalizedString};
+use crate::src::objects::trusted_object::ExposedTrustedObject;
+use crate::src::parsing::preparse_data::ProducedPreparseData;
+use crate::src::sandbox::isolate::ForSandbox;
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProtoAssignmentSeqBuilder {
-    pub properties: ZoneVectorAstRawString,
+    pub properties: ZoneVector<pair<*const AstRawString, *mut Expression>>,
     pub boilerplate_description: Handle<ObjectBoilerplateDescription>,
 }
 
 impl ProtoAssignmentSeqBuilder {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, properties: *mut ZoneVectorAstRawString) {
-        ZoneVectorAstRawString::construct_move(&raw mut (*this).properties, properties);
+    pub unsafe fn construct(this: *mut Self, properties: *mut ZoneVector<pair<*const AstRawString, *mut Expression>>) {
+        ZoneVector::<pair<*const AstRawString, *mut Expression>>::construct_move(
+            &raw mut (*this).properties,
+            properties,
+        );
         (*this).boilerplate_description = Handle::<ObjectBoilerplateDescription>::new();
     }
 
@@ -49,7 +62,7 @@ impl ProtoAssignmentSeqBuilder {
     ) -> Handle<ObjectBoilerplateDescription>
     where
         StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
-        ObjectBoilerplateDescription: Make<IsolateT>,
+        ObjectBoilerplateDescription: MakeWithIsolateAndBoilerplate<IsolateT>,
         FactoryBase<T>: Isolate<IsolateT>
             + NewNumber
             + EmptyString
@@ -61,12 +74,20 @@ impl ProtoAssignmentSeqBuilder {
             + UndefinedValue
             + TheHoleValue
             + AllocateRawWithImmortalMap,
-        IsolateT: Factory<T> + BigintProcessor,
-        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
-        T: AllocationTypeForInPlaceInternalizableString,
+        IsolateT: Factory<T> + BigintProcessor + ForSandbox + GetAndIncNextUniqueSfiId,
+        TaggedSmi: DirectHandle<IsolateT, Smi>,
+        T: AllocationTypeForInPlaceInternalizableString + AllocateRaw,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
-        Compiler: GetSharedFunctionInfo<IsolateT>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
+        Handle<SharedFunctionInfo>: New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
+        handles::DirectHandle<UncompiledData>: compiler::New<Tagged<UncompiledData>, IsolateT>,
+        Tagged<String>: modules::Handle<IsolateT, String>,
+        ProducedPreparseData: Serialize<IsolateT>,
+        ExposedTrustedObject: InitAndPublish<IsolateT>,
+        Tagged<UncompiledDataWithPreparseData>: DirectHandle<IsolateT, UncompiledDataWithPreparseData>,
+        handles::DirectHandle<SharedFunctionInfo>: IndirectHandle<IsolateT, SharedFunctionInfo>,
+        *const SharedFunctionInfo: factory_base::DirectHandle<IsolateT, SharedFunctionInfo>,
+        SharedFunctionInfo: CreateAndSetUncompiledData<IsolateT>,
     {
         if (*this).boilerplate_description.base.is_null() {
             Self::build_boilerplate_description::<IsolateT, T>(this, isolate, script);
@@ -81,7 +102,7 @@ impl ProtoAssignmentSeqBuilder {
         script: Handle<Script>,
     ) where
         StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
-        ObjectBoilerplateDescription: Make<IsolateT>,
+        ObjectBoilerplateDescription: MakeWithIsolateAndBoilerplate<IsolateT>,
         FactoryBase<T>: Isolate<IsolateT>
             + NewNumber
             + EmptyString
@@ -93,17 +114,26 @@ impl ProtoAssignmentSeqBuilder {
             + UndefinedValue
             + TheHoleValue
             + AllocateRawWithImmortalMap,
-        IsolateT: Factory<T> + BigintProcessor,
-        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
-        T: AllocationTypeForInPlaceInternalizableString,
+        IsolateT: Factory<T> + BigintProcessor + ForSandbox + GetAndIncNextUniqueSfiId,
+        TaggedSmi: DirectHandle<IsolateT, Smi>,
+        T: AllocationTypeForInPlaceInternalizableString + AllocateRaw,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
-        Compiler: GetSharedFunctionInfo<IsolateT>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
+        Handle<SharedFunctionInfo>: New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
+        handles::DirectHandle<UncompiledData>: compiler::New<Tagged<UncompiledData>, IsolateT>,
+        Tagged<String>: modules::Handle<IsolateT, String>,
+        ProducedPreparseData: Serialize<IsolateT>,
+        ExposedTrustedObject: InitAndPublish<IsolateT>,
+        Tagged<UncompiledDataWithPreparseData>: DirectHandle<IsolateT, UncompiledDataWithPreparseData>,
+        handles::DirectHandle<SharedFunctionInfo>: IndirectHandle<IsolateT, SharedFunctionInfo>,
+        *const SharedFunctionInfo: factory_base::DirectHandle<IsolateT, SharedFunctionInfo>,
+        SharedFunctionInfo: CreateAndSetUncompiledData<IsolateT>,
     {
         if !(*this).boilerplate_description.base.is_null() {
             return;
         }
-        let prop_sz = ZoneVectorAstRawString::size(&raw const (*this).properties) as u32;
+        let prop_sz =
+            ZoneVector::<pair<*const AstRawString, *mut Expression>>::size(&raw const (*this).properties) as u32;
         let boilerplate_description = FactoryBase::<T>::new_object_boilerplate_description::<IsolateT>(
             <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
             prop_sz,
@@ -111,15 +141,16 @@ impl ProtoAssignmentSeqBuilder {
         );
         let mut position: i32 = 0;
         let mut i: usize = 0;
-        while i < ZoneVectorAstRawString::size(&raw const (*this).properties) {
-            let pair = *ZoneVectorAstRawString::at(&raw mut (*this).properties, i);
+        while i < ZoneVector::<pair<*const AstRawString, *mut Expression>>::size(&raw const (*this).properties) {
+            let pair =
+                *ZoneVector::<pair<*const AstRawString, *mut Expression>>::at_mut(&raw mut (*this).properties, i);
             let key_str = pair.first;
-            let key = DirectHandle::<InternalizedString>::from_handle(AstRawString::string(key_str));
+            let key = handles::DirectHandle::<InternalizedString>::from_handle(AstRawString::string(key_str));
             let value = Self::get_boilerplate_value::<IsolateT, T>(pair.second, isolate, script);
             ObjectBoilerplateDescription::set_key_value(
                 boilerplate_description.arrow().arrow(),
                 position,
-                TaggedUnion::<UnionInternalizedString, TaggedObject>::from_tagged::<InternalizedString>(key.deref()),
+                TaggedUnionInternalizedString::from_tagged::<InternalizedString>(key.deref()),
                 value.deref_object(),
             );
             position = position.wrapping_add(1);
@@ -136,10 +167,10 @@ impl ProtoAssignmentSeqBuilder {
         expression: *mut Expression,
         isolate: *mut IsolateT,
         script: Handle<Script>,
-    ) -> DirectHandle<Object>
+    ) -> handles::DirectHandle<Object>
     where
         StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
-        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        TaggedSmi: DirectHandle<IsolateT, Smi>,
         FactoryBase<T>: NewNumber
             + EmptyString
             + ReadOnlyRoots
@@ -151,26 +182,36 @@ impl ProtoAssignmentSeqBuilder {
             + TheHoleValue
             + AllocateRawWithImmortalMap
             + Isolate<IsolateT>,
-        IsolateT: Factory<T> + BigintProcessor,
-        T: AllocationTypeForInPlaceInternalizableString,
+        IsolateT: Factory<T> + BigintProcessor + ForSandbox + GetAndIncNextUniqueSfiId,
+        T: AllocationTypeForInPlaceInternalizableString + AllocateRaw,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
-        Compiler: GetSharedFunctionInfo<IsolateT>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
+        Handle<SharedFunctionInfo>: New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
+        handles::DirectHandle<UncompiledData>: compiler::New<Tagged<UncompiledData>, IsolateT>,
+        Tagged<String>: modules::Handle<IsolateT, String>,
+        ProducedPreparseData: Serialize<IsolateT>,
+        ExposedTrustedObject: InitAndPublish<IsolateT>,
+        Tagged<UncompiledDataWithPreparseData>: DirectHandle<IsolateT, UncompiledDataWithPreparseData>,
+        handles::DirectHandle<SharedFunctionInfo>: IndirectHandle<IsolateT, SharedFunctionInfo>,
+        *const SharedFunctionInfo: factory_base::DirectHandle<IsolateT, SharedFunctionInfo>,
+        SharedFunctionInfo: CreateAndSetUncompiledData<IsolateT>,
     {
         if (*expression).base.is_literal() {
-            return Literal::build_value::<IsolateT, T>(AstNode::as_literal(expression as *mut AstNode), isolate);
+            return Literal::build_value::<IsolateT, T>(AstNode::as_literal_mut(expression as *mut AstNode), isolate);
         }
         if (*expression).base.is_function_literal() {
-            let shared_info = <Compiler as GetSharedFunctionInfo<IsolateT>>::get_shared_function_info(
-                AstNode::as_function_literal(expression as *mut AstNode),
-                DirectHandle::<Script>::from_handle(script),
+            let shared_info = Compiler::get_shared_function_info::<IsolateT, T>(
+                AstNode::as_function_literal_mut(expression as *mut AstNode),
+                handles::DirectHandle::<Script>::from_handle(script),
                 isolate,
             );
-            return DirectHandle::from_direct_handle_shared_function_info(shared_info);
+            return handles::DirectHandle::from_direct_handle_shared_function_info(shared_info);
         }
         unreachable!()
     }
 
     #[inline]
-    pub unsafe fn properties(this: *mut Self) -> *const ZoneVectorAstRawString { &raw const (*this).properties }
+    pub unsafe fn properties(this: *mut Self) -> *const ZoneVector<pair<*const AstRawString, *mut Expression>> {
+        &raw const (*this).properties
+    }
 }

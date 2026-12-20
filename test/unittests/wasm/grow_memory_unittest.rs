@@ -7,14 +7,14 @@
 use crate::include::v8_isolate;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
-    UniquePtrGrowMemoryTestExternalizedGrowMemMemSizeTest, UniquePtrGrowMemoryTestGrowMemDetachesTest,
-    UniquePtrGrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest, UniquePtrI8ArrayConst, allocator, make_unique,
+    UniquePtrArray_2, UniquePtrGrowMemoryTestExternalizedGrowMemMemSizeTest,
+    UniquePtrGrowMemoryTestGrowMemDetachesTest, UniquePtrGrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest,
+    allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::SharedFlagTag;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::{check, check_eq, cmp_eq_impl_i32_2, cmp_eq_impl_i32_usize, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::vector::{ConstVector, Vector, vector_of_ref};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
@@ -41,16 +41,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 pub unsafe fn export_as_main(f: *mut WasmFunctionBuilder) {
-    WasmModuleBuilder::add_export(
-        WasmFunctionBuilder::builder(f),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"main".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-        f,
-    );
+    WasmModuleBuilder::add_export(WasmFunctionBuilder::builder(f), string_view::of(c"main"), f);
 }
 
 pub unsafe fn cleanup(isolate: *mut Isolate) {
@@ -75,7 +71,7 @@ impl GrowMemoryTestGrowMemDetachesTest {
                 isolate,
                 16,
                 100,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                SharedFlag::new(false),
                 AddressType::I32,
                 MaybeDirectHandle::<Map>::new(),
             )
@@ -98,31 +94,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGrowMemoryTestGrowMemDetachesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GrowMemDetaches".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    37,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                37,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
@@ -132,10 +117,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
                 37,
             ),
-            UniquePtrGrowMemoryTestGrowMemDetachesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GrowMemoryTestGrowMemDetachesTest>>(TestFactoryImplVtable::<GrowMemoryTestGrowMemDetachesTest>::new_grow_memory_test_grow_mem_detaches_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrGrowMemoryTestGrowMemDetachesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<GrowMemoryTestGrowMemDetachesTest>,
+                    UniquePtrGrowMemoryTestGrowMemDetachesTest,
+                >(
+                    TestFactoryImpl::<GrowMemoryTestGrowMemDetachesTest>::new_grow_memory_test_grow_mem_detaches_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -144,8 +134,7 @@ impl GrowMemoryTestGrowMemDetachesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const GROW_MEMORY_TEST_GROW_MEM_DETACHES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(GROW_MEMORY_TEST_GROW_MEM_DETACHES_TEST_VTABLE);
     }
 
     #[inline]
@@ -196,7 +185,7 @@ impl GrowMemoryTestExternalizedGrowMemMemSizeTest {
                 isolate,
                 16,
                 100,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                SharedFlag::new(false),
                 AddressType::I32,
                 MaybeDirectHandle::<Map>::new(),
             )
@@ -225,45 +214,7 @@ pub static GROW_MEMORY_TEST_EXTERNALIZED_GROW_MEM_MEM_SIZE_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_grow_memory_test_externalized_grow_mem_mem_size_test_test_info() {
     *GROW_MEMORY_TEST_EXTERNALIZED_GROW_MEM_MEM_SIZE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGrowMemoryTestExternalizedGrowMemMemSizeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Externalized_GrowMemMemSize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    55,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
-                55,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
-                55,
-            ),
-            UniquePtrGrowMemoryTestExternalizedGrowMemMemSizeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GrowMemoryTestExternalizedGrowMemMemSizeTest>>(TestFactoryImplVtable::<GrowMemoryTestExternalizedGrowMemMemSizeTest>::new_grow_memory_test_externalized_grow_mem_mem_size_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Externalized_GrowMemMemSize".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(), 55), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(), 55), UniquePtrGrowMemoryTestExternalizedGrowMemMemSizeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GrowMemoryTestExternalizedGrowMemMemSizeTest>, UniquePtrGrowMemoryTestExternalizedGrowMemMemSizeTest>(TestFactoryImpl::<GrowMemoryTestExternalizedGrowMemMemSizeTest>::new_grow_memory_test_externalized_grow_mem_mem_size_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -271,8 +222,7 @@ impl GrowMemoryTestExternalizedGrowMemMemSizeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const GROW_MEMORY_TEST_EXTERNALIZED_GROW_MEM_MEM_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(GROW_MEMORY_TEST_EXTERNALIZED_GROW_MEM_MEM_SIZE_TEST_VTABLE);
     }
 
     #[inline]
@@ -328,26 +278,23 @@ impl GrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest {
             export_as_main(f);
             WasmFunctionBuilder::emit_code(
                 f,
-                initializer_list::<u8> {
-                    __begin: &[
-                        EXPR_I32_CONST as u8,
-                        6 & (1u8 << 7).wrapping_sub(1),
-                        EXPR_MEMORY_GROW as u8,
-                        0,
-                        EXPR_DROP as u8,
-                        EXPR_MEMORY_SIZE as u8,
-                        0,
-                        EXPR_END as u8,
-                    ] as *const [u8; 8] as *const u8,
-                    __size: 8,
-                },
+                initializer_list::of(&[
+                    EXPR_I32_CONST as u8,
+                    6 & (1u8 << 7).wrapping_sub(1),
+                    EXPR_MEMORY_GROW as u8,
+                    0,
+                    EXPR_DROP as u8,
+                    EXPR_MEMORY_SIZE as u8,
+                    0,
+                    EXPR_END as u8,
+                ]),
             );
             let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
             WasmModuleBuilder::write_to(builder, &raw mut buffer);
-            rt::object!(thrower = ErrorThrower::construct(isolate, c"Test".as_ptr()));
+            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"Test".as_ptr()));
             let instance = compile_and_instantiate_for_testing(
                 isolate,
-                thrower,
+                &raw mut thrower,
                 vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(&raw mut buffer).to_u8_vector(),
             )
             .to_handle_checked();
@@ -395,7 +342,7 @@ impl GrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest {
                 instance,
                 c"main".as_ptr(),
                 ConstVector::<DirectHandle<Object>>::new(),
-                std::ptr::null_mut::<UniquePtrI8ArrayConst>(),
+                std::ptr::null_mut::<UniquePtrArray_2<[i8; 0], *const i8>>(),
             ) as u32;
             let _cmp = cmp_eq_impl_i32_2(26, result);
             rt::check!(_cmp, v8_fatal, c"26 == result");
@@ -422,45 +369,7 @@ pub static GROW_MEMORY_TEST_RUN_WASM_MODULE_BUFFER_EXTERNALIZED_GROW_MEM_TEST_TE
 
 pub unsafe fn start_grow_memory_test_run_wasm_module_buffer_externalized_grow_mem_test_test_info() {
     *GROW_MEMORY_TEST_RUN_WASM_MODULE_BUFFER_EXTERNALIZED_GROW_MEM_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_WasmModule_Buffer_Externalized_GrowMem".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    73,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
-                73,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
-                73,
-            ),
-            UniquePtrGrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest>>(TestFactoryImplVtable::<GrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest>::new_grow_memory_test_run_wasm_module_buffer_externalized_grow_mem_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_WasmModule_Buffer_Externalized_GrowMem".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 73)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(), 73), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(), 73), UniquePtrGrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest>, UniquePtrGrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest>(TestFactoryImpl::<GrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest>::new_grow_memory_test_run_wasm_module_buffer_externalized_grow_mem_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -469,8 +378,7 @@ impl GrowMemoryTestRunWasmModuleBufferExternalizedGrowMemTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const GROW_MEMORY_TEST_RUN_WASM_MODULE_BUFFER_EXTERNALIZED_GROW_MEM_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(GROW_MEMORY_TEST_RUN_WASM_MODULE_BUFFER_EXTERNALIZED_GROW_MEM_TEST_VTABLE);
     }
 
     #[inline]

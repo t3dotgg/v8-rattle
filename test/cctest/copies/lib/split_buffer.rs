@@ -12,23 +12,25 @@
 use crate::include::v8_local_handle::LocalUnchecked;
 use crate::include::v8_metrics::RecorderContextId;
 use crate::include::v8_object::Object;
-use crate::lib::memory::{UniquePtrApiTestFuzzer, UniquePtrMockTraceObject};
+use crate::include::v8_profiler::AllocationProfileNode;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::split_buffer::{
-    SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout,
-    SplitBufferSizeLayoutAllocationProfileNode, __split_buffer,
+    SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout, __split_buffer,
+    __split_buffer_size_layout,
 };
 use crate::src::handles::handles::DirectHandleUnchecked;
 use crate::src::objects::fixed_array::FixedArray;
-use crate::test_::cctest::cctest::RegisterThreadedTest;
+use crate::test_::cctest::cctest::{ApiTestFuzzer, RegisterThreadedTest};
 use crate::test_::cctest::test_api_stack_traces::{DynamicScriptCompiledEvent, PersistentScriptData};
 use crate::test_::cctest::test_disasm_regex_helper::SymbolVectorElem;
 use crate::test_::cctest::test_lockers::JoinableThread;
+use crate::test_::cctest::test_trace_event::MockTraceObject;
 
 impl rt::Destroy for SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout) {
         SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout::destroy::<
-            SplitBufferSizeLayoutAllocationProfileNode,
+            __split_buffer_size_layout<__split_buffer<*mut AllocationProfileNode>, *mut AllocationProfileNode>,
         >(this)
     }
 }
@@ -115,7 +117,6 @@ impl rt::Destroy for SplitBufferConstructTransactionAllocationProfileNodeSplitBu
 ///      void __reset();
 ///      void __copy_without_alloc(__layout const&);
 ///    };
-///
 impl rt::Destroy for __split_buffer<DynamicScriptCompiledEvent> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<DynamicScriptCompiledEvent>) {
@@ -137,17 +138,17 @@ impl rt::Destroy for __split_buffer<*const RegisterThreadedTest> {
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrMockTraceObject> {
+impl rt::Destroy for __split_buffer<unique_ptr<MockTraceObject, default_delete<MockTraceObject>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrMockTraceObject>) {
-        __split_buffer::<UniquePtrMockTraceObject>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<MockTraceObject, default_delete<MockTraceObject>>>) {
+        __split_buffer::<unique_ptr<MockTraceObject, default_delete<MockTraceObject>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrApiTestFuzzer> {
+impl rt::Destroy for __split_buffer<unique_ptr<ApiTestFuzzer, default_delete<ApiTestFuzzer>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrApiTestFuzzer>) {
-        __split_buffer::<UniquePtrApiTestFuzzer>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<ApiTestFuzzer, default_delete<ApiTestFuzzer>>>) {
+        __split_buffer::<unique_ptr<ApiTestFuzzer, default_delete<ApiTestFuzzer>>>::destroy_2::<()>(this)
     }
 }
 

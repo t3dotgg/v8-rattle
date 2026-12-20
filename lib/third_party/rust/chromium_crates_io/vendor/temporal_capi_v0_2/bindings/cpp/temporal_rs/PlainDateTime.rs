@@ -21,12 +21,9 @@ use crate::imports::{
     temporal_rs_plain_date_time_with_calendar, temporal_rs_plain_date_time_with_time, temporal_rs_plain_date_time_year,
     temporal_rs_plain_date_time_year_of_week,
 };
-use crate::lib::memory::{
-    UniquePtrDuration, UniquePtrPlainDate, UniquePtrPlainDateTime, UniquePtrPlainTime, UniquePtrZonedDateTime,
-};
+use crate::lib::memory::{OperatorDelete, default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::string::basic_string;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate;
+use crate::lib::string::string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::AnyCalendarKind;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::{ArithmeticOverflow,
 ArithmeticOverflowOption};
@@ -37,9 +34,7 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ParsedDateTime::ParsedDateTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDateTime::PartialDateTime;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::{
-    Day, Month, With, Year,
-};
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainTime::PlainTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::Provider;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RoundingOptions::RoundingOptions;
@@ -48,9 +43,13 @@ TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TimeZone::TimeZone;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ToStringRoundingOptions::ToStringRoundingOptions;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{Err,
-Ok, ResultIsize, ResultString, result, write_from_string};
+Ok, ResultDuration, ResultPlainDateTime, ResultZonedDateTime, result, write_from_string};
+use crate::lib::variant::{VariantIsize, VariantString};
 use crate::opaque::ZonedDateTime;
-use crate::src::objects::string_forwarding_table::OperatorDelete;
+use crate::src::objects::js_date_time_format;
+use crate::src::objects::js_temporal_objects::{
+    Day, Hour, Microsecond, Millisecond, Minute, Month, Nanosecond, Second, With, Year,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -59,25 +58,20 @@ pub struct PlainDateTime {
 }
 
 impl PlainDateTime {
-    pub unsafe fn add_plain(
-        p0: *mut result<UniquePtrPlainDateTime, TemporalError>,
-        p1: *const Self,
-        p2: *const Duration,
-        p3: usize,
-    ) {
+    pub unsafe fn add_plain(p0: *mut ResultPlainDateTime, p1: *const Self, p2: *const Duration, p3: usize) {
         Self::add(p0, p1, p2, rt::same_bytes(p3))
     }
 
-    pub unsafe fn subtract_plain(
-        p0: *mut result<UniquePtrPlainDateTime, TemporalError>,
-        p1: *const Self,
-        p2: *const Duration,
-        p3: usize,
-    ) {
+    pub unsafe fn subtract_plain(p0: *mut ResultPlainDateTime, p1: *const Self, p2: *const Duration, p3: usize) {
         Self::subtract(p0, p1, p2, rt::same_bytes(p3))
     }
 
-    pub unsafe fn to_ixdtf_string_plain(p0: *mut ResultString, p1: *const Self, p2: ToStringRoundingOptions, p3: u32) {
+    pub unsafe fn to_ixdtf_string_plain(
+        p0: *mut result<string, TemporalError, VariantString>,
+        p1: *const Self,
+        p2: ToStringRoundingOptions,
+        p3: u32,
+    ) {
         Self::to_ixdtf_string(p0, p1, p2, rt::same_bytes(p3))
     }
 }
@@ -309,7 +303,7 @@ pub struct TemporalRsPlainDateTimeToIxdtfStringResult {
 impl PlainDateTime {
     #[inline]
     pub unsafe fn try_new(
-        ret: *mut result<UniquePtrPlainDateTime, TemporalError>,
+        ret: *mut ResultPlainDateTime,
         year: i32,
         month: u8,
         day: u8,
@@ -335,23 +329,24 @@ impl PlainDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrPlainDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrPlainDateTime>::new(
-                        &mut rt::scoped(UniquePtrPlainDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultPlainDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrPlainDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultPlainDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
     pub unsafe fn from_partial(
-        ret: *mut result<UniquePtrPlainDateTime, TemporalError>,
+        ret: *mut ResultPlainDateTime,
         partial: PartialDateTime,
         mut overflow: optional<ArithmeticOverflow>,
     ) {
@@ -368,42 +363,44 @@ impl PlainDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrPlainDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrPlainDateTime>::new(
-                        &mut rt::scoped(UniquePtrPlainDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultPlainDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrPlainDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultPlainDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_parsed(ret: *mut result<UniquePtrPlainDateTime, TemporalError>, parsed: *const ParsedDateTime) {
+    pub unsafe fn from_parsed(ret: *mut ResultPlainDateTime, parsed: *const ParsedDateTime) {
         let mut result = temporal_rs_plain_date_time_from_parsed(ParsedDateTime::as_ffi(parsed));
         *ret = {
             if result.is_ok {
-                <result<UniquePtrPlainDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrPlainDateTime>::new(
-                        &mut rt::scoped(UniquePtrPlainDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultPlainDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrPlainDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultPlainDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
     pub unsafe fn with(
-        ret: *mut result<UniquePtrPlainDateTime, TemporalError>,
+        ret: *mut ResultPlainDateTime,
         this: *const Self,
         partial: PartialDateTime,
         mut overflow: optional<ArithmeticOverflow>,
@@ -422,72 +419,57 @@ impl PlainDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrPlainDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrPlainDateTime>::new(
-                        &mut rt::scoped(UniquePtrPlainDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultPlainDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrPlainDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultPlainDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 }
 
-impl With<PartialDateTime> for PlainDateTime {
-    #[inline(always)]
-    unsafe fn with(
-        ret: *mut result<UniquePtrPlainDateTime, TemporalError>,
-        this: *const Self,
-        partial: PartialDateTime,
-        overflow: optional<ArithmeticOverflow>,
-    ) {
-        PlainDateTime::with(ret, this, partial, overflow)
-    }
-}
+rt::forward!(PlainDateTime as With<PartialDateTime>: with(ret: *mut ResultPlainDateTime, this: *const Self, partial: PartialDateTime, overflow: optional<ArithmeticOverflow>) = Self::with);
 
 impl PlainDateTime {
     #[inline]
-    pub unsafe fn with_time(
-        ret: *mut result<UniquePtrPlainDateTime, TemporalError>,
-        this: *const Self,
-        time: *const PlainTime,
-    ) {
+    pub unsafe fn with_time(ret: *mut ResultPlainDateTime, this: *const Self, time: *const PlainTime) {
         let mut result = temporal_rs_plain_date_time_with_time(
             Self::as_ffi(this),
             if !time.is_null() { PlainTime::as_ffi(time) } else { std::ptr::null::<opaque::PlainTime>() },
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrPlainDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrPlainDateTime>::new(
-                        &mut rt::scoped(UniquePtrPlainDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultPlainDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrPlainDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultPlainDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn with_calendar(this: *const Self, calendar: AnyCalendarKind) -> UniquePtrPlainDateTime {
+    pub unsafe fn with_calendar(
+        this: *const Self,
+        calendar: AnyCalendarKind,
+    ) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_plain_date_time_with_calendar(Self::as_ffi(this), calendar.as_ffi());
-        UniquePtrPlainDateTime::with_p(Self::from_ffi(result))
+        unique_ptr::with_p(Self::from_ffi(result))
     }
-}
 
-pub trait Hour: Sized {
-    unsafe fn hour(this: *const Self) -> u8;
-}
-
-impl PlainDateTime {
     #[inline]
     pub unsafe fn hour(this: *const Self) -> u8 {
         let result = temporal_rs_plain_date_time_hour(Self::as_ffi(this));
@@ -495,14 +477,7 @@ impl PlainDateTime {
     }
 }
 
-impl Hour for PlainDateTime {
-    #[inline(always)]
-    unsafe fn hour(this: *const Self) -> u8 { PlainDateTime::hour(this) }
-}
-
-pub trait Minute: Sized {
-    unsafe fn minute(this: *const Self) -> u8;
-}
+rt::forward!(PlainDateTime as Hour: hour(this: *const Self) -> u8 = Self::hour);
 
 impl PlainDateTime {
     #[inline]
@@ -512,14 +487,7 @@ impl PlainDateTime {
     }
 }
 
-impl Minute for PlainDateTime {
-    #[inline(always)]
-    unsafe fn minute(this: *const Self) -> u8 { PlainDateTime::minute(this) }
-}
-
-pub trait Second: Sized {
-    unsafe fn second(this: *const Self) -> u8;
-}
+rt::forward!(PlainDateTime as Minute: minute(this: *const Self) -> u8 = Self::minute);
 
 impl PlainDateTime {
     #[inline]
@@ -529,14 +497,7 @@ impl PlainDateTime {
     }
 }
 
-impl Second for PlainDateTime {
-    #[inline(always)]
-    unsafe fn second(this: *const Self) -> u8 { PlainDateTime::second(this) }
-}
-
-pub trait Millisecond: Sized {
-    unsafe fn millisecond(this: *const Self) -> u16;
-}
+rt::forward!(PlainDateTime as Second: second(this: *const Self) -> u8 = Self::second);
 
 impl PlainDateTime {
     #[inline]
@@ -546,14 +507,7 @@ impl PlainDateTime {
     }
 }
 
-impl Millisecond for PlainDateTime {
-    #[inline(always)]
-    unsafe fn millisecond(this: *const Self) -> u16 { PlainDateTime::millisecond(this) }
-}
-
-pub trait Microsecond: Sized {
-    unsafe fn microsecond(this: *const Self) -> u16;
-}
+rt::forward!(PlainDateTime as Millisecond: millisecond(this: *const Self) -> u16 = Self::millisecond);
 
 impl PlainDateTime {
     #[inline]
@@ -563,14 +517,7 @@ impl PlainDateTime {
     }
 }
 
-impl Microsecond for PlainDateTime {
-    #[inline(always)]
-    unsafe fn microsecond(this: *const Self) -> u16 { PlainDateTime::microsecond(this) }
-}
-
-pub trait Nanosecond: Sized {
-    unsafe fn nanosecond(this: *const Self) -> u16;
-}
+rt::forward!(PlainDateTime as Microsecond: microsecond(this: *const Self) -> u16 = Self::microsecond);
 
 impl PlainDateTime {
     #[inline]
@@ -580,10 +527,7 @@ impl PlainDateTime {
     }
 }
 
-impl Nanosecond for PlainDateTime {
-    #[inline(always)]
-    unsafe fn nanosecond(this: *const Self) -> u16 { PlainDateTime::nanosecond(this) }
-}
+rt::forward!(PlainDateTime as Nanosecond: nanosecond(this: *const Self) -> u16 = Self::nanosecond);
 
 impl PlainDateTime {
     #[inline]
@@ -593,10 +537,7 @@ impl PlainDateTime {
     }
 }
 
-impl PlainDate::Calendar for PlainDateTime {
-    #[inline(always)]
-    unsafe fn calendar(this: *const Self) -> *const Calendar { PlainDateTime::calendar(this) }
-}
+rt::forward!(PlainDateTime as js_date_time_format::Calendar: calendar(this: *const Self) -> *const Calendar = Self::calendar);
 
 impl PlainDateTime {
     #[inline]
@@ -606,10 +547,7 @@ impl PlainDateTime {
     }
 }
 
-impl Year for PlainDateTime {
-    #[inline(always)]
-    unsafe fn year(this: *const Self) -> i32 { PlainDateTime::year(this) }
-}
+rt::forward!(PlainDateTime as Year: year(this: *const Self) -> i32 = Self::year);
 
 impl PlainDateTime {
     #[inline]
@@ -619,15 +557,12 @@ impl PlainDateTime {
     }
 }
 
-impl Month for PlainDateTime {
-    #[inline(always)]
-    unsafe fn month(this: *const Self) -> u8 { PlainDateTime::month(this) }
-}
+rt::forward!(PlainDateTime as Month: month(this: *const Self) -> u8 = Self::month);
 
 impl PlainDateTime {
     #[inline]
-    pub unsafe fn month_code(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct(ret);
+    pub unsafe fn month_code(ret: *mut string, this: *const Self) {
+        *ret = string::new();
         let _output = rt::guard(ret);
         let mut write = write_from_string(ret);
         temporal_rs_plain_date_time_month_code(Self::as_ffi(this), &raw mut write);
@@ -641,10 +576,7 @@ impl PlainDateTime {
     }
 }
 
-impl Day for PlainDateTime {
-    #[inline(always)]
-    unsafe fn day(this: *const Self) -> u8 { PlainDateTime::day(this) }
-}
+rt::forward!(PlainDateTime as Day: day(this: *const Self) -> u8 = Self::day);
 
 impl PlainDateTime {
     #[inline]
@@ -712,8 +644,8 @@ impl PlainDateTime {
     }
 
     #[inline]
-    pub unsafe fn era(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct(ret);
+    pub unsafe fn era(ret: *mut string, this: *const Self) {
+        *ret = string::new();
         let _output = rt::guard(ret);
         let mut write = write_from_string(ret);
         temporal_rs_plain_date_time_era(Self::as_ffi(this), &raw mut write);
@@ -733,7 +665,7 @@ impl PlainDateTime {
 
     #[inline]
     pub unsafe fn add(
-        ret: *mut result<UniquePtrPlainDateTime, TemporalError>,
+        ret: *mut ResultPlainDateTime,
         this: *const Self,
         duration: *const Duration,
         mut overflow: optional<ArithmeticOverflow>,
@@ -752,23 +684,24 @@ impl PlainDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrPlainDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrPlainDateTime>::new(
-                        &mut rt::scoped(UniquePtrPlainDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultPlainDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrPlainDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultPlainDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
     pub unsafe fn subtract(
-        ret: *mut result<UniquePtrPlainDateTime, TemporalError>,
+        ret: *mut ResultPlainDateTime,
         this: *const Self,
         duration: *const Duration,
         mut overflow: optional<ArithmeticOverflow>,
@@ -787,27 +720,23 @@ impl PlainDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrPlainDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrPlainDateTime>::new(
-                        &mut rt::scoped(UniquePtrPlainDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultPlainDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrPlainDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultPlainDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn until(
-        ret: *mut result<UniquePtrDuration, TemporalError>,
-        this: *const Self,
-        other: *const Self,
-        settings: DifferenceSettings,
-    ) {
+    pub unsafe fn until(ret: *mut ResultDuration, this: *const Self, other: *const Self, settings: DifferenceSettings) {
         let mut result = temporal_rs_plain_date_time_until(
             Self::as_ffi(this),
             Self::as_ffi(other),
@@ -815,27 +744,23 @@ impl PlainDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrDuration, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrDuration>::new(
-                        &mut rt::scoped(UniquePtrDuration::with_p(Duration::from_ffi(*result.ok()))).0,
+                ResultDuration::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Duration, default_delete<Duration>>>::new(
+                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_p(Duration::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrDuration, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn since(
-        ret: *mut result<UniquePtrDuration, TemporalError>,
-        this: *const Self,
-        other: *const Self,
-        settings: DifferenceSettings,
-    ) {
+    pub unsafe fn since(ret: *mut ResultDuration, this: *const Self, other: *const Self, settings: DifferenceSettings) {
         let mut result = temporal_rs_plain_date_time_since(
             Self::as_ffi(this),
             Self::as_ffi(other),
@@ -843,16 +768,17 @@ impl PlainDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrDuration, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrDuration>::new(
-                        &mut rt::scoped(UniquePtrDuration::with_p(Duration::from_ffi(*result.ok()))).0,
+                ResultDuration::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Duration, default_delete<Duration>>>::new(
+                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_p(Duration::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrDuration, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
             }
         };
     }
@@ -870,44 +796,41 @@ impl PlainDateTime {
     }
 
     #[inline]
-    pub unsafe fn round(
-        ret: *mut result<UniquePtrPlainDateTime, TemporalError>,
-        this: *const Self,
-        options: RoundingOptions,
-    ) {
+    pub unsafe fn round(ret: *mut ResultPlainDateTime, this: *const Self, options: RoundingOptions) {
         let mut result =
             temporal_rs_plain_date_time_round(Self::as_ffi(this), RoundingOptions::as_ffi(&raw const options));
         *ret = {
             if result.is_ok {
-                <result<UniquePtrPlainDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrPlainDateTime>::new(
-                        &mut rt::scoped(UniquePtrPlainDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultPlainDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrPlainDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultPlainDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn to_plain_date(this: *const Self) -> UniquePtrPlainDate {
+    pub unsafe fn to_plain_date(this: *const Self) -> unique_ptr<PlainDate, default_delete<PlainDate>> {
         let result = temporal_rs_plain_date_time_to_plain_date(Self::as_ffi(this));
-        UniquePtrPlainDate::with_p(PlainDate::PlainDate::from_ffi(result))
+        unique_ptr::with_p(PlainDate::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn to_plain_time(this: *const Self) -> UniquePtrPlainTime {
+    pub unsafe fn to_plain_time(this: *const Self) -> unique_ptr<PlainTime, default_delete<PlainTime>> {
         let result = temporal_rs_plain_date_time_to_plain_time(Self::as_ffi(this));
-        UniquePtrPlainTime::with_p(PlainTime::from_ffi(result))
+        unique_ptr::with_p(PlainTime::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn to_zoned_date_time_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         this: *const Self,
         time_zone: TimeZone,
         disambiguation: Disambiguation,
@@ -921,55 +844,59 @@ impl PlainDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(&mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(&mut rt::scoped(UniquePtrZonedDateTime::with_p(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::from_ffi(*result.ok()))).0)).0)
+                ResultZonedDateTime::new(&mut rt::scoped(Ok::<unique_ptr<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>>::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::with_p(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::from_ffi(*result.ok()))).0)).0)
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn epoch_ms_for_utc(this: *const Self) -> ResultIsize {
+    pub unsafe fn epoch_ms_for_utc(this: *const Self) -> result<isize, TemporalError, VariantIsize> {
         let mut result = temporal_rs_plain_date_time_epoch_ms_for_utc(Self::as_ffi(this));
         if result.is_ok {
-            ResultIsize::from_ok_move(Ok::<isize>::from_i(*result.ok()))
+            result::<isize, TemporalError, VariantIsize>::from_ok_move(Ok::<isize>::from_copy(*result.ok()))
         } else {
-            ResultIsize::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+            result::<isize, TemporalError, VariantIsize>::from_err(&mut Err::<TemporalError>::new(
+                &mut TemporalError::from_ffi(*result.err()),
+            ))
         }
     }
 
     #[inline]
     pub unsafe fn to_ixdtf_string(
-        ret: *mut ResultString,
+        ret: *mut result<string, TemporalError, VariantString>,
         this: *const Self,
         options: ToStringRoundingOptions,
         display_calendar: DisplayCalendar,
     ) {
-        rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
-        let mut write = write_from_string(output);
+        rt::scoped!(string, output = string::new());
+        let mut write = write_from_string(&raw mut output);
         let result = temporal_rs_plain_date_time_to_ixdtf_string(
             Self::as_ffi(this),
             ToStringRoundingOptions::as_ffi(&raw const options),
             display_calendar.as_ffi(),
             &raw mut write,
         );
-        {
-            rt::temp!(t, Ok<basic_string<i8>>);
+        *ret = {
             if result.is_ok {
-                Ok::<basic_string<i8>>::construct(t.p(), output);
-                ResultString::construct(ret, t.live());
+                result::<string, TemporalError, VariantString>::new(
+                    &mut rt::scoped(Ok::<string>::new(&raw mut output)).0,
+                )
             } else {
-                *ret = ResultString::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(result.err)));
+                result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
+                    &mut TemporalError::from_ffi(result.err),
+                ))
             }
-        }
+        };
     }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrPlainDateTime {
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_plain_date_time_clone(Self::as_ffi(this));
-        UniquePtrPlainDateTime::with_p(Self::from_ffi(result))
+        unique_ptr::with_p(Self::from_ffi(result))
     }
 
     #[inline]
@@ -984,7 +911,4 @@ impl PlainDateTime {
     }
 }
 
-impl OperatorDelete for PlainDateTime {
-    #[inline(always)]
-    unsafe fn operator_delete(ptr: *mut rt::c_void) { PlainDateTime::operator_delete(ptr) }
-}
+rt::forward!(PlainDateTime as OperatorDelete: operator_delete(ptr: *mut rt::c_void) = Self::operator_delete);

@@ -31,14 +31,13 @@
 // From third_party/icu/source/common/unicode/locid.h
 
 use crate::imports::{get_unicode_keyword_value, to_language_tag};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByteSink;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPiece;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, u_failure};
 
 impl Locale {
-    /// *
     /// Returns a well-formed language tag for this Locale.
     /// <p>
     /// <b>Note</b>: Any locale fields which do not satisfy the BCP47 syntax
@@ -48,19 +47,18 @@ impl Locale {
     /// @return        the BCP47 language tag for this Locale.
     /// @stable ICU 63
     #[inline]
-    pub unsafe fn to_language_tag(ret: *mut basic_string<i8>, this: *const Self, status: *mut UErrorCode) {
+    pub unsafe fn to_language_tag(ret: *mut string, this: *const Self, status: *mut UErrorCode) {
         if u_failure(*status) != 0 {
-            <basic_string<i8>>::construct(ret);
+            *ret = string::new();
             return;
         }
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
         let _result = rt::guard(ret);
         rt::scoped!(StringByteSink, sink = StringByteSink::new(ret));
         to_language_tag(this, &raw mut sink.base, status);
         core::mem::forget(_result);
     }
 
-    /// *
     /// Gets the Unicode value for a Unicode keyword.
     ///
     /// This uses Unicode key-value pairs, like "co-phonebk".
@@ -74,16 +72,16 @@ impl Locale {
     /// @stable ICU 63
     #[inline]
     pub unsafe fn get_unicode_keyword_value(
-        ret: *mut basic_string<i8>,
+        ret: *mut string,
         this: *const Self,
         keyword_name: StringPiece,
         status: *mut UErrorCode,
     ) {
         if u_failure(*status) != 0 {
-            <basic_string<i8>>::construct(ret);
+            *ret = string::new();
             return;
         }
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
         let _result = rt::guard(ret);
         rt::scoped!(StringByteSink, sink = StringByteSink::new(ret));
         get_unicode_keyword_value(this, keyword_name, &raw mut sink.base, status);

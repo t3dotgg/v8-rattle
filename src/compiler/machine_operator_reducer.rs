@@ -7,10 +7,9 @@
 use crate::copies::src::base::overflowing_math::negate_with_wraparound;
 use crate::lib::math::{isnan, isnormal_f64};
 use crate::lib::optional::{
-    NULLOPT, OptionalMoveBaseBitfieldCheck, OptionalNodeU32, OptionalNodeUsize, optional, optional_2,
+    NULLOPT, OptionalBitfieldCheck, OptionalMoveBaseNodeU32, OptionalMoveBaseNodeUsize, optional, optional_2,
 };
-use crate::lib::utility::make_pair;
-use crate::src::base::overflowing_math;
+use crate::lib::utility::{make_pair, pair};
 use crate::src::base::bits::{
     count_trailing_zeros, is_power_of_two_i32, is_power_of_two_usize, rotate_right32, signed_add_overflow32,
     signed_div32, signed_div64, signed_mod32, signed_mod64, signed_mul_overflow32, signed_sub_overflow32,
@@ -24,12 +23,8 @@ use crate::src::base::ieee754::{
     acos, acosh, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, exp, expm1, log, log10, log1p, log2, sin, sinh, tan,
     tanh,
 };
-use crate::src::base::logging::{cmp_eq_impl_13, unreachable, v8_fatal};
+use crate::src::base::logging::{cmp_eq_impl_i32_lhs, unreachable, v8_fatal};
 use crate::src::base::macros::bit_cast;
-use crate::src::base::overflowing_math::{
-    add_with_wraparound, add_with_wraparound_isize, divide_f64, mul_with_wraparound_i32, mul_with_wraparound_isize,
-    shl_with_wraparound_i32, shl_with_wraparound_isize, sub_with_wraparound_i32, sub_with_wraparound_isize,
-};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, element_size_log2_of};
 use crate::src::common::globals::{BranchHint, MAX_INT, MAX_UINT32_STATIC};
 use crate::src::compiler::common_operator::{
@@ -45,18 +40,23 @@ use crate::src::compiler::machine_operator::{
 };
 use crate::src::compiler::node::{Node, UseEdgesIterator, UsesConstIterator};
 use crate::src::compiler::node_matchers::{
-    AddMatcherInt32BinopMatcher, AddMatcherInt64BinopMatcher, BinopMatcher, BinopMatcherFloat32Matcher,
-    BinopMatcherInt32Matcher, BinopMatcherInt64Matcher, BinopMatcherUint32Matcher, BinopMatcherUint64Matcher,
-    BoxedFloatMatcher, FloatMatcher, IntMatcher, NodeMatcher, ValueMatcher,
+    Float32BinopMatcher, Float32Matcher, Float64BinopMatcher, Float64Matcher, Int32AddMatcher, Int32BinopMatcher,
+    Int32Matcher, Int64AddMatcher, Int64BinopMatcher, Int64Matcher, IntMatcher, NodeMatcher, Uint32BinopMatcher,
+    Uint32Matcher, Uint64BinopMatcher, Uint64Matcher, ValueMatcher,
 };
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{OpEqualTo, OpHash, Operator, op_parameter};
 use crate::src::compiler::turbofan_graph::TFGraph;
+use crate::src::copies::base::overflowing_math;
 use crate::src::copies::base::bits::{
     count_leading_zeros_u32, count_leading_zeros_usize, count_trailing_zeros_i32, count_trailing_zeros_isize,
     count_trailing_zeros_u32, is_power_of_two_u32, which_power_of_two_i32, which_power_of_two_isize,
     which_power_of_two_u32,
+};
+use crate::src::copies::base::overflowing_math::{
+    add_with_wraparound_i32, add_with_wraparound_isize, divide_f64, mul_with_wraparound_i32, mul_with_wraparound_isize,
+    shl_with_wraparound_i32, shl_with_wraparound_isize, sub_with_wraparound_i32, sub_with_wraparound_isize,
 };
 use crate::src::copies::lib::math::copysign;
 use crate::src::numbers::conversions::{
@@ -195,17 +195,13 @@ impl Word32Adapter {
     pub unsafe fn new(reducer: *mut MachineOperatorReducer) -> Self { Self { r: reducer } }
 
     #[inline]
-    pub unsafe fn is_word_n_and_int32_matcher(x: IntMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>) -> bool {
-        x.base.base.is_word32_and()
-    }
+    pub unsafe fn is_word_n_and_int32_matcher(x: Int32Matcher) -> bool { x.base.base.is_word32_and() }
 
     #[inline]
     pub unsafe fn is_word_n_and_node_matcher(x: NodeMatcher) -> bool { x.is_word32_and() }
 
     #[inline]
-    pub unsafe fn is_word_n_shl(x: IntMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>) -> bool {
-        x.base.base.is_word32_shl()
-    }
+    pub unsafe fn is_word_n_shl(x: Int32Matcher) -> bool { x.base.base.is_word32_shl() }
 
     #[inline]
     pub unsafe fn is_word_n_shr<T: Copy>(x: IntMatcher<T, { IrOpcodeValue::Int32Constant as u32 }>) -> bool {
@@ -227,19 +223,13 @@ impl Word32Adapter {
     }
 
     #[inline]
-    pub unsafe fn is_word_n_xor(x: IntMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>) -> bool {
-        x.base.base.is_word32_xor()
-    }
+    pub unsafe fn is_word_n_xor(x: Int32Matcher) -> bool { x.base.base.is_word32_xor() }
 
     #[inline]
-    pub unsafe fn is_int_n_add(x: IntMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>) -> bool {
-        x.base.base.is_int32_add()
-    }
+    pub unsafe fn is_int_n_add(x: Int32Matcher) -> bool { x.base.base.is_int32_add() }
 
     #[inline]
-    pub unsafe fn is_int_n_mul(x: IntMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>) -> bool {
-        x.base.base.is_int32_mul()
-    }
+    pub unsafe fn is_int_n_mul(x: Int32Matcher) -> bool { x.base.base.is_int32_mul() }
 
     #[inline]
     pub unsafe fn int_n_add(this: *mut Self, machine: *mut MachineOperatorBuilder) -> *const Operator {
@@ -310,19 +300,13 @@ impl Word64Adapter {
     pub unsafe fn new(reducer: *mut MachineOperatorReducer) -> Self { Self { r: reducer } }
 
     #[inline]
-    pub unsafe fn is_word_n_and_int64_matcher(
-        x: *const IntMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-    ) -> bool {
-        (*x).base.base.is_word64_and()
-    }
+    pub unsafe fn is_word_n_and_int64_matcher(x: *const Int64Matcher) -> bool { (*x).base.base.is_word64_and() }
 
     #[inline]
     pub unsafe fn is_word_n_and_node_matcher(x: NodeMatcher) -> bool { x.is_word64_and() }
 
     #[inline]
-    pub unsafe fn is_word_n_shl(x: *const IntMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>) -> bool {
-        (*x).base.base.is_word64_shl()
-    }
+    pub unsafe fn is_word_n_shl(x: *const Int64Matcher) -> bool { (*x).base.base.is_word64_shl() }
 
     #[inline]
     pub unsafe fn is_word_n_shr<T: Copy>(x: *const IntMatcher<T, { IrOpcodeValue::Int64Constant as u32 }>) -> bool {
@@ -344,19 +328,13 @@ impl Word64Adapter {
     }
 
     #[inline]
-    pub unsafe fn is_word_n_xor(x: *const IntMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>) -> bool {
-        (*x).base.base.is_word64_xor()
-    }
+    pub unsafe fn is_word_n_xor(x: *const Int64Matcher) -> bool { (*x).base.base.is_word64_xor() }
 
     #[inline]
-    pub unsafe fn is_int_n_add(x: *const IntMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>) -> bool {
-        (*x).base.base.is_int64_add()
-    }
+    pub unsafe fn is_int_n_add(x: *const Int64Matcher) -> bool { (*x).base.base.is_int64_add() }
 
     #[inline]
-    pub unsafe fn is_int_n_mul(x: *const IntMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>) -> bool {
-        (*x).base.base.is_int64_mul()
-    }
+    pub unsafe fn is_int_n_mul(x: *const Int64Matcher) -> bool { (*x).base.base.is_int64_mul() }
 
     #[inline]
     pub unsafe fn int_n_add(machine: *mut MachineOperatorBuilder) -> *const Operator {
@@ -412,9 +390,9 @@ impl Word64Adapter {
 
 /// TODO(jgruber): Consider replacing all uses of this function by
 /// std::numeric_limits<T>::quiet_NaN().
-pub unsafe fn silence_nan(x: FloatMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>) -> f32 { f32::NAN }
+pub unsafe fn silence_nan(x: Float32Matcher) -> f32 { f32::NAN }
 
-pub unsafe fn silence_nan_float64_matcher(x: BoxedFloatMatcher) -> f64 { f64::NAN }
+pub unsafe fn silence_nan_float64_matcher(x: Float64Matcher) -> f64 { f64::NAN }
 
 impl MachineOperatorReducer {
     pub unsafe fn construct(
@@ -424,7 +402,7 @@ impl MachineOperatorReducer {
         signalling_nan_propagation: SignallingNanPropagation,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const MACHINE_OPERATOR_REDUCER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(MACHINE_OPERATOR_REDUCER_VTABLE);
         (*this).mcgraph = mcgraph;
         (*this).signalling_nan_propagation = signalling_nan_propagation;
     }
@@ -758,25 +736,22 @@ impl MachineOperatorReducer {
             IrOpcodeValue::Word32Sar => return Self::reduce_word32_sar(this, node),
             IrOpcodeValue::Word64Sar => return Self::reduce_word64_sar(this, node),
             IrOpcodeValue::Word32Ror => {
-                rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &0,
-                ) {
+                rt::local!(m = Int32BinopMatcher::construct(node));
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
                     // x ror 0 => x
-                    return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+                    return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
                 }
-                if BinopMatcherInt32Matcher::is_foldable(m) {
+                if Int32BinopMatcher::is_foldable(m) {
                     // K ror K => K  (K stands for arbitrary constants)
                     return Self::replace_int32(
                         this,
                         rotate_right32(
                             *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                BinopMatcherInt32Matcher::left(m)
+                                Int32BinopMatcher::left(m)
                                     as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                             ) as u32,
                             (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                BinopMatcherInt32Matcher::right(m)
+                                Int32BinopMatcher::right(m)
                                     as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                             ) & 31) as u32,
                         ) as i32,
@@ -790,50 +765,39 @@ impl MachineOperatorReducer {
             IrOpcodeValue::Int32Sub => return Self::reduce_int32_sub(this, node),
             IrOpcodeValue::Int64Sub => return Self::reduce_int64_sub(this, node),
             IrOpcodeValue::Int32Mul => {
-                rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &0,
-                ) {
+                rt::local!(m = Int32BinopMatcher::construct(node));
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
                     // x * 0 => 0
-                    return AdvancedReducer::replace((*BinopMatcherInt32Matcher::right(m)).base.base.node());
+                    return AdvancedReducer::replace((*Int32BinopMatcher::right(m)).base.base.node());
                 }
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &1,
-                ) {
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &1) {
                     // x * 1 => x
-                    return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+                    return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
                 }
-                if BinopMatcherInt32Matcher::is_foldable(m) {
+                if Int32BinopMatcher::is_foldable(m) {
                     // K * K => K  (K stands for arbitrary constants)
                     return Self::replace_int32(
                         this,
                         mul_with_wraparound_i32(
                             *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                BinopMatcherInt32Matcher::left(m)
+                                Int32BinopMatcher::left(m)
                                     as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                             ),
                             *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                BinopMatcherInt32Matcher::right(m)
+                                Int32BinopMatcher::right(m)
                                     as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                             ),
                         ),
                     );
                 }
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &-1,
-                ) {
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &-1) {
                     // x * -1 => 0 - x
                     Node::replace_input(node, 0, Self::int32_constant(this, 0));
-                    Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::left(m)).base.base.node());
+                    Node::replace_input(node, 1, (*Int32BinopMatcher::left(m)).base.base.node());
                     NodeProperties::change_op(node, MachineOperatorBuilder::int32_sub(Self::machine(this)));
                     return Reducer::changed(node);
                 }
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_power_of2(
-                    BinopMatcherInt32Matcher::right(m),
-                ) {
+                if Int32Matcher::is_power_of2(Int32BinopMatcher::right(m)) {
                     // x * 2^n => x << n
                     Node::replace_input(
                         node,
@@ -842,7 +806,7 @@ impl MachineOperatorReducer {
                             this,
                             which_power_of_two_i32(
                                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                    BinopMatcherInt32Matcher::right(m)
+                                    Int32BinopMatcher::right(m)
                                         as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                                 ),
                             ),
@@ -852,17 +816,12 @@ impl MachineOperatorReducer {
                     return Reducer::changed(node).followed_by(Self::reduce_word32_shl(this, node));
                 }
                 // (x * int32_constant(a)) * int32_constant(b)) => x * int32_constant(a * b)
-                if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2()
-                    && (*BinopMatcherInt32Matcher::left(m)).base.base.is_int32_mul()
+                if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2()
+                    && (*Int32BinopMatcher::left(m)).base.base.is_int32_mul()
                 {
-                    rt::local!(
-                        n = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-                    );
-                    if (*BinopMatcherInt32Matcher::right(n)).base.has_resolved_value_2()
-                        && BinopMatcherInt32Matcher::owns_input(
-                            m,
-                            (*BinopMatcherInt32Matcher::left(m)).base.base.node(),
-                        )
+                    rt::local!(n = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+                    if (*Int32BinopMatcher::right(n)).base.has_resolved_value_2()
+                        && Int32BinopMatcher::owns_input(m, (*Int32BinopMatcher::left(m)).base.base.node())
                     {
                         Node::replace_input(
                             node,
@@ -871,40 +830,34 @@ impl MachineOperatorReducer {
                                 this,
                                 mul_with_wraparound_i32(
                                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                        BinopMatcherInt32Matcher::right(m)
+                                        Int32BinopMatcher::right(m)
                                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                                     ),
                                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                        BinopMatcherInt32Matcher::right(n)
+                                        Int32BinopMatcher::right(n)
                                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                                     ),
                                 ),
                             ),
                         );
-                        Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(n)).base.base.node());
+                        Node::replace_input(node, 0, (*Int32BinopMatcher::left(n)).base.base.node());
                         return Reducer::changed(node);
                     }
                 }
             }
             IrOpcodeValue::Int32MulWithOverflow => {
-                rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &2,
-                ) {
-                    Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::left(m)).base.base.node());
+                rt::local!(m = Int32BinopMatcher::construct(node));
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &2) {
+                    Node::replace_input(node, 1, (*Int32BinopMatcher::left(m)).base.base.node());
                     NodeProperties::change_op(
                         node,
                         MachineOperatorBuilder::int32_add_with_overflow(Self::machine(this)),
                     );
                     return Reducer::changed(node);
                 }
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &-1,
-                ) {
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &-1) {
                     Node::replace_input(node, 0, Self::int32_constant(this, 0));
-                    Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::left(m)).base.base.node());
+                    Node::replace_input(node, 1, (*Int32BinopMatcher::left(m)).base.base.node());
                     NodeProperties::change_op(
                         node,
                         MachineOperatorBuilder::int32_sub_with_overflow(Self::machine(this)),
@@ -922,119 +875,104 @@ impl MachineOperatorReducer {
             IrOpcodeValue::Uint32Mod => return Self::reduce_uint32_mod(this, node),
             IrOpcodeValue::Uint64Mod => return Self::reduce_uint64_mod(this, node),
             IrOpcodeValue::Int32LessThan => {
-                rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-                if BinopMatcherInt32Matcher::is_foldable(m) {
+                rt::local!(m = Int32BinopMatcher::construct(node));
+                if Int32BinopMatcher::is_foldable(m) {
                     // K < K => K  (K stands for arbitrary constants)
                     return Self::replace_bool(
                         this,
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::left(m)
+                            Int32BinopMatcher::left(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ) < *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(m)
+                            Int32BinopMatcher::right(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                     );
                 }
-                if BinopMatcherInt32Matcher::left_equals_right(m) {
+                if Int32BinopMatcher::left_equals_right(m) {
                     // x < x => false
                     return Self::replace_bool(this, false);
                 }
-                if (*BinopMatcherInt32Matcher::left(m)).base.base.is_word32_or()
-                    && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                        BinopMatcherInt32Matcher::right(m),
-                        &0,
-                    )
+                if (*Int32BinopMatcher::left(m)).base.base.is_word32_or()
+                    && Int32Matcher::is(Int32BinopMatcher::right(m), &0)
                 {
                     // (x | K) < 0 => true or (K | x) < 0 => true iff K < 0
                     rt::local!(
-                        mleftmatcher =
-                            BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
+                        mleftmatcher = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node())
                     );
-                    if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_negative(
-                        BinopMatcherInt32Matcher::left(mleftmatcher),
-                    ) || IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_negative(
-                        BinopMatcherInt32Matcher::right(mleftmatcher),
-                    ) {
+                    if Int32Matcher::is_negative(Int32BinopMatcher::left(mleftmatcher))
+                        || Int32Matcher::is_negative(Int32BinopMatcher::right(mleftmatcher))
+                    {
                         return Self::replace_bool(this, true);
                     }
                 }
                 return Self::reduce_word32_comparisons(this, node);
             }
             IrOpcodeValue::Int32LessThanOrEqual => {
-                rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-                if BinopMatcherInt32Matcher::is_foldable(m) {
+                rt::local!(m = Int32BinopMatcher::construct(node));
+                if Int32BinopMatcher::is_foldable(m) {
                     // K <= K => K  (K stands for arbitrary constants)
                     return Self::replace_bool(
                         this,
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::left(m)
+                            Int32BinopMatcher::left(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ) <= *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(m)
+                            Int32BinopMatcher::right(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                     );
                 }
-                if BinopMatcherInt32Matcher::left_equals_right(m) {
+                if Int32BinopMatcher::left_equals_right(m) {
                     // x <= x => true
                     return Self::replace_bool(this, true);
                 }
                 return Self::reduce_word32_comparisons(this, node);
             }
             IrOpcodeValue::Uint32LessThan => {
-                rt::local!(m = BinopMatcherUint32Matcher::construct(node));
-                if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherUint32Matcher::left(m),
-                    MAX_UINT32_STATIC.p(),
-                ) {
+                rt::local!(m = Uint32BinopMatcher::construct(node));
+                if Uint32Matcher::is(Uint32BinopMatcher::left(m), MAX_UINT32_STATIC.p()) {
                     // M < x => false
                     return Self::replace_bool(this, false);
                 }
-                if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherUint32Matcher::right(m),
-                    &0,
-                ) {
+                if Uint32Matcher::is(Uint32BinopMatcher::right(m), &0) {
                     // x < 0 => false
                     return Self::replace_bool(this, false);
                 }
-                if BinopMatcherUint32Matcher::is_foldable(m) {
+                if Uint32BinopMatcher::is_foldable(m) {
                     // K < K => K  (K stands for arbitrary constants)
                     return Self::replace_bool(
                         this,
                         *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherUint32Matcher::left(m)
+                            Uint32BinopMatcher::left(m)
                                 as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ) < *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherUint32Matcher::right(m)
+                            Uint32BinopMatcher::right(m)
                                 as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                     );
                 }
-                if BinopMatcherUint32Matcher::left_equals_right(m) {
+                if Uint32BinopMatcher::left_equals_right(m) {
                     // x < x => false
                     return Self::replace_bool(this, false);
                 }
-                if (*BinopMatcherUint32Matcher::left(m)).base.base.is_word32_sar()
-                    && (*BinopMatcherUint32Matcher::right(m)).base.has_resolved_value_2()
+                if (*Uint32BinopMatcher::left(m)).base.base.is_word32_sar()
+                    && (*Uint32BinopMatcher::right(m)).base.has_resolved_value_2()
                 {
-                    rt::local!(
-                        mleft =
-                            BinopMatcherInt32Matcher::construct((*BinopMatcherUint32Matcher::left(m)).base.base.node())
-                    );
-                    if (*BinopMatcherInt32Matcher::right(mleft)).base.has_resolved_value_2() {
+                    rt::local!(mleft = Int32BinopMatcher::construct((*Uint32BinopMatcher::left(m)).base.base.node()));
+                    if (*Int32BinopMatcher::right(mleft)).base.has_resolved_value_2() {
                         // (x >> K) < C => x < (C << K)
                         // when C < (M >> K)
                         let c = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherUint32Matcher::right(m)
+                            Uint32BinopMatcher::right(m)
                                 as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                         );
                         let k = (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(mleft)
+                            Int32BinopMatcher::right(mleft)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ) & 0x1F) as u32;
                         if c < (MAX_INT >> k) as u32 {
-                            Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(mleft)).base.base.node());
+                            Node::replace_input(node, 0, (*Int32BinopMatcher::left(mleft)).base.base.node());
                             Node::replace_input(node, 1, Self::uint32_constant(this, c << k));
                             return Reducer::changed(node);
                         }
@@ -1047,73 +985,62 @@ impl MachineOperatorReducer {
                 return Self::reduce_uint_n_less_than_or_equal_word32_adapter(this, node);
             }
             IrOpcodeValue::Float32Sub => {
-                rt::local!(m = BinopMatcherFloat32Matcher::construct(node));
+                rt::local!(m = Float32BinopMatcher::construct(node));
                 if matches!((*this).signalling_nan_propagation, SignallingNanPropagation::PropagateSignallingNan)
-                    && FloatMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::is(
-                        BinopMatcherFloat32Matcher::right(m),
-                        &0.0,
-                    )
+                    && Float32Matcher::is(Float32BinopMatcher::right(m), &0.0)
                     && copysign(
                         1.0,
                         *ValueMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherFloat32Matcher::right(m)
+                            Float32BinopMatcher::right(m)
                                 as *const ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>,
                         ),
                     ) > 0.0
                 {
                     // x - 0 => x
-                    return AdvancedReducer::replace((*BinopMatcherFloat32Matcher::left(m)).base.base.node());
+                    return AdvancedReducer::replace((*Float32BinopMatcher::left(m)).base.base.node());
                 }
-                if FloatMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::is_nan(
-                    BinopMatcherFloat32Matcher::right(m),
-                ) {
+                if Float32Matcher::is_nan(Float32BinopMatcher::right(m)) {
                     // x - NaN => NaN
-                    return Self::replace_float32(this, silence_nan(*BinopMatcherFloat32Matcher::right(m)));
+                    return Self::replace_float32(this, silence_nan(*Float32BinopMatcher::right(m)));
                 }
-                if FloatMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::is_nan(
-                    BinopMatcherFloat32Matcher::left(m),
-                ) {
+                if Float32Matcher::is_nan(Float32BinopMatcher::left(m)) {
                     // NaN - x => NaN
-                    return Self::replace_float32(this, silence_nan(*BinopMatcherFloat32Matcher::left(m)));
+                    return Self::replace_float32(this, silence_nan(*Float32BinopMatcher::left(m)));
                 }
-                if BinopMatcherFloat32Matcher::is_foldable_float32_matcher(m) {
+                if Float32BinopMatcher::is_foldable(m) {
                     // L - R => (L - R)
                     return Self::replace_float32(
                         this,
                         *ValueMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherFloat32Matcher::left(m)
+                            Float32BinopMatcher::left(m)
                                 as *const ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>,
                         ) - *ValueMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherFloat32Matcher::right(m)
+                            Float32BinopMatcher::right(m)
                                 as *const ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>,
                         ),
                     );
                 }
                 if matches!((*this).signalling_nan_propagation, SignallingNanPropagation::PropagateSignallingNan)
-                    && FloatMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::is_minus_zero(
-                        BinopMatcherFloat32Matcher::left(m),
-                    )
+                    && Float32Matcher::is_minus_zero(Float32BinopMatcher::left(m))
                 {
                     // -0.0 - round_down(-0.0 - R) => round_up(R)
                     if MachineOperatorBuilder::float32_round_up(Self::machine(this)).is_supported()
-                        && (*BinopMatcherFloat32Matcher::right(m)).base.base.is_float32_round_down()
+                        && (*Float32BinopMatcher::right(m)).base.base.is_float32_round_down()
                     {
                         if matches!(
-                            Node::opcode((*BinopMatcherFloat32Matcher::right(m)).base.base.input_at(0)),
+                            Node::opcode((*Float32BinopMatcher::right(m)).base.base.input_at(0)),
                             IrOpcodeValue::Float32Sub
                         ) {
                             rt::local!(
-                                mright0 = BinopMatcherFloat32Matcher::construct(
-                                    (*BinopMatcherFloat32Matcher::right(m)).base.base.input_at(0)
+                                mright0 = Float32BinopMatcher::construct(
+                                    (*Float32BinopMatcher::right(m)).base.base.input_at(0)
                                 )
                             );
-                            if FloatMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::is_minus_zero(
-                                BinopMatcherFloat32Matcher::left(mright0),
-                            ) {
+                            if Float32Matcher::is_minus_zero(Float32BinopMatcher::left(mright0)) {
                                 return AdvancedReducer::replace(TFGraph::new_node_operator_node(
                                     Self::graph(this),
                                     MachineOperatorBuilder::float32_round_up(Self::machine(this)).op(),
-                                    (*BinopMatcherFloat32Matcher::right(mright0)).base.base.node(),
+                                    (*Float32BinopMatcher::right(mright0)).base.base.node(),
                                 ));
                             }
                         }
@@ -1125,115 +1052,70 @@ impl MachineOperatorReducer {
                 }
             }
             IrOpcodeValue::Float64Add => {
-                rt::local!(
-                    m = BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::construct(node)
-                );
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                ) {
+                rt::local!(m = Float64BinopMatcher::construct(node));
+                if Float64Matcher::is_nan(Float64BinopMatcher::right(m)) {
                     // x + NaN => NaN
-                    return Self::replace_float64(
-                        this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::right(m)),
-                    );
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::right(m)));
                 }
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m),
-                ) {
+                if Float64Matcher::is_nan(Float64BinopMatcher::left(m)) {
                     // NaN + x => NaN
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::left(m)));
+                }
+                if Float64BinopMatcher::is_foldable(m) {
+                    // K + K => K  (K stands for arbitrary constants)
                     return Self::replace_float64(
                         this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::left(m)),
+                        Float64Matcher::scalar_value(Float64BinopMatcher::left(m))
+                            + Float64Matcher::scalar_value(Float64BinopMatcher::right(m)),
                     );
-                }
-                if BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::is_foldable_float64_matcher(m) {
-                    // K + K => K  (K stands for arbitrary constants)
-                    return Self::replace_float64(this, BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m)) + BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m)));
                 }
             }
             IrOpcodeValue::Float64Sub => {
-                rt::local!(
-                    m = BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::construct(node)
-                );
+                rt::local!(m = Float64BinopMatcher::construct(node));
                 if matches!((*this).signalling_nan_propagation, SignallingNanPropagation::PropagateSignallingNan)
-                    && BoxedFloatMatcher::is_zero(BinopMatcher::<
-                        BoxedFloatMatcher,
-                        { MachineRepresentation::Float64 as u8 },
-                    >::right(m))
+                    && Float64Matcher::is_zero(Float64BinopMatcher::right(m))
                 {
                     // x - 0 => x
-                    return AdvancedReducer::replace(
-                        (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m))
-                            .base
-                            .base
-                            .node(),
-                    );
+                    return AdvancedReducer::replace((*Float64BinopMatcher::left(m)).base.base.node());
                 }
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                ) {
+                if Float64Matcher::is_nan(Float64BinopMatcher::right(m)) {
                     // x - NaN => NaN
-                    return Self::replace_float64(
-                        this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::right(m)),
-                    );
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::right(m)));
                 }
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m),
-                ) {
+                if Float64Matcher::is_nan(Float64BinopMatcher::left(m)) {
                     // NaN - x => NaN
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::left(m)));
+                }
+                if Float64BinopMatcher::is_foldable(m) {
+                    // L - R => (L - R)
                     return Self::replace_float64(
                         this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::left(m)),
+                        Float64Matcher::scalar_value(Float64BinopMatcher::left(m))
+                            - Float64Matcher::scalar_value(Float64BinopMatcher::right(m)),
                     );
-                }
-                if BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::is_foldable_float64_matcher(m) {
-                    // L - R => (L - R)
-                    return Self::replace_float64(this, BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m)) - BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m)));
                 }
                 if matches!((*this).signalling_nan_propagation, SignallingNanPropagation::PropagateSignallingNan)
-                    && BoxedFloatMatcher::is_minus_zero(BinopMatcher::<
-                        BoxedFloatMatcher,
-                        { MachineRepresentation::Float64 as u8 },
-                    >::left(m))
+                    && Float64Matcher::is_minus_zero(Float64BinopMatcher::left(m))
                 {
                     // -0.0 - round_down(-0.0 - R) => round_up(R)
                     if MachineOperatorBuilder::float64_round_up(Self::machine(this)).is_supported()
-                        && (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m))
-                            .base
-                            .base
-                            .is_float64_round_down()
+                        && (*Float64BinopMatcher::right(m)).base.base.is_float64_round_down()
                     {
                         if matches!(
-                            Node::opcode(
-                                (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(
-                                    m
-                                ))
-                                .base
-                                .base
-                                .input_at(0)
-                            ),
+                            Node::opcode((*Float64BinopMatcher::right(m)).base.base.input_at(0)),
                             IrOpcodeValue::Float64Sub
                         ) {
-                            rt::local!(mright0 = BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::construct((*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m)).base.base.input_at(0)));
-                            if BoxedFloatMatcher::is_minus_zero(BinopMatcher::<
-                                BoxedFloatMatcher,
-                                { MachineRepresentation::Float64 as u8 },
-                            >::left(mright0))
-                            {
-                                return AdvancedReducer::replace(TFGraph::new_node_operator_node(Self::graph(this), MachineOperatorBuilder::float64_round_up(Self::machine(this)).op(), (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(mright0)).base.base.node()));
+                            rt::local!(
+                                mright0 = Float64BinopMatcher::construct(
+                                    (*Float64BinopMatcher::right(m)).base.base.input_at(0)
+                                )
+                            );
+                            if Float64Matcher::is_minus_zero(Float64BinopMatcher::left(mright0)) {
+                                return AdvancedReducer::replace(TFGraph::new_node_operator_node(
+                                    Self::graph(this),
+                                    MachineOperatorBuilder::float64_round_up(Self::machine(this)).op(),
+                                    (*Float64BinopMatcher::right(mright0)).base.base.node(),
+                                ));
                             }
                         }
                     }
@@ -1244,148 +1126,81 @@ impl MachineOperatorReducer {
                 }
             }
             IrOpcodeValue::Float64Mul => {
-                rt::local!(
-                    m = BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::construct(node)
-                );
+                rt::local!(m = Float64BinopMatcher::construct(node));
                 if matches!((*this).signalling_nan_propagation, SignallingNanPropagation::PropagateSignallingNan)
-                    && BoxedFloatMatcher::is(
-                        BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                        &1.0,
-                    )
+                    && Float64Matcher::is(Float64BinopMatcher::right(m), &1.0)
                 {
                     // x * 1.0 => x
-                    return AdvancedReducer::replace(
-                        (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m))
-                            .base
-                            .base
-                            .node(),
-                    );
+                    return AdvancedReducer::replace((*Float64BinopMatcher::left(m)).base.base.node());
                 }
-                if BoxedFloatMatcher::is(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                    &-1.0,
-                ) {
+                if Float64Matcher::is(Float64BinopMatcher::right(m), &-1.0) {
                     // x * -1.0 => -0.0 - x
                     Node::replace_input(node, 0, Self::float64_constant(this, -0.0));
-                    Node::replace_input(
-                        node,
-                        1,
-                        (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m))
-                            .base
-                            .base
-                            .node(),
-                    );
+                    Node::replace_input(node, 1, (*Float64BinopMatcher::left(m)).base.base.node());
                     NodeProperties::change_op(node, MachineOperatorBuilder::float64_sub(Self::machine(this)));
                     return Reducer::changed(node);
                 }
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                ) {
+                if Float64Matcher::is_nan(Float64BinopMatcher::right(m)) {
                     // x * NaN => NaN
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::right(m)));
+                }
+                if Float64BinopMatcher::is_foldable(m) {
+                    // K * K => K  (K stands for arbitrary constants)
                     return Self::replace_float64(
                         this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::right(m)),
+                        Float64Matcher::scalar_value(Float64BinopMatcher::left(m))
+                            * Float64Matcher::scalar_value(Float64BinopMatcher::right(m)),
                     );
                 }
-                if BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::is_foldable_float64_matcher(m) {
-                    // K * K => K  (K stands for arbitrary constants)
-                    return Self::replace_float64(this, BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m)) * BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m)));
-                }
-                if BoxedFloatMatcher::is(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                    &2.0,
-                ) {
+                if Float64Matcher::is(Float64BinopMatcher::right(m), &2.0) {
                     // x * 2.0 => x + x
-                    Node::replace_input(
-                        node,
-                        1,
-                        (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m))
-                            .base
-                            .base
-                            .node(),
-                    );
+                    Node::replace_input(node, 1, (*Float64BinopMatcher::left(m)).base.base.node());
                     NodeProperties::change_op(node, MachineOperatorBuilder::float64_add(Self::machine(this)));
                     return Reducer::changed(node);
                 }
             }
             IrOpcodeValue::Float64Div => {
-                rt::local!(
-                    m = BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::construct(node)
-                );
+                rt::local!(m = Float64BinopMatcher::construct(node));
                 if matches!((*this).signalling_nan_propagation, SignallingNanPropagation::PropagateSignallingNan)
-                    && BoxedFloatMatcher::is(
-                        BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                        &1.0,
-                    )
+                    && Float64Matcher::is(Float64BinopMatcher::right(m), &1.0)
                 {
                     // x / 1.0 => x
-                    return AdvancedReducer::replace(
-                        (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m))
-                            .base
-                            .base
-                            .node(),
-                    );
+                    return AdvancedReducer::replace((*Float64BinopMatcher::left(m)).base.base.node());
                 }
                 // TODO(ahaas): We could do x / 1.0 = x if we knew that x is not an sNaN.
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                ) {
+                if Float64Matcher::is_nan(Float64BinopMatcher::right(m)) {
                     // x / NaN => NaN
-                    return Self::replace_float64(
-                        this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::right(m)),
-                    );
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::right(m)));
                 }
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m),
-                ) {
+                if Float64Matcher::is_nan(Float64BinopMatcher::left(m)) {
                     // NaN / x => NaN
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::left(m)));
+                }
+                if Float64BinopMatcher::is_foldable(m) {
+                    // K / K => K  (K stands for arbitrary constants)
                     return Self::replace_float64(
                         this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::left(m)),
+                        divide_f64(
+                            Float64Matcher::scalar_value(Float64BinopMatcher::left(m)),
+                            Float64Matcher::scalar_value(Float64BinopMatcher::right(m)),
+                        ),
                     );
-                }
-                if BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::is_foldable_float64_matcher(m) {
-                    // K / K => K  (K stands for arbitrary constants)
-                    return Self::replace_float64(this, divide_f64(BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m)), BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m))));
                 }
                 if matches!((*this).signalling_nan_propagation, SignallingNanPropagation::PropagateSignallingNan)
-                    && BoxedFloatMatcher::is(
-                        BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                        &-1.0,
-                    )
+                    && Float64Matcher::is(Float64BinopMatcher::right(m), &-1.0)
                 {
                     // x / -1.0 => -x
                     Node::remove_input(node, 1);
                     NodeProperties::change_op(node, MachineOperatorBuilder::float64_neg(Self::machine(this)));
                     return Reducer::changed(node);
                 }
-                if BoxedFloatMatcher::is_normal(BinopMatcher::<
-                    BoxedFloatMatcher,
-                    { MachineRepresentation::Float64 as u8 },
-                >::right(m))
-                    && BoxedFloatMatcher::is_positive_or_negative_power_of2(BinopMatcher::<
-                        BoxedFloatMatcher,
-                        { MachineRepresentation::Float64 as u8 },
-                    >::right(m))
+                if Float64Matcher::is_normal(Float64BinopMatcher::right(m))
+                    && Float64Matcher::is_positive_or_negative_power_of2(Float64BinopMatcher::right(m))
                 {
                     // All reciprocals of non-denormal powers of two can be represented
                     // exactly, so division by power of two can be reduced to
                     // multiplication by reciprocal, with the same result.
-                    let recip: f64 = 1.0
-                        / BoxedFloatMatcher::scalar_value(BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::right(m));
+                    let recip: f64 = 1.0 / Float64Matcher::scalar_value(Float64BinopMatcher::right(m));
                     if isnormal_f64(recip) {
                         Node::replace_input(node, 1, Self::float64_constant(this, recip));
                         NodeProperties::change_op(node, MachineOperatorBuilder::float64_mul(Self::machine(this)));
@@ -1394,248 +1209,228 @@ impl MachineOperatorReducer {
                 }
             }
             IrOpcodeValue::Float64Mod => {
-                rt::local!(
-                    m = BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::construct(node)
-                );
-                if BoxedFloatMatcher::is(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                    &0.0,
-                ) {
+                rt::local!(m = Float64BinopMatcher::construct(node));
+                if Float64Matcher::is(Float64BinopMatcher::right(m), &0.0) {
                     // x % 0 => NaN
                     return Self::replace_float64(this, f64::NAN);
                 }
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                ) {
+                if Float64Matcher::is_nan(Float64BinopMatcher::right(m)) {
                     // x % NaN => NaN
-                    return Self::replace_float64(
-                        this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::right(m)),
-                    );
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::right(m)));
                 }
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m),
-                ) {
+                if Float64Matcher::is_nan(Float64BinopMatcher::left(m)) {
                     // NaN % x => NaN
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::left(m)));
+                }
+                if Float64BinopMatcher::is_foldable(m) {
+                    // K % K => K  (K stands for arbitrary constants)
                     return Self::replace_float64(
                         this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::left(m)),
+                        modulo(
+                            Float64Matcher::scalar_value(Float64BinopMatcher::left(m)),
+                            Float64Matcher::scalar_value(Float64BinopMatcher::right(m)),
+                        ),
                     );
-                }
-                if BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::is_foldable_float64_matcher(m) {
-                    // K % K => K  (K stands for arbitrary constants)
-                    return Self::replace_float64(this, modulo(BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m)), BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m))));
                 }
             }
             IrOpcodeValue::Float64Acos => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, acos(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, acos(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Acosh => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, acosh(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, acosh(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Asin => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, asin(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, asin(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Asinh => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, asinh(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, asinh(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Atan => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, atan(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, atan(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Atanh => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, atanh(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, atanh(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Atan2 => {
-                rt::local!(
-                    m = BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::construct(node)
-                );
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m),
-                ) {
+                rt::local!(m = Float64BinopMatcher::construct(node));
+                if Float64Matcher::is_nan(Float64BinopMatcher::right(m)) {
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::right(m)));
+                }
+                if Float64Matcher::is_nan(Float64BinopMatcher::left(m)) {
+                    return Self::replace_float64(this, silence_nan_float64_matcher(*Float64BinopMatcher::left(m)));
+                }
+                if Float64BinopMatcher::is_foldable(m) {
                     return Self::replace_float64(
                         this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::right(m)),
+                        atan2(
+                            Float64Matcher::scalar_value(Float64BinopMatcher::left(m)),
+                            Float64Matcher::scalar_value(Float64BinopMatcher::right(m)),
+                        ),
                     );
-                }
-                if BoxedFloatMatcher::is_nan(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m),
-                ) {
-                    return Self::replace_float64(
-                        this,
-                        silence_nan_float64_matcher(*BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::left(m)),
-                    );
-                }
-                if BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::is_foldable_float64_matcher(m) {
-                    return Self::replace_float64(this, atan2(BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m)), BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m))));
                 }
             }
             IrOpcodeValue::Float64Cbrt => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, cbrt(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, cbrt(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Cos => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, cos(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, cos(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Cosh => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, cosh(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, cosh(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Exp => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, exp(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, exp(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Expm1 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, expm1(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, expm1(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Log => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, log(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, log(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Log1p => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, log1p(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, log1p(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Log10 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, log10(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, log10(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Log2 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, log2(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, log2(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Pow => {
-                rt::local!(
-                    m = BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::construct(node)
-                );
-                if BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::is_foldable_float64_matcher(m) {
-                    return Self::replace_float64(this, pow(BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m)), BoxedFloatMatcher::scalar_value(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m))));
-                } else if BoxedFloatMatcher::is(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m), &0.0) {
+                rt::local!(m = Float64BinopMatcher::construct(node));
+                if Float64BinopMatcher::is_foldable(m) {
+                    return Self::replace_float64(
+                        this,
+                        pow(
+                            Float64Matcher::scalar_value(Float64BinopMatcher::left(m)),
+                            Float64Matcher::scalar_value(Float64BinopMatcher::right(m)),
+                        ),
+                    );
+                } else if Float64Matcher::is(Float64BinopMatcher::right(m), &0.0) {
                     // x ** +-0.0 => 1.0
                     return Self::replace_float64(this, 1.0);
-                } else if BoxedFloatMatcher::is(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m), &2.0) {
+                } else if Float64Matcher::is(Float64BinopMatcher::right(m), &2.0) {
                     // x ** 2.0 => x * x
-                    Node::replace_input(node, 1, (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m)).base.base.node());
+                    Node::replace_input(node, 1, (*Float64BinopMatcher::left(m)).base.base.node());
                     NodeProperties::change_op(node, MachineOperatorBuilder::float64_mul(Self::machine(this)));
                     return Reducer::changed(node);
-                } else if BoxedFloatMatcher::is(BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m), &0.5) {
+                } else if Float64Matcher::is(Float64BinopMatcher::right(m), &0.5) {
                     // x ** 0.5 => if x <= -Infinity then Infinity else sqrt(0.0 + x)
-                    return AdvancedReducer::replace(Self::float64_pow_half(this, (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m)).base.base.node()));
+                    return AdvancedReducer::replace(Self::float64_pow_half(
+                        this,
+                        (*Float64BinopMatcher::left(m)).base.base.node(),
+                    ));
                 }
             }
             IrOpcodeValue::Float64Sin => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, sin(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, sin(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Sinh => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, sinh(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, sinh(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Tan => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, tan(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, tan(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::Float64Tanh => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_float64(this, tanh(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_float64(this, tanh(Float64Matcher::scalar_value(&raw const m)));
                 }
             }
             IrOpcodeValue::ChangeFloat32ToFloat64 => {
-                let m = FloatMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::new(Node::input_at(node, 0));
+                let m = Float32Matcher::new(Node::input_at(node, 0));
                 if m.base.has_resolved_value_2() {
                     if matches!((*this).signalling_nan_propagation, SignallingNanPropagation::SilenceSignallingNan)
                         && isnan(*ValueMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::resolved_value_2(
@@ -1653,40 +1448,40 @@ impl MachineOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeFloat64ToInt32 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_int32(this, fast_d2_i_checked(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_int32(this, fast_d2_i_checked(Float64Matcher::scalar_value(&raw const m)));
                 }
                 if m.base.base.is_change_int32_to_float64() {
                     return AdvancedReducer::replace(Node::input_at(m.base.base.node(), 0));
                 }
             }
             IrOpcodeValue::ChangeFloat64ToInt64 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_int64(this, rt::f64_to_isize(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_int64(this, rt::f64_to_isize(Float64Matcher::scalar_value(&raw const m)));
                 }
                 if m.base.base.is_change_int64_to_float64() {
                     return AdvancedReducer::replace(Node::input_at(m.base.base.node(), 0));
                 }
             }
             IrOpcodeValue::ChangeFloat64ToUint32 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_int32(this, fast_d2_ui(BoxedFloatMatcher::scalar_value(&raw const m)) as i32);
+                    return Self::replace_int32(this, fast_d2_ui(Float64Matcher::scalar_value(&raw const m)) as i32);
                 }
                 if m.base.base.is_change_uint32_to_float64() {
                     return AdvancedReducer::replace(Node::input_at(m.base.base.node(), 0));
                 }
             }
             IrOpcodeValue::ChangeInt32ToFloat64 => {
-                let m = IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 0));
+                let m = Int32Matcher::new(Node::input_at(node, 0));
                 if m.base.has_resolved_value_2() {
                     return Self::replace_float64(
                         this,
@@ -1697,7 +1492,7 @@ impl MachineOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeInt32ToInt64 => {
-                let m = IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 0));
+                let m = Int32Matcher::new(Node::input_at(node, 0));
                 if m.base.has_resolved_value_2() {
                     return Self::replace_int64(
                         this,
@@ -1708,7 +1503,7 @@ impl MachineOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeInt64ToFloat64 => {
-                let m = IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new(Node::input_at(node, 0));
+                let m = Int64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base)
                 {
                     return Self::replace_float64(
@@ -1723,7 +1518,7 @@ impl MachineOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeUint32ToFloat64 => {
-                let m = IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 0));
+                let m = Uint32Matcher::new(Node::input_at(node, 0));
                 if m.base.has_resolved_value_2() {
                     return Self::replace_float64(
                         this,
@@ -1734,7 +1529,7 @@ impl MachineOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeUint32ToUint64 => {
-                let m = IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 0));
+                let m = Uint32Matcher::new(Node::input_at(node, 0));
                 if m.base.has_resolved_value_2() {
                     return Self::replace_int64(
                         this,
@@ -1745,11 +1540,11 @@ impl MachineOperatorReducer {
                 }
             }
             IrOpcodeValue::TruncateFloat64ToWord32 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_int32(this, double_to_int32(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_int32(this, double_to_int32(Float64Matcher::scalar_value(&raw const m)));
                 }
                 if m.base.base.is_change_int32_to_float64() {
                     return AdvancedReducer::replace(Node::input_at(m.base.base.node(), 0));
@@ -1758,19 +1553,16 @@ impl MachineOperatorReducer {
             }
             IrOpcodeValue::TruncateInt64ToInt32 => return Self::reduce_truncate_int64_to_int32(this, node),
             IrOpcodeValue::TruncateFloat64ToFloat32 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
                     if matches!((*this).signalling_nan_propagation, SignallingNanPropagation::SilenceSignallingNan)
-                        && BoxedFloatMatcher::is_nan(&raw const m)
+                        && Float64Matcher::is_nan(&raw const m)
                     {
                         return Self::replace_float32(this, double_to_float32(silence_nan_float64_matcher(m)));
                     }
-                    return Self::replace_float32(
-                        this,
-                        double_to_float32(BoxedFloatMatcher::scalar_value(&raw const m)),
-                    );
+                    return Self::replace_float32(this, double_to_float32(Float64Matcher::scalar_value(&raw const m)));
                 }
                 if matches!((*this).signalling_nan_propagation, SignallingNanPropagation::PropagateSignallingNan)
                     && m.base.base.is_change_float32_to_float64()
@@ -1779,11 +1571,11 @@ impl MachineOperatorReducer {
                 }
             }
             IrOpcodeValue::RoundFloat64ToInt32 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
-                    return Self::replace_int32(this, double_to_int32(BoxedFloatMatcher::scalar_value(&raw const m)));
+                    return Self::replace_int32(this, double_to_int32(Float64Matcher::scalar_value(&raw const m)));
                 }
                 if m.base.base.is_change_int32_to_float64() {
                     return AdvancedReducer::replace(Node::input_at(m.base.base.node(), 0));
@@ -1809,16 +1601,16 @@ impl MachineOperatorReducer {
             | IrOpcodeValue::TrapIf
             | IrOpcodeValue::TrapUnless => return Self::reduce_conditional(this, node),
             IrOpcodeValue::Int64LessThan => {
-                rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-                if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+                rt::local!(m = Int64BinopMatcher::construct(node));
+                if Int64BinopMatcher::is_foldable_int64_matcher(m) {
                     // K < K => K  (K stands for arbitrary constants)
                     return Self::replace_bool(
                         this,
                         *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherInt64Matcher::left(m)
+                            Int64BinopMatcher::left(m)
                                 as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                         ) < *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherInt64Matcher::right(m)
+                            Int64BinopMatcher::right(m)
                                 as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                         ),
                     );
@@ -1826,16 +1618,16 @@ impl MachineOperatorReducer {
                 return Self::reduce_word64_comparisons(this, node);
             }
             IrOpcodeValue::Int64LessThanOrEqual => {
-                rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-                if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+                rt::local!(m = Int64BinopMatcher::construct(node));
+                if Int64BinopMatcher::is_foldable_int64_matcher(m) {
                     // K <= K => K  (K stands for arbitrary constants)
                     return Self::replace_bool(
                         this,
                         *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherInt64Matcher::left(m)
+                            Int64BinopMatcher::left(m)
                                 as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                         ) <= *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherInt64Matcher::right(m)
+                            Int64BinopMatcher::right(m)
                                 as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                         ),
                     );
@@ -1843,16 +1635,16 @@ impl MachineOperatorReducer {
                 return Self::reduce_word64_comparisons(this, node);
             }
             IrOpcodeValue::Uint64LessThan => {
-                rt::local!(m = BinopMatcherUint64Matcher::construct(node));
-                if BinopMatcherUint64Matcher::is_foldable_uint64_matcher(m) {
+                rt::local!(m = Uint64BinopMatcher::construct(node));
+                if Uint64BinopMatcher::is_foldable_uint64_matcher(m) {
                     // K < K => K  (K stands for arbitrary constants)
                     return Self::replace_bool(
                         this,
                         *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherUint64Matcher::left(m)
+                            Uint64BinopMatcher::left(m)
                                 as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                         ) < *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherUint64Matcher::right(m)
+                            Uint64BinopMatcher::right(m)
                                 as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                         ),
                     );
@@ -1866,9 +1658,9 @@ impl MachineOperatorReducer {
             | IrOpcodeValue::Float64Select
             | IrOpcodeValue::Word32Select
             | IrOpcodeValue::Word64Select => {
-                let match_ = IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 0));
+                let match_ = Int32Matcher::new(Node::input_at(node, 0));
                 if match_.base.has_resolved_value_2() {
-                    if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(&raw const match_, &0) {
+                    if Int32Matcher::is(&raw const match_, &0) {
                         return AdvancedReducer::replace(Node::input_at(node, 2));
                     } else {
                         return AdvancedReducer::replace(Node::input_at(node, 1));
@@ -1879,16 +1671,16 @@ impl MachineOperatorReducer {
                 let input0 = Node::input_at(node, 0);
                 let input1 = Node::input_at(node, 1);
                 if matches!(Node::opcode(input0), IrOpcodeValue::Int64Add) {
-                    rt::local!(m = BinopMatcherInt64Matcher::construct(input0));
+                    rt::local!(m = Int64BinopMatcher::construct(input0));
                     if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                        BinopMatcherInt64Matcher::right(m)
+                        Int64BinopMatcher::right(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ) {
                         let value = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherInt64Matcher::right(m)
+                            Int64BinopMatcher::right(m)
                                 as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                         );
-                        Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(m)).base.base.node());
+                        Node::replace_input(node, 0, (*Int64BinopMatcher::left(m)).base.base.node());
                         let new_node = Self::int64_add(this, input1, Self::int64_constant(this, value));
                         Node::replace_input(node, 1, new_node);
                         return Reducer::changed(node);
@@ -1901,7 +1693,7 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_truncate_int64_to_int32(this: *mut Self, node: *mut Node) -> Reduction {
-        let m = IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new(Node::input_at(node, 0));
+        let m = Int64Matcher::new(Node::input_at(node, 0));
         if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base) {
             return Self::replace_int32(
                 this,
@@ -1912,8 +1704,8 @@ impl MachineOperatorReducer {
         if m.base.base.is_change_int32_to_int64() || m.base.base.is_change_uint32_to_uint64() {
             return AdvancedReducer::replace(Node::input_at(m.base.base.node(), 0));
         }
-        // truncate_int64_to_int32(bitcast_tagged_to_word_for_tag_and_smi_bits(load(x))) =>
-        // load(x)
+        // truncate_int64_to_int32(bitcast_tagged_to_word_for_tag_and_smi_bits(Load(x))) =>
+        // Load(x)
         // where the new Load uses Int32 rather than the tagged representation.
         if m.base.base.is_bitcast_tagged_to_word_for_tag_and_smi_bits() && Node::use_count(m.base.base.node()) == 1 {
             let input = Node::input_at(m.base.base.node(), 0);
@@ -1957,80 +1749,71 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_int32_add(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             // x + 0 => x
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt32Matcher::is_foldable(m) {
+        if Int32BinopMatcher::is_foldable(m) {
             // K + K => K  (K stands for arbitrary constants)
             return Self::replace_int32(
                 this,
-                add_with_wraparound(
+                add_with_wraparound_i32(
                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::left(m)
-                            as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                        Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(m)
+                        Int32BinopMatcher::right(m)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if (*BinopMatcherInt32Matcher::left(m)).base.base.is_int32_sub() {
-            rt::local!(
-                mleft = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-            );
-            if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::left(mleft), &0)
-            {
+        if (*Int32BinopMatcher::left(m)).base.base.is_int32_sub() {
+            rt::local!(mleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+            if Int32Matcher::is(Int32BinopMatcher::left(mleft), &0) {
                 // (0 - x) + y => y - x
-                Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::right(m)).base.base.node());
-                Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::right(mleft)).base.base.node());
+                Node::replace_input(node, 0, (*Int32BinopMatcher::right(m)).base.base.node());
+                Node::replace_input(node, 1, (*Int32BinopMatcher::right(mleft)).base.base.node());
                 NodeProperties::change_op(node, MachineOperatorBuilder::int32_sub(Self::machine(this)));
                 return Reducer::changed(node).followed_by(Self::reduce_int32_sub(this, node));
             }
         }
-        if (*BinopMatcherInt32Matcher::right(m)).base.base.is_int32_sub() {
-            rt::local!(
-                mright = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::right(m)).base.base.node())
-            );
-            if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                BinopMatcherInt32Matcher::left(mright),
-                &0,
-            ) {
+        if (*Int32BinopMatcher::right(m)).base.base.is_int32_sub() {
+            rt::local!(mright = Int32BinopMatcher::construct((*Int32BinopMatcher::right(m)).base.base.node()));
+            if Int32Matcher::is(Int32BinopMatcher::left(mright), &0) {
                 // y + (0 - x) => y - x
-                Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::right(mright)).base.base.node());
+                Node::replace_input(node, 1, (*Int32BinopMatcher::right(mright)).base.base.node());
                 NodeProperties::change_op(node, MachineOperatorBuilder::int32_sub(Self::machine(this)));
                 return Reducer::changed(node).followed_by(Self::reduce_int32_sub(this, node));
             }
         }
         // (x + int32_constant(a)) + int32_constant(b)) => x + int32_constant(a + b)
-        if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2()
-            && (*BinopMatcherInt32Matcher::left(m)).base.base.is_int32_add()
+        if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2()
+            && (*Int32BinopMatcher::left(m)).base.base.is_int32_add()
         {
-            rt::local!(n = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node()));
-            if (*BinopMatcherInt32Matcher::right(n)).base.has_resolved_value_2()
-                && BinopMatcherInt32Matcher::owns_input(m, (*BinopMatcherInt32Matcher::left(m)).base.base.node())
+            rt::local!(n = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+            if (*Int32BinopMatcher::right(n)).base.has_resolved_value_2()
+                && Int32BinopMatcher::owns_input(m, (*Int32BinopMatcher::left(m)).base.base.node())
             {
                 Node::replace_input(
                     node,
                     1,
                     Self::int32_constant(
                         this,
-                        add_with_wraparound(
+                        add_with_wraparound_i32(
                             *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                BinopMatcherInt32Matcher::right(m)
+                                Int32BinopMatcher::right(m)
                                     as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                             ),
                             *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                BinopMatcherInt32Matcher::right(n)
+                                Int32BinopMatcher::right(n)
                                     as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                             ),
                         ),
                     ),
                 );
-                Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(n)).base.base.node());
+                Node::replace_input(node, 0, (*Int32BinopMatcher::left(n)).base.base.node());
                 return Reducer::changed(node);
             }
         }
@@ -2038,36 +1821,37 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_int64_add(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x + 0 => 0
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             return Self::replace_int64(
                 this,
                 add_with_wraparound_isize(
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::left(m)
+                        Int64BinopMatcher::left(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(m)
+                        Int64BinopMatcher::right(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                 ),
             );
         }
         // (x + int64_constant(a)) + int64_constant(b) => x + int64_constant(a + b)
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherInt64Matcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-        ) && (*BinopMatcherInt64Matcher::left(m)).base.base.is_int64_add()
+        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(Int64BinopMatcher::right(
+            m,
+        )
+            as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>)
+            && (*Int64BinopMatcher::left(m)).base.base.is_int64_add()
         {
-            rt::local!(n = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node()));
+            rt::local!(n = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
             if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                BinopMatcherInt64Matcher::right(n)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-            ) && BinopMatcherInt64Matcher::owns_input(m, (*BinopMatcherInt64Matcher::left(m)).base.base.node())
+                Int64BinopMatcher::right(n) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+            ) && Int64BinopMatcher::owns_input(m, (*Int64BinopMatcher::left(m)).base.base.node())
             {
                 Node::replace_input(
                     node,
@@ -2076,17 +1860,17 @@ impl MachineOperatorReducer {
                         this,
                         add_with_wraparound_isize(
                             *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                                BinopMatcherInt64Matcher::right(m)
+                                Int64BinopMatcher::right(m)
                                     as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                             ),
                             *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                                BinopMatcherInt64Matcher::right(n)
+                                Int64BinopMatcher::right(n)
                                     as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                             ),
                         ),
                     ),
                 );
-                Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(n)).base.base.node());
+                Node::replace_input(node, 0, (*Int64BinopMatcher::left(n)).base.base.node());
                 return Reducer::changed(node);
             }
         }
@@ -2094,32 +1878,31 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_int32_sub(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             // x - 0 => x
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt32Matcher::is_foldable(m) {
+        if Int32BinopMatcher::is_foldable(m) {
             // K - K => K  (K stands for arbitrary constants)
             return Self::replace_int32(
                 this,
                 sub_with_wraparound_i32(
                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::left(m)
-                            as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                        Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(m)
+                        Int32BinopMatcher::right(m)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if BinopMatcherInt32Matcher::left_equals_right(m) {
+        if Int32BinopMatcher::left_equals_right(m) {
             // x - x => 0
             return Self::replace_int32(this, 0);
         }
-        if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2() {
+        if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2() {
             // x - K => x + -K
             Node::replace_input(
                 node,
@@ -2128,7 +1911,7 @@ impl MachineOperatorReducer {
                     this,
                     negate_with_wraparound(
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(m)
+                            Int32BinopMatcher::right(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                     ),
@@ -2141,34 +1924,36 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_int64_sub(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x - 0 => x
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             // K - K => K  (K stands for arbitrary constants)
             return Self::replace_int64(
                 this,
                 sub_with_wraparound_isize(
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::left(m)
+                        Int64BinopMatcher::left(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(m)
+                        Int64BinopMatcher::right(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if BinopMatcherInt64Matcher::left_equals_right(m) {
+        if Int64BinopMatcher::left_equals_right(m) {
             // x - x => 0
             return AdvancedReducer::replace(Self::int64_constant(this, 0));
         }
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherInt64Matcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-        ) {
+        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(Int64BinopMatcher::right(
+            m,
+        )
+            as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>)
+        {
             // x - K => x + -K
             Node::replace_input(
                 node,
@@ -2179,7 +1964,7 @@ impl MachineOperatorReducer {
                         isize,
                         { IrOpcodeValue::Int64Constant as u32 },
                     >::resolved_value(
-                        BinopMatcherInt64Matcher::right(m)
+                        Int64BinopMatcher::right(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     )),
                 ),
@@ -2191,41 +1976,39 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_int64_mul(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x * 0 => 0
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &1) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &1) {
             // x * 1 => x
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             // K * K => K  (K stands for arbitrary constants)
             return Self::replace_int64(
                 this,
                 mul_with_wraparound_isize(
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::left(m)
+                        Int64BinopMatcher::left(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(m)
+                        Int64BinopMatcher::right(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &-1) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &-1) {
             // x * -1 => 0 - x
             Node::replace_input(node, 0, Self::int64_constant(this, 0));
-            Node::replace_input(node, 1, (*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            Node::replace_input(node, 1, (*Int64BinopMatcher::left(m)).base.base.node());
             NodeProperties::change_op(node, MachineOperatorBuilder::int64_sub(Self::machine(this)));
             return Reducer::changed(node);
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is_power_of2(BinopMatcherInt64Matcher::right(
-            m,
-        )) {
+        if Int64Matcher::is_power_of2(Int64BinopMatcher::right(m)) {
             // x * 2^n => x << n
             Node::replace_input(
                 node,
@@ -2234,7 +2017,7 @@ impl MachineOperatorReducer {
                     this,
                     which_power_of_two_isize(
                         *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherInt64Matcher::right(m)
+                            Int64BinopMatcher::right(m)
                                 as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                         ),
                     ) as isize,
@@ -2244,15 +2027,16 @@ impl MachineOperatorReducer {
             return Reducer::changed(node).followed_by(Self::reduce_word64_shl(this, node));
         }
         // (x * int64_constant(a)) * int64_constant(b)) => x * int64_constant(a * b)
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherInt64Matcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-        ) && (*BinopMatcherInt64Matcher::left(m)).base.base.is_int64_mul()
+        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(Int64BinopMatcher::right(
+            m,
+        )
+            as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>)
+            && (*Int64BinopMatcher::left(m)).base.base.is_int64_mul()
         {
-            rt::local!(n = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node()));
+            rt::local!(n = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
             if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                BinopMatcherInt64Matcher::right(n)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-            ) && BinopMatcherInt64Matcher::owns_input(m, (*BinopMatcherInt64Matcher::left(m)).base.base.node())
+                Int64BinopMatcher::right(n) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+            ) && Int64BinopMatcher::owns_input(m, (*Int64BinopMatcher::left(m)).base.base.node())
             {
                 Node::replace_input(
                     node,
@@ -2261,17 +2045,17 @@ impl MachineOperatorReducer {
                         this,
                         mul_with_wraparound_isize(
                             *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                                BinopMatcherInt64Matcher::right(m)
+                                Int64BinopMatcher::right(m)
                                     as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                             ),
                             *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                                BinopMatcherInt64Matcher::right(n)
+                                Int64BinopMatcher::right(n)
                                     as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                             ),
                         ),
                     ),
                 );
-                Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(n)).base.base.node());
+                Node::replace_input(node, 0, (*Int64BinopMatcher::left(n)).base.base.node());
                 return Reducer::changed(node);
             }
         }
@@ -2279,57 +2063,56 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_int32_div(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::left(m), &0) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if Int32Matcher::is(Int32BinopMatcher::left(m), &0) {
             // 0 / x => 0
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0) {
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             // x / 0 => 0
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &1) {
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &1) {
             // x / 1 => x
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt32Matcher::is_foldable(m) {
+        if Int32BinopMatcher::is_foldable(m) {
             // K / K => K  (K stands for arbitrary constants)
             return Self::replace_int32(
                 this,
                 signed_div32(
                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::left(m)
-                            as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                        Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(m)
+                        Int32BinopMatcher::right(m)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if BinopMatcherInt32Matcher::left_equals_right(m) {
+        if Int32BinopMatcher::left_equals_right(m) {
             // x / x => x != 0
             let zero = Self::int32_constant(this, 0);
             return AdvancedReducer::replace(Self::word32_equal(
                 this,
-                Self::word32_equal(this, (*BinopMatcherInt32Matcher::left(m)).base.base.node(), zero),
+                Self::word32_equal(this, (*Int32BinopMatcher::left(m)).base.base.node(), zero),
                 zero,
             ));
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &-1) {
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &-1) {
             // x / -1 => 0 - x
             Node::replace_input(node, 0, Self::int32_constant(this, 0));
-            Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            Node::replace_input(node, 1, (*Int32BinopMatcher::left(m)).base.base.node());
             Node::trim_input_count(node, 2);
             NodeProperties::change_op(node, MachineOperatorBuilder::int32_sub(Self::machine(this)));
             return Reducer::changed(node);
         }
-        if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2() {
+        if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2() {
             let divisor = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                BinopMatcherInt32Matcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                Int32BinopMatcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
             );
-            let dividend = (*BinopMatcherInt32Matcher::left(m)).base.base.node();
+            let dividend = (*Int32BinopMatcher::left(m)).base.base.node();
             let mut quotient = dividend;
             if is_power_of_two_u32(abs_i32(divisor)) {
                 let shift = which_power_of_two_u32(abs_i32(divisor)) as u32;
@@ -2354,36 +2137,36 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_int64_div(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::left(m), &0) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64Matcher::is(Int64BinopMatcher::left(m), &0) {
             // 0 / x => 0
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x / 0 => 0
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &1) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &1) {
             // x / 1 => x
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             // K / K => K  (K stands for arbitrary constants)
             return Self::replace_int64(
                 this,
                 signed_div64(
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::left(m)
+                        Int64BinopMatcher::left(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(m)
+                        Int64BinopMatcher::right(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if BinopMatcherInt64Matcher::left_equals_right(m) {
+        if Int64BinopMatcher::left_equals_right(m) {
             // x / x => x != 0
             let zero = Self::int64_constant(this, 0);
             // {word64_equal} can get reduced to a bool/int32, but we need this
@@ -2392,27 +2175,28 @@ impl MachineOperatorReducer {
                 this,
                 Self::word64_equal(
                     this,
-                    Self::word64_equal(this, (*BinopMatcherInt64Matcher::left(m)).base.base.node(), zero),
+                    Self::word64_equal(this, (*Int64BinopMatcher::left(m)).base.base.node(), zero),
                     zero,
                 ),
             ));
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &-1) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &-1) {
             // x / -1 => 0 - x
             Node::replace_input(node, 0, Self::int64_constant(this, 0));
-            Node::replace_input(node, 1, (*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            Node::replace_input(node, 1, (*Int64BinopMatcher::left(m)).base.base.node());
             Node::trim_input_count(node, 2);
             NodeProperties::change_op(node, MachineOperatorBuilder::int64_sub(Self::machine(this)));
             return Reducer::changed(node);
         }
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherInt64Matcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-        ) {
+        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(Int64BinopMatcher::right(
+            m,
+        )
+            as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>)
+        {
             let divisor = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                BinopMatcherInt64Matcher::right(m)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             );
-            let dividend = (*BinopMatcherInt64Matcher::left(m)).base.base.node();
+            let dividend = (*Int64BinopMatcher::left(m)).base.base.node();
             let mut quotient = dividend;
             if is_power_of_two_usize(abs_isize(divisor)) {
                 let shift = which_power_of_two(abs_isize(divisor)) as u32;
@@ -2437,49 +2221,48 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_uint32_div(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherUint32Matcher::construct(node));
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::left(m), &0) {
+        rt::local!(m = Uint32BinopMatcher::construct(node));
+        if Uint32Matcher::is(Uint32BinopMatcher::left(m), &0) {
             // 0 / x => 0
-            return AdvancedReducer::replace((*BinopMatcherUint32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint32BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::right(m), &0) {
+        if Uint32Matcher::is(Uint32BinopMatcher::right(m), &0) {
             // x / 0 => 0
-            return AdvancedReducer::replace((*BinopMatcherUint32Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint32BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::right(m), &1) {
+        if Uint32Matcher::is(Uint32BinopMatcher::right(m), &1) {
             // x / 1 => x
-            return AdvancedReducer::replace((*BinopMatcherUint32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint32BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherUint32Matcher::is_foldable(m) {
+        if Uint32BinopMatcher::is_foldable(m) {
             // K / K => K  (K stands for arbitrary constants)
             return Self::replace_uint32(
                 this,
                 unsigned_div32(
                     *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherUint32Matcher::left(m)
+                        Uint32BinopMatcher::left(m)
                             as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                     *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherUint32Matcher::right(m)
+                        Uint32BinopMatcher::right(m)
                             as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if BinopMatcherUint32Matcher::left_equals_right(m) {
+        if Uint32BinopMatcher::left_equals_right(m) {
             // x / x => x != 0
             let zero = Self::int32_constant(this, 0);
             return AdvancedReducer::replace(Self::word32_equal(
                 this,
-                Self::word32_equal(this, (*BinopMatcherUint32Matcher::left(m)).base.base.node(), zero),
+                Self::word32_equal(this, (*Uint32BinopMatcher::left(m)).base.base.node(), zero),
                 zero,
             ));
         }
-        if (*BinopMatcherUint32Matcher::right(m)).base.has_resolved_value_2() {
-            let dividend = (*BinopMatcherUint32Matcher::left(m)).base.base.node();
+        if (*Uint32BinopMatcher::right(m)).base.has_resolved_value_2() {
+            let dividend = (*Uint32BinopMatcher::left(m)).base.base.node();
             let divisor = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                BinopMatcherUint32Matcher::right(m)
-                    as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
+                Uint32BinopMatcher::right(m) as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
             );
             if is_power_of_two_u32(divisor) {
                 // x / 2^n => x >> n
@@ -2490,7 +2273,7 @@ impl MachineOperatorReducer {
                         this,
                         which_power_of_two_u32(
                             *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                BinopMatcherUint32Matcher::right(m)
+                                Uint32BinopMatcher::right(m)
                                     as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                             ),
                         ) as u32,
@@ -2507,36 +2290,36 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_uint64_div(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherUint64Matcher::construct(node));
-        if IntMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherUint64Matcher::left(m), &0) {
+        rt::local!(m = Uint64BinopMatcher::construct(node));
+        if Uint64Matcher::is(Uint64BinopMatcher::left(m), &0) {
             // 0 / x => 0
-            return AdvancedReducer::replace((*BinopMatcherUint64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint64BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherUint64Matcher::right(m), &0) {
+        if Uint64Matcher::is(Uint64BinopMatcher::right(m), &0) {
             // x / 0 => 0
-            return AdvancedReducer::replace((*BinopMatcherUint64Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint64BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherUint64Matcher::right(m), &1) {
+        if Uint64Matcher::is(Uint64BinopMatcher::right(m), &1) {
             // x / 1 => x
-            return AdvancedReducer::replace((*BinopMatcherUint64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint64BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherUint64Matcher::is_foldable_uint64_matcher(m) {
+        if Uint64BinopMatcher::is_foldable_uint64_matcher(m) {
             // K / K => K  (K stands for arbitrary constants)
             return Self::replace_uint64(
                 this,
                 unsigned_div64(
                     *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherUint64Matcher::left(m)
+                        Uint64BinopMatcher::left(m)
                             as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                     *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherUint64Matcher::right(m)
+                        Uint64BinopMatcher::right(m)
                             as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if BinopMatcherUint64Matcher::left_equals_right(m) {
+        if Uint64BinopMatcher::left_equals_right(m) {
             // x / x => x != 0
             let zero = Self::int64_constant(this, 0);
             // {word64_equal} can get reduced to a bool/int32, but we need this
@@ -2545,18 +2328,17 @@ impl MachineOperatorReducer {
                 this,
                 Self::word64_equal(
                     this,
-                    Self::word64_equal(this, (*BinopMatcherUint64Matcher::left(m)).base.base.node(), zero),
+                    Self::word64_equal(this, (*Uint64BinopMatcher::left(m)).base.base.node(), zero),
                     zero,
                 ),
             ));
         }
         if ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherUint64Matcher::right(m) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
+            Uint64BinopMatcher::right(m) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
         ) {
-            let dividend = (*BinopMatcherUint64Matcher::left(m)).base.base.node();
+            let dividend = (*Uint64BinopMatcher::left(m)).base.base.node();
             let divisor = *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                BinopMatcherUint64Matcher::right(m)
-                    as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Uint64BinopMatcher::right(m) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
             );
             if is_power_of_two_usize(divisor) {
                 // x / 2^n => x >> n
@@ -2567,7 +2349,7 @@ impl MachineOperatorReducer {
                         this,
                         which_power_of_two(
                             *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                                BinopMatcherUint64Matcher::right(m)
+                                Uint64BinopMatcher::right(m)
                                     as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                             ),
                         ) as usize,
@@ -2584,47 +2366,46 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_int32_mod(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::left(m), &0) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if Int32Matcher::is(Int32BinopMatcher::left(m), &0) {
             // 0 % x  => 0
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0) {
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             // x % 0  => 0
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &1) {
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &1) {
             // x % 1  => 0
             return Self::replace_int32(this, 0);
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &-1) {
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &-1) {
             // x % -1 => 0
             return Self::replace_int32(this, 0);
         }
-        if BinopMatcherInt32Matcher::left_equals_right(m) {
+        if Int32BinopMatcher::left_equals_right(m) {
             // x % x  => 0
             return Self::replace_int32(this, 0);
         }
-        if BinopMatcherInt32Matcher::is_foldable(m) {
+        if Int32BinopMatcher::is_foldable(m) {
             // K % K => K  (K stands for arbitrary constants)
             return Self::replace_int32(
                 this,
                 signed_mod32(
                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::left(m)
-                            as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                        Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(m)
+                        Int32BinopMatcher::right(m)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2() {
-            let dividend = (*BinopMatcherInt32Matcher::left(m)).base.base.node();
+        if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2() {
+            let dividend = (*Int32BinopMatcher::left(m)).base.base.node();
             let divisor = abs_i32(*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                BinopMatcherInt32Matcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                Int32BinopMatcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
             ));
             if is_power_of_two_u32(divisor) {
                 let mask = divisor.wrapping_sub(1);
@@ -2663,50 +2444,51 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_int64_mod(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::left(m), &0) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64Matcher::is(Int64BinopMatcher::left(m), &0) {
             // 0 % x  => 0
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x % 0  => 0
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &1) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &1) {
             // x % 1  => 0
             return Self::replace_int64(this, 0);
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &-1) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &-1) {
             // x % -1 => 0
             return Self::replace_int64(this, 0);
         }
-        if BinopMatcherInt64Matcher::left_equals_right(m) {
+        if Int64BinopMatcher::left_equals_right(m) {
             // x % x  => 0
             return Self::replace_int64(this, 0);
         }
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             // K % K => K  (K stands for arbitrary constants)
             return Self::replace_int64(
                 this,
                 signed_mod64(
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::left(m)
+                        Int64BinopMatcher::left(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(m)
+                        Int64BinopMatcher::right(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherInt64Matcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-        ) {
-            let dividend = (*BinopMatcherInt64Matcher::left(m)).base.base.node();
+        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(Int64BinopMatcher::right(
+            m,
+        )
+            as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>)
+        {
+            let dividend = (*Int64BinopMatcher::left(m)).base.base.node();
             let divisor = abs_isize(*ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                BinopMatcherInt64Matcher::right(m)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             ));
             if is_power_of_two_usize(divisor) {
                 let mask = divisor.wrapping_sub(1);
@@ -2745,44 +2527,43 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_uint32_mod(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherUint32Matcher::construct(node));
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::left(m), &0) {
+        rt::local!(m = Uint32BinopMatcher::construct(node));
+        if Uint32Matcher::is(Uint32BinopMatcher::left(m), &0) {
             // 0 % x => 0
-            return AdvancedReducer::replace((*BinopMatcherUint32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint32BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::right(m), &0) {
+        if Uint32Matcher::is(Uint32BinopMatcher::right(m), &0) {
             // x % 0 => 0
-            return AdvancedReducer::replace((*BinopMatcherUint32Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint32BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::right(m), &1) {
+        if Uint32Matcher::is(Uint32BinopMatcher::right(m), &1) {
             // x % 1 => 0
             return Self::replace_uint32(this, 0);
         }
-        if BinopMatcherUint32Matcher::left_equals_right(m) {
+        if Uint32BinopMatcher::left_equals_right(m) {
             // x % x  => 0
             return Self::replace_uint32(this, 0);
         }
-        if BinopMatcherUint32Matcher::is_foldable(m) {
+        if Uint32BinopMatcher::is_foldable(m) {
             // K % K => K  (K stands for arbitrary constants)
             return Self::replace_uint32(
                 this,
                 unsigned_mod32(
                     *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherUint32Matcher::left(m)
+                        Uint32BinopMatcher::left(m)
                             as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                     *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherUint32Matcher::right(m)
+                        Uint32BinopMatcher::right(m)
                             as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if (*BinopMatcherUint32Matcher::right(m)).base.has_resolved_value_2() {
-            let dividend = (*BinopMatcherUint32Matcher::left(m)).base.base.node();
+        if (*Uint32BinopMatcher::right(m)).base.has_resolved_value_2() {
+            let dividend = (*Uint32BinopMatcher::left(m)).base.base.node();
             let divisor = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                BinopMatcherUint32Matcher::right(m)
-                    as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
+                Uint32BinopMatcher::right(m) as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
             );
             if is_power_of_two_u32(divisor) {
                 // x % 2^n => x & 2^n-1
@@ -2792,7 +2573,7 @@ impl MachineOperatorReducer {
                     Self::uint32_constant(
                         this,
                         (*ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherUint32Matcher::right(m)
+                            Uint32BinopMatcher::right(m)
                                 as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ))
                         .wrapping_sub(1),
@@ -2812,46 +2593,45 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_uint64_mod(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherUint64Matcher::construct(node));
-        if IntMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherUint64Matcher::left(m), &0) {
+        rt::local!(m = Uint64BinopMatcher::construct(node));
+        if Uint64Matcher::is(Uint64BinopMatcher::left(m), &0) {
             // 0 % x => 0
-            return AdvancedReducer::replace((*BinopMatcherUint64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint64BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherUint64Matcher::right(m), &0) {
+        if Uint64Matcher::is(Uint64BinopMatcher::right(m), &0) {
             // x % 0 => 0
-            return AdvancedReducer::replace((*BinopMatcherUint64Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint64BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherUint64Matcher::right(m), &1) {
+        if Uint64Matcher::is(Uint64BinopMatcher::right(m), &1) {
             // x % 1 => 0
             return Self::replace_uint64(this, 0);
         }
-        if BinopMatcherUint64Matcher::left_equals_right(m) {
+        if Uint64BinopMatcher::left_equals_right(m) {
             // x % x  => 0
             return Self::replace_uint64(this, 0);
         }
-        if BinopMatcherUint64Matcher::is_foldable_uint64_matcher(m) {
+        if Uint64BinopMatcher::is_foldable_uint64_matcher(m) {
             // K % K => K  (K stands for arbitrary constants)
             return Self::replace_uint64(
                 this,
                 unsigned_mod64(
                     *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherUint64Matcher::left(m)
+                        Uint64BinopMatcher::left(m)
                             as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                     *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherUint64Matcher::right(m)
+                        Uint64BinopMatcher::right(m)
                             as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                 ),
             );
         }
         if ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherUint64Matcher::right(m) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
+            Uint64BinopMatcher::right(m) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
         ) {
-            let dividend = (*BinopMatcherUint64Matcher::left(m)).base.base.node();
+            let dividend = (*Uint64BinopMatcher::left(m)).base.base.node();
             let divisor = *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                BinopMatcherUint64Matcher::right(m)
-                    as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Uint64BinopMatcher::right(m) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
             );
             if is_power_of_two_usize(divisor) {
                 // x % 2^n => x & 2^n-1
@@ -2861,7 +2641,7 @@ impl MachineOperatorReducer {
                     Self::uint64_constant(
                         this,
                         (*ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherUint64Matcher::right(m)
+                            Uint64BinopMatcher::right(m)
                                 as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                         ))
                         .wrapping_sub(1),
@@ -2891,57 +2671,42 @@ impl MachineOperatorReducer {
         let value = Node::input_at(node, value_input);
         match Node::opcode(value) {
             IrOpcodeValue::Word32And => {
-                rt::local!(m = BinopMatcherUint32Matcher::construct(value));
-                if (*BinopMatcherUint32Matcher::right(m)).base.has_resolved_value_2()
+                rt::local!(m = Uint32BinopMatcher::construct(value));
+                if (*Uint32BinopMatcher::right(m)).base.has_resolved_value_2()
                     && ((matches!(rep, MachineRepresentation::Word8)
                         && (*ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherUint32Matcher::right(m)
+                            Uint32BinopMatcher::right(m)
                                 as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ) & 0xFF)
                             == 0xFF)
                         || (matches!(rep, MachineRepresentation::Word16)
                             && (*ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                BinopMatcherUint32Matcher::right(m)
+                                Uint32BinopMatcher::right(m)
                                     as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                             ) & 0xFFFF)
                                 == 0xFFFF))
                 {
-                    Node::replace_input(node, value_input, (*BinopMatcherUint32Matcher::left(m)).base.base.node());
+                    Node::replace_input(node, value_input, (*Uint32BinopMatcher::left(m)).base.base.node());
                     return Reducer::changed(node);
                 }
             }
             IrOpcodeValue::Word32Sar => {
-                rt::local!(m = BinopMatcherInt32Matcher::construct(value));
-                if (*BinopMatcherInt32Matcher::left(m)).base.base.is_word32_shl()
+                rt::local!(m = Int32BinopMatcher::construct(value));
+                if (*Int32BinopMatcher::left(m)).base.base.is_word32_shl()
                     && ((matches!(rep, MachineRepresentation::Word8)
-                        && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_in_range(
-                            BinopMatcherInt32Matcher::right(m),
-                            &1,
-                            &24,
-                        ))
+                        && Int32Matcher::is_in_range(Int32BinopMatcher::right(m), &1, &24))
                         || (matches!(rep, MachineRepresentation::Word16)
-                            && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_in_range(
-                                BinopMatcherInt32Matcher::right(m),
-                                &1,
-                                &16,
-                            )))
+                            && Int32Matcher::is_in_range(Int32BinopMatcher::right(m), &1, &16)))
                 {
-                    rt::local!(
-                        mleft =
-                            BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-                    );
-                    if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                        BinopMatcherInt32Matcher::right(mleft),
+                    rt::local!(mleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+                    if Int32Matcher::is(
+                        Int32BinopMatcher::right(mleft),
                         ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(m)
+                            Int32BinopMatcher::right(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                     ) {
-                        Node::replace_input(
-                            node,
-                            value_input,
-                            (*BinopMatcherInt32Matcher::left(mleft)).base.base.node(),
-                        );
+                        Node::replace_input(node, value_input, (*Int32BinopMatcher::left(mleft)).base.base.node());
                         return Reducer::changed(node);
                     }
                 }
@@ -2954,90 +2719,78 @@ impl MachineOperatorReducer {
     pub unsafe fn reduce_projection(this: *mut Self, index: usize, node: *mut Node) -> Reduction {
         match Node::opcode(node) {
             IrOpcodeValue::Int32AddWithOverflow => {
-                rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-                if BinopMatcherInt32Matcher::is_foldable(m) {
+                rt::local!(m = Int32BinopMatcher::construct(node));
+                if Int32BinopMatcher::is_foldable(m) {
                     let mut val: i32 = 0;
                     let ovf = signed_add_overflow32(
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::left(m)
+                            Int32BinopMatcher::left(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(m)
+                            Int32BinopMatcher::right(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                         &raw mut val,
                     );
                     return Self::replace_int32(this, if index == 0 { val } else { ovf as i32 });
                 }
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &0,
-                ) {
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
                     return AdvancedReducer::replace(if index == 0 {
-                        (*BinopMatcherInt32Matcher::left(m)).base.base.node()
+                        (*Int32BinopMatcher::left(m)).base.base.node()
                     } else {
-                        (*BinopMatcherInt32Matcher::right(m)).base.base.node()
+                        (*Int32BinopMatcher::right(m)).base.base.node()
                     });
                 }
             }
             IrOpcodeValue::Int32SubWithOverflow => {
-                rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-                if BinopMatcherInt32Matcher::is_foldable(m) {
+                rt::local!(m = Int32BinopMatcher::construct(node));
+                if Int32BinopMatcher::is_foldable(m) {
                     let mut val: i32 = 0;
                     let ovf = signed_sub_overflow32(
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::left(m)
+                            Int32BinopMatcher::left(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(m)
+                            Int32BinopMatcher::right(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                         &raw mut val,
                     );
                     return Self::replace_int32(this, if index == 0 { val } else { ovf as i32 });
                 }
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &0,
-                ) {
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
                     return AdvancedReducer::replace(if index == 0 {
-                        (*BinopMatcherInt32Matcher::left(m)).base.base.node()
+                        (*Int32BinopMatcher::left(m)).base.base.node()
                     } else {
-                        (*BinopMatcherInt32Matcher::right(m)).base.base.node()
+                        (*Int32BinopMatcher::right(m)).base.base.node()
                     });
                 }
             }
             IrOpcodeValue::Int32MulWithOverflow => {
-                rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-                if BinopMatcherInt32Matcher::is_foldable(m) {
+                rt::local!(m = Int32BinopMatcher::construct(node));
+                if Int32BinopMatcher::is_foldable(m) {
                     let mut val: i32 = 0;
                     let ovf = signed_mul_overflow32(
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::left(m)
+                            Int32BinopMatcher::left(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(m)
+                            Int32BinopMatcher::right(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                         &raw mut val,
                     );
                     return Self::replace_int32(this, if index == 0 { val } else { ovf as i32 });
                 }
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &0,
-                ) {
-                    return AdvancedReducer::replace((*BinopMatcherInt32Matcher::right(m)).base.base.node());
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
+                    return AdvancedReducer::replace((*Int32BinopMatcher::right(m)).base.base.node());
                 }
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &1,
-                ) {
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &1) {
                     return if index == 0 {
-                        AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node())
+                        AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node())
                     } else {
                         Self::replace_int32(this, 0)
                     };
@@ -3079,53 +2832,47 @@ pub unsafe fn can_truncate(value: isize) -> bool { value >= i32::MIN as isize &&
 
 impl MachineOperatorReducer {
     pub unsafe fn reduce_word32_comparisons(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
+        rt::local!(m = Int32BinopMatcher::construct(node));
         // (x >> K) < (y >> K) => x < y   if only zeros shifted out
-        if (*BinopMatcherInt32Matcher::left(m)).base.base.op()
+        if (*Int32BinopMatcher::left(m)).base.base.op()
             == MachineOperatorBuilder::word32_sar_shift_out_zeros(Self::machine(this))
-            && (*BinopMatcherInt32Matcher::right(m)).base.base.op()
+            && (*Int32BinopMatcher::right(m)).base.base.op()
                 == MachineOperatorBuilder::word32_sar_shift_out_zeros(Self::machine(this))
         {
-            rt::local!(
-                mleft = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-            );
-            rt::local!(
-                mright = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::right(m)).base.base.node())
-            );
-            if (*BinopMatcherInt32Matcher::right(mleft)).base.has_resolved_value_2()
-                && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(mright),
+            rt::local!(mleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+            rt::local!(mright = Int32BinopMatcher::construct((*Int32BinopMatcher::right(m)).base.base.node()));
+            if (*Int32BinopMatcher::right(mleft)).base.has_resolved_value_2()
+                && Int32Matcher::is(
+                    Int32BinopMatcher::right(mright),
                     ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(mleft)
+                        Int32BinopMatcher::right(mleft)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                 )
             {
-                Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(mleft)).base.base.node());
-                Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::left(mright)).base.base.node());
+                Node::replace_input(node, 0, (*Int32BinopMatcher::left(mleft)).base.base.node());
+                Node::replace_input(node, 1, (*Int32BinopMatcher::left(mright)).base.base.node());
                 return Reducer::changed(node);
             }
         }
         // Simplifying (x >> n) <= k into x <= (k << n), with "k << n" being
         // computed here at compile time.
-        if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2()
-            && (*BinopMatcherInt32Matcher::left(m)).base.base.op()
+        if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2()
+            && (*Int32BinopMatcher::left(m)).base.base.op()
                 == MachineOperatorBuilder::word32_sar_shift_out_zeros(Self::machine(this))
-            && Node::use_count((*BinopMatcherInt32Matcher::left(m)).base.base.node()) == 1
+            && Node::use_count((*Int32BinopMatcher::left(m)).base.base.node()) == 1
         {
             let right = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                BinopMatcherInt32Matcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                Int32BinopMatcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
             ) as u32;
-            rt::local!(
-                mleft = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-            );
-            if (*BinopMatcherInt32Matcher::right(mleft)).base.has_resolved_value_2() {
+            rt::local!(mleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+            if (*Int32BinopMatcher::right(mleft)).base.has_resolved_value_2() {
                 let shift = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::right(mleft)
+                    Int32BinopMatcher::right(mleft)
                         as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 );
                 if can_revert_left_shift_with_right_shift_i32(right as i32, shift) {
-                    Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(mleft)).base.base.node());
+                    Node::replace_input(node, 0, (*Int32BinopMatcher::left(mleft)).base.base.node());
                     Node::replace_input(node, 1, Self::int32_constant(this, right.wrapping_shl(shift as u32) as i32));
                     return Reducer::changed(node);
                 }
@@ -3133,25 +2880,23 @@ impl MachineOperatorReducer {
         }
         // Simplifying k <= (x >> n) into (k << n) <= x, with "k << n" being
         // computed here at compile time.
-        if (*BinopMatcherInt32Matcher::left(m)).base.has_resolved_value_2()
-            && (*BinopMatcherInt32Matcher::right(m)).base.base.op()
+        if (*Int32BinopMatcher::left(m)).base.has_resolved_value_2()
+            && (*Int32BinopMatcher::right(m)).base.base.op()
                 == MachineOperatorBuilder::word32_sar_shift_out_zeros(Self::machine(this))
-            && Node::use_count((*BinopMatcherInt32Matcher::right(m)).base.base.node()) == 1
+            && Node::use_count((*Int32BinopMatcher::right(m)).base.base.node()) == 1
         {
             let left = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                BinopMatcherInt32Matcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
             ) as u32;
-            rt::local!(
-                mright = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::right(m)).base.base.node())
-            );
-            if (*BinopMatcherInt32Matcher::right(mright)).base.has_resolved_value_2() {
+            rt::local!(mright = Int32BinopMatcher::construct((*Int32BinopMatcher::right(m)).base.base.node()));
+            if (*Int32BinopMatcher::right(mright)).base.has_resolved_value_2() {
                 let shift = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::right(mright)
+                    Int32BinopMatcher::right(mright)
                         as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 );
                 if can_revert_left_shift_with_right_shift_i32(left as i32, shift) {
                     Node::replace_input(node, 0, Self::int32_constant(this, left.wrapping_shl(shift as u32) as i32));
-                    Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::left(mright)).base.base.node());
+                    Node::replace_input(node, 1, (*Int32BinopMatcher::left(mright)).base.base.node());
                     return Reducer::changed(node);
                 }
             }
@@ -3160,93 +2905,99 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn map64_to32_comparison(this: *mut Self, op: *const Operator, sign_extended: bool) -> *const Operator {
-        match Operator::opcode(op) {
-            446 /* kInt64LessThan */ => if sign_extended { MachineOperatorBuilder::int32_less_than(Self::machine(this)) } else { MachineOperatorBuilder::uint32_less_than(Self::machine(this)) }
-            447 /* kInt64LessThanOrEqual */ => if sign_extended { MachineOperatorBuilder::int32_less_than_or_equal(Self::machine(this)) } else { MachineOperatorBuilder::uint32_less_than_or_equal(Self::machine(this)) }
-            448 /* kUint64LessThan */ => MachineOperatorBuilder::uint32_less_than(Self::machine(this)),
-            449 /* kUint64LessThanOrEqual */ => MachineOperatorBuilder::uint32_less_than_or_equal(Self::machine(this)),
+        match IrOpcodeValue::try_from_raw(Operator::opcode(op) as u32) {
+            Some(IrOpcodeValue::Int64LessThan) => {
+                if sign_extended {
+                    MachineOperatorBuilder::int32_less_than(Self::machine(this))
+                } else {
+                    MachineOperatorBuilder::uint32_less_than(Self::machine(this))
+                }
+            }
+            Some(IrOpcodeValue::Int64LessThanOrEqual) => {
+                if sign_extended {
+                    MachineOperatorBuilder::int32_less_than_or_equal(Self::machine(this))
+                } else {
+                    MachineOperatorBuilder::uint32_less_than_or_equal(Self::machine(this))
+                }
+            }
+            Some(IrOpcodeValue::Uint64LessThan) => MachineOperatorBuilder::uint32_less_than(Self::machine(this)),
+            Some(IrOpcodeValue::Uint64LessThanOrEqual) => {
+                MachineOperatorBuilder::uint32_less_than_or_equal(Self::machine(this))
+            }
             _ => unreachable!(),
         }
     }
 
     pub unsafe fn reduce_word64_comparisons(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        let mut sign_extended = (*BinopMatcherInt64Matcher::left(m)).base.base.is_change_int32_to_int64()
-            && (*BinopMatcherInt64Matcher::right(m)).base.base.is_change_int32_to_int64();
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        let mut sign_extended = (*Int64BinopMatcher::left(m)).base.base.is_change_int32_to_int64()
+            && (*Int64BinopMatcher::right(m)).base.base.is_change_int32_to_int64();
         if sign_extended
-            || ((*BinopMatcherInt64Matcher::left(m)).base.base.is_change_uint32_to_uint64()
-                && (*BinopMatcherInt64Matcher::right(m)).base.base.is_change_uint32_to_uint64())
+            || ((*Int64BinopMatcher::left(m)).base.base.is_change_uint32_to_uint64()
+                && (*Int64BinopMatcher::right(m)).base.base.is_change_uint32_to_uint64())
         {
             Node::replace_input(
                 node,
                 0,
-                NodeProperties::get_value_input((*BinopMatcherInt64Matcher::left(m)).base.base.node(), 0),
+                NodeProperties::get_value_input((*Int64BinopMatcher::left(m)).base.base.node(), 0),
             );
             Node::replace_input(
                 node,
                 1,
-                NodeProperties::get_value_input((*BinopMatcherInt64Matcher::right(m)).base.base.node(), 0),
+                NodeProperties::get_value_input((*Int64BinopMatcher::right(m)).base.base.node(), 0),
             );
             NodeProperties::change_op(node, Self::map64_to32_comparison(this, Node::op(node), sign_extended));
             return Reducer::changed(node).followed_by(Self::reduce(this, node));
         }
         // (x >> K) < (y >> K) => x < y   if only zeros shifted out
         // This is useful for Smi untagging, which results in such a shift.
-        if (*BinopMatcherInt64Matcher::left(m)).base.base.op()
+        if (*Int64BinopMatcher::left(m)).base.base.op()
             == MachineOperatorBuilder::word64_sar_shift_out_zeros(Self::machine(this))
-            && (*BinopMatcherInt64Matcher::right(m)).base.base.op()
+            && (*Int64BinopMatcher::right(m)).base.base.op()
                 == MachineOperatorBuilder::word64_sar_shift_out_zeros(Self::machine(this))
         {
-            rt::local!(
-                mleft = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node())
-            );
-            rt::local!(
-                mright = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::right(m)).base.base.node())
-            );
+            rt::local!(mleft = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
+            rt::local!(mright = Int64BinopMatcher::construct((*Int64BinopMatcher::right(m)).base.base.node()));
             if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                BinopMatcherInt64Matcher::right(mleft)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-            ) && IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(
-                BinopMatcherInt64Matcher::right(mright),
+                Int64BinopMatcher::right(mleft) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+            ) && Int64Matcher::is(
+                Int64BinopMatcher::right(mright),
                 ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(mleft)
+                    Int64BinopMatcher::right(mleft)
                         as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ),
             ) {
-                Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(mleft)).base.base.node());
-                Node::replace_input(node, 1, (*BinopMatcherInt64Matcher::left(mright)).base.base.node());
+                Node::replace_input(node, 0, (*Int64BinopMatcher::left(mleft)).base.base.node());
+                Node::replace_input(node, 1, (*Int64BinopMatcher::left(mright)).base.base.node());
                 return Reducer::changed(node);
             }
         }
         // Simplifying (x >> n) <= k into x <= (k << n), with "k << n" being
         // computed here at compile time.
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherInt64Matcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-        ) && (*BinopMatcherInt64Matcher::left(m)).base.base.op()
-            == MachineOperatorBuilder::word64_sar_shift_out_zeros(Self::machine(this))
-            && Node::use_count((*BinopMatcherInt64Matcher::left(m)).base.base.node()) == 1
+        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(Int64BinopMatcher::right(
+            m,
+        )
+            as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>)
+            && (*Int64BinopMatcher::left(m)).base.base.op()
+                == MachineOperatorBuilder::word64_sar_shift_out_zeros(Self::machine(this))
+            && Node::use_count((*Int64BinopMatcher::left(m)).base.base.node()) == 1
         {
-            rt::local!(
-                mleft = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node())
-            );
+            rt::local!(mleft = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
             let right = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                BinopMatcherInt64Matcher::right(m)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             ) as usize;
             if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                BinopMatcherInt64Matcher::right(mleft)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::right(mleft) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             ) {
                 let shift = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(mleft)
+                    Int64BinopMatcher::right(mleft)
                         as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 );
                 if can_revert_left_shift_with_right_shift_isize(right as isize, shift) {
-                    sign_extended = (*BinopMatcherInt64Matcher::left(mleft)).base.base.is_change_int32_to_int64();
+                    sign_extended = (*Int64BinopMatcher::left(mleft)).base.base.is_change_int32_to_int64();
                     let value = right.wrapping_shl(shift as u32);
                     // Reducing to 32-bit comparison when possible.
-                    if (sign_extended
-                        || (*BinopMatcherInt64Matcher::left(mleft)).base.base.is_change_uint32_to_uint64())
+                    if (sign_extended || (*Int64BinopMatcher::left(mleft)).base.base.is_change_uint32_to_uint64())
                         && can_truncate(value as isize)
                     {
                         NodeProperties::change_op(
@@ -3256,12 +3007,12 @@ impl MachineOperatorReducer {
                         Node::replace_input(
                             node,
                             0,
-                            Node::input_at((*BinopMatcherInt64Matcher::left(mleft)).base.base.node(), 0),
+                            Node::input_at((*Int64BinopMatcher::left(mleft)).base.base.node(), 0),
                         );
                         Node::replace_input(node, 1, Self::int32_constant(this, value as i32));
                         return Reducer::changed(node).followed_by(Self::reduce(this, node));
                     }
-                    Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(mleft)).base.base.node());
+                    Node::replace_input(node, 0, (*Int64BinopMatcher::left(mleft)).base.base.node());
                     Node::replace_input(node, 1, Self::int64_constant(this, value as isize));
                     return Reducer::changed(node);
                 }
@@ -3270,32 +3021,27 @@ impl MachineOperatorReducer {
         // Simplifying k <= (x >> n) into (k << n) <= x, with "k << n" being
         // computed here at compile time.
         if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherInt64Matcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-        ) && (*BinopMatcherInt64Matcher::right(m)).base.base.op()
+            Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) && (*Int64BinopMatcher::right(m)).base.base.op()
             == MachineOperatorBuilder::word64_sar_shift_out_zeros(Self::machine(this))
-            && Node::use_count((*BinopMatcherInt64Matcher::right(m)).base.base.node()) == 1
+            && Node::use_count((*Int64BinopMatcher::right(m)).base.base.node()) == 1
         {
             let left = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                BinopMatcherInt64Matcher::left(m)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             ) as usize;
-            rt::local!(
-                mright = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::right(m)).base.base.node())
-            );
+            rt::local!(mright = Int64BinopMatcher::construct((*Int64BinopMatcher::right(m)).base.base.node()));
             if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                BinopMatcherInt64Matcher::right(mright)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::right(mright) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             ) {
                 let shift = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(mright)
+                    Int64BinopMatcher::right(mright)
                         as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 );
                 if can_revert_left_shift_with_right_shift_isize(left as isize, shift) {
-                    sign_extended = (*BinopMatcherInt64Matcher::left(mright)).base.base.is_change_int32_to_int64();
+                    sign_extended = (*Int64BinopMatcher::left(mright)).base.base.is_change_int32_to_int64();
                     let value = left.wrapping_shl(shift as u32);
                     // Reducing to 32-bit comparison when possible.
-                    if (sign_extended
-                        || (*BinopMatcherInt64Matcher::left(mright)).base.base.is_change_uint32_to_uint64())
+                    if (sign_extended || (*Int64BinopMatcher::left(mright)).base.base.is_change_uint32_to_uint64())
                         && can_truncate(value as isize)
                     {
                         NodeProperties::change_op(
@@ -3306,12 +3052,12 @@ impl MachineOperatorReducer {
                         Node::replace_input(
                             node,
                             1,
-                            Node::input_at((*BinopMatcherInt64Matcher::left(mright)).base.base.node(), 0),
+                            Node::input_at((*Int64BinopMatcher::left(mright)).base.base.node(), 0),
                         );
                         return Reducer::changed(node).followed_by(Self::reduce(this, node));
                     }
                     Node::replace_input(node, 0, Self::int64_constant(this, value as isize));
-                    Node::replace_input(node, 1, (*BinopMatcherInt64Matcher::left(mright)).base.base.node());
+                    Node::replace_input(node, 1, (*Int64BinopMatcher::left(mright)).base.base.node());
                     return Reducer::changed(node);
                 }
             }
@@ -3326,15 +3072,13 @@ impl MachineOperatorReducer {
             || matches!(Node::opcode(node), IrOpcodeValue::Int64LessThanOrEqual)
         {
             // int64_less_than(Int32ToInt64(a), int64_constant(c))
-            if (*BinopMatcherInt64Matcher::left(m)).base.base.is_change_int32_to_int64()
+            if (*Int64BinopMatcher::left(m)).base.base.is_change_int32_to_int64()
                 && ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 )
             {
                 let right_value = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 );
                 // int64_constant can be casted from an int32_constant
                 if right_value == right_value as i32 as isize {
@@ -3344,7 +3088,7 @@ impl MachineOperatorReducer {
                         MachineOperatorBuilder::int32_less_than_or_equal(Self::machine(this))
                     };
                     NodeProperties::change_op(node, new_op);
-                    Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(m)).base.base.input_at(0));
+                    Node::replace_input(node, 0, (*Int64BinopMatcher::left(m)).base.base.input_at(0));
                     Node::replace_input(node, 1, Self::int32_constant(this, right_value as i32));
                     return Reducer::changed(node);
                 } else if right_value < i32::MIN as isize {
@@ -3360,15 +3104,13 @@ impl MachineOperatorReducer {
                 }
             }
             // int64_less_than(int64_constant(c), Int32ToInt64(a))
-            if (*BinopMatcherInt64Matcher::right(m)).base.base.is_change_int32_to_int64()
+            if (*Int64BinopMatcher::right(m)).base.base.is_change_int32_to_int64()
                 && ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherInt64Matcher::left(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 )
             {
                 let left_value = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::left(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 );
                 // int64_constant can be casted from an int32_constant
                 if left_value == left_value as i32 as isize {
@@ -3378,7 +3120,7 @@ impl MachineOperatorReducer {
                         MachineOperatorBuilder::int32_less_than_or_equal(Self::machine(this))
                     };
                     NodeProperties::change_op(node, new_op);
-                    Node::replace_input(node, 1, (*BinopMatcherInt64Matcher::right(m)).base.base.input_at(0));
+                    Node::replace_input(node, 1, (*Int64BinopMatcher::right(m)).base.base.input_at(0));
                     Node::replace_input(node, 0, Self::int32_constant(this, left_value as i32));
                     return Reducer::changed(node);
                 } else if left_value < i32::MIN as isize {
@@ -3404,15 +3146,13 @@ impl MachineOperatorReducer {
             || matches!(Node::opcode(node), IrOpcodeValue::Uint64LessThanOrEqual)
         {
             // uint64_less_than(Uint32ToInt64(a), uint32_constant(c))
-            if (*BinopMatcherInt64Matcher::left(m)).base.base.is_change_uint32_to_uint64()
+            if (*Int64BinopMatcher::left(m)).base.base.is_change_uint32_to_uint64()
                 && ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 )
             {
                 let right_value = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) as usize;
                 // uint64_constant can be casted from an uint32_constant
                 if right_value == right_value as u32 as usize {
@@ -3422,7 +3162,7 @@ impl MachineOperatorReducer {
                         MachineOperatorBuilder::uint32_less_than_or_equal(Self::machine(this))
                     };
                     NodeProperties::change_op(node, new_op);
-                    Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(m)).base.base.input_at(0));
+                    Node::replace_input(node, 0, (*Int64BinopMatcher::left(m)).base.base.input_at(0));
                     Node::replace_input(node, 1, Self::uint32_constant(this, right_value as u32));
                     return Reducer::changed(node);
                 } else {
@@ -3433,15 +3173,13 @@ impl MachineOperatorReducer {
                 }
             }
             // uint64_less_than(uint64_constant(c), Uint32ToInt64(a))
-            if (*BinopMatcherInt64Matcher::right(m)).base.base.is_change_uint32_to_uint64()
+            if (*Int64BinopMatcher::right(m)).base.base.is_change_uint32_to_uint64()
                 && ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherInt64Matcher::left(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 )
             {
                 let left_value = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::left(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) as usize;
                 // uint64_constant can be casted from an uint32_constant
                 if left_value == left_value as u32 as usize {
@@ -3451,7 +3189,7 @@ impl MachineOperatorReducer {
                         MachineOperatorBuilder::uint32_less_than_or_equal(Self::machine(this))
                     };
                     NodeProperties::change_op(node, new_op);
-                    Node::replace_input(node, 1, (*BinopMatcherInt64Matcher::right(m)).base.base.input_at(0));
+                    Node::replace_input(node, 1, (*Int64BinopMatcher::right(m)).base.base.input_at(0));
                     Node::replace_input(node, 0, Self::uint32_constant(this, left_value as u32));
                     return Reducer::changed(node);
                 } else {
@@ -3469,17 +3207,11 @@ impl MachineOperatorReducer {
         if MachineOperatorBuilder::word32_shift_is_safe(Self::machine(this)) {
             // Remove the explicit 'and' with 0x1F if the shift provided by the machine
             // instruction matches that required by JavaScript.
-            rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-            if (*BinopMatcherInt32Matcher::right(m)).base.base.is_word32_and() {
-                rt::local!(
-                    mright =
-                        BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::right(m)).base.base.node())
-                );
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(mright),
-                    &0x1F,
-                ) {
-                    Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::left(mright)).base.base.node());
+            rt::local!(m = Int32BinopMatcher::construct(node));
+            if (*Int32BinopMatcher::right(m)).base.base.is_word32_and() {
+                rt::local!(mright = Int32BinopMatcher::construct((*Int32BinopMatcher::right(m)).base.base.node()));
+                if Int32Matcher::is(Int32BinopMatcher::right(mright), &0x1F) {
+                    Node::replace_input(node, 1, (*Int32BinopMatcher::left(mright)).base.base.node());
                     return Reducer::changed(node);
                 }
             }
@@ -3488,38 +3220,31 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_word32_shl(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             // x << 0 => x
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt32Matcher::is_foldable(m) {
+        if Int32BinopMatcher::is_foldable(m) {
             // K << K => K  (K stands for arbitrary constants)
             return Self::replace_int32(
                 this,
                 shl_with_wraparound_i32(
                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::left(m)
-                            as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                        Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                     *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(m)
+                        Int32BinopMatcher::right(m)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_in_range(
-            BinopMatcherInt32Matcher::right(m),
-            &1,
-            &31,
-        ) {
-            if (*BinopMatcherInt32Matcher::left(m)).base.base.is_word32_sar()
-                || (*BinopMatcherInt32Matcher::left(m)).base.base.is_word32_shr()
+        if Int32Matcher::is_in_range(Int32BinopMatcher::right(m), &1, &31) {
+            if (*Int32BinopMatcher::left(m)).base.base.is_word32_sar()
+                || (*Int32BinopMatcher::left(m)).base.base.is_word32_shr()
             {
-                rt::local!(
-                    mleft = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-                );
+                rt::local!(mleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
                 // If x >> K only shifted out zeros:
                 // (x >> K) << L => x           if K == L
                 // (x >> K) << L => x >> (K-L) if K > L
@@ -3527,19 +3252,15 @@ impl MachineOperatorReducer {
                 // Since this is used for Smi untagging, we currently only need it for
                 // signed shifts.
                 if (*mleft).base.op() == MachineOperatorBuilder::word32_sar_shift_out_zeros(Self::machine(this))
-                    && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_in_range(
-                        BinopMatcherInt32Matcher::right(mleft),
-                        &1,
-                        &31,
-                    )
+                    && Int32Matcher::is_in_range(Int32BinopMatcher::right(mleft), &1, &31)
                 {
-                    let x = (*BinopMatcherInt32Matcher::left(mleft)).base.base.node();
+                    let x = (*Int32BinopMatcher::left(mleft)).base.base.node();
                     let k = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(mleft)
+                        Int32BinopMatcher::right(mleft)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     );
                     let l = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(m)
+                        Int32BinopMatcher::right(m)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     );
                     if k == l {
@@ -3557,14 +3278,14 @@ impl MachineOperatorReducer {
                 }
                 // (x >>> K) << K => x & ~(2^K - 1)
                 // (x >> K) << K => x & ~(2^K - 1)
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(mleft),
+                if Int32Matcher::is(
+                    Int32BinopMatcher::right(mleft),
                     ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(m)
+                        Int32BinopMatcher::right(m)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ),
                 ) {
-                    Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(mleft)).base.base.node());
+                    Node::replace_input(node, 0, (*Int32BinopMatcher::left(mleft)).base.base.node());
                     Node::replace_input(
                         node,
                         1,
@@ -3572,7 +3293,7 @@ impl MachineOperatorReducer {
                             this,
                             u32::MAX.wrapping_shl(
                                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                    BinopMatcherInt32Matcher::right(m)
+                                    Int32BinopMatcher::right(m)
                                         as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                                 ) as u32,
                             ),
@@ -3587,37 +3308,32 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_word64_shl(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x << 0 => x
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             // K << K => K  (K stands for arbitrary constants)
             return Self::replace_int64(
                 this,
                 shl_with_wraparound_isize(
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::left(m)
+                        Int64BinopMatcher::left(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                     *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(m)
+                        Int64BinopMatcher::right(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ),
                 ),
             );
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is_in_range(
-            BinopMatcherInt64Matcher::right(m),
-            &1,
-            &63,
-        ) && ((*BinopMatcherInt64Matcher::left(m)).base.base.is_word64_sar()
-            || (*BinopMatcherInt64Matcher::left(m)).base.base.is_word64_shr())
+        if Int64Matcher::is_in_range(Int64BinopMatcher::right(m), &1, &63)
+            && ((*Int64BinopMatcher::left(m)).base.base.is_word64_sar()
+                || (*Int64BinopMatcher::left(m)).base.base.is_word64_shr())
         {
-            rt::local!(
-                mleft = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node())
-            );
+            rt::local!(mleft = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
             // If x >> K only shifted out zeros:
             // (x >> K) << L => x           if K == L
             // (x >> K) << L => x >> (K-L) if K > L
@@ -3625,20 +3341,15 @@ impl MachineOperatorReducer {
             // Since this is used for Smi untagging, we currently only need it for
             // signed shifts.
             if (*mleft).base.op() == MachineOperatorBuilder::word64_sar_shift_out_zeros(Self::machine(this))
-                && IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is_in_range(
-                    BinopMatcherInt64Matcher::right(mleft),
-                    &1,
-                    &63,
-                )
+                && Int64Matcher::is_in_range(Int64BinopMatcher::right(mleft), &1, &63)
             {
-                let x = (*BinopMatcherInt64Matcher::left(mleft)).base.base.node();
+                let x = (*Int64BinopMatcher::left(mleft)).base.base.node();
                 let k = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(mleft)
+                    Int64BinopMatcher::right(mleft)
                         as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 );
                 let l = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 );
                 if k == l {
                     return AdvancedReducer::replace(x);
@@ -3655,14 +3366,13 @@ impl MachineOperatorReducer {
             }
             // (x >>> K) << K => x & ~(2^K - 1)
             // (x >> K) << K => x & ~(2^K - 1)
-            if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(
-                BinopMatcherInt64Matcher::right(mleft),
+            if Int64Matcher::is(
+                Int64BinopMatcher::right(mleft),
                 ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ),
             ) {
-                Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(mleft)).base.base.node());
+                Node::replace_input(node, 0, (*Int64BinopMatcher::left(mleft)).base.base.node());
                 Node::replace_input(
                     node,
                     1,
@@ -3670,7 +3380,7 @@ impl MachineOperatorReducer {
                         this,
                         usize::MAX.wrapping_shl(
                             *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                                BinopMatcherInt64Matcher::right(m)
+                                Int64BinopMatcher::right(m)
                                     as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                             ) as u32,
                         ),
@@ -3684,37 +3394,32 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_word32_shr(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherUint32Matcher::construct(node));
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::right(m), &0) {
+        rt::local!(m = Uint32BinopMatcher::construct(node));
+        if Uint32Matcher::is(Uint32BinopMatcher::right(m), &0) {
             // x >>> 0 => x
-            return AdvancedReducer::replace((*BinopMatcherUint32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint32BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherUint32Matcher::is_foldable(m) {
+        if Uint32BinopMatcher::is_foldable(m) {
             // K >>> K => K  (K stands for arbitrary constants)
             return Self::replace_int32(
                 this,
                 (*ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherUint32Matcher::left(m)
-                        as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Uint32BinopMatcher::left(m) as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) >> (*ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherUint32Matcher::right(m)
-                        as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Uint32BinopMatcher::right(m) as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) & 31)) as i32,
             );
         }
-        if (*BinopMatcherUint32Matcher::left(m)).base.base.is_word32_and()
-            && (*BinopMatcherUint32Matcher::right(m)).base.has_resolved_value_2()
+        if (*Uint32BinopMatcher::left(m)).base.base.is_word32_and()
+            && (*Uint32BinopMatcher::right(m)).base.has_resolved_value_2()
         {
-            rt::local!(
-                mleft = BinopMatcherUint32Matcher::construct((*BinopMatcherUint32Matcher::left(m)).base.base.node())
-            );
-            if (*BinopMatcherUint32Matcher::right(mleft)).base.has_resolved_value_2() {
+            rt::local!(mleft = Uint32BinopMatcher::construct((*Uint32BinopMatcher::left(m)).base.base.node()));
+            if (*Uint32BinopMatcher::right(mleft)).base.has_resolved_value_2() {
                 let shift = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherUint32Matcher::right(m)
-                        as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Uint32BinopMatcher::right(m) as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) & 31;
                 let mask = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherUint32Matcher::right(mleft)
+                    Uint32BinopMatcher::right(mleft)
                         as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                 );
                 if mask >> shift == 0 {
@@ -3727,21 +3432,19 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_word64_shr(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherUint64Matcher::construct(node));
-        if IntMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherUint64Matcher::right(m), &0) {
+        rt::local!(m = Uint64BinopMatcher::construct(node));
+        if Uint64Matcher::is(Uint64BinopMatcher::right(m), &0) {
             // x >>> 0 => x
-            return AdvancedReducer::replace((*BinopMatcherUint64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Uint64BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherUint64Matcher::is_foldable_uint64_matcher(m) {
+        if Uint64BinopMatcher::is_foldable_uint64_matcher(m) {
             // K >> K => K  (K stands for arbitrary constants)
             return Self::replace_int64(
                 this,
                 (*ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherUint64Matcher::left(m)
-                        as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Uint64BinopMatcher::left(m) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) >> (*ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherUint64Matcher::right(m)
-                        as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Uint64BinopMatcher::right(m) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) & 63)) as isize,
             );
         }
@@ -3749,65 +3452,49 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_word32_sar(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             // x >> 0 => x
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt32Matcher::is_foldable(m) {
+        if Int32BinopMatcher::is_foldable(m) {
             // K >> K => K  (K stands for arbitrary constants)
             return Self::replace_int32(
                 this,
                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::left(m)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) >> (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::right(m)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) & 31),
             );
         }
-        if (*BinopMatcherInt32Matcher::left(m)).base.base.is_word32_shl() {
-            rt::local!(
-                mleft = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-            );
-            if NodeMatcher::is_comparison(BinopMatcherInt32Matcher::left(mleft) as *const NodeMatcher) {
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &31,
-                ) && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(mleft),
-                    &31,
-                ) {
+        if (*Int32BinopMatcher::left(m)).base.base.is_word32_shl() {
+            rt::local!(mleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+            if NodeMatcher::is_comparison(Int32BinopMatcher::left(mleft) as *const NodeMatcher) {
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &31)
+                    && Int32Matcher::is(Int32BinopMatcher::right(mleft), &31)
+                {
                     // Comparison << 31 >> 31 => 0 - Comparison
                     Node::replace_input(node, 0, Self::int32_constant(this, 0));
-                    Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::left(mleft)).base.base.node());
+                    Node::replace_input(node, 1, (*Int32BinopMatcher::left(mleft)).base.base.node());
                     NodeProperties::change_op(node, MachineOperatorBuilder::int32_sub(Self::machine(this)));
                     return Reducer::changed(node).followed_by(Self::reduce_int32_sub(this, node));
                 }
-            } else if (*BinopMatcherInt32Matcher::left(mleft)).base.base.is_load() {
-                let rep = load_representation_of(Node::op((*BinopMatcherInt32Matcher::left(mleft)).base.base.node()));
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &24,
-                ) && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(mleft),
-                    &24,
-                ) && rep.op_eq(MachineType::Int8())
+            } else if (*Int32BinopMatcher::left(mleft)).base.base.is_load() {
+                let rep = load_representation_of(Node::op((*Int32BinopMatcher::left(mleft)).base.base.node()));
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &24)
+                    && Int32Matcher::is(Int32BinopMatcher::right(mleft), &24)
+                    && rep.eq(MachineType::Int8())
                 {
                     // Load[kMachInt8] << 24 >> 24 => Load[kMachInt8]
-                    return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(mleft)).base.base.node());
+                    return AdvancedReducer::replace((*Int32BinopMatcher::left(mleft)).base.base.node());
                 }
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(m),
-                    &16,
-                ) && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                    BinopMatcherInt32Matcher::right(mleft),
-                    &16,
-                ) && rep.op_eq(MachineType::Int16())
+                if Int32Matcher::is(Int32BinopMatcher::right(m), &16)
+                    && Int32Matcher::is(Int32BinopMatcher::right(mleft), &16)
+                    && rep.eq(MachineType::Int16())
                 {
                     // Load[kMachInt16] << 16 >> 16 => Load[kMachInt8]
-                    return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(mleft)).base.base.node());
+                    return AdvancedReducer::replace((*Int32BinopMatcher::left(mleft)).base.base.node());
                 }
             }
         }
@@ -3815,20 +3502,18 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_word64_sar(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x >> 0 => x
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             return Self::replace_int64(
                 this,
                 *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::left(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) >> (*ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) & 63),
             );
         }
@@ -3839,18 +3524,18 @@ impl MachineOperatorReducer {
     /// Use Word32Adapter or Word64Adapter to specialize for a particular one.
     pub unsafe fn reduce_word_n_and_word32_adapter(this: *mut Self, node: *mut Node) -> Reduction {
         let mut a = Word32Adapter::new(this);
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             // x & 0  => 0
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &-1) {
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &-1) {
             // x & -1 => x
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &1) {
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &1) {
             // (x + x) & 1 => 0
-            let mut left = (*BinopMatcherInt32Matcher::left(m)).base.base.node();
+            let mut left = (*Int32BinopMatcher::left(m)).base.base.node();
             while matches!(Node::opcode(left), IrOpcodeValue::TruncateInt64ToInt32)
                 || matches!(Node::opcode(left), IrOpcodeValue::ChangeInt32ToInt64)
                 || matches!(Node::opcode(left), IrOpcodeValue::ChangeUint32ToUint64)
@@ -3864,48 +3549,44 @@ impl MachineOperatorReducer {
                 return Word32Adapter::replace_int_n(&raw mut a, 0);
             }
         }
-        if NodeMatcher::is_comparison(BinopMatcherInt32Matcher::left(m) as *const NodeMatcher)
-            && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &1)
+        if NodeMatcher::is_comparison(Int32BinopMatcher::left(m) as *const NodeMatcher)
+            && Int32Matcher::is(Int32BinopMatcher::right(m), &1)
         {
             // CMP & 1 => CMP
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt32Matcher::is_foldable(m) {
+        if Int32BinopMatcher::is_foldable(m) {
             // K & K  => K  (K stands for arbitrary constants)
             return Word32Adapter::replace_int_n(
                 &raw mut a,
                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::left(m)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) & *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::right(m)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ),
             );
         }
-        if BinopMatcherInt32Matcher::left_equals_right(m) {
+        if Int32BinopMatcher::left_equals_right(m) {
             // x & x => x
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if Word32Adapter::is_word_n_and_int32_matcher(*BinopMatcherInt32Matcher::left(m))
-            && (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2()
+        if Word32Adapter::is_word_n_and_int32_matcher(*Int32BinopMatcher::left(m))
+            && (*Int32BinopMatcher::right(m)).base.has_resolved_value_2()
         {
-            rt::local!(
-                mleft = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-            );
-            if (*BinopMatcherInt32Matcher::right(mleft)).base.has_resolved_value_2() {
+            rt::local!(mleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+            if (*Int32BinopMatcher::right(mleft)).base.has_resolved_value_2() {
                 // (x & K) & K => x & K
-                Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(mleft)).base.base.node());
+                Node::replace_input(node, 0, (*Int32BinopMatcher::left(mleft)).base.base.node());
                 Node::replace_input(
                     node,
                     1,
                     Word32Adapter::int_n_constant(
                         &raw mut a,
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(m)
+                            Int32BinopMatcher::right(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ) & *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(mleft)
+                            Int32BinopMatcher::right(mleft)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ),
                     ),
@@ -3913,20 +3594,16 @@ impl MachineOperatorReducer {
                 return Reducer::changed(node).followed_by(Word32Adapter::reduce_word_n_and(&raw mut a, node));
             }
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_negative_power_of2(
-            BinopMatcherInt32Matcher::right(m),
-        ) {
+        if Int32Matcher::is_negative_power_of2(Int32BinopMatcher::right(m)) {
             let mask = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                BinopMatcherInt32Matcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                Int32BinopMatcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
             );
             let neg_mask = negate_with_wraparound(mask);
-            if Word32Adapter::is_word_n_shl(*BinopMatcherInt32Matcher::left(m)) {
-                rt::local!(
-                    mleft = BinopMatcherUint32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-                );
-                if (*BinopMatcherUint32Matcher::right(mleft)).base.has_resolved_value_2()
+            if Word32Adapter::is_word_n_shl(*Int32BinopMatcher::left(m)) {
+                rt::local!(mleft = Uint32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+                if (*Uint32BinopMatcher::right(mleft)).base.has_resolved_value_2()
                     && (*ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherUint32Matcher::right(mleft)
+                        Uint32BinopMatcher::right(mleft)
                             as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ) as usize
                         & (Word32Adapter::WORD_SIZE - 1))
@@ -3935,17 +3612,15 @@ impl MachineOperatorReducer {
                     // (x << L) & (-1 << K) => x << L iff L >= K
                     return AdvancedReducer::replace((*mleft).base.node());
                 }
-            } else if Word32Adapter::is_int_n_add(*BinopMatcherInt32Matcher::left(m)) {
-                rt::local!(
-                    mleft = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-                );
-                if (*BinopMatcherInt32Matcher::right(mleft)).base.has_resolved_value_2()
+            } else if Word32Adapter::is_int_n_add(*Int32BinopMatcher::left(m)) {
+                rt::local!(mleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+                if (*Int32BinopMatcher::right(mleft)).base.has_resolved_value_2()
                     && (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(mleft)
+                        Int32BinopMatcher::right(mleft)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ) & mask)
                         == *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(mleft)
+                            Int32BinopMatcher::right(mleft)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         )
                 {
@@ -3955,32 +3630,27 @@ impl MachineOperatorReducer {
                         0,
                         Word32Adapter::word_n_and(
                             &raw mut a,
-                            (*BinopMatcherInt32Matcher::left(mleft)).base.base.node(),
-                            (*BinopMatcherInt32Matcher::right(m)).base.base.node(),
+                            (*Int32BinopMatcher::left(mleft)).base.base.node(),
+                            (*Int32BinopMatcher::right(m)).base.base.node(),
                         ),
                     );
-                    Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::right(mleft)).base.base.node());
+                    Node::replace_input(node, 1, (*Int32BinopMatcher::right(mleft)).base.base.node());
                     NodeProperties::change_op(node, Word32Adapter::int_n_add(&raw mut a, Self::machine(this)));
                     return Reducer::changed(node).followed_by(Word32Adapter::reduce_int_n_add(&raw mut a, node));
                 }
-                if Word32Adapter::is_int_n_mul(*BinopMatcherInt32Matcher::left(mleft)) {
+                if Word32Adapter::is_int_n_mul(*Int32BinopMatcher::left(mleft)) {
                     rt::local!(
-                        mleftleft = BinopMatcherInt32Matcher::construct(
-                            (*BinopMatcherInt32Matcher::left(mleft)).base.base.node()
-                        )
+                        mleftleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(mleft)).base.base.node())
                     );
-                    if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_multiple_of(
-                        BinopMatcherInt32Matcher::right(mleftleft),
-                        neg_mask,
-                    ) {
+                    if Int32Matcher::is_multiple_of(Int32BinopMatcher::right(mleftleft), neg_mask) {
                         // (y * (K << L) + x) & (-1 << L) => (x & (-1 << L)) + y * (K << L)
                         Node::replace_input(
                             node,
                             0,
                             Word32Adapter::word_n_and(
                                 &raw mut a,
-                                (*BinopMatcherInt32Matcher::right(mleft)).base.base.node(),
-                                (*BinopMatcherInt32Matcher::right(m)).base.base.node(),
+                                (*Int32BinopMatcher::right(mleft)).base.base.node(),
+                                (*Int32BinopMatcher::right(m)).base.base.node(),
                             ),
                         );
                         Node::replace_input(node, 1, (*mleftleft).base.node());
@@ -3988,24 +3658,19 @@ impl MachineOperatorReducer {
                         return Reducer::changed(node).followed_by(Word32Adapter::reduce_int_n_add(&raw mut a, node));
                     }
                 }
-                if Word32Adapter::is_int_n_mul(*BinopMatcherInt32Matcher::right(mleft)) {
+                if Word32Adapter::is_int_n_mul(*Int32BinopMatcher::right(mleft)) {
                     rt::local!(
-                        mleftright = BinopMatcherInt32Matcher::construct(
-                            (*BinopMatcherInt32Matcher::right(mleft)).base.base.node()
-                        )
+                        mleftright = Int32BinopMatcher::construct((*Int32BinopMatcher::right(mleft)).base.base.node())
                     );
-                    if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_multiple_of(
-                        BinopMatcherInt32Matcher::right(mleftright),
-                        neg_mask,
-                    ) {
+                    if Int32Matcher::is_multiple_of(Int32BinopMatcher::right(mleftright), neg_mask) {
                         // (x + y * (K << L)) & (-1 << L) => (x & (-1 << L)) + y * (K << L)
                         Node::replace_input(
                             node,
                             0,
                             Word32Adapter::word_n_and(
                                 &raw mut a,
-                                (*BinopMatcherInt32Matcher::left(mleft)).base.base.node(),
-                                (*BinopMatcherInt32Matcher::right(m)).base.base.node(),
+                                (*Int32BinopMatcher::left(mleft)).base.base.node(),
+                                (*Int32BinopMatcher::right(m)).base.base.node(),
                             ),
                         );
                         Node::replace_input(node, 1, (*mleftright).base.node());
@@ -4013,24 +3678,19 @@ impl MachineOperatorReducer {
                         return Reducer::changed(node).followed_by(Word32Adapter::reduce_int_n_add(&raw mut a, node));
                     }
                 }
-                if Word32Adapter::is_word_n_shl(*BinopMatcherInt32Matcher::left(mleft)) {
+                if Word32Adapter::is_word_n_shl(*Int32BinopMatcher::left(mleft)) {
                     rt::local!(
-                        mleftleft = BinopMatcherInt32Matcher::construct(
-                            (*BinopMatcherInt32Matcher::left(mleft)).base.base.node()
-                        )
+                        mleftleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(mleft)).base.base.node())
                     );
-                    if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                        BinopMatcherInt32Matcher::right(mleftleft),
-                        &(count_trailing_zeros_i32(mask) as i32),
-                    ) {
+                    if Int32Matcher::is(Int32BinopMatcher::right(mleftleft), &(count_trailing_zeros_i32(mask) as i32)) {
                         // (y << L + x) & (-1 << L) => (x & (-1 << L)) + y << L
                         Node::replace_input(
                             node,
                             0,
                             Word32Adapter::word_n_and(
                                 &raw mut a,
-                                (*BinopMatcherInt32Matcher::right(mleft)).base.base.node(),
-                                (*BinopMatcherInt32Matcher::right(m)).base.base.node(),
+                                (*Int32BinopMatcher::right(mleft)).base.base.node(),
+                                (*Int32BinopMatcher::right(m)).base.base.node(),
                             ),
                         );
                         Node::replace_input(node, 1, (*mleftleft).base.node());
@@ -4038,24 +3698,20 @@ impl MachineOperatorReducer {
                         return Reducer::changed(node).followed_by(Word32Adapter::reduce_int_n_add(&raw mut a, node));
                     }
                 }
-                if Word32Adapter::is_word_n_shl(*BinopMatcherInt32Matcher::right(mleft)) {
+                if Word32Adapter::is_word_n_shl(*Int32BinopMatcher::right(mleft)) {
                     rt::local!(
-                        mleftright = BinopMatcherInt32Matcher::construct(
-                            (*BinopMatcherInt32Matcher::right(mleft)).base.base.node()
-                        )
+                        mleftright = Int32BinopMatcher::construct((*Int32BinopMatcher::right(mleft)).base.base.node())
                     );
-                    if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                        BinopMatcherInt32Matcher::right(mleftright),
-                        &(count_trailing_zeros_i32(mask) as i32),
-                    ) {
+                    if Int32Matcher::is(Int32BinopMatcher::right(mleftright), &(count_trailing_zeros_i32(mask) as i32))
+                    {
                         // (x + y << L) & (-1 << L) => (x & (-1 << L)) + y << L
                         Node::replace_input(
                             node,
                             0,
                             Word32Adapter::word_n_and(
                                 &raw mut a,
-                                (*BinopMatcherInt32Matcher::left(mleft)).base.base.node(),
-                                (*BinopMatcherInt32Matcher::right(m)).base.base.node(),
+                                (*Int32BinopMatcher::left(mleft)).base.base.node(),
+                                (*Int32BinopMatcher::right(m)).base.base.node(),
                             ),
                         );
                         Node::replace_input(node, 1, (*mleftright).base.node());
@@ -4063,14 +3719,9 @@ impl MachineOperatorReducer {
                         return Reducer::changed(node).followed_by(Word32Adapter::reduce_int_n_add(&raw mut a, node));
                     }
                 }
-            } else if Word32Adapter::is_int_n_mul(*BinopMatcherInt32Matcher::left(m)) {
-                rt::local!(
-                    mleft = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-                );
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is_multiple_of(
-                    BinopMatcherInt32Matcher::right(mleft),
-                    neg_mask,
-                ) {
+            } else if Word32Adapter::is_int_n_mul(*Int32BinopMatcher::left(m)) {
+                rt::local!(mleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+                if Int32Matcher::is_multiple_of(Int32BinopMatcher::right(mleft), neg_mask) {
                     // (x * (K << L)) & (-1 << L) => x * (K << L)
                     return AdvancedReducer::replace((*mleft).base.node());
                 }
@@ -4081,18 +3732,18 @@ impl MachineOperatorReducer {
 
     pub unsafe fn reduce_word_n_and_word64_adapter(this: *mut Self, node: *mut Node) -> Reduction {
         let mut a = Word64Adapter::new(this);
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x & 0  => 0
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::right(m)).base.base.node());
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &-1) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &-1) {
             // x & -1 => x
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &1) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &1) {
             // (x + x) & 1 => 0
-            let mut left = (*BinopMatcherInt64Matcher::left(m)).base.base.node();
+            let mut left = (*Int64BinopMatcher::left(m)).base.base.node();
             while matches!(Node::opcode(left), IrOpcodeValue::TruncateInt64ToInt32)
                 || matches!(Node::opcode(left), IrOpcodeValue::ChangeInt32ToInt64)
                 || matches!(Node::opcode(left), IrOpcodeValue::ChangeUint32ToUint64)
@@ -4106,54 +3757,48 @@ impl MachineOperatorReducer {
                 return Word64Adapter::replace_int_n(&raw mut a, 0);
             }
         }
-        if NodeMatcher::is_comparison(BinopMatcherInt64Matcher::left(m) as *const NodeMatcher)
-            && IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &1)
+        if NodeMatcher::is_comparison(Int64BinopMatcher::left(m) as *const NodeMatcher)
+            && Int64Matcher::is(Int64BinopMatcher::right(m), &1)
         {
             // CMP & 1 => CMP
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             // K & K  => K  (K stands for arbitrary constants)
             return Word64Adapter::replace_int_n(
                 &raw mut a,
                 *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::left(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) & *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ),
             );
         }
-        if BinopMatcherInt64Matcher::left_equals_right(m) {
+        if Int64BinopMatcher::left_equals_right(m) {
             // x & x => x
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if Word64Adapter::is_word_n_and_int64_matcher(BinopMatcherInt64Matcher::left(m))
+        if Word64Adapter::is_word_n_and_int64_matcher(Int64BinopMatcher::left(m))
             && ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                BinopMatcherInt64Matcher::right(m)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             )
         {
-            rt::local!(
-                mleft = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node())
-            );
+            rt::local!(mleft = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
             if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                BinopMatcherInt64Matcher::right(mleft)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::right(mleft) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             ) {
                 // (x & K) & K => x & K
-                Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(mleft)).base.base.node());
+                Node::replace_input(node, 0, (*Int64BinopMatcher::left(mleft)).base.base.node());
                 Node::replace_input(
                     node,
                     1,
                     Word64Adapter::int_n_constant(
                         &raw mut a,
                         *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherInt64Matcher::right(m)
+                            Int64BinopMatcher::right(m)
                                 as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                         ) & *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                            BinopMatcherInt64Matcher::right(mleft)
+                            Int64BinopMatcher::right(mleft)
                                 as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                         ),
                     ),
@@ -4161,23 +3806,18 @@ impl MachineOperatorReducer {
                 return Reducer::changed(node).followed_by(Word64Adapter::reduce_word_n_and(&raw mut a, node));
             }
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is_negative_power_of2(
-            BinopMatcherInt64Matcher::right(m),
-        ) {
+        if Int64Matcher::is_negative_power_of2(Int64BinopMatcher::right(m)) {
             let mask = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                BinopMatcherInt64Matcher::right(m)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             );
             let neg_mask = overflowing_math::negate_with_wraparound(mask);
-            if Word64Adapter::is_word_n_shl(BinopMatcherInt64Matcher::left(m)) {
-                rt::local!(
-                    mleft = BinopMatcherUint64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node())
-                );
+            if Word64Adapter::is_word_n_shl(Int64BinopMatcher::left(m)) {
+                rt::local!(mleft = Uint64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
                 if ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherUint64Matcher::right(mleft)
+                    Uint64BinopMatcher::right(mleft)
                         as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) && (*ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherUint64Matcher::right(mleft)
+                    Uint64BinopMatcher::right(mleft)
                         as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) & (Word64Adapter::WORD_SIZE - 1))
                     >= count_trailing_zeros_isize(mask) as usize
@@ -4185,19 +3825,17 @@ impl MachineOperatorReducer {
                     // (x << L) & (-1 << K) => x << L iff L >= K
                     return AdvancedReducer::replace((*mleft).base.node());
                 }
-            } else if Word64Adapter::is_int_n_add(BinopMatcherInt64Matcher::left(m)) {
-                rt::local!(
-                    mleft = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node())
-                );
+            } else if Word64Adapter::is_int_n_add(Int64BinopMatcher::left(m)) {
+                rt::local!(mleft = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
                 if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherInt64Matcher::right(mleft)
+                    Int64BinopMatcher::right(mleft)
                         as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) && (*ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(mleft)
+                    Int64BinopMatcher::right(mleft)
                         as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) & mask)
                     == *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(mleft)
+                        Int64BinopMatcher::right(mleft)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     )
                 {
@@ -4207,32 +3845,27 @@ impl MachineOperatorReducer {
                         0,
                         Word64Adapter::word_n_and(
                             &raw mut a,
-                            (*BinopMatcherInt64Matcher::left(mleft)).base.base.node(),
-                            (*BinopMatcherInt64Matcher::right(m)).base.base.node(),
+                            (*Int64BinopMatcher::left(mleft)).base.base.node(),
+                            (*Int64BinopMatcher::right(m)).base.base.node(),
                         ),
                     );
-                    Node::replace_input(node, 1, (*BinopMatcherInt64Matcher::right(mleft)).base.base.node());
+                    Node::replace_input(node, 1, (*Int64BinopMatcher::right(mleft)).base.base.node());
                     NodeProperties::change_op(node, Word64Adapter::int_n_add(Self::machine(this)));
                     return Reducer::changed(node).followed_by(Word64Adapter::reduce_int_n_add(&raw mut a, node));
                 }
-                if Word64Adapter::is_int_n_mul(BinopMatcherInt64Matcher::left(mleft)) {
+                if Word64Adapter::is_int_n_mul(Int64BinopMatcher::left(mleft)) {
                     rt::local!(
-                        mleftleft = BinopMatcherInt64Matcher::construct(
-                            (*BinopMatcherInt64Matcher::left(mleft)).base.base.node()
-                        )
+                        mleftleft = Int64BinopMatcher::construct((*Int64BinopMatcher::left(mleft)).base.base.node())
                     );
-                    if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is_multiple_of(
-                        BinopMatcherInt64Matcher::right(mleftleft),
-                        neg_mask,
-                    ) {
+                    if Int64Matcher::is_multiple_of(Int64BinopMatcher::right(mleftleft), neg_mask) {
                         // (y * (K << L) + x) & (-1 << L) => (x & (-1 << L)) + y * (K << L)
                         Node::replace_input(
                             node,
                             0,
                             Word64Adapter::word_n_and(
                                 &raw mut a,
-                                (*BinopMatcherInt64Matcher::right(mleft)).base.base.node(),
-                                (*BinopMatcherInt64Matcher::right(m)).base.base.node(),
+                                (*Int64BinopMatcher::right(mleft)).base.base.node(),
+                                (*Int64BinopMatcher::right(m)).base.base.node(),
                             ),
                         );
                         Node::replace_input(node, 1, (*mleftleft).base.node());
@@ -4240,24 +3873,19 @@ impl MachineOperatorReducer {
                         return Reducer::changed(node).followed_by(Word64Adapter::reduce_int_n_add(&raw mut a, node));
                     }
                 }
-                if Word64Adapter::is_int_n_mul(BinopMatcherInt64Matcher::right(mleft)) {
+                if Word64Adapter::is_int_n_mul(Int64BinopMatcher::right(mleft)) {
                     rt::local!(
-                        mleftright = BinopMatcherInt64Matcher::construct(
-                            (*BinopMatcherInt64Matcher::right(mleft)).base.base.node()
-                        )
+                        mleftright = Int64BinopMatcher::construct((*Int64BinopMatcher::right(mleft)).base.base.node())
                     );
-                    if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is_multiple_of(
-                        BinopMatcherInt64Matcher::right(mleftright),
-                        neg_mask,
-                    ) {
+                    if Int64Matcher::is_multiple_of(Int64BinopMatcher::right(mleftright), neg_mask) {
                         // (x + y * (K << L)) & (-1 << L) => (x & (-1 << L)) + y * (K << L)
                         Node::replace_input(
                             node,
                             0,
                             Word64Adapter::word_n_and(
                                 &raw mut a,
-                                (*BinopMatcherInt64Matcher::left(mleft)).base.base.node(),
-                                (*BinopMatcherInt64Matcher::right(m)).base.base.node(),
+                                (*Int64BinopMatcher::left(mleft)).base.base.node(),
+                                (*Int64BinopMatcher::right(m)).base.base.node(),
                             ),
                         );
                         Node::replace_input(node, 1, (*mleftright).base.node());
@@ -4265,14 +3893,12 @@ impl MachineOperatorReducer {
                         return Reducer::changed(node).followed_by(Word64Adapter::reduce_int_n_add(&raw mut a, node));
                     }
                 }
-                if Word64Adapter::is_word_n_shl(BinopMatcherInt64Matcher::left(mleft)) {
+                if Word64Adapter::is_word_n_shl(Int64BinopMatcher::left(mleft)) {
                     rt::local!(
-                        mleftleft = BinopMatcherInt64Matcher::construct(
-                            (*BinopMatcherInt64Matcher::left(mleft)).base.base.node()
-                        )
+                        mleftleft = Int64BinopMatcher::construct((*Int64BinopMatcher::left(mleft)).base.base.node())
                     );
-                    if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(
-                        BinopMatcherInt64Matcher::right(mleftleft),
+                    if Int64Matcher::is(
+                        Int64BinopMatcher::right(mleftleft),
                         &(count_trailing_zeros_isize(mask) as isize),
                     ) {
                         // (y << L + x) & (-1 << L) => (x & (-1 << L)) + y << L
@@ -4281,8 +3907,8 @@ impl MachineOperatorReducer {
                             0,
                             Word64Adapter::word_n_and(
                                 &raw mut a,
-                                (*BinopMatcherInt64Matcher::right(mleft)).base.base.node(),
-                                (*BinopMatcherInt64Matcher::right(m)).base.base.node(),
+                                (*Int64BinopMatcher::right(mleft)).base.base.node(),
+                                (*Int64BinopMatcher::right(m)).base.base.node(),
                             ),
                         );
                         Node::replace_input(node, 1, (*mleftleft).base.node());
@@ -4290,14 +3916,12 @@ impl MachineOperatorReducer {
                         return Reducer::changed(node).followed_by(Word64Adapter::reduce_int_n_add(&raw mut a, node));
                     }
                 }
-                if Word64Adapter::is_word_n_shl(BinopMatcherInt64Matcher::right(mleft)) {
+                if Word64Adapter::is_word_n_shl(Int64BinopMatcher::right(mleft)) {
                     rt::local!(
-                        mleftright = BinopMatcherInt64Matcher::construct(
-                            (*BinopMatcherInt64Matcher::right(mleft)).base.base.node()
-                        )
+                        mleftright = Int64BinopMatcher::construct((*Int64BinopMatcher::right(mleft)).base.base.node())
                     );
-                    if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(
-                        BinopMatcherInt64Matcher::right(mleftright),
+                    if Int64Matcher::is(
+                        Int64BinopMatcher::right(mleftright),
                         &(count_trailing_zeros_isize(mask) as isize),
                     ) {
                         // (x + y << L) & (-1 << L) => (x & (-1 << L)) + y << L
@@ -4306,8 +3930,8 @@ impl MachineOperatorReducer {
                             0,
                             Word64Adapter::word_n_and(
                                 &raw mut a,
-                                (*BinopMatcherInt64Matcher::left(mleft)).base.base.node(),
-                                (*BinopMatcherInt64Matcher::right(m)).base.base.node(),
+                                (*Int64BinopMatcher::left(mleft)).base.base.node(),
+                                (*Int64BinopMatcher::right(m)).base.base.node(),
                             ),
                         );
                         Node::replace_input(node, 1, (*mleftright).base.node());
@@ -4315,14 +3939,9 @@ impl MachineOperatorReducer {
                         return Reducer::changed(node).followed_by(Word64Adapter::reduce_int_n_add(&raw mut a, node));
                     }
                 }
-            } else if Word64Adapter::is_int_n_mul(BinopMatcherInt64Matcher::left(m)) {
-                rt::local!(
-                    mleft = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node())
-                );
-                if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is_multiple_of(
-                    BinopMatcherInt64Matcher::right(mleft),
-                    neg_mask,
-                ) {
+            } else if Word64Adapter::is_int_n_mul(Int64BinopMatcher::left(m)) {
+                rt::local!(mleft = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
+                if Int64Matcher::is_multiple_of(Int64BinopMatcher::right(mleft), neg_mask) {
                     // (x * (K << L)) & (-1 << L) => x * (K << L)
                     return AdvancedReducer::replace((*mleft).base.node());
                 }
@@ -4333,37 +3952,32 @@ impl MachineOperatorReducer {
 
     pub unsafe fn reduce_uint_n_less_than_or_equal_word32_adapter(this: *mut Self, node: *mut Node) -> Reduction {
         let mut a = Word32Adapter::new(this);
-        rt::local!(m = BinopMatcherUint32Matcher::construct(node));
+        rt::local!(m = Uint32BinopMatcher::construct(node));
         let max_uint_n: u32 = u32::MAX;
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::left(m), &0) {
+        if Uint32Matcher::is(Uint32BinopMatcher::left(m), &0) {
             // 0 <= x  =>  true
             return Self::replace_bool(this, true);
         }
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-            BinopMatcherUint32Matcher::right(m),
-            &raw const max_uint_n,
-        ) {
+        if Uint32Matcher::is(Uint32BinopMatcher::right(m), &raw const max_uint_n) {
             // x <= M  =>  true
             return Self::replace_bool(this, true);
         }
-        if BinopMatcherUint32Matcher::is_foldable(m) {
+        if Uint32BinopMatcher::is_foldable(m) {
             // K <= K  =>  K  (K stands for arbitrary constants)
             return Self::replace_bool(
                 this,
                 *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherUint32Matcher::left(m)
-                        as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Uint32BinopMatcher::left(m) as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) <= *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherUint32Matcher::right(m)
-                        as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Uint32BinopMatcher::right(m) as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ),
             );
         }
-        if BinopMatcherUint32Matcher::left_equals_right(m) {
+        if Uint32BinopMatcher::left_equals_right(m) {
             // x <= x  =>  true
             return Self::replace_bool(this, true);
         }
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::right(m), &0) {
+        if Uint32Matcher::is(Uint32BinopMatcher::right(m), &0) {
             // x <= 0  =>  x == 0
             NodeProperties::change_op(node, Word32Adapter::word_n_equal(Self::machine(this)));
             return Reducer::changed(node);
@@ -4373,37 +3987,32 @@ impl MachineOperatorReducer {
 
     pub unsafe fn reduce_uint_n_less_than_or_equal_word64_adapter(this: *mut Self, node: *mut Node) -> Reduction {
         let mut a = Word64Adapter::new(this);
-        rt::local!(m = BinopMatcherUint64Matcher::construct(node));
+        rt::local!(m = Uint64BinopMatcher::construct(node));
         let max_uint_n: usize = usize::MAX;
-        if IntMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherUint64Matcher::left(m), &0) {
+        if Uint64Matcher::is(Uint64BinopMatcher::left(m), &0) {
             // 0 <= x  =>  true
             return Self::replace_bool(this, true);
         }
-        if IntMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::is(
-            BinopMatcherUint64Matcher::right(m),
-            &raw const max_uint_n,
-        ) {
+        if Uint64Matcher::is(Uint64BinopMatcher::right(m), &raw const max_uint_n) {
             // x <= M  =>  true
             return Self::replace_bool(this, true);
         }
-        if BinopMatcherUint64Matcher::is_foldable_uint64_matcher(m) {
+        if Uint64BinopMatcher::is_foldable_uint64_matcher(m) {
             // K <= K  =>  K  (K stands for arbitrary constants)
             return Self::replace_bool(
                 this,
                 *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherUint64Matcher::left(m)
-                        as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Uint64BinopMatcher::left(m) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) <= *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherUint64Matcher::right(m)
-                        as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Uint64BinopMatcher::right(m) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ),
             );
         }
-        if BinopMatcherUint64Matcher::left_equals_right(m) {
+        if Uint64BinopMatcher::left_equals_right(m) {
             // x <= x  =>  true
             return Self::replace_bool(this, true);
         }
-        if IntMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherUint64Matcher::right(m), &0) {
+        if Uint64Matcher::is(Uint64BinopMatcher::right(m), &0) {
             // x <= 0  =>  x == 0
             NodeProperties::change_op(node, Word64Adapter::word_n_equal(Self::machine(this)));
             return Reducer::changed(node);
@@ -4427,13 +4036,13 @@ impl BitfieldCheck {
     #[inline]
     pub unsafe fn new(source: *mut Node, mask: u32, masked_value: u32, truncate_from_64_bit: bool) -> Self {
         let this = Self { source, mask, masked_value, truncate_from_64_bit };
-        let _cmp = cmp_eq_impl_13::<u32, i32>(masked_value & !mask, 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<u32>(masked_value & !mask, 0);
         rt::check!(_cmp, v8_fatal, c"masked_value & ~mask == 0");
         this
     }
 
     #[inline]
-    pub unsafe fn detect(node: *mut Node) -> optional_2<Self, OptionalMoveBaseBitfieldCheck> {
+    pub unsafe fn detect(node: *mut Node) -> OptionalBitfieldCheck {
         // There are two patterns to check for here:
         // 1. Single-bit checks: `(val >> shift) & 1`, where:
         //    - the shift may be omitted, and/or
@@ -4442,39 +4051,33 @@ impl BitfieldCheck {
         //    - val may be truncated from 64 to 32 before masking (see
         //      ReduceWordEqualForConstantRhs)
         if matches!(Node::opcode(node), IrOpcodeValue::Word32Equal) {
-            rt::local!(eq = BinopMatcherUint32Matcher::construct(node));
-            if (*BinopMatcherUint32Matcher::left(eq)).base.base.is_word32_and() {
-                rt::local!(
-                    mand =
-                        BinopMatcherUint32Matcher::construct((*BinopMatcherUint32Matcher::left(eq)).base.base.node())
-                );
-                if (*BinopMatcherUint32Matcher::right(mand)).base.has_resolved_value_2()
-                    && (*BinopMatcherUint32Matcher::right(eq)).base.has_resolved_value_2()
+            rt::local!(eq = Uint32BinopMatcher::construct(node));
+            if (*Uint32BinopMatcher::left(eq)).base.base.is_word32_and() {
+                rt::local!(mand = Uint32BinopMatcher::construct((*Uint32BinopMatcher::left(eq)).base.base.node()));
+                if (*Uint32BinopMatcher::right(mand)).base.has_resolved_value_2()
+                    && (*Uint32BinopMatcher::right(eq)).base.has_resolved_value_2()
                 {
                     let mask = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherUint32Matcher::right(mand)
+                        Uint32BinopMatcher::right(mand)
                             as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                     );
                     let masked_value = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherUint32Matcher::right(eq)
+                        Uint32BinopMatcher::right(eq)
                             as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                     );
                     if (masked_value & !mask) != 0 {
-                        return optional_2::<Self, OptionalMoveBaseBitfieldCheck>::new();
+                        return OptionalBitfieldCheck::new();
                     }
-                    if (*BinopMatcherUint32Matcher::left(mand)).base.base.is_truncate_int64_to_int32() {
-                        return optional_2::from_v_3(&mut Self::new(
-                            NodeProperties::get_value_input(
-                                (*BinopMatcherUint32Matcher::left(mand)).base.base.node(),
-                                0,
-                            ),
+                    if (*Uint32BinopMatcher::left(mand)).base.base.is_truncate_int64_to_int32() {
+                        return OptionalBitfieldCheck::from_v_3(&mut Self::new(
+                            NodeProperties::get_value_input((*Uint32BinopMatcher::left(mand)).base.base.node(), 0),
                             mask,
                             masked_value,
                             true,
                         ));
                     } else {
-                        return optional_2::from_v_3(&mut Self::new(
-                            (*BinopMatcherUint32Matcher::left(mand)).base.base.node(),
+                        return OptionalBitfieldCheck::from_v_3(&mut Self::new(
+                            (*Uint32BinopMatcher::left(mand)).base.base.node(),
                             mask,
                             masked_value,
                             false,
@@ -4487,22 +4090,22 @@ impl BitfieldCheck {
         } else {
             return Self::try_detect_shift_and_mask_one_bit_word32_adapter(node);
         }
-        optional_2::<Self, OptionalMoveBaseBitfieldCheck>::new()
+        OptionalBitfieldCheck::new()
     }
 
     #[inline]
-    pub unsafe fn try_combine(this: *mut Self, other: *const Self) -> optional_2<Self, OptionalMoveBaseBitfieldCheck> {
+    pub unsafe fn try_combine(this: *mut Self, other: *const Self) -> OptionalBitfieldCheck {
         if (*this).source != (*other).source || (*this).truncate_from_64_bit != (*other).truncate_from_64_bit {
-            return optional_2::<Self, OptionalMoveBaseBitfieldCheck>::new();
+            return OptionalBitfieldCheck::new();
         }
         let overlapping_bits = (*this).mask & (*other).mask;
         // It would be kind of strange to have any overlapping bits, but they can be
         // allowed as long as they don't require opposite values in the same
         // positions.
         if ((*this).masked_value & overlapping_bits) != ((*other).masked_value & overlapping_bits) {
-            return optional_2::<Self, OptionalMoveBaseBitfieldCheck>::new();
+            return OptionalBitfieldCheck::new();
         }
-        optional_2::from_v_3(&mut Self::new(
+        OptionalBitfieldCheck::from_v_3(&mut Self::new(
             (*this).source,
             (*this).mask | (*other).mask,
             (*this).masked_value | (*other).masked_value,
@@ -4511,111 +4114,100 @@ impl BitfieldCheck {
     }
 
     #[inline]
-    pub unsafe fn try_detect_shift_and_mask_one_bit_word32_adapter(
-        node: *mut Node,
-    ) -> optional_2<Self, OptionalMoveBaseBitfieldCheck> {
+    pub unsafe fn try_detect_shift_and_mask_one_bit_word32_adapter(node: *mut Node) -> OptionalBitfieldCheck {
         // Look for the pattern `(val >> shift) & 1`. The shift may be omitted.
         if Word32Adapter::is_word_n_and_node_matcher(NodeMatcher::new(node)) {
-            rt::local!(mand = BinopMatcherInt32Matcher::construct(node));
-            if (*BinopMatcherInt32Matcher::right(mand)).base.has_resolved_value_2()
+            rt::local!(mand = Int32BinopMatcher::construct(node));
+            if (*Int32BinopMatcher::right(mand)).base.has_resolved_value_2()
                 && *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::right(mand)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::right(mand) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) == 1
             {
-                if Word32Adapter::is_word_n_shr::<i32>(*BinopMatcherInt32Matcher::left(mand))
-                    || Word32Adapter::is_word_n_sar::<i32>(*BinopMatcherInt32Matcher::left(mand))
+                if Word32Adapter::is_word_n_shr::<i32>(*Int32BinopMatcher::left(mand))
+                    || Word32Adapter::is_word_n_sar::<i32>(*Int32BinopMatcher::left(mand))
                 {
                     rt::local!(
-                        shift = BinopMatcherUint32Matcher::construct(
-                            (*BinopMatcherInt32Matcher::left(mand)).base.base.node()
-                        )
+                        shift = Uint32BinopMatcher::construct((*Int32BinopMatcher::left(mand)).base.base.node())
                     );
-                    if (*BinopMatcherUint32Matcher::right(shift)).base.has_resolved_value_2()
+                    if (*Uint32BinopMatcher::right(shift)).base.has_resolved_value_2()
                         && *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherUint32Matcher::right(shift)
+                            Uint32BinopMatcher::right(shift)
                                 as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ) < 32
                     {
                         let mask = 1i32.wrapping_shl(
                             *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                BinopMatcherUint32Matcher::right(shift)
+                                Uint32BinopMatcher::right(shift)
                                     as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                             ),
                         ) as u32;
-                        return optional_2::from_v_3(&mut Self::new(
-                            (*BinopMatcherUint32Matcher::left(shift)).base.base.node(),
+                        return OptionalBitfieldCheck::from_v_3(&mut Self::new(
+                            (*Uint32BinopMatcher::left(shift)).base.base.node(),
                             mask,
                             mask,
                             Word32Adapter::WORD_SIZE == 64,
                         ));
                     }
                 }
-                return optional_2::from_v_3(&mut Self::new(
-                    (*BinopMatcherInt32Matcher::left(mand)).base.base.node(),
+                return OptionalBitfieldCheck::from_v_3(&mut Self::new(
+                    (*Int32BinopMatcher::left(mand)).base.base.node(),
                     1,
                     1,
                     Word32Adapter::WORD_SIZE == 64,
                 ));
             }
         }
-        optional_2::<Self, OptionalMoveBaseBitfieldCheck>::new()
+        OptionalBitfieldCheck::new()
     }
 
     #[inline]
-    pub unsafe fn try_detect_shift_and_mask_one_bit_word64_adapter(
-        node: *mut Node,
-    ) -> optional_2<Self, OptionalMoveBaseBitfieldCheck> {
+    pub unsafe fn try_detect_shift_and_mask_one_bit_word64_adapter(node: *mut Node) -> OptionalBitfieldCheck {
         // Look for the pattern `(val >> shift) & 1`. The shift may be omitted.
         if Word64Adapter::is_word_n_and_node_matcher(NodeMatcher::new(node)) {
-            rt::local!(mand = BinopMatcherInt64Matcher::construct(node));
+            rt::local!(mand = Int64BinopMatcher::construct(node));
             if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                BinopMatcherInt64Matcher::right(mand)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::right(mand) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             ) && *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                BinopMatcherInt64Matcher::right(mand)
-                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                Int64BinopMatcher::right(mand) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             ) == 1
             {
-                if Word64Adapter::is_word_n_shr::<isize>(BinopMatcherInt64Matcher::left(mand))
-                    || Word64Adapter::is_word_n_sar::<isize>(BinopMatcherInt64Matcher::left(mand))
+                if Word64Adapter::is_word_n_shr::<isize>(Int64BinopMatcher::left(mand))
+                    || Word64Adapter::is_word_n_sar::<isize>(Int64BinopMatcher::left(mand))
                 {
                     rt::local!(
-                        shift = BinopMatcherUint64Matcher::construct(
-                            (*BinopMatcherInt64Matcher::left(mand)).base.base.node()
-                        )
+                        shift = Uint64BinopMatcher::construct((*Int64BinopMatcher::left(mand)).base.base.node())
                     );
                     if ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                        BinopMatcherUint64Matcher::right(shift)
+                        Uint64BinopMatcher::right(shift)
                             as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ) && *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherUint64Matcher::right(shift)
+                        Uint64BinopMatcher::right(shift)
                             as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ) < 32
                     {
                         let mask = 1i32.wrapping_shl(
                             *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                                BinopMatcherUint64Matcher::right(shift)
+                                Uint64BinopMatcher::right(shift)
                                     as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                             ) as u32,
                         ) as u32;
-                        return optional_2::from_v_3(&mut Self::new(
-                            (*BinopMatcherUint64Matcher::left(shift)).base.base.node(),
+                        return OptionalBitfieldCheck::from_v_3(&mut Self::new(
+                            (*Uint64BinopMatcher::left(shift)).base.base.node(),
                             mask,
                             mask,
                             Word64Adapter::WORD_SIZE == 64,
                         ));
                     }
                 }
-                return optional_2::from_v_3(&mut Self::new(
-                    (*BinopMatcherInt64Matcher::left(mand)).base.base.node(),
+                return OptionalBitfieldCheck::from_v_3(&mut Self::new(
+                    (*Int64BinopMatcher::left(mand)).base.base.node(),
                     1,
                     1,
                     Word64Adapter::WORD_SIZE == 64,
                 ));
             }
         }
-        optional_2::<Self, OptionalMoveBaseBitfieldCheck>::new()
+        OptionalBitfieldCheck::new()
     }
 }
 
@@ -4627,25 +4219,18 @@ impl MachineOperatorReducer {
         }
         // Attempt to detect multiple bitfield checks from the same bitfield struct
         // and fold them into a single check.
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        let mut right_bitfield = BitfieldCheck::detect((*BinopMatcherInt32Matcher::right(m)).base.base.node());
-        if optional_2::<BitfieldCheck, OptionalMoveBaseBitfieldCheck>::to_bool_4(&raw const right_bitfield) {
-            let mut left_bitfield = BitfieldCheck::detect((*BinopMatcherInt32Matcher::left(m)).base.base.node());
-            if optional_2::<BitfieldCheck, OptionalMoveBaseBitfieldCheck>::to_bool_4(&raw const left_bitfield) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        let mut right_bitfield = BitfieldCheck::detect((*Int32BinopMatcher::right(m)).base.base.node());
+        if OptionalBitfieldCheck::to_bool(&raw const right_bitfield) {
+            let mut left_bitfield = BitfieldCheck::detect((*Int32BinopMatcher::left(m)).base.base.node());
+            if OptionalBitfieldCheck::to_bool(&raw const left_bitfield) {
                 let mut combined_bitfield = BitfieldCheck::try_combine(
-                    optional_2::<BitfieldCheck, OptionalMoveBaseBitfieldCheck>::arrow_mut_4(&raw mut left_bitfield),
-                    optional_2::<BitfieldCheck, OptionalMoveBaseBitfieldCheck>::deref_mut_4(&raw mut right_bitfield),
+                    OptionalBitfieldCheck::arrow_mut(&raw mut left_bitfield),
+                    OptionalBitfieldCheck::deref_mut_2(&raw mut right_bitfield),
                 );
-                if optional_2::<BitfieldCheck, OptionalMoveBaseBitfieldCheck>::to_bool_4(&raw const combined_bitfield) {
-                    let mut source = (*optional_2::<BitfieldCheck, OptionalMoveBaseBitfieldCheck>::arrow_mut_4(
-                        &raw mut combined_bitfield,
-                    ))
-                    .source;
-                    if (*optional_2::<BitfieldCheck, OptionalMoveBaseBitfieldCheck>::arrow_mut_4(
-                        &raw mut combined_bitfield,
-                    ))
-                    .truncate_from_64_bit
-                    {
+                if OptionalBitfieldCheck::to_bool(&raw const combined_bitfield) {
+                    let mut source = (*OptionalBitfieldCheck::arrow_mut(&raw mut combined_bitfield)).source;
+                    if (*OptionalBitfieldCheck::arrow_mut(&raw mut combined_bitfield)).truncate_from_64_bit {
                         source = Self::truncate_int64_to_int32(this, source);
                     }
                     Node::replace_input(
@@ -4654,10 +4239,7 @@ impl MachineOperatorReducer {
                         Self::word32_and(
                             this,
                             source,
-                            (*optional_2::<BitfieldCheck, OptionalMoveBaseBitfieldCheck>::arrow_mut_4(
-                                &raw mut combined_bitfield,
-                            ))
-                            .mask,
+                            (*OptionalBitfieldCheck::arrow_mut(&raw mut combined_bitfield)).mask,
                         ),
                     );
                     Node::replace_input(
@@ -4665,10 +4247,7 @@ impl MachineOperatorReducer {
                         1,
                         Self::int32_constant(
                             this,
-                            (*optional_2::<BitfieldCheck, OptionalMoveBaseBitfieldCheck>::arrow_mut_4(
-                                &raw mut combined_bitfield,
-                            ))
-                            .masked_value as i32,
+                            (*OptionalBitfieldCheck::arrow_mut(&raw mut combined_bitfield)).masked_value as i32,
                         ),
                     );
                     NodeProperties::change_op(node, MachineOperatorBuilder::word32_equal(Self::machine(this)));
@@ -4693,41 +4272,37 @@ impl MachineOperatorReducer {
         // Note the side condition for XOR: the optimization doesn't hold for
         // multiples of 32.
 
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
+        rt::local!(m = Int32BinopMatcher::construct(node));
         let shl: *mut Node;
         let shr: *mut Node;
-        if (*BinopMatcherInt32Matcher::left(m)).base.base.is_word32_shl()
-            && (*BinopMatcherInt32Matcher::right(m)).base.base.is_word32_shr()
+        if (*Int32BinopMatcher::left(m)).base.base.is_word32_shl()
+            && (*Int32BinopMatcher::right(m)).base.base.is_word32_shr()
         {
-            shl = (*BinopMatcherInt32Matcher::left(m)).base.base.node();
-            shr = (*BinopMatcherInt32Matcher::right(m)).base.base.node();
-        } else if (*BinopMatcherInt32Matcher::left(m)).base.base.is_word32_shr()
-            && (*BinopMatcherInt32Matcher::right(m)).base.base.is_word32_shl()
+            shl = (*Int32BinopMatcher::left(m)).base.base.node();
+            shr = (*Int32BinopMatcher::right(m)).base.base.node();
+        } else if (*Int32BinopMatcher::left(m)).base.base.is_word32_shr()
+            && (*Int32BinopMatcher::right(m)).base.base.is_word32_shl()
         {
-            shl = (*BinopMatcherInt32Matcher::right(m)).base.base.node();
-            shr = (*BinopMatcherInt32Matcher::left(m)).base.base.node();
+            shl = (*Int32BinopMatcher::right(m)).base.base.node();
+            shr = (*Int32BinopMatcher::left(m)).base.base.node();
         } else {
             return Reducer::no_change();
         }
-        rt::local!(mshl = BinopMatcherInt32Matcher::construct(shl));
-        rt::local!(mshr = BinopMatcherInt32Matcher::construct(shr));
-        if (*BinopMatcherInt32Matcher::left(mshl)).base.base.node()
-            != (*BinopMatcherInt32Matcher::left(mshr)).base.base.node()
-        {
+        rt::local!(mshl = Int32BinopMatcher::construct(shl));
+        rt::local!(mshr = Int32BinopMatcher::construct(shr));
+        if (*Int32BinopMatcher::left(mshl)).base.base.node() != (*Int32BinopMatcher::left(mshr)).base.base.node() {
             return Reducer::no_change();
         }
-        if (*BinopMatcherInt32Matcher::right(mshl)).base.has_resolved_value_2()
-            && (*BinopMatcherInt32Matcher::right(mshr)).base.has_resolved_value_2()
+        if (*Int32BinopMatcher::right(mshl)).base.has_resolved_value_2()
+            && (*Int32BinopMatcher::right(mshr)).base.has_resolved_value_2()
         {
             // Case where y is a constant.
             if (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                BinopMatcherInt32Matcher::right(mshl)
-                    as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                Int32BinopMatcher::right(mshl) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
             ))
             .wrapping_add(
                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::right(mshr)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::right(mshr) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ),
             ) != 32
             {
@@ -4735,8 +4310,7 @@ impl MachineOperatorReducer {
             }
             if matches!(Node::opcode(node), IrOpcodeValue::Word32Xor)
                 && (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::right(mshl)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::right(mshl) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) & 31)
                     == 0
             {
@@ -4745,20 +4319,18 @@ impl MachineOperatorReducer {
         } else {
             let sub: *mut Node;
             let y: *mut Node;
-            if (*BinopMatcherInt32Matcher::right(mshl)).base.base.is_int32_sub() {
-                sub = (*BinopMatcherInt32Matcher::right(mshl)).base.base.node();
-                y = (*BinopMatcherInt32Matcher::right(mshr)).base.base.node();
-            } else if (*BinopMatcherInt32Matcher::right(mshr)).base.base.is_int32_sub() {
-                sub = (*BinopMatcherInt32Matcher::right(mshr)).base.base.node();
-                y = (*BinopMatcherInt32Matcher::right(mshl)).base.base.node();
+            if (*Int32BinopMatcher::right(mshl)).base.base.is_int32_sub() {
+                sub = (*Int32BinopMatcher::right(mshl)).base.base.node();
+                y = (*Int32BinopMatcher::right(mshr)).base.base.node();
+            } else if (*Int32BinopMatcher::right(mshr)).base.base.is_int32_sub() {
+                sub = (*Int32BinopMatcher::right(mshr)).base.base.node();
+                y = (*Int32BinopMatcher::right(mshl)).base.base.node();
             } else {
                 return Reducer::no_change();
             }
-            rt::local!(msub = BinopMatcherInt32Matcher::construct(sub));
-            if !IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                BinopMatcherInt32Matcher::left(msub),
-                &32,
-            ) || (*BinopMatcherInt32Matcher::right(msub)).base.base.node() != y
+            rt::local!(msub = Int32BinopMatcher::construct(sub));
+            if !Int32Matcher::is(Int32BinopMatcher::left(msub), &32)
+                || (*Int32BinopMatcher::right(msub)).base.base.node() != y
             {
                 return Reducer::no_change();
             }
@@ -4767,57 +4339,53 @@ impl MachineOperatorReducer {
                 return Reducer::no_change();
             }
         }
-        Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(mshl)).base.base.node());
-        Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::right(mshr)).base.base.node());
+        Node::replace_input(node, 0, (*Int32BinopMatcher::left(mshl)).base.base.node());
+        Node::replace_input(node, 1, (*Int32BinopMatcher::right(mshr)).base.base.node());
         NodeProperties::change_op(node, MachineOperatorBuilder::word32_ror(Self::machine(this)));
         Reducer::changed(node)
     }
 
     pub unsafe fn reduce_word_n_or_word32_adapter(this: *mut Self, node: *mut Node) -> Reduction {
         let mut a = Word32Adapter::new(this);
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             // x | 0  => x
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &-1) {
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &-1) {
             // x | -1 => -1
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::right(m)).base.base.node());
         }
-        if BinopMatcherInt32Matcher::is_foldable(m) {
+        if Int32BinopMatcher::is_foldable(m) {
             // K | K  => K  (K stands for arbitrary constants)
             return Word32Adapter::replace_int_n(
                 &raw mut a,
                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::left(m)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) | *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::right(m)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ),
             );
         }
-        if BinopMatcherInt32Matcher::left_equals_right(m) {
+        if Int32BinopMatcher::left_equals_right(m) {
             // x | x => x
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
         // (x & K1) | K2 => x | K2 if K2 has ones for every zero bit in K1.
         // This case can be constructed by UpdateWord and UpdateWord32 in CSA.
-        if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2() {
-            if Word32Adapter::is_word_n_and_int32_matcher(*BinopMatcherInt32Matcher::left(m)) {
-                rt::local!(
-                    mand = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-                );
-                if (*BinopMatcherInt32Matcher::right(mand)).base.has_resolved_value_2() {
+        if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2() {
+            if Word32Adapter::is_word_n_and_int32_matcher(*Int32BinopMatcher::left(m)) {
+                rt::local!(mand = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+                if (*Int32BinopMatcher::right(mand)).base.has_resolved_value_2() {
                     if (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(m)
+                        Int32BinopMatcher::right(m)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ) | *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(mand)
+                        Int32BinopMatcher::right(mand)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     )) == -1
                     {
-                        Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(mand)).base.base.node());
+                        Node::replace_input(node, 0, (*Int32BinopMatcher::left(mand)).base.base.node());
                         return Reducer::changed(node);
                     }
                 }
@@ -4828,54 +4396,52 @@ impl MachineOperatorReducer {
 
     pub unsafe fn reduce_word_n_or_word64_adapter(this: *mut Self, node: *mut Node) -> Reduction {
         let mut a = Word64Adapter::new(this);
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x | 0  => x
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &-1) {
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &-1) {
             // x | -1 => -1
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::right(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::right(m)).base.base.node());
         }
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             // K | K  => K  (K stands for arbitrary constants)
             return Word64Adapter::replace_int_n(
                 &raw mut a,
                 *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::left(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) | *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ),
             );
         }
-        if BinopMatcherInt64Matcher::left_equals_right(m) {
+        if Int64BinopMatcher::left_equals_right(m) {
             // x | x => x
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
         // (x & K1) | K2 => x | K2 if K2 has ones for every zero bit in K1.
         // This case can be constructed by UpdateWord and UpdateWord32 in CSA.
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherInt64Matcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-        ) {
-            if Word64Adapter::is_word_n_and_int64_matcher(BinopMatcherInt64Matcher::left(m)) {
-                rt::local!(
-                    mand = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node())
-                );
+        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(Int64BinopMatcher::right(
+            m,
+        )
+            as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>)
+        {
+            if Word64Adapter::is_word_n_and_int64_matcher(Int64BinopMatcher::left(m)) {
+                rt::local!(mand = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
                 if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherInt64Matcher::right(mand)
+                    Int64BinopMatcher::right(mand)
                         as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) {
                     if (*ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(m)
+                        Int64BinopMatcher::right(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ) | *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(mand)
+                        Int64BinopMatcher::right(mand)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     )) == -1
                     {
-                        Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(mand)).base.base.node());
+                        Node::replace_input(node, 0, (*Int64BinopMatcher::left(mand)).base.base.node());
                         return Reducer::changed(node);
                     }
                 }
@@ -4894,40 +4460,33 @@ impl MachineOperatorReducer {
 
     pub unsafe fn reduce_word_n_xor_word32_adapter(this: *mut Self, node: *mut Node) -> Reduction {
         let mut a = Word32Adapter::new(this);
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             // x ^ 0 => x
-            return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int32BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt32Matcher::is_foldable(m) {
+        if Int32BinopMatcher::is_foldable(m) {
             // K ^ K => K  (K stands for arbitrary constants)
             return Word32Adapter::replace_int_n(
                 &raw mut a,
                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::left(m)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) ^ *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::right(m)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ),
             );
         }
-        if BinopMatcherInt32Matcher::left_equals_right(m) {
+        if Int32BinopMatcher::left_equals_right(m) {
             // x ^ x => 0
             return AdvancedReducer::replace(Word32Adapter::int_n_constant(&raw mut a, 0));
         }
-        if Word32Adapter::is_word_n_xor(*BinopMatcherInt32Matcher::left(m))
-            && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &-1)
+        if Word32Adapter::is_word_n_xor(*Int32BinopMatcher::left(m))
+            && Int32Matcher::is(Int32BinopMatcher::right(m), &-1)
         {
-            rt::local!(
-                mleft = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-            );
-            if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(
-                BinopMatcherInt32Matcher::right(mleft),
-                &-1,
-            ) {
+            rt::local!(mleft = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+            if Int32Matcher::is(Int32BinopMatcher::right(mleft), &-1) {
                 // (x ^ -1) ^ -1 => x
-                return AdvancedReducer::replace((*BinopMatcherInt32Matcher::left(mleft)).base.base.node());
+                return AdvancedReducer::replace((*Int32BinopMatcher::left(mleft)).base.base.node());
             }
         }
         Word32Adapter::try_match_word_n_ror(&raw mut a, node)
@@ -4935,53 +4494,46 @@ impl MachineOperatorReducer {
 
     pub unsafe fn reduce_word_n_xor_word64_adapter(this: *mut Self, node: *mut Node) -> Reduction {
         let mut a = Word64Adapter::new(this);
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x ^ 0 => x
-            return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(m)).base.base.node());
+            return AdvancedReducer::replace((*Int64BinopMatcher::left(m)).base.base.node());
         }
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             // K ^ K => K  (K stands for arbitrary constants)
             return Word64Adapter::replace_int_n(
                 &raw mut a,
                 *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::left(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) ^ *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ),
             );
         }
-        if BinopMatcherInt64Matcher::left_equals_right(m) {
+        if Int64BinopMatcher::left_equals_right(m) {
             // x ^ x => 0
             return AdvancedReducer::replace(Word64Adapter::int_n_constant(&raw mut a, 0));
         }
-        if Word64Adapter::is_word_n_xor(BinopMatcherInt64Matcher::left(m))
-            && IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &-1)
+        if Word64Adapter::is_word_n_xor(Int64BinopMatcher::left(m))
+            && Int64Matcher::is(Int64BinopMatcher::right(m), &-1)
         {
-            rt::local!(
-                mleft = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node())
-            );
-            if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(
-                BinopMatcherInt64Matcher::right(mleft),
-                &-1,
-            ) {
+            rt::local!(mleft = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
+            if Int64Matcher::is(Int64BinopMatcher::right(mleft), &-1) {
                 // (x ^ -1) ^ -1 => x
-                return AdvancedReducer::replace((*BinopMatcherInt64Matcher::left(mleft)).base.base.node());
+                return AdvancedReducer::replace((*Int64BinopMatcher::left(mleft)).base.base.node());
             }
         }
         Word64Adapter::try_match_word_n_ror(&raw mut a, node)
     }
 
     pub unsafe fn reduce_word32_xor(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if (*BinopMatcherInt32Matcher::right(m)).base.base.is_word32_equal()
-            && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::left(m), &1)
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if (*Int32BinopMatcher::right(m)).base.base.is_word32_equal()
+            && Int32Matcher::is(Int32BinopMatcher::left(m), &1)
         {
             return AdvancedReducer::replace(Self::word32_equal(
                 this,
-                (*BinopMatcherInt32Matcher::right(m)).base.base.node(),
+                (*Int32BinopMatcher::right(m)).base.base.node(),
                 Self::int32_constant(this, 0),
             ));
         }
@@ -4993,101 +4545,102 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_word32_equal(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-        if BinopMatcherInt32Matcher::is_foldable(m) {
+        rt::local!(m = Int32BinopMatcher::construct(node));
+        if Int32BinopMatcher::is_foldable(m) {
             // K == K => K  (K stands for arbitrary constants)
             return Self::replace_bool(
                 this,
                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::left(m)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::left(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) == *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherInt32Matcher::right(m)
-                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                    Int32BinopMatcher::right(m) as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ),
             );
         }
-        if (*BinopMatcherInt32Matcher::left(m)).base.base.is_int32_sub()
-            && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0)
-        {
+        if (*Int32BinopMatcher::left(m)).base.base.is_int32_sub() && Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             // x - y == 0 => x == y
-            rt::local!(
-                msub = BinopMatcherInt32Matcher::construct((*BinopMatcherInt32Matcher::left(m)).base.base.node())
-            );
-            Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(msub)).base.base.node());
-            Node::replace_input(node, 1, (*BinopMatcherInt32Matcher::right(msub)).base.base.node());
+            rt::local!(msub = Int32BinopMatcher::construct((*Int32BinopMatcher::left(m)).base.base.node()));
+            Node::replace_input(node, 0, (*Int32BinopMatcher::left(msub)).base.base.node());
+            Node::replace_input(node, 1, (*Int32BinopMatcher::right(msub)).base.base.node());
             return Reducer::changed(node);
         }
         // TODO(turbofan): fold HeapConstant, ExternalReference, pointer compares
-        if BinopMatcherInt32Matcher::left_equals_right(m) {
+        if Int32BinopMatcher::left_equals_right(m) {
             // x == x => true
             return Self::replace_bool(this, true);
         }
-        if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2() {
-            let mut replacements = OptionalNodeU32::new();
-            if (*BinopMatcherInt32Matcher::left(m)).base.base.is_truncate_int64_to_int32() {
-                OptionalNodeU32::assign_move(
+        if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2() {
+            let mut replacements = optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::new();
+            if (*Int32BinopMatcher::left(m)).base.base.is_truncate_int64_to_int32() {
+                optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::assign_move(
                     &raw mut replacements,
                     &mut Self::reduce_word_equal_for_constant_rhs_word64_adapter_u32(
                         this,
-                        NodeProperties::get_value_input((*BinopMatcherInt32Matcher::left(m)).base.base.node(), 0),
+                        NodeProperties::get_value_input((*Int32BinopMatcher::left(m)).base.base.node(), 0),
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(m)
+                            Int32BinopMatcher::right(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ) as u32,
                     ),
                 );
             } else {
-                OptionalNodeU32::assign_move(
+                optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::assign_move(
                     &raw mut replacements,
                     &mut Self::reduce_word_equal_for_constant_rhs_word32_adapter(
                         this,
-                        (*BinopMatcherInt32Matcher::left(m)).base.base.node(),
+                        (*Int32BinopMatcher::left(m)).base.base.node(),
                         *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                            BinopMatcherInt32Matcher::right(m)
+                            Int32BinopMatcher::right(m)
                                 as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                         ) as u32,
                     ),
                 );
             }
-            if OptionalNodeU32::to_bool_4(&raw const replacements) {
-                Node::replace_input(node, 0, (*OptionalNodeU32::arrow_mut_4(&raw mut replacements)).first);
+            if optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::to_bool(&raw const replacements) {
+                Node::replace_input(
+                    node,
+                    0,
+                    (*optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::arrow_mut(&raw mut replacements))
+                        .first,
+                );
                 Node::replace_input(
                     node,
                     1,
-                    Self::uint32_constant(this, (*OptionalNodeU32::arrow_mut_4(&raw mut replacements)).second),
+                    Self::uint32_constant(
+                        this,
+                        (*optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::arrow_mut(
+                            &raw mut replacements,
+                        ))
+                        .second,
+                    ),
                 );
                 return Reducer::changed(node);
             }
             // Simplifying (x+k1)==k2 into x==k2-k1.
-            if (*BinopMatcherInt32Matcher::left(m)).base.base.is_int32_add()
-                && (*BinopMatcherInt32Matcher::right(m)).base.base.is_int32_constant()
+            if (*Int32BinopMatcher::left(m)).base.base.is_int32_add()
+                && (*Int32BinopMatcher::right(m)).base.base.is_int32_constant()
             {
                 rt::local!(
-                    AddMatcherInt32BinopMatcher,
-                    m_add = AddMatcherInt32BinopMatcher::construct::<
-                        { AddMatcherInt32BinopMatcher::SUB_OPCODE as u32 },
-                        { AddMatcherInt32BinopMatcher::ADD_OPCODE as u32 },
-                    >((*BinopMatcherInt32Matcher::left(m)).base.base.node())
+                    Int32AddMatcher,
+                    m_add = Int32AddMatcher::construct::<
+                        { Int32AddMatcher::SUB_OPCODE as u32 },
+                        { Int32AddMatcher::ADD_OPCODE as u32 },
+                    >((*Int32BinopMatcher::left(m)).base.base.node())
                 );
-                if (*BinopMatcherInt32Matcher::right(m_add as *const BinopMatcherInt32Matcher))
-                    .base
-                    .base
-                    .is_int32_constant()
-                {
+                if (*Int32BinopMatcher::right(m_add as *const Int32BinopMatcher)).base.base.is_int32_constant() {
                     let lte_right = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(m)
+                        Int32BinopMatcher::right(m)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     );
                     let add_right = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherInt32Matcher::right(m_add as *const BinopMatcherInt32Matcher)
+                        Int32BinopMatcher::right(m_add as *const Int32BinopMatcher)
                             as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     );
                     // No need to consider overflow in this condition (==).
                     Node::replace_input(
                         node,
                         0,
-                        (*BinopMatcherInt32Matcher::left(m_add as *const BinopMatcherInt32Matcher)).base.base.node(),
+                        (*Int32BinopMatcher::left(m_add as *const Int32BinopMatcher)).base.base.node(),
                     );
                     Node::replace_input(node, 1, Self::int32_constant(this, lte_right.wrapping_sub(add_right)));
                     return Reducer::changed(node);
@@ -5098,85 +4651,89 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_word64_equal(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
-        if BinopMatcherInt64Matcher::is_foldable_int64_matcher(m) {
+        rt::local!(m = Int64BinopMatcher::construct(node));
+        if Int64BinopMatcher::is_foldable_int64_matcher(m) {
             // K == K => K  (K stands for arbitrary constants)
             return Self::replace_bool(
                 this,
                 *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::left(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::left(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) == *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ),
             );
         }
-        if (*BinopMatcherInt64Matcher::left(m)).base.base.is_int64_sub()
-            && IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(BinopMatcherInt64Matcher::right(m), &0)
-        {
+        if (*Int64BinopMatcher::left(m)).base.base.is_int64_sub() && Int64Matcher::is(Int64BinopMatcher::right(m), &0) {
             // x - y == 0 => x == y
-            rt::local!(
-                msub = BinopMatcherInt64Matcher::construct((*BinopMatcherInt64Matcher::left(m)).base.base.node())
-            );
-            Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(msub)).base.base.node());
-            Node::replace_input(node, 1, (*BinopMatcherInt64Matcher::right(msub)).base.base.node());
+            rt::local!(msub = Int64BinopMatcher::construct((*Int64BinopMatcher::left(m)).base.base.node()));
+            Node::replace_input(node, 0, (*Int64BinopMatcher::left(msub)).base.base.node());
+            Node::replace_input(node, 1, (*Int64BinopMatcher::right(msub)).base.base.node());
             return Reducer::changed(node);
         }
         // TODO(turbofan): fold HeapConstant, ExternalReference, pointer compares
-        if BinopMatcherInt64Matcher::left_equals_right(m) {
+        if Int64BinopMatcher::left_equals_right(m) {
             // x == x => true
             return Self::replace_bool(this, true);
         }
-        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-            BinopMatcherInt64Matcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
-        ) {
+        if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(Int64BinopMatcher::right(
+            m,
+        )
+            as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>)
+        {
             let mut replacements = Self::reduce_word_equal_for_constant_rhs_word64_adapter_usize(
                 this,
-                (*BinopMatcherInt64Matcher::left(m)).base.base.node(),
+                (*Int64BinopMatcher::left(m)).base.base.node(),
                 *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) as usize,
             );
-            if OptionalNodeUsize::to_bool_4(&raw const replacements) {
-                Node::replace_input(node, 0, (*OptionalNodeUsize::arrow_mut_4(&raw mut replacements)).first);
+            if optional_2::<pair<*mut Node, usize>, OptionalMoveBaseNodeUsize>::to_bool(&raw const replacements) {
+                Node::replace_input(
+                    node,
+                    0,
+                    (*optional_2::<pair<*mut Node, usize>, OptionalMoveBaseNodeUsize>::arrow_mut(
+                        &raw mut replacements,
+                    ))
+                    .first,
+                );
                 Node::replace_input(
                     node,
                     1,
-                    Self::uint64_constant(this, (*OptionalNodeUsize::arrow_mut_4(&raw mut replacements)).second),
+                    Self::uint64_constant(
+                        this,
+                        (*optional_2::<pair<*mut Node, usize>, OptionalMoveBaseNodeUsize>::arrow_mut(
+                            &raw mut replacements,
+                        ))
+                        .second,
+                    ),
                 );
                 return Reducer::changed(node);
             }
             // Simplifying (x+k1)==k2 into x==k2-k1.
-            if (*BinopMatcherInt64Matcher::left(m)).base.base.is_int64_add()
-                && (*BinopMatcherInt64Matcher::right(m)).base.base.is_int64_constant()
+            if (*Int64BinopMatcher::left(m)).base.base.is_int64_add()
+                && (*Int64BinopMatcher::right(m)).base.base.is_int64_constant()
             {
                 rt::local!(
-                    AddMatcherInt64BinopMatcher,
-                    m_add = AddMatcherInt64BinopMatcher::construct::<
-                        { AddMatcherInt64BinopMatcher::SUB_OPCODE as u32 },
-                        { AddMatcherInt64BinopMatcher::ADD_OPCODE as u32 },
-                    >((*BinopMatcherInt64Matcher::left(m)).base.base.node())
+                    Int64AddMatcher,
+                    m_add = Int64AddMatcher::construct::<
+                        { Int64AddMatcher::SUB_OPCODE as u32 },
+                        { Int64AddMatcher::ADD_OPCODE as u32 },
+                    >((*Int64BinopMatcher::left(m)).base.base.node())
                 );
-                if (*BinopMatcherInt64Matcher::right(m_add as *const BinopMatcherInt64Matcher))
-                    .base
-                    .base
-                    .is_int64_constant()
-                {
+                if (*Int64BinopMatcher::right(m_add as *const Int64BinopMatcher)).base.base.is_int64_constant() {
                     let lte_right = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(m)
+                        Int64BinopMatcher::right(m)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     );
                     let add_right = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherInt64Matcher::right(m_add as *const BinopMatcherInt64Matcher)
+                        Int64BinopMatcher::right(m_add as *const Int64BinopMatcher)
                             as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     );
                     // No need to consider overflow in this condition (==).
                     Node::replace_input(
                         node,
                         0,
-                        (*BinopMatcherInt64Matcher::left(m_add as *const BinopMatcherInt64Matcher)).base.base.node(),
+                        (*Int64BinopMatcher::left(m_add as *const Int64BinopMatcher)).base.base.node(),
                     );
                     Node::replace_input(node, 1, Self::int64_constant(this, lte_right.wrapping_sub(add_right)));
                     return Reducer::changed(node);
@@ -5188,15 +4745,14 @@ impl MachineOperatorReducer {
             // ====>
             // word32_equal(a,int32_constant(c))
             // -------------------------------------------------
-            if (*BinopMatcherInt64Matcher::left(m)).base.base.is_change_int32_to_int64() {
+            if (*Int64BinopMatcher::left(m)).base.base.is_change_int32_to_int64() {
                 let right_value = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherInt64Matcher::right(m)
-                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 );
                 // int64_constant can be casted from an int32_constant
                 if right_value == right_value as i32 as isize {
                     NodeProperties::change_op(node, MachineOperatorBuilder::word32_equal(Self::machine(this)));
-                    Node::replace_input(node, 0, (*BinopMatcherInt64Matcher::left(m)).base.base.input_at(0));
+                    Node::replace_input(node, 0, (*Int64BinopMatcher::left(m)).base.base.input_at(0));
                     Node::replace_input(node, 1, Self::int32_constant(this, right_value as i32));
                     return Reducer::changed(node);
                 } else {
@@ -5211,8 +4767,8 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_float64_insert_low_word32(this: *mut Self, node: *mut Node) -> Reduction {
-        let mlhs = BoxedFloatMatcher::new(Node::input_at(node, 0));
-        let mrhs = IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 1));
+        let mlhs = Float64Matcher::new(Node::input_at(node, 0));
+        let mrhs = Uint32Matcher::new(Node::input_at(node, 1));
         if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(&raw const mlhs.base)
             && mrhs.base.has_resolved_value_2()
         {
@@ -5234,8 +4790,8 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_float64_insert_high_word32(this: *mut Self, node: *mut Node) -> Reduction {
-        let mlhs = BoxedFloatMatcher::new(Node::input_at(node, 0));
-        let mrhs = IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 1));
+        let mlhs = Float64Matcher::new(Node::input_at(node, 0));
+        let mrhs = Uint32Matcher::new(Node::input_at(node, 1));
         if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(&raw const mlhs.base)
             && mrhs.base.has_resolved_value_2()
         {
@@ -5258,11 +4814,11 @@ impl MachineOperatorReducer {
     }
 }
 
-pub unsafe fn is_float64_representable_as_float32(m: *const BoxedFloatMatcher) -> bool {
+pub unsafe fn is_float64_representable_as_float32(m: *const Float64Matcher) -> bool {
     if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
         m as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
     ) {
-        let v = BoxedFloatMatcher::scalar_value(m);
+        let v = Float64Matcher::scalar_value(m);
         return double_to_float32(v) as f64 == v;
     }
     false
@@ -5270,76 +4826,40 @@ pub unsafe fn is_float64_representable_as_float32(m: *const BoxedFloatMatcher) -
 
 impl MachineOperatorReducer {
     pub unsafe fn reduce_float64_compare(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(m = BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::construct(node));
-        if BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::is_foldable_float64_matcher(m) {
+        rt::local!(m = Float64BinopMatcher::construct(node));
+        if Float64BinopMatcher::is_foldable(m) {
             match Node::opcode(node) {
                 IrOpcodeValue::Float64Equal => {
                     return Self::replace_bool(
                         this,
-                        BoxedFloatMatcher::scalar_value(BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::left(m))
-                            == BoxedFloatMatcher::scalar_value(BinopMatcher::<
-                                BoxedFloatMatcher,
-                                { MachineRepresentation::Float64 as u8 },
-                            >::right(m)),
+                        Float64Matcher::scalar_value(Float64BinopMatcher::left(m))
+                            == Float64Matcher::scalar_value(Float64BinopMatcher::right(m)),
                     );
                 }
                 IrOpcodeValue::Float64LessThan => {
                     return Self::replace_bool(
                         this,
-                        BoxedFloatMatcher::scalar_value(BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::left(m))
-                            < BoxedFloatMatcher::scalar_value(BinopMatcher::<
-                                BoxedFloatMatcher,
-                                { MachineRepresentation::Float64 as u8 },
-                            >::right(m)),
+                        Float64Matcher::scalar_value(Float64BinopMatcher::left(m))
+                            < Float64Matcher::scalar_value(Float64BinopMatcher::right(m)),
                     );
                 }
                 IrOpcodeValue::Float64LessThanOrEqual => {
                     return Self::replace_bool(
                         this,
-                        BoxedFloatMatcher::scalar_value(BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::left(m))
-                            <= BoxedFloatMatcher::scalar_value(BinopMatcher::<
-                                BoxedFloatMatcher,
-                                { MachineRepresentation::Float64 as u8 },
-                            >::right(m)),
+                        Float64Matcher::scalar_value(Float64BinopMatcher::left(m))
+                            <= Float64Matcher::scalar_value(Float64BinopMatcher::right(m)),
                     );
                 }
                 _ => {
                     unreachable!();
                 }
             }
-        } else if ((*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m))
-            .base
-            .base
-            .is_change_float32_to_float64()
-            && (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m))
-                .base
-                .base
-                .is_change_float32_to_float64())
-            || ((*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m))
-                .base
-                .base
-                .is_change_float32_to_float64()
-                && is_float64_representable_as_float32(BinopMatcher::<
-                    BoxedFloatMatcher,
-                    { MachineRepresentation::Float64 as u8 },
-                >::right(m)))
-            || (is_float64_representable_as_float32(BinopMatcher::<
-                BoxedFloatMatcher,
-                { MachineRepresentation::Float64 as u8 },
-            >::left(m))
-                && (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m))
-                    .base
-                    .base
-                    .is_change_float32_to_float64())
+        } else if ((*Float64BinopMatcher::left(m)).base.base.is_change_float32_to_float64()
+            && (*Float64BinopMatcher::right(m)).base.base.is_change_float32_to_float64())
+            || ((*Float64BinopMatcher::left(m)).base.base.is_change_float32_to_float64()
+                && is_float64_representable_as_float32(Float64BinopMatcher::right(m)))
+            || (is_float64_representable_as_float32(Float64BinopMatcher::left(m))
+                && (*Float64BinopMatcher::right(m)).base.base.is_change_float32_to_float64())
         {
             // As all Float32 values have an exact representation in Float64, comparing
             // two Float64 values both converted from Float32 is equivalent to comparing
@@ -5367,42 +4887,24 @@ impl MachineOperatorReducer {
                 node,
                 0,
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m)
+                    Float64BinopMatcher::left(m)
                         as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
                 ) {
-                    Self::float32_constant(
-                        this,
-                        BoxedFloatMatcher::scalar_value(BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::left(m)) as f32,
-                    )
+                    Self::float32_constant(this, Float64Matcher::scalar_value(Float64BinopMatcher::left(m)) as f32)
                 } else {
-                    (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::left(m))
-                        .base
-                        .base
-                        .input_at(0)
+                    (*Float64BinopMatcher::left(m)).base.base.input_at(0)
                 },
             );
             Node::replace_input(
                 node,
                 1,
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
-                    BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m)
+                    Float64BinopMatcher::right(m)
                         as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
                 ) {
-                    Self::float32_constant(
-                        this,
-                        BoxedFloatMatcher::scalar_value(BinopMatcher::<
-                            BoxedFloatMatcher,
-                            { MachineRepresentation::Float64 as u8 },
-                        >::right(m)) as f32,
-                    )
+                    Self::float32_constant(this, Float64Matcher::scalar_value(Float64BinopMatcher::right(m)) as f32)
                 } else {
-                    (*BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::right(m))
-                        .base
-                        .base
-                        .input_at(0)
+                    (*Float64BinopMatcher::right(m)).base.base.input_at(0)
                 },
             );
             return Reducer::changed(node);
@@ -5411,9 +4913,9 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn reduce_float64_round_down(this: *mut Self, node: *mut Node) -> Reduction {
-        let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+        let m = Float64Matcher::new(Node::input_at(node, 0));
         if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(&raw const m.base) {
-            return Self::replace_float64(this, rt::math::floor(BoxedFloatMatcher::scalar_value(&raw const m)));
+            return Self::replace_float64(this, rt::math::floor(Float64Matcher::scalar_value(&raw const m)));
         }
         Reducer::no_change()
     }
@@ -5423,12 +4925,12 @@ impl MachineOperatorReducer {
 pub unsafe fn is_zero(node: *mut Node) -> bool {
     match Node::opcode(node) {
         IrOpcodeValue::Int32Constant => {
-            let m = IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::new(node);
-            return IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(&raw const m, &0);
+            let m = Int32Matcher::new(node);
+            return Int32Matcher::is(&raw const m, &0);
         }
         IrOpcodeValue::Int64Constant => {
-            let m = IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new(node);
-            return IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(&raw const m, &0);
+            let m = Int64Matcher::new(node);
+            return Int64Matcher::is(&raw const m, &0);
         }
         _ => {}
     }
@@ -5439,12 +4941,12 @@ pub unsafe fn is_zero(node: *mut Node) -> bool {
 /// "== 0" part).
 pub unsafe fn try_get_inverted_condition(cond: *mut Node) -> optional<*mut Node> {
     if matches!(Node::opcode(cond), IrOpcodeValue::Word32Equal) {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(cond));
-        if is_zero((*BinopMatcherInt32Matcher::right(m)).base.base.node()) {
-            return optional::from_v((*BinopMatcherInt32Matcher::left(m)).base.base.node());
+        rt::local!(m = Int32BinopMatcher::construct(cond));
+        if is_zero((*Int32BinopMatcher::right(m)).base.base.node()) {
+            return optional::from_v((*Int32BinopMatcher::left(m)).base.base.node());
         }
     }
-    optional::from_nullopt_t_nullopt_t_3(NULLOPT)
+    optional::<*mut Node>::from_nullopt_t_nullopt_t(NULLOPT)
 }
 
 #[repr(C)]
@@ -5462,7 +4964,7 @@ pub struct SimplifiedCondition {
 pub unsafe fn try_simplify_compare_zero(mut cond: *mut Node) -> optional<SimplifiedCondition> {
     let mut is_inverted = false;
     let mut changed = false;
-    let mut new_cond = optional::<*mut Node>::new_4();
+    let mut new_cond = optional::<*mut Node>::new_2();
     while (*{
         new_cond = try_get_inverted_condition(cond);
         &raw mut new_cond
@@ -5673,12 +5175,15 @@ impl MachineOperatorReducer {
                 condition.node(),
                 0,
             );
-        if OptionalNodeU32::to_bool_4(&raw const replacements)
-            && (*OptionalNodeU32::arrow_mut_4(&raw mut replacements)).second == 0
+        if optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::to_bool(&raw const replacements)
+            && (*optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::arrow_mut(&raw mut replacements)).second
+                == 0
         {
-            return optional::from_v_ref((*OptionalNodeU32::arrow_mut_4(&raw mut replacements)).first);
+            return optional::from_v_ref(
+                (*optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::arrow_mut(&raw mut replacements)).first,
+            );
         }
-        optional::new_4()
+        optional::<*mut Node>::new_2()
     }
 }
 
@@ -5687,7 +5192,7 @@ pub trait ReduceWordEqualForConstantRhs<WordNAdapter>: Sized {
         this: *mut MachineOperatorReducer,
         lhs: *mut Node,
         rhs: u32,
-    ) -> OptionalNodeU32;
+    ) -> optional_2<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>;
 }
 
 impl MachineOperatorReducer {
@@ -5701,25 +5206,22 @@ impl MachineOperatorReducer {
         this: *mut Self,
         lhs: *mut Node,
         rhs: u32,
-    ) -> OptionalNodeU32 {
+    ) -> optional_2<pair<*mut Node, u32>, OptionalMoveBaseNodeU32> {
         if Word32Adapter::is_word_n_and_node_matcher(NodeMatcher::new(lhs)) {
-            rt::local!(mand = BinopMatcherUint32Matcher::construct(lhs));
-            if (Word32Adapter::is_word_n_shr::<u32>(*BinopMatcherUint32Matcher::left(mand))
-                || Word32Adapter::is_word_n_sar::<u32>(*BinopMatcherUint32Matcher::left(mand)))
-                && (*BinopMatcherUint32Matcher::right(mand)).base.has_resolved_value_2()
+            rt::local!(mand = Uint32BinopMatcher::construct(lhs));
+            if (Word32Adapter::is_word_n_shr::<u32>(*Uint32BinopMatcher::left(mand))
+                || Word32Adapter::is_word_n_sar::<u32>(*Uint32BinopMatcher::left(mand)))
+                && (*Uint32BinopMatcher::right(mand)).base.has_resolved_value_2()
             {
-                rt::local!(
-                    mshift =
-                        BinopMatcherUint32Matcher::construct((*BinopMatcherUint32Matcher::left(mand)).base.base.node())
-                );
+                rt::local!(mshift = Uint32BinopMatcher::construct((*Uint32BinopMatcher::left(mand)).base.base.node()));
                 // ((x >> K1) & K2) == K3 => (x & (K2 << K1)) == (K3 << K1)
-                if (*BinopMatcherUint32Matcher::right(mshift)).base.has_resolved_value_2() {
+                if (*Uint32BinopMatcher::right(mshift)).base.has_resolved_value_2() {
                     let shift_bits = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherUint32Matcher::right(mshift)
+                        Uint32BinopMatcher::right(mshift)
                             as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                     );
                     let mask = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        BinopMatcherUint32Matcher::right(mand)
+                        Uint32BinopMatcher::right(mand)
                             as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                     );
                     // Make sure that we won't shift data off the end, and that all of the
@@ -5728,19 +5230,25 @@ impl MachineOperatorReducer {
                         && shift_bits <= count_leading_zeros_u32(rhs)
                         && mask.wrapping_shl(shift_bits) <= u32::MAX
                     {
-                        let mut new_input = (*BinopMatcherUint32Matcher::left(mshift)).base.base.node();
+                        let mut new_input = (*Uint32BinopMatcher::left(mshift)).base.base.node();
                         let new_mask = mask.wrapping_shl(shift_bits);
                         let new_rhs = rhs.wrapping_shl(shift_bits);
                         if Word32Adapter::WORD_SIZE == 64 {
                             // We can truncate before performing the And.
                             new_input = Self::truncate_int64_to_int32(this, new_input);
-                            return OptionalNodeU32::from_v_move(make_pair::<*mut Node, u32>(
+                            return optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::from_v(make_pair::<
+                                *mut Node,
+                                u32,
+                            >(
                                 Self::word32_and(this, new_input, new_mask),
                                 new_rhs,
                             ));
                         } else {
                             let mut a = Word32Adapter::new(this);
-                            return OptionalNodeU32::from_v_move(make_pair::<*mut Node, u32>(
+                            return optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::from_v(make_pair::<
+                                *mut Node,
+                                u32,
+                            >(
                                 Word32Adapter::word_n_and(
                                     &raw mut a,
                                     new_input,
@@ -5756,52 +5264,52 @@ impl MachineOperatorReducer {
         // Replaces (x >> n) == k with x == k << n, with "k << n" being computed
         // here at compile time.
         if Word32Adapter::is_word_n_sar_shift_out_zeros(Node::op(lhs)) && Node::use_count(lhs) == 1 {
-            rt::local!(mshift = BinopMatcherUint32Matcher::construct(lhs));
-            if (*BinopMatcherUint32Matcher::right(mshift)).base.has_resolved_value_2() {
+            rt::local!(mshift = Uint32BinopMatcher::construct(lhs));
+            if (*Uint32BinopMatcher::right(mshift)).base.has_resolved_value_2() {
                 let shift = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                    BinopMatcherUint32Matcher::right(mshift)
+                    Uint32BinopMatcher::right(mshift)
                         as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ) as i32;
                 if can_revert_left_shift_with_right_shift_i32(rhs as i32, shift) {
-                    return OptionalNodeU32::from_v_move(make_pair::<*mut Node, u32>(
-                        (*BinopMatcherUint32Matcher::left(mshift)).base.base.node(),
+                    return optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::from_v(make_pair::<
+                        *mut Node,
+                        u32,
+                    >(
+                        (*Uint32BinopMatcher::left(mshift)).base.base.node(),
                         rhs.wrapping_shl(shift as u32),
                     ));
                 }
             }
         }
-        OptionalNodeU32::new()
+        optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::new()
     }
 
     pub unsafe fn reduce_word_equal_for_constant_rhs_word64_adapter_u32(
         this: *mut Self,
         lhs: *mut Node,
         rhs: u32,
-    ) -> OptionalNodeU32 {
+    ) -> optional_2<pair<*mut Node, u32>, OptionalMoveBaseNodeU32> {
         if Word64Adapter::is_word_n_and_node_matcher(NodeMatcher::new(lhs)) {
-            rt::local!(mand = BinopMatcherUint64Matcher::construct(lhs));
-            if (Word64Adapter::is_word_n_shr::<usize>(BinopMatcherUint64Matcher::left(mand))
-                || Word64Adapter::is_word_n_sar::<usize>(BinopMatcherUint64Matcher::left(mand)))
+            rt::local!(mand = Uint64BinopMatcher::construct(lhs));
+            if (Word64Adapter::is_word_n_shr::<usize>(Uint64BinopMatcher::left(mand))
+                || Word64Adapter::is_word_n_sar::<usize>(Uint64BinopMatcher::left(mand)))
                 && ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherUint64Matcher::right(mand)
+                    Uint64BinopMatcher::right(mand)
                         as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 )
             {
-                rt::local!(
-                    mshift =
-                        BinopMatcherUint64Matcher::construct((*BinopMatcherUint64Matcher::left(mand)).base.base.node())
-                );
+                rt::local!(mshift = Uint64BinopMatcher::construct((*Uint64BinopMatcher::left(mand)).base.base.node()));
                 // ((x >> K1) & K2) == K3 => (x & (K2 << K1)) == (K3 << K1)
                 if ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherUint64Matcher::right(mshift)
+                    Uint64BinopMatcher::right(mshift)
                         as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) {
                     let shift_bits = *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherUint64Matcher::right(mshift)
+                        Uint64BinopMatcher::right(mshift)
                             as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                     );
                     let mask = *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherUint64Matcher::right(mand)
+                        Uint64BinopMatcher::right(mand)
                             as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                     );
                     // Make sure that we won't shift data off the end, and that all of the
@@ -5810,19 +5318,25 @@ impl MachineOperatorReducer {
                         && shift_bits <= count_leading_zeros_u32(rhs) as usize
                         && mask.wrapping_shl(shift_bits as u32) <= u32::MAX as usize
                     {
-                        let mut new_input = (*BinopMatcherUint64Matcher::left(mshift)).base.base.node();
+                        let mut new_input = (*Uint64BinopMatcher::left(mshift)).base.base.node();
                         let new_mask = mask.wrapping_shl(shift_bits as u32) as u32;
                         let new_rhs = rhs.wrapping_shl(shift_bits as u32);
                         if Word64Adapter::WORD_SIZE == 64 {
                             // We can truncate before performing the And.
                             new_input = Self::truncate_int64_to_int32(this, new_input);
-                            return OptionalNodeU32::from_v_move(make_pair::<*mut Node, u32>(
+                            return optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::from_v(make_pair::<
+                                *mut Node,
+                                u32,
+                            >(
                                 Self::word32_and(this, new_input, new_mask),
                                 new_rhs,
                             ));
                         } else {
                             let mut a = Word64Adapter::new(this);
-                            return OptionalNodeU32::from_v_move(make_pair::<*mut Node, u32>(
+                            return optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::from_v(make_pair::<
+                                *mut Node,
+                                u32,
+                            >(
                                 Word64Adapter::word_n_and(
                                     &raw mut a,
                                     new_input,
@@ -5837,38 +5351,35 @@ impl MachineOperatorReducer {
         }
         // Replaces (x >> n) == k with x == k << n, with "k << n" being computed
         // here at compile time.
-        OptionalNodeU32::new()
+        optional_2::<pair<*mut Node, u32>, OptionalMoveBaseNodeU32>::new()
     }
 
     pub unsafe fn reduce_word_equal_for_constant_rhs_word64_adapter_usize(
         this: *mut Self,
         lhs: *mut Node,
         rhs: usize,
-    ) -> OptionalNodeUsize {
+    ) -> optional_2<pair<*mut Node, usize>, OptionalMoveBaseNodeUsize> {
         if Word64Adapter::is_word_n_and_node_matcher(NodeMatcher::new(lhs)) {
-            rt::local!(mand = BinopMatcherUint64Matcher::construct(lhs));
-            if (Word64Adapter::is_word_n_shr::<usize>(BinopMatcherUint64Matcher::left(mand))
-                || Word64Adapter::is_word_n_sar::<usize>(BinopMatcherUint64Matcher::left(mand)))
+            rt::local!(mand = Uint64BinopMatcher::construct(lhs));
+            if (Word64Adapter::is_word_n_shr::<usize>(Uint64BinopMatcher::left(mand))
+                || Word64Adapter::is_word_n_sar::<usize>(Uint64BinopMatcher::left(mand)))
                 && ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherUint64Matcher::right(mand)
+                    Uint64BinopMatcher::right(mand)
                         as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 )
             {
-                rt::local!(
-                    mshift =
-                        BinopMatcherUint64Matcher::construct((*BinopMatcherUint64Matcher::left(mand)).base.base.node())
-                );
+                rt::local!(mshift = Uint64BinopMatcher::construct((*Uint64BinopMatcher::left(mand)).base.base.node()));
                 // ((x >> K1) & K2) == K3 => (x & (K2 << K1)) == (K3 << K1)
                 if ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                    BinopMatcherUint64Matcher::right(mshift)
+                    Uint64BinopMatcher::right(mshift)
                         as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) {
                     let shift_bits = *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherUint64Matcher::right(mshift)
+                        Uint64BinopMatcher::right(mshift)
                             as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                     );
                     let mask = *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                        BinopMatcherUint64Matcher::right(mand)
+                        Uint64BinopMatcher::right(mand)
                             as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                     );
                     // Make sure that we won't shift data off the end, and that all of the
@@ -5876,11 +5387,14 @@ impl MachineOperatorReducer {
                     if shift_bits <= count_leading_zeros_usize(mask) as usize
                         && shift_bits <= count_leading_zeros_usize(rhs) as usize
                     {
-                        let new_input = (*BinopMatcherUint64Matcher::left(mshift)).base.base.node();
+                        let new_input = (*Uint64BinopMatcher::left(mshift)).base.base.node();
                         let new_mask = mask.wrapping_shl(shift_bits as u32);
                         let new_rhs = rhs.wrapping_shl(shift_bits as u32);
                         let mut a = Word64Adapter::new(this);
-                        return OptionalNodeUsize::from_v_move(make_pair::<*mut Node, usize>(
+                        return optional_2::<pair<*mut Node, usize>, OptionalMoveBaseNodeUsize>::from_v(make_pair::<
+                            *mut Node,
+                            usize,
+                        >(
                             Word64Adapter::word_n_and(
                                 &raw mut a,
                                 new_input,
@@ -5895,40 +5409,32 @@ impl MachineOperatorReducer {
         // Replaces (x >> n) == k with x == k << n, with "k << n" being computed
         // here at compile time.
         if Word64Adapter::is_word_n_sar_shift_out_zeros(Node::op(lhs)) && Node::use_count(lhs) == 1 {
-            rt::local!(mshift = BinopMatcherUint64Matcher::construct(lhs));
+            rt::local!(mshift = Uint64BinopMatcher::construct(lhs));
             if ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
-                BinopMatcherUint64Matcher::right(mshift)
+                Uint64BinopMatcher::right(mshift)
                     as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
             ) {
                 let shift = *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
-                    BinopMatcherUint64Matcher::right(mshift)
+                    Uint64BinopMatcher::right(mshift)
                         as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ) as isize;
                 if can_revert_left_shift_with_right_shift_isize(rhs as isize, shift) {
-                    return OptionalNodeUsize::from_v_move(make_pair::<*mut Node, usize>(
-                        (*BinopMatcherUint64Matcher::left(mshift)).base.base.node(),
+                    return optional_2::<pair<*mut Node, usize>, OptionalMoveBaseNodeUsize>::from_v(make_pair::<
+                        *mut Node,
+                        usize,
+                    >(
+                        (*Uint64BinopMatcher::left(mshift)).base.base.node(),
                         rhs.wrapping_shl(shift as u32),
                     ));
                 }
             }
         }
-        OptionalNodeUsize::new()
+        optional_2::<pair<*mut Node, usize>, OptionalMoveBaseNodeUsize>::new()
     }
 }
 
-impl ReduceWordEqualForConstantRhs<Word32Adapter> for MachineOperatorReducer {
-    #[inline(always)]
-    unsafe fn reduce_word_equal_for_constant_rhs(this: *mut Self, lhs: *mut Node, rhs: u32) -> OptionalNodeU32 {
-        MachineOperatorReducer::reduce_word_equal_for_constant_rhs_word32_adapter(this, lhs, rhs)
-    }
-}
-
-impl ReduceWordEqualForConstantRhs<Word64Adapter> for MachineOperatorReducer {
-    #[inline(always)]
-    unsafe fn reduce_word_equal_for_constant_rhs(this: *mut Self, lhs: *mut Node, rhs: u32) -> OptionalNodeU32 {
-        MachineOperatorReducer::reduce_word_equal_for_constant_rhs_word64_adapter_u32(this, lhs, rhs)
-    }
-}
+rt::forward!(MachineOperatorReducer as ReduceWordEqualForConstantRhs<Word32Adapter>: reduce_word_equal_for_constant_rhs(this: *mut Self, lhs: *mut Node, rhs: u32) -> optional_2<pair<*mut Node, u32>, OptionalMoveBaseNodeU32> = Self::reduce_word_equal_for_constant_rhs_word32_adapter);
+rt::forward!(MachineOperatorReducer as ReduceWordEqualForConstantRhs<Word64Adapter>: reduce_word_equal_for_constant_rhs(this: *mut Self, lhs: *mut Node, rhs: u32) -> optional_2<pair<*mut Node, u32>, OptionalMoveBaseNodeU32> = Self::reduce_word_equal_for_constant_rhs_word64_adapter_u32);
 
 impl MachineOperatorReducer {
     pub unsafe fn common(this: *const Self) -> *mut CommonOperatorBuilder { MachineGraph::common(Self::mcgraph(this)) }

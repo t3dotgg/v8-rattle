@@ -8,6 +8,7 @@ pub mod add_type_assertions_reducer;
 pub mod all_nodes;
 #[cfg(feature = "v8")]
 pub mod allocation_builder;
+#[cfg(feature = "v8")]
 pub mod backend;
 #[cfg(feature = "v8")]
 pub mod basic_block_call_graph_profiler;
@@ -29,6 +30,7 @@ pub mod code_assembler;
 pub mod code_assembler_compilation_job;
 #[cfg(feature = "v8")]
 pub mod common_node_cache;
+#[cfg(feature = "v8")]
 pub mod common_operator;
 #[cfg(feature = "v8")]
 pub mod common_operator_reducer;
@@ -66,7 +68,6 @@ pub mod frame_states;
 pub mod functional_list;
 #[cfg(feature = "v8")]
 pub mod globals;
-#[cfg(feature = "v8")]
 pub mod graph_assembler;
 #[cfg(feature = "v8")]
 pub mod graph_reducer;
@@ -146,7 +147,6 @@ pub mod node_properties;
 pub mod opcodes;
 #[cfg(feature = "v8")]
 pub mod operation_typer;
-#[cfg(feature = "v8")]
 pub mod operator;
 #[cfg(feature = "v8")]
 pub mod operator_properties;
@@ -202,6 +202,7 @@ pub mod turbofan_graph_visualizer;
 pub mod turbofan_typer;
 #[cfg(feature = "v8")]
 pub mod turbofan_types;
+#[cfg(feature = "v8")]
 pub mod turboshaft;
 #[cfg(feature = "v8")]
 pub mod type_cache;

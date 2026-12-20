@@ -7,32 +7,29 @@
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{
-    NULLOPT, OptionalGenericType, OptionalMoveBaseUsizeTuple, OptionalStorageBaseGenericTypeSpecializationKey,
-    OptionalStorageBaseUsizeTuple, OptionalStringBasicString, optional, optional_2,
+    MaybeSpecializationKey, NULLOPT, OptionalStorageBaseGenericType, OptionalStringBasicString, OptionalUsizeTuple,
+    __optional_destruct_base, __optional_storage_base, optional,
 };
-use crate::lib::string::{basic_string, eq};
-use crate::lib::tuple::{
-    IGNORE_STATIC, TupleStringBasicStringUsize, __ignore_type, get_0_tuple_ref, get_move, tie, tuple_2,
-};
+use crate::lib::string::{eq, string};
+use crate::lib::tuple::{IGNORE_STATIC, __ignore_type, tie, tuple_2_4};
 use crate::lib::vector::{
-    VectorBitFieldDeclaration, VectorClassFieldExpression, VectorDeclarationPtrAllocator, VectorGenericParameter,
-    VectorIdentifier_2, VectorLabelAndTypes, VectorLabelDeclaration, VectorStringAllocator,
-    VectorStructFieldExpression, VectorTypeExpression, VectorTypePtrAllocator, VectorTypePtrOptionalAllocator,
-    VectorValuePtrAllocator,
+    GenericParameters, LabelAndTypesVector, LabelDeclarationVector, NameVector, TypeVector, VectorTypePtr, vector,
 };
 use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
 use crate::src::base::flags::bitand_4;
 use crate::src::base::logging::{UNIMPLEMENTED_CODE_MESSAGE, fatal_no_security_impact};
 use crate::src::torque::ast::{
-    AbstractTypeDeclaration, AstNode, AstNodeKind, BasicTypeExpression, BitFieldStructDeclaration, CallableDeclaration,
-    ClassDeclaration, ClassFieldIndexInfo, FunctionTypeExpression, GenericTypeDeclaration, Identifier,
-    IdentifierExpression, IntegerLiteralExpression, PrecomputedTypeExpression, Statement, StructDeclaration,
-    THIS_PARAMETER_NAME, TorqueMacroDeclaration, TypeAliasDeclaration, TypeDeclaration, TypeExpression,
-    UnionTypeExpression, make_node_identifier_str,
+    AbstractTypeDeclaration, AstNode, AstNodeKind, BasicTypeExpression, BitFieldDeclaration, BitFieldStructDeclaration,
+    CallableDeclaration, ClassDeclaration, ClassFieldExpression, ClassFieldIndexInfo, Declaration,
+    FunctionTypeExpression, GenericTypeDeclaration, Identifier, IdentifierExpression, IntegerLiteralExpression,
+    PrecomputedTypeExpression, Statement, StructDeclaration, StructFieldExpression, THIS_PARAMETER_NAME,
+    TorqueMacroDeclaration, TypeAliasDeclaration, TypeDeclaration, TypeExpression, UnionTypeExpression,
+    make_node_identifier_str,
 };
 use crate::src::torque::constants::{ClassFlag, FieldSynchronization, get_non_constexpr_name};
+use crate::src::torque::copies::lib::tuple::{TupleUsizeString, get_0, get_usize};
 use crate::src::torque::declarable::{
-    Callable, CurrentScope, Declarable, GenericDeclarableVtable, GenericType, Method, Namespace, QualifiedName, Scope,
+    Callable, CurrentScope, Declarable, GenericDeclarable, GenericType, Method, Namespace, QualifiedName, Scope,
     SpecializationRequester, TypeAlias, Value,
 };
 use crate::src::torque::declarations::Declarations;
@@ -43,8 +40,8 @@ use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition
 use crate::src::torque::type_inference::TypeArgumentInference;
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::types::{
-    AbstractType, AggregateType, BitField, BitFieldStructType, ClassType, Field, LabelDeclaration, ParameterTypes,
-    Signature, StructType, Type, TypeBase, TypeVtable, is_allowed_as_bit_field, is_any_unsigned_integer, size_of_,
+    AbstractType, AggregateType, BitField, BitFieldStructType, ClassType, Field, LabelDeclaration, NameAndType,
+    ParameterTypes, Signature, StructType, Type, TypeBase, is_allowed_as_bit_field, is_any_unsigned_integer, size_of_,
 };
 use crate::src::torque::utils::{
     MessageBuilder, ResidueClass, add, error, error_5, error_i8_6, lint, mul, report_error, report_error_4,
@@ -59,18 +56,24 @@ pub struct TypeVisitor {
 
 impl TypeVisitor {
     #[inline]
-    pub unsafe fn compute_type_vector(ret: *mut VectorTypePtrAllocator, v: *const VectorTypeExpression) {
-        *ret = VectorTypePtrAllocator::new();
+    pub unsafe fn compute_type_vector(
+        ret: *mut TypeVector,
+        v: *const vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+    ) {
+        *ret = TypeVector::new();
         let _result = rt::guard(ret);
-        for t in rt::values(VectorTypeExpression::begin_const(v).__i, VectorTypeExpression::end_const(v).__i) {
-            VectorTypePtrAllocator::push_back_move_move_5(ret, rt::ok!(Self::compute_type(t)));
+        for t in rt::values(
+            vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::begin(v).__i,
+            vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::end(v).__i,
+        ) {
+            TypeVector::push_back_move_7(ret, rt::ok!(Self::compute_type(t)));
         }
         core::mem::forget(_result);
     }
 
     pub unsafe fn compute_type_type_declaration(
         decl: *mut TypeDeclaration,
-        specialized_from: *mut OptionalGenericType,
+        specialized_from: *mut MaybeSpecializationKey,
         specialization_requester: *mut Scope,
     ) -> *const Type {
         let requester_position = *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get();
@@ -81,16 +84,16 @@ impl TypeVisitor {
         );
         let _scope = rt::guard(scope);
         let mut current_scope = *ContextualVariable::<CurrentScope, *mut Scope>::get();
-        if OptionalGenericType::to_bool(specialized_from) {
+        if MaybeSpecializationKey::to_bool(specialized_from) {
             current_scope = TypeOracle::create_generic_type_instantiation_namespace() as *mut Scope;
             {
-                rt::temp!(t, OptionalGenericType);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, MaybeSpecializationKey);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, SpecializationRequester);
                 Scope::set_specialization_requester(current_scope, {
                     SpecializationRequester::construct(t_3.p(), requester_position, specialization_requester, {
                         rt::ok!(Type::compute_name(t_2.p(), &raw const (*(*decl).name).value, {
-                            OptionalGenericType::construct_copy(t.p(), specialized_from);
+                            MaybeSpecializationKey::construct_copy(t.p(), specialized_from);
                             t.live()
                         }));
                         t_2.live()
@@ -100,21 +103,18 @@ impl TypeVisitor {
             }
         }
         rt::local!(new_current_scope_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_6(new_current_scope_scope, current_scope);
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5(new_current_scope_scope, current_scope);
         let _new_current_scope_scope = rt::guard(new_current_scope_scope);
-        if OptionalGenericType::to_bool(specialized_from) {
-            let params: *const VectorGenericParameter =
-                GenericDeclarableVtable::<*const Type, *mut GenericTypeDeclaration>::generic_parameters(
-                    (*OptionalGenericType::arrow_mut_2(specialized_from)).generic
-                        as *const GenericDeclarableVtable<*const Type, *mut GenericTypeDeclaration>,
+        if MaybeSpecializationKey::to_bool(specialized_from) {
+            let params: *const GenericParameters =
+                GenericDeclarable::<*const Type, *mut GenericTypeDeclaration>::generic_parameters(
+                    (*MaybeSpecializationKey::arrow_mut_2(specialized_from)).generic
+                        as *const GenericDeclarable<*const Type, *mut GenericTypeDeclaration>,
                 );
-            let mut arg_types_iterator: __wrap_iter<*mut *const Type> = VectorTypePtrAllocator::begin(
-                &raw mut (*OptionalGenericType::arrow_mut_2(specialized_from)).specialized_types,
+            let mut arg_types_iterator: __wrap_iter<*mut *const Type> = TypeVector::begin_mut(
+                &raw mut (*MaybeSpecializationKey::arrow_mut_2(specialized_from)).specialized_types,
             );
-            for param in rt::values(
-                VectorGenericParameter::begin_const(params).__i,
-                VectorGenericParameter::end_const(params).__i,
-            ) {
+            for param in rt::values(GenericParameters::begin(params).__i, GenericParameters::end(params).__i) {
                 let alias: *mut TypeAlias =
                     rt::ok!(Declarations::declare_type(param.name, *arg_types_iterator.deref()));
                 Declarable::set_is_user_defined(alias as *mut Declarable, false);
@@ -124,11 +124,11 @@ impl TypeVisitor {
         match (*decl).base.base.kind {
             AstNodeKind::AbstractTypeDeclaration => {
                 return {
-                    rt::temp!(t, OptionalGenericType);
+                    rt::temp!(t, MaybeSpecializationKey);
                     rt::ok!(Self::compute_type_abstract_type_declaration(
                         AbstractTypeDeclaration::cast(&raw mut (*decl).base.base),
                         {
-                            OptionalGenericType::construct_copy(t.p(), specialized_from);
+                            MaybeSpecializationKey::construct_copy(t.p(), specialized_from);
                             t.live()
                         }
                     )) as *const Type
@@ -136,11 +136,11 @@ impl TypeVisitor {
             }
             AstNodeKind::TypeAliasDeclaration => {
                 return {
-                    rt::temp!(t, OptionalGenericType);
+                    rt::temp!(t, MaybeSpecializationKey);
                     rt::ok!(Self::compute_type_type_alias_declaration(
                         TypeAliasDeclaration::cast(&raw mut (*decl).base.base),
                         {
-                            OptionalGenericType::construct_copy(t.p(), specialized_from);
+                            MaybeSpecializationKey::construct_copy(t.p(), specialized_from);
                             t.live()
                         }
                     ))
@@ -148,11 +148,11 @@ impl TypeVisitor {
             }
             AstNodeKind::BitFieldStructDeclaration => {
                 return {
-                    rt::temp!(t, OptionalGenericType);
+                    rt::temp!(t, MaybeSpecializationKey);
                     rt::ok!(Self::compute_type_bit_field_struct_declaration(
                         BitFieldStructDeclaration::cast(&raw mut (*decl).base.base),
                         {
-                            OptionalGenericType::construct_copy(t.p(), specialized_from);
+                            MaybeSpecializationKey::construct_copy(t.p(), specialized_from);
                             t.live()
                         }
                     )) as *const Type
@@ -160,20 +160,20 @@ impl TypeVisitor {
             }
             AstNodeKind::ClassDeclaration => {
                 return {
-                    rt::temp!(t, OptionalGenericType);
+                    rt::temp!(t, MaybeSpecializationKey);
                     rt::ok!(Self::compute_type_class_declaration(ClassDeclaration::cast(&raw mut (*decl).base.base), {
-                        OptionalGenericType::construct_copy(t.p(), specialized_from);
+                        MaybeSpecializationKey::construct_copy(t.p(), specialized_from);
                         t.live()
                     })) as *const Type
                 };
             }
             AstNodeKind::StructDeclaration => {
                 return {
-                    rt::temp!(t, OptionalGenericType);
+                    rt::temp!(t, MaybeSpecializationKey);
                     rt::ok!(Self::compute_type_struct_declaration(
                         StructDeclaration::cast(&raw mut (*decl).base.base),
                         {
-                            OptionalGenericType::construct_copy(t.p(), specialized_from);
+                            MaybeSpecializationKey::construct_copy(t.p(), specialized_from);
                             t.live()
                         }
                     )) as *const Type
@@ -187,34 +187,28 @@ impl TypeVisitor {
 
     pub unsafe fn compute_type_type_alias_declaration(
         decl: *mut TypeAliasDeclaration,
-        specialized_from: *mut OptionalGenericType,
+        specialized_from: *mut MaybeSpecializationKey,
     ) -> *const Type {
         let type_: *const Type = rt::ok!(Self::compute_type((*decl).type_));
-        {
-            rt::temp!(t, basic_string<i8>);
-            Type::add_alias(type_, {
-                <basic_string<i8>>::construct_copy(t.p(), &raw const (*(*decl).base.name).value);
-                t.live()
-            });
-        }
+        Type::add_alias(type_, &mut rt::scoped(string::new_copy(&raw const (*(*decl).base.name).value)).0);
         type_
     }
 }
 
-pub unsafe fn compute_generates_type(ret: *mut basic_string<i8>, opt_gen: *mut OptionalStringBasicString) {
+pub unsafe fn compute_generates_type(ret: *mut string, opt_gen: *mut OptionalStringBasicString) {
     if !OptionalStringBasicString::to_bool(opt_gen) {
-        <basic_string<i8>>::construct_with_s(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    <basic_string<i8>>::construct_copy(ret, OptionalStringBasicString::deref_mut(opt_gen));
+    *ret = string::new_copy(OptionalStringBasicString::deref_mut(opt_gen));
 }
 
 impl TypeVisitor {
     pub unsafe fn compute_type_abstract_type_declaration(
         decl: *mut AbstractTypeDeclaration,
-        specialized_from: *mut OptionalGenericType,
+        specialized_from: *mut MaybeSpecializationKey,
     ) -> *const AbstractType {
-        rt::local!(generates, basic_string<i8>);
+        rt::local!(generates, string);
         {
             rt::temp!(t, OptionalStringBasicString);
             compute_generates_type(generates, {
@@ -231,7 +225,7 @@ impl TypeVisitor {
                 // UnionType::is_supertype_of requires that types can only extend from non-
                 // union types in order to work correctly.
                 {
-                    report_error_i8_5::<7, *mut basic_string<i8>, 29, *mut basic_string<i8>>(
+                    report_error_i8_5::<7, *mut string, 29, *mut string>(
                         rt::literal(b"type \"\0"),
                         &raw mut (*(*decl).base.name).value,
                         rt::literal(b"\" cannot extend a type union\0"),
@@ -250,38 +244,40 @@ impl TypeVisitor {
         }
         let mut non_constexpr_version: *const Type = std::ptr::null::<Type>();
         if AbstractTypeDeclaration::is_constexpr(decl) {
-            rt::local!(non_constexpr_name, QualifiedName);
-            {
-                rt::temp!(t, basic_string<i8>);
-                QualifiedName::construct(non_constexpr_name, {
-                    get_non_constexpr_name(t.p(), &raw const (*(*decl).base.name).value);
-                    t.live()
-                });
-            }
-            let _non_constexpr_name = rt::guard(non_constexpr_name);
-            let mut type_: optional<*const Type> = rt::ok!(Declarations::try_lookup_type(non_constexpr_name));
+            rt::scoped!(
+                QualifiedName,
+                non_constexpr_name = {
+                    rt::temp!(t, string);
+                    QualifiedName::new({
+                        get_non_constexpr_name(t.p(), &raw const (*(*decl).base.name).value);
+                        t.live()
+                    })
+                }
+            );
+            let mut type_: optional<*const Type> =
+                rt::ok!(Declarations::try_lookup_type(&raw const non_constexpr_name));
             if type_.to_bool() {
                 non_constexpr_version = *optional::<*const Type>::deref_mut(&raw mut type_);
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, OptionalGenericType);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, MaybeSpecializationKey);
             TypeOracle::get_abstract_type(
                 parent_type,
                 {
-                    <basic_string<i8>>::construct_copy(t.p(), &raw const (*(*decl).base.name).value);
+                    *t.p() = string::new_copy(&raw const (*(*decl).base.name).value);
                     t.live()
                 },
                 (*decl).flags,
                 {
-                    <basic_string<i8>>::construct_copy(t_2.p(), generates);
+                    *t_2.p() = string::new_copy(generates);
                     t_2.live()
                 },
                 non_constexpr_version,
                 {
-                    OptionalGenericType::construct_copy(t_3.p(), specialized_from);
+                    MaybeSpecializationKey::construct_copy(t_3.p(), specialized_from);
                     t_3.live()
                 },
             )
@@ -289,10 +285,13 @@ impl TypeVisitor {
     }
 }
 
-pub unsafe fn declare_methods(container_type: *mut AggregateType, methods: *const VectorDeclarationPtrAllocator) {
+pub unsafe fn declare_methods(
+    container_type: *mut AggregateType,
+    methods: *const vector<*mut Declaration, allocator<*mut Declaration>>,
+) {
     for declaration in rt::values(
-        VectorDeclarationPtrAllocator::begin_const(methods).__i,
-        VectorDeclarationPtrAllocator::end_const(methods).__i,
+        vector::<*mut Declaration, allocator<*mut Declaration>>::begin(methods).__i,
+        vector::<*mut Declaration, allocator<*mut Declaration>>::end(methods).__i,
     ) {
         rt::local!(pos_scope, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
         ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
@@ -304,20 +303,19 @@ pub unsafe fn declare_methods(container_type: *mut AggregateType, methods: *cons
         rt::local!(signature, Signature);
         rt::ok!(TypeVisitor::make_signature(signature, method as *const CallableDeclaration));
         let _signature = rt::guard(signature);
-        VectorIdentifier_2::insert_move_ptr_ptr___wrap_iter(
+        NameVector::insert_ptr(
             &raw mut (*signature).parameter_names,
             __wrap_iter::<*const *mut Identifier>::from_ptr(
-                VectorIdentifier_2::begin(&raw mut (*signature).parameter_names)
-                    .add((*signature).implicit_count as isize),
+                NameVector::begin_mut(&raw mut (*signature).parameter_names).add((*signature).implicit_count as isize),
             ),
             &mut make_node_identifier_str(*THIS_PARAMETER_NAME.p()),
         );
         let body = *optional::<*mut Statement>::deref_mut(&raw mut (*method).body);
         let method_name = &raw const (*(*method).base.base.name).value;
-        VectorTypePtrAllocator::insert_move_ptr_ptr___wrap_iter(
+        TypeVector::insert_ptr(
             &raw mut (*signature).parameter_types.types,
             __wrap_iter::<*const *const Type>::from_ptr(
-                VectorTypePtrAllocator::begin(&raw mut (*signature).parameter_types.types)
+                TypeVector::begin_mut(&raw mut (*signature).parameter_types.types)
                     .add((*signature).implicit_count as isize),
             ),
             &mut (container_type as *const Type),
@@ -345,7 +343,7 @@ pub unsafe fn declare_methods(container_type: *mut AggregateType, methods: *cons
 impl TypeVisitor {
     pub unsafe fn compute_type_bit_field_struct_declaration(
         decl: *mut BitFieldStructDeclaration,
-        specialized_from: *mut OptionalGenericType,
+        specialized_from: *mut MaybeSpecializationKey,
     ) -> *const BitFieldStructType {
         rt::local!(position_scope, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
         ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
@@ -353,9 +351,7 @@ impl TypeVisitor {
             &raw mut (*(decl as *mut AstNode)).pos,
         );
         let _position_scope = rt::guard(position_scope);
-        if OptionalStorageBaseGenericTypeSpecializationKey::has_value_2(
-            &raw const (*specialized_from).base.base.base.base.base,
-        ) {
+        if OptionalStorageBaseGenericType::has_value(&raw const (*specialized_from).base.base.base.base.base) {
             {
                 report_error::<*const [i8; 48], *const [i8; 48]>(rt::literal(
                     b"Bitfield struct specialization is not supported\0",
@@ -366,9 +362,9 @@ impl TypeVisitor {
         let parent: *const Type = rt::ok!(Self::compute_type((*decl).parent));
         if !rt::ok!(is_any_unsigned_integer(parent)) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error_i8_4::<64, *mut basic_string<i8>, basic_string<i8>>(
+                    report_error_i8_4::<64, *mut string, string>(
                         rt::literal(b"Bitfield struct must extend from an unsigned integer type, not \0"),
                         {
                             rt::ok!(Type::to_string(t.p(), parent));
@@ -379,14 +375,16 @@ impl TypeVisitor {
                 }
             }
         }
-        rt::local!(opt_size, optional_2<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>);
+        rt::local!(opt_size, OptionalUsizeTuple);
         rt::ok!(size_of_(opt_size, parent));
         let _opt_size = rt::guard(opt_size);
-        if !OptionalStorageBaseUsizeTuple::has_value_2(&raw const (*opt_size).base.base.base.base.base) {
+        if !__optional_storage_base::<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>::has_value(
+            &raw const (*opt_size).base.base.base.base.base,
+        ) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error_4::<42, *mut basic_string<i8>, 33, *mut basic_string<i8>, basic_string<i8>>(
+                    report_error_4::<42, *mut string, 33, *mut string, string>(
                         rt::literal(b"Cannot determine size of bitfield struct \0"),
                         &raw mut (*(*decl).base.name).value,
                         rt::literal(b" because of unsized parent type \0"),
@@ -399,18 +397,14 @@ impl TypeVisitor {
                 }
             }
         }
-        let size: usize =
-            8usize.wrapping_mul(*get_0_tuple_ref::<usize, basic_string<i8>>(optional_2::<
-                TupleStringBasicStringUsize,
-                OptionalMoveBaseUsizeTuple,
-            >::deref_mut(opt_size))); // Convert bytes to bits.
+        let size: usize = 8usize.wrapping_mul(*get_0(OptionalUsizeTuple::deref_mut(opt_size))); // Convert bytes to bits.
         let type_: *mut BitFieldStructType = TypeOracle::get_bit_field_struct_type(parent, decl);
         // Iterate through all of the declared fields, checking their validity and
         // registering them on the newly-constructed BitFieldStructType instance.
         let mut offset: i32 = 0;
         for field in rt::each(
-            VectorBitFieldDeclaration::begin(&raw mut (*decl).fields).__i,
-            VectorBitFieldDeclaration::end(&raw mut (*decl).fields).__i,
+            vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::begin_mut(&raw mut (*decl).fields).__i,
+            vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::end_mut(&raw mut (*decl).fields).__i,
         ) {
             rt::local!(field_position_scope, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
             ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
@@ -421,7 +415,7 @@ impl TypeVisitor {
             let field_type: *const Type = rt::ok!(Self::compute_type((*field).name_and_type.type_));
             if !rt::ok!(is_allowed_as_bit_field(field_type)) {
                 {
-                    report_error_i8_4::<31, *mut basic_string<i8>, *mut basic_string<i8>>(
+                    report_error_i8_4::<31, *mut string, *mut string>(
                         rt::literal(b"Type not allowed as bitfield: \0"),
                         &raw mut (*(*field).name_and_type.name).value,
                     );
@@ -431,42 +425,31 @@ impl TypeVisitor {
             // Compute the maximum number of bits that could be used for a field of this
             // type. Booleans are a special case, not included in SizeOf, because their
             // runtime size is 32 bits but they should only occupy 1 bit as a bitfield.
-            let field_type_size: usize = if ((**(field_type as *const *const TypeVtable)).is_subtype_of)(
-                field_type,
-                rt::ok!(TypeOracle::get_bool_type()),
-            ) {
+            let field_type_size: usize = if Type::dyn_is_subtype_of(field_type, rt::ok!(TypeOracle::get_bool_type())) {
                 1
             } else {
-                rt::local!(opt_field_type_size, optional_2<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>);
+                rt::local!(opt_field_type_size, OptionalUsizeTuple);
                 rt::ok!(size_of_(opt_field_type_size, field_type));
                 let _opt_field_type_size = rt::guard(opt_field_type_size);
-                if !OptionalStorageBaseUsizeTuple::has_value_2(
+                if !__optional_storage_base::<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>::has_value(
                     &raw const (*opt_field_type_size).base.base.base.base.base,
                 ) {
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         {
-                            report_error_i8_4::<23, *mut basic_string<i8>, basic_string<i8>>(
-                                rt::literal(b"Size unknown for type \0"),
-                                {
-                                    rt::ok!(Type::to_string(t.p(), field_type));
-                                    t.live()
-                                },
-                            );
+                            report_error_i8_4::<23, *mut string, string>(rt::literal(b"Size unknown for type \0"), {
+                                rt::ok!(Type::to_string(t.p(), field_type));
+                                t.live()
+                            });
                             return rt::nothing();
                         }
                     }
                 }
-                8usize.wrapping_mul(*get_0_tuple_ref::<usize, basic_string<i8>>(optional_2::<
-                    TupleStringBasicStringUsize,
-                    OptionalMoveBaseUsizeTuple,
-                >::deref_mut(
-                    opt_field_type_size
-                )))
+                8usize.wrapping_mul(*get_0(OptionalUsizeTuple::deref_mut(opt_field_type_size)))
             };
             if (*field).num_bits < 1 || (*field).num_bits as usize > field_type_size {
                 {
-                    report_error_i8_4::<28, *mut basic_string<i8>, *mut basic_string<i8>>(
+                    report_error_i8_4::<28, *mut string, *mut string>(
                         rt::literal(b"Invalid number of bits for \0"),
                         &raw mut (*(*field).name_and_type.name).value,
                     );
@@ -476,28 +459,26 @@ impl TypeVisitor {
             offset = optional::<i32>::value_or(&raw const (*field).offset, &raw mut offset);
             if offset < 0 || (offset as usize).wrapping_add((*field).num_bits as usize) > size {
                 {
-                    report_error_i8_4::<29, *mut basic_string<i8>, *mut basic_string<i8>>(
+                    report_error_i8_4::<29, *mut string, *mut string>(
                         rt::literal(b"Bitfield outside storage in \0"),
                         &raw mut (*(*decl).base.name).value,
                     );
                     return rt::nothing();
                 };
             }
-            {
-                rt::temp!(t, BitField);
-                BitFieldStructType::register_field(type_, {
-                    let v = t.p();
-                    (*v).pos = (*(*field).name_and_type.name).base.pos;
-                    <basic_string<i8>>::construct_copy(
-                        &raw mut (*v).name_and_type.name,
-                        &raw const (*(*field).name_and_type.name).value,
-                    );
-                    (*v).name_and_type.type_ = field_type;
-                    (*v).offset = offset;
-                    (*v).num_bits = (*field).num_bits;
-                    t.live()
-                });
-            }
+            BitFieldStructType::register_field(
+                type_,
+                &mut rt::scoped(BitField {
+                    pos: (*(*field).name_and_type.name).base.pos,
+                    name_and_type: NameAndType {
+                        name: string::new_copy(&raw const (*(*field).name_and_type.name).value),
+                        type_: field_type,
+                    },
+                    offset,
+                    num_bits: (*field).num_bits,
+                })
+                .0,
+            );
             offset = offset.wrapping_add((*field).num_bits);
         }
         type_
@@ -505,17 +486,17 @@ impl TypeVisitor {
 
     pub unsafe fn compute_type_struct_declaration(
         decl: *mut StructDeclaration,
-        specialized_from: *mut OptionalGenericType,
+        specialized_from: *mut MaybeSpecializationKey,
     ) -> *const StructType {
         let struct_type: *mut StructType = {
-            rt::temp!(t, OptionalGenericType);
+            rt::temp!(t, MaybeSpecializationKey);
             rt::ok!(TypeOracle::get_struct_type(decl, {
-                OptionalGenericType::construct_copy(t.p(), specialized_from);
+                MaybeSpecializationKey::construct_copy(t.p(), specialized_from);
                 t.live()
             }))
         };
         rt::local!(struct_namespace_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5::<Namespace>(
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Namespace>(
             struct_namespace_scope,
             AggregateType::nspace(struct_type as *const AggregateType),
         );
@@ -528,8 +509,8 @@ impl TypeVisitor {
         let _decl_position_activator = rt::guard(decl_position_activator);
         let mut offset: ResidueClass = ResidueClass::new(0, ResidueClass::MAX_MODULUS_LOG2);
         for field in rt::each(
-            VectorStructFieldExpression::begin(&raw mut (*decl).fields).__i,
-            VectorStructFieldExpression::end(&raw mut (*decl).fields).__i,
+            vector::<StructFieldExpression, allocator<StructFieldExpression>>::begin_mut(&raw mut (*decl).fields).__i,
+            vector::<StructFieldExpression, allocator<StructFieldExpression>>::end_mut(&raw mut (*decl).fields).__i,
         ) {
             rt::local!(position_activator, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
             ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
@@ -538,9 +519,9 @@ impl TypeVisitor {
             );
             let _position_activator = rt::guard(position_activator);
             let field_type: *const Type = rt::ok!(Self::compute_type((*field).name_and_type.type_));
-            if ((**(field_type as *const *const TypeVtable)).is_constexpr)(field_type) {
+            if Type::dyn_is_constexpr(field_type) {
                 {
-                    report_error_i8_3::<15, *mut basic_string<i8>, 27, Type>(
+                    report_error_i8_3::<15, *mut string, 27, Type>(
                         rt::literal(b"struct field \"\0"),
                         &raw mut (*(*field).name_and_type.name).value,
                         rt::literal(b"\" carries constexpr type \"\0"),
@@ -550,45 +531,46 @@ impl TypeVisitor {
                     return rt::nothing();
                 };
             }
-            let mut f = rt::room!(Field);
-            {
-                f.pos = (*(*field).name_and_type.name).base.pos;
-                f.aggregate = struct_type as *const AggregateType;
-                f.index = optional::<ClassFieldIndexInfo>::from_nullopt_t(NULLOPT);
-                <basic_string<i8>>::construct_copy(
-                    &raw mut f.name_and_type.name,
-                    &raw const (*(*field).name_and_type.name).value,
-                );
-                f.name_and_type.type_ = field_type;
-
-                f.offset = ResidueClass::single_value(&raw const offset);
-                f.custom_weak_marking = false;
-                f.const_qualified = (*field).const_qualified;
-                f.index_is_constant = false;
-                f.synchronization = FieldSynchronization::None;
-            }
-            let _f = rt::guard(&raw mut f);
-            rt::local!(optional_size, optional_2<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>);
+            rt::scoped!(
+                Field,
+                f = Field {
+                    pos: (*(*field).name_and_type.name).base.pos,
+                    aggregate: struct_type as *const AggregateType,
+                    index: optional::<ClassFieldIndexInfo>::from_nullopt_t(NULLOPT),
+                    name_and_type: NameAndType {
+                        name: string::new_copy(&raw const (*(*field).name_and_type.name).value),
+                        type_: field_type
+                    },
+                    offset: ResidueClass::single_value(&raw const offset),
+                    custom_weak_marking: false,
+                    const_qualified: (*field).const_qualified,
+                    index_is_constant: false,
+                    synchronization: FieldSynchronization::None
+                }
+            );
+            rt::local!(optional_size, OptionalUsizeTuple);
             rt::ok!(size_of_(optional_size, f.name_and_type.type_));
             let _optional_size = rt::guard(optional_size);
-            {
-                rt::temp!(t, Field);
-                AggregateType::register_field(struct_type as *mut AggregateType, {
-                    Field::construct_copy(t.p(), &raw const f);
-                    t.live()
-                });
-            }
+            AggregateType::register_field(
+                struct_type as *mut AggregateType,
+                &mut rt::scoped(Field::new_copy(&raw const f)).0,
+            );
             // Offsets are assigned based on an assumption of no space between members.
             // This might lead to invalid alignment in some cases, but most structs are
             // never actually packed in memory together (they just represent a batch of
             // CSA TNode values that should be passed around together). For any struct
             // that is used as a class field, we verify its offsets when setting up the
             // class type.
-            if OptionalStorageBaseUsizeTuple::has_value_2(&raw const (*optional_size).base.base.base.base.base) {
+            if __optional_storage_base::<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>::has_value(
+                &raw const (*optional_size).base.base.base.base.base,
+            ) {
                 let mut field_size: usize = 0;
-                tuple_2::<*mut usize, *const __ignore_type>::assign_usize(
-                    &mut tie::<*mut usize, *const __ignore_type>(&raw mut field_size, IGNORE_STATIC.p()),
-                    optional_2::<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>::deref_mut(optional_size),
+                tuple_2_4::<*mut usize, *const __ignore_type>::assign_copy(
+                    &mut tie::<*mut usize, *const __ignore_type, tuple_2_4<*mut usize, *const __ignore_type>>(
+                        &raw mut field_size,
+                        IGNORE_STATIC.p(),
+                    ),
+                    OptionalUsizeTuple::deref_mut(optional_size),
                 );
                 ResidueClass::add_assign(
                     &raw mut offset,
@@ -605,28 +587,19 @@ impl TypeVisitor {
 
     pub unsafe fn compute_type_class_declaration(
         decl: *mut ClassDeclaration,
-        specialized_from: *mut OptionalGenericType,
+        specialized_from: *mut MaybeSpecializationKey,
     ) -> *const ClassType {
         // TODO(sigurds): Remove this hack by introducing a declarable for classes.
-        let alias: *const TypeAlias = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, QualifiedName);
-            rt::ok!(Declarations::lookup_type_alias({
-                QualifiedName::construct(t_2.p(), {
-                    <basic_string<i8>>::construct_copy(t.p(), &raw const (*(*decl).base.name).value);
-                    t.live()
-                });
-                t_2.live()
-            }))
-        };
+        let alias: *const TypeAlias = rt::ok!(Declarations::lookup_type_alias(
+            &rt::scoped(QualifiedName::new(&mut rt::scoped(string::new_copy(&raw const (*(*decl).base.name).value)).0))
+                .0
+        ));
         let flags = (*decl).flags;
         let is_shape = bitand_4::<ClassFlag, i32>(flags, ClassFlag::IsShape).to_i32() != 0;
-        rt::local!(generates, basic_string<i8>);
-        <basic_string<i8>>::construct_copy(generates, &raw const (*(*decl).base.name).value);
-        let _generates = rt::guard(generates);
+        rt::scoped!(string, generates = string::new_copy(&raw const (*(*decl).base.name).value));
         let super_type: *const Type = rt::ok!(Self::compute_type((*decl).super_));
         if is_shape {
-            if bitand_4::<ClassFlag, i32>(flags, ClassFlag::Extern).not_2() {
+            if bitand_4::<ClassFlag, i32>(flags, ClassFlag::Extern).not() {
                 {
                     report_error::<*const [i8; 56], *const [i8; 56]>(rt::literal(
                         b"Shapes must be extern, add \"extern\" to the declaration.\0",
@@ -642,7 +615,7 @@ impl TypeVisitor {
                     return rt::nothing();
                 };
             }
-            let super_class: *const ClassType = ClassType::dynamic_cast_2(super_type as *const TypeBase);
+            let super_class: *const ClassType = ClassType::dynamic_cast(super_type as *const TypeBase);
             if super_class.is_null()
                 || !Type::is_subtype_of(super_class as *const Type, rt::ok!(TypeOracle::get_js_object_type()))
             {
@@ -663,13 +636,13 @@ impl TypeVisitor {
             }
             // Shapes use their super class in CSA code since they have incomplete
             // support for type-checks on the C++ side.
-            <basic_string<i8>>::assign_str_str_2(generates, AggregateType::name(super_class as *const AggregateType));
+            string::assign_str_str_2(&raw mut generates, AggregateType::name(super_class as *const AggregateType));
         }
         if super_type != rt::ok!(TypeOracle::get_strong_tagged_type()) {
-            let super_class: *const ClassType = ClassType::dynamic_cast_2(super_type as *const TypeBase);
+            let super_class: *const ClassType = ClassType::dynamic_cast(super_type as *const TypeBase);
             if super_class.is_null() {
                 {
-                    report_error_i8_5::<8, *mut basic_string<i8>, 63, *mut basic_string<i8>>(
+                    report_error_i8_5::<8, *mut string, 63, *mut string>(
                         rt::literal(b"class \"\0"),
                         &raw mut (*(*decl).base.name).value,
                         rt::literal(b"\" must extend either StrongTagged or an already declared class\0"),
@@ -678,13 +651,13 @@ impl TypeVisitor {
                 };
             }
             if ClassType::has_undefined_layout(super_class)
-                && bitand_4::<ClassFlag, i32>(flags, ClassFlag::UndefinedLayout).not_2()
+                && bitand_4::<ClassFlag, i32>(flags, ClassFlag::UndefinedLayout).not()
             {
                 {
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_i8_6::<8, *mut basic_string<i8>, 56, *mut basic_string<i8>>(
+                            error_i8_6::<8, *mut string, 56, *mut string>(
                                 t.p(),
                                 rt::literal(b"Class \"\0"),
                                 &raw mut (*(*decl).base.name).value,
@@ -716,7 +689,7 @@ impl TypeVisitor {
         {
             {
                 rt::temp!(t, MessageBuilder);
-                error_i8_6::<8, *mut basic_string<i8>, 41, *mut basic_string<i8>>(
+                error_i8_6::<8, *mut string, 41, *mut string>(
                     t.p(),
                     rt::literal(b"Class \"\0"),
                     &raw mut (*(*decl).base.name).value,
@@ -727,7 +700,7 @@ impl TypeVisitor {
         }
         if bitand_4::<ClassFlag, i32>(flags, ClassFlag::Extern).to_i32() != 0 {
             if OptionalStringBasicString::to_bool(&raw const (*decl).generates) {
-                rt::local!(explicit_generates, basic_string<i8>);
+                rt::local!(explicit_generates, string);
                 {
                     rt::temp!(t, OptionalStringBasicString);
                     compute_generates_type(explicit_generates, {
@@ -736,7 +709,7 @@ impl TypeVisitor {
                     });
                 }
                 let _explicit_generates = rt::guard(explicit_generates);
-                if eq(explicit_generates, generates) {
+                if eq(explicit_generates, &raw const generates) {
                     {
                         rt::temp!(t, MessageBuilder);
                         lint::<42>(
@@ -747,7 +720,7 @@ impl TypeVisitor {
                         t.live();
                     }
                 }
-                <basic_string<i8>>::assign_str_str_2(generates, explicit_generates);
+                string::assign_str_str_2(&raw mut generates, explicit_generates);
             }
             if bitand_4::<ClassFlag, i32>(flags, ClassFlag::Export).to_i32() != 0 {
                 {
@@ -781,7 +754,7 @@ impl TypeVisitor {
                 }
             }
         }
-        if bitand_4::<ClassFlag, i32>(flags, ClassFlag::Extern).not_2()
+        if bitand_4::<ClassFlag, i32>(flags, ClassFlag::Extern).not()
             && bitand_4::<ClassFlag, i32>(flags, ClassFlag::HasSameInstanceTypeAsParent).to_i32() != 0
         {
             {
@@ -808,34 +781,34 @@ impl TypeVisitor {
                 t.live();
             }
         }
-        TypeOracle::get_class_type(super_type, &raw const (*(*decl).base.name).value, flags, generates, decl, alias)
+        TypeOracle::get_class_type(
+            super_type,
+            &raw const (*(*decl).base.name).value,
+            flags,
+            &raw const generates,
+            decl,
+            alias,
+        )
     }
 
     pub unsafe fn compute_type(type_expression: *mut TypeExpression) -> *const Type {
         let basic: *mut BasicTypeExpression = BasicTypeExpression::dynamic_cast(type_expression as *mut AstNode);
         if !basic.is_null() {
-            rt::local!(qualified_name, QualifiedName);
-            {
-                rt::temp!(t, VectorStringAllocator);
-                rt::temp!(t_2, basic_string<i8>);
-                QualifiedName::construct_with_namespace_qualification(
-                    qualified_name,
-                    {
-                        VectorStringAllocator::construct_copy_3(t.p(), &raw const (*basic).namespace_qualification);
-                        t.live()
-                    },
-                    {
-                        <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*(*basic).name).value);
-                        t_2.live()
-                    },
-                );
-            }
-            let _qualified_name = rt::guard(qualified_name);
+            rt::scoped!(
+                QualifiedName,
+                qualified_name = QualifiedName::with_namespace_qualification(
+                    &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
+                        &raw const (*basic).namespace_qualification
+                    ))
+                    .0,
+                    &mut rt::scoped(string::new_copy(&raw const (*(*basic).name).value)).0
+                )
+            );
             let args = &raw mut (*basic).generic_arguments;
             let type_: *const Type;
             let pos: SourcePosition;
-            if VectorTypeExpression::empty(args) {
-                let alias: *const TypeAlias = rt::ok!(Declarations::lookup_type_alias(qualified_name));
+            if vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::empty(args) {
+                let alias: *const TypeAlias = rt::ok!(Declarations::lookup_type_alias(&raw const qualified_name));
                 type_ = rt::ok!(TypeAlias::type_(alias));
                 pos = TypeAlias::get_declaration_position(alias);
                 if GlobalContext::collect_kythe_data() {
@@ -844,16 +817,17 @@ impl TypeVisitor {
                     }
                 }
             } else {
-                let generic_type: *mut GenericType = rt::ok!(Declarations::lookup_unique_generic_type(qualified_name));
+                let generic_type: *mut GenericType =
+                    rt::ok!(Declarations::lookup_unique_generic_type(&raw const qualified_name));
                 {
-                    rt::temp!(t, VectorTypePtrAllocator);
+                    rt::temp!(t, TypeVector);
                     type_ = rt::ok!(TypeOracle::get_generic_type_instance(generic_type, {
                         rt::ok!(Self::compute_type_vector(t.p(), args));
                         t.live()
                     }));
                 }
-                pos = (*(*GenericDeclarableVtable::<*const Type, *mut GenericTypeDeclaration>::declaration(
-                    generic_type as *const GenericDeclarableVtable<*const Type, *mut GenericTypeDeclaration>,
+                pos = (*(*GenericDeclarable::<*const Type, *mut GenericTypeDeclaration>::declaration(
+                    generic_type as *const GenericDeclarable<*const Type, *mut GenericTypeDeclaration>,
                 ))
                 .name)
                     .base
@@ -877,18 +851,21 @@ impl TypeVisitor {
         let function_type_exp: *mut FunctionTypeExpression =
             FunctionTypeExpression::dynamic_cast(type_expression as *mut AstNode);
         if !function_type_exp.is_null() {
-            rt::scoped!(VectorTypePtrAllocator, argument_types = VectorTypePtrAllocator::new());
+            rt::scoped!(TypeVector, argument_types = TypeVector::new());
             for type_exp in rt::values(
-                VectorTypeExpression::begin(&raw mut (*function_type_exp).parameters).__i,
-                VectorTypeExpression::end(&raw mut (*function_type_exp).parameters).__i,
+                vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::begin_mut(
+                    &raw mut (*function_type_exp).parameters,
+                )
+                .__i,
+                vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::end_mut(
+                    &raw mut (*function_type_exp).parameters,
+                )
+                .__i,
             ) {
-                VectorTypePtrAllocator::push_back_move_move_5(
-                    &raw mut argument_types,
-                    rt::ok!(Self::compute_type(type_exp)),
-                );
+                TypeVector::push_back_move_7(&raw mut argument_types, rt::ok!(Self::compute_type(type_exp)));
             }
             return rt::ok!(TypeOracle::get_builtin_pointer_type(
-                &mut rt::scoped(VectorTypePtrAllocator::new_move(&raw mut argument_types)).0,
+                &mut rt::scoped(TypeVector::new_move(&raw mut argument_types)).0,
                 rt::ok!(Self::compute_type((*function_type_exp).return_type))
             )) as *const Type;
         }
@@ -898,49 +875,49 @@ impl TypeVisitor {
     }
 
     pub unsafe fn make_signature(ret: *mut Signature, declaration: *const CallableDeclaration) {
-        rt::scoped!(VectorLabelDeclaration, definition_vector = VectorLabelDeclaration::new());
+        rt::scoped!(LabelDeclarationVector, definition_vector = LabelDeclarationVector::new());
         for label in rt::each(
-            VectorLabelAndTypes::begin_const(&raw const (*declaration).labels).__i,
-            VectorLabelAndTypes::end_const(&raw const (*declaration).labels).__i,
+            LabelAndTypesVector::begin(&raw const (*declaration).labels).__i,
+            LabelAndTypesVector::end(&raw const (*declaration).labels).__i,
         ) {
             let mut def = rt::room!(LabelDeclaration);
             def.name = (*label).name;
             rt::ok!(Self::compute_type_vector(&raw mut def.types, &raw const (*label).types));
             let _def = rt::guard(&raw mut def);
-            VectorLabelDeclaration::push_back_8(&raw mut definition_vector, &raw const def);
+            LabelDeclarationVector::push_back_copy_9(&raw mut definition_vector, &raw const def);
         }
         rt::scoped!(OptionalStringBasicString, arguments_variable = OptionalStringBasicString::new());
         if (*declaration).parameters.has_varargs {
-            OptionalStringBasicString::assign_v_3::<*const basic_string<i8>>(
+            OptionalStringBasicString::assign_v_2::<*const string>(
                 &raw mut arguments_variable,
                 &raw const (*declaration).parameters.arguments_variable,
             );
         }
         {
-            rt::temp!(t, VectorIdentifier_2);
-            rt::temp!(t_2, OptionalStringBasicString);
-            rt::temp!(t_3, ParameterTypes);
-            rt::temp!(t_4, VectorLabelDeclaration);
+            rt::temp!(t, NameVector);
+            rt::temp!(t_3, OptionalStringBasicString);
+            rt::temp!(t_2, ParameterTypes);
+            rt::temp!(t_4, LabelDeclarationVector);
             Signature::construct_with_n(
                 ret,
                 {
-                    VectorIdentifier_2::construct_copy_2(t.p(), &raw const (*declaration).parameters.names);
+                    *t.p() = NameVector::new_copy_2(&raw const (*declaration).parameters.names);
                     t.live()
                 },
                 {
-                    OptionalStringBasicString::construct_copy(t_2.p(), &raw const arguments_variable);
-                    t_2.live()
+                    OptionalStringBasicString::construct_copy(t_3.p(), &raw const arguments_variable);
+                    t_3.live()
                 },
                 {
-                    let v = t_3.p();
+                    let v = t_2.p();
                     rt::ok!(Self::compute_type_vector(&raw mut (*v).types, &raw const (*declaration).parameters.types));
                     (*v).var_args = (*declaration).parameters.has_varargs;
-                    t_3.live()
+                    t_2.live()
                 },
                 (*declaration).parameters.implicit_count,
                 rt::ok!(Self::compute_type((*declaration).return_type)),
                 {
-                    VectorLabelDeclaration::construct_copy_3(t_4.p(), &raw const definition_vector);
+                    *t_4.p() = LabelDeclarationVector::new_copy_3(&raw const definition_vector);
                     t_4.live()
                 },
                 (*declaration).transitioning,
@@ -962,8 +939,14 @@ impl TypeVisitor {
             header_size = rt::ok!(ClassType::header_size(super_class));
         }
         for field_expression in rt::each(
-            VectorClassFieldExpression::begin_const(&raw const (*class_declaration).fields).__i,
-            VectorClassFieldExpression::end_const(&raw const (*class_declaration).fields).__i,
+            vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::begin(
+                &raw const (*class_declaration).fields,
+            )
+            .__i,
+            vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::end(
+                &raw const (*class_declaration).fields,
+            )
+            .__i,
         ) {
             rt::local!(position_activator, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
             ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
@@ -973,10 +956,7 @@ impl TypeVisitor {
             let _position_activator = rt::guard(position_activator);
             let field_type: *const Type = rt::ok!(Self::compute_type((*field_expression).name_and_type.type_));
             if ClassType::is_shape(class_type) {
-                if !((**(field_type as *const *const TypeVtable)).is_subtype_of)(
-                    field_type,
-                    rt::ok!(TypeOracle::get_object_type()),
-                ) {
+                if !Type::dyn_is_subtype_of(field_type, rt::ok!(TypeOracle::get_object_type())) {
                     {
                         report_error_5::<[i8; 70], Type>(
                             rt::literal(b"in-object properties only support subtypes of Object, but found type \0"),
@@ -1008,34 +988,26 @@ impl TypeVisitor {
                         (*optional::<ClassFieldIndexInfo>::arrow_mut(&raw mut array_length)).expr as *mut AstNode,
                     );
                     if !identifier.is_null() {
-                        rt::local!(qualified_name, QualifiedName);
-                        {
-                            rt::temp!(t, VectorStringAllocator);
-                            rt::temp!(t_2, basic_string<i8>);
-                            QualifiedName::construct_with_namespace_qualification(
-                                qualified_name,
-                                {
-                                    VectorStringAllocator::construct_copy_3(
-                                        t.p(),
-                                        &raw const (*identifier).namespace_qualification,
-                                    );
-                                    t.live()
-                                },
-                                {
-                                    <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*(*identifier).name).value);
-                                    t_2.live()
-                                },
-                            );
-                        }
-                        let _qualified_name = rt::guard(qualified_name);
-                        let mut values = rt::room!(VectorValuePtrAllocator);
-                        rt::ok!(Declarations::try_lookup_2::<Value>(&raw mut values, qualified_name));
+                        rt::scoped!(
+                            QualifiedName,
+                            qualified_name = QualifiedName::with_namespace_qualification(
+                                &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
+                                    &raw const (*identifier).namespace_qualification
+                                ))
+                                .0,
+                                &mut rt::scoped(string::new_copy(&raw const (*(*identifier).name).value)).0
+                            )
+                        );
+                        let mut values = rt::room!(vector<*mut Value, allocator<*mut Value>>);
+                        rt::ok!(Declarations::try_lookup_as::<Value>(&raw mut values, &raw const qualified_name));
                         let _values = rt::guard(&raw mut values);
-                        if VectorValuePtrAllocator::size(&raw const values) == 1
+                        if vector::<*mut Value, allocator<*mut Value>>::size(&raw const values) == 1
                             && (Declarable::is_namespace_constant(
-                                *VectorValuePtrAllocator::index(&raw mut values, 0) as *const Declarable
+                                *vector::<*mut Value, allocator<*mut Value>>::index_mut(&raw mut values, 0)
+                                    as *const Declarable,
                             ) || Declarable::is_extern_constant(
-                                *VectorValuePtrAllocator::index(&raw mut values, 0) as *const Declarable,
+                                *vector::<*mut Value, allocator<*mut Value>>::index_mut(&raw mut values, 0)
+                                    as *const Declarable,
                             ))
                         {
                             index_is_constant = true;
@@ -1043,33 +1015,28 @@ impl TypeVisitor {
                     }
                 }
             }
-            let field: *const Field = {
-                rt::temp!(t, Field);
-                ClassType::register_field(class_type, {
-                    {
-                        let v = t.p();
-                        (*v).pos = (*(*field_expression).name_and_type.name).base.pos;
-                        (*v).aggregate = class_type as *const AggregateType;
-                        (*v).index = array_length;
-                        <basic_string<i8>>::construct_copy(
-                            &raw mut (*v).name_and_type.name,
-                            &raw const (*(*field_expression).name_and_type.name).value,
-                        );
-                        (*v).name_and_type.type_ = field_type;
-
-                        (*v).offset = ResidueClass::single_value(&raw const class_offset);
-                        (*v).custom_weak_marking = (*field_expression).custom_weak_marking;
-                        (*v).const_qualified = (*field_expression).const_qualified;
-                        (*v).index_is_constant = index_is_constant;
-                        (*v).synchronization = (*field_expression).synchronization;
-                    }
-                    t.live()
+            let field: *const Field = ClassType::register_field(
+                class_type,
+                &mut rt::scoped(Field {
+                    pos: (*(*field_expression).name_and_type.name).base.pos,
+                    aggregate: class_type as *const AggregateType,
+                    index: array_length,
+                    name_and_type: NameAndType {
+                        name: string::new_copy(&raw const (*(*field_expression).name_and_type.name).value),
+                        type_: field_type,
+                    },
+                    offset: ResidueClass::single_value(&raw const class_offset),
+                    custom_weak_marking: (*field_expression).custom_weak_marking,
+                    const_qualified: (*field_expression).const_qualified,
+                    index_is_constant,
+                    synchronization: (*field_expression).synchronization,
                 })
-            };
+                .0,
+            );
             let mut field_size: ResidueClass = {
-                rt::temp!(t, TupleStringBasicStringUsize);
+                rt::temp!(t, TupleUsizeString);
                 ResidueClass::new(
-                    *get_move::<usize, basic_string<i8>>({
+                    *get_usize({
                         rt::ok!(Field::get_field_size_information(t.p(), field));
                         t.live()
                     }),
@@ -1120,7 +1087,7 @@ impl TypeVisitor {
             ResidueClass::add_assign(&raw mut class_offset, &raw const field_size);
             // In-object properties are not considered part of the header.
             if ResidueClass::single_value(&raw const class_offset).to_bool() && !ClassType::is_shape(class_type) {
-                header_size = *optional::<usize>::deref_mut_3(&mut ResidueClass::single_value(&raw const class_offset));
+                header_size = *optional::<usize>::deref_move(&mut ResidueClass::single_value(&raw const class_offset));
             }
             if !optional::<ClassFieldIndexInfo>::to_bool_2(&raw const (*field).index)
                 && !ResidueClass::single_value(&raw const class_offset).to_bool()
@@ -1154,7 +1121,7 @@ impl TypeVisitor {
     /// used in struct expressions like `MyStruct{ a: 0, b: foo }`
     pub unsafe fn compute_type_for_struct_expression(
         type_expression: *mut TypeExpression,
-        term_argument_types: *const VectorTypePtrAllocator,
+        term_argument_types: *const TypeVector,
     ) -> *const Type {
         let basic: *mut BasicTypeExpression = BasicTypeExpression::dynamic_cast(type_expression as *mut AstNode);
         if basic.is_null() {
@@ -1165,37 +1132,31 @@ impl TypeVisitor {
                 return rt::nothing();
             };
         }
-        rt::local!(qualified_name, QualifiedName);
-        {
-            rt::temp!(t, VectorStringAllocator);
-            rt::temp!(t_2, basic_string<i8>);
-            QualifiedName::construct_with_namespace_qualification(
-                qualified_name,
-                {
-                    VectorStringAllocator::construct_copy_3(t.p(), &raw const (*basic).namespace_qualification);
-                    t.live()
-                },
-                {
-                    <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*(*basic).name).value);
-                    t_2.live()
-                },
-            );
-        }
-        let _qualified_name = rt::guard(qualified_name);
-        let mut maybe_generic_type: optional<*mut GenericType> =
-            rt::ok!(Declarations::try_lookup_generic_type(qualified_name));
-        let decl: *mut StructDeclaration = if maybe_generic_type.to_bool() {
-            StructDeclaration::dynamic_cast(
-                &raw mut (*GenericDeclarableVtable::<*const Type, *mut GenericTypeDeclaration>::declaration(
-                    *optional::<*mut GenericType>::deref_mut(&raw mut maybe_generic_type)
-                        as *const GenericDeclarableVtable<*const Type, *mut GenericTypeDeclaration>,
+        rt::scoped!(
+            QualifiedName,
+            qualified_name = QualifiedName::with_namespace_qualification(
+                &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
+                    &raw const (*basic).namespace_qualification
                 ))
-                .base
-                .base,
+                .0,
+                &mut rt::scoped(string::new_copy(&raw const (*(*basic).name).value)).0
             )
-        } else {
-            std::ptr::null_mut::<StructDeclaration>()
-        };
+        );
+        let mut maybe_generic_type: optional<*mut GenericType> =
+            rt::ok!(Declarations::try_lookup_generic_type(&raw const qualified_name));
+        let decl: *mut StructDeclaration =
+            if maybe_generic_type.to_bool() {
+                StructDeclaration::dynamic_cast(
+                    &raw mut (*GenericDeclarable::<*const Type, *mut GenericTypeDeclaration>::declaration(
+                        *optional::<*mut GenericType>::deref_mut(&raw mut maybe_generic_type)
+                            as *const GenericDeclarable<*const Type, *mut GenericTypeDeclaration>,
+                    ))
+                    .base
+                    .base,
+                )
+            } else {
+                std::ptr::null_mut::<StructDeclaration>()
+            };
         // Compute types of non-generic structs as usual
         if !(maybe_generic_type.to_bool() && !decl.is_null()) {
             let type_: *const Type = rt::ok!(Self::compute_type(type_expression));
@@ -1213,30 +1174,40 @@ impl TypeVisitor {
             return type_;
         }
         let generic_type = *optional::<*mut GenericType>::deref_mut(&raw mut maybe_generic_type);
-        let mut explicit_type_arguments = rt::room!(VectorTypePtrAllocator);
+        let mut explicit_type_arguments = rt::room!(TypeVector);
         rt::ok!(Self::compute_type_vector(&raw mut explicit_type_arguments, &raw const (*basic).generic_arguments));
         let _explicit_type_arguments = rt::guard(&raw mut explicit_type_arguments);
-        rt::scoped!(VectorTypeExpression, term_parameters = VectorTypeExpression::new());
+        rt::scoped!(
+            vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+            term_parameters = vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new()
+        );
         let fields = &raw mut (*decl).fields;
-        VectorTypeExpression::reserve_4(&raw mut term_parameters, VectorStructFieldExpression::size(fields));
-        for field in
-            rt::each(VectorStructFieldExpression::begin(fields).__i, VectorStructFieldExpression::end(fields).__i)
-        {
-            VectorTypeExpression::push_back_4(&raw mut term_parameters, (*field).name_and_type.type_);
+        vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::reserve_5(
+            &raw mut term_parameters,
+            vector::<StructFieldExpression, allocator<StructFieldExpression>>::size(fields),
+        );
+        for field in rt::each(
+            vector::<StructFieldExpression, allocator<StructFieldExpression>>::begin_mut(fields).__i,
+            vector::<StructFieldExpression, allocator<StructFieldExpression>>::end_mut(fields).__i,
+        ) {
+            vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::push_back_copy_5(
+                &raw mut term_parameters,
+                (*field).name_and_type.type_,
+            );
         }
         rt::local!(generic_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_6(
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5(
             generic_scope,
             Declarable::parent_scope(generic_type as *const Declarable),
         );
         let _generic_scope = rt::guard(generic_scope);
         rt::local!(inference, TypeArgumentInference);
         {
-            rt::temp!(t, VectorTypePtrOptionalAllocator);
+            rt::temp!(t, VectorTypePtr);
             rt::ok!(TypeArgumentInference::construct(
                 inference,
-                GenericDeclarableVtable::<*const Type, *mut GenericTypeDeclaration>::generic_parameters(
-                    generic_type as *const GenericDeclarableVtable<*const Type, *mut GenericTypeDeclaration>
+                GenericDeclarable::<*const Type, *mut GenericTypeDeclaration>::generic_parameters(
+                    generic_type as *const GenericDeclarable<*const Type, *mut GenericTypeDeclaration>
                 ),
                 &raw const explicit_type_arguments,
                 &raw const term_parameters,
@@ -1249,7 +1220,7 @@ impl TypeVisitor {
         let _inference = rt::guard(inference);
         if TypeArgumentInference::has_failed(inference) {
             {
-                report_error_4::<43, *mut *mut Identifier, 18, *const basic_string<i8>, *const basic_string<i8>>(
+                report_error_4::<43, *mut *mut Identifier, 18, *const string, *const string>(
                     rt::literal(b"failed to infer type arguments for struct \0"),
                     &raw mut (*basic).name,
                     rt::literal(b" initialization: \0"),
@@ -1261,8 +1232,8 @@ impl TypeVisitor {
         if GlobalContext::collect_language_server_data() {
             LanguageServerData::add_definition(
                 (*type_expression).base.pos,
-                (*(*GenericDeclarableVtable::<*const Type, *mut GenericTypeDeclaration>::declaration(
-                    generic_type as *const GenericDeclarableVtable<*const Type, *mut GenericTypeDeclaration>,
+                (*(*GenericDeclarable::<*const Type, *mut GenericTypeDeclaration>::declaration(
+                    generic_type as *const GenericDeclarable<*const Type, *mut GenericTypeDeclaration>,
                 ))
                 .name)
                     .base
@@ -1270,7 +1241,7 @@ impl TypeVisitor {
             );
         }
         {
-            rt::temp!(t, VectorTypePtrAllocator);
+            rt::temp!(t, TypeVector);
             StructType::cast(rt::ok!(TypeOracle::get_generic_type_instance(generic_type, {
                 TypeArgumentInference::get_result(t.p(), inference);
                 t.live()

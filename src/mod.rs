@@ -3,11 +3,11 @@ pub mod api;
 #[cfg(feature = "v8")]
 pub mod ast;
 pub mod base;
-#[cfg(feature = "v8")]
 pub mod baseline;
 #[cfg(feature = "v8")]
 pub mod bigint;
 pub mod builtins;
+#[cfg(feature = "v8")]
 pub mod codegen;
 pub mod common;
 pub mod compiler;
@@ -15,7 +15,7 @@ pub mod compiler;
 pub mod compiler_dispatcher;
 #[cfg(feature = "v8")]
 pub mod copies;
-#[cfg(feature = "v8")]
+#[cfg(feature = "shell")]
 pub mod d8;
 #[cfg(feature = "v8")]
 pub mod date;
@@ -51,7 +51,6 @@ pub mod libplatform;
 pub mod libsampler;
 #[cfg(feature = "v8")]
 pub mod logging;
-#[cfg(feature = "v8")]
 pub mod maglev;
 pub mod numbers;
 pub mod objects;
@@ -64,6 +63,7 @@ pub mod regexp;
 pub mod roots;
 #[cfg(feature = "v8")]
 pub mod runtime;
+#[cfg(feature = "v8")]
 pub mod sandbox;
 #[cfg(feature = "v8")]
 pub mod snapshot;
@@ -79,4 +79,5 @@ pub mod trap_handler;
 #[cfg(feature = "v8")]
 pub mod utils;
 pub mod wasm;
+#[cfg(feature = "v8")]
 pub mod zone;

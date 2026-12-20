@@ -5,14 +5,16 @@
 // From src/execution/simulator.h
 
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::simulator::GeneratedCode_3;
+use crate::src::execution::simulator::GeneratedCode;
 
-impl GeneratedCode_3<i32> {
+impl GeneratedCode<unsafe fn() -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> i32 { rt::call_machine_code::<i32, ()>(rt::fn_address((*this).fn_ptr), ()) }
+    pub unsafe fn call_i32(this: *mut Self) -> i32 {
+        rt::call_machine_code::<i32, ()>(rt::fn_address((*this).fn_ptr), ())
+    }
 }

@@ -29,10 +29,10 @@ use crate::lib::memory::{
     UniquePtrRegisterAllocatorTestTaggedConstantSlotReferenceMapTest,
     UniquePtrRegisterAllocatorTestValidMultipleDeferredBlockSpillsTest, allocator, make_unique, shared_ptr,
 };
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{get_t_0_tuple_2, get_t_1_tuple_2, make_tuple_move, tuple, tuple_2};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{TupleCartesianProductHolder, TupleParamGeneratorParamGenerator, make_tuple_move};
 use crate::src::base::logging::{check, unreachable};
 use crate::src::base::macros::arraysize;
 use crate::src::codegen::assembler::{AssemblerOptions, BuiltinCallJumpMode, JumpOptimizationInfo};
@@ -54,14 +54,17 @@ use crate::src::compiler::zone_stats::ZoneStats;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::{InstructionOperandVector, ZoneVector};
 use crate::test_::unittests::compiler::backend::instruction_sequence_unittest::{
     InstructionSequenceTest, TestOperand, TestOperandType, VReg,
 };
+use crate::test_::unittests::copies::lib::tuple::{
+    TupleParameterType, get_copy_i32_parameter_type_0, get_copy_i32_parameter_type_1,
+};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_register_allocator_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterfaceParameterType,
-    WithParamInterfaceVtableParameterType, cmp_helper_ne,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface,
+    WithParamInterfaceVtable, cmp_helper_ne,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -70,12 +73,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_messa
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::{combine, range, values_in};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, always_false,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    CartesianProductHolderI32, ParamGenerator, ParamGeneratorParameterType,
-    ParameterizedTestSuiteInfoSlotConstraintTest, ParameterizedTestSuiteRegistry, TestMetaFactoryBaseParameterType,
-    TestMetaFactorySlotConstraintTestSlotConstraintTest, TestParamInfoParameterType, default_param_name_2,
+    CartesianProductHolderParameterType, ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry,
+    TestMetaFactory, TestMetaFactoryBase, TestParamInfo, default_param_name_2,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -87,8 +89,8 @@ use rt::offset_of;
 pub unsafe fn get_move_count(moves: *const ParallelMove) -> i32 {
     let mut move_count: i32 = 0;
     for move_ in rt::values(
-        ZoneVector::<*mut MoveOperands>::begin_const(moves as *const ZoneVector<*mut MoveOperands>),
-        ZoneVector::<*mut MoveOperands>::end_const(moves as *const ZoneVector<*mut MoveOperands>),
+        ZoneVector::<*mut MoveOperands>::begin(moves as *const ZoneVector<*mut MoveOperands>),
+        ZoneVector::<*mut MoveOperands>::end(moves as *const ZoneVector<*mut MoveOperands>),
     ) {
         if MoveOperands::is_eliminated(move_) || MoveOperands::is_redundant(move_) {
             continue;
@@ -119,7 +121,7 @@ pub unsafe fn get_parallel_move_count(
     gap_pos: GapPosition,
     sequence: *const InstructionSequence,
 ) -> i32 {
-    let moves = Instruction::get_parallel_move(InstructionSequence::instruction_at(sequence, instr_index), gap_pos)
+    let moves = Instruction::get_parallel_move_mut(InstructionSequence::instruction_at(sequence, instr_index), gap_pos)
         as *const ParallelMove;
     if moves.is_null() {
         return 0;
@@ -134,7 +136,7 @@ pub unsafe fn is_parallel_move_present(
     src: *const TestOperand,
     dest: *const TestOperand,
 ) -> bool {
-    let moves = Instruction::get_parallel_move(InstructionSequence::instruction_at(sequence, instr_index), gap_pos)
+    let moves = Instruction::get_parallel_move_mut(InstructionSequence::instruction_at(sequence, instr_index), gap_pos)
         as *const ParallelMove;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -165,8 +167,8 @@ pub unsafe fn is_parallel_move_present(
     }
     let mut found_match = false;
     for move_ in rt::values(
-        ZoneVector::<*mut MoveOperands>::begin_const(moves as *const ZoneVector<*mut MoveOperands>),
-        ZoneVector::<*mut MoveOperands>::end_const(moves as *const ZoneVector<*mut MoveOperands>),
+        ZoneVector::<*mut MoveOperands>::begin(moves as *const ZoneVector<*mut MoveOperands>),
+        ZoneVector::<*mut MoveOperands>::end(moves as *const ZoneVector<*mut MoveOperands>),
     ) {
         if MoveOperands::is_eliminated(move_) || MoveOperands::is_redundant(move_) {
             continue;
@@ -194,7 +196,7 @@ impl RegisterAllocatorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         InstructionSequenceTest::construct(this as *mut InstructionSequenceTest);
-        *(this as *mut *const rt::Table) = &raw const REGISTER_ALLOCATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -206,11 +208,7 @@ impl RegisterAllocatorTest {
         let sequence = InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest);
         rt::object!(
             info = OptimizedCompilationInfo::construct(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"testing".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData
-                },
+                string_view::of(c"testing"),
                 InstructionSequence::zone(sequence),
                 CodeKind::FOR_TESTING,
                 builtin::NoBuiltinId
@@ -252,7 +250,7 @@ impl RegisterAllocatorTest {
             rt::object!(json_of = TurboJsonFile::construct(info, ios_base::TRUNC));
             print_str(
                 print_str(
-                    print_str(json_of as *mut basic_ostream, c"{\"function\":\"".as_ptr()),
+                    print_str(json_of as *mut ostream, c"{\"function\":\"".as_ptr()),
                     rt::scoped(OptimizedCompilationInfo::get_debug_name(info)).0.get(),
                 ),
                 c"\", \"source\":\"\",\n\"phases\":[".as_ptr(),
@@ -338,45 +336,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestCanAllocateThreeRegistersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CanAllocateThreeRegisters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    108,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                108,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                108,
-            ),
-            UniquePtrRegisterAllocatorTestCanAllocateThreeRegistersTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestCanAllocateThreeRegistersTest>>(TestFactoryImplVtable::<RegisterAllocatorTestCanAllocateThreeRegistersTest>::new_register_allocator_test_can_allocate_three_registers_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CanAllocateThreeRegisters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 108)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 108), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 108), UniquePtrRegisterAllocatorTestCanAllocateThreeRegistersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestCanAllocateThreeRegistersTest>, UniquePtrRegisterAllocatorTestCanAllocateThreeRegistersTest>(TestFactoryImpl::<RegisterAllocatorTestCanAllocateThreeRegistersTest>::new_register_allocator_test_can_allocate_three_registers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -384,8 +344,7 @@ impl RegisterAllocatorTestCanAllocateThreeRegistersTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_THREE_REGISTERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_THREE_REGISTERS_TEST_VTABLE);
     }
 
     #[inline]
@@ -494,20 +453,16 @@ impl RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         141,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -536,20 +491,16 @@ impl RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         142,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -572,31 +523,20 @@ pub static REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_T
 
 pub unsafe fn start_register_allocator_test_combine_fp_aliasing_simd128_inactive_double_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CombineFPAliasingSimd128InactiveDouble".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    120,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                120,
+            ))
+            .0,
             get_type_id_register_allocator_test(),
             SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
@@ -606,10 +546,18 @@ pub unsafe fn start_register_allocator_test_combine_fp_aliasing_simd128_inactive
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 120,
             ),
-            UniquePtrRegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest>>(TestFactoryImplVtable::<RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest>::new_register_allocator_test_combine_fp_aliasing_simd128_inactive_double_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest>,
+                        UniquePtrRegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest,
+                    >(TestFactoryImpl::<
+                        RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest,
+                    >::new_register_allocator_test_combine_fp_aliasing_simd128_inactive_double_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -619,8 +567,7 @@ impl RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -733,45 +680,7 @@ pub static REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_register_allocator_test_can_allocate_fp_registers_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestCanAllocateFPRegistersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CanAllocateFPRegisters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    145,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                145,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                145,
-            ),
-            UniquePtrRegisterAllocatorTestCanAllocateFPRegistersTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestCanAllocateFPRegistersTest>>(TestFactoryImplVtable::<RegisterAllocatorTestCanAllocateFPRegistersTest>::new_register_allocator_test_can_allocate_fp_registers_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CanAllocateFPRegisters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 145), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 145), UniquePtrRegisterAllocatorTestCanAllocateFPRegistersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestCanAllocateFPRegistersTest>, UniquePtrRegisterAllocatorTestCanAllocateFPRegistersTest>(TestFactoryImpl::<RegisterAllocatorTestCanAllocateFPRegistersTest>::new_register_allocator_test_can_allocate_fp_registers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -779,8 +688,7 @@ impl RegisterAllocatorTestCanAllocateFPRegistersTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_VTABLE);
     }
 
     #[inline]
@@ -886,45 +794,7 @@ pub static REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_register_allocator_test_simple_loop_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestSimpleLoopTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleLoop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    158,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                158,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                158,
-            ),
-            UniquePtrRegisterAllocatorTestSimpleLoopTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestSimpleLoopTest>>(TestFactoryImplVtable::<RegisterAllocatorTestSimpleLoopTest>::new_register_allocator_test_simple_loop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 158), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 158), UniquePtrRegisterAllocatorTestSimpleLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestSimpleLoopTest>, UniquePtrRegisterAllocatorTestSimpleLoopTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleLoopTest>::new_register_allocator_test_simple_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -932,8 +802,7 @@ impl RegisterAllocatorTestSimpleLoopTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_VTABLE);
     }
 
     #[inline]
@@ -1008,45 +877,7 @@ pub static REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_register_allocator_test_simple_branch_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestSimpleBranchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleBranch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    188,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                188,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                188,
-            ),
-            UniquePtrRegisterAllocatorTestSimpleBranchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestSimpleBranchTest>>(TestFactoryImplVtable::<RegisterAllocatorTestSimpleBranchTest>::new_register_allocator_test_simple_branch_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleBranch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 188), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 188), UniquePtrRegisterAllocatorTestSimpleBranchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestSimpleBranchTest>, UniquePtrRegisterAllocatorTestSimpleBranchTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleBranchTest>::new_register_allocator_test_simple_branch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1054,8 +885,7 @@ impl RegisterAllocatorTestSimpleBranchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_VTABLE);
     }
 
     #[inline]
@@ -1147,45 +977,7 @@ pub static REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_register_allocator_test_simple_diamond_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestSimpleDiamondTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleDiamond".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    205,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                205,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                205,
-            ),
-            UniquePtrRegisterAllocatorTestSimpleDiamondTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestSimpleDiamondTest>>(TestFactoryImplVtable::<RegisterAllocatorTestSimpleDiamondTest>::new_register_allocator_test_simple_diamond_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleDiamond".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 205), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 205), UniquePtrRegisterAllocatorTestSimpleDiamondTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestSimpleDiamondTest>, UniquePtrRegisterAllocatorTestSimpleDiamondTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleDiamondTest>::new_register_allocator_test_simple_diamond_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1193,8 +985,7 @@ impl RegisterAllocatorTestSimpleDiamondTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_VTABLE);
     }
 
     #[inline]
@@ -1299,45 +1090,7 @@ pub static REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_register_allocator_test_simple_diamond_phi_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestSimpleDiamondPhiTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleDiamondPhi".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    224,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                224,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                224,
-            ),
-            UniquePtrRegisterAllocatorTestSimpleDiamondPhiTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestSimpleDiamondPhiTest>>(TestFactoryImplVtable::<RegisterAllocatorTestSimpleDiamondPhiTest>::new_register_allocator_test_simple_diamond_phi_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleDiamondPhi".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 224)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 224), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 224), UniquePtrRegisterAllocatorTestSimpleDiamondPhiTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestSimpleDiamondPhiTest>, UniquePtrRegisterAllocatorTestSimpleDiamondPhiTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleDiamondPhiTest>::new_register_allocator_test_simple_diamond_phi_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1345,8 +1098,7 @@ impl RegisterAllocatorTestSimpleDiamondPhiTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_VTABLE);
     }
 
     #[inline]
@@ -1469,45 +1221,7 @@ pub static REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_register_allocator_test_diamond_many_phis_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestDiamondManyPhisTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DiamondManyPhis".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    244,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                244,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                244,
-            ),
-            UniquePtrRegisterAllocatorTestDiamondManyPhisTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestDiamondManyPhisTest>>(TestFactoryImplVtable::<RegisterAllocatorTestDiamondManyPhisTest>::new_register_allocator_test_diamond_many_phis_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondManyPhis".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 244), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 244), UniquePtrRegisterAllocatorTestDiamondManyPhisTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestDiamondManyPhisTest>, UniquePtrRegisterAllocatorTestDiamondManyPhisTest>(TestFactoryImpl::<RegisterAllocatorTestDiamondManyPhisTest>::new_register_allocator_test_diamond_many_phis_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1515,8 +1229,7 @@ impl RegisterAllocatorTestDiamondManyPhisTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1666,31 +1379,20 @@ pub static REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_TEST_
 
 pub unsafe fn start_register_allocator_test_double_diamond_many_redundant_phis_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestDoubleDiamondManyRedundantPhisTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DoubleDiamondManyRedundantPhis".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    275,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                275,
+            ))
+            .0,
             get_type_id_register_allocator_test(),
             SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
@@ -1700,10 +1402,16 @@ pub unsafe fn start_register_allocator_test_double_diamond_many_redundant_phis_t
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 275,
             ),
-            UniquePtrRegisterAllocatorTestDoubleDiamondManyRedundantPhisTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest>>(TestFactoryImplVtable::<RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest>::new_register_allocator_test_double_diamond_many_redundant_phis_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRegisterAllocatorTestDoubleDiamondManyRedundantPhisTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest>,
+                    UniquePtrRegisterAllocatorTestDoubleDiamondManyRedundantPhisTest,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest,
+                >::new_register_allocator_test_double_diamond_many_redundant_phis_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1713,8 +1421,7 @@ impl RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1855,50 +1562,7 @@ pub static REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_
 
 pub unsafe fn start_register_allocator_test_regression_phis_need_too_many_registers_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RegressionPhisNeedTooManyRegisters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    313,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                313,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                313,
-            ),
-            UniquePtrRegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest>,
-                >(TestFactoryImplVtable::<
-                    RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest,
-                >::new_register_allocator_test_regression_phis_need_too_many_registers_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegressionPhisNeedTooManyRegisters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 313)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 313), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 313), UniquePtrRegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest>, UniquePtrRegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest>::new_register_allocator_test_regression_phis_need_too_many_registers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1907,8 +1571,7 @@ impl RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2020,31 +1683,20 @@ pub static REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_register_allocator_test_spill_phi_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestSpillPhiTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SpillPhi".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    361,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                361,
+            ))
+            .0,
             get_type_id_register_allocator_test(),
             SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
@@ -2054,10 +1706,15 @@ pub unsafe fn start_register_allocator_test_spill_phi_test_test_info() {
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 361,
             ),
-            UniquePtrRegisterAllocatorTestSpillPhiTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestSpillPhiTest>>(TestFactoryImplVtable::<RegisterAllocatorTestSpillPhiTest>::new_register_allocator_test_spill_phi_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRegisterAllocatorTestSpillPhiTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RegisterAllocatorTestSpillPhiTest>,
+                    UniquePtrRegisterAllocatorTestSpillPhiTest,
+                >(
+                    TestFactoryImpl::<RegisterAllocatorTestSpillPhiTest>::new_register_allocator_test_spill_phi_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2066,8 +1723,7 @@ impl RegisterAllocatorTestSpillPhiTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_VTABLE);
     }
 
     #[inline]
@@ -2149,45 +1805,7 @@ pub static REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_register_allocator_test_move_lots_of_constants_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestMoveLotsOfConstantsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MoveLotsOfConstants".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    382,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                382,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                382,
-            ),
-            UniquePtrRegisterAllocatorTestMoveLotsOfConstantsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestMoveLotsOfConstantsTest>>(TestFactoryImplVtable::<RegisterAllocatorTestMoveLotsOfConstantsTest>::new_register_allocator_test_move_lots_of_constants_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoveLotsOfConstants".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 382), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 382), UniquePtrRegisterAllocatorTestMoveLotsOfConstantsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestMoveLotsOfConstantsTest>, UniquePtrRegisterAllocatorTestMoveLotsOfConstantsTest>(TestFactoryImpl::<RegisterAllocatorTestMoveLotsOfConstantsTest>::new_register_allocator_test_move_lots_of_constants_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2195,8 +1813,7 @@ impl RegisterAllocatorTestMoveLotsOfConstantsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2294,45 +1911,7 @@ pub static REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_register_allocator_test_split_before_instruction_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestSplitBeforeInstructionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SplitBeforeInstruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    401,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                401,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                401,
-            ),
-            UniquePtrRegisterAllocatorTestSplitBeforeInstructionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestSplitBeforeInstructionTest>>(TestFactoryImplVtable::<RegisterAllocatorTestSplitBeforeInstructionTest>::new_register_allocator_test_split_before_instruction_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SplitBeforeInstruction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 401), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 401), UniquePtrRegisterAllocatorTestSplitBeforeInstructionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestSplitBeforeInstructionTest>, UniquePtrRegisterAllocatorTestSplitBeforeInstructionTest>(TestFactoryImpl::<RegisterAllocatorTestSplitBeforeInstructionTest>::new_register_allocator_test_split_before_instruction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2340,8 +1919,7 @@ impl RegisterAllocatorTestSplitBeforeInstructionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -2439,45 +2017,7 @@ pub static REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_register_allocator_test_split_before_instruction2_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestSplitBeforeInstruction2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SplitBeforeInstruction2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    426,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                426,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                426,
-            ),
-            UniquePtrRegisterAllocatorTestSplitBeforeInstruction2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestSplitBeforeInstruction2Test>>(TestFactoryImplVtable::<RegisterAllocatorTestSplitBeforeInstruction2Test>::new_register_allocator_test_split_before_instruction2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SplitBeforeInstruction2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 426)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 426), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 426), UniquePtrRegisterAllocatorTestSplitBeforeInstruction2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestSplitBeforeInstruction2Test>, UniquePtrRegisterAllocatorTestSplitBeforeInstruction2Test>(TestFactoryImpl::<RegisterAllocatorTestSplitBeforeInstruction2Test>::new_register_allocator_test_split_before_instruction2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2485,8 +2025,7 @@ impl RegisterAllocatorTestSplitBeforeInstruction2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_VTABLE);
     }
 
     #[inline]
@@ -2649,45 +2188,7 @@ pub static REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_register_allocator_test_nested_diamond_phi_merge_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NestedDiamondPhiMerge".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    450,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                450,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                450,
-            ),
-            UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestNestedDiamondPhiMergeTest>>(TestFactoryImplVtable::<RegisterAllocatorTestNestedDiamondPhiMergeTest>::new_register_allocator_test_nested_diamond_phi_merge_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedDiamondPhiMerge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 450)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 450), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 450), UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestNestedDiamondPhiMergeTest>, UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeTest>(TestFactoryImpl::<RegisterAllocatorTestNestedDiamondPhiMergeTest>::new_register_allocator_test_nested_diamond_phi_merge_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2695,8 +2196,7 @@ impl RegisterAllocatorTestNestedDiamondPhiMergeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2859,31 +2359,20 @@ pub static REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_TEST_
 
 pub unsafe fn start_register_allocator_test_nested_diamond_phi_merge_different_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeDifferentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NestedDiamondPhiMergeDifferent".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    496,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                496,
+            ))
+            .0,
             get_type_id_register_allocator_test(),
             SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
@@ -2893,10 +2382,16 @@ pub unsafe fn start_register_allocator_test_nested_diamond_phi_merge_different_t
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 496,
             ),
-            UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeDifferentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest>>(TestFactoryImplVtable::<RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest>::new_register_allocator_test_nested_diamond_phi_merge_different_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeDifferentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest>,
+                    UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeDifferentTest,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest,
+                >::new_register_allocator_test_nested_diamond_phi_merge_different_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2906,8 +2401,7 @@ impl RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -3011,31 +2505,20 @@ pub static REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_TEST_IN
 
 pub unsafe fn start_register_allocator_test_regression_split_before_and_move_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestRegressionSplitBeforeAndMoveTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RegressionSplitBeforeAndMove".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    542,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                542,
+            ))
+            .0,
             get_type_id_register_allocator_test(),
             SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
@@ -3045,10 +2528,16 @@ pub unsafe fn start_register_allocator_test_regression_split_before_and_move_tes
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 542,
             ),
-            UniquePtrRegisterAllocatorTestRegressionSplitBeforeAndMoveTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestRegressionSplitBeforeAndMoveTest>>(TestFactoryImplVtable::<RegisterAllocatorTestRegressionSplitBeforeAndMoveTest>::new_register_allocator_test_regression_split_before_and_move_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRegisterAllocatorTestRegressionSplitBeforeAndMoveTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RegisterAllocatorTestRegressionSplitBeforeAndMoveTest>,
+                    UniquePtrRegisterAllocatorTestRegressionSplitBeforeAndMoveTest,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTestRegressionSplitBeforeAndMoveTest,
+                >::new_register_allocator_test_regression_split_before_and_move_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3058,8 +2547,7 @@ impl RegisterAllocatorTestRegressionSplitBeforeAndMoveTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -3130,45 +2618,7 @@ pub static REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_register_allocator_test_regression_spill_twice_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestRegressionSpillTwiceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RegressionSpillTwice".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    568,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                568,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                568,
-            ),
-            UniquePtrRegisterAllocatorTestRegressionSpillTwiceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestRegressionSpillTwiceTest>>(TestFactoryImplVtable::<RegisterAllocatorTestRegressionSpillTwiceTest>::new_register_allocator_test_regression_spill_twice_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegressionSpillTwice".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 568)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 568), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 568), UniquePtrRegisterAllocatorTestRegressionSpillTwiceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestRegressionSpillTwiceTest>, UniquePtrRegisterAllocatorTestRegressionSpillTwiceTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionSpillTwiceTest>::new_register_allocator_test_regression_spill_twice_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3176,8 +2626,7 @@ impl RegisterAllocatorTestRegressionSpillTwiceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_VTABLE);
     }
 
     #[inline]
@@ -3304,50 +2753,7 @@ pub static REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_TE
 
 pub unsafe fn start_register_allocator_test_regression_load_constant_before_spill_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestRegressionLoadConstantBeforeSpillTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RegressionLoadConstantBeforeSpill".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    577,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                577,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                577,
-            ),
-            UniquePtrRegisterAllocatorTestRegressionLoadConstantBeforeSpillTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest>,
-                >(TestFactoryImplVtable::<
-                    RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest,
-                >::new_register_allocator_test_regression_load_constant_before_spill_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegressionLoadConstantBeforeSpill".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 577)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 577), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 577), UniquePtrRegisterAllocatorTestRegressionLoadConstantBeforeSpillTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest>, UniquePtrRegisterAllocatorTestRegressionLoadConstantBeforeSpillTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest>::new_register_allocator_test_regression_load_constant_before_spill_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3356,8 +2762,7 @@ impl RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_VTABLE);
     }
 
     #[inline]
@@ -3467,45 +2872,7 @@ pub static REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_TEST_INFO:
 
 pub unsafe fn start_register_allocator_test_diamond_with_call_first_block_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestDiamondWithCallFirstBlockTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DiamondWithCallFirstBlock".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    611,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                611,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                611,
-            ),
-            UniquePtrRegisterAllocatorTestDiamondWithCallFirstBlockTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestDiamondWithCallFirstBlockTest>>(TestFactoryImplVtable::<RegisterAllocatorTestDiamondWithCallFirstBlockTest>::new_register_allocator_test_diamond_with_call_first_block_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondWithCallFirstBlock".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 611)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 611), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 611), UniquePtrRegisterAllocatorTestDiamondWithCallFirstBlockTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestDiamondWithCallFirstBlockTest>, UniquePtrRegisterAllocatorTestDiamondWithCallFirstBlockTest>(TestFactoryImpl::<RegisterAllocatorTestDiamondWithCallFirstBlockTest>::new_register_allocator_test_diamond_with_call_first_block_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3514,7 +2881,7 @@ impl RegisterAllocatorTestDiamondWithCallFirstBlockTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_VTABLE);
     }
 
     #[inline]
@@ -3622,31 +2989,20 @@ pub static REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_TEST_INFO
 
 pub unsafe fn start_register_allocator_test_diamond_with_call_second_block_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestDiamondWithCallSecondBlockTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DiamondWithCallSecondBlock".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    631,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                631,
+            ))
+            .0,
             get_type_id_register_allocator_test(),
             SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
@@ -3656,10 +3012,16 @@ pub unsafe fn start_register_allocator_test_diamond_with_call_second_block_test_
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 631,
             ),
-            UniquePtrRegisterAllocatorTestDiamondWithCallSecondBlockTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestDiamondWithCallSecondBlockTest>>(TestFactoryImplVtable::<RegisterAllocatorTestDiamondWithCallSecondBlockTest>::new_register_allocator_test_diamond_with_call_second_block_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRegisterAllocatorTestDiamondWithCallSecondBlockTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RegisterAllocatorTestDiamondWithCallSecondBlockTest>,
+                    UniquePtrRegisterAllocatorTestDiamondWithCallSecondBlockTest,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTestDiamondWithCallSecondBlockTest,
+                >::new_register_allocator_test_diamond_with_call_second_block_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3669,7 +3031,7 @@ impl RegisterAllocatorTestDiamondWithCallSecondBlockTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_VTABLE);
     }
 
     #[inline]
@@ -3820,20 +3182,16 @@ impl RegisterAllocatorTestSingleDeferredBlockSpillTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         682,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3857,45 +3215,7 @@ pub static REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_TEST_INFO: r
 
 pub unsafe fn start_register_allocator_test_single_deferred_block_spill_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestSingleDeferredBlockSpillTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SingleDeferredBlockSpill".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    651,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                651,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                651,
-            ),
-            UniquePtrRegisterAllocatorTestSingleDeferredBlockSpillTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestSingleDeferredBlockSpillTest>>(TestFactoryImplVtable::<RegisterAllocatorTestSingleDeferredBlockSpillTest>::new_register_allocator_test_single_deferred_block_spill_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleDeferredBlockSpill".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 651)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 651), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 651), UniquePtrRegisterAllocatorTestSingleDeferredBlockSpillTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestSingleDeferredBlockSpillTest>, UniquePtrRegisterAllocatorTestSingleDeferredBlockSpillTest>(TestFactoryImpl::<RegisterAllocatorTestSingleDeferredBlockSpillTest>::new_register_allocator_test_single_deferred_block_spill_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3903,8 +3223,7 @@ impl RegisterAllocatorTestSingleDeferredBlockSpillTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_VTABLE);
     }
 
     #[inline]
@@ -4069,20 +3388,16 @@ impl RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         729,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsParallelMovePresent(def_of_v2, Instruction::START, sequence(), Reg(var3_reg), Slot())".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -4108,20 +3423,16 @@ impl RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         731,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsParallelMovePresent(call_in_b1, Instruction::START, sequence(), Reg(var3_reg), Slot(var3_slot))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -4150,20 +3461,16 @@ impl RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         733,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsParallelMovePresent(end_of_b1, Instruction::START, sequence(), Slot(var3_slot), Reg())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -4189,20 +3496,16 @@ impl RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         736,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsParallelMovePresent(call_in_b4, Instruction::START, sequence(), Reg(var3_reg), Slot(var3_slot))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -4231,20 +3534,16 @@ impl RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         738,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsParallelMovePresent(end_of_b4, Instruction::START, sequence(), Slot(var3_slot), Reg())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -4292,50 +3591,7 @@ pub static REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_TES
 
 pub unsafe fn start_register_allocator_test_valid_multiple_deferred_block_spills_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestValidMultipleDeferredBlockSpillsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ValidMultipleDeferredBlockSpills".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    685,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                685,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                685,
-            ),
-            UniquePtrRegisterAllocatorTestValidMultipleDeferredBlockSpillsTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest>,
-                >(TestFactoryImplVtable::<
-                    RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest,
-                >::new_register_allocator_test_valid_multiple_deferred_block_spills_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ValidMultipleDeferredBlockSpills".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 685)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 685), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 685), UniquePtrRegisterAllocatorTestValidMultipleDeferredBlockSpillsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest>, UniquePtrRegisterAllocatorTestValidMultipleDeferredBlockSpillsTest>(TestFactoryImpl::<RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest>::new_register_allocator_test_valid_multiple_deferred_block_spills_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4344,8 +3600,7 @@ impl RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_VTABLE);
     }
 
     #[inline]
@@ -4406,21 +3661,22 @@ pub static PARAMETER_TYPES: rt::Const<[ParameterType; 4]> = rt::Const::new([
 #[derive(Clone, Copy)]
 pub struct SlotConstraintTest {
     pub base_register_allocator_test: RegisterAllocatorTest,
-    pub base_with_param_interface: WithParamInterfaceParameterType,
+    pub base_with_param_interface: WithParamInterface<TupleParameterType>,
 }
 
 impl SlotConstraintTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        (*this).base_with_param_interface = WithParamInterfaceParameterType::new();
-        *(this as *mut *const rt::Table) = &raw const SLOT_CONSTRAINT_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_with_param_interface.vptr = &raw const SLOT_CONSTRAINT_TEST_VTABLE.0.1.slots as *const rt::Table;
+        *rt::base_after::<RegisterAllocatorTest, _, WithParamInterface<TupleParameterType>>(this) =
+            WithParamInterface::<TupleParameterType>::new();
+        *(this as *mut *const rt::Table) = rt::table!(SLOT_CONSTRAINT_TEST_VTABLE);
+        (*this).base_with_param_interface.vptr = rt::table!(SLOT_CONSTRAINT_TEST_VTABLE, 1);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterfaceParameterType::destroy(&raw mut (*this).base_with_param_interface);
+        WithParamInterface::<TupleParameterType>::destroy(rt::base_after::<RegisterAllocatorTest, _, _>(this));
         RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest);
     }
 
@@ -4428,12 +3684,12 @@ impl SlotConstraintTest {
 
     #[inline]
     pub unsafe fn parameter_type(this: *const Self) -> ParameterType {
-        *get_t_0_tuple_2::<ParameterType, i32>(WithParamInterfaceParameterType::get_param())
+        *get_copy_i32_parameter_type_0(WithParamInterface::<TupleParameterType>::get_param())
     }
 
     #[inline]
     pub unsafe fn variant(this: *const Self) -> i32 {
-        *get_t_1_tuple_2::<ParameterType, i32>(WithParamInterfaceParameterType::get_param())
+        *get_copy_i32_parameter_type_1(WithParamInterface::<TupleParameterType>::get_param())
     }
 }
 
@@ -4451,7 +3707,7 @@ pub struct SlotConstraintTestVtable {
 
 pub static SLOT_CONSTRAINT_TEST_VTABLE: rt::Const<(
     rt::VTable<SlotConstraintTestVtable>,
-    rt::VTable<WithParamInterfaceVtableParameterType>,
+    rt::VTable<WithParamInterfaceVtable<TupleParameterType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -4474,7 +3730,7 @@ pub static SLOT_CONSTRAINT_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(SlotConstraintTest, base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterfaceVtableParameterType {
+        slots: WithParamInterfaceVtable::<TupleParameterType> {
             destroy: |p0| unsafe {
                 SlotConstraintTest::destroy(
                     (p0 as *mut u8).sub(offset_of!(SlotConstraintTest, base_with_param_interface))
@@ -4603,73 +3859,45 @@ impl SlotConstraintTestSlotConstraintTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoSlotConstraintTest::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_slot_constraint_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"SlotConstraintTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            770,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"SlotConstraintTest".as_ptr(),
-                c"SlotConstraint".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactorySlotConstraintTestSlotConstraintTest>())
-                        as *mut TestMetaFactorySlotConstraintTestSlotConstraintTest,
-                    TestMetaFactorySlotConstraintTestSlotConstraintTest::new(),
-                ) as *mut TestMetaFactoryBaseParameterType,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        770,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<SlotConstraintTest, TupleParameterType>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_slot_constraint_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"SlotConstraintTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    770,
+                ))
+                .0,
+            ),
+            c"SlotConstraintTest".as_ptr(),
+            c"SlotConstraint".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, TupleParameterType>>())
+                    as *mut TestMetaFactory<Self, TupleParameterType>,
+                TestMetaFactory::<Self, TupleParameterType>::new(),
+            ) as *mut TestMetaFactoryBase<TupleParameterType>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                770,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SlotConstraintTest::construct(this as *mut SlotConstraintTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE, 1);
     }
 }
 
@@ -4687,7 +3915,7 @@ pub struct SlotConstraintTestSlotConstraintTestVtable {
 
 pub static SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE: rt::Const<(
     rt::VTable<SlotConstraintTestSlotConstraintTestVtable>,
-    rt::VTable<WithParamInterfaceVtableParameterType>,
+    rt::VTable<WithParamInterfaceVtable<TupleParameterType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -4710,7 +3938,7 @@ pub static SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(SlotConstraintTestSlotConstraintTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterfaceVtableParameterType {
+        slots: WithParamInterfaceVtable::<TupleParameterType> {
             destroy: |p0| unsafe {
                 SlotConstraintTestSlotConstraintTest::destroy(
                     (p0 as *mut u8)
@@ -4736,16 +3964,20 @@ pub static SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE: rt::Const<(
 ));
 
 pub unsafe fn gtest_register_allocator_test_slot_constraint_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
-    info: *const TestParamInfoParameterType,
+    ret: *mut string,
+    info: *const TestParamInfo<TupleParameterType>,
 ) {
     if always_false() {
-        let mut t = rt::room!(tuple<CartesianProductHolderI32>);
+        let mut t = rt::room!(TupleCartesianProductHolder<CartesianProductHolderParameterType>);
         {
             rt::temp!(t_2, ParamGenerator<ParameterType>);
             rt::temp!(t_3, ParamGenerator<i32>);
-            rt::temp!(t_4, CartesianProductHolderI32);
-            combine::<ParamGenerator<ParameterType>, ParamGenerator<i32>, *const ParamGenerator<ParameterType>>(
+            rt::temp!(t_4, CartesianProductHolderParameterType);
+            combine::<
+                TupleParamGeneratorParamGenerator<ParamGenerator<ParameterType>, ParamGenerator<i32>>,
+                *const ParamGenerator<ParameterType>,
+                ParamGenerator<i32>,
+            >(
                 t_4.p(),
                 {
                     values_in::<ParameterType, 4>(t_2.p(), PARAMETER_TYPES.p());
@@ -4756,21 +3988,28 @@ pub unsafe fn gtest_register_allocator_test_slot_constraint_test_eval_generate_n
                     t_3.live()
                 },
             );
-            make_tuple_move::<CartesianProductHolderI32>(&raw mut t, t_4.live());
+            make_tuple_move::<
+                TupleCartesianProductHolder<CartesianProductHolderParameterType>,
+                CartesianProductHolderParameterType,
+            >(&raw mut t, t_4.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name_2::<tuple_2<ParameterType, i32>>(ret, *info);
+    default_param_name_2::<TupleParameterType>(ret, *info);
 }
 
 pub unsafe fn gtest_register_allocator_test_slot_constraint_test_eval_generator_(
-    ret: *mut ParamGeneratorParameterType,
+    ret: *mut ParamGenerator<TupleParameterType>,
 ) {
     {
         rt::temp!(t, ParamGenerator<ParameterType>);
         rt::temp!(t_2, ParamGenerator<i32>);
-        rt::temp!(t_3, CartesianProductHolderI32);
-        combine::<ParamGenerator<ParameterType>, ParamGenerator<i32>, *const ParamGenerator<ParameterType>>(
+        rt::temp!(t_3, CartesianProductHolderParameterType);
+        combine::<
+            TupleParamGeneratorParamGenerator<ParamGenerator<ParameterType>, ParamGenerator<i32>>,
+            *const ParamGenerator<ParameterType>,
+            ParamGenerator<i32>,
+        >(
             t_3.p(),
             {
                 values_in::<ParameterType, 4>(t.p(), PARAMETER_TYPES.p());
@@ -4781,7 +4020,7 @@ pub unsafe fn gtest_register_allocator_test_slot_constraint_test_eval_generator_
                 t_2.live()
             },
         );
-        CartesianProductHolderI32::to_parameter_type_tuple_param_generator(ret, t_3.live());
+        CartesianProductHolderParameterType::to_parameter_type_tuple_param_generator(ret, t_3.live());
     }
 }
 
@@ -4789,45 +4028,21 @@ pub static GTEST_REGISTER_ALLOCATOR_TEST_SLOT_CONSTRAINT_TEST_DUMMY: rt::Global<
 
 pub unsafe fn start_gtest_register_allocator_test_slot_constraint_test_dummy() {
     *GTEST_REGISTER_ALLOCATOR_TEST_SLOT_CONSTRAINT_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoSlotConstraintTest::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::<SlotConstraintTest, TupleParameterType>::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_slot_constraint_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"SlotConstraintTest".as_ptr(),
+                &mut rt::scoped(string::with_s(c"SlotConstraintTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        816,
-                    );
-                    t_2.live()
-                },
+                    ))
+                    .0,
+                    816,
+                ))
+                .0,
             ),
-            {
-                <basic_string<i8>>::construct_with_s(
-                    t_4.p(),
-                    c"RegisterAllocatorTest".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                t_4.live()
-            },
+            &mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             Some(gtest_register_allocator_test_slot_constraint_test_eval_generator_),
             Some(gtest_register_allocator_test_slot_constraint_test_eval_generate_name_),
             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
@@ -4960,45 +4175,7 @@ pub static REGISTER_ALLOCATOR_TEST_ALLOCATE_BLOCKED_REG_DEFERRED_CLAMP_BELOW_STA
 
 pub unsafe fn start_register_allocator_test_allocate_blocked_reg_deferred_clamp_below_start_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_ALLOCATE_BLOCKED_REG_DEFERRED_CLAMP_BELOW_START_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AllocateBlockedRegDeferredClampBelowStart".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    818,
-                );
-                t_2.live()
-            },
-            get_type_id_register_allocator_test(),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                818,
-            ),
-            SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                818,
-            ),
-            UniquePtrRegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest>>(TestFactoryImplVtable::<RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest>::new_register_allocator_test_allocate_blocked_reg_deferred_clamp_below_start_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateBlockedRegDeferredClampBelowStart".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 818)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 818), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 818), UniquePtrRegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest>, UniquePtrRegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest>(TestFactoryImpl::<RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest>::new_register_allocator_test_allocate_blocked_reg_deferred_clamp_below_start_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5007,8 +4184,7 @@ impl RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_ALLOCATE_BLOCKED_REG_DEFERRED_CLAMP_BELOW_START_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_ALLOCATE_BLOCKED_REG_DEFERRED_CLAMP_BELOW_START_TEST_VTABLE);
     }
 
     #[inline]
@@ -5169,20 +4345,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         904,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5209,20 +4381,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         905,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5249,20 +4417,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         906,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5289,20 +4453,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         907,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5329,20 +4489,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         908,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5374,20 +4530,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         913,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5416,20 +4568,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         914,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5458,20 +4606,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         915,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5501,20 +4645,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         916,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5543,20 +4683,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         917,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5585,20 +4721,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         918,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5627,20 +4759,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         919,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5669,20 +4797,16 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            __size: 69,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
                         920,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5697,7 +4821,14 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
                 }
             }
         }
-        let count_in_ref_map = RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure { _empty: 0 };
+        let count_in_ref_map = |call: *const Instruction, op: *const InstructionOperand| -> isize {
+            let refs = ReferenceMap::reference_operands(Instruction::reference_map(call));
+            count::<*const InstructionOperand, *const InstructionOperand>(
+                InstructionOperandVector::begin(refs),
+                InstructionOperandVector::end(refs),
+                op,
+            )
+        };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, isize>(
@@ -5705,11 +4836,7 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
                 c"0".as_ptr(),
                 c"count_in_ref_map(call1, tagged_slot)".as_ptr(),
                 &0,
-                &RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure::call(
-                    &raw const count_in_ref_map,
-                    call1,
-                    &raw const tagged_slot,
-                ),
+                &count_in_ref_map(call1, &raw const tagged_slot),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5736,11 +4863,7 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
                 c"0".as_ptr(),
                 c"count_in_ref_map(call1, compressed_slot)".as_ptr(),
                 &0,
-                &RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure::call(
-                    &raw const count_in_ref_map,
-                    call1,
-                    &raw const compressed_slot,
-                ),
+                &count_in_ref_map(call1, &raw const compressed_slot),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5767,11 +4890,7 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
                 c"1".as_ptr(),
                 c"count_in_ref_map(call2, tagged_slot)".as_ptr(),
                 &1,
-                &RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure::call(
-                    &raw const count_in_ref_map,
-                    call2,
-                    &raw const tagged_slot,
-                ),
+                &count_in_ref_map(call2, &raw const tagged_slot),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5798,11 +4917,7 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
                 c"1".as_ptr(),
                 c"count_in_ref_map(call2, compressed_slot)".as_ptr(),
                 &1,
-                &RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure::call(
-                    &raw const count_in_ref_map,
-                    call2,
-                    &raw const compressed_slot,
-                ),
+                &count_in_ref_map(call2, &raw const compressed_slot),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5829,11 +4944,7 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
                 c"0".as_ptr(),
                 c"count_in_ref_map(call2, untagged_slot)".as_ptr(),
                 &0,
-                &RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure::call(
-                    &raw const count_in_ref_map,
-                    call2,
-                    &raw const untagged_slot,
-                ),
+                &count_in_ref_map(call2, &raw const untagged_slot),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5860,11 +4971,7 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
                 c"0".as_ptr(),
                 c"count_in_ref_map(call3, tagged_slot)".as_ptr(),
                 &0,
-                &RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure::call(
-                    &raw const count_in_ref_map,
-                    call3,
-                    &raw const tagged_slot,
-                ),
+                &count_in_ref_map(call3, &raw const tagged_slot),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5891,11 +4998,7 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
                 c"0".as_ptr(),
                 c"count_in_ref_map(call3, compressed_slot)".as_ptr(),
                 &0,
-                &RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure::call(
-                    &raw const count_in_ref_map,
-                    call3,
-                    &raw const compressed_slot,
-                ),
+                &count_in_ref_map(call3, &raw const compressed_slot),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5922,11 +5025,7 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
                 c"1".as_ptr(),
                 c"count_in_ref_map(call4, tagged_slot)".as_ptr(),
                 &1,
-                &RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure::call(
-                    &raw const count_in_ref_map,
-                    call4,
-                    &raw const tagged_slot,
-                ),
+                &count_in_ref_map(call4, &raw const tagged_slot),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5953,11 +5052,7 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
                 c"1".as_ptr(),
                 c"count_in_ref_map(call4, compressed_slot)".as_ptr(),
                 &1,
-                &RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure::call(
-                    &raw const count_in_ref_map,
-                    call4,
-                    &raw const compressed_slot,
-                ),
+                &count_in_ref_map(call4, &raw const compressed_slot),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5985,31 +5080,20 @@ pub static REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_TEST_
 
 pub unsafe fn start_register_allocator_test_tagged_constant_slot_reference_map_test_test_info() {
     *REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterAllocatorTestTaggedConstantSlotReferenceMapTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TaggedConstantSlotReferenceMap".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    860,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                860,
+            ))
+            .0,
             get_type_id_register_allocator_test(),
             SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
@@ -6019,30 +5103,18 @@ pub unsafe fn start_register_allocator_test_tagged_constant_slot_reference_map_t
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 860,
             ),
-            UniquePtrRegisterAllocatorTestTaggedConstantSlotReferenceMapTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterAllocatorTestTaggedConstantSlotReferenceMapTest>>(TestFactoryImplVtable::<RegisterAllocatorTestTaggedConstantSlotReferenceMapTest>::new_register_allocator_test_tagged_constant_slot_reference_map_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRegisterAllocatorTestTaggedConstantSlotReferenceMapTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RegisterAllocatorTestTaggedConstantSlotReferenceMapTest>,
+                    UniquePtrRegisterAllocatorTestTaggedConstantSlotReferenceMapTest,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTestTaggedConstantSlotReferenceMapTest,
+                >::new_register_allocator_test_tagged_constant_slot_reference_map_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, call: *const Instruction, op: *const InstructionOperand) -> isize {
-        let refs = ReferenceMap::reference_operands(Instruction::reference_map(call));
-        count::<*const InstructionOperand, *const InstructionOperand>(
-            ZoneVector::<InstructionOperand>::begin_const(refs),
-            ZoneVector::<InstructionOperand>::end_const(refs),
-            op,
-        )
-    }
 }
 
 impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
@@ -6050,8 +5122,7 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
     pub unsafe fn construct(this: *mut Self) {
         RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_VTABLE);
     }
 
     #[inline]

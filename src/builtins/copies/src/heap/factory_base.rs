@@ -4,14 +4,13 @@
 //
 // From src/heap/factory-base-inl.h
 
-use crate::lib::optional::{OptionalMoveBaseSharedObjectConditionalSafePublishGuard, optional_2};
+use crate::lib::optional::OptionalSharedObjectConditionalSafePublishGuard;
 use crate::src::common::globals::{AllocationAlignment, AllocationHint, AllocationType};
 use crate::src::handles::handles::{Handle, handle_ptr};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
-use crate::src::objects::objects::SharedObjectConditionalSafePublishGuard;
 
 impl FactoryBase<Factory> {
     #[inline]
@@ -25,7 +24,10 @@ impl FactoryBase<Factory> {
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        rt::scoped!(optional_2<SharedObjectConditionalSafePublishGuard, OptionalMoveBaseSharedObjectConditionalSafePublishGuard>, publish_guard = optional_2::<SharedObjectConditionalSafePublishGuard, OptionalMoveBaseSharedObjectConditionalSafePublishGuard>::new());
+        rt::scoped!(
+            OptionalSharedObjectConditionalSafePublishGuard,
+            publish_guard = OptionalSharedObjectConditionalSafePublishGuard::new()
+        );
         let p = HeapObject::operator_new(size_of::<HeapNumber>(), &raw const witness) as *mut HeapNumber;
         HeapNumber::construct(p, &raw const witness, value);
         handle_ptr::<HeapNumber>(p, Self::isolate(this))

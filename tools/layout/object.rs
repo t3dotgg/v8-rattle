@@ -40,6 +40,8 @@ pub struct Definition<'a> {
     /// How its data starts, and where in `whole` that is.
     pub data: &'a [u8],
     pub data_at: usize,
+    /// Where its data has an address, and of what.
+    pub pointers: Vec<(usize, Symbol)>,
     /// All of it as it is in the file.
     pub whole: &'a [u8],
 }
@@ -131,7 +133,7 @@ impl<'a> Reader<'a> {
         let name = self.take(count);
         let count = self.u32() as usize;
         let interface = self.take(count);
-        let (mut code, mut data, mut data_at) = (None, &[][..], 0);
+        let (mut code, mut data, mut data_at, mut pointers) = (None, &[][..], 0, Vec::new());
         match self.u8() {
             0 => {
                 let count = self.u32() as usize;
@@ -149,8 +151,8 @@ impl<'a> Reader<'a> {
                     }
                 }
                 for _ in 0..self.count() {
-                    self.u64();
-                    self.target();
+                    let place = self.u64() as usize;
+                    pointers.push((place, self.target()));
                     self.u64();
                 }
                 self.u64();
@@ -159,7 +161,7 @@ impl<'a> Reader<'a> {
                 self.take(16);
             }
         }
-        Definition { symbol, name, interface, code, data, data_at, whole: &self.bytes[start..self.at] }
+        Definition { symbol, name, interface, code, data, data_at, pointers, whole: &self.bytes[start..self.at] }
     }
 }
 

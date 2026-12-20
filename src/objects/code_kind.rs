@@ -5,7 +5,7 @@
 // From src/objects/code-kind.cc, src/objects/code-kind.h
 
 use crate::src::base::bounds::is_in_range_code_kind;
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::src::base::flags::Flags;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::utils::BytecodeOffset;
 
@@ -32,8 +32,8 @@ pub enum CodeKind {
 impl CodeKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn code_kind(number: u8) -> Self {
-        if !matches!(number, 0..=14) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::WASM_STACK_ENTRY as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -73,7 +73,7 @@ pub unsafe fn code_kind_is_builtin_or_js_function(kind: CodeKind) -> bool {
 #[inline]
 pub unsafe fn code_kind_can_deoptimize(kind: CodeKind) -> bool {
     code_kind_is_optimized_js_function(kind)
-        || (matches!(kind, CodeKind::WASM_FUNCTION) && (*V8_FLAGS.p()).wasm_deopt.to_bool())
+        || (matches!(kind, CodeKind::WASM_FUNCTION) && V8_FLAGS.wasm_deopt.to_bool())
 }
 
 /// TODO(jgruber): Rename or remove this predicate. Currently it means 'is this
@@ -106,21 +106,21 @@ pub unsafe fn code_kind_may_lack_source_position_table(kind: CodeKind) -> bool {
 /// suitable for bit sets.
 pub type CodeKindFlag = i32;
 pub mod code_kind_flag {
-    pub const BYTECODE_HANDLER: i32 = 1;
-    pub const FOR_TESTING: i32 = 2;
-    pub const FOR_TESTING_JS: i32 = 4;
-    pub const BUILTIN: i32 = 8;
-    pub const REGEXP: i32 = 16;
-    pub const WASM_FUNCTION: i32 = 32;
-    pub const WASM_TO_CAPI_FUNCTION: i32 = 64;
-    pub const WASM_TO_JS_FUNCTION: i32 = 128;
-    pub const JS_TO_WASM_FUNCTION: i32 = 256;
-    pub const C_WASM_ENTRY: i32 = 512;
-    pub const INTERPRETED_FUNCTION: i32 = 1024;
-    pub const BASELINE: i32 = 2048;
-    pub const MAGLEV: i32 = 4096;
-    pub const TURBOFAN_JS: i32 = 8192;
-    pub const WASM_STACK_ENTRY: i32 = 16384;
+    pub const BYTECODE_HANDLER: i32 = 1 << super::CodeKind::BYTECODE_HANDLER as i32;
+    pub const FOR_TESTING: i32 = 1 << super::CodeKind::FOR_TESTING as i32;
+    pub const FOR_TESTING_JS: i32 = 1 << super::CodeKind::FOR_TESTING_JS as i32;
+    pub const BUILTIN: i32 = 1 << super::CodeKind::BUILTIN as i32;
+    pub const REGEXP: i32 = 1 << super::CodeKind::REGEXP as i32;
+    pub const WASM_FUNCTION: i32 = 1 << super::CodeKind::WASM_FUNCTION as i32;
+    pub const WASM_TO_CAPI_FUNCTION: i32 = 1 << super::CodeKind::WASM_TO_CAPI_FUNCTION as i32;
+    pub const WASM_TO_JS_FUNCTION: i32 = 1 << super::CodeKind::WASM_TO_JS_FUNCTION as i32;
+    pub const JS_TO_WASM_FUNCTION: i32 = 1 << super::CodeKind::JS_TO_WASM_FUNCTION as i32;
+    pub const C_WASM_ENTRY: i32 = 1 << super::CodeKind::C_WASM_ENTRY as i32;
+    pub const INTERPRETED_FUNCTION: i32 = 1 << super::CodeKind::INTERPRETED_FUNCTION as i32;
+    pub const BASELINE: i32 = 1 << super::CodeKind::BASELINE as i32;
+    pub const MAGLEV: i32 = 1 << super::CodeKind::MAGLEV as i32;
+    pub const TURBOFAN_JS: i32 = 1 << super::CodeKind::TURBOFAN_JS as i32;
+    pub const WASM_STACK_ENTRY: i32 = 1 << super::CodeKind::WASM_STACK_ENTRY as i32;
 }
 
 #[inline]
@@ -160,11 +160,11 @@ pub unsafe fn code_kind_to_code_kind_flag(kind: CodeKind) -> CodeKindFlag {
     }
 }
 
-pub const JS_FUNCTION_CODE_KINDS_MASK: FlagsPropertyHandlerFlags =
-    FlagsPropertyHandlerFlags { mask: 15360, _of: std::marker::PhantomData };
+pub const JS_FUNCTION_CODE_KINDS_MASK: Flags<i32, i32, i32> =
+    Flags::<i32, i32, i32> { mask: 15360, _of: std::marker::PhantomData };
 
-pub const OPTIMIZED_JS_FUNCTION_CODE_KINDS_MASK: FlagsPropertyHandlerFlags =
-    FlagsPropertyHandlerFlags { mask: 12288, _of: std::marker::PhantomData };
+pub const OPTIMIZED_JS_FUNCTION_CODE_KINDS_MASK: Flags<i32, i32, i32> =
+    Flags::<i32, i32, i32> { mask: 12288, _of: std::marker::PhantomData };
 
 pub unsafe fn code_kind_to_string(kind: CodeKind) -> *const i8 {
     match kind {

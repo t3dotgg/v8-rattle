@@ -1,0 +1,125 @@
+initialized 0
+initialized 1
+== garbage-collected.h, allocation.h, member.h, persistent.h
+ended 200
+ended 2, kept 1 2, weak 1 1, lost 1
+ended 1, weak 1 1
+1 1 1
+ended 0
+1 1
+ended 1
+chain 4999950000, large 7 1, ended 0
+ended 100000
+== a mixin, tables of virtual functions of the program
+7 8 9, ended 0
+sizes 56 56
+ended 3
+== prefinalizer.h
+last 3
+last 2
+last 1
+ended 3
+== visitor.h: ephemerons, callbacks, containers
+left 55, ended 10, last 1049
+left 0, ended 57, 0
+cleared 0, seen 1
+cleared 1, seen 101
+0 3 6 20 1 30 40 container 50, ended 0
+3 0 1 1, ended 3
+ended 4
+== cross-thread-persistent.h
+seen 1015, ended 1
+ended 1, 1
+== heap-statistics.h, process-heap-statistics.h, name-provider.h
+process 1 1
+ended 0, sampled 1 1
+== garbage-collected.h, allocation.h, member.h, persistent.h
+ended 200
+ended 2, kept 1 2, weak 1 1, lost 1
+ended 1, weak 1 1
+1 1 1
+ended 0
+1 1
+ended 1
+chain 4999950000, large 7 1, ended 0
+ended 100000
+== a mixin, tables of virtual functions of the program
+7 8 9, ended 0
+sizes 56 56
+ended 3
+== prefinalizer.h
+last 3
+last 2
+last 1
+ended 3
+== visitor.h: ephemerons, callbacks, containers
+left 55, ended 10, last 1049
+left 0, ended 57, 0
+cleared 0, seen 1
+cleared 1, seen 101
+0 3 6 20 1 30 40 container 50, ended 0
+3 0 1 1, ended 3
+ended 4
+== cross-thread-persistent.h
+seen 1015, ended 1
+ended 1, 1
+== testing.h, heap-state.h: marking in steps, with barriers of the program
+marking 0, sweeping 0 0, pause 0
+marking 1, sweeping 0 0, pause 0
+barrier 1
+marking 0, sweeping 0 0, pause 0
+length 1000, ended 0, conservative 0
+== heap-consistency.h
+ended 0, allowed 1
+allowed 0
+ended 1020, allowed 1
+== explicit-management.h, object-size-trait.h
+112, grown 1 208, shrunk 1 32
+ended 1
+== testing.h: the state of the stack
+on the stack 77, conservative 1
+== heap-statistics.h, process-heap-statistics.h, name-provider.h
+process 1 1
+ended 1, sampled 1 1
+== v8-cppgc.h: objects of the program that JavaScript holds, and the other way round
+other tag 1, other object 1
+a.n + b.n + c.n: 294
+a.append(b) === b: true
+b.append(a) === a; b.mark = 'of b'; b = null; c = null: null
+ended 2
+data 0, equal 1, class Program / Node
+again.mark + again.n: of b98
+a = again = null: null
+ended 2
+== v8-traced-handle.h
+1 1 1
+5
+as a value 1
+ended 1
+== custom-space.h, a space that is compacted
+250 holders, sum 498000, moved 1
+moved 1
+== v8-cppgc.h: numbers
+space 0: 112 bytes
+space 1: 1008 bytes
+level 1, committed 1, used 1, 7 spaces
+  NormalPageSpace0: 1 pages, used 32, 17 kinds of free blocks
+  NormalPageSpace1: 0 pages, used 0, 17 kinds of free blocks
+  NormalPageSpace2: 0 pages, used 0, 17 kinds of free blocks
+  NormalPageSpace3: 1 pages, used 128, 17 kinds of free blocks
+  LargePageSpace: 0 pages, used 0, 0 kinds of free blocks
+  CustomSpace0: 1 pages, used 112, 17 kinds of free blocks
+  CustomSpace1: 1 pages, used 1008, 17 kinds of free blocks
+types: (anonymous namespace)::Holder, (anonymous namespace)::InPlain, (anonymous namespace)::Movable, MicrotaskQueue, v8::internal::ExternalStringResourceWrapper
+level 0, 0 spaces
+ended 20000, sampled 1, freed 1
+== v8-isolate.h: garbage while scripts run
+for (let i = 0; i < 2e5; i++) globalThis.last = {i, list: [i, i + 1]}; last.list[1]: 200000
+let sum = 0; for (let it = chain; it; it = it.before) sum += it.n; sum: 4498500
+chain = null: null
+ended 3000
+ended 0
+== v8-cppgc.h: without an isolate
+ended 10
+ended 10
+exit 0

@@ -10,17 +10,14 @@ use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_initialization::V8;
 use crate::include::v8_internal::MB;
 use crate::include::v8_isolate::{CreateParams, Isolate, ResourceConstraints};
+use crate::include::v8_platform::{Platform, TracingController};
 use crate::include::v8_snapshot::{FunctionCodeHandling, SnapshotCreator, StartupData};
 use crate::lib::map::{MapI32String, eq};
-use crate::lib::memory::{
-    UniquePtrArrayBufferAllocator, UniquePtrI8Array, UniquePtrPlatform, UniquePtrTracingController, allocator,
-};
-use crate::lib::string::{add_move_str, add_str_move, basic_string};
-use crate::lib::tree::__tree_node;
-use crate::lib::utility::PairStringBasicStringConstI32;
+use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
+use crate::lib::string::{add_str, add_str_string, string};
+use crate::lib::tree::TreeNodeI32String;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::opaque::ValueTypeI32String;
 use crate::src::base::logging::check_2;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
@@ -166,9 +163,9 @@ impl SnapshotFileWriter {
     }
 }
 
-pub unsafe fn get_extra_code(filename: *mut i8, description: *const i8) -> UniquePtrI8Array {
+pub unsafe fn get_extra_code(filename: *mut i8, description: *const i8) -> UniquePtrArray_2<[i8; 0], *mut i8> {
     if filename.is_null() || rt::strlen(filename) == 0 {
-        return UniquePtrI8Array::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        return UniquePtrArray_2::<[i8; 0], *mut i8>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
     rt::printf(c"Loading script for %s: %s\n".as_ptr(), rt::va!(description, filename));
     let file = OS::f_open(filename, c"rb".as_ptr());
@@ -179,7 +176,7 @@ pub unsafe fn get_extra_code(filename: *mut i8, description: *const i8) -> Uniqu
     fseek(file, 0, 2);
     let size = ftell(file) as usize;
     rewind(file);
-    let chars = rt::operator_new(rt::array_size::<i8>(size.wrapping_add(1), 0)) as *mut i8;
+    let chars = rt::operator_new_array(rt::array_size::<i8>(size.wrapping_add(1), 0)) as *mut i8;
     *chars.add(size) = 0;
     let mut i: usize = 0;
     while i < size {
@@ -195,7 +192,7 @@ pub unsafe fn get_extra_code(filename: *mut i8, description: *const i8) -> Uniqu
         i = i.wrapping_add(read);
     }
     fclose(file);
-    UniquePtrI8Array::with_ptr(chars)
+    UniquePtrArray_2::with_ptr(chars)
 }
 
 pub unsafe fn create_snapshot_data_blob(
@@ -210,7 +207,7 @@ pub unsafe fn create_snapshot_data_blob(
         snapshot_creator,
         Snapshot::DEFAULT_SERIALIZER_FLAGS,
     );
-    if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+    if V8_FLAGS.profile_deserialization.to_bool() {
         print_f(
             c"[Creating snapshot took %0.3f ms]\n".as_ptr(),
             rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
@@ -224,7 +221,7 @@ pub unsafe fn warm_up_snapshot_data_blob(cold_snapshot_blob: StartupData, warmup
     let mut timer = ElapsedTimer::new();
     ElapsedTimer::start(&raw mut timer);
     let result = warm_up_snapshot_data_blob_internal(cold_snapshot_blob, warmup_source);
-    if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+    if V8_FLAGS.profile_deserialization.to_bool() {
         print_f(
             c"Warming up snapshot took %0.3f ms\n".as_ptr(),
             rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
@@ -250,41 +247,21 @@ pub unsafe fn maybe_set_counter_function(isolate: *mut Isolate) {
     // distinguish between them. In theory it should be okay to just return an
     // incremented int value each time this function is called, but we play it
     // safe and return a real distinct memory location tied to every counter name.
-    if (*V8_FLAGS.p()).native_code_counters.to_bool() {
+    if V8_FLAGS.native_code_counters.to_bool() {
         let p = rt::operator_new(size_of::<MapI32String>()) as *mut MapI32String;
         MapI32String::construct(p);
         *COUNTER_MAP.p() = p;
         Isolate::set_counter_function(
             isolate,
-            MaybeSetCounterFunctionClosure::to_fn(&MaybeSetCounterFunctionClosure { _empty: 0 }),
+            Some(|mut name: *const i8| -> *mut i32 {
+                let map_entry = MapI32String::find_mut_less_str(*COUNTER_MAP.p(), &raw const name);
+                if eq::<string, i32, TreeNodeI32String>(map_entry, MapI32String::end_mut(*COUNTER_MAP.p())) {
+                    MapI32String::emplace_i32(*COUNTER_MAP.p(), &raw mut name, &mut 0);
+                }
+                MapI32String::at(*COUNTER_MAP.p(), &raw mut name)
+            }),
         );
     }
-}
-
-impl MaybeSetCounterFunctionClosure {
-    #[inline]
-    pub unsafe fn __invoke(name: *const i8) -> *mut i32 { Self::call(std::ptr::null::<Self>(), name) }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const i8) -> *mut i32> { Some(Self::__invoke) }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, mut name: *const i8) -> *mut i32 {
-        let map_entry = MapI32String::find_less::<*const i8>(*COUNTER_MAP.p(), &raw const name);
-        if eq::<basic_string<i8>, i32, __tree_node<ValueTypeI32String, PairStringBasicStringConstI32>>(
-            map_entry,
-            MapI32String::end(*COUNTER_MAP.p()),
-        ) {
-            MapI32String::emplace_str(*COUNTER_MAP.p(), &raw mut name, &mut 0);
-        }
-        MapI32String::at(*COUNTER_MAP.p(), &raw mut name)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MaybeSetCounterFunctionClosure {
-    pub _empty: u8,
 }
 
 pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
@@ -296,37 +273,36 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).use_ic, false);
     // Print the usage if an error occurs when parsing the command line
     // flags or if the help flag is set.
-    let mut usage = rt::room!(basic_string<i8>);
+    let mut usage = rt::room!(string);
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_7, basic_string<i8>);
-        rt::temp!(t_6, basic_string<i8>);
-        rt::temp!(t_5, basic_string<i8>);
-        rt::temp!(t_4, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_8, basic_string<i8>);
-        add_move_str(
+        rt::temp!(t, string);
+        rt::temp!(t_7, string);
+        rt::temp!(t_6, string);
+        rt::temp!(t_5, string);
+        rt::temp!(t_4, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, string);
+        rt::temp!(t_8, string);
+        add_str_string(
             t_8.p(),
             {
-                add_move_str(
+                add_str_string(
                     t_2.p(),
                     {
-                        add_move_str(
+                        add_str_string(
                             t_3.p(),
                             {
-                                add_move_str(
+                                add_str_string(
                                     t_4.p(),
                                     {
-                                        add_move_str(
+                                        add_str_string(
                                             t_5.p(),
                                             {
-                                                add_move_str(
+                                                add_str_string(
                                                     t_6.p(),
                                                     {
-                                                        add_str_move(t_7.p(), c"Usage: ".as_ptr(), {
-                                                            <basic_string<i8>>::construct_with_s(
-                                                                t.p(),
+                                                        add_str(t_7.p(), c"Usage: ".as_ptr(), {
+                                                            *t.p() = string::with_s(
                                                                 *argv.add(0),
                                                                 rt::zeroed!(allocator<i8>),
                                                             );
@@ -356,17 +332,17 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
             },
             c" [--target-arch=arch]".as_ptr(),
         );
-        add_move_str(&raw mut usage, t_8.live(), c" [--target-os=os] [extras]\n\n".as_ptr());
+        add_str_string(&raw mut usage, t_8.live(), c" [--target-os=os] [extras]\n\n".as_ptr());
     }
     let _usage = rt::guard(&raw mut usage);
     let result = FlagList::set_flags_from_command_line(
         &raw mut argc,
         argv,
         true,
-        HelpOptions::new(ExitBehavior::Exit, <basic_string<i8>>::c_str(&raw const usage)),
+        HelpOptions::new(ExitBehavior::Exit, string::c_str(&raw const usage)),
     );
     if result > 0 || argc > 3 {
-        print_f_io_file(*stdout.p(), c"%s".as_ptr(), rt::va!(<basic_string<i8>>::c_str(&raw const usage)));
+        print_f_io_file(*stdout.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const usage)));
         return result;
     }
     CpuFeatures::probe(true);
@@ -374,40 +350,21 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         print_f_io_file(*stderr.p(), c"%s: Failed to initialize ICU\n".as_ptr(), rt::va!(*argv.add(0)));
         return 1;
     }
-    rt::scoped!(
-        UniquePtrPlatform,
-        platform = new_default_platform(
-            0,
-            IdleTaskSupport::Disabled,
-            InProcessStackDumping::Disabled,
-            UniquePtrTracingController::new(),
-            PriorityMode::DontApply
-        )
-    );
+    rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::<TracingController, default_delete<TracingController>>::new(), PriorityMode::DontApply));
     V8::initialize_platform(platform.get());
     V8::initialize();
     {
         *WRITE_STATIC_ROOTS.p() = Some(StaticRootsTableGen::write_rust);
         let mut snapshot_writer = SnapshotFileWriter::new();
-        SnapshotFileWriter::set_snapshot_file(&raw mut snapshot_writer, (*V8_FLAGS.p()).startup_src.to_str());
-        SnapshotFileWriter::set_startup_blob_file(&raw mut snapshot_writer, (*V8_FLAGS.p()).startup_blob.to_str());
+        SnapshotFileWriter::set_snapshot_file(&raw mut snapshot_writer, V8_FLAGS.startup_src.to_str());
+        SnapshotFileWriter::set_startup_blob_file(&raw mut snapshot_writer, V8_FLAGS.startup_blob.to_str());
         rt::object!(embedded_writer = EmbeddedFileWriter::construct());
-        EmbeddedFileWriter::set_embedded_file(embedded_writer, (*V8_FLAGS.p()).embedded_src.to_str());
-        EmbeddedFileWriter::set_embedded_variant(embedded_writer, (*V8_FLAGS.p()).embedded_variant.to_str());
-        EmbeddedFileWriter::set_target_arch(embedded_writer, (*V8_FLAGS.p()).target_arch.to_str());
-        EmbeddedFileWriter::set_target_os(embedded_writer, (*V8_FLAGS.p()).target_os.to_str());
-        rt::scoped!(
-            UniquePtrI8Array,
-            embed_script = get_extra_code(
-                if argc >= 2 { *argv.add(1) } else { std::ptr::null_mut::<i8>() },
-                c"embedding".as_ptr()
-            )
-        );
-        rt::scoped!(
-            UniquePtrI8Array,
-            warmup_script =
-                get_extra_code(if argc >= 3 { *argv.add(2) } else { std::ptr::null_mut::<i8>() }, c"warm up".as_ptr())
-        );
+        EmbeddedFileWriter::set_embedded_file(embedded_writer, V8_FLAGS.embedded_src.to_str());
+        EmbeddedFileWriter::set_embedded_variant(embedded_writer, V8_FLAGS.embedded_variant.to_str());
+        EmbeddedFileWriter::set_target_arch(embedded_writer, V8_FLAGS.target_arch.to_str());
+        EmbeddedFileWriter::set_target_os(embedded_writer, V8_FLAGS.target_os.to_str());
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, embed_script = get_extra_code(if argc >= 2 { *argv.add(1) } else { std::ptr::null_mut::<i8>() }, c"embedding".as_ptr()));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, warmup_script = get_extra_code(if argc >= 3 { *argv.add(2) } else { std::ptr::null_mut::<i8>() }, c"warm up".as_ptr()));
         let mut blob: StartupData;
         {
             let isolate = Isolate::allocate();
@@ -419,11 +376,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 i_isolate,
                 embedded_writer as *mut EmbeddedFileWriterInterface,
             );
-            rt::scoped!(
-                UniquePtrArrayBufferAllocator,
-                array_buffer_allocator =
-                    UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator())
-            );
+            rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, array_buffer_allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(ArrayBufferAllocator::new_default_allocator()));
             rt::object!(create_params = CreateParams::construct());
             (*create_params).array_buffer_allocator = array_buffer_allocator.get();
             // Set code range such that relative jumps for builtins to
@@ -442,10 +395,10 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 blob = create_snapshot_data_blob(creator, embed_script.get());
                 write_embedded_file(embedded_writer);
                 StaticRootsTableGen::write_text(i_isolate, c"static-roots.txt".as_ptr());
-                if !(*V8_FLAGS.p()).builtins_effects_src.to_str().is_null() {
+                if !V8_FLAGS.builtins_effects_src.to_str().is_null() {
                     BuiltinsEffectsAnalyzer::write(
                         isolate::Isolate::builtins_effects_analyzer(i_isolate),
-                        (*V8_FLAGS.p()).builtins_effects_src.to_str(),
+                        V8_FLAGS.builtins_effects_src.to_str(),
                     );
                 }
                 if !isolate::Isolate::builtins_effects_analyzer(i_isolate).is_null() {
@@ -458,18 +411,18 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
             let cold = blob;
             blob = warm_up_snapshot_data_blob(cold, warmup_script.get());
             if !(cold.data as *mut i8).is_null() {
-                rt::operator_delete(cold.data as *mut rt::c_void);
+                rt::operator_delete_array(cold.data as *mut rt::c_void);
             }
         }
         let p = *COUNTER_MAP.p();
         if !p.is_null() {
-            MapI32String::destroy_7(p);
+            MapI32String::destroy_3(p);
             rt::operator_delete(p as *mut rt::c_void);
         }
         check_2!(blob.data, c"blob.data");
         SnapshotFileWriter::write_snapshot(&raw const snapshot_writer, blob);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
     }
     V8::dispose();

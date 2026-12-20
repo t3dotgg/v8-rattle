@@ -20,7 +20,7 @@ impl PosixDefaultTimezoneCache {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: PosixTimezoneCache::new() };
-        this.base.base.vptr = &raw const POSIX_DEFAULT_TIMEZONE_CACHE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(POSIX_DEFAULT_TIMEZONE_CACHE_VTABLE);
         this
     }
 
@@ -50,10 +50,7 @@ pub static POSIX_DEFAULT_TIMEZONE_CACHE_VTABLE: rt::Const<(rt::VTable<PosixDefau
             },
             local_time_offset: PosixDefaultTimezoneCache::local_time_offset,
             clear: |p0, p1| unsafe {
-                PosixTimezoneCache::clear(
-                    p0 as *mut PosixTimezoneCache,
-                    TimezoneCacheTimeZoneDetection::time_zone_detection(p1),
-                )
+                PosixTimezoneCache::clear(p0 as *mut PosixTimezoneCache, TimezoneCacheTimeZoneDetection::from_raw(p1))
             },
             destroy: PosixDefaultTimezoneCache::destroy,
             delete: |p0| unsafe {

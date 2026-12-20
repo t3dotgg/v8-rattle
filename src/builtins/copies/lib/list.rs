@@ -9,16 +9,14 @@
 //
 // From third_party/libc++/src/include/list
 
-use crate::lib::list::{ListCodeAssemblerLabel, ListImpCodeAssemblerLabel, __list_node, __list_node_base};
-use crate::lib::memory::{
-    AllocationGuardCodeAssemblerLabel, AllocatorTraitsCodeAssemblerLabel, __construct_at_ptr_ptr, allocator,
-};
+use crate::lib::list::{__list_imp, __list_node, __list_node_base, list};
+use crate::lib::memory::{AllocationGuardCodeAssemblerLabel, __construct_at_ptr_ptr, allocator, allocator_traits};
 use crate::src::builtins::builtins_array_gen::ArrayBuiltinsAssembler;
 use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 
-impl ListImpCodeAssemblerLabel {
+impl __list_imp<CodeAssemblerLabel, allocator<CodeAssemblerLabel>> {
     #[inline]
-    pub unsafe fn __create_node_array_builtins_assembler(
+    pub unsafe fn __create_node_code_assembler_label(
         this: *mut Self,
         __prev: *mut __list_node_base<CodeAssemblerLabel>,
         __next: *mut __list_node_base<CodeAssemblerLabel>,
@@ -42,7 +40,7 @@ impl ListImpCodeAssemblerLabel {
             *mut __list_node_base<CodeAssemblerLabel>,
         >(AllocationGuardCodeAssemblerLabel::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        AllocatorTraitsCodeAssemblerLabel::construct_code_assembler_label(
+        allocator_traits::<allocator<__list_node<CodeAssemblerLabel>>>::construct_code_assembler_label(
             allocator::<__list_node<CodeAssemblerLabel>> { _empty: 0, _of: std::marker::PhantomData },
             __list_node::<CodeAssemblerLabel>::__get_value(AllocationGuardCodeAssemblerLabel::__get(guard)),
             *__args,
@@ -51,18 +49,20 @@ impl ListImpCodeAssemblerLabel {
     }
 }
 
-impl rt::Destroy for ListCodeAssemblerLabel {
+impl rt::Destroy for list<CodeAssemblerLabel, allocator<CodeAssemblerLabel>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ListCodeAssemblerLabel) { ListCodeAssemblerLabel::destroy_2(this) }
+    unsafe fn destroy(this: *mut list<CodeAssemblerLabel, allocator<CodeAssemblerLabel>>) {
+        list::<CodeAssemblerLabel, allocator<CodeAssemblerLabel>>::destroy_2(this)
+    }
 }
 
-impl ListCodeAssemblerLabel {
+impl list<CodeAssemblerLabel, allocator<CodeAssemblerLabel>> {
     pub unsafe fn emplace_back_array_builtins_assembler(
         this: *mut Self,
         __args: *mut *mut ArrayBuiltinsAssembler,
     ) -> *mut CodeAssemblerLabel {
-        let node = ListImpCodeAssemblerLabel::__create_node_array_builtins_assembler(
-            this as *mut ListImpCodeAssemblerLabel,
+        let node = __list_imp::<CodeAssemblerLabel, allocator<CodeAssemblerLabel>>::__create_node_code_assembler_label(
+            this as *mut __list_imp<CodeAssemblerLabel, allocator<CodeAssemblerLabel>>,
             /* prev = */ std::ptr::null_mut::<__list_node_base<CodeAssemblerLabel>>(),
             /* next = */ std::ptr::null_mut::<__list_node_base<CodeAssemblerLabel>>(),
             __args,

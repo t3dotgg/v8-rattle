@@ -18,7 +18,7 @@ use crate::src::objects::heap_object::{HeapObject, is_js_finalization_registry};
 use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 
 impl CppBuiltin {
     /// https://tc39.es/ecma262/#sec-finalization-registry.prototype.unregister
@@ -42,11 +42,11 @@ pub unsafe fn builtin_impl_finalization_registry_unregister(
     // 1. Let finalizationGroup be the this value.
     //
     // 2. Perform ? RequireInternalSlot(finalizationRegistry, [[Cells]]).
-    if !is_js_finalization_registry(args.receiver().deref_3().base) {
+    if !is_js_finalization_registry(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -64,12 +64,8 @@ pub unsafe fn builtin_impl_finalization_registry_unregister(
             false,
         );
     }
-    let finalization_registry = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSFinalizationRegistry>,
-        JSFinalizationRegistry,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let finalization_registry =
+        cast::<Handle<JSAny>, Handle<JSFinalizationRegistry>, JSFinalizationRegistry, JSAny>(args.receiver());
     let unregister_token = args.at_or_undefined(isolate, 1);
     // 3. If CanBeHeldWeakly(unregisterToken) is false, throw a TypeError
     // exception.

@@ -4,11 +4,10 @@
 //
 // From src/utils/address-map.cc, src/utils/address-map.h
 
-use crate::include::v8_maybe::{Maybe, just, nothing_6};
+use crate::include::v8_maybe::{Maybe, just_copy, nothing_2};
 use crate::src::base::hashmap::{
     DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, KeyEqualityMatcher, TemplateHashMapImplIsizeUsize,
 };
-use crate::src::base::hashmap_entry::HASH_VALUE_MASK;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
@@ -47,7 +46,7 @@ impl PointerToIndexHashMap<usize> {
     #[inline]
     pub unsafe fn set(this: *mut Self, value: usize, index: u32) {
         let key = value;
-        (*TemplateHashMapImplIsizeUsize::lookup_or_insert_2::<{ HASH_VALUE_MASK }>(
+        (*TemplateHashMapImplIsizeUsize::lookup_or_insert(
             this as *mut TemplateHashMapImplIsizeUsize,
             &raw const key,
             Self::hash(key),
@@ -64,9 +63,9 @@ impl PointerToIndexHashMap<usize> {
             Self::hash(key),
         );
         if entry.is_null() {
-            return nothing_6();
+            return nothing_2();
         }
-        just::<u32>((*entry).value)
+        just_copy::<u32>((*entry).value)
     }
 }
 
@@ -74,7 +73,7 @@ impl PointerToIndexHashMap<TaggedHeapObject> {
     #[inline]
     pub unsafe fn set(this: *mut Self, value: TaggedHeapObject, index: u32) {
         let key = Self::key(value);
-        (*TemplateHashMapImplIsizeUsize::lookup_or_insert_2::<{ HASH_VALUE_MASK }>(
+        (*TemplateHashMapImplIsizeUsize::lookup_or_insert(
             this as *mut TemplateHashMapImplIsizeUsize,
             &raw const key,
             Self::hash(key),
@@ -91,9 +90,9 @@ impl PointerToIndexHashMap<TaggedHeapObject> {
             Self::hash(key),
         );
         if entry.is_null() {
-            return nothing_6();
+            return nothing_2();
         }
-        just::<u32>((*entry).value)
+        just_copy::<u32>((*entry).value)
     }
 
     #[inline]
@@ -150,7 +149,7 @@ impl RootIndexMap {
             obj,
         );
         if maybe_index.is_just() {
-            *out_root_list = RootIndex::root_index(Maybe::<u32>::from_just(&raw const maybe_index) as u16);
+            *out_root_list = RootIndex::from_raw(Maybe::<u32>::from_just(&raw const maybe_index) as u16);
             return true;
         }
         false
@@ -165,8 +164,8 @@ impl RootIndexMap {
         *p = rt::zeroed!(HeapObjectToIndexHashMap);
         HeapObjectToIndexHashMap::construct(p);
         (*this).map = p;
-        let mut root_index = RootIndex::FirstStrongOrReadOnlyRoot;
-        while root_index as u16 <= RootIndex::LastStrongOrReadOnlyRoot as u16 {
+        let mut root_index = RootIndex::FIRST_STRONG_OR_READ_ONLY_ROOT;
+        while root_index as u16 <= RootIndex::LAST_STRONG_OR_READ_ONLY_ROOT as u16 {
             // Omit root entries that can be written after initialization. They must
             // not be referenced through the root list in the snapshot.
             // Since we map the raw address of an root item to its root list index, the

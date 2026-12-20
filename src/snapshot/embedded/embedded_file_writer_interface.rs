@@ -4,8 +4,8 @@
 //
 // From src/snapshot/embedded/embedded-file-writer-interface.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::lib::string::basic_string;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::string::string;
 use crate::src::builtins::builtins::Builtins;
 
 pub static DEFAULT_EMBEDDED_VARIANT: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"Default"));
@@ -14,18 +14,15 @@ pub static DEFAULT_EMBEDDED_VARIANT: rt::Const<[i8; 8]> = rt::Const::new(rt::cha
 #[derive(Clone, Copy)]
 pub struct LabelInfo {
     pub offset: i32,
-    pub name: basic_string<i8>,
+    pub name: string,
 }
 
 impl LabelInfo {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).name); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).name); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for LabelInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { LabelInfo::destroy(this) }
-}
+rt::forward!(LabelInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// Detailed source-code information about builtins can only be obtained by
 /// registration on the isolate during compilation.
@@ -37,8 +34,33 @@ pub struct EmbeddedFileWriterInterface {
 
 impl EmbeddedFileWriterInterface {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const EMBEDDED_FILE_WRITER_INTERFACE_VTABLE.0.0.slots as *const rt::Table }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(EMBEDDED_FILE_WRITER_INTERFACE_VTABLE) } }
+
+    /// We maintain a database of filenames to synthetic IDs.
+    #[inline(always)]
+    pub unsafe fn lookup_or_add_externally_compiled_filename(this: *mut Self, filename: *const i8) -> i32 {
+        ((**(this as *const *const EmbeddedFileWriterInterfaceVtable)).lookup_or_add_externally_compiled_filename)(
+            this, filename,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_externally_compiled_filename(this: *const Self, index: i32) -> *const i8 {
+        ((**(this as *const *const EmbeddedFileWriterInterfaceVtable)).get_externally_compiled_filename)(this, index)
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_externally_compiled_filename_count(this: *const Self) -> i32 {
+        ((**(this as *const *const EmbeddedFileWriterInterfaceVtable)).get_externally_compiled_filename_count)(this)
+    }
+
+    /// The isolate will call the method below just prior to replacing the
+    /// compiled builtin InstructionStream objects with trampolines.
+    #[inline(always)]
+    pub unsafe fn prepare_builtin_source_position_map(this: *mut Self, builtins: *mut Builtins) {
+        ((**(this as *const *const EmbeddedFileWriterInterfaceVtable)).prepare_builtin_source_position_map)(
+            this, builtins,
+        )
     }
 }
 

@@ -4,33 +4,27 @@
 //
 // From src/parsing/scanner-character-streams.cc, src/parsing/scanner-character-streams.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
-use crate::include::v8_profiler;
-use crate::include::v8_primitive::{ExternalStringResourceBase, ExternalStringResourceBaseVtable, String};
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_primitive::{ExternalStringResourceBase, String};
 use crate::include::v8_script::{
-    ChunkEncoding, ExternalSourceStream, ExternalSourceStreamBase, ExternalSourceStreamVtable,
-    FlexibleExternalSourceStream, FlexibleExternalSourceStreamChunk, FlexibleExternalSourceStreamVtable,
-    StreamedSourceEncoding,
+    ChunkEncoding, ExternalSourceStream, ExternalSourceStreamBase, FlexibleExternalSourceStream,
+    FlexibleExternalSourceStreamChunk, StreamedSourceEncoding,
 };
-use crate::lib::algorithm::transform;
-use crate::lib::iterator::{__wrap_iter, ne_ptr___wrap_iter, reverse_iterator};
-use crate::lib::memory::{
-    UniquePtrArrayDefaultDelete, UniquePtrU8ArrayConst, UniquePtrUtf16CharacterStream, allocator, make_shared_2,
-    shared_ptr,
-};
-use crate::lib::vector::{
-    VectorChunkedStreamChunk, VectorChunkedStreamChunk_2, VectorFlexibleExternalSourceStreamChunk,
-    VectorUtf8ExternalStreamingStreamChunk, vector,
-};
+use crate::lib::iterator::{__wrap_iter, ne_wrap_iter, reverse_iterator};
+use crate::lib::memory::{NewWith3T, UniquePtrArray_2, allocator, default_delete, make_shared_2, shared_ptr, unique_ptr};
+use crate::lib::vector::{VectorChunkedStreamChunk, VectorChunkedStreamChunk_2, vector};
 use crate::src::base::iterator::reversed;
-use crate::src::base::logging::{check, check_ge, check_le, check_le_2, check_le_4, unreachable};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::base::logging::{check, check_ge, check_le, check_le_2, unreachable, v8_fatal};
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::AllocationType;
-use crate::src::compiler::raw_machine_assembler::Call;
+use crate::src::copies::base::logging::cmp_le_impl_i32_u32;
+use crate::src::copies::lib::algorithm::transform_u16;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{Handle, handle};
 use crate::src::heap::gc_callbacks::GCCallbacksInSafepoint;
 use crate::src::heap::local_heap::LocalHeap;
+use crate::src::json::json_stringifier;
+use crate::src::json::json_parser::GetChars;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::objects::string;
 use crate::src::objects::casting::cast;
@@ -40,8 +34,8 @@ use crate::src::objects::heap_object::{
     is_thin_string_heap_object,
 };
 use crate::src::objects::string::{
-    ExternalOneByteString, ExternalString, ExternalTwoByteString, GetChars, GetChars_2, InternalizedString,
-    SeqOneByteString, SeqTwoByteString, SlicedString, ThinString,
+    ExternalOneByteString, ExternalString, ExternalTwoByteString, InternalizedString, SeqOneByteString,
+    SeqTwoByteString, SlicedString, ThinString,
 };
 use crate::src::objects::tagged::Tagged;
 use crate::src::parsing::scanner::Utf16CharacterStream;
@@ -63,6 +57,7 @@ pub struct ScopedExternalStringLock {
     pub resource: *const ExternalStringResourceBase,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ScopedExternalStringLock {
     #[inline]
     pub unsafe fn new(string: Tagged<ExternalString>) -> Self {
@@ -82,7 +77,7 @@ impl ScopedExternalStringLock {
                 .arrow(),
             ) as *const ExternalStringResourceBase;
         }
-        ((**(this.resource as *const *const ExternalStringResourceBaseVtable)).lock)(this.resource);
+        ExternalStringResourceBase::dyn_lock(this.resource);
         this
     }
 
@@ -90,14 +85,12 @@ impl ScopedExternalStringLock {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
         let this = Self { resource: (*other).resource };
-        ((**(this.resource as *const *const ExternalStringResourceBaseVtable)).lock)(this.resource);
+        ExternalStringResourceBase::dyn_lock(this.resource);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ((**((*this).resource as *const *const ExternalStringResourceBaseVtable)).unlock)((*this).resource);
-    }
+    pub unsafe fn destroy(this: *mut Self) { ExternalStringResourceBase::dyn_unlock((*this).resource); }
 }
 
 pub const UTF8_BOM: u32 = 0xFEFF;
@@ -131,7 +124,7 @@ impl<Char: Copy, T: Copy> OnHeapStream<Char, T> {
     }
 
     #[inline]
-    pub unsafe fn new_copy(p1: *const Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         let this = Self { string: Handle::<T>::new(), start_offset: 0, length: 0, _of: std::marker::PhantomData };
         unreachable!()
     }
@@ -143,7 +136,7 @@ impl<Char: Copy, T: Copy> OnHeapStream<Char, T> {
         this: *mut Self,
         pos: usize,
         stats: *mut RuntimeCallStats,
-        no_gc: *mut PerThreadAssertScopeEmpty<false>,
+        no_gc: *mut DisallowGarbageCollection,
     ) -> Range<Char>
     where
         T: GetChars<Char>,
@@ -180,11 +173,11 @@ impl<Char: Copy> ExternalStringStream<Char> {
     #[inline]
     pub unsafe fn new<T: Copy>(string: Tagged<T>, start_offset: usize, length: usize) -> Self
     where
-        T: GetChars_2<Char>,
+        T: json_stringifier::GetChars<Char>,
     {
         Self {
             lock: ScopedExternalStringLock::new(<Tagged<ExternalString>>::from_tagged::<T>(string)),
-            data: <T as GetChars_2<Char>>::get_chars(string.arrow()).add(start_offset),
+            data: <T as json_stringifier::GetChars<Char>>::get_chars(string.arrow()).add(start_offset),
             length,
         }
     }
@@ -212,6 +205,13 @@ impl ExternalStringStream<u16> {
 
 pub const EXTERNAL_STRING_STREAM_CAN_ACCESS_HEAP: bool = false;
 
+impl<Char: Copy> GetDataAt<Char> for ExternalStringStream<Char> {
+    #[inline(always)]
+    unsafe fn get_data_at(this: *mut Self, pos: usize, stats: *mut RuntimeCallStats) -> Range<Char> {
+        ExternalStringStream::<Char>::get_data_at(this, pos, stats)
+    }
+}
+
 /// A Char stream backed by a C array. Testing only.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -238,27 +238,34 @@ impl TestingStream<u16> {
 
 pub const TESTING_STREAM_CAN_ACCESS_HEAP: bool = false;
 
+impl<Char: Copy> GetDataAt<Char> for TestingStream<Char> {
+    #[inline(always)]
+    unsafe fn get_data_at(this: *mut Self, pos: usize, stats: *mut RuntimeCallStats) -> Range<Char> {
+        TestingStream::<Char>::get_data_at(this, pos, stats)
+    }
+}
+
 /// A Char stream backed by multiple source-stream provided off-heap chunks.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ChunkedStreamVtable<Char> {
+pub struct ChunkedStream<Char> {
     pub vptr: *const rt::Table,
     pub source: *mut ExternalSourceStream,
     pub chunks: shared_ptr<vector<ChunkedStreamChunk<Char>, allocator<ChunkedStreamChunk<Char>>>>,
     pub _of: std::marker::PhantomData<Char>,
 }
 
-impl ChunkedStreamVtable<u8> {
+impl ChunkedStream<u8> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const CHUNKED_STREAM_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CHUNKED_STREAM_U8_VTABLE);
         <shared_ptr<VectorChunkedStreamChunk>>::destroy(&raw mut (*this).chunks);
     }
 
     #[inline]
     pub unsafe fn new(source: *mut ExternalSourceStream) -> Self {
         Self {
-            vptr: &raw const CHUNKED_STREAM_U8_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(CHUNKED_STREAM_U8_VTABLE),
             source,
             chunks: make_shared_2::<VectorChunkedStreamChunk>(),
             _of: std::marker::PhantomData,
@@ -268,7 +275,7 @@ impl ChunkedStreamVtable<u8> {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            vptr: &raw const CHUNKED_STREAM_U8_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(CHUNKED_STREAM_U8_VTABLE),
             source: std::ptr::null_mut::<ExternalSourceStream>(),
             chunks: <shared_ptr<VectorChunkedStreamChunk>>::new_copy((*other).chunks),
             _of: std::marker::PhantomData,
@@ -283,16 +290,14 @@ impl ChunkedStreamVtable<u8> {
         });
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn fetch_chunk(this: *mut Self, position: usize, stats: *mut RuntimeCallStats) {
         // Cloned ChunkedStreams have a null source, and therefore can't fetch any
         // new data.
         check_le!(position, String::MAX_LENGTH as usize, c"position <= static_cast<size_t>(v8::String::kMaxLength)");
         let mut data: *const u8 = std::ptr::null::<u8>();
-        let length: usize = ((**((*this).source as *const *const ExternalSourceStreamVtable)).get_more_data)(
-            (*this).source,
-            &raw mut data,
-        );
+        let length = ExternalSourceStream::get_more_data((*this).source, &raw mut data);
         // We can't handle more data than the max string length.
         check_le!(
             length,
@@ -303,17 +308,17 @@ impl ChunkedStreamVtable<u8> {
     }
 }
 
-impl ChunkedStreamVtable<u16> {
+impl ChunkedStream<u16> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const CHUNKED_STREAM_U16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CHUNKED_STREAM_U16_VTABLE);
         <shared_ptr<VectorChunkedStreamChunk_2>>::destroy(&raw mut (*this).chunks);
     }
 
     #[inline]
     pub unsafe fn new(source: *mut ExternalSourceStream) -> Self {
         Self {
-            vptr: &raw const CHUNKED_STREAM_U16_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(CHUNKED_STREAM_U16_VTABLE),
             source,
             chunks: make_shared_2::<VectorChunkedStreamChunk_2>(),
             _of: std::marker::PhantomData,
@@ -323,7 +328,7 @@ impl ChunkedStreamVtable<u16> {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            vptr: &raw const CHUNKED_STREAM_U16_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(CHUNKED_STREAM_U16_VTABLE),
             source: std::ptr::null_mut::<ExternalSourceStream>(),
             chunks: <shared_ptr<VectorChunkedStreamChunk_2>>::new_copy((*other).chunks),
             _of: std::marker::PhantomData,
@@ -343,16 +348,14 @@ impl ChunkedStreamVtable<u16> {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn fetch_chunk(this: *mut Self, position: usize, stats: *mut RuntimeCallStats) {
         // Cloned ChunkedStreams have a null source, and therefore can't fetch any
         // new data.
         check_le!(position, String::MAX_LENGTH as usize, c"position <= static_cast<size_t>(v8::String::kMaxLength)");
         let mut data: *const u8 = std::ptr::null::<u8>();
-        let length: usize = ((**((*this).source as *const *const ExternalSourceStreamVtable)).get_more_data)(
-            (*this).source,
-            &raw mut data,
-        );
+        let length = ExternalSourceStream::get_more_data((*this).source, &raw mut data);
         // We can't handle more data than the max string length.
         check_le!(
             length / size_of::<u16>(),
@@ -366,7 +369,7 @@ impl ChunkedStreamVtable<u16> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ChunkedStreamChunk<Char> {
-    pub data: UniquePtrArrayDefaultDelete<[Char; 0], *const Char>,
+    pub data: UniquePtrArray_2<[Char; 0], *const Char>,
     /// The logical position of data.
     pub position: usize,
     pub length: usize,
@@ -375,28 +378,28 @@ pub struct ChunkedStreamChunk<Char> {
 impl<Char: Copy> ChunkedStreamChunk<Char> {
     #[inline]
     pub unsafe fn new(data: *const Char, position: usize, length: usize) -> Self {
-        Self { data: UniquePtrArrayDefaultDelete::<[Char; 0], *const Char>::with_ptr(data), position, length }
+        Self { data: UniquePtrArray_2::<[Char; 0], *const Char>::with_ptr(data), position, length }
     }
 
     #[inline]
     pub unsafe fn end_position(this: *const Self) -> usize { (*this).position.wrapping_add((*this).length) }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            data: UniquePtrArrayDefaultDelete::<[Char; 0], *const Char>::new_move(&raw mut (*p1).data),
-            position: (*p1).position,
-            length: (*p1).length,
+            data: UniquePtrArray_2::<[Char; 0], *const Char>::new_move(&raw mut (*other).data),
+            position: (*other).position,
+            length: (*other).length,
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrArrayDefaultDelete::<[Char; 0], *const Char>::destroy(&raw mut (*this).data);
+        UniquePtrArray_2::<[Char; 0], *const Char>::destroy(&raw mut (*this).data);
     }
 }
 
-impl<Char: Copy> ChunkedStreamVtable<Char> {
+impl<Char: Copy> ChunkedStream<Char> {
     /// The no_gc argument is only here because of the templated way this class
     /// is used along with other implementations that require V8 heap access.
     #[inline]
@@ -427,9 +430,11 @@ impl<Char: Copy> ChunkedStreamVtable<Char> {
             >= ChunkedStreamChunk::<Char>::end_position(vector::<
                 ChunkedStreamChunk<Char>,
                 allocator<ChunkedStreamChunk<Char>>,
-            >::back((*this).chunks.arrow()))
-            && (*vector::<ChunkedStreamChunk<Char>, allocator<ChunkedStreamChunk<Char>>>::back((*this).chunks.arrow()))
-                .length
+            >::back_mut((*this).chunks.arrow()))
+            && (*vector::<ChunkedStreamChunk<Char>, allocator<ChunkedStreamChunk<Char>>>::back_mut(
+                (*this).chunks.arrow(),
+            ))
+            .length
                 > 0
         {
             <Self as FetchChunk>::fetch_chunk(
@@ -437,7 +442,7 @@ impl<Char: Copy> ChunkedStreamVtable<Char> {
                 ChunkedStreamChunk::<Char>::end_position(vector::<
                     ChunkedStreamChunk<Char>,
                     allocator<ChunkedStreamChunk<Char>>,
-                >::back((*this).chunks.arrow())),
+                >::back_mut((*this).chunks.arrow())),
                 stats,
             );
         }
@@ -449,12 +454,12 @@ impl<Char: Copy> ChunkedStreamVtable<Char> {
         >((*this).chunks.deref());
         let mut begin = range.begin();
         let end = range.end();
-        while ne_ptr___wrap_iter::<*mut ChunkedStreamChunk<Char>>(begin, end) {
-            let chunk = begin.deref_4();
+        while ne_wrap_iter::<*mut ChunkedStreamChunk<Char>>(begin, end) {
+            let chunk = begin.deref();
             if (*chunk).position <= position {
                 return chunk;
             }
-            reverse_iterator::<__wrap_iter<*mut ChunkedStreamChunk<Char>>>::inc(&raw mut begin);
+            reverse_iterator::<__wrap_iter<*mut ChunkedStreamChunk<Char>>>::inc_2(&raw mut begin);
         }
         unreachable!()
     }
@@ -464,34 +469,43 @@ pub const CHUNKED_STREAM_CAN_ACCESS_HEAP: bool = false;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ChunkedStreamVtable_2<Char> {
-    pub process_chunk: unsafe fn(*mut ChunkedStreamVtable<Char>, *const u8, usize, usize),
+pub struct ChunkedStreamVtable<Char> {
+    pub process_chunk: unsafe fn(*mut ChunkedStream<Char>, *const u8, usize, usize),
     pub _of: std::marker::PhantomData<Char>,
 }
 
-pub static CHUNKED_STREAM_U8_VTABLE: rt::Const<(rt::VTable<ChunkedStreamVtable_2<u8>>,)> =
+pub static CHUNKED_STREAM_U8_VTABLE: rt::Const<(rt::VTable<ChunkedStreamVtable<u8>>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ChunkedStreamVtable::<u8> {
+        process_chunk: ChunkedStream::<u8>::process_chunk,
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static CHUNKED_STREAM_U16_VTABLE: rt::Const<(rt::VTable<ChunkedStreamVtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ChunkedStreamVtable_2::<u8> {
-            process_chunk: ChunkedStreamVtable::<u8>::process_chunk,
+        slots: ChunkedStreamVtable::<u16> {
+            process_chunk: ChunkedStream::<u16>::process_chunk,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static CHUNKED_STREAM_U16_VTABLE: rt::Const<(rt::VTable<ChunkedStreamVtable_2<u16>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ChunkedStreamVtable_2::<u16> {
-            process_chunk: ChunkedStreamVtable::<u16>::process_chunk,
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl<Char: Copy> New<*mut ChunkedStreamChunk<Char>, false, (), (), (), false> for ChunkedStreamChunk<Char> {
+impl<Char: Copy> GetDataAt<Char> for ChunkedStream<Char>
+where
+    Self: FetchChunk,
+{
     #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { ChunkedStreamChunk::<Char>::new_move(p1) }
+    unsafe fn get_data_at(this: *mut Self, pos: usize, stats: *mut RuntimeCallStats) -> Range<Char> {
+        ChunkedStream::<Char>::get_data_at(this, pos, stats)
+    }
+}
+
+impl<Char: Copy> NewWithZone<*mut ChunkedStreamChunk<Char>, (), false, (), (), false> for ChunkedStreamChunk<Char> {
+    #[inline(always)]
+    unsafe fn new(other: *mut Self) -> Self { ChunkedStreamChunk::<Char>::new_move(other) }
 }
 
 impl<Char: Copy> Destroy<(), (), (), 0, 0, 0> for ChunkedStreamChunk<Char> {
@@ -499,7 +513,7 @@ impl<Char: Copy> Destroy<(), (), (), 0, 0, 0> for ChunkedStreamChunk<Char> {
     unsafe fn destroy(this: *mut Self) { ChunkedStreamChunk::<Char>::destroy(this) }
 }
 
-impl<Char: Copy> v8_profiler::New<*const Char, usize, usize> for ChunkedStreamChunk<Char> {
+impl<Char: Copy> NewWith3T<*const Char, usize, usize, (), ()> for ChunkedStreamChunk<Char> {
     #[inline(always)]
     unsafe fn new(data: *const Char, position: usize, length: usize) -> Self {
         ChunkedStreamChunk::<Char>::new(data, position, length)
@@ -510,19 +524,8 @@ pub trait FetchChunk: Sized {
     unsafe fn fetch_chunk(this: *mut Self, position: usize, stats: *mut RuntimeCallStats);
 }
 
-impl FetchChunk for ChunkedStreamVtable<u8> {
-    #[inline(always)]
-    unsafe fn fetch_chunk(this: *mut Self, position: usize, stats: *mut RuntimeCallStats) {
-        ChunkedStreamVtable::<u8>::fetch_chunk(this, position, stats)
-    }
-}
-
-impl FetchChunk for ChunkedStreamVtable<u16> {
-    #[inline(always)]
-    unsafe fn fetch_chunk(this: *mut Self, position: usize, stats: *mut RuntimeCallStats) {
-        ChunkedStreamVtable::<u16>::fetch_chunk(this, position, stats)
-    }
-}
+rt::forward!(ChunkedStream<u8> as FetchChunk: fetch_chunk(this: *mut Self, position: usize, stats: *mut RuntimeCallStats) = ChunkedStream::<u8>::fetch_chunk);
+rt::forward!(ChunkedStream<u16> as FetchChunk: fetch_chunk(this: *mut Self, position: usize, stats: *mut RuntimeCallStats) = ChunkedStream::<u16>::fetch_chunk);
 
 /// A Char stream backed by multiple source-stream provided embedder-owned
 /// chunks, which can be either 8-bit (ONE_BYTE) or 16-bit (TWO_BYTE)
@@ -552,23 +555,26 @@ pub struct FlexibleUnbufferedCharacterStream {
     pub has_parser_error: bool,
     pub local_buffer: [u16; FlexibleUnbufferedCharacterStream::LOCAL_BUFFER_SIZE],
     pub source: *mut FlexibleExternalSourceStream,
-    pub chunks: shared_ptr<VectorFlexibleExternalSourceStreamChunk>,
+    pub chunks: shared_ptr<vector<FlexibleExternalSourceStreamChunk, allocator<FlexibleExternalSourceStreamChunk>>>,
 }
 
 impl FlexibleUnbufferedCharacterStream {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const FLEXIBLE_UNBUFFERED_CHARACTER_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        <shared_ptr<VectorFlexibleExternalSourceStreamChunk>>::destroy(&raw mut (*this).chunks);
+        (*this).vptr = rt::table!(FLEXIBLE_UNBUFFERED_CHARACTER_STREAM_VTABLE);
+        <shared_ptr<vector<FlexibleExternalSourceStreamChunk, allocator<FlexibleExternalSourceStreamChunk>>>>::destroy(
+            &raw mut (*this).chunks,
+        );
         Utf16CharacterStream::destroy(this as *mut Utf16CharacterStream);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, pos: usize, source: *mut FlexibleExternalSourceStream) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const FLEXIBLE_UNBUFFERED_CHARACTER_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(FLEXIBLE_UNBUFFERED_CHARACTER_STREAM_VTABLE);
         (*this).source = source;
-        (*this).chunks = make_shared_2::<VectorFlexibleExternalSourceStreamChunk>();
+        (*this).chunks =
+            make_shared_2::<vector<FlexibleExternalSourceStreamChunk, allocator<FlexibleExternalSourceStreamChunk>>>();
         (*this).buffer_pos = pos;
     }
 
@@ -583,10 +589,10 @@ impl FlexibleUnbufferedCharacterStream {
     pub unsafe fn can_be_cloned(this: *const Self) -> bool { Self::CAN_BE_CLONED }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct_copy(p, this);
-        UniquePtrUtf16CharacterStream::with_p(p as *mut Utf16CharacterStream)
+        unique_ptr::with_p(p as *mut Utf16CharacterStream)
     }
 
     #[inline]
@@ -633,9 +639,11 @@ impl FlexibleUnbufferedCharacterStream {
             std::ptr::null::<u16>(),
             Utf16CharacterStream::pos(other as *const Utf16CharacterStream),
         );
-        (*this).vptr = &raw const FLEXIBLE_UNBUFFERED_CHARACTER_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(FLEXIBLE_UNBUFFERED_CHARACTER_STREAM_VTABLE);
         (*this).source = (*other).source;
-        (*this).chunks = <shared_ptr<VectorFlexibleExternalSourceStreamChunk>>::new_copy((*other).chunks);
+        (*this).chunks = <shared_ptr<
+            vector<FlexibleExternalSourceStreamChunk, allocator<FlexibleExternalSourceStreamChunk>>,
+        >>::new_copy((*other).chunks);
     }
 
     pub const LOCAL_BUFFER_SIZE: usize = 512;
@@ -646,53 +654,64 @@ impl FlexibleUnbufferedCharacterStream {
         position: usize,
         stats: *mut RuntimeCallStats,
     ) -> FlexibleExternalSourceStreamChunk {
-        if VectorFlexibleExternalSourceStreamChunk::empty((*this).chunks.arrow()) {
+        if vector::<FlexibleExternalSourceStreamChunk, allocator<FlexibleExternalSourceStreamChunk>>::empty(
+            (*this).chunks.arrow(),
+        ) {
             Self::fetch_chunk(this, 0, stats);
         }
         // Walk forwards while the position is in front of the current chunk.
         while position
-            >= FlexibleExternalSourceStreamChunk::end_position(VectorFlexibleExternalSourceStreamChunk::back(
+            >= FlexibleExternalSourceStreamChunk::end_position(vector::<
+                FlexibleExternalSourceStreamChunk,
+                allocator<FlexibleExternalSourceStreamChunk>,
+            >::back_mut((*this).chunks.arrow()))
+            && (*vector::<FlexibleExternalSourceStreamChunk, allocator<FlexibleExternalSourceStreamChunk>>::back_mut(
                 (*this).chunks.arrow(),
             ))
-            && (*VectorFlexibleExternalSourceStreamChunk::back((*this).chunks.arrow())).length_in_characters > 0
+            .length_in_characters
+                > 0
         {
             Self::fetch_chunk(
                 this,
-                FlexibleExternalSourceStreamChunk::end_position(VectorFlexibleExternalSourceStreamChunk::back(
-                    (*this).chunks.arrow(),
-                )),
+                FlexibleExternalSourceStreamChunk::end_position(vector::<
+                    FlexibleExternalSourceStreamChunk,
+                    allocator<FlexibleExternalSourceStreamChunk>,
+                >::back_mut((*this).chunks.arrow())),
                 stats,
             );
         }
         // Walk backwards.
         let range = reversed::<
-            *mut VectorFlexibleExternalSourceStreamChunk,
+            *mut vector<FlexibleExternalSourceStreamChunk, allocator<FlexibleExternalSourceStreamChunk>>,
             reverse_iterator<__wrap_iter<*mut FlexibleExternalSourceStreamChunk>>,
-            VectorFlexibleExternalSourceStreamChunk,
+            vector<FlexibleExternalSourceStreamChunk, allocator<FlexibleExternalSourceStreamChunk>>,
         >((*this).chunks.deref());
         let mut begin = range.begin();
         let end = range.end();
-        while ne_ptr___wrap_iter::<*mut FlexibleExternalSourceStreamChunk>(begin, end) {
-            let chunk = begin.deref_4();
+        while ne_wrap_iter::<*mut FlexibleExternalSourceStreamChunk>(begin, end) {
+            let chunk = begin.deref();
             if (*chunk).position <= position {
                 return *chunk;
             }
-            reverse_iterator::<__wrap_iter<*mut FlexibleExternalSourceStreamChunk>>::inc(&raw mut begin);
+            reverse_iterator::<__wrap_iter<*mut FlexibleExternalSourceStreamChunk>>::inc_2(&raw mut begin);
         }
         unreachable!()
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn fetch_chunk(this: *mut Self, position: usize, stats: *mut RuntimeCallStats) {
         check_le!(position, String::MAX_LENGTH as usize, c"position <= static_cast<size_t>(v8::String::kMaxLength)");
-        let mut chunk: FlexibleExternalSourceStreamChunk =
-            ((**((*this).source as *const *const FlexibleExternalSourceStreamVtable)).get_next_chunk)((*this).source);
+        let mut chunk = FlexibleExternalSourceStream::get_next_chunk((*this).source);
         check_le!(
             chunk.length_in_characters,
             (String::MAX_LENGTH as usize).wrapping_sub(position),
             c"chunk.length_in_characters <= static_cast<size_t>(v8::String::kMaxLength) - position"
         );
-        VectorFlexibleExternalSourceStreamChunk::emplace_back_move((*this).chunks.arrow(), &raw mut chunk);
+        vector::<FlexibleExternalSourceStreamChunk, allocator<FlexibleExternalSourceStreamChunk>>::emplace_back_move(
+            (*this).chunks.arrow(),
+            &raw mut chunk,
+        );
     }
 }
 
@@ -702,7 +721,9 @@ pub struct FlexibleUnbufferedCharacterStreamVtable {
     pub destroy: unsafe fn(*mut FlexibleUnbufferedCharacterStream),
     pub delete: unsafe fn(*mut FlexibleUnbufferedCharacterStream),
     pub can_be_cloned: unsafe fn(*const FlexibleUnbufferedCharacterStream) -> bool,
-    pub clone: unsafe fn(*const FlexibleUnbufferedCharacterStream) -> UniquePtrUtf16CharacterStream,
+    pub clone: unsafe fn(
+        *const FlexibleUnbufferedCharacterStream,
+    ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>,
     pub can_access_heap: unsafe fn(*const FlexibleUnbufferedCharacterStream) -> bool,
     pub read_block: unsafe fn(*mut FlexibleUnbufferedCharacterStream, usize) -> bool,
 }
@@ -730,7 +751,7 @@ pub static FLEXIBLE_UNBUFFERED_CHARACTER_STREAM_VTABLE: rt::Const<(
 /// underlying utf-16 stream might move (is on-heap).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BufferedCharacterStreamVtable<T> {
+pub struct BufferedCharacterStream<T> {
     pub vptr: *const rt::Table,
     /// Fields describing the location of the current buffer physically in memory,
     /// and semantically within the source string.
@@ -755,52 +776,34 @@ pub struct BufferedCharacterStreamVtable<T> {
     pub byte_stream: T,
 }
 
-impl BufferedCharacterStreamVtable<ChunkedStreamVtable<u8>> {
+impl BufferedCharacterStream<ChunkedStream<u8>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const BUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        ChunkedStreamVtable::<u8>::destroy(&raw mut (*this).byte_stream);
+        (*this).vptr = rt::table!(BUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE);
+        ChunkedStream::<u8>::destroy(&raw mut (*this).byte_stream);
         Utf16CharacterStream::destroy(this as *mut Utf16CharacterStream);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, pos: usize, args: *mut ExternalSourceStream) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const BUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = ChunkedStreamVtable::<u8>::new(args);
+        (*this).vptr = rt::table!(BUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE);
+        (*this).byte_stream = ChunkedStream::<u8>::new(args);
         (*this).buffer_pos = pos;
     }
 
     #[inline]
-    pub unsafe fn can_be_cloned(this: *const Self) -> bool { ChunkedStreamVtable::<u16>::CAN_BE_CLONED }
+    pub unsafe fn can_be_cloned(this: *const Self) -> bool { ChunkedStream::<u16>::CAN_BE_CLONED }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
         check!(Self::can_be_cloned(this), c"can_be_cloned()");
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct_copy(p, this);
-        UniquePtrUtf16CharacterStream::with_p(p as *mut Utf16CharacterStream)
+        unique_ptr::with_p(p as *mut Utf16CharacterStream)
     }
 
-    #[inline]
-    pub unsafe fn read_block(this: *mut Self, position: usize) -> bool {
-        (*this).buffer_pos = position;
-        (*this).buffer_start = &raw const (*this).buffer[0];
-        (*this).buffer_cursor = (*this).buffer_start;
-        let mut range = ChunkedStreamVtable::<u8>::get_data_at(
-            &raw mut (*this).byte_stream,
-            position,
-            Utf16CharacterStream::runtime_call_stats(this as *const Utf16CharacterStream),
-        );
-        if Range::<u8>::length(&raw mut range) == 0 {
-            (*this).buffer_end = (*this).buffer_start;
-            return false;
-        }
-        let length = BUFFER_SIZE.min(Range::<u8>::length(&raw mut range));
-        copy_chars_u8_u16_2(&raw mut (*this).buffer as *mut u16, range.start, length);
-        (*this).buffer_end = (&raw mut (*this).buffer as *mut u16).add(length);
-        true
-    }
+    pub unsafe fn read_block_by_pointer(this: *mut Self, position: usize) -> bool { Self::read_block(this, position) }
 
     #[inline]
     pub unsafe fn can_access_heap(this: *const Self) -> bool { CHUNKED_STREAM_CAN_ACCESS_HEAP }
@@ -808,15 +811,15 @@ impl BufferedCharacterStreamVtable<ChunkedStreamVtable<u8>> {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const BUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = ChunkedStreamVtable::<u8>::new_copy(&raw const (*other).byte_stream);
+        (*this).vptr = rt::table!(BUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE);
+        (*this).byte_stream = ChunkedStream::<u8>::new_copy(&raw const (*other).byte_stream);
     }
 }
 
-impl BufferedCharacterStreamVtable<ExternalStringStream<u8>> {
+impl BufferedCharacterStream<ExternalStringStream<u8>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const BUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(BUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE);
         ExternalStringStream::<u8>::destroy(&raw mut (*this).byte_stream);
         Utf16CharacterStream::destroy(this as *mut Utf16CharacterStream);
     }
@@ -826,12 +829,12 @@ impl BufferedCharacterStreamVtable<ExternalStringStream<u8>> {
         this: *mut Self,
         pos: usize,
         args: Tagged<ExternalOneByteString>,
+        args_2: usize,
         args_3: usize,
-        args_4: usize,
     ) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const BUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = ExternalStringStream::<u8>::new::<ExternalOneByteString>(args, args_3, args_4);
+        (*this).vptr = rt::table!(BUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE);
+        (*this).byte_stream = ExternalStringStream::<u8>::new::<ExternalOneByteString>(args, args_2, args_3);
         (*this).buffer_pos = pos;
     }
 
@@ -839,32 +842,14 @@ impl BufferedCharacterStreamVtable<ExternalStringStream<u8>> {
     pub unsafe fn can_be_cloned(this: *const Self) -> bool { ExternalStringStream::<u16>::CAN_BE_CLONED }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
         check!(Self::can_be_cloned(this), c"can_be_cloned()");
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct_copy(p, this);
-        UniquePtrUtf16CharacterStream::with_p(p as *mut Utf16CharacterStream)
+        unique_ptr::with_p(p as *mut Utf16CharacterStream)
     }
 
-    #[inline]
-    pub unsafe fn read_block(this: *mut Self, position: usize) -> bool {
-        (*this).buffer_pos = position;
-        (*this).buffer_start = &raw const (*this).buffer[0];
-        (*this).buffer_cursor = (*this).buffer_start;
-        let mut range = ExternalStringStream::<u8>::get_data_at(
-            &raw mut (*this).byte_stream,
-            position,
-            Utf16CharacterStream::runtime_call_stats(this as *const Utf16CharacterStream),
-        );
-        if Range::<u8>::length(&raw mut range) == 0 {
-            (*this).buffer_end = (*this).buffer_start;
-            return false;
-        }
-        let length = BUFFER_SIZE.min(Range::<u8>::length(&raw mut range));
-        copy_chars_u8_u16_2(&raw mut (*this).buffer as *mut u16, range.start, length);
-        (*this).buffer_end = (&raw mut (*this).buffer as *mut u16).add(length);
-        true
-    }
+    pub unsafe fn read_block_by_pointer(this: *mut Self, position: usize) -> bool { Self::read_block(this, position) }
 
     #[inline]
     pub unsafe fn can_access_heap(this: *const Self) -> bool { EXTERNAL_STRING_STREAM_CAN_ACCESS_HEAP }
@@ -872,20 +857,20 @@ impl BufferedCharacterStreamVtable<ExternalStringStream<u8>> {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const BUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(BUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE);
         (*this).byte_stream = ExternalStringStream::<u8>::new_copy(&raw const (*other).byte_stream);
     }
 }
 
-impl BufferedCharacterStreamVtable<OnHeapStream<u8>> {
+impl BufferedCharacterStream<OnHeapStream<u8>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Utf16CharacterStream::destroy(this as *mut Utf16CharacterStream); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, pos: usize, args: Handle<SeqOneByteString>, args_3: usize, args_4: usize) {
+    pub unsafe fn construct(this: *mut Self, pos: usize, args: Handle<SeqOneByteString>, args_2: usize, args_3: usize) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const BUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = <OnHeapStream<u8>>::new(args, args_3, args_4);
+        (*this).vptr = rt::table!(BUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE);
+        (*this).byte_stream = <OnHeapStream<u8>>::new(args, args_2, args_3);
         (*this).buffer_pos = pos;
     }
 
@@ -893,19 +878,19 @@ impl BufferedCharacterStreamVtable<OnHeapStream<u8>> {
     pub unsafe fn can_be_cloned(this: *const Self) -> bool { OnHeapStream::<u16, SeqTwoByteString>::CAN_BE_CLONED }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
         check!(Self::can_be_cloned(this), c"can_be_cloned()");
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct_copy(p, this);
-        UniquePtrUtf16CharacterStream::with_p(p as *mut Utf16CharacterStream)
+        unique_ptr::with_p(p as *mut Utf16CharacterStream)
     }
 
     #[inline]
-    pub unsafe fn read_block(this: *mut Self, position: usize) -> bool {
+    pub unsafe fn read_block_on_heap_stream(this: *mut Self, position: usize) -> bool {
         (*this).buffer_pos = position;
         (*this).buffer_start = &raw const (*this).buffer[0];
         (*this).buffer_cursor = (*this).buffer_start;
-        let mut no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut no_gc = DisallowGarbageCollection::new();
         let mut range = <OnHeapStream<u8>>::get_data_at(
             &raw mut (*this).byte_stream,
             position,
@@ -928,20 +913,20 @@ impl BufferedCharacterStreamVtable<OnHeapStream<u8>> {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const BUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(BUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE);
         (*this).byte_stream = <OnHeapStream<u8>>::new_copy(&raw const (*other).byte_stream);
     }
 }
 
-impl BufferedCharacterStreamVtable<TestingStream<u8>> {
+impl BufferedCharacterStream<TestingStream<u8>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Utf16CharacterStream::destroy(this as *mut Utf16CharacterStream); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, pos: usize, args: *const u8, args_3: usize) {
+    pub unsafe fn construct(this: *mut Self, pos: usize, args: *const u8, args_2: usize) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const BUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = TestingStream::<u8>::new(args, args_3);
+        (*this).vptr = rt::table!(BUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE);
+        (*this).byte_stream = TestingStream::<u8>::new(args, args_2);
         (*this).buffer_pos = pos;
     }
 
@@ -949,19 +934,36 @@ impl BufferedCharacterStreamVtable<TestingStream<u8>> {
     pub unsafe fn can_be_cloned(this: *const Self) -> bool { TestingStream::<u16>::CAN_BE_CLONED }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
         check!(Self::can_be_cloned(this), c"can_be_cloned()");
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct_copy(p, this);
-        UniquePtrUtf16CharacterStream::with_p(p as *mut Utf16CharacterStream)
+        unique_ptr::with_p(p as *mut Utf16CharacterStream)
     }
 
+    pub unsafe fn read_block_by_pointer(this: *mut Self, position: usize) -> bool { Self::read_block(this, position) }
+
     #[inline]
-    pub unsafe fn read_block(this: *mut Self, position: usize) -> bool {
+    pub unsafe fn can_access_heap(this: *const Self) -> bool { TESTING_STREAM_CAN_ACCESS_HEAP }
+
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
+        (*this).vptr = rt::table!(BUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE);
+        (*this).byte_stream = (*other).byte_stream;
+    }
+}
+
+impl<T: Copy> BufferedCharacterStream<T> {
+    #[inline]
+    pub unsafe fn read_block(this: *mut Self, position: usize) -> bool
+    where
+        T: GetDataAt<u8>,
+    {
         (*this).buffer_pos = position;
         (*this).buffer_start = &raw const (*this).buffer[0];
         (*this).buffer_cursor = (*this).buffer_start;
-        let mut range = TestingStream::<u8>::get_data_at(
+        let mut range = <T as GetDataAt<u8>>::get_data_at(
             &raw mut (*this).byte_stream,
             position,
             Utf16CharacterStream::runtime_call_stats(this as *const Utf16CharacterStream),
@@ -975,102 +977,98 @@ impl BufferedCharacterStreamVtable<TestingStream<u8>> {
         (*this).buffer_end = (&raw mut (*this).buffer as *mut u16).add(length);
         true
     }
-
-    #[inline]
-    pub unsafe fn can_access_heap(this: *const Self) -> bool { TESTING_STREAM_CAN_ACCESS_HEAP }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const BUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = (*other).byte_stream;
-    }
 }
 
 pub const BUFFER_SIZE: usize = 512;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BufferedCharacterStreamVtable_2<T> {
-    pub destroy: unsafe fn(*mut BufferedCharacterStreamVtable<T>),
-    pub delete: unsafe fn(*mut BufferedCharacterStreamVtable<T>),
-    pub can_be_cloned: unsafe fn(*const BufferedCharacterStreamVtable<T>) -> bool,
-    pub clone: unsafe fn(*const BufferedCharacterStreamVtable<T>) -> UniquePtrUtf16CharacterStream,
-    pub can_access_heap: unsafe fn(*const BufferedCharacterStreamVtable<T>) -> bool,
-    pub read_block: unsafe fn(*mut BufferedCharacterStreamVtable<T>, usize) -> bool,
+pub struct BufferedCharacterStreamVtable<T> {
+    pub destroy: unsafe fn(*mut BufferedCharacterStream<T>),
+    pub delete: unsafe fn(*mut BufferedCharacterStream<T>),
+    pub can_be_cloned: unsafe fn(*const BufferedCharacterStream<T>) -> bool,
+    pub clone: unsafe fn(
+        *const BufferedCharacterStream<T>,
+    ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>,
+    pub can_access_heap: unsafe fn(*const BufferedCharacterStream<T>) -> bool,
+    pub read_block: unsafe fn(*mut BufferedCharacterStream<T>, usize) -> bool,
 }
 
 pub static BUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE: rt::Const<(
-    rt::VTable<BufferedCharacterStreamVtable_2<ChunkedStreamVtable<u8>>>,
+    rt::VTable<BufferedCharacterStreamVtable<ChunkedStream<u8>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BufferedCharacterStreamVtable_2::<ChunkedStreamVtable<u8>> {
-        destroy: BufferedCharacterStreamVtable::<ChunkedStreamVtable<u8>>::destroy,
+    slots: BufferedCharacterStreamVtable::<ChunkedStream<u8>> {
+        destroy: BufferedCharacterStream::<ChunkedStream<u8>>::destroy,
         delete: |p0| unsafe {
-            BufferedCharacterStreamVtable::<ChunkedStreamVtable<u8>>::destroy(p0);
+            BufferedCharacterStream::<ChunkedStream<u8>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        can_be_cloned: BufferedCharacterStreamVtable::<ChunkedStreamVtable<u8>>::can_be_cloned,
-        clone: BufferedCharacterStreamVtable::<ChunkedStreamVtable<u8>>::clone,
-        can_access_heap: BufferedCharacterStreamVtable::<ChunkedStreamVtable<u8>>::can_access_heap,
-        read_block: BufferedCharacterStreamVtable::<ChunkedStreamVtable<u8>>::read_block,
+        can_be_cloned: BufferedCharacterStream::<ChunkedStream<u8>>::can_be_cloned,
+        clone: BufferedCharacterStream::<ChunkedStream<u8>>::clone,
+        can_access_heap: BufferedCharacterStream::<ChunkedStream<u8>>::can_access_heap,
+        read_block: BufferedCharacterStream::<ChunkedStream<u8>>::read_block_by_pointer,
     },
 },));
 
 pub static BUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE: rt::Const<(
-    rt::VTable<BufferedCharacterStreamVtable_2<ExternalStringStream<u8>>>,
+    rt::VTable<BufferedCharacterStreamVtable<ExternalStringStream<u8>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BufferedCharacterStreamVtable_2::<ExternalStringStream<u8>> {
-        destroy: BufferedCharacterStreamVtable::<ExternalStringStream<u8>>::destroy,
+    slots: BufferedCharacterStreamVtable::<ExternalStringStream<u8>> {
+        destroy: BufferedCharacterStream::<ExternalStringStream<u8>>::destroy,
         delete: |p0| unsafe {
-            BufferedCharacterStreamVtable::<ExternalStringStream<u8>>::destroy(p0);
+            BufferedCharacterStream::<ExternalStringStream<u8>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        can_be_cloned: BufferedCharacterStreamVtable::<ExternalStringStream<u8>>::can_be_cloned,
-        clone: BufferedCharacterStreamVtable::<ExternalStringStream<u8>>::clone,
-        can_access_heap: BufferedCharacterStreamVtable::<ExternalStringStream<u8>>::can_access_heap,
-        read_block: BufferedCharacterStreamVtable::<ExternalStringStream<u8>>::read_block,
+        can_be_cloned: BufferedCharacterStream::<ExternalStringStream<u8>>::can_be_cloned,
+        clone: BufferedCharacterStream::<ExternalStringStream<u8>>::clone,
+        can_access_heap: BufferedCharacterStream::<ExternalStringStream<u8>>::can_access_heap,
+        read_block: BufferedCharacterStream::<ExternalStringStream<u8>>::read_block_by_pointer,
     },
 },));
 
 pub static BUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE: rt::Const<(
-    rt::VTable<BufferedCharacterStreamVtable_2<OnHeapStream<u8>>>,
+    rt::VTable<BufferedCharacterStreamVtable<OnHeapStream<u8>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BufferedCharacterStreamVtable_2::<OnHeapStream<u8>> {
-        destroy: BufferedCharacterStreamVtable::<OnHeapStream<u8>>::destroy,
+    slots: BufferedCharacterStreamVtable::<OnHeapStream<u8>> {
+        destroy: BufferedCharacterStream::<OnHeapStream<u8>>::destroy,
         delete: |p0| unsafe {
-            BufferedCharacterStreamVtable::<OnHeapStream<u8>>::destroy(p0);
+            BufferedCharacterStream::<OnHeapStream<u8>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        can_be_cloned: BufferedCharacterStreamVtable::<OnHeapStream<u8>>::can_be_cloned,
-        clone: BufferedCharacterStreamVtable::<OnHeapStream<u8>>::clone,
-        can_access_heap: BufferedCharacterStreamVtable::<OnHeapStream<u8>>::can_access_heap,
-        read_block: BufferedCharacterStreamVtable::<OnHeapStream<u8>>::read_block,
+        can_be_cloned: BufferedCharacterStream::<OnHeapStream<u8>>::can_be_cloned,
+        clone: BufferedCharacterStream::<OnHeapStream<u8>>::clone,
+        can_access_heap: BufferedCharacterStream::<OnHeapStream<u8>>::can_access_heap,
+        read_block: BufferedCharacterStream::<OnHeapStream<u8>>::read_block_on_heap_stream,
     },
 },));
 
 pub static BUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE: rt::Const<(
-    rt::VTable<BufferedCharacterStreamVtable_2<TestingStream<u8>>>,
+    rt::VTable<BufferedCharacterStreamVtable<TestingStream<u8>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BufferedCharacterStreamVtable_2::<TestingStream<u8>> {
-        destroy: BufferedCharacterStreamVtable::<TestingStream<u8>>::destroy,
+    slots: BufferedCharacterStreamVtable::<TestingStream<u8>> {
+        destroy: BufferedCharacterStream::<TestingStream<u8>>::destroy,
         delete: |p0| unsafe {
-            BufferedCharacterStreamVtable::<TestingStream<u8>>::destroy(p0);
+            BufferedCharacterStream::<TestingStream<u8>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        can_be_cloned: BufferedCharacterStreamVtable::<TestingStream<u8>>::can_be_cloned,
-        clone: BufferedCharacterStreamVtable::<TestingStream<u8>>::clone,
-        can_access_heap: BufferedCharacterStreamVtable::<TestingStream<u8>>::can_access_heap,
-        read_block: BufferedCharacterStreamVtable::<TestingStream<u8>>::read_block,
+        can_be_cloned: BufferedCharacterStream::<TestingStream<u8>>::can_be_cloned,
+        clone: BufferedCharacterStream::<TestingStream<u8>>::clone,
+        can_access_heap: BufferedCharacterStream::<TestingStream<u8>>::can_access_heap,
+        read_block: BufferedCharacterStream::<TestingStream<u8>>::read_block_by_pointer,
     },
 },));
+
+pub trait GetDataAt<Char>: Sized {
+    unsafe fn get_data_at(this: *mut Self, pos: usize, stats: *mut RuntimeCallStats) -> Range<Char>;
+}
 
 /// Provides an unbuffered utf-16 view on the bytes from the underlying
 /// ByteStream.
@@ -1081,19 +1079,19 @@ pub struct UnbufferedCharacterStream<T> {
     pub byte_stream: T,
 }
 
-impl UnbufferedCharacterStream<ChunkedStreamVtable<u16>> {
+impl UnbufferedCharacterStream<ChunkedStream<u16>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const UNBUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        ChunkedStreamVtable::<u16>::destroy(&raw mut (*this).byte_stream);
+        (*this).base.vptr = rt::table!(UNBUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE);
+        ChunkedStream::<u16>::destroy(&raw mut (*this).byte_stream);
         Utf16CharacterStream::destroy(this as *mut Utf16CharacterStream);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, pos: usize, args: *mut ExternalSourceStream) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).base.vptr = &raw const UNBUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = ChunkedStreamVtable::<u16>::new(args);
+        (*this).base.vptr = rt::table!(UNBUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE);
+        (*this).byte_stream = ChunkedStream::<u16>::new(args);
         (*this).base.buffer_pos = pos;
     }
 
@@ -1101,20 +1099,21 @@ impl UnbufferedCharacterStream<ChunkedStreamVtable<u16>> {
     pub unsafe fn can_access_heap(this: *const Self) -> bool { CHUNKED_STREAM_CAN_ACCESS_HEAP }
 
     #[inline]
-    pub unsafe fn can_be_cloned(this: *const Self) -> bool { ChunkedStreamVtable::<u16>::CAN_BE_CLONED }
+    pub unsafe fn can_be_cloned(this: *const Self) -> bool { ChunkedStream::<u16>::CAN_BE_CLONED }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
-        UniquePtrUtf16CharacterStream::with_p(rt::new_at(
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
+        unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::with_p(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::new_copy(this),
-        ) as *mut Utf16CharacterStream)
+        )
+            as *mut Utf16CharacterStream)
     }
 
     #[inline]
     pub unsafe fn read_block(this: *mut Self, position: usize) -> bool {
         (*this).base.buffer_pos = position;
-        let mut range = ChunkedStreamVtable::<u16>::get_data_at(
+        let mut range = ChunkedStream::<u16>::get_data_at(
             &raw mut (*this).byte_stream,
             position,
             Utf16CharacterStream::runtime_call_stats(this as *const Utf16CharacterStream),
@@ -1138,9 +1137,9 @@ impl UnbufferedCharacterStream<ChunkedStreamVtable<u16>> {
     pub unsafe fn new_copy(other: *const Self) -> Self {
         let mut this = Self {
             base: Utf16CharacterStream::new(),
-            byte_stream: ChunkedStreamVtable::<u16>::new_copy(&raw const (*other).byte_stream),
+            byte_stream: ChunkedStream::<u16>::new_copy(&raw const (*other).byte_stream),
         };
-        this.base.vptr = &raw const UNBUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(UNBUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE);
         this
     }
 }
@@ -1148,8 +1147,7 @@ impl UnbufferedCharacterStream<ChunkedStreamVtable<u16>> {
 impl UnbufferedCharacterStream<ExternalStringStream<u16>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const UNBUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(UNBUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE);
         ExternalStringStream::<u16>::destroy(&raw mut (*this).byte_stream);
         Utf16CharacterStream::destroy(this as *mut Utf16CharacterStream);
     }
@@ -1159,13 +1157,12 @@ impl UnbufferedCharacterStream<ExternalStringStream<u16>> {
         this: *mut Self,
         pos: usize,
         args: Tagged<ExternalTwoByteString>,
+        args_2: usize,
         args_3: usize,
-        args_4: usize,
     ) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).base.vptr =
-            &raw const UNBUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = ExternalStringStream::<u16>::new::<ExternalTwoByteString>(args, args_3, args_4);
+        (*this).base.vptr = rt::table!(UNBUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE);
+        (*this).byte_stream = ExternalStringStream::<u16>::new::<ExternalTwoByteString>(args, args_2, args_3);
         (*this).base.buffer_pos = pos;
     }
 
@@ -1176,11 +1173,12 @@ impl UnbufferedCharacterStream<ExternalStringStream<u16>> {
     pub unsafe fn can_be_cloned(this: *const Self) -> bool { ExternalStringStream::<u16>::CAN_BE_CLONED }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
-        UniquePtrUtf16CharacterStream::with_p(rt::new_at(
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
+        unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::with_p(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::new_copy(this),
-        ) as *mut Utf16CharacterStream)
+        )
+            as *mut Utf16CharacterStream)
     }
 
     #[inline]
@@ -1212,23 +1210,20 @@ impl UnbufferedCharacterStream<ExternalStringStream<u16>> {
             base: Utf16CharacterStream::new(),
             byte_stream: ExternalStringStream::<u16>::new_copy(&raw const (*other).byte_stream),
         };
-        this.base.vptr =
-            &raw const UNBUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(UNBUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE);
         this
     }
 }
 
-pub type UnbufferedCharacterStreamOnHeapStream = UnbufferedCharacterStream<OnHeapStream<u16, SeqTwoByteString>>;
-
-impl UnbufferedCharacterStreamOnHeapStream {
+impl UnbufferedCharacterStream<OnHeapStream<u16, SeqTwoByteString>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Utf16CharacterStream::destroy(this as *mut Utf16CharacterStream); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, pos: usize, args: Handle<SeqTwoByteString>, args_3: usize, args_4: usize) {
+    pub unsafe fn construct(this: *mut Self, pos: usize, args: Handle<SeqTwoByteString>, args_2: usize, args_3: usize) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).base.vptr = &raw const UNBUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = OnHeapStream::<u16, SeqTwoByteString>::new(args, args_3, args_4);
+        (*this).base.vptr = rt::table!(UNBUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE);
+        (*this).byte_stream = OnHeapStream::<u16, SeqTwoByteString>::new(args, args_2, args_3);
         (*this).base.buffer_pos = pos;
     }
 
@@ -1239,17 +1234,18 @@ impl UnbufferedCharacterStreamOnHeapStream {
     pub unsafe fn can_be_cloned(this: *const Self) -> bool { OnHeapStream::<u16, SeqTwoByteString>::CAN_BE_CLONED }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
-        UniquePtrUtf16CharacterStream::with_p(rt::new_at(
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
+        unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::with_p(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::new_copy(this),
-        ) as *mut Utf16CharacterStream)
+        )
+            as *mut Utf16CharacterStream)
     }
 
     #[inline]
     pub unsafe fn read_block(this: *mut Self, position: usize) -> bool {
         (*this).base.buffer_pos = position;
-        let mut no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut no_gc = DisallowGarbageCollection::new();
         let mut range = OnHeapStream::<u16, SeqTwoByteString>::get_data_at(
             &raw mut (*this).byte_stream,
             position,
@@ -1277,7 +1273,7 @@ impl UnbufferedCharacterStreamOnHeapStream {
             base: Utf16CharacterStream::new(),
             byte_stream: OnHeapStream::<u16, SeqTwoByteString>::new_copy(&raw const (*other).byte_stream),
         };
-        this.base.vptr = &raw const UNBUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(UNBUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE);
         this
     }
 }
@@ -1287,10 +1283,10 @@ impl UnbufferedCharacterStream<TestingStream<u16>> {
     pub unsafe fn destroy(this: *mut Self) { Utf16CharacterStream::destroy(this as *mut Utf16CharacterStream); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, pos: usize, args: *const u16, args_3: usize) {
+    pub unsafe fn construct(this: *mut Self, pos: usize, args: *const u16, args_2: usize) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).base.vptr = &raw const UNBUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = TestingStream::<u16>::new(args, args_3);
+        (*this).base.vptr = rt::table!(UNBUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE);
+        (*this).byte_stream = TestingStream::<u16>::new(args, args_2);
         (*this).base.buffer_pos = pos;
     }
 
@@ -1301,11 +1297,12 @@ impl UnbufferedCharacterStream<TestingStream<u16>> {
     pub unsafe fn can_be_cloned(this: *const Self) -> bool { TestingStream::<u16>::CAN_BE_CLONED }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
-        UniquePtrUtf16CharacterStream::with_p(rt::new_at(
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
+        unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::with_p(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::new_copy(this),
-        ) as *mut Utf16CharacterStream)
+        )
+            as *mut Utf16CharacterStream)
     }
 
     #[inline]
@@ -1334,7 +1331,7 @@ impl UnbufferedCharacterStream<TestingStream<u16>> {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
         let mut this = Self { base: Utf16CharacterStream::new(), byte_stream: (*other).byte_stream };
-        this.base.vptr = &raw const UNBUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(UNBUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE);
         this
     }
 }
@@ -1352,39 +1349,41 @@ pub static READ_BLOCK_EMPTY_BUFFER_CHUNKED_STREAM: rt::Const<[u16; 1]> = rt::Con
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnbufferedCharacterStream_2<T> {
+pub struct UnbufferedCharacterStreamVtable<T> {
     pub destroy: unsafe fn(*mut UnbufferedCharacterStream<T>),
     pub delete: unsafe fn(*mut UnbufferedCharacterStream<T>),
     pub can_be_cloned: unsafe fn(*const UnbufferedCharacterStream<T>) -> bool,
-    pub clone: unsafe fn(*const UnbufferedCharacterStream<T>) -> UniquePtrUtf16CharacterStream,
+    pub clone: unsafe fn(
+        *const UnbufferedCharacterStream<T>,
+    ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>,
     pub can_access_heap: unsafe fn(*const UnbufferedCharacterStream<T>) -> bool,
     pub read_block: unsafe fn(*mut UnbufferedCharacterStream<T>, usize) -> bool,
 }
 
 pub static UNBUFFERED_CHARACTER_STREAM_CHUNKED_STREAM_VTABLE: rt::Const<(
-    rt::VTable<UnbufferedCharacterStream_2<ChunkedStreamVtable<u16>>>,
+    rt::VTable<UnbufferedCharacterStreamVtable<ChunkedStream<u16>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnbufferedCharacterStream_2::<ChunkedStreamVtable<u16>> {
-        destroy: UnbufferedCharacterStream::<ChunkedStreamVtable<u16>>::destroy,
+    slots: UnbufferedCharacterStreamVtable::<ChunkedStream<u16>> {
+        destroy: UnbufferedCharacterStream::<ChunkedStream<u16>>::destroy,
         delete: |p0| unsafe {
-            UnbufferedCharacterStream::<ChunkedStreamVtable<u16>>::destroy(p0);
+            UnbufferedCharacterStream::<ChunkedStream<u16>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        can_be_cloned: UnbufferedCharacterStream::<ChunkedStreamVtable<u16>>::can_be_cloned,
-        clone: UnbufferedCharacterStream::<ChunkedStreamVtable<u16>>::clone,
-        can_access_heap: UnbufferedCharacterStream::<ChunkedStreamVtable<u16>>::can_access_heap,
-        read_block: UnbufferedCharacterStream::<ChunkedStreamVtable<u16>>::read_block,
+        can_be_cloned: UnbufferedCharacterStream::<ChunkedStream<u16>>::can_be_cloned,
+        clone: UnbufferedCharacterStream::<ChunkedStream<u16>>::clone,
+        can_access_heap: UnbufferedCharacterStream::<ChunkedStream<u16>>::can_access_heap,
+        read_block: UnbufferedCharacterStream::<ChunkedStream<u16>>::read_block,
     },
 },));
 
 pub static UNBUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE: rt::Const<(
-    rt::VTable<UnbufferedCharacterStream_2<ExternalStringStream<u16>>>,
+    rt::VTable<UnbufferedCharacterStreamVtable<ExternalStringStream<u16>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnbufferedCharacterStream_2::<ExternalStringStream<u16>> {
+    slots: UnbufferedCharacterStreamVtable::<ExternalStringStream<u16>> {
         destroy: UnbufferedCharacterStream::<ExternalStringStream<u16>>::destroy,
         delete: |p0| unsafe {
             UnbufferedCharacterStream::<ExternalStringStream<u16>>::destroy(p0);
@@ -1397,32 +1396,30 @@ pub static UNBUFFERED_CHARACTER_STREAM_EXTERNAL_STRING_STREAM_VTABLE: rt::Const<
     },
 },));
 
-pub type UnbufferedCharacterStreamVtable = UnbufferedCharacterStream_2<OnHeapStream<u16, SeqTwoByteString>>;
-
-pub static UNBUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE: rt::Const<
-    (rt::VTable<UnbufferedCharacterStreamVtable>,),
-> = rt::Const::new((rt::VTable {
+pub static UNBUFFERED_CHARACTER_STREAM_ON_HEAP_STREAM_VTABLE: rt::Const<(
+    rt::VTable<UnbufferedCharacterStreamVtable<OnHeapStream<u16, SeqTwoByteString>>>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnbufferedCharacterStreamVtable {
-        destroy: UnbufferedCharacterStreamOnHeapStream::destroy,
+    slots: UnbufferedCharacterStreamVtable::<OnHeapStream<u16, SeqTwoByteString>> {
+        destroy: UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::destroy,
         delete: |p0| unsafe {
-            UnbufferedCharacterStreamOnHeapStream::destroy(p0);
+            UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        can_be_cloned: UnbufferedCharacterStreamOnHeapStream::can_be_cloned,
-        clone: UnbufferedCharacterStreamOnHeapStream::clone,
-        can_access_heap: UnbufferedCharacterStreamOnHeapStream::can_access_heap,
-        read_block: UnbufferedCharacterStreamOnHeapStream::read_block,
+        can_be_cloned: UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::can_be_cloned,
+        clone: UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::clone,
+        can_access_heap: UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::can_access_heap,
+        read_block: UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::read_block,
     },
 },));
 
 pub static UNBUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE: rt::Const<(
-    rt::VTable<UnbufferedCharacterStream_2<TestingStream<u16>>>,
+    rt::VTable<UnbufferedCharacterStreamVtable<TestingStream<u16>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnbufferedCharacterStream_2::<TestingStream<u16>> {
+    slots: UnbufferedCharacterStreamVtable::<TestingStream<u16>> {
         destroy: UnbufferedCharacterStream::<TestingStream<u16>>::destroy,
         delete: |p0| unsafe {
             UnbufferedCharacterStream::<TestingStream<u16>>::destroy(p0);
@@ -1440,28 +1437,29 @@ pub static UNBUFFERED_CHARACTER_STREAM_TESTING_STREAM_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RelocatingCharacterStream {
-    pub base: UnbufferedCharacterStreamOnHeapStream,
+    pub base: UnbufferedCharacterStream<OnHeapStream<u16, SeqTwoByteString>>,
     pub isolate: *mut Isolate,
 }
 
 impl RelocatingCharacterStream {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
         pos: usize,
         args: Handle<SeqTwoByteString>,
-        args_4: usize,
-        args_5: usize,
+        args_2: usize,
+        args_3: usize,
     ) {
-        UnbufferedCharacterStreamOnHeapStream::construct(
-            this as *mut UnbufferedCharacterStreamOnHeapStream,
+        UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::construct(
+            this as *mut UnbufferedCharacterStream<OnHeapStream<u16, SeqTwoByteString>>,
             pos,
             args,
-            args_4,
-            args_5,
+            args_2,
+            args_3,
         );
-        (*this).base.base.vptr = &raw const RELOCATING_CHARACTER_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(RELOCATING_CHARACTER_STREAM_VTABLE);
         (*this).isolate = isolate;
         LocalHeap::add_gc_epilogue_callback(
             Isolate::main_thread_local_heap(isolate),
@@ -1471,6 +1469,7 @@ impl RelocatingCharacterStream {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         LocalHeap::remove_gc_epilogue_callback(
@@ -1478,7 +1477,9 @@ impl RelocatingCharacterStream {
             Some(Self::update_buffer_pointers_callback),
             this as *mut rt::c_void,
         );
-        UnbufferedCharacterStreamOnHeapStream::destroy(this as *mut UnbufferedCharacterStreamOnHeapStream);
+        UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::destroy(
+            this as *mut UnbufferedCharacterStream<OnHeapStream<u16, SeqTwoByteString>>,
+        );
     }
 
     #[inline]
@@ -1488,7 +1489,7 @@ impl RelocatingCharacterStream {
 
     #[inline]
     pub unsafe fn update_buffer_pointers(this: *mut Self) {
-        let mut no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut no_gc = DisallowGarbageCollection::new();
         let range = OnHeapStream::<u16, SeqTwoByteString>::get_data_at(
             &raw mut (*this).base.byte_stream,
             (*this).base.base.buffer_pos,
@@ -1510,7 +1511,9 @@ pub struct RelocatingCharacterStreamVtable {
     pub destroy: unsafe fn(*mut RelocatingCharacterStream),
     pub delete: unsafe fn(*mut RelocatingCharacterStream),
     pub can_be_cloned: unsafe fn(*const RelocatingCharacterStream) -> bool,
-    pub clone: unsafe fn(*const RelocatingCharacterStream) -> UniquePtrUtf16CharacterStream,
+    pub clone: unsafe fn(
+        *const RelocatingCharacterStream,
+    ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>,
     pub can_access_heap: unsafe fn(*const RelocatingCharacterStream) -> bool,
     pub read_block: unsafe fn(*mut RelocatingCharacterStream, usize) -> bool,
 }
@@ -1526,18 +1529,25 @@ pub static RELOCATING_CHARACTER_STREAM_VTABLE: rt::Const<(rt::VTable<RelocatingC
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             can_be_cloned: |p0| unsafe {
-                UnbufferedCharacterStreamOnHeapStream::can_be_cloned(p0 as *const UnbufferedCharacterStreamOnHeapStream)
+                UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::can_be_cloned(
+                    p0 as *const UnbufferedCharacterStream<OnHeapStream<u16, SeqTwoByteString>>,
+                )
             },
             clone: |p0| unsafe {
-                UnbufferedCharacterStreamOnHeapStream::clone(p0 as *const UnbufferedCharacterStreamOnHeapStream)
+                UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::clone(
+                    p0 as *const UnbufferedCharacterStream<OnHeapStream<u16, SeqTwoByteString>>,
+                )
             },
             can_access_heap: |p0| unsafe {
-                UnbufferedCharacterStreamOnHeapStream::can_access_heap(
-                    p0 as *const UnbufferedCharacterStreamOnHeapStream,
+                UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::can_access_heap(
+                    p0 as *const UnbufferedCharacterStream<OnHeapStream<u16, SeqTwoByteString>>,
                 )
             },
             read_block: |p0, p1| unsafe {
-                UnbufferedCharacterStreamOnHeapStream::read_block(p0 as *mut UnbufferedCharacterStreamOnHeapStream, p1)
+                UnbufferedCharacterStream::<OnHeapStream<u16, SeqTwoByteString>>::read_block(
+                    p0 as *mut UnbufferedCharacterStream<OnHeapStream<u16, SeqTwoByteString>>,
+                    p1,
+                )
             },
         },
     },));
@@ -1591,7 +1601,9 @@ pub struct BufferedUtf16CharacterStreamVtable {
     pub destroy: unsafe fn(*mut BufferedUtf16CharacterStream),
     pub delete: unsafe fn(*mut BufferedUtf16CharacterStream),
     pub can_be_cloned: unsafe fn(*const BufferedUtf16CharacterStream) -> bool,
-    pub clone: unsafe fn(*const BufferedUtf16CharacterStream) -> UniquePtrUtf16CharacterStream,
+    pub clone: unsafe fn(
+        *const BufferedUtf16CharacterStream,
+    ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>,
     pub can_access_heap: unsafe fn(*const BufferedUtf16CharacterStream) -> bool,
     pub read_block: unsafe fn(*mut BufferedUtf16CharacterStream, usize) -> bool,
     pub fill_buffer: unsafe fn(*mut BufferedUtf16CharacterStream, usize) -> usize,
@@ -1617,14 +1629,14 @@ pub static BUFFERED_UTF16_CHARACTER_STREAM_VTABLE: rt::Const<(rt::VTable<Buffere
 
 impl BufferedUtf16CharacterStream {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const BUFFERED_UTF16_CHARACTER_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(BUFFERED_UTF16_CHARACTER_STREAM_VTABLE);
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::with_buffer_start(
             &raw mut (*this).buffer as *const u16,
             &raw mut (*this).buffer as *const u16,
             &raw mut (*this).buffer as *const u16,
             0,
         );
-        (*this).vptr = &raw const BUFFERED_UTF16_CHARACTER_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(BUFFERED_UTF16_CHARACTER_STREAM_VTABLE);
     }
 
     pub unsafe fn read_block(this: *mut Self, position: usize) -> bool {
@@ -1687,33 +1699,33 @@ pub struct Windows1252CharacterStream {
     pub runtime_call_stats: *mut RuntimeCallStats,
     pub has_parser_error: bool,
     pub buffer: [u16; Windows1252CharacterStream::BUFFER_SIZE],
-    pub byte_stream: ChunkedStreamVtable<u8>,
+    pub byte_stream: ChunkedStream<u8>,
 }
 
 impl Windows1252CharacterStream {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ChunkedStreamVtable::<u8>::destroy(&raw mut (*this).byte_stream);
+        ChunkedStream::<u8>::destroy(&raw mut (*this).byte_stream);
         Utf16CharacterStream::destroy(this as *mut Utf16CharacterStream);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, pos: usize, source_stream: *mut ExternalSourceStream) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const WINDOWS1252_CHARACTER_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = ChunkedStreamVtable::<u8>::new(source_stream);
+        (*this).vptr = rt::table!(WINDOWS1252_CHARACTER_STREAM_VTABLE);
+        (*this).byte_stream = ChunkedStream::<u8>::new(source_stream);
         (*this).buffer_pos = pos;
     }
 
     #[inline]
-    pub unsafe fn can_be_cloned(this: *const Self) -> bool { ChunkedStreamVtable::<u16>::CAN_BE_CLONED }
+    pub unsafe fn can_be_cloned(this: *const Self) -> bool { ChunkedStream::<u16>::CAN_BE_CLONED }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
         check!(Self::can_be_cloned(this), c"can_be_cloned()");
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct_copy(p, this);
-        UniquePtrUtf16CharacterStream::with_p(p as *mut Utf16CharacterStream)
+        unique_ptr::with_p(p as *mut Utf16CharacterStream)
     }
 
     #[inline]
@@ -1721,7 +1733,7 @@ impl Windows1252CharacterStream {
         (*this).buffer_pos = position;
         (*this).buffer_start = &raw const (*this).buffer[0];
         (*this).buffer_cursor = (*this).buffer_start;
-        let mut range = ChunkedStreamVtable::<u8>::get_data_at(
+        let mut range = ChunkedStream::<u8>::get_data_at(
             &raw mut (*this).byte_stream,
             position,
             Utf16CharacterStream::runtime_call_stats(this as *const Utf16CharacterStream),
@@ -1731,37 +1743,21 @@ impl Windows1252CharacterStream {
             return false;
         }
         let length = Self::BUFFER_SIZE.min(Range::<u8>::length(&raw mut range));
-        transform::<u8, u16, ReadBlockClosure>(
-            range.start,
-            range.start.add(length),
-            &raw mut (*this).buffer[0],
-            ReadBlockClosure { _empty: 0 },
-        );
+        transform_u16(range.start, range.start.add(length), &raw mut (*this).buffer[0], |c: u8| {
+            *(WINDOWS1252_TO_UC16.p() as *const u16).offset(c as isize)
+        });
         (*this).buffer_end = (&raw mut (*this).buffer as *mut u16).add(length);
         true
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReadBlockClosure {
-    pub _empty: u8,
-}
-
-impl ReadBlockClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, c: u8) -> u16 { *(WINDOWS1252_TO_UC16.p() as *const u16).offset(c as isize) }
-}
-
-impl Windows1252CharacterStream {
     #[inline]
     pub unsafe fn can_access_heap(this: *const Self) -> bool { CHUNKED_STREAM_CAN_ACCESS_HEAP }
 
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
-        (*this).vptr = &raw const WINDOWS1252_CHARACTER_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream = ChunkedStreamVtable::<u8>::new_copy(&raw const (*other).byte_stream);
+        (*this).vptr = rt::table!(WINDOWS1252_CHARACTER_STREAM_VTABLE);
+        (*this).byte_stream = ChunkedStream::<u8>::new_copy(&raw const (*other).byte_stream);
     }
 
     pub const BUFFER_SIZE: usize = 512;
@@ -1773,7 +1769,9 @@ pub struct Windows1252CharacterStreamVtable {
     pub destroy: unsafe fn(*mut Windows1252CharacterStream),
     pub delete: unsafe fn(*mut Windows1252CharacterStream),
     pub can_be_cloned: unsafe fn(*const Windows1252CharacterStream) -> bool,
-    pub clone: unsafe fn(*const Windows1252CharacterStream) -> UniquePtrUtf16CharacterStream,
+    pub clone: unsafe fn(
+        *const Windows1252CharacterStream,
+    ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>,
     pub can_access_heap: unsafe fn(*const Windows1252CharacterStream) -> bool,
     pub read_block: unsafe fn(*mut Windows1252CharacterStream, usize) -> bool,
 }
@@ -1795,11 +1793,6 @@ pub static WINDOWS1252_CHARACTER_STREAM_VTABLE: rt::Const<(rt::VTable<Windows125
         },
     },));
 
-impl Call<u8, u16> for ReadBlockClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, c: u8) -> u16 { ReadBlockClosure::call(this, c) }
-}
-
 // ----------------------------------------------------------------------------
 // Utf8ExternalStreamingStream - chunked streaming of Utf-8 data.
 //
@@ -1815,7 +1808,7 @@ impl Call<u8, u16> for ReadBlockClosure {
 #[derive(Clone, Copy)]
 pub struct Utf8ExternalStreamingStream {
     pub base: BufferedUtf16CharacterStream,
-    pub chunks: shared_ptr<VectorUtf8ExternalStreamingStreamChunk>,
+    pub chunks: shared_ptr<vector<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>>,
     pub current: Utf8ExternalStreamingStreamPosition,
     pub source_stream: *mut ExternalSourceStream,
 }
@@ -1849,7 +1842,7 @@ pub struct Utf8ExternalStreamingStreamPosition {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Utf8ExternalStreamingStreamChunk {
-    pub data: UniquePtrU8ArrayConst,
+    pub data: UniquePtrArray_2<[u8; 0], *const u8>,
     pub length: usize,
     pub start: StreamPosition,
 }
@@ -1857,7 +1850,7 @@ pub struct Utf8ExternalStreamingStreamChunk {
 impl Utf8ExternalStreamingStreamChunk {
     #[inline]
     pub unsafe fn new(data: *const u8, length: usize, start: StreamPosition) -> Self {
-        Self { data: UniquePtrU8ArrayConst::with_ptr(data), length, start }
+        Self { data: UniquePtrArray_2::<[u8; 0], *const u8>::with_ptr(data), length, start }
     }
 }
 
@@ -1865,8 +1858,9 @@ impl Utf8ExternalStreamingStream {
     #[inline]
     pub unsafe fn construct(this: *mut Self, source_stream: *mut ExternalSourceStream) {
         BufferedUtf16CharacterStream::construct(this as *mut BufferedUtf16CharacterStream);
-        (*this).base.vptr = &raw const UTF8_EXTERNAL_STREAMING_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).chunks = make_shared_2::<VectorUtf8ExternalStreamingStreamChunk>();
+        (*this).base.vptr = rt::table!(UTF8_EXTERNAL_STREAMING_STREAM_VTABLE);
+        (*this).chunks =
+            make_shared_2::<vector<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>>();
         (*this).current = Utf8ExternalStreamingStreamPosition {
             chunk_no: 0,
             pos: StreamPosition { bytes: 0, chars: 0, incomplete_char: 0, state: Utf8DfaDecoder::ACCEPT },
@@ -1876,7 +1870,9 @@ impl Utf8ExternalStreamingStream {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<VectorUtf8ExternalStreamingStreamChunk>>::destroy(&raw mut (*this).chunks);
+        <shared_ptr<vector<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>>>::destroy(
+            &raw mut (*this).chunks,
+        );
         BufferedUtf16CharacterStream::destroy(this as *mut BufferedUtf16CharacterStream);
     }
 
@@ -1887,29 +1883,35 @@ impl Utf8ExternalStreamingStream {
     pub unsafe fn can_be_cloned(this: *const Self) -> bool { true }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrUtf16CharacterStream {
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct_copy(p, this);
-        UniquePtrUtf16CharacterStream::with_p(p as *mut Utf16CharacterStream)
+        unique_ptr::with_p(p as *mut Utf16CharacterStream)
     }
 }
 
 impl Utf8ExternalStreamingStreamChunk {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        Self { data: UniquePtrU8ArrayConst::new_move(&raw mut (*p1).data), length: (*p1).length, start: (*p1).start }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            data: UniquePtrArray_2::<[u8; 0], *const u8>::new_move(&raw mut (*other).data),
+            length: (*other).length,
+            start: (*other).start,
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrU8ArrayConst::destroy(&raw mut (*this).data); }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray_2::<[u8; 0], *const u8>::destroy(&raw mut (*this).data); }
 }
 
 impl Utf8ExternalStreamingStream {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, source_stream: *const Self) {
         BufferedUtf16CharacterStream::construct(this as *mut BufferedUtf16CharacterStream);
-        (*this).base.vptr = &raw const UTF8_EXTERNAL_STREAMING_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).chunks = <shared_ptr<VectorUtf8ExternalStreamingStreamChunk>>::new_copy((*source_stream).chunks);
+        (*this).base.vptr = rt::table!(UTF8_EXTERNAL_STREAMING_STREAM_VTABLE);
+        (*this).chunks = <shared_ptr<
+            vector<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>,
+        >>::new_copy((*source_stream).chunks);
         (*this).current = Utf8ExternalStreamingStreamPosition {
             chunk_no: 0,
             pos: StreamPosition { bytes: 0, chars: 0, incomplete_char: 0, state: Utf8DfaDecoder::ACCEPT },
@@ -1919,7 +1921,10 @@ impl Utf8ExternalStreamingStream {
 
     #[inline]
     pub unsafe fn get_chunk(this: *mut Self, chunk_no: usize) -> *mut Utf8ExternalStreamingStreamChunk {
-        VectorUtf8ExternalStreamingStreamChunk::index((*this).chunks.deref(), chunk_no)
+        vector::<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>::index_mut(
+            (*this).chunks.deref(),
+            chunk_no,
+        )
     }
 }
 
@@ -1929,7 +1934,9 @@ pub struct Utf8ExternalStreamingStreamVtable {
     pub destroy: unsafe fn(*mut Utf8ExternalStreamingStream),
     pub delete: unsafe fn(*mut Utf8ExternalStreamingStream),
     pub can_be_cloned: unsafe fn(*const Utf8ExternalStreamingStream) -> bool,
-    pub clone: unsafe fn(*const Utf8ExternalStreamingStream) -> UniquePtrUtf16CharacterStream,
+    pub clone: unsafe fn(
+        *const Utf8ExternalStreamingStream,
+    ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>,
     pub can_access_heap: unsafe fn(*const Utf8ExternalStreamingStream) -> bool,
     pub read_block: unsafe fn(*mut Utf8ExternalStreamingStream, usize) -> bool,
     pub fill_buffer: unsafe fn(*mut Utf8ExternalStreamingStream, usize) -> usize,
@@ -1955,15 +1962,8 @@ pub static UTF8_EXTERNAL_STREAMING_STREAM_VTABLE: rt::Const<(rt::VTable<Utf8Exte
         },
     },));
 
-impl New<*mut Utf8ExternalStreamingStreamChunk, false, (), (), (), false> for Utf8ExternalStreamingStreamChunk {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { Utf8ExternalStreamingStreamChunk::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for Utf8ExternalStreamingStreamChunk {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Utf8ExternalStreamingStreamChunk::destroy(this) }
-}
+rt::forward!(Utf8ExternalStreamingStreamChunk as NewWithZone<*mut Utf8ExternalStreamingStreamChunk, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(Utf8ExternalStreamingStreamChunk as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl Utf8ExternalStreamingStream {
     /// Within the current chunk, skip forward from current towards position.
@@ -2107,6 +2107,7 @@ impl Utf8ExternalStreamingStream {
         (*(this as *mut Utf16CharacterStream)).buffer_end = output_cursor;
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Fetch a new chunk (assuming current is at the end of the current data).
     pub unsafe fn fetch_chunk(this: *mut Self) -> bool {
         // Clone Utf8ExternalStreamingStreams have a null source stream, and
@@ -2119,17 +2120,14 @@ impl Utf8ExternalStreamingStream {
             c"current_.pos.bytes <= static_cast<size_t>(v8::String::kMaxLength)"
         );
         let mut chunk: *const u8 = std::ptr::null::<u8>();
-        let mut length: usize = ((**((*this).source_stream as *const *const ExternalSourceStreamVtable)).get_more_data)(
-            (*this).source_stream,
-            &raw mut chunk,
-        );
+        let mut length = ExternalSourceStream::get_more_data((*this).source_stream, &raw mut chunk);
         // We can't handle more data than the max string length.
         check_le!(
             length,
             (String::MAX_LENGTH as usize).wrapping_sub((*this).current.pos.bytes),
             c"length <= static_cast<size_t>(v8::String::kMaxLength) - current_.pos.bytes"
         );
-        VectorUtf8ExternalStreamingStreamChunk::emplace_back_str_ref(
+        vector::<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>::emplace_back_str(
             (*this).chunks.arrow(),
             &raw mut chunk,
             &raw mut length,
@@ -2149,12 +2147,18 @@ impl Utf8ExternalStreamingStream {
             return;
         }
         // No chunks. Fetch at least one, so we can assume !chunks->empty() below.
-        if VectorUtf8ExternalStreamingStreamChunk::empty((*this).chunks.arrow()) {
+        if vector::<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>::empty(
+            (*this).chunks.arrow(),
+        ) {
             Self::fetch_chunk(this);
         }
         // Search for the last chunk whose start position is less or equal to
         // position.
-        let mut chunk_no = VectorUtf8ExternalStreamingStreamChunk::size((*this).chunks.arrow()).wrapping_sub(1);
+        let mut chunk_no =
+            vector::<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>::size(
+                (*this).chunks.arrow(),
+            )
+            .wrapping_sub(1);
         while chunk_no > 0 && (*Self::get_chunk(this, chunk_no)).start.chars > position {
             chunk_no -= 1;
         }
@@ -2167,7 +2171,11 @@ impl Utf8ExternalStreamingStream {
             return;
         }
         // Did we find the non-last chunk? Then our position must be within chunk_no.
-        if chunk_no.wrapping_add(1) < VectorUtf8ExternalStreamingStreamChunk::size((*this).chunks.arrow()) {
+        if chunk_no.wrapping_add(1)
+            < vector::<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>::size(
+                (*this).chunks.arrow(),
+            )
+        {
             // Fancy-pants optimization for ASCII chunks within a utf-8 stream.
             // (Many web sites declare utf-8 encoding, but use only (or almost only) the
             //  ASCII subset for their JavaScript sources. We can exploit this, by
@@ -2223,7 +2231,9 @@ impl Utf8ExternalStreamingStream {
         (*(this as *mut Utf16CharacterStream)).buffer_end = &raw mut (*this).base.buffer as *const u16;
         Self::search_position(this, position);
         let mut out_of_data = (*this).current.chunk_no
-            != VectorUtf8ExternalStreamingStreamChunk::size((*this).chunks.arrow())
+            != vector::<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>::size(
+                (*this).chunks.arrow(),
+            )
             && (*Self::get_chunk(this, (*this).current.chunk_no)).length == 0
             && (*this).current.pos.incomplete_char == 0;
         if out_of_data {
@@ -2236,7 +2246,11 @@ impl Utf8ExternalStreamingStream {
             && (*(this as *mut Utf16CharacterStream)).buffer_cursor == (*(this as *mut Utf16CharacterStream)).buffer_end
         {
             // At end of current data, but there might be more? Then fetch it.
-            if (*this).current.chunk_no == VectorUtf8ExternalStreamingStreamChunk::size((*this).chunks.arrow()) {
+            if (*this).current.chunk_no
+                == vector::<Utf8ExternalStreamingStreamChunk, allocator<Utf8ExternalStreamingStreamChunk>>::size(
+                    (*this).chunks.arrow(),
+                )
+            {
                 out_of_data = !Self::fetch_chunk(this);
             }
             Self::fill_buffer_from_current_chunk(this);
@@ -2264,7 +2278,8 @@ impl ScannerStream {
     ) -> *mut Utf16CharacterStream {
         check_ge!(start_pos, 0, c"start_pos >= 0");
         check_le_2!(start_pos, end_pos, c"start_pos <= end_pos");
-        check_le_4!(end_pos, string::String::length(data.arrow().arrow()), c"end_pos <= data->length()");
+        let _cmp = cmp_le_impl_i32_u32(end_pos, string::String::length(data.arrow().arrow()));
+        rt::check!(_cmp, v8_fatal, c"end_pos <= data->length()");
         let mut start_offset: usize = 0;
         if is_sliced_string_heap_object(data.deref().base) {
             let string =
@@ -2284,9 +2299,9 @@ impl ScannerStream {
             data = string::String::flatten_isolate_string_handle(isolate, data, AllocationType::Young);
         }
         if is_external_one_byte_string_heap_object(data.deref().base) {
-            let p = rt::operator_new(size_of::<BufferedCharacterStreamVtable<ExternalStringStream<u8>>>())
-                as *mut BufferedCharacterStreamVtable<ExternalStringStream<u8>>;
-            BufferedCharacterStreamVtable::<ExternalStringStream<u8>>::construct(
+            let p = rt::operator_new(size_of::<BufferedCharacterStream<ExternalStringStream<u8>>>())
+                as *mut BufferedCharacterStream<ExternalStringStream<u8>>;
+            BufferedCharacterStream::<ExternalStringStream<u8>>::construct(
                 p,
                 start_pos as usize,
                 cast::<Tagged<string::String>, Tagged<ExternalOneByteString>, ExternalOneByteString, string::String>(
@@ -2310,9 +2325,9 @@ impl ScannerStream {
             );
             p as *mut Utf16CharacterStream
         } else if is_seq_one_byte_string_heap_object(data.deref().base) {
-            let p = rt::operator_new(size_of::<BufferedCharacterStreamVtable<OnHeapStream<u8>>>())
-                as *mut BufferedCharacterStreamVtable<OnHeapStream<u8>>;
-            BufferedCharacterStreamVtable::<OnHeapStream<u8>>::construct(
+            let p = rt::operator_new(size_of::<BufferedCharacterStream<OnHeapStream<u8>>>())
+                as *mut BufferedCharacterStream<OnHeapStream<u8>>;
+            BufferedCharacterStream::<OnHeapStream<u8>>::construct(
                 p,
                 start_pos as usize,
                 cast::<Handle<string::String>, Handle<SeqOneByteString>, SeqOneByteString, string::String>(data),
@@ -2336,21 +2351,26 @@ impl ScannerStream {
         }
     }
 
-    pub unsafe fn for_testing(data: *const i8) -> UniquePtrUtf16CharacterStream {
+    pub unsafe fn for_testing(
+        data: *const i8,
+    ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
         Self::for_testing_with_length(data, rt::strlen(data))
     }
 
-    pub unsafe fn for_testing_with_length(mut data: *const i8, length: usize) -> UniquePtrUtf16CharacterStream {
+    pub unsafe fn for_testing_with_length(
+        mut data: *const i8,
+        length: usize,
+    ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
         if data.is_null() {
             // We don't want to pass in a null pointer into the character stream,
             // because then the one-past-the-end pointer is undefined, so instead pass
             // through this static array.
             data = NON_NULL_EMPTY_STRING.p() as *const i8;
         }
-        let p = rt::operator_new(size_of::<BufferedCharacterStreamVtable<TestingStream<u8>>>())
-            as *mut BufferedCharacterStreamVtable<TestingStream<u8>>;
-        BufferedCharacterStreamVtable::<TestingStream<u8>>::construct(p, 0, data as *const u8, length);
-        UniquePtrUtf16CharacterStream::with_p(p as *mut Utf16CharacterStream)
+        let p = rt::operator_new(size_of::<BufferedCharacterStream<TestingStream<u8>>>())
+            as *mut BufferedCharacterStream<TestingStream<u8>>;
+        BufferedCharacterStream::<TestingStream<u8>>::construct(p, 0, data as *const u8, length);
+        unique_ptr::with_p(p as *mut Utf16CharacterStream)
     }
 }
 
@@ -2360,7 +2380,10 @@ impl ScannerStream {
 pub static NON_NULL_EMPTY_STRING: rt::Const<[i8; 1]> = rt::Const::new(rt::zeroed());
 
 impl ScannerStream {
-    pub unsafe fn for_testing_u16(mut data: *const u16, length: usize) -> UniquePtrUtf16CharacterStream {
+    pub unsafe fn for_testing_u16(
+        mut data: *const u16,
+        length: usize,
+    ) -> unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>> {
         if data.is_null() {
             // We don't want to pass in a null pointer into the character stream,
             // because then the one-past-the-end pointer is undefined, so instead pass
@@ -2370,7 +2393,7 @@ impl ScannerStream {
         let p = rt::operator_new(size_of::<UnbufferedCharacterStream<TestingStream<u16>>>())
             as *mut UnbufferedCharacterStream<TestingStream<u16>>;
         UnbufferedCharacterStream::<TestingStream<u16>>::construct(p, 0, data, length);
-        UniquePtrUtf16CharacterStream::with_p(p as *mut Utf16CharacterStream)
+        unique_ptr::with_p(p as *mut Utf16CharacterStream)
     }
 }
 
@@ -2386,9 +2409,9 @@ impl ScannerStream {
     ) -> *mut Utf16CharacterStream {
         match encoding {
             StreamedSourceEncoding::TWO_BYTE => {
-                let p = rt::operator_new(size_of::<UnbufferedCharacterStream<ChunkedStreamVtable<u16>>>())
-                    as *mut UnbufferedCharacterStream<ChunkedStreamVtable<u16>>;
-                UnbufferedCharacterStream::<ChunkedStreamVtable<u16>>::construct(
+                let p = rt::operator_new(size_of::<UnbufferedCharacterStream<ChunkedStream<u16>>>())
+                    as *mut UnbufferedCharacterStream<ChunkedStream<u16>>;
+                UnbufferedCharacterStream::<ChunkedStream<u16>>::construct(
                     p,
                     0,
                     source_stream as *mut ExternalSourceStream,
@@ -2396,9 +2419,9 @@ impl ScannerStream {
                 p as *mut Utf16CharacterStream
             }
             StreamedSourceEncoding::ONE_BYTE => {
-                let p = rt::operator_new(size_of::<BufferedCharacterStreamVtable<ChunkedStreamVtable<u8>>>())
-                    as *mut BufferedCharacterStreamVtable<ChunkedStreamVtable<u8>>;
-                BufferedCharacterStreamVtable::<ChunkedStreamVtable<u8>>::construct(
+                let p = rt::operator_new(size_of::<BufferedCharacterStream<ChunkedStream<u8>>>())
+                    as *mut BufferedCharacterStream<ChunkedStream<u8>>;
+                BufferedCharacterStream::<ChunkedStream<u8>>::construct(
                     p,
                     0,
                     source_stream as *mut ExternalSourceStream,
@@ -2424,3 +2447,9 @@ impl ScannerStream {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/parsing/scanner_character_streams.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

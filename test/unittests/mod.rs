@@ -1,8 +1,8 @@
-#[cfg(feature = "unittests")]
+#[cfg(feature = "v8")]
 pub mod api;
 #[cfg(feature = "unittests")]
 pub mod assembler;
-#[cfg(feature = "unittests")]
+#[cfg(feature = "v8")]
 pub mod base;
 #[cfg(feature = "unittests")]
 pub mod builtins;
@@ -10,7 +10,7 @@ pub mod builtins;
 pub mod codegen;
 #[cfg(feature = "unittests")]
 pub mod common;
-#[cfg(feature = "unittests")]
+#[cfg(feature = "v8")]
 pub mod compiler;
 #[cfg(feature = "unittests")]
 pub mod compiler_dispatcher;
@@ -36,7 +36,7 @@ pub mod gay_fixed;
 pub mod gay_precision;
 #[cfg(feature = "unittests")]
 pub mod gay_shortest;
-#[cfg(feature = "testing")]
+#[cfg(feature = "v8")]
 pub mod heap;
 #[cfg(feature = "unittests")]
 pub mod inspector;
@@ -68,7 +68,7 @@ pub mod regress;
 pub mod run_all_unittests;
 #[cfg(feature = "unittests")]
 pub mod runtime;
-#[cfg(feature = "unittests")]
+#[cfg(feature = "v8")]
 pub mod sandbox;
 #[cfg(feature = "unittests")]
 pub mod setup_isolate_for_tests;
@@ -88,6 +88,6 @@ pub mod torque;
 pub mod tracing;
 #[cfg(feature = "unittests")]
 pub mod utils;
-#[cfg(feature = "unittests")]
 pub mod wasm;
+#[cfg(feature = "v8")]
 pub mod zone;

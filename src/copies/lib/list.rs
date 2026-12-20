@@ -11,23 +11,20 @@
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::list::{
-    ListBFEntry, ListControlEquivalenceBracket, ListImpBFEntry, ListImpBytecodeLabel, ListImpControlEquivalenceBracket,
-    ListImpEntryBuilder, ListImpLookaround, ListImpU32, ListLookaround, ListU32, __list_const_iterator,
-    __list_iterator, __list_node, __list_node_base, ne_list_const_iterator,
+    ListBFEntry, ListControlEquivalenceBracket, ListImpBFEntry, ListImpControlEquivalenceBracket, ListImpLookaround,
+    ListImpU32, ListLookaround, ListU32, __list_const_iterator, __list_imp, __list_iterator, __list_node,
+    __list_node_base, ne_list_const_iterator,
 };
 use crate::lib::memory::{
-    AllocationGuardBytecodeLabel, AllocationGuardControlEquivalenceBracket, AllocationGuardEntryBuilder,
-    AllocationGuardLookaround, AllocationGuardU32ListNodeZoneAllocator, AllocatorTraitsBytecodeLabel,
-    AllocatorTraitsControlEquivalenceBracket, AllocatorTraitsEntryBuilder, AllocatorTraitsLookaround,
-    AllocatorTraitsU32ListNode, __construct_at_ptr_ptr, __destroy_at, allocator,
+    AllocationGuardControlEquivalenceBracket, AllocationGuardEntryBuilder, __construct_at_ptr_ptr, __destroy_at,
+    allocator, allocator_traits,
 };
-use crate::lib::vector::VectorEntryValue;
+use crate::lib::vector::vector;
 use crate::src::compiler::control_equivalence::ControlEquivalenceBracket;
-use crate::src::copies::lib::memory::{__construct_at_lookaround, __construct_at_u32___list_node_base_ptr_ref};
-use crate::src::interpreter::bytecode_label::BytecodeLabel;
 use crate::src::regexp::experimental::experimental_compiler::BFEntry;
 use crate::src::regexp::regexp_ast::Lookaround;
 use crate::src::wasm::baseline::liftoff_compiler::DebugSideTableBuilderEntryBuilder;
+use crate::src::wasm::wasm_debug::EntryValue;
 use crate::src::zone::zone_allocator::ZoneAllocator;
 
 impl __list_node<u32> {
@@ -50,39 +47,9 @@ impl __list_node<*mut Lookaround> {
     }
 }
 
-impl ListImpU32 {
-    #[inline]
-    pub unsafe fn __create_node(
-        this: *mut Self,
-        __prev: *mut __list_node_base<u32>,
-        __next: *mut __list_node_base<u32>,
-        __args: *mut u32,
-    ) -> *mut __list_node<u32> {
-        rt::local!(guard = AllocationGuardU32ListNodeZoneAllocator::construct((*this).__node_alloc, 1));
-        // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
-        // held inside the node, since we need to use the allocator's construct() method for that.
-        //
-        // We don't use the allocator's construct() method to construct the node itself since the
-        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
-        // to work on anything other than the value_type.
-        __construct_at_u32___list_node_base_ptr_ref(
-            AllocationGuardU32ListNodeZoneAllocator::__get(guard),
-            __prev,
-            __next,
-        );
-        // Now construct the value_type using the allocator's construct() method.
-        AllocatorTraitsU32ListNode::construct_ref_3::<*mut ZoneAllocator<__list_node<u32>>, u32>(
-            &raw mut (*this).__node_alloc,
-            __list_node::<u32>::__get_value(AllocationGuardU32ListNodeZoneAllocator::__get(guard)),
-            *__args,
-        );
-        AllocationGuardU32ListNodeZoneAllocator::__release_ptr(guard)
-    }
-}
-
 impl ListImpControlEquivalenceBracket {
     #[inline]
-    pub unsafe fn __create_node(
+    pub unsafe fn __create_node_control_equivalence_bracket(
         this: *mut Self,
         __prev: *mut __list_node_base<ControlEquivalenceBracket>,
         __next: *mut __list_node_base<ControlEquivalenceBracket>,
@@ -101,7 +68,7 @@ impl ListImpControlEquivalenceBracket {
             *mut __list_node_base<ControlEquivalenceBracket>,
         >(AllocationGuardControlEquivalenceBracket::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        AllocatorTraitsControlEquivalenceBracket::construct_ref_6::<
+        allocator_traits::<ZoneAllocator<__list_node<ControlEquivalenceBracket>>>::construct_ref_6::<
             *mut ZoneAllocator<__list_node<ControlEquivalenceBracket>>,
             ControlEquivalenceBracket,
         >(
@@ -115,71 +82,15 @@ impl ListImpControlEquivalenceBracket {
     }
 }
 
-impl ListImpBytecodeLabel {
-    #[inline]
-    pub unsafe fn __create_node(
-        this: *mut Self,
-        __prev: *mut __list_node_base<BytecodeLabel>,
-        __next: *mut __list_node_base<BytecodeLabel>,
-        __args: *mut BytecodeLabel,
-    ) -> *mut __list_node<BytecodeLabel> {
-        rt::local!(guard = AllocationGuardBytecodeLabel::construct((*this).__node_alloc, 1));
-        // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
-        // held inside the node, since we need to use the allocator's construct() method for that.
-        //
-        // We don't use the allocator's construct() method to construct the node itself since the
-        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
-        // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<
-            __list_node<BytecodeLabel>,
-            *mut __list_node_base<BytecodeLabel>,
-            *mut __list_node_base<BytecodeLabel>,
-        >(AllocationGuardBytecodeLabel::__get(guard), __prev, __next);
-        // Now construct the value_type using the allocator's construct() method.
-        AllocatorTraitsBytecodeLabel::construct_ref_3::<*mut ZoneAllocator<__list_node<BytecodeLabel>>, BytecodeLabel>(
-            &raw mut (*this).__node_alloc,
-            __list_node::<BytecodeLabel>::__get_value(AllocationGuardBytecodeLabel::__get(guard)),
-            *__args,
-        );
-        AllocationGuardBytecodeLabel::__release_ptr(guard)
-    }
-}
-
-impl ListImpLookaround {
-    #[inline]
-    pub unsafe fn __create_node(
-        this: *mut Self,
-        __prev: *mut __list_node_base<*mut Lookaround>,
-        __next: *mut __list_node_base<*mut Lookaround>,
-        __args: *const *mut Lookaround,
-    ) -> *mut __list_node<*mut Lookaround> {
-        rt::local!(guard = AllocationGuardLookaround::construct((*this).__node_alloc, 1));
-        // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
-        // held inside the node, since we need to use the allocator's construct() method for that.
-        //
-        // We don't use the allocator's construct() method to construct the node itself since the
-        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
-        // to work on anything other than the value_type.
-        __construct_at_lookaround(AllocationGuardLookaround::__get(guard), __prev, __next);
-        // Now construct the value_type using the allocator's construct() method.
-        AllocatorTraitsLookaround::construct_ref_3::<*mut ZoneAllocator<__list_node<*mut Lookaround>>, *mut Lookaround>(
-            &raw mut (*this).__node_alloc,
-            __list_node::<*mut Lookaround>::__get_value(AllocationGuardLookaround::__get(guard)),
-            *__args,
-        );
-        AllocationGuardLookaround::__release_ptr(guard)
-    }
-}
-
-impl ListImpEntryBuilder {
+impl __list_imp<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>> {
     #[inline]
     pub unsafe fn __create_node_entry_builder(
         this: *mut Self,
         __prev: *mut __list_node_base<DebugSideTableBuilderEntryBuilder>,
         __next: *mut __list_node_base<DebugSideTableBuilderEntryBuilder>,
         __args: *const i32,
-        __args_4: *mut i32,
-        __args_5: *mut VectorEntryValue,
+        __args_2: *mut i32,
+        __args_3: *mut vector<EntryValue, allocator<EntryValue>>,
     ) -> *mut __list_node<DebugSideTableBuilderEntryBuilder> {
         rt::object!(
             guard = AllocationGuardEntryBuilder::construct_allocator(
@@ -202,20 +113,20 @@ impl ListImpEntryBuilder {
             *mut __list_node_base<DebugSideTableBuilderEntryBuilder>,
         >(AllocationGuardEntryBuilder::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        AllocatorTraitsEntryBuilder::construct_allocator_ref_14::<
+        allocator_traits::<allocator<__list_node<DebugSideTableBuilderEntryBuilder>>>::construct_allocator_16::<
             DebugSideTableBuilderEntryBuilder,
             i32,
             i32,
-            *mut VectorEntryValue,
+            *mut vector<EntryValue, allocator<EntryValue>>,
             *const i32,
             i32,
-            VectorEntryValue,
+            vector<EntryValue, allocator<EntryValue>>,
         >(
             allocator::<__list_node<DebugSideTableBuilderEntryBuilder>> { _empty: 0, _of: std::marker::PhantomData },
             __list_node::<DebugSideTableBuilderEntryBuilder>::__get_value(AllocationGuardEntryBuilder::__get(guard)),
             *__args,
-            *__args_4,
-            __args_5,
+            *__args_2,
+            __args_3,
         );
         AllocationGuardEntryBuilder::__release_ptr(guard)
     }

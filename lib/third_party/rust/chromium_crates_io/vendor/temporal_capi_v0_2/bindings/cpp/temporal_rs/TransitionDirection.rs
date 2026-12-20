@@ -1,6 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/TransitionDirection.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/TransitionDirection.hpp
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 
 pub type CapiTransitionDirection = u32;
 pub const TRANSITION_DIRECTION_NEXT: CapiTransitionDirection = 0;
@@ -25,10 +25,7 @@ impl TransitionDirection {
     pub unsafe fn from_transition_direction_value(v: TransitionDirectionValue) -> Self { Self { value: v } }
 }
 
-impl New for TransitionDirection {
-    #[inline(always)]
-    unsafe fn new() -> Self { TransitionDirection::new() }
-}
+rt::forward!(TransitionDirection as New: new() -> Self = Self::new);
 
 impl TransitionDirection {
     #[inline]

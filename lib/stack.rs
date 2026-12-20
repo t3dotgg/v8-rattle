@@ -9,17 +9,14 @@
 //
 // From third_party/libc++/src/include/stack
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::include::v8_local_handle::Size;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::deque::deque;
+use crate::lib::iterator::PushBack;
 use crate::lib::memory::{__allocator_destructor, allocator, unique_ptr_2};
-use crate::lib::split_buffer::{SplitBufferConstructTransaction, SplitBufferPtrAllocator};
-use crate::lib::string::basic_string;
-use crate::src::base::small_vector::{Back, PushBack, SmallVector};
+use crate::lib::split_buffer::{SplitBufferAllocator, SplitBufferConstructTransaction};
+use crate::lib::utility::pair;
 use crate::src::handles::handles::Handle;
-use crate::src::zone::zone_containers::NewMove;
-#[cfg(feature = "shell")]
-use crate::src::d8::async_hooks_wrapper::AsyncContext;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::compile::Frag;
 #[cfg(feature = "unittests")]
@@ -31,37 +28,19 @@ use crate::third_party::re2::src::re2::walker::WalkState;
 #[cfg(feature = "v8")]
 use crate::lib::deque::DequeRecyclingZoneAllocator;
 #[cfg(feature = "v8")]
-use crate::lib::split_buffer::SplitBufferPtrRecyclingZoneAllocator;
+use crate::lib::split_buffer::SplitBufferRecyclingZoneAllocator;
 #[cfg(feature = "v8")]
-use crate::lib::utility::PairStringTagged;
+use crate::src::objects::module::{InState2, ModuleStatus};
 #[cfg(feature = "v8")]
-use crate::src::builtins::builtins_console::FormatterState;
+use crate::src::objects::source_text_module::SourceTextModule;
 #[cfg(feature = "v8")]
-use crate::src::compiler::backend::instruction::RpoNumber;
+use crate::src::objects::string::String;
 #[cfg(feature = "v8")]
-use crate::src::compiler::bytecode_analysis::LoopStackEntry;
-#[cfg(feature = "v8")]
-use crate::src::compiler::bytecode_graph_builder::{ExceptionHandler, IteratorsStates};
-#[cfg(feature = "v8")]
-use crate::src::compiler::control_equivalence::DFSStackEntry;
-#[cfg(feature = "v8")]
-use crate::src::compiler::escape_analysis::EffectGraphReducerNodeState;
-#[cfg(feature = "v8")]
-use crate::src::compiler::graph_reducer::GraphReducerNodeState;
-#[cfg(feature = "v8")]
-use crate::src::compiler::node::Node;
-#[cfg(feature = "v8")]
-use crate::src::compiler::simplified_lowering::RepresentationSelectorNodeState;
-#[cfg(feature = "v8")]
-use crate::src::maglev::maglev_graph_builder::HandlerTableEntry;
-#[cfg(feature = "v8")]
-use crate::src::objects::module::ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync;
+use crate::src::objects::tagged::Tagged;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::RecyclingZoneAllocator;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::ZoneDeque;
-#[cfg(feature = "v8")]
-use crate::third_party::inspector_protocol::crdtp::json::State;
+use crate::src::zone::zone_containers::{ZoneDeque, ZoneDequeSourceTextModule};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -69,9 +48,6 @@ pub struct stack<_Tp, _Container> {
     pub c: _Container,
     pub _of: std::marker::PhantomData<_Tp>,
 }
-
-#[cfg(feature = "v8")]
-pub type StackFormatterState = stack<FormatterState, deque<FormatterState>>;
 
 impl<_Tp: Copy, _Container: Copy> stack<_Tp, _Container> {
     #[inline]
@@ -91,7 +67,7 @@ impl<_Tp: Copy, _Container: Copy> stack<_Tp, _Container> {
     }
 
     #[inline]
-    pub unsafe fn top<const N: usize>(this: *mut Self) -> *mut _Tp
+    pub unsafe fn top_mut<const N: usize>(this: *mut Self) -> *mut _Tp
     where
         _Container: Back<_Tp, N>,
     {
@@ -99,7 +75,7 @@ impl<_Tp: Copy, _Container: Copy> stack<_Tp, _Container> {
     }
 
     #[inline]
-    pub unsafe fn push_move_move_2<T: Copy, const N: usize>(this: *mut Self, __v: T)
+    pub unsafe fn push_move<T: Copy, const N: usize>(this: *mut Self, __v: T)
     where
         _Container: PushBack<T, N>,
     {
@@ -107,20 +83,11 @@ impl<_Tp: Copy, _Container: Copy> stack<_Tp, _Container> {
     }
 }
 
-pub type StackI32Deque = stack<i32, deque<i32>>;
-
-pub type StackI32SmallVector = stack<i32, SmallVector<i32, 2>>;
-
-#[cfg(feature = "v8")]
-pub type StackI32ZoneDeque = stack<i32, ZoneDeque<i32>>;
-
-pub type StackIsize = stack<isize, deque<isize>>;
-
 #[cfg(feature = "unittests")]
 pub type StackBool = stack<WalkState<bool>, deque<WalkState<bool>>>;
 
 #[cfg(feature = "unittests")]
-pub type StackI32WalkStateDeque = stack<WalkState<i32>, deque<WalkState<i32>>>;
+pub type StackI32 = stack<WalkState<i32>, deque<WalkState<i32>>>;
 
 #[cfg(feature = "unittests")]
 pub type StackFrag = stack<WalkState<Frag>, deque<WalkState<Frag>>>;
@@ -132,54 +99,13 @@ pub type StackPrefilterInfo = stack<WalkState<*mut PrefilterInfo>, deque<WalkSta
 pub type StackRegexp = stack<WalkState<*mut Regexp>, deque<WalkState<*mut Regexp>>>;
 
 #[cfg(feature = "v8")]
-pub type StackString = stack<PairStringTagged, deque<PairStringTagged>>;
-
-pub type StackString_2 = stack<basic_string<i8>, deque<basic_string<i8>>>;
-
-#[cfg(feature = "v8")]
-pub type StackUsize = stack<usize, ZoneDeque<usize>>;
-
-#[cfg(feature = "shell")]
-pub type StackAsyncContext = stack<AsyncContext, deque<AsyncContext>>;
+pub type StackString = stack<pair<Tagged<String>, i32>, deque<pair<Tagged<String>, i32>>>;
 
 #[cfg(feature = "v8")]
 pub type StackSourceTextModule = stack<
-    Handle<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>,
-    ZoneDeque<Handle<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>>,
+    Handle<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
+    ZoneDequeSourceTextModule,
 >;
-
-#[cfg(feature = "v8")]
-pub type StackLoopStackEntry = stack<LoopStackEntry, ZoneDeque<LoopStackEntry>>;
-
-#[cfg(feature = "v8")]
-pub type StackExceptionHandler = stack<ExceptionHandler, ZoneDeque<ExceptionHandler>>;
-
-#[cfg(feature = "v8")]
-pub type StackIteratorsStates = stack<IteratorsStates, ZoneDeque<IteratorsStates>>;
-
-#[cfg(feature = "v8")]
-pub type StackDFSStackEntry = stack<DFSStackEntry, ZoneDeque<DFSStackEntry>>;
-
-#[cfg(feature = "v8")]
-pub type StackNodeState = stack<EffectGraphReducerNodeState, ZoneDeque<EffectGraphReducerNodeState>>;
-
-#[cfg(feature = "v8")]
-pub type StackNodeState_2 = stack<GraphReducerNodeState, ZoneDeque<GraphReducerNodeState>>;
-
-#[cfg(feature = "v8")]
-pub type StackNode = stack<*mut Node, ZoneDeque<*mut Node>>;
-
-#[cfg(feature = "v8")]
-pub type StackNodeState_3 = stack<RepresentationSelectorNodeState, ZoneDeque<RepresentationSelectorNodeState>>;
-
-#[cfg(feature = "v8")]
-pub type StackRpoNumber = stack<RpoNumber, ZoneDeque<RpoNumber>>;
-
-#[cfg(feature = "v8")]
-pub type StackHandlerTableEntry = stack<HandlerTableEntry, ZoneDeque<HandlerTableEntry>>;
-
-#[cfg(feature = "v8")]
-pub type StackState = stack<State, deque<State>>;
 
 impl<_Tp: Copy> stack<_Tp, deque<_Tp>> {
     #[inline]
@@ -190,89 +116,98 @@ impl<_Tp: Copy> stack<_Tp, deque<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn push_2<const N: usize>(this: *mut Self, __v: *const _Tp)
+    pub unsafe fn push_copy<const N: usize>(this: *mut Self, __v: *const _Tp)
     where
-        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferPtrAllocator<*mut _Tp>>: rt::Destroy,
-        SplitBufferPtrAllocator<*mut _Tp>: rt::Destroy,
+        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferAllocator<*mut _Tp>>: rt::Destroy,
+        SplitBufferAllocator<*mut _Tp>: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        deque::<_Tp>::push_back::<N>(&raw mut (*this).c, __v);
+        deque::<_Tp>::push_back_copy::<N>(&raw mut (*this).c, __v);
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn push_move_move<const N: usize>(this: *mut Self, __v: *mut _Tp)
+    pub unsafe fn push<const N: usize>(this: *mut Self, __v: *mut _Tp)
     where
-        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferPtrAllocator<*mut _Tp>>: rt::Destroy,
-        SplitBufferPtrAllocator<*mut _Tp>: rt::Destroy,
+        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferAllocator<*mut _Tp>>: rt::Destroy,
+        SplitBufferAllocator<*mut _Tp>: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
     {
         deque::<_Tp>::push_back_move::<N>(&raw mut (*this).c, __v);
     }
 
     #[inline]
-    pub unsafe fn pop_2<const N: usize>(this: *mut Self) { deque::<_Tp>::pop_back::<N>(&raw mut (*this).c); }
+    pub unsafe fn pop<const N: usize>(this: *mut Self) { deque::<_Tp>::pop_back::<N>(&raw mut (*this).c); }
 }
 
 #[cfg(feature = "v8")]
 impl<_Tp: Copy> stack<_Tp, ZoneDeque<_Tp>> {
     #[inline]
-    pub unsafe fn empty_2(this: *const Self) -> bool {
-        DequeRecyclingZoneAllocator::<_Tp>::empty(&raw const (*this).c.base)
+    pub unsafe fn empty(this: *const Self) -> bool {
+        DequeRecyclingZoneAllocator::<_Tp>::empty(&raw const (*this).c as *const DequeRecyclingZoneAllocator<_Tp>)
     }
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
-        DequeRecyclingZoneAllocator::<_Tp>::size(&raw const (*this).c.base)
+        DequeRecyclingZoneAllocator::<_Tp>::size(&raw const (*this).c as *const DequeRecyclingZoneAllocator<_Tp>)
     }
 
     #[inline]
-    pub unsafe fn top_2<const N: usize>(this: *mut Self) -> *mut _Tp {
-        DequeRecyclingZoneAllocator::<_Tp>::back::<N>(&raw mut (*this).c.base)
+    pub unsafe fn top_mut_2<const N: usize>(this: *mut Self) -> *mut _Tp {
+        DequeRecyclingZoneAllocator::<_Tp>::back::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>)
     }
 
     #[inline]
-    pub unsafe fn push<const N: usize>(this: *mut Self, __v: *const _Tp)
+    pub unsafe fn push_copy<const N: usize>(this: *mut Self, __v: *const _Tp)
     where
         SplitBufferConstructTransaction<
             *mut _Tp,
             RecyclingZoneAllocator<*mut _Tp>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut _Tp>,
+            SplitBufferRecyclingZoneAllocator<*mut _Tp>,
         >: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        DequeRecyclingZoneAllocator::<_Tp>::push_back::<N>(&raw mut (*this).c.base, __v);
+        DequeRecyclingZoneAllocator::<_Tp>::push_back_copy::<N>(
+            &raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>,
+            __v,
+        );
     }
 
     #[inline]
-    pub unsafe fn push_move<const N: usize>(this: *mut Self, __v: *mut _Tp)
+    pub unsafe fn push<const N: usize>(this: *mut Self, __v: *mut _Tp)
     where
         SplitBufferConstructTransaction<
             *mut _Tp,
             RecyclingZoneAllocator<*mut _Tp>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut _Tp>,
+            SplitBufferRecyclingZoneAllocator<*mut _Tp>,
         >: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        DequeRecyclingZoneAllocator::<_Tp>::push_back_move::<N>(&raw mut (*this).c.base, __v);
+        DequeRecyclingZoneAllocator::<_Tp>::push_back::<N>(
+            &raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>,
+            __v,
+        );
     }
 
     #[inline]
-    pub unsafe fn push_move_move_3<const N: usize>(this: *mut Self, __v: *mut _Tp)
+    pub unsafe fn push_move_2<const N: usize>(this: *mut Self, __v: *mut _Tp)
     where
         SplitBufferConstructTransaction<
             *mut _Tp,
             RecyclingZoneAllocator<*mut _Tp>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut _Tp>,
+            SplitBufferRecyclingZoneAllocator<*mut _Tp>,
         >: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        DequeRecyclingZoneAllocator::<_Tp>::push_back_move_2::<N>(&raw mut (*this).c.base, __v);
+        DequeRecyclingZoneAllocator::<_Tp>::push_back_2::<N>(
+            &raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>,
+            __v,
+        );
     }
 
     #[inline]
     pub unsafe fn pop<const N: usize>(this: *mut Self) {
-        DequeRecyclingZoneAllocator::<_Tp>::pop_back::<N>(&raw mut (*this).c.base);
+        DequeRecyclingZoneAllocator::<_Tp>::pop_back::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>);
     }
 }
 
@@ -284,4 +219,12 @@ impl<_Container: Copy> stack<i32, _Container> {
     {
         <_Container as Size>::size(&raw const (*this).c)
     }
+}
+
+pub trait NewMove: Sized {
+    unsafe fn new_move(other: *mut Self) -> Self;
+}
+
+pub trait Back<T, const N: usize>: Sized {
+    unsafe fn back(this: *mut Self) -> *mut T;
 }

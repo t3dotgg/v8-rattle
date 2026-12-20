@@ -6,8 +6,7 @@
 
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::lib::optional::optional;
-use crate::opaque::AllowAllocationTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::AllowAllocation;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{AllocationType, ScopeType, ShouldThrow};
@@ -31,30 +30,12 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn is_security_token_compatible(isolate: *mut Isolate, frame: DirectHandle<CallSiteInfo>) -> bool {
-    let mut current_native_context = Isolate::raw_native_context(isolate);
-    let is_compatible = IsSecurityTokenCompatibleClosure { current_native_context: &raw mut current_native_context };
-    IsSecurityTokenCompatibleClosure::call(
-        &raw const is_compatible,
-        CallSiteInfo::function(frame.arrow().arrow().arrow()).base,
-    ) && IsSecurityTokenCompatibleClosure::call(
-        &raw const is_compatible,
-        CallSiteInfo::receiver_or_instance(frame.arrow().arrow().arrow()).base,
-    )
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsSecurityTokenCompatibleClosure {
-    pub current_native_context: *mut Tagged<NativeContext>,
-}
-
-impl IsSecurityTokenCompatibleClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, obj: TaggedObject) -> bool {
+    let current_native_context = Isolate::raw_native_context(isolate);
+    let is_compatible = move |obj: TaggedObject| -> bool {
         if !is_js_receiver(obj) {
             return true;
         }
@@ -62,14 +43,16 @@ impl IsSecurityTokenCompatibleClosure {
             JSReceiver::get_creation_context(cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(obj).arrow());
         if maybe_creation_context.base.base.base.base.base.has_value() {
             let cc = *optional::<Tagged<NativeContext>>::value_mut(&raw mut maybe_creation_context);
-            if !NativeContext::has_same_security_token_as(cc.arrow(), *(*this).current_native_context) {
+            if !NativeContext::has_same_security_token_as(cc.arrow(), current_native_context) {
                 return false;
             }
         } else {
             return false;
         }
         true
-    }
+    };
+    is_compatible(CallSiteInfo::function(frame.arrow().arrow().arrow()).base)
+        && is_compatible(CallSiteInfo::receiver_or_instance(frame.arrow().arrow().arrow()).base)
 }
 
 pub unsafe fn positive_number_or_null(value: i32, isolate: *mut Isolate) -> TaggedObject {
@@ -78,7 +61,7 @@ pub unsafe fn positive_number_or_null(value: i32, isolate: *mut Isolate) -> Tagg
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             value,
         )
-        .deref_3()
+        .deref_2()
         .base;
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base)
@@ -100,11 +83,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_column_number(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -122,12 +105,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_column_number(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -158,7 +140,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_column_number(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -182,11 +164,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_enclosing_column_number(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -204,12 +186,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_enclosing_column_number(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -240,7 +221,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_enclosing_column_number(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -267,11 +248,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_enclosing_line_number(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -289,12 +270,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_enclosing_line_number(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -325,7 +305,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_enclosing_line_number(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -352,11 +332,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_eval_origin(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -374,12 +354,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_eval_origin(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -410,7 +389,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_eval_origin(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -438,11 +417,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_file_name(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -460,12 +439,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_file_name(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -496,7 +474,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_file_name(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -520,11 +498,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_function(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -542,12 +520,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_function(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -578,7 +555,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_function(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
@@ -659,11 +636,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_function_name(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -681,12 +658,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_function_name(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -717,7 +693,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_function_name(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -752,11 +728,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_line_number(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -774,12 +750,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_line_number(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -810,7 +785,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_line_number(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -834,11 +809,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_method_name(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -856,12 +831,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_method_name(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -892,7 +866,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_method_name(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -916,11 +890,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_position(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -938,12 +912,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_position(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -974,7 +947,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_position(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1000,11 +973,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_promise_index(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1022,12 +995,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_promise_index(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1058,7 +1030,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_promise_index(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1090,11 +1062,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_script_hash(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1112,12 +1084,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_script_hash(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1148,7 +1119,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_script_hash(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1174,11 +1145,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_script_name_or_source_url(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1196,12 +1167,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_script_name_or_source_url(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1232,7 +1202,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_script_name_or_source_url(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1249,11 +1219,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_call_site_prototype_get_this(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1271,12 +1241,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_this(args: BuiltinArguments, 
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1307,7 +1276,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_this(args: BuiltinArguments, 
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
@@ -1383,11 +1352,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_type_name(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1405,12 +1374,11 @@ pub unsafe fn builtin_impl_call_site_prototype_get_type_name(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1441,7 +1409,7 @@ pub unsafe fn builtin_impl_call_site_prototype_get_type_name(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1458,11 +1426,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_call_site_prototype_is_async(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1480,12 +1448,11 @@ pub unsafe fn builtin_impl_call_site_prototype_is_async(args: BuiltinArguments, 
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1516,7 +1483,7 @@ pub unsafe fn builtin_impl_call_site_prototype_is_async(args: BuiltinArguments, 
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1546,11 +1513,11 @@ pub unsafe fn builtin_impl_call_site_prototype_is_constructor(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1568,12 +1535,11 @@ pub unsafe fn builtin_impl_call_site_prototype_is_constructor(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1604,7 +1570,7 @@ pub unsafe fn builtin_impl_call_site_prototype_is_constructor(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1627,11 +1593,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_call_site_prototype_is_eval(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1649,12 +1615,11 @@ pub unsafe fn builtin_impl_call_site_prototype_is_eval(args: BuiltinArguments, i
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1685,7 +1650,7 @@ pub unsafe fn builtin_impl_call_site_prototype_is_eval(args: BuiltinArguments, i
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1707,11 +1672,11 @@ pub unsafe fn builtin_impl_call_site_prototype_is_native(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1729,12 +1694,11 @@ pub unsafe fn builtin_impl_call_site_prototype_is_native(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1765,7 +1729,7 @@ pub unsafe fn builtin_impl_call_site_prototype_is_native(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1795,11 +1759,11 @@ pub unsafe fn builtin_impl_call_site_prototype_is_promise_all(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1817,12 +1781,11 @@ pub unsafe fn builtin_impl_call_site_prototype_is_promise_all(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1853,7 +1816,7 @@ pub unsafe fn builtin_impl_call_site_prototype_is_promise_all(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1883,11 +1846,11 @@ pub unsafe fn builtin_impl_call_site_prototype_is_toplevel(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1905,12 +1868,11 @@ pub unsafe fn builtin_impl_call_site_prototype_is_toplevel(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -1941,7 +1903,7 @@ pub unsafe fn builtin_impl_call_site_prototype_is_toplevel(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
@@ -1967,11 +1929,11 @@ pub unsafe fn builtin_impl_call_site_prototype_to_string(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1989,12 +1951,11 @@ pub unsafe fn builtin_impl_call_site_prototype_to_string(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_handle_js_object(receiver),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
                 isolate
             )
@@ -2025,7 +1986,7 @@ pub unsafe fn builtin_impl_call_site_prototype_to_string(
     }
     let frame = cast::<Handle<Object>, Handle<CallSiteInfo>, CallSiteInfo, Object>(LookupIterator::get_data_value(
         it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::<CallSiteInfo>::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(

@@ -8,7 +8,6 @@ use crate::include::v8_data::Data;
 
 pub const EXTERNAL_POINTER_TYPE_TAG_DEFAULT: u16 = 0;
 
-/// *
 /// A JavaScript value that wraps a C++ void*. This type of value is mainly used
 /// to associate C++ data structures with JavaScript objects.
 #[repr(C)]

@@ -28,34 +28,32 @@
 //
 // From third_party/abseil-cpp/absl/status/internal/status_internal.cc, third_party/abseil-cpp/absl/status/internal/status_internal.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::fast::scope::Call;
 use crate::imports::{
     c_hex_escape, str_append_with_b_and_c, str_append_with_b_and_c_and_d, str_cat_with_c_and_d, to_string,
 };
-use crate::lib::string;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::lib::absl::debugging::leak_check::ignore_leak;
-use crate::lib::absl::functional::function_ref::FunctionRef_17;
+use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::strings::cord::{Cord, ne};
 use crate::lib::absl::strings::str_cat::{AlphaNum, str_append};
 use crate::lib::absl::types::optional_ref::optional_ref;
 use crate::lib::absl::types::source_location::SourceLocation;
 use crate::lib::absl::types::span::{Span, make_span};
 use crate::lib::atomic::{
-    AtomicBaseI32, AtomicBaseTrue, AtomicI32, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED,
+    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, __atomic_base,
+    __cxx_atomic_base_impl, atomic,
 };
-use crate::lib::memory::{
-    DefaultDeletePayloads, UniquePtrPayloads, allocator, eq_unique_ptr, make_unique, make_unique_payloads,
-};
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, make_unique, make_unique_payloads, unique_ptr};
 use crate::lib::optional::{
-    NULLOPT, OptionalMoveBaseCord, OptionalStorageBaseStringBasicString, OptionalStringBasicString, optional,
-    optional_2,
+    NULLOPT, OptionalCord, OptionalStringBasicString, __optional_destruct_base, __optional_storage_base, optional,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::{basic_string_view, eq};
-use crate::lib::utility::swap_ref;
-use crate::third_party::abseil_cpp::absl::container::inlined_vector::{InlinedVector, InlinedVectorSourceLocation};
+use crate::lib::string::string;
+use crate::lib::string_view::{eq, string_view};
+use crate::lib::utility::swap_mut;
+use crate::src::baseline::baseline_compiler::Call;
+use crate::src::heap::memory_pool::ConstructMove;
+use crate::third_party::abseil_cpp::absl::container::inlined_vector::{InlinedVector, Payloads};
+use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::StorageDataSourceLocation;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashImpl;
 use crate::third_party::abseil_cpp::absl::status::status::{
     Status, StatusCode, StatusToStringMode, bitand, status_code_to_string, status_to_string_mode,
@@ -66,51 +64,42 @@ use crate::third_party::abseil_cpp::absl::status::status_payload_printer::get_st
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Payload {
-    pub type_url: basic_string<i8>,
+    pub type_url: string,
     pub payload: Cord,
 }
 
 impl Payload {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        <basic_string<i8>>::construct_copy(&raw mut (*this).type_url, &raw const (*p1).type_url);
-        Cord::construct_copy(&raw mut (*this).payload, &raw const (*p1).payload);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            type_url: string::new_move(&raw mut (*other).type_url),
+            payload: Cord::new_move(&raw mut (*other).payload),
+        }
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).type_url, &raw mut (*p1).type_url);
-        (*this).payload = Cord::new_move(&raw mut (*p1).payload);
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        (*this).type_url = string::new_copy(&raw const (*other).type_url);
+        Cord::construct_copy(&raw mut (*this).payload, &raw const (*other).payload);
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        <basic_string<i8>>::assign_move(&raw mut (*this).type_url, &raw mut (*p1).type_url);
-        Cord::assign_move(&raw mut (*this).payload, &raw mut (*p1).payload);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        string::assign_move(&raw mut (*this).type_url, &raw mut (*other).type_url);
+        Cord::assign_move(&raw mut (*this).payload, &raw mut (*other).payload);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Cord::destroy(&raw mut (*this).payload);
-        <basic_string<i8>>::destroy(&raw mut (*this).type_url);
+        string::destroy(&raw mut (*this).type_url);
     }
 }
 
-impl ConstructCopy<*const Payload, 0, (), (), (), (), (), (), (), (), (), (), 0> for Payload {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { Payload::construct_copy(this, p1) }
-}
-
-impl ConstructCopy<*mut Payload, 0, (), (), (), (), (), (), (), (), (), (), 0> for Payload {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { Payload::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for Payload {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Payload::destroy(this) }
-}
+rt::forward!(Payload as NewWithZone<*mut Payload, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(Payload as ConstructMove<*const Payload, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(Payload as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for Payload {
     #[inline(always)]
@@ -121,7 +110,7 @@ impl rt::Destroy for Payload {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusRep {
-    pub ref_: AtomicI32,
+    pub ref_: atomic<i32, AtomicBaseTrue<i32>>,
     pub code: StatusCode,
     /// As an internal implementation detail, we guarantee that if status.message()
     /// is non-empty, then the resulting string_view is null terminated.
@@ -131,17 +120,17 @@ pub struct StatusRep {
     /// or so long they don't fit in the std::string's local storage (small string
     /// optimization), replacing std::string with an entirely heap-allocated
     /// string might save memory at scale.
-    pub message: basic_string<i8>,
-    pub source_locations: InlinedVectorSourceLocation,
-    pub payloads: UniquePtrPayloads,
+    pub message: string,
+    pub source_locations: InlinedVector<SourceLocation, 1, StorageDataSourceLocation>,
+    pub payloads: unique_ptr<Payloads, default_delete<Payloads>>,
 }
 
 impl StatusRep {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrPayloads::destroy_2::<()>(&raw mut (*this).payloads);
-        InlinedVectorSourceLocation::destroy(&raw mut (*this).source_locations);
-        <basic_string<i8>>::destroy(&raw mut (*this).message);
+        unique_ptr::<Payloads, default_delete<Payloads>>::destroy_2::<()>(&raw mut (*this).payloads);
+        InlinedVector::<SourceLocation, 1, StorageDataSourceLocation>::destroy(&raw mut (*this).source_locations);
+        string::destroy(&raw mut (*this).message);
     }
 }
 
@@ -154,40 +143,42 @@ pub struct EraseResult {
 
 impl StatusRep {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
+    pub unsafe fn new(
         code_arg: StatusCode,
-        message_arg: basic_string_view<i8, CharTraitsI8>,
-        mut payloads_arg: UniquePtrPayloads,
-    ) {
+        message_arg: string_view,
+        mut payloads_arg: unique_ptr<Payloads, default_delete<Payloads>>,
+    ) -> Self {
         let _payloads_arg = rt::guard(&raw mut payloads_arg);
-        (*this).ref_ = AtomicI32::from_d(1);
-        (*this).code = code_arg;
-        <basic_string<i8>>::construct_with_t(&raw mut (*this).message, message_arg, rt::zeroed!(allocator<i8>));
-        (*this).source_locations = InlinedVectorSourceLocation::new();
-        (*this).payloads = UniquePtrPayloads::new_move(&raw mut payloads_arg);
+        Self {
+            ref_: atomic::<i32, AtomicBaseTrue<i32>>::from_d(1),
+            code: code_arg,
+            message: string::with_t(message_arg, rt::zeroed!(allocator<i8>)),
+            source_locations: InlinedVector::<SourceLocation, 1, StorageDataSourceLocation>::new(),
+            payloads: unique_ptr::<Payloads, default_delete<Payloads>>::new_move(&raw mut payloads_arg),
+        }
     }
 
     #[inline]
-    pub unsafe fn construct_string(
-        this: *mut Self,
+    pub unsafe fn new_string(
         code_arg: StatusCode,
-        message_arg: *mut basic_string<i8>,
-        mut payloads_arg: UniquePtrPayloads,
-    ) {
+        message_arg: *mut string,
+        mut payloads_arg: unique_ptr<Payloads, default_delete<Payloads>>,
+    ) -> Self {
         let _payloads_arg = rt::guard(&raw mut payloads_arg);
-        (*this).ref_ = AtomicI32::from_d(1);
-        (*this).code = code_arg;
-        <basic_string<i8>>::construct_move(&raw mut (*this).message, message_arg);
-        (*this).source_locations = InlinedVectorSourceLocation::new();
-        (*this).payloads = UniquePtrPayloads::new_move(&raw mut payloads_arg);
+        Self {
+            ref_: atomic::<i32, AtomicBaseTrue<i32>>::from_d(1),
+            code: code_arg,
+            message: string::new_move(message_arg),
+            source_locations: InlinedVector::<SourceLocation, 1, StorageDataSourceLocation>::new(),
+            payloads: unique_ptr::<Payloads, default_delete<Payloads>>::new_move(&raw mut payloads_arg),
+        }
     }
 
     #[inline]
     pub unsafe fn code(this: *const Self) -> StatusCode { (*this).code }
 
     #[inline]
-    pub unsafe fn message(this: *const Self) -> *const basic_string<i8> { &raw const (*this).message }
+    pub unsafe fn message(this: *const Self) -> *const string { &raw const (*this).message }
 
     /// Ref and unref are const to allow access through a const pointer, and are
     /// used during copying operations.
@@ -200,7 +191,10 @@ impl StatusRep {
         // Fast path: if ref==1, there is no need for a RefCountDec (since
         // this is the only reference and therefore no other thread is
         // allowed to be mucking with r).
-        if AtomicBaseI32::load(&raw const (*(this as *mut Self)).ref_.base.base, MEMORY_ORDER_ACQUIRE) == 1
+        if __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+            &raw const (*(this as *mut Self)).ref_.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        ) == 1
             || AtomicBaseTrue::<i32>::fetch_sub(&raw mut (*(this as *mut Self)).ref_.base, 1, MEMORY_ORDER_ACQ_REL)
                 .wrapping_sub(1)
                 == 0
@@ -213,21 +207,13 @@ impl StatusRep {
     }
 }
 
-pub unsafe fn find_payload_index_by_url(
-    payloads: *const InlinedVector<Payload, 1>,
-    type_url: basic_string_view<i8, CharTraitsI8>,
-) -> optional<usize> {
+pub unsafe fn find_payload_index_by_url(payloads: *const Payloads, type_url: string_view) -> optional<usize> {
     if payloads.is_null() {
         return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
     }
     let mut i: usize = 0;
-    while i < <InlinedVector<Payload, 1>>::size(payloads) {
-        if eq(
-            type_url,
-            <basic_string<i8>>::to_string_view(
-                &raw const (*<InlinedVector<Payload, 1>>::index_const(payloads, i)).type_url,
-            ),
-        ) {
+    while i < Payloads::size(payloads) {
+        if eq(type_url, string::to_string_view(&raw const (*Payloads::index(payloads, i)).type_url)) {
             return optional::from_v(i);
         }
         i = i.wrapping_add(1);
@@ -237,16 +223,12 @@ pub unsafe fn find_payload_index_by_url(
 
 impl StatusRep {
     /// Payload methods correspond to the same methods in absl::Status.
-    pub unsafe fn get_payload(
-        ret: *mut optional_2<Cord, OptionalMoveBaseCord>,
-        this: *const Self,
-        type_url: basic_string_view<i8, CharTraitsI8>,
-    ) {
+    pub unsafe fn get_payload(ret: *mut OptionalCord, this: *const Self, type_url: string_view) {
         let mut index = find_payload_index_by_url((*this).payloads.get(), type_url);
         if index.base.base.base.base.base.has_value() {
-            optional_2::<Cord, OptionalMoveBaseCord>::construct_from_v_ref(
+            OptionalCord::construct_from_v_ref(
                 ret,
-                &raw mut (*<InlinedVector<Payload, 1>>::index(
+                &raw mut (*Payloads::index_mut(
                     (*this).payloads.deref(),
                     *optional::<usize>::value_mut(&raw mut index),
                 ))
@@ -254,23 +236,23 @@ impl StatusRep {
             );
             return;
         }
-        *ret = optional_2::<Cord, OptionalMoveBaseCord>::from_nullopt_t(NULLOPT);
+        *ret = OptionalCord::from_nullopt_t(NULLOPT);
     }
 
-    pub unsafe fn set_payload(this: *mut Self, type_url: basic_string_view<i8, CharTraitsI8>, payload: *mut Cord) {
-        if eq_unique_ptr::<InlinedVector<Payload, 1>, DefaultDeletePayloads>(
-            (*this).payloads,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            UniquePtrPayloads::assign_move_unique_ptr_move(
+    pub unsafe fn set_payload(this: *mut Self, type_url: string_view, payload: *mut Cord) {
+        if eq_unique_ptr::<Payloads, default_delete<Payloads>>((*this).payloads, std::ptr::null_mut::<rt::c_void>()) {
+            unique_ptr::<Payloads, default_delete<Payloads>>::assign_move_unique_ptr(
                 &raw mut (*this).payloads,
-                &mut rt::scoped(make_unique::<InlinedVector<Payload, 1>>(<InlinedVector<Payload, 1>>::new())).0,
+                &mut rt::scoped(make_unique::<Payloads, unique_ptr<Payloads, default_delete<Payloads>>>(
+                    Payloads::new(),
+                ))
+                .0,
             );
         }
         let mut index = find_payload_index_by_url((*this).payloads.get(), type_url);
         if index.base.base.base.base.base.has_value() {
             Cord::assign_move(
-                &raw mut (*<InlinedVector<Payload, 1>>::index(
+                &raw mut (*Payloads::index_mut(
                     (*this).payloads.deref(),
                     *optional::<usize>::value_mut(&raw mut index),
                 ))
@@ -279,29 +261,27 @@ impl StatusRep {
             );
             return;
         }
-        {
-            rt::temp!(t, Payload);
-            <InlinedVector<Payload, 1>>::push_back_payload((*this).payloads.arrow(), {
-                let v = t.p();
-                <basic_string<i8>>::construct_with_t(&raw mut (*v).type_url, type_url, rt::zeroed!(allocator<i8>));
-                (*v).payload = Cord::new_move(payload);
-                t.live()
-            });
-        }
+        Payloads::push_back_payload(
+            (*this).payloads.arrow(),
+            &mut rt::scoped(Payload {
+                type_url: string::with_t(type_url, rt::zeroed!(allocator<i8>)),
+                payload: Cord::new_move(payload),
+            })
+            .0,
+        );
     }
 
-    pub unsafe fn erase_payload(this: *mut Self, type_url: basic_string_view<i8, CharTraitsI8>) -> EraseResult {
+    pub unsafe fn erase_payload(this: *mut Self, type_url: string_view) -> EraseResult {
         let mut index = find_payload_index_by_url((*this).payloads.get(), type_url);
         if !index.base.base.base.base.base.has_value() {
             return EraseResult { erased: false, new_rep: Status::pointer_to_rep(this) };
         }
-        <InlinedVector<Payload, 1>>::erase(
+        Payloads::erase(
             (*this).payloads.arrow(),
-            <InlinedVector<Payload, 1>>::begin((*this).payloads.arrow())
-                .add(*optional::<usize>::value_mut(&raw mut index)),
+            Payloads::begin_mut((*this).payloads.arrow()).add(*optional::<usize>::value_mut(&raw mut index)),
         );
-        if <InlinedVector<Payload, 1>>::empty((*this).payloads.arrow())
-            && <basic_string<i8>>::empty(&raw const (*this).message)
+        if Payloads::empty((*this).payloads.arrow())
+            && string::empty(&raw const (*this).message)
             && !matches!((*this).code, StatusCode::Ok)
         {
             // Special case: If this can be represented inlined, it MUST be inlined
@@ -315,22 +295,20 @@ impl StatusRep {
         EraseResult { erased: true, new_rep: Status::pointer_to_rep(this) }
     }
 
-    pub unsafe fn for_each_payload(this: *const Self, visitor: FunctionRef_17) {
+    pub unsafe fn for_each_payload(
+        this: *const Self,
+        visitor: FunctionRef<unsafe fn(usize, string_view, *const Cord)>,
+    ) {
         let payloads = (*this).payloads.get();
         if !payloads.is_null() {
-            let in_reverse = <InlinedVector<Payload, 1>>::size(payloads) > 1 && payloads as usize % 13 > 6;
+            let in_reverse = Payloads::size(payloads) > 1 && payloads as usize % 13 > 6;
             let mut index: usize = 0;
-            while index < <InlinedVector<Payload, 1>>::size(payloads) {
-                let elem = <InlinedVector<Payload, 1>>::index(
+            while index < Payloads::size(payloads) {
+                let elem = Payloads::index_mut(
                     payloads,
-                    if in_reverse {
-                        <InlinedVector<Payload, 1>>::size(payloads).wrapping_sub(1).wrapping_sub(index)
-                    } else {
-                        index
-                    },
+                    if in_reverse { Payloads::size(payloads).wrapping_sub(1).wrapping_sub(index) } else { index },
                 ) as *const Payload;
-                visitor
-                    .call(<basic_string<i8>>::to_string_view(&raw const (*elem).type_url), &raw const (*elem).payload);
+                visitor.call(string::to_string_view(&raw const (*elem).type_url), &raw const (*elem).payload);
                 index += 1;
             }
         }
@@ -341,14 +319,17 @@ impl StatusRep {
     }
 
     pub unsafe fn add_source_location(this: *mut Self, loc: SourceLocation) {
-        InlinedVectorSourceLocation::push_back(&raw mut (*this).source_locations, &raw const loc);
+        InlinedVector::<SourceLocation, 1, StorageDataSourceLocation>::push_back(
+            &raw mut (*this).source_locations,
+            &raw const loc,
+        );
     }
 
-    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self, mode: StatusToStringMode) {
-        <basic_string<i8>>::construct(ret);
+    pub unsafe fn to_string(ret: *mut string, this: *const Self, mode: StatusToStringMode) {
+        *ret = string::new();
         let _text = rt::guard(ret);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             status_code_to_string(t.p(), Self::code(this));
             str_append_with_b_and_c(
                 ret,
@@ -362,27 +343,24 @@ impl StatusRep {
             let mut printer = get_status_payload_printer();
             Self::for_each_payload(
                 this,
-                FunctionRef_17::new::<*mut StatusRepToStringClosure, StatusRepToStringClosure>(
-                    &mut StatusRepToStringClosure { printer: &raw mut printer, text: ret },
-                ),
+                FunctionRef::<unsafe fn(usize, string_view, *const Cord)>::new::<
+                    *mut StatusRepToStringClosure,
+                    StatusRepToStringClosure,
+                >(&mut StatusRepToStringClosure { printer: &raw mut printer, text: ret }),
             );
         }
         let with_source_location =
             bitand(mode, status_to_string_mode::WITH_SOURCE_LOCATION) == status_to_string_mode::WITH_SOURCE_LOCATION;
-        if with_source_location && !InlinedVectorSourceLocation::empty(&raw const (*this).source_locations) {
-            let whitespace: basic_string_view<i8, CharTraitsI8> =
+        if with_source_location
+            && !InlinedVector::<SourceLocation, 1, StorageDataSourceLocation>::empty(
+                &raw const (*this).source_locations,
+            )
+        {
+            let whitespace: string_view =
                 if (HashImpl::<i32> { _empty: 0, _of: std::marker::PhantomData }).call_i32(42) % 2 == 0 {
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: rt::EMPTY.as_ptr(),
-                        __size: 0,
-                        _of: std::marker::PhantomData,
-                    }
+                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData }
                 } else {
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c" ".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    }
+                    string_view::of(c" ")
                 };
             str_append_with_b_and_c(
                 ret,
@@ -414,14 +392,13 @@ impl StatusRep {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusRepToStringClosure {
-    pub printer:
-        *mut Option<unsafe fn(*mut OptionalStringBasicString, basic_string_view<i8, CharTraitsI8>, *const Cord)>,
-    pub text: *mut basic_string<i8>,
+    pub printer: *mut Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
+    pub text: *mut string,
 }
 
 impl StatusRepToStringClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, type_url: basic_string_view<i8, CharTraitsI8>, payload: *const Cord) {
+    pub unsafe fn call(this: *const Self, type_url: string_view, payload: *const Cord) {
         rt::scoped!(OptionalStringBasicString, result = OptionalStringBasicString::new());
         if (*(*this).printer).is_some() {
             {
@@ -431,23 +408,22 @@ impl StatusRepToStringClosure {
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             str_append(
                 (*this).text,
                 &AlphaNum::new(c" [".as_ptr()),
                 &AlphaNum::from_string_view(type_url),
                 &AlphaNum::new(c"='".as_ptr()),
                 &AlphaNum::from_string({
-                    if OptionalStorageBaseStringBasicString::has_value_2(&raw const result.base.base.base.base.base) {
-                        <basic_string<i8>>::construct_copy(
-                            t_2.p(),
-                            OptionalStringBasicString::deref_mut(&raw mut result),
-                        );
+                    if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+                        &raw const result.base.base.base.base.base,
+                    ) {
+                        *t_2.p() = string::new_copy(OptionalStringBasicString::deref_mut(&raw mut result));
                     } else {
                         c_hex_escape(
                             t_2.p(),
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 to_string(t.p(), payload);
                                 t.live()
                             }),
@@ -461,49 +437,35 @@ impl StatusRepToStringClosure {
     }
 }
 
-impl Call<basic_string_view<i8, CharTraitsI8>, *const Cord> for StatusRepToStringClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, type_url: basic_string_view<i8, CharTraitsI8>, payload: *const Cord) {
-        StatusRepToStringClosure::call(this, type_url, payload)
-    }
-}
+rt::forward!(StatusRepToStringClosure as Call<string_view, *const Cord>: call(this: *const Self, type_url: string_view, payload: *const Cord) = Self::call);
 
 impl StatusRep {
     pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
         if (*this).code != (*other).code {
             return false;
         }
-        if !string::eq(&raw const (*this).message, &raw const (*other).message) {
+        if !crate::lib::string::eq(&raw const (*this).message, &raw const (*other).message) {
             return false;
         }
-        let this_payloads = (*this).payloads.get() as *const InlinedVector<Payload, 1>;
-        let other_payloads = (*other).payloads.get() as *const InlinedVector<Payload, 1>;
-        rt::scoped!(InlinedVector<Payload, 1>, no_payloads = <InlinedVector<Payload, 1>>::new());
-        let mut larger_payloads: *const InlinedVector<Payload, 1> =
+        let this_payloads = (*this).payloads.get() as *const Payloads;
+        let other_payloads = (*other).payloads.get() as *const Payloads;
+        rt::scoped!(Payloads, no_payloads = Payloads::new());
+        let mut larger_payloads: *const Payloads =
             if !this_payloads.is_null() { this_payloads } else { &raw const no_payloads };
-        let mut smaller_payloads: *const InlinedVector<Payload, 1> =
+        let mut smaller_payloads: *const Payloads =
             if !other_payloads.is_null() { other_payloads } else { &raw const no_payloads };
-        if <InlinedVector<Payload, 1>>::size(larger_payloads) < <InlinedVector<Payload, 1>>::size(smaller_payloads) {
-            swap_ref::<*const InlinedVector<Payload, 1>>(&raw mut larger_payloads, &raw mut smaller_payloads);
+        if Payloads::size(larger_payloads) < Payloads::size(smaller_payloads) {
+            swap_mut::<*const Payloads>(&raw mut larger_payloads, &raw mut smaller_payloads);
         }
-        if <InlinedVector<Payload, 1>>::size(larger_payloads)
-            .wrapping_sub(<InlinedVector<Payload, 1>>::size(smaller_payloads))
-            > 1
-        {
+        if Payloads::size(larger_payloads).wrapping_sub(Payloads::size(smaller_payloads)) > 1 {
             return false;
         }
         // Payloads can be ordered differently, so we can't just compare payload
         // vectors.
-        for payload in rt::each(
-            <InlinedVector<Payload, 1>>::begin_const(larger_payloads),
-            <InlinedVector<Payload, 1>>::end_const(larger_payloads),
-        ) {
+        for payload in rt::each(Payloads::begin(larger_payloads), Payloads::end(larger_payloads)) {
             let mut found = false;
-            for other_payload in rt::each(
-                <InlinedVector<Payload, 1>>::begin_const(smaller_payloads),
-                <InlinedVector<Payload, 1>>::end_const(smaller_payloads),
-            ) {
-                if string::eq(&raw const (*payload).type_url, &raw const (*other_payload).type_url) {
+            for other_payload in rt::each(Payloads::begin(smaller_payloads), Payloads::end(smaller_payloads)) {
+                if crate::lib::string::eq(&raw const (*payload).type_url, &raw const (*other_payload).type_url) {
                     if ne(&raw const (*payload).payload, &raw const (*other_payload).payload) {
                         return false;
                     }
@@ -529,7 +491,10 @@ impl StatusRep {
         include_source_locations: bool,
     ) -> *mut Self {
         // Optimization: no need to create a clone if we already have a refcount of 1.
-        if AtomicBaseI32::load(&raw const (*(this as *mut Self)).ref_.base.base, MEMORY_ORDER_ACQUIRE) == 1
+        if __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+            &raw const (*(this as *mut Self)).ref_.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        ) == 1
             && !new_message.has_value()
             && include_payloads
             && include_source_locations
@@ -541,22 +506,23 @@ impl StatusRep {
             // get a mutable StatusRep* from the uintptr_t rep stored in Status.
             return this as *mut Self;
         }
-        rt::scoped!(UniquePtrPayloads, payloads = UniquePtrPayloads::new());
+        rt::scoped!(unique_ptr<Payloads, default_delete<Payloads>>, payloads = unique_ptr::<Payloads, default_delete<Payloads>>::new());
         if include_payloads && (*this).payloads.to_bool() {
-            UniquePtrPayloads::assign_move_unique_ptr_move(
+            unique_ptr::<Payloads, default_delete<Payloads>>::assign_move_unique_ptr(
                 &raw mut payloads,
                 &mut rt::scoped(make_unique_payloads((*this).payloads.deref())).0,
             );
         }
-        let new_rep = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(
-            new_rep,
-            (*this).code,
-            new_message.value_or(&raw const (*this).message),
-            UniquePtrPayloads::new_move(&raw mut payloads),
+        let new_rep = rt::new_at(
+            rt::operator_new(size_of::<Self>()) as *mut Self,
+            Self::new(
+                (*this).code,
+                new_message.value_or(&raw const (*this).message),
+                unique_ptr::<Payloads, default_delete<Payloads>>::new_move(&raw mut payloads),
+            ),
         );
         if include_source_locations {
-            InlinedVectorSourceLocation::assign_inlined_vector(
+            InlinedVector::<SourceLocation, 1, StorageDataSourceLocation>::assign_inlined_vector(
                 &raw mut (*new_rep).source_locations,
                 &raw const (*this).source_locations,
             );
@@ -591,7 +557,7 @@ impl StatusRep {
 
 /// Convert canonical code to a value known to this binary.
 pub unsafe fn map_to_local_code(value: i32) -> StatusCode {
-    let code = StatusCode::status_code(value);
+    let code = StatusCode::from_raw(value);
     match code {
         StatusCode::Ok
         | StatusCode::Cancelled
@@ -616,13 +582,13 @@ pub unsafe fn map_to_local_code(value: i32) -> StatusCode {
 
 pub unsafe fn make_check_fail_string(status: *const Status, prefix: *const i8) -> *const i8 {
     // There's no need to free this string since the process is crashing.
-    rt::temp!(t, basic_string<i8>);
-    let p = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
+    rt::temp!(t, string);
+    let p = rt::operator_new(size_of::<string>()) as *mut string;
     let t_2 = AlphaNum::new(prefix);
     let t_3 = AlphaNum::new(c" (".as_ptr());
     Status::to_string(t.p(), status, status_to_string_mode::WITH_EVERYTHING);
     let t_4 = AlphaNum::from_string(t.live());
     let t_5 = AlphaNum::new(c")".as_ptr());
     str_cat_with_c_and_d(p, &raw const t_2, &raw const t_3, &raw const t_4, &raw const t_5);
-    <basic_string<i8>>::c_str(ignore_leak(p))
+    string::c_str(ignore_leak(p))
 }

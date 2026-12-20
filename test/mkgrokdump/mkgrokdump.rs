@@ -10,11 +10,11 @@ use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDu
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
-use crate::include::v8_platform::PageAllocator;
-use crate::lib::memory::{UniquePtrPlatform, UniquePtrTracingController};
+use crate::include::v8_platform::{PageAllocator, Platform, TracingController};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::src::common::globals::{AllocationSpace, to_string};
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::execution::isolate;
 use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::heap::{Heap, PagedSpaceIterator};
@@ -49,7 +49,7 @@ impl MockArrayBufferAllocator {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ArrayBufferAllocator::new() };
-        this.base.vptr = &raw const MOCK_ARRAY_BUFFER_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(MOCK_ARRAY_BUFFER_ALLOCATOR_VTABLE);
         this
     }
 
@@ -3579,7 +3579,7 @@ pub unsafe fn dump_known_map(out: *mut IOFILE, heap: *mut Heap, space_name: *con
 pub unsafe fn dump_known_object(out: *mut IOFILE, heap: *mut Heap, space_name: *const i8, object: TaggedHeapObject) {
     let roots = ReadOnlyRoots::from_heap(heap);
     let mut root_name: *const i8 = std::ptr::null::<i8>();
-    let mut root_index = RootIndex::FirstSmiRoot;
+    let mut root_index = RootIndex::FIRST_SMI_ROOT;
     let root_ptr = (object.base.ptr() & (NormalPage::PAGE_SIZE - 1) as usize) as isize;
     if root_name.is_null() && object.base.safe_equals(roots.undefined_value().base.base.base) {
         root_name = c"UndefinedValue".as_ptr();
@@ -3603,19 +3603,19 @@ pub unsafe fn dump_known_object(out: *mut IOFILE, heap: *mut Heap, space_name: *
     }
     if root_name.is_null() && object.base.safe_equals(roots.empty_string().base.base.base) {
         root_name = c"empty_string".as_ptr();
-        root_index = RootIndex::kempty_string;
+        root_index = RootIndex::KemptyString;
     }
     if root_name.is_null() && object.base.safe_equals(roots.prototype_string().base.base.base) {
         root_name = c"prototype_string".as_ptr();
-        root_index = RootIndex::kprototype_string;
+        root_index = RootIndex::KprototypeString;
     }
     if root_name.is_null() && object.base.safe_equals(roots.name_string().base.base.base) {
         root_name = c"name_string".as_ptr();
-        root_index = RootIndex::kname_string;
+        root_index = RootIndex::KnameString;
     }
     if root_name.is_null() && object.base.safe_equals(roots.length_string().base.base.base) {
         root_name = c"length_string".as_ptr();
-        root_index = RootIndex::klength_string;
+        root_index = RootIndex::KlengthString;
     }
     if root_name.is_null() && object.base.safe_equals(roots.byte_array_map().base.base.base) {
         root_name = c"ByteArrayMap".as_ptr();
@@ -4939,7 +4939,7 @@ pub unsafe fn dump_known_object(out: *mut IOFILE, heap: *mut Heap, space_name: *
 
 pub unsafe fn dump_space_first_page_address_base_space(out: *mut IOFILE, space: *mut BaseSpace, first_page: usize) {
     let name = to_string(BaseSpace::identity(space));
-    let compressed = V8HeapCompressionSchemeImpl::<MainCage>::compress_object(first_page);
+    let compressed = V8HeapCompressionScheme::compress_object(first_page);
     let unsigned_compressed = compressed as usize;
     print_f_io_file(out, c"  0x%08lx: \"%s\",\n".as_ptr(), rt::va!(unsigned_compressed, name));
 }
@@ -4956,16 +4956,7 @@ pub unsafe fn dump_space_first_page_address_read_only_space(out: *mut IOFILE, sp
 
 pub unsafe fn dump_heap_constants(out: *mut IOFILE, argv0: *const i8) -> i32 {
     // Start up V8.
-    rt::scoped!(
-        UniquePtrPlatform,
-        platform = new_default_platform(
-            0,
-            IdleTaskSupport::Disabled,
-            InProcessStackDumping::Disabled,
-            UniquePtrTracingController::new(),
-            PriorityMode::DontApply
-        )
-    );
+    rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::<TracingController, default_delete<TracingController>>::new(), PriorityMode::DontApply));
     V8::initialize_platform(platform.get());
     V8::initialize();
     V8::initialize_external_startup_data(argv0);
@@ -4976,7 +4967,7 @@ pub unsafe fn dump_heap_constants(out: *mut IOFILE, argv0: *const i8) -> i32 {
     {
         let _scope = rt::scoped(IsolateScope::new(isolate));
         let i_isolate = isolate as *mut isolate::Isolate;
-        let heap = isolate::Isolate::heap(i_isolate);
+        let heap = isolate::Isolate::heap_mut(i_isolate);
         rt::object!(
             safepoint_scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
                 i_isolate,
@@ -6860,7 +6851,7 @@ pub unsafe fn dump_heap_constants(out: *mut IOFILE, argv0: *const i8) -> i32 {
                 if matches!(BaseSpace::identity(s as *const BaseSpace), AllocationSpace::TRUSTED_SPACE) {
                     break 'next;
                 }
-                if !PagedSpaceBase::first_page(s as *mut PagedSpaceBase).is_null() {
+                if !PagedSpaceBase::first_page_mut(s as *mut PagedSpaceBase).is_null() {
                     dump_space_first_page_address_paged_space(out, s);
                 }
             }

@@ -5,24 +5,15 @@
 // From src/compiler/turboshaft/layered-hash-map.h
 
 use crate::lib::bit::bit_ceil;
+use crate::lib::memory::New;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::src::base::logging::check_le;
 use crate::src::base::vector::Vector;
-use crate::src::compiler::turboshaft::assembler::EmitProjectionReducer;
 use crate::src::compiler::turboshaft::branch_elimination_reducer::KnownCondition;
-use crate::src::compiler::turboshaft::fast_hash::FastHashWord32;
-use crate::src::compiler::turboshaft::index::{V, WordWithBits};
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer_2;
-use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
-use crate::src::compiler::turboshaft::value_numbering_reducer::{
-    ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
-    ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
-};
-use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCoverageReducer;
+use crate::src::compiler::turboshaft::fast_hash::fast_hash;
+use crate::src::compiler::turboshaft::index::{V, Word32};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
-#[cfg(feature = "unittests")]
-use crate::src::compiler::turboshaft::assembler::EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer;
 
 // LayeredHashMap is a hash map whose elements are groupped into layers, such
 // that it's efficient to remove all of the items from the last inserted layer.
@@ -53,26 +44,11 @@ pub struct LayeredHashMap<Value> {
     pub zone: *mut Zone,
 }
 
-pub type LayeredHashMap_2 = LayeredHashMap<
-    KnownCondition<EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>>,
->;
-
-pub type LayeredHashMap_3 = LayeredHashMap<
-    KnownCondition<EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>>,
->;
-
-pub type LayeredHashMap_4 = LayeredHashMap<KnownCondition<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>>;
-
-#[cfg(feature = "unittests")]
-pub type LayeredHashMap_5 = LayeredHashMap<
-    KnownCondition<MachineOptimizationReducer<EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer>>,
->;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LayeredHashMapEntry<Value> {
     pub hash: usize,
-    pub key: V<WordWithBits<32>>,
+    pub key: V<Word32>,
     pub value: Value,
     pub depth_neighboring_entry: *mut LayeredHashMapEntry<Value>,
 }
@@ -82,7 +58,7 @@ impl<T: Copy> LayeredHashMapEntry<KnownCondition<T>> {
     pub unsafe fn new() -> Self {
         Self {
             hash: 0,
-            key: V::<WordWithBits<32>>::new(),
+            key: V::<Word32>::new(),
             value: KnownCondition::<T>::new(),
             depth_neighboring_entry: std::ptr::null_mut::<Self>(),
         }
@@ -94,8 +70,8 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
     pub unsafe fn next_entry_index(this: *mut Self, index: usize) -> usize { index.wrapping_add(1) & (*this).mask }
 
     #[inline]
-    pub unsafe fn compute_hash(this: *mut Self, key: V<WordWithBits<32>>) -> usize {
-        let hash = rt::zeroed!(FastHashWord32).call_word32(key);
+    pub unsafe fn compute_hash(this: *mut Self, key: V<Word32>) -> usize {
+        let hash = rt::zeroed!(fast_hash<V<Word32>>).call_word32(key);
         if hash == 0 { 1 } else { hash }
     }
 
@@ -116,14 +92,15 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
     }
 
     pub unsafe fn start_layer(this: *mut Self) {
-        ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::push_back_move(
+        ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::push_back(
             &raw mut (*this).depths_heads,
             &mut std::ptr::null_mut::<LayeredHashMapEntry<KnownCondition<T>>>(),
         );
     }
 
     pub unsafe fn drop_last_layer(this: *mut Self) {
-        let mut entry = *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::back(&raw mut (*this).depths_heads);
+        let mut entry =
+            *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::back_mut(&raw mut (*this).depths_heads);
         while !entry.is_null() {
             (*this).entry_count = (*this).entry_count.wrapping_sub(1);
             let next = (*entry).depth_neighboring_entry;
@@ -135,7 +112,7 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
 
     pub unsafe fn find_entry_for_key(
         this: *mut Self,
-        key: V<WordWithBits<32>>,
+        key: V<Word32>,
         hash: usize,
     ) -> *mut LayeredHashMapEntry<KnownCondition<T>> {
         let mut i = hash & (*this).mask;
@@ -150,7 +127,7 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
         }
     }
 
-    pub unsafe fn insert_new_key(this: *mut Self, key: V<WordWithBits<32>>, value: KnownCondition<T>) {
+    pub unsafe fn insert_new_key(this: *mut Self, key: V<Word32>, value: KnownCondition<T>) {
         Self::resize_if_needed(this);
         let hash = Self::compute_hash(this, key);
         let destination = Self::find_entry_for_key(this, key, hash);
@@ -158,15 +135,16 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
             hash,
             key,
             value,
-            depth_neighboring_entry: *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::back(
+            depth_neighboring_entry: *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::back_mut(
                 &raw mut (*this).depths_heads,
             ),
         };
-        *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::back(&raw mut (*this).depths_heads) = destination;
+        *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::back_mut(&raw mut (*this).depths_heads) =
+            destination;
         (*this).entry_count = (*this).entry_count.wrapping_add(1);
     }
 
-    pub unsafe fn get(this: *mut Self, key: V<WordWithBits<32>>) -> optional<KnownCondition<T>> {
+    pub unsafe fn get(this: *mut Self, key: V<Word32>) -> optional<KnownCondition<T>> {
         let destination = Self::find_entry_for_key(this, key, Self::compute_hash(this, key));
         if (*destination).hash == 0 {
             return optional::from_nullopt_t(NULLOPT);
@@ -174,7 +152,7 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
         optional::from_v_ref((*destination).value)
     }
 
-    pub unsafe fn contains(this: *mut Self, key: V<WordWithBits<32>>) -> bool {
+    pub unsafe fn contains(this: *mut Self, key: V<Word32>) -> bool {
         Self::get(this, key).base.base.base.base.base.has_value()
     }
 
@@ -228,11 +206,11 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
             //  ---+------+------+------+----
             //
             // Where we can still find a1 and a2.
-            let mut entry = *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index(
+            let mut entry = *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index_mut(
                 &raw mut (*this).depths_heads,
                 depth_idx,
             );
-            *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index(
+            *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index_mut(
                 &raw mut (*this).depths_heads,
                 depth_idx,
             ) = std::ptr::null_mut::<LayeredHashMapEntry<KnownCondition<T>>>();
@@ -241,11 +219,11 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
                 *new_entry_loc = *entry;
                 let next_entry = (*entry).depth_neighboring_entry;
                 (*new_entry_loc).depth_neighboring_entry =
-                    *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index(
+                    *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index_mut(
                         &raw mut (*this).depths_heads,
                         depth_idx,
                     );
-                *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index(
+                *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index_mut(
                     &raw mut (*this).depths_heads,
                     depth_idx,
                 ) = new_entry_loc;
@@ -259,26 +237,6 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
 pub const NEED_RESIZE_PERCENTAGE: f64 = 0.75;
 
 pub const GROWTH_FACTOR: i32 = 2;
-
-pub trait New: Sized {
-    unsafe fn new() -> Self;
-}
-
-pub type LayeredHashMapEntry_2 = LayeredHashMapEntry<
-    KnownCondition<EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>>,
->;
-
-pub type LayeredHashMapEntry_3 = LayeredHashMapEntry<
-    KnownCondition<EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>>,
->;
-
-pub type LayeredHashMapEntry_4 =
-    LayeredHashMapEntry<KnownCondition<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>>;
-
-#[cfg(feature = "unittests")]
-pub type LayeredHashMapEntry_5 = LayeredHashMapEntry<
-    KnownCondition<MachineOptimizationReducer<EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer>>,
->;
 
 impl<T: Copy> New for LayeredHashMapEntry<KnownCondition<T>> {
     #[inline(always)]

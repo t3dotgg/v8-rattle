@@ -5,8 +5,8 @@
 //
 // From src/profiler/output-stream-writer.cc, src/profiler/output-stream-writer.h
 
-use crate::include::v8_profiler::{OutputStream, OutputStreamVtable, WriteResult};
-use crate::lib::charconv::ToChars_3;
+use crate::include::v8_profiler::{OutputStream, WriteResult};
+use crate::lib::charconv::to_chars_result;
 use crate::lib::system_error::errc_;
 use crate::src::base::logging::{check, check_with_msg};
 use crate::src::base::unique_array::UniqueArray;
@@ -27,11 +27,12 @@ impl OutputStreamWriter {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { <UniqueArray<i8>>::destroy(&raw mut (*this).chunk); }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn new(stream: *mut OutputStream) -> Self {
         let mut this = Self {
             stream,
-            chunk_size: ((**(stream as *const *const OutputStreamVtable)).get_chunk_size)(stream),
+            chunk_size: OutputStream::dyn_get_chunk_size(stream),
             chunk: rt::room!(UniqueArray<i8>),
             chunk_pos: 0,
             aborted: false,
@@ -74,9 +75,9 @@ impl OutputStreamWriter {
     #[inline]
     pub unsafe fn add_number<T: Copy>(this: *mut Self, n: T)
     where
-        *mut i8: ToChars_3<T>,
+        *mut i8: ToChars<T>,
     {
-        let result = <*mut i8 as ToChars_3<T>>::to_chars(
+        let result = <*mut i8 as ToChars<T>>::to_chars(
             <UniqueArray<i8>>::begin(&raw const (*this).chunk).offset((*this).chunk_pos as isize),
             <UniqueArray<i8>>::end(&raw const (*this).chunk),
             n,
@@ -94,6 +95,7 @@ impl OutputStreamWriter {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn finalize(this: *mut Self) {
         if (*this).aborted {
@@ -106,7 +108,7 @@ impl OutputStreamWriter {
         // stream. v8::OutputStream guarantees that end_of_stream() is not called
         // once writing was aborted.
         if !(*this).aborted {
-            ((**((*this).stream as *const *const OutputStreamVtable)).end_of_stream)((*this).stream);
+            OutputStream::end_of_stream((*this).stream);
         }
     }
 
@@ -117,17 +119,18 @@ impl OutputStreamWriter {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn write_chunk(this: *mut Self) {
         if (*this).aborted {
             return;
         }
         if matches!(
-            WriteResult::write_result(((**((*this).stream as *const *const OutputStreamVtable)).write_ascii_chunk)(
+            OutputStream::write_ascii_chunk(
                 (*this).stream,
                 <UniqueArray<i8>>::begin(&raw const (*this).chunk),
                 (*this).chunk_pos
-            )),
+            ),
             WriteResult::Abort
         ) {
             (*this).aborted = true;
@@ -139,6 +142,10 @@ impl OutputStreamWriter {
 impl rt::Destroy for OutputStreamWriter {
     #[inline(always)]
     unsafe fn destroy(this: *mut OutputStreamWriter) { OutputStreamWriter::destroy(this) }
+}
+
+pub trait ToChars<_Tp>: Sized {
+    unsafe fn to_chars(__first: *mut i8, __last: *mut i8, __value: _Tp) -> to_chars_result;
 }
 
 pub unsafe fn write_u_char(w: *mut OutputStreamWriter, u: u32) {
@@ -203,3 +210,9 @@ impl OutputStreamWriter {
         Self::add_character(this, b'"' as i8);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/profiler/output_stream_writer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

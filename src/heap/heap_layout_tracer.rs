@@ -9,10 +9,10 @@ use crate::include::v8_callbacks::{
     GCCallbackFlags, GCType, GC_TYPE_MARK_SWEEP_COMPACT, GC_TYPE_MINOR_MARK_SWEEP, GC_TYPE_SCAVENGE,
 };
 use crate::include::v8_isolate::Isolate;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::vector::VectorReadOnlyPage;
-use crate::opaque::GCEpochTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::lib::memory::allocator;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::vector::vector;
+use crate::src::base::strong_alias::GCEpoch;
 use crate::src::common::globals::to_string;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::execution::isolate;
@@ -24,8 +24,8 @@ use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::new_spaces::{PagedNewSpace, SemiSpace, SemiSpaceNewSpace};
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::OldGenerationMemoryChunkIterator;
-use crate::src::heap::read_only_spaces::ReadOnlySpace;
-use crate::src::heap::spaces::PageIteratorImpl;
+use crate::src::heap::read_only_spaces::{ReadOnlyPage, ReadOnlySpace};
+use crate::src::heap::spaces::{ConstPageIterator, PageIterator};
 use crate::src::utils::utils::print_f;
 
 #[repr(C)]
@@ -52,12 +52,9 @@ impl HeapLayoutTracer {
         flags: GCCallbackFlags,
         data: *mut rt::c_void,
     ) {
-        let heap = isolate::Isolate::heap(isolate as *mut isolate::Isolate);
+        let heap = isolate::Isolate::heap_mut(isolate as *mut isolate::Isolate);
         // gc_count will increase after this callback, manually add 1.
-        print_f(
-            c"Before GC:%d,".as_ptr(),
-            rt::va!((*StrongAlias::<GCEpochTag, u32>::value_2(&mut Heap::gc_count(heap))).wrapping_add(1)),
-        );
+        print_f(c"Before GC:%d,".as_ptr(), rt::va!((*GCEpoch::value_move(&mut Heap::gc_count(heap))).wrapping_add(1)));
         print_f(c"collector_name:%s\n".as_ptr(), rt::va!(type_to_collector_name(gc_type)));
         Self::print_heap_layout(cout.p(), heap);
     }
@@ -68,25 +65,25 @@ impl HeapLayoutTracer {
         flags: GCCallbackFlags,
         data: *mut rt::c_void,
     ) {
-        let heap = isolate::Isolate::heap(isolate as *mut isolate::Isolate);
-        print_f(c"After GC:%d,".as_ptr(), rt::va!(*StrongAlias::<GCEpochTag, u32>::value_2(&mut Heap::gc_count(heap))));
+        let heap = isolate::Isolate::heap_mut(isolate as *mut isolate::Isolate);
+        print_f(c"After GC:%d,".as_ptr(), rt::va!(*GCEpoch::value_move(&mut Heap::gc_count(heap))));
         print_f(c"collector_name:%s\n".as_ptr(), rt::va!(type_to_collector_name(gc_type)));
         Self::print_heap_layout(cout.p(), heap);
     }
 
-    pub unsafe fn print_memory_chunk(os: *mut basic_ostream, chunk: *const BasePage, owner_name: *const i8) {
-        basic_ostream::shl(
+    pub unsafe fn print_memory_chunk(os: *mut ostream, chunk: *const BasePage, owner_name: *const i8) {
+        ostream::shl(
             print_str(
-                basic_ostream::shl_usize(
+                ostream::shl_usize(
                     print_str(
                         print_str(
-                            basic_ostream::shl_usize(
+                            ostream::shl_usize(
                                 print_str(
                                     print_str(
-                                        basic_ostream::shl_usize(
+                                        ostream::shl_usize(
                                             print_str(
                                                 print_str(
-                                                    basic_ostream::shl_void(
+                                                    ostream::shl_void(
                                                         print_str(
                                                             print_str(
                                                                 print_str(
@@ -123,33 +120,33 @@ impl HeapLayoutTracer {
         );
     }
 
-    pub unsafe fn print_heap_layout(os: *mut basic_ostream, heap: *mut Heap) {
-        if (*V8_FLAGS.p()).minor_ms.to_bool() {
+    pub unsafe fn print_heap_layout(os: *mut ostream, heap: *mut Heap) {
+        if V8_FLAGS.minor_ms.to_bool() {
             let range = Heap::paged_new_space(heap);
-            let mut begin = PagedNewSpace::begin(range);
-            let end = PagedNewSpace::end(range);
+            let mut begin = PagedNewSpace::begin_mut(range);
+            let end = PagedNewSpace::end_mut(range);
             while begin.ne(end) {
-                let page = PageIteratorImpl::<NormalPage, *mut NormalPage>::deref(&raw mut begin) as *const NormalPage;
+                let page = PageIterator::deref(&raw mut begin) as *const NormalPage;
                 Self::print_memory_chunk(os, page as *const BasePage, c"new_space".as_ptr());
-                PageIteratorImpl::<NormalPage, *mut NormalPage>::inc(&raw mut begin);
+                PageIterator::inc(&raw mut begin);
             }
         } else {
             let semi_space_new_space = SemiSpaceNewSpace::from(Heap::new_space(heap)) as *const SemiSpaceNewSpace;
-            let range = SemiSpaceNewSpace::to_space_const(semi_space_new_space);
-            let mut begin = SemiSpace::begin_const(range);
-            let end = SemiSpace::end_const(range);
-            while begin.ne_2(end) {
-                let page = <PageIteratorImpl<NormalPage>>::deref(&raw mut begin);
+            let range = SemiSpaceNewSpace::to_space(semi_space_new_space);
+            let mut begin = SemiSpace::begin(range);
+            let end = SemiSpace::end(range);
+            while begin.ne(end) {
+                let page = ConstPageIterator::deref(&raw mut begin);
                 Self::print_memory_chunk(os, page as *const BasePage, c"to_space".as_ptr());
-                <PageIteratorImpl<NormalPage>>::inc(&raw mut begin);
+                ConstPageIterator::inc(&raw mut begin);
             }
-            let range_2 = SemiSpaceNewSpace::from_space_const(semi_space_new_space);
-            let mut begin_2 = SemiSpace::begin_const(range_2);
-            let end_2 = SemiSpace::end_const(range_2);
-            while begin_2.ne_2(end_2) {
-                let page = <PageIteratorImpl<NormalPage>>::deref(&raw mut begin_2);
+            let range_2 = SemiSpaceNewSpace::from_space(semi_space_new_space);
+            let mut begin_2 = SemiSpace::begin(range_2);
+            let end_2 = SemiSpace::end(range_2);
+            while begin_2.ne(end_2) {
+                let page = ConstPageIterator::deref(&raw mut begin_2);
                 Self::print_memory_chunk(os, page as *const BasePage, c"from_space".as_ptr());
-                <PageIteratorImpl<NormalPage>>::inc(&raw mut begin_2);
+                ConstPageIterator::inc(&raw mut begin_2);
             }
         }
         let mut it = OldGenerationMemoryChunkIterator::new(heap);
@@ -167,8 +164,17 @@ impl HeapLayoutTracer {
             );
         }
         let range = ReadOnlySpace::pages(Heap::read_only_space(heap));
-        for page in rt::values(VectorReadOnlyPage::begin_const(range).__i, VectorReadOnlyPage::end_const(range).__i) {
+        for page in rt::values(
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin(range).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end(range).__i,
+        ) {
             Self::print_memory_chunk(os, page as *const BasePage, c"ro_space".as_ptr());
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/heap_layout_tracer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

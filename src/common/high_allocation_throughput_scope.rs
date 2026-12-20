@@ -6,7 +6,6 @@
 
 use crate::include::v8_platform::{HighAllocationThroughputObserver, Platform};
 
-/// *
 /// Scope that notifies embedder's observer about entering sections with high
 /// throughput of malloc/free operations.
 #[repr(C)]
@@ -15,6 +14,7 @@ pub struct HighAllocationThroughputScope {
     pub observer: *mut HighAllocationThroughputObserver,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl HighAllocationThroughputScope {
     #[inline]
     pub unsafe fn new(platform: *mut Platform) -> Self {
@@ -31,3 +31,9 @@ impl rt::Destroy for HighAllocationThroughputScope {
     #[inline(always)]
     unsafe fn destroy(this: *mut HighAllocationThroughputScope) { HighAllocationThroughputScope::destroy(this) }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/common/high_allocation_throughput_scope.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

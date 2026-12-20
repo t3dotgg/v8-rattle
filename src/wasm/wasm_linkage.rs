@@ -4,7 +4,7 @@
 //
 // From src/wasm/wasm-linkage.h
 
-use crate::lib::array::Array0;
+use crate::lib::array::array_0;
 use crate::src::codegen::aligned_slot_allocator::AlignedSlotAllocator;
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{
@@ -25,9 +25,9 @@ pub static FP_PARAM_REGISTERS: rt::Const<[XMMRegister; 6]> = rt::Const::new([XMM
 
 pub static FP_RETURN_REGISTERS: rt::Const<[XMMRegister; 2]> = rt::Const::new([XMM1, XMM2]);
 
-pub static SIMD128_PARAM_REGISTERS: rt::Const<Array0<XMMRegister, 1>> = rt::Const::new(rt::zeroed());
+pub static SIMD128_PARAM_REGISTERS: rt::Const<array_0<XMMRegister, 1>> = rt::Const::new(rt::zeroed());
 
-pub static SIMD128_RETURN_REGISTERS: rt::Const<Array0<XMMRegister, 1>> = rt::Const::new(rt::zeroed());
+pub static SIMD128_RETURN_REGISTERS: rt::Const<array_0<XMMRegister, 1>> = rt::Const::new(rt::zeroed());
 
 pub const IS_FP_ALWAYS_DOUBLE: bool = false;
 
@@ -164,18 +164,11 @@ impl LinkageLocationAllocator {
     pub unsafe fn new<const NUM_GP_REGS: usize, const N: i32>(
         gp: *const [Register; NUM_GP_REGS],
         fp: *const [XMMRegister; NUM_GP_REGS],
-        simd128: Array0<XMMRegister, 1>,
+        simd128: array_0<XMMRegister, 1>,
         slot_offset: i32,
     ) -> Self {
         Self {
-            allocator: LinkageAllocator::new(
-                gp as *const Register,
-                N,
-                fp as *const XMMRegister,
-                N,
-                simd128.data_const(),
-                0,
-            ),
+            allocator: LinkageAllocator::new(gp as *const Register, N, fp as *const XMMRegister, N, simd128.data(), 0),
             slot_offset,
         }
     }

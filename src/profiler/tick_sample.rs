@@ -155,7 +155,6 @@ pub static IS_NO_FRAME_REGION_PATTERNS: rt::Global<[IsNoFrameRegionPattern; 4]> 
 ]);
 
 impl TickSample {
-    /// *
     /// Initialize a tick sample from the isolate.
     /// \param isolate The isolate.
     /// \param state Execution state.
@@ -226,7 +225,6 @@ impl TickSample {
         (*this).timestamp = TimeTicks::now();
     }
 
-    /// *
     /// Get a call stack sample from the isolate.
     /// \param isolate The isolate.
     /// \param state Register state.
@@ -273,7 +271,7 @@ impl TickSample {
         (*sample_info).embedder_state = EmbedderStateTag::EMPTY;
         (*sample_info).embedder_context = std::ptr::null_mut::<rt::c_void>();
         (*sample_info).context = std::ptr::null_mut::<rt::c_void>();
-        if matches!((*sample_info).vm_state, StateTag::GC) || Heap::is_in_gc(Isolate::heap(v8_isolate)) {
+        if matches!((*sample_info).vm_state, StateTag::GC) || Heap::is_in_gc(Isolate::heap_mut(v8_isolate)) {
             // GC can happen any time, not directly caused by its caller. Don't collect
             // stacks for it. We check for both GC VMState and is_in_gc, since we can
             // observe LOGGING VM states during GC.
@@ -310,7 +308,7 @@ impl TickSample {
         // TODO(petermarshall): Code range is always null on ia32 so this check for
         // is_no_frame_region will never actually run there.
         if !(*regs).pc.is_null()
-            && (*Heap::code_region(Isolate::heap(isolate))).contains((*regs).pc as usize)
+            && (*Heap::code_region(Isolate::heap_mut(isolate))).contains((*regs).pc as usize)
             && is_no_frame_region((*regs).pc as usize)
         {
             // The frame is not setup, so it'd be hard to iterate the stack. Bailout.
@@ -318,7 +316,7 @@ impl TickSample {
             return false;
         }
         let scope = Isolate::external_callback_scope(isolate);
-        let handler = Isolate::handler(Isolate::thread_local_top(isolate));
+        let handler = Isolate::handler(Isolate::thread_local_top_mut(isolate));
         // If there is a handler on top of the external callback scope then
         // we have already entered JavaScript again and the external callback
         // is not the top function.

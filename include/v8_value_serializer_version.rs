@@ -4,7 +4,6 @@
 //
 // From include/v8-value-serializer-version.h
 
-// *
 // Compile-time constants.
 //
 // This header provides access to information about the value serializer at

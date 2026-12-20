@@ -23,12 +23,12 @@ use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
 
 pub unsafe fn in_gc(heap_handle: *mut HeapHandle) -> bool {
-    let heap = HeapBase::from(heap_handle) as *const HeapBase;
+    let heap = HeapBase::from_mut(heap_handle) as *const HeapBase;
     // Whenever the GC is active, avoid modifying the object as it may mess with
     // state that the GC needs.
     HeapBase::in_atomic_pause(heap)
         || !HeapBase::marker(heap).is_null()
-        || Sweeper::is_sweeping_in_progress(HeapBase::sweeper_const(heap))
+        || Sweeper::is_sweeping_in_progress(HeapBase::sweeper(heap))
 }
 
 impl ExplicitManagementImpl {
@@ -36,18 +36,18 @@ impl ExplicitManagementImpl {
         if in_gc(heap_handle) {
             return;
         }
-        let header = HeapObjectHeader::from_object(object);
-        HeapBase::remove_sampled_object(HeapBase::from(heap_handle), header);
+        let header = HeapObjectHeader::from_object_mut(object);
+        HeapBase::remove_sampled_object(HeapBase::from_mut(heap_handle), header);
         HeapObjectHeader::finalize(header);
         // `object` is guaranteed to be of type GarbageCollected, so getting the
         // BasePage is okay for regular and large objects.
-        let base_page = BasePage::from_payload(object);
+        let base_page = BasePage::from_payload_mut(object);
         let object_size: usize = {
             let mut t = rt::room!(ObjectView<{ AccessMode::NonAtomic as u8 }>);
             ObjectView::<{ AccessMode::NonAtomic as u8 }>::construct(&raw mut t, header);
             ObjectView::<{ AccessMode::NonAtomic as u8 }>::size(&raw mut t)
         };
-        let heap_base = HeapBase::from(heap_handle);
+        let heap_base = HeapBase::from_mut(heap_handle);
         if HeapBase::generational_gc_supported(heap_base) {
             OldToNewRememberedSet::invalidate_remembered_slots_in_range(
                 HeapBase::remembered_set(heap_base),
@@ -61,7 +61,9 @@ impl ExplicitManagementImpl {
                 BasePage::decrement_marked_bytes(
                     base_page,
                     if HeapObjectHeader::is_large_object::<{ AccessMode::NonAtomic as u8 }>(header) {
-                        LargePage::payload_size(BasePage::from_payload(header as *mut rt::c_void) as *const LargePage)
+                        LargePage::payload_size(
+                            BasePage::from_payload_mut(header as *mut rt::c_void) as *const LargePage
+                        )
                     } else {
                         HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header)
                     },
@@ -73,15 +75,15 @@ impl ExplicitManagementImpl {
             BaseSpace::remove_page(BasePage::space(base_page), base_page);
             StatsCollector::notify_explicit_free(
                 HeapBase::stats_collector(BasePage::heap(base_page)),
-                LargePage::payload_size(LargePage::from(base_page)),
+                LargePage::payload_size(LargePage::from_mut(base_page)),
             );
-            LargePage::destroy_with_page(LargePage::from(base_page));
+            LargePage::destroy_with_page(LargePage::from_mut(base_page));
         } else {
             // Regular object.
             let header_size = HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header);
-            let normal_page = NormalPage::from(base_page);
+            let normal_page = NormalPage::from_mut(base_page);
             let normal_space = BasePage::space(base_page) as *mut NormalPageSpace;
-            let lab = NormalPageSpace::linear_allocation_buffer(normal_space);
+            let lab = NormalPageSpace::linear_allocation_buffer_mut(normal_space);
             let payload_end = HeapObjectHeader::object_end(header) as *const u8;
             set_memory_inaccessible(header as *mut rt::c_void, header_size);
             if payload_end == (*lab).start() as *const u8 {
@@ -95,7 +97,7 @@ impl ExplicitManagementImpl {
                 // Returning to free list.
                 StatsCollector::notify_explicit_free(HeapBase::stats_collector(BasePage::heap(base_page)), header_size);
                 FreeList::add(
-                    NormalPageSpace::free_list(normal_space),
+                    NormalPageSpace::free_list_mut(normal_space),
                     FreeListBlock { address: header as *mut rt::c_void, size: header_size },
                 );
                 // No need to update the bitmap as the same bit is reused for the free
@@ -112,7 +114,7 @@ pub unsafe fn grow(
     size_delta: usize,
 ) -> bool {
     let normal_space = BasePage::space(base_page) as *mut NormalPageSpace;
-    let lab = NormalPageSpace::linear_allocation_buffer(normal_space);
+    let lab = NormalPageSpace::linear_allocation_buffer_mut(normal_space);
     if (*lab).start() == HeapObjectHeader::object_end(header) && (*lab).size() >= size_delta {
         // LABs are considered used memory which means that no allocated size
         // adjustments are needed.
@@ -139,7 +141,7 @@ pub unsafe fn shrink(
     size_delta: usize,
 ) -> bool {
     let normal_space = BasePage::space(base_page) as *mut NormalPageSpace;
-    let lab = NormalPageSpace::linear_allocation_buffer(normal_space);
+    let lab = NormalPageSpace::linear_allocation_buffer_mut(normal_space);
     let free_start = HeapObjectHeader::object_end(header).offset((size_delta as isize).wrapping_neg());
     if (*lab).start() == HeapObjectHeader::object_end(header) {
         // LABs are considered used memory which means that no allocated size
@@ -153,11 +155,11 @@ pub unsafe fn shrink(
         set_memory_inaccessible(free_start as *mut rt::c_void, size_delta);
         StatsCollector::notify_explicit_free(HeapBase::stats_collector(BasePage::heap(base_page)), size_delta);
         FreeList::add(
-            NormalPageSpace::free_list(normal_space),
+            NormalPageSpace::free_list_mut(normal_space),
             FreeListBlock { address: free_start as *mut rt::c_void, size: size_delta },
         );
         ObjectStartBitmap::set_bit::<{ AccessMode::NonAtomic as u8 }>(
-            NormalPage::object_start_bitmap(NormalPage::from(base_page)),
+            NormalPage::object_start_bitmap(NormalPage::from_mut(base_page)),
             free_start,
         );
         HeapObjectHeader::set_allocated_size(header, new_size);
@@ -185,7 +187,7 @@ impl ExplicitManagementImpl {
     pub unsafe fn resize(object: *mut rt::c_void, new_object_size: usize) -> bool {
         // `object` is guaranteed to be of type GarbageCollected, so getting the
         // BasePage is okay for regular and large objects.
-        let base_page = BasePage::from_payload(object);
+        let base_page = BasePage::from_payload_mut(object);
         if in_gc(&raw mut (*BasePage::heap(base_page)).base_heap_handle) {
             return false;
         }
@@ -200,7 +202,7 @@ impl ExplicitManagementImpl {
         if new_size >= LARGE_OBJECT_SIZE_THRESHOLD {
             return false;
         }
-        let header = HeapObjectHeader::from_object(object);
+        let header = HeapObjectHeader::from_object_mut(object);
         let old_size = HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header);
         if new_size > old_size {
             return grow(header, base_page, new_size, new_size.wrapping_sub(old_size));
@@ -211,3 +213,9 @@ impl ExplicitManagementImpl {
         true
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/explicit_management.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

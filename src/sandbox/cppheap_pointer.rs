@@ -5,8 +5,8 @@
 //
 // From src/sandbox/cppheap-pointer-inl.h, src/sandbox/cppheap-pointer.h
 
-use crate::include::v8_internal::{NULL_CPP_HEAP_POINTER_HANDLE, TagRange};
-use crate::include::v8_sandbox::CppHeapPointerTag;
+use crate::include::v8_internal::{CppHeapPointerTagRange, NULL_CPP_HEAP_POINTER_HANDLE};
+use crate::include::v8_sandbox::{CppHeapPointerTag, cpp_heap_pointer_tag};
 use crate::src::common::globals::CPP_HEAP_POINTER_SLOT_SIZE;
 use crate::src::objects::slots::CppHeapPointerSlot;
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
@@ -36,7 +36,10 @@ const _: () = assert!(size_of::<CppHeapPointerMember>() == CPP_HEAP_POINTER_SLOT
 #[inline(always)]
 pub unsafe fn read_cpp_heap_pointer_field(field_address: usize, mut isolate: IsolateForPointerCompression) -> usize {
     let slot = CppHeapPointerSlot::new(field_address);
-    let tag_range = TagRange::with_last(28672, 28672);
+    let tag_range = CppHeapPointerTagRange::with_last(
+        cpp_heap_pointer_tag::FIRST_NON_WRAPPABLE_TAG,
+        cpp_heap_pointer_tag::FIRST_NON_WRAPPABLE_TAG,
+    );
     // Handles may be written to objects from other threads so the handle needs
     // to be loaded atomically. We assume that the load from the table cannot
     // be reordered before the load of the handle due to the data dependency
@@ -54,7 +57,7 @@ pub unsafe fn read_cpp_heap_pointer_field(field_address: usize, mut isolate: Iso
 pub unsafe fn read_cpp_heap_pointer_field_with_tag_range(
     field_address: usize,
     mut isolate: IsolateForPointerCompression,
-    tag_range: TagRange,
+    tag_range: CppHeapPointerTagRange,
 ) -> usize {
     let slot = CppHeapPointerSlot::new(field_address);
     // Handles may be written to objects from other threads so the handle needs
@@ -116,7 +119,11 @@ impl CppHeapPointerMember {
     }
 
     #[inline]
-    pub unsafe fn load(this: *const Self, isolate: IsolateForPointerCompression, tag_range: TagRange) -> usize {
+    pub unsafe fn load(
+        this: *const Self,
+        isolate: IsolateForPointerCompression,
+        tag_range: CppHeapPointerTagRange,
+    ) -> usize {
         read_cpp_heap_pointer_field_with_tag_range(Self::storage_address(this), isolate, tag_range)
     }
 }

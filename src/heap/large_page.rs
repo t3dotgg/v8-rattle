@@ -19,7 +19,8 @@ use crate::src::heap::memory_chunk::MemoryChunkFlag;
 use crate::src::heap::mutable_page::{MutablePage, RememberedSetType};
 use crate::src::heap::remembered_set::RememberedSet;
 use crate::src::heap::slot_set::TypedSlots;
-use crate::src::objects::casting::sbx_cast_ptr;
+use crate::src::heap::spaces::NextPage;
+use crate::src::objects::casting::{AllowFromWithPage, sbx_cast_ptr};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::utils::allocation::VirtualMemory;
@@ -45,31 +46,18 @@ impl LargePage {
     }
 
     #[inline]
-    pub unsafe fn next_page(this: *mut Self) -> *mut Self {
-        sbx_cast_ptr::<MutablePage, Self, CastTraitsLargePage>(ListNode::<MutablePage>::next(
+    pub unsafe fn next_page_mut(this: *mut Self) -> *mut Self {
+        sbx_cast_ptr::<MutablePage, Self, CastTraitsLargePage>(ListNode::<MutablePage>::next_mut(
             &raw mut (*this).base.list_node,
         ))
     }
 
     #[inline]
-    pub unsafe fn next_page_const(this: *const Self) -> *const Self {
-        (*this).base.list_node.next_const() as *const Self
-    }
+    pub unsafe fn next_page(this: *const Self) -> *const Self { (*this).base.list_node.next() as *const Self }
 }
 
-pub trait NextPage<T>: Sized {
-    unsafe fn next_page(this: T) -> T;
-}
-
-impl NextPage<*mut LargePage> for LargePage {
-    #[inline(always)]
-    unsafe fn next_page(this: *mut Self) -> *mut Self { LargePage::next_page(this) }
-}
-
-impl NextPage<*const LargePage> for LargePage {
-    #[inline(always)]
-    unsafe fn next_page(this: *const Self) -> *const Self { LargePage::next_page_const(this) }
-}
+rt::forward!(LargePage as NextPage<*mut LargePage>: next_page(this: *mut Self) -> *mut Self = Self::next_page_mut);
+rt::forward!(LargePage as NextPage<*const LargePage>: next_page(this: *const Self) -> *const Self = Self::next_page);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -82,14 +70,7 @@ impl CastTraitsLargePage {
     pub unsafe fn allow_from(page: *const BasePage) -> bool { BasePage::is_large(page) }
 }
 
-pub trait AllowFrom: Sized {
-    unsafe fn allow_from(page: *const BasePage) -> bool;
-}
-
-impl AllowFrom for CastTraitsLargePage {
-    #[inline(always)]
-    unsafe fn allow_from(page: *const BasePage) -> bool { CastTraitsLargePage::allow_from(page) }
-}
+rt::forward!(CastTraitsLargePage as AllowFromWithPage: allow_from(page: *const BasePage) -> bool = Self::allow_from);
 
 impl LargePage {
     // Include the non-inl header before the rest of the headers.
@@ -145,13 +126,13 @@ impl LargePage {
         let aligned_area_end = BasePage::chunk_address(this as *const BasePage).wrapping_add(
             BasicSlotSet::<4>::offset_for_bucket(MutablePage::buckets_in_slot_set(this as *const MutablePage)),
         );
-        RememberedSet::<{ RememberedSetType::OLD_TO_SHARED as u32 }>::remove_range::<3>(
+        RememberedSet::<{ RememberedSetType::OLD_TO_SHARED as u32 }>::remove_range(
             this as *mut MutablePage,
             free_start,
             aligned_area_end,
             EmptyBucketMode::FREE_EMPTY_BUCKETS,
         );
-        RememberedSet::<{ RememberedSetType::OLD_TO_SHARED as u32 }>::remove_range_typed::<3>(
+        RememberedSet::<{ RememberedSetType::OLD_TO_SHARED as u32 }>::remove_range_typed(
             this as *mut MutablePage,
             free_start,
             BasePage::area_end(this as *const BasePage),

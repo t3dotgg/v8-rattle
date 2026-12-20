@@ -9,52 +9,44 @@
 // From src/wasm/wasm-debug.cc, src/wasm/wasm-debug.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy, New};
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::core_::tunable::Call;
-use crate::experimental::redline::fast::scope;
+use crate::include::v8_maybe::{AssignMove, Destroy, New, NewWithZone};
 use crate::lib::algorithm::{
-    binary_search, lower_bound, lower_bound_with_comp, lower_bound_with_comp_ptr___wrap_iter_2, sort_ptr___wrap_iter,
-    unique,
+    EqDebugSideTableEntry, binary_search, lower_bound, lower_bound_with_comp, sort_wrap_iter, unique,
 };
 use crate::lib::functional::{HashPtr, hash};
-use crate::lib::hash_table::{
-    HashNodeDebugSideTable, HashNodeI32VectorI32, HashNodePerIsolateDebugData, __hash_const_iterator, __hash_iterator,
-};
+use crate::lib::hash_table::{HashNodePerIsolateDebugData, __hash_const_iterator, __hash_iterator, __hash_node};
 use crate::lib::iomanip::{print___iom_t6, setw};
 use crate::lib::ios::{dec, hex};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::memory::{UniquePtrDebugInfoImpl, UniquePtrDebugSideTable, default_delete, eq_unique_ptr};
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::memory::{ConstructCopy, allocator, default_delete, eq_unique_ptr, unique_ptr};
+use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::SetI32Allocator;
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::unordered_map::{
     UnorderedMapDebugSideTable, UnorderedMapI32VectorI32, UnorderedMapPerIsolateDebugData, __hash_map_const_iterator,
     __hash_map_iterator, eq, eq_hash_const_iterator,
 };
-use crate::lib::vector::{
-    VectorBreakLocationAllocator, VectorCachedDebuggingCode, VectorDebugSideTableEntry_2, VectorEntryValue,
-    VectorI32Allocator, VectorWasmFunction,
-};
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::iterator::{iterator_range, make_iterator_range};
+use crate::lib::utility::{PairI32ConstI32Vector, PairWasmCodeConst};
+use crate::lib::vector::vector;
+use crate::opaque::{HashValueTypeDebugSideTable, HashValueTypeI32VectorI32};
 use crate::src::base::logging::{check, check_lt_3, fatal, unreachable};
 use crate::src::base::memory::{memory, read_unaligned_value, read_unaligned_value_i8};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::unique_array::{UniqueArray, eq_span, unique_copy_of};
-use crate::src::base::vector::{ConstVector, Vector, array_vector_const, vector_of, vector_of_2, vector_of_with_size};
+use crate::src::base::vector::{ConstVector, Vector, array_vector_const, vector_of, vector_of_with_size};
 use crate::src::codegen::source_position_table::{FunctionEntryFilter, IterationFilter, SourcePositionTableIterator};
 use crate::src::codegen::x64::register_x64::Register;
 use crate::src::common::globals::{AllocationHint, AllocationType, MAX_INT, NO_ID, StackFrameId};
 use crate::src::common::simd128::Simd128;
-use crate::src::copies::lib::algorithm::iter_swap_cached_debugging_code;
+use crate::src::copies::base::small_vector::INLINE_SIZE_4;
+use crate::src::copies::lib::algorithm::{iter_swap_cached_debugging_code, lower_bound_entry_value};
 use crate::src::copies::lib::memory::make_unique_debug_info_impl;
 use crate::src::debug::debug::{Debug, StepAction};
 use crate::src::debug::debug_evaluate::DebugEvaluate;
-use crate::src::debug::interface_types::{BreakLocationType, Location};
+use crate::src::debug::interface_types::{BreakLocation, BreakLocationType, Location};
 use crate::src::execution::frames::{
     CommonFrame, FrameSummary, StackFrame, StackFrameIterator, StackFrameIteratorBase, WasmFrame, WasmFrameSummary,
 };
@@ -63,9 +55,9 @@ use crate::src::execution::x64::frame_constants_x64::WasmDebugBreakFrameConstant
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::cppgc_internal::stats_collector;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::debug_objects::{BreakPoint, BreakPointInfo};
@@ -104,6 +96,10 @@ use crate::src::wasm::wasm_subtyping::equivalent_types_with_module2;
 use crate::src::wasm::wasm_tier::ForDebugging;
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::zone::Zone;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::iterator::{iterator_range, make_iterator_range};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::vector::vector_of_2;
 
 /// Side table storing information used to inspect Liftoff frames at runtime.
 /// This table is only created on demand for debugging, so it is not optimized
@@ -112,18 +108,17 @@ use crate::src::zone::zone::Zone;
 #[derive(Clone, Copy)]
 pub struct DebugSideTable {
     pub num_locals: i32,
-    pub entries: VectorDebugSideTableEntry_2,
+    pub entries: vector<DebugSideTableEntry, allocator<DebugSideTableEntry>>,
 }
 
 impl DebugSideTable {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorDebugSideTableEntry_2::destroy_2(&raw mut (*this).entries); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::destroy_2(&raw mut (*this).entries);
+    }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for DebugSideTable {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DebugSideTable::destroy(this) }
-}
+rt::forward!(DebugSideTable as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -131,7 +126,7 @@ pub struct DebugSideTableEntry {
     pub pc_offset: i32,
     pub stack_height: i32,
     /// Only store differences from the last entry, to keep the table small.
-    pub changed_values: VectorEntryValue,
+    pub changed_values: vector<EntryValue, allocator<EntryValue>>,
 }
 
 #[repr(i8)]
@@ -202,14 +197,22 @@ impl EntryValue {
 
 impl DebugSideTableEntry {
     #[inline]
-    pub unsafe fn with_stack_height(pc_offset: i32, stack_height: i32, changed_values: *mut VectorEntryValue) -> Self {
-        Self { pc_offset, stack_height, changed_values: VectorEntryValue::new_move(changed_values) }
+    pub unsafe fn with_stack_height(
+        pc_offset: i32,
+        stack_height: i32,
+        changed_values: *mut vector<EntryValue, allocator<EntryValue>>,
+    ) -> Self {
+        Self {
+            pc_offset,
+            stack_height,
+            changed_values: vector::<EntryValue, allocator<EntryValue>>::new_move(changed_values),
+        }
     }
 
     /// Constructor for map lookups (only initializes the {pc_offset}).
     #[inline]
     pub unsafe fn new(pc_offset: i32) -> Self {
-        Self { pc_offset, stack_height: 0, changed_values: VectorEntryValue::new() }
+        Self { pc_offset, stack_height: 0, changed_values: vector::<EntryValue, allocator<EntryValue>>::new() }
     }
 
     #[inline]
@@ -222,39 +225,31 @@ impl DebugSideTableEntry {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn changed_values(this: *const Self) -> ConstVector<EntryValue> {
-        vector_of_2::<*const VectorEntryValue, ConstVector<EntryValue>, *const EntryValue, VectorEntryValue>(
-            &raw const (*this).changed_values,
-        )
+        vector_of_2::<
+            *const vector<EntryValue, allocator<EntryValue>>,
+            ConstVector<EntryValue>,
+            *const EntryValue,
+            vector<EntryValue, allocator<EntryValue>>,
+        >(&raw const (*this).changed_values)
     }
 
     #[inline]
     pub unsafe fn find_changed_value(this: *const Self, stack_index: i32) -> *const EntryValue {
-        let it = lower_bound_with_comp::<__wrap_iter<*const EntryValue>, i32, FindChangedValueClosure>(
-            VectorEntryValue::begin_const(&raw const (*this).changed_values),
-            VectorEntryValue::end_const(&raw const (*this).changed_values),
+        let it = lower_bound_entry_value(
+            vector::<EntryValue, allocator<EntryValue>>::begin(&raw const (*this).changed_values),
+            vector::<EntryValue, allocator<EntryValue>>::end(&raw const (*this).changed_values),
             &raw const stack_index,
-            FindChangedValueClosure { _empty: 0 },
+            |changed_value: *const EntryValue, stack_index: i32| (*changed_value).index < stack_index,
         );
-        if !eq_wrap_iter_wrap_iter::<EntryValue>(it, VectorEntryValue::end_const(&raw const (*this).changed_values))
-            && (*it.arrow()).index == stack_index
+        if !eq_wrap_iter_wrap_iter::<EntryValue>(
+            it,
+            vector::<EntryValue, allocator<EntryValue>>::end(&raw const (*this).changed_values),
+        ) && (*it.arrow()).index == stack_index
         {
             it.deref()
         } else {
             std::ptr::null::<EntryValue>()
         }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FindChangedValueClosure {
-    pub _empty: u8,
-}
-
-impl FindChangedValueClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, changed_value: *const EntryValue, stack_index: i32) -> bool {
-        (*changed_value).index < stack_index
     }
 }
 
@@ -278,35 +273,40 @@ impl EntryPositionLess {
 
 impl DebugSideTableEntry {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            pc_offset: (*p1).pc_offset,
-            stack_height: (*p1).stack_height,
-            changed_values: VectorEntryValue::new_move(&raw mut (*p1).changed_values),
+            pc_offset: (*other).pc_offset,
+            stack_height: (*other).stack_height,
+            changed_values: vector::<EntryValue, allocator<EntryValue>>::new_move(&raw mut (*other).changed_values),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorEntryValue::destroy(&raw mut (*this).changed_values); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<EntryValue, allocator<EntryValue>>::destroy(&raw mut (*this).changed_values);
+    }
 }
 
 impl DebugSideTable {
     #[inline]
-    pub unsafe fn new(num_locals: i32, entries: *mut VectorDebugSideTableEntry_2) -> Self {
-        Self { num_locals, entries: VectorDebugSideTableEntry_2::new_move(entries) }
+    pub unsafe fn new(
+        num_locals: i32,
+        entries: *mut vector<DebugSideTableEntry, allocator<DebugSideTableEntry>>,
+    ) -> Self {
+        Self { num_locals, entries: vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::new_move(entries) }
     }
 
     #[inline]
     pub unsafe fn get_entry(this: *const Self, pc_offset: i32) -> *const DebugSideTableEntry {
-        let it = lower_bound_with_comp_ptr___wrap_iter_2::<DebugSideTableEntry, EntryPositionLess>(
-            VectorDebugSideTableEntry_2::begin_const(&raw const (*this).entries),
-            VectorDebugSideTableEntry_2::end_const(&raw const (*this).entries),
+        let it = lower_bound_with_comp::<__wrap_iter<*const DebugSideTableEntry>, DebugSideTableEntry, EntryPositionLess>(
+            vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::begin(&raw const (*this).entries),
+            vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::end(&raw const (*this).entries),
             &rt::scoped(DebugSideTableEntry::new(pc_offset)).0,
             EntryPositionLess { _empty: 0 },
         );
         if eq_wrap_iter_wrap_iter::<DebugSideTableEntry>(
             it,
-            VectorDebugSideTableEntry_2::end_const(&raw const (*this).entries),
+            vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::end(&raw const (*this).entries),
         ) || DebugSideTableEntry::pc_offset(it.arrow()) != pc_offset
         {
             return std::ptr::null::<DebugSideTableEntry>();
@@ -335,8 +335,8 @@ impl DebugSideTable {
     #[inline]
     pub unsafe fn entries(this: *const Self) -> iterator_range<__wrap_iter<*const DebugSideTableEntry>> {
         make_iterator_range::<__wrap_iter<*const DebugSideTableEntry>>(
-            VectorDebugSideTableEntry_2::begin_const(&raw const (*this).entries),
-            VectorDebugSideTableEntry_2::end_const(&raw const (*this).entries),
+            vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::begin(&raw const (*this).entries),
+            vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::end(&raw const (*this).entries),
         )
     }
 
@@ -344,43 +344,17 @@ impl DebugSideTable {
     pub unsafe fn num_locals(this: *const Self) -> i32 { (*this).num_locals }
 }
 
-impl New<*mut DebugSideTableEntry, false, (), (), (), false> for DebugSideTableEntry {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { DebugSideTableEntry::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for DebugSideTableEntry {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DebugSideTableEntry::destroy(this) }
-}
-
-impl scope::New for EntryValue {
-    #[inline(always)]
-    unsafe fn new() -> Self { EntryValue::new() }
-}
-
-pub trait Eq: Sized {
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool;
-}
-
-impl Eq for EntryValue {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool { EntryValue::eq(this, other) }
-}
-
-impl Call<*const EntryValue, i32, bool> for FindChangedValueClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, changed_value: *const EntryValue, stack_index: i32) -> bool {
-        FindChangedValueClosure::call(this, changed_value, stack_index)
-    }
-}
+rt::forward!(DebugSideTableEntry as NewWithZone<*mut DebugSideTableEntry, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(DebugSideTableEntry as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(EntryValue as New: new() -> Self = Self::new);
+rt::forward!(EntryValue as EqDebugSideTableEntry: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
 
 /// Debug info per NativeModule, created lazily on demand.
 /// Implementation in {wasm-debug.cc} using PIMPL.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugInfo {
-    pub impl_: UniquePtrDebugInfoImpl,
+    pub impl_: unique_ptr<DebugInfoImpl, default_delete<DebugInfoImpl>>,
 }
 
 #[repr(u32)]
@@ -399,7 +373,7 @@ pub unsafe fn find_new_pc(
     let new_pos_table = WasmCode::source_positions(wasm_code);
     // Find the size of the call instruction by computing the distance from the
     // source position entry to the return address.
-    let old_code: *mut WasmCode = WasmFrame::wasm_code(frame);
+    let old_code = WasmFrame::wasm_code(frame);
     let pc_offset =
         StackFrame::pc(frame as *const StackFrame).wrapping_sub(WasmCode::instruction_start(old_code)) as i32;
     let old_pos_table = WasmCode::source_positions(old_code);
@@ -456,7 +430,7 @@ pub unsafe fn find_new_pc(
         }
         SourcePositionTableIterator::advance(old_it);
     }
-    rt::object!(SmallVector<i32, 4>, matching_offsets = <SmallVector<i32, 4>>::construct_5());
+    rt::object!(SmallVector<i32, 4>, matching_offsets = <SmallVector<i32, 4>>::construct::<{ INLINE_SIZE_4 }>());
     {
         rt::local!(
             it = SourcePositionTableIterator::construct_with_bytes(
@@ -477,7 +451,7 @@ pub unsafe fn find_new_pc(
         <SmallVector<i32, 4>>::size(matching_offsets),
         c"remaining_matches < matching_offsets.size()"
     );
-    let code_offset = *<SmallVector<i32, 4>>::index(
+    let code_offset = *<SmallVector<i32, 4>>::index_mut(
         matching_offsets,
         <SmallVector<i32, 4>>::size(matching_offsets).wrapping_sub(1).wrapping_sub(remaining_matches),
     );
@@ -487,20 +461,20 @@ pub unsafe fn find_new_pc(
 }
 
 impl DebugSideTable {
-    pub unsafe fn print(this: *const Self, os: *mut basic_ostream) {
+    pub unsafe fn print(this: *const Self, os: *mut ostream) {
         print_str(
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
-                    basic_ostream::shl_i32(print_str(os, c"Debug side table (".as_ptr()), (*this).num_locals),
+                    ostream::shl_i32(print_str(os, c"Debug side table (".as_ptr()), (*this).num_locals),
                     c" locals, ".as_ptr(),
                 ),
-                VectorDebugSideTableEntry_2::size(&raw const (*this).entries),
+                vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::size(&raw const (*this).entries),
             ),
             c" entries):\n".as_ptr(),
         );
         for entry in rt::each(
-            VectorDebugSideTableEntry_2::begin_const(&raw const (*this).entries).__i,
-            VectorDebugSideTableEntry_2::end_const(&raw const (*this).entries).__i,
+            vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::begin(&raw const (*this).entries).__i,
+            vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::end(&raw const (*this).entries).__i,
         ) {
             DebugSideTableEntry::print(entry, os);
         }
@@ -509,15 +483,12 @@ impl DebugSideTable {
 }
 
 impl DebugSideTableEntry {
-    pub unsafe fn print(this: *const Self, os: *mut basic_ostream) {
+    pub unsafe fn print(this: *const Self, os: *mut ostream) {
         print_str(
-            basic_ostream::shl_i32(
+            ostream::shl_i32(
                 print_str(
-                    basic_ostream::shl_2(
-                        basic_ostream::shl_i32(
-                            basic_ostream::shl_2(print___iom_t6(os, setw(6)), Some(hex)),
-                            (*this).pc_offset,
-                        ),
+                    ostream::shl_2(
+                        ostream::shl_i32(ostream::shl_2(print___iom_t6(os, setw(6)), Some(hex)), (*this).pc_offset),
                         Some(dec),
                     ),
                     c" stack height ".as_ptr(),
@@ -527,11 +498,11 @@ impl DebugSideTableEntry {
             c" [".as_ptr(),
         );
         for value in rt::each(
-            VectorEntryValue::begin_const(&raw const (*this).changed_values).__i,
-            VectorEntryValue::end_const(&raw const (*this).changed_values).__i,
+            vector::<EntryValue, allocator<EntryValue>>::begin(&raw const (*this).changed_values).__i,
+            vector::<EntryValue, allocator<EntryValue>>::end(&raw const (*this).changed_values).__i,
         ) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_str(
                     print_string(print_str(os, c" ".as_ptr()), {
                         ValueTypeBase::name(t.p(), &raw const (*value).type_.base);
@@ -542,13 +513,13 @@ impl DebugSideTableEntry {
             }
             match (*value).storage {
                 EntryStorage::Constant => {
-                    basic_ostream::shl_i32(print_str(os, c"const#".as_ptr()), (*value).i32_const);
+                    ostream::shl_i32(print_str(os, c"const#".as_ptr()), (*value).i32_const);
                 }
                 EntryStorage::Register => {
-                    basic_ostream::shl_i32(print_str(os, c"reg#".as_ptr()), *(*value).reg_code());
+                    ostream::shl_i32(print_str(os, c"reg#".as_ptr()), *(*value).reg_code());
                 }
                 EntryStorage::Stack => {
-                    basic_ostream::shl_i32(print_str(os, c"stack#".as_ptr()), *(*value).stack_offset());
+                    ostream::shl_i32(print_str(os, c"stack#".as_ptr()), *(*value).stack_offset());
                 }
             }
         }
@@ -565,8 +536,8 @@ impl DebugSideTable {
         let mut result: usize =
             size_of::<Self>().wrapping_add(content_size::<DebugSideTableEntry>(&raw const (*this).entries));
         for entry in rt::each(
-            VectorDebugSideTableEntry_2::begin_const(&raw const (*this).entries).__i,
-            VectorDebugSideTableEntry_2::end_const(&raw const (*this).entries).__i,
+            vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::begin(&raw const (*this).entries).__i,
+            vector::<DebugSideTableEntry, allocator<DebugSideTableEntry>>::end(&raw const (*this).entries).__i,
         ) {
             result = result.wrapping_add(DebugSideTableEntry::estimate_current_memory_consumption(entry));
         }
@@ -583,7 +554,7 @@ pub struct DebugInfoImpl {
     pub debug_side_tables: UnorderedMapDebugSideTable,
     /// {mutex} protects all fields below.
     pub mutex: Mutex,
-    pub cached_debugging_code: VectorCachedDebuggingCode,
+    pub cached_debugging_code: vector<CachedDebuggingCode, allocator<CachedDebuggingCode>>,
     /// Isolate-specific data.
     pub per_isolate_data: UnorderedMapPerIsolateDebugData,
 }
@@ -592,17 +563,16 @@ impl DebugInfoImpl {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         UnorderedMapPerIsolateDebugData::destroy_2(&raw mut (*this).per_isolate_data);
-        VectorCachedDebuggingCode::destroy_2(&raw mut (*this).cached_debugging_code);
+        vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::destroy_2(
+            &raw mut (*this).cached_debugging_code,
+        );
         Mutex::destroy(&raw mut (*this).mutex);
         UnorderedMapDebugSideTable::destroy_4(&raw mut (*this).debug_side_tables);
         Mutex::destroy(&raw mut (*this).debug_side_tables_mutex);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for DebugInfoImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DebugInfoImpl::destroy(this) }
-}
+rt::forward!(DebugInfoImpl as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -675,7 +645,7 @@ impl DebugInfoImpl {
         Mutex::construct(&raw mut (*this).debug_side_tables_mutex);
         (*this).debug_side_tables = UnorderedMapDebugSideTable::new();
         Mutex::construct(&raw mut (*this).mutex);
-        (*this).cached_debugging_code = VectorCachedDebuggingCode::new();
+        (*this).cached_debugging_code = vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::new();
         (*this).per_isolate_data = UnorderedMapPerIsolateDebugData::new();
     }
 
@@ -750,7 +720,10 @@ impl DebugInfoImpl {
     pub unsafe fn get_function_at_address(this: *mut Self, pc: usize, isolate: *mut Isolate) -> *const WasmFunction {
         rt::object!(scope = FrameInspectionScope::construct(this, pc, isolate));
         let module = NativeModule::module((*this).native_module);
-        VectorWasmFunction::index_const(&raw const (*module).functions, WasmCode::index((*scope).code) as usize)
+        vector::<WasmFunction, allocator<WasmFunction>>::index(
+            &raw const (*module).functions,
+            WasmCode::index((*scope).code) as usize,
+        )
     }
 
     /// If the frame position is not in the list of breakpoints, return that
@@ -765,7 +738,7 @@ impl DebugInfoImpl {
             *FrameSummary::as_wasm(t.live())
         };
         let func_index = WasmFrameSummary::function_index(&raw const summary) as i32;
-        let function = VectorWasmFunction::index_const(
+        let function = vector::<WasmFunction, allocator<WasmFunction>>::index(
             &raw const (*NativeModule::module((*this).native_module)).functions,
             func_index as usize,
         );
@@ -781,23 +754,23 @@ impl DebugInfoImpl {
     /// function that are currently paused at a breakpoint.
     #[inline]
     pub unsafe fn dead_breakpoints(
-        ret: *mut VectorI32Allocator,
+        ret: *mut vector<i32, allocator<i32>>,
         this: *mut Self,
         func_index: i32,
         breakpoints: ConstVector<i32>,
         isolate: *mut Isolate,
     ) {
         let isolate_it =
-            UnorderedMapPerIsolateDebugData::find_ptr_3(&raw mut (*this).per_isolate_data, &raw const isolate);
+            UnorderedMapPerIsolateDebugData::find_mut_ptr(&raw mut (*this).per_isolate_data, &raw const isolate);
         let stepping_frame: StackFrameId = if eq::<*mut Isolate, PerIsolateDebugData>(
             isolate_it,
-            UnorderedMapPerIsolateDebugData::end(&raw mut (*this).per_isolate_data),
+            UnorderedMapPerIsolateDebugData::end_mut(&raw mut (*this).per_isolate_data),
         ) {
             NO_ID
         } else {
             (*isolate_it.arrow()).second.stepping_frame
         };
-        *ret = VectorI32Allocator::new();
+        *ret = vector::<i32, allocator<i32>>::new();
         let _dead_breakpoints = rt::guard(ret);
         {
             rt::local!(it = StackFrameIterator::construct(isolate));
@@ -826,7 +799,7 @@ impl DebugInfoImpl {
                     if WasmFrame::native_module(wasm_frame) != (*this).native_module {
                         break 'next;
                     }
-                    let code: *mut WasmCode = WasmFrame::wasm_code(wasm_frame);
+                    let code = WasmFrame::wasm_code(wasm_frame);
                     if !WasmCode::is_liftoff(code)
                         || WasmCode::index(code) != func_index
                         || matches!(WasmCode::for_debugging(code), ForDebugging::NotForDebugging)
@@ -835,20 +808,23 @@ impl DebugInfoImpl {
                     }
                     let offset = Self::dead_breakpoint(this, wasm_frame, breakpoints);
                     if offset != 0 {
-                        VectorI32Allocator::push_back(ret, offset);
+                        vector::<i32, allocator<i32>>::push_back_copy(ret, offset);
                     }
                 }
                 StackFrameIterator::advance(it);
             }
         }
-        sort_ptr___wrap_iter::<i32>(VectorI32Allocator::begin(ret), VectorI32Allocator::end(ret));
-        VectorI32Allocator::erase_wrap_iter(
+        sort_wrap_iter::<i32>(
+            vector::<i32, allocator<i32>>::begin_mut(ret),
+            vector::<i32, allocator<i32>>::end_mut(ret),
+        );
+        vector::<i32, allocator<i32>>::erase_wrap_iter(
             ret,
             __wrap_iter::<*const i32>::from_ptr(unique::<__wrap_iter<*mut i32>>(
-                VectorI32Allocator::begin(ret),
-                VectorI32Allocator::end(ret),
+                vector::<i32, allocator<i32>>::begin_mut(ret),
+                vector::<i32, allocator<i32>>::end_mut(ret),
             )),
-            __wrap_iter::<*const i32>::from_ptr(VectorI32Allocator::end(ret)),
+            __wrap_iter::<*const i32>::from_ptr(vector::<i32, allocator<i32>>::end_mut(ret)),
         );
         core::mem::forget(_dead_breakpoints);
     }
@@ -866,9 +842,13 @@ impl DebugInfoImpl {
             ForDebugging::WithBreakpoints
         };
         // Check the cache first.
-        let begin = VectorCachedDebuggingCode::begin(&raw mut (*this).cached_debugging_code);
+        let begin = vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::begin_mut(
+            &raw mut (*this).cached_debugging_code,
+        );
         let mut it = begin;
-        let end = VectorCachedDebuggingCode::end(&raw mut (*this).cached_debugging_code);
+        let end = vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::end_mut(
+            &raw mut (*this).cached_debugging_code,
+        );
         while !eq_wrap_iter::<CachedDebuggingCode>(it, end) {
             if (*it.arrow()).func_index == func_index
                 && eq_span::<i32, *const i32>(
@@ -891,12 +871,15 @@ impl DebugInfoImpl {
                 }
                 return (*it.arrow()).code;
             }
-            __wrap_iter::<*mut CachedDebuggingCode>::inc_2(&raw mut it);
+            __wrap_iter::<*mut CachedDebuggingCode>::inc(&raw mut it);
         }
         // Recompile the function with Liftoff, setting the new breakpoints.
         // Not thread-safe. The caller is responsible for locking {mutex}.
         rt::scoped!(CompilationEnv, env = CompilationEnv::for_module((*this).native_module));
-        let function = VectorWasmFunction::index_const(&raw const (*env.module).functions, func_index as usize);
+        let function = vector::<WasmFunction, allocator<WasmFunction>>::index(
+            &raw const (*env.module).functions,
+            func_index as usize,
+        );
         let wire_bytes = NativeModule::wire_bytes((*this).native_module);
         let body = FunctionBody::new(
             (*function).sig,
@@ -904,7 +887,7 @@ impl DebugInfoImpl {
             wire_bytes.begin().offset((*function).code.offset() as isize),
             wire_bytes.begin().offset((*function).code.end_offset() as isize),
         );
-        rt::scoped!(UniquePtrDebugSideTable, debug_sidetable = UniquePtrDebugSideTable::new());
+        rt::scoped!(unique_ptr<DebugSideTable, default_delete<DebugSideTable>>, debug_sidetable = unique_ptr::<DebugSideTable, default_delete<DebugSideTable>>::new());
         // Debug side tables for stepping are generated lazily.
         let generate_debug_sidetable = matches!(for_debugging, ForDebugging::WithBreakpoints);
         rt::object!(
@@ -922,7 +905,7 @@ impl DebugInfoImpl {
                     debug_sidetable: if generate_debug_sidetable {
                         &raw mut debug_sidetable
                     } else {
-                        std::ptr::null_mut::<UniquePtrDebugSideTable>()
+                        std::ptr::null_mut::<unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>()
                     },
                     max_steps: std::ptr::null_mut::<i32>(),
                     deopt_info_bytecode_offset: u32::MAX,
@@ -943,8 +926,8 @@ impl DebugInfoImpl {
             NativeModule::add_compiled_code((*this).native_module, result),
         );
         if generate_debug_sidetable {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).debug_side_tables_mutex));
-            UnorderedMapDebugSideTable::emplace_move::<*mut *mut WasmCode, UniquePtrDebugSideTable>(
+            let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).debug_side_tables_mutex));
+            UnorderedMapDebugSideTable::emplace_debug_side_table(
                 &raw mut (*this).debug_side_tables,
                 &raw mut new_code,
                 &raw mut debug_sidetable,
@@ -955,10 +938,13 @@ impl DebugInfoImpl {
             rt::temp!(t, UniqueArray<i32>);
             rt::temp!(t_2, UniqueArray<i32>);
             rt::temp!(t_3, CachedDebuggingCode);
-            VectorCachedDebuggingCode::insert_move_ptr___wrap_iter_3(
+            vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::insert_wrap_iter_2(
                 &raw mut (*this).cached_debugging_code,
-                __wrap_iter::<*const CachedDebuggingCode>::from_ptr(VectorCachedDebuggingCode::begin(
-                    &raw mut (*this).cached_debugging_code,
+                __wrap_iter::<*const CachedDebuggingCode>::from_ptr(vector::<
+                    CachedDebuggingCode,
+                    allocator<CachedDebuggingCode>,
+                >::begin_mut(
+                    &raw mut (*this).cached_debugging_code
                 )),
                 {
                     let v = t_3.p();
@@ -975,14 +961,26 @@ impl DebugInfoImpl {
         // Increase the ref count (for the cache entry).
         WasmCode::inc_ref(new_code);
         // Remove exceeding element.
-        if VectorCachedDebuggingCode::size(&raw const (*this).cached_debugging_code) > Self::MAX_CACHED_DEBUGGING_CODE {
+        if vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::size(&raw const (*this).cached_debugging_code)
+            > Self::MAX_CACHED_DEBUGGING_CODE
+        {
             // Put the code in the surrounding CodeRefScope to delay deletion until
             // after the mutex is released.
-            WasmCodeRefScope::add_ref((*VectorCachedDebuggingCode::back(&raw mut (*this).cached_debugging_code)).code);
-            WasmCode::dec_ref_on_live_code(
-                (*VectorCachedDebuggingCode::back(&raw mut (*this).cached_debugging_code)).code,
+            WasmCodeRefScope::add_ref(
+                (*vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::back_mut(
+                    &raw mut (*this).cached_debugging_code,
+                ))
+                .code,
             );
-            VectorCachedDebuggingCode::pop_back_2(&raw mut (*this).cached_debugging_code);
+            WasmCode::dec_ref_on_live_code(
+                (*vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::back_mut(
+                    &raw mut (*this).cached_debugging_code,
+                ))
+                .code,
+            );
+            vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::pop_back_2(
+                &raw mut (*this).cached_debugging_code,
+            );
         }
         new_code
     }
@@ -999,96 +997,100 @@ impl DebugInfoImpl {
         rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
         // Hold the mutex while modifying breakpoints, to ensure consistency when
         // multiple isolates set/remove breakpoints at the same time.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // offset == 0 indicates flooding and should not happen here.
         // Get the set of previously set breakpoints, to check later whether a new
         // breakpoint was actually added.
-        let mut all_breakpoints = rt::room!(VectorI32Allocator);
+        let mut all_breakpoints = rt::room!(vector<i32, allocator<i32>>);
         Self::find_all_breakpoints(&raw mut all_breakpoints, this, func_index);
         let _all_breakpoints = rt::guard(&raw mut all_breakpoints);
         let isolate_data =
-            UnorderedMapPerIsolateDebugData::index(&raw mut (*this).per_isolate_data, &raw const isolate);
-        let breakpoints =
-            UnorderedMapI32VectorI32::index(&raw mut (*isolate_data).breakpoints_per_function, &raw const func_index);
+            UnorderedMapPerIsolateDebugData::index_copy_2(&raw mut (*this).per_isolate_data, &raw const isolate);
+        let breakpoints = UnorderedMapI32VectorI32::index_copy(
+            &raw mut (*isolate_data).breakpoints_per_function,
+            &raw const func_index,
+        );
         let mut insertion_point = lower_bound::<__wrap_iter<*mut i32>, i32>(
-            VectorI32Allocator::begin(breakpoints),
-            VectorI32Allocator::end(breakpoints),
+            vector::<i32, allocator<i32>>::begin_mut(breakpoints),
+            vector::<i32, allocator<i32>>::end_mut(breakpoints),
             &raw const offset,
         );
-        if !eq_wrap_iter::<i32>(insertion_point, VectorI32Allocator::end(breakpoints))
+        if !eq_wrap_iter::<i32>(insertion_point, vector::<i32, allocator<i32>>::end_mut(breakpoints))
             && *insertion_point.deref() == offset
         {
             // The breakpoint is already set for this isolate.
             return;
         }
-        VectorI32Allocator::insert(
+        vector::<i32, allocator<i32>>::insert_copy(
             breakpoints,
             __wrap_iter::<*const i32>::from_ptr(insertion_point),
             &raw const offset,
         );
         // Find the insertion position within {all_breakpoints}.
         insertion_point = lower_bound::<__wrap_iter<*mut i32>, i32>(
-            VectorI32Allocator::begin(&raw mut all_breakpoints),
-            VectorI32Allocator::end(&raw mut all_breakpoints),
+            vector::<i32, allocator<i32>>::begin_mut(&raw mut all_breakpoints),
+            vector::<i32, allocator<i32>>::end_mut(&raw mut all_breakpoints),
             &raw const offset,
         );
         let breakpoint_exists =
-            !eq_wrap_iter::<i32>(insertion_point, VectorI32Allocator::end(&raw mut all_breakpoints))
+            !eq_wrap_iter::<i32>(insertion_point, vector::<i32, allocator<i32>>::end_mut(&raw mut all_breakpoints))
                 && *insertion_point.deref() == offset;
         if !breakpoint_exists {
-            VectorI32Allocator::insert(
+            vector::<i32, allocator<i32>>::insert_copy(
                 &raw mut all_breakpoints,
                 __wrap_iter::<*const i32>::from_ptr(insertion_point),
                 &raw const offset,
             );
         }
-        let mut dead_breakpoints = rt::room!(VectorI32Allocator);
+        let mut dead_breakpoints = rt::room!(vector<i32, allocator<i32>>);
         Self::dead_breakpoints(
             &raw mut dead_breakpoints,
             this,
             func_index,
-            vector_of::<VectorI32Allocator, i32>(&raw mut all_breakpoints).to_i32_vector(),
+            vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut all_breakpoints).to_i32_vector(),
             isolate,
         );
         let _dead_breakpoints = rt::guard(&raw mut dead_breakpoints);
         let new_code = Self::recompile_liftoff_with_breakpoints(
             this,
             func_index,
-            vector_of::<VectorI32Allocator, i32>(&raw mut all_breakpoints).to_i32_vector(),
-            vector_of::<VectorI32Allocator, i32>(&raw mut dead_breakpoints).to_i32_vector(),
+            vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut all_breakpoints).to_i32_vector(),
+            vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut dead_breakpoints).to_i32_vector(),
         );
         Self::update_return_addresses(this, isolate, new_code, (*isolate_data).stepping_frame);
     }
 
     #[inline]
-    pub unsafe fn find_all_breakpoints(ret: *mut VectorI32Allocator, this: *mut Self, func_index: i32) {
+    pub unsafe fn find_all_breakpoints(ret: *mut vector<i32, allocator<i32>>, this: *mut Self, func_index: i32) {
         rt::object!(breakpoints = SetI32Allocator::construct());
-        let mut begin = UnorderedMapPerIsolateDebugData::begin(&raw mut (*this).per_isolate_data);
-        let end = UnorderedMapPerIsolateDebugData::end(&raw mut (*this).per_isolate_data);
+        let mut begin = UnorderedMapPerIsolateDebugData::begin_mut(&raw mut (*this).per_isolate_data);
+        let end = UnorderedMapPerIsolateDebugData::end_mut(&raw mut (*this).per_isolate_data);
         while !eq::<*mut Isolate, PerIsolateDebugData>(begin, end) {
             'next: {
                 let data = begin.deref();
-                let it = UnorderedMapI32VectorI32::find(
+                let it = UnorderedMapI32VectorI32::find_mut(
                     &raw mut (*data).second.breakpoints_per_function,
                     &raw const func_index,
                 );
-                if eq::<i32, VectorI32Allocator>(
+                if eq::<i32, vector<i32, allocator<i32>>>(
                     it,
-                    UnorderedMapI32VectorI32::end(&raw mut (*data).second.breakpoints_per_function),
+                    UnorderedMapI32VectorI32::end_mut(&raw mut (*data).second.breakpoints_per_function),
                 ) {
                     break 'next;
                 }
                 let range = &raw mut (*it.arrow()).second;
-                for offset in rt::values(VectorI32Allocator::begin(range).__i, VectorI32Allocator::end(range).__i) {
-                    SetI32Allocator::insert_4(breakpoints, &raw const offset);
+                for offset in rt::values(
+                    vector::<i32, allocator<i32>>::begin_mut(range).__i,
+                    vector::<i32, allocator<i32>>::end_mut(range).__i,
+                ) {
+                    SetI32Allocator::insert_copy_i32(breakpoints, &raw const offset);
                 }
             }
             __hash_map_iterator::<__hash_iterator<*mut HashNodePerIsolateDebugData>>::inc(&raw mut begin);
         }
-        VectorI32Allocator::construct_with_first_first_i32(
-            ret,
-            SetI32Allocator::begin_2(breakpoints),
-            SetI32Allocator::end_2(breakpoints),
+        *ret = vector::<i32, allocator<i32>>::with_first_first_i32(
+            SetI32Allocator::begin_mut_2(breakpoints),
+            SetI32Allocator::end_mut_2(breakpoints),
         );
     }
 
@@ -1120,7 +1122,7 @@ impl DebugInfoImpl {
         }
         // 0 is an invalid offset used to indicate flooding.
         // Generate an additional source position for the current byte offset.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let new_code: *mut WasmCode = {
             rt::temp!(t, FrameSummary);
             FrameSummary::get_innermost(t.p(), frame as *const CommonFrame);
@@ -1132,7 +1134,7 @@ impl DebugInfoImpl {
             )
         };
         Self::update_return_address(this, frame, new_code, return_location);
-        (*UnorderedMapPerIsolateDebugData::index_move(
+        (*UnorderedMapPerIsolateDebugData::index(
             &raw mut (*this).per_isolate_data,
             &mut StackFrame::isolate(frame as *const StackFrame),
         ))
@@ -1153,7 +1155,7 @@ impl DebugInfoImpl {
             *FrameSummary::as_wasm(t.live())
         };
         let func_index = WasmFrameSummary::function_index(&raw const summary) as i32;
-        let func_code = (*VectorWasmFunction::index_const(
+        let func_code = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
             &raw const (*NativeModule::module(native_module)).functions,
             func_index as usize,
         ))
@@ -1174,7 +1176,7 @@ impl DebugInfoImpl {
     #[inline]
     pub unsafe fn prepare_step(this: *mut Self, frame: *mut WasmFrame) -> bool {
         rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
-        let code: *mut WasmCode = WasmFrame::wasm_code(frame);
+        let code = WasmFrame::wasm_code(frame);
         if !WasmCode::is_liftoff(code) {
             // Cannot step in TurboFan code.
             return false;
@@ -1210,7 +1212,7 @@ impl DebugInfoImpl {
     #[inline]
     pub unsafe fn prepare_step_out_to(this: *mut Self, frame: *mut WasmFrame) {
         rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
-        let code: *mut WasmCode = WasmFrame::wasm_code(frame);
+        let code = WasmFrame::wasm_code(frame);
         if !WasmCode::is_liftoff(code) {
             // Cannot step out to TurboFan code.
             return;
@@ -1226,19 +1228,19 @@ impl DebugInfoImpl {
             return;
         }
         rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let code: *mut WasmCode = WasmFrame::wasm_code(frame);
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let code = WasmFrame::wasm_code(frame);
         if !matches!(WasmCode::for_debugging(code), ForDebugging::ForStepping) {
             return;
         }
         let func_index = WasmCode::index(code);
-        let mut breakpoints = rt::room!(VectorI32Allocator);
+        let mut breakpoints = rt::room!(vector<i32, allocator<i32>>);
         Self::find_all_breakpoints(&raw mut breakpoints, this, func_index);
         let _breakpoints = rt::guard(&raw mut breakpoints);
         let mut dead_breakpoint = Self::dead_breakpoint(
             this,
             frame,
-            vector_of::<VectorI32Allocator, i32>(&raw mut breakpoints).to_i32_vector(),
+            vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut breakpoints).to_i32_vector(),
         );
         let dead_breakpoints: ConstVector<i32> = if dead_breakpoint == 0 {
             ConstVector::<i32>::new()
@@ -1248,7 +1250,7 @@ impl DebugInfoImpl {
         let new_code = Self::recompile_liftoff_with_breakpoints(
             this,
             func_index,
-            vector_of::<VectorI32Allocator, i32>(&raw mut breakpoints).to_i32_vector(),
+            vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut breakpoints).to_i32_vector(),
             dead_breakpoints,
         );
         Self::update_return_address(this, frame, new_code, ReturnLocation::AfterBreakpoint);
@@ -1256,11 +1258,11 @@ impl DebugInfoImpl {
 
     #[inline]
     pub unsafe fn clear_stepping_isolate(this: *mut Self, isolate: *mut Isolate) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let it = UnorderedMapPerIsolateDebugData::find_ptr_3(&raw mut (*this).per_isolate_data, &raw const isolate);
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let it = UnorderedMapPerIsolateDebugData::find_mut_ptr(&raw mut (*this).per_isolate_data, &raw const isolate);
         if !eq::<*mut Isolate, PerIsolateDebugData>(
             it,
-            UnorderedMapPerIsolateDebugData::end(&raw mut (*this).per_isolate_data),
+            UnorderedMapPerIsolateDebugData::end_mut(&raw mut (*this).per_isolate_data),
         ) {
             (*it.arrow()).second.stepping_frame = NO_ID;
         }
@@ -1278,11 +1280,11 @@ impl DebugInfoImpl {
         if matches!(Debug::last_step_action(Isolate::debug(isolate)), StepAction::StepNone) {
             return false;
         }
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let it = UnorderedMapPerIsolateDebugData::find_ptr_3(&raw mut (*this).per_isolate_data, &raw const isolate);
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let it = UnorderedMapPerIsolateDebugData::find_mut_ptr(&raw mut (*this).per_isolate_data, &raw const isolate);
         !eq::<*mut Isolate, PerIsolateDebugData>(
             it,
-            UnorderedMapPerIsolateDebugData::end(&raw mut (*this).per_isolate_data),
+            UnorderedMapPerIsolateDebugData::end_mut(&raw mut (*this).per_isolate_data),
         ) && (*it.arrow()).second.stepping_frame == StackFrame::id(frame as *const StackFrame)
     }
 
@@ -1293,61 +1295,63 @@ impl DebugInfoImpl {
         rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
         // Hold the mutex while modifying breakpoints, to ensure consistency when
         // multiple isolates set/remove breakpoints at the same time.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let function = VectorWasmFunction::index_const(
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let function = vector::<WasmFunction, allocator<WasmFunction>>::index(
             &raw const (*NativeModule::module((*this).native_module)).functions,
             func_index as usize,
         );
         let offset = position.wrapping_sub((*function).code.offset() as i32);
         let isolate_data =
-            UnorderedMapPerIsolateDebugData::index(&raw mut (*this).per_isolate_data, &raw const isolate);
-        let breakpoints =
-            UnorderedMapI32VectorI32::index(&raw mut (*isolate_data).breakpoints_per_function, &raw const func_index);
+            UnorderedMapPerIsolateDebugData::index_copy_2(&raw mut (*this).per_isolate_data, &raw const isolate);
+        let breakpoints = UnorderedMapI32VectorI32::index_copy(
+            &raw mut (*isolate_data).breakpoints_per_function,
+            &raw const func_index,
+        );
         let insertion_point = lower_bound::<__wrap_iter<*mut i32>, i32>(
-            VectorI32Allocator::begin(breakpoints),
-            VectorI32Allocator::end(breakpoints),
+            vector::<i32, allocator<i32>>::begin_mut(breakpoints),
+            vector::<i32, allocator<i32>>::end_mut(breakpoints),
             &raw const offset,
         );
-        if eq_wrap_iter::<i32>(insertion_point, VectorI32Allocator::end(breakpoints)) {
+        if eq_wrap_iter::<i32>(insertion_point, vector::<i32, allocator<i32>>::end_mut(breakpoints)) {
             return;
         }
         if *insertion_point.deref() != offset {
             return;
         }
-        VectorI32Allocator::erase_ptr___wrap_iter(breakpoints, __wrap_iter::<*const i32>::from_ptr(insertion_point));
-        let mut remaining = rt::room!(VectorI32Allocator);
+        vector::<i32, allocator<i32>>::erase_ptr(breakpoints, __wrap_iter::<*const i32>::from_ptr(insertion_point));
+        let mut remaining = rt::room!(vector<i32, allocator<i32>>);
         Self::find_all_breakpoints(&raw mut remaining, this, func_index);
         let _remaining = rt::guard(&raw mut remaining);
         // If the breakpoint is still set in another isolate, don't remove it.
         if binary_search::<__wrap_iter<*mut i32>, i32>(
-            VectorI32Allocator::begin(&raw mut remaining),
-            VectorI32Allocator::end(&raw mut remaining),
+            vector::<i32, allocator<i32>>::begin_mut(&raw mut remaining),
+            vector::<i32, allocator<i32>>::end_mut(&raw mut remaining),
             &raw const offset,
         ) {
             return;
         }
-        let mut dead_breakpoints = rt::room!(VectorI32Allocator);
+        let mut dead_breakpoints = rt::room!(vector<i32, allocator<i32>>);
         Self::dead_breakpoints(
             &raw mut dead_breakpoints,
             this,
             func_index,
-            vector_of::<VectorI32Allocator, i32>(&raw mut remaining).to_i32_vector(),
+            vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut remaining).to_i32_vector(),
             isolate,
         );
         let _dead_breakpoints = rt::guard(&raw mut dead_breakpoints);
         Self::update_breakpoints(
             this,
             func_index,
-            vector_of::<VectorI32Allocator, i32>(&raw mut remaining),
+            vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut remaining),
             isolate,
             (*isolate_data).stepping_frame,
-            vector_of::<VectorI32Allocator, i32>(&raw mut dead_breakpoints).to_i32_vector(),
+            vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut dead_breakpoints).to_i32_vector(),
         );
     }
 
     #[inline]
     pub unsafe fn remove_debug_side_tables(this: *mut Self, codes: ConstVector<*mut WasmCode>) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).debug_side_tables_mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).debug_side_tables_mutex));
         for code in rt::values(codes.begin(), codes.end()) {
             UnorderedMapDebugSideTable::erase_k(
                 &raw mut (*this).debug_side_tables,
@@ -1358,11 +1362,11 @@ impl DebugInfoImpl {
 
     #[inline]
     pub unsafe fn get_debug_side_table_if_exists(this: *const Self, code: *const WasmCode) -> *mut DebugSideTable {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).debug_side_tables_mutex));
-        let it = UnorderedMapDebugSideTable::find_const(&raw const (*this).debug_side_tables, &raw const code);
-        if eq_hash_const_iterator::<*const WasmCode, UniquePtrDebugSideTable>(
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).debug_side_tables_mutex));
+        let it = UnorderedMapDebugSideTable::find(&raw const (*this).debug_side_tables, &raw const code);
+        if eq_hash_const_iterator::<*const WasmCode, unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>(
             it,
-            UnorderedMapDebugSideTable::end_const(&raw const (*this).debug_side_tables),
+            UnorderedMapDebugSideTable::end(&raw const (*this).debug_side_tables),
         ) {
             std::ptr::null_mut::<DebugSideTable>()
         } else {
@@ -1372,16 +1376,17 @@ impl DebugInfoImpl {
 
     #[inline]
     pub unsafe fn has_removed_breakpoints(
-        removed: *const VectorI32Allocator,
-        remaining: *const VectorI32Allocator,
+        removed: *const vector<i32, allocator<i32>>,
+        remaining: *const vector<i32, allocator<i32>>,
     ) -> bool {
-        for offset in
-            rt::values(VectorI32Allocator::begin_const(removed).__i, VectorI32Allocator::end_const(removed).__i)
-        {
+        for offset in rt::values(
+            vector::<i32, allocator<i32>>::begin(removed).__i,
+            vector::<i32, allocator<i32>>::end(removed).__i,
+        ) {
             // Return true if we removed a breakpoint which is not part of remaining.
             if !binary_search::<__wrap_iter<*const i32>, i32>(
-                VectorI32Allocator::begin_const(remaining),
-                VectorI32Allocator::end_const(remaining),
+                vector::<i32, allocator<i32>>::begin(remaining),
+                vector::<i32, allocator<i32>>::end(remaining),
                 &raw const offset,
             ) {
                 return true;
@@ -1395,12 +1400,12 @@ impl DebugInfoImpl {
         // Put the code ref scope outside of the mutex, so we don't unnecessarily
         // hold the mutex while freeing code.
         rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let per_isolate_data_it =
-            UnorderedMapPerIsolateDebugData::find_ptr_3(&raw mut (*this).per_isolate_data, &raw const isolate);
+            UnorderedMapPerIsolateDebugData::find_mut_ptr(&raw mut (*this).per_isolate_data, &raw const isolate);
         if eq::<*mut Isolate, PerIsolateDebugData>(
             per_isolate_data_it,
-            UnorderedMapPerIsolateDebugData::end(&raw mut (*this).per_isolate_data),
+            UnorderedMapPerIsolateDebugData::end_mut(&raw mut (*this).per_isolate_data),
         ) {
             return;
         }
@@ -1410,26 +1415,26 @@ impl DebugInfoImpl {
             )
         );
         UnorderedMapPerIsolateDebugData::erase(&raw mut (*this).per_isolate_data, per_isolate_data_it);
-        let mut begin = UnorderedMapI32VectorI32::begin(removed_per_function);
-        let end = UnorderedMapI32VectorI32::end(removed_per_function);
-        while !eq::<i32, VectorI32Allocator>(begin, end) {
+        let mut begin = UnorderedMapI32VectorI32::begin_mut(removed_per_function);
+        let end = UnorderedMapI32VectorI32::end_mut(removed_per_function);
+        while !eq::<i32, vector<i32, allocator<i32>>>(begin, end) {
             {
                 let entry = begin.deref();
                 let func_index = (*entry).first;
                 let removed = &raw mut (*entry).second;
-                let mut remaining = rt::room!(VectorI32Allocator);
+                let mut remaining = rt::room!(vector<i32, allocator<i32>>);
                 Self::find_all_breakpoints(&raw mut remaining, this, func_index);
                 let _remaining = rt::guard(&raw mut remaining);
                 if Self::has_removed_breakpoints(removed, &raw const remaining) {
                     Self::recompile_liftoff_with_breakpoints(
                         this,
                         func_index,
-                        vector_of::<VectorI32Allocator, i32>(&raw mut remaining).to_i32_vector(),
+                        vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut remaining).to_i32_vector(),
                         ConstVector::<i32>::new(),
                     );
                 }
             }
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeI32VectorI32>>::inc(&raw mut begin);
+            __hash_map_iterator::<__hash_iterator<*mut __hash_node<HashValueTypeI32VectorI32, PairI32ConstI32Vector>>>::inc(&raw mut begin);
         }
     }
 
@@ -1437,27 +1442,37 @@ impl DebugInfoImpl {
     pub unsafe fn estimate_current_memory_consumption(this: *const Self) -> usize {
         let mut result: usize = size_of::<Self>();
         {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).debug_side_tables_mutex));
+            let _lock = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).debug_side_tables_mutex));
             result = result.wrapping_add(content_size_map_2::<
                 *const WasmCode,
-                UniquePtrDebugSideTable,
+                unique_ptr<DebugSideTable, default_delete<DebugSideTable>>,
                 HashPtr<*const WasmCode>,
             >(&raw const (*this).debug_side_tables));
-            let mut begin = UnorderedMapDebugSideTable::begin_const(&raw const (*this).debug_side_tables);
-            let end = UnorderedMapDebugSideTable::end_const(&raw const (*this).debug_side_tables);
-            while !eq_hash_const_iterator::<*const WasmCode, UniquePtrDebugSideTable>(begin, end) {
+            let mut begin = UnorderedMapDebugSideTable::begin(&raw const (*this).debug_side_tables);
+            let end = UnorderedMapDebugSideTable::end(&raw const (*this).debug_side_tables);
+            while !eq_hash_const_iterator::<*const WasmCode, unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>(
+                begin, end,
+            ) {
                 let parts = begin.deref();
                 let table = &raw const (*parts).second;
                 result = result.wrapping_add(DebugSideTable::estimate_current_memory_consumption((*table).arrow()));
-                __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeDebugSideTable>>::inc(&raw mut begin);
+                __hash_map_const_iterator::<
+                    __hash_const_iterator<*mut __hash_node<HashValueTypeDebugSideTable, PairWasmCodeConst>>,
+                >::inc(&raw mut begin);
             }
         }
         {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+            let _lock = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
             result = result.wrapping_add(content_size::<CachedDebuggingCode>(&raw const (*this).cached_debugging_code));
             for code in rt::each(
-                VectorCachedDebuggingCode::begin_const(&raw const (*this).cached_debugging_code).__i,
-                VectorCachedDebuggingCode::end_const(&raw const (*this).cached_debugging_code).__i,
+                vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::begin(
+                    &raw const (*this).cached_debugging_code,
+                )
+                .__i,
+                vector::<CachedDebuggingCode, allocator<CachedDebuggingCode>>::end(
+                    &raw const (*this).cached_debugging_code,
+                )
+                .__i,
             ) {
                 result = result.wrapping_add(
                     UniqueArray::<i32, *const i32>::size(&raw const (*code).breakpoint_offsets)
@@ -1469,31 +1484,31 @@ impl DebugInfoImpl {
                 result.wrapping_add(content_size_map_2::<*mut Isolate, PerIsolateDebugData, HashPtr<*mut Isolate>>(
                     &raw const (*this).per_isolate_data,
                 ));
-            let mut begin = UnorderedMapPerIsolateDebugData::begin_const(&raw const (*this).per_isolate_data);
-            let end = UnorderedMapPerIsolateDebugData::end_const(&raw const (*this).per_isolate_data);
+            let mut begin = UnorderedMapPerIsolateDebugData::begin(&raw const (*this).per_isolate_data);
+            let end = UnorderedMapPerIsolateDebugData::end(&raw const (*this).per_isolate_data);
             while !eq_hash_const_iterator::<*mut Isolate, PerIsolateDebugData>(begin, end) {
                 let parts = begin.deref();
                 let data = &raw const (*parts).second;
                 // Inlined handling of {PerIsolateDebugData}.
-                result = result.wrapping_add(content_size_map_2::<i32, VectorI32Allocator, hash<i32>>(
+                result = result.wrapping_add(content_size_map_2::<i32, vector<i32, allocator<i32>>, hash<i32>>(
                     &raw const (*data).breakpoints_per_function,
                 ));
-                let mut begin_2 = UnorderedMapI32VectorI32::begin_const(&raw const (*data).breakpoints_per_function);
-                let end_2 = UnorderedMapI32VectorI32::end_const(&raw const (*data).breakpoints_per_function);
-                while !eq_hash_const_iterator::<i32, VectorI32Allocator>(begin_2, end_2) {
+                let mut begin_2 = UnorderedMapI32VectorI32::begin(&raw const (*data).breakpoints_per_function);
+                let end_2 = UnorderedMapI32VectorI32::end(&raw const (*data).breakpoints_per_function);
+                while !eq_hash_const_iterator::<i32, vector<i32, allocator<i32>>>(begin_2, end_2) {
                     let parts_2 = begin_2.deref();
                     let breakpoints = &raw const (*parts_2).second;
                     result = result.wrapping_add(content_size::<i32>(breakpoints));
-                    __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeI32VectorI32>>::inc(
-                        &raw mut begin_2,
-                    );
+                    __hash_map_const_iterator::<
+                        __hash_const_iterator<*mut __hash_node<HashValueTypeI32VectorI32, PairI32ConstI32Vector>>,
+                    >::inc(&raw mut begin_2);
                 }
                 __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodePerIsolateDebugData>>::inc(
                     &raw mut begin,
                 );
             }
         }
-        if (*V8_FLAGS.p()).trace_wasm_offheap_memory.to_bool() {
+        if V8_FLAGS.trace_wasm_offheap_memory.to_bool() {
             print_f(c"DebugInfo: %zu\n".as_ptr(), rt::va!(result));
         }
         result
@@ -1511,26 +1526,26 @@ impl DebugInfoImpl {
         {
             // Only hold the mutex temporarily. We can't hold it while generating the
             // debug side table, because compilation takes the {NativeModule} lock.
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).debug_side_tables_mutex));
-            let it = UnorderedMapDebugSideTable::find(
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).debug_side_tables_mutex));
+            let it = UnorderedMapDebugSideTable::find_mut(
                 &raw mut (*this).debug_side_tables,
                 &raw const code as *const *const WasmCode,
             );
-            if !eq::<*const WasmCode, UniquePtrDebugSideTable>(
+            if !eq::<*const WasmCode, unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>(
                 it,
-                UnorderedMapDebugSideTable::end(&raw mut (*this).debug_side_tables),
+                UnorderedMapDebugSideTable::end_mut(&raw mut (*this).debug_side_tables),
             ) {
                 return (*it.arrow()).second.get();
             }
         }
         // Otherwise create the debug side table now.
-        rt::scoped!(UniquePtrDebugSideTable, debug_side_table = generate_liftoff_debug_side_table(code));
+        rt::scoped!(unique_ptr<DebugSideTable, default_delete<DebugSideTable>>, debug_side_table = generate_liftoff_debug_side_table(code));
         let ret_ = debug_side_table.get();
         // Check cache again, maybe another thread concurrently generated a debug
         // side table already.
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).debug_side_tables_mutex));
-            let slot = UnorderedMapDebugSideTable::index_wasm_code(
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).debug_side_tables_mutex));
+            let slot = UnorderedMapDebugSideTable::index_copy_wasm_code(
                 &raw mut (*this).debug_side_tables,
                 &raw const code as *const *const WasmCode,
             );
@@ -1540,7 +1555,10 @@ impl DebugInfoImpl {
             ) {
                 return (*slot).get();
             }
-            UniquePtrDebugSideTable::assign_move_unique_ptr_move(slot, &raw mut debug_side_table);
+            unique_ptr::<DebugSideTable, default_delete<DebugSideTable>>::assign_move_unique_ptr(
+                slot,
+                &raw mut debug_side_table,
+            );
         }
         // Print the code together with the debug table, if requested.
         WasmCode::maybe_print(code);
@@ -1597,12 +1615,14 @@ impl DebugInfoImpl {
         }
         if EntryValue::is_register(value) {
             let reg = LiftoffRegister::from_liftoff_code(*(*value).reg_code());
-            let gp_addr = DebugInfoImplGetValueClosure { debug_break_fp };
+            let gp_addr = move |reg: Register| {
+                debug_break_fp.wrapping_add(WasmDebugBreakFrameConstants::get_pushed_gp_register_offset(
+                    reg.base.code() as i32
+                ) as usize)
+            };
             if reg.is_gp_pair() {
-                let low_word =
-                    read_unaligned_value::<u32>(DebugInfoImplGetValueClosure::call(&raw const gp_addr, reg.low_gp()));
-                let high_word =
-                    read_unaligned_value::<u32>(DebugInfoImplGetValueClosure::call(&raw const gp_addr, reg.high_gp()));
+                let low_word = read_unaligned_value::<u32>(gp_addr(reg.low_gp()));
+                let high_word = read_unaligned_value::<u32>(gp_addr(reg.high_gp()));
                 return {
                     rt::local!(v = WasmValue::construct_from_usize(((high_word as usize) << 32) | low_word as usize));
                     *v
@@ -1610,7 +1630,7 @@ impl DebugInfoImpl {
             }
             if reg.is_gp() {
                 if WASM_I32.eq((*value).type_) {
-                    let addr = DebugInfoImplGetValueClosure::call(&raw const gp_addr, reg.gp());
+                    let addr: usize = gp_addr(reg.gp());
                     return {
                         rt::local!(v = WasmValue::construct_from_u32(read_unaligned_value::<u32>(addr)));
                         *v
@@ -1618,18 +1638,13 @@ impl DebugInfoImpl {
                 } else if WASM_I64.eq((*value).type_) {
                     return {
                         rt::local!(
-                            v = WasmValue::construct_from_usize(read_unaligned_value::<usize>(
-                                DebugInfoImplGetValueClosure::call(&raw const gp_addr, reg.gp())
-                            ))
+                            v = WasmValue::construct_from_usize(read_unaligned_value::<usize>(gp_addr(reg.gp())))
                         );
                         *v
                     };
                 } else if (*value).type_.base.is_ref() {
                     let obj = DirectHandle::<Object>::with_object_object(
-                        TaggedObject::with_o(read_unaligned_value::<usize>(DebugInfoImplGetValueClosure::call(
-                            &raw const gp_addr,
-                            reg.gp(),
-                        ))),
+                        TaggedObject::with_o(read_unaligned_value::<usize>(gp_addr(reg.gp()))),
                         isolate,
                     );
                     // TODO(jkummerow): Consider changing {value->type} to be a
@@ -1719,24 +1734,7 @@ impl DebugInfoImpl {
             }
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DebugInfoImplGetValueClosure {
-    pub debug_break_fp: usize,
-}
-
-impl DebugInfoImplGetValueClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, reg: Register) -> usize {
-        (*this)
-            .debug_break_fp
-            .wrapping_add(WasmDebugBreakFrameConstants::get_pushed_gp_register_offset(reg.base.code() as i32) as usize)
-    }
-}
-
-impl DebugInfoImpl {
     /// After installing a Liftoff code object with a different set of breakpoints,
     /// update return addresses on the stack so that execution resumes in the new
     /// code. The frame layout itself should be independent of breakpoints.
@@ -1765,7 +1763,7 @@ impl DebugInfoImpl {
                 if WasmFrame::native_module(frame) != WasmCode::native_module(new_code) {
                     break 'next;
                 }
-                let code: *mut WasmCode = WasmFrame::wasm_code(frame);
+                let code = WasmFrame::wasm_code(frame);
                 if !WasmCode::is_liftoff(code) || WasmCode::index(code) != WasmCode::index(new_code) {
                     break 'next;
                 }
@@ -1824,7 +1822,7 @@ impl DebugInfoImpl {
         }
         // Another implicit return is at the last EXPR_END in the function body.
         let func_index = WasmFrameSummary::function_index(&raw const summary) as i32;
-        let code = (*VectorWasmFunction::index_const(
+        let code = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
             &raw const (*NativeModule::module(native_module)).functions,
             func_index as usize,
         ))
@@ -1855,22 +1853,28 @@ impl DebugInfoImpl {
 
 impl CachedDebuggingCode {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).func_index = (*p1).func_index;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).func_index = (*other).func_index;
         UniqueArray::<i32, *const i32>::construct(
             &raw mut (*this).breakpoint_offsets,
-            &raw mut (*p1).breakpoint_offsets,
+            &raw mut (*other).breakpoint_offsets,
         );
-        UniqueArray::<i32, *const i32>::construct(&raw mut (*this).dead_breakpoints, &raw mut (*p1).dead_breakpoints);
-        (*this).code = (*p1).code;
+        UniqueArray::<i32, *const i32>::construct(
+            &raw mut (*this).dead_breakpoints,
+            &raw mut (*other).dead_breakpoints,
+        );
+        (*this).code = (*other).code;
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).func_index = (*p1).func_index;
-        UniqueArray::<i32, *const i32>::assign(&raw mut (*this).breakpoint_offsets, &raw mut (*p1).breakpoint_offsets);
-        UniqueArray::<i32, *const i32>::assign(&raw mut (*this).dead_breakpoints, &raw mut (*p1).dead_breakpoints);
-        (*this).code = (*p1).code;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).func_index = (*other).func_index;
+        UniqueArray::<i32, *const i32>::assign(
+            &raw mut (*this).breakpoint_offsets,
+            &raw mut (*other).breakpoint_offsets,
+        );
+        UniqueArray::<i32, *const i32>::assign(&raw mut (*this).dead_breakpoints, &raw mut (*other).dead_breakpoints);
+        (*this).code = (*other).code;
         this
     }
 
@@ -1881,30 +1885,11 @@ impl CachedDebuggingCode {
     }
 }
 
-impl scope::New for PerIsolateDebugData {
-    #[inline(always)]
-    unsafe fn new() -> Self { PerIsolateDebugData::new() }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for PerIsolateDebugData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PerIsolateDebugData::destroy(this) }
-}
-
-impl ConstructCopy<*mut CachedDebuggingCode, 0, (), (), (), (), (), (), (), (), (), (), 0> for CachedDebuggingCode {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { CachedDebuggingCode::construct_move(this, p1) }
-}
-
-impl AssignMove<*mut CachedDebuggingCode, (), ()> for CachedDebuggingCode {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { CachedDebuggingCode::assign_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for CachedDebuggingCode {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CachedDebuggingCode::destroy(this) }
-}
+rt::forward!(PerIsolateDebugData as New: new() -> Self = Self::new);
+rt::forward!(PerIsolateDebugData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CachedDebuggingCode as ConstructMove<*mut CachedDebuggingCode, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(CachedDebuggingCode as AssignMove<*mut CachedDebuggingCode, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(CachedDebuggingCode as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl DebugInfo {
     pub unsafe fn construct(this: *mut Self, native_module: *mut NativeModule) {
@@ -1912,21 +1897,15 @@ impl DebugInfo {
     }
 }
 
-impl stats_collector::ConstructCopy<*mut NativeModule> for DebugInfo {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, native_module: *mut NativeModule) {
-        DebugInfo::construct(this, native_module)
+rt::forward!(DebugInfo as ConstructCopy<*mut NativeModule>: construct_copy(this: *mut Self, native_module: *mut NativeModule) = Self::construct);
+
+impl DebugInfo {
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<DebugInfoImpl, default_delete<DebugInfoImpl>>::destroy_2::<()>(&raw mut (*this).impl_);
     }
 }
 
-impl DebugInfo {
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrDebugInfoImpl::destroy_2::<()>(&raw mut (*this).impl_); }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for DebugInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DebugInfo::destroy(this) }
-}
+rt::forward!(DebugInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl DebugInfo {
     /// For the frame inspection methods below:
@@ -2036,7 +2015,7 @@ pub unsafe fn find_next_breakable_position(
     );
     let mut locals = BodyLocalDecls::new();
     let module_start = NativeModule::wire_bytes(native_module).begin();
-    let func = VectorWasmFunction::index_const(
+    let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
         &raw const (*NativeModule::module(native_module)).functions,
         func_index as usize,
     );
@@ -2074,14 +2053,13 @@ pub unsafe fn set_break_on_entry_flag(script: Tagged<Script>, enabled: bool) {
     // Update the "break_on_entry" flag on all live instances.
     let weak_instance_list = Script::wasm_weak_instance_list(script.arrow());
     let isolate = Isolate::Current();
-    let weak_instance_len =
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(weak_instance_list.arrow()));
+    let weak_instance_len = *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(weak_instance_list.arrow()));
     for i in 0..weak_instance_len {
-        if WeakArrayList::get(weak_instance_list.arrow(), i).base.is_cleared() {
+        if WeakArrayList::get(weak_instance_list.arrow(), i).base.is_cleared_weak() {
             continue;
         }
         let instance = cast::<TaggedHeapObject, Tagged<WasmInstanceObject>, WasmInstanceObject, HeapObject>(
-            WeakArrayList::get(weak_instance_list.arrow(), i).base.get_heap_object(),
+            WeakArrayList::get(weak_instance_list.arrow(), i).base.get_heap_object_weak(),
         );
         WasmTrustedInstanceData::set_break_on_entry(
             WasmInstanceObject::trusted_data(instance.arrow(), IsolateForSandbox::new::<Isolate>(isolate)).arrow(),
@@ -2104,12 +2082,13 @@ impl WasmScript {
             CppGCManagedPtr<NativeModule>,
             native_module = Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
         let func_index = get_containing_wasm_function(module, *position as u32);
         if func_index < 0 {
             return false;
         }
-        let func = VectorWasmFunction::index_const(&raw const (*module).functions, func_index as usize);
+        let func =
+            vector::<WasmFunction, allocator<WasmFunction>>::index(&raw const (*module).functions, func_index as usize);
         let offset_in_func = (*position).wrapping_sub((*func).code.offset() as i32);
         let breakable_offset = find_next_breakable_position(
             CppGCManagedPtr::<NativeModule>::raw(&raw mut native_module),
@@ -2166,12 +2145,13 @@ impl WasmScript {
             CppGCManagedPtr<NativeModule>,
             native_module = Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
-        let func = VectorWasmFunction::index_const(&raw const (*module).functions, func_index as usize);
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let func =
+            vector::<WasmFunction, allocator<WasmFunction>>::index(&raw const (*module).functions, func_index as usize);
         // Insert new break point into {wasm_breakpoint_infos} of the script.
         Self::add_breakpoint_to_info(script, ((*func).code.offset() as i32).wrapping_add(offset), break_point);
         DebugInfo::set_breakpoint(
-            NativeModule::get_debug_info(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module)),
+            NativeModule::get_debug_info(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module)),
             func_index,
             offset,
             isolate,
@@ -2194,8 +2174,8 @@ pub unsafe fn find_breakpoint_info_insert_pos(breakpoint_infos: Tagged<FixedArra
     // the right. {position} is either {ON_ENTRY_BREAKPOINT_POSITION} (which is -1),
     // or positive.
     let mut left: i32 = 0; // inclusive
-    let mut right = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-        breakpoint_infos.arrow() as *const FixedArrayBase,
+    let mut right = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+        breakpoint_infos.arrow() as *const FixedArrayBase
     )) as i32; // exclusive
     while right.wrapping_sub(left) > 1 {
         let mid = left.wrapping_add(right.wrapping_sub(left) / 2);
@@ -2222,7 +2202,7 @@ pub unsafe fn has_breakpoint_at_position(script: Tagged<Script>, position: i32) 
     }
     let breakpoint_infos = Script::wasm_breakpoint_infos(script.arrow());
     let pos = find_breakpoint_info_insert_pos(breakpoint_infos, position);
-    pos < *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+    pos < *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
         breakpoint_infos.arrow() as *const FixedArrayBase
     )) as i32
         && get_breakpoint_pos(<TaggedArrayBase<FixedArray, Object>>::get(
@@ -2241,14 +2221,13 @@ pub unsafe fn any_other_script_has_breakpoint_at_position(
     if wasm_scripts.is_null() {
         return false;
     }
-    let wasm_scripts_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(
-        wasm_scripts.arrow().arrow().arrow(),
-    ));
+    let wasm_scripts_len =
+        *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(wasm_scripts.arrow().arrow().arrow()));
     for i in 0..wasm_scripts_len {
         let mut raw_script = TaggedHeapObject::new();
         if !WeakArrayList::get(wasm_scripts.arrow().arrow().arrow(), i)
             .base
-            .get_heap_object_with_result(&raw mut raw_script)
+            .get_heap_object_with_result_weak(&raw mut raw_script)
         {
             continue;
         }
@@ -2284,7 +2263,7 @@ impl WasmScript {
         );
         let int_pos = find_breakpoint_info_insert_pos(breakpoint_infos.deref(), position);
         let pos = int_pos as u32;
-        let breakpoint_infos_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let breakpoint_infos_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             breakpoint_infos.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         // Does a BreakPointInfo object already exist for this position?
@@ -2346,10 +2325,13 @@ impl WasmScript {
                     position,
                 ) {
                     // Remove the breakpoint from DebugInfo and recompile.
-                    let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+                    let module =
+                        NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
                     let func_index = get_containing_wasm_function(module, position as u32);
                     DebugInfo::remove_breakpoint(
-                        NativeModule::get_debug_info(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module)),
+                        NativeModule::get_debug_info(CppGCManagedPtr::<NativeModule>::arrow_mut(
+                            &raw mut native_module,
+                        )),
                         func_index,
                         position,
                         isolate,
@@ -2370,7 +2352,7 @@ impl WasmScript {
             isolate,
         );
         // If the array exists, it should not be empty.
-        let breakpoint_infos_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let breakpoint_infos_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             breakpoint_infos.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         let mut i: u32 = 0;
@@ -2445,7 +2427,7 @@ impl WasmScript {
             Debug::record_wasm_script_with_breakpoints(Isolate::debug(isolate), script);
         }
         let insert_pos = find_breakpoint_info_insert_pos(breakpoint_infos.deref(), position);
-        let breakpoint_infos_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let breakpoint_infos_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             breakpoint_infos.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         // If a BreakPointInfo object already exists for this position, add the new
@@ -2536,7 +2518,7 @@ impl WasmScript {
         native_module: *const NativeModule,
         start: *const Location,
         end: *const Location,
-        locations: *mut VectorBreakLocationAllocator,
+        locations: *mut vector<BreakLocation, allocator<BreakLocation>>,
     ) -> bool {
         let module = NativeModule::module(native_module);
         let functions = &raw const (*module).functions;
@@ -2562,15 +2544,20 @@ impl WasmScript {
         let end_offset: u32;
         if Location::is_empty(end) {
             // Default: everything till the end of the Script.
-            end_func_index = VectorWasmFunction::size(functions).wrapping_sub(1) as i32;
-            end_offset = (*VectorWasmFunction::index_const(functions, end_func_index as usize)).code.end_offset();
+            end_func_index = vector::<WasmFunction, allocator<WasmFunction>>::size(functions).wrapping_sub(1) as i32;
+            end_offset = (*vector::<WasmFunction, allocator<WasmFunction>>::index(functions, end_func_index as usize))
+                .code
+                .end_offset();
         } else {
             // If end is specified: Use it and check for valid input.
             end_offset = Location::get_column_number(end) as u32;
             end_func_index = get_nearest_wasm_function(module, end_offset);
         }
         if start_func_index == end_func_index
-            && start_offset > (*VectorWasmFunction::index_const(functions, end_func_index as usize)).code.end_offset()
+            && start_offset
+                > (*vector::<WasmFunction, allocator<WasmFunction>>::index(functions, end_func_index as usize))
+                    .code
+                    .end_offset()
         {
             return false;
         }
@@ -2581,7 +2568,7 @@ impl WasmScript {
         let mut func_idx = start_func_index;
         while func_idx <= end_func_index {
             'next: {
-                let func = VectorWasmFunction::index_const(functions, func_idx as usize);
+                let func = vector::<WasmFunction, allocator<WasmFunction>>::index(functions, func_idx as usize);
                 if (*func).code.length() == 0 {
                     break 'next;
                 }
@@ -2607,7 +2594,7 @@ impl WasmScript {
                         if !WasmOpcodes::is_breakable(BytecodeIterator::current(iterator)) {
                             break 'next2;
                         }
-                        VectorBreakLocationAllocator::emplace_back_22::<
+                        vector::<BreakLocation, allocator<BreakLocation>>::emplace_back_6::<
                             i32,
                             u32,
                             BreakLocationType,
@@ -2674,8 +2661,8 @@ impl WasmScript {
         );
         let insert_pos = find_breakpoint_info_insert_pos(breakpoint_infos.deref(), position);
         if insert_pos
-            >= *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                breakpoint_infos.arrow().arrow().arrow() as *const FixedArrayBase,
+            >= *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+                breakpoint_infos.arrow().arrow().arrow() as *const FixedArrayBase
             )) as i32
         {
             return MaybeDirectHandle::new();
@@ -2729,8 +2716,8 @@ impl WasmScript {
             return MaybeDirectHandle::from_direct_handle(break_points_hit);
         }
         let array = cast::<DirectHandle<Object>, DirectHandle<FixedArray>, FixedArray, Object>(break_points);
-        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            array.arrow().arrow().arrow() as *const FixedArrayBase,
+        let array_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            array.arrow().arrow().arrow() as *const FixedArrayBase
         ));
         let break_points_hit = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,

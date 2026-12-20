@@ -4,7 +4,7 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/partition_alloc_base/types/strong_alias.h
 
-use crate::opaque::EnableMemoryTaggingTag;
+use crate::opaque::{EnableBrpTag, EnableMemoryTaggingTag, EnableTighterAlignedAllocBoundTag, EventuallyZeroFreedMemoryTag};
 
 /// A type-safe alternative for a typedef or a 'using' directive.
 ///
@@ -72,12 +72,20 @@ pub struct StrongAlias<TagType> {
     pub _of: std::marker::PhantomData<TagType>,
 }
 
+pub type EnableBrp = StrongAlias<EnableBrpTag>;
+
+pub type EnableMemoryTagging = StrongAlias<EnableMemoryTaggingTag>;
+
+pub type EnableTighterAlignedAllocBound = StrongAlias<EnableTighterAlignedAllocBoundTag>;
+
+pub type EventuallyZeroFreedMemory = StrongAlias<EventuallyZeroFreedMemoryTag>;
+
 impl<TagType: Copy> StrongAlias<TagType> {
     #[inline]
     pub unsafe fn new(v: bool) -> Self { Self { value: v, _of: std::marker::PhantomData } }
 }
 
-impl StrongAlias<EnableMemoryTaggingTag> {
+impl EnableMemoryTagging {
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> *const bool { &raw const (*this).value }
 }

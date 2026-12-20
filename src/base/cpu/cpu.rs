@@ -11,7 +11,6 @@
 // The classes have the same definition for all architectures. The
 // implementation for a particular architecture is put in cpu<arch>.cc.
 // The build system then uses the implementation for the target architecture.
-//
 
 // ----------------------------------------------------------------------------
 // CPU

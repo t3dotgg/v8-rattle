@@ -5,9 +5,8 @@
 // From src/builtins/builtins-shadow-realm.cc
 
 use crate::include::v8_maybe::NULL_MAYBE;
-use crate::lib::utility::PairStringMaybeDirectHandle;
-use crate::opaque::AllowAllocationTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::lib::utility::pair;
+use crate::src::base::strong_alias::AllowAllocation;
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
@@ -35,7 +34,7 @@ use crate::src::objects::objects::{Object, WriteBarrierMode, is_callable};
 use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 /// https://tc39.es/proposal-shadowrealm/#sec-shadowrealm-constructor
@@ -173,11 +172,11 @@ pub unsafe fn builtin_impl_shadow_realm_prototype_evaluate(
     let factory = Isolate::factory(isolate);
     // 1. Let O be this value.
     // 2. Perform ? ValidateShadowRealmObject(O).
-    if !is_js_shadow_realm(args.receiver().deref_3().base) {
+    if !is_js_shadow_realm(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -195,9 +194,7 @@ pub unsafe fn builtin_impl_shadow_realm_prototype_evaluate(
             false,
         );
     }
-    let shadow_realm = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSShadowRealm>, JSShadowRealm, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let shadow_realm = cast::<Handle<JSAny>, Handle<JSShadowRealm>, JSShadowRealm, JSAny>(args.receiver());
     // 3. If Type(sourceText) is not String, throw a TypeError exception.
     if !is_string(source_text.deref_object()) {
         return Isolate::throw(
@@ -228,7 +225,7 @@ pub unsafe fn builtin_impl_shadow_realm_prototype_evaluate(
     // https://tc39.es/proposal-shadowrealm/#sec-performshadowrealmeval
     // 1. Perform ? HostEnsureCanCompileStrings(callerRealm, evalRealm).
     // Run embedder pre-checks before executing the source code.
-    let PairStringMaybeDirectHandle { first: validated_source, second: unhandled_object } =
+    let pair { first: validated_source, second: unhandled_object } =
         Compiler::validate_dynamic_compilation_source(isolate, eval_context, source_text, false);
     if unhandled_object {
         return Isolate::throw(
@@ -333,7 +330,7 @@ pub unsafe fn builtin_impl_shadow_realm_prototype_evaluate(
                     >(
                         factory as *mut FactoryBase<Factory>
                     )),
-                    StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                    AllowAllocation::new(true),
                 ));
             return Isolate::re_throw(
                 isolate,

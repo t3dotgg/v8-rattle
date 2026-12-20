@@ -33,7 +33,7 @@ use crate::lib::memory::{
     UniquePtrAtomicopsRelaxedMemcmpTest, UniquePtrAtomicopsRelaxedMemmoveTest, UniquePtrAtomicopsStoreTest, allocator,
     make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::atomicops::{
     acquire_load_i32, acquire_load_isize, relaxed_atomic_increment_i32, relaxed_atomic_increment_isize,
     relaxed_compare_and_swap_i32, relaxed_compare_and_swap_isize, relaxed_load_i32, relaxed_load_i8,
@@ -46,13 +46,13 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
 macro_rules! check_equ {
     ($v1:expr, $v2:expr, $text:literal) => {
-        let _cmp = crate::src::copies::base::logging::cmp_eq_impl_isize_isize($v1, $v2);
+        let _cmp = crate::src::copies::base::logging::cmp_eq_impl_isize($v1, $v2);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
@@ -657,31 +657,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAtomicopsAtomicIncrementTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AtomicIncrement".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    242,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                242,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
@@ -691,12 +680,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 242,
             ),
-            UniquePtrAtomicopsAtomicIncrementTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AtomicopsAtomicIncrementTest>>(
-                    TestFactoryImplVtable::<AtomicopsAtomicIncrementTest>::new_atomicops_atomic_increment_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAtomicopsAtomicIncrementTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AtomicopsAtomicIncrementTest>,
+                    UniquePtrAtomicopsAtomicIncrementTest,
+                >(
+                    TestFactoryImpl::<AtomicopsAtomicIncrementTest>::new_atomicops_atomic_increment_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -705,7 +697,7 @@ impl AtomicopsAtomicIncrementTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMICOPS_ATOMIC_INCREMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMICOPS_ATOMIC_INCREMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -757,31 +749,20 @@ pub static ATOMICOPS_COMPARE_AND_SWAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_atomicops_compare_and_swap_test_test_info() {
     *ATOMICOPS_COMPARE_AND_SWAP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAtomicopsCompareAndSwapTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CompareAndSwap".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    247,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                247,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
@@ -791,12 +772,15 @@ pub unsafe fn start_atomicops_compare_and_swap_test_test_info() {
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 247,
             ),
-            UniquePtrAtomicopsCompareAndSwapTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AtomicopsCompareAndSwapTest>>(
-                    TestFactoryImplVtable::<AtomicopsCompareAndSwapTest>::new_atomicops_compare_and_swap_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAtomicopsCompareAndSwapTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AtomicopsCompareAndSwapTest>,
+                    UniquePtrAtomicopsCompareAndSwapTest,
+                >(
+                    TestFactoryImpl::<AtomicopsCompareAndSwapTest>::new_atomicops_compare_and_swap_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -805,7 +789,7 @@ impl AtomicopsCompareAndSwapTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMICOPS_COMPARE_AND_SWAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMICOPS_COMPARE_AND_SWAP_TEST_VTABLE);
     }
 
     #[inline]
@@ -857,31 +841,20 @@ pub static ATOMICOPS_ATOMIC_EXCHANGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_atomicops_atomic_exchange_test_test_info() {
     *ATOMICOPS_ATOMIC_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAtomicopsAtomicExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AtomicExchange".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    252,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                252,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
@@ -891,12 +864,15 @@ pub unsafe fn start_atomicops_atomic_exchange_test_test_info() {
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 252,
             ),
-            UniquePtrAtomicopsAtomicExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AtomicopsAtomicExchangeTest>>(
-                    TestFactoryImplVtable::<AtomicopsAtomicExchangeTest>::new_atomicops_atomic_exchange_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAtomicopsAtomicExchangeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AtomicopsAtomicExchangeTest>,
+                    UniquePtrAtomicopsAtomicExchangeTest,
+                >(
+                    TestFactoryImpl::<AtomicopsAtomicExchangeTest>::new_atomicops_atomic_exchange_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -905,7 +881,7 @@ impl AtomicopsAtomicExchangeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMICOPS_ATOMIC_EXCHANGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMICOPS_ATOMIC_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -957,31 +933,20 @@ pub static ATOMICOPS_ATOMIC_INCREMENT_BOUNDS_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_atomicops_atomic_increment_bounds_test_test_info() {
     *ATOMICOPS_ATOMIC_INCREMENT_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAtomicopsAtomicIncrementBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AtomicIncrementBounds".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    257,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                257,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
@@ -991,10 +956,15 @@ pub unsafe fn start_atomicops_atomic_increment_bounds_test_test_info() {
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 257,
             ),
-            UniquePtrAtomicopsAtomicIncrementBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AtomicopsAtomicIncrementBoundsTest>>(TestFactoryImplVtable::<AtomicopsAtomicIncrementBoundsTest>::new_atomicops_atomic_increment_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAtomicopsAtomicIncrementBoundsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AtomicopsAtomicIncrementBoundsTest>,
+                    UniquePtrAtomicopsAtomicIncrementBoundsTest,
+                >(
+                    TestFactoryImpl::<AtomicopsAtomicIncrementBoundsTest>::new_atomicops_atomic_increment_bounds_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1003,7 +973,7 @@ impl AtomicopsAtomicIncrementBoundsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMICOPS_ATOMIC_INCREMENT_BOUNDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMICOPS_ATOMIC_INCREMENT_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1057,31 +1027,20 @@ pub static ATOMICOPS_STORE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::z
 
 pub unsafe fn start_atomicops_store_test_test_info() {
     *ATOMICOPS_STORE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAtomicopsStoreTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Store".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    262,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                262,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
@@ -1091,13 +1050,12 @@ pub unsafe fn start_atomicops_store_test_test_info() {
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 262,
             ),
-            UniquePtrAtomicopsStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AtomicopsStoreTest>>(TestFactoryImplVtable::<
-                    AtomicopsStoreTest,
-                >::new_atomicops_store_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAtomicopsStoreTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<AtomicopsStoreTest>, UniquePtrAtomicopsStoreTest>(
+                    TestFactoryImpl::<AtomicopsStoreTest>::new_atomicops_store_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1106,7 +1064,7 @@ impl AtomicopsStoreTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMICOPS_STORE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMICOPS_STORE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1159,31 +1117,20 @@ pub static ATOMICOPS_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_atomicops_load_test_test_info() {
     *ATOMICOPS_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAtomicopsLoadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Load".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    268,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                268,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
@@ -1193,13 +1140,12 @@ pub unsafe fn start_atomicops_load_test_test_info() {
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 268,
             ),
-            UniquePtrAtomicopsLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AtomicopsLoadTest>>(TestFactoryImplVtable::<
-                    AtomicopsLoadTest,
-                >::new_atomicops_load_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAtomicopsLoadTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<AtomicopsLoadTest>, UniquePtrAtomicopsLoadTest>(
+                    TestFactoryImpl::<AtomicopsLoadTest>::new_atomicops_load_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1208,7 +1154,7 @@ impl AtomicopsLoadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMICOPS_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMICOPS_LOAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -1280,31 +1226,20 @@ pub static ATOMICOPS_RELAXED_MEMMOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_atomicops_relaxed_memmove_test_test_info() {
     *ATOMICOPS_RELAXED_MEMMOVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAtomicopsRelaxedMemmoveTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Relaxed_Memmove".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    274,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                274,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
@@ -1314,12 +1249,15 @@ pub unsafe fn start_atomicops_relaxed_memmove_test_test_info() {
                 c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                 274,
             ),
-            UniquePtrAtomicopsRelaxedMemmoveTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AtomicopsRelaxedMemmoveTest>>(
-                    TestFactoryImplVtable::<AtomicopsRelaxedMemmoveTest>::new_atomicops_relaxed_memmove_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAtomicopsRelaxedMemmoveTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AtomicopsRelaxedMemmoveTest>,
+                    UniquePtrAtomicopsRelaxedMemmoveTest,
+                >(
+                    TestFactoryImpl::<AtomicopsRelaxedMemmoveTest>::new_atomicops_relaxed_memmove_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1328,7 +1266,7 @@ impl AtomicopsRelaxedMemmoveTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMICOPS_RELAXED_MEMMOVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMICOPS_RELAXED_MEMMOVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1397,57 +1335,48 @@ impl AtomicopsRelaxedMemcmpTest {
 pub static ATOMICOPS_RELAXED_MEMCMP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_atomicops_relaxed_memcmp_test_test_info() {
-    *ATOMICOPS_RELAXED_MEMCMP_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrAtomicopsRelaxedMemcmpTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"Relaxed_Memcmp".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        291,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *ATOMICOPS_RELAXED_MEMCMP_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Relaxed_Memcmp".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                    291,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
-                    291,
-                ),
-                UniquePtrAtomicopsRelaxedMemcmpTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<AtomicopsRelaxedMemcmpTest>>(
-                        TestFactoryImplVtable::<AtomicopsRelaxedMemcmpTest>::new_atomicops_relaxed_memcmp_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                291,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
+                291,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
+                291,
+            ),
+            UniquePtrAtomicopsRelaxedMemcmpTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AtomicopsRelaxedMemcmpTest>,
+                    UniquePtrAtomicopsRelaxedMemcmpTest,
+                >(
+                    TestFactoryImpl::<AtomicopsRelaxedMemcmpTest>::new_atomicops_relaxed_memcmp_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl AtomicopsRelaxedMemcmpTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMICOPS_RELAXED_MEMCMP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMICOPS_RELAXED_MEMCMP_TEST_VTABLE);
     }
 
     #[inline]

@@ -5,7 +5,7 @@
 // From test/unittests/compiler/types-unittest.cc
 
 use crate::include::v8_internal::{
-    WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter, smi_values_are31_bits, smi_values_are32_bits,
+    WrappedIteratorObjectDirectHandleUnchecked, smi_values_are31_bits, smi_values_are32_bits,
 };
 use crate::lib::memory::{
     UniquePtrTypesTestBitsetGlbTest, UniquePtrTypesTestBitsetLubTest, UniquePtrTypesTestBitsetTypeTest,
@@ -16,9 +16,9 @@ use crate::lib::memory::{
     UniquePtrTypesTestUnion3Test, UniquePtrTypesTestUnion4Test, allocator, make_unique,
 };
 use crate::lib::optional::optional;
-use crate::lib::string::basic_string;
-use crate::lib::utility::swap_ref;
-use crate::lib::vector::{VectorObjectHandleAllocator, VectorTypeAllocator};
+use crate::lib::string::string;
+use crate::lib::utility::swap_mut;
+use crate::lib::vector::{VectorObjectHandle, vector};
 use crate::src::base::logging::{check, check_eq};
 use crate::src::base::vector::ConstVector;
 use crate::src::common::globals::AllocationType;
@@ -38,12 +38,12 @@ use crate::src::objects::string::{InternalizedString, String};
 use crate::src::strings::string_hasher::StringHasher;
 use crate::test_::common::types_fuzz::Types;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_types_test;
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -57,35 +57,27 @@ pub unsafe fn is_integer(x: f64) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypesTest {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
     pub t: Types,
 }
 
 impl TypesTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_VTABLE);
         Types::destroy(&raw mut (*this).t);
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_VTABLE);
         Types::construct(
             &raw mut (*this).t,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
-            Isolate::random_number_generator(WithInternalIsolateMixinTestWithContext::isolate(
-                this as *const WithInternalIsolateMixinTestWithContext,
-            )),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            Isolate::random_number_generator(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
         );
     }
 
@@ -172,8 +164,8 @@ impl TypesTest {
     #[inline]
     pub unsafe fn is_some_type(this: *mut Self) {
         for t in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             check_eq!(1, Self::is_bitset(this, t) as i32 + t.is_heap_constant() as i32 + t.is_range() as i32 + t.is_other_number_constant() as i32 + Self::is_union(this, t) as i32, c"1 == this->IsBitset(t) + t.IsHeapConstant() + t.IsRange() + t.IsOtherNumberConstant() + this->IsUnion(t)");
         }
@@ -191,12 +183,12 @@ impl TypesTest {
         );
         // Union(T1, T2) is bitset for bitsets T1,T2
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let union12 = Types::union_(&raw mut (*this).t, type1, type2);
                 check!(
@@ -207,12 +199,12 @@ impl TypesTest {
         }
         // intersect(T1, T2) is bitset for bitsets T1,T2
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let intersect12 = Types::intersect(&raw mut (*this).t, type1, type2);
                 check!(
@@ -224,12 +216,12 @@ impl TypesTest {
         }
         // Union(T1, T2) is bitset if T2 is bitset and T1.Is(T2)
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let union12 = Types::union_(&raw mut (*this).t, type1, type2);
                 check!(
@@ -241,12 +233,12 @@ impl TypesTest {
         }
         // Union(T1, T2) is bitwise disjunction for bitsets T1,T2
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let union12 = Types::union_(&raw mut (*this).t, type1, type2);
                 if Self::is_bitset(this, type1) && Self::is_bitset(this, type2) {
@@ -259,12 +251,12 @@ impl TypesTest {
         }
         // intersect(T1, T2) is bitwise conjunction for bitsets T1,T2 (modulo None)
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 if Self::is_bitset(this, type1) && Self::is_bitset(this, type2) {
                     let intersect12 = Types::intersect(&raw mut (*this).t, type1, type2);
@@ -279,8 +271,8 @@ impl TypesTest {
     pub unsafe fn constant(this: *mut Self) {
         // Constructor
         for value in rt::values(
-            VectorObjectHandleAllocator::begin(&raw mut (*this).t.values).__i,
-            VectorObjectHandleAllocator::end(&raw mut (*this).t.values).__i,
+            VectorObjectHandle::begin_mut(&raw mut (*this).t.values).__i,
+            VectorObjectHandle::end_mut(&raw mut (*this).t.values).__i,
         ) {
             let type_ = Types::constant_object(&raw mut (*this).t, value);
             check!(
@@ -290,8 +282,8 @@ impl TypesTest {
         }
         // Value attribute
         for value in rt::values(
-            VectorObjectHandleAllocator::begin(&raw mut (*this).t.values).__i,
-            VectorObjectHandleAllocator::end(&raw mut (*this).t.values).__i,
+            VectorObjectHandle::begin_mut(&raw mut (*this).t.values).__i,
+            VectorObjectHandle::end_mut(&raw mut (*this).t.values).__i,
         ) {
             let type_ = Types::constant_object(&raw mut (*this).t, value);
             if type_.is_heap_constant() {
@@ -326,12 +318,12 @@ impl TypesTest {
         }
         // Functionality & Injectivity: Constant(V1) = Constant(V2) iff V1 = V2
         for value1 in rt::values(
-            VectorObjectHandleAllocator::begin(&raw mut (*this).t.values).__i,
-            VectorObjectHandleAllocator::end(&raw mut (*this).t.values).__i,
+            VectorObjectHandle::begin_mut(&raw mut (*this).t.values).__i,
+            VectorObjectHandle::end_mut(&raw mut (*this).t.values).__i,
         ) {
             for value2 in rt::values(
-                VectorObjectHandleAllocator::begin(&raw mut (*this).t.values).__i,
-                VectorObjectHandleAllocator::end(&raw mut (*this).t.values).__i,
+                VectorObjectHandle::begin_mut(&raw mut (*this).t.values).__i,
+                VectorObjectHandle::end_mut(&raw mut (*this).t.values).__i,
             ) {
                 let type1 = Types::constant_object(&raw mut (*this).t, value1);
                 let type2 = Types::constant_object(&raw mut (*this).t, value2);
@@ -348,9 +340,7 @@ impl TypesTest {
             }
         }
         // Typing of numbers
-        let fac = Isolate::factory(WithInternalIsolateMixinTestWithContext::isolate(
-            this as *const WithInternalIsolateMixinTestWithContext,
-        ));
+        let fac = Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext));
         check!(
             Type::is(&Types::constant(&raw mut (*this).t, 0.0), (*this).t.unsigned_small),
             c"T.Constant(0).Is(T.UnsignedSmall)"
@@ -548,9 +538,7 @@ impl TypesTest {
                     StringHasher::hash_sequential_string::<u16>(
                         TWO_BYTE.p() as *const u16,
                         1,
-                        HashSeed::from_isolate(WithInternalIsolateMixinTestWithContext::isolate(
-                            this as *const WithInternalIsolateMixinTestWithContext,
-                        )),
+                        HashSeed::from_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                         std::ptr::null_mut::<optional<bool>>(),
                     ),
                 ),
@@ -670,63 +658,63 @@ impl TypesTest {
         // Constructor
         let mut begin = DirectHandleVector::<Object>::begin(&raw mut (*this).t.integers);
         let end = DirectHandleVector::<Object>::end(&raw mut (*this).t.integers);
-        while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(&raw const begin, &raw const end) {
+        while !WrappedIteratorObjectDirectHandleUnchecked::eq(&raw const begin, &raw const end) {
             let value1 = *begin.deref();
             let mut begin_2 = DirectHandleVector::<Object>::begin(&raw mut (*this).t.integers);
             let end_2 = DirectHandleVector::<Object>::end(&raw mut (*this).t.integers);
-            while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(&raw const begin_2, &raw const end_2) {
+            while !WrappedIteratorObjectDirectHandleUnchecked::eq(&raw const begin_2, &raw const end_2) {
                 let value2 = *begin_2.deref();
                 let mut min = Object::number_value_object(value1.deref_object());
                 let mut max = Object::number_value_object(value2.deref_object());
                 if min > max {
-                    swap_ref::<f64>(&raw mut min, &raw mut max);
+                    swap_mut::<f64>(&raw mut min, &raw mut max);
                 }
                 let type_ = Types::range(&raw mut (*this).t, min, max);
                 check!(type_.is_range(), c"type.IsRange()");
-                WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut begin_2);
+                WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut begin_2);
             }
-            WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut begin);
+            WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut begin);
         }
         // Range attributes
         let mut begin_2 = DirectHandleVector::<Object>::begin(&raw mut (*this).t.integers);
         let end_2 = DirectHandleVector::<Object>::end(&raw mut (*this).t.integers);
-        while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(&raw const begin_2, &raw const end_2) {
+        while !WrappedIteratorObjectDirectHandleUnchecked::eq(&raw const begin_2, &raw const end_2) {
             let value1 = *begin_2.deref();
             let mut begin_3 = DirectHandleVector::<Object>::begin(&raw mut (*this).t.integers);
             let end_3 = DirectHandleVector::<Object>::end(&raw mut (*this).t.integers);
-            while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(&raw const begin_3, &raw const end_3) {
+            while !WrappedIteratorObjectDirectHandleUnchecked::eq(&raw const begin_3, &raw const end_3) {
                 let value2 = *begin_3.deref();
                 let mut min = Object::number_value_object(value1.deref_object());
                 let mut max = Object::number_value_object(value2.deref_object());
                 if min > max {
-                    swap_ref::<f64>(&raw mut min, &raw mut max);
+                    swap_mut::<f64>(&raw mut min, &raw mut max);
                 }
                 let type_ = Types::range(&raw mut (*this).t, min, max);
                 check!(min == RangeType::min(Type::as_range(&raw const type_)), c"min == type.AsRange()->Min()");
                 check!(max == RangeType::max(Type::as_range(&raw const type_)), c"max == type.AsRange()->Max()");
-                WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut begin_3);
+                WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut begin_3);
             }
-            WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut begin_2);
+            WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut begin_2);
         }
         // Functionality & Injectivity:
         // Range(min1, max1) = Range(min2, max2) <=> min1 = min2 /\ max1 = max2
         let mut i1 = DirectHandleVector::<Object>::begin(&raw mut (*this).t.integers);
-        while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(
+        while !WrappedIteratorObjectDirectHandleUnchecked::eq(
             &raw const i1,
             &DirectHandleVector::<Object>::end(&raw mut (*this).t.integers),
         ) {
             let mut j1 = i1;
-            while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(
+            while !WrappedIteratorObjectDirectHandleUnchecked::eq(
                 &raw const j1,
                 &DirectHandleVector::<Object>::end(&raw mut (*this).t.integers),
             ) {
                 let mut i2 = DirectHandleVector::<Object>::begin(&raw mut (*this).t.integers);
-                while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(
+                while !WrappedIteratorObjectDirectHandleUnchecked::eq(
                     &raw const i2,
                     &DirectHandleVector::<Object>::end(&raw mut (*this).t.integers),
                 ) {
                     let mut j2 = i2;
-                    while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(
+                    while !WrappedIteratorObjectDirectHandleUnchecked::eq(
                         &raw const j2,
                         &DirectHandleVector::<Object>::end(&raw mut (*this).t.integers),
                     ) {
@@ -735,10 +723,10 @@ impl TypesTest {
                         let mut min2 = Object::number_value_object((*i2.deref()).deref_object());
                         let mut max2 = Object::number_value_object((*j2.deref()).deref_object());
                         if min1 > max1 {
-                            swap_ref::<f64>(&raw mut min1, &raw mut max1);
+                            swap_mut::<f64>(&raw mut min1, &raw mut max1);
                         }
                         if min2 > max2 {
-                            swap_ref::<f64>(&raw mut min2, &raw mut max2);
+                            swap_mut::<f64>(&raw mut min2, &raw mut max2);
                         }
                         let type1 = Types::range(&raw mut (*this).t, min1, max1);
                         let type2 = Types::range(&raw mut (*this).t, min2, max2);
@@ -746,13 +734,13 @@ impl TypesTest {
                             Self::equal(this, type1, type2) == (min1 == min2 && max1 == max2),
                             c"Equal(type1, type2) == (min1 == min2 && max1 == max2)"
                         );
-                        WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut j2);
+                        WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut j2);
                     }
-                    WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut i2);
+                    WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut i2);
                 }
-                WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut j1);
+                WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut j1);
             }
-            WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut i1);
+            WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut i1);
         }
     }
 
@@ -772,8 +760,8 @@ impl TypesTest {
 
         // If b is regular numeric bitset, then b.Min() and b.Max() are integers.
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             if Self::is_bitset(this, type_)
                 && Type::is(&raw const type_, (*this).t.number)
@@ -788,12 +776,12 @@ impl TypesTest {
         // If b1 and b2 are regular numeric bitsets with b1.Is(b2), then
         // b1.Min() >= b2.Min() and b1.Max() <= b2.Max().
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 if Self::is_bitset(this, type1)
                     && Type::is(&raw const type1, type2)
@@ -808,8 +796,8 @@ impl TypesTest {
         }
         // lub(Range(x,y)).Min() <= x and y <= lub(Range(x,y)).Max()
         for mut type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             if type_.is_range() {
                 let lub = Type::bitset_lub_for_testing(&raw mut type_);
@@ -823,8 +811,8 @@ impl TypesTest {
         // Rangification: If T.Is(Range(-inf,+inf)) and T is inhabited, then
         // T.Is(Range(T.Min(), T.Max())).
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             check!(
                 !Type::is(&raw const type_, (*this).t.integer)
@@ -842,20 +830,20 @@ impl TypesTest {
     pub unsafe fn bitset_glb(this: *mut Self) {
         // Lower: (T->bitset_glb()).Is(T)
         for mut type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             let glb = Type::bitset_glb_for_testing(&raw mut type_);
             check!(Type::is(&raw const glb, type_), c"glb.Is(type)");
         }
         // Greatest: If T1.is_bitset() and T1.Is(T2), then T1.Is(T2->bitset_glb())
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for mut type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let glb2 = Type::bitset_glb_for_testing(&raw mut type2);
                 check!(
@@ -868,12 +856,12 @@ impl TypesTest {
         }
         // Monotonicity: T1.Is(T2) implies (T1->bitset_glb()).Is(T2->bitset_glb())
         for mut type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for mut type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let glb1 = Type::bitset_glb_for_testing(&raw mut type1);
                 let glb2 = Type::bitset_glb_for_testing(&raw mut type2);
@@ -889,20 +877,20 @@ impl TypesTest {
     pub unsafe fn bitset_lub(this: *mut Self) {
         // Upper: T.Is(T->bitset_lub())
         for mut type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             let lub = Type::bitset_lub_for_testing(&raw mut type_);
             check!(Type::is(&raw const type_, lub), c"type.Is(lub)");
         }
         // Least: If T2.is_bitset() and T1.Is(T2), then (T1->bitset_lub()).Is(T2)
         for mut type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let lub1 = Type::bitset_lub_for_testing(&raw mut type1);
                 check!(
@@ -915,12 +903,12 @@ impl TypesTest {
         }
         // Monotonicity: T1.Is(T2) implies (T1->bitset_lub()).Is(T2->bitset_lub())
         for mut type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for mut type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let lub1 = Type::bitset_lub_for_testing(&raw mut type1);
                 let lub2 = Type::bitset_lub_for_testing(&raw mut type2);
@@ -936,22 +924,22 @@ impl TypesTest {
     pub unsafe fn is1(this: *mut Self) {
         // Least Element (Bottom): None.Is(T)
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             check!(Type::is(&raw const (*this).t.none, type_), c"T.None.Is(type)");
         }
         // Greatest Element (Top): T.Is(Any)
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             check!(Type::is(&raw const type_, (*this).t.any), c"type.Is(T.Any)");
         }
         // Bottom Uniqueness: T.Is(None) implies T = None
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             if Type::is(&raw const type_, (*this).t.none) {
                 Self::check_equal(this, type_, (*this).t.none);
@@ -959,8 +947,8 @@ impl TypesTest {
         }
         // Top Uniqueness: Any.Is(T) implies T = Any
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             if Type::is(&raw const (*this).t.any, type_) {
                 Self::check_equal(this, type_, (*this).t.any);
@@ -968,23 +956,23 @@ impl TypesTest {
         }
         // Reflexivity: T.Is(T)
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             check!(Type::is(&raw const type_, type_), c"type.Is(type)");
         }
         // Transitivity: T1.Is(T2) and T2.Is(T3) implies T1.Is(T3)
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 for type3 in rt::values(
-                    VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                    VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                    vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                    vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
                 ) {
                     check!(
                         !(Type::is(&raw const type1, type2) && Type::is(&raw const type2, type3))
@@ -996,12 +984,12 @@ impl TypesTest {
         }
         // Antisymmetry: T1.Is(T2) and T2.Is(T1) iff T1 = T2
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 check!(
                     (Type::is(&raw const type1, type2) && Type::is(&raw const type2, type1))
@@ -1012,12 +1000,12 @@ impl TypesTest {
         }
         // (In-)Compatibilities.
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 check!(!Type::is(&raw const type1, type2) || Self::is_bitset(this, type2) || Self::is_union(this, type2) || Self::is_union(this, type1) || (type1.is_heap_constant() && type2.is_heap_constant()) || (Self::is_bitset(this, type1) && type2.is_range()) || (type1.is_range() && type2.is_range()) || (type1.is_other_number_constant() && type2.is_other_number_constant()) || type1.is_none(), c"!type1.Is(type2) || this->IsBitset(type2) || this->IsUnion(type2) || this->IsUnion(type1) || (type1.IsHeapConstant() && type2.IsHeapConstant()) || (this->IsBitset(type1) && type2.IsRange()) || (type1.IsRange() && type2.IsRange()) || (type1.IsOtherNumberConstant() && type2.IsOtherNumberConstant()) || type1.IsNone()");
             }
@@ -1028,22 +1016,22 @@ impl TypesTest {
     pub unsafe fn is2(this: *mut Self) {
         // Range(X1, Y1).Is(Range(X2, Y2)) iff X1 >= X2 /\ Y1 <= Y2
         let mut i1 = DirectHandleVector::<Object>::begin(&raw mut (*this).t.integers);
-        while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(
+        while !WrappedIteratorObjectDirectHandleUnchecked::eq(
             &raw const i1,
             &DirectHandleVector::<Object>::end(&raw mut (*this).t.integers),
         ) {
             let mut j1 = i1;
-            while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(
+            while !WrappedIteratorObjectDirectHandleUnchecked::eq(
                 &raw const j1,
                 &DirectHandleVector::<Object>::end(&raw mut (*this).t.integers),
             ) {
                 let mut i2 = DirectHandleVector::<Object>::begin(&raw mut (*this).t.integers);
-                while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(
+                while !WrappedIteratorObjectDirectHandleUnchecked::eq(
                     &raw const i2,
                     &DirectHandleVector::<Object>::end(&raw mut (*this).t.integers),
                 ) {
                     let mut j2 = i2;
-                    while !WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::eq(
+                    while !WrappedIteratorObjectDirectHandleUnchecked::eq(
                         &raw const j2,
                         &DirectHandleVector::<Object>::end(&raw mut (*this).t.integers),
                     ) {
@@ -1052,10 +1040,10 @@ impl TypesTest {
                         let mut min2 = Object::number_value_object((*i2.deref()).deref_object());
                         let mut max2 = Object::number_value_object((*j2.deref()).deref_object());
                         if min1 > max1 {
-                            swap_ref::<f64>(&raw mut min1, &raw mut max1);
+                            swap_mut::<f64>(&raw mut min1, &raw mut max1);
                         }
                         if min2 > max2 {
-                            swap_ref::<f64>(&raw mut min2, &raw mut max2);
+                            swap_mut::<f64>(&raw mut min2, &raw mut max2);
                         }
                         let type1 = Types::range(&raw mut (*this).t, min1, max1);
                         let type2 = Types::range(&raw mut (*this).t, min2, max2);
@@ -1063,22 +1051,22 @@ impl TypesTest {
                             Type::is(&raw const type1, type2) == (min1 >= min2 && max1 <= max2),
                             c"type1.Is(type2) == (min1 >= min2 && max1 <= max2)"
                         );
-                        WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut j2);
+                        WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut j2);
                     }
-                    WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut i2);
+                    WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut i2);
                 }
-                WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut j1);
+                WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut j1);
             }
-            WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter::inc(&raw mut i1);
+            WrappedIteratorObjectDirectHandleUnchecked::inc(&raw mut i1);
         }
         // Constant(V1).Is(Constant(V2)) iff V1 = V2
         for value1 in rt::values(
-            VectorObjectHandleAllocator::begin(&raw mut (*this).t.values).__i,
-            VectorObjectHandleAllocator::end(&raw mut (*this).t.values).__i,
+            VectorObjectHandle::begin_mut(&raw mut (*this).t.values).__i,
+            VectorObjectHandle::end_mut(&raw mut (*this).t.values).__i,
         ) {
             for value2 in rt::values(
-                VectorObjectHandleAllocator::begin(&raw mut (*this).t.values).__i,
-                VectorObjectHandleAllocator::end(&raw mut (*this).t.values).__i,
+                VectorObjectHandle::begin_mut(&raw mut (*this).t.values).__i,
+                VectorObjectHandle::end_mut(&raw mut (*this).t.values).__i,
             ) {
                 let const_type1 = Types::constant_object(&raw mut (*this).t, value1);
                 let const_type2 = Types::constant_object(&raw mut (*this).t, value2);
@@ -1099,8 +1087,8 @@ impl TypesTest {
 
         // lub(Range(x,y)).Is(T.Union(T.integral32, T.OtherNumber))
         for mut type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             if type_.is_range() {
                 let lub = Type::bitset_lub_for_testing(&raw mut type_);
@@ -1156,8 +1144,8 @@ impl TypesTest {
     pub unsafe fn maybe(this: *mut Self) {
         // T.Maybe(Any) iff T inhabited
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             check!(
                 Type::maybe(&raw const type_, (*this).t.any) == !type_.is_none(),
@@ -1166,26 +1154,26 @@ impl TypesTest {
         }
         // T.Maybe(None) never
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             check!(!Type::maybe(&raw const type_, (*this).t.none), c"!type.Maybe(T.None)");
         }
         // Reflexivity upto Inhabitation: T.Maybe(T) iff T inhabited
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             check!(Type::maybe(&raw const type_, type_) == !type_.is_none(), c"type.Maybe(type) == !type.IsNone()");
         }
         // Symmetry: T1.Maybe(T2) iff T2.Maybe(T1)
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 check!(
                     Type::maybe(&raw const type1, type2) == Type::maybe(&raw const type2, type1),
@@ -1195,12 +1183,12 @@ impl TypesTest {
         }
         // T1.Maybe(T2) implies T1, T2 inhabited
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 check!(
                     !Type::maybe(&raw const type1, type2) || (!type1.is_none() && !type2.is_none()),
@@ -1210,12 +1198,12 @@ impl TypesTest {
         }
         // T1.Maybe(T2) implies intersect(T1, T2) inhabited
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let intersect12 = Types::intersect(&raw mut (*this).t, type1, type2);
                 check!(
@@ -1226,12 +1214,12 @@ impl TypesTest {
         }
         // T1.Is(T2) and T1 inhabited implies T1.Maybe(T2)
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 check!(
                     !(Type::is(&raw const type1, type2) && !type1.is_none()) || Type::maybe(&raw const type1, type2),
@@ -1241,12 +1229,12 @@ impl TypesTest {
         }
         // Constant(V1).Maybe(Constant(V2)) iff V1 = V2
         for value1 in rt::values(
-            VectorObjectHandleAllocator::begin(&raw mut (*this).t.values).__i,
-            VectorObjectHandleAllocator::end(&raw mut (*this).t.values).__i,
+            VectorObjectHandle::begin_mut(&raw mut (*this).t.values).__i,
+            VectorObjectHandle::end_mut(&raw mut (*this).t.values).__i,
         ) {
             for value2 in rt::values(
-                VectorObjectHandleAllocator::begin(&raw mut (*this).t.values).__i,
-                VectorObjectHandleAllocator::end(&raw mut (*this).t.values).__i,
+                VectorObjectHandle::begin_mut(&raw mut (*this).t.values).__i,
+                VectorObjectHandle::end_mut(&raw mut (*this).t.values).__i,
             ) {
                 let const_type1 = Types::constant_object(&raw mut (*this).t, value1);
                 let const_type2 = Types::constant_object(&raw mut (*this).t, value2);
@@ -1301,36 +1289,36 @@ impl TypesTest {
     pub unsafe fn union1(this: *mut Self) {
         // Identity: Union(T, None) = T
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             let union_type = Types::union_(&raw mut (*this).t, type_, (*this).t.none);
             Self::check_equal(this, union_type, type_);
         }
         // Domination: Union(T, Any) = Any
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             let union_type = Types::union_(&raw mut (*this).t, type_, (*this).t.any);
             Self::check_equal(this, union_type, (*this).t.any);
         }
         // Idempotence: Union(T, T) = T
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             let union_type = Types::union_(&raw mut (*this).t, type_, type_);
             Self::check_equal(this, union_type, type_);
         }
         // Commutativity: Union(T1, T2) = Union(T2, T1)
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let union12 = Types::union_(&raw mut (*this).t, type1, type2);
                 let union21 = Types::union_(&raw mut (*this).t, type2, type1);
@@ -1355,12 +1343,12 @@ impl TypesTest {
 
         // Meet: T1.Is(Union(T1, T2)) and T2.Is(Union(T1, T2))
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let union12 = Types::union_(&raw mut (*this).t, type1, type2);
                 check!(Type::is(&raw const type1, union12), c"type1.Is(union12)");
@@ -1369,12 +1357,12 @@ impl TypesTest {
         }
         // Upper Boundedness: T1.Is(T2) implies Union(T1, T2) = T2
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let union12 = Types::union_(&raw mut (*this).t, type1, type2);
                 if Type::is(&raw const type1, type2) {
@@ -1401,19 +1389,18 @@ impl TypesTest {
     pub unsafe fn union3(this: *mut Self) {
         // Monotonicity: T1.Is(T2) or T1.Is(T3) implies T1.Is(Union(T2, T3))
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
-            let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixinTestWithContext::isolate(
-                this as *const WithInternalIsolateMixinTestWithContext,
-            )));
+            let _scope =
+                rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 for type3 in rt::values(
-                    VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                    VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                    vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                    vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
                 ) {
                     let union23 = Types::union_(&raw mut (*this).t, type2, type3);
                     check!(
@@ -1514,36 +1501,36 @@ impl TypesTest {
     pub unsafe fn intersect(this: *mut Self) {
         // Identity: intersect(T, Any) = T
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             let intersect_type = Types::intersect(&raw mut (*this).t, type_, (*this).t.any);
             Self::check_equal(this, intersect_type, type_);
         }
         // Domination: intersect(T, None) = None
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             let intersect_type = Types::intersect(&raw mut (*this).t, type_, (*this).t.none);
             Self::check_equal(this, intersect_type, (*this).t.none);
         }
         // Idempotence: intersect(T, T) = T
         for type_ in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             let intersect_type = Types::intersect(&raw mut (*this).t, type_, type_);
             Self::check_equal(this, intersect_type, type_);
         }
         // Commutativity: intersect(T1, T2) = intersect(T2, T1)
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let intersect12 = Types::intersect(&raw mut (*this).t, type1, type2);
                 let intersect21 = Types::intersect(&raw mut (*this).t, type2, type1);
@@ -1552,12 +1539,12 @@ impl TypesTest {
         }
         // Lower Boundedness: T1.Is(T2) implies intersect(T1, T2) = T1
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 let intersect12 = Types::intersect(&raw mut (*this).t, type1, type2);
                 if Type::is(&raw const type1, type2) {
@@ -1567,19 +1554,18 @@ impl TypesTest {
         }
         // Monotonicity: T1.Is(T2) and T1.Is(T3) implies T1.Is(intersect(T2, T3))
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
-            let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixinTestWithContext::isolate(
-                this as *const WithInternalIsolateMixinTestWithContext,
-            )));
+            let _scope =
+                rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
             for type2 in rt::values(
-                VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
             ) {
                 for type3 in rt::values(
-                    VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-                    VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+                    vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+                    vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
                 ) {
                     let intersect23 = Types::intersect(&raw mut (*this).t, type2, type3);
                     check!(
@@ -1625,8 +1611,8 @@ impl TypesTest {
     pub unsafe fn get_range(this: *mut Self) {
         // get_range(Range(a, b)) = Range(a, b).
         for type1 in rt::values(
-            VectorTypeAllocator::begin(&raw mut (*this).t.types).__i,
-            VectorTypeAllocator::end(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::begin_mut(&raw mut (*this).t.types).__i,
+            vector::<Type, allocator<Type>>::end_mut(&raw mut (*this).t.types).__i,
         ) {
             if type1.is_range() {
                 let range = Type::as_range(&Type::get_range(&raw const type1));
@@ -1678,31 +1664,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestIsSomeTypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsSomeType".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    938,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                938,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -1712,14 +1687,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 938,
             ),
-            UniquePtrTypesTestIsSomeTypeTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<TypesTestIsSomeTypeTest>>(TestFactoryImplVtable::<
-                        TypesTestIsSomeTypeTest,
-                    >::new_types_test_is_some_type_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestIsSomeTypeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TypesTestIsSomeTypeTest>,
+                    UniquePtrTypesTestIsSomeTypeTest,
+                >(
+                    TestFactoryImpl::<TypesTestIsSomeTypeTest>::new_types_test_is_some_type_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1728,7 +1704,7 @@ impl TypesTestIsSomeTypeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_IS_SOME_TYPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_IS_SOME_TYPE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1777,31 +1753,20 @@ pub static TYPES_TEST_BITSET_TYPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_types_test_bitset_type_test_test_info() {
     *TYPES_TEST_BITSET_TYPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestBitsetTypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BitsetType".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    939,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                939,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -1811,14 +1776,15 @@ pub unsafe fn start_types_test_bitset_type_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 939,
             ),
-            UniquePtrTypesTestBitsetTypeTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<TypesTestBitsetTypeTest>>(TestFactoryImplVtable::<
-                        TypesTestBitsetTypeTest,
-                    >::new_types_test_bitset_type_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestBitsetTypeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TypesTestBitsetTypeTest>,
+                    UniquePtrTypesTestBitsetTypeTest,
+                >(
+                    TestFactoryImpl::<TypesTestBitsetTypeTest>::new_types_test_bitset_type_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1827,7 +1793,7 @@ impl TypesTestBitsetTypeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_BITSET_TYPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_BITSET_TYPE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1875,58 +1841,48 @@ impl TypesTestConstantTypeTest {
 pub static TYPES_TEST_CONSTANT_TYPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_types_test_constant_type_test_test_info() {
-    *TYPES_TEST_CONSTANT_TYPE_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrTypesTestConstantTypeTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"ConstantType".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        940,
-                    );
-                    t_2.live()
-                },
-                get_type_id_types_test(),
-                SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
+    *TYPES_TEST_CONSTANT_TYPE_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"ConstantType".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                    940,
-                ),
-                SuiteApiResolver::<TypesTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                    940,
-                ),
-                UniquePtrTypesTestConstantTypeTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestConstantTypeTest>>(
-                        TestFactoryImplVtable::<TypesTestConstantTypeTest>::new_types_test_constant_type_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                940,
+            ))
+            .0,
+            get_type_id_types_test(),
+            SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                940,
+            ),
+            SuiteApiResolver::<TypesTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                940,
+            ),
+            UniquePtrTypesTestConstantTypeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TypesTestConstantTypeTest>,
+                    UniquePtrTypesTestConstantTypeTest,
+                >(
+                    TestFactoryImpl::<TypesTestConstantTypeTest>::new_types_test_constant_type_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl TypesTestConstantTypeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const TYPES_TEST_CONSTANT_TYPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_CONSTANT_TYPE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1975,31 +1931,20 @@ pub static TYPES_TEST_RANGE_TYPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_types_test_range_type_test_test_info() {
     *TYPES_TEST_RANGE_TYPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestRangeTypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RangeType".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    941,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                941,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2009,13 +1954,14 @@ pub unsafe fn start_types_test_range_type_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 941,
             ),
-            UniquePtrTypesTestRangeTypeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestRangeTypeTest>>(TestFactoryImplVtable::<
-                    TypesTestRangeTypeTest,
-                >::new_types_test_range_type_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestRangeTypeTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<TypesTestRangeTypeTest>, UniquePtrTypesTestRangeTypeTest>(
+                        TestFactoryImpl::<TypesTestRangeTypeTest>::new_types_test_range_type_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2024,7 +1970,7 @@ impl TypesTestRangeTypeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_RANGE_TYPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_RANGE_TYPE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2073,31 +2019,20 @@ pub static TYPES_TEST_MIN_MAX_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_types_test_min_max_test_test_info() {
     *TYPES_TEST_MIN_MAX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestMinMaxTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MinMax".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    942,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                942,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2107,13 +2042,12 @@ pub unsafe fn start_types_test_min_max_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 942,
             ),
-            UniquePtrTypesTestMinMaxTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestMinMaxTest>>(TestFactoryImplVtable::<
-                    TypesTestMinMaxTest,
-                >::new_types_test_min_max_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestMinMaxTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TypesTestMinMaxTest>, UniquePtrTypesTestMinMaxTest>(
+                    TestFactoryImpl::<TypesTestMinMaxTest>::new_types_test_min_max_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2122,7 +2056,7 @@ impl TypesTestMinMaxTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_MIN_MAX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_MIN_MAX_TEST_VTABLE);
     }
 
     #[inline]
@@ -2171,31 +2105,20 @@ pub static TYPES_TEST_BITSET_GLB_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_types_test_bitset_glb_test_test_info() {
     *TYPES_TEST_BITSET_GLB_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestBitsetGlbTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BitsetGlb".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    943,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                943,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2205,13 +2128,14 @@ pub unsafe fn start_types_test_bitset_glb_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 943,
             ),
-            UniquePtrTypesTestBitsetGlbTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestBitsetGlbTest>>(TestFactoryImplVtable::<
-                    TypesTestBitsetGlbTest,
-                >::new_types_test_bitset_glb_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestBitsetGlbTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<TypesTestBitsetGlbTest>, UniquePtrTypesTestBitsetGlbTest>(
+                        TestFactoryImpl::<TypesTestBitsetGlbTest>::new_types_test_bitset_glb_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2220,7 +2144,7 @@ impl TypesTestBitsetGlbTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_BITSET_GLB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_BITSET_GLB_TEST_VTABLE);
     }
 
     #[inline]
@@ -2269,31 +2193,20 @@ pub static TYPES_TEST_BITSET_LUB_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_types_test_bitset_lub_test_test_info() {
     *TYPES_TEST_BITSET_LUB_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestBitsetLubTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BitsetLub".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    944,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                944,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2303,13 +2216,14 @@ pub unsafe fn start_types_test_bitset_lub_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 944,
             ),
-            UniquePtrTypesTestBitsetLubTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestBitsetLubTest>>(TestFactoryImplVtable::<
-                    TypesTestBitsetLubTest,
-                >::new_types_test_bitset_lub_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestBitsetLubTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<TypesTestBitsetLubTest>, UniquePtrTypesTestBitsetLubTest>(
+                        TestFactoryImpl::<TypesTestBitsetLubTest>::new_types_test_bitset_lub_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2318,7 +2232,7 @@ impl TypesTestBitsetLubTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_BITSET_LUB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_BITSET_LUB_TEST_VTABLE);
     }
 
     #[inline]
@@ -2367,31 +2281,20 @@ pub static TYPES_TEST_IS1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_types_test_is1_test_test_info() {
     *TYPES_TEST_IS1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestIs1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Is1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    945,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                945,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2401,13 +2304,12 @@ pub unsafe fn start_types_test_is1_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 945,
             ),
-            UniquePtrTypesTestIs1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestIs1Test>>(TestFactoryImplVtable::<
-                    TypesTestIs1Test,
-                >::new_types_test_is1_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestIs1Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TypesTestIs1Test>, UniquePtrTypesTestIs1Test>(
+                    TestFactoryImpl::<TypesTestIs1Test>::new_types_test_is1_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2416,7 +2318,7 @@ impl TypesTestIs1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_IS1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_IS1_TEST_VTABLE);
     }
 
     #[inline]
@@ -2465,31 +2367,20 @@ pub static TYPES_TEST_IS2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_types_test_is2_test_test_info() {
     *TYPES_TEST_IS2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestIs2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Is2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    946,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                946,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2499,13 +2390,12 @@ pub unsafe fn start_types_test_is2_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 946,
             ),
-            UniquePtrTypesTestIs2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestIs2Test>>(TestFactoryImplVtable::<
-                    TypesTestIs2Test,
-                >::new_types_test_is2_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestIs2Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TypesTestIs2Test>, UniquePtrTypesTestIs2Test>(
+                    TestFactoryImpl::<TypesTestIs2Test>::new_types_test_is2_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2514,7 +2404,7 @@ impl TypesTestIs2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_IS2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_IS2_TEST_VTABLE);
     }
 
     #[inline]
@@ -2563,31 +2453,20 @@ pub static TYPES_TEST_MAYBE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::
 
 pub unsafe fn start_types_test_maybe_test_test_info() {
     *TYPES_TEST_MAYBE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestMaybeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Maybe".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    947,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                947,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2597,13 +2476,12 @@ pub unsafe fn start_types_test_maybe_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 947,
             ),
-            UniquePtrTypesTestMaybeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestMaybeTest>>(TestFactoryImplVtable::<
-                    TypesTestMaybeTest,
-                >::new_types_test_maybe_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestMaybeTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TypesTestMaybeTest>, UniquePtrTypesTestMaybeTest>(
+                    TestFactoryImpl::<TypesTestMaybeTest>::new_types_test_maybe_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2612,7 +2490,7 @@ impl TypesTestMaybeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_MAYBE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_MAYBE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2661,31 +2539,20 @@ pub static TYPES_TEST_UNION1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_types_test_union1_test_test_info() {
     *TYPES_TEST_UNION1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestUnion1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Union1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    948,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                948,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2695,13 +2562,12 @@ pub unsafe fn start_types_test_union1_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 948,
             ),
-            UniquePtrTypesTestUnion1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestUnion1Test>>(TestFactoryImplVtable::<
-                    TypesTestUnion1Test,
-                >::new_types_test_union1_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestUnion1Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TypesTestUnion1Test>, UniquePtrTypesTestUnion1Test>(
+                    TestFactoryImpl::<TypesTestUnion1Test>::new_types_test_union1_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2710,7 +2576,7 @@ impl TypesTestUnion1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_UNION1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_UNION1_TEST_VTABLE);
     }
 
     #[inline]
@@ -2759,31 +2625,20 @@ pub static TYPES_TEST_UNION2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_types_test_union2_test_test_info() {
     *TYPES_TEST_UNION2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestUnion2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Union2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    949,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                949,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2793,13 +2648,12 @@ pub unsafe fn start_types_test_union2_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 949,
             ),
-            UniquePtrTypesTestUnion2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestUnion2Test>>(TestFactoryImplVtable::<
-                    TypesTestUnion2Test,
-                >::new_types_test_union2_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestUnion2Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TypesTestUnion2Test>, UniquePtrTypesTestUnion2Test>(
+                    TestFactoryImpl::<TypesTestUnion2Test>::new_types_test_union2_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2808,7 +2662,7 @@ impl TypesTestUnion2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_UNION2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_UNION2_TEST_VTABLE);
     }
 
     #[inline]
@@ -2857,31 +2711,20 @@ pub static TYPES_TEST_UNION3_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_types_test_union3_test_test_info() {
     *TYPES_TEST_UNION3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestUnion3Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Union3".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    950,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                950,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2891,13 +2734,12 @@ pub unsafe fn start_types_test_union3_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 950,
             ),
-            UniquePtrTypesTestUnion3Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestUnion3Test>>(TestFactoryImplVtable::<
-                    TypesTestUnion3Test,
-                >::new_types_test_union3_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestUnion3Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TypesTestUnion3Test>, UniquePtrTypesTestUnion3Test>(
+                    TestFactoryImpl::<TypesTestUnion3Test>::new_types_test_union3_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2906,7 +2748,7 @@ impl TypesTestUnion3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_UNION3_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_UNION3_TEST_VTABLE);
     }
 
     #[inline]
@@ -2955,31 +2797,20 @@ pub static TYPES_TEST_UNION4_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_types_test_union4_test_test_info() {
     *TYPES_TEST_UNION4_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestUnion4Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Union4".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    951,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                951,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -2989,13 +2820,12 @@ pub unsafe fn start_types_test_union4_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 951,
             ),
-            UniquePtrTypesTestUnion4Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestUnion4Test>>(TestFactoryImplVtable::<
-                    TypesTestUnion4Test,
-                >::new_types_test_union4_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestUnion4Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TypesTestUnion4Test>, UniquePtrTypesTestUnion4Test>(
+                    TestFactoryImpl::<TypesTestUnion4Test>::new_types_test_union4_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3004,7 +2834,7 @@ impl TypesTestUnion4Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_UNION4_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_UNION4_TEST_VTABLE);
     }
 
     #[inline]
@@ -3053,31 +2883,20 @@ pub static TYPES_TEST_INTERSECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_types_test_intersect_test_test_info() {
     *TYPES_TEST_INTERSECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestIntersectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Intersect".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    952,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                952,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -3087,13 +2906,14 @@ pub unsafe fn start_types_test_intersect_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 952,
             ),
-            UniquePtrTypesTestIntersectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestIntersectTest>>(TestFactoryImplVtable::<
-                    TypesTestIntersectTest,
-                >::new_types_test_intersect_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestIntersectTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<TypesTestIntersectTest>, UniquePtrTypesTestIntersectTest>(
+                        TestFactoryImpl::<TypesTestIntersectTest>::new_types_test_intersect_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3102,7 +2922,7 @@ impl TypesTestIntersectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_INTERSECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_INTERSECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -3151,31 +2971,20 @@ pub static TYPES_TEST_DISTRIBUTIVITY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_types_test_distributivity_test_test_info() {
     *TYPES_TEST_DISTRIBUTIVITY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestDistributivityTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Distributivity".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    953,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                953,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -3185,12 +2994,15 @@ pub unsafe fn start_types_test_distributivity_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 953,
             ),
-            UniquePtrTypesTestDistributivityTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestDistributivityTest>>(
-                    TestFactoryImplVtable::<TypesTestDistributivityTest>::new_types_test_distributivity_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestDistributivityTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TypesTestDistributivityTest>,
+                    UniquePtrTypesTestDistributivityTest,
+                >(
+                    TestFactoryImpl::<TypesTestDistributivityTest>::new_types_test_distributivity_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3199,8 +3011,7 @@ impl TypesTestDistributivityTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const TYPES_TEST_DISTRIBUTIVITY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_DISTRIBUTIVITY_TEST_VTABLE);
     }
 
     #[inline]
@@ -3249,31 +3060,20 @@ pub static TYPES_TEST_GET_RANGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_types_test_get_range_test_test_info() {
     *TYPES_TEST_GET_RANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypesTestGetRangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GetRange".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    954,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                954,
+            ))
+            .0,
             get_type_id_types_test(),
             SuiteApiResolver::<TypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
@@ -3283,13 +3083,12 @@ pub unsafe fn start_types_test_get_range_test_test_info() {
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 954,
             ),
-            UniquePtrTypesTestGetRangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypesTestGetRangeTest>>(TestFactoryImplVtable::<
-                    TypesTestGetRangeTest,
-                >::new_types_test_get_range_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypesTestGetRangeTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TypesTestGetRangeTest>, UniquePtrTypesTestGetRangeTest>(
+                    TestFactoryImpl::<TypesTestGetRangeTest>::new_types_test_get_range_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3298,7 +3097,7 @@ impl TypesTestGetRangeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypesTest::construct(this as *mut TypesTest);
-        *(this as *mut *const rt::Table) = &raw const TYPES_TEST_GET_RANGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPES_TEST_GET_RANGE_TEST_VTABLE);
     }
 
     #[inline]

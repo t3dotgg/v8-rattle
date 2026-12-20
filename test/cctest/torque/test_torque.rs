@@ -5,7 +5,6 @@
 // From test/cctest/torque/test-torque.cc
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::selftest_selection::Call;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::{v8_context, v8_local_handle};
 use crate::include::v8_context::ExtensionConfiguration;
@@ -17,7 +16,8 @@ use crate::include::v8_value::Value;
 use crate::lib::functional::function_2;
 use crate::lib::memory::allocator;
 use crate::lib::source_location::source_location;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
+use crate::lib::type_traits::Call;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, check_eq};
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
@@ -30,11 +30,10 @@ use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{TaggedObject, TaggedSmi};
-use crate::src::objects::union::{Union, UnionObject};
+use crate::src::objects::union::{Number, UnionHeapObject};
 use crate::test_::cctest::cctest::{CcTest, LocalContext};
 use crate::test_::cctest::compiler::function_tester::FunctionTester;
 use crate::test_::cctest::copies::lib::source_location::{
@@ -634,10 +633,7 @@ pub unsafe fn test_test_unsafe_cast() {
         TNode::<Object>::from_t_node_boolean(TorqueGeneratedExportedMacrosAssembler::TestUnsafeCast(
             &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
             CodeAssembler::unchecked_cast_t_node::<Object, Context>(&raw mut (*m).base.base_code_assembler, temp),
-            CodeAssembler::unchecked_cast_t_node::<Smi, Union<Smi, HeapNumber>>(
-                &raw mut (*m).base.base_code_assembler,
-                n,
-            ),
+            CodeAssembler::unchecked_cast_t_node::<Smi, Number>(&raw mut (*m).base.base_code_assembler, n),
         )),
     );
     rt::object!(
@@ -2440,20 +2436,14 @@ pub unsafe fn test_test_off_heap_slice() {
         )
     );
     rt::object!(m = TestTorqueAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    rt::object!(
-        basic_string<i8>,
-        data = <basic_string<i8>>::construct_with_s(c"Hello World!".as_ptr(), rt::zeroed!(allocator<i8>))
-    );
+    rt::scoped!(string, data = string::with_s(c"Hello World!".as_ptr(), rt::zeroed!(allocator<i8>)));
     TorqueGeneratedExportedMacrosAssembler::TestOffHeapSlice(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
         CodeAssembler::pointer_constant(
             &raw mut (*m).base.base_code_assembler,
-            <basic_string<i8>>::data_mut(data) as *mut rt::c_void,
+            string::data_mut(&raw mut data) as *mut rt::c_void,
         ),
-        CodeAssembler::int_ptr_constant(
-            &raw mut (*m).base.base_code_assembler,
-            <basic_string<i8>>::size(data) as isize,
-        ),
+        CodeAssembler::int_ptr_constant(&raw mut (*m).base.base_code_assembler, string::size(&raw const data) as isize),
     );
     CodeAssembler::return_(
         &raw mut (*m).base.base_code_assembler,
@@ -2620,10 +2610,7 @@ impl TestTestRunLazyTwiceClosure {
     }
 }
 
-impl Call<TNode<Smi>, 0> for TestTestRunLazyTwiceClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Smi> { TestTestRunLazyTwiceClosure::call(this) }
-}
+rt::forward!(TestTestRunLazyTwiceClosure as Call<TNode<Smi>, 0, (), ()>: call(this: *const Self) -> TNode<Smi> = Self::call);
 
 pub unsafe fn test_test_create_lazy_node_from_torque() {
     CcTest::initialize_vm();
@@ -2832,7 +2819,7 @@ pub unsafe fn mock_use_counter_callback(isolate: *mut Isolate, feature: UseCount
 }
 
 pub unsafe fn mock_use_counter_callback_plain(p0: *mut Isolate, p1: u32) {
-    mock_use_counter_callback(p0, UseCounterFeature::use_counter_feature(p1))
+    mock_use_counter_callback(p0, UseCounterFeature::from_raw(p1))
 }
 
 /// Test @incrementUseCounter
@@ -2874,9 +2861,17 @@ pub unsafe fn test_test_increment_use_counter_in_builtin() {
             num_params
         )
     );
-    check_eq!(0, use_counts[25], c"0 == use_counts[v8::Isolate::kArraySpeciesModified]");
+    check_eq!(
+        0,
+        use_counts[UseCounterFeature::ArraySpeciesModified as usize],
+        c"0 == use_counts[v8::Isolate::kArraySpeciesModified]"
+    );
     FunctionTester::call(ft);
-    check_eq!(1, use_counts[25], c"1 == use_counts[v8::Isolate::kArraySpeciesModified]");
+    check_eq!(
+        1,
+        use_counts[UseCounterFeature::ArraySpeciesModified as usize],
+        c"1 == use_counts[v8::Isolate::kArraySpeciesModified]"
+    );
     *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
@@ -2954,8 +2949,8 @@ pub unsafe fn test_test_node_power() {
                 m as *mut CodeStubAssembler,
                 CodeStubAssembler::tagged_equal(
                     m as *mut CodeStubAssembler,
-                    TNode::<UnionObject>::from_t_node_smi(p32),
-                    TNode::<UnionObject>::from_t_node_smi(p),
+                    TNode::<UnionHeapObject>::from_t_node_smi(p32),
+                    TNode::<UnionHeapObject>::from_t_node_smi(p),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_153_VALUE.p() }),
                 ),
             );

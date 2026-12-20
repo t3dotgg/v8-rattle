@@ -5,17 +5,17 @@
 // From src/base/enum-set.h
 
 use crate::lib::initializer_list::initializer_list;
-use crate::src::base::enum_set::EnumSet;
+use crate::src::base::enum_set::{CpuFeatureSet, EnumSet};
 use crate::src::codegen::cpu_features::CpuFeature;
 use crate::src::wasm::wasm_features::WasmDetectedFeature;
 use crate::test_::unittests::parser::parsing_unittest::ParserFlag;
 
 impl EnumSet<WasmDetectedFeature, usize> {
     #[inline]
-    pub unsafe fn eq(self, p1: Self) -> bool { self.bits == p1.bits }
+    pub unsafe fn eq(self, other: Self) -> bool { self.bits == other.bits }
 }
 
-impl EnumSet<CpuFeature, u32> {
+impl CpuFeatureSet {
     #[inline]
     pub unsafe fn from_initializer_list(init: initializer_list<CpuFeature>) -> Self {
         let mut bits: u32 = 0;
@@ -26,7 +26,7 @@ impl EnumSet<CpuFeature, u32> {
     }
 
     #[inline]
-    pub unsafe fn add_cpu_feature_2(this: *mut Self, set: Self) { (*this).bits |= set.bits; }
+    pub unsafe fn add_2(this: *mut Self, set: Self) { (*this).bits |= set.bits; }
 
     #[inline]
     pub unsafe fn remove_cpu_feature_set(this: *mut Self, set: Self) { (*this).bits &= !set.bits; }

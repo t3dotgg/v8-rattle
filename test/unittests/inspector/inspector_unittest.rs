@@ -4,8 +4,8 @@
 //
 // From test/unittests/inspector/inspector-unittest.cc
 
-use crate::experimental::redline::commands::roundtrip_command::Call;
-use crate::gen_::src::inspector::protocol::Runtime::RemoteObject;
+use crate::gen_::include::inspector::Runtime::RemoteObject;
+use crate::gen_::src::inspector::protocol::Runtime;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_container::Array;
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
@@ -15,8 +15,8 @@ use crate::include::v8_external::{EXTERNAL_POINTER_TYPE_TAG_DEFAULT, External};
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_inspector::{
-    ClientTrustLevel, DeepSerializationResult, EvaluateResult, EvaluateResultResultType, SessionPauseState,
-    StringBuffer, StringBufferVtable, StringView, V8ContextInfo, V8Inspector, V8InspectorChannel,
+    ClientTrustLevel, DeepSerializationResult, DeepSerializedValue, EvaluateResult, EvaluateResultResultType,
+    SessionPauseState, StringBuffer, StringView, V8ContextInfo, V8Inspector, V8InspectorChannel,
     V8InspectorChannelVtable, V8InspectorClient, V8InspectorClientVtable, V8InspectorSession, V8StackTrace,
 };
 use crate::include::v8_isolate::{Isolate, MessageErrorLevel};
@@ -43,8 +43,7 @@ use crate::lib::functional::function_6;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::MapStringBasicStringI32;
 use crate::lib::memory::{
-    UniquePtrDeepSerializationResult, UniquePtrDeepSerializedValue,
-    UniquePtrInspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest,
+    UniquePtrArray_2, UniquePtrInspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest,
     UniquePtrInspectorTestBinaryBase64RoundTripTest, UniquePtrInspectorTestBinaryFromBase64Test,
     UniquePtrInspectorTestBinaryToBase64Test, UniquePtrInspectorTestCanHandleMalformedCborMessageTest,
     UniquePtrInspectorTestChannelCanDeoptWhenRestartingFrameTest,
@@ -66,25 +65,20 @@ use crate::lib::memory::{
     UniquePtrInspectorTestTerminateExecutionWithDetachedDefaultContextTest,
     UniquePtrInspectorTestTerminationInCustomPreviewAtCallDepthZeroTest,
     UniquePtrInspectorTestWrapInsideWrapOnInterruptTest,
-    UniquePtrInspectorTestWrapObjectWithCustomPreviewNoPreviewTest, UniquePtrRemoteObject, UniquePtrStringBuffer,
-    UniquePtrU8ArrayU8, UniquePtrV8Inspector, UniquePtrV8InspectorImpl, UniquePtrV8InspectorSession,
-    UniquePtrV8StackTrace, allocator, make_unique, make_unique_with_args_2, make_unique_with_args_string_buffer,
-    make_unique_with_n,
+    UniquePtrInspectorTestWrapObjectWithCustomPreviewNoPreviewTest, allocator, default_delete, make_unique,
+    make_unique_with_args_2, make_unique_with_args_string_buffer, make_unique_with_n, unique_ptr,
 };
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseScriptOrigin, optional_2};
+use crate::lib::optional::{NULLOPT, OptionalScriptOrigin};
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, add_move, add_move_move, add_move_str, add_str, add_str_move, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::__tree_node;
+use crate::lib::string::{add, add_copy, add_str, add_str_copy, add_str_string, string};
+use crate::lib::string_view::string_view;
+use crate::lib::tree::TreeNodeStringBasicStringI32;
+use crate::lib::type_traits::Call_2;
 use crate::lib::unordered_map::{UnorderedMapString16, eq};
-use crate::lib::utility::PairI32ConstString;
-use crate::lib::vector::{VectorString16Allocator, VectorStringAllocator, VectorU8ArrayUniquePtrAllocator, VectorWasmType};
-use crate::opaque::ValueTypeStringBasicStringI32;
-use crate::src::base::logging::{
-    check, check_eq, check_eq_3, check_ne_2, cmp_eq_impl_2, cmp_eq_impl_usize_2, cmp_ne_impl_usize, v8_fatal,
-};
+use crate::lib::vector::{VectorU8UniquePtr, vector};
+use crate::src::base::logging::{check, check_eq, check_eq_3, check_ne, cmp_eq_impl_usize, cmp_ne_impl_usize, v8_fatal};
 use crate::src::common::globals::GarbageCollectionReason;
-use crate::src::copies::base::logging::cmp_eq_impl_i32;
+use crate::src::copies::base::logging::{cmp_eq_impl_isize_2, cmp_eq_impl_u8_u8};
 use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate;
 use crate::src::flags::flags::V8_FLAGS;
@@ -109,8 +103,8 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::heap::heap_utils::invoke_major_gc_with_gc_flag;
 use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin, WithIsolateScopeMixinVtable,
+    CountersMode, TestShadowRealmWithContext, TestWithContext, TestWithIsolate, TestWithPlatform,
+    WithDefaultPlatformMixin, WithIsolateMixin, WithIsolateScopeMixin, WithShadowRealmFeatureFlagsMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -121,8 +115,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestShadowRealmWithContext, SuiteApiResolverTestWithContext, TestFactoryBase,
-    TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -141,7 +134,7 @@ impl NoopChannel {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: V8InspectorChannel::new() };
-        this.base.vptr = &raw const NOOP_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(NOOP_CHANNEL_VTABLE);
         this
     }
 
@@ -149,12 +142,19 @@ impl NoopChannel {
     pub unsafe fn destroy(this: *mut Self) { V8InspectorChannel::destroy(this as *mut V8InspectorChannel); }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
     }
 
@@ -197,73 +197,43 @@ pub unsafe fn wrap_on_interrupt(isolate: *mut Isolate, data: *mut rt::c_void) {
         object_group_view,
         false,
     ))
-    .0 as *mut UniquePtrRemoteObject;
+    .0 as *mut unique_ptr<RemoteObject, default_delete<RemoteObject>>;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestWrapInsideWrapOnInterruptTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestWrapInsideWrapOnInterruptTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let name: *const i8 = rt::EMPTY.as_ptr();
         let name_view = StringView::with_characters(name as *const u8, rt::strlen(name));
-        let context_info = V8ContextInfo::new(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            1,
-            name_view,
-        );
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
+        let context_info =
+            V8ContextInfo::new(TestWithContext::v8_context(this as *const TestWithContext), 1, name_view);
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
         let mut channel = NoopChannel::new();
         let state: *const i8 = c"{}".as_ptr();
         let state_view = StringView::with_characters(state as *const u8, rt::strlen(state));
-        let object_2 = inspector.arrow();
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = V8InspectorImpl::connect(
-                object_2 as *mut V8InspectorImpl,
-                1,
-                &raw mut channel as *mut V8InspectorChannel,
-                state_view,
-                ClientTrustLevel::FullyTrusted,
-                SessionPauseState::NotWaitingForDebugger
-            )
-        );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, state_view, ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger));
         let object_group: *const i8 = rt::EMPTY.as_ptr();
         let object_group_view = StringView::with_characters(object_group as *const u8, rt::strlen(object_group));
         Isolate::request_interrupt(isolate, Some(wrap_on_interrupt), session.get() as *mut rt::c_void);
-        let object_3 = session.arrow();
         &mut rt::scoped(V8InspectorSessionImpl::wrap_object(
-            object_3 as *mut V8InspectorSessionImpl,
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            session.arrow() as *mut V8InspectorSessionImpl,
+            TestWithContext::v8_context(this as *const TestWithContext),
             Local::<Value>::from_local_primitive(null(isolate)),
             object_group_view,
             false,
         ))
-        .0 as *mut UniquePtrRemoteObject;
+        .0 as *mut unique_ptr<RemoteObject, default_delete<RemoteObject>>;
     }
 }
 
@@ -271,71 +241,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestWrapInsideWrapOnInterruptTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WrapInsideWrapOnInterrupt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    64,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                64,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                64,
-            ),
-            UniquePtrInspectorTestWrapInsideWrapOnInterruptTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestWrapInsideWrapOnInterruptTest>>(TestFactoryImplVtable::<InspectorTestWrapInsideWrapOnInterruptTest>::new_inspector_test_wrap_inside_wrap_on_interrupt_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapInsideWrapOnInterrupt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 64), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 64), UniquePtrInspectorTestWrapInsideWrapOnInterruptTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestWrapInsideWrapOnInterruptTest>, UniquePtrInspectorTestWrapInsideWrapOnInterruptTest>(TestFactoryImpl::<InspectorTestWrapInsideWrapOnInterruptTest>::new_inspector_test_wrap_inside_wrap_on_interrupt_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl InspectorTestWrapInsideWrapOnInterruptTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_WRAP_INSIDE_WRAP_ON_INTERRUPT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_WRAP_INSIDE_WRAP_ON_INTERRUPT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -390,41 +309,48 @@ pub unsafe fn create_shadow_realm_context_plain(p0: usize) -> MaybeLocal<Context
 #[derive(Clone, Copy)]
 pub struct CollectingChannel {
     pub base: V8InspectorChannel,
-    pub m_responses: VectorString16Allocator,
+    pub m_responses: vector<String16, allocator<String16>>,
 }
 
 impl CollectingChannel {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: V8InspectorChannel::new(), m_responses: VectorString16Allocator::new() };
-        this.base.vptr = &raw const COLLECTING_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
+        let mut this =
+            Self { base: V8InspectorChannel::new(), m_responses: vector::<String16, allocator<String16>>::new() };
+        this.base.vptr = rt::table!(COLLECTING_CHANNEL_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const COLLECTING_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        VectorString16Allocator::destroy_2(&raw mut (*this).m_responses);
+        (*this).base.vptr = rt::table!(COLLECTING_CHANNEL_VTABLE);
+        vector::<String16, allocator<String16>>::destroy_2(&raw mut (*this).m_responses);
         V8InspectorChannel::destroy(this as *mut V8InspectorChannel);
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         {
             let mut t = rt::room!(StringView);
             rt::temp!(t_2, String16);
             to_string16(t_2.p(), {
-                let object = message.arrow() as *const StringBuffer;
-                t = ((**(object as *const *const StringBufferVtable)).string)(object);
+                t = StringBuffer::string(message.arrow());
                 &raw const t
             });
-            VectorString16Allocator::push_back_move_move_3(&raw mut (*this).m_responses, t_2.live());
+            vector::<String16, allocator<String16>>::push_back_move_6(&raw mut (*this).m_responses, t_2.live());
         }
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
     }
 
@@ -433,7 +359,7 @@ impl CollectingChannel {
 
     #[inline]
     pub unsafe fn last_response(this: *const Self) -> *const String16 {
-        VectorString16Allocator::back_const(&raw const (*this).m_responses)
+        vector::<String16, allocator<String16>>::back(&raw const (*this).m_responses)
     }
 }
 
@@ -473,65 +399,46 @@ pub static COLLECTING_CHANNEL_VTABLE: rt::Const<(rt::VTable<CollectingChannelVta
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>,
-    >,
+    pub base: TestShadowRealmWithContext,
 }
 
 impl InspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::v8_isolate(
-            this as *const WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
+        let isolate = WithIsolateMixin::<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         Isolate::set_host_create_shadow_realm_context_callback(isolate, Some(create_shadow_realm_context_plain));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info = V8ContextInfo::new(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
-                >,
-            >::v8_context_test(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
-                    >,
-                >,
-            ),
+            TestShadowRealmWithContext::v8_context_test(this as *const TestShadowRealmWithContext),
             1,
             StringView::new(),
         );
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
         rt::scoped!(CollectingChannel, channel = CollectingChannel::new());
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    &raw mut channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         // The holder is itself callable so that the wrapped getter's receiver can
         // be wrapped for the shadow realm (get_wrapped_value requires a callable or a
         // primitive).
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>, c"globalThis.realm = new ShadowRealm();realm.evaluate('globalThis.calls = 0');globalThis.obj = function holder() {};Object.defineProperty(obj, 'x', {  configurable: true, enumerable: true,  get: realm.evaluate('() => { globalThis.calls++; return 42; }')});".as_ptr());
+        WithIsolateScopeMixin::<WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }>>::run_js(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }>>, c"globalThis.realm = new ShadowRealm();realm.evaluate('globalThis.calls = 0');globalThis.obj = function holder() {};Object.defineProperty(obj, 'x', {  configurable: true, enumerable: true,  get: realm.evaluate('() => { globalThis.calls++; return 42; }')});".as_ptr());
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\"id\": 1, \"method\": \"Runtime.evaluate\", \"params\": {\"expression\": \"obj\", \"contextId\": 1}}".as_ptr());
                     t.live()
@@ -539,34 +446,28 @@ impl InspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest {
                 StringView::new(),
             );
         }
-        rt::object!(basic_string<i8>, response = String16::utf8(CollectingChannel::last_response(&raw const channel)));
-        let mut object_id_start = <basic_string<i8>>::find_str(response, OBJECT_ID_KEY.p() as *const i8, 0);
-        check_ne_2!(object_id_start, c"object_id_start != std::string::npos");
+        rt::object!(string, response = String16::utf8(CollectingChannel::last_response(&raw const channel)));
+        let mut object_id_start = string::find_str(response, OBJECT_ID_KEY.p() as *const i8, 0);
+        check_ne!(object_id_start, c"object_id_start != std::string::npos");
         object_id_start = object_id_start.wrapping_add(12);
-        let object_id_end = <basic_string<i8>>::find_str(response, c"\"".as_ptr(), object_id_start);
-        check_ne_2!(object_id_end, c"object_id_end != std::string::npos");
-        let mut object_id = rt::room!(basic_string<i8>);
-        <basic_string<i8>>::substr(
-            &raw mut object_id,
-            response,
-            object_id_start,
-            object_id_end.wrapping_sub(object_id_start),
-        );
+        let object_id_end = string::find_str(response, c"\"".as_ptr(), object_id_start);
+        check_ne!(object_id_end, c"object_id_end != std::string::npos");
+        let mut object_id = rt::room!(string);
+        string::substr(&raw mut object_id, response, object_id_start, object_id_end.wrapping_sub(object_id_start));
         let _object_id = rt::guard(&raw mut object_id);
-        let mut command = rt::room!(basic_string<i8>);
+        let mut command = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            add_str(t.p(), c"{\"id\": 2, \"method\": \"Runtime.getProperties\", \"params\": {\"ownProperties\": true, \"objectId\": \"".as_ptr(), &raw const object_id);
-            add_move_str(&raw mut command, t.live(), c"\"}}".as_ptr());
+            rt::temp!(t, string);
+            add_str_copy(t.p(), c"{\"id\": 2, \"method\": \"Runtime.getProperties\", \"params\": {\"ownProperties\": true, \"objectId\": \"".as_ptr(), &raw const object_id);
+            add_str_string(&raw mut command, t.live(), c"\"}}".as_ptr());
         }
         let _command = rt::guard(&raw mut command);
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
-                    String16::construct_from_str(t.p(), <basic_string<i8>>::c_str(&raw const command));
+                    String16::construct_from_str(t.p(), string::c_str(&raw const command));
                     t.live()
                 }),
                 StringView::new(),
@@ -575,37 +476,34 @@ impl InspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest {
         // The property must be reported as an accessor, not as an eagerly evaluated
         // value: the inspector must not run the wrapped getter.
         let _cmp: bool = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             String16::utf8(t.p(), CollectingChannel::last_response(&raw const channel));
-            cmp_eq_impl_usize_2(
-                <basic_string<i8>>::find_str(
-                    t.live(),
-                    c"\"name\":\"x\",\"value\":{\"type\":\"number\",\"value\":42".as_ptr(),
-                    0,
-                ),
+            cmp_eq_impl_usize(
+                string::find_str(t.live(), c"\"name\":\"x\",\"value\":{\"type\":\"number\",\"value\":42".as_ptr(), 0),
                 usize::MAX,
             )
         };
         rt::check!(_cmp, v8_fatal, c"channel.lastResponse().utf8().find( \"\\\"name\\\":\\\"x\\\",\\\"value\\\":{\\\"type\\\":\\\"number\\\",\\\"value\\\":42\") == std::string::npos");
         // And the wrapped function must not have run.
-        let calls = WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
+        let calls = WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
         >::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<
+                    WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                    { CountersMode::NoCounters as u32 },
+                >,
             >,
             c"realm.evaluate('String(calls)')".as_ptr(),
         );
         rt::object!(calls_utf8 = Utf8Value::construct(isolate, calls));
-        let _cmp: bool = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), Utf8Value::deref(calls_utf8), rt::zeroed!(allocator<i8>));
-            cmp_eq_impl_string_2(t.live(), {
-                <basic_string<i8>>::construct_with_s(t_2.p(), c"0".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_2.live()
-            })
-        };
+        let _cmp = cmp_eq_impl_string_2(
+            &rt::scoped(string::with_s(Utf8Value::deref_mut(calls_utf8), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_s(c"0".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         rt::check!(_cmp, v8_fatal, c"std::string(*calls_utf8) == std::string(\"0\")");
     }
 }
@@ -616,55 +514,7 @@ pub static INSPECTOR_SHADOW_REALM_TEST_GET_PROPERTIES_DOES_NOT_CALL_WRAPPED_FUNC
 
 pub unsafe fn start_inspector_shadow_realm_test_get_properties_does_not_call_wrapped_function_getter_test_test_info() {
     *INSPECTOR_SHADOW_REALM_TEST_GET_PROPERTIES_DOES_NOT_CALL_WRAPPED_FUNCTION_GETTER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorShadowRealmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetPropertiesDoesNotCallWrappedFunctionGetter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    121,
-                );
-                t_2.live()
-            },
-            get_type_id_test_shadow_realm_with_context(),
-            SuiteApiResolverTestShadowRealmWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                121,
-            ),
-            SuiteApiResolverTestShadowRealmWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                121,
-            ),
-            UniquePtrInspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            InspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            InspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest,
-                        >::new_inspector_shadow_realm_test_get_properties_does_not_call_wrapped_function_getter_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorShadowRealmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPropertiesDoesNotCallWrappedFunctionGetter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_test_shadow_realm_with_context(), SuiteApiResolver::<TestShadowRealmWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 121), SuiteApiResolver::<TestShadowRealmWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 121), UniquePtrInspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest>, UniquePtrInspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest>(TestFactoryImpl::<InspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest>::new_inspector_shadow_realm_test_get_properties_does_not_call_wrapped_function_getter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -673,35 +523,16 @@ pub static OBJECT_ID_KEY: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"\"obj
 impl InspectorShadowRealmTestGetPropertiesDoesNotCallWrappedFunctionGetterTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
-                >,
-            >,
-        );
+        TestShadowRealmWithContext::construct_test(this as *mut TestShadowRealmWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_SHADOW_REALM_TEST_GET_PROPERTIES_DOES_NOT_CALL_WRAPPED_FUNCTION_GETTER_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(INSPECTOR_SHADOW_REALM_TEST_GET_PROPERTIES_DOES_NOT_CALL_WRAPPED_FUNCTION_GETTER_TEST_VTABLE);
         // Runtime.getProperties must not invoke a getter that is a ShadowRealm wrapped
         // function: such a getter runs user JavaScript in the shadow realm.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
-                >,
-            >,
-        );
+        TestShadowRealmWithContext::destroy_test(this as *mut TestShadowRealmWithContext);
     }
 }
 
@@ -741,62 +572,36 @@ pub static INSPECTOR_SHADOW_REALM_TEST_GET_PROPERTIES_DOES_NOT_CALL_WRAPPED_FUNC
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
-        let context_info = V8ContextInfo::new(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            1,
-            StringView::new(),
-        );
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        let context_info =
+            V8ContextInfo::new(TestWithContext::v8_context(this as *const TestWithContext), 1, StringView::new());
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
         rt::scoped!(CollectingChannel, channel = CollectingChannel::new());
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    &raw mut channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
+        TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
             c"globalThis.map = new Map([['a', 1], ['b', 2]]);".as_ptr(),
         );
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\"id\": 1, \"method\": \"Runtime.evaluate\", \"params\": {\"expression\": \"map\", \"contextId\": 1}}".as_ptr());
                     t.live()
@@ -804,34 +609,28 @@ impl InspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest {
                 StringView::new(),
             );
         }
-        rt::object!(basic_string<i8>, response = String16::utf8(CollectingChannel::last_response(&raw const channel)));
-        let mut object_id_start = <basic_string<i8>>::find_str(response, TEST_BODY_OBJECT_ID_KEY.p() as *const i8, 0);
-        check_ne_2!(object_id_start, c"object_id_start != std::string::npos");
+        rt::object!(string, response = String16::utf8(CollectingChannel::last_response(&raw const channel)));
+        let mut object_id_start = string::find_str(response, TEST_BODY_OBJECT_ID_KEY.p() as *const i8, 0);
+        check_ne!(object_id_start, c"object_id_start != std::string::npos");
         object_id_start = object_id_start.wrapping_add(12);
-        let object_id_end = <basic_string<i8>>::find_str(response, c"\"".as_ptr(), object_id_start);
-        check_ne_2!(object_id_end, c"object_id_end != std::string::npos");
-        let mut object_id = rt::room!(basic_string<i8>);
-        <basic_string<i8>>::substr(
-            &raw mut object_id,
-            response,
-            object_id_start,
-            object_id_end.wrapping_sub(object_id_start),
-        );
+        let object_id_end = string::find_str(response, c"\"".as_ptr(), object_id_start);
+        check_ne!(object_id_end, c"object_id_end != std::string::npos");
+        let mut object_id = rt::room!(string);
+        string::substr(&raw mut object_id, response, object_id_start, object_id_end.wrapping_sub(object_id_start));
         let _object_id = rt::guard(&raw mut object_id);
-        let mut command = rt::room!(basic_string<i8>);
+        let mut command = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            add_str(t.p(), c"{\"id\": 2, \"method\": \"Runtime.getProperties\", \"params\": {\"ownProperties\": false, \"accessorPropertiesOnly\": false, \"objectId\": \"".as_ptr(), &raw const object_id);
-            add_move_str(&raw mut command, t.live(), c"\"}}".as_ptr());
+            rt::temp!(t, string);
+            add_str_copy(t.p(), c"{\"id\": 2, \"method\": \"Runtime.getProperties\", \"params\": {\"ownProperties\": false, \"accessorPropertiesOnly\": false, \"objectId\": \"".as_ptr(), &raw const object_id);
+            add_str_string(&raw mut command, t.live(), c"\"}}".as_ptr());
         }
         let _command = rt::guard(&raw mut command);
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
-                    String16::construct_from_str(t.p(), <basic_string<i8>>::c_str(&raw const command));
+                    String16::construct_from_str(t.p(), string::c_str(&raw const command));
                     t.live()
                 }),
                 StringView::new(),
@@ -840,14 +639,10 @@ impl InspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest {
         // Map.prototype.size is a builtin getter, so it must be eagerly evaluated to
         // value: 2.
         let _cmp: bool = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             String16::utf8(t.p(), CollectingChannel::last_response(&raw const channel));
             cmp_ne_impl_usize(
-                <basic_string<i8>>::find_str(
-                    t.live(),
-                    c"\"name\":\"size\",\"value\":{\"type\":\"number\",\"value\":2".as_ptr(),
-                    0,
-                ),
+                string::find_str(t.live(), c"\"name\":\"size\",\"value\":{\"type\":\"number\",\"value\":2".as_ptr(), 0),
                 usize::MAX,
             )
         };
@@ -860,50 +655,7 @@ pub static INSPECTOR_TEST_GET_PROPERTIES_EAGERLY_EVALUATES_BUILTIN_GETTER_TEST_T
 
 pub unsafe fn start_inspector_test_get_properties_eagerly_evaluates_builtin_getter_test_test_info() {
     *INSPECTOR_TEST_GET_PROPERTIES_EAGERLY_EVALUATES_BUILTIN_GETTER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetPropertiesEagerlyEvaluatesBuiltinGetter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    182,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                182,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                182,
-            ),
-            UniquePtrInspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<InspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest>,
-                >(TestFactoryImplVtable::<
-                    InspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest,
-                >::new_inspector_test_get_properties_eagerly_evaluates_builtin_getter_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPropertiesEagerlyEvaluatesBuiltinGetter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 182)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 182), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 182), UniquePtrInspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest>, UniquePtrInspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest>(TestFactoryImpl::<InspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest>::new_inspector_test_get_properties_eagerly_evaluates_builtin_getter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -912,29 +664,16 @@ pub static TEST_BODY_OBJECT_ID_KEY: rt::Const<[i8; 13]> = rt::Const::new(rt::cha
 impl InspectorTestGetPropertiesEagerlyEvaluatesBuiltinGetterTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_GET_PROPERTIES_EAGERLY_EVALUATES_BUILTIN_GETTER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_GET_PROPERTIES_EAGERLY_EVALUATES_BUILTIN_GETTER_TEST_VTABLE);
         // Runtime.getProperties still eagerly evaluates builtin getters (e.g.
         // Map.prototype.size).
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -972,14 +711,16 @@ pub static INSPECTOR_TEST_GET_PROPERTIES_EAGERLY_EVALUATES_BUILTIN_GETTER_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestBinaryFromBase64Test {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestBinaryFromBase64Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let check_binary = InspectorTestBinaryFromBase64TestTestBodyClosure { _empty: 0 };
+        let check_binary = |binary: Binary, values: *const vector<u8, allocator<u8>>| {
+            rt::scoped!(vector<u8, allocator<u8>>, binary_vector = vector::<u8, allocator<u8>>::with_first_first_2::<*const u8>(binary.data(), binary.data().add(binary.size())));
+            let _cmp = cmp_eq_impl_u8_2(&raw const binary_vector, values);
+            rt::check!(_cmp, v8_fatal, c"binary_vector == values");
+        };
         {
             let mut success = false;
             rt::scoped!(
@@ -992,10 +733,10 @@ impl InspectorTestBinaryFromBase64Test {
             );
             check!(success, c"success");
             {
-                rt::temp!(t, VectorWasmType);
-                *t.p() = VectorWasmType::new();
-                let a_2 = t.live() as *const VectorWasmType;
-                InspectorTestBinaryFromBase64TestTestBodyClosure::call(&raw const check_binary, binary, a_2);
+                rt::temp!(t, vector<u8, allocator<u8>>);
+                *t.p() = vector::<u8, allocator<u8>>::new();
+                let a_2 = t.live() as *const vector<u8, allocator<u8>>;
+                check_binary(binary, a_2);
             }
         }
         {
@@ -1010,20 +751,13 @@ impl InspectorTestBinaryFromBase64Test {
             );
             check!(success, c"success");
             {
-                let mut t = rt::room!([u8; 1]);
-                rt::temp!(t_2, VectorWasmType);
-                VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                    t_2.p(),
-                    initializer_list::<u8> {
-                        __begin: {
-                            t = [b'a'];
-                            &raw const t
-                        } as *const u8,
-                        __size: 1,
-                    },
+                rt::temp!(t, vector<u8, allocator<u8>>);
+                let t_2: [u8; 1] = [b'a'];
+                *t.p() = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                    initializer_list::<u8>::of(&raw const t_2),
                 );
-                let a_2 = t_2.live() as *const VectorWasmType;
-                InspectorTestBinaryFromBase64TestTestBodyClosure::call(&raw const check_binary, binary, a_2);
+                let a_2 = t.live() as *const vector<u8, allocator<u8>>;
+                check_binary(binary, a_2);
             }
         }
         {
@@ -1038,20 +772,13 @@ impl InspectorTestBinaryFromBase64Test {
             );
             check!(success, c"success");
             {
-                let mut t = rt::room!([u8; 2]);
-                rt::temp!(t_2, VectorWasmType);
-                VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                    t_2.p(),
-                    initializer_list::<u8> {
-                        __begin: {
-                            t = [b'a', b'b'];
-                            &raw const t
-                        } as *const u8,
-                        __size: 2,
-                    },
+                rt::temp!(t, vector<u8, allocator<u8>>);
+                let t_2: [u8; 2] = [b'a', b'b'];
+                *t.p() = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                    initializer_list::<u8>::of(&raw const t_2),
                 );
-                let a_2 = t_2.live() as *const VectorWasmType;
-                InspectorTestBinaryFromBase64TestTestBodyClosure::call(&raw const check_binary, binary, a_2);
+                let a_2 = t.live() as *const vector<u8, allocator<u8>>;
+                check_binary(binary, a_2);
             }
         }
         {
@@ -1066,20 +793,13 @@ impl InspectorTestBinaryFromBase64Test {
             );
             check!(success, c"success");
             {
-                let mut t = rt::room!([u8; 3]);
-                rt::temp!(t_2, VectorWasmType);
-                VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                    t_2.p(),
-                    initializer_list::<u8> {
-                        __begin: {
-                            t = [b'a', b'b', b'c'];
-                            &raw const t
-                        } as *const u8,
-                        __size: 3,
-                    },
+                rt::temp!(t, vector<u8, allocator<u8>>);
+                let t_2: [u8; 3] = [b'a', b'b', b'c'];
+                *t.p() = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                    initializer_list::<u8>::of(&raw const t_2),
                 );
-                let a_2 = t_2.live() as *const VectorWasmType;
-                InspectorTestBinaryFromBase64TestTestBodyClosure::call(&raw const check_binary, binary, a_2);
+                let a_2 = t.live() as *const vector<u8, allocator<u8>>;
+                check_binary(binary, a_2);
             }
         }
         {
@@ -1139,92 +859,52 @@ pub static INSPECTOR_TEST_BINARY_FROM_BASE64_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_inspector_test_binary_from_base64_test_test_info() {
     *INSPECTOR_TEST_BINARY_FROM_BASE64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestBinaryFromBase64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinaryFromBase64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    226,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                226,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 226,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 226,
             ),
-            UniquePtrInspectorTestBinaryFromBase64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestBinaryFromBase64Test>>(TestFactoryImplVtable::<InspectorTestBinaryFromBase64Test>::new_inspector_test_binary_from_base64_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrInspectorTestBinaryFromBase64Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<InspectorTestBinaryFromBase64Test>,
+                    UniquePtrInspectorTestBinaryFromBase64Test,
+                >(
+                    TestFactoryImpl::<InspectorTestBinaryFromBase64Test>::new_inspector_test_binary_from_base64_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InspectorTestBinaryFromBase64TestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl InspectorTestBinaryFromBase64TestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, binary: Binary, values: *const VectorWasmType) {
-        rt::object!(
-            VectorWasmType,
-            binary_vector = VectorWasmType::construct_with_first_first_5::<*const u8>(
-                binary.data(),
-                binary.data().add(binary.size())
-            )
-        );
-        let _cmp = cmp_eq_impl_u8_2(binary_vector, values);
-        rt::check!(_cmp, v8_fatal, c"binary_vector == values");
-    }
 }
 
 impl InspectorTestBinaryFromBase64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_BINARY_FROM_BASE64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_BINARY_FROM_BASE64_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1268,35 +948,44 @@ impl CustomPreviewChannel {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: V8InspectorChannel::new(), responses: UnorderedMapString16::new() };
-        this.base.vptr = &raw const CUSTOM_PREVIEW_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(CUSTOM_PREVIEW_CHANNEL_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const CUSTOM_PREVIEW_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CUSTOM_PREVIEW_CHANNEL_VTABLE);
         UnorderedMapString16::destroy_2(&raw mut (*this).responses);
         V8InspectorChannel::destroy(this as *mut V8InspectorChannel);
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         {
             let mut t = rt::room!(StringView);
             rt::temp!(t_2, String16);
             to_string16(t_2.p(), {
-                let object = message.arrow() as *const StringBuffer;
-                t = ((**(object as *const *const StringBufferVtable)).string)(object);
+                t = StringBuffer::string(message.arrow());
                 &raw const t
             });
             let a = t_2.live();
-            String16::assign_move(UnorderedMapString16::index(&raw mut (*this).responses, &raw const call_id), a);
+            String16::assign_move(
+                UnorderedMapString16::index_copy_2(&raw mut (*this).responses, &raw const call_id),
+                a,
+            );
         }
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
     }
 
@@ -1338,24 +1027,16 @@ pub static CUSTOM_PREVIEW_CHANNEL_VTABLE: rt::Const<(rt::VTable<CustomPreviewCha
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestCrossContextCustomPreviewBodyTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestCrossContextCustomPreviewBodyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let context_a = WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::v8_context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        let context_a = TestWithContext::v8_context(this as *const TestWithContext);
         let context_b = Context::make(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -1366,21 +1047,17 @@ impl InspectorTestCrossContextCustomPreviewBodyTest {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let token = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"same-token".as_ptr());
+        let token = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"same-token".as_ptr());
         Context::set_security_token(Local::<Context>::arrow(&raw const context_a), Local::<Value>::from_local(token));
         Context::set_security_token(Local::<Context>::arrow(&raw const context_b), Local::<Value>::from_local(token));
         {
             rt::object!(scope_b = ContextScope::construct(context_b));
-            let target_obj = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js_context(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, context_b, c"globalThis.devtoolsFormatters = [{\n  header: (x) => x && x.isTarget ? ['span', {}, 'custom header'] : null,\n  hasBody: (x) => x && x.isTarget,\n  body: (x) => ['span', {}, 'custom body']\n}];\n({isTarget: true})".as_ptr());
+            let target_obj = TestWithIsolate::run_js_context(this as *mut TestWithIsolate, context_b, c"globalThis.devtoolsFormatters = [{\n  header: (x) => x && x.isTarget ? ['span', {}, 'custom header'] : null,\n  hasBody: (x) => x && x.isTarget,\n  body: (x) => ['span', {}, 'custom body']\n}];\n({isTarget: true})".as_ptr());
             Maybe::<bool>::to_checked(&Object::set(
                 Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context_a))),
                 context_a,
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
                     c"target".as_ptr(),
                 )),
                 target_obj,
@@ -1389,39 +1066,25 @@ impl InspectorTestCrossContextCustomPreviewBodyTest {
         let mut default_client = V8InspectorClient::new();
         let p = rt::operator_new(size_of::<V8InspectorImpl>()) as *mut V8InspectorImpl;
         V8InspectorImpl::construct(p, isolate, &raw mut default_client);
-        rt::scoped!(UniquePtrV8InspectorImpl, inspector = UniquePtrV8InspectorImpl::with_p(p));
+        rt::scoped!(unique_ptr<V8InspectorImpl, default_delete<V8InspectorImpl>>, inspector = unique_ptr::<V8InspectorImpl, default_delete<V8InspectorImpl>>::with_p(p));
         let name_a = StringView::with_characters(CONTEXT_A_NAME.p() as *const u8, 8);
         let context_info_a = V8ContextInfo::new(context_a, 1, name_a);
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object, &raw const context_info_a);
+        V8InspectorImpl::context_created(inspector.arrow(), &raw const context_info_a);
         let name_b = StringView::with_characters(CONTEXT_B_NAME.p() as *const u8, 8);
         let context_info_b = V8ContextInfo::new(context_b, 1, name_b);
-        let object_2 = inspector.arrow();
-        V8InspectorImpl::context_created(object_2, &raw const context_info_b);
+        V8InspectorImpl::context_created(inspector.arrow(), &raw const context_info_b);
         rt::scoped!(CustomPreviewChannel, channel = CustomPreviewChannel::new());
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_3 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_3,
-                    1,
-                    &raw mut channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow(), 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         {
             rt::temp!(t, String16);
-            let object_3 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\"id\": 1, \"method\": \"Runtime.enable\"}".as_ptr());
                     t.live()
@@ -1431,9 +1094,8 @@ impl InspectorTestCrossContextCustomPreviewBodyTest {
         }
         {
             rt::temp!(t, String16);
-            let object_3 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\"id\": 2, \"method\": \"Runtime.setCustomObjectFormatterEnabled\", \"params\": {\"enabled\": true}}".as_ptr());
                     t.live()
@@ -1443,9 +1105,8 @@ impl InspectorTestCrossContextCustomPreviewBodyTest {
         }
         {
             rt::temp!(t, String16);
-            let object_3 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\"id\": 3, \"method\": \"Runtime.evaluate\", \"params\": {\"expression\": \"target\", \"contextId\": 1, \"generatePreview\": true}}".as_ptr());
                     t.live()
@@ -1455,70 +1116,53 @@ impl InspectorTestCrossContextCustomPreviewBodyTest {
         }
         check!(
             !eq::<i32, String16>(
-                UnorderedMapString16::find(&raw mut channel.responses, &3),
-                UnorderedMapString16::end(&raw mut channel.responses)
+                UnorderedMapString16::find_mut(&raw mut channel.responses, &3),
+                UnorderedMapString16::end_mut(&raw mut channel.responses)
             ),
             c"channel.responses_.find(3) != channel.responses_.end()"
         );
-        rt::object!(
-            evaluate_response =
-                String16::construct_copy(UnorderedMapString16::index_move(&raw mut channel.responses, &mut 3))
+        rt::scoped!(
+            String16,
+            evaluate_response = String16::new_copy(UnorderedMapString16::index(&raw mut channel.responses, &mut 3))
         );
         rt::object!(scope_a = ContextScope::construct(context_a));
         let eval_json: Local<Object> = {
-            rt::temp!(t, basic_string<i8>);
-            String16::utf8(t.p(), evaluate_response);
-            MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(context_a, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, <basic_string<i8>>::c_str(t.live())), optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT))).as_()
+            rt::temp!(t, string);
+            String16::utf8(t.p(), &raw const evaluate_response);
+            MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
+                context_a,
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, string::c_str(t.live())),
+                OptionalScriptOrigin::from_nullopt_t(NULLOPT),
+            ))
+            .as_()
         };
         let result_obj = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
             Local::<Object>::arrow(
                 &MaybeLocal::<Value>::to_local_checked(&mut Object::get(
                     Local::<Object>::arrow(&raw const eval_json),
                     context_a,
-                    Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::new_string(
-                        this as *mut WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >,
+                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                        this as *mut TestWithIsolate,
                         c"result".as_ptr(),
                     )),
                 ))
                 .as_(),
             ),
             context_a,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"result".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr())),
         ))
         .as_();
         let object_id = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
             Local::<Object>::arrow(&raw const result_obj),
             context_a,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"objectId".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"objectId".as_ptr())),
         ))
         .as_string();
         let custom_preview = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
             Local::<Object>::arrow(&raw const result_obj),
             context_a,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            Local::<Value>::from_local(TestWithIsolate::new_string(
+                this as *mut TestWithIsolate,
                 c"customPreview".as_ptr(),
             )),
         ))
@@ -1526,46 +1170,42 @@ impl InspectorTestCrossContextCustomPreviewBodyTest {
         let body_getter_id = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
             Local::<Object>::arrow(&raw const custom_preview),
             context_a,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            Local::<Value>::from_local(TestWithIsolate::new_string(
+                this as *mut TestWithIsolate,
                 c"bodyGetterId".as_ptr(),
             )),
         ))
         .as_string();
         rt::object!(object_id_utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(object_id)));
         rt::object!(body_getter_id_utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(body_getter_id)));
-        let mut call_command = rt::room!(basic_string<i8>);
+        let mut call_command = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, basic_string<i8>);
-            rt::temp!(t_6, basic_string<i8>);
-            rt::temp!(t_7, basic_string<i8>);
-            rt::temp!(t_8, basic_string<i8>);
-            add_move_str(
-                t_8.p(),
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_4, string);
+            rt::temp!(t_5, string);
+            rt::temp!(t_6, string);
+            rt::temp!(t_8, string);
+            rt::temp!(t_7, string);
+            add_str_string(
+                t_7.p(),
                 {
-                    add_move_str(
-                        t_7.p(),
+                    add_str_string(
+                        t_8.p(),
                         {
-                            add_move_str(
+                            add_str_string(
                                 t_6.p(),
                                 {
-                                    add_move_str(t_5.p(), {
-                            add_move_str(t_4.p(), {
-                                add_move_str(t_3.p(), {
-                                    add_move_str(t_2.p(), {
-                                        <basic_string<i8>>::construct_with_s(t.p(), c"{\"id\": 4, \"method\": \"Runtime.callFunctionOn\", \"params\": {".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    add_str_string(t_5.p(), {
+                            add_str_string(t_4.p(), {
+                                add_str_string(t_3.p(), {
+                                    add_str_string(t_2.p(), {
+                                        *t.p() = string::with_s(c"{\"id\": 4, \"method\": \"Runtime.callFunctionOn\", \"params\": {".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t.live()
                                     }, c"\"objectId\": \"".as_ptr());
                                     t_2.live()
-                                }, Utf8Value::deref(object_id_utf8));
+                                }, Utf8Value::deref_mut(object_id_utf8));
                                 t_3.live()
                             }, c"\", ".as_ptr());
                             t_4.live()
@@ -1576,22 +1216,21 @@ impl InspectorTestCrossContextCustomPreviewBodyTest {
                             );
                             t_6.live()
                         },
-                        Utf8Value::deref(body_getter_id_utf8),
+                        Utf8Value::deref_mut(body_getter_id_utf8),
                     );
-                    t_7.live()
+                    t_8.live()
                 },
                 c"\"}], ".as_ptr(),
             );
-            add_move_str(&raw mut call_command, t_8.live(), c"\"returnByValue\": true}}".as_ptr());
+            add_str_string(&raw mut call_command, t_7.live(), c"\"returnByValue\": true}}".as_ptr());
         }
         let _call_command = rt::guard(&raw mut call_command);
         {
             rt::temp!(t, String16);
-            let object_3 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
-                    String16::construct_from_str(t.p(), <basic_string<i8>>::c_str(&raw const call_command));
+                    String16::construct_from_str(t.p(), string::c_str(&raw const call_command));
                     t.live()
                 }),
                 StringView::new(),
@@ -1599,19 +1238,19 @@ impl InspectorTestCrossContextCustomPreviewBodyTest {
         }
         check!(
             !eq::<i32, String16>(
-                UnorderedMapString16::find(&raw mut channel.responses, &4),
-                UnorderedMapString16::end(&raw mut channel.responses)
+                UnorderedMapString16::find_mut(&raw mut channel.responses, &4),
+                UnorderedMapString16::end_mut(&raw mut channel.responses)
             ),
             c"channel.responses_.find(4) != channel.responses_.end()"
         );
-        rt::object!(
-            call_response =
-                String16::construct_copy(UnorderedMapString16::index_move(&raw mut channel.responses, &mut 4))
+        rt::scoped!(
+            String16,
+            call_response = String16::new_copy(UnorderedMapString16::index(&raw mut channel.responses, &mut 4))
         );
         let _cmp: bool = {
             rt::temp!(t, String16);
             String16::construct_from_str(t.p(), c"custom body".as_ptr());
-            cmp_ne_impl_usize(String16::find(call_response, t.live(), 0), String16::NOT_FOUND)
+            cmp_ne_impl_usize(String16::find(&raw const call_response, t.live(), 0), String16::NOT_FOUND)
         };
         rt::check!(
             _cmp,
@@ -1626,45 +1265,7 @@ pub static INSPECTOR_TEST_CROSS_CONTEXT_CUSTOM_PREVIEW_BODY_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_inspector_test_cross_context_custom_preview_body_test_test_info() {
     *INSPECTOR_TEST_CROSS_CONTEXT_CUSTOM_PREVIEW_BODY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestCrossContextCustomPreviewBodyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CrossContextCustomPreviewBody".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    310,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                310,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                310,
-            ),
-            UniquePtrInspectorTestCrossContextCustomPreviewBodyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestCrossContextCustomPreviewBodyTest>>(TestFactoryImplVtable::<InspectorTestCrossContextCustomPreviewBodyTest>::new_inspector_test_cross_context_custom_preview_body_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossContextCustomPreviewBody".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 310)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 310), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 310), UniquePtrInspectorTestCrossContextCustomPreviewBodyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestCrossContextCustomPreviewBodyTest>, UniquePtrInspectorTestCrossContextCustomPreviewBodyTest>(TestFactoryImpl::<InspectorTestCrossContextCustomPreviewBodyTest>::new_inspector_test_cross_context_custom_preview_body_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1675,26 +1276,13 @@ pub static CONTEXT_B_NAME: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"conte
 impl InspectorTestCrossContextCustomPreviewBodyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_CROSS_CONTEXT_CUSTOM_PREVIEW_BODY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_CROSS_CONTEXT_CUSTOM_PREVIEW_BODY_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1730,9 +1318,7 @@ pub static INSPECTOR_TEST_CROSS_CONTEXT_CUSTOM_PREVIEW_BODY_TEST_VTABLE: rt::Con
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestBinaryToBase64Test {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestBinaryToBase64Test {
@@ -1741,11 +1327,11 @@ impl InspectorTestBinaryToBase64Test {
         {
             rt::scoped!(
                 Binary,
-                binary = Binary::from_span(span::<u8, *const u8>::with_first_ptr_2(&raw mut input as *mut u8, 0))
+                binary = Binary::from_span(span::<u8, *const u8>::with_first_ptr(&raw mut input as *mut u8, 0))
             );
             rt::object!(String16, base64 = Binary::to_base64(&raw const binary));
             let _cmp: bool = {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 String16::utf8(t.p(), base64);
                 logging::cmp_eq_impl_string_2(t.live(), rt::EMPTY.as_ptr())
             };
@@ -1754,11 +1340,11 @@ impl InspectorTestBinaryToBase64Test {
         {
             rt::scoped!(
                 Binary,
-                binary = Binary::from_span(span::<u8, *const u8>::with_first_ptr_2(&raw mut input as *mut u8, 1))
+                binary = Binary::from_span(span::<u8, *const u8>::with_first_ptr(&raw mut input as *mut u8, 1))
             );
             rt::object!(String16, base64 = Binary::to_base64(&raw const binary));
             let _cmp: bool = {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 String16::utf8(t.p(), base64);
                 logging::cmp_eq_impl_string_2(t.live(), c"YQ==".as_ptr())
             };
@@ -1767,11 +1353,11 @@ impl InspectorTestBinaryToBase64Test {
         {
             rt::scoped!(
                 Binary,
-                binary = Binary::from_span(span::<u8, *const u8>::with_first_ptr_2(&raw mut input as *mut u8, 2))
+                binary = Binary::from_span(span::<u8, *const u8>::with_first_ptr(&raw mut input as *mut u8, 2))
             );
             rt::object!(String16, base64 = Binary::to_base64(&raw const binary));
             let _cmp: bool = {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 String16::utf8(t.p(), base64);
                 logging::cmp_eq_impl_string_2(t.live(), c"YWI=".as_ptr())
             };
@@ -1780,11 +1366,11 @@ impl InspectorTestBinaryToBase64Test {
         {
             rt::scoped!(
                 Binary,
-                binary = Binary::from_span(span::<u8, *const u8>::with_first_ptr_2(&raw mut input as *mut u8, 3))
+                binary = Binary::from_span(span::<u8, *const u8>::with_first_ptr(&raw mut input as *mut u8, 3))
             );
             rt::object!(String16, base64 = Binary::to_base64(&raw const binary));
             let _cmp: bool = {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 String16::utf8(t.p(), base64);
                 logging::cmp_eq_impl_string_2(t.live(), c"YWJj".as_ptr())
             };
@@ -1797,47 +1383,38 @@ pub static INSPECTOR_TEST_BINARY_TO_BASE64_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_inspector_test_binary_to_base64_test_test_info() {
     *INSPECTOR_TEST_BINARY_TO_BASE64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestBinaryToBase64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinaryToBase64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    412,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                412,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 412,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 412,
             ),
-            UniquePtrInspectorTestBinaryToBase64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestBinaryToBase64Test>>(
-                    TestFactoryImplVtable::<InspectorTestBinaryToBase64Test>::new_inspector_test_binary_to_base64_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrInspectorTestBinaryToBase64Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<InspectorTestBinaryToBase64Test>,
+                    UniquePtrInspectorTestBinaryToBase64Test,
+                >(
+                    TestFactoryImpl::<InspectorTestBinaryToBase64Test>::new_inspector_test_binary_to_base64_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1845,26 +1422,13 @@ pub unsafe fn start_inspector_test_binary_to_base64_test_test_info() {
 impl InspectorTestBinaryToBase64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_BINARY_TO_BASE64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_BINARY_TO_BASE64_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1900,9 +1464,7 @@ pub static INSPECTOR_TEST_BINARY_TO_BASE64_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestBinaryBase64RoundTripTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestBinaryBase64RoundTripTest {
@@ -1910,10 +1472,10 @@ impl InspectorTestBinaryBase64RoundTripTest {
         rt::local!(values, array<u8, 256>);
         let mut b: u16 = 0;
         while b <= 0xFF {
-            *array::<u8, 256>::index(values, b as usize) = b as u8;
+            *array::<u8, 256>::index_mut(values, b as usize) = b as u8;
             b += 1;
         }
-        rt::scoped!(Binary, binary = Binary::from_span(span::<u8, *const u8>::from_array_2::<256>(values)));
+        rt::scoped!(Binary, binary = Binary::from_span(span::<u8, *const u8>::from_array_mut::<256>(values)));
         rt::object!(String16, base64 = Binary::to_base64(&raw const binary));
         let mut success = false;
         rt::scoped!(Binary, roundtrip_binary = Binary::from_base64(base64, &raw mut success));
@@ -1924,7 +1486,7 @@ impl InspectorTestBinaryBase64RoundTripTest {
             c"values.size() == roundtrip_binary.size()"
         );
         for i in 0..array::<u8, 256>::size_2(values) {
-            let _cmp = cmp_eq_impl_2(*array::<u8, 256>::index(values, i), *roundtrip_binary.data().add(i));
+            let _cmp = cmp_eq_impl_u8_u8(*array::<u8, 256>::index_mut(values, i), *roundtrip_binary.data().add(i));
             rt::check!(_cmp, v8_fatal, c"values[i] == roundtrip_binary.data()[i]");
         }
     }
@@ -1934,71 +1496,20 @@ pub static INSPECTOR_TEST_BINARY_BASE64_ROUND_TRIP_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_inspector_test_binary_base64_round_trip_test_test_info() {
     *INSPECTOR_TEST_BINARY_BASE64_ROUND_TRIP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestBinaryBase64RoundTripTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BinaryBase64RoundTrip".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    440,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                440,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                440,
-            ),
-            UniquePtrInspectorTestBinaryBase64RoundTripTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestBinaryBase64RoundTripTest>>(TestFactoryImplVtable::<InspectorTestBinaryBase64RoundTripTest>::new_inspector_test_binary_base64_round_trip_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinaryBase64RoundTrip".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 440)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 440), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 440), UniquePtrInspectorTestBinaryBase64RoundTripTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestBinaryBase64RoundTripTest>, UniquePtrInspectorTestBinaryBase64RoundTripTest>(TestFactoryImpl::<InspectorTestBinaryBase64RoundTripTest>::new_inspector_test_binary_base64_round_trip_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl InspectorTestBinaryBase64RoundTripTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_BINARY_BASE64_ROUND_TRIP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_BINARY_BASE64_ROUND_TRIP_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2034,48 +1545,29 @@ pub static INSPECTOR_TEST_BINARY_BASE64_ROUND_TRIP_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestNoInterruptOnGetAssociatedDataTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestNoInterruptOnGetAssociatedDataTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
         let p = rt::operator_new(size_of::<V8InspectorImpl>()) as *mut V8InspectorImpl;
         V8InspectorImpl::construct(p, isolate, &raw mut default_client);
-        rt::scoped!(UniquePtrV8InspectorImpl, inspector = UniquePtrV8InspectorImpl::with_p(p));
-        let error = Exception::error(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"custom error".as_ptr()), Local::<Value>::new());
-        let key = Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::new_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"key".as_ptr(),
-        ));
-        let value = Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::new_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"value".as_ptr(),
-        ));
-        let object = inspector.arrow();
+        rt::scoped!(unique_ptr<V8InspectorImpl, default_delete<V8InspectorImpl>>, inspector = unique_ptr::<V8InspectorImpl, default_delete<V8InspectorImpl>>::with_p(p));
+        let error = Exception::error(
+            TestWithIsolate::new_string(this as *mut TestWithIsolate, c"custom error".as_ptr()),
+            Local::<Value>::new(),
+        );
+        let key = Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"key".as_ptr()));
+        let value =
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"value".as_ptr()));
         V8InspectorImpl::associate_exception_data(
-            object,
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            inspector.arrow(),
+            TestWithContext::v8_context(this as *const TestWithContext),
             error,
             key,
             value,
@@ -2094,24 +1586,13 @@ impl InspectorTestNoInterruptOnGetAssociatedDataTest {
         let _cmp = cmp_eq_impl_value(
             &MaybeLocal::<Value>::to_local_checked(&mut Object::get(
                 Local::<Object>::arrow(&raw const data),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 Local::<Value>::from_local_name(key),
             )),
             &raw const value,
         );
         rt::check!(_cmp, v8_fatal, c"data->Get(v8_context(), key).ToLocalChecked() == value");
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"0".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"0".as_ptr());
         check!(recorder.was_invoked, c"recorder.WasInvoked");
     }
 }
@@ -2121,45 +1602,7 @@ pub static INSPECTOR_TEST_NO_INTERRUPT_ON_GET_ASSOCIATED_DATA_TEST_TEST_INFO: rt
 
 pub unsafe fn start_inspector_test_no_interrupt_on_get_associated_data_test_test_info() {
     *INSPECTOR_TEST_NO_INTERRUPT_ON_GET_ASSOCIATED_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestNoInterruptOnGetAssociatedDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NoInterruptOnGetAssociatedData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    456,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                456,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                456,
-            ),
-            UniquePtrInspectorTestNoInterruptOnGetAssociatedDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestNoInterruptOnGetAssociatedDataTest>>(TestFactoryImplVtable::<InspectorTestNoInterruptOnGetAssociatedDataTest>::new_inspector_test_no_interrupt_on_get_associated_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoInterruptOnGetAssociatedData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 456)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 456), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 456), UniquePtrInspectorTestNoInterruptOnGetAssociatedDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestNoInterruptOnGetAssociatedDataTest>, UniquePtrInspectorTestNoInterruptOnGetAssociatedDataTest>(TestFactoryImpl::<InspectorTestNoInterruptOnGetAssociatedDataTest>::new_inspector_test_no_interrupt_on_get_associated_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2180,26 +1623,13 @@ impl InspectorTestNoInterruptOnGetAssociatedDataTestTestBodyInterruptRecorder {
 impl InspectorTestNoInterruptOnGetAssociatedDataTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_NO_INTERRUPT_ON_GET_ASSOCIATED_DATA_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_NO_INTERRUPT_ON_GET_ASSOCIATED_DATA_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2241,29 +1671,32 @@ pub struct TestChannel {
 
 impl TestChannel {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut V8InspectorChannel) = V8InspectorChannel::new();
-        (*this).base.vptr = &raw const TEST_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        String16::construct(&raw mut (*this).expected_response_matcher);
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base: V8InspectorChannel::new(), expected_response_matcher: String16::new() };
+        this.base.vptr = rt::table!(TEST_CHANNEL_VTABLE);
+        this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const TEST_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TEST_CHANNEL_VTABLE);
         String16::destroy(&raw mut (*this).expected_response_matcher);
         V8InspectorChannel::destroy(this as *mut V8InspectorChannel);
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         check_eq!(call_id, 1, c"callId == 1");
         let _cmp: bool = {
             let mut t = rt::room!(StringView);
             rt::temp!(t_2, String16);
             to_string16(t_2.p(), {
-                let object = message.arrow() as *const StringBuffer;
-                t = ((**(object as *const *const StringBufferVtable)).string)(object);
+                t = StringBuffer::string(message.arrow());
                 &raw const t
             });
             cmp_ne_impl_usize(
@@ -2279,7 +1712,10 @@ impl TestChannel {
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
     }
 
@@ -2327,7 +1763,7 @@ impl DeepSerializeEmbedderClient {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: V8InspectorClient::new() };
-        this.base.vptr = &raw const DEEP_SERIALIZE_EMBEDDER_CLIENT_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(DEEP_SERIALIZE_EMBEDDER_CLIENT_VTABLE);
         this
     }
 
@@ -2340,7 +1776,7 @@ impl DeepSerializeEmbedderClient {
         v8_value: Local<Value>,
         max_depth: i32,
         additional_parameters: Local<Object>,
-    ) -> UniquePtrDeepSerializationResult {
+    ) -> unique_ptr<DeepSerializationResult, default_delete<DeepSerializationResult>> {
         let isolate = Isolate::get_current();
         let context = Isolate::get_current_context(isolate);
         if Value::is_object(Local::<Value>::arrow(&raw const v8_value)) {
@@ -2359,27 +1795,17 @@ impl DeepSerializeEmbedderClient {
                 &raw mut marker,
             ) && Value::is_true(Local::<Value>::arrow(&raw const marker))
             {
-                rt::scoped!(
-                    UniquePtrDeepSerializedValue,
-                    deep_val = {
-                        rt::temp!(t, String16);
-                        rt::temp!(t_2, UniquePtrStringBuffer);
-                        String16::construct_from_str(t.p(), c"embedder_node".as_ptr());
-                        *t_2.p() = StringBuffer::create(to_string_view(t.live()));
-                        make_unique_with_args_string_buffer::<String>(
-                            t_2.live(),
-                            &mut String::new_from_utf8_literal_with_type::<2, 2>(
-                                isolate,
-                                rt::literal(b"a\0"),
-                                NewStringType::Normal,
-                            ),
-                        )
-                    }
-                );
+                rt::scoped!(unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>, deep_val = {
+                    rt::temp!(t, String16);
+                    rt::temp!(t_2, unique_ptr<StringBuffer, default_delete<StringBuffer>>);
+                    String16::construct_from_str(t.p(), c"embedder_node".as_ptr());
+                    *t_2.p() = StringBuffer::create(to_string_view(t.live()));
+                    make_unique_with_args_string_buffer::<String>(t_2.live(), &mut String::new_from_utf8_literal_with_type::<2, 2>(isolate, rt::literal(b"a\0"), NewStringType::Normal))
+                });
                 return make_unique_with_args_2::<
-                    *mut UniquePtrDeepSerializedValue,
+                    *mut unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>,
                     DeepSerializationResult,
-                    UniquePtrDeepSerializedValue,
+                    unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>,
                 >(&raw mut deep_val);
             }
             if MaybeLocal::<Value>::to_local(
@@ -2399,7 +1825,7 @@ impl DeepSerializeEmbedderClient {
                 let a1 = Array::make(isolate, 1);
                 let a2 = Array::make(isolate, 10_000_000 - 3);
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut Object::set_u32(
+                    Maybe::<bool>::from_just_move(&mut Object::set_u32(
                         Local::<Array>::arrow(&raw const arr) as *mut Object,
                         context,
                         0,
@@ -2408,7 +1834,7 @@ impl DeepSerializeEmbedderClient {
                     c"arr->Set(context, 0, a1).FromJust()"
                 );
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut Object::set_u32(
+                    Maybe::<bool>::from_just_move(&mut Object::set_u32(
                         Local::<Array>::arrow(&raw const arr) as *mut Object,
                         context,
                         1,
@@ -2416,20 +1842,17 @@ impl DeepSerializeEmbedderClient {
                     )),
                     c"arr->Set(context, 1, a2).FromJust()"
                 );
-                rt::scoped!(
-                    UniquePtrDeepSerializedValue,
-                    deep_val = {
-                        rt::temp!(t, String16);
-                        rt::temp!(t_2, UniquePtrStringBuffer);
-                        String16::construct_from_str(t.p(), c"embedder_node".as_ptr());
-                        *t_2.p() = StringBuffer::create(to_string_view(t.live()));
-                        make_unique_with_args_string_buffer::<Array>(t_2.live(), &raw mut arr)
-                    }
-                );
+                rt::scoped!(unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>, deep_val = {
+                    rt::temp!(t, String16);
+                    rt::temp!(t_2, unique_ptr<StringBuffer, default_delete<StringBuffer>>);
+                    String16::construct_from_str(t.p(), c"embedder_node".as_ptr());
+                    *t_2.p() = StringBuffer::create(to_string_view(t.live()));
+                    make_unique_with_args_string_buffer::<Array>(t_2.live(), &raw mut arr)
+                });
                 return make_unique_with_args_2::<
-                    *mut UniquePtrDeepSerializedValue,
+                    *mut unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>,
                     DeepSerializationResult,
-                    UniquePtrDeepSerializedValue,
+                    unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>,
                 >(&raw mut deep_val);
             }
             if MaybeLocal::<Value>::to_local(
@@ -2446,24 +1869,21 @@ impl DeepSerializeEmbedderClient {
             ) && Value::is_true(Local::<Value>::arrow(&raw const marker))
             {
                 let mut arr = Array::make(isolate, 1);
-                rt::scoped!(
-                    UniquePtrDeepSerializedValue,
-                    deep_val = {
-                        rt::temp!(t, String16);
-                        rt::temp!(t_2, UniquePtrStringBuffer);
-                        String16::construct_from_str(t.p(), c"embedder_node".as_ptr());
-                        *t_2.p() = StringBuffer::create(to_string_view(t.live()));
-                        make_unique_with_args_string_buffer::<Array>(t_2.live(), &raw mut arr)
-                    }
-                );
+                rt::scoped!(unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>, deep_val = {
+                    rt::temp!(t, String16);
+                    rt::temp!(t_2, unique_ptr<StringBuffer, default_delete<StringBuffer>>);
+                    String16::construct_from_str(t.p(), c"embedder_node".as_ptr());
+                    *t_2.p() = StringBuffer::create(to_string_view(t.live()));
+                    make_unique_with_args_string_buffer::<Array>(t_2.live(), &raw mut arr)
+                });
                 return make_unique_with_args_2::<
-                    *mut UniquePtrDeepSerializedValue,
+                    *mut unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>,
                     DeepSerializationResult,
-                    UniquePtrDeepSerializedValue,
+                    unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>,
                 >(&raw mut deep_val);
             }
         }
-        UniquePtrDeepSerializationResult::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
@@ -2480,11 +1900,19 @@ pub struct DeepSerializeEmbedderClientVtable {
     pub unmute_metrics: unsafe fn(*mut DeepSerializeEmbedderClient, i32),
     pub begin_user_gesture: unsafe fn(*mut DeepSerializeEmbedderClient),
     pub end_user_gesture: unsafe fn(*mut DeepSerializeEmbedderClient),
-    pub deep_serialize:
-        unsafe fn(*mut DeepSerializeEmbedderClient, usize, i32, usize) -> UniquePtrDeepSerializationResult,
-    pub value_subtype: unsafe fn(*mut DeepSerializeEmbedderClient, usize) -> UniquePtrStringBuffer,
-    pub description_for_value_subtype:
-        unsafe fn(*mut DeepSerializeEmbedderClient, usize, usize) -> UniquePtrStringBuffer,
+    pub deep_serialize: unsafe fn(
+        *mut DeepSerializeEmbedderClient,
+        usize,
+        i32,
+        usize,
+    ) -> unique_ptr<DeepSerializationResult, default_delete<DeepSerializationResult>>,
+    pub value_subtype:
+        unsafe fn(*mut DeepSerializeEmbedderClient, usize) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    pub description_for_value_subtype: unsafe fn(
+        *mut DeepSerializeEmbedderClient,
+        usize,
+        usize,
+    ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
     pub is_inspectable_heap_object: unsafe fn(*mut DeepSerializeEmbedderClient, usize) -> bool,
     pub ensure_default_context_in_group: unsafe fn(*mut DeepSerializeEmbedderClient, i32) -> Local<Context>,
     pub begin_ensure_all_contexts_in_group: unsafe fn(*mut DeepSerializeEmbedderClient, i32),
@@ -2524,7 +1952,10 @@ pub struct DeepSerializeEmbedderClientVtable {
     pub cancel_timer: unsafe fn(*mut DeepSerializeEmbedderClient, *mut rt::c_void),
     pub can_execute_scripts: unsafe fn(*mut DeepSerializeEmbedderClient, i32) -> bool,
     pub max_async_call_stack_depth_changed: unsafe fn(*mut DeepSerializeEmbedderClient, i32),
-    pub resource_name_to_url: unsafe fn(*mut DeepSerializeEmbedderClient, *const StringView) -> UniquePtrStringBuffer,
+    pub resource_name_to_url: unsafe fn(
+        *mut DeepSerializeEmbedderClient,
+        *const StringView,
+    ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
     pub generate_unique_id: unsafe fn(*mut DeepSerializeEmbedderClient) -> isize,
     pub dispatch_error: unsafe fn(*mut DeepSerializeEmbedderClient, usize, usize, usize),
 }
@@ -2651,7 +2082,7 @@ impl SubtypeDescriptionClient {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: V8InspectorClient::new(), description_calls: 0 };
-        this.base.vptr = &raw const SUBTYPE_DESCRIPTION_CLIENT_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SUBTYPE_DESCRIPTION_CLIENT_VTABLE);
         this
     }
 
@@ -2659,7 +2090,10 @@ impl SubtypeDescriptionClient {
     pub unsafe fn destroy(this: *mut Self) { V8InspectorClient::destroy(this as *mut V8InspectorClient); }
 
     #[inline]
-    pub unsafe fn value_subtype(this: *mut Self, value: Local<Value>) -> UniquePtrStringBuffer {
+    pub unsafe fn value_subtype(
+        this: *mut Self,
+        value: Local<Value>,
+    ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>> {
         if Value::is_object(Local::<Value>::arrow(&raw const value))
             && !Value::is_array(Local::<Value>::arrow(&raw const value))
             && !Value::is_map(Local::<Value>::arrow(&raw const value))
@@ -2670,7 +2104,7 @@ impl SubtypeDescriptionClient {
                 StringBuffer::create(to_string_view(t.live()))
             };
         }
-        UniquePtrStringBuffer::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
     #[inline]
@@ -2678,7 +2112,7 @@ impl SubtypeDescriptionClient {
         this: *mut Self,
         p1: Local<Context>,
         p2: Local<Value>,
-    ) -> UniquePtrStringBuffer {
+    ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>> {
         (*this).description_calls = (*this).description_calls.wrapping_add(1);
         {
             rt::temp!(t, String16);
@@ -2701,9 +2135,19 @@ pub struct SubtypeDescriptionClientVtable {
     pub unmute_metrics: unsafe fn(*mut SubtypeDescriptionClient, i32),
     pub begin_user_gesture: unsafe fn(*mut SubtypeDescriptionClient),
     pub end_user_gesture: unsafe fn(*mut SubtypeDescriptionClient),
-    pub deep_serialize: unsafe fn(*mut SubtypeDescriptionClient, usize, i32, usize) -> UniquePtrDeepSerializationResult,
-    pub value_subtype: unsafe fn(*mut SubtypeDescriptionClient, usize) -> UniquePtrStringBuffer,
-    pub description_for_value_subtype: unsafe fn(*mut SubtypeDescriptionClient, usize, usize) -> UniquePtrStringBuffer,
+    pub deep_serialize: unsafe fn(
+        *mut SubtypeDescriptionClient,
+        usize,
+        i32,
+        usize,
+    ) -> unique_ptr<DeepSerializationResult, default_delete<DeepSerializationResult>>,
+    pub value_subtype:
+        unsafe fn(*mut SubtypeDescriptionClient, usize) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    pub description_for_value_subtype: unsafe fn(
+        *mut SubtypeDescriptionClient,
+        usize,
+        usize,
+    ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
     pub is_inspectable_heap_object: unsafe fn(*mut SubtypeDescriptionClient, usize) -> bool,
     pub ensure_default_context_in_group: unsafe fn(*mut SubtypeDescriptionClient, i32) -> Local<Context>,
     pub begin_ensure_all_contexts_in_group: unsafe fn(*mut SubtypeDescriptionClient, i32),
@@ -2743,7 +2187,10 @@ pub struct SubtypeDescriptionClientVtable {
     pub cancel_timer: unsafe fn(*mut SubtypeDescriptionClient, *mut rt::c_void),
     pub can_execute_scripts: unsafe fn(*mut SubtypeDescriptionClient, i32) -> bool,
     pub max_async_call_stack_depth_changed: unsafe fn(*mut SubtypeDescriptionClient, i32),
-    pub resource_name_to_url: unsafe fn(*mut SubtypeDescriptionClient, *const StringView) -> UniquePtrStringBuffer,
+    pub resource_name_to_url: unsafe fn(
+        *mut SubtypeDescriptionClient,
+        *const StringView,
+    ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
     pub generate_unique_id: unsafe fn(*mut SubtypeDescriptionClient) -> isize,
     pub dispatch_error: unsafe fn(*mut SubtypeDescriptionClient, usize, usize, usize),
 }
@@ -2867,28 +2314,31 @@ pub struct OOMTestChannel {
 
 impl OOMTestChannel {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut V8InspectorChannel) = V8InspectorChannel::new();
-        (*this).base.vptr = &raw const OOM_TEST_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        String16::construct(&raw mut (*this).response);
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base: V8InspectorChannel::new(), response: String16::new() };
+        this.base.vptr = rt::table!(OOM_TEST_CHANNEL_VTABLE);
+        this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const OOM_TEST_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OOM_TEST_CHANNEL_VTABLE);
         String16::destroy(&raw mut (*this).response);
         V8InspectorChannel::destroy(this as *mut V8InspectorChannel);
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         {
             let mut t = rt::room!(StringView);
             rt::temp!(t_2, String16);
             to_string16(t_2.p(), {
-                let object = message.arrow() as *const StringBuffer;
-                t = ((**(object as *const *const StringBufferVtable)).string)(object);
+                t = StringBuffer::string(message.arrow());
                 &raw const t
             });
             String16::assign_move(&raw mut (*this).response, t_2.live());
@@ -2896,7 +2346,10 @@ impl OOMTestChannel {
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
     }
 
@@ -2937,32 +2390,21 @@ pub static OOM_TEST_CHANNEL_VTABLE: rt::Const<(rt::VTable<OOMTestChannelVtable>,
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestRegressDeepSerializeBudgetTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestRegressDeepSerializeBudgetTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut client = DeepSerializeEmbedderClient::new();
-        rt::scoped!(
-            UniquePtrV8Inspector,
-            inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient)
-        );
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -2970,45 +2412,32 @@ impl InspectorTestRegressDeepSerializeBudgetTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::object!(channel = OOMTestChannel::construct());
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
-        let mut command = rt::room!(basic_string<i8>);
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(OOMTestChannel, channel = OOMTestChannel::new());
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
+        let mut command = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            add_str_move(t_2.p(), c"{\"id\": 1, \"method\": \"Runtime.evaluate\", \"params\": {\"expression\": \"[{embedder_marker: true}, 'x'.repeat(".as_ptr(), {
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            add_str(t_2.p(), c"{\"id\": 1, \"method\": \"Runtime.evaluate\", \"params\": {\"expression\": \"[{embedder_marker: true}, 'x'.repeat(".as_ptr(), {
                 to_string(t.p(), String::MAX_LENGTH);
                 t.live()
             });
-            add_move_str(&raw mut command, t_2.live(), c")]\", \"contextId\": 1, \"generatePreview\": false, \"serializationOptions\": {\"serialization\": \"deep\"}}}".as_ptr());
+            add_str_string(&raw mut command, t_2.live(), c")]\", \"contextId\": 1, \"generatePreview\": false, \"serializationOptions\": {\"serialization\": \"deep\"}}}".as_ptr());
         }
         let _command = rt::guard(&raw mut command);
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
-                    String16::construct_from_str(t.p(), <basic_string<i8>>::c_str(&raw const command));
+                    String16::construct_from_str(t.p(), string::c_str(&raw const command));
                     t.live()
                 }),
                 StringView::new(),
@@ -3023,7 +2452,7 @@ impl InspectorTestRegressDeepSerializeBudgetTest {
                 t_2 = to_string_view(t.live());
                 &raw const t_2
             });
-            cmp_ne_impl_usize(String16::find(&raw const (*channel).response, t_3.live(), 0), String16::NOT_FOUND)
+            cmp_ne_impl_usize(String16::find(&raw const channel.response, t_3.live(), 0), String16::NOT_FOUND)
         };
         rt::check!(
             _cmp,
@@ -3037,71 +2466,20 @@ pub static INSPECTOR_TEST_REGRESS_DEEP_SERIALIZE_BUDGET_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_inspector_test_regress_deep_serialize_budget_test_test_info() {
     *INSPECTOR_TEST_REGRESS_DEEP_SERIALIZE_BUDGET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestRegressDeepSerializeBudgetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RegressDeepSerializeBudget".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    588,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                588,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                588,
-            ),
-            UniquePtrInspectorTestRegressDeepSerializeBudgetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestRegressDeepSerializeBudgetTest>>(TestFactoryImplVtable::<InspectorTestRegressDeepSerializeBudgetTest>::new_inspector_test_regress_deep_serialize_budget_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegressDeepSerializeBudget".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 588)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 588), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 588), UniquePtrInspectorTestRegressDeepSerializeBudgetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestRegressDeepSerializeBudgetTest>, UniquePtrInspectorTestRegressDeepSerializeBudgetTest>(TestFactoryImpl::<InspectorTestRegressDeepSerializeBudgetTest>::new_inspector_test_regress_deep_serialize_budget_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl InspectorTestRegressDeepSerializeBudgetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_REGRESS_DEEP_SERIALIZE_BUDGET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_REGRESS_DEEP_SERIALIZE_BUDGET_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3137,32 +2515,21 @@ pub static INSPECTOR_TEST_REGRESS_DEEP_SERIALIZE_BUDGET_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestRegressDeepSerializeValuesBudgetTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestRegressDeepSerializeValuesBudgetTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut client = DeepSerializeEmbedderClient::new();
-        rt::scoped!(
-            UniquePtrV8Inspector,
-            inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient)
-        );
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -3170,77 +2537,37 @@ impl InspectorTestRegressDeepSerializeValuesBudgetTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::local!(expressions, VectorStringAllocator);
-        {
-            rt::temp!(t, [basic_string<i8>; 4]);
-            let a = t.p() as *mut basic_string<i8>;
-            <basic_string<i8>>::construct_with_s(
-                a,
-                c"[new Array(1), {embedder_exceed: true}]".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            <basic_string<i8>>::construct_with_s(
-                a.add(1),
-                c"[{a: 1}, {embedder_exceed: true}]".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            <basic_string<i8>>::construct_with_s(
-                a.add(2),
-                c"[new Map([[1, 1]]), {embedder_exceed: true}]".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            <basic_string<i8>>::construct_with_s(
-                a.add(3),
-                c"[{embedder_one: true}, new Array(10000000)]".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                expressions,
-                initializer_list::<basic_string<i8>> { __begin: t.live() as *const basic_string<i8>, __size: 4 },
-            );
-        }
-        let _expressions = rt::guard(expressions);
-        for expr in rt::each(VectorStringAllocator::begin(expressions).__i, VectorStringAllocator::end(expressions).__i)
-        {
-            rt::object!(channel = OOMTestChannel::construct());
-            rt::scoped!(
-                UniquePtrV8InspectorSession,
-                session = {
-                    rt::temp!(t, String16);
-                    let object_2 = inspector.arrow();
-                    V8InspectorImpl::connect(
-                        object_2 as *mut V8InspectorImpl,
-                        1,
-                        channel as *mut V8InspectorChannel,
-                        to_string_view({
-                            String16::construct_from_str(t.p(), c"{}".as_ptr());
-                            t.live()
-                        }),
-                        ClientTrustLevel::FullyTrusted,
-                        SessionPauseState::NotWaitingForDebugger,
-                    )
-                }
-            );
-            let mut command = rt::room!(basic_string<i8>);
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(vector<string, allocator<string>>, expressions = vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<string>::of(&rt::scoped([string::with_s(c"[new Array(1), {embedder_exceed: true}]".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"[{a: 1}, {embedder_exceed: true}]".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"[new Map([[1, 1]]), {embedder_exceed: true}]".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"[{embedder_one: true}, new Array(10000000)]".as_ptr(), rt::zeroed!(allocator<i8>))]).0)));
+        for expr in rt::each(
+            vector::<string, allocator<string>>::begin_mut(&raw mut expressions).__i,
+            vector::<string, allocator<string>>::end_mut(&raw mut expressions).__i,
+        ) {
+            rt::scoped!(OOMTestChannel, channel = OOMTestChannel::new());
+            rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+                rt::temp!(t, String16);
+                V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                    String16::construct_from_str(t.p(), c"{}".as_ptr());
+                    t.live()
+                }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+            });
+            let mut command = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str(
+                rt::temp!(t, string);
+                add_str_copy(
                     t.p(),
                     c"{\"id\": 1, \"method\": \"Runtime.evaluate\", \"params\": {\"expression\": \"".as_ptr(),
                     expr,
                 );
-                add_move_str(&raw mut command, t.live(), c"\", \"contextId\": 1, \"generatePreview\": false, \"serializationOptions\": {\"serialization\": \"deep\"}}}".as_ptr());
+                add_str_string(&raw mut command, t.live(), c"\", \"contextId\": 1, \"generatePreview\": false, \"serializationOptions\": {\"serialization\": \"deep\"}}}".as_ptr());
             }
             let _command = rt::guard(&raw mut command);
             {
                 rt::temp!(t, String16);
-                let object_2 = session.arrow();
                 V8InspectorSessionImpl::dispatch_protocol_message(
-                    object_2 as *mut V8InspectorSessionImpl,
+                    session.arrow() as *mut V8InspectorSessionImpl,
                     to_string_view({
-                        String16::construct_from_str(t.p(), <basic_string<i8>>::c_str(&raw const command));
+                        String16::construct_from_str(t.p(), string::c_str(&raw const command));
                         t.live()
                     }),
                     StringView::new(),
@@ -3255,7 +2582,7 @@ impl InspectorTestRegressDeepSerializeValuesBudgetTest {
                     t_2 = to_string_view(t.live());
                     &raw const t_2
                 });
-                cmp_ne_impl_usize(String16::find(&raw const (*channel).response, t_3.live(), 0), String16::NOT_FOUND)
+                cmp_ne_impl_usize(String16::find(&raw const channel.response, t_3.live(), 0), String16::NOT_FOUND)
             };
             rt::check!(
                 _cmp,
@@ -3271,71 +2598,20 @@ pub static INSPECTOR_TEST_REGRESS_DEEP_SERIALIZE_VALUES_BUDGET_TEST_TEST_INFO: r
 
 pub unsafe fn start_inspector_test_regress_deep_serialize_values_budget_test_test_info() {
     *INSPECTOR_TEST_REGRESS_DEEP_SERIALIZE_VALUES_BUDGET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestRegressDeepSerializeValuesBudgetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RegressDeepSerializeValuesBudget".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    619,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                619,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                619,
-            ),
-            UniquePtrInspectorTestRegressDeepSerializeValuesBudgetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestRegressDeepSerializeValuesBudgetTest>>(TestFactoryImplVtable::<InspectorTestRegressDeepSerializeValuesBudgetTest>::new_inspector_test_regress_deep_serialize_values_budget_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegressDeepSerializeValuesBudget".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 619)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 619), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 619), UniquePtrInspectorTestRegressDeepSerializeValuesBudgetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestRegressDeepSerializeValuesBudgetTest>, UniquePtrInspectorTestRegressDeepSerializeValuesBudgetTest>(TestFactoryImpl::<InspectorTestRegressDeepSerializeValuesBudgetTest>::new_inspector_test_regress_deep_serialize_values_budget_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl InspectorTestRegressDeepSerializeValuesBudgetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_REGRESS_DEEP_SERIALIZE_VALUES_BUDGET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_REGRESS_DEEP_SERIALIZE_VALUES_BUDGET_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3371,32 +2647,21 @@ pub static INSPECTOR_TEST_REGRESS_DEEP_SERIALIZE_VALUES_BUDGET_TEST_VTABLE: rt::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestDeepSerializeDoesNotDescribeChildObjectsTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestDeepSerializeDoesNotDescribeChildObjectsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut client = SubtypeDescriptionClient::new();
-        rt::scoped!(
-            UniquePtrV8Inspector,
-            inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient)
-        );
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -3404,35 +2669,22 @@ impl InspectorTestDeepSerializeDoesNotDescribeChildObjectsTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::object!(channel = OOMTestChannel::construct());
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
-        rt::object!(basic_string<i8>, command = <basic_string<i8>>::construct_with_s(c"{\"id\": 1, \"method\": \"Runtime.evaluate\", \"params\": {\"expression\": \"const x = {}; [x, x, {a: x}, new Map([[x, x]])]\",\"contextId\": 1, \"generatePreview\": false, \"serializationOptions\": {\"serialization\": \"deep\"}}}".as_ptr(), rt::zeroed!(allocator<i8>)));
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(OOMTestChannel, channel = OOMTestChannel::new());
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
+        rt::scoped!(string, command = string::with_s(c"{\"id\": 1, \"method\": \"Runtime.evaluate\", \"params\": {\"expression\": \"const x = {}; [x, x, {a: x}, new Map([[x, x]])]\",\"contextId\": 1, \"generatePreview\": false, \"serializationOptions\": {\"serialization\": \"deep\"}}}".as_ptr(), rt::zeroed!(allocator<i8>)));
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
-                    String16::construct_from_str(t.p(), <basic_string<i8>>::c_str(command));
+                    String16::construct_from_str(t.p(), string::c_str(&raw const command));
                     t.live()
                 }),
                 StringView::new(),
@@ -3447,77 +2699,21 @@ pub static INSPECTOR_TEST_DEEP_SERIALIZE_DOES_NOT_DESCRIBE_CHILD_OBJECTS_TEST_TE
 
 pub unsafe fn start_inspector_test_deep_serialize_does_not_describe_child_objects_test_test_info() {
     *INSPECTOR_TEST_DEEP_SERIALIZE_DOES_NOT_DESCRIBE_CHILD_OBJECTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestDeepSerializeDoesNotDescribeChildObjectsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DeepSerializeDoesNotDescribeChildObjects".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    657,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                657,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                657,
-            ),
-            UniquePtrInspectorTestDeepSerializeDoesNotDescribeChildObjectsTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<InspectorTestDeepSerializeDoesNotDescribeChildObjectsTest>,
-                >(TestFactoryImplVtable::<
-                    InspectorTestDeepSerializeDoesNotDescribeChildObjectsTest,
-                >::new_inspector_test_deep_serialize_does_not_describe_child_objects_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeepSerializeDoesNotDescribeChildObjects".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 657)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 657), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 657), UniquePtrInspectorTestDeepSerializeDoesNotDescribeChildObjectsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestDeepSerializeDoesNotDescribeChildObjectsTest>, UniquePtrInspectorTestDeepSerializeDoesNotDescribeChildObjectsTest>(TestFactoryImpl::<InspectorTestDeepSerializeDoesNotDescribeChildObjectsTest>::new_inspector_test_deep_serialize_does_not_describe_child_objects_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl InspectorTestDeepSerializeDoesNotDescribeChildObjectsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_DEEP_SERIALIZE_DOES_NOT_DESCRIBE_CHILD_OBJECTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_DEEP_SERIALIZE_DOES_NOT_DESCRIBE_CHILD_OBJECTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3554,29 +2750,21 @@ pub static INSPECTOR_TEST_DEEP_SERIALIZE_DOES_NOT_DESCRIBE_CHILD_OBJECTS_TEST_VT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestNoConsoleAPIForUntrustedClientTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestNoConsoleAPIForUntrustedClientTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -3584,37 +2772,24 @@ impl InspectorTestNoConsoleAPIForUntrustedClientTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::object!(channel = TestChannel::construct());
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            trusted_session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(TestChannel, channel = TestChannel::new());
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, trusted_session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         {
             rt::temp!(t, String16);
             String16::construct_from_str(t.p(), c"\"value\":42".as_ptr());
-            String16::assign_move(&raw mut (*channel).expected_response_matcher, t.live());
+            String16::assign_move(&raw mut channel.expected_response_matcher, t.live());
         }
         {
             rt::temp!(t, String16);
-            let object_2 = trusted_session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                trusted_session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), TEST_BODY_COMMAND.p() as *const i8);
                     t.live()
@@ -3622,34 +2797,22 @@ impl InspectorTestNoConsoleAPIForUntrustedClientTest {
                 StringView::new(),
             );
         }
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            untrusted_session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::Untrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, untrusted_session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::Untrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         {
             rt::temp!(t, String16);
             String16::construct_from_str(t.p(), c"\"className\":\"ReferenceError\"".as_ptr());
-            String16::assign_move(&raw mut (*channel).expected_response_matcher, t.live());
+            String16::assign_move(&raw mut channel.expected_response_matcher, t.live());
         }
         {
             rt::temp!(t, String16);
-            let object_2 = untrusted_session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                untrusted_session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), TEST_BODY_COMMAND.p() as *const i8);
                     t.live()
@@ -3665,45 +2828,7 @@ pub static INSPECTOR_TEST_NO_CONSOLE_API_FOR_UNTRUSTED_CLIENT_TEST_TEST_INFO: rt
 
 pub unsafe fn start_inspector_test_no_console_api_for_untrusted_client_test_test_info() {
     *INSPECTOR_TEST_NO_CONSOLE_API_FOR_UNTRUSTED_CLIENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestNoConsoleAPIForUntrustedClientTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NoConsoleAPIForUntrustedClient".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    683,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                683,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                683,
-            ),
-            UniquePtrInspectorTestNoConsoleAPIForUntrustedClientTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestNoConsoleAPIForUntrustedClientTest>>(TestFactoryImplVtable::<InspectorTestNoConsoleAPIForUntrustedClientTest>::new_inspector_test_no_console_api_for_untrusted_client_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoConsoleAPIForUntrustedClient".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 683)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 683), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 683), UniquePtrInspectorTestNoConsoleAPIForUntrustedClientTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestNoConsoleAPIForUntrustedClientTest>, UniquePtrInspectorTestNoConsoleAPIForUntrustedClientTest>(TestFactoryImpl::<InspectorTestNoConsoleAPIForUntrustedClientTest>::new_inspector_test_no_console_api_for_untrusted_client_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3712,26 +2837,13 @@ pub static TEST_BODY_COMMAND: rt::Const<[i8; 165]> = rt::Const::new(rt::chars(b"
 impl InspectorTestNoConsoleAPIForUntrustedClientTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_NO_CONSOLE_API_FOR_UNTRUSTED_CLIENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_NO_CONSOLE_API_FOR_UNTRUSTED_CLIENT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3767,29 +2879,21 @@ pub static INSPECTOR_TEST_NO_CONSOLE_API_FOR_UNTRUSTED_CLIENT_TEST_VTABLE: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestCanHandleMalformedCborMessageTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestCanHandleMalformedCborMessageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -3797,38 +2901,25 @@ impl InspectorTestCanHandleMalformedCborMessageTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::object!(channel = TestChannel::construct());
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            trusted_session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(TestChannel, channel = TestChannel::new());
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, trusted_session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         {
             rt::temp!(t, String16);
             String16::construct_from_str(t.p(), c"\"value\":42".as_ptr());
-            String16::assign_move(&raw mut (*channel).expected_response_matcher, t.live());
+            String16::assign_move(&raw mut channel.expected_response_matcher, t.live());
         }
-        let object_2 = trusted_session.arrow();
         V8InspectorSessionImpl::dispatch_protocol_message(
-            object_2 as *mut V8InspectorSessionImpl,
+            trusted_session.arrow() as *mut V8InspectorSessionImpl,
             StringView::with_characters(
                 INSPECTOR_TEST_CAN_HANDLE_MALFORMED_CBOR_MESSAGE_TEST_TEST_BODY_COMMAND.p() as *const u8,
-                size_of::<[u8; 7]>(),
+                rt::len(INSPECTOR_TEST_CAN_HANDLE_MALFORMED_CBOR_MESSAGE_TEST_TEST_BODY_COMMAND.p()),
             ),
             StringView::new(),
         );
@@ -3840,45 +2931,7 @@ pub static INSPECTOR_TEST_CAN_HANDLE_MALFORMED_CBOR_MESSAGE_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_inspector_test_can_handle_malformed_cbor_message_test_test_info() {
     *INSPECTOR_TEST_CAN_HANDLE_MALFORMED_CBOR_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestCanHandleMalformedCborMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CanHandleMalformedCborMessage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    715,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                715,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                715,
-            ),
-            UniquePtrInspectorTestCanHandleMalformedCborMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestCanHandleMalformedCborMessageTest>>(TestFactoryImplVtable::<InspectorTestCanHandleMalformedCborMessageTest>::new_inspector_test_can_handle_malformed_cbor_message_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CanHandleMalformedCborMessage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 715)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 715), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 715), UniquePtrInspectorTestCanHandleMalformedCborMessageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestCanHandleMalformedCborMessageTest>, UniquePtrInspectorTestCanHandleMalformedCborMessageTest>(TestFactoryImpl::<InspectorTestCanHandleMalformedCborMessageTest>::new_inspector_test_can_handle_malformed_cbor_message_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3888,26 +2941,13 @@ pub static INSPECTOR_TEST_CAN_HANDLE_MALFORMED_CBOR_MESSAGE_TEST_TEST_BODY_COMMA
 impl InspectorTestCanHandleMalformedCborMessageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_CAN_HANDLE_MALFORMED_CBOR_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_CAN_HANDLE_MALFORMED_CBOR_MESSAGE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3943,29 +2983,21 @@ pub static INSPECTOR_TEST_CAN_HANDLE_MALFORMED_CBOR_MESSAGE_TEST_VTABLE: rt::Con
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestEvaluateTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestEvaluateTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -3973,39 +3005,20 @@ impl InspectorTestEvaluateTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::object!(channel = TestChannel::construct());
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            trusted_session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(TestChannel, channel = TestChannel::new());
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, trusted_session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         let result: EvaluateResult = {
             rt::temp!(t, String16);
-            let object_2 = trusted_session.arrow();
             V8InspectorSessionImpl::evaluate(
-                object_2 as *mut V8InspectorSessionImpl,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                trusted_session.arrow() as *mut V8InspectorSessionImpl,
+                TestWithContext::v8_context(this as *const TestWithContext),
                 to_string_view({
                     String16::construct_from_str(t.p(), c"21 + 21".as_ptr());
                     t.live()
@@ -4019,32 +3032,19 @@ impl InspectorTestEvaluateTest {
             v8_fatal,
             c"result.type == v8_inspector::V8InspectorSession::EvaluateResult::ResultType::kSuccess"
         );
-        let _cmp = cmp_eq_impl_i32(
-            Maybe::<isize>::from_just_mut(&mut Value::integer_value(
+        let _cmp = cmp_eq_impl_isize_2(
+            Maybe::<isize>::from_just_move(&mut Value::integer_value(
                 Local::<Value>::arrow(&raw const result.value),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
             )),
             42,
         );
         rt::check!(_cmp, v8_fatal, c"result.value->IntegerValue(v8_context()).FromJust() == 42");
         let result: EvaluateResult = {
             rt::temp!(t, String16);
-            let object_2 = trusted_session.arrow();
             V8InspectorSessionImpl::evaluate(
-                object_2 as *mut V8InspectorSessionImpl,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                trusted_session.arrow() as *mut V8InspectorSessionImpl,
+                TestWithContext::v8_context(this as *const TestWithContext),
                 to_string_view({
                     String16::construct_from_str(t.p(), c"throw new Error('foo')".as_ptr());
                     t.live()
@@ -4064,8 +3064,8 @@ impl InspectorTestEvaluateTest {
         );
         // Unknown context.
         let ctx = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -4077,9 +3077,8 @@ impl InspectorTestEvaluateTest {
         );
         let result: EvaluateResult = {
             rt::temp!(t, String16);
-            let object_2 = trusted_session.arrow();
             V8InspectorSessionImpl::evaluate(
-                object_2 as *mut V8InspectorSessionImpl,
+                trusted_session.arrow() as *mut V8InspectorSessionImpl,
                 ctx,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"21 + 21".as_ptr());
@@ -4097,16 +3096,9 @@ impl InspectorTestEvaluateTest {
         // command_line API
         let result: EvaluateResult = {
             rt::temp!(t, String16);
-            let object_2 = trusted_session.arrow();
             V8InspectorSessionImpl::evaluate(
-                object_2 as *mut V8InspectorSessionImpl,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                trusted_session.arrow() as *mut V8InspectorSessionImpl,
+                TestWithContext::v8_context(this as *const TestWithContext),
                 to_string_view({
                     String16::construct_from_str(t.p(), c"debug(console.log)".as_ptr());
                     t.live()
@@ -4127,74 +3119,53 @@ impl InspectorTestEvaluateTest {
 pub static INSPECTOR_TEST_EVALUATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_inspector_test_evaluate_test_test_info() {
-    *INSPECTOR_TEST_EVALUATE_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrInspectorTestEvaluateTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"Evaluate".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        735,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test_with_context(),
-                SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+    *INSPECTOR_TEST_EVALUATE_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Evaluate".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                    735,
-                ),
-                SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                    c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                    735,
-                ),
-                UniquePtrInspectorTestEvaluateTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestEvaluateTest>>(
-                        TestFactoryImplVtable::<InspectorTestEvaluateTest>::new_inspector_test_evaluate_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                735,
+            ))
+            .0,
+            get_type_id_test_with_context(),
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
+                735,
+            ),
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
+                735,
+            ),
+            UniquePtrInspectorTestEvaluateTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<InspectorTestEvaluateTest>,
+                    UniquePtrInspectorTestEvaluateTest,
+                >(
+                    TestFactoryImpl::<InspectorTestEvaluateTest>::new_inspector_test_evaluate_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl InspectorTestEvaluateTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) = &raw const INSPECTOR_TEST_EVALUATE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_EVALUATE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4230,31 +3201,23 @@ pub static INSPECTOR_TEST_EVALUATE_TEST_VTABLE: rt::Const<(rt::VTable<InspectorT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestNoInterruptWhileBuildingConsoleMessagesTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestNoInterruptWhileBuildingConsoleMessagesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
         let p = rt::operator_new(size_of::<V8InspectorImpl>()) as *mut V8InspectorImpl;
         V8InspectorImpl::construct(p, isolate, &raw mut default_client);
-        rt::scoped!(UniquePtrV8InspectorImpl, inspector = UniquePtrV8InspectorImpl::with_p(p));
+        rt::scoped!(unique_ptr<V8InspectorImpl, default_delete<V8InspectorImpl>>, inspector = unique_ptr::<V8InspectorImpl, default_delete<V8InspectorImpl>>::with_p(p));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -4262,31 +3225,21 @@ impl InspectorTestNoInterruptWhileBuildingConsoleMessagesTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object, &raw const context_info);
-        rt::object!(channel = TestChannel::construct());
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        V8InspectorImpl::context_created(inspector.arrow(), &raw const context_info);
+        rt::scoped!(TestChannel, channel = TestChannel::new());
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow(), 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         {
             rt::temp!(t, DispatchResponse);
-            let object_2 = V8InspectorSessionImpl::runtime_agent(session.get() as *mut V8InspectorSessionImpl);
-            V8RuntimeAgentImpl::enable(t.p(), object_2);
+            V8RuntimeAgentImpl::enable(
+                t.p(),
+                V8InspectorSessionImpl::runtime_agent(session.get() as *mut V8InspectorSessionImpl),
+            );
             t.live();
         }
         let mut recorder = InspectorTestNoInterruptWhileBuildingConsoleMessagesTestTestBodyInterruptRecorder::new();
@@ -4295,21 +3248,17 @@ impl InspectorTestNoInterruptWhileBuildingConsoleMessagesTest {
             Some(InspectorTestNoInterruptWhileBuildingConsoleMessagesTestTestBodyInterruptRecorder::handler),
             &raw mut recorder as *mut rt::c_void,
         );
-        let error = Exception::error(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"custom error".as_ptr()), Local::<Value>::new());
+        let error = Exception::error(
+            TestWithIsolate::new_string(this as *mut TestWithIsolate, c"custom error".as_ptr()),
+            Local::<Value>::new(),
+        );
         {
             rt::temp!(t, String16);
             rt::temp!(t_2, String16);
             rt::temp!(t_3, String16);
-            let object_2 = inspector.arrow();
             V8InspectorImpl::exception_thrown(
-                object_2,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                inspector.arrow(),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 to_string_view({
                     String16::construct_from_str(t.p(), c"message".as_ptr());
                     t.live()
@@ -4325,17 +3274,12 @@ impl InspectorTestNoInterruptWhileBuildingConsoleMessagesTest {
                 }),
                 42,
                 21,
-                UniquePtrV8StackTrace::new(),
+                unique_ptr::<V8StackTrace, default_delete<V8StackTrace>>::new(),
                 0,
             );
         }
         check!(!recorder.was_invoked, c"!recorder.WasInvoked");
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"0".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"0".as_ptr());
         check!(recorder.was_invoked, c"recorder.WasInvoked");
     }
 }
@@ -4345,45 +3289,7 @@ pub static INSPECTOR_TEST_NO_INTERRUPT_WHILE_BUILDING_CONSOLE_MESSAGES_TEST_TEST
 
 pub unsafe fn start_inspector_test_no_interrupt_while_building_console_messages_test_test_info() {
     *INSPECTOR_TEST_NO_INTERRUPT_WHILE_BUILDING_CONSOLE_MESSAGES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestNoInterruptWhileBuildingConsoleMessagesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NoInterruptWhileBuildingConsoleMessages".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    786,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                786,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                786,
-            ),
-            UniquePtrInspectorTestNoInterruptWhileBuildingConsoleMessagesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestNoInterruptWhileBuildingConsoleMessagesTest>>(TestFactoryImplVtable::<InspectorTestNoInterruptWhileBuildingConsoleMessagesTest>::new_inspector_test_no_interrupt_while_building_console_messages_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoInterruptWhileBuildingConsoleMessages".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 786)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 786), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 786), UniquePtrInspectorTestNoInterruptWhileBuildingConsoleMessagesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestNoInterruptWhileBuildingConsoleMessagesTest>, UniquePtrInspectorTestNoInterruptWhileBuildingConsoleMessagesTest>(TestFactoryImpl::<InspectorTestNoInterruptWhileBuildingConsoleMessagesTest>::new_inspector_test_no_interrupt_while_building_console_messages_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4404,28 +3310,15 @@ impl InspectorTestNoInterruptWhileBuildingConsoleMessagesTestTestBodyInterruptRe
 impl InspectorTestNoInterruptWhileBuildingConsoleMessagesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_NO_INTERRUPT_WHILE_BUILDING_CONSOLE_MESSAGES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_NO_INTERRUPT_WHILE_BUILDING_CONSOLE_MESSAGES_TEST_VTABLE);
         // Regression test for crbug.com/323813642.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4467,52 +3360,58 @@ pub struct UAFTriggerChannel {
     pub m_inspector: *mut V8Inspector,
     pub m_context_group_id: i32,
     pub m_context: Global<Context>,
-    pub m_target_notification: basic_string<i8>,
+    pub m_target_notification: string,
     pub m_trigger_count: i32,
     pub m_console_api_called: bool,
 }
 
 impl UAFTriggerChannel {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
+    pub unsafe fn new(
         isolate: *mut Isolate,
         inspector: *mut V8Inspector,
         context_group_id: i32,
         context: Local<Context>,
-        target_notification: *const basic_string<i8>,
-    ) {
-        *(this as *mut V8InspectorChannel) = V8InspectorChannel::new();
-        (*this).base.vptr = &raw const UAF_TRIGGER_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).m_isolate = isolate;
-        (*this).m_inspector = inspector;
-        (*this).m_context_group_id = context_group_id;
-        (*this).m_context = Global::<Context>::with_isolate(isolate, context);
-        <basic_string<i8>>::construct_copy(&raw mut (*this).m_target_notification, target_notification);
-        (*this).m_trigger_count = 0;
-        (*this).m_console_api_called = false;
+        target_notification: *const string,
+    ) -> Self {
+        let mut this = Self {
+            base: V8InspectorChannel::new(),
+            m_isolate: isolate,
+            m_inspector: inspector,
+            m_context_group_id: context_group_id,
+            m_context: Global::<Context>::with_isolate(isolate, context),
+            m_target_notification: string::new_copy(target_notification),
+            m_trigger_count: 0,
+            m_console_api_called: false,
+        };
+        this.base.vptr = rt::table!(UAF_TRIGGER_CHANNEL_VTABLE);
+        this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const UAF_TRIGGER_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::destroy(&raw mut (*this).m_target_notification);
+        (*this).base.vptr = rt::table!(UAF_TRIGGER_CHANNEL_VTABLE);
+        string::destroy(&raw mut (*this).m_target_notification);
         Global::<Context>::destroy(&raw mut (*this).m_context);
         V8InspectorChannel::destroy(this as *mut V8InspectorChannel);
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
-        rt::local!(message_str, String16);
-        let object = message.arrow() as *const StringBuffer;
-        to_string16(message_str, &((**(object as *const *const StringBufferVtable)).string)(object));
-        let _message_str = rt::guard(message_str);
+        rt::object!(String16, message_str = to_string16(&StringBuffer::string(message.arrow())));
         if {
             rt::temp!(t, String16);
             String16::construct_from_str(t.p(), c"Runtime.consoleAPICalled".as_ptr());
@@ -4522,7 +3421,7 @@ impl UAFTriggerChannel {
         }
         if {
             rt::temp!(t, String16);
-            String16::construct_from_str(t.p(), <basic_string<i8>>::c_str(&raw const (*this).m_target_notification));
+            String16::construct_from_str(t.p(), string::c_str(&raw const (*this).m_target_notification));
             String16::find(message_str, t.live(), 0) != String16::NOT_FOUND
         } {
             (*this).m_trigger_count = (*this).m_trigger_count.wrapping_add(1);
@@ -4555,7 +3454,9 @@ impl UAFTriggerChannel {
                 dummy_view,
                 0,
                 0,
-                UniquePtrV8StackTrace::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<V8StackTrace, default_delete<V8StackTrace>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
                 0,
             );
         }
@@ -4613,29 +3514,21 @@ pub static UAF_TRIGGER_CHANNEL_VTABLE: rt::Const<(rt::VTable<UAFTriggerChannelVt
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -4643,68 +3536,34 @@ impl InspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::local!(channel, UAFTriggerChannel);
-        {
-            rt::temp!(t, basic_string<i8>);
-            UAFTriggerChannel::construct(
-                channel,
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(
+            UAFTriggerChannel,
+            channel = UAFTriggerChannel::new(
                 isolate,
                 inspector.get(),
                 1,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"Runtime.consoleAPICalled".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-            );
-        }
-        let _channel = rt::guard(channel);
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
+                TestWithContext::v8_context(this as *const TestWithContext),
+                &rt::scoped(string::with_s(c"Runtime.consoleAPICalled".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            )
         );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         // Log messages to accumulate them in storage while Runtime agent is disabled.
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"console.log(1); console.log(2);".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"console.log(1); console.log(2);".as_ptr());
         // Enable Runtime agent, which will trigger reporting of accumulated messages.
         // The first message will trigger UAFTriggerChannel::sendNotification,
         // which will reset the context group and destroy the storage.
         // The loop in V8RuntimeAgentImpl::enable should safely break.
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), ENABLE_COMMAND.p() as *const i8);
                     t.live()
@@ -4714,7 +3573,7 @@ impl InspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest {
         }
         // Verify that we only received one notification (for the first message)
         // and did not crash due to UAF on the second message.
-        check_eq!(UAFTriggerChannel::trigger_count(channel), 1, c"channel.triggerCount() == 1");
+        check_eq!(UAFTriggerChannel::trigger_count(&raw const channel), 1, c"channel.triggerCount() == 1");
     }
 }
 
@@ -4724,45 +3583,7 @@ pub static INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_MESSAGE_REP
 
 pub unsafe fn start_inspector_test_no_uaf_when_resetting_context_group_during_message_reporting_test_test_info() {
     *INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_MESSAGE_REPORTING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NoUAFWhenResettingContextGroupDuringMessageReporting".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    891,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                891,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                891,
-            ),
-            UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest>>(TestFactoryImplVtable::<InspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest>::new_inspector_test_no_uaf_when_resetting_context_group_during_message_reporting_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoUAFWhenResettingContextGroupDuringMessageReporting".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 891)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 891), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 891), UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest>, UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest>(TestFactoryImpl::<InspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest>::new_inspector_test_no_uaf_when_resetting_context_group_during_message_reporting_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4776,27 +3597,14 @@ pub static ENABLE_COMMAND: rt::Const<[i8; 50]> =
 impl InspectorTestNoUAFWhenResettingContextGroupDuringMessageReportingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_MESSAGE_REPORTING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_MESSAGE_REPORTING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4834,29 +3642,21 @@ pub static INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_MESSAGE_REP
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -4864,68 +3664,34 @@ impl InspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTes
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::local!(channel, UAFTriggerChannel);
-        {
-            rt::temp!(t, basic_string<i8>);
-            UAFTriggerChannel::construct(
-                channel,
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(
+            UAFTriggerChannel,
+            channel = UAFTriggerChannel::new(
                 isolate,
                 inspector.get(),
                 1,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"Console.messageAdded".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-            );
-        }
-        let _channel = rt::guard(channel);
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
+                TestWithContext::v8_context(this as *const TestWithContext),
+                &rt::scoped(string::with_s(c"Console.messageAdded".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            )
         );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         // Log messages to accumulate them in storage while Console agent is disabled.
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"console.log(1); console.log(2);".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"console.log(1); console.log(2);".as_ptr());
         // Enable Console agent, which will trigger reporting of accumulated messages.
         // The first message will trigger UAFTriggerChannel::sendNotification, which
         // will reset the context group and destroy the storage. The loop in
         // V8ConsoleAgentImpl::reportAllMessages should safely break.
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), TEST_BODY_ENABLE_COMMAND.p() as *const i8);
                     t.live()
@@ -4935,7 +3701,7 @@ impl InspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTes
         }
         // Verify that we only received one notification (for the first message)
         // and did not crash due to UAF on the second message.
-        check_eq!(UAFTriggerChannel::trigger_count(channel), 1, c"channel.triggerCount() == 1");
+        check_eq!(UAFTriggerChannel::trigger_count(&raw const channel), 1, c"channel.triggerCount() == 1");
     }
 }
 
@@ -4945,55 +3711,7 @@ pub static INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_CONSOLE_MES
 pub unsafe fn start_inspector_test_no_uaf_when_resetting_context_group_during_console_message_reporting_test_test_info()
 {
     *INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_CONSOLE_MESSAGE_REPORTING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NoUAFWhenResettingContextGroupDuringConsoleMessageReporting".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    926,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                926,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                926,
-            ),
-            UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            InspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            InspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest,
-                        >::new_inspector_test_no_uaf_when_resetting_context_group_during_console_message_reporting_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoUAFWhenResettingContextGroupDuringConsoleMessageReporting".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 926)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 926), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 926), UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest>, UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest>(TestFactoryImpl::<InspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest>::new_inspector_test_no_uaf_when_resetting_context_group_during_console_message_reporting_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5007,29 +3725,14 @@ pub static TEST_BODY_ENABLE_COMMAND: rt::Const<[i8; 50]> =
 impl InspectorTestNoUAFWhenResettingContextGroupDuringConsoleMessageReportingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_CONSOLE_MESSAGE_REPORTING_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_CONSOLE_MESSAGE_REPORTING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5067,29 +3770,21 @@ pub static INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_CONSOLE_MES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -5097,58 +3792,29 @@ impl InspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::local!(channel, UAFTriggerChannel);
-        {
-            rt::temp!(t, basic_string<i8>);
-            UAFTriggerChannel::construct(
-                channel,
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(
+            UAFTriggerChannel,
+            channel = UAFTriggerChannel::new(
                 isolate,
                 inspector.get(),
                 1,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"Debugger.paused".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-            );
-        }
-        let _channel = rt::guard(channel);
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
+                TestWithContext::v8_context(this as *const TestWithContext),
+                &rt::scoped(string::with_s(c"Debugger.paused".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            )
         );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         // Enable Runtime and Debugger agents.
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(
                         t.p(),
@@ -5161,9 +3827,8 @@ impl InspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest {
         }
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(
                         t.p(),
@@ -5180,11 +3845,11 @@ impl InspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest {
         // synchronously during wrapping, and our channel will reset the context
         // group. reportToFrontend and addMessage should detect the changed storage
         // and abort early.
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\n    Error.prepareStackTrace = function(error, stack) {\n      debugger;\n      return stack;\n    };\n    const err = new Error(\"Trigger UAF\");\n    console.log(err);\n  ".as_ptr());
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"\n    Error.prepareStackTrace = function(error, stack) {\n      debugger;\n      return stack;\n    };\n    const err = new Error(\"Trigger UAF\");\n    console.log(err);\n  ".as_ptr());
         // Verify that we paused once and did not crash.
-        check_eq!(UAFTriggerChannel::trigger_count(channel), 1, c"channel.triggerCount() == 1");
+        check_eq!(UAFTriggerChannel::trigger_count(&raw const channel), 1, c"channel.triggerCount() == 1");
         // Verify that reportToFrontend was aborted and did not send the notification.
-        check!(!UAFTriggerChannel::console_api_called(channel), c"!channel.consoleAPICalled()");
+        check!(!UAFTriggerChannel::console_api_called(&raw const channel), c"!channel.consoleAPICalled()");
     }
 }
 
@@ -5194,72 +3859,21 @@ pub static INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_ARGUMENT_WR
 
 pub unsafe fn start_inspector_test_no_uaf_when_resetting_context_group_during_argument_wrapping_test_test_info() {
     *INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_ARGUMENT_WRAPPING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NoUAFWhenResettingContextGroupDuringArgumentWrapping".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    960,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                960,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                960,
-            ),
-            UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest>>(TestFactoryImplVtable::<InspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest>::new_inspector_test_no_uaf_when_resetting_context_group_during_argument_wrapping_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoUAFWhenResettingContextGroupDuringArgumentWrapping".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 960)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 960), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 960), UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest>, UniquePtrInspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest>(TestFactoryImpl::<InspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest>::new_inspector_test_no_uaf_when_resetting_context_group_during_argument_wrapping_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl InspectorTestNoUAFWhenResettingContextGroupDuringArgumentWrappingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_ARGUMENT_WRAPPING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_ARGUMENT_WRAPPING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5297,29 +3911,21 @@ pub static INSPECTOR_TEST_NO_UAF_WHEN_RESETTING_CONTEXT_GROUP_DURING_ARGUMENT_WR
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestWrapObjectWithCustomPreviewNoPreviewTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestWrapObjectWithCustomPreviewNoPreviewTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -5327,58 +3933,29 @@ impl InspectorTestWrapObjectWithCustomPreviewNoPreviewTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::local!(channel, UAFTriggerChannel);
-        {
-            rt::temp!(t, basic_string<i8>);
-            UAFTriggerChannel::construct(
-                channel,
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(
+            UAFTriggerChannel,
+            channel = UAFTriggerChannel::new(
                 isolate,
                 inspector.get(),
                 1,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"Runtime.consoleAPICalled".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-            );
-        }
-        let _channel = rt::guard(channel);
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
+                TestWithContext::v8_context(this as *const TestWithContext),
+                &rt::scoped(string::with_s(c"Runtime.consoleAPICalled".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            )
         );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         // Enable Runtime agent.
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(
                         t.p(),
@@ -5391,9 +3968,8 @@ impl InspectorTestWrapObjectWithCustomPreviewNoPreviewTest {
         }
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\n    \"id\": 2,\n    \"method\": \"Runtime.setCustomObjectFormatterEnabled\",\n    \"params\": {\n      \"enabled\": true\n    }\n  }".as_ptr());
                     t.live()
@@ -5401,90 +3977,51 @@ impl InspectorTestWrapObjectWithCustomPreviewNoPreviewTest {
                 StringView::new(),
             );
         }
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\n    this.devtoolsFormatters = [{\n      header: (x) => {\n        console.log(new Error(\"FAILED: custom preview logic executed\"));\n        return ['span', {}, 'custom_preview_header'];\n      },\n      hasBody: (x) => false,\n    }];\n    this.obj = { a: 1 };\n  ".as_ptr());
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"\n    this.devtoolsFormatters = [{\n      header: (x) => {\n        console.log(new Error(\"FAILED: custom preview logic executed\"));\n        return ['span', {}, 'custom_preview_header'];\n      },\n      hasBody: (x) => false,\n    }];\n    this.obj = { a: 1 };\n  ".as_ptr());
         let obj = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
+            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::v8_context(
+                this as *const TestWithContext,
             )))),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"obj".as_ptr(),
-            )),
+            TestWithContext::v8_context(this as *const TestWithContext),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
         ));
-        rt::scoped!(
-            UniquePtrRemoteObject,
-            remote_object_api = {
-                rt::temp!(t, String16);
-                let object_2 = session.arrow();
-                V8InspectorSessionImpl::wrap_object(
-                    object_2 as *mut V8InspectorSessionImpl,
-                    WithContextMixinVtable::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::v8_context(
-                        this as *const WithContextMixinVtable<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
-                    obj,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"testGroup".as_ptr());
-                        t.live()
-                    }),
-                    /* generatePreview= */ false,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<RemoteObject, default_delete<RemoteObject>>, remote_object_api = {
+            rt::temp!(t, String16);
+            V8InspectorSessionImpl::wrap_object(session.arrow() as *mut V8InspectorSessionImpl, TestWithContext::v8_context(this as *const TestWithContext), obj, to_string_view({
+                String16::construct_from_str(t.p(), c"testGroup".as_ptr());
+                t.live()
+            }), /* generatePreview= */ false)
+        });
         {
             rt::check!(remote_object_api.to_bool(), v8_fatal, c"remote_object_api");
         }
         let p = remote_object_api.get();
-        let remote_object: *mut RemoteObject = if p.is_null() {
-            std::ptr::null_mut::<RemoteObject>()
+        let remote_object: *mut Runtime::RemoteObject = if p.is_null() {
+            std::ptr::null_mut::<Runtime::RemoteObject>()
         } else {
-            (p as *mut u8).sub(offset_of!(RemoteObject, base_remote_object)) as *mut RemoteObject
+            (p as *mut u8).sub(offset_of!(Runtime::RemoteObject, base_remote_object)) as *mut Runtime::RemoteObject
         };
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RemoteObject::has_preview(remote_object)),
+                    assertion_result: AssertionResult::from_bool(Runtime::RemoteObject::has_preview(remote_object)),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/inspector/inspector-unittest.cc"),
                         1062,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5503,27 +4040,25 @@ impl InspectorTestWrapObjectWithCustomPreviewNoPreviewTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RemoteObject::has_custom_preview(remote_object)),
+                    assertion_result: AssertionResult::from_bool(Runtime::RemoteObject::has_custom_preview(
+                        remote_object
+                    )),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/inspector/inspector-unittest.cc"),
                         1063,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5544,7 +4079,7 @@ impl InspectorTestWrapObjectWithCustomPreviewNoPreviewTest {
                 &raw mut gtest_ar,
                 c"channel.triggerCount()".as_ptr(),
                 c"0".as_ptr(),
-                &UAFTriggerChannel::trigger_count(channel),
+                &UAFTriggerChannel::trigger_count(&raw const channel),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5573,44 +4108,39 @@ pub static INSPECTOR_TEST_WRAP_OBJECT_WITH_CUSTOM_PREVIEW_NO_PREVIEW_TEST_TEST_I
 
 pub unsafe fn start_inspector_test_wrap_object_with_custom_preview_no_preview_test_test_info() {
     *INSPECTOR_TEST_WRAP_OBJECT_WITH_CUSTOM_PREVIEW_NO_PREVIEW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestWrapObjectWithCustomPreviewNoPreviewTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WrapObjectWithCustomPreviewNoPreview".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1007,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1007,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 1007,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 1007,
             ),
-            UniquePtrInspectorTestWrapObjectWithCustomPreviewNoPreviewTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestWrapObjectWithCustomPreviewNoPreviewTest>>(TestFactoryImplVtable::<InspectorTestWrapObjectWithCustomPreviewNoPreviewTest>::new_inspector_test_wrap_object_with_custom_preview_no_preview_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrInspectorTestWrapObjectWithCustomPreviewNoPreviewTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<InspectorTestWrapObjectWithCustomPreviewNoPreviewTest>,
+                    UniquePtrInspectorTestWrapObjectWithCustomPreviewNoPreviewTest,
+                >(TestFactoryImpl::<
+                    InspectorTestWrapObjectWithCustomPreviewNoPreviewTest,
+                >::new_inspector_test_wrap_object_with_custom_preview_no_preview_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5618,27 +4148,14 @@ pub unsafe fn start_inspector_test_wrap_object_with_custom_preview_no_preview_te
 impl InspectorTestWrapObjectWithCustomPreviewNoPreviewTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_WRAP_OBJECT_WITH_CUSTOM_PREVIEW_NO_PREVIEW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_WRAP_OBJECT_WITH_CUSTOM_PREVIEW_NO_PREVIEW_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5683,29 +4200,21 @@ pub unsafe fn terminate_execution_callback(info: *const FunctionCallbackInfo<Val
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -5713,32 +4222,19 @@ impl InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
         let mut channel = NoopChannel::new();
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    &raw mut channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(
                         t.p(),
@@ -5751,9 +4247,8 @@ impl InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest {
         }
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\n    \"id\": 2,\n    \"method\": \"Runtime.setCustomObjectFormatterEnabled\",\n    \"params\": {\"enabled\": true}\n  }".as_ptr());
                     t.live()
@@ -5762,13 +4257,7 @@ impl InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest {
             );
         }
         let terminate = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             Some(terminate_execution_callback),
             Local::<Data>::new(),
             0,
@@ -5776,27 +4265,13 @@ impl InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest {
             SideEffectType::HasSideEffect,
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
+            Maybe::<bool>::from_just_move(&mut Object::set(
+                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::v8_context(
+                    this as *const TestWithContext
                 )))),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ),
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+                TestWithContext::v8_context(this as *const TestWithContext),
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
                     c"terminate".as_ptr()
                 )),
                 Local::<Value>::from_local_function(terminate)
@@ -5805,47 +4280,23 @@ impl InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest {
         );
         // The custom formatter terminates execution while generateCustomPreview()
         // calls into it.
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\n    this.devtoolsFormatters = [{\n      header: (x) => { terminate(); return ['span', 'header']; },\n      hasBody: (x) => false,\n    }];\n    this.obj = {a: 1};\n  ".as_ptr());
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"\n    this.devtoolsFormatters = [{\n      header: (x) => { terminate(); return ['span', 'header']; },\n      hasBody: (x) => false,\n    }];\n    this.obj = {a: 1};\n  ".as_ptr());
         check!(!Isolate::is_execution_terminating(isolate), c"!isolate->IsExecutionTerminating()");
         let obj = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
+            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::v8_context(
+                this as *const TestWithContext,
             )))),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"obj".as_ptr(),
-            )),
+            TestWithContext::v8_context(this as *const TestWithContext),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"obj".as_ptr())),
         ));
         // No enclosing v8::TryCatch and no JavaScript on the stack: call depth is
         // zero here.
         {
             rt::temp!(t, String16);
-            rt::temp!(t_2, UniquePtrRemoteObject);
-            let object_2 = session.arrow();
+            rt::temp!(t_2, unique_ptr<RemoteObject, default_delete<RemoteObject>>);
             *t_2.p() = V8InspectorSessionImpl::wrap_object(
-                object_2 as *mut V8InspectorSessionImpl,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                session.arrow() as *mut V8InspectorSessionImpl,
+                TestWithContext::v8_context(this as *const TestWithContext),
                 obj,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"testGroup".as_ptr());
@@ -5867,66 +4318,16 @@ pub static INSPECTOR_TEST_TERMINATION_IN_CUSTOM_PREVIEW_AT_CALL_DEPTH_ZERO_TEST_
 
 pub unsafe fn start_inspector_test_termination_in_custom_preview_at_call_depth_zero_test_test_info() {
     *INSPECTOR_TEST_TERMINATION_IN_CUSTOM_PREVIEW_AT_CALL_DEPTH_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestTerminationInCustomPreviewAtCallDepthZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminationInCustomPreviewAtCallDepthZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1080,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                1080,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                1080,
-            ),
-            UniquePtrInspectorTestTerminationInCustomPreviewAtCallDepthZeroTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest>,
-                >(TestFactoryImplVtable::<
-                    InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest,
-                >::new_inspector_test_termination_in_custom_preview_at_call_depth_zero_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminationInCustomPreviewAtCallDepthZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1080)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 1080), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 1080), UniquePtrInspectorTestTerminationInCustomPreviewAtCallDepthZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest>, UniquePtrInspectorTestTerminationInCustomPreviewAtCallDepthZeroTest>(TestFactoryImpl::<InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest>::new_inspector_test_termination_in_custom_preview_at_call_depth_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_TERMINATION_IN_CUSTOM_PREVIEW_AT_CALL_DEPTH_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_TERMINATION_IN_CUSTOM_PREVIEW_AT_CALL_DEPTH_ZERO_TEST_VTABLE);
         // Regression test for the dangling termination exception left behind by
         // generateCustomPreview() when it runs at call depth zero without an outer
         // v8::TryCatch (e.g. an embedder calling V8InspectorSession::wrapObject with
@@ -5935,13 +4336,7 @@ impl InspectorTestTerminationInCustomPreviewAtCallDepthZeroTest {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5987,7 +4382,7 @@ pub struct DefaultContextClient {
 impl DefaultContextClient {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const DEFAULT_CONTEXT_CLIENT_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEFAULT_CONTEXT_CLIENT_VTABLE);
         Global::<Context>::destroy(&raw mut (*this).m_context);
         V8InspectorClient::destroy(this as *mut V8InspectorClient);
     }
@@ -5999,7 +4394,7 @@ impl DefaultContextClient {
             m_isolate: isolate,
             m_context: Global::<Context>::with_isolate(isolate, context),
         };
-        this.base.vptr = &raw const DEFAULT_CONTEXT_CLIENT_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(DEFAULT_CONTEXT_CLIENT_VTABLE);
         this
     }
 
@@ -6022,9 +4417,16 @@ pub struct DefaultContextClientVtable {
     pub unmute_metrics: unsafe fn(*mut DefaultContextClient, i32),
     pub begin_user_gesture: unsafe fn(*mut DefaultContextClient),
     pub end_user_gesture: unsafe fn(*mut DefaultContextClient),
-    pub deep_serialize: unsafe fn(*mut DefaultContextClient, usize, i32, usize) -> UniquePtrDeepSerializationResult,
-    pub value_subtype: unsafe fn(*mut DefaultContextClient, usize) -> UniquePtrStringBuffer,
-    pub description_for_value_subtype: unsafe fn(*mut DefaultContextClient, usize, usize) -> UniquePtrStringBuffer,
+    pub deep_serialize: unsafe fn(
+        *mut DefaultContextClient,
+        usize,
+        i32,
+        usize,
+    ) -> unique_ptr<DeepSerializationResult, default_delete<DeepSerializationResult>>,
+    pub value_subtype:
+        unsafe fn(*mut DefaultContextClient, usize) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    pub description_for_value_subtype:
+        unsafe fn(*mut DefaultContextClient, usize, usize) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
     pub is_inspectable_heap_object: unsafe fn(*mut DefaultContextClient, usize) -> bool,
     pub ensure_default_context_in_group: unsafe fn(*mut DefaultContextClient, i32) -> Local<Context>,
     pub begin_ensure_all_contexts_in_group: unsafe fn(*mut DefaultContextClient, i32),
@@ -6064,7 +4466,10 @@ pub struct DefaultContextClientVtable {
     pub cancel_timer: unsafe fn(*mut DefaultContextClient, *mut rt::c_void),
     pub can_execute_scripts: unsafe fn(*mut DefaultContextClient, i32) -> bool,
     pub max_async_call_stack_depth_changed: unsafe fn(*mut DefaultContextClient, i32),
-    pub resource_name_to_url: unsafe fn(*mut DefaultContextClient, *const StringView) -> UniquePtrStringBuffer,
+    pub resource_name_to_url: unsafe fn(
+        *mut DefaultContextClient,
+        *const StringView,
+    ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
     pub generate_unique_id: unsafe fn(*mut DefaultContextClient) -> isize,
     pub dispatch_error: unsafe fn(*mut DefaultContextClient, usize, usize, usize),
 }
@@ -6191,15 +4596,13 @@ pub static DEFAULT_CONTEXT_CLIENT_VTABLE: rt::Const<(rt::VTable<DefaultContextCl
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestTerminateExecutionWithDetachedDefaultContextTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestTerminateExecutionWithDetachedDefaultContextTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::make(
@@ -6213,42 +4616,26 @@ impl InspectorTestTerminateExecutionWithDetachedDefaultContextTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::scoped!(DefaultContextClient, client = DefaultContextClient::new(isolate, context));
-        rt::scoped!(
-            UniquePtrV8Inspector,
-            inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient)
-        );
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
             V8ContextInfo::new(context, 1, to_string_view(t.live()))
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
         let mut channel = NoopChannel::new();
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    &raw mut channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         // 1. Detach default context while terminateExecution callback is registered.
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(
                         t.p(),
@@ -6262,40 +4649,28 @@ impl InspectorTestTerminateExecutionWithDetachedDefaultContextTest {
         Context::detach_global(Local::<Context>::arrow(&raw const context));
         // Destroying session and inspector should not crash when removing the
         // callback from the detached context's microtask queue.
-        UniquePtrV8InspectorSession::reset_v8_inspector_session(
+        unique_ptr::<V8InspectorSession, default_delete<V8InspectorSession>>::reset_ptr::<(), (), ()>(
             &raw mut session,
             std::ptr::null_mut::<V8InspectorSession>(),
         );
-        UniquePtrV8Inspector::reset_v8_inspector(&raw mut inspector, std::ptr::null_mut::<V8Inspector>());
+        unique_ptr::<V8Inspector, default_delete<V8Inspector>>::reset_ptr::<(), (), ()>(
+            &raw mut inspector,
+            std::ptr::null_mut::<V8Inspector>(),
+        );
         // 2. Calling Runtime.terminateExecution when the default context is already
         // detached.
-        rt::scoped!(
-            UniquePtrV8Inspector,
-            inspector2 = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient)
-        );
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session2 = {
-                rt::temp!(t, String16);
-                let object_2 = inspector2.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    &raw mut channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector2 = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient));
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session2 = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector2.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         {
             rt::temp!(t, String16);
-            let object_2 = session2.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session2.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(
                         t.p(),
@@ -6306,11 +4681,14 @@ impl InspectorTestTerminateExecutionWithDetachedDefaultContextTest {
                 StringView::new(),
             );
         }
-        UniquePtrV8InspectorSession::reset_v8_inspector_session(
+        unique_ptr::<V8InspectorSession, default_delete<V8InspectorSession>>::reset_ptr::<(), (), ()>(
             &raw mut session2,
             std::ptr::null_mut::<V8InspectorSession>(),
         );
-        UniquePtrV8Inspector::reset_v8_inspector(&raw mut inspector2, std::ptr::null_mut::<V8Inspector>());
+        unique_ptr::<V8Inspector, default_delete<V8Inspector>>::reset_ptr::<(), (), ()>(
+            &raw mut inspector2,
+            std::ptr::null_mut::<V8Inspector>(),
+        );
     }
 }
 
@@ -6319,49 +4697,41 @@ pub static INSPECTOR_TEST_TERMINATE_EXECUTION_WITH_DETACHED_DEFAULT_CONTEXT_TEST
 
 pub unsafe fn start_inspector_test_terminate_execution_with_detached_default_context_test_test_info() {
     *INSPECTOR_TEST_TERMINATE_EXECUTION_WITH_DETACHED_DEFAULT_CONTEXT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestTerminateExecutionWithDetachedDefaultContextTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TerminateExecutionWithDetachedDefaultContext".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1157,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1157,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 1157,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 1157,
             ),
-            UniquePtrInspectorTestTerminateExecutionWithDetachedDefaultContextTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<InspectorTestTerminateExecutionWithDetachedDefaultContextTest>,
-                >(TestFactoryImplVtable::<
-                    InspectorTestTerminateExecutionWithDetachedDefaultContextTest,
-                >::new_inspector_test_terminate_execution_with_detached_default_context_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrInspectorTestTerminateExecutionWithDetachedDefaultContextTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<InspectorTestTerminateExecutionWithDetachedDefaultContextTest>,
+                        UniquePtrInspectorTestTerminateExecutionWithDetachedDefaultContextTest,
+                    >(TestFactoryImpl::<
+                        InspectorTestTerminateExecutionWithDetachedDefaultContextTest,
+                    >::new_inspector_test_terminate_execution_with_detached_default_context_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6369,27 +4739,14 @@ pub unsafe fn start_inspector_test_terminate_execution_with_detached_default_con
 impl InspectorTestTerminateExecutionWithDetachedDefaultContextTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_TERMINATE_EXECUTION_WITH_DETACHED_DEFAULT_CONTEXT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_TERMINATE_EXECUTION_WITH_DETACHED_DEFAULT_CONTEXT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -6427,15 +4784,13 @@ pub static INSPECTOR_TEST_TERMINATE_EXECUTION_WITH_DETACHED_DEFAULT_CONTEXT_TEST
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         // 1. Destroying session and inspector after DetachGlobal + GC.
@@ -6452,41 +4807,25 @@ impl InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             rt::scoped!(DefaultContextClient, client = DefaultContextClient::new(isolate, context));
-            rt::scoped!(
-                UniquePtrV8Inspector,
-                inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient)
-            );
+            rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient));
             let context_info: V8ContextInfo = {
                 rt::temp!(t, String16);
                 String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
                 V8ContextInfo::new(context, 1, to_string_view(t.live()))
             };
-            let object = inspector.arrow();
-            V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
+            V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
             let mut channel = NoopChannel::new();
-            rt::scoped!(
-                UniquePtrV8InspectorSession,
-                session = {
-                    rt::temp!(t, String16);
-                    let object_2 = inspector.arrow();
-                    V8InspectorImpl::connect(
-                        object_2 as *mut V8InspectorImpl,
-                        1,
-                        &raw mut channel as *mut V8InspectorChannel,
-                        to_string_view({
-                            String16::construct_from_str(t.p(), c"{}".as_ptr());
-                            t.live()
-                        }),
-                        ClientTrustLevel::FullyTrusted,
-                        SessionPauseState::NotWaitingForDebugger,
-                    )
-                }
-            );
+            rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+                rt::temp!(t, String16);
+                V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                    String16::construct_from_str(t.p(), c"{}".as_ptr());
+                    t.live()
+                }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+            });
             {
                 rt::temp!(t, String16);
-                let object_2 = session.arrow();
                 V8InspectorSessionImpl::dispatch_protocol_message(
-                    object_2 as *mut V8InspectorSessionImpl,
+                    session.arrow() as *mut V8InspectorSessionImpl,
                     to_string_view({
                         String16::construct_from_str(
                             t.p(),
@@ -6501,24 +4840,24 @@ impl InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest {
             {
                 rt::object!(
                     stack_scope = EmbedderStackStateScope::construct(
-                        isolate::Isolate::heap(WithIsolateScopeMixinVtable::<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >::i_isolate(
-                            this as *const WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >
-                        )),
+                        isolate::Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         EmbedderStackStateOrigin::ExplicitInvocation,
                         EmbedderStackState::NoHeapPointers
                     )
                 );
-                invoke_major_gc_with_gc_flag(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), GCFlag::Forced);
+                invoke_major_gc_with_gc_flag(
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    GCFlag::Forced,
+                );
             }
-            UniquePtrV8InspectorSession::reset_v8_inspector_session(
+            unique_ptr::<V8InspectorSession, default_delete<V8InspectorSession>>::reset_ptr::<(), (), ()>(
                 &raw mut session,
                 std::ptr::null_mut::<V8InspectorSession>(),
             );
-            UniquePtrV8Inspector::reset_v8_inspector(&raw mut inspector, std::ptr::null_mut::<V8Inspector>());
+            unique_ptr::<V8Inspector, default_delete<V8Inspector>>::reset_ptr::<(), (), ()>(
+                &raw mut inspector,
+                std::ptr::null_mut::<V8Inspector>(),
+            );
         }
         // 2. Running JS to trigger reportTermination after DetachGlobal + GC.
         {
@@ -6534,41 +4873,25 @@ impl InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             rt::scoped!(DefaultContextClient, client = DefaultContextClient::new(isolate, context));
-            rt::scoped!(
-                UniquePtrV8Inspector,
-                inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient)
-            );
+            rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient));
             let context_info: V8ContextInfo = {
                 rt::temp!(t, String16);
                 String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
                 V8ContextInfo::new(context, 1, to_string_view(t.live()))
             };
-            let object = inspector.arrow();
-            V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
+            V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
             let mut channel = NoopChannel::new();
-            rt::scoped!(
-                UniquePtrV8InspectorSession,
-                session = {
-                    rt::temp!(t, String16);
-                    let object_2 = inspector.arrow();
-                    V8InspectorImpl::connect(
-                        object_2 as *mut V8InspectorImpl,
-                        1,
-                        &raw mut channel as *mut V8InspectorChannel,
-                        to_string_view({
-                            String16::construct_from_str(t.p(), c"{}".as_ptr());
-                            t.live()
-                        }),
-                        ClientTrustLevel::FullyTrusted,
-                        SessionPauseState::NotWaitingForDebugger,
-                    )
-                }
-            );
+            rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+                rt::temp!(t, String16);
+                V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                    String16::construct_from_str(t.p(), c"{}".as_ptr());
+                    t.live()
+                }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+            });
             {
                 rt::temp!(t, String16);
-                let object_2 = session.arrow();
                 V8InspectorSessionImpl::dispatch_protocol_message(
-                    object_2 as *mut V8InspectorSessionImpl,
+                    session.arrow() as *mut V8InspectorSessionImpl,
                     to_string_view({
                         String16::construct_from_str(
                             t.p(),
@@ -6583,25 +4906,25 @@ impl InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest {
             {
                 rt::object!(
                     stack_scope = EmbedderStackStateScope::construct(
-                        isolate::Isolate::heap(WithIsolateScopeMixinVtable::<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >::i_isolate(
-                            this as *const WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >
-                        )),
+                        isolate::Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         EmbedderStackStateOrigin::ExplicitInvocation,
                         EmbedderStackState::NoHeapPointers
                     )
                 );
-                invoke_major_gc_with_gc_flag(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), GCFlag::Forced);
+                invoke_major_gc_with_gc_flag(
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    GCFlag::Forced,
+                );
             }
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"1".as_ptr());
-            UniquePtrV8InspectorSession::reset_v8_inspector_session(
+            TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"1".as_ptr());
+            unique_ptr::<V8InspectorSession, default_delete<V8InspectorSession>>::reset_ptr::<(), (), ()>(
                 &raw mut session,
                 std::ptr::null_mut::<V8InspectorSession>(),
             );
-            UniquePtrV8Inspector::reset_v8_inspector(&raw mut inspector, std::ptr::null_mut::<V8Inspector>());
+            unique_ptr::<V8Inspector, default_delete<V8Inspector>>::reset_ptr::<(), (), ()>(
+                &raw mut inspector,
+                std::ptr::null_mut::<V8Inspector>(),
+            );
         }
     }
 }
@@ -6612,72 +4935,21 @@ pub static INSPECTOR_TEST_TERMINATE_EXECUTION_WITH_DETACHED_CUSTOM_MICROTASK_QUE
 
 pub unsafe fn start_inspector_test_terminate_execution_with_detached_custom_microtask_queue_test_test_info() {
     *INSPECTOR_TEST_TERMINATE_EXECUTION_WITH_DETACHED_CUSTOM_MICROTASK_QUEUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateExecutionWithDetachedCustomMicrotaskQueue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1199,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                1199,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                1199,
-            ),
-            UniquePtrInspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest>>(TestFactoryImplVtable::<InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest>::new_inspector_test_terminate_execution_with_detached_custom_microtask_queue_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateExecutionWithDetachedCustomMicrotaskQueue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1199)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 1199), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 1199), UniquePtrInspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest>, UniquePtrInspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest>(TestFactoryImpl::<InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest>::new_inspector_test_terminate_execution_with_detached_custom_microtask_queue_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl InspectorTestTerminateExecutionWithDetachedCustomMicrotaskQueueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_TERMINATE_EXECUTION_WITH_DETACHED_CUSTOM_MICROTASK_QUEUE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_TERMINATE_EXECUTION_WITH_DETACHED_CUSTOM_MICROTASK_QUEUE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -6732,30 +5004,34 @@ impl JSCallbackChannel {
             m_context: Global::<Context>::with_isolate(isolate, context),
             m_callback: Global::<Function>::with_isolate(isolate, callback),
         };
-        this.base.vptr = &raw const JS_CALLBACK_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(JS_CALLBACK_CHANNEL_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const JS_CALLBACK_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(JS_CALLBACK_CHANNEL_VTABLE);
         Global::<Function>::destroy(&raw mut (*this).m_callback);
         Global::<Context>::destroy(&raw mut (*this).m_context);
         V8InspectorChannel::destroy(this as *mut V8InspectorChannel);
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
-        rt::local!(message_str, String16);
-        let object = message.arrow() as *const StringBuffer;
-        to_string16(message_str, &((**(object as *const *const StringBufferVtable)).string)(object));
-        let _message_str = rt::guard(message_str);
+        rt::object!(String16, message_str = to_string16(&StringBuffer::string(message.arrow())));
         if {
             rt::temp!(t, String16);
             rt::temp!(t_2, String16);
@@ -6825,11 +5101,11 @@ pub static JS_CALLBACK_CHANNEL_VTABLE: rt::Const<(rt::VTable<JSCallbackChannelVt
 pub unsafe fn dispatch_pause(info: *const FunctionCallbackInfo<Value>) {
     {
         rt::temp!(t, String16);
-        let t_2 = FunctionCallbackInfo::<Value>::data_v2(info).as_external();
-        let object = External::value(Local::<External>::arrow(&raw const t_2), EXTERNAL_POINTER_TYPE_TAG_DEFAULT)
-            as *mut V8InspectorSession;
         V8InspectorSessionImpl::dispatch_protocol_message(
-            object as *mut V8InspectorSessionImpl,
+            External::value(
+                Local::<External>::arrow(&FunctionCallbackInfo::<Value>::data_v2(info).as_external()),
+                EXTERNAL_POINTER_TYPE_TAG_DEFAULT,
+            ) as *mut V8InspectorSessionImpl,
             to_string_view({
                 String16::construct_from_str(t.p(), c"{\"id\": 2, \"method\": \"Debugger.pause\"}".as_ptr());
                 t.live()
@@ -6844,46 +5120,33 @@ pub unsafe fn capture_is_top_script_opaque(info: *const FunctionCallbackInfo<Val
         Local::<External>::arrow(&FunctionCallbackInfo::<Value>::data_v2(info).as_external()),
         EXTERNAL_POINTER_TYPE_TAG_DEFAULT,
     ) as *mut V8Inspector;
-    rt::scoped!(
-        UniquePtrV8StackTrace,
-        stack_trace =
-            V8InspectorImpl::capture_stack_trace(inspector as *mut V8InspectorImpl, /* fullStack= */ false)
-    );
+    rt::scoped!(unique_ptr<V8StackTrace, default_delete<V8StackTrace>>, stack_trace = V8InspectorImpl::capture_stack_trace(inspector as *mut V8InspectorImpl, /* fullStack= */ false));
     rt::check!(stack_trace.to_bool(), v8_fatal, c"stack_trace");
-    let object = stack_trace.arrow() as *const V8StackTrace;
-    rt::check!(!V8StackTraceImpl::is_empty(object as *const V8StackTraceImpl), v8_fatal, c"!stack_trace->isEmpty()");
-    ReturnValue::<Value>::set_bool(&mut FunctionCallbackInfo::<Value>::get_return_value(info), {
-        let object_2 = stack_trace.arrow() as *const V8StackTrace;
-        V8StackTraceImpl::is_top_script_opaque(object_2 as *const V8StackTraceImpl)
-    });
+    check!(!V8StackTraceImpl::is_empty(stack_trace.arrow() as *const V8StackTraceImpl), c"!stack_trace->isEmpty()");
+    ReturnValue::<Value>::set_bool(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        V8StackTraceImpl::is_top_script_opaque(stack_trace.arrow() as *const V8StackTraceImpl),
+    );
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestChannelCanRunJSWhenPausedOnInterruptTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestChannelCanRunJSWhenPausedOnInterruptTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -6891,53 +5154,28 @@ impl InspectorTestChannelCanRunJSWhenPausedOnInterruptTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        let callback =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"globalThis.notifications = 0; () => notifications++".as_ptr(),
-            )
-            .as_function();
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        let callback = TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
+            c"globalThis.notifications = 0; () => notifications++".as_ptr(),
+        )
+        .as_function();
         rt::scoped!(
             JSCallbackChannel,
-            channel = JSCallbackChannel::new(
-                isolate,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ),
-                callback
-            )
+            channel =
+                JSCallbackChannel::new(isolate, TestWithContext::v8_context(this as *const TestWithContext), callback)
         );
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    &raw mut channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\"id\": 1, \"method\": \"Debugger.enable\"}".as_ptr());
                     t.live()
@@ -6946,13 +5184,7 @@ impl InspectorTestChannelCanRunJSWhenPausedOnInterruptTest {
             );
         }
         let pause = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             Some(dispatch_pause),
             Local::<Data>::from_local_external(External::make(
                 isolate,
@@ -6964,27 +5196,13 @@ impl InspectorTestChannelCanRunJSWhenPausedOnInterruptTest {
             SideEffectType::HasSideEffect,
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
+            Maybe::<bool>::from_just_move(&mut Object::set(
+                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::v8_context(
+                    this as *const TestWithContext
                 )))),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ),
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+                TestWithContext::v8_context(this as *const TestWithContext),
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
                     c"pause".as_ptr()
                 )),
                 Local::<Value>::from_local_function(pause)
@@ -6996,23 +5214,14 @@ impl InspectorTestChannelCanRunJSWhenPausedOnInterruptTest {
         // it takes that interrupt on a back edge. Taken on function entry instead,
         // V8 would step in and pause at the next statement, outside the interrupt,
         // so the count is read in the same script.
-        let result =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"pause();for (let i = 0; i < 1e7 && notifications === 0; i++) {}notifications".as_ptr(),
-            );
+        let result = TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
+            c"pause();for (let i = 0; i < 1e7 && notifications === 0; i++) {}notifications".as_ptr(),
+        );
         check_eq!(
-            Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&raw const result),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )
+                TestWithContext::v8_context(this as *const TestWithContext)
             )),
             2,
             c"result->Int32Value(v8_context()).FromJust() == 2"
@@ -7025,44 +5234,39 @@ pub static INSPECTOR_TEST_CHANNEL_CAN_RUN_JS_WHEN_PAUSED_ON_INTERRUPT_TEST_TEST_
 
 pub unsafe fn start_inspector_test_channel_can_run_js_when_paused_on_interrupt_test_test_info() {
     *INSPECTOR_TEST_CHANNEL_CAN_RUN_JS_WHEN_PAUSED_ON_INTERRUPT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestChannelCanRunJSWhenPausedOnInterruptTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ChannelCanRunJSWhenPausedOnInterrupt".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1327,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1327,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 1327,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 1327,
             ),
-            UniquePtrInspectorTestChannelCanRunJSWhenPausedOnInterruptTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestChannelCanRunJSWhenPausedOnInterruptTest>>(TestFactoryImplVtable::<InspectorTestChannelCanRunJSWhenPausedOnInterruptTest>::new_inspector_test_channel_can_run_js_when_paused_on_interrupt_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrInspectorTestChannelCanRunJSWhenPausedOnInterruptTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<InspectorTestChannelCanRunJSWhenPausedOnInterruptTest>,
+                    UniquePtrInspectorTestChannelCanRunJSWhenPausedOnInterruptTest,
+                >(TestFactoryImpl::<
+                    InspectorTestChannelCanRunJSWhenPausedOnInterruptTest,
+                >::new_inspector_test_channel_can_run_js_when_paused_on_interrupt_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7070,27 +5274,14 @@ pub unsafe fn start_inspector_test_channel_can_run_js_when_paused_on_interrupt_t
 impl InspectorTestChannelCanRunJSWhenPausedOnInterruptTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_CHANNEL_CAN_RUN_JS_WHEN_PAUSED_ON_INTERRUPT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_CHANNEL_CAN_RUN_JS_WHEN_PAUSED_ON_INTERRUPT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -7148,18 +5339,15 @@ impl ReentrantReportTerminationChannel {
             first_terminate_responses: 0,
             second_terminate_responses: 0,
         };
-        this.base_channel.vptr = &raw const REENTRANT_REPORT_TERMINATION_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        this.base_v8_inspector_client.vptr =
-            &raw const REENTRANT_REPORT_TERMINATION_CHANNEL_VTABLE.0.1.slots as *const rt::Table;
+        this.base_channel.vptr = rt::table!(REENTRANT_REPORT_TERMINATION_CHANNEL_VTABLE);
+        this.base_v8_inspector_client.vptr = rt::table!(REENTRANT_REPORT_TERMINATION_CHANNEL_VTABLE, 1);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_channel.vptr =
-            &raw const REENTRANT_REPORT_TERMINATION_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_v8_inspector_client.vptr =
-            &raw const REENTRANT_REPORT_TERMINATION_CHANNEL_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_channel.vptr = rt::table!(REENTRANT_REPORT_TERMINATION_CHANNEL_VTABLE);
+        (*this).base_v8_inspector_client.vptr = rt::table!(REENTRANT_REPORT_TERMINATION_CHANNEL_VTABLE, 1);
         Global::<Context>::destroy(&raw mut (*this).context);
         V8InspectorClient::destroy(&raw mut (*this).base_v8_inspector_client);
         V8InspectorChannel::destroy(this as *mut V8InspectorChannel);
@@ -7174,7 +5362,11 @@ impl ReentrantReportTerminationChannel {
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         if call_id == 1 {
             (*this).first_terminate_responses = (*this).first_terminate_responses.wrapping_add(1);
@@ -7220,10 +5412,7 @@ impl ReentrantReportTerminationChannel {
                 }
             }
         } else if call_id == 5 {
-            rt::local!(message_str, String16);
-            let object = message.arrow() as *const StringBuffer;
-            to_string16(message_str, &((**(object as *const *const StringBufferVtable)).string)(object));
-            let _message_str = rt::guard(message_str);
+            rt::object!(String16, message_str = to_string16(&StringBuffer::string(message.arrow())));
             if {
                 rt::temp!(t, String16);
                 String16::construct_from_str(t.p(), c"\"result\":{}".as_ptr());
@@ -7235,12 +5424,12 @@ impl ReentrantReportTerminationChannel {
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
-        rt::local!(message_str, String16);
-        let object = message.arrow() as *const StringBuffer;
-        to_string16(message_str, &((**(object as *const *const StringBufferVtable)).string)(object));
-        let _message_str = rt::guard(message_str);
+        rt::object!(String16, message_str = to_string16(&StringBuffer::string(message.arrow())));
         if {
             rt::temp!(t, String16);
             String16::construct_from_str(t.p(), c"Debugger.paused".as_ptr());
@@ -7404,71 +5593,38 @@ pub static REENTRANT_REPORT_TERMINATION_CHANNEL_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestReentrantReportTerminationTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestReentrantReportTerminationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         rt::scoped!(
             ReentrantReportTerminationChannel,
             channel = ReentrantReportTerminationChannel::new(
                 isolate,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )
+                TestWithContext::v8_context(this as *const TestWithContext)
             )
         );
-        rt::scoped!(
-            UniquePtrV8Inspector,
-            inspector = V8Inspector::create(isolate, &raw mut channel.base_v8_inspector_client)
-        );
-        let context_info = V8ContextInfo::new(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            1,
-            StringView::new(),
-        );
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    &raw mut channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut channel.base_v8_inspector_client));
+        let context_info =
+            V8ContextInfo::new(TestWithContext::v8_context(this as *const TestWithContext), 1, StringView::new());
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         ReentrantReportTerminationChannel::set_session(&raw mut channel, session.get());
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(
                         t.p(),
@@ -7479,7 +5635,10 @@ impl InspectorTestReentrantReportTerminationTest {
                 StringView::new(),
             );
         }
-        check!(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"for (;;){}".as_ptr()).is_empty(), c"TryRunJS(\"for (;;){}\").IsEmpty()");
+        check!(
+            TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"for (;;){}".as_ptr()).is_empty(),
+            c"TryRunJS(\"for (;;){}\").IsEmpty()"
+        );
         check_eq!(
             1,
             ReentrantReportTerminationChannel::first_terminate_responses(&raw const channel),
@@ -7497,71 +5656,20 @@ pub static INSPECTOR_TEST_REENTRANT_REPORT_TERMINATION_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_inspector_test_reentrant_report_termination_test_test_info() {
     *INSPECTOR_TEST_REENTRANT_REPORT_TERMINATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestReentrantReportTerminationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReentrantReportTermination".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1429,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                1429,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                1429,
-            ),
-            UniquePtrInspectorTestReentrantReportTerminationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestReentrantReportTerminationTest>>(TestFactoryImplVtable::<InspectorTestReentrantReportTerminationTest>::new_inspector_test_reentrant_report_termination_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReentrantReportTermination".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1429)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 1429), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 1429), UniquePtrInspectorTestReentrantReportTerminationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestReentrantReportTerminationTest>, UniquePtrInspectorTestReentrantReportTerminationTest>(TestFactoryImpl::<InspectorTestReentrantReportTerminationTest>::new_inspector_test_reentrant_report_termination_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl InspectorTestReentrantReportTerminationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_REENTRANT_REPORT_TERMINATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_REENTRANT_REPORT_TERMINATION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -7602,35 +5710,36 @@ pub struct DeoptOnRestartFrameChannel {
     pub isolate: *mut Isolate,
     pub context: Global<Context>,
     pub session: *mut V8InspectorSession,
-    pub call_frame_id: basic_string<i8>,
+    pub call_frame_id: string,
     pub restarted: bool,
     pub response_received: bool,
 }
 
 impl DeoptOnRestartFrameChannel {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
-        *(this as *mut V8InspectorChannel) = V8InspectorChannel::new();
-        (*this).base_v8_inspector_client = V8InspectorClient::new();
-        (*this).base_channel.vptr = &raw const DEOPT_ON_RESTART_FRAME_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_v8_inspector_client.vptr =
-            &raw const DEOPT_ON_RESTART_FRAME_CHANNEL_VTABLE.0.1.slots as *const rt::Table;
-        (*this).isolate = isolate;
-        (*this).context = Global::<Context>::with_isolate(isolate, context);
-        (*this).session = std::ptr::null_mut::<V8InspectorSession>();
-        <basic_string<i8>>::construct(&raw mut (*this).call_frame_id);
-        (*this).restarted = false;
-        (*this).response_received = false;
+    pub unsafe fn new(isolate: *mut Isolate, context: Local<Context>) -> Self {
+        let mut this = Self {
+            base_channel: V8InspectorChannel::new(),
+            base_v8_inspector_client: V8InspectorClient::new(),
+            isolate,
+            context: Global::<Context>::with_isolate(isolate, context),
+            session: std::ptr::null_mut::<V8InspectorSession>(),
+            call_frame_id: string::new(),
+            restarted: false,
+            response_received: false,
+        };
+        this.base_channel.vptr = rt::table!(DEOPT_ON_RESTART_FRAME_CHANNEL_VTABLE);
+        this.base_v8_inspector_client.vptr = rt::table!(DEOPT_ON_RESTART_FRAME_CHANNEL_VTABLE, 1);
+        this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_channel.vptr = &raw const DEOPT_ON_RESTART_FRAME_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_v8_inspector_client.vptr =
-            &raw const DEOPT_ON_RESTART_FRAME_CHANNEL_VTABLE.0.1.slots as *const rt::Table;
-        <basic_string<i8>>::destroy(&raw mut (*this).call_frame_id);
+        (*this).base_channel.vptr = rt::table!(DEOPT_ON_RESTART_FRAME_CHANNEL_VTABLE);
+        (*this).base_v8_inspector_client.vptr = rt::table!(DEOPT_ON_RESTART_FRAME_CHANNEL_VTABLE, 1);
+        string::destroy(&raw mut (*this).call_frame_id);
         Global::<Context>::destroy(&raw mut (*this).context);
-        V8InspectorClient::destroy(&raw mut (*this).base_v8_inspector_client);
+        V8InspectorClient::destroy(rt::base_after::<V8InspectorChannel, _, _>(this));
         V8InspectorChannel::destroy(this as *mut V8InspectorChannel);
     }
 
@@ -7639,22 +5748,20 @@ impl DeoptOnRestartFrameChannel {
 
     #[inline]
     pub unsafe fn dispatch_restart_frame(this: *mut Self) {
-        if !<basic_string<i8>>::empty(&raw const (*this).call_frame_id) && !(*this).session.is_null() {
-            let mut msg = rt::room!(basic_string<i8>);
+        if !string::empty(&raw const (*this).call_frame_id) && !(*this).session.is_null() {
+            let mut msg = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str(
+                rt::temp!(t, string);
+                add_str_copy(
                     t.p(),
                     c"{\"id\": 2, \"method\": \"Debugger.restartFrame\", \"params\": {\"callFrameId\": \"".as_ptr(),
                     &raw const (*this).call_frame_id,
                 );
-                add_move_str(&raw mut msg, t.live(), c"\", \"mode\": \"StepInto\"}}".as_ptr());
+                add_str_string(&raw mut msg, t.live(), c"\", \"mode\": \"StepInto\"}}".as_ptr());
             }
             let _msg = rt::guard(&raw mut msg);
-            let msg_view = StringView::with_characters(
-                <basic_string<i8>>::data_mut(&raw mut msg) as *const u8,
-                <basic_string<i8>>::size(&raw const msg),
-            );
+            let msg_view =
+                StringView::with_characters(string::data_mut(&raw mut msg) as *const u8, string::size(&raw const msg));
             V8InspectorSessionImpl::dispatch_protocol_message(
                 (*this).session as *mut V8InspectorSessionImpl,
                 msg_view,
@@ -7664,7 +5771,11 @@ impl DeoptOnRestartFrameChannel {
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         if call_id == 2 {
             let i_isolate = (*this).isolate as *mut isolate::Isolate;
@@ -7677,42 +5788,43 @@ impl DeoptOnRestartFrameChannel {
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
-        let object = message.arrow() as *const StringBuffer;
-        let str_view: StringView = ((**(object as *const *const StringBufferVtable)).string)(object);
-        rt::object!(basic_string<i8>, message_str = <basic_string<i8>>::construct());
+        let str_view = StringBuffer::string(message.arrow());
+        rt::scoped!(string, message_str = string::new());
         if StringView::is8_bit(&raw const str_view) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s_and_n(
-                    t.p(),
+            string::assign_move(
+                &raw mut message_str,
+                &mut rt::scoped(string::with_s_and_n(
                     StringView::characters8(&raw const str_view) as *const i8,
                     StringView::length(&raw const str_view),
                     rt::zeroed!(allocator<i8>),
-                );
-                <basic_string<i8>>::assign_move(message_str, t.live());
-            }
+                ))
+                .0,
+            );
         } else {
             let mut i: usize = 0;
             while i < StringView::length(&raw const str_view) {
-                <basic_string<i8>>::add_assign_i8(
-                    message_str,
+                string::add_assign_i8(
+                    &raw mut message_str,
                     *StringView::characters16(&raw const str_view).add(i) as i8,
                 );
                 i += 1;
             }
         }
-        if <basic_string<i8>>::find_str(message_str, c"Debugger.paused".as_ptr(), 0) != usize::MAX {
-            let pos = <basic_string<i8>>::find_str(message_str, SEND_NOTIFICATION_TARGET.p() as *const i8, 0);
+        if string::find_str(&raw const message_str, c"Debugger.paused".as_ptr(), 0) != usize::MAX {
+            let pos = string::find_str(&raw const message_str, SEND_NOTIFICATION_TARGET.p() as *const i8, 0);
             if pos != usize::MAX {
                 let start = pos.wrapping_add(15);
-                let end = <basic_string<i8>>::find_str(message_str, c"\"".as_ptr(), start);
+                let end = string::find_str(&raw const message_str, c"\"".as_ptr(), start);
                 if end != usize::MAX {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::substr(t.p(), message_str, start, end.wrapping_sub(start));
-                        <basic_string<i8>>::assign_move(&raw mut (*this).call_frame_id, t.live());
+                        rt::temp!(t, string);
+                        string::substr(t.p(), &raw const message_str, start, end.wrapping_sub(start));
+                        string::assign_move(&raw mut (*this).call_frame_id, t.live());
                     }
                 }
             }
@@ -7725,10 +5837,7 @@ pub static SEND_NOTIFICATION_TARGET: rt::Const<[i8; 16]> = rt::Const::new(rt::ch
 impl DeoptOnRestartFrameChannel {
     #[inline]
     pub unsafe fn run_message_loop_on_pause(this: *mut Self, context_group_id: i32) {
-        if !(*this).restarted
-            && !<basic_string<i8>>::empty(&raw const (*this).call_frame_id)
-            && !(*this).session.is_null()
-        {
+        if !(*this).restarted && !string::empty(&raw const (*this).call_frame_id) && !(*this).session.is_null() {
             (*this).restarted = true;
             Self::dispatch_restart_frame(this);
         }
@@ -7883,9 +5992,7 @@ pub static DEOPT_ON_RESTART_FRAME_CHANNEL_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestChannelCanDeoptWhenRestartingFrameTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestChannelCanDeoptWhenRestartingFrameTest {
@@ -7893,36 +6000,20 @@ impl InspectorTestChannelCanDeoptWhenRestartingFrameTest {
         rt::object!(
             allow_natives_syntax = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true)
         );
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        rt::object!(
-            channel = DeoptOnRestartFrameChannel::construct(
-                isolate,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )
-            )
-        );
         rt::scoped!(
-            UniquePtrV8Inspector,
-            inspector = V8Inspector::create(isolate, &raw mut (*channel).base_v8_inspector_client)
+            DeoptOnRestartFrameChannel,
+            channel =
+                DeoptOnRestartFrameChannel::new(isolate, TestWithContext::v8_context(this as *const TestWithContext))
         );
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, rt::base_after::<V8InspectorChannel, _, _>(&raw mut channel)));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -7930,32 +6021,19 @@ impl InspectorTestChannelCanDeoptWhenRestartingFrameTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
-        DeoptOnRestartFrameChannel::set_session(channel, session.get());
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
+        DeoptOnRestartFrameChannel::set_session(&raw mut channel, session.get());
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\"id\": 1, \"method\": \"Debugger.enable\"}".as_ptr());
                     t.live()
@@ -7963,35 +6041,23 @@ impl InspectorTestChannelCanDeoptWhenRestartingFrameTest {
                 StringView::new(),
             );
         }
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        TestWithIsolate::try_run_js(
+            this as *mut TestWithIsolate,
             c"\n    function target() { debugger; return 42; }\n  ".as_ptr(),
         );
-        let result = MaybeLocal::<Value>::to_local_checked(&mut WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let result = MaybeLocal::<Value>::to_local_checked(&mut TestWithIsolate::try_run_js(
+            this as *mut TestWithIsolate,
             c"target()".as_ptr(),
         ));
         check_eq!(
-            Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&raw const result),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )
+                TestWithContext::v8_context(this as *const TestWithContext)
             )),
             42,
             c"result->Int32Value(v8_context()).FromJust() == 42"
         );
-        check!(DeoptOnRestartFrameChannel::response_received(channel), c"channel.response_received()");
+        check!(DeoptOnRestartFrameChannel::response_received(&raw const channel), c"channel.response_received()");
     }
 }
 
@@ -8000,44 +6066,39 @@ pub static INSPECTOR_TEST_CHANNEL_CAN_DEOPT_WHEN_RESTARTING_FRAME_TEST_TEST_INFO
 
 pub unsafe fn start_inspector_test_channel_can_deopt_when_restarting_frame_test_test_info() {
     *INSPECTOR_TEST_CHANNEL_CAN_DEOPT_WHEN_RESTARTING_FRAME_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestChannelCanDeoptWhenRestartingFrameTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ChannelCanDeoptWhenRestartingFrame".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1533,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1533,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 1533,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 1533,
             ),
-            UniquePtrInspectorTestChannelCanDeoptWhenRestartingFrameTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestChannelCanDeoptWhenRestartingFrameTest>>(TestFactoryImplVtable::<InspectorTestChannelCanDeoptWhenRestartingFrameTest>::new_inspector_test_channel_can_deopt_when_restarting_frame_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrInspectorTestChannelCanDeoptWhenRestartingFrameTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<InspectorTestChannelCanDeoptWhenRestartingFrameTest>,
+                    UniquePtrInspectorTestChannelCanDeoptWhenRestartingFrameTest,
+                >(TestFactoryImpl::<
+                    InspectorTestChannelCanDeoptWhenRestartingFrameTest,
+                >::new_inspector_test_channel_can_deopt_when_restarting_frame_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -8045,26 +6106,14 @@ pub unsafe fn start_inspector_test_channel_can_deopt_when_restarting_frame_test_
 impl InspectorTestChannelCanDeoptWhenRestartingFrameTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_CHANNEL_CAN_DEOPT_WHEN_RESTARTING_FRAME_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_CHANNEL_CAN_DEOPT_WHEN_RESTARTING_FRAME_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -8101,29 +6150,21 @@ pub static INSPECTOR_TEST_CHANNEL_CAN_DEOPT_WHEN_RESTARTING_FRAME_TEST_VTABLE: r
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestIsTopScriptOpaqueTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestIsTopScriptOpaqueTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
         let context_info: V8ContextInfo = {
             rt::temp!(t, String16);
             V8ContextInfo::new(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 1,
                 to_string_view({
                     String16::construct_from_str(t.p(), rt::EMPTY.as_ptr());
@@ -8131,16 +6172,9 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 }),
             )
         };
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
         let capture = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             Some(capture_is_top_script_opaque),
             Local::<Data>::from_local_external(External::make(
                 isolate,
@@ -8151,10 +6185,34 @@ impl InspectorTestIsTopScriptOpaqueTest {
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
         ));
-        check!(Maybe::<bool>::from_just_mut(&mut Object::set(Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::v8_context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>)))), WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::v8_context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), Local::<Value>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"captureIsTopScriptOpaque".as_ptr())), Local::<Value>::from_local_function(capture))), c"v8_context() ->Global() ->Set(v8_context(), NewString(\"captureIsTopScriptOpaque\"), capture) .FromJust()");
-        let compile_and_run = InspectorTestIsTopScriptOpaqueTestTestBodyClosure { this_: this };
-        InspectorTestIsTopScriptOpaqueTestTestBodyClosure::call(&raw const compile_and_run, c"function nonOpaqueFn() { return captureIsTopScriptOpaque(); }function nonOpaqueEvalFn() { return eval('captureIsTopScriptOpaque()'); }".as_ptr(), c"https://example.com/non-opaque.js".as_ptr(), /* is_opaque= */ false);
-        InspectorTestIsTopScriptOpaqueTestTestBodyClosure::call(&raw const compile_and_run, c"function opaqueFn() { return captureIsTopScriptOpaque(); }function opaqueEvalFn() { return eval('captureIsTopScriptOpaque()'); }".as_ptr(), c"https://other.example/opaque.js".as_ptr(), /* is_opaque= */ true);
+        check!(Maybe::<bool>::from_just_move(&mut Object::set(Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::v8_context(this as *const TestWithContext)))), TestWithContext::v8_context(this as *const TestWithContext), Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"captureIsTopScriptOpaque".as_ptr())), Local::<Value>::from_local_function(capture))), c"v8_context() ->Global() ->Set(v8_context(), NewString(\"captureIsTopScriptOpaque\"), capture) .FromJust()");
+        let compile_and_run = move |source: *const i8, url: *const i8, is_opaque: bool| -> Local<Value> {
+            rt::local!(
+                origin = ScriptOrigin::construct(
+                    Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
+                    /* resource_line_offset= */ 0,
+                    /* resource_column_offset= */ 0,
+                    /* resource_is_shared_cross_origin= */ false,
+                    /* script_id= */ -1,
+                    /* source_map_url= */ Local::<Value>::new(),
+                    /* resource_is_opaque= */ is_opaque,
+                    false,
+                    false,
+                    Local::<Data>::new()
+                )
+            );
+            let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+                TestWithContext::v8_context(this as *const TestWithContext),
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, source),
+                origin,
+            ));
+            MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+                Local::<Script>::arrow(&raw const script),
+                TestWithContext::v8_context(this as *const TestWithContext),
+            ))
+        };
+        compile_and_run(c"function nonOpaqueFn() { return captureIsTopScriptOpaque(); }function nonOpaqueEvalFn() { return eval('captureIsTopScriptOpaque()'); }".as_ptr(), c"https://example.com/non-opaque.js".as_ptr(), /* is_opaque= */ false);
+        compile_and_run(c"function opaqueFn() { return captureIsTopScriptOpaque(); }function opaqueEvalFn() { return eval('captureIsTopScriptOpaque()'); }".as_ptr(), c"https://other.example/opaque.js".as_ptr(), /* is_opaque= */ true);
         // Exercise both scripts (including repeated calls that hit
         // V8Debugger::symbolize()'s m_cachedStackFrames cache) and eval inside each.
         {
@@ -8162,8 +6220,7 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                        Local::<Value>::arrow(&InspectorTestIsTopScriptOpaqueTestTestBodyClosure::call(
-                            &raw const compile_and_run,
+                        Local::<Value>::arrow(&compile_and_run(
                             c"nonOpaqueFn()".as_ptr(),
                             c"https://example.com/caller1.js".as_ptr(),
                             false
@@ -8177,20 +6234,16 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 // is_opaque=
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/inspector/inspector-unittest.cc"),
                         1610,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"compile_and_run(\"nonOpaqueFn()\", \"https://example.com/caller1.js\", false) ->BooleanValue(isolate)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -8204,8 +6257,7 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                        Local::<Value>::arrow(&InspectorTestIsTopScriptOpaqueTestTestBodyClosure::call(
-                            &raw const compile_and_run,
+                        Local::<Value>::arrow(&compile_and_run(
                             c"nonOpaqueFn()".as_ptr(),
                             c"https://other.example/caller2.js".as_ptr(),
                             true
@@ -8219,20 +6271,16 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 // is_opaque=
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/inspector/inspector-unittest.cc"),
                         1614,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"compile_and_run(\"nonOpaqueFn()\", \"https://other.example/caller2.js\", true) ->BooleanValue(isolate)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -8246,8 +6294,7 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                        Local::<Value>::arrow(&InspectorTestIsTopScriptOpaqueTestTestBodyClosure::call(
-                            &raw const compile_and_run,
+                        Local::<Value>::arrow(&compile_and_run(
                             c"opaqueFn()".as_ptr(),
                             c"https://example.com/caller3.js".as_ptr(),
                             false
@@ -8261,20 +6308,16 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 // is_opaque=
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/inspector/inspector-unittest.cc"),
                         1617,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"compile_and_run(\"opaqueFn()\", \"https://example.com/caller3.js\", false) ->BooleanValue(isolate)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -8288,8 +6331,7 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                        Local::<Value>::arrow(&InspectorTestIsTopScriptOpaqueTestTestBodyClosure::call(
-                            &raw const compile_and_run,
+                        Local::<Value>::arrow(&compile_and_run(
                             c"opaqueFn()".as_ptr(),
                             c"https://other.example/caller4.js".as_ptr(),
                             true
@@ -8303,20 +6345,16 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 // is_opaque=
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/inspector/inspector-unittest.cc"),
                         1620,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"compile_and_run(\"opaqueFn()\", \"https://other.example/caller4.js\", true) ->BooleanValue(isolate)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -8330,8 +6368,7 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                        Local::<Value>::arrow(&InspectorTestIsTopScriptOpaqueTestTestBodyClosure::call(
-                            &raw const compile_and_run,
+                        Local::<Value>::arrow(&compile_and_run(
                             c"nonOpaqueEvalFn()".as_ptr(),
                             c"https://other.example/caller5.js".as_ptr(),
                             true
@@ -8345,20 +6382,16 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 // is_opaque=
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/inspector/inspector-unittest.cc"),
                         1624,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"compile_and_run(\"nonOpaqueEvalFn()\", \"https://other.example/caller5.js\", true) ->BooleanValue(isolate)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -8372,8 +6405,7 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                        Local::<Value>::arrow(&InspectorTestIsTopScriptOpaqueTestTestBodyClosure::call(
-                            &raw const compile_and_run,
+                        Local::<Value>::arrow(&compile_and_run(
                             c"opaqueEvalFn()".as_ptr(),
                             c"https://example.com/caller6.js".as_ptr(),
                             false
@@ -8387,20 +6419,16 @@ impl InspectorTestIsTopScriptOpaqueTest {
                 // is_opaque=
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/inspector/inspector-unittest.cc"),
                         1628,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"compile_and_run(\"opaqueEvalFn()\", \"https://example.com/caller6.js\", false) ->BooleanValue(isolate)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -8416,117 +6444,53 @@ pub static INSPECTOR_TEST_IS_TOP_SCRIPT_OPAQUE_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_inspector_test_is_top_script_opaque_test_test_info() {
     *INSPECTOR_TEST_IS_TOP_SCRIPT_OPAQUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestIsTopScriptOpaqueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsTopScriptOpaque".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1562,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1562,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 1562,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 1562,
             ),
-            UniquePtrInspectorTestIsTopScriptOpaqueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestIsTopScriptOpaqueTest>>(TestFactoryImplVtable::<InspectorTestIsTopScriptOpaqueTest>::new_inspector_test_is_top_script_opaque_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrInspectorTestIsTopScriptOpaqueTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<InspectorTestIsTopScriptOpaqueTest>,
+                    UniquePtrInspectorTestIsTopScriptOpaqueTest,
+                >(
+                    TestFactoryImpl::<InspectorTestIsTopScriptOpaqueTest>::new_inspector_test_is_top_script_opaque_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InspectorTestIsTopScriptOpaqueTestTestBodyClosure {
-    pub this_: *mut InspectorTestIsTopScriptOpaqueTest,
-}
-
-impl InspectorTestIsTopScriptOpaqueTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, source: *const i8, url: *const i8, is_opaque: bool) -> Local<Value> {
-        rt::local!(
-            origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    (*this).this_
-                        as *mut WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >,
-                    url
-                )),
-                /* resource_line_offset= */ 0,
-                /* resource_column_offset= */ 0,
-                /* resource_is_shared_cross_origin= */ false,
-                /* script_id= */ -1,
-                /* source_map_url= */ Local::<Value>::new(),
-                /* resource_is_opaque= */ is_opaque,
-                false,
-                false,
-                Local::<Data>::new()
-            )
-        );
-        let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::v8_context((*this).this_ as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string((*this).this_ as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, source), origin));
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&raw const script),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                (*this).this_
-                    as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-            ),
-        ))
-    }
 }
 
 impl InspectorTestIsTopScriptOpaqueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_IS_TOP_SCRIPT_OPAQUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(INSPECTOR_TEST_IS_TOP_SCRIPT_OPAQUE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -8575,10 +6539,9 @@ impl TerminateOnPauseChannel {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
         *(this as *mut V8InspectorChannel) = V8InspectorChannel::new();
-        (*this).base_v8_inspector_client = V8InspectorClient::new();
-        (*this).base_channel.vptr = &raw const TERMINATE_ON_PAUSE_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_v8_inspector_client.vptr =
-            &raw const TERMINATE_ON_PAUSE_CHANNEL_VTABLE.0.1.slots as *const rt::Table;
+        *rt::base_after::<V8InspectorChannel, _, V8InspectorClient>(this) = V8InspectorClient::new();
+        (*this).base_channel.vptr = rt::table!(TERMINATE_ON_PAUSE_CHANNEL_VTABLE);
+        (*this).base_v8_inspector_client.vptr = rt::table!(TERMINATE_ON_PAUSE_CHANNEL_VTABLE, 1);
         (*this).isolate = isolate;
         (*this).context = Global::<Context>::with_isolate(isolate, context);
         (*this).session = std::ptr::null_mut::<V8InspectorSession>();
@@ -8588,14 +6551,11 @@ impl TerminateOnPauseChannel {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_channel.vptr = &raw const TERMINATE_ON_PAUSE_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_v8_inspector_client.vptr =
-            &raw const TERMINATE_ON_PAUSE_CHANNEL_VTABLE.0.1.slots as *const rt::Table;
-        MapStringBasicStringI32::destroy::<__tree_node<ValueTypeStringBasicStringI32, PairI32ConstString>, ()>(
-            &raw mut (*this).responses,
-        );
+        (*this).base_channel.vptr = rt::table!(TERMINATE_ON_PAUSE_CHANNEL_VTABLE);
+        (*this).base_v8_inspector_client.vptr = rt::table!(TERMINATE_ON_PAUSE_CHANNEL_VTABLE, 1);
+        MapStringBasicStringI32::destroy::<TreeNodeStringBasicStringI32, ()>(&raw mut (*this).responses);
         Global::<Context>::destroy(&raw mut (*this).context);
-        V8InspectorClient::destroy(&raw mut (*this).base_v8_inspector_client);
+        V8InspectorClient::destroy(rt::base_after::<V8InspectorChannel, _, _>(this));
         V8InspectorChannel::destroy(this as *mut V8InspectorChannel);
     }
 
@@ -8611,25 +6571,32 @@ impl TerminateOnPauseChannel {
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
-        rt::local!(str16, String16);
-        let object = message.arrow() as *const StringBuffer;
-        to_string16(str16, &((**(object as *const *const StringBufferVtable)).string)(object));
-        let _str16 = rt::guard(str16);
+        rt::object!(String16, str16 = to_string16(&StringBuffer::string(message.arrow())));
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             String16::utf8(t.p(), str16);
             let a = t.live();
-            <basic_string<i8>>::assign_move(
-                MapStringBasicStringI32::index(&raw mut (*this).responses, &raw const call_id),
+            string::assign_move(
+                MapStringBasicStringI32::index_copy_string_basic_string_i32(
+                    &raw mut (*this).responses,
+                    &raw const call_id,
+                ),
                 a,
             );
         }
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
     }
 
@@ -8672,8 +6639,8 @@ impl TerminateOnPauseChannel {
     pub unsafe fn flush_protocol_notifications(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn response(this: *mut Self, call_id: i32) -> *const basic_string<i8> {
-        MapStringBasicStringI32::index(&raw mut (*this).responses, &raw const call_id)
+    pub unsafe fn response(this: *mut Self, call_id: i32) -> *const string {
+        MapStringBasicStringI32::index_copy_string_basic_string_i32(&raw mut (*this).responses, &raw const call_id)
     }
 }
 
@@ -8855,7 +6822,7 @@ pub unsafe fn enumerator_callback(info: *const PropertyCallbackInfo<Array>) {
     let context = Isolate::get_current_context(isolate);
     let arr = Array::make(isolate, 1);
     check!(
-        Maybe::<bool>::from_just_mut(&mut Object::set_u32(
+        Maybe::<bool>::from_just_move(&mut Object::set_u32(
             Local::<Array>::arrow(&raw const arr) as *mut Object,
             context,
             0,
@@ -8873,70 +6840,37 @@ pub unsafe fn enumerator_callback(info: *const PropertyCallbackInfo<Array>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         rt::object!(
             channel = TerminateOnPauseChannel::construct(
                 isolate,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )
+                TestWithContext::v8_context(this as *const TestWithContext)
             )
         );
-        rt::scoped!(
-            UniquePtrV8Inspector,
-            inspector = V8Inspector::create(isolate, &raw mut (*channel).base_v8_inspector_client)
-        );
-        let context_info = V8ContextInfo::new(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            1,
-            StringView::new(),
-        );
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = {
-                rt::temp!(t, String16);
-                let object_2 = inspector.arrow();
-                V8InspectorImpl::connect(
-                    object_2 as *mut V8InspectorImpl,
-                    1,
-                    channel as *mut V8InspectorChannel,
-                    to_string_view({
-                        String16::construct_from_str(t.p(), c"{}".as_ptr());
-                        t.live()
-                    }),
-                    ClientTrustLevel::FullyTrusted,
-                    SessionPauseState::NotWaitingForDebugger,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, rt::base_after::<V8InspectorChannel, _, _>(channel)));
+        let context_info =
+            V8ContextInfo::new(TestWithContext::v8_context(this as *const TestWithContext), 1, StringView::new());
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = {
+            rt::temp!(t, String16);
+            V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, channel as *mut V8InspectorChannel, to_string_view({
+                String16::construct_from_str(t.p(), c"{}".as_ptr());
+                t.live()
+            }), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger)
+        });
         TerminateOnPauseChannel::set_session(channel, session.get());
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\"id\": 1, \"method\": \"Runtime.enable\"}".as_ptr());
                     t.live()
@@ -8946,9 +6880,8 @@ impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
         }
         {
             rt::temp!(t, String16);
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 to_string_view({
                     String16::construct_from_str(t.p(), c"{\"id\": 2, \"method\": \"Debugger.enable\"}".as_ptr());
                     t.live()
@@ -8973,43 +6906,23 @@ impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
         );
         let interceptor_obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
             Local::<ObjectTemplate>::arrow(&raw const tmpl),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
+            Maybe::<bool>::from_just_move(&mut Object::set(
+                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::v8_context(
+                    this as *const TestWithContext
                 )))),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ),
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+                TestWithContext::v8_context(this as *const TestWithContext),
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
                     c"interceptorObj".as_ptr()
                 )),
                 Local::<Value>::from_local_object(interceptor_obj)
             )),
             c"v8_context() ->Global() ->Set(v8_context(), NewString(\"interceptorObj\"), interceptor_obj) .FromJust()"
         );
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\n    var log = [];\n    var pausing = false;\n    function makeError(tag, terminate) {\n      const err = new Error();\n      Object.setPrototypeOf(err, {\n        get name() {\n          if (pausing && terminate) return 'Error';\n          log.push(tag);\n          if (terminate) {\n            pausing = true;\n            Promise.resolve().then(() => log.push('microtask'));\n            debugger;\n            for (;;) {}\n          }\n          return tag;\n        },\n      });\n      return err;\n    }\n    globalThis.err1 = makeError('err1', true);\n    globalThis.err2 = makeError('err2', false);\n\n    const targetFn = () => {};\n    targetFn.e = globalThis.err1;\n\n    globalThis.getterTarget = Promise.resolve(globalThis.err2);\n    Object.defineProperty(globalThis.getterTarget, 'prop', {\n      get: new Proxy(targetFn, {}),\n      enumerable: true,\n      configurable: true,\n    });\n\n    globalThis.setterTarget = Promise.resolve(globalThis.err2);\n    Object.defineProperty(globalThis.setterTarget, 'prop', {\n      set: new Proxy(targetFn, {}),\n      enumerable: true,\n      configurable: true,\n    });\n\n    globalThis.thrownObj = { e: globalThis.err1 };\n\n    globalThis.exceptionTarget = Promise.resolve(globalThis.err2);\n    Object.setPrototypeOf(globalThis.exceptionTarget, globalThis.interceptorObj);\n  ".as_ptr());
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"\n    var log = [];\n    var pausing = false;\n    function makeError(tag, terminate) {\n      const err = new Error();\n      Object.setPrototypeOf(err, {\n        get name() {\n          if (pausing && terminate) return 'Error';\n          log.push(tag);\n          if (terminate) {\n            pausing = true;\n            Promise.resolve().then(() => log.push('microtask'));\n            debugger;\n            for (;;) {}\n          }\n          return tag;\n        },\n      });\n      return err;\n    }\n    globalThis.err1 = makeError('err1', true);\n    globalThis.err2 = makeError('err2', false);\n\n    const targetFn = () => {};\n    targetFn.e = globalThis.err1;\n\n    globalThis.getterTarget = Promise.resolve(globalThis.err2);\n    Object.defineProperty(globalThis.getterTarget, 'prop', {\n      get: new Proxy(targetFn, {}),\n      enumerable: true,\n      configurable: true,\n    });\n\n    globalThis.setterTarget = Promise.resolve(globalThis.err2);\n    Object.defineProperty(globalThis.setterTarget, 'prop', {\n      set: new Proxy(targetFn, {}),\n      enumerable: true,\n      configurable: true,\n    });\n\n    globalThis.thrownObj = { e: globalThis.err1 };\n\n    globalThis.exceptionTarget = Promise.resolve(globalThis.err2);\n    Object.setPrototypeOf(globalThis.exceptionTarget, globalThis.interceptorObj);\n  ".as_ptr());
         let mut test_cases: [InspectorTestGetPropertiesTerminationInAccessorPreviewTestTestBodyTestCase; 3] = [
             InspectorTestGetPropertiesTerminationInAccessorPreviewTestTestBodyTestCase {
                 expr: c"globalThis.getterTarget".as_ptr(),
@@ -9026,29 +6939,24 @@ impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
         ];
         let mut next_id: i32 = 3;
         for test_case in rt::each_in(&raw mut test_cases) {
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"log = []; pausing = false;".as_ptr(),
-            );
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"log = []; pausing = false;".as_ptr());
             TerminateOnPauseChannel::reset_pause_state(channel);
             let eval_id = next_id;
             next_id = next_id.wrapping_add(1);
-            let mut eval_msg = rt::room!(basic_string<i8>);
+            let mut eval_msg = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_5, basic_string<i8>);
-                add_move_move(
-                    t_5.p(),
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, string);
+                rt::temp!(t_5, string);
+                rt::temp!(t_4, string);
+                add(
+                    t_4.p(),
                     {
-                        add_move_str(
+                        add_str_string(
                             t_3.p(),
                             {
-                                add_str_move(t_2.p(), c"{\"id\": ".as_ptr(), {
+                                add_str(t_2.p(), c"{\"id\": ".as_ptr(), {
                                     to_string(t.p(), eval_id);
                                     t.live()
                                 });
@@ -9059,60 +6967,59 @@ impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
                         t_3.live()
                     },
                     {
-                        <basic_string<i8>>::construct_with_s(t_4.p(), (*test_case).expr, rt::zeroed!(allocator<i8>));
-                        t_4.live()
+                        *t_5.p() = string::with_s((*test_case).expr, rt::zeroed!(allocator<i8>));
+                        t_5.live()
                     },
                 );
-                add_move_str(&raw mut eval_msg, t_5.live(), c"\"}}".as_ptr());
+                add_str_string(&raw mut eval_msg, t_4.live(), c"\"}}".as_ptr());
             }
             let _eval_msg = rt::guard(&raw mut eval_msg);
             let eval_view = StringView::with_characters(
-                <basic_string<i8>>::data_mut(&raw mut eval_msg) as *const u8,
-                <basic_string<i8>>::size(&raw const eval_msg),
+                string::data_mut(&raw mut eval_msg) as *const u8,
+                string::size(&raw const eval_msg),
             );
-            let object_2 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_2 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 eval_view,
                 StringView::new(),
             );
             let eval_response = TerminateOnPauseChannel::response(channel, eval_id);
-            let mut start = <basic_string<i8>>::find_str(
+            let mut start = string::find_str(
                 eval_response,
                 INSPECTOR_TEST_GET_PROPERTIES_TERMINATION_IN_ACCESSOR_PREVIEW_TEST_TEST_BODY_OBJECT_ID_KEY.p()
                     as *const i8,
                 0,
             );
-            check_ne_2!(start, c"start != std::string::npos");
+            check_ne!(start, c"start != std::string::npos");
             start = start.wrapping_add(12);
-            let end = <basic_string<i8>>::find_str(eval_response, c"\"".as_ptr(), start);
-            check_ne_2!(end, c"end != std::string::npos");
-            let mut object_id = rt::room!(basic_string<i8>);
-            <basic_string<i8>>::substr(&raw mut object_id, eval_response, start, end.wrapping_sub(start));
+            let end = string::find_str(eval_response, c"\"".as_ptr(), start);
+            check_ne!(end, c"end != std::string::npos");
+            let mut object_id = rt::room!(string);
+            string::substr(&raw mut object_id, eval_response, start, end.wrapping_sub(start));
             let _object_id = rt::guard(&raw mut object_id);
             let get_props_id = next_id;
             next_id = next_id.wrapping_add(1);
-            let mut get_props_msg = rt::room!(basic_string<i8>);
+            let mut get_props_msg = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_5, basic_string<i8>);
-                rt::temp!(t_6, basic_string<i8>);
-                add_move_str(
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, string);
+                rt::temp!(t_4, string);
+                rt::temp!(t_5, string);
+                rt::temp!(t_6, string);
+                add_str_string(
                     t_6.p(),
                     {
-                        add_move_str(
+                        add_str_string(
                             t_5.p(),
                             {
-                                add_move(
+                                add_copy(
                                     t_4.p(),
                                     {
-                                        add_move_str(
+                                        add_str_string(
                                             t_3.p(),
                                             {
-                                                add_str_move(t_2.p(), c"{\"id\": ".as_ptr(), {
+                                                add_str(t_2.p(), c"{\"id\": ".as_ptr(), {
                                                     to_string(t.p(), get_props_id);
                                                     t.live()
                                                 });
@@ -9133,16 +7040,15 @@ impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
                     },
                     if (*test_case).own_properties { c"true".as_ptr() } else { c"false".as_ptr() },
                 );
-                add_move_str(&raw mut get_props_msg, t_6.live(), c", \"generatePreview\": true}}".as_ptr());
+                add_str_string(&raw mut get_props_msg, t_6.live(), c", \"generatePreview\": true}}".as_ptr());
             }
             let _get_props_msg = rt::guard(&raw mut get_props_msg);
             let get_props_view = StringView::with_characters(
-                <basic_string<i8>>::data_mut(&raw mut get_props_msg) as *const u8,
-                <basic_string<i8>>::size(&raw const get_props_msg),
+                string::data_mut(&raw mut get_props_msg) as *const u8,
+                string::size(&raw const get_props_msg),
             );
-            let object_3 = session.arrow();
             V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
+                session.arrow() as *mut V8InspectorSessionImpl,
                 get_props_view,
                 StringView::new(),
             );
@@ -9153,7 +7059,7 @@ impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
                     &raw mut gtest_ar,
                     c"get_props_response.find(\"\\\"error\\\":\")".as_ptr(),
                     c"std::string::npos".as_ptr(),
-                    &<basic_string<i8>>::find_str(get_props_response, c"\"error\":".as_ptr(), 0),
+                    &string::find_str(get_props_response, c"\"error\":".as_ptr(), 0),
                     NPOS_STATIC.p(),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9180,11 +7086,7 @@ impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
                     &raw mut gtest_ar,
                     c"get_props_response.find(\"\\\"message\\\":\\\"Execution was terminated\\\"\")".as_ptr(),
                     c"std::string::npos".as_ptr(),
-                    &<basic_string<i8>>::find_str(
-                        get_props_response,
-                        c"\"message\":\"Execution was terminated\"".as_ptr(),
-                        0,
-                    ),
+                    &string::find_str(get_props_response, c"\"message\":\"Execution was terminated\"".as_ptr(), 0),
                     NPOS_STATIC.p(),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9211,7 +7113,7 @@ impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
                     &raw mut gtest_ar,
                     c"get_props_response.find(\"\\\"result\\\":[\")".as_ptr(),
                     c"std::string::npos".as_ptr(),
-                    &<basic_string<i8>>::find_str(get_props_response, c"\"result\":[".as_ptr(), 0),
+                    &string::find_str(get_props_response, c"\"result\":[".as_ptr(), 0),
                     NPOS_STATIC.p(),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9232,24 +7134,12 @@ impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
                     }
                 }
             }
-            let log_json = WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"JSON.stringify(log)".as_ptr(),
-            );
+            let log_json = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"JSON.stringify(log)".as_ptr());
             rt::object!(log_utf8 = Utf8Value::construct(isolate, log_json));
-            let _cmp: bool = {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), Utf8Value::deref(log_utf8), rt::zeroed!(allocator<i8>));
-                cmp_eq_impl_string_2(t.live(), {
-                    <basic_string<i8>>::construct_with_s(t_2.p(), c"[\"err1\"]".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_2.live()
-                })
-            };
+            let _cmp = cmp_eq_impl_string_2(
+                &rt::scoped(string::with_s(Utf8Value::deref_mut(log_utf8), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_s(c"[\"err1\"]".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             rt::check!(_cmp, v8_fatal, c"std::string(*log_utf8) == std::string(\"[\\\"err1\\\"]\")");
         }
     }
@@ -9260,50 +7150,7 @@ pub static INSPECTOR_TEST_GET_PROPERTIES_TERMINATION_IN_ACCESSOR_PREVIEW_TEST_TE
 
 pub unsafe fn start_inspector_test_get_properties_termination_in_accessor_preview_test_test_info() {
     *INSPECTOR_TEST_GET_PROPERTIES_TERMINATION_IN_ACCESSOR_PREVIEW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestGetPropertiesTerminationInAccessorPreviewTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetPropertiesTerminationInAccessorPreview".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1711,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                1711,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                1711,
-            ),
-            UniquePtrInspectorTestGetPropertiesTerminationInAccessorPreviewTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<InspectorTestGetPropertiesTerminationInAccessorPreviewTest>,
-                >(TestFactoryImplVtable::<
-                    InspectorTestGetPropertiesTerminationInAccessorPreviewTest,
-                >::new_inspector_test_get_properties_termination_in_accessor_preview_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPropertiesTerminationInAccessorPreview".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1711)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 1711), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 1711), UniquePtrInspectorTestGetPropertiesTerminationInAccessorPreviewTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestGetPropertiesTerminationInAccessorPreviewTest>, UniquePtrInspectorTestGetPropertiesTerminationInAccessorPreviewTest>(TestFactoryImpl::<InspectorTestGetPropertiesTerminationInAccessorPreviewTest>::new_inspector_test_get_properties_termination_in_accessor_preview_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9321,27 +7168,14 @@ pub static INSPECTOR_TEST_GET_PROPERTIES_TERMINATION_IN_ACCESSOR_PREVIEW_TEST_TE
 impl InspectorTestGetPropertiesTerminationInAccessorPreviewTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_GET_PROPERTIES_TERMINATION_IN_ACCESSOR_PREVIEW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_GET_PROPERTIES_TERMINATION_IN_ACCESSOR_PREVIEW_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -9376,11 +7210,11 @@ pub static INSPECTOR_TEST_GET_PROPERTIES_TERMINATION_IN_ACCESSOR_PREVIEW_TEST_VT
     },
 },));
 
-pub unsafe fn utf8_view(str_: *const basic_string<i8>) -> StringView {
-    StringView::with_characters(<basic_string<i8>>::data(str_) as *const u8, <basic_string<i8>>::size(str_))
+pub unsafe fn utf8_view(str_: *const string) -> StringView {
+    StringView::with_characters(string::data(str_) as *const u8, string::size(str_))
 }
 
-pub unsafe fn view_to_utf8(ret: *mut basic_string<i8>, isolate: *mut Isolate, view: *const StringView) {
+pub unsafe fn view_to_utf8(ret: *mut string, isolate: *mut Isolate, view: *const StringView) {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let str_: Local<String> = if StringView::is8_bit(view) {
         MaybeLocal::<String>::to_local_checked(&mut String::new_from_one_byte(
@@ -9398,12 +7232,7 @@ pub unsafe fn view_to_utf8(ret: *mut basic_string<i8>, isolate: *mut Isolate, vi
         ))
     };
     rt::object!(utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(str_)));
-    <basic_string<i8>>::construct_with_s_and_n(
-        ret,
-        Utf8Value::deref(utf8),
-        Utf8Value::length(utf8),
-        rt::zeroed!(allocator<i8>),
-    );
+    *ret = string::with_s_and_n(Utf8Value::deref_mut(utf8), Utf8Value::length(utf8), rt::zeroed!(allocator<i8>));
 }
 
 #[repr(C)]
@@ -9416,34 +7245,35 @@ pub struct InstrumentationPauseClient {
     pub entered_count: i32,
     pub quit_count: i32,
     pub last_response_has_error: bool,
-    pub last_script_id: basic_string<i8>,
+    pub last_script_id: string,
 }
 
 impl InstrumentationPauseClient {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_v8_inspector_client.vptr =
-            &raw const INSTRUMENTATION_PAUSE_CLIENT_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_channel.vptr = &raw const INSTRUMENTATION_PAUSE_CLIENT_VTABLE.0.1.slots as *const rt::Table;
-        <basic_string<i8>>::destroy(&raw mut (*this).last_script_id);
+        (*this).base_v8_inspector_client.vptr = rt::table!(INSTRUMENTATION_PAUSE_CLIENT_VTABLE);
+        (*this).base_channel.vptr = rt::table!(INSTRUMENTATION_PAUSE_CLIENT_VTABLE, 1);
+        string::destroy(&raw mut (*this).last_script_id);
         function_6::destroy(&raw mut (*this).on_pause);
-        V8InspectorChannel::destroy(&raw mut (*this).base_channel);
+        V8InspectorChannel::destroy(rt::base_after::<V8InspectorClient, _, _>(this));
         V8InspectorClient::destroy(this as *mut V8InspectorClient);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        *(this as *mut V8InspectorClient) = V8InspectorClient::new();
-        (*this).base_channel = V8InspectorChannel::new();
-        (*this).base_v8_inspector_client.vptr =
-            &raw const INSTRUMENTATION_PAUSE_CLIENT_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_channel.vptr = &raw const INSTRUMENTATION_PAUSE_CLIENT_VTABLE.0.1.slots as *const rt::Table;
-        (*this).isolate = isolate;
-        (*this).on_pause = function_6::new();
-        (*this).entered_count = 0;
-        (*this).quit_count = 0;
-        (*this).last_response_has_error = false;
-        <basic_string<i8>>::construct(&raw mut (*this).last_script_id);
+    pub unsafe fn new(isolate: *mut Isolate) -> Self {
+        let mut this = Self {
+            base_v8_inspector_client: V8InspectorClient::new(),
+            base_channel: V8InspectorChannel::new(),
+            isolate,
+            on_pause: function_6::new(),
+            entered_count: 0,
+            quit_count: 0,
+            last_response_has_error: false,
+            last_script_id: string::new(),
+        };
+        this.base_v8_inspector_client.vptr = rt::table!(INSTRUMENTATION_PAUSE_CLIENT_VTABLE);
+        this.base_channel.vptr = rt::table!(INSTRUMENTATION_PAUSE_CLIENT_VTABLE, 1);
+        this
     }
 
     #[inline]
@@ -9461,51 +7291,43 @@ impl InstrumentationPauseClient {
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         if message.to_bool() {
-            rt::object!(
-                basic_string<i8>,
-                s = view_to_utf8((*this).isolate, &{
-                    let object = message.arrow() as *const StringBuffer;
-                    ((**(object as *const *const StringBufferVtable)).string)(object)
-                })
-            );
-            (*this).last_response_has_error = <basic_string<i8>>::find_str(s, c"\"error\"".as_ptr(), 0) != usize::MAX;
+            rt::object!(string, s = view_to_utf8((*this).isolate, &StringBuffer::string(message.arrow())));
+            (*this).last_response_has_error = string::find_str(s, c"\"error\"".as_ptr(), 0) != usize::MAX;
         }
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         if !message.to_bool() {
             return;
         }
-        rt::object!(
-            basic_string<i8>,
-            s = view_to_utf8((*this).isolate, &{
-                let object = message.arrow() as *const StringBuffer;
-                ((**(object as *const *const StringBufferVtable)).string)(object)
-            })
-        );
-        if <basic_string<i8>>::find_str(s, c"Debugger.scriptParsed".as_ptr(), 0) == usize::MAX {
+        rt::object!(string, s = view_to_utf8((*this).isolate, &StringBuffer::string(message.arrow())));
+        if string::find_str(s, c"Debugger.scriptParsed".as_ptr(), 0) == usize::MAX {
             return;
         }
-        rt::object!(
-            basic_string<i8>,
-            key = <basic_string<i8>>::construct_with_s(c"\"scriptId\":\"".as_ptr(), rt::zeroed!(allocator<i8>))
-        );
-        let pos = <basic_string<i8>>::find(s, key, 0);
+        rt::scoped!(string, key = string::with_s(c"\"scriptId\":\"".as_ptr(), rt::zeroed!(allocator<i8>)));
+        let pos = string::find(s, &raw const key, 0);
         if pos == usize::MAX {
             return;
         }
-        let start = pos.wrapping_add(<basic_string<i8>>::size(key));
-        let end = <basic_string<i8>>::find_2(s, b'"' as i8, start);
+        let start = pos.wrapping_add(string::size(&raw const key));
+        let end = string::find_2(s, b'"' as i8, start);
         if end != usize::MAX {
             {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::substr(t.p(), s, start, end.wrapping_sub(start));
-                <basic_string<i8>>::assign_move(&raw mut (*this).last_script_id, t.live());
+                rt::temp!(t, string);
+                string::substr(t.p(), s, start, end.wrapping_sub(start));
+                string::assign_move(&raw mut (*this).last_script_id, t.live());
             }
         }
     }
@@ -9528,7 +7350,7 @@ impl InstrumentationPauseClient {
     pub unsafe fn last_response_has_error(this: *const Self) -> bool { (*this).last_response_has_error }
 
     #[inline]
-    pub unsafe fn last_script_id(this: *const Self) -> *const basic_string<i8> { &raw const (*this).last_script_id }
+    pub unsafe fn last_script_id(this: *const Self) -> *const string { &raw const (*this).last_script_id }
 }
 
 #[repr(C)]
@@ -9544,11 +7366,19 @@ pub struct InstrumentationPauseClientVtable {
     pub unmute_metrics: unsafe fn(*mut InstrumentationPauseClient, i32),
     pub begin_user_gesture: unsafe fn(*mut InstrumentationPauseClient),
     pub end_user_gesture: unsafe fn(*mut InstrumentationPauseClient),
-    pub deep_serialize:
-        unsafe fn(*mut InstrumentationPauseClient, usize, i32, usize) -> UniquePtrDeepSerializationResult,
-    pub value_subtype: unsafe fn(*mut InstrumentationPauseClient, usize) -> UniquePtrStringBuffer,
-    pub description_for_value_subtype:
-        unsafe fn(*mut InstrumentationPauseClient, usize, usize) -> UniquePtrStringBuffer,
+    pub deep_serialize: unsafe fn(
+        *mut InstrumentationPauseClient,
+        usize,
+        i32,
+        usize,
+    ) -> unique_ptr<DeepSerializationResult, default_delete<DeepSerializationResult>>,
+    pub value_subtype:
+        unsafe fn(*mut InstrumentationPauseClient, usize) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    pub description_for_value_subtype: unsafe fn(
+        *mut InstrumentationPauseClient,
+        usize,
+        usize,
+    ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
     pub is_inspectable_heap_object: unsafe fn(*mut InstrumentationPauseClient, usize) -> bool,
     pub ensure_default_context_in_group: unsafe fn(*mut InstrumentationPauseClient, i32) -> Local<Context>,
     pub begin_ensure_all_contexts_in_group: unsafe fn(*mut InstrumentationPauseClient, i32),
@@ -9588,7 +7418,10 @@ pub struct InstrumentationPauseClientVtable {
     pub cancel_timer: unsafe fn(*mut InstrumentationPauseClient, *mut rt::c_void),
     pub can_execute_scripts: unsafe fn(*mut InstrumentationPauseClient, i32) -> bool,
     pub max_async_call_stack_depth_changed: unsafe fn(*mut InstrumentationPauseClient, i32),
-    pub resource_name_to_url: unsafe fn(*mut InstrumentationPauseClient, *const StringView) -> UniquePtrStringBuffer,
+    pub resource_name_to_url: unsafe fn(
+        *mut InstrumentationPauseClient,
+        *const StringView,
+    ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>>,
     pub generate_unique_id: unsafe fn(*mut InstrumentationPauseClient) -> isize,
     pub dispatch_error: unsafe fn(*mut InstrumentationPauseClient, usize, usize, usize),
     pub send_response: unsafe fn(*mut InstrumentationPauseClient, i32, usize),
@@ -9770,87 +7603,46 @@ pub static INSTRUMENTATION_PAUSE_CLIENT_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let context = WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::v8_context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        rt::object!(client = InstrumentationPauseClient::construct(isolate));
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, client as *mut V8InspectorClient));
-        let object = inspector.arrow();
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = V8InspectorImpl::connect(
-                object as *mut V8InspectorImpl,
-                1,
-                &raw mut (*client).base_channel,
-                StringView::new(),
-                ClientTrustLevel::FullyTrusted,
-                SessionPauseState::NotWaitingForDebugger
-            )
-        );
-        let object_2 = inspector.arrow();
+        let context = TestWithContext::v8_context(this as *const TestWithContext);
+        rt::scoped!(InstrumentationPauseClient, client = InstrumentationPauseClient::new(isolate));
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut client as *mut V8InspectorClient));
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, rt::base_after::<V8InspectorClient, _, _>(&raw mut client), StringView::new(), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger));
         V8InspectorImpl::context_created(
-            object_2 as *mut V8InspectorImpl,
+            inspector.arrow() as *mut V8InspectorImpl,
             &V8ContextInfo::new(context, 1, StringView::new()),
         );
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object_3 = session.arrow();
-            V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
-                utf8_view({
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"{\"id\":1,\"method\":\"Runtime.enable\"}".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                StringView::new(),
-            );
-        }
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object_3 = session.arrow();
-            V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
-                utf8_view({
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"{\"id\":2,\"method\":\"Debugger.enable\"}".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                StringView::new(),
-            );
-        }
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object_3 = session.arrow();
-            V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
-                utf8_view({
-                    <basic_string<i8>>::construct_with_s(t.p(), c"{\"id\":3,\"method\":\"Debugger.setInstrumentationBreakpoint\",\"params\":{\"instrumentation\":\"beforeScriptExecution\"}}".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                }),
-                StringView::new(),
-            );
-        }
+        V8InspectorSessionImpl::dispatch_protocol_message(
+            session.arrow() as *mut V8InspectorSessionImpl,
+            utf8_view(
+                &rt::scoped(string::with_s(
+                    c"{\"id\":1,\"method\":\"Runtime.enable\"}".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ),
+            StringView::new(),
+        );
+        V8InspectorSessionImpl::dispatch_protocol_message(
+            session.arrow() as *mut V8InspectorSessionImpl,
+            utf8_view(
+                &rt::scoped(string::with_s(
+                    c"{\"id\":2,\"method\":\"Debugger.enable\"}".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ),
+            StringView::new(),
+        );
+        V8InspectorSessionImpl::dispatch_protocol_message(session.arrow() as *mut V8InspectorSessionImpl, utf8_view(&rt::scoped(string::with_s(c"{\"id\":3,\"method\":\"Debugger.setInstrumentationBreakpoint\",\"params\":{\"instrumentation\":\"beforeScriptExecution\"}}".as_ptr(), rt::zeroed!(allocator<i8>))).0), StringView::new());
         {
             rt::temp!(t, function_6);
             function_6::construct::<
@@ -9861,14 +7653,9 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                     session: &raw mut session,
                 },
             );
-            InstrumentationPauseClient::set_on_pause(client, t.live());
+            InstrumentationPauseClient::set_on_pause(&raw mut client, t.live());
         }
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"function f1() { return 1; } f1();".as_ptr(),
-        );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function f1() { return 1; } f1();".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
@@ -9876,7 +7663,7 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 c"1".as_ptr(),
                 c"client.entered_count()".as_ptr(),
                 &1,
-                &InstrumentationPauseClient::entered_count(client),
+                &InstrumentationPauseClient::entered_count(&raw const client),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9903,7 +7690,7 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 c"1".as_ptr(),
                 c"client.quit_count()".as_ptr(),
                 &1,
-                &InstrumentationPauseClient::quit_count(client),
+                &InstrumentationPauseClient::quit_count(&raw const client),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9923,22 +7710,17 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 }
             }
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object_3 = session.arrow();
-            V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
-                utf8_view({
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"{\"id\":11,\"method\":\"Debugger.resume\"}".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                StringView::new(),
-            );
-        }
+        V8InspectorSessionImpl::dispatch_protocol_message(
+            session.arrow() as *mut V8InspectorSessionImpl,
+            utf8_view(
+                &rt::scoped(string::with_s(
+                    c"{\"id\":11,\"method\":\"Debugger.resume\"}".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ),
+            StringView::new(),
+        );
         {
             rt::temp!(t, function_6);
             function_6::construct::<
@@ -9949,14 +7731,9 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                     session: &raw mut session,
                 },
             );
-            InstrumentationPauseClient::set_on_pause(client, t.live());
+            InstrumentationPauseClient::set_on_pause(&raw mut client, t.live());
         }
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"function f2() { return 2; } f2();".as_ptr(),
-        );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function f2() { return 2; } f2();".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
@@ -9964,7 +7741,7 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 c"2".as_ptr(),
                 c"client.entered_count()".as_ptr(),
                 &2,
-                &InstrumentationPauseClient::entered_count(client),
+                &InstrumentationPauseClient::entered_count(&raw const client),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9991,7 +7768,7 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 c"2".as_ptr(),
                 c"client.quit_count()".as_ptr(),
                 &2,
-                &InstrumentationPauseClient::quit_count(client),
+                &InstrumentationPauseClient::quit_count(&raw const client),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10011,22 +7788,17 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 }
             }
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object_3 = session.arrow();
-            V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
-                utf8_view({
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"{\"id\":13,\"method\":\"Debugger.resume\"}".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                StringView::new(),
-            );
-        }
+        V8InspectorSessionImpl::dispatch_protocol_message(
+            session.arrow() as *mut V8InspectorSessionImpl,
+            utf8_view(
+                &rt::scoped(string::with_s(
+                    c"{\"id\":13,\"method\":\"Debugger.resume\"}".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ),
+            StringView::new(),
+        );
         {
             rt::temp!(t, function_6);
             function_6::construct::<
@@ -10037,14 +7809,9 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                     session: &raw mut session,
                 },
             );
-            InstrumentationPauseClient::set_on_pause(client, t.live());
+            InstrumentationPauseClient::set_on_pause(&raw mut client, t.live());
         }
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"function f3() { return 3; } f3();".as_ptr(),
-        );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function f3() { return 3; } f3();".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
@@ -10052,7 +7819,7 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 c"3".as_ptr(),
                 c"client.entered_count()".as_ptr(),
                 &3,
-                &InstrumentationPauseClient::entered_count(client),
+                &InstrumentationPauseClient::entered_count(&raw const client),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10079,7 +7846,7 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 c"3".as_ptr(),
                 c"client.quit_count()".as_ptr(),
                 &3,
-                &InstrumentationPauseClient::quit_count(client),
+                &InstrumentationPauseClient::quit_count(&raw const client),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10099,22 +7866,17 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 }
             }
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object_3 = session.arrow();
-            V8InspectorSessionImpl::dispatch_protocol_message(
-                object_3 as *mut V8InspectorSessionImpl,
-                utf8_view({
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"{\"id\":15,\"method\":\"Debugger.resume\"}".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                StringView::new(),
-            );
-        }
+        V8InspectorSessionImpl::dispatch_protocol_message(
+            session.arrow() as *mut V8InspectorSessionImpl,
+            utf8_view(
+                &rt::scoped(string::with_s(
+                    c"{\"id\":15,\"method\":\"Debugger.resume\"}".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ),
+            StringView::new(),
+        );
         {
             rt::temp!(t, function_6);
             function_6::construct::<
@@ -10123,17 +7885,12 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 t.p(),
                 InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_4 {
                     session: &raw mut session,
-                    client,
+                    client: &raw mut client,
                 },
             );
-            InstrumentationPauseClient::set_on_pause(client, t.live());
+            InstrumentationPauseClient::set_on_pause(&raw mut client, t.live());
         }
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"function f4() { return 4; } f4();".as_ptr(),
-        );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function f4() { return 4; } f4();".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
@@ -10141,7 +7898,7 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 c"4".as_ptr(),
                 c"client.entered_count()".as_ptr(),
                 &4,
-                &InstrumentationPauseClient::entered_count(client),
+                &InstrumentationPauseClient::entered_count(&raw const client),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10168,7 +7925,7 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
                 c"4".as_ptr(),
                 c"client.quit_count()".as_ptr(),
                 &4,
-                &InstrumentationPauseClient::quit_count(client),
+                &InstrumentationPauseClient::quit_count(&raw const client),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10197,154 +7954,90 @@ pub static INSPECTOR_TEST_STEPPING_AND_CONTINUE_TO_LOCATION_EXIT_INSTRUMENTATION
 
 pub unsafe fn start_inspector_test_stepping_and_continue_to_location_exit_instrumentation_pause_test_test_info() {
     *INSPECTOR_TEST_STEPPING_AND_CONTINUE_TO_LOCATION_EXIT_INSTRUMENTATION_PAUSE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SteppingAndContinueToLocationExitInstrumentationPause".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1933,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                1933,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                1933,
-            ),
-            UniquePtrInspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest>>(TestFactoryImplVtable::<InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest>::new_inspector_test_stepping_and_continue_to_location_exit_instrumentation_pause_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SteppingAndContinueToLocationExitInstrumentationPause".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1933)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 1933), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(), 1933), UniquePtrInspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest>, UniquePtrInspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest>(TestFactoryImpl::<InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest>::new_inspector_test_stepping_and_continue_to_location_exit_instrumentation_pause_test())).0) as *mut TestFactoryBase)
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure {
-    pub session: *mut UniquePtrV8InspectorSession,
+    pub session: *mut unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>,
 }
 
 impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object = (*(*this).session).arrow();
-            V8InspectorSessionImpl::dispatch_protocol_message(
-                object as *mut V8InspectorSessionImpl,
-                utf8_view({
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"{\"id\":10,\"method\":\"Debugger.stepInto\"}".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                StringView::new(),
-            );
-        }
+        V8InspectorSessionImpl::dispatch_protocol_message(
+            (*(*this).session).arrow() as *mut V8InspectorSessionImpl,
+            utf8_view(
+                &rt::scoped(string::with_s(
+                    c"{\"id\":10,\"method\":\"Debugger.stepInto\"}".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ),
+            StringView::new(),
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_2 {
-    pub session: *mut UniquePtrV8InspectorSession,
+    pub session: *mut unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>,
 }
 
 impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object = (*(*this).session).arrow();
-            V8InspectorSessionImpl::dispatch_protocol_message(
-                object as *mut V8InspectorSessionImpl,
-                utf8_view({
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"{\"id\":12,\"method\":\"Debugger.stepOver\"}".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                StringView::new(),
-            );
-        }
+        V8InspectorSessionImpl::dispatch_protocol_message(
+            (*(*this).session).arrow() as *mut V8InspectorSessionImpl,
+            utf8_view(
+                &rt::scoped(string::with_s(
+                    c"{\"id\":12,\"method\":\"Debugger.stepOver\"}".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ),
+            StringView::new(),
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_3 {
-    pub session: *mut UniquePtrV8InspectorSession,
+    pub session: *mut unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>,
 }
 
 impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object = (*(*this).session).arrow();
-            V8InspectorSessionImpl::dispatch_protocol_message(
-                object as *mut V8InspectorSessionImpl,
-                utf8_view({
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"{\"id\":14,\"method\":\"Debugger.stepOut\"}".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                StringView::new(),
-            );
-        }
+        V8InspectorSessionImpl::dispatch_protocol_message(
+            (*(*this).session).arrow() as *mut V8InspectorSessionImpl,
+            utf8_view(
+                &rt::scoped(string::with_s(
+                    c"{\"id\":14,\"method\":\"Debugger.stepOut\"}".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ),
+            StringView::new(),
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_4 {
-    pub session: *mut UniquePtrV8InspectorSession,
+    pub session: *mut unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>,
     pub client: *mut InstrumentationPauseClient,
 }
 
 impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_4 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object = (*(*this).session).arrow();
-            V8InspectorSessionImpl::dispatch_protocol_message(
-                object as *mut V8InspectorSessionImpl,
-                utf8_view({
-                    <basic_string<i8>>::construct_with_s(t.p(), c"{\"id\":16,\"method\":\"Debugger.continueToLocation\",\"params\":{\"location\":{\"scriptId\":\"invalid\",\"lineNumber\":0,\"columnNumber\":0}}}".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                }),
-                StringView::new(),
-            );
-        }
+        V8InspectorSessionImpl::dispatch_protocol_message((*(*this).session).arrow() as *mut V8InspectorSessionImpl, utf8_view(&rt::scoped(string::with_s(c"{\"id\":16,\"method\":\"Debugger.continueToLocation\",\"params\":{\"location\":{\"scriptId\":\"invalid\",\"lineNumber\":0,\"columnNumber\":0}}}".as_ptr(), rt::zeroed!(allocator<i8>))).0), StringView::new());
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -10358,20 +8051,16 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestB
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/inspector/inspector-unittest.cc"),
                         1986,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10413,21 +8102,20 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestB
                 }
             }
         }
-        let mut cmd = rt::room!(basic_string<i8>);
+        let mut cmd = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            add_str(
+            rt::temp!(t, string);
+            add_str_copy(
                 t.p(),
                 c"{\"id\":17,\"method\":\"Debugger.continueToLocation\",\"params\":{\"location\":{\"scriptId\":\""
                     .as_ptr(),
                 InstrumentationPauseClient::last_script_id((*this).client),
             );
-            add_move_str(&raw mut cmd, t.live(), c"\",\"lineNumber\":0,\"columnNumber\":14}}}".as_ptr());
+            add_str_string(&raw mut cmd, t.live(), c"\",\"lineNumber\":0,\"columnNumber\":14}}}".as_ptr());
         }
         let _cmd = rt::guard(&raw mut cmd);
-        let object = (*(*this).session).arrow();
         V8InspectorSessionImpl::dispatch_protocol_message(
-            object as *mut V8InspectorSessionImpl,
+            (*(*this).session).arrow() as *mut V8InspectorSessionImpl,
             utf8_view(&raw const cmd),
             StringView::new(),
         );
@@ -10444,20 +8132,16 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestB
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/inspector/inspector-unittest.cc"),
                         1993,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10478,27 +8162,14 @@ impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestB
 impl InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_STEPPING_AND_CONTINUE_TO_LOCATION_EXIT_INSTRUMENTATION_PAUSE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_STEPPING_AND_CONTINUE_TO_LOCATION_EXIT_INSTRUMENTATION_PAUSE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -10533,113 +8204,58 @@ pub static INSPECTOR_TEST_STEPPING_AND_CONTINUE_TO_LOCATION_EXIT_INSTRUMENTATION
     },
 },));
 
-impl Call for InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure::call(this)
-    }
-}
-
-impl Call for InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_2::call(this)
-    }
-}
-
-impl Call for InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_3::call(this)
-    }
-}
-
-impl Call for InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_4 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_4::call(this)
-    }
-}
+rt::forward!(InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_2 as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_3 as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(InspectorTestSteppingAndContinueToLocationExitInstrumentationPauseTestTestBodyClosure_4 as Call_2: call(this: *const Self) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl InspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut default_client = V8InspectorClient::new();
-        rt::scoped!(UniquePtrV8Inspector, inspector = V8Inspector::create(isolate, &raw mut default_client));
-        let context_info = V8ContextInfo::new(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            1,
-            StringView::new(),
-        );
-        let object = inspector.arrow();
-        V8InspectorImpl::context_created(object as *mut V8InspectorImpl, &raw const context_info);
+        rt::scoped!(unique_ptr<V8Inspector, default_delete<V8Inspector>>, inspector = V8Inspector::create(isolate, &raw mut default_client));
+        let context_info =
+            V8ContextInfo::new(TestWithContext::v8_context(this as *const TestWithContext), 1, StringView::new());
+        V8InspectorImpl::context_created(inspector.arrow() as *mut V8InspectorImpl, &raw const context_info);
         let mut channel = NoopChannel::new();
-        let object_2 = inspector.arrow();
-        rt::scoped!(
-            UniquePtrV8InspectorSession,
-            session = V8InspectorImpl::connect(
-                object_2 as *mut V8InspectorImpl,
-                1,
-                &raw mut channel as *mut V8InspectorChannel,
-                StringView::new(),
-                ClientTrustLevel::FullyTrusted,
-                SessionPauseState::NotWaitingForDebugger
-            )
-        );
-        let object_3 = session.arrow();
+        rt::scoped!(unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>, session = V8InspectorImpl::connect(inspector.arrow() as *mut V8InspectorImpl, 1, &raw mut channel as *mut V8InspectorChannel, StringView::new(), ClientTrustLevel::FullyTrusted, SessionPauseState::NotWaitingForDebugger));
         V8InspectorSessionImpl::dispatch_protocol_message(
-            object_3 as *mut V8InspectorSessionImpl,
-            StringView::with_characters(ENABLE_MESSAGE.p() as *const u8, size_of::<[u8; 39]>() - 1),
+            session.arrow() as *mut V8InspectorSessionImpl,
+            StringView::with_characters(ENABLE_MESSAGE.p() as *const u8, rt::len(ENABLE_MESSAGE.p()) - 1),
             StringView::new(),
         );
         Heap::collect_all_available_garbage(
-            isolate::Isolate::heap(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
+            isolate::Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             GarbageCollectionReason::LastResort,
         );
-        UniquePtrV8InspectorSession::reset_v8_inspector_session(
+        unique_ptr::<V8InspectorSession, default_delete<V8InspectorSession>>::reset_ptr::<(), (), ()>(
             &raw mut session,
             std::ptr::null_mut::<V8InspectorSession>(),
         );
-        UniquePtrV8Inspector::reset_v8_inspector(&raw mut inspector, std::ptr::null_mut::<V8Inspector>());
-        let debugger_size: usize = size_of::<V8Debugger>();
-        rt::scoped!(VectorU8ArrayUniquePtrAllocator, allocations = VectorU8ArrayUniquePtrAllocator::new());
-        for _ in 0..8i32 {
-            rt::scoped!(UniquePtrU8ArrayU8, buf = make_unique_with_n::<u8>(debugger_size));
-            rt::memset_inline(buf.get() as *mut rt::c_void, 1i32, debugger_size);
-            VectorU8ArrayUniquePtrAllocator::push_back_move(&raw mut allocations, &raw mut buf);
-        }
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"1".as_ptr(),
+        unique_ptr::<V8Inspector, default_delete<V8Inspector>>::reset_ptr::<(), (), ()>(
+            &raw mut inspector,
+            std::ptr::null_mut::<V8Inspector>(),
         );
+        let debugger_size: usize = size_of::<V8Debugger>();
+        rt::scoped!(VectorU8UniquePtr, allocations = VectorU8UniquePtr::new());
+        for _ in 0..8i32 {
+            rt::scoped!(UniquePtrArray_2<[u8; 0], *mut u8>, buf = make_unique_with_n::<u8>(debugger_size));
+            rt::memset_inline(buf.get() as *mut rt::c_void, 1i32, debugger_size);
+            VectorU8UniquePtr::push_back(&raw mut allocations, &raw mut buf);
+        }
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"1".as_ptr());
         for buf in rt::each(
-            VectorU8ArrayUniquePtrAllocator::begin(&raw mut allocations).__i,
-            VectorU8ArrayUniquePtrAllocator::end(&raw mut allocations).__i,
+            VectorU8UniquePtr::begin_mut(&raw mut allocations).__i,
+            VectorU8UniquePtr::end_mut(&raw mut allocations).__i,
         ) {
             for i in 0..debugger_size {
                 let _cmp = cmp_eq_impl_u8_3(*(*buf).index(i), 1);
@@ -10654,44 +8270,41 @@ pub static INSPECTOR_TEST_DESTROY_INSPECTOR_BEFORE_NEAR_HEAP_LIMIT_INTERRUPT_TES
 
 pub unsafe fn start_inspector_test_destroy_inspector_before_near_heap_limit_interrupt_test_test_info() {
     *INSPECTOR_TEST_DESTROY_INSPECTOR_BEFORE_NEAR_HEAP_LIMIT_INTERRUPT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"InspectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DestroyInspectorBeforeNearHeapLimitInterrupt".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2000,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                2000,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 2000,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/inspector/inspector-unittest.cc".as_ptr(),
                 2000,
             ),
-            UniquePtrInspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest>>(TestFactoryImplVtable::<InspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest>::new_inspector_test_destroy_inspector_before_near_heap_limit_interrupt_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrInspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<InspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest>,
+                        UniquePtrInspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest,
+                    >(TestFactoryImpl::<
+                        InspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest,
+                    >::new_inspector_test_destroy_inspector_before_near_heap_limit_interrupt_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -10707,27 +8320,14 @@ pub static ENABLE_MESSAGE: rt::Const<[u8; 39]> = rt::Const::new(rt::filled(
 impl InspectorTestDestroyInspectorBeforeNearHeapLimitInterruptTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const INSPECTOR_TEST_DESTROY_INSPECTOR_BEFORE_NEAR_HEAP_LIMIT_INTERRUPT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(INSPECTOR_TEST_DESTROY_INSPECTOR_BEFORE_NEAR_HEAP_LIMIT_INTERRUPT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

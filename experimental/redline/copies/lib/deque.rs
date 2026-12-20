@@ -9,43 +9,40 @@
 //
 // From third_party/libc++/src/include/deque
 
-use crate::lib::deque::{DequeIteratorString_2, deque};
-use crate::lib::memory::AllocatorTraitsStringBasicString;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::deque::{__deque_iterator, deque};
+use crate::lib::memory::{allocator, allocator_traits};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 
-impl deque<basic_string<i8>> {
-    pub unsafe fn push_back_string(this: *mut Self, __v: *const basic_string<i8>) {
+impl deque<string> {
+    pub unsafe fn push_back_copy_string(this: *mut Self, __v: *const string) {
         let a = Self::__alloc(this);
         if Self::__back_spare::<21>(this) == 0 {
             Self::__add_back_capacity::<21>(this);
         }
         // __back_spare() >= 1
-        AllocatorTraitsStringBasicString::construct_string_string::<*const basic_string<i8>>(
+        allocator_traits::<allocator<string>>::construct::<string, *const string, (), false, (), (), false>(
             *a,
-            Self::end::<21>(this).deref(),
+            Self::end_mut::<21>(this).deref(),
             __v,
         );
-        let p = Self::__size(this);
+        let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
     }
 
-    pub unsafe fn emplace_back_string_view(
-        this: *mut Self,
-        __args: *mut basic_string_view<i8, CharTraitsI8>,
-    ) -> *mut basic_string<i8> {
+    pub unsafe fn emplace_back_string_view(this: *mut Self, __args: *mut string_view) -> *mut string {
         let a = Self::__alloc(this);
         if Self::__back_spare::<21>(this) == 0 {
             Self::__add_back_capacity::<21>(this);
         }
         // __back_spare() >= 1
-        AllocatorTraitsStringBasicString::construct_string_2::<basic_string_view<i8, CharTraitsI8>>(
+        allocator_traits::<allocator<string>>::construct_string_allocator_ref(
             *a,
-            Self::end::<21>(this).deref(),
+            Self::end_mut::<21>(this).deref(),
             *__args,
         );
-        let p = Self::__size(this);
+        let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
-        (*DequeIteratorString_2::dec::<21>(&mut Self::end::<21>(this))).deref()
+        (*__deque_iterator::<string, *mut string, *mut *mut string>::dec::<21>(&mut Self::end_mut::<21>(this))).deref()
     }
 }

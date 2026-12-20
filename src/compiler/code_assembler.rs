@@ -5,49 +5,42 @@
 // From src/compiler/code-assembler.cc, src/compiler/code-assembler.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_internal::{MB, SMI_SHIFT_SIZE};
-use crate::include::v8_local_handle::New;
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::deque::deque;
 use crate::lib::functional::function_6;
-use crate::lib::initializer_list::{
-    InitializerListInstanceTypeCodeAssemblerLabel, InitializerListMachineType, initializer_list,
-};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::map::{MapNodePtrCodeAssemblerVariableImpl, MapNodePtrVector, __map_iterator, ne};
-use crate::lib::memory::{
-    UniquePtrCodeAssemblerExceptionHandlerLabel, UniquePtrRawMachineAssembler, UniquePtrTurbofanCompilationJob,
-    allocator, make_unique_code_assembler,
+use crate::lib::map::{
+    MapIteratorNodeCodeAssemblerVariableImpl, MapIteratorNodeVector, MapNodeCodeAssemblerVariableImpl, MapNodeVector,
+    ne,
 };
+use crate::lib::memory::{ConstructWithAssembler, allocator, default_delete, make_unique_code_assembler, unique_ptr};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::SetCodeAssemblerVariableImpl;
 use crate::lib::source_location::{SOURCE_LOCATION_IMPL_875_VALUE, source_location};
-use crate::lib::sstream::{basic_ostringstream, basic_stringstream};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::sstream::{ostringstream, stringstream};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::thread::yield_;
-use crate::lib::tree::{
-    TreeConstIteratorCodeAssemblerVariableImpl, TreeIteratorNodePtrCodeAssemblerVariableImpl,
-    TreeIteratorNodePtrVector, TreeNodeNodePtrCodeAssemblerVariableImpl, TreeNodeNodePtrVector, __tree_node,
-    ne_tree_const_iterator,
-};
-use crate::lib::utility::{PairMachineTypeExternalReference, make_pair, pair};
-use crate::lib::vector::{
-    VectorCodeAssemblerExceptionHandlerLabel, VectorMachineRepresentation, VectorNodePtrAllocator_2,
-    VectorNodePtrVectorAllocator, VectorStrPairAllocatorI32,
-};
-use crate::opaque::LazyDeoptOnThrowTag;
+use crate::lib::tree::{TreeNodeNodeCodeAssemblerVariableImpl, __tree_const_iterator, __tree_node, ne_tree_const_iterator};
+use crate::lib::utility::{PairCodeAssemblerVariableImplConst, make_pair, pair};
+use crate::lib::vector::{VectorNodeVector, VectorStrPairI32, vector};
+use crate::opaque::ValueTypeNode;
+use crate::src::api::api::New;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, cmp_eq_impl_i32_usize, v8_fatal};
-use crate::src::base::macros::{Use, arraysize, arraysize_2, bit_cast, bit_cast_2, use_};
+use crate::src::base::macros::{Use, arraysize, arraysize_2, bit_cast, use_};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::LazyDeoptOnThrow;
 use crate::src::builtins::builtins::{Builtin, Builtins};
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::constants_table_builder::BuiltinsConstantsTableBuilder;
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
+use crate::src::codegen::code_stub_assembler::{TrustedCast, TrustedCastHeapObject, TrustedCastObject};
 use crate::src::codegen::compiler::{CompilationJobStatus, OptimizedCompilationJob, TurbofanCompilationJob};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{
@@ -56,13 +49,11 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, can_be_tagged_pointer};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::MachineSignature;
 use crate::src::codegen::tnode::{
-    BoolT, ExternalPointerHandleT, Float16RawBitsT, Float32T, Float64T, I8x16T, Int32T, Int64T, IntPtrT, IntegralT,
-    JSDispatchHandleT, MachineTypeOf_2, PHI_MACHINE_REPRESENTATION_OF_JS_ANY, PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T,
-    PairT, RawPtrT, TNode, TNodeFeedbackVector, TNodeInt32T, TNodeInt64T, TNodeIntPtrT, TNodeJSPrototype, TNodeNumber,
-    TNodeSmiTrustedFixedArray, TNodeWasmImportData, TNodeWord32T, Uint16T, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T,
-    Word64T, WordT,
+    BoolT, Float16RawBitsT, Float32T, Float64T, I8x16T, Int32T, Int64T, IntPtrT, IntegralT, JSDispatchHandleT,
+    MachineTypeOf, PHI_MACHINE_REPRESENTATION_OF_JS_ANY, PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T, PairT, RawPtrT,
+    TNode, Uint16T, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T, Word64T, WordT,
 };
 use crate::src::common::globals::{
     AllocationType, BranchHint, GotoHint, JS_CALL_CLOSURE_PARAMETER_INDEX, SaveFPRegsMode, StubCallMode,
@@ -79,14 +70,14 @@ use crate::src::compiler::machine_operator::{
     AtomicLoadParameters, AtomicStoreParameters, MachineOperatorBuilder, TruncateKind,
 };
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_matchers::{HeapObjectMatcherImpl, IntMatcher, ValueMatcher};
+use crate::src::compiler::node_matchers::{HeapObjectMatcher, Int32Matcher, Int64Matcher, ValueMatcher};
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{Operator, OperatorProperty};
 use crate::src::compiler::raw_machine_assembler::{RawMachineAssembler, RawMachineLabel, RawMachineLabelType};
 use crate::src::compiler::turbofan_graph::{GraphDecorator, TFGraph};
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher;
-use crate::src::copies::base::logging::{cmp_eq_impl_compilation_job_status, cmp_eq_impl_isize_i32};
+use crate::src::copies::base::logging::{cmp_eq_impl_compilation_job_status, cmp_eq_impl_isize_3};
 use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
@@ -109,7 +100,6 @@ use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::data_handler::DataHandler;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{GlobalDictionary, NameDictionary, NumberDictionary};
-use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackVector};
 use crate::src::objects::fixed_array::{ArrayList, FixedArray, TrustedFixedArray, WeakFixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
@@ -117,10 +107,11 @@ use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray};
 use crate::src::objects::hash_table::{EphemeronHashTable, NameToIndexHashTable};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{HeapObject, is_instruction_stream};
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
-use crate::src::objects::js_collection::{JSMapIterator, JSWeakCollection};
+use crate::src::objects::js_collection::JSMapIterator;
 use crate::src::objects::js_function::{JSFunction, JSWrappedFunction};
 use crate::src::objects::js_generator::{
     AsyncGeneratorRequest, JSAsyncFunctionObject, JSAsyncGeneratorObject, JSGeneratorObject,
@@ -128,8 +119,8 @@ use crate::src::objects::js_generator::{
 use crate::src::objects::js_objects::{JSGlobalProxy, JSObject, JSPrimitiveWrapper, JSReceiver};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::js_proxy::JSProxy;
-use crate::src::objects::js_regexp::{JSRegExp, RegExpData};
-use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, ObjectBoilerplateDescription};
+use crate::src::objects::js_regexp::JSRegExp;
+use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
 use crate::src::objects::map::Map;
 use crate::src::objects::microtask::Microtask;
 use crate::src::objects::name::{Name, Symbol};
@@ -145,31 +136,49 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::{InterpreterData, SharedFunctionInfo};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SeqOneByteString, String};
-use crate::src::objects::struct_::{AccessorPair, ForInEnumeratorHolder};
-use crate::src::objects::tagged::{TaggedObject, TaggedSmi};
+use crate::src::objects::struct_::{AccessorPair, ForInEnumeratorHolder, Tuple2};
+use crate::src::objects::tagged::{TaggedObject, TaggedSmi, Weak};
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::transitions::TransitionArray;
-use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{
-    Union, UnionBigInt_2, UnionHeapNumberBigInt, UnionHeapNumberBigInt_4, UnionHeapObject,
-    UnionJSFunctionJSBoundFunction, UnionObject,
+    JSAny, JSAnyNotSmi, JSCallable, JSPrototype, MaybeObject, Number, Numeric, Union, Union3, Union4, UnionHeapObject,
 };
 use crate::src::roots::roots::{RootIndex, RootsTable};
 use crate::src::runtime::runtime::{FunctionId, Runtime};
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::wasm::wasm_builtin_list::BuiltinLookup;
-use crate::src::wasm::wasm_objects::{
-    WasmExportedFunctionData, WasmImportData, WasmInternalFunction, WasmStruct, WasmTrustedInstanceData,
-};
+use crate::src::wasm::wasm_objects::{WasmInternalFunction, WasmTrustedInstanceData};
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{ZoneSetCodeAssemblerVariableImpl, ZoneVector};
+use crate::src::zone::zone_containers::ZoneSetCodeAssemblerVariableImpl;
+use rt::offset_of;
 #[cfg(feature = "builtins")]
 use crate::src::base::macros::implicit_cast;
 #[cfg(feature = "builtins")]
 use crate::src::builtins::copies::src::codegen::tnode::MACHINE_TYPE_OF_VALUE_3;
-use rt::offset_of;
+#[cfg(feature = "builtins")]
+use crate::src::ic::accessor_assembler::{CallRuntime, CallRuntimeObject, TailCallRuntime, TailCallRuntimeHeapObject};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::macros::bit_cast_2;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::tnode::ExternalPointerHandleT;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::feedback_cell::FeedbackCell;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_collection::JSWeakCollection;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_regexp::RegExpData;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::literal_objects::ArrayBoilerplateDescription;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::trusted_object::TrustedObject;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::wasm::wasm_objects::{WasmExportedFunctionData, WasmImportData};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::zone::zone_containers::CodeAssemblerVariableList;
+#[cfg(not(feature = "libv8.so"))]
+use crate::test_::cctest::test_code_stub_assembler;
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -189,8 +198,8 @@ pub unsafe fn needs_bounds_check(check_bounds: CheckBounds) -> bool {
 impl StoreToObjectWriteBarrier {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn store_to_object_write_barrier(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::None as i32 || number > Self::Full as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -268,7 +277,7 @@ pub struct BuiltinCompilationScheduler {
     /// Only used when !v8_flags.concurrent_builtin_generation. Used to keep the
     /// allocation order identical between generating builtins concurrently and
     /// non-concurrently for reproducible builds.
-    pub main_thread_output_queue: deque<UniquePtrTurbofanCompilationJob>,
+    pub main_thread_output_queue: deque<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>,
 }
 
 impl BuiltinCompilationScheduler {
@@ -536,7 +545,7 @@ impl<PreviousType: Copy, const FROM_TYPED: bool> CodeAssemblerCheckedNode<Previo
     }
 
     #[inline]
-    pub unsafe fn to_js_callable_t_node(this: *mut Self) -> TNode<UnionJSFunctionJSBoundFunction> {
+    pub unsafe fn to_js_callable_t_node(this: *mut Self) -> TNode<JSCallable> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -544,7 +553,7 @@ impl<PreviousType: Copy, const FROM_TYPED: bool> CodeAssemblerCheckedNode<Previo
     }
 
     #[inline]
-    pub unsafe fn to_js_any_t_node(this: *mut Self) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn to_js_any_t_node(this: *mut Self) -> TNode<JSAny> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -600,7 +609,7 @@ impl<PreviousType: Copy, const FROM_TYPED: bool> CodeAssemblerCheckedNode<Previo
     }
 
     #[inline]
-    pub unsafe fn to_js_any_not_smi_t_node(this: *mut Self) -> TNode<UnionBigInt_2> {
+    pub unsafe fn to_js_any_not_smi_t_node(this: *mut Self) -> TNode<JSAnyNotSmi> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -608,19 +617,19 @@ impl<PreviousType: Copy, const FROM_TYPED: bool> CodeAssemblerCheckedNode<Previo
     }
 
     #[inline]
-    pub unsafe fn to_js_prototype_t_node(this: *mut Self) -> TNodeJSPrototype {
+    pub unsafe fn to_js_prototype_t_node(this: *mut Self) -> TNode<JSPrototype> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeJSPrototype::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_number_t_node(this: *mut Self) -> TNodeNumber {
+    pub unsafe fn to_number_t_node(this: *mut Self) -> TNode<Number> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeNumber::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 }
 
@@ -714,7 +723,7 @@ impl<PreviousType: Copy> CodeAssemblerCheckedNode<PreviousType, true> {
     }
 
     #[inline]
-    pub unsafe fn to_numeric_t_node(this: *mut Self) -> TNode<UnionHeapNumberBigInt_4> {
+    pub unsafe fn to_numeric_t_node(this: *mut Self) -> TNode<Numeric> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -878,11 +887,11 @@ impl<const FROM_TYPED: bool> CodeAssemblerCheckedNode<Object, FROM_TYPED> {
     }
 
     #[inline]
-    pub unsafe fn to_feedback_vector_union_t_node(this: *mut Self) -> TNodeFeedbackVector {
+    pub unsafe fn to_feedback_vector_union_t_node(this: *mut Self) -> TNode<Union<FeedbackVector, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeFeedbackVector::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 }
 
@@ -942,6 +951,7 @@ impl CodeAssembler {
     pub unsafe fn new(state: *mut CodeAssemblerState) -> Self { Self { state } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl BuiltinCompilationScheduler {
     #[cfg(feature = "builtins")]
     #[inline]
@@ -949,7 +959,8 @@ impl BuiltinCompilationScheduler {
         Self {
             builtins_installed_count: 0,
             current_batch_zone_size: 0,
-            main_thread_output_queue: deque::<UniquePtrTurbofanCompilationJob>::new(),
+            main_thread_output_queue:
+                deque::<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>::new(),
         }
     }
 }
@@ -961,8 +972,8 @@ impl CodeAssembler {
         this: *mut Self,
         value: *mut Node,
         location: *const i8,
-    ) -> CodeAssemblerCheckedNodeObjectNoFromTyped {
-        CodeAssemblerCheckedNodeObjectNoFromTyped::new(value, this, location)
+    ) -> CodeAssemblerCheckedNode<Object, false, true> {
+        CodeAssemblerCheckedNode::<Object, false, true>::new(value, this, location)
     }
 
     #[inline]
@@ -1054,20 +1065,20 @@ impl CodeAssembler {
     where
         Self: TrustedCast<T>,
     {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -1078,19 +1089,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -1113,23 +1124,23 @@ impl CodeAssembler {
         if !FlagValues::CODE_COMMENTS.to_bool() {
             return;
         }
-        rt::object!(s = basic_ostringstream::construct());
+        rt::object!(s = ostringstream::construct());
         use_!(
-            Use::new::<basic_ostream>(print_str(s as *mut basic_ostream, message.message)),
-            Use::new::<basic_ostream>(print_str(s as *mut basic_ostream, *args))
+            Use::new::<ostream>(print_str(s as *mut ostream, message.message)),
+            Use::new::<ostream>(print_str(s as *mut ostream, *args))
         );
         if message.loc.to_bool() {
             {
-                rt::temp!(t, basic_string<i8>);
-                print_string(print_str(s as *mut basic_ostream, c" - ".as_ptr()), {
+                rt::temp!(t, string);
+                print_string(print_str(s as *mut ostream, c" - ".as_ptr()), {
                     SourceLocation::to_string(t.p(), &raw const message.loc);
                     t.live()
                 });
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            basic_ostringstream::str_mut(t.p(), s);
+            rt::temp!(t, string);
+            ostringstream::str_move(t.p(), s);
             Self::emit_comment(this, t.live());
         }
     }
@@ -1160,7 +1171,7 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
+        args_2: TNode<U>,
     ) -> TNode<T_2>
     where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U>,
@@ -1171,13 +1182,10 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_4)),
-                    ] as *const [TNode<Object>; 2] as *const TNode<Object>,
-                    __size: 2,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_2)),
+                ]),
             ),
         )
     }
@@ -1189,7 +1197,7 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<Object>,
+        args_2: TNode<Object>,
     ) -> TNode<T_2>
     where
         TNode<Object>: New<TNode<T>, T>,
@@ -1200,13 +1208,10 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                        implicit_cast::<Object>(args_4),
-                    ] as *const [TNode<Object>; 2] as *const TNode<Object>,
-                    __size: 2,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                    implicit_cast::<Object>(args_2),
+                ]),
             ),
         )
     }
@@ -1218,8 +1223,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<Object>,
+        args_2: TNode<U>,
+        args_3: TNode<Object>,
     ) -> TNode<Object>
     where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U>,
@@ -1230,14 +1235,11 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_4)),
-                        implicit_cast::<Object>(args_5),
-                    ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                    __size: 3,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_2)),
+                    implicit_cast::<Object>(args_3),
+                ]),
             ),
         )
     }
@@ -1249,9 +1251,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
-        args_6: TNode<W>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
     ) -> TNode<T_2>
     where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U> + New<TNode<V>, V> + New<TNode<W>, W>,
@@ -1262,15 +1264,12 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_4)),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_5)),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<W>, W>>::new(args_6)),
-                    ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                    __size: 4,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_2)),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_3)),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<W>, W>>::new(args_4)),
+                ]),
             ),
         )
     }
@@ -1282,9 +1281,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<Object>,
-        args_6: TNode<V>,
+        args_2: TNode<U>,
+        args_3: TNode<Object>,
+        args_4: TNode<V>,
     ) -> TNode<Object>
     where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U> + New<TNode<V>, V>,
@@ -1295,15 +1294,12 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_4)),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_6)),
-                    ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                    __size: 4,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_2)),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_4)),
+                ]),
             ),
         )
     }
@@ -1325,11 +1321,7 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args))]
-                        as *const [TNode<Object>; 1] as *const TNode<Object>,
-                    __size: 1,
-                },
+                initializer_list::of(&[implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args))]),
             ),
         )
     }
@@ -1341,8 +1333,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<Object>,
-        args_5: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
     ) -> TNode<T_2>
     where
         TNode<Object>: New<TNode<T>, T>,
@@ -1353,14 +1345,11 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                    ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                    __size: 3,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                ]),
             ),
         )
     }
@@ -1372,8 +1361,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<Object>,
-        args_5: TNode<U>,
+        args_2: TNode<Object>,
+        args_3: TNode<U>,
     ) -> TNode<Object>
     where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U>,
@@ -1384,14 +1373,11 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_5)),
-                    ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                    __size: 3,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_3)),
+                ]),
             ),
         )
     }
@@ -1403,7 +1389,7 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<T>,
+        args_2: TNode<T>,
     ) -> TNode<Object>
     where
         TNode<Object>: New<TNode<T>, T>,
@@ -1414,13 +1400,10 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_4)),
-                    ] as *const [TNode<Object>; 2] as *const TNode<Object>,
-                    __size: 2,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_2)),
+                ]),
             ),
         )
     }
@@ -1432,9 +1415,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
-        args_5: TNode<T>,
-        args_6: TNode<U>,
+        args_2: TNode<Object>,
+        args_3: TNode<T>,
+        args_4: TNode<U>,
     ) -> TNode<Object>
     where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U>,
@@ -1445,15 +1428,12 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_5)),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_6)),
-                    ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                    __size: 4,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_3)),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_4)),
+                ]),
             ),
         )
     }
@@ -1465,7 +1445,7 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
+        args_2: TNode<Object>,
     ) -> TNode<T> {
         Self::unchecked_cast::<T>(
             this,
@@ -1473,11 +1453,7 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[implicit_cast::<Object>(args), implicit_cast::<Object>(args_4)]
-                        as *const [TNode<Object>; 2] as *const TNode<Object>,
-                    __size: 2,
-                },
+                initializer_list::of(&[implicit_cast::<Object>(args), implicit_cast::<Object>(args_2)]),
             ),
         )
     }
@@ -1492,15 +1468,7 @@ impl CodeAssembler {
     ) -> TNode<T> {
         Self::unchecked_cast::<T>(
             this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[implicit_cast::<Object>(args)] as *const [TNode<Object>; 1] as *const TNode<Object>,
-                    __size: 1,
-                },
-            ),
+            Self::call_runtime_impl(this, function, context, initializer_list::of(&[implicit_cast::<Object>(args)])),
         )
     }
 
@@ -1511,8 +1479,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
     ) -> TNode<Object>
     where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U> + New<TNode<V>, V>,
@@ -1523,14 +1491,11 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_4)),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_5)),
-                    ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                    __size: 3,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_2)),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_3)),
+                ]),
             ),
         )
     }
@@ -1541,10 +1506,10 @@ impl CodeAssembler {
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<Object>,
-        args_5: TNode<TaggedIndex>,
-        args_6: TNode<T>,
+        args: TNode<JSAny>,
+        args_2: TNode<Object>,
+        args_3: TNode<TaggedIndex>,
+        args_4: TNode<T>,
     ) -> TNode<Object>
     where
         TNode<Object>: New<TNode<T>, T>,
@@ -1555,15 +1520,12 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_5)),
-                        implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_6)),
-                    ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                    __size: 4,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_3)),
+                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_4)),
+                ]),
             ),
         )
     }
@@ -1583,7 +1545,7 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
+        args_2: TNode<U>,
     ) where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U>,
     {
@@ -1594,13 +1556,10 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_4)),
-                ] as *const [TNode<Object>; 2] as *const TNode<Object>,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_2)),
+            ]),
         );
     }
 
@@ -1611,9 +1570,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
-        args_6: TNode<W>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
     ) where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U> + New<TNode<V>, V> + New<TNode<W>, W>,
     {
@@ -1624,15 +1583,12 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_4)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_5)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<W>, W>>::new(args_6)),
-                ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_2)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_3)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<W>, W>>::new(args_4)),
+            ]),
         );
     }
 
@@ -1643,11 +1599,11 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<U>,
-        args_7: TNode<V>,
-        args_8: TNode<W>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<U>,
+        args_5: TNode<V>,
+        args_6: TNode<W>,
     ) where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U> + New<TNode<V>, V> + New<TNode<W>, W>,
     {
@@ -1658,17 +1614,14 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_6)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_7)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<W>, W>>::new(args_8)),
-                ] as *const [TNode<Object>; 6] as *const TNode<Object>,
-                __size: 6,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_4)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_5)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<W>, W>>::new(args_6)),
+            ]),
         );
     }
 
@@ -1679,9 +1632,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<Object>,
-        args_5: TNode<U>,
-        args_6: TNode<V>,
+        args_2: TNode<Object>,
+        args_3: TNode<U>,
+        args_4: TNode<V>,
     ) where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U> + New<TNode<V>, V>,
     {
@@ -1692,15 +1645,12 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_5)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_6)),
-                ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_3)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_4)),
+            ]),
         );
     }
 
@@ -1711,7 +1661,7 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<Object>,
+        args_2: TNode<Object>,
     ) where
         TNode<Object>: New<TNode<T>, T>,
     {
@@ -1722,13 +1672,10 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                    implicit_cast::<Object>(args_4),
-                ] as *const [TNode<Object>; 2] as *const TNode<Object>,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                implicit_cast::<Object>(args_2),
+            ]),
         );
     }
 
@@ -1749,11 +1696,7 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args))]
-                    as *const [TNode<Object>; 1] as *const TNode<Object>,
-                __size: 1,
-            },
+            initializer_list::of(&[implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args))]),
         );
     }
 
@@ -1764,10 +1707,10 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<T>,
-        args_5: TNode<U>,
-        args_6: TNode<V>,
-        args_7: TNode<Object>,
+        args_2: TNode<T>,
+        args_3: TNode<U>,
+        args_4: TNode<V>,
+        args_5: TNode<Object>,
     ) where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U> + New<TNode<V>, V>,
     {
@@ -1778,16 +1721,13 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_4)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_5)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_6)),
-                    implicit_cast::<Object>(args_7),
-                ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_2)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_3)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_4)),
+                implicit_cast::<Object>(args_5),
+            ]),
         );
     }
 
@@ -1798,8 +1738,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<T>,
-        args_5: TNode<U>,
+        args_2: TNode<T>,
+        args_3: TNode<U>,
     ) where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U>,
     {
@@ -1810,14 +1750,11 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_4)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_5)),
-                ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_2)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_3)),
+            ]),
         );
     }
 
@@ -1828,8 +1765,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
     ) where
         TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U> + New<TNode<V>, V>,
     {
@@ -1840,26 +1777,23 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_4)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_5)),
-                ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<U>, U>>::new(args_2)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<V>, V>>::new(args_3)),
+            ]),
         );
     }
 
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn tail_call_runtime_object_object_2<T: Copy>(
+    pub unsafe fn tail_call_runtime_object_object<T: Copy>(
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<Object>,
-        args_5: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
     ) where
         TNode<Object>: New<TNode<T>, T>,
     {
@@ -1870,14 +1804,11 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args)),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+            ]),
         );
     }
 
@@ -1887,9 +1818,9 @@ impl CodeAssembler {
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<T>,
-        args_5: TNode<Object>,
+        args: TNode<JSAny>,
+        args_2: TNode<T>,
+        args_3: TNode<Object>,
     ) where
         TNode<Object>: New<TNode<T>, T>,
     {
@@ -1900,14 +1831,11 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_4)),
-                    implicit_cast::<Object>(args_5),
-                ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_2)),
+                implicit_cast::<Object>(args_3),
+            ]),
         );
     }
 
@@ -1917,9 +1845,9 @@ impl CodeAssembler {
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<Object>,
-        args_5: TNode<T>,
+        args: TNode<JSAny>,
+        args_2: TNode<Object>,
+        args_3: TNode<T>,
     ) where
         TNode<Object>: New<TNode<T>, T>,
     {
@@ -1930,28 +1858,24 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_5)),
-                ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(<TNode<Object> as New<TNode<T>, T>>::new(args_3)),
+            ]),
         );
     }
 
     ///
     /// If context passed to call_builtin is nullptr, it won't be passed to the
     /// builtin.
-    ///
     #[inline]
     pub unsafe fn call_builtin<T: Copy, U: Copy, T_2: Copy>(
         this: *mut Self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
+        args_2: TNode<U>,
     ) -> TNode<T_2> {
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
@@ -1961,7 +1885,7 @@ impl CodeAssembler {
         }
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
-        let call = Self::call_stub_code::<T, U, T_2>(this, &callable.descriptor(), target, context, args, args_4);
+        let call = Self::call_stub_code::<T, U, T_2>(this, &callable.descriptor(), target, context, args, args_2);
         if maybe_needs_switch {
             Self::switch_from_the_central_stack(this, old_sp);
         }
@@ -1996,8 +1920,8 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
     ) -> TNode<T_2> {
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
@@ -2013,8 +1937,8 @@ impl CodeAssembler {
             target,
             context,
             args,
-            args_4,
-            args_5,
+            args_2,
+            args_3,
         );
         if maybe_needs_switch {
             Self::switch_from_the_central_stack(this, old_sp);
@@ -2028,9 +1952,9 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
-        args_6: TNode<W>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
     ) -> TNode<T_2> {
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
@@ -2046,9 +1970,9 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
-            args_5,
-            args_6,
         );
         if maybe_needs_switch {
             Self::switch_from_the_central_stack(this, old_sp);
@@ -2062,10 +1986,10 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
-        args_6: TNode<W>,
-        args_7: TNode<X>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
+        args_5: TNode<X>,
     ) -> TNode<T_2> {
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
@@ -2081,10 +2005,10 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
-            args_6,
-            args_7,
         );
         if maybe_needs_switch {
             Self::switch_from_the_central_stack(this, old_sp);
@@ -2098,11 +2022,11 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
-        args_5: TNode<T>,
-        args_6: TNode<U>,
-        args_7: TNode<V>,
-        args_8: TNode<W>,
+        args_2: TNode<Object>,
+        args_3: TNode<T>,
+        args_4: TNode<U>,
+        args_5: TNode<V>,
+        args_6: TNode<W>,
     ) -> TNode<Object> {
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
@@ -2118,11 +2042,11 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
-            args_7,
-            args_8,
         );
         if maybe_needs_switch {
             Self::switch_from_the_central_stack(this, old_sp);
@@ -2136,8 +2060,8 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
     ) {
         // Tail calling from a wasm builtin to a non-wasm builtin is not supported
         // because of stack switching. Use a call instead so that we switch to the
@@ -2150,8 +2074,8 @@ impl CodeAssembler {
             target,
             context,
             args,
-            args_4,
-            args_5,
+            args_2,
+            args_3,
         );
     }
 
@@ -2161,10 +2085,10 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
-        args_6: TNode<W>,
-        args_7: TNode<X>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
+        args_5: TNode<X>,
     ) {
         // Tail calling from a wasm builtin to a non-wasm builtin is not supported
         // because of stack switching. Use a call instead so that we switch to the
@@ -2177,10 +2101,10 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
-            args_6,
-            args_7,
         );
     }
 
@@ -2190,14 +2114,14 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
+        args_2: TNode<U>,
     ) {
         // Tail calling from a wasm builtin to a non-wasm builtin is not supported
         // because of stack switching. Use a call instead so that we switch to the
         // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
-        Self::tail_call_stub_code::<T, U>(this, &callable.descriptor(), target, context, args, args_4);
+        Self::tail_call_stub_code::<T, U>(this, &callable.descriptor(), target, context, args, args_2);
     }
 
     #[inline]
@@ -2221,9 +2145,9 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
-        args_6: TNode<W>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
     ) {
         // Tail calling from a wasm builtin to a non-wasm builtin is not supported
         // because of stack switching. Use a call instead so that we switch to the
@@ -2236,9 +2160,9 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
-            args_5,
-            args_6,
         );
     }
 
@@ -2248,11 +2172,11 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<Object>,
-        args_5: TNode<U>,
-        args_6: TNode<V>,
-        args_7: TNode<W>,
-        args_8: TNode<X>,
+        args_2: TNode<Object>,
+        args_3: TNode<U>,
+        args_4: TNode<V>,
+        args_5: TNode<W>,
+        args_6: TNode<X>,
     ) {
         // Tail calling from a wasm builtin to a non-wasm builtin is not supported
         // because of stack switching. Use a call instead so that we switch to the
@@ -2265,17 +2189,16 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
-            args_7,
-            args_8,
         );
     }
 
     //
     // If context passed to call_stub is nullptr, it won't be passed to the stub.
-    //
 
     #[inline]
     pub unsafe fn call_stub_code<T: Copy, U: Copy, T_2: Copy>(
@@ -2284,7 +2207,7 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_5: TNode<U>,
+        args_2: TNode<U>,
     ) -> TNode<T_2> {
         Self::unchecked_cast::<T_2>(
             this,
@@ -2295,7 +2218,7 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 context,
                 args,
-                args_5,
+                args_2,
             ),
         )
     }
@@ -2328,8 +2251,8 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_5: TNode<U>,
-        args_6: TNode<V>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
     ) -> TNode<T_2> {
         Self::unchecked_cast::<T_2>(
             this,
@@ -2340,8 +2263,8 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 context,
                 args,
-                args_5,
-                args_6,
+                args_2,
+                args_3,
             ),
         )
     }
@@ -2353,9 +2276,9 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_5: TNode<U>,
-        args_6: TNode<V>,
-        args_7: TNode<W>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
     ) -> TNode<T_2> {
         Self::unchecked_cast::<T_2>(
             this,
@@ -2366,9 +2289,9 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 context,
                 args,
-                args_5,
-                args_6,
-                args_7,
+                args_2,
+                args_3,
+                args_4,
             ),
         )
     }
@@ -2380,10 +2303,10 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_5: TNode<U>,
-        args_6: TNode<V>,
-        args_7: TNode<W>,
-        args_8: TNode<X>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
+        args_5: TNode<X>,
     ) -> TNode<T_2> {
         Self::unchecked_cast::<T_2>(
             this,
@@ -2394,10 +2317,10 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
-                args_6,
-                args_7,
-                args_8,
             ),
         )
     }
@@ -2409,11 +2332,11 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<T>,
-        args_7: TNode<U>,
-        args_8: TNode<V>,
-        args_9: TNode<W>,
+        args_2: TNode<Object>,
+        args_3: TNode<T>,
+        args_4: TNode<U>,
+        args_5: TNode<V>,
+        args_6: TNode<W>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -2424,11 +2347,11 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
                 args_6,
-                args_7,
-                args_8,
-                args_9,
             ),
         )
     }
@@ -2440,19 +2363,15 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_5: TNode<U>,
-        args_6: TNode<V>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
     ) {
         Self::tail_call_stub_impl(
             this,
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr(), args_5.to_node_ptr(), args_6.to_node_ptr()] as *const [*mut Node; 3]
-                    as *const *mut Node,
-                __size: 3,
-            },
+            initializer_list::of(&[args.to_node_ptr(), args_2.to_node_ptr(), args_3.to_node_ptr()]),
         );
     }
 
@@ -2463,26 +2382,23 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_5: TNode<U>,
-        args_6: TNode<V>,
-        args_7: TNode<W>,
-        args_8: TNode<X>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
+        args_5: TNode<X>,
     ) {
         Self::tail_call_stub_impl(
             this,
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_5.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                ] as *const [*mut Node; 5] as *const *mut Node,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+            ]),
         );
     }
 
@@ -2493,17 +2409,14 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_5: TNode<U>,
+        args_2: TNode<U>,
     ) {
         Self::tail_call_stub_impl(
             this,
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr(), args_5.to_node_ptr()] as *const [*mut Node; 2] as *const *mut Node,
-                __size: 2,
-            },
+            initializer_list::of(&[args.to_node_ptr(), args_2.to_node_ptr()]),
         );
     }
 
@@ -2515,16 +2428,7 @@ impl CodeAssembler {
         context: TNode<Object>,
         args: TNode<T>,
     ) {
-        Self::tail_call_stub_impl(
-            this,
-            descriptor,
-            target,
-            context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr()] as *const [*mut Node; 1] as *const *mut Node,
-                __size: 1,
-            },
-        );
+        Self::tail_call_stub_impl(this, descriptor, target, context, initializer_list::of(&[args.to_node_ptr()]));
     }
 
     #[inline]
@@ -2534,20 +2438,21 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_5: TNode<U>,
-        args_6: TNode<V>,
-        args_7: TNode<W>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
     ) {
         Self::tail_call_stub_impl(
             this,
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr(), args_5.to_node_ptr(), args_6.to_node_ptr(), args_7.to_node_ptr()]
-                    as *const [*mut Node; 4] as *const *mut Node,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+            ]),
         );
     }
 
@@ -2558,28 +2463,25 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_5: TNode<Object>,
-        args_6: TNode<U>,
-        args_7: TNode<V>,
-        args_8: TNode<W>,
-        args_9: TNode<X>,
+        args_2: TNode<Object>,
+        args_3: TNode<U>,
+        args_4: TNode<V>,
+        args_5: TNode<W>,
+        args_6: TNode<X>,
     ) {
         Self::tail_call_stub_impl(
             this,
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_5.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                ] as *const [*mut Node; 6] as *const *mut Node,
-                __size: 6,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+            ]),
         );
     }
 
@@ -2588,11 +2490,11 @@ impl CodeAssembler {
         this: *mut Self,
         builtin: Builtin,
         context: *mut Node,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<Word32T>,
-        args_5: TNode<T>,
-        args_6: TNode<Object>,
-        args_7: TNode<Object>,
+        args: TNode<JSAny>,
+        args_2: TNode<Word32T>,
+        args_3: TNode<T>,
+        args_4: TNode<Object>,
+        args_5: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -2601,16 +2503,13 @@ impl CodeAssembler {
             &callable.descriptor(),
             target.to_node_ptr(),
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_4.to_node_ptr(),
-                    args_5.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                ] as *const [*mut Node; 5] as *const *mut Node,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+            ]),
         );
     }
 
@@ -2619,10 +2518,10 @@ impl CodeAssembler {
         this: *mut Self,
         builtin: Builtin,
         context: *mut Node,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<Word32T>,
-        args_5: TNode<T>,
-        args_6: TNode<Object>,
+        args: TNode<JSAny>,
+        args_2: TNode<Word32T>,
+        args_3: TNode<T>,
+        args_4: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -2631,11 +2530,12 @@ impl CodeAssembler {
             &callable.descriptor(),
             target.to_node_ptr(),
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr(), args_4.to_node_ptr(), args_5.to_node_ptr(), args_6.to_node_ptr()]
-                    as *const [*mut Node; 4] as *const *mut Node,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+            ]),
         );
     }
 
@@ -2645,8 +2545,8 @@ impl CodeAssembler {
         builtin: Builtin,
         context: *mut Node,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<V>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -2655,11 +2555,7 @@ impl CodeAssembler {
             &callable.descriptor(),
             target.to_node_ptr(),
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr(), args_4.to_node_ptr(), args_5.to_node_ptr()] as *const [*mut Node; 3]
-                    as *const *mut Node,
-                __size: 3,
-            },
+            initializer_list::of(&[args.to_node_ptr(), args_2.to_node_ptr(), args_3.to_node_ptr()]),
         );
     }
 
@@ -2671,11 +2567,11 @@ impl CodeAssembler {
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
-        receiver: TNode<UnionHeapNumberBigInt>,
+        receiver: TNode<JSAny>,
         args: TNode<T>,
-        args_6: TNode<U>,
-        args_7: TNode<V>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+    ) -> TNode<JSAny> {
         // Unimplemented. Add code for switching to the central stack here if
         // needed. See {call_builtin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
@@ -2693,11 +2589,12 @@ impl CodeAssembler {
                 optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
                 arity,
                 optional::<TNode<JSDispatchHandleT>>::from_nullopt_t(NULLOPT),
-                initializer_list::<*mut Node> {
-                    __begin: &[receiver.to_node_ptr(), args.to_node_ptr(), args_6.to_node_ptr(), args_7.to_node_ptr()]
-                        as *const [*mut Node; 4] as *const *mut Node,
-                    __size: 4,
-                },
+                initializer_list::of(&[
+                    receiver.to_node_ptr(),
+                    args.to_node_ptr(),
+                    args_2.to_node_ptr(),
+                    args_3.to_node_ptr(),
+                ]),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -2709,10 +2606,10 @@ impl CodeAssembler {
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
-        receiver: TNode<UnionHeapNumberBigInt>,
+        receiver: TNode<JSAny>,
         args: TNode<T>,
-        args_6: TNode<T>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+        args_2: TNode<T>,
+    ) -> TNode<JSAny> {
         // Unimplemented. Add code for switching to the central stack here if
         // needed. See {call_builtin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
@@ -2730,11 +2627,7 @@ impl CodeAssembler {
                 optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
                 arity,
                 optional::<TNode<JSDispatchHandleT>>::from_nullopt_t(NULLOPT),
-                initializer_list::<*mut Node> {
-                    __begin: &[receiver.to_node_ptr(), args.to_node_ptr(), args_6.to_node_ptr()]
-                        as *const [*mut Node; 3] as *const *mut Node,
-                    __size: 3,
-                },
+                initializer_list::of(&[receiver.to_node_ptr(), args.to_node_ptr(), args_2.to_node_ptr()]),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -2746,9 +2639,9 @@ impl CodeAssembler {
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
-        receiver: TNode<UnionHeapNumberBigInt>,
+        receiver: TNode<JSAny>,
         args: TNode<T>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         // Unimplemented. Add code for switching to the central stack here if
         // needed. See {call_builtin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
@@ -2766,10 +2659,7 @@ impl CodeAssembler {
                 optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
                 arity,
                 optional::<TNode<JSDispatchHandleT>>::from_nullopt_t(NULLOPT),
-                initializer_list::<*mut Node> {
-                    __begin: &[receiver.to_node_ptr(), args.to_node_ptr()] as *const [*mut Node; 2] as *const *mut Node,
-                    __size: 2,
-                },
+                initializer_list::of(&[receiver.to_node_ptr(), args.to_node_ptr()]),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -2781,12 +2671,12 @@ impl CodeAssembler {
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
-        receiver: TNode<UnionHeapNumberBigInt>,
+        receiver: TNode<JSAny>,
         args: TNode<T>,
-        args_6: TNode<T>,
-        args_7: TNode<T>,
-        args_8: TNode<T>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+        args_2: TNode<T>,
+        args_3: TNode<T>,
+        args_4: TNode<T>,
+    ) -> TNode<JSAny> {
         // Unimplemented. Add code for switching to the central stack here if
         // needed. See {call_builtin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
@@ -2804,16 +2694,13 @@ impl CodeAssembler {
                 optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
                 arity,
                 optional::<TNode<JSDispatchHandleT>>::from_nullopt_t(NULLOPT),
-                initializer_list::<*mut Node> {
-                    __begin: &[
-                        receiver.to_node_ptr(),
-                        args.to_node_ptr(),
-                        args_6.to_node_ptr(),
-                        args_7.to_node_ptr(),
-                        args_8.to_node_ptr(),
-                    ] as *const [*mut Node; 5] as *const *mut Node,
-                    __size: 5,
-                },
+                initializer_list::of(&[
+                    receiver.to_node_ptr(),
+                    args.to_node_ptr(),
+                    args_2.to_node_ptr(),
+                    args_3.to_node_ptr(),
+                    args_4.to_node_ptr(),
+                ]),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -2826,24 +2713,20 @@ impl CodeAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, TNode<T>>,
-        cargs_4: pair<MachineType, TNode<U>>,
-        cargs_5: pair<MachineType, TNode<V>>,
-        cargs_6: pair<MachineType, TNode<W>>,
+        cargs_2: pair<MachineType, TNode<U>>,
+        cargs_3: pair<MachineType, TNode<V>>,
+        cargs_4: pair<MachineType, TNode<W>>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<T>(cargs),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<U>(cargs_4),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<V>(cargs_5),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<W>(cargs_6),
-                ] as *const [pair<MachineType, *mut Node>; 4]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                pair::<MachineType, *mut Node>::from_pair_copy::<T>(cargs),
+                pair::<MachineType, *mut Node>::from_pair_copy::<U>(cargs_2),
+                pair::<MachineType, *mut Node>::from_pair_copy::<V>(cargs_3),
+                pair::<MachineType, *mut Node>::from_pair_copy::<W>(cargs_4),
+            ]),
         )
     }
 
@@ -2853,22 +2736,18 @@ impl CodeAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, TNode<T>>,
-        cargs_4: pair<MachineType, TNode<U>>,
-        cargs_5: pair<MachineType, TNode<V>>,
+        cargs_2: pair<MachineType, TNode<U>>,
+        cargs_3: pair<MachineType, TNode<V>>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<T>(cargs),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<U>(cargs_4),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<V>(cargs_5),
-                ] as *const [pair<MachineType, *mut Node>; 3]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                pair::<MachineType, *mut Node>::from_pair_copy::<T>(cargs),
+                pair::<MachineType, *mut Node>::from_pair_copy::<U>(cargs_2),
+                pair::<MachineType, *mut Node>::from_pair_copy::<V>(cargs_3),
+            ]),
         )
     }
 
@@ -2878,26 +2757,22 @@ impl CodeAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, TNode<T>>,
-        cargs_4: pair<MachineType, TNode<U>>,
-        cargs_5: pair<MachineType, TNode<V>>,
-        cargs_6: pair<MachineType, TNode<W>>,
-        cargs_7: pair<MachineType, TNode<X>>,
+        cargs_2: pair<MachineType, TNode<U>>,
+        cargs_3: pair<MachineType, TNode<V>>,
+        cargs_4: pair<MachineType, TNode<W>>,
+        cargs_5: pair<MachineType, TNode<X>>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<T>(cargs),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<U>(cargs_4),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<V>(cargs_5),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<W>(cargs_6),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<X>(cargs_7),
-                ] as *const [pair<MachineType, *mut Node>; 5]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                pair::<MachineType, *mut Node>::from_pair_copy::<T>(cargs),
+                pair::<MachineType, *mut Node>::from_pair_copy::<U>(cargs_2),
+                pair::<MachineType, *mut Node>::from_pair_copy::<V>(cargs_3),
+                pair::<MachineType, *mut Node>::from_pair_copy::<W>(cargs_4),
+                pair::<MachineType, *mut Node>::from_pair_copy::<X>(cargs_5),
+            ]),
         )
     }
 
@@ -2912,12 +2787,7 @@ impl CodeAssembler {
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[pair::<MachineType, *mut Node>::from_pair_t_node::<T>(cargs)]
-                    as *const [pair<MachineType, *mut Node>; 1]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 1,
-            },
+            initializer_list::of(&[pair::<MachineType, *mut Node>::from_pair_copy::<T>(cargs)]),
         )
     }
 
@@ -2932,29 +2802,25 @@ impl CodeAssembler {
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
-        cargs: PairMachineTypeExternalReference,
-        cargs_4: pair<MachineType, TNode<T>>,
-        cargs_5: pair<MachineType, TNode<U>>,
-        cargs_6: pair<MachineType, TNode<V>>,
-        cargs_7: pair<MachineType, TNode<W>>,
-        cargs_8: pair<MachineType, TNode<X>>,
+        cargs: pair<MachineType, TNode<ExternalReference>>,
+        cargs_2: pair<MachineType, TNode<T>>,
+        cargs_3: pair<MachineType, TNode<U>>,
+        cargs_4: pair<MachineType, TNode<V>>,
+        cargs_5: pair<MachineType, TNode<W>>,
+        cargs_6: pair<MachineType, TNode<X>>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<ExternalReference>(cargs),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<T>(cargs_4),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<U>(cargs_5),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<V>(cargs_6),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<W>(cargs_7),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<X>(cargs_8),
-                ] as *const [pair<MachineType, *mut Node>; 6]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 6,
-            },
+            initializer_list::of(&[
+                pair::<MachineType, *mut Node>::from_pair_copy::<ExternalReference>(cargs),
+                pair::<MachineType, *mut Node>::from_pair_copy::<T>(cargs_2),
+                pair::<MachineType, *mut Node>::from_pair_copy::<U>(cargs_3),
+                pair::<MachineType, *mut Node>::from_pair_copy::<V>(cargs_4),
+                pair::<MachineType, *mut Node>::from_pair_copy::<W>(cargs_5),
+                pair::<MachineType, *mut Node>::from_pair_copy::<X>(cargs_6),
+            ]),
         )
     }
 
@@ -2964,20 +2830,16 @@ impl CodeAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, TNode<T>>,
-        cargs_4: pair<MachineType, TNode<U>>,
+        cargs_2: pair<MachineType, TNode<U>>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<T>(cargs),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<U>(cargs_4),
-                ] as *const [pair<MachineType, *mut Node>; 2]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                pair::<MachineType, *mut Node>::from_pair_copy::<T>(cargs),
+                pair::<MachineType, *mut Node>::from_pair_copy::<U>(cargs_2),
+            ]),
         )
     }
 
@@ -2989,23 +2851,19 @@ impl CodeAssembler {
         return_type: MachineType,
         mode: SaveFPRegsMode,
         cargs: pair<MachineType, TNode<T>>,
-        cargs_5: pair<MachineType, TNode<U>>,
-        cargs_6: pair<MachineType, TNode<V>>,
+        cargs_2: pair<MachineType, TNode<U>>,
+        cargs_3: pair<MachineType, TNode<V>>,
     ) -> *mut Node {
         Self::call_c_function_with_caller_saved_registers(
             this,
             function,
             return_type,
             mode,
-            InitializerListMachineType {
-                __begin: &[
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<T>(cargs),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<U>(cargs_5),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<V>(cargs_6),
-                ] as *const [pair<MachineType, *mut Node>; 3]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                pair::<MachineType, *mut Node>::from_pair_copy::<T>(cargs),
+                pair::<MachineType, *mut Node>::from_pair_copy::<U>(cargs_2),
+                pair::<MachineType, *mut Node>::from_pair_copy::<V>(cargs_3),
+            ]),
         )
     }
 
@@ -3017,7 +2875,7 @@ impl CodeAssembler {
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_6: TNode<U>,
+        args_2: TNode<U>,
     ) -> *mut Node {
         Self::call_stub_r_impl(
             this,
@@ -3025,10 +2883,7 @@ impl CodeAssembler {
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr(), args_6.to_node_ptr()] as *const [*mut Node; 2] as *const *mut Node,
-                __size: 2,
-            },
+            initializer_list::of(&[args.to_node_ptr(), args_2.to_node_ptr()]),
         )
     }
 
@@ -3047,10 +2902,7 @@ impl CodeAssembler {
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr()] as *const [*mut Node; 1] as *const *mut Node,
-                __size: 1,
-            },
+            initializer_list::of(&[args.to_node_ptr()]),
         )
     }
 
@@ -3062,8 +2914,8 @@ impl CodeAssembler {
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_6: TNode<U>,
-        args_7: TNode<V>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
     ) -> *mut Node {
         Self::call_stub_r_impl(
             this,
@@ -3071,11 +2923,7 @@ impl CodeAssembler {
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr(), args_6.to_node_ptr(), args_7.to_node_ptr()] as *const [*mut Node; 3]
-                    as *const *mut Node,
-                __size: 3,
-            },
+            initializer_list::of(&[args.to_node_ptr(), args_2.to_node_ptr(), args_3.to_node_ptr()]),
         )
     }
 
@@ -3087,9 +2935,9 @@ impl CodeAssembler {
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_6: TNode<U>,
-        args_7: TNode<V>,
-        args_8: TNode<W>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
     ) -> *mut Node {
         Self::call_stub_r_impl(
             this,
@@ -3097,11 +2945,12 @@ impl CodeAssembler {
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr(), args_6.to_node_ptr(), args_7.to_node_ptr(), args_8.to_node_ptr()]
-                    as *const [*mut Node; 4] as *const *mut Node,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+            ]),
         )
     }
 
@@ -3113,10 +2962,10 @@ impl CodeAssembler {
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<T>,
-        args_6: TNode<U>,
-        args_7: TNode<V>,
-        args_8: TNode<W>,
-        args_9: TNode<X>,
+        args_2: TNode<U>,
+        args_3: TNode<V>,
+        args_4: TNode<W>,
+        args_5: TNode<X>,
     ) -> *mut Node {
         Self::call_stub_r_impl(
             this,
@@ -3124,16 +2973,13 @@ impl CodeAssembler {
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                ] as *const [*mut Node; 5] as *const *mut Node,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+            ]),
         )
     }
 
@@ -3145,11 +2991,11 @@ impl CodeAssembler {
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_6: TNode<Object>,
-        args_7: TNode<T>,
-        args_8: TNode<U>,
-        args_9: TNode<V>,
-        args_10: TNode<W>,
+        args_2: TNode<Object>,
+        args_3: TNode<T>,
+        args_4: TNode<U>,
+        args_5: TNode<V>,
+        args_6: TNode<W>,
     ) -> *mut Node {
         Self::call_stub_r_impl(
             this,
@@ -3157,17 +3003,14 @@ impl CodeAssembler {
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                    args_10.to_node_ptr(),
-                ] as *const [*mut Node; 6] as *const *mut Node,
-                __size: 6,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+            ]),
         )
     }
 
@@ -3483,20 +3326,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_context(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Context> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3507,19 +3350,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3534,26 +3377,26 @@ impl CodeAssembler {
     #[inline]
     pub unsafe fn bind_code_assembler_exception_handler_label(
         this: *mut Self,
-        label: *mut CodeAssemblerParameterizedLabel,
-        phis: *mut TNode<UnionHeapNumberBigInt>,
+        label: *mut CodeAssemblerExceptionHandlerLabel,
+        phis: *mut TNode<JSAny>,
     ) {
         Self::bind(
             this,
             CodeAssemblerParameterizedLabelBase::plain_label(label as *mut CodeAssemblerParameterizedLabelBase),
         );
-        CodeAssemblerParameterizedLabel::create_phis(label, phis);
+        CodeAssemblerExceptionHandlerLabel::create_phis(label, phis);
     }
 
     #[inline]
     pub unsafe fn load_raw_ptr_t(this: *mut Self, base: *mut Node) -> TNode<RawPtrT> {
-        Self::unchecked_cast::<RawPtrT>(this, Self::load_machine_type(this, MachineTypeOf_2::<RawPtrT>::VALUE, base))
+        Self::unchecked_cast::<RawPtrT>(this, Self::load_machine_type(this, MachineTypeOf::<RawPtrT>::VALUE, base))
     }
 
     #[inline]
     pub unsafe fn load_with_offset_raw_ptr_t(this: *mut Self, base: *mut Node, offset: TNode<WordT>) -> TNode<RawPtrT> {
         Self::unchecked_cast::<RawPtrT>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<RawPtrT>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<RawPtrT>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -4184,49 +4027,13 @@ impl rt::Destroy for CodeAssembler {
     unsafe fn destroy(this: *mut CodeAssembler) { CodeAssembler::destroy(this) }
 }
 
-pub type CodeAssemblerCheckedNodeHeapObject = CodeAssemblerCheckedNode<HeapObject, true, true>;
+pub type CodeAssemblerCheckedNodeHeapObject = CodeAssemblerCheckedNode<Union3<HeapObject, Smi, Weak<HeapObject>>, true>;
 
-pub type CodeAssemblerCheckedNodeObjectNoFromTyped = CodeAssemblerCheckedNode<Object, false, true>;
-
-pub type CodeAssemblerCheckedNodeObjectFromTyped = CodeAssemblerCheckedNode<Object, true, true>;
-
-pub type CodeAssemblerCheckedNodeRegExpData = CodeAssemblerCheckedNode<RegExpData, true, true>;
-
-pub type CodeAssemblerCheckedNodeTrustedObject = CodeAssemblerCheckedNode<TrustedObject, true, true>;
-
-pub type CodeAssemblerCheckedNodeDescriptorArray = CodeAssemblerCheckedNode<Union<DescriptorArray, WasmStruct>, true>;
-
-pub type CodeAssemblerCheckedNodeFeedbackVector = CodeAssemblerCheckedNode<Union<FeedbackVector, Undefined>, true>;
-
-pub type CodeAssemblerCheckedNodeJSPrototype = CodeAssemblerCheckedNode<Union<JSReceiver, Null>, true>;
-
-pub type CodeAssemblerCheckedNodeSeqOneByteString = CodeAssemblerCheckedNode<Union<SeqOneByteString, String>, true>;
-
-pub type CodeAssemblerCheckedNodeNumber = CodeAssemblerCheckedNode<Union<Smi, HeapNumber>, true>;
-
-pub type CodeAssemblerCheckedNodeMaybeObject = CodeAssemblerCheckedNode<UnionHeapObject, true, true>;
+pub type CodeAssemblerCheckedNodeJSReceiver = CodeAssemblerCheckedNode<Union4<JSReceiver, Map, Tuple2, TheHole>, true>;
 
 pub type CodeAssemblerCheckedNodeSmi = CodeAssemblerCheckedNode<Union<Smi, TrustedFixedArray>, true, true>;
 
-pub trait TrustedCast_2<U, T>: Sized {
-    unsafe fn trusted_cast(
-        this: *mut CodeAssembler,
-        value: TNode<U>,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<T>;
-}
-
-pub trait TrustedCast_3<U, T>: Sized {
-    unsafe fn trusted_cast(
-        this: *mut CodeAssembler,
-        value: TNode<U>,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<T>;
-}
-
-impl<U: Copy> TrustedCast_2<U, Code> for CodeAssembler {
+impl<U: Copy> TrustedCastObject<U, Code> for CodeAssembler {
     #[inline(always)]
     unsafe fn trusted_cast(
         this: *mut Self,
@@ -4239,45 +4046,13 @@ impl<U: Copy> TrustedCast_2<U, Code> for CodeAssembler {
 }
 
 #[cfg(feature = "builtins")]
-impl TrustedCast_3<TrustedObject, RegExpData> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn trusted_cast(
-        this: *mut Self,
-        value: TNode<TrustedObject>,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<RegExpData> {
-        CodeAssembler::trusted_cast_regexp_data(this, value, legitimation, location)
-    }
-}
-
+rt::forward!(CodeAssembler as TrustedCastHeapObject<TrustedObject, RegExpData>: trusted_cast(this: *mut Self, value: TNode<TrustedObject>, legitimation: *const i8, location: *const i8) -> TNode<RegExpData> = Self::trusted_cast_regexp_data);
 #[cfg(feature = "builtins")]
-impl TrustedCast_2<TrustedObject, WasmExportedFunctionData> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn trusted_cast(
-        this: *mut Self,
-        value: TNode<TrustedObject>,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<WasmExportedFunctionData> {
-        CodeAssembler::trusted_cast_wasm_exported_function_data(this, value, legitimation, location)
-    }
-}
-
+rt::forward!(CodeAssembler as TrustedCastObject<TrustedObject, WasmExportedFunctionData>: trusted_cast(this: *mut Self, value: TNode<TrustedObject>, legitimation: *const i8, location: *const i8) -> TNode<WasmExportedFunctionData> = Self::trusted_cast_wasm_exported_function_data);
 #[cfg(feature = "builtins")]
-impl TrustedCast_2<TrustedObject, WasmInternalFunction> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn trusted_cast(
-        this: *mut Self,
-        value: TNode<TrustedObject>,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<WasmInternalFunction> {
-        CodeAssembler::trusted_cast_wasm_internal_function(this, value, legitimation, location)
-    }
-}
+rt::forward!(CodeAssembler as TrustedCastObject<TrustedObject, WasmInternalFunction>: trusted_cast(this: *mut Self, value: TNode<TrustedObject>, legitimation: *const i8, location: *const i8) -> TNode<WasmInternalFunction> = Self::trusted_cast_wasm_internal_function);
 
-impl<U: Copy> TrustedCast_3<U, WasmTrustedInstanceData> for CodeAssembler {
+impl<U: Copy> TrustedCastHeapObject<U, WasmTrustedInstanceData> for CodeAssembler {
     #[inline(always)]
     unsafe fn trusted_cast(
         this: *mut Self,
@@ -4289,105 +4064,20 @@ impl<U: Copy> TrustedCast_3<U, WasmTrustedInstanceData> for CodeAssembler {
     }
 }
 
-pub trait TrustedCast<T>: Sized {
-    unsafe fn trusted_cast(
-        this: *mut CodeAssembler,
-        value: *mut Node,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<T>;
-}
-
 #[cfg(feature = "builtins")]
-impl TrustedCast<BytecodeArray> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn trusted_cast(
-        this: *mut Self,
-        value: *mut Node,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<BytecodeArray> {
-        CodeAssembler::trusted_cast_node_bytecode_array(this, value, legitimation, location)
-    }
-}
-
+rt::forward!(CodeAssembler as TrustedCast<BytecodeArray>: trusted_cast(this: *mut Self, value: *mut Node, legitimation: *const i8, location: *const i8) -> TNode<BytecodeArray> = Self::trusted_cast_node_bytecode_array);
 #[cfg(feature = "builtins")]
-impl TrustedCast<Code> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn trusted_cast(
-        this: *mut Self,
-        value: *mut Node,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<Code> {
-        CodeAssembler::trusted_cast_node_code(this, value, legitimation, location)
-    }
-}
-
+rt::forward!(CodeAssembler as TrustedCast<Code>: trusted_cast(this: *mut Self, value: *mut Node, legitimation: *const i8, location: *const i8) -> TNode<Code> = Self::trusted_cast_node_code);
 #[cfg(feature = "builtins")]
-impl TrustedCast<Smi> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn trusted_cast(
-        this: *mut Self,
-        value: *mut Node,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<Smi> {
-        CodeAssembler::trusted_cast_node_smi(this, value, legitimation, location)
-    }
-}
-
+rt::forward!(CodeAssembler as TrustedCast<Smi>: trusted_cast(this: *mut Self, value: *mut Node, legitimation: *const i8, location: *const i8) -> TNode<Smi> = Self::trusted_cast_node_smi);
 #[cfg(feature = "builtins")]
-impl TrustedCast<TrustedFixedArray> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn trusted_cast(
-        this: *mut Self,
-        value: *mut Node,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<TrustedFixedArray> {
-        CodeAssembler::trusted_cast_node_trusted_fixed_array(this, value, legitimation, location)
-    }
-}
-
+rt::forward!(CodeAssembler as TrustedCast<TrustedFixedArray>: trusted_cast(this: *mut Self, value: *mut Node, legitimation: *const i8, location: *const i8) -> TNode<TrustedFixedArray> = Self::trusted_cast_node_trusted_fixed_array);
 #[cfg(feature = "builtins")]
-impl TrustedCast<Union<Smi, TrustedFixedArray>> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn trusted_cast(
-        this: *mut Self,
-        value: *mut Node,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNodeSmiTrustedFixedArray {
-        CodeAssembler::trusted_cast_node_smi_union(this, value, legitimation, location)
-    }
-}
-
+rt::forward!(CodeAssembler as TrustedCast<Union<Smi, TrustedFixedArray>>: trusted_cast(this: *mut Self, value: *mut Node, legitimation: *const i8, location: *const i8) -> TNode<Union<Smi, TrustedFixedArray>> = Self::trusted_cast_node_smi_union);
 #[cfg(feature = "builtins")]
-impl TrustedCast<Union<WasmImportData, WasmTrustedInstanceData>> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn trusted_cast(
-        this: *mut Self,
-        value: *mut Node,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNodeWasmImportData {
-        CodeAssembler::trusted_cast_node_wasm_import_data(this, value, legitimation, location)
-    }
-}
-
+rt::forward!(CodeAssembler as TrustedCast<Union<WasmImportData, WasmTrustedInstanceData>>: trusted_cast(this: *mut Self, value: *mut Node, legitimation: *const i8, location: *const i8) -> TNode<Union<WasmImportData, WasmTrustedInstanceData>> = Self::trusted_cast_node_wasm_import_data);
 #[cfg(feature = "builtins")]
-impl TrustedCast<WasmInternalFunction> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn trusted_cast(
-        this: *mut Self,
-        value: *mut Node,
-        legitimation: *const i8,
-        location: *const i8,
-    ) -> TNode<WasmInternalFunction> {
-        CodeAssembler::trusted_cast_node_wasm_internal_function(this, value, legitimation, location)
-    }
-}
+rt::forward!(CodeAssembler as TrustedCast<WasmInternalFunction>: trusted_cast(this: *mut Self, value: *mut Node, legitimation: *const i8, location: *const i8) -> TNode<WasmInternalFunction> = Self::trusted_cast_node_wasm_internal_function);
 
 macro_rules! cast {
     ($this:expr, $x:expr) => {
@@ -4417,372 +4107,89 @@ macro_rules! cast_4 {
 }
 pub(crate) use cast_4;
 
-pub trait Parameter<T>: Sized {
-    unsafe fn parameter(this: *mut CodeAssembler, value: i32, loc: SourceLocation) -> TNode<T>;
-}
-
-pub trait Parameter_2<T>: Sized {
-    unsafe fn parameter(this: *mut CodeAssembler, value: i32, loc: SourceLocation) -> TNode<T>;
-}
-
 #[cfg(feature = "builtins")]
-impl Parameter<AllocationSite> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<AllocationSite> {
-        CodeAssembler::parameter_allocation_site(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<AllocationSite>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<AllocationSite> = Self::parameter_allocation_site);
 #[cfg(feature = "builtins")]
-impl Parameter<ArrayBoilerplateDescription> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<ArrayBoilerplateDescription> {
-        CodeAssembler::parameter_array_boilerplate_description(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<ArrayBoilerplateDescription>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<ArrayBoilerplateDescription> = Self::parameter_array_boilerplate_description);
 #[cfg(feature = "builtins")]
-impl Parameter<Boolean> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Boolean> {
-        CodeAssembler::parameter_boolean(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<Boolean>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Boolean> = Self::parameter_boolean);
 #[cfg(feature = "builtins")]
-impl Parameter<BytecodeArray> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<BytecodeArray> {
-        CodeAssembler::parameter::<BytecodeArray>(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<BytecodeArray>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<BytecodeArray> = Self::parameter::<BytecodeArray>);
 #[cfg(feature = "builtins")]
-impl Parameter<Smi> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Smi> {
-        CodeAssembler::parameter::<Smi>(this, value, loc)
-    }
-}
-
-impl Parameter<Context> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Context> {
-        CodeAssembler::parameter_context(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<Smi>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Smi> = Self::parameter::<Smi>);
+rt::forward!(CodeAssembler as Parameter<Context>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Context> = Self::parameter_context);
 #[cfg(feature = "builtins")]
-impl Parameter<DataHandler> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<DataHandler> {
-        CodeAssembler::parameter_data_handler(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<DataHandler>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<DataHandler> = Self::parameter_data_handler);
 #[cfg(feature = "builtins")]
-impl Parameter<EphemeronHashTable> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<EphemeronHashTable> {
-        CodeAssembler::parameter_ephemeron_hash_table(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<EphemeronHashTable>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<EphemeronHashTable> = Self::parameter_ephemeron_hash_table);
 #[cfg(feature = "builtins")]
-impl Parameter<FeedbackCell> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FeedbackCell> {
-        CodeAssembler::parameter_feedback_cell(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<FeedbackCell>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FeedbackCell> = Self::parameter_feedback_cell);
 #[cfg(feature = "builtins")]
-impl Parameter<FeedbackVector> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FeedbackVector> {
-        CodeAssembler::parameter_feedback_vector(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<FeedbackVector>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FeedbackVector> = Self::parameter_feedback_vector);
 #[cfg(feature = "builtins")]
-impl Parameter<FixedArray> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FixedArray> {
-        CodeAssembler::parameter_fixed_array(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<FixedArray>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FixedArray> = Self::parameter_fixed_array);
 #[cfg(feature = "builtins")]
-impl Parameter<FixedArrayBase> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FixedArrayBase> {
-        CodeAssembler::parameter_fixed_array_base(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<FixedArrayBase>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FixedArrayBase> = Self::parameter_fixed_array_base);
 #[cfg(feature = "cctest")]
-impl Parameter_2<GlobalDictionary> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<GlobalDictionary> {
-        CodeAssembler::parameter_global_dictionary(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as test_code_stub_assembler::Parameter<GlobalDictionary>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<GlobalDictionary> = Self::parameter_global_dictionary);
 #[cfg(feature = "builtins")]
-impl Parameter<HeapObject> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<HeapObject> {
-        CodeAssembler::parameter_heap_object(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<HeapObject>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<HeapObject> = Self::parameter_heap_object);
 #[cfg(feature = "builtins")]
-impl Parameter<JSArray> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSArray> {
-        CodeAssembler::parameter_js_array(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSArray>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSArray> = Self::parameter_js_array);
 #[cfg(feature = "builtins")]
-impl Parameter<JSAsyncFunctionObject> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSAsyncFunctionObject> {
-        CodeAssembler::parameter_js_async_function_object(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSAsyncFunctionObject>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSAsyncFunctionObject> = Self::parameter_js_async_function_object);
 #[cfg(feature = "builtins")]
-impl Parameter<JSAsyncGeneratorObject> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSAsyncGeneratorObject> {
-        CodeAssembler::parameter_js_async_generator_object(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSAsyncGeneratorObject>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSAsyncGeneratorObject> = Self::parameter_js_async_generator_object);
 #[cfg(feature = "builtins")]
-impl Parameter<JSFunction> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSFunction> {
-        CodeAssembler::parameter_js_function(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSFunction>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSFunction> = Self::parameter_js_function);
 #[cfg(feature = "builtins")]
-impl Parameter<JSGeneratorObject> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSGeneratorObject> {
-        CodeAssembler::parameter_js_generator_object(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSGeneratorObject>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSGeneratorObject> = Self::parameter_js_generator_object);
 #[cfg(feature = "builtins")]
-impl Parameter<JSMapIterator> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSMapIterator> {
-        CodeAssembler::parameter_js_map_iterator(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSMapIterator>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSMapIterator> = Self::parameter_js_map_iterator);
 #[cfg(feature = "builtins")]
-impl Parameter<JSObject> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSObject> {
-        CodeAssembler::parameter_js_object(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSObject>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSObject> = Self::parameter_js_object);
 #[cfg(feature = "builtins")]
-impl Parameter<JSProxy> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSProxy> {
-        CodeAssembler::parameter_js_proxy(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSProxy>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSProxy> = Self::parameter_js_proxy);
 #[cfg(feature = "builtins")]
-impl Parameter<JSReceiver> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSReceiver> {
-        CodeAssembler::parameter_js_receiver(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSReceiver>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSReceiver> = Self::parameter_js_receiver);
 #[cfg(feature = "builtins")]
-impl Parameter<JSRegExp> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSRegExp> {
-        CodeAssembler::parameter_js_regexp(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSRegExp>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSRegExp> = Self::parameter_js_regexp);
 #[cfg(feature = "builtins")]
-impl Parameter<JSWeakCollection> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSWeakCollection> {
-        CodeAssembler::parameter_js_weak_collection(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSWeakCollection>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSWeakCollection> = Self::parameter_js_weak_collection);
 #[cfg(feature = "builtins")]
-impl Parameter<JSWrappedFunction> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSWrappedFunction> {
-        CodeAssembler::parameter_js_wrapped_function(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSWrappedFunction>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSWrappedFunction> = Self::parameter_js_wrapped_function);
 #[cfg(feature = "builtins")]
-impl Parameter<Microtask> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Microtask> {
-        CodeAssembler::parameter_microtask(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<Microtask>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Microtask> = Self::parameter_microtask);
 #[cfg(feature = "builtins")]
-impl Parameter<Name> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Name> {
-        CodeAssembler::parameter_name(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<Name>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Name> = Self::parameter_name);
 #[cfg(feature = "cctest")]
-impl Parameter_2<NameDictionary> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<NameDictionary> {
-        CodeAssembler::parameter_name_dictionary(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as test_code_stub_assembler::Parameter<NameDictionary>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<NameDictionary> = Self::parameter_name_dictionary);
 #[cfg(feature = "builtins")]
-impl Parameter<NativeContext> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<NativeContext> {
-        CodeAssembler::parameter_native_context(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<NativeContext>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<NativeContext> = Self::parameter_native_context);
 #[cfg(feature = "builtins")]
-impl Parameter<Object> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Object> {
-        CodeAssembler::parameter_object(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<Object>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Object> = Self::parameter_object);
 #[cfg(feature = "builtins")]
-impl Parameter<ObjectBoilerplateDescription> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<ObjectBoilerplateDescription> {
-        CodeAssembler::parameter_object_boilerplate_description(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<ObjectBoilerplateDescription>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<ObjectBoilerplateDescription> = Self::parameter_object_boilerplate_description);
 #[cfg(feature = "builtins")]
-impl Parameter<OrderedHashMap> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<OrderedHashMap> {
-        CodeAssembler::parameter_ordered_hash_map(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<OrderedHashMap>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<OrderedHashMap> = Self::parameter_ordered_hash_map);
 #[cfg(feature = "builtins")]
-impl Parameter<OrderedHashSet> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<OrderedHashSet> {
-        CodeAssembler::parameter_ordered_hash_set(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<OrderedHashSet>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<OrderedHashSet> = Self::parameter_ordered_hash_set);
 #[cfg(feature = "builtins")]
-impl Parameter<RegExpMatchInfo> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<RegExpMatchInfo> {
-        CodeAssembler::parameter_regexp_match_info(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<RegExpMatchInfo>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<RegExpMatchInfo> = Self::parameter_regexp_match_info);
 #[cfg(feature = "builtins")]
-impl Parameter<SharedFunctionInfo> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<SharedFunctionInfo> {
-        CodeAssembler::parameter_shared_function_info(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<SharedFunctionInfo>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<SharedFunctionInfo> = Self::parameter_shared_function_info);
 #[cfg(feature = "builtins")]
-impl Parameter<String> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<String> {
-        CodeAssembler::parameter_string(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<String>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<String> = Self::parameter_string);
 #[cfg(feature = "builtins")]
-impl Parameter<Symbol> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Symbol> {
-        CodeAssembler::parameter_symbol(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<Symbol>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Symbol> = Self::parameter_symbol);
 #[cfg(feature = "builtins")]
-impl Parameter<TaggedIndex> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<TaggedIndex> {
-        CodeAssembler::parameter_tagged_index(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<TaggedIndex>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<TaggedIndex> = Self::parameter_tagged_index);
 #[cfg(feature = "builtins")]
-impl Parameter<Union<FeedbackVector, Undefined>> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNodeFeedbackVector {
-        CodeAssembler::parameter_feedback_vector_union(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<Union<FeedbackVector, Undefined>>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Union<FeedbackVector, Undefined>> = Self::parameter_feedback_vector_union);
 #[cfg(feature = "builtins")]
-impl Parameter<UnionBigInt_2> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<UnionBigInt_2> {
-        CodeAssembler::parameter_js_any_not_smi(this, value, loc)
-    }
-}
-
+rt::forward!(CodeAssembler as Parameter<JSAnyNotSmi>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSAnyNotSmi> = Self::parameter_js_any_not_smi);
 #[cfg(feature = "builtins")]
-impl Parameter<UnionHeapNumberBigInt> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<UnionHeapNumberBigInt> {
-        CodeAssembler::parameter_js_any(this, value, loc)
-    }
-}
-
-pub trait CallRuntime<T, U, V, TArgs0, TArgs1, TArgs2>: Sized {
-    unsafe fn call_runtime(
-        this: *mut CodeAssembler,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TArgs0,
-        args_4: TArgs1,
-        args_5: TArgs2,
-    ) -> TNode<Object>;
-}
-
-pub trait CallRuntime_2<T, U, V, W, X, TArgs0, TArgs1, TArgs2, TArgs3, TArgs4>: Sized {
-    unsafe fn call_runtime(
-        this: *mut CodeAssembler,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TArgs0,
-        args_4: TArgs1,
-        args_5: TArgs2,
-        args_6: TArgs3,
-        args_7: TArgs4,
-    ) -> TNode<Object>;
-}
+rt::forward!(CodeAssembler as Parameter<JSAny>: parameter(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSAny> = Self::parameter_js_any);
 
 #[cfg(feature = "builtins")]
 impl<T: Copy, U: Copy> CallRuntime<T, U, Object, TNode<T>, TNode<U>, TNode<Object>> for CodeAssembler
@@ -4795,209 +4202,33 @@ where
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<T>,
-        args_4: TNode<U>,
-        args_5: TNode<Object>,
+        args_2: TNode<U>,
+        args_3: TNode<Object>,
     ) -> TNode<Object> {
-        CodeAssembler::call_runtime_object_t_node::<T, U>(this, function, context, args, args_4, args_5)
+        CodeAssembler::call_runtime_object_t_node::<T, U>(this, function, context, args, args_2, args_3)
     }
 }
 
 #[cfg(feature = "builtins")]
-impl CallRuntime<JSWeakCollection, Object, Smi, TNode<JSWeakCollection>, TNode<Object>, TNode<Smi>> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<JSWeakCollection>,
-        args_4: TNode<Object>,
-        args_5: TNode<Smi>,
-    ) -> TNode<Object> {
-        CodeAssembler::call_runtime_t_node_object::<JSWeakCollection, Smi>(
-            this, function, context, args, args_4, args_5,
-        )
-    }
-}
-
+rt::forward!(CodeAssembler as CallRuntime<JSWeakCollection, Object, Smi, TNode<JSWeakCollection>, TNode<Object>, TNode<Smi>>: call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<JSWeakCollection>, args_2: TNode<Object>, args_3: TNode<Smi>) -> TNode<Object> = Self::call_runtime_t_node_object::<JSWeakCollection, Smi>);
 #[cfg(feature = "builtins")]
-impl
-    CallRuntime<
-        UnionHeapNumberBigInt,
-        Object,
-        UnionHeapNumberBigInt,
-        TNode<UnionHeapNumberBigInt>,
-        TNode<Object>,
-        TNode<UnionHeapNumberBigInt>,
-    > for CodeAssembler
-{
-    #[inline(always)]
-    unsafe fn call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<Object>,
-        args_5: TNode<UnionHeapNumberBigInt>,
-    ) -> TNode<Object> {
-        CodeAssembler::call_runtime_t_node_object::<UnionHeapNumberBigInt, UnionHeapNumberBigInt>(
-            this, function, context, args, args_4, args_5,
-        )
-    }
-}
-
+rt::forward!(CodeAssembler as CallRuntime<JSAny, Object, JSAny, TNode<JSAny>, TNode<Object>, TNode<JSAny>>: call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<JSAny>, args_2: TNode<Object>, args_3: TNode<JSAny>) -> TNode<Object> = Self::call_runtime_t_node_object::<JSAny, JSAny>);
 #[cfg(feature = "builtins")]
-impl
-    CallRuntime_2<
-        Object,
-        TaggedIndex,
-        HeapObject,
-        UnionHeapNumberBigInt,
-        Object,
-        TNode<Object>,
-        TNode<TaggedIndex>,
-        TNode<HeapObject>,
-        TNode<UnionHeapNumberBigInt>,
-        TNode<Object>,
-    > for CodeAssembler
-{
-    #[inline(always)]
-    unsafe fn call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<Object>,
-        args_4: TNode<TaggedIndex>,
-        args_5: TNode<HeapObject>,
-        args_6: TNode<UnionHeapNumberBigInt>,
-        args_7: TNode<Object>,
-    ) -> TNode<Object> {
-        CodeAssembler::call_runtime_tagged_index_object(this, function, context, args, args_4, args_5, args_6, args_7)
-    }
-}
-
+rt::forward!(CodeAssembler as CallRuntimeObject<Object, TaggedIndex, HeapObject, JSAny, Object, TNode<Object>, TNode<TaggedIndex>, TNode<HeapObject>, TNode<JSAny>, TNode<Object>>: call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<Object>, args_2: TNode<TaggedIndex>, args_3: TNode<HeapObject>, args_4: TNode<JSAny>, args_5: TNode<Object>) -> TNode<Object> = Self::call_runtime_tagged_index_object);
 #[cfg(feature = "builtins")]
-impl CallRuntime<Object, TaggedIndex, HeapObject, TNode<Object>, TNode<TaggedIndex>, TNode<HeapObject>>
-    for CodeAssembler
-{
-    #[inline(always)]
-    unsafe fn call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<Object>,
-        args_4: TNode<TaggedIndex>,
-        args_5: TNode<HeapObject>,
-    ) -> TNode<Object> {
-        CodeAssembler::call_runtime_heap_object(this, function, context, args, args_4, args_5)
-    }
-}
-
+rt::forward!(CodeAssembler as CallRuntime<Object, TaggedIndex, HeapObject, TNode<Object>, TNode<TaggedIndex>, TNode<HeapObject>>: call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<Object>, args_2: TNode<TaggedIndex>, args_3: TNode<HeapObject>) -> TNode<Object> = Self::call_runtime_heap_object);
 #[cfg(feature = "builtins")]
-impl CallRuntime<Smi, Name, HeapObject, TNode<Smi>, TNode<Name>, TNode<HeapObject>> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<Smi>,
-        args_4: TNode<Name>,
-        args_5: TNode<HeapObject>,
-    ) -> TNode<Object> {
-        CodeAssembler::call_runtime_t_node_t_node::<Smi, Name, HeapObject>(
-            this, function, context, args, args_4, args_5,
-        )
-    }
-}
-
+rt::forward!(CodeAssembler as CallRuntime<Smi, Name, HeapObject, TNode<Smi>, TNode<Name>, TNode<HeapObject>>: call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<Smi>, args_2: TNode<Name>, args_3: TNode<HeapObject>) -> TNode<Object> = Self::call_runtime_t_node_t_node::<Smi, Name, HeapObject>);
 #[cfg(feature = "builtins")]
-impl CallRuntime<String, Smi, Smi, TNode<String>, TNode<Smi>, TNode<Smi>> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<String>,
-        args_4: TNode<Smi>,
-        args_5: TNode<Smi>,
-    ) -> TNode<Object> {
-        CodeAssembler::call_runtime_t_node_t_node::<String, Smi, Smi>(this, function, context, args, args_4, args_5)
-    }
-}
-
+rt::forward!(CodeAssembler as CallRuntime<String, Smi, Smi, TNode<String>, TNode<Smi>, TNode<Smi>>: call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<String>, args_2: TNode<Smi>, args_3: TNode<Smi>) -> TNode<Object> = Self::call_runtime_t_node_t_node::<String, Smi, Smi>);
 #[cfg(feature = "builtins")]
-impl CallRuntime<String, String, String, TNode<String>, TNode<String>, TNode<String>> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<String>,
-        args_4: TNode<String>,
-        args_5: TNode<String>,
-    ) -> TNode<Object> {
-        CodeAssembler::call_runtime_t_node_t_node::<String, String, String>(
-            this, function, context, args, args_4, args_5,
-        )
-    }
-}
-
+rt::forward!(CodeAssembler as CallRuntime<String, String, String, TNode<String>, TNode<String>, TNode<String>>: call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<String>, args_2: TNode<String>, args_3: TNode<String>) -> TNode<Object> = Self::call_runtime_t_node_t_node::<String, String, String>);
 #[cfg(feature = "builtins")]
-impl
-    CallRuntime_2<
-        UnionHeapNumberBigInt,
-        UnionHeapNumberBigInt,
-        Object,
-        TaggedIndex,
-        HeapObject,
-        TNode<UnionHeapNumberBigInt>,
-        TNode<UnionHeapNumberBigInt>,
-        TNode<Object>,
-        TNode<TaggedIndex>,
-        TNode<HeapObject>,
-    > for CodeAssembler
-{
-    #[inline(always)]
-    unsafe fn call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<UnionHeapNumberBigInt>,
-        args_5: TNode<Object>,
-        args_6: TNode<TaggedIndex>,
-        args_7: TNode<HeapObject>,
-    ) -> TNode<Object> {
-        CodeAssembler::call_runtime_js_any(this, function, context, args, args_4, args_5, args_6, args_7)
-    }
-}
-
-pub trait TailCallRuntime_2<T, U, V, W, X, TArgs0, TArgs1, TArgs2, TArgs3, TArgs4>: Sized {
-    unsafe fn tail_call_runtime(
-        this: *mut CodeAssembler,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TArgs0,
-        args_4: TArgs1,
-        args_5: TArgs2,
-        args_6: TArgs3,
-        args_7: TArgs4,
-    );
-}
-
-pub trait TailCallRuntime<T, U, V, TArgs0, TArgs1, TArgs2>: Sized {
-    unsafe fn tail_call_runtime(
-        this: *mut CodeAssembler,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TArgs0,
-        args_4: TArgs1,
-        args_5: TArgs2,
-    );
-}
+rt::forward!(CodeAssembler as CallRuntimeObject<JSAny, JSAny, Object, TaggedIndex, HeapObject, TNode<JSAny>, TNode<JSAny>, TNode<Object>, TNode<TaggedIndex>, TNode<HeapObject>>: call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<JSAny>, args_2: TNode<JSAny>, args_3: TNode<Object>, args_4: TNode<TaggedIndex>, args_5: TNode<HeapObject>) -> TNode<Object> = Self::call_runtime_js_any);
 
 #[cfg(feature = "builtins")]
 impl<T: Copy, U: Copy, V: Copy>
-    TailCallRuntime_2<Object, T, U, V, Object, TNode<Object>, TNode<T>, TNode<U>, TNode<V>, TNode<Object>>
+    TailCallRuntimeHeapObject<Object, T, U, V, Object, TNode<Object>, TNode<T>, TNode<U>, TNode<V>, TNode<Object>>
     for CodeAssembler
 where
     TNode<Object>: New<TNode<T>, T> + New<TNode<U>, U> + New<TNode<V>, V>,
@@ -5008,13 +4239,13 @@ where
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<T>,
-        args_5: TNode<U>,
-        args_6: TNode<V>,
-        args_7: TNode<Object>,
+        args_2: TNode<T>,
+        args_3: TNode<U>,
+        args_4: TNode<V>,
+        args_5: TNode<Object>,
     ) {
         CodeAssembler::tail_call_runtime_t_node_object_2::<T, U, V>(
-            this, function, context, args, args_4, args_5, args_6, args_7,
+            this, function, context, args, args_2, args_3, args_4, args_5,
         )
     }
 }
@@ -5030,102 +4261,24 @@ where
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<T>,
-        args_5: TNode<U>,
+        args_2: TNode<T>,
+        args_3: TNode<U>,
     ) {
-        CodeAssembler::tail_call_runtime_t_node_object::<T, U>(this, function, context, args, args_4, args_5)
+        CodeAssembler::tail_call_runtime_t_node_object::<T, U>(this, function, context, args, args_2, args_3)
     }
 }
 
 #[cfg(feature = "builtins")]
-impl TailCallRuntime<Smi, Name, HeapObject, TNode<Smi>, TNode<Name>, TNode<HeapObject>> for CodeAssembler {
-    #[inline(always)]
-    unsafe fn tail_call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<Smi>,
-        args_4: TNode<Name>,
-        args_5: TNode<HeapObject>,
-    ) {
-        CodeAssembler::tail_call_runtime_t_node_t_node::<Smi, Name, HeapObject>(
-            this, function, context, args, args_4, args_5,
-        )
-    }
-}
+rt::forward!(CodeAssembler as TailCallRuntime<Smi, Name, HeapObject, TNode<Smi>, TNode<Name>, TNode<HeapObject>>: tail_call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<Smi>, args_2: TNode<Name>, args_3: TNode<HeapObject>) = Self::tail_call_runtime_t_node_t_node::<Smi, Name, HeapObject>);
+#[cfg(feature = "builtins")]
+rt::forward!(CodeAssembler as TailCallRuntime<JSAny, TaggedIndex, FeedbackVector, TNode<JSAny>, TNode<TaggedIndex>, TNode<FeedbackVector>>: tail_call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<JSAny>, args_2: TNode<TaggedIndex>, args_3: TNode<FeedbackVector>) = Self::tail_call_runtime_t_node_t_node::<JSAny, TaggedIndex, FeedbackVector>);
+#[cfg(feature = "builtins")]
+rt::forward!(CodeAssembler as TailCallRuntime<JSAny, Name, Object, TNode<JSAny>, TNode<Name>, TNode<Object>>: tail_call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<JSAny>, args_2: TNode<Name>, args_3: TNode<Object>) = Self::tail_call_runtime_object_t_node::<Name>);
+#[cfg(feature = "builtins")]
+rt::forward!(CodeAssembler as TailCallRuntime<JSAny, JSAny, Object, TNode<JSAny>, TNode<JSAny>, TNode<Object>>: tail_call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<JSAny>, args_2: TNode<JSAny>, args_3: TNode<Object>) = Self::tail_call_runtime_object_t_node::<JSAny>);
 
 #[cfg(feature = "builtins")]
-impl
-    TailCallRuntime<
-        UnionHeapNumberBigInt,
-        TaggedIndex,
-        FeedbackVector,
-        TNode<UnionHeapNumberBigInt>,
-        TNode<TaggedIndex>,
-        TNode<FeedbackVector>,
-    > for CodeAssembler
-{
-    #[inline(always)]
-    unsafe fn tail_call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<TaggedIndex>,
-        args_5: TNode<FeedbackVector>,
-    ) {
-        CodeAssembler::tail_call_runtime_t_node_t_node::<UnionHeapNumberBigInt, TaggedIndex, FeedbackVector>(
-            this, function, context, args, args_4, args_5,
-        )
-    }
-}
-
-#[cfg(feature = "builtins")]
-impl TailCallRuntime<UnionHeapNumberBigInt, Name, Object, TNode<UnionHeapNumberBigInt>, TNode<Name>, TNode<Object>>
-    for CodeAssembler
-{
-    #[inline(always)]
-    unsafe fn tail_call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<Name>,
-        args_5: TNode<Object>,
-    ) {
-        CodeAssembler::tail_call_runtime_object_t_node::<Name>(this, function, context, args, args_4, args_5)
-    }
-}
-
-#[cfg(feature = "builtins")]
-impl
-    TailCallRuntime<
-        UnionHeapNumberBigInt,
-        UnionHeapNumberBigInt,
-        Object,
-        TNode<UnionHeapNumberBigInt>,
-        TNode<UnionHeapNumberBigInt>,
-        TNode<Object>,
-    > for CodeAssembler
-{
-    #[inline(always)]
-    unsafe fn tail_call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<UnionHeapNumberBigInt>,
-        args_5: TNode<Object>,
-    ) {
-        CodeAssembler::tail_call_runtime_object_t_node::<UnionHeapNumberBigInt>(
-            this, function, context, args, args_4, args_5,
-        )
-    }
-}
-
-#[cfg(feature = "builtins")]
-impl<T: Copy> TailCallRuntime<UnionHeapNumberBigInt, Object, T, TNode<UnionHeapNumberBigInt>, TNode<Object>, TNode<T>>
-    for CodeAssembler
+impl<T: Copy> TailCallRuntime<JSAny, Object, T, TNode<JSAny>, TNode<Object>, TNode<T>> for CodeAssembler
 where
     TNode<Object>: New<TNode<T>, T>,
 {
@@ -5134,45 +4287,16 @@ where
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<Object>,
-        args_5: TNode<T>,
+        args: TNode<JSAny>,
+        args_2: TNode<Object>,
+        args_3: TNode<T>,
     ) {
-        CodeAssembler::tail_call_runtime_t_node_js_any::<T>(this, function, context, args, args_4, args_5)
+        CodeAssembler::tail_call_runtime_t_node_js_any::<T>(this, function, context, args, args_2, args_3)
     }
 }
 
 #[cfg(feature = "builtins")]
-impl
-    TailCallRuntime_2<
-        UnionHeapNumberBigInt,
-        UnionHeapNumberBigInt,
-        Object,
-        TaggedIndex,
-        HeapObject,
-        TNode<UnionHeapNumberBigInt>,
-        TNode<UnionHeapNumberBigInt>,
-        TNode<Object>,
-        TNode<TaggedIndex>,
-        TNode<HeapObject>,
-    > for CodeAssembler
-{
-    #[inline(always)]
-    unsafe fn tail_call_runtime(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<UnionHeapNumberBigInt>,
-        args_5: TNode<Object>,
-        args_6: TNode<TaggedIndex>,
-        args_7: TNode<HeapObject>,
-    ) {
-        CodeAssembler::tail_call_runtime_object_js_any_js_any(
-            this, function, context, args, args_4, args_5, args_6, args_7,
-        )
-    }
-}
+rt::forward!(CodeAssembler as TailCallRuntimeHeapObject<JSAny, JSAny, Object, TaggedIndex, HeapObject, TNode<JSAny>, TNode<JSAny>, TNode<Object>, TNode<TaggedIndex>, TNode<HeapObject>>: tail_call_runtime(this: *mut Self, function: FunctionId, context: TNode<Object>, args: TNode<JSAny>, args_2: TNode<JSAny>, args_3: TNode<Object>, args_4: TNode<TaggedIndex>, args_5: TNode<HeapObject>) = Self::tail_call_runtime_object_js_any_js_any);
 
 /// TODO(solanes, v8:6949): this class should be merged into
 /// TypedCodeAssemblerVariable. It's required to be separate for
@@ -5210,7 +4334,7 @@ impl<T: Copy> TypedCodeAssemblerVariable<T> {
         CodeAssemblerVariable::construct_with_initial_value(
             this as *mut CodeAssemblerVariable,
             assembler,
-            MachineRepresentation::machine_representation(N),
+            MachineRepresentation::from_raw(N),
             initial_value.to_node_ptr(),
         );
     }
@@ -5220,7 +4344,7 @@ impl<T: Copy> TypedCodeAssemblerVariable<T> {
         CodeAssemblerVariable::construct(
             this as *mut CodeAssemblerVariable,
             assembler,
-            MachineRepresentation::machine_representation(N),
+            MachineRepresentation::from_raw(N),
         );
     }
 
@@ -5234,17 +4358,6 @@ impl<T: Copy> TypedCodeAssemblerVariable<T> {
         CodeAssemblerVariable::bind(this as *mut CodeAssemblerVariable, value.to_node_ptr());
     }
 }
-
-pub type TypedCodeAssemblerVariableForInEnumeratorHolder =
-    TypedCodeAssemblerVariable<Union<FixedArray, ForInEnumeratorHolder>>;
-
-pub type TypedCodeAssemblerVariablePropertyArray = TypedCodeAssemblerVariable<Union<FixedArray, PropertyArray>>;
-
-pub type TypedCodeAssemblerVariableJSArray = TypedCodeAssemblerVariable<Union<Null, JSArray>>;
-
-pub type TypedCodeAssemblerVariableHeapNumber = TypedCodeAssemblerVariable<Union<Smi, HeapNumber>>;
-
-pub type TypedCodeAssemblerVariableJSObject = TypedCodeAssemblerVariable<Union<Undefined, JSObject>>;
 
 impl<T: Copy> rt::Destroy for TypedCodeAssemblerVariable<T> {
     #[inline(always)]
@@ -5260,10 +4373,10 @@ pub struct CodeAssemblerLabel {
     pub label: *mut RawMachineLabel,
     /// Map of variables that need to be merged to their phi nodes (or placeholders
     /// for those phis).
-    pub variable_phis: MapNodePtrCodeAssemblerVariableImpl,
+    pub variable_phis: MapNodeCodeAssemblerVariableImpl,
     /// Map of variables to the list of value nodes that have been added from each
     /// merge path in their order of merging.
-    pub variable_merges: MapNodePtrVector,
+    pub variable_merges: MapNodeVector,
 }
 
 #[repr(u32)]
@@ -5284,14 +4397,14 @@ impl CodeAssemblerLabel {
     pub unsafe fn construct_with_merged_variables(
         this: *mut Self,
         assembler: *mut CodeAssembler,
-        merged_variables: *const ZoneVector<*mut CodeAssemblerVariable>,
+        merged_variables: *const CodeAssemblerVariableList,
         type_: CodeAssemblerLabelType,
     ) {
         Self::construct_with_vars_count(
             this,
             assembler,
-            ZoneVector::<*mut CodeAssemblerVariable>::size(merged_variables),
-            ZoneVector::<*mut CodeAssemblerVariable>::index_const(merged_variables, 0),
+            CodeAssemblerVariableList::size(merged_variables),
+            CodeAssemblerVariableList::index(merged_variables, 0),
             type_,
         );
     }
@@ -5329,23 +4442,14 @@ impl rt::Destroy for CodeAssemblerLabel {
     unsafe fn destroy(this: *mut CodeAssemblerLabel) { CodeAssemblerLabel::destroy(this) }
 }
 
-pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self, assembler: *mut CodeAssembler, type_: CodeAssemblerLabelType);
-}
-
-impl Construct for CodeAssemblerLabel {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, assembler: *mut CodeAssembler, type_: CodeAssemblerLabelType) {
-        CodeAssemblerLabel::construct(this, assembler, type_)
-    }
-}
+rt::forward!(CodeAssemblerLabel as ConstructWithAssembler: construct(this: *mut Self, assembler: *mut CodeAssembler, type_: CodeAssemblerLabelType) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeAssemblerParameterizedLabelBase {
     pub state: *mut CodeAssemblerState,
-    pub phi_inputs: VectorNodePtrVectorAllocator,
-    pub phi_nodes: VectorNodePtrAllocator_2,
+    pub phi_inputs: VectorNodeVector,
+    pub phi_nodes: vector<*mut Node, allocator<*mut Node>>,
     pub plain_label: CodeAssemblerLabel,
 }
 
@@ -5353,8 +4457,8 @@ impl CodeAssemblerParameterizedLabelBase {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         CodeAssemblerLabel::destroy(&raw mut (*this).plain_label);
-        VectorNodePtrAllocator_2::destroy(&raw mut (*this).phi_nodes);
-        VectorNodePtrVectorAllocator::destroy_2(&raw mut (*this).phi_inputs);
+        vector::<*mut Node, allocator<*mut Node>>::destroy(&raw mut (*this).phi_nodes);
+        VectorNodeVector::destroy_2(&raw mut (*this).phi_inputs);
     }
 
     #[inline]
@@ -5368,8 +4472,8 @@ impl CodeAssemblerParameterizedLabelBase {
         type_: CodeAssemblerLabelType,
     ) {
         (*this).state = CodeAssembler::state(assembler);
-        VectorNodePtrVectorAllocator::construct(&raw mut (*this).phi_inputs, arity);
-        (*this).phi_nodes = VectorNodePtrAllocator_2::new();
+        (*this).phi_inputs = VectorNodeVector::with_n(arity);
+        (*this).phi_nodes = vector::<*mut Node, allocator<*mut Node>>::new();
         CodeAssemblerLabel::construct(&raw mut (*this).plain_label, assembler, type_);
     }
 
@@ -5379,11 +4483,11 @@ impl CodeAssemblerParameterizedLabelBase {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CodeAssemblerParameterizedLabel {
+pub struct CodeAssemblerExceptionHandlerLabel {
     pub base: CodeAssemblerParameterizedLabelBase,
 }
 
-impl CodeAssemblerParameterizedLabel {
+impl CodeAssemblerExceptionHandlerLabel {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         CodeAssemblerParameterizedLabelBase::destroy(this as *mut CodeAssemblerParameterizedLabelBase);
@@ -5402,75 +4506,38 @@ impl CodeAssemblerParameterizedLabel {
     }
 
     #[inline]
-    pub unsafe fn add_inputs(this: *mut Self, inputs: TNode<UnionHeapNumberBigInt>) {
-        {
-            let mut t = rt::room!([*mut Node; 1]);
-            rt::temp!(t_2, VectorNodePtrAllocator_2);
-            VectorNodePtrAllocator_2::construct_from_initializer_list(
-                t_2.p(),
-                initializer_list::<*mut Node> {
-                    __begin: {
-                        t = [inputs.to_node_ptr()];
-                        &raw const t
-                    } as *const *mut Node,
-                    __size: 1,
-                },
-            );
-            CodeAssemblerParameterizedLabelBase::add_inputs(
-                this as *mut CodeAssemblerParameterizedLabelBase,
-                t_2.live(),
-            );
-        }
+    pub unsafe fn add_inputs(this: *mut Self, inputs: TNode<JSAny>) {
+        CodeAssemblerParameterizedLabelBase::add_inputs(
+            this as *mut CodeAssemblerParameterizedLabelBase,
+            &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::of(&[
+                inputs.to_node_ptr(),
+            ])))
+            .0,
+        );
     }
 
     #[inline]
-    pub unsafe fn create_phis(this: *mut Self, results: *mut TNode<UnionHeapNumberBigInt>) {
-        let phi_nodes: *const VectorNodePtrAllocator_2 = {
-            let mut t = rt::room!([MachineRepresentation; 1]);
-            rt::temp!(t_2, VectorMachineRepresentation);
-            VectorMachineRepresentation::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<MachineRepresentation> {
-                    __begin: {
-                        t = [PHI_MACHINE_REPRESENTATION_OF_JS_ANY];
-                        &raw const t
-                    } as *const MachineRepresentation,
-                    __size: 1,
-                },
-            );
-            CodeAssemblerParameterizedLabelBase::create_phis(
-                this as *mut CodeAssemblerParameterizedLabelBase,
-                t_2.live(),
-            )
-        };
-        let mut it = VectorNodePtrAllocator_2::begin_const(phi_nodes);
+    pub unsafe fn create_phis(this: *mut Self, results: *mut TNode<JSAny>) {
+        let phi_nodes = CodeAssemblerParameterizedLabelBase::create_phis(this as *mut CodeAssemblerParameterizedLabelBase, &mut rt::scoped(vector::<MachineRepresentation, allocator<MachineRepresentation>>::from_initializer_list_initializer_list(initializer_list::of(&[PHI_MACHINE_REPRESENTATION_OF_JS_ANY]))).0);
+        let mut it = vector::<*mut Node, allocator<*mut Node>>::begin(phi_nodes);
         Self::assign_phi(results, *__wrap_iter::<*const *mut Node>::post_inc(&raw mut it, 0).deref());
     }
 
     #[inline]
-    pub unsafe fn assign_phi(result: *mut TNode<UnionHeapNumberBigInt>, phi: *mut Node) {
+    pub unsafe fn assign_phi(result: *mut TNode<JSAny>, phi: *mut Node) {
         if !phi.is_null() {
-            *result = TNode::<UnionHeapNumberBigInt>::unchecked_cast(phi);
+            *result = TNode::<JSAny>::unchecked_cast(phi);
         }
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for CodeAssemblerParameterizedLabel {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CodeAssemblerParameterizedLabel::destroy(this) }
-}
-
-impl Construct for CodeAssemblerParameterizedLabel {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, assembler: *mut CodeAssembler, type_: CodeAssemblerLabelType) {
-        CodeAssemblerParameterizedLabel::construct(this, assembler, type_)
-    }
-}
+rt::forward!(CodeAssemblerExceptionHandlerLabel as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CodeAssemblerExceptionHandlerLabel as ConstructWithAssembler: construct(this: *mut Self, assembler: *mut CodeAssembler, type_: CodeAssemblerLabelType) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeAssemblerState {
-    pub raw_assembler: UniquePtrRawMachineAssembler,
+    pub raw_assembler: unique_ptr<RawMachineAssembler, default_delete<RawMachineAssembler>>,
     pub kind: CodeKind,
     pub name: *const i8,
     pub builtin: Builtin,
@@ -5478,11 +4545,12 @@ pub struct CodeAssemblerState {
     pub variables: ZoneSetCodeAssemblerVariableImpl,
     pub call_prologue: function_6,
     pub call_epilogue: function_6,
-    pub exception_handler_labels: VectorCodeAssemblerExceptionHandlerLabel,
+    pub exception_handler_labels:
+        vector<*mut CodeAssemblerExceptionHandlerLabel, allocator<*mut CodeAssemblerExceptionHandlerLabel>>,
     pub next_variable_id: u32,
     pub jsgraph: *mut JSGraph,
     /// Only used by CodeStubAssembler builtins.
-    pub macro_call_stack: VectorStrPairAllocatorI32,
+    pub macro_call_stack: VectorStrPairI32,
 }
 
 impl CodeAssemblerState {
@@ -5503,7 +4571,7 @@ pub struct ScopedExceptionHandler {
     pub has_handler: bool,
     pub assembler: *mut CodeAssembler,
     pub compatibility_label: *mut CodeAssemblerLabel,
-    pub label: UniquePtrCodeAssemblerExceptionHandlerLabel,
+    pub label: unique_ptr<CodeAssemblerExceptionHandlerLabel, default_delete<CodeAssemblerExceptionHandlerLabel>>,
     pub exception: *mut TypedCodeAssemblerVariable<Object>,
 }
 
@@ -5562,7 +4630,7 @@ impl CodeAssemblerState {
             InstructionSelector::supported_machine_operator_flags(),
             InstructionSelector::alignment_requirements(),
         );
-        (*this).raw_assembler = UniquePtrRawMachineAssembler::with_p(p);
+        (*this).raw_assembler = unique_ptr::<RawMachineAssembler, default_delete<RawMachineAssembler>>::with_p(p);
         (*this).kind = kind;
         (*this).name = name;
         (*this).builtin = builtin;
@@ -5570,7 +4638,9 @@ impl CodeAssemblerState {
         ZoneSetCodeAssemblerVariableImpl::construct(&raw mut (*this).variables, zone);
         (*this).call_prologue = function_6::new();
         (*this).call_epilogue = function_6::new();
-        (*this).exception_handler_labels = VectorCodeAssemblerExceptionHandlerLabel::new();
+        (*this).exception_handler_labels =
+            vector::<*mut CodeAssemblerExceptionHandlerLabel, allocator<*mut CodeAssemblerExceptionHandlerLabel>>::new(
+            );
         (*this).next_variable_id = 0;
         (*this).jsgraph = Zone::make_js_graph(
             zone,
@@ -5581,16 +4651,20 @@ impl CodeAssemblerState {
             RawMachineAssembler::simplified((*this).raw_assembler.arrow()),
             RawMachineAssembler::machine((*this).raw_assembler.arrow()),
         );
-        (*this).macro_call_stack = VectorStrPairAllocatorI32::new();
+        (*this).macro_call_stack = VectorStrPairI32::new();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        VectorStrPairAllocatorI32::destroy(&raw mut (*this).macro_call_stack);
-        VectorCodeAssemblerExceptionHandlerLabel::destroy(&raw mut (*this).exception_handler_labels);
+        VectorStrPairI32::destroy(&raw mut (*this).macro_call_stack);
+        vector::<*mut CodeAssemblerExceptionHandlerLabel, allocator<*mut CodeAssemblerExceptionHandlerLabel>>::destroy(
+            &raw mut (*this).exception_handler_labels,
+        );
         function_6::destroy(&raw mut (*this).call_epilogue);
         function_6::destroy(&raw mut (*this).call_prologue);
         ZoneSetCodeAssemblerVariableImpl::destroy(&raw mut (*this).variables);
-        UniquePtrRawMachineAssembler::destroy_3(&raw mut (*this).raw_assembler);
+        unique_ptr::<RawMachineAssembler, default_delete<RawMachineAssembler>>::destroy_3(
+            &raw mut (*this).raw_assembler,
+        );
     }
 
     pub unsafe fn parameter_count(this: *const Self) -> i32 {
@@ -5624,7 +4698,7 @@ impl BreakOnNodeDecorator {
     #[inline]
     pub unsafe fn new(node_id: u32) -> Self {
         let mut this = Self { base: GraphDecorator::new(), node_id };
-        this.base.vptr = &raw const BREAK_ON_NODE_DECORATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(BREAK_ON_NODE_DECORATOR_VTABLE);
         this
     }
 
@@ -5706,13 +4780,21 @@ impl BuiltinCompilationScheduler {
         let _cmp = cmp_eq_impl_i32_usize(0, (*this).current_batch_zone_size);
         rt::check!(_cmp, v8_fatal, c"0 == current_batch_zone_size_");
         check!(
-            deque::<UniquePtrTurbofanCompilationJob>::empty(&raw const (*this).main_thread_output_queue),
+            deque::<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>::empty(
+                &raw const (*this).main_thread_output_queue
+            ),
             c"main_thread_output_queue_.empty()"
         );
-        deque::<UniquePtrTurbofanCompilationJob>::destroy_2::<64, 64>(&raw mut (*this).main_thread_output_queue);
+        deque::<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>::destroy_2::<64, 64>(
+            &raw mut (*this).main_thread_output_queue,
+        );
     }
 
-    pub unsafe fn compile_code(this: *mut Self, isolate: *mut Isolate, mut job: UniquePtrTurbofanCompilationJob) {
+    pub unsafe fn compile_code(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        mut job: unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
+    ) {
         let _job = rt::guard(&raw mut job);
         let input_zone_batch_size: usize = 1536 * MB as usize;
         // This must be called from the main thread.
@@ -5724,16 +4806,24 @@ impl BuiltinCompilationScheduler {
         if (*this).current_batch_zone_size >= input_zone_batch_size {
             Self::await_and_finalize_current_batch(this, isolate);
         }
-        Self::queue_job(this, isolate, UniquePtrTurbofanCompilationJob::new_move(&raw mut job));
+        Self::queue_job(
+            this,
+            isolate,
+            unique_ptr::<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>::new_move(&raw mut job),
+        );
     }
 
-    pub unsafe fn queue_job(this: *mut Self, isolate: *mut Isolate, mut job: UniquePtrTurbofanCompilationJob) {
+    pub unsafe fn queue_job(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        mut job: unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
+    ) {
         let _job = rt::guard(&raw mut job);
         let v = Zone::allocation_size(OptimizedCompilationInfo::zone(TurbofanCompilationJob::compilation_info(
             job.arrow(),
         )));
         (*this).current_batch_zone_size = (*this).current_batch_zone_size.wrapping_add(v);
-        if (*V8_FLAGS.p()).concurrent_builtin_generation.to_bool() {
+        if V8_FLAGS.concurrent_builtin_generation.to_bool() {
             let dispatcher = Isolate::optimizing_compile_dispatcher(isolate);
             // Spin until we can queue the job.
             while !OptimizingCompileDispatcher::try_queue_for_optimization(dispatcher, &raw mut job) {
@@ -5749,8 +4839,8 @@ impl BuiltinCompilationScheduler {
                 ),
             );
             rt::check!(_cmp, v8_fatal, c"CompilationJob::SUCCEEDED == job->ExecuteJob(isolate->counters()->runtime_call_stats(), isolate->main_thread_local_isolate())");
-            if !(*V8_FLAGS.p()).turbo_profiling.to_bool() {
-                deque::<UniquePtrTurbofanCompilationJob>::push_back_move_move::<64>(
+            if !V8_FLAGS.turbo_profiling.to_bool() {
+                deque::<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>::push_back::<64>(
                     &raw mut (*this).main_thread_output_queue,
                     &raw mut job,
                 );
@@ -5777,20 +4867,26 @@ impl BuiltinCompilationScheduler {
     }
 
     pub unsafe fn await_and_finalize_current_batch(this: *mut Self, isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).concurrent_builtin_generation.to_bool() {
+        if V8_FLAGS.concurrent_builtin_generation.to_bool() {
             let dispatcher = Isolate::optimizing_compile_dispatcher(isolate);
             OptimizingCompileDispatcher::wait_until_compilation_jobs_done(dispatcher);
             (*this).builtins_installed_count =
                 OptimizingCompileDispatcher::install_generated_builtins(dispatcher, (*this).builtins_installed_count);
         } else {
-            while !deque::<UniquePtrTurbofanCompilationJob>::empty(&raw const (*this).main_thread_output_queue) {
+            while !deque::<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>::empty(
+                &raw const (*this).main_thread_output_queue,
+            ) {
                 Self::finalize_job_on_main_thread(
                     this,
                     isolate,
-                    (*deque::<UniquePtrTurbofanCompilationJob>::front::<64>(&raw mut (*this).main_thread_output_queue))
-                        .get(),
+                    (*deque::<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>::front::<64>(
+                        &raw mut (*this).main_thread_output_queue,
+                    ))
+                    .get(),
                 );
-                deque::<UniquePtrTurbofanCompilationJob>::pop_front_2::<64>(&raw mut (*this).main_thread_output_queue);
+                deque::<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>::pop_front_2::<64>(
+                    &raw mut (*this).main_thread_output_queue,
+                );
             }
         }
         (*this).current_batch_zone_size = 0;
@@ -5923,16 +5019,16 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn number_constant(this: *mut Self, value: f64) -> TNodeNumber {
+    pub unsafe fn number_constant(this: *mut Self, value: f64) -> TNode<Number> {
         let mut smi_value: i32 = 0;
         if double_to_smi_integer(value, &raw mut smi_value) {
-            Self::unchecked_cast_t_node::<Smi, Union<Smi, HeapNumber>>(this, Self::smi_constant_i32(this, smi_value))
+            Self::unchecked_cast_t_node::<Smi, Number>(this, Self::smi_constant_i32(this, smi_value))
         } else {
             // We allocate the heap number constant eagerly at this point instead of
             // deferring allocation to code generation
             // (see allocate_and_install_requested_heap_numbers) since that makes it easier
             // to generate constant lookups for embedded builtins.
-            Self::unchecked_cast_t_node::<HeapNumber, Union<Smi, HeapNumber>>(
+            Self::unchecked_cast_t_node::<HeapNumber, Number>(
                 this,
                 Self::heap_constant_no_hole::<HeapNumber>(
                     this,
@@ -5998,7 +5094,7 @@ impl CodeAssembler {
         let internalized_string =
             Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::internalize_string(
                 Self::factory(this) as *mut FactoryBase<Factory>,
-                basic_string_view::<i8, CharTraitsI8>::from_s(str_),
+                string_view::from_s(str_),
             ));
         Self::canonicalize_embedded_builtins_constant_if_needed(
             this,
@@ -6061,20 +5157,16 @@ impl CodeAssembler {
     }
 
     pub unsafe fn try_to_int32_constant(this: *mut Self, node: TNode<IntegralT>, out_value: *mut i32) -> bool {
-        let m = IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new(node.to_node_ptr());
+        let m = Int64Matcher::new(node.to_node_ptr());
         if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base)
-            && IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is_in_range(
-                &raw const m,
-                &(i32::MIN as isize),
-                &(i32::MAX as isize),
-            )
+            && Int64Matcher::is_in_range(&raw const m, &(i32::MIN as isize), &(i32::MAX as isize))
         {
             *out_value =
                 *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(&raw const m.base)
                     as i32;
             return true;
         }
-        let m = IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::new(node.to_node_ptr());
+        let m = Int32Matcher::new(node.to_node_ptr());
         if m.base.has_resolved_value_2() {
             *out_value =
                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(&raw const m.base);
@@ -6084,7 +5176,7 @@ impl CodeAssembler {
     }
 
     pub unsafe fn try_to_int64_constant(this: *mut Self, node: TNode<IntegralT>, out_value: *mut isize) -> bool {
-        let m = IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new(node.to_node_ptr());
+        let m = Int64Matcher::new(node.to_node_ptr());
         if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base) {
             *out_value =
                 *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(&raw const m.base);
@@ -6109,12 +5201,12 @@ impl CodeAssembler {
         node: TNode<IntegralT>,
         out_value: *mut TaggedSmi,
     ) -> bool {
-        let m = IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new(node.to_node_ptr());
+        let m = Int64Matcher::new(node.to_node_ptr());
         if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base) {
             let value =
                 *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(&raw const m.base);
             // Make sure that the value is actually a smi
-            let _cmp = cmp_eq_impl_isize_i32(0, value & ((1 << SMI_SHIFT_SIZE) - 1));
+            let _cmp = cmp_eq_impl_isize_3(0, value & ((1 << SMI_SHIFT_SIZE) - 1));
             rt::check!(_cmp, v8_fatal, c"0 == value & ((static_cast<intptr_t>(1) << kSmiShiftSize) - 1)");
             *out_value = TaggedSmi::with_ptr(value as usize);
             return true;
@@ -6141,7 +5233,7 @@ impl CodeAssembler {
         node: TNode<IntegralT>,
         out_value: *mut isize,
     ) -> bool {
-        let m = IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new(node.to_node_ptr());
+        let m = Int64Matcher::new(node.to_node_ptr());
         if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base) {
             *out_value =
                 *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(&raw const m.base);
@@ -6150,8 +5242,8 @@ impl CodeAssembler {
     }
 
     pub unsafe fn is_undefined_constant(this: *mut Self, node: TNode<Object>) -> bool {
-        let m = HeapObjectMatcherImpl::new(node.to_node_ptr());
-        HeapObjectMatcherImpl::is(
+        let m = HeapObjectMatcher::new(node.to_node_ptr());
+        HeapObjectMatcher::is(
             &raw const m,
             &Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(Isolate::factory(
                 Self::isolate(this),
@@ -6161,8 +5253,8 @@ impl CodeAssembler {
     }
 
     pub unsafe fn is_null_constant(this: *mut Self, node: TNode<Object>) -> bool {
-        let m = HeapObjectMatcherImpl::new(node.to_node_ptr());
-        HeapObjectMatcherImpl::is(
+        let m = HeapObjectMatcher::new(node.to_node_ptr());
+        HeapObjectMatcher::is(
             &raw const m,
             &Handle::<HeapObject>::from_handle::<Null>(FactoryBase::<Factory>::null_value(Isolate::factory(
                 Self::isolate(this),
@@ -6344,7 +5436,7 @@ impl CodeAssembler {
 
     pub unsafe fn unreachable(this: *mut Self) { RawMachineAssembler::unreachable(Self::raw_assembler(this)); }
 
-    pub unsafe fn emit_comment(this: *mut Self, str_: *mut basic_string<i8>) {
+    pub unsafe fn emit_comment(this: *mut Self, str_: *mut string) {
         if !FlagValues::CODE_COMMENTS.to_bool() {
             return;
         }
@@ -6366,14 +5458,14 @@ impl CodeAssembler {
 
     pub unsafe fn push_source_position(this: *mut Self) {
         let position = RawMachineAssembler::get_current_external_source_position(Self::raw_assembler(this));
-        VectorStrPairAllocatorI32::push_back(&raw mut (*(*this).state).macro_call_stack, position);
+        VectorStrPairI32::push_back_copy(&raw mut (*(*this).state).macro_call_stack, position);
     }
 
     pub unsafe fn pop_source_position(this: *mut Self) {
-        VectorStrPairAllocatorI32::pop_back(&raw mut (*(*this).state).macro_call_stack);
+        VectorStrPairI32::pop_back(&raw mut (*(*this).state).macro_call_stack);
     }
 
-    pub unsafe fn get_macro_source_position_stack(this: *const Self) -> *const VectorStrPairAllocatorI32 {
+    pub unsafe fn get_macro_source_position_stack(this: *const Self) -> *const VectorStrPairI32 {
         &raw const (*(*this).state).macro_call_stack
     }
 
@@ -6656,7 +5748,11 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn int32_add_with_overflow(this: *mut Self, a: TNode<Int32T>, b: TNode<Int32T>) -> TNodeInt32T {
+    pub unsafe fn int32_add_with_overflow(
+        this: *mut Self,
+        a: TNode<Int32T>,
+        b: TNode<Int32T>,
+    ) -> TNode<PairT<Int32T, BoolT>> {
         Self::unchecked_cast::<PairT<Int32T, BoolT>>(
             this,
             RawMachineAssembler::int32_add_with_overflow(Self::raw_assembler(this), a.to_node_ptr(), b.to_node_ptr()),
@@ -6716,7 +5812,11 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn int32_mul_with_overflow(this: *mut Self, a: TNode<Int32T>, b: TNode<Int32T>) -> TNodeInt32T {
+    pub unsafe fn int32_mul_with_overflow(
+        this: *mut Self,
+        a: TNode<Int32T>,
+        b: TNode<Int32T>,
+    ) -> TNode<PairT<Int32T, BoolT>> {
         Self::unchecked_cast::<PairT<Int32T, BoolT>>(
             this,
             RawMachineAssembler::int32_mul_with_overflow(Self::raw_assembler(this), a.to_node_ptr(), b.to_node_ptr()),
@@ -6730,7 +5830,11 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn int32_sub_with_overflow(this: *mut Self, a: TNode<Int32T>, b: TNode<Int32T>) -> TNodeInt32T {
+    pub unsafe fn int32_sub_with_overflow(
+        this: *mut Self,
+        a: TNode<Int32T>,
+        b: TNode<Int32T>,
+    ) -> TNode<PairT<Int32T, BoolT>> {
         Self::unchecked_cast::<PairT<Int32T, BoolT>>(
             this,
             RawMachineAssembler::int32_sub_with_overflow(Self::raw_assembler(this), a.to_node_ptr(), b.to_node_ptr()),
@@ -6779,7 +5883,11 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn int64_sub_with_overflow(this: *mut Self, a: TNode<Int64T>, b: TNode<Int64T>) -> TNodeInt64T {
+    pub unsafe fn int64_sub_with_overflow(
+        this: *mut Self,
+        a: TNode<Int64T>,
+        b: TNode<Int64T>,
+    ) -> TNode<PairT<Int64T, BoolT>> {
         Self::unchecked_cast::<PairT<Int64T, BoolT>>(
             this,
             RawMachineAssembler::int64_sub_with_overflow(Self::raw_assembler(this), a.to_node_ptr(), b.to_node_ptr()),
@@ -6793,7 +5901,11 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn int_ptr_add_with_overflow(this: *mut Self, a: TNode<IntPtrT>, b: TNode<IntPtrT>) -> TNodeIntPtrT {
+    pub unsafe fn int_ptr_add_with_overflow(
+        this: *mut Self,
+        a: TNode<IntPtrT>,
+        b: TNode<IntPtrT>,
+    ) -> TNode<PairT<IntPtrT, BoolT>> {
         Self::unchecked_cast::<PairT<IntPtrT, BoolT>>(
             this,
             RawMachineAssembler::int_ptr_add_with_overflow(Self::raw_assembler(this), a.to_node_ptr(), b.to_node_ptr()),
@@ -6864,7 +5976,11 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn int_ptr_mul_with_overflow(this: *mut Self, a: TNode<IntPtrT>, b: TNode<IntPtrT>) -> TNodeIntPtrT {
+    pub unsafe fn int_ptr_mul_with_overflow(
+        this: *mut Self,
+        a: TNode<IntPtrT>,
+        b: TNode<IntPtrT>,
+    ) -> TNode<PairT<IntPtrT, BoolT>> {
         Self::unchecked_cast::<PairT<IntPtrT, BoolT>>(
             this,
             RawMachineAssembler::int_ptr_mul_with_overflow(Self::raw_assembler(this), a.to_node_ptr(), b.to_node_ptr()),
@@ -6878,7 +5994,11 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn int_ptr_sub_with_overflow(this: *mut Self, a: TNode<IntPtrT>, b: TNode<IntPtrT>) -> TNodeIntPtrT {
+    pub unsafe fn int_ptr_sub_with_overflow(
+        this: *mut Self,
+        a: TNode<IntPtrT>,
+        b: TNode<IntPtrT>,
+    ) -> TNode<PairT<IntPtrT, BoolT>> {
         Self::unchecked_cast::<PairT<IntPtrT, BoolT>>(
             this,
             RawMachineAssembler::int_ptr_sub_with_overflow(Self::raw_assembler(this), a.to_node_ptr(), b.to_node_ptr()),
@@ -7182,7 +6302,7 @@ impl CodeAssembler {
         lhs_hi_word: TNode<Word32T>,
         rhs_lo_word: TNode<Word32T>,
         rhs_hi_word: TNode<Word32T>,
-    ) -> TNodeWord32T {
+    ) -> TNode<PairT<Word32T, Word32T>> {
         Self::unchecked_cast::<PairT<Word32T, Word32T>>(
             this,
             RawMachineAssembler::int32_pair_add(
@@ -7201,7 +6321,7 @@ impl CodeAssembler {
         lhs_hi_word: TNode<Word32T>,
         rhs_lo_word: TNode<Word32T>,
         rhs_hi_word: TNode<Word32T>,
-    ) -> TNodeWord32T {
+    ) -> TNode<PairT<Word32T, Word32T>> {
         Self::unchecked_cast::<PairT<Word32T, Word32T>>(
             this,
             RawMachineAssembler::int32_pair_sub(
@@ -7524,7 +6644,7 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn bitcast_maybe_object_to_word(this: *mut Self, a: TNode<UnionHeapObject>) -> TNode<IntPtrT> {
+    pub unsafe fn bitcast_maybe_object_to_word(this: *mut Self, a: TNode<MaybeObject>) -> TNode<IntPtrT> {
         Self::unchecked_cast::<IntPtrT>(
             this,
             RawMachineAssembler::bitcast_maybe_object_to_word(Self::raw_assembler(this), a.to_node_ptr()),
@@ -7540,7 +6660,7 @@ impl CodeAssembler {
 
     pub unsafe fn bitcast_tagged_to_word_for_tag_and_smi_bits(
         this: *mut Self,
-        a: TNode<UnionObject>,
+        a: TNode<UnionHeapObject>,
     ) -> TNode<IntPtrT> {
         Self::unchecked_cast::<IntPtrT>(
             this,
@@ -7859,21 +6979,21 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn int32_abs_with_overflow(this: *mut Self, a: TNode<Int32T>) -> TNodeInt32T {
+    pub unsafe fn int32_abs_with_overflow(this: *mut Self, a: TNode<Int32T>) -> TNode<PairT<Int32T, BoolT>> {
         Self::unchecked_cast::<PairT<Int32T, BoolT>>(
             this,
             RawMachineAssembler::int32_abs_with_overflow(Self::raw_assembler(this), a.to_node_ptr()),
         )
     }
 
-    pub unsafe fn int64_abs_with_overflow(this: *mut Self, a: TNode<Int64T>) -> TNodeInt64T {
+    pub unsafe fn int64_abs_with_overflow(this: *mut Self, a: TNode<Int64T>) -> TNode<PairT<Int64T, BoolT>> {
         Self::unchecked_cast::<PairT<Int64T, BoolT>>(
             this,
             RawMachineAssembler::int64_abs_with_overflow(Self::raw_assembler(this), a.to_node_ptr()),
         )
     }
 
-    pub unsafe fn int_ptr_abs_with_overflow(this: *mut Self, a: TNode<IntPtrT>) -> TNodeIntPtrT {
+    pub unsafe fn int_ptr_abs_with_overflow(this: *mut Self, a: TNode<IntPtrT>) -> TNode<PairT<IntPtrT, BoolT>> {
         Self::unchecked_cast::<PairT<IntPtrT, BoolT>>(
             this,
             RawMachineAssembler::int_ptr_abs_with_overflow(Self::raw_assembler(this), a.to_node_ptr()),
@@ -8087,7 +7207,7 @@ impl CodeAssembler {
         )
     }
 
-    pub unsafe fn load_root_map_word(this: *mut Self, root_index: RootIndex) -> TNode<UnionObject> {
+    pub unsafe fn load_root_map_word(this: *mut Self, root_index: RootIndex) -> TNode<UnionHeapObject> {
         TNode::from_t_node_object(Self::load_root(this, root_index))
     }
 
@@ -8643,10 +7763,15 @@ impl CodeAssembler {
     }
 
     pub unsafe fn handle_exception(this: *mut Self, node: *mut Node) {
-        if VectorCodeAssemblerExceptionHandlerLabel::empty(&raw const (*(*this).state).exception_handler_labels) {
+        if vector::<*mut CodeAssemblerExceptionHandlerLabel, allocator<*mut CodeAssemblerExceptionHandlerLabel>>::empty(
+            &raw const (*(*this).state).exception_handler_labels,
+        ) {
             return;
         }
-        let label = *VectorCodeAssemblerExceptionHandlerLabel::back(&raw mut (*(*this).state).exception_handler_labels);
+        let label = *vector::<
+            *mut CodeAssemblerExceptionHandlerLabel,
+            allocator<*mut CodeAssemblerExceptionHandlerLabel>,
+        >::back_mut(&raw mut (*(*this).state).exception_handler_labels);
         if Operator::has_property(Node::op(node), OperatorProperty::NoThrow) {
             return;
         }
@@ -8658,7 +7783,7 @@ impl CodeAssembler {
         Self::bind(this, exception);
         let op = CommonOperatorBuilder::if_exception(RawMachineAssembler::common(Self::raw_assembler(this)));
         let exception_value = RawMachineAssembler::add_node_with_n1_node(Self::raw_assembler(this), op, node, node);
-        CodeAssemblerParameterizedLabel::add_inputs(
+        CodeAssemblerExceptionHandlerLabel::add_inputs(
             label,
             <CodeAssemblerCheckedNode<Object, false>>::to_js_any_t_node(&mut Self::cast(
                 this,
@@ -8737,7 +7862,7 @@ impl CodeAssembler {
             } else {
                 CallDescriptorFlag::NoAllocate
             }),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
         let ref_ = Self::external_constant(this, ExternalReference::create_function_id(function));
         let arity = Self::int32_constant(this, argc);
@@ -8866,7 +7991,7 @@ impl CodeAssembler {
             argc,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
         let ref_ = Self::external_constant(this, ExternalReference::create_function_id(function));
         rt::local!(inputs = NodeArray::<10>::construct());
@@ -9045,9 +8170,9 @@ impl CodeAssembler {
         descriptor: *const CallInterfaceDescriptor,
         target: TNode<RawPtrT>,
         args: TNode<Object>,
-        args_4: TNode<IntPtrT>,
-        args_5: TNode<BytecodeArray>,
-        args_6: TNode<ExternalReference>,
+        args_2: TNode<IntPtrT>,
+        args_3: TNode<BytecodeArray>,
+        args_4: TNode<ExternalReference>,
     ) {
         let call_descriptor = Linkage::get_bytecode_dispatch_call_descriptor(
             Self::zone(this),
@@ -9057,9 +8182,9 @@ impl CodeAssembler {
         let mut nodes: [*mut Node; 5] = [
             target.to_node_ptr(),
             args.to_node_ptr(),
+            args_2.to_node_ptr(),
+            args_3.to_node_ptr(),
             args_4.to_node_ptr(),
-            args_5.to_node_ptr(),
-            args_6.to_node_ptr(),
         ];
         let _cmp = cmp_eq_impl_i32_usize((*descriptor).get_parameter_count().wrapping_add(1), arraysize!(nodes));
         rt::check!(_cmp, v8_fatal, c"descriptor.GetParameterCount() + 1 == (sizeof(ArraySizeHelper(nodes)))");
@@ -9135,7 +8260,7 @@ impl CodeAssembler {
 
     pub unsafe fn call_c_function_n(
         this: *mut Self,
-        signature: *mut Signature<MachineType>,
+        signature: *mut MachineSignature,
         input_count: i32,
         inputs: *const *mut Node,
     ) -> *mut Node {
@@ -9152,7 +8277,7 @@ impl CodeAssembler {
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
-        args: InitializerListMachineType,
+        args: initializer_list<pair<MachineType, *mut Node>>,
     ) -> *mut Node {
         RawMachineAssembler::call_c_function_with_args(Self::raw_assembler(this), function, return_type, args)
     }
@@ -9161,7 +8286,7 @@ impl CodeAssembler {
         this: *mut Self,
         function: *mut Node,
         return_type: MachineType,
-        args: InitializerListMachineType,
+        args: initializer_list<pair<MachineType, *mut Node>>,
     ) -> *mut Node {
         RawMachineAssembler::call_c_function_without_function_descriptor(
             Self::raw_assembler(this),
@@ -9176,7 +8301,7 @@ impl CodeAssembler {
         function: *mut Node,
         return_type: MachineType,
         mode: SaveFPRegsMode,
-        args: InitializerListMachineType,
+        args: initializer_list<pair<MachineType, *mut Node>>,
     ) -> *mut Node {
         RawMachineAssembler::call_c_function_with_caller_saved_registers(
             Self::raw_assembler(this),
@@ -9347,7 +8472,7 @@ impl CodeAssembler {
         this: *mut Self,
         index: *mut Node,
         default_label: *mut CodeAssemblerLabel,
-        cases: *const InitializerListInstanceTypeCodeAssemblerLabel,
+        cases: *const initializer_list<pair<InstanceType, *mut CodeAssemblerLabel>>,
     ) {
         let case_count = (*cases).size();
         let labels = Zone::allocate_array::<*mut RawMachineLabel>(Self::zone(this), case_count);
@@ -9357,7 +8482,7 @@ impl CodeAssembler {
             let pair { first: value, second: label } = *at_1;
             *labels.add(i) = (*label).label;
             CodeAssemblerLabel::merge_variables(label);
-            *<SmallVector<i32, 8>>::index(case_values, i) = value as i32;
+            *<SmallVector<i32, 8>>::index_mut(case_values, i) = value as i32;
             i = i.wrapping_add(1);
         }
         CodeAssemblerLabel::merge_variables(default_label);
@@ -9365,7 +8490,7 @@ impl CodeAssembler {
             Self::raw_assembler(this),
             index,
             (*default_label).label,
-            <SmallVector<i32, 8>>::data(case_values),
+            <SmallVector<i32, 8>>::data_mut(case_values),
             labels,
             case_count,
         );
@@ -9388,7 +8513,9 @@ impl CodeAssembler {
     pub unsafe fn zone(this: *const Self) -> *mut Zone { RawMachineAssembler::zone(Self::raw_assembler(this)) }
 
     pub unsafe fn is_exception_handler_active(this: *const Self) -> bool {
-        !VectorCodeAssemblerExceptionHandlerLabel::empty(&raw const (*(*this).state).exception_handler_labels)
+        !vector::<*mut CodeAssemblerExceptionHandlerLabel, allocator<*mut CodeAssemblerExceptionHandlerLabel>>::empty(
+            &raw const (*(*this).state).exception_handler_labels,
+        )
     }
 
     pub unsafe fn raw_assembler(this: *const Self) -> *mut RawMachineAssembler { (*(*this).state).raw_assembler.get() }
@@ -9435,12 +8562,7 @@ impl CodeAssemblerVariable {
             CodeAssemblerVariableImpl::new(rep, CodeAssemblerState::next_variable_id(CodeAssembler::state(assembler))),
         );
         (*this).state = CodeAssembler::state(assembler);
-        SetCodeAssemblerVariableImpl::insert::<
-            __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
-            (),
-            (),
-            (),
-        >(&raw mut (*(*this).state).variables.base, &raw const (*this).impl_);
+        SetCodeAssemblerVariableImpl::insert_copy(&raw mut (*(*this).state).variables.base, &raw const (*this).impl_);
     }
 
     pub unsafe fn construct_with_initial_value(
@@ -9454,10 +8576,7 @@ impl CodeAssemblerVariable {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        SetCodeAssemblerVariableImpl::erase_k::<(), ()>(
-            &raw mut (*(*this).state).variables.base,
-            &raw const (*this).impl_,
-        );
+        SetCodeAssemblerVariableImpl::erase_k(&raw mut (*(*this).state).variables.base, &raw const (*this).impl_);
     }
 
     pub unsafe fn bind(this: *mut Self, value: *mut Node) { (*(*this).impl_).value = value; }
@@ -9470,16 +8589,13 @@ impl CodeAssemblerVariable {
 }
 
 pub unsafe fn print_code_assembler_variable_impl(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     impl_: *const CodeAssemblerVariableImpl,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     os
 }
 
-pub unsafe fn print_code_assembler_variable(
-    os: *mut basic_ostream,
-    variable: *const CodeAssemblerVariable,
-) -> *mut basic_ostream {
+pub unsafe fn print_code_assembler_variable(os: *mut ostream, variable: *const CodeAssemblerVariable) -> *mut ostream {
     os
 }
 
@@ -9495,8 +8611,8 @@ impl CodeAssemblerLabel {
         (*this).merge_count = 0;
         (*this).state = CodeAssembler::state(assembler);
         (*this).label = std::ptr::null_mut::<RawMachineLabel>();
-        MapNodePtrCodeAssemblerVariableImpl::construct(&raw mut (*this).variable_phis);
-        MapNodePtrVector::construct(&raw mut (*this).variable_merges);
+        MapNodeCodeAssemblerVariableImpl::construct(&raw mut (*this).variable_phis);
+        MapNodeVector::construct(&raw mut (*this).variable_merges);
         (*this).label = Zone::make::<RawMachineLabel>(
             CodeAssembler::zone(assembler),
             RawMachineLabel::new(if matches!(type_, CodeAssemblerLabelType::Deferred) {
@@ -9506,7 +8622,7 @@ impl CodeAssemblerLabel {
             }),
         );
         for i in 0..vars_count {
-            *MapNodePtrCodeAssemblerVariableImpl::index_code_assembler_variable_impl(
+            *MapNodeCodeAssemblerVariableImpl::index_copy(
                 &raw mut (*this).variable_phis,
                 &raw const (**vars.add(i)).impl_,
             ) = std::ptr::null_mut::<Node>();
@@ -9515,53 +8631,56 @@ impl CodeAssemblerLabel {
 
     pub unsafe fn destroy(this: *mut Self) {
         RawMachineLabel::destroy((*this).label);
-        MapNodePtrVector::destroy::<TreeNodeNodePtrVector, ()>(&raw mut (*this).variable_merges);
-        MapNodePtrCodeAssemblerVariableImpl::destroy_4::<allocator<TreeNodeNodePtrCodeAssemblerVariableImpl>>(
+        MapNodeVector::destroy::<__tree_node<ValueTypeNode, PairCodeAssemblerVariableImplConst>, ()>(
+            &raw mut (*this).variable_merges,
+        );
+        MapNodeCodeAssemblerVariableImpl::destroy_2::<allocator<TreeNodeNodeCodeAssemblerVariableImpl>>(
             &raw mut (*this).variable_phis,
         );
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for CodeAssemblerLabel {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CodeAssemblerLabel::destroy(this) }
-}
+rt::forward!(CodeAssemblerLabel as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl CodeAssemblerLabel {
     pub unsafe fn merge_variables(this: *mut Self) {
         (*this).merge_count = (*this).merge_count.wrapping_add(1);
-        let mut begin = SetCodeAssemblerVariableImpl::begin(&raw mut (*(*this).state).variables.base);
-        let end = SetCodeAssemblerVariableImpl::end(&raw mut (*(*this).state).variables.base);
+        let mut begin = SetCodeAssemblerVariableImpl::begin_mut(&raw mut (*(*this).state).variables.base);
+        let end = SetCodeAssemblerVariableImpl::end_mut(&raw mut (*(*this).state).variables.base);
         while ne_tree_const_iterator::<
             *mut CodeAssemblerVariableImpl,
             __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
         >(begin, end)
         {
-            let var =
-                *TreeConstIteratorCodeAssemblerVariableImpl::deref::<*mut CodeAssemblerVariableImpl>(&raw const begin);
+            let var = *__tree_const_iterator::<
+                *mut CodeAssemblerVariableImpl,
+                *mut __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
+            >::deref::<*mut CodeAssemblerVariableImpl>(&raw const begin);
             let mut count: usize = 0;
             let node = (*var).value;
             if !node.is_null() {
-                let i = MapNodePtrVector::find(&raw mut (*this).variable_merges, &raw const var);
-                if ne::<*mut CodeAssemblerVariableImpl, VectorNodePtrAllocator_2, TreeNodeNodePtrVector>(
-                    i,
-                    MapNodePtrVector::end(&raw mut (*this).variable_merges),
-                ) {
-                    VectorNodePtrAllocator_2::push_back(
-                        &raw mut (*__map_iterator::<TreeIteratorNodePtrVector>::arrow(&raw const i)).second,
+                let i = MapNodeVector::find_mut_5(&raw mut (*this).variable_merges, &raw const var);
+                if ne::<
+                    *mut CodeAssemblerVariableImpl,
+                    vector<*mut Node, allocator<*mut Node>>,
+                    __tree_node<ValueTypeNode, PairCodeAssemblerVariableImplConst>,
+                >(i, MapNodeVector::end_mut(&raw mut (*this).variable_merges))
+                {
+                    vector::<*mut Node, allocator<*mut Node>>::push_back_copy(
+                        &raw mut (*MapIteratorNodeVector::arrow(&raw const i)).second,
                         node,
                     );
-                    count = VectorNodePtrAllocator_2::size(
-                        &raw const (*__map_iterator::<TreeIteratorNodePtrVector>::arrow(&raw const i)).second,
+                    count = vector::<*mut Node, allocator<*mut Node>>::size(
+                        &raw const (*MapIteratorNodeVector::arrow(&raw const i)).second,
                     );
                 } else {
                     count = 1;
                     {
-                        rt::temp!(t, VectorNodePtrAllocator_2);
-                        VectorNodePtrAllocator_2::construct_with_x(t.p(), 1, &raw const node);
+                        rt::temp!(t, vector<*mut Node, allocator<*mut Node>>);
+                        *t.p() = vector::<*mut Node, allocator<*mut Node>>::with_n_and_x(1, &raw const node);
                         let a = t.live();
-                        VectorNodePtrAllocator_2::assign_move(
-                            MapNodePtrVector::index(&raw mut (*this).variable_merges, &raw const var),
+                        vector::<*mut Node, allocator<*mut Node>>::assign_move(
+                            MapNodeVector::index_copy(&raw mut (*this).variable_merges, &raw const var),
                             a,
                         );
                     }
@@ -9573,25 +8692,29 @@ impl CodeAssemblerLabel {
             // If the label is already bound, we already know the set of variables to
             // merge and phi nodes have already been created.
             if (*this).bound {
-                let phi = MapNodePtrCodeAssemblerVariableImpl::find(&raw mut (*this).variable_phis, &raw const var);
-                if ne::<*mut CodeAssemblerVariableImpl, *mut Node, TreeNodeNodePtrCodeAssemblerVariableImpl>(
+                let phi = MapNodeCodeAssemblerVariableImpl::find_mut_5(&raw mut (*this).variable_phis, &raw const var);
+                if ne::<*mut CodeAssemblerVariableImpl, *mut Node, TreeNodeNodeCodeAssemblerVariableImpl>(
                     phi,
-                    MapNodePtrCodeAssemblerVariableImpl::end(&raw mut (*this).variable_phis),
+                    MapNodeCodeAssemblerVariableImpl::end_mut(&raw mut (*this).variable_phis),
                 ) {
                     RawMachineAssembler::append_phi_input(
                         (*(*this).state).raw_assembler.arrow(),
-                        (*__map_iterator::<TreeIteratorNodePtrCodeAssemblerVariableImpl>::arrow(&raw const phi)).second,
+                        (*MapIteratorNodeCodeAssemblerVariableImpl::arrow(&raw const phi)).second,
                         node,
                     );
                 } else {
-                    let i = MapNodePtrVector::find(&raw mut (*this).variable_merges, &raw const var);
-                    ne::<*mut CodeAssemblerVariableImpl, VectorNodePtrAllocator_2, TreeNodeNodePtrVector>(
-                        i,
-                        MapNodePtrVector::end(&raw mut (*this).variable_merges),
-                    );
+                    let i = MapNodeVector::find_mut_5(&raw mut (*this).variable_merges, &raw const var);
+                    ne::<
+                        *mut CodeAssemblerVariableImpl,
+                        vector<*mut Node, allocator<*mut Node>>,
+                        __tree_node<ValueTypeNode, PairCodeAssemblerVariableImplConst>,
+                    >(i, MapNodeVector::end_mut(&raw mut (*this).variable_merges));
                 }
             }
-            TreeConstIteratorCodeAssemblerVariableImpl::inc(&raw mut begin);
+            __tree_const_iterator::<
+                *mut CodeAssemblerVariableImpl,
+                *mut __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
+            >::inc(&raw mut begin);
         }
     }
 
@@ -9603,30 +8726,35 @@ impl CodeAssemblerLabel {
     pub unsafe fn update_variables_after_bind(this: *mut Self) {
         // Make sure that all variables that have changed along any path up to this
         // point are marked as merge variables.
-        let mut begin = SetCodeAssemblerVariableImpl::begin(&raw mut (*(*this).state).variables.base);
-        let end = SetCodeAssemblerVariableImpl::end(&raw mut (*(*this).state).variables.base);
+        let mut begin = SetCodeAssemblerVariableImpl::begin_mut(&raw mut (*(*this).state).variables.base);
+        let end = SetCodeAssemblerVariableImpl::end_mut(&raw mut (*(*this).state).variables.base);
         while ne_tree_const_iterator::<
             *mut CodeAssemblerVariableImpl,
             __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
         >(begin, end)
         {
-            let var =
-                *TreeConstIteratorCodeAssemblerVariableImpl::deref::<*mut CodeAssemblerVariableImpl>(&raw const begin);
+            let var = *__tree_const_iterator::<
+                *mut CodeAssemblerVariableImpl,
+                *mut __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
+            >::deref::<*mut CodeAssemblerVariableImpl>(&raw const begin);
             let mut shared_value: *mut Node = std::ptr::null_mut::<Node>();
-            let i = MapNodePtrVector::find(&raw mut (*this).variable_merges, &raw const var);
-            if ne::<*mut CodeAssemblerVariableImpl, VectorNodePtrAllocator_2, TreeNodeNodePtrVector>(
-                i,
-                MapNodePtrVector::end(&raw mut (*this).variable_merges),
-            ) {
-                let range = &raw mut (*__map_iterator::<TreeIteratorNodePtrVector>::arrow(&raw const i)).second;
-                for value in
-                    rt::values(VectorNodePtrAllocator_2::begin(range).__i, VectorNodePtrAllocator_2::end(range).__i)
-                {
+            let i = MapNodeVector::find_mut_5(&raw mut (*this).variable_merges, &raw const var);
+            if ne::<
+                *mut CodeAssemblerVariableImpl,
+                vector<*mut Node, allocator<*mut Node>>,
+                __tree_node<ValueTypeNode, PairCodeAssemblerVariableImplConst>,
+            >(i, MapNodeVector::end_mut(&raw mut (*this).variable_merges))
+            {
+                let range = &raw mut (*MapIteratorNodeVector::arrow(&raw const i)).second;
+                for value in rt::values(
+                    vector::<*mut Node, allocator<*mut Node>>::begin_mut(range).__i,
+                    vector::<*mut Node, allocator<*mut Node>>::end_mut(range).__i,
+                ) {
                     if value != shared_value {
                         if shared_value.is_null() {
                             shared_value = value;
                         } else {
-                            *MapNodePtrCodeAssemblerVariableImpl::index_code_assembler_variable_impl(
+                            *MapNodeCodeAssemblerVariableImpl::index_copy(
                                 &raw mut (*this).variable_phis,
                                 &raw const var,
                             ) = std::ptr::null_mut::<Node>();
@@ -9634,95 +8762,100 @@ impl CodeAssemblerLabel {
                     }
                 }
             }
-            TreeConstIteratorCodeAssemblerVariableImpl::inc(&raw mut begin);
+            __tree_const_iterator::<
+                *mut CodeAssemblerVariableImpl,
+                *mut __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
+            >::inc(&raw mut begin);
         }
-        let mut begin_2 = MapNodePtrCodeAssemblerVariableImpl::begin(&raw mut (*this).variable_phis);
-        let end_2 = MapNodePtrCodeAssemblerVariableImpl::end(&raw mut (*this).variable_phis);
-        while ne::<*mut CodeAssemblerVariableImpl, *mut Node, TreeNodeNodePtrCodeAssemblerVariableImpl>(begin_2, end_2)
-        {
-            let var = *__map_iterator::<TreeIteratorNodePtrCodeAssemblerVariableImpl>::deref(&raw const begin_2);
+        let mut begin_2 = MapNodeCodeAssemblerVariableImpl::begin_mut(&raw mut (*this).variable_phis);
+        let end_2 = MapNodeCodeAssemblerVariableImpl::end_mut(&raw mut (*this).variable_phis);
+        while ne::<*mut CodeAssemblerVariableImpl, *mut Node, TreeNodeNodeCodeAssemblerVariableImpl>(begin_2, end_2) {
+            let var = *MapIteratorNodeCodeAssemblerVariableImpl::deref(&raw const begin_2);
             let var_impl = var.first;
-            let i = MapNodePtrVector::find(&raw mut (*this).variable_merges, &raw const var_impl);
+            let i = MapNodeVector::find_mut_5(&raw mut (*this).variable_merges, &raw const var_impl);
             let phi = RawMachineAssembler::phi_i32(
                 (*(*this).state).raw_assembler.arrow(),
                 (*var.first).rep,
                 (*this).merge_count as i32,
-                VectorNodePtrAllocator_2::index(
-                    &raw mut (*__map_iterator::<TreeIteratorNodePtrVector>::arrow(&raw const i)).second,
+                vector::<*mut Node, allocator<*mut Node>>::index_mut(
+                    &raw mut (*MapIteratorNodeVector::arrow(&raw const i)).second,
                     0,
                 ),
             );
-            *MapNodePtrCodeAssemblerVariableImpl::index_code_assembler_variable_impl(
-                &raw mut (*this).variable_phis,
-                &raw const var_impl,
-            ) = phi;
-            __map_iterator::<TreeIteratorNodePtrCodeAssemblerVariableImpl>::inc(&raw mut begin_2);
+            *MapNodeCodeAssemblerVariableImpl::index_copy(&raw mut (*this).variable_phis, &raw const var_impl) = phi;
+            MapIteratorNodeCodeAssemblerVariableImpl::inc(&raw mut begin_2);
         }
         // Bind all variables to a merge phi, the common value along all paths or
         // null.
-        let mut begin_3 = SetCodeAssemblerVariableImpl::begin(&raw mut (*(*this).state).variables.base);
-        let end_3 = SetCodeAssemblerVariableImpl::end(&raw mut (*(*this).state).variables.base);
+        let mut begin_3 = SetCodeAssemblerVariableImpl::begin_mut(&raw mut (*(*this).state).variables.base);
+        let end_3 = SetCodeAssemblerVariableImpl::end_mut(&raw mut (*(*this).state).variables.base);
         while ne_tree_const_iterator::<
             *mut CodeAssemblerVariableImpl,
             __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
         >(begin_3, end_3)
         {
-            let var = *TreeConstIteratorCodeAssemblerVariableImpl::deref::<*mut CodeAssemblerVariableImpl>(
-                &raw const begin_3,
-            );
-            let i = MapNodePtrCodeAssemblerVariableImpl::find(&raw mut (*this).variable_phis, &raw const var);
-            if ne::<*mut CodeAssemblerVariableImpl, *mut Node, TreeNodeNodePtrCodeAssemblerVariableImpl>(
+            let var = *__tree_const_iterator::<
+                *mut CodeAssemblerVariableImpl,
+                *mut __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
+            >::deref::<*mut CodeAssemblerVariableImpl>(&raw const begin_3);
+            let i = MapNodeCodeAssemblerVariableImpl::find_mut_5(&raw mut (*this).variable_phis, &raw const var);
+            if ne::<*mut CodeAssemblerVariableImpl, *mut Node, TreeNodeNodeCodeAssemblerVariableImpl>(
                 i,
-                MapNodePtrCodeAssemblerVariableImpl::end(&raw mut (*this).variable_phis),
+                MapNodeCodeAssemblerVariableImpl::end_mut(&raw mut (*this).variable_phis),
             ) {
-                (*var).value =
-                    (*__map_iterator::<TreeIteratorNodePtrCodeAssemblerVariableImpl>::arrow(&raw const i)).second;
+                (*var).value = (*MapIteratorNodeCodeAssemblerVariableImpl::arrow(&raw const i)).second;
             } else {
-                let j = MapNodePtrVector::find(&raw mut (*this).variable_merges, &raw const var);
-                if ne::<*mut CodeAssemblerVariableImpl, VectorNodePtrAllocator_2, TreeNodeNodePtrVector>(
-                    j,
-                    MapNodePtrVector::end(&raw mut (*this).variable_merges),
-                ) && VectorNodePtrAllocator_2::size(
-                    &raw const (*__map_iterator::<TreeIteratorNodePtrVector>::arrow(&raw const j)).second,
-                ) == (*this).merge_count
+                let j = MapNodeVector::find_mut_5(&raw mut (*this).variable_merges, &raw const var);
+                if ne::<
+                    *mut CodeAssemblerVariableImpl,
+                    vector<*mut Node, allocator<*mut Node>>,
+                    __tree_node<ValueTypeNode, PairCodeAssemblerVariableImplConst>,
+                >(j, MapNodeVector::end_mut(&raw mut (*this).variable_merges))
+                    && vector::<*mut Node, allocator<*mut Node>>::size(
+                        &raw const (*MapIteratorNodeVector::arrow(&raw const j)).second,
+                    ) == (*this).merge_count
                 {
-                    (*var).value = *VectorNodePtrAllocator_2::back(
-                        &raw mut (*__map_iterator::<TreeIteratorNodePtrVector>::arrow(&raw const j)).second,
+                    (*var).value = *vector::<*mut Node, allocator<*mut Node>>::back_mut(
+                        &raw mut (*MapIteratorNodeVector::arrow(&raw const j)).second,
                     );
                 } else {
                     (*var).value = std::ptr::null_mut::<Node>();
                 }
             }
-            TreeConstIteratorCodeAssemblerVariableImpl::inc(&raw mut begin_3);
+            __tree_const_iterator::<
+                *mut CodeAssemblerVariableImpl,
+                *mut __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
+            >::inc(&raw mut begin_3);
         }
         (*this).bound = true;
     }
 }
 
 impl CodeAssemblerParameterizedLabelBase {
-    pub unsafe fn add_inputs(this: *mut Self, inputs: *mut VectorNodePtrAllocator_2) {
-        if !VectorNodePtrAllocator_2::empty(&raw const (*this).phi_nodes) {
+    pub unsafe fn add_inputs(this: *mut Self, inputs: *mut vector<*mut Node, allocator<*mut Node>>) {
+        if !vector::<*mut Node, allocator<*mut Node>>::empty(&raw const (*this).phi_nodes) {
             let mut i: usize = 0;
-            while i < VectorNodePtrAllocator_2::size(inputs) {
+            while i < vector::<*mut Node, allocator<*mut Node>>::size(inputs) {
                 'next: {
                     // We use {nullptr} as a sentinel for an uninitialized value.
-                    if (*VectorNodePtrAllocator_2::index(&raw mut (*this).phi_nodes, i)).is_null() {
+                    if (*vector::<*mut Node, allocator<*mut Node>>::index_mut(&raw mut (*this).phi_nodes, i)).is_null()
+                    {
                         break 'next;
                     }
                     RawMachineAssembler::append_phi_input(
                         (*(*this).state).raw_assembler.arrow(),
-                        *VectorNodePtrAllocator_2::index(&raw mut (*this).phi_nodes, i),
-                        *VectorNodePtrAllocator_2::index(inputs, i),
+                        *vector::<*mut Node, allocator<*mut Node>>::index_mut(&raw mut (*this).phi_nodes, i),
+                        *vector::<*mut Node, allocator<*mut Node>>::index_mut(inputs, i),
                     );
                 }
                 i += 1;
             }
         } else {
             let mut i: usize = 0;
-            while i < VectorNodePtrAllocator_2::size(inputs) {
-                VectorNodePtrAllocator_2::push_back(
-                    VectorNodePtrVectorAllocator::index(&raw mut (*this).phi_inputs, i),
-                    *VectorNodePtrAllocator_2::index(inputs, i),
+            while i < vector::<*mut Node, allocator<*mut Node>>::size(inputs) {
+                vector::<*mut Node, allocator<*mut Node>>::push_back_copy(
+                    VectorNodeVector::index_mut(&raw mut (*this).phi_inputs, i),
+                    *vector::<*mut Node, allocator<*mut Node>>::index_mut(inputs, i),
                 );
                 i += 1;
             }
@@ -9732,11 +8865,11 @@ impl CodeAssemblerParameterizedLabelBase {
     pub unsafe fn create_phi(
         this: *mut Self,
         rep: MachineRepresentation,
-        inputs: *const VectorNodePtrAllocator_2,
+        inputs: *const vector<*mut Node, allocator<*mut Node>>,
     ) -> *mut Node {
         for input in rt::values(
-            VectorNodePtrAllocator_2::begin_const(inputs).__i,
-            VectorNodePtrAllocator_2::end_const(inputs).__i,
+            vector::<*mut Node, allocator<*mut Node>>::begin(inputs).__i,
+            vector::<*mut Node, allocator<*mut Node>>::end(inputs).__i,
         ) {
             // We use {nullptr} as a sentinel for an uninitialized value. We must not
             // create phi nodes for these.
@@ -9747,27 +8880,27 @@ impl CodeAssemblerParameterizedLabelBase {
         RawMachineAssembler::phi_i32(
             (*(*this).state).raw_assembler.arrow(),
             rep,
-            VectorNodePtrAllocator_2::size(inputs) as i32,
-            VectorNodePtrAllocator_2::front_const(inputs),
+            vector::<*mut Node, allocator<*mut Node>>::size(inputs) as i32,
+            vector::<*mut Node, allocator<*mut Node>>::front(inputs),
         )
     }
 
     pub unsafe fn create_phis(
         this: *mut Self,
-        representations: *mut VectorMachineRepresentation,
-    ) -> *const VectorNodePtrAllocator_2 {
-        VectorNodePtrAllocator_2::reserve(
+        representations: *mut vector<MachineRepresentation, allocator<MachineRepresentation>>,
+    ) -> *const vector<*mut Node, allocator<*mut Node>> {
+        vector::<*mut Node, allocator<*mut Node>>::reserve(
             &raw mut (*this).phi_nodes,
-            VectorNodePtrVectorAllocator::size(&raw const (*this).phi_inputs),
+            VectorNodeVector::size(&raw const (*this).phi_inputs),
         );
         let mut i: usize = 0;
-        while i < VectorNodePtrVectorAllocator::size(&raw const (*this).phi_inputs) {
-            VectorNodePtrAllocator_2::push_back_move_move(
+        while i < VectorNodeVector::size(&raw const (*this).phi_inputs) {
+            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
                 &raw mut (*this).phi_nodes,
                 Self::create_phi(
                     this,
-                    *VectorMachineRepresentation::index(representations, i),
-                    VectorNodePtrVectorAllocator::index(&raw mut (*this).phi_inputs, i),
+                    *vector::<MachineRepresentation, allocator<MachineRepresentation>>::index_mut(representations, i),
+                    VectorNodeVector::index_mut(&raw mut (*this).phi_inputs, i),
                 ),
             );
             i += 1;
@@ -9777,12 +8910,14 @@ impl CodeAssemblerParameterizedLabelBase {
 }
 
 impl CodeAssemblerState {
-    pub unsafe fn push_exception_handler(this: *mut Self, label: *mut CodeAssemblerParameterizedLabel) {
-        VectorCodeAssemblerExceptionHandlerLabel::push_back(&raw mut (*this).exception_handler_labels, label);
+    pub unsafe fn push_exception_handler(this: *mut Self, label: *mut CodeAssemblerExceptionHandlerLabel) {
+        vector::<*mut CodeAssemblerExceptionHandlerLabel, allocator<*mut CodeAssemblerExceptionHandlerLabel>>::push_back_copy(&raw mut (*this).exception_handler_labels, label);
     }
 
     pub unsafe fn pop_exception_handler(this: *mut Self) {
-        VectorCodeAssemblerExceptionHandlerLabel::pop_back(&raw mut (*this).exception_handler_labels);
+        vector::<*mut CodeAssemblerExceptionHandlerLabel, allocator<*mut CodeAssemblerExceptionHandlerLabel>>::pop_back(
+            &raw mut (*this).exception_handler_labels,
+        );
     }
 }
 
@@ -9790,12 +8925,13 @@ impl ScopedExceptionHandler {
     pub unsafe fn construct(
         this: *mut Self,
         assembler: *mut CodeAssembler,
-        label: *mut CodeAssemblerParameterizedLabel,
+        label: *mut CodeAssemblerExceptionHandlerLabel,
     ) {
         (*this).has_handler = !label.is_null();
         (*this).assembler = assembler;
         (*this).compatibility_label = std::ptr::null_mut::<CodeAssemblerLabel>();
-        (*this).label = UniquePtrCodeAssemblerExceptionHandlerLabel::new();
+        (*this).label =
+            unique_ptr::<CodeAssemblerExceptionHandlerLabel, default_delete<CodeAssemblerExceptionHandlerLabel>>::new();
         (*this).exception = std::ptr::null_mut::<TypedCodeAssemblerVariable<Object>>();
         if (*this).has_handler {
             CodeAssemblerState::push_exception_handler(CodeAssembler::state((*this).assembler), label);
@@ -9813,17 +8949,11 @@ impl ScopedExceptionHandler {
         (*this).has_handler = !label.is_null();
         (*this).assembler = assembler;
         (*this).compatibility_label = label;
-        (*this).label = UniquePtrCodeAssemblerExceptionHandlerLabel::new();
+        (*this).label =
+            unique_ptr::<CodeAssemblerExceptionHandlerLabel, default_delete<CodeAssemblerExceptionHandlerLabel>>::new();
         (*this).exception = exception;
         if (*this).has_handler {
-            UniquePtrCodeAssemblerExceptionHandlerLabel::assign_move_unique_ptr_move(
-                &raw mut (*this).label,
-                &mut rt::scoped(make_unique_code_assembler::<CodeAssemblerParameterizedLabel>(
-                    assembler,
-                    CodeAssemblerLabelType::Deferred,
-                ))
-                .0,
-            );
+            unique_ptr::<CodeAssemblerExceptionHandlerLabel, default_delete<CodeAssemblerExceptionHandlerLabel>>::assign_move_unique_ptr(&raw mut (*this).label, &mut rt::scoped(make_unique_code_assembler::<CodeAssemblerExceptionHandlerLabel>(assembler, CodeAssemblerLabelType::Deferred)).0);
             CodeAssemblerState::push_exception_handler(CodeAssembler::state((*this).assembler), (*this).label.get());
         }
     }
@@ -9842,7 +8972,7 @@ impl ScopedExceptionHandler {
             if inside_block {
                 CodeAssembler::goto((*this).assembler, skip);
             }
-            let mut e = TNode::<UnionHeapNumberBigInt>::new();
+            let mut e = TNode::<JSAny>::new();
             CodeAssembler::bind_code_assembler_exception_handler_label(
                 (*this).assembler,
                 (*this).label.get(),
@@ -9856,6 +8986,8 @@ impl ScopedExceptionHandler {
                 CodeAssembler::bind((*this).assembler, skip);
             }
         }
-        UniquePtrCodeAssemblerExceptionHandlerLabel::destroy_2::<()>(&raw mut (*this).label);
+        unique_ptr::<CodeAssemblerExceptionHandlerLabel, default_delete<CodeAssemblerExceptionHandlerLabel>>::destroy_2::<
+            (),
+        >(&raw mut (*this).label);
     }
 }

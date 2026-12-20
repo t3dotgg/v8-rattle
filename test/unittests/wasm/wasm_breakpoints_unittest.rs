@@ -4,17 +4,41 @@
 //
 // From test/unittests/wasm/wasm-breakpoints-unittest.cc
 
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::commands::roundtrip_command::Call;
 use crate::include::v8_isolate;
 use crate::include::v8_context::Context;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::Eq;
-use crate::lib::array::{Array0_3, array};
-use crate::lib::functional::function_6;
-use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::__wrap_iter;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
+use crate::src::base::enum_set::BreakReasons;
+use crate::src::base::logging::{Eq, check};
+use crate::src::debug::debug_interface;
+use crate::src::debug::debug::{Debug, StepAction};
+use crate::src::debug::debug_interface::{DebugDelegate, ExceptionType, set_debug_delegate};
+use crate::src::debug::interface_types::Location;
+use crate::src::execution::frames::{DebuggableStackFrameIterator, FrameSummary, WasmFrameSummary};
+use crate::src::execution::isolate::Isolate;
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
+use crate::src::objects::objects::Object;
+use crate::src::objects::script::Script;
+use crate::src::wasm::wasm_value::WasmValue;
+#[cfg(feature = "testing")]
+use crate::test_::common::flag_utils::FlagScope;
+#[cfg(feature = "testing")]
+use crate::test_::common::wasm::wasm_macro_gen::to_byte_module_type_index;
+#[cfg(feature = "testing")]
+use crate::test_::common::wasm::wasm_run_utils::{
+    TestExecutionTier, TestingModuleBuilder, WasmFunctionCompiler, WasmRunnerBase, test_execution_tier,
+};
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestInfo};
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+};
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+#[cfg(feature = "unittests")]
 use crate::lib::memory::{
     UniquePtrWasmBreakpointsTestRunWasmLiftoffRegress10889Test,
     UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest,
@@ -41,71 +65,95 @@ use crate::lib::memory::{
     UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest,
     UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest,
     UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest,
-    UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest, allocator, make_unique,
-    shared_ptr,
+    UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::__empty;
-use crate::lib::vector::{
-    VectorBreakLocationAllocator, VectorBreakPoint, VectorBreakpointValues, VectorI32Allocator,
-    VectorLocationAllocator, VectorWasmValueAllocator,
-};
-use crate::src::base::enum_set::EnumSet;
+#[cfg(feature = "unittests")]
+use crate::src::base::logging::cmp_ne_impl_tagged;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_execution_test_base;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::wasm::wasm_breakpoints_unittest;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::wasm::wasm_breakpoints_unittest::{wasm_vec_f64, wasm_vec_i32, wasm_vec_isize};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner, WasmRunner0};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_maybe::NewWithZone;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::array::array;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional::function_6;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::initializer_list::initializer_list;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::iterator::__wrap_iter;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::{make_unique, shared_ptr};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string::string;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string_view::string_view;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::type_traits::Call_2;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::base::logging::{
-    check, check_eq, check_eq_3, check_gt_3, cmp_eq_impl_13, cmp_eq_impl_7, cmp_eq_impl_8, cmp_eq_impl_i32_usize,
-    cmp_ne_impl_tagged, v8_fatal,
+    check_eq, check_eq_3, check_gt_3, cmp_eq_impl_4, cmp_eq_impl_5, cmp_eq_impl_i32_lhs, cmp_eq_impl_i32_usize,
+    v8_fatal,
 };
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::base::macros::bit_cast;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::base::vector::{ConstVector, vector_of_array_ref};
-use crate::src::codegen::signature::Signature;
-use crate::src::debug::debug_interface;
-use crate::src::debug::debug::{Debug, StepAction};
-use crate::src::debug::debug_interface::{BreakReason, DebugDelegate, ExceptionType, set_debug_delegate};
-use crate::src::debug::interface_types::Location;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::signature::FunctionSig;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::debug::interface_types::BreakLocation;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::execution::execution::Execution;
-use crate::src::execution::frames::{DebuggableStackFrameIterator, FrameSummary, StackFrame, WasmFrame, WasmFrameSummary};
-use crate::src::execution::isolate::Isolate;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::execution::frames::{StackFrame, WasmFrame};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::flags::flags::V8_FLAGS;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
-use crate::src::handles::maybe_handles::MaybeDirectHandle;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::factory::Factory;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::factory_base::FactoryBase;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::contexts;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::debug_objects::BreakPoint;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, TypeIdForManaged};
-use crate::src::objects::objects::Object;
-use crate::src::objects::script::Script;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::smi::Smi;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::string::String;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::tagged::{TaggedObject, TaggedSmi};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::value_type::{ValueType, WASM_F32, WASM_F64, WASM_I32, WASM_I64};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::wasm_code_manager::NativeModule;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::wasm_constants::VOID_CODE;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::wasm_debug::DebugInfo;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject, WasmScript};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::wasm_opcodes::{
     EXPR_BLOCK, EXPR_BR, EXPR_BR_IF, EXPR_CALL_FUNCTION, EXPR_DROP, EXPR_END, EXPR_F32_S_CONVERT_I32, EXPR_F64_CONST,
     EXPR_F64_DIV, EXPR_F64_S_CONVERT_I64, EXPR_I32_ADD, EXPR_I32_CONST, EXPR_I32_GE_U, EXPR_I32_SUB, EXPR_I64_CONST,
     EXPR_LOCAL_GET, EXPR_LOCAL_SET, EXPR_LOOP, EXPR_NOP, EXPR_RETURN,
 };
-use crate::src::wasm::wasm_value::{Construct, WasmValue};
-use crate::test_::common::flag_utils::FlagScope;
-use crate::test_::common::wasm::wasm_macro_gen::to_byte_module_type_index;
-use crate::test_::common::wasm::wasm_run_utils::{
-    TestExecutionTier, TestingModuleBuilder, WasmFunctionCompiler, WasmRunnerBase, test_execution_tier,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_execution_test_base;
-use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner, WasmRunner_2};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
-};
-use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSetupShouldBeSpelledSetUp;
 
+#[cfg(feature = "unittests")]
 pub unsafe fn translate_location(runner: *mut WasmRunnerBase, loc: *const Location) -> Location {
     // Convert locations from {func_index, offset_in_func} to
     // {0, offset_in_module}.
@@ -119,6 +167,7 @@ pub unsafe fn translate_location(runner: *mut WasmRunnerBase, loc: *const Locati
     }
 }
 
+#[cfg(feature = "unittests")]
 pub unsafe fn check_locations(
     runner: *mut WasmRunnerBase,
     native_module: *const NativeModule,
@@ -126,10 +175,10 @@ pub unsafe fn check_locations(
     end: Location,
     expected_locations_init: initializer_list<Location>,
 ) {
-    rt::scoped!(VectorBreakLocationAllocator, locations = VectorBreakLocationAllocator::new());
-    rt::scoped!(VectorLocationAllocator, expected_locations = VectorLocationAllocator::new());
+    rt::scoped!(vector<BreakLocation, allocator<BreakLocation>>, locations = vector::<BreakLocation, allocator<BreakLocation>>::new());
+    rt::scoped!(vector<Location, allocator<Location>>, expected_locations = vector::<Location, allocator<Location>>::new());
     for loc in rt::values(expected_locations_init.begin(), expected_locations_init.end()) {
-        VectorLocationAllocator::push_back_move_move(
+        vector::<Location, allocator<Location>>::push_back_move(
             &raw mut expected_locations,
             translate_location(runner, &raw const loc),
         );
@@ -143,53 +192,70 @@ pub unsafe fn check_locations(
     check!(success, c"success");
     rt::printf(
         c"got %d locations: ".as_ptr(),
-        rt::va!(VectorBreakLocationAllocator::size(&raw const locations) as i32),
+        rt::va!(vector::<BreakLocation, allocator<BreakLocation>>::size(&raw const locations) as i32),
     );
     let mut i: usize = 0;
-    let e = VectorBreakLocationAllocator::size(&raw const locations);
+    let e = vector::<BreakLocation, allocator<BreakLocation>>::size(&raw const locations);
     while i != e {
         rt::printf(
             c"%s<%d,%d>".as_ptr(),
             rt::va!(
                 if i == 0 { rt::EMPTY.as_ptr() } else { c", ".as_ptr() },
-                Location::get_line_number(VectorBreakLocationAllocator::index(&raw mut locations, i) as *const Location),
-                Location::get_column_number(
-                    VectorBreakLocationAllocator::index(&raw mut locations, i) as *const Location
-                )
+                Location::get_line_number(vector::<BreakLocation, allocator<BreakLocation>>::index_mut(
+                    &raw mut locations,
+                    i
+                ) as *const Location),
+                Location::get_column_number(vector::<BreakLocation, allocator<BreakLocation>>::index_mut(
+                    &raw mut locations,
+                    i
+                ) as *const Location)
             ),
         );
         i = i.wrapping_add(1);
     }
     rt::printf(c"\n".as_ptr(), rt::va!());
     check_eq_3!(
-        VectorLocationAllocator::size(&raw const expected_locations),
-        VectorBreakLocationAllocator::size(&raw const locations),
+        vector::<Location, allocator<Location>>::size(&raw const expected_locations),
+        vector::<BreakLocation, allocator<BreakLocation>>::size(&raw const locations),
         c"expected_locations.size() == locations.size()"
     );
     let mut i: usize = 0;
-    let e = VectorBreakLocationAllocator::size(&raw const locations);
+    let e = vector::<BreakLocation, allocator<BreakLocation>>::size(&raw const locations);
     while i != e {
         check_eq!(
-            Location::get_line_number(VectorLocationAllocator::index(&raw mut expected_locations, i)),
-            Location::get_line_number(VectorBreakLocationAllocator::index(&raw mut locations, i) as *const Location),
+            Location::get_line_number(vector::<Location, allocator<Location>>::index_mut(
+                &raw mut expected_locations,
+                i
+            )),
+            Location::get_line_number(vector::<BreakLocation, allocator<BreakLocation>>::index_mut(
+                &raw mut locations,
+                i
+            ) as *const Location),
             c"expected_locations[i].GetLineNumber() == locations[i].GetLineNumber()"
         );
         check_eq!(
-            Location::get_column_number(VectorLocationAllocator::index(&raw mut expected_locations, i)),
-            Location::get_column_number(VectorBreakLocationAllocator::index(&raw mut locations, i) as *const Location),
+            Location::get_column_number(vector::<Location, allocator<Location>>::index_mut(
+                &raw mut expected_locations,
+                i
+            )),
+            Location::get_column_number(vector::<BreakLocation, allocator<BreakLocation>>::index_mut(
+                &raw mut locations,
+                i
+            ) as *const Location),
             c"expected_locations[i].GetColumnNumber() == locations[i].GetColumnNumber()"
         );
         i = i.wrapping_add(1);
     }
 }
 
+#[cfg(feature = "unittests")]
 pub unsafe fn check_locations_fail(
     runner: *mut WasmRunnerBase,
     native_module: *const NativeModule,
     start: Location,
     end: Location,
 ) {
-    rt::scoped!(VectorBreakLocationAllocator, locations = VectorBreakLocationAllocator::new());
+    rt::scoped!(vector<BreakLocation, allocator<BreakLocation>>, locations = vector::<BreakLocation, allocator<BreakLocation>>::new());
     let success = WasmScript::get_possible_breakpoints(
         native_module,
         &translate_location(runner, &raw const start),
@@ -199,15 +265,17 @@ pub unsafe fn check_locations_fail(
     check!(!success, c"!success");
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BreakHandler {
     pub base: DebugDelegate,
     pub isolate: *mut Isolate,
     pub count: i32,
-    pub expected_breaks: VectorBreakPoint,
+    pub expected_breaks: vector<BreakHandlerBreakPoint, allocator<BreakHandlerBreakPoint>>,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum BreakHandlerAction {
@@ -217,6 +285,7 @@ pub enum BreakHandlerAction {
     StepOut = 0,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BreakHandlerBreakPoint {
@@ -225,6 +294,7 @@ pub struct BreakHandlerBreakPoint {
     pub pre_action: function_6,
 }
 
+#[cfg(feature = "unittests")]
 impl BreakHandlerBreakPoint {
     #[inline]
     pub unsafe fn construct(this: *mut Self, position: i32, action: BreakHandlerAction) {
@@ -240,6 +310,7 @@ pub struct BreakPointClosure {
     pub _empty: u8,
 }
 
+#[cfg(feature = "unittests")]
 impl BreakHandlerBreakPoint {
     #[inline]
     pub unsafe fn new(position: i32, action: BreakHandlerAction, pre_action: *mut function_6) -> Self {
@@ -247,18 +318,20 @@ impl BreakHandlerBreakPoint {
     }
 }
 
+#[cfg(feature = "unittests")]
 impl rt::Destroy for BreakHandlerBreakPoint {
     #[inline(always)]
     unsafe fn destroy(this: *mut BreakHandlerBreakPoint) { BreakHandlerBreakPoint::destroy(this) }
 }
 
+#[cfg(feature = "unittests")]
 impl BreakHandlerBreakPoint {
     #[inline]
-    pub unsafe fn new_copy(p1: *const Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            position: (*p1).position,
-            action: (*p1).action,
-            pre_action: function_6::new_copy(&raw const (*p1).pre_action),
+            position: (*other).position,
+            action: (*other).action,
+            pre_action: function_6::new_copy(&raw const (*other).pre_action),
         }
     }
 
@@ -266,6 +339,7 @@ impl BreakHandlerBreakPoint {
     pub unsafe fn destroy(this: *mut Self) { function_6::destroy(&raw mut (*this).pre_action); }
 }
 
+#[cfg(feature = "unittests")]
 impl BreakHandler {
     #[inline]
     pub unsafe fn construct(
@@ -274,24 +348,28 @@ impl BreakHandler {
         expected_breaks: initializer_list<BreakHandlerBreakPoint>,
     ) {
         *(this as *mut DebugDelegate) = DebugDelegate::new();
-        (*this).base.vptr = &raw const BREAK_HANDLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BREAK_HANDLER_VTABLE);
         (*this).isolate = isolate;
         (*this).count = 0;
-        VectorBreakPoint::construct_from_initializer_list_initializer_list_6(
-            &raw mut (*this).expected_breaks,
-            expected_breaks,
-        );
+        (*this).expected_breaks = vector::<BreakHandlerBreakPoint, allocator<BreakHandlerBreakPoint>>::from_initializer_list_initializer_list_2(expected_breaks);
         set_debug_delegate((*this).isolate as *mut v8_isolate::Isolate, this as *mut DebugDelegate);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const BREAK_HANDLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BREAK_HANDLER_VTABLE);
         // Check that all expected breakpoints have been hit.
-        let _cmp = cmp_eq_impl_i32_usize((*this).count, VectorBreakPoint::size(&raw const (*this).expected_breaks));
+        let _cmp = cmp_eq_impl_i32_usize(
+            (*this).count,
+            vector::<BreakHandlerBreakPoint, allocator<BreakHandlerBreakPoint>>::size(
+                &raw const (*this).expected_breaks,
+            ),
+        );
         rt::check!(_cmp, v8_fatal, c"count_ == expected_breaks_.size()");
         set_debug_delegate((*this).isolate as *mut v8_isolate::Isolate, std::ptr::null_mut::<DebugDelegate>());
-        VectorBreakPoint::destroy_2(&raw mut (*this).expected_breaks);
+        vector::<BreakHandlerBreakPoint, allocator<BreakHandlerBreakPoint>>::destroy_2(
+            &raw mut (*this).expected_breaks,
+        );
         DebugDelegate::destroy(this as *mut DebugDelegate);
     }
 
@@ -299,12 +377,14 @@ impl BreakHandler {
     pub unsafe fn break_program_requested(
         this: *mut Self,
         paused_context: Local<Context>,
-        p2: *const VectorI32Allocator,
-        break_reasons: EnumSet<BreakReason>,
+        p2: *const vector<i32, allocator<i32>>,
+        break_reasons: BreakReasons,
     ) {
         rt::printf(c"Break #%d\n".as_ptr(), rt::va!((*this).count));
         check_gt_3!(
-            VectorBreakPoint::size(&raw const (*this).expected_breaks),
+            vector::<BreakHandlerBreakPoint, allocator<BreakHandlerBreakPoint>>::size(
+                &raw const (*this).expected_breaks
+            ),
             (*this).count,
             c"expected_breaks_.size() > count_"
         );
@@ -316,31 +396,44 @@ impl BreakHandler {
             *FrameSummary::as_wasm(t.live())
         };
         check_eq!(
-            (*VectorBreakPoint::index(&raw mut (*this).expected_breaks, (*this).count as usize)).position,
+            (*vector::<BreakHandlerBreakPoint, allocator<BreakHandlerBreakPoint>>::index_mut(
+                &raw mut (*this).expected_breaks,
+                (*this).count as usize
+            ))
+            .position,
             WasmFrameSummary::code_offset(&raw const summ),
             c"expected_breaks_[count_].position == summ.code_offset()"
         );
         function_6::call(
-            &raw const (*VectorBreakPoint::index(&raw mut (*this).expected_breaks, (*this).count as usize)).pre_action,
+            &raw const (*vector::<BreakHandlerBreakPoint, allocator<BreakHandlerBreakPoint>>::index_mut(
+                &raw mut (*this).expected_breaks,
+                (*this).count as usize,
+            ))
+            .pre_action,
         );
-        let next_action = (*VectorBreakPoint::index(&raw mut (*this).expected_breaks, (*this).count as usize)).action;
+        let next_action = (*vector::<BreakHandlerBreakPoint, allocator<BreakHandlerBreakPoint>>::index_mut(
+            &raw mut (*this).expected_breaks,
+            (*this).count as usize,
+        ))
+        .action;
         match next_action {
             BreakHandlerAction::Continue => {}
             BreakHandlerAction::StepOver | BreakHandlerAction::StepInto | BreakHandlerAction::StepOut => {
-                Debug::prepare_step(Isolate::debug((*this).isolate), StepAction::step_action(next_action as i8));
+                Debug::prepare_step(Isolate::debug((*this).isolate), StepAction::from_raw(next_action as i8));
             }
         }
         (*this).count = (*this).count.wrapping_add(1);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BreakHandlerVtable {
     pub destroy: unsafe fn(*mut BreakHandler),
     pub delete: unsafe fn(*mut BreakHandler),
     pub script_compiled: unsafe fn(*mut BreakHandler, usize, bool),
-    pub break_program_requested: unsafe fn(*mut BreakHandler, usize, *const VectorI32Allocator, u32),
+    pub break_program_requested: unsafe fn(*mut BreakHandler, usize, *const vector<i32, allocator<i32>>, u32),
     pub break_on_instrumentation: unsafe fn(*mut BreakHandler, usize, i32) -> i32,
     pub exception_thrown: unsafe fn(*mut BreakHandler, usize, usize, usize, bool, u32),
     pub is_function_blackboxed: unsafe fn(*mut BreakHandler, usize, *const Location, *const Location) -> bool,
@@ -349,11 +442,13 @@ pub struct BreakHandlerVtable {
     pub breakpoint_condition_evaluated: unsafe fn(*mut BreakHandler, usize, i32, bool, usize),
 }
 
+#[cfg(feature = "unittests")]
 impl rt::Destroy for BreakHandler {
     #[inline(always)]
     unsafe fn destroy(this: *mut BreakHandler) { BreakHandler::destroy(this) }
 }
 
+#[cfg(feature = "unittests")]
 pub static BREAK_HANDLER_VTABLE: rt::Const<(rt::VTable<BreakHandlerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -379,7 +474,7 @@ pub static BREAK_HANDLER_VTABLE: rt::Const<(rt::VTable<BreakHandlerVtable>,)> = 
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 p4,
-                ExceptionType::exception_type(p5),
+                ExceptionType::from_raw(p5),
             )
         },
         is_function_blackboxed: |p0, p1, p2, p3| unsafe {
@@ -403,16 +498,12 @@ pub static BREAK_HANDLER_VTABLE: rt::Const<(rt::VTable<BreakHandlerVtable>,)> = 
     },
 },));
 
-impl New<*const BreakHandlerBreakPoint, false, (), (), (), false> for BreakHandlerBreakPoint {
-    #[inline(always)]
-    unsafe fn new(p1: *const Self) -> Self { BreakHandlerBreakPoint::new_copy(p1) }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(BreakHandlerBreakPoint as NewWithZone<*const BreakHandlerBreakPoint, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(BreakHandlerBreakPoint as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
-impl Destroy<(), (), (), 0, 0, 0> for BreakHandlerBreakPoint {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BreakHandlerBreakPoint::destroy(this) }
-}
-
+#[cfg(feature = "unittests")]
 pub unsafe fn set_breakpoint(
     runner: *mut WasmRunnerBase,
     function_index: i32,
@@ -451,6 +542,7 @@ pub unsafe fn set_breakpoint(
 
 pub static BREAK_INDEX: rt::Global<i32> = rt::Global::new(0);
 
+#[cfg(feature = "unittests")]
 pub unsafe fn clear_breakpoint(
     runner: *mut WasmRunnerBase,
     function_index: i32,
@@ -485,46 +577,50 @@ impl WasmValWrapper {
     }
 }
 
-impl Eq<*const WasmValWrapper> for WasmValWrapper {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool { WasmValWrapper::eq(this, other) }
-}
+rt::forward!(WasmValWrapper as Eq<*const WasmValWrapper>: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CollectValuesBreakHandler {
     pub base: DebugDelegate,
     pub isolate: *mut Isolate,
     pub count: i32,
-    pub expected_values: VectorBreakpointValues,
+    pub expected_values: vector<BreakpointValues, allocator<BreakpointValues>>,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BreakpointValues {
-    pub locals: VectorWasmValueAllocator,
-    pub stack: VectorWasmValueAllocator,
+    pub locals: vector<WasmValue, allocator<WasmValue>>,
+    pub stack: vector<WasmValue, allocator<WasmValue>>,
 }
 
+#[cfg(feature = "unittests")]
 impl rt::Destroy for BreakpointValues {
     #[inline(always)]
     unsafe fn destroy(this: *mut BreakpointValues) { BreakpointValues::destroy(this) }
 }
 
+#[cfg(feature = "unittests")]
 impl BreakpointValues {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorWasmValueAllocator::construct_copy(&raw mut (*this).locals, &raw const (*p1).locals);
-        VectorWasmValueAllocator::construct_copy(&raw mut (*this).stack, &raw const (*p1).stack);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            locals: vector::<WasmValue, allocator<WasmValue>>::new_copy(&raw const (*other).locals),
+            stack: vector::<WasmValue, allocator<WasmValue>>::new_copy(&raw const (*other).stack),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorWasmValueAllocator::destroy(&raw mut (*this).stack);
-        VectorWasmValueAllocator::destroy(&raw mut (*this).locals);
+        vector::<WasmValue, allocator<WasmValue>>::destroy(&raw mut (*this).stack);
+        vector::<WasmValue, allocator<WasmValue>>::destroy(&raw mut (*this).locals);
     }
 }
 
+#[cfg(feature = "unittests")]
 impl CollectValuesBreakHandler {
     #[inline]
     pub unsafe fn construct(
@@ -533,21 +629,21 @@ impl CollectValuesBreakHandler {
         expected_values: initializer_list<BreakpointValues>,
     ) {
         *(this as *mut DebugDelegate) = DebugDelegate::new();
-        (*this).base.vptr = &raw const COLLECT_VALUES_BREAK_HANDLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(COLLECT_VALUES_BREAK_HANDLER_VTABLE);
         (*this).isolate = isolate;
         (*this).count = 0;
-        VectorBreakpointValues::construct_from_initializer_list_initializer_list(
-            &raw mut (*this).expected_values,
-            expected_values,
-        );
+        (*this).expected_values =
+            vector::<BreakpointValues, allocator<BreakpointValues>>::from_initializer_list_initializer_list_2(
+                expected_values,
+            );
         set_debug_delegate((*this).isolate as *mut v8_isolate::Isolate, this as *mut DebugDelegate);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const COLLECT_VALUES_BREAK_HANDLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(COLLECT_VALUES_BREAK_HANDLER_VTABLE);
         set_debug_delegate((*this).isolate as *mut v8_isolate::Isolate, std::ptr::null_mut::<DebugDelegate>());
-        VectorBreakpointValues::destroy_2(&raw mut (*this).expected_values);
+        vector::<BreakpointValues, allocator<BreakpointValues>>::destroy_2(&raw mut (*this).expected_values);
         DebugDelegate::destroy(this as *mut DebugDelegate);
     }
 
@@ -555,16 +651,19 @@ impl CollectValuesBreakHandler {
     pub unsafe fn break_program_requested(
         this: *mut Self,
         paused_context: Local<Context>,
-        p2: *const VectorI32Allocator,
-        break_reasons: EnumSet<BreakReason>,
+        p2: *const vector<i32, allocator<i32>>,
+        break_reasons: BreakReasons,
     ) {
         rt::printf(c"Break #%d\n".as_ptr(), rt::va!((*this).count));
         check_gt_3!(
-            VectorBreakpointValues::size(&raw const (*this).expected_values),
+            vector::<BreakpointValues, allocator<BreakpointValues>>::size(&raw const (*this).expected_values),
             (*this).count,
             c"expected_values_.size() > count_"
         );
-        let expected = VectorBreakpointValues::index(&raw mut (*this).expected_values, (*this).count as usize);
+        let expected = vector::<BreakpointValues, allocator<BreakpointValues>>::index_mut(
+            &raw mut (*this).expected_values,
+            (*this).count as usize,
+        );
         (*this).count = (*this).count.wrapping_add(1);
         let _handles = rt::scoped(HandleScope::new((*this).isolate));
         rt::local!(frame_it = DebuggableStackFrameIterator::construct((*this).isolate));
@@ -572,8 +671,10 @@ impl CollectValuesBreakHandler {
         let debug_info = NativeModule::get_debug_info(WasmFrame::native_module(frame));
         let num_locals =
             DebugInfo::get_num_locals(debug_info, StackFrame::pc(frame as *const StackFrame), (*this).isolate);
-        let _cmp =
-            cmp_eq_impl_13::<usize, i32>(VectorWasmValueAllocator::size(&raw const (*expected).locals), num_locals);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+            vector::<WasmValue, allocator<WasmValue>>::size(&raw const (*expected).locals),
+            num_locals,
+        );
         rt::check!(_cmp, v8_fatal, c"expected.locals.size() == num_locals");
         for i in 0..num_locals {
             let local_value = DebugInfo::get_local_value(
@@ -584,16 +685,20 @@ impl CollectValuesBreakHandler {
                 StackFrame::callee_fp(frame as *const StackFrame),
                 (*this).isolate,
             );
-            let _cmp = cmp_eq_impl_8::<WasmValWrapper, *const WasmValWrapper>(
-                &WasmValWrapper { val: *VectorWasmValueAllocator::index(&raw mut (*expected).locals, i as usize) },
+            let _cmp = cmp_eq_impl_4::<WasmValWrapper, *const WasmValWrapper>(
+                &WasmValWrapper {
+                    val: *vector::<WasmValue, allocator<WasmValue>>::index_mut(&raw mut (*expected).locals, i as usize),
+                },
                 &WasmValWrapper { val: local_value },
             );
             rt::check!(_cmp, v8_fatal, c"WasmValWrapper{expected.locals[i]} == WasmValWrapper{local_value}");
         }
         let stack_depth =
             DebugInfo::get_stack_depth(debug_info, StackFrame::pc(frame as *const StackFrame), (*this).isolate);
-        let _cmp =
-            cmp_eq_impl_13::<usize, i32>(VectorWasmValueAllocator::size(&raw const (*expected).stack), stack_depth);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+            vector::<WasmValue, allocator<WasmValue>>::size(&raw const (*expected).stack),
+            stack_depth,
+        );
         rt::check!(_cmp, v8_fatal, c"expected.stack.size() == stack_depth");
         for i in 0..stack_depth {
             let stack_value = DebugInfo::get_stack_value(
@@ -604,8 +709,10 @@ impl CollectValuesBreakHandler {
                 StackFrame::callee_fp(frame as *const StackFrame),
                 (*this).isolate,
             );
-            let _cmp = cmp_eq_impl_8::<WasmValWrapper, *const WasmValWrapper>(
-                &WasmValWrapper { val: *VectorWasmValueAllocator::index(&raw mut (*expected).stack, i as usize) },
+            let _cmp = cmp_eq_impl_4::<WasmValWrapper, *const WasmValWrapper>(
+                &WasmValWrapper {
+                    val: *vector::<WasmValue, allocator<WasmValue>>::index_mut(&raw mut (*expected).stack, i as usize),
+                },
                 &WasmValWrapper { val: stack_value },
             );
             rt::check!(_cmp, v8_fatal, c"WasmValWrapper{expected.stack[i]} == WasmValWrapper{stack_value}");
@@ -614,13 +721,15 @@ impl CollectValuesBreakHandler {
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CollectValuesBreakHandlerVtable {
     pub destroy: unsafe fn(*mut CollectValuesBreakHandler),
     pub delete: unsafe fn(*mut CollectValuesBreakHandler),
     pub script_compiled: unsafe fn(*mut CollectValuesBreakHandler, usize, bool),
-    pub break_program_requested: unsafe fn(*mut CollectValuesBreakHandler, usize, *const VectorI32Allocator, u32),
+    pub break_program_requested:
+        unsafe fn(*mut CollectValuesBreakHandler, usize, *const vector<i32, allocator<i32>>, u32),
     pub break_on_instrumentation: unsafe fn(*mut CollectValuesBreakHandler, usize, i32) -> i32,
     pub exception_thrown: unsafe fn(*mut CollectValuesBreakHandler, usize, usize, usize, bool, u32),
     pub is_function_blackboxed:
@@ -631,11 +740,13 @@ pub struct CollectValuesBreakHandlerVtable {
     pub breakpoint_condition_evaluated: unsafe fn(*mut CollectValuesBreakHandler, usize, i32, bool, usize),
 }
 
+#[cfg(feature = "unittests")]
 impl rt::Destroy for CollectValuesBreakHandler {
     #[inline(always)]
     unsafe fn destroy(this: *mut CollectValuesBreakHandler) { CollectValuesBreakHandler::destroy(this) }
 }
 
+#[cfg(feature = "unittests")]
 pub static COLLECT_VALUES_BREAK_HANDLER_VTABLE: rt::Const<(rt::VTable<CollectValuesBreakHandlerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -662,7 +773,7 @@ pub static COLLECT_VALUES_BREAK_HANDLER_VTABLE: rt::Const<(rt::VTable<CollectVal
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                     p4,
-                    ExceptionType::exception_type(p5),
+                    ExceptionType::from_raw(p5),
                 )
             },
             is_function_blackboxed: |p0, p1, p2, p3| unsafe {
@@ -686,14 +797,13 @@ pub static COLLECT_VALUES_BREAK_HANDLER_VTABLE: rt::Const<(rt::VTable<CollectVal
         },
     },));
 
-impl ConstructCopy<*const BreakpointValues, 0, (), (), (), (), (), (), (), (), (), (), 0> for BreakpointValues {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { BreakpointValues::construct_copy(this, p1) }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(BreakpointValues as NewWithZone<*const BreakpointValues, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(BreakpointValues as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
-impl Destroy<(), (), (), 0, 0, 0> for BreakpointValues {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BreakpointValues::destroy(this) }
+pub trait Construct<T>: Sized {
+    unsafe fn construct(this: *mut WasmValue, v: T);
 }
 
 /// Special template to explicitly cast to WasmValue.
@@ -712,58 +822,15 @@ pub unsafe fn make_wasm_val_isize(arg: isize) -> WasmValue {
     *v
 }
 
-pub unsafe fn wasm_vec_2(ret: *mut VectorWasmValueAllocator) {
-    let mut arr = Array0_3::<WasmValue, 20> { __elems: [__empty { _empty: 0 }; 20], _of: std::marker::PhantomData };
-    VectorWasmValueAllocator::construct_with_first_first::<__wrap_iter<*mut WasmValue>, *mut WasmValue>(
-        ret,
-        Array0_3::<WasmValue, 20>::begin(&raw mut arr),
-        Array0_3::<WasmValue, 20>::end(&raw mut arr),
-    );
-}
-
-pub unsafe fn wasm_vec_f64(ret: *mut VectorWasmValueAllocator, args: f64, args_2: f64) {
-    let mut arr = array::<WasmValue, 2> { __elems: [make_wasm_val::<f64>(args), make_wasm_val::<f64>(args_2)] };
-    VectorWasmValueAllocator::construct_with_first_first::<__wrap_iter<*mut WasmValue>, *mut WasmValue>(
-        ret,
-        array::<WasmValue, 2>::begin(&raw mut arr),
-        array::<WasmValue, 2>::end(&raw mut arr),
-    );
-}
-
-pub unsafe fn wasm_vec<Args0: Copy>(ret: *mut VectorWasmValueAllocator, args: Args0)
+#[cfg(feature = "unittests")]
+pub unsafe fn wasm_vec<Args0: Copy>(ret: *mut vector<WasmValue, allocator<WasmValue>>, args: Args0)
 where
     WasmValue: Construct<Args0>,
 {
     let mut arr = array::<WasmValue, 1> { __elems: [make_wasm_val::<Args0>(args)] };
-    VectorWasmValueAllocator::construct_with_first_first::<__wrap_iter<*mut WasmValue>, *mut WasmValue>(
-        ret,
-        array::<WasmValue, 1>::begin(&raw mut arr),
-        array::<WasmValue, 1>::end(&raw mut arr),
-    );
-}
-
-pub unsafe fn wasm_vec_i32(ret: *mut VectorWasmValueAllocator, args: i32, args_2: isize, args_3: f32, args_4: f64) {
-    let mut arr = array::<WasmValue, 4> {
-        __elems: [
-            make_wasm_val::<i32>(args),
-            make_wasm_val_isize(args_2),
-            make_wasm_val::<f32>(args_3),
-            make_wasm_val::<f64>(args_4),
-        ],
-    };
-    VectorWasmValueAllocator::construct_with_first_first::<__wrap_iter<*mut WasmValue>, *mut WasmValue>(
-        ret,
-        array::<WasmValue, 4>::begin(&raw mut arr),
-        array::<WasmValue, 4>::end(&raw mut arr),
-    );
-}
-
-pub unsafe fn wasm_vec_isize(ret: *mut VectorWasmValueAllocator, args: isize) {
-    let mut arr = array::<WasmValue, 1> { __elems: [make_wasm_val_isize(args)] };
-    VectorWasmValueAllocator::construct_with_first_first::<__wrap_iter<*mut WasmValue>, *mut WasmValue>(
-        ret,
-        array::<WasmValue, 1>::begin(&raw mut arr),
-        array::<WasmValue, 1>::end(&raw mut arr),
+    *ret = vector::<WasmValue, allocator<WasmValue>>::with_first_first::<__wrap_iter<*mut WasmValue>, *mut WasmValue>(
+        array::<WasmValue, 1>::begin_mut(&raw mut arr),
+        array::<WasmValue, 1>::end_mut(&raw mut arr),
     );
 }
 
@@ -777,21 +844,19 @@ pub unsafe fn get_int_return_value(retval: MaybeDirectHandle<Object>) -> i32 {
     result
 }
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_collect_possible_breakpoints(execution_tier: TestExecutionTier) {
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_NOP as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ADD as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_NOP as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_ADD as u8,
+        ]),
     );
     let instance =
         TestingModuleBuilder::instance_object(WasmRunnerBase::builder(runner as *mut WasmRunnerBase)).deref();
@@ -799,7 +864,7 @@ pub unsafe fn run_wasm_wasm_collect_possible_breakpoints(execution_tier: TestExe
         CppGCManagedPtr<NativeModule>,
         native_module = WasmModuleObject::native_module(WasmInstanceObject::module_object(instance.arrow()).arrow())
     );
-    let _locations = rt::scoped(VectorLocationAllocator::new());
+    let _locations = rt::scoped(vector::<Location, allocator<Location>>::new());
     // Check all locations for function 0.
     {
         rt::local!(t, [Location; 5]);
@@ -814,17 +879,14 @@ pub unsafe fn run_wasm_wasm_collect_possible_breakpoints(execution_tier: TestExe
                 rt::local!(v = Location::construct_with_line_number(0, 10));
                 *v
             },
-            initializer_list::<Location> {
-                __begin: {
-                    Location::construct_with_line_number(t as *mut Location, 0, 1);
-                    Location::construct_with_line_number((t as *mut Location).add(1), 0, 2);
-                    Location::construct_with_line_number((t as *mut Location).add(2), 0, 4);
-                    Location::construct_with_line_number((t as *mut Location).add(3), 0, 6);
-                    Location::construct_with_line_number((t as *mut Location).add(4), 0, 7);
-                    t
-                } as *const Location,
-                __size: 5,
-            },
+            initializer_list::<Location>::of({
+                Location::construct_with_line_number(t as *mut Location, 0, 1);
+                Location::construct_with_line_number((t as *mut Location).add(1), 0, 2);
+                Location::construct_with_line_number((t as *mut Location).add(2), 0, 4);
+                Location::construct_with_line_number((t as *mut Location).add(3), 0, 6);
+                Location::construct_with_line_number((t as *mut Location).add(4), 0, 7);
+                t
+            }),
         );
     }
     // Check a range ending at an instruction.
@@ -841,13 +903,10 @@ pub unsafe fn run_wasm_wasm_collect_possible_breakpoints(execution_tier: TestExe
                 rt::local!(v = Location::construct_with_line_number(0, 4));
                 *v
             },
-            initializer_list::<Location> {
-                __begin: {
-                    Location::construct_with_line_number(&raw mut t as *mut Location, 0, 2);
-                    &raw mut t
-                } as *const Location,
-                __size: 1,
-            },
+            initializer_list::<Location>::of({
+                Location::construct_with_line_number(&raw mut t as *mut Location, 0, 2);
+                &raw mut t
+            }),
         );
     }
     // Check a range ending one behind an instruction.
@@ -864,14 +923,11 @@ pub unsafe fn run_wasm_wasm_collect_possible_breakpoints(execution_tier: TestExe
                 rt::local!(v = Location::construct_with_line_number(0, 5));
                 *v
             },
-            initializer_list::<Location> {
-                __begin: {
-                    Location::construct_with_line_number(&raw mut t as *mut Location, 0, 2);
-                    Location::construct_with_line_number((&raw mut t as *mut Location).add(1), 0, 4);
-                    &raw mut t
-                } as *const Location,
-                __size: 2,
-            },
+            initializer_list::<Location>::of({
+                Location::construct_with_line_number(&raw mut t as *mut Location, 0, 2);
+                Location::construct_with_line_number((&raw mut t as *mut Location).add(1), 0, 4);
+                &raw mut t
+            }),
         );
     }
     // Check a range starting at an instruction.
@@ -888,13 +944,10 @@ pub unsafe fn run_wasm_wasm_collect_possible_breakpoints(execution_tier: TestExe
                 rt::local!(v = Location::construct_with_line_number(0, 8));
                 *v
             },
-            initializer_list::<Location> {
-                __begin: {
-                    Location::construct_with_line_number(&raw mut t as *mut Location, 0, 7);
-                    &raw mut t
-                } as *const Location,
-                __size: 1,
-            },
+            initializer_list::<Location>::of({
+                Location::construct_with_line_number(&raw mut t as *mut Location, 0, 7);
+                &raw mut t
+            }),
         );
     }
     // Check from an instruction to beginning of next function.
@@ -911,13 +964,10 @@ pub unsafe fn run_wasm_wasm_collect_possible_breakpoints(execution_tier: TestExe
                 rt::local!(v = Location::construct_with_line_number(0, 10));
                 *v
             },
-            initializer_list::<Location> {
-                __begin: {
-                    Location::construct_with_line_number(&raw mut t as *mut Location, 0, 7);
-                    &raw mut t
-                } as *const Location,
-                __size: 1,
-            },
+            initializer_list::<Location>::of({
+                Location::construct_with_line_number(&raw mut t as *mut Location, 0, 7);
+                &raw mut t
+            }),
         );
     }
     // Check from end of one function (no valid instruction position) to beginning
@@ -950,150 +1000,83 @@ pub unsafe fn run_wasm_wasm_collect_possible_breakpoints(execution_tier: TestExe
     );
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest {
     pub unsafe fn test_body(this: *mut Self) {
         run_wasm_wasm_collect_possible_breakpoints(test_execution_tier::LIFTOFF);
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmCollectPossibleBreakpoints".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    282,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                282,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                282,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_collect_possible_breakpoints_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmCollectPossibleBreakpoints".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 282)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 282), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 282), UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest>, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_collect_possible_breakpoints_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest {
     pub unsafe fn test_body(this: *mut Self) {
         run_wasm_wasm_collect_possible_breakpoints(test_execution_tier::TURBOFAN);
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_COLLECT_POSSIBLE_BREAKPOINTS_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_collect_possible_breakpoints_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_COLLECT_POSSIBLE_BREAKPOINTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmCollectPossibleBreakpoints".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    282,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                282,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                282,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_collect_possible_breakpoints_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmCollectPossibleBreakpoints".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 282)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 282), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 282), UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest>, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_collect_possible_breakpoints_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_COLLECT_POSSIBLE_BREAKPOINTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_COLLECT_POSSIBLE_BREAKPOINTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_COLLECT_POSSIBLE_BREAKPOINTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_COLLECT_POSSIBLE_BREAKPOINTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTestVtable {
@@ -1107,6 +1090,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTestVt
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_COLLECT_POSSIBLE_BREAKPOINTS_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmCollectPossibleBreakpointsTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1125,6 +1109,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_COLLECT_POSSIBLE_BREAKPOI
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTestVtable {
@@ -1138,6 +1123,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTestV
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_COLLECT_POSSIBLE_BREAKPOINTS_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmCollectPossibleBreakpointsTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1156,22 +1142,20 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_COLLECT_POSSIBLE_BREAKPO
     },
 },));
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_simple_break(execution_tier: TestExecutionTier) {
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_NOP as u8,
-                EXPR_I32_CONST as u8,
-                11 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                3 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ADD as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_NOP as u8,
+            EXPR_I32_CONST as u8,
+            11 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_CONST as u8,
+            3 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_ADD as u8,
+        ]),
     );
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
@@ -1187,14 +1171,7 @@ pub unsafe fn run_wasm_wasm_simple_break(execution_tier: TestExecutionTier) {
     {
         rt::temp!(t, [BreakHandlerBreakPoint; 1]);
         BreakHandlerBreakPoint::construct(t.p() as *mut BreakHandlerBreakPoint, 4, BreakHandlerAction::Continue);
-        BreakHandler::construct(
-            count_breaks,
-            isolate,
-            initializer_list::<BreakHandlerBreakPoint> {
-                __begin: t.live() as *const BreakHandlerBreakPoint,
-                __size: 1,
-            },
-        );
+        BreakHandler::construct(count_breaks, isolate, initializer_list::<BreakHandlerBreakPoint>::of(t.live()));
     }
     let _count_breaks = rt::guard(count_breaks);
     let global = DirectHandle::<Object>::with_object_object(
@@ -1210,46 +1187,39 @@ pub unsafe fn run_wasm_wasm_simple_break(execution_tier: TestExecutionTier) {
     check_eq!(14, get_int_return_value(retval), c"14 == GetIntReturnValue(retval)");
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_simple_break(test_execution_tier::LIFTOFF); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_BREAK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_simple_break_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_BREAK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_WasmSimpleBreak".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    311,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                311,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
@@ -1259,54 +1229,53 @@ pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_simple_break_tes
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                 311,
             ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_simple_break_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest>,
+                    UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest,
+                >(TestFactoryImpl::<
+                    WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest,
+                >::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_simple_break_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_simple_break(test_execution_tier::TURBOFAN); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_BREAK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_simple_break_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_BREAK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_WasmSimpleBreak".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    311,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                311,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
@@ -1316,40 +1285,47 @@ pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_simple_break_te
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                 311,
             ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_simple_break_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest>,
+                    UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest,
+                >(TestFactoryImpl::<
+                    WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest,
+                >::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_simple_break_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_BREAK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_BREAK_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_BREAK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_BREAK_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTestVtable {
@@ -1362,6 +1338,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTestVtable {
         unsafe fn(*mut WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_BREAK_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmSimpleBreakTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1380,6 +1357,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_BREAK_TEST_VTABLE:
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTestVtable {
@@ -1392,6 +1370,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTestVtable {
         unsafe fn(*mut WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_BREAK_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmSimpleBreakTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1410,20 +1389,18 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_BREAK_TEST_VTABLE
     },
 },));
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_non_breakable_position(execution_tier: TestExecutionTier) {
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((1024i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-            ] as *const [u8; 4] as *const u8,
-            __size: 4,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((1024i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+        ]),
     );
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
@@ -1439,14 +1416,7 @@ pub unsafe fn run_wasm_wasm_non_breakable_position(execution_tier: TestExecution
     {
         rt::temp!(t, [BreakHandlerBreakPoint; 1]);
         BreakHandlerBreakPoint::construct(t.p() as *mut BreakHandlerBreakPoint, 4, BreakHandlerAction::Continue);
-        BreakHandler::construct(
-            count_breaks,
-            isolate,
-            initializer_list::<BreakHandlerBreakPoint> {
-                __begin: t.live() as *const BreakHandlerBreakPoint,
-                __size: 1,
-            },
-        );
+        BreakHandler::construct(count_breaks, isolate, initializer_list::<BreakHandlerBreakPoint>::of(t.live()));
     }
     let _count_breaks = rt::guard(count_breaks);
     let global = DirectHandle::<Object>::with_object_object(
@@ -1462,46 +1432,39 @@ pub unsafe fn run_wasm_wasm_non_breakable_position(execution_tier: TestExecution
     check_eq!(1024, get_int_return_value(retval), c"1024 == GetIntReturnValue(retval)");
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_non_breakable_position(test_execution_tier::LIFTOFF); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_NON_BREAKABLE_POSITION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_non_breakable_position_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_NON_BREAKABLE_POSITION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_WasmNonBreakablePosition".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    329,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                329,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
@@ -1511,54 +1474,55 @@ pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_non_breakable_po
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                 329,
             ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_non_breakable_position_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest>,
+                        UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest,
+                    >(TestFactoryImpl::<
+                        WasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest,
+                    >::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_non_breakable_position_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_non_breakable_position(test_execution_tier::TURBOFAN); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_NON_BREAKABLE_POSITION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_non_breakable_position_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_NON_BREAKABLE_POSITION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_WasmNonBreakablePosition".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    329,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                329,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
@@ -1568,40 +1532,49 @@ pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_non_breakable_p
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                 329,
             ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_non_breakable_position_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest>,
+                        UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest,
+                    >(TestFactoryImpl::<
+                        WasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest,
+                    >::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_non_breakable_position_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_NON_BREAKABLE_POSITION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_NON_BREAKABLE_POSITION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_NON_BREAKABLE_POSITION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_NON_BREAKABLE_POSITION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTestVtable {
@@ -1615,6 +1588,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTestVtable {
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_NON_BREAKABLE_POSITION_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmNonBreakablePositionTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1633,6 +1607,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_NON_BREAKABLE_POSITION_TE
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTestVtable {
@@ -1646,6 +1621,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTestVtable 
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_NON_BREAKABLE_POSITION_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmNonBreakablePositionTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1664,20 +1640,18 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_NON_BREAKABLE_POSITION_T
     },
 },));
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_simple_stepping(execution_tier: TestExecutionTier) {
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                11 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                3 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ADD as u8,
-            ] as *const [u8; 5] as *const u8,
-            __size: 5,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            11 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_CONST as u8,
+            3 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_ADD as u8,
+        ]),
     );
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
@@ -1701,14 +1675,7 @@ pub unsafe fn run_wasm_wasm_simple_stepping(execution_tier: TestExecutionTier) {
         BreakHandlerBreakPoint::construct(a, 1, BreakHandlerAction::StepOver);
         BreakHandlerBreakPoint::construct(a.add(1), 3, BreakHandlerAction::StepOver);
         BreakHandlerBreakPoint::construct(a.add(2), 5, BreakHandlerAction::Continue);
-        BreakHandler::construct(
-            count_breaks,
-            isolate,
-            initializer_list::<BreakHandlerBreakPoint> {
-                __begin: t.live() as *const BreakHandlerBreakPoint,
-                __size: 3,
-            },
-        );
+        BreakHandler::construct(count_breaks, isolate, initializer_list::<BreakHandlerBreakPoint>::of(t.live()));
     }
     let _count_breaks = rt::guard(count_breaks);
     let global = DirectHandle::<Object>::with_object_object(
@@ -1724,146 +1691,79 @@ pub unsafe fn run_wasm_wasm_simple_stepping(execution_tier: TestExecutionTier) {
     check_eq!(14, get_int_return_value(retval), c"14 == GetIntReturnValue(retval)");
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_simple_stepping(test_execution_tier::LIFTOFF); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_STEPPING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_simple_stepping_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_STEPPING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmSimpleStepping".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    347,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                347,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                347,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_simple_stepping_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmSimpleStepping".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 347)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 347), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 347), UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest>, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_simple_stepping_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_simple_stepping(test_execution_tier::TURBOFAN); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_STEPPING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_simple_stepping_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_STEPPING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmSimpleStepping".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    347,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                347,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                347,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_simple_stepping_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmSimpleStepping".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 347)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 347), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 347), UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest>, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_simple_stepping_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_STEPPING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_STEPPING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_STEPPING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_STEPPING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTestVtable {
@@ -1876,6 +1776,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTestVtable {
         unsafe fn(*mut WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_STEPPING_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmSimpleSteppingTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1894,6 +1795,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_SIMPLE_STEPPING_TEST_VTAB
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTestVtable {
@@ -1906,6 +1808,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTestVtable {
         unsafe fn(*mut WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_STEPPING_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmSimpleSteppingTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1924,6 +1827,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_SIMPLE_STEPPING_TEST_VTA
     },
 },));
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_step_in_and_out(execution_tier: TestExecutionTier) {
     rt::object!(runner = WasmRunner::<i32, i32>::construct(execution_tier));
     WasmRunnerBase::switch_to_debug(runner as *mut WasmRunnerBase);
@@ -1936,43 +1840,37 @@ pub unsafe fn run_wasm_wasm_step_in_and_out(execution_tier: TestExecutionTier) {
     // return arg0
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_RETURN as u8] as *const [u8; 3] as *const u8,
-            __size: 3,
-        },
+        initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_RETURN as u8]),
     );
     // for (int i = 0; i < 10; ++i) { f2(i); }
     WasmFunctionCompiler::build(
         f2,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOOP as u8,
-                VOID_CODE,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                10 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_GE_U as u8,
-                EXPR_BR_IF as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_SUB as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_CALL_FUNCTION as u8,
-                WasmRunnerBase::function_index(runner as *mut WasmRunnerBase) as u8,
-                EXPR_DROP as u8,
-                EXPR_BR as u8,
-                1u8,
-                EXPR_END as u8,
-            ] as *const [u8; 24] as *const u8,
-            __size: 24,
-        },
+        initializer_list::of(&[
+            EXPR_LOOP as u8,
+            VOID_CODE,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            10 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_GE_U as u8,
+            EXPR_BR_IF as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_SUB as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_CALL_FUNCTION as u8,
+            WasmRunnerBase::function_index(runner as *mut WasmRunnerBase) as u8,
+            EXPR_DROP as u8,
+            EXPR_BR as u8,
+            1,
+            EXPR_END as u8,
+        ]),
     );
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
@@ -1993,14 +1891,7 @@ pub unsafe fn run_wasm_wasm_step_in_and_out(execution_tier: TestExecutionTier) {
         BreakHandlerBreakPoint::construct(a.add(1), 21, BreakHandlerAction::StepInto);
         BreakHandlerBreakPoint::construct(a.add(2), 1, BreakHandlerAction::StepOut);
         BreakHandlerBreakPoint::construct(a.add(3), 23, BreakHandlerAction::Continue);
-        BreakHandler::construct(
-            count_breaks,
-            isolate,
-            initializer_list::<BreakHandlerBreakPoint> {
-                __begin: t.live() as *const BreakHandlerBreakPoint,
-                __size: 4,
-            },
-        );
+        BreakHandler::construct(count_breaks, isolate, initializer_list::<BreakHandlerBreakPoint>::of(t.live()));
     }
     let _count_breaks = rt::guard(count_breaks);
     let global = DirectHandle::<Object>::with_object_object(
@@ -2020,146 +1911,79 @@ pub unsafe fn run_wasm_wasm_step_in_and_out(execution_tier: TestExecutionTier) {
     );
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_step_in_and_out(test_execution_tier::LIFTOFF); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEP_IN_AND_OUT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_step_in_and_out_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEP_IN_AND_OUT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmStepInAndOut".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    371,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                371,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                371,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_step_in_and_out_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmStepInAndOut".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 371)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 371), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 371), UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest>, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_step_in_and_out_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_step_in_and_out(test_execution_tier::TURBOFAN); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEP_IN_AND_OUT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_step_in_and_out_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEP_IN_AND_OUT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmStepInAndOut".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    371,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                371,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                371,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_step_in_and_out_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmStepInAndOut".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 371)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 371), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 371), UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest>, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_step_in_and_out_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEP_IN_AND_OUT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEP_IN_AND_OUT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEP_IN_AND_OUT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEP_IN_AND_OUT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTestVtable {
@@ -2172,6 +1996,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTestVtable {
         unsafe fn(*mut WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEP_IN_AND_OUT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmStepInAndOutTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -2190,6 +2015,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEP_IN_AND_OUT_TEST_VTAB
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTestVtable {
@@ -2202,6 +2028,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTestVtable {
         unsafe fn(*mut WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEP_IN_AND_OUT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmStepInAndOutTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -2220,6 +2047,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEP_IN_AND_OUT_TEST_VTA
     },
 },));
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_get_locals_and_stack(execution_tier: TestExecutionTier) {
     rt::object!(runner = WasmRunner::<(), i32>::construct(execution_tier));
     WasmRunnerBase::allocate_local(runner as *mut WasmRunnerBase, WASM_I64.to_value_type());
@@ -2230,35 +2058,32 @@ pub unsafe fn run_wasm_wasm_get_locals_and_stack(execution_tier: TestExecutionTi
     // set [3] to <arg1>/2 = 8.5
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I64_CONST as u8,
-                17 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_F32_S_CONVERT_I32 as u8,
-                EXPR_LOCAL_SET as u8,
-                2u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_F64_S_CONVERT_I64 as u8,
-                EXPR_F64_CONST as u8,
-                bit_cast::<f64, usize>(&2.0) as u8,
-                (bit_cast::<f64, usize>(&2.0) >> 8) as u8,
-                (bit_cast::<f64, usize>(&2.0) >> 16) as u8,
-                (bit_cast::<f64, usize>(&2.0) >> 24) as u8,
-                (bit_cast::<f64, usize>(&2.0) >> 32) as u8,
-                (bit_cast::<f64, usize>(&2.0) >> 40) as u8,
-                (bit_cast::<f64, usize>(&2.0) >> 48) as u8,
-                (bit_cast::<f64, usize>(&2.0) >> 56) as u8,
-                EXPR_F64_DIV as u8,
-                EXPR_LOCAL_SET as u8,
-                3u8,
-            ] as *const [u8; 24] as *const u8,
-            __size: 24,
-        },
+        initializer_list::of(&[
+            EXPR_I64_CONST as u8,
+            17 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_F32_S_CONVERT_I32 as u8,
+            EXPR_LOCAL_SET as u8,
+            2,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_F64_S_CONVERT_I64 as u8,
+            EXPR_F64_CONST as u8,
+            bit_cast::<f64, usize>(&2.0) as u8,
+            (bit_cast::<f64, usize>(&2.0) >> 8) as u8,
+            (bit_cast::<f64, usize>(&2.0) >> 16) as u8,
+            (bit_cast::<f64, usize>(&2.0) >> 24) as u8,
+            (bit_cast::<f64, usize>(&2.0) >> 32) as u8,
+            (bit_cast::<f64, usize>(&2.0) >> 40) as u8,
+            (bit_cast::<f64, usize>(&2.0) >> 48) as u8,
+            (bit_cast::<f64, usize>(&2.0) >> 56) as u8,
+            EXPR_F64_DIV as u8,
+            EXPR_LOCAL_SET as u8,
+            3,
+        ]),
     );
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
@@ -2290,13 +2115,13 @@ pub unsafe fn run_wasm_wasm_get_locals_and_stack(execution_tier: TestExecutionTi
         rt::temp!(t, [BreakpointValues; 11]);
         let a = t.p() as *mut BreakpointValues;
         wasm_vec_i32(&raw mut (*a).locals, 7, 0, 0.0, 0.0);
-        wasm_vec_2(&raw mut (*a).stack);
+        wasm_breakpoints_unittest::wasm_vec(&raw mut (*a).stack);
         let v = a.add(1);
         wasm_vec_i32(&raw mut (*v).locals, 7, 0, 0.0, 0.0);
         wasm_vec_isize(&raw mut (*v).stack, 17);
         let v_2 = a.add(2);
         wasm_vec_i32(&raw mut (*v_2).locals, 7, 17, 0.0, 0.0);
-        wasm_vec_2(&raw mut (*v_2).stack);
+        wasm_breakpoints_unittest::wasm_vec(&raw mut (*v_2).stack);
         let v_3 = a.add(3);
         wasm_vec_i32(&raw mut (*v_3).locals, 7, 17, 0.0, 0.0);
         wasm_vec::<i32>(&raw mut (*v_3).stack, 7);
@@ -2305,7 +2130,7 @@ pub unsafe fn run_wasm_wasm_get_locals_and_stack(execution_tier: TestExecutionTi
         wasm_vec::<f32>(&raw mut (*v_4).stack, 7.0);
         let v_5 = a.add(5);
         wasm_vec_i32(&raw mut (*v_5).locals, 7, 17, 7.0, 0.0);
-        wasm_vec_2(&raw mut (*v_5).stack);
+        wasm_breakpoints_unittest::wasm_vec(&raw mut (*v_5).stack);
         let v_6 = a.add(6);
         wasm_vec_i32(&raw mut (*v_6).locals, 7, 17, 7.0, 0.0);
         wasm_vec_isize(&raw mut (*v_6).stack, 17);
@@ -2320,11 +2145,11 @@ pub unsafe fn run_wasm_wasm_get_locals_and_stack(execution_tier: TestExecutionTi
         wasm_vec::<f64>(&raw mut (*v_9).stack, 8.5);
         let v_10 = a.add(10);
         wasm_vec_i32(&raw mut (*v_10).locals, 7, 17, 7.0, 8.5);
-        wasm_vec_2(&raw mut (*v_10).stack);
+        wasm_breakpoints_unittest::wasm_vec(&raw mut (*v_10).stack);
         CollectValuesBreakHandler::construct(
             break_handler,
             isolate,
-            initializer_list::<BreakpointValues> { __begin: t.live() as *const BreakpointValues, __size: 11 },
+            initializer_list::<BreakpointValues>::of(t.live()),
         );
     }
     let _break_handler = rt::guard(break_handler);
@@ -2350,151 +2175,79 @@ pub unsafe fn run_wasm_wasm_get_locals_and_stack(execution_tier: TestExecutionTi
     );
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_get_locals_and_stack(test_execution_tier::LIFTOFF); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_GET_LOCALS_AND_STACK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_get_locals_and_stack_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_GET_LOCALS_AND_STACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmGetLocalsAndStack".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    410,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                410,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                410,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest>,
-                >(TestFactoryImplVtable::<
-                    WasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest,
-                >::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_get_locals_and_stack_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmGetLocalsAndStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 410)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 410), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 410), UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest>, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_get_locals_and_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_get_locals_and_stack(test_execution_tier::TURBOFAN); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_GET_LOCALS_AND_STACK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_get_locals_and_stack_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_GET_LOCALS_AND_STACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmGetLocalsAndStack".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    410,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                410,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                410,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_get_locals_and_stack_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmGetLocalsAndStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 410)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 410), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 410), UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest>, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_get_locals_and_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_GET_LOCALS_AND_STACK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_GET_LOCALS_AND_STACK_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_GET_LOCALS_AND_STACK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_GET_LOCALS_AND_STACK_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTestVtable {
@@ -2508,6 +2261,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTestVtable {
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_GET_LOCALS_AND_STACK_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmGetLocalsAndStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -2526,6 +2280,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_GET_LOCALS_AND_STACK_TEST
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTestVtable {
@@ -2539,6 +2294,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTestVtable {
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_GET_LOCALS_AND_STACK_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmGetLocalsAndStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -2557,23 +2313,21 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_GET_LOCALS_AND_STACK_TES
     },
 },));
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_remove_break_point(execution_tier: TestExecutionTier) {
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_I32_CONST as u8,
-                14 & (1u8 << 7).wrapping_sub(1),
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_I32_CONST as u8,
+            14 & (1u8 << 7).wrapping_sub(1),
+        ]),
     );
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
@@ -2615,14 +2369,7 @@ pub unsafe fn run_wasm_wasm_remove_break_point(execution_tier: TestExecutionTier
         );
         *a.add(1) = BreakHandlerBreakPoint::new(2, BreakHandlerAction::Continue, t.live());
         BreakHandlerBreakPoint::construct(a.add(2), 4, BreakHandlerAction::Continue);
-        BreakHandler::construct(
-            count_breaks,
-            isolate,
-            initializer_list::<BreakHandlerBreakPoint> {
-                __begin: t_2.live() as *const BreakHandlerBreakPoint,
-                __size: 3,
-            },
-        );
+        BreakHandler::construct(count_breaks, isolate, initializer_list::<BreakHandlerBreakPoint>::of(t_2.live()));
     }
     let _count_breaks = rt::guard(count_breaks);
     let global = DirectHandle::<Object>::with_object_object(
@@ -2638,137 +2385,61 @@ pub unsafe fn run_wasm_wasm_remove_break_point(execution_tier: TestExecutionTier
     check_eq!(14, get_int_return_value(retval), c"14 == GetIntReturnValue(retval)");
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_remove_break_point(test_execution_tier::LIFTOFF); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_BREAK_POINT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_break_point_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_BREAK_POINT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmRemoveBreakPoint".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    457,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                457,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                457,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest>,
-                >(TestFactoryImplVtable::<
-                    WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest,
-                >::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_break_point_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmRemoveBreakPoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 457)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 457), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 457), UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest>, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_break_point_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_remove_break_point(test_execution_tier::TURBOFAN); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_BREAK_POINT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_remove_break_point_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_BREAK_POINT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmRemoveBreakPoint".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    457,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                457,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                457,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest>,
-                >(TestFactoryImplVtable::<
-                    WasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest,
-                >::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_remove_break_point_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRemoveBreakPoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 457)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 457), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 457), UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest>, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_remove_break_point_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmWasmRemoveBreakPointClosure {
-    pub runner: *mut WasmRunner_2<i32>,
+    pub runner: *mut WasmRunner0<i32>,
     pub to_delete: *mut Handle<BreakPoint>,
 }
 
+#[cfg(feature = "unittests")]
 impl RunWasmWasmRemoveBreakPointClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
@@ -2781,32 +2452,33 @@ impl RunWasmWasmRemoveBreakPointClosure {
     }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_BREAK_POINT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_BREAK_POINT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_BREAK_POINT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_BREAK_POINT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTestVtable {
@@ -2819,6 +2491,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTestVtable {
         unsafe fn(*mut WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_BREAK_POINT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmRemoveBreakPointTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -2837,6 +2510,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_BREAK_POINT_TEST_V
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTestVtable {
@@ -2850,6 +2524,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTestVtable {
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_BREAK_POINT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmRemoveBreakPointTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -2868,28 +2543,24 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_BREAK_POINT_TEST_
     },
 },));
 
-impl Call for RunWasmWasmRemoveBreakPointClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { RunWasmWasmRemoveBreakPointClosure::call(this) }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(RunWasmWasmRemoveBreakPointClosure as Call_2: call(this: *const Self) = Self::call);
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_remove_last_break_point(execution_tier: TestExecutionTier) {
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_I32_CONST as u8,
-                14 & (1u8 << 7).wrapping_sub(1),
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_I32_CONST as u8,
+            14 & (1u8 << 7).wrapping_sub(1),
+        ]),
     );
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
@@ -2924,14 +2595,7 @@ pub unsafe fn run_wasm_wasm_remove_last_break_point(execution_tier: TestExecutio
             RunWasmWasmRemoveLastBreakPointClosure { runner, to_delete: &raw mut to_delete },
         );
         *a.add(1) = BreakHandlerBreakPoint::new(2, BreakHandlerAction::Continue, t.live());
-        BreakHandler::construct(
-            count_breaks,
-            isolate,
-            initializer_list::<BreakHandlerBreakPoint> {
-                __begin: t_2.live() as *const BreakHandlerBreakPoint,
-                __size: 2,
-            },
-        );
+        BreakHandler::construct(count_breaks, isolate, initializer_list::<BreakHandlerBreakPoint>::of(t_2.live()));
     }
     let _count_breaks = rt::guard(count_breaks);
     let global = DirectHandle::<Object>::with_object_object(
@@ -2947,46 +2611,39 @@ pub unsafe fn run_wasm_wasm_remove_last_break_point(execution_tier: TestExecutio
     check_eq!(14, get_int_return_value(retval), c"14 == GetIntReturnValue(retval)");
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_remove_last_break_point(test_execution_tier::LIFTOFF); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_LAST_BREAK_POINT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_last_break_point_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_LAST_BREAK_POINT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_WasmRemoveLastBreakPoint".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    488,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                488,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
@@ -2996,79 +2653,55 @@ pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_last_brea
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                 488,
             ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_last_break_point_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest>,
+                        UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest,
+                    >(TestFactoryImpl::<
+                        WasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest,
+                    >::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_last_break_point_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_remove_last_break_point(test_execution_tier::TURBOFAN); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_LAST_BREAK_POINT_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_remove_last_break_point_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_LAST_BREAK_POINT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmRemoveLastBreakPoint".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    488,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                488,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                488,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_remove_last_break_point_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRemoveLastBreakPoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 488)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 488), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 488), UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest>, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_remove_last_break_point_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmWasmRemoveLastBreakPointClosure {
-    pub runner: *mut WasmRunner_2<i32>,
+    pub runner: *mut WasmRunner0<i32>,
     pub to_delete: *mut Handle<BreakPoint>,
 }
 
+#[cfg(feature = "unittests")]
 impl RunWasmWasmRemoveLastBreakPointClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
@@ -3081,32 +2714,33 @@ impl RunWasmWasmRemoveLastBreakPointClosure {
     }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_LAST_BREAK_POINT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_LAST_BREAK_POINT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_LAST_BREAK_POINT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_LAST_BREAK_POINT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTestVtable {
@@ -3120,6 +2754,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTestVtable {
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_LAST_BREAK_POINT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmRemoveLastBreakPointTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -3138,6 +2773,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_LAST_BREAK_POINT_T
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTestVtable {
@@ -3151,6 +2787,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTestVtable 
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_LAST_BREAK_POINT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmRemoveLastBreakPointTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -3169,28 +2806,24 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_LAST_BREAK_POINT_
     },
 },));
 
-impl Call for RunWasmWasmRemoveLastBreakPointClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { RunWasmWasmRemoveLastBreakPointClosure::call(this) }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(RunWasmWasmRemoveLastBreakPointClosure as Call_2: call(this: *const Self) = Self::call);
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_remove_all_break_point(execution_tier: TestExecutionTier) {
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_I32_CONST as u8,
-                14 & (1u8 << 7).wrapping_sub(1),
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_NOP as u8,
+            EXPR_I32_CONST as u8,
+            14 & (1u8 << 7).wrapping_sub(1),
+        ]),
     );
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
@@ -3223,14 +2856,7 @@ pub unsafe fn run_wasm_wasm_remove_all_break_point(execution_tier: TestExecution
             RunWasmWasmRemoveAllBreakPointClosure { runner, bp1: &raw mut bp1, bp2: &raw mut bp2, bp3: &raw mut bp3 },
         );
         *t_2.p() = [BreakHandlerBreakPoint::new(1, BreakHandlerAction::Continue, t.live())];
-        BreakHandler::construct(
-            count_breaks,
-            isolate,
-            initializer_list::<BreakHandlerBreakPoint> {
-                __begin: t_2.live() as *const [BreakHandlerBreakPoint; 1] as *const BreakHandlerBreakPoint,
-                __size: 1,
-            },
-        );
+        BreakHandler::construct(count_breaks, isolate, initializer_list::<BreakHandlerBreakPoint>::of(t_2.live()));
     }
     let _count_breaks = rt::guard(count_breaks);
     let global = DirectHandle::<Object>::with_object_object(
@@ -3246,46 +2872,39 @@ pub unsafe fn run_wasm_wasm_remove_all_break_point(execution_tier: TestExecution
     check_eq!(14, get_int_return_value(retval), c"14 == GetIntReturnValue(retval)");
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_remove_all_break_point(test_execution_tier::LIFTOFF); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_ALL_BREAK_POINT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_all_break_point_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_ALL_BREAK_POINT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_WasmRemoveAllBreakPoint".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    516,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                516,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
@@ -3295,54 +2914,55 @@ pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_all_break
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                 516,
             ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_all_break_point_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest>,
+                        UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest,
+                    >(TestFactoryImpl::<
+                        WasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest,
+                    >::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_remove_all_break_point_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_remove_all_break_point(test_execution_tier::TURBOFAN); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_ALL_BREAK_POINT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_remove_all_break_point_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_ALL_BREAK_POINT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_WasmRemoveAllBreakPoint".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    516,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                516,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
@@ -3352,23 +2972,33 @@ pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_remove_all_brea
                 c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                 516,
             ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_remove_all_break_point_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest>,
+                        UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest,
+                    >(TestFactoryImpl::<
+                        WasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest,
+                    >::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_remove_all_break_point_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmWasmRemoveAllBreakPointClosure {
-    pub runner: *mut WasmRunner_2<i32>,
+    pub runner: *mut WasmRunner0<i32>,
     pub bp1: *mut Handle<BreakPoint>,
     pub bp2: *mut Handle<BreakPoint>,
     pub bp3: *mut Handle<BreakPoint>,
 }
 
+#[cfg(feature = "unittests")]
 impl RunWasmWasmRemoveAllBreakPointClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
@@ -3393,32 +3023,33 @@ impl RunWasmWasmRemoveAllBreakPointClosure {
     }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_ALL_BREAK_POINT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_ALL_BREAK_POINT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_ALL_BREAK_POINT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_ALL_BREAK_POINT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTestVtable {
@@ -3432,6 +3063,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTestVtable {
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_ALL_BREAK_POINT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmRemoveAllBreakPointTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -3450,6 +3082,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_REMOVE_ALL_BREAK_POINT_TE
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTestVtable {
@@ -3463,6 +3096,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTestVtable {
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_ALL_BREAK_POINT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmRemoveAllBreakPointTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -3481,39 +3115,35 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_REMOVE_ALL_BREAK_POINT_T
     },
 },));
 
-impl Call for RunWasmWasmRemoveAllBreakPointClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { RunWasmWasmRemoveAllBreakPointClosure::call(this) }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(RunWasmWasmRemoveAllBreakPointClosure as Call_2: call(this: *const Self) = Self::call);
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_break_in_post_mvp(execution_tier: TestExecutionTier) {
     // This test checks that we don't fail if experimental / post-MVP opcodes are
     // being used. There was a bug where we were trying to update the "detected"
     // features set, but we were passing a nullptr when compiling with
     // breakpoints.
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     // [] -> [i32, i32]
     let mut sig_types: [ValueType; 2] = [WASM_I32.to_value_type(), WASM_I32.to_value_type()];
-    let sig = Signature::<ValueType>::new(2, 0, &raw mut sig_types as *const ValueType);
+    let sig = FunctionSig::new(2, 0, &raw mut sig_types as *const ValueType);
     let sig_idx =
         TestingModuleBuilder::add_signature(WasmRunnerBase::builder(runner as *mut WasmRunnerBase), &raw const sig);
     let return_: i32 = 13;
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                to_byte_module_type_index(sig_idx),
-                EXPR_I32_CONST as u8,
-                13 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                23 & (1u8 << 7).wrapping_sub(1),
-                EXPR_END as u8,
-                EXPR_DROP as u8,
-            ] as *const [u8; 8] as *const u8,
-            __size: 8,
-        },
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            to_byte_module_type_index(sig_idx),
+            EXPR_I32_CONST as u8,
+            13 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_CONST as u8,
+            23 & (1u8 << 7).wrapping_sub(1),
+            EXPR_END as u8,
+            EXPR_DROP as u8,
+        ]),
     );
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
         WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
@@ -3529,14 +3159,7 @@ pub unsafe fn run_wasm_wasm_break_in_post_mvp(execution_tier: TestExecutionTier)
     {
         rt::temp!(t, [BreakHandlerBreakPoint; 1]);
         BreakHandlerBreakPoint::construct(t.p() as *mut BreakHandlerBreakPoint, 3, BreakHandlerAction::Continue);
-        BreakHandler::construct(
-            count_breaks,
-            isolate,
-            initializer_list::<BreakHandlerBreakPoint> {
-                __begin: t.live() as *const BreakHandlerBreakPoint,
-                __size: 1,
-            },
-        );
+        BreakHandler::construct(count_breaks, isolate, initializer_list::<BreakHandlerBreakPoint>::of(t.live()));
     }
     let _count_breaks = rt::guard(count_breaks);
     let global = DirectHandle::<Object>::with_object_object(
@@ -3552,146 +3175,79 @@ pub unsafe fn run_wasm_wasm_break_in_post_mvp(execution_tier: TestExecutionTier)
     check_eq!(return_, get_int_return_value(retval), c"kReturn == GetIntReturnValue(retval)");
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_break_in_post_mvp(test_execution_tier::LIFTOFF); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAK_IN_POST_MVP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_break_in_post_mvp_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAK_IN_POST_MVP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmBreakInPostMVP".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    546,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                546,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                546,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_break_in_post_mvp_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBreakInPostMVP".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 546)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 546), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 546), UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest>, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_break_in_post_mvp_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_wasm_break_in_post_mvp(test_execution_tier::TURBOFAN); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAK_IN_POST_MVP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_break_in_post_mvp_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAK_IN_POST_MVP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmBreakInPostMVP".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    546,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                546,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                546,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_break_in_post_mvp_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBreakInPostMVP".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 546)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 546), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 546), UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest>, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_break_in_post_mvp_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAK_IN_POST_MVP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAK_IN_POST_MVP_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAK_IN_POST_MVP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAK_IN_POST_MVP_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTestVtable {
@@ -3704,6 +3260,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTestVtable {
         unsafe fn(*mut WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAK_IN_POST_MVP_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmBreakInPostMVPTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -3722,6 +3279,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAK_IN_POST_MVP_TEST_VT
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTestVtable {
@@ -3734,6 +3292,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTestVtable {
         unsafe fn(*mut WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAK_IN_POST_MVP_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmBreakInPostMVPTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -3752,15 +3311,13 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAK_IN_POST_MVP_TEST_V
     },
 },));
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_regress10889(execution_tier: TestExecutionTier) {
     rt::object!(scope_print_wasm_code = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).print_wasm_code, true));
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 2] as *const u8,
-            __size: 2,
-        },
+        initializer_list::of(&[EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1)]),
     );
     set_breakpoint(
         runner as *mut WasmRunnerBase,
@@ -3770,144 +3327,77 @@ pub unsafe fn run_wasm_regress10889(execution_tier: TestExecutionTier) {
     );
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffRegress10889Test {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffRegress10889Test {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_regress10889(test_execution_tier::LIFTOFF); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_REGRESS10889_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_regress10889_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_REGRESS10889_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffRegress10889Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_Regress10889".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    578,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                578,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                578,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffRegress10889Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffRegress10889Test>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmLiftoffRegress10889Test>::new_wasm_breakpoints_test_run_wasm_liftoff_regress10889_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Regress10889".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 578)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 578), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 578), UniquePtrWasmBreakpointsTestRunWasmLiftoffRegress10889Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffRegress10889Test>, UniquePtrWasmBreakpointsTestRunWasmLiftoffRegress10889Test>(TestFactoryImpl::<WasmBreakpointsTestRunWasmLiftoffRegress10889Test>::new_wasm_breakpoints_test_run_wasm_liftoff_regress10889_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanRegress10889Test {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanRegress10889Test {
     pub unsafe fn test_body(this: *mut Self) { run_wasm_regress10889(test_execution_tier::TURBOFAN); }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_REGRESS10889_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_regress10889_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_REGRESS10889_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanRegress10889Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_Regress10889".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    578,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                578,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                578,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanRegress10889Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanRegress10889Test>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanRegress10889Test>::new_wasm_breakpoints_test_run_wasm_turbofan_regress10889_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Regress10889".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 578)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 578), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 578), UniquePtrWasmBreakpointsTestRunWasmTurbofanRegress10889Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanRegress10889Test>, UniquePtrWasmBreakpointsTestRunWasmTurbofanRegress10889Test>(TestFactoryImpl::<WasmBreakpointsTestRunWasmTurbofanRegress10889Test>::new_wasm_breakpoints_test_run_wasm_turbofan_regress10889_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffRegress10889Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_REGRESS10889_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_REGRESS10889_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanRegress10889Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_REGRESS10889_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_REGRESS10889_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffRegress10889TestVtable {
@@ -3919,6 +3409,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffRegress10889TestVtable {
     pub setup: unsafe fn(*mut WasmBreakpointsTestRunWasmLiftoffRegress10889Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_REGRESS10889_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffRegress10889TestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -3937,6 +3428,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_REGRESS10889_TEST_VTABLE: rt::
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanRegress10889TestVtable {
@@ -3948,6 +3440,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanRegress10889TestVtable {
     pub setup: unsafe fn(*mut WasmBreakpointsTestRunWasmTurbofanRegress10889Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_REGRESS10889_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanRegress10889TestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -3966,22 +3459,20 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_REGRESS10889_TEST_VTABLE: rt:
     },
 },));
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_breakpoint_multiple_scripts(execution_tier: TestExecutionTier) {
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_NOP as u8,
-                EXPR_I32_CONST as u8,
-                11 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                3 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ADD as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_NOP as u8,
+            EXPR_I32_CONST as u8,
+            11 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_CONST as u8,
+            3 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_ADD as u8,
+        ]),
     );
     WasmRunnerBase::switch_to_debug(runner as *mut WasmRunnerBase);
     let instance = TestingModuleBuilder::instance_object(WasmRunnerBase::builder(runner as *mut WasmRunnerBase));
@@ -4001,11 +3492,7 @@ pub unsafe fn run_wasm_wasm_breakpoint_multiple_scripts(execution_tier: TestExec
         get_wasm_engine(),
         isolate,
         &raw const native_module,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"custom://other-url.wasm".as_ptr(),
-            __size: 23,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"custom://other-url.wasm"),
     );
     let _cmp = cmp_ne_impl_tagged::<Script>(script1.deref(), script2.deref());
     rt::check!(_cmp, v8_fatal, c"*script1 != *script2");
@@ -4064,14 +3551,7 @@ pub unsafe fn run_wasm_wasm_breakpoint_multiple_scripts(execution_tier: TestExec
     {
         rt::temp!(t, [BreakHandlerBreakPoint; 1]);
         BreakHandlerBreakPoint::construct(t.p() as *mut BreakHandlerBreakPoint, 1, BreakHandlerAction::Continue);
-        BreakHandler::construct(
-            count_breaks,
-            isolate,
-            initializer_list::<BreakHandlerBreakPoint> {
-                __begin: t.live() as *const BreakHandlerBreakPoint,
-                __size: 1,
-            },
-        );
+        BreakHandler::construct(count_breaks, isolate, initializer_list::<BreakHandlerBreakPoint>::of(t.live()));
     }
     let _count_breaks = rt::guard(count_breaks);
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
@@ -4108,152 +3588,85 @@ pub unsafe fn run_wasm_wasm_breakpoint_multiple_scripts(execution_tier: TestExec
     check_eq!(14, get_int_return_value(retval), c"14 == GetIntReturnValue(retval)");
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest {
     pub unsafe fn test_body(this: *mut Self) {
         run_wasm_wasm_breakpoint_multiple_scripts(test_execution_tier::LIFTOFF);
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAKPOINT_MULTIPLE_SCRIPTS_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_breakpoint_multiple_scripts_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAKPOINT_MULTIPLE_SCRIPTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmBreakpointMultipleScripts".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    585,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                585,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                585,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_breakpoint_multiple_scripts_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBreakpointMultipleScripts".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 585), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 585), UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest>, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_breakpoint_multiple_scripts_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest {
     pub unsafe fn test_body(this: *mut Self) {
         run_wasm_wasm_breakpoint_multiple_scripts(test_execution_tier::TURBOFAN);
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAKPOINT_MULTIPLE_SCRIPTS_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_breakpoint_multiple_scripts_test_test_info() {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAKPOINT_MULTIPLE_SCRIPTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmBreakpointMultipleScripts".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    585,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                585,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                585,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_breakpoint_multiple_scripts_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBreakpointMultipleScripts".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 585), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 585), UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest>, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_breakpoint_multiple_scripts_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAKPOINT_MULTIPLE_SCRIPTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAKPOINT_MULTIPLE_SCRIPTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAKPOINT_MULTIPLE_SCRIPTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAKPOINT_MULTIPLE_SCRIPTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTestVtable {
@@ -4267,6 +3680,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTestVta
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAKPOINT_MULTIPLE_SCRIPTS_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmBreakpointMultipleScriptsTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -4285,6 +3699,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_BREAKPOINT_MULTIPLE_SCRIP
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTestVtable {
@@ -4298,6 +3713,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTestVt
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_BREAKPOINT_MULTIPLE_SCRIPTS_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmBreakpointMultipleScriptsTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -4322,8 +3738,8 @@ pub struct SkipListBreakHandler {
     pub base: DebugDelegate,
     pub isolate: *mut Isolate,
     pub skipped_offset: i32,
-    pub hit_offsets: *mut VectorI32Allocator,
-    pub hit_breakpoint_ids: *mut VectorI32Allocator,
+    pub hit_offsets: *mut vector<i32, allocator<i32>>,
+    pub hit_breakpoint_ids: *mut vector<i32, allocator<i32>>,
 }
 
 impl SkipListBreakHandler {
@@ -4332,11 +3748,11 @@ impl SkipListBreakHandler {
         this: *mut Self,
         isolate: *mut Isolate,
         skipped_offset: i32,
-        hit_offsets: *mut VectorI32Allocator,
-        hit_breakpoint_ids: *mut VectorI32Allocator,
+        hit_offsets: *mut vector<i32, allocator<i32>>,
+        hit_breakpoint_ids: *mut vector<i32, allocator<i32>>,
     ) {
         *(this as *mut DebugDelegate) = DebugDelegate::new();
-        (*this).base.vptr = &raw const SKIP_LIST_BREAK_HANDLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SKIP_LIST_BREAK_HANDLER_VTABLE);
         (*this).isolate = isolate;
         (*this).skipped_offset = skipped_offset;
         (*this).hit_offsets = hit_offsets;
@@ -4346,7 +3762,7 @@ impl SkipListBreakHandler {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const SKIP_LIST_BREAK_HANDLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SKIP_LIST_BREAK_HANDLER_VTABLE);
         set_debug_delegate((*this).isolate as *mut v8_isolate::Isolate, std::ptr::null_mut::<DebugDelegate>());
         DebugDelegate::destroy(this as *mut DebugDelegate);
     }
@@ -4365,8 +3781,8 @@ impl SkipListBreakHandler {
     pub unsafe fn break_program_requested(
         this: *mut Self,
         paused_context: Local<Context>,
-        inspector_break_points_hit: *const VectorI32Allocator,
-        break_reasons: EnumSet<BreakReason>,
+        inspector_break_points_hit: *const vector<i32, allocator<i32>>,
+        break_reasons: BreakReasons,
     ) {
         rt::local!(frame_it = DebuggableStackFrameIterator::construct((*this).isolate));
         let summ: WasmFrameSummary = {
@@ -4374,14 +3790,17 @@ impl SkipListBreakHandler {
             FrameSummary::get_innermost(t.p(), DebuggableStackFrameIterator::frame(frame_it));
             *FrameSummary::as_wasm(t.live())
         };
-        VectorI32Allocator::push_back_move_move((*this).hit_offsets, WasmFrameSummary::code_offset(&raw const summ));
+        vector::<i32, allocator<i32>>::push_back_move(
+            (*this).hit_offsets,
+            WasmFrameSummary::code_offset(&raw const summ),
+        );
         for id in rt::values(
-            VectorI32Allocator::begin_const(inspector_break_points_hit).__i,
-            VectorI32Allocator::end_const(inspector_break_points_hit).__i,
+            vector::<i32, allocator<i32>>::begin(inspector_break_points_hit).__i,
+            vector::<i32, allocator<i32>>::end(inspector_break_points_hit).__i,
         ) {
-            VectorI32Allocator::push_back((*this).hit_breakpoint_ids, id);
+            vector::<i32, allocator<i32>>::push_back_copy((*this).hit_breakpoint_ids, id);
         }
-        if VectorI32Allocator::size((*this).hit_offsets) == 1 {
+        if vector::<i32, allocator<i32>>::size((*this).hit_offsets) == 1 {
             Debug::prepare_step(Isolate::debug((*this).isolate), StepAction::StepOver);
         }
     }
@@ -4393,7 +3812,7 @@ pub struct SkipListBreakHandlerVtable {
     pub destroy: unsafe fn(*mut SkipListBreakHandler),
     pub delete: unsafe fn(*mut SkipListBreakHandler),
     pub script_compiled: unsafe fn(*mut SkipListBreakHandler, usize, bool),
-    pub break_program_requested: unsafe fn(*mut SkipListBreakHandler, usize, *const VectorI32Allocator, u32),
+    pub break_program_requested: unsafe fn(*mut SkipListBreakHandler, usize, *const vector<i32, allocator<i32>>, u32),
     pub break_on_instrumentation: unsafe fn(*mut SkipListBreakHandler, usize, i32) -> i32,
     pub exception_thrown: unsafe fn(*mut SkipListBreakHandler, usize, usize, usize, bool, u32),
     pub is_function_blackboxed: unsafe fn(*mut SkipListBreakHandler, usize, *const Location, *const Location) -> bool,
@@ -4433,7 +3852,7 @@ pub static SKIP_LIST_BREAK_HANDLER_VTABLE: rt::Const<(rt::VTable<SkipListBreakHa
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                     p4,
-                    ExceptionType::exception_type(p5),
+                    ExceptionType::from_raw(p5),
                 )
             },
             is_function_blackboxed: |p0, p1, p2, p3| unsafe {
@@ -4457,20 +3876,18 @@ pub static SKIP_LIST_BREAK_HANDLER_VTABLE: rt::Const<(rt::VTable<SkipListBreakHa
         },
     },));
 
+#[cfg(feature = "unittests")]
 pub unsafe fn run_wasm_wasm_stepping_with_skip_list_hits_breakpoint(execution_tier: TestExecutionTier) {
-    rt::object!(runner = WasmRunner_2::<i32>::construct(execution_tier));
+    rt::object!(runner = WasmRunner0::<i32>::construct(execution_tier));
     WasmRunnerBase::build(
         runner as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                11 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                3 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ADD as u8,
-            ] as *const [u8; 5] as *const u8,
-            __size: 5,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            11 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_CONST as u8,
+            3 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_ADD as u8,
+        ]),
     );
     let isolate = WasmRunnerBase::isolate(runner as *const WasmRunnerBase);
     let main_fun_wrapper = TestingModuleBuilder::wrap_code(
@@ -4498,8 +3915,8 @@ pub unsafe fn run_wasm_wasm_stepping_with_skip_list_hits_breakpoint(execution_ti
     .code
     .offset() as i32;
     let skipped_module_offset = func_offset.wrapping_add(3);
-    rt::scoped!(VectorI32Allocator, hit_offsets = VectorI32Allocator::new());
-    rt::scoped!(VectorI32Allocator, hit_breakpoint_ids = VectorI32Allocator::new());
+    rt::scoped!(vector<i32, allocator<i32>>, hit_offsets = vector::<i32, allocator<i32>>::new());
+    rt::scoped!(vector<i32, allocator<i32>>, hit_breakpoint_ids = vector::<i32, allocator<i32>>::new());
     rt::object!(
         handler = SkipListBreakHandler::construct(
             isolate,
@@ -4521,187 +3938,100 @@ pub unsafe fn run_wasm_wasm_stepping_with_skip_list_hits_breakpoint(execution_ti
     check_eq!(14, get_int_return_value(retval), c"14 == GetIntReturnValue(retval)");
     // Stepping from offset 1 with offset 3 in the skip list must still pause at
     // the user breakpoint at offset 3 and report both breakpoints as hit.
-    rt::object!(
-        expected_offsets = VectorI32Allocator::construct_from_initializer_list(initializer_list::<i32> {
-            __begin: &[1i32, 3] as *const [i32; 2] as *const i32,
-            __size: 2
-        })
+    rt::scoped!(vector<i32, allocator<i32>>, expected_offsets = vector::<i32, allocator<i32>>::from_initializer_list(initializer_list::<i32>::of(&[1, 3])));
+    rt::scoped!(vector<i32, allocator<i32>>, expected_bp_ids = vector::<i32, allocator<i32>>::from_initializer_list(initializer_list::of(&[BreakPoint::id(bp1.arrow().arrow()), BreakPoint::id(bp2.arrow().arrow())])));
+    let _cmp = cmp_eq_impl_5::<*const vector<i32, allocator<i32>>, i32, allocator<i32>>(
+        &raw const expected_offsets,
+        &raw const hit_offsets,
     );
-    rt::object!(
-        expected_bp_ids = VectorI32Allocator::construct_from_initializer_list(initializer_list::<i32> {
-            __begin: &[BreakPoint::id(bp1.arrow().arrow()), BreakPoint::id(bp2.arrow().arrow())] as *const [i32; 2]
-                as *const i32,
-            __size: 2
-        })
-    );
-    let _cmp =
-        cmp_eq_impl_7::<*const VectorI32Allocator, i32, allocator<i32>>(expected_offsets, &raw const hit_offsets);
     rt::check!(_cmp, v8_fatal, c"expected_offsets == hit_offsets");
-    let _cmp =
-        cmp_eq_impl_7::<*const VectorI32Allocator, i32, allocator<i32>>(expected_bp_ids, &raw const hit_breakpoint_ids);
+    let _cmp = cmp_eq_impl_5::<*const vector<i32, allocator<i32>>, i32, allocator<i32>>(
+        &raw const expected_bp_ids,
+        &raw const hit_breakpoint_ids,
+    );
     rt::check!(_cmp, v8_fatal, c"expected_bp_ids == hit_breakpoint_ids");
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest {
     pub unsafe fn test_body(this: *mut Self) {
         run_wasm_wasm_stepping_with_skip_list_hits_breakpoint(test_execution_tier::LIFTOFF);
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEPPING_WITH_SKIP_LIST_HITS_BREAKPOINT_TEST_TEST_INFO:
     rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_liftoff_wasm_stepping_with_skip_list_hits_breakpoint_test_test_info()
 {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEPPING_WITH_SKIP_LIST_HITS_BREAKPOINT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmSteppingWithSkipListHitsBreakpoint".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    685,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                685,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                685,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            WasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            WasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest,
-                        >::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_stepping_with_skip_list_hits_breakpoint_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmSteppingWithSkipListHitsBreakpoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 685)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 685), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 685), UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest>, UniquePtrWasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest>::new_wasm_breakpoints_test_run_wasm_liftoff_wasm_stepping_with_skip_list_hits_breakpoint_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest {
     pub base: WasmExecutionTestBase,
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest {
     pub unsafe fn test_body(this: *mut Self) {
         run_wasm_wasm_stepping_with_skip_list_hits_breakpoint(test_execution_tier::TURBOFAN);
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEPPING_WITH_SKIP_LIST_HITS_BREAKPOINT_TEST_TEST_INFO:
     rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_wasm_breakpoints_test_run_wasm_turbofan_wasm_stepping_with_skip_list_hits_breakpoint_test_test_info()
  {
     *WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEPPING_WITH_SKIP_LIST_HITS_BREAKPOINT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmSteppingWithSkipListHitsBreakpoint".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    685,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                685,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
-                685,
-            ),
-            UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest>>(TestFactoryImplVtable::<WasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_stepping_with_skip_list_hits_breakpoint_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmSteppingWithSkipListHitsBreakpoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 685)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 685), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(), 685), UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest>, UniquePtrWasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest>(TestFactoryImpl::<WasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest>::new_wasm_breakpoints_test_run_wasm_turbofan_wasm_stepping_with_skip_list_hits_breakpoint_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEPPING_WITH_SKIP_LIST_HITS_BREAKPOINT_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEPPING_WITH_SKIP_LIST_HITS_BREAKPOINT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 impl WasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEPPING_WITH_SKIP_LIST_HITS_BREAKPOINT_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEPPING_WITH_SKIP_LIST_HITS_BREAKPOINT_TEST_VTABLE
+        );
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTestVtable {
@@ -4715,6 +4045,7 @@ pub struct WasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpoi
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEPPING_WITH_SKIP_LIST_HITS_BREAKPOINT_TEST_VTABLE: rt::Const<
     (rt::VTable<WasmBreakpointsTestRunWasmLiftoffWasmSteppingWithSkipListHitsBreakpointTestVtable>,),
 > = rt::Const::new((rt::VTable {
@@ -4733,6 +4064,7 @@ pub static WASM_BREAKPOINTS_TEST_RUN_WASM_LIFTOFF_WASM_STEPPING_WITH_SKIP_LIST_H
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTestVtable {
@@ -4746,6 +4078,7 @@ pub struct WasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpo
     ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static WASM_BREAKPOINTS_TEST_RUN_WASM_TURBOFAN_WASM_STEPPING_WITH_SKIP_LIST_HITS_BREAKPOINT_TEST_VTABLE: rt::Const<
     (rt::VTable<WasmBreakpointsTestRunWasmTurbofanWasmSteppingWithSkipListHitsBreakpointTestVtable>,),
 > = rt::Const::new((rt::VTable {

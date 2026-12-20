@@ -4,35 +4,37 @@
 //
 // From src/codegen/tnode.h
 
-use crate::src::builtins::copies::src::objects::union::{UnionContext, UnionFixedArrayBaseContext};
+use crate::src::builtins::copies::src::objects::union::{UnionFunctionTemplateInfo, UnionHoleContext};
 use crate::src::codegen::tnode;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::codegen::tnode::{
     BoolT, CppHeapPointerHandleT, CppHeapPointerT, ExternalPointerHandleT, ExternalPointerT, Float16RawBitsT, Float32T,
     Float64T, Int16T, Int32T, Int64T, Int8T, IntPtrT, JSDispatchHandleT, MACHINE_REPRESENTATION_OF_VALUE_3,
     MachineRepresentationOf, MachineRepresentationOfExternalReference, MachineRepresentationOf_2,
-    MachineRepresentationOf_3, MachineTypeOf_2, RawPtr, RawPtrT, SandboxedPtrT, Simd128T, TNode, TNodeFeedbackVector,
-    TNodeFixedArrayForInEnumeratorHolder, TNodeHeapNumberUninitializedHeapNumber, TNodeHeapObject,
-    TNodeJSMessageObject, TNodeNullJSArray, TNodeSeqOneByteString, TNodeSeqTwoByteString, TNodeSmiContext,
-    TNodeSmiTrustedFixedArray, TNodeTheHole, TNodeUndefinedFeedbackVector, TNodeUndefinedJSObject,
-    TrustedPointerHandleT, Uint16T, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T, Word64T, WordT,
+    MachineRepresentationOf_3, MachineTypeOf, RawPtr, RawPtrT, SandboxedPtrT, Simd128T, TNode, TNodeFixedArray,
+    TNodeFixedArrayBase, TNodeJSReceiverTheHole, TNodeJSReceiverTuple2, TrustedPointerHandleT, Uint16T, Uint32T,
+    Uint64T, Uint8T, UintPtrT, Word32T, Word64T, WordT,
 };
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
 use crate::src::objects::cell::Cell;
 use crate::src::objects::code::CodeWrapper;
-use crate::src::objects::contexts::ContextCell;
+use crate::src::objects::contexts::{Context, ContextCell};
 use crate::src::objects::data_handler::DataHandler;
 use crate::src::objects::descriptor_array::EnumCache;
 use crate::src::objects::dictionary::NumberDictionary;
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, WeakArrayList};
+use crate::src::objects::feedback_vector::FeedbackVector;
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TrustedFixedArray, WeakArrayList};
 use crate::src::objects::hash_table::{HashTableBase, NameToIndexHashTable, ObjectHashTable};
-use crate::src::objects::heap_number::UninitializedHeapNumber;
+use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::{PromiseHole, PropertyCellHole, TheHole, UninitializedHole};
+use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_collection::{JSMapIterator, JSSet, JSSetIterator, JSWeakCollection, JSWeakMap, JSWeakSet};
 use crate::src::objects::js_function::{JSBoundFunction, JSFunction, JSFunctionWithPrototype, JSWrappedFunction};
 use crate::src::objects::js_list_format::JSListFormat;
-use crate::src::objects::js_objects::{JSAPIObjectWithEmbedderSlots, JSAsyncFromSyncIterator, JSDate, JSPrimitiveWrapper};
+use crate::src::objects::js_objects::{
+    JSAPIObjectWithEmbedderSlots, JSAsyncFromSyncIterator, JSDate, JSMessageObject, JSObject, JSPrimitiveWrapper,
+};
 use crate::src::objects::js_regexp::JSRegExpResultIndices;
 use crate::src::objects::literal_objects::{
     ArrayBoilerplateDescription, ObjectBoilerplateDescription, RegExpBoilerplateDescription,
@@ -41,7 +43,9 @@ use crate::src::objects::microtask::CallableTask;
 use crate::src::objects::module::{JSModuleNamespace, Module};
 use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{Null, Undefined};
 use crate::src::objects::ordered_hash_table::{OrderedHashSet, OrderedNameDictionary};
+use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_descriptor_object::PropertyDescriptorObject;
 use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::scope_info::ScopeInfo;
@@ -51,98 +55,97 @@ use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::{
     ExternalOneByteString, ExternalString, ExternalTwoByteString, SeqOneByteString, SeqTwoByteString, String,
 };
-use crate::src::objects::struct_::AccessorPair;
+use crate::src::objects::struct_::{AccessorPair, ForInEnumeratorHolder};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{
-    UnionBooleanString, UnionBooleanSymbol, UnionHeapNumberArrayList, UnionHeapNumberBigInt, UnionHeapObject,
-    UnionMapTheHole, UnionMapTuple2, UnionNameDictionary, UnionObject, UnionPropertyArrayFixedArray,
-    UnionPropertyArrayFixedArrayBase,
+    JSAny, MaybeObject, Union, Union3, UnionHeapObject, UnionJSReceiverSymbol, UnionNull, UnionStringArrayList,
 };
 use crate::src::wasm::wasm_objects::{
     WasmFuncRef, WasmFunctionData, WasmImportData, WasmInstanceObject, WasmInternalFunction, WasmNull,
     WasmTrustedInstanceData,
 };
 
-impl MachineTypeOf_2<BoolT> {
+impl MachineTypeOf<BoolT> {
     pub const VALUE: MachineType = BoolT::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<CppHeapPointerHandleT> {
+impl MachineTypeOf<CppHeapPointerHandleT> {
     pub const VALUE: MachineType = CppHeapPointerHandleT::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<CppHeapPointerT> {
+impl MachineTypeOf<CppHeapPointerT> {
     pub const VALUE: MachineType = CppHeapPointerT::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<ExternalPointerHandleT> {
+impl MachineTypeOf<ExternalPointerHandleT> {
     pub const VALUE: MachineType = ExternalPointerHandleT::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<ExternalPointerT> {
+impl MachineTypeOf<ExternalPointerT> {
     pub const VALUE: MachineType = ExternalPointerT::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Float16RawBitsT> {
+impl MachineTypeOf<Float16RawBitsT> {
     pub const VALUE: MachineType = Float16RawBitsT::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Int16T> {
+impl MachineTypeOf<Int16T> {
     pub const VALUE: MachineType = Int16T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Int32T> {
+impl MachineTypeOf<Int32T> {
     pub const VALUE: MachineType = Int32T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Int64T> {
+impl MachineTypeOf<Int64T> {
     pub const VALUE: MachineType = Int64T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Int8T> {
+impl MachineTypeOf<Int8T> {
     pub const VALUE: MachineType = Int8T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<IntPtrT> {
+impl MachineTypeOf<IntPtrT> {
     pub const VALUE: MachineType = IntPtrT::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<JSDispatchHandleT> {
+impl MachineTypeOf<JSDispatchHandleT> {
     pub const VALUE: MachineType = JSDispatchHandleT::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<SandboxedPtrT> {
+impl MachineTypeOf<SandboxedPtrT> {
     pub const VALUE: MachineType = SandboxedPtrT::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Simd128T> {
+impl MachineTypeOf<Simd128T> {
     pub const VALUE: MachineType = Simd128T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<TrustedPointerHandleT> {
+impl MachineTypeOf<TrustedPointerHandleT> {
     pub const VALUE: MachineType = TrustedPointerHandleT::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Uint16T> {
+impl MachineTypeOf<Uint16T> {
     pub const VALUE: MachineType = Uint16T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Uint32T> {
+impl MachineTypeOf<Uint32T> {
     pub const VALUE: MachineType = Uint32T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Uint64T> {
+impl MachineTypeOf<Uint64T> {
     pub const VALUE: MachineType = Uint64T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Uint8T> {
+impl MachineTypeOf<Uint8T> {
     pub const VALUE: MachineType = Uint8T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<UintPtrT> {
+impl MachineTypeOf<UintPtrT> {
     pub const VALUE: MachineType = UintPtrT::MACHINE_TYPE;
 }
 
@@ -425,27 +428,29 @@ impl TNode<HeapObject> {
     }
 
     #[inline]
-    pub unsafe fn from_t_node_bigint_union_heap_object(other: TNode<UnionBooleanString>) -> Self {
+    pub unsafe fn from_t_node_bigint_union_heap_object(other: TNode<UnionJSReceiverSymbol>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_bigint_union_heap_object_2(other: TNode<UnionBooleanSymbol>) -> Self {
+    pub unsafe fn from_t_node_bigint_union_heap_object_2(other: TNode<UnionNull>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_fixed_array_union_heap_object(other: TNode<UnionNameDictionary>) -> Self {
+    pub unsafe fn from_t_node_fixed_array_union_heap_object(other: TNodeFixedArray) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_fixed_array_union_heap_object_2(other: TNode<UnionPropertyArrayFixedArray>) -> Self {
+    pub unsafe fn from_t_node_fixed_array_union_heap_object_2(
+        other: TNode<Union3<FixedArray, PropertyArray, HeapObject>>,
+    ) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_heap_number_union(other: TNodeHeapNumberUninitializedHeapNumber) -> Self {
+    pub unsafe fn from_t_node_heap_number_union(other: TNode<Union<HeapNumber, UninitializedHeapNumber>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
@@ -543,32 +548,32 @@ impl TNode<Object> {
     }
 
     #[inline]
-    pub unsafe fn from_t_node_bigint_union_object(other: TNode<UnionContext>) -> Self {
+    pub unsafe fn from_t_node_bigint_union_object(other: TNode<UnionFunctionTemplateInfo>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_fixed_array_union_object(other: TNodeFixedArrayForInEnumeratorHolder) -> Self {
+    pub unsafe fn from_t_node_fixed_array_union_object(other: TNode<Union<FixedArray, ForInEnumeratorHolder>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_fixed_array_base_union(other: TNode<UnionPropertyArrayFixedArrayBase>) -> Self {
+    pub unsafe fn from_t_node_fixed_array_base_union(other: TNodeFixedArrayBase) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_heap_object_union_object(other: TNodeHeapObject) -> Self {
+    pub unsafe fn from_t_node_heap_object_union_object(other: TNode<Union<HeapObject, TaggedIndex>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_smi_union_object(other: TNodeSmiContext) -> Self {
+    pub unsafe fn from_t_node_smi_union_object(other: TNode<Union<Smi, Context>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_smi_union_object_2(other: TNode<UnionHeapNumberArrayList>) -> Self {
+    pub unsafe fn from_t_node_smi_union_object_2(other: TNode<UnionStringArrayList>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 }
@@ -602,12 +607,12 @@ impl TNode<String> {
     }
 
     #[inline]
-    pub unsafe fn from_t_node_seq_one_byte_string_union(other: TNodeSeqOneByteString) -> Self {
+    pub unsafe fn from_t_node_seq_one_byte_string_union(other: TNode<Union<SeqOneByteString, String>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_seq_two_byte_string_union(other: TNodeSeqTwoByteString) -> Self {
+    pub unsafe fn from_t_node_seq_two_byte_string_union(other: TNode<Union<SeqTwoByteString, String>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 }
@@ -646,40 +651,40 @@ impl TNode<Uint32T> {
     }
 }
 
-impl TNodeFeedbackVector {
+impl TNode<Union<FeedbackVector, Undefined>> {
     #[inline]
-    pub unsafe fn from_t_node_undefined_union(other: TNodeUndefinedFeedbackVector) -> Self {
+    pub unsafe fn from_t_node_undefined_union(other: TNode<Union<Undefined, FeedbackVector>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 }
 
-impl TNode<UnionMapTheHole> {
+impl TNodeJSReceiverTuple2 {
     #[inline]
-    pub unsafe fn from_t_node_js_receiver_union_js_receiver_union(other: TNode<UnionMapTuple2>) -> Self {
+    pub unsafe fn from_t_node_js_receiver_union(other: TNodeJSReceiverTheHole) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 }
 
-impl TNode<UnionHeapNumberBigInt> {
+impl TNode<JSAny> {
     #[inline]
-    pub unsafe fn from_t_node_null_union_js_any(other: TNodeNullJSArray) -> Self {
+    pub unsafe fn from_t_node_null_union_js_any(other: TNode<Union<Null, JSArray>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_undefined_union(other: TNodeUndefinedJSObject) -> Self {
+    pub unsafe fn from_t_node_undefined_union(other: TNode<Union<Undefined, JSObject>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<MaybeObject> {
+    #[inline]
+    pub unsafe fn from_t_node_smi_union_maybe_object(other: TNode<UnionHeapObject>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 }
 
 impl TNode<UnionHeapObject> {
-    #[inline]
-    pub unsafe fn from_t_node_smi_union_maybe_object(other: TNode<UnionObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
-}
-
-impl TNode<UnionObject> {
     #[inline]
     pub unsafe fn from_t_node_array_list_read_only(other: TNode<ReadOnly<ArrayList>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
@@ -741,19 +746,19 @@ impl TNode<UnionObject> {
     }
 
     #[inline]
-    pub unsafe fn from_t_node_context_union(other: TNode<UnionFixedArrayBaseContext>) -> Self {
+    pub unsafe fn from_t_node_context_union(other: TNode<UnionHoleContext>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_smi_union_smi_union(other: TNodeSmiTrustedFixedArray) -> Self {
+    pub unsafe fn from_t_node_smi_union_smi(other: TNode<Union<Smi, TrustedFixedArray>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 }
 
-impl TNodeTheHole {
+impl TNode<Union<TheHole, JSMessageObject>> {
     #[inline]
-    pub unsafe fn from_t_node_js_message_object(other: TNodeJSMessageObject) -> Self {
+    pub unsafe fn from_t_node_js_message_object(other: TNode<Union<JSMessageObject, TheHole>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 }

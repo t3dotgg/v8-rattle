@@ -5,19 +5,17 @@
 //
 // From src/objects/template-objects-inl.h, src/objects/template-objects.cc, src/objects/template-objects.h
 
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationType, MinimumCapacity, RELAXED_LOAD};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::factory_base::{ConstructWithInternal, FactoryBase};
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::debug_objects::Construct;
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBaseArrayList};
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase};
 use crate::src::objects::hash_table::{
     EphemeronHashTable, EphemeronHashTableShape, HashTable, ObjectHashTableBase, ObjectHashTableShapeBase,
 };
@@ -69,17 +67,7 @@ impl TemplateObjectDescription {
     }
 }
 
-impl Construct<Tagged<FixedArray>, Tagged<FixedArray>> for TemplateObjectDescription {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        raw_strings: Tagged<FixedArray>,
-        cooked_strings: Tagged<FixedArray>,
-    ) {
-        TemplateObjectDescription::construct(this, witness, raw_strings, cooked_strings)
-    }
-}
+rt::forward!(TemplateObjectDescription as ConstructWithInternal<Tagged<FixedArray>, Tagged<FixedArray>>: construct(this: *mut Self, witness: *const AllocationWitness, raw_strings: Tagged<FixedArray>, cooked_strings: Tagged<FixedArray>) = Self::construct);
 
 impl TemplateObjectDescription {
     #[inline]
@@ -95,7 +83,7 @@ pub unsafe fn cached_template_matches(
     entry: Tagged<JSArray>,
     function_literal_id: i32,
     slot_id: i32,
-    no_gc: PerThreadAssertScopeEmpty<false>,
+    no_gc: DisallowGarbageCollection,
 ) -> bool {
     if Context::is_js_array_template_literal_object_map(
         native_context.arrow() as *const Context,
@@ -116,7 +104,7 @@ pub unsafe fn cached_template_matches(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ),
             ),
-            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+            AllowAllocation::new(true),
         )
         .deref_object(),
     );
@@ -132,7 +120,7 @@ pub unsafe fn cached_template_matches(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ),
             ),
-            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+            AllowAllocation::new(true),
         )
         .deref_object(),
     );
@@ -165,7 +153,7 @@ impl TemplateObjectDescription {
         ) as i32;
         let mut maybe_cached_templates = MaybeDirectHandle::<ArrayList>::new();
         if !is_undefined(Context::template_weakmap(native_context.arrow().arrow().arrow() as *const Context)) {
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             // The no_gc keeps this safe, and gcmole is confused because
             // cached_template_matches calls JSReceiver::get_data_property.
             let mut template_weakmap =
@@ -190,11 +178,16 @@ impl TemplateObjectDescription {
                 // object matching the given function_literal_id + slot_id.
                 // TODO(leszeks): Consider keeping this list sorted for faster lookup.
                 let cached_templates_length =
-                    *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ArrayList::ulength(cached_templates.arrow()));
+                    *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(cached_templates.arrow()));
                 for i in 0..cached_templates_length {
-                    let template_object = cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(
-                        TaggedArrayBaseArrayList::get(cached_templates.arrow() as *const TaggedArrayBaseArrayList, i),
-                    );
+                    let template_object = cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(TaggedArrayBase::<
+                        ArrayList,
+                        Object,
+                        HeapObject,
+                    >::get(
+                        cached_templates.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                        i,
+                    ));
                     if cached_template_matches(
                         isolate,
                         native_context.deref(),

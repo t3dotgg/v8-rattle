@@ -4,20 +4,24 @@
 //
 // From include/v8-traced-handle.h
 
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_data::Data;
 use crate::include::v8_handle_base::IndirectHandleBase;
-use crate::include::v8_internal::{HandleHelper, ValueHelper};
+use crate::include::v8_internal::ValueHelper;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_object::Object;
-use crate::include::v8_persistent_handle::Get;
-use crate::lib::atomic::{AtomicBaseUsizePtr, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, memory_order};
+use crate::include::v8_maybe::New;
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl, memory_order};
 use crate::src::api::api::{
     copy_traced_reference, dispose_traced_reference, globalize_traced_reference, move_traced_reference,
 };
 use crate::src::execution::isolate;
+use crate::test_::unittests::heap::heap_utils::Get;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_internal::HandleHelper;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_object::Object;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::memory_pool::ConstructMove;
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,7 +38,6 @@ pub enum TracedReferenceHandling {
     Droppable,
 }
 
-/// *
 /// An indirect handle, where the indirect pointer points to a GlobalHandles
 /// node.
 #[repr(C)]
@@ -44,7 +47,6 @@ pub struct TracedReferenceBase {
 }
 
 impl TracedReferenceBase {
-    /// *
     /// Construct a Local<Data> from this handle.
     #[inline(always)]
     pub unsafe fn get(this: *const Self, isolate: *mut Isolate) -> Local<Data> {
@@ -54,7 +56,6 @@ impl TracedReferenceBase {
         Local::make_ptr(isolate, IndirectHandleBase::value::<Data>(this as *const IndirectHandleBase))
     }
 
-    /// *
     /// Returns true if this TracedReference is empty, i.e., has not been
     /// assigned an object. This version of IsEmpty is thread-safe.
     #[inline]
@@ -63,29 +64,28 @@ impl TracedReferenceBase {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: IndirectHandleBase::new() } }
 
-    /// *
     /// Update this reference in a thread-safe way.
     #[inline]
     pub unsafe fn set_slot_thread_safe(this: *mut Self, new_val: *mut usize, order: memory_order) {
-        AtomicBaseUsizePtr::store(
-            IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase) as *mut AtomicBaseUsizePtr,
+        __atomic_base::<*mut usize, __cxx_atomic_base_impl<*mut usize>>::store(
+            IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase)
+                as *mut __atomic_base<*mut usize, __cxx_atomic_base_impl<*mut usize>>,
             new_val,
             order,
         );
     }
 
-    /// *
     /// Get this reference in a thread-safe way
     #[inline]
     pub unsafe fn get_slot_thread_safe(this: *const Self) -> *const usize {
-        AtomicBaseUsizePtr::load(
-            IndirectHandleBase::slot(this as *const IndirectHandleBase) as *const AtomicBaseUsizePtr,
+        __atomic_base::<*mut usize, __cxx_atomic_base_impl<*mut usize>>::load(
+            IndirectHandleBase::slot(this as *const IndirectHandleBase)
+                as *const __atomic_base<*mut usize, __cxx_atomic_base_impl<*mut usize>>,
             MEMORY_ORDER_RELAXED,
         )
     }
 }
 
-/// *
 /// A traced handle with copy and move semantics. The handle is to be used
 /// together as part of GarbageCollected objects (see v8-cppgc.h) or from stack
 /// and specifies edges from C++ objects to JavaScript.
@@ -106,14 +106,12 @@ pub struct BasicTracedReference<T> {
 }
 
 impl<T: Copy> BasicTracedReference<T> {
-    /// *
     /// Construct a Local<T> from this handle.
     #[inline]
     pub unsafe fn get(this: *const Self, isolate: *mut Isolate) -> Local<T> {
         Local::<T>::make_basic_traced_reference(isolate, this)
     }
 
-    /// *
     /// An empty BasicTracedReference without storage cell.
     #[inline]
     pub unsafe fn new() -> Self { Self { base: TracedReferenceBase::new(), _of: std::marker::PhantomData } }
@@ -144,7 +142,6 @@ impl<T: Copy> Get<T> for BasicTracedReference<T> {
     }
 }
 
-/// *
 /// A traced handle without destructor that clears the handle. The embedder needs
 /// to ensure that the handle is not accessed once the V8 object has been
 /// reclaimed. For more details see BasicTracedReference.
@@ -156,12 +153,10 @@ pub struct TracedReference<T> {
 }
 
 impl<T: Copy> TracedReference<T> {
-    /// *
     /// An empty TracedReference without storage cell.
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: BasicTracedReference::<T>::new(), _of: std::marker::PhantomData } }
 
-    /// *
     /// Construct a TracedReference from a Local.
     ///
     /// When the Local is non-empty, a new storage cell is created
@@ -188,7 +183,6 @@ impl<T: Copy> TracedReference<T> {
     #[inline(always)]
     pub unsafe fn as_<S: Copy>(this: *const Self) -> *mut TracedReference<S> { this as *mut TracedReference<S> }
 
-    /// *
     /// Always resets the reference. Creates a new reference from `other` if it is
     /// non-empty.
     #[inline(always)]
@@ -229,7 +223,6 @@ impl<T: Copy> TracedReference<T> {
         );
     }
 
-    /// *
     /// Move assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
     pub unsafe fn assign_move(this: *mut Self, rhs: *mut Self) -> *mut Self {
@@ -242,7 +235,6 @@ impl<T: Copy> TracedReference<T> {
         this
     }
 
-    /// *
     /// Copy assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
     pub unsafe fn assign_rhs(this: *mut Self, rhs: *const Self) -> *mut Self {
@@ -265,17 +257,9 @@ impl<T: Copy> New for TracedReference<T> {
 }
 
 #[cfg(feature = "unittests")]
-impl ConstructCopy<*mut TracedReference<Object>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-    for TracedReference<Object>
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, other: *mut Self) {
-        TracedReference::<Object>::construct_move(this, other)
-    }
-}
+rt::forward!(TracedReference<Object> as ConstructMove<*mut TracedReference<Object>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = TracedReference::<Object>::construct_move);
 
 impl TracedReferenceBase {
-    /// *
     /// If non-empty, destroy the underlying storage cell. |IsEmpty| will return
     /// true after this call.
     #[inline(always)]
@@ -297,3 +281,9 @@ pub unsafe fn eq(lhs: TracedReferenceBase, rhs: *const TracedReferenceBase) -> b
 #[cfg(feature = "unittests")]
 #[inline(always)]
 pub unsafe fn ne(lhs: TracedReferenceBase, rhs: *const TracedReferenceBase) -> bool { !eq(lhs, rhs) }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_traced_handle.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

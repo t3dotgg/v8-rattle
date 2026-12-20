@@ -23,7 +23,7 @@ impl WasmCompileRevecFuzzer {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: WasmExecutionFuzzer::new() };
-        this.base.vptr = &raw const WASM_COMPILE_REVEC_FUZZER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(WASM_COMPILE_REVEC_FUZZER_VTABLE);
         this
     }
 

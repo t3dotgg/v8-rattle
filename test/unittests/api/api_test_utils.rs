@@ -50,7 +50,7 @@ impl LocalContext {
         global_template: Local<ObjectTemplate>,
         global_object: Local<Value>,
     ) {
-        (*this).vptr = &raw const LOCAL_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(LOCAL_CONTEXT_VTABLE);
         (*this).context = Persistent::<Context>::new();
         (*this).isolate = isolate;
         Self::initialize(this, extensions, global_template, global_object);
@@ -68,7 +68,7 @@ impl LocalContext {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const LOCAL_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(LOCAL_CONTEXT_VTABLE);
         {
             let _scope = rt::scoped(HandleScope::new((*this).isolate));
             Context::exit(Local::<Context>::arrow(&Local::<Context>::make_persistent_base(
@@ -272,7 +272,7 @@ pub unsafe fn expect_int32(code: *const i8, expected: i32) {
     check!(Value::is_int32(Local::<Value>::arrow(&raw const result)), c"result->IsInt32()");
     check_eq!(
         expected,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             Isolate::get_current_context(Isolate::get_current())
         )),
@@ -295,7 +295,7 @@ pub unsafe fn expect_boolean(code: *const i8, expected: bool) {
 pub unsafe fn enable_debugger(isolate: *mut Isolate) { set_debug_delegate(isolate, DUMMY_DELEGATE.p()); }
 
 pub static DUMMY_DELEGATE: rt::Global<DebugDelegate> =
-    rt::Global::new(DebugDelegate { vptr: &raw const DEBUG_DELEGATE_VTABLE.0.0.slots as *const rt::Table });
+    rt::Global::new(DebugDelegate { vptr: rt::table!(DEBUG_DELEGATE_VTABLE) });
 
 #[inline]
 pub unsafe fn disable_debugger(isolate: *mut Isolate) {

@@ -22,7 +22,7 @@ impl SetupIsolateDelegateForTests {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: SetupIsolateDelegate::new() };
-        this.base.vptr = &raw const SETUP_ISOLATE_DELEGATE_FOR_TESTS_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SETUP_ISOLATE_DELEGATE_FOR_TESTS_VTABLE);
         this
     }
 

@@ -4,8 +4,8 @@
 //
 // From src/common/operation.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::compiler::operator::PrintOpcode;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -37,8 +37,8 @@ pub enum Operation {
 impl Operation {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn operation(number: u8) -> Self {
-        if !matches!(number, 0..=21) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::GreaterThanOrEqual as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -47,7 +47,7 @@ impl Operation {
 
 #[inline]
 pub unsafe fn is_bitwise_binary_operation<const OPERATION: u8>() -> bool {
-    match Operation::operation(OPERATION) {
+    match Operation::from_raw(OPERATION) {
         Operation::BitwiseAnd
         | Operation::BitwiseOr
         | Operation::BitwiseXor
@@ -59,7 +59,7 @@ pub unsafe fn is_bitwise_binary_operation<const OPERATION: u8>() -> bool {
 }
 
 #[inline]
-pub unsafe fn print_operation(os: *mut basic_ostream, operation: Operation) -> *mut basic_ostream {
+pub unsafe fn print_operation(os: *mut ostream, operation: Operation) -> *mut ostream {
     match operation {
         Operation::Add => print_str(os, c"Add".as_ptr()),
         Operation::Subtract => print_str(os, c"Subtract".as_ptr()),
@@ -86,7 +86,4 @@ pub unsafe fn print_operation(os: *mut basic_ostream, operation: Operation) -> *
     }
 }
 
-impl PrintOpcode<Operation> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, operation: Operation) -> Self { print_operation(os, operation) }
-}
+rt::forward!(*mut ostream as PrintOpcode<Operation>: print_opcode(os: Self, operation: Operation) -> Self = print_operation);

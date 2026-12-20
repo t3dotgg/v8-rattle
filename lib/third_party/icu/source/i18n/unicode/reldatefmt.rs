@@ -13,7 +13,7 @@
 //
 // From third_party/icu/source/i18n/unicode/reldatefmt.h
 
-use crate::imports::destroy_31;
+use crate::imports::dispose_30;
 use crate::lib::third_party::icu::source::common::unicode::appendable::Appendable;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::udisplaycontext::UDisplayContext;
@@ -27,7 +27,6 @@ use crate::opaque::{
     SharedPluralRules,
 };
 
-/// *
 /// An immutable class containing the result of a relative datetime formatting operation.
 ///
 /// Instances of this class are immutable and thread-safe.
@@ -58,10 +57,9 @@ pub struct FormattedRelativeDateTimeVtable {
 
 impl rt::Destroy for FormattedRelativeDateTime {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FormattedRelativeDateTime) { destroy_31(this) }
+    unsafe fn destroy(this: *mut FormattedRelativeDateTime) { dispose_30(this) }
 }
 
-/// *
 /// Formats simple relative dates. There are two types of relative dates that
 /// it handles:
 /// <ul>

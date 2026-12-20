@@ -5,8 +5,7 @@
 // From src/compiler/turboshaft/build-graph-phase.cc, src/compiler/turboshaft/build-graph-phase.h
 
 use crate::lib::optional::optional;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::codegen::bailout_reason::BailoutReason;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
 use crate::src::compiler::linkage::Linkage;
@@ -26,13 +25,7 @@ impl BuildGraphPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftBuildGraph".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftBuildGraph".as_ptr(),
-            __size: 20,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftBuildGraph") }
 
     pub unsafe fn run(
         this: *mut Self,

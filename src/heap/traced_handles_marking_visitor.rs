@@ -4,8 +4,8 @@
 //
 // From src/heap/traced-handles-marking-visitor.cc, src/heap/traced-handles-marking-visitor.h
 
+use crate::lib::memory::{ConstructWithHeapMut, Delete};
 use crate::lib::optional::optional;
-use crate::src::builtins::torque_runtime::Construct;
 use crate::src::handles::traced_handles::{ConservativeTracedHandlesNodeScanner, MarkMode, TracedHandles};
 use crate::src::heap::base::stack::StackVisitor;
 use crate::src::heap::cppgc_internal::heap_config::CollectionType;
@@ -35,6 +35,11 @@ pub struct ConservativeTracedHandlesMarkingVisitor {
 }
 
 impl ConservativeTracedHandlesMarkingVisitor {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const ConservativeTracedHandlesMarkingVisitorVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         ConservativeTracedHandlesNodeScanner::destroy(&raw mut (*this).scanner);
@@ -65,6 +70,8 @@ pub static CONSERVATIVE_TRACED_HANDLES_MARKING_VISITOR_VTABLE: rt::Const<(
     },
 },));
 
+rt::forward!(ConservativeTracedHandlesMarkingVisitor as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl ConservativeTracedHandlesMarkingVisitor {
     pub unsafe fn construct(
         this: *mut Self,
@@ -73,7 +80,7 @@ impl ConservativeTracedHandlesMarkingVisitor {
         collection_type: CollectionType,
     ) {
         *(this as *mut StackVisitor) = StackVisitor::new();
-        (*this).base.vptr = &raw const CONSERVATIVE_TRACED_HANDLES_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONSERVATIVE_TRACED_HANDLES_MARKING_VISITOR_VTABLE);
         (*this).heap = heap;
         (*this).marking_state = Heap::marking_state((*this).heap);
         (*this).local_marking_worklist = local_marking_worklist;
@@ -83,17 +90,7 @@ impl ConservativeTracedHandlesMarkingVisitor {
     }
 }
 
-impl Construct<Heap, *mut MarkingWorklistsLocal, CollectionType> for ConservativeTracedHandlesMarkingVisitor {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        heap: *mut Heap,
-        local_marking_worklist: *mut MarkingWorklistsLocal,
-        collection_type: CollectionType,
-    ) {
-        ConservativeTracedHandlesMarkingVisitor::construct(this, heap, local_marking_worklist, collection_type)
-    }
-}
+rt::forward!(ConservativeTracedHandlesMarkingVisitor as ConstructWithHeapMut<Heap, *mut MarkingWorklistsLocal, CollectionType>: construct(this: *mut Self, heap: *mut Heap, local_marking_worklist: *mut MarkingWorklistsLocal, collection_type: CollectionType) = Self::construct);
 
 impl ConservativeTracedHandlesMarkingVisitor {
     pub unsafe fn visit_pointer(this: *mut Self, address: *const rt::c_void) {

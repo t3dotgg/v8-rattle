@@ -7,59 +7,100 @@
 use crate::include::v8_isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::Object;
-use crate::lib::bit_reference::__bit_reference;
+use crate::src::api::api::Utils;
+use crate::src::base::logging::check;
+use crate::src::execution::isolate::Isolate;
+use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{AssertHelper, Test, TestInfo};
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
+    AssertionResult, AssertionResultExpectation,
+};
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+};
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
+#[cfg(feature = "unittests")]
 use crate::lib::memory::{
     UniquePtrIteratorsTestCombinedHeapObjectIteratorNullPastEndTest,
     UniquePtrIteratorsTestCombinedHeapObjectIteratorTest, UniquePtrIteratorsTestHeapObjectIteratorMultipleSpacesTest,
     UniquePtrIteratorsTestHeapObjectIteratorNullPastEndTest, UniquePtrIteratorsTestHeapObjectIteratorTest,
     UniquePtrIteratorsTestPagedSpaceIteratorTest, UniquePtrIteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest,
-    UniquePtrIteratorsTestReadOnlyHeapObjectIteratorTest, UniquePtrIteratorsTestSpaceIteratorTest, allocator,
-    make_unique,
+    UniquePtrIteratorsTestReadOnlyHeapObjectIteratorTest, UniquePtrIteratorsTestSpaceIteratorTest,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorHeapObjectHandleAllocator;
-use crate::src::api::api::Utils;
-use crate::src::base::logging::{check, check_null, cmp_eq_impl_ptr_3, v8_fatal};
-use crate::src::common::globals::{AllocationType, MAX_REGULAR_HEAP_OBJECT_SIZE};
-use crate::src::copies::lib::vector::VectorBoolAllocator;
-use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{Handle, HandleScope, handle};
-use crate::src::heap::base_space::BaseSpace;
-use crate::src::heap::combined_heap::{CombinedHeapObjectIterator, Next, is_valid_heap_object};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::{Heap, HeapObjectIterator, HeapObjectsFiltering, PagedSpaceIterator};
-use crate::src::heap::paged_spaces::{CodeSpace, OldSpace, PagedSpace, SharedSpace, SharedTrustedSpace, TrustedSpace};
-use crate::src::heap::read_only_heap::{ReadOnlyHeap, ReadOnlyHeapObjectIterator};
-use crate::src::heap::spaces::SpaceIterator;
-use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::js_array::JSArray;
-use crate::src::objects::map::Map;
-use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::heap::iterators_unittest;
+#[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::base::logging::{cmp_ne_impl_object_heap_object, cmp_ne_impl_space};
+#[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_native_context;
+#[cfg(feature = "unittests")]
 use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixinTestWithContext, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
+    CountersMode, TestWithIsolate, TestWithNativeContext, TestWithPlatform, WithIsolateMixin,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
-};
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::bit_reference::__bit_reference;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::{allocator, make_unique};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string::string;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string_view::string_view;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::vector::VectorHeapObjectHandle;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::{check_null, cmp_eq_impl_ptr_2, v8_fatal};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::common::globals::{AllocationType, MAX_REGULAR_HEAP_OBJECT_SIZE};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::copies::lib::vector::VectorBool;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::flags::flags::V8_FLAGS;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::handles::handles::{Handle, HandleScope, handle};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::base_space::BaseSpace;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::combined_heap::{CombinedHeapObjectIterator, is_valid_heap_object};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::factory::Factory;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::factory_base::FactoryBase;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::heap::{Heap, HeapObjectIterator, HeapObjectsFiltering, PagedSpaceIterator};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::paged_spaces::{CodeSpace, OldSpace, PagedSpace, SharedSpace, SharedTrustedSpace, TrustedSpace};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::read_only_heap::{ReadOnlyHeap, ReadOnlyHeapObjectIterator};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::spaces::SpaceIterator;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::elements_kind::ElementsKind;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::heap_object::HeapObject;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_array::JSArray;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::map::Map;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::string::String;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::tagged::Tagged;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSetupShouldBeSpelledSetUp;
+
+pub trait Next: Sized {
+    unsafe fn next(this: *mut Self) -> TaggedHeapObject;
+}
 
 pub unsafe fn test_iterator<T: Copy>(it: *mut T)
 where
@@ -71,32 +112,21 @@ where
     }
 }
 
-pub unsafe fn test_iterator_read_only_heap_object_iterator(mut it: ReadOnlyHeapObjectIterator) {
-    while !ReadOnlyHeapObjectIterator::next(&raw mut it).is_null() {}
-    for _ in 0..20i32 {
-        check!(ReadOnlyHeapObjectIterator::next(&raw mut it).is_null(), c"it.Next().is_null()");
-    }
-}
-
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestHeapObjectIteratorNullPastEndTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestHeapObjectIteratorNullPastEndTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             rt::temp!(t, HeapObjectIterator);
             HeapObjectIterator::construct(
                 t.p(),
-                Isolate::heap(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                )),
+                Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 HeapObjectsFiltering::NoFiltering,
             );
             test_iterator::<HeapObjectIterator>(t.live());
@@ -104,66 +134,31 @@ impl IteratorsTestHeapObjectIteratorNullPastEndTest {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIteratorsTestHeapObjectIteratorNullPastEndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HeapObjectIteratorNullPastEnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    32,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                32,
-            ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                32,
-            ),
-            UniquePtrIteratorsTestHeapObjectIteratorNullPastEndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<IteratorsTestHeapObjectIteratorNullPastEndTest>>(TestFactoryImplVtable::<IteratorsTestHeapObjectIteratorNullPastEndTest>::new_iterators_test_heap_object_iterator_null_past_end_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HeapObjectIteratorNullPastEnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 32), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 32), UniquePtrIteratorsTestHeapObjectIteratorNullPastEndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IteratorsTestHeapObjectIteratorNullPastEndTest>, UniquePtrIteratorsTestHeapObjectIteratorNullPastEndTest>(TestFactoryImpl::<IteratorsTestHeapObjectIteratorNullPastEndTest>::new_iterators_test_heap_object_iterator_null_past_end_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestHeapObjectIteratorNullPastEndTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
-        *(this as *mut *const rt::Table) =
-            &raw const ITERATORS_TEST_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
+        *(this as *mut *const rt::Table) = rt::table!(ITERATORS_TEST_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestHeapObjectIteratorNullPastEndTestVtable {
@@ -175,6 +170,7 @@ pub struct IteratorsTestHeapObjectIteratorNullPastEndTestVtable {
     pub setup: unsafe fn(*mut IteratorsTestHeapObjectIteratorNullPastEndTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTABLE: rt::Const<(
     rt::VTable<IteratorsTestHeapObjectIteratorNullPastEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -193,22 +189,20 @@ pub static ITERATORS_TEST_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTABLE: rt::Co
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest {
     pub unsafe fn test_body(this: *mut Self) {
-        test_iterator_read_only_heap_object_iterator({
+        iterators_unittest::test_iterator({
             rt::local!(
-                v = ReadOnlyHeapObjectIterator::construct(Isolate::read_only_heap(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
+                v = ReadOnlyHeapObjectIterator::construct(Isolate::read_only_heap(TestWithIsolate::i_isolate(
+                    this as *const TestWithIsolate
                 )))
             );
             *v
@@ -216,68 +210,33 @@ impl IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_iterators_test_read_only_heap_object_iterator_null_past_end_test_test_info() {
     *ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReadOnlyHeapObjectIteratorNullPastEnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    37,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                37,
-            ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                37,
-            ),
-            UniquePtrIteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest>>(TestFactoryImplVtable::<IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest>::new_iterators_test_read_only_heap_object_iterator_null_past_end_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReadOnlyHeapObjectIteratorNullPastEnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 37), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 37), UniquePtrIteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest>, UniquePtrIteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest>(TestFactoryImpl::<IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest>::new_iterators_test_read_only_heap_object_iterator_null_past_end_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
-            &raw const ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTestVtable {
@@ -290,6 +249,7 @@ pub struct IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTestVtable {
         unsafe fn(*mut IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTABLE: rt::Const<(
     rt::VTable<IteratorsTestReadOnlyHeapObjectIteratorNullPastEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -308,25 +268,21 @@ pub static ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTAB
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestCombinedHeapObjectIteratorNullPastEndTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestCombinedHeapObjectIteratorNullPastEndTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             rt::temp!(t, CombinedHeapObjectIterator);
             CombinedHeapObjectIterator::construct(
                 t.p(),
-                Isolate::heap(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                )),
+                Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 HeapObjectsFiltering::NoFiltering,
             );
             test_iterator::<CombinedHeapObjectIterator>(t.live());
@@ -334,68 +290,66 @@ impl IteratorsTestCombinedHeapObjectIteratorNullPastEndTest {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_iterators_test_combined_heap_object_iterator_null_past_end_test_test_info() {
     *ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIteratorsTestCombinedHeapObjectIteratorNullPastEndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CombinedHeapObjectIteratorNullPastEnd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    43,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                43,
+            ))
+            .0,
             get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
                 43,
             ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
                 43,
             ),
-            UniquePtrIteratorsTestCombinedHeapObjectIteratorNullPastEndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<IteratorsTestCombinedHeapObjectIteratorNullPastEndTest>>(TestFactoryImplVtable::<IteratorsTestCombinedHeapObjectIteratorNullPastEndTest>::new_iterators_test_combined_heap_object_iterator_null_past_end_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIteratorsTestCombinedHeapObjectIteratorNullPastEndTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<IteratorsTestCombinedHeapObjectIteratorNullPastEndTest>,
+                    UniquePtrIteratorsTestCombinedHeapObjectIteratorNullPastEndTest,
+                >(TestFactoryImpl::<
+                    IteratorsTestCombinedHeapObjectIteratorNullPastEndTest,
+                >::new_iterators_test_combined_heap_object_iterator_null_past_end_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestCombinedHeapObjectIteratorNullPastEndTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
-            &raw const ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestCombinedHeapObjectIteratorNullPastEndTestVtable {
@@ -408,6 +362,7 @@ pub struct IteratorsTestCombinedHeapObjectIteratorNullPastEndTestVtable {
         unsafe fn(*mut IteratorsTestCombinedHeapObjectIteratorNullPastEndTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_NULL_PAST_END_TEST_VTABLE: rt::Const<(
     rt::VTable<IteratorsTestCombinedHeapObjectIteratorNullPastEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -433,48 +388,33 @@ pub unsafe fn create_writable_object(isolate: *mut v8_isolate::Isolate) -> Tagge
     )
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestReadOnlyHeapObjectIteratorTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestReadOnlyHeapObjectIteratorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let sample_object =
-            create_writable_object(WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        let sample_object = create_writable_object(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        ));
         rt::local!(
-            iterator = ReadOnlyHeapObjectIterator::construct(Isolate::read_only_heap(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
+            iterator = ReadOnlyHeapObjectIterator::construct(Isolate::read_only_heap(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate
             )))
         );
         let mut obj = ReadOnlyHeapObjectIterator::next(iterator);
         while !obj.is_null() {
             check!(ReadOnlyHeap::contains_heap_object(obj), c"ReadOnlyHeap::Contains(obj)");
             check!(
-                !Heap::contains(
-                    Isolate::heap(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    )),
-                    obj
-                ),
+                !Heap::contains(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)), obj),
                 c"!i_isolate()->heap()->Contains(obj)"
             );
             let _cmp = cmp_ne_impl_object_heap_object(sample_object, obj);
@@ -484,66 +424,31 @@ impl IteratorsTestReadOnlyHeapObjectIteratorTest {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_iterators_test_read_only_heap_object_iterator_test_test_info() {
     *ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIteratorsTestReadOnlyHeapObjectIteratorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReadOnlyHeapObjectIterator".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    54,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                54,
-            ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                54,
-            ),
-            UniquePtrIteratorsTestReadOnlyHeapObjectIteratorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<IteratorsTestReadOnlyHeapObjectIteratorTest>>(TestFactoryImplVtable::<IteratorsTestReadOnlyHeapObjectIteratorTest>::new_iterators_test_read_only_heap_object_iterator_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReadOnlyHeapObjectIterator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 54), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 54), UniquePtrIteratorsTestReadOnlyHeapObjectIteratorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IteratorsTestReadOnlyHeapObjectIteratorTest>, UniquePtrIteratorsTestReadOnlyHeapObjectIteratorTest>(TestFactoryImpl::<IteratorsTestReadOnlyHeapObjectIteratorTest>::new_iterators_test_read_only_heap_object_iterator_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestReadOnlyHeapObjectIteratorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
-        *(this as *mut *const rt::Table) =
-            &raw const ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
+        *(this as *mut *const rt::Table) = rt::table!(ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestReadOnlyHeapObjectIteratorTestVtable {
@@ -555,6 +460,7 @@ pub struct IteratorsTestReadOnlyHeapObjectIteratorTestVtable {
     pub setup: unsafe fn(*mut IteratorsTestReadOnlyHeapObjectIteratorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<IteratorsTestReadOnlyHeapObjectIteratorTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -573,32 +479,24 @@ pub static ITERATORS_TEST_READ_ONLY_HEAP_OBJECT_ITERATOR_TEST_VTABLE: rt::Const<
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestHeapObjectIteratorTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestHeapObjectIteratorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let heap = Isolate::heap(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let heap = Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        let sample_object = create_writable_object(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         ));
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let sample_object =
-            create_writable_object(WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ));
         let mut seen_sample_object = false;
         rt::object!(iterator = HeapObjectIterator::construct(heap, HeapObjectsFiltering::NoFiltering));
         let mut obj = HeapObjectIterator::next(iterator);
@@ -614,66 +512,31 @@ impl IteratorsTestHeapObjectIteratorTest {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_HEAP_OBJECT_ITERATOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_iterators_test_heap_object_iterator_test_test_info() {
     *ITERATORS_TEST_HEAP_OBJECT_ITERATOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIteratorsTestHeapObjectIteratorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HeapObjectIterator".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    66,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                66,
-            ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                66,
-            ),
-            UniquePtrIteratorsTestHeapObjectIteratorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<IteratorsTestHeapObjectIteratorTest>>(TestFactoryImplVtable::<IteratorsTestHeapObjectIteratorTest>::new_iterators_test_heap_object_iterator_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HeapObjectIterator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 66), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 66), UniquePtrIteratorsTestHeapObjectIteratorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IteratorsTestHeapObjectIteratorTest>, UniquePtrIteratorsTestHeapObjectIteratorTest>(TestFactoryImpl::<IteratorsTestHeapObjectIteratorTest>::new_iterators_test_heap_object_iterator_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestHeapObjectIteratorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
-        *(this as *mut *const rt::Table) =
-            &raw const ITERATORS_TEST_HEAP_OBJECT_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
+        *(this as *mut *const rt::Table) = rt::table!(ITERATORS_TEST_HEAP_OBJECT_ITERATOR_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestHeapObjectIteratorTestVtable {
@@ -685,6 +548,7 @@ pub struct IteratorsTestHeapObjectIteratorTestVtable {
     pub setup: unsafe fn(*mut IteratorsTestHeapObjectIteratorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_HEAP_OBJECT_ITERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<IteratorsTestHeapObjectIteratorTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -703,32 +567,24 @@ pub static ITERATORS_TEST_HEAP_OBJECT_ITERATOR_TEST_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestCombinedHeapObjectIteratorTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestCombinedHeapObjectIteratorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let heap = Isolate::heap(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let heap = Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        let sample_object = create_writable_object(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         ));
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let sample_object =
-            create_writable_object(WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ));
         let mut seen_sample_object = false;
         rt::object!(iterator = CombinedHeapObjectIterator::construct(heap, HeapObjectsFiltering::NoFiltering));
         let mut obj = CombinedHeapObjectIterator::next(iterator);
@@ -743,66 +599,31 @@ impl IteratorsTestCombinedHeapObjectIteratorTest {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_iterators_test_combined_heap_object_iterator_test_test_info() {
     *ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIteratorsTestCombinedHeapObjectIteratorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CombinedHeapObjectIterator".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    81,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                81,
-            ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                81,
-            ),
-            UniquePtrIteratorsTestCombinedHeapObjectIteratorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<IteratorsTestCombinedHeapObjectIteratorTest>>(TestFactoryImplVtable::<IteratorsTestCombinedHeapObjectIteratorTest>::new_iterators_test_combined_heap_object_iterator_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombinedHeapObjectIterator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 81)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 81), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 81), UniquePtrIteratorsTestCombinedHeapObjectIteratorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IteratorsTestCombinedHeapObjectIteratorTest>, UniquePtrIteratorsTestCombinedHeapObjectIteratorTest>(TestFactoryImpl::<IteratorsTestCombinedHeapObjectIteratorTest>::new_iterators_test_combined_heap_object_iterator_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestCombinedHeapObjectIteratorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
-        *(this as *mut *const rt::Table) =
-            &raw const ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
+        *(this as *mut *const rt::Table) = rt::table!(ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestCombinedHeapObjectIteratorTestVtable {
@@ -814,6 +635,7 @@ pub struct IteratorsTestCombinedHeapObjectIteratorTestVtable {
     pub setup: unsafe fn(*mut IteratorsTestCombinedHeapObjectIteratorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<IteratorsTestCombinedHeapObjectIteratorTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -832,46 +654,42 @@ pub static ITERATORS_TEST_COMBINED_HEAP_OBJECT_ITERATOR_TEST_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestPagedSpaceIteratorTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestPagedSpaceIteratorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let heap = Isolate::heap(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        let heap = Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut iterator = PagedSpaceIterator::new(heap);
-        let _cmp = cmp_eq_impl_ptr_3::<OldSpace, PagedSpace>(
+        let _cmp = cmp_eq_impl_ptr_2::<OldSpace, PagedSpace>(
             Heap::old_space(heap),
             PagedSpaceIterator::next(&raw mut iterator),
         );
         rt::check!(_cmp, v8_fatal, c"heap->old_space() == iterator.Next()");
-        let _cmp = cmp_eq_impl_ptr_3::<CodeSpace, PagedSpace>(
+        let _cmp = cmp_eq_impl_ptr_2::<CodeSpace, PagedSpace>(
             Heap::code_space(heap),
             PagedSpaceIterator::next(&raw mut iterator),
         );
         rt::check!(_cmp, v8_fatal, c"heap->code_space() == iterator.Next()");
-        if (*V8_FLAGS.p()).shared_heap.to_bool() {
-            let _cmp = cmp_eq_impl_ptr_3::<SharedSpace, PagedSpace>(
+        if V8_FLAGS.shared_heap.to_bool() {
+            let _cmp = cmp_eq_impl_ptr_2::<SharedSpace, PagedSpace>(
                 Heap::shared_space(heap),
                 PagedSpaceIterator::next(&raw mut iterator),
             );
             rt::check!(_cmp, v8_fatal, c"heap->shared_space() == iterator.Next()");
         }
-        let _cmp = cmp_eq_impl_ptr_3::<TrustedSpace, PagedSpace>(
+        let _cmp = cmp_eq_impl_ptr_2::<TrustedSpace, PagedSpace>(
             Heap::trusted_space(heap),
             PagedSpaceIterator::next(&raw mut iterator),
         );
         rt::check!(_cmp, v8_fatal, c"heap->trusted_space() == iterator.Next()");
-        if (*V8_FLAGS.p()).shared_heap.to_bool() {
-            let _cmp = cmp_eq_impl_ptr_3::<SharedTrustedSpace, PagedSpace>(
+        if V8_FLAGS.shared_heap.to_bool() {
+            let _cmp = cmp_eq_impl_ptr_2::<SharedTrustedSpace, PagedSpace>(
                 Heap::shared_trusted_space(heap),
                 PagedSpaceIterator::next(&raw mut iterator),
             );
@@ -883,66 +701,31 @@ impl IteratorsTestPagedSpaceIteratorTest {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_PAGED_SPACE_ITERATOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_iterators_test_paged_space_iterator_test_test_info() {
     *ITERATORS_TEST_PAGED_SPACE_ITERATOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIteratorsTestPagedSpaceIteratorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PagedSpaceIterator".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    95,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                95,
-            ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                95,
-            ),
-            UniquePtrIteratorsTestPagedSpaceIteratorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<IteratorsTestPagedSpaceIteratorTest>>(TestFactoryImplVtable::<IteratorsTestPagedSpaceIteratorTest>::new_iterators_test_paged_space_iterator_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PagedSpaceIterator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 95)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 95), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 95), UniquePtrIteratorsTestPagedSpaceIteratorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IteratorsTestPagedSpaceIteratorTest>, UniquePtrIteratorsTestPagedSpaceIteratorTest>(TestFactoryImpl::<IteratorsTestPagedSpaceIteratorTest>::new_iterators_test_paged_space_iterator_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestPagedSpaceIteratorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
-        *(this as *mut *const rt::Table) =
-            &raw const ITERATORS_TEST_PAGED_SPACE_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
+        *(this as *mut *const rt::Table) = rt::table!(ITERATORS_TEST_PAGED_SPACE_ITERATOR_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestPagedSpaceIteratorTestVtable {
@@ -954,6 +737,7 @@ pub struct IteratorsTestPagedSpaceIteratorTestVtable {
     pub setup: unsafe fn(*mut IteratorsTestPagedSpaceIteratorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_PAGED_SPACE_ITERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<IteratorsTestPagedSpaceIteratorTestVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -972,29 +756,23 @@ pub static ITERATORS_TEST_PAGED_SPACE_ITERATOR_TEST_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestSpaceIteratorTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestSpaceIteratorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let read_only_space = ReadOnlyHeap::read_only_space(Isolate::read_only_heap(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let read_only_space = ReadOnlyHeap::read_only_space(Isolate::read_only_heap(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         {
             rt::object!(
-                it = SpaceIterator::construct(Isolate::heap(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
+                it = SpaceIterator::construct(Isolate::heap_mut(TestWithIsolate::i_isolate(
+                    this as *const TestWithIsolate
                 )))
             );
             while SpaceIterator::has_next(it) {
@@ -1007,68 +785,63 @@ impl IteratorsTestSpaceIteratorTest {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_SPACE_ITERATOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_iterators_test_space_iterator_test_test_info() {
     *ITERATORS_TEST_SPACE_ITERATOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIteratorsTestSpaceIteratorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SpaceIterator".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    112,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                112,
+            ))
+            .0,
             get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
                 112,
             ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
                 112,
             ),
-            UniquePtrIteratorsTestSpaceIteratorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<IteratorsTestSpaceIteratorTest>>(
-                    TestFactoryImplVtable::<IteratorsTestSpaceIteratorTest>::new_iterators_test_space_iterator_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIteratorsTestSpaceIteratorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<IteratorsTestSpaceIteratorTest>,
+                    UniquePtrIteratorsTestSpaceIteratorTest,
+                >(
+                    TestFactoryImpl::<IteratorsTestSpaceIteratorTest>::new_iterators_test_space_iterator_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestSpaceIteratorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
-        *(this as *mut *const rt::Table) =
-            &raw const ITERATORS_TEST_SPACE_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
+        *(this as *mut *const rt::Table) = rt::table!(ITERATORS_TEST_SPACE_ITERATOR_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestSpaceIteratorTestVtable {
@@ -1080,6 +853,7 @@ pub struct IteratorsTestSpaceIteratorTestVtable {
     pub setup: unsafe fn(*mut IteratorsTestSpaceIteratorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_SPACE_ITERATOR_TEST_VTABLE: rt::Const<(rt::VTable<IteratorsTestSpaceIteratorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -1097,38 +871,22 @@ pub static ITERATORS_TEST_SPACE_ITERATOR_TEST_VTABLE: rt::Const<(rt::VTable<Iter
         },
     },));
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestHeapObjectIteratorMultipleSpacesTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestHeapObjectIteratorMultipleSpacesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let heap = Isolate::heap(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        rt::scoped!(VectorHeapObjectHandleAllocator, objs = VectorHeapObjectHandleAllocator::new());
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let heap = Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        rt::scoped!(VectorHeapObjectHandle, objs = VectorHeapObjectHandle::new());
         // Allocate a JS array in Young Space and Old Space.
-        VectorHeapObjectHandleAllocator::push_back_move_move(
+        VectorHeapObjectHandle::push_back_move(
             &raw mut objs,
             Handle::<HeapObject>::from_handle::<JSArray>(Factory::new_js_array(
                 factory,
@@ -1137,7 +895,7 @@ impl IteratorsTestHeapObjectIteratorMultipleSpacesTest {
                 AllocationType::Young,
             )),
         );
-        VectorHeapObjectHandleAllocator::push_back_move_move(
+        VectorHeapObjectHandle::push_back_move(
             &raw mut objs,
             Handle::<HeapObject>::from_handle::<JSArray>(Factory::new_js_array(
                 factory,
@@ -1147,7 +905,7 @@ impl IteratorsTestHeapObjectIteratorMultipleSpacesTest {
             )),
         );
         // Allocate a small string in Young Space and Old Space.
-        VectorHeapObjectHandleAllocator::push_back_move_move(
+        VectorHeapObjectHandle::push_back_move(
             &raw mut objs,
             Handle::<HeapObject>::from_handle::<String>(Factory::new_string_from_static_chars::<11>(
                 factory,
@@ -1155,7 +913,7 @@ impl IteratorsTestHeapObjectIteratorMultipleSpacesTest {
                 AllocationType::Young,
             )),
         );
-        VectorHeapObjectHandleAllocator::push_back_move_move(
+        VectorHeapObjectHandle::push_back_move(
             &raw mut objs,
             Handle::<HeapObject>::from_handle::<String>(Factory::new_string_from_static_chars::<11>(
                 factory,
@@ -1165,69 +923,64 @@ impl IteratorsTestHeapObjectIteratorMultipleSpacesTest {
         );
         // Allocate a large string in Large Object Space.
         let large_size = MAX_REGULAR_HEAP_OBJECT_SIZE + 1;
-        rt::object!(
-            basic_string<i8>,
-            large_str =
-                <basic_string<i8>>::construct_with_n((large_size - 1) as usize, b'a' as i8, rt::zeroed!(allocator<i8>))
+        rt::scoped!(
+            string,
+            large_str = string::with_n((large_size - 1) as usize, b'a' as i8, rt::zeroed!(allocator<i8>))
         );
-        VectorHeapObjectHandleAllocator::push_back_move_move(
+        VectorHeapObjectHandle::push_back_move(
             &raw mut objs,
             Handle::<HeapObject>::from_handle::<String>(FactoryBase::<Factory>::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::c_str(large_str),
+                string::c_str(&raw const large_str),
                 AllocationType::Old,
             )),
         );
         // Add a Map object to check.
-        VectorHeapObjectHandleAllocator::push_back_move_move(&raw mut objs, Handle::<HeapObject>::from_handle::<Map>(handle::<Tagged<Map>, Map>(HeapObject::map((*VectorHeapObjectHandleAllocator::index(&raw mut objs, 0)).arrow_heap_object().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>))));
-        rt::object!(
-            found =
-                VectorBoolAllocator::construct_with_x(VectorHeapObjectHandleAllocator::size(&raw const objs), &false)
+        VectorHeapObjectHandle::push_back_move(
+            &raw mut objs,
+            Handle::<HeapObject>::from_handle::<Map>(handle::<Tagged<Map>, Map>(
+                HeapObject::map((*VectorHeapObjectHandle::index_mut(&raw mut objs, 0)).arrow_heap_object().arrow()),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            )),
         );
+        rt::object!(found = VectorBool::construct_with_x(VectorHeapObjectHandle::size(&raw const objs), &false));
         rt::object!(iterator = HeapObjectIterator::construct(heap, HeapObjectsFiltering::NoFiltering));
         let mut obj = HeapObjectIterator::next(iterator);
         while !obj.is_null() {
             let mut i: usize = 0;
-            while i < VectorHeapObjectHandleAllocator::size(&raw const objs) {
-                if HeapObject::ptr(
-                    (*VectorHeapObjectHandleAllocator::index(&raw mut objs, i)).arrow_heap_object().arrow(),
-                ) == obj.base.ptr()
+            while i < VectorHeapObjectHandle::size(&raw const objs) {
+                if HeapObject::ptr((*VectorHeapObjectHandle::index_mut(&raw mut objs, i)).arrow_heap_object().arrow())
+                    == obj.base.ptr()
                 {
-                    __bit_reference::<VectorBoolAllocator>::assign(&mut VectorBoolAllocator::index(found, i), true);
+                    __bit_reference::<VectorBool>::assign(&mut VectorBool::index_mut(found, i), true);
                 }
                 i += 1;
             }
             obj = HeapObjectIterator::next(iterator);
         }
         let mut i: usize = 0;
-        while i < VectorBoolAllocator::size(found) {
+        while i < VectorBool::size(found) {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_vector___bit_reference(
-                            VectorBoolAllocator::index(found, i)
-                        ),
+                        assertion_result: AssertionResult::from_bool_vector(VectorBool::index_mut(found, i)),
                         expected_result: true
                     }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a_2 = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                                __size: 47,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/iterators-unittest.cc"),
                             160,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1247,67 +1000,32 @@ impl IteratorsTestHeapObjectIteratorMultipleSpacesTest {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_HEAP_OBJECT_ITERATOR_MULTIPLE_SPACES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_iterators_test_heap_object_iterator_multiple_spaces_test_test_info() {
     *ITERATORS_TEST_HEAP_OBJECT_ITERATOR_MULTIPLE_SPACES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIteratorsTestHeapObjectIteratorMultipleSpacesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HeapObjectIteratorMultipleSpaces".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    122,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                122,
-            ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(),
-                122,
-            ),
-            UniquePtrIteratorsTestHeapObjectIteratorMultipleSpacesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<IteratorsTestHeapObjectIteratorMultipleSpacesTest>>(TestFactoryImplVtable::<IteratorsTestHeapObjectIteratorMultipleSpacesTest>::new_iterators_test_heap_object_iterator_multiple_spaces_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IteratorsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HeapObjectIteratorMultipleSpaces".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 122)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 122), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/iterators-unittest.cc".as_ptr(), 122), UniquePtrIteratorsTestHeapObjectIteratorMultipleSpacesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IteratorsTestHeapObjectIteratorMultipleSpacesTest>, UniquePtrIteratorsTestHeapObjectIteratorMultipleSpacesTest>(TestFactoryImpl::<IteratorsTestHeapObjectIteratorMultipleSpacesTest>::new_iterators_test_heap_object_iterator_multiple_spaces_test())).0) as *mut TestFactoryBase)
     };
 }
 
+#[cfg(feature = "unittests")]
 impl IteratorsTestHeapObjectIteratorMultipleSpacesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
-        *(this as *mut *const rt::Table) =
-            &raw const ITERATORS_TEST_HEAP_OBJECT_ITERATOR_MULTIPLE_SPACES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
+        *(this as *mut *const rt::Table) = rt::table!(ITERATORS_TEST_HEAP_OBJECT_ITERATOR_MULTIPLE_SPACES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IteratorsTestHeapObjectIteratorMultipleSpacesTestVtable {
@@ -1319,6 +1037,7 @@ pub struct IteratorsTestHeapObjectIteratorMultipleSpacesTestVtable {
     pub setup: unsafe fn(*mut IteratorsTestHeapObjectIteratorMultipleSpacesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ITERATORS_TEST_HEAP_OBJECT_ITERATOR_MULTIPLE_SPACES_TEST_VTABLE: rt::Const<(
     rt::VTable<IteratorsTestHeapObjectIteratorMultipleSpacesTestVtable>,
 )> = rt::Const::new((rt::VTable {

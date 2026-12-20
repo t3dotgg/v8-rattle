@@ -9,11 +9,10 @@ use crate::include::v8_isolate;
 use crate::include::cppgc::allocation::make_garbage_collected_fn;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_external_memory_accounter::ExternalMemoryAccounter;
-use crate::include::v8_internal::ManagedTypeId;
+use crate::include::v8_internal::{ManagedTypeId, WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG};
 use crate::include::v8_weak_callback_info::WeakCallbackType;
 use crate::lib::memory::{eq_shared_ptr, eq_x, shared_ptr};
-use crate::opaque::SharedFlagTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::globals::{AllocationType, is_shared_allocation_type};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::global_handles::GlobalHandles;
@@ -29,7 +28,7 @@ use crate::src::objects::managed::{
 };
 use crate::src::objects::objects::{Object, SharedObjectConditionalSafePublishGuard};
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
-use crate::src::objects::union::UnionCppHeapExternalObject;
+use crate::src::objects::union::UnionCppGCManagedBase;
 use crate::src::sandbox::cppheap_pointer_tag::CPP_GC_MANAGED_TAG;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::utils::allocation::Malloced;
@@ -48,8 +47,8 @@ impl CppGCManagedPtr<NativeModule> {
     }
 
     #[inline(always)]
-    pub unsafe fn eq_cpp_gc_managed_ptr(this: *const Self, p1: Self) -> bool {
-        eq_shared_ptr::<NativeModule>((*this).ptr, p1.ptr)
+    pub unsafe fn eq_cpp_gc_managed_ptr(this: *const Self, other: Self) -> bool {
+        eq_shared_ptr::<NativeModule>((*this).ptr, other.ptr)
     }
 }
 
@@ -91,7 +90,7 @@ impl TrustedManaged<DeleteCounter> {
                     <shared_ptr<DeleteCounter>>::new_move(&raw mut shared_ptr),
                 ) as *mut rt::c_void,
                 Some(destructor_delete_counter),
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                SharedFlag::new(false),
             ),
         );
         ExternalMemoryAccounter::increase(
@@ -163,7 +162,7 @@ impl Managed<WithSharedManagedTag> {
         allocation_type: AllocationType,
     ) -> DirectHandle<Managed<WithSharedManagedTag>> {
         let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(is_shared_allocation_type(allocation_type));
+        let shared = SharedFlag::new(is_shared_allocation_type(allocation_type));
         let destructor = rt::new_at(
             Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
             ManagedPtrDestructor::new(
@@ -179,11 +178,8 @@ impl Managed<WithSharedManagedTag> {
         );
         ExternalMemoryAccounter::increase(
             &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
-                Isolate::shared_space_isolate(isolate)
-            } else {
-                isolate
-            } as *mut v8_isolate::Isolate,
+            if *SharedFlag::to_bool(&raw const shared) { Isolate::shared_space_isolate(isolate) } else { isolate }
+                as *mut v8_isolate::Isolate,
             estimated_size,
         );
         let handle = DirectHandle::<Managed<WithSharedManagedTag>>::from_handle(cast::<
@@ -191,7 +187,9 @@ impl Managed<WithSharedManagedTag> {
             Handle<Managed<WithSharedManagedTag>>,
             Managed<WithSharedManagedTag>,
             Foreign,
-        >(Factory::new_foreign::<87>(
+        >(Factory::new_foreign::<
+            { WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG },
+        >(
             Isolate::factory(isolate),
             destructor as usize,
             allocation_type,
@@ -246,7 +244,7 @@ impl CppGCManaged<DeleteNative> {
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(raw),
             HeapObject::raw_cpp_heap_pointer_field(
                 raw.arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
@@ -295,7 +293,7 @@ impl CppGCManaged<DeleteCounter> {
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(raw),
             HeapObject::raw_cpp_heap_pointer_field(
                 raw.arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,

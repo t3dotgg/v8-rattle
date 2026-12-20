@@ -4,8 +4,8 @@
 //
 // From src/inspector/remote-object-id.cc, src/inspector/remote-object-id.h
 
-use crate::lib::memory::{UniquePtrRemoteCallFrameId, UniquePtrRemoteObjectId, allocator};
-use crate::lib::string::basic_string;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::string::string;
 use crate::src::inspector::string_16::String16;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 
@@ -128,24 +128,23 @@ impl RemoteObjectIdBase {
 }
 
 impl RemoteObjectId {
-    pub unsafe fn parse(ret: *mut DispatchResponse, object_id: *const String16, result: *mut UniquePtrRemoteObjectId) {
+    pub unsafe fn parse(
+        ret: *mut DispatchResponse,
+        object_id: *const String16,
+        result: *mut unique_ptr<Self, default_delete<Self>>,
+    ) {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         *p = rt::zeroed!(Self);
         Self::construct(p);
-        rt::scoped!(UniquePtrRemoteObjectId, remote_object_id = UniquePtrRemoteObjectId::with_p(p));
+        rt::scoped!(unique_ptr<Self, default_delete<Self>>, remote_object_id = unique_ptr::<Self, default_delete<Self>>::with_p(p));
         if !RemoteObjectIdBase::parse_id(remote_object_id.arrow() as *mut RemoteObjectIdBase, object_id) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"Invalid remote object id".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(c"Invalid remote object id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             return;
         }
-        UniquePtrRemoteObjectId::assign_move_unique_ptr_move_2(result, &raw mut remote_object_id);
+        unique_ptr::<Self, default_delete<Self>>::assign_move_unique_ptr_2(result, &raw mut remote_object_id);
         DispatchResponse::success(ret);
     }
 
@@ -158,25 +157,20 @@ impl RemoteCallFrameId {
     pub unsafe fn parse(
         ret: *mut DispatchResponse,
         object_id: *const String16,
-        result: *mut UniquePtrRemoteCallFrameId,
+        result: *mut unique_ptr<Self, default_delete<Self>>,
     ) {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         *p = rt::zeroed!(Self);
         Self::construct(p);
-        rt::scoped!(UniquePtrRemoteCallFrameId, remote_call_frame_id = UniquePtrRemoteCallFrameId::with_p(p));
+        rt::scoped!(unique_ptr<Self, default_delete<Self>>, remote_call_frame_id = unique_ptr::<Self, default_delete<Self>>::with_p(p));
         if !RemoteObjectIdBase::parse_id(remote_call_frame_id.arrow() as *mut RemoteObjectIdBase, object_id) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"Invalid call frame id".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(c"Invalid call frame id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             return;
         }
-        UniquePtrRemoteCallFrameId::assign_move_unique_ptr_move_2(result, &raw mut remote_call_frame_id);
+        unique_ptr::<Self, default_delete<Self>>::assign_move_unique_ptr_2(result, &raw mut remote_call_frame_id);
         DispatchResponse::success(ret);
     }
 

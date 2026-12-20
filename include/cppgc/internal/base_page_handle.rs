@@ -17,20 +17,20 @@ pub struct BasePageHandle {
 
 impl BasePageHandle {
     #[inline(always)]
-    pub unsafe fn from_payload(payload: *mut rt::c_void) -> *mut Self {
+    pub unsafe fn from_payload_mut(payload: *mut rt::c_void) -> *mut Self {
         (payload as usize & !(PAGE_SIZE - 1)) as *mut Self
     }
 
     #[inline(always)]
-    pub unsafe fn from_payload_2(payload: *const rt::c_void) -> *const Self {
-        Self::from_payload(payload as *mut rt::c_void)
+    pub unsafe fn from_payload(payload: *const rt::c_void) -> *const Self {
+        Self::from_payload_mut(payload as *mut rt::c_void)
     }
 
     #[inline]
-    pub unsafe fn heap_handle(this: *mut Self) -> *mut HeapHandle { (*this).heap_handle }
+    pub unsafe fn heap_handle_mut(this: *mut Self) -> *mut HeapHandle { (*this).heap_handle }
 
     #[inline]
-    pub unsafe fn heap_handle_const(this: *const Self) -> *const HeapHandle { (*this).heap_handle }
+    pub unsafe fn heap_handle(this: *const Self) -> *const HeapHandle { (*this).heap_handle }
 
     #[inline]
     pub unsafe fn new(heap_handle: *mut HeapHandle) -> Self { Self { heap_handle } }

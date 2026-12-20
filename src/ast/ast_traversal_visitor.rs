@@ -104,8 +104,8 @@ impl<Subclass: Copy> AstTraversalVisitor<Subclass> {
     where
         Self: VisitNoStackOverflowCheck,
     {
-        let mut begin = <ThreadedListBase<Declaration>>::begin(decls);
-        let end = <ThreadedListBase<Declaration>>::end(decls);
+        let mut begin = <ThreadedListBase<Declaration>>::begin_mut(decls);
+        let end = <ThreadedListBase<Declaration>>::end_mut(decls);
         while !begin.eq(end) {
             let decl = *<ThreadedListBaseIterator<Declaration>>::deref(&raw mut begin);
             Self::visit(
@@ -1469,9 +1469,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
     pub unsafe fn visit_template_literal(this: *mut Self, expr: *mut TemplateLiteral) {
         process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
         let range = TemplateLiteral::substitutions(expr);
-        for sub in
-            rt::values(ZoneList::<*mut Expression>::begin_const(range), ZoneList::<*mut Expression>::end_const(range))
-        {
+        for sub in rt::values(ZoneList::<*mut Expression>::begin(range), ZoneList::<*mut Expression>::end(range)) {
             (*this).depth = (*this).depth.wrapping_add(1);
             Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
@@ -2850,9 +2848,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
     pub unsafe fn visit_template_literal(this: *mut Self, expr: *mut TemplateLiteral) {
         process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
         let range = TemplateLiteral::substitutions(expr);
-        for sub in
-            rt::values(ZoneList::<*mut Expression>::begin_const(range), ZoneList::<*mut Expression>::end_const(range))
-        {
+        for sub in rt::values(ZoneList::<*mut Expression>::begin(range), ZoneList::<*mut Expression>::end(range)) {
             (*this).depth = (*this).depth.wrapping_add(1);
             Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
@@ -2927,19 +2923,8 @@ pub trait VisitNoStackOverflowCheck: Sized {
     unsafe fn visit_no_stack_overflow_check(this: *mut Self, node: *mut AstNode);
 }
 
-impl VisitNoStackOverflowCheck for AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
-    #[inline(always)]
-    unsafe fn visit_no_stack_overflow_check(this: *mut Self, node: *mut AstNode) {
-        AstTraversalVisitor::<AstFunctionLiteralIdReindexer>::visit_no_stack_overflow_check(this, node)
-    }
-}
-
-impl VisitNoStackOverflowCheck for AstTraversalVisitor<SourceRangeAstVisitor> {
-    #[inline(always)]
-    unsafe fn visit_no_stack_overflow_check(this: *mut Self, node: *mut AstNode) {
-        AstTraversalVisitor::<SourceRangeAstVisitor>::visit_no_stack_overflow_check(this, node)
-    }
-}
+rt::forward!(AstTraversalVisitor<AstFunctionLiteralIdReindexer> as VisitNoStackOverflowCheck: visit_no_stack_overflow_check(this: *mut Self, node: *mut AstNode) = AstTraversalVisitor::<AstFunctionLiteralIdReindexer>::visit_no_stack_overflow_check);
+rt::forward!(AstTraversalVisitor<SourceRangeAstVisitor> as VisitNoStackOverflowCheck: visit_no_stack_overflow_check(this: *mut Self, node: *mut AstNode) = AstTraversalVisitor::<SourceRangeAstVisitor>::visit_no_stack_overflow_check);
 
 macro_rules! process_node {
     ($this:expr, $node:expr) => {
@@ -3141,20 +3126,9 @@ macro_rules! recurse_expression_4 {
 }
 pub(crate) use recurse_expression_4;
 
+rt::forward!(AstTraversalVisitor<AstFunctionLiteralIdReindexer> as VisitAssignment: visit_assignment(this: *mut Self, expr: *mut Assignment) = AstTraversalVisitor::<AstFunctionLiteralIdReindexer>::visit_assignment);
+rt::forward!(AstTraversalVisitor<SourceRangeAstVisitor> as VisitAssignment: visit_assignment(this: *mut Self, expr: *mut Assignment) = AstTraversalVisitor::<SourceRangeAstVisitor>::visit_assignment);
+
 pub trait VisitAssignment: Sized {
     unsafe fn visit_assignment(this: *mut Self, expr: *mut Assignment);
-}
-
-impl VisitAssignment for AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
-    #[inline(always)]
-    unsafe fn visit_assignment(this: *mut Self, expr: *mut Assignment) {
-        AstTraversalVisitor::<AstFunctionLiteralIdReindexer>::visit_assignment(this, expr)
-    }
-}
-
-impl VisitAssignment for AstTraversalVisitor<SourceRangeAstVisitor> {
-    #[inline(always)]
-    unsafe fn visit_assignment(this: *mut Self, expr: *mut Assignment) {
-        AstTraversalVisitor::<SourceRangeAstVisitor>::visit_assignment(this, expr)
-    }
 }

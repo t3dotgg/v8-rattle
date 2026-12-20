@@ -4,13 +4,13 @@
 //
 // From src/compiler/backend/bitcast-elider.cc, src/compiler/backend/bitcast-elider.h
 
-use crate::lib::queue::QueueNodePtrZoneDeque;
+use crate::lib::queue::queue;
 use crate::src::compiler::node::{Edge, Node, UseEdgesIterator, UsesConstIterator};
 use crate::src::compiler::node_marker::NodeMarker;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneQueue;
+use crate::src::zone::zone_containers::{NodeDeque, ZoneQueue};
 
 /// Elide all the Bitcast and TruncateInt64ToInt32 nodes which are required by
 /// MachineGraphVerifier. This avoid generating redundant move instructions in
@@ -90,11 +90,11 @@ impl BitcastElider {
             return;
         }
         NodeMarker::<bool>::set(&raw mut (*this).seen, node, true);
-        QueueNodePtrZoneDeque::push(&raw mut (*this).to_visit.base, &raw const node);
+        queue::<*mut Node, NodeDeque>::push_copy(&raw mut (*this).to_visit.base, &raw const node);
     }
 
     pub unsafe fn revisit(this: *mut Self, node: *mut Node) {
-        QueueNodePtrZoneDeque::push(&raw mut (*this).to_visit.base, &raw const node);
+        queue::<*mut Node, NodeDeque>::push_copy(&raw mut (*this).to_visit.base, &raw const node);
     }
 
     pub unsafe fn visit_node(this: *mut Self, node: *mut Node) {
@@ -122,9 +122,9 @@ impl BitcastElider {
 
     pub unsafe fn process_graph(this: *mut Self) {
         Self::enqueue(this, TFGraph::end((*this).graph));
-        while !QueueNodePtrZoneDeque::empty_2(&raw const (*this).to_visit.base) {
-            let node = *QueueNodePtrZoneDeque::front_2(&raw mut (*this).to_visit.base);
-            QueueNodePtrZoneDeque::pop::<64>(&raw mut (*this).to_visit.base);
+        while !queue::<*mut Node, NodeDeque>::empty(&raw const (*this).to_visit.base) {
+            let node = *queue::<*mut Node, NodeDeque>::front(&raw mut (*this).to_visit.base);
+            queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut (*this).to_visit.base);
             Self::visit_node(this, node);
         }
     }

@@ -5,11 +5,10 @@
 // From src/sandbox/trusted-pointer-tag.h
 
 use crate::instance_types;
-use crate::include::v8_internal::TagRange;
-use crate::opaque::SharedFlagTag;
+use crate::include::v8_internal::CppHeapPointerTagRange;
 use crate::src::base::bits::is_power_of_two_i32;
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::copies::base::bits::is_power_of_two_trusted_pointer_tag;
 use crate::src::objects::instance_type::InstanceType;
 
@@ -98,7 +97,6 @@ pub const LAST_TRUSTED_POINTER_FAST_TAG: TrustedPointerTag = 0x0f;
 // Currently we only use 7 bits (plus one marking bit), which is all that is
 // available on x64. On the other architectures we have spare bits in the
 // pointers if we ever need them (e.g. for something like MTE).
-//
 
 /// A special tag for objects that should not (yet) be exposed to the sandbox.
 ///
@@ -134,7 +132,7 @@ pub unsafe fn is_fast_trusted_pointer_tag(tag: TrustedPointerTag) -> bool { is_p
 
 /// Tag ranges are "fast" if they can be untagged with a single AND operation.
 #[inline(always)]
-pub unsafe fn is_fast_trusted_pointer_tag_range(tag_range: TagRange) -> bool {
+pub unsafe fn is_fast_trusted_pointer_tag_range(tag_range: CppHeapPointerTagRange) -> bool {
     // A tag range is "fast" (i.e. can be untagged via a single mask) if either:
     // 1. It contains a single tag which is "fast" (a power of two).
     // 2. It starts at 1 and ends at a power-of-two minus one.
@@ -153,29 +151,46 @@ pub unsafe fn is_fast_trusted_pointer_tag_range(tag_range: TagRange) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn compute_untagging_mask_for_fast_trusted_pointer_tag(tag_range: TagRange) -> usize {
+pub unsafe fn compute_untagging_mask_for_fast_trusted_pointer_tag(tag_range: CppHeapPointerTagRange) -> usize {
     !(((tag_range.last as usize) << TRUSTED_POINTER_TABLE_TAG_SHIFT) | TRUSTED_POINTER_TABLE_MARK_BIT)
 }
 
-pub const ALL_SHARED_TRUSTED_POINTER_TAGS: TagRange =
-    TagRange { first: FIRST_SHARED_TRUSTED_POINTER_TAG, last: LAST_SHARED_TRUSTED_POINTER_TAG };
+pub const ALL_SHARED_TRUSTED_POINTER_TAGS: CppHeapPointerTagRange =
+    CppHeapPointerTagRange { first: FIRST_SHARED_TRUSTED_POINTER_TAG, last: LAST_SHARED_TRUSTED_POINTER_TAG };
 
-pub const ALL_TRUSTED_POINTER_TAGS: TagRange =
-    TagRange { first: FIRST_SHARED_TRUSTED_POINTER_TAG, last: LAST_TRUSTED_POINTER_FAST_TAG };
+pub const ALL_TRUSTED_POINTER_TAGS: CppHeapPointerTagRange =
+    CppHeapPointerTagRange { first: FIRST_SHARED_TRUSTED_POINTER_TAG, last: LAST_TRUSTED_POINTER_FAST_TAG };
 
-pub const ALL_TRUSTED_POINTER_TAGS_INCLUDING_UNPUBLISHED: TagRange =
-    TagRange { first: FIRST_SHARED_TRUSTED_POINTER_TAG, last: UNPUBLISHED_TRUSTED_POINTER_TAG };
+pub const ALL_TRUSTED_POINTER_TAGS_INCLUDING_UNPUBLISHED: CppHeapPointerTagRange =
+    CppHeapPointerTagRange { first: FIRST_SHARED_TRUSTED_POINTER_TAG, last: UNPUBLISHED_TRUSTED_POINTER_TAG };
 
-pub const WASM_FUNCTION_DATA_TRUSTED_POINTER_TAG_RANGE: TagRange = TagRange {
+pub const WASM_FUNCTION_DATA_TRUSTED_POINTER_TAG_RANGE: CppHeapPointerTagRange = CppHeapPointerTagRange {
     first: WASM_EXPORTED_FUNCTION_DATA_TRUSTED_POINTER_TAG,
     last: WASM_CAPI_FUNCTION_DATA_TRUSTED_POINTER_TAG,
 };
 
-pub const SFI_TRUSTED_DATA_TRUSTED_POINTER_RANGE: TagRange =
-    TagRange { first: FIRST_SFI_TRUSTED_DATA_TAG, last: LAST_SFI_TRUSTED_DATA_TAG };
+pub const SFI_TRUSTED_DATA_TRUSTED_POINTER_RANGE: CppHeapPointerTagRange =
+    CppHeapPointerTagRange { first: FIRST_SFI_TRUSTED_DATA_TAG, last: LAST_SFI_TRUSTED_DATA_TAG };
+
+// We expect certain tags to be "fast" as their untagging performance matters.
+// See crbug.com/476810009 and crbug.com/562056770 for why these tags should be
+// fast.
+const _: () = assert!(
+    WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG as i32 > 0
+        && (WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG as i32
+            & (WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG as i32 - 1))
+            == 0
+);
+
+const _: () = assert!(
+    WASM_EXPORTED_FUNCTION_DATA_TRUSTED_POINTER_TAG as i32 > 0
+        && (WASM_EXPORTED_FUNCTION_DATA_TRUSTED_POINTER_TAG as i32
+            & (WASM_EXPORTED_FUNCTION_DATA_TRUSTED_POINTER_TAG as i32 - 1))
+            == 0
+);
 
 #[inline(always)]
-pub unsafe fn is_shared_trusted_pointer_type(tag_range: TagRange) -> bool {
+pub unsafe fn is_shared_trusted_pointer_type(tag_range: CppHeapPointerTagRange) -> bool {
     ALL_SHARED_TRUSTED_POINTER_TAGS.contains_2(tag_range)
 }
 
@@ -193,12 +208,12 @@ pub unsafe fn is_trusted_space_migration_in_progress_for_objects_with_tag(tag: T
 
 /// TODO(saelo): Refactor TaggedPayload to not require this workaround.
 #[inline(always)]
-pub unsafe fn external_pointer_can_be_empty(tag_range: TagRange) -> bool { false }
+pub unsafe fn external_pointer_can_be_empty(tag_range: CppHeapPointerTagRange) -> bool { false }
 
 #[inline(always)]
 pub unsafe fn trusted_pointer_tag_from_instance_type(
     instance_type: InstanceType,
-    shared: StrongAlias<SharedFlagTag, bool>,
+    shared: SharedFlag,
 ) -> TrustedPointerTag {
     match instance_type {
         instance_types::CODE_TYPE => CODE_TRUSTED_POINTER_TAG,
@@ -219,14 +234,14 @@ pub unsafe fn trusted_pointer_tag_from_instance_type(
             REGEXP_DATA_TRUSTED_POINTER_TAG
         }
         instance_types::WASM_DISPATCH_TABLE_TYPE => {
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+            if *SharedFlag::to_bool(&raw const shared) {
                 SHARED_WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG
             } else {
                 WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG
             }
         }
         instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => {
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+            if *SharedFlag::to_bool(&raw const shared) {
                 SHARED_WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG
             } else {
                 WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG

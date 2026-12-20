@@ -6,17 +6,16 @@
 // From src/compiler/control-equivalence.cc, src/compiler/control-equivalence.h
 
 use crate::lib::list::{ListControlEquivalenceBracket, __list_const_iterator, __list_iterator, ne};
-use crate::lib::queue::QueueNodePtrZoneDeque;
-use crate::lib::stack::StackDFSStackEntry;
-use crate::src::ast::ast_source_ranges::Construct;
+use crate::lib::queue::queue;
+use crate::lib::stack::stack;
 use crate::src::compiler::node::{InputEdges, InputEdgesIterator, Node, UseEdgesIterator};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::utils::print_f;
-use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneLinkedList, ZoneQueue, ZoneStack, ZoneVector};
+use crate::src::zone::zone::{ConstructWithZone, Zone};
+use crate::src::zone::zone_containers::{NodeDeque, ZoneDeque, ZoneLinkedList, ZoneQueue, ZoneStack, ZoneVector};
 
 /// Determines control dependence equivalence classes for control nodes. Any two
 /// nodes having the same set of control dependences land in one class. These
@@ -142,7 +141,7 @@ impl ControlEquivalence {
         if index >= ZoneVector::<*mut NodeData>::size(&raw const (*this).node_data) {
             ZoneVector::<*mut NodeData>::resize(&raw mut (*this).node_data, index + 1);
         }
-        *ZoneVector::<*mut NodeData>::index(&raw mut (*this).node_data, index)
+        *ZoneVector::<*mut NodeData>::index_mut(&raw mut (*this).node_data, index)
     }
 
     #[inline]
@@ -151,7 +150,7 @@ impl ControlEquivalence {
         if index >= ZoneVector::<*mut NodeData>::size(&raw const (*this).node_data) {
             ZoneVector::<*mut NodeData>::resize(&raw mut (*this).node_data, index + 1);
         }
-        *ZoneVector::<*mut NodeData>::index(&raw mut (*this).node_data, index) =
+        *ZoneVector::<*mut NodeData>::index_mut(&raw mut (*this).node_data, index) =
             Zone::make_zone::<NodeData>((*this).zone, (*this).zone);
     }
 
@@ -181,10 +180,7 @@ impl ControlEquivalence {
     }
 }
 
-impl Construct for NodeData {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, zone: *mut Zone) { NodeData::construct(this, zone) }
-}
+rt::forward!(NodeData as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
 
 impl ControlEquivalence {
     /// Run the main algorithm starting from the {exit} control node. This causes
@@ -303,9 +299,9 @@ impl ControlEquivalence {
         rt::scoped!(ZoneStack<DFSStackEntry>, stack = ZoneStack::<DFSStackEntry>::new((*this).zone));
         Self::dfs_push(this, &raw mut stack, exit, std::ptr::null_mut::<Node>(), DFSDirection::InputDirection);
         Self::visit_pre(this, exit);
-        while !StackDFSStackEntry::empty_2(&raw const stack.base) {
+        while !stack::<DFSStackEntry, ZoneDeque<DFSStackEntry>>::empty(&raw const stack.base) {
             // Undirected depth-first backwards traversal.
-            let entry = StackDFSStackEntry::top_2::<9>(&raw mut stack.base);
+            let entry = stack::<DFSStackEntry, ZoneDeque<DFSStackEntry>>::top_mut_2::<9>(&raw mut stack.base);
             let node = (*entry).node;
             if matches!((*entry).direction, DFSDirection::InputDirection) {
                 if (*entry).input.ne(InputEdges::end(&Node::input_edges(node))) {
@@ -382,17 +378,17 @@ impl ControlEquivalence {
     pub unsafe fn determine_participation_enqueue(this: *mut Self, queue: *mut ZoneQueue<*mut Node>, node: *mut Node) {
         if !Self::participates(this, node) {
             Self::allocate_data(this, node);
-            QueueNodePtrZoneDeque::push(queue as *mut QueueNodePtrZoneDeque, &raw const node);
+            queue::<*mut Node, NodeDeque>::push_copy(queue as *mut queue<*mut Node, NodeDeque>, &raw const node);
         }
     }
 
     pub unsafe fn determine_participation(this: *mut Self, exit: *mut Node) {
         rt::scoped!(ZoneQueue<*mut Node>, queue = ZoneQueue::<*mut Node>::new((*this).zone));
         Self::determine_participation_enqueue(this, &raw mut queue, exit);
-        while !QueueNodePtrZoneDeque::empty_2(&raw const queue.base) {
+        while !queue::<*mut Node, NodeDeque>::empty(&raw const queue.base) {
             // Breadth-first backwards traversal.
-            let node = *QueueNodePtrZoneDeque::front_2(&raw mut queue.base);
-            QueueNodePtrZoneDeque::pop::<64>(&raw mut queue.base);
+            let node = *queue::<*mut Node, NodeDeque>::front(&raw mut queue.base);
+            queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut queue.base);
             let max = NodeProperties::past_control_index(node);
             let mut i = NodeProperties::first_control_index(node);
             while i < max {
@@ -413,8 +409,8 @@ impl ControlEquivalence {
         (*Self::get_data(this, node)).set_on_stack(true);
         let input = InputEdges::begin(&Node::input_edges(node));
         let use_ = Node::use_edges(node).begin();
-        StackDFSStackEntry::push_move_move_3::<9>(
-            stack as *mut StackDFSStackEntry,
+        stack::<DFSStackEntry, ZoneDeque<DFSStackEntry>>::push_move_2::<9>(
+            stack as *mut stack<DFSStackEntry, ZoneDeque<DFSStackEntry>>,
             &mut DFSStackEntry { direction: dir, input, use_, parent_node: from, node },
         );
     }
@@ -423,7 +419,9 @@ impl ControlEquivalence {
     pub unsafe fn dfs_pop(this: *mut Self, stack: *mut ZoneStack<DFSStackEntry>, node: *mut Node) {
         (*Self::get_data(this, node)).set_on_stack(false);
         (*Self::get_data(this, node)).set_visited(true);
-        StackDFSStackEntry::pop::<9>(stack as *mut StackDFSStackEntry);
+        stack::<DFSStackEntry, ZoneDeque<DFSStackEntry>>::pop::<9>(
+            stack as *mut stack<DFSStackEntry, ZoneDeque<DFSStackEntry>>,
+        );
     }
 
     pub unsafe fn bracket_list_delete(

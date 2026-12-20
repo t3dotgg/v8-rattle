@@ -4,15 +4,18 @@
 //
 // From src/tasks/cancelable-task.cc, src/tasks/cancelable-task.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::Construct;
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_platform::{IdleTask, IdleTaskVtable, Task, TaskVtable};
-use crate::lib::atomic::{AtomicBaseCancelableStatus, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, atomic};
+use crate::lib::atomic::{
+    AtomicCancelableStatus, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, __atomic_base, __cxx_atomic_base_impl,
+};
 use crate::lib::hash_table::{HashNodeCancelable, __hash_iterator};
+use crate::lib::memory::Delete;
 use crate::lib::unordered_map::{UnorderedMapCancelable, __hash_map_iterator, eq};
+use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::{check, check_ne};
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::execution::isolate::Isolate;
 use crate::src::tasks::task_utils::CancelableIdleFuncTask;
 use rt::offset_of;
@@ -56,7 +59,7 @@ impl CancelableTaskManager {
 pub struct Cancelable {
     pub vptr: *const rt::Table,
     pub parent: *mut CancelableTaskManager,
-    pub status: atomic<CancelableStatus, AtomicBaseCancelableStatus>,
+    pub status: AtomicCancelableStatus,
     pub id: usize,
 }
 
@@ -76,9 +79,9 @@ pub enum CancelableStatus {
 impl Cancelable {
     #[inline]
     pub unsafe fn construct(this: *mut Self, parent: *mut CancelableTaskManager) {
-        (*this).vptr = &raw const CANCELABLE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CANCELABLE_VTABLE);
         (*this).parent = parent;
-        (*this).status = atomic::<CancelableStatus, AtomicBaseCancelableStatus>::from_d(CancelableStatus::Waiting);
+        (*this).status = AtomicCancelableStatus::from_d(CancelableStatus::Waiting);
         (*this).id = CancelableTaskManager::register(parent, this);
     }
 
@@ -115,13 +118,14 @@ impl Cancelable {
         previous: *mut CancelableStatus,
     ) -> bool {
         // {compare_exchange_strong} updates {expected}.
-        let success = AtomicBaseCancelableStatus::compare_exchange_strong_with_f(
-            &raw mut (*this).status.base,
-            &raw mut expected,
-            desired,
-            MEMORY_ORDER_ACQ_REL,
-            MEMORY_ORDER_ACQUIRE,
-        );
+        let success =
+            __atomic_base::<CancelableStatus, __cxx_atomic_base_impl<CancelableStatus>>::compare_exchange_strong_with_f(
+                &raw mut (*this).status.base,
+                &raw mut expected,
+                desired,
+                MEMORY_ORDER_ACQ_REL,
+                MEMORY_ORDER_ACQUIRE,
+            );
         if !previous.is_null() {
             *previous = expected;
         }
@@ -157,18 +161,30 @@ pub struct CancelableTask {
 }
 
 impl CancelableTask {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CancelableTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Task::destroy(&raw mut (*this).base_task);
         Cancelable::destroy(this as *mut Cancelable);
     }
+}
 
+rt::forward!(CancelableTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl CancelableTask {
     /// Task overrides.
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         if Cancelable::try_run(this as *mut Cancelable, std::ptr::null_mut::<CancelableStatus>()) {
-            ((**(this as *const *const CancelableTaskVtable)).run_internal)(this);
+            Self::run_internal(this);
         }
+    }
+
+    #[inline(always)]
+    pub unsafe fn run_internal(this: *mut Self) {
+        ((**(this as *const *const CancelableTaskVtable)).run_internal)(this)
     }
 }
 
@@ -181,6 +197,7 @@ pub struct CancelableTaskVtable {
     pub run_internal: unsafe fn(*mut CancelableTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static CANCELABLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableTaskVtable>, rt::VTable<TaskVtable>)> =
     rt::Const::new((
         rt::VTable {
@@ -229,12 +246,19 @@ pub struct CancelableIdleTask {
 }
 
 impl CancelableIdleTask {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CancelableIdleTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         IdleTask::destroy(&raw mut (*this).base_idle_task);
         Cancelable::destroy(this as *mut Cancelable);
     }
+}
 
+rt::forward!(CancelableIdleTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl CancelableIdleTask {
     /// IdleTask overrides.
     #[inline]
     pub unsafe fn run(this: *mut Self, deadline_in_seconds: f64) {
@@ -253,6 +277,7 @@ pub struct CancelableIdleTaskVtable {
     pub run_internal: unsafe fn(*mut CancelableIdleTask, f64),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static CANCELABLE_IDLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableIdleTaskVtable>, rt::VTable<IdleTaskVtable>)> =
     rt::Const::new((
         rt::VTable {
@@ -297,7 +322,7 @@ pub static CANCELABLE_IDLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableIdleTask
 
 impl Cancelable {
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const CANCELABLE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CANCELABLE_VTABLE);
         // The following check is needed to avoid calling an already terminated
         // manager object. This happens when the manager cancels all pending tasks
         // in {cancel_and_wait} only before destroying the manager object.
@@ -318,10 +343,7 @@ impl CancelableTaskManager {
     }
 }
 
-impl Construct for CancelableTaskManager {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { CancelableTaskManager::construct(this) }
-}
+rt::forward!(CancelableTaskManager as Construct: construct(this: *mut Self) = Self::construct);
 
 impl CancelableTaskManager {
     pub unsafe fn destroy(this: *mut Self) {
@@ -336,10 +358,7 @@ impl CancelableTaskManager {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for CancelableTaskManager {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CancelableTaskManager::destroy(this) }
-}
+rt::forward!(CancelableTaskManager as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl CancelableTaskManager {
     /// Registers a new cancelable {task}. Returns the unique {id} of the task that
@@ -350,7 +369,7 @@ impl CancelableTaskManager {
     /// {CancelableTaskManager}, or by a task which is managed by the
     /// {CancelableTaskManager}.
     pub unsafe fn register(this: *mut Self, task: *mut Cancelable) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if (*this).canceled {
             // The CancelableTaskManager has already been canceled. Therefore we mark
             // the new task immediately as canceled so that it does not get executed.
@@ -362,7 +381,7 @@ impl CancelableTaskManager {
         // Id overflows are not supported.
         check_ne!(id);
         check!(!(*this).canceled, c"!canceled_");
-        *UnorderedMapCancelable::index(&raw mut (*this).cancelable_tasks, &raw const id) = task;
+        *UnorderedMapCancelable::index_copy_4(&raw mut (*this).cancelable_tasks, &raw const id) = task;
         id
     }
 
@@ -370,7 +389,7 @@ impl CancelableTaskManager {
     /// but needs to be removed.
     pub unsafe fn remove_finished_task(this: *mut Self, id: usize) {
         check_ne!(id);
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         UnorderedMapCancelable::erase_k(&raw mut (*this).cancelable_tasks, &raw const id);
         ConditionVariable::notify_one(&raw mut (*this).cancelable_tasks_barrier);
     }
@@ -378,9 +397,9 @@ impl CancelableTaskManager {
     /// Try to abort running a task identified by {id}.
     pub unsafe fn try_abort(this: *mut Self, id: usize) -> TryAbortResult {
         check_ne!(id);
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let entry = UnorderedMapCancelable::find(&raw mut (*this).cancelable_tasks, &raw const id);
-        if !eq::<usize, *mut Cancelable>(entry, UnorderedMapCancelable::end(&raw mut (*this).cancelable_tasks)) {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let entry = UnorderedMapCancelable::find_mut(&raw mut (*this).cancelable_tasks, &raw const id);
+        if !eq::<usize, *mut Cancelable>(entry, UnorderedMapCancelable::end_mut(&raw mut (*this).cancelable_tasks)) {
             let value = (*entry.arrow()).second;
             if Cancelable::cancel(value) {
                 // Cannot call remove_finished_task here because of recursive locking.
@@ -401,13 +420,14 @@ impl CancelableTaskManager {
         // the way if possible, i.e., if they have not started yet.  After each round
         // of canceling we wait for the background tasks that have already been
         // started.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         (*this).canceled = true;
         // Cancelable tasks could be running or could potentially register new
         // tasks, requiring a loop here.
         while !UnorderedMapCancelable::empty(&raw const (*this).cancelable_tasks) {
-            let mut it = UnorderedMapCancelable::begin(&raw mut (*this).cancelable_tasks);
-            while !eq::<usize, *mut Cancelable>(it, UnorderedMapCancelable::end(&raw mut (*this).cancelable_tasks)) {
+            let mut it = UnorderedMapCancelable::begin_mut(&raw mut (*this).cancelable_tasks);
+            while !eq::<usize, *mut Cancelable>(it, UnorderedMapCancelable::end_mut(&raw mut (*this).cancelable_tasks))
+            {
                 let current = it;
                 // We need to get to the next element before erasing the current.
                 __hash_map_iterator::<__hash_iterator<*mut HashNodeCancelable>>::inc(&raw mut it);
@@ -434,12 +454,12 @@ impl CancelableTaskManager {
     pub unsafe fn try_abort_all(this: *mut Self) -> TryAbortResult {
         // Clean up all cancelable fore- and background tasks. Tasks are canceled on
         // the way if possible, i.e., if they have not started yet.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if UnorderedMapCancelable::empty(&raw const (*this).cancelable_tasks) {
             return TryAbortResult::TaskRemoved;
         }
-        let mut it = UnorderedMapCancelable::begin(&raw mut (*this).cancelable_tasks);
-        while !eq::<usize, *mut Cancelable>(it, UnorderedMapCancelable::end(&raw mut (*this).cancelable_tasks)) {
+        let mut it = UnorderedMapCancelable::begin_mut(&raw mut (*this).cancelable_tasks);
+        while !eq::<usize, *mut Cancelable>(it, UnorderedMapCancelable::end_mut(&raw mut (*this).cancelable_tasks)) {
             if Cancelable::cancel((*it.arrow()).second) {
                 it = UnorderedMapCancelable::erase(&raw mut (*this).cancelable_tasks, it);
             } else {
@@ -462,8 +482,8 @@ impl CancelableTask {
     pub unsafe fn construct_from_cancelable_task_manager(this: *mut Self, manager: *mut CancelableTaskManager) {
         Cancelable::construct(this as *mut Cancelable, manager);
         (*this).base_task = Task::new();
-        (*this).base_cancelable.vptr = &raw const CANCELABLE_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_task.vptr = &raw const CANCELABLE_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_cancelable.vptr = rt::table!(CANCELABLE_TASK_VTABLE);
+        (*this).base_task.vptr = rt::table!(CANCELABLE_TASK_VTABLE, 1);
     }
 }
 
@@ -475,7 +495,13 @@ impl CancelableIdleTask {
     pub unsafe fn construct_from_cancelable_task_manager(this: *mut Self, manager: *mut CancelableTaskManager) {
         Cancelable::construct(this as *mut Cancelable, manager);
         (*this).base_idle_task = IdleTask::new();
-        (*this).base_cancelable.vptr = &raw const CANCELABLE_IDLE_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_idle_task.vptr = &raw const CANCELABLE_IDLE_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_cancelable.vptr = rt::table!(CANCELABLE_IDLE_TASK_VTABLE);
+        (*this).base_idle_task.vptr = rt::table!(CANCELABLE_IDLE_TASK_VTABLE, 1);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/tasks/cancelable_task.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -12,10 +12,11 @@ use crate::experimental::redline::core_::tunable::TunableRegistry;
 use crate::experimental::redline::engine::config::{FuzzConfig, FuzzConfigDetail};
 use crate::experimental::redline::engine::fuzzer::Fuzzer;
 use crate::imports::{_exit_2, fputs, stdout, write};
-use crate::lib::atomic::{AtomicBaseFuzzer, AtomicBaseTrue, AtomicI32, AtomicPtr, MEMORY_ORDER_SEQ_CST};
-use crate::lib::string::{CharTraitsI8, basic_string, eq_str};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorStringAllocator;
+use crate::lib::atomic::{AtomicBaseTrue, AtomicPtr, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::memory::allocator;
+use crate::lib::string::{eq_str, string};
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::{SigactionUnion, sigaction};
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
 
@@ -27,7 +28,7 @@ pub static USAGE: rt::Const<[i8; 6899]> = rt::Const::new(rt::chars(b"usage: redl
 
 pub static G_FUZZER: rt::Global<AtomicPtr<*mut Fuzzer>> = rt::Global::zeroed();
 
-pub static G_INTERRUPTS: rt::Global<AtomicI32> = rt::Global::zeroed();
+pub static G_INTERRUPTS: rt::Global<atomic<i32, AtomicBaseTrue<i32>>> = rt::Global::zeroed();
 
 pub unsafe fn handle_interrupt(p1: i32) {
     let count = AtomicBaseTrue::<i32>::fetch_add(G_INTERRUPTS.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST)
@@ -35,78 +36,57 @@ pub unsafe fn handle_interrupt(p1: i32) {
     if count >= 2 {
         _exit_2(130);
     }
-    let fuzzer = AtomicBaseFuzzer::load(G_FUZZER.p() as *const AtomicBaseFuzzer, MEMORY_ORDER_SEQ_CST);
+    let fuzzer = __atomic_base::<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>::load(
+        G_FUZZER.p() as *const __atomic_base<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>,
+        MEMORY_ORDER_SEQ_CST,
+    );
     if !fuzzer.is_null() {
         Fuzzer::request_stop(fuzzer);
     }
-    write(2, HANDLE_INTERRUPT_MESSAGE.p() as *const rt::c_void, size_of::<[i8; 51]>() - 1);
+    write(2, HANDLE_INTERRUPT_MESSAGE.p() as *const rt::c_void, rt::len(HANDLE_INTERRUPT_MESSAGE.p()) - 1);
 }
 
 pub static HANDLE_INTERRUPT_MESSAGE: rt::Const<[i8; 51]> =
     rt::Const::new(rt::chars(b"\n[redline] stopping (press Ctrl-C again to abort)\n"));
 
 pub unsafe fn run(flags: *const Flags) -> i32 {
-    if Flags::get_bool(
-        flags,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"help-config".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        false,
-    ) {
+    if Flags::get_bool(flags, string_view::of(c"help-config"), false) {
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             FuzzConfig::json_help(t.p());
-            fputs(<basic_string<i8>>::c_str(t.live()), *stdout.p());
+            fputs(string::c_str(t.live()), *stdout.p());
         }
         return EXIT_OK;
     }
-    if Flags::get_bool(
-        flags,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"help-tunables".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        false,
-    ) {
+    if Flags::get_bool(flags, string_view::of(c"help-tunables"), false) {
         rt::printf(
             c"tunables (set with \"tunables\": {name: value} in --config or --tunable=name=value,...):\n".as_ptr(),
             rt::va!(),
         );
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             TunableRegistry::help(t.p(), TunableRegistry::instance());
-            fputs(<basic_string<i8>>::c_str(t.live()), *stdout.p());
+            fputs(string::c_str(t.live()), *stdout.p());
         }
         return EXIT_OK;
     }
     rt::object!(config = FuzzConfig::construct());
-    rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
-    let dump = Flags::get_bool(
-        flags,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dump-config".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        false,
-    );
-    if !FuzzConfig::load(flags, config, error, /* for_run= */ !dump) {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), <basic_string<i8>>::c_str(error));
+    rt::scoped!(string, error = string::new());
+    let dump = Flags::get_bool(flags, string_view::of(c"dump-config"), false);
+    if !FuzzConfig::load(flags, config, &raw mut error, /* for_run= */ !dump) {
+        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
         return EXIT_USAGE;
     }
     if dump {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             rt::printf(
                 c"%s\n".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
+                rt::va!(string::c_str({
                     json_pretty(
                         t_2.p(),
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             FuzzConfig::to_json(t.p(), config, FuzzConfigDetail::Full);
                             t.live()
                         }),
@@ -118,12 +98,15 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         }
         return EXIT_OK;
     }
-    rt::object!(VectorStringAllocator, unused = Flags::unused_flags(flags));
-    for flag in rt::each(VectorStringAllocator::begin(unused).__i, VectorStringAllocator::end(unused).__i) {
+    rt::object!(vector<string, allocator<string>>, unused = Flags::unused_flags(flags));
+    for flag in rt::each(
+        vector::<string, allocator<string>>::begin_mut(unused).__i,
+        vector::<string, allocator<string>>::end_mut(unused).__i,
+    ) {
         if eq_str(flag, c"log-level".as_ptr()) || eq_str(flag, c"verbose".as_ptr()) {
             continue;
         }
-        redline_warn!(LOG.p() as *const i8, c"unknown flag --%s (ignored)".as_ptr(), <basic_string<i8>>::c_str(flag));
+        redline_warn!(LOG.p() as *const i8, c"unknown flag --%s (ignored)".as_ptr(), string::c_str(flag));
     }
     rt::local!(fuzzer, Fuzzer);
     {
@@ -132,11 +115,15 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         Fuzzer::construct(fuzzer, t.live());
     }
     let _fuzzer = rt::guard(fuzzer);
-    if !Fuzzer::initialize(fuzzer, error) {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), <basic_string<i8>>::c_str(error));
+    if !Fuzzer::initialize(fuzzer, &raw mut error) {
+        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
         return EXIT_FAILURE;
     }
-    AtomicBaseFuzzer::store(G_FUZZER.p() as *mut AtomicBaseFuzzer, fuzzer, MEMORY_ORDER_SEQ_CST);
+    __atomic_base::<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>::store(
+        G_FUZZER.p() as *mut __atomic_base<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>,
+        fuzzer,
+        MEMORY_ORDER_SEQ_CST,
+    );
     let mut action = sigaction {
         __sigaction_handler: SigactionUnion { sa_handler: None },
         sa_mask: __sigset_t { __val: [0; 1024 / (8 * size_of::<usize>())] },
@@ -147,8 +134,8 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
     rt::sigaction(2i32, &raw const action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>());
     rt::sigaction(15i32, &raw const action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>());
     let result = Fuzzer::run(fuzzer);
-    AtomicBaseFuzzer::store(
-        G_FUZZER.p() as *mut AtomicBaseFuzzer,
+    __atomic_base::<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>::store(
+        G_FUZZER.p() as *mut __atomic_base<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>,
         std::ptr::null_mut::<Fuzzer>(),
         MEMORY_ORDER_SEQ_CST,
     );

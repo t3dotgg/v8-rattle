@@ -17,15 +17,15 @@
 use crate::imports::{str_cat_with_c, str_replace_all};
 use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::PairStringViewBasicStringViewStringView;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::utility::pair;
 
 /// Returns a Bourne shell string literal to be expanded into `s`
-pub unsafe fn shell_escape(ret: *mut basic_string<i8>, s: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn shell_escape(ret: *mut string, s: string_view) {
     {
-        let mut t = rt::room!([PairStringViewBasicStringViewStringView; 1]);
-        rt::temp!(t_2, basic_string<i8>);
+        let mut t = rt::room!([pair<string_view, string_view>; 1]);
+        rt::temp!(t_2, string);
         str_cat_with_c(
             ret,
             &AlphaNum::new(c"'".as_ptr()),
@@ -33,16 +33,13 @@ pub unsafe fn shell_escape(ret: *mut basic_string<i8>, s: basic_string_view<i8, 
                 str_replace_all(
                     t_2.p(),
                     s,
-                    initializer_list::<PairStringViewBasicStringViewStringView> {
-                        __begin: {
-                            t = [PairStringViewBasicStringViewStringView::with_u1_i8_2::<2, 5>(
-                                rt::literal(b"'\0"),
-                                rt::literal(b"'\\''\0"),
-                            )];
-                            &raw const t
-                        } as *const PairStringViewBasicStringViewStringView,
-                        __size: 1,
-                    },
+                    initializer_list::<pair<string_view, string_view>>::of({
+                        t = [pair::<string_view, string_view>::with_u1_i8_array_i8::<2, 5>(
+                            rt::literal(b"'\0"),
+                            rt::literal(b"'\\''\0"),
+                        )];
+                        &raw const t
+                    }),
                 );
                 t_2.live()
             }),

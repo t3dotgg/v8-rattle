@@ -5,15 +5,11 @@
 // From src/heap/cppgc-internal/heap-visitor.h
 
 use crate::src::heap::cppgc_internal::heap_base;
-use crate::src::heap::cppgc_internal::heap_base::{
-    AgeTableResetter, VisitHeapObjectHeader, VisitLargePage, VisitNormalPage,
-};
+use crate::src::heap::cppgc_internal::heap_base::AgeTableResetter;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPage, NormalPageIteratorImpl};
 use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, LargePageSpace, NormalPageSpace};
-use crate::src::heap::cppgc_internal::heap_statistics_collector::{
-    HeapStatisticsCollector, VisitLargePageSpace, VisitNormalPageSpace,
-};
+use crate::src::heap::cppgc_internal::heap_statistics_collector::HeapStatisticsCollector;
 use crate::src::heap::cppgc_internal::marking_verifier::MarkingVerifierBase;
 use crate::src::heap::cppgc_internal::object_allocator::{ResetLinearAllocationBuffersResetter, YoungMarker};
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
@@ -22,9 +18,9 @@ use crate::src::heap::cppgc_internal::sweeper::PrepareForSweepVisitor;
 use crate::src::heap::cppgc_internal::unmarker::SequentialUnmarker;
 use crate::src::heap::cppgc_js::cpp_snapshot::{LiveObjectsIterator, PrePassIterator};
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest::RememberedSetExtractor;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::workloads_unittest::ObjectSizeCounter;
+#[cfg(not(feature = "libv8.so"))]
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest::RememberedSetExtractor;
 
 /// Visitor for heap, which also implements the accept (traverse) interface.
 /// Implements preorder traversal of the heap. The order of traversal is defined.
@@ -52,20 +48,20 @@ impl<Derived: Copy> HeapVisitor<Derived> {
     }
 
     #[inline]
-    pub unsafe fn traverse_base_space_base_space(this: *mut Self, space: *mut BaseSpace)
+    pub unsafe fn traverse_base_space_base_space_2(this: *mut Self, space: *mut BaseSpace)
     where
         Derived: VisitLargePageSpace + VisitNormalPageSpace,
     {
         let is_stopped: bool = if BaseSpace::is_large(space) {
             Self::visit_large_page_space_impl_2(this, LargePageSpace::from(space))
         } else {
-            Self::visit_normal_page_space_impl_2(this, NormalPageSpace::from(space))
+            Self::visit_normal_page_space_impl_2(this, NormalPageSpace::from_mut(space))
         };
         if is_stopped {
             return;
         }
-        for page in rt::values(BaseSpace::begin(space).__i, BaseSpace::end(space).__i) {
-            Self::traverse_base_page_2(this, page);
+        for page in rt::values(BaseSpace::begin_mut(space).__i, BaseSpace::end_mut(space).__i) {
+            Self::traverse_base_page_4(this, page);
         }
     }
 
@@ -77,30 +73,30 @@ impl<Derived: Copy> HeapVisitor<Derived> {
         let is_stopped: bool = if BaseSpace::is_large(space) {
             Self::visit_large_page_space_impl(this, LargePageSpace::from(space))
         } else {
-            Self::visit_normal_page_space_impl(this, NormalPageSpace::from(space))
+            Self::visit_normal_page_space_impl(this, NormalPageSpace::from_mut(space))
         };
         if is_stopped {
             return;
         }
-        for page in rt::values(BaseSpace::begin(space).__i, BaseSpace::end(space).__i) {
+        for page in rt::values(BaseSpace::begin_mut(space).__i, BaseSpace::end_mut(space).__i) {
             Self::traverse_base_page(this, page);
         }
     }
 
     #[inline]
-    pub unsafe fn traverse_base_space_base_space_2(this: *mut Self, space: *mut BaseSpace)
+    pub unsafe fn traverse_base_space_base_space(this: *mut Self, space: *mut BaseSpace)
     where
         Derived: VisitHeapObjectHeader,
     {
         let is_stopped: bool = if BaseSpace::is_large(space) {
             Self::visit_large_page_space_impl(this, LargePageSpace::from(space))
         } else {
-            Self::visit_normal_page_space_impl(this, NormalPageSpace::from(space))
+            Self::visit_normal_page_space_impl(this, NormalPageSpace::from_mut(space))
         };
         if is_stopped {
             return;
         }
-        for page in rt::values(BaseSpace::begin(space).__i, BaseSpace::end(space).__i) {
+        for page in rt::values(BaseSpace::begin_mut(space).__i, BaseSpace::end_mut(space).__i) {
             Self::traverse_base_page_3(this, page);
         }
     }
@@ -113,31 +109,31 @@ impl<Derived: Copy> HeapVisitor<Derived> {
         let is_stopped: bool = if BaseSpace::is_large(space) {
             Self::visit_large_page_space_impl(this, LargePageSpace::from(space))
         } else {
-            Self::visit_normal_page_space_impl(this, NormalPageSpace::from(space))
+            Self::visit_normal_page_space_impl(this, NormalPageSpace::from_mut(space))
         };
         if is_stopped {
             return;
         }
-        for page in rt::values(BaseSpace::begin(space).__i, BaseSpace::end(space).__i) {
-            Self::traverse_base_page_4(this, page);
+        for page in rt::values(BaseSpace::begin_mut(space).__i, BaseSpace::end_mut(space).__i) {
+            Self::traverse_base_page_2(this, page);
         }
     }
 
     #[inline]
-    pub unsafe fn traverse_base_page_2(this: *mut Self, page: *mut BasePage) {
+    pub unsafe fn traverse_base_page_4(this: *mut Self, page: *mut BasePage) {
         if BasePage::is_large(page) {
-            let large_page = LargePage::from(page);
+            let large_page = LargePage::from_mut(page);
             if Self::visit_large_page_impl_2(this, large_page) {
                 return;
             }
-            Self::visit_heap_object_header_impl_2(this, LargePage::object_header(large_page));
+            Self::visit_heap_object_header_impl_2(this, LargePage::object_header_mut(large_page));
         } else {
-            let normal_page = NormalPage::from(page);
+            let normal_page = NormalPage::from_mut(page);
             if Self::visit_normal_page_impl_2(this, normal_page) {
                 return;
             }
-            let mut begin = NormalPage::begin(normal_page);
-            let end = NormalPage::end(normal_page);
+            let mut begin = NormalPage::begin_mut(normal_page);
+            let end = NormalPage::end_mut(normal_page);
             while NormalPageIteratorImpl::<*mut HeapObjectHeader>::ne(&raw const begin, end) {
                 NormalPageIteratorImpl::<*mut HeapObjectHeader>::inc(&raw mut begin);
             }
@@ -150,18 +146,18 @@ impl<Derived: Copy> HeapVisitor<Derived> {
         Derived: VisitLargePage + VisitNormalPage,
     {
         if BasePage::is_large(page) {
-            let large_page = LargePage::from(page);
+            let large_page = LargePage::from_mut(page);
             if Self::visit_large_page_impl(this, large_page) {
                 return;
             }
-            Self::visit_heap_object_header_impl_2(this, LargePage::object_header(large_page));
+            Self::visit_heap_object_header_impl_2(this, LargePage::object_header_mut(large_page));
         } else {
-            let normal_page = NormalPage::from(page);
+            let normal_page = NormalPage::from_mut(page);
             if Self::visit_normal_page_impl(this, normal_page) {
                 return;
             }
-            let mut begin = NormalPage::begin(normal_page);
-            let end = NormalPage::end(normal_page);
+            let mut begin = NormalPage::begin_mut(normal_page);
+            let end = NormalPage::end_mut(normal_page);
             while NormalPageIteratorImpl::<*mut HeapObjectHeader>::ne(&raw const begin, end) {
                 NormalPageIteratorImpl::<*mut HeapObjectHeader>::inc(&raw mut begin);
             }
@@ -174,18 +170,18 @@ impl<Derived: Copy> HeapVisitor<Derived> {
         Derived: VisitHeapObjectHeader,
     {
         if BasePage::is_large(page) {
-            let large_page = LargePage::from(page);
+            let large_page = LargePage::from_mut(page);
             if Self::visit_large_page_impl_2(this, large_page) {
                 return;
             }
-            Self::visit_heap_object_header_impl(this, LargePage::object_header(large_page));
+            Self::visit_heap_object_header_impl(this, LargePage::object_header_mut(large_page));
         } else {
-            let normal_page = NormalPage::from(page);
+            let normal_page = NormalPage::from_mut(page);
             if Self::visit_normal_page_impl_2(this, normal_page) {
                 return;
             }
-            let mut begin = NormalPage::begin(normal_page);
-            let end = NormalPage::end(normal_page);
+            let mut begin = NormalPage::begin_mut(normal_page);
+            let end = NormalPage::end_mut(normal_page);
             while NormalPageIteratorImpl::<*mut HeapObjectHeader>::ne(&raw const begin, end) {
                 let header = NormalPageIteratorImpl::<*mut HeapObjectHeader>::deref(&raw mut begin);
                 Self::visit_heap_object_header_impl(this, header);
@@ -195,23 +191,23 @@ impl<Derived: Copy> HeapVisitor<Derived> {
     }
 
     #[inline]
-    pub unsafe fn traverse_base_page_4(this: *mut Self, page: *mut BasePage)
+    pub unsafe fn traverse_base_page_2(this: *mut Self, page: *mut BasePage)
     where
         Derived: VisitLargePage + VisitHeapObjectHeader + VisitNormalPage,
     {
         if BasePage::is_large(page) {
-            let large_page = LargePage::from(page);
+            let large_page = LargePage::from_mut(page);
             if Self::visit_large_page_impl(this, large_page) {
                 return;
             }
-            Self::visit_heap_object_header_impl(this, LargePage::object_header(large_page));
+            Self::visit_heap_object_header_impl(this, LargePage::object_header_mut(large_page));
         } else {
-            let normal_page = NormalPage::from(page);
+            let normal_page = NormalPage::from_mut(page);
             if Self::visit_normal_page_impl(this, normal_page) {
                 return;
             }
-            let mut begin = NormalPage::begin(normal_page);
-            let end = NormalPage::end(normal_page);
+            let mut begin = NormalPage::begin_mut(normal_page);
+            let end = NormalPage::end_mut(normal_page);
             while NormalPageIteratorImpl::<*mut HeapObjectHeader>::ne(&raw const begin, end) {
                 let header = NormalPageIteratorImpl::<*mut HeapObjectHeader>::deref(&raw mut begin);
                 Self::visit_heap_object_header_impl(this, header);
@@ -320,13 +316,13 @@ impl HeapVisitor<HeapStatisticsCollector> {
         let is_stopped: bool = if BaseSpace::is_large(space) {
             Self::visit_large_page_space_impl_2(this, LargePageSpace::from(space))
         } else {
-            Self::visit_normal_page_space_impl_2(this, NormalPageSpace::from(space))
+            Self::visit_normal_page_space_impl_2(this, NormalPageSpace::from_mut(space))
         };
         if is_stopped {
             return;
         }
-        for page in rt::values(BaseSpace::begin(space).__i, BaseSpace::end(space).__i) {
-            Self::traverse_base_page_4(this, page);
+        for page in rt::values(BaseSpace::begin_mut(space).__i, BaseSpace::end_mut(space).__i) {
+            Self::traverse_base_page_2(this, page);
         }
     }
 }
@@ -335,102 +331,39 @@ pub trait Traverse: Sized {
     unsafe fn traverse(this: *mut Self, space: *mut BaseSpace);
 }
 
-impl Traverse for HeapVisitor<ResetLinearAllocationBuffersResetter> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<ResetLinearAllocationBuffersResetter>::traverse_base_space_base_space(this, space)
-    }
-}
-
-impl Traverse for HeapVisitor<PrepareForSweepVisitor> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<PrepareForSweepVisitor>::traverse_base_space_base_space(this, space)
-    }
-}
-
-impl Traverse for HeapVisitor<YoungMarker> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<YoungMarker>::traverse_base_space(this, space)
-    }
-}
-
-impl Traverse for HeapVisitor<AgeTableResetter> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<AgeTableResetter>::traverse_base_space(this, space)
-    }
-}
-
-impl Traverse for HeapVisitor<CompressedSlotVisitor> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<CompressedSlotVisitor>::traverse_base_space(this, space)
-    }
-}
-
+rt::forward!(HeapVisitor<ResetLinearAllocationBuffersResetter> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space_2);
+rt::forward!(HeapVisitor<PrepareForSweepVisitor> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space_2);
+rt::forward!(HeapVisitor<YoungMarker> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space);
+rt::forward!(HeapVisitor<AgeTableResetter> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space);
+rt::forward!(HeapVisitor<CompressedSlotVisitor> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space);
 #[cfg(feature = "unittests")]
-impl Traverse for HeapVisitor<RememberedSetExtractor> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<RememberedSetExtractor>::traverse_base_space(this, space)
-    }
-}
-
-impl Traverse for HeapVisitor<SlotRemover> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<SlotRemover>::traverse_base_space(this, space)
-    }
-}
-
+rt::forward!(HeapVisitor<RememberedSetExtractor> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space);
+rt::forward!(HeapVisitor<SlotRemover> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space);
 #[cfg(feature = "unittests")]
-impl Traverse for HeapVisitor<ObjectSizeCounter> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<ObjectSizeCounter>::traverse_base_space_base_space_2(this, space)
-    }
+rt::forward!(HeapVisitor<ObjectSizeCounter> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space);
+rt::forward!(HeapVisitor<heap_base::ObjectSizeCounter> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space);
+rt::forward!(HeapVisitor<LiveObjectsIterator> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space);
+rt::forward!(HeapVisitor<PrePassIterator> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space);
+rt::forward!(HeapVisitor<HeapStatisticsCollector> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = HeapVisitor::<HeapStatisticsCollector>::traverse_base_space_heap_statistics_collector);
+rt::forward!(HeapVisitor<MarkingVerifierBase> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space_3);
+rt::forward!(HeapVisitor<SequentialUnmarker> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space_3);
+
+pub trait VisitNormalPageSpace: Sized {
+    unsafe fn visit_normal_page_space(this: *mut Self, space: *mut NormalPageSpace) -> bool;
 }
 
-impl Traverse for HeapVisitor<heap_base::ObjectSizeCounter> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<heap_base::ObjectSizeCounter>::traverse_base_space_base_space_2(this, space)
-    }
+pub trait VisitLargePageSpace: Sized {
+    unsafe fn visit_large_page_space(this: *mut Self, space: *mut LargePageSpace) -> bool;
 }
 
-impl Traverse for HeapVisitor<LiveObjectsIterator> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<LiveObjectsIterator>::traverse_base_space_base_space_2(this, space)
-    }
+pub trait VisitNormalPage: Sized {
+    unsafe fn visit_normal_page(this: *mut Self, page: *mut NormalPage) -> bool;
 }
 
-impl Traverse for HeapVisitor<PrePassIterator> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<PrePassIterator>::traverse_base_space_base_space_2(this, space)
-    }
+pub trait VisitLargePage: Sized {
+    unsafe fn visit_large_page(this: *mut Self, page: *mut LargePage) -> bool;
 }
 
-impl Traverse for HeapVisitor<HeapStatisticsCollector> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<HeapStatisticsCollector>::traverse_base_space_heap_statistics_collector(this, space)
-    }
-}
-
-impl Traverse for HeapVisitor<MarkingVerifierBase> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<MarkingVerifierBase>::traverse_base_space_base_space_3(this, space)
-    }
-}
-
-impl Traverse for HeapVisitor<SequentialUnmarker> {
-    #[inline(always)]
-    unsafe fn traverse(this: *mut Self, space: *mut BaseSpace) {
-        HeapVisitor::<SequentialUnmarker>::traverse_base_space_base_space_3(this, space)
-    }
+pub trait VisitHeapObjectHeader: Sized {
+    unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool;
 }

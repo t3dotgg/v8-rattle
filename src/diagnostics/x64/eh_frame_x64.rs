@@ -4,8 +4,8 @@
 //
 // From src/diagnostics/x64/eh-frame-x64.cc
 
-use crate::src::base::logging::{UNIMPLEMENTED_CODE_MESSAGE, fatal_no_security_impact};
-use crate::src::codegen::x64::register_x64::{RSP, Register};
+use crate::src::base::logging::unimplemented;
+use crate::src::codegen::x64::register_x64::{RSP, Register, RegisterCode};
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::diagnostics::eh_frame::EhFrameWriter;
 
@@ -37,11 +37,11 @@ impl EhFrameWriter {
     // Platform specific functions implemented in eh-frame-<arch>.cc
 
     pub unsafe fn register_to_dwarf_code(name: Register) -> i32 {
-        match name.base.code() {
-            5 /* kRegCode_rbp */ => RBP_DWARF_CODE,
-            4 /* kRegCode_rsp */ => RSP_DWARF_CODE,
-            0 /* kRegCode_rax */ => RAX_DWARF_CODE,
-            _ => fatal_no_security_impact(*UNIMPLEMENTED_CODE_MESSAGE.p(), rt::va!()),
+        match RegisterCode::try_from_raw(name.base.code() as u32) {
+            Some(RegisterCode::RegCode_rbp) => RBP_DWARF_CODE,
+            Some(RegisterCode::RegCode_rsp) => RSP_DWARF_CODE,
+            Some(RegisterCode::RegCode_rax) => RAX_DWARF_CODE,
+            _ => unimplemented!(),
         }
     }
 }

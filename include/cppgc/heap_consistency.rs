@@ -7,10 +7,7 @@
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::include::cppgc::internal::write_barrier::{WriteBarrier, WriteBarrierParams, WriteBarrierType};
 use crate::include::cppgc::visitor::Visitor;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest::Call;
 
-/// *
 /// **DO NOT USE: Use the appropriate managed types.**
 ///
 /// Consistency helpers that aid in maintaining a consistent internal state of
@@ -22,7 +19,6 @@ pub struct HeapConsistency {
 }
 
 impl HeapConsistency {
-    /// *
     /// Gets the required write barrier type for a specific write.
     ///
     /// \param slot Slot containing the pointer to the object. The slot itself
@@ -43,7 +39,6 @@ impl HeapConsistency {
         WriteBarrier::get_write_barrier_type_void(slot, value, params)
     }
 
-    /// *
     /// Gets the required write barrier type for a specific write.
     ///
     /// \param slot Slot to some part of an object. The object must not necessarily
@@ -56,20 +51,15 @@ impl HeapConsistency {
     ///  callback is only invoked if the heap cannot otherwise be figured out. The
     ///  callback must not allocate.
     /// \returns whether a write barrier is needed and which barrier to invoke.
-    #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn get_write_barrier_type_void_with_callback<HeapHandleCallback: Copy>(
+    pub unsafe fn get_write_barrier_type_void_with_callback(
         slot: *const rt::c_void,
         params: *mut WriteBarrierParams,
-        callback: HeapHandleCallback,
-    ) -> WriteBarrierType
-    where
-        HeapHandleCallback: Call,
-    {
-        WriteBarrier::get_write_barrier_type_with_callback::<HeapHandleCallback>(slot, params, callback)
+        callback: impl Fn() -> *mut HeapHandle + Copy,
+    ) -> WriteBarrierType {
+        WriteBarrier::get_write_barrier_type_with_callback(slot, params, callback)
     }
 
-    /// *
     /// Gets the required write barrier type for a specific write.
     /// This version is meant to be used in conjunction with with a marking write
     /// barrier barrier which doesn't consider the slot.
@@ -89,7 +79,6 @@ impl HeapConsistency {
         WriteBarrier::get_write_barrier_type(value, params)
     }
 
-    /// *
     /// Conservative Dijkstra-style write barrier that processes an object if it
     /// has not yet been processed.
     ///
@@ -101,7 +90,7 @@ impl HeapConsistency {
         WriteBarrier::dijkstra_marking_barrier(params, object);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Conservative Dijkstra-style write barrier that processes a range of
     /// elements if they have not yet been processed.
     ///
@@ -131,7 +120,6 @@ impl HeapConsistency {
         );
     }
 
-    /// *
     /// Steele-style write barrier that processes an object regardless of whether
     /// or not it has already been processed.
     ///
@@ -144,7 +132,6 @@ impl HeapConsistency {
         WriteBarrier::steele_marking_barrier(params, object);
     }
 
-    /// *
     /// Generational barrier for source object that may contain outgoing pointers
     /// to objects in young generation.
     ///
@@ -160,7 +147,6 @@ impl HeapConsistency {
     }
 }
 
-/// *
 /// Disallows garbage collection finalizations. Any garbage collection triggers
 /// result in a crash when in this scope.
 ///
@@ -178,7 +164,6 @@ impl rt::Destroy for DisallowGarbageCollectionScope {
     unsafe fn destroy(this: *mut DisallowGarbageCollectionScope) { DisallowGarbageCollectionScope::destroy(this) }
 }
 
-/// *
 /// Avoids invoking garbage collection finalizations. Already running garbage
 /// collection phase are unaffected by this scope.
 ///
@@ -194,3 +179,9 @@ impl rt::Destroy for NoGarbageCollectionScope {
     #[inline(always)]
     unsafe fn destroy(this: *mut NoGarbageCollectionScope) { NoGarbageCollectionScope::destroy(this) }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/cppgc/heap_consistency.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

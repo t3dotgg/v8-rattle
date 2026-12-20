@@ -287,7 +287,6 @@ impl ProcessorImpl {
     /// We have to assemble the following result:
     ///
     ///         Z[0] -> [NOPQRSTU][FGHIJKLM][xxxABCDE] <- Z[2]
-    ///
     pub unsafe fn from_string_base_power_of_two(
         this: *mut Self,
         mut z: RWDigits,

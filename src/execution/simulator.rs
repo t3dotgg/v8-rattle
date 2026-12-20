@@ -12,6 +12,12 @@ use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::objects::code::Code;
 use crate::src::objects::tagged::Tagged;
 use crate::src::utils::utils::get_current_stack_position;
+#[cfg(feature = "unittests")]
+use crate::test_::common::call_tester;
+#[cfg(feature = "unittests")]
+use crate::test_::common::call_tester::{
+    FromAddress_2, FromAddress_3, FromAddress_4, FromAddress_5, FromAddress_6, FromAddress_7, FromAddress_8,
+};
 
 // Running without a simulator on a native platform.
 
@@ -49,169 +55,394 @@ impl SimulatorStack {
 /// {GeneratedCode<ret(arg1, arg2)>} (see specialization below).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GeneratedCode<Return, Args0, Args1, T = unsafe fn(Args0, Args0) -> Return> {
+pub struct GeneratedCode<T> {
     pub isolate: *mut Isolate,
     pub fn_ptr: Option<T>,
-    pub _of: std::marker::PhantomData<(Return, Args0, Args1)>,
 }
 
-pub type GeneratedCodeI32Ptr = GeneratedCode<bool, *mut i32, *mut i32>;
+pub type GeneratedCodeF64F64 = GeneratedCode<unsafe fn(f64, f64, f64, f64, f64, f64, f64, f64, f64, isize) -> f64>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratedCode_6<Return, Args0, Args9> {
-    pub isolate: *mut Isolate,
-    pub fn_ptr: Option<unsafe fn(Args0, Args0, Args0, Args0, Args0, Args0, Args0, Args0, Args0, Args9) -> Return>,
-}
+pub type GeneratedCodeIsizeF64 =
+    GeneratedCode<unsafe fn(isize, isize, isize, isize, isize, isize, isize, isize, isize, f64) -> f64>;
 
-pub type GeneratedCodeF64F64F64 = GeneratedCode_6<f64, f64, isize>;
+pub type GeneratedCodeI32Ptr = GeneratedCode<unsafe fn(i32, *mut i32, *mut i32, *mut i32) -> i32>;
 
-pub type GeneratedCodeF64F64F64_2 = GeneratedCode<f64, f64, f64, unsafe fn(f64, f64) -> f64>;
+pub type GeneratedCodeIsizePtr = GeneratedCode<unsafe fn(isize, *mut isize, *mut isize, *mut isize) -> i32>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratedCode_4<Return, Args0, T = unsafe fn(Args0) -> Return> {
-    pub isolate: *mut Isolate,
-    pub fn_ptr: Option<T>,
-    pub _of: std::marker::PhantomData<(Return, Args0)>,
-}
+pub type GeneratedCodeI16 = GeneratedCode<unsafe fn(i16, *mut i16, *mut i16, *mut i16) -> i32>;
 
-pub type GeneratedCodeF64F64 = GeneratedCode_4<f64, f64, unsafe fn(f64) -> f64>;
+pub type GeneratedCodeI8 = GeneratedCode<unsafe fn(i8, *mut i8, *mut i8, *mut i8) -> i32>;
 
-pub type GeneratedCodeIsizeIsizeF64 = GeneratedCode_6<f64, isize, f64>;
+pub type GeneratedCodeUsizePtr = GeneratedCode<unsafe fn(*mut usize, *mut usize, *mut usize, *mut usize) -> i32>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratedCode_3<Return, T = unsafe fn() -> Return> {
-    pub isolate: *mut Isolate,
-    pub fn_ptr: Option<T>,
-    pub _of: std::marker::PhantomData<Return>,
-}
+pub type GeneratedCodeI32 =
+    GeneratedCode<unsafe fn(usize, i32, *const u8, *const u8, *mut i32, i32, i32, *mut Isolate, usize) -> i32>;
 
-pub type GeneratedCodeF32F32 = GeneratedCode<f32, f32, f32, unsafe fn(f32, f32) -> f32>;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratedCode_2<Return, Args0, Args1, Args2, T = unsafe fn(Args0, Args0, Args0) -> Return> {
-    pub isolate: *mut Isolate,
-    pub fn_ptr: Option<T>,
-    pub _of: std::marker::PhantomData<(Return, Args0, Args1, Args2)>,
-}
-
-pub type GeneratedCodeF64PtrF64F64 = GeneratedCode_2<i32, *mut f64, *mut f64, *mut f64>;
-
-pub type GeneratedCodeF64PtrF64 = GeneratedCode<i32, *mut f64, *mut f64>;
-
-pub type GeneratedCodeF64PtrU16 = GeneratedCode<i32, *mut f64, *mut u16, unsafe fn(*mut f64, *mut u16) -> i32>;
-
-pub type GeneratedCodeF64I32 = GeneratedCode_2<i32, f64, f64, f64>;
-
-pub type GeneratedCodeF32PtrF32F32 = GeneratedCode_2<i32, *mut f32, *mut f32, *mut f32>;
-
-pub type GeneratedCodeF32PtrF32 = GeneratedCode<i32, *mut f32, *mut f32>;
-
-pub type GeneratedCodeF32PtrI32 = GeneratedCode<i32, *mut f32, *mut i32, unsafe fn(*mut f32, *mut i32) -> i32>;
-
-pub type GeneratedCodeF32I32F32 = GeneratedCode_2<i32, f32, f32, f32>;
-
-pub type GeneratedCodeF32I32 = GeneratedCode<i32, f32, f32>;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratedCode_5<Return, Args0, Args1, Args2, Args3, T = unsafe fn(Args0, Args0, Args0, Args0) -> Return> {
-    pub isolate: *mut Isolate,
-    pub fn_ptr: Option<T>,
-    pub _of: std::marker::PhantomData<(Return, Args0, Args1, Args2, Args3)>,
-}
-
-pub type GeneratedCodeI32I32Ptr =
-    GeneratedCode_5<i32, i32, *mut i32, *mut i32, *mut i32, unsafe fn(i32, *mut i32, *mut i32, *mut i32) -> i32>;
-
-pub type GeneratedCodeI32I32I32 = GeneratedCode_2<i32, i32, i32, i32, unsafe fn(i32, i32, i32) -> i32>;
-
-pub type GeneratedCodeI32I32U32 = GeneratedCode_2<i32, i32, i32, u32, unsafe fn(i32, i32, u32) -> i32>;
-
-pub type GeneratedCodeI32I32 = GeneratedCode<i32, i32, i32, unsafe fn(i32, i32) -> i32>;
-
-pub type GeneratedCodeI32U32I32 = GeneratedCode_2<i32, i32, u32, i32, unsafe fn(i32, u32, i32) -> i32>;
-
-pub type GeneratedCodeI32U32U32 = GeneratedCode_2<i32, i32, u32, u32, unsafe fn(i32, u32, u32) -> i32>;
-
-pub type GeneratedCodeI32I32_2 = GeneratedCode_4<i32, i32, unsafe fn(i32) -> i32>;
-
-pub type GeneratedCodeIsizePtr = GeneratedCode<i32, *mut isize, *mut isize>;
-
-pub type GeneratedCodeIsizeIsizePtr = GeneratedCode_5<
-    i32,
-    isize,
-    *mut isize,
-    *mut isize,
-    *mut isize,
-    unsafe fn(isize, *mut isize, *mut isize, *mut isize) -> i32,
+pub type GeneratedCodeVoidVoid = GeneratedCode<
+    unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32,
 >;
 
-pub type GeneratedCodeIsizeIsizeI32 = GeneratedCode<i32, isize, isize>;
+pub type GeneratedCodeVoid =
+    GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32>;
 
-pub type GeneratedCodeI16Ptr = GeneratedCode<i32, *mut i16, *mut i32, unsafe fn(*mut i16, *mut i32) -> i32>;
-
-pub type GeneratedCodeI16 =
-    GeneratedCode_5<i32, i16, *mut i16, *mut i16, *mut i16, unsafe fn(i16, *mut i16, *mut i16, *mut i16) -> i32>;
-
-pub type GeneratedCodeI8PtrI16 = GeneratedCode<i32, *mut i8, *mut i16, unsafe fn(*mut i8, *mut i16) -> i32>;
-
-pub type GeneratedCodeI8PtrI8I16 =
-    GeneratedCode_2<i32, *mut i8, *mut i8, *mut i16, unsafe fn(*mut i8, *mut i8, *mut i16) -> i32>;
-
-pub type GeneratedCodeI8PtrI8 = GeneratedCode<i32, *mut i8, *mut i8>;
-
-pub type GeneratedCodeI8 =
-    GeneratedCode_5<i32, i8, *mut i8, *mut i8, *mut i8, unsafe fn(i8, *mut i8, *mut i8, *mut i8) -> i32>;
-
-pub type GeneratedCodeU8 = GeneratedCode<i32, *mut u8, *mut u16, unsafe fn(*mut u8, *mut u16) -> i32>;
-
-pub type GeneratedCodeU32I32 = GeneratedCode_2<i32, u32, i32, u32, unsafe fn(u32, i32, u32) -> i32>;
-
-pub type GeneratedCodeU32U32U32 = GeneratedCode_2<i32, u32, u32, u32>;
-
-pub type GeneratedCodeU32U32 = GeneratedCode<i32, u32, u32>;
-
-pub type GeneratedCodeUsizePtrI32Usize = GeneratedCode_5<i32, *mut usize, *mut usize, *mut usize, *mut usize>;
-
-pub type GeneratedCodeUsizePtrI32 = GeneratedCode_2<i32, *mut usize, *mut usize, *mut usize>;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratedCodeUsizeI32 {
-    pub isolate: *mut Isolate,
-    pub fn_ptr: Option<unsafe fn(usize, i32, *const u8, *const u8, *mut i32, i32, i32, *mut Isolate, usize) -> i32>,
-}
-
-pub type GeneratedCodeU16I16 = GeneratedCode<i32, *mut u16, *mut i16, unsafe fn(*mut u16, *mut i16) -> i32>;
-
-pub type GeneratedCodeU16U32 = GeneratedCode<i32, *mut u16, *mut u32, unsafe fn(*mut u16, *mut u32) -> i32>;
-
-pub type GeneratedCodeU16U16 = GeneratedCode<i32, *mut u16, *mut u16>;
-
-pub type GeneratedCodeVoidI32 = GeneratedCode_2<
-    i32,
-    *mut rt::c_void,
-    *mut rt::c_void,
-    i32,
-    unsafe fn(*mut rt::c_void, *mut rt::c_void, i32) -> i32,
+pub type GeneratedCodeF64IsizeF64 = GeneratedCode<
+    unsafe fn(
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+    ) -> isize,
 >;
 
-pub type GeneratedCodeVoidVoidI32 =
-    GeneratedCode_5<i32, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void>;
+pub type GeneratedCodeF64IsizeIsize = GeneratedCode<
+    unsafe fn(
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+    ) -> isize,
+>;
 
-pub type GeneratedCodeVoidVoidI32_2 = GeneratedCode_2<i32, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void>;
+pub type GeneratedCodeF64Isize = GeneratedCode<unsafe fn(f64, f64, f64, f64, f64, f64, f64, f64, f64, f64) -> isize>;
 
-pub type GeneratedCodeVoidI32_2 = GeneratedCode<i32, *mut rt::c_void, *mut rt::c_void>;
+pub type GeneratedCodeIsizeF64F64 = GeneratedCode<
+    unsafe fn(
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+    ) -> isize,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratedCodeIsize<Args0, Args1, Args10, Args11> {
-    pub isolate: *mut Isolate,
-    pub fn_ptr: Option<
+pub type GeneratedCodeF64IsizeIsize_2 = GeneratedCode<
+    unsafe fn(
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+        isize,
+        f64,
+    ) -> isize,
+>;
+
+pub type GeneratedCodeF64IsizeIsize_3 =
+    GeneratedCode<unsafe fn(isize, f64, isize, f64, isize, f64, isize, f64, isize, f64, isize) -> isize>;
+
+pub type GeneratedCodeIsizeF64Isize = GeneratedCode<
+    unsafe fn(
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+    ) -> isize,
+>;
+
+pub type GeneratedCodeIsizeIsize = GeneratedCode<
+    unsafe fn(
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+        isize,
+    ) -> isize,
+>;
+
+pub type GeneratedCodeIsizeIsize_2 =
+    GeneratedCode<unsafe fn(isize, isize, isize, isize, isize, isize, isize, isize, isize, isize) -> isize>;
+
+pub type GeneratedCodeF64U32 = GeneratedCode<unsafe fn(f64, f64, f64, f64) -> u32>;
+
+pub type GeneratedCodeF32 = GeneratedCode<unsafe fn(f32, f32, f32, f32) -> u32>;
+
+pub type GeneratedCodeU32F32 = GeneratedCode<unsafe fn(u32, u32, f32, f64) -> u32>;
+
+pub type GeneratedCodeU32U32 = GeneratedCode<unsafe fn(u32, u32, u32, u32) -> u32>;
+
+pub type GeneratedCodeUsizeU32 = GeneratedCode<unsafe fn(usize, usize, usize, usize) -> u32>;
+
+pub type GeneratedCodeUsizeUsizeU32 = GeneratedCode<unsafe fn(u32, usize, usize, usize) -> usize>;
+
+pub type GeneratedCodeUsizeUsizeUsize =
+    GeneratedCode<unsafe fn(usize, usize, usize, usize, isize, *mut *mut usize) -> usize>;
+
+impl GeneratedCodeI32 {
+    #[inline]
+    pub unsafe fn from_address_i32_str(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
+    }
+
+    #[inline]
+    pub unsafe fn call_usize_str(
+        this: *mut Self,
+        args: usize,
+        args_2: i32,
+        args_3: *const u8,
+        args_4: *const u8,
+        args_5: *mut i32,
+        args_6: i32,
+        args_7: i32,
+        args_8: *mut Isolate,
+        args_9: usize,
+    ) -> i32 {
+        rt::call_machine_code::<i32, (usize, i32, *const u8, *const u8, *mut i32, i32, i32, *mut Isolate, usize)>(
+            rt::fn_address((*this).fn_ptr),
+            (args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn call_sandboxed_i32_usize(
+        this: *mut Self,
+        args: usize,
+        args_2: i32,
+        args_3: *const u8,
+        args_4: *const u8,
+        args_5: *mut i32,
+        args_6: i32,
+        args_7: i32,
+        args_8: *mut Isolate,
+        args_9: usize,
+    ) -> i32 {
+        Self::call_usize_str(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
+    }
+}
+
+impl GeneratedCodeUsizeUsizeU32 {
+    #[inline]
+    pub unsafe fn from_address_usize_u32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
+    }
+
+    #[inline]
+    pub unsafe fn call_u32_usize(this: *mut Self, args: u32, args_2: usize, args_3: usize, args_4: usize) -> usize {
+        rt::call_machine_code::<usize, (u32, usize, usize, usize)>(
+            rt::fn_address((*this).fn_ptr),
+            (args, args_2, args_3, args_4),
+        )
+    }
+}
+
+impl GeneratedCodeUsizeUsizeUsize {
+    #[inline]
+    pub unsafe fn from_address_usize_usize_usize(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
+    }
+
+    #[inline]
+    pub unsafe fn call_usize_usize_usize(
+        this: *mut Self,
+        args: usize,
+        args_2: usize,
+        args_3: usize,
+        args_4: usize,
+        args_5: isize,
+        args_6: *mut *mut usize,
+    ) -> usize {
+        rt::call_machine_code::<usize, (usize, usize, usize, usize, isize, *mut *mut usize)>(
+            rt::fn_address((*this).fn_ptr),
+            (args, args_2, args_3, args_4, args_5, args_6),
+        )
+    }
+}
+
+impl GeneratedCode<unsafe fn(usize, *mut MicrotaskQueue) -> usize> {
+    #[inline]
+    pub unsafe fn from_address_usize_usize_microtask_queue(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
+    }
+
+    #[inline]
+    pub unsafe fn call_usize_microtask_queue(this: *mut Self, args: usize, args_2: *mut MicrotaskQueue) -> usize {
+        rt::call_machine_code::<usize, (usize, *mut MicrotaskQueue)>(rt::fn_address((*this).fn_ptr), (args, args_2))
+    }
+}
+
+impl<T: Copy> GeneratedCode<T> {
+    #[inline]
+    pub unsafe fn from_code(isolate: *mut Isolate, code: Tagged<Code>) -> Self
+    where
+        Self: FromAddress,
+    {
+        <Self as FromAddress>::from_address(isolate, Code::instruction_start(code.arrow()))
+    }
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, fn_ptr: Option<T>) -> Self { Self { isolate, fn_ptr } }
+}
+
+impl<Args0: Copy, Return: Copy> GeneratedCode<unsafe fn(Args0, Args0) -> Return> {
+    #[inline]
+    pub unsafe fn call_sandboxed_3(this: *mut Self, args: Args0, args_2: Args0) -> Return
+    where
+        Self: CallWith2Args<Args0, Return>,
+    {
+        <Self as CallWith2Args<Args0, Return>>::call(this, args, args_2)
+    }
+}
+
+impl<Args0: Copy, Args9: Copy, Return: Copy>
+    GeneratedCode<unsafe fn(Args0, Args0, Args0, Args0, Args0, Args0, Args0, Args0, Args0, Args9) -> Return>
+{
+    #[inline]
+    pub unsafe fn call_sandboxed_7(
+        this: *mut Self,
+        args: Args0,
+        args_2: Args0,
+        args_3: Args0,
+        args_4: Args0,
+        args_5: Args0,
+        args_6: Args0,
+        args_7: Args0,
+        args_8: Args0,
+        args_9: Args0,
+        args_10: Args9,
+    ) -> Return
+    where
+        Self: CallWith10Args<Args0, Args9, Return>,
+    {
+        <Self as CallWith10Args<Args0, Args9, Return>>::call(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10,
+        )
+    }
+}
+
+impl<Args0: Copy, Return: Copy> GeneratedCode<unsafe fn(Args0) -> Return> {
+    #[inline]
+    pub unsafe fn call_sandboxed(this: *mut Self, args: Args0) -> Return
+    where
+        Self: CallWithArgs<Args0, Return>,
+    {
+        <Self as CallWithArgs<Args0, Return>>::call(this, args)
+    }
+}
+
+impl<Return: Copy> GeneratedCode<unsafe fn() -> Return> {
+    #[inline]
+    pub unsafe fn call_sandboxed_2(this: *mut Self) -> Return
+    where
+        Self: Call<Return>,
+    {
+        <Self as Call<Return>>::call(this)
+    }
+}
+
+impl<Args0: Copy, Args1: Copy, Args2: Copy, Return: Copy> GeneratedCode<unsafe fn(Args0, Args1, Args2) -> Return> {
+    #[inline]
+    pub unsafe fn call_sandboxed_4(this: *mut Self, args: Args0, args_2: Args1, args_3: Args2) -> Return
+    where
+        Self: CallWith3Args<Args0, Args1, Args2, Return>,
+    {
+        <Self as CallWith3Args<Args0, Args1, Args2, Return>>::call(this, args, args_2, args_3)
+    }
+}
+
+impl<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, Return: Copy>
+    GeneratedCode<unsafe fn(Args0, Args1, Args2, Args3) -> Return>
+{
+    #[inline]
+    pub unsafe fn call_sandboxed_5(this: *mut Self, args: Args0, args_2: Args1, args_3: Args2, args_4: Args3) -> Return
+    where
+        Self: CallWith4Args<Args0, Args1, Args2, Args3, Return>,
+    {
+        <Self as CallWith4Args<Args0, Args1, Args2, Args3, Return>>::call(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl<Args0: Copy, Args1: Copy, Args10: Copy, Args11: Copy>
+    GeneratedCode<
         unsafe fn(
             Args0,
             Args1,
@@ -234,322 +465,10 @@ pub struct GeneratedCodeIsize<Args0, Args1, Args10, Args11> {
             Args10,
             Args11,
         ) -> isize,
-    >,
-}
-
-pub type GeneratedCodeF64IsizeF64 = GeneratedCodeIsize<f64, f64, f64, f64>;
-
-pub type GeneratedCodeF64IsizeIsize = GeneratedCodeIsize<f64, f64, isize, isize>;
-
-pub type GeneratedCodeF64Isize = GeneratedCode_6<isize, f64, f64>;
-
-pub type GeneratedCodeF64IsizeF64_2 = GeneratedCodeIsize<f64, isize, f64, isize>;
-
-pub type GeneratedCodeIsizeF64F64 = GeneratedCodeIsize<isize, f64, isize, f64>;
-
-pub type GeneratedCodeIsizeF64 = GeneratedCode_2<isize, isize, f64, isize, unsafe fn(isize, f64, isize) -> isize>;
-
-pub type GeneratedCodeIsizeIsizeIsize = GeneratedCodeIsize<isize, isize, f64, f64>;
-
-pub type GeneratedCodeIsizeIsizeIsize_2 = GeneratedCodeIsize<isize, isize, isize, isize>;
-
-pub type GeneratedCodeIsizeIsizeIsize_3 = GeneratedCode_6<isize, isize, isize>;
-
-pub type GeneratedCodeIsizeIsizeIsize_4 = GeneratedCode<isize, isize, isize, unsafe fn(isize, isize) -> isize>;
-
-pub type GeneratedCodeIsize_2 = GeneratedCode_4<isize, isize, unsafe fn(isize) -> isize>;
-
-pub type GeneratedCodeF64U32 = GeneratedCode_5<u32, f64, f64, f64, f64>;
-
-pub type GeneratedCodeF32U32 = GeneratedCode_5<u32, f32, f32, f32, f32>;
-
-pub type GeneratedCodeU32U32F32 = GeneratedCode_5<u32, u32, u32, f32, f64, unsafe fn(u32, u32, f32, f64) -> u32>;
-
-pub type GeneratedCodeU32U32U32_2 = GeneratedCode_5<u32, u32, u32, u32, u32, unsafe fn(u32, u32, u32, u32) -> u32>;
-
-pub type GeneratedCodeU32U32U32_3 = GeneratedCode_2<u32, u32, u32, u32, unsafe fn(u32, u32, u32) -> u32>;
-
-pub type GeneratedCodeU32 = GeneratedCode_4<u32, u32, unsafe fn(u32) -> u32>;
-
-pub type GeneratedCodeUsizeUsizeU32 = GeneratedCode_5<u32, usize, usize, usize, usize>;
-
-pub type GeneratedCodeU32Usize =
-    GeneratedCode_5<usize, u32, usize, usize, usize, unsafe fn(u32, usize, usize, usize) -> usize>;
-
-pub type GeneratedCodeUsizePtrUsize = GeneratedCode<usize, *mut usize, *mut usize>;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratedCodeUsizeUsizeUsize {
-    pub isolate: *mut Isolate,
-    pub fn_ptr: Option<unsafe fn(usize, usize, usize, usize, isize, *mut *mut usize) -> usize>,
-}
-
-pub type GeneratedCodeUsizeMicrotaskQueue =
-    GeneratedCode<usize, usize, *mut MicrotaskQueue, unsafe fn(usize, *mut MicrotaskQueue) -> usize>;
-
-pub type GeneratedCodeUsize = GeneratedCode_4<usize, usize, unsafe fn(usize) -> usize>;
-
-pub type GeneratedCodeU32Ptr = GeneratedCode<(), *const u32, *mut u32, unsafe fn(*const u32, *mut u32)>;
-
-pub type GeneratedCodeI32Void = GeneratedCode_4<(), i32, unsafe fn(i32)>;
-
-pub type GeneratedCodeVoidVoidVoid = GeneratedCode_5<
-    (),
-    *mut rt::c_void,
-    *mut rt::c_void,
-    *mut rt::c_void,
-    *mut rt::c_void,
-    unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void),
->;
-
-pub type GeneratedCodeVoidVoidVoid_2 = GeneratedCode_2<
-    (),
-    *mut rt::c_void,
-    *mut rt::c_void,
-    *mut rt::c_void,
-    unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void),
->;
-
-pub type GeneratedCodeVoidVoid =
-    GeneratedCode<(), *mut rt::c_void, *mut rt::c_void, unsafe fn(*mut rt::c_void, *mut rt::c_void)>;
-
-pub type GeneratedCodeVoidVoid_2 = GeneratedCode_4<(), *mut rt::c_void, unsafe fn(*mut rt::c_void)>;
-
-impl GeneratedCodeUsizeI32 {
-    #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
-    }
-
-    #[inline]
-    pub unsafe fn from_code(isolate: *mut Isolate, code: Tagged<Code>) -> Self {
-        Self::from_address(isolate, Code::instruction_start(code.arrow()))
-    }
-
-    #[inline]
-    pub unsafe fn call(
-        this: *mut Self,
-        args: usize,
-        args_2: i32,
-        args_3: *const u8,
-        args_4: *const u8,
-        args_5: *mut i32,
-        args_6: i32,
-        args_7: i32,
-        args_8: *mut Isolate,
-        args_9: usize,
-    ) -> i32 {
-        rt::call_machine_code::<i32, (usize, i32, *const u8, *const u8, *mut i32, i32, i32, *mut Isolate, usize)>(
-            rt::fn_address((*this).fn_ptr),
-            (args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn call_sandboxed(
-        this: *mut Self,
-        args: usize,
-        args_2: i32,
-        args_3: *const u8,
-        args_4: *const u8,
-        args_5: *mut i32,
-        args_6: i32,
-        args_7: i32,
-        args_8: *mut Isolate,
-        args_9: usize,
-    ) -> i32 {
-        Self::call(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
-    }
-}
-
-impl GeneratedCodeU32Usize {
-    #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *mut Self, args: u32, args_2: usize, args_3: usize, args_4: usize) -> usize {
-        rt::call_machine_code::<usize, (u32, usize, usize, usize)>(
-            rt::fn_address((*this).fn_ptr),
-            (args, args_2, args_3, args_4),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, fn_ptr: Option<unsafe fn(u32, usize, usize, usize) -> usize>) -> Self {
-        Self { isolate, fn_ptr, _of: std::marker::PhantomData }
-    }
-}
-
-impl GeneratedCodeUsizeUsizeUsize {
-    #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
-    }
-
-    #[inline]
-    pub unsafe fn call(
-        this: *mut Self,
-        args: usize,
-        args_2: usize,
-        args_3: usize,
-        args_4: usize,
-        args_5: isize,
-        args_6: *mut *mut usize,
-    ) -> usize {
-        rt::call_machine_code::<usize, (usize, usize, usize, usize, isize, *mut *mut usize)>(
-            rt::fn_address((*this).fn_ptr),
-            (args, args_2, args_3, args_4, args_5, args_6),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new(
-        isolate: *mut Isolate,
-        fn_ptr: Option<unsafe fn(usize, usize, usize, usize, isize, *mut *mut usize) -> usize>,
-    ) -> Self {
-        Self { isolate, fn_ptr }
-    }
-}
-
-impl GeneratedCodeUsizeMicrotaskQueue {
-    #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *mut Self, args: usize, args_2: *mut MicrotaskQueue) -> usize {
-        rt::call_machine_code::<usize, (usize, *mut MicrotaskQueue)>(rt::fn_address((*this).fn_ptr), (args, args_2))
-    }
-
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, fn_ptr: Option<unsafe fn(usize, *mut MicrotaskQueue) -> usize>) -> Self {
-        Self { isolate, fn_ptr, _of: std::marker::PhantomData }
-    }
-}
-
-impl<Return: Copy> GeneratedCode<Return, f32, f32, unsafe fn(f32, f32) -> Return> {
-    #[inline]
-    pub unsafe fn from_code(isolate: *mut Isolate, code: Tagged<Code>) -> Self
-    where
-        Self: FromAddress_9,
-    {
-        <Self as FromAddress_9>::from_address(isolate, Code::instruction_start(code.arrow()))
-    }
-}
-
-impl<Args0: Copy> GeneratedCode_2<i32, Args0, Args0, Args0> {
-    #[inline]
-    pub unsafe fn from_code(isolate: *mut Isolate, code: Tagged<Code>) -> Self
-    where
-        Self: FromAddress_10,
-    {
-        <Self as FromAddress_10>::from_address(isolate, Code::instruction_start(code.arrow()))
-    }
-}
-
-impl<Return: Copy, Args0: Copy> GeneratedCode_4<Return, Args0> {
-    #[inline]
-    pub unsafe fn from_code(isolate: *mut Isolate, code: Tagged<Code>) -> Self
-    where
-        Self: FromAddress_11,
-    {
-        <Self as FromAddress_11>::from_address(isolate, Code::instruction_start(code.arrow()))
-    }
-}
-
-impl<Return: Copy> GeneratedCode_3<Return> {
-    #[inline]
-    pub unsafe fn from_code(isolate: *mut Isolate, code: Tagged<Code>) -> Self
-    where
-        Self: FromAddress,
-    {
-        <Self as FromAddress>::from_address(isolate, Code::instruction_start(code.arrow()))
-    }
-
-    #[inline]
-    pub unsafe fn call_sandboxed(this: *mut Self) -> Return
-    where
-        Self: Call<Return>,
-    {
-        <Self as Call<Return>>::call(this)
-    }
-}
-
-impl<Return: Copy, Args0: Copy> GeneratedCode<Return, Args0, Args0, unsafe fn(Args0, Args0) -> Return> {
-    #[inline]
-    pub unsafe fn call_sandboxed(this: *mut Self, args: Args0, args_2: Args0) -> Return
-    where
-        Self: Call_5<Args0, Return>,
-    {
-        <Self as Call_5<Args0, Return>>::call(this, args, args_2)
-    }
-}
-
-impl<Return: Copy, Args0: Copy, Args9: Copy> GeneratedCode_6<Return, Args0, Args9> {
-    #[inline]
-    pub unsafe fn call_sandboxed(
-        this: *mut Self,
-        args: Args0,
-        args_2: Args0,
-        args_3: Args0,
-        args_4: Args0,
-        args_5: Args0,
-        args_6: Args0,
-        args_7: Args0,
-        args_8: Args0,
-        args_9: Args0,
-        args_10: Args9,
-    ) -> Return
-    where
-        Self: Call_7<Args0, Args9, Return>,
-    {
-        <Self as Call_7<Args0, Args9, Return>>::call(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10,
-        )
-    }
-}
-
-impl<Return: Copy, Args0: Copy> GeneratedCode_4<Return, Args0, unsafe fn(Args0) -> Return> {
-    #[inline]
-    pub unsafe fn call_sandboxed(this: *mut Self, args: Args0) -> Return
-    where
-        Self: Call_2<Args0, Return>,
-    {
-        <Self as Call_2<Args0, Return>>::call(this, args)
-    }
-}
-
-impl<Return: Copy, Args0: Copy, Args1: Copy, Args2: Copy>
-    GeneratedCode_2<Return, Args0, Args1, Args2, unsafe fn(Args0, Args1, Args2) -> Return>
+    >
 {
     #[inline]
-    pub unsafe fn call_sandboxed(this: *mut Self, args: Args0, args_2: Args1, args_3: Args2) -> Return
-    where
-        Self: Call_3<Args0, Args1, Args2, Return>,
-    {
-        <Self as Call_3<Args0, Args1, Args2, Return>>::call(this, args, args_2, args_3)
-    }
-}
-
-impl<Return: Copy, Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy>
-    GeneratedCode_5<Return, Args0, Args1, Args2, Args3, unsafe fn(Args0, Args1, Args2, Args3) -> Return>
-{
-    #[inline]
-    pub unsafe fn call_sandboxed(this: *mut Self, args: Args0, args_2: Args1, args_3: Args2, args_4: Args3) -> Return
-    where
-        Self: Call_4<Args0, Args1, Args2, Args3, Return>,
-    {
-        <Self as Call_4<Args0, Args1, Args2, Args3, Return>>::call(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl<Args0: Copy, Args1: Copy, Args10: Copy, Args11: Copy> GeneratedCodeIsize<Args0, Args1, Args10, Args11> {
-    #[inline]
-    pub unsafe fn call_sandboxed(
+    pub unsafe fn call_sandboxed_6(
         this: *mut Self,
         args: Args0,
         args_2: Args1,
@@ -573,490 +492,240 @@ impl<Args0: Copy, Args1: Copy, Args10: Copy, Args11: Copy> GeneratedCodeIsize<Ar
         args_20: Args11,
     ) -> isize
     where
-        Self: Call_6<Args0, Args1, Args10, Args11>,
+        Self: CallWith20Args<Args0, Args1, Args10, Args11>,
     {
-        <Self as Call_6<Args0, Args1, Args10, Args11>>::call(
+        <Self as CallWith20Args<Args0, Args1, Args10, Args11>>::call(
             this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
             args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
         )
     }
 }
 
-pub trait FromAddress_6: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
-
-pub trait FromAddress_5: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
-
-pub trait FromAddress_8: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(*mut i32, *mut i32) -> bool> as FromAddress_5: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(*mut i32, *mut i32) -> bool>::from_address_bool);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeF64F64 as FromAddress_4: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_f64_f64);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(f64, f64) -> f64> as FromAddress_5: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(f64, f64) -> f64>::from_address_f64_isolate);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(f64) -> f64> as FromAddress_7: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(f64) -> f64>::from_address_f64_usize);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeIsizeF64 as FromAddress_4: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_f64_isize);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> f64> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> f64>::from_address_f64);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(f32, f32) -> f32> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(f32, f32) -> f32>::from_address_f32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> *mut i32> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> *mut i32>::from_address_i32_ptr);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(f64, f64, f64) -> i32> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(f64, f64, f64) -> i32>::from_address_i32_f64);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(f32, f32, f32) -> i32> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(f32, f32, f32) -> i32>::from_address_i32_f32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(f32, f32) -> i32> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(f32, f32) -> i32>::from_address_i32_isolate_f32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(i32, i32, i32) -> i32> as call_tester::FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(i32, i32, i32) -> i32>::from_address_i32_i32_i32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(i32, i32, u32) -> i32> as call_tester::FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(i32, i32, u32) -> i32>::from_address_i32_u32_i32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(i32, i32) -> i32> as FromAddress_6: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(i32, i32) -> i32>::from_address_i32_isolate_i32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(i32, u32, i32) -> i32> as call_tester::FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(i32, u32, i32) -> i32>::from_address_i32_i32_u32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(i32, u32, u32) -> i32> as call_tester::FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(i32, u32, u32) -> i32>::from_address_i32_u32_i32_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(i32) -> i32> as FromAddress_8: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(i32) -> i32>::from_address_i32_usize_i32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(isize) -> i32> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(isize) -> i32>::from_address_i32_usize_isize);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(u32, i32, u32) -> i32> as call_tester::FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(u32, i32, u32) -> i32>::from_address_i32_u32_u32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(u32, u32, u32) -> i32> as call_tester::FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(u32, u32, u32) -> i32>::from_address_i32_u32_u32_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(u32, u32) -> i32> as FromAddress_6: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(u32, u32) -> i32>::from_address_i32_isolate_u32);
+rt::forward!(GeneratedCodeI32 as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_i32_str);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, i32) -> i32> as call_tester::FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void, i32) -> i32>::from_address_i32_i32_void);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeVoid as FromAddress_2: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_i32_void_isolate);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32> as call_tester::FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32>::from_address_i32_void_usize);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void) -> i32> as FromAddress_6: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void) -> i32>::from_address_i32_isolate_void);
+#[cfg(feature = "testing")]
+rt::forward!(GeneratedCode<unsafe fn() -> i32> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> i32>::from_address_i32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeF64IsizeF64 as FromAddress_3: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_isize_f64_f64);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeF64IsizeIsize as FromAddress_3: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_isize_f64_isize);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeF64Isize as FromAddress_4: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_isize_f64_isolate);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeIsizeF64F64 as FromAddress_3: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_isize_f64_f64_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeF64IsizeIsize_2 as FromAddress_3: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_isize_isize_f64);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeIsizeF64Isize as FromAddress_3: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_isize_isize_f64_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeIsizeIsize as FromAddress_3: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_isize_isize_isize);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeIsizeIsize_2 as FromAddress_4: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_isize_isize_usize);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(isize, isize) -> isize> as FromAddress_5: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(isize, isize) -> isize>::from_address_isize_isolate);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(isize) -> isize> as FromAddress_7: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(isize) -> isize>::from_address_isize_usize);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> isize> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> isize>::from_address_isize);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> i16> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> i16>::from_address_i16);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> i8> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> i8>::from_address_i8);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> u8> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> u8>::from_address_u8);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeF64U32 as FromAddress_2: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_u32_f64_f64);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(f64) -> u32> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(f64) -> u32>::from_address_u32_f64);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeF32 as FromAddress_2: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_u32_f32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeU32F32 as FromAddress_2: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_u32_f64_u32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeU32U32 as FromAddress_2: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_u32_u32_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(u32, u32, u32) -> u32> as call_tester::FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(u32, u32, u32) -> u32>::from_address_u32_isolate_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(u32) -> u32> as FromAddress_8: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(u32) -> u32>::from_address_u32_u32);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCodeUsizeU32 as FromAddress_2: from_address(isolate: *mut Isolate, addr: usize) -> Self = Self::from_address_u32_usize);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> u32> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> u32>::from_address_u32_isolate);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn(usize) -> usize> as FromAddress_7: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn(usize) -> usize>::from_address_usize_usize_isolate);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> usize> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> usize>::from_address_usize_isolate);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> u16> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> u16>::from_address_u16);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> *mut rt::c_void> as FromAddress: from_address(isolate: *mut Isolate, addr: usize) -> Self = GeneratedCode::<unsafe fn() -> *mut rt::c_void>::from_address_void_ptr);
 
 pub trait FromAddress: Sized {
     unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
 }
 
-pub trait FromAddress_9: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
-
-pub trait FromAddress_10: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
-
-pub trait FromAddress_2: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
-
-pub trait FromAddress_7: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
-
-pub trait FromAddress_12: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
-
-pub trait FromAddress_11: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
-
-pub trait FromAddress_3: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
-
-pub trait FromAddress_4: Sized {
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
-}
-
 #[cfg(feature = "unittests")]
-impl FromAddress_6 for GeneratedCodeI32Ptr {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeI32Ptr::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(*mut i32, *mut i32) -> bool> as CallWith2Args<*mut i32, bool>: call(this: *mut Self, args: *mut i32, args_2: *mut i32) -> bool = GeneratedCode::<unsafe fn(*mut i32, *mut i32) -> bool>::call_i32_ptr_2);
 #[cfg(feature = "unittests")]
-impl FromAddress_5 for GeneratedCodeF64F64F64 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF64F64F64::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeF64F64 as CallWith10Args<f64, isize, f64>: call(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64, args_5: f64, args_6: f64, args_7: f64, args_8: f64, args_9: f64, args_10: isize) -> f64 = Self::call_f64_f64_f64);
 #[cfg(feature = "unittests")]
-impl FromAddress_6 for GeneratedCodeF64F64F64_2 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF64F64F64_2::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(f64, f64) -> f64> as CallWith2Args<f64, f64>: call(this: *mut Self, args: f64, args_2: f64) -> f64 = GeneratedCode::<unsafe fn(f64, f64) -> f64>::call_f64_f64_f64_2);
 #[cfg(feature = "unittests")]
-impl FromAddress_8 for GeneratedCodeF64F64 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF64F64::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(f64) -> f64> as CallWithArgs<f64, f64>: call(this: *mut Self, args: f64) -> f64 = GeneratedCode::<unsafe fn(f64) -> f64>::call_f64_f64);
 #[cfg(feature = "unittests")]
-impl FromAddress_5 for GeneratedCodeIsizeIsizeF64 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeIsizeIsizeF64::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeIsizeF64 as CallWith10Args<isize, f64, f64>: call(this: *mut Self, args: isize, args_2: isize, args_3: isize, args_4: isize, args_5: isize, args_6: isize, args_7: isize, args_8: isize, args_9: isize, args_10: f64) -> f64 = Self::call_isize_isize_f64);
 #[cfg(feature = "unittests")]
-impl FromAddress for GeneratedCode_3<f64> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<f64>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn() -> f64> as Call<f64>: call(this: *mut Self) -> f64 = GeneratedCode::<unsafe fn() -> f64>::call_f64);
 #[cfg(feature = "unittests")]
-impl FromAddress_9 for GeneratedCodeF32F32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF32F32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn() -> *mut i32> as Call<*mut i32>: call(this: *mut Self) -> *mut i32 = GeneratedCode::<unsafe fn() -> *mut i32>::call_i32_ptr);
 #[cfg(feature = "unittests")]
-impl FromAddress for GeneratedCode_3<*mut i32> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<*mut i32>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(i32, i32, i32) -> i32> as CallWith3Args<i32, i32, i32, i32>: call(this: *mut Self, args: i32, args_2: i32, args_3: i32) -> i32 = GeneratedCode::<unsafe fn(i32, i32, i32) -> i32>::call_i32_i32_i32);
 #[cfg(feature = "unittests")]
-impl FromAddress_10 for GeneratedCodeF64I32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF64I32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(i32, i32, u32) -> i32> as CallWith3Args<i32, i32, u32, i32>: call(this: *mut Self, args: i32, args_2: i32, args_3: u32) -> i32 = GeneratedCode::<unsafe fn(i32, i32, u32) -> i32>::call_i32_u32_i32);
 #[cfg(feature = "unittests")]
-impl FromAddress_10 for GeneratedCodeF32I32F32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF32I32F32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(i32, i32) -> i32> as CallWith2Args<i32, i32>: call(this: *mut Self, args: i32, args_2: i32) -> i32 = GeneratedCode::<unsafe fn(i32, i32) -> i32>::call_i32_i32_2);
 #[cfg(feature = "unittests")]
-impl FromAddress_9 for GeneratedCodeF32I32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF32I32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(i32, u32, i32) -> i32> as CallWith3Args<i32, u32, i32, i32>: call(this: *mut Self, args: i32, args_2: u32, args_3: i32) -> i32 = GeneratedCode::<unsafe fn(i32, u32, i32) -> i32>::call_i32_i32_u32);
 #[cfg(feature = "unittests")]
-impl FromAddress_2 for GeneratedCodeI32I32I32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeI32I32I32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(i32, u32, u32) -> i32> as CallWith3Args<i32, u32, u32, i32>: call(this: *mut Self, args: i32, args_2: u32, args_3: u32) -> i32 = GeneratedCode::<unsafe fn(i32, u32, u32) -> i32>::call_i32_u32_u32);
 #[cfg(feature = "unittests")]
-impl FromAddress_2 for GeneratedCodeI32I32U32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeI32I32U32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(i32) -> i32> as CallWithArgs<i32, i32>: call(this: *mut Self, args: i32) -> i32 = GeneratedCode::<unsafe fn(i32) -> i32>::call_i32_i32);
 #[cfg(feature = "unittests")]
-impl FromAddress_7 for GeneratedCodeI32I32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeI32I32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(isize) -> i32> as CallWithArgs<isize, i32>: call(this: *mut Self, args: isize) -> i32 = GeneratedCode::<unsafe fn(isize) -> i32>::call_isize_i32);
 #[cfg(feature = "unittests")]
-impl FromAddress_2 for GeneratedCodeI32U32I32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeI32U32I32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(u32, i32, u32) -> i32> as CallWith3Args<u32, i32, u32, i32>: call(this: *mut Self, args: u32, args_2: i32, args_3: u32) -> i32 = GeneratedCode::<unsafe fn(u32, i32, u32) -> i32>::call_u32_u32_i32);
 #[cfg(feature = "unittests")]
-impl FromAddress_2 for GeneratedCodeI32U32U32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeI32U32U32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(u32, u32, u32) -> i32> as CallWith3Args<u32, u32, u32, i32>: call(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> i32 = GeneratedCode::<unsafe fn(u32, u32, u32) -> i32>::call_u32_u32_u32);
 #[cfg(feature = "unittests")]
-impl FromAddress_12 for GeneratedCodeI32I32_2 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeI32I32_2::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(u32, u32) -> i32> as CallWith2Args<u32, i32>: call(this: *mut Self, args: u32, args_2: u32) -> i32 = GeneratedCode::<unsafe fn(u32, u32) -> i32>::call_u32_u32_2);
 #[cfg(feature = "unittests")]
-impl FromAddress_11 for GeneratedCode_4<i32, isize> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_4<i32, isize>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(u32) -> i32> as CallWithArgs<u32, i32>: call(this: *mut Self, args: u32) -> i32 = GeneratedCode::<unsafe fn(u32) -> i32>::call_u32_i32);
 #[cfg(feature = "unittests")]
-impl FromAddress_2 for GeneratedCodeU32I32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeU32I32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(usize) -> i32> as CallWithArgs<usize, i32>: call(this: *mut Self, args: usize) -> i32 = GeneratedCode::<unsafe fn(usize) -> i32>::call_usize_i32);
 #[cfg(feature = "unittests")]
-impl FromAddress_2 for GeneratedCodeU32U32U32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeU32U32U32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, i32) -> i32> as CallWith3Args<*mut rt::c_void, *mut rt::c_void, i32, i32>: call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: i32) -> i32 = GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void, i32) -> i32>::call_void_i32_2);
 #[cfg(feature = "unittests")]
-impl FromAddress_7 for GeneratedCodeU32U32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeU32U32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeVoid as CallWith4Args<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void, i32>: call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: *mut rt::c_void, args_4: *mut rt::c_void) -> i32 = Self::call_void_void_i32_2);
 #[cfg(feature = "unittests")]
-impl FromAddress_2 for GeneratedCodeVoidI32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeVoidI32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32> as CallWith3Args<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, i32>: call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: *mut rt::c_void) -> i32 = GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32>::call_void_void_i32_3);
 #[cfg(feature = "unittests")]
-impl FromAddress_3 for GeneratedCodeVoidVoidI32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeVoidVoidI32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void) -> i32> as CallWith2Args<*mut rt::c_void, i32>: call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) -> i32 = GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void) -> i32>::call_void_void_i32_4);
 #[cfg(feature = "unittests")]
-impl FromAddress_2 for GeneratedCodeVoidVoidI32_2 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeVoidVoidI32_2::from_address(isolate, addr)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl FromAddress_7 for GeneratedCodeVoidI32_2 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeVoidI32_2::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(*mut rt::c_void) -> i32> as CallWithArgs<*mut rt::c_void, i32>: call(this: *mut Self, args: *mut rt::c_void) -> i32 = GeneratedCode::<unsafe fn(*mut rt::c_void) -> i32>::call_void_i32);
 #[cfg(feature = "testing")]
-impl FromAddress for GeneratedCode_3<i32> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<i32>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn() -> i32> as Call<i32>: call(this: *mut Self) -> i32 = GeneratedCode::<unsafe fn() -> i32>::call_i32);
 #[cfg(feature = "unittests")]
-impl FromAddress_4 for GeneratedCodeF64IsizeF64 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF64IsizeF64::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeF64IsizeF64 as CallWith20Args<f64, f64, f64, f64>: call(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64, args_5: f64, args_6: f64, args_7: f64, args_8: f64, args_9: f64, args_10: f64, args_11: f64, args_12: f64, args_13: f64, args_14: f64, args_15: f64, args_16: f64, args_17: f64, args_18: f64, args_19: f64, args_20: f64) -> isize = Self::call_f64_isize_f64);
 #[cfg(feature = "unittests")]
-impl FromAddress_4 for GeneratedCodeF64IsizeIsize {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF64IsizeIsize::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeF64IsizeIsize as CallWith20Args<f64, f64, isize, isize>: call(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64, args_5: f64, args_6: f64, args_7: f64, args_8: f64, args_9: f64, args_10: f64, args_11: isize, args_12: isize, args_13: isize, args_14: isize, args_15: isize, args_16: isize, args_17: isize, args_18: isize, args_19: isize, args_20: isize) -> isize = Self::call_f64_isize_f64_2);
 #[cfg(feature = "unittests")]
-impl FromAddress_5 for GeneratedCodeF64Isize {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF64Isize::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeF64Isize as CallWith10Args<f64, f64, isize>: call(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64, args_5: f64, args_6: f64, args_7: f64, args_8: f64, args_9: f64, args_10: f64) -> isize = Self::call_f64_isize);
 #[cfg(feature = "unittests")]
-impl FromAddress_4 for GeneratedCodeF64IsizeF64_2 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF64IsizeF64_2::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeIsizeF64F64 as CallWith20Args<f64, isize, f64, isize>: call(this: *mut Self, args: f64, args_2: isize, args_3: f64, args_4: isize, args_5: f64, args_6: isize, args_7: f64, args_8: isize, args_9: f64, args_10: isize, args_11: f64, args_12: isize, args_13: f64, args_14: isize, args_15: f64, args_16: isize, args_17: f64, args_18: isize, args_19: f64, args_20: isize) -> isize = Self::call_f64_isize_isize);
 #[cfg(feature = "unittests")]
-impl FromAddress_4 for GeneratedCodeIsizeF64F64 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeIsizeF64F64::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeF64IsizeIsize_2 as CallWith20Args<isize, f64, isize, f64>: call(this: *mut Self, args: isize, args_2: f64, args_3: isize, args_4: f64, args_5: isize, args_6: f64, args_7: isize, args_8: f64, args_9: isize, args_10: f64, args_11: isize, args_12: f64, args_13: isize, args_14: f64, args_15: isize, args_16: f64, args_17: isize, args_18: f64, args_19: isize, args_20: f64) -> isize = Self::call_isize_f64_f64);
 #[cfg(feature = "unittests")]
-impl FromAddress_4 for GeneratedCodeIsizeIsizeIsize {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeIsizeIsizeIsize::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(isize, f64, isize) -> isize> as CallWith3Args<isize, f64, isize, isize>: call(this: *mut Self, args: isize, args_2: f64, args_3: isize) -> isize = GeneratedCode::<unsafe fn(isize, f64, isize) -> isize>::call_isize_isize_isize);
 #[cfg(feature = "unittests")]
-impl FromAddress_4 for GeneratedCodeIsizeIsizeIsize_2 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeIsizeIsizeIsize_2::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeIsizeF64Isize as CallWith20Args<isize, isize, f64, f64>: call(this: *mut Self, args: isize, args_2: isize, args_3: isize, args_4: isize, args_5: isize, args_6: isize, args_7: isize, args_8: isize, args_9: isize, args_10: isize, args_11: f64, args_12: f64, args_13: f64, args_14: f64, args_15: f64, args_16: f64, args_17: f64, args_18: f64, args_19: f64, args_20: f64) -> isize = Self::call_isize_isize_isize_2);
 #[cfg(feature = "unittests")]
-impl FromAddress_5 for GeneratedCodeIsizeIsizeIsize_3 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeIsizeIsizeIsize_3::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeIsizeIsize as CallWith20Args<isize, isize, isize, isize>: call(this: *mut Self, args: isize, args_2: isize, args_3: isize, args_4: isize, args_5: isize, args_6: isize, args_7: isize, args_8: isize, args_9: isize, args_10: isize, args_11: isize, args_12: isize, args_13: isize, args_14: isize, args_15: isize, args_16: isize, args_17: isize, args_18: isize, args_19: isize, args_20: isize) -> isize = Self::call_isize_isize_isize_3);
 #[cfg(feature = "unittests")]
-impl FromAddress_6 for GeneratedCodeIsizeIsizeIsize_4 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeIsizeIsizeIsize_4::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeIsizeIsize_2 as CallWith10Args<isize, isize, isize>: call(this: *mut Self, args: isize, args_2: isize, args_3: isize, args_4: isize, args_5: isize, args_6: isize, args_7: isize, args_8: isize, args_9: isize, args_10: isize) -> isize = Self::call_isize_isize_isize_4);
 #[cfg(feature = "unittests")]
-impl FromAddress_8 for GeneratedCodeIsize_2 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeIsize_2::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(isize, isize) -> isize> as CallWith2Args<isize, isize>: call(this: *mut Self, args: isize, args_2: isize) -> isize = GeneratedCode::<unsafe fn(isize, isize) -> isize>::call_isize_isize_isize_5);
 #[cfg(feature = "unittests")]
-impl FromAddress for GeneratedCode_3<isize> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<isize>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(isize) -> isize> as CallWithArgs<isize, isize>: call(this: *mut Self, args: isize) -> isize = GeneratedCode::<unsafe fn(isize) -> isize>::call_isize_isize);
 #[cfg(feature = "unittests")]
-impl FromAddress for GeneratedCode_3<i16> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<i16>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn() -> isize> as Call<isize>: call(this: *mut Self) -> isize = GeneratedCode::<unsafe fn() -> isize>::call_isize);
 #[cfg(feature = "unittests")]
-impl FromAddress for GeneratedCode_3<i8> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<i8>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn() -> i16> as Call<i16>: call(this: *mut Self) -> i16 = GeneratedCode::<unsafe fn() -> i16>::call_i16);
 #[cfg(feature = "unittests")]
-impl FromAddress for GeneratedCode_3<u8> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<u8>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn() -> i8> as Call<i8>: call(this: *mut Self) -> i8 = GeneratedCode::<unsafe fn() -> i8>::call_i8);
 #[cfg(feature = "unittests")]
-impl FromAddress_3 for GeneratedCodeF64U32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF64U32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn() -> u8> as Call<u8>: call(this: *mut Self) -> u8 = GeneratedCode::<unsafe fn() -> u8>::call_u8);
 #[cfg(feature = "unittests")]
-impl FromAddress_11 for GeneratedCode_4<u32, f64> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_4<u32, f64>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeF64U32 as CallWith4Args<f64, f64, f64, f64, u32>: call(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64) -> u32 = Self::call_f64_u32_f64);
 #[cfg(feature = "unittests")]
-impl FromAddress_3 for GeneratedCodeF32U32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeF32U32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeF32 as CallWith4Args<f32, f32, f32, f32, u32>: call(this: *mut Self, args: f32, args_2: f32, args_3: f32, args_4: f32) -> u32 = Self::call_f32_u32);
 #[cfg(feature = "unittests")]
-impl FromAddress_3 for GeneratedCodeU32U32F32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeU32U32F32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeU32F32 as CallWith4Args<u32, u32, f32, f64, u32>: call(this: *mut Self, args: u32, args_2: u32, args_3: f32, args_4: f64) -> u32 = Self::call_u32_f32);
 #[cfg(feature = "unittests")]
-impl FromAddress_3 for GeneratedCodeU32U32U32_2 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeU32U32U32_2::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeU32U32 as CallWith4Args<u32, u32, u32, u32, u32>: call(this: *mut Self, args: u32, args_2: u32, args_3: u32, args_4: u32) -> u32 = Self::call_u32_u32_u32_2);
 #[cfg(feature = "unittests")]
-impl FromAddress_2 for GeneratedCodeU32U32U32_3 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeU32U32U32_3::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(u32, u32, u32) -> u32> as CallWith3Args<u32, u32, u32, u32>: call(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> u32 = GeneratedCode::<unsafe fn(u32, u32, u32) -> u32>::call_u32_u32_u32_3);
 #[cfg(feature = "unittests")]
-impl FromAddress_12 for GeneratedCodeU32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self { GeneratedCodeU32::from_address(isolate, addr) }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(u32) -> u32> as CallWithArgs<u32, u32>: call(this: *mut Self, args: u32) -> u32 = GeneratedCode::<unsafe fn(u32) -> u32>::call_u32_u32);
 #[cfg(feature = "unittests")]
-impl FromAddress_3 for GeneratedCodeUsizeUsizeU32 {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeUsizeUsizeU32::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCodeUsizeU32 as CallWith4Args<usize, usize, usize, usize, u32>: call(this: *mut Self, args: usize, args_2: usize, args_3: usize, args_4: usize) -> u32 = Self::call_usize_usize_u32);
 #[cfg(feature = "unittests")]
-impl FromAddress for GeneratedCode_3<u32> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<u32>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn() -> u32> as Call<u32>: call(this: *mut Self) -> u32 = GeneratedCode::<unsafe fn() -> u32>::call_u32);
 #[cfg(feature = "unittests")]
-impl FromAddress_8 for GeneratedCodeUsize {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        GeneratedCodeUsize::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(i32) -> usize> as CallWithArgs<i32, usize>: call(this: *mut Self, args: i32) -> usize = GeneratedCode::<unsafe fn(i32) -> usize>::call_i32_usize);
+rt::forward!(GeneratedCodeUsizeUsizeU32 as CallWith4Args<u32, usize, usize, usize, usize>: call(this: *mut Self, args: u32, args_2: usize, args_3: usize, args_4: usize) -> usize = Self::call_u32_usize);
 #[cfg(feature = "unittests")]
-impl FromAddress for GeneratedCode_3<usize> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<usize>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn(usize) -> usize> as CallWithArgs<usize, usize>: call(this: *mut Self, args: usize) -> usize = GeneratedCode::<unsafe fn(usize) -> usize>::call_usize_usize);
 #[cfg(feature = "unittests")]
-impl FromAddress for GeneratedCode_3<u16> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<u16>>::from_address(isolate, addr)
-    }
-}
-
+rt::forward!(GeneratedCode<unsafe fn() -> usize> as Call<usize>: call(this: *mut Self) -> usize = GeneratedCode::<unsafe fn() -> usize>::call_usize);
 #[cfg(feature = "unittests")]
-impl FromAddress for GeneratedCode_3<*mut rt::c_void> {
-    #[inline(always)]
-    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        <GeneratedCode_3<*mut rt::c_void>>::from_address(isolate, addr)
-    }
-}
+rt::forward!(GeneratedCode<unsafe fn() -> u16> as Call<u16>: call(this: *mut Self) -> u16 = GeneratedCode::<unsafe fn() -> u16>::call_u16);
+#[cfg(feature = "unittests")]
+rt::forward!(GeneratedCode<unsafe fn() -> *mut rt::c_void> as Call<*mut rt::c_void>: call(this: *mut Self) -> *mut rt::c_void = GeneratedCode::<unsafe fn() -> *mut rt::c_void>::call_void_ptr);
 
-pub trait Call_5<Args0, Return>: Sized {
+pub trait CallWith2Args<Args0, Return>: Sized {
     unsafe fn call(this: *mut Self, args: Args0, args_2: Args0) -> Return;
 }
 
-pub trait Call_7<Args0, Args9, Return>: Sized {
+pub trait CallWith10Args<Args0, Args9, Return>: Sized {
     unsafe fn call(
         this: *mut Self,
         args: Args0,
@@ -1072,7 +741,7 @@ pub trait Call_7<Args0, Args9, Return>: Sized {
     ) -> Return;
 }
 
-pub trait Call_2<Args0, Return>: Sized {
+pub trait CallWithArgs<Args0, Return>: Sized {
     unsafe fn call(this: *mut Self, args: Args0) -> Return;
 }
 
@@ -1080,15 +749,15 @@ pub trait Call<Return>: Sized {
     unsafe fn call(this: *mut Self) -> Return;
 }
 
-pub trait Call_3<Args0, Args1, Args2, Return>: Sized {
+pub trait CallWith3Args<Args0, Args1, Args2, Return>: Sized {
     unsafe fn call(this: *mut Self, args: Args0, args_2: Args1, args_3: Args2) -> Return;
 }
 
-pub trait Call_4<Args0, Args1, Args2, Args3, Return>: Sized {
+pub trait CallWith4Args<Args0, Args1, Args2, Args3, Return>: Sized {
     unsafe fn call(this: *mut Self, args: Args0, args_2: Args1, args_3: Args2, args_4: Args3) -> Return;
 }
 
-pub trait Call_6<Args0, Args1, Args10, Args11>: Sized {
+pub trait CallWith20Args<Args0, Args1, Args10, Args11>: Sized {
     unsafe fn call(
         this: *mut Self,
         args: Args0,
@@ -1114,630 +783,29 @@ pub trait Call_6<Args0, Args1, Args10, Args11>: Sized {
     ) -> isize;
 }
 
-#[cfg(feature = "unittests")]
-impl Call_5<*mut i32, bool> for GeneratedCodeI32Ptr {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: *mut i32, args_2: *mut i32) -> bool {
-        GeneratedCodeI32Ptr::call(this, args, args_2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_7<f64, isize, f64> for GeneratedCodeF64F64F64 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: f64,
-        args_2: f64,
-        args_3: f64,
-        args_4: f64,
-        args_5: f64,
-        args_6: f64,
-        args_7: f64,
-        args_8: f64,
-        args_9: f64,
-        args_10: isize,
-    ) -> f64 {
-        GeneratedCodeF64F64F64::call(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_5<f64, f64> for GeneratedCodeF64F64F64_2 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: f64, args_2: f64) -> f64 {
-        GeneratedCodeF64F64F64_2::call(this, args, args_2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_2<f64, f64> for GeneratedCodeF64F64 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: f64) -> f64 { GeneratedCodeF64F64::call(this, args) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_7<isize, f64, f64> for GeneratedCodeIsizeIsizeF64 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: isize,
-        args_2: isize,
-        args_3: isize,
-        args_4: isize,
-        args_5: isize,
-        args_6: isize,
-        args_7: isize,
-        args_8: isize,
-        args_9: isize,
-        args_10: f64,
-    ) -> f64 {
-        GeneratedCodeIsizeIsizeF64::call(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<f64> for GeneratedCode_3<f64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> f64 { <GeneratedCode_3<f64>>::call(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<*mut i32> for GeneratedCode_3<*mut i32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> *mut i32 { <GeneratedCode_3<*mut i32>>::call(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_3<i32, i32, i32, i32> for GeneratedCodeI32I32I32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: i32, args_2: i32, args_3: i32) -> i32 {
-        GeneratedCodeI32I32I32::call(this, args, args_2, args_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_3<i32, i32, u32, i32> for GeneratedCodeI32I32U32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: i32, args_2: i32, args_3: u32) -> i32 {
-        GeneratedCodeI32I32U32::call(this, args, args_2, args_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_5<i32, i32> for GeneratedCodeI32I32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: i32, args_2: i32) -> i32 { GeneratedCodeI32I32::call(this, args, args_2) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_3<i32, u32, i32, i32> for GeneratedCodeI32U32I32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: i32, args_2: u32, args_3: i32) -> i32 {
-        GeneratedCodeI32U32I32::call(this, args, args_2, args_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_3<i32, u32, u32, i32> for GeneratedCodeI32U32U32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: i32, args_2: u32, args_3: u32) -> i32 {
-        GeneratedCodeI32U32U32::call(this, args, args_2, args_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_2<i32, i32> for GeneratedCodeI32I32_2 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: i32) -> i32 { GeneratedCodeI32I32_2::call(this, args) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_2<isize, i32> for GeneratedCode_4<i32, isize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: isize) -> i32 { <GeneratedCode_4<i32, isize>>::call(this, args) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_3<u32, i32, u32, i32> for GeneratedCodeU32I32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: u32, args_2: i32, args_3: u32) -> i32 {
-        GeneratedCodeU32I32::call(this, args, args_2, args_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_3<u32, u32, u32, i32> for GeneratedCodeU32U32U32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> i32 {
-        GeneratedCodeU32U32U32::call(this, args, args_2, args_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_5<u32, i32> for GeneratedCodeU32U32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: u32, args_2: u32) -> i32 { GeneratedCodeU32U32::call(this, args, args_2) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_2<u32, i32> for GeneratedCode_4<i32, u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: u32) -> i32 { <GeneratedCode_4<i32, u32>>::call(this, args) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_2<usize, i32> for GeneratedCode_4<i32, usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: usize) -> i32 { <GeneratedCode_4<i32, usize>>::call(this, args) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_3<*mut rt::c_void, *mut rt::c_void, i32, i32> for GeneratedCodeVoidI32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: i32) -> i32 {
-        GeneratedCodeVoidI32::call(this, args, args_2, args_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_4<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void, i32> for GeneratedCodeVoidVoidI32 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: *mut rt::c_void,
-        args_2: *mut rt::c_void,
-        args_3: *mut rt::c_void,
-        args_4: *mut rt::c_void,
-    ) -> i32 {
-        GeneratedCodeVoidVoidI32::call(this, args, args_2, args_3, args_4)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_3<*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, i32> for GeneratedCodeVoidVoidI32_2 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: *mut rt::c_void) -> i32 {
-        GeneratedCodeVoidVoidI32_2::call(this, args, args_2, args_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_5<*mut rt::c_void, i32> for GeneratedCodeVoidI32_2 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) -> i32 {
-        GeneratedCodeVoidI32_2::call(this, args, args_2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_2<*mut rt::c_void, i32> for GeneratedCode_4<i32, *mut rt::c_void> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: *mut rt::c_void) -> i32 {
-        <GeneratedCode_4<i32, *mut rt::c_void>>::call(this, args)
-    }
-}
-
-#[cfg(feature = "testing")]
-impl Call<i32> for GeneratedCode_3<i32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> i32 { <GeneratedCode_3<i32>>::call(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_6<f64, f64, f64, f64> for GeneratedCodeF64IsizeF64 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: f64,
-        args_2: f64,
-        args_3: f64,
-        args_4: f64,
-        args_5: f64,
-        args_6: f64,
-        args_7: f64,
-        args_8: f64,
-        args_9: f64,
-        args_10: f64,
-        args_11: f64,
-        args_12: f64,
-        args_13: f64,
-        args_14: f64,
-        args_15: f64,
-        args_16: f64,
-        args_17: f64,
-        args_18: f64,
-        args_19: f64,
-        args_20: f64,
-    ) -> isize {
-        GeneratedCodeF64IsizeF64::call(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
-            args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_6<f64, f64, isize, isize> for GeneratedCodeF64IsizeIsize {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: f64,
-        args_2: f64,
-        args_3: f64,
-        args_4: f64,
-        args_5: f64,
-        args_6: f64,
-        args_7: f64,
-        args_8: f64,
-        args_9: f64,
-        args_10: f64,
-        args_11: isize,
-        args_12: isize,
-        args_13: isize,
-        args_14: isize,
-        args_15: isize,
-        args_16: isize,
-        args_17: isize,
-        args_18: isize,
-        args_19: isize,
-        args_20: isize,
-    ) -> isize {
-        GeneratedCodeF64IsizeIsize::call(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
-            args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_7<f64, f64, isize> for GeneratedCodeF64Isize {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: f64,
-        args_2: f64,
-        args_3: f64,
-        args_4: f64,
-        args_5: f64,
-        args_6: f64,
-        args_7: f64,
-        args_8: f64,
-        args_9: f64,
-        args_10: f64,
-    ) -> isize {
-        GeneratedCodeF64Isize::call(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_6<f64, isize, f64, isize> for GeneratedCodeF64IsizeF64_2 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: f64,
-        args_2: isize,
-        args_3: f64,
-        args_4: isize,
-        args_5: f64,
-        args_6: isize,
-        args_7: f64,
-        args_8: isize,
-        args_9: f64,
-        args_10: isize,
-        args_11: f64,
-        args_12: isize,
-        args_13: f64,
-        args_14: isize,
-        args_15: f64,
-        args_16: isize,
-        args_17: f64,
-        args_18: isize,
-        args_19: f64,
-        args_20: isize,
-    ) -> isize {
-        GeneratedCodeF64IsizeF64_2::call(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
-            args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_6<isize, f64, isize, f64> for GeneratedCodeIsizeF64F64 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: isize,
-        args_2: f64,
-        args_3: isize,
-        args_4: f64,
-        args_5: isize,
-        args_6: f64,
-        args_7: isize,
-        args_8: f64,
-        args_9: isize,
-        args_10: f64,
-        args_11: isize,
-        args_12: f64,
-        args_13: isize,
-        args_14: f64,
-        args_15: isize,
-        args_16: f64,
-        args_17: isize,
-        args_18: f64,
-        args_19: isize,
-        args_20: f64,
-    ) -> isize {
-        GeneratedCodeIsizeF64F64::call(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
-            args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_3<isize, f64, isize, isize> for GeneratedCodeIsizeF64 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: isize, args_2: f64, args_3: isize) -> isize {
-        GeneratedCodeIsizeF64::call(this, args, args_2, args_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_6<isize, isize, f64, f64> for GeneratedCodeIsizeIsizeIsize {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: isize,
-        args_2: isize,
-        args_3: isize,
-        args_4: isize,
-        args_5: isize,
-        args_6: isize,
-        args_7: isize,
-        args_8: isize,
-        args_9: isize,
-        args_10: isize,
-        args_11: f64,
-        args_12: f64,
-        args_13: f64,
-        args_14: f64,
-        args_15: f64,
-        args_16: f64,
-        args_17: f64,
-        args_18: f64,
-        args_19: f64,
-        args_20: f64,
-    ) -> isize {
-        GeneratedCodeIsizeIsizeIsize::call(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
-            args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_6<isize, isize, isize, isize> for GeneratedCodeIsizeIsizeIsize_2 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: isize,
-        args_2: isize,
-        args_3: isize,
-        args_4: isize,
-        args_5: isize,
-        args_6: isize,
-        args_7: isize,
-        args_8: isize,
-        args_9: isize,
-        args_10: isize,
-        args_11: isize,
-        args_12: isize,
-        args_13: isize,
-        args_14: isize,
-        args_15: isize,
-        args_16: isize,
-        args_17: isize,
-        args_18: isize,
-        args_19: isize,
-        args_20: isize,
-    ) -> isize {
-        GeneratedCodeIsizeIsizeIsize_2::call(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
-            args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_7<isize, isize, isize> for GeneratedCodeIsizeIsizeIsize_3 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        args: isize,
-        args_2: isize,
-        args_3: isize,
-        args_4: isize,
-        args_5: isize,
-        args_6: isize,
-        args_7: isize,
-        args_8: isize,
-        args_9: isize,
-        args_10: isize,
-    ) -> isize {
-        GeneratedCodeIsizeIsizeIsize_3::call(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_5<isize, isize> for GeneratedCodeIsizeIsizeIsize_4 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: isize, args_2: isize) -> isize {
-        GeneratedCodeIsizeIsizeIsize_4::call(this, args, args_2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_2<isize, isize> for GeneratedCodeIsize_2 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: isize) -> isize { GeneratedCodeIsize_2::call(this, args) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<isize> for GeneratedCode_3<isize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> isize { <GeneratedCode_3<isize>>::call(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<i16> for GeneratedCode_3<i16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> i16 { <GeneratedCode_3<i16>>::call(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<i8> for GeneratedCode_3<i8> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> i8 { <GeneratedCode_3<i8>>::call(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<u8> for GeneratedCode_3<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> u8 { <GeneratedCode_3<u8>>::call(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_4<f64, f64, f64, f64, u32> for GeneratedCodeF64U32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64) -> u32 {
-        GeneratedCodeF64U32::call(this, args, args_2, args_3, args_4)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_4<f32, f32, f32, f32, u32> for GeneratedCodeF32U32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: f32, args_2: f32, args_3: f32, args_4: f32) -> u32 {
-        GeneratedCodeF32U32::call(this, args, args_2, args_3, args_4)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_4<u32, u32, f32, f64, u32> for GeneratedCodeU32U32F32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: u32, args_2: u32, args_3: f32, args_4: f64) -> u32 {
-        GeneratedCodeU32U32F32::call(this, args, args_2, args_3, args_4)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_4<u32, u32, u32, u32, u32> for GeneratedCodeU32U32U32_2 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: u32, args_2: u32, args_3: u32, args_4: u32) -> u32 {
-        GeneratedCodeU32U32U32_2::call(this, args, args_2, args_3, args_4)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_3<u32, u32, u32, u32> for GeneratedCodeU32U32U32_3 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> u32 {
-        GeneratedCodeU32U32U32_3::call(this, args, args_2, args_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_2<u32, u32> for GeneratedCodeU32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: u32) -> u32 { GeneratedCodeU32::call(this, args) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_4<usize, usize, usize, usize, u32> for GeneratedCodeUsizeUsizeU32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: usize, args_2: usize, args_3: usize, args_4: usize) -> u32 {
-        GeneratedCodeUsizeUsizeU32::call(this, args, args_2, args_3, args_4)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<u32> for GeneratedCode_3<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> u32 { <GeneratedCode_3<u32>>::call(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_2<i32, usize> for GeneratedCode_4<usize, i32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: i32) -> usize { <GeneratedCode_4<usize, i32>>::call(this, args) }
-}
-
-impl Call_4<u32, usize, usize, usize, usize> for GeneratedCodeU32Usize {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: u32, args_2: usize, args_3: usize, args_4: usize) -> usize {
-        GeneratedCodeU32Usize::call(this, args, args_2, args_3, args_4)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call_2<usize, usize> for GeneratedCodeUsize {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, args: usize) -> usize { GeneratedCodeUsize::call(this, args) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<usize> for GeneratedCode_3<usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> usize { <GeneratedCode_3<usize>>::call(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<u16> for GeneratedCode_3<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> u16 { <GeneratedCode_3<u16>>::call(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<*mut rt::c_void> for GeneratedCode_3<*mut rt::c_void> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> *mut rt::c_void { <GeneratedCode_3<*mut rt::c_void>>::call(this) }
-}
-
 /// Allow to use {GeneratedCode<ret(arg1, arg2)>} instead of
 /// {GeneratedCode<ret, arg1, arg2>}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GeneratedCodeFn<T> {
-    pub base: T,
+    pub base: GeneratedCode<T>,
 }
 
-impl GeneratedCodeFn<GeneratedCodeU32Usize> {
+pub type GeneratedCodeFn_2 = GeneratedCodeFn<unsafe fn(u32, usize, usize, usize) -> usize>;
+
+pub type GeneratedCodeFn_3 = GeneratedCodeFn<unsafe fn(usize, usize, usize, usize, isize, *mut *mut usize) -> usize>;
+
+impl<T: Copy> GeneratedCodeFn<T> {
     /// Automatically convert from {GeneratedCode<ret, arg1, arg2>} to
     /// {GeneratedCode<ret(arg1, arg2)>}.
     #[inline]
-    pub unsafe fn new(other: GeneratedCodeU32Usize) -> Self {
-        Self { base: GeneratedCodeU32Usize::new(other.isolate, other.fn_ptr) }
+    pub unsafe fn new(other: GeneratedCode<T>) -> Self {
+        Self { base: GeneratedCode::<T>::new(other.isolate, other.fn_ptr) }
     }
 }
 
-impl GeneratedCodeFn<GeneratedCodeUsizeUsizeUsize> {
-    #[inline]
-    pub unsafe fn new(other: GeneratedCodeUsizeUsizeUsize) -> Self {
-        Self { base: GeneratedCodeUsizeUsizeUsize::new(other.isolate, other.fn_ptr) }
-    }
-}
-
-impl GeneratedCodeFn<GeneratedCodeUsizeMicrotaskQueue> {
-    #[inline]
-    pub unsafe fn new(other: GeneratedCodeUsizeMicrotaskQueue) -> Self {
-        Self { base: GeneratedCodeUsizeMicrotaskQueue::new(other.isolate, other.fn_ptr) }
-    }
-}
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/execution/simulator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -16,15 +16,14 @@ use crate::lib::memory::{
     UniquePtrConstantArrayBuilderTestToLargeFixedArrayTest,
     UniquePtrConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::string::string;
 use crate::src::ast::ast_value_factory::AstValueFactory;
 use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_3, cmp_eq_impl_usize_2, cmp_ge_impl, cmp_le_impl_usize, cmp_ne_impl_object,
+    check, check_eq, check_eq_2, check_eq_3, cmp_eq_impl_usize, cmp_ge_impl, cmp_le_impl_usize, cmp_ne_impl_object,
     v8_fatal,
 };
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::copies::base::logging::cmp_eq_impl_u32;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::copies::base::logging;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
@@ -34,7 +33,7 @@ use crate::src::interpreter::bytecode_operands::OperandSize;
 use crate::src::interpreter::constant_array_builder::ConstantArrayBuilder;
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::casting::cast;
-use crate::src::objects::fixed_array::{TaggedArrayBaseTrustedFixedArray, TrustedFixedArray};
+use crate::src::objects::fixed_array::{TaggedArrayBase, TrustedFixedArray};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::hole::TheHole;
@@ -44,10 +43,7 @@ use crate::src::objects::tagged::{TaggedObject, TaggedSmi};
 use crate::test_::common::copies::src::base::logging::cmp_eq_impl_f64;
 use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_operand_size;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_constant_array_builder_test;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable, WithZoneMixinTestWithIsolate,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -55,27 +51,25 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstantArrayBuilderTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl ConstantArrayBuilderTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) = &raw const CONSTANT_ARRAY_BUILDER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(CONSTANT_ARRAY_BUILDER_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 
     pub const _8_BIT_CAPACITY: usize = ConstantArrayBuilder::_8_BIT_CAPACITY;
 
@@ -119,27 +113,14 @@ pub struct ConstantArrayBuilderTestAllocateAllEntriesTest {
 impl ConstantArrayBuilderTestAllocateAllEntriesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            builder =
+                ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let mut i: usize = 0;
@@ -147,17 +128,11 @@ impl ConstantArrayBuilderTestAllocateAllEntriesTest {
             ConstantArrayBuilder::insert_f64(builder, i as f64 + 0.5);
             i += 1;
         }
-        let _cmp = cmp_eq_impl_usize_2(ConstantArrayBuilder::size(builder), ConstantArrayBuilderTest::_16_BIT_CAPACITY);
+        let _cmp = cmp_eq_impl_usize(ConstantArrayBuilder::size(builder), ConstantArrayBuilderTest::_16_BIT_CAPACITY);
         rt::check!(_cmp, v8_fatal, c"builder.size() == k16BitCapacity");
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::_16_BIT_CAPACITY {
@@ -167,17 +142,7 @@ impl ConstantArrayBuilderTestAllocateAllEntriesTest {
                         ConstantArrayBuilder::at::<Isolate, Factory>(
                             builder,
                             i,
-                            WithInternalIsolateMixin::<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >::isolate(
-                                this as *const WithInternalIsolateMixin<
-                                    WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >,
-                                >,
-                            ),
+                            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                         )
                         .to_handle_checked(),
                     )
@@ -200,45 +165,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestAllocateAllEntriesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AllocateAllEntries".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    35,
-                );
-                t_2.live()
-            },
-            get_type_id_constant_array_builder_test(),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                35,
-            ),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                35,
-            ),
-            UniquePtrConstantArrayBuilderTestAllocateAllEntriesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestAllocateAllEntriesTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestAllocateAllEntriesTest>::new_constant_array_builder_test_allocate_all_entries_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateAllEntries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 35)).0, get_type_id_constant_array_builder_test(), SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 35), SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 35), UniquePtrConstantArrayBuilderTestAllocateAllEntriesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConstantArrayBuilderTestAllocateAllEntriesTest>, UniquePtrConstantArrayBuilderTestAllocateAllEntriesTest>(TestFactoryImpl::<ConstantArrayBuilderTestAllocateAllEntriesTest>::new_constant_array_builder_test_allocate_all_entries_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -246,8 +173,7 @@ impl ConstantArrayBuilderTestAllocateAllEntriesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ALL_ENTRIES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ALL_ENTRIES_TEST_VTABLE);
     }
 
     #[inline]
@@ -292,9 +218,8 @@ pub struct ConstantArrayBuilderTestToFixedArrayTest {
 impl ConstantArrayBuilderTestToFixedArrayTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            builder =
+                ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         for i in 0..NUMBER_OF_ELEMENTS {
             ConstantArrayBuilder::insert_f64(builder, i as f64 + 0.5);
@@ -302,13 +227,7 @@ impl ConstantArrayBuilderTestToFixedArrayTest {
         let constant_array =
             DirectHandle::<TrustedFixedArray>::from_handle(ConstantArrayBuilder::to_fixed_array::<Isolate, Factory>(
                 builder,
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -317,7 +236,7 @@ impl ConstantArrayBuilderTestToFixedArrayTest {
                 c"kNumberOfElements".as_ptr(),
                 c"constant_array->length().value()".as_ptr(),
                 NUMBER_OF_ELEMENTS_STATIC.p(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(
+                SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
                     constant_array.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
                 )),
             );
@@ -343,31 +262,18 @@ impl ConstantArrayBuilderTestToFixedArrayTest {
         let mut i: u32 = 0;
         while i < NUMBER_OF_ELEMENTS {
             let actual = DirectHandle::<Object>::with_object_object(
-                TaggedArrayBaseTrustedFixedArray::get(
-                    constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+                TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                    constant_array.arrow().arrow().arrow()
+                        as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                     i,
                 ),
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             );
             let expected = DirectHandle::<Object>::from_handle(
                 ConstantArrayBuilder::at::<Isolate, Factory>(
                     builder,
                     i as usize,
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 )
                 .to_handle_checked(),
             );
@@ -411,45 +317,7 @@ pub static CONSTANT_ARRAY_BUILDER_TEST_TO_FIXED_ARRAY_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_constant_array_builder_test_to_fixed_array_test_test_info() {
     *CONSTANT_ARRAY_BUILDER_TEST_TO_FIXED_ARRAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestToFixedArrayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ToFixedArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    51,
-                );
-                t_2.live()
-            },
-            get_type_id_constant_array_builder_test(),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                51,
-            ),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                51,
-            ),
-            UniquePtrConstantArrayBuilderTestToFixedArrayTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestToFixedArrayTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestToFixedArrayTest>::new_constant_array_builder_test_to_fixed_array_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToFixedArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 51)).0, get_type_id_constant_array_builder_test(), SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 51), SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 51), UniquePtrConstantArrayBuilderTestToFixedArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConstantArrayBuilderTestToFixedArrayTest>, UniquePtrConstantArrayBuilderTestToFixedArrayTest>(TestFactoryImpl::<ConstantArrayBuilderTestToFixedArrayTest>::new_constant_array_builder_test_to_fixed_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -461,8 +329,7 @@ impl ConstantArrayBuilderTestToFixedArrayTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_TO_FIXED_ARRAY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONSTANT_ARRAY_BUILDER_TEST_TO_FIXED_ARRAY_TEST_VTABLE);
     }
 
     #[inline]
@@ -507,9 +374,8 @@ pub struct ConstantArrayBuilderTestToLargeFixedArrayTest {
 impl ConstantArrayBuilderTestToLargeFixedArrayTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            builder =
+                ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         for i in 0..TEST_BODY_NUMBER_OF_ELEMENTS {
             ConstantArrayBuilder::insert_f64(builder, i as f64 + 0.5);
@@ -517,13 +383,7 @@ impl ConstantArrayBuilderTestToLargeFixedArrayTest {
         let constant_array =
             DirectHandle::<TrustedFixedArray>::from_handle(ConstantArrayBuilder::to_fixed_array::<Isolate, Factory>(
                 builder,
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -532,7 +392,7 @@ impl ConstantArrayBuilderTestToLargeFixedArrayTest {
                 c"kNumberOfElements".as_ptr(),
                 c"constant_array->length().value()".as_ptr(),
                 TEST_BODY_NUMBER_OF_ELEMENTS_STATIC.p(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(
+                SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
                     constant_array.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
                 )),
             );
@@ -558,31 +418,18 @@ impl ConstantArrayBuilderTestToLargeFixedArrayTest {
         let mut i: u32 = 0;
         while i < TEST_BODY_NUMBER_OF_ELEMENTS {
             let actual = DirectHandle::<Object>::with_object_object(
-                TaggedArrayBaseTrustedFixedArray::get(
-                    constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+                TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                    constant_array.arrow().arrow().arrow()
+                        as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                     i,
                 ),
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             );
             let expected = DirectHandle::<Object>::from_handle(
                 ConstantArrayBuilder::at::<Isolate, Factory>(
                     builder,
                     i as usize,
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 )
                 .to_handle_checked(),
             );
@@ -627,45 +474,7 @@ pub static CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_constant_array_builder_test_to_large_fixed_array_test_test_info() {
     *CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestToLargeFixedArrayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ToLargeFixedArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    68,
-                );
-                t_2.live()
-            },
-            get_type_id_constant_array_builder_test(),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                68,
-            ),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                68,
-            ),
-            UniquePtrConstantArrayBuilderTestToLargeFixedArrayTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestToLargeFixedArrayTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestToLargeFixedArrayTest>::new_constant_array_builder_test_to_large_fixed_array_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToLargeFixedArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 68)).0, get_type_id_constant_array_builder_test(), SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 68), SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 68), UniquePtrConstantArrayBuilderTestToLargeFixedArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConstantArrayBuilderTestToLargeFixedArrayTest>, UniquePtrConstantArrayBuilderTestToLargeFixedArrayTest>(TestFactoryImpl::<ConstantArrayBuilderTestToLargeFixedArrayTest>::new_constant_array_builder_test_to_large_fixed_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -677,8 +486,7 @@ impl ConstantArrayBuilderTestToLargeFixedArrayTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_TEST_VTABLE);
     }
 
     #[inline]
@@ -723,27 +531,14 @@ pub struct ConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest {
 impl ConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            builder =
+                ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         for i in 0..CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_WITH_RESERVATIONS_TEST_TEST_BODY_NUMBER_OF_ELEMENTS
@@ -756,28 +551,16 @@ impl ConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest {
         }
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let constant_array =
             DirectHandle::<TrustedFixedArray>::from_handle(ConstantArrayBuilder::to_fixed_array::<Isolate, Factory>(
                 builder,
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(&raw mut gtest_ar, c"kNumberOfElements".as_ptr(), c"constant_array->length().value()".as_ptr(), CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_WITH_RESERVATIONS_TEST_TEST_BODY_NUMBER_OF_ELEMENTS_STATIC.p(), StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(constant_array.arrow().arrow().arrow() as *const TrustedFixedArrayBase)));
+            EqHelper::compare_u32(&raw mut gtest_ar, c"kNumberOfElements".as_ptr(), c"constant_array->length().value()".as_ptr(), CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_WITH_RESERVATIONS_TEST_TEST_BODY_NUMBER_OF_ELEMENTS_STATIC.p(), SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(constant_array.arrow().arrow().arrow() as *const TrustedFixedArrayBase)));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -800,31 +583,18 @@ impl ConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest {
         let mut i: u32 = 0;
         while i < CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_WITH_RESERVATIONS_TEST_TEST_BODY_NUMBER_OF_ELEMENTS {
             let actual = DirectHandle::<Object>::with_object_object(
-                TaggedArrayBaseTrustedFixedArray::get(
-                    constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+                TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                    constant_array.arrow().arrow().arrow()
+                        as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                     i,
                 ),
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             );
             let expected = DirectHandle::<Object>::from_handle(
                 ConstantArrayBuilder::at::<Isolate, Factory>(
                     builder,
                     i as usize,
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 )
                 .to_handle_checked(),
             );
@@ -869,31 +639,20 @@ pub static CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_WITH_RESERVATIONS_TE
 
 pub unsafe fn start_constant_array_builder_test_to_large_fixed_array_with_reservations_test_test_info() {
     *CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_WITH_RESERVATIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ToLargeFixedArrayWithReservations".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    85,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                85,
+            ))
+            .0,
             get_type_id_constant_array_builder_test(),
             SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
@@ -903,10 +662,18 @@ pub unsafe fn start_constant_array_builder_test_to_large_fixed_array_with_reserv
                 c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
                 85,
             ),
-            UniquePtrConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest>::new_constant_array_builder_test_to_large_fixed_array_with_reservations_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<ConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest>,
+                        UniquePtrConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest,
+                    >(TestFactoryImpl::<
+                        ConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest,
+                    >::new_constant_array_builder_test_to_large_fixed_array_with_reservations_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -921,8 +688,7 @@ impl ConstantArrayBuilderTestToLargeFixedArrayWithReservationsTest {
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_WITH_RESERVATIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONSTANT_ARRAY_BUILDER_TEST_TO_LARGE_FIXED_ARRAY_WITH_RESERVATIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -972,34 +738,18 @@ impl ConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest {
         while reserved < ConstantArrayBuilderTest::_8_BIT_CAPACITY {
             {
                 rt::object!(
-                    builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                        this as *mut WithZoneMixinTestWithIsolate
+                    builder = ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(
+                        this as *mut TestWithIsolateAndZone
                     ))
                 );
                 rt::object!(
                     ast_factory = AstValueFactory::construct(
-                        WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                        Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >
+                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                        Isolate::ast_string_constants(InternalTestWithIsolate::isolate(
+                            this as *const InternalTestWithIsolate
                         )),
-                        HashSeed::from_isolate(WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >
+                        HashSeed::from_isolate(InternalTestWithIsolate::isolate(
+                            this as *const InternalTestWithIsolate
                         ))
                     )
                 );
@@ -1066,15 +816,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest {
                 }
                 AstValueFactory::internalize::<Isolate, Factory>(
                     ast_factory,
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 );
                 let constant_array =
                     DirectHandle::<TrustedFixedArray>::from_handle(ConstantArrayBuilder::to_fixed_array::<
@@ -1082,20 +824,10 @@ impl ConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest {
                         Factory,
                     >(
                         builder,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     ));
                 check_eq_2!(
-                    *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(
+                    *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
                         constant_array.arrow().arrow().arrow() as *const TrustedFixedArrayBase
                     )),
                     (2 * ConstantArrayBuilderTest::_8_BIT_CAPACITY).wrapping_add(reserved) as u32,
@@ -1104,8 +836,9 @@ impl ConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest {
                 // Check all committed values match expected
                 let mut i: usize = 0;
                 while i < ConstantArrayBuilderTest::_8_BIT_CAPACITY.wrapping_sub(reserved) {
-                    let value = TaggedArrayBaseTrustedFixedArray::get(
-                        constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+                    let value = TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                        constant_array.arrow().arrow().arrow()
+                            as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                         i as u32,
                     );
                     let smi = Smi::from_int(i as i32);
@@ -1117,8 +850,9 @@ impl ConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest {
                 }
                 let mut i = ConstantArrayBuilderTest::_8_BIT_CAPACITY;
                 while i < (2 * ConstantArrayBuilderTest::_8_BIT_CAPACITY).wrapping_add(reserved) {
-                    let value = TaggedArrayBaseTrustedFixedArray::get(
-                        constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+                    let value = TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                        constant_array.arrow().arrow().arrow()
+                            as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                         i as u32,
                     );
                     let smi = Smi::from_int(i.wrapping_sub(reserved) as i32);
@@ -1139,31 +873,20 @@ pub static CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_IDX8_RESERVATIONS_T
 
 pub unsafe fn start_constant_array_builder_test_allocate_entries_with_idx8_reservations_test_test_info() {
     *CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_IDX8_RESERVATIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AllocateEntriesWithIdx8Reservations".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    105,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                105,
+            ))
+            .0,
             get_type_id_constant_array_builder_test(),
             SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
@@ -1173,10 +896,18 @@ pub unsafe fn start_constant_array_builder_test_allocate_entries_with_idx8_reser
                 c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
                 105,
             ),
-            UniquePtrConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest>::new_constant_array_builder_test_allocate_entries_with_idx8_reservations_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<ConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest>,
+                        UniquePtrConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest,
+                    >(TestFactoryImpl::<
+                        ConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest,
+                    >::new_constant_array_builder_test_allocate_entries_with_idx8_reservations_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1186,8 +917,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithIdx8ReservationsTest {
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_IDX8_RESERVATIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_IDX8_RESERVATIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1237,34 +967,18 @@ impl ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest {
         while reserved < ConstantArrayBuilderTest::_8_BIT_CAPACITY {
             {
                 rt::object!(
-                    builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                        this as *mut WithZoneMixinTestWithIsolate
+                    builder = ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(
+                        this as *mut TestWithIsolateAndZone
                     ))
                 );
                 rt::object!(
                     ast_factory = AstValueFactory::construct(
-                        WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                        Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >
+                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                        Isolate::ast_string_constants(InternalTestWithIsolate::isolate(
+                            this as *const InternalTestWithIsolate
                         )),
-                        HashSeed::from_isolate(WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >
+                        HashSeed::from_isolate(InternalTestWithIsolate::isolate(
+                            this as *const InternalTestWithIsolate
                         ))
                     )
                 );
@@ -1282,7 +996,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest {
                     let operand_size = ConstantArrayBuilder::create_reserved_entry(builder, OperandSize::None);
                     let _cmp = cmp_eq_impl_operand_size(operand_size, OperandSize::Short);
                     rt::check!(_cmp, v8_fatal, c"operand_size == OperandSize::kShort");
-                    let _cmp = cmp_eq_impl_usize_2(
+                    let _cmp = cmp_eq_impl_usize(
                         ConstantArrayBuilder::size(builder),
                         ConstantArrayBuilderTest::_8_BIT_CAPACITY,
                     );
@@ -1290,7 +1004,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest {
                 }
                 for _ in 0..reserved {
                     ConstantArrayBuilder::discard_reserved_entry(builder, OperandSize::Short);
-                    let _cmp = cmp_eq_impl_usize_2(
+                    let _cmp = cmp_eq_impl_usize(
                         ConstantArrayBuilder::size(builder),
                         ConstantArrayBuilderTest::_8_BIT_CAPACITY,
                     );
@@ -1301,7 +1015,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest {
                     let _cmp = cmp_eq_impl_operand_size(operand_size, OperandSize::Short);
                     rt::check!(_cmp, v8_fatal, c"operand_size == OperandSize::kShort");
                     ConstantArrayBuilder::commit_reserved_entry(builder, operand_size, Smi::from_int(i as i32));
-                    let _cmp = cmp_eq_impl_usize_2(
+                    let _cmp = cmp_eq_impl_usize(
                         ConstantArrayBuilder::size(builder),
                         ConstantArrayBuilderTest::_8_BIT_CAPACITY,
                     );
@@ -1318,15 +1032,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest {
                 }
                 AstValueFactory::internalize::<Isolate, Factory>(
                     ast_factory,
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 );
                 let constant_array =
                     DirectHandle::<TrustedFixedArray>::from_handle(ConstantArrayBuilder::to_fixed_array::<
@@ -1334,20 +1040,10 @@ impl ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest {
                         Factory,
                     >(
                         builder,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     ));
                 check_eq_2!(
-                    *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(
+                    *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
                         constant_array.arrow().arrow().arrow() as *const TrustedFixedArrayBase
                     )),
                     (ConstantArrayBuilderTest::_8_BIT_CAPACITY + reserved) as u32,
@@ -1355,28 +1051,21 @@ impl ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest {
                 );
                 let mut i: usize = 0;
                 while i < ConstantArrayBuilderTest::_8_BIT_CAPACITY + reserved {
-                    let value = TaggedArrayBaseTrustedFixedArray::get(
-                        constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+                    let value = TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                        constant_array.arrow().arrow().arrow()
+                            as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                         i as u32,
                     );
                     check!(
                         Object::same_value(
                             value,
                             FactoryBase::<Factory>::new_number_from_size(
-                                Isolate::factory(WithInternalIsolateMixin::<
-                                    WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >,
-                                >::isolate(
-                                    this as *const WithInternalIsolateMixin<
-                                        WithIsolateScopeMixinVtable<
-                                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                        >,
-                                    >
+                                Isolate::factory(InternalTestWithIsolate::isolate(
+                                    this as *const InternalTestWithIsolate
                                 )) as *mut FactoryBase<Factory>,
                                 i
                             )
-                            .deref_3()
+                            .deref_2()
                             .base
                         ),
                         c"Object::SameValue(value, *isolate()->factory()->NewNumberFromSize(i))"
@@ -1394,31 +1083,20 @@ pub static CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_WIDE_RESERVATIONS_T
 
 pub unsafe fn start_constant_array_builder_test_allocate_entries_with_wide_reservations_test_test_info() {
     *CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_WIDE_RESERVATIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AllocateEntriesWithWideReservations".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    173,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                173,
+            ))
+            .0,
             get_type_id_constant_array_builder_test(),
             SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
@@ -1428,10 +1106,18 @@ pub unsafe fn start_constant_array_builder_test_allocate_entries_with_wide_reser
                 c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
                 173,
             ),
-            UniquePtrConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest>::new_constant_array_builder_test_allocate_entries_with_wide_reservations_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest>,
+                        UniquePtrConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest,
+                    >(TestFactoryImpl::<
+                        ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest,
+                    >::new_constant_array_builder_test_allocate_entries_with_wide_reservations_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1441,8 +1127,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithWideReservationsTest {
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_WIDE_RESERVATIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_WIDE_RESERVATIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1489,27 +1174,14 @@ pub struct ConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest {
 impl ConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            builder =
+                ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let mut i: usize = 0;
@@ -1517,7 +1189,7 @@ impl ConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest {
             let operand_size = ConstantArrayBuilder::create_reserved_entry(builder, OperandSize::None);
             let _cmp = cmp_eq_impl_operand_size(OperandSize::Byte, operand_size);
             rt::check!(_cmp, v8_fatal, c"OperandSize::kByte == operand_size");
-            let _cmp = cmp_eq_impl_u32(ConstantArrayBuilder::size(builder), 0);
+            let _cmp = logging::cmp_eq_impl_usize(ConstantArrayBuilder::size(builder), 0);
             rt::check!(_cmp, v8_fatal, c"builder.size() == 0u");
             i += 1;
         }
@@ -1547,27 +1219,15 @@ impl ConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest {
         }
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let constant_array =
             DirectHandle::<TrustedFixedArray>::from_handle(ConstantArrayBuilder::to_fixed_array::<Isolate, Factory>(
                 builder,
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             ));
         check_eq_2!(
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
                 constant_array.arrow().arrow().arrow() as *const TrustedFixedArrayBase
             )),
             (2 * ConstantArrayBuilderTest::_8_BIT_CAPACITY) as u32,
@@ -1575,26 +1235,21 @@ impl ConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest {
         );
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::_8_BIT_CAPACITY {
-            let original = TaggedArrayBaseTrustedFixedArray::get(
-                constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+            let original = TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                constant_array.arrow().arrow().arrow()
+                    as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                 (ConstantArrayBuilderTest::_8_BIT_CAPACITY + i) as u32,
             );
-            let duplicate = TaggedArrayBaseTrustedFixedArray::get(
-                constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+            let duplicate = TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                constant_array.arrow().arrow().arrow()
+                    as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                 i as u32,
             );
             check!(Object::same_value(original, duplicate), c"Object::SameValue(original, duplicate)");
             let reference =
                 DirectHandle::<Object>::from_direct_handle_number(FactoryBase::<Factory>::new_number_from_size(
-                    Isolate::factory(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     i,
                 ));
             check!(Object::same_value(original, reference.deref_object()), c"Object::SameValue(original, *reference)");
@@ -1609,45 +1264,7 @@ pub static CONSTANT_ARRAY_BUILDER_TEST_GAP_FILLED_WHEN_LOW_RESERVATION_COMMITTED
 
 pub unsafe fn start_constant_array_builder_test_gap_filled_when_low_reservation_committed_test_test_info() {
     *CONSTANT_ARRAY_BUILDER_TEST_GAP_FILLED_WHEN_LOW_RESERVATION_COMMITTED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GapFilledWhenLowReservationCommitted".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    220,
-                );
-                t_2.live()
-            },
-            get_type_id_constant_array_builder_test(),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                220,
-            ),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                220,
-            ),
-            UniquePtrConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest>::new_constant_array_builder_test_gap_filled_when_low_reservation_committed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GapFilledWhenLowReservationCommitted".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 220)).0, get_type_id_constant_array_builder_test(), SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 220), SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 220), UniquePtrConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest>, UniquePtrConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest>(TestFactoryImpl::<ConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest>::new_constant_array_builder_test_gap_filled_when_low_reservation_committed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1656,8 +1273,7 @@ impl ConstantArrayBuilderTestGapFilledWhenLowReservationCommittedTest {
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_GAP_FILLED_WHEN_LOW_RESERVATION_COMMITTED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONSTANT_ARRAY_BUILDER_TEST_GAP_FILLED_WHEN_LOW_RESERVATION_COMMITTED_TEST_VTABLE);
     }
 
     #[inline]
@@ -1704,16 +1320,15 @@ pub struct ConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest {
 impl ConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            builder =
+                ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::_8_BIT_CAPACITY {
             let operand_size = ConstantArrayBuilder::create_reserved_entry(builder, OperandSize::None);
             let _cmp = cmp_eq_impl_operand_size(OperandSize::Byte, operand_size);
             rt::check!(_cmp, v8_fatal, c"OperandSize::kByte == operand_size");
-            let _cmp = cmp_eq_impl_u32(ConstantArrayBuilder::size(builder), 0);
+            let _cmp = logging::cmp_eq_impl_usize(ConstantArrayBuilder::size(builder), 0);
             rt::check!(_cmp, v8_fatal, c"builder.size() == 0u");
             i += 1;
         }
@@ -1745,28 +1360,15 @@ impl ConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest {
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::_8_BIT_CAPACITY {
             let reference = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
-                Isolate::factory(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 i as f64 + 0.5,
             ));
             let original = DirectHandle::<Object>::from_handle(
                 ConstantArrayBuilder::at::<Isolate, Factory>(
                     builder,
                     ConstantArrayBuilderTest::_8_BIT_CAPACITY + i,
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 )
                 .to_handle_checked(),
             );
@@ -1778,15 +1380,7 @@ impl ConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest {
                 MaybeDirectHandle::<Object>::from_maybe_handle(ConstantArrayBuilder::at::<Isolate, Factory>(
                     builder,
                     i,
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 ));
             check!(duplicate.is_null(), c"duplicate.is_null()");
             i += 1;
@@ -1800,45 +1394,7 @@ pub static CONSTANT_ARRAY_BUILDER_TEST_GAP_NOT_FILLED_WHEN_LOW_RESERVATION_DISCA
 
 pub unsafe fn start_constant_array_builder_test_gap_not_filled_when_low_reservation_discarded_test_test_info() {
     *CONSTANT_ARRAY_BUILDER_TEST_GAP_NOT_FILLED_WHEN_LOW_RESERVATION_DISCARDED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GapNotFilledWhenLowReservationDiscarded".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    254,
-                );
-                t_2.live()
-            },
-            get_type_id_constant_array_builder_test(),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                254,
-            ),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                254,
-            ),
-            UniquePtrConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest>::new_constant_array_builder_test_gap_not_filled_when_low_reservation_discarded_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GapNotFilledWhenLowReservationDiscarded".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 254)).0, get_type_id_constant_array_builder_test(), SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 254), SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 254), UniquePtrConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest>, UniquePtrConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest>(TestFactoryImpl::<ConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest>::new_constant_array_builder_test_gap_not_filled_when_low_reservation_discarded_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1847,8 +1403,7 @@ impl ConstantArrayBuilderTestGapNotFilledWhenLowReservationDiscardedTest {
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_GAP_NOT_FILLED_WHEN_LOW_RESERVATION_DISCARDED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONSTANT_ARRAY_BUILDER_TEST_GAP_NOT_FILLED_WHEN_LOW_RESERVATION_DISCARDED_TEST_VTABLE);
     }
 
     #[inline]
@@ -1895,27 +1450,14 @@ pub struct ConstantArrayBuilderTestHolesWithUnusedReservationsTest {
 impl ConstantArrayBuilderTestHolesWithUnusedReservationsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            builder =
+                ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let mut i: u32 = 0;
@@ -1938,7 +1480,7 @@ impl ConstantArrayBuilderTestHolesWithUnusedReservationsTest {
             i += 1;
         }
         // The next value is pushed into the next slice.
-        let _cmp = cmp_eq_impl_u32(
+        let _cmp = logging::cmp_eq_impl_usize(
             ConstantArrayBuilder::insert_f64(builder, *_8_BIT_CAPACITY.p() as f64 + 0.5),
             *_8_BIT_CAPACITY.p(),
         );
@@ -1951,27 +1493,15 @@ impl ConstantArrayBuilderTestHolesWithUnusedReservationsTest {
         }
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let constant_array =
             DirectHandle::<TrustedFixedArray>::from_handle(ConstantArrayBuilder::to_fixed_array::<Isolate, Factory>(
                 builder,
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             ));
         check_eq_2!(
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
                 constant_array.arrow().arrow().arrow() as *const TrustedFixedArrayBase
             )),
             (*_8_BIT_CAPACITY.p()).wrapping_add(1),
@@ -1981,21 +1511,14 @@ impl ConstantArrayBuilderTestHolesWithUnusedReservationsTest {
         while i < *_8_BIT_CAPACITY.p() {
             check!(
                 Object::same_value(
-                    TaggedArrayBaseTrustedFixedArray::get(
-                        constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+                    TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                        constant_array.arrow().arrow().arrow()
+                            as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                         i
                     ),
                     TaggedObject::from_tagged_impl(
-                        FactoryBase::<Factory>::the_hole_value(Isolate::factory(WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >
+                        FactoryBase::<Factory>::the_hole_value(Isolate::factory(InternalTestWithIsolate::isolate(
+                            this as *const InternalTestWithIsolate
                         )) as *mut FactoryBase<Factory>)
                         .deref()
                         .base
@@ -2007,16 +1530,13 @@ impl ConstantArrayBuilderTestHolesWithUnusedReservationsTest {
             i += 1;
         }
         let _cmp = cmp_ne_impl_object::<TheHole>(
-            TaggedArrayBaseTrustedFixedArray::get(
-                constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+            TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                constant_array.arrow().arrow().arrow()
+                    as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                 (*NUMBER_OF_HOLES.p()).wrapping_sub(1),
             ),
-            FactoryBase::<Factory>::the_hole_value(Isolate::factory(WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
+            FactoryBase::<Factory>::the_hole_value(Isolate::factory(InternalTestWithIsolate::isolate(
+                this as *const InternalTestWithIsolate,
             )) as *mut FactoryBase<Factory>)
             .deref(),
         );
@@ -2026,16 +1546,13 @@ impl ConstantArrayBuilderTestHolesWithUnusedReservationsTest {
             c"constant_array->get(kNumberOfHoles - 1) != *isolate()->factory()->the_hole_value()"
         );
         let _cmp = cmp_ne_impl_object::<TheHole>(
-            TaggedArrayBaseTrustedFixedArray::get(
-                constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+            TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                constant_array.arrow().arrow().arrow()
+                    as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                 *_8_BIT_CAPACITY.p(),
             ),
-            FactoryBase::<Factory>::the_hole_value(Isolate::factory(WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
+            FactoryBase::<Factory>::the_hole_value(Isolate::factory(InternalTestWithIsolate::isolate(
+                this as *const InternalTestWithIsolate,
             )) as *mut FactoryBase<Factory>)
             .deref(),
         );
@@ -2048,31 +1565,20 @@ pub static CONSTANT_ARRAY_BUILDER_TEST_HOLES_WITH_UNUSED_RESERVATIONS_TEST_TEST_
 
 pub unsafe fn start_constant_array_builder_test_holes_with_unused_reservations_test_test_info() {
     *CONSTANT_ARRAY_BUILDER_TEST_HOLES_WITH_UNUSED_RESERVATIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestHolesWithUnusedReservationsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HolesWithUnusedReservations".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    285,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                285,
+            ))
+            .0,
             get_type_id_constant_array_builder_test(),
             SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
@@ -2082,10 +1588,16 @@ pub unsafe fn start_constant_array_builder_test_holes_with_unused_reservations_t
                 c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
                 285,
             ),
-            UniquePtrConstantArrayBuilderTestHolesWithUnusedReservationsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestHolesWithUnusedReservationsTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestHolesWithUnusedReservationsTest>::new_constant_array_builder_test_holes_with_unused_reservations_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConstantArrayBuilderTestHolesWithUnusedReservationsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConstantArrayBuilderTestHolesWithUnusedReservationsTest>,
+                    UniquePtrConstantArrayBuilderTestHolesWithUnusedReservationsTest,
+                >(TestFactoryImpl::<
+                    ConstantArrayBuilderTestHolesWithUnusedReservationsTest,
+                >::new_constant_array_builder_test_holes_with_unused_reservations_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2099,8 +1611,7 @@ impl ConstantArrayBuilderTestHolesWithUnusedReservationsTest {
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_HOLES_WITH_UNUSED_RESERVATIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONSTANT_ARRAY_BUILDER_TEST_HOLES_WITH_UNUSED_RESERVATIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2146,27 +1657,14 @@ pub struct ConstantArrayBuilderTestReservationsAtAllScalesTest {
 impl ConstantArrayBuilderTestReservationsAtAllScalesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            builder =
+                ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         for _ in 0..256i32 {
@@ -2190,17 +1688,17 @@ impl ConstantArrayBuilderTestReservationsAtAllScalesTest {
             );
             rt::check!(_cmp, v8_fatal, c"builder.CreateReservedEntry() == OperandSize::kQuad");
         }
-        let _cmp = cmp_eq_impl_u32(
+        let _cmp = logging::cmp_eq_impl_usize(
             ConstantArrayBuilder::commit_reserved_entry(builder, OperandSize::Byte, Smi::from_int(1)),
             0,
         );
         rt::check!(_cmp, v8_fatal, c"builder.CommitReservedEntry(OperandSize::kByte, Smi::FromInt(1)) == 0u");
-        let _cmp = cmp_eq_impl_u32(
+        let _cmp = logging::cmp_eq_impl_usize(
             ConstantArrayBuilder::commit_reserved_entry(builder, OperandSize::Short, Smi::from_int(2)),
             256,
         );
         rt::check!(_cmp, v8_fatal, c"builder.CommitReservedEntry(OperandSize::kShort, Smi::FromInt(2)) == 256u");
-        let _cmp = cmp_eq_impl_u32(
+        let _cmp = logging::cmp_eq_impl_usize(
             ConstantArrayBuilder::commit_reserved_entry(builder, OperandSize::Quad, Smi::from_int(3)),
             65536,
         );
@@ -2216,26 +1714,14 @@ impl ConstantArrayBuilderTestReservationsAtAllScalesTest {
         }
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let constant_array =
             DirectHandle::<TrustedFixedArray>::from_handle(ConstantArrayBuilder::to_fixed_array::<Isolate, Factory>(
                 builder,
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             ));
-        let constant_array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(
+        let constant_array_len = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
             constant_array.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
         ));
         check_eq_2!(constant_array_len, 65537, c"constant_array_len == 65537u");
@@ -2244,35 +1730,22 @@ impl ConstantArrayBuilderTestReservationsAtAllScalesTest {
             let expected: DirectHandle<Object>;
             if i == 0 || i == 256 || i == 65536 {
                 expected = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
-                    Isolate::factory(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     count as f64,
                 ));
                 count = count.wrapping_add(1);
             } else {
                 expected = DirectHandle::<Object>::from_handle_the_hole(FactoryBase::<Factory>::the_hole_value(
-                    Isolate::factory(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                 ));
             }
             check!(
                 Object::same_value(
-                    TaggedArrayBaseTrustedFixedArray::get(
-                        constant_array.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+                    TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                        constant_array.arrow().arrow().arrow()
+                            as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                         i
                     ),
                     expected.deref_object()
@@ -2288,31 +1761,20 @@ pub static CONSTANT_ARRAY_BUILDER_TEST_RESERVATIONS_AT_ALL_SCALES_TEST_TEST_INFO
 
 pub unsafe fn start_constant_array_builder_test_reservations_at_all_scales_test_test_info() {
     *CONSTANT_ARRAY_BUILDER_TEST_RESERVATIONS_AT_ALL_SCALES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestReservationsAtAllScalesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReservationsAtAllScales".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    320,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                320,
+            ))
+            .0,
             get_type_id_constant_array_builder_test(),
             SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
@@ -2322,10 +1784,16 @@ pub unsafe fn start_constant_array_builder_test_reservations_at_all_scales_test_
                 c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
                 320,
             ),
-            UniquePtrConstantArrayBuilderTestReservationsAtAllScalesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestReservationsAtAllScalesTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestReservationsAtAllScalesTest>::new_constant_array_builder_test_reservations_at_all_scales_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConstantArrayBuilderTestReservationsAtAllScalesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConstantArrayBuilderTestReservationsAtAllScalesTest>,
+                    UniquePtrConstantArrayBuilderTestReservationsAtAllScalesTest,
+                >(TestFactoryImpl::<
+                    ConstantArrayBuilderTestReservationsAtAllScalesTest,
+                >::new_constant_array_builder_test_reservations_at_all_scales_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2335,7 +1803,7 @@ impl ConstantArrayBuilderTestReservationsAtAllScalesTest {
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_RESERVATIONS_AT_ALL_SCALES_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(CONSTANT_ARRAY_BUILDER_TEST_RESERVATIONS_AT_ALL_SCALES_TEST_VTABLE);
     }
 
     #[inline]
@@ -2381,9 +1849,8 @@ pub struct ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest {
 impl ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            builder = ConstantArrayBuilder::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            builder =
+                ConstantArrayBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::_16_BIT_CAPACITY {
@@ -2394,7 +1861,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest {
             }
             i += 1;
         }
-        let _cmp = cmp_eq_impl_usize_2(ConstantArrayBuilder::size(builder), ConstantArrayBuilderTest::_16_BIT_CAPACITY);
+        let _cmp = cmp_eq_impl_usize(ConstantArrayBuilder::size(builder), ConstantArrayBuilderTest::_16_BIT_CAPACITY);
         rt::check!(_cmp, v8_fatal, c"builder.size() == k16BitCapacity");
         // Check values before reserved entries are inserted.
         let mut i: usize = 0;
@@ -2405,17 +1872,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest {
                     MaybeDirectHandle::<Object>::from_maybe_handle(ConstantArrayBuilder::at::<Isolate, Factory>(
                         builder,
                         i,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     ));
                 check!(empty.is_null(), c"empty.is_null()");
             } else {
@@ -2424,17 +1881,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest {
                         ConstantArrayBuilder::at::<Isolate, Factory>(
                             builder,
                             i,
-                            WithInternalIsolateMixin::<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >::isolate(
-                                this as *const WithInternalIsolateMixin<
-                                    WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >,
-                                >
-                            )
+                            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
                         )
                         .to_handle_checked()
                         .deref_object()
@@ -2454,15 +1901,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest {
                 i,
                 Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
                     Smi::from_int(i as i32),
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 )),
             );
             i += 2;
@@ -2475,17 +1914,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest {
                     ConstantArrayBuilder::at::<Isolate, Factory>(
                         builder,
                         i,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >
-                        )
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
                     )
                     .to_handle_checked()
                     .deref_object()
@@ -2505,45 +1934,7 @@ pub static CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_FIXED_RESERVATIONS_
 
 pub unsafe fn start_constant_array_builder_test_allocate_entries_with_fixed_reservations_test_test_info() {
     *CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_FIXED_RESERVATIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AllocateEntriesWithFixedReservations".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    366,
-                );
-                t_2.live()
-            },
-            get_type_id_constant_array_builder_test(),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                366,
-            ),
-            SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(),
-                366,
-            ),
-            UniquePtrConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest>>(TestFactoryImplVtable::<ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest>::new_constant_array_builder_test_allocate_entries_with_fixed_reservations_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConstantArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateEntriesWithFixedReservations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 366)).0, get_type_id_constant_array_builder_test(), SuiteApiResolver::<ConstantArrayBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 366), SuiteApiResolver::<ConstantArrayBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/constant-array-builder-unittest.cc".as_ptr(), 366), UniquePtrConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest>, UniquePtrConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest>(TestFactoryImpl::<ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest>::new_constant_array_builder_test_allocate_entries_with_fixed_reservations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2552,8 +1943,7 @@ impl ConstantArrayBuilderTestAllocateEntriesWithFixedReservationsTest {
     pub unsafe fn construct(this: *mut Self) {
         ConstantArrayBuilderTest::construct(this as *mut ConstantArrayBuilderTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_FIXED_RESERVATIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONSTANT_ARRAY_BUILDER_TEST_ALLOCATE_ENTRIES_WITH_FIXED_RESERVATIONS_TEST_VTABLE);
     }
 
     #[inline]

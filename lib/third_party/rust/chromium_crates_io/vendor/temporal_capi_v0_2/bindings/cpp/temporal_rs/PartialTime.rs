@@ -1,6 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialTime.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialTime.hpp
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::lib::optional::optional;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{OptionU16,
 OptionU8};
@@ -41,10 +41,7 @@ impl PartialTime {
     }
 }
 
-impl New for PartialTime {
-    #[inline(always)]
-    unsafe fn new() -> Self { PartialTime::new() }
-}
+rt::forward!(PartialTime as New: new() -> Self = Self::new);
 
 impl PartialTime {
     #[inline]

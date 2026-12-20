@@ -1,6 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/RoundingMode.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/RoundingMode.hpp
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 
 pub type CapiRoundingMode = u32;
 pub const ROUNDING_MODE_CEIL: CapiRoundingMode = 0;
@@ -46,10 +46,7 @@ impl RoundingMode {
     pub unsafe fn from_rounding_mode_value(v: RoundingModeValue) -> Self { Self { value: v } }
 }
 
-impl New for RoundingMode {
-    #[inline(always)]
-    unsafe fn new() -> Self { RoundingMode::new() }
-}
+rt::forward!(RoundingMode as New: new() -> Self = Self::new);
 
 impl RoundingMode {
     #[inline]

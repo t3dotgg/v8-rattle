@@ -1,0 +1,152 @@
+== v8-primitive.h: strings
+grün 你好!😀 grün你好!😀 literal
+lengths 4 5 9, utf8 16, one byte 1 1 0 0
+written 17, read 9: grün你好!😀
+6e 4f60 597d
+72 fc 6e
+views 1 4 g, 0 9 4f60
+equal 1 0, empty 0 1
+outside + '|' + outside2 + '|' + outside.length + '|' + outside2.indexOf('dr') + '|' + /o.t/.exec(outside): from outside|von draußen 你|12|4|out
+external 1 1 1, from outside, 13, encoding 0
+can 1, did 1, is 1 a string that becomes one from outside later on
+== v8-primitive.h: numbers and others
+0.5: int32 0 uint32 0 number 1 0.5, to 0 0 0 0.5
+-0: int32 0 uint32 0 number 1 -0, to 0 0 0 0
+3e+09: int32 0 uint32 1 number 1 3e+09, to -1294967296 3000000000 3000000000 3000000000
+1e+300: int32 0 uint32 0 number 1 1e+300, to 0 0 9223372036854775807 1e+300
+-7: int32 1 uint32 0 number 1 -7, to -7 4294967289 -7 -7
+42: int32 1 uint32 1 number 1 42, to 42 42 42 42
+-5 4000000000 -5 4000000000
+-2040181835450426609832915289220926131695 -12 18446744073709551615, words 3, sign 1 count 3 123456789abcdef fedcba9876543210 5
+-12 1, 18364758544493064721 0
+symbols mine shared, same 1 0, iterator Symbol.iterator
+Symbol.asyncIterator Symbol.hasInstance Symbol.isConcatSpreadable Symbol.match Symbol.replace Symbol.search Symbol.split Symbol.toPrimitive Symbol.toStringTag Symbol.unscopables Symbol.dispose Symbol.asyncDispose 
+1 1 1 1
+array 3 one 1
+== v8-primitive-object.h
+10000 01000 00100 00010 00001 1.5 77 1 boxed mine
+== v8-value.h
+undefined: undefined 1010000000000000000000000000000000000000000000000000000001 0 no undefined NaN (empty) TypeError: Cannot convert undefined or null to object
+null: object 0110000000000000000000000000000000000000000000000000000001 0 no null 0 (empty) TypeError: Cannot convert undefined or null to object
+true: boolean 0001000000001000000000000000000000000000000000000000000001 1 yes true 1 true -
+1: number 0000000000000101100000000000000000000000000000000000000001 1 yes 1 1 1 -
+-1.5: number 0000000000000100000000000000000000000000000000000000000001 1 yes -1.5 -1.5 -1.5 -
+'s': string 0000011000000000000000000000000000000000000000000000000001 1 yes s NaN s -
+Symbol.iterator: symbol 0000010100000000000000000000000000000000000000000000000001 1 yes (no text) (empty) (no text) TypeError: Cannot convert a Symbol value to a number
+10n: bigint 0000000000010000000000000000000000000000000000000000000001 1 yes 10 10 10 -
+({}): object 0000000000100000000000000000000000000000000000000000000000 1 yes [object Object] NaN [object Object] -
+[1]: object 0000000001100000000000000000000000000000000000000000000000 1 yes 1 1 1 -
+() => 1: function 0000000010100000000000000000000000000000000000000000000000 1 yes () => 1 NaN () => 1 -
+async () => 1: function 0000000010100000000000010000000000000000000000000000000000 1 yes async () => 1 NaN async () => 1 -
+function* g() {}; g: function 0000000010100000000000001000000000000000000000000000000000 1 yes function* g() {} NaN function* g() {} -
+g(): object 0000000000100000000000000100000000000000000000000000000000 1 yes [object Generator] NaN [object Generator] -
+/x/: object 0000000000100000000000100000000000000000000000000000000000 1 yes /x/ NaN /x/ -
+new Date(5): object 0000000000100000010000000000000000000000000000000000000000 1 yes Thu Jan 01 1970 00:00:00 GMT+0000 (Coordinated Universal Time) 5 Thu Jan 01 1970 00:00:00 GMT+0000 (Coordinated Universal Time) -
+new Error('e'): object 0000000000100000000001000000000000000000000000000000000000 1 yes Error: e NaN Error: e -
+Promise.resolve(1): object 0000000000100000000000000010000000000000000000000000000000 1 yes [object Promise] NaN [object Promise] -
+new Map: object 0000000000100000000000000001000000000000000000000000000000 1 yes [object Map] NaN [object Map] -
+new Set: object 0000000000100000000000000000100000000000000000000000000000 1 yes [object Set] NaN [object Set] -
+new Map().entries(): object 0000000000100000000000000000010000000000000000000000000000 1 yes [object Map Iterator] NaN [object Map Iterator] -
+new Set().values(): object 0000000000100000000000000000001000000000000000000000000000 1 yes [object Set Iterator] NaN [object Set Iterator] -
+new WeakMap: object 0000000000100000000000000000000100000000000000000000000000 1 yes [object WeakMap] NaN [object WeakMap] -
+new WeakSet: object 0000000000100000000000000000000010000000000000000000000000 1 yes [object WeakSet] NaN [object WeakSet] -
+new WeakRef({}): object 0000000000100000000000000000000001000000000000000000000000 1 yes [object WeakRef] NaN [object WeakRef] -
+new ArrayBuffer(8): object 0000000000100000000000000000000000100000000000000000000000 1 yes [object ArrayBuffer] NaN [object ArrayBuffer] -
+new SharedArrayBuffer(8): object 0000000000100000000000000000000000000000000000000010000000 1 yes [object SharedArrayBuffer] NaN [object SharedArrayBuffer] -
+new Uint8Array(2): object 0000000000100000000000000000000000011100000000000000000000 1 yes 0,0 NaN 0,0 -
+new Uint8ClampedArray(2): object 0000000000100000000000000000000000011010000000000000000000 1 yes 0,0 NaN 0,0 -
+new Int8Array(2): object 0000000000100000000000000000000000011001000000000000000000 1 yes 0,0 NaN 0,0 -
+new Int16Array(2): object 0000000000100000000000000000000000011000010000000000000000 1 yes 0,0 NaN 0,0 -
+new Uint16Array(2): object 0000000000100000000000000000000000011000100000000000000000 1 yes 0,0 NaN 0,0 -
+new Int32Array(2): object 0000000000100000000000000000000000011000000100000000000000 1 yes 0,0 NaN 0,0 -
+new Uint32Array(2): object 0000000000100000000000000000000000011000001000000000000000 1 yes 0,0 NaN 0,0 -
+new Float32Array(2): object 0000000000100000000000000000000000011000000001000000000000 1 yes 0,0 NaN 0,0 -
+new Float64Array(2): object 0000000000100000000000000000000000011000000000100000000000 1 yes 0,0 NaN 0,0 -
+new BigInt64Array(2): object 0000000000100000000000000000000000011000000000010000000000 1 yes 0,0 NaN 0,0 -
+new BigUint64Array(2): object 0000000000100000000000000000000000011000000000001000000000 1 yes 0,0 NaN 0,0 -
+new DataView(new ArrayBuffer(4)): object 0000000000100000000000000000000000010000000000000100000000 1 yes [object DataView] NaN [object DataView] -
+new Proxy({}, {}): object 0000000000100000000000000000000000000000000000000001000000 1 yes [object Object] NaN [object Object] -
+(function() { return arguments; })(): object 0000000000100000001000000000000000000000000000000000000000 1 yes [object Arguments] NaN [object Arguments] -
+new WebAssembly.Memory({initial: 1}): object 0000000000100000000000000000000000000000000000000000100000 1 yes [object WebAssembly.Memory] NaN [object WebAssembly.Memory] -
+new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])): object 0000000000100000000000000000000000000000000000000000010000 1 yes [object WebAssembly.Module] NaN [object WebAssembly.Module] -
+Object(1): object 0000000000100000000100000000000000000000000000000000000000 1 yes 1 1 1 -
+Object('x'): object 0000000000100000000010000000000000000000000000000000000000 1 yes x NaN x -
+globalThis: object 0000000000100000000000000000000000000000000000000000000000 1 yes [object Object] NaN [object Object] -
+1 0 1, 1, 1
+1 0
+witness 1 0
+== v8-object.h
+1 1 1 1
+1 3 26 3
+descriptor 1011110
+defined 1 1 1 0
+o.a = 9; [last, o.a, o.d, o.p, JSON.stringify(Object.getOwnPropertyDescriptors(o))].join(' '): 9 got 5 6 {"3":{"value":3,"writable":true,"enumerable":true,"configurable":true},"x":{"value":1,"writable":true,"enumerable":true,"configurable":true},"y":{"value":"why","writable":true,"enumerable":true,"configurable":true},"z":{"value":26,"writable":false,"enumerable":false,"configurable":true},"d":{"value":5,"writable":true,"enumerable":true,"configurable":false},"a":{"enumerable":false,"configurable":false},"p":{"value":6,"writable":false,"enumerable":false,"configurable":false}}
+{"value":26,"writable":false,"enumerable":false,"configurable":true}
+has 1 1 0, delete 1 1
+1 1
+set native to 12
+o.both = 'new'; o.native = 12; [o.both, o.native, o.lazy, o.lazy].join(): new!,native/data,lazy/lazy,lazy/lazy
+private 1 0 7 1 undefined
+y,d,both,native,lazy | y,z,d,a,p,both,native,lazy | y,d,both,native,lazy
+prototype 1 1 1
+[object Object] Thing, hash 1, callable 0 1 1
+clone 0 new, context 1, wrapper 0, code like 0
+sealed 1Object.isFrozen(o): true
+call 34, new 3,4
+entries 1,a,2,b 1
+made at once: {"x":1,"y":2}
+== v8-container.h
+1,two,3 3 5
+0,1.5,3,4.5 1 7.5
+map 2 v 1 1 2,v 0, set 2 1,s 1 1 0
+== v8-date.h, v8-regexp.h, v8-json.h, v8-proxy.h
+3.1536e+10 1971-01-01T00:00:00.000Z Fri, 01 Jan 1971 00:00:00 GMT, Sun Dec 20 2026 00:00:00 GMT+0000 (Coordinated Universal Time)
+(\d+)-(?<name>x+) 3 /(\d+)-(?<name>x+)/gi 12-XX,12,XX
+limit 0 0, bad 1 SyntaxError: Invalid regular expression: /(/: Unterminated group
+{"a":[1,2.5,"x",null,true],"b":{}}
+{
+  "a": [
+    1,
+    2.5,
+    "x",
+    null,
+    true
+  ],
+  "b": {}
+}
+proxy 99 1,two,3 1
+== v8-promise.h
+0 1 1 1 1 2, 11 21 21
+log: 10,20,20
+== v8-external.h, v8-maybe.h, v8-local-handle.h
+1 5
+1 3 4 0
+escaped, handles 1
+17 20
+== v8-array-buffer.h
+new Uint8Array(a): 0,0,0,200,0,0,0,0,0,0,0,0,0,0,0,0
+32 1 0 0, shared by 1
+String.fromCharCode(...new Uint8Array(b, 0, 13)): bytes of mine
+detached 1 1b.byteLength: 0
+freed 0 33
+r.resize(24); r.byteLength + ' of ' + r.maxByteLength: 24 of 64
+24 24, max 64, limit 0
+shared 8 1
+== v8-typed-array.h
+3 3 8 1: 24,27,30
+3 3 8 1: 24,27,30
+3 3 40 1: 120,123,126
+3 6 8 1: 6936,8478,10020
+3 6 40 1: 31608,-32386,-30844
+3 12 8 1: 555621144,757737252,959853360
+3 12 8 1: 555621144,757737252,959853360
+3 6 8 1: 0.0034637451171875,0.0099945068359375,0.02789306640625
+3 12 8 1: 5.3568340546025955e-19,9.672072170952006e-12,0.00017375941388309002
+3 24 8 1: 4.012093941915413e-91,4.411856953733465e+25,5.018944423545445e+141
+3 24 8 1: 3254456716856531736,4990620864970371888,6726785013084212040
+3 24 8 1: 3254456716856531736,4990620864970371888,6726785013084212040
+2 2 0 1: 0,0
+view 4 8, copied 8 12 33
+contents 3 9 7
+gone 2 1
+exit 0

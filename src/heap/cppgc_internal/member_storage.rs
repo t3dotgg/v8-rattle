@@ -4,8 +4,12 @@
 //
 // From src/heap/cppgc-internal/member-storage.cc, src/heap/cppgc-internal/member-storage.h
 
-use crate::include::cppgc::internal::member_storage::{CageBaseGlobal, CageBaseGlobalBase, CompressedPointer};
+use crate::include::cppgc::internal::member_storage::{CageBaseGlobal, CompressedPointer};
 use crate::include::cppgc::member::MemberBase;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::internal::member_storage::CageBaseGlobalBase;
+#[cfg(feature = "libv8.so")]
+use crate::imports::G_BASE;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,6 +24,7 @@ impl CageBaseGlobalUpdater {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static G_BASE: rt::Global<CageBaseGlobalBase> = rt::Global::new(CageBaseGlobalBase {
     cache_line: [
         -1, -1, -1, -1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,

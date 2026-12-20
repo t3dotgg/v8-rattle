@@ -6,27 +6,28 @@
 // From src/builtins/builtins-proxy-gen.cc, src/builtins/builtins-proxy-gen.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::selftest_selection::Call;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::functional::function_2;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_6, BitFieldBool17, BitFieldBool18, BitFieldU32_6_11};
+use crate::lib::type_traits::Call;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_6, BitField};
 use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::{Builtins, Generate};
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1168_VALUE, SOURCE_LOCATION_IMPL_1352_VALUE, SOURCE_LOCATION_IMPL_1425_VALUE,
-    SOURCE_LOCATION_IMPL_1450_VALUE, SOURCE_LOCATION_IMPL_1467_VALUE, SOURCE_LOCATION_IMPL_1529_VALUE,
-    SOURCE_LOCATION_IMPL_1589_VALUE, SOURCE_LOCATION_IMPL_1634_VALUE, SOURCE_LOCATION_IMPL_1663_VALUE,
-    SOURCE_LOCATION_IMPL_1709_VALUE, SOURCE_LOCATION_IMPL_1714_VALUE, SOURCE_LOCATION_IMPL_1741_VALUE,
-    SOURCE_LOCATION_IMPL_1841_VALUE, SOURCE_LOCATION_IMPL_1879_VALUE, SOURCE_LOCATION_IMPL_1912_VALUE,
+    SOURCE_LOCATION_IMPL_1165_VALUE, SOURCE_LOCATION_IMPL_1349_VALUE, SOURCE_LOCATION_IMPL_1422_VALUE,
+    SOURCE_LOCATION_IMPL_1447_VALUE, SOURCE_LOCATION_IMPL_1464_VALUE, SOURCE_LOCATION_IMPL_1526_VALUE,
+    SOURCE_LOCATION_IMPL_1587_VALUE, SOURCE_LOCATION_IMPL_1632_VALUE, SOURCE_LOCATION_IMPL_1661_VALUE,
+    SOURCE_LOCATION_IMPL_1707_VALUE, SOURCE_LOCATION_IMPL_1712_VALUE, SOURCE_LOCATION_IMPL_1739_VALUE,
+    SOURCE_LOCATION_IMPL_1841_VALUE, SOURCE_LOCATION_IMPL_1880_VALUE, SOURCE_LOCATION_IMPL_1912_VALUE,
     SOURCE_LOCATION_IMPL_1923_VALUE, SOURCE_LOCATION_IMPL_1986_VALUE, SOURCE_LOCATION_IMPL_1992_VALUE,
-    SOURCE_LOCATION_IMPL_2013_VALUE, SOURCE_LOCATION_IMPL_290_VALUE, SOURCE_LOCATION_IMPL_354_VALUE,
-    SOURCE_LOCATION_IMPL_422_VALUE, SOURCE_LOCATION_IMPL_462_VALUE, SOURCE_LOCATION_IMPL_550_VALUE,
-    SOURCE_LOCATION_IMPL_625_VALUE, SOURCE_LOCATION_IMPL_755_VALUE, SOURCE_LOCATION_IMPL_875_VALUE,
-    SOURCE_LOCATION_IMPL_880_VALUE, SOURCE_LOCATION_IMPL_890_VALUE, SOURCE_LOCATION_IMPL_897_VALUE,
-    SOURCE_LOCATION_IMPL_909_VALUE, SOURCE_LOCATION_IMPL_954_VALUE,
+    SOURCE_LOCATION_IMPL_2013_VALUE, SOURCE_LOCATION_IMPL_289_VALUE, SOURCE_LOCATION_IMPL_354_VALUE,
+    SOURCE_LOCATION_IMPL_423_VALUE, SOURCE_LOCATION_IMPL_462_VALUE, SOURCE_LOCATION_IMPL_549_VALUE,
+    SOURCE_LOCATION_IMPL_623_VALUE, SOURCE_LOCATION_IMPL_751_VALUE, SOURCE_LOCATION_IMPL_871_VALUE,
+    SOURCE_LOCATION_IMPL_876_VALUE, SOURCE_LOCATION_IMPL_886_VALUE, SOURCE_LOCATION_IMPL_893_VALUE,
+    SOURCE_LOCATION_IMPL_905_VALUE, SOURCE_LOCATION_IMPL_951_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::{
     MACHINE_REPRESENTATION_OF_VALUE, PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT, PHI_MACHINE_REPRESENTATION_OF_MAP,
@@ -47,7 +48,7 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::{BranchHint, ConvertReceiverMode, GotoHint, LanguageMode, TAGGED_SIZE, int31_t};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, Parameter,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
     TypedCodeAssemblerVariable, cast_2, cast_4,
 };
 use crate::src::execution::isolate::Isolate;
@@ -69,7 +70,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::PropertyDetails;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::InternalizedString;
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapObject, UnionObject};
+use crate::src::objects::union::{JSAny, MaybeObject, UnionHeapObject};
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
 use rt::offset_of;
@@ -111,7 +112,7 @@ impl ProxiesCodeStubAssembler {
             target,
             name,
             trap_result,
-            AccessKind::access_kind(access_kind.to_i32() as u32),
+            AccessKind::from_raw(access_kind.to_i32() as u32),
         );
     }
 }
@@ -327,11 +328,11 @@ impl CallProxyAssembler {
         let proxy = Self::parameter::<JSProxy>(
             this,
             CallTrampolineDescriptorParameterIndices::Function,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1168_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1165_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            CallTrampolineDescriptorParameterIndices::Context,
+            CallTrampolineDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2013_VALUE.p() }),
         );
         CodeStubAssembler::perform_stack_check(&raw mut (*this).base.base, context);
@@ -364,7 +365,7 @@ impl CallProxyAssembler {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_null(
                 &raw mut (*this).base.base,
                 TNode::<Object>::from_t_node_null_union_null(handler),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1529_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1526_VALUE.p() }),
             )),
             throw_proxy_handler_revoked,
             GotoHint::None,
@@ -385,7 +386,7 @@ impl CallProxyAssembler {
         let trap = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::get_method(
             &raw mut (*this).base.base,
             context,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_null_union_null(handler),
+            TNode::<JSAny>::from_t_node_null_union_null(handler),
             trap_name,
             trap_undefined,
         ));
@@ -408,20 +409,18 @@ impl CallProxyAssembler {
             ),
         );
         // 8. Return Call(trap, handler, «target, thisArgument, argArray»).
-        let result = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_context::<
-            Object,
-            Object,
-            UnionHeapNumberBigInt,
-            JSArray,
-        >(
-            &raw mut (*this).base.base,
-            context,
-            trap,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_null_union_null(handler),
-            target,
-            receiver,
-            array,
-        ));
+        let result =
+            TNode::<Object>::from_t_node_js_any(
+                CodeStubAssembler::call_js_any_context::<Object, Object, JSAny, JSArray>(
+                    &raw mut (*this).base.base,
+                    context,
+                    trap,
+                    TNode::<JSAny>::from_t_node_null_union_null(handler),
+                    target,
+                    receiver,
+                    array,
+                ),
+            );
         CodeStubArguments::pop_and_return(
             args,
             <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
@@ -518,12 +517,12 @@ impl ConstructProxyAssembler {
         let new_target = Self::parameter::<Object>(
             this,
             JSTrampolineDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1450_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1447_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            JSTrampolineDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1589_VALUE.p() }),
+            JSTrampolineDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1587_VALUE.p() }),
         );
         CodeStubAssembler::perform_stack_check(&raw mut (*this).base.base, context);
         rt::object!(
@@ -582,7 +581,7 @@ impl ConstructProxyAssembler {
         let trap = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::get_method(
             &raw mut (*this).base.base,
             context,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_null_union_null(handler),
+            TNode::<JSAny>::from_t_node_null_union_null(handler),
             trap_name,
             trap_undefined,
         ));
@@ -608,7 +607,7 @@ impl ConstructProxyAssembler {
             &raw mut (*this).base.base,
             context,
             trap,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_null_union_null(handler),
+            TNode::<JSAny>::from_t_node_null_union_null(handler),
             target,
             array,
             new_target,
@@ -618,7 +617,7 @@ impl ConstructProxyAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_js_any(new_obj),
+                TNode::<MaybeObject>::from_t_node_js_any(new_obj),
             )),
             not_an_object,
             GotoHint::None,
@@ -627,8 +626,8 @@ impl ConstructProxyAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::js_any_is_not_primitive(
                 &raw mut (*this).base.base,
-                <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                    &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+                <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(
+                    &mut CodeAssembler::cast_t_node::<JSAny>(
                         &raw mut (*this).base.base.base_code_assembler,
                         new_obj,
                         rt::EMPTY.as_ptr(),
@@ -645,7 +644,7 @@ impl ConstructProxyAssembler {
             &raw mut (*this).base.base,
             context,
             MessageTemplate::ProxyConstructNonObject,
-            optional::<TNode<Object>>::from_v_6::<TNode<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(new_obj),
+            optional::<TNode<Object>>::from_v_3::<TNode<JSAny>, JSAny>(new_obj),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
         );
@@ -767,7 +766,7 @@ impl ProxiesCodeStubAssembler {
         CodeStubAssembler::try_get_own_property_uint32_t(
             this as *mut CodeStubAssembler,
             context,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_js_receiver(target),
+            TNode::<JSAny>::from_t_node_js_receiver(target),
             target,
             map,
             TNode::<Int32T>::from_t_node_uint16_t(instance_type),
@@ -877,7 +876,7 @@ impl ProxiesCodeStubAssembler {
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                         this as *mut CodeStubAssembler,
                         getter,
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1879_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1880_VALUE.p() }),
                     )),
                     continue_check,
                     GotoHint::None,
@@ -887,7 +886,7 @@ impl ProxiesCodeStubAssembler {
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_null(
                         this as *mut CodeStubAssembler,
                         getter,
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1425_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1422_VALUE.p() }),
                     )),
                     continue_check,
                     GotoHint::None,
@@ -900,7 +899,7 @@ impl ProxiesCodeStubAssembler {
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                         this as *mut CodeStubAssembler,
                         trap_result,
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_755_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_751_VALUE.p() }),
                     )),
                     throw_non_configurable_accessor,
                     GotoHint::None,
@@ -923,7 +922,7 @@ impl ProxiesCodeStubAssembler {
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                         this as *mut CodeStubAssembler,
                         setter,
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_625_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_623_VALUE.p() }),
                     )),
                     throw_non_configurable_accessor,
                     GotoHint::None,
@@ -933,7 +932,7 @@ impl ProxiesCodeStubAssembler {
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_null(
                         this as *mut CodeStubAssembler,
                         setter,
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_290_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_289_VALUE.p() }),
                     )),
                     throw_non_configurable_accessor,
                     GotoHint::None,
@@ -946,7 +945,7 @@ impl ProxiesCodeStubAssembler {
                     this as *mut CodeStubAssembler,
                     context,
                     MessageTemplate::ProxyGetNonConfigurableData,
-                    optional::<TNode<Object>>::from_v_6::<TNode<Name>, Name>(name),
+                    optional::<TNode<Object>>::from_v_3::<TNode<Name>, Name>(name),
                     optional::<TNode<Object>>::from_v(TypedCodeAssemblerVariable::<Object>::value(var_value)),
                     optional::<TNode<Object>>::from_v_ref(trap_result),
                 );
@@ -955,7 +954,7 @@ impl ProxiesCodeStubAssembler {
                     this as *mut CodeStubAssembler,
                     context,
                     MessageTemplate::ProxySetFrozenData,
-                    optional::<TNode<Object>>::from_v_6::<TNode<Name>, Name>(name),
+                    optional::<TNode<Object>>::from_v_3::<TNode<Name>, Name>(name),
                     optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
                     optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
                 );
@@ -966,7 +965,7 @@ impl ProxiesCodeStubAssembler {
                     this as *mut CodeStubAssembler,
                     context,
                     MessageTemplate::ProxyGetNonConfigurableAccessor,
-                    optional::<TNode<Object>>::from_v_6::<TNode<Name>, Name>(name),
+                    optional::<TNode<Object>>::from_v_3::<TNode<Name>, Name>(name),
                     optional::<TNode<Object>>::from_v_ref(trap_result),
                     optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
                 );
@@ -975,7 +974,7 @@ impl ProxiesCodeStubAssembler {
                     this as *mut CodeStubAssembler,
                     context,
                     MessageTemplate::ProxySetFrozenAccessor,
-                    optional::<TNode<Object>>::from_v_6::<TNode<Name>, Name>(name),
+                    optional::<TNode<Object>>::from_v_3::<TNode<Name>, Name>(name),
                     optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
                     optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
                 );
@@ -1070,7 +1069,7 @@ impl ProxiesCodeStubAssembler {
         CodeStubAssembler::try_get_own_property_uint32_t(
             this as *mut CodeStubAssembler,
             context,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_js_receiver(target),
+            TNode::<JSAny>::from_t_node_js_receiver(target),
             target,
             target_map,
             TNode::<Int32T>::from_t_node_uint16_t(instance_type),
@@ -1114,7 +1113,7 @@ impl ProxiesCodeStubAssembler {
             this as *mut CodeStubAssembler,
             context,
             MessageTemplate::ProxyHasNonConfigurable,
-            optional::<TNode<Object>>::from_v_6::<TNode<Name>, Name>(name),
+            optional::<TNode<Object>>::from_v_3::<TNode<Name>, Name>(name),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
         );
@@ -1123,7 +1122,7 @@ impl ProxiesCodeStubAssembler {
             this as *mut CodeStubAssembler,
             context,
             MessageTemplate::ProxyHasNonExtensible,
-            optional::<TNode<Object>>::from_v_6::<TNode<Name>, Name>(name),
+            optional::<TNode<Object>>::from_v_3::<TNode<Name>, Name>(name),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
         );
@@ -1214,7 +1213,7 @@ impl ProxiesCodeStubAssembler {
         CodeStubAssembler::try_get_own_property_uint32_t(
             this as *mut CodeStubAssembler,
             context,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_js_receiver(target),
+            TNode::<JSAny>::from_t_node_js_receiver(target),
             target,
             target_map,
             TNode::<Int32T>::from_t_node_uint16_t(instance_type),
@@ -1257,7 +1256,7 @@ impl ProxiesCodeStubAssembler {
             this as *mut CodeStubAssembler,
             context,
             MessageTemplate::ProxyDeletePropertyNonConfigurable,
-            optional::<TNode<Object>>::from_v_6::<TNode<Name>, Name>(name),
+            optional::<TNode<Object>>::from_v_3::<TNode<Name>, Name>(name),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
         );
@@ -1266,7 +1265,7 @@ impl ProxiesCodeStubAssembler {
             this as *mut CodeStubAssembler,
             context,
             MessageTemplate::ProxyDeletePropertyNonExtensible,
-            optional::<TNode<Object>>::from_v_6::<TNode<Name>, Name>(name),
+            optional::<TNode<Object>>::from_v_3::<TNode<Name>, Name>(name),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
         );
@@ -1308,14 +1307,14 @@ impl ProxyGetPropertyFastPathAssembler {
         let proxy = Self::parameter::<JSProxy>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_9::Proxy,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1663_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1661_VALUE.p() }),
         );
         let name = Self::parameter::<Name>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_9::Name,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_354_VALUE.p() }),
         );
-        let receiver = Self::parameter::<UnionHeapNumberBigInt>(
+        let receiver = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_9::Receiver,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1841_VALUE.p() }),
@@ -1323,12 +1322,12 @@ impl ProxyGetPropertyFastPathAssembler {
         let handler = Self::parameter::<DataHandler>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_9::Handler,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_890_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_886_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_9::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_909_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_9::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_905_VALUE.p() }),
         );
         rt::object!(
             accessors =
@@ -1356,8 +1355,8 @@ impl ProxyGetPropertyFastPathAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionObject>::from_t_node_heap_object(target),
-                TNode::<UnionObject>::from_t_node_null_read_only(CodeStubAssembler::null_constant(
+                TNode::<UnionHeapObject>::from_t_node_heap_object(target),
+                TNode::<UnionHeapObject>::from_t_node_null_read_only(CodeStubAssembler::null_constant(
                     &raw mut (*this).base.base,
                 )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1986_VALUE.p() }),
@@ -1387,8 +1386,8 @@ impl ProxyGetPropertyFastPathAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionObject>::from_t_node_map(target_check_map),
-                TNode::<UnionObject>::from_t_node_map(target_map),
+                TNode::<UnionHeapObject>::from_t_node_map(target_check_map),
+                TNode::<UnionHeapObject>::from_t_node_map(target_map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1992_VALUE.p() }),
             )),
             miss,
@@ -1410,17 +1409,17 @@ impl ProxyGetPropertyFastPathAssembler {
         );
         let load_ic_handler = TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::smi_to_int32(
             &raw mut (*this).base.base,
-            <CodeAssemblerCheckedNode<UnionHeapObject, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<
-                UnionHeapObject,
-            >(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeStubAssembler::load_maybe_weak_object_field(
-                    &raw mut (*this).base.base,
-                    TNode::<HeapObject>::from_t_node_data_handler(handler),
-                    DataHandler::offset_of(LoadHandler::PROXY_GET_SMI_HANDLER_DATA_INDEX - 1),
+            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_smi_t_node(
+                &mut CodeAssembler::cast_t_node::<MaybeObject>(
+                    &raw mut (*this).base.base.base_code_assembler,
+                    CodeStubAssembler::load_maybe_weak_object_field(
+                        &raw mut (*this).base.base,
+                        TNode::<HeapObject>::from_t_node_data_handler(handler),
+                        DataHandler::offset_of(LoadHandler::PROXY_GET_SMI_HANDLER_DATA_INDEX - 1),
+                    ),
+                    rt::EMPTY.as_ptr(),
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+            ),
         ));
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
@@ -1442,9 +1441,9 @@ impl ProxyGetPropertyFastPathAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionObject>::from_t_node_map(load_ic_map),
-                TNode::<UnionObject>::from_t_node_map(handler_map),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_422_VALUE.p() }),
+                TNode::<UnionHeapObject>::from_t_node_map(load_ic_map),
+                TNode::<UnionHeapObject>::from_t_node_map(handler_map),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_423_VALUE.p() }),
             )),
             miss,
             GotoHint::None,
@@ -1458,7 +1457,7 @@ impl ProxyGetPropertyFastPathAssembler {
                 11,
                 u32,
                 { BIT_FIELD_SHIFT_6 },
-                { BitFieldU32_6_11::MASK_U32 },
+                { BitField::<u32, 6, 11, u32>::MASK_U32 },
             >(&raw mut (*this).base.base, load_ic_handler)),
         );
         let offset = CodeAssembler::int_ptr_mul(
@@ -1466,7 +1465,7 @@ impl ProxyGetPropertyFastPathAssembler {
             offset_in_words,
             CodeAssembler::int_ptr_constant(&raw mut (*this).base.base.base_code_assembler, TAGGED_SIZE as isize),
         );
-        let is_inobject = CodeStubAssembler::is_set_word32::<{ BitFieldBool17::MASK_BOOL }>(
+        let is_inobject = CodeStubAssembler::is_set_word32::<{ <BitField<bool, 17, 1>>::MASK_BOOL }>(
             &raw mut (*this).base.base,
             load_ic_handler,
         );
@@ -1502,10 +1501,12 @@ impl ProxyGetPropertyFastPathAssembler {
         };
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32::<{ BitFieldBool18::MASK_BOOL }>(
-                &raw mut (*this).base.base,
-                load_ic_handler,
-            )),
+            TNode::<IntegralT>::from_t_node(
+                CodeStubAssembler::is_set_word32::<{ <BitField<bool, 18, 1>>::MASK_BOOL }>(
+                    &raw mut (*this).base.base,
+                    load_ic_handler,
+                ),
+            ),
             miss,
             GotoHint::None,
         );
@@ -1533,16 +1534,16 @@ impl ProxyGetPropertyFastPathAssembler {
                 &raw mut (*this).base.base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                     &raw mut (*this).base.base,
-                    TNode::<UnionObject>::from_t_node_object(call_ic_target),
-                    TNode::<UnionObject>::from_t_node_object(trap),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1634_VALUE.p() }),
+                    TNode::<UnionHeapObject>::from_t_node_object(call_ic_target),
+                    TNode::<UnionHeapObject>::from_t_node_object(trap),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1632_VALUE.p() }),
                 )),
                 miss,
                 GotoHint::None,
             );
             let counter =
-                <CodeAssemblerCheckedNode<UnionHeapObject, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<
-                    UnionHeapObject,
+                <CodeAssemblerCheckedNode<MaybeObject, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<
+                    MaybeObject,
                 >(
                     &raw mut (*this).base.base.base_code_assembler,
                     CodeStubAssembler::load_maybe_weak_object_field(
@@ -1631,9 +1632,9 @@ impl ProxyGetPropertyFastPathAssembler {
                 &raw mut (*this).base.base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                     &raw mut (*this).base.base,
-                    TNode::<UnionObject>::from_t_node_map(target_check_map),
-                    TNode::<UnionObject>::from_t_node_map(new_target_map),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_954_VALUE.p() }),
+                    TNode::<UnionHeapObject>::from_t_node_map(target_check_map),
+                    TNode::<UnionHeapObject>::from_t_node_map(new_target_map),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_951_VALUE.p() }),
                 )),
                 check_result,
                 GotoHint::None,
@@ -1728,19 +1729,8 @@ impl rt::Destroy for ProxyGetPropertyFastPathAssembler {
     unsafe fn destroy(this: *mut ProxyGetPropertyFastPathAssembler) { ProxyGetPropertyFastPathAssembler::destroy(this) }
 }
 
-impl Call<TNode<HeapObject>, 0> for ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<HeapObject> {
-        ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure::call(this)
-    }
-}
-
-impl Call<TNode<HeapObject>, 0> for ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<HeapObject> {
-        ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure_2::call(this)
-    }
-}
+rt::forward!(ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure as Call<TNode<HeapObject>, 0, (), ()>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
+rt::forward!(ProxyGetPropertyFastPathAssemblerGenerateProxyGetPropertyFastPathImplClosure_2 as Call<TNode<HeapObject>, 0, (), ()>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
 
 impl Generate {
     pub unsafe fn ProxyGetPropertyTrapResultLazyDeoptContinuation(state: *mut CodeAssemblerState) {
@@ -1769,27 +1759,27 @@ impl ProxyGetPropertyTrapResultLazyDeoptContinuationAssembler {
     pub unsafe fn generate_proxy_get_property_trap_result_lazy_deopt_continuation_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1741_VALUE.p() }),
+            ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1739_VALUE.p() }),
         );
         let target = Self::parameter::<JSReceiver>(
             this,
             ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_550_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_549_VALUE.p() }),
         );
-        let key = Self::parameter::<UnionHeapNumberBigInt>(
+        let key = Self::parameter::<JSAny>(
             this,
             ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::Key,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_875_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_871_VALUE.p() }),
         );
         let trap_result = Self::parameter::<Object>(
             this,
             ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::TrapResult,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_880_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_876_VALUE.p() }),
         );
         let name = <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_builtin_object::<UnionHeapNumberBigInt>(
+            CodeAssembler::call_builtin_object::<JSAny>(
                 &raw mut (*this).base.base.base_code_assembler,
                 builtin::ToName,
                 TNode::<Object>::from_t_node_context(context),
@@ -1863,28 +1853,28 @@ impl ProxySetPropertyTrapResultLazyDeoptContinuationAssembler {
     pub unsafe fn generate_proxy_set_property_trap_result_lazy_deopt_continuation_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ProxySetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1714_VALUE.p() }),
+            ProxySetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1712_VALUE.p() }),
         );
         let target = Self::parameter::<JSReceiver>(
             this,
             ProxySetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1352_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1349_VALUE.p() }),
         );
-        let key = Self::parameter::<UnionHeapNumberBigInt>(
+        let key = Self::parameter::<JSAny>(
             this,
             ProxySetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::Key,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1467_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1464_VALUE.p() }),
         );
         let value = Self::parameter::<Object>(
             this,
             ProxySetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1709_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1707_VALUE.p() }),
         );
         let language_mode = Self::parameter::<Smi>(
             this,
             ProxySetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices::LanguageMode,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_897_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_893_VALUE.p() }),
         );
         let trap_result = Self::parameter::<Object>(
             this,
@@ -1907,7 +1897,7 @@ impl ProxySetPropertyTrapResultLazyDeoptContinuationAssembler {
         bind_2!(this, if_true);
         let name = <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_builtin_object::<UnionHeapNumberBigInt>(
+            CodeAssembler::call_builtin_object::<JSAny>(
                 &raw mut (*this).base.base.base_code_assembler,
                 builtin::ToName,
                 TNode::<Object>::from_t_node_context(context),
@@ -1956,7 +1946,7 @@ impl ProxySetPropertyTrapResultLazyDeoptContinuationAssembler {
             let name =
                 <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
                     &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssembler::call_builtin_object::<UnionHeapNumberBigInt>(
+                    CodeAssembler::call_builtin_object::<JSAny>(
                         &raw mut (*this).base.base.base_code_assembler,
                         builtin::ToName,
                         TNode::<Object>::from_t_node_context(context),
@@ -1968,7 +1958,7 @@ impl ProxySetPropertyTrapResultLazyDeoptContinuationAssembler {
                 &raw mut (*this).base.base,
                 context,
                 MessageTemplate::ProxyTrapReturnedFalsishFor,
-                optional::<TNode<Object>>::from_v_6::<TNode<InternalizedString>, InternalizedString>(
+                optional::<TNode<Object>>::from_v_3::<TNode<InternalizedString>, InternalizedString>(
                     CodeAssembler::heap_constant_no_hole::<InternalizedString>(
                         &raw mut (*this).base.base.base_code_assembler,
                         FactoryBase::<Factory>::set_string_2(Isolate::factory(CodeAssembler::isolate(
@@ -1976,7 +1966,7 @@ impl ProxySetPropertyTrapResultLazyDeoptContinuationAssembler {
                         )) as *mut FactoryBase<Factory>),
                     ),
                 ),
-                optional::<TNode<Object>>::from_v_6::<TNode<Name>, Name>(name),
+                optional::<TNode<Object>>::from_v_3::<TNode<Name>, Name>(name),
                 optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             );
             bind_2!(this, if_sloppy);

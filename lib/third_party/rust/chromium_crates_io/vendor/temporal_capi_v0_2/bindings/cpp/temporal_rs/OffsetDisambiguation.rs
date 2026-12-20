@@ -1,7 +1,7 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/OffsetDisambiguation.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/OffsetDisambiguation.hpp
 
-use crate::experimental::redline::fast::scope::New;
-use crate::src::handles::maybe_handles;
+use crate::include::v8_maybe::New;
+use crate::lib::optional::NewWithNullMaybeType;
 
 pub type CapiOffsetDisambiguation = u32;
 pub const OFFSET_DISAMBIGUATION_USE: CapiOffsetDisambiguation = 0;
@@ -37,15 +37,8 @@ impl OffsetDisambiguation {
     pub unsafe fn from_offset_disambiguation_value(v: OffsetDisambiguationValue) -> Self { Self { value: v } }
 }
 
-impl New for OffsetDisambiguation {
-    #[inline(always)]
-    unsafe fn new() -> Self { OffsetDisambiguation::new() }
-}
-
-impl maybe_handles::New<OffsetDisambiguationValue> for OffsetDisambiguation {
-    #[inline(always)]
-    unsafe fn new(v: OffsetDisambiguationValue) -> Self { OffsetDisambiguation::from_offset_disambiguation_value(v) }
-}
+rt::forward!(OffsetDisambiguation as New: new() -> Self = Self::new);
+rt::forward!(OffsetDisambiguation as NewWithNullMaybeType<OffsetDisambiguationValue>: new(v: OffsetDisambiguationValue) -> Self = Self::from_offset_disambiguation_value);
 
 impl OffsetDisambiguation {
     #[inline]

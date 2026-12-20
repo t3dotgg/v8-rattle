@@ -18,19 +18,17 @@
 //
 // From third_party/icu/source/i18n/unicode/listformatter.h
 
-use crate::imports::destroy_23;
+use crate::imports::dispose_22;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::FormattedValue;
 use crate::opaque::{FormattedListData, ListFormatInternal};
 
-// * \endcond
+// \endcond
 
-// *
 // \file
 // \brief C++ API: API for formatting a list.
 
-/// *
 /// An immutable class containing the result of a list formatting operation.
 ///
 /// Instances of this class are immutable and thread-safe.
@@ -55,10 +53,9 @@ pub struct FormattedList {
 
 impl rt::Destroy for FormattedList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FormattedList) { destroy_23(this) }
+    unsafe fn destroy(this: *mut FormattedList) { dispose_22(this) }
 }
 
-/// *
 /// An immutable class for formatting a list, using data from CLDR (or supplied
 /// separately).
 ///

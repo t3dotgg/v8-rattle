@@ -12,7 +12,7 @@ use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, unchecked_cast};
 use crate::src::heap::allocation_result::AllocationOrigin;
-use crate::src::heap::factory::{
+use crate::src::heap::factory_base::{
     AllocateRaw, AllocationTypeForInPlaceInternalizableString, CanAllocateInReadOnlySpace, ProcessNewScript,
 };
 use crate::src::heap::heap::Heap;
@@ -60,12 +60,7 @@ impl LocalFactory {
     pub unsafe fn can_allocate_in_read_only_space(this: *mut Self) -> bool { false }
 }
 
-impl CanAllocateInReadOnlySpace for LocalFactory {
-    #[inline(always)]
-    unsafe fn can_allocate_in_read_only_space(this: *mut Self) -> bool {
-        LocalFactory::can_allocate_in_read_only_space(this)
-    }
-}
+rt::forward!(LocalFactory as CanAllocateInReadOnlySpace: can_allocate_in_read_only_space(this: *mut Self) -> bool = Self::can_allocate_in_read_only_space);
 
 impl LocalFactory {
     #[inline]
@@ -94,18 +89,13 @@ impl LocalFactory {
 
     #[inline]
     pub unsafe fn allocation_type_for_in_place_internalizable_string(this: *mut Self) -> AllocationType {
-        Heap::allocation_type_for_in_place_internalizable_strings(LocalHeap::as_heap(LocalIsolate::heap(
+        Heap::allocation_type_for_in_place_internalizable_strings(LocalHeap::as_heap(LocalIsolate::heap_mut(
             Self::isolate(this),
         )))
     }
 }
 
-impl AllocationTypeForInPlaceInternalizableString for LocalFactory {
-    #[inline(always)]
-    unsafe fn allocation_type_for_in_place_internalizable_string(this: *mut Self) -> AllocationType {
-        LocalFactory::allocation_type_for_in_place_internalizable_string(this)
-    }
-}
+rt::forward!(LocalFactory as AllocationTypeForInPlaceInternalizableString: allocation_type_for_in_place_internalizable_string(this: *mut Self) -> AllocationType = Self::allocation_type_for_in_place_internalizable_string);
 
 impl LocalFactory {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
@@ -130,18 +120,13 @@ impl LocalFactory {
         // For now, prevent accidentally creating more scripts that don't get added to
         // the script list with a simple DCHECK.
         let script_id = Script::id(script.arrow().arrow().arrow());
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             LocalLogger::script_event(LocalIsolate::v8_file_logger(Self::isolate(this)), script_event_type, script_id);
         }
     }
 }
 
-impl ProcessNewScript for LocalFactory {
-    #[inline(always)]
-    unsafe fn process_new_script(this: *mut Self, script: DirectHandle<Script>, script_event_type: ScriptEventType) {
-        LocalFactory::process_new_script(this, script, script_event_type)
-    }
-}
+rt::forward!(LocalFactory as ProcessNewScript: process_new_script(this: *mut Self, script: DirectHandle<Script>, script_event_type: ScriptEventType) = Self::process_new_script);
 
 impl LocalFactory {
     /// ------
@@ -154,7 +139,7 @@ impl LocalFactory {
         hint: AllocationHint,
     ) -> TaggedHeapObject {
         HeapObject::from_address(LocalHeap::allocate_raw_or_fail(
-            LocalIsolate::heap(Self::isolate(this)),
+            LocalIsolate::heap_mut(Self::isolate(this)),
             size,
             allocation,
             AllocationOrigin::Runtime,
@@ -164,15 +149,4 @@ impl LocalFactory {
     }
 }
 
-impl AllocateRaw for LocalFactory {
-    #[inline(always)]
-    unsafe fn allocate_raw(
-        this: *mut Self,
-        size: i32,
-        allocation: AllocationType,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> TaggedHeapObject {
-        LocalFactory::allocate_raw(this, size, allocation, alignment, hint)
-    }
-}
+rt::forward!(LocalFactory as AllocateRaw: allocate_raw(this: *mut Self, size: i32, allocation: AllocationType, alignment: AllocationAlignment, hint: AllocationHint) -> TaggedHeapObject = Self::allocate_raw);

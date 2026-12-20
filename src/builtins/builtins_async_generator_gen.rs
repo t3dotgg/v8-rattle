@@ -6,16 +6,17 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::minimize_command::Call;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::function_23;
+use crate::lib::functional::function_13;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::optional;
 use crate::lib::source_location::source_location;
-use crate::lib::utility::{PairJSFunctionTNode, make_pair};
+use crate::lib::type_traits::CallWithSeed;
+use crate::lib::utility::{make_pair, pair};
 use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Generate;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_async_gen::{AsyncBuiltinsAssembler, AwaitBehavior};
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_44,
@@ -29,19 +30,19 @@ use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_77,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1001_VALUE, SOURCE_LOCATION_IMPL_1116_VALUE, SOURCE_LOCATION_IMPL_1176_VALUE,
-    SOURCE_LOCATION_IMPL_1178_VALUE, SOURCE_LOCATION_IMPL_1191_VALUE, SOURCE_LOCATION_IMPL_122_VALUE,
-    SOURCE_LOCATION_IMPL_1240_VALUE, SOURCE_LOCATION_IMPL_1267_VALUE, SOURCE_LOCATION_IMPL_1274_VALUE,
-    SOURCE_LOCATION_IMPL_1287_VALUE, SOURCE_LOCATION_IMPL_1307_VALUE, SOURCE_LOCATION_IMPL_1336_VALUE,
-    SOURCE_LOCATION_IMPL_1355_VALUE, SOURCE_LOCATION_IMPL_1485_VALUE, SOURCE_LOCATION_IMPL_1576_VALUE,
-    SOURCE_LOCATION_IMPL_1648_VALUE, SOURCE_LOCATION_IMPL_1711_VALUE, SOURCE_LOCATION_IMPL_1725_VALUE,
-    SOURCE_LOCATION_IMPL_1774_VALUE, SOURCE_LOCATION_IMPL_1874_VALUE, SOURCE_LOCATION_IMPL_2015_VALUE,
-    SOURCE_LOCATION_IMPL_2017_VALUE, SOURCE_LOCATION_IMPL_29_VALUE, SOURCE_LOCATION_IMPL_306_VALUE,
-    SOURCE_LOCATION_IMPL_316_VALUE, SOURCE_LOCATION_IMPL_357_VALUE, SOURCE_LOCATION_IMPL_450_VALUE,
-    SOURCE_LOCATION_IMPL_470_VALUE, SOURCE_LOCATION_IMPL_639_VALUE, SOURCE_LOCATION_IMPL_645_VALUE,
-    SOURCE_LOCATION_IMPL_709_VALUE, SOURCE_LOCATION_IMPL_847_VALUE, SOURCE_LOCATION_IMPL_852_VALUE,
-    SOURCE_LOCATION_IMPL_861_VALUE, SOURCE_LOCATION_IMPL_876_VALUE, SOURCE_LOCATION_IMPL_915_VALUE,
-    SOURCE_LOCATION_IMPL_962_VALUE,
+    SOURCE_LOCATION_IMPL_1114_VALUE, SOURCE_LOCATION_IMPL_1173_VALUE, SOURCE_LOCATION_IMPL_1175_VALUE,
+    SOURCE_LOCATION_IMPL_1188_VALUE, SOURCE_LOCATION_IMPL_122_VALUE, SOURCE_LOCATION_IMPL_1237_VALUE,
+    SOURCE_LOCATION_IMPL_1264_VALUE, SOURCE_LOCATION_IMPL_1271_VALUE, SOURCE_LOCATION_IMPL_1284_VALUE,
+    SOURCE_LOCATION_IMPL_1304_VALUE, SOURCE_LOCATION_IMPL_1333_VALUE, SOURCE_LOCATION_IMPL_1352_VALUE,
+    SOURCE_LOCATION_IMPL_1482_VALUE, SOURCE_LOCATION_IMPL_1573_VALUE, SOURCE_LOCATION_IMPL_1646_VALUE,
+    SOURCE_LOCATION_IMPL_1709_VALUE, SOURCE_LOCATION_IMPL_1723_VALUE, SOURCE_LOCATION_IMPL_1772_VALUE,
+    SOURCE_LOCATION_IMPL_1875_VALUE, SOURCE_LOCATION_IMPL_2015_VALUE, SOURCE_LOCATION_IMPL_2017_VALUE,
+    SOURCE_LOCATION_IMPL_29_VALUE, SOURCE_LOCATION_IMPL_305_VALUE, SOURCE_LOCATION_IMPL_316_VALUE,
+    SOURCE_LOCATION_IMPL_357_VALUE, SOURCE_LOCATION_IMPL_450_VALUE, SOURCE_LOCATION_IMPL_470_VALUE,
+    SOURCE_LOCATION_IMPL_637_VALUE, SOURCE_LOCATION_IMPL_643_VALUE, SOURCE_LOCATION_IMPL_705_VALUE,
+    SOURCE_LOCATION_IMPL_843_VALUE, SOURCE_LOCATION_IMPL_848_VALUE, SOURCE_LOCATION_IMPL_857_VALUE,
+    SOURCE_LOCATION_IMPL_872_VALUE, SOURCE_LOCATION_IMPL_911_VALUE, SOURCE_LOCATION_IMPL_959_VALUE,
+    SOURCE_LOCATION_IMPL_996_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT, PHI_MACHINE_REPRESENTATION_OF_JS_FUNCTION,
@@ -56,19 +57,20 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::tnode::{
     BoolT, Int32T, IntegralT, MACHINE_REPRESENTATION_OF_VALUE_2, MACHINE_REPRESENTATION_OF_VALUE_3,
-    MachineRepresentationOf, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, TNodeTheHole, Word32T,
+    MachineRepresentationOf, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, Word32T,
 };
 use crate::src::common::globals::{BranchHint, GotoHint};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, Parameter, ScopedExceptionHandler, TypedCodeAssemblerVariable,
+    CodeAssemblerVariable, ScopedExceptionHandler, TypedCodeAssemblerVariable,
 };
 use crate::src::objects::contexts::{Context, ContextField, NativeContext};
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_generator::{AsyncGeneratorRequest, JSAsyncGeneratorObject, JSGeneratorObject, ResumeMode};
-use crate::src::objects::js_objects::{JSIteratorResult, JSObject};
+use crate::src::objects::js_objects::{JSIteratorResult, JSMessageObject, JSObject};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::microtask::{
     AsyncResumeTask, AsyncResumeTaskKind, ObjectTraitsAsyncResumeTask, ObjectTraitsMicrotask,
@@ -77,7 +79,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{False, True, Undefined};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::ReadOnly;
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapObject, UnionObject};
+use crate::src::objects::union::{JSAny, MaybeObject, Union, UnionHeapObject};
 use crate::src::roots::roots::RootIndex;
 use rt::offset_of;
 
@@ -98,7 +100,7 @@ impl AsyncGeneratorBuiltinsAssembler {
 
     #[inline]
     pub unsafe fn load_generator_state(this: *mut Self, generator: TNode<JSGeneratorObject>) -> TNode<Smi> {
-        CodeStubAssembler::load_object_field_smi(
+        CodeStubAssembler::load_object_field_as_smi(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_js_generator_object(generator),
             offset_of!(JSGeneratorObject, continuation) as i32,
@@ -135,8 +137,8 @@ impl AsyncGeneratorBuiltinsAssembler {
         );
         CodeStubAssembler::tagged_equal(
             &raw mut (*this).base.base.base,
-            TNode::<UnionObject>::from_t_node_object(is_generator_awaiting),
-            TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+            TNode::<UnionHeapObject>::from_t_node_object(is_generator_awaiting),
+            TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 1,
             )),
@@ -191,7 +193,7 @@ impl AsyncGeneratorBuiltinsAssembler {
         this: *mut Self,
         generator: TNode<JSGeneratorObject>,
     ) -> TNode<HeapObject> {
-        CodeStubAssembler::load_object_field_heap_object(
+        CodeStubAssembler::load_object_field_as_heap_object(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_js_generator_object(generator),
             offset_of!(JSAsyncGeneratorObject, queue) as i32,
@@ -203,7 +205,7 @@ impl AsyncGeneratorBuiltinsAssembler {
         this: *mut Self,
         request: TNode<AsyncGeneratorRequest>,
     ) -> TNode<Smi> {
-        CodeStubAssembler::load_object_field_smi(
+        CodeStubAssembler::load_object_field_as_smi(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_async_generator_request(request),
             offset_of!(AsyncGeneratorRequest, resume_mode) as i32,
@@ -215,7 +217,7 @@ impl AsyncGeneratorBuiltinsAssembler {
         this: *mut Self,
         request: TNode<AsyncGeneratorRequest>,
     ) -> TNode<JSPromise> {
-        CodeStubAssembler::load_object_field_js_promise(
+        CodeStubAssembler::load_object_field_as_js_promise(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_async_generator_request(request),
             offset_of!(AsyncGeneratorRequest, promise) as i32,
@@ -276,7 +278,7 @@ impl AsyncGeneratorBuiltinsAssembler {
             &raw mut (*this).base.base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(receiver),
+                TNode::<MaybeObject>::from_t_node_object(receiver),
             )),
             if_receiverisincompatible,
             GotoHint::None,
@@ -342,7 +344,7 @@ impl AsyncGeneratorBuiltinsAssembler {
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, done);
             bind_3!(this, done);
-            CodeStubArguments::pop_and_return(args, TNode::<UnionHeapNumberBigInt>::from_t_node_js_promise(promise));
+            CodeStubArguments::pop_and_return(args, TNode::<JSAny>::from_t_node_js_promise(promise));
         }
         bind_3!(this, if_receiverisincompatible);
         CodeAssembler::call_builtin_t_node_object::<JSPromise, HeapObject, ReadOnly<True>, Object>(
@@ -359,7 +361,7 @@ impl AsyncGeneratorBuiltinsAssembler {
             ),
             CodeStubAssembler::true_constant(&raw mut (*this).base.base.base),
         );
-        CodeStubArguments::pop_and_return(args, TNode::<UnionHeapNumberBigInt>::from_t_node_js_promise(promise));
+        CodeStubArguments::pop_and_return(args, TNode::<JSAny>::from_t_node_js_promise(promise));
     }
 
     pub unsafe fn allocate_async_generator_request(
@@ -467,9 +469,9 @@ impl AsyncGeneratorBuiltinsAssembler {
         // promise rejection rather than propagating as an uncaught exception.
         CodeStubAssembler::set_pending_message(
             &raw mut (*this).base.base.base,
-            TNodeTheHole::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::<Union<TheHole, JSMessageObject>>::from_t_node_the_hole_read_only(
+                CodeStubAssembler::the_hole_constant(&raw mut (*this).base.base.base),
+            ),
         );
         // Close the generator before rejecting so that input_or_debug_pos (which
         // ResumeGeneratorTrampoline already overwrote with the resume value) is not
@@ -543,7 +545,7 @@ impl AsyncGeneratorBuiltinsAssembler {
         let async_generator_object = CodeAssembler::parameter_js_async_generator_object(
             &raw mut (*this).base.base.base.base_code_assembler,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_34::AsyncGeneratorObject as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_709_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_705_VALUE.p() }),
         );
         let value = CodeAssembler::parameter_js_any(
             &raw mut (*this).base.base.base.base_code_assembler,
@@ -552,8 +554,8 @@ impl AsyncGeneratorBuiltinsAssembler {
         );
         let context = CodeAssembler::parameter_context(
             &raw mut (*this).base.base.base.base_code_assembler,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_34::Context as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_915_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_34::CONTEXT as i32,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_911_VALUE.p() }),
         );
         let request = <CodeAssemblerCheckedNode<HeapObject, true>>::to_async_generator_request_t_node(
             &mut CodeAssembler::cast_t_node::<HeapObject>(
@@ -565,7 +567,7 @@ impl AsyncGeneratorBuiltinsAssembler {
                 rt::EMPTY.as_ptr(),
             ),
         );
-        let outer_promise = CodeStubAssembler::load_object_field_js_promise(
+        let outer_promise = CodeStubAssembler::load_object_field_as_js_promise(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_async_generator_request(request),
             offset_of!(AsyncGeneratorRequest, promise) as i32,
@@ -625,7 +627,7 @@ impl AsyncGeneratorBuiltinsAssembler {
         );
         TypedCodeAssemblerVariable::<HeapObject>::assign(
             var_current,
-            CodeStubAssembler::load_object_field_heap_object(
+            CodeStubAssembler::load_object_field_as_heap_object(
                 &raw mut (*this).base.base.base,
                 TNode::<HeapObject>::from_t_node_js_async_generator_object(generator),
                 offset_of!(JSAsyncGeneratorObject, queue) as i32,
@@ -636,7 +638,7 @@ impl AsyncGeneratorBuiltinsAssembler {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                 &raw mut (*this).base.base.base,
                 TNode::<Object>::from_t_node_heap_object(TypedCodeAssemblerVariable::<HeapObject>::value(var_current)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1176_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1173_VALUE.p() }),
             )),
             empty,
             loop_,
@@ -671,7 +673,7 @@ impl AsyncGeneratorBuiltinsAssembler {
                     rt::EMPTY.as_ptr(),
                 ),
             );
-            let next = CodeStubAssembler::load_object_field_heap_object(
+            let next = CodeStubAssembler::load_object_field_as_heap_object(
                 &raw mut (*this).base.base.base,
                 TNode::<HeapObject>::from_t_node_async_generator_request(current),
                 offset_of!(AsyncGeneratorRequest, next) as i32,
@@ -681,7 +683,7 @@ impl AsyncGeneratorBuiltinsAssembler {
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                     &raw mut (*this).base.base.base,
                     TNode::<Object>::from_t_node_heap_object(next),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1274_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1271_VALUE.p() }),
                 )),
                 next_empty,
                 loop_next,
@@ -708,7 +710,7 @@ impl AsyncGeneratorBuiltinsAssembler {
     ) -> TNode<AsyncGeneratorRequest> {
         // Removes and returns the first AsyncGeneratorRequest from a
         // JSAsyncGeneratorObject's queue. Asserts that the queue is not empty.
-        let request = CodeStubAssembler::load_object_field_async_generator_request(
+        let request = CodeStubAssembler::load_object_field_as_async_generator_request(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_js_async_generator_object(generator),
             offset_of!(JSAsyncGeneratorObject, queue) as i32,
@@ -781,7 +783,7 @@ impl AsyncGeneratorPrototypeNextAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_75::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1240_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1237_VALUE.p() }),
         );
         AsyncGeneratorBuiltinsAssembler::async_generator_enqueue(
             this as *mut AsyncGeneratorBuiltinsAssembler,
@@ -884,7 +886,7 @@ impl AsyncGeneratorPrototypeReturnAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_76::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1116_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1114_VALUE.p() }),
         );
         AsyncGeneratorBuiltinsAssembler::async_generator_enqueue(
             this as *mut AsyncGeneratorBuiltinsAssembler,
@@ -987,7 +989,7 @@ impl AsyncGeneratorPrototypeThrowAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_77::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_306_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_305_VALUE.p() }),
         );
         AsyncGeneratorBuiltinsAssembler::async_generator_enqueue(
             this as *mut AsyncGeneratorBuiltinsAssembler,
@@ -1073,15 +1075,15 @@ pub struct AsyncGeneratorAwaitResolveClosureAssembler {
 
 impl AsyncGeneratorAwaitResolveClosureAssembler {
     pub unsafe fn generate_async_generator_await_resolve_closure_impl(this: *mut Self) {
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_45::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1725_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1723_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_45::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1576_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1573_VALUE.p() }),
         );
         AsyncGeneratorBuiltinsAssembler::async_generator_await_resume_closure(
             this as *mut AsyncGeneratorBuiltinsAssembler,
@@ -1152,10 +1154,10 @@ pub struct AsyncGeneratorAwaitRejectClosureAssembler {
 
 impl AsyncGeneratorAwaitRejectClosureAssembler {
     pub unsafe fn generate_async_generator_await_reject_closure_impl(this: *mut Self) {
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_44::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1178_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1175_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
@@ -1283,8 +1285,8 @@ impl AsyncGeneratorResumeNextAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_53::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_861_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_53::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_857_VALUE.p() }),
         );
         // The penultimate step of
         // https://tc39.es/proposal-async-iteration/#sec-asyncgeneratorresolve and
@@ -1322,12 +1324,10 @@ impl AsyncGeneratorResumeNextAssembler {
         rt::object!(
             start = CodeAssemblerLabel::construct_with_vars(
                 &raw mut (*this).base.base.base.base.base_code_assembler,
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[var_state as *mut CodeAssemblerVariable, var_next as *mut CodeAssemblerVariable]
-                        as *const [*mut CodeAssemblerVariable; 2]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 2
-                },
+                initializer_list::of(&[
+                    var_state as *mut CodeAssemblerVariable,
+                    var_next as *mut CodeAssemblerVariable
+                ]),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
@@ -1350,7 +1350,7 @@ impl AsyncGeneratorResumeNextAssembler {
             CodeStubAssembler::is_undefined(
                 &raw mut (*this).base.base.base.base,
                 TNode::<Object>::from_t_node_heap_object(TypedCodeAssemblerVariable::<HeapObject>::value(var_next)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1648_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1646_VALUE.p() }),
             ),
             TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 &raw mut (*this).base.base.base.base,
@@ -1630,22 +1630,22 @@ impl AsyncGeneratorResolveAssembler {
         let generator = Self::parameter::<JSAsyncGeneratorObject>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_15::Generator,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_639_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_637_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_15::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_876_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_872_VALUE.p() }),
         );
         let done = Self::parameter::<Object>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_15::Done,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_847_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_843_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_15::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1336_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_15::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1333_VALUE.p() }),
         );
         // This operation should be called only when the `value` parameter has been
         // Await-ed. Typically, this means `value` is not a JSPromise value. However,
@@ -1692,10 +1692,12 @@ impl AsyncGeneratorResolveAssembler {
             offset_of!(JSObject, elements) as i32,
             RootIndex::EmptyFixedArray,
         );
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            UnionHeapNumberBigInt,
-            { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
-        >(&raw mut (*this).base.base.base.base, iter_result, JSIteratorResult::VALUE_OFFSET as i32, value);
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<JSAny, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
+            &raw mut (*this).base.base.base.base,
+            iter_result,
+            JSIteratorResult::VALUE_OFFSET as i32,
+            value,
+        );
         CodeStubAssembler::store_object_field_no_write_barrier_i32::<Object, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
             &raw mut (*this).base.base.base.base,
             iter_result,
@@ -1841,17 +1843,17 @@ impl AsyncGeneratorRejectAssembler {
         let generator = Self::parameter::<JSAsyncGeneratorObject>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_25::Generator,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1307_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1304_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_25::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_852_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_848_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_25::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_645_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_25::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_643_VALUE.p() }),
         );
         let next = AsyncGeneratorBuiltinsAssembler::take_first_async_generator_request_from_queue(
             this as *mut AsyncGeneratorBuiltinsAssembler,
@@ -1864,7 +1866,7 @@ impl AsyncGeneratorRejectAssembler {
         // No debug event needed, there was already a debug event that got us here.
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            CodeAssembler::call_builtin_t_node_object::<JSPromise, UnionHeapNumberBigInt, ReadOnly<False>, Object>(
+            CodeAssembler::call_builtin_t_node_object::<JSPromise, JSAny, ReadOnly<False>, Object>(
                 &raw mut (*this).base.base.base.base.base_code_assembler,
                 builtin::RejectPromise,
                 TNode::<Object>::from_t_node_context(context),
@@ -1939,15 +1941,15 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_26::Generator,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_122_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_26::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_962_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_959_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_26::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1774_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_26::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1772_VALUE.p() }),
         );
         let request = <CodeAssemblerCheckedNode<HeapObject, true>>::to_async_generator_request_t_node(
             &mut CodeAssembler::cast_t_node::<HeapObject>(
@@ -2008,10 +2010,12 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
             JSGeneratorObject,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
         >(&raw mut (*this).base.base.base.base, task, ObjectTraitsAsyncResumeTask::GENERATOR_OFFSET, generator);
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            UnionHeapNumberBigInt,
-            { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
-        >(&raw mut (*this).base.base.base.base, task, ObjectTraitsAsyncResumeTask::VALUE_OFFSET, value);
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<JSAny, { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 }>(
+            &raw mut (*this).base.base.base.base,
+            task,
+            ObjectTraitsAsyncResumeTask::VALUE_OFFSET,
+            value,
+        );
         CodeStubAssembler::store_object_field_no_write_barrier_i32::<
             Smi,
             { MachineRepresentationOf::<Smi>::VALUE as u8 },
@@ -2127,12 +2131,12 @@ impl AsyncGeneratorYieldWithAwaitResolveClosureAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_49::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1191_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1188_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_49::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1485_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1482_VALUE.p() }),
         );
         let generator = <CodeAssemblerCheckedNode<Object, true>>::to_js_async_generator_object_t_node(
             &mut CodeAssembler::cast_t_node::<Object>(
@@ -2151,12 +2155,7 @@ impl AsyncGeneratorYieldWithAwaitResolveClosureAssembler {
         );
         // Per https://tc39.es/proposal-async-iteration/#sec-asyncgeneratoryield step
         // 9 Return ! AsyncGeneratorResolve(_F_.[[Generator]], _value_, *false*).
-        CodeAssembler::call_builtin_t_node_object::<
-            JSAsyncGeneratorObject,
-            UnionHeapNumberBigInt,
-            ReadOnly<False>,
-            Object,
-        >(
+        CodeAssembler::call_builtin_t_node_object::<JSAsyncGeneratorObject, JSAny, ReadOnly<False>, Object>(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             builtin::AsyncGeneratorResolve,
             TNode::<Object>::from_t_node_context(context),
@@ -2254,12 +2253,12 @@ impl AsyncGeneratorReturnAssembler {
         let generator = Self::parameter::<JSAsyncGeneratorObject>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_35::Generator,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1287_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1284_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_35::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1874_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1875_VALUE.p() }),
         );
         let req = <CodeAssemblerCheckedNode<HeapObject, true>>::to_async_generator_request_t_node(
             &mut CodeAssembler::cast_t_node::<HeapObject>(
@@ -2286,8 +2285,8 @@ impl AsyncGeneratorReturnAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_35::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1711_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_35::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1709_VALUE.p() }),
         );
         let outer_promise = AsyncGeneratorBuiltinsAssembler::load_promise_from_async_generator_request(
             this as *mut AsyncGeneratorBuiltinsAssembler,
@@ -2326,7 +2325,7 @@ impl AsyncGeneratorReturnAssembler {
                 )
             );
             {
-                rt::temp!(t, function_23);
+                rt::temp!(t, function_13);
                 AsyncBuiltinsAssembler::await_fn(
                     &raw mut (*this).base.base,
                     context,
@@ -2334,7 +2333,7 @@ impl AsyncGeneratorReturnAssembler {
                     value,
                     outer_promise,
                     {
-                        function_23::construct_2::<GenerateAsyncGeneratorReturnImplClosure>(t.p(), make_closures);
+                        function_13::construct_2::<GenerateAsyncGeneratorReturnImplClosure>(t.p(), make_closures);
                         t.live()
                     },
                     AwaitBehavior::Normal,
@@ -2410,7 +2409,10 @@ pub struct GenerateAsyncGeneratorReturnImplClosure {
 
 impl GenerateAsyncGeneratorReturnImplClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, native_context: TNode<NativeContext>) -> PairJSFunctionTNode {
+    pub unsafe fn call(
+        this: *const Self,
+        native_context: TNode<NativeContext>,
+    ) -> pair<TNode<JSFunction>, TNode<JSFunction>> {
         let await_context = AsyncBuiltinsAssembler::allocate_await_context(
             &raw mut (*(*this).this_).base.base,
             native_context,
@@ -2532,12 +2534,7 @@ impl rt::Destroy for AsyncGeneratorReturnAssembler {
     unsafe fn destroy(this: *mut AsyncGeneratorReturnAssembler) { AsyncGeneratorReturnAssembler::destroy(this) }
 }
 
-impl Call<TNode<NativeContext>, PairJSFunctionTNode, 0, (), 0> for GenerateAsyncGeneratorReturnImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, native_context: TNode<NativeContext>) -> PairJSFunctionTNode {
-        GenerateAsyncGeneratorReturnImplClosure::call(this, native_context)
-    }
-}
+rt::forward!(GenerateAsyncGeneratorReturnImplClosure as CallWithSeed<TNode<NativeContext>, pair<TNode<JSFunction>, TNode<JSFunction>>, 0, 0>: call(this: *const Self, native_context: TNode<NativeContext>) -> pair<TNode<JSFunction>, TNode<JSFunction>> = Self::call);
 
 /// On-resolve closure for Await in AsyncGeneratorReturn
 /// Resume the generator with "return" resume_mode, and finally perform
@@ -2556,7 +2553,7 @@ impl AsyncGeneratorReturnResolveClosureAssembler {
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_48::Context,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_316_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_48::Value,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_450_VALUE.p() }),
@@ -2648,12 +2645,12 @@ impl AsyncGeneratorReturnClosedResolveClosureAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_47::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1267_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1264_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_47::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1355_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1352_VALUE.p() }),
         );
         let generator = <CodeAssemblerCheckedNode<Object, true>>::to_js_async_generator_object_t_node(
             &mut CodeAssembler::cast_t_node::<Object>(
@@ -2673,12 +2670,7 @@ impl AsyncGeneratorReturnClosedResolveClosureAssembler {
         // https://tc39.es/proposal-async-iteration/
         //    #async-generator-resume-next-return-processor-fulfilled step 2:
         //  Return ! AsyncGeneratorResolve(_F_.[[Generator]], _value_, *true*).
-        CodeAssembler::call_builtin_t_node_object::<
-            JSAsyncGeneratorObject,
-            UnionHeapNumberBigInt,
-            ReadOnly<True>,
-            Object,
-        >(
+        CodeAssembler::call_builtin_t_node_object::<JSAsyncGeneratorObject, JSAny, ReadOnly<True>, Object>(
             &raw mut (*this).base.base.base.base.base_code_assembler,
             builtin::AsyncGeneratorResolve,
             TNode::<Object>::from_t_node_context(context),
@@ -2769,9 +2761,9 @@ impl AsyncGeneratorReturnClosedRejectClosureAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_46::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1001_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_996_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_46::Value,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2017_VALUE.p() }),

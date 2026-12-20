@@ -14,39 +14,34 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/container_memory.h
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::commands::minimize_command;
-use crate::experimental::redline::fast::scope;
-use crate::lib::{memory, utility};
-use crate::lib::absl::functional::function_ref;
-use crate::lib::absl::functional::function_ref::FunctionRef_4;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::lib::algorithm::EqWithX;
 use crate::lib::functional::equal_to;
-use crate::lib::memory::{ConstructAt, allocator, allocator_traits};
+use crate::lib::memory::{AllocatorU32, ConstructAt, allocator, allocator_traits, default_delete, unique_ptr};
 use crate::lib::new::launder;
-use crate::lib::optional::optional_2;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{TupleStringViewMove, tuple, tuple_2, tuple_5};
-use crate::lib::type_traits::integral_constant;
-use crate::lib::utility::{PairStringBasicStringConstFn, PairU32ConstU8, pair, piecewise_construct_t};
-use crate::lib::vector::{VectorI32Allocator, VectorU16Allocator, VectorWasmType, vector};
-use crate::src::base::small_vector;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{tuple_0, tuple_1, tuple_1_2};
+use crate::lib::type_traits::{CallWithSeed, false_type};
+use crate::lib::utility::{NewPiecewiseConstructT, pair, piecewise_construct_t};
+use crate::lib::vector::vector;
+use crate::src::base::lazy_instance;
+use crate::src::base::growing_circular_queue::Allocate;
 use crate::src::base::hashing::hash;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::common::code_memory_access::{Allocate, New};
-use crate::src::common::globals::{AbslHashValue, WasmCodePointer};
-use crate::src::handles::handles::Handle;
+use crate::src::common::globals::WasmCodePointer;
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::Element;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    EqualTo, RawHashSetEmplaceDecomposable, Value, raw_hash_set_iterator,
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    ConstructBasicBlock, DecomposePair, DecomposePairEmplaceDecomposable, Transfer,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed, HashWithSeed_2, MixingHashState};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::DecomposeValue;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set;
+use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::Element;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{Construct, EmplaceDecomposable};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{
+    AbslHashValue, AbslHashValueWithIdx, Hash, HashWithSeed, HashWithSeed_2, MixingHashState,
+};
 #[cfg(feature = "redline")]
 use crate::experimental::redline::copies::third_party::abseil_cpp::absl::container::internal::container_memory;
 #[cfg(feature = "redline")]
@@ -54,27 +49,15 @@ use crate::experimental::redline::fast::ast::{Identifier, Node};
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::scope::{Binding, Scope};
 #[cfg(feature = "redline")]
-use crate::lib::memory::AllocatorScopeStringView;
-#[cfg(feature = "redline")]
-use crate::lib::utility::PairStringViewBasicStringViewConstBinding;
-#[cfg(feature = "redline")]
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetStringView;
 #[cfg(feature = "torque_base")]
-use crate::lib::functional::EqualToUsize;
-#[cfg(feature = "torque_base")]
 use crate::lib::set::SetItem;
-#[cfg(feature = "torque_base")]
-use crate::src::base::hashing::HashUsizeSymbol;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::earley_parser::{Item, Symbol};
 #[cfg(feature = "unittests")]
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
 #[cfg(feature = "unittests")]
-use crate::lib::functional::EqualToString;
-#[cfg(feature = "unittests")]
-use crate::lib::memory::UniquePtrMoveOnlyAny;
-#[cfg(feature = "unittests")]
-use crate::lib::utility::PairStringBasicStringConstMoveOnlyAny;
+use crate::lib::functional::{EqualToI32, EqualToU16, EqualToU8};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
     decompose_value_dfa_state, decompose_value_i32, decompose_value_i8, decompose_value_prefilter,
@@ -83,11 +66,15 @@ use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::i
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
 #[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::FindOrPrepareInsertSmall_2;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::FindOrPrepareInsertSmallString;
 #[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashString;
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashI32, HashU16, HashU8};
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
+use crate::third_party::fuzztest::src::fuzztest::internal::any::MoveOnlyAny;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::dfa::{DFAState, StateEqual, StateHash};
 #[cfg(feature = "unittests")]
@@ -97,35 +84,26 @@ use crate::third_party::re2::src::re2::prefilter_tree::{PrefilterEqual, Prefilte
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::regexp::Regexp;
 #[cfg(feature = "v8")]
-use crate::lib::functional::EqualToOpIndex;
+use crate::lib::memory::AllocatorHeapObjectTagged;
 #[cfg(feature = "v8")]
-use crate::lib::memory::{AllocatorMutablePageTypedSlots, UniquePtrTypedSlots};
+use crate::lib::optional::OptionalVariable;
 #[cfg(feature = "v8")]
-use crate::lib::optional::OptionalMoveBaseVariablePairZoneVector;
-#[cfg(feature = "v8")]
-use crate::lib::utility::{PairBlockIndex, PairHeapObjectTaggedConstHeapObject, PairStringBasicStringConstHeapEntry};
+use crate::lib::utility::PairMutablePage;
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstRawString;
 #[cfg(feature = "v8")]
-use crate::src::base::doubly_threaded_list::DoublyThreadedList;
-#[cfg(feature = "v8")]
-use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
-#[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction::Instruction;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::index;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::graph::Block;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::{BlockIndex, None_, OpIndex, V};
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{MapMaskAndOr, MemoryAddress, OffsetListTraits};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::MemoryAddress;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::snapshot_table::{
-    MaybeSnapshot, NoKeyData, SnapshotTableKey, SnapshotTableKeyKeyDataOpIndex,
-    SnapshotTableKeyMaybeRedundantStoresKeyData, SnapshotTableKeyObjectField, SnapshotTableSnapshot,
+    Key, SnapshotTableKeyOpIndex, SnapshotTableKeyStoreObservability, SnapshotTableSnapshot,
 };
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::ElidedStringPart;
@@ -146,17 +124,19 @@ use crate::src::heap::cppgc_internal::heap_page::BasePage;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_js::cpp_snapshot::WrapperInfo;
 #[cfg(feature = "v8")]
+use crate::src::heap::memory_pool::{PooledPage, PooledVirtualMemory};
+#[cfg(feature = "v8")]
 use crate::src::heap::mutable_page::{HashMutablePage, MutablePage};
 #[cfg(feature = "v8")]
 use crate::src::heap::normal_page::NormalPage;
 #[cfg(feature = "v8")]
-use crate::src::interpreter::bytecode_register;
+use crate::src::heap::slot_set::TypedSlots;
+#[cfg(feature = "v8")]
+use crate::src::interpreter::bytecode_register::Register;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_basic_block::BasicBlock;
-#[cfg(feature = "v8")]
-use crate::src::maglev::maglev_code_generator::GapMoveTargets;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::{
     Abort, AllocateElementsArray, AllocationBlock, ArgumentsElements, ArgumentsLength, AssertEscapeAnalysisElided,
@@ -240,11 +220,9 @@ use crate::src::maglev::maglev_ir::{
     UpdateJSArrayLength, ValueNode, VirtualObject, WeakMapPrototypeGet,
 };
 #[cfg(feature = "v8")]
-use crate::src::maglev::turbolev_escape_analysis::ObjectField;
+use crate::src::maglev::turbolev_escape_analysis::{CandidateStatus, ObjectField};
 #[cfg(feature = "v8")]
 use crate::src::objects::cpp_heap_external_object::CppHeapExternalObject;
-#[cfg(feature = "v8")]
-use crate::src::objects::heap_number::HeapNumber;
 #[cfg(feature = "v8")]
 use crate::src::objects::js_objects::JSObject;
 #[cfg(feature = "v8")]
@@ -256,27 +234,36 @@ use crate::src::objects::string::{ExternalString, String};
 #[cfg(feature = "v8")]
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 #[cfg(feature = "v8")]
-use crate::src::objects::union::UnionCppHeapExternalObject;
+use crate::src::objects::union::UnionCppGCManagedBase;
 #[cfg(feature = "v8")]
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 #[cfg(feature = "v8")]
 use crate::src::wasm::turboshaft_graph_interface::BlockPhis;
 #[cfg(feature = "v8")]
-use crate::src::wasm::value_type::ValueType;
-#[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::ZoneAllocator;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_compact_set::Eq;
-#[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::{ZoneVector, ZoneVectorVariable};
+use crate::src::zone::zone_containers::ZoneVector;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
     HashEqEq, HashEqHash, StringEq, StringHash,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::functional::function_ref;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::functional::function_ref::FunctionRef;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional::Eq;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::ConstructAtI32Pair;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    EqualTo, Value, raw_hash_set_2, raw_hash_set_iterator,
+};
 #[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashOpIndex;
-#[cfg(feature = "v8")]
-use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 
 /// We only allow a maximum of 1 SOO element, which makes the implementation
 /// much simpler. Complications with multiple SOO elements include:
@@ -340,6 +327,10 @@ pub struct AlignedType<const ALIGNMENT: usize, T = *mut rt::c_void> {
     pub pointer: T,
 }
 
+pub trait New<T, _Up>: Sized {
+    unsafe fn new(p1: T) -> Self;
+}
+
 /// Allocates at least n bytes aligned to the specified alignment.
 /// Alignment must be a power of 2. It must be positive.
 ///
@@ -365,7 +356,7 @@ where
 /// Returns true if the destruction of the value with given Allocator will be
 /// trivial.
 #[inline]
-pub unsafe fn is_destruction_trivial() -> integral_constant<bool> { rt::zeroed!(integral_constant<bool>) }
+pub unsafe fn is_destruction_trivial() -> false_type { rt::zeroed!(false_type) }
 
 /// The pointer must have been previously obtained by calling
 /// Allocate<Alignment>(alloc, n).
@@ -386,13 +377,13 @@ pub unsafe fn deallocate<T: Copy, U: Copy>(alloc_: *mut allocator<T>, p: *mut rt
 pub unsafe fn pair_const_first<T1: Copy, T2: Copy>(p: *const pair<T1, T2>) -> *const T1 { &raw const (*p).first }
 
 /// A helper function for implementing apply() in map policies.
-pub unsafe fn decompose_pair_pair_ref<F: Copy, T: Copy, U: Copy, V: Copy>(f: *mut F, p: *mut pair<T, U>) -> V
+pub unsafe fn decompose_pair_ref<F: Copy, T: Copy, U: Copy, V: Copy>(f: *mut F, p: *mut pair<T, U>) -> V
 where
-    F: Call_2<T, *const T, U, V, T, *const T, *mut U>,
+    F: CallWith2Args<T, *const T, U, V, T, *const T, *mut U, (), ()>,
 {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    <F as Call_2<T, *const T, U, V, T, *const T, *mut U>>::call(
+    <F as CallWith2Args<T, *const T, U, V, T, *const T, *mut U, (), ()>>::call(
         f,
         *pair_const_first::<T, U>(p),
         &raw const (*p).first,
@@ -400,17 +391,13 @@ where
     )
 }
 
-pub trait DecomposePair<T, U, V, F, Pair>: Sized {
-    unsafe fn decompose_pair(f: Self, p: *mut pair<T, U>) -> V;
-}
-
 pub unsafe fn decompose_pair<F: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(f: *mut F, p: *mut pair<T, U>) -> V
 where
-    F: Call_2<*const T, *const T, U, V, T, W, X>,
+    F: CallWith2Args<*const T, *const T, U, V, T, W, X, (), ()>,
 {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    <F as Call_2<*const T, *const T, U, V, T, W, X>>::call(
+    <F as CallWith2Args<*const T, *const T, U, V, T, W, X, (), ()>>::call(
         f,
         pair_const_first::<T, U>(p),
         &raw const (*p).first,
@@ -419,356 +406,271 @@ where
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn decompose_pair_string<T: Copy>(f: EqualElementStringView, p: *mut pair<basic_string<i8>, T>) -> bool {
+pub unsafe fn decompose_pair_string<T: Copy>(f: EqualElement<string_view, StringEq>, p: *mut pair<string, T>) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    f.call_string::<T>(pair_const_first::<basic_string<i8>, T>(p), &raw const (*p).first, &raw mut (*p).second)
+    f.call::<T>(pair_const_first::<string, T>(p), &raw const (*p).first, &raw mut (*p).second)
 }
 
-pub unsafe fn decompose_pair_pair<F: Copy, T: Copy, U: Copy, V: Copy>(f: *mut F, p: *mut pair<T, U>) -> pair<V, bool>
+pub unsafe fn decompose_pair_2<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    f: *mut EmplaceDecomposable<T>,
+    p: *mut pair<U, V>,
+) -> pair<W, bool>
 where
-    F: Call_2<*const T, *mut T, U, pair<V, bool>, T, T, U>,
+    EmplaceDecomposable<T>: CallWith2Args<*const U, *mut U, V, pair<W, bool>, U, U, V, X, Y>,
 {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    <F as Call_2<*const T, *mut T, U, pair<V, bool>, T, T, U>>::call(
+    <EmplaceDecomposable<T> as CallWith2Args<*const U, *mut U, V, pair<W, bool>, U, U, V, X, Y>>::call(
         f,
-        pair_const_first::<T, U>(p),
+        pair_const_first::<U, V>(p),
         &raw mut (*p).first,
         &raw mut (*p).second,
     )
 }
 
-impl<T: Copy, U: Copy, V: Copy, F: Copy> DecomposePair<T, U, V, F, *mut pair<T, U>> for *mut F
+pub trait CallWith2Args<T, U, V, W, K, Args0, Args1, X, Y>: Sized {
+    unsafe fn call(this: *const Self, key: T, args: U, args_2: *mut V) -> W;
+}
+
+impl<T: Copy, U: Copy, V: Copy, F: Copy> DecomposePair<T, U, V, F, *mut pair<T, U>, (), ()> for *mut F
 where
-    F: Call_2<T, *const T, U, V, T, *const T, *mut U>,
+    F: CallWith2Args<T, *const T, U, V, T, *const T, *mut U, (), ()>,
 {
     #[inline(always)]
-    unsafe fn decompose_pair(f: Self, p: *mut pair<T, U>) -> V { decompose_pair_pair_ref::<F, T, U, V>(f, p) }
+    unsafe fn decompose_pair(f: Self, p: *mut pair<T, U>) -> V { decompose_pair_ref::<F, T, U, V>(f, p) }
 }
 
 #[cfg(feature = "v8")]
-impl
-    DecomposePair<
-        basic_string<i8>,
-        *mut HeapEntry,
-        bool,
-        EqualElement<*const i8, StringEq>,
-        *mut PairStringBasicStringConstHeapEntry,
-    > for EqualElement<*const i8, StringEq>
-{
-    #[inline(always)]
-    unsafe fn decompose_pair(f: Self, p: *mut PairStringBasicStringConstHeapEntry) -> bool { decompose_pair_str(f, p) }
-}
+rt::forward!(EqualElement<*const i8, StringEq> as DecomposePair<string, *mut HeapEntry, bool, EqualElement<*const i8, StringEq>, *mut pair<string, *mut HeapEntry>, (), ()>: decompose_pair(f: Self, p: *mut pair<string, *mut HeapEntry>) -> bool = decompose_pair_str);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> DecomposePair<basic_string<i8>, T, bool, EqualElementStringView, *mut pair<basic_string<i8>, T>>
-    for EqualElementStringView
+impl<T: Copy> DecomposePair<string, T, bool, EqualElement<string_view, StringEq>, *mut pair<string, T>, (), ()>
+    for EqualElement<string_view, StringEq>
 {
     #[inline(always)]
-    unsafe fn decompose_pair(f: Self, p: *mut pair<basic_string<i8>, T>) -> bool { decompose_pair_string::<T>(f, p) }
+    unsafe fn decompose_pair(f: Self, p: *mut pair<string, T>) -> bool { decompose_pair_string::<T>(f, p) }
 }
 
 #[cfg(feature = "redline")]
-impl
-    DecomposePair<
-        basic_string_view<i8, CharTraitsI8>,
-        *mut Binding,
-        bool,
-        EqualElementStringView,
-        *mut PairStringViewBasicStringViewConstBinding,
-    > for EqualElementStringView
-{
-    #[inline(always)]
-    unsafe fn decompose_pair(f: Self, p: *mut PairStringViewBasicStringViewConstBinding) -> bool {
-        container_memory::decompose_pair(f, p)
-    }
-}
-
+rt::forward!(EqualElement<string_view, StringEq> as DecomposePair<string_view, *mut Binding, bool, EqualElement<string_view, StringEq>, *mut pair<string_view, *mut Binding>, (), ()>: decompose_pair(f: Self, p: *mut pair<string_view, *mut Binding>) -> bool = container_memory::decompose_pair);
 #[cfg(feature = "v8")]
-impl
-    DecomposePair<
-        TaggedHeapObject,
-        SmallVector<TaggedHeapObject, 1>,
-        bool,
-        EqualElement<TaggedHeapObject, KeyEqualSafe>,
-        *mut PairHeapObjectTaggedConstHeapObject,
-    > for EqualElement<TaggedHeapObject, KeyEqualSafe>
-{
-    #[inline(always)]
-    unsafe fn decompose_pair(f: Self, p: *mut PairHeapObjectTaggedConstHeapObject) -> bool {
-        decompose_pair_heap_object(f, p)
-    }
-}
-
+rt::forward!(EqualElement<TaggedHeapObject, KeyEqualSafe> as DecomposePair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>, bool, EqualElement<TaggedHeapObject, KeyEqualSafe>, *mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>, (), ()>: decompose_pair(f: Self, p: *mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>) -> bool = decompose_pair_heap_object);
 #[cfg(feature = "v8")]
-impl
-    DecomposePair<
-        *mut MutablePage,
-        UniquePtrTypedSlots,
-        usize,
-        HashElementMutablePage,
-        *mut pair<*mut MutablePage, UniquePtrTypedSlots>,
-    > for HashElementMutablePage
-{
-    #[inline(always)]
-    unsafe fn decompose_pair(f: Self, p: *mut pair<*mut MutablePage, UniquePtrTypedSlots>) -> usize {
-        decompose_pair_mutable_page(f, p)
-    }
-}
-
+rt::forward!(HashElement<HashMutablePage, false, 8> as DecomposePair<*mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>, usize, HashElement<HashMutablePage, false, 8>, *mut PairMutablePage, (), ()>: decompose_pair(f: Self, p: *mut PairMutablePage) -> usize = decompose_pair_mutable_page);
 #[cfg(feature = "v8")]
-impl
-    DecomposePair<
-        TaggedHeapObject,
-        SmallVector<TaggedHeapObject, 1>,
-        usize,
-        HashElementObjectHasher,
-        *mut PairHeapObjectTaggedConstHeapObject,
-    > for HashElementObjectHasher
-{
-    #[inline(always)]
-    unsafe fn decompose_pair(f: Self, p: *mut PairHeapObjectTaggedConstHeapObject) -> usize {
-        decompose_pair_object_hasher(f, p)
-    }
-}
+rt::forward!(HashElement<ObjectHasher, false, 8> as DecomposePair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>, usize, HashElement<ObjectHasher, false, 8>, *mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>, (), ()>: decompose_pair(f: Self, p: *mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>) -> usize = decompose_pair_object_hasher);
 
-impl<T: Copy, U: Copy, V: Copy, F: Copy> DecomposePair<T, U, pair<V, bool>, F, pair<T, U>> for *mut F
+impl<U: Copy, V: Copy, W: Copy, T: Copy, X: Copy, Y: Copy>
+    DecomposePair<U, V, pair<W, bool>, EmplaceDecomposable<T>, pair<U, V>, X, Y> for *mut EmplaceDecomposable<T>
 where
-    F: Call_2<*const T, *mut T, U, pair<V, bool>, T, T, U>,
+    EmplaceDecomposable<T>: CallWith2Args<*const U, *mut U, V, pair<W, bool>, U, U, V, X, Y>,
 {
     #[inline(always)]
-    unsafe fn decompose_pair(f: Self, p: *mut pair<T, U>) -> pair<V, bool> { decompose_pair_pair::<F, T, U, V>(f, p) }
+    unsafe fn decompose_pair(f: Self, p: *mut pair<U, V>) -> pair<W, bool> {
+        decompose_pair_2::<T, U, V, W, X, Y>(f, p)
+    }
 }
 
-pub unsafe fn decompose_pair_emplace_decomposable<F: Copy, T: Copy, U: Copy, V: Copy, K: Copy, V_2: Copy>(
-    f: *mut F,
-    k: *mut T,
-    v: *mut U,
-) -> pair<V, bool>
-where
-    F: Call_2<*const T, *mut T, U, pair<V, bool>, T, K, V_2>,
-{
-    let key = k as *const T;
-    <F as Call_2<*const T, *mut T, U, pair<V, bool>, T, K, V_2>>::call(f, key, k, v)
-}
-
-pub trait DecomposePair_2<T, U, V, K, V_2>: Sized {
-    unsafe fn decompose_pair(f: Self, k: T, v: *mut U) -> pair<V, bool>;
-}
-
-pub unsafe fn decompose_pair_emplace_decomposable_ptr<F: Copy, T: Copy, V: Copy, U: Copy>(
-    f: *mut F,
-    k: *const *mut T,
+pub unsafe fn decompose_pair_emplace_decomposable<T: Copy, U: Copy, V: Copy, W: Copy, K: Copy, V_2: Copy, X: Copy>(
+    f: *mut EmplaceDecomposable<T>,
+    k: *mut U,
     v: *mut V,
-) -> pair<U, bool>
+) -> pair<W, bool>
 where
-    F: raw_hash_set::Call_2<T, V, U, *mut T, *const *mut T>,
+    EmplaceDecomposable<T>: CallWith2Args<*const U, *mut U, V, pair<W, bool>, U, K, V_2, X, ()>,
+{
+    let key = k as *const U;
+    <EmplaceDecomposable<T> as CallWith2Args<*const U, *mut U, V, pair<W, bool>, U, K, V_2, X, ()>>::call(f, key, k, v)
+}
+
+pub unsafe fn decompose_pair_emplace_decomposable_ptr<T: Copy, U: Copy, V: Copy, W: Copy>(
+    f: *mut EmplaceDecomposable<T>,
+    k: *const *mut U,
+    v: *mut V,
+) -> pair<W, bool>
+where
+    EmplaceDecomposable<T>:
+        CallWith2Args<*const *mut U, *const *mut U, V, pair<W, bool>, *mut U, *const *mut U, V, (), ()>,
 {
     let key = k;
-    <F as raw_hash_set::Call_2<T, V, U, *mut T, *const *mut T>>::call(f, key, k, v)
+    <EmplaceDecomposable<T> as CallWith2Args<
+        *const *mut U,
+        *const *mut U,
+        V,
+        pair<W, bool>,
+        *mut U,
+        *const *mut U,
+        V,
+        (),
+        (),
+    >>::call(f, key, k, v)
 }
 
-impl<T: Copy, U: Copy, V: Copy, K: Copy, V_2: Copy, F: Copy> DecomposePair_2<*mut T, U, V, K, V_2> for *mut F
+impl<U: Copy, V: Copy, W: Copy, K: Copy, V_2: Copy, T: Copy, X: Copy>
+    DecomposePairEmplaceDecomposable<*mut U, V, W, K, V_2, X> for *mut EmplaceDecomposable<T>
 where
-    F: Call_2<*const T, *mut T, U, pair<V, bool>, T, K, V_2>,
+    EmplaceDecomposable<T>: CallWith2Args<*const U, *mut U, V, pair<W, bool>, U, K, V_2, X, ()>,
 {
     #[inline(always)]
-    unsafe fn decompose_pair(f: Self, k: *mut T, v: *mut U) -> pair<V, bool> {
-        decompose_pair_emplace_decomposable::<F, T, U, V, K, V_2>(f, k, v)
+    unsafe fn decompose_pair(f: Self, k: *mut U, v: *mut V) -> pair<W, bool> {
+        decompose_pair_emplace_decomposable::<T, U, V, W, K, V_2, X>(f, k, v)
     }
 }
 
-impl<T: Copy, V: Copy, U: Copy, F: Copy> DecomposePair_2<*const *mut T, V, U, *const *mut T, V> for *mut F
+impl<U: Copy, V: Copy, W: Copy, T: Copy> DecomposePairEmplaceDecomposable<*const *mut U, V, W, *const *mut U, V, ()>
+    for *mut EmplaceDecomposable<T>
 where
-    F: raw_hash_set::Call_2<T, V, U, *mut T, *const *mut T>,
+    EmplaceDecomposable<T>:
+        CallWith2Args<*const *mut U, *const *mut U, V, pair<W, bool>, *mut U, *const *mut U, V, (), ()>,
 {
     #[inline(always)]
-    unsafe fn decompose_pair(f: Self, k: *const *mut T, v: *mut V) -> pair<U, bool> {
-        decompose_pair_emplace_decomposable_ptr::<F, T, V, U>(f, k, v)
+    unsafe fn decompose_pair(f: Self, k: *const *mut U, v: *mut V) -> pair<W, bool> {
+        decompose_pair_emplace_decomposable_ptr::<T, U, V, W>(f, k, v)
     }
 }
 
-pub trait DecomposeValue<T, U, F, Arg>: Sized {
-    unsafe fn decompose_value(f: Self, arg: T) -> U;
-}
-
+#[cfg(not(feature = "libv8.so"))]
 /// A helper function for implementing apply() in set policies.
 pub unsafe fn decompose_value_ref<F: Copy, T: Copy, U: Copy>(f: *mut F, arg: *mut T) -> U
 where
-    F: Call_3<T, T, U, *mut T, (), ()>,
+    F: CallWithArgs<T, T, U, *mut T, (), (), (), ()>,
 {
     let key = arg as *const T;
-    <F as Call_3<T, T, U, *mut T, (), ()>>::call(f, *key, arg)
+    <F as CallWithArgs<T, T, U, *mut T, (), (), (), ()>>::call(f, *key, arg)
 }
 
-pub unsafe fn decompose_value<F: Copy, T: Copy, U: Copy, Arg: Copy, V: Copy, W: Copy, X: Copy>(
+#[cfg(not(feature = "libv8.so"))]
+pub unsafe fn decompose_value<F: Copy, T: Copy, U: Copy, Arg: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
     f: *mut F,
     arg: *mut T,
 ) -> U
 where
-    F: Call_3<*const T, T, U, Arg, X, W>,
+    F: CallWithArgs<*const T, T, U, Arg, V, W, X, Y>,
 {
     let key = arg as *const T;
-    <F as Call_3<*const T, T, U, Arg, X, W>>::call(f, key, arg)
+    <F as CallWithArgs<*const T, T, U, Arg, V, W, X, Y>>::call(f, key, arg)
 }
 
 #[cfg(feature = "v8")]
 pub unsafe fn decompose_value_js_object<T: Copy>(
     f: EqualElement<Tagged<T>, KeyEqualSafe>,
-    arg: *mut TaggedUnion<UnionCppHeapExternalObject>,
+    arg: *mut TaggedUnion<UnionCppGCManagedBase>,
 ) -> bool {
-    let key = arg as *const TaggedUnion<UnionCppHeapExternalObject>;
-    f.call_js_object(*key, arg)
+    let key = arg as *const TaggedUnion<UnionCppGCManagedBase>;
+    f.call(*key, arg)
 }
 
-pub unsafe fn decompose_value_emplace_decomposable<F: Copy, T: Copy, U: Copy, Arg: Copy>(
-    f: *mut F,
-    arg: *const T,
-) -> pair<U, bool>
+pub unsafe fn decompose_value_emplace_decomposable<
+    T: Copy,
+    U: Copy,
+    V: Copy,
+    Arg: Copy,
+    W: Copy,
+    X: Copy,
+    Y: Copy,
+    Z: Copy,
+>(
+    f: *mut EmplaceDecomposable<T>,
+    arg: *const U,
+) -> pair<V, bool>
 where
-    F: raw_hash_set::Call<T, U, Arg>,
+    EmplaceDecomposable<T>: CallWithArgsCopy<U, V, Arg, W, X, Y, Z>,
 {
     let key = arg;
-    <F as raw_hash_set::Call<T, U, Arg>>::call(f, key, arg)
+    <EmplaceDecomposable<T> as CallWithArgsCopy<U, V, Arg, W, X, Y, Z>>::call(f, key, arg)
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn decompose_value_dictionary_entry<T: Copy>(
-    f: *mut RawHashSetEmplaceDecomposable<FlatHashSetPolicy<DictionaryEntry<T>>>,
+    f: *mut EmplaceDecomposable<raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>>,
     arg: *const DictionaryEntry<T>,
 ) -> pair<raw_hash_set_iterator<FlatHashSetPolicy<DictionaryEntry<T>>, DictionaryEntry<T>>, bool>
 where
-    raw_hash_set::raw_hash_set<FlatHashSetPolicy<DictionaryEntry<T>>>: FindOrPrepareInsertSmall_2<T>
-        + EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), ()>,
+    raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>: FindOrPrepareInsertSmallString<T>
+        + EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), ()>
+        + Construct<DictionaryEntry<T>, *const DictionaryEntry<T>, *const DictionaryEntry<T>>,
     HashElement<Hash<DictionaryEntry<T>>, true, 0>: Call<*const DictionaryEntry<T>, DictionaryEntry<T>>,
     FlatHashSetPolicy<DictionaryEntry<T>>: Value,
-    FunctionRef_4: function_ref::New<
+    FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
             *mut HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
             HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
         >,
-    T: ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
 {
     let key = arg;
-    RawHashSetEmplaceDecomposable::<FlatHashSetPolicy<DictionaryEntry<T>>>::call_3::<*const DictionaryEntry<T>, (), ()>(
-        f, key, arg,
-    )
+    EmplaceDecomposable::<raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>>::call_2::<
+        *const DictionaryEntry<T>,
+        (),
+        (),
+    >(f, key, arg)
+}
+
+#[cfg(not(feature = "libv8.so"))]
+pub trait CallWithArgs<T, U, V, Args0, W, X, Y, Z>: Sized {
+    unsafe fn call(this: *const Self, key: T, args: *mut U) -> V;
+}
+
+pub trait CallWithArgsCopy<T, U, Args0, V, W, X, Y>: Sized {
+    unsafe fn call(this: *const Self, key: *const T, args: *const T) -> pair<U, bool>;
 }
 
 #[cfg(feature = "unittests")]
-impl DecomposeValue<*mut u8, bool, EqualElementI8, *mut u8> for EqualElementI8 {
-    #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *mut u8) -> bool { decompose_value_i8(f, arg) }
-}
+rt::forward!(EqualElement<i8, equal_to<u8>> as DecomposeValue<*mut u8, bool, EqualElement<i8, equal_to<u8>>, *mut u8, (), (), (), ()>: decompose_value(f: Self, arg: *mut u8) -> bool = decompose_value_i8);
 
-impl<T: Copy, U: Copy, F: Copy> DecomposeValue<*mut T, U, F, *mut T> for *mut F
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, U: Copy, F: Copy> DecomposeValue<*mut T, U, F, *mut T, (), (), (), ()> for *mut F
 where
-    F: Call_3<T, T, U, *mut T, (), ()>,
+    F: CallWithArgs<T, T, U, *mut T, (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn decompose_value(f: Self, arg: *mut T) -> U { decompose_value_ref::<F, T, U>(f, arg) }
 }
 
 #[cfg(feature = "unittests")]
-impl DecomposeValue<*mut u32, bool, EqualElementI32U32, *mut u32> for EqualElementI32U32 {
-    #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *mut u32) -> bool { decompose_value_i32(f, arg) }
-}
-
+rt::forward!(EqualElement<i32, equal_to<u32>> as DecomposeValue<*mut u32, bool, EqualElement<i32, equal_to<u32>>, *mut u32, (), (), (), ()>: decompose_value(f: Self, arg: *mut u32) -> bool = decompose_value_i32);
 #[cfg(feature = "unittests")]
-impl DecomposeValue<*mut *mut DFAState, bool, EqualElement<*mut DFAState, StateEqual>, *mut *mut DFAState>
-    for EqualElement<*mut DFAState, StateEqual>
-{
-    #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *mut *mut DFAState) -> bool { decompose_value_dfa_state(f, arg) }
-}
-
+rt::forward!(EqualElement<*mut DFAState, StateEqual> as DecomposeValue<*mut *mut DFAState, bool, EqualElement<*mut DFAState, StateEqual>, *mut *mut DFAState, (), (), (), ()>: decompose_value(f: Self, arg: *mut *mut DFAState) -> bool = decompose_value_dfa_state);
 #[cfg(feature = "unittests")]
-impl DecomposeValue<*mut *mut Prefilter, bool, EqualElement<*mut Prefilter, PrefilterEqual>, *mut *mut Prefilter>
-    for EqualElement<*mut Prefilter, PrefilterEqual>
-{
-    #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *mut *mut Prefilter) -> bool { decompose_value_prefilter(f, arg) }
-}
-
+rt::forward!(EqualElement<*mut Prefilter, PrefilterEqual> as DecomposeValue<*mut *mut Prefilter, bool, EqualElement<*mut Prefilter, PrefilterEqual>, *mut *mut Prefilter, (), (), (), ()>: decompose_value(f: Self, arg: *mut *mut Prefilter) -> bool = decompose_value_prefilter);
 #[cfg(feature = "unittests")]
-impl DecomposeValue<*mut basic_string<i8>, bool, EqualElementStringView, *mut basic_string<i8>>
-    for EqualElementStringView
-{
-    #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *mut basic_string<i8>) -> bool { decompose_value_string_view(f, arg) }
-}
-
+rt::forward!(EqualElement<string_view, StringEq> as DecomposeValue<*mut string, bool, EqualElement<string_view, StringEq>, *mut string, (), (), (), ()>: decompose_value(f: Self, arg: *mut string) -> bool = decompose_value_string_view);
 #[cfg(feature = "redline")]
-impl
-    DecomposeValue<
-        *mut basic_string_view<i8, CharTraitsI8>,
-        bool,
-        EqualElementStringView,
-        *mut basic_string_view<i8, CharTraitsI8>,
-    > for EqualElementStringView
-{
-    #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *mut basic_string_view<i8, CharTraitsI8>) -> bool {
-        container_memory::decompose_value_string_view(f, arg)
-    }
-}
+rt::forward!(EqualElement<string_view, StringEq> as DecomposeValue<*mut string_view, bool, EqualElement<string_view, StringEq>, *mut string_view, (), (), (), ()>: decompose_value(f: Self, arg: *mut string_view) -> bool = container_memory::decompose_value_string_view);
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
     DecomposeValue<
-        *mut TaggedUnion<UnionCppHeapExternalObject>,
+        *mut TaggedUnion<UnionCppGCManagedBase>,
         bool,
         EqualElement<Tagged<T>, KeyEqualSafe>,
-        *mut TaggedUnion<UnionCppHeapExternalObject>,
+        *mut TaggedUnion<UnionCppGCManagedBase>,
+        (),
+        (),
+        (),
+        (),
     > for EqualElement<Tagged<T>, KeyEqualSafe>
 {
     #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *mut TaggedUnion<UnionCppHeapExternalObject>) -> bool {
+    unsafe fn decompose_value(f: Self, arg: *mut TaggedUnion<UnionCppGCManagedBase>) -> bool {
         decompose_value_js_object::<T>(f, arg)
     }
 }
 
 #[cfg(feature = "v8")]
-impl DecomposeValue<*mut Tagged<String>, bool, EqualElementStringTagged, *mut Tagged<String>>
-    for EqualElementStringTagged
-{
-    #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *mut Tagged<String>) -> bool { decompose_value_string(f, arg) }
-}
-
+rt::forward!(EqualElement<Tagged<String>, KeyEqualSafe> as DecomposeValue<*mut Tagged<String>, bool, EqualElement<Tagged<String>, KeyEqualSafe>, *mut Tagged<String>, (), (), (), ()>: decompose_value(f: Self, arg: *mut Tagged<String>) -> bool = decompose_value_string);
 #[cfg(feature = "v8")]
-impl DecomposeValue<*mut Tagged<String>, usize, HashElementObjectHasher, *mut Tagged<String>>
-    for HashElementObjectHasher
-{
-    #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *mut Tagged<String>) -> usize {
-        decompose_value_object_hasher_string(f, arg)
-    }
-}
-
+rt::forward!(HashElement<ObjectHasher, false, 8> as DecomposeValue<*mut Tagged<String>, usize, HashElement<ObjectHasher, false, 8>, *mut Tagged<String>, (), (), (), ()>: decompose_value(f: Self, arg: *mut Tagged<String>) -> usize = decompose_value_object_hasher_string);
 #[cfg(feature = "v8")]
-impl
-    DecomposeValue<
-        *mut TaggedUnion<UnionCppHeapExternalObject>,
-        usize,
-        HashElementObjectHasher,
-        *mut TaggedUnion<UnionCppHeapExternalObject>,
-    > for HashElementObjectHasher
-{
-    #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *mut TaggedUnion<UnionCppHeapExternalObject>) -> usize {
-        decompose_value_object_hasher_js_object(f, arg)
-    }
-}
+rt::forward!(HashElement<ObjectHasher, false, 8> as DecomposeValue<*mut TaggedUnion<UnionCppGCManagedBase>, usize, HashElement<ObjectHasher, false, 8>, *mut TaggedUnion<UnionCppGCManagedBase>, (), (), (), ()>: decompose_value(f: Self, arg: *mut TaggedUnion<UnionCppGCManagedBase>) -> usize = decompose_value_object_hasher_js_object);
 
-impl<T: Copy, U: Copy, F: Copy, Arg: Copy> DecomposeValue<*const T, pair<U, bool>, F, Arg> for *mut F
+impl<U: Copy, V: Copy, T: Copy, Arg: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>
+    DecomposeValue<*const U, pair<V, bool>, EmplaceDecomposable<T>, Arg, W, X, Y, Z> for *mut EmplaceDecomposable<T>
 where
-    F: raw_hash_set::Call<T, U, Arg>,
+    EmplaceDecomposable<T>: CallWithArgsCopy<U, V, Arg, W, X, Y, Z>,
 {
     #[inline(always)]
-    unsafe fn decompose_value(f: Self, arg: *const T) -> pair<U, bool> {
-        decompose_value_emplace_decomposable::<F, T, U, Arg>(f, arg)
+    unsafe fn decompose_value(f: Self, arg: *const U) -> pair<V, bool> {
+        decompose_value_emplace_decomposable::<T, U, V, Arg, W, X, Y, Z>(f, arg)
     }
 }
 
@@ -790,78 +692,28 @@ pub struct IsLayoutCompatible<K, V> {
 }
 
 #[cfg(feature = "unittests")]
-pub type IsLayoutCompatibleFn =
-    IsLayoutCompatible<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleOpIndexSnapshotTableKeyDoublyThreadedList =
-    IsLayoutCompatible<i32, DoublyThreadedList<SnapshotTableKeyKeyDataOpIndex, OffsetListTraits>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleGapMoveTargets = IsLayoutCompatible<i32, GapMoveTargets<Register>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleGapMoveTargets_2 = IsLayoutCompatible<i32, GapMoveTargets<XMMRegister>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleStoreObservability =
-    IsLayoutCompatible<pair<OpIndex, i32>, SnapshotTableKeyMaybeRedundantStoresKeyData>;
-
-pub type IsLayoutCompatibleFnPair =
-    IsLayoutCompatible<basic_string<i8>, pair<Option<unsafe fn()>, Option<unsafe fn()>>>;
+pub type IsLayoutCompatibleASTNode = IsLayoutCompatible<i32, vector<*mut ASTNode, allocator<*mut ASTNode>>>;
 
 #[cfg(feature = "unittests")]
-pub type IsLayoutCompatibleMoveOnlyAny = IsLayoutCompatible<basic_string<i8>, UniquePtrMoveOnlyAny>;
+pub type IsLayoutCompatibleMoveOnlyAny =
+    IsLayoutCompatible<string, unique_ptr<MoveOnlyAny, default_delete<MoveOnlyAny>>>;
 
 #[cfg(feature = "v8")]
-pub type IsLayoutCompatibleHeapEntry = IsLayoutCompatible<basic_string<i8>, *mut HeapEntry>;
-
-#[cfg(feature = "redline")]
-pub type IsLayoutCompatibleBinding = IsLayoutCompatible<basic_string_view<i8, CharTraitsI8>, *mut Binding>;
-
-pub type IsLayoutCompatibleU8 = IsLayoutCompatible<u32, SmallVector<u8, 8>>;
+pub type IsLayoutCompatiblePooledVirtualMemory =
+    IsLayoutCompatible<*mut Isolate, vector<PooledVirtualMemory, allocator<PooledVirtualMemory>>>;
 
 #[cfg(feature = "v8")]
-pub type IsLayoutCompatibleSnapshotTableSnapshotU32 = IsLayoutCompatible<u32, SnapshotTableSnapshot<*mut ValueNode>>;
+pub type IsLayoutCompatiblePooledPage = IsLayoutCompatible<*mut Isolate, vector<PooledPage, allocator<PooledPage>>>;
 
 #[cfg(feature = "v8")]
-pub type IsLayoutCompatibleHeapNumber = IsLayoutCompatible<usize, Handle<HeapNumber>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleHeapObject = IsLayoutCompatible<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleVariable =
-    IsLayoutCompatible<BlockIndex, optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleOpIndexZoneVector = IsLayoutCompatible<OpIndex, ZoneVector<OpIndex>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleBool = IsLayoutCompatible<OpIndex, SnapshotTableKey<bool, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleMapMaskAndOr = IsLayoutCompatible<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleValueType = IsLayoutCompatible<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>;
+pub type IsLayoutCompatibleTypedSlots =
+    IsLayoutCompatible<*mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>>;
 
 #[cfg(feature = "v8")]
 pub type IsLayoutCompatibleElidedStringPart = IsLayoutCompatible<V<String>, pair<ElidedStringPart, ElidedStringPart>>;
 
 #[cfg(feature = "v8")]
-pub type IsLayoutCompatibleMaybeSnapshot =
-    IsLayoutCompatible<*mut BasicBlock, MaybeSnapshot<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleRegister = IsLayoutCompatible<*mut DeoptFrame, pair<bytecode_register::Register, i32>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleSnapshotTableSnapshotNodeBase =
-    IsLayoutCompatible<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type IsLayoutCompatibleValueNode = IsLayoutCompatible<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>;
+pub type IsLayoutCompatiblePhi = IsLayoutCompatible<*mut BasicBlock, *mut ZoneVector<pair<*mut Phi, Key>>>;
 
 /// The internal storage type for key-value containers like flat_hash_map.
 ///
@@ -902,77 +754,26 @@ impl<K: Copy, V: Copy> map_slot_type<K, V> {
 }
 
 #[cfg(feature = "unittests")]
-pub type MapSlotTypeFn =
-    map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeOpIndexSnapshotTableKeyDoublyThreadedList =
-    map_slot_type<i32, DoublyThreadedList<SnapshotTableKeyKeyDataOpIndex, OffsetListTraits>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeGapMoveTargets = map_slot_type<i32, GapMoveTargets<Register>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeGapMoveTargets_2 = map_slot_type<i32, GapMoveTargets<XMMRegister>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeStoreObservability = map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyMaybeRedundantStoresKeyData>;
-
-pub type MapSlotTypeFnPair = map_slot_type<basic_string<i8>, pair<Option<unsafe fn()>, Option<unsafe fn()>>>;
-
-pub type MapSlotTypeString = map_slot_type<basic_string<i8>, basic_string<i8>>;
+pub type MapSlotTypeASTNode = map_slot_type<i32, vector<*mut ASTNode, allocator<*mut ASTNode>>>;
 
 #[cfg(feature = "unittests")]
-pub type MapSlotTypeMoveOnlyAny = map_slot_type<basic_string<i8>, UniquePtrMoveOnlyAny>;
+pub type MapSlotTypeMoveOnlyAny = map_slot_type<string, unique_ptr<MoveOnlyAny, default_delete<MoveOnlyAny>>>;
 
 #[cfg(feature = "v8")]
-pub type MapSlotTypeHeapEntry = map_slot_type<basic_string<i8>, *mut HeapEntry>;
-
-#[cfg(feature = "redline")]
-pub type MapSlotTypeBinding = map_slot_type<basic_string_view<i8, CharTraitsI8>, *mut Binding>;
-
-pub type MapSlotTypeU8 = map_slot_type<u32, SmallVector<u8, 8>>;
+pub type MapSlotTypePooledVirtualMemory =
+    map_slot_type<*mut Isolate, vector<PooledVirtualMemory, allocator<PooledVirtualMemory>>>;
 
 #[cfg(feature = "v8")]
-pub type MapSlotTypeSnapshotTableSnapshotU32 = map_slot_type<u32, SnapshotTableSnapshot<*mut ValueNode>>;
+pub type MapSlotTypePooledPage = map_slot_type<*mut Isolate, vector<PooledPage, allocator<PooledPage>>>;
 
 #[cfg(feature = "v8")]
-pub type MapSlotTypeHeapNumber = map_slot_type<usize, Handle<HeapNumber>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeHeapObject = map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeVariable =
-    map_slot_type<BlockIndex, optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeOpIndexZoneVector = map_slot_type<OpIndex, ZoneVector<OpIndex>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeBool = map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeMapMaskAndOr = map_slot_type<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeValueType = map_slot_type<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>;
+pub type MapSlotTypeTypedSlots = map_slot_type<*mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>>;
 
 #[cfg(feature = "v8")]
 pub type MapSlotTypeElidedStringPart = map_slot_type<V<String>, pair<ElidedStringPart, ElidedStringPart>>;
 
 #[cfg(feature = "v8")]
-pub type MapSlotTypeMaybeSnapshot = map_slot_type<*mut BasicBlock, MaybeSnapshot<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeRegister = map_slot_type<*mut DeoptFrame, pair<bytecode_register::Register, i32>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeSnapshotTableSnapshotNodeBase =
-    map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotTypeValueNode = map_slot_type<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>;
+pub type MapSlotTypePhi = map_slot_type<*mut BasicBlock, *mut ZoneVector<pair<*mut Phi, Key>>>;
 
 impl<K: Copy, V: Copy> map_slot_type<K, V> {
     #[inline]
@@ -987,76 +788,27 @@ pub struct map_slot_policy<K, V> {
 }
 
 #[cfg(feature = "unittests")]
-pub type MapSlotPolicyFn =
-    map_slot_policy<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyOpIndexSnapshotTableKeyDoublyThreadedList =
-    map_slot_policy<i32, DoublyThreadedList<SnapshotTableKeyKeyDataOpIndex, OffsetListTraits>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyGapMoveTargets = map_slot_policy<i32, GapMoveTargets<Register>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyGapMoveTargets_2 = map_slot_policy<i32, GapMoveTargets<XMMRegister>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyStoreObservability =
-    map_slot_policy<pair<OpIndex, i32>, SnapshotTableKeyMaybeRedundantStoresKeyData>;
-
-pub type MapSlotPolicyFnPair = map_slot_policy<basic_string<i8>, pair<Option<unsafe fn()>, Option<unsafe fn()>>>;
+pub type MapSlotPolicyASTNode = map_slot_policy<i32, vector<*mut ASTNode, allocator<*mut ASTNode>>>;
 
 #[cfg(feature = "unittests")]
-pub type MapSlotPolicyMoveOnlyAny = map_slot_policy<basic_string<i8>, UniquePtrMoveOnlyAny>;
+pub type MapSlotPolicyMoveOnlyAny = map_slot_policy<string, unique_ptr<MoveOnlyAny, default_delete<MoveOnlyAny>>>;
 
 #[cfg(feature = "v8")]
-pub type MapSlotPolicyHeapEntry = map_slot_policy<basic_string<i8>, *mut HeapEntry>;
-
-#[cfg(feature = "redline")]
-pub type MapSlotPolicyBinding = map_slot_policy<basic_string_view<i8, CharTraitsI8>, *mut Binding>;
-
-pub type MapSlotPolicyU8 = map_slot_policy<u32, SmallVector<u8, 8>>;
+pub type MapSlotPolicyPooledVirtualMemory =
+    map_slot_policy<*mut Isolate, vector<PooledVirtualMemory, allocator<PooledVirtualMemory>>>;
 
 #[cfg(feature = "v8")]
-pub type MapSlotPolicySnapshotTableSnapshotU32 = map_slot_policy<u32, SnapshotTableSnapshot<*mut ValueNode>>;
+pub type MapSlotPolicyPooledPage = map_slot_policy<*mut Isolate, vector<PooledPage, allocator<PooledPage>>>;
 
 #[cfg(feature = "v8")]
-pub type MapSlotPolicyHeapNumber = map_slot_policy<usize, Handle<HeapNumber>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyHeapObject = map_slot_policy<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyVariable =
-    map_slot_policy<BlockIndex, optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyOpIndexZoneVector = map_slot_policy<OpIndex, ZoneVector<OpIndex>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyBool = map_slot_policy<OpIndex, SnapshotTableKey<bool, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyMapMaskAndOr = map_slot_policy<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyValueType = map_slot_policy<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>;
+pub type MapSlotPolicyTypedSlots =
+    map_slot_policy<*mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>>;
 
 #[cfg(feature = "v8")]
 pub type MapSlotPolicyElidedStringPart = map_slot_policy<V<String>, pair<ElidedStringPart, ElidedStringPart>>;
 
 #[cfg(feature = "v8")]
-pub type MapSlotPolicyMaybeSnapshot = map_slot_policy<*mut BasicBlock, MaybeSnapshot<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyRegister = map_slot_policy<*mut DeoptFrame, pair<bytecode_register::Register, i32>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicySnapshotTableSnapshotNodeBase =
-    map_slot_policy<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type MapSlotPolicyValueNode = map_slot_policy<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>;
+pub type MapSlotPolicyPhi = map_slot_policy<*mut BasicBlock, *mut ZoneVector<pair<*mut Phi, Key>>>;
 
 impl<K: Copy, V: Copy> map_slot_policy<K, V> {
     #[inline]
@@ -1068,247 +820,245 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_ptr_map_slot_type_ptr_pair_allocator_move<T: Copy>(
+    pub unsafe fn construct_ptr_ptr_allocator_move<T: Copy>(
         alloc_: *mut allocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *const T,
-        args_4: *mut V,
+        args_2: *mut V,
     ) where
         *mut pair<K, V>: ConstructAt<T, V, *const T, V> + ConstructAt<T, V, *const T, V>,
     {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<K, V>>>::construct::<allocator<pair<K, V>>, pair<K, V>, T, V, *const T, V>(
-                *alloc_,
-                (*slot).mutable_value(),
-                *args,
-                *args_4,
-            );
+            allocator_traits::<allocator<pair<K, V>>>::construct_ptr_ref::<
+                allocator<pair<K, V>>,
+                pair<K, V>,
+                T,
+                V,
+                *const T,
+                V,
+            >(*alloc_, (*slot).mutable_value(), *args, *args_2);
         } else {
-            allocator_traits::<allocator<pair<K, V>>>::construct::<allocator<pair<K, V>>, pair<K, V>, T, V, *const T, V>(
-                *alloc_,
-                &raw mut (*slot).value,
-                *args,
-                *args_4,
-            );
+            allocator_traits::<allocator<pair<K, V>>>::construct_ptr_ref::<
+                allocator<pair<K, V>>,
+                pair<K, V>,
+                T,
+                V,
+                *const T,
+                V,
+            >(*alloc_, &raw mut (*slot).value, *args, *args_2);
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_ptr_map_slot_type_ptr_pair_allocator<T: Copy, Args0: Copy, Args1: Copy>(
+    pub unsafe fn construct_ptr_ptr_allocator<T: Copy, Args0: Copy, Args1: Copy>(
         alloc_: *mut allocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *mut K,
-        args_4: *mut T,
+        args_2: *mut T,
     ) where
         *mut pair<K, V>: ConstructAt<K, T, Args0, Args1> + ConstructAt<K, T, Args0, Args1>,
     {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<K, V>>>::construct::<allocator<pair<K, V>>, pair<K, V>, K, T, Args0, Args1>(
-                *alloc_,
-                (*slot).mutable_value(),
-                *args,
-                *args_4,
-            );
+            allocator_traits::<allocator<pair<K, V>>>::construct_ptr_ref::<
+                allocator<pair<K, V>>,
+                pair<K, V>,
+                K,
+                T,
+                Args0,
+                Args1,
+            >(*alloc_, (*slot).mutable_value(), *args, *args_2);
         } else {
-            allocator_traits::<allocator<pair<K, V>>>::construct::<allocator<pair<K, V>>, pair<K, V>, K, T, Args0, Args1>(
-                *alloc_,
-                &raw mut (*slot).value,
-                *args,
-                *args_4,
-            );
+            allocator_traits::<allocator<pair<K, V>>>::construct_ptr_ref::<
+                allocator<pair<K, V>>,
+                pair<K, V>,
+                K,
+                T,
+                Args0,
+                Args1,
+            >(*alloc_, &raw mut (*slot).value, *args, *args_2);
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_ptr_map_slot_type_ptr_pair_zone_allocator<T: Copy, Args0: Copy, Args1: Copy>(
+    pub unsafe fn construct_ptr_ptr_zone_allocator<T: Copy, Args0: Copy, Args1: Copy>(
         alloc_: *mut ZoneAllocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *mut T,
-        args_4: *mut V,
+        args_2: *mut V,
     ) where
         *mut pair<K, V>: ConstructAt<T, V, Args0, Args1> + ConstructAt<T, V, Args0, Args1>,
     {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct::<
+            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ptr_ref::<
                 *mut ZoneAllocator<pair<K, V>>,
                 pair<K, V>,
                 T,
                 V,
                 Args0,
                 Args1,
-            >(alloc_, (*slot).mutable_value(), *args, *args_4);
+            >(alloc_, (*slot).mutable_value(), *args, *args_2);
         } else {
-            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct::<
+            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ptr_ref::<
                 *mut ZoneAllocator<pair<K, V>>,
                 pair<K, V>,
                 T,
                 V,
                 Args0,
                 Args1,
-            >(alloc_, &raw mut (*slot).value, *args, *args_4);
+            >(alloc_, &raw mut (*slot).value, *args, *args_2);
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_ptr_pair_zone_allocator_ptr<T: Copy>(
-        alloc_: *mut ZoneAllocator<pair<K, V>>,
-        slot: *mut map_slot_type<K, V>,
-        args: *const piecewise_construct_t,
-        args_4: *mut tuple<T>,
-        args_5: *mut tuple_5,
-    ) where
-        allocator_traits<ZoneAllocator<pair<K, V>>>: memory::Construct_2<
-                *mut ZoneAllocator<pair<K, V>>,
-                pair<K, V>,
-                piecewise_construct_t,
-                tuple<T>,
-                tuple_5,
-                *const piecewise_construct_t,
-                tuple<T>,
-                tuple_5,
-            > + memory::Construct_2<
-                *mut ZoneAllocator<pair<K, V>>,
-                pair<K, V>,
-                piecewise_construct_t,
-                tuple<T>,
-                tuple_5,
-                *const piecewise_construct_t,
-                tuple<T>,
-                tuple_5,
-            >,
-    {
-        Self::emplace(slot);
-        if IS_LAYOUT_COMPATIBLE_VALUE {
-            <allocator_traits<ZoneAllocator<pair<K, V>>> as memory::Construct_2<
-                *mut ZoneAllocator<pair<K, V>>,
-                pair<K, V>,
-                piecewise_construct_t,
-                tuple<T>,
-                tuple_5,
-                *const piecewise_construct_t,
-                tuple<T>,
-                tuple_5,
-            >>::construct(alloc_, (*slot).mutable_value(), *args, *args_4, *args_5);
-        } else {
-            <allocator_traits<ZoneAllocator<pair<K, V>>> as memory::Construct_2<
-                *mut ZoneAllocator<pair<K, V>>,
-                pair<K, V>,
-                piecewise_construct_t,
-                tuple<T>,
-                tuple_5,
-                *const piecewise_construct_t,
-                tuple<T>,
-                tuple_5,
-            >>::construct(alloc_, &raw mut (*slot).value, *args, *args_4, *args_5);
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn construct_ptr_pair_allocator_ptr(
+    pub unsafe fn construct_ptr_allocator<Args1: Copy, Args2: Copy, T: Copy>(
         alloc_: *mut allocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *const piecewise_construct_t,
-        args_4: *mut tuple<*const K>,
-        args_5: *mut tuple_5,
+        args_2: *mut Args1,
+        args_3: *mut Args2,
     ) where
-        V: scope::New,
+        *mut pair<K, V>: ConstructAtI32Pair<piecewise_construct_t, Args1, Args2, *const piecewise_construct_t, Args1, Args2, T, 0>
+            + ConstructAtI32Pair<piecewise_construct_t, Args1, Args2, *const piecewise_construct_t, Args1, Args2, T, 0>,
     {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<K, V>>>::construct_ref_8::<
+            allocator_traits::<allocator<pair<K, V>>>::construct_ref_7::<
                 allocator<pair<K, V>>,
                 pair<K, V>,
                 piecewise_construct_t,
-                tuple<*const K>,
-                tuple_5,
+                Args1,
+                Args2,
                 *const piecewise_construct_t,
-                tuple<*const K>,
-                tuple_5,
-            >(*alloc_, (*slot).mutable_value(), *args, *args_4, *args_5);
+                Args1,
+                Args2,
+                T,
+                0,
+            >(*alloc_, (*slot).mutable_value(), *args, *args_2, *args_3);
         } else {
-            allocator_traits::<allocator<pair<K, V>>>::construct_ref_8::<
+            allocator_traits::<allocator<pair<K, V>>>::construct_ref_7::<
                 allocator<pair<K, V>>,
                 pair<K, V>,
                 piecewise_construct_t,
-                tuple<*const K>,
-                tuple_5,
+                Args1,
+                Args2,
                 *const piecewise_construct_t,
-                tuple<*const K>,
-                tuple_5,
-            >(*alloc_, &raw mut (*slot).value, *args, *args_4, *args_5);
+                Args1,
+                Args2,
+                T,
+                0,
+            >(*alloc_, &raw mut (*slot).value, *args, *args_2, *args_3);
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_ptr_map_slot_type_ptr_pair_zone_allocator_move<Args1: Copy, Args0: Copy>(
+    pub unsafe fn construct_ptr_ptr_zone_allocator_move<Args1: Copy, Args0: Copy>(
         alloc_: *mut ZoneAllocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *mut K,
-        args_4: *mut Args1,
+        args_2: *mut Args1,
     ) where
-        allocator_traits<ZoneAllocator<pair<K, V>>>: memory::Construct<*mut ZoneAllocator<pair<K, V>>, pair<K, V>, K, *mut Args1, Args0, Args1>
-            + memory::Construct<*mut ZoneAllocator<pair<K, V>>, pair<K, V>, K, *mut Args1, Args0, Args1>,
+        *mut pair<K, V>: ConstructAt<K, *mut Args1, Args0, Args1> + ConstructAt<K, *mut Args1, Args0, Args1>,
     {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            <allocator_traits<ZoneAllocator<pair<K, V>>> as memory::Construct<
+            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ptr_ref::<
                 *mut ZoneAllocator<pair<K, V>>,
                 pair<K, V>,
                 K,
                 *mut Args1,
                 Args0,
                 Args1,
-            >>::construct(alloc_, (*slot).mutable_value(), *args, args_4);
+            >(alloc_, (*slot).mutable_value(), *args, args_2);
         } else {
-            <allocator_traits<ZoneAllocator<pair<K, V>>> as memory::Construct<
+            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ptr_ref::<
                 *mut ZoneAllocator<pair<K, V>>,
                 pair<K, V>,
                 K,
                 *mut Args1,
                 Args0,
                 Args1,
-            >>::construct(alloc_, &raw mut (*slot).value, *args, args_4);
+            >(alloc_, &raw mut (*slot).value, *args, args_2);
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_ptr_map_slot_type_ptr_pair_allocator_move_2<T: Copy>(
+    pub unsafe fn construct_ptr_ptr_allocator_move_2<T: Copy>(
         alloc_: *mut allocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *const T,
-        args_4: *mut V,
+        args_2: *mut V,
     ) where
-        allocator_traits<allocator<pair<K, V>>>: memory::Construct<allocator<pair<K, V>>, pair<K, V>, T, *mut V, *const T, V>
-            + memory::Construct<allocator<pair<K, V>>, pair<K, V>, T, *mut V, *const T, V>,
+        *mut pair<K, V>: ConstructAt<T, *mut V, *const T, V> + ConstructAt<T, *mut V, *const T, V>,
     {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            <allocator_traits<allocator<pair<K, V>>> as memory::Construct<
+            allocator_traits::<allocator<pair<K, V>>>::construct_ptr_ref::<
                 allocator<pair<K, V>>,
                 pair<K, V>,
                 T,
                 *mut V,
                 *const T,
                 V,
-            >>::construct(*alloc_, (*slot).mutable_value(), *args, args_4);
+            >(*alloc_, (*slot).mutable_value(), *args, args_2);
         } else {
-            <allocator_traits<allocator<pair<K, V>>> as memory::Construct<
+            allocator_traits::<allocator<pair<K, V>>>::construct_ptr_ref::<
                 allocator<pair<K, V>>,
                 pair<K, V>,
                 T,
                 *mut V,
                 *const T,
                 V,
-            >>::construct(*alloc_, &raw mut (*slot).value, *args, args_4);
+            >(*alloc_, &raw mut (*slot).value, *args, args_2);
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct_ptr_zone_allocator<Args1: Copy, T: Copy>(
+        alloc_: *mut ZoneAllocator<pair<K, V>>,
+        slot: *mut map_slot_type<K, V>,
+        args: *const piecewise_construct_t,
+        args_2: *mut Args1,
+        args_3: *mut tuple_0,
+    ) where
+        pair<K, V>: NewPiecewiseConstructT<Args1, T> + NewPiecewiseConstructT<Args1, T>,
+    {
+        Self::emplace(slot);
+        if IS_LAYOUT_COMPATIBLE_VALUE {
+            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ref_7::<
+                *mut ZoneAllocator<pair<K, V>>,
+                pair<K, V>,
+                piecewise_construct_t,
+                Args1,
+                tuple_0,
+                *const piecewise_construct_t,
+                Args1,
+                tuple_0,
+                T,
+                0,
+            >(alloc_, (*slot).mutable_value(), *args, *args_2, *args_3);
+        } else {
+            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ref_7::<
+                *mut ZoneAllocator<pair<K, V>>,
+                pair<K, V>,
+                piecewise_construct_t,
+                Args1,
+                tuple_0,
+                *const piecewise_construct_t,
+                Args1,
+                tuple_0,
+                T,
+                0,
+            >(alloc_, &raw mut (*slot).value, *args, *args_2, *args_3);
         }
     }
 
@@ -1317,7 +1067,7 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
     pub unsafe fn destroy<const N: u32>(
         alloc_: *mut allocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
-    ) -> integral_constant<bool>
+    ) -> false_type
     where
         V: Destroy<(), (), (), 0, 0, N>,
     {
@@ -1337,17 +1087,17 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_pair_allocator_ptr(
+    pub unsafe fn transfer_pair_allocator(
         alloc_: *mut allocator<pair<K, V>>,
         new_slot: *mut map_slot_type<K, V>,
         old_slot: *mut map_slot_type<K, V>,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
         // but std::pair is not trivially copyable in C++23 in some standard
         // library versions.
         // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: integral_constant<bool> = rt::zeroed!(integral_constant<bool>);
+        let is_relocatable: false_type = rt::zeroed!(false_type);
         Self::emplace(new_slot);
         if is_relocatable.to_bool::<true>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
@@ -1376,17 +1126,17 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_zone_allocator_ptr<T: Copy, const N: bool>(
+    pub unsafe fn transfer_zone_allocator<T: Copy, const N: bool>(
         alloc_: *mut ZoneAllocator<T>,
         new_slot: *mut map_slot_type<K, V>,
         old_slot: *mut map_slot_type<K, V>,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
         // but std::pair is not trivially copyable in C++23 in some standard
         // library versions.
         // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: integral_constant<bool> = rt::zeroed!(integral_constant<bool>);
+        let is_relocatable: false_type = rt::zeroed!(false_type);
         Self::emplace(new_slot);
         if is_relocatable.to_bool::<N>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
@@ -1415,22 +1165,21 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_allocator_ptr<T: Copy>(
+    pub unsafe fn transfer_allocator<T: Copy>(
         alloc_: *mut allocator<T>,
         new_slot: *mut map_slot_type<K, V>,
         old_slot: *mut map_slot_type<K, V>,
-    ) -> integral_constant<bool>
+    ) -> false_type
     where
-        pair<K, V>: modules_fuzztest::New<*mut pair<K, V>, false, (), (), (), false>
-            + modules_fuzztest::New<*mut pair<K, V>, false, (), (), (), false>,
         Self: flat_hash_map::Destroy<allocator<T>, map_slot_type<K, V>>,
+        V: NewWithZone<*mut V, (), false, (), (), false>,
     {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
         // but std::pair is not trivially copyable in C++23 in some standard
         // library versions.
         // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: integral_constant<bool> = rt::zeroed!(integral_constant<bool>);
+        let is_relocatable: false_type = rt::zeroed!(false_type);
         Self::emplace(new_slot);
         if is_relocatable.to_bool::<false>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
@@ -1442,13 +1191,13 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<T>>::construct_allocator_ref_6::<pair<K, V>, *mut pair<K, V>, false>(
+            allocator_traits::<allocator<T>>::construct::<pair<K, V>, *mut pair<K, V>, (), false, (), (), false>(
                 *alloc_,
                 (*new_slot).mutable_value(),
                 (*old_slot).mutable_value(),
             );
         } else {
-            allocator_traits::<allocator<T>>::construct_allocator_ref_6::<pair<K, V>, *mut pair<K, V>, false>(
+            allocator_traits::<allocator<T>>::construct::<pair<K, V>, *mut pair<K, V>, (), false, (), (), false>(
                 *alloc_,
                 &raw mut (*new_slot).value,
                 &raw mut (*old_slot).value,
@@ -1458,23 +1207,23 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
         is_relocatable
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_pair_zone_allocator_ptr(
+    pub unsafe fn transfer_pair_zone_allocator(
         alloc_: *mut ZoneAllocator<pair<K, V>>,
         new_slot: *mut map_slot_type<K, V>,
         old_slot: *mut map_slot_type<K, V>,
-    ) -> integral_constant<bool>
+    ) -> false_type
     where
-        pair<K, V>: ConstructCopy<*mut pair<K, V>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + ConstructCopy<*mut pair<K, V>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        V: ConstructMove<*mut V, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
         // but std::pair is not trivially copyable in C++23 in some standard
         // library versions.
         // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: integral_constant<bool> = rt::zeroed!(integral_constant<bool>);
+        let is_relocatable: false_type = rt::zeroed!(false_type);
         Self::emplace(new_slot);
         if is_relocatable.to_bool::<false>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
@@ -1486,43 +1235,40 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ref_4::<
+            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ref_5::<
                 *mut ZoneAllocator<pair<K, V>>,
                 pair<K, V>,
                 *mut pair<K, V>,
-                0,
                 0,
             >(alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
         } else {
-            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ref_4::<
+            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ref_5::<
                 *mut ZoneAllocator<pair<K, V>>,
                 pair<K, V>,
                 *mut pair<K, V>,
-                0,
                 0,
             >(alloc_, &raw mut (*new_slot).value, &raw mut (*old_slot).value);
         }
         is_relocatable
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer<const N: usize, const M: usize>(
+    pub unsafe fn transfer<const N: usize>(
         alloc_: *mut allocator<pair<K, V>>,
         new_slot: *mut map_slot_type<K, V>,
         old_slot: *mut map_slot_type<K, V>,
-    ) -> integral_constant<bool>
+    ) -> false_type
     where
-        pair<K, V>: ConstructCopy<*mut pair<K, V>, N, (), (), (), (), (), (), (), (), (), (), M>
-            + ConstructCopy<*mut pair<K, V>, N, (), (), (), (), (), (), (), (), (), (), M>,
-        V: Destroy<(), (), (), 0, 0, 0>,
+        V: ConstructMove<*mut V, N, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
     {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
         // but std::pair is not trivially copyable in C++23 in some standard
         // library versions.
         // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: integral_constant<bool> = rt::zeroed!(integral_constant<bool>);
+        let is_relocatable: false_type = rt::zeroed!(false_type);
         Self::emplace(new_slot);
         if is_relocatable.to_bool::<false>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
@@ -1534,20 +1280,18 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<K, V>>>::construct_ref_4::<
+            allocator_traits::<allocator<pair<K, V>>>::construct_ref_5::<
                 allocator<pair<K, V>>,
                 pair<K, V>,
                 *mut pair<K, V>,
                 N,
-                M,
             >(*alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
         } else {
-            allocator_traits::<allocator<pair<K, V>>>::construct_ref_4::<
+            allocator_traits::<allocator<pair<K, V>>>::construct_ref_5::<
                 allocator<pair<K, V>>,
                 pair<K, V>,
                 *mut pair<K, V>,
                 N,
-                M,
             >(*alloc_, &raw mut (*new_slot).value, &raw mut (*old_slot).value);
         }
         Self::destroy::<0>(alloc_, old_slot);
@@ -1556,17 +1300,17 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_pair_zone_allocator_ptr_2<const N: bool>(
+    pub unsafe fn transfer_pair_zone_allocator_2<const N: bool>(
         alloc_: *mut ZoneAllocator<pair<K, V>>,
         new_slot: *mut map_slot_type<K, V>,
         old_slot: *mut map_slot_type<K, V>,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
         // but std::pair is not trivially copyable in C++23 in some standard
         // library versions.
         // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: integral_constant<bool> = rt::zeroed!(integral_constant<bool>);
+        let is_relocatable: false_type = rt::zeroed!(false_type);
         Self::emplace(new_slot);
         if is_relocatable.to_bool::<N>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
@@ -1578,13 +1322,13 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ref_5::<*mut ZoneAllocator<pair<K, V>>, pair<K, V>>(
+            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ref_4::<*mut ZoneAllocator<pair<K, V>>, pair<K, V>>(
                 alloc_,
                 (*new_slot).mutable_value(),
                 (*old_slot).mutable_value(),
             );
         } else {
-            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ref_5::<*mut ZoneAllocator<pair<K, V>>, pair<K, V>>(
+            allocator_traits::<ZoneAllocator<pair<K, V>>>::construct_ref_4::<*mut ZoneAllocator<pair<K, V>>, pair<K, V>>(
                 alloc_,
                 &raw mut (*new_slot).value,
                 &raw mut (*old_slot).value,
@@ -1597,50 +1341,50 @@ impl<K: Copy, V: Copy> map_slot_policy<K, V> {
 impl<T: Copy, V: Copy> map_slot_policy<*const T, V> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_ptr_ptr_map_slot_type_ptr<Args1: Copy>(
+    pub unsafe fn construct_ptr_map_slot_type<Args1: Copy>(
         alloc_: *mut allocator<pair<*const T, V>>,
         slot: *mut map_slot_type<*const T, V>,
         args: *mut *const T,
-        args_4: *mut V,
+        args_2: *mut V,
     ) where
         *mut pair<*const T, V>:
             ConstructAt<*const T, *mut V, *mut *const T, Args1> + ConstructAt<*const T, *mut V, *mut *const T, Args1>,
     {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<*const T, V>>>::construct::<
+            allocator_traits::<allocator<pair<*const T, V>>>::construct_ptr_ref::<
                 allocator<pair<*const T, V>>,
                 pair<*const T, V>,
                 *const T,
                 *mut V,
                 *mut *const T,
                 Args1,
-            >(*alloc_, (*slot).mutable_value(), *args, args_4);
+            >(*alloc_, (*slot).mutable_value(), *args, args_2);
         } else {
-            allocator_traits::<allocator<pair<*const T, V>>>::construct::<
+            allocator_traits::<allocator<pair<*const T, V>>>::construct_ptr_ref::<
                 allocator<pair<*const T, V>>,
                 pair<*const T, V>,
                 *const T,
                 *mut V,
                 *mut *const T,
                 Args1,
-            >(*alloc_, &raw mut (*slot).value, *args, args_4);
+            >(*alloc_, &raw mut (*slot).value, *args, args_2);
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_ptr_pair_allocator_ptr(
+    pub unsafe fn transfer_ptr(
         alloc_: *mut allocator<pair<*const T, V>>,
         new_slot: *mut map_slot_type<*const T, V>,
         old_slot: *mut map_slot_type<*const T, V>,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
         // but std::pair is not trivially copyable in C++23 in some standard
         // library versions.
         // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: integral_constant<bool> = rt::zeroed!(integral_constant<bool>);
+        let is_relocatable: false_type = rt::zeroed!(false_type);
         Self::emplace(new_slot);
         if is_relocatable.to_bool::<true>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
@@ -1652,12 +1396,12 @@ impl<T: Copy, V: Copy> map_slot_policy<*const T, V> {
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<*const T, V>>>::construct_ref_5::<
+            allocator_traits::<allocator<pair<*const T, V>>>::construct_ref_4::<
                 allocator<pair<*const T, V>>,
                 pair<*const T, V>,
             >(*alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
         } else {
-            allocator_traits::<allocator<pair<*const T, V>>>::construct_ref_5::<
+            allocator_traits::<allocator<pair<*const T, V>>>::construct_ref_4::<
                 allocator<pair<*const T, V>>,
                 pair<*const T, V>,
             >(*alloc_, &raw mut (*new_slot).value, &raw mut (*old_slot).value);
@@ -1673,28 +1417,26 @@ impl<V: Copy> map_slot_policy<i32, V> {
         alloc_: *mut allocator<pair<i32, V>>,
         slot: *mut map_slot_type<i32, V>,
         args: *const piecewise_construct_t,
-        args_4: *mut tuple<*const i32>,
-        args_5: *mut tuple_5,
+        args_2: *mut tuple_1<*const i32>,
+        args_3: *mut tuple_0,
     ) where
-        V: json_parser::Construct,
+        V: lazy_instance::Construct,
     {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<i32, V>>>::construct_allocator_ref_tuple_pair::<i32, V, *const i32>(
-                *alloc_,
-                (*slot).mutable_value(),
-                *args,
-                *args_4,
-                *args_5,
-            );
+            allocator_traits::<allocator<pair<i32, V>>>::construct_allocator_tuple_pair::<
+                i32,
+                V,
+                tuple_1<*const i32>,
+                *const i32,
+            >(*alloc_, (*slot).mutable_value(), *args, *args_2, *args_3);
         } else {
-            allocator_traits::<allocator<pair<i32, V>>>::construct_allocator_ref_tuple_pair::<i32, V, *const i32>(
-                *alloc_,
-                &raw mut (*slot).value,
-                *args,
-                *args_4,
-                *args_5,
-            );
+            allocator_traits::<allocator<pair<i32, V>>>::construct_allocator_tuple_pair::<
+                i32,
+                V,
+                tuple_1<*const i32>,
+                *const i32,
+            >(*alloc_, &raw mut (*slot).value, *args, *args_2, *args_3);
         }
     }
 }
@@ -1702,26 +1444,26 @@ impl<V: Copy> map_slot_policy<i32, V> {
 impl<K: Copy, T: Copy, const N: usize> map_slot_policy<K, SmallVector<T, N>> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_ptr(
+    pub unsafe fn construct_ptr<const M: usize>(
         alloc_: *mut allocator<pair<K, SmallVector<T, N>>>,
         slot: *mut map_slot_type<K, SmallVector<T, N>>,
         args: *const piecewise_construct_t,
-        args_4: *mut tuple<*const K>,
-        args_5: *mut tuple_5,
-    ) where
-        SmallVector<T, N>: small_vector::Construct_2,
-    {
+        args_2: *mut tuple_1<*const K>,
+        args_3: *mut tuple_0,
+    ) {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<K, SmallVector<T, N>>>>::construct_allocator_ref_tuple_pair_2::<
+            allocator_traits::<allocator<pair<K, SmallVector<T, N>>>>::construct_allocator_tuple_pair_2::<
                 K,
                 SmallVector<T, N>,
-            >(*alloc_, (*slot).mutable_value(), *args, *args_4, *args_5);
+                M,
+            >(*alloc_, (*slot).mutable_value(), *args, *args_2, *args_3);
         } else {
-            allocator_traits::<allocator<pair<K, SmallVector<T, N>>>>::construct_allocator_ref_tuple_pair_2::<
+            allocator_traits::<allocator<pair<K, SmallVector<T, N>>>>::construct_allocator_tuple_pair_2::<
                 K,
                 SmallVector<T, N>,
-            >(*alloc_, &raw mut (*slot).value, *args, *args_4, *args_5);
+                M,
+            >(*alloc_, &raw mut (*slot).value, *args, *args_2, *args_3);
         }
     }
 }
@@ -1733,47 +1475,101 @@ impl<V: Copy> map_slot_policy<OpIndex, V> {
         alloc_: *mut ZoneAllocator<pair<OpIndex, V>>,
         slot: *mut map_slot_type<OpIndex, V>,
         args: *const OpIndex,
-        args_4: *mut T,
+        args_2: *mut T,
     ) where
         *mut pair<OpIndex, V>: ConstructAt<OpIndex, T, Args0, Args1> + ConstructAt<OpIndex, T, Args0, Args1>,
     {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<pair<OpIndex, V>>>::construct::<
+            allocator_traits::<ZoneAllocator<pair<OpIndex, V>>>::construct_ptr_ref::<
                 *mut ZoneAllocator<pair<OpIndex, V>>,
                 pair<OpIndex, V>,
                 OpIndex,
                 T,
                 Args0,
                 Args1,
-            >(alloc_, (*slot).mutable_value(), *args, *args_4);
+            >(alloc_, (*slot).mutable_value(), *args, *args_2);
         } else {
-            allocator_traits::<ZoneAllocator<pair<OpIndex, V>>>::construct::<
+            allocator_traits::<ZoneAllocator<pair<OpIndex, V>>>::construct_ptr_ref::<
                 *mut ZoneAllocator<pair<OpIndex, V>>,
                 pair<OpIndex, V>,
                 OpIndex,
                 T,
                 Args0,
                 Args1,
-            >(alloc_, &raw mut (*slot).value, *args, *args_4);
+            >(alloc_, &raw mut (*slot).value, *args, *args_2);
         }
     }
 }
 
-impl<V: Copy> map_slot_policy<basic_string<i8>, V> {
+impl<K: Copy, T: Copy> map_slot_policy<K, *mut T> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn destroy_string_pair_allocator_ptr(
-        alloc_: *mut allocator<pair<basic_string<i8>, V>>,
-        slot: *mut map_slot_type<basic_string<i8>, V>,
-    ) -> integral_constant<bool> {
+    pub unsafe fn construct_ptr_zone_allocator_2(
+        alloc_: *mut ZoneAllocator<pair<K, *mut T>>,
+        slot: *mut map_slot_type<K, *mut T>,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1<*const K>,
+        args_3: *mut tuple_0,
+    ) {
+        Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<basic_string<i8>, V>>>::destroy_pair_4::<basic_string<i8>, V>(
+            allocator_traits::<ZoneAllocator<pair<K, *mut T>>>::construct_ref_tuple_2::<
+                *mut ZoneAllocator<pair<K, *mut T>>,
+                K,
+                T,
+            >(alloc_, (*slot).mutable_value(), *args, *args_2, *args_3);
+        } else {
+            allocator_traits::<ZoneAllocator<pair<K, *mut T>>>::construct_ref_tuple_2::<
+                *mut ZoneAllocator<pair<K, *mut T>>,
+                K,
+                T,
+            >(alloc_, &raw mut (*slot).value, *args, *args_2, *args_3);
+        }
+    }
+}
+
+impl<T: Copy, U: Copy> map_slot_policy<*mut T, *mut U> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct_ptr(
+        alloc_: *mut ZoneAllocator<pair<*mut T, *mut U>>,
+        slot: *mut map_slot_type<*mut T, *mut U>,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1_2<*mut *mut T>,
+        args_3: *mut tuple_0,
+    ) {
+        Self::emplace(slot);
+        if IS_LAYOUT_COMPATIBLE_VALUE {
+            allocator_traits::<ZoneAllocator<pair<*mut T, *mut U>>>::construct_ref_tuple_3::<
+                *mut ZoneAllocator<pair<*mut T, *mut U>>,
+                *mut T,
+                U,
+            >(alloc_, (*slot).mutable_value(), *args, *args_2, *args_3);
+        } else {
+            allocator_traits::<ZoneAllocator<pair<*mut T, *mut U>>>::construct_ref_tuple_3::<
+                *mut ZoneAllocator<pair<*mut T, *mut U>>,
+                *mut T,
+                U,
+            >(alloc_, &raw mut (*slot).value, *args, *args_2, *args_3);
+        }
+    }
+}
+
+impl<V: Copy> map_slot_policy<string, V> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn destroy_string_pair(
+        alloc_: *mut allocator<pair<string, V>>,
+        slot: *mut map_slot_type<string, V>,
+    ) -> false_type {
+        if IS_LAYOUT_COMPATIBLE_VALUE {
+            allocator_traits::<allocator<pair<string, V>>>::destroy_pair_2::<string, V>(
                 *alloc_,
                 (*slot).mutable_value(),
             );
         } else {
-            allocator_traits::<allocator<pair<basic_string<i8>, V>>>::destroy_pair_4::<basic_string<i8>, V>(
+            allocator_traits::<allocator<pair<string, V>>>::destroy_pair_2::<string, V>(
                 *alloc_,
                 &raw mut (*slot).value,
             );
@@ -1783,47 +1579,41 @@ impl<V: Copy> map_slot_policy<basic_string<i8>, V> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_string_pair_allocator_ptr(
-        alloc_: *mut allocator<pair<basic_string<i8>, V>>,
-        new_slot: *mut map_slot_type<basic_string<i8>, V>,
-        old_slot: *mut map_slot_type<basic_string<i8>, V>,
-    ) -> integral_constant<bool>
-    where
-        pair<basic_string<i8>, V>:
-            ConstructCopy<*mut pair<basic_string<i8>, V>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    {
+    pub unsafe fn transfer_string_pair(
+        alloc_: *mut allocator<pair<string, V>>,
+        new_slot: *mut map_slot_type<string, V>,
+        old_slot: *mut map_slot_type<string, V>,
+    ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
         // but std::pair is not trivially copyable in C++23 in some standard
         // library versions.
         // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: integral_constant<bool> = rt::zeroed!(integral_constant<bool>);
+        let is_relocatable: false_type = rt::zeroed!(false_type);
         Self::emplace(new_slot);
         if is_relocatable.to_bool::<false>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
             rt::memcpy_inline(
-                launder::<*mut pair<basic_string<i8>, V>>(&raw mut (*new_slot).value) as *mut rt::c_void,
+                launder::<*mut pair<string, V>>(&raw mut (*new_slot).value) as *mut rt::c_void,
                 &raw mut (*old_slot).value as *const rt::c_void,
-                size_of::<pair<basic_string<i8>, V>>(),
+                size_of::<pair<string, V>>(),
             );
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<basic_string<i8>, V>>>::construct_ref_4::<
-                allocator<pair<basic_string<i8>, V>>,
-                pair<basic_string<i8>, V>,
-                *mut pair<basic_string<i8>, V>,
-                0,
-                0,
-            >(*alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
+            allocator_traits::<allocator<pair<string, V>>>::construct_string_move_string_pair_2(
+                *alloc_,
+                (*new_slot).mutable_value(),
+                (*old_slot).mutable_value(),
+            );
         } else {
-            allocator_traits::<allocator<pair<basic_string<i8>, V>>>::construct_string_pair_move_allocator_ref::<V>(
+            allocator_traits::<allocator<pair<string, V>>>::construct_string_move_allocator_ref::<V>(
                 *alloc_,
                 &raw mut (*new_slot).value,
                 &raw mut (*old_slot).value,
             );
         }
-        Self::destroy_string_pair_allocator_ptr(alloc_, old_slot);
+        Self::destroy_string_pair(alloc_, old_slot);
         is_relocatable
     }
 }
@@ -1834,41 +1624,24 @@ impl<T: Copy> map_slot_policy<*mut Isolate, vector<T, allocator<T>>> {
     pub unsafe fn destroy_allocator_ptr<U: Copy>(
         alloc_: *mut allocator<U>,
         slot: *mut map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
-    ) -> integral_constant<bool>
+    ) -> false_type
     where
         T: Destroy<(), (), (), 0, 0, 0>,
     {
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<U>>::destroy_pair::<*mut Isolate, T>(*alloc_, (*slot).mutable_value());
+            allocator_traits::<allocator<U>>::destroy_pair_4::<*mut Isolate, T>(*alloc_, (*slot).mutable_value());
         } else {
-            allocator_traits::<allocator<U>>::destroy_pair::<*mut Isolate, T>(*alloc_, &raw mut (*slot).value);
+            allocator_traits::<allocator<U>>::destroy_pair_4::<*mut Isolate, T>(*alloc_, &raw mut (*slot).value);
         }
         is_destruction_trivial()
     }
 }
 
 #[cfg(feature = "v8")]
-impl Element<MapSlotTypeU8, PairU32ConstU8> for MapSlotPolicyU8 {
-    #[inline(always)]
-    unsafe fn element(slot: *mut MapSlotTypeU8) -> *mut PairU32ConstU8 { MapSlotPolicyU8::element(slot) }
-}
-
-pub trait Construct<Allocator, K, V, T, U, Args0, Args1>: Sized {
-    unsafe fn construct(alloc_: *mut Allocator, slot: *mut map_slot_type<K, V>, args: T, args_4: *mut U);
-}
-
-pub trait Construct_2<Allocator, K, V, T, Args2, Args1>: Sized {
-    unsafe fn construct(
-        alloc_: *mut Allocator,
-        slot: *mut map_slot_type<K, V>,
-        args: *const piecewise_construct_t,
-        args_4: *mut Args1,
-        args_5: *mut Args2,
-    );
-}
+rt::forward!(map_slot_policy<u32, SmallVector<u8, 8>> as Element<map_slot_type<u32, SmallVector<u8, 8>>, pair<u32, SmallVector<u8, 8>>>: element(slot: *mut map_slot_type<u32, SmallVector<u8, 8>>) -> *mut pair<u32, SmallVector<u8, 8>> = map_slot_policy::<u32, SmallVector<u8, 8>>::element_mut);
 
 #[cfg(feature = "v8")]
-impl<K: Copy, V: Copy, T: Copy> Construct<allocator<pair<K, V>>, K, V, *const T, V, *const T, V>
+impl<K: Copy, V: Copy, T: Copy> flat_hash_map::Construct<allocator<pair<K, V>>, K, V, *const T, V, *const T, V>
     for map_slot_policy<K, V>
 where
     *mut pair<K, V>: ConstructAt<T, V, *const T, V> + ConstructAt<T, V, *const T, V>,
@@ -1878,15 +1651,15 @@ where
         alloc_: *mut allocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *const T,
-        args_4: *mut V,
+        args_2: *mut V,
     ) {
-        map_slot_policy::<K, V>::construct_ptr_map_slot_type_ptr_pair_allocator_move::<T>(alloc_, slot, args, args_4)
+        map_slot_policy::<K, V>::construct_ptr_ptr_allocator_move::<T>(alloc_, slot, args, args_2)
     }
 }
 
 #[cfg(feature = "v8")]
 impl<K: Copy, V: Copy, T: Copy, Args0: Copy, Args1: Copy>
-    Construct<allocator<pair<K, V>>, K, V, *mut K, T, Args0, Args1> for map_slot_policy<K, V>
+    flat_hash_map::Construct<allocator<pair<K, V>>, K, V, *mut K, T, Args0, Args1> for map_slot_policy<K, V>
 where
     *mut pair<K, V>: ConstructAt<K, T, Args0, Args1> + ConstructAt<K, T, Args0, Args1>,
 {
@@ -1895,17 +1668,15 @@ where
         alloc_: *mut allocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *mut K,
-        args_4: *mut T,
+        args_2: *mut T,
     ) {
-        map_slot_policy::<K, V>::construct_ptr_map_slot_type_ptr_pair_allocator::<T, Args0, Args1>(
-            alloc_, slot, args, args_4,
-        )
+        map_slot_policy::<K, V>::construct_ptr_ptr_allocator::<T, Args0, Args1>(alloc_, slot, args, args_2)
     }
 }
 
 #[cfg(feature = "v8")]
 impl<K: Copy, V: Copy, T: Copy, Args0: Copy, Args1: Copy>
-    Construct<ZoneAllocator<pair<K, V>>, K, V, *mut T, V, Args0, Args1> for map_slot_policy<K, V>
+    flat_hash_map::Construct<ZoneAllocator<pair<K, V>>, K, V, *mut T, V, Args0, Args1> for map_slot_policy<K, V>
 where
     *mut pair<K, V>: ConstructAt<T, V, Args0, Args1> + ConstructAt<T, V, Args0, Args1>,
 {
@@ -1914,141 +1685,42 @@ where
         alloc_: *mut ZoneAllocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *mut T,
-        args_4: *mut V,
+        args_2: *mut V,
     ) {
-        map_slot_policy::<K, V>::construct_ptr_map_slot_type_ptr_pair_zone_allocator::<T, Args0, Args1>(
-            alloc_, slot, args, args_4,
-        )
+        map_slot_policy::<K, V>::construct_ptr_ptr_zone_allocator::<T, Args0, Args1>(alloc_, slot, args, args_2)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<K: Copy, V: Copy, T: Copy> Construct_2<ZoneAllocator<pair<K, V>>, K, V, T, tuple_5, tuple<T>>
-    for map_slot_policy<K, V>
+rt::forward!(map_slot_policy<*const AllocateOp, *const AllocateOp> as ConstructBasicBlock<ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>, *const AllocateOp, *const AllocateOp, tuple_1_2<*mut *const AllocateOp>, tuple_0, ()>: construct(alloc_: *mut ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>, slot: *mut map_slot_type<*const AllocateOp, *const AllocateOp>, args: *const piecewise_construct_t, args_2: *mut tuple_1_2<*mut *const AllocateOp>, args_3: *mut tuple_0) = map_slot_policy::<*const AllocateOp, *const AllocateOp>::construct_ptr);
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+rt::forward!(map_slot_policy<*const AllocateOp, u32> as ConstructBasicBlock<ZoneAllocator<pair<*const AllocateOp, u32>>, *const AllocateOp, u32, tuple_1_2<*mut *const AllocateOp>, tuple_0, ()>: construct(alloc_: *mut ZoneAllocator<pair<*const AllocateOp, u32>>, slot: *mut map_slot_type<*const AllocateOp, u32>, args: *const piecewise_construct_t, args_2: *mut tuple_1_2<*mut *const AllocateOp>, args_3: *mut tuple_0) = map_slot_policy::<*const AllocateOp, u32>::construct_ptr);
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<K: Copy, V: Copy, Args1: Copy, Args2: Copy, T: Copy>
+    ConstructBasicBlock<allocator<pair<K, V>>, K, V, Args1, Args2, T> for map_slot_policy<K, V>
 where
-    allocator_traits<ZoneAllocator<pair<K, V>>>: memory::Construct_2<
-            *mut ZoneAllocator<pair<K, V>>,
-            pair<K, V>,
-            piecewise_construct_t,
-            tuple<T>,
-            tuple_5,
-            *const piecewise_construct_t,
-            tuple<T>,
-            tuple_5,
-        > + memory::Construct_2<
-            *mut ZoneAllocator<pair<K, V>>,
-            pair<K, V>,
-            piecewise_construct_t,
-            tuple<T>,
-            tuple_5,
-            *const piecewise_construct_t,
-            tuple<T>,
-            tuple_5,
-        >,
+    *mut pair<K, V>: ConstructAtI32Pair<piecewise_construct_t, Args1, Args2, *const piecewise_construct_t, Args1, Args2, T, 0>
+        + ConstructAtI32Pair<piecewise_construct_t, Args1, Args2, *const piecewise_construct_t, Args1, Args2, T, 0>,
 {
     #[inline(always)]
     unsafe fn construct(
-        alloc_: *mut ZoneAllocator<pair<K, V>>,
+        alloc_: *mut allocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *const piecewise_construct_t,
-        args_4: *mut tuple<T>,
-        args_5: *mut tuple_5,
+        args_2: *mut Args1,
+        args_3: *mut Args2,
     ) {
-        map_slot_policy::<K, V>::construct_ptr_pair_zone_allocator_ptr::<T>(alloc_, slot, args, args_4, args_5)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<V: Copy> Construct_2<allocator<pair<i32, V>>, i32, V, *const i32, tuple_5, tuple<*const i32>>
-    for map_slot_policy<i32, V>
-where
-    V: json_parser::Construct,
-{
-    #[inline(always)]
-    unsafe fn construct(
-        alloc_: *mut allocator<pair<i32, V>>,
-        slot: *mut map_slot_type<i32, V>,
-        args: *const piecewise_construct_t,
-        args_4: *mut tuple<*const i32>,
-        args_5: *mut tuple_5,
-    ) {
-        map_slot_policy::<i32, V>::construct_ptr_i32(alloc_, slot, args, args_4, args_5)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl
-    Construct_2<
-        allocator<PairStringBasicStringConstFn>,
-        basic_string<i8>,
-        pair<Option<unsafe fn()>, Option<unsafe fn()>>,
-        *mut basic_string<i8>,
-        tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>>,
-        tuple<*mut basic_string<i8>>,
-    > for MapSlotPolicyFnPair
-{
-    #[inline(always)]
-    unsafe fn construct(
-        alloc_: *mut allocator<PairStringBasicStringConstFn>,
-        slot: *mut MapSlotTypeFnPair,
-        args: *const piecewise_construct_t,
-        args_4: *mut tuple<*mut basic_string<i8>>,
-        args_5: *mut tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>>,
-    ) {
-        MapSlotPolicyFnPair::construct_ptr_string(alloc_, slot, args, args_4, args_5)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl
-    Construct_2<
-        allocator<PairStringBasicStringConstMoveOnlyAny>,
-        basic_string<i8>,
-        UniquePtrMoveOnlyAny,
-        *mut basic_string_view<i8, CharTraitsI8>,
-        tuple_5,
-        TupleStringViewMove,
-    > for MapSlotPolicyMoveOnlyAny
-{
-    #[inline(always)]
-    unsafe fn construct(
-        alloc_: *mut allocator<PairStringBasicStringConstMoveOnlyAny>,
-        slot: *mut MapSlotTypeMoveOnlyAny,
-        args: *const piecewise_construct_t,
-        args_4: *mut TupleStringViewMove,
-        args_5: *mut tuple_5,
-    ) {
-        MapSlotPolicyMoveOnlyAny::construct_ptr_string(alloc_, slot, args, args_4, args_5)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    flat_hash_map::Construct<
-        allocator<PairU32ConstU8>,
-        MapSlotTypeU8,
-        *const piecewise_construct_t,
-        *mut tuple<*mut u32>,
-        *mut tuple_5,
-        tuple<*mut u32>,
-        tuple_5,
-    > for MapSlotPolicyU8
-{
-    #[inline(always)]
-    unsafe fn construct(
-        alloc_: *mut allocator<PairU32ConstU8>,
-        slot: *mut MapSlotTypeU8,
-        args: *const piecewise_construct_t,
-        args_4: *mut tuple<*mut u32>,
-        args_5: *mut tuple_5,
-    ) {
-        MapSlotPolicyU8::construct_ptr_u32(alloc_, slot, args, args_4, args_5)
+        map_slot_policy::<K, V>::construct_ptr_allocator::<Args1, Args2, T>(alloc_, slot, args, args_2, args_3)
     }
 }
 
 #[cfg(feature = "v8")]
 impl<V: Copy, T: Copy, Args0: Copy, Args1: Copy>
-    Construct<ZoneAllocator<pair<OpIndex, V>>, OpIndex, V, *const OpIndex, T, Args0, Args1>
+    flat_hash_map::Construct<ZoneAllocator<pair<OpIndex, V>>, OpIndex, V, *const OpIndex, T, Args0, Args1>
     for map_slot_policy<OpIndex, V>
 where
     *mut pair<OpIndex, V>: ConstructAt<OpIndex, T, Args0, Args1> + ConstructAt<OpIndex, T, Args0, Args1>,
@@ -2058,11 +1730,50 @@ where
         alloc_: *mut ZoneAllocator<pair<OpIndex, V>>,
         slot: *mut map_slot_type<OpIndex, V>,
         args: *const OpIndex,
-        args_4: *mut T,
+        args_2: *mut T,
     ) {
-        map_slot_policy::<OpIndex, V>::construct_ptr_op_index::<T, Args0, Args1>(alloc_, slot, args, args_4)
+        map_slot_policy::<OpIndex, V>::construct_ptr_op_index::<T, Args0, Args1>(alloc_, slot, args, args_2)
     }
 }
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<K: Copy, T: Copy> ConstructBasicBlock<ZoneAllocator<pair<K, *mut T>>, K, *mut T, tuple_1<*const K>, tuple_0, ()>
+    for map_slot_policy<K, *mut T>
+{
+    #[inline(always)]
+    unsafe fn construct(
+        alloc_: *mut ZoneAllocator<pair<K, *mut T>>,
+        slot: *mut map_slot_type<K, *mut T>,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1<*const K>,
+        args_3: *mut tuple_0,
+    ) {
+        map_slot_policy::<K, *mut T>::construct_ptr_zone_allocator_2(alloc_, slot, args, args_2, args_3)
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy>
+    ConstructBasicBlock<ZoneAllocator<pair<*mut T, *mut U>>, *mut T, *mut U, tuple_1_2<*mut *mut T>, tuple_0, ()>
+    for map_slot_policy<*mut T, *mut U>
+{
+    #[inline(always)]
+    unsafe fn construct(
+        alloc_: *mut ZoneAllocator<pair<*mut T, *mut U>>,
+        slot: *mut map_slot_type<*mut T, *mut U>,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1_2<*mut *mut T>,
+        args_3: *mut tuple_0,
+    ) {
+        map_slot_policy::<*mut T, *mut U>::construct_ptr(alloc_, slot, args, args_2, args_3)
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+rt::forward!(map_slot_policy<*mut InlinedAllocation, CandidateStatus> as ConstructBasicBlock<ZoneAllocator<pair<*mut InlinedAllocation, CandidateStatus>>, *mut InlinedAllocation, CandidateStatus, tuple_1_2<*mut *mut InlinedAllocation>, tuple_0, ()>: construct(alloc_: *mut ZoneAllocator<pair<*mut InlinedAllocation, CandidateStatus>>, slot: *mut map_slot_type<*mut InlinedAllocation, CandidateStatus>, args: *const piecewise_construct_t, args_2: *mut tuple_1_2<*mut *mut InlinedAllocation>, args_3: *mut tuple_0) = map_slot_policy::<*mut InlinedAllocation, CandidateStatus>::construct_ptr);
 
 #[cfg(feature = "v8")]
 impl<T: Copy> flat_hash_map::Destroy<allocator<pair<i32, T>>, map_slot_type<i32, T>> for map_slot_policy<i32, T>
@@ -2070,60 +1781,19 @@ where
     T: Destroy<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
-    unsafe fn destroy(
-        alloc_: *mut allocator<pair<i32, T>>,
-        slot: *mut map_slot_type<i32, T>,
-    ) -> integral_constant<bool> {
+    unsafe fn destroy(alloc_: *mut allocator<pair<i32, T>>, slot: *mut map_slot_type<i32, T>) -> false_type {
         map_slot_policy::<i32, T>::destroy::<0>(alloc_, slot)
     }
 }
 
 #[cfg(feature = "redline")]
-impl flat_hash_map::Destroy<AllocatorScopeStringView, map_slot_type<*mut Scope, FlatHashSetStringView>>
-    for map_slot_policy<*mut Scope, FlatHashSetStringView>
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        alloc_: *mut AllocatorScopeStringView,
-        slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
-    ) -> integral_constant<bool> {
-        map_slot_policy::<*mut Scope, FlatHashSetStringView>::destroy::<16>(alloc_, slot)
-    }
-}
-
+rt::forward!(map_slot_policy<*mut Scope, FlatHashSetStringView> as flat_hash_map::Destroy<allocator<pair<*mut Scope, FlatHashSetStringView>>, map_slot_type<*mut Scope, FlatHashSetStringView>>: destroy(alloc_: *mut allocator<pair<*mut Scope, FlatHashSetStringView>>, slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>) -> false_type = Self::destroy::<16>);
 #[cfg(feature = "v8")]
-impl flat_hash_map::Destroy<allocator<PairU32ConstU8>, MapSlotTypeU8> for MapSlotPolicyU8 {
-    #[inline(always)]
-    unsafe fn destroy(alloc_: *mut allocator<PairU32ConstU8>, slot: *mut MapSlotTypeU8) -> integral_constant<bool> {
-        MapSlotPolicyU8::destroy::<0>(alloc_, slot)
-    }
-}
-
+rt::forward!(map_slot_policy<u32, SmallVector<u8, 8>> as flat_hash_map::Destroy<AllocatorU32, map_slot_type<u32, SmallVector<u8, 8>>>: destroy(alloc_: *mut AllocatorU32, slot: *mut map_slot_type<u32, SmallVector<u8, 8>>) -> false_type = Self::destroy::<0>);
 #[cfg(feature = "v8")]
-impl flat_hash_map::Destroy<AllocatorMutablePageTypedSlots, map_slot_type<*mut MutablePage, UniquePtrTypedSlots>>
-    for map_slot_policy<*mut MutablePage, UniquePtrTypedSlots>
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        alloc_: *mut AllocatorMutablePageTypedSlots,
-        slot: *mut map_slot_type<*mut MutablePage, UniquePtrTypedSlots>,
-    ) -> integral_constant<bool> {
-        map_slot_policy::<*mut MutablePage, UniquePtrTypedSlots>::destroy::<0>(alloc_, slot)
-    }
-}
-
+rt::forward!(MapSlotPolicyTypedSlots as flat_hash_map::Destroy<allocator<PairMutablePage>, MapSlotTypeTypedSlots>: destroy(alloc_: *mut allocator<PairMutablePage>, slot: *mut MapSlotTypeTypedSlots) -> false_type = Self::destroy::<0>);
 #[cfg(feature = "v8")]
-impl flat_hash_map::Destroy<allocator<PairHeapObjectTaggedConstHeapObject>, MapSlotTypeHeapObject>
-    for MapSlotPolicyHeapObject
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        alloc_: *mut allocator<PairHeapObjectTaggedConstHeapObject>,
-        slot: *mut MapSlotTypeHeapObject,
-    ) -> integral_constant<bool> {
-        MapSlotPolicyHeapObject::destroy::<0>(alloc_, slot)
-    }
-}
+rt::forward!(map_slot_policy<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>> as flat_hash_map::Destroy<AllocatorHeapObjectTagged, map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>: destroy(alloc_: *mut AllocatorHeapObjectTagged, slot: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>) -> false_type = Self::destroy::<0>);
 
 #[cfg(feature = "v8")]
 impl<U: Copy, T: Copy> flat_hash_map::Destroy<allocator<U>, map_slot_type<*mut Isolate, vector<T, allocator<T>>>>
@@ -2135,29 +1805,13 @@ where
     unsafe fn destroy(
         alloc_: *mut allocator<U>,
         slot: *mut map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         map_slot_policy::<*mut Isolate, vector<T, allocator<T>>>::destroy_allocator_ptr::<U>(alloc_, slot)
     }
 }
 
 #[cfg(feature = "v8")]
-impl flat_hash_map::Destroy<ZoneAllocator<PairBlockIndex>, MapSlotTypeVariable> for MapSlotPolicyVariable {
-    #[inline(always)]
-    unsafe fn destroy(
-        alloc_: *mut ZoneAllocator<PairBlockIndex>,
-        slot: *mut MapSlotTypeVariable,
-    ) -> integral_constant<bool> {
-        MapSlotPolicyVariable::destroy_block_index(alloc_, slot)
-    }
-}
-
-pub trait Transfer<Allocator, K, V, const N: bool>: Sized {
-    unsafe fn transfer(
-        alloc_: *mut Allocator,
-        new_slot: *mut map_slot_type<K, V>,
-        old_slot: *mut map_slot_type<K, V>,
-    ) -> integral_constant<bool>;
-}
+rt::forward!(map_slot_policy<BlockIndex, OptionalVariable> as flat_hash_map::Destroy<ZoneAllocator<pair<BlockIndex, OptionalVariable>>, map_slot_type<BlockIndex, OptionalVariable>>: destroy(alloc_: *mut ZoneAllocator<pair<BlockIndex, OptionalVariable>>, slot: *mut map_slot_type<BlockIndex, OptionalVariable>) -> false_type = map_slot_policy::<BlockIndex, OptionalVariable>::destroy_block_index);
 
 #[cfg(feature = "v8")]
 impl<T: Copy, K: Copy, V: Copy, const N: bool> Transfer<ZoneAllocator<T>, K, V, N> for map_slot_policy<K, V> {
@@ -2166,25 +1820,24 @@ impl<T: Copy, K: Copy, V: Copy, const N: bool> Transfer<ZoneAllocator<T>, K, V, 
         alloc_: *mut ZoneAllocator<T>,
         new_slot: *mut map_slot_type<K, V>,
         old_slot: *mut map_slot_type<K, V>,
-    ) -> integral_constant<bool> {
-        map_slot_policy::<K, V>::transfer_zone_allocator_ptr::<T, N>(alloc_, new_slot, old_slot)
+    ) -> false_type {
+        map_slot_policy::<K, V>::transfer_zone_allocator::<T, N>(alloc_, new_slot, old_slot)
     }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy, K: Copy, V: Copy> Transfer<allocator<T>, K, V, false> for map_slot_policy<K, V>
 where
-    pair<K, V>: modules_fuzztest::New<*mut pair<K, V>, false, (), (), (), false>
-        + modules_fuzztest::New<*mut pair<K, V>, false, (), (), (), false>,
     Self: flat_hash_map::Destroy<allocator<T>, map_slot_type<K, V>>,
+    V: NewWithZone<*mut V, (), false, (), (), false>,
 {
     #[inline(always)]
     unsafe fn transfer(
         alloc_: *mut allocator<T>,
         new_slot: *mut map_slot_type<K, V>,
         old_slot: *mut map_slot_type<K, V>,
-    ) -> integral_constant<bool> {
-        map_slot_policy::<K, V>::transfer_allocator_ptr::<T>(alloc_, new_slot, old_slot)
+    ) -> false_type {
+        map_slot_policy::<K, V>::transfer_allocator::<T>(alloc_, new_slot, old_slot)
     }
 }
 
@@ -2197,125 +1850,11 @@ pub struct HashElement<Hash, const IS_ABSL: bool, const SEED_SHIFT: usize> {
     pub _of: std::marker::PhantomData<Hash>,
 }
 
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash = HashElement<HashEqHash<*const HeapObjectHeader>, true, 0>;
-
-#[cfg(feature = "redline")]
-pub type HashElementHashEqHash_2 = HashElement<HashEqHash<*const Binding>, true, 0>;
-
-#[cfg(feature = "redline")]
-pub type HashElementHashEqHash_3 = HashElement<HashEqHash<*const Node>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_4 = HashElement<HashEqHash<*const AstRawString>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_5 = HashElement<HashEqHash<*const Instruction>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_6 = HashElement<HashEqHash<*const AllocateOp>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_7 = HashElement<HashEqHash<*const PackNode>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_8 = HashElement<HashEqHash<*const BasicBlock>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_9 = HashElement<HashEqHash<*const NodeBase>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_10 = HashElement<HashEqHash<*mut HeapObjectHeader>, true, 0>;
-
 #[cfg(feature = "unittests")]
-pub type HashElementHashEqHash_11 = HashElement<HashEqHash<*mut DFAState>, true, 0>;
-
-#[cfg(feature = "unittests")]
-pub type HashElementHashEqHash_12 = HashElement<HashEqHash<*mut Regexp>, true, 0>;
-
-#[cfg(feature = "redline")]
-pub type HashElementHashEqHash_13 = HashElement<HashEqHash<*mut Binding>, true, 0>;
-
-#[cfg(feature = "redline")]
-pub type HashElementHashEqHash_14 = HashElement<HashEqHash<*mut Scope>, true, 0>;
+pub type HashElementString = HashElement<Hash<DictionaryEntry<string>>, true, 0>;
 
 #[cfg(feature = "v8")]
-pub type HashElementHashEqHash_15 = HashElement<HashEqHash<*mut Isolate>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_16 = HashElement<HashEqHash<*mut NormalPage>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_17 = HashElement<HashEqHash<*mut Block>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_18 = HashElement<HashEqHash<*mut BasicBlock>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_19 = HashElement<HashEqHash<*mut DeoptFrame>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_20 = HashElement<HashEqHash<*mut InlinedAllocation>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_21 = HashElement<HashEqHash<*mut LoadTaggedField>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_22 = HashElement<HashEqHash<*mut NodeBase>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_23 = HashElement<HashEqHash<*mut Phi>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_24 = HashElement<HashEqHash<*mut ValueNode>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementHashEqHash_25 = HashElement<HashEqHash<*mut VirtualObject>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementStringHash = HashElement<StringHash, true, 0>;
-
-#[cfg(feature = "unittests")]
-pub type HashElementFastTypeIdType = HashElement<Hash<FastTypeIdType>, true, 0>;
-
-#[cfg(feature = "unittests")]
-pub type HashElementString = HashElement<HashString, true, 0>;
-
-#[cfg(feature = "unittests")]
-pub type HashElementI32VectorDictionaryEntryHash = HashElement<Hash<DictionaryEntry<VectorI32Allocator>>, true, 0>;
-
-#[cfg(feature = "unittests")]
-pub type HashElementU8VectorDictionaryEntryHash = HashElement<Hash<DictionaryEntry<VectorWasmType>>, true, 0>;
-
-#[cfg(feature = "unittests")]
-pub type HashElementU16VectorDictionaryEntryHash = HashElement<Hash<DictionaryEntry<VectorU16Allocator>>, true, 0>;
-
-pub type HashElementI32Hash = HashElement<Hash<i32>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementOpIndexPairHash = HashElement<HashOpIndex, true, 0>;
-
-pub type HashElementU8Hash = HashElement<Hash<u8>, true, 0>;
-
-pub type HashElementU32 = HashElement<Hash<u32>, true, 0>;
-
-pub type HashElementUsizeHash = HashElement<Hash<usize>, true, 0>;
-
-pub type HashElementU16Hash = HashElement<Hash<u16>, true, 0>;
-
-#[cfg(feature = "unittests")]
-pub type HashElementSnapshotScopeId = HashElement<Hash<SnapshotScopeId>, true, 0>;
-
-pub type HashElementWasmCodePointer = HashElement<Hash<WasmCodePointer>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementBlockIndex = HashElement<Hash<BlockIndex>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementMemoryAddress = HashElement<Hash<MemoryAddress>, true, 0>;
-
-#[cfg(feature = "v8")]
-pub type HashElementOpIndexHash = HashElement<Hash<OpIndex>, true, 0>;
+pub type HashElementOpIndex = HashElement<Hash<pair<OpIndex, i32>>, true, 0>;
 
 #[cfg(feature = "v8")]
 pub type HashElementString_2 = HashElement<Hash<V<String>>, true, 0>;
@@ -2323,29 +1862,8 @@ pub type HashElementString_2 = HashElement<Hash<V<String>>, true, 0>;
 #[cfg(feature = "v8")]
 pub type HashElementNone = HashElement<Hash<V<None_>>, true, 0>;
 
-#[cfg(feature = "v8")]
-pub type HashElementObjectField = HashElement<Hash<ObjectField>, true, 0>;
-
-#[cfg(feature = "unittests")]
-pub type HashElementStateHash = HashElement<StateHash, false, 8>;
-
-#[cfg(feature = "unittests")]
-pub type HashElementPrefilterHash = HashElement<PrefilterHash, false, 8>;
-
-#[cfg(feature = "v8")]
-pub type HashElementBasePage = HashElement<hash<*mut BasePage>, false, 8>;
-
 #[cfg(feature = "torque_base")]
-pub type HashElementUsizePairHash = HashElement<HashUsizeSymbol, false, 8>;
-
-#[cfg(feature = "v8")]
-pub type HashElementMutablePage = HashElement<HashMutablePage, false, 8>;
-
-#[cfg(feature = "torque_base")]
-pub type HashElementItem = HashElement<hash<Item>, false, 8>;
-
-#[cfg(feature = "v8")]
-pub type HashElementObjectHasher = HashElement<ObjectHasher, false, 8>;
+pub type HashElementUsize = HashElement<hash<pair<usize, *mut Symbol>>, false, 8>;
 
 impl<Hash: Copy> HashElement<Hash, true, 0> {
     #[inline]
@@ -2354,17 +1872,17 @@ impl<Hash: Copy> HashElement<Hash, true, 0> {
 
 impl<Hash: Copy> HashElement<Hash, false, 8> {
     #[inline]
-    pub unsafe fn new_2(h: Hash, s: usize) -> Self { Self { seed: s >> 8, _of: std::marker::PhantomData } }
+    pub unsafe fn new(h: Hash, s: usize) -> Self { Self { seed: s >> 8, _of: std::marker::PhantomData } }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy> HashElement<HashEqHash<*const T>, true, 0> {
     #[inline]
-    pub unsafe fn call_ptr_ptr(this: *const Self, key: *const T, p2: *mut *const T) -> usize {
+    pub unsafe fn call_ptr_ref(this: *const Self, key: *const T, p2: *mut *const T) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_ptr::<T>(
+        rt::zeroed!(HashWithSeed).hash_ptr_2::<T>(
             HashEqHash::<*const T> { _empty: 0, _of: std::marker::PhantomData },
             key,
             (*this).seed,
@@ -2372,11 +1890,11 @@ impl<T: Copy> HashElement<HashEqHash<*const T>, true, 0> {
     }
 
     #[inline]
-    pub unsafe fn call_ptr_ref<U: Copy>(this: *const Self, key: *const T, p2: *const *const T, p3: *mut U) -> usize {
+    pub unsafe fn call_ptr_2<U: Copy>(this: *const Self, key: *const T, p2: *const *const T, p3: *mut U) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_ptr::<T>(
+        rt::zeroed!(HashWithSeed).hash_ptr_2::<T>(
             HashEqHash::<*const T> { _empty: 0, _of: std::marker::PhantomData },
             key,
             (*this).seed,
@@ -2388,7 +1906,7 @@ impl<T: Copy> HashElement<HashEqHash<*const T>, true, 0> {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_ptr::<T>(
+        rt::zeroed!(HashWithSeed).hash_ptr_2::<T>(
             HashEqHash::<*const T> { _empty: 0, _of: std::marker::PhantomData },
             key,
             (*this).seed,
@@ -2399,11 +1917,11 @@ impl<T: Copy> HashElement<HashEqHash<*const T>, true, 0> {
 #[cfg(feature = "v8")]
 impl<T: Copy> HashElement<HashEqHash<T>, true, 0> {
     #[inline]
-    pub unsafe fn call_ptr_2<U: Copy>(this: *const Self, key: *mut U) -> usize {
+    pub unsafe fn call<U: Copy>(this: *const Self, key: *mut U) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_ptr_2::<T, U>(
+        rt::zeroed!(HashWithSeed).hash_ptr::<T, U>(
             HashEqHash::<T> { _empty: 0, _of: std::marker::PhantomData },
             key,
             (*this).seed,
@@ -2414,11 +1932,11 @@ impl<T: Copy> HashElement<HashEqHash<T>, true, 0> {
 #[cfg(feature = "v8")]
 impl<T: Copy> HashElement<HashEqHash<*mut T>, true, 0> {
     #[inline]
-    pub unsafe fn call_ptr_ptr_2(this: *const Self, key: *mut T, p2: *mut *mut T) -> usize {
+    pub unsafe fn call_ptr_ref(this: *const Self, key: *mut T, p2: *mut *mut T) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_ptr_2::<*mut T, T>(
+        rt::zeroed!(HashWithSeed).hash_ptr::<*mut T, T>(
             HashEqHash::<*mut T> { _empty: 0, _of: std::marker::PhantomData },
             key,
             (*this).seed,
@@ -2426,11 +1944,11 @@ impl<T: Copy> HashElement<HashEqHash<*mut T>, true, 0> {
     }
 
     #[inline]
-    pub unsafe fn call_ptr_ref_2<U: Copy>(this: *const Self, key: *mut T, p2: *const *mut T, p3: *mut U) -> usize {
+    pub unsafe fn call_ptr_2<U: Copy>(this: *const Self, key: *mut T, p2: *const *mut T, p3: *mut U) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_ptr_2::<*mut T, T>(
+        rt::zeroed!(HashWithSeed).hash_ptr::<*mut T, T>(
             HashEqHash::<*mut T> { _empty: 0, _of: std::marker::PhantomData },
             key,
             (*this).seed,
@@ -2438,7 +1956,7 @@ impl<T: Copy> HashElement<HashEqHash<*mut T>, true, 0> {
     }
 
     #[inline]
-    pub unsafe fn call_ptr_3<U: Copy>(this: *const Self, key: *mut U) -> usize {
+    pub unsafe fn call_ptr<U: Copy>(this: *const Self, key: *mut U) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -2451,14 +1969,9 @@ impl<T: Copy> HashElement<HashEqHash<*mut T>, true, 0> {
 }
 
 #[cfg(feature = "v8")]
-impl HashElementStringHash {
+impl HashElement<StringHash, true, 0> {
     #[inline]
-    pub unsafe fn call_string_string<T: Copy>(
-        this: *const Self,
-        key: *const basic_string<i8>,
-        p2: *const basic_string<i8>,
-        p3: *mut T,
-    ) -> usize {
+    pub unsafe fn call<T: Copy>(this: *const Self, key: *const string, p2: *const string, p3: *mut T) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -2468,7 +1981,7 @@ impl HashElementStringHash {
 
 impl<K: Copy> HashElement<Hash<K>, true, 0> {
     #[inline]
-    pub unsafe fn call_2<T: Copy, U: Copy>(this: *const Self, key: T, p2: *const K, p3: *mut U) -> usize
+    pub unsafe fn call_5<T: Copy, U: Copy>(this: *const Self, key: T, p2: *const K, p3: *mut U) -> usize
     where
         MixingHashState: AbslHashValue<T>,
     {
@@ -2483,7 +1996,7 @@ impl<K: Copy> HashElement<Hash<K>, true, 0> {
     }
 
     #[inline]
-    pub unsafe fn call_5<T: Copy>(this: *const Self, key: T) -> usize
+    pub unsafe fn call_3<T: Copy>(this: *const Self, key: T) -> usize
     where
         MixingHashState: AbslHashValue<T>,
     {
@@ -2528,7 +2041,7 @@ impl<K: Copy> HashElement<Hash<K>, true, 0> {
     }
 
     #[inline]
-    pub unsafe fn call_3<T: Copy>(this: *const Self, key: K, p2: *const K, p3: *mut T) -> usize
+    pub unsafe fn call_6<T: Copy>(this: *const Self, key: K, p2: *const K, p3: *mut T) -> usize
     where
         MixingHashState: HashWithSeed_2<K, K>,
     {
@@ -2542,11 +2055,10 @@ impl<K: Copy> HashElement<Hash<K>, true, 0> {
         )
     }
 
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn call_4<T: Copy>(this: *const Self, key: K, p2: *const K, p3: *mut T) -> usize
     where
-        MixingHashState: index::AbslHashValue<K>,
+        MixingHashState: AbslHashValueWithIdx<K>,
     {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
@@ -2554,11 +2066,10 @@ impl<K: Copy> HashElement<Hash<K>, true, 0> {
         rt::zeroed!(HashWithSeed).hash_3::<K>(Hash::<K> { _empty: 0, _of: std::marker::PhantomData }, key, (*this).seed)
     }
 
-    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn call_6(this: *const Self, key: K) -> usize
+    pub unsafe fn call_2(this: *const Self, key: K) -> usize
     where
-        MixingHashState: index::AbslHashValue<K>,
+        MixingHashState: AbslHashValueWithIdx<K>,
     {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
@@ -2567,10 +2078,10 @@ impl<K: Copy> HashElement<Hash<K>, true, 0> {
     }
 }
 
-impl HashElementI32Hash {
+impl HashElement<Hash<i32>, true, 0> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn call_i32_i32<T: Copy>(this: *const Self, key: i32, p2: *const i32, p3: *mut T) -> usize {
+    pub unsafe fn call_i32<T: Copy>(this: *const Self, key: i32, p2: *const i32, p3: *mut T) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -2582,10 +2093,10 @@ impl HashElementI32Hash {
     }
 }
 
-impl HashElementU32 {
+impl HashElement<Hash<u32>, true, 0> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn call_u32_u32<T: Copy>(this: *const Self, key: u32, p2: *const u32, p3: *mut T) -> usize {
+    pub unsafe fn call_u32_ref<T: Copy>(this: *const Self, key: u32, p2: *const u32, p3: *mut T) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -2593,10 +2104,10 @@ impl HashElementU32 {
     }
 }
 
-impl HashElementUsizeHash {
+impl HashElement<Hash<usize>, true, 0> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn call_usize_usize<T: Copy>(this: *const Self, key: usize, p2: *const usize, p3: *mut T) -> usize {
+    pub unsafe fn call_usize<T: Copy>(this: *const Self, key: usize, p2: *const usize, p3: *mut T) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -2609,49 +2120,32 @@ impl HashElementUsizeHash {
 }
 
 #[cfg(feature = "v8")]
-impl HashElementObjectHasher {
+impl HashElement<ObjectHasher, false, 8> {
     #[inline]
-    pub unsafe fn call_tagged<T: Copy>(self, key: Tagged<T>) -> usize {
+    pub unsafe fn call<T: Copy>(self, key: Tagged<T>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         ObjectHasher { _empty: 0 }.call(TaggedObject::from_tagged_impl(key.base.base)) ^ self.seed
     }
 }
 
-pub trait Call_3<T, U, V, Args0, W, X>: Sized {
-    unsafe fn call(this: *const Self, key: T, args: *mut U) -> V;
-}
-
-pub trait Call_2<T, U, V, W, K2, Args0, Args1>: Sized {
-    unsafe fn call(this: *const Self, lhs: T, p2: U, p3: *mut V) -> W;
-}
-
-pub trait Call<T, K>: Sized {
-    unsafe fn call(this: *const Self, key: T) -> usize;
-}
-
-pub trait Call_5<T, K>: Sized {
-    unsafe fn call(this: *const Self, key: K) -> usize;
-}
-
-pub trait Call_4<T>: Sized {
-    unsafe fn call(this: *const Self, key: T) -> usize;
-}
-
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<T: Copy> Call_3<*const T, *const T, usize, *mut *const T, (), ()> for HashElement<HashEqHash<*const T>, true, 0> {
+impl<T: Copy> CallWithArgs<*const T, *const T, usize, *mut *const T, (), (), (), ()>
+    for HashElement<HashEqHash<*const T>, true, 0>
+{
     #[inline(always)]
     unsafe fn call(this: *const Self, key: *const T, p2: *mut *const T) -> usize {
-        HashElement::<HashEqHash<*const T>, true, 0>::call_ptr_ptr(this, key, p2)
+        HashElement::<HashEqHash<*const T>, true, 0>::call_ptr_ref(this, key, p2)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> Call_2<*const T, *const *const T, U, usize, *const T, *const *const T, *mut U>
+impl<T: Copy, U: Copy> CallWith2Args<*const T, *const *const T, U, usize, *const T, *const *const T, *mut U, (), ()>
     for HashElement<HashEqHash<*const T>, true, 0>
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, key: *const T, p2: *const *const T, p3: *mut U) -> usize {
-        HashElement::<HashEqHash<*const T>, true, 0>::call_ptr_ref::<U>(this, key, p2, p3)
+        HashElement::<HashEqHash<*const T>, true, 0>::call_ptr_2::<U>(this, key, p2, p3)
     }
 }
 
@@ -2667,7 +2161,7 @@ impl<T: Copy> Call<*const T, *const T> for HashElement<HashEqHash<*const T>, tru
 impl<T: Copy> Call<*mut HeapObjectHeader, *mut HeapObjectHeader> for HashElement<HashEqHash<T>, true, 0> {
     #[inline(always)]
     unsafe fn call(this: *const Self, key: *mut HeapObjectHeader) -> usize {
-        HashElement::<HashEqHash<T>, true, 0>::call_ptr_2::<HeapObjectHeader>(this, key)
+        HashElement::<HashEqHash<T>, true, 0>::call::<HeapObjectHeader>(this, key)
     }
 }
 
@@ -2675,3418 +2169,870 @@ impl<T: Copy> Call<*mut HeapObjectHeader, *mut HeapObjectHeader> for HashElement
 impl<T: Copy> Call<*mut Binding, *mut Binding> for HashElement<HashEqHash<T>, true, 0> {
     #[inline(always)]
     unsafe fn call(this: *const Self, key: *mut Binding) -> usize {
-        HashElement::<HashEqHash<T>, true, 0>::call_ptr_2::<Binding>(this, key)
+        HashElement::<HashEqHash<T>, true, 0>::call::<Binding>(this, key)
     }
 }
 
 #[cfg(feature = "redline")]
-impl Call<*mut Node, *mut Node> for HashElementHashEqHash_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Node) -> usize {
-        HashElementHashEqHash_3::call_ptr_2::<Node>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*const Node>, true, 0> as Call<*mut Node, *mut Node>: call(this: *const Self, key: *mut Node) -> usize = Self::call::<Node>);
 #[cfg(feature = "unittests")]
-impl Call<*mut DFAState, *mut DFAState> for HashElementHashEqHash_11 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut DFAState) -> usize {
-        HashElementHashEqHash_11::call_ptr_2::<DFAState>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut DFAState>, true, 0> as Call<*mut DFAState, *mut DFAState>: call(this: *const Self, key: *mut DFAState) -> usize = Self::call::<DFAState>);
 #[cfg(feature = "unittests")]
-impl Call<*mut Regexp, *mut Regexp> for HashElementHashEqHash_12 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Regexp) -> usize {
-        HashElementHashEqHash_12::call_ptr_2::<Regexp>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut Regexp>, true, 0> as Call<*mut Regexp, *mut Regexp>: call(this: *const Self, key: *mut Regexp) -> usize = Self::call::<Regexp>);
 #[cfg(feature = "redline")]
-impl Call<*mut Scope, *mut Scope> for HashElementHashEqHash_14 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Scope) -> usize {
-        HashElementHashEqHash_14::call_ptr_2::<Scope>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut Scope>, true, 0> as Call<*mut Scope, *mut Scope>: call(this: *const Self, key: *mut Scope) -> usize = Self::call::<Scope>);
 #[cfg(feature = "v8")]
-impl Call<*mut Isolate, *mut Isolate> for HashElementHashEqHash_15 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Isolate) -> usize {
-        HashElementHashEqHash_15::call_ptr_2::<Isolate>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut Isolate>, true, 0> as Call<*mut Isolate, *mut Isolate>: call(this: *const Self, key: *mut Isolate) -> usize = Self::call::<Isolate>);
 #[cfg(feature = "v8")]
-impl Call<*mut NormalPage, *mut NormalPage> for HashElementHashEqHash_16 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut NormalPage) -> usize {
-        HashElementHashEqHash_16::call_ptr_2::<NormalPage>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut NormalPage>, true, 0> as Call<*mut NormalPage, *mut NormalPage>: call(this: *const Self, key: *mut NormalPage) -> usize = Self::call::<NormalPage>);
 #[cfg(feature = "v8")]
-impl Call<*mut Block, *mut Block> for HashElementHashEqHash_17 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Block) -> usize {
-        HashElementHashEqHash_17::call_ptr_2::<Block>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut Block>, true, 0> as Call<*mut Block, *mut Block>: call(this: *const Self, key: *mut Block) -> usize = Self::call::<Block>);
 #[cfg(feature = "v8")]
-impl Call<*mut BasicBlock, *mut BasicBlock> for HashElementHashEqHash_18 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BasicBlock) -> usize {
-        HashElementHashEqHash_18::call_ptr_2::<BasicBlock>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut BasicBlock>, true, 0> as Call<*mut BasicBlock, *mut BasicBlock>: call(this: *const Self, key: *mut BasicBlock) -> usize = Self::call::<BasicBlock>);
 #[cfg(feature = "v8")]
-impl Call<*mut DeoptFrame, *mut DeoptFrame> for HashElementHashEqHash_19 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut DeoptFrame) -> usize {
-        HashElementHashEqHash_19::call_ptr_2::<DeoptFrame>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut DeoptFrame>, true, 0> as Call<*mut DeoptFrame, *mut DeoptFrame>: call(this: *const Self, key: *mut DeoptFrame) -> usize = Self::call::<DeoptFrame>);
 #[cfg(feature = "v8")]
-impl Call<*mut InlinedAllocation, *mut InlinedAllocation> for HashElementHashEqHash_20 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut InlinedAllocation) -> usize {
-        HashElementHashEqHash_20::call_ptr_2::<InlinedAllocation>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut InlinedAllocation>, true, 0> as Call<*mut InlinedAllocation, *mut InlinedAllocation>: call(this: *const Self, key: *mut InlinedAllocation) -> usize = Self::call::<InlinedAllocation>);
 #[cfg(feature = "v8")]
-impl Call<*mut LoadTaggedField, *mut LoadTaggedField> for HashElementHashEqHash_21 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadTaggedField) -> usize {
-        HashElementHashEqHash_21::call_ptr_2::<LoadTaggedField>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut LoadTaggedField>, true, 0> as Call<*mut LoadTaggedField, *mut LoadTaggedField>: call(this: *const Self, key: *mut LoadTaggedField) -> usize = Self::call::<LoadTaggedField>);
 #[cfg(feature = "v8")]
-impl Call<*mut NodeBase, *mut NodeBase> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut NodeBase) -> usize {
-        HashElementHashEqHash_22::call_ptr_2::<NodeBase>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut NodeBase, *mut NodeBase>: call(this: *const Self, key: *mut NodeBase) -> usize = Self::call::<NodeBase>);
 #[cfg(feature = "v8")]
-impl Call<*mut Phi, *mut Phi> for HashElementHashEqHash_23 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Phi) -> usize { HashElementHashEqHash_23::call_ptr_2::<Phi>(this, key) }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut Phi>, true, 0> as Call<*mut Phi, *mut Phi>: call(this: *const Self, key: *mut Phi) -> usize = Self::call::<Phi>);
 #[cfg(feature = "v8")]
-impl Call<*mut ValueNode, *mut ValueNode> for HashElementHashEqHash_24 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ValueNode) -> usize {
-        HashElementHashEqHash_24::call_ptr_2::<ValueNode>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut ValueNode>, true, 0> as Call<*mut ValueNode, *mut ValueNode>: call(this: *const Self, key: *mut ValueNode) -> usize = Self::call::<ValueNode>);
 #[cfg(feature = "v8")]
-impl Call<*mut VirtualObject, *mut VirtualObject> for HashElementHashEqHash_25 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut VirtualObject) -> usize {
-        HashElementHashEqHash_25::call_ptr_2::<VirtualObject>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashEqHash<*mut VirtualObject>, true, 0> as Call<*mut VirtualObject, *mut VirtualObject>: call(this: *const Self, key: *mut VirtualObject) -> usize = Self::call::<VirtualObject>);
 #[cfg(feature = "redline")]
-impl Call<*mut Identifier, *mut Identifier> for HashElementHashEqHash_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Identifier) -> usize {
-        HashElementHashEqHash_3::call_identifier(this, key)
-    }
-}
+rt::forward!(HashElement<HashEqHash<*const Node>, true, 0> as Call<*mut Identifier, *mut Identifier>: call(this: *const Self, key: *mut Identifier) -> usize = HashElement::<HashEqHash<*const Node>, true, 0>::call_identifier);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<T: Copy> Call_3<*mut T, *mut T, usize, *mut *mut T, (), ()> for HashElement<HashEqHash<*mut T>, true, 0> {
+impl<T: Copy> CallWithArgs<*mut T, *mut T, usize, *mut *mut T, (), (), (), ()>
+    for HashElement<HashEqHash<*mut T>, true, 0>
+{
     #[inline(always)]
     unsafe fn call(this: *const Self, key: *mut T, p2: *mut *mut T) -> usize {
-        HashElement::<HashEqHash<*mut T>, true, 0>::call_ptr_ptr_2(this, key, p2)
+        HashElement::<HashEqHash<*mut T>, true, 0>::call_ptr_ref(this, key, p2)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> Call_2<*mut T, *const *mut T, U, usize, *mut T, *const *mut T, *mut U>
+impl<T: Copy, U: Copy> CallWith2Args<*mut T, *const *mut T, U, usize, *mut T, *const *mut T, *mut U, (), ()>
     for HashElement<HashEqHash<*mut T>, true, 0>
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, key: *mut T, p2: *const *mut T, p3: *mut U) -> usize {
-        HashElement::<HashEqHash<*mut T>, true, 0>::call_ptr_ref_2::<U>(this, key, p2, p3)
+        HashElement::<HashEqHash<*mut T>, true, 0>::call_ptr_2::<U>(this, key, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl Call<*const *mut rt::c_void, *mut rt::c_void> for HashElementHashEqHash_15 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const *mut rt::c_void) -> usize {
-        HashElementHashEqHash_15::call_mutrtcvoid(this, key)
-    }
-}
+rt::forward!(HashElement<HashEqHash<*mut Isolate>, true, 0> as Call<*const *mut rt::c_void, *mut rt::c_void>: call(this: *const Self, key: *const *mut rt::c_void) -> usize = HashElement::<HashEqHash<*mut Isolate>, true, 0>::call_mutrtcvoid);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Abort, *mut Abort>: call(this: *const Self, key: *mut Abort) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_abort);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut AllocateElementsArray, *mut AllocateElementsArray>: call(this: *const Self, key: *mut AllocateElementsArray) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_allocate_elements_array);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut AllocationBlock, *mut AllocationBlock>: call(this: *const Self, key: *mut AllocationBlock) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_allocation_block);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ArgumentsElements, *mut ArgumentsElements>: call(this: *const Self, key: *mut ArgumentsElements) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_arguments_elements);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ArgumentsLength, *mut ArgumentsLength>: call(this: *const Self, key: *mut ArgumentsLength) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_arguments_length);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut AssertEscapeAnalysisElided, *mut AssertEscapeAnalysisElided>: call(this: *const Self, key: *mut AssertEscapeAnalysisElided) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_assert_escape_analysis_elided);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut AssertInt32, *mut AssertInt32>: call(this: *const Self, key: *mut AssertInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_assert_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut AssertPeeled, *mut AssertPeeled>: call(this: *const Self, key: *mut AssertPeeled) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_assert_peeled);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut AssertRangeFloat64, *mut AssertRangeFloat64>: call(this: *const Self, key: *mut AssertRangeFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_assert_range_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut AssertRangeInt32, *mut AssertRangeInt32>: call(this: *const Self, key: *mut AssertRangeInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_assert_range_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut AssumeMap, *mut AssumeMap>: call(this: *const Self, key: *mut AssumeMap) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_assume_map);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut AssumeType, *mut AssumeType>: call(this: *const Self, key: *mut AssumeType) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_assume_type);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BigIntBinaryOperation, *mut BigIntBinaryOperation>: call(this: *const Self, key: *mut BigIntBinaryOperation) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_bigint_binary_operation);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BigIntCompare, *mut BigIntCompare>: call(this: *const Self, key: *mut BigIntCompare) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_bigint_compare);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BigIntNegate, *mut BigIntNegate>: call(this: *const Self, key: *mut BigIntNegate) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_bigint_negate);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfFloat64Compare, *mut BranchIfFloat64Compare>: call(this: *const Self, key: *mut BranchIfFloat64Compare) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_float64_compare);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfFloat64IsHole, *mut BranchIfFloat64IsHole>: call(this: *const Self, key: *mut BranchIfFloat64IsHole) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_float64_is_hole);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfFloat64IsUndefinedOrHole, *mut BranchIfFloat64IsUndefinedOrHole>: call(this: *const Self, key: *mut BranchIfFloat64IsUndefinedOrHole) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_float64_is_undefined_or_hole);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfFloat64ToBooleanTrue, *mut BranchIfFloat64ToBooleanTrue>: call(this: *const Self, key: *mut BranchIfFloat64ToBooleanTrue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_float64_to_boolean_true);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfHoleyFloat64ToBooleanTrue, *mut BranchIfHoleyFloat64ToBooleanTrue>: call(this: *const Self, key: *mut BranchIfHoleyFloat64ToBooleanTrue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_holey_float64_to_boolean_true);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfInt32BitwiseAndNonZero, *mut BranchIfInt32BitwiseAndNonZero>: call(this: *const Self, key: *mut BranchIfInt32BitwiseAndNonZero) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_int32_bitwise_and_non_zero);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfInt32Compare, *mut BranchIfInt32Compare>: call(this: *const Self, key: *mut BranchIfInt32Compare) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_int32_compare);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfInt32ToBooleanTrue, *mut BranchIfInt32ToBooleanTrue>: call(this: *const Self, key: *mut BranchIfInt32ToBooleanTrue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_int32_to_boolean_true);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfIntPtrToBooleanTrue, *mut BranchIfIntPtrToBooleanTrue>: call(this: *const Self, key: *mut BranchIfIntPtrToBooleanTrue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_int_ptr_to_boolean_true);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfJSReceiver, *mut BranchIfJSReceiver>: call(this: *const Self, key: *mut BranchIfJSReceiver) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_js_receiver);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfReferenceEqual, *mut BranchIfReferenceEqual>: call(this: *const Self, key: *mut BranchIfReferenceEqual) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_reference_equal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfRootConstant, *mut BranchIfRootConstant>: call(this: *const Self, key: *mut BranchIfRootConstant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_root_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfSmi, *mut BranchIfSmi>: call(this: *const Self, key: *mut BranchIfSmi) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_smi);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfToBooleanTrue, *mut BranchIfToBooleanTrue>: call(this: *const Self, key: *mut BranchIfToBooleanTrue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_to_boolean_true);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfTypedArrayBounds, *mut BranchIfTypedArrayBounds>: call(this: *const Self, key: *mut BranchIfTypedArrayBounds) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_typed_array_bounds);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfUint32Compare, *mut BranchIfUint32Compare>: call(this: *const Self, key: *mut BranchIfUint32Compare) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_uint32_compare);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfUndefinedOrNull, *mut BranchIfUndefinedOrNull>: call(this: *const Self, key: *mut BranchIfUndefinedOrNull) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_undefined_or_null);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BranchIfUndetectable, *mut BranchIfUndetectable>: call(this: *const Self, key: *mut BranchIfUndetectable) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_branch_if_undetectable);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BuiltinStringFromCharCode, *mut BuiltinStringFromCharCode>: call(this: *const Self, key: *mut BuiltinStringFromCharCode) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_builtin_string_from_char_code);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut BuiltinStringPrototypeCharCodeOrCodePointAt, *mut BuiltinStringPrototypeCharCodeOrCodePointAt>: call(this: *const Self, key: *mut BuiltinStringPrototypeCharCodeOrCodePointAt) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_builtin_string_prototype_char_code_or_code_point_at);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut maglev_ir::Call, *mut maglev_ir::Call>: call(this: *const Self, key: *mut maglev_ir::Call) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_call);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CallBuiltin, *mut CallBuiltin>: call(this: *const Self, key: *mut CallBuiltin) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_call_builtin);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CallForwardVarargs, *mut CallForwardVarargs>: call(this: *const Self, key: *mut CallForwardVarargs) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_call_forward_varargs);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CallKnownApiFunction, *mut CallKnownApiFunction>: call(this: *const Self, key: *mut CallKnownApiFunction) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_call_known_api_function);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CallKnownBuiltin, *mut CallKnownBuiltin>: call(this: *const Self, key: *mut CallKnownBuiltin) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_call_known_builtin);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CallKnownJSFunction, *mut CallKnownJSFunction>: call(this: *const Self, key: *mut CallKnownJSFunction) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_call_known_js_function);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CallRuntime, *mut CallRuntime>: call(this: *const Self, key: *mut CallRuntime) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_call_runtime);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CallSelf, *mut CallSelf>: call(this: *const Self, key: *mut CallSelf) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_call_self);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CallWithArrayLike, *mut CallWithArrayLike>: call(this: *const Self, key: *mut CallWithArrayLike) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_call_with_array_like);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CallWithSpread, *mut CallWithSpread>: call(this: *const Self, key: *mut CallWithSpread) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_call_with_spread);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ChangeFloat64ToHoleyFloat64, *mut ChangeFloat64ToHoleyFloat64>: call(this: *const Self, key: *mut ChangeFloat64ToHoleyFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_change_float64_to_holey_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ChangeInt32ToFloat64, *mut ChangeInt32ToFloat64>: call(this: *const Self, key: *mut ChangeInt32ToFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_change_int32_to_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ChangeInt32ToHoleyFloat64, *mut ChangeInt32ToHoleyFloat64>: call(this: *const Self, key: *mut ChangeInt32ToHoleyFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_change_int32_to_holey_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ChangeIntPtrToFloat64, *mut ChangeIntPtrToFloat64>: call(this: *const Self, key: *mut ChangeIntPtrToFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_change_int_ptr_to_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ChangeUint32ToFloat64, *mut ChangeUint32ToFloat64>: call(this: *const Self, key: *mut ChangeUint32ToFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_change_uint32_to_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ChangeUint32ToHoleyFloat64, *mut ChangeUint32ToHoleyFloat64>: call(this: *const Self, key: *mut ChangeUint32ToHoleyFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_change_uint32_to_holey_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckCacheIndicesNotCleared, *mut CheckCacheIndicesNotCleared>: call(this: *const Self, key: *mut CheckCacheIndicesNotCleared) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_cache_indices_not_cleared);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckConstructResult, *mut CheckConstructResult>: call(this: *const Self, key: *mut CheckConstructResult) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_construct_result);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckDerivedConstructResult, *mut CheckDerivedConstructResult>: call(this: *const Self, key: *mut CheckDerivedConstructResult) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_derived_construct_result);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckDetectableCallable, *mut CheckDetectableCallable>: call(this: *const Self, key: *mut CheckDetectableCallable) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_detectable_callable);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckDynamicValue, *mut CheckDynamicValue>: call(this: *const Self, key: *mut CheckDynamicValue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_dynamic_value);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckFloat64IsSmi, *mut CheckFloat64IsSmi>: call(this: *const Self, key: *mut CheckFloat64IsSmi) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_float64_is_smi);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckFloat64SameValue, *mut CheckFloat64SameValue>: call(this: *const Self, key: *mut CheckFloat64SameValue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_float64_same_value);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckHeapObject, *mut CheckHeapObject>: call(this: *const Self, key: *mut CheckHeapObject) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_heap_object);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckHoleyFloat64IsSmi, *mut CheckHoleyFloat64IsSmi>: call(this: *const Self, key: *mut CheckHoleyFloat64IsSmi) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_holey_float64_is_smi);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckHoleyFloat64NotHoleOrUndefined, *mut CheckHoleyFloat64NotHoleOrUndefined>: call(this: *const Self, key: *mut CheckHoleyFloat64NotHoleOrUndefined) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_holey_float64_not_hole_or_undefined);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckHomomorphicMap, *mut CheckHomomorphicMap>: call(this: *const Self, key: *mut CheckHomomorphicMap) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_homomorphic_map);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckInstanceType, *mut CheckInstanceType>: call(this: *const Self, key: *mut CheckInstanceType) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_instance_type);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckInt32Condition, *mut CheckInt32Condition>: call(this: *const Self, key: *mut CheckInt32Condition) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_int32_condition);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckInt32IsSmi, *mut CheckInt32IsSmi>: call(this: *const Self, key: *mut CheckInt32IsSmi) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_int32_is_smi);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckIntPtrIsSmi, *mut CheckIntPtrIsSmi>: call(this: *const Self, key: *mut CheckIntPtrIsSmi) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_int_ptr_is_smi);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckJSDataViewBounds, *mut CheckJSDataViewBounds>: call(this: *const Self, key: *mut CheckJSDataViewBounds) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_js_data_view_bounds);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckJSReceiverOrNullOrUndefined, *mut CheckJSReceiverOrNullOrUndefined>: call(this: *const Self, key: *mut CheckJSReceiverOrNullOrUndefined) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_js_receiver_or_null_or_undefined);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckMaglevType, *mut CheckMaglevType>: call(this: *const Self, key: *mut CheckMaglevType) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_maglev_type);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckMaps, *mut CheckMaps>: call(this: *const Self, key: *mut CheckMaps) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_maps);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckMapsWithAlreadyLoadedMap, *mut CheckMapsWithAlreadyLoadedMap>: call(this: *const Self, key: *mut CheckMapsWithAlreadyLoadedMap) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_maps_with_already_loaded_map);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckMapsWithMigration, *mut CheckMapsWithMigration>: call(this: *const Self, key: *mut CheckMapsWithMigration) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_maps_with_migration);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckMapsWithMigrationAndDeopt, *mut CheckMapsWithMigrationAndDeopt>: call(this: *const Self, key: *mut CheckMapsWithMigrationAndDeopt) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_maps_with_migration_and_deopt);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckNotHole, *mut CheckNotHole>: call(this: *const Self, key: *mut CheckNotHole) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_not_hole);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckNotUndefined, *mut CheckNotUndefined>: call(this: *const Self, key: *mut CheckNotUndefined) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_not_undefined);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckNumber, *mut CheckNumber>: call(this: *const Self, key: *mut CheckNumber) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_number);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckSmi, *mut CheckSmi>: call(this: *const Self, key: *mut CheckSmi) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_smi);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckString, *mut CheckString>: call(this: *const Self, key: *mut CheckString) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_string);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckStringOrOddball, *mut CheckStringOrOddball>: call(this: *const Self, key: *mut CheckStringOrOddball) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_string_or_oddball);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckStringOrStringWrapper, *mut CheckStringOrStringWrapper>: call(this: *const Self, key: *mut CheckStringOrStringWrapper) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_string_or_string_wrapper);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckSymbol, *mut CheckSymbol>: call(this: *const Self, key: *mut CheckSymbol) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_symbol);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckTypedArrayBounds, *mut CheckTypedArrayBounds>: call(this: *const Self, key: *mut CheckTypedArrayBounds) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_typed_array_bounds);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckTypedArrayValid, *mut CheckTypedArrayValid>: call(this: *const Self, key: *mut CheckTypedArrayValid) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_typed_array_valid);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckUint32IsSmi, *mut CheckUint32IsSmi>: call(this: *const Self, key: *mut CheckUint32IsSmi) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_uint32_is_smi);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckValue, *mut CheckValue>: call(this: *const Self, key: *mut CheckValue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_value);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckValueEqualsInt32, *mut CheckValueEqualsInt32>: call(this: *const Self, key: *mut CheckValueEqualsInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_value_equals_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckValueEqualsString, *mut CheckValueEqualsString>: call(this: *const Self, key: *mut CheckValueEqualsString) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_check_value_equals_string);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedFloat64ToInt32, *mut CheckedFloat64ToInt32>: call(this: *const Self, key: *mut CheckedFloat64ToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_float64_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedFloat64ToSmiSizedInt32, *mut CheckedFloat64ToSmiSizedInt32>: call(this: *const Self, key: *mut CheckedFloat64ToSmiSizedInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_float64_to_smi_sized_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedFloat64ToUint32, *mut CheckedFloat64ToUint32>: call(this: *const Self, key: *mut CheckedFloat64ToUint32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_float64_to_uint32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedHoleyFloat64ToFloat64, *mut CheckedHoleyFloat64ToFloat64>: call(this: *const Self, key: *mut CheckedHoleyFloat64ToFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_holey_float64_to_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedHoleyFloat64ToInt32, *mut CheckedHoleyFloat64ToInt32>: call(this: *const Self, key: *mut CheckedHoleyFloat64ToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_holey_float64_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedHoleyFloat64ToSmiSizedInt32, *mut CheckedHoleyFloat64ToSmiSizedInt32>: call(this: *const Self, key: *mut CheckedHoleyFloat64ToSmiSizedInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_holey_float64_to_smi_sized_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedHoleyFloat64ToUint32, *mut CheckedHoleyFloat64ToUint32>: call(this: *const Self, key: *mut CheckedHoleyFloat64ToUint32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_holey_float64_to_uint32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedInt32ToUint32, *mut CheckedInt32ToUint32>: call(this: *const Self, key: *mut CheckedInt32ToUint32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_int32_to_uint32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedIntPtrToInt32, *mut CheckedIntPtrToInt32>: call(this: *const Self, key: *mut CheckedIntPtrToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_int_ptr_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedIntPtrToUint32, *mut CheckedIntPtrToUint32>: call(this: *const Self, key: *mut CheckedIntPtrToUint32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_int_ptr_to_uint32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedInternalizedString, *mut CheckedInternalizedString>: call(this: *const Self, key: *mut CheckedInternalizedString) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_internalized_string);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedNumberOrOddballToFloat64, *mut CheckedNumberOrOddballToFloat64>: call(this: *const Self, key: *mut CheckedNumberOrOddballToFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_number_or_oddball_to_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedNumberOrOddballToHoleyFloat64, *mut CheckedNumberOrOddballToHoleyFloat64>: call(this: *const Self, key: *mut CheckedNumberOrOddballToHoleyFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_number_or_oddball_to_holey_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedNumberOrOddballToUint8Clamped, *mut CheckedNumberOrOddballToUint8Clamped>: call(this: *const Self, key: *mut CheckedNumberOrOddballToUint8Clamped) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_number_or_oddball_to_uint8_clamped);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedNumberToFloat64, *mut CheckedNumberToFloat64>: call(this: *const Self, key: *mut CheckedNumberToFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_number_to_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedNumberToInt32, *mut CheckedNumberToInt32>: call(this: *const Self, key: *mut CheckedNumberToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_number_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedObjectToIndex, *mut CheckedObjectToIndex>: call(this: *const Self, key: *mut CheckedObjectToIndex) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_object_to_index);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedSmiDecrement, *mut CheckedSmiDecrement>: call(this: *const Self, key: *mut CheckedSmiDecrement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_smi_decrement);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedSmiIncrement, *mut CheckedSmiIncrement>: call(this: *const Self, key: *mut CheckedSmiIncrement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_smi_increment);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedSmiSizedInt32, *mut CheckedSmiSizedInt32>: call(this: *const Self, key: *mut CheckedSmiSizedInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_smi_sized_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedSmiTagFloat64, *mut CheckedSmiTagFloat64>: call(this: *const Self, key: *mut CheckedSmiTagFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_smi_tag_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedSmiTagHoleyFloat64, *mut CheckedSmiTagHoleyFloat64>: call(this: *const Self, key: *mut CheckedSmiTagHoleyFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_smi_tag_holey_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedSmiTagInt32, *mut CheckedSmiTagInt32>: call(this: *const Self, key: *mut CheckedSmiTagInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_smi_tag_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedSmiTagIntPtr, *mut CheckedSmiTagIntPtr>: call(this: *const Self, key: *mut CheckedSmiTagIntPtr) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_smi_tag_int_ptr);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedSmiTagUint32, *mut CheckedSmiTagUint32>: call(this: *const Self, key: *mut CheckedSmiTagUint32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_smi_tag_uint32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedSmiUntag, *mut CheckedSmiUntag>: call(this: *const Self, key: *mut CheckedSmiUntag) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_smi_untag);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckedUint32ToInt32, *mut CheckedUint32ToInt32>: call(this: *const Self, key: *mut CheckedUint32ToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checked_uint32_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CheckpointedJump, *mut CheckpointedJump>: call(this: *const Self, key: *mut CheckpointedJump) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_checkpointed_jump);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ConsStringMap, *mut ConsStringMap>: call(this: *const Self, key: *mut ConsStringMap) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_cons_string_map);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ConstantGapMove, *mut ConstantGapMove>: call(this: *const Self, key: *mut ConstantGapMove) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_constant_gap_move);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut maglev_ir::Construct, *mut maglev_ir::Construct>: call(this: *const Self, key: *mut maglev_ir::Construct) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_construct);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ConstructForwardVarargs, *mut ConstructForwardVarargs>: call(this: *const Self, key: *mut ConstructForwardVarargs) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_construct_forward_varargs);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ConstructWithSpread, *mut ConstructWithSpread>: call(this: *const Self, key: *mut ConstructWithSpread) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_construct_with_spread);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ConvertHoleToUndefined, *mut ConvertHoleToUndefined>: call(this: *const Self, key: *mut ConvertHoleToUndefined) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_convert_hole_to_undefined);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ConvertReceiver, *mut ConvertReceiver>: call(this: *const Self, key: *mut ConvertReceiver) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_convert_receiver);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CreateArrayLiteral, *mut CreateArrayLiteral>: call(this: *const Self, key: *mut CreateArrayLiteral) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_create_array_literal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CreateClosure, *mut CreateClosure>: call(this: *const Self, key: *mut CreateClosure) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_create_closure);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CreateFastArrayElements, *mut CreateFastArrayElements>: call(this: *const Self, key: *mut CreateFastArrayElements) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_create_fast_array_elements);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CreateFunctionContext, *mut CreateFunctionContext>: call(this: *const Self, key: *mut CreateFunctionContext) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_create_function_context);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CreateObjectLiteral, *mut CreateObjectLiteral>: call(this: *const Self, key: *mut CreateObjectLiteral) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_create_object_literal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CreateRegExpLiteral, *mut CreateRegExpLiteral>: call(this: *const Self, key: *mut CreateRegExpLiteral) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_create_regexp_literal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CreateShallowArrayLiteral, *mut CreateShallowArrayLiteral>: call(this: *const Self, key: *mut CreateShallowArrayLiteral) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_create_shallow_array_literal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut CreateShallowObjectLiteral, *mut CreateShallowObjectLiteral>: call(this: *const Self, key: *mut CreateShallowObjectLiteral) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_create_shallow_object_literal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Dead, *mut Dead>: call(this: *const Self, key: *mut Dead) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_dead);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut DeadValue, *mut DeadValue>: call(this: *const Self, key: *mut DeadValue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_dead_value);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut DebugBreak, *mut DebugBreak>: call(this: *const Self, key: *mut DebugBreak) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_debug_break);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut DefineKeyedOwnGeneric, *mut DefineKeyedOwnGeneric>: call(this: *const Self, key: *mut DefineKeyedOwnGeneric) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_define_keyed_own_generic);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut DefineNamedOwnGeneric, *mut DefineNamedOwnGeneric>: call(this: *const Self, key: *mut DefineNamedOwnGeneric) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_define_named_own_generic);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut DeleteProperty, *mut DeleteProperty>: call(this: *const Self, key: *mut DeleteProperty) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_delete_property);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Deopt, *mut Deopt>: call(this: *const Self, key: *mut Deopt) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_deopt);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut EnsureWritableFastElements, *mut EnsureWritableFastElements>: call(this: *const Self, key: *mut EnsureWritableFastElements) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_ensure_writable_fast_elements);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ExtendPropertiesBackingStore, *mut ExtendPropertiesBackingStore>: call(this: *const Self, key: *mut ExtendPropertiesBackingStore) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_extend_properties_backing_store);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut FastCreateClosure, *mut FastCreateClosure>: call(this: *const Self, key: *mut FastCreateClosure) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_fast_create_closure);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Abs, *mut Float64Abs>: call(this: *const Self, key: *mut Float64Abs) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_abs);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Add, *mut Float64Add>: call(this: *const Self, key: *mut Float64Add) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_add);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Compare, *mut Float64Compare>: call(this: *const Self, key: *mut Float64Compare) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_compare);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Constant, *mut Float64Constant>: call(this: *const Self, key: *mut Float64Constant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64CountLeadingZeros, *mut Float64CountLeadingZeros>: call(this: *const Self, key: *mut Float64CountLeadingZeros) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_count_leading_zeros);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Divide, *mut Float64Divide>: call(this: *const Self, key: *mut Float64Divide) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_divide);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Exponentiate, *mut Float64Exponentiate>: call(this: *const Self, key: *mut Float64Exponentiate) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_exponentiate);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Ieee754Binary, *mut Float64Ieee754Binary>: call(this: *const Self, key: *mut Float64Ieee754Binary) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_ieee754_binary);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Ieee754Unary, *mut Float64Ieee754Unary>: call(this: *const Self, key: *mut Float64Ieee754Unary) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_ieee754_unary);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Max, *mut Float64Max>: call(this: *const Self, key: *mut Float64Max) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_max);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Min, *mut Float64Min>: call(this: *const Self, key: *mut Float64Min) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_min);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Modulus, *mut Float64Modulus>: call(this: *const Self, key: *mut Float64Modulus) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_modulus);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Multiply, *mut Float64Multiply>: call(this: *const Self, key: *mut Float64Multiply) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_multiply);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Negate, *mut Float64Negate>: call(this: *const Self, key: *mut Float64Negate) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_negate);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Round, *mut Float64Round>: call(this: *const Self, key: *mut Float64Round) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_round);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64RoundToFloat32, *mut Float64RoundToFloat32>: call(this: *const Self, key: *mut Float64RoundToFloat32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_round_to_float32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64SameValue, *mut Float64SameValue>: call(this: *const Self, key: *mut Float64SameValue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_same_value);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64SpeculateSafeAdd, *mut Float64SpeculateSafeAdd>: call(this: *const Self, key: *mut Float64SpeculateSafeAdd) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_speculate_safe_add);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Sqrt, *mut Float64Sqrt>: call(this: *const Self, key: *mut Float64Sqrt) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_sqrt);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64Subtract, *mut Float64Subtract>: call(this: *const Self, key: *mut Float64Subtract) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_subtract);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64ToBoolean, *mut Float64ToBoolean>: call(this: *const Self, key: *mut Float64ToBoolean) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_to_boolean);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64ToSilencedFloat64, *mut Float64ToSilencedFloat64>: call(this: *const Self, key: *mut Float64ToSilencedFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_to_silenced_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64ToString, *mut Float64ToString>: call(this: *const Self, key: *mut Float64ToString) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_to_string);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64ToTagged, *mut Float64ToTagged>: call(this: *const Self, key: *mut Float64ToTagged) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_to_tagged);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Float64ToUint8Clamped, *mut Float64ToUint8Clamped>: call(this: *const Self, key: *mut Float64ToUint8Clamped) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_float64_to_uint8_clamped);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ForInNext, *mut ForInNext>: call(this: *const Self, key: *mut ForInNext) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_for_in_next);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ForInPrepare, *mut ForInPrepare>: call(this: *const Self, key: *mut ForInPrepare) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_for_in_prepare);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut FulfillPromise, *mut FulfillPromise>: call(this: *const Self, key: *mut FulfillPromise) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_fulfill_promise);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut FunctionEntryStackCheck, *mut FunctionEntryStackCheck>: call(this: *const Self, key: *mut FunctionEntryStackCheck) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_function_entry_stack_check);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GapMove, *mut GapMove>: call(this: *const Self, key: *mut GapMove) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_gap_move);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GeneratorRestoreRegister, *mut GeneratorRestoreRegister>: call(this: *const Self, key: *mut GeneratorRestoreRegister) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generator_restore_register);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GeneratorStore, *mut GeneratorStore>: call(this: *const Self, key: *mut GeneratorStore) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generator_store);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericAdd, *mut GenericAdd>: call(this: *const Self, key: *mut GenericAdd) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_add);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericBitwiseAnd, *mut GenericBitwiseAnd>: call(this: *const Self, key: *mut GenericBitwiseAnd) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_bitwise_and);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericBitwiseNot, *mut GenericBitwiseNot>: call(this: *const Self, key: *mut GenericBitwiseNot) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_bitwise_not);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericBitwiseOr, *mut GenericBitwiseOr>: call(this: *const Self, key: *mut GenericBitwiseOr) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_bitwise_or);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericBitwiseXor, *mut GenericBitwiseXor>: call(this: *const Self, key: *mut GenericBitwiseXor) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_bitwise_xor);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericDecrement, *mut GenericDecrement>: call(this: *const Self, key: *mut GenericDecrement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_decrement);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericDivide, *mut GenericDivide>: call(this: *const Self, key: *mut GenericDivide) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_divide);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericEqual, *mut GenericEqual>: call(this: *const Self, key: *mut GenericEqual) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_equal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericExponentiate, *mut GenericExponentiate>: call(this: *const Self, key: *mut GenericExponentiate) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_exponentiate);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericGreaterThan, *mut GenericGreaterThan>: call(this: *const Self, key: *mut GenericGreaterThan) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_greater_than);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericGreaterThanOrEqual, *mut GenericGreaterThanOrEqual>: call(this: *const Self, key: *mut GenericGreaterThanOrEqual) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_greater_than_or_equal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericIncrement, *mut GenericIncrement>: call(this: *const Self, key: *mut GenericIncrement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_increment);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericLessThan, *mut GenericLessThan>: call(this: *const Self, key: *mut GenericLessThan) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_less_than);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericLessThanOrEqual, *mut GenericLessThanOrEqual>: call(this: *const Self, key: *mut GenericLessThanOrEqual) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_less_than_or_equal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericModulus, *mut GenericModulus>: call(this: *const Self, key: *mut GenericModulus) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_modulus);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericMultiply, *mut GenericMultiply>: call(this: *const Self, key: *mut GenericMultiply) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_multiply);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericNegate, *mut GenericNegate>: call(this: *const Self, key: *mut GenericNegate) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_negate);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericShiftLeft, *mut GenericShiftLeft>: call(this: *const Self, key: *mut GenericShiftLeft) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_shift_left);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericShiftRight, *mut GenericShiftRight>: call(this: *const Self, key: *mut GenericShiftRight) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_shift_right);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericShiftRightLogical, *mut GenericShiftRightLogical>: call(this: *const Self, key: *mut GenericShiftRightLogical) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_shift_right_logical);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericStrictEqual, *mut GenericStrictEqual>: call(this: *const Self, key: *mut GenericStrictEqual) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_strict_equal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GenericSubtract, *mut GenericSubtract>: call(this: *const Self, key: *mut GenericSubtract) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_generic_subtract);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GetContinuationPreservedEmbedderData, *mut GetContinuationPreservedEmbedderData>: call(this: *const Self, key: *mut GetContinuationPreservedEmbedderData) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_get_continuation_preserved_embedder_data);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GetIterator, *mut GetIterator>: call(this: *const Self, key: *mut GetIterator) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_get_iterator);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GetKeyedGeneric, *mut GetKeyedGeneric>: call(this: *const Self, key: *mut GetKeyedGeneric) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_get_keyed_generic);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GetSecondReturnedValue, *mut GetSecondReturnedValue>: call(this: *const Self, key: *mut GetSecondReturnedValue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_get_second_returned_value);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut GetTemplateObject, *mut GetTemplateObject>: call(this: *const Self, key: *mut GetTemplateObject) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_get_template_object);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut HandleNoHeapWritesInterrupt, *mut HandleNoHeapWritesInterrupt>: call(this: *const Self, key: *mut HandleNoHeapWritesInterrupt) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_handle_no_heap_writes_interrupt);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut HasInPrototypeChain, *mut HasInPrototypeChain>: call(this: *const Self, key: *mut HasInPrototypeChain) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_has_in_prototype_chain);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut HeapConstant, *mut HeapConstant>: call(this: *const Self, key: *mut HeapConstant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_heap_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut HoleyFloat64Constant, *mut HoleyFloat64Constant>: call(this: *const Self, key: *mut HoleyFloat64Constant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_holey_float64_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut HoleyFloat64IsUndefinedOrHole, *mut HoleyFloat64IsUndefinedOrHole>: call(this: *const Self, key: *mut HoleyFloat64IsUndefinedOrHole) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_holey_float64_is_undefined_or_hole);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut HoleyFloat64ToTagged, *mut HoleyFloat64ToTagged>: call(this: *const Self, key: *mut HoleyFloat64ToTagged) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_holey_float64_to_tagged);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Identity, *mut Identity>: call(this: *const Self, key: *mut Identity) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_identity);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut InitialValue, *mut InitialValue>: call(this: *const Self, key: *mut InitialValue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_initial_value);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut InlinedAllocation, *mut InlinedAllocation>: call(this: *const Self, key: *mut InlinedAllocation) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_inlined_allocation);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32AbsWithOverflow, *mut Int32AbsWithOverflow>: call(this: *const Self, key: *mut Int32AbsWithOverflow) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_abs_with_overflow);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32Add, *mut Int32Add>: call(this: *const Self, key: *mut Int32Add) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_add);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32AddWithOverflow, *mut Int32AddWithOverflow>: call(this: *const Self, key: *mut Int32AddWithOverflow) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_add_with_overflow);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32BitwiseAnd, *mut Int32BitwiseAnd>: call(this: *const Self, key: *mut Int32BitwiseAnd) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_bitwise_and);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32BitwiseNot, *mut Int32BitwiseNot>: call(this: *const Self, key: *mut Int32BitwiseNot) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_bitwise_not);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32BitwiseOr, *mut Int32BitwiseOr>: call(this: *const Self, key: *mut Int32BitwiseOr) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_bitwise_or);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32BitwiseXor, *mut Int32BitwiseXor>: call(this: *const Self, key: *mut Int32BitwiseXor) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_bitwise_xor);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32Compare, *mut Int32Compare>: call(this: *const Self, key: *mut Int32Compare) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_compare);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32Constant, *mut Int32Constant>: call(this: *const Self, key: *mut Int32Constant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32CountLeadingZeros, *mut Int32CountLeadingZeros>: call(this: *const Self, key: *mut Int32CountLeadingZeros) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_count_leading_zeros);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32Decrement, *mut Int32Decrement>: call(this: *const Self, key: *mut Int32Decrement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_decrement);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32DecrementWithOverflow, *mut Int32DecrementWithOverflow>: call(this: *const Self, key: *mut Int32DecrementWithOverflow) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_decrement_with_overflow);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32Divide, *mut Int32Divide>: call(this: *const Self, key: *mut Int32Divide) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_divide);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32DivideWithOverflow, *mut Int32DivideWithOverflow>: call(this: *const Self, key: *mut Int32DivideWithOverflow) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_divide_with_overflow);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32Increment, *mut Int32Increment>: call(this: *const Self, key: *mut Int32Increment) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_increment);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32IncrementWithOverflow, *mut Int32IncrementWithOverflow>: call(this: *const Self, key: *mut Int32IncrementWithOverflow) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_increment_with_overflow);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32ModulusWithOverflow, *mut Int32ModulusWithOverflow>: call(this: *const Self, key: *mut Int32ModulusWithOverflow) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_modulus_with_overflow);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32Multiply, *mut Int32Multiply>: call(this: *const Self, key: *mut Int32Multiply) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_multiply);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32MultiplyOverflownBits, *mut Int32MultiplyOverflownBits>: call(this: *const Self, key: *mut Int32MultiplyOverflownBits) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_multiply_overflown_bits);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32MultiplyWithOverflow, *mut Int32MultiplyWithOverflow>: call(this: *const Self, key: *mut Int32MultiplyWithOverflow) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_multiply_with_overflow);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32NegateWithOverflow, *mut Int32NegateWithOverflow>: call(this: *const Self, key: *mut Int32NegateWithOverflow) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_negate_with_overflow);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32ShiftLeft, *mut Int32ShiftLeft>: call(this: *const Self, key: *mut Int32ShiftLeft) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_shift_left);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32ShiftRight, *mut Int32ShiftRight>: call(this: *const Self, key: *mut Int32ShiftRight) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_shift_right);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32ShiftRightLogical, *mut Int32ShiftRightLogical>: call(this: *const Self, key: *mut Int32ShiftRightLogical) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_shift_right_logical);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32Subtract, *mut Int32Subtract>: call(this: *const Self, key: *mut Int32Subtract) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_subtract);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32SubtractWithOverflow, *mut Int32SubtractWithOverflow>: call(this: *const Self, key: *mut Int32SubtractWithOverflow) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_subtract_with_overflow);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32ToBoolean, *mut Int32ToBoolean>: call(this: *const Self, key: *mut Int32ToBoolean) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_to_boolean);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32ToNumber, *mut Int32ToNumber>: call(this: *const Self, key: *mut Int32ToNumber) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_to_number);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32ToString, *mut Int32ToString>: call(this: *const Self, key: *mut Int32ToString) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_to_string);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Int32ToUint8Clamped, *mut Int32ToUint8Clamped>: call(this: *const Self, key: *mut Int32ToUint8Clamped) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int32_to_uint8_clamped);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut IntPtrConstant, *mut IntPtrConstant>: call(this: *const Self, key: *mut IntPtrConstant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int_ptr_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut IntPtrToBoolean, *mut IntPtrToBoolean>: call(this: *const Self, key: *mut IntPtrToBoolean) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int_ptr_to_boolean);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut IntPtrToNumber, *mut IntPtrToNumber>: call(this: *const Self, key: *mut IntPtrToNumber) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_int_ptr_to_number);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Jump, *mut Jump>: call(this: *const Self, key: *mut Jump) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_jump);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut JumpLoop, *mut JumpLoop>: call(this: *const Self, key: *mut JumpLoop) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_jump_loop);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadContextSlot, *mut LoadContextSlot>: call(this: *const Self, key: *mut LoadContextSlot) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_context_slot);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadContextSlotNoCells, *mut LoadContextSlotNoCells>: call(this: *const Self, key: *mut LoadContextSlotNoCells) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_context_slot_no_cells);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadDataViewByteLength, *mut LoadDataViewByteLength>: call(this: *const Self, key: *mut LoadDataViewByteLength) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_data_view_byte_length);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadDataViewDataPointer, *mut LoadDataViewDataPointer>: call(this: *const Self, key: *mut LoadDataViewDataPointer) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_data_view_data_pointer);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadDictionaryField, *mut LoadDictionaryField>: call(this: *const Self, key: *mut LoadDictionaryField) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_dictionary_field);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadDoubleConstantTypedArrayElement, *mut LoadDoubleConstantTypedArrayElement>: call(this: *const Self, key: *mut LoadDoubleConstantTypedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_double_constant_typed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadDoubleDataViewElement, *mut LoadDoubleDataViewElement>: call(this: *const Self, key: *mut LoadDoubleDataViewElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_double_data_view_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadDoubleTypedArrayElement, *mut LoadDoubleTypedArrayElement>: call(this: *const Self, key: *mut LoadDoubleTypedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_double_typed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadEnumCacheLength, *mut LoadEnumCacheLength>: call(this: *const Self, key: *mut LoadEnumCacheLength) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_enum_cache_length);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadFixedArrayElement, *mut LoadFixedArrayElement>: call(this: *const Self, key: *mut LoadFixedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_fixed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadFixedDoubleArrayElement, *mut LoadFixedDoubleArrayElement>: call(this: *const Self, key: *mut LoadFixedDoubleArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_fixed_double_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadFloat64, *mut LoadFloat64>: call(this: *const Self, key: *mut LoadFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadGlobal, *mut LoadGlobal>: call(this: *const Self, key: *mut LoadGlobal) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_global);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadHoleyFixedDoubleArrayElement, *mut LoadHoleyFixedDoubleArrayElement>: call(this: *const Self, key: *mut LoadHoleyFixedDoubleArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_holey_fixed_double_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadInt32, *mut LoadInt32>: call(this: *const Self, key: *mut LoadInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadInt32DataViewElement, *mut LoadInt32DataViewElement>: call(this: *const Self, key: *mut LoadInt32DataViewElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_int32_data_view_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadNamedFromSuperGeneric, *mut LoadNamedFromSuperGeneric>: call(this: *const Self, key: *mut LoadNamedFromSuperGeneric) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_named_from_super_generic);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadNamedGeneric, *mut LoadNamedGeneric>: call(this: *const Self, key: *mut LoadNamedGeneric) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_named_generic);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadSignedIntConstantTypedArrayElement, *mut LoadSignedIntConstantTypedArrayElement>: call(this: *const Self, key: *mut LoadSignedIntConstantTypedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_signed_int_constant_typed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadSignedIntTypedArrayElement, *mut LoadSignedIntTypedArrayElement>: call(this: *const Self, key: *mut LoadSignedIntTypedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_signed_int_typed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadTaggedField, *mut LoadTaggedField>: call(this: *const Self, key: *mut LoadTaggedField) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_tagged_field);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadTaggedFieldByFieldIndex, *mut LoadTaggedFieldByFieldIndex>: call(this: *const Self, key: *mut LoadTaggedFieldByFieldIndex) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_tagged_field_by_field_index);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadTypedArrayLength, *mut LoadTypedArrayLength>: call(this: *const Self, key: *mut LoadTypedArrayLength) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_typed_array_length);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadUint32DataViewElement, *mut LoadUint32DataViewElement>: call(this: *const Self, key: *mut LoadUint32DataViewElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_uint32_data_view_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadUnsignedIntConstantTypedArrayElement, *mut LoadUnsignedIntConstantTypedArrayElement>: call(this: *const Self, key: *mut LoadUnsignedIntConstantTypedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_unsigned_int_constant_typed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LoadUnsignedIntTypedArrayElement, *mut LoadUnsignedIntTypedArrayElement>: call(this: *const Self, key: *mut LoadUnsignedIntTypedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_load_unsigned_int_typed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut LogicalNot, *mut LogicalNot>: call(this: *const Self, key: *mut LogicalNot) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_logical_not);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut MajorGCForCompilerTesting, *mut MajorGCForCompilerTesting>: call(this: *const Self, key: *mut MajorGCForCompilerTesting) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_major_gc_for_compiler_testing);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut MapPrototypeGet, *mut MapPrototypeGet>: call(this: *const Self, key: *mut MapPrototypeGet) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_map_prototype_get);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut MapPrototypeGetInt32Key, *mut MapPrototypeGetInt32Key>: call(this: *const Self, key: *mut MapPrototypeGetInt32Key) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_map_prototype_get_int32_key);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut MaybeGrowFastElements, *mut MaybeGrowFastElements>: call(this: *const Self, key: *mut MaybeGrowFastElements) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_maybe_grow_fast_elements);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut MigrateMapIfNeeded, *mut MigrateMapIfNeeded>: call(this: *const Self, key: *mut MigrateMapIfNeeded) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_migrate_map_if_needed);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut NewConsString, *mut NewConsString>: call(this: *const Self, key: *mut NewConsString) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_new_cons_string);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut NumberToString, *mut NumberToString>: call(this: *const Self, key: *mut NumberToString) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_number_to_string);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ObjectIsArray, *mut ObjectIsArray>: call(this: *const Self, key: *mut ObjectIsArray) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_object_is_array);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Phi, *mut Phi>: call(this: *const Self, key: *mut Phi) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_phi);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ProcessWasmArgument, *mut ProcessWasmArgument>: call(this: *const Self, key: *mut ProcessWasmArgument) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_process_wasm_argument);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ReduceInterruptBudgetForLoop, *mut ReduceInterruptBudgetForLoop>: call(this: *const Self, key: *mut ReduceInterruptBudgetForLoop) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_reduce_interrupt_budget_for_loop);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ReduceInterruptBudgetForReturn, *mut ReduceInterruptBudgetForReturn>: call(this: *const Self, key: *mut ReduceInterruptBudgetForReturn) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_reduce_interrupt_budget_for_return);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut RegisterInput, *mut RegisterInput>: call(this: *const Self, key: *mut RegisterInput) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_register_input);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut RestLength, *mut RestLength>: call(this: *const Self, key: *mut RestLength) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_rest_length);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Retain, *mut Retain>: call(this: *const Self, key: *mut Retain) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_retain);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Return, *mut Return>: call(this: *const Self, key: *mut Return) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_return);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ReturnedValue, *mut ReturnedValue>: call(this: *const Self, key: *mut ReturnedValue) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_returned_value);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut RootConstant, *mut RootConstant>: call(this: *const Self, key: *mut RootConstant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_root_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut SetContinuationPreservedEmbedderData, *mut SetContinuationPreservedEmbedderData>: call(this: *const Self, key: *mut SetContinuationPreservedEmbedderData) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_set_continuation_preserved_embedder_data);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut SetKeyedGeneric, *mut SetKeyedGeneric>: call(this: *const Self, key: *mut SetKeyedGeneric) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_set_keyed_generic);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut SetNamedGeneric, *mut SetNamedGeneric>: call(this: *const Self, key: *mut SetNamedGeneric) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_set_named_generic);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut SetPendingMessage, *mut SetPendingMessage>: call(this: *const Self, key: *mut SetPendingMessage) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_set_pending_message);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut SetPrototypeHas, *mut SetPrototypeHas>: call(this: *const Self, key: *mut SetPrototypeHas) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_set_prototype_has);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut SmiConstant, *mut SmiConstant>: call(this: *const Self, key: *mut SmiConstant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_smi_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut SmiToString, *mut SmiToString>: call(this: *const Self, key: *mut SmiToString) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_smi_to_string);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreContextSlotWithWriteBarrier, *mut StoreContextSlotWithWriteBarrier>: call(this: *const Self, key: *mut StoreContextSlotWithWriteBarrier) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_context_slot_with_write_barrier);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreDoubleConstantTypedArrayElement, *mut StoreDoubleConstantTypedArrayElement>: call(this: *const Self, key: *mut StoreDoubleConstantTypedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_double_constant_typed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreDoubleDataViewElement, *mut StoreDoubleDataViewElement>: call(this: *const Self, key: *mut StoreDoubleDataViewElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_double_data_view_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreDoubleTypedArrayElement, *mut StoreDoubleTypedArrayElement>: call(this: *const Self, key: *mut StoreDoubleTypedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_double_typed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreFixedArrayElementNoWriteBarrier, *mut StoreFixedArrayElementNoWriteBarrier>: call(this: *const Self, key: *mut StoreFixedArrayElementNoWriteBarrier) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_fixed_array_element_no_write_barrier);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreFixedArrayElementWithWriteBarrier, *mut StoreFixedArrayElementWithWriteBarrier>: call(this: *const Self, key: *mut StoreFixedArrayElementWithWriteBarrier) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_fixed_array_element_with_write_barrier);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreFixedDoubleArrayElement, *mut StoreFixedDoubleArrayElement>: call(this: *const Self, key: *mut StoreFixedDoubleArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_fixed_double_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreFixedDoubleArrayHole, *mut StoreFixedDoubleArrayHole>: call(this: *const Self, key: *mut StoreFixedDoubleArrayHole) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_fixed_double_array_hole);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreFixedHoleyDoubleArrayElement, *mut StoreFixedHoleyDoubleArrayElement>: call(this: *const Self, key: *mut StoreFixedHoleyDoubleArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_fixed_holey_double_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreFloat64, *mut StoreFloat64>: call(this: *const Self, key: *mut StoreFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreFloat64ContextCell, *mut StoreFloat64ContextCell>: call(this: *const Self, key: *mut StoreFloat64ContextCell) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_float64_context_cell);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreGlobal, *mut StoreGlobal>: call(this: *const Self, key: *mut StoreGlobal) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_global);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreInArrayLiteralGeneric, *mut StoreInArrayLiteralGeneric>: call(this: *const Self, key: *mut StoreInArrayLiteralGeneric) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_in_array_literal_generic);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreInt32, *mut StoreInt32>: call(this: *const Self, key: *mut StoreInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreInt32ContextCell, *mut StoreInt32ContextCell>: call(this: *const Self, key: *mut StoreInt32ContextCell) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_int32_context_cell);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreInt32DataViewElement, *mut StoreInt32DataViewElement>: call(this: *const Self, key: *mut StoreInt32DataViewElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_int32_data_view_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreIntConstantTypedArrayElement, *mut StoreIntConstantTypedArrayElement>: call(this: *const Self, key: *mut StoreIntConstantTypedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_int_constant_typed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreIntTypedArrayElement, *mut StoreIntTypedArrayElement>: call(this: *const Self, key: *mut StoreIntTypedArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_int_typed_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreMap, *mut StoreMap>: call(this: *const Self, key: *mut StoreMap) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_map);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreSmiContextCell, *mut StoreSmiContextCell>: call(this: *const Self, key: *mut StoreSmiContextCell) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_smi_context_cell);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreTaggedFieldNoWriteBarrier, *mut StoreTaggedFieldNoWriteBarrier>: call(this: *const Self, key: *mut StoreTaggedFieldNoWriteBarrier) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_tagged_field_no_write_barrier);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreTaggedFieldWithWriteBarrier, *mut StoreTaggedFieldWithWriteBarrier>: call(this: *const Self, key: *mut StoreTaggedFieldWithWriteBarrier) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_tagged_field_with_write_barrier);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StoreTrustedPointerFieldWithWriteBarrier, *mut StoreTrustedPointerFieldWithWriteBarrier>: call(this: *const Self, key: *mut StoreTrustedPointerFieldWithWriteBarrier) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_store_trusted_pointer_field_with_write_barrier);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StringAt, *mut StringAt>: call(this: *const Self, key: *mut StringAt) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_string_at);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StringConcat, *mut StringConcat>: call(this: *const Self, key: *mut StringConcat) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_string_concat);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StringEqual, *mut StringEqual>: call(this: *const Self, key: *mut StringEqual) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_string_equal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StringIndexOf, *mut StringIndexOf>: call(this: *const Self, key: *mut StringIndexOf) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_string_index_of);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StringLength, *mut StringLength>: call(this: *const Self, key: *mut StringLength) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_string_length);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StringLocaleCompareIntl, *mut StringLocaleCompareIntl>: call(this: *const Self, key: *mut StringLocaleCompareIntl) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_string_locale_compare_intl);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StringSlice, *mut StringSlice>: call(this: *const Self, key: *mut StringSlice) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_string_slice);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut StringSubstring, *mut StringSubstring>: call(this: *const Self, key: *mut StringSubstring) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_string_substring);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Switch, *mut Switch>: call(this: *const Self, key: *mut Switch) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_switch);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TaggedCountLeadingZeros, *mut TaggedCountLeadingZeros>: call(this: *const Self, key: *mut TaggedCountLeadingZeros) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_tagged_count_leading_zeros);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TaggedEqual, *mut TaggedEqual>: call(this: *const Self, key: *mut TaggedEqual) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_tagged_equal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TaggedIndexConstant, *mut TaggedIndexConstant>: call(this: *const Self, key: *mut TaggedIndexConstant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_tagged_index_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TaggedNotEqual, *mut TaggedNotEqual>: call(this: *const Self, key: *mut TaggedNotEqual) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_tagged_not_equal);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TestInstanceOf, *mut TestInstanceOf>: call(this: *const Self, key: *mut TestInstanceOf) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_test_instance_of);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TestTypeOf, *mut TestTypeOf>: call(this: *const Self, key: *mut TestTypeOf) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_test_type_of);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TestUndetectable, *mut TestUndetectable>: call(this: *const Self, key: *mut TestUndetectable) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_test_undetectable);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Throw, *mut Throw>: call(this: *const Self, key: *mut Throw) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_throw);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ThrowIfNotCallable, *mut ThrowIfNotCallable>: call(this: *const Self, key: *mut ThrowIfNotCallable) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_throw_if_not_callable);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ThrowIfNotSuperConstructor, *mut ThrowIfNotSuperConstructor>: call(this: *const Self, key: *mut ThrowIfNotSuperConstructor) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_throw_if_not_super_constructor);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ThrowReferenceErrorIfTdzHole, *mut ThrowReferenceErrorIfTdzHole>: call(this: *const Self, key: *mut ThrowReferenceErrorIfTdzHole) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_throw_reference_error_if_tdz_hole);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ThrowSuperAlreadyCalledIfNotTdzHole, *mut ThrowSuperAlreadyCalledIfNotTdzHole>: call(this: *const Self, key: *mut ThrowSuperAlreadyCalledIfNotTdzHole) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_throw_super_already_called_if_not_tdz_hole);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ThrowSuperNotCalledIfTdzHole, *mut ThrowSuperNotCalledIfTdzHole>: call(this: *const Self, key: *mut ThrowSuperNotCalledIfTdzHole) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_throw_super_not_called_if_tdz_hole);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ToBoolean, *mut ToBoolean>: call(this: *const Self, key: *mut ToBoolean) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_to_boolean);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ToBooleanLogicalNot, *mut ToBooleanLogicalNot>: call(this: *const Self, key: *mut ToBooleanLogicalNot) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_to_boolean_logical_not);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ToName, *mut ToName>: call(this: *const Self, key: *mut ToName) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_to_name);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ToNumberOrNumeric, *mut ToNumberOrNumeric>: call(this: *const Self, key: *mut ToNumberOrNumeric) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_to_number_or_numeric);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ToObject, *mut ToObject>: call(this: *const Self, key: *mut ToObject) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_to_object);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut ToString, *mut ToString>: call(this: *const Self, key: *mut ToString) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_to_string);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TransitionAndStoreArrayElement, *mut TransitionAndStoreArrayElement>: call(this: *const Self, key: *mut TransitionAndStoreArrayElement) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_transition_and_store_array_element);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TransitionElementsKind, *mut TransitionElementsKind>: call(this: *const Self, key: *mut TransitionElementsKind) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_transition_elements_kind);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TransitionElementsKindOrCheckMap, *mut TransitionElementsKindOrCheckMap>: call(this: *const Self, key: *mut TransitionElementsKindOrCheckMap) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_transition_elements_kind_or_check_map);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Trap, *mut Trap>: call(this: *const Self, key: *mut Trap) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_trap);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TruncateCheckedNumberAsSafeIntToInt32, *mut TruncateCheckedNumberAsSafeIntToInt32>: call(this: *const Self, key: *mut TruncateCheckedNumberAsSafeIntToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_truncate_checked_number_as_safe_int_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TruncateCheckedNumberOrOddballToInt32, *mut TruncateCheckedNumberOrOddballToInt32>: call(this: *const Self, key: *mut TruncateCheckedNumberOrOddballToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_truncate_checked_number_or_oddball_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TruncateFloat64AsSafeIntToInt32, *mut TruncateFloat64AsSafeIntToInt32>: call(this: *const Self, key: *mut TruncateFloat64AsSafeIntToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_truncate_float64_as_safe_int_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TruncateFloat64ToInt32, *mut TruncateFloat64ToInt32>: call(this: *const Self, key: *mut TruncateFloat64ToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_truncate_float64_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TruncateHoleyFloat64AsSafeIntToInt32, *mut TruncateHoleyFloat64AsSafeIntToInt32>: call(this: *const Self, key: *mut TruncateHoleyFloat64AsSafeIntToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_truncate_holey_float64_as_safe_int_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TruncateHoleyFloat64ToInt32, *mut TruncateHoleyFloat64ToInt32>: call(this: *const Self, key: *mut TruncateHoleyFloat64ToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_truncate_holey_float64_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TruncateUint32ToInt32, *mut TruncateUint32ToInt32>: call(this: *const Self, key: *mut TruncateUint32ToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_truncate_uint32_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TruncateUnsafeNumberAsSafeIntToInt32, *mut TruncateUnsafeNumberAsSafeIntToInt32>: call(this: *const Self, key: *mut TruncateUnsafeNumberAsSafeIntToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_truncate_unsafe_number_as_safe_int_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TruncateUnsafeNumberOrOddballToInt32, *mut TruncateUnsafeNumberOrOddballToInt32>: call(this: *const Self, key: *mut TruncateUnsafeNumberOrOddballToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_truncate_unsafe_number_or_oddball_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TrustedConstant, *mut TrustedConstant>: call(this: *const Self, key: *mut TrustedConstant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_trusted_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut TurbofanStaticAssert, *mut TurbofanStaticAssert>: call(this: *const Self, key: *mut TurbofanStaticAssert) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_turbofan_static_assert);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Uint32Constant, *mut Uint32Constant>: call(this: *const Self, key: *mut Uint32Constant) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_uint32_constant);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Uint32ToNumber, *mut Uint32ToNumber>: call(this: *const Self, key: *mut Uint32ToNumber) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_uint32_to_number);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut Uint32ToUint8Clamped, *mut Uint32ToUint8Clamped>: call(this: *const Self, key: *mut Uint32ToUint8Clamped) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_uint32_to_uint8_clamped);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeFloat64ToHoleyFloat64, *mut UnsafeFloat64ToHoleyFloat64>: call(this: *const Self, key: *mut UnsafeFloat64ToHoleyFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_float64_to_holey_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeFloat64ToInt32, *mut UnsafeFloat64ToInt32>: call(this: *const Self, key: *mut UnsafeFloat64ToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_float64_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeHoleyFloat64ToFloat64, *mut UnsafeHoleyFloat64ToFloat64>: call(this: *const Self, key: *mut UnsafeHoleyFloat64ToFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_holey_float64_to_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeHoleyFloat64ToInt32, *mut UnsafeHoleyFloat64ToInt32>: call(this: *const Self, key: *mut UnsafeHoleyFloat64ToInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_holey_float64_to_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeInt32ToUint32, *mut UnsafeInt32ToUint32>: call(this: *const Self, key: *mut UnsafeInt32ToUint32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_int32_to_uint32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeNumberOrOddballToFloat64, *mut UnsafeNumberOrOddballToFloat64>: call(this: *const Self, key: *mut UnsafeNumberOrOddballToFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_number_or_oddball_to_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeNumberOrOddballToHoleyFloat64, *mut UnsafeNumberOrOddballToHoleyFloat64>: call(this: *const Self, key: *mut UnsafeNumberOrOddballToHoleyFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_number_or_oddball_to_holey_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeNumberToFloat64, *mut UnsafeNumberToFloat64>: call(this: *const Self, key: *mut UnsafeNumberToFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_number_to_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeSmiTagFloat64, *mut UnsafeSmiTagFloat64>: call(this: *const Self, key: *mut UnsafeSmiTagFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_smi_tag_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeSmiTagHoleyFloat64, *mut UnsafeSmiTagHoleyFloat64>: call(this: *const Self, key: *mut UnsafeSmiTagHoleyFloat64) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_smi_tag_holey_float64);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeSmiTagInt32, *mut UnsafeSmiTagInt32>: call(this: *const Self, key: *mut UnsafeSmiTagInt32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_smi_tag_int32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeSmiTagIntPtr, *mut UnsafeSmiTagIntPtr>: call(this: *const Self, key: *mut UnsafeSmiTagIntPtr) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_smi_tag_int_ptr);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeSmiTagUint32, *mut UnsafeSmiTagUint32>: call(this: *const Self, key: *mut UnsafeSmiTagUint32) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_smi_tag_uint32);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnsafeSmiUntag, *mut UnsafeSmiUntag>: call(this: *const Self, key: *mut UnsafeSmiUntag) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unsafe_smi_untag);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UnwrapStringWrapper, *mut UnwrapStringWrapper>: call(this: *const Self, key: *mut UnwrapStringWrapper) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_unwrap_string_wrapper);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut UpdateJSArrayLength, *mut UpdateJSArrayLength>: call(this: *const Self, key: *mut UpdateJSArrayLength) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_update_js_array_length);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut VirtualObject, *mut VirtualObject>: call(this: *const Self, key: *mut VirtualObject) -> usize = Self::call_ptr::<VirtualObject>);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut ValueNode>, true, 0> as Call<*mut Phi, *mut Phi>: call(this: *const Self, key: *mut Phi) -> usize = Self::call_ptr::<Phi>);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<HashEqHash<*mut NodeBase>, true, 0> as Call<*mut WeakMapPrototypeGet, *mut WeakMapPrototypeGet>: call(this: *const Self, key: *mut WeakMapPrototypeGet) -> usize = HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call_weak_map_prototype_get);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<StringHash, true, 0> as Call<*const i8, *const i8>: call(this: *const Self, key: *const i8) -> usize = HashElement::<StringHash, true, 0>::call_str);
 
 #[cfg(feature = "v8")]
-impl Call<*mut Abort, *mut Abort> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Abort) -> usize { HashElementHashEqHash_22::call_abort(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut AllocateElementsArray, *mut AllocateElementsArray> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut AllocateElementsArray) -> usize {
-        HashElementHashEqHash_22::call_allocate_elements_array(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut AllocationBlock, *mut AllocationBlock> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut AllocationBlock) -> usize {
-        HashElementHashEqHash_22::call_allocation_block(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ArgumentsElements, *mut ArgumentsElements> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ArgumentsElements) -> usize {
-        HashElementHashEqHash_22::call_arguments_elements(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ArgumentsLength, *mut ArgumentsLength> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ArgumentsLength) -> usize {
-        HashElementHashEqHash_22::call_arguments_length(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut AssertEscapeAnalysisElided, *mut AssertEscapeAnalysisElided> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut AssertEscapeAnalysisElided) -> usize {
-        HashElementHashEqHash_22::call_assert_escape_analysis_elided(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut AssertInt32, *mut AssertInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut AssertInt32) -> usize {
-        HashElementHashEqHash_22::call_assert_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut AssertPeeled, *mut AssertPeeled> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut AssertPeeled) -> usize {
-        HashElementHashEqHash_22::call_assert_peeled(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut AssertRangeFloat64, *mut AssertRangeFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut AssertRangeFloat64) -> usize {
-        HashElementHashEqHash_22::call_assert_range_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut AssertRangeInt32, *mut AssertRangeInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut AssertRangeInt32) -> usize {
-        HashElementHashEqHash_22::call_assert_range_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut AssumeMap, *mut AssumeMap> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut AssumeMap) -> usize {
-        HashElementHashEqHash_22::call_assume_map(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut AssumeType, *mut AssumeType> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut AssumeType) -> usize {
-        HashElementHashEqHash_22::call_assume_type(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BigIntBinaryOperation, *mut BigIntBinaryOperation> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BigIntBinaryOperation) -> usize {
-        HashElementHashEqHash_22::call_bigint_binary_operation(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BigIntCompare, *mut BigIntCompare> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BigIntCompare) -> usize {
-        HashElementHashEqHash_22::call_bigint_compare(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BigIntNegate, *mut BigIntNegate> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BigIntNegate) -> usize {
-        HashElementHashEqHash_22::call_bigint_negate(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfFloat64Compare, *mut BranchIfFloat64Compare> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfFloat64Compare) -> usize {
-        HashElementHashEqHash_22::call_branch_if_float64_compare(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfFloat64IsHole, *mut BranchIfFloat64IsHole> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfFloat64IsHole) -> usize {
-        HashElementHashEqHash_22::call_branch_if_float64_is_hole(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfFloat64IsUndefinedOrHole, *mut BranchIfFloat64IsUndefinedOrHole> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfFloat64IsUndefinedOrHole) -> usize {
-        HashElementHashEqHash_22::call_branch_if_float64_is_undefined_or_hole(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfFloat64ToBooleanTrue, *mut BranchIfFloat64ToBooleanTrue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfFloat64ToBooleanTrue) -> usize {
-        HashElementHashEqHash_22::call_branch_if_float64_to_boolean_true(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfHoleyFloat64ToBooleanTrue, *mut BranchIfHoleyFloat64ToBooleanTrue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfHoleyFloat64ToBooleanTrue) -> usize {
-        HashElementHashEqHash_22::call_branch_if_holey_float64_to_boolean_true(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfInt32BitwiseAndNonZero, *mut BranchIfInt32BitwiseAndNonZero> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfInt32BitwiseAndNonZero) -> usize {
-        HashElementHashEqHash_22::call_branch_if_int32_bitwise_and_non_zero(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfInt32Compare, *mut BranchIfInt32Compare> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfInt32Compare) -> usize {
-        HashElementHashEqHash_22::call_branch_if_int32_compare(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfInt32ToBooleanTrue, *mut BranchIfInt32ToBooleanTrue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfInt32ToBooleanTrue) -> usize {
-        HashElementHashEqHash_22::call_branch_if_int32_to_boolean_true(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfIntPtrToBooleanTrue, *mut BranchIfIntPtrToBooleanTrue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfIntPtrToBooleanTrue) -> usize {
-        HashElementHashEqHash_22::call_branch_if_int_ptr_to_boolean_true(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfJSReceiver, *mut BranchIfJSReceiver> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfJSReceiver) -> usize {
-        HashElementHashEqHash_22::call_branch_if_js_receiver(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfReferenceEqual, *mut BranchIfReferenceEqual> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfReferenceEqual) -> usize {
-        HashElementHashEqHash_22::call_branch_if_reference_equal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfRootConstant, *mut BranchIfRootConstant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfRootConstant) -> usize {
-        HashElementHashEqHash_22::call_branch_if_root_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfSmi, *mut BranchIfSmi> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfSmi) -> usize {
-        HashElementHashEqHash_22::call_branch_if_smi(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfToBooleanTrue, *mut BranchIfToBooleanTrue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfToBooleanTrue) -> usize {
-        HashElementHashEqHash_22::call_branch_if_to_boolean_true(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfTypedArrayBounds, *mut BranchIfTypedArrayBounds> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfTypedArrayBounds) -> usize {
-        HashElementHashEqHash_22::call_branch_if_typed_array_bounds(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfUint32Compare, *mut BranchIfUint32Compare> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfUint32Compare) -> usize {
-        HashElementHashEqHash_22::call_branch_if_uint32_compare(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfUndefinedOrNull, *mut BranchIfUndefinedOrNull> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfUndefinedOrNull) -> usize {
-        HashElementHashEqHash_22::call_branch_if_undefined_or_null(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BranchIfUndetectable, *mut BranchIfUndetectable> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BranchIfUndetectable) -> usize {
-        HashElementHashEqHash_22::call_branch_if_undetectable(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BuiltinStringFromCharCode, *mut BuiltinStringFromCharCode> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BuiltinStringFromCharCode) -> usize {
-        HashElementHashEqHash_22::call_builtin_string_from_char_code(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut BuiltinStringPrototypeCharCodeOrCodePointAt, *mut BuiltinStringPrototypeCharCodeOrCodePointAt>
-    for HashElementHashEqHash_22
+impl<T: Copy> CallWith2Args<*const string, *const string, T, usize, string, *const string, *mut T, (), ()>
+    for HashElement<StringHash, true, 0>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BuiltinStringPrototypeCharCodeOrCodePointAt) -> usize {
-        HashElementHashEqHash_22::call_builtin_string_prototype_char_code_or_code_point_at(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut maglev_ir::Call, *mut maglev_ir::Call> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut maglev_ir::Call) -> usize {
-        HashElementHashEqHash_22::call_call(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CallBuiltin, *mut CallBuiltin> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CallBuiltin) -> usize {
-        HashElementHashEqHash_22::call_call_builtin(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CallForwardVarargs, *mut CallForwardVarargs> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CallForwardVarargs) -> usize {
-        HashElementHashEqHash_22::call_call_forward_varargs(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CallKnownApiFunction, *mut CallKnownApiFunction> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CallKnownApiFunction) -> usize {
-        HashElementHashEqHash_22::call_call_known_api_function(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CallKnownBuiltin, *mut CallKnownBuiltin> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CallKnownBuiltin) -> usize {
-        HashElementHashEqHash_22::call_call_known_builtin(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CallKnownJSFunction, *mut CallKnownJSFunction> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CallKnownJSFunction) -> usize {
-        HashElementHashEqHash_22::call_call_known_js_function(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CallRuntime, *mut CallRuntime> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CallRuntime) -> usize {
-        HashElementHashEqHash_22::call_call_runtime(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CallSelf, *mut CallSelf> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CallSelf) -> usize {
-        HashElementHashEqHash_22::call_call_self(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CallWithArrayLike, *mut CallWithArrayLike> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CallWithArrayLike) -> usize {
-        HashElementHashEqHash_22::call_call_with_array_like(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CallWithSpread, *mut CallWithSpread> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CallWithSpread) -> usize {
-        HashElementHashEqHash_22::call_call_with_spread(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ChangeFloat64ToHoleyFloat64, *mut ChangeFloat64ToHoleyFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ChangeFloat64ToHoleyFloat64) -> usize {
-        HashElementHashEqHash_22::call_change_float64_to_holey_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ChangeInt32ToFloat64, *mut ChangeInt32ToFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ChangeInt32ToFloat64) -> usize {
-        HashElementHashEqHash_22::call_change_int32_to_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ChangeInt32ToHoleyFloat64, *mut ChangeInt32ToHoleyFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ChangeInt32ToHoleyFloat64) -> usize {
-        HashElementHashEqHash_22::call_change_int32_to_holey_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ChangeIntPtrToFloat64, *mut ChangeIntPtrToFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ChangeIntPtrToFloat64) -> usize {
-        HashElementHashEqHash_22::call_change_int_ptr_to_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ChangeUint32ToFloat64, *mut ChangeUint32ToFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ChangeUint32ToFloat64) -> usize {
-        HashElementHashEqHash_22::call_change_uint32_to_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ChangeUint32ToHoleyFloat64, *mut ChangeUint32ToHoleyFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ChangeUint32ToHoleyFloat64) -> usize {
-        HashElementHashEqHash_22::call_change_uint32_to_holey_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckCacheIndicesNotCleared, *mut CheckCacheIndicesNotCleared> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckCacheIndicesNotCleared) -> usize {
-        HashElementHashEqHash_22::call_check_cache_indices_not_cleared(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckConstructResult, *mut CheckConstructResult> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckConstructResult) -> usize {
-        HashElementHashEqHash_22::call_check_construct_result(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckDerivedConstructResult, *mut CheckDerivedConstructResult> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckDerivedConstructResult) -> usize {
-        HashElementHashEqHash_22::call_check_derived_construct_result(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckDetectableCallable, *mut CheckDetectableCallable> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckDetectableCallable) -> usize {
-        HashElementHashEqHash_22::call_check_detectable_callable(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckDynamicValue, *mut CheckDynamicValue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckDynamicValue) -> usize {
-        HashElementHashEqHash_22::call_check_dynamic_value(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckFloat64IsSmi, *mut CheckFloat64IsSmi> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckFloat64IsSmi) -> usize {
-        HashElementHashEqHash_22::call_check_float64_is_smi(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckFloat64SameValue, *mut CheckFloat64SameValue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckFloat64SameValue) -> usize {
-        HashElementHashEqHash_22::call_check_float64_same_value(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckHeapObject, *mut CheckHeapObject> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckHeapObject) -> usize {
-        HashElementHashEqHash_22::call_check_heap_object(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckHoleyFloat64IsSmi, *mut CheckHoleyFloat64IsSmi> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckHoleyFloat64IsSmi) -> usize {
-        HashElementHashEqHash_22::call_check_holey_float64_is_smi(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckHoleyFloat64NotHoleOrUndefined, *mut CheckHoleyFloat64NotHoleOrUndefined>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckHoleyFloat64NotHoleOrUndefined) -> usize {
-        HashElementHashEqHash_22::call_check_holey_float64_not_hole_or_undefined(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckHomomorphicMap, *mut CheckHomomorphicMap> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckHomomorphicMap) -> usize {
-        HashElementHashEqHash_22::call_check_homomorphic_map(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckInstanceType, *mut CheckInstanceType> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckInstanceType) -> usize {
-        HashElementHashEqHash_22::call_check_instance_type(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckInt32Condition, *mut CheckInt32Condition> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckInt32Condition) -> usize {
-        HashElementHashEqHash_22::call_check_int32_condition(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckInt32IsSmi, *mut CheckInt32IsSmi> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckInt32IsSmi) -> usize {
-        HashElementHashEqHash_22::call_check_int32_is_smi(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckIntPtrIsSmi, *mut CheckIntPtrIsSmi> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckIntPtrIsSmi) -> usize {
-        HashElementHashEqHash_22::call_check_int_ptr_is_smi(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckJSDataViewBounds, *mut CheckJSDataViewBounds> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckJSDataViewBounds) -> usize {
-        HashElementHashEqHash_22::call_check_js_data_view_bounds(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckJSReceiverOrNullOrUndefined, *mut CheckJSReceiverOrNullOrUndefined> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckJSReceiverOrNullOrUndefined) -> usize {
-        HashElementHashEqHash_22::call_check_js_receiver_or_null_or_undefined(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckMaglevType, *mut CheckMaglevType> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckMaglevType) -> usize {
-        HashElementHashEqHash_22::call_check_maglev_type(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckMaps, *mut CheckMaps> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckMaps) -> usize {
-        HashElementHashEqHash_22::call_check_maps(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckMapsWithAlreadyLoadedMap, *mut CheckMapsWithAlreadyLoadedMap> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckMapsWithAlreadyLoadedMap) -> usize {
-        HashElementHashEqHash_22::call_check_maps_with_already_loaded_map(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckMapsWithMigration, *mut CheckMapsWithMigration> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckMapsWithMigration) -> usize {
-        HashElementHashEqHash_22::call_check_maps_with_migration(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckMapsWithMigrationAndDeopt, *mut CheckMapsWithMigrationAndDeopt> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckMapsWithMigrationAndDeopt) -> usize {
-        HashElementHashEqHash_22::call_check_maps_with_migration_and_deopt(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckNotHole, *mut CheckNotHole> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckNotHole) -> usize {
-        HashElementHashEqHash_22::call_check_not_hole(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckNotUndefined, *mut CheckNotUndefined> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckNotUndefined) -> usize {
-        HashElementHashEqHash_22::call_check_not_undefined(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckNumber, *mut CheckNumber> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckNumber) -> usize {
-        HashElementHashEqHash_22::call_check_number(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckSmi, *mut CheckSmi> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckSmi) -> usize {
-        HashElementHashEqHash_22::call_check_smi(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckString, *mut CheckString> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckString) -> usize {
-        HashElementHashEqHash_22::call_check_string(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckStringOrOddball, *mut CheckStringOrOddball> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckStringOrOddball) -> usize {
-        HashElementHashEqHash_22::call_check_string_or_oddball(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckStringOrStringWrapper, *mut CheckStringOrStringWrapper> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckStringOrStringWrapper) -> usize {
-        HashElementHashEqHash_22::call_check_string_or_string_wrapper(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckSymbol, *mut CheckSymbol> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckSymbol) -> usize {
-        HashElementHashEqHash_22::call_check_symbol(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckTypedArrayBounds, *mut CheckTypedArrayBounds> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckTypedArrayBounds) -> usize {
-        HashElementHashEqHash_22::call_check_typed_array_bounds(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckTypedArrayValid, *mut CheckTypedArrayValid> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckTypedArrayValid) -> usize {
-        HashElementHashEqHash_22::call_check_typed_array_valid(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckUint32IsSmi, *mut CheckUint32IsSmi> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckUint32IsSmi) -> usize {
-        HashElementHashEqHash_22::call_check_uint32_is_smi(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckValue, *mut CheckValue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckValue) -> usize {
-        HashElementHashEqHash_22::call_check_value(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckValueEqualsInt32, *mut CheckValueEqualsInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckValueEqualsInt32) -> usize {
-        HashElementHashEqHash_22::call_check_value_equals_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckValueEqualsString, *mut CheckValueEqualsString> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckValueEqualsString) -> usize {
-        HashElementHashEqHash_22::call_check_value_equals_string(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedFloat64ToInt32, *mut CheckedFloat64ToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedFloat64ToInt32) -> usize {
-        HashElementHashEqHash_22::call_checked_float64_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedFloat64ToSmiSizedInt32, *mut CheckedFloat64ToSmiSizedInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedFloat64ToSmiSizedInt32) -> usize {
-        HashElementHashEqHash_22::call_checked_float64_to_smi_sized_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedFloat64ToUint32, *mut CheckedFloat64ToUint32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedFloat64ToUint32) -> usize {
-        HashElementHashEqHash_22::call_checked_float64_to_uint32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedHoleyFloat64ToFloat64, *mut CheckedHoleyFloat64ToFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedHoleyFloat64ToFloat64) -> usize {
-        HashElementHashEqHash_22::call_checked_holey_float64_to_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedHoleyFloat64ToInt32, *mut CheckedHoleyFloat64ToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedHoleyFloat64ToInt32) -> usize {
-        HashElementHashEqHash_22::call_checked_holey_float64_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedHoleyFloat64ToSmiSizedInt32, *mut CheckedHoleyFloat64ToSmiSizedInt32>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedHoleyFloat64ToSmiSizedInt32) -> usize {
-        HashElementHashEqHash_22::call_checked_holey_float64_to_smi_sized_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedHoleyFloat64ToUint32, *mut CheckedHoleyFloat64ToUint32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedHoleyFloat64ToUint32) -> usize {
-        HashElementHashEqHash_22::call_checked_holey_float64_to_uint32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedInt32ToUint32, *mut CheckedInt32ToUint32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedInt32ToUint32) -> usize {
-        HashElementHashEqHash_22::call_checked_int32_to_uint32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedIntPtrToInt32, *mut CheckedIntPtrToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedIntPtrToInt32) -> usize {
-        HashElementHashEqHash_22::call_checked_int_ptr_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedIntPtrToUint32, *mut CheckedIntPtrToUint32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedIntPtrToUint32) -> usize {
-        HashElementHashEqHash_22::call_checked_int_ptr_to_uint32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedInternalizedString, *mut CheckedInternalizedString> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedInternalizedString) -> usize {
-        HashElementHashEqHash_22::call_checked_internalized_string(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedNumberOrOddballToFloat64, *mut CheckedNumberOrOddballToFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedNumberOrOddballToFloat64) -> usize {
-        HashElementHashEqHash_22::call_checked_number_or_oddball_to_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedNumberOrOddballToHoleyFloat64, *mut CheckedNumberOrOddballToHoleyFloat64>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedNumberOrOddballToHoleyFloat64) -> usize {
-        HashElementHashEqHash_22::call_checked_number_or_oddball_to_holey_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedNumberOrOddballToUint8Clamped, *mut CheckedNumberOrOddballToUint8Clamped>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedNumberOrOddballToUint8Clamped) -> usize {
-        HashElementHashEqHash_22::call_checked_number_or_oddball_to_uint8_clamped(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedNumberToFloat64, *mut CheckedNumberToFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedNumberToFloat64) -> usize {
-        HashElementHashEqHash_22::call_checked_number_to_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedNumberToInt32, *mut CheckedNumberToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedNumberToInt32) -> usize {
-        HashElementHashEqHash_22::call_checked_number_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedObjectToIndex, *mut CheckedObjectToIndex> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedObjectToIndex) -> usize {
-        HashElementHashEqHash_22::call_checked_object_to_index(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedSmiDecrement, *mut CheckedSmiDecrement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedSmiDecrement) -> usize {
-        HashElementHashEqHash_22::call_checked_smi_decrement(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedSmiIncrement, *mut CheckedSmiIncrement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedSmiIncrement) -> usize {
-        HashElementHashEqHash_22::call_checked_smi_increment(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedSmiSizedInt32, *mut CheckedSmiSizedInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedSmiSizedInt32) -> usize {
-        HashElementHashEqHash_22::call_checked_smi_sized_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedSmiTagFloat64, *mut CheckedSmiTagFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedSmiTagFloat64) -> usize {
-        HashElementHashEqHash_22::call_checked_smi_tag_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedSmiTagHoleyFloat64, *mut CheckedSmiTagHoleyFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedSmiTagHoleyFloat64) -> usize {
-        HashElementHashEqHash_22::call_checked_smi_tag_holey_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedSmiTagInt32, *mut CheckedSmiTagInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedSmiTagInt32) -> usize {
-        HashElementHashEqHash_22::call_checked_smi_tag_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedSmiTagIntPtr, *mut CheckedSmiTagIntPtr> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedSmiTagIntPtr) -> usize {
-        HashElementHashEqHash_22::call_checked_smi_tag_int_ptr(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedSmiTagUint32, *mut CheckedSmiTagUint32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedSmiTagUint32) -> usize {
-        HashElementHashEqHash_22::call_checked_smi_tag_uint32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedSmiUntag, *mut CheckedSmiUntag> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedSmiUntag) -> usize {
-        HashElementHashEqHash_22::call_checked_smi_untag(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckedUint32ToInt32, *mut CheckedUint32ToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckedUint32ToInt32) -> usize {
-        HashElementHashEqHash_22::call_checked_uint32_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CheckpointedJump, *mut CheckpointedJump> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CheckpointedJump) -> usize {
-        HashElementHashEqHash_22::call_checkpointed_jump(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ConsStringMap, *mut ConsStringMap> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ConsStringMap) -> usize {
-        HashElementHashEqHash_22::call_cons_string_map(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ConstantGapMove, *mut ConstantGapMove> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ConstantGapMove) -> usize {
-        HashElementHashEqHash_22::call_constant_gap_move(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut maglev_ir::Construct, *mut maglev_ir::Construct> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut maglev_ir::Construct) -> usize {
-        HashElementHashEqHash_22::call_construct(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ConstructForwardVarargs, *mut ConstructForwardVarargs> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ConstructForwardVarargs) -> usize {
-        HashElementHashEqHash_22::call_construct_forward_varargs(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ConstructWithSpread, *mut ConstructWithSpread> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ConstructWithSpread) -> usize {
-        HashElementHashEqHash_22::call_construct_with_spread(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ConvertHoleToUndefined, *mut ConvertHoleToUndefined> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ConvertHoleToUndefined) -> usize {
-        HashElementHashEqHash_22::call_convert_hole_to_undefined(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ConvertReceiver, *mut ConvertReceiver> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ConvertReceiver) -> usize {
-        HashElementHashEqHash_22::call_convert_receiver(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CreateArrayLiteral, *mut CreateArrayLiteral> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CreateArrayLiteral) -> usize {
-        HashElementHashEqHash_22::call_create_array_literal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CreateClosure, *mut CreateClosure> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CreateClosure) -> usize {
-        HashElementHashEqHash_22::call_create_closure(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CreateFastArrayElements, *mut CreateFastArrayElements> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CreateFastArrayElements) -> usize {
-        HashElementHashEqHash_22::call_create_fast_array_elements(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CreateFunctionContext, *mut CreateFunctionContext> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CreateFunctionContext) -> usize {
-        HashElementHashEqHash_22::call_create_function_context(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CreateObjectLiteral, *mut CreateObjectLiteral> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CreateObjectLiteral) -> usize {
-        HashElementHashEqHash_22::call_create_object_literal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CreateRegExpLiteral, *mut CreateRegExpLiteral> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CreateRegExpLiteral) -> usize {
-        HashElementHashEqHash_22::call_create_regexp_literal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CreateShallowArrayLiteral, *mut CreateShallowArrayLiteral> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CreateShallowArrayLiteral) -> usize {
-        HashElementHashEqHash_22::call_create_shallow_array_literal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut CreateShallowObjectLiteral, *mut CreateShallowObjectLiteral> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut CreateShallowObjectLiteral) -> usize {
-        HashElementHashEqHash_22::call_create_shallow_object_literal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Dead, *mut Dead> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Dead) -> usize { HashElementHashEqHash_22::call_dead(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut DeadValue, *mut DeadValue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut DeadValue) -> usize {
-        HashElementHashEqHash_22::call_dead_value(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut DebugBreak, *mut DebugBreak> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut DebugBreak) -> usize {
-        HashElementHashEqHash_22::call_debug_break(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut DefineKeyedOwnGeneric, *mut DefineKeyedOwnGeneric> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut DefineKeyedOwnGeneric) -> usize {
-        HashElementHashEqHash_22::call_define_keyed_own_generic(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut DefineNamedOwnGeneric, *mut DefineNamedOwnGeneric> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut DefineNamedOwnGeneric) -> usize {
-        HashElementHashEqHash_22::call_define_named_own_generic(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut DeleteProperty, *mut DeleteProperty> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut DeleteProperty) -> usize {
-        HashElementHashEqHash_22::call_delete_property(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Deopt, *mut Deopt> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Deopt) -> usize { HashElementHashEqHash_22::call_deopt(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut EnsureWritableFastElements, *mut EnsureWritableFastElements> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut EnsureWritableFastElements) -> usize {
-        HashElementHashEqHash_22::call_ensure_writable_fast_elements(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ExtendPropertiesBackingStore, *mut ExtendPropertiesBackingStore> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ExtendPropertiesBackingStore) -> usize {
-        HashElementHashEqHash_22::call_extend_properties_backing_store(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut FastCreateClosure, *mut FastCreateClosure> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut FastCreateClosure) -> usize {
-        HashElementHashEqHash_22::call_fast_create_closure(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Abs, *mut Float64Abs> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Abs) -> usize {
-        HashElementHashEqHash_22::call_float64_abs(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Add, *mut Float64Add> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Add) -> usize {
-        HashElementHashEqHash_22::call_float64_add(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Compare, *mut Float64Compare> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Compare) -> usize {
-        HashElementHashEqHash_22::call_float64_compare(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Constant, *mut Float64Constant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Constant) -> usize {
-        HashElementHashEqHash_22::call_float64_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64CountLeadingZeros, *mut Float64CountLeadingZeros> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64CountLeadingZeros) -> usize {
-        HashElementHashEqHash_22::call_float64_count_leading_zeros(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Divide, *mut Float64Divide> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Divide) -> usize {
-        HashElementHashEqHash_22::call_float64_divide(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Exponentiate, *mut Float64Exponentiate> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Exponentiate) -> usize {
-        HashElementHashEqHash_22::call_float64_exponentiate(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Ieee754Binary, *mut Float64Ieee754Binary> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Ieee754Binary) -> usize {
-        HashElementHashEqHash_22::call_float64_ieee754_binary(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Ieee754Unary, *mut Float64Ieee754Unary> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Ieee754Unary) -> usize {
-        HashElementHashEqHash_22::call_float64_ieee754_unary(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Max, *mut Float64Max> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Max) -> usize {
-        HashElementHashEqHash_22::call_float64_max(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Min, *mut Float64Min> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Min) -> usize {
-        HashElementHashEqHash_22::call_float64_min(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Modulus, *mut Float64Modulus> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Modulus) -> usize {
-        HashElementHashEqHash_22::call_float64_modulus(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Multiply, *mut Float64Multiply> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Multiply) -> usize {
-        HashElementHashEqHash_22::call_float64_multiply(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Negate, *mut Float64Negate> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Negate) -> usize {
-        HashElementHashEqHash_22::call_float64_negate(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Round, *mut Float64Round> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Round) -> usize {
-        HashElementHashEqHash_22::call_float64_round(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64RoundToFloat32, *mut Float64RoundToFloat32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64RoundToFloat32) -> usize {
-        HashElementHashEqHash_22::call_float64_round_to_float32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64SameValue, *mut Float64SameValue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64SameValue) -> usize {
-        HashElementHashEqHash_22::call_float64_same_value(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64SpeculateSafeAdd, *mut Float64SpeculateSafeAdd> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64SpeculateSafeAdd) -> usize {
-        HashElementHashEqHash_22::call_float64_speculate_safe_add(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Sqrt, *mut Float64Sqrt> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Sqrt) -> usize {
-        HashElementHashEqHash_22::call_float64_sqrt(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64Subtract, *mut Float64Subtract> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64Subtract) -> usize {
-        HashElementHashEqHash_22::call_float64_subtract(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64ToBoolean, *mut Float64ToBoolean> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64ToBoolean) -> usize {
-        HashElementHashEqHash_22::call_float64_to_boolean(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64ToSilencedFloat64, *mut Float64ToSilencedFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64ToSilencedFloat64) -> usize {
-        HashElementHashEqHash_22::call_float64_to_silenced_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64ToString, *mut Float64ToString> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64ToString) -> usize {
-        HashElementHashEqHash_22::call_float64_to_string(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64ToTagged, *mut Float64ToTagged> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64ToTagged) -> usize {
-        HashElementHashEqHash_22::call_float64_to_tagged(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Float64ToUint8Clamped, *mut Float64ToUint8Clamped> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Float64ToUint8Clamped) -> usize {
-        HashElementHashEqHash_22::call_float64_to_uint8_clamped(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ForInNext, *mut ForInNext> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ForInNext) -> usize {
-        HashElementHashEqHash_22::call_for_in_next(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ForInPrepare, *mut ForInPrepare> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ForInPrepare) -> usize {
-        HashElementHashEqHash_22::call_for_in_prepare(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut FulfillPromise, *mut FulfillPromise> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut FulfillPromise) -> usize {
-        HashElementHashEqHash_22::call_fulfill_promise(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut FunctionEntryStackCheck, *mut FunctionEntryStackCheck> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut FunctionEntryStackCheck) -> usize {
-        HashElementHashEqHash_22::call_function_entry_stack_check(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GapMove, *mut GapMove> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GapMove) -> usize { HashElementHashEqHash_22::call_gap_move(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GeneratorRestoreRegister, *mut GeneratorRestoreRegister> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GeneratorRestoreRegister) -> usize {
-        HashElementHashEqHash_22::call_generator_restore_register(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GeneratorStore, *mut GeneratorStore> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GeneratorStore) -> usize {
-        HashElementHashEqHash_22::call_generator_store(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericAdd, *mut GenericAdd> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericAdd) -> usize {
-        HashElementHashEqHash_22::call_generic_add(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericBitwiseAnd, *mut GenericBitwiseAnd> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericBitwiseAnd) -> usize {
-        HashElementHashEqHash_22::call_generic_bitwise_and(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericBitwiseNot, *mut GenericBitwiseNot> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericBitwiseNot) -> usize {
-        HashElementHashEqHash_22::call_generic_bitwise_not(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericBitwiseOr, *mut GenericBitwiseOr> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericBitwiseOr) -> usize {
-        HashElementHashEqHash_22::call_generic_bitwise_or(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericBitwiseXor, *mut GenericBitwiseXor> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericBitwiseXor) -> usize {
-        HashElementHashEqHash_22::call_generic_bitwise_xor(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericDecrement, *mut GenericDecrement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericDecrement) -> usize {
-        HashElementHashEqHash_22::call_generic_decrement(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericDivide, *mut GenericDivide> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericDivide) -> usize {
-        HashElementHashEqHash_22::call_generic_divide(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericEqual, *mut GenericEqual> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericEqual) -> usize {
-        HashElementHashEqHash_22::call_generic_equal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericExponentiate, *mut GenericExponentiate> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericExponentiate) -> usize {
-        HashElementHashEqHash_22::call_generic_exponentiate(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericGreaterThan, *mut GenericGreaterThan> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericGreaterThan) -> usize {
-        HashElementHashEqHash_22::call_generic_greater_than(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericGreaterThanOrEqual, *mut GenericGreaterThanOrEqual> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericGreaterThanOrEqual) -> usize {
-        HashElementHashEqHash_22::call_generic_greater_than_or_equal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericIncrement, *mut GenericIncrement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericIncrement) -> usize {
-        HashElementHashEqHash_22::call_generic_increment(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericLessThan, *mut GenericLessThan> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericLessThan) -> usize {
-        HashElementHashEqHash_22::call_generic_less_than(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericLessThanOrEqual, *mut GenericLessThanOrEqual> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericLessThanOrEqual) -> usize {
-        HashElementHashEqHash_22::call_generic_less_than_or_equal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericModulus, *mut GenericModulus> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericModulus) -> usize {
-        HashElementHashEqHash_22::call_generic_modulus(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericMultiply, *mut GenericMultiply> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericMultiply) -> usize {
-        HashElementHashEqHash_22::call_generic_multiply(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericNegate, *mut GenericNegate> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericNegate) -> usize {
-        HashElementHashEqHash_22::call_generic_negate(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericShiftLeft, *mut GenericShiftLeft> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericShiftLeft) -> usize {
-        HashElementHashEqHash_22::call_generic_shift_left(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericShiftRight, *mut GenericShiftRight> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericShiftRight) -> usize {
-        HashElementHashEqHash_22::call_generic_shift_right(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericShiftRightLogical, *mut GenericShiftRightLogical> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericShiftRightLogical) -> usize {
-        HashElementHashEqHash_22::call_generic_shift_right_logical(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericStrictEqual, *mut GenericStrictEqual> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericStrictEqual) -> usize {
-        HashElementHashEqHash_22::call_generic_strict_equal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GenericSubtract, *mut GenericSubtract> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GenericSubtract) -> usize {
-        HashElementHashEqHash_22::call_generic_subtract(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GetContinuationPreservedEmbedderData, *mut GetContinuationPreservedEmbedderData>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GetContinuationPreservedEmbedderData) -> usize {
-        HashElementHashEqHash_22::call_get_continuation_preserved_embedder_data(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GetIterator, *mut GetIterator> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GetIterator) -> usize {
-        HashElementHashEqHash_22::call_get_iterator(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GetKeyedGeneric, *mut GetKeyedGeneric> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GetKeyedGeneric) -> usize {
-        HashElementHashEqHash_22::call_get_keyed_generic(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GetSecondReturnedValue, *mut GetSecondReturnedValue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GetSecondReturnedValue) -> usize {
-        HashElementHashEqHash_22::call_get_second_returned_value(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut GetTemplateObject, *mut GetTemplateObject> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut GetTemplateObject) -> usize {
-        HashElementHashEqHash_22::call_get_template_object(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut HandleNoHeapWritesInterrupt, *mut HandleNoHeapWritesInterrupt> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut HandleNoHeapWritesInterrupt) -> usize {
-        HashElementHashEqHash_22::call_handle_no_heap_writes_interrupt(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut HasInPrototypeChain, *mut HasInPrototypeChain> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut HasInPrototypeChain) -> usize {
-        HashElementHashEqHash_22::call_has_in_prototype_chain(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut HeapConstant, *mut HeapConstant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut HeapConstant) -> usize {
-        HashElementHashEqHash_22::call_heap_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut HoleyFloat64Constant, *mut HoleyFloat64Constant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut HoleyFloat64Constant) -> usize {
-        HashElementHashEqHash_22::call_holey_float64_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut HoleyFloat64IsUndefinedOrHole, *mut HoleyFloat64IsUndefinedOrHole> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut HoleyFloat64IsUndefinedOrHole) -> usize {
-        HashElementHashEqHash_22::call_holey_float64_is_undefined_or_hole(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut HoleyFloat64ToTagged, *mut HoleyFloat64ToTagged> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut HoleyFloat64ToTagged) -> usize {
-        HashElementHashEqHash_22::call_holey_float64_to_tagged(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Identity, *mut Identity> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Identity) -> usize {
-        HashElementHashEqHash_22::call_identity(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut InitialValue, *mut InitialValue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut InitialValue) -> usize {
-        HashElementHashEqHash_22::call_initial_value(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut InlinedAllocation, *mut InlinedAllocation> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut InlinedAllocation) -> usize {
-        HashElementHashEqHash_22::call_inlined_allocation(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32AbsWithOverflow, *mut Int32AbsWithOverflow> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32AbsWithOverflow) -> usize {
-        HashElementHashEqHash_22::call_int32_abs_with_overflow(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32Add, *mut Int32Add> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32Add) -> usize {
-        HashElementHashEqHash_22::call_int32_add(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32AddWithOverflow, *mut Int32AddWithOverflow> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32AddWithOverflow) -> usize {
-        HashElementHashEqHash_22::call_int32_add_with_overflow(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32BitwiseAnd, *mut Int32BitwiseAnd> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32BitwiseAnd) -> usize {
-        HashElementHashEqHash_22::call_int32_bitwise_and(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32BitwiseNot, *mut Int32BitwiseNot> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32BitwiseNot) -> usize {
-        HashElementHashEqHash_22::call_int32_bitwise_not(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32BitwiseOr, *mut Int32BitwiseOr> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32BitwiseOr) -> usize {
-        HashElementHashEqHash_22::call_int32_bitwise_or(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32BitwiseXor, *mut Int32BitwiseXor> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32BitwiseXor) -> usize {
-        HashElementHashEqHash_22::call_int32_bitwise_xor(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32Compare, *mut Int32Compare> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32Compare) -> usize {
-        HashElementHashEqHash_22::call_int32_compare(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32Constant, *mut Int32Constant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32Constant) -> usize {
-        HashElementHashEqHash_22::call_int32_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32CountLeadingZeros, *mut Int32CountLeadingZeros> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32CountLeadingZeros) -> usize {
-        HashElementHashEqHash_22::call_int32_count_leading_zeros(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32Decrement, *mut Int32Decrement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32Decrement) -> usize {
-        HashElementHashEqHash_22::call_int32_decrement(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32DecrementWithOverflow, *mut Int32DecrementWithOverflow> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32DecrementWithOverflow) -> usize {
-        HashElementHashEqHash_22::call_int32_decrement_with_overflow(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32Divide, *mut Int32Divide> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32Divide) -> usize {
-        HashElementHashEqHash_22::call_int32_divide(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32DivideWithOverflow, *mut Int32DivideWithOverflow> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32DivideWithOverflow) -> usize {
-        HashElementHashEqHash_22::call_int32_divide_with_overflow(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32Increment, *mut Int32Increment> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32Increment) -> usize {
-        HashElementHashEqHash_22::call_int32_increment(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32IncrementWithOverflow, *mut Int32IncrementWithOverflow> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32IncrementWithOverflow) -> usize {
-        HashElementHashEqHash_22::call_int32_increment_with_overflow(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32ModulusWithOverflow, *mut Int32ModulusWithOverflow> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32ModulusWithOverflow) -> usize {
-        HashElementHashEqHash_22::call_int32_modulus_with_overflow(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32Multiply, *mut Int32Multiply> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32Multiply) -> usize {
-        HashElementHashEqHash_22::call_int32_multiply(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32MultiplyOverflownBits, *mut Int32MultiplyOverflownBits> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32MultiplyOverflownBits) -> usize {
-        HashElementHashEqHash_22::call_int32_multiply_overflown_bits(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32MultiplyWithOverflow, *mut Int32MultiplyWithOverflow> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32MultiplyWithOverflow) -> usize {
-        HashElementHashEqHash_22::call_int32_multiply_with_overflow(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32NegateWithOverflow, *mut Int32NegateWithOverflow> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32NegateWithOverflow) -> usize {
-        HashElementHashEqHash_22::call_int32_negate_with_overflow(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32ShiftLeft, *mut Int32ShiftLeft> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32ShiftLeft) -> usize {
-        HashElementHashEqHash_22::call_int32_shift_left(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32ShiftRight, *mut Int32ShiftRight> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32ShiftRight) -> usize {
-        HashElementHashEqHash_22::call_int32_shift_right(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32ShiftRightLogical, *mut Int32ShiftRightLogical> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32ShiftRightLogical) -> usize {
-        HashElementHashEqHash_22::call_int32_shift_right_logical(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32Subtract, *mut Int32Subtract> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32Subtract) -> usize {
-        HashElementHashEqHash_22::call_int32_subtract(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32SubtractWithOverflow, *mut Int32SubtractWithOverflow> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32SubtractWithOverflow) -> usize {
-        HashElementHashEqHash_22::call_int32_subtract_with_overflow(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32ToBoolean, *mut Int32ToBoolean> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32ToBoolean) -> usize {
-        HashElementHashEqHash_22::call_int32_to_boolean(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32ToNumber, *mut Int32ToNumber> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32ToNumber) -> usize {
-        HashElementHashEqHash_22::call_int32_to_number(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32ToString, *mut Int32ToString> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32ToString) -> usize {
-        HashElementHashEqHash_22::call_int32_to_string(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Int32ToUint8Clamped, *mut Int32ToUint8Clamped> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Int32ToUint8Clamped) -> usize {
-        HashElementHashEqHash_22::call_int32_to_uint8_clamped(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut IntPtrConstant, *mut IntPtrConstant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut IntPtrConstant) -> usize {
-        HashElementHashEqHash_22::call_int_ptr_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut IntPtrToBoolean, *mut IntPtrToBoolean> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut IntPtrToBoolean) -> usize {
-        HashElementHashEqHash_22::call_int_ptr_to_boolean(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut IntPtrToNumber, *mut IntPtrToNumber> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut IntPtrToNumber) -> usize {
-        HashElementHashEqHash_22::call_int_ptr_to_number(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Jump, *mut Jump> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Jump) -> usize { HashElementHashEqHash_22::call_jump(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut JumpLoop, *mut JumpLoop> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut JumpLoop) -> usize {
-        HashElementHashEqHash_22::call_jump_loop(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadContextSlot, *mut LoadContextSlot> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadContextSlot) -> usize {
-        HashElementHashEqHash_22::call_load_context_slot(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadContextSlotNoCells, *mut LoadContextSlotNoCells> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadContextSlotNoCells) -> usize {
-        HashElementHashEqHash_22::call_load_context_slot_no_cells(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadDataViewByteLength, *mut LoadDataViewByteLength> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadDataViewByteLength) -> usize {
-        HashElementHashEqHash_22::call_load_data_view_byte_length(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadDataViewDataPointer, *mut LoadDataViewDataPointer> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadDataViewDataPointer) -> usize {
-        HashElementHashEqHash_22::call_load_data_view_data_pointer(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadDictionaryField, *mut LoadDictionaryField> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadDictionaryField) -> usize {
-        HashElementHashEqHash_22::call_load_dictionary_field(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadDoubleConstantTypedArrayElement, *mut LoadDoubleConstantTypedArrayElement>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadDoubleConstantTypedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_load_double_constant_typed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadDoubleDataViewElement, *mut LoadDoubleDataViewElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadDoubleDataViewElement) -> usize {
-        HashElementHashEqHash_22::call_load_double_data_view_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadDoubleTypedArrayElement, *mut LoadDoubleTypedArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadDoubleTypedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_load_double_typed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadEnumCacheLength, *mut LoadEnumCacheLength> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadEnumCacheLength) -> usize {
-        HashElementHashEqHash_22::call_load_enum_cache_length(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadFixedArrayElement, *mut LoadFixedArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadFixedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_load_fixed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadFixedDoubleArrayElement, *mut LoadFixedDoubleArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadFixedDoubleArrayElement) -> usize {
-        HashElementHashEqHash_22::call_load_fixed_double_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadFloat64, *mut LoadFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadFloat64) -> usize {
-        HashElementHashEqHash_22::call_load_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadGlobal, *mut LoadGlobal> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadGlobal) -> usize {
-        HashElementHashEqHash_22::call_load_global(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadHoleyFixedDoubleArrayElement, *mut LoadHoleyFixedDoubleArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadHoleyFixedDoubleArrayElement) -> usize {
-        HashElementHashEqHash_22::call_load_holey_fixed_double_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadInt32, *mut LoadInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadInt32) -> usize {
-        HashElementHashEqHash_22::call_load_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadInt32DataViewElement, *mut LoadInt32DataViewElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadInt32DataViewElement) -> usize {
-        HashElementHashEqHash_22::call_load_int32_data_view_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadNamedFromSuperGeneric, *mut LoadNamedFromSuperGeneric> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadNamedFromSuperGeneric) -> usize {
-        HashElementHashEqHash_22::call_load_named_from_super_generic(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadNamedGeneric, *mut LoadNamedGeneric> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadNamedGeneric) -> usize {
-        HashElementHashEqHash_22::call_load_named_generic(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadSignedIntConstantTypedArrayElement, *mut LoadSignedIntConstantTypedArrayElement>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadSignedIntConstantTypedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_load_signed_int_constant_typed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadSignedIntTypedArrayElement, *mut LoadSignedIntTypedArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadSignedIntTypedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_load_signed_int_typed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadTaggedField, *mut LoadTaggedField> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadTaggedField) -> usize {
-        HashElementHashEqHash_22::call_load_tagged_field(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadTaggedFieldByFieldIndex, *mut LoadTaggedFieldByFieldIndex> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadTaggedFieldByFieldIndex) -> usize {
-        HashElementHashEqHash_22::call_load_tagged_field_by_field_index(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadTypedArrayLength, *mut LoadTypedArrayLength> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadTypedArrayLength) -> usize {
-        HashElementHashEqHash_22::call_load_typed_array_length(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadUint32DataViewElement, *mut LoadUint32DataViewElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadUint32DataViewElement) -> usize {
-        HashElementHashEqHash_22::call_load_uint32_data_view_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadUnsignedIntConstantTypedArrayElement, *mut LoadUnsignedIntConstantTypedArrayElement>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadUnsignedIntConstantTypedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_load_unsigned_int_constant_typed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LoadUnsignedIntTypedArrayElement, *mut LoadUnsignedIntTypedArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LoadUnsignedIntTypedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_load_unsigned_int_typed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut LogicalNot, *mut LogicalNot> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut LogicalNot) -> usize {
-        HashElementHashEqHash_22::call_logical_not(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut MajorGCForCompilerTesting, *mut MajorGCForCompilerTesting> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut MajorGCForCompilerTesting) -> usize {
-        HashElementHashEqHash_22::call_major_gc_for_compiler_testing(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut MapPrototypeGet, *mut MapPrototypeGet> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut MapPrototypeGet) -> usize {
-        HashElementHashEqHash_22::call_map_prototype_get(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut MapPrototypeGetInt32Key, *mut MapPrototypeGetInt32Key> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut MapPrototypeGetInt32Key) -> usize {
-        HashElementHashEqHash_22::call_map_prototype_get_int32_key(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut MaybeGrowFastElements, *mut MaybeGrowFastElements> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut MaybeGrowFastElements) -> usize {
-        HashElementHashEqHash_22::call_maybe_grow_fast_elements(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut MigrateMapIfNeeded, *mut MigrateMapIfNeeded> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut MigrateMapIfNeeded) -> usize {
-        HashElementHashEqHash_22::call_migrate_map_if_needed(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut NewConsString, *mut NewConsString> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut NewConsString) -> usize {
-        HashElementHashEqHash_22::call_new_cons_string(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut NumberToString, *mut NumberToString> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut NumberToString) -> usize {
-        HashElementHashEqHash_22::call_number_to_string(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ObjectIsArray, *mut ObjectIsArray> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ObjectIsArray) -> usize {
-        HashElementHashEqHash_22::call_object_is_array(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Phi, *mut Phi> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Phi) -> usize { HashElementHashEqHash_22::call_phi(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ProcessWasmArgument, *mut ProcessWasmArgument> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ProcessWasmArgument) -> usize {
-        HashElementHashEqHash_22::call_process_wasm_argument(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ReduceInterruptBudgetForLoop, *mut ReduceInterruptBudgetForLoop> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ReduceInterruptBudgetForLoop) -> usize {
-        HashElementHashEqHash_22::call_reduce_interrupt_budget_for_loop(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ReduceInterruptBudgetForReturn, *mut ReduceInterruptBudgetForReturn> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ReduceInterruptBudgetForReturn) -> usize {
-        HashElementHashEqHash_22::call_reduce_interrupt_budget_for_return(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut RegisterInput, *mut RegisterInput> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut RegisterInput) -> usize {
-        HashElementHashEqHash_22::call_register_input(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut RestLength, *mut RestLength> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut RestLength) -> usize {
-        HashElementHashEqHash_22::call_rest_length(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Retain, *mut Retain> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Retain) -> usize { HashElementHashEqHash_22::call_retain(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Return, *mut Return> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Return) -> usize { HashElementHashEqHash_22::call_return(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ReturnedValue, *mut ReturnedValue> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ReturnedValue) -> usize {
-        HashElementHashEqHash_22::call_returned_value(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut RootConstant, *mut RootConstant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut RootConstant) -> usize {
-        HashElementHashEqHash_22::call_root_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut SetContinuationPreservedEmbedderData, *mut SetContinuationPreservedEmbedderData>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut SetContinuationPreservedEmbedderData) -> usize {
-        HashElementHashEqHash_22::call_set_continuation_preserved_embedder_data(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut SetKeyedGeneric, *mut SetKeyedGeneric> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut SetKeyedGeneric) -> usize {
-        HashElementHashEqHash_22::call_set_keyed_generic(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut SetNamedGeneric, *mut SetNamedGeneric> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut SetNamedGeneric) -> usize {
-        HashElementHashEqHash_22::call_set_named_generic(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut SetPendingMessage, *mut SetPendingMessage> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut SetPendingMessage) -> usize {
-        HashElementHashEqHash_22::call_set_pending_message(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut SetPrototypeHas, *mut SetPrototypeHas> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut SetPrototypeHas) -> usize {
-        HashElementHashEqHash_22::call_set_prototype_has(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut SmiConstant, *mut SmiConstant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut SmiConstant) -> usize {
-        HashElementHashEqHash_22::call_smi_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut SmiToString, *mut SmiToString> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut SmiToString) -> usize {
-        HashElementHashEqHash_22::call_smi_to_string(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreContextSlotWithWriteBarrier, *mut StoreContextSlotWithWriteBarrier> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreContextSlotWithWriteBarrier) -> usize {
-        HashElementHashEqHash_22::call_store_context_slot_with_write_barrier(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreDoubleConstantTypedArrayElement, *mut StoreDoubleConstantTypedArrayElement>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreDoubleConstantTypedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_store_double_constant_typed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreDoubleDataViewElement, *mut StoreDoubleDataViewElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreDoubleDataViewElement) -> usize {
-        HashElementHashEqHash_22::call_store_double_data_view_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreDoubleTypedArrayElement, *mut StoreDoubleTypedArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreDoubleTypedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_store_double_typed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreFixedArrayElementNoWriteBarrier, *mut StoreFixedArrayElementNoWriteBarrier>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreFixedArrayElementNoWriteBarrier) -> usize {
-        HashElementHashEqHash_22::call_store_fixed_array_element_no_write_barrier(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreFixedArrayElementWithWriteBarrier, *mut StoreFixedArrayElementWithWriteBarrier>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreFixedArrayElementWithWriteBarrier) -> usize {
-        HashElementHashEqHash_22::call_store_fixed_array_element_with_write_barrier(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreFixedDoubleArrayElement, *mut StoreFixedDoubleArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreFixedDoubleArrayElement) -> usize {
-        HashElementHashEqHash_22::call_store_fixed_double_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreFixedDoubleArrayHole, *mut StoreFixedDoubleArrayHole> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreFixedDoubleArrayHole) -> usize {
-        HashElementHashEqHash_22::call_store_fixed_double_array_hole(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreFixedHoleyDoubleArrayElement, *mut StoreFixedHoleyDoubleArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreFixedHoleyDoubleArrayElement) -> usize {
-        HashElementHashEqHash_22::call_store_fixed_holey_double_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreFloat64, *mut StoreFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreFloat64) -> usize {
-        HashElementHashEqHash_22::call_store_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreFloat64ContextCell, *mut StoreFloat64ContextCell> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreFloat64ContextCell) -> usize {
-        HashElementHashEqHash_22::call_store_float64_context_cell(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreGlobal, *mut StoreGlobal> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreGlobal) -> usize {
-        HashElementHashEqHash_22::call_store_global(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreInArrayLiteralGeneric, *mut StoreInArrayLiteralGeneric> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreInArrayLiteralGeneric) -> usize {
-        HashElementHashEqHash_22::call_store_in_array_literal_generic(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreInt32, *mut StoreInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreInt32) -> usize {
-        HashElementHashEqHash_22::call_store_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreInt32ContextCell, *mut StoreInt32ContextCell> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreInt32ContextCell) -> usize {
-        HashElementHashEqHash_22::call_store_int32_context_cell(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreInt32DataViewElement, *mut StoreInt32DataViewElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreInt32DataViewElement) -> usize {
-        HashElementHashEqHash_22::call_store_int32_data_view_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreIntConstantTypedArrayElement, *mut StoreIntConstantTypedArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreIntConstantTypedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_store_int_constant_typed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreIntTypedArrayElement, *mut StoreIntTypedArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreIntTypedArrayElement) -> usize {
-        HashElementHashEqHash_22::call_store_int_typed_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreMap, *mut StoreMap> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreMap) -> usize {
-        HashElementHashEqHash_22::call_store_map(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreSmiContextCell, *mut StoreSmiContextCell> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreSmiContextCell) -> usize {
-        HashElementHashEqHash_22::call_store_smi_context_cell(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreTaggedFieldNoWriteBarrier, *mut StoreTaggedFieldNoWriteBarrier> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreTaggedFieldNoWriteBarrier) -> usize {
-        HashElementHashEqHash_22::call_store_tagged_field_no_write_barrier(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreTaggedFieldWithWriteBarrier, *mut StoreTaggedFieldWithWriteBarrier> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreTaggedFieldWithWriteBarrier) -> usize {
-        HashElementHashEqHash_22::call_store_tagged_field_with_write_barrier(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StoreTrustedPointerFieldWithWriteBarrier, *mut StoreTrustedPointerFieldWithWriteBarrier>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StoreTrustedPointerFieldWithWriteBarrier) -> usize {
-        HashElementHashEqHash_22::call_store_trusted_pointer_field_with_write_barrier(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StringAt, *mut StringAt> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StringAt) -> usize {
-        HashElementHashEqHash_22::call_string_at(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StringConcat, *mut StringConcat> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StringConcat) -> usize {
-        HashElementHashEqHash_22::call_string_concat(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StringEqual, *mut StringEqual> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StringEqual) -> usize {
-        HashElementHashEqHash_22::call_string_equal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StringIndexOf, *mut StringIndexOf> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StringIndexOf) -> usize {
-        HashElementHashEqHash_22::call_string_index_of(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StringLength, *mut StringLength> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StringLength) -> usize {
-        HashElementHashEqHash_22::call_string_length(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StringLocaleCompareIntl, *mut StringLocaleCompareIntl> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StringLocaleCompareIntl) -> usize {
-        HashElementHashEqHash_22::call_string_locale_compare_intl(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StringSlice, *mut StringSlice> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StringSlice) -> usize {
-        HashElementHashEqHash_22::call_string_slice(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut StringSubstring, *mut StringSubstring> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut StringSubstring) -> usize {
-        HashElementHashEqHash_22::call_string_substring(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Switch, *mut Switch> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Switch) -> usize { HashElementHashEqHash_22::call_switch(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TaggedCountLeadingZeros, *mut TaggedCountLeadingZeros> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TaggedCountLeadingZeros) -> usize {
-        HashElementHashEqHash_22::call_tagged_count_leading_zeros(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TaggedEqual, *mut TaggedEqual> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TaggedEqual) -> usize {
-        HashElementHashEqHash_22::call_tagged_equal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TaggedIndexConstant, *mut TaggedIndexConstant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TaggedIndexConstant) -> usize {
-        HashElementHashEqHash_22::call_tagged_index_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TaggedNotEqual, *mut TaggedNotEqual> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TaggedNotEqual) -> usize {
-        HashElementHashEqHash_22::call_tagged_not_equal(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TestInstanceOf, *mut TestInstanceOf> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TestInstanceOf) -> usize {
-        HashElementHashEqHash_22::call_test_instance_of(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TestTypeOf, *mut TestTypeOf> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TestTypeOf) -> usize {
-        HashElementHashEqHash_22::call_test_type_of(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TestUndetectable, *mut TestUndetectable> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TestUndetectable) -> usize {
-        HashElementHashEqHash_22::call_test_undetectable(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Throw, *mut Throw> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Throw) -> usize { HashElementHashEqHash_22::call_throw(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ThrowIfNotCallable, *mut ThrowIfNotCallable> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ThrowIfNotCallable) -> usize {
-        HashElementHashEqHash_22::call_throw_if_not_callable(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ThrowIfNotSuperConstructor, *mut ThrowIfNotSuperConstructor> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ThrowIfNotSuperConstructor) -> usize {
-        HashElementHashEqHash_22::call_throw_if_not_super_constructor(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ThrowReferenceErrorIfTdzHole, *mut ThrowReferenceErrorIfTdzHole> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ThrowReferenceErrorIfTdzHole) -> usize {
-        HashElementHashEqHash_22::call_throw_reference_error_if_tdz_hole(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ThrowSuperAlreadyCalledIfNotTdzHole, *mut ThrowSuperAlreadyCalledIfNotTdzHole>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ThrowSuperAlreadyCalledIfNotTdzHole) -> usize {
-        HashElementHashEqHash_22::call_throw_super_already_called_if_not_tdz_hole(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ThrowSuperNotCalledIfTdzHole, *mut ThrowSuperNotCalledIfTdzHole> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ThrowSuperNotCalledIfTdzHole) -> usize {
-        HashElementHashEqHash_22::call_throw_super_not_called_if_tdz_hole(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ToBoolean, *mut ToBoolean> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ToBoolean) -> usize {
-        HashElementHashEqHash_22::call_to_boolean(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ToBooleanLogicalNot, *mut ToBooleanLogicalNot> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ToBooleanLogicalNot) -> usize {
-        HashElementHashEqHash_22::call_to_boolean_logical_not(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ToName, *mut ToName> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ToName) -> usize { HashElementHashEqHash_22::call_to_name(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ToNumberOrNumeric, *mut ToNumberOrNumeric> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ToNumberOrNumeric) -> usize {
-        HashElementHashEqHash_22::call_to_number_or_numeric(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ToObject, *mut ToObject> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ToObject) -> usize {
-        HashElementHashEqHash_22::call_to_object(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut ToString, *mut ToString> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut ToString) -> usize {
-        HashElementHashEqHash_22::call_to_string(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TransitionAndStoreArrayElement, *mut TransitionAndStoreArrayElement> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TransitionAndStoreArrayElement) -> usize {
-        HashElementHashEqHash_22::call_transition_and_store_array_element(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TransitionElementsKind, *mut TransitionElementsKind> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TransitionElementsKind) -> usize {
-        HashElementHashEqHash_22::call_transition_elements_kind(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TransitionElementsKindOrCheckMap, *mut TransitionElementsKindOrCheckMap> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TransitionElementsKindOrCheckMap) -> usize {
-        HashElementHashEqHash_22::call_transition_elements_kind_or_check_map(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Trap, *mut Trap> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Trap) -> usize { HashElementHashEqHash_22::call_trap(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TruncateCheckedNumberAsSafeIntToInt32, *mut TruncateCheckedNumberAsSafeIntToInt32>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TruncateCheckedNumberAsSafeIntToInt32) -> usize {
-        HashElementHashEqHash_22::call_truncate_checked_number_as_safe_int_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TruncateCheckedNumberOrOddballToInt32, *mut TruncateCheckedNumberOrOddballToInt32>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TruncateCheckedNumberOrOddballToInt32) -> usize {
-        HashElementHashEqHash_22::call_truncate_checked_number_or_oddball_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TruncateFloat64AsSafeIntToInt32, *mut TruncateFloat64AsSafeIntToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TruncateFloat64AsSafeIntToInt32) -> usize {
-        HashElementHashEqHash_22::call_truncate_float64_as_safe_int_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TruncateFloat64ToInt32, *mut TruncateFloat64ToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TruncateFloat64ToInt32) -> usize {
-        HashElementHashEqHash_22::call_truncate_float64_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TruncateHoleyFloat64AsSafeIntToInt32, *mut TruncateHoleyFloat64AsSafeIntToInt32>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TruncateHoleyFloat64AsSafeIntToInt32) -> usize {
-        HashElementHashEqHash_22::call_truncate_holey_float64_as_safe_int_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TruncateHoleyFloat64ToInt32, *mut TruncateHoleyFloat64ToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TruncateHoleyFloat64ToInt32) -> usize {
-        HashElementHashEqHash_22::call_truncate_holey_float64_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TruncateUint32ToInt32, *mut TruncateUint32ToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TruncateUint32ToInt32) -> usize {
-        HashElementHashEqHash_22::call_truncate_uint32_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TruncateUnsafeNumberAsSafeIntToInt32, *mut TruncateUnsafeNumberAsSafeIntToInt32>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TruncateUnsafeNumberAsSafeIntToInt32) -> usize {
-        HashElementHashEqHash_22::call_truncate_unsafe_number_as_safe_int_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TruncateUnsafeNumberOrOddballToInt32, *mut TruncateUnsafeNumberOrOddballToInt32>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TruncateUnsafeNumberOrOddballToInt32) -> usize {
-        HashElementHashEqHash_22::call_truncate_unsafe_number_or_oddball_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TrustedConstant, *mut TrustedConstant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TrustedConstant) -> usize {
-        HashElementHashEqHash_22::call_trusted_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut TurbofanStaticAssert, *mut TurbofanStaticAssert> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut TurbofanStaticAssert) -> usize {
-        HashElementHashEqHash_22::call_turbofan_static_assert(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Uint32Constant, *mut Uint32Constant> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Uint32Constant) -> usize {
-        HashElementHashEqHash_22::call_uint32_constant(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Uint32ToNumber, *mut Uint32ToNumber> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Uint32ToNumber) -> usize {
-        HashElementHashEqHash_22::call_uint32_to_number(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Uint32ToUint8Clamped, *mut Uint32ToUint8Clamped> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Uint32ToUint8Clamped) -> usize {
-        HashElementHashEqHash_22::call_uint32_to_uint8_clamped(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeFloat64ToHoleyFloat64, *mut UnsafeFloat64ToHoleyFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeFloat64ToHoleyFloat64) -> usize {
-        HashElementHashEqHash_22::call_unsafe_float64_to_holey_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeFloat64ToInt32, *mut UnsafeFloat64ToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeFloat64ToInt32) -> usize {
-        HashElementHashEqHash_22::call_unsafe_float64_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeHoleyFloat64ToFloat64, *mut UnsafeHoleyFloat64ToFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeHoleyFloat64ToFloat64) -> usize {
-        HashElementHashEqHash_22::call_unsafe_holey_float64_to_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeHoleyFloat64ToInt32, *mut UnsafeHoleyFloat64ToInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeHoleyFloat64ToInt32) -> usize {
-        HashElementHashEqHash_22::call_unsafe_holey_float64_to_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeInt32ToUint32, *mut UnsafeInt32ToUint32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeInt32ToUint32) -> usize {
-        HashElementHashEqHash_22::call_unsafe_int32_to_uint32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeNumberOrOddballToFloat64, *mut UnsafeNumberOrOddballToFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeNumberOrOddballToFloat64) -> usize {
-        HashElementHashEqHash_22::call_unsafe_number_or_oddball_to_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeNumberOrOddballToHoleyFloat64, *mut UnsafeNumberOrOddballToHoleyFloat64>
-    for HashElementHashEqHash_22
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeNumberOrOddballToHoleyFloat64) -> usize {
-        HashElementHashEqHash_22::call_unsafe_number_or_oddball_to_holey_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeNumberToFloat64, *mut UnsafeNumberToFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeNumberToFloat64) -> usize {
-        HashElementHashEqHash_22::call_unsafe_number_to_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeSmiTagFloat64, *mut UnsafeSmiTagFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeSmiTagFloat64) -> usize {
-        HashElementHashEqHash_22::call_unsafe_smi_tag_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeSmiTagHoleyFloat64, *mut UnsafeSmiTagHoleyFloat64> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeSmiTagHoleyFloat64) -> usize {
-        HashElementHashEqHash_22::call_unsafe_smi_tag_holey_float64(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeSmiTagInt32, *mut UnsafeSmiTagInt32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeSmiTagInt32) -> usize {
-        HashElementHashEqHash_22::call_unsafe_smi_tag_int32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeSmiTagIntPtr, *mut UnsafeSmiTagIntPtr> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeSmiTagIntPtr) -> usize {
-        HashElementHashEqHash_22::call_unsafe_smi_tag_int_ptr(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeSmiTagUint32, *mut UnsafeSmiTagUint32> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeSmiTagUint32) -> usize {
-        HashElementHashEqHash_22::call_unsafe_smi_tag_uint32(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnsafeSmiUntag, *mut UnsafeSmiUntag> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnsafeSmiUntag) -> usize {
-        HashElementHashEqHash_22::call_unsafe_smi_untag(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UnwrapStringWrapper, *mut UnwrapStringWrapper> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UnwrapStringWrapper) -> usize {
-        HashElementHashEqHash_22::call_unwrap_string_wrapper(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut UpdateJSArrayLength, *mut UpdateJSArrayLength> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut UpdateJSArrayLength) -> usize {
-        HashElementHashEqHash_22::call_update_js_array_length(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut VirtualObject, *mut VirtualObject> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut VirtualObject) -> usize {
-        HashElementHashEqHash_22::call_ptr_3::<VirtualObject>(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut Phi, *mut Phi> for HashElementHashEqHash_24 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Phi) -> usize { HashElementHashEqHash_24::call_ptr_3::<Phi>(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*mut WeakMapPrototypeGet, *mut WeakMapPrototypeGet> for HashElementHashEqHash_22 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut WeakMapPrototypeGet) -> usize {
-        HashElementHashEqHash_22::call_weak_map_prototype_get(this, key)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call<*const i8, *const i8> for HashElementStringHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const i8) -> usize { HashElementStringHash::call_str(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy>
-    Call_2<
-        *const basic_string<i8>,
-        *const basic_string<i8>,
-        T,
-        usize,
-        basic_string<i8>,
-        *const basic_string<i8>,
-        *mut T,
-    > for HashElementStringHash
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const basic_string<i8>, p2: *const basic_string<i8>, p3: *mut T) -> usize {
-        HashElementStringHash::call_string_string::<T>(this, key, p2, p3)
+    unsafe fn call(this: *const Self, key: *const string, p2: *const string, p3: *mut T) -> usize {
+        HashElement::<StringHash, true, 0>::call::<T>(this, key, p2, p3)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl Call_3<*const basic_string<i8>, basic_string<i8>, usize, *mut basic_string<i8>, (), ()> for HashElementStringHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const basic_string<i8>, p2: *mut basic_string<i8>) -> usize {
-        HashElementStringHash::call_string_string_ref(this, key, p2)
-    }
-}
-
+rt::forward!(HashElement<StringHash, true, 0> as CallWithArgs<*const string, string, usize, *mut string, (), (), (), ()>: call(this: *const Self, key: *const string, p2: *mut string) -> usize = HashElement::<StringHash, true, 0>::call_0_string);
 #[cfg(feature = "v8")]
-impl Call<*const basic_string<i8>, basic_string<i8>> for HashElementStringHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const basic_string<i8>) -> usize {
-        HashElementStringHash::call_string_string_hash(this, key)
-    }
-}
-
+rt::forward!(HashElement<StringHash, true, 0> as Call<*const string, string>: call(this: *const Self, key: *const string) -> usize = HashElement::<StringHash, true, 0>::call_string);
 #[cfg(feature = "redline")]
-impl
-    Call_2<
-        basic_string_view<i8, CharTraitsI8>,
-        *const basic_string_view<i8, CharTraitsI8>,
-        *mut Binding,
-        usize,
-        basic_string_view<i8, CharTraitsI8>,
-        *const basic_string_view<i8, CharTraitsI8>,
-        *mut *mut Binding,
-    > for HashElementStringHash
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: basic_string_view<i8, CharTraitsI8>,
-        p2: *const basic_string_view<i8, CharTraitsI8>,
-        p3: *mut *mut Binding,
-    ) -> usize {
-        HashElementStringHash::call_string_view_string_view(this, key, p2, p3)
-    }
-}
-
+rt::forward!(HashElement<StringHash, true, 0> as CallWith2Args<string_view, *const string_view, *mut Binding, usize, string_view, *const string_view, *mut *mut Binding, (), ()>: call(this: *const Self, key: string_view, p2: *const string_view, p3: *mut *mut Binding) -> usize = HashElement::<StringHash, true, 0>::call_is_absl);
 #[cfg(feature = "redline")]
-impl
-    Call_3<
-        basic_string_view<i8, CharTraitsI8>,
-        basic_string_view<i8, CharTraitsI8>,
-        usize,
-        *mut basic_string_view<i8, CharTraitsI8>,
-        (),
-        (),
-    > for HashElementStringHash
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: basic_string_view<i8, CharTraitsI8>,
-        p2: *mut basic_string_view<i8, CharTraitsI8>,
-    ) -> usize {
-        HashElementStringHash::call_string_view_string_view_ref(this, key, p2)
-    }
-}
-
+rt::forward!(HashElement<StringHash, true, 0> as CallWithArgs<string_view, string_view, usize, *mut string_view, (), (), (), ()>: call(this: *const Self, key: string_view, p2: *mut string_view) -> usize = HashElement::<StringHash, true, 0>::call_0_string_view);
 #[cfg(feature = "v8")]
-impl Call<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>> for HashElementStringHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: basic_string_view<i8, CharTraitsI8>) -> usize {
-        HashElementStringHash::call_string_view_string_hash(this, key)
-    }
-}
-
+rt::forward!(HashElement<StringHash, true, 0> as Call<string_view, string_view>: call(this: *const Self, key: string_view) -> usize = HashElement::<StringHash, true, 0>::call_string_view);
 #[cfg(feature = "unittests")]
-impl
-    Call_2<
-        FastTypeIdType,
-        *const FastTypeIdType,
-        Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-        usize,
-        FastTypeIdType,
-        *const FastTypeIdType,
-        *mut Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-    > for HashElementFastTypeIdType
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: FastTypeIdType,
-        p2: *const FastTypeIdType,
-        p3: *mut Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-    ) -> usize {
-        HashElementFastTypeIdType::call_2::<
-            FastTypeIdType,
-            Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-        >(this, key, p2, p3)
-    }
-}
-
+rt::forward!(HashElement<Hash<FastTypeIdType>, true, 0> as CallWith2Args<FastTypeIdType, *const FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>, usize, FastTypeIdType, *const FastTypeIdType, *mut Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>, (), ()>: call(this: *const Self, key: FastTypeIdType, p2: *const FastTypeIdType, p3: *mut Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>) -> usize = Self::call_5::<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>);
 #[cfg(feature = "v8")]
-impl Call_2<WasmCodePointer, *const WasmCodePointer, u32, usize, WasmCodePointer, *const WasmCodePointer, *mut u32>
-    for HashElementWasmCodePointer
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: WasmCodePointer, p2: *const WasmCodePointer, p3: *mut u32) -> usize {
-        HashElementWasmCodePointer::call_2::<WasmCodePointer, u32>(this, key, p2, p3)
-    }
-}
-
+rt::forward!(HashElement<Hash<WasmCodePointer>, true, 0> as CallWith2Args<WasmCodePointer, *const WasmCodePointer, u32, usize, WasmCodePointer, *const WasmCodePointer, *mut u32, (), ()>: call(this: *const Self, key: WasmCodePointer, p2: *const WasmCodePointer, p3: *mut u32) -> usize = Self::call_5::<WasmCodePointer, u32>);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *const MemoryAddress,
-        *const MemoryAddress,
-        SnapshotTableKeyKeyDataOpIndex,
-        usize,
-        MemoryAddress,
-        *const MemoryAddress,
-        *mut SnapshotTableKeyKeyDataOpIndex,
-    > for HashElementMemoryAddress
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: *const MemoryAddress,
-        p2: *const MemoryAddress,
-        p3: *mut SnapshotTableKeyKeyDataOpIndex,
-    ) -> usize {
-        HashElementMemoryAddress::call_2::<*const MemoryAddress, SnapshotTableKeyKeyDataOpIndex>(this, key, p2, p3)
-    }
-}
-
+rt::forward!(HashElement<Hash<MemoryAddress>, true, 0> as CallWith2Args<*const MemoryAddress, *const MemoryAddress, SnapshotTableKeyOpIndex, usize, MemoryAddress, *const MemoryAddress, *mut SnapshotTableKeyOpIndex, (), ()>: call(this: *const Self, key: *const MemoryAddress, p2: *const MemoryAddress, p3: *mut SnapshotTableKeyOpIndex) -> usize = Self::call_5::<*const MemoryAddress, SnapshotTableKeyOpIndex>);
 #[cfg(feature = "unittests")]
-impl Call<FastTypeIdType, FastTypeIdType> for HashElementFastTypeIdType {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: FastTypeIdType) -> usize {
-        HashElementFastTypeIdType::call_5::<FastTypeIdType>(this, key)
-    }
-}
-
+rt::forward!(HashElement<Hash<FastTypeIdType>, true, 0> as Call<FastTypeIdType, FastTypeIdType>: call(this: *const Self, key: FastTypeIdType) -> usize = Self::call_3::<FastTypeIdType>);
 #[cfg(feature = "v8")]
-impl Call<WasmCodePointer, WasmCodePointer> for HashElementWasmCodePointer {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: WasmCodePointer) -> usize {
-        HashElementWasmCodePointer::call_5::<WasmCodePointer>(this, key)
-    }
-}
-
+rt::forward!(HashElement<Hash<WasmCodePointer>, true, 0> as Call<WasmCodePointer, WasmCodePointer>: call(this: *const Self, key: WasmCodePointer) -> usize = Self::call_3::<WasmCodePointer>);
 #[cfg(feature = "v8")]
-impl Call<*const MemoryAddress, MemoryAddress> for HashElementMemoryAddress {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const MemoryAddress) -> usize {
-        HashElementMemoryAddress::call_5::<*const MemoryAddress>(this, key)
-    }
-}
+rt::forward!(HashElement<Hash<MemoryAddress>, true, 0> as Call<*const MemoryAddress, MemoryAddress>: call(this: *const Self, key: *const MemoryAddress) -> usize = Self::call_3::<*const MemoryAddress>);
 
-impl<T: Copy, K: Copy> Call_3<T, K, usize, *mut K, (), ()> for HashElement<Hash<K>, true, 0>
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, K: Copy> CallWithArgs<T, K, usize, *mut K, (), (), (), ()> for HashElement<Hash<K>, true, 0>
 where
     MixingHashState: HashWithSeed_2<T, K>,
 {
@@ -6097,40 +3043,13 @@ where
 }
 
 #[cfg(feature = "unittests")]
-impl Call<*const DictionaryEntry<basic_string<i8>>, DictionaryEntry<basic_string<i8>>> for HashElementString {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const DictionaryEntry<basic_string<i8>>) -> usize {
-        HashElementString::call::<*const DictionaryEntry<basic_string<i8>>>(this, key)
-    }
-}
-
+rt::forward!(HashElementString as Call<*const DictionaryEntry<string>, DictionaryEntry<string>>: call(this: *const Self, key: *const DictionaryEntry<string>) -> usize = Self::call::<*const DictionaryEntry<string>>);
 #[cfg(feature = "unittests")]
-impl Call<*const DictionaryEntry<VectorI32Allocator>, DictionaryEntry<VectorI32Allocator>>
-    for HashElementI32VectorDictionaryEntryHash
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const DictionaryEntry<VectorI32Allocator>) -> usize {
-        HashElementI32VectorDictionaryEntryHash::call::<*const DictionaryEntry<VectorI32Allocator>>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashI32, true, 0> as Call<*const DictionaryEntry<vector<i32, allocator<i32>>>, DictionaryEntry<vector<i32, allocator<i32>>>>: call(this: *const Self, key: *const DictionaryEntry<vector<i32, allocator<i32>>>) -> usize = Self::call::<*const DictionaryEntry<vector<i32, allocator<i32>>>>);
 #[cfg(feature = "unittests")]
-impl Call<*const DictionaryEntry<VectorU16Allocator>, DictionaryEntry<VectorU16Allocator>>
-    for HashElementU16VectorDictionaryEntryHash
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const DictionaryEntry<VectorU16Allocator>) -> usize {
-        HashElementU16VectorDictionaryEntryHash::call::<*const DictionaryEntry<VectorU16Allocator>>(this, key)
-    }
-}
-
+rt::forward!(HashElement<HashU16, true, 0> as Call<*const DictionaryEntry<vector<u16, allocator<u16>>>, DictionaryEntry<vector<u16, allocator<u16>>>>: call(this: *const Self, key: *const DictionaryEntry<vector<u16, allocator<u16>>>) -> usize = Self::call::<*const DictionaryEntry<vector<u16, allocator<u16>>>>);
 #[cfg(feature = "v8")]
-impl Call<pair<OpIndex, i32>, pair<OpIndex, i32>> for HashElementOpIndexPairHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: pair<OpIndex, i32>) -> usize {
-        HashElementOpIndexPairHash::call::<pair<OpIndex, i32>>(this, key)
-    }
-}
+rt::forward!(HashElementOpIndex as Call<pair<OpIndex, i32>, pair<OpIndex, i32>>: call(this: *const Self, key: pair<OpIndex, i32>) -> usize = Self::call::<pair<OpIndex, i32>>);
 
 #[cfg(feature = "v8")]
 impl<T: Copy> Call<V<T>, V<T>> for HashElement<Hash<V<T>>, true, 0> {
@@ -6141,326 +3060,103 @@ impl<T: Copy> Call<V<T>, V<T>> for HashElement<Hash<V<T>>, true, 0> {
 }
 
 #[cfg(feature = "unittests")]
-impl Call<*const DictionaryEntry<VectorWasmType>, DictionaryEntry<VectorWasmType>>
-    for HashElementU8VectorDictionaryEntryHash
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const DictionaryEntry<VectorWasmType>) -> usize {
-        HashElementU8VectorDictionaryEntryHash::call_u8_vector_dictionary_entry_u8_vector_dictionary_entry_hash(
-            this, key,
-        )
-    }
-}
+rt::forward!(HashElement<HashU8, true, 0> as Call<*const DictionaryEntry<vector<u8, allocator<u8>>>, DictionaryEntry<vector<u8, allocator<u8>>>>: call(this: *const Self, key: *const DictionaryEntry<vector<u8, allocator<u8>>>) -> usize = HashElement::<HashU8, true, 0>::call_u8_vector);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call_2<i32, *const i32, T, usize, i32, *const i32, *mut T> for HashElementI32Hash {
+impl<T: Copy> CallWith2Args<i32, *const i32, T, usize, i32, *const i32, *mut T, (), ()>
+    for HashElement<Hash<i32>, true, 0>
+{
     #[inline(always)]
     unsafe fn call(this: *const Self, key: i32, p2: *const i32, p3: *mut T) -> usize {
-        HashElementI32Hash::call_i32_i32::<T>(this, key, p2, p3)
+        HashElement::<Hash<i32>, true, 0>::call_i32::<T>(this, key, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl Call<i32, i32> for HashElementI32Hash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: i32) -> usize { HashElementI32Hash::call_i32_i32_hash(this, key) }
-}
+rt::forward!(HashElement<Hash<i32>, true, 0> as Call<i32, i32>: call(this: *const Self, key: i32) -> usize = HashElement::<Hash<i32>, true, 0>::call_i32_hash);
+#[cfg(feature = "v8")]
+rt::forward!(HashElementOpIndex as CallWith2Args<pair<OpIndex, i32>, *const pair<OpIndex, i32>, SnapshotTableKeyStoreObservability, usize, pair<OpIndex, i32>, *const pair<OpIndex, i32>, *mut SnapshotTableKeyStoreObservability, (), ()>: call(this: *const Self, key: pair<OpIndex, i32>, p2: *const pair<OpIndex, i32>, p3: *mut SnapshotTableKeyStoreObservability) -> usize = Self::call_6::<SnapshotTableKeyStoreObservability>);
+#[cfg(feature = "v8")]
+rt::forward!(HashElementString_2 as CallWith2Args<V<String>, *const V<String>, pair<ElidedStringPart, ElidedStringPart>, usize, V<String>, *const V<String>, *mut pair<ElidedStringPart, ElidedStringPart>, (), ()>: call(this: *const Self, key: V<String>, p2: *const V<String>, p3: *mut pair<ElidedStringPart, ElidedStringPart>) -> usize = Self::call_6::<pair<ElidedStringPart, ElidedStringPart>>);
+#[cfg(feature = "unittests")]
+rt::forward!(HashElement<Hash<u8>, true, 0> as Call<i8, i8>: call(this: *const Self, key: i8) -> usize = HashElement::<Hash<u8>, true, 0>::call_u8_i8);
+#[cfg(feature = "unittests")]
+rt::forward!(HashElement<Hash<u8>, true, 0> as Call<u8, u8>: call(this: *const Self, key: u8) -> usize = HashElement::<Hash<u8>, true, 0>::call_u8_u8);
+#[cfg(feature = "unittests")]
+rt::forward!(HashElement<Hash<u32>, true, 0> as Call<i32, i32>: call(this: *const Self, key: i32) -> usize = HashElement::<Hash<u32>, true, 0>::call_u32_i32);
 
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        pair<OpIndex, i32>,
-        *const pair<OpIndex, i32>,
-        SnapshotTableKeyMaybeRedundantStoresKeyData,
-        usize,
-        pair<OpIndex, i32>,
-        *const pair<OpIndex, i32>,
-        *mut SnapshotTableKeyMaybeRedundantStoresKeyData,
-    > for HashElementOpIndexPairHash
+impl<T: Copy> CallWith2Args<u32, *const u32, T, usize, u32, *const u32, *mut T, (), ()>
+    for HashElement<Hash<u32>, true, 0>
 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: pair<OpIndex, i32>,
-        p2: *const pair<OpIndex, i32>,
-        p3: *mut SnapshotTableKeyMaybeRedundantStoresKeyData,
-    ) -> usize {
-        HashElementOpIndexPairHash::call_3::<SnapshotTableKeyMaybeRedundantStoresKeyData>(this, key, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    Call_2<
-        V<String>,
-        *const V<String>,
-        pair<ElidedStringPart, ElidedStringPart>,
-        usize,
-        V<String>,
-        *const V<String>,
-        *mut pair<ElidedStringPart, ElidedStringPart>,
-    > for HashElementString_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: V<String>,
-        p2: *const V<String>,
-        p3: *mut pair<ElidedStringPart, ElidedStringPart>,
-    ) -> usize {
-        HashElementString_2::call_3::<pair<ElidedStringPart, ElidedStringPart>>(this, key, p2, p3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<i8, i8> for HashElementU8Hash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: i8) -> usize { HashElementU8Hash::call_i8(this, key) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<u8, u8> for HashElementU8Hash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: u8) -> usize { HashElementU8Hash::call_u8_u8_hash(this, key) }
-}
-
-#[cfg(feature = "unittests")]
-impl Call<i32, i32> for HashElementU32 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: i32) -> usize { HashElementU32::call_i32_u32(this, key) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> Call_2<u32, *const u32, T, usize, u32, *const u32, *mut T> for HashElementU32 {
     #[inline(always)]
     unsafe fn call(this: *const Self, key: u32, p2: *const u32, p3: *mut T) -> usize {
-        HashElementU32::call_u32_u32::<T>(this, key, p2, p3)
+        HashElement::<Hash<u32>, true, 0>::call_u32_ref::<T>(this, key, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl Call<u32, u32> for HashElementU32 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: u32) -> usize { HashElementU32::call_u32_u32_hash(this, key) }
-}
+rt::forward!(HashElement<Hash<u32>, true, 0> as Call<u32, u32>: call(this: *const Self, key: u32) -> usize = HashElement::<Hash<u32>, true, 0>::call_u32_u32);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call_2<usize, *const usize, T, usize, usize, *const usize, *mut T> for HashElementUsizeHash {
+impl<T: Copy> CallWith2Args<usize, *const usize, T, usize, usize, *const usize, *mut T, (), ()>
+    for HashElement<Hash<usize>, true, 0>
+{
     #[inline(always)]
     unsafe fn call(this: *const Self, key: usize, p2: *const usize, p3: *mut T) -> usize {
-        HashElementUsizeHash::call_usize_usize::<T>(this, key, p2, p3)
+        HashElement::<Hash<usize>, true, 0>::call_usize::<T>(this, key, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl Call<usize, usize> for HashElementUsizeHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: usize) -> usize { HashElementUsizeHash::call_usize_usize_hash(this, key) }
-}
-
+rt::forward!(HashElement<Hash<usize>, true, 0> as Call<usize, usize>: call(this: *const Self, key: usize) -> usize = HashElement::<Hash<usize>, true, 0>::call_usize_hash);
 #[cfg(feature = "unittests")]
-impl Call<u16, u16> for HashElementU16Hash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: u16) -> usize { HashElementU16Hash::call_u16_u16_hash(this, key) }
-}
-
+rt::forward!(HashElement<Hash<u16>, true, 0> as Call<u16, u16>: call(this: *const Self, key: u16) -> usize = HashElement::<Hash<u16>, true, 0>::call_u16);
 #[cfg(feature = "unittests")]
-impl
-    Call_2<
-        SnapshotScopeId,
-        *const SnapshotScopeId,
-        *mut SnapshotSourceScopeData,
-        usize,
-        SnapshotScopeId,
-        *const SnapshotScopeId,
-        *mut *mut SnapshotSourceScopeData,
-    > for HashElementSnapshotScopeId
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: SnapshotScopeId,
-        p2: *const SnapshotScopeId,
-        p3: *mut *mut SnapshotSourceScopeData,
-    ) -> usize {
-        HashElementSnapshotScopeId::call_4::<*mut SnapshotSourceScopeData>(this, key, p2, p3)
-    }
-}
+rt::forward!(HashElement<Hash<SnapshotScopeId>, true, 0> as CallWith2Args<SnapshotScopeId, *const SnapshotScopeId, *mut SnapshotSourceScopeData, usize, SnapshotScopeId, *const SnapshotScopeId, *mut *mut SnapshotSourceScopeData, (), ()>: call(this: *const Self, key: SnapshotScopeId, p2: *const SnapshotScopeId, p3: *mut *mut SnapshotSourceScopeData) -> usize = Self::call_4::<*mut SnapshotSourceScopeData>);
+#[cfg(feature = "v8")]
+rt::forward!(HashElement<Hash<BlockIndex>, true, 0> as CallWith2Args<BlockIndex, *const BlockIndex, OptionalVariable, usize, BlockIndex, *const BlockIndex, *mut OptionalVariable, (), ()>: call(this: *const Self, key: BlockIndex, p2: *const BlockIndex, p3: *mut OptionalVariable) -> usize = Self::call_4::<OptionalVariable>);
 
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        BlockIndex,
-        *const BlockIndex,
-        optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>,
-        usize,
-        BlockIndex,
-        *const BlockIndex,
-        *mut optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>,
-    > for HashElementBlockIndex
+impl<T: Copy> CallWith2Args<OpIndex, *const OpIndex, T, usize, OpIndex, *const OpIndex, *mut T, (), ()>
+    for HashElement<Hash<OpIndex>, true, 0>
 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: BlockIndex,
-        p2: *const BlockIndex,
-        p3: *mut optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>,
-    ) -> usize {
-        HashElementBlockIndex::call_4::<optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>>(
-            this, key, p2, p3,
-        )
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> Call_2<OpIndex, *const OpIndex, T, usize, OpIndex, *const OpIndex, *mut T> for HashElementOpIndexHash {
     #[inline(always)]
     unsafe fn call(this: *const Self, key: OpIndex, p2: *const OpIndex, p3: *mut T) -> usize {
-        HashElementOpIndexHash::call_4::<T>(this, key, p2, p3)
+        HashElement::<Hash<OpIndex>, true, 0>::call_4::<T>(this, key, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        ObjectField,
-        *const ObjectField,
-        SnapshotTableKeyObjectField,
-        usize,
-        ObjectField,
-        *const ObjectField,
-        *mut SnapshotTableKeyObjectField,
-    > for HashElementObjectField
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: ObjectField,
-        p2: *const ObjectField,
-        p3: *mut SnapshotTableKeyObjectField,
-    ) -> usize {
-        HashElementObjectField::call_4::<SnapshotTableKeyObjectField>(this, key, p2, p3)
-    }
-}
-
+rt::forward!(HashElement<Hash<ObjectField>, true, 0> as CallWith2Args<ObjectField, *const ObjectField, Key, usize, ObjectField, *const ObjectField, *mut Key, (), ()>: call(this: *const Self, key: ObjectField, p2: *const ObjectField, p3: *mut Key) -> usize = Self::call_4::<Key>);
 #[cfg(feature = "unittests")]
-impl Call<SnapshotScopeId, SnapshotScopeId> for HashElementSnapshotScopeId {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: SnapshotScopeId) -> usize { HashElementSnapshotScopeId::call_6(this, key) }
-}
-
+rt::forward!(HashElement<Hash<SnapshotScopeId>, true, 0> as Call<SnapshotScopeId, SnapshotScopeId>: call(this: *const Self, key: SnapshotScopeId) -> usize = Self::call_2);
 #[cfg(feature = "v8")]
-impl Call<BlockIndex, BlockIndex> for HashElementBlockIndex {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: BlockIndex) -> usize { HashElementBlockIndex::call_6(this, key) }
-}
-
+rt::forward!(HashElement<Hash<BlockIndex>, true, 0> as Call<BlockIndex, BlockIndex>: call(this: *const Self, key: BlockIndex) -> usize = Self::call_2);
 #[cfg(feature = "v8")]
-impl Call<OpIndex, OpIndex> for HashElementOpIndexHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: OpIndex) -> usize { HashElementOpIndexHash::call_6(this, key) }
-}
-
+rt::forward!(HashElement<Hash<OpIndex>, true, 0> as Call<OpIndex, OpIndex>: call(this: *const Self, key: OpIndex) -> usize = Self::call_2);
 #[cfg(feature = "v8")]
-impl Call<ObjectField, ObjectField> for HashElementObjectField {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: ObjectField) -> usize { HashElementObjectField::call_6(this, key) }
-}
-
+rt::forward!(HashElement<Hash<ObjectField>, true, 0> as Call<ObjectField, ObjectField>: call(this: *const Self, key: ObjectField) -> usize = Self::call_2);
 #[cfg(feature = "unittests")]
-impl Call_3<*mut DFAState, *mut DFAState, usize, *mut *mut DFAState, (), ()> for HashElementStateHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut DFAState, p2: *mut *mut DFAState) -> usize {
-        HashElementStateHash::call_dfa_state_dfa_state(this, key, p2)
-    }
-}
-
+rt::forward!(HashElement<StateHash, false, 8> as CallWithArgs<*mut DFAState, *mut DFAState, usize, *mut *mut DFAState, (), (), (), ()>: call(this: *const Self, key: *mut DFAState, p2: *mut *mut DFAState) -> usize = HashElement::<StateHash, false, 8>::call);
 #[cfg(feature = "unittests")]
-impl Call_5<DFAState, *mut DFAState> for HashElementStateHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut DFAState) -> usize {
-        HashElementStateHash::call_dfa_state_state_hash(this, key)
-    }
-}
-
+rt::forward!(HashElement<StateHash, false, 8> as raw_hash_set::Call<DFAState, *mut DFAState>: call(this: *const Self, key: *mut DFAState) -> usize = HashElement::<StateHash, false, 8>::call_dfa_state);
 #[cfg(feature = "unittests")]
-impl Call_3<*mut Prefilter, *mut Prefilter, usize, *mut *mut Prefilter, (), ()> for HashElementPrefilterHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Prefilter, p2: *mut *mut Prefilter) -> usize {
-        HashElementPrefilterHash::call_prefilter_prefilter(this, key, p2)
-    }
-}
-
+rt::forward!(HashElement<PrefilterHash, false, 8> as CallWithArgs<*mut Prefilter, *mut Prefilter, usize, *mut *mut Prefilter, (), (), (), ()>: call(this: *const Self, key: *mut Prefilter, p2: *mut *mut Prefilter) -> usize = HashElement::<PrefilterHash, false, 8>::call);
 #[cfg(feature = "unittests")]
-impl Call_5<Prefilter, *mut Prefilter> for HashElementPrefilterHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut Prefilter) -> usize {
-        HashElementPrefilterHash::call_prefilter_prefilter_hash(this, key)
-    }
-}
-
+rt::forward!(HashElement<PrefilterHash, false, 8> as raw_hash_set::Call<Prefilter, *mut Prefilter>: call(this: *const Self, key: *mut Prefilter) -> usize = HashElement::<PrefilterHash, false, 8>::call_prefilter);
 #[cfg(feature = "v8")]
-impl Call_2<*mut BasePage, *const *mut BasePage, isize, usize, *mut BasePage, *const *mut BasePage, *mut isize>
-    for HashElementBasePage
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BasePage, p2: *const *mut BasePage, p3: *mut isize) -> usize {
-        HashElementBasePage::call_base_page_base_page_ptr(this, key, p2, p3)
-    }
-}
-
+rt::forward!(HashElement<hash<*mut BasePage>, false, 8> as CallWith2Args<*mut BasePage, *const *mut BasePage, isize, usize, *mut BasePage, *const *mut BasePage, *mut isize, (), ()>: call(this: *const Self, key: *mut BasePage, p2: *const *mut BasePage, p3: *mut isize) -> usize = HashElement::<hash<*mut BasePage>, false, 8>::call);
 #[cfg(feature = "v8")]
-impl Call_4<*mut BasePage> for HashElementBasePage {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *mut BasePage) -> usize {
-        HashElementBasePage::call_base_page_base_page_ptr_hash(this, key)
-    }
-}
-
+rt::forward!(HashElement<hash<*mut BasePage>, false, 8> as CallBasePage<*mut BasePage>: call(this: *const Self, key: *mut BasePage) -> usize = HashElement::<hash<*mut BasePage>, false, 8>::call_base_page);
 #[cfg(feature = "torque_base")]
-impl
-    Call_2<
-        *const pair<usize, *mut Symbol>,
-        *const pair<usize, *mut Symbol>,
-        SetItem,
-        usize,
-        pair<usize, *mut Symbol>,
-        *const pair<usize, *mut Symbol>,
-        *mut SetItem,
-    > for HashElementUsizePairHash
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: *const pair<usize, *mut Symbol>,
-        p2: *const pair<usize, *mut Symbol>,
-        p3: *mut SetItem,
-    ) -> usize {
-        HashElementUsizePairHash::call_usize_pair_usize_pair(this, key, p2, p3)
-    }
-}
-
+rt::forward!(HashElementUsize as CallWith2Args<*const pair<usize, *mut Symbol>, *const pair<usize, *mut Symbol>, SetItem, usize, pair<usize, *mut Symbol>, *const pair<usize, *mut Symbol>, *mut SetItem, (), ()>: call(this: *const Self, key: *const pair<usize, *mut Symbol>, p2: *const pair<usize, *mut Symbol>, p3: *mut SetItem) -> usize = Self::call);
 #[cfg(feature = "torque_base")]
-impl Call_4<*const pair<usize, *mut Symbol>> for HashElementUsizePairHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const pair<usize, *mut Symbol>) -> usize {
-        HashElementUsizePairHash::call_usize_pair_usize_pair_hash(this, key)
-    }
-}
-
+rt::forward!(HashElementUsize as CallBasePage<*const pair<usize, *mut Symbol>>: call(this: *const Self, key: *const pair<usize, *mut Symbol>) -> usize = Self::call_usize_pair);
 #[cfg(feature = "torque_base")]
-impl Call_3<*const Item, Item, usize, *mut Item, (), ()> for HashElementItem {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const Item, p2: *mut Item) -> usize {
-        HashElementItem::call_item_item_ref(this, key, p2)
-    }
-}
-
+rt::forward!(HashElement<hash<Item>, false, 8> as CallWithArgs<*const Item, Item, usize, *mut Item, (), (), (), ()>: call(this: *const Self, key: *const Item, p2: *mut Item) -> usize = HashElement::<hash<Item>, false, 8>::call);
 #[cfg(feature = "torque_base")]
-impl Call_4<*const Item> for HashElementItem {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const Item) -> usize { HashElementItem::call_item_item_hash(this, key) }
-}
+rt::forward!(HashElement<hash<Item>, false, 8> as CallBasePage<*const Item>: call(this: *const Self, key: *const Item) -> usize = HashElement::<hash<Item>, false, 8>::call_item);
 
 /// No arguments function hash function for a specific key.
 #[repr(C)]
@@ -6504,7 +3200,7 @@ pub type HashKeyNodeBase = HashKey<HashEqHash<*const NodeBase>, *const NodeBase,
 pub type HashKeyHeapObjectHeader_3 = HashKey<HashEqHash<*mut HeapObjectHeader>, *mut HeapObjectHeader, true, 0>;
 
 #[cfg(feature = "unittests")]
-pub type HashKeyDFAStateHashEqHash = HashKey<HashEqHash<*mut DFAState>, *mut DFAState, true, 0>;
+pub type HashKeyDFAState = HashKey<HashEqHash<*mut DFAState>, *mut DFAState, true, 0>;
 
 #[cfg(feature = "unittests")]
 pub type HashKeyRegexp = HashKey<HashEqHash<*mut Regexp>, *mut Regexp, true, 0>;
@@ -7760,53 +4456,47 @@ pub type HashKeyValueNode = HashKey<HashEqHash<*mut ValueNode>, *mut ValueNode, 
 #[cfg(feature = "v8")]
 pub type HashKeyVirtualObject_2 = HashKey<HashEqHash<*mut VirtualObject>, *mut VirtualObject, true, 0>;
 
-#[cfg(feature = "v8")]
-pub type HashKeyStr = HashKey<StringHash, *const i8, true, 0>;
-
 #[cfg(feature = "unittests")]
-pub type HashKeyStringBasicString = HashKey<StringHash, basic_string<i8>, true, 0, *const basic_string<i8>>;
-
-#[cfg(feature = "v8")]
-pub type HashKeyStringView = HashKey<StringHash, basic_string_view<i8, CharTraitsI8>, true, 0>;
+pub type HashKeyStringBasicString = HashKey<StringHash, string, true, 0, *const string>;
 
 #[cfg(feature = "unittests")]
 pub type HashKeyFastTypeIdType = HashKey<Hash<FastTypeIdType>, FastTypeIdType, true, 0>;
 
 #[cfg(feature = "unittests")]
 pub type HashKeyStringDictionaryEntry =
-    HashKey<HashString, DictionaryEntry<basic_string<i8>>, true, 0, *const DictionaryEntry<basic_string<i8>>>;
+    HashKey<Hash<DictionaryEntry<string>>, DictionaryEntry<string>, true, 0, *const DictionaryEntry<string>>;
 
 #[cfg(feature = "unittests")]
-pub type HashKeyI32VectorDictionaryEntry = HashKey<
-    Hash<DictionaryEntry<VectorI32Allocator>>,
-    DictionaryEntry<VectorI32Allocator>,
+pub type HashKeyI32Vector = HashKey<
+    HashI32,
+    DictionaryEntry<vector<i32, allocator<i32>>>,
     true,
     0,
-    *const DictionaryEntry<VectorI32Allocator>,
+    *const DictionaryEntry<vector<i32, allocator<i32>>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type HashKeyU8VectorDictionaryEntry = HashKey<
-    Hash<DictionaryEntry<VectorWasmType>>,
-    DictionaryEntry<VectorWasmType>,
+pub type HashKeyU8Vector = HashKey<
+    HashU8,
+    DictionaryEntry<vector<u8, allocator<u8>>>,
     true,
     0,
-    *const DictionaryEntry<VectorWasmType>,
+    *const DictionaryEntry<vector<u8, allocator<u8>>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type HashKeyU16VectorDictionaryEntry = HashKey<
-    Hash<DictionaryEntry<VectorU16Allocator>>,
-    DictionaryEntry<VectorU16Allocator>,
+pub type HashKeyU16Vector = HashKey<
+    HashU16,
+    DictionaryEntry<vector<u16, allocator<u16>>>,
     true,
     0,
-    *const DictionaryEntry<VectorU16Allocator>,
+    *const DictionaryEntry<vector<u16, allocator<u16>>>,
 >;
 
 pub type HashKeyI32I32 = HashKey<Hash<i32>, i32, true, 0>;
 
 #[cfg(feature = "v8")]
-pub type HashKeyOpIndexPair = HashKey<HashOpIndex, pair<OpIndex, i32>, true, 0>;
+pub type HashKeyOpIndexPair = HashKey<Hash<pair<OpIndex, i32>>, pair<OpIndex, i32>, true, 0>;
 
 pub type HashKeyI8 = HashKey<Hash<u8>, i8, true, 0>;
 
@@ -7843,20 +4533,11 @@ pub type HashKeyNone = HashKey<Hash<V<None_>>, V<None_>, true, 0>;
 #[cfg(feature = "v8")]
 pub type HashKeyObjectField = HashKey<Hash<ObjectField>, ObjectField, true, 0>;
 
-#[cfg(feature = "unittests")]
-pub type HashKeyDFAStateStateHash = HashKey<StateHash, *mut DFAState, false, 8>;
-
-#[cfg(feature = "unittests")]
-pub type HashKeyPrefilter = HashKey<PrefilterHash, *mut Prefilter, false, 8>;
-
 #[cfg(feature = "v8")]
 pub type HashKeyBasePage = HashKey<hash<*mut BasePage>, *mut BasePage, false, 8>;
 
 #[cfg(feature = "torque_base")]
-pub type HashKeyUsizePair = HashKey<HashUsizeSymbol, pair<usize, *mut Symbol>, false, 8>;
-
-#[cfg(feature = "v8")]
-pub type HashKeyMutablePage = HashKey<HashMutablePage, *mut MutablePage, false, 8>;
+pub type HashKeyUsizePair = HashKey<hash<pair<usize, *mut Symbol>>, pair<usize, *mut Symbol>, false, 8>;
 
 #[cfg(feature = "torque_base")]
 pub type HashKeyItem = HashKey<hash<Item>, Item, false, 8, *const Item>;
@@ -7869,9 +4550,6 @@ pub type HashKeyCppHeapExternalObject = HashKey<ObjectHasher, Tagged<CppHeapExte
 
 #[cfg(feature = "v8")]
 pub type HashKeyExternalString = HashKey<ObjectHasher, Tagged<ExternalString>, false, 8>;
-
-#[cfg(feature = "v8")]
-pub type HashKeyHeapObject = HashKey<ObjectHasher, TaggedHeapObject, false, 8>;
 
 #[cfg(feature = "v8")]
 pub type HashKeyJSObject = HashKey<ObjectHasher, Tagged<JSObject>, false, 8>;
@@ -7899,12 +4577,12 @@ impl<T: Copy, Key: Copy> HashKey<HashEqHash<T>, Key, true, 0> {
 #[cfg(feature = "v8")]
 impl<Key: Copy, T: Copy> HashKey<StringHash, Key, true, 0, T> {
     #[inline]
-    pub unsafe fn call_usize(this: *const Self, seed: usize) -> usize
+    pub unsafe fn call(this: *const Self, seed: usize) -> usize
     where
-        HashElementStringHash: Call<T, Key>,
+        HashElement<StringHash, true, 0>: Call<T, Key>,
     {
-        <HashElementStringHash as Call<T, Key>>::call(
-            &HashElementStringHash::new(StringHash { _empty: 0 }, seed),
+        <HashElement<StringHash, true, 0> as Call<T, Key>>::call(
+            &HashElement::<StringHash, true, 0>::new(StringHash { _empty: 0 }, seed),
             (*this).key,
         )
     }
@@ -7912,7 +4590,7 @@ impl<Key: Copy, T: Copy> HashKey<StringHash, Key, true, 0, T> {
 
 impl<T: Copy, Key: Copy, U: Copy> HashKey<Hash<T>, Key, true, 0, U> {
     #[inline]
-    pub unsafe fn call_usize_2(this: *const Self, seed: usize) -> usize
+    pub unsafe fn call(this: *const Self, seed: usize) -> usize
     where
         HashElement<Hash<T>, true, 0>: Call<U, Key>,
     {
@@ -7925,12 +4603,12 @@ impl<T: Copy, Key: Copy, U: Copy> HashKey<Hash<T>, Key, true, 0, U> {
 
 impl<Key: Copy, T: Copy> HashKey<hash<Key>, Key, false, 8, T> {
     #[inline]
-    pub unsafe fn call_usize_3(this: *const Self, seed: usize) -> usize
+    pub unsafe fn call(this: *const Self, seed: usize) -> usize
     where
-        HashElement<hash<Key>, false, 8>: Call_4<T>,
+        HashElement<hash<Key>, false, 8>: CallBasePage<T>,
     {
-        <HashElement<hash<Key>, false, 8> as Call_4<T>>::call(
-            &HashElement::<hash<Key>, false, 8>::new_2(hash::<Key> { _empty: 0, _of: std::marker::PhantomData }, seed),
+        <HashElement<hash<Key>, false, 8> as CallBasePage<T>>::call(
+            &HashElement::<hash<Key>, false, 8>::new(hash::<Key> { _empty: 0, _of: std::marker::PhantomData }, seed),
             (*this).key,
         )
     }
@@ -7939,13 +4617,21 @@ impl<Key: Copy, T: Copy> HashKey<hash<Key>, Key, false, 8, T> {
 #[cfg(feature = "v8")]
 impl<T: Copy> HashKey<ObjectHasher, Tagged<T>, false, 8> {
     #[inline]
-    pub unsafe fn call_usize_4(this: *const Self, seed: usize) -> usize {
-        HashElementObjectHasher::new_2(ObjectHasher { _empty: 0 }, seed).call_tagged::<T>((*this).key)
+    pub unsafe fn call(this: *const Self, seed: usize) -> usize {
+        HashElement::<ObjectHasher, false, 8>::new(ObjectHasher { _empty: 0 }, seed).call::<T>((*this).key)
     }
 }
 
+pub trait Call<T, K>: Sized {
+    unsafe fn call(this: *const Self, key: T) -> usize;
+}
+
+pub trait CallBasePage<T>: Sized {
+    unsafe fn call(this: *const Self, key: T) -> usize;
+}
+
 #[cfg(feature = "v8")]
-impl<T: Copy, Key: Copy> minimize_command::Call<usize, usize, 0, (), 0> for HashKey<HashEqHash<T>, Key, true, 0>
+impl<T: Copy, Key: Copy> CallWithSeed<usize, usize, 0, 0> for HashKey<HashEqHash<T>, Key, true, 0>
 where
     HashElement<HashEqHash<T>, true, 0>: Call<Key, Key>,
 {
@@ -7954,67 +4640,48 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl<Key: Copy, T: Copy> minimize_command::Call<usize, usize, 0, (), 0> for HashKey<StringHash, Key, true, 0, T>
+impl<Key: Copy, T: Copy> CallWithSeed<usize, usize, 0, 0> for HashKey<StringHash, Key, true, 0, T>
 where
-    HashElementStringHash: Call<T, Key>,
+    HashElement<StringHash, true, 0>: Call<T, Key>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, seed: usize) -> usize {
-        HashKey::<StringHash, Key, true, 0, T>::call_usize(this, seed)
-    }
+    unsafe fn call(this: *const Self, seed: usize) -> usize { HashKey::<StringHash, Key, true, 0, T>::call(this, seed) }
 }
 
-impl<T: Copy, Key: Copy, U: Copy> minimize_command::Call<usize, usize, 0, (), 0> for HashKey<Hash<T>, Key, true, 0, U>
+impl<T: Copy, Key: Copy, U: Copy> CallWithSeed<usize, usize, 0, 0> for HashKey<Hash<T>, Key, true, 0, U>
 where
     HashElement<Hash<T>, true, 0>: Call<U, Key>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, seed: usize) -> usize {
-        HashKey::<Hash<T>, Key, true, 0, U>::call_usize_2(this, seed)
-    }
+    unsafe fn call(this: *const Self, seed: usize) -> usize { HashKey::<Hash<T>, Key, true, 0, U>::call(this, seed) }
 }
 
 #[cfg(feature = "unittests")]
-impl minimize_command::Call<usize, usize, 0, (), 0> for HashKeyDFAStateStateHash {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, seed: usize) -> usize { HashKeyDFAStateStateHash::call_state_hash(this, seed) }
-}
-
+rt::forward!(HashKey<StateHash, *mut DFAState, false, 8> as CallWithSeed<usize, usize, 0, 0>: call(this: *const Self, seed: usize) -> usize = <HashKey<StateHash, *mut DFAState, false, 8>>::call);
 #[cfg(feature = "unittests")]
-impl minimize_command::Call<usize, usize, 0, (), 0> for HashKeyPrefilter {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, seed: usize) -> usize { HashKeyPrefilter::call_prefilter_hash(this, seed) }
-}
+rt::forward!(HashKey<PrefilterHash, *mut Prefilter, false, 8> as CallWithSeed<usize, usize, 0, 0>: call(this: *const Self, seed: usize) -> usize = <HashKey<PrefilterHash, *mut Prefilter, false, 8>>::call);
 
-impl<Key: Copy, T: Copy> minimize_command::Call<usize, usize, 0, (), 0> for HashKey<hash<Key>, Key, false, 8, T>
+impl<Key: Copy, T: Copy> CallWithSeed<usize, usize, 0, 0> for HashKey<hash<Key>, Key, false, 8, T>
 where
-    HashElement<hash<Key>, false, 8>: Call_4<T>,
+    HashElement<hash<Key>, false, 8>: CallBasePage<T>,
 {
     #[inline(always)]
+    unsafe fn call(this: *const Self, seed: usize) -> usize { HashKey::<hash<Key>, Key, false, 8, T>::call(this, seed) }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(HashKey<HashMutablePage, *mut MutablePage, false, 8> as CallWithSeed<usize, usize, 0, 0>: call(this: *const Self, seed: usize) -> usize = <HashKey<HashMutablePage, *mut MutablePage, false, 8>>::call);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> CallWithSeed<usize, usize, 0, 0> for HashKey<ObjectHasher, Tagged<T>, false, 8> {
+    #[inline(always)]
     unsafe fn call(this: *const Self, seed: usize) -> usize {
-        HashKey::<hash<Key>, Key, false, 8, T>::call_usize_3(this, seed)
+        <HashKey<ObjectHasher, Tagged<T>, false, 8>>::call(this, seed)
     }
 }
 
 #[cfg(feature = "v8")]
-impl minimize_command::Call<usize, usize, 0, (), 0> for HashKeyMutablePage {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, seed: usize) -> usize { HashKeyMutablePage::call_mutable_page(this, seed) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> minimize_command::Call<usize, usize, 0, (), 0> for HashKey<ObjectHasher, Tagged<T>, false, 8> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, seed: usize) -> usize {
-        <HashKey<ObjectHasher, Tagged<T>, false, 8>>::call_usize_4(this, seed)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl minimize_command::Call<usize, usize, 0, (), 0> for HashKeyHeapObject {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, seed: usize) -> usize { HashKeyHeapObject::call_object_hasher(this, seed) }
-}
+rt::forward!(HashKey<ObjectHasher, TaggedHeapObject, false, 8> as CallWithSeed<usize, usize, 0, 0>: call(this: *const Self, seed: usize) -> usize = <HashKey<ObjectHasher, TaggedHeapObject, false, 8>>::call);
 
 /// Variadic arguments equality function that ignore the rest of the arguments.
 /// Useful for usage with policy traits.
@@ -8026,1422 +4693,52 @@ pub struct EqualElement<K1, KeyEqual, T = K1> {
 }
 
 #[cfg(feature = "unittests")]
-pub type EqualElementFastTypeIdType = EqualElement<FastTypeIdType, equal_to<FastTypeIdType>>;
-
-pub type EqualElementI8 = EqualElement<i8, equal_to<u8>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementHeapObjectHeader = EqualElement<*const HeapObjectHeader, HashEqEq<*const HeapObjectHeader>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAstRawString = EqualElement<*const AstRawString, HashEqEq<*const AstRawString>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInstruction = EqualElement<*const Instruction, HashEqEq<*const Instruction>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAllocateOp = EqualElement<*const AllocateOp, HashEqEq<*const AllocateOp>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementPackNode = EqualElement<*const PackNode, HashEqEq<*const PackNode>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBasicBlock = EqualElement<*const BasicBlock, HashEqEq<*const BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementNodeBase = EqualElement<*const NodeBase, HashEqEq<*const NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBasePage = EqualElement<*mut BasePage, HashEqEq<*mut BasePage>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementHeapObjectHeader_2 = EqualElement<*mut HeapObjectHeader, HashEqEq<*const HeapObjectHeader>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementHeapObjectHeader_3 = EqualElement<*mut HeapObjectHeader, HashEqEq<*mut HeapObjectHeader>>;
+pub type EqualElementString =
+    EqualElement<DictionaryEntry<string>, equal_to<DictionaryEntry<string>>, *const DictionaryEntry<string>>;
 
 #[cfg(feature = "unittests")]
-pub type EqualElementStringDictionaryEntry =
-    EqualElement<DictionaryEntry<basic_string<i8>>, EqualToString, *const DictionaryEntry<basic_string<i8>>>;
-
-#[cfg(feature = "unittests")]
-pub type EqualElementI32VectorDictionaryEntry = EqualElement<
-    DictionaryEntry<VectorI32Allocator>,
-    equal_to<DictionaryEntry<VectorI32Allocator>>,
-    *const DictionaryEntry<VectorI32Allocator>,
+pub type EqualElementI32 = EqualElement<
+    DictionaryEntry<vector<i32, allocator<i32>>>,
+    EqualToI32,
+    *const DictionaryEntry<vector<i32, allocator<i32>>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type EqualElementU8VectorDictionaryEntry = EqualElement<
-    DictionaryEntry<VectorWasmType>,
-    equal_to<DictionaryEntry<VectorWasmType>>,
-    *const DictionaryEntry<VectorWasmType>,
+pub type EqualElementU8 = EqualElement<
+    DictionaryEntry<vector<u8, allocator<u8>>>,
+    EqualToU8,
+    *const DictionaryEntry<vector<u8, allocator<u8>>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type EqualElementU16VectorDictionaryEntry = EqualElement<
-    DictionaryEntry<VectorU16Allocator>,
-    equal_to<DictionaryEntry<VectorU16Allocator>>,
-    *const DictionaryEntry<VectorU16Allocator>,
+pub type EqualElementU16 = EqualElement<
+    DictionaryEntry<vector<u16, allocator<u16>>>,
+    EqualToU16,
+    *const DictionaryEntry<vector<u16, allocator<u16>>>,
 >;
-
-pub type EqualElementI32I32 = EqualElement<i32, equal_to<i32>>;
-
-pub type EqualElementI32U32 = EqualElement<i32, equal_to<u32>>;
-
-#[cfg(feature = "unittests")]
-pub type EqualElementDFAState = EqualElement<*mut DFAState, HashEqEq<*mut DFAState>>;
-
-#[cfg(feature = "unittests")]
-pub type EqualElementRegexp = EqualElement<*mut Regexp, HashEqEq<*mut Regexp>>;
-
-#[cfg(feature = "redline")]
-pub type EqualElementBinding = EqualElement<*mut Binding, HashEqEq<*const Binding>>;
-
-#[cfg(feature = "redline")]
-pub type EqualElementBinding_2 = EqualElement<*mut Binding, HashEqEq<*mut Binding>>;
-
-#[cfg(feature = "redline")]
-pub type EqualElementIdentifier = EqualElement<*mut Identifier, HashEqEq<*const Node>>;
-
-#[cfg(feature = "redline")]
-pub type EqualElementNode = EqualElement<*mut Node, HashEqEq<*const Node>>;
-
-#[cfg(feature = "redline")]
-pub type EqualElementScope = EqualElement<*mut Scope, HashEqEq<*mut Scope>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementMutrtcvoid = EqualElement<*mut rt::c_void, HashEqEq<*mut Isolate>>;
 
 #[cfg(feature = "torque_base")]
-pub type EqualElementUsizePair = EqualElement<pair<usize, *mut Symbol>, EqualToUsize>;
+pub type EqualElementUsize = EqualElement<pair<usize, *mut Symbol>, equal_to<pair<usize, *mut Symbol>>>;
 
 #[cfg(feature = "v8")]
-pub type EqualElementOpIndexPair = EqualElement<pair<OpIndex, i32>, EqualToOpIndex>;
+pub type EqualElementOpIndex = EqualElement<pair<OpIndex, i32>, equal_to<pair<OpIndex, i32>>>;
 
 #[cfg(feature = "v8")]
-pub type EqualElementStringBasicString = EqualElement<basic_string<i8>, StringEq, *const basic_string<i8>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringView = EqualElement<basic_string_view<i8, CharTraitsI8>, StringEq>;
-
-pub type EqualElementU8 = EqualElement<u8, equal_to<u8>>;
-
-pub type EqualElementU32 = EqualElement<u32, equal_to<u32>>;
-
-pub type EqualElementUsize = EqualElement<usize, equal_to<usize>>;
-
-pub type EqualElementU16 = EqualElement<u16, equal_to<u16>>;
-
-#[cfg(feature = "unittests")]
-pub type EqualElementSnapshotScopeId = EqualElement<SnapshotScopeId, equal_to<SnapshotScopeId>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementIsolate = EqualElement<*mut Isolate, HashEqEq<*mut Isolate>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementMutablePage = EqualElement<*mut MutablePage, HashEqEq<*mut MutablePage>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementNormalPage = EqualElement<*mut NormalPage, HashEqEq<*mut NormalPage>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCppGCManagedBase = EqualElement<Tagged<CppGCManagedBase>, KeyEqualSafe>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCppHeapExternalObject = EqualElement<Tagged<CppHeapExternalObject>, KeyEqualSafe>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementExternalString = EqualElement<Tagged<ExternalString>, KeyEqualSafe>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementJSObject = EqualElement<Tagged<JSObject>, KeyEqualSafe>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringTagged = EqualElement<Tagged<String>, KeyEqualSafe>;
-
-pub type EqualElementWasmCodePointer = EqualElement<WasmCodePointer, equal_to<WasmCodePointer>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBlock = EqualElement<*mut Block, HashEqEq<*mut Block>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBlockIndex = EqualElement<BlockIndex, equal_to<BlockIndex>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementMemoryAddress = EqualElement<MemoryAddress, equal_to<MemoryAddress>, *const MemoryAddress>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementOpIndex = EqualElement<OpIndex, equal_to<OpIndex>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringV = EqualElement<V<String>, equal_to<V<String>>>;
+pub type EqualElementString_2 = EqualElement<V<String>, equal_to<V<String>>>;
 
 #[cfg(feature = "v8")]
 pub type EqualElementNone = EqualElement<V<None_>, equal_to<V<None_>>>;
 
 #[cfg(feature = "v8")]
-pub type EqualElementAbort = EqualElement<*mut Abort, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAllocateElementsArray = EqualElement<*mut AllocateElementsArray, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAllocationBlock = EqualElement<*mut AllocationBlock, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementArgumentsElements = EqualElement<*mut ArgumentsElements, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementArgumentsLength = EqualElement<*mut ArgumentsLength, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAssertEscapeAnalysisElided =
-    EqualElement<*mut AssertEscapeAnalysisElided, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAssertInt32 = EqualElement<*mut AssertInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAssertPeeled = EqualElement<*mut AssertPeeled, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAssertRangeFloat64 = EqualElement<*mut AssertRangeFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAssertRangeInt32 = EqualElement<*mut AssertRangeInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAssumeMap = EqualElement<*mut AssumeMap, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementAssumeType = EqualElement<*mut AssumeType, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBasicBlock_2 = EqualElement<*mut BasicBlock, HashEqEq<*mut BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBigIntBinaryOperation = EqualElement<*mut BigIntBinaryOperation, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBigIntCompare = EqualElement<*mut BigIntCompare, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBigIntNegate = EqualElement<*mut BigIntNegate, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfFloat64Compare = EqualElement<*mut BranchIfFloat64Compare, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfFloat64IsHole = EqualElement<*mut BranchIfFloat64IsHole, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfFloat64IsUndefinedOrHole =
-    EqualElement<*mut BranchIfFloat64IsUndefinedOrHole, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfFloat64ToBooleanTrue =
-    EqualElement<*mut BranchIfFloat64ToBooleanTrue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfHoleyFloat64ToBooleanTrue =
-    EqualElement<*mut BranchIfHoleyFloat64ToBooleanTrue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfInt32BitwiseAndNonZero =
-    EqualElement<*mut BranchIfInt32BitwiseAndNonZero, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfInt32Compare = EqualElement<*mut BranchIfInt32Compare, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfInt32ToBooleanTrue =
-    EqualElement<*mut BranchIfInt32ToBooleanTrue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfIntPtrToBooleanTrue =
-    EqualElement<*mut BranchIfIntPtrToBooleanTrue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfJSReceiver = EqualElement<*mut BranchIfJSReceiver, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfReferenceEqual = EqualElement<*mut BranchIfReferenceEqual, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfRootConstant = EqualElement<*mut BranchIfRootConstant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfSmi = EqualElement<*mut BranchIfSmi, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfToBooleanTrue = EqualElement<*mut BranchIfToBooleanTrue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfTypedArrayBounds = EqualElement<*mut BranchIfTypedArrayBounds, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfUint32Compare = EqualElement<*mut BranchIfUint32Compare, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfUndefinedOrNull = EqualElement<*mut BranchIfUndefinedOrNull, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBranchIfUndetectable = EqualElement<*mut BranchIfUndetectable, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBuiltinStringFromCharCode = EqualElement<*mut BuiltinStringFromCharCode, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementBuiltinStringPrototypeCharCodeOrCodePointAt =
-    EqualElement<*mut BuiltinStringPrototypeCharCodeOrCodePointAt, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCall = EqualElement<*mut maglev_ir::Call, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCallBuiltin = EqualElement<*mut CallBuiltin, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCallForwardVarargs = EqualElement<*mut CallForwardVarargs, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCallKnownApiFunction = EqualElement<*mut CallKnownApiFunction, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCallKnownBuiltin = EqualElement<*mut CallKnownBuiltin, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCallKnownJSFunction = EqualElement<*mut CallKnownJSFunction, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCallRuntime = EqualElement<*mut CallRuntime, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCallSelf = EqualElement<*mut CallSelf, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCallWithArrayLike = EqualElement<*mut CallWithArrayLike, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCallWithSpread = EqualElement<*mut CallWithSpread, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementChangeFloat64ToHoleyFloat64 =
-    EqualElement<*mut ChangeFloat64ToHoleyFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementChangeInt32ToFloat64 = EqualElement<*mut ChangeInt32ToFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementChangeInt32ToHoleyFloat64 = EqualElement<*mut ChangeInt32ToHoleyFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementChangeIntPtrToFloat64 = EqualElement<*mut ChangeIntPtrToFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementChangeUint32ToFloat64 = EqualElement<*mut ChangeUint32ToFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementChangeUint32ToHoleyFloat64 =
-    EqualElement<*mut ChangeUint32ToHoleyFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckCacheIndicesNotCleared =
-    EqualElement<*mut CheckCacheIndicesNotCleared, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckConstructResult = EqualElement<*mut CheckConstructResult, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckDerivedConstructResult =
-    EqualElement<*mut CheckDerivedConstructResult, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckDetectableCallable = EqualElement<*mut CheckDetectableCallable, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckDynamicValue = EqualElement<*mut CheckDynamicValue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckFloat64IsSmi = EqualElement<*mut CheckFloat64IsSmi, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckFloat64SameValue = EqualElement<*mut CheckFloat64SameValue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckHeapObject = EqualElement<*mut CheckHeapObject, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckHoleyFloat64IsSmi = EqualElement<*mut CheckHoleyFloat64IsSmi, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckHoleyFloat64NotHoleOrUndefined =
-    EqualElement<*mut CheckHoleyFloat64NotHoleOrUndefined, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckHomomorphicMap = EqualElement<*mut CheckHomomorphicMap, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckInstanceType = EqualElement<*mut CheckInstanceType, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckInt32Condition = EqualElement<*mut CheckInt32Condition, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckInt32IsSmi = EqualElement<*mut CheckInt32IsSmi, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckIntPtrIsSmi = EqualElement<*mut CheckIntPtrIsSmi, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckJSDataViewBounds = EqualElement<*mut CheckJSDataViewBounds, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckJSReceiverOrNullOrUndefined =
-    EqualElement<*mut CheckJSReceiverOrNullOrUndefined, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckMaglevType = EqualElement<*mut CheckMaglevType, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckMaps = EqualElement<*mut CheckMaps, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckMapsWithAlreadyLoadedMap =
-    EqualElement<*mut CheckMapsWithAlreadyLoadedMap, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckMapsWithMigration = EqualElement<*mut CheckMapsWithMigration, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckMapsWithMigrationAndDeopt =
-    EqualElement<*mut CheckMapsWithMigrationAndDeopt, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckNotHole = EqualElement<*mut CheckNotHole, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckNotUndefined = EqualElement<*mut CheckNotUndefined, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckNumber = EqualElement<*mut CheckNumber, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckSmi = EqualElement<*mut CheckSmi, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckString = EqualElement<*mut CheckString, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckStringOrOddball = EqualElement<*mut CheckStringOrOddball, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckStringOrStringWrapper =
-    EqualElement<*mut CheckStringOrStringWrapper, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckSymbol = EqualElement<*mut CheckSymbol, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckTypedArrayBounds = EqualElement<*mut CheckTypedArrayBounds, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckTypedArrayValid = EqualElement<*mut CheckTypedArrayValid, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckUint32IsSmi = EqualElement<*mut CheckUint32IsSmi, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckValue = EqualElement<*mut CheckValue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckValueEqualsInt32 = EqualElement<*mut CheckValueEqualsInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckValueEqualsString = EqualElement<*mut CheckValueEqualsString, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedFloat64ToInt32 = EqualElement<*mut CheckedFloat64ToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedFloat64ToSmiSizedInt32 =
-    EqualElement<*mut CheckedFloat64ToSmiSizedInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedFloat64ToUint32 = EqualElement<*mut CheckedFloat64ToUint32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedHoleyFloat64ToFloat64 =
-    EqualElement<*mut CheckedHoleyFloat64ToFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedHoleyFloat64ToInt32 =
-    EqualElement<*mut CheckedHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedHoleyFloat64ToSmiSizedInt32 =
-    EqualElement<*mut CheckedHoleyFloat64ToSmiSizedInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedHoleyFloat64ToUint32 =
-    EqualElement<*mut CheckedHoleyFloat64ToUint32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedInt32ToUint32 = EqualElement<*mut CheckedInt32ToUint32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedIntPtrToInt32 = EqualElement<*mut CheckedIntPtrToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedIntPtrToUint32 = EqualElement<*mut CheckedIntPtrToUint32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedInternalizedString = EqualElement<*mut CheckedInternalizedString, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedNumberOrOddballToFloat64 =
-    EqualElement<*mut CheckedNumberOrOddballToFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedNumberOrOddballToHoleyFloat64 =
-    EqualElement<*mut CheckedNumberOrOddballToHoleyFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedNumberOrOddballToUint8Clamped =
-    EqualElement<*mut CheckedNumberOrOddballToUint8Clamped, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedNumberToFloat64 = EqualElement<*mut CheckedNumberToFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedNumberToInt32 = EqualElement<*mut CheckedNumberToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedObjectToIndex = EqualElement<*mut CheckedObjectToIndex, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedSmiDecrement = EqualElement<*mut CheckedSmiDecrement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedSmiIncrement = EqualElement<*mut CheckedSmiIncrement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedSmiSizedInt32 = EqualElement<*mut CheckedSmiSizedInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedSmiTagFloat64 = EqualElement<*mut CheckedSmiTagFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedSmiTagHoleyFloat64 = EqualElement<*mut CheckedSmiTagHoleyFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedSmiTagInt32 = EqualElement<*mut CheckedSmiTagInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedSmiTagIntPtr = EqualElement<*mut CheckedSmiTagIntPtr, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedSmiTagUint32 = EqualElement<*mut CheckedSmiTagUint32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedSmiUntag = EqualElement<*mut CheckedSmiUntag, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckedUint32ToInt32 = EqualElement<*mut CheckedUint32ToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCheckpointedJump = EqualElement<*mut CheckpointedJump, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementConsStringMap = EqualElement<*mut ConsStringMap, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementConstantGapMove = EqualElement<*mut ConstantGapMove, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementConstruct = EqualElement<*mut maglev_ir::Construct, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementConstructForwardVarargs = EqualElement<*mut ConstructForwardVarargs, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementConstructWithSpread = EqualElement<*mut ConstructWithSpread, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementConvertHoleToUndefined = EqualElement<*mut ConvertHoleToUndefined, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementConvertReceiver = EqualElement<*mut ConvertReceiver, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCreateArrayLiteral = EqualElement<*mut CreateArrayLiteral, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCreateClosure = EqualElement<*mut CreateClosure, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCreateFastArrayElements = EqualElement<*mut CreateFastArrayElements, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCreateFunctionContext = EqualElement<*mut CreateFunctionContext, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCreateObjectLiteral = EqualElement<*mut CreateObjectLiteral, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCreateRegExpLiteral = EqualElement<*mut CreateRegExpLiteral, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCreateShallowArrayLiteral = EqualElement<*mut CreateShallowArrayLiteral, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementCreateShallowObjectLiteral =
-    EqualElement<*mut CreateShallowObjectLiteral, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementDead = EqualElement<*mut Dead, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementDeadValue = EqualElement<*mut DeadValue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementDebugBreak = EqualElement<*mut DebugBreak, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementDefineKeyedOwnGeneric = EqualElement<*mut DefineKeyedOwnGeneric, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementDefineNamedOwnGeneric = EqualElement<*mut DefineNamedOwnGeneric, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementDeleteProperty = EqualElement<*mut DeleteProperty, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementDeopt = EqualElement<*mut Deopt, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementDeoptFrame = EqualElement<*mut DeoptFrame, HashEqEq<*mut DeoptFrame>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementEnsureWritableFastElements =
-    EqualElement<*mut EnsureWritableFastElements, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementExtendPropertiesBackingStore =
-    EqualElement<*mut ExtendPropertiesBackingStore, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFastCreateClosure = EqualElement<*mut FastCreateClosure, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Abs = EqualElement<*mut Float64Abs, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Add = EqualElement<*mut Float64Add, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Compare = EqualElement<*mut Float64Compare, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Constant = EqualElement<*mut Float64Constant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64CountLeadingZeros = EqualElement<*mut Float64CountLeadingZeros, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Divide = EqualElement<*mut Float64Divide, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Exponentiate = EqualElement<*mut Float64Exponentiate, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Ieee754Binary = EqualElement<*mut Float64Ieee754Binary, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Ieee754Unary = EqualElement<*mut Float64Ieee754Unary, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Max = EqualElement<*mut Float64Max, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Min = EqualElement<*mut Float64Min, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Modulus = EqualElement<*mut Float64Modulus, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Multiply = EqualElement<*mut Float64Multiply, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Negate = EqualElement<*mut Float64Negate, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Round = EqualElement<*mut Float64Round, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64RoundToFloat32 = EqualElement<*mut Float64RoundToFloat32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64SameValue = EqualElement<*mut Float64SameValue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64SpeculateSafeAdd = EqualElement<*mut Float64SpeculateSafeAdd, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Sqrt = EqualElement<*mut Float64Sqrt, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64Subtract = EqualElement<*mut Float64Subtract, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64ToBoolean = EqualElement<*mut Float64ToBoolean, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64ToSilencedFloat64 = EqualElement<*mut Float64ToSilencedFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64ToString = EqualElement<*mut Float64ToString, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64ToTagged = EqualElement<*mut Float64ToTagged, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFloat64ToUint8Clamped = EqualElement<*mut Float64ToUint8Clamped, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementForInNext = EqualElement<*mut ForInNext, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementForInPrepare = EqualElement<*mut ForInPrepare, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFulfillPromise = EqualElement<*mut FulfillPromise, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementFunctionEntryStackCheck = EqualElement<*mut FunctionEntryStackCheck, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGapMove = EqualElement<*mut GapMove, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGeneratorRestoreRegister = EqualElement<*mut GeneratorRestoreRegister, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGeneratorStore = EqualElement<*mut GeneratorStore, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericAdd = EqualElement<*mut GenericAdd, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericBitwiseAnd = EqualElement<*mut GenericBitwiseAnd, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericBitwiseNot = EqualElement<*mut GenericBitwiseNot, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericBitwiseOr = EqualElement<*mut GenericBitwiseOr, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericBitwiseXor = EqualElement<*mut GenericBitwiseXor, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericDecrement = EqualElement<*mut GenericDecrement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericDivide = EqualElement<*mut GenericDivide, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericEqual = EqualElement<*mut GenericEqual, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericExponentiate = EqualElement<*mut GenericExponentiate, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericGreaterThan = EqualElement<*mut GenericGreaterThan, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericGreaterThanOrEqual = EqualElement<*mut GenericGreaterThanOrEqual, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericIncrement = EqualElement<*mut GenericIncrement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericLessThan = EqualElement<*mut GenericLessThan, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericLessThanOrEqual = EqualElement<*mut GenericLessThanOrEqual, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericModulus = EqualElement<*mut GenericModulus, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericMultiply = EqualElement<*mut GenericMultiply, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericNegate = EqualElement<*mut GenericNegate, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericShiftLeft = EqualElement<*mut GenericShiftLeft, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericShiftRight = EqualElement<*mut GenericShiftRight, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericShiftRightLogical = EqualElement<*mut GenericShiftRightLogical, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericStrictEqual = EqualElement<*mut GenericStrictEqual, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGenericSubtract = EqualElement<*mut GenericSubtract, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGetContinuationPreservedEmbedderData =
-    EqualElement<*mut GetContinuationPreservedEmbedderData, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGetIterator = EqualElement<*mut GetIterator, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGetKeyedGeneric = EqualElement<*mut GetKeyedGeneric, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGetSecondReturnedValue = EqualElement<*mut GetSecondReturnedValue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementGetTemplateObject = EqualElement<*mut GetTemplateObject, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementHandleNoHeapWritesInterrupt =
-    EqualElement<*mut HandleNoHeapWritesInterrupt, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementHasInPrototypeChain = EqualElement<*mut HasInPrototypeChain, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementHeapConstant = EqualElement<*mut HeapConstant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementHoleyFloat64Constant = EqualElement<*mut HoleyFloat64Constant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementHoleyFloat64IsUndefinedOrHole =
-    EqualElement<*mut HoleyFloat64IsUndefinedOrHole, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementHoleyFloat64ToTagged = EqualElement<*mut HoleyFloat64ToTagged, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementIdentity = EqualElement<*mut Identity, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInitialValue = EqualElement<*mut InitialValue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInlinedAllocation = EqualElement<*mut InlinedAllocation, HashEqEq<*mut InlinedAllocation>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInlinedAllocation_2 = EqualElement<*mut InlinedAllocation, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32AbsWithOverflow = EqualElement<*mut Int32AbsWithOverflow, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32Add = EqualElement<*mut Int32Add, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32AddWithOverflow = EqualElement<*mut Int32AddWithOverflow, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32BitwiseAnd = EqualElement<*mut Int32BitwiseAnd, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32BitwiseNot = EqualElement<*mut Int32BitwiseNot, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32BitwiseOr = EqualElement<*mut Int32BitwiseOr, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32BitwiseXor = EqualElement<*mut Int32BitwiseXor, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32Compare = EqualElement<*mut Int32Compare, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32Constant = EqualElement<*mut Int32Constant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32CountLeadingZeros = EqualElement<*mut Int32CountLeadingZeros, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32Decrement = EqualElement<*mut Int32Decrement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32DecrementWithOverflow =
-    EqualElement<*mut Int32DecrementWithOverflow, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32Divide = EqualElement<*mut Int32Divide, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32DivideWithOverflow = EqualElement<*mut Int32DivideWithOverflow, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32Increment = EqualElement<*mut Int32Increment, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32IncrementWithOverflow =
-    EqualElement<*mut Int32IncrementWithOverflow, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32ModulusWithOverflow = EqualElement<*mut Int32ModulusWithOverflow, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32Multiply = EqualElement<*mut Int32Multiply, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32MultiplyOverflownBits =
-    EqualElement<*mut Int32MultiplyOverflownBits, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32MultiplyWithOverflow = EqualElement<*mut Int32MultiplyWithOverflow, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32NegateWithOverflow = EqualElement<*mut Int32NegateWithOverflow, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32ShiftLeft = EqualElement<*mut Int32ShiftLeft, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32ShiftRight = EqualElement<*mut Int32ShiftRight, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32ShiftRightLogical = EqualElement<*mut Int32ShiftRightLogical, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32Subtract = EqualElement<*mut Int32Subtract, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32SubtractWithOverflow = EqualElement<*mut Int32SubtractWithOverflow, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32ToBoolean = EqualElement<*mut Int32ToBoolean, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32ToNumber = EqualElement<*mut Int32ToNumber, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32ToString = EqualElement<*mut Int32ToString, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementInt32ToUint8Clamped = EqualElement<*mut Int32ToUint8Clamped, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementIntPtrConstant = EqualElement<*mut IntPtrConstant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementIntPtrToBoolean = EqualElement<*mut IntPtrToBoolean, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementIntPtrToNumber = EqualElement<*mut IntPtrToNumber, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementJump = EqualElement<*mut Jump, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementJumpLoop = EqualElement<*mut JumpLoop, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadContextSlot = EqualElement<*mut LoadContextSlot, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadContextSlotNoCells = EqualElement<*mut LoadContextSlotNoCells, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadDataViewByteLength = EqualElement<*mut LoadDataViewByteLength, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadDataViewDataPointer = EqualElement<*mut LoadDataViewDataPointer, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadDictionaryField = EqualElement<*mut LoadDictionaryField, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadDoubleConstantTypedArrayElement =
-    EqualElement<*mut LoadDoubleConstantTypedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadDoubleDataViewElement = EqualElement<*mut LoadDoubleDataViewElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadDoubleTypedArrayElement =
-    EqualElement<*mut LoadDoubleTypedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadEnumCacheLength = EqualElement<*mut LoadEnumCacheLength, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadFixedArrayElement = EqualElement<*mut LoadFixedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadFixedDoubleArrayElement =
-    EqualElement<*mut LoadFixedDoubleArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadFloat64 = EqualElement<*mut LoadFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadGlobal = EqualElement<*mut LoadGlobal, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadHoleyFixedDoubleArrayElement =
-    EqualElement<*mut LoadHoleyFixedDoubleArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadInt32 = EqualElement<*mut LoadInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadInt32DataViewElement = EqualElement<*mut LoadInt32DataViewElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadNamedFromSuperGeneric = EqualElement<*mut LoadNamedFromSuperGeneric, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadNamedGeneric = EqualElement<*mut LoadNamedGeneric, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadSignedIntConstantTypedArrayElement =
-    EqualElement<*mut LoadSignedIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadSignedIntTypedArrayElement =
-    EqualElement<*mut LoadSignedIntTypedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadTaggedField = EqualElement<*mut LoadTaggedField, HashEqEq<*mut LoadTaggedField>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadTaggedField_2 = EqualElement<*mut LoadTaggedField, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadTaggedFieldByFieldIndex =
-    EqualElement<*mut LoadTaggedFieldByFieldIndex, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadTypedArrayLength = EqualElement<*mut LoadTypedArrayLength, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadUint32DataViewElement = EqualElement<*mut LoadUint32DataViewElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadUnsignedIntConstantTypedArrayElement =
-    EqualElement<*mut LoadUnsignedIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLoadUnsignedIntTypedArrayElement =
-    EqualElement<*mut LoadUnsignedIntTypedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementLogicalNot = EqualElement<*mut LogicalNot, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementMajorGCForCompilerTesting = EqualElement<*mut MajorGCForCompilerTesting, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementMapPrototypeGet = EqualElement<*mut MapPrototypeGet, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementMapPrototypeGetInt32Key = EqualElement<*mut MapPrototypeGetInt32Key, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementMaybeGrowFastElements = EqualElement<*mut MaybeGrowFastElements, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementMigrateMapIfNeeded = EqualElement<*mut MigrateMapIfNeeded, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementNewConsString = EqualElement<*mut NewConsString, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementNumberToString = EqualElement<*mut NumberToString, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementObjectField = EqualElement<ObjectField, equal_to<ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementObjectIsArray = EqualElement<*mut ObjectIsArray, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementPhi = EqualElement<*mut Phi, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementPhi_2 = EqualElement<*mut Phi, HashEqEq<*mut Phi>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementPhi_3 = EqualElement<*mut Phi, HashEqEq<*mut ValueNode>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementProcessWasmArgument = EqualElement<*mut ProcessWasmArgument, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementReduceInterruptBudgetForLoop =
-    EqualElement<*mut ReduceInterruptBudgetForLoop, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementReduceInterruptBudgetForReturn =
-    EqualElement<*mut ReduceInterruptBudgetForReturn, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementRegisterInput = EqualElement<*mut RegisterInput, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementRestLength = EqualElement<*mut RestLength, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementRetain = EqualElement<*mut Retain, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementReturn = EqualElement<*mut Return, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementReturnedValue = EqualElement<*mut ReturnedValue, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementRootConstant = EqualElement<*mut RootConstant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementSetContinuationPreservedEmbedderData =
-    EqualElement<*mut SetContinuationPreservedEmbedderData, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementSetKeyedGeneric = EqualElement<*mut SetKeyedGeneric, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementSetNamedGeneric = EqualElement<*mut SetNamedGeneric, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementSetPendingMessage = EqualElement<*mut SetPendingMessage, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementSetPrototypeHas = EqualElement<*mut SetPrototypeHas, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementSmiConstant = EqualElement<*mut SmiConstant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementSmiToString = EqualElement<*mut SmiToString, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreContextSlotWithWriteBarrier =
-    EqualElement<*mut StoreContextSlotWithWriteBarrier, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreDoubleConstantTypedArrayElement =
-    EqualElement<*mut StoreDoubleConstantTypedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreDoubleDataViewElement =
-    EqualElement<*mut StoreDoubleDataViewElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreDoubleTypedArrayElement =
-    EqualElement<*mut StoreDoubleTypedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreFixedArrayElementNoWriteBarrier =
-    EqualElement<*mut StoreFixedArrayElementNoWriteBarrier, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreFixedArrayElementWithWriteBarrier =
-    EqualElement<*mut StoreFixedArrayElementWithWriteBarrier, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreFixedDoubleArrayElement =
-    EqualElement<*mut StoreFixedDoubleArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreFixedDoubleArrayHole = EqualElement<*mut StoreFixedDoubleArrayHole, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreFixedHoleyDoubleArrayElement =
-    EqualElement<*mut StoreFixedHoleyDoubleArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreFloat64 = EqualElement<*mut StoreFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreFloat64ContextCell = EqualElement<*mut StoreFloat64ContextCell, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreGlobal = EqualElement<*mut StoreGlobal, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreInArrayLiteralGeneric =
-    EqualElement<*mut StoreInArrayLiteralGeneric, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreInt32 = EqualElement<*mut StoreInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreInt32ContextCell = EqualElement<*mut StoreInt32ContextCell, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreInt32DataViewElement = EqualElement<*mut StoreInt32DataViewElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreIntConstantTypedArrayElement =
-    EqualElement<*mut StoreIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreIntTypedArrayElement = EqualElement<*mut StoreIntTypedArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreMap = EqualElement<*mut StoreMap, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreSmiContextCell = EqualElement<*mut StoreSmiContextCell, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreTaggedFieldNoWriteBarrier =
-    EqualElement<*mut StoreTaggedFieldNoWriteBarrier, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreTaggedFieldWithWriteBarrier =
-    EqualElement<*mut StoreTaggedFieldWithWriteBarrier, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStoreTrustedPointerFieldWithWriteBarrier =
-    EqualElement<*mut StoreTrustedPointerFieldWithWriteBarrier, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringAt = EqualElement<*mut StringAt, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringConcat = EqualElement<*mut StringConcat, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringEqual = EqualElement<*mut StringEqual, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringIndexOf = EqualElement<*mut StringIndexOf, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringLength = EqualElement<*mut StringLength, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringLocaleCompareIntl = EqualElement<*mut StringLocaleCompareIntl, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringSlice = EqualElement<*mut StringSlice, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementStringSubstring = EqualElement<*mut StringSubstring, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementSwitch = EqualElement<*mut Switch, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTaggedCountLeadingZeros = EqualElement<*mut TaggedCountLeadingZeros, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTaggedEqual = EqualElement<*mut TaggedEqual, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTaggedIndexConstant = EqualElement<*mut TaggedIndexConstant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTaggedNotEqual = EqualElement<*mut TaggedNotEqual, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTestInstanceOf = EqualElement<*mut TestInstanceOf, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTestTypeOf = EqualElement<*mut TestTypeOf, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTestUndetectable = EqualElement<*mut TestUndetectable, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementThrow = EqualElement<*mut Throw, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementThrowIfNotCallable = EqualElement<*mut ThrowIfNotCallable, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementThrowIfNotSuperConstructor =
-    EqualElement<*mut ThrowIfNotSuperConstructor, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementThrowReferenceErrorIfTdzHole =
-    EqualElement<*mut ThrowReferenceErrorIfTdzHole, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementThrowSuperAlreadyCalledIfNotTdzHole =
-    EqualElement<*mut ThrowSuperAlreadyCalledIfNotTdzHole, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementThrowSuperNotCalledIfTdzHole =
-    EqualElement<*mut ThrowSuperNotCalledIfTdzHole, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementToBoolean = EqualElement<*mut ToBoolean, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementToBooleanLogicalNot = EqualElement<*mut ToBooleanLogicalNot, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementToName = EqualElement<*mut ToName, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementToNumberOrNumeric = EqualElement<*mut ToNumberOrNumeric, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementToObject = EqualElement<*mut ToObject, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementToString = EqualElement<*mut ToString, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTransitionAndStoreArrayElement =
-    EqualElement<*mut TransitionAndStoreArrayElement, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTransitionElementsKind = EqualElement<*mut TransitionElementsKind, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTransitionElementsKindOrCheckMap =
-    EqualElement<*mut TransitionElementsKindOrCheckMap, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTrap = EqualElement<*mut Trap, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTruncateCheckedNumberAsSafeIntToInt32 =
-    EqualElement<*mut TruncateCheckedNumberAsSafeIntToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTruncateCheckedNumberOrOddballToInt32 =
-    EqualElement<*mut TruncateCheckedNumberOrOddballToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTruncateFloat64AsSafeIntToInt32 =
-    EqualElement<*mut TruncateFloat64AsSafeIntToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTruncateFloat64ToInt32 = EqualElement<*mut TruncateFloat64ToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTruncateHoleyFloat64AsSafeIntToInt32 =
-    EqualElement<*mut TruncateHoleyFloat64AsSafeIntToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTruncateHoleyFloat64ToInt32 =
-    EqualElement<*mut TruncateHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTruncateUint32ToInt32 = EqualElement<*mut TruncateUint32ToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTruncateUnsafeNumberAsSafeIntToInt32 =
-    EqualElement<*mut TruncateUnsafeNumberAsSafeIntToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTruncateUnsafeNumberOrOddballToInt32 =
-    EqualElement<*mut TruncateUnsafeNumberOrOddballToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTrustedConstant = EqualElement<*mut TrustedConstant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementTurbofanStaticAssert = EqualElement<*mut TurbofanStaticAssert, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUint32Constant = EqualElement<*mut Uint32Constant, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUint32ToNumber = EqualElement<*mut Uint32ToNumber, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUint32ToUint8Clamped = EqualElement<*mut Uint32ToUint8Clamped, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeFloat64ToHoleyFloat64 =
-    EqualElement<*mut UnsafeFloat64ToHoleyFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeFloat64ToInt32 = EqualElement<*mut UnsafeFloat64ToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeHoleyFloat64ToFloat64 =
-    EqualElement<*mut UnsafeHoleyFloat64ToFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeHoleyFloat64ToInt32 = EqualElement<*mut UnsafeHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeInt32ToUint32 = EqualElement<*mut UnsafeInt32ToUint32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeNumberOrOddballToFloat64 =
-    EqualElement<*mut UnsafeNumberOrOddballToFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeNumberOrOddballToHoleyFloat64 =
-    EqualElement<*mut UnsafeNumberOrOddballToHoleyFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeNumberToFloat64 = EqualElement<*mut UnsafeNumberToFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeSmiTagFloat64 = EqualElement<*mut UnsafeSmiTagFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeSmiTagHoleyFloat64 = EqualElement<*mut UnsafeSmiTagHoleyFloat64, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeSmiTagInt32 = EqualElement<*mut UnsafeSmiTagInt32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeSmiTagIntPtr = EqualElement<*mut UnsafeSmiTagIntPtr, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeSmiTagUint32 = EqualElement<*mut UnsafeSmiTagUint32, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnsafeSmiUntag = EqualElement<*mut UnsafeSmiUntag, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUnwrapStringWrapper = EqualElement<*mut UnwrapStringWrapper, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementUpdateJSArrayLength = EqualElement<*mut UpdateJSArrayLength, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementValueNode = EqualElement<*mut ValueNode, HashEqEq<*mut ValueNode>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementVirtualObject = EqualElement<*mut VirtualObject, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementVirtualObject_2 = EqualElement<*mut VirtualObject, HashEqEq<*mut VirtualObject>>;
-
-#[cfg(feature = "v8")]
-pub type EqualElementWeakMapPrototypeGet = EqualElement<*mut WeakMapPrototypeGet, HashEqEq<*mut NodeBase>>;
-
-#[cfg(feature = "torque_base")]
-pub type EqualElementItem = EqualElement<Item, equal_to<Item>, *const Item>;
-
-#[cfg(feature = "v8")]
 impl<T: Copy> EqualElement<*const T, HashEqEq<*const T>> {
     #[inline]
     pub unsafe fn call_ptr_ref(this: *const Self, lhs: *const T, p2: *mut *const T) -> bool {
-        return HashEqEq::<*const T> { _empty: 0, _of: std::marker::PhantomData }.call_ptr(lhs, (*this).rhs);
+        return HashEqEq::<*const T> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 
     #[inline]
-    pub unsafe fn call_ptr<U: Copy>(this: *const Self, lhs: *const T, p2: *const *const T, p3: *mut U) -> bool {
-        return HashEqEq::<*const T> { _empty: 0, _of: std::marker::PhantomData }.call_ptr(lhs, (*this).rhs);
+    pub unsafe fn call<U: Copy>(this: *const Self, lhs: *const T, p2: *const *const T, p3: *mut U) -> bool {
+        return HashEqEq::<*const T> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
@@ -9453,7 +4750,7 @@ impl<T: Copy, U: Copy> EqualElement<*mut T, HashEqEq<*mut U>> {
     }
 
     #[inline]
-    pub unsafe fn call_ptr_ref_3(this: *const Self, lhs: *mut U, p2: *mut *mut U) -> bool {
+    pub unsafe fn call_ptr_ref(this: *const Self, lhs: *mut U, p2: *mut *mut U) -> bool {
         return HashEqEq::<*mut U> { _empty: 0, _of: std::marker::PhantomData }.call::<T>(lhs, (*this).rhs);
     }
 }
@@ -9461,24 +4758,22 @@ impl<T: Copy, U: Copy> EqualElement<*mut T, HashEqEq<*mut U>> {
 #[cfg(feature = "v8")]
 impl<T: Copy> EqualElement<*mut T, HashEqEq<*const T>> {
     #[inline]
-    pub unsafe fn call_ptr_ref_2(this: *const Self, lhs: *const T, p2: *mut *const T) -> bool {
-        return HashEqEq::<*const T> { _empty: 0, _of: std::marker::PhantomData }.call_ptr_2(lhs, (*this).rhs);
+    pub unsafe fn call_ptr_ref(this: *const Self, lhs: *const T, p2: *mut *const T) -> bool {
+        return HashEqEq::<*const T> { _empty: 0, _of: std::marker::PhantomData }.call_ptr(lhs, (*this).rhs);
     }
 
     #[inline]
-    pub unsafe fn call_ptr_2<U: Copy>(this: *const Self, lhs: *const T, p2: *const *const T, p3: *mut U) -> bool {
-        return HashEqEq::<*const T> { _empty: 0, _of: std::marker::PhantomData }.call_ptr_2(lhs, (*this).rhs);
+    pub unsafe fn call<U: Copy>(this: *const Self, lhs: *const T, p2: *const *const T, p3: *mut U) -> bool {
+        return HashEqEq::<*const T> { _empty: 0, _of: std::marker::PhantomData }.call_ptr(lhs, (*this).rhs);
     }
 }
 
-#[cfg(feature = "unittests")]
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 impl<T: Copy> EqualElement<DictionaryEntry<T>, equal_to<DictionaryEntry<T>>, *const DictionaryEntry<T>> {
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_dictionary_entry_ref(
-        this: *const Self,
-        lhs: *const DictionaryEntry<T>,
-        p2: *mut DictionaryEntry<T>,
-    ) -> bool
+    pub unsafe fn call(this: *const Self, lhs: *const DictionaryEntry<T>, p2: *mut DictionaryEntry<T>) -> bool
     where
         *const DictionaryEntry<T>: Eq<T>,
     {
@@ -9487,15 +4782,15 @@ impl<T: Copy> EqualElement<DictionaryEntry<T>, equal_to<DictionaryEntry<T>>, *co
     }
 }
 
-impl EqualElementI32I32 {
+impl EqualElement<i32, equal_to<i32>> {
     #[inline]
-    pub unsafe fn call_i32<T: Copy>(this: *const Self, lhs: i32, p2: *const i32, p3: *mut T) -> bool {
-        return equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }.call_5(lhs, (*this).rhs);
+    pub unsafe fn call<T: Copy>(this: *const Self, lhs: i32, p2: *const i32, p3: *mut T) -> bool {
+        return equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
 #[cfg(feature = "v8")]
-impl EqualElementMutrtcvoid {
+impl EqualElement<*mut rt::c_void, HashEqEq<*mut Isolate>> {
     #[inline]
     pub unsafe fn call_isolate<T: Copy>(
         this: *const Self,
@@ -9510,48 +4805,43 @@ impl EqualElementMutrtcvoid {
 
 impl<T: Copy, U: Copy> EqualElement<pair<T, U>, equal_to<pair<T, U>>> {
     #[inline]
-    pub unsafe fn call_pair<V: Copy>(this: *const Self, lhs: pair<T, U>, p2: *const pair<T, U>, p3: *mut V) -> bool
+    pub unsafe fn call<V: Copy>(this: *const Self, lhs: pair<T, U>, p2: *const pair<T, U>, p3: *mut V) -> bool
     where
-        pair<T, U>: utility::Eq<T, U>,
+        pair<T, U>: EqWithX<T, U>,
     {
-        return equal_to::<pair<T, U>> { _empty: 0, _of: std::marker::PhantomData }.call_pair(lhs, (*this).rhs);
+        return equal_to::<pair<T, U>> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
 #[cfg(feature = "v8")]
-impl EqualElementStringView {
+impl EqualElement<string_view, StringEq> {
     #[inline]
-    pub unsafe fn call_string<T: Copy>(
-        self,
-        lhs: *const basic_string<i8>,
-        p2: *const basic_string<i8>,
-        p3: *mut T,
-    ) -> bool {
-        return StringEq { _empty: 0 }.call(<basic_string<i8>>::to_string_view(lhs), self.rhs);
+    pub unsafe fn call<T: Copy>(self, lhs: *const string, p2: *const string, p3: *mut T) -> bool {
+        return StringEq { _empty: 0 }.call(string::to_string_view(lhs), self.rhs);
     }
 }
 
-impl EqualElementU32 {
+impl EqualElement<u32, equal_to<u32>> {
     #[inline]
-    pub unsafe fn call_u32<T: Copy>(this: *const Self, lhs: u32, p2: *const u32, p3: *mut T) -> bool {
-        return equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }.call_5(lhs, (*this).rhs);
+    pub unsafe fn call<T: Copy>(this: *const Self, lhs: u32, p2: *const u32, p3: *mut T) -> bool {
+        return equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
-impl EqualElementUsize {
+impl EqualElement<usize, equal_to<usize>> {
     #[inline]
-    pub unsafe fn call_usize<T: Copy>(this: *const Self, lhs: usize, p2: *const usize, p3: *mut T) -> bool {
-        return equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData }.call_usize(lhs, (*this).rhs);
+    pub unsafe fn call<T: Copy>(this: *const Self, lhs: usize, p2: *const usize, p3: *mut T) -> bool {
+        return equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy> EqualElement<Tagged<T>, KeyEqualSafe> {
     #[inline]
-    pub unsafe fn call_js_object(
+    pub unsafe fn call(
         self,
-        lhs: TaggedUnion<UnionCppHeapExternalObject>,
-        p2: *mut TaggedUnion<UnionCppHeapExternalObject>,
+        lhs: TaggedUnion<UnionCppGCManagedBase>,
+        p2: *mut TaggedUnion<UnionCppGCManagedBase>,
     ) -> bool {
         return KeyEqualSafe { _empty: 0 }
             .call(TaggedObject::from_tagged_impl(lhs.base.base), TaggedObject::from_tagged_impl(self.rhs.base.base));
@@ -9559,38 +4849,21 @@ impl<T: Copy> EqualElement<Tagged<T>, KeyEqualSafe> {
 }
 
 #[cfg(feature = "v8")]
-impl EqualElementOpIndex {
+impl EqualElement<OpIndex, equal_to<OpIndex>> {
     #[inline]
-    pub unsafe fn call_op_index<T: Copy>(this: *const Self, lhs: OpIndex, p2: *const OpIndex, p3: *mut T) -> bool {
-        return equal_to::<OpIndex> { _empty: 0, _of: std::marker::PhantomData }.call_op_index(lhs, (*this).rhs);
+    pub unsafe fn call<T: Copy>(this: *const Self, lhs: OpIndex, p2: *const OpIndex, p3: *mut T) -> bool {
+        return equal_to::<OpIndex> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
 #[cfg(feature = "unittests")]
-impl
-    Call_2<
-        FastTypeIdType,
-        *const FastTypeIdType,
-        Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-        bool,
-        FastTypeIdType,
-        *const FastTypeIdType,
-        *mut Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-    > for EqualElementFastTypeIdType
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: FastTypeIdType,
-        p2: *const FastTypeIdType,
-        p3: *mut Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-    ) -> bool {
-        EqualElementFastTypeIdType::call_fast_type_id_type(this, lhs, p2, p3)
-    }
-}
+rt::forward!(EqualElement<FastTypeIdType, equal_to<FastTypeIdType>> as CallWith2Args<FastTypeIdType, *const FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>, bool, FastTypeIdType, *const FastTypeIdType, *mut Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>, (), ()>: call(this: *const Self, lhs: FastTypeIdType, p2: *const FastTypeIdType, p3: *mut Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>) -> bool = <EqualElement<FastTypeIdType, equal_to<FastTypeIdType>>>::call);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<T: Copy> Call_3<*const T, *const T, bool, *mut *const T, (), ()> for EqualElement<*const T, HashEqEq<*const T>> {
+impl<T: Copy> CallWithArgs<*const T, *const T, bool, *mut *const T, (), (), (), ()>
+    for EqualElement<*const T, HashEqEq<*const T>>
+{
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: *const T, p2: *mut *const T) -> bool {
         <EqualElement<*const T, HashEqEq<*const T>>>::call_ptr_ref(this, lhs, p2)
@@ -9598,66 +4871,27 @@ impl<T: Copy> Call_3<*const T, *const T, bool, *mut *const T, (), ()> for EqualE
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> Call_2<*const T, *const *const T, U, bool, *const T, *const *const T, *mut U>
+impl<T: Copy, U: Copy> CallWith2Args<*const T, *const *const T, U, bool, *const T, *const *const T, *mut U, (), ()>
     for EqualElement<*const T, HashEqEq<*const T>>
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: *const T, p2: *const *const T, p3: *mut U) -> bool {
-        <EqualElement<*const T, HashEqEq<*const T>>>::call_ptr::<U>(this, lhs, p2, p3)
+        <EqualElement<*const T, HashEqEq<*const T>>>::call::<U>(this, lhs, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl Call_2<*mut BasePage, *const *mut BasePage, isize, bool, *mut BasePage, *const *mut BasePage, *mut isize>
-    for EqualElementBasePage
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *mut BasePage, p2: *const *mut BasePage, p3: *mut isize) -> bool {
-        EqualElementBasePage::call::<isize>(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BasePage, HashEqEq<*mut BasePage>> as CallWith2Args<*mut BasePage, *const *mut BasePage, isize, bool, *mut BasePage, *const *mut BasePage, *mut isize, (), ()>: call(this: *const Self, lhs: *mut BasePage, p2: *const *mut BasePage, p3: *mut isize) -> bool = <EqualElement<*mut BasePage, HashEqEq<*mut BasePage>>>::call::<isize>);
 #[cfg(feature = "unittests")]
-impl Call_2<*mut DFAState, *const *mut DFAState, i32, bool, *mut DFAState, *const *mut DFAState, *mut i32>
-    for EqualElementDFAState
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *mut DFAState, p2: *const *mut DFAState, p3: *mut i32) -> bool {
-        EqualElementDFAState::call::<i32>(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut DFAState, HashEqEq<*mut DFAState>> as CallWith2Args<*mut DFAState, *const *mut DFAState, i32, bool, *mut DFAState, *const *mut DFAState, *mut i32, (), ()>: call(this: *const Self, lhs: *mut DFAState, p2: *const *mut DFAState, p3: *mut i32) -> bool = <EqualElement<*mut DFAState, HashEqEq<*mut DFAState>>>::call::<i32>);
 #[cfg(feature = "unittests")]
-impl Call_2<*mut Regexp, *const *mut Regexp, i32, bool, *mut Regexp, *const *mut Regexp, *mut i32>
-    for EqualElementRegexp
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *mut Regexp, p2: *const *mut Regexp, p3: *mut i32) -> bool {
-        EqualElementRegexp::call::<i32>(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Regexp, HashEqEq<*mut Regexp>> as CallWith2Args<*mut Regexp, *const *mut Regexp, i32, bool, *mut Regexp, *const *mut Regexp, *mut i32, (), ()>: call(this: *const Self, lhs: *mut Regexp, p2: *const *mut Regexp, p3: *mut i32) -> bool = <EqualElement<*mut Regexp, HashEqEq<*mut Regexp>>>::call::<i32>);
 #[cfg(feature = "redline")]
-impl
-    Call_2<
-        *mut Scope,
-        *const *mut Scope,
-        FlatHashSetStringView,
-        bool,
-        *mut Scope,
-        *const *mut Scope,
-        *mut FlatHashSetStringView,
-    > for EqualElementScope
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *mut Scope, p2: *const *mut Scope, p3: *mut FlatHashSetStringView) -> bool {
-        EqualElementScope::call::<FlatHashSetStringView>(this, lhs, p2, p3)
-    }
-}
+rt::forward!(EqualElement<*mut Scope, HashEqEq<*mut Scope>> as CallWith2Args<*mut Scope, *const *mut Scope, FlatHashSetStringView, bool, *mut Scope, *const *mut Scope, *mut FlatHashSetStringView, (), ()>: call(this: *const Self, lhs: *mut Scope, p2: *const *mut Scope, p3: *mut FlatHashSetStringView) -> bool = <EqualElement<*mut Scope, HashEqEq<*mut Scope>>>::call::<FlatHashSetStringView>);
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    Call_2<
+    CallWith2Args<
         *mut Isolate,
         *const *mut Isolate,
         vector<T, allocator<T>>,
@@ -9665,7 +4899,9 @@ impl<T: Copy>
         *mut Isolate,
         *const *mut Isolate,
         *mut vector<T, allocator<T>>,
-    > for EqualElementIsolate
+        (),
+        (),
+    > for EqualElement<*mut Isolate, HashEqEq<*mut Isolate>>
 {
     #[inline(always)]
     unsafe fn call(
@@ -9674,79 +4910,41 @@ impl<T: Copy>
         p2: *const *mut Isolate,
         p3: *mut vector<T, allocator<T>>,
     ) -> bool {
-        EqualElementIsolate::call::<vector<T, allocator<T>>>(this, lhs, p2, p3)
+        <EqualElement<*mut Isolate, HashEqEq<*mut Isolate>>>::call::<vector<T, allocator<T>>>(this, lhs, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut MutablePage,
-        *const *mut MutablePage,
-        UniquePtrTypedSlots,
-        bool,
-        *mut MutablePage,
-        *const *mut MutablePage,
-        *mut UniquePtrTypedSlots,
-    > for EqualElementMutablePage
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut MutablePage,
-        p2: *const *mut MutablePage,
-        p3: *mut UniquePtrTypedSlots,
-    ) -> bool {
-        EqualElementMutablePage::call::<UniquePtrTypedSlots>(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut MutablePage, HashEqEq<*mut MutablePage>> as CallWith2Args<*mut MutablePage, *const *mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>, bool, *mut MutablePage, *const *mut MutablePage, *mut unique_ptr<TypedSlots, default_delete<TypedSlots>>, (), ()>: call(this: *const Self, lhs: *mut MutablePage, p2: *const *mut MutablePage, p3: *mut unique_ptr<TypedSlots, default_delete<TypedSlots>>) -> bool = <EqualElement<*mut MutablePage, HashEqEq<*mut MutablePage>>>::call::<unique_ptr<TypedSlots, default_delete<TypedSlots>>>);
 #[cfg(feature = "v8")]
-impl Call_2<*mut Block, *const *mut Block, BlockPhis, bool, *mut Block, *const *mut Block, *mut BlockPhis>
-    for EqualElementBlock
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *mut Block, p2: *const *mut Block, p3: *mut BlockPhis) -> bool {
-        EqualElementBlock::call::<BlockPhis>(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> Call_2<*mut BasicBlock, *const *mut BasicBlock, T, bool, *mut BasicBlock, *const *mut BasicBlock, *mut T>
-    for EqualElementBasicBlock_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *mut BasicBlock, p2: *const *mut BasicBlock, p3: *mut T) -> bool {
-        EqualElementBasicBlock_2::call::<T>(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut DeoptFrame,
-        *const *mut DeoptFrame,
-        pair<bytecode_register::Register, i32>,
-        bool,
-        *mut DeoptFrame,
-        *const *mut DeoptFrame,
-        *mut pair<bytecode_register::Register, i32>,
-    > for EqualElementDeoptFrame
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut DeoptFrame,
-        p2: *const *mut DeoptFrame,
-        p3: *mut pair<bytecode_register::Register, i32>,
-    ) -> bool {
-        EqualElementDeoptFrame::call::<pair<bytecode_register::Register, i32>>(this, lhs, p2, p3)
-    }
-}
+rt::forward!(EqualElement<*mut Block, HashEqEq<*mut Block>> as CallWith2Args<*mut Block, *const *mut Block, BlockPhis, bool, *mut Block, *const *mut Block, *mut BlockPhis, (), ()>: call(this: *const Self, lhs: *mut Block, p2: *const *mut Block, p3: *mut BlockPhis) -> bool = <EqualElement<*mut Block, HashEqEq<*mut Block>>>::call::<BlockPhis>);
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    Call_2<
+    CallWith2Args<
+        *mut BasicBlock,
+        *const *mut BasicBlock,
+        T,
+        bool,
+        *mut BasicBlock,
+        *const *mut BasicBlock,
+        *mut T,
+        (),
+        (),
+    > for EqualElement<*mut BasicBlock, HashEqEq<*mut BasicBlock>>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, lhs: *mut BasicBlock, p2: *const *mut BasicBlock, p3: *mut T) -> bool {
+        <EqualElement<*mut BasicBlock, HashEqEq<*mut BasicBlock>>>::call::<T>(this, lhs, p2, p3)
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<*mut DeoptFrame, HashEqEq<*mut DeoptFrame>> as CallWith2Args<*mut DeoptFrame, *const *mut DeoptFrame, pair<Register, i32>, bool, *mut DeoptFrame, *const *mut DeoptFrame, *mut pair<Register, i32>, (), ()>: call(this: *const Self, lhs: *mut DeoptFrame, p2: *const *mut DeoptFrame, p3: *mut pair<Register, i32>) -> bool = <EqualElement<*mut DeoptFrame, HashEqEq<*mut DeoptFrame>>>::call::<pair<Register, i32>>);
+
+#[cfg(feature = "v8")]
+impl<T: Copy>
+    CallWith2Args<
         *mut InlinedAllocation,
         *const *mut InlinedAllocation,
         T,
@@ -9754,7 +4952,9 @@ impl<T: Copy>
         *mut InlinedAllocation,
         *const *mut InlinedAllocation,
         *mut T,
-    > for EqualElementInlinedAllocation
+        (),
+        (),
+    > for EqualElement<*mut InlinedAllocation, HashEqEq<*mut InlinedAllocation>>
 {
     #[inline(always)]
     unsafe fn call(
@@ -9763,181 +4963,97 @@ impl<T: Copy>
         p2: *const *mut InlinedAllocation,
         p3: *mut T,
     ) -> bool {
-        EqualElementInlinedAllocation::call::<T>(this, lhs, p2, p3)
+        <EqualElement<*mut InlinedAllocation, HashEqEq<*mut InlinedAllocation>>>::call::<T>(this, lhs, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut LoadTaggedField,
-        *const *mut LoadTaggedField,
-        *mut ValueNode,
-        bool,
-        *mut LoadTaggedField,
-        *const *mut LoadTaggedField,
-        *mut *mut ValueNode,
-    > for EqualElementLoadTaggedField
+rt::forward!(EqualElement<*mut LoadTaggedField, HashEqEq<*mut LoadTaggedField>> as CallWith2Args<*mut LoadTaggedField, *const *mut LoadTaggedField, *mut ValueNode, bool, *mut LoadTaggedField, *const *mut LoadTaggedField, *mut *mut ValueNode, (), ()>: call(this: *const Self, lhs: *mut LoadTaggedField, p2: *const *mut LoadTaggedField, p3: *mut *mut ValueNode) -> bool = <EqualElement<*mut LoadTaggedField, HashEqEq<*mut LoadTaggedField>>>::call::<*mut ValueNode>);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> CallWith2Args<*mut Phi, *const *mut Phi, T, bool, *mut Phi, *const *mut Phi, *mut T, (), ()>
+    for EqualElement<*mut Phi, HashEqEq<*mut Phi>>
 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut LoadTaggedField,
-        p2: *const *mut LoadTaggedField,
-        p3: *mut *mut ValueNode,
-    ) -> bool {
-        EqualElementLoadTaggedField::call::<*mut ValueNode>(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> Call_2<*mut Phi, *const *mut Phi, T, bool, *mut Phi, *const *mut Phi, *mut T> for EqualElementPhi_2 {
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: *mut Phi, p2: *const *mut Phi, p3: *mut T) -> bool {
-        EqualElementPhi_2::call::<T>(this, lhs, p2, p3)
+        <EqualElement<*mut Phi, HashEqEq<*mut Phi>>>::call::<T>(this, lhs, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut ValueNode,
-        *const *mut ValueNode,
-        *mut ValueNode,
-        bool,
-        *mut ValueNode,
-        *const *mut ValueNode,
-        *mut *mut ValueNode,
-    > for EqualElementPhi_3
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *mut ValueNode, p2: *const *mut ValueNode, p3: *mut *mut ValueNode) -> bool {
-        EqualElementPhi_3::call::<*mut ValueNode>(this, lhs, p2, p3)
-    }
-}
+rt::forward!(EqualElement<*mut Phi, HashEqEq<*mut ValueNode>> as CallWith2Args<*mut ValueNode, *const *mut ValueNode, *mut ValueNode, bool, *mut ValueNode, *const *mut ValueNode, *mut *mut ValueNode, (), ()>: call(this: *const Self, lhs: *mut ValueNode, p2: *const *mut ValueNode, p3: *mut *mut ValueNode) -> bool = <EqualElement<*mut Phi, HashEqEq<*mut ValueNode>>>::call::<*mut ValueNode>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call_2<*mut ValueNode, *const *mut ValueNode, T, bool, *mut ValueNode, *const *mut ValueNode, *mut T>
-    for EqualElementValueNode
+impl<T: Copy>
+    CallWith2Args<*mut ValueNode, *const *mut ValueNode, T, bool, *mut ValueNode, *const *mut ValueNode, *mut T, (), ()>
+    for EqualElement<*mut ValueNode, HashEqEq<*mut ValueNode>>
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: *mut ValueNode, p2: *const *mut ValueNode, p3: *mut T) -> bool {
-        EqualElementValueNode::call::<T>(this, lhs, p2, p3)
+        <EqualElement<*mut ValueNode, HashEqEq<*mut ValueNode>>>::call::<T>(this, lhs, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementVirtualObject
+rt::forward!(EqualElement<*mut VirtualObject, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut VirtualObject, HashEqEq<*mut NodeBase>>>::call::<SnapshotTableSnapshot<*mut ValueNode, ObjectField>>);
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<T: Copy> CallWithArgs<*const T, *const T, bool, *mut *const T, (), (), (), ()>
+    for EqualElement<*mut T, HashEqEq<*const T>>
 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementVirtualObject::call::<SnapshotTableSnapshot<*mut ValueNode, ObjectField>>(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> Call_3<*const T, *const T, bool, *mut *const T, (), ()> for EqualElement<*mut T, HashEqEq<*const T>> {
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: *const T, p2: *mut *const T) -> bool {
-        <EqualElement<*mut T, HashEqEq<*const T>>>::call_ptr_ref_2(this, lhs, p2)
+        <EqualElement<*mut T, HashEqEq<*const T>>>::call_ptr_ref(this, lhs, p2)
     }
 }
 
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *const HeapObjectHeader,
-        *const *const HeapObjectHeader,
-        WrapperInfo,
-        bool,
-        *const HeapObjectHeader,
-        *const *const HeapObjectHeader,
-        *mut WrapperInfo,
-    > for EqualElementHeapObjectHeader_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *const HeapObjectHeader,
-        p2: *const *const HeapObjectHeader,
-        p3: *mut WrapperInfo,
-    ) -> bool {
-        EqualElementHeapObjectHeader_2::call_ptr_2::<WrapperInfo>(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut HeapObjectHeader, HashEqEq<*const HeapObjectHeader>> as CallWith2Args<*const HeapObjectHeader, *const *const HeapObjectHeader, WrapperInfo, bool, *const HeapObjectHeader, *const *const HeapObjectHeader, *mut WrapperInfo, (), ()>: call(this: *const Self, lhs: *const HeapObjectHeader, p2: *const *const HeapObjectHeader, p3: *mut WrapperInfo) -> bool = <EqualElement<*mut HeapObjectHeader, HashEqEq<*const HeapObjectHeader>>>::call::<WrapperInfo>);
 #[cfg(feature = "redline")]
-impl Call_2<*const Node, *const *const Node, *mut Node, bool, *const Node, *const *const Node, *mut *mut Node>
-    for EqualElementNode
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *const Node, p2: *const *const Node, p3: *mut *mut Node) -> bool {
-        EqualElementNode::call_ptr_2::<*mut Node>(this, lhs, p2, p3)
-    }
-}
+rt::forward!(EqualElement<*mut Node, HashEqEq<*const Node>> as CallWith2Args<*const Node, *const *const Node, *mut Node, bool, *const Node, *const *const Node, *mut *mut Node, (), ()>: call(this: *const Self, lhs: *const Node, p2: *const *const Node, p3: *mut *mut Node) -> bool = <EqualElement<*mut Node, HashEqEq<*const Node>>>::call::<*mut Node>);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<U: Copy, T: Copy> Call_3<*mut U, *mut U, bool, *mut *mut U, (), ()> for EqualElement<*mut T, HashEqEq<*mut U>> {
+impl<U: Copy, T: Copy> CallWithArgs<*mut U, *mut U, bool, *mut *mut U, (), (), (), ()>
+    for EqualElement<*mut T, HashEqEq<*mut U>>
+{
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: *mut U, p2: *mut *mut U) -> bool {
-        <EqualElement<*mut T, HashEqEq<*mut U>>>::call_ptr_ref_3(this, lhs, p2)
+        <EqualElement<*mut T, HashEqEq<*mut U>>>::call_ptr_ref(this, lhs, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> Call_3<*const DictionaryEntry<T>, DictionaryEntry<T>, bool, *mut DictionaryEntry<T>, (), ()>
+impl<T: Copy> CallWithArgs<*const DictionaryEntry<T>, DictionaryEntry<T>, bool, *mut DictionaryEntry<T>, (), (), (), ()>
     for EqualElement<DictionaryEntry<T>, equal_to<DictionaryEntry<T>>, *const DictionaryEntry<T>>
 where
     *const DictionaryEntry<T>: Eq<T>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: *const DictionaryEntry<T>, p2: *mut DictionaryEntry<T>) -> bool {
-        EqualElement::<DictionaryEntry<T>, equal_to<DictionaryEntry<T>>, *const DictionaryEntry<T>>::call_dictionary_entry_ref(this, lhs, p2)
+        EqualElement::<DictionaryEntry<T>, equal_to<DictionaryEntry<T>>, *const DictionaryEntry<T>>::call(this, lhs, p2)
     }
 }
 
-impl<T: Copy> Call_2<i32, *const i32, T, bool, i32, *const i32, *mut T> for EqualElementI32I32 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: i32, p2: *const i32, p3: *mut T) -> bool {
-        EqualElementI32I32::call_i32::<T>(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call_3<i32, i32, bool, *mut i32, (), ()> for EqualElementI32I32 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: i32, p2: *mut i32) -> bool {
-        EqualElementI32I32::call_i32_equal_to(this, lhs, p2)
-    }
-}
-
-#[cfg(feature = "redline")]
-impl Call_2<*const Node, *const *const Node, *mut Node, bool, *const Node, *const *const Node, *mut *mut Node>
-    for EqualElementIdentifier
+impl<T: Copy> CallWith2Args<i32, *const i32, T, bool, i32, *const i32, *mut T, (), ()>
+    for EqualElement<i32, equal_to<i32>>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *const Node, p2: *const *const Node, p3: *mut *mut Node) -> bool {
-        EqualElementIdentifier::call_identifier(this, lhs, p2, p3)
+    unsafe fn call(this: *const Self, lhs: i32, p2: *const i32, p3: *mut T) -> bool {
+        <EqualElement<i32, equal_to<i32>>>::call::<T>(this, lhs, p2, p3)
     }
 }
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<i32, equal_to<i32>> as CallWithArgs<i32, i32, bool, *mut i32, (), (), (), ()>: call(this: *const Self, lhs: i32, p2: *mut i32) -> bool = <EqualElement<i32, equal_to<i32>>>::call_i32);
+#[cfg(feature = "redline")]
+rt::forward!(EqualElement<*mut Identifier, HashEqEq<*const Node>> as CallWith2Args<*const Node, *const *const Node, *mut Node, bool, *const Node, *const *const Node, *mut *mut Node, (), ()>: call(this: *const Self, lhs: *const Node, p2: *const *const Node, p3: *mut *mut Node) -> bool = <EqualElement<*mut Identifier, HashEqEq<*const Node>>>::call_identifier);
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    Call_2<
+    CallWith2Args<
         *mut Isolate,
         *const *mut Isolate,
         vector<T, allocator<T>>,
@@ -9945,7 +5061,9 @@ impl<T: Copy>
         *mut Isolate,
         *const *mut Isolate,
         *mut vector<T, allocator<T>>,
-    > for EqualElementMutrtcvoid
+        (),
+        (),
+    > for EqualElement<*mut rt::c_void, HashEqEq<*mut Isolate>>
 {
     #[inline(always)]
     unsafe fn call(
@@ -9954,9055 +5072,848 @@ impl<T: Copy>
         p2: *const *mut Isolate,
         p3: *mut vector<T, allocator<T>>,
     ) -> bool {
-        EqualElementMutrtcvoid::call_isolate::<T>(this, lhs, p2, p3)
+        <EqualElement<*mut rt::c_void, HashEqEq<*mut Isolate>>>::call_isolate::<T>(this, lhs, p2, p3)
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy> Call_2<pair<T, U>, *const pair<T, U>, V, bool, pair<T, U>, *const pair<T, U>, *mut V>
+impl<T: Copy, U: Copy, V: Copy>
+    CallWith2Args<pair<T, U>, *const pair<T, U>, V, bool, pair<T, U>, *const pair<T, U>, *mut V, (), ()>
     for EqualElement<pair<T, U>, equal_to<pair<T, U>>>
 where
-    pair<T, U>: utility::Eq<T, U>,
+    pair<T, U>: EqWithX<T, U>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: pair<T, U>, p2: *const pair<T, U>, p3: *mut V) -> bool {
-        <EqualElement<pair<T, U>, equal_to<pair<T, U>>>>::call_pair::<V>(this, lhs, p2, p3)
+        <EqualElement<pair<T, U>, equal_to<pair<T, U>>>>::call::<V>(this, lhs, p2, p3)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl
-    Call_2<
-        *const basic_string<i8>,
-        *const basic_string<i8>,
-        pair<Option<unsafe fn()>, Option<unsafe fn()>>,
-        bool,
-        basic_string<i8>,
-        *const basic_string<i8>,
-        *mut pair<Option<unsafe fn()>, Option<unsafe fn()>>,
-    > for EqualElementStringBasicString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *const basic_string<i8>,
-        p2: *const basic_string<i8>,
-        p3: *mut pair<Option<unsafe fn()>, Option<unsafe fn()>>,
-    ) -> bool {
-        EqualElementStringBasicString::call_string_basic_string(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<string, StringEq, *const string> as CallWith2Args<*const string, *const string, pair<Option<unsafe fn()>, Option<unsafe fn()>>, bool, string, *const string, *mut pair<Option<unsafe fn()>, Option<unsafe fn()>>, (), ()>: call(this: *const Self, lhs: *const string, p2: *const string, p3: *mut pair<Option<unsafe fn()>, Option<unsafe fn()>>) -> bool = EqualElement::<string, StringEq, *const string>::call);
 #[cfg(feature = "unittests")]
-impl Call_3<*const basic_string<i8>, basic_string<i8>, bool, *mut basic_string<i8>, (), ()>
-    for EqualElementStringBasicString
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *const basic_string<i8>, p2: *mut basic_string<i8>) -> bool {
-        EqualElementStringBasicString::call_string_eq_i8_string(this, lhs, p2)
-    }
-}
-
+rt::forward!(EqualElement<string, StringEq, *const string> as CallWithArgs<*const string, string, bool, *mut string, (), (), (), ()>: call(this: *const Self, lhs: *const string, p2: *mut string) -> bool = EqualElement::<string, StringEq, *const string>::call_string_eq_i8_string);
 #[cfg(feature = "redline")]
-impl
-    Call_3<
-        basic_string_view<i8, CharTraitsI8>,
-        basic_string_view<i8, CharTraitsI8>,
-        bool,
-        *mut basic_string_view<i8, CharTraitsI8>,
-        (),
-        (),
-    > for EqualElementStringBasicString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: basic_string_view<i8, CharTraitsI8>,
-        p2: *mut basic_string_view<i8, CharTraitsI8>,
-    ) -> bool {
-        EqualElementStringBasicString::call_string_eq_i8_string_view(this, lhs, p2)
-    }
-}
-
+rt::forward!(EqualElement<string, StringEq, *const string> as CallWithArgs<string_view, string_view, bool, *mut string_view, (), (), (), ()>: call(this: *const Self, lhs: string_view, p2: *mut string_view) -> bool = EqualElement::<string, StringEq, *const string>::call_string_eq_i8_string_view);
 #[cfg(feature = "unittests")]
-impl Call_3<u8, u8, bool, *mut u8, (), ()> for EqualElementU8 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: u8, p2: *mut u8) -> bool { EqualElementU8::call_u8_equal_to(this, lhs, p2) }
-}
+rt::forward!(EqualElement<u8, equal_to<u8>> as CallWithArgs<u8, u8, bool, *mut u8, (), (), (), ()>: call(this: *const Self, lhs: u8, p2: *mut u8) -> bool = <EqualElement<u8, equal_to<u8>>>::call);
 
-impl<T: Copy> Call_2<u32, *const u32, T, bool, u32, *const u32, *mut T> for EqualElementU32 {
+impl<T: Copy> CallWith2Args<u32, *const u32, T, bool, u32, *const u32, *mut T, (), ()>
+    for EqualElement<u32, equal_to<u32>>
+{
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: u32, p2: *const u32, p3: *mut T) -> bool {
-        EqualElementU32::call_u32::<T>(this, lhs, p2, p3)
+        <EqualElement<u32, equal_to<u32>>>::call::<T>(this, lhs, p2, p3)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl Call_3<u32, u32, bool, *mut u32, (), ()> for EqualElementU32 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: u32, p2: *mut u32) -> bool {
-        EqualElementU32::call_u32_equal_to(this, lhs, p2)
-    }
-}
+rt::forward!(EqualElement<u32, equal_to<u32>> as CallWithArgs<u32, u32, bool, *mut u32, (), (), (), ()>: call(this: *const Self, lhs: u32, p2: *mut u32) -> bool = <EqualElement<u32, equal_to<u32>>>::call_u32);
 
-impl<T: Copy> Call_2<usize, *const usize, T, bool, usize, *const usize, *mut T> for EqualElementUsize {
+impl<T: Copy> CallWith2Args<usize, *const usize, T, bool, usize, *const usize, *mut T, (), ()>
+    for EqualElement<usize, equal_to<usize>>
+{
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: usize, p2: *const usize, p3: *mut T) -> bool {
-        EqualElementUsize::call_usize::<T>(this, lhs, p2, p3)
+        <EqualElement<usize, equal_to<usize>>>::call::<T>(this, lhs, p2, p3)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl Call_3<u16, u16, bool, *mut u16, (), ()> for EqualElementU16 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: u16, p2: *mut u16) -> bool { EqualElementU16::call_u16(this, lhs, p2) }
-}
-
+rt::forward!(EqualElement<u16, equal_to<u16>> as CallWithArgs<u16, u16, bool, *mut u16, (), (), (), ()>: call(this: *const Self, lhs: u16, p2: *mut u16) -> bool = <EqualElement<u16, equal_to<u16>>>::call);
 #[cfg(feature = "unittests")]
-impl
-    Call_2<
-        SnapshotScopeId,
-        *const SnapshotScopeId,
-        *mut SnapshotSourceScopeData,
-        bool,
-        SnapshotScopeId,
-        *const SnapshotScopeId,
-        *mut *mut SnapshotSourceScopeData,
-    > for EqualElementSnapshotScopeId
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: SnapshotScopeId,
-        p2: *const SnapshotScopeId,
-        p3: *mut *mut SnapshotSourceScopeData,
-    ) -> bool {
-        EqualElementSnapshotScopeId::call_snapshot_scope_id(this, lhs, p2, p3)
-    }
-}
+rt::forward!(EqualElement<SnapshotScopeId, equal_to<SnapshotScopeId>> as CallWith2Args<SnapshotScopeId, *const SnapshotScopeId, *mut SnapshotSourceScopeData, bool, SnapshotScopeId, *const SnapshotScopeId, *mut *mut SnapshotSourceScopeData, (), ()>: call(this: *const Self, lhs: SnapshotScopeId, p2: *const SnapshotScopeId, p3: *mut *mut SnapshotSourceScopeData) -> bool = <EqualElement<SnapshotScopeId, equal_to<SnapshotScopeId>>>::call);
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<WasmCodePointer, equal_to<WasmCodePointer>> as CallWith2Args<WasmCodePointer, *const WasmCodePointer, u32, bool, WasmCodePointer, *const WasmCodePointer, *mut u32, (), ()>: call(this: *const Self, lhs: WasmCodePointer, p2: *const WasmCodePointer, p3: *mut u32) -> bool = <EqualElement<WasmCodePointer, equal_to<WasmCodePointer>>>::call);
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<BlockIndex, equal_to<BlockIndex>> as CallWith2Args<BlockIndex, *const BlockIndex, OptionalVariable, bool, BlockIndex, *const BlockIndex, *mut OptionalVariable, (), ()>: call(this: *const Self, lhs: BlockIndex, p2: *const BlockIndex, p3: *mut OptionalVariable) -> bool = <EqualElement<BlockIndex, equal_to<BlockIndex>>>::call);
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<MemoryAddress, equal_to<MemoryAddress>, *const MemoryAddress> as CallWith2Args<MemoryAddress, *const MemoryAddress, SnapshotTableKeyOpIndex, bool, MemoryAddress, *const MemoryAddress, *mut SnapshotTableKeyOpIndex, (), ()>: call(this: *const Self, lhs: MemoryAddress, p2: *const MemoryAddress, p3: *mut SnapshotTableKeyOpIndex) -> bool = EqualElement::<MemoryAddress, equal_to<MemoryAddress>, *const MemoryAddress>::call);
 
 #[cfg(feature = "v8")]
-impl Call_2<WasmCodePointer, *const WasmCodePointer, u32, bool, WasmCodePointer, *const WasmCodePointer, *mut u32>
-    for EqualElementWasmCodePointer
+impl<T: Copy> CallWith2Args<OpIndex, *const OpIndex, T, bool, OpIndex, *const OpIndex, *mut T, (), ()>
+    for EqualElement<OpIndex, equal_to<OpIndex>>
 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: WasmCodePointer, p2: *const WasmCodePointer, p3: *mut u32) -> bool {
-        EqualElementWasmCodePointer::call_wasm_code_pointer(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    Call_2<
-        BlockIndex,
-        *const BlockIndex,
-        optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>,
-        bool,
-        BlockIndex,
-        *const BlockIndex,
-        *mut optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>,
-    > for EqualElementBlockIndex
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: BlockIndex,
-        p2: *const BlockIndex,
-        p3: *mut optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>,
-    ) -> bool {
-        EqualElementBlockIndex::call_block_index(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    Call_2<
-        MemoryAddress,
-        *const MemoryAddress,
-        SnapshotTableKeyKeyDataOpIndex,
-        bool,
-        MemoryAddress,
-        *const MemoryAddress,
-        *mut SnapshotTableKeyKeyDataOpIndex,
-    > for EqualElementMemoryAddress
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: MemoryAddress,
-        p2: *const MemoryAddress,
-        p3: *mut SnapshotTableKeyKeyDataOpIndex,
-    ) -> bool {
-        EqualElementMemoryAddress::call_memory_address(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> Call_2<OpIndex, *const OpIndex, T, bool, OpIndex, *const OpIndex, *mut T> for EqualElementOpIndex {
     #[inline(always)]
     unsafe fn call(this: *const Self, lhs: OpIndex, p2: *const OpIndex, p3: *mut T) -> bool {
-        EqualElementOpIndex::call_op_index::<T>(this, lhs, p2, p3)
+        <EqualElement<OpIndex, equal_to<OpIndex>>>::call::<T>(this, lhs, p2, p3)
     }
 }
 
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        V<String>,
-        *const V<String>,
-        pair<ElidedStringPart, ElidedStringPart>,
-        bool,
-        V<String>,
-        *const V<String>,
-        *mut pair<ElidedStringPart, ElidedStringPart>,
-    > for EqualElementStringV
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: V<String>,
-        p2: *const V<String>,
-        p3: *mut pair<ElidedStringPart, ElidedStringPart>,
-    ) -> bool {
-        EqualElementStringV::call_string(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Call_3<V<None_>, V<None_>, bool, *mut V<None_>, (), ()> for EqualElementNone {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: V<None_>, p2: *mut V<None_>) -> bool {
-        EqualElementNone::call_none(this, lhs, p2)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementAbort
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementAbort::call_abort(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementAllocateElementsArray
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementAllocateElementsArray::call_allocate_elements_array(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementAllocationBlock
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementAllocationBlock::call_allocation_block(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementArgumentsElements
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementArgumentsElements::call_arguments_elements(this, lhs, p2, p3)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementArgumentsLength
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementArgumentsLength::call_arguments_length(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElementString_2 as CallWith2Args<V<String>, *const V<String>, pair<ElidedStringPart, ElidedStringPart>, bool, V<String>, *const V<String>, *mut pair<ElidedStringPart, ElidedStringPart>, (), ()>: call(this: *const Self, lhs: V<String>, p2: *const V<String>, p3: *mut pair<ElidedStringPart, ElidedStringPart>) -> bool = Self::call);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementAssertEscapeAnalysisElided
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementAssertEscapeAnalysisElided::call_assert_escape_analysis_elided(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElementNone as CallWithArgs<V<None_>, V<None_>, bool, *mut V<None_>, (), (), (), ()>: call(this: *const Self, lhs: V<None_>, p2: *mut V<None_>) -> bool = Self::call);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementAssertInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementAssertInt32::call_assert_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Abort, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Abort, HashEqEq<*mut NodeBase>>>::call_abort);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementAssertPeeled
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementAssertPeeled::call_assert_peeled(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut AllocateElementsArray, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut AllocateElementsArray, HashEqEq<*mut NodeBase>>>::call_allocate_elements_array);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementAssertRangeFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementAssertRangeFloat64::call_assert_range_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut AllocationBlock, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut AllocationBlock, HashEqEq<*mut NodeBase>>>::call_allocation_block);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementAssertRangeInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementAssertRangeInt32::call_assert_range_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ArgumentsElements, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ArgumentsElements, HashEqEq<*mut NodeBase>>>::call_arguments_elements);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementAssumeMap
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementAssumeMap::call_assume_map(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ArgumentsLength, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ArgumentsLength, HashEqEq<*mut NodeBase>>>::call_arguments_length);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementAssumeType
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementAssumeType::call_assume_type(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut AssertEscapeAnalysisElided, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut AssertEscapeAnalysisElided, HashEqEq<*mut NodeBase>>>::call_assert_escape_analysis_elided);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBigIntBinaryOperation
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBigIntBinaryOperation::call_bigint_binary_operation(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut AssertInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut AssertInt32, HashEqEq<*mut NodeBase>>>::call_assert_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBigIntCompare
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBigIntCompare::call_bigint_compare(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut AssertPeeled, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut AssertPeeled, HashEqEq<*mut NodeBase>>>::call_assert_peeled);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBigIntNegate
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBigIntNegate::call_bigint_negate(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut AssertRangeFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut AssertRangeFloat64, HashEqEq<*mut NodeBase>>>::call_assert_range_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfFloat64Compare
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfFloat64Compare::call_branch_if_float64_compare(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut AssertRangeInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut AssertRangeInt32, HashEqEq<*mut NodeBase>>>::call_assert_range_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfFloat64IsHole
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfFloat64IsHole::call_branch_if_float64_is_hole(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut AssumeMap, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut AssumeMap, HashEqEq<*mut NodeBase>>>::call_assume_map);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfFloat64IsUndefinedOrHole
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfFloat64IsUndefinedOrHole::call_branch_if_float64_is_undefined_or_hole(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut AssumeType, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut AssumeType, HashEqEq<*mut NodeBase>>>::call_assume_type);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfFloat64ToBooleanTrue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfFloat64ToBooleanTrue::call_branch_if_float64_to_boolean_true(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BigIntBinaryOperation, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BigIntBinaryOperation, HashEqEq<*mut NodeBase>>>::call_bigint_binary_operation);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfHoleyFloat64ToBooleanTrue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfHoleyFloat64ToBooleanTrue::call_branch_if_holey_float64_to_boolean_true(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BigIntCompare, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BigIntCompare, HashEqEq<*mut NodeBase>>>::call_bigint_compare);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfInt32BitwiseAndNonZero
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfInt32BitwiseAndNonZero::call_branch_if_int32_bitwise_and_non_zero(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BigIntNegate, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BigIntNegate, HashEqEq<*mut NodeBase>>>::call_bigint_negate);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfInt32Compare
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfInt32Compare::call_branch_if_int32_compare(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfFloat64Compare, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfFloat64Compare, HashEqEq<*mut NodeBase>>>::call_branch_if_float64_compare);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfInt32ToBooleanTrue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfInt32ToBooleanTrue::call_branch_if_int32_to_boolean_true(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfFloat64IsHole, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfFloat64IsHole, HashEqEq<*mut NodeBase>>>::call_branch_if_float64_is_hole);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfIntPtrToBooleanTrue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfIntPtrToBooleanTrue::call_branch_if_int_ptr_to_boolean_true(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfFloat64IsUndefinedOrHole, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfFloat64IsUndefinedOrHole, HashEqEq<*mut NodeBase>>>::call_branch_if_float64_is_undefined_or_hole);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfJSReceiver
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfJSReceiver::call_branch_if_js_receiver(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfFloat64ToBooleanTrue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfFloat64ToBooleanTrue, HashEqEq<*mut NodeBase>>>::call_branch_if_float64_to_boolean_true);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfReferenceEqual
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfReferenceEqual::call_branch_if_reference_equal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfHoleyFloat64ToBooleanTrue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfHoleyFloat64ToBooleanTrue, HashEqEq<*mut NodeBase>>>::call_branch_if_holey_float64_to_boolean_true);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfRootConstant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfRootConstant::call_branch_if_root_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfInt32BitwiseAndNonZero, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfInt32BitwiseAndNonZero, HashEqEq<*mut NodeBase>>>::call_branch_if_int32_bitwise_and_non_zero);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfSmi
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfSmi::call_branch_if_smi(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfInt32Compare, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfInt32Compare, HashEqEq<*mut NodeBase>>>::call_branch_if_int32_compare);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfToBooleanTrue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfToBooleanTrue::call_branch_if_to_boolean_true(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfInt32ToBooleanTrue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfInt32ToBooleanTrue, HashEqEq<*mut NodeBase>>>::call_branch_if_int32_to_boolean_true);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfTypedArrayBounds
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfTypedArrayBounds::call_branch_if_typed_array_bounds(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfIntPtrToBooleanTrue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfIntPtrToBooleanTrue, HashEqEq<*mut NodeBase>>>::call_branch_if_int_ptr_to_boolean_true);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfUint32Compare
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfUint32Compare::call_branch_if_uint32_compare(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfJSReceiver, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfJSReceiver, HashEqEq<*mut NodeBase>>>::call_branch_if_js_receiver);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfUndefinedOrNull
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfUndefinedOrNull::call_branch_if_undefined_or_null(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfReferenceEqual, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfReferenceEqual, HashEqEq<*mut NodeBase>>>::call_branch_if_reference_equal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBranchIfUndetectable
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBranchIfUndetectable::call_branch_if_undetectable(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfRootConstant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfRootConstant, HashEqEq<*mut NodeBase>>>::call_branch_if_root_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBuiltinStringFromCharCode
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBuiltinStringFromCharCode::call_builtin_string_from_char_code(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfSmi, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfSmi, HashEqEq<*mut NodeBase>>>::call_branch_if_smi);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementBuiltinStringPrototypeCharCodeOrCodePointAt
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementBuiltinStringPrototypeCharCodeOrCodePointAt::call_builtin_string_prototype_char_code_or_code_point_at(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfToBooleanTrue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfToBooleanTrue, HashEqEq<*mut NodeBase>>>::call_branch_if_to_boolean_true);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCall
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCall::call_call(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfTypedArrayBounds, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfTypedArrayBounds, HashEqEq<*mut NodeBase>>>::call_branch_if_typed_array_bounds);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCallBuiltin
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCallBuiltin::call_call_builtin(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfUint32Compare, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfUint32Compare, HashEqEq<*mut NodeBase>>>::call_branch_if_uint32_compare);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCallForwardVarargs
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCallForwardVarargs::call_call_forward_varargs(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfUndefinedOrNull, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfUndefinedOrNull, HashEqEq<*mut NodeBase>>>::call_branch_if_undefined_or_null);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCallKnownApiFunction
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCallKnownApiFunction::call_call_known_api_function(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BranchIfUndetectable, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BranchIfUndetectable, HashEqEq<*mut NodeBase>>>::call_branch_if_undetectable);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCallKnownBuiltin
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCallKnownBuiltin::call_call_known_builtin(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BuiltinStringFromCharCode, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BuiltinStringFromCharCode, HashEqEq<*mut NodeBase>>>::call_builtin_string_from_char_code);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCallKnownJSFunction
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCallKnownJSFunction::call_call_known_js_function(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut BuiltinStringPrototypeCharCodeOrCodePointAt, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut BuiltinStringPrototypeCharCodeOrCodePointAt, HashEqEq<*mut NodeBase>>>::call_builtin_string_prototype_char_code_or_code_point_at);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCallRuntime
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCallRuntime::call_call_runtime(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut maglev_ir::Call, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut maglev_ir::Call, HashEqEq<*mut NodeBase>>>::call_call);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCallSelf
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCallSelf::call_call_self(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CallBuiltin, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CallBuiltin, HashEqEq<*mut NodeBase>>>::call_call_builtin);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCallWithArrayLike
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCallWithArrayLike::call_call_with_array_like(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CallForwardVarargs, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CallForwardVarargs, HashEqEq<*mut NodeBase>>>::call_call_forward_varargs);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCallWithSpread
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCallWithSpread::call_call_with_spread(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CallKnownApiFunction, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CallKnownApiFunction, HashEqEq<*mut NodeBase>>>::call_call_known_api_function);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementChangeFloat64ToHoleyFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementChangeFloat64ToHoleyFloat64::call_change_float64_to_holey_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CallKnownBuiltin, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CallKnownBuiltin, HashEqEq<*mut NodeBase>>>::call_call_known_builtin);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementChangeInt32ToFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementChangeInt32ToFloat64::call_change_int32_to_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CallKnownJSFunction, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CallKnownJSFunction, HashEqEq<*mut NodeBase>>>::call_call_known_js_function);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementChangeInt32ToHoleyFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementChangeInt32ToHoleyFloat64::call_change_int32_to_holey_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CallRuntime, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CallRuntime, HashEqEq<*mut NodeBase>>>::call_call_runtime);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementChangeIntPtrToFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementChangeIntPtrToFloat64::call_change_int_ptr_to_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CallSelf, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CallSelf, HashEqEq<*mut NodeBase>>>::call_call_self);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementChangeUint32ToFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementChangeUint32ToFloat64::call_change_uint32_to_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CallWithArrayLike, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CallWithArrayLike, HashEqEq<*mut NodeBase>>>::call_call_with_array_like);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementChangeUint32ToHoleyFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementChangeUint32ToHoleyFloat64::call_change_uint32_to_holey_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CallWithSpread, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CallWithSpread, HashEqEq<*mut NodeBase>>>::call_call_with_spread);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckCacheIndicesNotCleared
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckCacheIndicesNotCleared::call_check_cache_indices_not_cleared(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ChangeFloat64ToHoleyFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ChangeFloat64ToHoleyFloat64, HashEqEq<*mut NodeBase>>>::call_change_float64_to_holey_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckConstructResult
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckConstructResult::call_check_construct_result(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ChangeInt32ToFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ChangeInt32ToFloat64, HashEqEq<*mut NodeBase>>>::call_change_int32_to_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckDerivedConstructResult
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckDerivedConstructResult::call_check_derived_construct_result(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ChangeInt32ToHoleyFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ChangeInt32ToHoleyFloat64, HashEqEq<*mut NodeBase>>>::call_change_int32_to_holey_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckDetectableCallable
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckDetectableCallable::call_check_detectable_callable(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ChangeIntPtrToFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ChangeIntPtrToFloat64, HashEqEq<*mut NodeBase>>>::call_change_int_ptr_to_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckDynamicValue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckDynamicValue::call_check_dynamic_value(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ChangeUint32ToFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ChangeUint32ToFloat64, HashEqEq<*mut NodeBase>>>::call_change_uint32_to_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckFloat64IsSmi
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckFloat64IsSmi::call_check_float64_is_smi(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ChangeUint32ToHoleyFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ChangeUint32ToHoleyFloat64, HashEqEq<*mut NodeBase>>>::call_change_uint32_to_holey_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckFloat64SameValue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckFloat64SameValue::call_check_float64_same_value(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckCacheIndicesNotCleared, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckCacheIndicesNotCleared, HashEqEq<*mut NodeBase>>>::call_check_cache_indices_not_cleared);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckHeapObject
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckHeapObject::call_check_heap_object(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckConstructResult, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckConstructResult, HashEqEq<*mut NodeBase>>>::call_check_construct_result);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckHoleyFloat64IsSmi
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckHoleyFloat64IsSmi::call_check_holey_float64_is_smi(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckDerivedConstructResult, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckDerivedConstructResult, HashEqEq<*mut NodeBase>>>::call_check_derived_construct_result);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckHoleyFloat64NotHoleOrUndefined
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckHoleyFloat64NotHoleOrUndefined::call_check_holey_float64_not_hole_or_undefined(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckDetectableCallable, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckDetectableCallable, HashEqEq<*mut NodeBase>>>::call_check_detectable_callable);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckHomomorphicMap
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckHomomorphicMap::call_check_homomorphic_map(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckDynamicValue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckDynamicValue, HashEqEq<*mut NodeBase>>>::call_check_dynamic_value);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckInstanceType
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckInstanceType::call_check_instance_type(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckFloat64IsSmi, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckFloat64IsSmi, HashEqEq<*mut NodeBase>>>::call_check_float64_is_smi);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckInt32Condition
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckInt32Condition::call_check_int32_condition(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckFloat64SameValue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckFloat64SameValue, HashEqEq<*mut NodeBase>>>::call_check_float64_same_value);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckInt32IsSmi
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckInt32IsSmi::call_check_int32_is_smi(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckHeapObject, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckHeapObject, HashEqEq<*mut NodeBase>>>::call_check_heap_object);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckIntPtrIsSmi
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckIntPtrIsSmi::call_check_int_ptr_is_smi(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckHoleyFloat64IsSmi, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckHoleyFloat64IsSmi, HashEqEq<*mut NodeBase>>>::call_check_holey_float64_is_smi);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckJSDataViewBounds
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckJSDataViewBounds::call_check_js_data_view_bounds(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckHoleyFloat64NotHoleOrUndefined, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckHoleyFloat64NotHoleOrUndefined, HashEqEq<*mut NodeBase>>>::call_check_holey_float64_not_hole_or_undefined);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckJSReceiverOrNullOrUndefined
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckJSReceiverOrNullOrUndefined::call_check_js_receiver_or_null_or_undefined(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckHomomorphicMap, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckHomomorphicMap, HashEqEq<*mut NodeBase>>>::call_check_homomorphic_map);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckMaglevType
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckMaglevType::call_check_maglev_type(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckInstanceType, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckInstanceType, HashEqEq<*mut NodeBase>>>::call_check_instance_type);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckMaps
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckMaps::call_check_maps(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckInt32Condition, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckInt32Condition, HashEqEq<*mut NodeBase>>>::call_check_int32_condition);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckMapsWithAlreadyLoadedMap
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckMapsWithAlreadyLoadedMap::call_check_maps_with_already_loaded_map(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckInt32IsSmi, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckInt32IsSmi, HashEqEq<*mut NodeBase>>>::call_check_int32_is_smi);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckMapsWithMigration
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckMapsWithMigration::call_check_maps_with_migration(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckIntPtrIsSmi, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckIntPtrIsSmi, HashEqEq<*mut NodeBase>>>::call_check_int_ptr_is_smi);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckMapsWithMigrationAndDeopt
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckMapsWithMigrationAndDeopt::call_check_maps_with_migration_and_deopt(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckJSDataViewBounds, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckJSDataViewBounds, HashEqEq<*mut NodeBase>>>::call_check_js_data_view_bounds);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckNotHole
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckNotHole::call_check_not_hole(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckJSReceiverOrNullOrUndefined, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckJSReceiverOrNullOrUndefined, HashEqEq<*mut NodeBase>>>::call_check_js_receiver_or_null_or_undefined);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckNotUndefined
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckNotUndefined::call_check_not_undefined(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckMaglevType, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckMaglevType, HashEqEq<*mut NodeBase>>>::call_check_maglev_type);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckNumber
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckNumber::call_check_number(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckMaps, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckMaps, HashEqEq<*mut NodeBase>>>::call_check_maps);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckSmi
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckSmi::call_check_smi(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckMapsWithAlreadyLoadedMap, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckMapsWithAlreadyLoadedMap, HashEqEq<*mut NodeBase>>>::call_check_maps_with_already_loaded_map);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckString::call_check_string(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckMapsWithMigration, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckMapsWithMigration, HashEqEq<*mut NodeBase>>>::call_check_maps_with_migration);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckStringOrOddball
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckStringOrOddball::call_check_string_or_oddball(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckMapsWithMigrationAndDeopt, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckMapsWithMigrationAndDeopt, HashEqEq<*mut NodeBase>>>::call_check_maps_with_migration_and_deopt);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckStringOrStringWrapper
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckStringOrStringWrapper::call_check_string_or_string_wrapper(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckNotHole, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckNotHole, HashEqEq<*mut NodeBase>>>::call_check_not_hole);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckSymbol
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckSymbol::call_check_symbol(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckNotUndefined, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckNotUndefined, HashEqEq<*mut NodeBase>>>::call_check_not_undefined);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckTypedArrayBounds
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckTypedArrayBounds::call_check_typed_array_bounds(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckNumber, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckNumber, HashEqEq<*mut NodeBase>>>::call_check_number);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckTypedArrayValid
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckTypedArrayValid::call_check_typed_array_valid(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckSmi, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckSmi, HashEqEq<*mut NodeBase>>>::call_check_smi);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckUint32IsSmi
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckUint32IsSmi::call_check_uint32_is_smi(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckString, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckString, HashEqEq<*mut NodeBase>>>::call_check_string);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckValue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckValue::call_check_value(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckStringOrOddball, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckStringOrOddball, HashEqEq<*mut NodeBase>>>::call_check_string_or_oddball);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckValueEqualsInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckValueEqualsInt32::call_check_value_equals_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckStringOrStringWrapper, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckStringOrStringWrapper, HashEqEq<*mut NodeBase>>>::call_check_string_or_string_wrapper);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckValueEqualsString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckValueEqualsString::call_check_value_equals_string(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckSymbol, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckSymbol, HashEqEq<*mut NodeBase>>>::call_check_symbol);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedFloat64ToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedFloat64ToInt32::call_checked_float64_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckTypedArrayBounds, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckTypedArrayBounds, HashEqEq<*mut NodeBase>>>::call_check_typed_array_bounds);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedFloat64ToSmiSizedInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedFloat64ToSmiSizedInt32::call_checked_float64_to_smi_sized_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckTypedArrayValid, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckTypedArrayValid, HashEqEq<*mut NodeBase>>>::call_check_typed_array_valid);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedFloat64ToUint32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedFloat64ToUint32::call_checked_float64_to_uint32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckUint32IsSmi, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckUint32IsSmi, HashEqEq<*mut NodeBase>>>::call_check_uint32_is_smi);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedHoleyFloat64ToFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedHoleyFloat64ToFloat64::call_checked_holey_float64_to_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckValue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckValue, HashEqEq<*mut NodeBase>>>::call_check_value);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedHoleyFloat64ToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedHoleyFloat64ToInt32::call_checked_holey_float64_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckValueEqualsInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckValueEqualsInt32, HashEqEq<*mut NodeBase>>>::call_check_value_equals_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedHoleyFloat64ToSmiSizedInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedHoleyFloat64ToSmiSizedInt32::call_checked_holey_float64_to_smi_sized_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckValueEqualsString, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckValueEqualsString, HashEqEq<*mut NodeBase>>>::call_check_value_equals_string);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedHoleyFloat64ToUint32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedHoleyFloat64ToUint32::call_checked_holey_float64_to_uint32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedFloat64ToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedFloat64ToInt32, HashEqEq<*mut NodeBase>>>::call_checked_float64_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedInt32ToUint32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedInt32ToUint32::call_checked_int32_to_uint32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedFloat64ToSmiSizedInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedFloat64ToSmiSizedInt32, HashEqEq<*mut NodeBase>>>::call_checked_float64_to_smi_sized_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedIntPtrToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedIntPtrToInt32::call_checked_int_ptr_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedFloat64ToUint32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedFloat64ToUint32, HashEqEq<*mut NodeBase>>>::call_checked_float64_to_uint32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedIntPtrToUint32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedIntPtrToUint32::call_checked_int_ptr_to_uint32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedHoleyFloat64ToFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedHoleyFloat64ToFloat64, HashEqEq<*mut NodeBase>>>::call_checked_holey_float64_to_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedInternalizedString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedInternalizedString::call_checked_internalized_string(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>>>::call_checked_holey_float64_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedNumberOrOddballToFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedNumberOrOddballToFloat64::call_checked_number_or_oddball_to_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedHoleyFloat64ToSmiSizedInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedHoleyFloat64ToSmiSizedInt32, HashEqEq<*mut NodeBase>>>::call_checked_holey_float64_to_smi_sized_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedNumberOrOddballToHoleyFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedNumberOrOddballToHoleyFloat64::call_checked_number_or_oddball_to_holey_float64(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedHoleyFloat64ToUint32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedHoleyFloat64ToUint32, HashEqEq<*mut NodeBase>>>::call_checked_holey_float64_to_uint32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedNumberOrOddballToUint8Clamped
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedNumberOrOddballToUint8Clamped::call_checked_number_or_oddball_to_uint8_clamped(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedInt32ToUint32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedInt32ToUint32, HashEqEq<*mut NodeBase>>>::call_checked_int32_to_uint32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedNumberToFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedNumberToFloat64::call_checked_number_to_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedIntPtrToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedIntPtrToInt32, HashEqEq<*mut NodeBase>>>::call_checked_int_ptr_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedNumberToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedNumberToInt32::call_checked_number_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedIntPtrToUint32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedIntPtrToUint32, HashEqEq<*mut NodeBase>>>::call_checked_int_ptr_to_uint32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedObjectToIndex
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedObjectToIndex::call_checked_object_to_index(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedInternalizedString, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedInternalizedString, HashEqEq<*mut NodeBase>>>::call_checked_internalized_string);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedSmiDecrement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedSmiDecrement::call_checked_smi_decrement(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedNumberOrOddballToFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedNumberOrOddballToFloat64, HashEqEq<*mut NodeBase>>>::call_checked_number_or_oddball_to_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedSmiIncrement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedSmiIncrement::call_checked_smi_increment(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedNumberOrOddballToHoleyFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedNumberOrOddballToHoleyFloat64, HashEqEq<*mut NodeBase>>>::call_checked_number_or_oddball_to_holey_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedSmiSizedInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedSmiSizedInt32::call_checked_smi_sized_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedNumberOrOddballToUint8Clamped, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedNumberOrOddballToUint8Clamped, HashEqEq<*mut NodeBase>>>::call_checked_number_or_oddball_to_uint8_clamped);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedSmiTagFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedSmiTagFloat64::call_checked_smi_tag_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedNumberToFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedNumberToFloat64, HashEqEq<*mut NodeBase>>>::call_checked_number_to_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedSmiTagHoleyFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedSmiTagHoleyFloat64::call_checked_smi_tag_holey_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedNumberToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedNumberToInt32, HashEqEq<*mut NodeBase>>>::call_checked_number_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedSmiTagInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedSmiTagInt32::call_checked_smi_tag_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedObjectToIndex, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedObjectToIndex, HashEqEq<*mut NodeBase>>>::call_checked_object_to_index);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedSmiTagIntPtr
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedSmiTagIntPtr::call_checked_smi_tag_int_ptr(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedSmiDecrement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedSmiDecrement, HashEqEq<*mut NodeBase>>>::call_checked_smi_decrement);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedSmiTagUint32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedSmiTagUint32::call_checked_smi_tag_uint32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedSmiIncrement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedSmiIncrement, HashEqEq<*mut NodeBase>>>::call_checked_smi_increment);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedSmiUntag
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedSmiUntag::call_checked_smi_untag(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedSmiSizedInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedSmiSizedInt32, HashEqEq<*mut NodeBase>>>::call_checked_smi_sized_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckedUint32ToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckedUint32ToInt32::call_checked_uint32_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedSmiTagFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedSmiTagFloat64, HashEqEq<*mut NodeBase>>>::call_checked_smi_tag_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCheckpointedJump
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCheckpointedJump::call_checkpointed_jump(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedSmiTagHoleyFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedSmiTagHoleyFloat64, HashEqEq<*mut NodeBase>>>::call_checked_smi_tag_holey_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementConsStringMap
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementConsStringMap::call_cons_string_map(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedSmiTagInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedSmiTagInt32, HashEqEq<*mut NodeBase>>>::call_checked_smi_tag_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementConstantGapMove
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementConstantGapMove::call_constant_gap_move(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedSmiTagIntPtr, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedSmiTagIntPtr, HashEqEq<*mut NodeBase>>>::call_checked_smi_tag_int_ptr);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementConstruct
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementConstruct::call_construct(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedSmiTagUint32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedSmiTagUint32, HashEqEq<*mut NodeBase>>>::call_checked_smi_tag_uint32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementConstructForwardVarargs
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementConstructForwardVarargs::call_construct_forward_varargs(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedSmiUntag, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedSmiUntag, HashEqEq<*mut NodeBase>>>::call_checked_smi_untag);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementConstructWithSpread
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementConstructWithSpread::call_construct_with_spread(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckedUint32ToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckedUint32ToInt32, HashEqEq<*mut NodeBase>>>::call_checked_uint32_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementConvertHoleToUndefined
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementConvertHoleToUndefined::call_convert_hole_to_undefined(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CheckpointedJump, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CheckpointedJump, HashEqEq<*mut NodeBase>>>::call_checkpointed_jump);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementConvertReceiver
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementConvertReceiver::call_convert_receiver(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ConsStringMap, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ConsStringMap, HashEqEq<*mut NodeBase>>>::call_cons_string_map);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCreateArrayLiteral
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCreateArrayLiteral::call_create_array_literal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ConstantGapMove, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ConstantGapMove, HashEqEq<*mut NodeBase>>>::call_constant_gap_move);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCreateClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCreateClosure::call_create_closure(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut maglev_ir::Construct, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut maglev_ir::Construct, HashEqEq<*mut NodeBase>>>::call_construct);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCreateFastArrayElements
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCreateFastArrayElements::call_create_fast_array_elements(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ConstructForwardVarargs, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ConstructForwardVarargs, HashEqEq<*mut NodeBase>>>::call_construct_forward_varargs);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCreateFunctionContext
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCreateFunctionContext::call_create_function_context(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ConstructWithSpread, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ConstructWithSpread, HashEqEq<*mut NodeBase>>>::call_construct_with_spread);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCreateObjectLiteral
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCreateObjectLiteral::call_create_object_literal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ConvertHoleToUndefined, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ConvertHoleToUndefined, HashEqEq<*mut NodeBase>>>::call_convert_hole_to_undefined);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCreateRegExpLiteral
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCreateRegExpLiteral::call_create_regexp_literal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ConvertReceiver, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ConvertReceiver, HashEqEq<*mut NodeBase>>>::call_convert_receiver);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCreateShallowArrayLiteral
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCreateShallowArrayLiteral::call_create_shallow_array_literal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CreateArrayLiteral, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CreateArrayLiteral, HashEqEq<*mut NodeBase>>>::call_create_array_literal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementCreateShallowObjectLiteral
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementCreateShallowObjectLiteral::call_create_shallow_object_literal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CreateClosure, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CreateClosure, HashEqEq<*mut NodeBase>>>::call_create_closure);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementDead
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementDead::call_dead(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CreateFastArrayElements, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CreateFastArrayElements, HashEqEq<*mut NodeBase>>>::call_create_fast_array_elements);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementDeadValue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementDeadValue::call_dead_value(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CreateFunctionContext, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CreateFunctionContext, HashEqEq<*mut NodeBase>>>::call_create_function_context);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementDebugBreak
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementDebugBreak::call_debug_break(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CreateObjectLiteral, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CreateObjectLiteral, HashEqEq<*mut NodeBase>>>::call_create_object_literal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementDefineKeyedOwnGeneric
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementDefineKeyedOwnGeneric::call_define_keyed_own_generic(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CreateRegExpLiteral, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CreateRegExpLiteral, HashEqEq<*mut NodeBase>>>::call_create_regexp_literal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementDefineNamedOwnGeneric
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementDefineNamedOwnGeneric::call_define_named_own_generic(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CreateShallowArrayLiteral, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CreateShallowArrayLiteral, HashEqEq<*mut NodeBase>>>::call_create_shallow_array_literal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementDeleteProperty
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementDeleteProperty::call_delete_property(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut CreateShallowObjectLiteral, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut CreateShallowObjectLiteral, HashEqEq<*mut NodeBase>>>::call_create_shallow_object_literal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementDeopt
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementDeopt::call_deopt(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Dead, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Dead, HashEqEq<*mut NodeBase>>>::call_dead);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementEnsureWritableFastElements
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementEnsureWritableFastElements::call_ensure_writable_fast_elements(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut DeadValue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut DeadValue, HashEqEq<*mut NodeBase>>>::call_dead_value);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementExtendPropertiesBackingStore
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementExtendPropertiesBackingStore::call_extend_properties_backing_store(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut DebugBreak, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut DebugBreak, HashEqEq<*mut NodeBase>>>::call_debug_break);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFastCreateClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFastCreateClosure::call_fast_create_closure(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut DefineKeyedOwnGeneric, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut DefineKeyedOwnGeneric, HashEqEq<*mut NodeBase>>>::call_define_keyed_own_generic);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Abs
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Abs::call_float64_abs(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut DefineNamedOwnGeneric, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut DefineNamedOwnGeneric, HashEqEq<*mut NodeBase>>>::call_define_named_own_generic);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Add
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Add::call_float64_add(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut DeleteProperty, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut DeleteProperty, HashEqEq<*mut NodeBase>>>::call_delete_property);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Compare
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Compare::call_float64_compare(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Deopt, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Deopt, HashEqEq<*mut NodeBase>>>::call_deopt);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Constant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Constant::call_float64_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut EnsureWritableFastElements, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut EnsureWritableFastElements, HashEqEq<*mut NodeBase>>>::call_ensure_writable_fast_elements);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64CountLeadingZeros
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64CountLeadingZeros::call_float64_count_leading_zeros(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ExtendPropertiesBackingStore, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ExtendPropertiesBackingStore, HashEqEq<*mut NodeBase>>>::call_extend_properties_backing_store);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Divide
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Divide::call_float64_divide(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut FastCreateClosure, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut FastCreateClosure, HashEqEq<*mut NodeBase>>>::call_fast_create_closure);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Exponentiate
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Exponentiate::call_float64_exponentiate(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Abs, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Abs, HashEqEq<*mut NodeBase>>>::call_float64_abs);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Ieee754Binary
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Ieee754Binary::call_float64_ieee754_binary(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Add, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Add, HashEqEq<*mut NodeBase>>>::call_float64_add);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Ieee754Unary
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Ieee754Unary::call_float64_ieee754_unary(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Compare, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Compare, HashEqEq<*mut NodeBase>>>::call_float64_compare);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Max
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Max::call_float64_max(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Constant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Constant, HashEqEq<*mut NodeBase>>>::call_float64_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Min
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Min::call_float64_min(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64CountLeadingZeros, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64CountLeadingZeros, HashEqEq<*mut NodeBase>>>::call_float64_count_leading_zeros);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Modulus
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Modulus::call_float64_modulus(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Divide, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Divide, HashEqEq<*mut NodeBase>>>::call_float64_divide);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Multiply
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Multiply::call_float64_multiply(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Exponentiate, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Exponentiate, HashEqEq<*mut NodeBase>>>::call_float64_exponentiate);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Negate
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Negate::call_float64_negate(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Ieee754Binary, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Ieee754Binary, HashEqEq<*mut NodeBase>>>::call_float64_ieee754_binary);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Round
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Round::call_float64_round(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Ieee754Unary, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Ieee754Unary, HashEqEq<*mut NodeBase>>>::call_float64_ieee754_unary);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64RoundToFloat32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64RoundToFloat32::call_float64_round_to_float32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Max, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Max, HashEqEq<*mut NodeBase>>>::call_float64_max);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64SameValue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64SameValue::call_float64_same_value(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Min, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Min, HashEqEq<*mut NodeBase>>>::call_float64_min);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64SpeculateSafeAdd
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64SpeculateSafeAdd::call_float64_speculate_safe_add(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Modulus, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Modulus, HashEqEq<*mut NodeBase>>>::call_float64_modulus);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Sqrt
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Sqrt::call_float64_sqrt(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Multiply, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Multiply, HashEqEq<*mut NodeBase>>>::call_float64_multiply);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64Subtract
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64Subtract::call_float64_subtract(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Negate, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Negate, HashEqEq<*mut NodeBase>>>::call_float64_negate);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64ToBoolean
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64ToBoolean::call_float64_to_boolean(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Round, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Round, HashEqEq<*mut NodeBase>>>::call_float64_round);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64ToSilencedFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64ToSilencedFloat64::call_float64_to_silenced_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64RoundToFloat32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64RoundToFloat32, HashEqEq<*mut NodeBase>>>::call_float64_round_to_float32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64ToString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64ToString::call_float64_to_string(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64SameValue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64SameValue, HashEqEq<*mut NodeBase>>>::call_float64_same_value);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64ToTagged
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64ToTagged::call_float64_to_tagged(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64SpeculateSafeAdd, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64SpeculateSafeAdd, HashEqEq<*mut NodeBase>>>::call_float64_speculate_safe_add);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFloat64ToUint8Clamped
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFloat64ToUint8Clamped::call_float64_to_uint8_clamped(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Sqrt, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Sqrt, HashEqEq<*mut NodeBase>>>::call_float64_sqrt);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementForInNext
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementForInNext::call_for_in_next(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64Subtract, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64Subtract, HashEqEq<*mut NodeBase>>>::call_float64_subtract);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementForInPrepare
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementForInPrepare::call_for_in_prepare(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64ToBoolean, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64ToBoolean, HashEqEq<*mut NodeBase>>>::call_float64_to_boolean);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFulfillPromise
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFulfillPromise::call_fulfill_promise(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64ToSilencedFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64ToSilencedFloat64, HashEqEq<*mut NodeBase>>>::call_float64_to_silenced_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementFunctionEntryStackCheck
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementFunctionEntryStackCheck::call_function_entry_stack_check(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64ToString, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64ToString, HashEqEq<*mut NodeBase>>>::call_float64_to_string);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGapMove
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGapMove::call_gap_move(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64ToTagged, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64ToTagged, HashEqEq<*mut NodeBase>>>::call_float64_to_tagged);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGeneratorRestoreRegister
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGeneratorRestoreRegister::call_generator_restore_register(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Float64ToUint8Clamped, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Float64ToUint8Clamped, HashEqEq<*mut NodeBase>>>::call_float64_to_uint8_clamped);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGeneratorStore
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGeneratorStore::call_generator_store(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ForInNext, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ForInNext, HashEqEq<*mut NodeBase>>>::call_for_in_next);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericAdd
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericAdd::call_generic_add(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ForInPrepare, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ForInPrepare, HashEqEq<*mut NodeBase>>>::call_for_in_prepare);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericBitwiseAnd
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericBitwiseAnd::call_generic_bitwise_and(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut FulfillPromise, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut FulfillPromise, HashEqEq<*mut NodeBase>>>::call_fulfill_promise);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericBitwiseNot
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericBitwiseNot::call_generic_bitwise_not(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut FunctionEntryStackCheck, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut FunctionEntryStackCheck, HashEqEq<*mut NodeBase>>>::call_function_entry_stack_check);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericBitwiseOr
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericBitwiseOr::call_generic_bitwise_or(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GapMove, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GapMove, HashEqEq<*mut NodeBase>>>::call_gap_move);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericBitwiseXor
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericBitwiseXor::call_generic_bitwise_xor(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GeneratorRestoreRegister, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GeneratorRestoreRegister, HashEqEq<*mut NodeBase>>>::call_generator_restore_register);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericDecrement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericDecrement::call_generic_decrement(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GeneratorStore, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GeneratorStore, HashEqEq<*mut NodeBase>>>::call_generator_store);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericDivide
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericDivide::call_generic_divide(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericAdd, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericAdd, HashEqEq<*mut NodeBase>>>::call_generic_add);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericEqual
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericEqual::call_generic_equal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericBitwiseAnd, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericBitwiseAnd, HashEqEq<*mut NodeBase>>>::call_generic_bitwise_and);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericExponentiate
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericExponentiate::call_generic_exponentiate(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericBitwiseNot, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericBitwiseNot, HashEqEq<*mut NodeBase>>>::call_generic_bitwise_not);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericGreaterThan
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericGreaterThan::call_generic_greater_than(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericBitwiseOr, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericBitwiseOr, HashEqEq<*mut NodeBase>>>::call_generic_bitwise_or);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericGreaterThanOrEqual
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericGreaterThanOrEqual::call_generic_greater_than_or_equal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericBitwiseXor, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericBitwiseXor, HashEqEq<*mut NodeBase>>>::call_generic_bitwise_xor);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericIncrement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericIncrement::call_generic_increment(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericDecrement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericDecrement, HashEqEq<*mut NodeBase>>>::call_generic_decrement);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericLessThan
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericLessThan::call_generic_less_than(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericDivide, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericDivide, HashEqEq<*mut NodeBase>>>::call_generic_divide);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericLessThanOrEqual
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericLessThanOrEqual::call_generic_less_than_or_equal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericEqual, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericEqual, HashEqEq<*mut NodeBase>>>::call_generic_equal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericModulus
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericModulus::call_generic_modulus(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericExponentiate, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericExponentiate, HashEqEq<*mut NodeBase>>>::call_generic_exponentiate);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericMultiply
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericMultiply::call_generic_multiply(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericGreaterThan, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericGreaterThan, HashEqEq<*mut NodeBase>>>::call_generic_greater_than);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericNegate
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericNegate::call_generic_negate(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericGreaterThanOrEqual, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericGreaterThanOrEqual, HashEqEq<*mut NodeBase>>>::call_generic_greater_than_or_equal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericShiftLeft
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericShiftLeft::call_generic_shift_left(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericIncrement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericIncrement, HashEqEq<*mut NodeBase>>>::call_generic_increment);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericShiftRight
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericShiftRight::call_generic_shift_right(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericLessThan, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericLessThan, HashEqEq<*mut NodeBase>>>::call_generic_less_than);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericShiftRightLogical
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericShiftRightLogical::call_generic_shift_right_logical(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericLessThanOrEqual, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericLessThanOrEqual, HashEqEq<*mut NodeBase>>>::call_generic_less_than_or_equal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericStrictEqual
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericStrictEqual::call_generic_strict_equal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericModulus, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericModulus, HashEqEq<*mut NodeBase>>>::call_generic_modulus);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGenericSubtract
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGenericSubtract::call_generic_subtract(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericMultiply, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericMultiply, HashEqEq<*mut NodeBase>>>::call_generic_multiply);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGetContinuationPreservedEmbedderData
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGetContinuationPreservedEmbedderData::call_get_continuation_preserved_embedder_data(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericNegate, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericNegate, HashEqEq<*mut NodeBase>>>::call_generic_negate);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGetIterator
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGetIterator::call_get_iterator(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericShiftLeft, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericShiftLeft, HashEqEq<*mut NodeBase>>>::call_generic_shift_left);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGetKeyedGeneric
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGetKeyedGeneric::call_get_keyed_generic(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericShiftRight, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericShiftRight, HashEqEq<*mut NodeBase>>>::call_generic_shift_right);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGetSecondReturnedValue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGetSecondReturnedValue::call_get_second_returned_value(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericShiftRightLogical, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericShiftRightLogical, HashEqEq<*mut NodeBase>>>::call_generic_shift_right_logical);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementGetTemplateObject
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementGetTemplateObject::call_get_template_object(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericStrictEqual, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericStrictEqual, HashEqEq<*mut NodeBase>>>::call_generic_strict_equal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementHandleNoHeapWritesInterrupt
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementHandleNoHeapWritesInterrupt::call_handle_no_heap_writes_interrupt(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GenericSubtract, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GenericSubtract, HashEqEq<*mut NodeBase>>>::call_generic_subtract);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementHasInPrototypeChain
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementHasInPrototypeChain::call_has_in_prototype_chain(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GetContinuationPreservedEmbedderData, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GetContinuationPreservedEmbedderData, HashEqEq<*mut NodeBase>>>::call_get_continuation_preserved_embedder_data);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementHeapConstant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementHeapConstant::call_heap_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GetIterator, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GetIterator, HashEqEq<*mut NodeBase>>>::call_get_iterator);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementHoleyFloat64Constant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementHoleyFloat64Constant::call_holey_float64_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GetKeyedGeneric, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GetKeyedGeneric, HashEqEq<*mut NodeBase>>>::call_get_keyed_generic);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementHoleyFloat64IsUndefinedOrHole
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementHoleyFloat64IsUndefinedOrHole::call_holey_float64_is_undefined_or_hole(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GetSecondReturnedValue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GetSecondReturnedValue, HashEqEq<*mut NodeBase>>>::call_get_second_returned_value);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementHoleyFloat64ToTagged
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementHoleyFloat64ToTagged::call_holey_float64_to_tagged(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut GetTemplateObject, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut GetTemplateObject, HashEqEq<*mut NodeBase>>>::call_get_template_object);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementIdentity
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementIdentity::call_identity(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut HandleNoHeapWritesInterrupt, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut HandleNoHeapWritesInterrupt, HashEqEq<*mut NodeBase>>>::call_handle_no_heap_writes_interrupt);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInitialValue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInitialValue::call_initial_value(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut HasInPrototypeChain, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut HasInPrototypeChain, HashEqEq<*mut NodeBase>>>::call_has_in_prototype_chain);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInlinedAllocation_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInlinedAllocation_2::call_inlined_allocation(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut HeapConstant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut HeapConstant, HashEqEq<*mut NodeBase>>>::call_heap_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32AbsWithOverflow
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32AbsWithOverflow::call_int32_abs_with_overflow(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut HoleyFloat64Constant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut HoleyFloat64Constant, HashEqEq<*mut NodeBase>>>::call_holey_float64_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32Add
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32Add::call_int32_add(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut HoleyFloat64IsUndefinedOrHole, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut HoleyFloat64IsUndefinedOrHole, HashEqEq<*mut NodeBase>>>::call_holey_float64_is_undefined_or_hole);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32AddWithOverflow
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32AddWithOverflow::call_int32_add_with_overflow(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut HoleyFloat64ToTagged, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut HoleyFloat64ToTagged, HashEqEq<*mut NodeBase>>>::call_holey_float64_to_tagged);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32BitwiseAnd
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32BitwiseAnd::call_int32_bitwise_and(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Identity, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Identity, HashEqEq<*mut NodeBase>>>::call_identity);
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<*mut InitialValue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut InitialValue, HashEqEq<*mut NodeBase>>>::call_initial_value);
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<*mut InlinedAllocation, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut InlinedAllocation, HashEqEq<*mut NodeBase>>>::call_inlined_allocation);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32BitwiseNot
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32BitwiseNot::call_int32_bitwise_not(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32AbsWithOverflow, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32AbsWithOverflow, HashEqEq<*mut NodeBase>>>::call_int32_abs_with_overflow);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32BitwiseOr
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32BitwiseOr::call_int32_bitwise_or(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32Add, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32Add, HashEqEq<*mut NodeBase>>>::call_int32_add);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32BitwiseXor
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32BitwiseXor::call_int32_bitwise_xor(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32AddWithOverflow, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32AddWithOverflow, HashEqEq<*mut NodeBase>>>::call_int32_add_with_overflow);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32Compare
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32Compare::call_int32_compare(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32BitwiseAnd, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32BitwiseAnd, HashEqEq<*mut NodeBase>>>::call_int32_bitwise_and);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32Constant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32Constant::call_int32_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32BitwiseNot, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32BitwiseNot, HashEqEq<*mut NodeBase>>>::call_int32_bitwise_not);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32CountLeadingZeros
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32CountLeadingZeros::call_int32_count_leading_zeros(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32BitwiseOr, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32BitwiseOr, HashEqEq<*mut NodeBase>>>::call_int32_bitwise_or);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32Decrement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32Decrement::call_int32_decrement(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32BitwiseXor, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32BitwiseXor, HashEqEq<*mut NodeBase>>>::call_int32_bitwise_xor);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32DecrementWithOverflow
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32DecrementWithOverflow::call_int32_decrement_with_overflow(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32Compare, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32Compare, HashEqEq<*mut NodeBase>>>::call_int32_compare);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32Divide
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32Divide::call_int32_divide(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32Constant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32Constant, HashEqEq<*mut NodeBase>>>::call_int32_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32DivideWithOverflow
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32DivideWithOverflow::call_int32_divide_with_overflow(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32CountLeadingZeros, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32CountLeadingZeros, HashEqEq<*mut NodeBase>>>::call_int32_count_leading_zeros);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32Increment
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32Increment::call_int32_increment(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32Decrement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32Decrement, HashEqEq<*mut NodeBase>>>::call_int32_decrement);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32IncrementWithOverflow
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32IncrementWithOverflow::call_int32_increment_with_overflow(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32DecrementWithOverflow, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32DecrementWithOverflow, HashEqEq<*mut NodeBase>>>::call_int32_decrement_with_overflow);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32ModulusWithOverflow
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32ModulusWithOverflow::call_int32_modulus_with_overflow(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32Divide, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32Divide, HashEqEq<*mut NodeBase>>>::call_int32_divide);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32Multiply
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32Multiply::call_int32_multiply(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32DivideWithOverflow, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32DivideWithOverflow, HashEqEq<*mut NodeBase>>>::call_int32_divide_with_overflow);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32MultiplyOverflownBits
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32MultiplyOverflownBits::call_int32_multiply_overflown_bits(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32Increment, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32Increment, HashEqEq<*mut NodeBase>>>::call_int32_increment);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32MultiplyWithOverflow
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32MultiplyWithOverflow::call_int32_multiply_with_overflow(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32IncrementWithOverflow, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32IncrementWithOverflow, HashEqEq<*mut NodeBase>>>::call_int32_increment_with_overflow);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32NegateWithOverflow
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32NegateWithOverflow::call_int32_negate_with_overflow(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32ModulusWithOverflow, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32ModulusWithOverflow, HashEqEq<*mut NodeBase>>>::call_int32_modulus_with_overflow);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32ShiftLeft
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32ShiftLeft::call_int32_shift_left(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32Multiply, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32Multiply, HashEqEq<*mut NodeBase>>>::call_int32_multiply);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32ShiftRight
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32ShiftRight::call_int32_shift_right(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32MultiplyOverflownBits, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32MultiplyOverflownBits, HashEqEq<*mut NodeBase>>>::call_int32_multiply_overflown_bits);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32ShiftRightLogical
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32ShiftRightLogical::call_int32_shift_right_logical(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32MultiplyWithOverflow, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32MultiplyWithOverflow, HashEqEq<*mut NodeBase>>>::call_int32_multiply_with_overflow);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32Subtract
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32Subtract::call_int32_subtract(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32NegateWithOverflow, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32NegateWithOverflow, HashEqEq<*mut NodeBase>>>::call_int32_negate_with_overflow);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32SubtractWithOverflow
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32SubtractWithOverflow::call_int32_subtract_with_overflow(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32ShiftLeft, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32ShiftLeft, HashEqEq<*mut NodeBase>>>::call_int32_shift_left);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32ToBoolean
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32ToBoolean::call_int32_to_boolean(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32ShiftRight, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32ShiftRight, HashEqEq<*mut NodeBase>>>::call_int32_shift_right);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32ToNumber
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32ToNumber::call_int32_to_number(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32ShiftRightLogical, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32ShiftRightLogical, HashEqEq<*mut NodeBase>>>::call_int32_shift_right_logical);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32ToString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32ToString::call_int32_to_string(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32Subtract, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32Subtract, HashEqEq<*mut NodeBase>>>::call_int32_subtract);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementInt32ToUint8Clamped
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementInt32ToUint8Clamped::call_int32_to_uint8_clamped(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32SubtractWithOverflow, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32SubtractWithOverflow, HashEqEq<*mut NodeBase>>>::call_int32_subtract_with_overflow);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementIntPtrConstant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementIntPtrConstant::call_int_ptr_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32ToBoolean, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32ToBoolean, HashEqEq<*mut NodeBase>>>::call_int32_to_boolean);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementIntPtrToBoolean
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementIntPtrToBoolean::call_int_ptr_to_boolean(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32ToNumber, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32ToNumber, HashEqEq<*mut NodeBase>>>::call_int32_to_number);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementIntPtrToNumber
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementIntPtrToNumber::call_int_ptr_to_number(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32ToString, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32ToString, HashEqEq<*mut NodeBase>>>::call_int32_to_string);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementJump
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementJump::call_jump(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Int32ToUint8Clamped, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Int32ToUint8Clamped, HashEqEq<*mut NodeBase>>>::call_int32_to_uint8_clamped);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementJumpLoop
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementJumpLoop::call_jump_loop(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut IntPtrConstant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut IntPtrConstant, HashEqEq<*mut NodeBase>>>::call_int_ptr_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadContextSlot
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadContextSlot::call_load_context_slot(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut IntPtrToBoolean, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut IntPtrToBoolean, HashEqEq<*mut NodeBase>>>::call_int_ptr_to_boolean);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadContextSlotNoCells
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadContextSlotNoCells::call_load_context_slot_no_cells(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut IntPtrToNumber, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut IntPtrToNumber, HashEqEq<*mut NodeBase>>>::call_int_ptr_to_number);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadDataViewByteLength
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadDataViewByteLength::call_load_data_view_byte_length(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Jump, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Jump, HashEqEq<*mut NodeBase>>>::call_jump);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadDataViewDataPointer
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadDataViewDataPointer::call_load_data_view_data_pointer(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut JumpLoop, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut JumpLoop, HashEqEq<*mut NodeBase>>>::call_jump_loop);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadDictionaryField
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadDictionaryField::call_load_dictionary_field(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadContextSlot, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadContextSlot, HashEqEq<*mut NodeBase>>>::call_load_context_slot);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadDoubleConstantTypedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadDoubleConstantTypedArrayElement::call_load_double_constant_typed_array_element(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadContextSlotNoCells, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadContextSlotNoCells, HashEqEq<*mut NodeBase>>>::call_load_context_slot_no_cells);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadDoubleDataViewElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadDoubleDataViewElement::call_load_double_data_view_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadDataViewByteLength, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadDataViewByteLength, HashEqEq<*mut NodeBase>>>::call_load_data_view_byte_length);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadDoubleTypedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadDoubleTypedArrayElement::call_load_double_typed_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadDataViewDataPointer, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadDataViewDataPointer, HashEqEq<*mut NodeBase>>>::call_load_data_view_data_pointer);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadEnumCacheLength
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadEnumCacheLength::call_load_enum_cache_length(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadDictionaryField, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadDictionaryField, HashEqEq<*mut NodeBase>>>::call_load_dictionary_field);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadFixedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadFixedArrayElement::call_load_fixed_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadDoubleConstantTypedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadDoubleConstantTypedArrayElement, HashEqEq<*mut NodeBase>>>::call_load_double_constant_typed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadFixedDoubleArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadFixedDoubleArrayElement::call_load_fixed_double_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadDoubleDataViewElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadDoubleDataViewElement, HashEqEq<*mut NodeBase>>>::call_load_double_data_view_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadFloat64::call_load_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadDoubleTypedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadDoubleTypedArrayElement, HashEqEq<*mut NodeBase>>>::call_load_double_typed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadGlobal
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadGlobal::call_load_global(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadEnumCacheLength, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadEnumCacheLength, HashEqEq<*mut NodeBase>>>::call_load_enum_cache_length);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadHoleyFixedDoubleArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadHoleyFixedDoubleArrayElement::call_load_holey_fixed_double_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadFixedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadFixedArrayElement, HashEqEq<*mut NodeBase>>>::call_load_fixed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadInt32::call_load_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadFixedDoubleArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadFixedDoubleArrayElement, HashEqEq<*mut NodeBase>>>::call_load_fixed_double_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadInt32DataViewElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadInt32DataViewElement::call_load_int32_data_view_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadFloat64, HashEqEq<*mut NodeBase>>>::call_load_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadNamedFromSuperGeneric
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadNamedFromSuperGeneric::call_load_named_from_super_generic(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadGlobal, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadGlobal, HashEqEq<*mut NodeBase>>>::call_load_global);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadNamedGeneric
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadNamedGeneric::call_load_named_generic(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadHoleyFixedDoubleArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadHoleyFixedDoubleArrayElement, HashEqEq<*mut NodeBase>>>::call_load_holey_fixed_double_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadSignedIntConstantTypedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadSignedIntConstantTypedArrayElement::call_load_signed_int_constant_typed_array_element(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadInt32, HashEqEq<*mut NodeBase>>>::call_load_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadSignedIntTypedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadSignedIntTypedArrayElement::call_load_signed_int_typed_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadInt32DataViewElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadInt32DataViewElement, HashEqEq<*mut NodeBase>>>::call_load_int32_data_view_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadTaggedField_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadTaggedField_2::call_load_tagged_field(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadNamedFromSuperGeneric, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadNamedFromSuperGeneric, HashEqEq<*mut NodeBase>>>::call_load_named_from_super_generic);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadTaggedFieldByFieldIndex
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadTaggedFieldByFieldIndex::call_load_tagged_field_by_field_index(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadNamedGeneric, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadNamedGeneric, HashEqEq<*mut NodeBase>>>::call_load_named_generic);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadTypedArrayLength
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadTypedArrayLength::call_load_typed_array_length(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadSignedIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadSignedIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>>>::call_load_signed_int_constant_typed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadUint32DataViewElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadUint32DataViewElement::call_load_uint32_data_view_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadSignedIntTypedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadSignedIntTypedArrayElement, HashEqEq<*mut NodeBase>>>::call_load_signed_int_typed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadUnsignedIntConstantTypedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadUnsignedIntConstantTypedArrayElement::call_load_unsigned_int_constant_typed_array_element(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadTaggedField, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadTaggedField, HashEqEq<*mut NodeBase>>>::call_load_tagged_field);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLoadUnsignedIntTypedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLoadUnsignedIntTypedArrayElement::call_load_unsigned_int_typed_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadTaggedFieldByFieldIndex, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadTaggedFieldByFieldIndex, HashEqEq<*mut NodeBase>>>::call_load_tagged_field_by_field_index);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementLogicalNot
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementLogicalNot::call_logical_not(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadTypedArrayLength, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadTypedArrayLength, HashEqEq<*mut NodeBase>>>::call_load_typed_array_length);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementMajorGCForCompilerTesting
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementMajorGCForCompilerTesting::call_major_gc_for_compiler_testing(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadUint32DataViewElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadUint32DataViewElement, HashEqEq<*mut NodeBase>>>::call_load_uint32_data_view_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementMapPrototypeGet
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementMapPrototypeGet::call_map_prototype_get(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadUnsignedIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadUnsignedIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>>>::call_load_unsigned_int_constant_typed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementMapPrototypeGetInt32Key
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementMapPrototypeGetInt32Key::call_map_prototype_get_int32_key(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LoadUnsignedIntTypedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LoadUnsignedIntTypedArrayElement, HashEqEq<*mut NodeBase>>>::call_load_unsigned_int_typed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementMaybeGrowFastElements
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementMaybeGrowFastElements::call_maybe_grow_fast_elements(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut LogicalNot, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut LogicalNot, HashEqEq<*mut NodeBase>>>::call_logical_not);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementMigrateMapIfNeeded
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementMigrateMapIfNeeded::call_migrate_map_if_needed(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut MajorGCForCompilerTesting, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut MajorGCForCompilerTesting, HashEqEq<*mut NodeBase>>>::call_major_gc_for_compiler_testing);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementNewConsString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementNewConsString::call_new_cons_string(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut MapPrototypeGet, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut MapPrototypeGet, HashEqEq<*mut NodeBase>>>::call_map_prototype_get);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementNumberToString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementNumberToString::call_number_to_string(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut MapPrototypeGetInt32Key, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut MapPrototypeGetInt32Key, HashEqEq<*mut NodeBase>>>::call_map_prototype_get_int32_key);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        ObjectField,
-        *const ObjectField,
-        SnapshotTableKeyObjectField,
-        bool,
-        ObjectField,
-        *const ObjectField,
-        *mut SnapshotTableKeyObjectField,
-    > for EqualElementObjectField
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: ObjectField,
-        p2: *const ObjectField,
-        p3: *mut SnapshotTableKeyObjectField,
-    ) -> bool {
-        EqualElementObjectField::call_object_field(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut MaybeGrowFastElements, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut MaybeGrowFastElements, HashEqEq<*mut NodeBase>>>::call_maybe_grow_fast_elements);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementObjectIsArray
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementObjectIsArray::call_object_is_array(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut MigrateMapIfNeeded, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut MigrateMapIfNeeded, HashEqEq<*mut NodeBase>>>::call_migrate_map_if_needed);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementPhi
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementPhi::call_phi(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut NewConsString, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut NewConsString, HashEqEq<*mut NodeBase>>>::call_new_cons_string);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementProcessWasmArgument
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementProcessWasmArgument::call_process_wasm_argument(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut NumberToString, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut NumberToString, HashEqEq<*mut NodeBase>>>::call_number_to_string);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementReduceInterruptBudgetForLoop
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementReduceInterruptBudgetForLoop::call_reduce_interrupt_budget_for_loop(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<ObjectField, equal_to<ObjectField>> as CallWith2Args<ObjectField, *const ObjectField, Key, bool, ObjectField, *const ObjectField, *mut Key, (), ()>: call(this: *const Self, lhs: ObjectField, p2: *const ObjectField, p3: *mut Key) -> bool = <EqualElement<ObjectField, equal_to<ObjectField>>>::call);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementReduceInterruptBudgetForReturn
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementReduceInterruptBudgetForReturn::call_reduce_interrupt_budget_for_return(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ObjectIsArray, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ObjectIsArray, HashEqEq<*mut NodeBase>>>::call_object_is_array);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementRegisterInput
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementRegisterInput::call_register_input(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Phi, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Phi, HashEqEq<*mut NodeBase>>>::call_phi);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementRestLength
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementRestLength::call_rest_length(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ProcessWasmArgument, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ProcessWasmArgument, HashEqEq<*mut NodeBase>>>::call_process_wasm_argument);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementRetain
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementRetain::call_retain(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ReduceInterruptBudgetForLoop, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ReduceInterruptBudgetForLoop, HashEqEq<*mut NodeBase>>>::call_reduce_interrupt_budget_for_loop);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementReturn
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementReturn::call_return(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ReduceInterruptBudgetForReturn, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ReduceInterruptBudgetForReturn, HashEqEq<*mut NodeBase>>>::call_reduce_interrupt_budget_for_return);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementReturnedValue
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementReturnedValue::call_returned_value(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut RegisterInput, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut RegisterInput, HashEqEq<*mut NodeBase>>>::call_register_input);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementRootConstant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementRootConstant::call_root_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut RestLength, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut RestLength, HashEqEq<*mut NodeBase>>>::call_rest_length);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementSetContinuationPreservedEmbedderData
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementSetContinuationPreservedEmbedderData::call_set_continuation_preserved_embedder_data(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut Retain, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Retain, HashEqEq<*mut NodeBase>>>::call_retain);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementSetKeyedGeneric
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementSetKeyedGeneric::call_set_keyed_generic(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Return, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Return, HashEqEq<*mut NodeBase>>>::call_return);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementSetNamedGeneric
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementSetNamedGeneric::call_set_named_generic(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ReturnedValue, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ReturnedValue, HashEqEq<*mut NodeBase>>>::call_returned_value);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementSetPendingMessage
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementSetPendingMessage::call_set_pending_message(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut RootConstant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut RootConstant, HashEqEq<*mut NodeBase>>>::call_root_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementSetPrototypeHas
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementSetPrototypeHas::call_set_prototype_has(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut SetContinuationPreservedEmbedderData, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut SetContinuationPreservedEmbedderData, HashEqEq<*mut NodeBase>>>::call_set_continuation_preserved_embedder_data);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementSmiConstant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementSmiConstant::call_smi_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut SetKeyedGeneric, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut SetKeyedGeneric, HashEqEq<*mut NodeBase>>>::call_set_keyed_generic);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementSmiToString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementSmiToString::call_smi_to_string(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut SetNamedGeneric, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut SetNamedGeneric, HashEqEq<*mut NodeBase>>>::call_set_named_generic);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreContextSlotWithWriteBarrier
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreContextSlotWithWriteBarrier::call_store_context_slot_with_write_barrier(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut SetPendingMessage, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut SetPendingMessage, HashEqEq<*mut NodeBase>>>::call_set_pending_message);
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<*mut SetPrototypeHas, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut SetPrototypeHas, HashEqEq<*mut NodeBase>>>::call_set_prototype_has);
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<*mut SmiConstant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut SmiConstant, HashEqEq<*mut NodeBase>>>::call_smi_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreDoubleConstantTypedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreDoubleConstantTypedArrayElement::call_store_double_constant_typed_array_element(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut SmiToString, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut SmiToString, HashEqEq<*mut NodeBase>>>::call_smi_to_string);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreDoubleDataViewElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreDoubleDataViewElement::call_store_double_data_view_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreContextSlotWithWriteBarrier, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreContextSlotWithWriteBarrier, HashEqEq<*mut NodeBase>>>::call_store_context_slot_with_write_barrier);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreDoubleTypedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreDoubleTypedArrayElement::call_store_double_typed_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreDoubleConstantTypedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreDoubleConstantTypedArrayElement, HashEqEq<*mut NodeBase>>>::call_store_double_constant_typed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreFixedArrayElementNoWriteBarrier
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreFixedArrayElementNoWriteBarrier::call_store_fixed_array_element_no_write_barrier(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreDoubleDataViewElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreDoubleDataViewElement, HashEqEq<*mut NodeBase>>>::call_store_double_data_view_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreFixedArrayElementWithWriteBarrier
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreFixedArrayElementWithWriteBarrier::call_store_fixed_array_element_with_write_barrier(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreDoubleTypedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreDoubleTypedArrayElement, HashEqEq<*mut NodeBase>>>::call_store_double_typed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreFixedDoubleArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreFixedDoubleArrayElement::call_store_fixed_double_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreFixedArrayElementNoWriteBarrier, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreFixedArrayElementNoWriteBarrier, HashEqEq<*mut NodeBase>>>::call_store_fixed_array_element_no_write_barrier);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreFixedDoubleArrayHole
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreFixedDoubleArrayHole::call_store_fixed_double_array_hole(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreFixedArrayElementWithWriteBarrier, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreFixedArrayElementWithWriteBarrier, HashEqEq<*mut NodeBase>>>::call_store_fixed_array_element_with_write_barrier);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreFixedHoleyDoubleArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreFixedHoleyDoubleArrayElement::call_store_fixed_holey_double_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreFixedDoubleArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreFixedDoubleArrayElement, HashEqEq<*mut NodeBase>>>::call_store_fixed_double_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreFloat64::call_store_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreFixedDoubleArrayHole, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreFixedDoubleArrayHole, HashEqEq<*mut NodeBase>>>::call_store_fixed_double_array_hole);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreFloat64ContextCell
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreFloat64ContextCell::call_store_float64_context_cell(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreFixedHoleyDoubleArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreFixedHoleyDoubleArrayElement, HashEqEq<*mut NodeBase>>>::call_store_fixed_holey_double_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreGlobal
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreGlobal::call_store_global(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreFloat64, HashEqEq<*mut NodeBase>>>::call_store_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreInArrayLiteralGeneric
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreInArrayLiteralGeneric::call_store_in_array_literal_generic(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreFloat64ContextCell, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreFloat64ContextCell, HashEqEq<*mut NodeBase>>>::call_store_float64_context_cell);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreInt32::call_store_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreGlobal, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreGlobal, HashEqEq<*mut NodeBase>>>::call_store_global);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreInt32ContextCell
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreInt32ContextCell::call_store_int32_context_cell(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreInArrayLiteralGeneric, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreInArrayLiteralGeneric, HashEqEq<*mut NodeBase>>>::call_store_in_array_literal_generic);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreInt32DataViewElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreInt32DataViewElement::call_store_int32_data_view_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreInt32, HashEqEq<*mut NodeBase>>>::call_store_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreIntConstantTypedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreIntConstantTypedArrayElement::call_store_int_constant_typed_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreInt32ContextCell, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreInt32ContextCell, HashEqEq<*mut NodeBase>>>::call_store_int32_context_cell);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreIntTypedArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreIntTypedArrayElement::call_store_int_typed_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreInt32DataViewElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreInt32DataViewElement, HashEqEq<*mut NodeBase>>>::call_store_int32_data_view_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreMap
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreMap::call_store_map(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>>>::call_store_int_constant_typed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreSmiContextCell
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreSmiContextCell::call_store_smi_context_cell(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreIntTypedArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreIntTypedArrayElement, HashEqEq<*mut NodeBase>>>::call_store_int_typed_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreTaggedFieldNoWriteBarrier
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreTaggedFieldNoWriteBarrier::call_store_tagged_field_no_write_barrier(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreMap, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreMap, HashEqEq<*mut NodeBase>>>::call_store_map);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreTaggedFieldWithWriteBarrier
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreTaggedFieldWithWriteBarrier::call_store_tagged_field_with_write_barrier(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreSmiContextCell, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreSmiContextCell, HashEqEq<*mut NodeBase>>>::call_store_smi_context_cell);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStoreTrustedPointerFieldWithWriteBarrier
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStoreTrustedPointerFieldWithWriteBarrier::call_store_trusted_pointer_field_with_write_barrier(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreTaggedFieldNoWriteBarrier, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreTaggedFieldNoWriteBarrier, HashEqEq<*mut NodeBase>>>::call_store_tagged_field_no_write_barrier);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStringAt
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStringAt::call_string_at(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreTaggedFieldWithWriteBarrier, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreTaggedFieldWithWriteBarrier, HashEqEq<*mut NodeBase>>>::call_store_tagged_field_with_write_barrier);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStringConcat
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStringConcat::call_string_concat(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StoreTrustedPointerFieldWithWriteBarrier, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StoreTrustedPointerFieldWithWriteBarrier, HashEqEq<*mut NodeBase>>>::call_store_trusted_pointer_field_with_write_barrier);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStringEqual
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStringEqual::call_string_equal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StringAt, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StringAt, HashEqEq<*mut NodeBase>>>::call_string_at);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStringIndexOf
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStringIndexOf::call_string_index_of(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StringConcat, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StringConcat, HashEqEq<*mut NodeBase>>>::call_string_concat);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStringLength
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStringLength::call_string_length(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StringEqual, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StringEqual, HashEqEq<*mut NodeBase>>>::call_string_equal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStringLocaleCompareIntl
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStringLocaleCompareIntl::call_string_locale_compare_intl(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StringIndexOf, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StringIndexOf, HashEqEq<*mut NodeBase>>>::call_string_index_of);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStringSlice
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStringSlice::call_string_slice(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StringLength, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StringLength, HashEqEq<*mut NodeBase>>>::call_string_length);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementStringSubstring
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementStringSubstring::call_string_substring(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StringLocaleCompareIntl, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StringLocaleCompareIntl, HashEqEq<*mut NodeBase>>>::call_string_locale_compare_intl);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementSwitch
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementSwitch::call_switch(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StringSlice, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StringSlice, HashEqEq<*mut NodeBase>>>::call_string_slice);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTaggedCountLeadingZeros
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTaggedCountLeadingZeros::call_tagged_count_leading_zeros(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut StringSubstring, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut StringSubstring, HashEqEq<*mut NodeBase>>>::call_string_substring);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTaggedEqual
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTaggedEqual::call_tagged_equal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Switch, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Switch, HashEqEq<*mut NodeBase>>>::call_switch);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTaggedIndexConstant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTaggedIndexConstant::call_tagged_index_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TaggedCountLeadingZeros, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TaggedCountLeadingZeros, HashEqEq<*mut NodeBase>>>::call_tagged_count_leading_zeros);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTaggedNotEqual
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTaggedNotEqual::call_tagged_not_equal(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TaggedEqual, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TaggedEqual, HashEqEq<*mut NodeBase>>>::call_tagged_equal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTestInstanceOf
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTestInstanceOf::call_test_instance_of(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TaggedIndexConstant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TaggedIndexConstant, HashEqEq<*mut NodeBase>>>::call_tagged_index_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTestTypeOf
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTestTypeOf::call_test_type_of(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TaggedNotEqual, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TaggedNotEqual, HashEqEq<*mut NodeBase>>>::call_tagged_not_equal);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTestUndetectable
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTestUndetectable::call_test_undetectable(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TestInstanceOf, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TestInstanceOf, HashEqEq<*mut NodeBase>>>::call_test_instance_of);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementThrow
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementThrow::call_throw(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TestTypeOf, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TestTypeOf, HashEqEq<*mut NodeBase>>>::call_test_type_of);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementThrowIfNotCallable
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementThrowIfNotCallable::call_throw_if_not_callable(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TestUndetectable, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TestUndetectable, HashEqEq<*mut NodeBase>>>::call_test_undetectable);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementThrowIfNotSuperConstructor
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementThrowIfNotSuperConstructor::call_throw_if_not_super_constructor(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Throw, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Throw, HashEqEq<*mut NodeBase>>>::call_throw);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementThrowReferenceErrorIfTdzHole
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementThrowReferenceErrorIfTdzHole::call_throw_reference_error_if_tdz_hole(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ThrowIfNotCallable, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ThrowIfNotCallable, HashEqEq<*mut NodeBase>>>::call_throw_if_not_callable);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementThrowSuperAlreadyCalledIfNotTdzHole
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementThrowSuperAlreadyCalledIfNotTdzHole::call_throw_super_already_called_if_not_tdz_hole(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut ThrowIfNotSuperConstructor, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ThrowIfNotSuperConstructor, HashEqEq<*mut NodeBase>>>::call_throw_if_not_super_constructor);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementThrowSuperNotCalledIfTdzHole
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementThrowSuperNotCalledIfTdzHole::call_throw_super_not_called_if_tdz_hole(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ThrowReferenceErrorIfTdzHole, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ThrowReferenceErrorIfTdzHole, HashEqEq<*mut NodeBase>>>::call_throw_reference_error_if_tdz_hole);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementToBoolean
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementToBoolean::call_to_boolean(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ThrowSuperAlreadyCalledIfNotTdzHole, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ThrowSuperAlreadyCalledIfNotTdzHole, HashEqEq<*mut NodeBase>>>::call_throw_super_already_called_if_not_tdz_hole);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementToBooleanLogicalNot
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementToBooleanLogicalNot::call_to_boolean_logical_not(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ThrowSuperNotCalledIfTdzHole, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ThrowSuperNotCalledIfTdzHole, HashEqEq<*mut NodeBase>>>::call_throw_super_not_called_if_tdz_hole);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementToName
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementToName::call_to_name(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ToBoolean, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ToBoolean, HashEqEq<*mut NodeBase>>>::call_to_boolean);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementToNumberOrNumeric
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementToNumberOrNumeric::call_to_number_or_numeric(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ToBooleanLogicalNot, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ToBooleanLogicalNot, HashEqEq<*mut NodeBase>>>::call_to_boolean_logical_not);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementToObject
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementToObject::call_to_object(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ToName, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ToName, HashEqEq<*mut NodeBase>>>::call_to_name);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementToString
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementToString::call_to_string(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ToNumberOrNumeric, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ToNumberOrNumeric, HashEqEq<*mut NodeBase>>>::call_to_number_or_numeric);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTransitionAndStoreArrayElement
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTransitionAndStoreArrayElement::call_transition_and_store_array_element(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ToObject, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ToObject, HashEqEq<*mut NodeBase>>>::call_to_object);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTransitionElementsKind
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTransitionElementsKind::call_transition_elements_kind(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut ToString, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut ToString, HashEqEq<*mut NodeBase>>>::call_to_string);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTransitionElementsKindOrCheckMap
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTransitionElementsKindOrCheckMap::call_transition_elements_kind_or_check_map(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TransitionAndStoreArrayElement, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TransitionAndStoreArrayElement, HashEqEq<*mut NodeBase>>>::call_transition_and_store_array_element);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTrap
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTrap::call_trap(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TransitionElementsKind, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TransitionElementsKind, HashEqEq<*mut NodeBase>>>::call_transition_elements_kind);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTruncateCheckedNumberAsSafeIntToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTruncateCheckedNumberAsSafeIntToInt32::call_truncate_checked_number_as_safe_int_to_int32(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut TransitionElementsKindOrCheckMap, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TransitionElementsKindOrCheckMap, HashEqEq<*mut NodeBase>>>::call_transition_elements_kind_or_check_map);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTruncateCheckedNumberOrOddballToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTruncateCheckedNumberOrOddballToInt32::call_truncate_checked_number_or_oddball_to_int32(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut Trap, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Trap, HashEqEq<*mut NodeBase>>>::call_trap);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTruncateFloat64AsSafeIntToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTruncateFloat64AsSafeIntToInt32::call_truncate_float64_as_safe_int_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TruncateCheckedNumberAsSafeIntToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TruncateCheckedNumberAsSafeIntToInt32, HashEqEq<*mut NodeBase>>>::call_truncate_checked_number_as_safe_int_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTruncateFloat64ToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTruncateFloat64ToInt32::call_truncate_float64_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TruncateCheckedNumberOrOddballToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TruncateCheckedNumberOrOddballToInt32, HashEqEq<*mut NodeBase>>>::call_truncate_checked_number_or_oddball_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTruncateHoleyFloat64AsSafeIntToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTruncateHoleyFloat64AsSafeIntToInt32::call_truncate_holey_float64_as_safe_int_to_int32(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut TruncateFloat64AsSafeIntToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TruncateFloat64AsSafeIntToInt32, HashEqEq<*mut NodeBase>>>::call_truncate_float64_as_safe_int_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTruncateHoleyFloat64ToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTruncateHoleyFloat64ToInt32::call_truncate_holey_float64_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TruncateFloat64ToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TruncateFloat64ToInt32, HashEqEq<*mut NodeBase>>>::call_truncate_float64_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTruncateUint32ToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTruncateUint32ToInt32::call_truncate_uint32_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TruncateHoleyFloat64AsSafeIntToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TruncateHoleyFloat64AsSafeIntToInt32, HashEqEq<*mut NodeBase>>>::call_truncate_holey_float64_as_safe_int_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTruncateUnsafeNumberAsSafeIntToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTruncateUnsafeNumberAsSafeIntToInt32::call_truncate_unsafe_number_as_safe_int_to_int32(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut TruncateHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TruncateHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>>>::call_truncate_holey_float64_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTruncateUnsafeNumberOrOddballToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTruncateUnsafeNumberOrOddballToInt32::call_truncate_unsafe_number_or_oddball_to_int32(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut TruncateUint32ToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TruncateUint32ToInt32, HashEqEq<*mut NodeBase>>>::call_truncate_uint32_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTrustedConstant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTrustedConstant::call_trusted_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TruncateUnsafeNumberAsSafeIntToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TruncateUnsafeNumberAsSafeIntToInt32, HashEqEq<*mut NodeBase>>>::call_truncate_unsafe_number_as_safe_int_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementTurbofanStaticAssert
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementTurbofanStaticAssert::call_turbofan_static_assert(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TruncateUnsafeNumberOrOddballToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TruncateUnsafeNumberOrOddballToInt32, HashEqEq<*mut NodeBase>>>::call_truncate_unsafe_number_or_oddball_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUint32Constant
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUint32Constant::call_uint32_constant(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TrustedConstant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TrustedConstant, HashEqEq<*mut NodeBase>>>::call_trusted_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUint32ToNumber
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUint32ToNumber::call_uint32_to_number(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut TurbofanStaticAssert, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut TurbofanStaticAssert, HashEqEq<*mut NodeBase>>>::call_turbofan_static_assert);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUint32ToUint8Clamped
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUint32ToUint8Clamped::call_uint32_to_uint8_clamped(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Uint32Constant, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Uint32Constant, HashEqEq<*mut NodeBase>>>::call_uint32_constant);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeFloat64ToHoleyFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeFloat64ToHoleyFloat64::call_unsafe_float64_to_holey_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Uint32ToNumber, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Uint32ToNumber, HashEqEq<*mut NodeBase>>>::call_uint32_to_number);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeFloat64ToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeFloat64ToInt32::call_unsafe_float64_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut Uint32ToUint8Clamped, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut Uint32ToUint8Clamped, HashEqEq<*mut NodeBase>>>::call_uint32_to_uint8_clamped);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeHoleyFloat64ToFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeHoleyFloat64ToFloat64::call_unsafe_holey_float64_to_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeFloat64ToHoleyFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeFloat64ToHoleyFloat64, HashEqEq<*mut NodeBase>>>::call_unsafe_float64_to_holey_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeHoleyFloat64ToInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeHoleyFloat64ToInt32::call_unsafe_holey_float64_to_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeFloat64ToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeFloat64ToInt32, HashEqEq<*mut NodeBase>>>::call_unsafe_float64_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeInt32ToUint32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeInt32ToUint32::call_unsafe_int32_to_uint32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeHoleyFloat64ToFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeHoleyFloat64ToFloat64, HashEqEq<*mut NodeBase>>>::call_unsafe_holey_float64_to_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeNumberOrOddballToFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeNumberOrOddballToFloat64::call_unsafe_number_or_oddball_to_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>>>::call_unsafe_holey_float64_to_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeNumberOrOddballToHoleyFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeNumberOrOddballToHoleyFloat64::call_unsafe_number_or_oddball_to_holey_float64(
-            this, lhs, p2, p3,
-        )
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeInt32ToUint32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeInt32ToUint32, HashEqEq<*mut NodeBase>>>::call_unsafe_int32_to_uint32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeNumberToFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeNumberToFloat64::call_unsafe_number_to_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeNumberOrOddballToFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeNumberOrOddballToFloat64, HashEqEq<*mut NodeBase>>>::call_unsafe_number_or_oddball_to_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeSmiTagFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeSmiTagFloat64::call_unsafe_smi_tag_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeNumberOrOddballToHoleyFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeNumberOrOddballToHoleyFloat64, HashEqEq<*mut NodeBase>>>::call_unsafe_number_or_oddball_to_holey_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeSmiTagHoleyFloat64
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeSmiTagHoleyFloat64::call_unsafe_smi_tag_holey_float64(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeNumberToFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeNumberToFloat64, HashEqEq<*mut NodeBase>>>::call_unsafe_number_to_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeSmiTagInt32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeSmiTagInt32::call_unsafe_smi_tag_int32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeSmiTagFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeSmiTagFloat64, HashEqEq<*mut NodeBase>>>::call_unsafe_smi_tag_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeSmiTagIntPtr
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeSmiTagIntPtr::call_unsafe_smi_tag_int_ptr(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeSmiTagHoleyFloat64, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeSmiTagHoleyFloat64, HashEqEq<*mut NodeBase>>>::call_unsafe_smi_tag_holey_float64);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeSmiTagUint32
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeSmiTagUint32::call_unsafe_smi_tag_uint32(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeSmiTagInt32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeSmiTagInt32, HashEqEq<*mut NodeBase>>>::call_unsafe_smi_tag_int32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnsafeSmiUntag
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnsafeSmiUntag::call_unsafe_smi_untag(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeSmiTagIntPtr, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeSmiTagIntPtr, HashEqEq<*mut NodeBase>>>::call_unsafe_smi_tag_int_ptr);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUnwrapStringWrapper
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUnwrapStringWrapper::call_unwrap_string_wrapper(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeSmiTagUint32, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeSmiTagUint32, HashEqEq<*mut NodeBase>>>::call_unsafe_smi_tag_uint32);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementUpdateJSArrayLength
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementUpdateJSArrayLength::call_update_js_array_length(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnsafeSmiUntag, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnsafeSmiUntag, HashEqEq<*mut NodeBase>>>::call_unsafe_smi_untag);
 #[cfg(feature = "v8")]
-impl
-    Call_2<
-        *mut NodeBase,
-        *const *mut NodeBase,
-        SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-        bool,
-        *mut NodeBase,
-        *const *mut NodeBase,
-        *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    > for EqualElementWeakMapPrototypeGet
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: *mut NodeBase,
-        p2: *const *mut NodeBase,
-        p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    ) -> bool {
-        EqualElementWeakMapPrototypeGet::call_weak_map_prototype_get(this, lhs, p2, p3)
-    }
-}
-
+rt::forward!(EqualElement<*mut UnwrapStringWrapper, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UnwrapStringWrapper, HashEqEq<*mut NodeBase>>>::call_unwrap_string_wrapper);
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<*mut UpdateJSArrayLength, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut UpdateJSArrayLength, HashEqEq<*mut NodeBase>>>::call_update_js_array_length);
+#[cfg(feature = "v8")]
+rt::forward!(EqualElement<*mut WeakMapPrototypeGet, HashEqEq<*mut NodeBase>> as CallWith2Args<*mut NodeBase, *const *mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>, bool, *mut NodeBase, *const *mut NodeBase, *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>, (), ()>: call(this: *const Self, lhs: *mut NodeBase, p2: *const *mut NodeBase, p3: *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>) -> bool = <EqualElement<*mut WeakMapPrototypeGet, HashEqEq<*mut NodeBase>>>::call_weak_map_prototype_get);
 #[cfg(feature = "torque_base")]
-impl Call_3<*const Item, Item, bool, *mut Item, (), ()> for EqualElementItem {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *const Item, p2: *mut Item) -> bool {
-        EqualElementItem::call_item(this, lhs, p2)
-    }
-}
+rt::forward!(EqualElement<Item, equal_to<Item>, *const Item> as CallWithArgs<*const Item, Item, bool, *mut Item, (), (), (), ()>: call(this: *const Self, lhs: *const Item, p2: *mut Item) -> bool = EqualElement::<Item, equal_to<Item>, *const Item>::call);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../../embed/third_party/abseil_cpp/absl/container/internal/container_memory.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

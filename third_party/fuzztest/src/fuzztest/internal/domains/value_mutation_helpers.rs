@@ -14,42 +14,35 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/value_mutation_helpers.h
 
-use crate::include::v8_local_handle::Size;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::random::distributions::{
-    INTERVAL_CLOSED_CLOSED, INTERVAL_CLOSED_OPEN, INTERVAL_OPEN_CLOSED, uniform_bit_gen_ref, uniform_bit_gen_ref_u32,
-    uniform_tag,
+    INTERVAL_CLOSED_CLOSED, INTERVAL_CLOSED_OPEN, INTERVAL_OPEN_CLOSED, IsUniformRangeValid, uniform_bit_gen_ref,
+    uniform_bit_gen_ref_u32, uniform_tag,
 };
-use crate::lib::absl::random::internal::distribution_caller::{DistributionCaller, Impl};
+use crate::lib::absl::random::internal::distribution_caller::{DistributionCaller, ImplIntervalClosedClosedTag};
 use crate::lib::absl::random::internal::uniform_helper::{
-    IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, IsUniformRangeValid,
-    UniformDistributionWrapper,
+    IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, UniformDistributionWrapper,
 };
 use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
 use crate::lib::absl::random::uniform_real_distribution::uniform_real_distribution;
 use crate::lib::array::array;
+use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::string::basic_string;
 use crate::lib::type_traits::integral_constant;
-use crate::lib::vector::{Index, VectorI32Allocator, VectorU16Allocator, VectorWasmType};
+use crate::lib::vector::vector;
 use crate::src::copies::lib::bit::bit_width;
 use crate::test_::unittests::copies::lib::bit;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::{arbitrary_impl, container_mutation_helpers};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::Call_4;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
-    ArbitraryImpl, ArbitraryImplInitClosure, ArbitraryImplMutateClosure, ArbitraryImplMutateClosure_2,
-    ArbitraryImplMutateClosure_3, ArbitraryImplMutateClosure_4, ChooseFromAll,
+    ArbitraryImplMutateClosure, ArbitraryImplMutateClosure_2, ArbitraryImplMutateClosure_3,
+    ArbitraryImplMutateClosure_4,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::{
     ApplyDictionaryMutationAndSavePermanentCandidateClosure, ApplyDictionaryMutationAndSavePermanentCandidateClosure_2,
-    Call_2, MemoryDictionaryMutationClosure, MemoryDictionaryMutationClosure_2,
+    MemoryDictionaryMutationClosure, MemoryDictionaryMutationClosure_2,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
-    apply_index, apply_index_run_one_closure_2, apply_index_run_one_closure_2_2, apply_index_run_one_closure_2_3,
-    apply_index_run_one_closure_2_4, apply_index_run_one_closure_2_5, apply_index_run_one_closure_2_6,
-    apply_index_run_one_closure_2_7, apply_index_run_one_closure_2_8, apply_index_run_one_closure_3,
-    apply_index_run_one_closure_3_2, apply_index_run_one_closure_3_3, apply_index_run_one_closure_3_4,
-    apply_index_run_one_closure_3_5,
+    CallWith3I_2, CallWithI_2, apply_index, apply_index_4, apply_index_run_one_closure, apply_index_run_one_closure_2,
+    apply_index_run_one_closure_3, apply_index_run_one_closure_4, apply_index_run_one_closure_5,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
     Get, GetMatchingIntegerDictionaryEntry, GetRandomSide, IntegerDictionary, TableOfRecentCompares,
@@ -100,12 +93,13 @@ pub unsafe fn bit_width_u32(val: u32) -> usize { bit::bit_width_u32(val) as usiz
 pub unsafe fn run_one_mutate_closure(
     mut prng: BitGenRef,
     mut f: ArbitraryImplMutateClosure,
-    mut f_3: ArbitraryImplMutateClosure_2,
-    mut f_4: ArbitraryImplMutateClosure_3,
-    mut f_5: ArbitraryImplMutateClosure_4,
+    mut f_2: ArbitraryImplMutateClosure_2,
+    mut f_3: ArbitraryImplMutateClosure_3,
+    mut f_4: ArbitraryImplMutateClosure_4,
 ) {
-    apply_index::<
+    apply_index_4::<
         RunOneClosureMutateClosure,
+        0,
         (),
         (),
         (),
@@ -135,323 +129,125 @@ pub unsafe fn run_one_mutate_closure(
         (),
         (),
         (),
+        0,
     >(RunOneClosureMutateClosure {
         prng: &raw mut prng,
         f_1: &raw mut f,
-        f_2: &raw mut f_3,
-        f_3: &raw mut f_4,
-        f_4: &raw mut f_5,
+        f_2: &raw mut f_2,
+        f_3: &raw mut f_3,
+        f_4: &raw mut f_4,
     });
 }
 
-pub trait RunOne<T, F0, F1>: Sized {
-    unsafe fn run_one(prng: BitGenRef, f: F0, f_3: F1);
-}
-
-pub unsafe fn run_one_apply_dictionary_mutation_and_save_permanent_candidate_closure(
-    mut prng: BitGenRef,
-    mut f: ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorWasmType>,
-    mut f_3: ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorWasmType>,
-) {
-    apply_index_run_one_closure_2(RunOneClosureApplyDictionaryMutationAndSavePermanentCandidateClosure {
-        prng: &raw mut prng,
-        f_1: &raw mut f,
-        f_2: &raw mut f_3,
-    });
-}
-
-pub unsafe fn run_one_apply_dictionary_mutation_and_save_permanent_candidate_closure_3(
-    mut prng: BitGenRef,
-    mut f: ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorU16Allocator>,
-    mut f_3: ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorU16Allocator>,
-) {
-    apply_index_run_one_closure_2_3(RunOneClosureApplyDictionaryMutationAndSavePermanentCandidateClosure_2 {
-        prng: &raw mut prng,
-        f_1: &raw mut f,
-        f_2: &raw mut f_3,
-    });
-}
-
-pub unsafe fn run_one_apply_dictionary_mutation_and_save_permanent_candidate_closure_2(
-    mut prng: BitGenRef,
-    mut f: ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorI32Allocator>,
-    mut f_3: ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorI32Allocator>,
-) {
-    apply_index_run_one_closure_2_2(RunOneClosureApplyDictionaryMutationAndSavePermanentCandidateClosure_3 {
-        prng: &raw mut prng,
-        f_1: &raw mut f,
-        f_2: &raw mut f_3,
-    });
-}
-
-pub unsafe fn run_one_apply_dictionary_mutation_and_save_permanent_candidate_closure_4(
-    mut prng: BitGenRef,
-    mut f: ApplyDictionaryMutationAndSavePermanentCandidateClosure<basic_string<i8>>,
-    mut f_3: ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<basic_string<i8>>,
-) {
-    apply_index_run_one_closure_2_4(RunOneClosureApplyDictionaryMutationAndSavePermanentCandidateClosure_4 {
-        prng: &raw mut prng,
-        f_1: &raw mut f,
-        f_2: &raw mut f_3,
-    });
-}
-
-pub trait RunOne_2<T, F0, F1>: Sized {
-    unsafe fn run_one(prng: BitGenRef, f: F0, f_3: F1);
-}
-
-pub unsafe fn run_one_memory_dictionary_mutation_closure_2(
-    mut prng: BitGenRef,
-    mut f: MemoryDictionaryMutationClosure<VectorI32Allocator>,
-    mut f_3: MemoryDictionaryMutationClosure_2<VectorI32Allocator>,
-) {
-    apply_index_run_one_closure_2_6(RunOneClosureMemoryDictionaryMutationClosure_4 {
-        prng: &raw mut prng,
-        f_1: &raw mut f,
-        f_2: &raw mut f_3,
-    });
-}
-
-pub unsafe fn run_one_memory_dictionary_mutation_closure(
-    mut prng: BitGenRef,
-    mut f: MemoryDictionaryMutationClosure<VectorWasmType>,
-    mut f_3: MemoryDictionaryMutationClosure_2<VectorWasmType>,
-) {
-    apply_index_run_one_closure_2_5(RunOneClosureMemoryDictionaryMutationClosure {
-        prng: &raw mut prng,
-        f_1: &raw mut f,
-        f_2: &raw mut f_3,
-    });
-}
-
-pub unsafe fn run_one_memory_dictionary_mutation_closure_3(
-    mut prng: BitGenRef,
-    mut f: MemoryDictionaryMutationClosure<VectorU16Allocator>,
-    mut f_3: MemoryDictionaryMutationClosure_2<VectorU16Allocator>,
-) {
-    apply_index_run_one_closure_2_7(RunOneClosureMemoryDictionaryMutationClosure_2 {
-        prng: &raw mut prng,
-        f_1: &raw mut f,
-        f_2: &raw mut f_3,
-    });
-}
-
-pub unsafe fn run_one_memory_dictionary_mutation_closure_4(
-    mut prng: BitGenRef,
-    mut f: MemoryDictionaryMutationClosure<basic_string<i8>>,
-    mut f_3: MemoryDictionaryMutationClosure_2<basic_string<i8>>,
-) {
-    apply_index_run_one_closure_2_8(RunOneClosureMemoryDictionaryMutationClosure_3 {
-        prng: &raw mut prng,
-        f_1: &raw mut f,
-        f_2: &raw mut f_3,
-    });
+pub unsafe fn run_one<F0: Copy, F1: Copy>(mut prng: BitGenRef, mut f: F0, mut f_2: F1)
+where
+    F0: Call_2,
+    F1: Call,
+{
+    apply_index::<
+        RunOneClosure<F0, F1>,
+        (),
+        (),
+        0,
+        (),
+        (),
+        (),
+        (),
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    >(RunOneClosure::<F0, F1> { prng: &raw mut prng, f_1: &raw mut f, f_2: &raw mut f_2 });
 }
 
 pub unsafe fn run_one_random_walk_or_uniform_or_dict_closure_2(
     mut prng: BitGenRef,
     mut f: RandomWalkOrUniformOrDictClosure<u8>,
-    mut f_3: RandomWalkOrUniformOrDictClosure_2<u8>,
-    mut f_4: RandomWalkOrUniformOrDictClosure_3<u8>,
+    mut f_2: RandomWalkOrUniformOrDictClosure_2<u8>,
+    mut f_3: RandomWalkOrUniformOrDictClosure_3<u8>,
 ) {
-    apply_index_run_one_closure_3_2(RunOneClosureRandomWalkOrUniformOrDictClosure_5 {
+    apply_index_run_one_closure_2(RunOneClosureRandomWalkOrUniformOrDictClosure_5 {
         prng: &raw mut prng,
         f_1: &raw mut f,
-        f_2: &raw mut f_3,
-        f_3: &raw mut f_4,
+        f_2: &raw mut f_2,
+        f_3: &raw mut f_3,
     });
 }
 
 pub unsafe fn run_one_random_walk_or_uniform_or_dict_closure_4(
     mut prng: BitGenRef,
     mut f: RandomWalkOrUniformOrDictClosure<u32>,
-    mut f_3: RandomWalkOrUniformOrDictClosure_2<u32>,
-    mut f_4: RandomWalkOrUniformOrDictClosure_3<u32>,
+    mut f_2: RandomWalkOrUniformOrDictClosure_2<u32>,
+    mut f_3: RandomWalkOrUniformOrDictClosure_3<u32>,
 ) {
-    apply_index_run_one_closure_3_4(RunOneClosureRandomWalkOrUniformOrDictClosure_4 {
+    apply_index_run_one_closure_4(RunOneClosureRandomWalkOrUniformOrDictClosure_4 {
         prng: &raw mut prng,
         f_1: &raw mut f,
-        f_2: &raw mut f_3,
-        f_3: &raw mut f_4,
+        f_2: &raw mut f_2,
+        f_3: &raw mut f_3,
     });
 }
 
 pub unsafe fn run_one_random_walk_or_uniform_or_dict_closure_5(
     mut prng: BitGenRef,
     mut f: RandomWalkOrUniformOrDictClosure<u16>,
-    mut f_3: RandomWalkOrUniformOrDictClosure_2<u16>,
-    mut f_4: RandomWalkOrUniformOrDictClosure_3<u16>,
+    mut f_2: RandomWalkOrUniformOrDictClosure_2<u16>,
+    mut f_3: RandomWalkOrUniformOrDictClosure_3<u16>,
 ) {
-    apply_index_run_one_closure_3_5(RunOneClosureRandomWalkOrUniformOrDictClosure_6 {
+    apply_index_run_one_closure_5(RunOneClosureRandomWalkOrUniformOrDictClosure_6 {
         prng: &raw mut prng,
         f_1: &raw mut f,
-        f_2: &raw mut f_3,
-        f_3: &raw mut f_4,
+        f_2: &raw mut f_2,
+        f_3: &raw mut f_3,
     });
 }
 
 pub unsafe fn run_one_random_walk_or_uniform_or_dict_closure_3(
     mut prng: BitGenRef,
     mut f: RandomWalkOrUniformOrDictClosure<i32>,
-    mut f_3: RandomWalkOrUniformOrDictClosure_2<i32>,
-    mut f_4: RandomWalkOrUniformOrDictClosure_3<i32>,
+    mut f_2: RandomWalkOrUniformOrDictClosure_2<i32>,
+    mut f_3: RandomWalkOrUniformOrDictClosure_3<i32>,
 ) {
-    apply_index_run_one_closure_3_3(RunOneClosureRandomWalkOrUniformOrDictClosure_3 {
+    apply_index_run_one_closure_3(RunOneClosureRandomWalkOrUniformOrDictClosure_3 {
         prng: &raw mut prng,
         f_1: &raw mut f,
-        f_2: &raw mut f_3,
-        f_3: &raw mut f_4,
+        f_2: &raw mut f_2,
+        f_3: &raw mut f_3,
     });
 }
 
 pub unsafe fn run_one_random_walk_or_uniform_or_dict_closure(
     mut prng: BitGenRef,
     mut f: RandomWalkOrUniformOrDictClosure<i8>,
-    mut f_3: RandomWalkOrUniformOrDictClosure_2<i8>,
-    mut f_4: RandomWalkOrUniformOrDictClosure_3<i8>,
+    mut f_2: RandomWalkOrUniformOrDictClosure_2<i8>,
+    mut f_3: RandomWalkOrUniformOrDictClosure_3<i8>,
 ) {
-    apply_index_run_one_closure_3(RunOneClosureRandomWalkOrUniformOrDictClosure_2 {
+    apply_index_run_one_closure(RunOneClosureRandomWalkOrUniformOrDictClosure_2 {
         prng: &raw mut prng,
         f_1: &raw mut f,
-        f_2: &raw mut f_3,
-        f_3: &raw mut f_4,
+        f_2: &raw mut f_2,
+        f_3: &raw mut f_3,
     });
-}
-
-impl
-    RunOne<
-        VectorWasmType,
-        ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorWasmType>,
-        ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorWasmType>,
-    > for BitGenRef
-{
-    #[inline(always)]
-    unsafe fn run_one(
-        prng: Self,
-        f: ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorWasmType>,
-        f_3: ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorWasmType>,
-    ) {
-        run_one_apply_dictionary_mutation_and_save_permanent_candidate_closure(prng, f, f_3)
-    }
-}
-
-impl
-    RunOne<
-        VectorU16Allocator,
-        ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorU16Allocator>,
-        ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorU16Allocator>,
-    > for BitGenRef
-{
-    #[inline(always)]
-    unsafe fn run_one(
-        prng: Self,
-        f: ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorU16Allocator>,
-        f_3: ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorU16Allocator>,
-    ) {
-        run_one_apply_dictionary_mutation_and_save_permanent_candidate_closure_3(prng, f, f_3)
-    }
-}
-
-impl
-    RunOne<
-        VectorI32Allocator,
-        ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorI32Allocator>,
-        ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorI32Allocator>,
-    > for BitGenRef
-{
-    #[inline(always)]
-    unsafe fn run_one(
-        prng: Self,
-        f: ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorI32Allocator>,
-        f_3: ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorI32Allocator>,
-    ) {
-        run_one_apply_dictionary_mutation_and_save_permanent_candidate_closure_2(prng, f, f_3)
-    }
-}
-
-impl
-    RunOne<
-        basic_string<i8>,
-        ApplyDictionaryMutationAndSavePermanentCandidateClosure<basic_string<i8>>,
-        ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<basic_string<i8>>,
-    > for BitGenRef
-{
-    #[inline(always)]
-    unsafe fn run_one(
-        prng: Self,
-        f: ApplyDictionaryMutationAndSavePermanentCandidateClosure<basic_string<i8>>,
-        f_3: ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<basic_string<i8>>,
-    ) {
-        run_one_apply_dictionary_mutation_and_save_permanent_candidate_closure_4(prng, f, f_3)
-    }
-}
-
-impl
-    RunOne_2<
-        VectorI32Allocator,
-        MemoryDictionaryMutationClosure<VectorI32Allocator>,
-        MemoryDictionaryMutationClosure_2<VectorI32Allocator>,
-    > for BitGenRef
-{
-    #[inline(always)]
-    unsafe fn run_one(
-        prng: Self,
-        f: MemoryDictionaryMutationClosure<VectorI32Allocator>,
-        f_3: MemoryDictionaryMutationClosure_2<VectorI32Allocator>,
-    ) {
-        run_one_memory_dictionary_mutation_closure_2(prng, f, f_3)
-    }
-}
-
-impl
-    RunOne_2<
-        VectorWasmType,
-        MemoryDictionaryMutationClosure<VectorWasmType>,
-        MemoryDictionaryMutationClosure_2<VectorWasmType>,
-    > for BitGenRef
-{
-    #[inline(always)]
-    unsafe fn run_one(
-        prng: Self,
-        f: MemoryDictionaryMutationClosure<VectorWasmType>,
-        f_3: MemoryDictionaryMutationClosure_2<VectorWasmType>,
-    ) {
-        run_one_memory_dictionary_mutation_closure(prng, f, f_3)
-    }
-}
-
-impl
-    RunOne_2<
-        VectorU16Allocator,
-        MemoryDictionaryMutationClosure<VectorU16Allocator>,
-        MemoryDictionaryMutationClosure_2<VectorU16Allocator>,
-    > for BitGenRef
-{
-    #[inline(always)]
-    unsafe fn run_one(
-        prng: Self,
-        f: MemoryDictionaryMutationClosure<VectorU16Allocator>,
-        f_3: MemoryDictionaryMutationClosure_2<VectorU16Allocator>,
-    ) {
-        run_one_memory_dictionary_mutation_closure_3(prng, f, f_3)
-    }
-}
-
-impl
-    RunOne_2<
-        basic_string<i8>,
-        MemoryDictionaryMutationClosure<basic_string<i8>>,
-        MemoryDictionaryMutationClosure_2<basic_string<i8>>,
-    > for BitGenRef
-{
-    #[inline(always)]
-    unsafe fn run_one(
-        prng: Self,
-        f: MemoryDictionaryMutationClosure<basic_string<i8>>,
-        f_3: MemoryDictionaryMutationClosure_2<basic_string<i8>>,
-    ) {
-        run_one_memory_dictionary_mutation_closure_4(prng, f, f_3)
-    }
 }
 
 #[repr(C)]
@@ -510,15 +306,15 @@ impl<F0: Copy, F1: Copy> RunOneClosure<F0, F1> {
     #[inline]
     pub unsafe fn call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>)
     where
-        F0: container_mutation_helpers::Call,
-        F1: Call_2,
+        F0: Call_2,
+        F1: Call,
     {
         let i_3 = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>((*this).prng, 0, 2);
         if i_3 as usize == i.to_usize::<0>() {
-            <F0 as container_mutation_helpers::Call>::call((*this).f_1);
+            <F0 as Call_2>::call((*this).f_1);
         }
         if i_3 as usize == i_2.to_usize::<1>() {
-            <F1 as Call_2>::call((*this).f_2);
+            <F1 as Call>::call((*this).f_2);
         }
     }
 }
@@ -537,9 +333,11 @@ impl<T: Copy>
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) where
-        RandomWalkOrUniformOrDictClosure<T>: Call,
+        RandomWalkOrUniformOrDictClosure<T>: Call_3,
+        TablesOfRecentCompares: Get<U, N, M>,
+        TableOfRecentCompares<U, N>: GetMatchingIntegerDictionaryEntry<T> + GetRandomSide<T>,
         T: IsUniformRangeValid,
-        DistributionCaller<BitGenRef>: Impl<
+        DistributionCaller<BitGenRef>: ImplIntervalClosedClosedTag<
                 IntervalClosedClosedTag,
                 T,
                 T,
@@ -547,12 +345,10 @@ impl<T: Copy>
                 *mut IntervalClosedClosedTag,
                 *mut T,
             >,
-        TablesOfRecentCompares: Get<U, N, M>,
-        TableOfRecentCompares<U, N>: GetMatchingIntegerDictionaryEntry<T> + GetRandomSide<T>,
     {
         let i_4 = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>((*this).prng, 0, 3);
         if i_4 as usize == i.to_usize::<0>() {
-            <RandomWalkOrUniformOrDictClosure<T> as Call>::call((*this).f_1);
+            <RandomWalkOrUniformOrDictClosure<T> as Call_3>::call((*this).f_1);
         }
         if i_4 as usize == i_2.to_usize::<1>() {
             RandomWalkOrUniformOrDictClosure_2::<T>::call::<U>((*this).f_2);
@@ -561,6 +357,14 @@ impl<T: Copy>
             RandomWalkOrUniformOrDictClosure_3::<T>::call::<U, N, M, K>((*this).f_3);
         }
     }
+}
+
+pub trait Call_2: Sized {
+    unsafe fn call(this: *const Self);
+}
+
+pub trait Call: Sized {
+    unsafe fn call(this: *const Self);
 }
 
 pub type RunOneClosureRandomWalkOrUniformOrDictClosure_5 = RunOneClosureRandomWalkOrUniformOrDictClosure<
@@ -576,22 +380,24 @@ pub type RunOneClosureRandomWalkOrUniformOrDictClosure_4 = RunOneClosureRandomWa
 >;
 
 pub type RunOneClosureApplyDictionaryMutationAndSavePermanentCandidateClosure = RunOneClosure<
-    ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorWasmType>,
-    ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorWasmType>,
+    ApplyDictionaryMutationAndSavePermanentCandidateClosure<vector<u8, allocator<u8>>>,
+    ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<vector<u8, allocator<u8>>>,
 >;
 
-pub type RunOneClosureMemoryDictionaryMutationClosure_4 = RunOneClosure<
-    MemoryDictionaryMutationClosure<VectorI32Allocator>,
-    MemoryDictionaryMutationClosure_2<VectorI32Allocator>,
+pub type RunOneClosureMemoryDictionaryMutationClosure_3 = RunOneClosure<
+    MemoryDictionaryMutationClosure_2<vector<i32, allocator<i32>>>,
+    MemoryDictionaryMutationClosure<vector<i32, allocator<i32>>>,
 >;
 
 pub type RunOneClosureApplyDictionaryMutationAndSavePermanentCandidateClosure_2 = RunOneClosure<
-    ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorU16Allocator>,
-    ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorU16Allocator>,
+    ApplyDictionaryMutationAndSavePermanentCandidateClosure<vector<u16, allocator<u16>>>,
+    ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<vector<u16, allocator<u16>>>,
 >;
 
-pub type RunOneClosureMemoryDictionaryMutationClosure =
-    RunOneClosure<MemoryDictionaryMutationClosure<VectorWasmType>, MemoryDictionaryMutationClosure_2<VectorWasmType>>;
+pub type RunOneClosureMemoryDictionaryMutationClosure = RunOneClosure<
+    MemoryDictionaryMutationClosure_2<vector<u8, allocator<u8>>>,
+    MemoryDictionaryMutationClosure<vector<u8, allocator<u8>>>,
+>;
 
 pub type RunOneClosureRandomWalkOrUniformOrDictClosure_6 = RunOneClosureRandomWalkOrUniformOrDictClosure<
     RandomWalkOrUniformOrDictClosure<u16>,
@@ -600,13 +406,13 @@ pub type RunOneClosureRandomWalkOrUniformOrDictClosure_6 = RunOneClosureRandomWa
 >;
 
 pub type RunOneClosureApplyDictionaryMutationAndSavePermanentCandidateClosure_3 = RunOneClosure<
-    ApplyDictionaryMutationAndSavePermanentCandidateClosure<VectorI32Allocator>,
-    ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<VectorI32Allocator>,
+    ApplyDictionaryMutationAndSavePermanentCandidateClosure<vector<i32, allocator<i32>>>,
+    ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<vector<i32, allocator<i32>>>,
 >;
 
 pub type RunOneClosureMemoryDictionaryMutationClosure_2 = RunOneClosure<
-    MemoryDictionaryMutationClosure<VectorU16Allocator>,
-    MemoryDictionaryMutationClosure_2<VectorU16Allocator>,
+    MemoryDictionaryMutationClosure_2<vector<u16, allocator<u16>>>,
+    MemoryDictionaryMutationClosure<vector<u16, allocator<u16>>>,
 >;
 
 pub type RunOneClosureRandomWalkOrUniformOrDictClosure_3 = RunOneClosureRandomWalkOrUniformOrDictClosure<
@@ -615,24 +421,25 @@ pub type RunOneClosureRandomWalkOrUniformOrDictClosure_3 = RunOneClosureRandomWa
     RandomWalkOrUniformOrDictClosure_3<i32>,
 >;
 
-pub type RunOneClosureMemoryDictionaryMutationClosure_3 = RunOneClosure<
-    MemoryDictionaryMutationClosure<basic_string<i8>>,
-    MemoryDictionaryMutationClosure_2<basic_string<i8>>,
->;
-
-pub type RunOneClosureApplyDictionaryMutationAndSavePermanentCandidateClosure_4 = RunOneClosure<
-    ApplyDictionaryMutationAndSavePermanentCandidateClosure<basic_string<i8>>,
-    ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<basic_string<i8>>,
->;
-
 pub type RunOneClosureRandomWalkOrUniformOrDictClosure_2 = RunOneClosureRandomWalkOrUniformOrDictClosure<
     RandomWalkOrUniformOrDictClosure<i8>,
     RandomWalkOrUniformOrDictClosure_2<i8>,
     RandomWalkOrUniformOrDictClosure_3<i8>,
 >;
 
-impl
-    Call_4<
+pub trait Call_3: Sized {
+    unsafe fn call(this: *const Self);
+}
+
+rt::forward!(RunOneClosureMutateClosure as CallWith3I_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call);
+
+impl<F0: Copy, F1: Copy>
+    CallWithI_2<
+        (),
+        (),
+        (),
+        (),
+        0,
         (),
         (),
         (),
@@ -658,67 +465,126 @@ impl
         (),
         (),
         (),
-        (),
-        (),
-        (),
-        (),
-    > for RunOneClosureMutateClosure
+        0,
+    > for RunOneClosure<F0, F1>
+where
+    F0: Call_2,
+    F1: Call,
 {
     #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-        i_3: integral_constant<usize>,
-        i_4: integral_constant<usize>,
-    ) {
-        RunOneClosureMutateClosure::call(this, i, i_2, i_3, i_4)
+    unsafe fn call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+        RunOneClosure::<F0, F1>::call(this, i, i_2)
     }
 }
 
-pub unsafe fn choose_one_or<C: Copy, F: Copy, T: Copy, U: Copy>(values: *const C, mut prng: BitGenRef, f: F) -> T
-where
-    C: Size + Index<T>,
-    F: arbitrary_impl::Call<T, U>,
-{
+pub unsafe fn choose_one_or_f64(values: *const array<f64, 8>, mut prng: BitGenRef, f: impl Fn() -> f64 + Copy) -> f64 {
     let i = uniform_tag::<IntervalClosedClosedTag, usize, uniform_int_distribution<usize>>(
         INTERVAL_CLOSED_CLOSED,
         &raw mut prng,
         0,
-        <C as Size>::size(values),
+        array::<f64, 8>::size_2(values),
     );
-    if i < <C as Size>::size(values) {
-        *<C as Index<T>>::index(values, i)
-    } else {
-        <F as arbitrary_impl::Call<T, U>>::call(&raw const f)
-    }
+    if i < array::<f64, 8>::size_2(values) { *array::<f64, 8>::index(values, i) } else { f() }
 }
 
-pub unsafe fn choose_one_or_array<T: Copy>(
-    values: *const array<T, 4>,
+pub unsafe fn choose_one_or_i32_array(
+    values: *const array<i32, 4>,
     mut prng: BitGenRef,
-    f: ArbitraryImplInitClosure<T>,
-) -> T
-where
-    ArbitraryImpl<T>: ChooseFromAll<T>,
-{
+    f: impl Fn() -> i32 + Copy,
+) -> i32 {
     let i = uniform_tag::<IntervalClosedClosedTag, usize, uniform_int_distribution<usize>>(
         INTERVAL_CLOSED_CLOSED,
         &raw mut prng,
         0,
         (*values).size(),
     );
-    if i < (*values).size() {
-        *array::<T, 4>::index_const(values, i)
-    } else {
-        ArbitraryImplInitClosure::<T>::call(&raw const f)
-    }
+    if i < (*values).size() { *array::<i32, 4>::index(values, i) } else { f() }
+}
+
+pub unsafe fn choose_one_or_u32_array(
+    values: *const array<u32, 4>,
+    mut prng: BitGenRef,
+    f: impl Fn() -> u32 + Copy,
+) -> u32 {
+    let i = uniform_tag::<IntervalClosedClosedTag, usize, uniform_int_distribution<usize>>(
+        INTERVAL_CLOSED_CLOSED,
+        &raw mut prng,
+        0,
+        (*values).size(),
+    );
+    if i < (*values).size() { *array::<u32, 4>::index(values, i) } else { f() }
+}
+
+pub unsafe fn choose_one_or_u16(values: *const array<u16, 4>, mut prng: BitGenRef, f: impl Fn() -> u16 + Copy) -> u16 {
+    let i = uniform_tag::<IntervalClosedClosedTag, usize, uniform_int_distribution<usize>>(
+        INTERVAL_CLOSED_CLOSED,
+        &raw mut prng,
+        0,
+        (*values).size(),
+    );
+    if i < (*values).size() { *array::<u16, 4>::index(values, i) } else { f() }
+}
+
+pub unsafe fn choose_one_or_i8(
+    values: *const vector<i8, allocator<i8>>,
+    mut prng: BitGenRef,
+    f: impl Fn() -> i8 + Copy,
+) -> i8 {
+    let i = uniform_tag::<IntervalClosedClosedTag, usize, uniform_int_distribution<usize>>(
+        INTERVAL_CLOSED_CLOSED,
+        &raw mut prng,
+        0,
+        vector::<i8, allocator<i8>>::size(values),
+    );
+    if i < vector::<i8, allocator<i8>>::size(values) { *vector::<i8, allocator<i8>>::index(values, i) } else { f() }
+}
+
+pub unsafe fn choose_one_or_i32_vector(
+    values: *const vector<i32, allocator<i32>>,
+    mut prng: BitGenRef,
+    f: impl Fn() -> i32 + Copy,
+) -> i32 {
+    let i = uniform_tag::<IntervalClosedClosedTag, usize, uniform_int_distribution<usize>>(
+        INTERVAL_CLOSED_CLOSED,
+        &raw mut prng,
+        0,
+        vector::<i32, allocator<i32>>::size(values),
+    );
+    if i < vector::<i32, allocator<i32>>::size(values) { *vector::<i32, allocator<i32>>::index(values, i) } else { f() }
+}
+
+pub unsafe fn choose_one_or_u8(
+    values: *const vector<u8, allocator<u8>>,
+    mut prng: BitGenRef,
+    f: impl Fn() -> u8 + Copy,
+) -> u8 {
+    let i = uniform_tag::<IntervalClosedClosedTag, usize, uniform_int_distribution<usize>>(
+        INTERVAL_CLOSED_CLOSED,
+        &raw mut prng,
+        0,
+        vector::<u8, allocator<u8>>::size(values),
+    );
+    if i < vector::<u8, allocator<u8>>::size(values) { *vector::<u8, allocator<u8>>::index(values, i) } else { f() }
+}
+
+pub unsafe fn choose_one_or_u32_vector(
+    values: *const vector<u32, allocator<u32>>,
+    mut prng: BitGenRef,
+    f: impl Fn() -> u32 + Copy,
+) -> u32 {
+    let i = uniform_tag::<IntervalClosedClosedTag, usize, uniform_int_distribution<usize>>(
+        INTERVAL_CLOSED_CLOSED,
+        &raw mut prng,
+        0,
+        vector::<u32, allocator<u32>>::size(values),
+    );
+    if i < vector::<u32, allocator<u32>>::size(values) { *vector::<u32, allocator<u32>>::index(values, i) } else { f() }
 }
 
 pub unsafe fn sample_from_uniform_range<T: Copy, U: Copy>(mut prng: BitGenRef, min: T, max: T) -> T
 where
     T: IsUniformRangeValid,
-    DistributionCaller<BitGenRef>: Impl<
+    DistributionCaller<BitGenRef>: ImplIntervalClosedClosedTag<
             IntervalClosedClosedTag,
             T,
             T,
@@ -1134,7 +1000,7 @@ impl<T: Copy> RandomWalkOrUniformOrDictClosure<T> {
     pub unsafe fn call_2(this: *const Self)
     where
         T: IsUniformRangeValid,
-        DistributionCaller<BitGenRef>: Impl<
+        DistributionCaller<BitGenRef>: ImplIntervalClosedClosedTag<
                 IntervalClosedClosedTag,
                 T,
                 T,
@@ -1155,7 +1021,7 @@ impl<T: Copy> RandomWalkOrUniformOrDictClosure<T> {
     pub unsafe fn call<U: Copy>(this: *const Self)
     where
         T: IsUniformRangeValid,
-        DistributionCaller<BitGenRef>: Impl<
+        DistributionCaller<BitGenRef>: ImplIntervalClosedClosedTag<
                 IntervalClosedClosedTag,
                 T,
                 T,
@@ -1188,7 +1054,7 @@ impl<T: Copy> RandomWalkOrUniformOrDictClosure_2<T> {
     pub unsafe fn call<U: Copy>(this: *const Self)
     where
         T: IsUniformRangeValid,
-        DistributionCaller<BitGenRef>: Impl<
+        DistributionCaller<BitGenRef>: ImplIntervalClosedClosedTag<
                 IntervalClosedClosedTag,
                 T,
                 T,
@@ -1222,7 +1088,7 @@ impl<T: Copy> RandomWalkOrUniformOrDictClosure_3<T> {
         TablesOfRecentCompares: Get<U, N, M>,
         TableOfRecentCompares<U, N>: GetMatchingIntegerDictionaryEntry<T> + GetRandomSide<T>,
         T: IsUniformRangeValid,
-        DistributionCaller<BitGenRef>: Impl<
+        DistributionCaller<BitGenRef>: ImplIntervalClosedClosedTag<
                 IntervalClosedClosedTag,
                 T,
                 T,
@@ -1246,34 +1112,11 @@ impl<T: Copy> RandomWalkOrUniformOrDictClosure_3<T> {
     }
 }
 
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self);
-}
-
-impl Call for RandomWalkOrUniformOrDictClosure<i8> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { RandomWalkOrUniformOrDictClosure::<i8>::call_2(this) }
-}
-
-impl Call for RandomWalkOrUniformOrDictClosure<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { RandomWalkOrUniformOrDictClosure::<u8>::call_2(this) }
-}
-
-impl Call for RandomWalkOrUniformOrDictClosure<i32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { RandomWalkOrUniformOrDictClosure::<i32>::call::<u32>(this) }
-}
-
-impl Call for RandomWalkOrUniformOrDictClosure<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { RandomWalkOrUniformOrDictClosure::<u32>::call::<u32>(this) }
-}
-
-impl Call for RandomWalkOrUniformOrDictClosure<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { RandomWalkOrUniformOrDictClosure::<u16>::call::<u16>(this) }
-}
+rt::forward!(RandomWalkOrUniformOrDictClosure<i8> as Call_3: call(this: *const Self) = Self::call_2);
+rt::forward!(RandomWalkOrUniformOrDictClosure<u8> as Call_3: call(this: *const Self) = Self::call_2);
+rt::forward!(RandomWalkOrUniformOrDictClosure<i32> as Call_3: call(this: *const Self) = Self::call::<u32>);
+rt::forward!(RandomWalkOrUniformOrDictClosure<u32> as Call_3: call(this: *const Self) = Self::call::<u32>);
+rt::forward!(RandomWalkOrUniformOrDictClosure<u16> as Call_3: call(this: *const Self) = Self::call::<u16>);
 
 /// REQUIRES: |target| < |val|
 pub unsafe fn shrink_towards_i8(mut prng: BitGenRef, val: i8, target: i8) -> i8 {

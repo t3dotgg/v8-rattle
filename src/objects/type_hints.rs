@@ -4,7 +4,8 @@
 //
 // From src/objects/type-hints.cc, src/objects/type-hints.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::compiler::js_operator::PrintCompareOperationHint;
 
 /// Type hints for an binary operation.
 #[repr(u8)]
@@ -64,11 +65,7 @@ pub enum StringAddFlags {
     STRING_ADD_CONVERT_RIGHT,
 }
 
-pub trait PrintCompareOperationHint<T>: Sized {
-    unsafe fn print_compare_operation_hint(os: *mut basic_ostream, hint: T) -> *mut basic_ostream;
-}
-
-pub unsafe fn print_binary_operation_hint(os: *mut basic_ostream, hint: BinaryOperationHint) -> *mut basic_ostream {
+pub unsafe fn print_binary_operation_hint(os: *mut ostream, hint: BinaryOperationHint) -> *mut ostream {
     match hint {
         BinaryOperationHint::None => print_str(os, c"None".as_ptr()),
         BinaryOperationHint::SignedSmall => print_str(os, c"SignedSmall".as_ptr()),
@@ -84,14 +81,9 @@ pub unsafe fn print_binary_operation_hint(os: *mut basic_ostream, hint: BinaryOp
     }
 }
 
-impl PrintCompareOperationHint<BinaryOperationHint> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_compare_operation_hint(os: Self, hint: BinaryOperationHint) -> Self {
-        print_binary_operation_hint(os, hint)
-    }
-}
+rt::forward!(*mut ostream as PrintCompareOperationHint<BinaryOperationHint>: print_compare_operation_hint(os: Self, hint: BinaryOperationHint) -> Self = print_binary_operation_hint);
 
-pub unsafe fn print_compare_operation_hint(os: *mut basic_ostream, hint: CompareOperationHint) -> *mut basic_ostream {
+pub unsafe fn print_compare_operation_hint(os: *mut ostream, hint: CompareOperationHint) -> *mut ostream {
     match hint {
         CompareOperationHint::None => print_str(os, c"None".as_ptr()),
         CompareOperationHint::SignedSmall => print_str(os, c"SignedSmall".as_ptr()),
@@ -110,14 +102,9 @@ pub unsafe fn print_compare_operation_hint(os: *mut basic_ostream, hint: Compare
     }
 }
 
-impl PrintCompareOperationHint<CompareOperationHint> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_compare_operation_hint(os: Self, hint: CompareOperationHint) -> Self {
-        print_compare_operation_hint(os, hint)
-    }
-}
+rt::forward!(*mut ostream as PrintCompareOperationHint<CompareOperationHint>: print_compare_operation_hint(os: Self, hint: CompareOperationHint) -> Self = print_compare_operation_hint);
 
-pub unsafe fn print_for_in_hint(os: *mut basic_ostream, hint: ForInHint) -> *mut basic_ostream {
+pub unsafe fn print_for_in_hint(os: *mut ostream, hint: ForInHint) -> *mut ostream {
     match hint {
         ForInHint::None => print_str(os, c"None".as_ptr()),
         ForInHint::EnumCacheKeys => print_str(os, c"EnumCacheKeys".as_ptr()),
@@ -126,7 +113,7 @@ pub unsafe fn print_for_in_hint(os: *mut basic_ostream, hint: ForInHint) -> *mut
     }
 }
 
-pub unsafe fn print_string_add_flags(os: *mut basic_ostream, flags: *const StringAddFlags) -> *mut basic_ostream {
+pub unsafe fn print_string_add_flags(os: *mut ostream, flags: *const StringAddFlags) -> *mut ostream {
     match *flags {
         StringAddFlags::STRING_ADD_CHECK_NONE => print_str(os, c"CheckNone".as_ptr()),
         StringAddFlags::STRING_ADD_CONVERT_LEFT => print_str(os, c"ConvertLeft".as_ptr()),

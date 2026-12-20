@@ -5,18 +5,18 @@
 //
 // From third_party/jsoncpp/source/include/json/reader.h
 
-use crate::imports::destroy_33;
+use crate::imports::dispose_32;
 use crate::lib::json::value::Value;
-use crate::lib::memory::UniquePtrCharReaderImpl;
-use crate::lib::string::basic_string;
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::string::string;
 
-/// * Interface for reading JSON from a char array.
+/// Interface for reading JSON from a char array.
 /// CharReader
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CharReader {
     pub vptr: *const rt::Table,
-    pub _impl: UniquePtrCharReaderImpl,
+    pub _impl: unique_ptr<CharReaderImpl, default_delete<CharReaderImpl>>,
 }
 
 /// Factory
@@ -37,10 +37,10 @@ pub struct CharReaderImpl {
 pub struct CharReaderVtable {
     pub destroy: unsafe extern "C" fn(*mut CharReader),
     pub delete: unsafe extern "C" fn(*mut CharReader),
-    pub parse: unsafe extern "C" fn(*mut CharReader, *const i8, *const i8, *mut Value, *mut basic_string<i8>) -> bool,
+    pub parse: unsafe extern "C" fn(*mut CharReader, *const i8, *const i8, *mut Value, *mut string) -> bool,
 }
 
-/// * \brief Build a CharReader implementation.
+/// \brief Build a CharReader implementation.
 ///
 /// Usage:
 ///  \code
@@ -57,7 +57,7 @@ pub struct CharReaderBuilder {
     pub base: CharReaderFactory,
     /// Note: We use a Json::Value so that we can add data-members to this class
     /// without a major version bump.
-    /// * Configuration of this builder.
+    /// Configuration of this builder.
     /// These are case-sensitive.
     /// Available settings (case-sensitive):
     /// - `"collectComments": false or true`
@@ -103,5 +103,5 @@ pub struct CharReaderBuilder {
 
 impl rt::Destroy for CharReaderBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CharReaderBuilder) { destroy_33(this) }
+    unsafe fn destroy(this: *mut CharReaderBuilder) { dispose_32(this) }
 }

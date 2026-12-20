@@ -5,8 +5,7 @@
 // From src/objects/struct-inl.h, src/objects/struct.h
 
 use crate::src::common::globals::{AcquireLoadTag, RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag};
-use crate::src::objects::{api_callbacks, script};
-use crate::src::objects::debug_objects::Construct;
+use crate::src::heap::factory_base::{Construct, ConstructWithInternal, ConstructWithOldScript};
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::map::Map;
@@ -14,7 +13,7 @@ use crate::src::objects::objects::{AccessorComponent, Object, WriteBarrierMode};
 use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::is_null_object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedMapReadOnly, TaggedObject, TaggedSmi};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedMember;
 use rt::offset_of;
 
@@ -82,7 +81,7 @@ impl Struct {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, map: TaggedMapReadOnly) {
+    pub unsafe fn construct(this: *mut Self, map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>) {
         HeapObject::construct(this as *mut HeapObject, map);
     }
 }
@@ -101,17 +100,7 @@ impl Tuple2 {
     }
 }
 
-impl Construct<TaggedObject, TaggedObject> for Tuple2 {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        value1: TaggedObject,
-        value2: TaggedObject,
-    ) {
-        Tuple2::construct(this, witness, value1, value2)
-    }
-}
+rt::forward!(Tuple2 as ConstructWithInternal<TaggedObject, TaggedObject>: construct(this: *mut Self, witness: *const AllocationWitness, value1: TaggedObject, value2: TaggedObject) = Self::construct);
 
 impl Tuple2 {
     #[inline]
@@ -128,18 +117,7 @@ impl Tuple2 {
     }
 }
 
-impl script::Construct<TaggedObject, TaggedObject, RelaxedStoreTag> for Tuple2 {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        value1: TaggedObject,
-        value2: TaggedObject,
-        tag: RelaxedStoreTag,
-    ) {
-        Tuple2::construct_with_tag(this, witness, value1, value2, tag)
-    }
-}
+rt::forward!(Tuple2 as ConstructWithOldScript<TaggedObject, TaggedObject, RelaxedStoreTag>: construct(this: *mut Self, witness: *const AllocationWitness, value1: TaggedObject, value2: TaggedObject, tag: RelaxedStoreTag) = Self::construct_with_tag);
 
 impl Tuple2 {
     #[inline]
@@ -199,10 +177,7 @@ impl AccessorPair {
     }
 }
 
-impl api_callbacks::Construct for AccessorPair {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) { AccessorPair::construct(this, witness) }
-}
+rt::forward!(AccessorPair as Construct: construct(this: *mut Self, witness: *const AllocationWitness) = Self::construct);
 
 impl AccessorPair {
     #[inline]

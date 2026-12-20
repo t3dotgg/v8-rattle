@@ -59,9 +59,7 @@
 ///    }
 ///    return sum;
 ///  }
-///
 /// See __builtin_prefetch:
 /// https://gcc.gnu.org/onlinedocs/gcc/Other-Builtins.html.
-///
 #[inline(always)]
 pub unsafe fn prefetch_to_local_cache(addr: *const rt::c_void) {}

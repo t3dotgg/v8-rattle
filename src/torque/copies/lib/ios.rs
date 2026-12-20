@@ -9,10 +9,10 @@
 //
 // From third_party/libc++/src/include/__ios/fpos.h, third_party/libc++/src/include/ios
 
-use crate::lib::ios::{IOS_BASE_TYPE_INFO, fpos};
+use crate::lib::ios::{IOS_BASE_TYPE_INFO, streampos};
 
 #[inline]
-pub unsafe fn ne(__x: fpos, __y: fpos) -> bool { __x.to_i64() != __y.to_i64() }
+pub unsafe fn ne(__x: streampos, __y: streampos) -> bool { __x.to_i64() != __y.to_i64() }
 
-pub static BASIC_IOS_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static IOS_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(c"NSt4__Cr9basic_iosIcNS_11char_traitsIcEEEE", IOS_BASE_TYPE_INFO.p()));

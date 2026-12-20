@@ -6,12 +6,12 @@
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnionContext {
+pub struct UnionFunctionTemplateInfo {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnionFixedArrayBaseContext {
+pub struct UnionHoleContext {
     pub _empty: u8,
 }

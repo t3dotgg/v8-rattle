@@ -44,7 +44,6 @@ use crate::lib::third_party::icu::source::i18n::unicode::tzfmt::TimeZoneFormat;
 use crate::lib::third_party::icu::source::i18n::unicode::udat::UDateFormatBooleanAttribute;
 use crate::opaque::{SharedNumberFormat, SimpleNumberFormatter};
 
-/// *
 ///
 /// SimpleDateFormat is a concrete class for formatting and parsing dates in a
 /// language-independent manner. It allows for formatting (millis -> text),
@@ -371,27 +370,20 @@ use crate::opaque::{SharedNumberFormat, SimpleNumberFormatter};
 #[derive(Clone, Copy)]
 pub struct SimpleDateFormat {
     pub base: DateFormat,
-    /// *
     /// The formatting pattern for this formatter.
     pub f_pattern: UnicodeString,
-    /// *
     /// The numbering system override for dates.
     pub f_date_override: UnicodeString,
-    /// *
     /// The numbering system override for times.
     pub f_time_override: UnicodeString,
-    /// *
     /// The original locale used (for reloading symbols)
     pub f_locale: Locale,
-    /// *
     /// A pointer to an object containing the strings to use in formatting (e.g.,
     /// month and day names, AM and PM strings, time zone names, etc.)
     /// Owned
     pub f_symbols: *mut DateFormatSymbols,
-    /// *
     /// The time zone formatter
     pub f_time_zone_format: *mut TimeZoneFormat,
-    /// *
     /// If dates have ambiguous years, we map them into the century starting
     /// at defaultCenturyStart, which may be any date.  If defaultCenturyStart is
     /// set to SYSTEM_DEFAULT_CENTURY, which it is by default, then the system
@@ -403,16 +395,13 @@ pub struct SimpleDateFormat {
     pub f_has_second: i8,
     /// pattern contains the Han year character \u5E74
     pub f_has_han_year_char: i8,
-    /// *
     /// See documentation for defaultCenturyStart.
     /// /
     /// transient
     pub f_default_century_start_year: i32,
-    /// *
     /// The number format in use for each date field. nullptr means fall back
     /// to fNumberFormat in DateFormat.
     pub f_shared_number_formatters: *mut *const SharedNumberFormat,
-    /// *
     /// Number formatter pre-allocated for fast performance
     ///
     /// This references the decimal symbols from fNumberFormatter if it is an instance

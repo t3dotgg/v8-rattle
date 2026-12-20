@@ -18,14 +18,12 @@ use crate::lib::memory::{
     UniquePtrElementsKindTestJSObjectInObjectAddingPropertiesTest,
     UniquePtrElementsKindTestSystemPointerElementsKindTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_4, check_le_3, check_ne_3, cmp_eq_impl_i32, cmp_eq_impl_tagged_tagged,
-    v8_fatal,
+    check, check_eq, check_eq_2, check_eq_4, check_le_3, check_ne_3, cmp_eq_impl_i32, cmp_eq_impl_tagged, v8_fatal,
 };
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{
     AllocationType, LanguageMode, NewJSObjectType, SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_LOG2, ShouldThrow,
 };
@@ -53,13 +51,10 @@ use crate::src::objects::property_details::NONE;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedNumber, TaggedObject, TaggedSmi};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::union::{JSAny, Number};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -69,7 +64,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -77,13 +72,12 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 
 //
 // Helper functions.
-//
 
 pub unsafe fn equals<T: Copy, M: Copy>(isolate: *mut Isolate, left: DirectHandle<T>, right: Handle<M>) -> bool {
     if left.deref().base.base.eq(right.deref().base.base) {
         return true;
     }
-    Maybe::<bool>::from_just_mut(&mut Object::equals(
+    Maybe::<bool>::from_just_move(&mut Object::equals(
         isolate,
         cast::<DirectHandle<T>, DirectHandle<Object>, Object, T>(left),
         DirectHandle::<Object>::from_handle(cast::<Handle<M>, Handle<Object>, Object, M>(right)),
@@ -124,14 +118,11 @@ pub unsafe fn elements_kind_is_fast_packed_elements_kind(kind: ElementsKind) -> 
 
 //
 // Tests
-//
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestSystemPointerElementsKindTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestSystemPointerElementsKindTest {
@@ -151,60 +142,15 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestSystemPointerElementsKindTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SystemPointerElementsKind".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    96,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                96,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                96,
-            ),
-            UniquePtrElementsKindTestSystemPointerElementsKindTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestSystemPointerElementsKindTest>>(TestFactoryImplVtable::<ElementsKindTestSystemPointerElementsKindTest>::new_elements_kind_test_system_pointer_elements_kind_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SystemPointerElementsKind".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 96)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 96), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 96), UniquePtrElementsKindTestSystemPointerElementsKindTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestSystemPointerElementsKindTest>, UniquePtrElementsKindTestSystemPointerElementsKindTest>(TestFactoryImpl::<ElementsKindTestSystemPointerElementsKindTest>::new_elements_kind_test_system_pointer_elements_kind_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestSystemPointerElementsKindTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_SYSTEM_POINTER_ELEMENTS_KIND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_SYSTEM_POINTER_ELEMENTS_KIND_TEST_VTABLE);
         //
         // Tests
         //
@@ -212,13 +158,7 @@ impl ElementsKindTestSystemPointerElementsKindTest {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -254,27 +194,13 @@ pub static ELEMENTS_KIND_TEST_SYSTEM_POINTER_ELEMENTS_KIND_TEST_VTABLE: rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestJSObjectAddingPropertiesTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestJSObjectAddingPropertiesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
         let empty_property_array =
             FactoryBase::<Factory>::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>);
@@ -284,24 +210,44 @@ impl ElementsKindTestJSObjectAddingPropertiesTest {
                 factory as *mut FactoryBase<Factory>,
             )),
         ));
-        let value = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(42).base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let value = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
             factory,
             function,
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let previous_map = DirectHandle::<Map>::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let previous_map = DirectHandle::<Map>::with_object(
+            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let _cmp = cmp_eq_impl_elements_kind(
             ElementsKind::HOLEY_ELEMENTS,
             Map::elements_kind(previous_map.arrow().arrow().arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == previous_map->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), object->property_array(), empty_property_array)");
-        check!(equals_tagged::<FixedArrayBase, FixedArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSObject::elements(object.arrow().arrow().arrow()), empty_fixed_array), c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
+        );
+        check!(
+            equals_tagged::<FixedArrayBase, FixedArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSObject::elements(object.arrow().arrow().arrow()),
+                empty_fixed_array
+            ),
+            c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
+        );
         // For the default constructor function no in-object properties are reserved
         // hence adding a single property will initialize the property-array.
-        let name = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::make_name(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"property".as_ptr(), 0);
+        let name = TestWithIsolate::make_name(this as *mut TestWithIsolate, c"property".as_ptr(), 0);
         JSObject::define_property_or_element_ignore_attributes(
             object,
             DirectHandle::<Name>::from_direct_handle(name),
@@ -321,12 +267,19 @@ impl ElementsKindTestJSObjectAddingPropertiesTest {
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
         check_le_3!(
             1,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut PropertyArray::length(
+            *SafeHeapObjectSize::value_move(&mut PropertyArray::length(
                 JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver).arrow()
             )),
             c"1u <= object->property_array()->length().value()"
         );
-        check!(equals_tagged::<FixedArrayBase, FixedArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSObject::elements(object.arrow().arrow().arrow()), empty_fixed_array), c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)");
+        check!(
+            equals_tagged::<FixedArrayBase, FixedArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSObject::elements(object.arrow().arrow().arrow()),
+                empty_fixed_array
+            ),
+            c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
+        );
     }
 }
 
@@ -334,71 +287,20 @@ pub static ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_elements_kind_test_js_object_adding_properties_test_test_info() {
     *ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestJSObjectAddingPropertiesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSObjectAddingProperties".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    102,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                102,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                102,
-            ),
-            UniquePtrElementsKindTestJSObjectAddingPropertiesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestJSObjectAddingPropertiesTest>>(TestFactoryImplVtable::<ElementsKindTestJSObjectAddingPropertiesTest>::new_elements_kind_test_js_object_adding_properties_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSObjectAddingProperties".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 102)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 102), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 102), UniquePtrElementsKindTestJSObjectAddingPropertiesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestJSObjectAddingPropertiesTest>, UniquePtrElementsKindTestJSObjectAddingPropertiesTest>(TestFactoryImpl::<ElementsKindTestJSObjectAddingPropertiesTest>::new_elements_kind_test_js_object_adding_properties_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestJSObjectAddingPropertiesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -434,27 +336,13 @@ pub static ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestJSObjectInObjectAddingPropertiesTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestJSObjectInObjectAddingPropertiesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
         let empty_property_array =
             FactoryBase::<Factory>::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>);
@@ -471,25 +359,45 @@ impl ElementsKindTestJSObjectInObjectAddingPropertiesTest {
             JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
             (nof_inobject_properties - 8) as u8,
         );
-        let value = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(42).base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let value = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
             factory,
             function,
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let previous_map = DirectHandle::<Map>::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let previous_map = DirectHandle::<Map>::with_object(
+            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let _cmp = cmp_eq_impl_elements_kind(
             ElementsKind::HOLEY_ELEMENTS,
             Map::elements_kind(previous_map.arrow().arrow().arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == previous_map->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), object->property_array(), empty_property_array)");
-        check!(equals_tagged::<FixedArrayBase, FixedArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSObject::elements(object.arrow().arrow().arrow()), empty_fixed_array), c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
+        );
+        check!(
+            equals_tagged::<FixedArrayBase, FixedArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSObject::elements(object.arrow().arrow().arrow()),
+                empty_fixed_array
+            ),
+            c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
+        );
         // We have reserved space for in-object properties, hence adding up to
         // |nof_inobject_properties| will not create a property store.
         for i in 0..nof_inobject_properties {
-            let name = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::make_name(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"property".as_ptr(), i);
+            let name = TestWithIsolate::make_name(this as *mut TestWithIsolate, c"property".as_ptr(), i);
             JSObject::define_property_or_element_ignore_attributes(
                 object,
                 DirectHandle::<Name>::from_direct_handle(name),
@@ -508,12 +416,26 @@ impl ElementsKindTestJSObjectInObjectAddingPropertiesTest {
             Map::elements_kind(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), object->property_array(), empty_property_array)");
-        check!(equals_tagged::<FixedArrayBase, FixedArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSObject::elements(object.arrow().arrow().arrow()), empty_fixed_array), c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
+        );
+        check!(
+            equals_tagged::<FixedArrayBase, FixedArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSObject::elements(object.arrow().arrow().arrow()),
+                empty_fixed_array
+            ),
+            c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
+        );
         // Adding one more property will not fit in the in-object properties, thus
         // creating a property store.
         let index = nof_inobject_properties + 1;
-        let name = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::make_name(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"property".as_ptr(), index);
+        let name = TestWithIsolate::make_name(this as *mut TestWithIsolate, c"property".as_ptr(), index);
         JSObject::define_property_or_element_ignore_attributes(
             object,
             DirectHandle::<Name>::from_direct_handle(name),
@@ -534,12 +456,19 @@ impl ElementsKindTestJSObjectInObjectAddingPropertiesTest {
         // There must be at least 1 element in the properties store.
         check_le_3!(
             1,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut PropertyArray::length(
+            *SafeHeapObjectSize::value_move(&mut PropertyArray::length(
                 JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver).arrow()
             )),
             c"1u <= object->property_array()->length().value()"
         );
-        check!(equals_tagged::<FixedArrayBase, FixedArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSObject::elements(object.arrow().arrow().arrow()), empty_fixed_array), c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)");
+        check!(
+            equals_tagged::<FixedArrayBase, FixedArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSObject::elements(object.arrow().arrow().arrow()),
+                empty_fixed_array
+            ),
+            c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
+        );
     }
 }
 
@@ -548,44 +477,39 @@ pub static ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_TEST_IN
 
 pub unsafe fn start_elements_kind_test_js_object_in_object_adding_properties_test_test_info() {
     *ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestJSObjectInObjectAddingPropertiesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"JSObjectInObjectAddingProperties".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    129,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                129,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
                 129,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
                 129,
             ),
-            UniquePtrElementsKindTestJSObjectInObjectAddingPropertiesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestJSObjectInObjectAddingPropertiesTest>>(TestFactoryImplVtable::<ElementsKindTestJSObjectInObjectAddingPropertiesTest>::new_elements_kind_test_js_object_in_object_adding_properties_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrElementsKindTestJSObjectInObjectAddingPropertiesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ElementsKindTestJSObjectInObjectAddingPropertiesTest>,
+                    UniquePtrElementsKindTestJSObjectInObjectAddingPropertiesTest,
+                >(TestFactoryImpl::<
+                    ElementsKindTestJSObjectInObjectAddingPropertiesTest,
+                >::new_elements_kind_test_js_object_in_object_adding_properties_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -593,27 +517,14 @@ pub unsafe fn start_elements_kind_test_js_object_in_object_adding_properties_tes
 impl ElementsKindTestJSObjectInObjectAddingPropertiesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -650,27 +561,13 @@ pub static ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_VTABLE:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestJSObjectAddingElementsTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestJSObjectAddingElementsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
         let empty_property_array =
             FactoryBase::<Factory>::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>);
@@ -680,28 +577,44 @@ impl ElementsKindTestJSObjectAddingElementsTest {
                 factory as *mut FactoryBase<Factory>,
             )),
         ));
-        let value = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(42).base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let value = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
             factory,
             function,
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let previous_map = DirectHandle::<Map>::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let previous_map = DirectHandle::<Map>::with_object(
+            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let _cmp = cmp_eq_impl_elements_kind(
             ElementsKind::HOLEY_ELEMENTS,
             Map::elements_kind(previous_map.arrow().arrow().arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == previous_map->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), object->property_array(), empty_property_array)");
-        check!(equals_tagged::<FixedArrayBase, FixedArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSObject::elements(object.arrow().arrow().arrow()), empty_fixed_array), c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
+        );
+        check!(
+            equals_tagged::<FixedArrayBase, FixedArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSObject::elements(object.arrow().arrow().arrow()),
+                empty_fixed_array
+            ),
+            c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
+        );
         // Adding an indexed element initializes the elements array.
-        let mut name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let mut name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -712,7 +625,7 @@ impl ElementsKindTestJSObjectAddingElementsTest {
         )
         .check();
         // No change in elements_kind => no map transition.
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -722,10 +635,17 @@ impl ElementsKindTestJSObjectAddingElementsTest {
             Map::elements_kind(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), object->property_array(), empty_property_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
+        );
         check_le_3!(
             1,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 JSObject::elements(object.arrow().arrow().arrow()).arrow()
             )),
             c"1u <= object->elements()->length().value()"
@@ -733,7 +653,7 @@ impl ElementsKindTestJSObjectAddingElementsTest {
         // Adding more consecutive elements without a change in the backing store.
         let non_dict_backing_store_limit: u32 = 100;
         for i in 1..non_dict_backing_store_limit {
-            name = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::make_name(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, rt::EMPTY.as_ptr(), i as i32);
+            name = TestWithIsolate::make_name(this as *mut TestWithIsolate, rt::EMPTY.as_ptr(), i as i32);
             JSObject::define_property_or_element_ignore_attributes(
                 object,
                 DirectHandle::<Name>::from_direct_handle(name),
@@ -743,7 +663,7 @@ impl ElementsKindTestJSObjectAddingElementsTest {
             .check();
         }
         // No change in elements_kind => no map transition.
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -753,22 +673,25 @@ impl ElementsKindTestJSObjectAddingElementsTest {
             Map::elements_kind(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), object->property_array(), empty_property_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
+        );
         check_le_3!(
             non_dict_backing_store_limit,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 JSObject::elements(object.arrow().arrow().arrow()).arrow()
             )),
             c"non_dict_backing_store_limit <= object->elements()->length().value()"
         );
         // Adding an element at an very large index causes a change to
         // DICTIONARY_ELEMENTS.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"100000000".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -789,10 +712,17 @@ impl ElementsKindTestJSObjectAddingElementsTest {
             Map::elements_kind(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"DICTIONARY_ELEMENTS == object->map()->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), object->property_array(), empty_property_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
+        );
         check_le_3!(
             non_dict_backing_store_limit,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 JSObject::elements(object.arrow().arrow().arrow()).arrow()
             )),
             c"non_dict_backing_store_limit <= object->elements()->length().value()"
@@ -804,71 +734,20 @@ pub static ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_elements_kind_test_js_object_adding_elements_test_test_info() {
     *ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestJSObjectAddingElementsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSObjectAddingElements".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    174,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                174,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                174,
-            ),
-            UniquePtrElementsKindTestJSObjectAddingElementsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestJSObjectAddingElementsTest>>(TestFactoryImplVtable::<ElementsKindTestJSObjectAddingElementsTest>::new_elements_kind_test_js_object_adding_elements_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSObjectAddingElements".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 174), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 174), UniquePtrElementsKindTestJSObjectAddingElementsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestJSObjectAddingElementsTest>, UniquePtrElementsKindTestJSObjectAddingElementsTest>(TestFactoryImpl::<ElementsKindTestJSObjectAddingElementsTest>::new_elements_kind_test_js_object_adding_elements_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestJSObjectAddingElementsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -904,31 +783,20 @@ pub static ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestJSArrayAddingPropertiesTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestJSArrayAddingPropertiesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
         let empty_property_array =
             FactoryBase::<Factory>::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>);
-        let value = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(42).base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let value = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_elements_kind(
             factory,
             ElementsKind::PACKED_SMI_ELEMENTS,
@@ -937,14 +805,31 @@ impl ElementsKindTestJSArrayAddingPropertiesTest {
             ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
             AllocationType::Young,
         ));
-        let previous_map = DirectHandle::<Map>::with_object(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let previous_map = DirectHandle::<Map>::with_object(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let _cmp = cmp_eq_impl_elements_kind(
             ElementsKind::PACKED_SMI_ELEMENTS,
             Map::elements_kind(previous_map.arrow().arrow().arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == previous_map->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), array->property_array(), empty_property_array)");
-        check!(equals_tagged::<FixedArrayBase, FixedArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSObject::elements(array.arrow().arrow().arrow() as *const JSObject), empty_fixed_array), c"EQUALS(i_isolate(), array->elements(), empty_fixed_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), array->property_array(), empty_property_array)"
+        );
+        check!(
+            equals_tagged::<FixedArrayBase, FixedArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
+                empty_fixed_array
+            ),
+            c"EQUALS(i_isolate(), array->elements(), empty_fixed_array)"
+        );
         check_eq!(
             0,
             Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
@@ -952,7 +837,7 @@ impl ElementsKindTestJSArrayAddingPropertiesTest {
         );
         // For the default constructor function no in-object properties are reserved
         // hence adding a single property will initialize the property-array.
-        let name = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::make_name(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"property".as_ptr(), 0);
+        let name = TestWithIsolate::make_name(this as *mut TestWithIsolate, c"property".as_ptr(), 0);
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::<JSObject>::from_direct_handle_js_array(array),
             DirectHandle::<Name>::from_direct_handle(name),
@@ -973,12 +858,19 @@ impl ElementsKindTestJSArrayAddingPropertiesTest {
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == array->map()->elements_kind()");
         check_le_3!(
             1,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut PropertyArray::length(
+            *SafeHeapObjectSize::value_move(&mut PropertyArray::length(
                 JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver).arrow()
             )),
             c"1u <= array->property_array()->length().value()"
         );
-        check!(equals_tagged::<FixedArrayBase, FixedArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSObject::elements(array.arrow().arrow().arrow() as *const JSObject), empty_fixed_array), c"EQUALS(i_isolate(), array->elements(), empty_fixed_array)");
+        check!(
+            equals_tagged::<FixedArrayBase, FixedArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
+                empty_fixed_array
+            ),
+            c"EQUALS(i_isolate(), array->elements(), empty_fixed_array)"
+        );
         check_eq!(
             0,
             Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
@@ -991,71 +883,20 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_elements_kind_test_js_array_adding_properties_test_test_info() {
     *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestJSArrayAddingPropertiesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSArrayAddingProperties".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    226,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                226,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                226,
-            ),
-            UniquePtrElementsKindTestJSArrayAddingPropertiesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestJSArrayAddingPropertiesTest>>(TestFactoryImplVtable::<ElementsKindTestJSArrayAddingPropertiesTest>::new_elements_kind_test_js_array_adding_properties_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArrayAddingProperties".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 226)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 226), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 226), UniquePtrElementsKindTestJSArrayAddingPropertiesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestJSArrayAddingPropertiesTest>, UniquePtrElementsKindTestJSArrayAddingPropertiesTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingPropertiesTest>::new_elements_kind_test_js_array_adding_properties_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestJSArrayAddingPropertiesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1091,31 +932,20 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestJSArrayAddingElementsTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestJSArrayAddingElementsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
         let empty_property_array =
             FactoryBase::<Factory>::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>);
-        let value = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(42).base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let value = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_elements_kind(
             factory,
             ElementsKind::PACKED_SMI_ELEMENTS,
@@ -1124,26 +954,39 @@ impl ElementsKindTestJSArrayAddingElementsTest {
             ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
             AllocationType::Young,
         ));
-        let previous_map = DirectHandle::<Map>::with_object(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let previous_map = DirectHandle::<Map>::with_object(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let _cmp = cmp_eq_impl_elements_kind(
             ElementsKind::PACKED_SMI_ELEMENTS,
             Map::elements_kind(previous_map.arrow().arrow().arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == previous_map->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), array->property_array(), empty_property_array)");
-        check!(equals_tagged::<FixedArrayBase, FixedArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSObject::elements(array.arrow().arrow().arrow() as *const JSObject), empty_fixed_array), c"EQUALS(i_isolate(), array->elements(), empty_fixed_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), array->property_array(), empty_property_array)"
+        );
+        check!(
+            equals_tagged::<FixedArrayBase, FixedArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
+                empty_fixed_array
+            ),
+            c"EQUALS(i_isolate(), array->elements(), empty_fixed_array)"
+        );
         check_eq!(
             0,
             Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
             c"0 == Smi::ToInt(array->length())"
         );
         // Adding an indexed element initializes the elements array.
-        let mut name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let mut name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -1154,7 +997,7 @@ impl ElementsKindTestJSArrayAddingElementsTest {
         )
         .check();
         // No change in elements_kind => no map transition.
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -1164,10 +1007,17 @@ impl ElementsKindTestJSArrayAddingElementsTest {
             Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == array->map()->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), array->property_array(), empty_property_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), array->property_array(), empty_property_array)"
+        );
         check_le_3!(
             1,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 JSObject::elements(array.arrow().arrow().arrow() as *const JSObject).arrow()
             )),
             c"1u <= array->elements()->length().value()"
@@ -1180,7 +1030,7 @@ impl ElementsKindTestJSArrayAddingElementsTest {
         // Adding more consecutive elements without a change in the backing store.
         let non_dict_backing_store_limit: u32 = 100;
         for i in 1..non_dict_backing_store_limit {
-            name = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::make_name(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, rt::EMPTY.as_ptr(), i as i32);
+            name = TestWithIsolate::make_name(this as *mut TestWithIsolate, rt::EMPTY.as_ptr(), i as i32);
             JSObject::define_property_or_element_ignore_attributes(
                 DirectHandle::<JSObject>::from_direct_handle_js_array(array),
                 DirectHandle::<Name>::from_direct_handle(name),
@@ -1190,7 +1040,7 @@ impl ElementsKindTestJSArrayAddingElementsTest {
             .check();
         }
         // No change in elements_kind => no map transition.
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -1200,10 +1050,17 @@ impl ElementsKindTestJSArrayAddingElementsTest {
             Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == array->map()->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), array->property_array(), empty_property_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), array->property_array(), empty_property_array)"
+        );
         check_le_3!(
             non_dict_backing_store_limit,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 JSObject::elements(array.arrow().arrow().arrow() as *const JSObject).arrow()
             )),
             c"non_dict_backing_store_limit <= array->elements()->length().value()"
@@ -1216,7 +1073,7 @@ impl ElementsKindTestJSArrayAddingElementsTest {
         // Adding an element at an very large index causes a change to
         // DICTIONARY_ELEMENTS.
         let index: i32 = 100000000;
-        name = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::make_name(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, rt::EMPTY.as_ptr(), index);
+        name = TestWithIsolate::make_name(this as *mut TestWithIsolate, rt::EMPTY.as_ptr(), index);
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::<JSObject>::from_direct_handle_js_array(array),
             DirectHandle::<Name>::from_direct_handle(name),
@@ -1235,16 +1092,23 @@ impl ElementsKindTestJSArrayAddingElementsTest {
             Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"DICTIONARY_ELEMENTS == array->map()->elements_kind()");
-        check!(equals_tagged::<PropertyArray, PropertyArray>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver), empty_property_array), c"EQUALS(i_isolate(), array->property_array(), empty_property_array)");
+        check!(
+            equals_tagged::<PropertyArray, PropertyArray>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver),
+                empty_property_array
+            ),
+            c"EQUALS(i_isolate(), array->property_array(), empty_property_array)"
+        );
         check_le_3!(
             non_dict_backing_store_limit,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 JSObject::elements(array.arrow().arrow().arrow() as *const JSObject).arrow()
             )),
             c"non_dict_backing_store_limit <= array->elements()->length().value()"
         );
         check_le_3!(
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 JSObject::elements(array.arrow().arrow().arrow() as *const JSObject).arrow()
             )),
             index as u32,
@@ -1262,71 +1126,20 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_elements_kind_test_js_array_adding_elements_test_test_info() {
     *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestJSArrayAddingElementsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSArrayAddingElements".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    255,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                255,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                255,
-            ),
-            UniquePtrElementsKindTestJSArrayAddingElementsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestJSArrayAddingElementsTest>>(TestFactoryImplVtable::<ElementsKindTestJSArrayAddingElementsTest>::new_elements_kind_test_js_array_adding_elements_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArrayAddingElements".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 255)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 255), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 255), UniquePtrElementsKindTestJSArrayAddingElementsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestJSArrayAddingElementsTest>, UniquePtrElementsKindTestJSArrayAddingElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsTest>::new_elements_kind_test_js_array_adding_elements_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestJSArrayAddingElementsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1362,34 +1175,19 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let value_smi = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(42).base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
-        let value_string = DirectHandle::<Object>::from_handle_string(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let value_smi = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
+        let value_string = DirectHandle::<Object>::from_handle_string(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"value".as_ptr(),
         ));
         let value_double = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
@@ -1404,7 +1202,10 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
             AllocationType::Young,
         ));
-        let mut previous_map = DirectHandle::<Map>::with_object(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let mut previous_map = DirectHandle::<Map>::with_object(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let _cmp = cmp_eq_impl_elements_kind(
             ElementsKind::PACKED_SMI_ELEMENTS,
             Map::elements_kind(previous_map.arrow().arrow().arrow()),
@@ -1416,12 +1217,8 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             c"0 == Smi::ToInt(array->length())"
         );
         // `array[0] = smi_value` doesn't change the elements_kind.
-        let mut name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let mut name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -1432,7 +1229,7 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
         )
         .check();
         // no change in elements_kind => no map transition
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -1448,15 +1245,20 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             c"1 == Smi::ToInt(array->length())"
         );
         // `delete array[0]` does not alter length, but changes the elements_kind.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
-        check!(JSReceiver::delete_property_or_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(array), DirectHandle::<Name>::from_direct_handle(name), LanguageMode::Sloppy).from_maybe(&false), c"JSReceiver::DeletePropertyOrElement(i_isolate(), array, name) .FromMaybe(false)");
+        check!(
+            JSReceiver::delete_property_or_element(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
+                DirectHandle::<Name>::from_direct_handle(name),
+                LanguageMode::Sloppy
+            )
+            .from_maybe(&false),
+            c"JSReceiver::DeletePropertyOrElement(i_isolate(), array, name) .FromMaybe(false)"
+        );
         check_ne_3!(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
@@ -1472,14 +1274,13 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
             c"1 == Smi::ToInt(array->length())"
         );
-        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         // Add a couple of elements again.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -1489,12 +1290,8 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             NONE,
         )
         .check();
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"1".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -1504,7 +1301,7 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -1520,12 +1317,8 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             c"2 == Smi::ToInt(array->length())"
         );
         // Adding a string to the array changes from FAST_HOLEY_SMI to FAST_HOLEY.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -1550,14 +1343,13 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
             c"2 == Smi::ToInt(array->length())"
         );
-        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         // We don't transition back to FAST_SMI even if we remove the string.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -1567,18 +1359,14 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
         // Adding a double doesn't change the map either.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -1588,7 +1376,7 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -1602,72 +1390,21 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_EL
 
 pub unsafe fn start_elements_kind_test_js_array_adding_elements_generalizingi_fast_smi_elements_test_test_info() {
     *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_ELEMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSArrayAddingElementsGeneralizingiFastSmiElements".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    312,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                312,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                312,
-            ),
-            UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest>>(TestFactoryImplVtable::<ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizingi_fast_smi_elements_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArrayAddingElementsGeneralizingiFastSmiElements".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 312)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 312), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 312), UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest>, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizingi_fast_smi_elements_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_ELEMENTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_ELEMENTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1705,34 +1442,19 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_EL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let value_smi = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(42).base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
-        let value_string = DirectHandle::<Object>::from_handle_string(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let value_smi = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
+        let value_string = DirectHandle::<Object>::from_handle_string(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"value".as_ptr(),
         ));
         let array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_elements_kind(
@@ -1743,7 +1465,10 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
             ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
             AllocationType::Young,
         ));
-        let mut previous_map = DirectHandle::<Map>::with_object(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let mut previous_map = DirectHandle::<Map>::with_object(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let _cmp = cmp_eq_impl_elements_kind(
             ElementsKind::PACKED_ELEMENTS,
             Map::elements_kind(previous_map.arrow().arrow().arrow()),
@@ -1755,12 +1480,8 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
             c"0 == Smi::ToInt(array->length())"
         );
         // `array[0] = smi_value` doesn't change the elements_kind.
-        let mut name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let mut name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -1771,7 +1492,7 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
         )
         .check();
         // no change in elements_kind => no map transition
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -1787,15 +1508,20 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
             c"1 == Smi::ToInt(array->length())"
         );
         // `delete array[0]` does not alter length, but changes the elements_kind.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
-        check!(JSReceiver::delete_property_or_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(array), DirectHandle::<Name>::from_direct_handle(name), LanguageMode::Sloppy).from_maybe(&false), c"JSReceiver::DeletePropertyOrElement(i_isolate(), array, name) .FromMaybe(false)");
+        check!(
+            JSReceiver::delete_property_or_element(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
+                DirectHandle::<Name>::from_direct_handle(name),
+                LanguageMode::Sloppy
+            )
+            .from_maybe(&false),
+            c"JSReceiver::DeletePropertyOrElement(i_isolate(), array, name) .FromMaybe(false)"
+        );
         check_ne_3!(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
@@ -1811,14 +1537,13 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
             Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
             c"1 == Smi::ToInt(array->length())"
         );
-        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         // Add a couple of elements, elements_kind stays HOLEY.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -1828,12 +1553,8 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
             NONE,
         )
         .check();
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"1".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -1843,7 +1564,7 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -1867,72 +1588,21 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENT
 
 pub unsafe fn start_elements_kind_test_js_array_adding_elements_generalizing_fast_elements_test_test_info() {
     *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSArrayAddingElementsGeneralizingFastElements".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    384,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                384,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                384,
-            ),
-            UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest>>(TestFactoryImplVtable::<ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizing_fast_elements_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArrayAddingElementsGeneralizingFastElements".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 384)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 384), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 384), UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest>, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizing_fast_elements_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1970,34 +1640,19 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let value_smi = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(42).base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
-        let value_string = DirectHandle::<Object>::from_handle_string(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let value_smi = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
+        let value_string = DirectHandle::<Object>::from_handle_string(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"value".as_ptr(),
         ));
         let value_double = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
@@ -2012,15 +1667,14 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
             AllocationType::Young,
         ));
-        let mut previous_map = DirectHandle::<Map>::with_object(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let mut previous_map = DirectHandle::<Map>::with_object(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         // `array[0] = value_double` changes |elements_kind| to
         // PACKED_DOUBLE_ELEMENTS.
-        let mut name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let mut name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -2045,14 +1699,13 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
             c"1 == Smi::ToInt(array->length())"
         );
-        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         // `array[1] = value_smi` doesn't alter the |elements_kind|.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"1".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -2062,7 +1715,7 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -2078,15 +1731,20 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             c"2 == Smi::ToInt(array->length())"
         );
         // `delete array[0]` does not alter length, but changes the elements_kind.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
-        check!(JSReceiver::delete_property_or_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(array), DirectHandle::<Name>::from_direct_handle(name), LanguageMode::Sloppy).from_maybe(&false), c"JSReceiver::DeletePropertyOrElement(i_isolate(), array, name) .FromMaybe(false)");
+        check!(
+            JSReceiver::delete_property_or_element(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
+                DirectHandle::<Name>::from_direct_handle(name),
+                LanguageMode::Sloppy
+            )
+            .from_maybe(&false),
+            c"JSReceiver::DeletePropertyOrElement(i_isolate(), array, name) .FromMaybe(false)"
+        );
         check_ne_3!(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
@@ -2102,14 +1760,13 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
             c"2 == Smi::ToInt(array->length())"
         );
-        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         // Filling the hole `array[0] = value_smi` again doesn't transition back.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -2119,7 +1776,7 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -2135,12 +1792,8 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             c"2 == Smi::ToInt(array->length())"
         );
         // Adding a string to the array changes to elements_kind PACKED_ELEMENTS.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"1".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -2165,14 +1818,13 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
             c"2 == Smi::ToInt(array->length())"
         );
-        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        previous_map = direct_handle_tagged::<Tagged<Map>, Map>(
+            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         // Adding a double doesn't change the map.
-        name = DirectHandle::<String>::from_handle(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::make_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        name = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
+            this as *mut TestWithIsolate,
             c"0".as_ptr(),
         ));
         JSObject::define_property_or_element_ignore_attributes(
@@ -2182,7 +1834,7 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
             previous_map.deref(),
         );
@@ -2196,74 +1848,21 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE
 
 pub unsafe fn start_elements_kind_test_js_array_adding_elements_generalizingi_fast_double_elements_test_test_info() {
     *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE_ELEMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSArrayAddingElementsGeneralizingiFastDoubleElements".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    431,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                431,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                431,
-            ),
-            UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest>>(TestFactoryImplVtable::<ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizingi_fast_double_elements_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArrayAddingElementsGeneralizingiFastDoubleElements".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 431)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 431), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 431), UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest>, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizingi_fast_double_elements_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE_ELEMENTS_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE_ELEMENTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2301,16 +1900,14 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestIsHoleyElementsKindForReadTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestIsHoleyElementsKindForReadTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut i: i32 = 0;
         while i <= ElementsKind::LAST_ELEMENTS_KIND as i32 {
-            let kind = ElementsKind::elements_kind(i as u8);
+            let kind = ElementsKind::from_raw(i as u8);
             check_eq_4!(
                 elements_kind_is_holey_elements_kind_for_read(kind),
                 is_holey_elements_kind_for_read(kind),
@@ -2326,71 +1923,20 @@ pub static ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_TEST_INFO: rt
 
 pub unsafe fn start_elements_kind_test_is_holey_elements_kind_for_read_test_test_info() {
     *ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestIsHoleyElementsKindForReadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IsHoleyElementsKindForRead".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    500,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                500,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                500,
-            ),
-            UniquePtrElementsKindTestIsHoleyElementsKindForReadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestIsHoleyElementsKindForReadTest>>(TestFactoryImplVtable::<ElementsKindTestIsHoleyElementsKindForReadTest>::new_elements_kind_test_is_holey_elements_kind_for_read_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsHoleyElementsKindForRead".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 500)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 500), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 500), UniquePtrElementsKindTestIsHoleyElementsKindForReadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestIsHoleyElementsKindForReadTest>, UniquePtrElementsKindTestIsHoleyElementsKindForReadTest>(TestFactoryImpl::<ElementsKindTestIsHoleyElementsKindForReadTest>::new_elements_kind_test_is_holey_elements_kind_for_read_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestIsHoleyElementsKindForReadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2426,16 +1972,14 @@ pub static ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_VTABLE: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestIsHoleyElementsKindTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestIsHoleyElementsKindTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut i: i32 = 0;
         while i <= ElementsKind::LAST_ELEMENTS_KIND as i32 {
-            let kind = ElementsKind::elements_kind(i as u8);
+            let kind = ElementsKind::from_raw(i as u8);
             check_eq_4!(
                 elements_kind_is_holey_elements_kind(kind),
                 is_holey_elements_kind(kind),
@@ -2450,71 +1994,20 @@ pub static ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_elements_kind_test_is_holey_elements_kind_test_test_info() {
     *ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestIsHoleyElementsKindTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IsHoleyElementsKind".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    508,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                508,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                508,
-            ),
-            UniquePtrElementsKindTestIsHoleyElementsKindTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestIsHoleyElementsKindTest>>(TestFactoryImplVtable::<ElementsKindTestIsHoleyElementsKindTest>::new_elements_kind_test_is_holey_elements_kind_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsHoleyElementsKind".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 508), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 508), UniquePtrElementsKindTestIsHoleyElementsKindTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestIsHoleyElementsKindTest>, UniquePtrElementsKindTestIsHoleyElementsKindTest>(TestFactoryImpl::<ElementsKindTestIsHoleyElementsKindTest>::new_elements_kind_test_is_holey_elements_kind_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestIsHoleyElementsKindTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2550,16 +2043,14 @@ pub static ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestIsFastPackedElementsKindTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestIsFastPackedElementsKindTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut i: i32 = 0;
         while i <= ElementsKind::LAST_ELEMENTS_KIND as i32 {
-            let kind = ElementsKind::elements_kind(i as u8);
+            let kind = ElementsKind::from_raw(i as u8);
             check_eq_4!(
                 elements_kind_is_fast_packed_elements_kind(kind),
                 is_fast_packed_elements_kind(kind),
@@ -2574,71 +2065,20 @@ pub static ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_elements_kind_test_is_fast_packed_elements_kind_test_test_info() {
     *ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestIsFastPackedElementsKindTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IsFastPackedElementsKind".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    515,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                515,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                515,
-            ),
-            UniquePtrElementsKindTestIsFastPackedElementsKindTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestIsFastPackedElementsKindTest>>(TestFactoryImplVtable::<ElementsKindTestIsFastPackedElementsKindTest>::new_elements_kind_test_is_fast_packed_elements_kind_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsFastPackedElementsKind".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 515)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 515), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 515), UniquePtrElementsKindTestIsFastPackedElementsKindTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ElementsKindTestIsFastPackedElementsKindTest>, UniquePtrElementsKindTestIsFastPackedElementsKindTest>(TestFactoryImpl::<ElementsKindTestIsFastPackedElementsKindTest>::new_elements_kind_test_is_fast_packed_elements_kind_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ElementsKindTestIsFastPackedElementsKindTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2674,42 +2114,18 @@ pub static ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_VTABLE: rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTestJSArraySetLengthDictionaryElementsTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            Isolate::factory(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Array".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            string_view::of(c"Array"),
         ));
         let array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_elements_kind(
-            Isolate::factory(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ElementsKind::PACKED_SMI_ELEMENTS,
             0,
             0,
@@ -2717,10 +2133,10 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
             AllocationType::Young,
         ));
         // Set array length to 0.
-        JSArray::set_length_isolate(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), array, 0);
+        JSArray::set_length_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), array, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedSmi, TaggedNumber>(
+            EqHelper::compare::<TaggedSmi, TaggedUnion<Number, TaggedObject>>(
                 &raw mut gtest_ar,
                 c"Smi::zero()".as_ptr(),
                 c"array->length()".as_ptr(),
@@ -2758,20 +2174,16 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/elements-kind-unittest.cc"),
                         533,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2787,10 +2199,17 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
             }
         }
         // array[0] = name.
-        Object::set_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(array), 0, DirectHandle::<Object>::from_direct_handle(name), ShouldThrow::DontThrow).check();
+        Object::set_element(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            DirectHandle::<JSAny>::from_direct_handle_js_array(array),
+            0,
+            DirectHandle::<Object>::from_direct_handle(name),
+            ShouldThrow::DontThrow,
+        )
+        .check();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedSmi, TaggedNumber>(
+            EqHelper::compare::<TaggedSmi, TaggedUnion<Number, TaggedObject>>(
                 &raw mut gtest_ar,
                 c"Smi::FromInt(1)".as_ptr(),
                 c"array->length()".as_ptr(),
@@ -2815,7 +2234,14 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
                 }
             }
         }
-        let mut element = DirectHandle::<Object>::from_handle(Object::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(array), 0).to_handle_checked());
+        let mut element = DirectHandle::<Object>::from_handle(
+            Object::get_element(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                DirectHandle::<JSAny>::from_direct_handle_js_array(array),
+                0,
+            )
+            .to_handle_checked(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<TaggedObject, Tagged<String>>(
@@ -2845,7 +2271,7 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
         }
         // Set array length with large value exceeding Smi range.
         let large_length = Smi::MAX_VALUE as u32 + 1;
-        JSArray::set_length_isolate(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), array, large_length);
+        JSArray::set_length_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), array, large_length);
         let mut int_length: u32 = 0;
         {
             rt::scoped!(
@@ -2861,20 +2287,16 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/elements-kind-unittest.cc"),
                         548,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2929,20 +2351,16 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/elements-kind-unittest.cc"),
                         550,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2958,7 +2376,14 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
             }
         }
         // array[length] = name.
-        Object::set_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(array), int_length, DirectHandle::<Object>::from_direct_handle(name), ShouldThrow::DontThrow).check();
+        Object::set_element(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            DirectHandle::<JSAny>::from_direct_handle_js_array(array),
+            int_length,
+            DirectHandle::<Object>::from_direct_handle(name),
+            ShouldThrow::DontThrow,
+        )
+        .check();
         let mut new_int_length: u32 = 0;
         {
             rt::scoped!(
@@ -2974,20 +2399,16 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/elements-kind-unittest.cc"),
                         557,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3029,7 +2450,14 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
                 }
             }
         }
-        element = DirectHandle::<Object>::from_handle(Object::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(array), int_length).to_handle_checked());
+        element = DirectHandle::<Object>::from_handle(
+            Object::get_element(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                DirectHandle::<JSAny>::from_direct_handle_js_array(array),
+                int_length,
+            )
+            .to_handle_checked(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<TaggedObject, Tagged<String>>(
@@ -3057,7 +2485,14 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
                 }
             }
         }
-        element = DirectHandle::<Object>::from_handle(Object::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(array), 0).to_handle_checked());
+        element = DirectHandle::<Object>::from_handle(
+            Object::get_element(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                DirectHandle::<JSAny>::from_direct_handle_js_array(array),
+                0,
+            )
+            .to_handle_checked(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<TaggedObject, Tagged<String>>(
@@ -3093,44 +2528,39 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_TEST_
 
 pub unsafe fn start_elements_kind_test_js_array_set_length_dictionary_elements_test_test_info() {
     *ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElementsKindTestJSArraySetLengthDictionaryElementsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"JSArraySetLengthDictionaryElements".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    523,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                523,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
                 523,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
                 523,
             ),
-            UniquePtrElementsKindTestJSArraySetLengthDictionaryElementsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElementsKindTestJSArraySetLengthDictionaryElementsTest>>(TestFactoryImplVtable::<ElementsKindTestJSArraySetLengthDictionaryElementsTest>::new_elements_kind_test_js_array_set_length_dictionary_elements_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrElementsKindTestJSArraySetLengthDictionaryElementsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ElementsKindTestJSArraySetLengthDictionaryElementsTest>,
+                    UniquePtrElementsKindTestJSArraySetLengthDictionaryElementsTest,
+                >(TestFactoryImpl::<
+                    ElementsKindTestJSArraySetLengthDictionaryElementsTest,
+                >::new_elements_kind_test_js_array_set_length_dictionary_elements_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3138,27 +2568,14 @@ pub unsafe fn start_elements_kind_test_js_array_set_length_dictionary_elements_t
 impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

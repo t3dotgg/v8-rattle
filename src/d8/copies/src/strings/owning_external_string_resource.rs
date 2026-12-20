@@ -5,23 +5,22 @@
 // From src/strings/owning-external-string-resource.h
 
 use crate::include::v8_primitive::ExternalOneByteStringResource;
-use crate::lib::memory::UniquePtrI8Array;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::memory::UniquePtrArray_2;
+use crate::lib::string_view::string_view;
 use crate::src::strings::owning_external_string_resource::{
-    OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE, OwningExternalStringResourceImplI8,
+    OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE, OwningExternalOneByteStringResource,
 };
 
-impl OwningExternalStringResourceImplI8 {
+impl OwningExternalOneByteStringResource {
     #[inline]
-    pub unsafe fn new(source: basic_string_view<i8, CharTraitsI8>) -> Self {
+    pub unsafe fn new(source: string_view) -> Self {
         let mut this = Self {
             base: ExternalOneByteStringResource::new(),
             length: source.size(),
-            storage: rt::room!(UniquePtrI8Array),
+            storage: rt::room!(UniquePtrArray_2<[i8; 0], *mut i8>),
             _of: std::marker::PhantomData,
         };
-        this.base.base.vptr = &raw const OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE);
         this.storage = Self::create_uninitialized_storage(this.length);
         source.copy(this.storage.get(), this.length, 0);
         this

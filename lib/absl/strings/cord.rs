@@ -59,13 +59,13 @@
 //
 // From third_party/abseil-cpp/absl/strings/cord.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::imports::{destroy_cord_slow, equals_impl, unref_tree};
+use crate::include::v8_maybe::Destroy;
 use crate::lib::absl::strings::internal::cord_internal;
 use crate::lib::absl::strings::internal::cord_internal::{CordRep, InlineData};
 use crate::lib::absl::strings::internal::cordz_info::CordzInfo;
 use crate::lib::absl::strings::internal::cordz_update_tracker::{CordzUpdateTracker, MethodIdentifier};
+use crate::src::heap::memory_pool::ConstructMove;
 
 /// Cord
 ///
@@ -94,7 +94,6 @@ use crate::lib::absl::strings::internal::cordz_update_tracker::{CordzUpdateTrack
 ///
 /// Additionally, the API provides iterator utilities to iterate through Cord
 /// data via chunks or character bytes.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cord {
@@ -134,16 +133,18 @@ impl Cord {
     /// Moves need to be declared since they are otherwise inhibited via the
     /// declaration of the destructor.
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        InlineRep::construct_copy(&raw mut (*this).contents, &raw const (*p1).contents);
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        InlineRep::construct_copy(&raw mut (*this).contents, &raw const (*other).contents);
     }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self { Self { contents: InlineRep::new_move(&raw mut (*p1).contents) } }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { contents: InlineRep::new_move(&raw mut (*other).contents) }
+    }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        InlineRep::assign_move(&raw mut (*this).contents, &raw mut (*p1).contents);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        InlineRep::assign_move(&raw mut (*this).contents, &raw mut (*other).contents);
         this
     }
 
@@ -163,15 +164,8 @@ impl rt::Destroy for Cord {
     unsafe fn destroy(this: *mut Cord) { Cord::destroy(this) }
 }
 
-impl ConstructCopy<*const Cord, 0, (), (), (), (), (), (), (), (), (), (), 0> for Cord {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { Cord::construct_copy(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for Cord {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Cord::destroy(this) }
-}
+rt::forward!(Cord as ConstructMove<*const Cord, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(Cord as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl InlineRep {
     #[inline]

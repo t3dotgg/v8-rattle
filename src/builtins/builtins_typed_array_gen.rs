@@ -19,7 +19,7 @@ use crate::src::base::flags::Flags;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::arraysize;
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::builtins_collections_gen::Call;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_121,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_122,
@@ -29,27 +29,27 @@ use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_33,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1105_VALUE, SOURCE_LOCATION_IMPL_1327_VALUE, SOURCE_LOCATION_IMPL_15_VALUE,
-    SOURCE_LOCATION_IMPL_1733_VALUE, SOURCE_LOCATION_IMPL_1756_VALUE, SOURCE_LOCATION_IMPL_1836_VALUE,
-    SOURCE_LOCATION_IMPL_285_VALUE, SOURCE_LOCATION_IMPL_55_VALUE, SOURCE_LOCATION_IMPL_685_VALUE,
-    SOURCE_LOCATION_IMPL_770_VALUE, SOURCE_LOCATION_IMPL_879_VALUE, SOURCE_LOCATION_IMPL_933_VALUE,
+    SOURCE_LOCATION_IMPL_1103_VALUE, SOURCE_LOCATION_IMPL_1324_VALUE, SOURCE_LOCATION_IMPL_15_VALUE,
+    SOURCE_LOCATION_IMPL_1731_VALUE, SOURCE_LOCATION_IMPL_1754_VALUE, SOURCE_LOCATION_IMPL_1836_VALUE,
+    SOURCE_LOCATION_IMPL_284_VALUE, SOURCE_LOCATION_IMPL_55_VALUE, SOURCE_LOCATION_IMPL_682_VALUE,
+    SOURCE_LOCATION_IMPL_766_VALUE, SOURCE_LOCATION_IMPL_875_VALUE, SOURCE_LOCATION_IMPL_930_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::{
     MACHINE_REPRESENTATION_OF_VALUE, PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T, PHI_MACHINE_REPRESENTATION_OF_MAP,
 };
-use crate::src::codegen::code_stub_assembler::{AllocationFlag, CodeStubArguments, CodeStubAssembler, StoreElement};
+use crate::src::codegen::code_stub_assembler::{AllocationFlag, CodeStubArguments, CodeStubAssembler};
 use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_2};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tnode::{
     BoolT, ExternalPointerHandleT, Float16RawBitsT, Float32T, Float64T, Int32T, IntPtrT, IntegralT,
     MACHINE_REPRESENTATION_OF_VALUE_2, MachineRepresentationOf, PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, RawPtrT,
-    TNode, TNodeByteArraySmi, UintPtrT, Word32T, WordT,
+    TNode, UintPtrT, Word32T, WordT,
 };
 use crate::src::common::globals::{BranchHint, GotoHint, TAGGED_SIZE, TypedArrayAccessMode};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, Parameter,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
     TypedCodeAssemblerVariable, cast_4,
 };
 use crate::src::objects::bigint::BigInt;
@@ -62,11 +62,12 @@ use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSAPIObjectWithEmbedderSlots, JSObject};
+use crate::src::objects::js_weak_refs::Call;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapNumberBigInt_4, UnionHeapObject};
+use crate::src::objects::union::{JSAny, MaybeObject, Numeric, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::FunctionId;
 use rt::offset_of;
@@ -263,7 +264,7 @@ impl TypedArrayBaseConstructorAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_127::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_770_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_766_VALUE.p() }),
         );
         CodeStubAssembler::throw_type_error(
             &raw mut (*this).base.base,
@@ -328,7 +329,7 @@ impl TypedArrayConstructorAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_33::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_685_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_682_VALUE.p() }),
         );
         let target = Self::parameter::<JSFunction>(
             this,
@@ -338,7 +339,7 @@ impl TypedArrayConstructorAssembler {
         let new_target = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_33::JSNewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1733_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1731_VALUE.p() }),
         );
         let argc = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base.base_code_assembler,
@@ -365,19 +366,12 @@ impl TypedArrayConstructorAssembler {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                 &raw mut (*this).base.base,
                 new_target,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1756_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1754_VALUE.p() }),
             )),
             throwtypeerror,
             GotoHint::None,
         );
-        let result = CodeAssembler::call_builtin_t_node_t_node::<
-            JSFunction,
-            Object,
-            Object,
-            Object,
-            Object,
-            UnionHeapNumberBigInt,
-        >(
+        let result = CodeAssembler::call_builtin_t_node_t_node::<JSFunction, Object, Object, Object, Object, JSAny>(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::CreateTypedArray,
             TNode::<Object>::from_t_node_context(context),
@@ -404,7 +398,7 @@ impl TypedArrayConstructorAssembler {
             &raw mut (*this).base.base,
             context,
             MessageTemplate::ConstructorNotFunction,
-            optional::<TNode<Object>>::from_v_6::<TNode<String>, String>(name),
+            optional::<TNode<Object>>::from_v_3::<TNode<String>, String>(name),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
         );
@@ -477,12 +471,12 @@ impl TypedArrayPrototypeByteLengthAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_121::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_933_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_930_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_121::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1327_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1324_VALUE.p() }),
         );
         rt::object!(
             variable_length = CodeAssemblerLabel::construct(
@@ -634,12 +628,12 @@ impl TypedArrayPrototypeByteOffsetAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_122::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_285_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_284_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_122::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_879_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_875_VALUE.p() }),
         );
         rt::object!(
             detached_or_oob = CodeAssemblerLabel::construct(
@@ -967,12 +961,7 @@ impl GetTypedArrayElementSizeClosure {
     }
 }
 
-impl Call<ElementsKind, i32, i32> for GetTypedArrayElementSizeClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, el_kind: ElementsKind, size: i32, typed_array_fun_index: i32) {
-        GetTypedArrayElementSizeClosure::call(this, el_kind, size, typed_array_fun_index)
-    }
-}
+rt::forward!(GetTypedArrayElementSizeClosure as Call<ElementsKind, i32, i32>: call(this: *const Self, el_kind: ElementsKind, size: i32, typed_array_fun_index: i32) = Self::call);
 
 impl TypedArrayBuiltinsAssembler {
     /// Returns information (byte size and map) about a TypedArray's elements.
@@ -1044,12 +1033,7 @@ impl GetTypedArrayElementsInfoClosure {
     }
 }
 
-impl Call<ElementsKind, i32, i32> for GetTypedArrayElementsInfoClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, kind: ElementsKind, size: i32, typed_array_fun_index: i32) {
-        GetTypedArrayElementsInfoClosure::call(this, kind, size, typed_array_fun_index)
-    }
-}
+rt::forward!(GetTypedArrayElementsInfoClosure as Call<ElementsKind, i32, i32>: call(this: *const Self, kind: ElementsKind, size: i32, typed_array_fun_index: i32) = Self::call);
 
 impl TypedArrayBuiltinsAssembler {
     pub unsafe fn get_default_constructor(
@@ -1112,12 +1096,7 @@ impl GetDefaultConstructorClosure {
     }
 }
 
-impl Call<ElementsKind, i32, i32> for GetDefaultConstructorClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, el_kind: ElementsKind, size: i32, typed_array_function_index: i32) {
-        GetDefaultConstructorClosure::call(this, el_kind, size, typed_array_function_index)
-    }
-}
+rt::forward!(GetDefaultConstructorClosure as Call<ElementsKind, i32, i32>: call(this: *const Self, el_kind: ElementsKind, size: i32, typed_array_function_index: i32) = Self::call);
 
 impl TypedArrayBuiltinsAssembler {
     /// Implements `ValidateTypedArray` except the
@@ -1663,7 +1642,7 @@ impl TypedArrayBuiltinsAssembler {
             arraysize!(elements_kinds),
         );
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_uint8array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::UINT8_ELEMENTS,
             size_of::<u8>() as i32,
@@ -1671,7 +1650,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_int8array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::INT8_ELEMENTS,
             size_of::<i8>() as i32,
@@ -1679,7 +1658,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_uint16array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::UINT16_ELEMENTS,
             size_of::<u16>() as i32,
@@ -1687,7 +1666,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_int16array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::INT16_ELEMENTS,
             size_of::<i16>() as i32,
@@ -1695,7 +1674,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_uint32array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::UINT32_ELEMENTS,
             size_of::<u32>() as i32,
@@ -1703,7 +1682,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_int32array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::INT32_ELEMENTS,
             size_of::<i32>() as i32,
@@ -1711,7 +1690,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_biguint64array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::BIGUINT64_ELEMENTS,
             size_of::<usize>() as i32,
@@ -1719,7 +1698,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_bigint64array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::BIGINT64_ELEMENTS,
             size_of::<isize>() as i32,
@@ -1727,7 +1706,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_uint8_clampedarray);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::UINT8_CLAMPED_ELEMENTS,
             size_of::<u8>() as i32,
@@ -1735,7 +1714,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_float32array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::FLOAT32_ELEMENTS,
             size_of::<f32>() as i32,
@@ -1743,7 +1722,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_float64array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::FLOAT64_ELEMENTS,
             size_of::<f64>() as i32,
@@ -1751,7 +1730,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_float16array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::FLOAT16_ELEMENTS,
             size_of::<u16>() as i32,
@@ -1759,7 +1738,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_uint8array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_UINT8_ELEMENTS,
             size_of::<u8>() as i32,
@@ -1767,7 +1746,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_int8array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_INT8_ELEMENTS,
             size_of::<i8>() as i32,
@@ -1775,7 +1754,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_uint16array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_UINT16_ELEMENTS,
             size_of::<u16>() as i32,
@@ -1783,7 +1762,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_int16array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_INT16_ELEMENTS,
             size_of::<i16>() as i32,
@@ -1791,7 +1770,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_uint32array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_UINT32_ELEMENTS,
             size_of::<u32>() as i32,
@@ -1799,7 +1778,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_int32array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_INT32_ELEMENTS,
             size_of::<i32>() as i32,
@@ -1807,7 +1786,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_biguint64array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_BIGUINT64_ELEMENTS,
             size_of::<usize>() as i32,
@@ -1815,7 +1794,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_bigint64array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_BIGINT64_ELEMENTS,
             size_of::<isize>() as i32,
@@ -1823,7 +1802,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_uint8_clampedarray);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
             size_of::<u8>() as i32,
@@ -1831,7 +1810,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_float32array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_FLOAT32_ELEMENTS,
             size_of::<f32>() as i32,
@@ -1839,7 +1818,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_float64array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_FLOAT64_ELEMENTS,
             size_of::<f64>() as i32,
@@ -1847,7 +1826,7 @@ impl TypedArrayBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_float16array);
-        <function_7<u8, i32>>::call_elements_kind(
+        <function_7<u8, i32>>::call(
             case_function,
             ElementsKind::RAB_GSAB_FLOAT16_ELEMENTS,
             size_of::<u16>() as i32,
@@ -1906,7 +1885,7 @@ impl TypedArrayBuiltinsAssembler {
         TorqueGeneratedExportedMacrosAssembler::StoreJSTypedArrayBasePointer(
             &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
             holder,
-            TNodeByteArraySmi::from_t_node_byte_array(base),
+            TNode::<Union<ByteArray, Smi>>::from_t_node_byte_array(base),
         );
         CodeStubAssembler::store_js_typed_array_external_pointer_ptr(
             this as *mut CodeStubAssembler,
@@ -1946,7 +1925,7 @@ impl TypedArrayBuiltinsAssembler {
         context: TNode<Context>,
         typed_array: TNode<JSTypedArray>,
         index: TNode<UintPtrT>,
-        value: TNode<UnionHeapNumberBigInt_4>,
+        value: TNode<Numeric>,
         elements_kind: ElementsKind,
     ) {
         let data_ptr = CodeStubAssembler::load_js_typed_array_data_ptr(this as *mut CodeStubAssembler, typed_array);
@@ -1963,13 +1942,13 @@ impl TypedArrayBuiltinsAssembler {
                     index,
                     CodeStubAssembler::smi_to_int32(
                         this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<UnionHeapNumberBigInt_4, true>>::to_smi_t_node(
-                            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt_4>(
-                                &raw mut (*this).base.base_code_assembler,
-                                value,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        <CodeAssemblerCheckedNode<Numeric, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<
+                            Numeric,
+                        >(
+                            &raw mut (*this).base.base_code_assembler,
+                            value,
+                            rt::EMPTY.as_ptr(),
+                        )),
                     ),
                 );
             }
@@ -1996,8 +1975,8 @@ impl TypedArrayBuiltinsAssembler {
                         this as *mut CodeStubAssembler,
                         CodeStubAssembler::load_heap_number_value(
                             this as *mut CodeStubAssembler,
-                            <CodeAssemblerCheckedNode<UnionHeapNumberBigInt_4, true>>::to_heap_object_t_node(
-                                &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt_4>(
+                            <CodeAssemblerCheckedNode<Numeric, true>>::to_heap_object_t_node(
+                                &mut CodeAssembler::cast_t_node::<Numeric>(
                                     &raw mut (*this).base.base_code_assembler,
                                     value,
                                     rt::EMPTY.as_ptr(),
@@ -2017,8 +1996,8 @@ impl TypedArrayBuiltinsAssembler {
                         &raw mut (*this).base.base_code_assembler,
                         CodeStubAssembler::load_heap_number_value(
                             this as *mut CodeStubAssembler,
-                            <CodeAssemblerCheckedNode<UnionHeapNumberBigInt_4, true>>::to_heap_object_t_node(
-                                &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt_4>(
+                            <CodeAssemblerCheckedNode<Numeric, true>>::to_heap_object_t_node(
+                                &mut CodeAssembler::cast_t_node::<Numeric>(
                                     &raw mut (*this).base.base_code_assembler,
                                     value,
                                     rt::EMPTY.as_ptr(),
@@ -2036,8 +2015,8 @@ impl TypedArrayBuiltinsAssembler {
                     index,
                     CodeStubAssembler::load_heap_number_value(
                         this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<UnionHeapNumberBigInt_4, true>>::to_heap_object_t_node(
-                            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt_4>(
+                        <CodeAssemblerCheckedNode<Numeric, true>>::to_heap_object_t_node(
+                            &mut CodeAssembler::cast_t_node::<Numeric>(
                                 &raw mut (*this).base.base_code_assembler,
                                 value,
                                 rt::EMPTY.as_ptr(),
@@ -2052,7 +2031,7 @@ impl TypedArrayBuiltinsAssembler {
                     data_ptr,
                     elements_kind,
                     index,
-                    CodeAssembler::unchecked_cast_t_node::<UnionHeapNumberBigInt_4, BigInt>(
+                    CodeAssembler::unchecked_cast_t_node::<Numeric, BigInt>(
                         &raw mut (*this).base.base_code_assembler,
                         value,
                     ),
@@ -2107,7 +2086,19 @@ impl TypedArrayBuiltinsAssembler {
             prepared_value,
         );
     }
+}
 
+pub trait StoreElement<TIndex, TValue>: Sized {
+    unsafe fn store_element(
+        this: *mut CodeStubAssembler,
+        elements: TNode<RawPtrT>,
+        kind: ElementsKind,
+        index: TNode<TIndex>,
+        value: TNode<TValue>,
+    );
+}
+
+impl TypedArrayBuiltinsAssembler {
     pub unsafe fn store_js_typed_array_element_from_tagged(
         this: *mut Self,
         context: TNode<Context>,
@@ -2246,7 +2237,7 @@ impl TypedArrayPrototypeToStringTagAssembler {
         let receiver = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_128::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1105_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1103_VALUE.p() }),
         );
         rt::object!(
             if_receiverisheapobject = CodeAssemblerLabel::construct(
@@ -2264,7 +2255,7 @@ impl TypedArrayPrototypeToStringTagAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(receiver),
+                TNode::<MaybeObject>::from_t_node_object(receiver),
             )),
             return_undefined,
             if_receiverisheapobject,

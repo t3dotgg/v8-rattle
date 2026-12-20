@@ -7,44 +7,38 @@
 
 use crate::include::v8_internal::KB;
 use crate::lib::atomic::{
-    AtomicBaseFreelistHead_3, AtomicBaseFreelistHead_4, CxxAtomicBaseImplFreelistHead, MEMORY_ORDER_ACQUIRE,
-    MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, atomic,
+    AtomicBaseFreelistHead_3, AtomicBaseFreelistHead_4, CxxAtomicBaseImplFreelistHead, CxxAtomicCompareExchangeStrong,
+    MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, atomic,
 };
 use crate::lib::functional::less;
-use crate::lib::iterator::{
-    ReverseIteratorWriteIterator, ReverseIteratorWriteIterator_2, ne_segmented_table_segment, ne_write_iterator,
-    reverse_iterator,
-};
-use crate::lib::memory::{allocator, unique_ptr_2};
+use crate::lib::iterator::{ne_segmented_table_segment, ne_write_iterator, reverse_iterator};
+use crate::lib::memory::allocator;
 use crate::lib::optional::{OptionalMoveBaseTrue, __optional_copy_base, optional, optional_2};
 use crate::lib::set::{SetSegmentedTableSegment_2, SetSegmentedTableSegment_3, SetSegmentedTableSegment_4, set};
 use crate::lib::tree::{
-    TreeConstIteratorSegmentedTableSegment_3, TreeConstIteratorSegmentedTableSegment_4,
-    TreeNodeSegmentedTableSegment_2, TreeNodeSegmentedTableSegment_3, TreeNodeSegmentedTableSegment_4, __tree,
-    __tree_const_iterator, __tree_node_2, __tree_node_destructor, ne_tree_const_iterator,
+    TreeConstIteratorSegmentedTableSegment_3, TreeConstIteratorSegmentedTableSegment_4, __tree, __tree_const_iterator,
+    __tree_node_2, ne_tree_const_iterator,
 };
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorSegmentedTableSegment_3, VectorSegmentedTableSegment_4};
 use crate::src::base::iterator::reversed;
-use crate::src::base::logging::{check, check_implies, cmp_eq_impl_3, v8_fatal};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::logging::{check, check_implies, cmp_eq_impl_8, v8_fatal};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::common::code_memory_access::{NopRwxMemoryWriteScope, RwxMemoryWriteScope};
-use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_2;
+use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_u32;
 use crate::src::execution::isolate::Isolate;
-use crate::src::heap::mark_compact::MarkCompactCollectorClearNonLiveReferencesClosure_19;
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
-use crate::src::sandbox::cppheap_pointer_table::{Call, CppHeapPointerTableEntry, GetNextFreelistEntryIndex};
+use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTableEntry;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry;
 use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
 use crate::src::sandbox::sandbox::is_tagging_mask_compatible;
 use crate::src::sandbox::segmented_table::{
-    FreelistHead, InitializeFreeList, SegmentedTable, SegmentedTableBase, SegmentedTableSegment,
-    SegmentedTableWritableRange, SegmentedTableWritableRangeJSDispatchEntry, UnsealReadOnlySegmentScope,
+    FreelistHead, SegmentedTable, SegmentedTableBase, SegmentedTableSegment, UnsealReadOnlySegmentScope, WritableRange,
+    WriteIterator,
 };
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
 use crate::src::utils::allocation::on_critical_memory_pressure;
 
-/// *
 /// A thread-safe table with a fixed maximum size for storing references to
 /// objects located outside of the sandbox.
 ///
@@ -198,7 +192,7 @@ impl<Entry: Copy> ExternalEntityTableSpace<Entry, 536870912> {
     /// Similar to `num_segments()` but also locks the mutex.
     #[inline]
     pub unsafe fn num_segments_for_testing(this: *mut Self) -> u32 {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         Self::num_segments(this)
     }
 
@@ -275,7 +269,7 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
     pub unsafe fn zero_internal_null_entry_js_dispatch_entry(this: *mut Self) {
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"ZeroInternalNullEntry".as_ptr()));
         rt::memset_inline(
-            SegmentedTable::<JSDispatchEntry, 536870912>::at(
+            SegmentedTable::<JSDispatchEntry, 536870912>::at_mut(
                 this as *mut SegmentedTable<JSDispatchEntry, 536870912>,
                 INTERNAL_NULL_ENTRY_INDEX,
             ) as *mut rt::c_void,
@@ -288,12 +282,12 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
     pub unsafe fn generic_sweep_with_callback(
         this: *mut Self,
         space: *mut ExternalEntityTableSpace<JSDispatchEntry, 536870912>,
-        callback: MarkCompactCollectorClearNonLiveReferencesClosure_19,
+        callback: impl Fn(*mut JSDispatchEntry) + Copy,
     ) -> u32 {
         // Lock the space. Technically this is not necessary since no other thread can
         // allocate entries at this point, but some of the methods we call on the
         // space assert that the lock is held.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*space).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*space).mutex));
         // There must not be any entry allocations while the table is being swept as
         // that would not be safe. Set the freelist to this special marker value to
         // easily catch any violation of this requirement.
@@ -316,66 +310,60 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
         let end = range.end();
         while ne_segmented_table_segment::<JSDispatchEntry, 536870912>(begin, end) {
             {
-                let segment = *begin.deref_3::<*const SegmentedTableSegment<JSDispatchEntry, 536870912>>();
+                let segment = *begin.deref_2::<*const SegmentedTableSegment<JSDispatchEntry, 536870912>>();
                 // Remember the state of the freelist before this segment in case this
                 // segment turns out to be completely empty and we deallocate it.
                 let previous_freelist_head = current_freelist_head;
                 let previous_freelist_length = current_freelist_length;
                 // Process every entry in this segment, again going top to bottom.
-                let mut write_range = rt::room!(SegmentedTableWritableRangeJSDispatchEntry);
+                let mut write_range = rt::room!(WritableRange<JSDispatchEntry, 536870912, RwxMemoryWriteScope>);
                 SegmentedTable::<JSDispatchEntry, 536870912>::get_writable_range::<RwxMemoryWriteScope>(
                     &raw mut write_range,
                     this as *mut SegmentedTable<JSDispatchEntry, 536870912>,
                     segment,
                 );
                 let _write_range = rt::guard(&raw mut write_range);
-                let mut it = SegmentedTableWritableRangeJSDispatchEntry::rbegin::<
+                let mut it = WritableRange::<JSDispatchEntry, 536870912, RwxMemoryWriteScope>::rbegin::<
                     { SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT },
                 >(&raw const write_range);
                 while ne_write_iterator::<JSDispatchEntry, 536870912>(
                     it.base,
-                    SegmentedTableWritableRangeJSDispatchEntry::rend::<
+                    WritableRange::<JSDispatchEntry, 536870912, RwxMemoryWriteScope>::rend::<
                         { SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT },
                     >(&raw const write_range)
                     .base,
                 ) {
-                    if !JSDispatchEntry::is_marked(it.base.arrow_3()) {
-                        JSDispatchEntry::make_freelist_entry(it.base.arrow_3(), current_freelist_head);
+                    if !JSDispatchEntry::is_marked(it.base.arrow()) {
+                        JSDispatchEntry::make_freelist_entry(it.base.arrow(), current_freelist_head);
                         current_freelist_head = it.index();
                         current_freelist_length = current_freelist_length.wrapping_add(1);
                     } else {
-                        MarkCompactCollectorClearNonLiveReferencesClosure_19::call(
-                            &raw const callback,
-                            it.base.deref_write_iterator(),
-                        );
-                        JSDispatchEntry::unmark(it.base.arrow_3());
+                        callback(it.base.deref());
+                        JSDispatchEntry::unmark(it.base.arrow());
                     }
-                    ReverseIteratorWriteIterator::inc(&raw mut it.base);
+                    reverse_iterator::<WriteIterator<JSDispatchEntry, 536870912>>::inc_2(&raw mut it.base);
                 }
                 // If a segment is completely empty, free it.
                 let free_entries = current_freelist_length.wrapping_sub(previous_freelist_length);
                 let segment_is_empty = free_entries as usize == Self::ENTRIES_PER_SEGMENT;
                 if segment_is_empty && segment.base.number() as usize >= Self::NUM_READ_ONLY_SEGMENTS {
-                    VectorSegmentedTableSegment_3::push_back(&raw mut segments_to_deallocate, segment);
+                    VectorSegmentedTableSegment_3::push_back_copy(&raw mut segments_to_deallocate, segment);
                     // Restore the state of the freelist before this segment.
                     current_freelist_head = previous_freelist_head;
                     current_freelist_length = previous_freelist_length;
                 }
             }
-            reverse_iterator::<TreeConstIteratorSegmentedTableSegment_3>::inc(&raw mut begin);
+            reverse_iterator::<TreeConstIteratorSegmentedTableSegment_3>::inc_2(&raw mut begin);
         }
         // We cannot remove the segments while iterating over the segments set, so
         // defer that until now.
         for segment in rt::values(
-            VectorSegmentedTableSegment_3::begin(&raw mut segments_to_deallocate).__i,
-            VectorSegmentedTableSegment_3::end(&raw mut segments_to_deallocate).__i,
+            VectorSegmentedTableSegment_3::begin_mut(&raw mut segments_to_deallocate).__i,
+            VectorSegmentedTableSegment_3::end_mut(&raw mut segments_to_deallocate).__i,
         ) {
             // Segment zero is reserved.
             SegmentedTableBase::free_table_segment(&raw mut (*this).base.base, segment.base);
-            SetSegmentedTableSegment_3::erase_k::<
-                TreeNodeSegmentedTableSegment_3,
-                allocator<TreeNodeSegmentedTableSegment_3>,
-            >(&raw mut (*space).segments, &raw const segment);
+            SetSegmentedTableSegment_3::erase_k_segmented_table_segment(&raw mut (*space).segments, &raw const segment);
         }
         let new_freelist =
             FreelistHead::<JSDispatchEntry, 536870912>::with_next(current_freelist_head, current_freelist_length);
@@ -419,18 +407,18 @@ impl ExternalEntityTable<TrustedPointerTableEntry, 67108864> {
         this: *mut Self,
         space: *mut ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>,
     ) -> u32 {
-        Self::generic_sweep_with_callback(this, space, GenericSweepClosure { _empty: 0 })
+        Self::generic_sweep_with_callback(this, space, |_: *mut TrustedPointerTableEntry| {})
     }
 
     pub unsafe fn generic_sweep_with_callback(
         this: *mut Self,
         space: *mut ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>,
-        callback: GenericSweepClosure,
+        callback: impl Fn(*mut TrustedPointerTableEntry) + Copy,
     ) -> u32 {
         // Lock the space. Technically this is not necessary since no other thread can
         // allocate entries at this point, but some of the methods we call on the
         // space assert that the lock is held.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*space).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*space).mutex));
         // There must not be any entry allocations while the table is being swept as
         // that would not be safe. Set the freelist to this special marker value to
         // easily catch any violation of this requirement.
@@ -453,61 +441,58 @@ impl ExternalEntityTable<TrustedPointerTableEntry, 67108864> {
         let end = range.end();
         while ne_segmented_table_segment::<TrustedPointerTableEntry, 67108864>(begin, end) {
             {
-                let segment = *begin.deref_3::<*const SegmentedTableSegment<TrustedPointerTableEntry, 67108864>>();
+                let segment = *begin.deref_2::<*const SegmentedTableSegment<TrustedPointerTableEntry, 67108864>>();
                 // Remember the state of the freelist before this segment in case this
                 // segment turns out to be completely empty and we deallocate it.
                 let previous_freelist_head = current_freelist_head;
                 let previous_freelist_length = current_freelist_length;
                 // Process every entry in this segment, again going top to bottom.
-                let mut write_range = rt::room!(SegmentedTableWritableRange<TrustedPointerTableEntry, 67108864>);
+                let mut write_range = rt::room!(WritableRange<TrustedPointerTableEntry, 67108864>);
                 SegmentedTable::<TrustedPointerTableEntry, 67108864>::get_writable_range::<NopRwxMemoryWriteScope>(
                     &raw mut write_range,
                     this as *mut SegmentedTable<TrustedPointerTableEntry, 67108864>,
                     segment,
                 );
-                let mut it = <SegmentedTableWritableRange<TrustedPointerTableEntry, 67108864>>::rbegin::<
+                let mut it = <WritableRange<TrustedPointerTableEntry, 67108864>>::rbegin::<
                     { SegmentedTable::<TrustedPointerTableEntry, 67108864>::ENTRIES_PER_SEGMENT },
                 >(&raw const write_range);
                 while ne_write_iterator::<TrustedPointerTableEntry, 67108864>(
                     it.base,
-                    <SegmentedTableWritableRange<TrustedPointerTableEntry, 67108864>>::rend::<
+                    <WritableRange<TrustedPointerTableEntry, 67108864>>::rend::<
                         { SegmentedTable::<TrustedPointerTableEntry, 67108864>::ENTRIES_PER_SEGMENT },
                     >(&raw const write_range)
                     .base,
                 ) {
-                    if !TrustedPointerTableEntry::is_marked(it.base.arrow_3()) {
-                        TrustedPointerTableEntry::make_freelist_entry(it.base.arrow_3(), current_freelist_head);
+                    if !TrustedPointerTableEntry::is_marked(it.base.arrow()) {
+                        TrustedPointerTableEntry::make_freelist_entry(it.base.arrow(), current_freelist_head);
                         current_freelist_head = it.index();
                         current_freelist_length = current_freelist_length.wrapping_add(1);
                     } else {
-                        TrustedPointerTableEntry::unmark(it.base.arrow_3());
+                        TrustedPointerTableEntry::unmark(it.base.arrow());
                     }
-                    ReverseIteratorWriteIterator_2::inc(&raw mut it.base);
+                    reverse_iterator::<WriteIterator<TrustedPointerTableEntry, 67108864>>::inc_2(&raw mut it.base);
                 }
                 // If a segment is completely empty, free it.
                 let free_entries = current_freelist_length.wrapping_sub(previous_freelist_length);
                 let segment_is_empty = free_entries as usize == Self::ENTRIES_PER_SEGMENT;
                 if segment_is_empty && segment.base.number() as usize >= Self::NUM_READ_ONLY_SEGMENTS {
-                    VectorSegmentedTableSegment_4::push_back(&raw mut segments_to_deallocate, segment);
+                    VectorSegmentedTableSegment_4::push_back_copy(&raw mut segments_to_deallocate, segment);
                     // Restore the state of the freelist before this segment.
                     current_freelist_head = previous_freelist_head;
                     current_freelist_length = previous_freelist_length;
                 }
             }
-            reverse_iterator::<TreeConstIteratorSegmentedTableSegment_4>::inc(&raw mut begin);
+            reverse_iterator::<TreeConstIteratorSegmentedTableSegment_4>::inc_2(&raw mut begin);
         }
         // We cannot remove the segments while iterating over the segments set, so
         // defer that until now.
         for segment in rt::values(
-            VectorSegmentedTableSegment_4::begin(&raw mut segments_to_deallocate).__i,
-            VectorSegmentedTableSegment_4::end(&raw mut segments_to_deallocate).__i,
+            VectorSegmentedTableSegment_4::begin_mut(&raw mut segments_to_deallocate).__i,
+            VectorSegmentedTableSegment_4::end_mut(&raw mut segments_to_deallocate).__i,
         ) {
             // Segment zero is reserved.
             SegmentedTableBase::free_table_segment(&raw mut (*this).base.base, segment.base);
-            SetSegmentedTableSegment_4::erase_k::<
-                TreeNodeSegmentedTableSegment_4,
-                allocator<TreeNodeSegmentedTableSegment_4>,
-            >(&raw mut (*space).segments, &raw const segment);
+            SetSegmentedTableSegment_4::erase_k_segmented_table_segment(&raw mut (*space).segments, &raw const segment);
         }
         let new_freelist = FreelistHead::<TrustedPointerTableEntry, 67108864>::with_next(
             current_freelist_head,
@@ -547,7 +532,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
                 less<SegmentedTableSegment<Entry, SIZE>>,
                 allocator<SegmentedTableSegment<Entry, SIZE>>,
             >,
-        >::begin_2(&raw mut (*space).segments);
+        >::begin_mut_2(&raw mut (*space).segments);
         let end = set::<
             SegmentedTableSegment<Entry, SIZE>,
             less<SegmentedTableSegment<Entry, SIZE>>,
@@ -557,7 +542,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
                 less<SegmentedTableSegment<Entry, SIZE>>,
                 allocator<SegmentedTableSegment<Entry, SIZE>>,
             >,
-        >::end_2(&raw mut (*space).segments);
+        >::end_mut_2(&raw mut (*space).segments);
         while ne_tree_const_iterator::<
             SegmentedTableSegment<Entry, SIZE>,
             __tree_node_2<SegmentedTableSegment<Entry, SIZE>>,
@@ -587,7 +572,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
 
     pub unsafe fn zero_internal_null_entry(this: *mut Self) {
         rt::memset_inline(
-            SegmentedTable::<Entry, SIZE>::at(this as *mut SegmentedTable<Entry, SIZE>, INTERNAL_NULL_ENTRY_INDEX)
+            SegmentedTable::<Entry, SIZE>::at_mut(this as *mut SegmentedTable<Entry, SIZE>, INTERNAL_NULL_ENTRY_INDEX)
                 as *mut rt::c_void,
             0i32,
             size_of::<Entry>(),
@@ -600,12 +585,20 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
         this: *mut Self,
         space: *mut ExternalEntityTableSpace<Entry, SIZE>,
     ) where
-        unique_ptr_2<
-            __tree_node_2<SegmentedTableSegment<Entry, SIZE>>,
-            __tree_node_destructor<allocator<__tree_node_2<SegmentedTableSegment<Entry, SIZE>>>>,
-        >: rt::Destroy,
         SegmentedTable<Entry, SIZE>: InitializeFreeList<Entry, SIZE>,
+        set<
+            SegmentedTableSegment<Entry, SIZE>,
+            less<SegmentedTableSegment<Entry, SIZE>>,
+            allocator<SegmentedTableSegment<Entry, SIZE>>,
+            __tree<
+                SegmentedTableSegment<Entry, SIZE>,
+                less<SegmentedTableSegment<Entry, SIZE>>,
+                allocator<SegmentedTableSegment<Entry, SIZE>>,
+            >,
+        >: Insert<Entry, SIZE>,
         Entry: GetNextFreelistEntryIndex,
+        *mut CxxAtomicBaseImplFreelistHead<FreelistHead<Entry, SIZE>>:
+            CxxAtomicCompareExchangeStrong<FreelistHead<Entry, SIZE>>,
         Self: ZeroInternalNullEntry,
     {
         rt::check!(SegmentedTableBase::USE_CONTIGUOUS_MEMORY, v8_fatal, c"ExternalEntityTable::kUseContiguousMemory");
@@ -616,7 +609,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
         {
             let _writable = rt::scoped(UnsealReadOnlySegmentScope::new(&raw mut (*this).base.base));
             let null_entry = Self::allocate_entry::<N, M>(this, space);
-            let _cmp = cmp_eq_impl_3(null_entry, INTERNAL_NULL_ENTRY_INDEX);
+            let _cmp = cmp_eq_impl_8(null_entry, INTERNAL_NULL_ENTRY_INDEX);
             rt::check!(_cmp, v8_fatal, c"null_entry == kInternalNullEntryIndex");
             <Self as ZeroInternalNullEntry>::zero_internal_null_entry(this);
         }
@@ -628,7 +621,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
     ) {
         // Remove the RO segment from the space's segment list without freeing it.
         // The table itself manages the RO segment's lifecycle.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*space).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*space).mutex));
         SegmentedTableBase::reset_read_only_segments(&raw mut (*this).base.base);
         set::<
             SegmentedTableSegment<Entry, SIZE>,
@@ -652,12 +645,20 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
         space: *mut ExternalEntityTableSpace<Entry, SIZE>,
     ) -> u32
     where
-        unique_ptr_2<
-            __tree_node_2<SegmentedTableSegment<Entry, SIZE>>,
-            __tree_node_destructor<allocator<__tree_node_2<SegmentedTableSegment<Entry, SIZE>>>>,
-        >: rt::Destroy,
         SegmentedTable<Entry, SIZE>: InitializeFreeList<Entry, SIZE>,
+        set<
+            SegmentedTableSegment<Entry, SIZE>,
+            less<SegmentedTableSegment<Entry, SIZE>>,
+            allocator<SegmentedTableSegment<Entry, SIZE>>,
+            __tree<
+                SegmentedTableSegment<Entry, SIZE>,
+                less<SegmentedTableSegment<Entry, SIZE>>,
+                allocator<SegmentedTableSegment<Entry, SIZE>>,
+            >,
+        >: Insert<Entry, SIZE>,
         Entry: GetNextFreelistEntryIndex,
+        *mut CxxAtomicBaseImplFreelistHead<FreelistHead<Entry, SIZE>>:
+            CxxAtomicCompareExchangeStrong<FreelistHead<Entry, SIZE>>,
     {
         for _ in 0..ALLOCATION_TRIES {
             let mut res = Self::try_allocate_entry::<N, M>(this, space);
@@ -678,12 +679,20 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
         space: *mut ExternalEntityTableSpace<Entry, SIZE>,
     ) -> optional<u32>
     where
-        unique_ptr_2<
-            __tree_node_2<SegmentedTableSegment<Entry, SIZE>>,
-            __tree_node_destructor<allocator<__tree_node_2<SegmentedTableSegment<Entry, SIZE>>>>,
-        >: rt::Destroy,
         SegmentedTable<Entry, SIZE>: InitializeFreeList<Entry, SIZE>,
+        set<
+            SegmentedTableSegment<Entry, SIZE>,
+            less<SegmentedTableSegment<Entry, SIZE>>,
+            allocator<SegmentedTableSegment<Entry, SIZE>>,
+            __tree<
+                SegmentedTableSegment<Entry, SIZE>,
+                less<SegmentedTableSegment<Entry, SIZE>>,
+                allocator<SegmentedTableSegment<Entry, SIZE>>,
+            >,
+        >: Insert<Entry, SIZE>,
         Entry: GetNextFreelistEntryIndex,
+        *mut CxxAtomicBaseImplFreelistHead<FreelistHead<Entry, SIZE>>:
+            CxxAtomicCompareExchangeStrong<FreelistHead<Entry, SIZE>>,
     {
         // We currently don't want entry allocation to trigger garbage collection as
         // this may cause seemingly harmless pointer field assignments to trigger
@@ -704,7 +713,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
             if freelist.is_empty() {
                 // Freelist is empty. Need to take the lock, then attempt to allocate a
                 // new segment if no other thread has done it in the meantime.
-                let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*space).mutex));
+                let _guard = rt::scoped(MutexGuard::new(&raw mut (*space).mutex));
                 // Reload freelist head in case another thread already grew the table.
                 freelist = __atomic_base::<
                     FreelistHead<Entry, SIZE>,
@@ -741,6 +750,8 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
     ) -> bool
     where
         Entry: GetNextFreelistEntryIndex,
+        *mut CxxAtomicBaseImplFreelistHead<FreelistHead<Entry, SIZE>>:
+            CxxAtomicCompareExchangeStrong<FreelistHead<Entry, SIZE>>,
     {
         // Another thread may currently be trying to allocate this same entry, so we
         // use an atomic compare-exchange to claim the entry. For that, we first need
@@ -752,7 +763,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
         // CHECK for that below. This way, we can detect invalid freelist entries
         // (e.g. if a freelist entry has been overwritten with another type of entry).
         let freelist_entry =
-            SegmentedTable::<Entry, SIZE>::at(this as *mut SegmentedTable<Entry, SIZE>, freelist.next());
+            SegmentedTable::<Entry, SIZE>::at_mut(this as *mut SegmentedTable<Entry, SIZE>, freelist.next());
         let maybe_next_freelist_entry =
             <Entry as GetNextFreelistEntryIndex>::get_next_freelist_entry_index(freelist_entry);
         let next_freelist_entry = optional::<u32>::value_or_u32(&raw const maybe_next_freelist_entry, &mut 0);
@@ -789,18 +800,24 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
         space: *mut ExternalEntityTableSpace<Entry, SIZE>,
     ) -> optional<FreelistHead<Entry, SIZE>>
     where
-        unique_ptr_2<
-            __tree_node_2<SegmentedTableSegment<Entry, SIZE>>,
-            __tree_node_destructor<allocator<__tree_node_2<SegmentedTableSegment<Entry, SIZE>>>>,
-        >: rt::Destroy,
         SegmentedTable<Entry, SIZE>: InitializeFreeList<Entry, SIZE>,
+        set<
+            SegmentedTableSegment<Entry, SIZE>,
+            less<SegmentedTableSegment<Entry, SIZE>>,
+            allocator<SegmentedTableSegment<Entry, SIZE>>,
+            __tree<
+                SegmentedTableSegment<Entry, SIZE>,
+                less<SegmentedTableSegment<Entry, SIZE>>,
+                allocator<SegmentedTableSegment<Entry, SIZE>>,
+            >,
+        >: Insert<Entry, SIZE>,
     {
         // Freelist should be empty when calling this method.
         // The caller must lock the space's mutex before extending it.
         if ExternalEntityTableSpace::<Entry, SIZE>::is_internal_read_only_space(space) {
             let next_segment_base = SegmentedTableBase::allocate_read_only_segment(&raw mut (*this).base.base);
             let next_segment = SegmentedTableSegment::<Entry, SIZE>::from(next_segment_base);
-            let _cmp = cmp_lt_impl_lhs_u32_2(next_segment.last_entry::<N>(), M);
+            let _cmp = cmp_lt_impl_lhs_u32_u32(next_segment.last_entry::<N>(), M);
             rt::check!(_cmp, v8_fatal, c"next_segment.last_entry() < kEndOfReadOnlyIndex");
             let freelist = <SegmentedTable<Entry, SIZE> as InitializeFreeList<Entry, SIZE>>::initialize_free_list(
                 this as *mut SegmentedTable<Entry, SIZE>,
@@ -813,7 +830,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
         let mut extended = SegmentedTable::<Entry, SIZE>::try_allocate_and_initialize_segment(
             this as *mut SegmentedTable<Entry, SIZE>,
         );
-        if !extended.to_bool_3() {
+        if !extended.to_bool_2() {
             return optional::new();
         }
         let pair { first: segment, second: freelist_head } = *optional_2::<
@@ -822,7 +839,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
                 pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>,
                 __optional_copy_base<pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>>,
             >,
-        >::deref_mut_3(&raw mut extended);
+        >::deref_mut(&raw mut extended);
         Self::extend(this, space, segment, freelist_head);
         optional::from_v_ref(freelist_head)
     }
@@ -834,14 +851,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
         segment: SegmentedTableSegment<Entry, SIZE>,
         freelist: FreelistHead<Entry, SIZE>,
     ) where
-        unique_ptr_2<
-            __tree_node_2<SegmentedTableSegment<Entry, SIZE>>,
-            __tree_node_destructor<allocator<__tree_node_2<SegmentedTableSegment<Entry, SIZE>>>>,
-        >: rt::Destroy,
-    {
-        // Freelist should be empty when calling this method.
-        // The caller must lock the space's mutex before extending it.
-        set::<
+        set<
             SegmentedTableSegment<Entry, SIZE>,
             less<SegmentedTableSegment<Entry, SIZE>>,
             allocator<SegmentedTableSegment<Entry, SIZE>>,
@@ -850,7 +860,20 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
                 less<SegmentedTableSegment<Entry, SIZE>>,
                 allocator<SegmentedTableSegment<Entry, SIZE>>,
             >,
-        >::insert_5(&raw mut (*space).segments, &raw const segment);
+        >: Insert<Entry, SIZE>,
+    {
+        // Freelist should be empty when calling this method.
+        // The caller must lock the space's mutex before extending it.
+        <set<
+            SegmentedTableSegment<Entry, SIZE>,
+            less<SegmentedTableSegment<Entry, SIZE>>,
+            allocator<SegmentedTableSegment<Entry, SIZE>>,
+            __tree<
+                SegmentedTableSegment<Entry, SIZE>,
+                less<SegmentedTableSegment<Entry, SIZE>>,
+                allocator<SegmentedTableSegment<Entry, SIZE>>,
+            >,
+        > as Insert<Entry, SIZE>>::insert(&raw mut (*space).segments, &raw const segment);
         check_implies!(
             !SegmentedTableBase::USE_CONTIGUOUS_MEMORY,
             segment.base.number() != 0,
@@ -870,14 +893,12 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
     ///
     /// The callback function will be invoked for every entry and be passed the
     /// index of that entry as argument.
-    pub unsafe fn iterate_entries_in<Callback: Copy, const N: usize>(
+    pub unsafe fn iterate_entries_in<const N: usize>(
         this: *mut Self,
         space: *mut ExternalEntityTableSpace<Entry, SIZE>,
-        callback: Callback,
-    ) where
-        Callback: Call,
-    {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*space).mutex));
+        callback: impl Fn(u32) + Copy,
+    ) {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*space).mutex));
         let mut begin = set::<
             SegmentedTableSegment<Entry, SIZE>,
             less<SegmentedTableSegment<Entry, SIZE>>,
@@ -887,7 +908,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
                 less<SegmentedTableSegment<Entry, SIZE>>,
                 allocator<SegmentedTableSegment<Entry, SIZE>>,
             >,
-        >::begin_2(&raw mut (*space).segments);
+        >::begin_mut_2(&raw mut (*space).segments);
         let end = set::<
             SegmentedTableSegment<Entry, SIZE>,
             less<SegmentedTableSegment<Entry, SIZE>>,
@@ -897,7 +918,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
                 less<SegmentedTableSegment<Entry, SIZE>>,
                 allocator<SegmentedTableSegment<Entry, SIZE>>,
             >,
-        >::end_2(&raw mut (*space).segments);
+        >::end_mut_2(&raw mut (*space).segments);
         while ne_tree_const_iterator::<
             SegmentedTableSegment<Entry, SIZE>,
             __tree_node_2<SegmentedTableSegment<Entry, SIZE>>,
@@ -909,7 +930,7 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
             >::deref::<SegmentedTableSegment<Entry, SIZE>>(&raw const begin);
             let mut i = segment.first_entry::<N>();
             while i <= segment.last_entry::<N>() {
-                <Callback as Call>::call(&raw const callback, i);
+                callback(i);
                 i = i.wrapping_add(1);
             }
             __tree_const_iterator::<
@@ -925,46 +946,26 @@ pub const INTERNAL_NULL_ENTRY_INDEX: u32 = 0;
 impl ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912> {
     /// Returns true if this space contains the entry with the given index.
     pub unsafe fn contains(this: *mut Self, index: u32) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let segment = SegmentedTableSegment::<ExternalPointerTableEntry, 536870912>::containing::<
             { SegmentedTable::<ExternalPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT },
         >(index);
         ne_tree_const_iterator::<
             SegmentedTableSegment<ExternalPointerTableEntry, 536870912>,
-            TreeNodeSegmentedTableSegment_2,
+            __tree_node_2<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>,
         >(
-            SetSegmentedTableSegment_2::find::<TreeNodeSegmentedTableSegment_2, (), ()>(
-                &raw mut (*this).segments,
-                &raw const segment,
-            ),
-            SetSegmentedTableSegment_2::end_2(&raw mut (*this).segments),
+            SetSegmentedTableSegment_2::find_mut_segmented_table_segment(&raw mut (*this).segments, &raw const segment),
+            SetSegmentedTableSegment_2::end_mut_2(&raw mut (*this).segments),
         )
     }
 }
 
+rt::forward!(ExternalEntityTable<ExternalPointerTableEntry, 536870912> as ZeroInternalNullEntry: zero_internal_null_entry(this: *mut Self) = Self::zero_internal_null_entry);
+rt::forward!(ExternalEntityTable<TrustedPointerTableEntry, 67108864> as ZeroInternalNullEntry: zero_internal_null_entry(this: *mut Self) = Self::zero_internal_null_entry);
+rt::forward!(ExternalEntityTable<JSDispatchEntry, 536870912> as ZeroInternalNullEntry: zero_internal_null_entry(this: *mut Self) = ExternalEntityTable::<JSDispatchEntry, 536870912>::zero_internal_null_entry_js_dispatch_entry);
+
 pub trait ZeroInternalNullEntry: Sized {
     unsafe fn zero_internal_null_entry(this: *mut Self);
-}
-
-impl ZeroInternalNullEntry for ExternalEntityTable<ExternalPointerTableEntry, 536870912> {
-    #[inline(always)]
-    unsafe fn zero_internal_null_entry(this: *mut Self) {
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::zero_internal_null_entry(this)
-    }
-}
-
-impl ZeroInternalNullEntry for ExternalEntityTable<TrustedPointerTableEntry, 67108864> {
-    #[inline(always)]
-    unsafe fn zero_internal_null_entry(this: *mut Self) {
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::zero_internal_null_entry(this)
-    }
-}
-
-impl ZeroInternalNullEntry for ExternalEntityTable<JSDispatchEntry, 536870912> {
-    #[inline(always)]
-    unsafe fn zero_internal_null_entry(this: *mut Self) {
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::zero_internal_null_entry_js_dispatch_entry(this)
-    }
 }
 
 pub const ALLOCATION_TRIES: usize = 2;
@@ -982,6 +983,8 @@ impl<Entry: Copy> ExternalEntityTable<Entry, 536870912> {
     ) -> u32
     where
         Entry: GetNextFreelistEntryIndex,
+        *mut CxxAtomicBaseImplFreelistHead<FreelistHead<Entry, 536870912>>:
+            CxxAtomicCompareExchangeStrong<FreelistHead<Entry, 536870912>>,
     {
         let mut freelist = FreelistHead::<Entry, 536870912>::new();
         let mut success = false;
@@ -1001,8 +1004,20 @@ impl<Entry: Copy> ExternalEntityTable<Entry, 536870912> {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GenericSweepClosure {
-    pub _empty: u8,
+pub trait GetNextFreelistEntryIndex: Sized {
+    unsafe fn get_next_freelist_entry_index(this: *const Self) -> optional<u32>;
+}
+
+pub trait InitializeFreeList<Entry, const SIZE: usize>: Sized {
+    unsafe fn initialize_free_list(
+        this: *mut Self,
+        segment: SegmentedTableSegment<Entry, SIZE>,
+    ) -> FreelistHead<Entry, SIZE>;
+}
+
+pub trait Insert<T, const N: usize>: Sized {
+    unsafe fn insert(
+        this: *mut Self,
+        __v: *const SegmentedTableSegment<T, N>,
+    ) -> pair<__tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>, bool>;
 }

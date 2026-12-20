@@ -32,18 +32,19 @@
 // From third_party/googletest/src/googletest/include/gtest/gtest_pred_impl.h
 
 use crate::lib::functional::equal_to;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::hashing::{
     BitEqualToF32, BitEqualToF64, BitEqualToI16, BitEqualToI32, BitEqualToI64, BitEqualToI8, BitEqualToIsize,
     BitEqualToU16, BitEqualToU32, BitEqualToU64, BitEqualToU8, BitEqualToUsize,
+};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
+    print_to_string_f32, print_to_string_f64,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
     print_to_string_i8, print_to_string_u8,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    print_to_string, print_to_string_f32, print_to_string_f64,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::print_to_string_2;
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{assertion_failure, assertion_success};
 
 /// Helper function for implementing {EXPECT|ASSERT}_PRED2.  Don't use
@@ -63,16 +64,16 @@ pub unsafe fn assert_pred2_helper_f64(
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -136,16 +137,16 @@ pub unsafe fn assert_pred2_helper_f32(
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -203,22 +204,22 @@ pub unsafe fn assert_pred2_helper_i32(
     v1: *const i32,
     v2: *const i32,
 ) {
-    if (equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }).call_5(*v1, *v2) {
+    if (equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }).call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -248,7 +249,7 @@ pub unsafe fn assert_pred2_helper_i32(
                                     rt::literal(b" evaluates to \0"),
                                 ),
                                 {
-                                    print_to_string::<i32>(t_2.p(), v1);
+                                    print_to_string_2::<i32>(t_2.p(), v1);
                                     t_2.live()
                                 },
                             ),
@@ -259,7 +260,7 @@ pub unsafe fn assert_pred2_helper_i32(
                     rt::literal(b" evaluates to \0"),
                 ),
                 {
-                    print_to_string::<i32>(t_3.p(), v2);
+                    print_to_string_2::<i32>(t_3.p(), v2);
                     t_3.live()
                 },
             ),
@@ -276,22 +277,22 @@ pub unsafe fn assert_pred2_helper_i64(
     v1: *const i64,
     v2: *const i64,
 ) {
-    if (equal_to::<i64> { _empty: 0, _of: std::marker::PhantomData }).call_i64(*v1, *v2) {
+    if (equal_to::<i64> { _empty: 0, _of: std::marker::PhantomData }).call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -321,7 +322,7 @@ pub unsafe fn assert_pred2_helper_i64(
                                     rt::literal(b" evaluates to \0"),
                                 ),
                                 {
-                                    print_to_string::<i64>(t_2.p(), v1);
+                                    print_to_string_2::<i64>(t_2.p(), v1);
                                     t_2.live()
                                 },
                             ),
@@ -332,7 +333,7 @@ pub unsafe fn assert_pred2_helper_i64(
                     rt::literal(b" evaluates to \0"),
                 ),
                 {
-                    print_to_string::<i64>(t_3.p(), v2);
+                    print_to_string_2::<i64>(t_3.p(), v2);
                     t_3.live()
                 },
             ),
@@ -349,22 +350,22 @@ pub unsafe fn assert_pred2_helper_isize(
     v1: *const isize,
     v2: *const isize,
 ) {
-    if (equal_to::<isize> { _empty: 0, _of: std::marker::PhantomData }).call_isize(*v1, *v2) {
+    if (equal_to::<isize> { _empty: 0, _of: std::marker::PhantomData }).call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -394,7 +395,7 @@ pub unsafe fn assert_pred2_helper_isize(
                                     rt::literal(b" evaluates to \0"),
                                 ),
                                 {
-                                    print_to_string::<isize>(t_2.p(), v1);
+                                    print_to_string_2::<isize>(t_2.p(), v1);
                                     t_2.live()
                                 },
                             ),
@@ -405,7 +406,7 @@ pub unsafe fn assert_pred2_helper_isize(
                     rt::literal(b" evaluates to \0"),
                 ),
                 {
-                    print_to_string::<isize>(t_3.p(), v2);
+                    print_to_string_2::<isize>(t_3.p(), v2);
                     t_3.live()
                 },
             ),
@@ -422,22 +423,22 @@ pub unsafe fn assert_pred2_helper_i16(
     v1: *const i16,
     v2: *const i16,
 ) {
-    if (equal_to::<i16> { _empty: 0, _of: std::marker::PhantomData }).call_i16(*v1, *v2) {
+    if (equal_to::<i16> { _empty: 0, _of: std::marker::PhantomData }).call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -467,7 +468,7 @@ pub unsafe fn assert_pred2_helper_i16(
                                     rt::literal(b" evaluates to \0"),
                                 ),
                                 {
-                                    print_to_string::<i16>(t_2.p(), v1);
+                                    print_to_string_2::<i16>(t_2.p(), v1);
                                     t_2.live()
                                 },
                             ),
@@ -478,7 +479,7 @@ pub unsafe fn assert_pred2_helper_i16(
                     rt::literal(b" evaluates to \0"),
                 ),
                 {
-                    print_to_string::<i16>(t_3.p(), v2);
+                    print_to_string_2::<i16>(t_3.p(), v2);
                     t_3.live()
                 },
             ),
@@ -495,22 +496,22 @@ pub unsafe fn assert_pred2_helper_i8(
     v1: *const i8,
     v2: *const i8,
 ) {
-    if (equal_to::<i8> { _empty: 0, _of: std::marker::PhantomData }).call_i8(*v1, *v2) {
+    if (equal_to::<i8> { _empty: 0, _of: std::marker::PhantomData }).call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -568,22 +569,22 @@ pub unsafe fn assert_pred2_helper_u8(
     v1: *const u8,
     v2: *const u8,
 ) {
-    if (equal_to::<u8> { _empty: 0, _of: std::marker::PhantomData }).call_5(*v1, *v2) {
+    if (equal_to::<u8> { _empty: 0, _of: std::marker::PhantomData }).call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -641,22 +642,22 @@ pub unsafe fn assert_pred2_helper_u32(
     v1: *const u32,
     v2: *const u32,
 ) {
-    if (equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }).call_5(*v1, *v2) {
+    if (equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }).call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -686,7 +687,7 @@ pub unsafe fn assert_pred2_helper_u32(
                                     rt::literal(b" evaluates to \0"),
                                 ),
                                 {
-                                    print_to_string::<u32>(t_2.p(), v1);
+                                    print_to_string_2::<u32>(t_2.p(), v1);
                                     t_2.live()
                                 },
                             ),
@@ -697,7 +698,7 @@ pub unsafe fn assert_pred2_helper_u32(
                     rt::literal(b" evaluates to \0"),
                 ),
                 {
-                    print_to_string::<u32>(t_3.p(), v2);
+                    print_to_string_2::<u32>(t_3.p(), v2);
                     t_3.live()
                 },
             ),
@@ -714,22 +715,22 @@ pub unsafe fn assert_pred2_helper_u64(
     v1: *const u64,
     v2: *const u64,
 ) {
-    if (equal_to::<u64> { _empty: 0, _of: std::marker::PhantomData }).call_u64(*v1, *v2) {
+    if (equal_to::<u64> { _empty: 0, _of: std::marker::PhantomData }).call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -759,7 +760,7 @@ pub unsafe fn assert_pred2_helper_u64(
                                     rt::literal(b" evaluates to \0"),
                                 ),
                                 {
-                                    print_to_string::<u64>(t_2.p(), v1);
+                                    print_to_string_2::<u64>(t_2.p(), v1);
                                     t_2.live()
                                 },
                             ),
@@ -770,7 +771,7 @@ pub unsafe fn assert_pred2_helper_u64(
                     rt::literal(b" evaluates to \0"),
                 ),
                 {
-                    print_to_string::<u64>(t_3.p(), v2);
+                    print_to_string_2::<u64>(t_3.p(), v2);
                     t_3.live()
                 },
             ),
@@ -787,22 +788,22 @@ pub unsafe fn assert_pred2_helper_usize(
     v1: *const usize,
     v2: *const usize,
 ) {
-    if (equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData }).call_usize(*v1, *v2) {
+    if (equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData }).call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -832,7 +833,7 @@ pub unsafe fn assert_pred2_helper_usize(
                                     rt::literal(b" evaluates to \0"),
                                 ),
                                 {
-                                    print_to_string::<usize>(t_2.p(), v1);
+                                    print_to_string_2::<usize>(t_2.p(), v1);
                                     t_2.live()
                                 },
                             ),
@@ -843,7 +844,7 @@ pub unsafe fn assert_pred2_helper_usize(
                     rt::literal(b" evaluates to \0"),
                 ),
                 {
-                    print_to_string::<usize>(t_3.p(), v2);
+                    print_to_string_2::<usize>(t_3.p(), v2);
                     t_3.live()
                 },
             ),
@@ -860,22 +861,22 @@ pub unsafe fn assert_pred2_helper_u16(
     v1: *const u16,
     v2: *const u16,
 ) {
-    if (equal_to::<u16> { _empty: 0, _of: std::marker::PhantomData }).call_5(*v1, *v2) {
+    if (equal_to::<u16> { _empty: 0, _of: std::marker::PhantomData }).call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
     {
         rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
         assertion_failure(t.p());
         AssertionResult::construct_copy(
             ret,
-            AssertionResult::shl::<basic_string<i8>>(
+            AssertionResult::shl::<string>(
                 AssertionResult::shl::<[i8; 15]>(
                     AssertionResult::shl_str(
                         AssertionResult::shl::<[i8; 2]>(
-                            AssertionResult::shl::<basic_string<i8>>(
+                            AssertionResult::shl::<string>(
                                 AssertionResult::shl::<[i8; 15]>(
                                     AssertionResult::shl_str(
                                         AssertionResult::shl::<[i8; 2]>(
@@ -905,7 +906,7 @@ pub unsafe fn assert_pred2_helper_u16(
                                     rt::literal(b" evaluates to \0"),
                                 ),
                                 {
-                                    print_to_string::<u16>(t_2.p(), v1);
+                                    print_to_string_2::<u16>(t_2.p(), v1);
                                     t_2.live()
                                 },
                             ),
@@ -916,7 +917,7 @@ pub unsafe fn assert_pred2_helper_u16(
                     rt::literal(b" evaluates to \0"),
                 ),
                 {
-                    print_to_string::<u16>(t_3.p(), v2);
+                    print_to_string_2::<u16>(t_3.p(), v2);
                     t_3.live()
                 },
             ),

@@ -27,20 +27,20 @@
 // From third_party/abseil-cpp/absl/log/internal/log_message.h
 
 use crate::imports::{
-    construct_with_message_data, copy_to_encoded_buffer_literal, copy_to_encoded_buffer_not_literal, destroy,
-    destroy_2, destroy_3, stream,
+    construct_with_message_data, copy_to_encoded_buffer_literal, copy_to_encoded_buffer_not_literal, destroy, dispose,
+    dispose_2, stream,
 };
 use crate::lib::absl::base::internal::errno_saver::ErrnoSaver;
 use crate::lib::absl::log::internal::nullguard::{NullGuard, NullGuardI8, NullGuardStr};
 use crate::lib::absl::types::span::Span;
 use crate::lib::filesystem::{path, print_path};
-use crate::lib::memory::UniquePtrLogMessageData;
-use crate::lib::ostream::{Shl, basic_ostream, print_str, print_u8};
-use crate::lib::streambuf::basic_streambuf;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::ostream::{ostream, print_str, print_u8};
+use crate::lib::streambuf::streambuf;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::opaque::LogMessageData;
-use crate::third_party::abseil_cpp::absl::status::status::AbslStringify;
+use crate::src::base::logging::Shl;
 use crate::third_party::re2::src::re2::prefilter::PrefilterOp;
 use crate::third_party::re2::src::re2::prog::InstOp;
 
@@ -53,7 +53,7 @@ pub struct LogMessage {
     pub errno_saver: ErrnoSaver,
     /// We keep the data in a separate struct so that each instance of `LogMessage`
     /// uses less stack space.
-    pub data: UniquePtrLogMessageData,
+    pub data: unique_ptr<LogMessageData, default_delete<LogMessageData>>,
 }
 
 /// This streambuf writes directly into the structured logging buffer so that
@@ -64,7 +64,7 @@ pub struct LogMessage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OstreamView {
-    pub base: basic_streambuf,
+    pub base: streambuf,
     pub data: *mut LogMessageData,
     pub encoded_remaining_copy: Span<i8, *mut i8>,
     pub message_start: Span<i8, *mut i8>,
@@ -73,7 +73,7 @@ pub struct OstreamView {
 
 impl rt::Destroy for OstreamView {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OstreamView) { destroy_2(this) }
+    unsafe fn destroy(this: *mut OstreamView) { dispose(this) }
 }
 
 impl LogMessage {
@@ -114,9 +114,11 @@ impl StringifySink {
     pub unsafe fn new(message: *mut LogMessage) -> Self { Self { message } }
 
     #[inline]
-    pub unsafe fn append(this: *mut Self, v: basic_string_view<i8, CharTraitsI8>) {
-        copy_to_encoded_buffer_not_literal((*this).message, v);
-    }
+    pub unsafe fn append(this: *mut Self, v: string_view) { copy_to_encoded_buffer_not_literal((*this).message, v); }
+}
+
+pub trait AbslStringify<T>: Sized {
+    unsafe fn absl_stringify(sink: *mut StringifySink, status: T);
 }
 
 impl LogMessage {
@@ -140,11 +142,11 @@ impl LogMessage {
     #[inline(never)]
     pub unsafe fn shl_v_3<T: Copy>(this: *mut Self, v: *const T) -> *mut Self
     where
-        basic_ostream: Shl<T>,
+        ostream: Shl<T>,
     {
         {
             rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            <basic_ostream as Shl<T>>::shl(stream(view), *NullGuard::<T>::guard(v));
+            <ostream as Shl<T>>::shl(stream(view), *NullGuard::<T>::guard(v));
         }
         this
     }
@@ -153,7 +155,7 @@ impl LogMessage {
     pub unsafe fn shl_v(this: *mut Self, v: *const u32) -> *mut Self {
         {
             rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            basic_ostream::shl_i32(stream(view), *NullGuard::<u32>::guard(v) as i32);
+            ostream::shl_i32(stream(view), *NullGuard::<u32>::guard(v) as i32);
         }
         this
     }
@@ -171,7 +173,7 @@ impl LogMessage {
     /// `strlen` so inlining it increases the binary size. See the discussion on
     /// cl/107527369.
     pub unsafe fn shl_i8<const N: usize>(this: *mut Self, buf: *const [i8; N]) -> *mut Self {
-        copy_to_encoded_buffer_literal(this, basic_string_view::<i8, CharTraitsI8>::from_s(buf as *const i8));
+        copy_to_encoded_buffer_literal(this, string_view::from_s(buf as *const i8));
         this
     }
 
@@ -197,7 +199,7 @@ impl LogMessage {
     pub unsafe fn shl_v_inst_op(this: *mut Self, v: *const InstOp) -> *mut Self {
         {
             rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            basic_ostream::shl_i32(stream(view), *NullGuard::<InstOp>::guard(v) as i32);
+            ostream::shl_i32(stream(view), *NullGuard::<InstOp>::guard(v) as i32);
         }
         this
     }
@@ -206,7 +208,7 @@ impl LogMessage {
     pub unsafe fn shl_v_prefilter_op(this: *mut Self, v: *const PrefilterOp) -> *mut Self {
         {
             rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            basic_ostream::shl_i32(stream(view), *NullGuard::<PrefilterOp>::guard(v) as i32);
+            ostream::shl_i32(stream(view), *NullGuard::<PrefilterOp>::guard(v) as i32);
         }
         this
     }
@@ -221,10 +223,10 @@ impl LogMessage {
     }
 
     #[inline(never)]
-    pub unsafe fn shl_v_string(this: *mut Self, v: *const *mut basic_string<i8>) -> *mut Self {
+    pub unsafe fn shl_v_string(this: *mut Self, v: *const *mut string) -> *mut Self {
         {
             rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            basic_ostream::shl_void(stream(view), *NullGuard::<*mut basic_string<i8>>::guard(v) as *const rt::c_void);
+            ostream::shl_void(stream(view), *NullGuard::<*mut string>::guard(v) as *const rt::c_void);
         }
         this
     }
@@ -249,5 +251,5 @@ pub struct LogMessageFatal {
 
 impl rt::Destroy for LogMessageFatal {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LogMessageFatal) { destroy_3(this) }
+    unsafe fn destroy(this: *mut LogMessageFatal) { dispose_2(this) }
 }

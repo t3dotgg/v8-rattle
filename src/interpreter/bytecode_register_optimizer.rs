@@ -4,7 +4,7 @@
 //
 // From src/interpreter/bytecode-register-optimizer.cc, src/interpreter/bytecode-register-optimizer.h
 
-use crate::lib::deque::{DequeIteratorRegisterInfo, DequeRecyclingZoneAllocator, eq};
+use crate::lib::deque::{DequeRecyclingZoneAllocator, __deque_iterator, eq};
 use crate::src::ast::variables::Variable;
 use crate::src::base::logging::check_ne_4;
 use crate::src::common::globals::MAX_UINT32;
@@ -47,12 +47,36 @@ pub struct BytecodeRegisterOptimizerBytecodeWriter {
 
 impl BytecodeRegisterOptimizerBytecodeWriter {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const BYTECODE_REGISTER_OPTIMIZER_BYTECODE_WRITER_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(BYTECODE_REGISTER_OPTIMIZER_BYTECODE_WRITER_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    /// Called to emit a register transfer bytecode.
+    #[inline(always)]
+    pub unsafe fn emit_ldar(this: *mut Self, input: Register) {
+        ((**(this as *const *const BytecodeRegisterOptimizerBytecodeWriterVtable)).emit_ldar)(
+            this,
+            rt::same_bytes(input),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn emit_star(this: *mut Self, output: Register) {
+        ((**(this as *const *const BytecodeRegisterOptimizerBytecodeWriterVtable)).emit_star)(
+            this,
+            rt::same_bytes(output),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn emit_mov(this: *mut Self, input: Register, output: Register) {
+        ((**(this as *const *const BytecodeRegisterOptimizerBytecodeWriterVtable)).emit_mov)(
+            this,
+            rt::same_bytes(input),
+            rt::same_bytes(output),
+        )
+    }
 }
 
 #[repr(C)]
@@ -114,8 +138,8 @@ impl BytecodeRegisterOptimizer {
     /// Prepares for |bytecode|.
     #[inline(always)]
     pub unsafe fn prepare_for_bytecode<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>(this: *mut Self) {
-        if Bytecodes::is_jump(Bytecode::bytecode(BYTECODE))
-            || Bytecodes::is_switch(Bytecode::bytecode(BYTECODE))
+        if Bytecodes::is_jump(Bytecode::from_raw(BYTECODE))
+            || Bytecodes::is_switch(Bytecode::from_raw(BYTECODE))
             || BYTECODE == Bytecode::Debugger as u8
             || BYTECODE == Bytecode::SuspendGenerator as u8
             || BYTECODE == Bytecode::ResumeGenerator as u8
@@ -160,14 +184,14 @@ impl BytecodeRegisterOptimizer {
     #[inline]
     pub unsafe fn get_register_info(this: *mut Self, reg: Register) -> *mut RegisterInfo {
         let index = Self::get_register_info_table_index(this, reg);
-        *ZoneVector::<*mut RegisterInfo>::index(&raw mut (*this).register_info_table, index)
+        *ZoneVector::<*mut RegisterInfo>::index_mut(&raw mut (*this).register_info_table, index)
     }
 
     #[inline]
     pub unsafe fn get_or_create_register_info(this: *mut Self, reg: Register) -> *mut RegisterInfo {
         let index = Self::get_register_info_table_index(this, reg);
         if index < ZoneVector::<*mut RegisterInfo>::size(&raw const (*this).register_info_table) {
-            *ZoneVector::<*mut RegisterInfo>::index(&raw mut (*this).register_info_table, index)
+            *ZoneVector::<*mut RegisterInfo>::index_mut(&raw mut (*this).register_info_table, index)
         } else {
             Self::new_register_info(this, reg)
         }
@@ -177,7 +201,7 @@ impl BytecodeRegisterOptimizer {
     pub unsafe fn new_register_info(this: *mut Self, reg: Register) -> *mut RegisterInfo {
         let index = Self::get_register_info_table_index(this, reg);
         Self::grow_register_map(this, reg);
-        *ZoneVector::<*mut RegisterInfo>::index(&raw mut (*this).register_info_table, index)
+        *ZoneVector::<*mut RegisterInfo>::index_mut(&raw mut (*this).register_info_table, index)
     }
 
     #[inline]
@@ -557,7 +581,7 @@ impl BytecodeRegisterOptimizer {
         bytecode_writer: *mut BytecodeRegisterOptimizerBytecodeWriter,
     ) {
         *(this as *mut BytecodeRegisterAllocatorObserver) = BytecodeRegisterAllocatorObserver::new();
-        (*this).base.vptr = &raw const BYTECODE_REGISTER_OPTIMIZER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BYTECODE_REGISTER_OPTIMIZER_VTABLE);
         (*this).accumulator = Register::virtual_accumulator();
         (*this).temporary_base = Register::new(fixed_registers_count);
         (*this).max_register_index = fixed_registers_count.wrapping_sub(1);
@@ -581,13 +605,14 @@ impl BytecodeRegisterOptimizer {
         );
         let mut i: usize = 0;
         while i < ZoneVector::<*mut RegisterInfo>::size(&raw const (*this).register_info_table) {
-            *ZoneVector::<*mut RegisterInfo>::index(&raw mut (*this).register_info_table, i) = Zone::make_register_info(
-                zone,
-                Self::register_from_register_info_table_index(this, i),
-                Self::next_equivalence_id(this),
-                true,
-                true,
-            );
+            *ZoneVector::<*mut RegisterInfo>::index_mut(&raw mut (*this).register_info_table, i) =
+                Zone::make_register_info(
+                    zone,
+                    Self::register_from_register_info_table_index(this, i),
+                    Self::next_equivalence_id(this),
+                    true,
+                    true,
+                );
             i += 1;
         }
         (*this).accumulator_info = Self::get_register_info(this, (*this).accumulator);
@@ -600,7 +625,7 @@ impl BytecodeRegisterOptimizer {
         (*this).flush_required = true;
         if !RegisterInfo::needs_flush(reg) {
             RegisterInfo::set_needs_flush(reg, true);
-            DequeRecyclingZoneAllocator::<*mut RegisterInfo>::push_back::<64>(
+            DequeRecyclingZoneAllocator::<*mut RegisterInfo>::push_back_copy::<64>(
                 &raw mut (*this).registers_needing_flushed.base,
                 &raw const reg,
             );
@@ -609,8 +634,8 @@ impl BytecodeRegisterOptimizer {
 
     pub unsafe fn ensure_all_registers_are_flushed(this: *const Self) -> bool {
         for reg_info in rt::values(
-            ZoneVector::<*mut RegisterInfo>::begin_const(&raw const (*this).register_info_table),
-            ZoneVector::<*mut RegisterInfo>::end_const(&raw const (*this).register_info_table),
+            ZoneVector::<*mut RegisterInfo>::begin(&raw const (*this).register_info_table),
+            ZoneVector::<*mut RegisterInfo>::end(&raw const (*this).register_info_table),
         ) {
             if RegisterInfo::needs_flush(reg_info) {
                 return false;
@@ -629,10 +654,10 @@ impl BytecodeRegisterOptimizer {
             return;
         }
         // Materialize all live registers and break equivalences.
-        let mut begin = DequeRecyclingZoneAllocator::<*mut RegisterInfo>::begin::<64>(
+        let mut begin = DequeRecyclingZoneAllocator::<*mut RegisterInfo>::begin_mut::<64>(
             &raw mut (*this).registers_needing_flushed.base,
         );
-        let end = DequeRecyclingZoneAllocator::<*mut RegisterInfo>::end::<64>(
+        let end = DequeRecyclingZoneAllocator::<*mut RegisterInfo>::end_mut::<64>(
             &raw mut (*this).registers_needing_flushed.base,
         );
         while !eq::<*mut RegisterInfo>(begin, end) {
@@ -680,7 +705,9 @@ impl BytecodeRegisterOptimizer {
                     );
                 }
             }
-            DequeIteratorRegisterInfo::inc::<64>(&raw mut begin);
+            __deque_iterator::<*mut RegisterInfo, *mut *mut RegisterInfo, *mut *mut *mut RegisterInfo>::inc::<64>(
+                &raw mut begin,
+            );
         }
         DequeRecyclingZoneAllocator::<*mut RegisterInfo>::clear::<64, 64>(
             &raw mut (*this).registers_needing_flushed.base,
@@ -697,21 +724,11 @@ impl BytecodeRegisterOptimizer {
         let input = RegisterInfo::register_value(input_info);
         let output = RegisterInfo::register_value(output_info);
         if input.eq((*this).accumulator) {
-            ((**((*this).bytecode_writer as *const *const BytecodeRegisterOptimizerBytecodeWriterVtable)).emit_star)(
-                (*this).bytecode_writer,
-                rt::same_bytes(output),
-            );
+            BytecodeRegisterOptimizerBytecodeWriter::emit_star((*this).bytecode_writer, output);
         } else if output.eq((*this).accumulator) {
-            ((**((*this).bytecode_writer as *const *const BytecodeRegisterOptimizerBytecodeWriterVtable)).emit_ldar)(
-                (*this).bytecode_writer,
-                rt::same_bytes(input),
-            );
+            BytecodeRegisterOptimizerBytecodeWriter::emit_ldar((*this).bytecode_writer, input);
         } else {
-            ((**((*this).bytecode_writer as *const *const BytecodeRegisterOptimizerBytecodeWriterVtable)).emit_mov)(
-                (*this).bytecode_writer,
-                rt::same_bytes(input),
-                rt::same_bytes(output),
-            );
+            BytecodeRegisterOptimizerBytecodeWriter::emit_mov((*this).bytecode_writer, input, output);
         }
         if output.ne((*this).accumulator) {
             (*this).max_register_index = (*this).max_register_index.max(output.index());
@@ -849,7 +866,7 @@ impl BytecodeRegisterOptimizer {
             let old_size = ZoneVector::<*mut RegisterInfo>::size(&raw const (*this).register_info_table);
             ZoneVector::<*mut RegisterInfo>::resize(&raw mut (*this).register_info_table, new_size);
             for i in old_size..new_size {
-                *ZoneVector::<*mut RegisterInfo>::index(&raw mut (*this).register_info_table, i) =
+                *ZoneVector::<*mut RegisterInfo>::index_mut(&raw mut (*this).register_info_table, i) =
                     Zone::make_register_info(
                         Self::zone(this),
                         Self::register_from_register_info_table_index(this, i),

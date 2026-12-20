@@ -1,13 +1,8 @@
-#[cfg(feature = "shell")]
 pub mod async_hooks_wrapper;
-#[cfg(feature = "shell")]
 pub mod copies;
 pub mod d8;
 pub mod d8_console;
-#[cfg(feature = "shell")]
 pub mod d8_js;
 pub mod d8_platforms;
-#[cfg(feature = "shell")]
 pub mod d8_posix;
-#[cfg(feature = "shell")]
 pub mod d8_test;

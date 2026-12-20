@@ -5,14 +5,17 @@
 // From include/v8-primitive.h
 
 use crate::include::v8_data::Data;
-use crate::include::v8_internal::{API_SYSTEM_POINTER_SIZE, Internals, NULL_ADDRESS, TagRange, ValueHelper};
+use crate::include::v8_internal::{API_SYSTEM_POINTER_SIZE, Internals};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
+use crate::lib::string_view::string_view;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_internal::{CppHeapPointerTagRange, NULL_ADDRESS, ValueHelper};
+#[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_sandbox::{cpp_heap_pointer_tag, read_cpp_heap_pointer_field};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::string;
 
-/// *
 /// The superclass of primitive values.  See ECMA-262 4.3.2.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,7 +23,6 @@ pub struct Primitive {
     pub _empty: u8,
 }
 
-/// *
 /// A primitive boolean value (ECMA-262, 4.3.14).  Either the true
 /// or false value.
 #[repr(C)]
@@ -29,7 +31,6 @@ pub struct Boolean {
     pub _empty: u8,
 }
 
-/// *
 /// An array to hold Primitive values. This is used by the embedder to
 /// pass host defined options to the ScriptOptions during compilation.
 ///
@@ -41,7 +42,6 @@ pub struct PrimitiveArray {
     pub _empty: u8,
 }
 
-/// *
 /// A superclass for symbols and strings.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -49,7 +49,6 @@ pub struct Name {
     pub _empty: u8,
 }
 
-/// *
 /// A flag describing different modes of string creation.
 ///
 /// Aside from performance implications there are no differences between the two
@@ -57,17 +56,14 @@ pub struct Name {
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum NewStringType {
-    /// *
     /// Create a new string, always allocating new storage memory.
     Normal,
-    /// *
     /// Acts as a hint that the string should be created in the
     /// old generation heap space and be deduplicated if an identical string
     /// already exists.
     Internalized,
 }
 
-/// *
 /// A JavaScript string value (ECMA-262, 4.3.17).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -114,6 +110,7 @@ pub struct SharedMemoryUsageRecorder {
     pub vptr: *const rt::Table,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedMemoryUsageRecorderVtable {
@@ -121,17 +118,27 @@ pub struct SharedMemoryUsageRecorderVtable {
 }
 
 impl ExternalStringResourceBase {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const ExternalStringResourceBaseVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_is_cacheable(this: *const Self) -> bool {
+        ((**(this as *const *const ExternalStringResourceBaseVtable)).is_cacheable)(this)
+    }
+
     /// If a string is cacheable, the value returned by
     /// ExternalStringResource::data() may be cached, otherwise it is not
     /// expected to be stable beyond the current top-level task.
     #[inline]
     pub unsafe fn is_cacheable(this: *const Self) -> bool { true }
 
-    /// *
     /// Internally V8 will call this Unaccount method when the external string
     /// resource should be unaccounted for. This method can be overridden in
     /// subclasses to control how allocated external bytes are accounted.
@@ -141,7 +148,12 @@ impl ExternalStringResourceBase {
     #[inline]
     pub unsafe fn unaccount(this: *mut Self, isolate: *mut Isolate) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_estimate_memory_usage(this: *const Self) -> usize {
+        ((**(this as *const *const ExternalStringResourceBaseVtable)).estimate_memory_usage)(this)
+    }
+
     /// Returns an estimate of the memory occupied by this external string, to be
     /// used by V8 when producing a heap snapshot. If this function returns
     /// DEFAULT_MEMORY_ESTIMATE, then V8 will estimate the external size based on
@@ -157,11 +169,10 @@ impl ExternalStringResourceBase {
 
 impl SharedMemoryUsageRecorder {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const SHARED_MEMORY_USAGE_RECORDER_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SHARED_MEMORY_USAGE_RECORDER_VTABLE) } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static SHARED_MEMORY_USAGE_RECORDER_VTABLE: rt::Const<(rt::VTable<SharedMemoryUsageRecorderVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -170,18 +181,27 @@ pub static SHARED_MEMORY_USAGE_RECORDER_VTABLE: rt::Const<(rt::VTable<SharedMemo
     },));
 
 impl ExternalStringResourceBase {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_estimate_shared_memory_usage(this: *const Self, recorder: *mut SharedMemoryUsageRecorder) {
+        ((**(this as *const *const ExternalStringResourceBaseVtable)).estimate_shared_memory_usage)(this, recorder)
+    }
+
     /// Estimates memory that this string resource may share with other string
     /// resources, to be used by V8 when producing a heap snapshot.
     #[inline]
     pub unsafe fn estimate_shared_memory_usage(this: *const Self, recorder: *mut SharedMemoryUsageRecorder) {}
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const EXTERNAL_STRING_RESOURCE_BASE_VTABLE.0.0.slots as *const rt::Table }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(EXTERNAL_STRING_RESOURCE_BASE_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_dispose(this: *mut Self) {
+        ((**(this as *const *const ExternalStringResourceBaseVtable)).dispose)(this)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Internally V8 will call this Dispose method when the external string
     /// resource is no longer needed. The default implementation will use the
     /// delete operator. This method can be overridden in subclasses to
@@ -192,11 +212,16 @@ impl ExternalStringResourceBase {
     #[inline]
     pub unsafe fn dispose(this: *mut Self) {
         if !this.is_null() {
-            ((**(this as *const *const ExternalStringResourceBaseVtable)).delete)(this);
+            Self::delete(this);
         }
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_lock(this: *const Self) {
+        ((**(this as *const *const ExternalStringResourceBaseVtable)).lock)(this)
+    }
+
     /// For a non-cacheable string, the value returned by
     /// |ExternalStringResource::data()| has to be stable between |Lock()| and
     /// |Unlock()|, that is the string must behave as is |is_cacheable()| returned
@@ -209,12 +234,18 @@ impl ExternalStringResourceBase {
     #[inline]
     pub unsafe fn lock(this: *const Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_unlock(this: *const Self) {
+        ((**(this as *const *const ExternalStringResourceBaseVtable)).unlock)(this)
+    }
+
     /// Unlocks the string.
     #[inline]
     pub unsafe fn unlock(this: *const Self) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalStringResourceBaseVtable {
@@ -229,7 +260,6 @@ pub struct ExternalStringResourceBaseVtable {
     pub unlock: unsafe fn(*const ExternalStringResourceBase),
 }
 
-/// *
 /// An ExternalStringResource is a wrapper around a two-byte string
 /// buffer that resides outside V8's heap. Implement an
 /// ExternalStringResource to manage the life cycle of the underlying
@@ -242,7 +272,6 @@ pub struct ExternalStringResource {
 }
 
 impl ExternalStringResource {
-    /// *
     /// Override the destructor to manage the life cycle of the underlying
     /// buffer.
     #[inline]
@@ -250,10 +279,25 @@ impl ExternalStringResource {
         ExternalStringResourceBase::destroy(this as *mut ExternalStringResourceBase);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// The string data from the underlying buffer. If the resource is cacheable
+    /// then data() must return the same value for all invocations.
+    #[inline(always)]
+    pub unsafe fn data(this: *const Self) -> *const u16 {
+        ((**(this as *const *const ExternalStringResourceVtable)).data)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// The length of the string. That is, the number of two-byte characters.
+    #[inline(always)]
+    pub unsafe fn length(this: *const Self) -> usize {
+        ((**(this as *const *const ExternalStringResourceVtable)).length)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns the cached data from the underlying buffer. This method can be
     /// called only for cacheable resources (i.e. is_cacheable() == true) and only
-    /// after update_data_cache() was called.
+    /// after UpdateDataCache() was called.
     #[inline]
     pub unsafe fn cached_data(this: *const Self) -> *const u16 {
         Self::check_cached_data_invariants(this);
@@ -263,11 +307,12 @@ impl ExternalStringResource {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ExternalStringResourceBase::new(), cached_data: std::ptr::null::<u16>() };
-        this.base.vptr = &raw const EXTERNAL_STRING_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EXTERNAL_STRING_RESOURCE_VTABLE);
         this
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalStringResourceVtable {
@@ -284,7 +329,6 @@ pub struct ExternalStringResourceVtable {
     pub length: unsafe fn(*const ExternalStringResource) -> usize,
 }
 
-// *
 // An ExternalOneByteStringResource is a wrapper around an one-byte
 // string buffer that resides outside V8's heap. Implement an
 // ExternalOneByteStringResource to manage the life cycle of the
@@ -301,7 +345,12 @@ pub struct ExternalOneByteStringResource {
 }
 
 impl ExternalOneByteStringResource {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const ExternalOneByteStringResourceVtable)).delete)(this)
+    }
+
     /// Override the destructor to manage the life cycle of the underlying
     /// buffer.
     #[inline]
@@ -309,9 +358,24 @@ impl ExternalOneByteStringResource {
         ExternalStringResourceBase::destroy(this as *mut ExternalStringResourceBase);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// The string data from the underlying buffer. If the resource is cacheable
+    /// then data() must return the same value for all invocations.
+    #[inline(always)]
+    pub unsafe fn data(this: *const Self) -> *const i8 {
+        ((**(this as *const *const ExternalOneByteStringResourceVtable)).data)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// The number of Latin-1 characters in the string.
+    #[inline(always)]
+    pub unsafe fn length(this: *const Self) -> usize {
+        ((**(this as *const *const ExternalOneByteStringResourceVtable)).length)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns the cached data from the underlying buffer. If the resource is
-    /// uncacheable or if update_data_cache() was not called before, it has
+    /// uncacheable or if UpdateDataCache() was not called before, it has
     /// undefined behaviour.
     #[inline]
     pub unsafe fn cached_data(this: *const Self) -> *const i8 {
@@ -322,11 +386,12 @@ impl ExternalOneByteStringResource {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ExternalStringResourceBase::new(), cached_data: std::ptr::null::<i8>() };
-        this.base.vptr = &raw const EXTERNAL_ONE_BYTE_STRING_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EXTERNAL_ONE_BYTE_STRING_RESOURCE_VTABLE);
         this
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalOneByteStringResourceVtable {
@@ -343,7 +408,6 @@ pub struct ExternalOneByteStringResourceVtable {
     pub length: unsafe fn(*const ExternalOneByteStringResource) -> usize,
 }
 
-/// *
 /// Converts an object to a null-terminated UTF-8-encoded character array.
 /// Useful if you want to print the object.  If conversion to a string fails
 /// (e.g. due to an exception in the toString() method of the object) then the
@@ -361,18 +425,16 @@ pub struct Utf8Value {
 
 impl Utf8Value {
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> *mut i8 { (*this).str_ }
+    pub unsafe fn deref_mut(this: *mut Self) -> *mut i8 { (*this).str_ }
 
     #[inline]
-    pub unsafe fn deref_const(this: *const Self) -> *const i8 { (*this).str_ }
+    pub unsafe fn deref(this: *const Self) -> *const i8 { (*this).str_ }
 
     #[inline]
     pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 
     #[inline]
-    pub unsafe fn as_view(this: *const Self) -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8>::with_s((*this).str_, (*this).length)
-    }
+    pub unsafe fn as_view(this: *const Self) -> string_view { string_view::with_s((*this).str_, (*this).length) }
 }
 
 impl rt::Destroy for Utf8Value {
@@ -380,7 +442,6 @@ impl rt::Destroy for Utf8Value {
     unsafe fn destroy(this: *mut Utf8Value) { Utf8Value::destroy(this) }
 }
 
-/// *
 /// Converts an object to a two-byte (UTF-16-encoded) string.
 ///
 /// If conversion to a string fails (eg. due to an exception in the toString()
@@ -409,7 +470,6 @@ impl rt::Destroy for StringValue {
     unsafe fn destroy(this: *mut StringValue) { StringValue::destroy(this) }
 }
 
-/// *
 /// Returns a view onto a string's contents.
 ///
 /// WARNING: This does not copy the string's contents, and will therefore be
@@ -458,7 +518,7 @@ impl String {
 impl StringEncoding {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn encoding(number: u32) -> Self {
+    pub const fn from_raw(number: u32) -> Self {
         if !matches!(number, 0..=1 | 8) {
             rt::no_enumerator();
         }
@@ -466,6 +526,7 @@ impl StringEncoding {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static EXTERNAL_STRING_RESOURCE_BASE_VTABLE: rt::Const<(rt::VTable<ExternalStringResourceBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -486,6 +547,7 @@ pub static EXTERNAL_STRING_RESOURCE_BASE_VTABLE: rt::Const<(rt::VTable<ExternalS
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
 pub static EXTERNAL_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExternalStringResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -516,6 +578,7 @@ pub static EXTERNAL_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExternalString
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
 pub static EXTERNAL_ONE_BYTE_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExternalOneByteStringResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -550,7 +613,6 @@ impl String {
     #[inline(always)]
     pub unsafe fn cast(data: *mut Data) -> *mut Self { data as *mut Self }
 
-    /// *
     /// Allocates a new string from a UTF-8 literal. This is equivalent to calling
     /// String::NewFromUtf(isolate, "...").to_local_checked(), but without the check
     /// overhead.
@@ -566,7 +628,14 @@ impl String {
     ) -> Local<Self> {
         Self::new_from_utf8_literal_str(isolate, literal as *const i8, type_, N_2 - 1)
     }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ExternalStringResource as string::Data<u16>: data(this: *const Self) -> *const u16 = Self::data);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ExternalOneByteStringResource as string::Data<i8>: data(this: *const Self) -> *const i8 = Self::data);
+
+impl String {
     /// Zero-length string specialization (templated string size includes
     /// terminator).
     #[inline]
@@ -575,7 +644,6 @@ impl String {
     }
 }
 
-/// *
 /// A JavaScript symbol (ECMA-262 edition 6)
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -588,7 +656,6 @@ impl Symbol {
     pub unsafe fn cast(data: *mut Data) -> *mut Self { data as *mut Self }
 }
 
-/// *
 /// A JavaScript numeric value (either Number or BigInt).
 /// https://tc39.es/ecma262/#sec-numeric-types
 #[repr(C)]
@@ -597,7 +664,6 @@ pub struct Numeric {
     pub _empty: u8,
 }
 
-/// *
 /// A JavaScript number value (ECMA-262, 4.3.20)
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -619,7 +685,6 @@ impl Number {
     pub unsafe fn cast(data: *mut Data) -> *mut Self { data as *mut Self }
 }
 
-/// *
 /// A JavaScript value representing a signed integer.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -627,7 +692,6 @@ pub struct Integer {
     pub _empty: u8,
 }
 
-/// *
 /// A JavaScript value representing a 32-bit signed integer.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -640,7 +704,6 @@ impl Int32 {
     pub unsafe fn cast(data: *mut Data) -> *mut Self { data as *mut Self }
 }
 
-/// *
 /// A JavaScript value representing a 32-bit unsigned integer.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -648,7 +711,6 @@ pub struct Uint32 {
     pub _empty: u8,
 }
 
-/// *
 /// A JavaScript BigInt value (https://tc39.es/proposal-bigint)
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -657,7 +719,6 @@ pub struct BigInt {
 }
 
 impl String {
-    /// *
     /// A zero length string.
     #[inline(always)]
     pub unsafe fn empty(isolate: *mut Isolate) -> Local<Self> {
@@ -677,7 +738,7 @@ impl String {
             isolate,
             obj,
             Internals::STRING_RESOURCE_OFFSET,
-            TagRange::new(cpp_heap_pointer_tag::EXTERNAL_STRING_RESOURCE_TAG),
+            CppHeapPointerTagRange::new(cpp_heap_pointer_tag::EXTERNAL_STRING_RESOURCE_TAG),
         ) as usize;
         if wrapper == NULL_ADDRESS {
             return std::ptr::null_mut::<ExternalStringResourceBase>();
@@ -686,7 +747,6 @@ impl String {
             as *const *mut ExternalStringResourceBase)
     }
 
-    /// *
     /// Get the ExternalStringResource for an external string.  Returns
     /// NULL if is_external() doesn't return true.
     /// /
@@ -705,7 +765,6 @@ impl String {
         result
     }
 
-    /// *
     /// Get the ExternalOneByteStringResource for an external one-byte string.
     /// Returns NULL if is_external_one_byte() doesn't return true.
     #[cfg(feature = "tests")]
@@ -722,7 +781,6 @@ impl String {
         result
     }
 
-    /// *
     /// If the string is an external string, return the ExternalStringResourceBase
     /// regardless of the encoding, otherwise return NULL.  The encoding of the
     /// string is returned in encoding_out.
@@ -735,7 +793,7 @@ impl String {
     ) -> *mut ExternalStringResourceBase {
         let obj = ValueHelper::value_as_address::<Self>(this);
         let type_ = Internals::get_instance_type(obj) & Internals::STRING_REPRESENTATION_AND_ENCODING_MASK;
-        *encoding_out = StringEncoding::encoding((type_ & Internals::STRING_ENCODING_MASK) as u32);
+        *encoding_out = StringEncoding::from_raw((type_ & Internals::STRING_ENCODING_MASK) as u32);
         let resource: *mut ExternalStringResourceBase = if type_ == Internals::EXTERNAL_ONE_BYTE_REPRESENTATION_TAG
             || type_ == Internals::EXTERNAL_TWO_BYTE_REPRESENTATION_TAG
         {
@@ -789,3 +847,9 @@ impl Boolean {
         if value { true_(isolate) } else { false_(isolate) }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_primitive.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

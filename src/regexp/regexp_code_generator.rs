@@ -4,44 +4,47 @@
 //
 // From src/regexp/regexp-code-generator.cc, src/regexp/regexp-code-generator.h
 
-use crate::experimental::redline::mutators::explore;
 use crate::imports::cout;
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::algorithm::CallWithOps;
+use crate::lib::ostream::{ostream, print_str};
 use crate::lib::tuple::{
-    TupleBytecodeOperandNamesOperand, TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperand,
-    TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand,
-    TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperandIntegralConstant,
-    TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantTable,
-    TupleBytecodeOperandNamesOperandTable, TupleBytecodeOperandNamesOperandTable_2, TupleBytecodeOperandNamesOperand_2,
-    TupleI16I32U16_2, TupleI16I32U8, TupleI16I32U8_2, TupleI16U32Label, TupleI16U8, TupleImpl0, TupleImpl1_2,
-    TupleImplBytecodeOperandNamesOperand0, TupleImplBytecodeOperandNamesOperand0Table,
-    TupleImplBytecodeOperandNamesOperand1Character, TupleImplBytecodeOperandNamesOperand1Table,
-    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperand,
-    TupleImplBytecodeOperandNamesOperandIntegerSequence, TupleImplBytecodeOperandNamesOperandTable,
-    TupleImplIntegerSequenceBytecodeOperandNamesOperand, TupleImplUsize, TupleU16U16Label, TupleU8ZoneVector, apply,
-    apply_5, apply_6, apply_get_argument_values_as_tuple_closure, apply_move_bytecode_operand_names_operand,
-    apply_move_bytecode_operand_names_operand_2, apply_move_bytecode_operand_names_operand_3, apply_move_tuple_tuple,
-    make_tuple, make_tuple_10, make_tuple_12, make_tuple_14, make_tuple_3, make_tuple_5, make_tuple_7, make_tuple_8,
-    tuple, tuple_10, tuple_2, tuple_3, tuple_7, tuple_9,
+    TupleBytecodeOperandNamesOperand, TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
+    TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable, TupleBytecodeOperandNamesOperandCpOffset,
+    TupleBytecodeOperandNamesOperandCpOffsetTable, TupleBytecodeOperandNamesOperandIntegralConstant,
+    TupleBytecodeOperandNamesOperand_2, TupleI16I32U16_2, TupleI16I32U8, TupleI16U32Label, TupleI16U8, TupleI32_2,
+    TupleImplBytecodeOperandNamesOperand, TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
+    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable, TupleImplBytecodeOperandNamesOperandCpOffset,
+    TupleImplBytecodeOperandNamesOperandCpOffsetTable, TupleImplBytecodeOperandNamesOperand_2,
+    TupleImplUsizeBytecodeOperandNamesOperand, apply, apply_4, apply_5, apply_get_argument_values_as_tuple_closure,
+    apply_get_argument_values_as_tuple_closure_2, apply_move_11, apply_move_bytecode_operand_names_operand,
+    apply_move_bytecode_operand_names_operand_2, apply_move_bytecode_operand_names_operand_3, make_tuple,
+    make_tuple_10, make_tuple_13, make_tuple_2, make_tuple_5, make_tuple_8, make_tuple_9, tuple, tuple_1_2, tuple_4,
+    tuple_7,
 };
-use crate::lib::type_traits::{Invoke, integral_constant};
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::container_utils;
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::lib::type_traits::{
+    CallWith12Ops_2, CallWith2Ops, CallWith3Args, CallWith4Ops, CallWith6Ops_2, CallWith7Ops, CallWithArgsAndArgs,
+    integral_constant,
+};
+use crate::src::base::flags::Flags;
+use crate::src::base::iterator::New;
 use crate::src::base::logging::{check_lt_2, unreachable};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::label::Label;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationAlignment, AllocationType, BITS_PER_BYTE};
-use crate::src::compiler::turboshaft::assembler;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::copies::lib::tuple::{
-    TupleBytecodeOperandNamesOperandCharacter, TupleImplBytecodeOperandNamesOperand3,
-    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandBytecodeOperandNamesOperand,
-    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegerSequence,
-    apply_get_argument_values_as_tuple_closure_2, apply_get_argument_values_as_tuple_closure_3,
-    apply_get_argument_values_as_tuple_closure_4, make_tuple_u16, make_tuple_u8_i16, make_tuple_u8_label,
+    TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
+    TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant,
+    TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual, TupleI16, TupleI16Label,
+    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand,
+    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantUsize,
+    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual, TupleLabelU8,
+    TupleStandardCharacterSetLabel, TupleU16, TupleU16I16, TupleU16I32, TupleU16Label, TupleU16StackCheckFlag,
+    TupleU16U16, TupleU32Label, apply_get_argument_values_as_tuple_closure_3,
+    apply_get_argument_values_as_tuple_closure_4, make_tuple_label_ptr, make_tuple_u16, make_tuple_u8_i16,
+    make_tuple_u8_label,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
@@ -87,19 +90,19 @@ use crate::src::regexp::regexp_bytecodes::{
     BytecodeOperandNamesOperandWriteCurrentPositionToRegister, BytecodeOperandNamesOperandWriteStackPointerToRegister,
     BytecodeOperandType, BytecodeOperandsAdvanceCpAndGoto, BytecodeOperandsAdvanceCurrentPosition,
     BytecodeOperandsAdvanceRegister, BytecodeOperandsAndCheck4Chars, BytecodeOperandsAndCheckNot4Chars,
-    BytecodeOperandsBacktrack, BytecodeOperandsBase, BytecodeOperandsBaseChar, BytecodeOperandsBaseCheckBitInTable,
-    BytecodeOperandsBaseCheckNotCharacterAfterMinusAnd, BytecodeOperandsBaseJumpTarget,
-    BytecodeOperandsBaseSkipUntilOneOfMasked, BytecodeOperandsBaseSkipUntilOneOfMasked3, BytecodeOperandsBase_2,
-    BytecodeOperandsBase_3, BytecodeOperandsCheck4Chars, BytecodeOperandsCheckAtStart, BytecodeOperandsCheckBitInTable,
-    BytecodeOperandsCheckCharacter, BytecodeOperandsCheckCharacterAfterAnd, BytecodeOperandsCheckCharacterGT,
-    BytecodeOperandsCheckCharacterInRange, BytecodeOperandsCheckCharacterLT, BytecodeOperandsCheckCharacterNotInRange,
-    BytecodeOperandsCheckFixedLengthLoop, BytecodeOperandsCheckNot4Chars, BytecodeOperandsCheckNotAtStart,
-    BytecodeOperandsCheckNotBackRef, BytecodeOperandsCheckNotBackRefBackward, BytecodeOperandsCheckNotBackRefNoCase,
-    BytecodeOperandsCheckNotBackRefNoCaseBackward, BytecodeOperandsCheckNotBackRefNoCaseUnicode,
-    BytecodeOperandsCheckNotBackRefNoCaseUnicodeBackward, BytecodeOperandsCheckNotCharacter,
-    BytecodeOperandsCheckNotCharacterAfterAnd, BytecodeOperandsCheckNotCharacterAfterMinusAnd,
-    BytecodeOperandsCheckPosition, BytecodeOperandsCheckSpecialClassRanges, BytecodeOperandsClearRegisters,
-    BytecodeOperandsGoTo, BytecodeOperandsIfRegisterEqPos, BytecodeOperandsIfRegisterGE, BytecodeOperandsIfRegisterLT,
+    BytecodeOperandsBacktrack, BytecodeOperandsBase, BytecodeOperandsBase1, BytecodeOperandsBaseBitTable,
+    BytecodeOperandsBaseChar, BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd, BytecodeOperandsBaseJumpTarget,
+    BytecodeOperandsBaseUint32, BytecodeOperandsBase_2, BytecodeOperandsCheck4Chars, BytecodeOperandsCheckAtStart,
+    BytecodeOperandsCheckBitInTable, BytecodeOperandsCheckCharacter, BytecodeOperandsCheckCharacterAfterAnd,
+    BytecodeOperandsCheckCharacterGT, BytecodeOperandsCheckCharacterInRange, BytecodeOperandsCheckCharacterLT,
+    BytecodeOperandsCheckCharacterNotInRange, BytecodeOperandsCheckFixedLengthLoop, BytecodeOperandsCheckNot4Chars,
+    BytecodeOperandsCheckNotAtStart, BytecodeOperandsCheckNotBackRef, BytecodeOperandsCheckNotBackRefBackward,
+    BytecodeOperandsCheckNotBackRefNoCase, BytecodeOperandsCheckNotBackRefNoCaseBackward,
+    BytecodeOperandsCheckNotBackRefNoCaseUnicode, BytecodeOperandsCheckNotBackRefNoCaseUnicodeBackward,
+    BytecodeOperandsCheckNotCharacter, BytecodeOperandsCheckNotCharacterAfterAnd,
+    BytecodeOperandsCheckNotCharacterAfterMinusAnd, BytecodeOperandsCheckPosition,
+    BytecodeOperandsCheckSpecialClassRanges, BytecodeOperandsClearRegisters, BytecodeOperandsGoTo,
+    BytecodeOperandsIfRegisterEqPos, BytecodeOperandsIfRegisterGE, BytecodeOperandsIfRegisterLT,
     BytecodeOperandsLoad2CurrentChars, BytecodeOperandsLoad2CurrentCharsUnchecked, BytecodeOperandsLoad4CurrentChars,
     BytecodeOperandsLoad4CurrentCharsUnchecked, BytecodeOperandsLoadCurrentCharacter,
     BytecodeOperandsLoadCurrentCharacterUnchecked, BytecodeOperandsPopRegister, BytecodeOperandsPushBacktrack,
@@ -109,15 +112,13 @@ use crate::src::regexp::regexp_bytecodes::{
     BytecodeOperandsSkipUntilCharAnd, BytecodeOperandsSkipUntilCharOrChar, BytecodeOperandsSkipUntilGtOrNotBitInTable,
     BytecodeOperandsSkipUntilOneOfMasked, BytecodeOperandsSkipUntilOneOfMasked3,
     BytecodeOperandsWriteCurrentPositionToRegister, BytecodeOperandsWriteStackPointerToRegister, Bytecodes,
-    ForEachOperandOfType, Get, Get_2, Get_3,
 };
 use crate::src::regexp::regexp_error::Error;
-use crate::src::regexp::regexp_macro_assembler::{
-    RegExpMacroAssembler, RegExpMacroAssemblerVtable, SkipUntilOneOfMasked3Args, StackCheckFlag,
-};
+use crate::src::regexp::regexp_macro_assembler::{RegExpMacroAssembler, SkipUntilOneOfMasked3Args, StackCheckFlag};
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::NewWithU;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -191,20 +192,20 @@ impl CodeGenerator {
         BytecodeIterator::construct(&raw mut (*this).iter, (*this).bytecode);
         (*this).labels = Zone::allocate_array::<Label>(
             &raw mut (*this).zone,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+            *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
                 (*this).bytecode.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
             )) as usize,
         );
         BitVector::construct_with_length(
             &raw mut (*this).jump_targets,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+            *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
                 (*this).bytecode.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
             )) as i32,
             &raw mut (*this).zone,
         );
         BitVector::construct_with_length(
             &raw mut (*this).indirect_jump_targets,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+            *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
                 (*this).bytecode.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
             )) as i32,
             &raw mut (*this).zone,
@@ -215,7 +216,7 @@ impl CodeGenerator {
     pub unsafe fn assemble(
         this: *mut Self,
         re_data: DirectHandle<RegExpData>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
     ) -> CodeGeneratorResult {
         Self::pre_visit_bytecodes(this);
         BytecodeIterator::reset(&raw mut (*this).iter);
@@ -223,22 +224,28 @@ impl CodeGenerator {
         if (*this).has_unsupported_bytecode {
             return CodeGeneratorResult::unsupported_bytecode();
         }
-        let code =
-            checked_cast_heap_object_direct_handle(((**((*this).masm as *const *const RegExpMacroAssemblerVtable))
-                .get_code)(
-                (*this).masm, rt::same_bytes(re_data), rt::same_bytes(flags)
-            ));
+        let code = checked_cast_heap_object_direct_handle(RegExpMacroAssembler::get_code((*this).masm, re_data, flags));
         CodeGeneratorResult::new(code)
     }
+}
 
+pub trait GetWithBytecode<T, const OP: i32, const N: i32>: Sized {
+    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) -> T;
+}
+
+pub trait GetWithBytecode_2<const OP: i32>: Sized {
+    unsafe fn get(ret: *mut ZoneVector<u8>, bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone);
+}
+
+impl CodeGenerator {
     /// Returns the value for |operand_id| of the current bytecode in the format
     /// expected by the macro assembler.
     /// E.g. converts an uint32_t bytecode offset to a Label*.
     pub unsafe fn get_argument_value<T: Copy, U: Copy, const OPERAND: i32, const N: i32>(this: *mut Self) -> T
     where
-        U: Get<T, OPERAND, N>,
+        U: GetWithBytecode<T, OPERAND, N>,
     {
-        let value = <U as Get<T, OPERAND, N>>::get(
+        let value = <U as GetWithBytecode<T, OPERAND, N>>::get(
             (*this).bytecode,
             BytecodeIterator::current_offset(&raw const (*this).iter) as i32,
             &raw mut (*this).zone,
@@ -250,9 +257,9 @@ impl CodeGenerator {
 
     pub unsafe fn get_argument_value_2<T: Copy, const OPERAND: i32, const N: i32>(this: *mut Self) -> *mut Label
     where
-        T: Get<u32, OPERAND, N>,
+        T: GetWithBytecode<u32, OPERAND, N>,
     {
-        let value = <T as Get<u32, OPERAND, N>>::get(
+        let value = <T as GetWithBytecode<u32, OPERAND, N>>::get(
             (*this).bytecode,
             BytecodeIterator::current_offset(&raw const (*this).iter) as i32,
             &raw mut (*this).zone,
@@ -264,10 +271,10 @@ impl CodeGenerator {
 
     pub unsafe fn get_argument_value_table<T: Copy, const OPERAND: i32>(ret: *mut ZoneVector<u8>, this: *mut Self)
     where
-        T: Get_3<OPERAND>,
+        T: GetWithBytecode_2<OPERAND>,
     {
         let mut value = rt::room!(ZoneVector<u8>);
-        <T as Get_3<OPERAND>>::get(
+        <T as GetWithBytecode_2<OPERAND>>::get(
             &raw mut value,
             (*this).bytecode,
             BytecodeIterator::current_offset(&raw const (*this).iter) as i32,
@@ -282,8 +289,8 @@ impl CodeGenerator {
     pub unsafe fn get_argument_values_as_tuple<
         T: Copy,
         U: Copy,
-        V: Copy,
         Operands: Copy,
+        V: Copy,
         const N: u8,
         const M: u8,
         const K: i32,
@@ -292,38 +299,27 @@ impl CodeGenerator {
         const N2_2: i32,
     >(
         this: *mut Self,
-    ) -> tuple_2<T, U>
+    ) -> T
     where
-        *mut GetArgumentValuesAsTupleClosure<Operands>: Invoke<
-                integral_constant<V>,
-                integral_constant<V>,
-                tuple_2<T, U>,
-                GetArgumentValuesAsTupleClosure<Operands>,
-                *const integral_constant<V>,
-                *const integral_constant<V>,
-                N,
-                M,
-                K,
-                L,
-                N2,
-                N2_2,
-            >,
+        T: New<V, *mut Label, V, *mut Label>,
     {
-        let filtered_ops = TupleBytecodeOperandNamesOperand::<integral_constant<V>, integral_constant<V>> {
-            __base: TupleImplBytecodeOperandNamesOperandIntegerSequence::<integral_constant<V>, integral_constant<V>> {
-                _empty: 0,
+        let filtered_ops =
+            TupleBytecodeOperandNamesOperandIntegralConstant::<integral_constant<U>, integral_constant<U>> {
+                __base: TupleImplBytecodeOperandNamesOperand::<integral_constant<U>, integral_constant<U>> {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 _of: std::marker::PhantomData,
-            },
-            _of: std::marker::PhantomData,
-        };
+            };
         apply::<
             *mut GetArgumentValuesAsTupleClosure<Operands>,
-            *const TupleBytecodeOperandNamesOperand<integral_constant<V>, integral_constant<V>>,
-            tuple_2<T, U>,
+            *const TupleBytecodeOperandNamesOperandIntegralConstant<integral_constant<U>, integral_constant<U>>,
+            T,
             GetArgumentValuesAsTupleClosure<Operands>,
-            *const TupleBytecodeOperandNamesOperand<integral_constant<V>, integral_constant<V>>,
-            integral_constant<V>,
-            integral_constant<V>,
+            *const TupleBytecodeOperandNamesOperandIntegralConstant<integral_constant<U>, integral_constant<U>>,
+            integral_constant<U>,
+            integral_constant<U>,
+            V,
             N,
             M,
             K,
@@ -336,28 +332,33 @@ impl CodeGenerator {
         )
     }
 
-    pub unsafe fn get_argument_values_as_tuple_2<
+    pub unsafe fn get_argument_values_as_tuple_3<
         T: Copy,
         U: Copy,
         Operands: Copy,
+        V: Copy,
         const N: u8,
         const M: u8,
         const K: i32,
     >(
         this: *mut Self,
-    ) -> tuple<T> {
+    ) -> T
+    where
+        T: NewWithU<V, V>,
+    {
         let filtered_ops = TupleBytecodeOperandNamesOperand_2::<integral_constant<U>> {
-            __base: TupleImplIntegerSequenceBytecodeOperandNamesOperand::<integral_constant<U>> {
+            __base: TupleImplUsizeBytecodeOperandNamesOperand::<integral_constant<U>> {
                 _empty: 0,
                 _of: std::marker::PhantomData,
             },
             _of: std::marker::PhantomData,
         };
-        apply_move_tuple_tuple::<
+        apply_move_11::<
             GetArgumentValuesAsTupleClosure<Operands>,
             TupleBytecodeOperandNamesOperand_2<integral_constant<U>>,
             T,
             integral_constant<U>,
+            V,
             N,
             M,
             K,
@@ -367,7 +368,36 @@ impl CodeGenerator {
         )
     }
 
-    pub unsafe fn get_argument_values_as_tuple_3<
+    pub unsafe fn get_argument_values_as_tuple_4<
+        T: Copy,
+        U: Copy,
+        Operands: Copy,
+        V: Copy,
+        const N: u8,
+        const M: u8,
+        const K: i32,
+        const L: i32,
+    >(
+        this: *mut Self,
+    ) -> T
+    where
+        T: New<u16, V, u16, V>,
+    {
+        let filtered_ops =
+            TupleBytecodeOperandNamesOperandIntegralConstant::<integral_constant<U>, integral_constant<U>> {
+                __base: TupleImplBytecodeOperandNamesOperand::<integral_constant<U>, integral_constant<U>> {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
+                _of: std::marker::PhantomData,
+            };
+        apply_get_argument_values_as_tuple_closure::<Operands, U, T, V, N, M, K, L>(
+            &mut GetArgumentValuesAsTupleClosure::<Operands> { this_: this, _of: std::marker::PhantomData },
+            &raw const filtered_ops,
+        )
+    }
+
+    pub unsafe fn get_argument_values_as_tuple_2<
         T: Copy,
         U: Copy,
         V: Copy,
@@ -383,30 +413,23 @@ impl CodeGenerator {
         const N2_5: i32,
     >(
         this: *mut Self,
-    ) -> tuple_3<T, U, *mut Label> {
-        let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperand::<
-            integral_constant<V>,
-            integral_constant<V>,
-            integral_constant<V>,
-        > {
-            __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperand::<
-                integral_constant<V>,
-                integral_constant<V>,
-                integral_constant<V>,
-            > {
-                _empty: 0,
+    ) -> tuple<T, U, *mut Label> {
+        let filtered_ops =
+            TupleBytecodeOperandNamesOperand::<integral_constant<V>, integral_constant<V>, integral_constant<V>> {
+                __base: TupleImplBytecodeOperandNamesOperand_2::<
+                    integral_constant<V>,
+                    integral_constant<V>,
+                    integral_constant<V>,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 _of: std::marker::PhantomData,
-            },
-            _of: std::marker::PhantomData,
-        };
+            };
         apply_5::<
             *mut GetArgumentValuesAsTupleClosure<Operands>,
-            *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperand<
-                integral_constant<V>,
-                integral_constant<V>,
-                integral_constant<V>,
-            >,
-            tuple_3<T, U, *mut Label>,
+            *const TupleBytecodeOperandNamesOperand<integral_constant<V>, integral_constant<V>, integral_constant<V>>,
+            tuple<T, U, *mut Label>,
             GetArgumentValuesAsTupleClosure<Operands>,
             (),
             (),
@@ -427,21 +450,21 @@ impl CodeGenerator {
 
     pub unsafe fn get_argument_values_as_tuple_5<T: Copy, Operands: Copy, const N: u8, const M: i32>(
         this: *mut Self,
-    ) -> tuple<*mut Label> {
+    ) -> tuple_1_2<*mut Label> {
         let filtered_ops = TupleBytecodeOperandNamesOperand_2::<integral_constant<T>> {
-            __base: TupleImplIntegerSequenceBytecodeOperandNamesOperand::<integral_constant<T>> {
+            __base: TupleImplUsizeBytecodeOperandNamesOperand::<integral_constant<T>> {
                 _empty: 0,
                 _of: std::marker::PhantomData,
             },
             _of: std::marker::PhantomData,
         };
-        apply_get_argument_values_as_tuple_closure::<Operands, T, N, M>(
+        apply_get_argument_values_as_tuple_closure_2::<Operands, T, N, M>(
             &mut GetArgumentValuesAsTupleClosure::<Operands> { this_: this, _of: std::marker::PhantomData },
             &raw const filtered_ops,
         )
     }
 
-    pub unsafe fn get_argument_values_as_tuple_9<
+    pub unsafe fn get_argument_values_as_tuple_6<
         T: Copy,
         U: Copy,
         Operands: Copy,
@@ -456,17 +479,8 @@ impl CodeGenerator {
         const N2_5: i32,
     >(
         this: *mut Self,
-    ) -> tuple_10<
-        i16,
-        i16,
-        u16,
-        T,
-        i32,
-        *mut Label,
-        *mut Label,
-        TupleImpl0<i16, i16, u16, T, i32, *mut Label, *mut Label>,
-    > {
-        let filtered_ops = tuple_10::<
+    ) -> tuple_7<i16, i16, u16, T, i32, *mut Label, *mut Label> {
+        let filtered_ops = TupleBytecodeOperandNamesOperandCpOffset::<
             integral_constant<U>,
             integral_constant<U>,
             integral_constant<U>,
@@ -474,17 +488,8 @@ impl CodeGenerator {
             integral_constant<U>,
             integral_constant<U>,
             integral_constant<U>,
-            TupleImplBytecodeOperandNamesOperand0<
-                integral_constant<U>,
-                integral_constant<U>,
-                integral_constant<U>,
-                integral_constant<U>,
-                integral_constant<U>,
-                integral_constant<U>,
-                integral_constant<U>,
-            >,
         > {
-            __base: TupleImplBytecodeOperandNamesOperand0::<
+            __base: TupleImplBytecodeOperandNamesOperandCpOffset::<
                 integral_constant<U>,
                 integral_constant<U>,
                 integral_constant<U>,
@@ -498,9 +503,9 @@ impl CodeGenerator {
             },
             _of: std::marker::PhantomData,
         };
-        apply_move_bytecode_operand_names_operand_2::<
+        apply_move_bytecode_operand_names_operand::<
             GetArgumentValuesAsTupleClosure<Operands>,
-            *const tuple_10<
+            *const TupleBytecodeOperandNamesOperandCpOffset<
                 integral_constant<U>,
                 integral_constant<U>,
                 integral_constant<U>,
@@ -508,19 +513,10 @@ impl CodeGenerator {
                 integral_constant<U>,
                 integral_constant<U>,
                 integral_constant<U>,
-                TupleImplBytecodeOperandNamesOperand0<
-                    integral_constant<U>,
-                    integral_constant<U>,
-                    integral_constant<U>,
-                    integral_constant<U>,
-                    integral_constant<U>,
-                    integral_constant<U>,
-                    integral_constant<U>,
-                >,
             >,
             T,
             *mut Label,
-            *const tuple_10<
+            *const TupleBytecodeOperandNamesOperandCpOffset<
                 integral_constant<U>,
                 integral_constant<U>,
                 integral_constant<U>,
@@ -528,15 +524,6 @@ impl CodeGenerator {
                 integral_constant<U>,
                 integral_constant<U>,
                 integral_constant<U>,
-                TupleImplBytecodeOperandNamesOperand0<
-                    integral_constant<U>,
-                    integral_constant<U>,
-                    integral_constant<U>,
-                    integral_constant<U>,
-                    integral_constant<U>,
-                    integral_constant<U>,
-                    integral_constant<U>,
-                >,
             >,
             N,
             M,
@@ -553,9 +540,18 @@ impl CodeGenerator {
         )
     }
 
-    pub unsafe fn get_argument_values_as_tuple_4(ret: *mut TupleU8ZoneVector, this: *mut Self) {
-        let filtered_ops = TupleBytecodeOperandNamesOperandTable {
-            __base: TupleImplBytecodeOperandNamesOperandTable { _empty: 0, _of: std::marker::PhantomData },
+    pub unsafe fn get_argument_values_as_tuple_7(ret: *mut TupleLabelU8, this: *mut Self) {
+        let filtered_ops = TupleBytecodeOperandNamesOperandIntegralConstant::<
+            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+        > {
+            __base: TupleImplBytecodeOperandNamesOperand::<
+                integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+                integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+            > {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
             _of: std::marker::PhantomData,
         };
         crate::src::copies::lib::tuple::apply_get_argument_values_as_tuple_closure(
@@ -568,20 +564,23 @@ impl CodeGenerator {
         );
     }
 
-    pub unsafe fn get_argument_values_as_tuple_6(this: *mut Self) -> TupleU16U16Label {
-        let filtered_ops =
-            TupleBytecodeOperandNamesOperandCharacter { __base: TupleImplBytecodeOperandNamesOperand3 { _empty: 0 } };
-        apply_6::<
+    pub unsafe fn get_argument_values_as_tuple_8(this: *mut Self) -> tuple_4<u16, u16, u16, *mut Label> {
+        let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual {
+            __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual { _empty: 0 },
+        };
+        apply_4::<
             *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckNotCharacterAfterMinusAnd>,
-            *const TupleBytecodeOperandNamesOperandCharacter,
-            TupleU16U16Label,
+            *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual,
+            tuple_4<u16, u16, u16, *mut Label>,
             GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckNotCharacterAfterMinusAnd>,
-            *const TupleBytecodeOperandNamesOperandCharacter,
+            *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual,
             integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
             integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
             integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
             integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
             integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
+            0,
+            0,
         >(
             &mut GetArgumentValuesAsTupleClosure::<BytecodeOperandsCheckNotCharacterAfterMinusAnd> {
                 this_: this,
@@ -591,12 +590,15 @@ impl CodeGenerator {
         )
     }
 
-    pub unsafe fn get_argument_values_as_tuple_7(ret: *mut TupleI16I32U8_2, this: *mut Self) {
-        let filtered_ops = TupleBytecodeOperandNamesOperandTable_2 {
-            __base: TupleImplBytecodeOperandNamesOperand1Table { _empty: 0, _of: std::marker::PhantomData },
+    pub unsafe fn get_argument_values_as_tuple_9(ret: *mut TupleI16I32U8, this: *mut Self) {
+        let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable {
+            __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
             _of: std::marker::PhantomData,
         };
-        apply_get_argument_values_as_tuple_closure_2(
+        crate::src::copies::lib::tuple::apply_get_argument_values_as_tuple_closure_2(
             ret,
             &mut GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilBitInTable> {
                 this_: this,
@@ -606,17 +608,20 @@ impl CodeGenerator {
         );
     }
 
-    pub unsafe fn get_argument_values_as_tuple_8(this: *mut Self) -> TupleI16I32U16_2 {
-        let filtered_ops = crate::lib::tuple::TupleBytecodeOperandNamesOperandCharacter {
-            __base: TupleImplBytecodeOperandNamesOperand1Character { _empty: 0, _of: std::marker::PhantomData },
+    pub unsafe fn get_argument_values_as_tuple_10(this: *mut Self) -> TupleI16I32U16_2 {
+        let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter {
+            __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
             _of: std::marker::PhantomData,
         };
-        apply_move_bytecode_operand_names_operand::<
+        apply_move_bytecode_operand_names_operand_2::<
             GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilChar>,
-            *const crate::lib::tuple::TupleBytecodeOperandNamesOperandCharacter,
+            *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
             u16,
             *mut Label,
-            *const crate::lib::tuple::TupleBytecodeOperandNamesOperandCharacter,
+            *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
         >(
             &mut GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilChar> {
                 this_: this,
@@ -626,9 +631,9 @@ impl CodeGenerator {
         )
     }
 
-    pub unsafe fn get_argument_values_as_tuple_10(ret: *mut TupleI16U8, this: *mut Self) {
-        let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantTable {
-            __base: TupleImplBytecodeOperandNamesOperand0Table { _empty: 0, _of: std::marker::PhantomData },
+    pub unsafe fn get_argument_values_as_tuple_11(ret: *mut TupleI16U8, this: *mut Self) {
+        let filtered_ops = TupleBytecodeOperandNamesOperandCpOffsetTable {
+            __base: TupleImplBytecodeOperandNamesOperandCpOffsetTable { _empty: 0, _of: std::marker::PhantomData },
             _of: std::marker::PhantomData,
         };
         apply_get_argument_values_as_tuple_closure_3(
@@ -641,8 +646,11 @@ impl CodeGenerator {
         );
     }
 
-    pub unsafe fn get_argument_values_as_tuple_11(ret: *mut TupleI16I32U8, this: *mut Self) {
-        let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperandIntegralConstant { __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandBytecodeOperandNamesOperand { _empty: 0 }, _of: std::marker::PhantomData };
+    pub unsafe fn get_argument_values_as_tuple_12(
+        ret: *mut TupleI32_2<i16, ZoneVector<u8>, *mut Label>,
+        this: *mut Self,
+    ) {
+        let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant { __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand { _empty: 0 } };
         apply_get_argument_values_as_tuple_closure_4(
             ret,
             &mut GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilOneOfMasked3> {
@@ -653,13 +661,22 @@ impl CodeGenerator {
         );
     }
 
-    pub unsafe fn get_argument_values_as_tuple_12(this: *mut Self) -> TupleI16U32Label {
-        let filtered_ops =
-            TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand {
-                __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegerSequence { _empty: 0 },
+    pub unsafe fn get_argument_values_as_tuple_13(this: *mut Self) -> TupleI16U32Label {
+        let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant {
+            __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantUsize { _empty: 0 },
+        };
+        apply_move_bytecode_operand_names_operand_3::<
+            GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked>,
+            *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
+            *mut Label,
+            *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
+        >(
+            &mut GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilOneOfMasked> {
+                this_: this,
                 _of: std::marker::PhantomData,
-            };
-        apply_move_bytecode_operand_names_operand_3::<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked>, *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand, *mut Label, *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand>(&mut GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilOneOfMasked> { this_: this, _of: std::marker::PhantomData }, &raw const filtered_ops)
+            },
+            &raw const filtered_ops,
+        )
     }
 }
 
@@ -675,6 +692,7 @@ impl<Operands: Copy> GetArgumentValuesAsTupleClosure<Operands> {
     pub unsafe fn call<
         T: Copy,
         U: Copy,
+        V: Copy,
         const N: u8,
         const M: u8,
         const K: i32,
@@ -685,10 +703,13 @@ impl<Operands: Copy> GetArgumentValuesAsTupleClosure<Operands> {
         this: *const Self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
-    ) -> tuple_2<U, *mut Label> {
-        make_tuple::<U, *mut Label, tuple_2<U, *mut Label>, U, *mut Label>(
+    ) -> U
+    where
+        U: New<V, *mut Label, V, *mut Label>,
+    {
+        make_tuple_2::<V, *mut Label, U, V, *mut Label>(
             CodeGenerator::get_argument_value::<
-                U,
+                V,
                 BytecodeOperandsBase<N, M, { BytecodeOperandType::JumpTarget as u8 }>,
                 K,
                 L,
@@ -702,17 +723,23 @@ impl<Operands: Copy> GetArgumentValuesAsTupleClosure<Operands> {
     }
 
     #[inline]
-    pub unsafe fn call_2<T: Copy, U: Copy, const N: u8, const M: u8, const K: i32>(
+    pub unsafe fn call_2<T: Copy, U: Copy, V: Copy, const N: u8, const M: u8, const K: i32>(
         this: *const Self,
         ops: integral_constant<T>,
-    ) -> tuple<U> {
-        make_tuple_14::<U>(CodeGenerator::get_argument_value::<U, BytecodeOperandsBase_2<N, M>, K, 2>((*this).this_))
+    ) -> U
+    where
+        U: NewWithU<V, V>,
+    {
+        make_tuple_13::<V, U, V>(CodeGenerator::get_argument_value::<V, BytecodeOperandsBase1<N, M>, K, 2>(
+            (*this).this_,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_bytecode_operand_names_operand<
         T: Copy,
         U: Copy,
+        V: Copy,
         const N: u8,
         const M: u8,
         const K: i32,
@@ -721,8 +748,11 @@ impl<Operands: Copy> GetArgumentValuesAsTupleClosure<Operands> {
         this: *const Self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
-    ) -> tuple_2<u16, U> {
-        make_tuple::<u16, U, tuple_2<u16, U>, u16, U>(
+    ) -> U
+    where
+        U: New<u16, V, u16, V>,
+    {
+        make_tuple_2::<u16, V, U, u16, V>(
             CodeGenerator::get_argument_value::<
                 u16,
                 BytecodeOperandsBase<N, { BytecodeOperandType::Register as u8 }, M>,
@@ -730,7 +760,7 @@ impl<Operands: Copy> GetArgumentValuesAsTupleClosure<Operands> {
                 2,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
-                U,
+                V,
                 BytecodeOperandsBase<N, { BytecodeOperandType::Register as u8 }, M>,
                 L,
                 4,
@@ -757,8 +787,8 @@ impl<Operands: Copy> GetArgumentValuesAsTupleClosure<Operands> {
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
-    ) -> tuple_3<U, V, *mut Label> {
-        make_tuple_12::<U, V, *mut Label>(
+    ) -> tuple<U, V, *mut Label> {
+        make_tuple::<U, V, *mut Label>(
             CodeGenerator::get_argument_value::<U, BytecodeOperandsBaseJumpTarget<N, M, K>, L, N2>((*this).this_),
             CodeGenerator::get_argument_value::<V, BytecodeOperandsBaseJumpTarget<N, M, K>, N2_2, N2_3>((*this).this_),
             CodeGenerator::get_argument_value_2::<BytecodeOperandsBaseJumpTarget<N, M, K>, N2_4, N2_5>((*this).this_),
@@ -769,9 +799,9 @@ impl<Operands: Copy> GetArgumentValuesAsTupleClosure<Operands> {
     pub unsafe fn call_3<T: Copy, const N: u8, const M: i32>(
         this: *const Self,
         ops: integral_constant<T>,
-    ) -> tuple<*mut Label> {
-        make_tuple_14::<*mut Label>(CodeGenerator::get_argument_value_2::<
-            BytecodeOperandsBase_2<N, { BytecodeOperandType::JumpTarget as u8 }>,
+    ) -> tuple_1_2<*mut Label> {
+        make_tuple_13::<*mut Label, tuple_1_2<*mut Label>, *mut Label>(CodeGenerator::get_argument_value_2::<
+            BytecodeOperandsBase1<N, { BytecodeOperandType::JumpTarget as u8 }>,
             M,
             4,
         >((*this).this_))
@@ -799,16 +829,7 @@ impl<Operands: Copy> GetArgumentValuesAsTupleClosure<Operands> {
         ops_5: integral_constant<T>,
         ops_6: integral_constant<T>,
         ops_7: integral_constant<T>,
-    ) -> tuple_10<
-        i16,
-        i16,
-        u16,
-        U,
-        i32,
-        *mut Label,
-        *mut Label,
-        TupleImpl0<i16, i16, u16, U, i32, *mut Label, *mut Label>,
-    > {
+    ) -> tuple_7<i16, i16, u16, U, i32, *mut Label, *mut Label> {
         make_tuple_8::<i16, u16, U, *mut Label>(
             CodeGenerator::get_argument_value::<i16, BytecodeOperandsBaseChar<N, M>, K, 2>((*this).this_),
             CodeGenerator::get_argument_value::<i16, BytecodeOperandsBaseChar<N, M>, L, 4>((*this).this_),
@@ -824,24 +845,32 @@ impl<Operands: Copy> GetArgumentValuesAsTupleClosure<Operands> {
 impl GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckBitInTable> {
     #[inline]
     pub unsafe fn call_bytecode_operands(
-        ret: *mut TupleU8ZoneVector,
+        ret: *mut TupleLabelU8,
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
     ) {
         {
             let mut t = rt::room!(ZoneVector<u8>);
-            make_tuple_3::<*mut Label, ZoneVector<u8>, Label, ZoneVector<u8>>(
+            make_tuple_label_ptr(
                 ret,
                 CodeGenerator::get_argument_value_2::<
-                    BytecodeOperandsBaseCheckBitInTable,
-                    { BytecodeOperandNamesOperandCheckBitInTable::on_bit_set as i32 },
+                    BytecodeOperandsBase<
+                        { Bytecode::CheckBitInTable as u8 },
+                        { BytecodeOperandType::JumpTarget as u8 },
+                        { BytecodeOperandType::BitTable as u8 },
+                    >,
+                    { BytecodeOperandNamesOperandCheckBitInTable::OnBitSet as i32 },
                     4,
                 >((*this).this_),
                 {
                     CodeGenerator::get_argument_value_table::<
-                        BytecodeOperandsBaseCheckBitInTable,
-                        { BytecodeOperandNamesOperandCheckBitInTable::table as i32 },
+                        BytecodeOperandsBase<
+                            { Bytecode::CheckBitInTable as u8 },
+                            { BytecodeOperandType::JumpTarget as u8 },
+                            { BytecodeOperandType::BitTable as u8 },
+                        >,
+                        { BytecodeOperandNamesOperandCheckBitInTable::Table as i32 },
                     >(&raw mut t, (*this).this_);
                     &raw mut t
                 },
@@ -858,29 +887,29 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckNotCharacterAfterMinus
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
         ops_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-    ) -> TupleU16U16Label {
+    ) -> tuple_4<u16, u16, u16, *mut Label> {
         make_tuple_10::<*mut Label>(
             CodeGenerator::get_argument_value::<
                 u16,
-                BytecodeOperandsBaseCheckNotCharacterAfterMinusAnd,
-                { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::character as i32 },
+                BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd,
+                { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::Character as i32 },
                 2,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 u16,
-                BytecodeOperandsBaseCheckNotCharacterAfterMinusAnd,
-                { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::minus as i32 },
+                BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd,
+                { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::Minus as i32 },
                 4,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 u16,
-                BytecodeOperandsBaseCheckNotCharacterAfterMinusAnd,
-                { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::mask as i32 },
+                BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd,
+                { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::Mask as i32 },
                 6,
             >((*this).this_),
             CodeGenerator::get_argument_value_2::<
-                BytecodeOperandsBaseCheckNotCharacterAfterMinusAnd,
-                { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::on_not_equal as i32 },
+                BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd,
+                { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::OnNotEqual as i32 },
                 8,
             >((*this).this_),
         )
@@ -890,7 +919,7 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckNotCharacterAfterMinus
 impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilBitInTable> {
     #[inline]
     pub unsafe fn call_skip_until_bit_in_table(
-        ret: *mut TupleI16I32U8_2,
+        ret: *mut TupleI16I32U8,
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
         ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
@@ -905,55 +934,55 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilBitInTable> {
                 ret,
                 CodeGenerator::get_argument_value::<
                     i16,
-                    BytecodeOperandsBase_3<
+                    BytecodeOperandsBase_2<
                         { Bytecode::SkipUntilBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::cp_offset as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilBitInTable::CpOffset as i32 },
                     2,
                 >((*this).this_),
                 CodeGenerator::get_argument_value::<
                     i16,
-                    BytecodeOperandsBase_3<
+                    BytecodeOperandsBase_2<
                         { Bytecode::SkipUntilBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::advance_by as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilBitInTable::AdvanceBy as i32 },
                     4,
                 >((*this).this_),
                 {
                     CodeGenerator::get_argument_value_table::<
-                        BytecodeOperandsBase_3<
+                        BytecodeOperandsBase_2<
                             { Bytecode::SkipUntilBitInTable as u8 },
                             { BytecodeOperandType::BitTable as u8 },
                         >,
-                        { BytecodeOperandNamesOperandSkipUntilBitInTable::table as i32 },
+                        { BytecodeOperandNamesOperandSkipUntilBitInTable::Table as i32 },
                     >(&raw mut t, (*this).this_);
                     &raw mut t
                 },
                 &mut CodeGenerator::get_argument_value::<
                     i32,
-                    BytecodeOperandsBase_3<
+                    BytecodeOperandsBase_2<
                         { Bytecode::SkipUntilBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::bounds_check_offset as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilBitInTable::BoundsCheckOffset as i32 },
                     24,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value_2::<
-                    BytecodeOperandsBase_3<
+                    BytecodeOperandsBase_2<
                         { Bytecode::SkipUntilBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::on_match as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilBitInTable::OnMatch as i32 },
                     28,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value_2::<
-                    BytecodeOperandsBase_3<
+                    BytecodeOperandsBase_2<
                         { Bytecode::SkipUntilBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::on_no_match as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilBitInTable::OnNoMatch as i32 },
                     32,
                 >((*this).this_),
             );
@@ -975,36 +1004,36 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilChar> {
         make_tuple_5::<i16, u16, *mut Label>(
             CodeGenerator::get_argument_value::<
                 i16,
-                BytecodeOperandsBase_3<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
-                { BytecodeOperandNamesOperandSkipUntilChar::cp_offset as i32 },
+                BytecodeOperandsBase_2<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
+                { BytecodeOperandNamesOperandSkipUntilChar::CpOffset as i32 },
                 2,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 i16,
-                BytecodeOperandsBase_3<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
-                { BytecodeOperandNamesOperandSkipUntilChar::advance_by as i32 },
+                BytecodeOperandsBase_2<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
+                { BytecodeOperandNamesOperandSkipUntilChar::AdvanceBy as i32 },
                 4,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 u16,
-                BytecodeOperandsBase_3<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
-                { BytecodeOperandNamesOperandSkipUntilChar::character as i32 },
+                BytecodeOperandsBase_2<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
+                { BytecodeOperandNamesOperandSkipUntilChar::Character as i32 },
                 6,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 i32,
-                BytecodeOperandsBase_3<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
-                { BytecodeOperandNamesOperandSkipUntilChar::bounds_check_offset as i32 },
+                BytecodeOperandsBase_2<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
+                { BytecodeOperandNamesOperandSkipUntilChar::BoundsCheckOffset as i32 },
                 8,
             >((*this).this_),
             CodeGenerator::get_argument_value_2::<
-                BytecodeOperandsBase_3<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
-                { BytecodeOperandNamesOperandSkipUntilChar::on_match as i32 },
+                BytecodeOperandsBase_2<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
+                { BytecodeOperandNamesOperandSkipUntilChar::OnMatch as i32 },
                 12,
             >((*this).this_),
             CodeGenerator::get_argument_value_2::<
-                BytecodeOperandsBase_3<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
-                { BytecodeOperandNamesOperandSkipUntilChar::on_no_match as i32 },
+                BytecodeOperandsBase_2<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
+                { BytecodeOperandNamesOperandSkipUntilChar::OnNoMatch as i32 },
                 16,
             >((*this).this_),
         )
@@ -1034,7 +1063,7 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>
                         { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::cp_offset as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::CpOffset as i32 },
                     2,
                 >((*this).this_),
                 CodeGenerator::get_argument_value::<
@@ -1043,7 +1072,7 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>
                         { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::advance_by as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::AdvanceBy as i32 },
                     4,
                 >((*this).this_),
                 CodeGenerator::get_argument_value::<
@@ -1052,7 +1081,7 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>
                         { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::character as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Character as i32 },
                     6,
                 >((*this).this_),
                 {
@@ -1061,7 +1090,7 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>
                             { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                             { BytecodeOperandType::BitTable as u8 },
                         >,
-                        { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::table as i32 },
+                        { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Table as i32 },
                     >(&raw mut t, (*this).this_);
                     &raw mut t
                 },
@@ -1071,7 +1100,7 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>
                         { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::bounds_check_offset as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::BoundsCheckOffset as i32 },
                     24,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value_2::<
@@ -1079,7 +1108,7 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>
                         { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::on_match as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnMatch as i32 },
                     28,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value_2::<
@@ -1087,7 +1116,7 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>
                         { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                         { BytecodeOperandType::BitTable as u8 },
                     >,
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::on_no_match as i32 },
+                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnNoMatch as i32 },
                     32,
                 >((*this).this_),
             );
@@ -1098,7 +1127,7 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>
 impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked3> {
     #[inline]
     pub unsafe fn call_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand(
-        ret: *mut TupleI16I32U8,
+        ret: *mut TupleI32_2<i16, ZoneVector<u8>, *mut Label>,
         this: *const Self,
         ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
         ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
@@ -1127,119 +1156,119 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked3> {
                 ret,
                 CodeGenerator::get_argument_value::<
                     i16,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc0_cp_offset as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc0CpOffset as i32 },
                     2,
                 >((*this).this_),
                 CodeGenerator::get_argument_value::<
                     i16,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc0_advance_by as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc0AdvanceBy as i32 },
                     4,
                 >((*this).this_),
                 {
                     CodeGenerator::get_argument_value_table::<
-                        BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                        { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc0_table as i32 },
+                        BytecodeOperandsBaseBitTable,
+                        { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc0Table as i32 },
                     >(&raw mut t, (*this).this_);
                     &raw mut t
                 },
                 &mut CodeGenerator::get_argument_value::<
                     i32,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc1_bounds_check_offset as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1BoundsCheckOffset as i32 },
                     24,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value_2::<
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc1_on_failure as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1OnFailure as i32 },
                     28,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     i16,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc1_cp_offset as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1CpOffset as i32 },
                     32,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     u32,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc2_characters as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc2Characters as i32 },
                     36,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     u32,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc2_mask as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc2Mask as i32 },
                     40,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     i16,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc3_by as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc3By as i32 },
                     44,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     i32,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc4_bounds_check_offset as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc4BoundsCheckOffset as i32 },
                     48,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     i16,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc4_cp_offset as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc4CpOffset as i32 },
                     52,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     u32,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc5_characters as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5Characters as i32 },
                     56,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     u32,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc5_mask as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5Mask as i32 },
                     60,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value_2::<
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc5_on_equal as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5OnEqual as i32 },
                     64,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     u32,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc6_characters as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6Characters as i32 },
                     68,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     u32,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc6_mask as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6Mask as i32 },
                     72,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value_2::<
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc6_on_equal as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6OnEqual as i32 },
                     76,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     u32,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc7_characters as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc7Characters as i32 },
                     80,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value::<
                     u32,
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::bc7_mask as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc7Mask as i32 },
                     84,
                 >((*this).this_),
                 &mut CodeGenerator::get_argument_value_2::<
-                    BytecodeOperandsBaseSkipUntilOneOfMasked3,
-                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::fallthrough_jump_target as i32 },
+                    BytecodeOperandsBaseBitTable,
+                    { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::FallthroughJumpTarget as i32 },
                     88,
                 >((*this).this_),
             );
@@ -1264,150 +1293,85 @@ impl GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked> {
         ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
         ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
     ) -> TupleI16U32Label {
-        make_tuple_7::<i16, *mut Label>(
+        make_tuple_9::<i16, *mut Label>(
             CodeGenerator::get_argument_value::<
                 i16,
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::cp_offset as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::CpOffset as i32 },
                 2,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 i16,
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::advance_by as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::AdvanceBy as i32 },
                 4,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 u32,
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::both_chars as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::BothChars as i32 },
                 8,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 u32,
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::both_mask as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::BothMask as i32 },
                 12,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 i32,
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::max_offset as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::MaxOffset as i32 },
                 16,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 u32,
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::chars1 as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::Chars1 as i32 },
                 20,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 u32,
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::mask1 as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::Mask1 as i32 },
                 24,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 u32,
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::chars2 as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::Chars2 as i32 },
                 28,
             >((*this).this_),
             CodeGenerator::get_argument_value::<
                 u32,
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::mask2 as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::Mask2 as i32 },
                 32,
             >((*this).this_),
             CodeGenerator::get_argument_value_2::<
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::on_match1 as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnMatch1 as i32 },
                 36,
             >((*this).this_),
             CodeGenerator::get_argument_value_2::<
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::on_match2 as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnMatch2 as i32 },
                 40,
             >((*this).this_),
             CodeGenerator::get_argument_value_2::<
-                BytecodeOperandsBaseSkipUntilOneOfMasked,
-                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::on_failure as i32 },
+                BytecodeOperandsBaseUint32,
+                { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnFailure as i32 },
                 44,
             >((*this).this_),
         )
     }
 }
 
-pub trait Call<T, U, V, inner_auto0, inner_auto1>: Sized {
-    unsafe fn call(ret: *mut T, this: *const Self, inner: U, inner_2: V);
-}
-
-pub trait Call_2<T, U, V, W, ops_auto0, ops_auto1, ops_auto3>: Sized {
-    unsafe fn call(this: *const Self, ops: T, ops_2: U, ops_3: U, ops_4: V) -> W;
-}
-
-pub trait Call_4<T, U, V, ops_auto0>: Sized {
-    unsafe fn call(
-        this: *const Self,
-        ops: ops_auto0,
-        ops_2: ops_auto0,
-        ops_3: ops_auto0,
-        ops_4: ops_auto0,
-        ops_5: ops_auto0,
-        ops_6: ops_auto0,
-    ) -> tuple_9<i16, i16, U, i32, V, V, TupleImpl1_2<i16, i16, U, i32, V, V>>;
-}
-
-pub trait Call_3<
-    T,
-    U,
-    V,
-    ops_auto0,
-    const N: u8,
-    const M: u8,
-    const K: i32,
-    const L: i32,
-    const N2: i32,
-    const N2_2: i32,
-    const N2_3: i32,
-    const N2_4: i32,
-    const N2_5: i32,
->: Sized
-{
-    unsafe fn call(
-        this: *const Self,
-        ops: ops_auto0,
-        ops_2: ops_auto0,
-        ops_3: ops_auto0,
-        ops_4: ops_auto0,
-        ops_5: ops_auto0,
-        ops_6: ops_auto0,
-        ops_7: ops_auto0,
-    ) -> tuple_10<i16, i16, u16, U, i32, V, V, TupleImpl0<i16, i16, u16, U, i32, V, V>>;
-}
-
-pub trait Call_5<T>: Sized {
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-    ) -> tuple_7<i16, i16, u32, u32, i32, u32, u32, u32, u32, T, T, T, TupleImplUsize<i16, u32, u32, i32, u32, T, T, T>>;
-}
-
 impl<
     T: Copy,
     U: Copy,
     Operands: Copy,
+    V: Copy,
     const N: u8,
     const M: u8,
     const K: i32,
@@ -1415,40 +1379,43 @@ impl<
     const N2: i32,
     const N2_2: i32,
 >
-    explore::Call<
+    CallWithOps<
         integral_constant<T>,
         integral_constant<T>,
-        tuple_2<U, *mut Label>,
+        U,
         integral_constant<T>,
         integral_constant<T>,
+        V,
         N,
         M,
         K,
         L,
         N2,
         N2_2,
+        (),
     > for GetArgumentValuesAsTupleClosure<Operands>
+where
+    U: New<V, *mut Label, V, *mut Label>,
 {
     #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<T>,
-        ops_2: integral_constant<T>,
-    ) -> tuple_2<U, *mut Label> {
-        GetArgumentValuesAsTupleClosure::<Operands>::call::<T, U, N, M, K, L, N2, N2_2>(this, ops, ops_2)
+    unsafe fn call(this: *const Self, ops: integral_constant<T>, ops_2: integral_constant<T>) -> U {
+        GetArgumentValuesAsTupleClosure::<Operands>::call::<T, U, V, N, M, K, L, N2, N2_2>(this, ops, ops_2)
     }
 }
 
-impl<T: Copy, U: Copy, Operands: Copy, const N: u8, const M: u8, const K: i32>
-    container_utils::Call<integral_constant<T>, tuple<U>, integral_constant<T>, N, M, K>
+impl<T: Copy, U: Copy, Operands: Copy, V: Copy, const N: u8, const M: u8, const K: i32>
+    CallWithArgsAndArgs<integral_constant<T>, U, integral_constant<T>, V, N, M, K>
     for GetArgumentValuesAsTupleClosure<Operands>
+where
+    U: NewWithU<V, V>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, ops: integral_constant<T>) -> tuple<U> {
-        GetArgumentValuesAsTupleClosure::<Operands>::call_2::<T, U, N, M, K>(this, ops)
+    unsafe fn call(this: *const Self, ops: integral_constant<T>) -> U {
+        GetArgumentValuesAsTupleClosure::<Operands>::call_2::<T, U, V, N, M, K>(this, ops)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<
     T: Copy,
     U: Copy,
@@ -1464,11 +1431,11 @@ impl<
     const N2_4: i32,
     const N2_5: i32,
 >
-    assembler::Call<
+    CallWith3Args<
         integral_constant<T>,
         integral_constant<T>,
         integral_constant<T>,
-        tuple_3<U, V, *mut Label>,
+        tuple<U, V, *mut Label>,
         integral_constant<T>,
         integral_constant<T>,
         integral_constant<T>,
@@ -1481,6 +1448,10 @@ impl<
         N2_3,
         N2_4,
         N2_5,
+        (),
+        (),
+        (),
+        (),
     > for GetArgumentValuesAsTupleClosure<Operands>
 {
     #[inline(always)]
@@ -1489,7 +1460,7 @@ impl<
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
-    ) -> tuple_3<U, V, *mut Label> {
+    ) -> tuple<U, V, *mut Label> {
         GetArgumentValuesAsTupleClosure::<Operands>::call_bytecode_operand_names_operand_bytecode_operand_names_operand::<
             T,
             U,
@@ -1507,74 +1478,9 @@ impl<
     }
 }
 
-impl
-    Call<
-        TupleU8ZoneVector,
-        integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-        integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-        integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-        integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-    > for GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckBitInTable>
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut TupleU8ZoneVector,
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-    ) {
-        GetArgumentValuesAsTupleClosure::<BytecodeOperandsCheckBitInTable>::call_bytecode_operands(
-            ret, this, ops, ops_2,
-        )
-    }
-}
-
-impl
-    Call_2<
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        TupleU16U16Label,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-    > for GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckNotCharacterAfterMinusAnd>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        ops_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-    ) -> TupleU16U16Label {
-        GetArgumentValuesAsTupleClosure::<BytecodeOperandsCheckNotCharacterAfterMinusAnd>::call_bytecode_operand_names_operand_2(this, ops, ops_2, ops_3, ops_4)
-    }
-}
-
-impl
-    Call_4<
-        BytecodeOperandNamesOperandSkipUntilChar,
-        u16,
-        *mut Label,
-        integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
-    > for GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilChar>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
-        ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
-        ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
-        ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
-        ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
-    ) -> TupleI16I32U16_2 {
-        GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilChar>::call_skip_until_char(
-            this, ops, ops_2, ops_3, ops_4, ops_5, ops_6,
-        )
-    }
-}
+rt::forward!(GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckBitInTable> as CallWith2Ops<TupleLabelU8, integral_constant<BytecodeOperandNamesOperandCheckBitInTable>, integral_constant<BytecodeOperandNamesOperandCheckBitInTable>, integral_constant<BytecodeOperandNamesOperandCheckBitInTable>, integral_constant<BytecodeOperandNamesOperandCheckBitInTable>>: call(ret: *mut TupleLabelU8, this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>, ops_2: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>) = GetArgumentValuesAsTupleClosure::<BytecodeOperandsCheckBitInTable>::call_bytecode_operands);
+rt::forward!(GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckNotCharacterAfterMinusAnd> as CallWith4Ops<integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, tuple_4<u16, u16, u16, *mut Label>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>>: call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>) -> tuple_4<u16, u16, u16, *mut Label> = GetArgumentValuesAsTupleClosure::<BytecodeOperandsCheckNotCharacterAfterMinusAnd>::call_bytecode_operand_names_operand_2);
+rt::forward!(GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilChar> as CallWith6Ops_2<BytecodeOperandNamesOperandSkipUntilChar, u16, *mut Label, integral_constant<BytecodeOperandNamesOperandSkipUntilChar>>: call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>, ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>, ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>, ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>, ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>, ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>) -> TupleI16I32U16_2 = GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilChar>::call_skip_until_char);
 
 impl<
     T: Copy,
@@ -1589,7 +1495,7 @@ impl<
     const N2_3: i32,
     const N2_4: i32,
     const N2_5: i32,
-> Call_3<T, U, *mut Label, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4, N2_5>
+> CallWith7Ops<T, U, *mut Label, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4, N2_5>
     for GetArgumentValuesAsTupleClosure<Operands>
 {
     #[inline(always)]
@@ -1602,55 +1508,18 @@ impl<
         ops_5: integral_constant<T>,
         ops_6: integral_constant<T>,
         ops_7: integral_constant<T>,
-    ) -> tuple_10<
-        i16,
-        i16,
-        u16,
-        U,
-        i32,
-        *mut Label,
-        *mut Label,
-        TupleImpl0<i16, i16, u16, U, i32, *mut Label, *mut Label>,
-    > {
+    ) -> tuple_7<i16, i16, u16, U, i32, *mut Label, *mut Label> {
         GetArgumentValuesAsTupleClosure::<Operands>::call_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<T, U, N, M, K, L, N2, N2_2, N2_3, N2_4, N2_5>(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7)
     }
 }
 
-impl Call_5<*mut Label> for GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked> {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-    ) -> TupleI16U32Label {
-        GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilOneOfMasked>::call_bytecode_operand_names_operand_bytecode_operands(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7, ops_8, ops_9, ops_10, ops_11, ops_12)
-    }
-}
-
-pub trait Visit<const BC: u8>: Sized {
-    unsafe fn visit(this: *mut CodeGenerator);
-}
+rt::forward!(GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked> as CallWith12Ops_2<*mut Label>: call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>) -> TupleI16U32Label = GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilOneOfMasked>::call_bytecode_operand_names_operand_bytecode_operands);
 
 impl CodeGenerator {
-    pub unsafe fn visit(this: *mut Self) {
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).push_current_position)((*this).masm);
-    }
+    pub unsafe fn visit(this: *mut Self) { RegExpMacroAssembler::push_current_position((*this).masm); }
 }
 
-impl Visit<{ Bytecode::PushCurrentPosition as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::PushCurrentPosition as u8 }>: visit(this: *mut Self) = Self::visit);
 
 impl CodeGenerator {
     pub unsafe fn visit_push_backtrack(this: *mut Self) {
@@ -1658,305 +1527,219 @@ impl CodeGenerator {
             BytecodeOperandNamesOperandPushBacktrack,
             BytecodeOperandsPushBacktrack,
             { Bytecode::PushBacktrack as u8 },
-            { BytecodeOperandNamesOperandPushBacktrack::label as i32 },
+            { BytecodeOperandNamesOperandPushBacktrack::Label as i32 },
         >(this);
         let label = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).push_backtrack)((*this).masm, label);
+        RegExpMacroAssembler::push_backtrack((*this).masm, label);
     }
 }
 
-impl Visit<{ Bytecode::PushBacktrack as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_push_backtrack(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::PushBacktrack as u8 }>: visit(this: *mut Self) = Self::visit_push_backtrack);
 
 impl CodeGenerator {
     pub unsafe fn visit_write_current_position_to_register(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            i16,
+        let argument_tuple = Self::get_argument_values_as_tuple_4::<
+            TupleU16I16,
             BytecodeOperandNamesOperandWriteCurrentPositionToRegister,
             BytecodeOperandsWriteCurrentPositionToRegister,
+            i16,
             { Bytecode::WriteCurrentPositionToRegister as u8 },
-            0,
-            { BytecodeOperandNamesOperandWriteCurrentPositionToRegister::register_index as i32 },
-            { BytecodeOperandNamesOperandWriteCurrentPositionToRegister::cp_offset as i32 },
-            0,
-            0,
+            { BytecodeOperandType::Offset as u8 },
+            { BytecodeOperandNamesOperandWriteCurrentPositionToRegister::RegisterIndex as i32 },
+            { BytecodeOperandNamesOperandWriteCurrentPositionToRegister::CpOffset as i32 },
         >(this);
         let (register_index, cp_offset) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).write_current_position_to_register)(
-            (*this).masm,
-            register_index as i32,
-            cp_offset as i32,
-        );
+        RegExpMacroAssembler::write_current_position_to_register((*this).masm, register_index as i32, cp_offset as i32);
     }
 }
 
-impl Visit<{ Bytecode::WriteCurrentPositionToRegister as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_write_current_position_to_register(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::WriteCurrentPositionToRegister as u8 }>: visit(this: *mut Self) = Self::visit_write_current_position_to_register);
 
 impl CodeGenerator {
     pub unsafe fn visit_read_current_position_from_register(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_2::<
-            u16,
+        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+            TupleU16,
             BytecodeOperandNamesOperandReadCurrentPositionFromRegister,
             BytecodeOperandsReadCurrentPositionFromRegister,
+            u16,
             { Bytecode::ReadCurrentPositionFromRegister as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandReadCurrentPositionFromRegister::register_index as i32 },
+            { BytecodeOperandNamesOperandReadCurrentPositionFromRegister::RegisterIndex as i32 },
         >(this);
         let register_index = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).read_current_position_from_register)(
-            (*this).masm,
-            register_index as i32,
-        );
+        RegExpMacroAssembler::read_current_position_from_register((*this).masm, register_index as i32);
     }
 }
 
-impl Visit<{ Bytecode::ReadCurrentPositionFromRegister as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_read_current_position_from_register(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::ReadCurrentPositionFromRegister as u8 }>: visit(this: *mut Self) = Self::visit_read_current_position_from_register);
 
 impl CodeGenerator {
     pub unsafe fn visit_write_stack_pointer_to_register(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_2::<
-            u16,
+        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+            TupleU16,
             BytecodeOperandNamesOperandWriteStackPointerToRegister,
             BytecodeOperandsWriteStackPointerToRegister,
+            u16,
             { Bytecode::WriteStackPointerToRegister as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandWriteStackPointerToRegister::register_index as i32 },
+            { BytecodeOperandNamesOperandWriteStackPointerToRegister::RegisterIndex as i32 },
         >(this);
         let register_index = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).write_stack_pointer_to_register)(
-            (*this).masm,
-            register_index as i32,
-        );
+        RegExpMacroAssembler::write_stack_pointer_to_register((*this).masm, register_index as i32);
     }
 }
 
-impl Visit<{ Bytecode::WriteStackPointerToRegister as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_write_stack_pointer_to_register(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::WriteStackPointerToRegister as u8 }>: visit(this: *mut Self) = Self::visit_write_stack_pointer_to_register);
 
 impl CodeGenerator {
     pub unsafe fn visit_read_stack_pointer_from_register(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_2::<
-            u16,
+        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+            TupleU16,
             BytecodeOperandNamesOperandReadStackPointerFromRegister,
             BytecodeOperandsReadStackPointerFromRegister,
+            u16,
             { Bytecode::ReadStackPointerFromRegister as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandReadStackPointerFromRegister::register_index as i32 },
+            { BytecodeOperandNamesOperandReadStackPointerFromRegister::RegisterIndex as i32 },
         >(this);
         let register_index = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).read_stack_pointer_from_register)(
-            (*this).masm,
-            register_index as i32,
-        );
+        RegExpMacroAssembler::read_stack_pointer_from_register((*this).masm, register_index as i32);
     }
 }
 
-impl Visit<{ Bytecode::ReadStackPointerFromRegister as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_read_stack_pointer_from_register(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::ReadStackPointerFromRegister as u8 }>: visit(this: *mut Self) = Self::visit_read_stack_pointer_from_register);
 
 impl CodeGenerator {
     pub unsafe fn visit_set_register(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            i32,
+        let argument_tuple = Self::get_argument_values_as_tuple_4::<
+            TupleU16I32,
             BytecodeOperandNamesOperandSetRegister,
             BytecodeOperandsSetRegister,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            i32,
+            { Bytecode::SetRegister as u8 },
+            { BytecodeOperandType::Int32 as u8 },
+            { BytecodeOperandNamesOperandSetRegister::RegisterIndex as i32 },
+            { BytecodeOperandNamesOperandSetRegister::Value as i32 },
         >(this);
         let (register_index, value) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).set_register)(
-            (*this).masm,
-            register_index as i32,
-            value,
-        );
+        RegExpMacroAssembler::set_register((*this).masm, register_index as i32, value);
     }
 }
 
-impl Visit<{ Bytecode::SetRegister as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_set_register(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::SetRegister as u8 }>: visit(this: *mut Self) = Self::visit_set_register);
 
 impl CodeGenerator {
     pub unsafe fn visit_clear_registers(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            u16,
+        let argument_tuple = Self::get_argument_values_as_tuple_4::<
+            TupleU16U16,
             BytecodeOperandNamesOperandClearRegisters,
             BytecodeOperandsClearRegisters,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            u16,
+            { Bytecode::ClearRegisters as u8 },
+            { BytecodeOperandType::Register as u8 },
+            { BytecodeOperandNamesOperandClearRegisters::FromRegister as i32 },
+            { BytecodeOperandNamesOperandClearRegisters::ToRegister as i32 },
         >(this);
         let (from_register, to_register) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).clear_registers)(
-            (*this).masm,
-            from_register as i32,
-            to_register as i32,
-        );
+        RegExpMacroAssembler::clear_registers((*this).masm, from_register as i32, to_register as i32);
     }
 }
 
-impl Visit<{ Bytecode::ClearRegisters as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_clear_registers(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::ClearRegisters as u8 }>: visit(this: *mut Self) = Self::visit_clear_registers);
 
 impl CodeGenerator {
     pub unsafe fn visit_advance_register(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            i16,
+        let argument_tuple = Self::get_argument_values_as_tuple_4::<
+            TupleU16I16,
             BytecodeOperandNamesOperandAdvanceRegister,
             BytecodeOperandsAdvanceRegister,
+            i16,
             { Bytecode::AdvanceRegister as u8 },
-            0,
-            { BytecodeOperandNamesOperandAdvanceRegister::register_index as i32 },
-            { BytecodeOperandNamesOperandAdvanceRegister::by as i32 },
-            0,
-            0,
+            { BytecodeOperandType::Offset as u8 },
+            { BytecodeOperandNamesOperandAdvanceRegister::RegisterIndex as i32 },
+            { BytecodeOperandNamesOperandAdvanceRegister::By as i32 },
         >(this);
         let (register_index, by) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).advance_register)(
-            (*this).masm,
-            register_index as i32,
-            by as i32,
-        );
+        RegExpMacroAssembler::advance_register((*this).masm, register_index as i32, by as i32);
     }
 }
 
-impl Visit<{ Bytecode::AdvanceRegister as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_advance_register(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::AdvanceRegister as u8 }>: visit(this: *mut Self) = Self::visit_advance_register);
 
 impl CodeGenerator {
     pub unsafe fn visit_pop_current_position(this: *mut Self) {
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).pop_current_position)((*this).masm);
+        RegExpMacroAssembler::pop_current_position((*this).masm);
     }
 }
 
-impl Visit<{ Bytecode::PopCurrentPosition as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_pop_current_position(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::PopCurrentPosition as u8 }>: visit(this: *mut Self) = Self::visit_pop_current_position);
 
 impl CodeGenerator {
     pub unsafe fn visit_push_register(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            StackCheckFlag,
+        let argument_tuple = Self::get_argument_values_as_tuple_4::<
+            TupleU16StackCheckFlag,
             BytecodeOperandNamesOperandPushRegister,
             BytecodeOperandsPushRegister,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            StackCheckFlag,
+            { Bytecode::PushRegister as u8 },
+            { BytecodeOperandType::StackCheckFlag as u8 },
+            { BytecodeOperandNamesOperandPushRegister::RegisterIndex as i32 },
+            { BytecodeOperandNamesOperandPushRegister::StackCheck as i32 },
         >(this);
         let (register_index, stack_check) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).push_register)(
-            (*this).masm,
-            register_index as i32,
-            stack_check as u8,
-        );
+        RegExpMacroAssembler::push_register((*this).masm, register_index as i32, stack_check);
     }
 }
 
-impl Visit<{ Bytecode::PushRegister as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_push_register(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::PushRegister as u8 }>: visit(this: *mut Self) = Self::visit_push_register);
 
 impl CodeGenerator {
     pub unsafe fn visit_pop_register(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_2::<
-            u16,
+        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+            TupleU16,
             BytecodeOperandNamesOperandPopRegister,
             BytecodeOperandsPopRegister,
+            u16,
             { Bytecode::PopRegister as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandPopRegister::register_index as i32 },
+            { BytecodeOperandNamesOperandPopRegister::RegisterIndex as i32 },
         >(this);
         let register_index = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).pop_register)(
-            (*this).masm,
-            register_index as i32,
-        );
+        RegExpMacroAssembler::pop_register((*this).masm, register_index as i32);
     }
 }
 
-impl Visit<{ Bytecode::PopRegister as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_pop_register(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::PopRegister as u8 }>: visit(this: *mut Self) = Self::visit_pop_register);
 
 impl CodeGenerator {
-    pub unsafe fn visit_fail(this: *mut Self) {
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).fail)((*this).masm);
-    }
+    pub unsafe fn visit_fail(this: *mut Self) { RegExpMacroAssembler::fail((*this).masm); }
 }
 
-impl Visit<{ Bytecode::Fail as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_fail(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::Fail as u8 }>: visit(this: *mut Self) = Self::visit_fail);
 
 impl CodeGenerator {
-    pub unsafe fn visit_succeed(this: *mut Self) {
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).succeed)((*this).masm);
-    }
+    pub unsafe fn visit_succeed(this: *mut Self) { RegExpMacroAssembler::succeed((*this).masm); }
 }
 
-impl Visit<{ Bytecode::Succeed as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_succeed(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::Succeed as u8 }>: visit(this: *mut Self) = Self::visit_succeed);
 
 impl CodeGenerator {
     pub unsafe fn visit_advance_current_position(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_2::<
-            i16,
+        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+            TupleI16,
             BytecodeOperandNamesOperandAdvanceCurrentPosition,
             BytecodeOperandsAdvanceCurrentPosition,
+            i16,
             { Bytecode::AdvanceCurrentPosition as u8 },
             { BytecodeOperandType::Offset as u8 },
-            { BytecodeOperandNamesOperandAdvanceCurrentPosition::by as i32 },
+            { BytecodeOperandNamesOperandAdvanceCurrentPosition::By as i32 },
         >(this);
         let by = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).advance_current_position)(
-            (*this).masm,
-            by as i32,
-        );
+        RegExpMacroAssembler::advance_current_position((*this).masm, by as i32);
     }
 }
 
-impl Visit<{ Bytecode::AdvanceCurrentPosition as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_advance_current_position(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::AdvanceCurrentPosition as u8 }>: visit(this: *mut Self) = Self::visit_advance_current_position);
 
 impl CodeGenerator {
     pub unsafe fn visit_go_to(this: *mut Self) {
@@ -1964,21 +1747,18 @@ impl CodeGenerator {
             BytecodeOperandNamesOperandGoTo,
             BytecodeOperandsGoTo,
             { Bytecode::GoTo as u8 },
-            { BytecodeOperandNamesOperandGoTo::label as i32 },
+            { BytecodeOperandNamesOperandGoTo::Label as i32 },
         >(this);
         let label = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).go_to)((*this).masm, label);
+        RegExpMacroAssembler::go_to((*this).masm, label);
     }
 }
 
-impl Visit<{ Bytecode::GoTo as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_go_to(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::GoTo as u8 }>: visit(this: *mut Self) = Self::visit_go_to);
 
 impl CodeGenerator {
     pub unsafe fn visit_load_current_character(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             i16,
             i32,
             BytecodeOperandNamesOperandLoadCurrentCharacter,
@@ -1986,11 +1766,11 @@ impl CodeGenerator {
             { Bytecode::LoadCurrentCharacter as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-            { BytecodeOperandNamesOperandLoadCurrentCharacter::cp_offset as i32 },
+            { BytecodeOperandNamesOperandLoadCurrentCharacter::CpOffset as i32 },
             2,
-            { BytecodeOperandNamesOperandLoadCurrentCharacter::bounds_check_offset as i32 },
+            { BytecodeOperandNamesOperandLoadCurrentCharacter::BoundsCheckOffset as i32 },
             4,
-            { BytecodeOperandNamesOperandLoadCurrentCharacter::on_failure as i32 },
+            { BytecodeOperandNamesOperandLoadCurrentCharacter::OnFailure as i32 },
             8,
         >(this);
         let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts();
@@ -2005,126 +1785,95 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::LoadCurrentCharacter as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_load_current_character(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::LoadCurrentCharacter as u8 }>: visit(this: *mut Self) = Self::visit_load_current_character);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_position(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            i16,
-            *mut Label,
+            TupleI16Label,
             BytecodeOperandNamesOperandCheckPosition,
             BytecodeOperandsCheckPosition,
+            i16,
             { Bytecode::CheckPosition as u8 },
             { BytecodeOperandType::Offset as u8 },
-            { BytecodeOperandNamesOperandCheckPosition::cp_offset as i32 },
+            { BytecodeOperandNamesOperandCheckPosition::CpOffset as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckPosition::on_failure as i32 },
+            { BytecodeOperandNamesOperandCheckPosition::OnFailure as i32 },
             4,
         >(this);
         let (cp_offset, on_failure) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_position)(
-            (*this).masm,
-            cp_offset as i32,
-            on_failure,
-        );
+        RegExpMacroAssembler::check_position((*this).masm, cp_offset as i32, on_failure);
     }
 }
 
-impl Visit<{ Bytecode::CheckPosition as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_position(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckPosition as u8 }>: visit(this: *mut Self) = Self::visit_check_position);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_special_class_ranges(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            StandardCharacterSet,
-            *mut Label,
+            TupleStandardCharacterSetLabel,
             BytecodeOperandNamesOperandCheckSpecialClassRanges,
             BytecodeOperandsCheckSpecialClassRanges,
+            StandardCharacterSet,
             { Bytecode::CheckSpecialClassRanges as u8 },
             { BytecodeOperandType::StandardCharacterSet as u8 },
-            { BytecodeOperandNamesOperandCheckSpecialClassRanges::character_set as i32 },
+            { BytecodeOperandNamesOperandCheckSpecialClassRanges::CharacterSet as i32 },
             1,
-            { BytecodeOperandNamesOperandCheckSpecialClassRanges::on_no_match as i32 },
+            { BytecodeOperandNamesOperandCheckSpecialClassRanges::OnNoMatch as i32 },
             4,
         >(this);
         let (character_set, on_no_match) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_special_class_ranges)(
-            (*this).masm,
-            character_set,
-            on_no_match,
-        );
+        RegExpMacroAssembler::check_special_class_ranges((*this).masm, character_set, on_no_match);
     }
 }
 
-impl Visit<{ Bytecode::CheckSpecialClassRanges as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_special_class_ranges(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckSpecialClassRanges as u8 }>: visit(this: *mut Self) = Self::visit_check_special_class_ranges);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_character(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandCheckCharacter,
             BytecodeOperandsCheckCharacter,
+            u16,
             { Bytecode::CheckCharacter as u8 },
             { BytecodeOperandType::Char as u8 },
-            { BytecodeOperandNamesOperandCheckCharacter::character as i32 },
+            { BytecodeOperandNamesOperandCheckCharacter::Character as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckCharacter::on_equal as i32 },
+            { BytecodeOperandNamesOperandCheckCharacter::OnEqual as i32 },
             4,
         >(this);
         let (character, on_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_character)(
-            (*this).masm,
-            character as u32,
-            on_equal,
-        );
+        RegExpMacroAssembler::check_character((*this).masm, character as u32, on_equal);
     }
 }
 
-impl Visit<{ Bytecode::CheckCharacter as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_character(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckCharacter as u8 }>: visit(this: *mut Self) = Self::visit_check_character);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not_character(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandCheckNotCharacter,
             BytecodeOperandsCheckNotCharacter,
+            u16,
             { Bytecode::CheckNotCharacter as u8 },
             { BytecodeOperandType::Char as u8 },
-            { BytecodeOperandNamesOperandCheckNotCharacter::character as i32 },
+            { BytecodeOperandNamesOperandCheckNotCharacter::Character as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckNotCharacter::on_not_equal as i32 },
+            { BytecodeOperandNamesOperandCheckNotCharacter::OnNotEqual as i32 },
             4,
         >(this);
         let (character, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_character)(
-            (*this).masm,
-            character as u32,
-            on_not_equal,
-        );
+        RegExpMacroAssembler::check_not_character((*this).masm, character as u32, on_not_equal);
     }
 }
 
-impl Visit<{ Bytecode::CheckNotCharacter as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not_character(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNotCharacter as u8 }>: visit(this: *mut Self) = Self::visit_check_not_character);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_character_after_and(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             u16,
             u32,
             BytecodeOperandNamesOperandCheckCharacterAfterAnd,
@@ -2132,31 +1881,23 @@ impl CodeGenerator {
             { Bytecode::CheckCharacterAfterAnd as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-            { BytecodeOperandNamesOperandCheckCharacterAfterAnd::character as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterAfterAnd::Character as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckCharacterAfterAnd::mask as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterAfterAnd::Mask as i32 },
             4,
-            { BytecodeOperandNamesOperandCheckCharacterAfterAnd::on_equal as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterAfterAnd::OnEqual as i32 },
             8,
         >(this);
         let (character, mask, on_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_character_after_and)(
-            (*this).masm,
-            character as u32,
-            mask,
-            on_equal,
-        );
+        RegExpMacroAssembler::check_character_after_and((*this).masm, character as u32, mask, on_equal);
     }
 }
 
-impl Visit<{ Bytecode::CheckCharacterAfterAnd as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_character_after_and(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckCharacterAfterAnd as u8 }>: visit(this: *mut Self) = Self::visit_check_character_after_and);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not_character_after_and(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             u16,
             u32,
             BytecodeOperandNamesOperandCheckNotCharacterAfterAnd,
@@ -2164,50 +1905,33 @@ impl CodeGenerator {
             { Bytecode::CheckNotCharacterAfterAnd as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-            { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::character as i32 },
+            { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Character as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::mask as i32 },
+            { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Mask as i32 },
             4,
-            { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::on_not_equal as i32 },
+            { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::OnNotEqual as i32 },
             8,
         >(this);
         let (character, mask, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_character_after_and)(
-            (*this).masm,
-            character as u32,
-            mask,
-            on_not_equal,
-        );
+        RegExpMacroAssembler::check_not_character_after_and((*this).masm, character as u32, mask, on_not_equal);
     }
 }
 
-impl Visit<{ Bytecode::CheckNotCharacterAfterAnd as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not_character_after_and(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNotCharacterAfterAnd as u8 }>: visit(this: *mut Self) = Self::visit_check_not_character_after_and);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not_character_after_minus_and(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_6(this);
+        let argument_tuple = Self::get_argument_values_as_tuple_8(this);
         let (character, minus, mask, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_character_after_minus_and)(
-            (*this).masm,
-            character,
-            minus,
-            mask,
-            on_not_equal,
-        );
+        RegExpMacroAssembler::check_not_character_after_minus_and((*this).masm, character, minus, mask, on_not_equal);
     }
 }
 
-impl Visit<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not_character_after_minus_and(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>: visit(this: *mut Self) = Self::visit_check_not_character_after_minus_and);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_character_in_range(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             u16,
             u16,
             BytecodeOperandNamesOperandCheckCharacterInRange,
@@ -2215,31 +1939,23 @@ impl CodeGenerator {
             { Bytecode::CheckCharacterInRange as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Char as u8 },
-            { BytecodeOperandNamesOperandCheckCharacterInRange::from as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterInRange::From as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckCharacterInRange::to as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterInRange::To as i32 },
             4,
-            { BytecodeOperandNamesOperandCheckCharacterInRange::on_in_range as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterInRange::OnInRange as i32 },
             8,
         >(this);
         let (from, to, on_in_range) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_character_in_range)(
-            (*this).masm,
-            from,
-            to,
-            on_in_range,
-        );
+        RegExpMacroAssembler::check_character_in_range((*this).masm, from, to, on_in_range);
     }
 }
 
-impl Visit<{ Bytecode::CheckCharacterInRange as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_character_in_range(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckCharacterInRange as u8 }>: visit(this: *mut Self) = Self::visit_check_character_in_range);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_character_not_in_range(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             u16,
             u16,
             BytecodeOperandNamesOperandCheckCharacterNotInRange,
@@ -2247,87 +1963,65 @@ impl CodeGenerator {
             { Bytecode::CheckCharacterNotInRange as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Char as u8 },
-            { BytecodeOperandNamesOperandCheckCharacterNotInRange::from as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterNotInRange::From as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckCharacterNotInRange::to as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterNotInRange::To as i32 },
             4,
-            { BytecodeOperandNamesOperandCheckCharacterNotInRange::on_not_in_range as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterNotInRange::OnNotInRange as i32 },
             8,
         >(this);
         let (from, to, on_not_in_range) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_character_not_in_range)(
-            (*this).masm,
-            from,
-            to,
-            on_not_in_range,
-        );
+        RegExpMacroAssembler::check_character_not_in_range((*this).masm, from, to, on_not_in_range);
     }
 }
 
-impl Visit<{ Bytecode::CheckCharacterNotInRange as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_character_not_in_range(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckCharacterNotInRange as u8 }>: visit(this: *mut Self) = Self::visit_check_character_not_in_range);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_character_lt(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandCheckCharacterLT,
             BytecodeOperandsCheckCharacterLT,
+            u16,
             { Bytecode::CheckCharacterLT as u8 },
             { BytecodeOperandType::Char as u8 },
-            { BytecodeOperandNamesOperandCheckCharacterLT::limit as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterLT::Limit as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckCharacterLT::on_less as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterLT::OnLess as i32 },
             4,
         >(this);
         let (limit, on_less) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_character_lt)(
-            (*this).masm,
-            limit,
-            on_less,
-        );
+        RegExpMacroAssembler::check_character_lt((*this).masm, limit, on_less);
     }
 }
 
-impl Visit<{ Bytecode::CheckCharacterLT as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_character_lt(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckCharacterLT as u8 }>: visit(this: *mut Self) = Self::visit_check_character_lt);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_character_gt(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandCheckCharacterGT,
             BytecodeOperandsCheckCharacterGT,
+            u16,
             { Bytecode::CheckCharacterGT as u8 },
             { BytecodeOperandType::Char as u8 },
-            { BytecodeOperandNamesOperandCheckCharacterGT::limit as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterGT::Limit as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckCharacterGT::on_greater as i32 },
+            { BytecodeOperandNamesOperandCheckCharacterGT::OnGreater as i32 },
             4,
         >(this);
         let (limit, on_greater) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_character_gt)(
-            (*this).masm,
-            limit,
-            on_greater,
-        );
+        RegExpMacroAssembler::check_character_gt((*this).masm, limit, on_greater);
     }
 }
 
-impl Visit<{ Bytecode::CheckCharacterGT as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_character_gt(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckCharacterGT as u8 }>: visit(this: *mut Self) = Self::visit_check_character_gt);
 
 impl CodeGenerator {
     pub unsafe fn visit_if_register_lt(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             u16,
             i32,
             BytecodeOperandNamesOperandIfRegisterLT,
@@ -2335,31 +2029,23 @@ impl CodeGenerator {
             { Bytecode::IfRegisterLT as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Int32 as u8 },
-            { BytecodeOperandNamesOperandIfRegisterLT::register_index as i32 },
+            { BytecodeOperandNamesOperandIfRegisterLT::RegisterIndex as i32 },
             2,
-            { BytecodeOperandNamesOperandIfRegisterLT::comparand as i32 },
+            { BytecodeOperandNamesOperandIfRegisterLT::Comparand as i32 },
             4,
-            { BytecodeOperandNamesOperandIfRegisterLT::on_less_than as i32 },
+            { BytecodeOperandNamesOperandIfRegisterLT::OnLessThan as i32 },
             8,
         >(this);
         let (register_index, comparand, on_less_than) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).if_register_lt)(
-            (*this).masm,
-            register_index as i32,
-            comparand,
-            on_less_than,
-        );
+        RegExpMacroAssembler::if_register_lt((*this).masm, register_index as i32, comparand, on_less_than);
     }
 }
 
-impl Visit<{ Bytecode::IfRegisterLT as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_if_register_lt(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::IfRegisterLT as u8 }>: visit(this: *mut Self) = Self::visit_if_register_lt);
 
 impl CodeGenerator {
     pub unsafe fn visit_if_register_ge(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             u16,
             i32,
             BytecodeOperandNamesOperandIfRegisterGE,
@@ -2367,111 +2053,82 @@ impl CodeGenerator {
             { Bytecode::IfRegisterGE as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Int32 as u8 },
-            { BytecodeOperandNamesOperandIfRegisterGE::register_index as i32 },
+            { BytecodeOperandNamesOperandIfRegisterGE::RegisterIndex as i32 },
             2,
-            { BytecodeOperandNamesOperandIfRegisterGE::comparand as i32 },
+            { BytecodeOperandNamesOperandIfRegisterGE::Comparand as i32 },
             4,
-            { BytecodeOperandNamesOperandIfRegisterGE::on_greater_or_equal as i32 },
+            { BytecodeOperandNamesOperandIfRegisterGE::OnGreaterOrEqual as i32 },
             8,
         >(this);
         let (register_index, comparand, on_greater_or_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).if_register_ge)(
-            (*this).masm,
-            register_index as i32,
-            comparand,
-            on_greater_or_equal,
-        );
+        RegExpMacroAssembler::if_register_ge((*this).masm, register_index as i32, comparand, on_greater_or_equal);
     }
 }
 
-impl Visit<{ Bytecode::IfRegisterGE as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_if_register_ge(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::IfRegisterGE as u8 }>: visit(this: *mut Self) = Self::visit_if_register_ge);
 
 impl CodeGenerator {
     pub unsafe fn visit_if_register_eq_pos(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandIfRegisterEqPos,
             BytecodeOperandsIfRegisterEqPos,
+            u16,
             { Bytecode::IfRegisterEqPos as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandIfRegisterEqPos::register_index as i32 },
+            { BytecodeOperandNamesOperandIfRegisterEqPos::RegisterIndex as i32 },
             2,
-            { BytecodeOperandNamesOperandIfRegisterEqPos::on_eq as i32 },
+            { BytecodeOperandNamesOperandIfRegisterEqPos::OnEq as i32 },
             4,
         >(this);
         let (register_index, on_eq) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).if_register_eq_pos)(
-            (*this).masm,
-            register_index as i32,
-            on_eq,
-        );
+        RegExpMacroAssembler::if_register_eq_pos((*this).masm, register_index as i32, on_eq);
     }
 }
 
-impl Visit<{ Bytecode::IfRegisterEqPos as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_if_register_eq_pos(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::IfRegisterEqPos as u8 }>: visit(this: *mut Self) = Self::visit_if_register_eq_pos);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_at_start(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            i16,
-            *mut Label,
+            TupleI16Label,
             BytecodeOperandNamesOperandCheckAtStart,
             BytecodeOperandsCheckAtStart,
+            i16,
             { Bytecode::CheckAtStart as u8 },
             { BytecodeOperandType::Offset as u8 },
-            { BytecodeOperandNamesOperandCheckAtStart::cp_offset as i32 },
+            { BytecodeOperandNamesOperandCheckAtStart::CpOffset as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckAtStart::on_at_start as i32 },
+            { BytecodeOperandNamesOperandCheckAtStart::OnAtStart as i32 },
             4,
         >(this);
         let (cp_offset, on_at_start) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_at_start)(
-            (*this).masm,
-            cp_offset as i32,
-            on_at_start,
-        );
+        RegExpMacroAssembler::check_at_start((*this).masm, cp_offset as i32, on_at_start);
     }
 }
 
-impl Visit<{ Bytecode::CheckAtStart as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_at_start(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckAtStart as u8 }>: visit(this: *mut Self) = Self::visit_check_at_start);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not_at_start(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            i16,
-            *mut Label,
+            TupleI16Label,
             BytecodeOperandNamesOperandCheckNotAtStart,
             BytecodeOperandsCheckNotAtStart,
+            i16,
             { Bytecode::CheckNotAtStart as u8 },
             { BytecodeOperandType::Offset as u8 },
-            { BytecodeOperandNamesOperandCheckNotAtStart::cp_offset as i32 },
+            { BytecodeOperandNamesOperandCheckNotAtStart::CpOffset as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckNotAtStart::on_not_at_start as i32 },
+            { BytecodeOperandNamesOperandCheckNotAtStart::OnNotAtStart as i32 },
             4,
         >(this);
         let (cp_offset, on_not_at_start) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_at_start)(
-            (*this).masm,
-            cp_offset as i32,
-            on_not_at_start,
-        );
+        RegExpMacroAssembler::check_not_at_start((*this).masm, cp_offset as i32, on_not_at_start);
     }
 }
 
-impl Visit<{ Bytecode::CheckNotAtStart as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not_at_start(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNotAtStart as u8 }>: visit(this: *mut Self) = Self::visit_check_not_at_start);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_fixed_length_loop(this: *mut Self) {
@@ -2479,64 +2136,51 @@ impl CodeGenerator {
             BytecodeOperandNamesOperandCheckFixedLengthLoop,
             BytecodeOperandsCheckFixedLengthLoop,
             { Bytecode::CheckFixedLengthLoop as u8 },
-            { BytecodeOperandNamesOperandCheckFixedLengthLoop::on_tos_equals_current_position as i32 },
+            { BytecodeOperandNamesOperandCheckFixedLengthLoop::OnTosEqualsCurrentPosition as i32 },
         >(this);
         let on_tos_equals_current_position = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_fixed_length_loop)(
-            (*this).masm,
-            on_tos_equals_current_position,
-        );
+        RegExpMacroAssembler::check_fixed_length_loop((*this).masm, on_tos_equals_current_position);
     }
 }
 
-impl Visit<{ Bytecode::CheckFixedLengthLoop as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_fixed_length_loop(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckFixedLengthLoop as u8 }>: visit(this: *mut Self) = Self::visit_check_fixed_length_loop);
 
 impl CodeGenerator {
     pub unsafe fn visit_set_current_position_from_end(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_2::<
-            i16,
+        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+            TupleI16,
             BytecodeOperandNamesOperandSetCurrentPositionFromEnd,
             BytecodeOperandsSetCurrentPositionFromEnd,
+            i16,
             { Bytecode::SetCurrentPositionFromEnd as u8 },
             { BytecodeOperandType::Offset as u8 },
-            { BytecodeOperandNamesOperandSetCurrentPositionFromEnd::by as i32 },
+            { BytecodeOperandNamesOperandSetCurrentPositionFromEnd::By as i32 },
         >(this);
         let by = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).set_current_position_from_end)(
-            (*this).masm,
-            by as i32,
-        );
+        RegExpMacroAssembler::set_current_position_from_end((*this).masm, by as i32);
     }
 }
 
-impl Visit<{ Bytecode::SetCurrentPositionFromEnd as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_set_current_position_from_end(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::SetCurrentPositionFromEnd as u8 }>: visit(this: *mut Self) = Self::visit_set_current_position_from_end);
 
 impl CodeGenerator {
     pub unsafe fn visit_backtrack(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_2::<
-            i16,
+        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+            TupleI16,
             BytecodeOperandNamesOperandBacktrack,
             BytecodeOperandsBacktrack,
+            i16,
             { Bytecode::Backtrack as u8 },
             { BytecodeOperandType::Int16 as u8 },
-            { BytecodeOperandNamesOperandBacktrack::return_code as i32 },
+            { BytecodeOperandNamesOperandBacktrack::ReturnCode as i32 },
         >(this);
         argument_tuple.parts();
         // Intentionally ignored. Only used in the interpreter.
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).backtrack)((*this).masm);
+        RegExpMacroAssembler::backtrack((*this).masm);
     }
 }
 
-impl Visit<{ Bytecode::Backtrack as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_backtrack(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::Backtrack as u8 }>: visit(this: *mut Self) = Self::visit_backtrack);
 
 /// Convert the 16-byte (128 bit) |table_data| to a 128-byte ByteArray. Every bit
 /// in |table_data| is translated to its own byte (set to 0 or 1) in the
@@ -2555,7 +2199,7 @@ pub unsafe fn create_bit_table_byte_array(
     );
     let fill_nibble_table = !nibble_table.base.is_null();
     if fill_nibble_table {
-        let nibble_table_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+        let nibble_table_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
             nibble_table.arrow().arrow() as *const FixedArrayBase,
         ));
         rt::memset(
@@ -2567,7 +2211,7 @@ pub unsafe fn create_bit_table_byte_array(
         );
     }
     for i in 0..RegExpMacroAssembler::TABLE_SIZE / BITS_PER_BYTE {
-        let byte = *ZoneVector::<u8>::index_const(table_data, i as usize);
+        let byte = *ZoneVector::<u8>::index(table_data, i as usize);
         for j in 0..BITS_PER_BYTE {
             let bit_set = (byte as i32 & (1 << j)) != 0;
             // bit_index is the ASCII char code that we want to check against.
@@ -2598,9 +2242,9 @@ pub unsafe fn create_bit_table_byte_array(
 
 impl CodeGenerator {
     pub unsafe fn visit_check_bit_in_table(this: *mut Self) {
-        let mut argument_tuple = rt::room!(TupleU8ZoneVector);
-        Self::get_argument_values_as_tuple_4(&raw mut argument_tuple, this);
-        rt::local!(parts = TupleU8ZoneVector::construct_copy_tuple_2(&raw const argument_tuple));
+        let mut argument_tuple = rt::room!(TupleLabelU8);
+        Self::get_argument_values_as_tuple_7(&raw mut argument_tuple, this);
+        rt::local!(parts = TupleLabelU8::construct_copy(&raw const argument_tuple));
         let on_bit_set = &raw mut (*parts).__base.base___tuple_leaf.__value;
         let table_data = &raw mut (*parts).__base.base___tuple_leaf_.__value;
         let table: Handle<ByteArray> = {
@@ -2614,31 +2258,25 @@ impl CodeGenerator {
                 Handle::<ByteArray>::null(),
             )
         };
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_bit_in_table)(
-            (*this).masm,
-            rt::same_bytes(table),
-            *on_bit_set,
-        );
+        RegExpMacroAssembler::check_bit_in_table((*this).masm, table, *on_bit_set);
     }
 }
 
-impl Visit<{ Bytecode::CheckBitInTable as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_bit_in_table(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckBitInTable as u8 }>: visit(this: *mut Self) = Self::visit_check_bit_in_table);
 
 impl CodeGenerator {
     pub unsafe fn visit_load_current_character_unchecked(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_2::<
-            i16,
+        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+            TupleI16,
             BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked,
             BytecodeOperandsLoadCurrentCharacterUnchecked,
+            i16,
             { Bytecode::LoadCurrentCharacterUnchecked as u8 },
             { BytecodeOperandType::Offset as u8 },
-            { BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked::cp_offset as i32 },
+            { BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked::CpOffset as i32 },
         >(this);
         let cp_offset = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).load_current_character_impl)(
+        RegExpMacroAssembler::load_current_character_impl(
             (*this).masm,
             cp_offset as i32,
             std::ptr::null_mut::<Label>(),
@@ -2649,16 +2287,13 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::LoadCurrentCharacterUnchecked as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_load_current_character_unchecked(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::LoadCurrentCharacterUnchecked as u8 }>: visit(this: *mut Self) = Self::visit_load_current_character_unchecked);
 
 pub const VISIT_CHARS: i32 = 1;
 
 impl CodeGenerator {
     pub unsafe fn visit_load2_current_chars(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             i16,
             i32,
             BytecodeOperandNamesOperandLoad2CurrentChars,
@@ -2666,15 +2301,15 @@ impl CodeGenerator {
             { Bytecode::Load2CurrentChars as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-            { BytecodeOperandNamesOperandLoad2CurrentChars::cp_offset as i32 },
+            { BytecodeOperandNamesOperandLoad2CurrentChars::CpOffset as i32 },
             2,
-            { BytecodeOperandNamesOperandLoad2CurrentChars::bounds_check_offset as i32 },
+            { BytecodeOperandNamesOperandLoad2CurrentChars::BoundsCheckOffset as i32 },
             4,
-            { BytecodeOperandNamesOperandLoad2CurrentChars::on_failure as i32 },
+            { BytecodeOperandNamesOperandLoad2CurrentChars::OnFailure as i32 },
             8,
         >(this);
         let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).load_current_character_impl)(
+        RegExpMacroAssembler::load_current_character_impl(
             (*this).masm,
             cp_offset as i32,
             on_failure,
@@ -2685,25 +2320,23 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::Load2CurrentChars as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_load2_current_chars(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::Load2CurrentChars as u8 }>: visit(this: *mut Self) = Self::visit_load2_current_chars);
 
 pub const CODE_GENERATOR_VISIT_CHARS: i32 = 2;
 
 impl CodeGenerator {
     pub unsafe fn visit_load2_current_chars_unchecked(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_2::<
-            i16,
+        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+            TupleI16,
             BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked,
             BytecodeOperandsLoad2CurrentCharsUnchecked,
+            i16,
             { Bytecode::Load2CurrentCharsUnchecked as u8 },
             { BytecodeOperandType::Offset as u8 },
-            { BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked::cp_offset as i32 },
+            { BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked::CpOffset as i32 },
         >(this);
         let cp_offset = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).load_current_character_impl)(
+        RegExpMacroAssembler::load_current_character_impl(
             (*this).masm,
             cp_offset as i32,
             std::ptr::null_mut::<Label>(),
@@ -2714,16 +2347,13 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::Load2CurrentCharsUnchecked as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_load2_current_chars_unchecked(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::Load2CurrentCharsUnchecked as u8 }>: visit(this: *mut Self) = Self::visit_load2_current_chars_unchecked);
 
 pub const CODE_GENERATOR_VISIT_CHARS_2: i32 = 2;
 
 impl CodeGenerator {
     pub unsafe fn visit_load4_current_chars(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             i16,
             i32,
             BytecodeOperandNamesOperandLoad4CurrentChars,
@@ -2731,15 +2361,15 @@ impl CodeGenerator {
             { Bytecode::Load4CurrentChars as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-            { BytecodeOperandNamesOperandLoad4CurrentChars::cp_offset as i32 },
+            { BytecodeOperandNamesOperandLoad4CurrentChars::CpOffset as i32 },
             2,
-            { BytecodeOperandNamesOperandLoad4CurrentChars::bounds_check_offset as i32 },
+            { BytecodeOperandNamesOperandLoad4CurrentChars::BoundsCheckOffset as i32 },
             4,
-            { BytecodeOperandNamesOperandLoad4CurrentChars::on_failure as i32 },
+            { BytecodeOperandNamesOperandLoad4CurrentChars::OnFailure as i32 },
             8,
         >(this);
         let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).load_current_character_impl)(
+        RegExpMacroAssembler::load_current_character_impl(
             (*this).masm,
             cp_offset as i32,
             on_failure,
@@ -2750,25 +2380,23 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::Load4CurrentChars as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_load4_current_chars(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::Load4CurrentChars as u8 }>: visit(this: *mut Self) = Self::visit_load4_current_chars);
 
 pub const CODE_GENERATOR_VISIT_CHARS_3: i32 = 4;
 
 impl CodeGenerator {
     pub unsafe fn visit_load4_current_chars_unchecked(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_2::<
-            i16,
+        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+            TupleI16,
             BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked,
             BytecodeOperandsLoad4CurrentCharsUnchecked,
+            i16,
             { Bytecode::Load4CurrentCharsUnchecked as u8 },
             { BytecodeOperandType::Offset as u8 },
-            { BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked::cp_offset as i32 },
+            { BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked::CpOffset as i32 },
         >(this);
         let cp_offset = argument_tuple.parts().0;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).load_current_character_impl)(
+        RegExpMacroAssembler::load_current_character_impl(
             (*this).masm,
             cp_offset as i32,
             std::ptr::null_mut::<Label>(),
@@ -2779,72 +2407,55 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::Load4CurrentCharsUnchecked as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_load4_current_chars_unchecked(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::Load4CurrentCharsUnchecked as u8 }>: visit(this: *mut Self) = Self::visit_load4_current_chars_unchecked);
 
 pub const CODE_GENERATOR_VISIT_CHARS_4: i32 = 4;
 
 impl CodeGenerator {
     pub unsafe fn visit_check4_chars(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u32,
-            *mut Label,
+            TupleU32Label,
             BytecodeOperandNamesOperandCheck4Chars,
             BytecodeOperandsCheck4Chars,
+            u32,
             { Bytecode::Check4Chars as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-            { BytecodeOperandNamesOperandCheck4Chars::characters as i32 },
+            { BytecodeOperandNamesOperandCheck4Chars::Characters as i32 },
             4,
-            { BytecodeOperandNamesOperandCheck4Chars::on_equal as i32 },
+            { BytecodeOperandNamesOperandCheck4Chars::OnEqual as i32 },
             8,
         >(this);
         let (characters, on_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_character)(
-            (*this).masm,
-            characters,
-            on_equal,
-        );
+        RegExpMacroAssembler::check_character((*this).masm, characters, on_equal);
     }
 }
 
-impl Visit<{ Bytecode::Check4Chars as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check4_chars(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::Check4Chars as u8 }>: visit(this: *mut Self) = Self::visit_check4_chars);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not4_chars(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u32,
-            *mut Label,
+            TupleU32Label,
             BytecodeOperandNamesOperandCheckNot4Chars,
             BytecodeOperandsCheckNot4Chars,
+            u32,
             { Bytecode::CheckNot4Chars as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-            { BytecodeOperandNamesOperandCheckNot4Chars::characters as i32 },
+            { BytecodeOperandNamesOperandCheckNot4Chars::Characters as i32 },
             4,
-            { BytecodeOperandNamesOperandCheckNot4Chars::on_not_equal as i32 },
+            { BytecodeOperandNamesOperandCheckNot4Chars::OnNotEqual as i32 },
             8,
         >(this);
         let (characters, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_character)(
-            (*this).masm,
-            characters,
-            on_not_equal,
-        );
+        RegExpMacroAssembler::check_not_character((*this).masm, characters, on_not_equal);
     }
 }
 
-impl Visit<{ Bytecode::CheckNot4Chars as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not4_chars(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNot4Chars as u8 }>: visit(this: *mut Self) = Self::visit_check_not4_chars);
 
 impl CodeGenerator {
     pub unsafe fn visit_and_check4_chars(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             u32,
             u32,
             BytecodeOperandNamesOperandAndCheck4Chars,
@@ -2852,31 +2463,23 @@ impl CodeGenerator {
             { Bytecode::AndCheck4Chars as u8 },
             { BytecodeOperandType::Uint32 as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-            { BytecodeOperandNamesOperandAndCheck4Chars::characters as i32 },
+            { BytecodeOperandNamesOperandAndCheck4Chars::Characters as i32 },
             4,
-            { BytecodeOperandNamesOperandAndCheck4Chars::mask as i32 },
+            { BytecodeOperandNamesOperandAndCheck4Chars::Mask as i32 },
             8,
-            { BytecodeOperandNamesOperandAndCheck4Chars::on_equal as i32 },
+            { BytecodeOperandNamesOperandAndCheck4Chars::OnEqual as i32 },
             12,
         >(this);
         let (characters, mask, on_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_character_after_and)(
-            (*this).masm,
-            characters,
-            mask,
-            on_equal,
-        );
+        RegExpMacroAssembler::check_character_after_and((*this).masm, characters, mask, on_equal);
     }
 }
 
-impl Visit<{ Bytecode::AndCheck4Chars as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_and_check4_chars(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::AndCheck4Chars as u8 }>: visit(this: *mut Self) = Self::visit_and_check4_chars);
 
 impl CodeGenerator {
     pub unsafe fn visit_and_check_not4_chars(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_3::<
+        let argument_tuple = Self::get_argument_values_as_tuple_2::<
             u32,
             u32,
             BytecodeOperandNamesOperandAndCheckNot4Chars,
@@ -2884,101 +2487,79 @@ impl CodeGenerator {
             { Bytecode::AndCheckNot4Chars as u8 },
             { BytecodeOperandType::Uint32 as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-            { BytecodeOperandNamesOperandAndCheckNot4Chars::characters as i32 },
+            { BytecodeOperandNamesOperandAndCheckNot4Chars::Characters as i32 },
             4,
-            { BytecodeOperandNamesOperandAndCheckNot4Chars::mask as i32 },
+            { BytecodeOperandNamesOperandAndCheckNot4Chars::Mask as i32 },
             8,
-            { BytecodeOperandNamesOperandAndCheckNot4Chars::on_not_equal as i32 },
+            { BytecodeOperandNamesOperandAndCheckNot4Chars::OnNotEqual as i32 },
             12,
         >(this);
         let (characters, mask, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_character_after_and)(
-            (*this).masm,
-            characters,
-            mask,
-            on_not_equal,
-        );
+        RegExpMacroAssembler::check_not_character_after_and((*this).masm, characters, mask, on_not_equal);
     }
 }
 
-impl Visit<{ Bytecode::AndCheckNot4Chars as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_and_check_not4_chars(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::AndCheckNot4Chars as u8 }>: visit(this: *mut Self) = Self::visit_and_check_not4_chars);
 
 impl CodeGenerator {
     pub unsafe fn visit_advance_cp_and_goto(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            i16,
-            *mut Label,
+            TupleI16Label,
             BytecodeOperandNamesOperandAdvanceCpAndGoto,
             BytecodeOperandsAdvanceCpAndGoto,
+            i16,
             { Bytecode::AdvanceCpAndGoto as u8 },
             { BytecodeOperandType::Offset as u8 },
-            { BytecodeOperandNamesOperandAdvanceCpAndGoto::by as i32 },
+            { BytecodeOperandNamesOperandAdvanceCpAndGoto::By as i32 },
             2,
-            { BytecodeOperandNamesOperandAdvanceCpAndGoto::on_goto as i32 },
+            { BytecodeOperandNamesOperandAdvanceCpAndGoto::OnGoto as i32 },
             4,
         >(this);
         let (by, on_goto) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).advance_current_position)(
-            (*this).masm,
-            by as i32,
-        );
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).go_to)((*this).masm, on_goto);
+        RegExpMacroAssembler::advance_current_position((*this).masm, by as i32);
+        RegExpMacroAssembler::go_to((*this).masm, on_goto);
     }
 }
 
-impl Visit<{ Bytecode::AdvanceCpAndGoto as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_advance_cp_and_goto(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::AdvanceCpAndGoto as u8 }>: visit(this: *mut Self) = Self::visit_advance_cp_and_goto);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not_back_ref(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandCheckNotBackRef,
             BytecodeOperandsCheckNotBackRef,
+            u16,
             { Bytecode::CheckNotBackRef as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandCheckNotBackRef::start_reg as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRef::StartReg as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckNotBackRef::on_not_equal as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRef::OnNotEqual as i32 },
             4,
         >(this);
         let (start_reg, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_back_reference)(
-            (*this).masm,
-            start_reg as i32,
-            false,
-            on_not_equal,
-        );
+        RegExpMacroAssembler::check_not_back_reference((*this).masm, start_reg as i32, false, on_not_equal);
     }
 }
 
-impl Visit<{ Bytecode::CheckNotBackRef as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not_back_ref(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNotBackRef as u8 }>: visit(this: *mut Self) = Self::visit_check_not_back_ref);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not_back_ref_no_case(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandCheckNotBackRefNoCase,
             BytecodeOperandsCheckNotBackRefNoCase,
+            u16,
             { Bytecode::CheckNotBackRefNoCase as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandCheckNotBackRefNoCase::start_reg as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRefNoCase::StartReg as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckNotBackRefNoCase::on_not_equal as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRefNoCase::OnNotEqual as i32 },
             4,
         >(this);
         let (start_reg, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_back_reference_ignore_case)(
+        RegExpMacroAssembler::check_not_back_reference_ignore_case(
             (*this).masm,
             start_reg as i32,
             false,
@@ -2988,27 +2569,24 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::CheckNotBackRefNoCase as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not_back_ref_no_case(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNotBackRefNoCase as u8 }>: visit(this: *mut Self) = Self::visit_check_not_back_ref_no_case);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not_back_ref_no_case_unicode(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode,
             BytecodeOperandsCheckNotBackRefNoCaseUnicode,
+            u16,
             { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::start_reg as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::StartReg as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::on_not_equal as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::OnNotEqual as i32 },
             4,
         >(this);
         let (start_reg, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_back_reference_ignore_case)(
+        RegExpMacroAssembler::check_not_back_reference_ignore_case(
             (*this).masm,
             start_reg as i32,
             false,
@@ -3018,56 +2596,45 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not_back_ref_no_case_unicode(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }>: visit(this: *mut Self) = Self::visit_check_not_back_ref_no_case_unicode);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not_back_ref_backward(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandCheckNotBackRefBackward,
             BytecodeOperandsCheckNotBackRefBackward,
+            u16,
             { Bytecode::CheckNotBackRefBackward as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandCheckNotBackRefBackward::start_reg as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRefBackward::StartReg as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckNotBackRefBackward::on_not_equal as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRefBackward::OnNotEqual as i32 },
             4,
         >(this);
         let (start_reg, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_back_reference)(
-            (*this).masm,
-            start_reg as i32,
-            true,
-            on_not_equal,
-        );
+        RegExpMacroAssembler::check_not_back_reference((*this).masm, start_reg as i32, true, on_not_equal);
     }
 }
 
-impl Visit<{ Bytecode::CheckNotBackRefBackward as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not_back_ref_backward(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNotBackRefBackward as u8 }>: visit(this: *mut Self) = Self::visit_check_not_back_ref_backward);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not_back_ref_no_case_backward(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward,
             BytecodeOperandsCheckNotBackRefNoCaseBackward,
+            u16,
             { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::start_reg as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::StartReg as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::on_not_equal as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::OnNotEqual as i32 },
             4,
         >(this);
         let (start_reg, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_back_reference_ignore_case)(
+        RegExpMacroAssembler::check_not_back_reference_ignore_case(
             (*this).masm,
             start_reg as i32,
             true,
@@ -3077,27 +2644,24 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not_back_ref_no_case_backward(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }>: visit(this: *mut Self) = Self::visit_check_not_back_ref_no_case_backward);
 
 impl CodeGenerator {
     pub unsafe fn visit_check_not_back_ref_no_case_unicode_backward(this: *mut Self) {
         let argument_tuple = Self::get_argument_values_as_tuple::<
-            u16,
-            *mut Label,
+            TupleU16Label,
             BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward,
             BytecodeOperandsCheckNotBackRefNoCaseUnicodeBackward,
+            u16,
             { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
             { BytecodeOperandType::Register as u8 },
-            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::start_reg as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::StartReg as i32 },
             2,
-            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::on_not_equal as i32 },
+            { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::OnNotEqual as i32 },
             4,
         >(this);
         let (start_reg, on_not_equal) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).check_not_back_reference_ignore_case)(
+        RegExpMacroAssembler::check_not_back_reference_ignore_case(
             (*this).masm,
             start_reg as i32,
             true,
@@ -3108,10 +2672,7 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_check_not_back_ref_no_case_unicode_backward(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }>: visit(this: *mut Self) = Self::visit_check_not_back_ref_no_case_unicode_backward);
 
 impl CodeGenerator {
     // Bytecodes generated by peephole optimization.
@@ -3119,9 +2680,9 @@ impl CodeGenerator {
     pub unsafe fn visit_skip_until_bit_in_table(this: *mut Self) {
         // Bytecodes generated by peephole optimization.
 
-        let mut argument_tuple = rt::room!(TupleI16I32U8_2);
-        Self::get_argument_values_as_tuple_7(&raw mut argument_tuple, this);
-        rt::local!(parts = TupleI16I32U8_2::construct_copy(&raw const argument_tuple));
+        let mut argument_tuple = rt::room!(TupleI16I32U8);
+        Self::get_argument_values_as_tuple_9(&raw mut argument_tuple, this);
+        rt::local!(parts = TupleI16I32U8::construct_copy(&raw const argument_tuple));
         let cp_offset = &raw mut (*parts).__base.base___tuple_leaf.__value;
         let advance_by = &raw mut (*parts).__base.base___tuple_leaf_.__value;
         let table_data = &raw mut (*parts).__base.base___tuple_leaf__.__value;
@@ -3130,10 +2691,7 @@ impl CodeGenerator {
         let on_no_match = &raw mut (*parts).__base.base___tuple_leaf_____.__value;
         // Nibble table is optionally constructed if we use SIMD.
         let mut nibble_table = Handle::<ByteArray>::new();
-        if ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).skip_until_bit_in_table_use_simd)(
-            (*this).masm,
-            *advance_by as i32,
-        ) {
+        if RegExpMacroAssembler::dyn_skip_until_bit_in_table_use_simd((*this).masm, *advance_by as i32) {
             const { assert!(RegExpMacroAssembler::TABLE_SIZE == 128) };
             nibble_table = FactoryBase::<Factory>::new_byte_array(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
@@ -3153,11 +2711,11 @@ impl CodeGenerator {
                 nibble_table,
             )
         };
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).skip_until_bit_in_table)(
+        RegExpMacroAssembler::skip_until_bit_in_table(
             (*this).masm,
             *cp_offset as i32,
-            rt::same_bytes(table),
-            rt::same_bytes(nibble_table),
+            table,
+            nibble_table,
             *advance_by as i32,
             *bounds_check_offset,
             *on_match,
@@ -3166,30 +2724,27 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::SkipUntilBitInTable as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_skip_until_bit_in_table(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::SkipUntilBitInTable as u8 }>: visit(this: *mut Self) = Self::visit_skip_until_bit_in_table);
 
 impl CodeGenerator {
     pub unsafe fn visit_skip_until_char_and(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_9::<
+        let argument_tuple = Self::get_argument_values_as_tuple_6::<
             u32,
             BytecodeOperandNamesOperandSkipUntilCharAnd,
             BytecodeOperandsSkipUntilCharAnd,
             { Bytecode::SkipUntilCharAnd as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-            { BytecodeOperandNamesOperandSkipUntilCharAnd::cp_offset as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharAnd::advance_by as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharAnd::character as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharAnd::mask as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharAnd::bounds_check_offset as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharAnd::on_match as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharAnd::on_no_match as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharAnd::CpOffset as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharAnd::AdvanceBy as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharAnd::Character as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharAnd::Mask as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharAnd::BoundsCheckOffset as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharAnd::OnMatch as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharAnd::OnNoMatch as i32 },
         >(this);
         let (cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match) =
             argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).skip_until_char_and)(
+        RegExpMacroAssembler::dyn_skip_until_char_and(
             (*this).masm,
             cp_offset as i32,
             advance_by as i32,
@@ -3202,16 +2757,13 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::SkipUntilCharAnd as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_skip_until_char_and(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::SkipUntilCharAnd as u8 }>: visit(this: *mut Self) = Self::visit_skip_until_char_and);
 
 impl CodeGenerator {
     pub unsafe fn visit_skip_until_char(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_8(this);
+        let argument_tuple = Self::get_argument_values_as_tuple_10(this);
         let (cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).skip_until_char)(
+        RegExpMacroAssembler::dyn_skip_until_char(
             (*this).masm,
             cp_offset as i32,
             advance_by as i32,
@@ -3223,29 +2775,26 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::SkipUntilChar as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_skip_until_char(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::SkipUntilChar as u8 }>: visit(this: *mut Self) = Self::visit_skip_until_char);
 
 impl CodeGenerator {
     pub unsafe fn visit_skip_until_char_or_char(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_9::<
+        let argument_tuple = Self::get_argument_values_as_tuple_6::<
             u16,
             BytecodeOperandNamesOperandSkipUntilCharOrChar,
             BytecodeOperandsSkipUntilCharOrChar,
             { Bytecode::SkipUntilCharOrChar as u8 },
             { BytecodeOperandType::Char as u8 },
-            { BytecodeOperandNamesOperandSkipUntilCharOrChar::cp_offset as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharOrChar::advance_by as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharOrChar::char1 as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharOrChar::char2 as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharOrChar::bounds_check_offset as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharOrChar::on_match as i32 },
-            { BytecodeOperandNamesOperandSkipUntilCharOrChar::on_no_match as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharOrChar::CpOffset as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharOrChar::AdvanceBy as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharOrChar::Char1 as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharOrChar::Char2 as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharOrChar::BoundsCheckOffset as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharOrChar::OnMatch as i32 },
+            { BytecodeOperandNamesOperandSkipUntilCharOrChar::OnNoMatch as i32 },
         >(this);
         let (cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).skip_until_char_or_char)(
+        RegExpMacroAssembler::dyn_skip_until_char_or_char(
             (*this).masm,
             cp_offset as i32,
             advance_by as i32,
@@ -3258,15 +2807,12 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::SkipUntilCharOrChar as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_skip_until_char_or_char(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::SkipUntilCharOrChar as u8 }>: visit(this: *mut Self) = Self::visit_skip_until_char_or_char);
 
 impl CodeGenerator {
     pub unsafe fn visit_skip_until_gt_or_not_bit_in_table(this: *mut Self) {
         let mut argument_tuple = rt::room!(TupleI16U8);
-        Self::get_argument_values_as_tuple_10(&raw mut argument_tuple, this);
+        Self::get_argument_values_as_tuple_11(&raw mut argument_tuple, this);
         rt::local!(parts = TupleI16U8::construct_copy(&raw const argument_tuple));
         let cp_offset = &raw mut (*parts).__base.base___tuple_leaf.__value;
         let advance_by = &raw mut (*parts).__base.base___tuple_leaf_.__value;
@@ -3286,12 +2832,12 @@ impl CodeGenerator {
                 Handle::<ByteArray>::null(),
             )
         };
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).skip_until_gt_or_not_bit_in_table)(
+        RegExpMacroAssembler::dyn_skip_until_gt_or_not_bit_in_table(
             (*this).masm,
             *cp_offset as i32,
             *advance_by as i32,
             *character as u32,
-            rt::same_bytes(table),
+            table,
             *bounds_check_offset,
             *on_match,
             *on_no_match,
@@ -3299,14 +2845,11 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_skip_until_gt_or_not_bit_in_table(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }>: visit(this: *mut Self) = Self::visit_skip_until_gt_or_not_bit_in_table);
 
 impl CodeGenerator {
     pub unsafe fn visit_skip_until_one_of_masked(this: *mut Self) {
-        let argument_tuple = Self::get_argument_values_as_tuple_12(this);
+        let argument_tuple = Self::get_argument_values_as_tuple_13(this);
         let (
             cp_offset,
             advance_by,
@@ -3321,7 +2864,7 @@ impl CodeGenerator {
             on_match2,
             on_failure,
         ) = argument_tuple.parts();
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).skip_until_one_of_masked)(
+        RegExpMacroAssembler::dyn_skip_until_one_of_masked(
             (*this).masm,
             cp_offset as i32,
             advance_by as i32,
@@ -3339,16 +2882,13 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::SkipUntilOneOfMasked as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_skip_until_one_of_masked(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::SkipUntilOneOfMasked as u8 }>: visit(this: *mut Self) = Self::visit_skip_until_one_of_masked);
 
 impl CodeGenerator {
     pub unsafe fn visit_skip_until_one_of_masked3(this: *mut Self) {
-        let mut argument_tuple = rt::room!(TupleI16I32U8);
-        Self::get_argument_values_as_tuple_11(&raw mut argument_tuple, this);
-        rt::local!(parts = TupleI16I32U8::construct_copy(&raw const argument_tuple));
+        let mut argument_tuple = rt::room!(TupleI32_2<i16, ZoneVector<u8>, *mut Label>);
+        Self::get_argument_values_as_tuple_12(&raw mut argument_tuple, this);
+        rt::local!(parts = TupleI32_2::<i16, ZoneVector<u8>, *mut Label>::construct_copy(&raw const argument_tuple));
         let bc0_cp_offset = &raw mut (*parts).__base.base___tuple_leaf.__value;
         let bc0_advance_by = &raw mut (*parts).__base.base___tuple_leaf_.__value;
         let bc0_table = &raw mut (*parts).__base.base___tuple_leaf__.__value;
@@ -3396,13 +2936,9 @@ impl CodeGenerator {
         // The fallback version without SIMD for this bytecode emits
         // skip_until_bit_in_table, which might need the nibble table as well.
         let mut nibble_table = Handle::<ByteArray>::new();
-        if ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).skip_until_one_of_masked3_use_simd)(
-            (*this).masm,
-            &raw const args,
-        ) || ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).skip_until_bit_in_table_use_simd)(
-            (*this).masm,
-            *bc0_advance_by as i32,
-        ) {
+        if RegExpMacroAssembler::dyn_skip_until_one_of_masked3_use_simd((*this).masm, &raw const args)
+            || RegExpMacroAssembler::dyn_skip_until_bit_in_table_use_simd((*this).masm, *bc0_advance_by as i32)
+        {
             const { assert!(RegExpMacroAssembler::TABLE_SIZE == 128) };
             nibble_table = FactoryBase::<Factory>::new_byte_array(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
@@ -3424,24 +2960,18 @@ impl CodeGenerator {
         };
         args.bc0_table = table;
         args.bc0_nibble_table = nibble_table;
-        ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).skip_until_one_of_masked3)(
-            (*this).masm,
-            &raw const args,
-        );
+        RegExpMacroAssembler::dyn_skip_until_one_of_masked3((*this).masm, &raw const args);
     }
 }
 
-impl Visit<{ Bytecode::SkipUntilOneOfMasked3 as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_skip_until_one_of_masked3(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>: visit(this: *mut Self) = Self::visit_skip_until_one_of_masked3);
 
 impl CodeGenerator {
     pub unsafe fn visit_break(this: *mut Self) {
         // TODO(437003349): Remove fallback. All bytecodes need to be implemented
         // from now on.
         if FlagValues::TRACE_REGEXP_ASSEMBLER.to_bool() {
-            basic_ostream::shl(
+            ostream::shl(
                 print_str(
                     print_str(cout.p(), c"RegExp Code Generator: Unsupported Bytecode ".as_ptr()),
                     Bytecodes::name(Bytecode::Break),
@@ -3454,61 +2984,58 @@ impl CodeGenerator {
     }
 }
 
-impl Visit<{ Bytecode::Break as u8 }> for CodeGenerator {
-    #[inline(always)]
-    unsafe fn visit(this: *mut Self) { CodeGenerator::visit_break(this) }
-}
+rt::forward!(CodeGenerator as Visit<{ Bytecode::Break as u8 }>: visit(this: *mut Self) = Self::visit_break);
 
 impl CodeGenerator {
     /// Visit all bytecodes before any code is emmited.
     /// Allocates labels for all jump targets to support forward jumps.
     pub unsafe fn pre_visit_bytecodes(this: *mut Self) {
-        let mut no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut no_gc = DisallowGarbageCollection::new();
         BytecodeIterator::for_each_bytecode(
             &raw mut (*this).iter,
-            &mut CodeGeneratorPreVisitBytecodesClosure_2 { this_: this, no_gc: &raw mut no_gc },
+            &mut CodeGeneratorPreVisitBytecodesClosure { this_: this, no_gc: &raw mut no_gc },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CodeGeneratorPreVisitBytecodesClosure_2 {
+pub struct CodeGeneratorPreVisitBytecodesClosure {
     pub this_: *mut CodeGenerator,
-    pub no_gc: *mut PerThreadAssertScopeEmpty<false>,
+    pub no_gc: *mut DisallowGarbageCollection,
 }
 
-impl CodeGeneratorPreVisitBytecodesClosure_2 {
+impl CodeGeneratorPreVisitBytecodesClosure {
     #[inline]
     pub unsafe fn call<const BC: u8, T: Copy, U: Copy, const N: i32, const M: i32, const K: i32, const L: i32>(
         this: *const Self,
     ) where
-        T: ForEachOperandOfType<BC, *mut CodeGeneratorPreVisitBytecodesClosure<BC>, U, N, M, K, L>,
+        T: ForEachOperandOfType<BC, *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>, U, N, M, K, L>,
     {
         let mut ensure_label =
-            CodeGeneratorPreVisitBytecodesClosure::<BC> { this_: (*this).this_, no_gc: (*this).no_gc };
-        <T as ForEachOperandOfType<BC, *mut CodeGeneratorPreVisitBytecodesClosure<BC>, U, N, M, K, L>>::for_each_operand_of_type(&raw mut ensure_label);
+            CodeGeneratorPreVisitBytecodesClosure_2::<BC> { this_: (*this).this_, no_gc: (*this).no_gc };
+        <T as ForEachOperandOfType<BC, *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>, U, N, M, K, L>>::for_each_operand_of_type(&raw mut ensure_label);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CodeGeneratorPreVisitBytecodesClosure<const BC: u8> {
+pub struct CodeGeneratorPreVisitBytecodesClosure_2<const BC: u8> {
     pub this_: *mut CodeGenerator,
-    pub no_gc: *mut PerThreadAssertScopeEmpty<false>,
+    pub no_gc: *mut DisallowGarbageCollection,
 }
 
-impl<const BC: u8> CodeGeneratorPreVisitBytecodesClosure<BC> {
+impl<const BC: u8> CodeGeneratorPreVisitBytecodesClosure_2<BC> {
     #[inline]
     pub unsafe fn call<T: Copy, const OPERAND: i32, const N: i32>(this: *const Self)
     where
-        T: Get_2<u32, OPERAND, N>,
+        T: Get<u32, OPERAND, N>,
     {
         let pc = BytecodeIterator::current_address(&raw const (*(*this).this_).iter) as *const u8;
-        let offset = <T as Get_2<u32, OPERAND, N>>::get(pc, *(*this).no_gc);
+        let offset = <T as Get<u32, OPERAND, N>>::get(pc, *(*this).no_gc);
         check_lt_2!(
             offset,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+            *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
                 (*(*this).this_).bytecode.arrow().arrow().arrow() as *const TrustedFixedArrayBase
             )),
             c"offset < bytecode_->ulength().value()"
@@ -3521,17 +3048,17 @@ impl<const BC: u8> CodeGeneratorPreVisitBytecodesClosure<BC> {
     }
 }
 
-impl CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::PushBacktrack as u8 }> {
+impl CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::PushBacktrack as u8 }> {
     #[inline]
     pub unsafe fn call_label(this: *const Self) {
         let pc = BytecodeIterator::current_address(&raw const (*(*this).this_).iter) as *const u8;
-        let offset = BytecodeOperandsBase_2::<
+        let offset = BytecodeOperandsBase1::<
             { Bytecode::PushBacktrack as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
         >::get::<u32, 4>(pc, *(*this).no_gc);
         check_lt_2!(
             offset,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+            *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
                 (*(*this).this_).bytecode.arrow().arrow().arrow() as *const TrustedFixedArrayBase
             )),
             c"offset < bytecode_->ulength().value()"
@@ -3545,6 +3072,16 @@ impl CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::PushBacktrack as u8 }> {
     }
 }
 
+pub trait ForEachOperandOfType<const BC: u8, Func, T, const N: i32, const M: i32, const K: i32, const L: i32>:
+    Sized
+{
+    unsafe fn for_each_operand_of_type(f: Func);
+}
+
+pub trait Get<T, const OP: i32, const N: i32>: Sized {
+    unsafe fn get(pc: *const u8, no_gc: DisallowGarbageCollection) -> T;
+}
+
 impl CodeGenerator {
     pub unsafe fn visit_bytecodes(this: *mut Self) {
         while !BytecodeIterator::done(&raw const (*this).iter) && !(*this).has_unsupported_bytecode {
@@ -3556,12 +3093,12 @@ impl CodeGenerator {
                     &raw const (*this).indirect_jump_targets,
                     BytecodeIterator::current_offset(&raw const (*this).iter) as i32,
                 ) {
-                    ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).bind_jump_target)(
+                    RegExpMacroAssembler::dyn_bind_jump_target(
                         (*this).masm,
                         (*this).labels.offset(BytecodeIterator::current_offset(&raw const (*this).iter) as isize),
                     );
                 } else {
-                    ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).bind)(
+                    RegExpMacroAssembler::bind(
                         (*this).masm,
                         (*this).labels.offset(BytecodeIterator::current_offset(&raw const (*this).iter) as isize),
                     );
@@ -3592,12 +3129,21 @@ impl VisitBytecodesClosure {
     }
 }
 
+pub trait Visit<const BC: u8>: Sized {
+    unsafe fn visit(this: *mut CodeGenerator);
+}
+
 impl CodeGenerator {
     pub unsafe fn get_label(this: *const Self, offset: u32) -> *mut Label { (*this).labels.offset(offset as isize) }
 
     pub unsafe fn native_masm(this: *mut Self) -> *mut MacroAssembler {
-        let masm: *mut MacroAssembler =
-            ((**((*this).masm as *const *const RegExpMacroAssemblerVtable)).masm)((*this).masm);
+        let masm = RegExpMacroAssembler::masm((*this).masm);
         masm
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/regexp/regexp_code_generator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

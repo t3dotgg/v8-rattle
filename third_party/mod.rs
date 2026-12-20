@@ -8,7 +8,6 @@ pub mod fp16;
 pub mod fuzztest;
 #[cfg(feature = "benchmarks")]
 pub mod google_benchmark_chrome;
-#[cfg(feature = "testing")]
 pub mod googletest;
 #[cfg(feature = "v8")]
 pub mod highway;
@@ -20,6 +19,7 @@ pub mod libc__;
 pub mod libpfm4;
 pub mod llvm_libc;
 pub mod rapidhash_v8;
+#[cfg(feature = "unittests")]
 pub mod re2;
 #[cfg(feature = "v8")]
 pub mod siphash;
@@ -27,5 +27,5 @@ pub mod siphash;
 pub mod utf8_decoder;
 #[cfg(feature = "builtins")]
 pub mod v8;
-#[cfg(feature = "testing")]
+#[cfg(feature = "wasm_api")]
 pub mod wasm_api;

@@ -14,31 +14,33 @@ use crate::lib::memory::{
     UniquePtrPreParserTestPreParserScopeAnalysisTest, UniquePtrPreParserTestProducingAndConsumingByteDataTest,
     UniquePtrPreParserTestRegress753896Test, UniquePtrPreParserTestTopLevelArrowFunctionsTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorWasmType;
-use crate::opaque::ReportStatisticsModeTag;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
 use crate::src::ast::ast::FunctionLiteral;
 use crate::src::ast::scopes::Scope;
-use crate::src::base::logging::{check, check_eq, cmp_eq_impl_13, cmp_eq_impl_2, cmp_eq_impl_i32_3, v8_fatal};
+use crate::src::base::logging::{check, check_eq, cmp_eq_impl_i32_lhs, v8_fatal};
 use crate::src::base::macros::arraysize;
 use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::ReportStatisticsMode;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::common::globals::ScriptEventType;
+use crate::src::copies::base::logging::{cmp_eq_impl_i32_2, cmp_eq_impl_u8_u8};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, DirectHandleUndefinedString, Handle, HandleScope};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::cast;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{PreparseData, SharedFunctionInfo, UncompiledDataWithPreparseData};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::union::Union;
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
@@ -54,10 +56,7 @@ use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_u8_3;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_pre_parser_test;
 use crate::test_::unittests::parser::scope_test_helper::ScopeTestHelper;
 use crate::test_::unittests::parser::unicode_helpers::utf8_length_helper;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixinTestWithContext, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithNativeContext};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -67,7 +66,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -92,19 +91,19 @@ pub enum PreciseMaybeAssigned {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreParserTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
 impl PreParserTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
-        *(this as *mut *const rt::Table) = &raw const PRE_PARSER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
+        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_VTABLE);
     }
 }
 
@@ -144,16 +143,18 @@ pub struct PreParserTestLazyFunctionLengthTest {
 impl PreParserTestLazyFunctionLengthTest {
     pub unsafe fn test_body(this: *mut Self) {
         let script_source: *const i8 = c"function lazy(a, b, c) { } lazy".as_ptr();
-        let lazy_function =
-            DirectHandle::<JSFunction>::from_handle(WithInternalIsolateMixinTestWithContext::run_js_js_function_str(
-                this as *mut WithInternalIsolateMixinTestWithContext,
-                script_source,
-            ));
-        let shared = DirectHandle::<SharedFunctionInfo>::with_object(JSFunction::shared(lazy_function.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
-        let _cmp = cmp_eq_impl_i32_3(3, SharedFunctionInfo::length(shared.arrow().arrow().arrow()));
+        let lazy_function = DirectHandle::<JSFunction>::from_handle(TestWithNativeContext::run_js_js_function(
+            this as *mut TestWithNativeContext,
+            script_source,
+        ));
+        let shared = DirectHandle::<SharedFunctionInfo>::with_object(
+            JSFunction::shared(lazy_function.arrow().arrow().arrow()),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
+        let _cmp = cmp_eq_impl_i32_2(3, SharedFunctionInfo::length(shared.arrow().arrow().arrow()));
         rt::check!(_cmp, v8_fatal, c"3 == shared->length()");
-        let length = DirectHandle::<Smi>::from_handle(WithInternalIsolateMixinTestWithContext::run_js_smi(
-            this as *mut WithInternalIsolateMixinTestWithContext,
+        let length = DirectHandle::<Smi>::from_handle(TestWithNativeContext::run_js_smi(
+            this as *mut TestWithNativeContext,
             c"lazy.length".as_ptr(),
         ));
         let mut value: i32 = 0;
@@ -169,45 +170,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPreParserTestLazyFunctionLengthTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"LazyFunctionLength".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    49,
-                );
-                t_2.live()
-            },
-            get_type_id_pre_parser_test(),
-            SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                49,
-            ),
-            SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                49,
-            ),
-            UniquePtrPreParserTestLazyFunctionLengthTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PreParserTestLazyFunctionLengthTest>>(TestFactoryImplVtable::<PreParserTestLazyFunctionLengthTest>::new_pre_parser_test_lazy_function_length_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LazyFunctionLength".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 49), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 49), UniquePtrPreParserTestLazyFunctionLengthTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PreParserTestLazyFunctionLengthTest>, UniquePtrPreParserTestLazyFunctionLengthTest>(TestFactoryImpl::<PreParserTestLazyFunctionLengthTest>::new_pre_parser_test_lazy_function_length_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -215,8 +178,7 @@ impl PreParserTestLazyFunctionLengthTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PRE_PARSER_TEST_LAZY_FUNCTION_LENGTH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_LAZY_FUNCTION_LENGTH_TEST_VTABLE);
     }
 
     #[inline]
@@ -260,7 +222,7 @@ pub struct PreParserTestPreParserScopeAnalysisTest {
 
 impl PreParserTestPreParserScopeAnalysisTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         // Normal case (test function at the laziness boundary):
         // Arrow functions (they can never be at the laziness boundary):
@@ -1113,17 +1075,13 @@ impl PreParserTestPreParserScopeAnalysisTest {
                     rt::object!(reusable_state = ReusableUnoptimizedCompileState::construct(isolate));
                     let source = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                         factory,
-                        basic_string_view::<i8, CharTraitsI8>::from_s(<UniqueArray<i8>>::begin(&raw const program)),
+                        string_view::from_s(<UniqueArray<i8>>::begin(&raw const program)),
                     ));
                     String::print_on(source.arrow().arrow().arrow(), *stdout.p());
                     rt::printf(c"\n".as_ptr(), rt::va!());
                     // Compile and run the script to get a pointer to the lazy function.
-                    let v = MaybeLocal::<Value>::to_local_checked(&mut WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::try_run_js(
-                        this as *mut WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >,
+                    let v = MaybeLocal::<Value>::to_local_checked(&mut TestWithIsolate::try_run_js(
+                        this as *mut TestWithIsolate,
                         <UniqueArray<i8>>::begin(&raw const program),
                     ));
                     let o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
@@ -1161,7 +1119,7 @@ impl PreParserTestPreParserScopeAnalysisTest {
                         using_scope_data,
                         ConsumedPreparseData::for_(isolate, produced_data_on_heap),
                     );
-                    check!(parse_function(using_scope_data, shared, isolate, StrongAlias::<ReportStatisticsModeTag, bool>::from_move(true)), c"i::parsing::ParseFunction(&using_scope_data, shared, isolate, i::parsing::ReportStatisticsMode{true})");
+                    check!(parse_function(using_scope_data, shared, isolate, ReportStatisticsMode::new(true)), c"i::parsing::ParseFunction(&using_scope_data, shared, isolate, i::parsing::ReportStatisticsMode{true})");
                     // Verify that we skipped at least one function inside that scope.
                     let scope_with_skipped_functions = FunctionLiteral::scope(ParseInfo::literal(using_scope_data));
                     check!(
@@ -1174,7 +1132,7 @@ impl PreParserTestPreParserScopeAnalysisTest {
                         not_using_scope_data =
                             ParseInfo::construct(isolate, flags, &raw mut not_using_scope_state, reusable_state)
                     );
-                    check!(parse_function(not_using_scope_data, shared, isolate, StrongAlias::<ReportStatisticsModeTag, bool>::from_move(true)), c"i::parsing::ParseFunction(&not_using_scope_data, shared, isolate, i::parsing::ReportStatisticsMode{true})");
+                    check!(parse_function(not_using_scope_data, shared, isolate, ReportStatisticsMode::new(true)), c"i::parsing::ParseFunction(&not_using_scope_data, shared, isolate, i::parsing::ReportStatisticsMode{true})");
                     // Verify that we didn't skip anything (there's no preparsed scope data,
                     // so we cannot skip).
                     let scope_without_skipped_functions =
@@ -1202,45 +1160,7 @@ pub static PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_pre_parser_test_pre_parser_scope_analysis_test_test_info() {
     *PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPreParserTestPreParserScopeAnalysisTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PreParserScopeAnalysis".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    63,
-                );
-                t_2.live()
-            },
-            get_type_id_pre_parser_test(),
-            SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                63,
-            ),
-            SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                63,
-            ),
-            UniquePtrPreParserTestPreParserScopeAnalysisTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PreParserTestPreParserScopeAnalysisTest>>(TestFactoryImplVtable::<PreParserTestPreParserScopeAnalysisTest>::new_pre_parser_test_pre_parser_scope_analysis_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreParserScopeAnalysis".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 63)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 63), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 63), UniquePtrPreParserTestPreParserScopeAnalysisTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PreParserTestPreParserScopeAnalysisTest>, UniquePtrPreParserTestPreParserScopeAnalysisTest>(TestFactoryImpl::<PreParserTestPreParserScopeAnalysisTest>::new_pre_parser_test_pre_parser_scope_analysis_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1266,14 +1186,14 @@ pub struct TestBodyInner {
 
 impl TestBodyInner {
     #[inline]
-    pub unsafe fn new_copy(p1: *const Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            params: (*p1).params,
-            source: (*p1).source,
-            skip: (*p1).skip,
-            precise_maybe_assigned: (*p1).precise_maybe_assigned,
-            prologue: function_6::new_copy(&raw const (*p1).prologue),
-            epilogue: function_6::new_copy(&raw const (*p1).epilogue),
+            params: (*other).params,
+            source: (*other).source,
+            skip: (*other).skip,
+            precise_maybe_assigned: (*other).precise_maybe_assigned,
+            prologue: function_6::new_copy(&raw const (*other).prologue),
+            epilogue: function_6::new_copy(&raw const (*other).epilogue),
         }
     }
 
@@ -1371,8 +1291,7 @@ impl PreParserTestPreParserScopeAnalysisTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1419,20 +1338,16 @@ pub struct PreParserTestRegress753896Test {
 
 impl PreParserTestRegress753896Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let source = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"function lazy() { let v = 0; if (true) { var v = 0; } }".as_ptr(),
-                __size: 55,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"function lazy() { let v = 0; if (true) { var v = 0; } }"),
         ));
         let script = DirectHandle::<Script>::from_handle(FactoryBase::<Factory>::new_script(
             factory as *mut FactoryBase<Factory>,
-            DirectHandleUndefinedString::from_direct_handle(source),
+            DirectHandle::<Union<String, Undefined>>::from_direct_handle(source),
             ScriptEventType::Create,
         ));
         rt::scoped!(UnoptimizedCompileState, state = UnoptimizedCompileState::new());
@@ -1441,7 +1356,7 @@ impl PreParserTestRegress753896Test {
         rt::object!(info = ParseInfo::construct(isolate, flags, &raw mut state, reusable_state));
         // We don't assert that parsing succeeded or that it failed; currently the
         // error is not detected inside lazy functions, but it might be in the future.
-        parse_program(info, script, isolate, StrongAlias::<ReportStatisticsModeTag, bool>::from_move(true));
+        parse_program(info, script, isolate, ReportStatisticsMode::new(true));
     }
 }
 
@@ -1449,31 +1364,20 @@ pub static PRE_PARSER_TEST_REGRESS753896_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_pre_parser_test_regress753896_test_test_info() {
     *PRE_PARSER_TEST_REGRESS753896_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPreParserTestRegress753896Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress753896".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    778,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                778,
+            ))
+            .0,
             get_type_id_pre_parser_test(),
             SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
@@ -1483,12 +1387,15 @@ pub unsafe fn start_pre_parser_test_regress753896_test_test_info() {
                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                 778,
             ),
-            UniquePtrPreParserTestRegress753896Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PreParserTestRegress753896Test>>(
-                    TestFactoryImplVtable::<PreParserTestRegress753896Test>::new_pre_parser_test_regress753896_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPreParserTestRegress753896Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PreParserTestRegress753896Test>,
+                    UniquePtrPreParserTestRegress753896Test,
+                >(
+                    TestFactoryImpl::<PreParserTestRegress753896Test>::new_pre_parser_test_regress753896_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1497,8 +1404,7 @@ impl PreParserTestRegress753896Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PRE_PARSER_TEST_REGRESS753896_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_REGRESS753896_TEST_VTABLE);
         // Regression test for
         // https://bugs.chromium.org/p/chromium/issues/detail?id=753896. Should not
         // crash.
@@ -1544,54 +1450,44 @@ pub struct PreParserTestTopLevelArrowFunctionsTest {
 
 impl PreParserTestTopLevelArrowFunctionsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut isolate = WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        MaybeLocal::<Value>::to_local_checked(&mut WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        MaybeLocal::<Value>::to_local_checked(&mut TestWithIsolate::try_run_js(
+            this as *mut TestWithIsolate,
             TEST_BODY_SOURCE.p() as *const i8,
         ));
-        let is_compiled =
-            PreParserTestTopLevelArrowFunctionsTestTestBodyClosure { this_: this, isolate: &raw mut isolate };
+        let is_compiled = move |name: *const i8| -> bool {
+            let v = MaybeLocal::<Value>::to_local_checked(&mut TestWithIsolate::try_run_js(
+                this as *mut TestWithIsolate,
+                name,
+            ));
+            let o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
+            let f = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(o);
+            let shared =
+                DirectHandle::<SharedFunctionInfo>::with_object(JSFunction::shared(f.arrow().arrow().arrow()), isolate);
+            SharedFunctionInfo::is_compiled(shared.arrow().arrow().arrow())
+        };
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"a".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"a".as_ptr())),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         821,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1610,32 +1506,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"b".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"b".as_ptr())),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         822,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1654,32 +1541,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"c".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"c".as_ptr())),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         823,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1698,32 +1576,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"d".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"d".as_ptr())),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         824,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1742,32 +1611,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"e".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"e".as_ptr())),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         825,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1786,32 +1646,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"f".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"f".as_ptr())),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         826,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1830,32 +1681,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"g".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"g".as_ptr())),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         827,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1874,32 +1716,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"h".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"h".as_ptr())),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         828,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1918,32 +1751,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"i".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"i".as_ptr())),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         829,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1962,32 +1786,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"g()".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"g()".as_ptr())),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         830,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2006,32 +1821,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"h()".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"h()".as_ptr())),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         831,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2050,32 +1856,23 @@ impl PreParserTestTopLevelArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        PreParserTestTopLevelArrowFunctionsTestTestBodyClosure::call(
-                            &raw const is_compiled,
-                            c"i()".as_ptr()
-                        )
-                    ),
+                    assertion_result: AssertionResult::from_bool(is_compiled(c"i()".as_ptr())),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            __size: 49,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
                         832,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2097,83 +1894,17 @@ pub static PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_pre_parser_test_top_level_arrow_functions_test_test_info() {
     *PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPreParserTestTopLevelArrowFunctionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TopLevelArrowFunctions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    798,
-                );
-                t_2.live()
-            },
-            get_type_id_pre_parser_test(),
-            SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                798,
-            ),
-            SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                798,
-            ),
-            UniquePtrPreParserTestTopLevelArrowFunctionsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PreParserTestTopLevelArrowFunctionsTest>>(TestFactoryImplVtable::<PreParserTestTopLevelArrowFunctionsTest>::new_pre_parser_test_top_level_arrow_functions_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TopLevelArrowFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 798)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 798), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 798), UniquePtrPreParserTestTopLevelArrowFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PreParserTestTopLevelArrowFunctionsTest>, UniquePtrPreParserTestTopLevelArrowFunctionsTest>(TestFactoryImpl::<PreParserTestTopLevelArrowFunctionsTest>::new_pre_parser_test_top_level_arrow_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub static TEST_BODY_SOURCE: rt::Const<[i8; 411]> = rt::Const::new(rt::chars(b"\n    var a = () => { return 4; };\n    var b = (() => { return 4; });\n    var c = x => x + 2;\n    var d = (x => x + 2);\n    var e = (x, y, z) => x + y + z;\n    var f = ((x, y, z) => x + y + z);\n    // Functions declared within default parameters are also top-level.\n    var g = (x = (y => y * 2)) => { return x; };\n    var h = ((x = y => y * 2) => { return x; });\n    var i = (x = (y) => 0) => { return x; };\n  "));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PreParserTestTopLevelArrowFunctionsTestTestBodyClosure {
-    pub this_: *mut PreParserTestTopLevelArrowFunctionsTest,
-    pub isolate: *mut *mut Isolate,
-}
-
-impl PreParserTestTopLevelArrowFunctionsTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, name: *const i8) -> bool {
-        let v = MaybeLocal::<Value>::to_local_checked(&mut WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::try_run_js(
-            (*this).this_
-                as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            name,
-        ));
-        let o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
-        let f = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(o);
-        let shared = DirectHandle::<SharedFunctionInfo>::with_object(
-            JSFunction::shared(f.arrow().arrow().arrow()),
-            *(*this).isolate,
-        );
-        SharedFunctionInfo::is_compiled(shared.arrow().arrow().arrow())
-    }
-}
-
 impl PreParserTestTopLevelArrowFunctionsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2217,19 +1948,19 @@ pub struct PreParserTestProducingAndConsumingByteDataTest {
 
 impl PreParserTestProducingAndConsumingByteDataTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"TestBody".as_ptr()));
-        rt::scoped!(VectorWasmType, buffer = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, buffer = vector::<u8, allocator<u8>>::new());
         let mut bytes = PreparseDataBuilderByteData::new();
         PreparseDataBuilderByteData::start(&raw mut bytes, &raw mut buffer);
         PreparseDataBuilderByteData::reserve(&raw mut bytes, 32);
         PreparseDataBuilderByteData::reserve(&raw mut bytes, 32);
-        let _cmp = cmp_eq_impl_13::<usize, i32>(VectorWasmType::size(&raw const buffer), 32);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const buffer), 32);
         rt::check!(_cmp, v8_fatal, c"buffer.size() == 32");
         let buffer_size: i32 = 64;
         PreparseDataBuilderByteData::reserve(&raw mut bytes, buffer_size as usize);
-        let _cmp = cmp_eq_impl_13::<usize, i32>(VectorWasmType::size(&raw const buffer), buffer_size);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const buffer), buffer_size);
         rt::check!(_cmp, v8_fatal, c"buffer.size() == kBufferSize");
         PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 1983);
         PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 2147483647);
@@ -2258,20 +1989,21 @@ impl PreParserTestProducingAndConsumingByteDataTest {
         PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 0xff);
         // End with a lonely quarter.
         PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 2);
-        let _cmp = cmp_eq_impl_13::<usize, i32>(VectorWasmType::size(&raw const buffer), 64);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const buffer), 64);
         rt::check!(_cmp, v8_fatal, c"buffer.size() == 64");
         let data_size: i32 = 21;
         check_eq!(PreparseDataBuilderByteData::length(&raw const bytes), data_size, c"bytes.length() == kDataSize");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(VectorWasmType::size(&raw const buffer), buffer_size);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const buffer), buffer_size);
         rt::check!(_cmp, v8_fatal, c"buffer.size() == kBufferSize");
         // Copy buffer for sanity checks later-on.
-        rt::object!(copied_buffer = VectorWasmType::construct_copy_vector(&raw const buffer));
+        rt::scoped!(vector<u8, allocator<u8>>, copied_buffer = vector::<u8, allocator<u8>>::new_copy_vector(&raw const buffer));
         // Move the data from the temporary buffer into the zone for later
         // serialization.
         PreparseDataBuilderByteData::finalize(&raw mut bytes, zone);
-        let _cmp = cmp_eq_impl_13::<usize, i32>(VectorWasmType::size(&raw const buffer), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const buffer), 0);
         rt::check!(_cmp, v8_fatal, c"buffer.size() == 0");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(VectorWasmType::size(copied_buffer), buffer_size);
+        let _cmp =
+            cmp_eq_impl_i32_lhs::<usize>(vector::<u8, allocator<u8>>::size(&raw const copied_buffer), buffer_size);
         rt::check!(_cmp, v8_fatal, c"copied_buffer.size() == kBufferSize");
         // Serialize as a ZoneConsumedPreparseData, and read back data.
         let data_in_zone = PreparseDataBuilderByteData::copy_to_zone(&raw mut bytes, zone, 0);
@@ -2284,8 +2016,8 @@ impl PreParserTestProducingAndConsumingByteDataTest {
             c"wrapper->data_length() == kDataSize"
         );
         for i in 0..data_size {
-            let _cmp = cmp_eq_impl_2(
-                *VectorWasmType::at(copied_buffer, i as usize),
+            let _cmp = cmp_eq_impl_u8_u8(
+                *vector::<u8, allocator<u8>>::at_mut(&raw mut copied_buffer, i as usize),
                 (*ZoneVectorWrapper::arrow(&raw const wrapper)).get(i),
             );
             rt::check!(_cmp, v8_fatal, c"copied_buffer.at(i) == wrapper->get(i)");
@@ -2432,8 +2164,8 @@ impl PreParserTestProducingAndConsumingByteDataTest {
         let mut bytes_for_reading = BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::new();
         ReadingScope::<Tagged<PreparseData>>::with_consumed_data(&raw mut bytes_for_reading, data_on_heap.deref());
         for i in 0..data_size {
-            let _cmp = cmp_eq_impl_2(
-                *VectorWasmType::index(copied_buffer, i as usize),
+            let _cmp = cmp_eq_impl_u8_u8(
+                *vector::<u8, allocator<u8>>::index_mut(&raw mut copied_buffer, i as usize),
                 PreparseData::get(data_on_heap.arrow().arrow().arrow(), i),
             );
             rt::check!(_cmp, v8_fatal, c"copied_buffer[i] == data_on_heap->get(i)");
@@ -2563,45 +2295,7 @@ pub static PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_pre_parser_test_producing_and_consuming_byte_data_test_test_info() {
     *PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPreParserTestProducingAndConsumingByteDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ProducingAndConsumingByteData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    835,
-                );
-                t_2.live()
-            },
-            get_type_id_pre_parser_test(),
-            SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                835,
-            ),
-            SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                835,
-            ),
-            UniquePtrPreParserTestProducingAndConsumingByteDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PreParserTestProducingAndConsumingByteDataTest>>(TestFactoryImplVtable::<PreParserTestProducingAndConsumingByteDataTest>::new_pre_parser_test_producing_and_consuming_byte_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProducingAndConsumingByteData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 835)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 835), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 835), UniquePtrPreParserTestProducingAndConsumingByteDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PreParserTestProducingAndConsumingByteDataTest>, UniquePtrPreParserTestProducingAndConsumingByteDataTest>(TestFactoryImpl::<PreParserTestProducingAndConsumingByteDataTest>::new_pre_parser_test_producing_and_consuming_byte_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2609,8 +2303,7 @@ impl PreParserTestProducingAndConsumingByteDataTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -2679,45 +2372,7 @@ pub static PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_pre_parser_test_default_expression_is_not_this_test_test_info() {
     *PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPreParserTestDefaultExpressionIsNotThisTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DefaultExpressionIsNotThis".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1010,
-                );
-                t_2.live()
-            },
-            get_type_id_pre_parser_test(),
-            SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                1010,
-            ),
-            SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                1010,
-            ),
-            UniquePtrPreParserTestDefaultExpressionIsNotThisTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PreParserTestDefaultExpressionIsNotThisTest>>(TestFactoryImplVtable::<PreParserTestDefaultExpressionIsNotThisTest>::new_pre_parser_test_default_expression_is_not_this_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultExpressionIsNotThis".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1010)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 1010), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 1010), UniquePtrPreParserTestDefaultExpressionIsNotThisTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PreParserTestDefaultExpressionIsNotThisTest>, UniquePtrPreParserTestDefaultExpressionIsNotThisTest>(TestFactoryImpl::<PreParserTestDefaultExpressionIsNotThisTest>::new_pre_parser_test_default_expression_is_not_this_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2725,8 +2380,7 @@ impl PreParserTestDefaultExpressionIsNotThisTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_VTABLE);
     }
 
     #[inline]

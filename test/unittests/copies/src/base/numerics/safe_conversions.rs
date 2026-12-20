@@ -51,7 +51,7 @@ impl IsValueInRangeFastOp_3<i8, i16> {
 
 impl IsValueInRangeFastOp_2<u8, i16> {
     #[inline]
-    pub unsafe fn do_i16(value: i16) -> bool {
+    pub unsafe fn do_(value: i16) -> bool {
         // We cast a signed as unsigned to overflow negative values to the top,
         // then compare against whichever maximum is smaller, as our upper bound.
         as_unsigned(value) <= as_unsigned(COMMON_MAX_I16_U8)

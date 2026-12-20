@@ -175,7 +175,7 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
         let mut opcode = *pc as WasmOpcode;
         let acquire_release_atomic_enabled = true;
         match opcode {
-            // ********* Control opcodes *********
+            // Control opcodes
             EXPR_UNREACHABLE
             | EXPR_NOP
             | EXPR_NOP_FOR_TESTING_UNSUPPORTED_IN_LIFTOFF
@@ -240,13 +240,13 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                 return 1u32.wrapping_add(imm.base.length);
             }
             EXPR_THROW_REF => return 1,
-            // ********* Sign extension opcodes *********
+            // Sign extension opcodes
             EXPR_I32_S_EXTEND_I8
             | EXPR_I32_S_EXTEND_I16
             | EXPR_I64_S_EXTEND_I8
             | EXPR_I64_S_EXTEND_I16
             | EXPR_I64_S_EXTEND_I32 => return 1,
-            // ********* Core stack switching *******
+            // Core stack switching
             EXPR_CONT_NEW => {
                 let mut imm =
                     ContIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
@@ -350,7 +350,7 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                 MjsunitImmediatesPrinter::tag_index(ios, &raw mut tag);
                 return 1u32.wrapping_add(src.base.length).wrapping_add(tag.base.length);
             }
-            // ********* Misc opcodes *********
+            // Misc opcodes
             EXPR_CALL_FUNCTION | EXPR_RETURN_CALL => {
                 let mut imm =
                     CallFunctionImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
@@ -608,7 +608,7 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                 MjsunitImmediatesPrinter::memory_index(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.base.length);
             }
-            // ********* Prefixed opcodes *********
+            // Prefixed opcodes
             NUMERIC_PREFIX => {
                 let t = Decoder::read_prefixed_opcode_full_validation_tag(decoder as *mut Decoder, pc);
                 opcode = t.first;

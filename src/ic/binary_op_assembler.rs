@@ -7,22 +7,21 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
-use crate::experimental::redline::commands::selftest_selection;
-use crate::experimental::redline::core_::tunable;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::{function_102, function_2, function_55, function_59};
+use crate::lib::algorithm::CallWithContext;
+use crate::lib::functional::{__policy_storage, function, function_19, function_2, function_22};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
+use crate::lib::type_traits::{Call, CallWithArgs, CallWithStream};
 use crate::src::base::logging::unreachable;
-use crate::src::builtins::builtins_array_gen::Call;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1023_VALUE, SOURCE_LOCATION_IMPL_108_VALUE, SOURCE_LOCATION_IMPL_1133_VALUE,
-    SOURCE_LOCATION_IMPL_1218_VALUE, SOURCE_LOCATION_IMPL_1494_VALUE, SOURCE_LOCATION_IMPL_1495_VALUE,
-    SOURCE_LOCATION_IMPL_1796_VALUE, SOURCE_LOCATION_IMPL_1815_VALUE, SOURCE_LOCATION_IMPL_279_VALUE,
-    SOURCE_LOCATION_IMPL_778_VALUE, SOURCE_LOCATION_IMPL_939_VALUE,
+    SOURCE_LOCATION_IMPL_1019_VALUE, SOURCE_LOCATION_IMPL_108_VALUE, SOURCE_LOCATION_IMPL_1131_VALUE,
+    SOURCE_LOCATION_IMPL_1215_VALUE, SOURCE_LOCATION_IMPL_1491_VALUE, SOURCE_LOCATION_IMPL_1493_VALUE,
+    SOURCE_LOCATION_IMPL_1795_VALUE, SOURCE_LOCATION_IMPL_1815_VALUE, SOURCE_LOCATION_IMPL_278_VALUE,
+    SOURCE_LOCATION_IMPL_774_VALUE, SOURCE_LOCATION_IMPL_936_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_BIGINT, PHI_MACHINE_REPRESENTATION_OF_FLOAT64_T,
@@ -34,8 +33,7 @@ use crate::src::codegen::code_stub_assembler::{
 use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_4};
 use crate::src::codegen::tnode::{
     BoolT, Float64T, Int32T, IntPtrT, IntegralT, PHI_MACHINE_REPRESENTATION_OF, PHI_MACHINE_REPRESENTATION_OF_NUMBER,
-    PHI_MACHINE_REPRESENTATION_OF_OBJECT, PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, TNode, TNodeNumber, UintPtrT,
-    Word32T, WordT,
+    PHI_MACHINE_REPRESENTATION_OF_OBJECT, PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, TNode, UintPtrT, Word32T, WordT,
 };
 use crate::src::common::globals::{
     ADD_STRING_CONSTANT_INTERNALIZE_CACHE_SLOT_OFFSET, AddStringConstantAndInternalizeVariant,
@@ -45,10 +43,8 @@ use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::operation::Operation;
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, MessageWithSourceLocation, TypedCodeAssemblerVariable, TypedCodeAssemblerVariableHeapNumber,
-    cast_2,
+    CodeAssemblerVariable, MessageWithSourceLocation, TypedCodeAssemblerVariable, cast_2,
 };
-use crate::src::compiler::turboshaft::phase;
 use crate::src::execution::protectors::Protectors;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -64,7 +60,7 @@ use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged_index::TaggedIndex;
-use crate::src::objects::union::{UnionHeapObject, UnionObject};
+use crate::src::objects::union::{MaybeObject, Number, UnionHeapObject};
 use crate::src::runtime::runtime::FunctionId;
 use rt::offset_of;
 
@@ -85,13 +81,16 @@ impl BinaryOpAssembler {
 
     #[inline]
     pub unsafe fn make_vector_slot_feedback_updater(
-        ret: *mut function_102,
+        ret: *mut function<*const __policy_storage, *mut TNode<Smi>>,
         this: *mut Self,
         slot: TNode<UintPtrT>,
         maybe_feedback_vector: *const function_2<TNode<HeapObject>>,
         update_feedback_mode: UpdateFeedbackMode,
     ) {
-        function_102::construct_2::<*mut MakeVectorSlotFeedbackUpdaterClosure, MakeVectorSlotFeedbackUpdaterClosure>(
+        function::<*const __policy_storage, *mut TNode<Smi>>::construct_2::<
+            *mut MakeVectorSlotFeedbackUpdaterClosure,
+            MakeVectorSlotFeedbackUpdaterClosure,
+        >(
             ret,
             &mut rt::scoped(MakeVectorSlotFeedbackUpdaterClosure {
                 this_: this,
@@ -115,22 +114,22 @@ pub struct MakeVectorSlotFeedbackUpdaterClosure {
 
 impl MakeVectorSlotFeedbackUpdaterClosure {
     #[inline]
-    pub unsafe fn new_copy(p1: *const Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            this_: (*p1).this_,
-            maybe_feedback_vector: function_2::<TNode<HeapObject>>::new_copy(&raw const (*p1).maybe_feedback_vector),
-            slot: (*p1).slot,
-            update_feedback_mode: (*p1).update_feedback_mode,
+            this_: (*other).this_,
+            maybe_feedback_vector: function_2::<TNode<HeapObject>>::new_copy(&raw const (*other).maybe_feedback_vector),
+            slot: (*other).slot,
+            update_feedback_mode: (*other).update_feedback_mode,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            this_: (*p1).this_,
-            maybe_feedback_vector: function_2::<TNode<HeapObject>>::new_copy(&raw const (*p1).maybe_feedback_vector),
-            slot: (*p1).slot,
-            update_feedback_mode: (*p1).update_feedback_mode,
+            this_: (*other).this_,
+            maybe_feedback_vector: function_2::<TNode<HeapObject>>::new_copy(&raw const (*other).maybe_feedback_vector),
+            slot: (*other).slot,
+            update_feedback_mode: (*other).update_feedback_mode,
         }
     }
 
@@ -161,14 +160,15 @@ impl rt::Destroy for MakeVectorSlotFeedbackUpdaterClosure {
 impl BinaryOpAssembler {
     #[inline]
     pub unsafe fn make_embedded_feedback_updater(
-        ret: *mut function_102,
+        ret: *mut function<*const __policy_storage, *mut TNode<Smi>>,
         this: *mut Self,
         bytecode_array: TNode<BytecodeArray>,
         feedback_offset: TNode<IntPtrT>,
     ) {
-        function_102::construct::<BinaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure>(
-            ret,
-            BinaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure { this_: this, bytecode_array, feedback_offset },
+        function::<*const __policy_storage, *mut TNode<Smi>>::construct::<
+            BinaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure,
+        >(
+            ret, BinaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure { this_: this, bytecode_array, feedback_offset }
         );
     }
 }
@@ -205,7 +205,7 @@ impl BinaryOpAssembler {
         update_feedback_mode: UpdateFeedbackMode,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
-        rt::temp!(t, function_102);
+        rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
         Self::make_vector_slot_feedback_updater(t.p(), this, slot, maybe_feedback_vector, update_feedback_mode);
         Self::generate_add_with_feedback(this, context, left, right, t.live(), rhs_known_smi)
     }
@@ -215,7 +215,7 @@ impl BinaryOpAssembler {
         p1: *const function_2<TNode<Context>>,
         p2: usize,
         p3: usize,
-        p4: *const function_102,
+        p4: *const function<*const __policy_storage, *mut TNode<Smi>>,
         p5: bool,
     ) -> TNode<Object> {
         Self::generate_add_with_feedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
@@ -238,7 +238,7 @@ impl BinaryOpAssembler {
             rt::same_bytes(p3),
             rt::same_bytes(p4),
             p5,
-            UpdateFeedbackMode::update_feedback_mode(p6),
+            UpdateFeedbackMode::from_raw(p6),
             p7,
         )
     }
@@ -260,7 +260,7 @@ impl BinaryOpAssembler {
             rt::same_bytes(p3),
             rt::same_bytes(p4),
             p5,
-            UpdateFeedbackMode::update_feedback_mode(p6),
+            UpdateFeedbackMode::from_raw(p6),
             p7,
         )
     }
@@ -270,7 +270,7 @@ impl BinaryOpAssembler {
         p1: *const function_2<TNode<Context>>,
         p2: usize,
         p3: usize,
-        p4: *const function_102,
+        p4: *const function<*const __policy_storage, *mut TNode<Smi>>,
         p5: bool,
     ) -> TNode<Object> {
         Self::generate_subtract_with_feedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
@@ -281,7 +281,7 @@ impl BinaryOpAssembler {
         p1: *const function_2<TNode<Context>>,
         p2: usize,
         p3: usize,
-        p4: *const function_102,
+        p4: *const function<*const __policy_storage, *mut TNode<Smi>>,
         p5: bool,
     ) -> TNode<Object> {
         Self::generate_multiply_with_feedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
@@ -292,7 +292,7 @@ impl BinaryOpAssembler {
         p1: *const function_2<TNode<Context>>,
         p2: usize,
         p3: usize,
-        p4: *const function_102,
+        p4: *const function<*const __policy_storage, *mut TNode<Smi>>,
         p5: bool,
     ) -> TNode<Object> {
         Self::generate_divide_with_feedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
@@ -303,7 +303,7 @@ impl BinaryOpAssembler {
         p1: *const function_2<TNode<Context>>,
         p2: usize,
         p3: usize,
-        p4: *const function_102,
+        p4: *const function<*const __policy_storage, *mut TNode<Smi>>,
         p5: bool,
     ) -> TNode<Object> {
         Self::generate_modulus_with_feedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
@@ -314,7 +314,7 @@ impl BinaryOpAssembler {
         p1: *const function_2<TNode<Context>>,
         p2: usize,
         p3: usize,
-        p4: *const function_102,
+        p4: *const function<*const __policy_storage, *mut TNode<Smi>>,
         p5: bool,
     ) -> TNode<Object> {
         Self::generate_exponentiate_with_feedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
@@ -326,7 +326,7 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         left: TNode<Object>,
         right: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         Self::generate_bitwise_binary_op_with_feedback(
@@ -346,7 +346,7 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         left: TNode<Object>,
         right: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         Self::generate_bitwise_binary_op_with_feedback(
@@ -366,7 +366,7 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         left: TNode<Object>,
         right: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         Self::generate_bitwise_binary_op_with_feedback(
@@ -386,7 +386,7 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         left: TNode<Object>,
         right: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         Self::generate_bitwise_binary_op_with_feedback(
@@ -406,7 +406,7 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         left: TNode<Object>,
         right: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         Self::generate_bitwise_binary_op_with_feedback(
@@ -426,7 +426,7 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         left: TNode<Object>,
         right: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         Self::generate_bitwise_binary_op_with_feedback(
@@ -447,7 +447,7 @@ impl BinaryOpAssembler {
         left: TNode<Object>,
         right: TNode<Object>,
         context: *const function_2<TNode<Context>>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         if rhs_known_smi {
@@ -490,7 +490,7 @@ impl BinaryOpAssembler {
             left,
             right,
             t.live(),
-            std::ptr::null::<function_102>(),
+            std::ptr::null::<function<*const __policy_storage, *mut TNode<Smi>>>(),
         )
     }
 }
@@ -523,36 +523,11 @@ impl rt::Destroy for BinaryOpAssembler {
     unsafe fn destroy(this: *mut BinaryOpAssembler) { BinaryOpAssembler::destroy(this) }
 }
 
-impl New<*const MakeVectorSlotFeedbackUpdaterClosure, false, (), (), (), false>
-    for MakeVectorSlotFeedbackUpdaterClosure
-{
-    #[inline(always)]
-    unsafe fn new(p1: *const Self) -> Self { MakeVectorSlotFeedbackUpdaterClosure::new_copy(p1) }
-}
-
-impl Call<TNode<Smi>, ()> for MakeVectorSlotFeedbackUpdaterClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, feedback: TNode<Smi>) {
-        MakeVectorSlotFeedbackUpdaterClosure::call(this, feedback)
-    }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for MakeVectorSlotFeedbackUpdaterClosure {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MakeVectorSlotFeedbackUpdaterClosure::destroy(this) }
-}
-
-impl Call<TNode<Smi>, ()> for BinaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, feedback: TNode<Smi>) {
-        BinaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure::call(this, feedback)
-    }
-}
-
-impl selftest_selection::Call<TNode<Context>, 0> for GenerateBitwiseBinaryOpClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateBitwiseBinaryOpClosure::call(this) }
-}
+rt::forward!(MakeVectorSlotFeedbackUpdaterClosure as NewWithZone<*const MakeVectorSlotFeedbackUpdaterClosure, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(MakeVectorSlotFeedbackUpdaterClosure as CallWithArgs<TNode<Smi>, ()>: call(this: *const Self, feedback: TNode<Smi>) = Self::call);
+rt::forward!(MakeVectorSlotFeedbackUpdaterClosure as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BinaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure as CallWithArgs<TNode<Smi>, ()>: call(this: *const Self, feedback: TNode<Smi>) = Self::call);
+rt::forward!(GenerateBitwiseBinaryOpClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[inline]
 pub unsafe fn is_bigint64_op_supported(assembler: *mut BinaryOpAssembler, op: Operation) -> bool {
@@ -569,7 +544,7 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         lhs: TNode<Object>,
         rhs: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         // Shared entry for floating point addition.
@@ -672,19 +647,41 @@ impl BinaryOpAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_not_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(lhs),
+                TNode::<MaybeObject>::from_t_node_object(lhs),
             )),
             if_lhsisnotsmi,
             if_lhsissmi,
             BranchHint::None,
         );
-        let is_additive_safe_integer_feedback = BinaryOpAssemblerGenerateAddWithFeedbackClosure_3 { this_: this };
+        let is_additive_safe_integer_feedback = move |mut value: TNode<Float64T>| -> TNode<BoolT> {
+            rt::temp!(t, function_2<TNode<BoolT>>);
+            rt::temp!(t_2, function_2<TNode<BoolT>>);
+            CodeStubAssembler::select::<BoolT, { PHI_MACHINE_REPRESENTATION_OF as u8 }>(
+                this as *mut CodeStubAssembler,
+                CodeStubAssembler::is_additive_safe_integer_feedback_enabled(this as *mut CodeStubAssembler),
+                {
+                    function_2::<TNode<BoolT>>::construct::<BinaryOpAssemblerGenerateAddWithFeedbackClosure>(
+                        t.p(),
+                        BinaryOpAssemblerGenerateAddWithFeedbackClosure { this_: this, value: &raw mut value },
+                    );
+                    t.live()
+                },
+                {
+                    function_2::<TNode<BoolT>>::construct::<BinaryOpAssemblerGenerateAddWithFeedbackClosure_2>(
+                        t_2.p(),
+                        BinaryOpAssemblerGenerateAddWithFeedbackClosure_2 { this_: this },
+                    );
+                    t_2.live()
+                },
+                BranchHint::None,
+            )
+        };
         bind!(this, if_lhsissmi);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
                 c"lhs is Smi".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1495_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1493_VALUE.p() }),
             ),
         );
         let lhs_smi =
@@ -711,7 +708,7 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(rhs),
+                    TNode::<MaybeObject>::from_t_node_object(rhs),
                 )),
                 if_rhsissmi,
                 if_rhsisnotsmi,
@@ -741,10 +738,7 @@ impl BinaryOpAssembler {
                 var_type_feedback,
                 CodeStubAssembler::select_smi_constant(
                     this as *mut CodeStubAssembler,
-                    BinaryOpAssemblerGenerateAddWithFeedbackClosure_3::call(
-                        &raw const is_additive_safe_integer_feedback,
-                        TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_rhs),
-                    ),
+                    is_additive_safe_integer_feedback(TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_rhs)),
                     BinaryOperationFeedbackType::AdditiveSafeInteger as i32,
                     BinaryOperationFeedbackType::Number as i32,
                 ),
@@ -757,7 +751,7 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
                     c"perform smi operation".as_ptr(),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1023_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1019_VALUE.p() }),
                 ),
             );
             // If rhs is known to be an Smi we want to fast path Smi operation. This
@@ -786,7 +780,10 @@ impl BinaryOpAssembler {
                     BinaryOperationFeedbackType::SignedSmall,
                 ),
             );
-            function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+            function::<*const __policy_storage, *mut TNode<Smi>>::call(
+                feedback_updater,
+                TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            );
             TypedCodeAssemblerVariable::<Object>::assign(var_result, TNode::<Object>::from_t_node_smi(smi_result));
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
             bind!(this, if_overflow);
@@ -839,7 +836,7 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(rhs),
+                    TNode::<MaybeObject>::from_t_node_object(rhs),
                 )),
                 if_rhsissmi,
                 if_rhsisnotsmi,
@@ -874,19 +871,21 @@ impl BinaryOpAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(BinaryOpAssemblerGenerateAddWithFeedbackClosure_3::call(
-                    &raw const is_additive_safe_integer_feedback,
-                    TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_lhs),
-                )),
+                TNode::<IntegralT>::from_t_node(is_additive_safe_integer_feedback(TypedCodeAssemblerVariable::<
+                    Float64T,
+                >::value(
+                    var_fadd_lhs
+                ))),
                 do_fadd,
                 GotoHint::None,
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(BinaryOpAssemblerGenerateAddWithFeedbackClosure_3::call(
-                    &raw const is_additive_safe_integer_feedback,
-                    TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_rhs),
-                )),
+                TNode::<IntegralT>::from_t_node(is_additive_safe_integer_feedback(TypedCodeAssemblerVariable::<
+                    Float64T,
+                >::value(
+                    var_fadd_rhs
+                ))),
                 do_fadd,
                 GotoHint::None,
             );
@@ -919,10 +918,7 @@ impl BinaryOpAssembler {
             var_type_feedback,
             CodeStubAssembler::select_smi_constant(
                 this as *mut CodeStubAssembler,
-                BinaryOpAssemblerGenerateAddWithFeedbackClosure_3::call(
-                    &raw const is_additive_safe_integer_feedback,
-                    TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_lhs),
-                ),
+                is_additive_safe_integer_feedback(TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_lhs)),
                 BinaryOperationFeedbackType::AdditiveSafeInteger as i32,
                 BinaryOperationFeedbackType::Number as i32,
             ),
@@ -930,7 +926,7 @@ impl BinaryOpAssembler {
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, do_fadd);
         bind!(this, do_fadd);
         {
-            let value = CodeAssembler::float64_add(
+            let mut value = CodeAssembler::float64_add(
                 &raw mut (*this).base.base_code_assembler,
                 TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_lhs),
                 TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_rhs),
@@ -966,10 +962,7 @@ impl BinaryOpAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(BinaryOpAssemblerGenerateAddWithFeedbackClosure_3::call(
-                    &raw const is_additive_safe_integer_feedback,
-                    value,
-                )),
+                TNode::<IntegralT>::from_t_node(is_additive_safe_integer_feedback(value)),
                 additive_safe_integer_overflow_check_done,
                 GotoHint::None,
             );
@@ -982,7 +975,10 @@ impl BinaryOpAssembler {
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, additive_safe_integer_overflow_check_done);
             bind!(this, additive_safe_integer_overflow_check_done);
-            function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+            function::<*const __policy_storage, *mut TNode<Smi>>::call(
+                feedback_updater,
+                TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
         }
         bind!(this, if_lhsisnotnumber);
@@ -1019,7 +1015,7 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(rhs),
+                    TNode::<MaybeObject>::from_t_node_object(rhs),
                 )),
                 call_with_oddball_feedback,
                 GotoHint::None,
@@ -1043,7 +1039,7 @@ impl BinaryOpAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_object(rhs),
+                        TNode::<MaybeObject>::from_t_node_object(rhs),
                     )),
                     call_with_any_feedback,
                     GotoHint::None,
@@ -1145,7 +1141,10 @@ impl BinaryOpAssembler {
                             BinaryOperationFeedbackType::String,
                         ),
                     );
-                    function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+                    function::<*const __policy_storage, *mut TNode<Smi>>::call(
+                        feedback_updater,
+                        TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+                    );
                     TypedCodeAssemblerVariable::<Object>::assign(
                         var_result,
                         CodeAssembler::call_builtin::<Object, Object, Object>(
@@ -1176,16 +1175,16 @@ impl BinaryOpAssembler {
                         &raw mut (*this).base.base_code_assembler,
                         TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                             this as *mut CodeStubAssembler,
-                            TNode::<UnionObject>::from_t_node_object(CodeStubAssembler::load_object_field(
+                            TNode::<UnionHeapObject>::from_t_node_object(CodeStubAssembler::load_object_field(
                                 this as *mut CodeStubAssembler,
                                 TNode::<HeapObject>::from_t_node_property_cell(to_primitive_protector),
                                 offset_of!(PropertyCell, value) as i32,
                             )),
-                            TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                            TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
                                 &raw mut (*this).base.base_code_assembler,
                                 Protectors::PROTECTOR_INVALID,
                             )),
-                            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_939_VALUE.p() }),
+                            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_936_VALUE.p() }),
                         )),
                         call_with_any_feedback,
                         GotoHint::None,
@@ -1197,7 +1196,10 @@ impl BinaryOpAssembler {
                             BinaryOperationFeedbackType::StringOrStringWrapper,
                         ),
                     );
-                    function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+                    function::<*const __policy_storage, *mut TNode<Smi>>::call(
+                        feedback_updater,
+                        TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+                    );
                     let rhs_string =
                         <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<
                             Object,
@@ -1320,7 +1322,10 @@ impl BinaryOpAssembler {
                         BinaryOperationFeedbackType::BigInt64,
                     ),
                 );
-                function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+                function::<*const __policy_storage, *mut TNode<Smi>>::call(
+                    feedback_updater,
+                    TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+                );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
                 bind!(this, if_overflow);
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, bigint);
@@ -1350,9 +1355,7 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
-                        var_result,
-                    )),
+                    TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(var_result)),
                 )),
                 bigint_too_big,
                 GotoHint::None,
@@ -1364,11 +1367,14 @@ impl BinaryOpAssembler {
                     BinaryOperationFeedbackType::BigInt,
                 ),
             );
-            function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+            function::<*const __policy_storage, *mut TNode<Smi>>::call(
+                feedback_updater,
+                TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
             bind!(this, bigint_too_big);
             // Update feedback to prevent deopt loop.
-            function_102::call(
+            function::<*const __policy_storage, *mut TNode<Smi>>::call(
                 feedback_updater,
                 CodeAssembler::smi_constant_binary_operation_feedback_type(
                     &raw mut (*this).base.base_code_assembler,
@@ -1403,7 +1409,10 @@ impl BinaryOpAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, call_add_stub);
         bind!(this, call_add_stub);
-        function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+        function::<*const __policy_storage, *mut TNode<Smi>>::call(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+        );
         TypedCodeAssemblerVariable::<Object>::assign(
             var_result,
             CodeAssembler::call_builtin::<Object, Object, Object>(
@@ -1417,39 +1426,6 @@ impl BinaryOpAssembler {
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
         bind!(this, end);
         TypedCodeAssemblerVariable::<Object>::value(var_result)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BinaryOpAssemblerGenerateAddWithFeedbackClosure_3 {
-    pub this_: *mut BinaryOpAssembler,
-}
-
-impl BinaryOpAssemblerGenerateAddWithFeedbackClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, mut value: TNode<Float64T>) -> TNode<BoolT> {
-        rt::temp!(t, function_2<TNode<BoolT>>);
-        rt::temp!(t_2, function_2<TNode<BoolT>>);
-        CodeStubAssembler::select::<BoolT, { PHI_MACHINE_REPRESENTATION_OF as u8 }>(
-            (*this).this_ as *mut CodeStubAssembler,
-            CodeStubAssembler::is_additive_safe_integer_feedback_enabled((*this).this_ as *mut CodeStubAssembler),
-            {
-                function_2::<TNode<BoolT>>::construct::<BinaryOpAssemblerGenerateAddWithFeedbackClosure>(
-                    t.p(),
-                    BinaryOpAssemblerGenerateAddWithFeedbackClosure { this_: (*this).this_, value: &raw mut value },
-                );
-                t.live()
-            },
-            {
-                function_2::<TNode<BoolT>>::construct::<BinaryOpAssemblerGenerateAddWithFeedbackClosure_2>(
-                    t_2.p(),
-                    BinaryOpAssemblerGenerateAddWithFeedbackClosure_2 { this_: (*this).this_ },
-                );
-                t_2.live()
-            },
-            BranchHint::None,
-        )
     }
 }
 
@@ -1480,15 +1456,8 @@ impl BinaryOpAssemblerGenerateAddWithFeedbackClosure_2 {
     }
 }
 
-impl selftest_selection::Call<TNode<BoolT>, 0> for BinaryOpAssemblerGenerateAddWithFeedbackClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<BoolT> { BinaryOpAssemblerGenerateAddWithFeedbackClosure::call(this) }
-}
-
-impl selftest_selection::Call<TNode<BoolT>, 0> for BinaryOpAssemblerGenerateAddWithFeedbackClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<BoolT> { BinaryOpAssemblerGenerateAddWithFeedbackClosure_2::call(this) }
-}
+rt::forward!(BinaryOpAssemblerGenerateAddWithFeedbackClosure as Call<TNode<BoolT>, 0, (), ()>: call(this: *const Self) -> TNode<BoolT> = Self::call);
+rt::forward!(BinaryOpAssemblerGenerateAddWithFeedbackClosure_2 as Call<TNode<BoolT>, 0, (), ()>: call(this: *const Self) -> TNode<BoolT> = Self::call);
 
 impl BinaryOpAssembler {
     pub unsafe fn generate_add_lhs_is_string_constant_internalize_with_feedback(
@@ -1668,7 +1637,7 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(other_operand),
+                    TNode::<MaybeObject>::from_t_node_object(other_operand),
                 )),
                 set_feedback_to_any_then_slow,
                 GotoHint::None,
@@ -1748,8 +1717,8 @@ impl BinaryOpAssembler {
             );
             TypedCodeAssemblerVariable::<Object>::assign(
                 var_maybe_cache,
-                <CodeAssemblerCheckedNode<UnionHeapObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
-                    UnionHeapObject,
+                <CodeAssemblerCheckedNode<MaybeObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
+                    MaybeObject,
                 >(
                     &raw mut (*this).base.base_code_assembler,
                     CodeStubAssembler::load_feedback_vector_slot::<UintPtrT>(
@@ -1772,13 +1741,13 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                    TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                         var_maybe_cache,
                     )),
-                    TNode::<UnionObject>::from_t_node_symbol_read_only(
+                    TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
                         CodeStubAssembler::uninitialized_symbol_constant(this as *mut CodeStubAssembler),
                     ),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1796_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1795_VALUE.p() }),
                 )),
                 next,
                 GotoHint::None,
@@ -1810,11 +1779,7 @@ impl BinaryOpAssembler {
             rt::object!(
                 index_found = CodeAssemblerLabel::construct_with_vars(
                     &raw mut (*this).base.base_code_assembler,
-                    initializer_list::<*mut CodeAssemblerVariable> {
-                        __begin: &[var_entry as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
-                            as *const *mut CodeAssemblerVariable,
-                        __size: 1
-                    },
+                    initializer_list::of(&[var_entry as *mut CodeAssemblerVariable]),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
@@ -1882,9 +1847,9 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         lhs: TNode<Object>,
         rhs: TNode<Object>,
-        feedback_updater: *const function_102,
-        smi_operation: *const function_59,
-        float_operation: *const function_55,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
+        smi_operation: *const function_22,
+        float_operation: *const function_19,
         op: Operation,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
@@ -1980,7 +1945,7 @@ impl BinaryOpAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_not_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(lhs),
+                TNode::<MaybeObject>::from_t_node_object(lhs),
             )),
             if_lhsisnotsmi,
             if_lhsissmi,
@@ -1992,7 +1957,7 @@ impl BinaryOpAssembler {
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
                 c"lhs is Smi".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_279_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_278_VALUE.p() }),
             ),
         );
         let lhs_smi =
@@ -2019,7 +1984,7 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(rhs),
+                    TNode::<MaybeObject>::from_t_node_object(rhs),
                 )),
                 if_rhsissmi,
                 if_rhsisnotsmi,
@@ -2053,12 +2018,12 @@ impl BinaryOpAssembler {
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
                 c"perform smi operation".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1218_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1215_VALUE.p() }),
             ),
         );
         TypedCodeAssemblerVariable::<Object>::assign(
             var_result,
-            function_59::call::<*mut TypedCodeAssemblerVariable<Smi>>(
+            function_22::call::<*mut TypedCodeAssemblerVariable<Smi>>(
                 smi_operation,
                 lhs_smi,
                 <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
@@ -2069,14 +2034,17 @@ impl BinaryOpAssembler {
                 var_type_feedback,
             ),
         );
-        function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+        function::<*const __policy_storage, *mut TNode<Smi>>::call(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+        );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
         bind!(this, if_lhsisnotsmi);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
                 c"lhs is not Smi".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_778_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_774_VALUE.p() }),
             ),
         );
         // Check if the {lhs} is a HeapNumber.
@@ -2108,7 +2076,7 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(rhs),
+                    TNode::<MaybeObject>::from_t_node_object(rhs),
                 )),
                 if_rhsissmi,
                 if_rhsisnotsmi,
@@ -2163,10 +2131,13 @@ impl BinaryOpAssembler {
                 BinaryOperationFeedbackType::Number,
             ),
         );
-        function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+        function::<*const __policy_storage, *mut TNode<Smi>>::call(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+        );
         let lhs_value = TypedCodeAssemblerVariable::<Float64T>::value(var_float_lhs);
         let rhs_value = TypedCodeAssemblerVariable::<Float64T>::value(var_float_rhs);
-        let value = function_55::call(float_operation, lhs_value, rhs_value);
+        let value = function_19::call(float_operation, lhs_value, rhs_value);
         TypedCodeAssemblerVariable::<Object>::assign(
             var_result,
             TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
@@ -2231,7 +2202,7 @@ impl BinaryOpAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_object(rhs),
+                        TNode::<MaybeObject>::from_t_node_object(rhs),
                     )),
                     if_rhsissmi,
                     if_rhsisnotsmi,
@@ -2271,7 +2242,7 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(rhs),
+                    TNode::<MaybeObject>::from_t_node_object(rhs),
                 )),
                 call_with_any_feedback,
                 GotoHint::None,
@@ -2346,7 +2317,10 @@ impl BinaryOpAssembler {
                     BinaryOperationFeedbackType::BigInt64,
                 ),
             );
-            function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+            function::<*const __policy_storage, *mut TNode<Smi>>::call(
+                feedback_updater,
+                TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            );
             rt::object!(
                 TypedCodeAssemblerVariable<UintPtrT>,
                 lhs_raw = TypedCodeAssemblerVariable::<UintPtrT>::construct::<
@@ -2452,7 +2426,7 @@ impl BinaryOpAssembler {
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
                     bind!(this, if_div_zero);
                     // Update feedback to prevent deopt loop.
-                    function_102::call(
+                    function::<*const __policy_storage, *mut TNode<Smi>>::call(
                         feedback_updater,
                         CodeAssembler::smi_constant_binary_operation_feedback_type(
                             &raw mut (*this).base.base_code_assembler,
@@ -2496,7 +2470,7 @@ impl BinaryOpAssembler {
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
                     bind!(this, if_div_zero);
                     // Update feedback to prevent deopt loop.
-                    function_102::call(
+                    function::<*const __policy_storage, *mut TNode<Smi>>::call(
                         feedback_updater,
                         CodeAssembler::smi_constant_binary_operation_feedback_type(
                             &raw mut (*this).base.base_code_assembler,
@@ -2525,7 +2499,10 @@ impl BinaryOpAssembler {
                 BinaryOperationFeedbackType::BigInt,
             ),
         );
-        function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+        function::<*const __policy_storage, *mut TNode<Smi>>::call(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+        );
         match op {
             Operation::Subtract => {
                 TypedCodeAssemblerVariable::<Object>::assign(
@@ -2543,7 +2520,7 @@ impl BinaryOpAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                        TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                             var_result,
                         )),
                     )),
@@ -2551,7 +2528,7 @@ impl BinaryOpAssembler {
                     GotoHint::None,
                 );
                 // Update feedback to prevent deopt loop.
-                function_102::call(
+                function::<*const __policy_storage, *mut TNode<Smi>>::call(
                     feedback_updater,
                     CodeAssembler::smi_constant_binary_operation_feedback_type(
                         &raw mut (*this).base.base_code_assembler,
@@ -2588,7 +2565,7 @@ impl BinaryOpAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                        TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                             var_result,
                         )),
                     )),
@@ -2600,21 +2577,21 @@ impl BinaryOpAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                        TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                             var_result,
                         )),
-                        TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                        TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
                             &raw mut (*this).base.base_code_assembler,
                             1,
                         )),
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1494_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1491_VALUE.p() }),
                     )),
                     termination_requested,
                     GotoHint::None,
                 );
                 // Handles BigIntTooBig exception.
                 // Update feedback to prevent deopt loop.
-                function_102::call(
+                function::<*const __policy_storage, *mut TNode<Smi>>::call(
                     feedback_updater,
                     CodeAssembler::smi_constant_binary_operation_feedback_type(
                         &raw mut (*this).base.base_code_assembler,
@@ -2656,7 +2633,7 @@ impl BinaryOpAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                        TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                             var_result,
                         )),
                     )),
@@ -2668,10 +2645,10 @@ impl BinaryOpAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                        TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                             var_result,
                         )),
-                        TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                        TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
                             &raw mut (*this).base.base_code_assembler,
                             1,
                         )),
@@ -2682,7 +2659,7 @@ impl BinaryOpAssembler {
                 );
                 // Handles BigIntDivZero exception.
                 // Update feedback to prevent deopt loop.
-                function_102::call(
+                function::<*const __policy_storage, *mut TNode<Smi>>::call(
                     feedback_updater,
                     CodeAssembler::smi_constant_binary_operation_feedback_type(
                         &raw mut (*this).base.base_code_assembler,
@@ -2724,7 +2701,7 @@ impl BinaryOpAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                        TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                             var_result,
                         )),
                     )),
@@ -2736,21 +2713,21 @@ impl BinaryOpAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                        TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                             var_result,
                         )),
-                        TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                        TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
                             &raw mut (*this).base.base_code_assembler,
                             1,
                         )),
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1133_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1131_VALUE.p() }),
                     )),
                     termination_requested,
                     GotoHint::None,
                 );
                 // Handles BigIntDivZero exception.
                 // Update feedback to prevent deopt loop.
-                function_102::call(
+                function::<*const __policy_storage, *mut TNode<Smi>>::call(
                     feedback_updater,
                     CodeAssembler::smi_constant_binary_operation_feedback_type(
                         &raw mut (*this).base.base_code_assembler,
@@ -2799,7 +2776,10 @@ impl BinaryOpAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, call_stub);
         bind!(this, call_stub);
-        function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback));
+        function::<*const __policy_storage, *mut TNode<Smi>>::call(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+        );
         let result: TNode<Object> = match op {
             Operation::Subtract => CodeAssembler::call_builtin::<Object, Object, Object>(
                 &raw mut (*this).base.base_code_assembler,
@@ -2849,15 +2829,15 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         lhs: TNode<Object>,
         rhs: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         let smi_function = BinaryOpAssemblerGenerateSubtractWithFeedbackClosure { this_: this, rhs_known_smi };
         let float_function = BinaryOpAssemblerGenerateSubtractWithFeedbackClosure_2 { this_: this };
         {
-            rt::temp!(t, function_59);
-            rt::temp!(t_2, function_55);
-            function_59::construct::<BinaryOpAssemblerGenerateSubtractWithFeedbackClosure>(t.p(), smi_function);
+            rt::temp!(t, function_22);
+            rt::temp!(t_2, function_19);
+            function_22::construct::<BinaryOpAssemblerGenerateSubtractWithFeedbackClosure>(t.p(), smi_function);
             Self::generate_binary_operation_with_feedback(
                 this,
                 context,
@@ -2866,7 +2846,7 @@ impl BinaryOpAssembler {
                 feedback_updater,
                 t.live(),
                 {
-                    function_55::construct::<BinaryOpAssemblerGenerateSubtractWithFeedbackClosure_2>(
+                    function_19::construct::<BinaryOpAssemblerGenerateSubtractWithFeedbackClosure_2>(
                         t_2.p(),
                         float_function,
                     );
@@ -2893,7 +2873,7 @@ impl BinaryOpAssemblerGenerateSubtractWithFeedbackClosure {
         lhs: TNode<Smi>,
         rhs: TNode<Smi>,
         var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
-    ) -> TNodeNumber {
+    ) -> TNode<Number> {
         rt::object!(
             end = CodeAssemblerLabel::construct(
                 &raw mut (*(*this).this_).base.base_code_assembler,
@@ -2901,8 +2881,8 @@ impl BinaryOpAssemblerGenerateSubtractWithFeedbackClosure {
             )
         );
         rt::object!(
-            TypedCodeAssemblerVariableHeapNumber,
-            var_result = TypedCodeAssemblerVariableHeapNumber::construct::<
+            TypedCodeAssemblerVariable<Number>,
+            var_result = TypedCodeAssemblerVariable::<Number>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_NUMBER as u8 },
             >(&raw mut (*(*this).this_).base.base_code_assembler)
         );
@@ -2919,9 +2899,9 @@ impl BinaryOpAssemblerGenerateSubtractWithFeedbackClosure {
                 }
             )
         );
-        TypedCodeAssemblerVariableHeapNumber::assign(
+        TypedCodeAssemblerVariable::<Number>::assign(
             var_result,
-            TNodeNumber::from_t_node_smi(CodeStubAssembler::try_smi_sub(
+            TNode::<Number>::from_t_node_smi(CodeStubAssembler::try_smi_sub(
                 (*this).this_ as *mut CodeStubAssembler,
                 lhs,
                 rhs,
@@ -2949,16 +2929,16 @@ impl BinaryOpAssemblerGenerateSubtractWithFeedbackClosure {
             CodeStubAssembler::smi_to_float64((*this).this_ as *mut CodeStubAssembler, lhs),
             CodeStubAssembler::smi_to_float64((*this).this_ as *mut CodeStubAssembler, rhs),
         );
-        TypedCodeAssemblerVariableHeapNumber::assign(
+        TypedCodeAssemblerVariable::<Number>::assign(
             var_result,
-            TNodeNumber::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
+            TNode::<Number>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
                 (*this).this_ as *mut CodeStubAssembler,
                 value,
             )),
         );
         CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, end);
         bind_4!(this, end);
-        TypedCodeAssemblerVariableHeapNumber::value(var_result)
+        TypedCodeAssemblerVariable::<Number>::value(var_result)
     }
 }
 
@@ -2975,28 +2955,8 @@ impl BinaryOpAssemblerGenerateSubtractWithFeedbackClosure_2 {
     }
 }
 
-impl phase::Call<TNode<Smi>, TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, TNodeNumber>
-    for BinaryOpAssemblerGenerateSubtractWithFeedbackClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: TNode<Smi>,
-        rhs: TNode<Smi>,
-        var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
-    ) -> TNodeNumber {
-        BinaryOpAssemblerGenerateSubtractWithFeedbackClosure::call(this, lhs, rhs, var_type_feedback)
-    }
-}
-
-impl tunable::Call<TNode<Float64T>, TNode<Float64T>, TNode<Float64T>>
-    for BinaryOpAssemblerGenerateSubtractWithFeedbackClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> {
-        BinaryOpAssemblerGenerateSubtractWithFeedbackClosure_2::call(this, lhs, rhs)
-    }
-}
+rt::forward!(BinaryOpAssemblerGenerateSubtractWithFeedbackClosure as CallWithStream<TNode<Smi>, TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, TNode<Number>>: call(this: *const Self, lhs: TNode<Smi>, rhs: TNode<Smi>, var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>) -> TNode<Number> = Self::call);
+rt::forward!(BinaryOpAssemblerGenerateSubtractWithFeedbackClosure_2 as CallWithContext<TNode<Float64T>, TNode<Float64T>, TNode<Float64T>>: call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> = Self::call);
 
 impl BinaryOpAssembler {
     pub unsafe fn generate_multiply_with_feedback(
@@ -3004,15 +2964,15 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         lhs: TNode<Object>,
         rhs: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         let smi_function = BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure { this_: this };
         let float_function = BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure_2 { this_: this };
         {
-            rt::temp!(t, function_59);
-            rt::temp!(t_2, function_55);
-            function_59::construct::<BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure>(t.p(), smi_function);
+            rt::temp!(t, function_22);
+            rt::temp!(t_2, function_19);
+            function_22::construct::<BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure>(t.p(), smi_function);
             Self::generate_binary_operation_with_feedback(
                 this,
                 context,
@@ -3021,7 +2981,7 @@ impl BinaryOpAssembler {
                 feedback_updater,
                 t.live(),
                 {
-                    function_55::construct::<BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure_2>(
+                    function_19::construct::<BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure_2>(
                         t_2.p(),
                         float_function,
                     );
@@ -3047,7 +3007,7 @@ impl BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure {
         lhs: TNode<Smi>,
         rhs: TNode<Smi>,
         var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
-    ) -> TNodeNumber {
+    ) -> TNode<Number> {
         let result = CodeStubAssembler::smi_mul((*this).this_ as *mut CodeStubAssembler, lhs, rhs);
         TypedCodeAssemblerVariable::<Smi>::assign(
             var_type_feedback,
@@ -3055,7 +3015,7 @@ impl BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure {
                 (*this).this_ as *mut CodeStubAssembler,
                 CodeStubAssembler::tagged_is_smi(
                     (*this).this_ as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_number(result),
+                    TNode::<MaybeObject>::from_t_node_number(result),
                 ),
                 BinaryOperationFeedbackType::SignedSmall as i32,
                 BinaryOperationFeedbackType::Number as i32,
@@ -3078,28 +3038,8 @@ impl BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure_2 {
     }
 }
 
-impl phase::Call<TNode<Smi>, TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, TNodeNumber>
-    for BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: TNode<Smi>,
-        rhs: TNode<Smi>,
-        var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
-    ) -> TNodeNumber {
-        BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure::call(this, lhs, rhs, var_type_feedback)
-    }
-}
-
-impl tunable::Call<TNode<Float64T>, TNode<Float64T>, TNode<Float64T>>
-    for BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> {
-        BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure_2::call(this, lhs, rhs)
-    }
-}
+rt::forward!(BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure as CallWithStream<TNode<Smi>, TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, TNode<Number>>: call(this: *const Self, lhs: TNode<Smi>, rhs: TNode<Smi>, var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>) -> TNode<Number> = Self::call);
+rt::forward!(BinaryOpAssemblerGenerateMultiplyWithFeedbackClosure_2 as CallWithContext<TNode<Float64T>, TNode<Float64T>, TNode<Float64T>>: call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> = Self::call);
 
 impl BinaryOpAssembler {
     pub unsafe fn generate_divide_with_feedback(
@@ -3107,15 +3047,15 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         dividend: TNode<Object>,
         divisor: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         let smi_function = BinaryOpAssemblerGenerateDivideWithFeedbackClosure { this_: this, rhs_known_smi };
         let float_function = BinaryOpAssemblerGenerateDivideWithFeedbackClosure_2 { this_: this };
         {
-            rt::temp!(t, function_59);
-            rt::temp!(t_2, function_55);
-            function_59::construct::<BinaryOpAssemblerGenerateDivideWithFeedbackClosure>(t.p(), smi_function);
+            rt::temp!(t, function_22);
+            rt::temp!(t_2, function_19);
+            function_22::construct::<BinaryOpAssemblerGenerateDivideWithFeedbackClosure>(t.p(), smi_function);
             Self::generate_binary_operation_with_feedback(
                 this,
                 context,
@@ -3124,7 +3064,7 @@ impl BinaryOpAssembler {
                 feedback_updater,
                 t.live(),
                 {
-                    function_55::construct::<BinaryOpAssemblerGenerateDivideWithFeedbackClosure_2>(
+                    function_19::construct::<BinaryOpAssemblerGenerateDivideWithFeedbackClosure_2>(
                         t_2.p(),
                         float_function,
                     );
@@ -3233,28 +3173,8 @@ impl BinaryOpAssemblerGenerateDivideWithFeedbackClosure_2 {
     }
 }
 
-impl phase::Call<TNode<Smi>, TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, TNode<Object>>
-    for BinaryOpAssemblerGenerateDivideWithFeedbackClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: TNode<Smi>,
-        rhs: TNode<Smi>,
-        var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
-    ) -> TNode<Object> {
-        BinaryOpAssemblerGenerateDivideWithFeedbackClosure::call(this, lhs, rhs, var_type_feedback)
-    }
-}
-
-impl tunable::Call<TNode<Float64T>, TNode<Float64T>, TNode<Float64T>>
-    for BinaryOpAssemblerGenerateDivideWithFeedbackClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> {
-        BinaryOpAssemblerGenerateDivideWithFeedbackClosure_2::call(this, lhs, rhs)
-    }
-}
+rt::forward!(BinaryOpAssemblerGenerateDivideWithFeedbackClosure as CallWithStream<TNode<Smi>, TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, TNode<Object>>: call(this: *const Self, lhs: TNode<Smi>, rhs: TNode<Smi>, var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>) -> TNode<Object> = Self::call);
+rt::forward!(BinaryOpAssemblerGenerateDivideWithFeedbackClosure_2 as CallWithContext<TNode<Float64T>, TNode<Float64T>, TNode<Float64T>>: call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> = Self::call);
 
 impl BinaryOpAssembler {
     pub unsafe fn generate_modulus_with_feedback(
@@ -3262,15 +3182,15 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         dividend: TNode<Object>,
         divisor: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         let smi_function = BinaryOpAssemblerGenerateModulusWithFeedbackClosure { this_: this };
         let float_function = BinaryOpAssemblerGenerateModulusWithFeedbackClosure_2 { this_: this };
         {
-            rt::temp!(t, function_59);
-            rt::temp!(t_2, function_55);
-            function_59::construct::<BinaryOpAssemblerGenerateModulusWithFeedbackClosure>(t.p(), smi_function);
+            rt::temp!(t, function_22);
+            rt::temp!(t_2, function_19);
+            function_22::construct::<BinaryOpAssemblerGenerateModulusWithFeedbackClosure>(t.p(), smi_function);
             Self::generate_binary_operation_with_feedback(
                 this,
                 context,
@@ -3279,7 +3199,7 @@ impl BinaryOpAssembler {
                 feedback_updater,
                 t.live(),
                 {
-                    function_55::construct::<BinaryOpAssemblerGenerateModulusWithFeedbackClosure_2>(
+                    function_19::construct::<BinaryOpAssemblerGenerateModulusWithFeedbackClosure_2>(
                         t_2.p(),
                         float_function,
                     );
@@ -3305,7 +3225,7 @@ impl BinaryOpAssemblerGenerateModulusWithFeedbackClosure {
         lhs: TNode<Smi>,
         rhs: TNode<Smi>,
         var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
-    ) -> TNodeNumber {
+    ) -> TNode<Number> {
         let result = CodeStubAssembler::smi_mod((*this).this_ as *mut CodeStubAssembler, lhs, rhs);
         TypedCodeAssemblerVariable::<Smi>::assign(
             var_type_feedback,
@@ -3313,7 +3233,7 @@ impl BinaryOpAssemblerGenerateModulusWithFeedbackClosure {
                 (*this).this_ as *mut CodeStubAssembler,
                 CodeStubAssembler::tagged_is_smi(
                     (*this).this_ as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_number(result),
+                    TNode::<MaybeObject>::from_t_node_number(result),
                 ),
                 BinaryOperationFeedbackType::SignedSmall as i32,
                 BinaryOperationFeedbackType::Number as i32,
@@ -3336,28 +3256,8 @@ impl BinaryOpAssemblerGenerateModulusWithFeedbackClosure_2 {
     }
 }
 
-impl phase::Call<TNode<Smi>, TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, TNodeNumber>
-    for BinaryOpAssemblerGenerateModulusWithFeedbackClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        lhs: TNode<Smi>,
-        rhs: TNode<Smi>,
-        var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
-    ) -> TNodeNumber {
-        BinaryOpAssemblerGenerateModulusWithFeedbackClosure::call(this, lhs, rhs, var_type_feedback)
-    }
-}
-
-impl tunable::Call<TNode<Float64T>, TNode<Float64T>, TNode<Float64T>>
-    for BinaryOpAssemblerGenerateModulusWithFeedbackClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> {
-        BinaryOpAssemblerGenerateModulusWithFeedbackClosure_2::call(this, lhs, rhs)
-    }
-}
+rt::forward!(BinaryOpAssemblerGenerateModulusWithFeedbackClosure as CallWithStream<TNode<Smi>, TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, TNode<Number>>: call(this: *const Self, lhs: TNode<Smi>, rhs: TNode<Smi>, var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>) -> TNode<Number> = Self::call);
+rt::forward!(BinaryOpAssemblerGenerateModulusWithFeedbackClosure_2 as CallWithContext<TNode<Float64T>, TNode<Float64T>, TNode<Float64T>>: call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> = Self::call);
 
 impl BinaryOpAssembler {
     pub unsafe fn generate_exponentiate_with_feedback(
@@ -3365,15 +3265,15 @@ impl BinaryOpAssembler {
         context: *const function_2<TNode<Context>>,
         base: TNode<Object>,
         exponent: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
         rhs_known_smi: bool,
     ) -> TNode<Object> {
         let smi_function = BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure { this_: this };
         let float_function = BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure_2 { this_: this };
         {
-            rt::temp!(t, function_59);
-            rt::temp!(t_2, function_55);
-            function_59::construct::<BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure>(t.p(), smi_function);
+            rt::temp!(t, function_22);
+            rt::temp!(t_2, function_19);
+            function_22::construct::<BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure>(t.p(), smi_function);
             Self::generate_binary_operation_with_feedback(
                 this,
                 context,
@@ -3382,7 +3282,7 @@ impl BinaryOpAssembler {
                 feedback_updater,
                 t.live(),
                 {
-                    function_55::construct::<BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure_2>(
+                    function_19::construct::<BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure_2>(
                         t_2.p(),
                         float_function,
                     );
@@ -3440,28 +3340,8 @@ impl BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure_2 {
     }
 }
 
-impl phase::Call<TNode<Smi>, TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, TNode<HeapNumber>>
-    for BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        base: TNode<Smi>,
-        exponent: TNode<Smi>,
-        var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
-    ) -> TNode<HeapNumber> {
-        BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure::call(this, base, exponent, var_type_feedback)
-    }
-}
-
-impl tunable::Call<TNode<Float64T>, TNode<Float64T>, TNode<Float64T>>
-    for BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, base: TNode<Float64T>, exponent: TNode<Float64T>) -> TNode<Float64T> {
-        BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure_2::call(this, base, exponent)
-    }
-}
+rt::forward!(BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure as CallWithStream<TNode<Smi>, TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, TNode<HeapNumber>>: call(this: *const Self, base: TNode<Smi>, exponent: TNode<Smi>, var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>) -> TNode<HeapNumber> = Self::call);
+rt::forward!(BinaryOpAssemblerGenerateExponentiateWithFeedbackClosure_2 as CallWithContext<TNode<Float64T>, TNode<Float64T>, TNode<Float64T>>: call(this: *const Self, base: TNode<Float64T>, exponent: TNode<Float64T>) -> TNode<Float64T> = Self::call);
 
 impl BinaryOpAssembler {
     pub unsafe fn generate_bitwise_binary_op_with_optional_feedback(
@@ -3470,7 +3350,7 @@ impl BinaryOpAssembler {
         left: TNode<Object>,
         right: TNode<Object>,
         context: *const function_2<TNode<Context>>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
@@ -3590,7 +3470,7 @@ impl BinaryOpAssembler {
         bind!(this, if_left_number_right_bigint);
         if !feedback_updater.is_null() {
             // Ensure that the feedback is updated before we throw.
-            function_102::call(
+            function::<*const __policy_storage, *mut TNode<Smi>>::call(
                 feedback_updater,
                 CodeAssembler::smi_constant_binary_operation_feedback_type(
                     &raw mut (*this).base.base_code_assembler,
@@ -3620,7 +3500,7 @@ impl BinaryOpAssembler {
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(result)),
+                    TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(result)),
                 ),
                 BinaryOperationFeedbackType::SignedSmall as i32,
                 BinaryOperationFeedbackType::Number as i32,
@@ -3631,7 +3511,7 @@ impl BinaryOpAssembler {
                 TypedCodeAssemblerVariable::<Smi>::value(var_right_feedback),
             );
             let feedback = CodeStubAssembler::smi_or(this as *mut CodeStubAssembler, result_type, input_feedback);
-            function_102::call(feedback_updater, feedback);
+            function::<*const __policy_storage, *mut TNode<Smi>>::call(feedback_updater, feedback);
         }
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
         // BigInt cases.
@@ -3699,7 +3579,7 @@ impl BinaryOpAssembler {
                         TypedCodeAssemblerVariable::<Smi>::value(var_left_feedback),
                         TypedCodeAssemblerVariable::<Smi>::value(var_right_feedback),
                     );
-                    function_102::call(feedback_updater, feedback);
+                    function::<*const __policy_storage, *mut TNode<Smi>>::call(feedback_updater, feedback);
                 }
                 rt::object!(
                     TypedCodeAssemblerVariable<UintPtrT>,
@@ -3799,7 +3679,7 @@ impl BinaryOpAssembler {
                     TypedCodeAssemblerVariable::<Smi>::value(var_left_feedback),
                     TypedCodeAssemblerVariable::<Smi>::value(var_right_feedback),
                 );
-                function_102::call(feedback_updater, feedback);
+                function::<*const __policy_storage, *mut TNode<Smi>>::call(feedback_updater, feedback);
             }
             match bitwise_op {
                 Operation::BitwiseAnd => {
@@ -3818,7 +3698,7 @@ impl BinaryOpAssembler {
                         &raw mut (*this).base.base_code_assembler,
                         TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                             this as *mut CodeStubAssembler,
-                            TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                            TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                                 result,
                             )),
                         )),
@@ -3827,7 +3707,7 @@ impl BinaryOpAssembler {
                     );
                     if !feedback_updater.is_null() {
                         // Update feedback to prevent deopt loop.
-                        function_102::call(
+                        function::<*const __policy_storage, *mut TNode<Smi>>::call(
                             feedback_updater,
                             CodeAssembler::smi_constant_binary_operation_feedback_type(
                                 &raw mut (*this).base.base_code_assembler,
@@ -3860,7 +3740,7 @@ impl BinaryOpAssembler {
                         &raw mut (*this).base.base_code_assembler,
                         TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                             this as *mut CodeStubAssembler,
-                            TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                            TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                                 result,
                             )),
                         )),
@@ -3869,7 +3749,7 @@ impl BinaryOpAssembler {
                     );
                     if !feedback_updater.is_null() {
                         // Update feedback to prevent deopt loop.
-                        function_102::call(
+                        function::<*const __policy_storage, *mut TNode<Smi>>::call(
                             feedback_updater,
                             CodeAssembler::smi_constant_binary_operation_feedback_type(
                                 &raw mut (*this).base.base_code_assembler,
@@ -3902,7 +3782,7 @@ impl BinaryOpAssembler {
                         &raw mut (*this).base.base_code_assembler,
                         TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                             this as *mut CodeStubAssembler,
-                            TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                            TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                                 result,
                             )),
                         )),
@@ -3911,7 +3791,7 @@ impl BinaryOpAssembler {
                     );
                     if !feedback_updater.is_null() {
                         // Update feedback to prevent deopt loop.
-                        function_102::call(
+                        function::<*const __policy_storage, *mut TNode<Smi>>::call(
                             feedback_updater,
                             CodeAssembler::smi_constant_binary_operation_feedback_type(
                                 &raw mut (*this).base.base_code_assembler,
@@ -3944,7 +3824,7 @@ impl BinaryOpAssembler {
                         &raw mut (*this).base.base_code_assembler,
                         TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                             this as *mut CodeStubAssembler,
-                            TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                            TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                                 result,
                             )),
                         )),
@@ -3953,7 +3833,7 @@ impl BinaryOpAssembler {
                     );
                     if !feedback_updater.is_null() {
                         // Update feedback to prevent deopt loop.
-                        function_102::call(
+                        function::<*const __policy_storage, *mut TNode<Smi>>::call(
                             feedback_updater,
                             CodeAssembler::smi_constant_binary_operation_feedback_type(
                                 &raw mut (*this).base.base_code_assembler,
@@ -3986,7 +3866,7 @@ impl BinaryOpAssembler {
                         &raw mut (*this).base.base_code_assembler,
                         TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                             this as *mut CodeStubAssembler,
-                            TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                            TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                                 result,
                             )),
                         )),
@@ -3995,7 +3875,7 @@ impl BinaryOpAssembler {
                     );
                     if !feedback_updater.is_null() {
                         // Update feedback to prevent deopt loop.
-                        function_102::call(
+                        function::<*const __policy_storage, *mut TNode<Smi>>::call(
                             feedback_updater,
                             CodeAssembler::smi_constant_binary_operation_feedback_type(
                                 &raw mut (*this).base.base_code_assembler,
@@ -4015,7 +3895,7 @@ impl BinaryOpAssembler {
                 Operation::ShiftRightLogical => {
                     if !feedback_updater.is_null() {
                         // Ensure that the feedback is updated before we throw.
-                        function_102::call(
+                        function::<*const __policy_storage, *mut TNode<Smi>>::call(
                             feedback_updater,
                             CodeAssembler::smi_constant_binary_operation_feedback_type(
                                 &raw mut (*this).base.base_code_assembler,
@@ -4039,7 +3919,7 @@ impl BinaryOpAssembler {
             bind!(this, if_bigint_mix);
             if !feedback_updater.is_null() {
                 // Ensure that the feedback is updated before we throw.
-                function_102::call(
+                function::<*const __policy_storage, *mut TNode<Smi>>::call(
                     feedback_updater,
                     CodeAssembler::smi_constant_binary_operation_feedback_type(
                         &raw mut (*this).base.base_code_assembler,
@@ -4065,7 +3945,7 @@ impl BinaryOpAssembler {
         left: TNode<Object>,
         right: TNode<Object>,
         context: *const function_2<TNode<Context>>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         let right_smi =
             <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
@@ -4138,7 +4018,7 @@ impl BinaryOpAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(left),
+                TNode::<MaybeObject>::from_t_node_object(left),
             )),
             if_lhsissmi,
             if_lhsisnotsmi,
@@ -4176,7 +4056,7 @@ impl BinaryOpAssembler {
                         this as *mut CodeStubAssembler,
                         CodeStubAssembler::tagged_is_smi(
                             this as *mut CodeStubAssembler,
-                            TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
+                            TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(
                                 result,
                             )),
                         ),
@@ -4225,7 +4105,7 @@ impl BinaryOpAssembler {
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(result)),
+                    TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(result)),
                 ),
                 BinaryOperationFeedbackType::SignedSmall as i32,
                 BinaryOperationFeedbackType::Number as i32,
@@ -4243,7 +4123,7 @@ impl BinaryOpAssembler {
         bind!(this, if_bigint_mix);
         if !feedback_updater.is_null() {
             // Ensure that the feedback is updated before we throw.
-            function_102::call(
+            function::<*const __policy_storage, *mut TNode<Smi>>::call(
                 feedback_updater,
                 CodeAssembler::smi_constant_binary_operation_feedback_type(
                     &raw mut (*this).base.base_code_assembler,
@@ -4260,7 +4140,10 @@ impl BinaryOpAssembler {
         );
         bind!(this, done);
         if !feedback_updater.is_null() {
-            function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(feedback));
+            function::<*const __policy_storage, *mut TNode<Smi>>::call(
+                feedback_updater,
+                TypedCodeAssemblerVariable::<Smi>::value(feedback),
+            );
         }
         TypedCodeAssemblerVariable::<Object>::value(result)
     }

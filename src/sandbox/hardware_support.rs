@@ -4,7 +4,7 @@
 //
 // From src/sandbox/hardware-support.h
 
-use crate::src::common::code_memory_access::New_2;
+use crate::src::sandbox::segmented_table::New;
 
 /// Scope object to document and enforce that code does not access in-sandbox
 /// data. This provides a certain level of guarantees that code cannot be
@@ -29,10 +29,7 @@ impl DisallowSandboxAccess {
     pub unsafe fn new(reason: *const i8) -> Self { Self { _empty: 0 } }
 }
 
-impl New_2 for DisallowSandboxAccess {
-    #[inline(always)]
-    unsafe fn new(reason: *const i8) -> Self { DisallowSandboxAccess::new(reason) }
-}
+rt::forward!(DisallowSandboxAccess as New: new(reason: *const i8) -> Self = Self::new);
 
 /// Convenience function to test whether we can use signal handlers from
 /// sandboxed code. See https://crbug.com/429173713 for more details.

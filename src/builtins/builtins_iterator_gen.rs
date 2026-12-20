@@ -5,34 +5,34 @@
 // From src/builtins/builtins-iterator-gen.cc, src/builtins/builtins-iterator-gen.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::selftest_selection::Call;
 use crate::gen_::torque_generated::csa_types::TorqueStructIteratorRecord;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::{function_2, function_95};
+use crate::lib::functional::{__policy_storage, function, function_2};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
-use crate::src::builtins::builtins_array_gen;
+use crate::lib::type_traits::{Call, CallWithArgs};
 use crate::src::builtins::builtins::Generate;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_collections_gen::{
     branch_if_iterable_with_original_key_or_value_map_iterator, branch_if_iterable_with_original_value_set_iterator,
 };
 use crate::src::builtins::builtins_string_gen::StringBuiltinsAssembler;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1017_VALUE, SOURCE_LOCATION_IMPL_1088_VALUE, SOURCE_LOCATION_IMPL_1196_VALUE,
-    SOURCE_LOCATION_IMPL_1206_VALUE, SOURCE_LOCATION_IMPL_1243_VALUE, SOURCE_LOCATION_IMPL_1380_VALUE,
-    SOURCE_LOCATION_IMPL_147_VALUE, SOURCE_LOCATION_IMPL_1516_VALUE, SOURCE_LOCATION_IMPL_1557_VALUE,
-    SOURCE_LOCATION_IMPL_1588_VALUE, SOURCE_LOCATION_IMPL_160_VALUE, SOURCE_LOCATION_IMPL_1655_VALUE,
-    SOURCE_LOCATION_IMPL_1731_VALUE, SOURCE_LOCATION_IMPL_1740_VALUE, SOURCE_LOCATION_IMPL_1789_VALUE,
+    SOURCE_LOCATION_IMPL_1012_VALUE, SOURCE_LOCATION_IMPL_1086_VALUE, SOURCE_LOCATION_IMPL_1193_VALUE,
+    SOURCE_LOCATION_IMPL_1203_VALUE, SOURCE_LOCATION_IMPL_1240_VALUE, SOURCE_LOCATION_IMPL_1377_VALUE,
+    SOURCE_LOCATION_IMPL_147_VALUE, SOURCE_LOCATION_IMPL_1514_VALUE, SOURCE_LOCATION_IMPL_1554_VALUE,
+    SOURCE_LOCATION_IMPL_1586_VALUE, SOURCE_LOCATION_IMPL_160_VALUE, SOURCE_LOCATION_IMPL_1653_VALUE,
+    SOURCE_LOCATION_IMPL_1729_VALUE, SOURCE_LOCATION_IMPL_1738_VALUE, SOURCE_LOCATION_IMPL_1788_VALUE,
     SOURCE_LOCATION_IMPL_1818_VALUE, SOURCE_LOCATION_IMPL_1821_VALUE, SOURCE_LOCATION_IMPL_1833_VALUE,
     SOURCE_LOCATION_IMPL_1898_VALUE, SOURCE_LOCATION_IMPL_1919_VALUE, SOURCE_LOCATION_IMPL_1966_VALUE,
     SOURCE_LOCATION_IMPL_1975_VALUE, SOURCE_LOCATION_IMPL_2010_VALUE, SOURCE_LOCATION_IMPL_322_VALUE,
     SOURCE_LOCATION_IMPL_36_VALUE, SOURCE_LOCATION_IMPL_37_VALUE, SOURCE_LOCATION_IMPL_518_VALUE,
-    SOURCE_LOCATION_IMPL_554_VALUE, SOURCE_LOCATION_IMPL_566_VALUE, SOURCE_LOCATION_IMPL_679_VALUE,
-    SOURCE_LOCATION_IMPL_67_VALUE, SOURCE_LOCATION_IMPL_692_VALUE, SOURCE_LOCATION_IMPL_749_VALUE,
-    SOURCE_LOCATION_IMPL_761_VALUE, SOURCE_LOCATION_IMPL_856_VALUE, SOURCE_LOCATION_IMPL_859_VALUE,
-    SOURCE_LOCATION_IMPL_885_VALUE, SOURCE_LOCATION_IMPL_917_VALUE, SOURCE_LOCATION_IMPL_96_VALUE,
+    SOURCE_LOCATION_IMPL_553_VALUE, SOURCE_LOCATION_IMPL_565_VALUE, SOURCE_LOCATION_IMPL_676_VALUE,
+    SOURCE_LOCATION_IMPL_67_VALUE, SOURCE_LOCATION_IMPL_688_VALUE, SOURCE_LOCATION_IMPL_745_VALUE,
+    SOURCE_LOCATION_IMPL_757_VALUE, SOURCE_LOCATION_IMPL_852_VALUE, SOURCE_LOCATION_IMPL_855_VALUE,
+    SOURCE_LOCATION_IMPL_881_VALUE, SOURCE_LOCATION_IMPL_913_VALUE, SOURCE_LOCATION_IMPL_96_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATION_OF_JS_ARRAY;
 use crate::src::builtins::growable_fixed_array_gen::GrowableFixedArray;
@@ -51,13 +51,13 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::tnode::{
     BoolT, Int32T, IntPtrT, IntegralT, PHI_MACHINE_REPRESENTATION_OF_JS_ANY, PHI_MACHINE_REPRESENTATION_OF_OBJECT,
-    TNode, TNodeTheHole, Word32T, WordT,
+    TNode, Word32T, WordT,
 };
 use crate::src::common::globals::{BranchHint, GotoHint};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, Parameter, ScopedExceptionHandler, TypedCodeAssemblerVariable, cast_2,
+    CodeAssemblerVariable, ScopedExceptionHandler, TypedCodeAssemblerVariable, cast_2,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
@@ -67,14 +67,15 @@ use crate::src::objects::contexts::Context;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_objects::{JSIteratorResult, JSReceiver};
+use crate::src::objects::js_objects::{JSIteratorResult, JSMessageObject, JSReceiver};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::InternalizedString;
-use crate::src::objects::union::{UnionBigInt_2, UnionHeapNumberBigInt, UnionHeapObject, UnionObject};
+use crate::src::objects::union::{JSAny, JSAnyNotSmi, MaybeObject, Union, UnionHeapObject};
 use crate::src::runtime::runtime::FunctionId;
 
 #[repr(C)]
@@ -107,7 +108,7 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn iterator_complete(
         this: *mut Self,
         context: TNode<Context>,
-        iterator: TNode<UnionBigInt_2>,
+        iterator: TNode<JSAnyNotSmi>,
         fast_iterator_result_map: optional<TNode<Map>>,
         if_done: *mut CodeAssemblerLabel,
     ) {
@@ -122,11 +123,7 @@ impl rt::Destroy for IteratorBuiltinsAssembler {
 
 impl IteratorBuiltinsAssembler {
     /// Returns object[Symbol.iterator].
-    pub unsafe fn get_iterator_method(
-        this: *mut Self,
-        context: TNode<Context>,
-        object: TNode<UnionHeapNumberBigInt>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn get_iterator_method(this: *mut Self, context: TNode<Context>, object: TNode<JSAny>) -> TNode<JSAny> {
         CodeStubAssembler::get_property(
             this as *mut CodeStubAssembler,
             context,
@@ -143,7 +140,7 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn get_iterator(
         this: *mut Self,
         context: TNode<Context>,
-        object: TNode<UnionHeapNumberBigInt>,
+        object: TNode<JSAny>,
     ) -> TorqueStructIteratorRecord {
         let method = TNode::<Object>::from_t_node_js_any(Self::get_iterator_method(this, context, object));
         Self::get_iterator_with_method(this, context, object, method)
@@ -152,7 +149,7 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn get_iterator_with_method(
         this: *mut Self,
         context: TNode<Context>,
-        object: TNode<UnionHeapNumberBigInt>,
+        object: TNode<JSAny>,
         method: TNode<Object>,
     ) -> TorqueStructIteratorRecord {
         rt::object!(
@@ -171,7 +168,7 @@ impl IteratorBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(method),
+                TNode::<MaybeObject>::from_t_node_object(method),
             )),
             if_not_callable,
             GotoHint::None,
@@ -187,7 +184,7 @@ impl IteratorBuiltinsAssembler {
             BranchHint::None,
         );
         bind!(this, if_not_callable);
-        CodeAssembler::call_runtime_object_function_id::<UnionHeapNumberBigInt, Object>(
+        CodeAssembler::call_runtime_object_function_id::<JSAny, Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ThrowIteratorError,
             TNode::<Object>::from_t_node_context(context),
@@ -214,7 +211,7 @@ impl IteratorBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_js_any(iterator),
+                    TNode::<MaybeObject>::from_t_node_js_any(iterator),
                 )),
                 if_notobject,
                 GotoHint::None,
@@ -223,13 +220,13 @@ impl IteratorBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::js_any_is_not_primitive(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                        &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
-                            &raw mut (*this).base.base_code_assembler,
-                            iterator,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
+                        JSAny,
+                    >(
+                        &raw mut (*this).base.base_code_assembler,
+                        iterator,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 )),
                 get_next,
                 if_notobject,
@@ -294,13 +291,13 @@ impl IteratorBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_js_any(result),
+                TNode::<MaybeObject>::from_t_node_js_any(result),
             )),
             if_notobject,
             GotoHint::None,
         );
-        let heap_object_result = <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_js_any_not_smi_t_node(
-            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+        let heap_object_result = <CodeAssemblerCheckedNode<JSAny, true>>::to_js_any_not_smi_t_node(
+            &mut CodeAssembler::cast_t_node::<JSAny>(
                 &raw mut (*this).base.base_code_assembler,
                 result,
                 rt::EMPTY.as_ptr(),
@@ -330,7 +327,7 @@ impl IteratorBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, return_result);
         bind!(this, if_notobject);
-        CodeAssembler::call_runtime_object_function_id::<UnionHeapNumberBigInt, Object>(
+        CodeAssembler::call_runtime_object_function_id::<JSAny, Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ThrowIteratorResultNotAnObject,
             TNode::<Object>::from_t_node_context(context),
@@ -338,8 +335,8 @@ impl IteratorBuiltinsAssembler {
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
         bind!(this, return_result);
-        <CodeAssemblerCheckedNode<UnionBigInt_2, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
-            UnionBigInt_2,
+        <CodeAssemblerCheckedNode<JSAnyNotSmi, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
+            JSAnyNotSmi,
         >(
             &raw mut (*this).base.base_code_assembler,
             heap_object_result,
@@ -351,7 +348,7 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn iterator_complete_code_assembler_label(
         this: *mut Self,
         context: TNode<Context>,
-        iterator: TNode<UnionBigInt_2>,
+        iterator: TNode<JSAnyNotSmi>,
         if_done: *mut CodeAssemblerLabel,
         mut fast_iterator_result_map: optional<TNode<Map>>,
     ) {
@@ -378,11 +375,11 @@ impl IteratorBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionObject>::from_t_node_map(result_map),
-                    TNode::<UnionObject>::from_t_node_map(*optional::<TNode<Map>>::deref_mut(
+                    TNode::<UnionHeapObject>::from_t_node_map(result_map),
+                    TNode::<UnionHeapObject>::from_t_node_map(*optional::<TNode<Map>>::deref_mut(
                         &raw mut fast_iterator_result_map,
                     )),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_679_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_676_VALUE.p() }),
                 )),
                 if_generic,
                 GotoHint::None,
@@ -406,7 +403,7 @@ impl IteratorBuiltinsAssembler {
         let done = CodeStubAssembler::get_property(
             this as *mut CodeStubAssembler,
             context,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_js_any_not_smi(iterator),
+            TNode::<JSAny>::from_t_node_js_any_not_smi(iterator),
             Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::done_string::<Isolate>(
                 CodeAssembler::factory(&raw const (*this).base.base_code_assembler) as *mut FactoryBase<Factory>,
             )),
@@ -429,7 +426,7 @@ impl IteratorBuiltinsAssembler {
         context: TNode<Context>,
         result: TNode<JSReceiver>,
         mut fast_iterator_result_map: optional<TNode<Map>>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         rt::object!(
             exit = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base_code_assembler,
@@ -437,10 +434,10 @@ impl IteratorBuiltinsAssembler {
             )
         );
         rt::object!(
-            TypedCodeAssemblerVariable<UnionHeapNumberBigInt>,
-            var_value = TypedCodeAssemblerVariable::<UnionHeapNumberBigInt>::construct::<
-                { PHI_MACHINE_REPRESENTATION_OF_JS_ANY as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            TypedCodeAssemblerVariable<JSAny>,
+            var_value = TypedCodeAssemblerVariable::<JSAny>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_JS_ANY as u8 }>(
+                &raw mut (*this).base.base_code_assembler
+            )
         );
         if fast_iterator_result_map.to_bool() {
             // Fast iterator result case:
@@ -458,16 +455,16 @@ impl IteratorBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionObject>::from_t_node_map(map),
-                    TNode::<UnionObject>::from_t_node_map(*optional::<TNode<Map>>::deref_mut(
+                    TNode::<UnionHeapObject>::from_t_node_map(map),
+                    TNode::<UnionHeapObject>::from_t_node_map(*optional::<TNode<Map>>::deref_mut(
                         &raw mut fast_iterator_result_map,
                     )),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1516_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1514_VALUE.p() }),
                 )),
                 if_generic,
                 GotoHint::None,
             );
-            TypedCodeAssemblerVariable::<UnionHeapNumberBigInt>::assign(
+            TypedCodeAssemblerVariable::<JSAny>::assign(
                 var_value,
                 <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
                     &raw mut (*this).base.base_code_assembler,
@@ -483,12 +480,12 @@ impl IteratorBuiltinsAssembler {
             bind!(this, if_generic);
         }
         // Generic iterator result case:
-        TypedCodeAssemblerVariable::<UnionHeapNumberBigInt>::assign(
+        TypedCodeAssemblerVariable::<JSAny>::assign(
             var_value,
             CodeStubAssembler::get_property(
                 this as *mut CodeStubAssembler,
                 context,
-                TNode::<UnionHeapNumberBigInt>::from_t_node_js_receiver(result),
+                TNode::<JSAny>::from_t_node_js_receiver(result),
                 Handle::<Name>::from_handle::<InternalizedString>(FactoryBase::<Factory>::value_string(
                     CodeAssembler::factory(&raw const (*this).base.base_code_assembler) as *mut FactoryBase<Factory>,
                 )),
@@ -496,14 +493,14 @@ impl IteratorBuiltinsAssembler {
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, exit);
         bind!(this, exit);
-        TypedCodeAssemblerVariable::<UnionHeapNumberBigInt>::value(var_value)
+        TypedCodeAssemblerVariable::<JSAny>::value(var_value)
     }
 
     pub unsafe fn iterate(
         this: *mut Self,
         context: TNode<Context>,
-        iterable: TNode<UnionHeapNumberBigInt>,
-        func: *mut function_95,
+        iterable: TNode<JSAny>,
+        func: *mut function<*const __policy_storage, *mut TNode<Object>>,
         merged_variables: initializer_list<*mut CodeAssemblerVariable>,
     ) {
         Self::iterate_object(
@@ -511,7 +508,7 @@ impl IteratorBuiltinsAssembler {
             context,
             iterable,
             TNode::<Object>::from_t_node_js_any(Self::get_iterator_method(this, context, iterable)),
-            &mut rt::scoped(function_95::new_copy(func)).0,
+            &mut rt::scoped(function::<*const __policy_storage, *mut TNode<Object>>::new_copy(func)).0,
             merged_variables,
         );
     }
@@ -519,14 +516,14 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn iterate_object(
         this: *mut Self,
         context: TNode<Context>,
-        iterable: TNode<UnionHeapNumberBigInt>,
+        iterable: TNode<JSAny>,
         iterable_fn: TNode<Object>,
-        func: *mut function_95,
+        func: *mut function<*const __policy_storage, *mut TNode<Object>>,
         merged_variables: initializer_list<*mut CodeAssemblerVariable>,
     ) {
         {
             rt::temp!(t, function_2<TNode<BoolT>>);
-            rt::temp!(t_2, function_95);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Object>>);
             function_2::<TNode<BoolT>>::construct::<IteratorBuiltinsAssemblerIterateClosure>(
                 t.p(),
                 IteratorBuiltinsAssemblerIterateClosure { this_: this },
@@ -538,7 +535,7 @@ impl IteratorBuiltinsAssembler {
                 iterable_fn,
                 t.live(),
                 {
-                    *t_2.p() = function_95::new_copy(func);
+                    *t_2.p() = function::<*const __policy_storage, *mut TNode<Object>>::new_copy(func);
                     t_2.live()
                 },
                 merged_variables,
@@ -560,19 +557,16 @@ impl IteratorBuiltinsAssemblerIterateClosure {
     }
 }
 
-impl Call<TNode<BoolT>, 0> for IteratorBuiltinsAssemblerIterateClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<BoolT> { IteratorBuiltinsAssemblerIterateClosure::call(this) }
-}
+rt::forward!(IteratorBuiltinsAssemblerIterateClosure as Call<TNode<BoolT>, 0, (), ()>: call(this: *const Self) -> TNode<BoolT> = Self::call);
 
 impl IteratorBuiltinsAssembler {
     pub unsafe fn iterate_object_fn(
         this: *mut Self,
         context: TNode<Context>,
-        iterable: TNode<UnionHeapNumberBigInt>,
+        iterable: TNode<JSAny>,
         iterable_fn: TNode<Object>,
         condition: *mut function_2<TNode<BoolT>>,
-        func: *mut function_95,
+        func: *mut function<*const __policy_storage, *mut TNode<Object>>,
         merged_variables: initializer_list<*mut CodeAssemblerVariable>,
     ) {
         rt::object!(
@@ -636,7 +630,7 @@ impl IteratorBuiltinsAssembler {
                     var_exception
                 )
             );
-            function_95::call(func, next_value);
+            function::<*const __policy_storage, *mut TNode<Object>>::call(func, next_value);
         }
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_start);
         if CodeAssemblerLabel::is_used(early_break) {
@@ -655,9 +649,9 @@ impl IteratorBuiltinsAssembler {
             ));
             CodeStubAssembler::set_pending_message(
                 this as *mut CodeStubAssembler,
-                TNodeTheHole::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
-                    this as *mut CodeStubAssembler,
-                )),
+                TNode::<Union<TheHole, JSMessageObject>>::from_t_node_the_hole_read_only(
+                    CodeStubAssembler::the_hole_constant(this as *mut CodeStubAssembler),
+                ),
             );
             TorqueGeneratedExportedMacrosAssembler::IteratorCloseOnException(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
@@ -682,7 +676,7 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn iterable_to_list(
         this: *mut Self,
         context: TNode<Context>,
-        iterable: TNode<UnionHeapNumberBigInt>,
+        iterable: TNode<JSAny>,
         iterator_fn: TNode<Object>,
     ) -> TNode<JSArray> {
         rt::object!(
@@ -695,7 +689,7 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn iterable_to_fixed_array(
         this: *mut Self,
         context: TNode<Context>,
-        iterable: TNode<UnionHeapNumberBigInt>,
+        iterable: TNode<JSAny>,
         iterator_fn: TNode<Object>,
     ) -> TNode<FixedArray> {
         rt::object!(
@@ -709,7 +703,7 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn fill_fixed_array_from_iterable(
         this: *mut Self,
         context: TNode<Context>,
-        iterable: TNode<UnionHeapNumberBigInt>,
+        iterable: TNode<JSAny>,
         iterator_fn: TNode<Object>,
         mut values: *mut GrowableFixedArray,
     ) {
@@ -723,8 +717,8 @@ impl IteratorBuiltinsAssembler {
         // 3. Let next be true. (handled by Iterate)
         // 4. Repeat, while next is not false (handled by Iterate)
         {
-            rt::temp!(t, function_95);
-            function_95::construct::<FillFixedArrayFromIterableClosure>(
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<Object>>);
+            function::<*const __policy_storage, *mut TNode<Object>>::construct::<FillFixedArrayFromIterableClosure>(
                 t.p(),
                 FillFixedArrayFromIterableClosure { values: &raw mut values },
             );
@@ -734,15 +728,11 @@ impl IteratorBuiltinsAssembler {
                 iterable,
                 iterator_fn,
                 t.live(),
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[
-                        GrowableFixedArray::var_array(values) as *mut CodeAssemblerVariable,
-                        GrowableFixedArray::var_capacity(values) as *mut CodeAssemblerVariable,
-                        GrowableFixedArray::var_length(values) as *mut CodeAssemblerVariable,
-                    ] as *const [*mut CodeAssemblerVariable; 3]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 3,
-                },
+                initializer_list::of(&[
+                    GrowableFixedArray::var_array(values) as *mut CodeAssemblerVariable,
+                    GrowableFixedArray::var_capacity(values) as *mut CodeAssemblerVariable,
+                    GrowableFixedArray::var_length(values) as *mut CodeAssemblerVariable,
+                ]),
             );
         }
     }
@@ -767,10 +757,7 @@ impl FillFixedArrayFromIterableClosure {
     }
 }
 
-impl builtins_array_gen::Call<TNode<Object>, ()> for FillFixedArrayFromIterableClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, value: TNode<Object>) { FillFixedArrayFromIterableClosure::call(this, value) }
-}
+rt::forward!(FillFixedArrayFromIterableClosure as CallWithArgs<TNode<Object>, ()>: call(this: *const Self, value: TNode<Object>) = Self::call);
 
 impl Generate {
     /// https://tc39.es/ecma262/#sec-iterabletolist
@@ -798,18 +785,18 @@ impl IterableToListAssembler {
     pub unsafe fn generate_iterable_to_list_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_43::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1380_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_43::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1377_VALUE.p() }),
         );
-        let iterable = Self::parameter::<UnionHeapNumberBigInt>(
+        let iterable = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_43::Iterable,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_692_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_688_VALUE.p() }),
         );
         let iterator_fn = Self::parameter::<Object>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_43::IteratorFn,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_749_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_745_VALUE.p() }),
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
@@ -876,13 +863,13 @@ impl IterableToFixedArrayAssembler {
     pub unsafe fn generate_iterable_to_fixed_array_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_40::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_856_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_40::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_852_VALUE.p() }),
         );
-        let iterable = Self::parameter::<UnionHeapNumberBigInt>(
+        let iterable = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_40::Iterable,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_566_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_565_VALUE.p() }),
         );
         let iterator_fn = Self::parameter::<Object>(
             this,
@@ -952,13 +939,13 @@ impl IterableToFixedArrayForWasmAssembler {
     pub unsafe fn generate_iterable_to_fixed_array_for_wasm_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_41::Context,
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_41::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1919_VALUE.p() }),
         );
-        let iterable = Self::parameter::<UnionHeapNumberBigInt>(
+        let iterable = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_41::Iterable,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1731_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1729_VALUE.p() }),
         );
         let expected_length = Self::parameter::<Smi>(
             this,
@@ -1059,7 +1046,7 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn string_list_from_iterable(
         this: *mut Self,
         mut context: TNode<Context>,
-        iterable: TNode<UnionHeapNumberBigInt>,
+        iterable: TNode<JSAny>,
     ) -> TNode<FixedArray> {
         rt::object!(
             done = CodeAssemblerLabel::construct(
@@ -1077,7 +1064,7 @@ impl IteratorBuiltinsAssembler {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
                 TNode::<Object>::from_t_node_js_any(iterable),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1557_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1554_VALUE.p() }),
             )),
             done,
             GotoHint::None,
@@ -1089,27 +1076,23 @@ impl IteratorBuiltinsAssembler {
         // 4. Let next be true (handled by Iterate).
         // 5. Repeat, while next is not false (handled by Iterate).
         {
-            rt::temp!(t, function_95);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<Object>>);
             Self::iterate(
                 this,
                 context,
                 iterable,
                 {
-                    function_95::construct::<StringListFromIterableClosure>(
+                    function::<*const __policy_storage, *mut TNode<Object>>::construct::<StringListFromIterableClosure>(
                         t.p(),
                         StringListFromIterableClosure { this_: this, list, context: &raw mut context },
                     );
                     t.live()
                 },
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[
-                        GrowableFixedArray::var_array(list) as *mut CodeAssemblerVariable,
-                        GrowableFixedArray::var_length(list) as *mut CodeAssemblerVariable,
-                        GrowableFixedArray::var_capacity(list) as *mut CodeAssemblerVariable,
-                    ] as *const [*mut CodeAssemblerVariable; 3]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 3,
-                },
+                initializer_list::of(&[
+                    GrowableFixedArray::var_array(list) as *mut CodeAssemblerVariable,
+                    GrowableFixedArray::var_length(list) as *mut CodeAssemblerVariable,
+                    GrowableFixedArray::var_capacity(list) as *mut CodeAssemblerVariable,
+                ]),
             );
         }
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
@@ -1153,7 +1136,7 @@ impl StringListFromIterableClosure {
             &raw mut (*(*this).this_).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 (*this).this_ as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(next_value),
+                TNode::<MaybeObject>::from_t_node_object(next_value),
             )),
             if_isnotstringtype,
             GotoHint::None,
@@ -1199,12 +1182,7 @@ impl StringListFromIterableClosure {
     }
 }
 
-impl builtins_array_gen::Call<TNode<Object>, ()> for StringListFromIterableClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, next_value: TNode<Object>) {
-        StringListFromIterableClosure::call(this, next_value)
-    }
-}
+rt::forward!(StringListFromIterableClosure as CallWithArgs<TNode<Object>, ()>: call(this: *const Self, next_value: TNode<Object>) = Self::call);
 
 impl Generate {
     /// https://tc39.es/ecma262/#sec-createstringlistfromiterable
@@ -1232,10 +1210,10 @@ impl StringListFromIterableAssembler {
     pub unsafe fn generate_string_list_from_iterable_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_63::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1206_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_63::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1203_VALUE.p() }),
         );
-        let iterable = Self::parameter::<UnionHeapNumberBigInt>(
+        let iterable = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_63::Iterable,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1821_VALUE.p() }),
@@ -1327,13 +1305,13 @@ impl IterableToListMayPreserveHolesAssembler {
     pub unsafe fn generate_iterable_to_list_may_preserve_holes_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_44::Context,
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_44::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_37_VALUE.p() }),
         );
         let iterable = Self::parameter::<Object>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_44::Iterable,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1243_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1240_VALUE.p() }),
         );
         let iterator_fn = Self::parameter::<Object>(
             this,
@@ -1463,18 +1441,18 @@ impl IterableToListConvertHolesAssembler {
     pub unsafe fn generate_iterable_to_list_convert_holes_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_42::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1588_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_42::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1586_VALUE.p() }),
         );
         let iterable = Self::parameter::<Object>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_42::Iterable,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1088_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1086_VALUE.p() }),
         );
         let iterator_fn = Self::parameter::<Object>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_42::IteratorFn,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_859_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_855_VALUE.p() }),
         );
         rt::object!(
             slow_path = CodeAssemblerLabel::construct(
@@ -1559,7 +1537,7 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn fast_iterable_to_list_js_array(
         this: *mut Self,
         context: TNode<Context>,
-        maybe_iterable: TNode<UnionHeapNumberBigInt>,
+        maybe_iterable: TNode<JSAny>,
         var_result: *mut TypedCodeAssemblerVariable<JSArray>,
         slow: *mut CodeAssemblerLabel,
     ) {
@@ -1582,13 +1560,13 @@ impl IteratorBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_js_any(maybe_iterable),
+                TNode::<MaybeObject>::from_t_node_js_any(maybe_iterable),
             )),
             slow,
             GotoHint::None,
         );
-        let iterable = <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_js_any_not_smi_t_node(
-            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+        let iterable = <CodeAssemblerCheckedNode<JSAny, true>>::to_js_any_not_smi_t_node(
+            &mut CodeAssembler::cast_t_node::<JSAny>(
                 &raw mut (*this).base.base_code_assembler,
                 maybe_iterable,
                 rt::EMPTY.as_ptr(),
@@ -1620,7 +1598,7 @@ impl IteratorBuiltinsAssembler {
                 <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(
                     &mut CodeAssembler::cast_t_node::<Object>(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::call_builtin_object::<UnionBigInt_2>(
+                        CodeAssembler::call_builtin_object::<JSAnyNotSmi>(
                             &raw mut (*this).base.base_code_assembler,
                             builtin::CloneFastJSArrayFillingHoles,
                             TNode::<Object>::from_t_node_context(context),
@@ -1660,8 +1638,8 @@ impl IteratorBuiltinsAssembler {
             bind!(this, if_fast);
             let length = CodeStubAssembler::load_string_length_as_word32(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<UnionBigInt_2, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<
-                    UnionBigInt_2,
+                <CodeAssemblerCheckedNode<JSAnyNotSmi, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<
+                    JSAnyNotSmi,
                 >(
                     &raw mut (*this).base.base_code_assembler,
                     iterable,
@@ -1688,7 +1666,7 @@ impl IteratorBuiltinsAssembler {
                 <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(
                     &mut CodeAssembler::cast_t_node::<Object>(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::call_builtin_object::<UnionBigInt_2>(
+                        CodeAssembler::call_builtin_object::<JSAnyNotSmi>(
                             &raw mut (*this).base.base_code_assembler,
                             builtin::StringToList,
                             TNode::<Object>::from_t_node_context(context),
@@ -1722,7 +1700,7 @@ impl IteratorBuiltinsAssembler {
                 check_next,
             );
             bind!(this, if_fast);
-            let result = CodeAssembler::call_runtime_object_function_id::<UnionBigInt_2, Object>(
+            let result = CodeAssembler::call_runtime_object_function_id::<JSAnyNotSmi, Object>(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::IterableToListWithInterceptor,
                 TNode::<Object>::from_t_node_context(context),
@@ -1768,7 +1746,7 @@ impl IteratorBuiltinsAssembler {
                 <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(
                     &mut CodeAssembler::cast_t_node::<Object>(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::call_builtin_object::<UnionBigInt_2>(
+                        CodeAssembler::call_builtin_object::<JSAnyNotSmi>(
                             &raw mut (*this).base.base_code_assembler,
                             builtin::MapIteratorToList,
                             TNode::<Object>::from_t_node_context(context),
@@ -1808,7 +1786,7 @@ impl IteratorBuiltinsAssembler {
                 <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(
                     &mut CodeAssembler::cast_t_node::<Object>(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::call_builtin_object::<UnionBigInt_2>(
+                        CodeAssembler::call_builtin_object::<JSAnyNotSmi>(
                             &raw mut (*this).base.base_code_assembler,
                             builtin::SetOrSetIteratorToList,
                             TNode::<Object>::from_t_node_context(context),
@@ -1828,7 +1806,7 @@ impl IteratorBuiltinsAssembler {
     pub unsafe fn fast_iterable_to_list(
         this: *mut Self,
         context: TNode<Context>,
-        iterable: TNode<UnionHeapNumberBigInt>,
+        iterable: TNode<JSAny>,
         slow: *mut CodeAssemblerLabel,
     ) -> TNode<JSArray> {
         rt::object!(
@@ -1891,10 +1869,10 @@ impl IterableToListWithSymbolLookupAssembler {
     pub unsafe fn generate_iterable_to_list_with_symbol_lookup_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_59::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_885_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_59::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_881_VALUE.p() }),
         );
-        let iterable = Self::parameter::<UnionHeapNumberBigInt>(
+        let iterable = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_59::Iterable,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_96_VALUE.p() }),
@@ -1929,7 +1907,7 @@ impl IterableToListWithSymbolLookupAssembler {
             context,
             iterable,
         ));
-        CodeAssembler::tail_call_builtin_builtin::<UnionHeapNumberBigInt, Object>(
+        CodeAssembler::tail_call_builtin_builtin::<JSAny, Object>(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::IterableToList,
             TNode::<Object>::from_t_node_context(context),
@@ -2017,8 +1995,8 @@ impl GetIteratorWithFeedbackLazyDeoptContinuationAssembler {
     pub unsafe fn generate_get_iterator_with_feedback_lazy_deopt_continuation_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            GetIteratorStackParameterDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_554_VALUE.p() }),
+            GetIteratorStackParameterDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_553_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
@@ -2029,7 +2007,7 @@ impl GetIteratorWithFeedbackLazyDeoptContinuationAssembler {
         let call_slot_smi = Self::parameter::<Smi>(
             this,
             GetIteratorStackParameterDescriptorParameterIndices::CallSlot,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1017_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1012_VALUE.p() }),
         );
         let feedback = Self::parameter::<FeedbackVector>(
             this,
@@ -2111,8 +2089,8 @@ impl CallIteratorWithFeedbackLazyDeoptContinuationAssembler {
     pub unsafe fn generate_call_iterator_with_feedback_lazy_deopt_continuation_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            SingleParameterOnStackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1196_VALUE.p() }),
+            SingleParameterOnStackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1193_VALUE.p() }),
         );
         let iterator = Self::parameter::<Object>(
             this,
@@ -2186,13 +2164,13 @@ impl ForOfNextResultDeoptContinuationAssembler {
     pub unsafe fn generate_for_of_next_result_deopt_continuation_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ForOfNextResultDeoptContinuationDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_761_VALUE.p() }),
+            ForOfNextResultDeoptContinuationDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_757_VALUE.p() }),
         );
         let result_object = Self::parameter::<Object>(
             this,
             ForOfNextResultDeoptContinuationDescriptorParameterIndices::ResultObject,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1789_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1788_VALUE.p() }),
         );
         rt::object!(
             is_jsreceiver = CodeAssemblerLabel::construct(
@@ -2328,7 +2306,7 @@ impl ForOfNextLoadDoneLazyDeoptContinuationAssembler {
     pub unsafe fn generate_for_of_next_load_done_lazy_deopt_continuation_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ForOfNextLoadDoneLazyDeoptContinuationDescriptorParameterIndices::Context,
+            ForOfNextLoadDoneLazyDeoptContinuationDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_67_VALUE.p() }),
         );
         let result_object = Self::parameter::<Object>(
@@ -2434,7 +2412,7 @@ impl ForOfNextLoadValueEagerDeoptContinuationAssembler {
     pub unsafe fn generate_for_of_next_load_value_eager_deopt_continuation_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ForOfNextLoadValueEagerDeoptContinuationDescriptorParameterIndices::Context,
+            ForOfNextLoadValueEagerDeoptContinuationDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1975_VALUE.p() }),
         );
         let result_object = Self::parameter::<Object>(
@@ -2517,7 +2495,7 @@ impl ForOfNextLoadValueLazyDeoptContinuationAssembler {
         let value = Self::parameter(
             this,
             ForOfNextLoadValueLazyDeoptContinuationDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1655_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1653_VALUE.p() }),
         );
         CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, value);
     }
@@ -2580,20 +2558,20 @@ impl IterableToFixedArrayWithSymbolLookupSlowAssembler {
     pub unsafe fn generate_iterable_to_fixed_array_with_symbol_lookup_slow_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_58::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1740_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_58::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1738_VALUE.p() }),
         );
-        let iterable = Self::parameter::<UnionHeapNumberBigInt>(
+        let iterable = Self::parameter::<JSAny>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_58::Iterable,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_917_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_913_VALUE.p() }),
         );
         let iterator_fn = TNode::<Object>::from_t_node_js_any(IteratorBuiltinsAssembler::get_iterator_method(
             this as *mut IteratorBuiltinsAssembler,
             context,
             iterable,
         ));
-        CodeAssembler::tail_call_builtin_builtin::<UnionHeapNumberBigInt, Object>(
+        CodeAssembler::tail_call_builtin_builtin::<JSAny, Object>(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::IterableToFixedArray,
             TNode::<Object>::from_t_node_context(context),

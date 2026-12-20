@@ -5,10 +5,11 @@
 // From src/heap/cppgc-internal/name-trait.cc
 
 use crate::include::cppgc::internal::name_trait::{HeapObjectName, NameTraitBase};
+use crate::lib::string_view::string_view;
+#[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::name_provider::NO_NAME_DEDUCIBLE;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
 
+#[cfg(not(feature = "libv8.so"))]
 impl NameTraitBase {
     pub unsafe fn get_name_from_type_signature(signature: *const i8) -> HeapObjectName {
         // Parsing string of structure:
@@ -16,13 +17,19 @@ impl NameTraitBase {
         if signature.is_null() {
             return HeapObjectName { value: NO_NAME_DEDUCIBLE.p() as *const i8, name_was_hidden: false };
         }
-        let raw = basic_string_view::<i8, CharTraitsI8>::from_s(signature);
+        let raw = string_view::from_s(signature);
         let start_pos = raw.rfind_str_2(c"T = ".as_ptr(), usize::MAX).wrapping_add(4);
         let len = raw.length().wrapping_sub(start_pos).wrapping_sub(1);
         let name = raw.substr_i8(start_pos, len);
-        let name_buffer = rt::operator_new(rt::array_size::<i8>(name.length().wrapping_add(1), 0)) as *mut i8;
+        let name_buffer = rt::operator_new_array(rt::array_size::<i8>(name.length().wrapping_add(1), 0)) as *mut i8;
         rt::memcpy(name_buffer as *mut rt::c_void, name.data() as *const rt::c_void, name.length());
         *name_buffer.add(name.length()) = 0; // ensure null terminator set
         HeapObjectName { value: name_buffer, name_was_hidden: false }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/name_trait.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

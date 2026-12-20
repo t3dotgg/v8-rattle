@@ -30,13 +30,13 @@
 // From third_party/googletest/src/googletest/src/gtest-matchers.cc
 
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::ConstructWithValue;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    Construct_2, EqMatcher, MATCHER_STRING_BASIC_STRING_VTABLE, MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE,
-    MATCHER_STRING_VIEW_VTABLE, MATCHER_STRING_VTABLE, MatcherBase, MatcherBaseString, MatcherBaseStringView,
-    MatcherBaseStringViewBasicStringView, MatcherString, MatcherStringBasicString, MatcherStringView,
-    MatcherStringViewBasicStringView, eq_string,
+    EqMatcher, MATCHER_STRING_BASIC_STRING_VTABLE, MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE,
+    MATCHER_STRING_VIEW_VTABLE, MATCHER_STRING_VTABLE, MatcherBase, MatcherString, MatcherStringBasicString,
+    MatcherStringView, MatcherStringViewBasicStringView, eq_string,
 };
 
 impl MatcherString {
@@ -50,16 +50,16 @@ impl MatcherString {
     /// NOLINT
     /// Constructs a matcher that matches a const std::string& whose value is
     /// equal to s.
-    pub unsafe fn construct_from_string(this: *mut Self, s: *const basic_string<i8>) {
-        *(this as *mut MatcherBaseString) = MatcherBaseString::new();
-        (*this).base.base.vptr = &raw const MATCHER_STRING_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_from_string(this: *mut Self, s: *const string) {
+        *(this as *mut MatcherBase<*const string, string>) = MatcherBase::<*const string, string>::new();
+        (*this).base.base.vptr = rt::table!(MATCHER_STRING_VTABLE);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, EqMatcher<basic_string<i8>>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
-            Self::construct_from_m::<*mut EqMatcher<basic_string<i8>>, EqMatcher<basic_string<i8>>>(t_3.p(), {
+            Self::construct_from_m::<*mut EqMatcher<string>, EqMatcher<string>>(t_3.p(), {
                 eq_string(t_2.p(), {
-                    <basic_string<i8>>::construct_copy(t.p(), s);
+                    *t.p() = string::new_copy(s);
                     t.live()
                 });
                 t_2.live()
@@ -69,10 +69,7 @@ impl MatcherString {
     }
 }
 
-impl Construct_2<*const basic_string<i8>> for MatcherString {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, s: *const basic_string<i8>) { MatcherString::construct_from_string(this, s) }
-}
+rt::forward!(MatcherString as ConstructWithValue<*const string>: construct(this: *mut Self, s: *const string) = Self::construct_from_string);
 
 impl MatcherString {
     /// Allows the user to write "foo" instead of Eq("foo") sometimes.
@@ -80,15 +77,15 @@ impl MatcherString {
     /// Constructs a matcher that matches a const std::string& whose value is
     /// equal to s.
     pub unsafe fn construct_from_str(this: *mut Self, s: *const i8) {
-        *(this as *mut MatcherBaseString) = MatcherBaseString::new();
-        (*this).base.base.vptr = &raw const MATCHER_STRING_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut MatcherBase<*const string, string>) = MatcherBase::<*const string, string>::new();
+        (*this).base.base.vptr = rt::table!(MATCHER_STRING_VTABLE);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, EqMatcher<basic_string<i8>>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
-            Self::construct_from_m::<*mut EqMatcher<basic_string<i8>>, EqMatcher<basic_string<i8>>>(t_3.p(), {
+            Self::construct_from_m::<*mut EqMatcher<string>, EqMatcher<string>>(t_3.p(), {
                 eq_string(t_2.p(), {
-                    <basic_string<i8>>::construct_with_s(t.p(), s, rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -98,10 +95,7 @@ impl MatcherString {
     }
 }
 
-impl Construct_2<*const i8> for MatcherString {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, s: *const i8) { MatcherString::construct_from_str(this, s) }
-}
+rt::forward!(MatcherString as ConstructWithValue<*const i8>: construct(this: *mut Self, s: *const i8) = Self::construct_from_str);
 
 impl MatcherStringBasicString {
     /// Allows the user to write str instead of Eq(str) sometimes, where
@@ -109,16 +103,16 @@ impl MatcherStringBasicString {
     /// NOLINT
     /// Constructs a matcher that matches a std::string whose value is equal to
     /// s.
-    pub unsafe fn construct_from_string(this: *mut Self, s: *const basic_string<i8>) {
-        *(this as *mut MatcherBase<basic_string<i8>>) = <MatcherBase<basic_string<i8>>>::new();
-        (*this).base.base.vptr = &raw const MATCHER_STRING_BASIC_STRING_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_from_string(this: *mut Self, s: *const string) {
+        *(this as *mut MatcherBase<string>) = <MatcherBase<string>>::new();
+        (*this).base.base.vptr = rt::table!(MATCHER_STRING_BASIC_STRING_VTABLE);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, EqMatcher<basic_string<i8>>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
                 eq_string(t_2.p(), {
-                    <basic_string<i8>>::construct_copy(t.p(), s);
+                    *t.p() = string::new_copy(s);
                     t.live()
                 });
                 t_2.live()
@@ -132,15 +126,15 @@ impl MatcherStringBasicString {
     /// Constructs a matcher that matches a std::string whose value is equal to
     /// s.
     pub unsafe fn construct_from_str(this: *mut Self, s: *const i8) {
-        *(this as *mut MatcherBase<basic_string<i8>>) = <MatcherBase<basic_string<i8>>>::new();
-        (*this).base.base.vptr = &raw const MATCHER_STRING_BASIC_STRING_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut MatcherBase<string>) = <MatcherBase<string>>::new();
+        (*this).base.base.vptr = rt::table!(MATCHER_STRING_BASIC_STRING_VTABLE);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, EqMatcher<basic_string<i8>>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
                 eq_string(t_2.p(), {
-                    <basic_string<i8>>::construct_with_s(t.p(), s, rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -156,16 +150,17 @@ impl MatcherStringView {
     /// NOLINT
     /// Constructs a matcher that matches a const StringView& whose value is
     /// equal to s.
-    pub unsafe fn construct_from_string(this: *mut Self, s: *const basic_string<i8>) {
-        *(this as *mut MatcherBaseStringView) = MatcherBaseStringView::new();
-        (*this).base.base.vptr = &raw const MATCHER_STRING_VIEW_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_from_string(this: *mut Self, s: *const string) {
+        *(this as *mut MatcherBase<*const string_view, string_view>) =
+            MatcherBase::<*const string_view, string_view>::new();
+        (*this).base.base.vptr = rt::table!(MATCHER_STRING_VIEW_VTABLE);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, EqMatcher<basic_string<i8>>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
                 eq_string(t_2.p(), {
-                    <basic_string<i8>>::construct_copy(t.p(), s);
+                    *t.p() = string::new_copy(s);
                     t.live()
                 });
                 t_2.live()
@@ -179,15 +174,16 @@ impl MatcherStringView {
     /// Constructs a matcher that matches a const StringView& whose value is
     /// equal to s.
     pub unsafe fn construct_from_str(this: *mut Self, s: *const i8) {
-        *(this as *mut MatcherBaseStringView) = MatcherBaseStringView::new();
-        (*this).base.base.vptr = &raw const MATCHER_STRING_VIEW_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut MatcherBase<*const string_view, string_view>) =
+            MatcherBase::<*const string_view, string_view>::new();
+        (*this).base.base.vptr = rt::table!(MATCHER_STRING_VIEW_VTABLE);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, EqMatcher<basic_string<i8>>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
                 eq_string(t_2.p(), {
-                    <basic_string<i8>>::construct_with_s(t.p(), s, rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -200,16 +196,17 @@ impl MatcherStringView {
     /// NOLINT
     /// Constructs a matcher that matches a const StringView& whose value is
     /// equal to s.
-    pub unsafe fn construct_from_string_view(this: *mut Self, s: basic_string_view<i8, CharTraitsI8>) {
-        *(this as *mut MatcherBaseStringView) = MatcherBaseStringView::new();
-        (*this).base.base.vptr = &raw const MATCHER_STRING_VIEW_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_from_string_view(this: *mut Self, s: string_view) {
+        *(this as *mut MatcherBase<*const string_view, string_view>) =
+            MatcherBase::<*const string_view, string_view>::new();
+        (*this).base.base.vptr = rt::table!(MATCHER_STRING_VIEW_VTABLE);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, EqMatcher<basic_string<i8>>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
                 eq_string(t_2.p(), {
-                    <basic_string<i8>>::construct_with_t(t.p(), s, rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_t(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -225,16 +222,16 @@ impl MatcherStringViewBasicStringView {
     /// NOLINT
     /// Constructs a matcher that matches a StringView whose value is equal to
     /// s.
-    pub unsafe fn construct_from_string(this: *mut Self, s: *const basic_string<i8>) {
-        *(this as *mut MatcherBaseStringViewBasicStringView) = MatcherBaseStringViewBasicStringView::new();
-        (*this).base.base.vptr = &raw const MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_from_string(this: *mut Self, s: *const string) {
+        *(this as *mut MatcherBase<string_view>) = <MatcherBase<string_view>>::new();
+        (*this).base.base.vptr = rt::table!(MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, EqMatcher<basic_string<i8>>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
                 eq_string(t_2.p(), {
-                    <basic_string<i8>>::construct_copy(t.p(), s);
+                    *t.p() = string::new_copy(s);
                     t.live()
                 });
                 t_2.live()
@@ -248,15 +245,15 @@ impl MatcherStringViewBasicStringView {
     /// Constructs a matcher that matches a StringView whose value is equal to
     /// s.
     pub unsafe fn construct_from_str(this: *mut Self, s: *const i8) {
-        *(this as *mut MatcherBaseStringViewBasicStringView) = MatcherBaseStringViewBasicStringView::new();
-        (*this).base.base.vptr = &raw const MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut MatcherBase<string_view>) = <MatcherBase<string_view>>::new();
+        (*this).base.base.vptr = rt::table!(MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, EqMatcher<basic_string<i8>>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
                 eq_string(t_2.p(), {
-                    <basic_string<i8>>::construct_with_s(t.p(), s, rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -269,16 +266,16 @@ impl MatcherStringViewBasicStringView {
     /// NOLINT
     /// Constructs a matcher that matches a StringView whose value is equal to
     /// s.
-    pub unsafe fn construct_from_string_view(this: *mut Self, s: basic_string_view<i8, CharTraitsI8>) {
-        *(this as *mut MatcherBaseStringViewBasicStringView) = MatcherBaseStringViewBasicStringView::new();
-        (*this).base.base.vptr = &raw const MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_from_string_view(this: *mut Self, s: string_view) {
+        *(this as *mut MatcherBase<string_view>) = <MatcherBase<string_view>>::new();
+        (*this).base.base.vptr = rt::table!(MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, EqMatcher<basic_string<i8>>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
                 eq_string(t_2.p(), {
-                    <basic_string<i8>>::construct_with_t(t.p(), s, rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_t(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()

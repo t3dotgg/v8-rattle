@@ -31,29 +31,35 @@
 //
 // From third_party/abseil-cpp/absl/container/flat_hash_map.h
 
-use crate::lib::memory::{AllocatorU32PairRegallocLoopInfo, allocator};
-use crate::lib::tuple::{tuple, tuple_5};
-use crate::lib::type_traits::integral_constant;
-use crate::lib::utility::{
-    PairBlockIndex, PairHeapObjectTaggedConstHeapObject, PairStringBasicStringConstHeapEntry, piecewise_construct_t,
-};
+use crate::lib::memory::{AllocatorHeapObjectTagged, allocator};
+use crate::lib::optional::OptionalVariable;
+use crate::lib::string::string;
+use crate::lib::tuple::{tuple_0, tuple_1, tuple_1_2};
+use crate::lib::type_traits::false_type;
+use crate::lib::utility::{pair, piecewise_construct_t};
+use crate::src::base::small_vector::SmallVector;
+use crate::src::compiler::turboshaft::index::BlockIndex;
+use crate::src::copies::base::small_vector::INLINE_SIZE_1;
+use crate::src::maglev::maglev_ir::{Phi, ValueNode};
 use crate::src::maglev::maglev_regalloc::RegallocLoopInfo;
 use crate::src::objects::tagged::TaggedHeapObject;
+use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 use crate::src::zone::zone_allocator::ZoneAllocator;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapElidedStringPart, FlatHashMapHeapNumber, FlatHashMapIsizeBasePage, FlatHashMapPolicy,
-    FlatHashMapPolicyHeapEntry, FlatHashMapPolicyHeapObject, FlatHashMapPolicyVariable, FlatHashMapPooledPage,
-    FlatHashMapPooledVirtualMemory, FlatHashMapU32WasmCodePointer,
+    FlatHashMapPooledPage, FlatHashMapPooledVirtualMemory, FlatHashMapU32WasmCodePointer,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    MapSlotPolicyHeapEntry, MapSlotPolicyHeapObject, MapSlotPolicyVariable, MapSlotTypeHeapEntry,
-    MapSlotTypeHeapObject, MapSlotTypeVariable, map_slot_policy, map_slot_type,
-};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapString;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_policy, map_slot_type};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetElidedStringPart;
 
 impl FlatHashMapElidedStringPart {
     #[inline]
-    pub unsafe fn destroy_string(this: *mut Self) { RawHashMapString::destroy_string(this as *mut RawHashMapString); }
+    pub unsafe fn destroy_string(this: *mut Self) {
+        raw_hash_map::<RawHashSetElidedStringPart>::destroy_string(
+            this as *mut raw_hash_map<RawHashSetElidedStringPart>,
+        );
+    }
 }
 
 /// -----------------------------------------------------------------------------
@@ -152,61 +158,76 @@ impl rt::Destroy for FlatHashMapHeapNumber {
 
 impl rt::Destroy for FlatHashMapPooledVirtualMemory {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapPooledVirtualMemory) { FlatHashMapPooledVirtualMemory::destroy_3(this) }
+    unsafe fn destroy(this: *mut FlatHashMapPooledVirtualMemory) { FlatHashMapPooledVirtualMemory::destroy_2(this) }
 }
 
 impl rt::Destroy for FlatHashMapPooledPage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapPooledPage) { FlatHashMapPooledPage::destroy_3(this) }
+    unsafe fn destroy(this: *mut FlatHashMapPooledPage) { FlatHashMapPooledPage::destroy_2(this) }
 }
 
 impl rt::Destroy for FlatHashMapU32WasmCodePointer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapU32WasmCodePointer) { FlatHashMapU32WasmCodePointer::destroy_2(this) }
+    unsafe fn destroy(this: *mut FlatHashMapU32WasmCodePointer) { FlatHashMapU32WasmCodePointer::destroy_3(this) }
 }
 
-impl FlatHashMapPolicyHeapObject {
+impl FlatHashMapPolicy<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>> {
     #[inline]
-    pub unsafe fn construct_tuple_heap_object(
-        alloc_: *mut allocator<PairHeapObjectTaggedConstHeapObject>,
-        slot: *mut MapSlotTypeHeapObject,
+    pub unsafe fn construct_heap_object(
+        alloc_: *mut AllocatorHeapObjectTagged,
+        slot: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
         args: *const piecewise_construct_t,
-        args_4: *mut tuple<*const TaggedHeapObject>,
-        args_5: *mut tuple_5,
+        args_2: *mut tuple_1<*const TaggedHeapObject>,
+        args_3: *mut tuple_0,
     ) {
-        MapSlotPolicyHeapObject::construct_ptr(alloc_, slot, args, args_4, args_5);
+        map_slot_policy::<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>::construct_ptr::<{ INLINE_SIZE_1 }>(
+            alloc_, slot, args, args_2, args_3,
+        );
     }
 }
 
-impl FlatHashMapPolicyHeapEntry {
+impl FlatHashMapPolicy<*mut ValueNode, *mut ValueNode> {
+    #[inline]
+    pub unsafe fn construct_value_node(
+        alloc_: *mut ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>,
+        slot: *mut map_slot_type<*mut ValueNode, *mut ValueNode>,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1_2<*mut *mut Phi>,
+        args_3: *mut tuple_0,
+    ) {
+        map_slot_policy::<*mut ValueNode, *mut ValueNode>::construct_ptr_value_node(alloc_, slot, args, args_2, args_3);
+    }
+}
+
+impl FlatHashMapPolicy<string, *mut HeapEntry> {
     /// Returns std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy_heap_entry(
-        alloc_: *mut allocator<PairStringBasicStringConstHeapEntry>,
-        slot: *mut MapSlotTypeHeapEntry,
-    ) -> integral_constant<bool> {
-        MapSlotPolicyHeapEntry::destroy_string_pair_allocator_ptr(alloc_, slot)
+        alloc_: *mut allocator<pair<string, *mut HeapEntry>>,
+        slot: *mut map_slot_type<string, *mut HeapEntry>,
+    ) -> false_type {
+        map_slot_policy::<string, *mut HeapEntry>::destroy_string_pair(alloc_, slot)
     }
 }
 
 impl FlatHashMapPolicy<u32, RegallocLoopInfo> {
     #[inline]
     pub unsafe fn transfer_u32(
-        alloc_: *mut AllocatorU32PairRegallocLoopInfo,
+        alloc_: *mut allocator<pair<u32, RegallocLoopInfo>>,
         new_slot: *mut map_slot_type<u32, RegallocLoopInfo>,
         old_slot: *mut map_slot_type<u32, RegallocLoopInfo>,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         map_slot_policy::<u32, RegallocLoopInfo>::transfer_u32(alloc_, new_slot, old_slot)
     }
 }
 
-impl FlatHashMapPolicyVariable {
+impl FlatHashMapPolicy<BlockIndex, OptionalVariable> {
     #[inline]
     pub unsafe fn transfer_block_index(
-        alloc_: *mut ZoneAllocator<PairBlockIndex>,
-        new_slot: *mut MapSlotTypeVariable,
-        old_slot: *mut MapSlotTypeVariable,
-    ) -> integral_constant<bool> {
-        MapSlotPolicyVariable::transfer_block_index(alloc_, new_slot, old_slot)
+        alloc_: *mut ZoneAllocator<pair<BlockIndex, OptionalVariable>>,
+        new_slot: *mut map_slot_type<BlockIndex, OptionalVariable>,
+        old_slot: *mut map_slot_type<BlockIndex, OptionalVariable>,
+    ) -> false_type {
+        map_slot_policy::<BlockIndex, OptionalVariable>::transfer_block_index(alloc_, new_slot, old_slot)
     }
 }

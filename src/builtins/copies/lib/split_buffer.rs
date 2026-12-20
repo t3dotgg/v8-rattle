@@ -9,8 +9,9 @@
 //
 // From third_party/libc++/src/include/__split_buffer
 
-use crate::lib::memory::{UniquePtrBlock, UniquePtrCodeAssemblerLabel, UniquePtrHandler};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::split_buffer::__split_buffer;
+use crate::src::builtins::torque_runtime::{Block, Handler};
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 
@@ -96,23 +97,24 @@ use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 ///      void __reset();
 ///      void __copy_without_alloc(__layout const&);
 ///    };
-///
-impl rt::Destroy for __split_buffer<UniquePtrCodeAssemblerLabel> {
+impl rt::Destroy for __split_buffer<unique_ptr<CodeAssemblerLabel, default_delete<CodeAssemblerLabel>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrCodeAssemblerLabel>) {
-        __split_buffer::<UniquePtrCodeAssemblerLabel>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<CodeAssemblerLabel, default_delete<CodeAssemblerLabel>>>) {
+        __split_buffer::<unique_ptr<CodeAssemblerLabel, default_delete<CodeAssemblerLabel>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrBlock> {
+impl rt::Destroy for __split_buffer<unique_ptr<Block, default_delete<Block>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrBlock>) { __split_buffer::<UniquePtrBlock>::destroy_11(this) }
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Block, default_delete<Block>>>) {
+        __split_buffer::<unique_ptr<Block, default_delete<Block>>>::destroy_5(this)
+    }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrHandler> {
+impl rt::Destroy for __split_buffer<unique_ptr<Handler, default_delete<Handler>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrHandler>) {
-        __split_buffer::<UniquePtrHandler>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Handler, default_delete<Handler>>>) {
+        __split_buffer::<unique_ptr<Handler, default_delete<Handler>>>::destroy_5(this)
     }
 }
 

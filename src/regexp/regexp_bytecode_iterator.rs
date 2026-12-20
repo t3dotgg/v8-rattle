@@ -8,9 +8,10 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::gc_callbacks::GCCallbacksInSafepoint;
 use crate::src::heap::local_heap::LocalHeap;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
+use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::regexp::regexp_bytecodes::{Bytecode, Bytecodes};
-use crate::src::regexp::regexp_code_generator::CodeGeneratorPreVisitBytecodesClosure_2;
+use crate::src::regexp::regexp_code_generator::CodeGeneratorPreVisitBytecodesClosure;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -52,7 +53,7 @@ impl BytecodeIterator {
     /// Calls |fun| templatized by Bytecode for each bytecode in the
     /// Bytecode Array.
     #[inline]
-    pub unsafe fn for_each_bytecode(this: *mut Self, fun: *mut CodeGeneratorPreVisitBytecodesClosure_2) {
+    pub unsafe fn for_each_bytecode(this: *mut Self, fun: *mut CodeGeneratorPreVisitBytecodesClosure) {
         while !Self::done(this) {
             Bytecodes::dispatch_on_bytecode_pre_visit_bytecodes_closure(Self::current_bytecode(this), fun);
             Self::advance(this);
@@ -63,14 +64,15 @@ impl BytecodeIterator {
         Self::construct_with_offset(this, bytecode, 0);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct_with_offset(this: *mut Self, bytecode: DirectHandle<TrustedByteArray>, offset: u32) {
         (*this).bytecode = bytecode;
-        (*this).start = PrimitiveArrayBaseTrustedByteArray::begin(
-            bytecode.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
-        );
-        (*this).end = PrimitiveArrayBaseTrustedByteArray::end(
-            bytecode.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
-        );
+        (*this).start =
+            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
+                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
+        (*this).end =
+            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::end(bytecode.arrow().arrow().arrow()
+                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
         (*this).cursor = (*this).start.offset(offset as isize);
         LocalHeap::add_gc_epilogue_callback(
             Isolate::main_thread_local_heap(Isolate::Current()),
@@ -80,6 +82,7 @@ impl BytecodeIterator {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
         LocalHeap::remove_gc_epilogue_callback(
             Isolate::main_thread_local_heap(Isolate::Current()),
@@ -91,13 +94,15 @@ impl BytecodeIterator {
     pub unsafe fn update_pointers_callback(iterator: *mut rt::c_void) { Self::update_pointers(iterator as *mut Self); }
 
     pub unsafe fn update_pointers(this: *mut Self) {
-        let start = PrimitiveArrayBaseTrustedByteArray::begin(
-            (*this).bytecode.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
+        let start = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+            (*this).bytecode.arrow().arrow().arrow()
+                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
         );
         if start != (*this).start {
             (*this).start = start;
-            let end = PrimitiveArrayBaseTrustedByteArray::end(
-                (*this).bytecode.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
+            let end = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::end(
+                (*this).bytecode.arrow().arrow().arrow()
+                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
             );
             let distance_to_end = rt::ptr_diff((*this).end, (*this).cursor) as usize;
             (*this).cursor = end.offset((distance_to_end as isize).wrapping_neg());
@@ -105,3 +110,9 @@ impl BytecodeIterator {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/regexp/regexp_bytecode_iterator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

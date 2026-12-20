@@ -4,9 +4,11 @@
 //
 // From test/unittests/compiler/simplified-lowering-unittest.cc
 
-use crate::experimental::fuzztests::modules_fuzztest::{Construct, Destroy_2};
-use crate::lib::memory::{UniquePtrSimplifiedLoweringTestSmiConstantToIntPtrConstantTest, allocator, make_unique};
-use crate::lib::string::basic_string;
+use crate::lib::memory::{
+    Construct, Delete, UniquePtrSimplifiedLoweringTestSmiConstantToIntPtrConstantTest, allocator, make_unique,
+};
+use crate::lib::string::string;
+use crate::lib::tuple::{TupleInRangeImpl, tuple_1_3};
 use crate::src::base::flags::Flags;
 use crate::src::base::macros::bit_cast;
 use crate::src::codegen::machine_type::MachineType;
@@ -30,20 +32,20 @@ use crate::src::zone::zone::Zone;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::{is_int_ptr_constant, is_return};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_simplified_lowering_test;
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::in_range;
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
-    GoogleTestFixtureAdapterVtable, GoogleTestFixtureAdapterVtable_2,
+    Destroy, GoogleTestFixtureAdapter, GoogleTestFixtureAdapterVtable,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{PerFuzzTestFixture, PerFuzzTestFixtureVtable};
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
-    DefaultRegistrationBase_2, RegistrationI32DefaultRegistrationBase, RegistrationI32RegistrationWithDomainsBase,
+    DefaultRegistrationBase1, Registration, RegistrationDefaultRegistrationBase, RegistrationWithDomainsBase,
     get_registration_with_fixture,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MatcherCastImplNodePtrMatcherNode, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
+    MatcherCastImplMatcher, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -53,7 +55,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
@@ -73,32 +75,26 @@ impl SimplifiedLoweringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self, num_parameters: i32) {
         GraphTest::construct(this as *mut GraphTest, num_parameters);
-        *(this as *mut *const rt::Table) = &raw const SIMPLIFIED_LOWERING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SIMPLIFIED_LOWERING_TEST_VTABLE);
         (*this).num_parameters = num_parameters;
         MachineOperatorBuilder::construct(
             &raw mut (*this).machine,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::NO_FLAGS,
             AlignmentRequirements::full_unaligned_access_support(),
         );
         JSOperatorBuilder::construct(
             &raw mut (*this).javascript,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         SimplifiedOperatorBuilder::construct(
             &raw mut (*this).simplified,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         JSGraph::construct(
             &raw mut (*this).jsgraph,
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             &raw mut (*this).javascript,
@@ -109,7 +105,7 @@ impl SimplifiedLoweringTest {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const SIMPLIFIED_LOWERING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SIMPLIFIED_LOWERING_TEST_VTABLE);
         JSGraph::destroy(&raw mut (*this).jsgraph);
         GraphTest::destroy(this as *mut GraphTest);
     }
@@ -165,13 +161,9 @@ impl SimplifiedLoweringTest {
             Typer::run(typer);
         }
         let linkage = Zone::make::<Linkage>(
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             Linkage::new(Linkage::get_js_call_descriptor(
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 false,
                 (*this).num_parameters.wrapping_add(1),
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
@@ -182,9 +174,7 @@ impl SimplifiedLoweringTest {
             lowering = SimplifiedLowering::construct(
                 Self::jsgraph(this),
                 GraphTest::broker(this as *mut GraphTest),
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 GraphTest::source_positions(this as *mut GraphTest),
                 GraphTest::node_origins(this as *mut GraphTest),
                 GraphTest::tick_counter(this as *mut GraphTest),
@@ -231,10 +221,7 @@ pub static SIMPLIFIED_LOWERING_TEST_VTABLE: rt::Const<(rt::VTable<SimplifiedLowe
         },
     },));
 
-impl Destroy_2 for SimplifiedLoweringTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SimplifiedLoweringTest::destroy(this) }
-}
+rt::forward!(SimplifiedLoweringTest as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -253,12 +240,17 @@ impl SimplifiedLoweringFuzzTest {
 
     #[inline]
     pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table) {
-        GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::construct_base_simplified_lowering_test(
-            this as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>,
+        GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::construct_base_simplified_lowering_test(
+            this as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
             vtt.add(1),
         );
         *(this as *mut *const rt::Table) = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
+    }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const SimplifiedLoweringFuzzTestVtable)).delete)(this)
     }
 
     #[inline]
@@ -271,17 +263,15 @@ impl SimplifiedLoweringFuzzTest {
 
     #[inline]
     pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
-        GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::destroy_base(
-            this as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>,
+        GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::destroy_base(
+            this as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
             vtt.add(1),
         );
     }
 }
 
-impl Construct for SimplifiedLoweringFuzzTest {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { SimplifiedLoweringFuzzTest::construct(this) }
-}
+rt::forward!(SimplifiedLoweringFuzzTest as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(SimplifiedLoweringFuzzTest as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -309,18 +299,18 @@ pub static SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE: rt::Const<(
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::set_up(
-                    p0 as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>,
+                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::set_up(
+                    p0 as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
                 )
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::tear_down(
-                    p0 as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>,
+                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::tear_down(
+                    p0 as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
                 )
             },
             test_body: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::test_body(
-                    p0 as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>,
+                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::test_body(
+                    p0 as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
                 )
             },
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
@@ -352,13 +342,13 @@ pub static SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE: rt::Const<(
                 );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::set_up(
-                    (p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>
+                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::set_up(
+                    (p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>
                 )
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::tear_down(
-                    (p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>
+                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::tear_down(
+                    (p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>
                 )
             },
         },
@@ -366,71 +356,71 @@ pub static SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE: rt::Const<(
 ));
 
 static SIMPLIFIED_LOWERING_FUZZ_TEST_VTT_TABLES: rt::Const<(
-    rt::VTableOf<GoogleTestFixtureAdapterVtable_2<SimplifiedLoweringTest>, 1>,
+    rt::VTableOf<GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>, 1>,
     rt::VTableOf<PerFuzzTestFixtureVtable, 3>,
-)> =
-    rt::Const::new((
-        rt::VTableOf {
-            offsets: [1336],
-            offset_to_top: 0,
-            type_info: std::ptr::null(),
-            slots: GoogleTestFixtureAdapterVtable_2::<SimplifiedLoweringTest> {
-                destroy: GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::destroy,
-                delete: |p0| unsafe {
-                    GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::set_up,
-                tear_down: GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::tear_down,
-                test_body: GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::test_body,
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTableOf {
+        offsets: [1336],
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest> {
+            destroy: GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::destroy,
+            delete: |p0| unsafe {
+                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::set_up,
+            tear_down: GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::tear_down,
+            test_body: GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },
+    rt::VTableOf {
+        offsets: [-1336, -1336, -1336],
+        offset_to_top: -1336,
+        type_info: std::ptr::null(),
+        slots: PerFuzzTestFixtureVtable {
+            destroy: |p0| unsafe {
+                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::destroy(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
+                        as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
+                )
+            },
+            delete: |p0| unsafe {
+                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::destroy(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
+                        as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
+                        as *mut rt::c_void,
+                );
+            },
+            set_up: |p0| unsafe {
+                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::set_up(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
+                        as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
+                )
+            },
+            tear_down: |p0| unsafe {
+                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::tear_down(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
+                        as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
+                )
             },
         },
-        rt::VTableOf {
-            offsets: [-1336, -1336, -1336],
-            offset_to_top: -1336,
-            type_info: std::ptr::null(),
-            slots: PerFuzzTestFixtureVtable {
-                destroy: |p0| unsafe {
-                    GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::destroy((p0 as *mut u8).sub(offset_of!(
-                        GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>,
-                        base_instantiation_type
-                    ))
-                        as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>)
-                },
-                delete: |p0| unsafe {
-                    GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::destroy((p0 as *mut u8).sub(offset_of!(
-                        GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>,
-                        base_instantiation_type
-                    ))
-                        as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>,
-                        base_instantiation_type
-                    )) as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe {
-                    GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::set_up((p0 as *mut u8).sub(offset_of!(
-                        GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>,
-                        base_instantiation_type
-                    ))
-                        as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>)
-                },
-                tear_down: |p0| unsafe {
-                    GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest>::tear_down((p0 as *mut u8).sub(offset_of!(
-                        GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>,
-                        base_instantiation_type
-                    ))
-                        as *mut GoogleTestFixtureAdapterVtable<SimplifiedLoweringTest>)
-                },
-            },
-        },
-    ));
+    },
+));
 pub static SIMPLIFIED_LOWERING_FUZZ_TEST_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new([
-    &raw const SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE.0.0.slots as *const rt::Table,
-    &raw const SIMPLIFIED_LOWERING_FUZZ_TEST_VTT_TABLES.0.0.slots as *const rt::Table,
-    &raw const SIMPLIFIED_LOWERING_FUZZ_TEST_VTT_TABLES.0.1.slots as *const rt::Table,
-    &raw const SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE.0.1.slots as *const rt::Table,
+    rt::table!(SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE),
+    rt::table!(SIMPLIFIED_LOWERING_FUZZ_TEST_VTT_TABLES),
+    rt::table!(SIMPLIFIED_LOWERING_FUZZ_TEST_VTT_TABLES, 1),
+    rt::table!(SIMPLIFIED_LOWERING_FUZZ_TEST_VTABLE, 1),
 ]);
 
 pub static SMI_VALUES: rt::Const<[i32; 13]> = rt::Const::new([
@@ -489,7 +479,7 @@ impl SimplifiedLoweringTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(
                     &raw mut gtest_ar,
                     t_5.live(),
@@ -570,31 +560,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSimplifiedLoweringTestSmiConstantToIntPtrConstantTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SimplifiedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SimplifiedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SmiConstantToIntPtrConstant".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/simplified-lowering-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    94,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/simplified-lowering-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                94,
+            ))
+            .0,
             get_type_id_simplified_lowering_test(),
             SuiteApiResolver::<SimplifiedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/simplified-lowering-unittest.cc".as_ptr(),
@@ -604,10 +583,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/simplified-lowering-unittest.cc".as_ptr(),
                 94,
             ),
-            UniquePtrSimplifiedLoweringTestSmiConstantToIntPtrConstantTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SimplifiedLoweringTestSmiConstantToIntPtrConstantTest>>(TestFactoryImplVtable::<SimplifiedLoweringTestSmiConstantToIntPtrConstantTest>::new_simplified_lowering_test_smi_constant_to_int_ptr_constant_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSimplifiedLoweringTestSmiConstantToIntPtrConstantTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SimplifiedLoweringTestSmiConstantToIntPtrConstantTest>,
+                    UniquePtrSimplifiedLoweringTestSmiConstantToIntPtrConstantTest,
+                >(TestFactoryImpl::<
+                    SimplifiedLoweringTestSmiConstantToIntPtrConstantTest,
+                >::new_simplified_lowering_test_smi_constant_to_int_ptr_constant_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -617,8 +602,7 @@ impl SimplifiedLoweringTestSmiConstantToIntPtrConstantTest {
     pub unsafe fn construct(this: *mut Self) {
         SimplifiedLoweringTest::construct(this as *mut SimplifiedLoweringTest, 1);
         *(this as *mut *const rt::Table) =
-            &raw const SIMPLIFIED_LOWERING_TEST_SMI_CONSTANT_TO_INT_PTR_CONSTANT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SIMPLIFIED_LOWERING_TEST_SMI_CONSTANT_TO_INT_PTR_CONSTANT_TEST_VTABLE);
     }
 
     #[inline]
@@ -661,41 +645,37 @@ pub static FUZZTEST_REG_SIMPLIFIED_LOWERING_FUZZ_TEST_SMI_CONSTANT_TO_INT_PTR_CO
 
 pub unsafe fn start_fuzztest_reg_simplified_lowering_fuzz_test_smi_constant_to_int_ptr_constant_p() {
     _ = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_4, basic_string<i8>);
-        rt::temp!(t_2, RegistrationI32DefaultRegistrationBase);
-        rt::temp!(t_5, InRangeImpl<i32>);
-        rt::temp!(t_6, RegistrationI32RegistrationWithDomainsBase);
+        rt::temp!(t, string);
+        rt::temp!(t_4, string);
+        rt::temp!(t_5, string);
+        rt::temp!(t_2, RegistrationDefaultRegistrationBase<SimplifiedLoweringFuzzTest, rt::MemberFn, DefaultRegistrationBase1<i32>>);
+        rt::temp!(t_3, InRangeImpl<i32>);
+        rt::temp!(t_6, Registration<SimplifiedLoweringFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<tuple_1_3>>);
         *RegistrationToken::assign_i32_registration_with_domains_base(&mut RegistrationToken { _empty: 0 }, {
-            RegistrationI32DefaultRegistrationBase::with_domains_move::<InRangeImpl<i32>, i32>(
+            RegistrationDefaultRegistrationBase::<
+                SimplifiedLoweringFuzzTest,
+                rt::MemberFn,
+                DefaultRegistrationBase1<i32>,
+            >::with_domains_move::<tuple_1_3, InRangeImpl<i32>, tuple_1_3, TupleInRangeImpl<InRangeImpl<i32>>>(
                 t_6.p(),
                 {
-                    get_registration_with_fixture::<SimplifiedLoweringFuzzTest, DefaultRegistrationBase_2<i32>>(
+                    get_registration_with_fixture::<SimplifiedLoweringFuzzTest, DefaultRegistrationBase1<i32>>(
                         t_2.p(),
                         {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                c"SimplifiedLoweringFuzzTest".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
+                            *t.p() = string::with_s(c"SimplifiedLoweringFuzzTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"SmiConstantToIntPtrConstantP".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
+                            *t_4.p() =
+                                string::with_s(c"SmiConstantToIntPtrConstantP".as_ptr(), rt::zeroed!(allocator<i8>));
+                            t_4.live()
                         },
                         {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
+                            *t_5.p() = string::with_s(
                                 c"../../test/unittests/compiler/simplified-lowering-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
-                            t_4.live()
+                            t_5.live()
                         },
                         98,
                         rt::MemberFn::new(
@@ -706,8 +686,8 @@ pub unsafe fn start_fuzztest_reg_simplified_lowering_fuzz_test_smi_constant_to_i
                     t_2.live()
                 },
                 {
-                    in_range::<i32>(t_5.p(), Smi::MIN_VALUE, Smi::MAX_VALUE);
-                    t_5.live()
+                    in_range::<i32>(t_3.p(), Smi::MIN_VALUE, Smi::MAX_VALUE);
+                    t_3.live()
                 },
             );
             t_6.live()

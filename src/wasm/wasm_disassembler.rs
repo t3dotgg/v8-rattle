@@ -7,27 +7,22 @@
 use crate::lib::bit_reference::__bit_reference;
 use crate::lib::iomanip::{print___iom_t5, setprecision_2};
 use crate::lib::math::{isinf, isinf_f64, isnan, isnan_f64};
-use crate::lib::memory::{UniquePtrOffsetsProvider, make_unique_2, shared_ptr};
-use crate::lib::ostream::basic_ostream;
+use crate::lib::memory::{allocator, default_delete, make_unique_2, shared_ptr, unique_ptr};
+use crate::lib::ostream::ostream;
 use crate::lib::set::SetU32Allocator;
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::basic_string;
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::string;
 use crate::lib::utility::pair;
-use crate::lib::vector::{
-    VectorI32Allocator, VectorLabelInfo_2, VectorMultiLineStringBuilderLine, VectorRecGroup, VectorTypeDefinition,
-    VectorU32Allocator, VectorWasmDataSegment, VectorWasmElemSegment, VectorWasmExport, VectorWasmFunction,
-    VectorWasmGlobal, VectorWasmImport, VectorWasmMemory, VectorWasmStringRefLiteral, VectorWasmTable, VectorWasmTag,
-};
-use crate::opaque::SharedFlagTag;
+use crate::lib::vector::vector;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::bit_cast;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::vector::{ConstVector, Vector, vector_of_with_size};
 use crate::src::codegen::atomic_memory_order::atomic_memory_order;
 use crate::src::codegen::machine_type::{MachineType, element_size_log2_of};
-use crate::src::codegen::signature::{FixedSizeSignature0, FixedSizeSignature0ValueType1, Signature};
-use crate::src::copies::lib::vector::VectorBoolAllocator;
-use crate::src::debug::debug_interface::{DisassemblyCollector, DisassemblyCollectorVtable};
+use crate::src::codegen::signature::{FixedSizeSignature, FixedSizeSignature0, FunctionSig};
+use crate::src::copies::lib::vector::VectorBool;
+use crate::src::debug::debug_interface::DisassemblyCollector;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::numbers::conversions::double_to_string_view;
 use crate::src::wasm::wasm_disassembler_impl;
@@ -45,7 +40,7 @@ use crate::src::wasm::module_decoder::decode_wasm_module_for_disassembler;
 use crate::src::wasm::module_decoder_impl::ModuleDecoderImpl;
 use crate::src::wasm::names_provider::{FunctionNamesBehavior, IndexAsComment, NamesProvider};
 use crate::src::wasm::string_builder::{StringBuilder, shl, shl_i32, shl_i8, shl_string, shl_string_view, shl_u32};
-use crate::src::wasm::string_builder_multiline::{LabelInfo, MultiLineStringBuilder};
+use crate::src::wasm::string_builder_multiline::{LabelInfo, MultiLineStringBuilder, MultiLineStringBuilderLine};
 use crate::src::wasm::struct_types::{StructType, StructTypeBase};
 use crate::src::wasm::value_type::{ModuleTypeIndex, NO_SUPER_TYPE, TypeIndex, ValueType, WASM_I32, WASM_I64};
 use crate::src::wasm::wasm_constants::{
@@ -59,8 +54,8 @@ use crate::src::wasm::wasm_disassembler_impl::{
 };
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::{
-    ModuleWireBytes, TypeDefinition, WasmElemSegmentStatus, WasmGlobal, WasmImport, WasmMemory, WasmModule, WasmTable,
-    WireBytesRef,
+    ModuleWireBytes, TypeDefinition, WasmDataSegment, WasmElemSegment, WasmElemSegmentStatus, WasmExport, WasmFunction,
+    WasmGlobal, WasmImport, WasmMemory, WasmModule, WasmStringRefLiteral, WasmTable, WasmTag, WireBytesRef,
 };
 use crate::src::wasm::wasm_opcodes::{
     ATOMIC_PREFIX, EXPR_ATOMIC_NOTIFY, EXPR_BLOCK, EXPR_CATCH, EXPR_CATCH_ALL, EXPR_DELEGATE, EXPR_ELSE, EXPR_END,
@@ -104,7 +99,7 @@ pub unsafe fn disassemble_wasm_module(
     wire_bytes: ModuleWireBytes,
     names: *mut NamesProvider,
     collector: *mut DisassemblyCollector,
-    function_body_offsets: *mut VectorI32Allocator,
+    function_body_offsets: *mut vector<i32, allocator<i32>>,
 ) {
     rt::object!(out = MultiLineStringBuilder::construct());
     rt::object!(allocator = AccountingAllocator::construct());
@@ -115,20 +110,20 @@ pub unsafe fn disassemble_wasm_module(
             names,
             wire_bytes,
             allocator,
-            /* no offsets yet */ UniquePtrOffsetsProvider::new(),
+            /* no offsets yet */ unique_ptr::<OffsetsProvider, default_delete<OffsetsProvider>>::new(),
             function_body_offsets
         )
     );
-    ModuleDisassembler::print_module(md, Indentation::new(0, 2), (*V8_FLAGS.p()).wasm_disassembly_max_mb.to_usize());
+    ModuleDisassembler::print_module(md, Indentation::new(0, 2), V8_FLAGS.wasm_disassembly_max_mb.to_usize());
     MultiLineStringBuilder::to_disassembly_collector(out, collector);
 }
 
 pub unsafe fn disassemble(
     wire_bytes: ConstVector<u8>,
     collector: *mut DisassemblyCollector,
-    function_body_offsets: *mut VectorI32Allocator,
+    function_body_offsets: *mut vector<i32, allocator<i32>>,
 ) {
-    rt::scoped!(UniquePtrOffsetsProvider, offsets = allocate_offsets_provider());
+    rt::scoped!(unique_ptr<OffsetsProvider, default_delete<OffsetsProvider>>, offsets = allocate_offsets_provider());
     rt::object!(
         Result<shared_ptr<WasmModule>>,
         result = decode_wasm_module_for_disassembler(wire_bytes, offsets.get() as *mut ITracer)
@@ -136,13 +131,16 @@ pub unsafe fn disassemble(
     rt::object!(out = MultiLineStringBuilder::construct());
     rt::object!(allocator = AccountingAllocator::construct());
     if Result::<shared_ptr<WasmModule>>::failed(result) {
-        rt::object!(error = WasmError::construct_copy(Result::<shared_ptr<WasmModule>>::error(result)));
+        rt::scoped!(WasmError, error = WasmError::new_copy(Result::<shared_ptr<WasmModule>>::error(result)));
         shl_u32(
             shl(
-                shl_string(shl(out as *mut StringBuilder, c"Decoding error: ".as_ptr()), WasmError::message(error)),
+                shl_string(
+                    shl(out as *mut StringBuilder, c"Decoding error: ".as_ptr()),
+                    WasmError::message(&raw const error),
+                ),
                 c" at offset ".as_ptr(),
             ),
-            WasmError::offset(error),
+            WasmError::offset(&raw const error),
         );
         MultiLineStringBuilder::to_disassembly_collector(out, collector);
         return;
@@ -157,11 +155,11 @@ pub unsafe fn disassemble(
             names,
             module_bytes,
             allocator,
-            UniquePtrOffsetsProvider::new_move(&raw mut offsets),
+            unique_ptr::<OffsetsProvider, default_delete<OffsetsProvider>>::new_move(&raw mut offsets),
             function_body_offsets
         )
     );
-    ModuleDisassembler::print_module(md, Indentation::new(0, 2), (*V8_FLAGS.p()).wasm_disassembly_max_mb.to_usize());
+    ModuleDisassembler::print_module(md, Indentation::new(0, 2), V8_FLAGS.wasm_disassembly_max_mb.to_usize());
     MultiLineStringBuilder::to_disassembly_collector(out, collector);
 }
 
@@ -171,21 +169,22 @@ impl MultiLineStringBuilder {
         if StringBuilder::length(this as *const StringBuilder) != 0 {
             Self::next_line(this, 0); // Finalize last line.
         }
-        ((**(collector as *const *const DisassemblyCollectorVtable)).reserve_line_count)(
+        DisassemblyCollector::reserve_line_count(
             collector,
-            VectorMultiLineStringBuilderLine::size(&raw const (*this).lines),
+            vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::size(&raw const (*this).lines),
         );
         for l in rt::each(
-            VectorMultiLineStringBuilderLine::begin(&raw mut (*this).lines).__i,
-            VectorMultiLineStringBuilderLine::end(&raw mut (*this).lines).__i,
+            vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::begin_mut(
+                &raw mut (*this).lines,
+            )
+            .__i,
+            vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::end_mut(
+                &raw mut (*this).lines,
+            )
+            .__i,
         ) {
             // Don't include trailing '\n'.
-            ((**(collector as *const *const DisassemblyCollectorVtable)).add_line)(
-                collector,
-                (*l).data,
-                (*l).len.wrapping_sub(1),
-                (*l).bytecode_offset,
-            );
+            DisassemblyCollector::add_line(collector, (*l).data, (*l).len.wrapping_sub(1), (*l).bytecode_offset);
         }
     }
 }
@@ -196,11 +195,12 @@ pub unsafe fn disassemble_function_impl(
     function_body: ConstVector<u8>,
     module_bytes: ModuleWireBytes,
     names: *mut NamesProvider,
-    os: *mut basic_ostream,
-    offsets: *mut VectorU32Allocator,
+    os: *mut ostream,
+    offsets: *mut vector<u32, allocator<u32>>,
 ) {
     rt::object!(sb = MultiLineStringBuilder::construct());
-    let func = VectorWasmFunction::index_const(&raw const (*module).functions, func_index as usize);
+    let func =
+        vector::<WasmFunction, allocator<WasmFunction>>::index(&raw const (*module).functions, func_index as usize);
     rt::object!(allocator = AccountingAllocator::construct());
     rt::object!(zone = Zone::construct(allocator, c"Wasm disassembler".as_ptr()));
     let mut detected = WasmDetectedFeatures::new();
@@ -235,12 +235,14 @@ pub unsafe fn disassemble_function(
     func_index: i32,
     wire_bytes: ConstVector<u8>,
     names: *mut NamesProvider,
-    os: *mut basic_ostream,
+    os: *mut ostream,
 ) {
     let module_bytes = ModuleWireBytes::new(wire_bytes);
-    let code = module_bytes
-        .get_function_bytes(VectorWasmFunction::index_const(&raw const (*module).functions, func_index as usize));
-    let collect_offsets: *mut VectorU32Allocator = std::ptr::null_mut::<VectorU32Allocator>();
+    let code = module_bytes.get_function_bytes(vector::<WasmFunction, allocator<WasmFunction>>::index(
+        &raw const (*module).functions,
+        func_index as usize,
+    ));
+    let collect_offsets: *mut vector<u32, allocator<u32>> = std::ptr::null_mut::<vector<u32, allocator<u32>>>();
     disassemble_function_impl(module, func_index, code, module_bytes, names, os, collect_offsets);
 }
 
@@ -252,8 +254,8 @@ pub unsafe fn disassemble_function_u8(
     function_body: ConstVector<u8>,
     maybe_wire_bytes: ConstVector<u8>,
     function_body_offset: u32,
-    os: *mut basic_ostream,
-    offsets: *mut VectorU32Allocator,
+    os: *mut ostream,
+    offsets: *mut vector<u32, allocator<u32>>,
 ) {
     rt::object!(fake_names = NamesProvider::construct(module, maybe_wire_bytes));
     disassemble_function_impl(
@@ -396,7 +398,7 @@ pub unsafe fn get_default_alignment(opcode: WasmOpcode) -> u32 {
 
 pub unsafe fn print_signature_one_line(
     out: *mut StringBuilder,
-    sig: *const Signature<ValueType>,
+    sig: *const FunctionSig,
     func_index: u32,
     names: *mut NamesProvider,
     param_names: bool,
@@ -404,28 +406,28 @@ pub unsafe fn print_signature_one_line(
 ) {
     if param_names {
         let mut i: u32 = 0;
-        while (i as usize) < Signature::<ValueType>::parameter_count(sig) {
+        while (i as usize) < FunctionSig::parameter_count(sig) {
             shl(out, c" (param ".as_ptr());
             NamesProvider::print_local_name(names, out, func_index, i, indices_as_comments);
             shl_i8(out, b' ' as i8);
-            NamesProvider::print_value_type(names, out, Signature::<ValueType>::get_param(sig, i as usize));
+            NamesProvider::print_value_type(names, out, FunctionSig::get_param(sig, i as usize));
             shl(out, c")".as_ptr());
             i = i.wrapping_add(1);
         }
-    } else if Signature::<ValueType>::parameter_count(sig) > 0 {
+    } else if FunctionSig::parameter_count(sig) > 0 {
         shl(out, c" (param".as_ptr());
         let mut i: u32 = 0;
-        while (i as usize) < Signature::<ValueType>::parameter_count(sig) {
+        while (i as usize) < FunctionSig::parameter_count(sig) {
             shl(out, c" ".as_ptr());
-            NamesProvider::print_value_type(names, out, Signature::<ValueType>::get_param(sig, i as usize));
+            NamesProvider::print_value_type(names, out, FunctionSig::get_param(sig, i as usize));
             i = i.wrapping_add(1);
         }
         shl(out, c")".as_ptr());
     }
     let mut i: usize = 0;
-    while i < Signature::<ValueType>::return_count(sig) {
+    while i < FunctionSig::return_count(sig) {
         shl(out, c" (result ".as_ptr());
-        NamesProvider::print_value_type(names, out, Signature::<ValueType>::get_return(sig, i));
+        NamesProvider::print_value_type(names, out, FunctionSig::get_return(sig, i));
         shl(out, c")".as_ptr());
         i += 1;
     }
@@ -499,7 +501,7 @@ impl FunctionBodyDisassembler {
             );
             return;
         }
-        let mut i = Signature::<ValueType>::parameter_count((*this).base.sig) as u32;
+        let mut i = FunctionSig::parameter_count((*this).base.sig) as u32;
         while i < (*this).base.num_locals {
             shl(wasm_disassembler_impl::shl(out as *mut StringBuilder, indentation), c"(local ".as_ptr());
             NamesProvider::print_local_name(
@@ -562,12 +564,13 @@ impl FunctionBodyDisassembler {
                     shl(out as *mut StringBuilder, c")".as_ptr()); // End of the function.
                 } else {
                     shl(out as *mut StringBuilder, c"end".as_ptr());
-                    let label = VectorLabelInfo_2::back(&raw mut (*this).label_stack) as *const LabelInfo;
+                    let label = vector::<LabelInfo, allocator<LabelInfo>>::back_mut(&raw mut (*this).label_stack)
+                        as *const LabelInfo;
                     if !(*label).start.is_null() {
                         shl(out as *mut StringBuilder, c" ".as_ptr());
                         StringBuilder::write_2(out as *mut StringBuilder, (*label).start, (*label).length);
                     }
-                    VectorLabelInfo_2::pop_back(&raw mut (*this).label_stack);
+                    vector::<LabelInfo, allocator<LabelInfo>>::pop_back(&raw mut (*this).label_stack);
                 }
             } else {
                 shl(out as *mut StringBuilder, WasmOpcodes::opcode_name(opcode));
@@ -592,7 +595,10 @@ impl FunctionBodyDisassembler {
                 );
                 let v = Self::print_immediates_and_get_length(this, out as *mut StringBuilder);
                 (*this).base.base.pc = (*this).base.base.pc.offset(v as isize);
-                VectorLabelInfo_2::push_back_5(&raw mut (*this).label_stack, &raw const label);
+                vector::<LabelInfo, allocator<LabelInfo>>::push_back_copy_6(
+                    &raw mut (*this).label_stack,
+                    &raw const label,
+                );
             } else {
                 let v = Self::print_immediates_and_get_length(this, out as *mut StringBuilder);
                 (*this).base.base.pc = (*this).base.base.pc.offset(v as isize);
@@ -674,7 +680,9 @@ impl ImmediatesPrinter {
             depth = depth.wrapping_add(1);
         }
         // Be robust: if the module is invalid, print what we got.
-        if depth < 0 || depth >= VectorLabelInfo_2::size(&raw const (*(*this).owner).label_stack) as i32 {
+        if depth < 0
+            || depth >= vector::<LabelInfo, allocator<LabelInfo>>::size(&raw const (*(*this).owner).label_stack) as i32
+        {
             shl_i32((*this).out, imm_depth);
             return;
         }
@@ -718,7 +726,7 @@ impl ImmediatesPrinter {
 
     #[inline]
     pub unsafe fn block_type(this: *mut Self, imm: *mut BlockTypeImmediate) {
-        if Signature::<ValueType>::all(&raw const (*imm).sig).begin().is_null() {
+        if FunctionSig::all(&raw const (*imm).sig).begin().is_null() {
             Self::print_signature(this, (*imm).sig_index);
         } else {
             // ignored
@@ -1072,15 +1080,15 @@ impl ImmediatesPrinter {
                 FunctionBodyDisassembler::print_hex_number((*this).owner, (*this).out, payload as usize);
             }
         } else {
-            rt::object!(o = basic_ostringstream::construct());
+            rt::object!(o = ostringstream::construct());
             // TODO(dlehmann): Change to `std::format` (C++20) or to `std::to_chars`
             // (C++17) once available, so that `0.1` isn't printed as `0.100000001`
             // any more.
-            basic_ostream::shl_f32(print___iom_t5(o as *mut basic_ostream, setprecision_2(9)), f);
+            ostream::shl_f32(print___iom_t5(o as *mut ostream, setprecision_2(9)), f);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 shl_string(shl((*this).out, c" ".as_ptr()), {
-                    basic_ostringstream::str(t.p(), o);
+                    ostringstream::str(t.p(), o);
                     t.live()
                 });
             }
@@ -1139,7 +1147,9 @@ impl ImmediatesPrinter {
     #[inline]
     pub unsafe fn string_const(this: *mut Self, imm: *mut StringConstImmediate) {
         if (*imm).index as usize
-            >= VectorWasmStringRefLiteral::size(&raw const (*(*(*this).owner).base.module).stringref_literals)
+            >= vector::<WasmStringRefLiteral, allocator<WasmStringRefLiteral>>::size(
+                &raw const (*(*(*this).owner).base.module).stringref_literals,
+            )
         {
             shl(shl_u32(shl((*this).out, c" ".as_ptr()), (*imm).index), c" INVALID".as_ptr());
             return;
@@ -1149,7 +1159,7 @@ impl ImmediatesPrinter {
             return;
         }
         shl((*this).out, c" \"".as_ptr());
-        let lit = VectorWasmStringRefLiteral::index_const(
+        let lit = vector::<WasmStringRefLiteral, allocator<WasmStringRefLiteral>>::index(
             &raw const (*(*(*this).owner).base.module).stringref_literals,
             (*imm).index as usize,
         );
@@ -1226,7 +1236,7 @@ impl ImmediatesPrinter {
 
     #[inline]
     pub unsafe fn use_type(this: *mut Self, type_index: ModuleTypeIndex) {
-        SetU32Allocator::insert_4(&raw mut (*(*this).owner).used_types, &raw const type_index.base.index);
+        SetU32Allocator::insert_copy_u32(&raw mut (*(*this).owner).used_types, &raw const type_index.base.index);
     }
 
     #[inline]
@@ -1253,35 +1263,38 @@ impl OffsetsProvider {
         (*this).num_imported_tables = (*module).num_imported_tables;
         (*this).num_imported_globals = (*module).num_imported_globals;
         (*this).num_imported_tags = (*module).num_imported_tags;
-        VectorU32Allocator::reserve(
+        vector::<u32, allocator<u32>>::reserve(
             &raw mut (*this).type_offsets,
-            VectorTypeDefinition::size(&raw const (*module).types),
+            vector::<TypeDefinition, allocator<TypeDefinition>>::size(&raw const (*module).types),
         );
-        VectorU32Allocator::reserve(
+        vector::<u32, allocator<u32>>::reserve(
             &raw mut (*this).import_offsets,
-            VectorWasmImport::size(&raw const (*module).import_table),
+            vector::<WasmImport, allocator<WasmImport>>::size(&raw const (*module).import_table),
         );
-        VectorU32Allocator::reserve(
+        vector::<u32, allocator<u32>>::reserve(
             &raw mut (*this).table_offsets,
-            VectorWasmTable::size(&raw const (*module).tables).wrapping_sub((*this).num_imported_tables as usize),
+            vector::<WasmTable, allocator<WasmTable>>::size(&raw const (*module).tables)
+                .wrapping_sub((*this).num_imported_tables as usize),
         );
-        VectorU32Allocator::reserve(
+        vector::<u32, allocator<u32>>::reserve(
             &raw mut (*this).tag_offsets,
-            VectorWasmTag::size(&raw const (*module).tags).wrapping_sub((*this).num_imported_tags as usize),
+            vector::<WasmTag, allocator<WasmTag>>::size(&raw const (*module).tags)
+                .wrapping_sub((*this).num_imported_tags as usize),
         );
-        VectorU32Allocator::reserve(
+        vector::<u32, allocator<u32>>::reserve(
             &raw mut (*this).global_offsets,
-            VectorWasmGlobal::size(&raw const (*module).globals).wrapping_sub((*this).num_imported_globals as usize),
+            vector::<WasmGlobal, allocator<WasmGlobal>>::size(&raw const (*module).globals)
+                .wrapping_sub((*this).num_imported_globals as usize),
         );
-        VectorU32Allocator::reserve(
+        vector::<u32, allocator<u32>>::reserve(
             &raw mut (*this).element_offsets,
-            VectorWasmElemSegment::size(&raw const (*module).elem_segments),
+            vector::<WasmElemSegment, allocator<WasmElemSegment>>::size(&raw const (*module).elem_segments),
         );
-        VectorU32Allocator::reserve(
+        vector::<u32, allocator<u32>>::reserve(
             &raw mut (*this).data_offsets,
-            VectorWasmDataSegment::size(&raw const (*module).data_segments),
+            vector::<WasmDataSegment, allocator<WasmDataSegment>>::size(&raw const (*module).data_segments),
         );
-        VectorRecGroup::reserve(&raw mut (*this).recgroups, 4); // We can't know, so this is just a guess.
+        vector::<OffsetsProviderRecGroup, allocator<OffsetsProviderRecGroup>>::reserve(&raw mut (*this).recgroups, 4); // We can't know, so this is just a guess.
         let mut unused_detected_features = WasmDetectedFeatures::new();
         rt::object!(
             decoder = ModuleDecoderImpl::construct(
@@ -1311,8 +1324,8 @@ impl ModuleDisassembler {
         names: *mut NamesProvider,
         wire_bytes: ModuleWireBytes,
         allocator: *mut AccountingAllocator,
-        mut offsets_provider: UniquePtrOffsetsProvider,
-        function_body_offsets: *mut VectorI32Allocator,
+        mut offsets_provider: unique_ptr<OffsetsProvider, default_delete<OffsetsProvider>>,
+        function_body_offsets: *mut vector<i32, allocator<i32>>,
     ) {
         let _offsets_provider = rt::guard(&raw mut offsets_provider);
         (*this).out = out;
@@ -1321,11 +1334,15 @@ impl ModuleDisassembler {
         (*this).wire_bytes = wire_bytes;
         (*this).start = (*this).wire_bytes.start();
         Zone::construct(&raw mut (*this).zone, allocator, c"disassembler zone".as_ptr());
-        (*this).offsets =
-            UniquePtrOffsetsProvider::with_p(UniquePtrOffsetsProvider::release(&raw mut offsets_provider));
+        (*this).offsets = unique_ptr::<OffsetsProvider, default_delete<OffsetsProvider>>::with_p(unique_ptr::<
+            OffsetsProvider,
+            default_delete<OffsetsProvider>,
+        >::release(
+            &raw mut offsets_provider,
+        ));
         (*this).function_body_offsets = function_body_offsets;
         if !(*this).offsets.to_bool() {
-            UniquePtrOffsetsProvider::assign_move::<(), ()>(
+            unique_ptr::<OffsetsProvider, default_delete<OffsetsProvider>>::assign_move::<(), (), ()>(
                 &raw mut (*this).offsets,
                 &mut rt::scoped(make_unique_2::<OffsetsProvider>()).0,
             );
@@ -1334,7 +1351,7 @@ impl ModuleDisassembler {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrOffsetsProvider::destroy::<(), (), ()>(&raw mut (*this).offsets);
+        unique_ptr::<OffsetsProvider, default_delete<OffsetsProvider>>::destroy::<(), (), ()>(&raw mut (*this).offsets);
         Zone::destroy(&raw mut (*this).zone);
     }
 
@@ -1354,7 +1371,10 @@ impl ModuleDisassembler {
             type_index,
             index_as_comment,
         );
-        let type_ = VectorTypeDefinition::index_const(&raw const (*(*this).module).types, type_index as usize);
+        let type_ = vector::<TypeDefinition, allocator<TypeDefinition>>::index(
+            &raw const (*(*this).module).types,
+            type_index as usize,
+        );
         if !(*type_).supertype.eq(NO_SUPER_TYPE) {
             shl((*this).out as *mut StringBuilder, c" (sub ".as_ptr());
             num_closing_parens = num_closing_parens.wrapping_add(1);
@@ -1391,7 +1411,7 @@ impl ModuleDisassembler {
         if (*type_).kind == TypeDefinition::ARRAY {
             let atype = *(*type_).array_type();
             shl((*this).out as *mut StringBuilder, c" (array".as_ptr());
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+            if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
                 shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
             }
             shl((*this).out as *mut StringBuilder, c" (field ".as_ptr());
@@ -1400,7 +1420,7 @@ impl ModuleDisassembler {
         } else if (*type_).kind == TypeDefinition::STRUCT {
             let stype = *(*type_).struct_type();
             shl((*this).out as *mut StringBuilder, c" (struct".as_ptr());
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+            if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
                 shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
             }
             let break_lines = StructTypeBase::field_count(stype as *const StructTypeBase) > 2;
@@ -1427,14 +1447,12 @@ impl ModuleDisassembler {
         } else if (*type_).kind == TypeDefinition::FUNCTION {
             let sig = (*type_).function_sig;
             shl((*this).out as *mut StringBuilder, c" (func".as_ptr());
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+            if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
                 shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
             }
-            let break_lines = Signature::<ValueType>::parameter_count(sig)
-                .wrapping_add(Signature::<ValueType>::return_count(sig))
-                > 2;
+            let break_lines = FunctionSig::parameter_count(sig).wrapping_add(FunctionSig::return_count(sig)) > 2;
             let mut i: u32 = 0;
-            while (i as usize) < Signature::<ValueType>::parameter_count(sig) {
+            while (i as usize) < FunctionSig::parameter_count(sig) {
                 Self::line_break_or_space(this, break_lines, indentation, offset);
                 shl((*this).out as *mut StringBuilder, c"(param ".as_ptr());
                 NamesProvider::print_local_name(
@@ -1448,19 +1466,19 @@ impl ModuleDisassembler {
                 NamesProvider::print_value_type(
                     (*this).names,
                     (*this).out as *mut StringBuilder,
-                    Signature::<ValueType>::get_param(sig, i as usize),
+                    FunctionSig::get_param(sig, i as usize),
                 );
                 shl((*this).out as *mut StringBuilder, c")".as_ptr());
                 i = i.wrapping_add(1);
             }
             let mut i: u32 = 0;
-            while (i as usize) < Signature::<ValueType>::return_count(sig) {
+            while (i as usize) < FunctionSig::return_count(sig) {
                 Self::line_break_or_space(this, break_lines, indentation, offset);
                 shl((*this).out as *mut StringBuilder, c"(result ".as_ptr());
                 NamesProvider::print_value_type(
                     (*this).names,
                     (*this).out as *mut StringBuilder,
-                    Signature::<ValueType>::get_return(sig, i as usize),
+                    FunctionSig::get_return(sig, i as usize),
                 );
                 shl((*this).out as *mut StringBuilder, c")".as_ptr());
                 i = i.wrapping_add(1);
@@ -1473,15 +1491,15 @@ impl ModuleDisassembler {
     pub unsafe fn print_module(this: *mut Self, mut indentation: Indentation, max_mb: usize) {
         // 0. General infrastructure.
         // We don't store import/export information on {WasmTag} currently.
-        let num_tags = VectorWasmTag::size(&raw const (*(*this).module).tags);
-        rt::object!(exported_tags = VectorBoolAllocator::construct_with_x(num_tags, &false));
+        let num_tags = vector::<WasmTag, allocator<WasmTag>>::size(&raw const (*(*this).module).tags);
+        rt::object!(exported_tags = VectorBool::construct_with_x(num_tags, &false));
         for ex in rt::each(
-            VectorWasmExport::begin_const(&raw const (*(*this).module).export_table).__i,
-            VectorWasmExport::end_const(&raw const (*(*this).module).export_table).__i,
+            vector::<WasmExport, allocator<WasmExport>>::begin(&raw const (*(*this).module).export_table).__i,
+            vector::<WasmExport, allocator<WasmExport>>::end(&raw const (*(*this).module).export_table).__i,
         ) {
             if (*ex).kind == EXTERNAL_TAG {
-                __bit_reference::<VectorBoolAllocator>::assign(
-                    &mut VectorBoolAllocator::index(exported_tags, (*ex).index as usize),
+                __bit_reference::<VectorBool>::assign(
+                    &mut VectorBool::index_mut(exported_tags, (*ex).index as usize),
                     true,
                 );
             }
@@ -1504,7 +1522,9 @@ impl ModuleDisassembler {
         recgroup_index = recgroup_index.wrapping_add(1);
         let mut in_explicit_recgroup = false;
         let mut i: u32 = 0;
-        while (i as usize) < VectorTypeDefinition::size(&raw const (*(*this).module).types) {
+        while (i as usize)
+            < vector::<TypeDefinition, allocator<TypeDefinition>>::size(&raw const (*(*this).module).types)
+        {
             'next: {
                 // No need to check {recgroup.valid()}, as the comparison will simply
                 // never be true otherwise.
@@ -1552,8 +1572,13 @@ impl ModuleDisassembler {
         }
         // III. Imports
         let mut i: u32 = 0;
-        while (i as usize) < VectorWasmImport::size(&raw const (*(*this).module).import_table) {
-            let import = VectorWasmImport::index_const(&raw const (*(*this).module).import_table, i as usize);
+        while (i as usize)
+            < vector::<WasmImport, allocator<WasmImport>>::size(&raw const (*(*this).module).import_table)
+        {
+            let import = vector::<WasmImport, allocator<WasmImport>>::index(
+                &raw const (*(*this).module).import_table,
+                i as usize,
+            );
             MultiLineStringBuilder::next_line(
                 (*this).out,
                 OffsetsProvider::import_offset_2((*this).offsets.arrow(), i),
@@ -1568,8 +1593,10 @@ impl ModuleDisassembler {
                         (*import).index,
                         INDICES_AS_COMMENTS,
                     );
-                    let table =
-                        VectorWasmTable::index_const(&raw const (*(*this).module).tables, (*import).index as usize);
+                    let table = vector::<WasmTable, allocator<WasmTable>>::index(
+                        &raw const (*(*this).module).tables,
+                        (*import).index as usize,
+                    );
                     if (*table).exported {
                         Self::print_export_name(this, EXTERNAL_TABLE, (*import).index);
                     }
@@ -1585,7 +1612,7 @@ impl ModuleDisassembler {
                         FunctionNamesBehavior::DevTools,
                         INDICES_AS_COMMENTS,
                     );
-                    let func = VectorWasmFunction::index_const(
+                    let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
                         &raw const (*(*this).module).functions,
                         (*import).index as usize,
                     );
@@ -1618,8 +1645,10 @@ impl ModuleDisassembler {
                         (*import).index,
                         INDICES_AS_COMMENTS,
                     );
-                    let global =
-                        VectorWasmGlobal::index_const(&raw const (*(*this).module).globals, (*import).index as usize);
+                    let global = vector::<WasmGlobal, allocator<WasmGlobal>>::index(
+                        &raw const (*(*this).module).globals,
+                        (*import).index as usize,
+                    );
                     if (*global).exported {
                         Self::print_export_name(this, EXTERNAL_GLOBAL, (*import).index);
                     }
@@ -1634,15 +1663,21 @@ impl ModuleDisassembler {
                         (*import).index,
                         INDICES_AS_COMMENTS,
                     );
-                    if (*VectorWasmMemory::index_const(&raw const (*(*this).module).memories, (*import).index as usize))
-                        .exported
+                    if (*vector::<WasmMemory, allocator<WasmMemory>>::index(
+                        &raw const (*(*this).module).memories,
+                        (*import).index as usize,
+                    ))
+                    .exported
                     {
                         Self::print_export_name(this, EXTERNAL_MEMORY, 0);
                     }
                     Self::print_import_name(this, import);
                     Self::print_memory(
                         this,
-                        VectorWasmMemory::index_const(&raw const (*(*this).module).memories, (*import).index as usize),
+                        vector::<WasmMemory, allocator<WasmMemory>>::index(
+                            &raw const (*(*this).module).memories,
+                            (*import).index as usize,
+                        ),
                     );
                 }
                 EXTERNAL_TAG => {
@@ -1654,12 +1689,16 @@ impl ModuleDisassembler {
                         INDICES_AS_COMMENTS,
                     );
                     Self::print_import_name(this, import);
-                    if VectorBoolAllocator::index(exported_tags, (*import).index as usize).to_bool() {
+                    if VectorBool::index_mut(exported_tags, (*import).index as usize).to_bool() {
                         Self::print_export_name(this, EXTERNAL_TAG, (*import).index);
                     }
                     Self::print_tag_signature(
                         this,
-                        (*VectorWasmTag::index_const(&raw const (*(*this).module).tags, (*import).index as usize)).sig,
+                        (*vector::<WasmTag, allocator<WasmTag>>::index(
+                            &raw const (*(*this).module).tags,
+                            (*import).index as usize,
+                        ))
+                        .sig,
                     );
                 }
                 _ => {}
@@ -1669,8 +1708,9 @@ impl ModuleDisassembler {
         }
         // IV. Tables
         let mut i = (*(*this).module).num_imported_tables;
-        while (i as usize) < VectorWasmTable::size(&raw const (*(*this).module).tables) {
-            let table = VectorWasmTable::index_const(&raw const (*(*this).module).tables, i as usize);
+        while (i as usize) < vector::<WasmTable, allocator<WasmTable>>::size(&raw const (*(*this).module).tables) {
+            let table =
+                vector::<WasmTable, allocator<WasmTable>>::index(&raw const (*(*this).module).tables, i as usize);
             MultiLineStringBuilder::next_line((*this).out, OffsetsProvider::table_offset_2((*this).offsets.arrow(), i));
             shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(table ".as_ptr());
             NamesProvider::print_table_name((*this).names, (*this).out as *mut StringBuilder, i, INDICES_AS_COMMENTS);
@@ -1682,9 +1722,13 @@ impl ModuleDisassembler {
             i = i.wrapping_add(1);
         }
         // V. Memories
-        let num_memories = VectorWasmMemory::size(&raw const (*(*this).module).memories) as u32;
+        let num_memories =
+            vector::<WasmMemory, allocator<WasmMemory>>::size(&raw const (*(*this).module).memories) as u32;
         for memory_index in 0..num_memories {
-            let memory = VectorWasmMemory::index_const(&raw const (*(*this).module).memories, memory_index as usize);
+            let memory = vector::<WasmMemory, allocator<WasmMemory>>::index(
+                &raw const (*(*this).module).memories,
+                memory_index as usize,
+            );
             if (*memory).imported {
                 continue;
             }
@@ -1704,12 +1748,12 @@ impl ModuleDisassembler {
         }
         // VI.Tags
         let mut i = (*(*this).module).num_imported_tags;
-        while (i as usize) < VectorWasmTag::size(&raw const (*(*this).module).tags) {
-            let tag = VectorWasmTag::index_const(&raw const (*(*this).module).tags, i as usize);
+        while (i as usize) < vector::<WasmTag, allocator<WasmTag>>::size(&raw const (*(*this).module).tags) {
+            let tag = vector::<WasmTag, allocator<WasmTag>>::index(&raw const (*(*this).module).tags, i as usize);
             MultiLineStringBuilder::next_line((*this).out, OffsetsProvider::tag_offset_2((*this).offsets.arrow(), i));
             shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(tag ".as_ptr());
             NamesProvider::print_tag_name((*this).names, (*this).out as *mut StringBuilder, i, INDICES_AS_COMMENTS);
-            if VectorBoolAllocator::index(exported_tags, i as usize).to_bool() {
+            if VectorBool::index_mut(exported_tags, i as usize).to_bool() {
                 Self::print_export_name(this, EXTERNAL_TAG, i);
             }
             Self::print_tag_signature(this, (*tag).sig);
@@ -1717,11 +1761,15 @@ impl ModuleDisassembler {
             i = i.wrapping_add(1);
         }
         // VII. String literals
-        let num_strings = VectorWasmStringRefLiteral::size(&raw const (*(*this).module).stringref_literals);
+        let num_strings = vector::<WasmStringRefLiteral, allocator<WasmStringRefLiteral>>::size(
+            &raw const (*(*this).module).stringref_literals,
+        );
         let mut i: u32 = 0;
         while (i as usize) < num_strings {
-            let lit =
-                *VectorWasmStringRefLiteral::index_const(&raw const (*(*this).module).stringref_literals, i as usize);
+            let lit = *vector::<WasmStringRefLiteral, allocator<WasmStringRefLiteral>>::index(
+                &raw const (*(*this).module).stringref_literals,
+                i as usize,
+            );
             MultiLineStringBuilder::next_line(
                 (*this).out,
                 OffsetsProvider::string_offset_2((*this).offsets.arrow(), i),
@@ -1737,8 +1785,9 @@ impl ModuleDisassembler {
         }
         // VIII. Globals
         let mut i = (*(*this).module).num_imported_globals;
-        while (i as usize) < VectorWasmGlobal::size(&raw const (*(*this).module).globals) {
-            let global = VectorWasmGlobal::index_const(&raw const (*(*this).module).globals, i as usize);
+        while (i as usize) < vector::<WasmGlobal, allocator<WasmGlobal>>::size(&raw const (*(*this).module).globals) {
+            let global =
+                vector::<WasmGlobal, allocator<WasmGlobal>>::index(&raw const (*(*this).module).globals, i as usize);
             MultiLineStringBuilder::next_line(
                 (*this).out,
                 OffsetsProvider::global_offset_2((*this).offsets.arrow(), i),
@@ -1768,9 +1817,14 @@ impl ModuleDisassembler {
         }
         // X. Elements
         let mut i: u32 = 0;
-        while (i as usize) < VectorWasmElemSegment::size(&raw const (*(*this).module).elem_segments) {
+        while (i as usize)
+            < vector::<WasmElemSegment, allocator<WasmElemSegment>>::size(&raw const (*(*this).module).elem_segments)
+        {
             {
-                let elem = VectorWasmElemSegment::index_const(&raw const (*(*this).module).elem_segments, i as usize);
+                let elem = vector::<WasmElemSegment, allocator<WasmElemSegment>>::index(
+                    &raw const (*(*this).module).elem_segments,
+                    i as usize,
+                );
                 MultiLineStringBuilder::next_line(
                     (*this).out,
                     OffsetsProvider::element_offset_2((*this).offsets.arrow(), i),
@@ -1798,7 +1852,7 @@ impl ModuleDisassembler {
                     Self::print_init_expression(this, &raw const (*elem).offset, WASM_I32.to_value_type());
                 }
                 shl((*this).out as *mut StringBuilder, c" ".as_ptr());
-                if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*elem).shared) {
+                if *SharedFlag::to_bool(&raw const (*elem).shared) {
                     shl((*this).out as *mut StringBuilder, c"shared ".as_ptr());
                 }
                 NamesProvider::print_value_type((*this).names, (*this).out as *mut StringBuilder, (*elem).type_);
@@ -1833,14 +1887,23 @@ impl ModuleDisassembler {
         }
         // XI. Code / function bodies.
         if !(*this).function_body_offsets.is_null() {
-            let num_defined_functions = VectorWasmFunction::size(&raw const (*(*this).module).functions)
-                .wrapping_sub((*(*this).module).num_imported_functions as usize);
-            VectorI32Allocator::reserve((*this).function_body_offsets, num_defined_functions.wrapping_mul(2));
+            let num_defined_functions =
+                vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*(*this).module).functions)
+                    .wrapping_sub((*(*this).module).num_imported_functions as usize);
+            vector::<i32, allocator<i32>>::reserve(
+                (*this).function_body_offsets,
+                num_defined_functions.wrapping_mul(2),
+            );
         }
         let mut i = (*(*this).module).num_imported_functions;
-        while (i as usize) < VectorWasmFunction::size(&raw const (*(*this).module).functions) {
+        while (i as usize)
+            < vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*(*this).module).functions)
+        {
             {
-                let func = VectorWasmFunction::index_const(&raw const (*(*this).module).functions, i as usize);
+                let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
+                    &raw const (*(*this).module).functions,
+                    i as usize,
+                );
                 MultiLineStringBuilder::set_current_line_bytecode_offset((*this).out, (*func).code.offset());
                 shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(func ".as_ptr());
                 NamesProvider::print_function_name(
@@ -1887,11 +1950,11 @@ impl ModuleDisassembler {
                     &raw mut first_instruction_offset,
                 );
                 if !(*this).function_body_offsets.is_null() {
-                    VectorI32Allocator::push_back_move_move(
+                    vector::<i32, allocator<i32>>::push_back_move(
                         (*this).function_body_offsets,
                         first_instruction_offset as i32,
                     );
-                    VectorI32Allocator::push_back_move_move(
+                    vector::<i32, allocator<i32>>::push_back_move(
                         (*this).function_body_offsets,
                         Decoder::pc_offset(d as *const Decoder) as i32,
                     );
@@ -1905,8 +1968,13 @@ impl ModuleDisassembler {
         }
         // XII. Data
         let mut i: u32 = 0;
-        while (i as usize) < VectorWasmDataSegment::size(&raw const (*(*this).module).data_segments) {
-            let data = VectorWasmDataSegment::index_const(&raw const (*(*this).module).data_segments, i as usize);
+        while (i as usize)
+            < vector::<WasmDataSegment, allocator<WasmDataSegment>>::size(&raw const (*(*this).module).data_segments)
+        {
+            let data = vector::<WasmDataSegment, allocator<WasmDataSegment>>::index(
+                &raw const (*(*this).module).data_segments,
+                i as usize,
+            );
             MultiLineStringBuilder::set_current_line_bytecode_offset(
                 (*this).out,
                 OffsetsProvider::data_offset_2((*this).offsets.arrow(), i),
@@ -1921,11 +1989,11 @@ impl ModuleDisassembler {
                     INDICES_AS_COMMENTS,
                 );
             }
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*data).shared) {
+            if *SharedFlag::to_bool(&raw const (*data).shared) {
                 shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
             }
             if (*data).active {
-                let type_ = (if WasmMemory::is_memory64(VectorWasmMemory::index_const(
+                let type_ = (if WasmMemory::is_memory64(vector::<WasmMemory, allocator<WasmMemory>>::index(
                     &raw const (*(*this).module).memories,
                     (*data).memory_index as usize,
                 )) {
@@ -1962,8 +2030,8 @@ impl ModuleDisassembler {
 
     pub unsafe fn print_export_name(this: *mut Self, kind: ImportExportKindCode, index: u32) {
         for ex in rt::each(
-            VectorWasmExport::begin_const(&raw const (*(*this).module).export_table).__i,
-            VectorWasmExport::end_const(&raw const (*(*this).module).export_table).__i,
+            vector::<WasmExport, allocator<WasmExport>>::begin(&raw const (*(*this).module).export_table).__i,
+            vector::<WasmExport, allocator<WasmExport>>::end(&raw const (*(*this).module).export_table).__i,
         ) {
             if (*ex).kind != kind || (*ex).index != index {
                 continue;
@@ -1985,7 +2053,7 @@ impl ModuleDisassembler {
     }
 
     pub unsafe fn print_table(this: *mut Self, table: *const WasmTable) {
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*table).shared) {
+        if *SharedFlag::to_bool(&raw const (*table).shared) {
             shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
         }
         shl(shl_u32(shl((*this).out as *mut StringBuilder, c" ".as_ptr()), (*table).initial_size), c" ".as_ptr());
@@ -2000,14 +2068,14 @@ impl ModuleDisassembler {
         if (*memory).has_maximum_pages {
             shl_usize(shl((*this).out as *mut StringBuilder, c" ".as_ptr()), (*memory).maximum_pages);
         }
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*memory).is_shared) {
+        if *SharedFlag::to_bool(&raw const (*memory).is_shared) {
             shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
         }
     }
 
     pub unsafe fn print_global(this: *mut Self, global: *const WasmGlobal) {
         shl((*this).out as *mut StringBuilder, c" ".as_ptr());
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*global).shared) {
+        if *SharedFlag::to_bool(&raw const (*global).shared) {
             shl((*this).out as *mut StringBuilder, c"shared ".as_ptr());
         }
         Self::print_mutable_type(this, (*global).mutability, (*global).type_);
@@ -2042,7 +2110,7 @@ impl ModuleDisassembler {
                 let ref_ = ConstantExpression::wire_bytes_ref(init);
                 let start = (*this).start.offset(ref_.offset() as isize);
                 let end = (*this).start.offset(ref_.end_offset() as isize);
-                let mut sig = rt::room!(FixedSizeSignature0ValueType1);
+                let mut sig = rt::room!(FixedSizeSignature<ValueType, 1, 0, 1>);
                 FixedSizeSignature0::<ValueType>::returns(&raw mut sig, expected_type);
                 let mut detected = WasmDetectedFeatures::new();
                 rt::object!(
@@ -2051,7 +2119,7 @@ impl ModuleDisassembler {
                         (*this).module,
                         0,
                         &raw mut detected,
-                        &raw mut sig as *const Signature<ValueType>,
+                        &raw mut sig as *const FunctionSig,
                         start,
                         end,
                         ref_.offset(),
@@ -2064,14 +2132,14 @@ impl ModuleDisassembler {
         }
     }
 
-    pub unsafe fn print_tag_signature(this: *mut Self, sig: *const Signature<ValueType>) {
+    pub unsafe fn print_tag_signature(this: *mut Self, sig: *const FunctionSig) {
         let mut i: u32 = 0;
-        while (i as usize) < Signature::<ValueType>::parameter_count(sig) {
+        while (i as usize) < FunctionSig::parameter_count(sig) {
             shl((*this).out as *mut StringBuilder, c" (param ".as_ptr());
             NamesProvider::print_value_type(
                 (*this).names,
                 (*this).out as *mut StringBuilder,
-                Signature::<ValueType>::get_param(sig, i as usize),
+                FunctionSig::get_param(sig, i as usize),
             );
             shl((*this).out as *mut StringBuilder, c")".as_ptr());
             i = i.wrapping_add(1);

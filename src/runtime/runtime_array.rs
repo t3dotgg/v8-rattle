@@ -7,12 +7,11 @@
 use crate::instance_types;
 use crate::include::v8_maybe::Maybe;
 use crate::lib::math::isfinite_f64;
-use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api_arguments::PropertyCallbackArguments;
 use crate::src::base::logging::check;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{AllocationType, ArgumentsType, MAX_UINT32, NewJSObjectType};
-use crate::src::execution::arguments::Arguments;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::common::globals::{AllocationType, MAX_UINT32, NewJSObjectType};
+use crate::src::execution::arguments::{JavaScriptArguments, RuntimeArguments};
 use crate::src::execution::isolate::{
     Isolate, assign_return_failure_on_exception_2, assign_return_failure_on_exception_4, maybe_return,
     return_failure_if_exception_detector, return_result_or_failure,
@@ -25,7 +24,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::api_callbacks::InterceptorInfo;
 use crate::src::objects::casting::cast;
-use crate::src::objects::elements::{ElementsAccessor, ElementsAccessorVtable, array_construct_initialize_elements};
+use crate::src::objects::elements::{ElementsAccessor, array_construct_initialize_elements};
 use crate::src::objects::elements_kind::{ElementsKind, get_holey_elements_kind, is_fast_elements_kind};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{
@@ -43,7 +42,7 @@ use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn runtime_transition_elements_kind(
@@ -51,26 +50,17 @@ pub unsafe fn runtime_transition_elements_kind(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_transition_elements_kind_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_transition_elements_kind_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_transition_elements_kind_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
     let to_map = DirectHandle::<Map>::from_handle(args.at::<Map>(1));
     let to_kind = Map::elements_kind(to_map.arrow().arrow().arrow());
-    let object_2 = ElementsAccessor::for_kind(to_kind);
-    ((**(object_2 as *const *const ElementsAccessorVtable)).transition_elements_kind)(
-        object_2,
-        isolate,
-        rt::same_bytes(object),
-        rt::same_bytes(to_map),
-    );
+    ElementsAccessor::transition_elements_kind(ElementsAccessor::for_kind(to_kind), isolate, object, to_map);
     TaggedObject::from_tagged_impl(object.deref().base.base)
 }
 
@@ -79,36 +69,33 @@ pub unsafe fn runtime_transition_elements_kind_with_kind(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_transition_elements_kind_with_kind_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_transition_elements_kind_with_kind_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
-    let to_kind = ElementsKind::elements_kind(args.smi_value_at(1) as u8);
+    let to_kind = ElementsKind::from_raw(args.smi_value_at(1) as u8);
     JSObject::transition_elements_kind(isolate, object, to_kind);
     TaggedObject::from_tagged_impl(object.deref().base.base)
 }
 
 pub unsafe fn runtime_new_array(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_new_array_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_array_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_new_array_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let argc = args.length().wrapping_sub(3);
     // argv points to the arguments constructed by the JavaScript call.
-    let mut argv = Arguments::<{ ArgumentsType::JS as i32 }>::new(argc, args.address_of_arg_at(0));
+    let mut argv = JavaScriptArguments::new(argc, args.address_of_arg_at(0));
     let constructor = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(argc));
     let new_target = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(argc.wrapping_add(1)));
     let type_info = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(argc.wrapping_add(2)));
@@ -143,7 +130,7 @@ pub unsafe fn runtime_new_array_impl(
             if !Object::to_array_length(arg0.deref_object(), &raw mut length) {
                 // The array is a dictionary in this case.
                 can_use_type_feedback = false;
-            } else if JSArray::set_length_would_normalize_heap(Isolate::heap(isolate), length) {
+            } else if JSArray::set_length_would_normalize_heap(Isolate::heap_mut(isolate), length) {
                 // The array is a dictionary in this case.
                 can_use_type_feedback = false;
             } else if length != 0 {
@@ -236,15 +223,12 @@ pub unsafe fn runtime_new_array_impl(
 }
 
 pub unsafe fn runtime_normalize_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_normalize_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_normalize_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_normalize_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let array = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
     check!(
@@ -261,15 +245,12 @@ pub unsafe fn runtime_normalize_elements_impl(
 pub unsafe fn runtime_grow_array_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // GrowArrayElements grows fast kind elements and returns a sentinel Smi if the
     // object was normalized or if the key is negative.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_grow_array_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_grow_array_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_grow_array_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
     let kind = JSObject::get_elements_kind(object.arrow().arrow().arrow());
@@ -279,17 +260,16 @@ pub unsafe fn runtime_grow_array_elements_impl(
         return TaggedObject::from_tagged_impl(Smi::zero().base);
     }
     let index = value as u32;
-    let capacity = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+    let capacity = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
         JSObject::elements(object.arrow().arrow().arrow()).arrow(),
     ));
     if index >= capacity {
         let mut has_grown = false;
-        let object_2 = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
         if !Maybe::<bool>::to(
-            &((**(object_2 as *const *const ElementsAccessorVtable)).grow_capacity)(
-                object_2,
+            &ElementsAccessor::grow_capacity(
+                JSObject::get_elements_accessor(object.arrow().arrow().arrow()),
                 isolate,
-                rt::same_bytes(object),
+                object,
                 index,
             ),
             &raw mut has_grown,
@@ -306,15 +286,12 @@ pub unsafe fn runtime_grow_array_elements_impl(
 /// ES6 22.1.2.2 Array.isArray
 pub unsafe fn runtime_array_is_array(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // ES6 22.1.2.2 Array.isArray
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_is_array_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_array_is_array_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_array_is_array_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _shs = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let result = Object::is_array(object);
@@ -328,15 +305,12 @@ pub unsafe fn runtime_array_is_array_impl(
 }
 
 pub unsafe fn runtime_is_array(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_array_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_array_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_array_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let obj = args.index(0);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).boolean_value(is_js_array(obj)).base.base.base)
 }
@@ -346,32 +320,26 @@ pub unsafe fn runtime_array_species_constructor(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_species_constructor_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_array_species_constructor_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_array_species_constructor_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let original_array = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let original_array = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
     return_result_or_failure!(Object::array_species_constructor(isolate, original_array), isolate);
 }
 
 /// ES7 22.1.3.11 Array.prototype.includes
 pub unsafe fn runtime_array_includes_slow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // ES7 22.1.3.11 Array.prototype.includes
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_includes_slow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_array_includes_slow_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_array_includes_slow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _shs = rt::scoped(HandleScope::new(isolate));
     let search_element = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let from_index = args.at::<Object>(2);
@@ -403,7 +371,7 @@ pub unsafe fn runtime_array_includes_slow_impl(
             &raw mut len_,
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(object),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
                 DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ))
@@ -448,14 +416,8 @@ pub unsafe fn runtime_array_includes_slow_impl(
     {
         let obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(object);
         let elements = JSObject::get_elements_accessor(obj.arrow().arrow().arrow());
-        let result: Maybe<bool> = ((**(elements as *const *const ElementsAccessorVtable)).includes_value)(
-            elements,
-            isolate,
-            rt::same_bytes(obj),
-            rt::same_bytes(search_element),
-            index as usize,
-            len as usize,
-        );
+        let result =
+            ElementsAccessor::includes_value(elements, isolate, obj, search_element, index as usize, len as usize);
         maybe_return!(
             result,
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
@@ -481,7 +443,7 @@ pub unsafe fn runtime_array_includes_slow_impl(
                 rt::local!(
                     it = LookupIterator::construct_with_key(
                         isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(object),
+                        DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
                         key,
                         LookupIteratorConfiguration::DEFAULT
                     )
@@ -501,15 +463,12 @@ pub unsafe fn runtime_array_includes_slow_impl(
 }
 
 pub unsafe fn runtime_array_index_of(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_index_of_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_array_index_of_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_array_index_of_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _hs = rt::scoped(HandleScope::new(isolate));
     let search_element = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let from_index = args.at::<Object>(2);
@@ -535,7 +494,7 @@ pub unsafe fn runtime_array_index_of_impl(
             &raw mut len_,
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(object),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
                 DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ))
@@ -576,11 +535,11 @@ pub unsafe fn runtime_array_index_of_impl(
     {
         let obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(object);
         let elements = JSObject::get_elements_accessor(obj.arrow().arrow().arrow());
-        let result: Maybe<isize> = ((**(elements as *const *const ElementsAccessorVtable)).index_of_value)(
+        let result = ElementsAccessor::index_of_value(
             elements,
             isolate,
-            rt::same_bytes(obj),
-            rt::same_bytes(search_element),
+            obj,
+            search_element,
             index as u32 as usize,
             len as u32 as usize,
         );
@@ -592,10 +551,10 @@ pub unsafe fn runtime_array_index_of_impl(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             Maybe::<isize>::from_just(&raw const result),
         )
-        .deref_3()
+        .deref_2()
         .base;
     }
-    if (*V8_FLAGS.p()).fast_api_indexof.to_bool()
+    if V8_FLAGS.fast_api_indexof.to_bool()
         && Map::has_indexed_interceptor(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow())
         && len <= MAX_UINT32 as isize
     {
@@ -629,7 +588,7 @@ pub unsafe fn runtime_array_index_of_impl(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     result,
                 )
-                .deref_3()
+                .deref_2()
                 .base;
             }
             // The needle was not found in the indexed interceptor, however,
@@ -660,7 +619,7 @@ pub unsafe fn runtime_array_index_of_impl(
                 rt::local!(
                     it = LookupIterator::construct_with_key(
                         isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(object),
+                        DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
                         key,
                         LookupIteratorConfiguration::DEFAULT
                     )
@@ -679,7 +638,7 @@ pub unsafe fn runtime_array_index_of_impl(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         index,
                     )
-                    .deref_3()
+                    .deref_2()
                     .base;
                 }
             }

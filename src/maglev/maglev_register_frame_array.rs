@@ -69,8 +69,10 @@ impl RegisterFrameArray<*mut ValueNode> {
 
 impl<T: Copy> RegisterFrameArray<T> {
     #[inline]
-    pub unsafe fn index(this: *mut Self, reg: Register) -> *mut T { (*this).frame_start.offset(reg.index() as isize) }
+    pub unsafe fn index_mut(this: *mut Self, reg: Register) -> *mut T {
+        (*this).frame_start.offset(reg.index() as isize)
+    }
 
     #[inline]
-    pub unsafe fn index_const(self, reg: Register) -> *const T { self.frame_start.offset(reg.index() as isize) }
+    pub unsafe fn index(self, reg: Register) -> *const T { self.frame_start.offset(reg.index() as isize) }
 }

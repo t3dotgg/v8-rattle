@@ -5,21 +5,20 @@
 //
 // From src/heap/array-buffer-sweeper.cc, src/heap/array-buffer-sweeper.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_external_memory_accounter::ExternalMemoryAccounter;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_platform::{JobDelegate, JobDelegateVtable, JobHandleVtable, JobTask, Platform, TaskPriority};
+use crate::include::v8_maybe::Destroy;
+use crate::include::v8_platform::{JobDelegate, JobHandle, JobTask, Platform, TaskPriority};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::atomic::{
-    AtomicBaseSweepingStateStatus, AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_RELAXED, atomic,
+    AtomicBaseTrue, AtomicSweepingStateStatus, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic,
 };
-use crate::lib::memory::{UniquePtrJobHandle, UniquePtrJobTask, UniquePtrSweepingJob, UniquePtrSweepingState, make_unique};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_283_VALUE, source_location};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::memory::{default_delete, make_unique, unique_ptr};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_284_VALUE, source_location};
+use crate::lib::string_view::string_view;
 use crate::lib::utility::exchange;
 use crate::src::base::logging::check;
-use crate::src::base::synchronization_point_support::{SynchronizationPointSupport, synchronization_point};
+use crate::src::base::synchronization_point_support::{synchronization_point, synchronization_point_test_only};
 use crate::src::common::globals::ThreadKind;
 use crate::src::copies::lib::memory::make_unique_sweeping_state;
 use crate::src::execution::isolate::SetCurrentIsolateScope;
@@ -31,6 +30,8 @@ use crate::src::init::v8::V8;
 use crate::src::objects::js_array_buffer::{AccountingState, ArrayBufferExtension, ArrayBufferExtensionAge};
 use crate::src::sandbox::external_pointer_table::ManagedResource;
 use crate::src::utils::allocation::Malloced;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 /// Singly linked-list of ArrayBufferExtensions that stores head and tail of the
 /// list to allow for concatenation of lists.
@@ -48,11 +49,11 @@ pub struct ArrayBufferList {
 
 impl ArrayBufferList {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).head = (*p1).head;
-        (*this).tail = (*p1).tail;
-        (*this).bytes = (*p1).bytes;
-        (*this).age = (*p1).age;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).head = (*other).head;
+        (*this).tail = (*other).tail;
+        (*this).bytes = (*other).bytes;
+        (*this).age = (*other).age;
         this
     }
 
@@ -76,7 +77,7 @@ impl ArrayBufferList {
 #[derive(Clone, Copy)]
 pub struct ArrayBufferSweeper {
     pub heap: *mut Heap,
-    pub state: UniquePtrSweepingState,
+    pub state: unique_ptr<ArrayBufferSweeperSweepingState, default_delete<ArrayBufferSweeperSweepingState>>,
     pub young: ArrayBufferList,
     pub old: ArrayBufferList,
     /// Track accounting bytes adjustment during sweeping including freeing, and
@@ -88,7 +89,7 @@ pub struct ArrayBufferSweeper {
     /// Accounting bytes of extensions marked live during the current marking
     /// cycle. Updates may transiently wrap around as marking and resizing race,
     /// but the value is consistent once marking finished.
-    pub marked_bytes: AtomicUsize,
+    pub marked_bytes: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 #[repr(i32)]
@@ -128,7 +129,7 @@ impl ArrayBufferSweeper {
 }
 
 impl ArrayBufferList {
-    pub unsafe fn append(this: *mut Self, mut extension: *mut ArrayBufferExtension) -> usize {
+    pub unsafe fn append(this: *mut Self, extension: *mut ArrayBufferExtension) -> usize {
         if (*this).head.is_null() {
             (*this).tail = extension;
             (*this).head = (*this).tail;
@@ -136,7 +137,11 @@ impl ArrayBufferList {
             ArrayBufferExtension::set_next((*this).tail, extension);
             (*this).tail = extension;
         }
-        let accounting_length = AppendClosure::call(&AppendClosure { this_: this, extension: &raw mut extension });
+        let accounting_length: usize = if matches!((*this).age, ArrayBufferExtensionAge::Old) {
+            ArrayBufferExtension::set_old(extension).accounting_length()
+        } else {
+            ArrayBufferExtension::set_young(extension).accounting_length()
+        };
         // On 32-bit this addition can overflow. This is okay because it changes at
         // most GC scheduling and the counter will be re-computed from scratch in the
         // next GC cycle.
@@ -144,27 +149,7 @@ impl ArrayBufferList {
         ArrayBufferExtension::set_next(extension, std::ptr::null_mut::<ArrayBufferExtension>());
         accounting_length
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AppendClosure {
-    pub this_: *mut ArrayBufferList,
-    pub extension: *mut *mut ArrayBufferExtension,
-}
-
-impl AppendClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> usize {
-        if matches!((*(*this).this_).age, ArrayBufferExtensionAge::Old) {
-            ArrayBufferExtension::set_old(*(*this).extension).accounting_length()
-        } else {
-            ArrayBufferExtension::set_young(*(*this).extension).accounting_length()
-        }
-    }
-}
-
-impl ArrayBufferList {
     pub unsafe fn append_array_buffer_list(this: *mut Self, list: *mut Self) {
         if (*this).head.is_null() {
             (*this).head = (*list).head;
@@ -204,7 +189,7 @@ impl ArrayBufferList {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBufferSweeperSweepingState {
-    pub status: atomic<SweepingStateStatus, AtomicBaseSweepingStateStatus>,
+    pub status: AtomicSweepingStateStatus,
     pub new_young: ArrayBufferList,
     pub new_old: ArrayBufferList,
     pub initial_young_bytes: usize,
@@ -213,7 +198,7 @@ pub struct ArrayBufferSweeperSweepingState {
     /// bytes. This is used to compute adjustment when sweeping finishes.
     pub young_bytes_accounted: usize,
     pub old_bytes_accounted: usize,
-    pub job_handle: UniquePtrJobHandle,
+    pub job_handle: unique_ptr<JobHandle, default_delete<JobHandle>>,
 }
 
 #[repr(i32)]
@@ -224,12 +209,15 @@ pub enum SweepingStateStatus {
 }
 
 impl ArrayBufferSweeperSweepingState {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrJobHandle::destroy::<(), (), ()>(&raw mut (*this).job_handle); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy::<(), (), ()>(&raw mut (*this).job_handle);
+    }
 
     #[inline]
     pub unsafe fn set_done(this: *mut Self) {
-        AtomicBaseSweepingStateStatus::store(
+        __atomic_base::<SweepingStateStatus, __cxx_atomic_base_impl<SweepingStateStatus>>::store(
             &raw mut (*this).status.base,
             SweepingStateStatus::Done,
             MEMORY_ORDER_RELAXED,
@@ -239,7 +227,10 @@ impl ArrayBufferSweeperSweepingState {
     #[inline]
     pub unsafe fn is_done(this: *const Self) -> bool {
         matches!(
-            AtomicBaseSweepingStateStatus::load(&raw const (*this).status.base, MEMORY_ORDER_RELAXED),
+            __atomic_base::<SweepingStateStatus, __cxx_atomic_base_impl<SweepingStateStatus>>::load(
+                &raw const (*this).status.base,
+                MEMORY_ORDER_RELAXED
+            ),
             SweepingStateStatus::Done
         )
     }
@@ -266,23 +257,18 @@ impl ArrayBufferSweeperSweepingState {
         // based on marking (see `request_sweep()`).
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn start_background_sweeping(this: *mut Self) {
-        let object = (*this).job_handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+        JobHandle::notify_concurrency_increase((*this).job_handle.arrow());
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn finish_sweeping(this: *mut Self) {
-        let object = (*this).job_handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).join)(object);
-    }
+    pub unsafe fn finish_sweeping(this: *mut Self) { JobHandle::join((*this).job_handle.arrow()); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for ArrayBufferSweeperSweepingState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ArrayBufferSweeperSweepingState::destroy(this) }
-}
+rt::forward!(ArrayBufferSweeperSweepingState as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -320,10 +306,14 @@ impl SweepingJob {
             trace_id,
             local_sweeper: rt::room!(LocalSweeper),
         };
-        this.base.vptr = &raw const SWEEPING_JOB_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SWEEPING_JOB_VTABLE);
         this.local_sweeper = LocalSweeper::new(Heap::sweeper(this.heap));
         this
     }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SweepingJobVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
@@ -334,6 +324,7 @@ impl SweepingJob {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SweepingJobVtable {
@@ -343,6 +334,7 @@ pub struct SweepingJobVtable {
     pub get_max_concurrency: unsafe fn(*const SweepingJob, usize) -> usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static SWEEPING_JOB_VTABLE: rt::Const<(rt::VTable<SweepingJobVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -357,17 +349,17 @@ pub static SWEEPING_JOB_VTABLE: rt::Const<(rt::VTable<SweepingJobVtable>,)> = rt
     },
 },));
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(SweepingJob as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+#[cfg(not(feature = "libv8.so"))]
 impl SweepingJob {
     pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         // Set the current isolate such that trusted pointer tables etc are
         // available and the cage base is set correctly for multi-cage mode.
         let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Heap::isolate((*this).heap)));
-        let thread_kind: ThreadKind = if ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate)
-        {
-            ThreadKind::Main
-        } else {
-            ThreadKind::Background
-        };
+        let thread_kind: ThreadKind =
+            if JobDelegate::is_joining_thread(delegate) { ThreadKind::Main } else { ThreadKind::Background };
         if matches!((*this).treat_all_young_as_promoted, TreatAllYoungAsPromoted::No) {
             // Waiting for promoted page iteration is only needed when not all young
             // array buffers are promoted.
@@ -419,8 +411,7 @@ impl ArrayBufferSweeperSweepingState {
         treat_all_young_as_promoted: TreatAllYoungAsPromoted,
         trace_id: usize,
     ) {
-        (*this).status =
-            atomic::<SweepingStateStatus, AtomicBaseSweepingStateStatus>::from_d(SweepingStateStatus::InProgress);
+        (*this).status = AtomicSweepingStateStatus::from_d(SweepingStateStatus::InProgress);
         (*this).new_young = ArrayBufferList::new(ArrayBufferExtensionAge::Young);
         (*this).new_old = ArrayBufferList::new(ArrayBufferExtensionAge::Old);
         (*this).initial_young_bytes = young.bytes;
@@ -431,19 +422,16 @@ impl ArrayBufferSweeperSweepingState {
             Platform::create_job(
                 V8::get_current_platform(),
                 TaskPriority::UserVisible,
-                UniquePtrJobTask::from_unique_ptr::<UniquePtrSweepingJob, SweepingJob>(
-                    &mut rt::scoped(make_unique::<SweepingJob>(SweepingJob::new(
-                        heap,
-                        this,
-                        young,
-                        old,
-                        type_,
-                        treat_all_young_as_promoted,
-                        trace_id,
-                    )))
+                unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
+                    unique_ptr<SweepingJob, default_delete<SweepingJob>>,
+                    SweepingJob,
+                >(
+                    &mut rt::scoped(make_unique::<SweepingJob, unique_ptr<SweepingJob, default_delete<SweepingJob>>>(
+                        SweepingJob::new(heap, this, young, old, type_, treat_all_young_as_promoted, trace_id),
+                    ))
                     .0,
                 ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_283_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_284_VALUE.p() }),
             )
         };
     }
@@ -452,13 +440,14 @@ impl ArrayBufferSweeperSweepingState {
 impl ArrayBufferSweeper {
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         (*this).heap = heap;
-        (*this).state = UniquePtrSweepingState::new();
+        (*this).state =
+            unique_ptr::<ArrayBufferSweeperSweepingState, default_delete<ArrayBufferSweeperSweepingState>>::new();
         (*this).young = ArrayBufferList::new(ArrayBufferExtensionAge::Young);
         (*this).old = ArrayBufferList::new(ArrayBufferExtensionAge::Old);
         (*this).young_bytes_adjustment_while_sweeping = 0;
         (*this).old_bytes_adjustment_while_sweeping = 0;
         (*this).total_bytes = 0;
-        (*this).marked_bytes = AtomicUsize::from_d(0);
+        (*this).marked_bytes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
@@ -466,14 +455,13 @@ impl ArrayBufferSweeper {
         Self::release_all(this, &raw mut (*this).old);
         Self::release_all(this, &raw mut (*this).young);
         ExternalMemoryAccounter::destroy(&raw mut (*this).heap as *mut ExternalMemoryAccounter);
-        UniquePtrSweepingState::destroy_2::<()>(&raw mut (*this).state);
+        unique_ptr::<ArrayBufferSweeperSweepingState, default_delete<ArrayBufferSweeperSweepingState>>::destroy_2::<()>(
+            &raw mut (*this).state,
+        );
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for ArrayBufferSweeper {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ArrayBufferSweeper::destroy(this) }
-}
+rt::forward!(ArrayBufferSweeper as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl ArrayBufferSweeper {
     pub unsafe fn ensure_finished(this: *mut Self) {
@@ -509,7 +497,7 @@ impl ArrayBufferSweeper {
             return;
         }
         let scope_id: ScopeId = if matches!(type_, ArrayBufferSweeperSweepingType::Young) {
-            if (*V8_FLAGS.p()).minor_ms.to_bool() {
+            if V8_FLAGS.minor_ms.to_bool() {
                 ScopeId::MINOR_MS_FINISH_SWEEP_ARRAY_BUFFERS
             } else {
                 ScopeId::SCAVENGER_SWEEP_ARRAY_BUFFERS
@@ -529,13 +517,17 @@ impl ArrayBufferSweeper {
         } else {
             Self::young_bytes(this)
         };
-        let marked_bytes = AtomicBaseUsize::exchange(&raw mut (*this).marked_bytes.base.base, 0, MEMORY_ORDER_RELAXED);
+        let marked_bytes = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::exchange(
+            &raw mut (*this).marked_bytes.base.base,
+            0,
+            MEMORY_ORDER_RELAXED,
+        );
         let dead_bytes = total_sweep_bytes.wrapping_sub(marked_bytes);
         Self::decrement_external_memory_counters(this, dead_bytes);
         Self::prepare(this, type_, treat_all_young_as_promoted, trace_id);
         if !Heap::is_tearing_down((*this).heap)
             && !Heap::should_reduce_memory((*this).heap)
-            && (*V8_FLAGS.p()).concurrent_array_buffer_sweeping.to_bool()
+            && V8_FLAGS.concurrent_array_buffer_sweeping.to_bool()
             && Heap::should_use_background_threads((*this).heap)
         {
             ArrayBufferSweeperSweepingState::start_background_sweeping((*this).state.arrow());
@@ -552,33 +544,11 @@ impl ArrayBufferSweeper {
     ) {
         match type_ {
             ArrayBufferSweeperSweepingType::Young => {
-                UniquePtrSweepingState::assign_move_unique_ptr_move(
-                    &raw mut (*this).state,
-                    &mut rt::scoped(make_unique_sweeping_state(
-                        (*this).heap,
-                        (*this).young,
-                        ArrayBufferList::new(ArrayBufferExtensionAge::Old),
-                        type_,
-                        treat_all_young_as_promoted,
-                        trace_id,
-                    ))
-                    .0,
-                );
+                unique_ptr::<ArrayBufferSweeperSweepingState, default_delete<ArrayBufferSweeperSweepingState>>::assign_move_unique_ptr(&raw mut (*this).state, &mut rt::scoped(make_unique_sweeping_state((*this).heap, (*this).young, ArrayBufferList::new(ArrayBufferExtensionAge::Old), type_, treat_all_young_as_promoted, trace_id)).0);
                 (*this).young = ArrayBufferList::new(ArrayBufferExtensionAge::Young);
             }
             ArrayBufferSweeperSweepingType::Full => {
-                UniquePtrSweepingState::assign_move_unique_ptr_move(
-                    &raw mut (*this).state,
-                    &mut rt::scoped(make_unique_sweeping_state(
-                        (*this).heap,
-                        (*this).young,
-                        (*this).old,
-                        type_,
-                        treat_all_young_as_promoted,
-                        trace_id,
-                    ))
-                    .0,
-                );
+                unique_ptr::<ArrayBufferSweeperSweepingState, default_delete<ArrayBufferSweeperSweepingState>>::assign_move_unique_ptr(&raw mut (*this).state, &mut rt::scoped(make_unique_sweeping_state((*this).heap, (*this).young, (*this).old, type_, treat_all_young_as_promoted, trace_id)).0);
                 (*this).young = ArrayBufferList::new(ArrayBufferExtensionAge::Young);
                 (*this).old = ArrayBufferList::new(ArrayBufferExtensionAge::Old);
             }
@@ -588,11 +558,15 @@ impl ArrayBufferSweeper {
     pub unsafe fn finalize(this: *mut Self) {
         check!(ArrayBufferSweeperSweepingState::is_done((*this).state.arrow()), c"state_->IsDone()");
         ArrayBufferSweeperSweepingState::merge_to((*this).state.arrow(), this);
-        UniquePtrSweepingState::reset::<()>(
+        unique_ptr::<ArrayBufferSweeperSweepingState, default_delete<ArrayBufferSweeperSweepingState>>::reset::<()>(
             &raw mut (*this).state,
             std::ptr::null_mut::<ArrayBufferSweeperSweepingState>(),
         );
-        AtomicBaseUsize::store(&raw mut (*this).marked_bytes.base.base, 0, MEMORY_ORDER_RELAXED);
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+            &raw mut (*this).marked_bytes.base.base,
+            0,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     pub unsafe fn release_all(this: *mut Self, list: *mut ArrayBufferList) {
@@ -623,14 +597,7 @@ impl ArrayBufferSweeper {
     }
 
     pub unsafe fn resize(this: *mut Self, extension: *mut ArrayBufferExtension, delta: isize) {
-        SynchronizationPointSupport::block_if_requested(
-            SynchronizationPointSupport::get(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ArrayBufferSweeper::Resize".as_ptr(),
-                __size: 26,
-                _of: std::marker::PhantomData,
-            },
-        );
+        synchronization_point_test_only!(string_view::of(c"ArrayBufferSweeper::Resize"));
         Self::finish_if_done(this);
         let previous_value = ArrayBufferExtension::update_accounting_length(extension, delta);
         Self::update_approximate_bytes(this, delta, previous_value.age());
@@ -742,17 +709,14 @@ impl SweepingJob {
     }
 
     pub unsafe fn sweep_full(this: *mut Self, delegate: *mut JobDelegate) -> bool {
-        synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-            __data: c"SweepArrayBufferFull".as_ptr(),
-            __size: 20,
-            _of: std::marker::PhantomData
-        });
+        synchronization_point!(string_view::of(c"SweepArrayBufferFull"));
         if !Self::sweep_list_full(this, delegate, &raw mut (*this).young, ArrayBufferExtensionAge::Young) {
             return false;
         }
         Self::sweep_list_full(this, delegate, &raw mut (*this).old, ArrayBufferExtensionAge::Old)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn sweep_list_full(
         this: *mut Self,
         delegate: *mut JobDelegate,
@@ -768,7 +732,7 @@ impl SweepingJob {
             let is = (swept_extensions & (256 - 1)) == 0;
             swept_extensions = swept_extensions.wrapping_add(1);
             if is {
-                if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
+                if JobDelegate::should_yield(delegate) {
                     break;
                 }
             }
@@ -793,14 +757,11 @@ impl SweepingJob {
         current.is_null()
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns true if sweeping finished. Returns false if sweeping yielded while
     /// there are still array buffers left to sweep.
     pub unsafe fn sweep_young(this: *mut Self, delegate: *mut JobDelegate) -> bool {
-        synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-            __data: c"SweepArrayBufferYoung".as_ptr(),
-            __size: 21,
-            _of: std::marker::PhantomData
-        });
+        synchronization_point!(string_view::of(c"SweepArrayBufferYoung"));
         let mut current = (*this).young.head;
         let new_old = &raw mut (*(*this).state).new_old;
         let new_young = &raw mut (*(*this).state).new_young;
@@ -811,7 +772,7 @@ impl SweepingJob {
             let is = (swept_extensions & (256 - 1)) == 0;
             swept_extensions = swept_extensions.wrapping_add(1);
             if is {
-                if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
+                if JobDelegate::should_yield(delegate) {
                     break;
                 }
             }
@@ -841,14 +802,7 @@ impl SweepingJob {
         (*(*this).state).young_bytes_accounted =
             (*(*this).state).young_bytes_accounted.wrapping_add(freed_bytes.wrapping_add(accounted_bytes));
         (*this).young.head = current;
-        SynchronizationPointSupport::block_if_requested(
-            SynchronizationPointSupport::get(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"SweepArrayBufferYoungFinished".as_ptr(),
-                __size: 29,
-                _of: std::marker::PhantomData,
-            },
-        );
+        synchronization_point_test_only!(string_view::of(c"SweepArrayBufferYoungFinished"));
         current.is_null()
     }
 }
@@ -864,3 +818,9 @@ impl ArrayBufferSweeper {
         ArrayBufferList::bytes_slow(Self::young(this)).wrapping_add(ArrayBufferList::bytes_slow(Self::old(this)))
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/array_buffer_sweeper.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

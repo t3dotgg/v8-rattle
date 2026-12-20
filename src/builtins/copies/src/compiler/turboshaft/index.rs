@@ -4,10 +4,9 @@
 //
 // From src/compiler/turboshaft/index.h
 
-use crate::src::compiler::turboshaft::index::{V, VFeedbackVector, V_TRAITS_REP};
+use crate::src::compiler::turboshaft::index::{V, V_TRAITS_REP};
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 
 impl V<BytecodeArray> {
@@ -15,20 +14,3 @@ impl V<BytecodeArray> {
 }
 
 pub static REP_STATIC: rt::Const<RegisterRepresentation> = rt::Const::new(V::<Smi>::REP);
-
-impl V<Object> {
-    /// V<T> is implicitly constructible from V<U> iff
-    /// `v_traits<T>::implicitly_constructible_from<U>::value`. This is typically
-    /// the case if T == U or T is a subclass of U. Different types may specify
-    /// different conversion rules in the corresponding `v_traits` when necessary.
-    /// NOLINT(runtime/explicit)
-    #[inline]
-    pub unsafe fn from_v_bytecode_array(index: V<BytecodeArray>) -> Self {
-        Self { base: index.base, _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn from_v_feedback_vector_union(index: VFeedbackVector) -> Self {
-        Self { base: index.base, _of: std::marker::PhantomData }
-    }
-}

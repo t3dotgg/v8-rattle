@@ -32,20 +32,21 @@
 //
 // From src/inspector/v8-debugger-script.cc, src/inspector/v8-debugger-script.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::include::v8_inspector::{StringBuffer, StringBufferVtable, V8InspectorClient, V8InspectorClientVtable};
+use crate::include::v8_inspector::{StringBuffer, V8InspectorClient};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::{Maybe, MaybeU8};
+use crate::include::v8_maybe::{Destroy, Maybe};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_primitive::{String, WriteFlags};
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
-use crate::lib::memory::{UniquePtrStringBuffer, UniquePtrU16ArrayU16};
-use crate::lib::vector::{VectorBreakLocationAllocator, VectorDebugSymbolsAllocator, VectorI32Allocator, VectorWasmType};
+use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
+use crate::lib::span::span;
+use crate::lib::vector::vector;
 use crate::src::debug::debug_interface::{
-    DisassemblyCollector, GetSourceOffsetMode, Script, ScriptSource, WasmScript, reset_blackboxed_state_cache,
+    DisassemblyCollector, GetSourceOffsetMode, Script, ScriptSource, WasmScript, WasmScriptDebugSymbols,
+    reset_blackboxed_state_cache,
 };
-use crate::src::debug::interface_types::{BreakLocationType, Location};
+use crate::src::debug::interface_types::{BreakLocation, BreakLocationType, Location};
 use crate::src::inspector::string_16::{String16, String16Builder};
 use crate::src::inspector::string_util::{to_protocol_string, to_string16, to_string_view, to_v8_string};
 use crate::src::inspector::v8_debugger_agent_impl::V8DebuggerAgentImpl;
@@ -135,20 +136,13 @@ impl V8DebuggerScript {
     pub unsafe fn is_module(this: *const Self) -> bool { (*this).m_is_module }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for V8DebuggerScript {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { V8DebuggerScript::destroy(this) }
-}
+rt::forward!(V8DebuggerScript as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub static GLOBAL_DEBUGGER_SCRIPT_HANDLE_LABEL: rt::Const<[i8; 18]> = rt::Const::new(rt::chars(b"DevTools debugger"));
 
 pub unsafe fn calculate_hash(ret: *mut String16, isolate: *mut Isolate, source: Local<String>) {
     let length = String::length(Local::<String>::arrow(&raw const source)) as u32;
-    rt::scoped!(
-        UniquePtrU16ArrayU16,
-        buffer =
-            UniquePtrU16ArrayU16::with_ptr(rt::operator_new(rt::array_size::<u16>(length as usize, 0)) as *mut u16)
-    );
+    rt::scoped!(UniquePtrArray_2<[u16; 0], *mut u16>, buffer = UniquePtrArray_2::<[u16; 0], *mut u16>::with_ptr(rt::operator_new_array(rt::array_size::<u16>(length as usize, 0)) as *mut u16));
     String::write(Local::<String>::arrow(&raw const source), isolate, 0, length, buffer.get(), WriteFlags::NONE as i32);
     let size_in_bytes: usize = size_of::<u16>() * length as usize;
     let data = buffer.get() as *const u8;
@@ -178,11 +172,11 @@ impl V8DebuggerScript {
         (*this).m_isolate = isolate;
         Self::get_script_name(&raw mut (*this).m_embedder_name, isolate, script, client);
         (*this).m_agent = agent;
-        String16::construct(&raw mut (*this).m_source_mapping_url);
-        String16::construct(&raw mut (*this).m_build_id);
+        (*this).m_source_mapping_url = String16::new();
+        (*this).m_build_id = String16::new();
         (*this).m_had_compile_error = had_compile_error;
         (*this).m_is_module = false;
-        String16::construct(&raw mut (*this).m_hash);
+        (*this).m_hash = String16::new();
         (*this).m_start_line = 0;
         (*this).m_start_column = 0;
         (*this).m_end_line = 0;
@@ -202,21 +196,16 @@ impl V8DebuggerScript {
             ))),
             &raw mut v8_source,
         ) {
-            String16::construct(ret);
+            *ret = String16::new();
             return;
         }
         if pos >= String::length(Local::<String>::arrow(&raw const v8_source)) as usize {
-            String16::construct(ret);
+            *ret = String16::new();
             return;
         }
         let substring_length =
             len.min((String::length(Local::<String>::arrow(&raw const v8_source)) as usize).wrapping_sub(pos));
-        rt::scoped!(
-            UniquePtrU16ArrayU16,
-            buffer = UniquePtrU16ArrayU16::with_ptr(
-                rt::operator_new(rt::array_size::<u16>(substring_length, 0)) as *mut u16
-            )
-        );
+        rt::scoped!(UniquePtrArray_2<[u16; 0], *mut u16>, buffer = UniquePtrArray_2::<[u16; 0], *mut u16>::with_ptr(rt::operator_new_array(rt::array_size::<u16>(substring_length, 0)) as *mut u16));
         String::write(
             Local::<String>::arrow(&raw const v8_source),
             (*this).m_isolate,
@@ -225,10 +214,10 @@ impl V8DebuggerScript {
             buffer.get(),
             WriteFlags::NONE as i32,
         );
-        String16::construct_with_characters(ret, buffer.get(), substring_length);
+        String16::construct_with_size(ret, buffer.get(), substring_length);
     }
 
-    pub unsafe fn get_wasm_bytecode(ret: *mut Maybe<VectorWasmType>, this: *const Self, max_size: usize) {
+    pub unsafe fn get_wasm_bytecode(ret: *mut Maybe<vector<u8, allocator<u8>>>, this: *const Self, max_size: usize) {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
         ScriptSource::get_wasm_bytecode(
             ret,
@@ -240,10 +229,13 @@ impl V8DebuggerScript {
         );
     }
 
-    pub unsafe fn get_debug_symbols(ret: *mut VectorDebugSymbolsAllocator, this: *const Self) {
+    pub unsafe fn get_debug_symbols(
+        ret: *mut vector<WasmScriptDebugSymbols, allocator<WasmScriptDebugSymbols>>,
+        this: *const Self,
+    ) {
         let script = Self::script(this);
         if !Script::is_wasm(Local::<Script>::arrow(&raw const script)) {
-            *ret = VectorDebugSymbolsAllocator::new();
+            *ret = vector::<WasmScriptDebugSymbols, allocator<WasmScriptDebugSymbols>>::new();
             return;
         }
         WasmScript::get_debug_symbols(ret, WasmScript::cast(Local::<Script>::deref(&raw const script)));
@@ -252,7 +244,7 @@ impl V8DebuggerScript {
     pub unsafe fn disassemble(
         this: *const Self,
         collector: *mut DisassemblyCollector,
-        function_body_offsets: *mut VectorI32Allocator,
+        function_body_offsets: *mut vector<i32, allocator<i32>>,
     ) {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
         let script = Self::script(this);
@@ -286,11 +278,11 @@ impl V8DebuggerScript {
         start: *const Location,
         end: *const Location,
         restrict_to_function: bool,
-        locations: *mut VectorBreakLocationAllocator,
+        locations: *mut vector<BreakLocation, allocator<BreakLocation>>,
     ) -> bool {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
         let script = PersistentBase::<Script>::get(&raw const (*this).m_script.base, (*this).m_isolate);
-        rt::scoped!(VectorBreakLocationAllocator, all_locations = VectorBreakLocationAllocator::new());
+        rt::scoped!(vector<BreakLocation, allocator<BreakLocation>>, all_locations = vector::<BreakLocation, allocator<BreakLocation>>::new());
         if !Script::get_possible_breakpoints(
             Local::<Script>::arrow(&raw const script),
             start,
@@ -300,37 +292,41 @@ impl V8DebuggerScript {
         ) {
             return false;
         }
-        if VectorBreakLocationAllocator::empty(&raw const all_locations) {
+        if vector::<BreakLocation, allocator<BreakLocation>>::empty(&raw const all_locations) {
             return true;
         }
-        let mut current = *VectorBreakLocationAllocator::index(&raw mut all_locations, 0);
+        let mut current = *vector::<BreakLocation, allocator<BreakLocation>>::index_mut(&raw mut all_locations, 0);
         let mut i: usize = 1;
-        while i < VectorBreakLocationAllocator::size(&raw const all_locations) {
-            if Location::get_line_number(
-                VectorBreakLocationAllocator::index(&raw mut all_locations, i) as *const Location
-            ) == Location::get_line_number(&raw const current.base)
-                && Location::get_column_number(
-                    VectorBreakLocationAllocator::index(&raw mut all_locations, i) as *const Location
-                ) == Location::get_column_number(&raw const current.base)
+        while i < vector::<BreakLocation, allocator<BreakLocation>>::size(&raw const all_locations) {
+            if Location::get_line_number(vector::<BreakLocation, allocator<BreakLocation>>::index_mut(
+                &raw mut all_locations,
+                i,
+            ) as *const Location)
+                == Location::get_line_number(&raw const current.base)
+                && Location::get_column_number(vector::<BreakLocation, allocator<BreakLocation>>::index_mut(
+                    &raw mut all_locations,
+                    i,
+                ) as *const Location)
+                    == Location::get_column_number(&raw const current.base)
             {
                 if !matches!(
-                    (*VectorBreakLocationAllocator::index(&raw mut all_locations, i)).type_(),
+                    (*vector::<BreakLocation, allocator<BreakLocation>>::index_mut(&raw mut all_locations, i)).type_(),
                     BreakLocationType::CommonBreakLocation
                 ) {
                     // debugger can returns more then one break location at the same
                     // source location, e.g. foo() - in this case there are two break
                     // locations before foo: for statement and for function call, we can
                     // merge them for inspector and report only one with call type.
-                    current = *VectorBreakLocationAllocator::index(&raw mut all_locations, i);
+                    current = *vector::<BreakLocation, allocator<BreakLocation>>::index_mut(&raw mut all_locations, i);
                 }
             } else {
                 // we assume that returned break locations are sorted.
-                VectorBreakLocationAllocator::push_back(locations, current);
-                current = *VectorBreakLocationAllocator::index(&raw mut all_locations, i);
+                vector::<BreakLocation, allocator<BreakLocation>>::push_back_copy(locations, current);
+                current = *vector::<BreakLocation, allocator<BreakLocation>>::index_mut(&raw mut all_locations, i);
             }
             i += 1;
         }
-        VectorBreakLocationAllocator::push_back(locations, current);
+        vector::<BreakLocation, allocator<BreakLocation>>::push_back_copy(locations, current);
         true
     }
 
@@ -413,15 +409,15 @@ impl V8DebuggerScript {
 
     pub unsafe fn build_id(ret: *mut String16, this: *const Self) {
         if !String16::is_empty(&raw const (*(this as *mut Self)).m_build_id) {
-            String16::construct_copy(ret, &raw const (*(this as *mut Self)).m_build_id);
+            *ret = String16::new_copy(&raw const (*(this as *mut Self)).m_build_id);
             return;
         }
         let script = Self::script(this);
         if matches!((*this).m_language, V8DebuggerScriptLanguage::WebAssembly) {
             let maybe_build_id =
                 WasmScript::get_module_build_id(WasmScript::cast(Local::<Script>::deref(&raw const script)));
-            if MaybeU8::is_just_2(&raw const maybe_build_id) {
-                let build_id = MaybeU8::from_just_3(&raw const maybe_build_id);
+            if Maybe::<span<u8, *const u8>>::is_just_2(&raw const maybe_build_id) {
+                let build_id = Maybe::<span<u8, *const u8>>::from_just_3(&raw const maybe_build_id);
                 rt::object!(build_id_formatter = String16Builder::construct());
                 for i in 0..build_id.size() {
                     String16Builder::append_unsigned_as_hex_u8(build_id_formatter, *build_id.index(i));
@@ -446,7 +442,7 @@ impl V8DebuggerScript {
                 }
             }
         }
-        String16::construct_copy(ret, &raw const (*(this as *mut Self)).m_build_id);
+        *ret = String16::new_copy(&raw const (*(this as *mut Self)).m_build_id);
     }
 
     pub unsafe fn set_build_id(this: *mut Self, build_id: *const String16) {
@@ -471,6 +467,7 @@ impl V8DebuggerScript {
         Self::get_script_name(ret, isolate, script, client);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_script_name(
         ret: *mut String16,
         isolate: *mut Isolate,
@@ -482,22 +479,15 @@ impl V8DebuggerScript {
             && String::length(Local::<String>::arrow(&raw const v8_name)) > 0
         {
             rt::object!(String16, name = to_protocol_string(isolate, v8_name));
-            rt::scoped!(
-                UniquePtrStringBuffer,
-                url = ((**(client as *const *const V8InspectorClientVtable)).resource_name_to_url)(
-                    client,
-                    &to_string_view(name)
-                )
-            );
+            rt::scoped!(unique_ptr<StringBuffer, default_delete<StringBuffer>>, url = V8InspectorClient::dyn_resource_name_to_url(client, &to_string_view(name)));
             if url.to_bool() {
-                let object = url.arrow() as *const StringBuffer;
-                to_string16(ret, &((**(object as *const *const StringBufferVtable)).string)(object));
+                to_string16(ret, &StringBuffer::string(url.arrow()));
             } else {
-                String16::construct_copy(ret, name);
+                *ret = String16::new_copy(name);
             }
             return;
         }
-        String16::construct(ret);
+        *ret = String16::new();
     }
 
     pub unsafe fn script(this: *const Self) -> Local<Script> {
@@ -560,40 +550,18 @@ impl V8DebuggerScript {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_weak(this: *mut Self) {
         PersistentBase::<Script>::set_weak_with_parameter::<Self>(
             &raw mut (*this).m_script.base,
             this,
-            MakeWeakClosure::to_fn(&MakeWeakClosure { _empty: 0 }),
+            Some(|data: *const WeakCallbackInfo<Self>| {
+                Self::weak_callback(<WeakCallbackInfo<Self>>::get_parameter(data));
+            }),
             WeakCallbackType::Parameter,
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeWeakClosure {
-    pub _empty: u8,
-}
-
-impl MakeWeakClosure {
-    #[inline]
-    pub unsafe fn __invoke(data: *const WeakCallbackInfo<V8DebuggerScript>) {
-        Self::call(std::ptr::null::<Self>(), data);
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const WeakCallbackInfo<V8DebuggerScript>)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, data: *const WeakCallbackInfo<V8DebuggerScript>) {
-        V8DebuggerScript::weak_callback(<WeakCallbackInfo<V8DebuggerScript>>::get_parameter(data));
-    }
-}
-
-impl V8DebuggerScript {
     pub unsafe fn weak_callback(this: *mut Self) {
         PersistentBase::<Script>::reset(&raw mut (*this).m_script.base);
         V8DebuggerAgentImpl::script_collected((*this).m_agent, this);
@@ -611,3 +579,9 @@ impl V8DebuggerScript {
         Script::remove_wasm_breakpoint(Local::<Script>::arrow(&Self::script(this)), id);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/inspector/v8_debugger_script.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

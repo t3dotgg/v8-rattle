@@ -29,12 +29,11 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-test-part.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorTestPartResult;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 
 /// A copyable object representing the result of a test part (i.e. an
 /// assertion or an explicit FAIL(), ADD_FAILURE(), or SUCCESS()).
@@ -46,57 +45,50 @@ pub struct TestPartResult {
     pub type_: TestPartResultType,
     /// The name of the source file where the test part took place, or
     /// "" if the source file is unknown.
-    pub file_name: basic_string<i8>,
+    pub file_name: string,
     /// The line in the source file where the test part took place, or -1
     /// if the line number is unknown.
     pub line_number: i32,
     /// The test failure summary.
-    pub summary: basic_string<i8>,
+    pub summary: string,
     /// The test failure message.
-    pub message: basic_string<i8>,
+    pub message: string,
 }
 
 impl TestPartResult {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).type_ = (*p1).type_;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).file_name, &raw const (*p1).file_name);
-        (*this).line_number = (*p1).line_number;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).summary, &raw const (*p1).summary);
-        <basic_string<i8>>::construct_copy(&raw mut (*this).message, &raw const (*p1).message);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            type_: (*other).type_,
+            file_name: string::new_copy(&raw const (*other).file_name),
+            line_number: (*other).line_number,
+            summary: string::new_copy(&raw const (*other).summary),
+            message: string::new_copy(&raw const (*other).message),
+        }
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).type_ = (*p1).type_;
-        <basic_string<i8>>::construct_move(&raw mut (*this).file_name, &raw mut (*p1).file_name);
-        (*this).line_number = (*p1).line_number;
-        <basic_string<i8>>::construct_move(&raw mut (*this).summary, &raw mut (*p1).summary);
-        <basic_string<i8>>::construct_move(&raw mut (*this).message, &raw mut (*p1).message);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            type_: (*other).type_,
+            file_name: string::new_move(&raw mut (*other).file_name),
+            line_number: (*other).line_number,
+            summary: string::new_move(&raw mut (*other).summary),
+            message: string::new_move(&raw mut (*other).message),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).message);
-        <basic_string<i8>>::destroy(&raw mut (*this).summary);
-        <basic_string<i8>>::destroy(&raw mut (*this).file_name);
+        string::destroy(&raw mut (*this).message);
+        string::destroy(&raw mut (*this).summary);
+        string::destroy(&raw mut (*this).file_name);
     }
 }
 
-impl ConstructCopy<*const TestPartResult, 0, (), (), (), (), (), (), (), (), (), (), 0> for TestPartResult {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { TestPartResult::construct_copy(this, p1) }
-}
-
-impl ConstructCopy<*mut TestPartResult, 0, (), (), (), (), (), (), (), (), (), (), 0> for TestPartResult {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { TestPartResult::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for TestPartResult {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TestPartResult::destroy(this) }
-}
+rt::forward!(TestPartResult as NewWithZone<*const TestPartResult, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(TestPartResult as NewWithZone<*mut TestPartResult, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(TestPartResult as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// The possible outcomes of a test part (i.e. an assertion or an
 /// explicit SUCCEED(), FAIL(), or ADD_FAILURE()).
@@ -118,18 +110,22 @@ impl TestPartResult {
     /// Always use this constructor (with parameters) to create a
     /// TestPartResult object.
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
+    pub unsafe fn new(
         a_type: TestPartResultType,
-        a_file_name: basic_string_view<i8, CharTraitsI8>,
+        a_file_name: string_view,
         a_line_number: i32,
-        a_message: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        (*this).type_ = a_type;
-        <basic_string<i8>>::construct_with_t(&raw mut (*this).file_name, a_file_name, rt::zeroed!(allocator<i8>));
-        (*this).line_number = a_line_number;
-        Self::extract_summary(&raw mut (*this).summary, a_message);
-        <basic_string<i8>>::construct_with_t(&raw mut (*this).message, a_message, rt::zeroed!(allocator<i8>));
+        a_message: string_view,
+    ) -> Self {
+        let mut this = Self {
+            type_: a_type,
+            file_name: string::with_t(a_file_name, rt::zeroed!(allocator<i8>)),
+            line_number: a_line_number,
+            summary: rt::room!(string),
+            message: rt::room!(string),
+        };
+        Self::extract_summary(&raw mut this.summary, a_message);
+        this.message = string::with_t(a_message, rt::zeroed!(allocator<i8>));
+        this
     }
 
     /// Gets the outcome of the test part.
@@ -140,10 +136,10 @@ impl TestPartResult {
     /// NULL if it's unknown.
     #[inline]
     pub unsafe fn file_name(this: *const Self) -> *const i8 {
-        if <basic_string<i8>>::empty(&raw const (*this).file_name) {
+        if string::empty(&raw const (*this).file_name) {
             std::ptr::null::<i8>()
         } else {
-            <basic_string<i8>>::c_str(&raw const (*this).file_name)
+            string::c_str(&raw const (*this).file_name)
         }
     }
 
@@ -154,11 +150,11 @@ impl TestPartResult {
 
     /// Gets the summary of the failure message.
     #[inline]
-    pub unsafe fn summary(this: *const Self) -> *const i8 { <basic_string<i8>>::c_str(&raw const (*this).summary) }
+    pub unsafe fn summary(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).summary) }
 
     /// Gets the message associated with the test part.
     #[inline]
-    pub unsafe fn message(this: *const Self) -> *const i8 { <basic_string<i8>>::c_str(&raw const (*this).message) }
+    pub unsafe fn message(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).message) }
 
     /// Returns true if and only if the test part was skipped.
     #[inline]
@@ -193,7 +189,7 @@ impl rt::Destroy for TestPartResult {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestPartResultArray {
-    pub array: VectorTestPartResult,
+    pub array: vector<TestPartResult, allocator<TestPartResult>>,
 }
 
 /// This interface knows how to report a test part result.
@@ -205,12 +201,15 @@ pub struct TestPartResultReporterInterface {
 
 impl TestPartResultReporterInterface {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn report_test_part_result(this: *mut Self, result: *const TestPartResult) {
+        ((**(this as *const *const TestPartResultReporterInterfaceVtable)).report_test_part_result)(this, result)
+    }
 }
 
 #[repr(C)]

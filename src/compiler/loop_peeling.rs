@@ -4,7 +4,7 @@
 //
 // From src/compiler/loop-peeling.cc, src/compiler/loop-peeling.h
 
-use crate::lib::queue::QueueNodePtrZoneDeque;
+use crate::lib::queue::queue;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, loop_exit_value_representation_of};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::loop_analysis::{ASSUMED_LOOP_ENTRY_INDEX, LoopFinder, LoopTree, LoopTreeLoop, NodeCopier};
@@ -18,7 +18,7 @@ use crate::src::flags::flags::FlagValues;
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::utils::utils::print_f;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneQueue, ZoneVector};
+use crate::src::zone::zone_containers::{NodeDeque, NodeVector, ZoneQueue, ZoneVector};
 
 /// Represents the output of peeling a loop, which is basically the mapping
 /// from the body of the loop to the corresponding nodes in the peeled
@@ -152,12 +152,12 @@ impl LoopPeeler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PeeledIterationImpl {
-    pub node_pairs: ZoneVector<*mut Node>,
+    pub node_pairs: NodeVector,
 }
 
 impl PeeledIterationImpl {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { node_pairs: ZoneVector::<*mut Node>::new(zone) } }
+    pub unsafe fn new(zone: *mut Zone) -> Self { Self { node_pairs: NodeVector::new(zone) } }
 }
 
 impl PeeledIteration {
@@ -168,9 +168,9 @@ impl PeeledIteration {
         // is really only used in testing.
         let impl_ = this as *mut PeeledIterationImpl;
         let mut i: usize = 0;
-        while i < ZoneVector::<*mut Node>::size(&raw const (*impl_).node_pairs) {
-            if *ZoneVector::<*mut Node>::index(&raw mut (*impl_).node_pairs, i) == node {
-                return *ZoneVector::<*mut Node>::index(&raw mut (*impl_).node_pairs, i + 1);
+        while i < NodeVector::size(&raw const (*impl_).node_pairs) {
+            if *NodeVector::index_mut(&raw mut (*impl_).node_pairs, i) == node {
+                return *NodeVector::index_mut(&raw mut (*impl_).node_pairs, i + 1);
             }
             i = i.wrapping_add(2);
         }
@@ -198,7 +198,7 @@ impl LoopPeeler {
             NodeCopier::insert_node(copier, node, Node::input_at(node, ASSUMED_LOOP_ENTRY_INDEX));
         }
         // Copy all the nodes of loop body for the peeled iteration.
-        NodeCopier::copy_nodes_node_ptr_ptr(
+        NodeCopier::copy_nodes_ptr(
             copier,
             (*this).graph,
             (*this).tmp_zone,
@@ -215,20 +215,17 @@ impl LoopPeeler {
         let new_entry: *mut Node = if backedges > 1 {
             // Multiple backedges from original loop, therefore multiple output edges
             // from the peeled iteration.
-            let mut inputs = ZoneVector::<*mut Node>::new((*this).tmp_zone);
+            let mut inputs = NodeVector::new((*this).tmp_zone);
             let mut i: i32 = 1;
             while i < Node::input_count(loop_node) {
-                ZoneVector::<*mut Node>::push_back_move(
-                    &raw mut inputs,
-                    &mut NodeCopier::map(copier, Node::input_at(loop_node, i)),
-                );
+                NodeVector::push_back(&raw mut inputs, &mut NodeCopier::map(copier, Node::input_at(loop_node, i)));
                 i += 1;
             }
             let merge = TFGraph::new_node_with_input_count(
                 (*this).graph,
                 CommonOperatorBuilder::merge((*this).common, backedges),
                 backedges,
-                ZoneVector::<*mut Node>::index(&raw mut inputs, 0),
+                NodeVector::index_mut(&raw mut inputs, 0),
                 false,
             );
             // Merge values from the multiple output edges of the peeled iteration.
@@ -238,26 +235,20 @@ impl LoopPeeler {
                     // already done.
                     continue;
                 }
-                ZoneVector::<*mut Node>::clear(&raw mut inputs);
+                NodeVector::clear(&raw mut inputs);
                 for i in 0..backedges {
-                    ZoneVector::<*mut Node>::push_back_move(
-                        &raw mut inputs,
-                        &mut NodeCopier::map(copier, Node::input_at(node, 1 + i)),
-                    );
+                    NodeVector::push_back(&raw mut inputs, &mut NodeCopier::map(copier, Node::input_at(node, 1 + i)));
                 }
-                for input in rt::values(
-                    ZoneVector::<*mut Node>::begin(&raw mut inputs),
-                    ZoneVector::<*mut Node>::end(&raw mut inputs),
-                ) {
-                    if input != *ZoneVector::<*mut Node>::index(&raw mut inputs, 0) {
+                for input in rt::values(NodeVector::begin_mut(&raw mut inputs), NodeVector::end_mut(&raw mut inputs)) {
+                    if input != *NodeVector::index_mut(&raw mut inputs, 0) {
                         // Non-redundant phi.
-                        ZoneVector::<*mut Node>::push_back(&raw mut inputs, &raw const merge);
+                        NodeVector::push_back_copy(&raw mut inputs, &raw const merge);
                         let op = CommonOperatorBuilder::resize_merge_or_phi((*this).common, Node::op(node), backedges);
                         let phi = TFGraph::new_node_with_input_count(
                             (*this).graph,
                             op,
                             backedges.wrapping_add(1),
-                            ZoneVector::<*mut Node>::index(&raw mut inputs, 0),
+                            NodeVector::index_mut(&raw mut inputs, 0),
                             false,
                         );
                         Node::replace_input(node, 0, phi);
@@ -324,10 +315,9 @@ impl LoopPeeler {
         // If the loop has nested loops, peel inside those.
         if !ZoneVector::<*mut LoopTreeLoop>::empty(LoopTreeLoop::children(loop_)) {
             let range = LoopTreeLoop::children(loop_);
-            for inner_loop in rt::values(
-                ZoneVector::<*mut LoopTreeLoop>::begin_const(range),
-                ZoneVector::<*mut LoopTreeLoop>::end_const(range),
-            ) {
+            for inner_loop in
+                rt::values(ZoneVector::<*mut LoopTreeLoop>::begin(range), ZoneVector::<*mut LoopTreeLoop>::end(range))
+            {
                 Self::peel_inner_loops(this, inner_loop);
             }
             return;
@@ -391,10 +381,9 @@ impl LoopPeeler {
 
     pub unsafe fn peel_inner_loops_of_tree(this: *mut Self) {
         let range = LoopTree::outer_loops((*this).loop_tree);
-        for loop_ in rt::values(
-            ZoneVector::<*mut LoopTreeLoop>::begin_const(range),
-            ZoneVector::<*mut LoopTreeLoop>::end_const(range),
-        ) {
+        for loop_ in
+            rt::values(ZoneVector::<*mut LoopTreeLoop>::begin(range), ZoneVector::<*mut LoopTreeLoop>::end(range))
+        {
             Self::peel_inner_loops(this, loop_);
         }
         Self::eliminate_loop_exits((*this).graph, (*this).tmp_zone);
@@ -403,16 +392,16 @@ impl LoopPeeler {
     pub unsafe fn eliminate_loop_exits(graph: *mut TFGraph, tmp_zone: *mut Zone) {
         rt::scoped!(ZoneQueue<*mut Node>, queue = ZoneQueue::<*mut Node>::new(tmp_zone));
         rt::local!(visited = BitVector::construct_with_length(TFGraph::node_count(graph) as i32, tmp_zone));
-        QueueNodePtrZoneDeque::push_move_move::<64>(&raw mut queue.base, &mut TFGraph::end(graph));
-        while !QueueNodePtrZoneDeque::empty_2(&raw const queue.base) {
-            let node = *QueueNodePtrZoneDeque::front_2(&raw mut queue.base);
-            QueueNodePtrZoneDeque::pop::<64>(&raw mut queue.base);
+        queue::<*mut Node, NodeDeque>::push::<64>(&raw mut queue.base, &mut TFGraph::end(graph));
+        while !queue::<*mut Node, NodeDeque>::empty(&raw const queue.base) {
+            let node = *queue::<*mut Node, NodeDeque>::front(&raw mut queue.base);
+            queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut queue.base);
             if matches!(Node::opcode(node), IrOpcodeValue::LoopExit) {
                 let control = NodeProperties::get_control_input(node, 0);
                 Self::eliminate_loop_exit(node);
                 if !BitVector::contains(visited, Node::id(control) as i32) {
                     BitVector::add(visited, Node::id(control) as i32);
-                    QueueNodePtrZoneDeque::push(&raw mut queue.base, &raw const control);
+                    queue::<*mut Node, NodeDeque>::push_copy(&raw mut queue.base, &raw const control);
                 }
             } else {
                 let mut i: i32 = 0;
@@ -420,7 +409,7 @@ impl LoopPeeler {
                     let control = NodeProperties::get_control_input(node, i);
                     if !BitVector::contains(visited, Node::id(control) as i32) {
                         BitVector::add(visited, Node::id(control) as i32);
-                        QueueNodePtrZoneDeque::push(&raw mut queue.base, &raw const control);
+                        queue::<*mut Node, NodeDeque>::push_copy(&raw mut queue.base, &raw const control);
                     }
                     i += 1;
                 }

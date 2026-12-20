@@ -10,18 +10,18 @@
 // From third_party/libc++/src/include/queue
 
 use crate::lib::deque::deque;
-use crate::lib::queue::{QueueI32, QueueTask};
+use crate::lib::queue::{QueueTask, queue};
 
-impl QueueI32 {
+impl queue<i32, deque<i32>> {
     #[inline]
-    pub unsafe fn push_i32(this: *mut Self, __v: *const i32) {
-        deque::<i32>::push_back::<128>(&raw mut (*this).c, __v);
+    pub unsafe fn push_copy(this: *mut Self, __v: *const i32) {
+        deque::<i32>::push_back_copy::<128>(&raw mut (*this).c, __v);
     }
 }
 
-impl rt::Destroy for QueueI32 {
+impl rt::Destroy for queue<i32, deque<i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut QueueI32) { QueueI32::destroy_2::<128, 128>(this) }
+    unsafe fn destroy(this: *mut queue<i32, deque<i32>>) { queue::<i32, deque<i32>>::destroy_2::<128, 128>(this) }
 }
 
 impl rt::Destroy for QueueTask {

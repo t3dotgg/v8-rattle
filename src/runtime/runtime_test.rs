@@ -5,8 +5,6 @@
 // From src/runtime/runtime-test.cc
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::fast::scope::New;
 use crate::imports::{fflush, fileno, stderr, stdout};
 use crate::include::{v8_isolate, v8_object, v8_primitive};
 use crate::include::v8_callbacks::{ModifyCodeGenerationFromStringsResult, NO_GC_CALLBACK_FLAGS};
@@ -20,33 +18,28 @@ use crate::include::v8_internal::{
 };
 use crate::include::v8_isolate::{GarbageCollectionType, IsolatePriority};
 use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
-use crate::include::v8_maybe::{Maybe, just, nothing_i32};
+use crate::include::v8_maybe::{Destroy, Maybe, New, just_copy};
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::Utf8Value;
 use crate::include::v8_sandbox::{CppHeapPointerTag, cpp_heap_pointer_tag};
-use crate::include::v8_script::{CompilationDetails, NoCacheReason, ScriptCompiler};
+use crate::include::v8_script::{CachedData, CompilationDetails, NoCacheReason, ScriptCompiler};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature};
 use crate::include::v8_value::Value;
-use crate::lib::functional::function_106;
 use crate::lib::iomanip::{print___iom_t5, setprecision_2};
 use crate::lib::ios::{dec, hex, ios_base};
-use crate::lib::iterator::{ReverseIteratorSharedFunctionInfoTaggedPtrWrapIter, ne_ptr___wrap_iter};
+use crate::lib::iterator::{__wrap_iter, ne_wrap_iter, reverse_iterator};
 use crate::lib::math::{isnan, isnan_f64};
-use crate::lib::memory::{UniquePtrCachedData, UniquePtrI8Array, UniquePtrOstream, allocator, make_shared_2, shared_ptr};
-use crate::lib::optional::{NULLOPT, OptionalJSRegExpFlag, OptionalMoveBaseFnFunction_20, optional, optional_2};
-use crate::lib::ostream::{basic_ostream, flush, print_str};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorSharedFunctionInfoTaggedAllocator, VectorU16Allocator, VectorWasmType};
+use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, make_shared_2, shared_ptr, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalFnFunction_4, optional};
+use crate::lib::ostream::{flush, ostream, print_str};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::{VectorSharedFunctionInfoTagged, vector};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::opaque::{
-    AllowAllocationTag, HeapObjectSizeTag, InitializedFlagTag, PerformHeapLimitCheckTag,
-    PerformIneffectiveMarkCompactCheckTag,
-};
 use crate::src::api::api::Utils;
 use crate::src::base::abort_mode::controlled_crashes_are_harmless;
 use crate::src::base::bounds::is_in_range;
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::src::base::flags::Flags;
 use crate::src::base::iterator::reversed;
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::{check, v8_fatal};
@@ -55,7 +48,9 @@ use crate::src::base::numbers::double::uint64_to_double;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{
+    AllowAllocation, InitializedFlag, PerformHeapLimitCheck, PerformIneffectiveMarkCompactCheck, SafeHeapObjectSize,
+};
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
 use crate::src::base::vector::{ConstVector, vector_of};
 use crate::src::builtins::builtins::Builtins;
@@ -63,16 +58,16 @@ use crate::src::codegen::bailout_reason::{AbortReason, BailoutReason, get_abort_
 use crate::src::codegen::compiler::{ClearExceptionFlag, Compiler, is_maglev_enabled, is_maglev_osr_enabled};
 use crate::src::codegen::pending_optimization_table::ManualOptimizationTable;
 use crate::src::codegen::script_details::ScriptDetails;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    ACQUIRE_LOAD, AllocationHint, AllocationSpace, AllocationType, ArgumentsType, BlockingBehavior, ConcurrencyMode,
-    DeoptimizeKind, GarbageCollectionReason, HOLE_NAN_INT64, HOLE_NAN_LOWER32, HOLE_NAN_UPPER32,
-    HeapObjectReferenceType, NativesFlag, NewJSObjectType, REPLMode, SYSTEM_POINTER_SIZE, ShouldThrow, TAGGED_SIZE,
-    UNDEFINED_NAN_INT64,
+    ACQUIRE_LOAD, AllocationHint, AllocationSpace, AllocationType, BlockingBehavior, ConcurrencyMode, DeoptimizeKind,
+    GarbageCollectionReason, HOLE_NAN_INT64, HOLE_NAN_LOWER32, HOLE_NAN_UPPER32, HeapObjectReferenceType, NativesFlag,
+    NewJSObjectType, REPLMode, SYSTEM_POINTER_SIZE, ShouldThrow, TAGGED_SIZE, UNDEFINED_NAN_INT64,
 };
 use crate::src::compiler_dispatcher::lazy_compile_dispatcher::LazyCompileDispatcher;
-use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::{Call_2, OptimizingCompileDispatcher};
+use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher;
 use crate::src::copies::base::logging::cmp_ne_impl_string;
+use crate::src::copies::include::v8_maybe::nothing_i32;
 use crate::src::copies::lib::optional::{eq_v_code_kind, ne_v_code_kind};
 use crate::src::copies::lib::ostream::endl;
 use crate::src::debug::debug_evaluate::DebugEvaluate;
@@ -80,20 +75,18 @@ use crate::src::debug::debug_interface::EvaluateGlobalMode;
 use crate::src::deoptimizer::deoptimize_reason::LazyDeoptimizeReason;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::diagnostics::code_tracer::CodeTracerScope;
-use crate::src::execution::arguments::Arguments;
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::frames::{
-    JavaScriptFrame, JavaScriptFrameVtable, JavaScriptStackFrameIterator, MaglevFrame, StackFrame, UnoptimizedJSFrame,
-    UnoptimizedJSFrameVtable,
+    JavaScriptFrame, JavaScriptStackFrameIterator, MaglevFrame, StackFrame, UnoptimizedJSFrame,
 };
 use crate::src::execution::isolate::{Isolate, PrintStackMode, assign_return_failure_on_exception, maybe_return};
+use crate::src::execution::local_isolate::Call;
 use crate::src::execution::protectors::Protectors;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::execution::tiering_manager::{TieringManager, trace_manual_recompile};
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleHeapNumber, Handle, HandleScope, direct_handle_tagged, handle,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::allocation_observer::PauseAllocationObserversScope;
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
@@ -123,9 +116,9 @@ use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBaseTrustedFixedArray, TrustedFixedArray};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase, TrustedFixedArray};
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::hash_table::{EphemeronHashTable, HashTableBase};
 use crate::src::objects::heap_object::{
     HeapObject, is_cons_string, is_cpp_gc_managed_base, is_internalized_string_heap_object, is_js_array,
@@ -138,7 +131,7 @@ use crate::src::objects::js_array_buffer::JSArrayBuffer;
 use crate::src::objects::js_collection::JSWeakCollection;
 use crate::src::objects::js_function::{BudgetModification, JSFunction};
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData, RegExpDataType};
+use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, JSRegExpFlag, RegExpData, RegExpDataType};
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, TypeIdForManaged};
 use crate::src::objects::map_updater::MapUpdater;
 use crate::src::objects::name::Name;
@@ -151,9 +144,11 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ConsString, FlatContent, String, StringCharacterStream, ThinString};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedUnion};
-use crate::src::objects::tagged_impl::short_print;
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionInterpreterData};
+use crate::src::objects::tagged::{
+    Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionInterpreterData,
+};
+use crate::src::objects::tagged_impl::{TaggedImpl, short_print};
+use crate::src::objects::union::{JSAny, MaybeObject, Number};
 use crate::src::profiler::heap_profiler::HeapProfiler;
 use crate::src::regexp::regexp::RegExp;
 use crate::src::roots::roots::{ReadOnlyRoots, get_read_only_roots};
@@ -174,7 +169,7 @@ use crate::src::zone::zone::Zone;
 macro_rules! check_unless_fuzzing {
     ($condition:expr, $text:literal) => {
         if !$condition {
-            if (*crate::src::flags::flags::V8_FLAGS.p()).fuzzing.to_bool() {
+            if crate::src::flags::flags::V8_FLAGS.fuzzing.to_bool() {
                 return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
                     crate::src::roots::roots::get_read_only_roots().undefined_value().base.base.base,
                 );
@@ -201,15 +196,12 @@ pub unsafe fn runtime_clear_megamorphic_stub_cache(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_clear_megamorphic_stub_cache_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_clear_megamorphic_stub_cache_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_clear_megamorphic_stub_cache_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     StubCache::clear(Isolate::load_stub_cache(isolate));
     StubCache::clear(Isolate::store_stub_cache(isolate));
@@ -219,15 +211,12 @@ pub unsafe fn runtime_clear_megamorphic_stub_cache_impl(
 }
 
 pub unsafe fn runtime_construct_double(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_double_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_construct_double_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_construct_double_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     let hi = number_to_uint32(args.index(0));
@@ -237,24 +226,21 @@ pub unsafe fn runtime_construct_double_impl(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         uint64_to_double(result),
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
 pub unsafe fn runtime_string_is_flat(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_is_flat_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_string_is_flat_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_string_is_flat_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let s = DirectHandle::<String>::from_handle(args.at::<String>(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), String::is_flat(s.arrow().arrow().arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), String::is_flat(s.arrow().arrow().arrow())).base.base,
     )
 }
 
@@ -263,13 +249,13 @@ pub unsafe fn runtime_string_is_one_byte_representation(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_is_one_byte_representation_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_string_is_one_byte_representation_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -277,22 +263,19 @@ pub unsafe fn runtime_string_is_one_byte_representation_impl(
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
     let s = DirectHandle::<String>::from_handle(args.at::<String>(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), String::is_one_byte_representation(s.arrow().arrow().arrow()))
+        Heap::to_boolean(Isolate::heap_mut(isolate), String::is_one_byte_representation(s.arrow().arrow().arrow()))
             .base
             .base,
     )
 }
 
 pub unsafe fn runtime_construct_cons_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_cons_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_construct_cons_string_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_construct_cons_string_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
@@ -328,15 +311,12 @@ pub unsafe fn runtime_construct_sliced_string(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_sliced_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_construct_sliced_string_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_construct_sliced_string_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
@@ -359,13 +339,13 @@ pub unsafe fn runtime_construct_internalized_string(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_internalized_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_construct_internalized_string_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -391,15 +371,12 @@ pub unsafe fn runtime_construct_internalized_string_impl(
 }
 
 pub unsafe fn runtime_construct_thin_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_thin_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_construct_thin_string_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_construct_thin_string_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
@@ -435,15 +412,12 @@ pub unsafe fn runtime_construct_thin_string_impl(
 }
 
 pub unsafe fn runtime_deoptimize_function(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_deoptimize_function_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_deoptimize_function_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_deoptimize_function_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let function_object = args.at::<Object>(0);
@@ -468,22 +442,21 @@ pub unsafe fn runtime_deoptimize_function_impl(
 }
 
 pub unsafe fn runtime_deoptimize_now(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_deoptimize_now_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_deoptimize_now_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_deoptimize_now_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut function = DirectHandle::<JSFunction>::new();
     // Find the JavaScript function on the top of the stack.
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
     if !JavaScriptStackFrameIterator::done(it) {
-        let object = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
-        function = direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(JavaScriptFrame::function(object), isolate);
+        function = direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(
+            JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)),
+            isolate,
+        );
     }
     check_unless_fuzzing!(!function.is_null(), c"!function.is_null()");
     if JavaScriptFrame::is_optimized(JavaScriptStackFrameIterator::frame(it)) {
@@ -507,15 +480,12 @@ pub unsafe fn runtime_deoptimize_now_impl(
 }
 
 pub unsafe fn runtime_leak_hole(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_leak_hole_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_leak_hole_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_leak_hole_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // TODO(chromium:1445008): once we have multiple different hole values, we
     // could make this function take a number as argument and return the nth hole
@@ -524,28 +494,22 @@ pub unsafe fn runtime_leak_hole_impl(
 }
 
 pub unsafe fn runtime_running_in_simulator(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_running_in_simulator_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_running_in_simulator_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_running_in_simulator_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).false_value().base.base.base)
 }
 
 pub unsafe fn runtime_runtime_evaluate_repl(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_runtime_evaluate_repl_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_runtime_evaluate_repl_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_runtime_evaluate_repl_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
@@ -560,16 +524,13 @@ pub unsafe fn runtime_runtime_evaluate_repl_impl(
 }
 
 pub unsafe fn runtime_ics_are_enabled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_ics_are_enabled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_ics_are_enabled_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap(isolate), (*V8_FLAGS.p()).use_ic.to_bool()).base.base)
+pub unsafe fn runtime_ics_are_enabled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.use_ic.to_bool()).base.base)
 }
 
 pub unsafe fn runtime_is_concurrent_recompilation_supported(
@@ -577,17 +538,17 @@ pub unsafe fn runtime_is_concurrent_recompilation_supported(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_concurrent_recompilation_supported_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_is_concurrent_recompilation_supported_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Isolate::concurrent_recompilation_enabled(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Isolate::concurrent_recompilation_enabled(isolate)).base.base,
     )
 }
 
@@ -596,17 +557,14 @@ pub unsafe fn runtime_is_atomics_wait_allowed(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_atomics_wait_allowed_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_atomics_wait_allowed_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_atomics_wait_allowed_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Isolate::allow_atomics_wait(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Isolate::allow_atomics_wait(isolate)).base.base,
     )
 }
 
@@ -623,13 +581,13 @@ pub unsafe fn can_optimize_function(
     if !((*is_compiled_scope).is_compiled()
         || Compiler::compile(isolate, function, ClearExceptionFlag::CLEAR_EXCEPTION, is_compiled_scope))
     {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return false;
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"is_compiled_scope->is_compiled() || Compiler::Compile(isolate, function, Compiler::CLEAR_EXCEPTION, is_compiled_scope)".as_ptr()));
         }
     }
-    if matches!(target_kind, CodeKind::TURBOFAN_JS) && !(*V8_FLAGS.p()).turbofan.to_bool() {
+    if matches!(target_kind, CodeKind::TURBOFAN_JS) && !V8_FLAGS.turbofan.to_bool() {
         return false;
     }
     if matches!(target_kind, CodeKind::MAGLEV) && !is_maglev_enabled() {
@@ -643,7 +601,7 @@ pub unsafe fn can_optimize_function(
     }
     // If we're fuzzing, allow having not marked the function for manual
     // optimization (if the steps below succeed).
-    if !(*V8_FLAGS.p()).fuzzing.to_bool() {
+    if !V8_FLAGS.fuzzing.to_bool() {
         check!(
             check_marked_for_manual_optimization(isolate, function.deref()),
             c"CheckMarkedForManualOptimization(isolate, *function)"
@@ -656,7 +614,7 @@ pub unsafe fn can_optimize_function(
             CodeKind::INTERPRETED_FUNCTION,
         ))
     {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return false;
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"!function->is_compiled(isolate) || function->HasAvailableCodeKind(isolate, CodeKind::INTERPRETED_FUNCTION)".as_ptr()));
@@ -677,7 +635,7 @@ pub unsafe fn can_optimize_function(
 }
 
 pub unsafe fn optimize_function_on_next_call(
-    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *mut RuntimeArguments,
     isolate: *mut Isolate,
     target_kind: CodeKind,
 ) -> TaggedObject {
@@ -698,11 +656,7 @@ pub unsafe fn optimize_function_on_next_call(
         check_unless_fuzzing!(is_string(type_.deref_object()), c"IsString(*type)");
         if String::is_one_byte_equal_to(
             cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(type_).arrow().arrow().arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"concurrent".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"concurrent"),
         ) && Isolate::concurrent_recompilation_enabled(isolate)
         {
             concurrency_mode = ConcurrencyMode::Concurrent;
@@ -765,15 +719,12 @@ pub unsafe fn ensure_compiled_and_feedback_vector(
 }
 
 pub unsafe fn runtime_compile_baseline(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_compile_baseline_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_compile_baseline_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_compile_baseline_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let function_object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
@@ -805,15 +756,12 @@ pub unsafe fn runtime_bench_maglev(args_length: i32, args_object: *mut usize, is
     // maglev compile times. For normal tierup, OptimizeMaglevOnNextCall should be
     // used instead.
 
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_bench_maglev_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_bench_maglev_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_bench_maglev_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let function = args.at::<JSFunction>(0);
     let count = args.smi_value_at(1);
@@ -840,15 +788,12 @@ pub unsafe fn runtime_bench_maglev_impl(
 }
 
 pub unsafe fn runtime_bench_turbofan(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_bench_turbofan_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_bench_turbofan_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_bench_turbofan_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     let count = args.smi_value_at(1);
@@ -860,7 +805,7 @@ pub unsafe fn runtime_bench_turbofan_impl(
     }
     let compile_time = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer)) / count as f64;
     FactoryBase::<Factory>::new_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, compile_time)
-        .deref_3()
+        .deref_2()
         .base
 }
 
@@ -869,22 +814,19 @@ pub unsafe fn runtime_active_tier_is_ignition(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_active_tier_is_ignition_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_active_tier_is_ignition_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_active_tier_is_ignition_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             JSFunction::active_tier_is_ignition(
                 function.arrow().arrow().arrow(),
                 IsolateForSandbox::new::<Isolate>(isolate),
@@ -900,22 +842,19 @@ pub unsafe fn runtime_active_tier_is_sparkplug(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_active_tier_is_sparkplug_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_active_tier_is_sparkplug_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_active_tier_is_sparkplug_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             JSFunction::active_tier_is_baseline(
                 function.arrow().arrow().arrow(),
                 IsolateForSandbox::new::<Isolate>(isolate),
@@ -927,22 +866,19 @@ pub unsafe fn runtime_active_tier_is_sparkplug_impl(
 }
 
 pub unsafe fn runtime_active_tier_is_maglev(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_active_tier_is_maglev_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_active_tier_is_maglev_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_active_tier_is_maglev_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             JSFunction::active_tier_is_maglev(
                 function.arrow().arrow().arrow(),
                 IsolateForSandbox::new::<Isolate>(isolate),
@@ -958,22 +894,19 @@ pub unsafe fn runtime_active_tier_is_turbofan(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_active_tier_is_turbofan_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_active_tier_is_turbofan_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_active_tier_is_turbofan_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             JSFunction::active_tier_is_turbofan(
                 function.arrow().arrow().arrow(),
                 IsolateForSandbox::new::<Isolate>(isolate),
@@ -985,46 +918,33 @@ pub unsafe fn runtime_active_tier_is_turbofan_impl(
 }
 
 pub unsafe fn runtime_is_sparkplug_enabled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_sparkplug_enabled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_sparkplug_enabled_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
-    TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), (*V8_FLAGS.p()).sparkplug.to_bool()).base.base,
-    )
+pub unsafe fn runtime_is_sparkplug_enabled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.sparkplug.to_bool()).base.base)
 }
 
 pub unsafe fn runtime_is_maglev_enabled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_maglev_enabled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_maglev_enabled_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap(isolate), is_maglev_enabled()).base.base)
+pub unsafe fn runtime_is_maglev_enabled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), is_maglev_enabled()).base.base)
 }
 
 pub unsafe fn runtime_is_turbofan_enabled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_turbofan_enabled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_turbofan_enabled_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
-    TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), (*V8_FLAGS.p()).turbofan.to_bool()).base.base,
-    )
+pub unsafe fn runtime_is_turbofan_enabled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.turbofan.to_bool()).base.base)
 }
 
 pub unsafe fn runtime_current_frame_is_turbofan(
@@ -1032,21 +952,21 @@ pub unsafe fn runtime_current_frame_is_turbofan(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_current_frame_is_turbofan_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_current_frame_is_turbofan_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_current_frame_is_turbofan_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JavaScriptFrame::is_turbofan(JavaScriptStackFrameIterator::frame(it)))
-            .base
-            .base,
+        Heap::to_boolean(
+            Isolate::heap_mut(isolate),
+            JavaScriptFrame::is_turbofan(JavaScriptStackFrameIterator::frame(it)),
+        )
+        .base
+        .base,
     )
 }
 
@@ -1055,24 +975,20 @@ pub unsafe fn runtime_optimize_maglev_on_next_call(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_optimize_maglev_on_next_call_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_optimize_maglev_on_next_call_impl(
-    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    mut args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     optimize_function_on_next_call(
         &raw mut args,
         isolate,
-        if (*V8_FLAGS.p()).optimize_maglev_optimizes_to_turbofan.to_bool() {
-            CodeKind::TURBOFAN_JS
-        } else {
-            CodeKind::MAGLEV
-        },
+        if V8_FLAGS.optimize_maglev_optimizes_to_turbofan.to_bool() { CodeKind::TURBOFAN_JS } else { CodeKind::MAGLEV },
     )
 }
 
@@ -1083,20 +999,20 @@ pub unsafe fn runtime_optimize_function_on_next_call(
     isolate: *mut Isolate,
 ) -> usize {
     // TODO(jgruber): Rename to OptimizeTurbofanOnNextCall.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_optimize_function_on_next_call_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_optimize_function_on_next_call_impl(
-    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    mut args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     optimize_function_on_next_call(
         &raw mut args,
         isolate,
-        if (*V8_FLAGS.p()).optimize_on_next_call_optimizes_to_maglev.to_bool() {
+        if V8_FLAGS.optimize_on_next_call_optimizes_to_maglev.to_bool() {
             CodeKind::MAGLEV
         } else {
             CodeKind::TURBOFAN_JS
@@ -1109,15 +1025,12 @@ pub unsafe fn runtime_exhaust_interrupt_budget(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_exhaust_interrupt_budget_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_exhaust_interrupt_budget_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_exhaust_interrupt_budget_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
@@ -1152,13 +1065,13 @@ pub unsafe fn runtime_ensure_feedback_vector_for_function(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_ensure_feedback_vector_for_function_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_ensure_feedback_vector_for_function_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1178,13 +1091,13 @@ pub unsafe fn runtime_prepare_function_for_optimization(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_prepare_function_for_optimization_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_prepare_function_for_optimization_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1251,15 +1164,12 @@ pub unsafe fn offset_of_next_jump_loop(
 }
 
 pub unsafe fn runtime_optimize_osr(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_optimize_osr_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_optimize_osr_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_optimize_osr_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut function = DirectHandle::<JSFunction>::new();
     // The optional parameter determines the frame being targeted.
@@ -1280,7 +1190,7 @@ pub unsafe fn runtime_optimize_osr_impl(
     }
     if !JavaScriptStackFrameIterator::done(it) {
         if JavaScriptFrame::is_turbofan(JavaScriptStackFrameIterator::frame(it)) {
-            if (*V8_FLAGS.p()).trace_osr.to_bool() {
+            if V8_FLAGS.trace_osr.to_bool() {
                 rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
                 print_f_io_file(
                     CodeTracerScope::file(&raw const scope),
@@ -1297,14 +1207,15 @@ pub unsafe fn runtime_optimize_osr_impl(
                 JavaScriptStackFrameIterator::frame(it) as *mut StackFrame
             ));
         } else {
-            let object = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
-            function =
-                direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(JavaScriptFrame::function(object), isolate);
+            function = direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(
+                JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)),
+                isolate,
+            );
         }
     }
     check_unless_fuzzing!(!function.is_null(), c"!function.is_null()");
-    if (!(*V8_FLAGS.p()).turbofan.to_bool() && !is_maglev_enabled())
-        || (!(*V8_FLAGS.p()).use_osr.to_bool() && !is_maglev_osr_enabled())
+    if (!V8_FLAGS.turbofan.to_bool() && !is_maglev_enabled())
+        || (!V8_FLAGS.use_osr.to_bool() && !is_maglev_osr_enabled())
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
@@ -1316,7 +1227,7 @@ pub unsafe fn runtime_optimize_osr_impl(
         !SharedFunctionInfo::all_optimization_disabled(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
         c"!function->shared()->all_optimization_disabled()"
     );
-    if !(*V8_FLAGS.p()).fuzzing.to_bool()
+    if !V8_FLAGS.fuzzing.to_bool()
         && !ManualOptimizationTable::is_marked_for_manual_optimization(isolate, function.deref())
     {
         print_f(c"Warning: Function ".as_ptr(), rt::va!());
@@ -1332,14 +1243,14 @@ pub unsafe fn runtime_optimize_osr_impl(
         IsolateForSandbox::new::<Isolate>(isolate),
     ) && (!Code::is_maglevved(
         JSFunction::code(function.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)).arrow(),
-    ) || (*V8_FLAGS.p()).osr_from_maglev.to_i32() == 0)
+    ) || V8_FLAGS.osr_from_maglev.to_i32() == 0)
     {
         // If function is already optimized, return.
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     if !JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(it))
         && (!StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(it) as *const StackFrame)
-            || (*V8_FLAGS.p()).osr_from_maglev.to_i32() == 0)
+            || V8_FLAGS.osr_from_maglev.to_i32() == 0)
     {
         // Nothing to be done.
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
@@ -1363,16 +1274,15 @@ pub unsafe fn runtime_optimize_osr_impl(
     // To tier up from Maglev to TF we always do this, because the non-concurrent
     // recompilation in `compile_optimized_osr_from_maglev` is broken. See the comment
     // in `runtime-compiler.cc`.
-    let concurrent_osr = Isolate::concurrent_recompilation_enabled(isolate) && (*V8_FLAGS.p()).concurrent_osr.to_bool();
+    let concurrent_osr = Isolate::concurrent_recompilation_enabled(isolate) && V8_FLAGS.concurrent_osr.to_bool();
     let mut is_maglev = false;
     if StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(it) as *const StackFrame) || concurrent_osr {
         let osr_offset: BytecodeOffset;
         if JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(it)) {
-            let frame = UnoptimizedJSFrame::cast(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
+            let frame = UnoptimizedJSFrame::cast_mut(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
             let bytecode_array =
                 Handle::<BytecodeArray>::with_object(UnoptimizedJSFrame::get_bytecode_array(frame), isolate);
-            let current_offset: i32 =
-                ((**(frame as *const *const UnoptimizedJSFrameVtable)).get_bytecode_offset)(frame);
+            let current_offset = UnoptimizedJSFrame::get_bytecode_offset(frame);
             osr_offset = offset_of_next_jump_loop(isolate, bytecode_array, current_offset);
         } else {
             let frame = MaglevFrame::cast(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
@@ -1437,22 +1347,21 @@ pub unsafe fn runtime_optimize_osr_impl(
 }
 
 pub unsafe fn runtime_baseline_osr(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_baseline_osr_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_baseline_osr_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_baseline_osr_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Find the JavaScript function on the top of the stack.
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
-    let object = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
-    let function = DirectHandle::<JSFunction>::with_object(JavaScriptFrame::function(object), isolate);
+    let function = DirectHandle::<JSFunction>::with_object(
+        JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)),
+        isolate,
+    );
     check_unless_fuzzing!(!function.is_null(), c"!function.is_null()");
-    if !(*V8_FLAGS.p()).sparkplug.to_bool() || !(*V8_FLAGS.p()).use_osr.to_bool() {
+    if !V8_FLAGS.sparkplug.to_bool() || !V8_FLAGS.use_osr.to_bool() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     if !JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(it)) {
@@ -1471,15 +1380,12 @@ pub unsafe fn runtime_disable_eager_inlining(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_disable_eager_inlining_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_disable_eager_inlining_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_disable_eager_inlining_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let function_object = args.at::<Object>(0);
@@ -1497,15 +1403,12 @@ pub unsafe fn runtime_never_optimize_function(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_never_optimize_function_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_never_optimize_function_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_never_optimize_function_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let function_object = args.at::<Object>(0);
@@ -1551,18 +1454,15 @@ pub unsafe fn runtime_get_optimization_status(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_optimization_status_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_optimization_status_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_optimization_status_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut status: i32 = 0;
-    if (*V8_FLAGS.p()).lite_mode.to_bool() || (*V8_FLAGS.p()).jitless.to_bool() || !true {
+    if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.jitless.to_bool() || !true {
         // These modes cannot optimize. Unit tests should handle these the same
         // way.
         status |= optimization_status::LITE_MODE;
@@ -1570,17 +1470,17 @@ pub unsafe fn runtime_get_optimization_status_impl(
     if !Isolate::use_optimizer(isolate) {
         status |= optimization_status::NEVER_OPTIMIZE;
     }
-    if (*V8_FLAGS.p()).deopt_every_n_times.to_i32() != 0
-        || (*V8_FLAGS.p()).stress_flush_code.to_bool()
-        || (*V8_FLAGS.p()).gc_interval.to_i32() > 0
-        || (*V8_FLAGS.p()).random_gc_interval.to_i32() > 0
+    if V8_FLAGS.deopt_every_n_times.to_i32() != 0
+        || V8_FLAGS.stress_flush_code.to_bool()
+        || V8_FLAGS.gc_interval.to_i32() > 0
+        || V8_FLAGS.random_gc_interval.to_i32() > 0
     {
         status |= optimization_status::MAYBE_DEOPTED;
     }
-    if (*V8_FLAGS.p()).optimize_on_next_call_optimizes_to_maglev.to_bool() {
+    if V8_FLAGS.optimize_on_next_call_optimizes_to_maglev.to_bool() {
         status |= optimization_status::OPTIMIZE_ON_NEXT_CALL_OPTIMIZES_TO_MAGLEV;
     }
-    if (*V8_FLAGS.p()).optimize_maglev_optimizes_to_turbofan.to_bool() {
+    if V8_FLAGS.optimize_maglev_optimizes_to_turbofan.to_bool() {
         status |= optimization_status::OPTIMIZE_MAGLEV_OPTIMIZES_TO_TURBOFAN;
     }
     let function_object = args.at::<Object>(0);
@@ -1662,8 +1562,7 @@ pub unsafe fn runtime_get_optimization_status_impl(
     let mut frame: *mut JavaScriptFrame = std::ptr::null_mut::<JavaScriptFrame>();
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
     while !JavaScriptStackFrameIterator::done(it) {
-        let object = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
-        if JavaScriptFrame::function(object).base.base.eq(function.deref().base.base) {
+        if JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)).base.base.eq(function.deref().base.base) {
             frame = JavaScriptStackFrameIterator::frame(it);
             break;
         }
@@ -1689,20 +1588,19 @@ pub unsafe fn runtime_get_function_for_current_frame(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_function_for_current_frame_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_get_function_for_current_frame_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
-    let object = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
-    TaggedObject::from_tagged_impl(JavaScriptFrame::function(object).base.base)
+    TaggedObject::from_tagged_impl(JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)).base.base)
 }
 
 pub unsafe fn runtime_disable_optimization_finalization(
@@ -1710,13 +1608,13 @@ pub unsafe fn runtime_disable_optimization_finalization(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_disable_optimization_finalization_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_disable_optimization_finalization_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     if Isolate::concurrent_recompilation_enabled(isolate) {
@@ -1733,13 +1631,13 @@ pub unsafe fn runtime_wait_for_background_optimization(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_wait_for_background_optimization_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_wait_for_background_optimization_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     Isolate::wait_for_concurrent_optimization_jobs(isolate);
@@ -1747,15 +1645,12 @@ pub unsafe fn runtime_wait_for_background_optimization_impl(
 }
 
 pub unsafe fn runtime_finalize_optimization(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_finalize_optimization_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_finalize_optimization_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_finalize_optimization_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if Isolate::concurrent_recompilation_enabled(isolate) {
         finalize_optimization(isolate);
     }
@@ -1763,15 +1658,12 @@ pub unsafe fn runtime_finalize_optimization_impl(
 }
 
 pub unsafe fn runtime_force_flush(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_force_flush_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_force_flush_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_force_flush_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let function_object = args.at::<Object>(0);
@@ -1780,10 +1672,7 @@ pub unsafe fn runtime_force_flush_impl(
     let sfi = JSFunction::shared(function.arrow().arrow());
     // Don't try to flush functions that cannot be flushed.
     check_unless_fuzzing!(
-        SharedFunctionInfo::can_discard_compiled(
-            sfi.arrow(),
-            std::ptr::null_mut::<TaggedUnion<UnionInterpreterData>>()
-        ),
+        SharedFunctionInfo::can_discard_compiled(sfi.arrow(), std::ptr::null_mut::<TaggedUnionInterpreterData>()),
         c"sfi->CanDiscardCompiled()"
     );
     // Don't flush functions that are active on the stack.
@@ -1791,23 +1680,19 @@ pub unsafe fn runtime_force_flush_impl(
         rt::local!(frame_it = JavaScriptStackFrameIterator::construct(isolate));
         while !JavaScriptStackFrameIterator::done(frame_it) {
             {
-                rt::scoped!(
-                    VectorSharedFunctionInfoTaggedAllocator,
-                    infos = VectorSharedFunctionInfoTaggedAllocator::new()
-                );
-                let object = JavaScriptStackFrameIterator::frame(frame_it) as *const JavaScriptFrame;
-                ((**(object as *const *const JavaScriptFrameVtable)).get_functions)(object, &raw mut infos);
+                rt::scoped!(VectorSharedFunctionInfoTagged, infos = VectorSharedFunctionInfoTagged::new());
+                JavaScriptFrame::dyn_get_functions(JavaScriptStackFrameIterator::frame(frame_it), &raw mut infos);
                 let range = reversed::<
-                    *mut VectorSharedFunctionInfoTaggedAllocator,
-                    ReverseIteratorSharedFunctionInfoTaggedPtrWrapIter,
-                    VectorSharedFunctionInfoTaggedAllocator,
+                    *mut VectorSharedFunctionInfoTagged,
+                    reverse_iterator<__wrap_iter<*mut Tagged<SharedFunctionInfo>>>,
+                    VectorSharedFunctionInfoTagged,
                 >(&raw mut infos);
                 let mut begin = range.begin();
                 let end = range.end();
-                while ne_ptr___wrap_iter::<*mut Tagged<SharedFunctionInfo>>(begin, end) {
-                    let info = *begin.deref_4();
+                while ne_wrap_iter::<*mut Tagged<SharedFunctionInfo>>(begin, end) {
+                    let info = *begin.deref();
                     check_unless_fuzzing!(info.base.base.ne(sfi.base.base), c"info != sfi");
-                    ReverseIteratorSharedFunctionInfoTaggedPtrWrapIter::inc(&raw mut begin);
+                    reverse_iterator::<__wrap_iter<*mut Tagged<SharedFunctionInfo>>>::inc_2(&raw mut begin);
                 }
             }
             JavaScriptStackFrameIterator::advance(frame_it);
@@ -1820,7 +1705,7 @@ pub unsafe fn runtime_force_flush_impl(
     JSFunction::reset_if_code_flushed(
         function.arrow().arrow(),
         isolate,
-        &mut rt::scoped(optional_2::<function_106, OptionalMoveBaseFnFunction_20>::from_nullopt_t(NULLOPT)).0,
+        &mut rt::scoped(OptionalFnFunction_4::from_nullopt_t(NULLOPT)).0,
     );
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -1830,15 +1715,13 @@ pub unsafe fn return_null(info: *const FunctionCallbackInfo<Value>) {
 }
 
 pub unsafe fn runtime_get_undetectable(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_undetectable_impl(args, isolate).base.ptr()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
-pub unsafe fn runtime_get_undetectable_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_undetectable_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let v8_isolate = isolate as *mut v8_isolate::Isolate;
     let desc = ObjectTemplate::make(v8_isolate, Local::<FunctionTemplate>::new());
@@ -1880,9 +1763,9 @@ pub unsafe fn call_as_function(info: *const FunctionCallbackInfo<Value>) {
     }
     let target = result.as_function();
     let argc = FunctionCallbackInfo::<Value>::length(info);
-    rt::object!(args = LocalVector::<Value>::construct(isolate, argc as usize));
+    rt::scoped!(LocalVector<Value>, args = LocalVector::<Value>::with_n(isolate, argc as usize));
     for i in 0..argc {
-        *LocalVector::<Value>::index(args, i as usize) = FunctionCallbackInfo::<Value>::index(info, i);
+        *LocalVector::<Value>::index(&raw mut args, i as usize) = FunctionCallbackInfo::<Value>::index(info, i);
     }
     let mut result = Local::<Value>::new();
     if !MaybeLocal::<Value>::to_local(
@@ -1891,7 +1774,7 @@ pub unsafe fn call_as_function(info: *const FunctionCallbackInfo<Value>) {
             context,
             Local::<Value>::from_local_object(FunctionCallbackInfo::<Value>::this_(info)),
             argc,
-            LocalVector::<Value>::data(args),
+            LocalVector::<Value>::data(&raw mut args),
         ),
         &raw mut result,
     ) {
@@ -1905,15 +1788,12 @@ pub unsafe fn runtime_get_abstract_module_source(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_abstract_module_source_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_abstract_module_source_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_abstract_module_source_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // This isn't exposed to fuzzers. Crash if the native context is been
     // modified.
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1932,15 +1812,13 @@ pub unsafe fn runtime_get_abstract_module_source_impl(
 pub unsafe fn runtime_get_callable(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Returns a callable object which redirects [[Call]] requests to
     // globalThis[target_function_name] function.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_callable_impl(args, isolate).base.ptr()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
-pub unsafe fn runtime_get_callable_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_callable_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let target_function_name = DirectHandle::<String>::from_handle(args.at::<String>(0));
@@ -1982,15 +1860,12 @@ pub unsafe fn runtime_clear_function_feedback(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_clear_function_feedback_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_clear_function_feedback_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_clear_function_feedback_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
@@ -2006,17 +1881,14 @@ pub unsafe fn runtime_notify_context_disposed(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_notify_context_disposed_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_notify_context_disposed_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_notify_context_disposed_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Heap::notify_context_disposed(Isolate::heap(isolate), true);
+    Heap::notify_context_disposed(Isolate::heap_mut(isolate), true);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
@@ -2025,18 +1897,15 @@ pub unsafe fn runtime_set_allocation_timeout(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_allocation_timeout_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_allocation_timeout_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_allocation_timeout_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 2 || args.length() == 3, c"args.length() == 2 || args.length() == 3");
     if !is_number(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsNumber(args[0])".as_ptr()));
@@ -2044,7 +1913,7 @@ pub unsafe fn runtime_set_allocation_timeout_impl(
     }
     let mut interval: i32 = 0;
     if !Object::to_int32_object(args.index(0), &raw mut interval) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"Object::ToInt32(args[0], &interval)".as_ptr()));
@@ -2052,7 +1921,7 @@ pub unsafe fn runtime_set_allocation_timeout_impl(
     }
     HeapAllocator::set_allocation_gc_interval(interval);
     if !is_number(args.index(1)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsNumber(args[1])".as_ptr()));
@@ -2060,13 +1929,13 @@ pub unsafe fn runtime_set_allocation_timeout_impl(
     }
     let mut timeout: i32 = 0;
     if !Object::to_int32_object(args.index(1), &raw mut timeout) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"Object::ToInt32(args[1], &timeout)".as_ptr()));
         }
     }
-    Heap::set_allocation_timeout(Isolate::heap(isolate), timeout);
+    Heap::set_allocation_timeout(Isolate::heap_mut(isolate), timeout);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
@@ -2075,18 +1944,18 @@ pub unsafe fn runtime_set_dispatch_table_gc_interval(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_dispatch_table_gc_interval_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_set_dispatch_table_gc_interval_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     if !is_number(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsNumber(args[0])".as_ptr()));
@@ -2094,13 +1963,13 @@ pub unsafe fn runtime_set_dispatch_table_gc_interval_impl(
     }
     let mut interval: i32 = 0;
     if !Object::to_int32_object(args.index(0), &raw mut interval) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"Object::ToInt32(args[0], &interval)".as_ptr()));
         }
     }
-    Heap::set_dispatch_table_gc_interval(Isolate::heap(isolate), interval);
+    Heap::set_dispatch_table_gc_interval(Isolate::heap_mut(isolate), interval);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
@@ -2137,28 +2006,25 @@ pub unsafe fn runtime_simulate_newspace_full(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_simulate_newspace_full_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_simulate_newspace_full_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_simulate_newspace_full_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if FlagValues::SINGLE_GENERATION.to_bool() {
         print_f(c"Warning: %%SimulateNewspaceFull does nothing in single-generation mode\n".as_ptr(), rt::va!());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let heap = Isolate::heap(isolate);
+    let heap = Isolate::heap_mut(isolate);
     Heap::free_main_thread_linear_allocation_areas(heap);
     let _always_allocate = rt::scoped(AlwaysAllocateScopeForTesting::new(heap));
-    if (*V8_FLAGS.p()).minor_ms.to_bool() {
+    if V8_FLAGS.minor_ms.to_bool() {
         if Heap::minor_sweeping_in_progress(heap) {
             Heap::ensure_young_sweeping_completed(heap);
         }
-        let space = PagedNewSpace::paged_space(Heap::paged_new_space(heap));
+        let space = PagedNewSpace::paged_space_mut(Heap::paged_new_space(heap));
         PagedSpaceForNewSpace::allocate_page_up_to_capacity_for_testing(space);
         PagedSpaceBase::reset_free_list(space as *mut PagedSpaceBase);
     } else {
@@ -2178,120 +2044,81 @@ pub unsafe fn runtime_schedule_gc_in_stack_check(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_schedule_gc_in_stack_check_impl(args, isolate).base.ptr()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
-pub unsafe fn runtime_schedule_gc_in_stack_check_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_schedule_gc_in_stack_check_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     Isolate::request_interrupt(
         isolate,
-        RuntimeScheduleGCInStackCheckImplClosure::to_fn(&RuntimeScheduleGCInStackCheckImplClosure { _empty: 0 }),
+        Some(|isolate: *mut v8_isolate::Isolate, _: *mut rt::c_void| {
+            v8_isolate::Isolate::request_garbage_collection_for_testing(
+                isolate,
+                GarbageCollectionType::FullGarbageCollection,
+            );
+        }),
         std::ptr::null_mut::<rt::c_void>(),
     );
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimeScheduleGCInStackCheckImplClosure {
-    pub _empty: u8,
-}
-
-impl RuntimeScheduleGCInStackCheckImplClosure {
-    #[inline]
-    pub unsafe fn __invoke(isolate: *mut v8_isolate::Isolate, p2: *mut rt::c_void) {
-        Self::call(std::ptr::null::<Self>(), isolate, p2);
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut v8_isolate::Isolate, p2: *mut rt::c_void) {
-        v8_isolate::Isolate::request_garbage_collection_for_testing(
-            isolate,
-            GarbageCollectionType::FullGarbageCollection,
-        );
-    }
-}
-
 pub unsafe fn runtime_take_heap_snapshot(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_take_heap_snapshot_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_take_heap_snapshot_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
-    if (*V8_FLAGS.p()).fuzzing.to_bool() {
+pub unsafe fn runtime_take_heap_snapshot_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+    if V8_FLAGS.fuzzing.to_bool() {
         // We don't want to create snapshots in fuzzers.
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    rt::object!(
-        basic_string<i8>,
-        filename = <basic_string<i8>>::construct_with_s(c"heap.heapsnapshot".as_ptr(), rt::zeroed!(allocator<i8>))
-    );
+    rt::scoped!(string, filename = string::with_s(c"heap.heapsnapshot".as_ptr(), rt::zeroed!(allocator<i8>)));
     if args.length() >= 1 {
         let _hs = rt::scoped(HandleScope::new(isolate));
         let filename_as_js_string = DirectHandle::<String>::from_handle(args.at::<String>(0));
-        rt::scoped!(
-            UniquePtrI8Array,
-            buffer = String::to_c_string(filename_as_js_string.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())
-        );
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), buffer.get(), rt::zeroed!(allocator<i8>));
-            <basic_string<i8>>::assign_move(filename, t.live());
-        }
-    }
-    let heap_profiler = Heap::heap_profiler(Isolate::heap(isolate));
-    {
-        rt::temp!(t, basic_string<i8>);
-        HeapProfiler::take_snapshot_to_file(
-            heap_profiler,
-            HeapProfiler::get_default_heap_snapshot_options_for_testing_usage(),
-            {
-                <basic_string<i8>>::construct_copy(t.p(), filename);
-                t.live()
-            },
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, buffer = String::to_c_string(filename_as_js_string.arrow().arrow().arrow(), std::ptr::null_mut::<usize>()));
+        string::assign_move(
+            &raw mut filename,
+            &mut rt::scoped(string::with_s(buffer.get(), rt::zeroed!(allocator<i8>))).0,
         );
     }
+    let heap_profiler = Heap::heap_profiler(Isolate::heap_mut(isolate));
+    HeapProfiler::take_snapshot_to_file(
+        heap_profiler,
+        HeapProfiler::get_default_heap_snapshot_options_for_testing_usage(),
+        &mut rt::scoped(string::new_copy(&raw const filename)).0,
+    );
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn debug_print_impl(maybe_object: TaggedMaybeObject, os: *mut basic_ostream) {
-    if maybe_object.base.is_cleared() {
+pub unsafe fn debug_print_impl(
+    maybe_object: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    os: *mut ostream,
+) {
+    if maybe_object.base.is_cleared_weak() {
         print_str(os, c"[weak cleared]".as_ptr());
     } else {
-        let object = maybe_object.base.get_heap_object_or_smi();
-        let weak = maybe_object.base.is_weak();
+        let object = maybe_object.base.get_heap_object_or_smi_weak();
+        let weak = maybe_object.base.is_weak_weak();
         if weak {
             print_str(os, c"[weak] ".as_ptr());
         }
         // short_print is available in release mode. Print is not.
         print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(object.base));
     }
-    basic_ostream::shl(os, Some(endl));
+    ostream::shl(os, Some(endl));
 }
 
 pub unsafe fn runtime_debug_print(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_debug_print_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_debug_print_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() == 0 {
         // This runtime method has variable number of arguments, but if there is no
         // argument, undefined behavior may happen.
@@ -2300,7 +2127,7 @@ pub unsafe fn runtime_debug_print_impl(
     // This is exposed to tests / fuzzers; handle variable arguments gracefully.
     let p = rt::operator_new(size_of::<StdoutStream>()) as *mut StdoutStream;
     StdoutStream::construct(p);
-    rt::scoped!(UniquePtrOstream, output_stream = UniquePtrOstream::with_p(p as *mut basic_ostream));
+    rt::scoped!(unique_ptr<ostream, default_delete<ostream>>, output_stream = unique_ptr::<ostream, default_delete<ostream>>::with_p(p as *mut ostream));
     if args.length() >= 2 {
         // Args: object, stream.
         if is_smi_object(args.index(1)) {
@@ -2308,25 +2135,28 @@ pub unsafe fn runtime_debug_print_impl(
             if output_int == fileno(*stderr.p()) {
                 let p_2 = rt::operator_new(size_of::<StderrStream>()) as *mut StderrStream;
                 StderrStream::construct(p_2);
-                UniquePtrOstream::reset_ostream(&raw mut output_stream, p_2 as *mut basic_ostream);
+                unique_ptr::<ostream, default_delete<ostream>>::reset_ostream(
+                    &raw mut output_stream,
+                    p_2 as *mut ostream,
+                );
             }
         }
     }
-    let maybe_object = TaggedMaybeObject::with_ptr(*args.address_of_arg_at(0));
+    let maybe_object =
+        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
+            *args.address_of_arg_at(0),
+        );
     debug_print_impl(maybe_object, output_stream.deref());
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn runtime_debug_print_generic(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_generic_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_debug_print_generic_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_debug_print_generic_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // Args are: prefix, value_format,
     //   smi:0, smi:0, smi:0, tagged            - if value_format is kTagged
     //   <bits 63-48>, <bits 47-32>, <bits 31-16>, <bits 15-0>,  - otherwise
@@ -2334,9 +2164,8 @@ pub unsafe fn runtime_debug_print_generic_impl(
 
     check_unless_fuzzing!(args.length() == 2 + 5, c"args.length() == 2 + kNum16BitChunks + 1");
     check_unless_fuzzing!(is_smi_object(args.index(1)), c"IsSmi(args[1])");
-    let value_type = DebugPrintValueType::debug_print_value_type(
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(1)).value() as u16,
-    );
+    let value_type =
+        DebugPrintValueType::from_raw(cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(1)).value() as u16);
     check_unless_fuzzing!(is_smi_object(args.index(6)), c"IsSmi(args[6])");
     let stream_int = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(6)).value();
     let output_stream: *mut IOFILE = if stream_int == fileno(*stderr.p()) { *stderr.p() } else { *stdout.p() };
@@ -2397,9 +2226,12 @@ pub unsafe fn runtime_debug_print_generic_impl(
                 print_f_io_file(output_stream, c"\n".as_ptr(), rt::va!());
                 fflush(output_stream);
             } else {
-                let maybe_object = TaggedMaybeObject::from_tagged_object(tagged);
+                let maybe_object = TaggedUnion::<
+                    MaybeObject,
+                    TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>,
+                >::from_tagged_object(tagged);
                 rt::object!(fstream = OFStream::construct(output_stream));
-                debug_print_impl(maybe_object, fstream as *mut basic_ostream);
+                debug_print_impl(maybe_object, fstream as *mut ostream);
             }
         }
     }
@@ -2410,24 +2242,27 @@ pub unsafe fn runtime_debug_print_generic_impl(
 pub const NUM16_BIT_CHUNKS: i32 = 4;
 
 pub unsafe fn runtime_debug_print_ptr(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_ptr_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_debug_print_ptr_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_debug_print_ptr_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     rt::object!(os = StdoutStream::construct());
-    let maybe_object = TaggedMaybeObject::with_ptr(*args.address_of_arg_at(0));
-    if !maybe_object.base.is_cleared() {
-        let object = maybe_object.base.get_heap_object_or_smi();
+    let maybe_object =
+        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
+            *args.address_of_arg_at(0),
+        );
+    if !maybe_object.base.is_cleared_weak() {
+        let object = maybe_object.base.get_heap_object_or_smi_weak();
         let mut pointer: usize = 0;
         if Object::to_integer_index(object, &raw mut pointer) {
-            let from_pointer = TaggedMaybeObject::with_ptr(pointer);
-            debug_print_impl(from_pointer, os as *mut basic_ostream);
+            let from_pointer =
+                TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
+                    pointer,
+                );
+            debug_print_impl(from_pointer, os as *mut ostream);
         }
     }
     // We don't allow the converted pointer to leak out to JavaScript.
@@ -2435,15 +2270,12 @@ pub unsafe fn runtime_debug_print_ptr_impl(
 }
 
 pub unsafe fn runtime_debug_print_word(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_word_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_debug_print_word_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_debug_print_word_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // Args are: <bits 63-48>, <bits 47-32>, <bits 31-16>, <bits 15-0>, stream.
     check_unless_fuzzing!(
         args.length() == RUNTIME_DEBUG_PRINT_WORD_IMPL_NUM16_BIT_CHUNKS + 1,
@@ -2462,24 +2294,18 @@ pub unsafe fn runtime_debug_print_word_impl(
         || cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(4)).value() == fileno(*stderr.p())
     {
         rt::object!(os = StderrStream::construct());
-        basic_ostream::shl(
-            basic_ostream::shl_2(
-                basic_ostream::shl_usize(
-                    basic_ostream::shl_2(print_str(os as *mut basic_ostream, c"0x".as_ptr()), Some(hex)),
-                    value,
-                ),
+        ostream::shl(
+            ostream::shl_2(
+                ostream::shl_usize(ostream::shl_2(print_str(os as *mut ostream, c"0x".as_ptr()), Some(hex)), value),
                 Some(dec),
             ),
             Some(endl),
         );
     } else {
         rt::object!(os = StdoutStream::construct());
-        basic_ostream::shl(
-            basic_ostream::shl_2(
-                basic_ostream::shl_usize(
-                    basic_ostream::shl_2(print_str(os as *mut basic_ostream, c"0x".as_ptr()), Some(hex)),
-                    value,
-                ),
+        ostream::shl(
+            ostream::shl_2(
+                ostream::shl_usize(ostream::shl_2(print_str(os as *mut ostream, c"0x".as_ptr()), Some(hex)), value),
                 Some(dec),
             ),
             Some(endl),
@@ -2491,15 +2317,12 @@ pub unsafe fn runtime_debug_print_word_impl(
 pub const RUNTIME_DEBUG_PRINT_WORD_IMPL_NUM16_BIT_CHUNKS: i32 = 4;
 
 pub unsafe fn runtime_debug_print_float(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_float_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_debug_print_float_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_debug_print_float_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // Args are: <bits 63-48>, <bits 47-32>, <bits 31-16>, <bits 15-0>, stream.
     check_unless_fuzzing!(
         args.length() == RUNTIME_DEBUG_PRINT_FLOAT_IMPL_NUM16_BIT_CHUNKS + 1,
@@ -2520,12 +2343,12 @@ pub unsafe fn runtime_debug_print_float_impl(
         rt::object!(os = StderrStream::construct());
         let precision = ios_base::precision(rt::virtual_base_const::<StderrStream, ios_base>(os, -3));
         let d = bit_cast::<usize, f64>(&raw const value);
-        basic_ostream::shl_f64(print___iom_t5(os as *mut basic_ostream, setprecision_2(20)), d);
+        ostream::shl_f64(print___iom_t5(os as *mut ostream, setprecision_2(20)), d);
         if isnan_f64(d) {
             print_str(
-                basic_ostream::shl_2(
-                    basic_ostream::shl_usize(
-                        basic_ostream::shl_2(print_str(os as *mut basic_ostream, c" (0x".as_ptr()), Some(hex)),
+                ostream::shl_2(
+                    ostream::shl_usize(
+                        ostream::shl_2(print_str(os as *mut ostream, c" (0x".as_ptr()), Some(hex)),
                         value,
                     ),
                     Some(dec),
@@ -2533,18 +2356,18 @@ pub unsafe fn runtime_debug_print_float_impl(
                 c")".as_ptr(),
             );
         }
-        basic_ostream::shl(os as *mut basic_ostream, Some(endl));
+        ostream::shl(os as *mut ostream, Some(endl));
         ios_base::precision_with_prec(rt::virtual_base::<StderrStream, ios_base>(os, -3), precision);
     } else {
         rt::object!(os = StdoutStream::construct());
         let precision = ios_base::precision(rt::virtual_base_const::<StdoutStream, ios_base>(os, -3));
         let d = bit_cast::<usize, f64>(&raw const value);
-        basic_ostream::shl_f64(print___iom_t5(os as *mut basic_ostream, setprecision_2(20)), d);
+        ostream::shl_f64(print___iom_t5(os as *mut ostream, setprecision_2(20)), d);
         if isnan_f64(d) {
             print_str(
-                basic_ostream::shl_2(
-                    basic_ostream::shl_usize(
-                        basic_ostream::shl_2(print_str(os as *mut basic_ostream, c" (0x".as_ptr()), Some(hex)),
+                ostream::shl_2(
+                    ostream::shl_usize(
+                        ostream::shl_2(print_str(os as *mut ostream, c" (0x".as_ptr()), Some(hex)),
                         value,
                     ),
                     Some(dec),
@@ -2552,7 +2375,7 @@ pub unsafe fn runtime_debug_print_float_impl(
                 c")".as_ptr(),
             );
         }
-        basic_ostream::shl(os as *mut basic_ostream, Some(endl));
+        ostream::shl(os as *mut ostream, Some(endl));
         ios_base::precision_with_prec(rt::virtual_base::<StdoutStream, ios_base>(os, -3), precision);
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
@@ -2565,15 +2388,12 @@ pub unsafe fn runtime_print_with_name_for_assert(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_print_with_name_for_assert_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_print_with_name_for_assert_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_print_with_name_for_assert_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
     let name = cast::<TaggedObject, Tagged<String>, String, Object>(args.index(0));
@@ -2590,34 +2410,23 @@ pub unsafe fn runtime_print_with_name_for_assert_impl(
 }
 
 pub unsafe fn runtime_debug_trace(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_trace_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_debug_trace_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
-    Isolate::print_stack(
-        isolate,
-        *stdout.p(),
-        PrintStackMode::PrintStackVerbose,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
-    );
+pub unsafe fn runtime_debug_trace_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+    Isolate::print_stack(isolate, *stdout.p(), PrintStackMode::PrintStackVerbose, AllowAllocation::new(true));
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn runtime_debug_trace_minimal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_trace_minimal_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_debug_trace_minimal_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_debug_trace_minimal_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     Isolate::print_minimal_stack(isolate, *stdout.p());
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -2627,15 +2436,12 @@ pub unsafe fn runtime_debug_trace_minimal_impl(
 pub unsafe fn runtime_global_print(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // This will not allocate (flatten the string), but it may run
     // very slowly for very deeply nested ConsStrings.  For debugging use only.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_global_print_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_global_print_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_global_print_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // This is exposed to tests / fuzzers; handle variable arguments gracefully.
     let mut output_stream = *stdout.p();
     if args.length() >= 2 {
@@ -2662,15 +2468,12 @@ pub unsafe fn runtime_global_print_impl(
 }
 
 pub unsafe fn runtime_system_break(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_system_break_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_system_break_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_system_break_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // The code below doesn't create handles, but when breaking here in GDB
     // having a handle scope might be useful.
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -2679,15 +2482,12 @@ pub unsafe fn runtime_system_break_impl(
 }
 
 pub unsafe fn runtime_set_force_slow_path(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_force_slow_path_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_force_slow_path_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_force_slow_path_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let arg = args.index(0);
     if is_true_object(arg) {
@@ -2702,42 +2502,31 @@ pub unsafe fn runtime_set_force_slow_path_impl(
 }
 
 pub unsafe fn runtime_abort(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_abort_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_abort_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_abort_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let message_id = args.smi_value_at(0);
-    let message = get_abort_reason(AbortReason::abort_reason(message_id as u8));
+    let message = get_abort_reason(AbortReason::from_raw(message_id as u8));
     OS::print_error(c"abort: %s\n".as_ptr(), rt::va!(message));
-    Isolate::print_stack(
-        isolate,
-        *stderr.p(),
-        PrintStackMode::PrintStackVerbose,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
-    );
+    Isolate::print_stack(isolate, *stderr.p(), PrintStackMode::PrintStackVerbose, AllowAllocation::new(true));
     OS::abort()
 }
 
 pub unsafe fn runtime_abort_js(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_abort_js_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_abort_js_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_abort_js_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let message = DirectHandle::<String>::from_handle(args.at::<String>(0));
-    if (*V8_FLAGS.p()).disable_abortjs.to_bool() {
+    if V8_FLAGS.disable_abortjs.to_bool() {
         OS::print_error(
             c"[disabled] abort: %s\n".as_ptr(),
             rt::va!(
@@ -2752,25 +2541,17 @@ pub unsafe fn runtime_abort_js_impl(
             rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
         ),
     );
-    Isolate::print_stack(
-        isolate,
-        *stderr.p(),
-        PrintStackMode::PrintStackVerbose,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
-    );
+    Isolate::print_stack(isolate, *stderr.p(), PrintStackMode::PrintStackVerbose, AllowAllocation::new(true));
     OS::abort()
 }
 
 pub unsafe fn runtime_abort_csa_dcheck(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_abort_csa_dcheck_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_abort_csa_dcheck_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_abort_csa_dcheck_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let message = DirectHandle::<String>::from_handle(args.at::<String>(0));
@@ -2786,10 +2567,7 @@ pub unsafe fn runtime_abort_csa_dcheck_impl(
             ),
         );
     } else {
-        rt::scoped!(
-            UniquePtrI8Array,
-            message_str = String::to_c_string(message.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())
-        );
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, message_str = String::to_c_string(message.arrow().arrow().arrow(), std::ptr::null_mut::<usize>()));
         OS::print_error(c"abort: CSA_DCHECK failed: %s\n\n".as_ptr(), rt::va!(message_str.get()));
         Isolate::push_stack_trace_and_die(
             isolate,
@@ -2806,15 +2584,12 @@ pub unsafe fn runtime_abort_csa_dcheck_impl(
 }
 
 pub unsafe fn runtime_disassemble_function(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_disassemble_function_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_disassemble_function_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_disassemble_function_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -2824,15 +2599,12 @@ pub unsafe fn runtime_verify_get_js_builtin_state(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_verify_get_js_builtin_state_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_verify_get_js_builtin_state_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_verify_get_js_builtin_state_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -2859,15 +2631,12 @@ pub unsafe fn print_indentation(stack_size: i32) {
 }
 
 pub unsafe fn runtime_trace_enter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_trace_enter_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_trace_enter_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_trace_enter_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     print_indentation(stack_size(isolate));
     JavaScriptFrame::print_top(isolate, *stdout.p(), true, false);
     print_f(c" {\n".as_ptr(), rt::va!());
@@ -2875,15 +2644,12 @@ pub unsafe fn runtime_trace_enter_impl(
 }
 
 pub unsafe fn runtime_trace_exit(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_trace_exit_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_trace_exit_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_trace_exit_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let obj = args.index(0);
     print_indentation(stack_size(isolate));
@@ -2895,15 +2661,12 @@ pub unsafe fn runtime_trace_exit_impl(
 }
 
 pub unsafe fn runtime_have_same_map(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_have_same_map_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_have_same_map_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_have_same_map_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(!is_smi_object(args.index(0)), c"!IsSmi(args[0])");
     check_unless_fuzzing!(!is_smi_object(args.index(1)), c"!IsSmi(args[1])");
@@ -2911,7 +2674,7 @@ pub unsafe fn runtime_have_same_map_impl(
     let obj2 = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(args.index(1));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             HeapObject::map(obj1.arrow()).base.base.eq(HeapObject::map(obj2.arrow()).base.base),
         )
         .base
@@ -2920,31 +2683,31 @@ pub unsafe fn runtime_have_same_map_impl(
 }
 
 pub unsafe fn runtime_in_large_object_space(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_in_large_object_space_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_in_large_object_space_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_in_large_object_space_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
     let obj = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
-            (!Heap::new_lo_space(Isolate::heap(isolate)).is_null()
+            Isolate::heap_mut(isolate),
+            (!Heap::new_lo_space(Isolate::heap_mut(isolate)).is_null()
                 && LargeObjectSpace::contains(
-                    Heap::new_lo_space(Isolate::heap(isolate)) as *const LargeObjectSpace,
+                    Heap::new_lo_space(Isolate::heap_mut(isolate)) as *const LargeObjectSpace,
                     obj,
                 ))
                 || LargeObjectSpace::contains(
-                    Heap::code_lo_space(Isolate::heap(isolate)) as *const LargeObjectSpace,
+                    Heap::code_lo_space(Isolate::heap_mut(isolate)) as *const LargeObjectSpace,
                     obj,
                 )
-                || LargeObjectSpace::contains(Heap::lo_space(Isolate::heap(isolate)) as *const LargeObjectSpace, obj),
+                || LargeObjectSpace::contains(
+                    Heap::lo_space(Isolate::heap_mut(isolate)) as *const LargeObjectSpace,
+                    obj,
+                ),
         )
         .base
         .base,
@@ -2956,13 +2719,13 @@ pub unsafe fn runtime_has_elements_in_a_large_object_space(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_elements_in_a_large_object_space_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_has_elements_in_a_large_object_space_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
@@ -2971,14 +2734,14 @@ pub unsafe fn runtime_has_elements_in_a_large_object_space_impl(
     let elements = JSObject::elements(array.arrow() as *const JSObject);
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
-            (!Heap::new_lo_space(Isolate::heap(isolate)).is_null()
+            Isolate::heap_mut(isolate),
+            (!Heap::new_lo_space(Isolate::heap_mut(isolate)).is_null()
                 && LargeObjectSpace::contains(
-                    Heap::new_lo_space(Isolate::heap(isolate)) as *const LargeObjectSpace,
+                    Heap::new_lo_space(Isolate::heap_mut(isolate)) as *const LargeObjectSpace,
                     elements.base,
                 ))
                 || LargeObjectSpace::contains(
-                    Heap::lo_space(Isolate::heap(isolate)) as *const LargeObjectSpace,
+                    Heap::lo_space(Isolate::heap_mut(isolate)) as *const LargeObjectSpace,
                     elements.base,
                 ),
         )
@@ -2988,38 +2751,32 @@ pub unsafe fn runtime_has_elements_in_a_large_object_space_impl(
 }
 
 pub unsafe fn runtime_has_cow_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_cow_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_cow_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_cow_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_array(args.index(0)), c"IsJSArray(args[0])");
     let array = cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(args.index(0));
     let elements = JSObject::elements(array.arrow() as *const JSObject);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), FixedArrayBase::is_cow_array(elements.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), FixedArrayBase::is_cow_array(elements.arrow())).base.base,
     )
 }
 
 pub unsafe fn runtime_in_young_generation(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_in_young_generation_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_in_young_generation_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_in_young_generation_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let obj = args.index(0);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), HeapLayout::in_young_generation(obj)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), HeapLayout::in_young_generation(obj)).base.base,
     )
 }
 
@@ -3034,6 +2791,7 @@ pub unsafe fn disallow_codegen_from_strings_callback(
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn disallow_codegen_from_strings_callback_plain(
     p0: usize,
     p1: usize,
@@ -3047,13 +2805,14 @@ pub unsafe fn runtime_disallow_codegen_from_strings(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_disallow_codegen_from_strings_impl(args, isolate).base.ptr()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn runtime_disallow_codegen_from_strings_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
@@ -3068,15 +2827,12 @@ pub unsafe fn runtime_disallow_codegen_from_strings_impl(
 }
 
 pub unsafe fn runtime_regexp_has_bytecode(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_has_bytecode_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_regexp_has_bytecode_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_regexp_has_bytecode_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_js_regexp(args.index(0)), c"IsJSRegExp(args[0])");
     check_unless_fuzzing!(is_boolean(args.index(1)), c"IsBoolean(args[1])");
@@ -3092,7 +2848,7 @@ pub unsafe fn runtime_regexp_has_bytecode_impl(
             );
         }
     }
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap(isolate), result).base.base)
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), result).base.base)
 }
 
 pub unsafe fn runtime_regexp_has_native_code(
@@ -3100,15 +2856,12 @@ pub unsafe fn runtime_regexp_has_native_code(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_has_native_code_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_regexp_has_native_code_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_regexp_has_native_code_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_js_regexp(args.index(0)), c"IsJSRegExp(args[0])");
     check_unless_fuzzing!(is_boolean(args.index(1)), c"IsBoolean(args[1])");
@@ -3124,7 +2877,7 @@ pub unsafe fn runtime_regexp_has_native_code_impl(
             );
         }
     }
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap(isolate), result).base.base)
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), result).base.base)
 }
 
 /// Returns true iff the regexp cannot match a string starting with |c|,
@@ -3138,15 +2891,12 @@ pub unsafe fn runtime_regexp_quick_check_rejects(
     // Returns true iff the regexp cannot match a string starting with |c|,
     // according to the quick-check filters.  Lets tests assert that a filter was
     // actually built, which exec results alone cannot show.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_quick_check_rejects_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_regexp_quick_check_rejects_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_regexp_quick_check_rejects_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_js_regexp(args.index(0)), c"IsJSRegExp(args[0])");
     check_unless_fuzzing!(is_string(args.index(1)), c"IsString(args[1])");
@@ -3156,7 +2906,7 @@ pub unsafe fn runtime_regexp_quick_check_rejects_impl(
     if !JSRegExp::has_data(regexp.arrow().arrow()) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).false_value().base.base.base);
     }
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let mut content = rt::room!(FlatContent);
     String::get_flat_content(&raw mut content, string.arrow().arrow(), &raw const no_gc);
     if !FlatContent::is_one_byte(&raw const content) {
@@ -3164,7 +2914,7 @@ pub unsafe fn runtime_regexp_quick_check_rejects_impl(
     }
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             RegExpData::quick_check_rejects(
                 JSRegExp::data(regexp.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)).arrow(),
                 FlatContent::to_one_byte_vector(&raw const content),
@@ -3177,15 +2927,12 @@ pub unsafe fn runtime_regexp_quick_check_rejects_impl(
 }
 
 pub unsafe fn runtime_regexp_type_tag(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_type_tag_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_regexp_type_tag_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_regexp_type_tag_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _shs = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_regexp(args.index(0)), c"IsJSRegExp(args[0])");
@@ -3212,43 +2959,37 @@ pub unsafe fn runtime_regexp_type_tag_impl(
 }
 
 pub unsafe fn runtime_regexp_is_unmodified(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_is_unmodified_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_regexp_is_unmodified_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_regexp_is_unmodified_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _shs = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_regexp(args.index(0)), c"IsJSRegExp(args[0])");
     let regexp = DirectHandle::<JSRegExp>::from_handle(args.at::<JSRegExp>(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), RegExp::is_unmodified_regexp(isolate, regexp)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), RegExp::is_unmodified_regexp(isolate, regexp)).base.base,
     )
 }
 
 pub unsafe fn runtime_has_fast_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fast_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fast_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fast_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3256,29 +2997,26 @@ pub unsafe fn runtime_has_fast_elements_impl(
     }
     let obj = args.at::<JSObject>(0);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fast_elements(obj.arrow().arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fast_elements(obj.arrow().arrow())).base.base,
     )
 }
 
 pub unsafe fn runtime_has_smi_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_smi_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_smi_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_smi_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3286,29 +3024,26 @@ pub unsafe fn runtime_has_smi_elements_impl(
     }
     let obj = args.at::<JSObject>(0);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_smi_elements(obj.arrow().arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_smi_elements(obj.arrow().arrow())).base.base,
     )
 }
 
 pub unsafe fn runtime_has_object_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_object_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_object_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_object_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3316,7 +3051,7 @@ pub unsafe fn runtime_has_object_elements_impl(
     }
     let obj = args.at::<JSObject>(0);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_object_elements(obj.arrow().arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_object_elements(obj.arrow().arrow())).base.base,
     )
 }
 
@@ -3325,24 +3060,21 @@ pub unsafe fn runtime_has_smi_or_object_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_smi_or_object_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_smi_or_object_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_smi_or_object_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3350,29 +3082,28 @@ pub unsafe fn runtime_has_smi_or_object_elements_impl(
     }
     let obj = args.at::<JSObject>(0);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_smi_or_object_elements(obj.arrow().arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_smi_or_object_elements(obj.arrow().arrow()))
+            .base
+            .base,
     )
 }
 
 pub unsafe fn runtime_has_double_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_double_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_double_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_double_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3380,29 +3111,26 @@ pub unsafe fn runtime_has_double_elements_impl(
     }
     let obj = args.at::<JSObject>(0);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_double_elements(obj.arrow().arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_double_elements(obj.arrow().arrow())).base.base,
     )
 }
 
 pub unsafe fn runtime_has_holey_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_holey_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_holey_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_holey_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3410,7 +3138,7 @@ pub unsafe fn runtime_has_holey_elements_impl(
     }
     let obj = args.at::<JSObject>(0);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_holey_elements(obj.arrow().arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_holey_elements(obj.arrow().arrow())).base.base,
     )
 }
 
@@ -3419,24 +3147,21 @@ pub unsafe fn runtime_has_dictionary_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_dictionary_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_dictionary_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_dictionary_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3444,29 +3169,26 @@ pub unsafe fn runtime_has_dictionary_elements_impl(
     }
     let obj = args.at::<JSObject>(0);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_dictionary_elements(obj.arrow().arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_dictionary_elements(obj.arrow().arrow())).base.base,
     )
 }
 
 pub unsafe fn runtime_has_packed_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_packed_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_packed_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_packed_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3474,7 +3196,7 @@ pub unsafe fn runtime_has_packed_elements_impl(
     }
     let obj = args.at::<JSObject>(0);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_packed_elements(obj.arrow().arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_packed_elements(obj.arrow().arrow())).base.base,
     )
 }
 
@@ -3483,24 +3205,24 @@ pub unsafe fn runtime_has_sloppy_arguments_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_sloppy_arguments_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_has_sloppy_arguments_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3508,7 +3230,7 @@ pub unsafe fn runtime_has_sloppy_arguments_elements_impl(
     }
     let obj = args.at::<JSObject>(0);
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_sloppy_arguments_elements(obj.arrow().arrow()))
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_sloppy_arguments_elements(obj.arrow().arrow()))
             .base
             .base,
     )
@@ -3517,25 +3239,22 @@ pub unsafe fn runtime_has_sloppy_arguments_elements_impl(
 /// Properties test sitting with elements tests - not fooling anyone.
 pub unsafe fn runtime_has_fast_properties(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Properties test sitting with elements tests - not fooling anyone.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fast_properties_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fast_properties_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fast_properties_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // Properties test sitting with elements tests - not fooling anyone.
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3544,7 +3263,7 @@ pub unsafe fn runtime_has_fast_properties_impl(
     let obj = args.at::<JSObject>(0);
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             JSReceiver::has_fast_properties(obj.arrow().arrow() as *const JSReceiver),
         )
         .base
@@ -3557,7 +3276,7 @@ pub unsafe fn runtime_has_fixed_bigint64_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_bigint64_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3566,7 +3285,7 @@ pub unsafe fn runtime_has_fixed_big_uint64_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_big_uint64_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3575,7 +3294,7 @@ pub unsafe fn runtime_has_fixed_float16_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_float16_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3584,7 +3303,7 @@ pub unsafe fn runtime_has_fixed_float32_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_float32_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3593,7 +3312,7 @@ pub unsafe fn runtime_has_fixed_float64_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_float64_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3602,7 +3321,7 @@ pub unsafe fn runtime_has_fixed_int16_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_int16_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3611,7 +3330,7 @@ pub unsafe fn runtime_has_fixed_int32_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_int32_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3620,7 +3339,7 @@ pub unsafe fn runtime_has_fixed_int8_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_int8_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3629,7 +3348,7 @@ pub unsafe fn runtime_has_fixed_uint16_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_uint16_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3638,7 +3357,7 @@ pub unsafe fn runtime_has_fixed_uint32_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_uint32_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3647,7 +3366,7 @@ pub unsafe fn runtime_has_fixed_uint8_clamped_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_uint8_clamped_elements_impl(args, isolate).base.ptr()
 }
 
@@ -3656,24 +3375,21 @@ pub unsafe fn runtime_has_fixed_uint8_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_uint8_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fixed_bigint64_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fixed_bigint64_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3681,24 +3397,24 @@ pub unsafe fn runtime_has_fixed_bigint64_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_bigint64_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_bigint64_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_big_uint64_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3706,24 +3422,21 @@ pub unsafe fn runtime_has_fixed_big_uint64_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_big_uint64_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_big_uint64_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fixed_float16_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fixed_float16_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3731,24 +3444,21 @@ pub unsafe fn runtime_has_fixed_float16_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_float16_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_float16_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fixed_float32_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fixed_float32_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3756,24 +3466,21 @@ pub unsafe fn runtime_has_fixed_float32_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_float32_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_float32_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fixed_float64_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fixed_float64_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3781,24 +3488,21 @@ pub unsafe fn runtime_has_fixed_float64_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_float64_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_float64_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fixed_int16_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fixed_int16_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3806,24 +3510,21 @@ pub unsafe fn runtime_has_fixed_int16_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_int16_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_int16_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fixed_int32_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fixed_int32_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3831,24 +3532,21 @@ pub unsafe fn runtime_has_fixed_int32_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_int32_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_int32_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fixed_int8_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fixed_int8_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3856,24 +3554,21 @@ pub unsafe fn runtime_has_fixed_int8_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_int8_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_int8_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fixed_uint16_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fixed_uint16_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3881,24 +3576,21 @@ pub unsafe fn runtime_has_fixed_uint16_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_uint16_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_uint16_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fixed_uint32_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fixed_uint32_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3906,24 +3598,24 @@ pub unsafe fn runtime_has_fixed_uint32_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_uint32_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_uint32_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_uint8_clamped_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3931,24 +3623,21 @@ pub unsafe fn runtime_has_fixed_uint8_clamped_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_uint8_clamped_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_uint8_clamped_elements(obj.arrow())).base.base,
     )
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fixed_uint8_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fixed_uint8_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3956,7 +3645,7 @@ pub unsafe fn runtime_has_fixed_uint8_elements_impl(
     }
     let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), JSObject::has_fixed_uint8_elements(obj.arrow())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_uint8_elements(obj.arrow())).base.base,
     )
 }
 
@@ -3965,17 +3654,17 @@ pub unsafe fn runtime_is_concat_spreadable_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_concat_spreadable_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_is_concat_spreadable_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_is_concat_spreadable_lookup_chain_intact(isolate))
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_is_concat_spreadable_lookup_chain_intact(isolate))
             .base
             .base,
     )
@@ -3986,17 +3675,17 @@ pub unsafe fn runtime_typed_array_species_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_typed_array_species_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_typed_array_species_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_typed_array_species_lookup_chain_intact(isolate))
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_typed_array_species_lookup_chain_intact(isolate))
             .base
             .base,
     )
@@ -4007,17 +3696,16 @@ pub unsafe fn runtime_regexp_species_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_species_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_regexp_species_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_regexp_species_protector_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_regexp_species_lookup_chain_intact(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_regexp_species_lookup_chain_intact(isolate))
+            .base
+            .base,
     )
 }
 
@@ -4026,17 +3714,16 @@ pub unsafe fn runtime_promise_species_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_species_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_promise_species_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_promise_species_protector_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_promise_species_lookup_chain_intact(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_promise_species_lookup_chain_intact(isolate))
+            .base
+            .base,
     )
 }
 
@@ -4045,17 +3732,16 @@ pub unsafe fn runtime_array_species_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_species_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_array_species_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_array_species_protector_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_array_species_lookup_chain_intact(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_array_species_lookup_chain_intact(isolate))
+            .base
+            .base,
     )
 }
 
@@ -4064,17 +3750,16 @@ pub unsafe fn runtime_map_iterator_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_map_iterator_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_map_iterator_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_map_iterator_protector_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_map_iterator_lookup_chain_intact(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_map_iterator_lookup_chain_intact(isolate))
+            .base
+            .base,
     )
 }
 
@@ -4083,17 +3768,16 @@ pub unsafe fn runtime_set_iterator_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_iterator_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_iterator_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_iterator_protector_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_set_iterator_lookup_chain_intact(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_set_iterator_lookup_chain_intact(isolate))
+            .base
+            .base,
     )
 }
 
@@ -4102,17 +3786,16 @@ pub unsafe fn runtime_string_iterator_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_iterator_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_string_iterator_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_string_iterator_protector_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_string_iterator_lookup_chain_intact(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_string_iterator_lookup_chain_intact(isolate))
+            .base
+            .base,
     )
 }
 
@@ -4121,32 +3804,28 @@ pub unsafe fn runtime_array_iterator_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_iterator_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_array_iterator_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_array_iterator_protector_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_array_iterator_lookup_chain_intact(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_array_iterator_lookup_chain_intact(isolate))
+            .base
+            .base,
     )
 }
 
 pub unsafe fn runtime_no_elements_protector(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_no_elements_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_no_elements_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_no_elements_protector_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_no_elements_intact(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_no_elements_intact(isolate)).base.base,
     )
 }
 
@@ -4155,17 +3834,19 @@ pub unsafe fn runtime_string_wrapper_to_primitive_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_wrapper_to_primitive_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_string_wrapper_to_primitive_protector_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), Protectors::is_string_wrapper_to_primitive_intact(isolate)).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), Protectors::is_string_wrapper_to_primitive_intact(isolate))
+            .base
+            .base,
     )
 }
 
@@ -4190,15 +3871,12 @@ pub unsafe fn runtime_serialize_deserialize_now(
     //
     // The current isolate should not be modified by this call and can keep running
     // once it completes.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_serialize_deserialize_now_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_serialize_deserialize_now_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_serialize_deserialize_now_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // TODO(353971258): This function is not currently exposed to fuzzers.
     // Investigate if it should be.
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -4210,15 +3888,12 @@ pub unsafe fn runtime_serialize_deserialize_now_impl(
 }
 
 pub unsafe fn runtime_heap_object_verify(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_heap_object_verify_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_heap_object_verify_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_heap_object_verify_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _shs = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
@@ -4236,7 +3911,7 @@ pub unsafe fn runtime_heap_object_verify_impl(
     } else {
         check!(is_smi_object(object.deref_object()), c"IsSmi(*object)");
     }
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap(isolate), true).base.base)
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), true).base.base)
 }
 
 pub unsafe fn runtime_complete_inobject_slack_tracking(
@@ -4244,13 +3919,13 @@ pub unsafe fn runtime_complete_inobject_slack_tracking(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_complete_inobject_slack_tracking_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_complete_inobject_slack_tracking_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     // TODO(353928347): This function is not currently exposed to fuzzers.
@@ -4287,29 +3962,28 @@ pub unsafe fn runtime_major_gc_for_compiler_testing(
     // combination for --expose-gc, but optimizing compilers will treat that as a
     // generic runtime call with arbitrary side effects, which may impact various
     // optimizations.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_major_gc_for_compiler_testing_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_major_gc_for_compiler_testing_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(
-        (*V8_FLAGS.p()).allow_natives_syntax.to_bool()
-            || (*V8_FLAGS.p()).allow_natives_for_differential_fuzzing.to_bool(),
+        V8_FLAGS.allow_natives_syntax.to_bool() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_bool(),
         c"v8_flags.allow_natives_syntax || v8_flags.allow_natives_for_differential_fuzzing"
     );
     check_unless_fuzzing!(args.length() == 0, c"args.length() == 0");
     Heap::collect_garbage(
-        Isolate::heap(isolate),
+        Isolate::heap_mut(isolate),
         AllocationSpace::OLD_SPACE,
         GarbageCollectionReason::Testing,
         NO_GC_CALLBACK_FLAGS,
-        StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
-        StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
+        PerformHeapLimitCheck::new(true),
+        PerformIneffectiveMarkCompactCheck::new(true),
     );
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -4319,30 +3993,24 @@ pub unsafe fn runtime_turbofan_static_assert(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_turbofan_static_assert_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_turbofan_static_assert_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_turbofan_static_assert_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // Always lowered to StaticAssert node in Turbofan, so we never get here in
     // compiled code.
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn runtime_assert_peeled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_assert_peeled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_assert_peeled_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_assert_peeled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // In Turbolev this is lowered to an AssertPeeled node that the loop peeler
     // removes when it peels the surrounding loop, so we never reach this in
     // compiled code once peeling fires.
@@ -4350,15 +4018,12 @@ pub unsafe fn runtime_assert_peeled_impl(
 }
 
 pub unsafe fn runtime_assert_not_peeled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_assert_not_peeled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_assert_not_peeled_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_assert_not_peeled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // In Turbolev this is lowered to an AssertPeeled node that fails compilation
     // if the loop peeler peels the surrounding loop, so we never reach this in
     // compiled code unless the loop was (correctly) left unpeeled.
@@ -4370,13 +4035,13 @@ pub unsafe fn runtime_assert_escape_analysis_elided(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_assert_escape_analysis_elided_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_assert_escape_analysis_elided_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     // Always removed during escape analysis in Turbolev, so we never get here in
@@ -4386,15 +4051,12 @@ pub unsafe fn runtime_assert_escape_analysis_elided_impl(
 }
 
 pub unsafe fn runtime_is_being_interpreted(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_being_interpreted_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_being_interpreted_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_being_interpreted_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // Always lowered to false in Turbofan, so we never get here in compiled code.
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).true_value().base.base.base)
 }
@@ -4404,20 +4066,20 @@ pub unsafe fn runtime_enable_code_logging_for_testing(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_enable_code_logging_for_testing_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_enable_code_logging_for_testing_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     // The {NoopListener} currently does nothing on any callback, but reports
     // {true} on {is_listening_to_code_events()}. Feel free to add assertions to
     // any method to further test the code logging callbacks.
     if NOOP_LISTENER_GUARD.begin() {
-        LeakyObject::<NoopListener>::construct_2(NOOP_LISTENER.p());
+        LeakyObject::<NoopListener>::construct_3(NOOP_LISTENER.p());
         NOOP_LISTENER_GUARD.end();
     }
     WasmEngine::enable_code_logging(get_wasm_engine(), isolate);
@@ -4441,7 +4103,7 @@ impl NoopListener {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: LogEventListener::new() };
-        this.base.vptr = &raw const NOOP_LISTENER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(NOOP_LISTENER_VTABLE);
         this
     }
 
@@ -4488,7 +4150,7 @@ impl NoopListener {
         tag: CodeTag,
         code: *const WasmCode,
         name: ConstVector<i8>,
-        source_url: basic_string_view<i8, CharTraitsI8>,
+        source_url: string_view,
         code_offset: i32,
         script_id: i32,
     ) {
@@ -4508,7 +4170,7 @@ impl NoopListener {
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         source: DirectHandle<String>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
     ) {
     }
 
@@ -4570,15 +4232,7 @@ pub struct NoopListenerVtable {
     pub code_create_event_2: unsafe fn(*mut NoopListener, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut NoopListener, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut NoopListener, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5: unsafe fn(
-        *mut NoopListener,
-        u8,
-        *const WasmCode,
-        ConstVector<i8>,
-        basic_string_view<i8, CharTraitsI8>,
-        i32,
-        i32,
-    ),
+    pub code_create_event_5: unsafe fn(*mut NoopListener, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut NoopListener, usize, usize),
     pub getter_callback_event: unsafe fn(*mut NoopListener, usize, usize),
     pub setter_callback_event: unsafe fn(*mut NoopListener, usize, usize),
@@ -4606,15 +4260,15 @@ pub static NOOP_LISTENER_VTABLE: rt::Const<(rt::VTable<NoopListenerVtable>,)> = 
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         code_create_event: |p0, p1, p2, p3| unsafe {
-            NoopListener::code_create_event(p0, CodeTag::code_tag(p1), rt::same_bytes(p2), p3)
+            NoopListener::code_create_event(p0, CodeTag::from_raw(p1), rt::same_bytes(p2), p3)
         },
         code_create_event_2: |p0, p1, p2, p3| unsafe {
-            NoopListener::code_create_event_name(p0, CodeTag::code_tag(p1), rt::same_bytes(p2), rt::same_bytes(p3))
+            NoopListener::code_create_event_name(p0, CodeTag::from_raw(p1), rt::same_bytes(p2), rt::same_bytes(p3))
         },
         code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
             NoopListener::code_create_event_shared_function_info(
                 p0,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -4623,7 +4277,7 @@ pub static NOOP_LISTENER_VTABLE: rt::Const<(rt::VTable<NoopListenerVtable>,)> = 
         code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             NoopListener::code_create_event_shared_function_info_with_line(
                 p0,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -4632,7 +4286,7 @@ pub static NOOP_LISTENER_VTABLE: rt::Const<(rt::VTable<NoopListenerVtable>,)> = 
             )
         },
         code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-            NoopListener::code_create_event_wasm_code(p0, CodeTag::code_tag(p1), p2, p3, p4, p5, p6)
+            NoopListener::code_create_event_wasm_code(p0, CodeTag::from_raw(p1), p2, p3, p4, p5, p6)
         },
         callback_event: |p0, p1, p2| unsafe { NoopListener::callback_event(p0, rt::same_bytes(p1), p2) },
         getter_callback_event: |p0, p1, p2| unsafe { NoopListener::getter_callback_event(p0, rt::same_bytes(p1), p2) },
@@ -4653,7 +4307,7 @@ pub static NOOP_LISTENER_VTABLE: rt::Const<(rt::VTable<NoopListenerVtable>,)> = 
             NoopListener::code_disable_opt_event(p0, rt::same_bytes(p1), rt::same_bytes(p2))
         },
         code_deopt_event: |p0, p1, p2, p3, p4| unsafe {
-            NoopListener::code_deopt_event(p0, rt::same_bytes(p1), DeoptimizeKind::deoptimize_kind(p2), p3, p4)
+            NoopListener::code_deopt_event(p0, rt::same_bytes(p1), DeoptimizeKind::from_raw(p2), p3, p4)
         },
         code_dependency_change_event: |p0, p1, p2, p3| unsafe {
             NoopListener::code_dependency_change_event(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3)
@@ -4668,23 +4322,20 @@ pub static NOOP_LISTENER: rt::Global<LeakyObject<NoopListener>> = rt::Global::ze
 
 pub static NOOP_LISTENER_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-impl New for NoopListener {
-    #[inline(always)]
-    unsafe fn new() -> Self { NoopListener::new() }
-}
+rt::forward!(NoopListener as New: new() -> Self = Self::new);
 
 pub unsafe fn runtime_new_regexp_with_backtrack_limit(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_new_regexp_with_backtrack_limit_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_new_regexp_with_backtrack_limit_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -4698,7 +4349,7 @@ pub unsafe fn runtime_new_regexp_with_backtrack_limit_impl(
     check_unless_fuzzing!(backtrack_limit >= 0, c"backtrack_limit >= 0");
     let mut maybe_flags = JSRegExp::flags_from_string(isolate, flags_string);
     check_unless_fuzzing!(maybe_flags.base.base.base.base.base.has_value(), c"maybe_flags.has_value()");
-    let flags = *OptionalJSRegExpFlag::value_mut(&raw mut maybe_flags);
+    let flags = *optional::<Flags<JSRegExpFlag, u32>>::value_mut(&raw mut maybe_flags);
     let mut result = DirectHandle::<JSRegExp>::new();
     if !JSRegExp::make(isolate, pattern, flags, backtrack_limit as u32).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -4707,47 +4358,38 @@ pub unsafe fn runtime_new_regexp_with_backtrack_limit_impl(
 }
 
 pub unsafe fn runtime_is64_bit(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is64_bit_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is64_bit_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap(isolate), SYSTEM_POINTER_SIZE == 8).base.base)
+pub unsafe fn runtime_is64_bit_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), SYSTEM_POINTER_SIZE == 8).base.base)
 }
 
 pub unsafe fn runtime_bigint_max_bits(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_bigint_max_bits_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_bigint_max_bits_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_bigint_max_bits_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         BigIntBase::MAX_BITS as f64,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
 pub unsafe fn runtime_is_same_heap_object(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_same_heap_object_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_same_heap_object_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_same_heap_object_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
@@ -4756,7 +4398,7 @@ pub unsafe fn runtime_is_same_heap_object_impl(
     let obj2 = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(1));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             HeapObject::address(obj1.arrow().arrow_heap_object().arrow())
                 == HeapObject::address(obj2.arrow().arrow_heap_object().arrow()),
         )
@@ -4766,22 +4408,19 @@ pub unsafe fn runtime_is_same_heap_object_impl(
 }
 
 pub unsafe fn runtime_is_shared_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_shared_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_shared_string_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_shared_string_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
     let obj = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             is_string_heap_object(obj.deref_heap_object())
                 && String::is_shared(
                     cast::<DirectHandle<HeapObject>, DirectHandle<String>, String, HeapObject>(obj)
@@ -4800,15 +4439,12 @@ pub unsafe fn runtime_is_in_writable_shared_space(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_in_writable_shared_space_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_in_writable_shared_space_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_in_writable_shared_space_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     if !is_heap_object(args.index(0)) {
@@ -4816,26 +4452,23 @@ pub unsafe fn runtime_is_in_writable_shared_space_impl(
     }
     let obj = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), HeapLayout::in_writable_shared_space(obj.deref_heap_object()))
+        Heap::to_boolean(Isolate::heap_mut(isolate), HeapLayout::in_writable_shared_space(obj.deref_heap_object()))
             .base
             .base,
     )
 }
 
 pub unsafe fn runtime_share_object(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_share_object_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_share_object_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_share_object_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
-    if !(*V8_FLAGS.p()).shared_heap.to_bool() {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+    if !V8_FLAGS.shared_heap.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"v8_flags.shared_heap".as_ptr()));
@@ -4843,8 +4476,8 @@ pub unsafe fn runtime_share_object_impl(
     }
     // String sharing needs to be enabled explicitly. For simplicity, this runtime
     // function only shares any object if shared strings are enabled.
-    if !(*V8_FLAGS.p()).shared_strings.to_bool() {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+    if !V8_FLAGS.shared_strings.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"v8_flags.shared_strings".as_ptr()));
@@ -4856,7 +4489,7 @@ pub unsafe fn runtime_share_object_impl(
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
     let obj = args.at::<HeapObject>(0);
     let should_throw: ShouldThrow =
-        if (*V8_FLAGS.p()).fuzzing.to_bool() { ShouldThrow::DontThrow } else { ShouldThrow::ThrowOnError };
+        if V8_FLAGS.fuzzing.to_bool() { ShouldThrow::DontThrow } else { ShouldThrow::ThrowOnError };
     let maybe_shared =
         MaybeDirectHandle::<Object>::from_maybe_handle(Object::share_heap_object(isolate, obj, should_throw));
     let mut shared = DirectHandle::<Object>::new();
@@ -4869,13 +4502,13 @@ pub unsafe fn runtime_is_in_place_internalizable_string(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_in_place_internalizable_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_is_in_place_internalizable_string_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -4884,7 +4517,7 @@ pub unsafe fn runtime_is_in_place_internalizable_string_impl(
     let obj = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             is_string_heap_object(obj.deref_heap_object())
                 && String::is_in_place_internalizable(cast::<TaggedHeapObject, Tagged<String>, String, HeapObject>(
                     obj.deref_heap_object(),
@@ -4900,45 +4533,41 @@ pub unsafe fn runtime_is_internalized_string(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_internalized_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_internalized_string_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_internalized_string_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
     let obj = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(0));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), is_internalized_string_heap_object(obj.deref_heap_object())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), is_internalized_string_heap_object(obj.deref_heap_object()))
+            .base
+            .base,
     )
 }
 
 pub unsafe fn runtime_string_to_c_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_to_c_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_string_to_c_string_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_string_to_c_string_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
     let string = DirectHandle::<String>::from_handle(args.at::<String>(0));
     let mut output_length: usize = 0;
-    rt::scoped!(UniquePtrI8Array, bytes = String::to_c_string(string.arrow().arrow().arrow(), &raw mut output_length));
+    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, bytes = String::to_c_string(string.arrow().arrow().arrow(), &raw mut output_length));
     let result = DirectHandle::<JSArrayBuffer>::from_handle(
         Factory::new_js_array_buffer_and_backing_store(
             Isolate::factory(isolate),
             output_length,
-            StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+            InitializedFlag::new(false),
             AllocationType::Young,
         )
         .to_handle_checked(),
@@ -4952,15 +4581,12 @@ pub unsafe fn runtime_string_to_c_string_impl(
 }
 
 pub unsafe fn runtime_string_utf8_value(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_utf8_value_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_string_utf8_value_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_string_utf8_value_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
@@ -4971,32 +4597,29 @@ pub unsafe fn runtime_string_utf8_value_impl(
         Factory::new_js_array_buffer_and_backing_store(
             Isolate::factory(isolate),
             Utf8Value::length(value),
-            StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+            InitializedFlag::new(false),
             AllocationType::Young,
         )
         .to_handle_checked(),
     );
     rt::memcpy(
         JSArrayBuffer::backing_store(result.arrow().arrow().arrow()),
-        Utf8Value::deref(value) as *const rt::c_void,
+        Utf8Value::deref_mut(value) as *const rt::c_void,
         Utf8Value::length(value),
     );
     TaggedObject::from_tagged_impl(result.deref().base.base)
 }
 
 pub unsafe fn runtime_shared_gc(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_shared_gc_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_shared_gc_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_shared_gc_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(Isolate::has_shared_space(isolate), c"isolate->has_shared_space()");
     Heap::collect_garbage_shared(
-        Isolate::heap(isolate),
+        Isolate::heap_mut(isolate),
         Isolate::main_thread_local_heap(isolate),
         GarbageCollectionReason::Testing,
     );
@@ -5008,15 +4631,12 @@ pub unsafe fn runtime_get_weak_collection_size(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_weak_collection_size_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_weak_collection_size_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_weak_collection_size_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_weak_collection(args.index(0)), c"IsJSWeakCollection(args[0])");
@@ -5037,15 +4657,12 @@ pub unsafe fn runtime_set_priority_best_effort(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_priority_best_effort_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_priority_best_effort_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_priority_best_effort_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     Isolate::set_priority(isolate, IsolatePriority::BestEffort);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -5055,15 +4672,12 @@ pub unsafe fn runtime_set_priority_user_visible(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_priority_user_visible_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_priority_user_visible_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_priority_user_visible_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     Isolate::set_priority(isolate, IsolatePriority::UserVisible);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -5073,15 +4687,12 @@ pub unsafe fn runtime_set_priority_user_blocking(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_priority_user_blocking_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_priority_user_blocking_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_priority_user_blocking_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     Isolate::set_priority(isolate, IsolatePriority::UserBlocking);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -5091,15 +4702,12 @@ pub unsafe fn runtime_is_efficiency_mode_enabled(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_efficiency_mode_enabled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_efficiency_mode_enabled_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_efficiency_mode_enabled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if Isolate::efficiency_mode_enabled(isolate) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).true_value().base.base.base);
     }
@@ -5111,15 +4719,12 @@ pub unsafe fn runtime_is_undefined_double_enabled(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_undefined_double_enabled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_undefined_double_enabled_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_undefined_double_enabled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).true_value().base.base.base)
 }
 
@@ -5128,15 +4733,12 @@ pub unsafe fn runtime_set_battery_saver_mode(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_battery_saver_mode_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_battery_saver_mode_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_battery_saver_mode_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     if args.at::<Object>(0).deref_object().base.eq(ReadOnlyRoots::from_isolate(isolate).true_value().base.base.base) {
@@ -5145,7 +4747,7 @@ pub unsafe fn runtime_set_battery_saver_mode_impl(
         Isolate::set_battery_saver_mode_enabled(isolate, false);
     }
     // If the override flag is set changing the mode has no effect.
-    if (*V8_FLAGS.p()).battery_saver_mode.value().base.base.base.base.base.has_value() {
+    if V8_FLAGS.battery_saver_mode.value().base.base.base.base.base.has_value() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).false_value().base.base.base);
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).true_value().base.base.base)
@@ -5160,32 +4762,26 @@ pub unsafe fn runtime_is_wasm_tiering_predictable(
 ) -> usize {
     // Returns true if the tiering state (liftoff, turbofan) of wasm functions can
     // be asserted in a predictable way.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_wasm_tiering_predictable_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_wasm_tiering_predictable_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_wasm_tiering_predictable_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let single_isolate = *G_NUM_ISOLATES_FOR_TESTING.p() == 1;
-    let stress_deopt = (*V8_FLAGS.p()).deopt_every_n_times.to_i32() > 0;
+    let stress_deopt = V8_FLAGS.deopt_every_n_times.to_i32() > 0;
     TaggedObject::from_tagged_impl(
         ReadOnlyRoots::from_isolate(isolate).boolean_value(single_isolate && !stress_deopt).base.base.base,
     )
 }
 
 pub unsafe fn runtime_get_feedback(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_feedback_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_feedback_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_feedback_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let function_object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
@@ -5203,13 +4799,13 @@ pub unsafe fn runtime_array_buffer_detach_force_wasm(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_buffer_detach_force_wasm_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_array_buffer_detach_force_wasm_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -5230,7 +4826,7 @@ pub unsafe fn runtime_array_buffer_detach_force_wasm_impl(
 /// Parses one or two arguments from Smis into ArgType.
 /// Returns false if the arguments were not Smis and true otherwise.
 pub unsafe fn parse_arguments_for_table_printer_u32(
-    args: *const Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *const RuntimeArguments,
     isolate: *mut Isolate,
     arg1: *mut u32,
     arg2: *mut u32,
@@ -5269,7 +4865,7 @@ pub unsafe fn parse_arguments_for_table_printer_u32(
 }
 
 pub unsafe fn parse_arguments_for_table_printer(
-    args: *const Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *const RuntimeArguments,
     isolate: *mut Isolate,
     arg1: *mut u16,
     arg2: *mut u16,
@@ -5307,21 +4903,21 @@ pub unsafe fn parse_arguments_for_table_printer(
     true
 }
 
-pub unsafe fn print_cpp_heap_pointer_table_impl<EntryFilter: Copy>(
+pub unsafe fn print_cpp_heap_pointer_table_impl(
     isolate: *mut Isolate,
     min_handle: u32,
     max_handle: u32,
-    entry_filter: EntryFilter,
+    entry_filter: impl Fn(CppHeapPointerTag) -> bool + Copy,
 ) {
     print_f(c"CppHeapPointerTable:\n".as_ptr(), rt::va!());
     print_f(c"Object printing not enabled.\n".as_ptr(), rt::va!());
 }
 
-pub unsafe fn print_external_pointer_table_impl<EntryFilter: Copy>(
+pub unsafe fn print_external_pointer_table_impl(
     isolate: *mut Isolate,
     min_handle: u32,
     max_handle: u32,
-    entry_filter: EntryFilter,
+    entry_filter: impl Fn(ExternalPointerTag) -> bool + Copy,
 ) {
     print_f(c"ExternalPointerTable:\n".as_ptr(), rt::va!());
     print_f(c"Object printing not enabled.\n".as_ptr(), rt::va!());
@@ -5332,13 +4928,13 @@ pub unsafe fn runtime_debug_print_cpp_heap_pointer_table(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_cpp_heap_pointer_table_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_debug_print_cpp_heap_pointer_table_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let mut min_handle: u32 = u32::MIN;
@@ -5346,19 +4942,8 @@ pub unsafe fn runtime_debug_print_cpp_heap_pointer_table_impl(
     if !parse_arguments_for_table_printer_u32(&raw const args, isolate, &raw mut min_handle, &raw mut max_handle) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    print_cpp_heap_pointer_table_impl::<RuntimeDebugPrintCppHeapPointerTableImplClosure>(
-        isolate,
-        min_handle,
-        max_handle,
-        RuntimeDebugPrintCppHeapPointerTableImplClosure { _empty: 0 },
-    );
+    print_cpp_heap_pointer_table_impl(isolate, min_handle, max_handle, |_: CppHeapPointerTag| -> bool { true });
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimeDebugPrintCppHeapPointerTableImplClosure {
-    pub _empty: u8,
 }
 
 pub unsafe fn runtime_debug_print_cpp_heap_pointer_table_filter_tag(
@@ -5366,13 +4951,13 @@ pub unsafe fn runtime_debug_print_cpp_heap_pointer_table_filter_tag(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_cpp_heap_pointer_table_filter_tag_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_debug_print_cpp_heap_pointer_table_filter_tag_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let min_handle: u32 = u32::MIN;
@@ -5382,20 +4967,10 @@ pub unsafe fn runtime_debug_print_cpp_heap_pointer_table_filter_tag_impl(
     if !parse_arguments_for_table_printer(&raw const args, isolate, &raw mut min_tag, &raw mut max_tag) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    print_cpp_heap_pointer_table_impl::<RuntimeDebugPrintCppHeapPointerTableFilterTagImplClosure>(
-        isolate,
-        min_handle,
-        max_handle,
-        RuntimeDebugPrintCppHeapPointerTableFilterTagImplClosure { min_tag, max_tag },
-    );
+    print_cpp_heap_pointer_table_impl(isolate, min_handle, max_handle, move |tag: CppHeapPointerTag| {
+        tag >= min_tag && tag < max_tag
+    });
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimeDebugPrintCppHeapPointerTableFilterTagImplClosure {
-    pub min_tag: CppHeapPointerTag,
-    pub max_tag: CppHeapPointerTag,
 }
 
 pub unsafe fn runtime_debug_print_external_pointer_table(
@@ -5403,13 +4978,13 @@ pub unsafe fn runtime_debug_print_external_pointer_table(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_external_pointer_table_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_debug_print_external_pointer_table_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let mut min_handle: u32 = u32::MIN;
@@ -5417,19 +4992,8 @@ pub unsafe fn runtime_debug_print_external_pointer_table_impl(
     if !parse_arguments_for_table_printer_u32(&raw const args, isolate, &raw mut min_handle, &raw mut max_handle) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    print_external_pointer_table_impl::<RuntimeDebugPrintExternalPointerTableImplClosure>(
-        isolate,
-        min_handle,
-        max_handle,
-        RuntimeDebugPrintExternalPointerTableImplClosure { _empty: 0 },
-    );
+    print_external_pointer_table_impl(isolate, min_handle, max_handle, |_: ExternalPointerTag| -> bool { true });
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimeDebugPrintExternalPointerTableImplClosure {
-    pub _empty: u8,
 }
 
 pub unsafe fn runtime_debug_print_external_pointer_table_filter_tag(
@@ -5437,13 +5001,13 @@ pub unsafe fn runtime_debug_print_external_pointer_table_filter_tag(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_external_pointer_table_filter_tag_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_debug_print_external_pointer_table_filter_tag_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let min_handle: u32 = u32::MIN;
@@ -5453,72 +5017,53 @@ pub unsafe fn runtime_debug_print_external_pointer_table_filter_tag_impl(
     if !parse_arguments_for_table_printer(&raw const args, isolate, &raw mut min_tag, &raw mut max_tag) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    print_external_pointer_table_impl::<RuntimeDebugPrintExternalPointerTableFilterTagImplClosure>(
-        isolate,
-        min_handle,
-        max_handle,
-        RuntimeDebugPrintExternalPointerTableFilterTagImplClosure { min_tag, max_tag },
-    );
+    print_external_pointer_table_impl(isolate, min_handle, max_handle, move |tag: ExternalPointerTag| {
+        tag >= min_tag && tag < max_tag
+    });
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimeDebugPrintExternalPointerTableFilterTagImplClosure {
-    pub min_tag: ExternalPointerTag,
-    pub max_tag: ExternalPointerTag,
-}
-
 pub unsafe fn runtime_get_hole_nan_upper(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_hole_nan_upper_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_hole_nan_upper_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_hole_nan_upper_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 0, c"args.length() == 0");
     FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         HOLE_NAN_UPPER32,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
 pub unsafe fn runtime_get_hole_nan_lower(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_hole_nan_lower_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_hole_nan_lower_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_hole_nan_lower_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 0, c"args.length() == 0");
     FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         HOLE_NAN_LOWER32,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
 pub unsafe fn runtime_get_hole_nan(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_hole_nan_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_hole_nan_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_hole_nan_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 0, c"args.length() == 0");
     TaggedObject::from_tagged_impl(
@@ -5533,15 +5078,12 @@ pub unsafe fn runtime_get_hole_nan_impl(
 }
 
 pub unsafe fn runtime_get_undefined_nan(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_undefined_nan_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_undefined_nan_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_undefined_nan_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 0, c"args.length() == 0");
     TaggedObject::from_tagged_impl(
@@ -5556,15 +5098,12 @@ pub unsafe fn runtime_get_undefined_nan_impl(
 }
 
 pub unsafe fn runtime_get_bytecode(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_bytecode_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_bytecode_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_bytecode_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
@@ -5578,17 +5117,17 @@ pub unsafe fn runtime_get_bytecode_impl(
         SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow().arrow(), isolate),
         isolate,
     );
-    if (*V8_FLAGS.p()).print_bytecode.to_bool() {
+    if V8_FLAGS.print_bytecode.to_bool() {
         print_f(c"%%GetBytecode:\n".as_ptr(), rt::va!());
         rt::object!(os = StdoutStream::construct());
-        BytecodeArray::disassemble(bytecode_array.arrow().arrow().arrow(), os as *mut basic_ostream);
-        basic_ostream::shl(os as *mut basic_ostream, Some(flush));
+        BytecodeArray::disassemble(bytecode_array.arrow().arrow().arrow(), os as *mut ostream);
+        ostream::shl(os as *mut ostream, Some(flush));
     }
     let length = BytecodeArray::length(bytecode_array.arrow().arrow().arrow());
     let bytecode_buffer = Factory::new_js_array_buffer_and_backing_store(
         Isolate::factory(isolate),
         length as usize,
-        StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+        InitializedFlag::new(false),
         AllocationType::Young,
     )
     .to_handle_checked();
@@ -5601,7 +5140,7 @@ pub unsafe fn runtime_get_bytecode_impl(
         BytecodeArray::constant_pool(bytecode_array.arrow().arrow().arrow()),
         isolate,
     );
-    let cp_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+    let cp_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
         constant_pool.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
     ));
     let constant_pool_array = Factory::new_js_array(
@@ -5612,15 +5151,16 @@ pub unsafe fn runtime_get_bytecode_impl(
     );
     for i in 0..cp_length {
         let value = Handle::<Object>::with_object_object(
-            TaggedArrayBaseTrustedFixedArray::get(
-                constant_pool.arrow().arrow().arrow() as *const TaggedArrayBaseTrustedFixedArray,
+            TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+                constant_pool.arrow().arrow().arrow()
+                    as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
                 i,
             ),
             isolate,
         );
         if Object::set_element(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_array(constant_pool_array),
+            DirectHandle::<JSAny>::from_handle_js_array(constant_pool_array),
             i,
             DirectHandle::<Object>::from_handle(value),
             ShouldThrow::ThrowOnError,
@@ -5634,21 +5174,20 @@ pub unsafe fn runtime_get_bytecode_impl(
         BytecodeArray::handler_table(bytecode_array.arrow().arrow().arrow()),
         isolate,
     );
-    let ht_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+    let ht_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
         handler_table.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
     )) as usize;
     let handler_table_buffer = Factory::new_js_array_buffer_and_backing_store(
         Isolate::factory(isolate),
         ht_length,
-        StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+        InitializedFlag::new(false),
         AllocationType::Young,
     )
     .to_handle_checked();
     rt::memcpy(
         JSArrayBuffer::backing_store(handler_table_buffer.arrow().arrow()),
-        PrimitiveArrayBaseTrustedByteArray::begin(
-            handler_table.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
-        ) as *const rt::c_void,
+        PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(handler_table.arrow().arrow().arrow()
+            as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>) as *const rt::c_void,
         ht_length,
     );
     let result = Factory::new_js_object(
@@ -5722,22 +5261,36 @@ pub unsafe fn runtime_get_bytecode_impl(
 }
 
 pub unsafe fn runtime_install_bytecode(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_install_bytecode_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_install_bytecode_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    mut isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_install_bytecode_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
     check_unless_fuzzing!(is_js_object(args.index(1)), c"IsJSObject(args[1])");
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
-    let mut input = args.at::<JSObject>(1);
-    let get_int_property = RuntimeInstallBytecodeImplClosure { isolate: &raw mut isolate, input: &raw mut input };
+    let input = args.at::<JSObject>(1);
+    let get_int_property = move |name: *const i8| -> Maybe<i32> {
+        let mut val = Handle::<Object>::new();
+        if !JSReceiver::get_property_str(isolate, DirectHandle::<JSReceiver>::from_handle_js_object(input), name)
+            .to(&raw mut val)
+        {
+            return nothing_i32();
+        }
+        let mut result_obj = Handle::<Object>::new();
+        if !Object::to_int32_handle(isolate, val).to_object(&raw mut result_obj) {
+            return nothing_i32();
+        }
+        let mut result: i32 = 0;
+        check!(
+            Object::to_int32_object(result_obj.deref_object(), &raw mut result),
+            c"Object::ToInt32(*result_obj, &result)"
+        );
+        just_copy::<i32>(result)
+    };
     let mut bytecode_obj = Handle::<Object>::new();
     let isolate_2 = isolate;
     if !JSReceiver::get_property_str(
@@ -5779,8 +5332,9 @@ pub unsafe fn runtime_install_bytecode_impl(
         {
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_4).exception().base.base.base);
         }
-        TaggedArrayBaseTrustedFixedArray::set_value(
-            constant_pool.arrow().arrow().arrow() as *mut TaggedArrayBaseTrustedFixedArray,
+        TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set_value(
+            constant_pool.arrow().arrow().arrow()
+                as *mut TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             i,
             val.deref_object(),
             DEFAULT_MODE,
@@ -5807,43 +5361,30 @@ pub unsafe fn runtime_install_bytecode_impl(
         AllocationType::Trusted,
     ));
     rt::memcpy(
-        PrimitiveArrayBaseTrustedByteArray::begin(
-            handler_table.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
-        ) as *mut rt::c_void,
+        PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(handler_table.arrow().arrow().arrow()
+            as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>) as *mut rt::c_void,
         ht_data as *const rt::c_void,
         ht_length as usize,
     );
     let mut frame_size: i32 = 0;
     let isolate_5 = isolate;
-    if !Maybe::<i32>::to(
-        &RuntimeInstallBytecodeImplClosure::call(&raw const get_int_property, c"frame_size".as_ptr()),
-        &raw mut frame_size,
-    ) {
+    if !Maybe::<i32>::to(&get_int_property(c"frame_size".as_ptr()), &raw mut frame_size) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_5).exception().base.base.base);
     }
     let mut parameter_count: i32 = 0;
     let isolate_6 = isolate;
-    if !Maybe::<i32>::to(
-        &RuntimeInstallBytecodeImplClosure::call(&raw const get_int_property, c"parameter_count".as_ptr()),
-        &raw mut parameter_count,
-    ) {
+    if !Maybe::<i32>::to(&get_int_property(c"parameter_count".as_ptr()), &raw mut parameter_count) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_6).exception().base.base.base);
     }
     let mut max_arguments: i32 = 0;
     let isolate_7 = isolate;
-    if !Maybe::<i32>::to(
-        &RuntimeInstallBytecodeImplClosure::call(&raw const get_int_property, c"max_arguments".as_ptr()),
-        &raw mut max_arguments,
-    ) {
+    if !Maybe::<i32>::to(&get_int_property(c"max_arguments".as_ptr()), &raw mut max_arguments) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_7).exception().base.base.base);
     }
     let mut incoming_reg_index: i32 = 0;
     let isolate_8 = isolate;
     if !Maybe::<i32>::to(
-        &RuntimeInstallBytecodeImplClosure::call(
-            &raw const get_int_property,
-            c"incoming_new_target_or_generator_register".as_ptr(),
-        ),
+        &get_int_property(c"incoming_new_target_or_generator_register".as_ptr()),
         &raw mut incoming_reg_index,
     ) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_8).exception().base.base.base);
@@ -5866,11 +5407,11 @@ pub unsafe fn runtime_install_bytecode_impl(
     );
     rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"Runtime_InstallBytecode".as_ptr()));
     BytecodeVerifier::verify(IsolateForSandbox::new::<Isolate>(isolate), new_bytecode, zone);
-    if (*V8_FLAGS.p()).print_bytecode.to_bool() {
+    if V8_FLAGS.print_bytecode.to_bool() {
         print_f(c"%%InstallBytecode:\n".as_ptr(), rt::va!());
         rt::object!(os = StdoutStream::construct());
-        BytecodeArray::disassemble(new_bytecode.arrow().arrow(), os as *mut basic_ostream);
-        basic_ostream::shl(os as *mut basic_ostream, Some(flush));
+        BytecodeArray::disassemble(new_bytecode.arrow().arrow(), os as *mut ostream);
+        ostream::shl(os as *mut ostream, Some(flush));
     }
     let shared =
         DirectHandle::<SharedFunctionInfo>::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
@@ -5897,70 +5438,33 @@ pub unsafe fn runtime_install_bytecode_impl(
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimeInstallBytecodeImplClosure {
-    pub isolate: *mut *mut Isolate,
-    pub input: *mut Handle<JSObject>,
-}
-
-impl RuntimeInstallBytecodeImplClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, name: *const i8) -> Maybe<i32> {
-        let mut val = Handle::<Object>::new();
-        if !JSReceiver::get_property_str(
-            *(*this).isolate,
-            DirectHandle::<JSReceiver>::from_handle_js_object(*(*this).input),
-            name,
-        )
-        .to(&raw mut val)
-        {
-            return nothing_i32();
-        }
-        let mut result_obj = Handle::<Object>::new();
-        if !Object::to_int32_handle(*(*this).isolate, val).to_object(&raw mut result_obj) {
-            return nothing_i32();
-        }
-        let mut result: i32 = 0;
-        check!(
-            Object::to_int32_object(result_obj.deref_object(), &raw mut result),
-            c"Object::ToInt32(*result_obj, &result)"
-        );
-        just::<i32>(result)
-    }
-}
-
 /// The header, trusted section and source of a code cache made by
 /// %GetCodeCache.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeCacheForTesting {
-    pub source: VectorU16Allocator,
-    pub header_and_trusted_section: VectorWasmType,
+    pub source: vector<u16, allocator<u16>>,
+    pub header_and_trusted_section: vector<u8, allocator<u8>>,
 }
 
 impl CodeCacheForTesting {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { source: VectorU16Allocator::new(), header_and_trusted_section: VectorWasmType::new() }
+        Self {
+            source: vector::<u16, allocator<u16>>::new(),
+            header_and_trusted_section: vector::<u8, allocator<u8>>::new(),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorWasmType::destroy(&raw mut (*this).header_and_trusted_section);
-        VectorU16Allocator::destroy(&raw mut (*this).source);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).header_and_trusted_section);
+        vector::<u16, allocator<u16>>::destroy(&raw mut (*this).source);
     }
 }
 
-impl New for CodeCacheForTesting {
-    #[inline(always)]
-    unsafe fn new() -> Self { CodeCacheForTesting::new() }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for CodeCacheForTesting {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CodeCacheForTesting::destroy(this) }
-}
+rt::forward!(CodeCacheForTesting as New: new() -> Self = Self::new);
+rt::forward!(CodeCacheForTesting as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl CodeCacheForTesting {
     pub const TYPE_ID: ManagedTypeId = ManagedTypeId::CodeCacheForTesting;
@@ -5973,18 +5477,15 @@ pub unsafe fn runtime_get_code_cache(args_length: i32, args_object: *mut usize, 
     // Compiles and serializes a script. Returns {cache, untrusted}: a handle to the
     // header and trusted section, and a copy of the untrusted section, for
     // %consume_code_cache.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_code_cache_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_code_cache_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_code_cache_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !FlagValues::CODE_CACHE_FUZZING.to_bool() {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"v8_flags.code_cache_fuzzing".as_ptr()));
@@ -6009,13 +5510,7 @@ pub unsafe fn runtime_get_code_cache_impl(
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    rt::scoped!(
-        UniquePtrCachedData,
-        cached_data = UniquePtrCachedData::with_p(CodeSerializer::serialize(
-            isolate,
-            handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(shared.deref(), isolate)
-        ))
-    );
+    rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, cached_data = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(CodeSerializer::serialize(isolate, handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(shared.deref(), isolate))));
     if !cached_data.to_bool() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
@@ -6023,20 +5518,22 @@ pub unsafe fn runtime_get_code_cache_impl(
     let untrusted_payload = CodeSerializer::untrusted_payload_for_testing(cache);
     rt::scoped!(shared_ptr<CodeCacheForTesting>, entry = make_shared_2::<CodeCacheForTesting>());
     let source_length = String::length(source.arrow().arrow());
-    VectorU16Allocator::resize(&raw mut (*entry.arrow()).source, source_length as usize);
+    vector::<u16, allocator<u16>>::resize(&raw mut (*entry.arrow()).source, source_length as usize);
     String::write_to_flat::<u16>(
         source.deref(),
-        VectorU16Allocator::data(&raw mut (*entry.arrow()).source),
+        vector::<u16, allocator<u16>>::data_mut(&raw mut (*entry.arrow()).source),
         0,
         source_length,
     );
-    VectorWasmType::assign_first_2(
+    vector::<u8, allocator<u8>>::assign_first_2(
         &raw mut (*entry.arrow()).header_and_trusted_section,
         cache.begin(),
         untrusted_payload.begin(),
     );
-    let estimated_size = VectorWasmType::size(&raw const (*entry.arrow()).header_and_trusted_section)
-        .wrapping_add(VectorU16Allocator::size(&raw const (*entry.arrow()).source).wrapping_mul(size_of::<u16>()));
+    let estimated_size = vector::<u8, allocator<u8>>::size(&raw const (*entry.arrow()).header_and_trusted_section)
+        .wrapping_add(
+            vector::<u16, allocator<u16>>::size(&raw const (*entry.arrow()).source).wrapping_mul(size_of::<u16>()),
+        );
     let managed =
         DirectHandle::<CppGCManaged<CodeCacheForTesting>>::from_handle(CppGCManaged::<CodeCacheForTesting>::create(
             isolate,
@@ -6047,7 +5544,7 @@ pub unsafe fn runtime_get_code_cache_impl(
     let untrusted = Factory::new_js_array_buffer_and_backing_store(
         Isolate::factory(isolate),
         untrusted_payload.size(),
-        StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+        InitializedFlag::new(false),
         AllocationType::Young,
     )
     .to_handle_checked();
@@ -6086,18 +5583,15 @@ pub unsafe fn runtime_consume_code_cache(args_length: i32, args_object: *mut usi
     // Consumes the header and trusted section of a %GetCodeCache result with the
     // given untrusted section, and runs the script. Returns its completion value,
     // or undefined if the cache was rejected.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_consume_code_cache_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_consume_code_cache_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_consume_code_cache_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !FlagValues::CODE_CACHE_FUZZING.to_bool() {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"v8_flags.code_cache_fuzzing".as_ptr()));
@@ -6120,8 +5614,8 @@ pub unsafe fn runtime_consume_code_cache_impl(
     let source = DirectHandle::<String>::from_handle(
         Factory::new_string_from_two_byte(
             Isolate::factory(isolate),
-            vector_of::<VectorU16Allocator, u16>(
-                &raw mut (*CppGCManagedPtr::<CodeCacheForTesting>::arrow(&raw mut entry)).source,
+            vector_of::<vector<u16, allocator<u16>>, u16>(
+                &raw mut (*CppGCManagedPtr::<CodeCacheForTesting>::arrow_mut(&raw mut entry)).source,
             )
             .to_u16_vector(),
             AllocationType::Young,
@@ -6129,23 +5623,13 @@ pub unsafe fn runtime_consume_code_cache_impl(
         .to_handle_checked(),
     );
     // Copy the untrusted section out of the sandbox first.
-    rt::object!(
-        VectorWasmType,
-        cache = CodeSerializer::with_untrusted_payload_for_testing(
-            vector_of::<VectorWasmType, u8>(
-                &raw mut (*CppGCManagedPtr::<CodeCacheForTesting>::arrow(&raw mut entry)).header_and_trusted_section
-            )
-            .to_u8_vector(),
-            ConstVector::<u8>::with_data(
-                JSArrayBuffer::backing_store(buffer.arrow().arrow().arrow()) as *const u8,
-                JSArrayBuffer::get_byte_length(buffer.arrow().arrow().arrow())
-            )
-        )
-    );
+    rt::object!(vector<u8, allocator<u8>>, cache = CodeSerializer::with_untrusted_payload_for_testing(vector_of::<vector<u8, allocator<u8>>, u8>(&raw mut (*CppGCManagedPtr::<CodeCacheForTesting>::arrow_mut(&raw mut entry)).header_and_trusted_section).to_u8_vector(), ConstVector::<u8>::with_data(JSArrayBuffer::backing_store(buffer.arrow().arrow().arrow()) as *const u8, JSArrayBuffer::get_byte_length(buffer.arrow().arrow().arrow()))));
     let maybe_shared: MaybeDirectHandle<SharedFunctionInfo> = {
         rt::object!(
-            guarded_cache =
-                GuardedCodeCacheForTesting::construct(VectorWasmType::data(cache), VectorWasmType::size(cache) as i32)
+            guarded_cache = GuardedCodeCacheForTesting::construct(
+                vector::<u8, allocator<u8>>::data_mut(cache),
+                vector::<u8, allocator<u8>>::size(cache) as i32
+            )
         );
         rt::object!(
             cached_data = AlignedCachedData::construct(
@@ -6200,35 +5684,35 @@ pub unsafe fn runtime_allocate_heap_number_with_value(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_allocate_heap_number_with_value_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_allocate_heap_number_with_value_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let result = Object::to_number_object_handle(isolate, handle::<TaggedObject, Object>(args.index(0), isolate));
-    let mut result_handle = DirectHandleHeapNumber::new();
+    let mut result_handle = DirectHandle::<Number>::new();
     if !result.to_handle_direct_handle(&raw mut result_handle) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // Force HeapNumber, even if the value is representable as a Smi.
-    if is_smi_object(result_handle.deref_3().base) {
+    if is_smi_object(result_handle.deref_2().base) {
         return TaggedObject::from_tagged_impl(
             FactoryBase::<Factory>::new_heap_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                Smi::to_int(result_handle.deref_3().base) as f64,
+                Smi::to_int(result_handle.deref_2().base) as f64,
             )
             .deref()
             .base
             .base,
         );
     }
-    result_handle.deref_3().base
+    result_handle.deref_2().base
 }
 
 /// Blocks the background compiler (or other background tasks) at the specified
@@ -6238,19 +5722,15 @@ pub unsafe fn runtime_block_at(args_length: i32, args_object: *mut usize, isolat
     // Blocks the background compiler (or other background tasks) at the specified
     // synchronization point. The task will remain blocked until %Resume is called.
     // This is primarily used for deterministically testing race conditions.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_block_at_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_block_at_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_block_at_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(
-        (*V8_FLAGS.p()).allow_natives_syntax.to_bool()
-            || (*V8_FLAGS.p()).allow_natives_for_differential_fuzzing.to_bool(),
+        V8_FLAGS.allow_natives_syntax.to_bool() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_bool(),
         c"v8_flags.allow_natives_syntax || v8_flags.allow_natives_for_differential_fuzzing"
     );
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
@@ -6258,7 +5738,7 @@ pub unsafe fn runtime_block_at_impl(
     let phase_name = DirectHandle::<String>::from_handle(args.at::<String>(0));
     let timeout = TimeDelta::from_milliseconds(args.smi_value_at(1) as isize);
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         SynchronizationPointSupport::request_block_at(
             SynchronizationPointSupport::get(),
             {
@@ -6276,34 +5756,30 @@ pub unsafe fn runtime_block_at_impl(
 pub unsafe fn runtime_resume(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Resumes a background compiler (or other background task) that was previously
     // blocked by %block_at at the specified synchronization point.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_resume_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_resume_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_resume_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(
-        (*V8_FLAGS.p()).allow_natives_syntax.to_bool()
-            || (*V8_FLAGS.p()).allow_natives_for_differential_fuzzing.to_bool(),
+        V8_FLAGS.allow_natives_syntax.to_bool() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_bool(),
         c"v8_flags.allow_natives_syntax || v8_flags.allow_natives_for_differential_fuzzing"
     );
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
     let phase_name = DirectHandle::<String>::from_handle(args.at::<String>(0));
     let success: bool = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         SynchronizationPointSupport::resume(
             SynchronizationPointSupport::get(),
-            <basic_string<i8>>::to_string_view({
+            string::to_string_view({
                 String::to_std_string(t.p(), phase_name.arrow().arrow().arrow());
                 t.live()
             }),
         )
     };
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap(isolate), success).base.base)
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), success).base.base)
 }
 
 /// Waits until the given synchronization point is reached. Throws an exception
@@ -6313,39 +5789,35 @@ pub unsafe fn runtime_wait_until_blocked(args_length: i32, args_object: *mut usi
     // Waits until the given synchronization point is reached. Throws an exception
     // if the point is not armed or if a timeout is reached. The timeout is
     // provided in milliseconds.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_wait_until_blocked_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_wait_until_blocked_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_wait_until_blocked_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(
-        (*V8_FLAGS.p()).allow_natives_syntax.to_bool()
-            || (*V8_FLAGS.p()).allow_natives_for_differential_fuzzing.to_bool(),
+        V8_FLAGS.allow_natives_syntax.to_bool() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_bool(),
         c"v8_flags.allow_natives_syntax || v8_flags.allow_natives_for_differential_fuzzing"
     );
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
     check_unless_fuzzing!(is_smi_object(args.index(1)), c"IsSmi(args[1])");
     let phase_name = DirectHandle::<String>::from_handle(args.at::<String>(0));
     let mut timeout = TimeDelta::from_milliseconds(args.smi_value_at(1) as isize);
-    rt::object!(basic_string<i8>, phase_name_str = String::to_std_string(phase_name.arrow().arrow().arrow()));
+    rt::object!(string, phase_name_str = String::to_std_string(phase_name.arrow().arrow().arrow()));
     let mut success = false;
     LocalHeap::execute_while_parked::<RuntimeWaitUntilBlockedImplClosure>(
         Isolate::main_thread_local_heap(isolate),
         RuntimeWaitUntilBlockedImplClosure { success: &raw mut success, phase_name_str, timeout: &raw mut timeout },
     );
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap(isolate), success).base.base)
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), success).base.base)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeWaitUntilBlockedImplClosure {
     pub success: *mut bool,
-    pub phase_name_str: *mut basic_string<i8>,
+    pub phase_name_str: *mut string,
     pub timeout: *mut TimeDelta,
 }
 
@@ -6354,13 +5826,16 @@ impl RuntimeWaitUntilBlockedImplClosure {
     pub unsafe fn call(this: *const Self) {
         *(*this).success = SynchronizationPointSupport::wait_until_blocked(
             SynchronizationPointSupport::get(),
-            <basic_string<i8>>::to_string_view((*this).phase_name_str),
+            string::to_string_view((*this).phase_name_str),
             *(*this).timeout,
         );
     }
 }
 
-impl Call_2 for RuntimeWaitUntilBlockedImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { RuntimeWaitUntilBlockedImplClosure::call(this) }
-}
+rt::forward!(RuntimeWaitUntilBlockedImplClosure as Call: call(this: *const Self) = Self::call);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/runtime/runtime_test.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

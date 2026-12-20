@@ -4,25 +4,23 @@
 //
 // From src/base/flags.h
 
-use crate::lib::atomic::AtomicU8;
-use crate::src::builtins::builtins::JSBuiltinStateFlag;
+use crate::lib::atomic::{AtomicBaseTrue, atomic};
+use crate::src::base::hashing::HashValueWithFlags;
 use crate::src::common::globals::{
     DefineKeyedOwnPropertyFlag, DefineKeyedOwnPropertyInLiteralFlag, IsolateExecutionModeFlag, IsolateMarkingFlag,
 };
-#[cfg(feature = "builtins")]
-use crate::src::codegen::code_stub_assembler::AllocationFlag;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::cctest::ApiCheckerResult;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::constants::{AbstractTypeFlag, ClassFlag, StructFlag};
-#[cfg(feature = "torque_base")]
-use crate::src::torque::declarable::BuiltinFlag;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::implementation_visitor::FieldSectionType;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::types::ClassificationFlag;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::base::flags_unittest::{Flag1, Option_};
+#[cfg(feature = "v8")]
+use crate::src::builtins::builtins::JSBuiltinStateFlag;
 #[cfg(feature = "v8")]
 use crate::src::codegen::interface_descriptors::CallInterfaceDescriptorDataFlag;
 #[cfg(feature = "v8")]
@@ -33,8 +31,6 @@ use crate::src::compiler::js_native_context_specialization::JSNativeContextSpeci
 use crate::src::compiler::js_type_hint_lowering::JSTypeHintLoweringFlag;
 #[cfg(feature = "v8")]
 use crate::src::compiler::linkage::CallDescriptorFlag;
-#[cfg(feature = "v8")]
-use crate::src::compiler::node_matchers::AddressOption;
 #[cfg(feature = "v8")]
 use crate::src::compiler::operator::OperatorProperty;
 #[cfg(feature = "v8")]
@@ -61,6 +57,14 @@ use crate::src::objects::js_regexp::JSRegExpFlag;
 use crate::src::objects::string::Utf8EncodingFlag;
 #[cfg(feature = "v8")]
 use crate::src::parsing::parser_base::ParseFunctionFlag;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::torque::declarable::BuiltinFlag;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::code_stub_assembler::AllocationFlag;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::node_matchers::AddressOption;
 
 /// The Flags class provides a type-safe way of storing OR-combinations of enum
 /// values.
@@ -77,20 +81,55 @@ pub struct Flags<EnumT, BitfieldT = EnumT, BitfieldStorageT = BitfieldT> {
     pub _of: std::marker::PhantomData<(EnumT, BitfieldT)>,
 }
 
-pub type FlagsPropertyHandlerFlags = Flags<i32, i32, i32>;
+#[cfg(feature = "cctest")]
+pub type ApiCheckerResultFlags = Flags<ApiCheckerResult, u8>;
 
-pub type FlagsFooEnum = Flags<u32, u32, u32>;
+#[cfg(feature = "unittests")]
+pub type Flags1 = Flags<Flag1, u32>;
 
-pub type FlagsIsolateExecutionModeFlag = Flags<IsolateExecutionModeFlag, u8, AtomicU8>;
+#[cfg(feature = "unittests")]
+pub type Options = Flags<Option_, u32>;
 
-pub type FlagsBytecodeGraphBuilderFlag = Flags<u8, u8, u8>;
+pub type DefineKeyedOwnPropertyFlags = Flags<DefineKeyedOwnPropertyFlag, i32>;
+
+pub type DefineKeyedOwnPropertyInLiteralFlags = Flags<DefineKeyedOwnPropertyInLiteralFlag, i32>;
+
+#[cfg(feature = "v8")]
+pub type GCFlags = Flags<GCFlag, u8>;
+
+pub type FlagsIsolateExecutionModeFlag = Flags<IsolateExecutionModeFlag, u8, atomic<u8, AtomicBaseTrue<u8>>>;
+
+pub type IsolateMarkingFlags = Flags<IsolateMarkingFlag, u8>;
+
+#[cfg(feature = "v8")]
+pub type ParseFunctionFlags = Flags<ParseFunctionFlag, u8>;
+
+#[cfg(feature = "unittests")]
+pub type AddressOptions = Flags<AddressOption, u8>;
+
+pub type BytecodeGraphBuilderFlags = Flags<u8, u8, u8>;
+
+#[cfg(feature = "v8")]
+pub type CheckMapsFlags = Flags<CheckMapsFlag, u8>;
+
+#[cfg(feature = "torque_base")]
+pub type FieldSections = Flags<FieldSectionType, u32>;
+
+#[cfg(feature = "torque_base")]
+pub type AbstractTypeFlags = Flags<AbstractTypeFlag, i32>;
+
+#[cfg(feature = "torque_base")]
+pub type ClassFlags = Flags<ClassFlag, i32>;
+
+#[cfg(feature = "torque_base")]
+pub type StructFlags = Flags<StructFlag, i32>;
 
 impl<EnumT: Copy> Flags<EnumT, u32, u32> {
     #[inline]
     pub unsafe fn new() -> Self { Self { mask: 0, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn eq_2(self, flags: Self) -> bool { self.mask == flags.mask }
+    pub unsafe fn eq(self, flags: Self) -> bool { self.mask == flags.mask }
 
     #[inline]
     pub unsafe fn bitand_assign_flags(this: *mut Self, flags: Self) -> *mut Self {
@@ -128,45 +167,45 @@ impl<EnumT: Copy> Flags<EnumT, u32, u32> {
 
 impl<EnumT: Copy> Flags<EnumT, i32, i32> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { mask: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { mask: 0, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn bitand_assign_flags_3(this: *mut Self, flags: Self) -> *mut Self {
+    pub unsafe fn bitand_assign_flags(this: *mut Self, flags: Self) -> *mut Self {
         (*this).mask &= flags.mask;
         this
     }
 
     #[inline]
-    pub unsafe fn bitor_assign_4(this: *mut Self, flags: Self) -> *mut Self {
+    pub unsafe fn bitor_assign_2(this: *mut Self, flags: Self) -> *mut Self {
         (*this).mask |= flags.mask;
         this
     }
 
     #[inline]
-    pub unsafe fn bitnot_3(self) -> Self { Self::with_mask(!self.mask) }
+    pub unsafe fn bitnot(self) -> Self { Self::with_mask(!self.mask) }
 
     #[inline]
     pub unsafe fn to_i32(self) -> i32 { self.mask }
 
     #[inline]
-    pub unsafe fn not_2(self) -> bool { self.mask == 0 }
+    pub unsafe fn not(self) -> bool { self.mask == 0 }
 }
 
 impl<EnumT: Copy> Flags<EnumT, u8, u8> {
     #[inline]
-    pub unsafe fn new_3() -> Self { Self { mask: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { mask: 0, _of: std::marker::PhantomData } }
 
     #[inline]
     pub unsafe fn eq(self, flags: Self) -> bool { self.mask == flags.mask }
 
     #[inline]
-    pub unsafe fn bitor_assign_3(this: *mut Self, flags: Self) -> *mut Self {
+    pub unsafe fn bitor_assign_2(this: *mut Self, flags: Self) -> *mut Self {
         (*this).mask |= flags.mask;
         this
     }
 
     #[inline]
-    pub unsafe fn bitnot_2(self) -> Self { Self::with_mask(!self.mask) }
+    pub unsafe fn bitnot(self) -> Self { Self::with_mask(!self.mask) }
 
     #[inline]
     pub unsafe fn to_u8(self) -> u8 { self.mask }
@@ -207,7 +246,7 @@ pub unsafe fn hash_value<EnumT: Copy>(flags: Flags<EnumT, u8, u8>) -> usize { fl
 
 impl<EnumT: Copy> Flags<EnumT, u8> {
     #[inline]
-    pub unsafe fn bitand_assign_flags_2(this: *mut Self, flags: Self) -> *mut Self {
+    pub unsafe fn bitand_assign_flags(this: *mut Self, flags: Self) -> *mut Self {
         (*this).mask &= flags.mask;
         this
     }
@@ -277,238 +316,90 @@ pub unsafe fn bitor_2<EnumT: Copy>(
 
 impl<EnumT: Copy> Flags<EnumT, u32> {
     #[inline]
-    pub unsafe fn not_3(self) -> bool { self.mask == 0 }
-}
-
-pub trait New<EnumT>: Sized {
-    unsafe fn new(flag: EnumT) -> Self;
+    pub unsafe fn not(self) -> bool { self.mask == 0 }
 }
 
 #[cfg(feature = "cctest")]
-impl New<ApiCheckerResult> for Flags<ApiCheckerResult, u8> {
+rt::forward!(ApiCheckerResultFlags as New<ApiCheckerResult>: new(flag: ApiCheckerResult) -> Self = Self::from_flag_api_checker_result);
+
+impl New<i32> for Flags<i32, i32, i32> {
     #[inline(always)]
-    unsafe fn new(flag: ApiCheckerResult) -> Self { <Flags<ApiCheckerResult, u8>>::from_flag_api_checker_result(flag) }
+    unsafe fn new(flag: i32) -> Self { Flags::<i32, i32, i32>::from_flag(flag) }
 }
 
-impl New<i32> for FlagsPropertyHandlerFlags {
+impl New<u32> for Flags<u32, u32, u32> {
     #[inline(always)]
-    unsafe fn new(flag: i32) -> Self { FlagsPropertyHandlerFlags::from_flag(flag) }
+    unsafe fn new(flag: u32) -> Self { Flags::<u32, u32, u32>::from_flag(flag) }
 }
 
-impl New<u32> for FlagsFooEnum {
+impl New<u8> for BytecodeGraphBuilderFlags {
     #[inline(always)]
-    unsafe fn new(flag: u32) -> Self { FlagsFooEnum::from_flag(flag) }
-}
-
-impl New<u8> for FlagsBytecodeGraphBuilderFlag {
-    #[inline(always)]
-    unsafe fn new(flag: u8) -> Self { FlagsBytecodeGraphBuilderFlag::from_flag(flag) }
+    unsafe fn new(flag: u8) -> Self { BytecodeGraphBuilderFlags::from_flag(flag) }
 }
 
 #[cfg(feature = "unittests")]
-impl New<Flag1> for Flags<Flag1, u32> {
-    #[inline(always)]
-    unsafe fn new(flag: Flag1) -> Self { <Flags<Flag1, u32>>::from_flag_flag1(flag) }
-}
-
+rt::forward!(Flags1 as New<Flag1>: new(flag: Flag1) -> Self = Self::from_flag_flag1);
 #[cfg(feature = "unittests")]
-impl New<Option_> for Flags<Option_, u32> {
-    #[inline(always)]
-    unsafe fn new(flag: Option_) -> Self { <Flags<Option_, u32>>::from_flag_option(flag) }
-}
-
+rt::forward!(Options as New<Option_>: new(flag: Option_) -> Self = Self::from_flag_option);
 #[cfg(feature = "v8")]
-impl New<NativeAccessorType> for Flags<NativeAccessorType, i32> {
-    #[inline(always)]
-    unsafe fn new(flag: NativeAccessorType) -> Self {
-        <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(flag)
-    }
-}
-
+rt::forward!(Flags<NativeAccessorType, i32> as New<NativeAccessorType>: new(flag: NativeAccessorType) -> Self = <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type);
 #[cfg(feature = "v8")]
-impl New<JSBuiltinStateFlag> for Flags<JSBuiltinStateFlag, i32> {
-    #[inline(always)]
-    unsafe fn new(flag: JSBuiltinStateFlag) -> Self {
-        <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(flag)
-    }
-}
-
+rt::forward!(Flags<JSBuiltinStateFlag, i32> as New<JSBuiltinStateFlag>: new(flag: JSBuiltinStateFlag) -> Self = <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag);
 #[cfg(feature = "v8")]
-impl New<CallInterfaceDescriptorDataFlag> for Flags<CallInterfaceDescriptorDataFlag, u32> {
-    #[inline(always)]
-    unsafe fn new(flag: CallInterfaceDescriptorDataFlag) -> Self {
-        <Flags<CallInterfaceDescriptorDataFlag, u32>>::from_flag_call_interface_descriptor_data_flag(flag)
-    }
-}
-
+rt::forward!(Flags<CallInterfaceDescriptorDataFlag, u32> as New<CallInterfaceDescriptorDataFlag>: new(flag: CallInterfaceDescriptorDataFlag) -> Self = <Flags<CallInterfaceDescriptorDataFlag, u32>>::from_flag_call_interface_descriptor_data_flag);
 #[cfg(feature = "builtins")]
-impl New<AllocationFlag> for Flags<AllocationFlag, u8> {
-    #[inline(always)]
-    unsafe fn new(flag: AllocationFlag) -> Self { <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(flag) }
-}
-
+rt::forward!(Flags<AllocationFlag, u8> as New<AllocationFlag>: new(flag: AllocationFlag) -> Self = <Flags<AllocationFlag, u8>>::from_flag_allocation_flag);
 #[cfg(feature = "v8")]
-impl New<GarbageCollectionFlagValues> for Flags<GarbageCollectionFlagValues, u8> {
-    #[inline(always)]
-    unsafe fn new(flag: GarbageCollectionFlagValues) -> Self {
-        <Flags<GarbageCollectionFlagValues, u8>>::from_flag_garbage_collection_flag_values(flag)
-    }
-}
-
+rt::forward!(Flags<GarbageCollectionFlagValues, u8> as New<GarbageCollectionFlagValues>: new(flag: GarbageCollectionFlagValues) -> Self = <Flags<GarbageCollectionFlagValues, u8>>::from_flag_garbage_collection_flag_values);
 #[cfg(feature = "v8")]
-impl New<DefineKeyedOwnPropertyFlag> for Flags<DefineKeyedOwnPropertyFlag, i32> {
-    #[inline(always)]
-    unsafe fn new(flag: DefineKeyedOwnPropertyFlag) -> Self {
-        <Flags<DefineKeyedOwnPropertyFlag, i32>>::from_flag_define_keyed_own_property_flag(flag)
-    }
-}
-
+rt::forward!(DefineKeyedOwnPropertyFlags as New<DefineKeyedOwnPropertyFlag>: new(flag: DefineKeyedOwnPropertyFlag) -> Self = Self::from_flag_define_keyed_own_property_flag);
 #[cfg(feature = "v8")]
-impl New<DefineKeyedOwnPropertyInLiteralFlag> for Flags<DefineKeyedOwnPropertyInLiteralFlag, i32> {
-    #[inline(always)]
-    unsafe fn new(flag: DefineKeyedOwnPropertyInLiteralFlag) -> Self {
-        <Flags<DefineKeyedOwnPropertyInLiteralFlag, i32>>::from_flag_define_keyed_own_property_in_literal_flag(flag)
-    }
-}
-
+rt::forward!(DefineKeyedOwnPropertyInLiteralFlags as New<DefineKeyedOwnPropertyInLiteralFlag>: new(flag: DefineKeyedOwnPropertyInLiteralFlag) -> Self = Self::from_flag_define_keyed_own_property_in_literal_flag);
 #[cfg(feature = "v8")]
-impl New<GCFlag> for Flags<GCFlag, u8> {
-    #[inline(always)]
-    unsafe fn new(flag: GCFlag) -> Self { <Flags<GCFlag, u8>>::from_flag_gc_flag(flag) }
-}
-
+rt::forward!(GCFlags as New<GCFlag>: new(flag: GCFlag) -> Self = Self::from_flag_gc_flag);
 #[cfg(feature = "v8")]
-impl New<IsolateMarkingFlag> for Flags<IsolateMarkingFlag, u8> {
-    #[inline(always)]
-    unsafe fn new(flag: IsolateMarkingFlag) -> Self {
-        <Flags<IsolateMarkingFlag, u8>>::from_flag_isolate_marking_flag(flag)
-    }
-}
-
+rt::forward!(IsolateMarkingFlags as New<IsolateMarkingFlag>: new(flag: IsolateMarkingFlag) -> Self = Self::from_flag_isolate_marking_flag);
 #[cfg(feature = "v8")]
-impl New<JSRegExpFlag> for Flags<JSRegExpFlag, u32> {
-    #[inline(always)]
-    unsafe fn new(flag: JSRegExpFlag) -> Self { <Flags<JSRegExpFlag, u32>>::from_flag_js_regexp_flag(flag) }
-}
-
+rt::forward!(Flags<JSRegExpFlag, u32> as New<JSRegExpFlag>: new(flag: JSRegExpFlag) -> Self = <Flags<JSRegExpFlag, u32>>::from_flag_js_regexp_flag);
 #[cfg(feature = "v8")]
-impl New<MemoryChunkFlag> for Flags<MemoryChunkFlag, usize> {
-    #[inline(always)]
-    unsafe fn new(flag: MemoryChunkFlag) -> Self { <Flags<MemoryChunkFlag, usize>>::from_flag_memory_chunk_flag(flag) }
-}
-
+rt::forward!(Flags<MemoryChunkFlag, usize> as New<MemoryChunkFlag>: new(flag: MemoryChunkFlag) -> Self = <Flags<MemoryChunkFlag, usize>>::from_flag_memory_chunk_flag);
 #[cfg(feature = "v8")]
-impl New<ParseFunctionFlag> for Flags<ParseFunctionFlag, u8> {
-    #[inline(always)]
-    unsafe fn new(flag: ParseFunctionFlag) -> Self {
-        <Flags<ParseFunctionFlag, u8>>::from_flag_parse_function_flag(flag)
-    }
-}
-
+rt::forward!(ParseFunctionFlags as New<ParseFunctionFlag>: new(flag: ParseFunctionFlag) -> Self = Self::from_flag_parse_function_flag);
 #[cfg(feature = "v8")]
-impl New<Utf8EncodingFlag> for Flags<Utf8EncodingFlag, i32> {
-    #[inline(always)]
-    unsafe fn new(flag: Utf8EncodingFlag) -> Self { <Flags<Utf8EncodingFlag, i32>>::from_flag_utf8_encoding_flag(flag) }
-}
-
+rt::forward!(Flags<Utf8EncodingFlag, i32> as New<Utf8EncodingFlag>: new(flag: Utf8EncodingFlag) -> Self = <Flags<Utf8EncodingFlag, i32>>::from_flag_utf8_encoding_flag);
 #[cfg(feature = "unittests")]
-impl New<AddressOption> for Flags<AddressOption, u8> {
-    #[inline(always)]
-    unsafe fn new(flag: AddressOption) -> Self { <Flags<AddressOption, u8>>::from_flag_address_option(flag) }
-}
-
+rt::forward!(AddressOptions as New<AddressOption>: new(flag: AddressOption) -> Self = Self::from_flag_address_option);
 #[cfg(feature = "v8")]
-impl New<CallDescriptorFlag> for Flags<CallDescriptorFlag, u32> {
-    #[inline(always)]
-    unsafe fn new(flag: CallDescriptorFlag) -> Self {
-        <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(flag)
-    }
-}
-
+rt::forward!(Flags<CallDescriptorFlag, u32> as New<CallDescriptorFlag>: new(flag: CallDescriptorFlag) -> Self = <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag);
 #[cfg(feature = "v8")]
-impl New<CheckMapsFlag> for Flags<CheckMapsFlag, u8> {
-    #[inline(always)]
-    unsafe fn new(flag: CheckMapsFlag) -> Self { <Flags<CheckMapsFlag, u8>>::from_flag_check_maps_flag(flag) }
-}
-
+rt::forward!(CheckMapsFlags as New<CheckMapsFlag>: new(flag: CheckMapsFlag) -> Self = Self::from_flag_check_maps_flag);
 #[cfg(feature = "v8")]
-impl New<JSCallReducerFlag> for Flags<JSCallReducerFlag, u32> {
-    #[inline(always)]
-    unsafe fn new(flag: JSCallReducerFlag) -> Self {
-        <Flags<JSCallReducerFlag, u32>>::from_flag_js_call_reducer_flag(flag)
-    }
-}
-
+rt::forward!(Flags<JSCallReducerFlag, u32> as New<JSCallReducerFlag>: new(flag: JSCallReducerFlag) -> Self = <Flags<JSCallReducerFlag, u32>>::from_flag_js_call_reducer_flag);
 #[cfg(feature = "v8")]
-impl New<JSNativeContextSpecializationFlag> for Flags<JSNativeContextSpecializationFlag, u32> {
-    #[inline(always)]
-    unsafe fn new(flag: JSNativeContextSpecializationFlag) -> Self {
-        <Flags<JSNativeContextSpecializationFlag, u32>>::from_flag_js_native_context_specialization_flag(flag)
-    }
-}
-
+rt::forward!(Flags<JSNativeContextSpecializationFlag, u32> as New<JSNativeContextSpecializationFlag>: new(flag: JSNativeContextSpecializationFlag) -> Self = <Flags<JSNativeContextSpecializationFlag, u32>>::from_flag_js_native_context_specialization_flag);
 #[cfg(feature = "v8")]
-impl New<JSTypeHintLoweringFlag> for Flags<JSTypeHintLoweringFlag, u32> {
-    #[inline(always)]
-    unsafe fn new(flag: JSTypeHintLoweringFlag) -> Self {
-        <Flags<JSTypeHintLoweringFlag, u32>>::from_flag_js_type_hint_lowering_flag(flag)
-    }
-}
-
+rt::forward!(Flags<JSTypeHintLoweringFlag, u32> as New<JSTypeHintLoweringFlag>: new(flag: JSTypeHintLoweringFlag) -> Self = <Flags<JSTypeHintLoweringFlag, u32>>::from_flag_js_type_hint_lowering_flag);
 #[cfg(feature = "v8")]
-impl New<OperatorProperty> for Flags<OperatorProperty, u8> {
-    #[inline(always)]
-    unsafe fn new(flag: OperatorProperty) -> Self { <Flags<OperatorProperty, u8>>::from_flag_operator_property(flag) }
-}
-
+rt::forward!(Flags<OperatorProperty, u8> as New<OperatorProperty>: new(flag: OperatorProperty) -> Self = <Flags<OperatorProperty, u8>>::from_flag_operator_property);
 #[cfg(feature = "v8")]
-impl New<SchedulerFlag> for Flags<SchedulerFlag, u32> {
-    #[inline(always)]
-    unsafe fn new(flag: SchedulerFlag) -> Self { <Flags<SchedulerFlag, u32>>::from_flag_scheduler_flag(flag) }
-}
-
+rt::forward!(Flags<SchedulerFlag, u32> as New<SchedulerFlag>: new(flag: SchedulerFlag) -> Self = <Flags<SchedulerFlag, u32>>::from_flag_scheduler_flag);
 #[cfg(feature = "v8")]
-impl New<TyperFlag> for Flags<TyperFlag, u8> {
-    #[inline(always)]
-    unsafe fn new(flag: TyperFlag) -> Self { <Flags<TyperFlag, u8>>::from_flag_typer_flag(flag) }
-}
-
+rt::forward!(Flags<TyperFlag, u8> as New<TyperFlag>: new(flag: TyperFlag) -> Self = <Flags<TyperFlag, u8>>::from_flag_typer_flag);
 #[cfg(feature = "torque_base")]
-impl New<FieldSectionType> for Flags<FieldSectionType, u32> {
-    #[inline(always)]
-    unsafe fn new(flag: FieldSectionType) -> Self { <Flags<FieldSectionType, u32>>::from_flag_field_section_type(flag) }
-}
-
+rt::forward!(FieldSections as New<FieldSectionType>: new(flag: FieldSectionType) -> Self = Self::from_flag_field_section_type);
 #[cfg(feature = "torque_base")]
-impl New<AbstractTypeFlag> for Flags<AbstractTypeFlag, i32> {
-    #[inline(always)]
-    unsafe fn new(flag: AbstractTypeFlag) -> Self { <Flags<AbstractTypeFlag, i32>>::from_flag_abstract_type_flag(flag) }
-}
-
+rt::forward!(AbstractTypeFlags as New<AbstractTypeFlag>: new(flag: AbstractTypeFlag) -> Self = Self::from_flag_abstract_type_flag);
 #[cfg(feature = "torque_base")]
-impl New<BuiltinFlag> for Flags<BuiltinFlag, i32> {
-    #[inline(always)]
-    unsafe fn new(flag: BuiltinFlag) -> Self { <Flags<BuiltinFlag, i32>>::from_flag_builtin_flag(flag) }
-}
-
+rt::forward!(Flags<BuiltinFlag, i32> as New<BuiltinFlag>: new(flag: BuiltinFlag) -> Self = <Flags<BuiltinFlag, i32>>::from_flag_builtin_flag);
 #[cfg(feature = "torque_base")]
-impl New<ClassFlag> for Flags<ClassFlag, i32> {
-    #[inline(always)]
-    unsafe fn new(flag: ClassFlag) -> Self { <Flags<ClassFlag, i32>>::from_flag_class_flag(flag) }
-}
-
+rt::forward!(ClassFlags as New<ClassFlag>: new(flag: ClassFlag) -> Self = Self::from_flag_class_flag);
 #[cfg(feature = "torque_base")]
-impl New<StructFlag> for Flags<StructFlag, i32> {
-    #[inline(always)]
-    unsafe fn new(flag: StructFlag) -> Self { <Flags<StructFlag, i32>>::from_flag_struct_flag(flag) }
-}
-
+rt::forward!(StructFlags as New<StructFlag>: new(flag: StructFlag) -> Self = Self::from_flag_struct_flag);
 #[cfg(feature = "torque_base")]
-impl New<ClassificationFlag> for Flags<ClassificationFlag, i32> {
-    #[inline(always)]
-    unsafe fn new(flag: ClassificationFlag) -> Self {
-        <Flags<ClassificationFlag, i32>>::from_flag_classification_flag(flag)
-    }
+rt::forward!(Flags<ClassificationFlag, i32> as New<ClassificationFlag>: new(flag: ClassificationFlag) -> Self = <Flags<ClassificationFlag, i32>>::from_flag_classification_flag);
+
+pub trait New<EnumT>: Sized {
+    unsafe fn new(flag: EnumT) -> Self;
 }
 
 pub trait Set: Sized {
@@ -516,43 +407,19 @@ pub trait Set: Sized {
 }
 
 #[cfg(feature = "v8")]
-impl Set for Flags<IsolateMarkingFlag, u8> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
-        <Flags<IsolateMarkingFlag, u8>>::set_2(this, flags, value)
-    }
-}
-
+rt::forward!(IsolateMarkingFlags as Set: set(this: *mut Self, flags: *const Self, value: bool) -> *mut Self = Self::set_2);
 #[cfg(feature = "v8")]
-impl Set for FlagsPropertyHandlerFlags {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
-        FlagsPropertyHandlerFlags::set_2(this, flags, value)
-    }
-}
-
+rt::forward!(Flags<i32, i32, i32> as Set: set(this: *mut Self, flags: *const Self, value: bool) -> *mut Self = Flags::<i32, i32, i32>::set_2);
 #[cfg(feature = "torque_base")]
-impl Set for FlagsFooEnum {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
-        FlagsFooEnum::set_2(this, flags, value)
-    }
-}
+rt::forward!(Flags<u32, u32, u32> as Set: set(this: *mut Self, flags: *const Self, value: bool) -> *mut Self = Flags::<u32, u32, u32>::set_2);
 
-pub trait HashValue: Sized {
-    unsafe fn hash_value(flags: Self) -> usize;
-}
-
-impl<EnumT: Copy> HashValue for Flags<EnumT, u8, u8> {
+impl<EnumT: Copy> HashValueWithFlags for Flags<EnumT, u8, u8> {
     #[inline(always)]
     unsafe fn hash_value(flags: Self) -> usize { hash_value::<EnumT>(flags) }
 }
 
 #[cfg(feature = "v8")]
-impl HashValue for Flags<CallDescriptorFlag, u32> {
-    #[inline(always)]
-    unsafe fn hash_value(flags: Self) -> usize { flags::hash_value(flags) }
-}
+rt::forward!(Flags<CallDescriptorFlag, u32> as HashValueWithFlags: hash_value(flags: Self) -> usize = flags::hash_value);
 
 pub trait Bitand: Sized {
     unsafe fn bitand(flags1: Self, flags2: Self) -> Self;
@@ -574,10 +441,7 @@ impl<EnumT: Copy> Bitand for Flags<EnumT, u8, u8> {
 }
 
 #[cfg(feature = "v8")]
-impl Bitand for Flags<MemoryChunkFlag, usize> {
-    #[inline(always)]
-    unsafe fn bitand(flags1: Self, flags2: Self) -> Self { bitand_memory_chunk_flag(flags1, flags2) }
-}
+rt::forward!(Flags<MemoryChunkFlag, usize> as Bitand: bitand(flags1: Self, flags2: Self) -> Self = bitand_memory_chunk_flag);
 
 pub trait BitorAssign: Sized {
     unsafe fn bitor_assign(this: *mut Self, flags: Self) -> *mut Self;
@@ -590,7 +454,7 @@ pub trait Bitor: Sized {
 impl<EnumT: Copy> BitorAssign for Flags<EnumT, u8, u8> {
     #[inline(always)]
     unsafe fn bitor_assign(this: *mut Self, flags: Self) -> *mut Self {
-        Flags::<EnumT, u8, u8>::bitor_assign_3(this, flags)
+        Flags::<EnumT, u8, u8>::bitor_assign_2(this, flags)
     }
 }
 
@@ -604,25 +468,14 @@ impl<EnumT: Copy> BitorAssign for Flags<EnumT, u32, u32> {
 impl<EnumT: Copy> BitorAssign for Flags<EnumT, i32, i32> {
     #[inline(always)]
     unsafe fn bitor_assign(this: *mut Self, flags: Self) -> *mut Self {
-        Flags::<EnumT, i32, i32>::bitor_assign_4(this, flags)
+        Flags::<EnumT, i32, i32>::bitor_assign_2(this, flags)
     }
 }
 
 #[cfg(feature = "v8")]
-impl BitorAssign for Flags<MemoryChunkFlag, usize> {
-    #[inline(always)]
-    unsafe fn bitor_assign(this: *mut Self, flags: Self) -> *mut Self {
-        <Flags<MemoryChunkFlag, usize>>::bitor_assign_memory_chunk_flag(this, flags)
-    }
-}
-
+rt::forward!(Flags<MemoryChunkFlag, usize> as BitorAssign: bitor_assign(this: *mut Self, flags: Self) -> *mut Self = <Flags<MemoryChunkFlag, usize>>::bitor_assign_2);
 #[cfg(feature = "torque_base")]
-impl Bitor for Flags<AbstractTypeFlag, i32> {
-    #[inline(always)]
-    unsafe fn bitor(flags1: Self, flags2: Self) -> Self {
-        crate::src::torque::copies::src::base::flags::bitor(flags1, flags2)
-    }
-}
+rt::forward!(AbstractTypeFlags as Bitor: bitor(flags1: Self, flags2: Self) -> Self = crate::src::torque::copies::src::base::flags::bitor);
 
 impl<EnumT: Copy> Bitor for Flags<EnumT, u8, u8> {
     #[inline(always)]
@@ -635,7 +488,4 @@ impl<EnumT: Copy> Bitor for Flags<EnumT, u32, u32> {
 }
 
 #[cfg(feature = "v8")]
-impl Bitor for Flags<MemoryChunkFlag, usize> {
-    #[inline(always)]
-    unsafe fn bitor(flags1: Self, flags2: Self) -> Self { flags::bitor(flags1, flags2) }
-}
+rt::forward!(Flags<MemoryChunkFlag, usize> as Bitor: bitor(flags1: Self, flags2: Self) -> Self = flags::bitor);

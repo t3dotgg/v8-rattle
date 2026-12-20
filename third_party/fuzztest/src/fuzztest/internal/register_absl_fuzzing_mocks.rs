@@ -40,7 +40,7 @@ use crate::lib::absl::base::fast_type_id::{
     fast_type_id_fn_90, fast_type_id_fn_91, fast_type_id_fn_92, fast_type_id_fn_93, fast_type_id_fn_94,
     fast_type_id_fn_95, fast_type_id_fn_96, fast_type_id_fn_97, fast_type_id_fn_98, fast_type_id_fn_99,
 };
-use crate::lib::absl::functional::function_ref::FunctionRef_12;
+use crate::lib::absl::functional::function_ref::FunctionRef_5;
 use crate::lib::absl::random::beta_distribution::beta_distribution;
 use crate::lib::absl::random::distributions::{INTERVAL_CLOSED_CLOSED, INTERVAL_CLOSED_OPEN};
 use crate::lib::absl::random::exponential_distribution::exponential_distribution;
@@ -53,15 +53,18 @@ use crate::lib::absl::random::poisson_distribution::poisson_distribution;
 use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
 use crate::lib::absl::random::uniform_real_distribution::uniform_real_distribution;
 use crate::lib::absl::random::zipf_distribution::zipf_distribution;
-use crate::lib::absl::utility::utility::{apply, apply_impl_uniform_ref, apply_ref, apply_ref_2};
+use crate::lib::absl::utility::utility::{apply, apply_impl_uniform, apply_ref, apply_ref_2};
 use crate::lib::tuple::{
-    TupleF64I16, TupleF64I32, TupleF64I64, TupleF64I8, TupleF64Isize, TupleF64U16, TupleF64U32, TupleF64U64,
-    TupleF64U8, TupleF64Usize, TupleI16, TupleI32I32I32_5, TupleI64, TupleI8, TupleIsizeIsize, TupleU16U16,
-    TupleU32U32U32, TupleU64, TupleU8U8U8, TupleUsizeUsize, tuple, tuple_12, tuple_2, tuple_5,
+    TupleI16, TupleI32, TupleI64, TupleI8, TupleI8I8, TupleIsize, TupleU16, TupleU32, TupleU64, TupleU8, TupleUsize,
+    tuple, tuple_0,
 };
-use crate::src::api::api;
-use crate::src::maglev::maglev_graph_builder;
-use crate::src::maglev::maglev_graph_builder::Call_3;
+use crate::lib::type_traits::{CallWithMin, CallWithTest};
+use crate::src::copies::lib::tuple::{TupleI32I32, TupleU16U16, TupleU32U32};
+use crate::src::objects::backing_store;
+use crate::test_::unittests::copies::lib::absl::random::internal::fast_uniform_bits::GENERATE_MIN;
+use crate::test_::unittests::copies::lib::tuple::{
+    TupleF32, TupleF32F32, TupleF64, TupleF64F64, TupleI16I16, TupleU8U8, TupleUsizeUsize,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::{
     FuzzingMockStream, FuzzingMockStreamInstruction,
 };
@@ -93,12 +96,7 @@ impl ImplBernoulli {
     }
 }
 
-impl maglev_graph_builder::Call<*mut ImplBernoulli, f64, bool, (), (), (), (), (), (), (), (), (), ()>
-    for ImplBernoulli
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p: f64) -> bool { ImplBernoulli::call(this, p) }
-}
+rt::forward!(ImplBernoulli as CallWithTest<*mut ImplBernoulli, f64, bool, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, p: f64) -> bool = Self::call);
 
 /// Beta
 #[repr(C)]
@@ -140,15 +138,8 @@ impl ImplBeta<f32> {
     }
 }
 
-impl Call_3<*mut ImplBeta<f64>, f64, f64> for ImplBeta<f64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: f64, b: f64) -> f64 { ImplBeta::<f64>::call(this, a, b) }
-}
-
-impl Call_3<*mut ImplBeta<f32>, f32, f32> for ImplBeta<f32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: f32, b: f32) -> f32 { ImplBeta::<f32>::call(this, a, b) }
-}
+rt::forward!(ImplBeta<f64> as CallWithMin<*mut ImplBeta<f64>, f64, f64>: call(this: *mut Self, a: f64, b: f64) -> f64 = ImplBeta::<f64>::call);
+rt::forward!(ImplBeta<f32> as CallWithMin<*mut ImplBeta<f32>, f32, f32>: call(this: *mut Self, a: f32, b: f32) -> f32 = ImplBeta::<f32>::call);
 
 /// Exponential
 #[repr(C)]
@@ -202,19 +193,8 @@ impl ImplExponential<f32> {
     }
 }
 
-impl maglev_graph_builder::Call<*mut ImplExponential<f64>, f64, f64, (), (), (), (), (), (), (), (), (), ()>
-    for ImplExponential<f64>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f64) -> f64 { ImplExponential::<f64>::call(this, lambda) }
-}
-
-impl maglev_graph_builder::Call<*mut ImplExponential<f32>, f32, f32, (), (), (), (), (), (), (), (), (), ()>
-    for ImplExponential<f32>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f32) -> f32 { ImplExponential::<f32>::call(this, lambda) }
-}
+rt::forward!(ImplExponential<f64> as CallWithTest<*mut ImplExponential<f64>, f64, f64, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f64) -> f64 = ImplExponential::<f64>::call);
+rt::forward!(ImplExponential<f32> as CallWithTest<*mut ImplExponential<f32>, f32, f32, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f32) -> f32 = ImplExponential::<f32>::call);
 
 /// Gaussian
 #[repr(C)]
@@ -268,15 +248,8 @@ impl ImplGaussian<f32> {
     }
 }
 
-impl Call_3<*mut ImplGaussian<f64>, f64, f64> for ImplGaussian<f64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, mean: f64, sigma: f64) -> f64 { ImplGaussian::<f64>::call(this, mean, sigma) }
-}
-
-impl Call_3<*mut ImplGaussian<f32>, f32, f32> for ImplGaussian<f32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, mean: f32, sigma: f32) -> f32 { ImplGaussian::<f32>::call(this, mean, sigma) }
-}
+rt::forward!(ImplGaussian<f64> as CallWithMin<*mut ImplGaussian<f64>, f64, f64>: call(this: *mut Self, mean: f64, sigma: f64) -> f64 = ImplGaussian::<f64>::call);
+rt::forward!(ImplGaussian<f32> as CallWithMin<*mut ImplGaussian<f32>, f32, f32>: call(this: *mut Self, mean: f32, sigma: f32) -> f32 = ImplGaussian::<f32>::call);
 
 /// LogUniform
 #[repr(C)]
@@ -548,63 +521,20 @@ impl ImplLogUniform<u16> {
     }
 }
 
-pub trait Call<T, U, IntType>: Sized {
-    unsafe fn call(this: *mut Self, a: T, b: U, base: U) -> IntType;
-}
-
 impl Call<i8, i8, i8> for ImplLogUniform<i8> {
     #[inline(always)]
     unsafe fn call(this: *mut Self, a: i8, b: i8, base: i8) -> i8 { ImplLogUniform::<i8>::call(this, a, b, base) }
 }
 
-impl Call<i32, i32, i32> for ImplLogUniform<i32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: i32, b: i32, base: i32) -> i32 { ImplLogUniform::<i32>::call(this, a, b, base) }
-}
-
-impl Call<i64, i64, i64> for ImplLogUniform<i64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: i64, b: i64, base: i64) -> i64 { ImplLogUniform::<i64>::call(this, a, b, base) }
-}
-
-impl Call<isize, isize, isize> for ImplLogUniform<isize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: isize, b: isize, base: isize) -> isize {
-        ImplLogUniform::<isize>::call(this, a, b, base)
-    }
-}
-
-impl Call<i16, i16, i16> for ImplLogUniform<i16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: i16, b: i16, base: i16) -> i16 { ImplLogUniform::<i16>::call(this, a, b, base) }
-}
-
-impl Call<u8, u8, u8> for ImplLogUniform<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: u8, b: u8, base: u8) -> u8 { ImplLogUniform::<u8>::call(this, a, b, base) }
-}
-
-impl Call<u32, u32, u32> for ImplLogUniform<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: u32, b: u32, base: u32) -> u32 { ImplLogUniform::<u32>::call(this, a, b, base) }
-}
-
-impl Call<u64, u64, u64> for ImplLogUniform<u64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: u64, b: u64, base: u64) -> u64 { ImplLogUniform::<u64>::call(this, a, b, base) }
-}
-
-impl Call<usize, usize, usize> for ImplLogUniform<usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: usize, b: usize, base: usize) -> usize {
-        ImplLogUniform::<usize>::call(this, a, b, base)
-    }
-}
-
-impl Call<u16, u16, u16> for ImplLogUniform<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, a: u16, b: u16, base: u16) -> u16 { ImplLogUniform::<u16>::call(this, a, b, base) }
-}
+rt::forward!(ImplLogUniform<i32> as Call<i32, i32, i32>: call(this: *mut Self, a: i32, b: i32, base: i32) -> i32 = ImplLogUniform::<i32>::call);
+rt::forward!(ImplLogUniform<i64> as Call<i64, i64, i64>: call(this: *mut Self, a: i64, b: i64, base: i64) -> i64 = ImplLogUniform::<i64>::call);
+rt::forward!(ImplLogUniform<isize> as Call<isize, isize, isize>: call(this: *mut Self, a: isize, b: isize, base: isize) -> isize = ImplLogUniform::<isize>::call);
+rt::forward!(ImplLogUniform<i16> as Call<i16, i16, i16>: call(this: *mut Self, a: i16, b: i16, base: i16) -> i16 = ImplLogUniform::<i16>::call);
+rt::forward!(ImplLogUniform<u8> as Call<u8, u8, u8>: call(this: *mut Self, a: u8, b: u8, base: u8) -> u8 = ImplLogUniform::<u8>::call);
+rt::forward!(ImplLogUniform<u32> as Call<u32, u32, u32>: call(this: *mut Self, a: u32, b: u32, base: u32) -> u32 = ImplLogUniform::<u32>::call);
+rt::forward!(ImplLogUniform<u64> as Call<u64, u64, u64>: call(this: *mut Self, a: u64, b: u64, base: u64) -> u64 = ImplLogUniform::<u64>::call);
+rt::forward!(ImplLogUniform<usize> as Call<usize, usize, usize>: call(this: *mut Self, a: usize, b: usize, base: usize) -> usize = ImplLogUniform::<usize>::call);
+rt::forward!(ImplLogUniform<u16> as Call<u16, u16, u16>: call(this: *mut Self, a: u16, b: u16, base: u16) -> u16 = ImplLogUniform::<u16>::call);
 
 /// Poisson
 #[repr(C)]
@@ -804,75 +734,20 @@ impl ImplPoisson<u16> {
     }
 }
 
-impl maglev_graph_builder::Call<*mut ImplPoisson<i8>, f64, i8, (), (), (), (), (), (), (), (), (), ()>
-    for ImplPoisson<i8>
-{
+impl CallWithTest<*mut ImplPoisson<i8>, f64, i8, (), (), (), (), (), (), (), (), (), ()> for ImplPoisson<i8> {
     #[inline(always)]
     unsafe fn call(this: *mut Self, lambda: f64) -> i8 { ImplPoisson::<i8>::call(this, lambda) }
 }
 
-impl maglev_graph_builder::Call<*mut ImplPoisson<i32>, f64, i32, (), (), (), (), (), (), (), (), (), ()>
-    for ImplPoisson<i32>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f64) -> i32 { ImplPoisson::<i32>::call(this, lambda) }
-}
-
-impl maglev_graph_builder::Call<*mut ImplPoisson<i64>, f64, i64, (), (), (), (), (), (), (), (), (), ()>
-    for ImplPoisson<i64>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f64) -> i64 { ImplPoisson::<i64>::call(this, lambda) }
-}
-
-impl maglev_graph_builder::Call<*mut ImplPoisson<isize>, f64, isize, (), (), (), (), (), (), (), (), (), ()>
-    for ImplPoisson<isize>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f64) -> isize { ImplPoisson::<isize>::call(this, lambda) }
-}
-
-impl maglev_graph_builder::Call<*mut ImplPoisson<i16>, f64, i16, (), (), (), (), (), (), (), (), (), ()>
-    for ImplPoisson<i16>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f64) -> i16 { ImplPoisson::<i16>::call(this, lambda) }
-}
-
-impl maglev_graph_builder::Call<*mut ImplPoisson<u8>, f64, u8, (), (), (), (), (), (), (), (), (), ()>
-    for ImplPoisson<u8>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f64) -> u8 { ImplPoisson::<u8>::call(this, lambda) }
-}
-
-impl maglev_graph_builder::Call<*mut ImplPoisson<u32>, f64, u32, (), (), (), (), (), (), (), (), (), ()>
-    for ImplPoisson<u32>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f64) -> u32 { ImplPoisson::<u32>::call(this, lambda) }
-}
-
-impl maglev_graph_builder::Call<*mut ImplPoisson<u64>, f64, u64, (), (), (), (), (), (), (), (), (), ()>
-    for ImplPoisson<u64>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f64) -> u64 { ImplPoisson::<u64>::call(this, lambda) }
-}
-
-impl maglev_graph_builder::Call<*mut ImplPoisson<usize>, f64, usize, (), (), (), (), (), (), (), (), (), ()>
-    for ImplPoisson<usize>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f64) -> usize { ImplPoisson::<usize>::call(this, lambda) }
-}
-
-impl maglev_graph_builder::Call<*mut ImplPoisson<u16>, f64, u16, (), (), (), (), (), (), (), (), (), ()>
-    for ImplPoisson<u16>
-{
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, lambda: f64) -> u16 { ImplPoisson::<u16>::call(this, lambda) }
-}
+rt::forward!(ImplPoisson<i32> as CallWithTest<*mut ImplPoisson<i32>, f64, i32, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f64) -> i32 = ImplPoisson::<i32>::call);
+rt::forward!(ImplPoisson<i64> as CallWithTest<*mut ImplPoisson<i64>, f64, i64, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f64) -> i64 = ImplPoisson::<i64>::call);
+rt::forward!(ImplPoisson<isize> as CallWithTest<*mut ImplPoisson<isize>, f64, isize, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f64) -> isize = ImplPoisson::<isize>::call);
+rt::forward!(ImplPoisson<i16> as CallWithTest<*mut ImplPoisson<i16>, f64, i16, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f64) -> i16 = ImplPoisson::<i16>::call);
+rt::forward!(ImplPoisson<u8> as CallWithTest<*mut ImplPoisson<u8>, f64, u8, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f64) -> u8 = ImplPoisson::<u8>::call);
+rt::forward!(ImplPoisson<u32> as CallWithTest<*mut ImplPoisson<u32>, f64, u32, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f64) -> u32 = ImplPoisson::<u32>::call);
+rt::forward!(ImplPoisson<u64> as CallWithTest<*mut ImplPoisson<u64>, f64, u64, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f64) -> u64 = ImplPoisson::<u64>::call);
+rt::forward!(ImplPoisson<usize> as CallWithTest<*mut ImplPoisson<usize>, f64, usize, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f64) -> usize = ImplPoisson::<usize>::call);
+rt::forward!(ImplPoisson<u16> as CallWithTest<*mut ImplPoisson<u16>, f64, u16, (), (), (), (), (), (), (), (), (), ()>: call(this: *mut Self, lambda: f64) -> u16 = ImplPoisson::<u16>::call);
 
 /// Zipf
 #[repr(C)]
@@ -1067,50 +942,15 @@ impl Call<i8, f64, i8> for ImplZipf<i8> {
     unsafe fn call(this: *mut Self, k: i8, q: f64, v: f64) -> i8 { ImplZipf::<i8>::call(this, k, q, v) }
 }
 
-impl Call<i32, f64, i32> for ImplZipf<i32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, k: i32, q: f64, v: f64) -> i32 { ImplZipf::<i32>::call(this, k, q, v) }
-}
-
-impl Call<i64, f64, i64> for ImplZipf<i64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, k: i64, q: f64, v: f64) -> i64 { ImplZipf::<i64>::call(this, k, q, v) }
-}
-
-impl Call<isize, f64, isize> for ImplZipf<isize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, k: isize, q: f64, v: f64) -> isize { ImplZipf::<isize>::call(this, k, q, v) }
-}
-
-impl Call<i16, f64, i16> for ImplZipf<i16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, k: i16, q: f64, v: f64) -> i16 { ImplZipf::<i16>::call(this, k, q, v) }
-}
-
-impl Call<u8, f64, u8> for ImplZipf<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, k: u8, q: f64, v: f64) -> u8 { ImplZipf::<u8>::call(this, k, q, v) }
-}
-
-impl Call<u32, f64, u32> for ImplZipf<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, k: u32, q: f64, v: f64) -> u32 { ImplZipf::<u32>::call(this, k, q, v) }
-}
-
-impl Call<u64, f64, u64> for ImplZipf<u64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, k: u64, q: f64, v: f64) -> u64 { ImplZipf::<u64>::call(this, k, q, v) }
-}
-
-impl Call<usize, f64, usize> for ImplZipf<usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, k: usize, q: f64, v: f64) -> usize { ImplZipf::<usize>::call(this, k, q, v) }
-}
-
-impl Call<u16, f64, u16> for ImplZipf<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, k: u16, q: f64, v: f64) -> u16 { ImplZipf::<u16>::call(this, k, q, v) }
-}
+rt::forward!(ImplZipf<i32> as Call<i32, f64, i32>: call(this: *mut Self, k: i32, q: f64, v: f64) -> i32 = ImplZipf::<i32>::call);
+rt::forward!(ImplZipf<i64> as Call<i64, f64, i64>: call(this: *mut Self, k: i64, q: f64, v: f64) -> i64 = ImplZipf::<i64>::call);
+rt::forward!(ImplZipf<isize> as Call<isize, f64, isize>: call(this: *mut Self, k: isize, q: f64, v: f64) -> isize = ImplZipf::<isize>::call);
+rt::forward!(ImplZipf<i16> as Call<i16, f64, i16>: call(this: *mut Self, k: i16, q: f64, v: f64) -> i16 = ImplZipf::<i16>::call);
+rt::forward!(ImplZipf<u8> as Call<u8, f64, u8>: call(this: *mut Self, k: u8, q: f64, v: f64) -> u8 = ImplZipf::<u8>::call);
+rt::forward!(ImplZipf<u32> as Call<u32, f64, u32>: call(this: *mut Self, k: u32, q: f64, v: f64) -> u32 = ImplZipf::<u32>::call);
+rt::forward!(ImplZipf<u64> as Call<u64, f64, u64>: call(this: *mut Self, k: u64, q: f64, v: f64) -> u64 = ImplZipf::<u64>::call);
+rt::forward!(ImplZipf<usize> as Call<usize, f64, usize>: call(this: *mut Self, k: usize, q: f64, v: f64) -> usize = ImplZipf::<usize>::call);
+rt::forward!(ImplZipf<u16> as Call<u16, f64, u16>: call(this: *mut Self, k: u16, q: f64, v: f64) -> u16 = ImplZipf::<u16>::call);
 
 /// Uniform
 #[repr(C)]
@@ -1143,7 +983,7 @@ impl ImplUniform<i8> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<i8, u8>::call::<FuzzingMockStream>(
+        uniform_int_distribution::<i8, u8>::call::<FuzzingMockStream, 0>(
             &mut uniform_int_distribution::<i8, u8>::new(min, max),
             &raw mut (*this).urbg,
         )
@@ -1336,7 +1176,7 @@ impl ImplUniform<i32> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<i32, u32>::call::<FuzzingMockStream>(
+        uniform_int_distribution::<i32, u32>::call::<FuzzingMockStream, { GENERATE_MIN }>(
             &mut uniform_int_distribution::<i32, u32>::new(min, max),
             &raw mut (*this).urbg,
         )
@@ -1396,7 +1236,7 @@ impl ImplUniform<i64> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<i64, usize>::call::<FuzzingMockStream>(
+        uniform_int_distribution::<i64, usize>::call::<FuzzingMockStream, 0>(
             &mut uniform_int_distribution::<i64, usize>::new(min, max),
             &raw mut (*this).urbg,
         )
@@ -1456,7 +1296,7 @@ impl ImplUniform<isize> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<isize, usize>::call::<FuzzingMockStream>(
+        uniform_int_distribution::<isize, usize>::call::<FuzzingMockStream, 0>(
             &mut uniform_int_distribution::<isize, usize>::new(min, max),
             &raw mut (*this).urbg,
         )
@@ -1516,7 +1356,7 @@ impl ImplUniform<i16> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<i16, u16>::call::<FuzzingMockStream>(
+        uniform_int_distribution::<i16, u16>::call::<FuzzingMockStream, 0>(
             &mut uniform_int_distribution::<i16, u16>::new(min, max),
             &raw mut (*this).urbg,
         )
@@ -1576,7 +1416,7 @@ impl ImplUniform<u8> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        <uniform_int_distribution<u8>>::call::<FuzzingMockStream>(
+        <uniform_int_distribution<u8>>::call::<FuzzingMockStream, 0>(
             &mut <uniform_int_distribution<u8>>::new(min, max),
             &raw mut (*this).urbg,
         )
@@ -1636,7 +1476,7 @@ impl ImplUniform<u32> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        <uniform_int_distribution<u32>>::call::<FuzzingMockStream>(
+        <uniform_int_distribution<u32>>::call::<FuzzingMockStream, { GENERATE_MIN }>(
             &mut <uniform_int_distribution<u32>>::new(min, max),
             &raw mut (*this).urbg,
         )
@@ -1701,7 +1541,7 @@ impl ImplUniform<u64> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<u64, usize>::call::<FuzzingMockStream>(
+        uniform_int_distribution::<u64, usize>::call::<FuzzingMockStream, 0>(
             &mut uniform_int_distribution::<u64, usize>::new(min, max),
             &raw mut (*this).urbg,
         )
@@ -1766,7 +1606,7 @@ impl ImplUniform<usize> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        <uniform_int_distribution<usize>>::call::<FuzzingMockStream>(
+        <uniform_int_distribution<usize>>::call::<FuzzingMockStream, 0>(
             &mut <uniform_int_distribution<usize>>::new(min, max),
             &raw mut (*this).urbg,
         )
@@ -1831,7 +1671,7 @@ impl ImplUniform<u16> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        <uniform_int_distribution<u16>>::call::<FuzzingMockStream>(
+        <uniform_int_distribution<u16>>::call::<FuzzingMockStream, 0>(
             &mut <uniform_int_distribution<u16>>::new(min, max),
             &raw mut (*this).urbg,
         )
@@ -1890,82 +1730,17 @@ impl Call<IntervalClosedClosedTag, i8, i8> for ImplUniform<i8> {
     }
 }
 
-impl Call<IntervalClosedClosedTag, f64, f64> for ImplUniform<f64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: f64, max: f64) -> f64 {
-        ImplUniform::<f64>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedClosedTag, f32, f32> for ImplUniform<f32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: f32, max: f32) -> f32 {
-        ImplUniform::<f32>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedClosedTag, i32, i32> for ImplUniform<i32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: i32, max: i32) -> i32 {
-        ImplUniform::<i32>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedClosedTag, i64, i64> for ImplUniform<i64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: i64, max: i64) -> i64 {
-        ImplUniform::<i64>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedClosedTag, isize, isize> for ImplUniform<isize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: isize, max: isize) -> isize {
-        ImplUniform::<isize>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedClosedTag, i16, i16> for ImplUniform<i16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: i16, max: i16) -> i16 {
-        ImplUniform::<i16>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedClosedTag, u8, u8> for ImplUniform<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: u8, max: u8) -> u8 {
-        ImplUniform::<u8>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedClosedTag, u32, u32> for ImplUniform<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: u32, max: u32) -> u32 {
-        ImplUniform::<u32>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedClosedTag, u64, u64> for ImplUniform<u64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: u64, max: u64) -> u64 {
-        ImplUniform::<u64>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedClosedTag, usize, usize> for ImplUniform<usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: usize, max: usize) -> usize {
-        ImplUniform::<usize>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedClosedTag, u16, u16> for ImplUniform<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: u16, max: u16) -> u16 {
-        ImplUniform::<u16>::call_with_interval_closed_closed_tag(this, p1, min, max)
-    }
-}
+rt::forward!(ImplUniform<f64> as Call<IntervalClosedClosedTag, f64, f64>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: f64, max: f64) -> f64 = ImplUniform::<f64>::call_with_interval_closed_closed_tag);
+rt::forward!(ImplUniform<f32> as Call<IntervalClosedClosedTag, f32, f32>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: f32, max: f32) -> f32 = ImplUniform::<f32>::call_with_interval_closed_closed_tag);
+rt::forward!(ImplUniform<i32> as Call<IntervalClosedClosedTag, i32, i32>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: i32, max: i32) -> i32 = ImplUniform::<i32>::call_with_interval_closed_closed_tag);
+rt::forward!(ImplUniform<i64> as Call<IntervalClosedClosedTag, i64, i64>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: i64, max: i64) -> i64 = ImplUniform::<i64>::call_with_interval_closed_closed_tag);
+rt::forward!(ImplUniform<isize> as Call<IntervalClosedClosedTag, isize, isize>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: isize, max: isize) -> isize = ImplUniform::<isize>::call_with_interval_closed_closed_tag);
+rt::forward!(ImplUniform<i16> as Call<IntervalClosedClosedTag, i16, i16>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: i16, max: i16) -> i16 = ImplUniform::<i16>::call_with_interval_closed_closed_tag);
+rt::forward!(ImplUniform<u8> as Call<IntervalClosedClosedTag, u8, u8>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: u8, max: u8) -> u8 = ImplUniform::<u8>::call_with_interval_closed_closed_tag);
+rt::forward!(ImplUniform<u32> as Call<IntervalClosedClosedTag, u32, u32>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: u32, max: u32) -> u32 = ImplUniform::<u32>::call_with_interval_closed_closed_tag);
+rt::forward!(ImplUniform<u64> as Call<IntervalClosedClosedTag, u64, u64>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: u64, max: u64) -> u64 = ImplUniform::<u64>::call_with_interval_closed_closed_tag);
+rt::forward!(ImplUniform<usize> as Call<IntervalClosedClosedTag, usize, usize>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: usize, max: usize) -> usize = ImplUniform::<usize>::call_with_interval_closed_closed_tag);
+rt::forward!(ImplUniform<u16> as Call<IntervalClosedClosedTag, u16, u16>: call(this: *mut Self, p1: IntervalClosedClosedTag, min: u16, max: u16) -> u16 = ImplUniform::<u16>::call_with_interval_closed_closed_tag);
 
 impl Call<IntervalClosedOpenTag, i8, i8> for ImplUniform<i8> {
     #[inline(always)]
@@ -1974,82 +1749,17 @@ impl Call<IntervalClosedOpenTag, i8, i8> for ImplUniform<i8> {
     }
 }
 
-impl Call<IntervalClosedOpenTag, f64, f64> for ImplUniform<f64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: f64, max: f64) -> f64 {
-        ImplUniform::<f64>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedOpenTag, f32, f32> for ImplUniform<f32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: f32, max: f32) -> f32 {
-        ImplUniform::<f32>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedOpenTag, i32, i32> for ImplUniform<i32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: i32, max: i32) -> i32 {
-        ImplUniform::<i32>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedOpenTag, i64, i64> for ImplUniform<i64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: i64, max: i64) -> i64 {
-        ImplUniform::<i64>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedOpenTag, isize, isize> for ImplUniform<isize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: isize, max: isize) -> isize {
-        ImplUniform::<isize>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedOpenTag, i16, i16> for ImplUniform<i16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: i16, max: i16) -> i16 {
-        ImplUniform::<i16>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedOpenTag, u8, u8> for ImplUniform<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: u8, max: u8) -> u8 {
-        ImplUniform::<u8>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedOpenTag, u32, u32> for ImplUniform<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: u32, max: u32) -> u32 {
-        ImplUniform::<u32>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedOpenTag, u64, u64> for ImplUniform<u64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: u64, max: u64) -> u64 {
-        ImplUniform::<u64>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedOpenTag, usize, usize> for ImplUniform<usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: usize, max: usize) -> usize {
-        ImplUniform::<usize>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalClosedOpenTag, u16, u16> for ImplUniform<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: u16, max: u16) -> u16 {
-        ImplUniform::<u16>::call_with_interval_closed_open_tag(this, p1, min, max)
-    }
-}
+rt::forward!(ImplUniform<f64> as Call<IntervalClosedOpenTag, f64, f64>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: f64, max: f64) -> f64 = ImplUniform::<f64>::call_with_interval_closed_open_tag);
+rt::forward!(ImplUniform<f32> as Call<IntervalClosedOpenTag, f32, f32>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: f32, max: f32) -> f32 = ImplUniform::<f32>::call_with_interval_closed_open_tag);
+rt::forward!(ImplUniform<i32> as Call<IntervalClosedOpenTag, i32, i32>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: i32, max: i32) -> i32 = ImplUniform::<i32>::call_with_interval_closed_open_tag);
+rt::forward!(ImplUniform<i64> as Call<IntervalClosedOpenTag, i64, i64>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: i64, max: i64) -> i64 = ImplUniform::<i64>::call_with_interval_closed_open_tag);
+rt::forward!(ImplUniform<isize> as Call<IntervalClosedOpenTag, isize, isize>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: isize, max: isize) -> isize = ImplUniform::<isize>::call_with_interval_closed_open_tag);
+rt::forward!(ImplUniform<i16> as Call<IntervalClosedOpenTag, i16, i16>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: i16, max: i16) -> i16 = ImplUniform::<i16>::call_with_interval_closed_open_tag);
+rt::forward!(ImplUniform<u8> as Call<IntervalClosedOpenTag, u8, u8>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: u8, max: u8) -> u8 = ImplUniform::<u8>::call_with_interval_closed_open_tag);
+rt::forward!(ImplUniform<u32> as Call<IntervalClosedOpenTag, u32, u32>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: u32, max: u32) -> u32 = ImplUniform::<u32>::call_with_interval_closed_open_tag);
+rt::forward!(ImplUniform<u64> as Call<IntervalClosedOpenTag, u64, u64>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: u64, max: u64) -> u64 = ImplUniform::<u64>::call_with_interval_closed_open_tag);
+rt::forward!(ImplUniform<usize> as Call<IntervalClosedOpenTag, usize, usize>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: usize, max: usize) -> usize = ImplUniform::<usize>::call_with_interval_closed_open_tag);
+rt::forward!(ImplUniform<u16> as Call<IntervalClosedOpenTag, u16, u16>: call(this: *mut Self, p1: IntervalClosedOpenTag, min: u16, max: u16) -> u16 = ImplUniform::<u16>::call_with_interval_closed_open_tag);
 
 impl Call<IntervalOpenOpenTag, i8, i8> for ImplUniform<i8> {
     #[inline(always)]
@@ -2058,82 +1768,17 @@ impl Call<IntervalOpenOpenTag, i8, i8> for ImplUniform<i8> {
     }
 }
 
-impl Call<IntervalOpenOpenTag, f64, f64> for ImplUniform<f64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: f64, max: f64) -> f64 {
-        ImplUniform::<f64>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenOpenTag, f32, f32> for ImplUniform<f32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: f32, max: f32) -> f32 {
-        ImplUniform::<f32>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenOpenTag, i32, i32> for ImplUniform<i32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: i32, max: i32) -> i32 {
-        ImplUniform::<i32>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenOpenTag, i64, i64> for ImplUniform<i64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: i64, max: i64) -> i64 {
-        ImplUniform::<i64>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenOpenTag, isize, isize> for ImplUniform<isize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: isize, max: isize) -> isize {
-        ImplUniform::<isize>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenOpenTag, i16, i16> for ImplUniform<i16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: i16, max: i16) -> i16 {
-        ImplUniform::<i16>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenOpenTag, u8, u8> for ImplUniform<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: u8, max: u8) -> u8 {
-        ImplUniform::<u8>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenOpenTag, u32, u32> for ImplUniform<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: u32, max: u32) -> u32 {
-        ImplUniform::<u32>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenOpenTag, u64, u64> for ImplUniform<u64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: u64, max: u64) -> u64 {
-        ImplUniform::<u64>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenOpenTag, usize, usize> for ImplUniform<usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: usize, max: usize) -> usize {
-        ImplUniform::<usize>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenOpenTag, u16, u16> for ImplUniform<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: u16, max: u16) -> u16 {
-        ImplUniform::<u16>::call_with_interval_open_open_tag(this, p1, min, max)
-    }
-}
+rt::forward!(ImplUniform<f64> as Call<IntervalOpenOpenTag, f64, f64>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: f64, max: f64) -> f64 = ImplUniform::<f64>::call_with_interval_open_open_tag);
+rt::forward!(ImplUniform<f32> as Call<IntervalOpenOpenTag, f32, f32>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: f32, max: f32) -> f32 = ImplUniform::<f32>::call_with_interval_open_open_tag);
+rt::forward!(ImplUniform<i32> as Call<IntervalOpenOpenTag, i32, i32>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: i32, max: i32) -> i32 = ImplUniform::<i32>::call_with_interval_open_open_tag);
+rt::forward!(ImplUniform<i64> as Call<IntervalOpenOpenTag, i64, i64>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: i64, max: i64) -> i64 = ImplUniform::<i64>::call_with_interval_open_open_tag);
+rt::forward!(ImplUniform<isize> as Call<IntervalOpenOpenTag, isize, isize>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: isize, max: isize) -> isize = ImplUniform::<isize>::call_with_interval_open_open_tag);
+rt::forward!(ImplUniform<i16> as Call<IntervalOpenOpenTag, i16, i16>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: i16, max: i16) -> i16 = ImplUniform::<i16>::call_with_interval_open_open_tag);
+rt::forward!(ImplUniform<u8> as Call<IntervalOpenOpenTag, u8, u8>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: u8, max: u8) -> u8 = ImplUniform::<u8>::call_with_interval_open_open_tag);
+rt::forward!(ImplUniform<u32> as Call<IntervalOpenOpenTag, u32, u32>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: u32, max: u32) -> u32 = ImplUniform::<u32>::call_with_interval_open_open_tag);
+rt::forward!(ImplUniform<u64> as Call<IntervalOpenOpenTag, u64, u64>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: u64, max: u64) -> u64 = ImplUniform::<u64>::call_with_interval_open_open_tag);
+rt::forward!(ImplUniform<usize> as Call<IntervalOpenOpenTag, usize, usize>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: usize, max: usize) -> usize = ImplUniform::<usize>::call_with_interval_open_open_tag);
+rt::forward!(ImplUniform<u16> as Call<IntervalOpenOpenTag, u16, u16>: call(this: *mut Self, p1: IntervalOpenOpenTag, min: u16, max: u16) -> u16 = ImplUniform::<u16>::call_with_interval_open_open_tag);
 
 impl Call<IntervalOpenClosedTag, i8, i8> for ImplUniform<i8> {
     #[inline(always)]
@@ -2142,84 +1787,23 @@ impl Call<IntervalOpenClosedTag, i8, i8> for ImplUniform<i8> {
     }
 }
 
-impl Call<IntervalOpenClosedTag, f64, f64> for ImplUniform<f64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: f64, max: f64) -> f64 {
-        ImplUniform::<f64>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
+rt::forward!(ImplUniform<f64> as Call<IntervalOpenClosedTag, f64, f64>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: f64, max: f64) -> f64 = ImplUniform::<f64>::call_with_interval_open_closed_tag);
+rt::forward!(ImplUniform<f32> as Call<IntervalOpenClosedTag, f32, f32>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: f32, max: f32) -> f32 = ImplUniform::<f32>::call_with_interval_open_closed_tag);
+rt::forward!(ImplUniform<i32> as Call<IntervalOpenClosedTag, i32, i32>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: i32, max: i32) -> i32 = ImplUniform::<i32>::call_with_interval_open_closed_tag);
+rt::forward!(ImplUniform<i64> as Call<IntervalOpenClosedTag, i64, i64>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: i64, max: i64) -> i64 = ImplUniform::<i64>::call_with_interval_open_closed_tag);
+rt::forward!(ImplUniform<isize> as Call<IntervalOpenClosedTag, isize, isize>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: isize, max: isize) -> isize = ImplUniform::<isize>::call_with_interval_open_closed_tag);
+rt::forward!(ImplUniform<i16> as Call<IntervalOpenClosedTag, i16, i16>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: i16, max: i16) -> i16 = ImplUniform::<i16>::call_with_interval_open_closed_tag);
+rt::forward!(ImplUniform<u8> as Call<IntervalOpenClosedTag, u8, u8>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: u8, max: u8) -> u8 = ImplUniform::<u8>::call_with_interval_open_closed_tag);
+rt::forward!(ImplUniform<u32> as Call<IntervalOpenClosedTag, u32, u32>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: u32, max: u32) -> u32 = ImplUniform::<u32>::call_with_interval_open_closed_tag);
+rt::forward!(ImplUniform<u64> as Call<IntervalOpenClosedTag, u64, u64>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: u64, max: u64) -> u64 = ImplUniform::<u64>::call_with_interval_open_closed_tag);
+rt::forward!(ImplUniform<usize> as Call<IntervalOpenClosedTag, usize, usize>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: usize, max: usize) -> usize = ImplUniform::<usize>::call_with_interval_open_closed_tag);
+rt::forward!(ImplUniform<u16> as Call<IntervalOpenClosedTag, u16, u16>: call(this: *mut Self, p1: IntervalOpenClosedTag, min: u16, max: u16) -> u16 = ImplUniform::<u16>::call_with_interval_open_closed_tag);
+
+pub trait Call<T, U, IntType>: Sized {
+    unsafe fn call(this: *mut Self, a: T, b: U, base: U) -> IntType;
 }
 
-impl Call<IntervalOpenClosedTag, f32, f32> for ImplUniform<f32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: f32, max: f32) -> f32 {
-        ImplUniform::<f32>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenClosedTag, i32, i32> for ImplUniform<i32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: i32, max: i32) -> i32 {
-        ImplUniform::<i32>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenClosedTag, i64, i64> for ImplUniform<i64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: i64, max: i64) -> i64 {
-        ImplUniform::<i64>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenClosedTag, isize, isize> for ImplUniform<isize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: isize, max: isize) -> isize {
-        ImplUniform::<isize>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenClosedTag, i16, i16> for ImplUniform<i16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: i16, max: i16) -> i16 {
-        ImplUniform::<i16>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenClosedTag, u8, u8> for ImplUniform<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: u8, max: u8) -> u8 {
-        ImplUniform::<u8>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenClosedTag, u32, u32> for ImplUniform<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: u32, max: u32) -> u32 {
-        ImplUniform::<u32>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenClosedTag, u64, u64> for ImplUniform<u64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: u64, max: u64) -> u64 {
-        ImplUniform::<u64>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenClosedTag, usize, usize> for ImplUniform<usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: usize, max: usize) -> usize {
-        ImplUniform::<usize>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
-}
-
-impl Call<IntervalOpenClosedTag, u16, u16> for ImplUniform<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: u16, max: u16) -> u16 {
-        ImplUniform::<u16>::call_with_interval_open_closed_tag(this, p1, min, max)
-    }
-}
-
-impl<R: Copy> Call_3<*mut ImplUniform<R>, R, R> for ImplUniform<R>
+impl<R: Copy> CallWithMin<*mut ImplUniform<R>, R, R> for ImplUniform<R>
 where
     Self: Call<IntervalClosedOpenTag, R, R>,
 {
@@ -2227,30 +1811,11 @@ where
     unsafe fn call(this: *mut Self, min: R, max: R) -> R { ImplUniform::<R>::call_with_min(this, min, max) }
 }
 
-impl api::Call<*mut ImplUniform<u8>, u8> for ImplUniform<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> u8 { ImplUniform::<u8>::call(this) }
-}
-
-impl api::Call<*mut ImplUniform<u32>, u32> for ImplUniform<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> u32 { ImplUniform::<u32>::call(this) }
-}
-
-impl api::Call<*mut ImplUniform<u64>, u64> for ImplUniform<u64> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> u64 { ImplUniform::<u64>::call(this) }
-}
-
-impl api::Call<*mut ImplUniform<usize>, usize> for ImplUniform<usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> usize { ImplUniform::<usize>::call(this) }
-}
-
-impl api::Call<*mut ImplUniform<u16>, u16> for ImplUniform<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> u16 { ImplUniform::<u16>::call(this) }
-}
+rt::forward!(ImplUniform<u8> as backing_store::Call<*mut ImplUniform<u8>, u8>: call(this: *mut Self) -> u8 = ImplUniform::<u8>::call);
+rt::forward!(ImplUniform<u32> as backing_store::Call<*mut ImplUniform<u32>, u32>: call(this: *mut Self) -> u32 = ImplUniform::<u32>::call);
+rt::forward!(ImplUniform<u64> as backing_store::Call<*mut ImplUniform<u64>, u64>: call(this: *mut Self) -> u64 = ImplUniform::<u64>::call);
+rt::forward!(ImplUniform<usize> as backing_store::Call<*mut ImplUniform<usize>, usize>: call(this: *mut Self) -> usize = ImplUniform::<usize>::call);
+rt::forward!(ImplUniform<u16> as backing_store::Call<*mut ImplUniform<u16>, u16>: call(this: *mut Self) -> u16 = ImplUniform::<u16>::call);
 
 // -----------------------------------------------------------------------------
 
@@ -2266,7 +1831,8 @@ pub unsafe fn invoke_fuzz_function_impl_bernoulli(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplBernoulli { urbg: stream };
-    *(result as *mut bool) = apply_ref::<ImplBernoulli, f64, bool>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut bool) =
+        apply_ref_2::<ImplBernoulli, TupleF64, bool, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_f64_impl_beta(
@@ -2275,7 +1841,7 @@ pub unsafe fn invoke_fuzz_function_f64_impl_beta(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplBeta::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_ref_2::<ImplBeta<f64>, f64>(&raw mut fn_, args_tuple as *mut tuple_2<f64, f64>);
+    *(result as *mut f64) = apply_ref::<ImplBeta<f64>, TupleF64F64, f64>(&raw mut fn_, args_tuple as *mut TupleF64F64);
 }
 
 pub unsafe fn invoke_fuzz_function_f32_impl_beta(
@@ -2284,7 +1850,7 @@ pub unsafe fn invoke_fuzz_function_f32_impl_beta(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplBeta::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_ref_2::<ImplBeta<f32>, f32>(&raw mut fn_, args_tuple as *mut tuple_2<f32, f32>);
+    *(result as *mut f32) = apply_ref::<ImplBeta<f32>, TupleF32F32, f32>(&raw mut fn_, args_tuple as *mut TupleF32F32);
 }
 
 pub unsafe fn invoke_fuzz_function_f64_impl_exponential(
@@ -2293,7 +1859,8 @@ pub unsafe fn invoke_fuzz_function_f64_impl_exponential(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplExponential::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_ref::<ImplExponential<f64>, f64, f64>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut f64) =
+        apply_ref_2::<ImplExponential<f64>, TupleF64, f64, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_f32_impl_exponential(
@@ -2302,7 +1869,8 @@ pub unsafe fn invoke_fuzz_function_f32_impl_exponential(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplExponential::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_ref::<ImplExponential<f32>, f32, f32>(&raw mut fn_, args_tuple as *mut tuple<f32>);
+    *(result as *mut f32) =
+        apply_ref_2::<ImplExponential<f32>, TupleF32, f32, f32>(&raw mut fn_, args_tuple as *mut TupleF32);
 }
 
 pub unsafe fn invoke_fuzz_function_f64_impl_gaussian(
@@ -2311,7 +1879,8 @@ pub unsafe fn invoke_fuzz_function_f64_impl_gaussian(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplGaussian::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_ref_2::<ImplGaussian<f64>, f64>(&raw mut fn_, args_tuple as *mut tuple_2<f64, f64>);
+    *(result as *mut f64) =
+        apply_ref::<ImplGaussian<f64>, TupleF64F64, f64>(&raw mut fn_, args_tuple as *mut TupleF64F64);
 }
 
 pub unsafe fn invoke_fuzz_function_f32_impl_gaussian(
@@ -2320,7 +1889,8 @@ pub unsafe fn invoke_fuzz_function_f32_impl_gaussian(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplGaussian::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_ref_2::<ImplGaussian<f32>, f32>(&raw mut fn_, args_tuple as *mut tuple_2<f32, f32>);
+    *(result as *mut f32) =
+        apply_ref::<ImplGaussian<f32>, TupleF32F32, f32>(&raw mut fn_, args_tuple as *mut TupleF32F32);
 }
 
 pub unsafe fn invoke_fuzz_function_i8_impl_log_uniform(
@@ -2329,7 +1899,8 @@ pub unsafe fn invoke_fuzz_function_i8_impl_log_uniform(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplLogUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply::<ImplLogUniform<i8>, TupleI8, i8, i8, i8>(&raw mut fn_, args_tuple as *mut TupleI8);
+    *(result as *mut i8) =
+        apply::<ImplLogUniform<i8>, tuple<i8, i8, i8>, i8, i8, i8>(&raw mut fn_, args_tuple as *mut tuple<i8, i8, i8>);
 }
 
 pub unsafe fn invoke_fuzz_function_i32_impl_log_uniform(
@@ -2338,9 +1909,9 @@ pub unsafe fn invoke_fuzz_function_i32_impl_log_uniform(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplLogUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply::<ImplLogUniform<i32>, TupleI32I32I32_5, i32, i32, i32>(
+    *(result as *mut i32) = apply::<ImplLogUniform<i32>, tuple<i32, i32, i32>, i32, i32, i32>(
         &raw mut fn_,
-        args_tuple as *mut TupleI32I32I32_5,
+        args_tuple as *mut tuple<i32, i32, i32>,
     );
 }
 
@@ -2350,8 +1921,10 @@ pub unsafe fn invoke_fuzz_function_i64_impl_log_uniform(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplLogUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) =
-        apply::<ImplLogUniform<i64>, TupleI64, i64, i64, i64>(&raw mut fn_, args_tuple as *mut TupleI64);
+    *(result as *mut i64) = apply::<ImplLogUniform<i64>, tuple<i64, i64, i64>, i64, i64, i64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<i64, i64, i64>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_isize_impl_log_uniform(
@@ -2360,9 +1933,9 @@ pub unsafe fn invoke_fuzz_function_isize_impl_log_uniform(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplLogUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) = apply::<ImplLogUniform<isize>, TupleIsizeIsize, isize, isize, isize>(
+    *(result as *mut isize) = apply::<ImplLogUniform<isize>, tuple<isize, isize, isize>, isize, isize, isize>(
         &raw mut fn_,
-        args_tuple as *mut TupleIsizeIsize,
+        args_tuple as *mut tuple<isize, isize, isize>,
     );
 }
 
@@ -2372,8 +1945,10 @@ pub unsafe fn invoke_fuzz_function_i16_impl_log_uniform(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplLogUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) =
-        apply::<ImplLogUniform<i16>, TupleI16, i16, i16, i16>(&raw mut fn_, args_tuple as *mut TupleI16);
+    *(result as *mut i16) = apply::<ImplLogUniform<i16>, tuple<i16, i16, i16>, i16, i16, i16>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<i16, i16, i16>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i8_impl_log_uniform_2(
@@ -2382,7 +1957,8 @@ pub unsafe fn invoke_fuzz_function_i8_impl_log_uniform_2(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplLogUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply::<ImplLogUniform<i8>, TupleI8, i8, i8, i8>(&raw mut fn_, args_tuple as *mut TupleI8);
+    *(result as *mut i8) =
+        apply::<ImplLogUniform<i8>, tuple<i8, i8, i8>, i8, i8, i8>(&raw mut fn_, args_tuple as *mut tuple<i8, i8, i8>);
 }
 
 pub unsafe fn invoke_fuzz_function_u8_impl_log_uniform(
@@ -2392,7 +1968,7 @@ pub unsafe fn invoke_fuzz_function_u8_impl_log_uniform(
 ) {
     let mut fn_ = ImplLogUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut u8) =
-        apply::<ImplLogUniform<u8>, TupleU8U8U8, u8, u8, u8>(&raw mut fn_, args_tuple as *mut TupleU8U8U8);
+        apply::<ImplLogUniform<u8>, tuple<u8, u8, u8>, u8, u8, u8>(&raw mut fn_, args_tuple as *mut tuple<u8, u8, u8>);
 }
 
 pub unsafe fn invoke_fuzz_function_u32_impl_log_uniform(
@@ -2401,8 +1977,10 @@ pub unsafe fn invoke_fuzz_function_u32_impl_log_uniform(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplLogUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) =
-        apply::<ImplLogUniform<u32>, TupleU32U32U32, u32, u32, u32>(&raw mut fn_, args_tuple as *mut TupleU32U32U32);
+    *(result as *mut u32) = apply::<ImplLogUniform<u32>, tuple<u32, u32, u32>, u32, u32, u32>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<u32, u32, u32>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_u64_impl_log_uniform(
@@ -2411,8 +1989,10 @@ pub unsafe fn invoke_fuzz_function_u64_impl_log_uniform(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplLogUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) =
-        apply::<ImplLogUniform<u64>, TupleU64, u64, u64, u64>(&raw mut fn_, args_tuple as *mut TupleU64);
+    *(result as *mut u64) = apply::<ImplLogUniform<u64>, tuple<u64, u64, u64>, u64, u64, u64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<u64, u64, u64>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_usize_impl_log_uniform(
@@ -2421,9 +2001,9 @@ pub unsafe fn invoke_fuzz_function_usize_impl_log_uniform(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplLogUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply::<ImplLogUniform<usize>, TupleUsizeUsize, usize, usize, usize>(
+    *(result as *mut usize) = apply::<ImplLogUniform<usize>, tuple<usize, usize, usize>, usize, usize, usize>(
         &raw mut fn_,
-        args_tuple as *mut TupleUsizeUsize,
+        args_tuple as *mut tuple<usize, usize, usize>,
     );
 }
 
@@ -2433,8 +2013,10 @@ pub unsafe fn invoke_fuzz_function_u16_impl_log_uniform(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplLogUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) =
-        apply::<ImplLogUniform<u16>, TupleU16U16, u16, u16, u16>(&raw mut fn_, args_tuple as *mut TupleU16U16);
+    *(result as *mut u16) = apply::<ImplLogUniform<u16>, tuple<u16, u16, u16>, u16, u16, u16>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<u16, u16, u16>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i8_impl_poisson(
@@ -2443,7 +2025,7 @@ pub unsafe fn invoke_fuzz_function_i8_impl_poisson(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ref::<ImplPoisson<i8>, f64, i8>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut i8) = apply_ref_2::<ImplPoisson<i8>, TupleF64, i8, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_i32_impl_poisson(
@@ -2452,7 +2034,8 @@ pub unsafe fn invoke_fuzz_function_i32_impl_poisson(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply_ref::<ImplPoisson<i32>, f64, i32>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut i32) =
+        apply_ref_2::<ImplPoisson<i32>, TupleF64, i32, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_i64_impl_poisson(
@@ -2461,7 +2044,8 @@ pub unsafe fn invoke_fuzz_function_i64_impl_poisson(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply_ref::<ImplPoisson<i64>, f64, i64>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut i64) =
+        apply_ref_2::<ImplPoisson<i64>, TupleF64, i64, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_isize_impl_poisson(
@@ -2470,7 +2054,8 @@ pub unsafe fn invoke_fuzz_function_isize_impl_poisson(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) = apply_ref::<ImplPoisson<isize>, f64, isize>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut isize) =
+        apply_ref_2::<ImplPoisson<isize>, TupleF64, isize, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_i16_impl_poisson(
@@ -2479,7 +2064,8 @@ pub unsafe fn invoke_fuzz_function_i16_impl_poisson(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply_ref::<ImplPoisson<i16>, f64, i16>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut i16) =
+        apply_ref_2::<ImplPoisson<i16>, TupleF64, i16, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_i8_impl_poisson_2(
@@ -2488,7 +2074,7 @@ pub unsafe fn invoke_fuzz_function_i8_impl_poisson_2(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ref::<ImplPoisson<i8>, f64, i8>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut i8) = apply_ref_2::<ImplPoisson<i8>, TupleF64, i8, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_u8_impl_poisson(
@@ -2497,7 +2083,7 @@ pub unsafe fn invoke_fuzz_function_u8_impl_poisson(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_ref::<ImplPoisson<u8>, f64, u8>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut u8) = apply_ref_2::<ImplPoisson<u8>, TupleF64, u8, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_u32_impl_poisson(
@@ -2506,7 +2092,8 @@ pub unsafe fn invoke_fuzz_function_u32_impl_poisson(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_ref::<ImplPoisson<u32>, f64, u32>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut u32) =
+        apply_ref_2::<ImplPoisson<u32>, TupleF64, u32, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_u64_impl_poisson(
@@ -2515,7 +2102,8 @@ pub unsafe fn invoke_fuzz_function_u64_impl_poisson(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_ref::<ImplPoisson<u64>, f64, u64>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut u64) =
+        apply_ref_2::<ImplPoisson<u64>, TupleF64, u64, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_usize_impl_poisson(
@@ -2524,7 +2112,8 @@ pub unsafe fn invoke_fuzz_function_usize_impl_poisson(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply_ref::<ImplPoisson<usize>, f64, usize>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut usize) =
+        apply_ref_2::<ImplPoisson<usize>, TupleF64, usize, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_u16_impl_poisson(
@@ -2533,7 +2122,8 @@ pub unsafe fn invoke_fuzz_function_u16_impl_poisson(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_ref::<ImplPoisson<u16>, f64, u16>(&raw mut fn_, args_tuple as *mut tuple<f64>);
+    *(result as *mut u16) =
+        apply_ref_2::<ImplPoisson<u16>, TupleF64, u16, f64>(&raw mut fn_, args_tuple as *mut TupleF64);
 }
 
 pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_closed_tag(
@@ -2542,11 +2132,10 @@ pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) =
-        apply::<ImplUniform<i8>, tuple_12<IntervalClosedClosedTag, i8>, i8, IntervalClosedClosedTag, i8>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, i8>,
-        );
+    *(result as *mut i8) = apply::<ImplUniform<i8>, TupleI8<IntervalClosedClosedTag>, i8, IntervalClosedClosedTag, i8>(
+        &raw mut fn_,
+        args_tuple as *mut TupleI8<IntervalClosedClosedTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_open_tag(
@@ -2555,9 +2144,9 @@ pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalClosedOpenTag, i8>, i8, IntervalClosedOpenTag, i8>(
+    *(result as *mut i8) = apply::<ImplUniform<i8>, TupleI8<IntervalClosedOpenTag>, i8, IntervalClosedOpenTag, i8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalClosedOpenTag, i8>,
+        args_tuple as *mut TupleI8<IntervalClosedOpenTag>,
     );
 }
 
@@ -2567,9 +2156,9 @@ pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_open_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalOpenClosedTag, i8>, i8, IntervalOpenClosedTag, i8>(
+    *(result as *mut i8) = apply::<ImplUniform<i8>, TupleI8<IntervalOpenClosedTag>, i8, IntervalOpenClosedTag, i8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenClosedTag, i8>,
+        args_tuple as *mut TupleI8<IntervalOpenClosedTag>,
     );
 }
 
@@ -2579,9 +2168,9 @@ pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_open_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalOpenOpenTag, i8>, i8, IntervalOpenOpenTag, i8>(
+    *(result as *mut i8) = apply::<ImplUniform<i8>, TupleI8<IntervalOpenOpenTag>, i8, IntervalOpenOpenTag, i8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, i8>,
+        args_tuple as *mut TupleI8<IntervalOpenOpenTag>,
     );
 }
 
@@ -2591,7 +2180,7 @@ pub unsafe fn invoke_fuzz_function_i8_impl_uniform_i8(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ref_2::<ImplUniform<i8>, i8>(&raw mut fn_, args_tuple as *mut tuple_2<i8, i8>);
+    *(result as *mut i8) = apply_ref::<ImplUniform<i8>, TupleI8I8, i8>(&raw mut fn_, args_tuple as *mut TupleI8I8);
 }
 
 pub unsafe fn invoke_fuzz_function_f64_impl_uniform_interval_closed_closed_tag(
@@ -2600,11 +2189,13 @@ pub unsafe fn invoke_fuzz_function_f64_impl_uniform_interval_closed_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) =
-        apply::<ImplUniform<f64>, tuple_12<IntervalClosedClosedTag, f64>, f64, IntervalClosedClosedTag, f64>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, f64>,
-        );
+    *(result as *mut f64) = apply::<
+        ImplUniform<f64>,
+        crate::lib::tuple::TupleF64<IntervalClosedClosedTag>,
+        f64,
+        IntervalClosedClosedTag,
+        f64,
+    >(&raw mut fn_, args_tuple as *mut crate::lib::tuple::TupleF64<IntervalClosedClosedTag>);
 }
 
 pub unsafe fn invoke_fuzz_function_f64_impl_uniform_interval_closed_open_tag(
@@ -2614,9 +2205,9 @@ pub unsafe fn invoke_fuzz_function_f64_impl_uniform_interval_closed_open_tag(
 ) {
     let mut fn_ = ImplUniform::<f64> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut f64) =
-        apply::<ImplUniform<f64>, tuple_12<IntervalClosedOpenTag, f64>, f64, IntervalClosedOpenTag, f64>(
+        apply::<ImplUniform<f64>, crate::lib::tuple::TupleF64<IntervalClosedOpenTag>, f64, IntervalClosedOpenTag, f64>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedOpenTag, f64>,
+            args_tuple as *mut crate::lib::tuple::TupleF64<IntervalClosedOpenTag>,
         );
 }
 
@@ -2627,9 +2218,9 @@ pub unsafe fn invoke_fuzz_function_f64_impl_uniform_interval_open_closed_tag(
 ) {
     let mut fn_ = ImplUniform::<f64> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut f64) =
-        apply::<ImplUniform<f64>, tuple_12<IntervalOpenClosedTag, f64>, f64, IntervalOpenClosedTag, f64>(
+        apply::<ImplUniform<f64>, crate::lib::tuple::TupleF64<IntervalOpenClosedTag>, f64, IntervalOpenClosedTag, f64>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenClosedTag, f64>,
+            args_tuple as *mut crate::lib::tuple::TupleF64<IntervalOpenClosedTag>,
         );
 }
 
@@ -2639,10 +2230,11 @@ pub unsafe fn invoke_fuzz_function_f64_impl_uniform_interval_open_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply::<ImplUniform<f64>, tuple_12<IntervalOpenOpenTag, f64>, f64, IntervalOpenOpenTag, f64>(
-        &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, f64>,
-    );
+    *(result as *mut f64) =
+        apply::<ImplUniform<f64>, crate::lib::tuple::TupleF64<IntervalOpenOpenTag>, f64, IntervalOpenOpenTag, f64>(
+            &raw mut fn_,
+            args_tuple as *mut crate::lib::tuple::TupleF64<IntervalOpenOpenTag>,
+        );
 }
 
 pub unsafe fn invoke_fuzz_function_f64_impl_uniform_f64(
@@ -2651,7 +2243,8 @@ pub unsafe fn invoke_fuzz_function_f64_impl_uniform_f64(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_ref_2::<ImplUniform<f64>, f64>(&raw mut fn_, args_tuple as *mut tuple_2<f64, f64>);
+    *(result as *mut f64) =
+        apply_ref::<ImplUniform<f64>, TupleF64F64, f64>(&raw mut fn_, args_tuple as *mut TupleF64F64);
 }
 
 pub unsafe fn invoke_fuzz_function_f32_impl_uniform_interval_closed_closed_tag(
@@ -2660,11 +2253,13 @@ pub unsafe fn invoke_fuzz_function_f32_impl_uniform_interval_closed_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) =
-        apply::<ImplUniform<f32>, tuple_12<IntervalClosedClosedTag, f32>, f32, IntervalClosedClosedTag, f32>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, f32>,
-        );
+    *(result as *mut f32) = apply::<
+        ImplUniform<f32>,
+        crate::lib::tuple::TupleF32<IntervalClosedClosedTag>,
+        f32,
+        IntervalClosedClosedTag,
+        f32,
+    >(&raw mut fn_, args_tuple as *mut crate::lib::tuple::TupleF32<IntervalClosedClosedTag>);
 }
 
 pub unsafe fn invoke_fuzz_function_f32_impl_uniform_interval_closed_open_tag(
@@ -2674,9 +2269,9 @@ pub unsafe fn invoke_fuzz_function_f32_impl_uniform_interval_closed_open_tag(
 ) {
     let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut f32) =
-        apply::<ImplUniform<f32>, tuple_12<IntervalClosedOpenTag, f32>, f32, IntervalClosedOpenTag, f32>(
+        apply::<ImplUniform<f32>, crate::lib::tuple::TupleF32<IntervalClosedOpenTag>, f32, IntervalClosedOpenTag, f32>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedOpenTag, f32>,
+            args_tuple as *mut crate::lib::tuple::TupleF32<IntervalClosedOpenTag>,
         );
 }
 
@@ -2687,9 +2282,9 @@ pub unsafe fn invoke_fuzz_function_f32_impl_uniform_interval_open_closed_tag(
 ) {
     let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut f32) =
-        apply::<ImplUniform<f32>, tuple_12<IntervalOpenClosedTag, f32>, f32, IntervalOpenClosedTag, f32>(
+        apply::<ImplUniform<f32>, crate::lib::tuple::TupleF32<IntervalOpenClosedTag>, f32, IntervalOpenClosedTag, f32>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenClosedTag, f32>,
+            args_tuple as *mut crate::lib::tuple::TupleF32<IntervalOpenClosedTag>,
         );
 }
 
@@ -2699,10 +2294,11 @@ pub unsafe fn invoke_fuzz_function_f32_impl_uniform_interval_open_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply::<ImplUniform<f32>, tuple_12<IntervalOpenOpenTag, f32>, f32, IntervalOpenOpenTag, f32>(
-        &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, f32>,
-    );
+    *(result as *mut f32) =
+        apply::<ImplUniform<f32>, crate::lib::tuple::TupleF32<IntervalOpenOpenTag>, f32, IntervalOpenOpenTag, f32>(
+            &raw mut fn_,
+            args_tuple as *mut crate::lib::tuple::TupleF32<IntervalOpenOpenTag>,
+        );
 }
 
 pub unsafe fn invoke_fuzz_function_f32_impl_uniform_f32(
@@ -2711,7 +2307,8 @@ pub unsafe fn invoke_fuzz_function_f32_impl_uniform_f32(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_ref_2::<ImplUniform<f32>, f32>(&raw mut fn_, args_tuple as *mut tuple_2<f32, f32>);
+    *(result as *mut f32) =
+        apply_ref::<ImplUniform<f32>, TupleF32F32, f32>(&raw mut fn_, args_tuple as *mut TupleF32F32);
 }
 
 pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_closed_closed_tag(
@@ -2721,9 +2318,9 @@ pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_closed_closed_tag(
 ) {
     let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut i32) =
-        apply::<ImplUniform<i32>, tuple_12<IntervalClosedClosedTag, i32>, i32, IntervalClosedClosedTag, i32>(
+        apply::<ImplUniform<i32>, TupleI32<IntervalClosedClosedTag>, i32, IntervalClosedClosedTag, i32>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, i32>,
+            args_tuple as *mut TupleI32<IntervalClosedClosedTag>,
         );
 }
 
@@ -2733,11 +2330,10 @@ pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_closed_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) =
-        apply::<ImplUniform<i32>, tuple_12<IntervalClosedOpenTag, i32>, i32, IntervalClosedOpenTag, i32>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedOpenTag, i32>,
-        );
+    *(result as *mut i32) = apply::<ImplUniform<i32>, TupleI32<IntervalClosedOpenTag>, i32, IntervalClosedOpenTag, i32>(
+        &raw mut fn_,
+        args_tuple as *mut TupleI32<IntervalClosedOpenTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_open_closed_tag(
@@ -2746,11 +2342,10 @@ pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_open_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) =
-        apply::<ImplUniform<i32>, tuple_12<IntervalOpenClosedTag, i32>, i32, IntervalOpenClosedTag, i32>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenClosedTag, i32>,
-        );
+    *(result as *mut i32) = apply::<ImplUniform<i32>, TupleI32<IntervalOpenClosedTag>, i32, IntervalOpenClosedTag, i32>(
+        &raw mut fn_,
+        args_tuple as *mut TupleI32<IntervalOpenClosedTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_open_open_tag(
@@ -2759,9 +2354,9 @@ pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_open_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply::<ImplUniform<i32>, tuple_12<IntervalOpenOpenTag, i32>, i32, IntervalOpenOpenTag, i32>(
+    *(result as *mut i32) = apply::<ImplUniform<i32>, TupleI32<IntervalOpenOpenTag>, i32, IntervalOpenOpenTag, i32>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, i32>,
+        args_tuple as *mut TupleI32<IntervalOpenOpenTag>,
     );
 }
 
@@ -2771,7 +2366,8 @@ pub unsafe fn invoke_fuzz_function_i32_impl_uniform_i32(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply_ref_2::<ImplUniform<i32>, i32>(&raw mut fn_, args_tuple as *mut tuple_2<i32, i32>);
+    *(result as *mut i32) =
+        apply_ref::<ImplUniform<i32>, TupleI32I32, i32>(&raw mut fn_, args_tuple as *mut TupleI32I32);
 }
 
 pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_closed_closed_tag(
@@ -2781,9 +2377,9 @@ pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_closed_closed_tag(
 ) {
     let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut i64) =
-        apply::<ImplUniform<i64>, tuple_12<IntervalClosedClosedTag, i64>, i64, IntervalClosedClosedTag, i64>(
+        apply::<ImplUniform<i64>, TupleI64<IntervalClosedClosedTag>, i64, IntervalClosedClosedTag, i64>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, i64>,
+            args_tuple as *mut TupleI64<IntervalClosedClosedTag>,
         );
 }
 
@@ -2793,11 +2389,10 @@ pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_closed_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) =
-        apply::<ImplUniform<i64>, tuple_12<IntervalClosedOpenTag, i64>, i64, IntervalClosedOpenTag, i64>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedOpenTag, i64>,
-        );
+    *(result as *mut i64) = apply::<ImplUniform<i64>, TupleI64<IntervalClosedOpenTag>, i64, IntervalClosedOpenTag, i64>(
+        &raw mut fn_,
+        args_tuple as *mut TupleI64<IntervalClosedOpenTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_open_closed_tag(
@@ -2806,11 +2401,10 @@ pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_open_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) =
-        apply::<ImplUniform<i64>, tuple_12<IntervalOpenClosedTag, i64>, i64, IntervalOpenClosedTag, i64>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenClosedTag, i64>,
-        );
+    *(result as *mut i64) = apply::<ImplUniform<i64>, TupleI64<IntervalOpenClosedTag>, i64, IntervalOpenClosedTag, i64>(
+        &raw mut fn_,
+        args_tuple as *mut TupleI64<IntervalOpenClosedTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_open_open_tag(
@@ -2819,9 +2413,9 @@ pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_open_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply::<ImplUniform<i64>, tuple_12<IntervalOpenOpenTag, i64>, i64, IntervalOpenOpenTag, i64>(
+    *(result as *mut i64) = apply::<ImplUniform<i64>, TupleI64<IntervalOpenOpenTag>, i64, IntervalOpenOpenTag, i64>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, i64>,
+        args_tuple as *mut TupleI64<IntervalOpenOpenTag>,
     );
 }
 
@@ -2831,7 +2425,10 @@ pub unsafe fn invoke_fuzz_function_i64_impl_uniform_i64(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply_ref_2::<ImplUniform<i64>, i64>(&raw mut fn_, args_tuple as *mut tuple_2<i64, i64>);
+    *(result as *mut i64) = apply_ref::<ImplUniform<i64>, crate::test_::unittests::copies::lib::tuple::TupleI64, i64>(
+        &raw mut fn_,
+        args_tuple as *mut crate::test_::unittests::copies::lib::tuple::TupleI64,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_isize_impl_uniform_interval_closed_closed_tag(
@@ -2841,9 +2438,9 @@ pub unsafe fn invoke_fuzz_function_isize_impl_uniform_interval_closed_closed_tag
 ) {
     let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut isize) =
-        apply::<ImplUniform<isize>, tuple_12<IntervalClosedClosedTag, isize>, isize, IntervalClosedClosedTag, isize>(
+        apply::<ImplUniform<isize>, TupleIsize<IntervalClosedClosedTag>, isize, IntervalClosedClosedTag, isize>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, isize>,
+            args_tuple as *mut TupleIsize<IntervalClosedClosedTag>,
         );
 }
 
@@ -2854,9 +2451,9 @@ pub unsafe fn invoke_fuzz_function_isize_impl_uniform_interval_closed_open_tag(
 ) {
     let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut isize) =
-        apply::<ImplUniform<isize>, tuple_12<IntervalClosedOpenTag, isize>, isize, IntervalClosedOpenTag, isize>(
+        apply::<ImplUniform<isize>, TupleIsize<IntervalClosedOpenTag>, isize, IntervalClosedOpenTag, isize>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedOpenTag, isize>,
+            args_tuple as *mut TupleIsize<IntervalClosedOpenTag>,
         );
 }
 
@@ -2867,9 +2464,9 @@ pub unsafe fn invoke_fuzz_function_isize_impl_uniform_interval_open_closed_tag(
 ) {
     let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut isize) =
-        apply::<ImplUniform<isize>, tuple_12<IntervalOpenClosedTag, isize>, isize, IntervalOpenClosedTag, isize>(
+        apply::<ImplUniform<isize>, TupleIsize<IntervalOpenClosedTag>, isize, IntervalOpenClosedTag, isize>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenClosedTag, isize>,
+            args_tuple as *mut TupleIsize<IntervalOpenClosedTag>,
         );
 }
 
@@ -2880,9 +2477,9 @@ pub unsafe fn invoke_fuzz_function_isize_impl_uniform_interval_open_open_tag(
 ) {
     let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut isize) =
-        apply::<ImplUniform<isize>, tuple_12<IntervalOpenOpenTag, isize>, isize, IntervalOpenOpenTag, isize>(
+        apply::<ImplUniform<isize>, TupleIsize<IntervalOpenOpenTag>, isize, IntervalOpenOpenTag, isize>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenOpenTag, isize>,
+            args_tuple as *mut TupleIsize<IntervalOpenOpenTag>,
         );
 }
 
@@ -2893,7 +2490,10 @@ pub unsafe fn invoke_fuzz_function_isize_impl_uniform_isize(
 ) {
     let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut isize) =
-        apply_ref_2::<ImplUniform<isize>, isize>(&raw mut fn_, args_tuple as *mut tuple_2<isize, isize>);
+        apply_ref::<ImplUniform<isize>, crate::test_::unittests::copies::lib::tuple::TupleIsize, isize>(
+            &raw mut fn_,
+            args_tuple as *mut crate::test_::unittests::copies::lib::tuple::TupleIsize,
+        );
 }
 
 pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_closed_closed_tag(
@@ -2903,9 +2503,9 @@ pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_closed_closed_tag(
 ) {
     let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut i16) =
-        apply::<ImplUniform<i16>, tuple_12<IntervalClosedClosedTag, i16>, i16, IntervalClosedClosedTag, i16>(
+        apply::<ImplUniform<i16>, TupleI16<IntervalClosedClosedTag>, i16, IntervalClosedClosedTag, i16>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, i16>,
+            args_tuple as *mut TupleI16<IntervalClosedClosedTag>,
         );
 }
 
@@ -2915,11 +2515,10 @@ pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_closed_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) =
-        apply::<ImplUniform<i16>, tuple_12<IntervalClosedOpenTag, i16>, i16, IntervalClosedOpenTag, i16>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedOpenTag, i16>,
-        );
+    *(result as *mut i16) = apply::<ImplUniform<i16>, TupleI16<IntervalClosedOpenTag>, i16, IntervalClosedOpenTag, i16>(
+        &raw mut fn_,
+        args_tuple as *mut TupleI16<IntervalClosedOpenTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_open_closed_tag(
@@ -2928,11 +2527,10 @@ pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_open_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) =
-        apply::<ImplUniform<i16>, tuple_12<IntervalOpenClosedTag, i16>, i16, IntervalOpenClosedTag, i16>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenClosedTag, i16>,
-        );
+    *(result as *mut i16) = apply::<ImplUniform<i16>, TupleI16<IntervalOpenClosedTag>, i16, IntervalOpenClosedTag, i16>(
+        &raw mut fn_,
+        args_tuple as *mut TupleI16<IntervalOpenClosedTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_open_open_tag(
@@ -2941,9 +2539,9 @@ pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_open_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply::<ImplUniform<i16>, tuple_12<IntervalOpenOpenTag, i16>, i16, IntervalOpenOpenTag, i16>(
+    *(result as *mut i16) = apply::<ImplUniform<i16>, TupleI16<IntervalOpenOpenTag>, i16, IntervalOpenOpenTag, i16>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, i16>,
+        args_tuple as *mut TupleI16<IntervalOpenOpenTag>,
     );
 }
 
@@ -2953,7 +2551,8 @@ pub unsafe fn invoke_fuzz_function_i16_impl_uniform_i16(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply_ref_2::<ImplUniform<i16>, i16>(&raw mut fn_, args_tuple as *mut tuple_2<i16, i16>);
+    *(result as *mut i16) =
+        apply_ref::<ImplUniform<i16>, TupleI16I16, i16>(&raw mut fn_, args_tuple as *mut TupleI16I16);
 }
 
 pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_closed_tag_2(
@@ -2962,11 +2561,10 @@ pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_closed_tag_2(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) =
-        apply::<ImplUniform<i8>, tuple_12<IntervalClosedClosedTag, i8>, i8, IntervalClosedClosedTag, i8>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, i8>,
-        );
+    *(result as *mut i8) = apply::<ImplUniform<i8>, TupleI8<IntervalClosedClosedTag>, i8, IntervalClosedClosedTag, i8>(
+        &raw mut fn_,
+        args_tuple as *mut TupleI8<IntervalClosedClosedTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_open_tag_2(
@@ -2975,9 +2573,9 @@ pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_open_tag_2(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalClosedOpenTag, i8>, i8, IntervalClosedOpenTag, i8>(
+    *(result as *mut i8) = apply::<ImplUniform<i8>, TupleI8<IntervalClosedOpenTag>, i8, IntervalClosedOpenTag, i8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalClosedOpenTag, i8>,
+        args_tuple as *mut TupleI8<IntervalClosedOpenTag>,
     );
 }
 
@@ -2987,9 +2585,9 @@ pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_open_closed_tag_2(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalOpenClosedTag, i8>, i8, IntervalOpenClosedTag, i8>(
+    *(result as *mut i8) = apply::<ImplUniform<i8>, TupleI8<IntervalOpenClosedTag>, i8, IntervalOpenClosedTag, i8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenClosedTag, i8>,
+        args_tuple as *mut TupleI8<IntervalOpenClosedTag>,
     );
 }
 
@@ -2999,9 +2597,9 @@ pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_open_open_tag_2(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalOpenOpenTag, i8>, i8, IntervalOpenOpenTag, i8>(
+    *(result as *mut i8) = apply::<ImplUniform<i8>, TupleI8<IntervalOpenOpenTag>, i8, IntervalOpenOpenTag, i8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, i8>,
+        args_tuple as *mut TupleI8<IntervalOpenOpenTag>,
     );
 }
 
@@ -3011,7 +2609,7 @@ pub unsafe fn invoke_fuzz_function_i8_impl_uniform_i8_2(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ref_2::<ImplUniform<i8>, i8>(&raw mut fn_, args_tuple as *mut tuple_2<i8, i8>);
+    *(result as *mut i8) = apply_ref::<ImplUniform<i8>, TupleI8I8, i8>(&raw mut fn_, args_tuple as *mut TupleI8I8);
 }
 
 pub unsafe fn invoke_fuzz_function_u8_impl_uniform_tuple(
@@ -3020,7 +2618,7 @@ pub unsafe fn invoke_fuzz_function_u8_impl_uniform_tuple(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_impl_uniform_ref::<u8>(&raw mut fn_, *(args_tuple as *mut tuple_5));
+    *(result as *mut u8) = apply_impl_uniform::<u8>(&raw mut fn_, *(args_tuple as *mut tuple_0));
 }
 
 pub unsafe fn invoke_fuzz_function_u8_impl_uniform_interval_closed_closed_tag(
@@ -3029,11 +2627,10 @@ pub unsafe fn invoke_fuzz_function_u8_impl_uniform_interval_closed_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) =
-        apply::<ImplUniform<u8>, tuple_12<IntervalClosedClosedTag, u8>, u8, IntervalClosedClosedTag, u8>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, u8>,
-        );
+    *(result as *mut u8) = apply::<ImplUniform<u8>, TupleU8<IntervalClosedClosedTag>, u8, IntervalClosedClosedTag, u8>(
+        &raw mut fn_,
+        args_tuple as *mut TupleU8<IntervalClosedClosedTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_u8_impl_uniform_interval_closed_open_tag(
@@ -3042,9 +2639,9 @@ pub unsafe fn invoke_fuzz_function_u8_impl_uniform_interval_closed_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply::<ImplUniform<u8>, tuple_12<IntervalClosedOpenTag, u8>, u8, IntervalClosedOpenTag, u8>(
+    *(result as *mut u8) = apply::<ImplUniform<u8>, TupleU8<IntervalClosedOpenTag>, u8, IntervalClosedOpenTag, u8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalClosedOpenTag, u8>,
+        args_tuple as *mut TupleU8<IntervalClosedOpenTag>,
     );
 }
 
@@ -3054,9 +2651,9 @@ pub unsafe fn invoke_fuzz_function_u8_impl_uniform_interval_open_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply::<ImplUniform<u8>, tuple_12<IntervalOpenClosedTag, u8>, u8, IntervalOpenClosedTag, u8>(
+    *(result as *mut u8) = apply::<ImplUniform<u8>, TupleU8<IntervalOpenClosedTag>, u8, IntervalOpenClosedTag, u8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenClosedTag, u8>,
+        args_tuple as *mut TupleU8<IntervalOpenClosedTag>,
     );
 }
 
@@ -3066,9 +2663,9 @@ pub unsafe fn invoke_fuzz_function_u8_impl_uniform_interval_open_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply::<ImplUniform<u8>, tuple_12<IntervalOpenOpenTag, u8>, u8, IntervalOpenOpenTag, u8>(
+    *(result as *mut u8) = apply::<ImplUniform<u8>, TupleU8<IntervalOpenOpenTag>, u8, IntervalOpenOpenTag, u8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, u8>,
+        args_tuple as *mut TupleU8<IntervalOpenOpenTag>,
     );
 }
 
@@ -3078,7 +2675,7 @@ pub unsafe fn invoke_fuzz_function_u8_impl_uniform_u8(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_ref_2::<ImplUniform<u8>, u8>(&raw mut fn_, args_tuple as *mut tuple_2<u8, u8>);
+    *(result as *mut u8) = apply_ref::<ImplUniform<u8>, TupleU8U8, u8>(&raw mut fn_, args_tuple as *mut TupleU8U8);
 }
 
 pub unsafe fn invoke_fuzz_function_u32_impl_uniform_tuple(
@@ -3087,7 +2684,7 @@ pub unsafe fn invoke_fuzz_function_u32_impl_uniform_tuple(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_impl_uniform_ref::<u32>(&raw mut fn_, *(args_tuple as *mut tuple_5));
+    *(result as *mut u32) = apply_impl_uniform::<u32>(&raw mut fn_, *(args_tuple as *mut tuple_0));
 }
 
 pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_closed_closed_tag(
@@ -3097,9 +2694,9 @@ pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_closed_closed_tag(
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut u32) =
-        apply::<ImplUniform<u32>, tuple_12<IntervalClosedClosedTag, u32>, u32, IntervalClosedClosedTag, u32>(
+        apply::<ImplUniform<u32>, TupleU32<IntervalClosedClosedTag>, u32, IntervalClosedClosedTag, u32>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, u32>,
+            args_tuple as *mut TupleU32<IntervalClosedClosedTag>,
         );
 }
 
@@ -3109,11 +2706,10 @@ pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_closed_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) =
-        apply::<ImplUniform<u32>, tuple_12<IntervalClosedOpenTag, u32>, u32, IntervalClosedOpenTag, u32>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedOpenTag, u32>,
-        );
+    *(result as *mut u32) = apply::<ImplUniform<u32>, TupleU32<IntervalClosedOpenTag>, u32, IntervalClosedOpenTag, u32>(
+        &raw mut fn_,
+        args_tuple as *mut TupleU32<IntervalClosedOpenTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_open_closed_tag(
@@ -3122,11 +2718,10 @@ pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_open_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) =
-        apply::<ImplUniform<u32>, tuple_12<IntervalOpenClosedTag, u32>, u32, IntervalOpenClosedTag, u32>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenClosedTag, u32>,
-        );
+    *(result as *mut u32) = apply::<ImplUniform<u32>, TupleU32<IntervalOpenClosedTag>, u32, IntervalOpenClosedTag, u32>(
+        &raw mut fn_,
+        args_tuple as *mut TupleU32<IntervalOpenClosedTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_open_open_tag(
@@ -3135,9 +2730,9 @@ pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_open_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply::<ImplUniform<u32>, tuple_12<IntervalOpenOpenTag, u32>, u32, IntervalOpenOpenTag, u32>(
+    *(result as *mut u32) = apply::<ImplUniform<u32>, TupleU32<IntervalOpenOpenTag>, u32, IntervalOpenOpenTag, u32>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, u32>,
+        args_tuple as *mut TupleU32<IntervalOpenOpenTag>,
     );
 }
 
@@ -3147,7 +2742,8 @@ pub unsafe fn invoke_fuzz_function_u32_impl_uniform_u32(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_ref_2::<ImplUniform<u32>, u32>(&raw mut fn_, args_tuple as *mut tuple_2<u32, u32>);
+    *(result as *mut u32) =
+        apply_ref::<ImplUniform<u32>, TupleU32U32, u32>(&raw mut fn_, args_tuple as *mut TupleU32U32);
 }
 
 pub unsafe fn invoke_fuzz_function_u64_impl_uniform_tuple(
@@ -3156,7 +2752,7 @@ pub unsafe fn invoke_fuzz_function_u64_impl_uniform_tuple(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_impl_uniform_ref::<u64>(&raw mut fn_, *(args_tuple as *mut tuple_5));
+    *(result as *mut u64) = apply_impl_uniform::<u64>(&raw mut fn_, *(args_tuple as *mut tuple_0));
 }
 
 pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_closed_closed_tag(
@@ -3166,9 +2762,9 @@ pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_closed_closed_tag(
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut u64) =
-        apply::<ImplUniform<u64>, tuple_12<IntervalClosedClosedTag, u64>, u64, IntervalClosedClosedTag, u64>(
+        apply::<ImplUniform<u64>, TupleU64<IntervalClosedClosedTag>, u64, IntervalClosedClosedTag, u64>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, u64>,
+            args_tuple as *mut TupleU64<IntervalClosedClosedTag>,
         );
 }
 
@@ -3178,11 +2774,10 @@ pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_closed_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) =
-        apply::<ImplUniform<u64>, tuple_12<IntervalClosedOpenTag, u64>, u64, IntervalClosedOpenTag, u64>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedOpenTag, u64>,
-        );
+    *(result as *mut u64) = apply::<ImplUniform<u64>, TupleU64<IntervalClosedOpenTag>, u64, IntervalClosedOpenTag, u64>(
+        &raw mut fn_,
+        args_tuple as *mut TupleU64<IntervalClosedOpenTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_open_closed_tag(
@@ -3191,11 +2786,10 @@ pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_open_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) =
-        apply::<ImplUniform<u64>, tuple_12<IntervalOpenClosedTag, u64>, u64, IntervalOpenClosedTag, u64>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenClosedTag, u64>,
-        );
+    *(result as *mut u64) = apply::<ImplUniform<u64>, TupleU64<IntervalOpenClosedTag>, u64, IntervalOpenClosedTag, u64>(
+        &raw mut fn_,
+        args_tuple as *mut TupleU64<IntervalOpenClosedTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_open_open_tag(
@@ -3204,9 +2798,9 @@ pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_open_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply::<ImplUniform<u64>, tuple_12<IntervalOpenOpenTag, u64>, u64, IntervalOpenOpenTag, u64>(
+    *(result as *mut u64) = apply::<ImplUniform<u64>, TupleU64<IntervalOpenOpenTag>, u64, IntervalOpenOpenTag, u64>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, u64>,
+        args_tuple as *mut TupleU64<IntervalOpenOpenTag>,
     );
 }
 
@@ -3216,7 +2810,10 @@ pub unsafe fn invoke_fuzz_function_u64_impl_uniform_u64(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_ref_2::<ImplUniform<u64>, u64>(&raw mut fn_, args_tuple as *mut tuple_2<u64, u64>);
+    *(result as *mut u64) = apply_ref::<ImplUniform<u64>, crate::test_::unittests::copies::lib::tuple::TupleU64, u64>(
+        &raw mut fn_,
+        args_tuple as *mut crate::test_::unittests::copies::lib::tuple::TupleU64,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_usize_impl_uniform_tuple(
@@ -3225,7 +2822,7 @@ pub unsafe fn invoke_fuzz_function_usize_impl_uniform_tuple(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply_impl_uniform_ref::<usize>(&raw mut fn_, *(args_tuple as *mut tuple_5));
+    *(result as *mut usize) = apply_impl_uniform::<usize>(&raw mut fn_, *(args_tuple as *mut tuple_0));
 }
 
 pub unsafe fn invoke_fuzz_function_usize_impl_uniform_interval_closed_closed_tag(
@@ -3235,9 +2832,9 @@ pub unsafe fn invoke_fuzz_function_usize_impl_uniform_interval_closed_closed_tag
 ) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut usize) =
-        apply::<ImplUniform<usize>, tuple_12<IntervalClosedClosedTag, usize>, usize, IntervalClosedClosedTag, usize>(
+        apply::<ImplUniform<usize>, TupleUsize<IntervalClosedClosedTag>, usize, IntervalClosedClosedTag, usize>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, usize>,
+            args_tuple as *mut TupleUsize<IntervalClosedClosedTag>,
         );
 }
 
@@ -3248,9 +2845,9 @@ pub unsafe fn invoke_fuzz_function_usize_impl_uniform_interval_closed_open_tag(
 ) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut usize) =
-        apply::<ImplUniform<usize>, tuple_12<IntervalClosedOpenTag, usize>, usize, IntervalClosedOpenTag, usize>(
+        apply::<ImplUniform<usize>, TupleUsize<IntervalClosedOpenTag>, usize, IntervalClosedOpenTag, usize>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedOpenTag, usize>,
+            args_tuple as *mut TupleUsize<IntervalClosedOpenTag>,
         );
 }
 
@@ -3261,9 +2858,9 @@ pub unsafe fn invoke_fuzz_function_usize_impl_uniform_interval_open_closed_tag(
 ) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut usize) =
-        apply::<ImplUniform<usize>, tuple_12<IntervalOpenClosedTag, usize>, usize, IntervalOpenClosedTag, usize>(
+        apply::<ImplUniform<usize>, TupleUsize<IntervalOpenClosedTag>, usize, IntervalOpenClosedTag, usize>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenClosedTag, usize>,
+            args_tuple as *mut TupleUsize<IntervalOpenClosedTag>,
         );
 }
 
@@ -3274,9 +2871,9 @@ pub unsafe fn invoke_fuzz_function_usize_impl_uniform_interval_open_open_tag(
 ) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut usize) =
-        apply::<ImplUniform<usize>, tuple_12<IntervalOpenOpenTag, usize>, usize, IntervalOpenOpenTag, usize>(
+        apply::<ImplUniform<usize>, TupleUsize<IntervalOpenOpenTag>, usize, IntervalOpenOpenTag, usize>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenOpenTag, usize>,
+            args_tuple as *mut TupleUsize<IntervalOpenOpenTag>,
         );
 }
 
@@ -3287,7 +2884,7 @@ pub unsafe fn invoke_fuzz_function_usize_impl_uniform_usize(
 ) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut usize) =
-        apply_ref_2::<ImplUniform<usize>, usize>(&raw mut fn_, args_tuple as *mut tuple_2<usize, usize>);
+        apply_ref::<ImplUniform<usize>, TupleUsizeUsize, usize>(&raw mut fn_, args_tuple as *mut TupleUsizeUsize);
 }
 
 pub unsafe fn invoke_fuzz_function_u16_impl_uniform_tuple(
@@ -3296,7 +2893,7 @@ pub unsafe fn invoke_fuzz_function_u16_impl_uniform_tuple(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_impl_uniform_ref::<u16>(&raw mut fn_, *(args_tuple as *mut tuple_5));
+    *(result as *mut u16) = apply_impl_uniform::<u16>(&raw mut fn_, *(args_tuple as *mut tuple_0));
 }
 
 pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_closed_closed_tag(
@@ -3306,9 +2903,9 @@ pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_closed_closed_tag(
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut u16) =
-        apply::<ImplUniform<u16>, tuple_12<IntervalClosedClosedTag, u16>, u16, IntervalClosedClosedTag, u16>(
+        apply::<ImplUniform<u16>, TupleU16<IntervalClosedClosedTag>, u16, IntervalClosedClosedTag, u16>(
             &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedClosedTag, u16>,
+            args_tuple as *mut TupleU16<IntervalClosedClosedTag>,
         );
 }
 
@@ -3318,11 +2915,10 @@ pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_closed_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) =
-        apply::<ImplUniform<u16>, tuple_12<IntervalClosedOpenTag, u16>, u16, IntervalClosedOpenTag, u16>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalClosedOpenTag, u16>,
-        );
+    *(result as *mut u16) = apply::<ImplUniform<u16>, TupleU16<IntervalClosedOpenTag>, u16, IntervalClosedOpenTag, u16>(
+        &raw mut fn_,
+        args_tuple as *mut TupleU16<IntervalClosedOpenTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_open_closed_tag(
@@ -3331,11 +2927,10 @@ pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_open_closed_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) =
-        apply::<ImplUniform<u16>, tuple_12<IntervalOpenClosedTag, u16>, u16, IntervalOpenClosedTag, u16>(
-            &raw mut fn_,
-            args_tuple as *mut tuple_12<IntervalOpenClosedTag, u16>,
-        );
+    *(result as *mut u16) = apply::<ImplUniform<u16>, TupleU16<IntervalOpenClosedTag>, u16, IntervalOpenClosedTag, u16>(
+        &raw mut fn_,
+        args_tuple as *mut TupleU16<IntervalOpenClosedTag>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_open_open_tag(
@@ -3344,9 +2939,9 @@ pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_open_open_tag(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply::<ImplUniform<u16>, tuple_12<IntervalOpenOpenTag, u16>, u16, IntervalOpenOpenTag, u16>(
+    *(result as *mut u16) = apply::<ImplUniform<u16>, TupleU16<IntervalOpenOpenTag>, u16, IntervalOpenOpenTag, u16>(
         &raw mut fn_,
-        args_tuple as *mut tuple_12<IntervalOpenOpenTag, u16>,
+        args_tuple as *mut TupleU16<IntervalOpenOpenTag>,
     );
 }
 
@@ -3356,7 +2951,8 @@ pub unsafe fn invoke_fuzz_function_u16_impl_uniform_u16(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_ref_2::<ImplUniform<u16>, u16>(&raw mut fn_, args_tuple as *mut tuple_2<u16, u16>);
+    *(result as *mut u16) =
+        apply_ref::<ImplUniform<u16>, TupleU16U16, u16>(&raw mut fn_, args_tuple as *mut TupleU16U16);
 }
 
 pub unsafe fn invoke_fuzz_function_i8_impl_zipf(
@@ -3365,7 +2961,8 @@ pub unsafe fn invoke_fuzz_function_i8_impl_zipf(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply::<ImplZipf<i8>, TupleF64I8, i8, i8, f64>(&raw mut fn_, args_tuple as *mut TupleF64I8);
+    *(result as *mut i8) =
+        apply::<ImplZipf<i8>, tuple<i8, f64, f64>, i8, i8, f64>(&raw mut fn_, args_tuple as *mut tuple<i8, f64, f64>);
 }
 
 pub unsafe fn invoke_fuzz_function_i32_impl_zipf(
@@ -3374,8 +2971,10 @@ pub unsafe fn invoke_fuzz_function_i32_impl_zipf(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) =
-        apply::<ImplZipf<i32>, TupleF64I32, i32, i32, f64>(&raw mut fn_, args_tuple as *mut TupleF64I32);
+    *(result as *mut i32) = apply::<ImplZipf<i32>, tuple<i32, f64, f64>, i32, i32, f64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<i32, f64, f64>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i64_impl_zipf(
@@ -3384,8 +2983,10 @@ pub unsafe fn invoke_fuzz_function_i64_impl_zipf(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) =
-        apply::<ImplZipf<i64>, TupleF64I64, i64, i64, f64>(&raw mut fn_, args_tuple as *mut TupleF64I64);
+    *(result as *mut i64) = apply::<ImplZipf<i64>, tuple<i64, f64, f64>, i64, i64, f64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<i64, f64, f64>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_isize_impl_zipf(
@@ -3394,8 +2995,10 @@ pub unsafe fn invoke_fuzz_function_isize_impl_zipf(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) =
-        apply::<ImplZipf<isize>, TupleF64Isize, isize, isize, f64>(&raw mut fn_, args_tuple as *mut TupleF64Isize);
+    *(result as *mut isize) = apply::<ImplZipf<isize>, tuple<isize, f64, f64>, isize, isize, f64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<isize, f64, f64>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i16_impl_zipf(
@@ -3404,8 +3007,10 @@ pub unsafe fn invoke_fuzz_function_i16_impl_zipf(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) =
-        apply::<ImplZipf<i16>, TupleF64I16, i16, i16, f64>(&raw mut fn_, args_tuple as *mut TupleF64I16);
+    *(result as *mut i16) = apply::<ImplZipf<i16>, tuple<i16, f64, f64>, i16, i16, f64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<i16, f64, f64>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_i8_impl_zipf_2(
@@ -3414,7 +3019,8 @@ pub unsafe fn invoke_fuzz_function_i8_impl_zipf_2(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply::<ImplZipf<i8>, TupleF64I8, i8, i8, f64>(&raw mut fn_, args_tuple as *mut TupleF64I8);
+    *(result as *mut i8) =
+        apply::<ImplZipf<i8>, tuple<i8, f64, f64>, i8, i8, f64>(&raw mut fn_, args_tuple as *mut tuple<i8, f64, f64>);
 }
 
 pub unsafe fn invoke_fuzz_function_u8_impl_zipf(
@@ -3423,7 +3029,8 @@ pub unsafe fn invoke_fuzz_function_u8_impl_zipf(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply::<ImplZipf<u8>, TupleF64U8, u8, u8, f64>(&raw mut fn_, args_tuple as *mut TupleF64U8);
+    *(result as *mut u8) =
+        apply::<ImplZipf<u8>, tuple<u8, f64, f64>, u8, u8, f64>(&raw mut fn_, args_tuple as *mut tuple<u8, f64, f64>);
 }
 
 pub unsafe fn invoke_fuzz_function_u32_impl_zipf(
@@ -3432,8 +3039,10 @@ pub unsafe fn invoke_fuzz_function_u32_impl_zipf(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) =
-        apply::<ImplZipf<u32>, TupleF64U32, u32, u32, f64>(&raw mut fn_, args_tuple as *mut TupleF64U32);
+    *(result as *mut u32) = apply::<ImplZipf<u32>, tuple<u32, f64, f64>, u32, u32, f64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<u32, f64, f64>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_u64_impl_zipf(
@@ -3442,8 +3051,10 @@ pub unsafe fn invoke_fuzz_function_u64_impl_zipf(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) =
-        apply::<ImplZipf<u64>, TupleF64U64, u64, u64, f64>(&raw mut fn_, args_tuple as *mut TupleF64U64);
+    *(result as *mut u64) = apply::<ImplZipf<u64>, tuple<u64, f64, f64>, u64, u64, f64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<u64, f64, f64>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_usize_impl_zipf(
@@ -3452,8 +3063,10 @@ pub unsafe fn invoke_fuzz_function_usize_impl_zipf(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) =
-        apply::<ImplZipf<usize>, TupleF64Usize, usize, usize, f64>(&raw mut fn_, args_tuple as *mut TupleF64Usize);
+    *(result as *mut usize) = apply::<ImplZipf<usize>, tuple<usize, f64, f64>, usize, usize, f64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<usize, f64, f64>,
+    );
 }
 
 pub unsafe fn invoke_fuzz_function_u16_impl_zipf(
@@ -3462,607 +3075,609 @@ pub unsafe fn invoke_fuzz_function_u16_impl_zipf(
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) =
-        apply::<ImplZipf<u16>, TupleF64U16, u16, u16, f64>(&raw mut fn_, args_tuple as *mut TupleF64U16);
+    *(result as *mut u16) = apply::<ImplZipf<u16>, tuple<u16, f64, f64>, u16, u16, f64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple<u16, f64, f64>,
+    );
 }
 
-pub unsafe fn handle_fuzzed_function_x_impl_bernoulli(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_impl_bernoulli(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn(), Some(invoke_fuzz_function_impl_bernoulli));
 }
 
-pub unsafe fn handle_fuzzed_function_x_f64_impl_beta(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_f64_impl_beta(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_10(), Some(invoke_fuzz_function_f64_impl_beta));
 }
 
-pub unsafe fn handle_fuzzed_function_x_f32_impl_beta(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_f32_impl_beta(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_18(), Some(invoke_fuzz_function_f32_impl_beta));
 }
 
-pub unsafe fn handle_fuzzed_function_x_f64_impl_exponential(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_f64_impl_exponential(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_11(), Some(invoke_fuzz_function_f64_impl_exponential));
 }
 
-pub unsafe fn handle_fuzzed_function_x_f32_impl_exponential(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_f32_impl_exponential(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_19(), Some(invoke_fuzz_function_f32_impl_exponential));
 }
 
-pub unsafe fn handle_fuzzed_function_x_f64_impl_gaussian(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_f64_impl_gaussian(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_12(), Some(invoke_fuzz_function_f64_impl_gaussian));
 }
 
-pub unsafe fn handle_fuzzed_function_x_f32_impl_gaussian(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_f32_impl_gaussian(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_20(), Some(invoke_fuzz_function_f32_impl_gaussian));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i8_impl_log_uniform(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i8_impl_log_uniform(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_2(), Some(invoke_fuzz_function_i8_impl_log_uniform));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i32_impl_log_uniform(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i32_impl_log_uniform(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_26(), Some(invoke_fuzz_function_i32_impl_log_uniform));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i64_impl_log_uniform(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i64_impl_log_uniform(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_42(), Some(invoke_fuzz_function_i64_impl_log_uniform));
 }
 
-pub unsafe fn handle_fuzzed_function_x_isize_impl_log_uniform(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_isize_impl_log_uniform(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_34(), Some(invoke_fuzz_function_isize_impl_log_uniform));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i16_impl_log_uniform(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i16_impl_log_uniform(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_50(), Some(invoke_fuzz_function_i16_impl_log_uniform));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i8_impl_log_uniform_2(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i8_impl_log_uniform_2(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_58(), Some(invoke_fuzz_function_i8_impl_log_uniform_2));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u8_impl_log_uniform(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u8_impl_log_uniform(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_66(), Some(invoke_fuzz_function_u8_impl_log_uniform));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u32_impl_log_uniform(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u32_impl_log_uniform(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_75(), Some(invoke_fuzz_function_u32_impl_log_uniform));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u64_impl_log_uniform(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u64_impl_log_uniform(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_93(), Some(invoke_fuzz_function_u64_impl_log_uniform));
 }
 
-pub unsafe fn handle_fuzzed_function_x_usize_impl_log_uniform(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_usize_impl_log_uniform(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_84(), Some(invoke_fuzz_function_usize_impl_log_uniform));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u16_impl_log_uniform(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u16_impl_log_uniform(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_102(), Some(invoke_fuzz_function_u16_impl_log_uniform));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i8_impl_poisson(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i8_impl_poisson(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_3(), Some(invoke_fuzz_function_i8_impl_poisson));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i32_impl_poisson(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i32_impl_poisson(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_27(), Some(invoke_fuzz_function_i32_impl_poisson));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i64_impl_poisson(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i64_impl_poisson(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_43(), Some(invoke_fuzz_function_i64_impl_poisson));
 }
 
-pub unsafe fn handle_fuzzed_function_x_isize_impl_poisson(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_isize_impl_poisson(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_35(), Some(invoke_fuzz_function_isize_impl_poisson));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i16_impl_poisson(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i16_impl_poisson(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_51(), Some(invoke_fuzz_function_i16_impl_poisson));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i8_impl_poisson_2(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i8_impl_poisson_2(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_59(), Some(invoke_fuzz_function_i8_impl_poisson_2));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u8_impl_poisson(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u8_impl_poisson(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_67(), Some(invoke_fuzz_function_u8_impl_poisson));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u32_impl_poisson(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u32_impl_poisson(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_76(), Some(invoke_fuzz_function_u32_impl_poisson));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u64_impl_poisson(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u64_impl_poisson(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_94(), Some(invoke_fuzz_function_u64_impl_poisson));
 }
 
-pub unsafe fn handle_fuzzed_function_x_usize_impl_poisson(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_usize_impl_poisson(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_85(), Some(invoke_fuzz_function_usize_impl_poisson));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u16_impl_poisson(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u16_impl_poisson(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_103(), Some(invoke_fuzz_function_u16_impl_poisson));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i8_impl_zipf(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i8_impl_zipf(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_9(), Some(invoke_fuzz_function_i8_impl_zipf));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i32_impl_zipf(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i32_impl_zipf(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_33(), Some(invoke_fuzz_function_i32_impl_zipf));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i64_impl_zipf(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i64_impl_zipf(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_49(), Some(invoke_fuzz_function_i64_impl_zipf));
 }
 
-pub unsafe fn handle_fuzzed_function_x_isize_impl_zipf(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_isize_impl_zipf(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_41(), Some(invoke_fuzz_function_isize_impl_zipf));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i16_impl_zipf(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i16_impl_zipf(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_57(), Some(invoke_fuzz_function_i16_impl_zipf));
 }
 
-pub unsafe fn handle_fuzzed_function_x_i8_impl_zipf_2(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_i8_impl_zipf_2(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_65(), Some(invoke_fuzz_function_i8_impl_zipf_2));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u8_impl_zipf(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u8_impl_zipf(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_74(), Some(invoke_fuzz_function_u8_impl_zipf));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u32_impl_zipf(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u32_impl_zipf(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_83(), Some(invoke_fuzz_function_u32_impl_zipf));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u64_impl_zipf(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u64_impl_zipf(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_101(), Some(invoke_fuzz_function_u64_impl_zipf));
 }
 
-pub unsafe fn handle_fuzzed_function_x_usize_impl_zipf(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_usize_impl_zipf(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_92(), Some(invoke_fuzz_function_usize_impl_zipf));
 }
 
-pub unsafe fn handle_fuzzed_function_x_u16_impl_zipf(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_x_u16_impl_zipf(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_110(), Some(invoke_fuzz_function_u16_impl_zipf));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i8(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_4(),
         Some(invoke_fuzz_function_i8_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i8(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_5(),
         Some(invoke_fuzz_function_i8_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i8(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_6(),
         Some(invoke_fuzz_function_i8_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i8(register_fn: FunctionRef_5) {
     register_fn
         .call_fast_type_id_type(fast_type_id_fn_7(), Some(invoke_fuzz_function_i8_impl_uniform_interval_open_open_tag));
 }
 
-pub unsafe fn handle_fuzzed_function_u_i8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_i8(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_8(), Some(invoke_fuzz_function_i8_impl_uniform_i8));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_f64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_f64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_13(),
         Some(invoke_fuzz_function_f64_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_f64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_f64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_14(),
         Some(invoke_fuzz_function_f64_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_f64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_f64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_15(),
         Some(invoke_fuzz_function_f64_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_f64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_f64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_16(),
         Some(invoke_fuzz_function_f64_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_f64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_f64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_17(), Some(invoke_fuzz_function_f64_impl_uniform_f64));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_f32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_f32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_21(),
         Some(invoke_fuzz_function_f32_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_f32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_f32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_22(),
         Some(invoke_fuzz_function_f32_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_f32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_f32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_23(),
         Some(invoke_fuzz_function_f32_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_f32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_f32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_24(),
         Some(invoke_fuzz_function_f32_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_f32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_f32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_25(), Some(invoke_fuzz_function_f32_impl_uniform_f32));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_28(),
         Some(invoke_fuzz_function_i32_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_29(),
         Some(invoke_fuzz_function_i32_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_30(),
         Some(invoke_fuzz_function_i32_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_31(),
         Some(invoke_fuzz_function_i32_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_i32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_i32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_32(), Some(invoke_fuzz_function_i32_impl_uniform_i32));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_44(),
         Some(invoke_fuzz_function_i64_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_45(),
         Some(invoke_fuzz_function_i64_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_46(),
         Some(invoke_fuzz_function_i64_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_47(),
         Some(invoke_fuzz_function_i64_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_i64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_i64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_48(), Some(invoke_fuzz_function_i64_impl_uniform_i64));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_isize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_isize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_36(),
         Some(invoke_fuzz_function_isize_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_isize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_isize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_37(),
         Some(invoke_fuzz_function_isize_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_isize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_isize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_38(),
         Some(invoke_fuzz_function_isize_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_isize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_isize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_39(),
         Some(invoke_fuzz_function_isize_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_isize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_isize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_40(), Some(invoke_fuzz_function_isize_impl_uniform_isize));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_52(),
         Some(invoke_fuzz_function_i16_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_53(),
         Some(invoke_fuzz_function_i16_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_54(),
         Some(invoke_fuzz_function_i16_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_55(),
         Some(invoke_fuzz_function_i16_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_i16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_i16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_56(), Some(invoke_fuzz_function_i16_impl_uniform_i16));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i8_2(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i8_2(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_60(),
         Some(invoke_fuzz_function_i8_impl_uniform_interval_closed_closed_tag_2),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i8_2(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i8_2(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_61(),
         Some(invoke_fuzz_function_i8_impl_uniform_interval_closed_open_tag_2),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i8_2(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i8_2(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_62(),
         Some(invoke_fuzz_function_i8_impl_uniform_interval_open_closed_tag_2),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i8_2(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i8_2(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_63(),
         Some(invoke_fuzz_function_i8_impl_uniform_interval_open_open_tag_2),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_i8_2(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_i8_2(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_64(), Some(invoke_fuzz_function_i8_impl_uniform_i8_2));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u8(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_69(),
         Some(invoke_fuzz_function_u8_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u8(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_70(),
         Some(invoke_fuzz_function_u8_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u8(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_71(),
         Some(invoke_fuzz_function_u8_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u8(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_72(),
         Some(invoke_fuzz_function_u8_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_u8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_u8(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_73(), Some(invoke_fuzz_function_u8_impl_uniform_u8));
 }
 
-pub unsafe fn handle_fuzzed_function_u_fn_u8(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_fn_u8(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_68(), Some(invoke_fuzz_function_u8_impl_uniform_tuple));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_78(),
         Some(invoke_fuzz_function_u32_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_79(),
         Some(invoke_fuzz_function_u32_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_80(),
         Some(invoke_fuzz_function_u32_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_81(),
         Some(invoke_fuzz_function_u32_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_u32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_u32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_82(), Some(invoke_fuzz_function_u32_impl_uniform_u32));
 }
 
-pub unsafe fn handle_fuzzed_function_u_fn_u32(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_fn_u32(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_77(), Some(invoke_fuzz_function_u32_impl_uniform_tuple));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_96(),
         Some(invoke_fuzz_function_u64_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_97(),
         Some(invoke_fuzz_function_u64_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_98(),
         Some(invoke_fuzz_function_u64_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_99(),
         Some(invoke_fuzz_function_u64_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_u64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_u64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_100(), Some(invoke_fuzz_function_u64_impl_uniform_u64));
 }
 
-pub unsafe fn handle_fuzzed_function_u_fn_u64(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_fn_u64(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_95(), Some(invoke_fuzz_function_u64_impl_uniform_tuple));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_usize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_usize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_87(),
         Some(invoke_fuzz_function_usize_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_usize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_usize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_88(),
         Some(invoke_fuzz_function_usize_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_usize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_usize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_89(),
         Some(invoke_fuzz_function_usize_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_usize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_usize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_90(),
         Some(invoke_fuzz_function_usize_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_usize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_usize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_91(), Some(invoke_fuzz_function_usize_impl_uniform_usize));
 }
 
-pub unsafe fn handle_fuzzed_function_u_fn_usize(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_fn_usize(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_86(), Some(invoke_fuzz_function_usize_impl_uniform_tuple));
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_105(),
         Some(invoke_fuzz_function_u16_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_106(),
         Some(invoke_fuzz_function_u16_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_107(),
         Some(invoke_fuzz_function_u16_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(
         fast_type_id_fn_108(),
         Some(invoke_fuzz_function_u16_impl_uniform_interval_open_open_tag),
     );
 }
 
-pub unsafe fn handle_fuzzed_function_u_u16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_u16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_109(), Some(invoke_fuzz_function_u16_impl_uniform_u16));
 }
 
-pub unsafe fn handle_fuzzed_function_u_fn_u16(register_fn: FunctionRef_12) {
+pub unsafe fn handle_fuzzed_function_u_fn_u16(register_fn: FunctionRef_5) {
     register_fn.call_fast_type_id_type(fast_type_id_fn_104(), Some(invoke_fuzz_function_u16_impl_uniform_tuple));
 }
 
 /// Registers the fuzzing functions for Abseil distributions.
 /// Registers the fuzzing functions into the fuzztest mock map.
-pub unsafe fn register_absl_random_fuzzing_mocks(register_fn: FunctionRef_12) {
+pub unsafe fn register_absl_random_fuzzing_mocks(register_fn: FunctionRef_5) {
     handle_fuzzed_function_x_impl_bernoulli(register_fn);
     handle_fuzzed_function_x_f32_impl_beta(register_fn);
     handle_fuzzed_function_x_f64_impl_beta(register_fn);

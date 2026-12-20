@@ -8,7 +8,7 @@ use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_profiler::CpuProfileNode;
 use crate::include::v8_unwinder::{StateTag, is_external};
-use crate::lib::vector::VectorCodeEntryAndPosition;
+use crate::lib::vector::ProfileStackTrace;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::profiler::profile_generator::{CodeEntry, CodeEntryAndPosition, InstructionStreamMap, LineAndColumn};
 use crate::src::profiler::profiler_stats::{ProfilerStats, ProfilerStatsReason};
@@ -23,7 +23,7 @@ pub struct Symbolizer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SymbolizedSample {
-    pub stack_trace: VectorCodeEntryAndPosition,
+    pub stack_trace: ProfileStackTrace,
     pub src_pos: LineAndColumn,
 }
 
@@ -35,14 +35,14 @@ impl rt::Destroy for SymbolizedSample {
 impl SymbolizedSample {
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        VectorCodeEntryAndPosition::assign_move(&raw mut (*this).stack_trace, &raw mut (*p1).stack_trace);
-        (*this).src_pos = (*p1).src_pos;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        ProfileStackTrace::assign_move(&raw mut (*this).stack_trace, &raw mut (*other).stack_trace);
+        (*this).src_pos = (*other).src_pos;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorCodeEntryAndPosition::destroy(&raw mut (*this).stack_trace); }
+    pub unsafe fn destroy(this: *mut Self) { ProfileStackTrace::destroy(&raw mut (*this).stack_trace); }
 }
 
 impl Symbolizer {
@@ -80,7 +80,7 @@ pub unsafe fn entry_for_vm_state(tag: StateTag) -> *mut CodeEntry {
 pub unsafe fn unwind_inline_stack(
     entry: *mut CodeEntry,
     pc_offset: i32,
-    stack_trace: *mut VectorCodeEntryAndPosition,
+    stack_trace: *mut ProfileStackTrace,
     first_js_frame: *mut CodeEntryAndPosition,
 ) {
     let entry_pos = CodeEntry::get_source_position(entry, pc_offset);
@@ -91,12 +91,11 @@ pub unsafe fn unwind_inline_stack(
         (*first_js_frame).line_and_column = entry_pos;
     }
     if !inline_stack.is_null() {
-        let topmost_frame_index = VectorCodeEntryAndPosition::size(stack_trace);
-        for inline_stack_entry in rt::values(
-            VectorCodeEntryAndPosition::begin_const(inline_stack).__i,
-            VectorCodeEntryAndPosition::end_const(inline_stack).__i,
-        ) {
-            VectorCodeEntryAndPosition::push_back(stack_trace, inline_stack_entry);
+        let topmost_frame_index = ProfileStackTrace::size(stack_trace);
+        for inline_stack_entry in
+            rt::values(ProfileStackTrace::begin(inline_stack).__i, ProfileStackTrace::end(inline_stack).__i)
+        {
+            ProfileStackTrace::push_back_copy(stack_trace, inline_stack_entry);
         }
         // This is a bit of a messy hack. The position for the most-inlined
         // frame (the function at the end of the chain of function calls) has
@@ -105,9 +104,9 @@ pub unsafe fn unwind_inline_stack(
         // up the position for the most-inlined frame here.
         // TODO(petermarshall): Remove this and use a tree with a node per
         // inlining_id.
-        (*VectorCodeEntryAndPosition::index(stack_trace, topmost_frame_index)).line_and_column = entry_pos;
+        (*ProfileStackTrace::index_mut(stack_trace, topmost_frame_index)).line_and_column = entry_pos;
     } else {
-        VectorCodeEntryAndPosition::push_back_move_move(
+        ProfileStackTrace::push_back_move(
             stack_trace,
             CodeEntryAndPosition { code_entry: entry, line_and_column: entry_pos },
         );
@@ -118,10 +117,10 @@ impl Symbolizer {
     /// Use the InstructionStreamMap to turn the raw addresses recorded in the
     /// sample into code/function names.
     pub unsafe fn symbolize_tick_sample(ret: *mut SymbolizedSample, this: *mut Self, sample: *const TickSample) {
-        rt::scoped!(VectorCodeEntryAndPosition, stack_trace = VectorCodeEntryAndPosition::new());
+        rt::scoped!(ProfileStackTrace, stack_trace = ProfileStackTrace::new());
         // Conservatively reserve space for stack frames + pc + function + vm-state.
         // There could in fact be more of them because of inlined entries.
-        VectorCodeEntryAndPosition::reserve(&raw mut stack_trace, ((*sample).frames_count as i32 + 3) as usize);
+        ProfileStackTrace::reserve(&raw mut stack_trace, ((*sample).frames_count as i32 + 3) as usize);
         // The ProfileNode knows nothing about all versions of generated code for
         // the same JS function. The position information associated with
         // the latest version of generated code is used to find a source position
@@ -139,7 +138,7 @@ impl Symbolizer {
                 // Don't use PC when in external callback code, as it can point
                 // inside a callback's code, and we will erroneously report
                 // that a callback calls itself.
-                VectorCodeEntryAndPosition::push_back_move_move(
+                ProfileStackTrace::push_back_move(
                     &raw mut stack_trace,
                     CodeEntryAndPosition {
                         code_entry: Self::find_entry(
@@ -183,7 +182,7 @@ impl Symbolizer {
                         // 'unresolved' entry.
                         if !(*sample).has_external_callback {
                             ProfilerStats::add_reason(ProfilerStats::instance(), ProfilerStatsReason::InCallOrApply);
-                            VectorCodeEntryAndPosition::push_back_move_move(
+                            ProfileStackTrace::push_back_move(
                                 &raw mut stack_trace,
                                 CodeEntryAndPosition {
                                     code_entry: CodeEntry::unresolved_entry(),
@@ -207,7 +206,7 @@ impl Symbolizer {
                     // TODO(petermarshall): pc_offset can still be negative in some cases.
                     unwind_inline_stack(entry, pc_offset, &raw mut stack_trace, &raw mut first_js_frame);
                 } else {
-                    VectorCodeEntryAndPosition::push_back_move_move(
+                    ProfileStackTrace::push_back_move(
                         &raw mut stack_trace,
                         CodeEntryAndPosition {
                             code_entry: entry,
@@ -221,11 +220,11 @@ impl Symbolizer {
                 i += 1;
             }
         }
-        if (*V8_FLAGS.p()).prof_browser_mode.to_bool() {
+        if V8_FLAGS.prof_browser_mode.to_bool() {
             let mut no_symbolized_entries = true;
             for e in rt::values(
-                VectorCodeEntryAndPosition::begin(&raw mut stack_trace).__i,
-                VectorCodeEntryAndPosition::end(&raw mut stack_trace).__i,
+                ProfileStackTrace::begin_mut(&raw mut stack_trace).__i,
+                ProfileStackTrace::end_mut(&raw mut stack_trace).__i,
             ) {
                 if !e.code_entry.is_null() {
                     no_symbolized_entries = false;
@@ -239,7 +238,7 @@ impl Symbolizer {
                 } else {
                     ProfilerStats::add_reason(ProfilerStats::instance(), ProfilerStatsReason::NoSymbolizedFrames);
                 }
-                VectorCodeEntryAndPosition::push_back_move_move(
+                ProfileStackTrace::push_back_move(
                     &raw mut stack_trace,
                     CodeEntryAndPosition {
                         code_entry: entry_for_vm_state((*sample).state),
@@ -256,7 +255,6 @@ impl Symbolizer {
         if !first_js_frame.code_entry.is_null() && src_pos.line == CpuProfileNode::NO_LINE_NUMBER_INFO {
             src_pos = CodeEntry::line_and_column(first_js_frame.code_entry);
         }
-        VectorCodeEntryAndPosition::construct_copy(&raw mut (*ret).stack_trace, &raw const stack_trace);
-        (*ret).src_pos = src_pos;
+        *ret = SymbolizedSample { stack_trace: ProfileStackTrace::new_copy(&raw const stack_trace), src_pos };
     }
 }

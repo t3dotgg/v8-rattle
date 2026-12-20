@@ -14,22 +14,21 @@
 //
 // From third_party/google_benchmark_chrome/src/src/sysinfo.cc
 
-use crate::copies::lib::istream::{basic_istream, getline};
-use crate::experimental::redline::core_::tunable::Call;
+use crate::copies::lib::istream::{getline, istream};
 use crate::imports::{__errno_location, cerr, exit, gethostname, getloadavg, personality, strerror, sysconf};
-use crate::lib::bitset::Bitset64;
+use crate::lib::bitset::{__bitset_1, bitset};
 use crate::lib::ctype::tolower;
-use crate::lib::fstream::basic_ifstream;
-use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::fstream::ifstream;
+use crate::lib::ios::{ios, ios_base};
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{basic_ostream, flush, print_i8, print_str, print_string};
-use crate::lib::string::{add_str, basic_string, eq_str};
-use crate::lib::vector::{VectorCacheInfo, VectorF64Allocator};
+use crate::lib::ostream::{flush, ostream, print_i8, print_str, print_string};
+use crate::lib::string::{add_str_copy, eq_str, string};
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_NPROCESSORS_ONLN;
 use crate::lib::x86_64_linux_gnu::sys::personality::ADDR_NO_RANDOMIZE;
 use crate::src::copies::lib::istream::shr;
 use crate::test_::benchmarks::cpp::copies::lib::algorithm::equal;
-use crate::test_::benchmarks::cpp::copies::lib::random::linear_congruential_engine;
+use crate::test_::benchmarks::cpp::copies::lib::random::minstd_rand;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::sysinfo::{
     CPUInfo, CPUInfoScaling, CacheInfo, SystemInfo, SystemInfoASLR,
 };
@@ -39,129 +38,108 @@ use crate::third_party::google_benchmark_chrome::src::src::string_util::{str_cat
 use crate::third_party::google_benchmark_chrome::src::src::timers::chrono_clock_now;
 use crate::third_party::libc__::src::src::string::{stod, stoul};
 
-pub unsafe fn print_imp(out: *mut basic_ostream) { print_i8(out, b'\n' as i8); }
+pub unsafe fn print_imp(out: *mut ostream) { print_i8(out, b'\n' as i8); }
 
-pub unsafe fn print_imp_with_f_ostream_i8(out: *mut basic_ostream, f: *mut i8) {
+pub unsafe fn print_imp_with_f_ostream_i8(out: *mut ostream, f: *mut i8) {
     print_str(out, f);
     print_imp(out);
 }
 
-pub unsafe fn print_imp_with_f<const N: usize>(out: *mut basic_ostream, f: *const [i8; N]) {
+pub unsafe fn print_imp_with_f<const N: usize>(out: *mut ostream, f: *const [i8; N]) {
     print_str(out, f as *const i8);
     print_imp(out);
 }
 
 pub unsafe fn print_imp_with_f_string_i8<const N: usize, const M: usize>(
-    out: *mut basic_ostream,
+    out: *mut ostream,
     f: *const [i8; N],
-    rest: *mut basic_string<i8>,
-    rest_4: *const [i8; M],
+    rest: *mut string,
+    rest_2: *const [i8; M],
 ) {
     print_str(out, f as *const i8);
-    print_imp_with_f_i8_array::<M>(out, rest, rest_4);
+    print_imp_with_f_i8_array::<M>(out, rest, rest_2);
 }
 
-pub trait PrintImp<const N: usize, T, First, Rest0>: Sized {
-    unsafe fn print_imp(out: *mut basic_ostream, f: First, rest: *mut T);
-}
-
-pub unsafe fn print_imp_with_f_string_ostream(
-    out: *mut basic_ostream,
-    f: *const [i8; 43],
-    rest: *mut basic_string<i8>,
-) {
+pub unsafe fn print_imp_with_f_string_ostream(out: *mut ostream, f: *const [i8; 43], rest: *mut string) {
     print_str(out, f as *const i8);
     print_imp_with_f_ostream_string(out, rest);
 }
 
-pub unsafe fn print_imp_with_f_i8_ptr(out: *mut basic_ostream, f: *const [i8; 50], rest: *mut *mut i8) {
+pub unsafe fn print_imp_with_f_i8_ptr(out: *mut ostream, f: *const [i8; 50], rest: *mut *mut i8) {
     print_str(out, f as *const i8);
     print_imp_with_f_ostream_i8(out, *rest);
 }
 
-pub unsafe fn print_imp_with_f_i8_array<const N: usize>(
-    out: *mut basic_ostream,
-    f: *mut basic_string<i8>,
-    rest: *const [i8; N],
-) {
+pub unsafe fn print_imp_with_f_i8_array<const N: usize>(out: *mut ostream, f: *mut string, rest: *const [i8; N]) {
     print_string(out, f);
     print_imp_with_f::<N>(out, rest);
 }
 
-pub unsafe fn print_imp_with_f_ostream_string(out: *mut basic_ostream, f: *mut basic_string<i8>) {
+pub unsafe fn print_imp_with_f_ostream_string(out: *mut ostream, f: *mut string) {
     print_string(out, f);
     print_imp(out);
 }
 
-impl PrintImp<43, basic_string<i8>, *const [i8; 43], *mut basic_string<i8>> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_imp(out: Self, f: *const [i8; 43], rest: *mut basic_string<i8>) {
-        print_imp_with_f_string_ostream(out, f, rest)
-    }
-}
+rt::forward!(*mut ostream as PrintImp<43, string, *const [i8; 43], *mut string>: print_imp(out: Self, f: *const [i8; 43], rest: *mut string) = print_imp_with_f_string_ostream);
+rt::forward!(*mut ostream as PrintImp<50, *mut i8, *const [i8; 50], *mut i8>: print_imp(out: Self, f: *const [i8; 50], rest: *mut *mut i8) = print_imp_with_f_i8_ptr);
 
-impl PrintImp<50, *mut i8, *const [i8; 50], *mut i8> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_imp(out: Self, f: *const [i8; 50], rest: *mut *mut i8) { print_imp_with_f_i8_ptr(out, f, rest) }
+pub trait PrintImp<const N: usize, T, First, Rest0>: Sized {
+    unsafe fn print_imp(out: *mut ostream, f: First, rest: *mut T);
 }
 
 pub unsafe fn print_error_and_die<const N: usize, const M: usize>(
     args: *const [i8; N],
-    args_2: *mut basic_string<i8>,
+    args_2: *mut string,
     args_3: *const [i8; M],
 ) -> ! {
     print_imp_with_f_string_i8::<N, M>(cerr.p(), args, args_2, args_3);
-    basic_ostream::shl(cerr.p(), Some(flush));
+    ostream::shl(cerr.p(), Some(flush));
     exit(1)
 }
 
 pub unsafe fn print_error_and_die_i8<const N: usize>(args: *const [i8; N]) -> ! {
     print_imp_with_f::<N>(cerr.p(), args);
-    basic_ostream::shl(cerr.p(), Some(flush));
+    ostream::shl(cerr.p(), Some(flush));
     exit(1)
 }
 
 pub unsafe fn print_error_and_die_2<const N: usize, T: Copy, U: Copy>(args: *const [i8; N], args_2: *mut T) -> !
 where
-    *mut basic_ostream: PrintImp<N, T, *const [i8; N], *mut U>,
+    *mut ostream: PrintImp<N, T, *const [i8; N], *mut U>,
 {
-    <*mut basic_ostream as PrintImp<N, T, *const [i8; N], *mut U>>::print_imp(cerr.p(), args, args_2);
-    basic_ostream::shl(cerr.p(), Some(flush));
+    <*mut ostream as PrintImp<N, T, *const [i8; N], *mut U>>::print_imp(cerr.p(), args, args_2);
+    ostream::shl(cerr.p(), Some(flush));
     exit(1)
 }
 
-pub unsafe fn read_from_file_i32(fname: *const basic_string<i8>, arg: *mut i32) -> bool {
+pub unsafe fn read_from_file_i32(fname: *const string, arg: *mut i32) -> bool {
     *arg = 0;
-    rt::object!(f = basic_ifstream::construct_with_s(<basic_string<i8>>::c_str(fname), ios_base::IN));
-    if !basic_ifstream::is_open(f) {
+    rt::object!(f = ifstream::construct_with_s(string::c_str(fname), ios_base::IN));
+    if !ifstream::is_open(f) {
         return false;
     }
-    basic_istream::shr_i32(f as *mut basic_istream, arg);
-    basic_ios::good(rt::virtual_base_const::<basic_ifstream, basic_ios>(f, -3))
+    istream::shr_i32(f as *mut istream, arg);
+    ios::good(rt::virtual_base_const::<ifstream, ios>(f, -3))
 }
 
-pub unsafe fn read_from_file_isize(fname: *const basic_string<i8>, arg: *mut isize) -> bool {
+pub unsafe fn read_from_file_isize(fname: *const string, arg: *mut isize) -> bool {
     *arg = 0;
-    rt::object!(f = basic_ifstream::construct_with_s(<basic_string<i8>>::c_str(fname), ios_base::IN));
-    if !basic_ifstream::is_open(f) {
+    rt::object!(f = ifstream::construct_with_s(string::c_str(fname), ios_base::IN));
+    if !ifstream::is_open(f) {
         return false;
     }
-    basic_istream::shr(f as *mut basic_istream, arg);
-    basic_ios::good(rt::virtual_base_const::<basic_ifstream, basic_ios>(f, -3))
+    istream::shr(f as *mut istream, arg);
+    ios::good(rt::virtual_base_const::<ifstream, ios>(f, -3))
 }
 
-pub unsafe fn read_from_file_string(fname: *const basic_string<i8>, arg: *mut basic_string<i8>) -> bool {
-    {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct(t.p());
-        <basic_string<i8>>::assign_move(arg, t.live());
-    }
-    rt::object!(f = basic_ifstream::construct_with_s(<basic_string<i8>>::c_str(fname), ios_base::IN));
-    if !basic_ifstream::is_open(f) {
+pub unsafe fn read_from_file_string(fname: *const string, arg: *mut string) -> bool {
+    string::assign_move(arg, &mut rt::scoped(string::new()).0);
+    rt::object!(f = ifstream::construct_with_s(string::c_str(fname), ios_base::IN));
+    if !ifstream::is_open(f) {
         return false;
     }
-    shr(f as *mut basic_istream, arg);
-    basic_ios::good(rt::virtual_base_const::<basic_ifstream, basic_ios>(f, -3))
+    shr(f as *mut istream, arg);
+    ios::good(rt::virtual_base_const::<ifstream, ios>(f, -3))
 }
 
 pub unsafe fn cpu_scaling(num_cpus: i32) -> CPUInfoScaling {
@@ -172,11 +150,11 @@ pub unsafe fn cpu_scaling(num_cpus: i32) -> CPUInfoScaling {
     // On Linux, the CPUfreq subsystem exposes CPU information as files on the
     // local file system. If reading the exported files fails, then we may not be
     // running on Linux, so we silently ignore all the read errors.
-    rt::object!(basic_string<i8>, res = <basic_string<i8>>::construct());
+    rt::scoped!(string, res = string::new());
     let mut cpu: i32 = 0;
     while cpu < num_cpus {
         {
-            let mut governor_file = rt::room!(basic_string<i8>);
+            let mut governor_file = rt::room!(string);
             str_cat_i8(
                 &raw mut governor_file,
                 rt::literal(b"/sys/devices/system/cpu/cpu\0"),
@@ -184,7 +162,9 @@ pub unsafe fn cpu_scaling(num_cpus: i32) -> CPUInfoScaling {
                 rt::literal(b"/cpufreq/scaling_governor\0"),
             );
             let _governor_file = rt::guard(&raw mut governor_file);
-            if read_from_file_string(&raw const governor_file, res) && !eq_str(res, c"performance".as_ptr()) {
+            if read_from_file_string(&raw const governor_file, &raw mut res)
+                && !eq_str(&raw const res, c"performance".as_ptr())
+            {
                 return CPUInfoScaling::ENABLED;
             }
         }
@@ -193,114 +173,94 @@ pub unsafe fn cpu_scaling(num_cpus: i32) -> CPUInfoScaling {
     CPUInfoScaling::DISABLED
 }
 
-pub unsafe fn count_set_bits_in_cpu_map(val: *mut basic_string<i8>) -> i32 {
-    let count_bits = CountSetBitsInCPUMapClosure { _empty: 0 };
+pub unsafe fn count_set_bits_in_cpu_map(val: *mut string) -> i32 {
+    let count_bits = |part: *mut string| -> i32 {
+        {
+            rt::temp!(t, string);
+            add_str_copy(t.p(), c"0x".as_ptr(), part);
+            string::assign_move(part, t.live());
+        }
+        let mask = bitset::<64, __bitset_1<64>>::from_u64(stoul(part, std::ptr::null_mut::<usize>(), 16) as u64);
+        mask.count() as i32
+    };
     let mut pos: usize = 0;
     let mut total: i32 = 0;
     while {
-        pos = <basic_string<i8>>::find_2(val, b',' as i8, 0);
+        pos = string::find_2(val, b',' as i8, 0);
         pos
     } != usize::MAX
     {
         {
-            rt::temp!(t, basic_string<i8>);
-            total = total.wrapping_add(CountSetBitsInCPUMapClosure::call(&raw const count_bits, {
-                <basic_string<i8>>::substr(t.p(), val, 0, pos);
+            rt::temp!(t, string);
+            total = total.wrapping_add(count_bits({
+                string::substr(t.p(), val, 0, pos);
                 t.live()
             }));
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::substr(t.p(), val, pos.wrapping_add(1), usize::MAX);
-            <basic_string<i8>>::assign_move(val, t.live());
+            rt::temp!(t, string);
+            string::substr(t.p(), val, pos.wrapping_add(1), usize::MAX);
+            string::assign_move(val, t.live());
         }
     }
-    if !<basic_string<i8>>::empty(val) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            total = total.wrapping_add(CountSetBitsInCPUMapClosure::call(&raw const count_bits, {
-                <basic_string<i8>>::construct_copy(t.p(), val);
-                t.live()
-            }));
-        }
+    if !string::empty(val) {
+        total = total.wrapping_add(count_bits(&mut rt::scoped(string::new_copy(val)).0));
     }
     total
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CountSetBitsInCPUMapClosure {
-    pub _empty: u8,
-}
-
-impl CountSetBitsInCPUMapClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, part: *mut basic_string<i8>) -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            add_str(t.p(), c"0x".as_ptr(), part);
-            <basic_string<i8>>::assign_move(part, t.live());
-        }
-        let mask = Bitset64::from_u64(stoul(part, std::ptr::null_mut::<usize>(), 16) as u64);
-        mask.count() as i32
-    }
-}
-
-pub unsafe fn get_cache_sizes_from_kvfs(ret: *mut VectorCacheInfo) {
-    *ret = VectorCacheInfo::new();
+pub unsafe fn get_cache_sizes_from_kvfs(ret: *mut vector<CacheInfo, allocator<CacheInfo>>) {
+    *ret = vector::<CacheInfo, allocator<CacheInfo>>::new();
     let _res = rt::guard(ret);
-    rt::object!(
-        basic_string<i8>,
-        dir = <basic_string<i8>>::construct_with_s(
-            c"/sys/devices/system/cpu/cpu0/cache/".as_ptr(),
-            rt::zeroed!(allocator<i8>)
-        )
+    rt::scoped!(
+        string,
+        dir = string::with_s(c"/sys/devices/system/cpu/cpu0/cache/".as_ptr(), rt::zeroed!(allocator<i8>))
     );
     let mut idx: i32 = 0;
     loop {
-        rt::object!(info = CacheInfo::construct());
-        let mut fpath = rt::room!(basic_string<i8>);
-        str_cat_i32(&raw mut fpath, dir, rt::literal(b"index\0"), &mut { idx }, rt::literal(b"/\0"));
+        rt::scoped!(CacheInfo, info = CacheInfo::new());
+        let mut fpath = rt::room!(string);
+        str_cat_i32(&raw mut fpath, &raw mut dir, rt::literal(b"index\0"), &mut { idx }, rt::literal(b"/\0"));
         let _fpath = rt::guard(&raw mut fpath);
         idx = idx.wrapping_add(1);
-        rt::local!(f, basic_ifstream);
+        rt::local!(f, ifstream);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             str_cat::<5>(t.p(), &raw mut fpath, rt::literal(b"size\0"));
-            basic_ifstream::construct_with_s(f, <basic_string<i8>>::c_str(t.live()), ios_base::IN);
+            ifstream::construct_with_s(f, string::c_str(t.live()), ios_base::IN);
         }
         let _f = rt::guard(f);
-        if !basic_ifstream::is_open(f) {
+        if !ifstream::is_open(f) {
             break;
         }
-        rt::object!(basic_string<i8>, suffix = <basic_string<i8>>::construct());
-        basic_istream::shr_i32(f as *mut basic_istream, &raw mut (*info).size);
-        if basic_ios::fail(rt::virtual_base_const::<basic_ifstream, basic_ios>(f, -3)) {
+        rt::scoped!(string, suffix = string::new());
+        istream::shr_i32(f as *mut istream, &raw mut info.size);
+        if ios::fail(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
             print_error_and_die::<28, 6>(
                 rt::literal(b"Failed while reading file '\0"),
                 &raw mut fpath,
                 rt::literal(b"size'\0"),
             );
         }
-        if basic_ios::good(rt::virtual_base_const::<basic_ifstream, basic_ios>(f, -3)) {
-            shr(f as *mut basic_istream, suffix);
-            if basic_ios::bad(rt::virtual_base_const::<basic_ifstream, basic_ios>(f, -3)) {
+        if ios::good(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
+            shr(f as *mut istream, &raw mut suffix);
+            if ios::bad(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
                 print_error_and_die_i8::<54>(rt::literal(b"Invalid cache size format: failed to read size suffix\0"));
-            } else if basic_ios::to_bool(rt::virtual_base_const::<basic_ifstream, basic_ios>(f, -3))
-                && !eq_str(suffix, c"K".as_ptr())
+            } else if ios::to_bool(rt::virtual_base_const::<ifstream, ios>(f, -3))
+                && !eq_str(&raw const suffix, c"K".as_ptr())
             {
-                print_error_and_die_2::<43, basic_string<i8>, basic_string<i8>>(
+                print_error_and_die_2::<43, string, string>(
                     rt::literal(b"Invalid cache size format: Expected bytes \0"),
-                    suffix,
+                    &raw mut suffix,
                 );
-            } else if eq_str(suffix, c"K".as_ptr()) {
-                (*info).size = (*info).size.wrapping_mul(1024);
+            } else if eq_str(&raw const suffix, c"K".as_ptr()) {
+                info.size = info.size.wrapping_mul(1024);
             }
         }
         if {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             str_cat::<5>(t.p(), &raw mut fpath, rt::literal(b"type\0"));
-            !read_from_file_string(t.live(), &raw mut (*info).type_)
+            !read_from_file_string(t.live(), &raw mut info.type_)
         } {
             print_error_and_die::<26, 5>(
                 rt::literal(b"Failed to read from file \0"),
@@ -309,9 +269,9 @@ pub unsafe fn get_cache_sizes_from_kvfs(ret: *mut VectorCacheInfo) {
             );
         }
         if {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             str_cat::<6>(t.p(), &raw mut fpath, rt::literal(b"level\0"));
-            !read_from_file_i32(t.live(), &raw mut (*info).level_)
+            !read_from_file_i32(t.live(), &raw mut info.level_)
         } {
             print_error_and_die::<26, 6>(
                 rt::literal(b"Failed to read from file \0"),
@@ -319,11 +279,11 @@ pub unsafe fn get_cache_sizes_from_kvfs(ret: *mut VectorCacheInfo) {
                 rt::literal(b"level\0"),
             );
         }
-        rt::object!(basic_string<i8>, map_str = <basic_string<i8>>::construct());
+        rt::scoped!(string, map_str = string::new());
         if {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             str_cat::<15>(t.p(), &raw mut fpath, rt::literal(b"shared_cpu_map\0"));
-            !read_from_file_string(t.live(), map_str)
+            !read_from_file_string(t.live(), &raw mut map_str)
         } {
             print_error_and_die::<26, 15>(
                 rt::literal(b"Failed to read from file \0"),
@@ -331,26 +291,18 @@ pub unsafe fn get_cache_sizes_from_kvfs(ret: *mut VectorCacheInfo) {
                 rt::literal(b"shared_cpu_map\0"),
             );
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_copy(t.p(), map_str);
-            (*info).num_sharing = count_set_bits_in_cpu_map(t.live());
-        }
-        VectorCacheInfo::push_back_2(ret, info);
+        info.num_sharing = count_set_bits_in_cpu_map(&mut rt::scoped(string::new_copy(&raw const map_str)).0);
+        vector::<CacheInfo, allocator<CacheInfo>>::push_back_copy_3(ret, &raw const info);
     }
     core::mem::forget(_res);
 }
 
-pub unsafe fn get_cache_sizes(ret: *mut VectorCacheInfo) { get_cache_sizes_from_kvfs(ret); }
+pub unsafe fn get_cache_sizes(ret: *mut vector<CacheInfo, allocator<CacheInfo>>) { get_cache_sizes_from_kvfs(ret); }
 
-pub unsafe fn get_system_name(ret: *mut basic_string<i8>) {
+pub unsafe fn get_system_name(ret: *mut string) {
     rt::local!(hostname, [i8; 64]);
     let ret_val = gethostname(hostname as *mut i8, 64);
-    if ret_val != 0 {
-        <basic_string<i8>>::construct(ret);
-    } else {
-        <basic_string<i8>>::construct_with_s(ret, hostname as *const i8, rt::zeroed!(allocator<i8>));
-    }
+    *ret = if ret_val != 0 { string::new() } else { string::with_s(hostname as *const i8, rt::zeroed!(allocator<i8>)) };
 }
 
 pub unsafe fn get_aslr() -> SystemInfoASLR {
@@ -435,20 +387,15 @@ pub unsafe fn get_cpu_cycles_per_second(scaling: CPUInfoScaling) -> f64 {
     // the *maximum* frequency, not whatever CPU speed some random processor
     // happens to be using now.
     if {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"/sys/devices/system/cpu/cpu0/tsc_freq_khz".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
+        *t.p() = string::with_s(c"/sys/devices/system/cpu/cpu0/tsc_freq_khz".as_ptr(), rt::zeroed!(allocator<i8>));
         read_from_file_isize(t.live(), &raw mut freq)
             || (matches!(scaling, CPUInfoScaling::DISABLED)
                 && read_from_file_isize(
                     {
-                        <basic_string<i8>>::construct_with_s(
-                            t_2.p(),
+                        *t_2.p() = string::with_s(
                             c"/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         );
@@ -458,8 +405,7 @@ pub unsafe fn get_cpu_cycles_per_second(scaling: CPUInfoScaling) -> f64 {
                 ))
             || read_from_file_isize(
                 {
-                    <basic_string<i8>>::construct_with_s(
-                        t_3.p(),
+                    *t_3.p() = string::with_s(
                         c"/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     );
@@ -474,65 +420,66 @@ pub unsafe fn get_cpu_cycles_per_second(scaling: CPUInfoScaling) -> f64 {
     }
     let error_value: f64 = -1.0;
     let mut bogo_clock = error_value;
-    rt::object!(f = basic_ifstream::construct_with_s(c"/proc/cpuinfo".as_ptr(), ios_base::IN));
-    if !basic_ifstream::is_open(f) {
+    rt::object!(f = ifstream::construct_with_s(c"/proc/cpuinfo".as_ptr(), ios_base::IN));
+    if !ifstream::is_open(f) {
         print_str(cerr.p(), c"failed to open /proc/cpuinfo\n".as_ptr());
         return error_value;
     }
-    let starts_with_key = GetCPUCyclesPerSecondClosure_2 { _empty: 0 };
-    rt::object!(basic_string<i8>, ln = <basic_string<i8>>::construct());
-    while basic_ios::to_bool(rt::virtual_base_const::<basic_istream, basic_ios>(
-        getline(f as *mut basic_istream, ln),
-        -3,
-    )) {
-        if <basic_string<i8>>::empty(ln) {
+    let starts_with_key = |value: *const string, key: *const string| -> bool {
+        if string::size(key) > string::size(value) {
+            return false;
+        }
+        let cmp = |x: i8, y: i8| tolower(x as i32) == tolower(y as i32);
+        equal(string::begin(key), string::end(key), string::begin(value), cmp)
+    };
+    rt::scoped!(string, ln = string::new());
+    while ios::to_bool(rt::virtual_base_const::<istream, ios>(getline(f as *mut istream, &raw mut ln), -3)) {
+        if string::empty(&raw const ln) {
             continue;
         }
-        let split_idx = <basic_string<i8>>::find_2(ln, b':' as i8, 0);
-        rt::object!(basic_string<i8>, value = <basic_string<i8>>::construct());
+        let split_idx = string::find_2(&raw const ln, b':' as i8, 0);
+        rt::scoped!(string, value_2 = string::new());
         if split_idx != usize::MAX {
             {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::substr(t.p(), ln, split_idx + 1, usize::MAX);
-                <basic_string<i8>>::assign_move(value, t.live());
+                rt::temp!(t, string);
+                string::substr(t.p(), &raw const ln, split_idx + 1, usize::MAX);
+                string::assign_move(&raw mut value_2, t.live());
             }
         }
         // When parsing the "cpu MHz" and "bogomips" (fallback) entries, we only
         // accept positive values. Some environments (virtual machines) report zero,
         // which would cause infinite looping in WallTime_Init.
-        if {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"cpu MHz".as_ptr(), rt::zeroed!(allocator<i8>));
-            GetCPUCyclesPerSecondClosure_2::call(&raw const starts_with_key, ln, t.live())
-        } {
-            if !<basic_string<i8>>::empty(value) {
-                let cycles_per_second = stod(value, std::ptr::null_mut::<usize>()) * 1000000.0;
+        if starts_with_key(
+            &raw const ln,
+            &rt::scoped(string::with_s(c"cpu MHz".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        ) {
+            if !string::empty(&raw const value_2) {
+                let cycles_per_second = stod(&raw const value_2, std::ptr::null_mut::<usize>()) * 1000000.0;
                 if cycles_per_second > 0.0 {
                     return cycles_per_second;
                 }
             }
-        } else if {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"bogomips".as_ptr(), rt::zeroed!(allocator<i8>));
-            GetCPUCyclesPerSecondClosure_2::call(&raw const starts_with_key, ln, t.live())
-        } {
-            if !<basic_string<i8>>::empty(value) {
-                bogo_clock = stod(value, std::ptr::null_mut::<usize>()) * 1000000.0;
+        } else if starts_with_key(
+            &raw const ln,
+            &rt::scoped(string::with_s(c"bogomips".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        ) {
+            if !string::empty(&raw const value_2) {
+                bogo_clock = stod(&raw const value_2, std::ptr::null_mut::<usize>()) * 1000000.0;
                 if bogo_clock < 0.0 {
                     bogo_clock = error_value;
                 }
             }
         }
     }
-    if basic_ios::bad(rt::virtual_base_const::<basic_ifstream, basic_ios>(f, -3)) {
+    if ios::bad(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
         print_str(cerr.p(), c"Failure reading /proc/cpuinfo\n".as_ptr());
         return error_value;
     }
-    if !basic_ios::eof(rt::virtual_base_const::<basic_ifstream, basic_ios>(f, -3)) {
+    if !ios::eof(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
         print_str(cerr.p(), c"Failed to read to end of /proc/cpuinfo\n".as_ptr());
         return error_value;
     }
-    basic_ifstream::close(f);
+    ifstream::close(f);
     // If we found the bogomips clock, but nothing better, we'll use it (but
     // we're not happy about it); otherwise, fallback to the rough estimation
     // below.
@@ -549,11 +496,11 @@ pub unsafe fn get_cpu_cycles_per_second(scaling: CPUInfoScaling) -> f64 {
     let start_ticks = now();
     // Impose load instead of calling sleep() to make sure the cycle counter
     // works.
-    let mut rng = linear_congruential_engine::new(start_ticks as usize);
+    let mut rng = minstd_rand::new(start_ticks as usize);
     let mut state: usize = 0;
     loop {
-        linear_congruential_engine::discard(&raw mut rng, BATCH_SIZE as u64);
-        let v = linear_congruential_engine::call(&raw mut rng);
+        minstd_rand::discard(&raw mut rng, BATCH_SIZE as u64);
+        let v = minstd_rand::call(&raw mut rng);
         state = state.wrapping_add(v);
         if !(chrono_clock_now() - start_time < ESTIMATE_TIME_S) {
             break;
@@ -565,56 +512,18 @@ pub unsafe fn get_cpu_cycles_per_second(scaling: CPUInfoScaling) -> f64 {
     end_ticks.wrapping_sub(start_ticks) as f64 / (end_time - start_time)
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetCPUCyclesPerSecondClosure_2 {
-    pub _empty: u8,
-}
-
-impl GetCPUCyclesPerSecondClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, value: *const basic_string<i8>, key: *const basic_string<i8>) -> bool {
-        if <basic_string<i8>>::size(key) > <basic_string<i8>>::size(value) {
-            return false;
-        }
-        let cmp = GetCPUCyclesPerSecondClosure { _empty: 0 };
-        equal(
-            <basic_string<i8>>::begin_const(key),
-            <basic_string<i8>>::end_const(key),
-            <basic_string<i8>>::begin_const(value),
-            cmp,
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetCPUCyclesPerSecondClosure {
-    pub _empty: u8,
-}
-
-impl GetCPUCyclesPerSecondClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, x: i8, y: i8) -> bool { tolower(x as i32) == tolower(y as i32) }
-}
-
 pub const ESTIMATE_TIME_S: f64 = 1.0;
 
 pub const BATCH_SIZE: usize = 10000;
 
-impl Call<i8, i8, bool> for GetCPUCyclesPerSecondClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, x: i8, y: i8) -> bool { GetCPUCyclesPerSecondClosure::call(this, x, y) }
-}
-
-pub unsafe fn get_load_avg(ret: *mut VectorF64Allocator) {
-    VectorF64Allocator::construct_with_x(ret, MAX_SAMPLES as usize, &0.0);
+pub unsafe fn get_load_avg(ret: *mut vector<f64, allocator<f64>>) {
+    *ret = vector::<f64, allocator<f64>>::with_n_and_x(MAX_SAMPLES as usize, &0.0);
     let _res = rt::guard(ret);
-    let nelem = getloadavg(VectorF64Allocator::data(ret), MAX_SAMPLES);
+    let nelem = getloadavg(vector::<f64, allocator<f64>>::data_mut(ret), MAX_SAMPLES);
     if nelem < 1 {
-        VectorF64Allocator::clear(ret);
+        vector::<f64, allocator<f64>>::clear(ret);
     } else {
-        VectorF64Allocator::resize(ret, nelem as usize);
+        vector::<f64, allocator<f64>>::resize(ret, nelem as usize);
     }
     core::mem::forget(_res);
 }

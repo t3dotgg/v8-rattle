@@ -8,12 +8,11 @@ use crate::imports::{
     add, cerr, char32_at, close_over, construct_4, construct_from_i32, construct_from_str_2, construct_with_pattern,
     exit, get_range_count, get_range_end, get_range_start, get_root, remove_all, remove_i32, set, to_upper,
 };
-use crate::lib::fstream::basic_ofstream;
+use crate::lib::fstream::ofstream;
 use crate::lib::iomanip::{print___iom_t6, print_i8, setfill, setw};
 use crate::lib::ios::{dec, hex, ios_base};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::uniset::UnicodeSet;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uset::USET_SIMPLE_CASE_INSENSITIVE;
@@ -26,7 +25,7 @@ pub const SURROGATE_END: u32 = 0xdfff;
 
 pub const NON_BMP_START: u32 = 0x10000;
 
-/// This implements ECMA_SCRIPT 2020 21.2.2.8.2 (Runtime Semantics:
+/// This implements ECMAScript 2020 21.2.2.8.2 (Runtime Semantics:
 /// Canonicalize) step 3, which is used to determine whether
 /// characters match when ignoreCase is true and unicode is false.
 pub unsafe fn canonicalize(ch: i32) -> i32 {
@@ -68,10 +67,10 @@ pub unsafe fn remove_supplementary(set: *mut UnicodeSet) -> bool {
 }
 
 /// The following code generates "src/regexp/special-case.cc".
-pub unsafe fn print_set(out: *mut basic_ofstream, name: *const i8, set: *const UnicodeSet) {
+pub unsafe fn print_set(out: *mut ofstream, name: *const i8, set: *const UnicodeSet) {
     print_str(
         print_str(
-            print_str(print_str(out as *mut basic_ostream, c"icu::UnicodeSet Build".as_ptr()), name),
+            print_str(print_str(out as *mut ostream, c"icu::UnicodeSet Build".as_ptr()), name),
             c"() {\n".as_ptr(),
         ),
         c"  icu::UnicodeSet set;\n".as_ptr(),
@@ -80,18 +79,15 @@ pub unsafe fn print_set(out: *mut basic_ofstream, name: *const i8, set: *const U
     while i < get_range_count(set) {
         if get_range_start(set, i) == get_range_end(set, i) {
             print_str(
-                basic_ostream::shl_i32(
-                    print_str(out as *mut basic_ostream, c"  set.add(0x".as_ptr()),
-                    get_range_start(set, i),
-                ),
+                ostream::shl_i32(print_str(out as *mut ostream, c"  set.add(0x".as_ptr()), get_range_start(set, i)),
                 c");\n".as_ptr(),
             );
         } else {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(
-                        basic_ostream::shl_i32(
-                            print_str(out as *mut basic_ostream, c"  set.add(0x".as_ptr()),
+                        ostream::shl_i32(
+                            print_str(out as *mut ostream, c"  set.add(0x".as_ptr()),
                             get_range_start(set, i),
                         ),
                         c", 0x".as_ptr(),
@@ -104,7 +100,7 @@ pub unsafe fn print_set(out: *mut basic_ofstream, name: *const i8, set: *const U
         i += 1;
     }
     print_str(
-        print_str(print_str(out as *mut basic_ostream, c"  set.freeze();\n".as_ptr()), c"  return set;\n".as_ptr()),
+        print_str(print_str(out as *mut ostream, c"  set.freeze();\n".as_ptr()), c"  return set;\n".as_ptr()),
         c"}\n\n".as_ptr(),
     );
     print_str(
@@ -115,7 +111,7 @@ pub unsafe fn print_set(out: *mut basic_ofstream, name: *const i8, set: *const U
                         print_str(
                             print_str(
                                 print_str(
-                                    print_str(print_str(out as *mut basic_ostream, c"struct ".as_ptr()), name),
+                                    print_str(print_str(out as *mut ostream, c"struct ".as_ptr()), name),
                                     c"Data {\n".as_ptr(),
                                 ),
                                 c"  ".as_ptr(),
@@ -141,7 +137,7 @@ pub unsafe fn print_set(out: *mut basic_ofstream, name: *const i8, set: *const U
                             print_str(
                                 print_str(
                                     print_str(
-                                        print_str(out as *mut basic_ostream, c"//static\n".as_ptr()),
+                                        print_str(out as *mut ostream, c"//static\n".as_ptr()),
                                         c"const icu::UnicodeSet& CaseFolding::".as_ptr(),
                                     ),
                                     name,
@@ -164,13 +160,13 @@ pub unsafe fn print_set(out: *mut basic_ofstream, name: *const i8, set: *const U
 
 /// The same for Rust, as a table of ranges. port/src/regexp/special-case.rs
 /// makes the set from it.
-pub unsafe fn print_rust_set(out: *mut basic_ofstream, name: *const i8, set: *const UnicodeSet) {
-    basic_ostream::shl_2(
+pub unsafe fn print_rust_set(out: *mut ofstream, name: *const i8, set: *const UnicodeSet) {
+    ostream::shl_2(
         print_str(
-            basic_ostream::shl_i32(
-                basic_ostream::shl_2(
+            ostream::shl_i32(
+                ostream::shl_2(
                     print_str(
-                        print_str(print_str(out as *mut basic_ostream, c"\npub static ".as_ptr()), name),
+                        print_str(print_str(out as *mut ostream, c"\npub static ".as_ptr()), name),
                         c": [(i32, i32); ".as_ptr(),
                     ),
                     Some(dec),
@@ -184,12 +180,9 @@ pub unsafe fn print_rust_set(out: *mut basic_ofstream, name: *const i8, set: *co
     let mut i: i32 = 0;
     while i < get_range_count(set) {
         print_str(
-            basic_ostream::shl_i32(
+            ostream::shl_i32(
                 print_str(
-                    basic_ostream::shl_i32(
-                        print_str(out as *mut basic_ostream, c"    (0x".as_ptr()),
-                        get_range_start(set, i),
-                    ),
+                    ostream::shl_i32(print_str(out as *mut ostream, c"    (0x".as_ptr()), get_range_start(set, i)),
                     c", 0x".as_ptr(),
                 ),
                 get_range_end(set, i),
@@ -198,10 +191,10 @@ pub unsafe fn print_rust_set(out: *mut basic_ofstream, name: *const i8, set: *co
         );
         i += 1;
     }
-    print_str(out as *mut basic_ostream, c"];\n".as_ptr());
+    print_str(out as *mut ostream, c"];\n".as_ptr());
 }
 
-pub unsafe fn print_special(out: *mut basic_ofstream, is_rust: bool) {
+pub unsafe fn print_special(out: *mut ofstream, is_rust: bool) {
     rt::object!(UnicodeSet, current = construct_4());
     rt::object!(UnicodeSet, special_add = construct_4());
     rt::object!(UnicodeSet, ignore = construct_4());
@@ -304,15 +297,15 @@ pub unsafe fn print_special(out: *mut basic_ofstream, is_rust: bool) {
 }
 
 pub unsafe fn write_header(header_filename: *const i8) {
-    rt::object!(out = basic_ofstream::construct_with_s(header_filename, ios_base::OUT));
-    print___iom_t6(print_i8(basic_ostream::shl_2(out as *mut basic_ostream, Some(hex)), setfill(b'0' as i8)), setw(4));
-    print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(out as *mut basic_ostream, c"// Copyright 2020 the V8 project authors. All rights reserved.\n".as_ptr()), c"// Use of this source code is governed by a BSD-style license that\n".as_ptr()), c"// can be found in the LICENSE file.\n\n".as_ptr()), c"// Automatically generated by regexp/gen-regexp-special-case.cc\n\n".as_ptr()), c"// The following functions are used to build UnicodeSets\n".as_ptr()), c"// for special cases where the case-folding algorithm used by\n".as_ptr()), c"// UnicodeSet::closeOver(USET_SIMPLE_CASE_INSENSITIVE) does\n".as_ptr()), c"// not match the algorithm defined in ECMAScript 2020 21.2.2.8.2\n".as_ptr()), c"// (Runtime Semantics: Canonicalize) step 3.\n\n".as_ptr()), c"#ifdef V8_INTL_SUPPORT\n".as_ptr()), c"#include \"src/base/lazy-instance.h\"\n\n".as_ptr()), c"#include \"src/regexp/special-case.h\"\n\n".as_ptr()), c"#include \"unicode/uniset.h\"\n".as_ptr()), c"namespace v8 {\n".as_ptr()), c"namespace internal {\n".as_ptr()), c"namespace regexp {\n\n".as_ptr());
+    rt::object!(out = ofstream::construct_with_s(header_filename, ios_base::OUT));
+    print___iom_t6(print_i8(ostream::shl_2(out as *mut ostream, Some(hex)), setfill(b'0' as i8)), setw(4));
+    print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(out as *mut ostream, c"// Copyright 2020 the V8 project authors. All rights reserved.\n".as_ptr()), c"// Use of this source code is governed by a BSD-style license that\n".as_ptr()), c"// can be found in the LICENSE file.\n\n".as_ptr()), c"// Automatically generated by regexp/gen-regexp-special-case.cc\n\n".as_ptr()), c"// The following functions are used to build UnicodeSets\n".as_ptr()), c"// for special cases where the case-folding algorithm used by\n".as_ptr()), c"// UnicodeSet::closeOver(USET_SIMPLE_CASE_INSENSITIVE) does\n".as_ptr()), c"// not match the algorithm defined in ECMAScript 2020 21.2.2.8.2\n".as_ptr()), c"// (Runtime Semantics: Canonicalize) step 3.\n\n".as_ptr()), c"#ifdef V8_INTL_SUPPORT\n".as_ptr()), c"#include \"src/base/lazy-instance.h\"\n\n".as_ptr()), c"#include \"src/regexp/special-case.h\"\n\n".as_ptr()), c"#include \"unicode/uniset.h\"\n".as_ptr()), c"namespace v8 {\n".as_ptr()), c"namespace internal {\n".as_ptr()), c"namespace regexp {\n\n".as_ptr());
     print_special(out, false);
-    basic_ostream::shl_2(out as *mut basic_ostream, Some(dec));
+    ostream::shl_2(out as *mut ostream, Some(dec));
     print_str(
         print_str(
             print_str(
-                print_str(print_str(out as *mut basic_ostream, c"\n".as_ptr()), c"}  // namespace regexp\n".as_ptr()),
+                print_str(print_str(out as *mut ostream, c"\n".as_ptr()), c"}  // namespace regexp\n".as_ptr()),
                 c"}  // namespace internal\n".as_ptr(),
             ),
             c"}  // namespace v8\n".as_ptr(),
@@ -322,7 +315,7 @@ pub unsafe fn write_header(header_filename: *const i8) {
 }
 
 pub unsafe fn write_rust(filename: *const i8) {
-    rt::object!(out = basic_ofstream::construct_with_s(filename, ios_base::OUT));
+    rt::object!(out = ofstream::construct_with_s(filename, ios_base::OUT));
     print_str(
         print_str(
             print_str(
@@ -332,7 +325,7 @@ pub unsafe fn write_rust(filename: *const i8) {
                             print_str(
                                 print_str(
                                     print_str(
-                                        out as *mut basic_ostream,
+                                        out as *mut ostream,
                                         c"// Copyright 2020 the V8 project authors. All rights reserved.\n".as_ptr(),
                                     ),
                                     c"// Use of this source code is governed by a BSD-style license that\n".as_ptr(),
@@ -359,7 +352,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         print_str(print_str(print_str(cerr.p(), c"Usage: ".as_ptr()), *argv.add(0)), c" <output filename>\n".as_ptr());
         exit(1);
     }
-    if basic_string_view::<i8, CharTraitsI8>::from_s(*argv.add(1)).ends_with_str(c".rs".as_ptr()) {
+    if string_view::from_s(*argv.add(1)).ends_with_str(c".rs".as_ptr()) {
         write_rust(*argv.add(1));
     } else {
         write_header(*argv.add(1));

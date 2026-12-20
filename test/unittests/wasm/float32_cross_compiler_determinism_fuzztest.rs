@@ -4,25 +4,23 @@
 //
 // From test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::redline::commands::minimize_command;
-use crate::lib::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::absl::strings::internal::str_format::bind::{FormatSpecTemplate262148V, FormatSpecTemplate_2};
-use crate::lib::absl::strings::str_format::str_format_str;
-use crate::lib::absl::types::span::{Span, SpanWasmOpcode};
-use crate::lib::algorithm::all_of;
-use crate::lib::array::{Array0, array, to_array_2, to_array_5, to_array_6};
+use crate::lib::memory;
+use crate::lib::absl::strings::internal::str_format::bind::{FormatSpecTemplate2, FormatSpecTemplate3};
+use crate::lib::absl::strings::str_format::format_conversion_char_set;
+use crate::lib::absl::types::span::Span;
+use crate::lib::array::{array, array_0, to_array_2, to_array_5, to_array_6};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::memory::allocator;
+use crate::lib::memory::{Delete, allocator};
 use crate::lib::optional::OptionalU32Tuple;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{TupleFloat32_2, TupleImplFloat32_2, __tuple_impl, __tuple_leaf, tuple, tuple_2};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{__tuple_impl, __tuple_impl_3, __tuple_leaf, tuple, tuple_1_5};
+use crate::lib::type_traits::CallWithTest;
 use crate::src::base::macros::bit_cast;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::vector::{ConstVector, Vector, vector_of};
-use crate::src::copies::base::small_vector::INLINE_SIZE_5;
-use crate::src::maglev::maglev_graph_builder;
+use crate::src::copies::base::small_vector::{INLINE_SIZE_16, INLINE_SIZE_5};
+use crate::src::execution::isolate::Isolate;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::utils::ostreams::{PrintIteratorRange, print_collection};
 use crate::src::wasm::wasm_opcodes::{
@@ -33,43 +31,11 @@ use crate::src::wasm::wasm_opcodes::{
 };
 use crate::test_::common::wasm::wasm_run_utils;
 use crate::test_::common::wasm::wasm_run_utils::{
-    Call_2, Call_3, CommonWasmRunner, CommonWasmRunnerF32F32, CommonWasmRunnerU32U32, CommonWasmRunner_2,
-    CommonWasmRunner_3, Construct, ManuallyImportedJSFunction, TestExecutionTier, WasmRunnerBase, test_execution_tier,
+    CommonWasmRunner, CommonWasmRunner0, CommonWasmRunner2, ManuallyImportedJSFunction, TestExecutionTier,
+    WasmRunnerBase, test_execution_tier,
 };
-use crate::test_::unittests::copies::lib::absl::strings::str_format::str_format_float32;
-use crate::test_::unittests::copies::src::base::small_vector::INLINE_SIZE_9;
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplWasmOpcode;
-use crate::test_::unittests::regexp::regexp_fuzzer;
-use crate::test_::unittests::test_utils::WithInternalIsolateMixinTestWithContext;
-use crate::third_party::fuzztest::src::fuzztest::domain_core::{
-    arbitrary, element_of_array, reversible_map_arbitrary_float32_closure,
-};
-use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
-    GoogleTestFixtureAdapterVtable, GoogleTestFixtureAdapterVtable_2,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImplWasmOpcode, AggregateOfImplWasmOpcodeWasmOpcode,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::DomainBaseArbitraryFloat32Closure;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
-    TypedDomainConceptFloat32, TypedDomainConceptVtable,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::DomainBase;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::ReversibleMapImplArbitraryFloat32Closure;
-use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{PerFuzzTestFixture, PerFuzzTestFixtureVtable};
-use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
-    DefaultRegistrationBaseFloat32, DefaultRegistrationBase_4, RegistrationWasmOpcodeDefaultRegistrationBase,
-    RegistrationWasmOpcodeDefaultRegistrationBaseFloat32, RegistrationWasmOpcodeRegistrationWithDomainsBase,
-    RegistrationWasmOpcodeRegistrationWithDomainsBaseFloat32,
-    RegistrationWasmOpcodeRegistrationWithDomainsBaseRegistrationWithSeedsBase,
-    RegistrationWasmOpcodeRegistrationWithDomainsBaseRegistrationWithSeedsBaseFloat32,
-    RegistrationWithDomainsBaseFloat32, RegistrationWithSeedsBase, RegistrationWithSeedsBaseWasmOpcode,
-    get_registration_with_fixture,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestSetupShouldBeSpelledSetUp,
 };
@@ -79,16 +45,74 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message;
+#[cfg(feature = "unittests")]
+use crate::lib::absl::random::bit_gen_ref::BitGenRef;
+#[cfg(feature = "unittests")]
+use crate::lib::absl::strings::str_format::str_format_str;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::absl::strings::str_format::str_format_float32;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::algorithm::all_of_float32;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::tuple::TupleWasmOpcode;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::src::base::small_vector::INLINE_SIZE_9;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::domain_core::reversible_map_arbitrary_float32_closure;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplWasmOpcode;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::test_utils::TestWithNativeContext;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::domain_core::{arbitrary, element_of_array};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
+    GoogleTestFixtureAdapter, GoogleTestFixtureAdapterVtable,
+};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
+    AggregateOfImplFloat32, AggregateOfImplWasmOpcode,
+};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImpl;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::TypedDomainConcept;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::ReversibleMapImplArbitraryFloat32Closure;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{PerFuzzTestFixture, PerFuzzTestFixtureVtable};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
+    DefaultRegistrationBase, DefaultRegistrationBase2, Registration, RegistrationWasmOpcodeDefaultRegistrationBase,
+    RegistrationWasmOpcodeDefaultRegistrationBaseFloat32, RegistrationWasmOpcodeRegistrationWithDomainsBase,
+    RegistrationWasmOpcodeRegistrationWithSeedsBaseFloat32, RegistrationWithDomainsBase, RegistrationWithSeedsBase,
+    RegistrationWithSeedsBaseWasmOpcode, get_registration_with_fixture,
+};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use rt::offset_of;
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float32CrossCompilerDeterminismTest {
-    pub base_fixture: WithInternalIsolateMixinTestWithContext,
+    pub base_fixture: TestWithNativeContext,
     pub base_instantiation_type: PerFuzzTestFixture,
 }
 
+#[cfg(feature = "unittests")]
 impl Float32CrossCompilerDeterminismTest {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const Float32CrossCompilerDeterminismTestVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Self::destroy_base(this, FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTT.p() as *const *const rt::Table);
@@ -99,12 +123,15 @@ impl Float32CrossCompilerDeterminismTest {
 
     #[inline]
     pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
-        GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::destroy_base(
-            this as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
+        GoogleTestFixtureAdapter::<TestWithNativeContext>::destroy_base(
+            this as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
             vtt.add(1),
         );
     }
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(Float32CrossCompilerDeterminismTest as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// IntRepresentation and FloatRepresentation allow to parameterize the test
 /// for either passing integer values or floating point values.
@@ -122,9 +149,11 @@ impl IntRepresentation {
     pub unsafe fn to_float32(val: u32) -> Float32 { Float32::from_bits(val) }
 }
 
+#[cfg(feature = "unittests")]
 pub static TO_F32: rt::Const<array<u8, 1>> =
     rt::Const::new(array::<u8, 1> { __elems: [EXPR_F32_REINTERPRET_I32 as u8] });
 
+#[cfg(feature = "unittests")]
 pub static FROM_F32: rt::Const<array<u8, 1>> =
     rt::Const::new(array::<u8, 1> { __elems: [EXPR_I32_REINTERPRET_F32 as u8] });
 
@@ -161,11 +190,14 @@ impl Float32CrossCompilerDeterminismTestFloatRepresentation {
     pub unsafe fn to_float32(val: f32) -> Float32 { Float32::from_non_signalling_float(val) }
 }
 
-pub static FLOAT_REPRESENTATION_TO_F32: rt::Const<Array0<u8, 1>> = rt::Const::new(rt::zeroed());
+#[cfg(feature = "unittests")]
+pub static FLOAT_REPRESENTATION_TO_F32: rt::Const<array_0<u8, 1>> = rt::Const::new(rt::zeroed());
 
-pub static FLOAT_REPRESENTATION_FROM_F32: rt::Const<Array0<u8, 1>> = rt::Const::new(rt::zeroed());
+#[cfg(feature = "unittests")]
+pub static FLOAT_REPRESENTATION_FROM_F32: rt::Const<array_0<u8, 1>> = rt::Const::new(rt::zeroed());
 
 impl Float32CrossCompilerDeterminismTestFloatRepresentation {
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn constant(value: Float32) -> array<u8, 5> {
         to_array_5::<*mut [u8; 5], u8>(&mut [
@@ -203,19 +235,19 @@ impl<ValueRepresentation: Copy> ConstantInputs<ValueRepresentation> {
 
     /// This can be called with one or two parameters (for unops or binops).
     #[inline]
-    pub unsafe fn call<Args0: Copy>(runner: *mut CommonWasmRunner_3<Args0>, p2: Args0, p3: Args0) -> Args0
+    pub unsafe fn call<Args0: Copy>(runner: *mut CommonWasmRunner0<Args0>, p2: Args0, p3: Args0) -> Args0
     where
-        CommonWasmRunner_3<Args0>: Call_2<Args0>,
+        CommonWasmRunner0<Args0>: Call<Args0>,
     {
-        <CommonWasmRunner_3<Args0> as Call_2<Args0>>::call(runner)
+        <CommonWasmRunner0<Args0> as Call<Args0>>::call(runner)
     }
 
     #[inline]
-    pub unsafe fn call_common_wasm_runner_ref<Args0: Copy>(runner: *mut CommonWasmRunner_3<Args0>, p2: Args0) -> Args0
+    pub unsafe fn call_common_wasm_runner_ref<Args0: Copy>(runner: *mut CommonWasmRunner0<Args0>, p2: Args0) -> Args0
     where
-        CommonWasmRunner_3<Args0>: Call_2<Args0>,
+        CommonWasmRunner0<Args0>: Call<Args0>,
     {
-        <CommonWasmRunner_3<Args0> as Call_2<Args0>>::call(runner)
+        <CommonWasmRunner0<Args0> as Call<Args0>>::call(runner)
     }
 }
 
@@ -256,7 +288,7 @@ impl<ValueRepresentation: Copy> ParamAndConstantInput<ValueRepresentation, 0> {
 
 impl<ValueRepresentation: Copy> ParamAndConstantInput<ValueRepresentation, 1> {
     #[inline]
-    pub unsafe fn call_2<T: Copy>(runner: *mut CommonWasmRunner<T, T>, lhs: T, rhs: T) -> T
+    pub unsafe fn call<T: Copy>(runner: *mut CommonWasmRunner<T, T>, lhs: T, rhs: T) -> T
     where
         CommonWasmRunner<T, T>: wasm_run_utils::Call<T, T>,
     {
@@ -281,11 +313,11 @@ impl<ValueRepresentation: Copy> TwoParamInputs<ValueRepresentation> {
     }
 
     #[inline]
-    pub unsafe fn call<T: Copy>(runner: *mut CommonWasmRunner_2<T, T, T>, lhs: T, rhs: T) -> T
+    pub unsafe fn call<T: Copy>(runner: *mut CommonWasmRunner2<T, T, T>, lhs: T, rhs: T) -> T
     where
-        CommonWasmRunner_2<T, T, T>: Call_3<T, T>,
+        CommonWasmRunner2<T, T, T>: CallWith2P<T, T>,
     {
-        <CommonWasmRunner_2<T, T, T> as Call_3<T, T>>::call(runner, lhs, rhs)
+        <CommonWasmRunner2<T, T, T> as CallWith2P<T, T>>::call(runner, lhs, rhs)
     }
 }
 
@@ -314,6 +346,7 @@ impl<ValueRepresentation: Copy> OneParamInput<ValueRepresentation> {
     }
 }
 
+#[cfg(feature = "unittests")]
 impl Float32CrossCompilerDeterminismTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
@@ -324,8 +357,8 @@ impl Float32CrossCompilerDeterminismTest {
 
     #[inline]
     pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table) {
-        GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::construct_base(
-            this as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
+        GoogleTestFixtureAdapter::<TestWithNativeContext>::construct_base(
+            this as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
             vtt.add(1),
         );
         *(this as *mut *const rt::Table) = *vtt;
@@ -341,128 +374,6 @@ impl Float32CrossCompilerDeterminismTest {
     }
 
     #[inline]
-    pub unsafe fn get_bin_op_result_float_representation(
-        this: *mut Self,
-        tier: TestExecutionTier,
-        opcode: WasmOpcode,
-        lhs: Float32,
-        rhs: Float32,
-    ) -> Float32 {
-        // Instantiate the WasmRunner of the right type.
-        rt::object!(
-            runner = CommonWasmRunner_3::<f32>::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
-                tier,
-                std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-                c"main".as_ptr()
-            )
-        );
-        // Build the bytecode.
-        rt::object!(SmallVector<u8, 16>, bytecode = <SmallVector<u8, 16>>::construct());
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, 5>, array<u8, 5>>(
-            bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
-            &ConstantInputs::<Float32CrossCompilerDeterminismTestFloatRepresentation>::get_param::<5>(lhs),
-        );
-        <SmallVector<u8, 16>>::insert_2::<Array0<u8, 1>, Array0<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
-            *FLOAT_REPRESENTATION_TO_F32.p(),
-        );
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, 5>, array<u8, 5>>(
-            bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
-            &ConstantInputs::<Float32CrossCompilerDeterminismTestFloatRepresentation>::get_param::<5>(rhs),
-        );
-        <SmallVector<u8, 16>>::insert_2::<Array0<u8, 1>, Array0<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
-            *FLOAT_REPRESENTATION_TO_F32.p(),
-        );
-        <SmallVector<u8, 16>>::push_back_2(bytecode, opcode as u8);
-        <SmallVector<u8, 16>>::insert_2::<Array0<u8, 1>, Array0<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
-            *FLOAT_REPRESENTATION_FROM_F32.p(),
-        );
-        // Compile.
-        WasmRunnerBase::build_vector(
-            runner as *mut WasmRunnerBase,
-            vector_of::<SmallVector<u8, 16>, u8>(bytecode).to_u8_vector(),
-        );
-        // Convert arguments from Float32, call Wasm, convert result to Float32.
-        Float32CrossCompilerDeterminismTestFloatRepresentation::to_float32(ConstantInputs::<
-            Float32CrossCompilerDeterminismTestFloatRepresentation,
-        >::call::<f32>(
-            runner,
-            Float32CrossCompilerDeterminismTestFloatRepresentation::from_float32(lhs),
-            Float32CrossCompilerDeterminismTestFloatRepresentation::from_float32(rhs),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn get_bin_op_result_int_representation(
-        this: *mut Self,
-        tier: TestExecutionTier,
-        opcode: WasmOpcode,
-        lhs: Float32,
-        rhs: Float32,
-    ) -> Float32 {
-        // Instantiate the WasmRunner of the right type.
-        rt::object!(
-            runner = CommonWasmRunner_3::<u32>::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
-                tier,
-                std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-                c"main".as_ptr()
-            )
-        );
-        // Build the bytecode.
-        rt::object!(SmallVector<u8, 16>, bytecode = <SmallVector<u8, 16>>::construct());
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, 6>, array<u8, 6>>(
-            bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
-            &ConstantInputs::<IntRepresentation>::get_param::<6>(lhs),
-        );
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, 1>, array<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
-            TO_F32.p(),
-        );
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, 6>, array<u8, 6>>(
-            bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
-            &ConstantInputs::<IntRepresentation>::get_param::<6>(rhs),
-        );
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, 1>, array<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
-            TO_F32.p(),
-        );
-        <SmallVector<u8, 16>>::push_back_2(bytecode, opcode as u8);
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, 1>, array<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
-            FROM_F32.p(),
-        );
-        // Compile.
-        WasmRunnerBase::build_vector(
-            runner as *mut WasmRunnerBase,
-            vector_of::<SmallVector<u8, 16>, u8>(bytecode).to_u8_vector(),
-        );
-        // Convert arguments from Float32, call Wasm, convert result to Float32.
-        IntRepresentation::to_float32(ConstantInputs::<IntRepresentation>::call::<u32>(
-            runner,
-            IntRepresentation::from_float32(lhs),
-            IntRepresentation::from_float32(rhs),
-        ))
-    }
-
-    #[inline]
     pub unsafe fn get_bin_op_result<T: Copy, const N: usize, Config: Copy, const M: usize>(
         this: *mut Self,
         tier: TestExecutionTier,
@@ -472,46 +383,44 @@ impl Float32CrossCompilerDeterminismTest {
     ) -> Float32
     where
         T: rt::Destroy + Construct,
-        Config: GetParam<N, 0> + GetParam<M, 1> + Call<T, f32>,
+        Config: GetParam<N, 0> + GetParam<M, 1> + CallWithRunner<T, f32>,
     {
         // Instantiate the WasmRunner of the right type.
         rt::object!(
             T,
             runner = <T as Construct>::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 tier,
                 std::ptr::null_mut::<ManuallyImportedJSFunction>(),
                 c"main".as_ptr()
             )
         );
         // Build the bytecode.
-        rt::object!(SmallVector<u8, 16>, bytecode = <SmallVector<u8, 16>>::construct());
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, N>, array<u8, N>>(
+        rt::object!(SmallVector<u8, 16>, bytecode = <SmallVector<u8, 16>>::construct::<{ INLINE_SIZE_16 }>());
+        <SmallVector<u8, 16>>::insert_as::<*const array<u8, N>, array<u8, N>>(
             bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
+            <SmallVector<u8, 16>>::end_mut(bytecode),
             &<Config as GetParam<N, 0>>::get_param(lhs),
         );
-        <SmallVector<u8, 16>>::insert_2::<Array0<u8, 1>, Array0<u8, 1>>(
+        <SmallVector<u8, 16>>::insert_as::<array_0<u8, 1>, array_0<u8, 1>>(
             bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
+            <SmallVector<u8, 16>>::end_mut(bytecode),
             *FLOAT_REPRESENTATION_TO_F32.p(),
         );
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, M>, array<u8, M>>(
+        <SmallVector<u8, 16>>::insert_as::<*const array<u8, M>, array<u8, M>>(
             bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
+            <SmallVector<u8, 16>>::end_mut(bytecode),
             &<Config as GetParam<M, 1>>::get_param(rhs),
         );
-        <SmallVector<u8, 16>>::insert_2::<Array0<u8, 1>, Array0<u8, 1>>(
+        <SmallVector<u8, 16>>::insert_as::<array_0<u8, 1>, array_0<u8, 1>>(
             bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
+            <SmallVector<u8, 16>>::end_mut(bytecode),
             *FLOAT_REPRESENTATION_TO_F32.p(),
         );
         <SmallVector<u8, 16>>::push_back_2(bytecode, opcode as u8);
-        <SmallVector<u8, 16>>::insert_2::<Array0<u8, 1>, Array0<u8, 1>>(
+        <SmallVector<u8, 16>>::insert_as::<array_0<u8, 1>, array_0<u8, 1>>(
             bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
+            <SmallVector<u8, 16>>::end_mut(bytecode),
             *FLOAT_REPRESENTATION_FROM_F32.p(),
         );
         // Compile.
@@ -520,7 +429,7 @@ impl Float32CrossCompilerDeterminismTest {
             vector_of::<SmallVector<u8, 16>, u8>(bytecode).to_u8_vector(),
         );
         // Convert arguments from Float32, call Wasm, convert result to Float32.
-        Float32CrossCompilerDeterminismTestFloatRepresentation::to_float32(<Config as Call<T, f32>>::call(
+        Float32CrossCompilerDeterminismTestFloatRepresentation::to_float32(<Config as CallWithRunner<T, f32>>::call(
             runner,
             Float32CrossCompilerDeterminismTestFloatRepresentation::from_float32(lhs),
             Float32CrossCompilerDeterminismTestFloatRepresentation::from_float32(rhs),
@@ -537,46 +446,44 @@ impl Float32CrossCompilerDeterminismTest {
     ) -> Float32
     where
         T: rt::Destroy + Construct,
-        Config: GetParam<N, 0> + GetParam<M, 1> + Call<T, u32>,
+        Config: GetParam<N, 0> + GetParam<M, 1> + CallWithRunner<T, u32>,
     {
         // Instantiate the WasmRunner of the right type.
         rt::object!(
             T,
             runner = <T as Construct>::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 tier,
                 std::ptr::null_mut::<ManuallyImportedJSFunction>(),
                 c"main".as_ptr()
             )
         );
         // Build the bytecode.
-        rt::object!(SmallVector<u8, 16>, bytecode = <SmallVector<u8, 16>>::construct());
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, N>, array<u8, N>>(
+        rt::object!(SmallVector<u8, 16>, bytecode = <SmallVector<u8, 16>>::construct::<{ INLINE_SIZE_16 }>());
+        <SmallVector<u8, 16>>::insert_as::<*const array<u8, N>, array<u8, N>>(
             bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
+            <SmallVector<u8, 16>>::end_mut(bytecode),
             &<Config as GetParam<N, 0>>::get_param(lhs),
         );
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, 1>, array<u8, 1>>(
+        <SmallVector<u8, 16>>::insert_as::<*const array<u8, 1>, array<u8, 1>>(
             bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
+            <SmallVector<u8, 16>>::end_mut(bytecode),
             TO_F32.p(),
         );
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, M>, array<u8, M>>(
+        <SmallVector<u8, 16>>::insert_as::<*const array<u8, M>, array<u8, M>>(
             bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
+            <SmallVector<u8, 16>>::end_mut(bytecode),
             &<Config as GetParam<M, 1>>::get_param(rhs),
         );
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, 1>, array<u8, 1>>(
+        <SmallVector<u8, 16>>::insert_as::<*const array<u8, 1>, array<u8, 1>>(
             bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
+            <SmallVector<u8, 16>>::end_mut(bytecode),
             TO_F32.p(),
         );
         <SmallVector<u8, 16>>::push_back_2(bytecode, opcode as u8);
-        <SmallVector<u8, 16>>::insert_2::<*const array<u8, 1>, array<u8, 1>>(
+        <SmallVector<u8, 16>>::insert_as::<*const array<u8, 1>, array<u8, 1>>(
             bytecode,
-            <SmallVector<u8, 16>>::end(bytecode),
+            <SmallVector<u8, 16>>::end_mut(bytecode),
             FROM_F32.p(),
         );
         // Compile.
@@ -585,210 +492,15 @@ impl Float32CrossCompilerDeterminismTest {
             vector_of::<SmallVector<u8, 16>, u8>(bytecode).to_u8_vector(),
         );
         // Convert arguments from Float32, call Wasm, convert result to Float32.
-        IntRepresentation::to_float32(<Config as Call<T, u32>>::call(
+        IntRepresentation::to_float32(<Config as CallWithRunner<T, u32>>::call(
             runner,
             IntRepresentation::from_float32(lhs),
             IntRepresentation::from_float32(rhs),
         ))
     }
-
-    #[inline]
-    pub unsafe fn get_un_op_result_float_representation_constant_inputs(
-        this: *mut Self,
-        tier: TestExecutionTier,
-        opcode: WasmOpcode,
-        input: Float32,
-    ) -> Float32 {
-        // Instantiate the WasmRunner of the right type.
-        rt::object!(
-            runner = CommonWasmRunner_3::<f32>::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
-                tier,
-                std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-                c"main".as_ptr()
-            )
-        );
-        // Build the bytecode.
-        rt::object!(SmallVector<u8, 10>, bytecode = <SmallVector<u8, 10>>::construct_10());
-        <SmallVector<u8, 10>>::insert_2::<*const array<u8, 5>, array<u8, 5>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            &ConstantInputs::<Float32CrossCompilerDeterminismTestFloatRepresentation>::get_param::<5>(input),
-        );
-        <SmallVector<u8, 10>>::insert_2::<Array0<u8, 1>, Array0<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            *FLOAT_REPRESENTATION_TO_F32.p(),
-        );
-        <SmallVector<u8, 10>>::push_back_2(bytecode, opcode as u8);
-        <SmallVector<u8, 10>>::insert_2::<Array0<u8, 1>, Array0<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            *FLOAT_REPRESENTATION_FROM_F32.p(),
-        );
-        // Compile.
-        WasmRunnerBase::build_vector(
-            runner as *mut WasmRunnerBase,
-            vector_of::<SmallVector<u8, 10>, u8>(bytecode).to_u8_vector(),
-        );
-        // Convert argument from Float32, call Wasm, convert result to Float32.
-        Float32CrossCompilerDeterminismTestFloatRepresentation::to_float32(ConstantInputs::<
-            Float32CrossCompilerDeterminismTestFloatRepresentation,
-        >::call_common_wasm_runner_ref::<f32>(
-            runner,
-            Float32CrossCompilerDeterminismTestFloatRepresentation::from_float32(input),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn get_un_op_result_int_representation_constant_inputs(
-        this: *mut Self,
-        tier: TestExecutionTier,
-        opcode: WasmOpcode,
-        input: Float32,
-    ) -> Float32 {
-        // Instantiate the WasmRunner of the right type.
-        rt::object!(
-            runner = CommonWasmRunner_3::<u32>::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
-                tier,
-                std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-                c"main".as_ptr()
-            )
-        );
-        // Build the bytecode.
-        rt::object!(SmallVector<u8, 10>, bytecode = <SmallVector<u8, 10>>::construct_10());
-        <SmallVector<u8, 10>>::insert_2::<*const array<u8, 6>, array<u8, 6>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            &ConstantInputs::<IntRepresentation>::get_param::<6>(input),
-        );
-        <SmallVector<u8, 10>>::insert_2::<*const array<u8, 1>, array<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            TO_F32.p(),
-        );
-        <SmallVector<u8, 10>>::push_back_2(bytecode, opcode as u8);
-        <SmallVector<u8, 10>>::insert_2::<*const array<u8, 1>, array<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            FROM_F32.p(),
-        );
-        // Compile.
-        WasmRunnerBase::build_vector(
-            runner as *mut WasmRunnerBase,
-            vector_of::<SmallVector<u8, 10>, u8>(bytecode).to_u8_vector(),
-        );
-        // Convert argument from Float32, call Wasm, convert result to Float32.
-        IntRepresentation::to_float32(ConstantInputs::<IntRepresentation>::call_common_wasm_runner_ref::<u32>(
-            runner,
-            IntRepresentation::from_float32(input),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn get_un_op_result_float_representation_one_param_input(
-        this: *mut Self,
-        tier: TestExecutionTier,
-        opcode: WasmOpcode,
-        input: Float32,
-    ) -> Float32 {
-        // Instantiate the WasmRunner of the right type.
-        rt::object!(
-            runner = CommonWasmRunner::<f32, f32>::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
-                tier,
-                std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-                c"main".as_ptr()
-            )
-        );
-        // Build the bytecode.
-        rt::object!(SmallVector<u8, 10>, bytecode = <SmallVector<u8, 10>>::construct_10());
-        <SmallVector<u8, 10>>::insert_2::<*const array<u8, 2>, array<u8, 2>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            &OneParamInput::<Float32CrossCompilerDeterminismTestFloatRepresentation>::get_param(input),
-        );
-        <SmallVector<u8, 10>>::insert_2::<Array0<u8, 1>, Array0<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            *FLOAT_REPRESENTATION_TO_F32.p(),
-        );
-        <SmallVector<u8, 10>>::push_back_2(bytecode, opcode as u8);
-        <SmallVector<u8, 10>>::insert_2::<Array0<u8, 1>, Array0<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            *FLOAT_REPRESENTATION_FROM_F32.p(),
-        );
-        // Compile.
-        WasmRunnerBase::build_vector(
-            runner as *mut WasmRunnerBase,
-            vector_of::<SmallVector<u8, 10>, u8>(bytecode).to_u8_vector(),
-        );
-        // Convert argument from Float32, call Wasm, convert result to Float32.
-        Float32CrossCompilerDeterminismTestFloatRepresentation::to_float32(OneParamInput::<
-            Float32CrossCompilerDeterminismTestFloatRepresentation,
-        >::call::<f32>(
-            runner,
-            Float32CrossCompilerDeterminismTestFloatRepresentation::from_float32(input),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn get_un_op_result_int_representation_one_param_input(
-        this: *mut Self,
-        tier: TestExecutionTier,
-        opcode: WasmOpcode,
-        input: Float32,
-    ) -> Float32 {
-        // Instantiate the WasmRunner of the right type.
-        rt::object!(
-            runner = CommonWasmRunner::<u32, u32>::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
-                tier,
-                std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-                c"main".as_ptr()
-            )
-        );
-        // Build the bytecode.
-        rt::object!(SmallVector<u8, 10>, bytecode = <SmallVector<u8, 10>>::construct_10());
-        <SmallVector<u8, 10>>::insert_2::<*const array<u8, 2>, array<u8, 2>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            &OneParamInput::<IntRepresentation>::get_param(input),
-        );
-        <SmallVector<u8, 10>>::insert_2::<*const array<u8, 1>, array<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            TO_F32.p(),
-        );
-        <SmallVector<u8, 10>>::push_back_2(bytecode, opcode as u8);
-        <SmallVector<u8, 10>>::insert_2::<*const array<u8, 1>, array<u8, 1>>(
-            bytecode,
-            <SmallVector<u8, 10>>::end(bytecode),
-            FROM_F32.p(),
-        );
-        // Compile.
-        WasmRunnerBase::build_vector(
-            runner as *mut WasmRunnerBase,
-            vector_of::<SmallVector<u8, 10>, u8>(bytecode).to_u8_vector(),
-        );
-        // Convert argument from Float32, call Wasm, convert result to Float32.
-        IntRepresentation::to_float32(OneParamInput::<IntRepresentation>::call::<u32>(
-            runner,
-            IntRepresentation::from_float32(input),
-        ))
-    }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float32CrossCompilerDeterminismTestVtable {
@@ -800,6 +512,7 @@ pub struct Float32CrossCompilerDeterminismTestVtable {
     pub setup: unsafe fn(*mut Float32CrossCompilerDeterminismTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE: rt::Const<(
     rt::VTableOf<Float32CrossCompilerDeterminismTestVtable, 1>,
     rt::VTableOf<PerFuzzTestFixtureVtable, 3>,
@@ -815,18 +528,18 @@ pub static FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE: rt::Const<(
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::set_up(
-                    p0 as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
+                GoogleTestFixtureAdapter::<TestWithNativeContext>::set_up(
+                    p0 as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
                 )
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::tear_down(
-                    p0 as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
+                GoogleTestFixtureAdapter::<TestWithNativeContext>::tear_down(
+                    p0 as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
                 )
             },
             test_body: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::test_body(
-                    p0 as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
+                GoogleTestFixtureAdapter::<TestWithNativeContext>::test_body(
+                    p0 as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
                 )
             },
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
@@ -858,38 +571,37 @@ pub static FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE: rt::Const<(
                 );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::set_up(
-                    (p0 as *mut u8).sub(88)
-                        as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
+                GoogleTestFixtureAdapter::<TestWithNativeContext>::set_up(
+                    (p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter<TestWithNativeContext>
                 )
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::tear_down(
-                    (p0 as *mut u8).sub(88)
-                        as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
+                GoogleTestFixtureAdapter::<TestWithNativeContext>::tear_down(
+                    (p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter<TestWithNativeContext>
                 )
             },
         },
     },
 ));
 
+#[cfg(feature = "unittests")]
 static FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTT_TABLES: rt::Const<(
-    rt::VTableOf<GoogleTestFixtureAdapterVtable_2<WithInternalIsolateMixinTestWithContext>, 1>,
+    rt::VTableOf<GoogleTestFixtureAdapterVtable<TestWithNativeContext>, 1>,
     rt::VTableOf<PerFuzzTestFixtureVtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: GoogleTestFixtureAdapterVtable_2::<WithInternalIsolateMixinTestWithContext> {
-            destroy: GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::destroy,
+        slots: GoogleTestFixtureAdapterVtable::<TestWithNativeContext> {
+            destroy: GoogleTestFixtureAdapter::<TestWithNativeContext>::destroy,
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::destroy(p0);
+                GoogleTestFixtureAdapter::<TestWithNativeContext>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            set_up: GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::set_up,
-            tear_down: GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::tear_down,
-            test_body: GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::test_body,
+            set_up: GoogleTestFixtureAdapter::<TestWithNativeContext>::set_up,
+            tear_down: GoogleTestFixtureAdapter::<TestWithNativeContext>::tear_down,
+            test_body: GoogleTestFixtureAdapter::<TestWithNativeContext>::test_body,
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
@@ -899,94 +611,67 @@ static FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTT_TABLES: rt::Const<(
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::destroy((p0 as *mut u8).sub(
-                    offset_of!(
-                        GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
-                        base_instantiation_type
-                    ),
+                GoogleTestFixtureAdapter::<TestWithNativeContext>::destroy(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
+                        as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
                 )
-                    as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>)
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(
-                        GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
-                        base_instantiation_type
-                    ))
-                        as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
+                GoogleTestFixtureAdapter::<TestWithNativeContext>::destroy(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
+                        as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
-                    base_instantiation_type
-                )) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
+                        as *mut rt::c_void,
+                );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::set_up((p0 as *mut u8).sub(
-                    offset_of!(
-                        GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
-                        base_instantiation_type
-                    ),
+                GoogleTestFixtureAdapter::<TestWithNativeContext>::set_up(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
+                        as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
                 )
-                    as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>)
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapterVtable::<WithInternalIsolateMixinTestWithContext>::tear_down(
-                    (p0 as *mut u8).sub(offset_of!(
-                        GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
-                        base_instantiation_type
-                    ))
-                        as *mut GoogleTestFixtureAdapterVtable<WithInternalIsolateMixinTestWithContext>,
+                GoogleTestFixtureAdapter::<TestWithNativeContext>::tear_down(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
+                        as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
                 )
             },
         },
     },
 ));
+#[cfg(feature = "unittests")]
 pub static FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new([
-    &raw const FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE.0.0.slots as *const rt::Table,
-    &raw const FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTT_TABLES.0.0.slots as *const rt::Table,
-    &raw const FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTT_TABLES.0.1.slots as *const rt::Table,
-    &raw const FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE.0.1.slots as *const rt::Table,
+    rt::table!(FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE),
+    rt::table!(FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTT_TABLES),
+    rt::table!(FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTT_TABLES, 1),
+    rt::table!(FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_VTABLE, 1),
 ]);
 
-impl modules_fuzztest::Construct for Float32CrossCompilerDeterminismTest {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { Float32CrossCompilerDeterminismTest::construct(this) }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(Float32CrossCompilerDeterminismTest as memory::Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(IntRepresentation as Constant<6>: constant(value: Float32) -> array<u8, 6> = Self::constant);
+rt::forward!(IntRepresentation as Param: param(param_idx: i32) -> array<u8, 2> = Self::param);
+#[cfg(feature = "unittests")]
+rt::forward!(Float32CrossCompilerDeterminismTestFloatRepresentation as Constant<5>: constant(value: Float32) -> array<u8, 5> = Self::constant);
+rt::forward!(Float32CrossCompilerDeterminismTestFloatRepresentation as Param: param(param_idx: i32) -> array<u8, 2> = Self::param);
 
 pub trait Constant<const N: usize>: Sized {
     unsafe fn constant(value: Float32) -> array<u8, N>;
 }
 
-impl Constant<6> for IntRepresentation {
-    #[inline(always)]
-    unsafe fn constant(value: Float32) -> array<u8, 6> { IntRepresentation::constant(value) }
+pub trait Call<ReturnType>: Sized {
+    unsafe fn call(this: *mut Self) -> ReturnType;
 }
 
 pub trait Param: Sized {
     unsafe fn param(param_idx: i32) -> array<u8, 2>;
-}
-
-impl Param for IntRepresentation {
-    #[inline(always)]
-    unsafe fn param(param_idx: i32) -> array<u8, 2> { IntRepresentation::param(param_idx) }
-}
-
-impl Constant<5> for Float32CrossCompilerDeterminismTestFloatRepresentation {
-    #[inline(always)]
-    unsafe fn constant(value: Float32) -> array<u8, 5> {
-        Float32CrossCompilerDeterminismTestFloatRepresentation::constant(value)
-    }
-}
-
-impl Param for Float32CrossCompilerDeterminismTestFloatRepresentation {
-    #[inline(always)]
-    unsafe fn param(param_idx: i32) -> array<u8, 2> {
-        Float32CrossCompilerDeterminismTestFloatRepresentation::param(param_idx)
-    }
-}
-
-pub trait GetParam<const N: usize, const PARAM_IDX: i32>: Sized {
-    unsafe fn get_param(value: Float32) -> array<u8, N>;
 }
 
 impl<const INDEX_OF_PARAM: i32, ValueRepresentation: Copy> GetParam<2, INDEX_OF_PARAM>
@@ -1000,6 +685,7 @@ where
     }
 }
 
+#[cfg(feature = "unittests")]
 impl<const N: i32, const M: i32> GetParam<5, N>
     for ParamAndConstantInput<Float32CrossCompilerDeterminismTestFloatRepresentation, M>
 {
@@ -1016,11 +702,7 @@ impl<const N: i32, const M: i32> GetParam<6, N> for ParamAndConstantInput<IntRep
     }
 }
 
-pub trait Call<T, U>: Sized {
-    unsafe fn call(runner: *mut T, lhs: U, rhs: U) -> U;
-}
-
-impl<T: Copy, ValueRepresentation: Copy> Call<CommonWasmRunner<T, T>, T>
+impl<T: Copy, ValueRepresentation: Copy> CallWithRunner<CommonWasmRunner<T, T>, T>
     for ParamAndConstantInput<ValueRepresentation, 0>
 where
     CommonWasmRunner<T, T>: wasm_run_utils::Call<T, T>,
@@ -1031,14 +713,14 @@ where
     }
 }
 
-impl<T: Copy, ValueRepresentation: Copy> Call<CommonWasmRunner<T, T>, T>
+impl<T: Copy, ValueRepresentation: Copy> CallWithRunner<CommonWasmRunner<T, T>, T>
     for ParamAndConstantInput<ValueRepresentation, 1>
 where
     CommonWasmRunner<T, T>: wasm_run_utils::Call<T, T>,
 {
     #[inline(always)]
     unsafe fn call(runner: *mut CommonWasmRunner<T, T>, lhs: T, rhs: T) -> T {
-        ParamAndConstantInput::<ValueRepresentation, 1>::call_2::<T>(runner, lhs, rhs)
+        ParamAndConstantInput::<ValueRepresentation, 1>::call::<T>(runner, lhs, rhs)
     }
 }
 
@@ -1052,38 +734,48 @@ where
     }
 }
 
-impl<T: Copy, ValueRepresentation: Copy> Call<CommonWasmRunner_2<T, T, T>, T> for TwoParamInputs<ValueRepresentation>
+pub trait CallWith2P<ParamTypes0, ReturnType>: Sized {
+    unsafe fn call(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0) -> ReturnType;
+}
+
+impl<T: Copy, ValueRepresentation: Copy> CallWithRunner<CommonWasmRunner2<T, T, T>, T>
+    for TwoParamInputs<ValueRepresentation>
 where
-    CommonWasmRunner_2<T, T, T>: Call_3<T, T>,
+    CommonWasmRunner2<T, T, T>: CallWith2P<T, T>,
 {
     #[inline(always)]
-    unsafe fn call(runner: *mut CommonWasmRunner_2<T, T, T>, lhs: T, rhs: T) -> T {
+    unsafe fn call(runner: *mut CommonWasmRunner2<T, T, T>, lhs: T, rhs: T) -> T {
         TwoParamInputs::<ValueRepresentation>::call::<T>(runner, lhs, rhs)
     }
 }
 
+pub trait Construct: Sized {
+    unsafe fn construct(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        execution_tier: TestExecutionTier,
+        maybe_import: *mut ManuallyImportedJSFunction,
+        main_fn_name: *const i8,
+    );
+}
+
+pub trait GetParam<const N: usize, const PARAM_IDX: i32>: Sized {
+    unsafe fn get_param(value: Float32) -> array<u8, N>;
+}
+
+pub trait CallWithRunner<T, U>: Sized {
+    unsafe fn call(runner: *mut T, lhs: U, rhs: U) -> U;
+}
+
+#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn all_results_equal(results: ConstVector<Float32>) -> bool {
-    let equals_first = AllResultsEqualClosure { first: *results.index(0) };
-    all_of::<*const Float32, AllResultsEqualClosure>(results.begin().add(1), results.end(), equals_first)
+    let first = *results.index(0);
+    let equals_first = move |v: Float32| v.eq(first);
+    all_of_float32(results.begin().add(1), results.end(), equals_first)
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllResultsEqualClosure {
-    pub first: Float32,
-}
-
-impl AllResultsEqualClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, v: Float32) -> bool { v.eq((*this).first) }
-}
-
-impl minimize_command::Call<Float32, bool, 0, (), 0> for AllResultsEqualClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, v: Float32) -> bool { AllResultsEqualClosure::call(this, v) }
-}
-
+#[cfg(feature = "unittests")]
 impl Float32CrossCompilerDeterminismTest {
     pub unsafe fn test_bin_op(this: *mut Self, opcode: WasmOpcode, lhs: Float32, rhs: Float32) {
         // For some binops, the bit pattern of one of the inputs is preserved,
@@ -1099,15 +791,15 @@ impl Float32CrossCompilerDeterminismTest {
         // Liftoff does not special-handle float32 constants, so we only test this
         // one Liftoff mode.
         // Turbofan, inputs as i32.
-        rt::object!(SmallVector<Float32, 9>, results = <SmallVector<Float32, 9>>::construct_with_init::<{ INLINE_SIZE_9 }>(initializer_list::<Float32> { __begin: &[Self::get_bin_op_result_int_representation(this, test_execution_tier::LIFTOFF, opcode, lhs, rhs), Self::get_bin_op_result_int_representation(this, test_execution_tier::TURBOFAN, opcode, lhs, rhs), Self::get_bin_op_result_2::<CommonWasmRunner<u32, u32>, 2, ParamAndConstantInput<IntRepresentation, 0>, 6>(this, test_execution_tier::TURBOFAN, opcode, lhs, rhs), Self::get_bin_op_result_2::<CommonWasmRunner<u32, u32>, 6, ParamAndConstantInput<IntRepresentation, 1>, 2>(this, test_execution_tier::TURBOFAN, opcode, lhs, rhs), Self::get_bin_op_result_2::<CommonWasmRunnerU32U32, 2, TwoParamInputs<IntRepresentation>, 2>(this, test_execution_tier::TURBOFAN, opcode, lhs, rhs)] as *const [Float32; 5] as *const Float32, __size: 5 }, rt::zeroed!(allocator<Float32>)));
+        rt::object!(SmallVector<Float32, 9>, results = <SmallVector<Float32, 9>>::construct_with_init::<{ INLINE_SIZE_9 }>(initializer_list::of(&[Self::get_bin_op_result_int_representation(this, test_execution_tier::LIFTOFF, opcode, lhs, rhs), Self::get_bin_op_result_int_representation(this, test_execution_tier::TURBOFAN, opcode, lhs, rhs), Self::get_bin_op_result_2::<CommonWasmRunner<u32, u32>, 2, ParamAndConstantInput<IntRepresentation, 0>, 6>(this, test_execution_tier::TURBOFAN, opcode, lhs, rhs), Self::get_bin_op_result_2::<CommonWasmRunner<u32, u32>, 6, ParamAndConstantInput<IntRepresentation, 1>, 2>(this, test_execution_tier::TURBOFAN, opcode, lhs, rhs), Self::get_bin_op_result_2::<CommonWasmRunner2<u32, u32, u32>, 2, TwoParamInputs<IntRepresentation>, 2>(this, test_execution_tier::TURBOFAN, opcode, lhs, rhs)]), rt::zeroed!(allocator<Float32>)));
         if preserve_signalling_nan {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
-                            Float32::is_nan(<SmallVector<Float32, 9>>::index(results, 0))
-                                && !Float32::is_quiet_nan(<SmallVector<Float32, 9>>::index(results, 0))
+                            Float32::is_nan(<SmallVector<Float32, 9>>::index_mut(results, 0))
+                                && !Float32::is_quiet_nan(<SmallVector<Float32, 9>>::index_mut(results, 0))
                         ),
                         expected_result: true
                     }
@@ -1115,21 +807,18 @@ impl Float32CrossCompilerDeterminismTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc"
-                                    .as_ptr(),
-                                __size: 72,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(
+                                c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc",
+                            ),
                             208,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1177,7 +866,7 @@ impl Float32CrossCompilerDeterminismTest {
                 <SmallVector<Float32, 9>>::push_back(
                     results,
                     Self::get_bin_op_result::<
-                        CommonWasmRunnerF32F32,
+                        CommonWasmRunner2<f32, f32, f32>,
                         2,
                         TwoParamInputs<Float32CrossCompilerDeterminismTestFloatRepresentation>,
                         2,
@@ -1198,20 +887,24 @@ impl Float32CrossCompilerDeterminismTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    let mut t_2 = rt::room!(FormatSpecTemplate262148V);
-                    rt::temp!(t_3, basic_string<i8>);
+                    let mut t_2 = rt::room!(FormatSpecTemplate3<262148, { format_conversion_char_set::V }, { format_conversion_char_set::V }>);
+                    rt::temp!(t_3, string);
                     let mut t_4 = rt::room!(PrintIteratorRange<*mut Float32>);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<*const PrintIteratorRange<*mut Float32>, *mut Float32>(
+                    let a = Message::shl_3::<*const PrintIteratorRange<*mut Float32>, *mut Float32>(
                         Message::shl_i8_array::<42>(
                             Message::shl_string(t.live(), {
                                 str_format_float32(
                                     t_3.p(),
                                     {
-                                        t_2 = FormatSpecTemplate262148V::new(
-                                            c"Operation %s on inputs %v and %v\n".as_ptr(),
+                                        t_2 = FormatSpecTemplate3::<
+                                            262148,
+                                            { format_conversion_char_set::V },
+                                            { format_conversion_char_set::V },
+                                        >::new(
+                                            c"Operation %s on inputs %v and %v\n".as_ptr()
                                         );
                                         &raw const t_2
                                     },
@@ -1236,14 +929,9 @@ impl Float32CrossCompilerDeterminismTest {
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc"
-                                .as_ptr(),
-                            __size: 72,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc"),
                         229,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1272,15 +960,15 @@ impl Float32CrossCompilerDeterminismTest {
         // Liftoff does not special-handle float32 constants, so we only test this
         // one Liftoff mode.
         // Turbofan, inputs as i32.
-        rt::object!(SmallVector<Float32, 5>, results = <SmallVector<Float32, 5>>::construct_with_init::<{ INLINE_SIZE_5 }>(initializer_list::<Float32> { __begin: &[Self::get_un_op_result_int_representation_constant_inputs(this, test_execution_tier::LIFTOFF, opcode, input), Self::get_un_op_result_int_representation_constant_inputs(this, test_execution_tier::TURBOFAN, opcode, input), Self::get_un_op_result_int_representation_one_param_input(this, test_execution_tier::TURBOFAN, opcode, input)] as *const [Float32; 3] as *const Float32, __size: 3 }, rt::zeroed!(allocator<Float32>)));
+        rt::object!(SmallVector<Float32, 5>, results = <SmallVector<Float32, 5>>::construct_with_init::<{ INLINE_SIZE_5 }>(initializer_list::of(&[Self::get_un_op_result_int_representation_constant_inputs(this, test_execution_tier::LIFTOFF, opcode, input), Self::get_un_op_result_int_representation_constant_inputs(this, test_execution_tier::TURBOFAN, opcode, input), Self::get_un_op_result_int_representation_one_param_input(this, test_execution_tier::TURBOFAN, opcode, input)]), rt::zeroed!(allocator<Float32>)));
         if preserve_signalling_nan {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
-                            Float32::is_nan(<SmallVector<Float32, 5>>::index(results, 0))
-                                && !Float32::is_quiet_nan(<SmallVector<Float32, 5>>::index(results, 0))
+                            Float32::is_nan(<SmallVector<Float32, 5>>::index_mut(results, 0))
+                                && !Float32::is_quiet_nan(<SmallVector<Float32, 5>>::index_mut(results, 0))
                         ),
                         expected_result: true
                     }
@@ -1288,21 +976,18 @@ impl Float32CrossCompilerDeterminismTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc"
-                                    .as_ptr(),
-                                __size: 72,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(
+                                c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc",
+                            ),
                             258,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1352,19 +1037,19 @@ impl Float32CrossCompilerDeterminismTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    let mut t_2 = rt::room!(FormatSpecTemplate_2<262148, 524288>);
-                    rt::temp!(t_3, basic_string<i8>);
+                    let mut t_2 = rt::room!(FormatSpecTemplate2<262148, { format_conversion_char_set::V }>);
+                    rt::temp!(t_3, string);
                     let mut t_4 = rt::room!(PrintIteratorRange<*mut Float32>);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_2::<*const PrintIteratorRange<*mut Float32>, *mut Float32>(
+                    let a = Message::shl_3::<*const PrintIteratorRange<*mut Float32>, *mut Float32>(
                         Message::shl_i8_array::<42>(
                             Message::shl_string(t.live(), {
-                                str_format_str::<524288, Float32>(
+                                str_format_str::<{ format_conversion_char_set::V }, Float32>(
                                     t_3.p(),
                                     {
-                                        t_2 = FormatSpecTemplate_2::<262148, 524288>::new(
+                                        t_2 = FormatSpecTemplate2::<262148, { format_conversion_char_set::V }>::new(
                                             c"Operation %s on input %v\n".as_ptr(),
                                         );
                                         &raw const t_2
@@ -1389,14 +1074,9 @@ impl Float32CrossCompilerDeterminismTest {
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc"
-                                .as_ptr(),
-                            __size: 72,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc"),
                         267,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1415,6 +1095,7 @@ impl Float32CrossCompilerDeterminismTest {
     }
 }
 
+#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn arbitrary_float32(ret: *mut Domain<Float32>) {
     // Mapping function.
@@ -1432,8 +1113,8 @@ pub unsafe fn arbitrary_float32(ret: *mut Domain<Float32>) {
                 t.live()
             },
         );
-        Domain::<Float32>::new::<DomainBaseArbitraryFloat32Closure, ReversibleMapImplArbitraryFloat32Closure>(
-            t_2.live() as *mut DomainBaseArbitraryFloat32Closure,
+        Domain::<Float32>::new::<ReversibleMapImplArbitraryFloat32Closure, tuple_1_5>(
+            t_2.live() as *mut DomainBase<ReversibleMapImplArbitraryFloat32Closure, Float32, tuple_1_5>
         )
     };
 }
@@ -1456,108 +1137,90 @@ pub struct ArbitraryFloat32Closure_2 {
 }
 
 impl ArbitraryFloat32Closure_2 {
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn call(this: *const Self, f: Float32) -> OptionalU32Tuple {
-        OptionalU32Tuple::from_v_move(tuple::<u32>::from_u_2(f.get_bits()))
+        OptionalU32Tuple::from_v(tuple_1_5::new(f.get_bits()))
     }
 }
 
-impl regexp_fuzzer::Call<u32, Float32> for ArbitraryFloat32Closure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, bits: u32) -> Float32 { ArbitraryFloat32Closure::call(this, bits) }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(ArbitraryFloat32Closure as map_impl::Call<u32, Float32>: call(this: *const Self, bits: u32) -> Float32 = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(ArbitraryFloat32Closure_2 as CallWithTest<*const ArbitraryFloat32Closure_2, Float32, OptionalU32Tuple, (), (), (), (), (), (), (), (), (), ()>: call(this: *const Self, f: Float32) -> OptionalU32Tuple = Self::call);
 
-impl
-    maglev_graph_builder::Call<
-        *const ArbitraryFloat32Closure_2,
-        Float32,
-        OptionalU32Tuple,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for ArbitraryFloat32Closure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, f: Float32) -> OptionalU32Tuple { ArbitraryFloat32Closure_2::call(this, f) }
-}
-
+#[cfg(feature = "unittests")]
 pub static BIN_OPS: rt::Const<array<WasmOpcode, 7>> = rt::Const::new(array::<WasmOpcode, 7> {
     __elems: [EXPR_F32_ADD, EXPR_F32_SUB, EXPR_F32_MUL, EXPR_F32_DIV, EXPR_F32_MIN, EXPR_F32_MAX, EXPR_F32_COPY_SIGN],
 });
 
-pub static BIN_OP_SEEDS: rt::Const<[TupleFloat32_2; 10]> = rt::Const::new([
-    TupleFloat32_2 {
-        __base: TupleImplFloat32_2 {
+#[cfg(feature = "unittests")]
+pub static BIN_OP_SEEDS: rt::Const<[tuple<WasmOpcode, Float32, Float32>; 10]> = rt::Const::new([
+    tuple::<WasmOpcode, Float32, Float32> {
+        __base: __tuple_impl_3::<WasmOpcode, Float32, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_ADD },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 0x7fc00000 } },
             base___tuple_leaf__: __tuple_leaf::<2, Float32> { __value: Float32 { bit_pattern: 0x7fc00000 } },
         },
     },
-    TupleFloat32_2 {
-        __base: TupleImplFloat32_2 {
+    tuple::<WasmOpcode, Float32, Float32> {
+        __base: __tuple_impl_3::<WasmOpcode, Float32, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_ADD },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 0x7fc00000 } },
             base___tuple_leaf__: __tuple_leaf::<2, Float32> { __value: Float32 { bit_pattern: 0xffc00000 } },
         },
     },
-    TupleFloat32_2 {
-        __base: TupleImplFloat32_2 {
+    tuple::<WasmOpcode, Float32, Float32> {
+        __base: __tuple_impl_3::<WasmOpcode, Float32, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_ADD },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 0x7f800000 } },
             base___tuple_leaf__: __tuple_leaf::<2, Float32> { __value: Float32 { bit_pattern: 0xff800000 } },
         },
     },
-    TupleFloat32_2 {
-        __base: TupleImplFloat32_2 {
+    tuple::<WasmOpcode, Float32, Float32> {
+        __base: __tuple_impl_3::<WasmOpcode, Float32, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_SUB },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 0x7f800000 } },
             base___tuple_leaf__: __tuple_leaf::<2, Float32> { __value: Float32 { bit_pattern: 0x7f800000 } },
         },
     },
-    TupleFloat32_2 {
-        __base: TupleImplFloat32_2 {
+    tuple::<WasmOpcode, Float32, Float32> {
+        __base: __tuple_impl_3::<WasmOpcode, Float32, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_MUL },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 0 } },
             base___tuple_leaf__: __tuple_leaf::<2, Float32> { __value: Float32 { bit_pattern: 0x7f800000 } },
         },
     },
-    TupleFloat32_2 {
-        __base: TupleImplFloat32_2 {
+    tuple::<WasmOpcode, Float32, Float32> {
+        __base: __tuple_impl_3::<WasmOpcode, Float32, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_DIV },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 2147483648 } },
             base___tuple_leaf__: __tuple_leaf::<2, Float32> { __value: Float32 { bit_pattern: 0 } },
         },
     },
-    TupleFloat32_2 {
-        __base: TupleImplFloat32_2 {
+    tuple::<WasmOpcode, Float32, Float32> {
+        __base: __tuple_impl_3::<WasmOpcode, Float32, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_DIV },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 0xffc00000 } },
             base___tuple_leaf__: __tuple_leaf::<2, Float32> { __value: Float32 { bit_pattern: 2147483648 } },
         },
     },
-    TupleFloat32_2 {
-        __base: TupleImplFloat32_2 {
+    tuple::<WasmOpcode, Float32, Float32> {
+        __base: __tuple_impl_3::<WasmOpcode, Float32, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_DIV },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 0xff800000 } },
             base___tuple_leaf__: __tuple_leaf::<2, Float32> { __value: Float32 { bit_pattern: 0x7f800000 } },
         },
     },
-    TupleFloat32_2 {
-        __base: TupleImplFloat32_2 {
+    tuple::<WasmOpcode, Float32, Float32> {
+        __base: __tuple_impl_3::<WasmOpcode, Float32, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_MIN },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 0x7fc00000 } },
             base___tuple_leaf__: __tuple_leaf::<2, Float32> { __value: Float32 { bit_pattern: 0xffc00000 } },
         },
     },
-    TupleFloat32_2 {
-        __base: TupleImplFloat32_2 {
+    tuple::<WasmOpcode, Float32, Float32> {
+        __base: __tuple_impl_3::<WasmOpcode, Float32, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_COPY_SIGN },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 4288115981 } },
             base___tuple_leaf__: __tuple_leaf::<2, Float32> { __value: Float32 { bit_pattern: 167790889 } },
@@ -1565,6 +1228,7 @@ pub static BIN_OP_SEEDS: rt::Const<[TupleFloat32_2; 10]> = rt::Const::new([
     },
 ]);
 
+#[cfg(feature = "unittests")]
 pub static UN_OPS: rt::Const<array<WasmOpcode, 7>> = rt::Const::new(array::<WasmOpcode, 7> {
     __elems: [
         EXPR_F32_ABS,
@@ -1577,14 +1241,15 @@ pub static UN_OPS: rt::Const<array<WasmOpcode, 7>> = rt::Const::new(array::<Wasm
     ],
 });
 
-pub static UN_OP_SEEDS: rt::Const<[tuple_2<WasmOpcode, Float32>; 2]> = rt::Const::new([
-    tuple_2::<WasmOpcode, Float32> {
+#[cfg(feature = "unittests")]
+pub static UN_OP_SEEDS: rt::Const<[TupleWasmOpcode; 2]> = rt::Const::new([
+    TupleWasmOpcode {
         __base: __tuple_impl::<WasmOpcode, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_SQRT },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 0x7fc00000 } },
         },
     },
-    tuple_2::<WasmOpcode, Float32> {
+    TupleWasmOpcode {
         __base: __tuple_impl::<WasmOpcode, Float32> {
             base___tuple_leaf: __tuple_leaf::<0, u32> { __value: EXPR_F32_NEG },
             base___tuple_leaf_: __tuple_leaf::<1, Float32> { __value: Float32 { bit_pattern: 2143223486 } },
@@ -1592,38 +1257,52 @@ pub static UN_OP_SEEDS: rt::Const<[tuple_2<WasmOpcode, Float32>; 2]> = rt::Const
     },
 ]);
 
+#[cfg(feature = "unittests")]
 pub static FUZZTEST_REG_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_TEST_BIN_OP: rt::Global<RegistrationToken> =
     rt::Global::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_fuzztest_reg_float32_cross_compiler_determinism_test_test_bin_op() {
     _ = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_4, basic_string<i8>);
-        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t, string);
+        rt::temp!(t_7, string);
+        rt::temp!(t_8, string);
         rt::temp!(t_3, RegistrationWasmOpcodeDefaultRegistrationBaseFloat32);
-        rt::temp!(t_6, ElementOfImplWasmOpcode);
-        rt::temp!(t_7, Domain<Float32>);
-        rt::temp!(t_8, Domain<Float32>);
-        rt::temp!(t_2, RegistrationWasmOpcodeRegistrationWithDomainsBaseFloat32);
-        rt::temp!(t_9, RegistrationWasmOpcodeRegistrationWithDomainsBaseRegistrationWithSeedsBaseFloat32);
+        rt::temp!(t_4, ElementOfImplWasmOpcode);
+        rt::temp!(t_5, Domain<Float32>);
+        rt::temp!(t_6, Domain<Float32>);
+        rt::temp!(t_2, RegistrationWasmOpcodeRegistrationWithDomainsBase);
+        rt::temp!(t_9, Registration<Float32CrossCompilerDeterminismTest, rt::MemberFn, RegistrationWithSeedsBaseWasmOpcode>);
         *RegistrationToken::assign_2::<
             Float32CrossCompilerDeterminismTest,
-            RegistrationWithSeedsBase<RegistrationWithDomainsBaseFloat32>,
-            TupleFloat32_2,
-            unsafe fn(*mut TypedDomainConceptVtable<TupleFloat32_2>, BitGenRef) -> TupleFloat32_2,
-            unsafe fn(*const TypedDomainConceptVtable<TupleFloat32_2>, *const CopyableAny) -> TupleFloat32_2,
-            AggregateOfImplWasmOpcode,
-            (),
-            (),
-            (),
-            (),
+            RegistrationWithSeedsBaseWasmOpcode,
+            tuple<WasmOpcode, Float32, Float32>,
+            unsafe fn(
+                *mut TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
+                BitGenRef,
+            ) -> tuple<WasmOpcode, Float32, Float32>,
+            unsafe fn(
+                *const TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
+                *const CopyableAny,
+            ) -> tuple<WasmOpcode, Float32, Float32>,
+            ElementOfImplWasmOpcode,
+            Domain<Float32>,
+            Domain<Float32>,
+            ElementOfImplCorpusType,
+            CopyableAny,
+            CopyableAny,
             (),
             (),
         >(&mut RegistrationToken { _empty: 0 }, {
-            RegistrationWasmOpcodeRegistrationWithDomainsBaseFloat32::with_seeds::<
-                TupleFloat32_2,
-                unsafe fn(*mut TypedDomainConceptVtable<TupleFloat32_2>, BitGenRef) -> TupleFloat32_2,
-                unsafe fn(*const TypedDomainConceptVtable<TupleFloat32_2>, *const CopyableAny) -> TupleFloat32_2,
+            RegistrationWasmOpcodeRegistrationWithDomainsBase::with_seeds::<
+                unsafe fn(
+                    *mut TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
+                    BitGenRef,
+                ) -> tuple<WasmOpcode, Float32, Float32>,
+                unsafe fn(
+                    *const TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
+                    *const CopyableAny,
+                ) -> tuple<WasmOpcode, Float32, Float32>,
                 ElementOfImplWasmOpcode,
                 Domain<Float32>,
                 Domain<Float32>,
@@ -1632,51 +1311,48 @@ pub unsafe fn start_fuzztest_reg_float32_cross_compiler_determinism_test_test_bi
                 CopyableAny,
                 (),
                 (),
-                AggregateOfImplWasmOpcode,
+                AggregateOfImplFloat32,
                 0,
             >(
                 t_9.p(),
                 {
-                    RegistrationWasmOpcodeDefaultRegistrationBaseFloat32::with_domains_move_domain::<
+                    RegistrationWasmOpcodeDefaultRegistrationBaseFloat32::with_domains_move::<
                         ElementOfImplWasmOpcode,
                         ElementOfImplCorpusType,
-                        unsafe fn(*mut TypedDomainConceptVtable<TupleFloat32_2>, BitGenRef) -> TupleFloat32_2,
                         unsafe fn(
-                            *const TypedDomainConceptVtable<TupleFloat32_2>,
+                            *mut TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
+                            BitGenRef,
+                        ) -> tuple<WasmOpcode, Float32, Float32>,
+                        unsafe fn(
+                            *const TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
                             *const CopyableAny,
-                        ) -> TupleFloat32_2,
+                        ) -> tuple<WasmOpcode, Float32, Float32>,
                     >(
                         t_2.p(),
                         {
                             get_registration_with_fixture::<
                                 Float32CrossCompilerDeterminismTest,
-                                DefaultRegistrationBaseFloat32,
+                                DefaultRegistrationBase<WasmOpcode, Float32, Float32>,
                             >(
                                 t_3.p(),
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t.p(),
+                                    *t.p() = string::with_s(
                                         c"Float32CrossCompilerDeterminismTest".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
                                     t.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_4.p(),
-                                        c"TestBinOp".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                    t_4.live()
+                                    *t_7.p() = string::with_s(c"TestBinOp".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    t_7.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_5.p(),
+                                    *t_8.p() = string::with_s(
                                         c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc"
                                             .as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
-                                    t_5.live()
+                                    t_8.live()
                                 },
                                 336,
                                 rt::MemberFn::new(
@@ -1687,47 +1363,50 @@ pub unsafe fn start_fuzztest_reg_float32_cross_compiler_determinism_test_test_bi
                             t_3.live()
                         },
                         {
-                            element_of_array::<ElementOfImplWasmOpcode, 7>(t_6.p(), *BIN_OPS.p());
+                            element_of_array::<ElementOfImplWasmOpcode, 7>(t_4.p(), *BIN_OPS.p());
+                            t_4.live()
+                        },
+                        {
+                            arbitrary_float32(t_5.p());
+                            t_5.live()
+                        },
+                        {
+                            arbitrary_float32(t_6.p());
                             t_6.live()
-                        },
-                        {
-                            arbitrary_float32(t_7.p());
-                            t_7.live()
-                        },
-                        {
-                            arbitrary_float32(t_8.p());
-                            t_8.live()
                         },
                     );
                     t_2.live()
                 },
-                <Span<TupleFloat32_2>>::from_wasm_opcode::<10>(BIN_OP_SEEDS.p()),
+                <Span<tuple<WasmOpcode, Float32, Float32>>>::from_wasm_opcode::<10>(BIN_OP_SEEDS.p()),
             );
             t_9.live()
         })
     };
 }
 
+#[cfg(feature = "unittests")]
 pub static FUZZTEST_REG_FLOAT32_CROSS_COMPILER_DETERMINISM_TEST_TEST_UN_OP: rt::Global<RegistrationToken> =
     rt::Global::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_fuzztest_reg_float32_cross_compiler_determinism_test_test_un_op() {
     _ = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_4, basic_string<i8>);
-        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t, string);
+        rt::temp!(t_6, string);
+        rt::temp!(t_7, string);
         rt::temp!(t_3, RegistrationWasmOpcodeDefaultRegistrationBase);
-        rt::temp!(t_6, ElementOfImplWasmOpcode);
-        rt::temp!(t_7, Domain<Float32>);
-        rt::temp!(t_2, RegistrationWasmOpcodeRegistrationWithDomainsBase);
-        rt::temp!(t_8, RegistrationWasmOpcodeRegistrationWithDomainsBaseRegistrationWithSeedsBase);
+        rt::temp!(t_4, ElementOfImplWasmOpcode);
+        rt::temp!(t_5, Domain<Float32>);
+        rt::temp!(t_2, Registration<Float32CrossCompilerDeterminismTest, rt::MemberFn, RegistrationWithDomainsBase<TupleWasmOpcode>>);
+        rt::temp!(t_8, RegistrationWasmOpcodeRegistrationWithSeedsBaseFloat32);
         *RegistrationToken::assign_2::<
             Float32CrossCompilerDeterminismTest,
-            RegistrationWithSeedsBaseWasmOpcode,
-            tuple_2<WasmOpcode, Float32>,
-            unsafe fn(*mut TypedDomainConceptFloat32, BitGenRef) -> tuple_2<WasmOpcode, Float32>,
-            unsafe fn(*const TypedDomainConceptFloat32, *const CopyableAny) -> tuple_2<WasmOpcode, Float32>,
-            AggregateOfImplWasmOpcodeWasmOpcode,
+            RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcode>>,
+            TupleWasmOpcode,
+            (),
+            (),
+            (),
+            (),
             (),
             (),
             (),
@@ -1735,55 +1414,39 @@ pub unsafe fn start_fuzztest_reg_float32_cross_compiler_determinism_test_test_un
             (),
             (),
         >(&mut RegistrationToken { _empty: 0 }, {
-            RegistrationWasmOpcodeRegistrationWithDomainsBase::with_seeds::<
-                tuple_2<WasmOpcode, Float32>,
-                unsafe fn(*mut TypedDomainConceptFloat32, BitGenRef) -> tuple_2<WasmOpcode, Float32>,
-                unsafe fn(*const TypedDomainConceptFloat32, *const CopyableAny) -> tuple_2<WasmOpcode, Float32>,
-                ElementOfImplWasmOpcode,
-                Domain<Float32>,
-                ElementOfImplCorpusType,
-                CopyableAny,
-                (),
-                (),
-                (),
-                (),
-                AggregateOfImplWasmOpcodeWasmOpcode,
-                0,
-            >(
+            Registration::<
+                Float32CrossCompilerDeterminismTest,
+                rt::MemberFn,
+                RegistrationWithDomainsBase<TupleWasmOpcode>,
+            >::with_seeds::<(), (), (), (), (), (), (), (), (), (), AggregateOfImplWasmOpcode, 0>(
                 t_8.p(),
                 {
-                    RegistrationWasmOpcodeDefaultRegistrationBase::with_domains_move_float32(
+                    RegistrationWasmOpcodeDefaultRegistrationBase::with_domains_move_wasm_opcode(
                         t_2.p(),
                         {
                             get_registration_with_fixture::<
                                 Float32CrossCompilerDeterminismTest,
-                                DefaultRegistrationBase_4<WasmOpcode, Float32>,
+                                DefaultRegistrationBase2<WasmOpcode, Float32>,
                             >(
                                 t_3.p(),
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t.p(),
+                                    *t.p() = string::with_s(
                                         c"Float32CrossCompilerDeterminismTest".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
                                     t.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_4.p(),
-                                        c"TestUnOp".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                    t_4.live()
+                                    *t_6.p() = string::with_s(c"TestUnOp".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    t_6.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_5.p(),
+                                    *t_7.p() = string::with_s(
                                         c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc"
                                             .as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
-                                    t_5.live()
+                                    t_7.live()
                                 },
                                 346,
                                 rt::MemberFn::new(
@@ -1794,17 +1457,17 @@ pub unsafe fn start_fuzztest_reg_float32_cross_compiler_determinism_test_test_un
                             t_3.live()
                         },
                         {
-                            element_of_array::<ElementOfImplWasmOpcode, 7>(t_6.p(), *UN_OPS.p());
-                            t_6.live()
+                            element_of_array::<ElementOfImplWasmOpcode, 7>(t_4.p(), *UN_OPS.p());
+                            t_4.live()
                         },
                         {
-                            arbitrary_float32(t_7.p());
-                            t_7.live()
+                            arbitrary_float32(t_5.p());
+                            t_5.live()
                         },
                     );
                     t_2.live()
                 },
-                SpanWasmOpcode::from_wasm_opcode::<2>(UN_OP_SEEDS.p()),
+                <Span<TupleWasmOpcode>>::from_wasm_opcode::<2>(UN_OP_SEEDS.p()),
             );
             t_8.live()
         })

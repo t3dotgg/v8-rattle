@@ -6,6 +6,8 @@
 
 use crate::lib::atomic::{MEMORY_ORDER_RELAXED, atomic_ref};
 #[cfg(feature = "unittests")]
+use crate::test_::unittests::base::atomic_utils_unittest::RelaxedMemset;
+#[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::base::memcopy::{relaxed_memset_i32, relaxed_memset_u16, relaxed_memset_u8};
 
 /// Copy memory area to disjoint memory area.
@@ -138,10 +140,6 @@ pub unsafe fn replicate_value_word(value: u32) -> usize {
     value as usize * multiplier
 }
 
-pub trait RelaxedMemset<T>: Sized {
-    unsafe fn relaxed_memset(destination: Self, value: T, count: usize);
-}
-
 /// Fills `destination` with `count` `value`s.
 #[inline(always)]
 pub unsafe fn relaxed_memset(mut destination: *mut u32, value: u32, mut count: usize) {
@@ -171,25 +169,8 @@ pub unsafe fn relaxed_memset(mut destination: *mut u32, value: u32, mut count: u
 }
 
 #[cfg(feature = "unittests")]
-impl RelaxedMemset<i32> for *mut i32 {
-    #[inline(always)]
-    unsafe fn relaxed_memset(destination: Self, value: i32, count: usize) {
-        relaxed_memset_i32(destination, value, count)
-    }
-}
-
+rt::forward!(*mut i32 as RelaxedMemset<i32>: relaxed_memset(destination: Self, value: i32, count: usize) = relaxed_memset_i32);
 #[cfg(feature = "unittests")]
-impl RelaxedMemset<u8> for *mut u8 {
-    #[inline(always)]
-    unsafe fn relaxed_memset(destination: Self, value: u8, count: usize) {
-        relaxed_memset_u8(destination, value, count)
-    }
-}
-
+rt::forward!(*mut u8 as RelaxedMemset<u8>: relaxed_memset(destination: Self, value: u8, count: usize) = relaxed_memset_u8);
 #[cfg(feature = "unittests")]
-impl RelaxedMemset<u16> for *mut u16 {
-    #[inline(always)]
-    unsafe fn relaxed_memset(destination: Self, value: u16, count: usize) {
-        relaxed_memset_u16(destination, value, count)
-    }
-}
+rt::forward!(*mut u16 as RelaxedMemset<u16>: relaxed_memset(destination: Self, value: u16, count: usize) = relaxed_memset_u16);

@@ -5,13 +5,13 @@
 // From src/date/date.cc, src/date/date.h
 
 use crate::lib::math::{isfinite_f64, isnan_f64};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::unreachable;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::timezone_cache::{TimezoneCache, TimezoneCacheTimeZoneDetection, TimezoneCacheVtable};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::base::timezone_cache::{TimezoneCache, TimezoneCacheTimeZoneDetection};
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationType, MAX_INT};
+use crate::src::copies::base::small_vector::INLINE_SIZE_128;
 use crate::src::date::dateparser::DateParser;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
@@ -19,9 +19,7 @@ use crate::src::handles::handles::DirectHandle;
 use crate::src::numbers::conversions::{double_to_integer, fast_d2_i};
 use crate::src::objects::intl_objects::Intl;
 use crate::src::objects::string::{FlatContent, String};
-use crate::src::strings::string_stream::{
-    Add, ObjectPrintMode, SmallStringOptimizedAllocator, StringAllocator, StringStream,
-};
+use crate::src::strings::string_stream::{ObjectPrintMode, SmallStringOptimizedAllocator, StringAllocator, StringStream};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -76,11 +74,14 @@ impl DateCache {
     /// Sentinel that denotes an invalid local offset.
     pub const INVALID_LOCAL_OFFSET_IN_MS: i32 = MAX_INT;
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DateCacheVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const DATE_CACHE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(DATE_CACHE_VTABLE);
         if !(*this).tz_cache.is_null() {
-            ((**((*this).tz_cache as *const *const TimezoneCacheVtable)).delete)((*this).tz_cache);
+            TimezoneCache::delete((*this).tz_cache);
         }
         (*this).tz_cache = std::ptr::null_mut::<TimezoneCache>();
     }
@@ -135,10 +136,7 @@ impl DateCache {
         let is_dst = Self::daylight_savings_offset_in_ms(this, time_ms) != 0;
         let name: *mut *const i8 = if is_dst { &raw mut (*this).dst_tz_name } else { &raw mut (*this).tz_name };
         if (*name).is_null() {
-            *name = ((**((*this).tz_cache as *const *const TimezoneCacheVtable)).local_timezone)(
-                (*this).tz_cache,
-                time_ms as f64,
-            );
+            *name = TimezoneCache::local_timezone((*this).tz_cache, time_ms as f64);
         }
         *name
     }
@@ -206,14 +204,16 @@ impl DateCache {
         2008 + (recent_year + 3 * 28 - 2008) % 28
     }
 
+    #[inline(always)]
+    pub unsafe fn dyn_get_daylight_savings_offset_from_os(this: *mut Self, time_sec: isize) -> i32 {
+        ((**(this as *const *const DateCacheVtable)).get_daylight_savings_offset_from_os)(this, time_sec)
+    }
+
     /// These functions are virtual so that we can override them when testing.
     #[inline]
     pub unsafe fn get_daylight_savings_offset_from_os(this: *mut Self, time_sec: isize) -> i32 {
         let time_ms = time_sec.wrapping_mul(1000) as f64;
-        rt::f64_to_i32(((**((*this).tz_cache as *const *const TimezoneCacheVtable)).daylight_savings_offset)(
-            (*this).tz_cache,
-            time_ms,
-        ))
+        rt::f64_to_i32(TimezoneCache::daylight_savings_offset((*this).tz_cache, time_ms))
     }
 
     /// The implementation relies on the fact that no time zones have more than one
@@ -233,7 +233,7 @@ impl DateCache {
         } else {
             (Self::equivalent_time(this, time_ms) / 1000) as i32
         };
-        ((**(this as *const *const DateCacheVtable)).get_daylight_savings_offset_from_os)(this, time_sec as isize)
+        Self::dyn_get_daylight_savings_offset_from_os(this, time_sec as isize)
     }
 
     #[inline]
@@ -296,7 +296,7 @@ pub static DAYS_IN_MONTHS: rt::Const<[i8; 12]> = rt::Const::new([31, 28, 31, 30,
 
 impl DateCache {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const DATE_CACHE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(DATE_CACHE_VTABLE);
         (*this).tz_cache = Intl::create_time_zone_cache();
         Self::reset_date_cache(this, TimezoneCacheTimeZoneDetection::Skip);
     }
@@ -310,13 +310,10 @@ impl DateCache {
         (*this).before = &raw mut (*this).cache[0];
         (*this).after = &raw mut (*this).cache[1];
         (*this).ymd_valid = false;
-        if !(*V8_FLAGS.p()).icu_timezone_data.to_bool() {
+        if !V8_FLAGS.icu_timezone_data.to_bool() {
             (*this).local_offset_ms = Self::INVALID_LOCAL_OFFSET_IN_MS;
         }
-        ((**((*this).tz_cache as *const *const TimezoneCacheVtable)).clear)(
-            (*this).tz_cache,
-            time_zone_detection as i32,
-        );
+        TimezoneCache::clear((*this).tz_cache, time_zone_detection);
         (*this).tz_name = std::ptr::null::<i8>();
         (*this).dst_tz_name = std::ptr::null::<i8>();
     }
@@ -473,16 +470,17 @@ impl DateCache {
         *ms = time_in_day_ms % 1000;
     }
 
+    #[inline(always)]
+    pub unsafe fn dyn_get_local_offset_from_os(this: *mut Self, time_ms: isize, is_utc: bool) -> i32 {
+        ((**(this as *const *const DateCacheVtable)).get_local_offset_from_os)(this, time_ms, is_utc)
+    }
+
     /// Implements LocalTimeZonedjustment(t, isUTC)
     /// ECMA 262 - https://tc39.es/ecma262/#sec-local-time-zone-adjustment
     pub unsafe fn get_local_offset_from_os(this: *mut Self, mut time_ms: isize, is_utc: bool) -> i32 {
         let mut offset: f64;
-        if (*V8_FLAGS.p()).icu_timezone_data.to_bool() {
-            offset = ((**((*this).tz_cache as *const *const TimezoneCacheVtable)).local_time_offset)(
-                (*this).tz_cache,
-                time_ms as f64,
-                is_utc,
-            );
+        if V8_FLAGS.icu_timezone_data.to_bool() {
+            offset = TimezoneCache::local_time_offset((*this).tz_cache, time_ms as f64, is_utc);
         } else {
             // When ICU timezone data is not used, we need to compute the timezone
             // offset for a given local time.
@@ -524,10 +522,8 @@ impl DateCache {
             // It is impossible to get U1 from local time.
             if (*this).local_offset_ms == Self::INVALID_LOCAL_OFFSET_IN_MS {
                 // This gets the constant LocalTZA (arguments are ignored).
-                (*this).local_offset_ms = rt::f64_to_i32(((**((*this).tz_cache as *const *const TimezoneCacheVtable))
-                    .local_time_offset)(
-                    (*this).tz_cache, time_ms as f64, is_utc
-                ));
+                (*this).local_offset_ms =
+                    rt::f64_to_i32(TimezoneCache::local_time_offset((*this).tz_cache, time_ms as f64, is_utc));
             }
             offset = (*this).local_offset_ms as f64;
             if !is_utc {
@@ -567,7 +563,7 @@ impl DateCache {
     /// ECMA 262 - https://tc39.es/ecma262/#sec-local-time-zone-adjustment
     pub unsafe fn local_offset_in_ms(this: *mut Self, time_ms: isize, is_utc: bool) -> i32 {
         if !is_utc {
-            return ((**(this as *const *const DateCacheVtable)).get_local_offset_from_os)(this, time_ms, is_utc);
+            return Self::dyn_get_local_offset_from_os(this, time_ms, is_utc);
         }
         // Invalidate cache if the usage counter is close to overflow.
         // Note that cache_usage_counter is incremented less than ten times
@@ -590,8 +586,7 @@ impl DateCache {
             // Cache miss.
             (*(*this).before).start_ms = time_ms;
             (*(*this).before).end_ms = time_ms;
-            (*(*this).before).offset_ms =
-                ((**(this as *const *const DateCacheVtable)).get_local_offset_from_os)(this, time_ms, is_utc);
+            (*(*this).before).offset_ms = Self::dyn_get_local_offset_from_os(this, time_ms, is_utc);
             (*this).cache_usage_counter = (*this).cache_usage_counter.wrapping_add(1);
             (*(*this).before).last_used = (*this).cache_usage_counter;
             return (*(*this).before).offset_ms;
@@ -605,8 +600,7 @@ impl DateCache {
         if time_ms.wrapping_sub(Self::DEFAULT_TIME_ZONE_OFFSET_DELTA_IN_MS as isize) > (*(*this).before).end_ms {
             // If the before segment ends too early, then just
             // query for the offset of the time_ms
-            let offset_ms: i32 =
-                ((**(this as *const *const DateCacheVtable)).get_local_offset_from_os)(this, time_ms, is_utc);
+            let offset_ms = Self::dyn_get_local_offset_from_os(this, time_ms, is_utc);
             Self::extend_the_after_segment(this, time_ms, offset_ms);
             // This swap helps the optimistic fast check in subsequent invocations.
             let temp = (*this).before;
@@ -623,11 +617,7 @@ impl DateCache {
         let new_after_start_ms =
             (*(*this).before).end_ms.wrapping_add(Self::DEFAULT_TIME_ZONE_OFFSET_DELTA_IN_MS as isize);
         if Self::invalid_segment(this, (*this).after) || new_after_start_ms <= (*(*this).after).start_ms {
-            let new_offset_ms: i32 = ((**(this as *const *const DateCacheVtable)).get_local_offset_from_os)(
-                this,
-                new_after_start_ms,
-                is_utc,
-            );
+            let new_offset_ms = Self::dyn_get_local_offset_from_os(this, new_after_start_ms, is_utc);
             Self::extend_the_after_segment(this, new_after_start_ms, new_offset_ms);
         } else {
             // Update the usage counter of after since it is going to be used.
@@ -649,8 +639,7 @@ impl DateCache {
         while i >= 0 {
             let delta = (*(*this).after).start_ms.wrapping_sub((*(*this).before).end_ms);
             let middle_sec: isize = if i == 0 { time_ms } else { (*(*this).before).end_ms.wrapping_add(delta / 2) };
-            let offset_ms: i32 =
-                ((**(this as *const *const DateCacheVtable)).get_local_offset_from_os)(this, middle_sec, is_utc);
+            let offset_ms = Self::dyn_get_local_offset_from_os(this, middle_sec, is_utc);
             if (*(*this).before).offset_ms == offset_ms {
                 (*(*this).before).end_ms = middle_sec;
                 if time_ms <= (*(*this).before).end_ms {
@@ -860,12 +849,12 @@ pub static SHORT_MONTHS: rt::Global<[*const i8; 12]> = rt::Global::new([
 ]);
 
 pub unsafe fn format_date_2(ret: *mut SmallVector<i8, 128>, format: *const i8) {
-    <SmallVector<i8, 128>>::construct_4(ret);
+    <SmallVector<i8, 128>>::construct::<{ INLINE_SIZE_128 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator::new(ret);
     let mut sstream =
         StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
-    StringStream::add(&raw mut sstream, basic_string_view::<i8, CharTraitsI8>::from_s(format));
+    StringStream::add(&raw mut sstream, string_view::from_s(format));
     <SmallVector<i8, 128>>::resize_3(ret, StringStream::length(&raw const sstream) as usize);
     core::mem::forget(_buffer);
 }
@@ -874,26 +863,27 @@ pub unsafe fn format_date_i32(
     ret: *mut SmallVector<i8, 128>,
     format: *const i8,
     args: *const i8,
-    args_3: *const i8,
+    args_2: *const i8,
+    args_3: i32,
     args_4: i32,
     args_5: i32,
     args_6: i32,
     args_7: i32,
-    args_8: i32,
-    args_9: i8,
+    args_8: i8,
+    args_9: i32,
     args_10: i32,
-    args_11: i32,
-    args_12: *const i8,
+    args_11: *const i8,
 ) {
-    <SmallVector<i8, 128>>::construct_4(ret);
+    <SmallVector<i8, 128>>::construct::<{ INLINE_SIZE_128 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator::new(ret);
     let mut sstream =
         StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
     StringStream::add_with_args_str_i32(
         &raw mut sstream,
-        basic_string_view::<i8, CharTraitsI8>::from_s(format),
+        string_view::from_s(format),
         args,
+        args_2,
         args_3,
         args_4,
         args_5,
@@ -903,7 +893,6 @@ pub unsafe fn format_date_i32(
         args_9,
         args_10,
         args_11,
-        args_12,
     );
     <SmallVector<i8, 128>>::resize_3(ret, StringStream::length(&raw const sstream) as usize);
     core::mem::forget(_buffer);
@@ -913,22 +902,22 @@ pub unsafe fn format_date_str(
     ret: *mut SmallVector<i8, 128>,
     format: *const i8,
     args: *const i8,
-    args_3: *const i8,
+    args_2: *const i8,
+    args_3: i32,
     args_4: i32,
-    args_5: i32,
 ) {
-    <SmallVector<i8, 128>>::construct_4(ret);
+    <SmallVector<i8, 128>>::construct::<{ INLINE_SIZE_128 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator::new(ret);
     let mut sstream =
         StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
     StringStream::add_with_args_str_string_view(
         &raw mut sstream,
-        basic_string_view::<i8, CharTraitsI8>::from_s(format),
+        string_view::from_s(format),
         args,
+        args_2,
         args_3,
         args_4,
-        args_5,
     );
     <SmallVector<i8, 128>>::resize_3(ret, StringStream::length(&raw const sstream) as usize);
     core::mem::forget(_buffer);
@@ -938,33 +927,47 @@ pub unsafe fn format_date<Args0: Copy, Args3: Copy, Args6: Copy>(
     ret: *mut SmallVector<i8, 128>,
     format: *const i8,
     args: Args0,
-    args_3: i32,
-    args_4: Args0,
-    args_5: Args3,
+    args_2: i32,
+    args_3: Args0,
+    args_4: Args3,
+    args_5: i32,
     args_6: i32,
-    args_7: i32,
-    args_8: Args6,
+    args_7: Args6,
 ) where
     StringStream: Add<Args0, Args3, Args6>,
 {
-    <SmallVector<i8, 128>>::construct_4(ret);
+    <SmallVector<i8, 128>>::construct::<{ INLINE_SIZE_128 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator::new(ret);
     let mut sstream =
         StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
     <StringStream as Add<Args0, Args3, Args6>>::add(
         &raw mut sstream,
-        basic_string_view::<i8, CharTraitsI8>::from_s(format),
+        string_view::from_s(format),
         args,
+        args_2,
         args_3,
         args_4,
         args_5,
         args_6,
         args_7,
-        args_8,
     );
     <SmallVector<i8, 128>>::resize_3(ret, StringStream::length(&raw const sstream) as usize);
     core::mem::forget(_buffer);
+}
+
+pub trait Add<Args0, Args3, Args6>: Sized {
+    unsafe fn add(
+        this: *mut StringStream,
+        format: string_view,
+        args: Args0,
+        args_2: i32,
+        args_3: Args0,
+        args_4: Args3,
+        args_5: i32,
+        args_6: i32,
+        args_7: Args6,
+    );
 }
 
 /// ES6 section 20.3.4.41.1 ToDateString(tv)
@@ -1119,7 +1122,7 @@ pub unsafe fn to_date_string(
 pub unsafe fn parse_date_time_string(isolate: *mut Isolate, mut str_: DirectHandle<String>) -> f64 {
     str_ = String::flatten_isolate_string_direct_handle(isolate, str_, AllocationType::Young);
     rt::local!(out, [f64; DateParser::OUTPUT_SIZE as usize]);
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let mut str_content = rt::room!(FlatContent);
     String::get_flat_content(&raw mut str_content, str_.arrow().arrow().arrow(), &raw const no_gc);
     let result: bool = if FlatContent::is_one_byte(&raw const str_content) {
@@ -1130,17 +1133,26 @@ pub unsafe fn parse_date_time_string(isolate: *mut Isolate, mut str_: DirectHand
     if !result {
         return f64::NAN;
     }
-    let day = make_day((*out)[0], (*out)[1], (*out)[2]);
-    let time = make_time((*out)[3], (*out)[4], (*out)[5], (*out)[6]);
+    let day = make_day(
+        (*out)[DateParser::YEAR as usize],
+        (*out)[DateParser::MONTH as usize],
+        (*out)[DateParser::DAY as usize],
+    );
+    let time = make_time(
+        (*out)[DateParser::HOUR as usize],
+        (*out)[DateParser::MINUTE as usize],
+        (*out)[DateParser::SECOND as usize],
+        (*out)[DateParser::MILLISECOND as usize],
+    );
     let mut date = make_date(day, time);
-    if isnan_f64((*out)[7]) {
+    if isnan_f64((*out)[DateParser::UTC_OFFSET as usize]) {
         if date >= -DateCache::MAX_TIME_BEFORE_UTC_IN_MS as f64 && date <= DateCache::MAX_TIME_BEFORE_UTC_IN_MS as f64 {
             date = DateCache::to_utc(Isolate::date_cache(isolate), rt::f64_to_isize(date)) as f64;
         } else {
             return f64::NAN;
         }
     } else {
-        date -= (*out)[7] * 1000.0;
+        date -= (*out)[DateParser::UTC_OFFSET as usize] * 1000.0;
     }
     if !DateCache::try_time_clip(&raw mut date) {
         return f64::NAN;

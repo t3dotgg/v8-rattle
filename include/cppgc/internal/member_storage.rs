@@ -7,10 +7,13 @@
 use crate::include::cppgc::internal::api_constants::{
     CACHELINE_SIZE, CAGED_HEAP_RESERVATION_ALIGNMENT, POINTER_COMPRESSION_SHIFT,
 };
+use crate::include::cppgc::member::{EqWithA, LoadAtomic, New, NewWithPtr, StoreAtomic};
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
-use crate::lib::atomic::{AtomicBasePerThreadSynchState, AtomicBaseVoid, AtomicU32, MEMORY_ORDER_RELAXED};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::cppgc_internal::member_storage::G_BASE;
-use crate::src::heap::cppgc_internal::visitor::Call;
+#[cfg(feature = "libv8.so")]
+use crate::imports::G_BASE;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -72,16 +75,16 @@ impl CompressedPointer {
 
     #[inline(always)]
     pub unsafe fn load_atomic(this: *const Self) -> *const rt::c_void {
-        Self::decompress(AtomicBasePerThreadSynchState::load(
-            &raw const (*(&raw const (*this).value as *const AtomicU32)).base.base,
+        Self::decompress(__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
+            &raw const (*(&raw const (*this).value as *const atomic<u32, AtomicBaseTrue<u32>>)).base.base,
             MEMORY_ORDER_RELAXED,
         ))
     }
 
     #[inline(always)]
     pub unsafe fn store_atomic(this: *mut Self, value: *const rt::c_void) {
-        AtomicBasePerThreadSynchState::store(
-            &raw mut (*(&raw mut (*this).value as *mut AtomicU32)).base.base,
+        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+            &raw mut (*(&raw mut (*this).value as *mut atomic<u32, AtomicBaseTrue<u32>>)).base.base,
             Self::compress(value),
             MEMORY_ORDER_RELAXED,
         );
@@ -139,74 +142,32 @@ impl CompressedPointer {
     pub const COMPRESSED_SENTINEL: u32 = (SentinelPointer::SENTINEL_VALUE >> POINTER_COMPRESSION_SHIFT) as u32;
 }
 
-pub trait New: Sized {
-    unsafe fn new() -> Self;
-}
-
-impl New for CompressedPointer {
-    #[inline(always)]
-    unsafe fn new() -> Self { CompressedPointer::new() }
-}
-
-pub trait New_2: Sized {
-    unsafe fn new(ptr: *const rt::c_void) -> Self;
-}
-
-impl New_2 for CompressedPointer {
-    #[inline(always)]
-    unsafe fn new(ptr: *const rt::c_void) -> Self { CompressedPointer::with_ptr(ptr) }
-}
-
-pub trait LoadAtomic: Sized {
-    unsafe fn load_atomic(this: *const Self) -> *const rt::c_void;
-}
-
-impl LoadAtomic for CompressedPointer {
-    #[inline(always)]
-    unsafe fn load_atomic(this: *const Self) -> *const rt::c_void { CompressedPointer::load_atomic(this) }
-}
-
-pub trait StoreAtomic: Sized {
-    unsafe fn store_atomic(this: *mut Self, value: *const rt::c_void);
-}
-
-impl StoreAtomic for CompressedPointer {
-    #[inline(always)]
-    unsafe fn store_atomic(this: *mut Self, value: *const rt::c_void) { CompressedPointer::store_atomic(this, value) }
-}
-
-pub trait Eq: Sized {
-    unsafe fn eq(a: Self, b: Self) -> bool;
-}
-
-impl Eq for CompressedPointer {
-    #[inline(always)]
-    unsafe fn eq(a: Self, b: Self) -> bool { eq(a, b) }
-}
+rt::forward!(CompressedPointer as New: new() -> Self = Self::new);
+rt::forward!(CompressedPointer as NewWithPtr: new(ptr: *const rt::c_void) -> Self = Self::with_ptr);
+rt::forward!(CompressedPointer as LoadAtomic: load_atomic(this: *const Self) -> *const rt::c_void = Self::load_atomic);
+rt::forward!(CompressedPointer as StoreAtomic: store_atomic(this: *mut Self, value: *const rt::c_void) = Self::store_atomic);
+rt::forward!(CompressedPointer as EqWithA: eq(a: Self, b: Self) -> bool = eq);
 
 impl CompressedPointer {
     /// For a given memory `address`, this method iterates all possible pointers
     /// that can be reasonably recovered with the current compression scheme and
     /// passes them to `callback`.
     #[inline(always)]
-    pub unsafe fn visit_possible_pointers<Callback: Copy>(address: *const rt::c_void, callback: Callback)
-    where
-        Callback: Call,
-    {
+    pub unsafe fn visit_possible_pointers(address: *const rt::c_void, callback: impl Fn(*const rt::c_void) + Copy) {
         let base = CageBaseGlobal::get();
         // We may have random compressed pointers on stack (e.g. due to inlined
         // collections). These could be present in both halfwords.
         let compressed_low = address as usize as u32;
-        <Callback as Call>::call(&raw const callback, Self::decompress_with_base(compressed_low, base));
+        callback(Self::decompress_with_base(compressed_low, base));
         let compressed_high = (address as usize).wrapping_shr((size_of::<u32>() * 8) as u32) as u32;
-        <Callback as Call>::call(&raw const callback, Self::decompress_with_base(compressed_high, base));
+        callback(Self::decompress_with_base(compressed_high, base));
         // Iterate possible intermediate values, see `decompress()`. The intermediate
         // value of decompressing is a 64-bit value where 35 bits are the offset. We
         // don't assume sign extension is stored and recover that part.
         //
         // Note that this case conveniently also recovers the full pointer.
         let intermediate_sign_extended = address as usize | SIGN_EXTENSION_MASK;
-        <Callback as Call>::call(&raw const callback, (intermediate_sign_extended & base) as *mut rt::c_void);
+        callback((intermediate_sign_extended & base) as *mut rt::c_void);
     }
 }
 
@@ -233,41 +194,30 @@ impl RawPointer {
 
     #[inline(always)]
     pub unsafe fn load_atomic(this: *const Self) -> *const rt::c_void {
-        AtomicBaseVoid::load(&raw const (*this).ptr as *const AtomicBaseVoid, MEMORY_ORDER_RELAXED)
+        __atomic_base::<*const rt::c_void, __cxx_atomic_base_impl<*const rt::c_void>>::load(
+            &raw const (*this).ptr
+                as *const __atomic_base<*const rt::c_void, __cxx_atomic_base_impl<*const rt::c_void>>,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn store_atomic(this: *mut Self, ptr: *const rt::c_void) {
-        AtomicBaseVoid::store(&raw mut (*this).ptr as *mut AtomicBaseVoid, ptr, MEMORY_ORDER_RELAXED);
+        __atomic_base::<*const rt::c_void, __cxx_atomic_base_impl<*const rt::c_void>>::store(
+            &raw mut (*this).ptr as *mut __atomic_base<*const rt::c_void, __cxx_atomic_base_impl<*const rt::c_void>>,
+            ptr,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 }
 
 #[inline(always)]
 pub unsafe fn eq_raw_pointer(a: RawPointer, b: RawPointer) -> bool { a.ptr == b.ptr }
 
-impl New for RawPointer {
-    #[inline(always)]
-    unsafe fn new() -> Self { RawPointer::new() }
-}
-
-impl New_2 for RawPointer {
-    #[inline(always)]
-    unsafe fn new(ptr: *const rt::c_void) -> Self { RawPointer::with_ptr(ptr) }
-}
-
-impl LoadAtomic for RawPointer {
-    #[inline(always)]
-    unsafe fn load_atomic(this: *const Self) -> *const rt::c_void { RawPointer::load_atomic(this) }
-}
-
+rt::forward!(RawPointer as New: new() -> Self = Self::new);
+rt::forward!(RawPointer as NewWithPtr: new(ptr: *const rt::c_void) -> Self = Self::with_ptr);
+rt::forward!(RawPointer as LoadAtomic: load_atomic(this: *const Self) -> *const rt::c_void = Self::load_atomic);
 #[cfg(feature = "unittests")]
-impl StoreAtomic for RawPointer {
-    #[inline(always)]
-    unsafe fn store_atomic(this: *mut Self, ptr: *const rt::c_void) { RawPointer::store_atomic(this, ptr) }
-}
-
-impl Eq for RawPointer {
-    #[inline(always)]
-    unsafe fn eq(a: Self, b: Self) -> bool { eq_raw_pointer(a, b) }
-}
+rt::forward!(RawPointer as StoreAtomic: store_atomic(this: *mut Self, ptr: *const rt::c_void) = Self::store_atomic);
+rt::forward!(RawPointer as EqWithA: eq(a: Self, b: Self) -> bool = eq_raw_pointer);

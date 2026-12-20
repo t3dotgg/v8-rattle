@@ -7,28 +7,26 @@
 use crate::instance_types;
 use crate::imports::stdout;
 use crate::lib::algorithm::max;
-use crate::lib::functional::function_107;
+use crate::lib::functional::{__policy_storage, function};
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::type_traits::CallWithArgs;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::flags::FlagsFooEnum;
-use crate::src::base::logging::{check, check_eq, check_implies, cmp_eq_impl, unimplemented, v8_fatal};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::small_vector::{SmallVectorMapTaggedAllocator16, SmallVectorMapTaggedAllocator64};
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::builtins::builtins_array_gen::Call;
-use crate::src::common::assert_scope::{AllowJSObjectModification, PerThreadAssertScopeEmpty};
+use crate::src::base::flags::Flags;
+use crate::src::base::logging::{check, check_eq, check_implies, cmp_eq_impl_7, unimplemented, v8_fatal};
+use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::common::assert_scope::{AllowJSObjectModification, DisallowGarbageCollection};
 use crate::src::common::globals::{
     AllocationType, ConcurrencyMode, HeapObjectReferenceType, RELEASE_STORE, TAGGED_SIZE, is_concurrent,
 };
 use crate::src::copies::base::logging::{cmp_eq_impl_map_updater_state, cmp_eq_impl_property_kind};
+use crate::src::copies::base::small_vector::{INLINE_SIZE_16, INLINE_SIZE_64};
 use crate::src::execution::frames::JavaScriptFrame;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleNullJSPrototype, Handle, direct_handle_tagged, handle, indirect_handle_with_isolate,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle, indirect_handle_with_isolate};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::parked_scope::ParkedMutexGuardIf;
@@ -43,12 +41,11 @@ use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{HeapObject, is_map_heap_object, is_string_heap_object};
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
-use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::keys::FastKeyAccumulator;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::objects::{Brief, Object, PropertyNormalizationMode, print_brief};
-use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::property::{Descriptor, print_property_attributes, print_property_constness};
 use crate::src::objects::property_array::PropertyArray;
@@ -58,9 +55,9 @@ use crate::src::objects::property_details::{
     is_generalizable_to_property_constness,
 };
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedJSPrototype, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::transitions::TransitionsAccessor;
-use crate::src::objects::union::Union;
+use crate::src::objects::union::JSPrototype;
 use crate::src::utils::ostreams::OFStream;
 
 /// The |MapUpdater| class implements all sorts of map reconfigurations
@@ -114,7 +111,7 @@ pub struct MapUpdater {
     pub new_elements_kind: ElementsKind,
     pub new_instance_type: InstanceType,
     pub is_transitionable_fast_elements_kind: bool,
-    pub new_prototype: DirectHandleNullJSPrototype,
+    pub new_prototype: DirectHandle<JSPrototype>,
     /// If |modified_descriptor.is_found()|, then the fields below form
     /// an "update" of the |old_map|'s descriptors.
     pub modified_descriptor: InternalIndex,
@@ -189,68 +186,59 @@ pub unsafe fn print_generalization(
     new_value: MaybeDirectHandle<Object>,
 ) {
     rt::object!(os = OFStream::construct(file));
-    print_str(os as *mut basic_ostream, c"[generalizing]".as_ptr());
+    print_str(os as *mut ostream, c"[generalizing]".as_ptr());
     let name = DescriptorArray::get_key(Map::instance_descriptors(map.arrow().arrow().arrow()).arrow(), modify_index);
     if is_string_heap_object(name.base) {
         String::print_on(cast::<Tagged<Name>, Tagged<String>, String, Name>(name).arrow(), file);
     } else {
         print_str(
-            basic_ostream::shl_void(
-                print_str(os as *mut basic_ostream, c"{symbol ".as_ptr()),
+            ostream::shl_void(
+                print_str(os as *mut ostream, c"{symbol ".as_ptr()),
                 name.base.base.ptr() as *mut rt::c_void,
             ),
             c"}".as_ptr(),
         );
     }
-    print_str(os as *mut basic_ostream, c":".as_ptr());
+    print_str(os as *mut ostream, c":".as_ptr());
     if descriptor_to_field {
-        print_str(os as *mut basic_ostream, c"c".as_ptr());
+        print_str(os as *mut ostream, c"c".as_ptr());
     } else {
-        print_str(print_str(os as *mut basic_ostream, old_representation.mnemonic()), c"{".as_ptr());
+        print_str(print_str(os as *mut ostream, old_representation.mnemonic()), c"{".as_ptr());
         if old_field_type.is_null() {
             print_brief(
-                os as *mut basic_ostream,
+                os as *mut ostream,
                 &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
                     old_value.to_handle_checked().deref_object().base,
                 ),
             );
         } else {
-            FieldType::print_to(old_field_type.to_handle_checked().deref_field_type(), os as *mut basic_ostream);
+            FieldType::print_to(old_field_type.to_handle_checked().deref_field_type(), os as *mut ostream);
         }
-        print_str(
-            print_property_constness(print_str(os as *mut basic_ostream, c";".as_ptr()), old_constness),
-            c"}".as_ptr(),
-        );
+        print_str(print_property_constness(print_str(os as *mut ostream, c";".as_ptr()), old_constness), c"}".as_ptr());
     }
-    print_str(
-        print_str(print_str(os as *mut basic_ostream, c"->".as_ptr()), new_representation.mnemonic()),
-        c"{".as_ptr(),
-    );
+    print_str(print_str(print_str(os as *mut ostream, c"->".as_ptr()), new_representation.mnemonic()), c"{".as_ptr());
     if new_field_type.is_null() {
         print_brief(
-            os as *mut basic_ostream,
+            os as *mut ostream,
             &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
                 new_value.to_handle_checked().deref_object().base,
             ),
         );
     } else {
-        FieldType::print_to(new_field_type.to_handle_checked().deref_field_type(), os as *mut basic_ostream);
+        FieldType::print_to(new_field_type.to_handle_checked().deref_field_type(), os as *mut ostream);
     }
-    print_str(
-        print_property_constness(print_str(os as *mut basic_ostream, c";".as_ptr()), new_constness),
-        c"} (".as_ptr(),
-    );
+    print_str(print_property_constness(print_str(os as *mut ostream, c";".as_ptr()), new_constness), c"} (".as_ptr());
     if rt::strlen(reason) > 0 {
-        print_str(os as *mut basic_ostream, reason);
+        print_str(os as *mut ostream, reason);
     } else {
         print_str(
-            basic_ostream::shl_i32(print_str(os as *mut basic_ostream, c"+".as_ptr()), descriptors.wrapping_sub(split)),
+            ostream::shl_i32(print_str(os as *mut ostream, c"+".as_ptr()), descriptors.wrapping_sub(split)),
             c" maps".as_ptr(),
         );
     }
-    print_str(os as *mut basic_ostream, c") [".as_ptr());
+    print_str(os as *mut ostream, c") [".as_ptr());
     JavaScriptFrame::print_top(isolate, file, false, true);
-    print_str(os as *mut basic_ostream, c"]\n".as_ptr());
+    print_str(os as *mut ostream, c"]\n".as_ptr());
 }
 
 impl MapUpdater {
@@ -273,7 +261,7 @@ impl MapUpdater {
         (*this).new_elements_kind = Map::elements_kind((*this).old_map.arrow().arrow().arrow());
         (*this).new_instance_type = Map::instance_type((*this).old_map.arrow().arrow().arrow());
         (*this).is_transitionable_fast_elements_kind = is_transitionable_fast_elements_kind((*this).new_elements_kind);
-        (*this).new_prototype = DirectHandleNullJSPrototype::new();
+        (*this).new_prototype = DirectHandle::<JSPrototype>::new();
         (*this).modified_descriptor = InternalIndex::not_found();
         (*this).new_kind = PropertyKind::Data;
         (*this).new_attributes = NONE;
@@ -474,7 +462,7 @@ impl MapUpdater {
     pub unsafe fn change_instance_type(this: *mut Self, instance_type_change: InstanceTypeChange) -> DirectHandle<Map> {
         match instance_type_change {
             InstanceTypeChange::TypedArrayDetaching => {
-                let _cmp = cmp_eq_impl(
+                let _cmp = cmp_eq_impl_7(
                     Map::instance_type((*this).old_map.arrow().arrow().arrow()),
                     instance_types::JS_TYPED_ARRAY_TYPE,
                 );
@@ -494,7 +482,7 @@ impl MapUpdater {
     ///     bar {} -- bar {a}
     ///
     /// and JSObject::UpdatePrototype performs a map update and instance migration.
-    pub unsafe fn apply_prototype_transition(this: *mut Self, prototype: DirectHandleNullJSPrototype) -> Handle<Map> {
+    pub unsafe fn apply_prototype_transition(this: *mut Self, prototype: DirectHandle<JSPrototype>) -> Handle<Map> {
         // Prototype maps are replaced by deprecation when their prototype changes. No
         // need to add a transition.
         if Map::is_prototype_map((*this).old_map.arrow().arrow().arrow()) {
@@ -511,7 +499,7 @@ impl MapUpdater {
     /// Prepares for updating deprecated map to most up-to-date non-deprecated
     /// version and performs the steps 1-6.
     pub unsafe fn update(this: *mut Self) -> Handle<Map> {
-        let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::map_updater_access((*this).isolate)));
+        let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::map_updater_access((*this).isolate)));
         Self::update_impl(this)
     }
 
@@ -562,7 +550,7 @@ impl IntegrityLevelTransitionInfo {
 pub unsafe fn detect_integrity_level_transitions(
     map: Tagged<Map>,
     isolate: *mut Isolate,
-    no_gc: *mut PerThreadAssertScopeEmpty<false>,
+    no_gc: *mut DisallowGarbageCollection,
     cmode: ConcurrencyMode,
 ) -> IntegrityLevelTransitionInfo {
     let mut info = IntegrityLevelTransitionInfo::new(map);
@@ -620,7 +608,7 @@ impl MapUpdater {
         old_map: Tagged<Map>,
         cmode: ConcurrencyMode,
     ) -> optional<Tagged<Map>> {
-        let mut no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut no_gc = DisallowGarbageCollection::new();
         // Check the state of the root map.
         let mut root_map = Map::find_root_map(old_map.arrow());
         // Root maps shall not be deprecated.
@@ -698,7 +686,7 @@ impl MapUpdater {
                 std::ptr::null_mut::<rt::c_void>(),
             );
         }
-        let _cmp = cmp_eq_impl(Map::instance_type(old_map.arrow()), Map::instance_type(result.arrow()));
+        let _cmp = cmp_eq_impl_7(Map::instance_type(old_map.arrow()), Map::instance_type(result.arrow()));
         rt::check!(_cmp, v8_fatal, c"old_map->instance_type() == result->instance_type()");
         optional::from_v(result)
     }
@@ -745,19 +733,20 @@ impl MapUpdater {
         check!(is_undefined(Map::get_back_pointer(initial_map.arrow())), c"IsUndefined(initial_map->GetBackPointer())");
         let slack = Map::compute_min_object_slack(initial_map.arrow(), isolate);
         let mut transitions = TransitionsAccessor::new(isolate, initial_map, false);
-        rt::scoped!(function_107, callback = function_107::new());
+        rt::scoped!(
+            function<*const __policy_storage, *mut Tagged<Map>>,
+            callback = function::<*const __policy_storage, *mut Tagged<Map>>::new()
+        );
         if slack != 0 {
             // Resize the initial map and all maps in its transition tree.
-            function_107::assign_move_::<MapUpdaterCompleteInobjectSlackTrackingClosure>(
-                &raw mut callback,
-                &mut MapUpdaterCompleteInobjectSlackTrackingClosure { slack },
-            );
+            function::<*const __policy_storage, *mut Tagged<Map>>::assign_move_::<
+                MapUpdaterCompleteInobjectSlackTrackingClosure,
+            >(&raw mut callback, &mut MapUpdaterCompleteInobjectSlackTrackingClosure { slack });
         } else {
             // Stop slack tracking for this map.
-            function_107::assign_move_::<MapUpdaterCompleteInobjectSlackTrackingClosure_2>(
-                &raw mut callback,
-                &mut MapUpdaterCompleteInobjectSlackTrackingClosure_2 { _empty: 0 },
-            );
+            function::<*const __policy_storage, *mut Tagged<Map>>::assign_move_::<
+                MapUpdaterCompleteInobjectSlackTrackingClosure_2,
+            >(&raw mut callback, &mut MapUpdaterCompleteInobjectSlackTrackingClosure_2 { _empty: 0 });
         }
         {
             // The map_updater_access lock is taken here to guarantee atomicity of all
@@ -768,7 +757,7 @@ impl MapUpdater {
             // Note: Avoid locking the full_transition_array_access lock inside this
             // call to traverse_transition_tree to prevent dependencies between the two
             // locks.
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::map_updater_access(isolate)));
+            let _guard = rt::scoped(MutexGuard::new(Isolate::map_updater_access(isolate)));
             TransitionsAccessor::traverse_transition_tree(&raw mut transitions, &raw const callback);
         }
     }
@@ -810,19 +799,8 @@ impl MapUpdaterCompleteInobjectSlackTrackingClosure_2 {
     }
 }
 
-impl Call<Tagged<Map>, ()> for MapUpdaterCompleteInobjectSlackTrackingClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, map: Tagged<Map>) {
-        MapUpdaterCompleteInobjectSlackTrackingClosure::call(this, map)
-    }
-}
-
-impl Call<Tagged<Map>, ()> for MapUpdaterCompleteInobjectSlackTrackingClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, map: Tagged<Map>) {
-        MapUpdaterCompleteInobjectSlackTrackingClosure_2::call(this, map)
-    }
-}
+rt::forward!(MapUpdaterCompleteInobjectSlackTrackingClosure as CallWithArgs<Tagged<Map>, ()>: call(this: *const Self, map: Tagged<Map>) = Self::call);
+rt::forward!(MapUpdaterCompleteInobjectSlackTrackingClosure_2 as CallWithArgs<Tagged<Map>, ()>: call(this: *const Self, map: Tagged<Map>) = Self::call);
 
 impl MapUpdater {
     /// Try to reconfigure property in-place without rebuilding transition tree
@@ -851,7 +829,7 @@ impl MapUpdater {
             // Not done yet.
             return (*this).state;
         }
-        if (*V8_FLAGS.p()).trace_generalization.to_bool() {
+        if V8_FLAGS.trace_generalization.to_bool() {
             print_generalization(
                 (*this).isolate,
                 (*this).old_map,
@@ -963,7 +941,7 @@ impl MapUpdater {
     /// - Find/create a |root_map| with requested |new_elements_kind|.
     pub unsafe fn find_root_map(this: *mut Self) -> MapUpdaterState {
         if (*this).new_prototype.is_null() {
-            (*this).new_prototype = direct_handle_tagged::<TaggedJSPrototype, Union<JSReceiver, Null>>(
+            (*this).new_prototype = direct_handle_tagged::<TaggedUnion<JSPrototype>, JSPrototype>(
                 Map::prototype((*this).old_map.arrow().arrow().arrow()),
                 (*this).isolate,
             );
@@ -982,8 +960,8 @@ impl MapUpdater {
             (*this).root_map.deref(),
             ConcurrencyMode::Synchronous,
             DirectHandle::<HeapObject>::from_direct_handle_js_prototype(direct_handle_tagged::<
-                TaggedJSPrototype,
-                Union<JSReceiver, Null>,
+                TaggedUnion<JSPrototype>,
+                JSPrototype,
             >(
                 Map::prototype((*this).root_map.arrow().arrow()),
                 (*this).isolate,
@@ -1049,7 +1027,7 @@ impl MapUpdater {
         }
         // From here on, use the map with correct elements kind and prototype as root
         // map.
-        if Map::prototype((*this).root_map.arrow().arrow()).base.base.ne((*this).new_prototype.deref_2().base.base) {
+        if Map::prototype((*this).root_map.arrow().arrow()).base.base.ne((*this).new_prototype.deref_3().base.base) {
             let new_root_map_ = Map::transition_to_update_prototype(
                 (*this).isolate,
                 DirectHandle::<Map>::from_handle((*this).root_map),
@@ -1072,10 +1050,12 @@ impl MapUpdater {
         if Map::instance_type((*this).root_map.arrow().arrow()) != (*this).new_instance_type {
             // Currently we can only encounter one special detached array buffer view
             // transition case.
-            let _cmp =
-                cmp_eq_impl(Map::instance_type((*this).root_map.arrow().arrow()), instance_types::JS_TYPED_ARRAY_TYPE);
+            let _cmp = cmp_eq_impl_7(
+                Map::instance_type((*this).root_map.arrow().arrow()),
+                instance_types::JS_TYPED_ARRAY_TYPE,
+            );
             rt::check!(_cmp, v8_fatal, c"root_map_->instance_type() == JS_TYPED_ARRAY_TYPE");
-            let _cmp = cmp_eq_impl((*this).new_instance_type, instance_types::JS_DETACHED_TYPED_ARRAY_TYPE);
+            let _cmp = cmp_eq_impl_7((*this).new_instance_type, instance_types::JS_DETACHED_TYPED_ARRAY_TYPE);
             rt::check!(_cmp, v8_fatal, c"new_instance_type_ == JS_DETACHED_TYPED_ARRAY_TYPE");
             (*this).root_map =
                 Map::as_detached_typed_array((*this).isolate, DirectHandle::<Map>::from_handle((*this).root_map));
@@ -1529,7 +1509,7 @@ impl MapUpdater {
             return Self::normalize(this, c"Normalize_CantHaveMoreTransitions".as_ptr());
         }
         Map::notify_leaf_map_layout_change((*this).old_map.arrow().arrow().arrow(), (*this).isolate);
-        if (*V8_FLAGS.p()).trace_generalization.to_bool() && (*this).modified_descriptor.is_found() {
+        if V8_FLAGS.trace_generalization.to_bool() && (*this).modified_descriptor.is_found() {
             let old_details = DescriptorArray::get_details(
                 (*this).old_descriptors.arrow().arrow().arrow(),
                 (*this).modified_descriptor,
@@ -1603,14 +1583,14 @@ impl MapUpdater {
             );
         }
         let new_map = Map::add_missing_transitions((*this).isolate, split_map, new_descriptors);
-        let had_any_enum_cache = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let had_any_enum_cache = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             EnumCache::keys(
                 DescriptorArray::enum_cache(Map::instance_descriptors(split_map.arrow().arrow().arrow()).arrow())
                     .arrow(),
             )
             .arrow() as *const FixedArrayBase,
         )) > 0
-            || *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            || *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 EnumCache::keys(DescriptorArray::enum_cache((*this).old_descriptors.arrow().arrow().arrow()).arrow())
                     .arrow() as *const FixedArrayBase,
             )) > 0;
@@ -1671,14 +1651,14 @@ pub unsafe fn print_reconfiguration(
     attributes: PropertyAttributes,
 ) {
     rt::object!(os = OFStream::construct(file));
-    print_str(os as *mut basic_ostream, c"[reconfiguring]".as_ptr());
+    print_str(os as *mut ostream, c"[reconfiguring]".as_ptr());
     let name = DescriptorArray::get_key(Map::instance_descriptors(map.arrow().arrow().arrow()).arrow(), modify_index);
     if is_string_heap_object(name.base) {
         String::print_on(cast::<Tagged<Name>, Tagged<String>, String, Name>(name).arrow(), file);
     } else {
         print_str(
-            basic_ostream::shl_void(
-                print_str(os as *mut basic_ostream, c"{symbol ".as_ptr()),
+            ostream::shl_void(
+                print_str(os as *mut ostream, c"{symbol ".as_ptr()),
                 name.base.base.ptr() as *mut rt::c_void,
             ),
             c"}".as_ptr(),
@@ -1686,14 +1666,14 @@ pub unsafe fn print_reconfiguration(
     }
     print_str(
         print_str(
-            print_str(os as *mut basic_ostream, c": ".as_ptr()),
+            print_str(os as *mut ostream, c": ".as_ptr()),
             if matches!(kind, PropertyKind::Data) { c"kData".as_ptr() } else { c"ACCESSORS".as_ptr() },
         ),
         c", attrs: ".as_ptr(),
     );
-    print_str(print_property_attributes(os as *mut basic_ostream, &raw const attributes), c" [".as_ptr());
+    print_str(print_property_attributes(os as *mut ostream, &raw const attributes), c" [".as_ptr());
     JavaScriptFrame::print_top(isolate, file, false, true);
-    print_str(os as *mut basic_ostream, c"]\n".as_ptr());
+    print_str(os as *mut ostream, c"]\n".as_ptr());
 }
 
 impl MapUpdater {
@@ -1716,7 +1696,7 @@ impl MapUpdater {
                 c"Normalize_AttributesMismatchProtoMap".as_ptr(),
             );
         }
-        if (*V8_FLAGS.p()).trace_generalization.to_bool() {
+        if V8_FLAGS.trace_generalization.to_bool() {
             print_reconfiguration(isolate, map, *stdout.p(), descriptor, kind, attributes);
         }
         {
@@ -1746,7 +1726,7 @@ impl MapUpdater {
     ) {
         check!(AllowJSObjectModification::is_allowed(isolate), c"AllowJSObjectModification::IsAllowed(isolate)");
         // We store raw pointers in the queue, so no allocations are allowed.
-        let mut no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut no_gc = DisallowGarbageCollection::new();
         let mut details =
             DescriptorArray::get_details(Map::instance_descriptors(map.arrow().arrow().arrow()).arrow(), descriptor);
         if !matches!(details.location(), PropertyLocation::Field) {
@@ -1760,19 +1740,36 @@ impl MapUpdater {
         // Use SmallVector with an index cursor for BFS traversal instead of
         // std::queue (backed by std::deque) to avoid a 4 KiB heap allocation for
         // typical transition trees.
-        rt::object!(backlog = SmallVectorMapTaggedAllocator64::construct_7());
-        SmallVectorMapTaggedAllocator64::push_back(backlog, map.deref());
-        rt::object!(sidestep_transition = SmallVectorMapTaggedAllocator16::construct());
+        rt::object!(
+            SmallVector<Tagged<Map>, 64>,
+            backlog = <SmallVector<Tagged<Map>, 64>>::construct::<{ INLINE_SIZE_64 }>()
+        );
+        <SmallVector<Tagged<Map>, 64>>::push_back(backlog, map.deref());
+        rt::object!(
+            SmallVector<Tagged<Map>, 16>,
+            sidestep_transition = <SmallVector<Tagged<Map>, 16>>::construct::<{ INLINE_SIZE_16 }>()
+        );
         let mut i: usize = 0;
-        while i < SmallVectorMapTaggedAllocator64::size(backlog) {
-            let current = *SmallVectorMapTaggedAllocator64::index(backlog, i);
+        while i < <SmallVector<Tagged<Map>, 64>>::size(backlog) {
+            let current = *<SmallVector<Tagged<Map>, 64>>::index_mut(backlog, i);
             i += 1;
             let mut transitions = TransitionsAccessor::new(isolate, current, false);
-            TransitionsAccessor::for_each_transition_update_field_type_closure(
+            TransitionsAccessor::for_each_transition_disallow_garbage_collection(
                 &raw mut transitions,
                 &raw mut no_gc,
-                MapUpdaterUpdateFieldTypeClosure { backlog },
-                MapUpdaterUpdateFieldTypeClosure_2 { sidestep_transition },
+                move |target: Tagged<Map>| {
+                    <SmallVector<Tagged<Map>, 64>>::push_back(backlog, target);
+                },
+                move |target: TaggedObject| {
+                    if !target.base.is_smi()
+                        && !Map::is_deprecated(cast::<TaggedObject, Tagged<Map>, Map, Object>(target).arrow())
+                    {
+                        <SmallVector<Tagged<Map>, 16>>::push_back(
+                            sidestep_transition,
+                            cast::<TaggedObject, Tagged<Map>, Map, Object>(target),
+                        );
+                    }
+                },
             );
             let descriptors = Map::instance_descriptors(current.arrow());
             details = DescriptorArray::get_details(descriptors.arrow(), descriptor);
@@ -1802,8 +1799,8 @@ impl MapUpdater {
             DescriptorArray::replace(descriptors.arrow(), descriptor, &raw mut d);
         }
         for current in rt::values(
-            SmallVectorMapTaggedAllocator16::begin(sidestep_transition),
-            SmallVectorMapTaggedAllocator16::end(sidestep_transition),
+            <SmallVector<Tagged<Map>, 16>>::begin_mut(sidestep_transition),
+            <SmallVector<Tagged<Map>, 16>>::end_mut(sidestep_transition),
         ) {
             let descriptors = Map::instance_descriptors(current.arrow());
             details = DescriptorArray::get_details(descriptors.arrow(), descriptor);
@@ -1846,43 +1843,8 @@ impl MapUpdater {
             }
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapUpdaterUpdateFieldTypeClosure {
-    pub backlog: *mut SmallVectorMapTaggedAllocator64,
-}
-
-impl MapUpdaterUpdateFieldTypeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, target: Tagged<Map>) {
-        SmallVectorMapTaggedAllocator64::push_back((*this).backlog, target);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapUpdaterUpdateFieldTypeClosure_2 {
-    pub sidestep_transition: *mut SmallVectorMapTaggedAllocator16,
-}
-
-impl MapUpdaterUpdateFieldTypeClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, target: TaggedObject) {
-        if !target.base.is_smi() && !Map::is_deprecated(cast::<TaggedObject, Tagged<Map>, Map, Object>(target).arrow())
-        {
-            SmallVectorMapTaggedAllocator16::push_back(
-                (*this).sidestep_transition,
-                cast::<TaggedObject, Tagged<Map>, Map, Object>(target),
-            );
-        }
-    }
-}
-
-impl MapUpdater {
     /// TODO(jgruber): Lock the map-updater mutex.
-    /// static
     pub unsafe fn generalize_field_isolate(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -1941,18 +1903,18 @@ impl MapUpdater {
             new_representation,
             new_field_type,
         );
-        let mut dep_groups = FlagsFooEnum::new();
+        let mut dep_groups = Flags::<u32, u32, u32>::new();
         if new_constness != old_constness {
-            FlagsFooEnum::bitor_assign(&raw mut dep_groups, DependentCode::FIELD_CONST_GROUP);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut dep_groups, DependentCode::FIELD_CONST_GROUP);
         }
         if !FieldType::equals(new_field_type.deref_field_type(), old_field_type.deref_field_type()) {
-            FlagsFooEnum::bitor_assign(&raw mut dep_groups, DependentCode::FIELD_TYPE_GROUP);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut dep_groups, DependentCode::FIELD_TYPE_GROUP);
         }
         if !new_representation.equals(old_representation) {
-            FlagsFooEnum::bitor_assign(&raw mut dep_groups, DependentCode::FIELD_REPRESENTATION_GROUP);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut dep_groups, DependentCode::FIELD_REPRESENTATION_GROUP);
         }
         DependentCode::deoptimize_dependency_groups_tagged::<Map>(isolate, field_owner.deref(), dep_groups);
-        if (*V8_FLAGS.p()).trace_generalization.to_bool() {
+        if V8_FLAGS.trace_generalization.to_bool() {
             print_generalization(
                 isolate,
                 map,

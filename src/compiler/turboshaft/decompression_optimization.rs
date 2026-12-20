@@ -6,13 +6,11 @@
 
 use crate::lib::iterator::{ne_operation, reverse_iterator};
 use crate::lib::span::span;
-use crate::src::base::iterator::{IteratorRangeOperationOperationConst, iterator_range, reversed_iterator_range};
+use crate::src::base::iterator::{iterator_range, reversed_iterator_range};
 use crate::src::base::vector::ConstVector;
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OperationIterator};
-use crate::src::compiler::turboshaft::index::{
-    Any, BlockIndex, OpIndex, UntaggedUnion, UntaggedUnionFloat32, UntaggedUnionWord32,
-};
+use crate::src::compiler::turboshaft::index::{Any, BlockIndex, OpIndex, Untagged, Word};
 use crate::src::compiler::turboshaft::operations::{
     CallOp, ChangeOp, ComparisonOp, ConstantOp, ConstantOpKind, DidntThrowOp, LoadOp, Opcode, Operation, OperationT,
     ParameterOp, PhiOp, ProjectionOp, ShiftOp, StoreOp, TaggedBitcastOp, TaggedBitcastOpKind, WordBinopOp,
@@ -64,7 +62,7 @@ impl DecompressionAnalyzer {
         while next_block_id >= 0 {
             let block_index = BlockIndex::with_id(next_block_id as u32);
             next_block_id = next_block_id.wrapping_sub(1);
-            let block = Graph::get_block_index_const((*this).graph, block_index);
+            let block = Graph::get_block_index((*this).graph, block_index);
             if Block::is_loop(block) {
                 Self::process_block_is_loop(this, block, &raw mut next_block_id);
             } else {
@@ -75,7 +73,7 @@ impl DecompressionAnalyzer {
 
     #[inline]
     pub unsafe fn needs_decompression(this: *mut Self, op: OpIndex) -> bool {
-        *FixedOpIndexSidetable::<u8>::index(&raw mut (*this).needs_decompression, op) != 0
+        *FixedOpIndexSidetable::<u8>::index_mut(&raw mut (*this).needs_decompression, op) != 0
     }
 
     #[inline]
@@ -85,7 +83,7 @@ impl DecompressionAnalyzer {
 
     #[inline]
     pub unsafe fn mark_as_needs_decompression(this: *mut Self, op: OpIndex) -> bool {
-        let p = FixedOpIndexSidetable::<u8>::index(&raw mut (*this).needs_decompression, op);
+        let p = FixedOpIndexSidetable::<u8>::index_mut(&raw mut (*this).needs_decompression, op);
         *p = true as u8;
         *p != 0
     }
@@ -95,13 +93,13 @@ impl DecompressionAnalyzer {
         let range = reversed_iterator_range::<
             *const iterator_range<OperationIterator<*const Graph>>,
             OperationIterator<*const Graph>,
-        >(&Graph::operations_const((*this).graph, block));
-        let mut begin = IteratorRangeOperationOperationConst::begin_2(&raw const range);
-        let end = IteratorRangeOperationOperationConst::end_2(&raw const range);
+        >(&Graph::operations((*this).graph, block));
+        let mut begin = iterator_range::<reverse_iterator<OperationIterator<*const Graph>>>::begin_2(&raw const range);
+        let end = iterator_range::<reverse_iterator<OperationIterator<*const Graph>>>::end_2(&raw const range);
         while ne_operation::<*const Graph>(begin, end) {
-            let op = begin.deref_7::<*const Operation>();
+            let op = begin.deref::<*const Operation>();
             Self::process_operation(this, op);
-            reverse_iterator::<OperationIterator<*const Graph>>::inc(&raw mut begin);
+            reverse_iterator::<OperationIterator<*const Graph>>::inc_2(&raw mut begin);
         }
     }
 
@@ -110,22 +108,22 @@ impl DecompressionAnalyzer {
         let range = reversed_iterator_range::<
             *const iterator_range<OperationIterator<*const Graph>>,
             OperationIterator<*const Graph>,
-        >(&Graph::operations_const((*this).graph, block));
-        let mut begin = IteratorRangeOperationOperationConst::begin_2(&raw const range);
-        let end = IteratorRangeOperationOperationConst::end_2(&raw const range);
+        >(&Graph::operations((*this).graph, block));
+        let mut begin = iterator_range::<reverse_iterator<OperationIterator<*const Graph>>>::begin_2(&raw const range);
+        let end = iterator_range::<reverse_iterator<OperationIterator<*const Graph>>>::end_2(&raw const range);
         while ne_operation::<*const Graph>(begin, end) {
-            let op = begin.deref_7::<*const Operation>();
+            let op = begin.deref::<*const Operation>();
             if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(op)
                 && Self::needs_decompression_operation(this, op)
             {
-                let phi = Operation::cast_const::<PhiOp>(op);
+                let phi = Operation::cast::<PhiOp>(op);
                 if !Self::needs_decompression(this, PhiOp::back_edge(phi).base) {
                     let backedge = Block::last_predecessor(block);
                     *next_block_id = (*next_block_id).max(Block::index(backedge).id() as i32);
                 }
             }
             Self::process_operation(this, op);
-            reverse_iterator::<OperationIterator<*const Graph>>::inc(&raw mut begin);
+            reverse_iterator::<OperationIterator<*const Graph>>::inc_2(&raw mut begin);
         }
     }
 
@@ -158,7 +156,7 @@ impl DecompressionAnalyzer {
     pub unsafe fn process_operation(this: *mut Self, op: *const Operation) {
         match (*op).opcode {
             Opcode::Store => {
-                let store = Operation::cast_const::<StoreOp>(op);
+                let store = Operation::cast::<StoreOp>(op);
                 Self::mark_as_needs_decompression(this, StoreOp::base(store));
                 if StoreOp::index(store).base.valid() {
                     Self::mark_as_needs_decompression(this, StoreOp::index(store).value());
@@ -176,78 +174,63 @@ impl DecompressionAnalyzer {
             }
             Opcode::Phi => {
                 // Replicate the phi's state for its inputs.
-                let phi = Operation::cast_const::<PhiOp>(op);
+                let phi = Operation::cast::<PhiOp>(op);
                 if Self::needs_decompression_operation(this, op) {
-                    let range = OperationT::<PhiOp>::inputs_const(phi as *const OperationT<PhiOp>);
+                    let range = OperationT::<PhiOp>::inputs_2(phi as *const OperationT<PhiOp>);
                     for input in rt::values(range.begin(), range.end()) {
                         Self::mark_as_needs_decompression(this, input);
                     }
                 } else {
-                    ZoneVector::<OpIndex>::push_back_move(
-                        &raw mut (*this).candidates,
-                        &mut Graph::index((*this).graph, op),
-                    );
+                    ZoneVector::<OpIndex>::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                 }
             }
             Opcode::Comparison => {
-                let comp = Operation::cast_const::<ComparisonOp>(op);
+                let comp = Operation::cast::<ComparisonOp>(op);
                 if eq((*comp).rep.base, WordRepresentation::word64().base.base) {
                     Self::mark_as_needs_decompression(this, ComparisonOp::left::<Any>(comp).base);
                     Self::mark_as_needs_decompression(this, ComparisonOp::right::<Any>(comp).base);
                 }
             }
             Opcode::WordBinop => {
-                let binary_op = Operation::cast_const::<WordBinopOp>(op);
+                let binary_op = Operation::cast::<WordBinopOp>(op);
                 if eq((*binary_op).rep.base.base, WordRepresentation::word64().base.base) {
                     Self::mark_as_needs_decompression(this, WordBinopOp::left(binary_op).base);
                     Self::mark_as_needs_decompression(this, WordBinopOp::right(binary_op).base);
                 }
             }
             Opcode::Shift => {
-                let shift_op = Operation::cast_const::<ShiftOp>(op);
+                let shift_op = Operation::cast::<ShiftOp>(op);
                 if eq((*shift_op).rep.base.base, WordRepresentation::word64().base.base) {
-                    Self::mark_as_needs_decompression(this, ShiftOp::left::<UntaggedUnionWord32>(shift_op).base);
+                    Self::mark_as_needs_decompression(this, ShiftOp::left::<Word>(shift_op).base);
                 }
             }
             Opcode::Change => {
-                let change = Operation::cast_const::<ChangeOp>(op);
+                let change = Operation::cast::<ChangeOp>(op);
                 if eq((*change).to.base, WordRepresentation::word64().base.base)
                     && Self::needs_decompression_operation(this, op)
                 {
-                    Self::mark_as_needs_decompression(
-                        this,
-                        ChangeOp::input::<UntaggedUnion<UntaggedUnionWord32, UntaggedUnionFloat32>>(change).base,
-                    );
+                    Self::mark_as_needs_decompression(this, ChangeOp::input::<Untagged>(change).base);
                 }
             }
             Opcode::TaggedBitcast => {
-                let bitcast = Operation::cast_const::<TaggedBitcastOp>(op);
+                let bitcast = Operation::cast::<TaggedBitcastOp>(op);
                 if !matches!((*bitcast).kind, TaggedBitcastOpKind::Smi) && Self::needs_decompression_operation(this, op)
                 {
                     Self::mark_as_needs_decompression(this, TaggedBitcastOp::input(bitcast));
                 } else {
-                    ZoneVector::<OpIndex>::push_back_move(
-                        &raw mut (*this).candidates,
-                        &mut Graph::index((*this).graph, op),
-                    );
+                    ZoneVector::<OpIndex>::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                 }
             }
             Opcode::Constant => {
                 if !Self::needs_decompression_operation(this, op) {
-                    ZoneVector::<OpIndex>::push_back_move(
-                        &raw mut (*this).candidates,
-                        &mut Graph::index((*this).graph, op),
-                    );
+                    ZoneVector::<OpIndex>::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                 }
             }
             Opcode::Load => {
                 if !Self::needs_decompression_operation(this, op) {
-                    ZoneVector::<OpIndex>::push_back_move(
-                        &raw mut (*this).candidates,
-                        &mut Graph::index((*this).graph, op),
-                    );
+                    ZoneVector::<OpIndex>::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                 }
-                let load = Operation::cast_const::<LoadOp>(op);
+                let load = Operation::cast::<LoadOp>(op);
                 if !LoadOp::index(load).base.valid()
                     && (*Graph::get((*this).graph, LoadOp::base(load))).saturated_use_count.is(1)
                 {
@@ -267,17 +250,14 @@ impl DecompressionAnalyzer {
                 if !(*this).is_wasm {
                     break 'switch;
                 }
-                let param = Operation::cast_const::<ParameterOp>(op);
+                let param = Operation::cast::<ParameterOp>(op);
                 // Parameter 0 is the Wasm instance data in trusted space, which uses a
                 // different cage base and must not be decompressed.
                 if eq((*param).rep.base, RegisterRepresentation::tagged().base)
                     && (*param).parameter_index > 0
                     && !Self::needs_decompression_operation(this, op)
                 {
-                    ZoneVector::<OpIndex>::push_back_move(
-                        &raw mut (*this).candidates,
-                        &mut Graph::index((*this).graph, op),
-                    );
+                    ZoneVector::<OpIndex>::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                 }
             }
             Opcode::DidntThrow => 'switch: {
@@ -286,7 +266,7 @@ impl DecompressionAnalyzer {
                         && eq((*Operation::outputs_rep(op).index(0)).base, RegisterRepresentation::tagged().base)
                         && !Self::needs_decompression_operation(this, op)
                     {
-                        ZoneVector::<OpIndex>::push_back_move(
+                        ZoneVector::<OpIndex>::push_back(
                             &raw mut (*this).candidates,
                             &mut Graph::index((*this).graph, op),
                         );
@@ -299,12 +279,12 @@ impl DecompressionAnalyzer {
                 }
             }
             Opcode::Projection => 'switch: {
-                let proj = Operation::cast_const::<ProjectionOp>(op);
+                let proj = Operation::cast::<ProjectionOp>(op);
                 if !Self::try_get_wasm_call(this, ProjectionOp::input(proj).base).is_null() {
                     if eq((*proj).rep.base, RegisterRepresentation::tagged().base)
                         && !Self::needs_decompression_operation(this, op)
                     {
-                        ZoneVector::<OpIndex>::push_back_move(
+                        ZoneVector::<OpIndex>::push_back(
                             &raw mut (*this).candidates,
                             &mut Graph::index((*this).graph, op),
                         );
@@ -343,7 +323,7 @@ impl DecompressionAnalyzer {
                 let input = Graph::get((*this).graph, input_idx);
                 if !Operation::is::<{ OperationT::<LoadOp>::OPCODE as u8 }>(input)
                     || !Operation::is_only_user_of(base, input, (*this).graph)
-                    || !(*Operation::cast_const::<LoadOp>(input)).loaded_rep.is_compressible_tagged()
+                    || !(*Operation::cast::<LoadOp>(input)).loaded_rep.is_compressible_tagged()
                 {
                     keep_compressed = false;
                     break;
@@ -371,8 +351,8 @@ pub unsafe fn run_decompression_optimization(graph: *mut Graph, phase_zone: *mut
     rt::object!(analyzer = DecompressionAnalyzer::construct(graph, phase_zone, is_wasm));
     DecompressionAnalyzer::run(analyzer);
     for op_idx in rt::values(
-        ZoneVector::<OpIndex>::begin(&raw mut (*analyzer).candidates),
-        ZoneVector::<OpIndex>::end(&raw mut (*analyzer).candidates),
+        ZoneVector::<OpIndex>::begin_mut(&raw mut (*analyzer).candidates),
+        ZoneVector::<OpIndex>::end_mut(&raw mut (*analyzer).candidates),
     ) {
         let op = Graph::get_mut(graph, op_idx);
         if DecompressionAnalyzer::needs_decompression_operation(analyzer, op) {
@@ -380,25 +360,25 @@ pub unsafe fn run_decompression_optimization(graph: *mut Graph, phase_zone: *mut
         }
         match (*op).opcode {
             Opcode::Constant => {
-                let constant = Operation::cast::<ConstantOp>(op);
+                let constant = Operation::cast_mut::<ConstantOp>(op);
                 if matches!((*constant).kind, ConstantOpKind::HeapObject) {
                     (*constant).kind = ConstantOpKind::CompressedHeapObject;
                 }
             }
             Opcode::Phi => {
-                let phi = Operation::cast::<PhiOp>(op);
+                let phi = Operation::cast_mut::<PhiOp>(op);
                 if eq((*phi).rep.base, RegisterRepresentation::tagged().base) {
                     (*phi).rep = RegisterRepresentation::compressed();
                 }
             }
             Opcode::Load => {
-                let load = Operation::cast::<LoadOp>(op);
+                let load = Operation::cast_mut::<LoadOp>(op);
                 if (*load).loaded_rep.is_compressible_tagged() {
                     (*load).result_rep = RegisterRepresentation::compressed();
                 }
             }
             Opcode::TaggedBitcast => {
-                let bitcast = Operation::cast::<TaggedBitcastOp>(op);
+                let bitcast = Operation::cast_mut::<TaggedBitcastOp>(op);
                 if eq((*bitcast).from.base, RegisterRepresentation::tagged().base)
                     && (eq((*bitcast).to.base, RegisterRepresentation::word_ptr().base)
                         || matches!((*bitcast).kind, TaggedBitcastOpKind::Smi))
@@ -408,15 +388,15 @@ pub unsafe fn run_decompression_optimization(graph: *mut Graph, phase_zone: *mut
                 }
             }
             Opcode::Parameter => {
-                let param = Operation::cast::<ParameterOp>(op);
+                let param = Operation::cast_mut::<ParameterOp>(op);
                 (*param).rep = RegisterRepresentation::compressed();
             }
             Opcode::DidntThrow => {
-                let didnt_throw = Operation::cast::<DidntThrowOp>(op);
+                let didnt_throw = Operation::cast_mut::<DidntThrowOp>(op);
                 (*didnt_throw).results_rep = COMPRESSED_REPS.p();
             }
             Opcode::Projection => {
-                let proj = Operation::cast::<ProjectionOp>(op);
+                let proj = Operation::cast_mut::<ProjectionOp>(op);
                 (*proj).rep = RegisterRepresentation::compressed();
             }
             _ => {}

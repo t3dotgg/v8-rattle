@@ -6,28 +6,23 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::roundtrip_command;
-use crate::experimental::redline::commands::selftest_selection::Call;
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_promise::PromiseState;
 use crate::lib::array::array;
-use crate::lib::functional::{function_2, function_6};
-use crate::lib::optional::{NULLOPT, OptionalFn_20, optional};
-use crate::lib::variant::get_v_monostate_2;
-use crate::opaque::{JSDispatchHandleAliasTag, SharedFlagTag};
+use crate::lib::functional::{__policy_storage, function, function_2, function_6};
+use crate::lib::optional::{NULLOPT, OptionalMoveBaseFnFunction_21, optional, optional_2};
+use crate::lib::type_traits::Call_2;
 use crate::src::ast::modules::{CellIndexKind, SourceTextModuleDescriptor};
-use crate::src::base::bit_field::{BitFieldBool25, BitFieldBool3U32, BitFieldI32_0_10};
-use crate::src::base::flags::{Flags, FlagsBytecodeGraphBuilderFlag};
+use crate::src::base::bit_field::BitField;
+use crate::src::base::flags::{BytecodeGraphBuilderFlags, Flags};
 use crate::src::base::logging::{check, unreachable};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{JSDispatchHandle, SharedFlag};
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::codegen::code_factory::CodeFactory;
 use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
 use crate::src::codegen::machine_type::MachineRepresentation;
-use crate::src::codegen::tnode::{
-    Int32T, PHI_MACHINE_REPRESENTATION_OF_OBJECT, SloppyTNode, TNode, TNodeNumber, Uint32T, Word32T,
-};
+use crate::src::codegen::tnode::{Int32T, PHI_MACHINE_REPRESENTATION_OF_OBJECT, SloppyTNode, TNode, Uint32T, Word32T};
 use crate::src::common::globals::{
     AllocationType, ArgvMode, BranchHint, ConvertReceiverMode, MAX_SAFE_INTEGER, PLACEHOLDER_DISPATCH_HANDLE_STATIC,
     StubCallMode, is_sloppy, js_parameter_count, kJSArgcReceiverSlots,
@@ -37,20 +32,19 @@ use crate::src::compiler::allocation_builder::AllocationBuilder;
 use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder, FrameState, projection_index_of};
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::graph_assembler::{
-    GraphAssembler, GraphAssemblerLabel, IfBuilder0, JSGraphAssembler, JSGraphAssemblerIfBuilder1,
-};
+use crate::src::compiler::graph_assembler::{GraphAssembler, GraphAssemblerLabel, IfBuilder1, JSGraphAssembler};
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::heap_refs::{
     ArrowOperatorHelper, FeedbackCellRef, HeapObjectRef, JSFunctionRef, MapRef, NativeContextRef, ObjectRef,
-    OptionalRef, PropertyCellRef, SharedFunctionInfoRef, SourceTextModuleRef, StringRef,
+    OptionalJSFunctionRef, OptionalSharedFunctionInfoRef, PropertyCellRef, SharedFunctionInfoRef, SourceTextModuleRef,
+    StringRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_handle};
 use crate::src::compiler::js_operator::{
     CallParameters, ConstructParameters, ContextAccess, EmbeddedHintParameter, FeedbackParameter, ForInMode,
-    ForInParameters, JSBinaryOpNode, JSCallNodeBaseVtable, JSCallOrConstructNode, JSConstructNodeBaseVtable,
-    JSCreateClosureNode, JSForInNextNode, JSForInPrepareNode, JSLoadNamedNode, JSOperatorBuilder, NamedAccess,
+    ForInParameters, JSBinaryOpNode, JSCallNode, JSCallOrConstructNode, JSConstructNode, JSCreateClosureNode,
+    JSForInNextNode, JSForInPrepareNode, JSLoadNamedNode, JSOperatorBuilder, NamedAccess,
     call_forward_varargs_parameters_of, construct_forward_varargs_parameters_of, context_access_of,
     embedded_hint_parameter_of, feedback_parameter_of, generator_store_value_count_of, named_access_of,
     restore_register_index_of,
@@ -58,7 +52,7 @@ use crate::src::compiler::js_operator::{
 use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::{Control, Edge, Effect, Node, UseEdgesIterator};
-use crate::src::compiler::node_matchers::{BinopMatcher, HeapObjectMatcherImpl, ValueMatcherHeapObject};
+use crate::src::compiler::node_matchers::{HeapObjectBinopMatcher, HeapObjectMatcher, ValueMatcher};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{OpEqualTo, OpHash, Operator, OperatorProperty, bitor, op_parameter};
@@ -71,6 +65,7 @@ use crate::src::compiler::turbofan_types::{HeapConstantType, Type};
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::compiler::use_info::UseInfo;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::copies::compiler::graph_assembler::IfBuilder0;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data_fields::IsolateFieldId;
@@ -83,7 +78,6 @@ use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, ContextCellState, ContextField};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::function_kind::is_class_constructor;
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_generator::{JSAsyncFunctionObject, JSGeneratorObject};
 use crate::src::objects::js_promise::JSPromise;
@@ -94,15 +88,20 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Boolean, Null};
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::scope_info::ScopeInfo;
-use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ConsString, InternalizedString, String};
 use crate::src::objects::type_hints::{BinaryOperationHint, CompareOperationHint, StringAddFlags};
-use crate::src::objects::union::Union;
+use crate::src::objects::union::Number;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::sandbox::check::{sbxcheck, sbxcheck_ge};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::type_traits::Call;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::variant::{UnionMonostateTriviallyAvailable, __traits, get_variant, monostate};
+#[cfg(feature = "libv8.so")]
+use crate::test_::cctest::test_api::Call;
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -292,67 +291,33 @@ impl JSBinopReduction {
         if Self::both_inputs_are(this, Type::string_or_string_wrapper())
             || matches!(Self::get_binary_operation_hint(this, (*this).node), BinaryOperationHint::String)
         {
-            rt::local!(
-                m = BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::construct(
-                    (*this).node
-                )
-            );
+            rt::local!(m = HeapObjectBinopMatcher::construct((*this).node));
             let broker = JSTypedLowering::broker((*this).lowering);
-            if ValueMatcherHeapObject::has_resolved_value(BinopMatcher::<
-                HeapObjectMatcherImpl,
-                { MachineRepresentation::Tagged as u8 },
-            >::right(m) as *const ValueMatcherHeapObject)
-                && ObjectRef::is_string(
-                    &HeapObjectMatcherImpl::ref_(
-                        BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::right(m),
-                        broker,
-                    )
-                    .base,
-                )
+            if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+                HeapObjectBinopMatcher::right(m)
+                    as *const ValueMatcher<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>,
+            ) && ObjectRef::is_string(&HeapObjectMatcher::ref_(HeapObjectBinopMatcher::right(m), broker).base)
             {
-                let right_string = ObjectRef::as_string(
-                    &HeapObjectMatcherImpl::ref_(
-                        BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::right(m),
-                        broker,
-                    )
-                    .base,
-                );
+                let right_string =
+                    ObjectRef::as_string(&HeapObjectMatcher::ref_(HeapObjectBinopMatcher::right(m), broker).base);
                 if StringRef::length(&raw const right_string) >= ConsString::MIN_LENGTH {
                     return true;
                 }
                 if StringRef::length(&raw const right_string) > 0
-                    && matches!(
-                        (*BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::left(m))
-                            .base
-                            .base
-                            .opcode(),
-                        IrOpcodeValue::NewConsString
-                    )
+                    && matches!((*HeapObjectBinopMatcher::left(m)).base.base.opcode(), IrOpcodeValue::NewConsString)
                 {
                     // Left is a ConsString and right is not the empty string, so we can
                     // create a ConsString.
                     return true;
                 }
             }
-            if ValueMatcherHeapObject::has_resolved_value(BinopMatcher::<
-                HeapObjectMatcherImpl,
-                { MachineRepresentation::Tagged as u8 },
-            >::left(m) as *const ValueMatcherHeapObject)
-                && ObjectRef::is_string(
-                    &HeapObjectMatcherImpl::ref_(
-                        BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::left(m),
-                        broker,
-                    )
-                    .base,
-                )
+            if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+                HeapObjectBinopMatcher::left(m)
+                    as *const ValueMatcher<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>,
+            ) && ObjectRef::is_string(&HeapObjectMatcher::ref_(HeapObjectBinopMatcher::left(m), broker).base)
             {
-                let left_string = ObjectRef::as_string(
-                    &HeapObjectMatcherImpl::ref_(
-                        BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::left(m),
-                        broker,
-                    )
-                    .base,
-                );
+                let left_string =
+                    ObjectRef::as_string(&HeapObjectMatcher::ref_(HeapObjectBinopMatcher::left(m), broker).base);
                 if StringRef::length(&raw const left_string) >= ConsString::MIN_LENGTH {
                     // The invariant for ConsString requires the left hand side to be
                     // a sequential or external string if the right hand side is the
@@ -719,11 +684,17 @@ impl JSBinopReduction {
         !Type::maybe(&Self::left_type(this), t) && !Type::maybe(&Self::right_type(this), t)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_binary_operation_hint(this: *const Self, node: *mut Node) -> BinaryOperationHint {
         if Operator::value_input_count(Node::op(node)) == 2 {
             let p = embedded_hint_parameter_of(Node::op(node));
-            return *get_v_monostate_2::<BinaryOperationHint, 2>(EmbeddedHintParameter::hint(p));
+            return *get_variant::<
+                __traits<monostate, CompareOperationHint, BinaryOperationHint>,
+                UnionMonostateTriviallyAvailable,
+                BinaryOperationHint,
+                2,
+            >(EmbeddedHintParameter::hint(p));
         }
         let p = feedback_parameter_of(Node::op(node));
         JSHeapBroker::get_feedback_for_binary_operation(
@@ -803,11 +774,17 @@ impl JSBinopReduction {
         node
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_compare_operation_hint(this: *const Self, node: *mut Node) -> CompareOperationHint {
         if Operator::value_input_count(Node::op(node)) == 2 {
             let p = embedded_hint_parameter_of(Node::op(node));
-            *get_v_monostate_2::<CompareOperationHint, 1>(EmbeddedHintParameter::hint(p))
+            *get_variant::<
+                __traits<monostate, CompareOperationHint, BinaryOperationHint>,
+                UnionMonostateTriviallyAvailable,
+                CompareOperationHint,
+                1,
+            >(EmbeddedHintParameter::hint(p))
         } else {
             let p = feedback_parameter_of(Node::op(node));
             JSHeapBroker::get_feedback_for_compare_operation(
@@ -836,7 +813,7 @@ impl JSTypedLowering {
         zone: *mut Zone,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const JS_TYPED_LOWERING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(JS_TYPED_LOWERING_VTABLE);
         (*this).jsgraph = jsgraph;
         (*this).broker = broker;
         (*this).empty_string_type = Type::constant_js_heap_broker_object_ref(
@@ -852,6 +829,7 @@ impl JSTypedLowering {
         (*this).type_cache = TypeCache::get();
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn reduce_js_bitwise_not(this: *mut Self, node: *mut Node) -> Reduction {
         let input = NodeProperties::get_value_input(node, 0);
         let input_type = NodeProperties::get_type(input);
@@ -868,7 +846,12 @@ impl JSTypedLowering {
                 node,
                 JSOperatorBuilder::bitwise_xor_binary_operation_hint(
                     Self::javascript(this),
-                    *get_v_monostate_2::<BinaryOperationHint, 2>(EmbeddedHintParameter::hint(p)),
+                    *get_variant::<
+                        __traits<monostate, CompareOperationHint, BinaryOperationHint>,
+                        UnionMonostateTriviallyAvailable,
+                        BinaryOperationHint,
+                        2,
+                    >(EmbeddedHintParameter::hint(p)),
                 ),
             );
             let mut r = JSBinopReduction::new(this, node);
@@ -883,6 +866,7 @@ impl JSTypedLowering {
         Reducer::no_change()
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn reduce_js_decrement(this: *mut Self, node: *mut Node) -> Reduction {
         let input = NodeProperties::get_value_input(node, 0);
         let input_type = NodeProperties::get_type(input);
@@ -899,7 +883,12 @@ impl JSTypedLowering {
                 node,
                 JSOperatorBuilder::subtract_binary_operation_hint(
                     Self::javascript(this),
-                    *get_v_monostate_2::<BinaryOperationHint, 2>(EmbeddedHintParameter::hint(p)),
+                    *get_variant::<
+                        __traits<monostate, CompareOperationHint, BinaryOperationHint>,
+                        UnionMonostateTriviallyAvailable,
+                        BinaryOperationHint,
+                        2,
+                    >(EmbeddedHintParameter::hint(p)),
                 ),
             );
             let mut r = JSBinopReduction::new(this, node);
@@ -913,6 +902,7 @@ impl JSTypedLowering {
         Reducer::no_change()
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn reduce_js_increment(this: *mut Self, node: *mut Node) -> Reduction {
         let input = NodeProperties::get_value_input(node, 0);
         let input_type = NodeProperties::get_type(input);
@@ -929,7 +919,12 @@ impl JSTypedLowering {
                 node,
                 JSOperatorBuilder::add_binary_operation_hint(
                     Self::javascript(this),
-                    *get_v_monostate_2::<BinaryOperationHint, 2>(EmbeddedHintParameter::hint(p)),
+                    *get_variant::<
+                        __traits<monostate, CompareOperationHint, BinaryOperationHint>,
+                        UnionMonostateTriviallyAvailable,
+                        BinaryOperationHint,
+                        2,
+                    >(EmbeddedHintParameter::hint(p)),
                 ),
             );
             let mut r = JSBinopReduction::new(this, node);
@@ -943,6 +938,7 @@ impl JSTypedLowering {
         Reducer::no_change()
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn reduce_js_negate(this: *mut Self, node: *mut Node) -> Reduction {
         let input = NodeProperties::get_value_input(node, 0);
         let input_type = NodeProperties::get_type(input);
@@ -959,7 +955,12 @@ impl JSTypedLowering {
                 node,
                 JSOperatorBuilder::multiply_binary_operation_hint(
                     Self::javascript(this),
-                    *get_v_monostate_2::<BinaryOperationHint, 2>(EmbeddedHintParameter::hint(p)),
+                    *get_variant::<
+                        __traits<monostate, CompareOperationHint, BinaryOperationHint>,
+                        UnionMonostateTriviallyAvailable,
+                        BinaryOperationHint,
+                        2,
+                    >(EmbeddedHintParameter::hint(p)),
                 ),
             );
             let mut r = JSBinopReduction::new(this, node);
@@ -1025,7 +1026,7 @@ impl JSTypedLowering {
                             t = FeedbackSource::new();
                             &raw const t
                         },
-                        FlagsBytecodeGraphBuilderFlag::new_3(),
+                        BytecodeGraphBuilderFlags::new(),
                     ),
                     length,
                     JSGraph::constant_no_hole(Self::jsgraph(this), (String::MAX_LENGTH + 1) as f64),
@@ -1581,7 +1582,11 @@ impl JSTypedLowering {
                     Self::jsgraph(this),
                     MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph),
                     BranchSemantics::JS,
-                    &mut rt::scoped(OptionalFn_20::from_nullopt_t(NULLOPT)).0,
+                    &mut rt::scoped(optional_2::<
+                        function<*const __policy_storage, *mut Node>,
+                        OptionalMoveBaseFnFunction_21,
+                    >::from_nullopt_t(NULLOPT))
+                    .0,
                     false
                 )
             );
@@ -1662,14 +1667,14 @@ impl JSTypedLowering {
                 &raw mut done,
                 JSGraphAssembler::object_is_undetectable(
                     gasm,
-                    <GraphAssemblerLabel<1>>::phi_at::<Object>(&raw mut check_undetectable, 0),
+                    <GraphAssemblerLabel<1>>::phi_at_as::<Object>(&raw mut check_undetectable, 0),
                 ),
             );
             GraphAssembler::bind::<1, array<*mut Node, 1>, array<MachineRepresentation, 1>>(
                 gasm as *mut GraphAssembler,
                 &raw mut done,
             );
-            let value = <GraphAssemblerLabel<1>>::phi_at_2(&raw mut done, 0);
+            let value = <GraphAssemblerLabel<1>>::phi_at(&raw mut done, 0);
             AdvancedReducer::replace_with_value(
                 this as *mut AdvancedReducer,
                 node,
@@ -1861,7 +1866,7 @@ impl JSTypedLowering {
                 input = JSGraph::constant_no_hole(Self::jsgraph(this), MAX_SAFE_INTEGER);
             } else {
                 if Type::min(&raw const input_type) <= 0.0 {
-                    input = TFGraph::new_node_node_operator_t_node::<Union<Smi, HeapNumber>>(
+                    input = TFGraph::new_node_node_operator_t_node::<Number>(
                         Self::graph(this),
                         SimplifiedOperatorBuilder::number_max(Self::simplified(this)),
                         JSGraph::zero_constant(Self::jsgraph(this)),
@@ -1893,12 +1898,13 @@ impl JSTypedLowering {
         // Try constant-folding of JSToNumber with constant inputs.
         let input_type = NodeProperties::get_type(input);
         if Type::is(&raw const input_type, Type::string()) {
-            let m = HeapObjectMatcherImpl::new(input);
-            if ValueMatcherHeapObject::has_resolved_value(&raw const m.base)
-                && ObjectRef::is_string(&HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base)
+            let m = HeapObjectMatcher::new(input);
+            if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+                &raw const m.base,
+            ) && ObjectRef::is_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
             {
                 let mut input_value =
-                    ObjectRef::as_string(&HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base);
+                    ObjectRef::as_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base);
                 let mut number = StringRef::to_number(&raw mut input_value, Self::broker(this));
                 if !number.base.base.base.base.base.has_value() {
                     return Reducer::no_change();
@@ -2341,10 +2347,7 @@ impl JSTypedLowering {
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(
                 Self::simplified(this),
-                &AccessBuilder::for_map(
-                    WriteBarrierKind::MapWriteBarrier,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                ),
+                &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             ),
             value,
             effect,
@@ -2583,7 +2586,11 @@ impl JSTypedLowering {
                 (*this).jsgraph,
                 MachineGraph::zone((*this).jsgraph as *const MachineGraph),
                 BranchSemantics::JS,
-                &mut rt::scoped(OptionalFn_20::from_nullopt_t(NULLOPT)).0,
+                &mut rt::scoped(optional_2::<
+                    function<*const __policy_storage, *mut Node>,
+                    OptionalMoveBaseFnFunction_21,
+                >::from_nullopt_t(NULLOPT))
+                .0,
                 false
             )
         );
@@ -2614,7 +2621,7 @@ impl JSTypedLowering {
             SloppyTNode::<Word32T>::from_t_node(scope_info_flags),
             SloppyTNode::<Word32T>::from_t_node_2::<Uint32T>(GraphAssembler::uint32_constant(
                 gasm as *mut GraphAssembler,
-                BitFieldBool25::MASK_BOOL,
+                <BitField<bool, 25, 1>>::MASK_BOOL,
             )),
         );
         let no_extension = TNode::<Word32T>::from_t_node(GraphAssembler::word32_equal(
@@ -2691,7 +2698,11 @@ impl JSTypedLowering {
                 Self::jsgraph(this),
                 MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph),
                 BranchSemantics::JS,
-                &mut rt::scoped(OptionalFn_20::from_nullopt_t(NULLOPT)).0,
+                &mut rt::scoped(optional_2::<
+                    function<*const __policy_storage, *mut Node>,
+                    OptionalMoveBaseFnFunction_21,
+                >::from_nullopt_t(NULLOPT))
+                .0,
                 false
             )
         );
@@ -2712,28 +2723,29 @@ impl JSTypedLowering {
             TNode::<HeapObject>::from_t_node_context(context),
         );
         let result: TNode<Object> = {
-            rt::temp!(t, JSGraphAssemblerIfBuilder1<Object, Boolean>);
+            rt::temp!(t, IfBuilder1<Object, Boolean>);
             rt::temp!(t_2, function_2<TNode<Object>>);
             rt::temp!(t_3, function_2<TNode<Object>>);
             JSGraphAssembler::select_if::<Object>(t.p(), gasm, JSGraphAssembler::object_is_smi(gasm, value));
-            JSGraphAssemblerIfBuilder1::<Object, Boolean>::value_2::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
-                JSGraphAssemblerIfBuilder1::<Object, Boolean>::else_(
-                    JSGraphAssemblerIfBuilder1::<Object, Boolean>::then(t.live(), {
-                        function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_2>(
-                            t_2.p(),
-                            JSTypedLoweringReduceJSLoadContextClosure_2 { value: &raw mut value },
-                        );
-                        t_2.live()
-                    }),
-                    {
-                        function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_3>(
-                            t_3.p(),
-                            JSTypedLoweringReduceJSLoadContextClosure_3 { gasm, value: &raw mut value },
-                        );
-                        t_3.live()
-                    },
-                ),
-            )
+            IfBuilder1::<Object, Boolean>::value::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(IfBuilder1::<
+                Object,
+                Boolean,
+            >::else_(
+                IfBuilder1::<Object, Boolean>::then(t.live(), {
+                    function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_2>(
+                        t_2.p(),
+                        JSTypedLoweringReduceJSLoadContextClosure_2 { value: &raw mut value },
+                    );
+                    t_2.live()
+                }),
+                {
+                    function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_3>(
+                        t_3.p(),
+                        JSTypedLoweringReduceJSLoadContextClosure_3 { gasm, value: &raw mut value },
+                    );
+                    t_3.live()
+                },
+            ))
         };
         AdvancedReducer::replace_with_value(
             this as *mut AdvancedReducer,
@@ -2772,7 +2784,7 @@ impl JSTypedLoweringReduceJSLoadContextClosure_3 {
             TNode::<HeapObject>::unchecked_cast((*(*this).value).to_node_ptr()),
         );
         {
-            rt::temp!(t, JSGraphAssemblerIfBuilder1<Object, Boolean>);
+            rt::temp!(t, IfBuilder1<Object, Boolean>);
             rt::temp!(t_2, function_2<TNode<Object>>);
             rt::temp!(t_3, function_2<TNode<Object>>);
             JSGraphAssembler::select_if::<Object>(
@@ -2780,12 +2792,12 @@ impl JSTypedLoweringReduceJSLoadContextClosure_3 {
                 (*this).gasm,
                 JSGraphAssembler::is_context_cell_map((*this).gasm, TNode::<Object>::from_t_node_map(value_map)),
             );
-            JSGraphAssemblerIfBuilder1::<Object, Boolean>::value_2::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
-                JSGraphAssemblerIfBuilder1::<Object, Boolean>::expect_false(JSGraphAssemblerIfBuilder1::<
-                    Object,
-                    Boolean,
-                >::else_(
-                    JSGraphAssemblerIfBuilder1::<Object, Boolean>::then(t.live(), {
+            IfBuilder1::<Object, Boolean>::value::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(IfBuilder1::<
+                Object,
+                Boolean,
+            >::expect_false(
+                IfBuilder1::<Object, Boolean>::else_(
+                    IfBuilder1::<Object, Boolean>::then(t.live(), {
                         function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_4>(
                             t_2.p(),
                             JSTypedLoweringReduceJSLoadContextClosure_4 { value: (*this).value, gasm: (*this).gasm },
@@ -2799,8 +2811,8 @@ impl JSTypedLoweringReduceJSLoadContextClosure_3 {
                         );
                         t_3.live()
                     },
-                )),
-            )
+                ),
+            ))
         }
     }
 }
@@ -2821,7 +2833,7 @@ impl JSTypedLoweringReduceJSLoadContextClosure_4 {
         const { assert!(ContextCellState::Const as i32 == 0) };
         const { assert!(ContextCellState::Smi as i32 == 1) };
         {
-            rt::temp!(t, JSGraphAssemblerIfBuilder1<Object, Word32T>);
+            rt::temp!(t, IfBuilder1<Object, Word32T>);
             rt::temp!(t_2, function_2<TNode<Object>>);
             rt::temp!(t_3, function_2<TNode<Object>>);
             JSGraphAssembler::machine_select_if::<Object>(
@@ -2836,31 +2848,32 @@ impl JSTypedLoweringReduceJSLoadContextClosure_4 {
                     )),
                 )),
             );
-            JSGraphAssemblerIfBuilder1::<Object, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
-                JSGraphAssemblerIfBuilder1::<Object, Word32T>::else_(
-                    JSGraphAssemblerIfBuilder1::<Object, Word32T>::then(t.live(), {
-                        function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_5>(
-                            t_2.p(),
-                            JSTypedLoweringReduceJSLoadContextClosure_5 {
-                                gasm: (*this).gasm,
-                                heap_value: &raw mut heap_value,
-                            },
-                        );
-                        t_2.live()
-                    }),
-                    {
-                        function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure>(
-                            t_3.p(),
-                            JSTypedLoweringReduceJSLoadContextClosure {
-                                gasm: (*this).gasm,
-                                state: &raw mut state,
-                                heap_value: &raw mut heap_value,
-                            },
-                        );
-                        t_3.live()
-                    },
-                ),
-            )
+            IfBuilder1::<Object, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(IfBuilder1::<
+                Object,
+                Word32T,
+            >::else_(
+                IfBuilder1::<Object, Word32T>::then(t.live(), {
+                    function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_5>(
+                        t_2.p(),
+                        JSTypedLoweringReduceJSLoadContextClosure_5 {
+                            gasm: (*this).gasm,
+                            heap_value: &raw mut heap_value,
+                        },
+                    );
+                    t_2.live()
+                }),
+                {
+                    function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure>(
+                        t_3.p(),
+                        JSTypedLoweringReduceJSLoadContextClosure {
+                            gasm: (*this).gasm,
+                            state: &raw mut state,
+                            heap_value: &raw mut heap_value,
+                        },
+                    );
+                    t_3.live()
+                },
+            ))
         }
     }
 }
@@ -2894,7 +2907,7 @@ pub struct JSTypedLoweringReduceJSLoadContextClosure {
 impl JSTypedLoweringReduceJSLoadContextClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Object> {
-        rt::temp!(t, JSGraphAssemblerIfBuilder1<Object, Word32T>);
+        rt::temp!(t, IfBuilder1<Object, Word32T>);
         rt::temp!(t_2, function_2<TNode<Object>>);
         rt::temp!(t_3, function_2<TNode<Object>>);
         JSGraphAssembler::machine_select_if::<Object>(
@@ -2909,30 +2922,25 @@ impl JSTypedLoweringReduceJSLoadContextClosure {
                 )),
             )),
         );
-        JSGraphAssemblerIfBuilder1::<Object, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
-            JSGraphAssemblerIfBuilder1::<Object, Word32T>::else_(
-                JSGraphAssemblerIfBuilder1::<Object, Word32T>::then(t.live(), {
-                    function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_7>(
-                        t_2.p(),
-                        JSTypedLoweringReduceJSLoadContextClosure_7 {
-                            gasm: (*this).gasm,
-                            heap_value: (*this).heap_value,
-                        },
-                    );
-                    t_2.live()
-                }),
-                {
-                    function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_8>(
-                        t_3.p(),
-                        JSTypedLoweringReduceJSLoadContextClosure_8 {
-                            gasm: (*this).gasm,
-                            heap_value: (*this).heap_value,
-                        },
-                    );
-                    t_3.live()
-                },
-            ),
-        )
+        IfBuilder1::<Object, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(IfBuilder1::<
+            Object,
+            Word32T,
+        >::else_(
+            IfBuilder1::<Object, Word32T>::then(t.live(), {
+                function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_7>(
+                    t_2.p(),
+                    JSTypedLoweringReduceJSLoadContextClosure_7 { gasm: (*this).gasm, heap_value: (*this).heap_value },
+                );
+                t_2.live()
+            }),
+            {
+                function_2::<TNode<Object>>::construct::<JSTypedLoweringReduceJSLoadContextClosure_8>(
+                    t_3.p(),
+                    JSTypedLoweringReduceJSLoadContextClosure_8 { gasm: (*this).gasm, heap_value: (*this).heap_value },
+                );
+                t_3.live()
+            },
+        ))
     }
 }
 
@@ -2945,8 +2953,8 @@ pub struct JSTypedLoweringReduceJSLoadContextClosure_7 {
 
 impl JSTypedLoweringReduceJSLoadContextClosure_7 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNodeNumber {
-        JSGraphAssembler::load_field::<Union<Smi, HeapNumber>>(
+    pub unsafe fn call(this: *const Self) -> TNode<Number> {
+        JSGraphAssembler::load_field::<Number>(
             (*this).gasm,
             &AccessBuilder::for_context_cell_int32_value(),
             *(*this).heap_value,
@@ -2963,8 +2971,8 @@ pub struct JSTypedLoweringReduceJSLoadContextClosure_8 {
 
 impl JSTypedLoweringReduceJSLoadContextClosure_8 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNodeNumber {
-        JSGraphAssembler::load_field::<Union<Smi, HeapNumber>>(
+    pub unsafe fn call(this: *const Self) -> TNode<Number> {
+        JSGraphAssembler::load_field::<Number>(
             (*this).gasm,
             &AccessBuilder::for_context_cell_float64_value(),
             *(*this).heap_value,
@@ -2983,45 +2991,14 @@ impl JSTypedLoweringReduceJSLoadContextClosure_6 {
     pub unsafe fn call(this: *const Self) -> TNode<Object> { *(*this).value }
 }
 
-impl Call<TNode<Object>, 0> for JSTypedLoweringReduceJSLoadContextClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Object> { JSTypedLoweringReduceJSLoadContextClosure_2::call(this) }
-}
-
-impl Call<TNode<Object>, 0> for JSTypedLoweringReduceJSLoadContextClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Object> { JSTypedLoweringReduceJSLoadContextClosure_3::call(this) }
-}
-
-impl Call<TNode<Object>, 0> for JSTypedLoweringReduceJSLoadContextClosure_4 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Object> { JSTypedLoweringReduceJSLoadContextClosure_4::call(this) }
-}
-
-impl Call<TNode<Object>, 0> for JSTypedLoweringReduceJSLoadContextClosure_5 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Object> { JSTypedLoweringReduceJSLoadContextClosure_5::call(this) }
-}
-
-impl Call<TNode<Object>, 0> for JSTypedLoweringReduceJSLoadContextClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Object> { JSTypedLoweringReduceJSLoadContextClosure::call(this) }
-}
-
-impl Call<TNodeNumber, 0> for JSTypedLoweringReduceJSLoadContextClosure_7 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNodeNumber { JSTypedLoweringReduceJSLoadContextClosure_7::call(this) }
-}
-
-impl Call<TNodeNumber, 0> for JSTypedLoweringReduceJSLoadContextClosure_8 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNodeNumber { JSTypedLoweringReduceJSLoadContextClosure_8::call(this) }
-}
-
-impl Call<TNode<Object>, 0> for JSTypedLoweringReduceJSLoadContextClosure_6 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Object> { JSTypedLoweringReduceJSLoadContextClosure_6::call(this) }
-}
+rt::forward!(JSTypedLoweringReduceJSLoadContextClosure_2 as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(JSTypedLoweringReduceJSLoadContextClosure_3 as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(JSTypedLoweringReduceJSLoadContextClosure_4 as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(JSTypedLoweringReduceJSLoadContextClosure_5 as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(JSTypedLoweringReduceJSLoadContextClosure as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(JSTypedLoweringReduceJSLoadContextClosure_7 as Call<TNode<Number>, 0, (), ()>: call(this: *const Self) -> TNode<Number> = Self::call);
+rt::forward!(JSTypedLoweringReduceJSLoadContextClosure_8 as Call<TNode<Number>, 0, (), ()>: call(this: *const Self) -> TNode<Number> = Self::call);
+rt::forward!(JSTypedLoweringReduceJSLoadContextClosure_6 as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
 
 impl JSTypedLowering {
     pub unsafe fn reduce_js_store_context_no_cell(this: *mut Self, node: *mut Node) -> Reduction {
@@ -3070,7 +3047,11 @@ impl JSTypedLowering {
                 Self::jsgraph(this),
                 MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph),
                 BranchSemantics::JS,
-                &mut rt::scoped(OptionalFn_20::from_nullopt_t(NULLOPT)).0,
+                &mut rt::scoped(optional_2::<
+                    function<*const __policy_storage, *mut Node>,
+                    OptionalMoveBaseFnFunction_21,
+                >::from_nullopt_t(NULLOPT))
+                .0,
                 false
             )
         );
@@ -3259,25 +3240,10 @@ impl JSTypedLoweringReduceJSStoreContextClosure_4 {
     }
 }
 
-impl roundtrip_command::Call for JSTypedLoweringReduceJSStoreContextClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { JSTypedLoweringReduceJSStoreContextClosure::call(this) }
-}
-
-impl roundtrip_command::Call for JSTypedLoweringReduceJSStoreContextClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { JSTypedLoweringReduceJSStoreContextClosure_2::call(this) }
-}
-
-impl roundtrip_command::Call for JSTypedLoweringReduceJSStoreContextClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { JSTypedLoweringReduceJSStoreContextClosure_3::call(this) }
-}
-
-impl roundtrip_command::Call for JSTypedLoweringReduceJSStoreContextClosure_4 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { JSTypedLoweringReduceJSStoreContextClosure_4::call(this) }
-}
+rt::forward!(JSTypedLoweringReduceJSStoreContextClosure as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(JSTypedLoweringReduceJSStoreContextClosure_2 as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(JSTypedLoweringReduceJSStoreContextClosure_3 as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(JSTypedLoweringReduceJSStoreContextClosure_4 as Call_2: call(this: *const Self) = Self::call);
 
 impl JSTypedLowering {
     /// Helper for reduce_js_load_module and reduce_js_store_module.
@@ -3413,23 +3379,16 @@ pub unsafe fn reduce_builtin(
     let zone = MachineGraph::zone(jsgraph as *const MachineGraph);
     let new_target: *mut Node;
     if matches!(Node::opcode(node), IrOpcodeValue::JSConstruct) {
-        new_target =
-            JSConstructNodeBaseVtable::<1004>::new_target(&JSConstructNodeBaseVtable::<1004>::new(node)).to_node_ptr();
+        new_target = JSConstructNode::new_target(&JSConstructNode::new(node)).to_node_ptr();
         Node::replace_input(
             node,
-            JSConstructNodeBaseVtable::<1004>::new_target_index(),
+            JSConstructNode::new_target_index(),
             JSGraph::undefined_constant(jsgraph).to_node_ptr(),
         );
-        Node::remove_input(
-            node,
-            JSCallOrConstructNode::feedback_vector_index(&JSConstructNodeBaseVtable::<1004>::new(node).base),
-        );
+        Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&JSConstructNode::new(node).base));
     } else {
         new_target = JSGraph::undefined_constant(jsgraph).to_node_ptr();
-        Node::remove_input(
-            node,
-            JSCallOrConstructNode::feedback_vector_index(&JSCallNodeBaseVtable::<997>::new(node).base),
-        );
+        Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&JSCallNode::new(node).base));
     }
     // CPP builtins are implemented in C++, and we can inline it.
     // CPP builtins create a builtin exit frame.
@@ -3533,10 +3492,10 @@ impl JSTypedLowering {
     }
 
     pub unsafe fn reduce_js_construct(this: *mut Self, node: *mut Node) -> Reduction {
-        let n = JSConstructNodeBaseVtable::<1004>::new(node);
-        let p = JSConstructNodeBaseVtable::<1004>::parameters(&raw const n);
+        let n = JSConstructNode::new(node);
+        let p = JSConstructNode::parameters(&raw const n);
         let arity = ConstructParameters::arity_without_implicit_args(p);
-        let target = JSConstructNodeBaseVtable::<1004>::target(&raw const n).to_node_ptr();
+        let target = JSConstructNode::target(&raw const n).to_node_ptr();
         let target_type = NodeProperties::get_type(target);
         // Check if {target} is a known JSFunction.
         if target_type.is_heap_constant()
@@ -3657,13 +3616,13 @@ impl JSTypedLowering {
     }
 
     pub unsafe fn reduce_js_call(this: *mut Self, node: *mut Node) -> Reduction {
-        let n = JSCallNodeBaseVtable::<997>::new(node);
-        let p = JSCallNodeBaseVtable::<997>::parameters(&raw const n);
+        let n = JSCallNode::new(node);
+        let p = JSCallNode::parameters(&raw const n);
         let arity = CallParameters::arity_without_implicit_args(p);
         let mut convert_mode = CallParameters::convert_mode(p);
-        let target = JSCallNodeBaseVtable::<997>::target(&raw const n).to_node_ptr();
+        let target = JSCallNode::target(&raw const n).to_node_ptr();
         let target_type = NodeProperties::get_type(target);
-        let mut receiver = JSCallNodeBaseVtable::<997>::receiver(&raw const n).to_node_ptr();
+        let mut receiver = JSCallNode::receiver(&raw const n).to_node_ptr();
         let receiver_type = NodeProperties::get_type(receiver);
         let mut effect = n.base.base.effect();
         let control = n.base.base.control();
@@ -3674,20 +3633,20 @@ impl JSTypedLowering {
             convert_mode = ConvertReceiverMode::NotNullOrUndefined;
         }
         // Check if we know the SharedFunctionInfo of {target}.
-        let mut function = OptionalRef::<JSFunctionRef>::new();
-        let mut shared = OptionalRef::<SharedFunctionInfoRef>::new();
+        let mut function = OptionalJSFunctionRef::new();
+        let mut shared = OptionalSharedFunctionInfoRef::new();
         if target_type.is_heap_constant()
             && ObjectRef::is_js_function(&HeapConstantType::ref_(Type::as_heap_constant(&raw const target_type)).base)
         {
-            function = OptionalRef::<JSFunctionRef>::from_ref_js_function_ref(ObjectRef::as_js_function(
+            function = OptionalJSFunctionRef::from_ref_js_function_ref(ObjectRef::as_js_function(
                 &HeapConstantType::ref_(Type::as_heap_constant(&raw const target_type)).base,
             ));
-            shared = OptionalRef::<SharedFunctionInfoRef>::from_ref_shared_function_info_ref(JSFunctionRef::shared(
+            shared = OptionalSharedFunctionInfoRef::from_ref_shared_function_info_ref(JSFunctionRef::shared(
                 ArrowOperatorHelper::<JSFunctionRef>::arrow(&mut function.arrow()),
                 Self::broker(this),
             ));
         } else if matches!(Node::opcode(target), IrOpcodeValue::JSCreateClosure) {
-            shared = OptionalRef::<SharedFunctionInfoRef>::from_ref_shared_function_info_ref(
+            shared = OptionalSharedFunctionInfoRef::from_ref_shared_function_info_ref(
                 JSCreateClosureNode::new(target).shared_info(),
             );
         } else if matches!(Node::opcode(target), IrOpcodeValue::CheckClosure) {
@@ -3842,9 +3801,7 @@ impl JSTypedLowering {
                     formal_count.wrapping_add(4),
                     JSGraph::constant_no_hole(
                         Self::jsgraph(this),
-                        *StrongAlias::<JSDispatchHandleAliasTag, u32>::value_const(
-                            PLACEHOLDER_DISPATCH_HANDLE_STATIC.p(),
-                        ) as f64,
+                        *JSDispatchHandle::value(PLACEHOLDER_DISPATCH_HANDLE_STATIC.p()) as f64,
                     ),
                 );
                 NodeProperties::change_op(
@@ -3920,9 +3877,7 @@ impl JSTypedLowering {
                     4,
                     JSGraph::constant_no_hole(
                         Self::jsgraph(this),
-                        *StrongAlias::<JSDispatchHandleAliasTag, u32>::value_const(
-                            PLACEHOLDER_DISPATCH_HANDLE_STATIC.p(),
-                        ) as f64,
+                        *JSDispatchHandle::value(PLACEHOLDER_DISPATCH_HANDLE_STATIC.p()) as f64,
                     ),
                 );
                 NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
@@ -3942,9 +3897,7 @@ impl JSTypedLowering {
                     arity.wrapping_add(4),
                     JSGraph::constant_no_hole(
                         Self::jsgraph(this),
-                        *StrongAlias::<JSDispatchHandleAliasTag, u32>::value_const(
-                            PLACEHOLDER_DISPATCH_HANDLE_STATIC.p(),
-                        ) as f64,
+                        *JSDispatchHandle::value(PLACEHOLDER_DISPATCH_HANDLE_STATIC.p()) as f64,
                     ),
                 );
                 NodeProperties::change_op(
@@ -4024,7 +3977,7 @@ impl JSTypedLowering {
     }
 
     pub unsafe fn reduce_js_for_in_next(this: *mut Self, node: *mut Node) -> Reduction {
-        check!(!(*V8_FLAGS.p()).forin_enumerator_holder.to_bool(), c"!v8_flags.forin_enumerator_holder");
+        check!(!V8_FLAGS.forin_enumerator_holder.to_bool(), c"!v8_flags.forin_enumerator_holder");
         let n = JSForInNextNode::new(node);
         let receiver = n.receiver().to_node_ptr();
         let cache_array = n.cache_array().to_node_ptr();
@@ -4041,10 +3994,7 @@ impl JSTypedLowering {
                 Self::graph(this),
                 SimplifiedOperatorBuilder::load_field(
                     Self::simplified(this),
-                    &AccessBuilder::for_map(
-                        WriteBarrierKind::MapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    ),
+                    &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
                 ),
                 receiver,
                 effect,
@@ -4226,7 +4176,7 @@ impl JSTypedLowering {
     }
 
     pub unsafe fn reduce_js_for_in_prepare(this: *mut Self, node: *mut Node) -> Reduction {
-        check!(!(*V8_FLAGS.p()).forin_enumerator_holder.to_bool(), c"!v8_flags.forin_enumerator_holder");
+        check!(!V8_FLAGS.forin_enumerator_holder.to_bool(), c"!v8_flags.forin_enumerator_holder");
         let n = JSForInPrepareNode::new(node);
         let enumerator = n.enumerator().to_node_ptr();
         let mut effect = n.base.effect();
@@ -4330,7 +4280,7 @@ impl JSTypedLowering {
                     Self::graph(this),
                     SimplifiedOperatorBuilder::number_bitwise_and(Self::simplified(this)),
                     bit_field3,
-                    JSGraph::constant_no_hole(Self::jsgraph(this), BitFieldI32_0_10::MASK_I32 as f64),
+                    JSGraph::constant_no_hole(Self::jsgraph(this), <BitField<i32, 0, 10>>::MASK_I32 as f64),
                 );
             }
             ForInMode::Generic => {
@@ -4410,7 +4360,7 @@ impl JSTypedLowering {
                     Self::graph(this),
                     SimplifiedOperatorBuilder::number_bitwise_and(Self::simplified(this)),
                     bit_field3,
-                    JSGraph::constant_no_hole(Self::jsgraph(this), BitFieldI32_0_10::MASK_I32 as f64),
+                    JSGraph::constant_no_hole(Self::jsgraph(this), <BitField<i32, 0, 10>>::MASK_I32 as f64),
                 );
                 let if_fixed_array = TFGraph::new_node_operator_node(
                     Self::graph(this),
@@ -4729,10 +4679,7 @@ impl JSTypedLowering {
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(
                 Self::simplified(this),
-                &AccessBuilder::for_map(
-                    WriteBarrierKind::MapWriteBarrier,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                ),
+                &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             ),
             value,
             effect,
@@ -4932,10 +4879,7 @@ impl JSTypedLowering {
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(
                 Self::simplified(this),
-                &AccessBuilder::for_map(
-                    WriteBarrierKind::MapWriteBarrier,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                ),
+                &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             ),
             value,
             effect,
@@ -5035,7 +4979,7 @@ impl JSTypedLowering {
             value,
             JSGraph::smi_constant(
                 Self::jsgraph(this),
-                (PromiseState::Fulfilled as u32 | BitFieldBool3U32::MASK_BOOL) as i32,
+                (PromiseState::Fulfilled as u32 | <BitField<bool, 3, 1>>::MASK_BOOL) as i32,
             ),
             fast_effect,
             fast_control,
@@ -5061,10 +5005,7 @@ impl JSTypedLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut ab,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             JSHeapBroker::async_resume_task_map(Self::broker(this)).base.base,
         );
         AllocationBuilder::store(
@@ -5430,3 +5371,9 @@ impl JSTypedLowering {
         JSGraph::simplified(Self::jsgraph(this))
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/compiler/js_typed_lowering.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

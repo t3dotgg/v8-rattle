@@ -99,7 +99,7 @@ impl ConstantFoldingReducer {
         broker: *mut JSHeapBroker,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const CONSTANT_FOLDING_REDUCER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(CONSTANT_FOLDING_REDUCER_VTABLE);
         (*this).jsgraph = jsgraph;
         (*this).broker = broker;
     }

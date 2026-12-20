@@ -181,13 +181,13 @@ use crate::lib::memory::{
     UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXorDropTest,
     UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXorTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{
-    check_eq_2, check_eq_3, cmp_eq_impl, cmp_eq_impl_2, cmp_eq_impl_3, cmp_eq_impl_i32_2, cmp_eq_impl_u16,
-    cmp_eq_impl_usize, cmp_eq_impl_usize_2, v8_fatal,
+    check_eq_2, check_eq_3, cmp_eq_impl_7, cmp_eq_impl_8, cmp_eq_impl_i32_2, cmp_eq_impl_u16, cmp_eq_impl_usize,
+    v8_fatal,
 };
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, element_size_log2_of};
-use crate::src::copies::base::logging;
+use crate::src::copies::base::logging::{cmp_eq_impl_u32, cmp_eq_impl_u8_u8, cmp_eq_impl_usize_2};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::wasm::wasm_constants::WASM_PAGE_SIZE;
 use crate::src::wasm::wasm_module::AddressType;
@@ -208,10 +208,11 @@ use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::common::wasm::wasm_macro_gen::load_store_opcode_of;
 use crate::test_::common::wasm::wasm_run_utils::{
-    CommonWasmRunner, CommonWasmRunnerUsizeU32, CommonWasmRunnerUsizeUsize, CommonWasmRunner_3, TestExecutionTier,
-    TestingModuleBuilder, WasmRunnerBase, test_execution_tier,
+    CommonWasmRunner, CommonWasmRunner0, CommonWasmRunner2, TestExecutionTier, TestingModuleBuilder, WasmRunnerBase,
+    test_execution_tier,
 };
-use crate::test_::unittests::copies::src::base::logging::{cmp_eq_impl_u32, cmp_eq_impl_usize_u8};
+use crate::test_::unittests::copies::src::base::logging;
+use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_usize_u8;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_execution_test_base;
 use crate::test_::unittests::wasm::wasm_atomics_utils::{
     add_u16, add_u32, add_u8, add_usize, and_u16, and_u32, and_u8, and_usize, compare_exchange_u16,
@@ -219,14 +220,12 @@ use crate::test_::unittests::wasm::wasm_atomics_utils::{
     exchange_usize, or_u16, or_u32, or_u8, or_usize, sub_u16, sub_u32, sub_u8, sub_usize, xor_u16, xor_u32, xor_u8,
     xor_usize,
 };
-use crate::test_::unittests::wasm::wasm_runner::{
-    WasmExecutionTestBase, WasmRunner, WasmRunnerUsizeU32, WasmRunnerUsizeUsize, WasmRunner_2,
-};
+use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner, WasmRunner0, WasmRunner2};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -244,19 +243,16 @@ pub unsafe fn run_u64_bin_op(
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                wasm_op as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-            ] as *const [u8; 8] as *const u8,
-            __size: 8,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            wasm_op as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint64_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -270,7 +266,7 @@ pub unsafe fn run_u64_bin_op(
             );
             check_eq_3!(
                 initial,
-                CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, j),
+                CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, j),
                 c"initial == r.Call(j)"
             );
             let expected: usize = rt::known(expected_op)(i, j);
@@ -300,45 +296,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -357,45 +315,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAndTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAndTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAndTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAndTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAndTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -414,45 +334,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -471,45 +353,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR_TEST_TEST_INFO
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOrTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicOr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOrTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOrTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOrTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicOr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOrTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOrTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOrTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -528,45 +372,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSubTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicSub".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSubTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSubTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSubTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicSub".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSubTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSubTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSubTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSubTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -585,45 +391,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicXor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXorTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXorTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicXor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXorTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXorTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXorTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -642,31 +410,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_I64AtomicAdd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                41,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -676,10 +433,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_tes
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 41,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddTest,
+                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -699,31 +462,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_I64AtomicAnd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                41,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -733,10 +485,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and_tes
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 41,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAndTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAndTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAndTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAndTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAndTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicAndTest,
+                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -756,45 +514,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_TEST_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -813,45 +533,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOrTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicOr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOrTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOrTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOrTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicOr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 41), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOrTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOrTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOrTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -870,31 +552,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSubTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_I64AtomicSub".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                41,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -904,10 +575,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub_tes
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 41,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSubTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSubTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSubTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSubTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSubTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSubTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicSubTest,
+                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -927,31 +604,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_I64AtomicXor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                41,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -961,10 +627,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor_tes
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 41,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXorTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXorTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXorTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXorTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicXorTest,
+                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -998,8 +670,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_TEST_VTABLE);
     }
 
     #[inline]
@@ -1011,8 +682,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAndTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND_TEST_VTABLE);
     }
 
     #[inline]
@@ -1024,8 +694,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1037,7 +706,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicOrTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1049,8 +718,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicSubTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB_TEST_VTABLE);
     }
 
     #[inline]
@@ -1062,8 +730,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicXorTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1075,8 +742,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_TEST_VTABLE);
     }
 
     #[inline]
@@ -1088,8 +754,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAndTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND_TEST_VTABLE);
     }
 
     #[inline]
@@ -1101,8 +766,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1114,8 +778,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicOrTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1127,8 +790,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicSubTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB_TEST_VTABLE);
     }
 
     #[inline]
@@ -1140,8 +802,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicXorTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1516,19 +1177,16 @@ pub unsafe fn run_u32_bin_op(
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                wasm_op as u8,
-                element_size_log2_of(MachineRepresentation::Word32) as u8,
-                0,
-            ] as *const [u8; 8] as *const u8,
-            __size: 8,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            wasm_op as u8,
+            element_size_log2_of(MachineRepresentation::Word32) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint32_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -1540,9 +1198,9 @@ pub unsafe fn run_u32_bin_op(
                 memory.add(0),
                 initial,
             );
-            let _cmp = cmp_eq_impl_usize(
+            let _cmp = cmp_eq_impl_u32(
                 initial,
-                CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, j as usize),
+                CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, j as usize),
             );
             rt::check!(_cmp, v8_fatal, c"initial == r.Call(j)");
             let expected: u32 = rt::known(expected_op)(i, j);
@@ -1573,45 +1231,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD32_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAdd32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAdd32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd32UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1630,45 +1250,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND32_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAnd32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAnd32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd32UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1687,50 +1269,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE32_U_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicExchange32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange32UTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange32UTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange32UTest,
-                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange32_u_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicExchange32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange32UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1749,31 +1288,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR32_U_TEST_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicOr32U".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                69,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -1783,10 +1311,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or32_u_t
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 69,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr32UTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr32UTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr32UTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr32UTest,
+                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or32_u_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1806,45 +1340,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB32_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicSub32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicSub32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub32UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1863,45 +1359,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR32_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicXor32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicXor32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor32UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1920,45 +1378,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD32_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAdd32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAdd32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd32UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1977,45 +1397,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND32_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAnd32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAnd32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd32UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2034,45 +1416,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE32_U_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicExchange32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicExchange32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange32UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2091,45 +1435,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR32_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicOr32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicOr32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr32UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2148,45 +1454,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB32_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicSub32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicSub32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub32UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2205,45 +1473,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR32_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicXor32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicXor32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 69), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor32UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2276,8 +1506,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2289,8 +1518,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2302,8 +1530,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2315,8 +1542,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2328,8 +1554,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2341,8 +1566,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2354,8 +1578,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2367,8 +1590,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2380,8 +1602,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2393,8 +1614,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2406,8 +1626,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2419,8 +1638,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -2803,19 +2021,16 @@ pub unsafe fn run_u16_bin_op(
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                wasm_op as u8,
-                element_size_log2_of(MachineRepresentation::Word16) as u8,
-                0,
-            ] as *const [u8; 8] as *const u8,
-            __size: 8,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            wasm_op as u8,
+            element_size_log2_of(MachineRepresentation::Word16) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint16_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -2827,13 +2042,13 @@ pub unsafe fn run_u16_bin_op(
                 memory.add(0),
                 initial,
             );
-            let _cmp = logging::cmp_eq_impl_usize(
+            let _cmp = cmp_eq_impl_usize_2(
                 initial,
-                CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, j as usize),
+                CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, j as usize),
             );
             rt::check!(_cmp, v8_fatal, c"initial == r.Call(j)");
             let expected: u16 = rt::known(expected_op)(i, j);
-            let _cmp = cmp_eq_impl(
+            let _cmp = cmp_eq_impl_7(
                 expected,
                 TestingModuleBuilder::read_memory::<u16>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
@@ -2860,45 +2075,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD16_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAdd16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAdd16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd16UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2917,45 +2094,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND16_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAnd16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAnd16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd16UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2974,50 +2113,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE16_U_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicExchange16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange16UTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange16UTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange16UTest,
-                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange16_u_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicExchange16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange16UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3036,31 +2132,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR16_U_TEST_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicOr16U".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                97,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -3070,10 +2155,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or16_u_t
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 97,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr16UTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr16UTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr16UTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr16UTest,
+                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or16_u_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3093,45 +2184,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB16_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicSub16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicSub16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3150,45 +2203,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR16_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicXor16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicXor16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor16UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3207,45 +2222,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD16_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAdd16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAdd16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd16UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3264,45 +2241,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND16_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAnd16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAnd16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd16UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3321,45 +2260,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE16_U_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicExchange16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicExchange16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange16UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3378,45 +2279,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR16_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicOr16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicOr16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr16UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3435,45 +2298,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB16_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicSub16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicSub16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3492,45 +2317,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR16_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicXor16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicXor16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 97), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor16UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3563,8 +2350,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3576,8 +2362,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3589,8 +2374,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3602,8 +2386,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3615,8 +2398,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3628,8 +2410,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3641,8 +2422,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3654,8 +2434,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3667,8 +2446,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3680,8 +2458,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3693,8 +2470,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -3706,8 +2482,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4090,19 +2865,16 @@ pub unsafe fn run_u8_bin_op(
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                wasm_op as u8,
-                element_size_log2_of(MachineRepresentation::Word8) as u8,
-                0,
-            ] as *const [u8; 8] as *const u8,
-            __size: 8,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            wasm_op as u8,
+            element_size_log2_of(MachineRepresentation::Word8) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint8_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -4116,11 +2888,11 @@ pub unsafe fn run_u8_bin_op(
             );
             let _cmp = cmp_eq_impl_usize_u8(
                 initial,
-                CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, j as usize),
+                CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, j as usize),
             );
             rt::check!(_cmp, v8_fatal, c"initial == r.Call(j)");
             let expected: u8 = rt::known(expected_op)(i, j);
-            let _cmp = cmp_eq_impl_2(
+            let _cmp = cmp_eq_impl_u8_u8(
                 expected,
                 TestingModuleBuilder::read_memory::<u8>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
@@ -4147,31 +2919,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD8_U_TEST_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicAdd8U".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                124,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -4181,10 +2942,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add8_u_t
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 124,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd8UTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd8UTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd8UTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd8UTest,
+                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add8_u_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4204,31 +2971,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND8_U_TEST_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicAnd8U".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                124,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -4238,10 +2994,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and8_u_t
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 124,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd8UTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd8UTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd8UTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd8UTest,
+                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and8_u_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4261,50 +3023,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE8_U_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicExchange8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange8UTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange8UTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange8UTest,
-                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange8_u_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicExchange8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 124)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange8UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4323,31 +3042,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR8_U_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicOr8U".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                124,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -4357,10 +3065,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or8_u_te
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 124,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr8UTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr8UTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOr8UTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr8UTest,
+                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or8_u_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4380,31 +3094,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB8_U_TEST_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicSub8U".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                124,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -4414,10 +3117,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub8_u_t
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 124,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub8UTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub8UTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub8UTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub8UTest,
+                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub8_u_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4437,31 +3146,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR8_U_TEST_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicXor8U".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                124,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -4471,10 +3169,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor8_u_t
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 124,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor8UTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor8UTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXor8UTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor8UTest,
+                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor8_u_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4494,45 +3198,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD8_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAdd8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAdd8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 124)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd8UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4551,45 +3217,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND8_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAnd8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAnd8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 124)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd8UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4608,50 +3236,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE8_U_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicExchange8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange8UTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange8UTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange8UTest,
-                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange8_u_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicExchange8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 124)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange8UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4670,31 +3255,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR8_U_TEST_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_I64AtomicOr8U".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                124,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -4704,10 +3278,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or8_u_t
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 124,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr8UTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr8UTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOr8UTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr8UTest,
+                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or8_u_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4727,45 +3307,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB8_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicSub8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicSub8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 124)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub8UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4784,45 +3326,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR8_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicXor8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                124,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicXor8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 124)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 124), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor8UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXor8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4855,8 +3359,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAdd8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4868,8 +3371,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAnd8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4881,8 +3383,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchange8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4894,8 +3395,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicOr8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4907,8 +3407,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4920,8 +3419,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicXor8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4933,8 +3431,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAdd8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4946,8 +3443,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAnd8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4959,8 +3455,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchange8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4972,8 +3467,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicOr8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4985,8 +3479,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4998,8 +3491,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicXor8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -5383,45 +3875,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    127,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                127,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                127,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 127)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 127), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 127), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5441,50 +3895,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    127,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                127,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                127,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 127)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 127), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 127), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -5493,21 +3909,18 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange(execution_tier: TestExecution
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint64_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -5521,7 +3934,7 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange(execution_tier: TestExecution
             );
             check_eq_3!(
                 initial,
-                CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, i, j),
+                CommonWasmRunner2::<usize, usize, usize>::call(r as *mut CommonWasmRunner2<usize, usize, usize>, i, j),
                 c"initial == r.Call(i, j)"
             );
             let expected = compare_exchange_usize(initial, i, j);
@@ -5542,8 +3955,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -5555,8 +3967,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -5641,45 +4052,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE3
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchange32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    147,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                147,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                147,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchange32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 147), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 147), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5701,50 +4074,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchange32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    147,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                147,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                147,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchange32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 147), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 147), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<u32>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<u32>()) as u32,
@@ -5753,21 +4088,18 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u(execution_tier: TestExecu
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U as u8,
-                element_size_log2_of(MachineRepresentation::Word32) as u8,
-                0,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U as u8,
+            element_size_log2_of(MachineRepresentation::Word32) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint32_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -5779,9 +4111,13 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u(execution_tier: TestExecu
                 memory.add(0),
                 initial,
             );
-            let _cmp = cmp_eq_impl_usize(
+            let _cmp = cmp_eq_impl_u32(
                 initial,
-                CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, i as usize, j as usize),
+                CommonWasmRunner2::<usize, usize, usize>::call(
+                    r as *mut CommonWasmRunner2<usize, usize, usize>,
+                    i as usize,
+                    j as usize,
+                ),
             );
             rt::check!(_cmp, v8_fatal, c"initial == r.Call(i, j)");
             let expected = compare_exchange_u32(initial, i, j);
@@ -5802,8 +4138,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -5815,8 +4150,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -5901,45 +4235,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE1
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchange16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    167,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                167,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                167,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchange16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 167)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 167), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 167), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5961,50 +4257,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchange16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    167,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                167,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                167,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchange16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 167)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 167), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 167), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange16_u(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<u16>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<u16>()) as u32,
@@ -6013,21 +4271,18 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange16_u(execution_tier: TestExecu
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U as u8,
-                element_size_log2_of(MachineRepresentation::Word16) as u8,
-                0,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U as u8,
+            element_size_log2_of(MachineRepresentation::Word16) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint16_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -6039,13 +4294,17 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange16_u(execution_tier: TestExecu
                 memory.add(0),
                 initial,
             );
-            let _cmp = logging::cmp_eq_impl_usize(
+            let _cmp = cmp_eq_impl_usize_2(
                 initial,
-                CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, i as usize, j as usize),
+                CommonWasmRunner2::<usize, usize, usize>::call(
+                    r as *mut CommonWasmRunner2<usize, usize, usize>,
+                    i as usize,
+                    j as usize,
+                ),
             );
             rt::check!(_cmp, v8_fatal, c"initial == r.Call(i, j)");
             let expected = compare_exchange_u16(initial, i, j);
-            let _cmp = cmp_eq_impl(
+            let _cmp = cmp_eq_impl_7(
                 expected,
                 TestingModuleBuilder::read_memory::<u16>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
@@ -6062,8 +4321,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -6075,8 +4333,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -6161,45 +4418,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE8
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchange8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    187,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                187,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                187,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchange8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 187)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 187), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 187), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6219,50 +4438,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchange8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    187,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                187,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                187,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchange8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 187)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 187), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 187), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange8_u(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems_u8(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
@@ -6271,21 +4452,18 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange8_u(execution_tier: TestExecut
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U as u8,
-                element_size_log2_of(MachineRepresentation::Word8) as u8,
-                0,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U as u8,
+            element_size_log2_of(MachineRepresentation::Word8) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint8_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -6299,11 +4477,15 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange8_u(execution_tier: TestExecut
             );
             let _cmp = cmp_eq_impl_usize_u8(
                 initial,
-                CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, i as usize, j as usize),
+                CommonWasmRunner2::<usize, usize, usize>::call(
+                    r as *mut CommonWasmRunner2<usize, usize, usize>,
+                    i as usize,
+                    j as usize,
+                ),
             );
             rt::check!(_cmp, v8_fatal, c"initial == r.Call(i, j)");
             let expected = compare_exchange_u8(initial, i, j);
-            let _cmp = cmp_eq_impl_2(
+            let _cmp = cmp_eq_impl_u8_u8(
                 expected,
                 TestingModuleBuilder::read_memory::<u8>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
@@ -6320,8 +4502,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -6333,8 +4514,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -6422,45 +4602,7 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE8_U_PRESERVES_EXPECTED_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UPreservesExpectedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchange8UPreservesExpected".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    228,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                228,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                228,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UPreservesExpectedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UPreservesExpectedTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange8_u_preserves_expected_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchange8UPreservesExpected".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 228)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 228), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 228), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UPreservesExpectedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UPreservesExpectedTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UPreservesExpectedTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange8_u_preserves_expected_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6482,50 +4624,12 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE8_U_PRESERVES_EXPECTED_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UPreservesExpectedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchange8UPreservesExpected".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    228,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                228,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                228,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UPreservesExpectedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UPreservesExpectedTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange8_u_preserves_expected_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchange8UPreservesExpected".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 228)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 228), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 228), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UPreservesExpectedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UPreservesExpectedTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UPreservesExpectedTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange8_u_preserves_expected_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange8_u_preserves_expected(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems_u8(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<u8>()) as u32,
@@ -6534,24 +4638,21 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange8_u_preserves_expected(executi
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U as u8,
-                element_size_log2_of(MachineRepresentation::Word8) as u8,
-                0,
-                EXPR_DROP as u8,
-                EXPR_LOCAL_GET as u8,
-                0,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U as u8,
+            element_size_log2_of(MachineRepresentation::Word8) as u8,
+            0,
+            EXPR_DROP as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint64_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -6564,13 +4665,13 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange8_u_preserves_expected(executi
                 memory.add(0),
                 initial,
             );
-            let _cmp = cmp_eq_impl_usize_2(
+            let _cmp = cmp_eq_impl_usize(
                 i,
-                CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, i, j),
+                CommonWasmRunner2::<usize, usize, usize>::call(r as *mut CommonWasmRunner2<usize, usize, usize>, i, j),
             );
             rt::check!(_cmp, v8_fatal, c"i == r.Call(i, j)");
             let expected = compare_exchange_u8(initial, i as u8, replacement);
-            let _cmp = cmp_eq_impl_2(
+            let _cmp = cmp_eq_impl_u8_u8(
                 expected,
                 TestingModuleBuilder::read_memory::<u8>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
@@ -6586,7 +4687,9 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange8UPreservesExpect
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE8_U_PRESERVES_EXPECTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE8_U_PRESERVES_EXPECTED_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -6597,7 +4700,9 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange8UPreservesExpec
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE8_U_PRESERVES_EXPECTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE8_U_PRESERVES_EXPECTED_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -6684,45 +4789,7 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE16_U_PRESERVES_EXPECTED_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UPreservesExpectedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchange16UPreservesExpected".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    229,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                229,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                229,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UPreservesExpectedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UPreservesExpectedTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange16_u_preserves_expected_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchange16UPreservesExpected".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 229)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 229), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 229), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UPreservesExpectedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UPreservesExpectedTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UPreservesExpectedTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange16_u_preserves_expected_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6744,50 +4811,12 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE16_U_PRESERVES_EXPECTED_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UPreservesExpectedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchange16UPreservesExpected".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    229,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                229,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                229,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UPreservesExpectedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UPreservesExpectedTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange16_u_preserves_expected_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchange16UPreservesExpected".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 229)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 229), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 229), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UPreservesExpectedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UPreservesExpectedTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UPreservesExpectedTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange16_u_preserves_expected_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange16_u_preserves_expected(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<u16>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<u16>()) as u32,
@@ -6796,24 +4825,21 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange16_u_preserves_expected(execut
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U as u8,
-                element_size_log2_of(MachineRepresentation::Word16) as u8,
-                0,
-                EXPR_DROP as u8,
-                EXPR_LOCAL_GET as u8,
-                0,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U as u8,
+            element_size_log2_of(MachineRepresentation::Word16) as u8,
+            0,
+            EXPR_DROP as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint64_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -6826,13 +4852,13 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange16_u_preserves_expected(execut
                 memory.add(0),
                 initial,
             );
-            let _cmp = cmp_eq_impl_usize_2(
+            let _cmp = cmp_eq_impl_usize(
                 i,
-                CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, i, j),
+                CommonWasmRunner2::<usize, usize, usize>::call(r as *mut CommonWasmRunner2<usize, usize, usize>, i, j),
             );
             rt::check!(_cmp, v8_fatal, c"i == r.Call(i, j)");
             let expected = compare_exchange_u16(initial, i as u16, replacement);
-            let _cmp = cmp_eq_impl(
+            let _cmp = cmp_eq_impl_7(
                 expected,
                 TestingModuleBuilder::read_memory::<u16>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
@@ -6848,7 +4874,9 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange16UPreservesExpec
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE16_U_PRESERVES_EXPECTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE16_U_PRESERVES_EXPECTED_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -6859,7 +4887,9 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange16UPreservesExpe
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE16_U_PRESERVES_EXPECTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE16_U_PRESERVES_EXPECTED_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -6946,45 +4976,7 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_PRESERVES_EXPECTED_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UPreservesExpectedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchange32UPreservesExpected".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    230,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                230,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                230,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UPreservesExpectedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UPreservesExpectedTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_preserves_expected_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchange32UPreservesExpected".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 230)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 230), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 230), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UPreservesExpectedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UPreservesExpectedTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UPreservesExpectedTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_preserves_expected_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7006,50 +4998,12 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_PRESERVES_EXPECTED_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UPreservesExpectedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchange32UPreservesExpected".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    230,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                230,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                230,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UPreservesExpectedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UPreservesExpectedTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_preserves_expected_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchange32UPreservesExpected".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 230)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 230), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 230), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UPreservesExpectedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UPreservesExpectedTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UPreservesExpectedTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UPreservesExpectedTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_preserves_expected_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u_preserves_expected(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<u32>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<u32>()) as u32,
@@ -7058,24 +5012,21 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u_preserves_expected(execut
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U as u8,
-                element_size_log2_of(MachineRepresentation::Word32) as u8,
-                0,
-                EXPR_DROP as u8,
-                EXPR_LOCAL_GET as u8,
-                0,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U as u8,
+            element_size_log2_of(MachineRepresentation::Word32) as u8,
+            0,
+            EXPR_DROP as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint64_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -7088,13 +5039,13 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u_preserves_expected(execut
                 memory.add(0),
                 initial,
             );
-            let _cmp = cmp_eq_impl_usize_2(
+            let _cmp = cmp_eq_impl_usize(
                 i,
-                CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, i, j),
+                CommonWasmRunner2::<usize, usize, usize>::call(r as *mut CommonWasmRunner2<usize, usize, usize>, i, j),
             );
             rt::check!(_cmp, v8_fatal, c"i == r.Call(i, j)");
             let expected = compare_exchange_u32(initial, i as u32, replacement);
-            let _cmp = cmp_eq_impl_3(
+            let _cmp = cmp_eq_impl_8(
                 expected,
                 TestingModuleBuilder::read_memory::<u32>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
@@ -7110,7 +5061,9 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UPreservesExpec
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_PRESERVES_EXPECTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_PRESERVES_EXPECTED_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -7121,7 +5074,9 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UPreservesExpe
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_PRESERVES_EXPECTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_PRESERVES_EXPECTED_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -7205,31 +5160,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicLoad".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    233,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                233,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -7239,10 +5183,16 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_tes
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 233,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadTest,
+                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7262,31 +5212,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_I64AtomicLoad".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    233,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                233,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -7296,16 +5235,22 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_te
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 233,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadTest>,
+                    UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadTest,
+                >(TestFactoryImpl::<
+                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadTest,
+                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_load(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<usize>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -7314,17 +5259,14 @@ pub unsafe fn run_wasm_i64_atomic_load(execution_tier: TestExecutionTier) {
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint64_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -7336,7 +5278,7 @@ pub unsafe fn run_wasm_i64_atomic_load(execution_tier: TestExecutionTier) {
         );
         check_eq_3!(
             expected,
-            CommonWasmRunner_3::<usize>::call(r as *mut CommonWasmRunner_3<usize>),
+            CommonWasmRunner0::<usize>::call(r as *mut CommonWasmRunner0<usize>),
             c"expected == r.Call()"
         );
     }
@@ -7347,8 +5289,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -7360,8 +5301,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -7443,45 +5383,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD32_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicLoad32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    248,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                248,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                248,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicLoad32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 248)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 248), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 248), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad32UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7500,50 +5402,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD32_U_TEST_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicLoad32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    248,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                248,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                248,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicLoad32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 248)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 248), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 248), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad32UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_load32_u(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<usize>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<u32>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<u32>()) as u32,
@@ -7552,17 +5416,14 @@ pub unsafe fn run_wasm_i64_atomic_load32_u(execution_tier: TestExecutionTier) {
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD32_U as u8,
-                element_size_log2_of(MachineRepresentation::Word32) as u8,
-                0,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD32_U as u8,
+            element_size_log2_of(MachineRepresentation::Word32) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint32_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -7572,7 +5433,7 @@ pub unsafe fn run_wasm_i64_atomic_load32_u(execution_tier: TestExecutionTier) {
             memory.add(0),
             expected,
         );
-        let _cmp = cmp_eq_impl_usize(expected, CommonWasmRunner_3::<usize>::call(r as *mut CommonWasmRunner_3<usize>));
+        let _cmp = cmp_eq_impl_u32(expected, CommonWasmRunner0::<usize>::call(r as *mut CommonWasmRunner0<usize>));
         rt::check!(_cmp, v8_fatal, c"expected == r.Call()");
     }
 }
@@ -7582,8 +5443,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -7595,8 +5455,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -7678,45 +5537,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD16_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicLoad16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    263,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                263,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                263,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicLoad16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 263), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 263), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad16UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7735,50 +5556,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD16_U_TEST_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicLoad16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    263,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                263,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                263,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicLoad16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 263), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 263), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad16UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_load16_u(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<usize>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<u16>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<u16>()) as u32,
@@ -7787,17 +5570,14 @@ pub unsafe fn run_wasm_i64_atomic_load16_u(execution_tier: TestExecutionTier) {
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD16_U as u8,
-                element_size_log2_of(MachineRepresentation::Word16) as u8,
-                0,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD16_U as u8,
+            element_size_log2_of(MachineRepresentation::Word16) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint16_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -7807,10 +5587,7 @@ pub unsafe fn run_wasm_i64_atomic_load16_u(execution_tier: TestExecutionTier) {
             memory.add(0),
             expected,
         );
-        let _cmp = logging::cmp_eq_impl_usize(
-            expected,
-            CommonWasmRunner_3::<usize>::call(r as *mut CommonWasmRunner_3<usize>),
-        );
+        let _cmp = cmp_eq_impl_usize_2(expected, CommonWasmRunner0::<usize>::call(r as *mut CommonWasmRunner0<usize>));
         rt::check!(_cmp, v8_fatal, c"expected == r.Call()");
     }
 }
@@ -7820,8 +5597,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -7833,8 +5609,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -7916,45 +5691,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD8_U_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicLoad8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    278,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                278,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                278,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicLoad8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 278)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 278), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 278), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad8UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7973,50 +5710,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD8_U_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicLoad8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    278,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                278,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                278,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicLoad8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 278)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 278), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 278), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad8UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_load8_u(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<usize>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems_u8(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
@@ -8025,17 +5724,14 @@ pub unsafe fn run_wasm_i64_atomic_load8_u(execution_tier: TestExecutionTier) {
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD8_U as u8,
-                element_size_log2_of(MachineRepresentation::Word8) as u8,
-                0,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD8_U as u8,
+            element_size_log2_of(MachineRepresentation::Word8) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint8_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -8045,8 +5741,7 @@ pub unsafe fn run_wasm_i64_atomic_load8_u(execution_tier: TestExecutionTier) {
             memory.add(0),
             expected,
         );
-        let _cmp =
-            cmp_eq_impl_usize_u8(expected, CommonWasmRunner_3::<usize>::call(r as *mut CommonWasmRunner_3<usize>));
+        let _cmp = cmp_eq_impl_usize_u8(expected, CommonWasmRunner0::<usize>::call(r as *mut CommonWasmRunner0<usize>));
         rt::check!(_cmp, v8_fatal, c"expected == r.Call()");
     }
 }
@@ -8056,8 +5751,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoad8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -8069,8 +5763,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoad8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -8152,45 +5845,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD_TEST_T
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicStoreLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    292,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                292,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                292,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicStoreLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 292)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 292), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 292), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8209,50 +5864,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicStoreLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    292,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                292,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                292,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadTest,
-                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicStoreLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 292)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 292), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 292), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8266,32 +5878,29 @@ pub unsafe fn run_wasm_i64_atomic_store_load(execution_tier: TestExecutionTier) 
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_STORE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-            ] as *const [u8; 14] as *const u8,
-            __size: 14,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_STORE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint64_vector();
     for i in rt::values(range.begin(), range.end()) {
         let expected = i;
         check_eq_3!(
             expected,
-            CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, i),
+            CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, i),
             c"expected == r.Call(i)"
         );
         check_eq_3!(
@@ -8310,8 +5919,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -8323,8 +5931,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -8406,45 +6013,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD32_U_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicStoreLoad32U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    311,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                311,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                311,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicStoreLoad32U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 311)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 311), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 311), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad32UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad32UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad32UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad32UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load32_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8463,31 +6032,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD32_U_T
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load32_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD32_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad32UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_I64AtomicStoreLoad32U".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    311,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                311,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -8497,10 +6055,18 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_l
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 311,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad32UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad32UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad32UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load32_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad32UTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad32UTest>,
+                        UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad32UTest,
+                    >(TestFactoryImpl::<
+                        RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad32UTest,
+                    >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load32_u_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -8515,32 +6081,29 @@ pub unsafe fn run_wasm_i64_atomic_store_load32_u(execution_tier: TestExecutionTi
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_STORE32_U as u8,
-                element_size_log2_of(MachineRepresentation::Word32) as u8,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD32_U as u8,
-                element_size_log2_of(MachineRepresentation::Word32) as u8,
-                0,
-            ] as *const [u8; 14] as *const u8,
-            __size: 14,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_STORE32_U as u8,
+            element_size_log2_of(MachineRepresentation::Word32) as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD32_U as u8,
+            element_size_log2_of(MachineRepresentation::Word32) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint32_vector();
     for i in rt::values(range.begin(), range.end()) {
         let expected = i;
-        let _cmp = cmp_eq_impl_usize(
+        let _cmp = cmp_eq_impl_u32(
             expected,
-            CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, i as usize),
+            CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, i as usize),
         );
         rt::check!(_cmp, v8_fatal, c"expected == r.Call(i)");
         check_eq_2!(
@@ -8556,8 +6119,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -8569,8 +6131,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad32UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD32_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD32_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -8654,45 +6215,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD16_U_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicStoreLoad16U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    330,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                330,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                330,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicStoreLoad16U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 330)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 330), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 330), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad16UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad16UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad16UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad16UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load16_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8711,31 +6234,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD16_U_T
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load16_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD16_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad16UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_I64AtomicStoreLoad16U".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    330,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                330,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -8745,10 +6257,18 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_l
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 330,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad16UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad16UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad16UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load16_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad16UTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad16UTest>,
+                        UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad16UTest,
+                    >(TestFactoryImpl::<
+                        RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad16UTest,
+                    >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load16_u_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -8763,35 +6283,32 @@ pub unsafe fn run_wasm_i64_atomic_store_load16_u(execution_tier: TestExecutionTi
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_STORE16_U as u8,
-                element_size_log2_of(MachineRepresentation::Word16) as u8,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD16_U as u8,
-                element_size_log2_of(MachineRepresentation::Word16) as u8,
-                0,
-            ] as *const [u8; 14] as *const u8,
-            __size: 14,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_STORE16_U as u8,
+            element_size_log2_of(MachineRepresentation::Word16) as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD16_U as u8,
+            element_size_log2_of(MachineRepresentation::Word16) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint16_vector();
     for i in rt::values(range.begin(), range.end()) {
         let expected = i;
-        let _cmp = logging::cmp_eq_impl_usize(
+        let _cmp = cmp_eq_impl_usize_2(
             expected,
-            CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, i as usize),
+            CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, i as usize),
         );
         rt::check!(_cmp, v8_fatal, c"expected == r.Call(i)");
-        let _cmp = cmp_eq_impl(
+        let _cmp = cmp_eq_impl_7(
             expected,
             TestingModuleBuilder::read_memory::<u16>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0)),
         );
@@ -8804,8 +6321,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -8817,8 +6333,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad16UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD16_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD16_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -8902,45 +6417,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD8_U_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicStoreLoad8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    349,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                349,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                349,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicStoreLoad8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 349)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 349), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 349), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad8UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8959,45 +6436,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD8_U_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicStoreLoad8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    349,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                349,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                349,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicStoreLoad8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 349)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 349), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 349), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad8UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9011,35 +6450,32 @@ pub unsafe fn run_wasm_i64_atomic_store_load8_u(execution_tier: TestExecutionTie
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_STORE8_U as u8,
-                element_size_log2_of(MachineRepresentation::Word8) as u8,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD8_U as u8,
-                element_size_log2_of(MachineRepresentation::Word8) as u8,
-                0,
-            ] as *const [u8; 14] as *const u8,
-            __size: 14,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_STORE8_U as u8,
+            element_size_log2_of(MachineRepresentation::Word8) as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD8_U as u8,
+            element_size_log2_of(MachineRepresentation::Word8) as u8,
+            0,
+        ]),
     );
     let range = ValueHelper::uint8_vector();
     for i in rt::values(range.begin(), range.end()) {
         let expected = i;
         let _cmp = cmp_eq_impl_usize_u8(
             expected,
-            CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, i as usize),
+            CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, i as usize),
         );
         rt::check!(_cmp, v8_fatal, c"expected == r.Call(i)");
-        let _cmp = cmp_eq_impl_2(
+        let _cmp = cmp_eq_impl_u8_u8(
             i,
             TestingModuleBuilder::read_memory::<u8>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0)),
         );
@@ -9052,8 +6488,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoad8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -9065,8 +6500,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoad8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -9151,22 +6585,19 @@ pub unsafe fn run_drop_test(
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                wasm_op as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-                EXPR_DROP as u8,
-                EXPR_LOCAL_GET as u8,
-                0,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            wasm_op as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_DROP as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+        ]),
     );
     let initial: usize = 0x1111222233334444;
     let local: usize = 0x1111111111111111;
@@ -9177,7 +6608,7 @@ pub unsafe fn run_drop_test(
     );
     check_eq_3!(
         local,
-        CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, local),
+        CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, local),
         c"local == r.Call(local)"
     );
     let expected: usize = rt::known(op)(initial, local);
@@ -9203,45 +6634,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_DROP_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAddDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAddDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddDropTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9260,45 +6653,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND_DROP_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAndDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAndDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAndDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAndDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAndDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAndDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAndDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAndDropTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAndDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAndDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_and_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9317,45 +6672,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_DROP_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicExchangeDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicExchangeDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeDropTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9374,45 +6691,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR_DROP_TEST_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOrDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicOrDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOrDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOrDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOrDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicOrDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOrDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOrDropTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicOrDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicOrDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_or_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9431,45 +6710,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB_DROP_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSubDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicSubDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSubDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSubDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSubDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicSubDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSubDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSubDropTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSubDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSubDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9488,45 +6729,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR_DROP_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXorDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicXorDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXorDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXorDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXorDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicXorDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXorDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXorDropTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicXorDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicXorDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_xor_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9545,45 +6748,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_DROP_TEST_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAddDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAddDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddDropTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9602,45 +6767,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND_DROP_TEST_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAndDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAndDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAndDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAndDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAndDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAndDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAndDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAndDropTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAndDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAndDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_and_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9659,31 +6786,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_DROP_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_I64AtomicExchangeDrop".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                391,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -9693,10 +6809,18 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchang
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 391,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeDropTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeDropTest>,
+                        UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeDropTest,
+                    >(TestFactoryImpl::<
+                        RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeDropTest,
+                    >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_drop_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -9716,45 +6840,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR_DROP_TEST_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOrDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicOrDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOrDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOrDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOrDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicOrDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOrDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOrDropTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicOrDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicOrDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_or_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9773,45 +6859,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB_DROP_TEST_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSubDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicSubDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSubDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSubDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSubDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicSubDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSubDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSubDropTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSubDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSubDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9830,45 +6878,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR_DROP_TEST_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXorDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicXorDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXorDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXorDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXorDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicXorDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 391), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXorDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXorDropTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicXorDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicXorDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_xor_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9901,8 +6911,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -9914,8 +6923,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAndDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_AND_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -9927,8 +6935,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -9940,8 +6947,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicOrDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_OR_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -9953,8 +6959,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicSubDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -9966,8 +6971,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicXorDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_XOR_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -9979,8 +6983,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -9992,8 +6995,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAndDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_AND_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -10005,8 +7007,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -10018,8 +7019,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicOrDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_OR_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -10031,8 +7031,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicSubDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -10044,8 +7043,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicXorDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_XOR_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -10429,50 +7427,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB16_U_DROP_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub16_u_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB16_U_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicSub16UDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    394,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                394,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                394,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UDropTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UDropTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UDropTest,
-                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub16_u_drop_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicSub16UDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 394)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 394), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 394), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UDropTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_sub16_u_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10491,45 +7446,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB16_U_DROP_TES
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub16_u_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB16_U_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicSub16UDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    394,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                394,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                394,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub16_u_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicSub16UDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 394)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 394), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 394), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UDropTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_sub16_u_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10543,22 +7460,19 @@ pub unsafe fn run_wasm_i64_atomic_sub16_u_drop(execution_tier: TestExecutionTier
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_SUB16_U as u8,
-                element_size_log2_of(MachineRepresentation::Word16) as u8,
-                0,
-                EXPR_DROP as u8,
-                EXPR_LOCAL_GET as u8,
-                0,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_SUB16_U as u8,
+            element_size_log2_of(MachineRepresentation::Word16) as u8,
+            0,
+            EXPR_DROP as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+        ]),
     );
     let initial: u16 = 7;
     let local: u16 = 0xffe0;
@@ -10567,13 +7481,13 @@ pub unsafe fn run_wasm_i64_atomic_sub16_u_drop(execution_tier: TestExecutionTier
         memory.add(0),
         initial,
     );
-    let _cmp = logging::cmp_eq_impl_usize(
+    let _cmp = cmp_eq_impl_usize_2(
         local,
-        CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, local as usize),
+        CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, local as usize),
     );
     rt::check!(_cmp, v8_fatal, c"local == r.Call(local)");
     let expected = sub_u16(initial, local);
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         expected,
         TestingModuleBuilder::read_memory::<u16>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0)),
     );
@@ -10585,8 +7499,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicSub16UDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB16_U_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_SUB16_U_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -10598,8 +7511,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicSub16UDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB16_U_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_SUB16_U_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -10685,45 +7597,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchangeDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    412,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                412,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                412,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchangeDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 412)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 412), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 412), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeDropTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10745,50 +7619,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchangeDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    412,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                412,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                412,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchangeDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 412)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 412), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 412), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeDropTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange_drop(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -10797,24 +7633,21 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange_drop(execution_tier: TestExec
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-                EXPR_DROP as u8,
-                EXPR_LOCAL_GET as u8,
-                1,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_DROP as u8,
+            EXPR_LOCAL_GET as u8,
+            1,
+        ]),
     );
     let initial: usize = 0x1111222233334444;
     let local: usize = 0x1111111111111111;
@@ -10825,7 +7658,11 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange_drop(execution_tier: TestExec
     );
     check_eq_3!(
         local,
-        CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, initial, local),
+        CommonWasmRunner2::<usize, usize, usize>::call(
+            r as *mut CommonWasmRunner2<usize, usize, usize>,
+            initial,
+            local
+        ),
         c"local == r.Call(initial, local)"
     );
     let expected = compare_exchange_usize(initial, initial, local);
@@ -10841,8 +7678,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -10854,8 +7690,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -10939,31 +7774,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD_DROP_T
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicStoreLoadDrop".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    429,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                429,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -10973,10 +7797,18 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_lo
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 429,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadDropTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadDropTest>,
+                        UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadDropTest,
+                    >(TestFactoryImpl::<
+                        RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadDropTest,
+                    >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_store_load_drop_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -10997,50 +7829,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD_DROP_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicStoreLoadDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    429,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                429,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                429,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicStoreLoadDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 429)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 429), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 429), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadDropTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_store_load_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_store_load_drop(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -11049,34 +7843,35 @@ pub unsafe fn run_wasm_i64_atomic_store_load_drop(execution_tier: TestExecutionT
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_STORE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_DROP as u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-            ] as *const [u8; 17] as *const u8,
-            __size: 17,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_STORE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_DROP as u8,
+            EXPR_LOCAL_GET as u8,
+            1,
+        ]),
     );
     let store_value: usize = 0x1111111111111111;
     let expected: usize = 0xC0DE;
     check_eq_3!(
         expected,
-        CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, store_value, expected),
+        CommonWasmRunner2::<usize, usize, usize>::call(
+            r as *mut CommonWasmRunner2<usize, usize, usize>,
+            store_value,
+            expected
+        ),
         c"expected == r.Call(store_value, expected)"
     );
     check_eq_3!(
@@ -11091,8 +7886,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicStoreLoadDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_STORE_LOAD_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -11104,8 +7898,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicStoreLoadDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_STORE_LOAD_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -11190,45 +7983,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_CONVERT_DROP_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_convert_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_CONVERT_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddConvertDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAddConvertDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    447,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                447,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                447,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddConvertDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddConvertDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddConvertDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_convert_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAddConvertDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 447)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 447), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 447), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddConvertDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddConvertDropTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddConvertDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddConvertDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_convert_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11248,45 +8003,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_CONVERT_DROP
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_convert_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_CONVERT_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddConvertDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAddConvertDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    447,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                447,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                447,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddConvertDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddConvertDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddConvertDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_convert_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAddConvertDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 447)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 447), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 447), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddConvertDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddConvertDropTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddConvertDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddConvertDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_convert_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11300,23 +8017,20 @@ pub unsafe fn run_wasm_i64_atomic_add_convert_drop(execution_tier: TestExecution
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_ADD as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-                EXPR_I32_CONVERT_I64 as u8,
-                EXPR_DROP as u8,
-                EXPR_LOCAL_GET as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_ADD as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+            EXPR_DROP as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+        ]),
     );
     let initial: usize = 0x1111222233334444;
     let local: usize = 0x1111111111111111;
@@ -11327,7 +8041,7 @@ pub unsafe fn run_wasm_i64_atomic_add_convert_drop(execution_tier: TestExecution
     );
     check_eq_3!(
         local,
-        CommonWasmRunner::<usize, usize>::call_6(r as *mut CommonWasmRunner<usize, usize>, local),
+        CommonWasmRunner::<usize, usize>::call(r as *mut CommonWasmRunner<usize, usize>, local),
         c"local == r.Call(local)"
     );
     let expected = add_usize(initial, local);
@@ -11343,8 +8057,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddConvertDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_CONVERT_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_CONVERT_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -11356,8 +8069,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddConvertDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_CONVERT_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_CONVERT_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -11442,45 +8154,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_CONVERT_DROP
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_convert_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_CONVERT_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadConvertDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicLoadConvertDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    465,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                465,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                465,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadConvertDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadConvertDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadConvertDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_convert_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicLoadConvertDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 465)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 465), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 465), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadConvertDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadConvertDropTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadConvertDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadConvertDropTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_convert_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11500,45 +8174,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_CONVERT_DRO
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_convert_drop_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_CONVERT_DROP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadConvertDropTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicLoadConvertDrop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    465,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                465,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                465,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadConvertDropTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadConvertDropTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadConvertDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_convert_drop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicLoadConvertDrop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 465)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 465), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 465), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadConvertDropTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadConvertDropTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadConvertDropTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadConvertDropTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_convert_drop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11552,18 +8188,15 @@ pub unsafe fn run_wasm_i64_atomic_load_convert_drop(execution_tier: TestExecutio
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     let initial: usize = 0x1111222233334444;
     TestingModuleBuilder::write_memory::<usize>(
@@ -11573,7 +8206,7 @@ pub unsafe fn run_wasm_i64_atomic_load_convert_drop(execution_tier: TestExecutio
     );
     check_eq_2!(
         initial as u32,
-        CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, initial),
+        CommonWasmRunner::<u32, usize>::call(r as *mut CommonWasmRunner<u32, usize>, initial),
         c"static_cast<uint32_t>(initial) == r.Call(initial)"
     );
 }
@@ -11583,8 +8216,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadConvertDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_CONVERT_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_CONVERT_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -11596,8 +8228,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadConvertDropTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_CONVERT_DROP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_CONVERT_DROP_TEST_VTABLE);
     }
 
     #[inline]
@@ -11682,20 +8313,17 @@ pub unsafe fn run_convert_test(
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                ATOMIC_PREFIX as u8,
-                wasm_op as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 9] as *const u8,
-            __size: 9,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            wasm_op as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     let initial: usize = 0x1111222233334444;
     let local: usize = 0x1111111111111111;
@@ -11706,7 +8334,7 @@ pub unsafe fn run_convert_test(
     );
     check_eq_2!(
         initial as u32,
-        CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, local),
+        CommonWasmRunner::<u32, usize>::call(r as *mut CommonWasmRunner<u32, usize>, local),
         c"static_cast<uint32_t>(initial) == r.Call(local)"
     );
     let expected: usize = rt::known(op)(initial, local);
@@ -11732,50 +8360,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_ADD_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_add_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_ADD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConvertAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAddTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAddTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAddTest,
-                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_add_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConvertAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAddTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAddTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAddTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11794,50 +8379,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_AND_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_and_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_AND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConvertAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAndTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAndTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAndTest,
-                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_and_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConvertAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAndTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAndTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAndTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11857,45 +8399,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_EXCHANGE_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_exchange_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConvertExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConvertExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11914,45 +8418,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_OR_TEST_T
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_or_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_OR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertOrTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConvertOr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertOrTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertOrTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertOrTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_or_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConvertOr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertOrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertOrTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertOrTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertOrTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_or_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11971,50 +8437,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_SUB_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_sub_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_SUB_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertSubTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConvertSub".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertSubTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertSubTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertSubTest,
-                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_sub_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConvertSub".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertSubTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertSubTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertSubTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertSubTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_sub_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12033,50 +8456,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_XOR_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_xor_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_XOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertXorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConvertXor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertXorTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertXorTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertXorTest,
-                >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_xor_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConvertXor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertXorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertXorTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertXorTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertXorTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_xor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12095,50 +8475,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_ADD_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_add_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_ADD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConvertAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAddTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAddTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAddTest,
-                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_add_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConvertAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAddTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAddTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAddTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12157,50 +8494,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_AND_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_and_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_AND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConvertAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAndTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAndTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAndTest,
-                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_and_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConvertAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAndTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAndTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAndTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12220,45 +8514,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_EXCHANGE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_exchange_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConvertExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConvertExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12277,50 +8533,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_OR_TEST_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_or_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_OR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertOrTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConvertOr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertOrTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertOrTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertOrTest,
-                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_or_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConvertOr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertOrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertOrTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertOrTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertOrTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_or_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12339,50 +8552,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_SUB_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_sub_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_SUB_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertSubTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConvertSub".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertSubTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertSubTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertSubTest,
-                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_sub_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConvertSub".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertSubTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertSubTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertSubTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertSubTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_sub_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12401,50 +8571,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_XOR_TEST
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_xor_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_XOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertXorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConvertXor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                502,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertXorTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertXorTest>,
-                >(TestFactoryImplVtable::<
-                    RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertXorTest,
-                >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_xor_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConvertXor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 502), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertXorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertXorTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertXorTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertXorTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_xor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12477,8 +8604,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAddTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_ADD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_ADD_TEST_VTABLE);
     }
 
     #[inline]
@@ -12490,8 +8616,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertAndTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_AND_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_AND_TEST_VTABLE);
     }
 
     #[inline]
@@ -12503,8 +8628,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertExchangeTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_EXCHANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -12516,8 +8640,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertOrTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_OR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_OR_TEST_VTABLE);
     }
 
     #[inline]
@@ -12529,8 +8652,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertSubTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_SUB_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_SUB_TEST_VTABLE);
     }
 
     #[inline]
@@ -12542,8 +8664,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertXorTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_XOR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_XOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -12555,8 +8676,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAddTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_ADD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_ADD_TEST_VTABLE);
     }
 
     #[inline]
@@ -12568,8 +8688,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertAndTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_AND_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_AND_TEST_VTABLE);
     }
 
     #[inline]
@@ -12581,8 +8700,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertExchangeTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_EXCHANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -12594,8 +8712,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertOrTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_OR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_OR_TEST_VTABLE);
     }
 
     #[inline]
@@ -12607,8 +8724,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertSubTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_SUB_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_SUB_TEST_VTABLE);
     }
 
     #[inline]
@@ -12620,8 +8736,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertXorTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_XOR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_XOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -13012,45 +9127,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_COMPARE_E
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_compare_exchange_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_COMPARE_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertCompareExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConvertCompareExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    505,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                505,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                505,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertCompareExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertCompareExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_compare_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConvertCompareExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 505)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 505), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 505), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertCompareExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertCompareExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertCompareExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_convert_compare_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13072,50 +9149,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_COMPARE_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_compare_exchange_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_COMPARE_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertCompareExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConvertCompareExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    505,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                505,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                505,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertCompareExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertCompareExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_compare_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConvertCompareExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 505)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 505), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 505), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertCompareExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertCompareExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertCompareExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_convert_compare_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_convert_compare_exchange(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeU32::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<u32, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -13124,22 +9163,19 @@ pub unsafe fn run_wasm_i64_atomic_convert_compare_exchange(execution_tier: TestE
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     let initial: usize = 0x1111222233334444;
     let local: usize = 0x1111111111111111;
@@ -13150,7 +9186,7 @@ pub unsafe fn run_wasm_i64_atomic_convert_compare_exchange(execution_tier: TestE
     );
     check_eq_2!(
         initial as u32,
-        CommonWasmRunnerUsizeU32::call_3(r as *mut CommonWasmRunnerUsizeU32, initial, local),
+        CommonWasmRunner2::<u32, usize, usize>::call(r as *mut CommonWasmRunner2<u32, usize, usize>, initial, local),
         c"static_cast<uint32_t>(initial) == r.Call(initial, local)"
     );
     let expected = compare_exchange_usize(initial, initial, local);
@@ -13166,10 +9202,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConvertCompareExchangeTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_COMPARE_EXCHANGE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONVERT_COMPARE_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -13181,10 +9214,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConvertCompareExchangeTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_COMPARE_EXCHANGE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONVERT_COMPARE_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -13270,41 +9300,38 @@ pub unsafe fn run_non_const_index_test(
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I64_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_EQ as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                ATOMIC_PREFIX as u8,
-                wasm_op as u8,
-                element_size_log2_of(rep) as u8,
-                0u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 30] as *const u8,
-            __size: 30,
-        },
+        initializer_list::of(&[
+            EXPR_I64_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_EQ as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            ATOMIC_PREFIX as u8,
+            wasm_op as u8,
+            element_size_log2_of(rep) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     let initial: usize = 0x1111222233334444;
     let local: usize = 0x5555666677778888;
@@ -13315,7 +9342,7 @@ pub unsafe fn run_non_const_index_test(
     );
     check_eq_2!(
         initial as u32,
-        CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, local),
+        CommonWasmRunner::<u32, usize>::call(r as *mut CommonWasmRunner<u32, usize>, local),
         c"static_cast<uint32_t>(initial) == r.Call(local)"
     );
     check_eq_2!(
@@ -13344,45 +9371,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_ADD_N
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_add_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_ADD_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConstIndexAddNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_add_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConstIndexAddNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_add_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13404,45 +9393,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_AND_N
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_and_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_AND_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConstIndexAndNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_and_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConstIndexAndNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_and_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13464,45 +9415,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_EXCHA
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_exchange_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_EXCHANGE_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConstIndexExchangeNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_exchange_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConstIndexExchangeNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_exchange_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13524,45 +9437,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_OR_NA
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_or_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_OR_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConstIndexOrNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_or_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConstIndexOrNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_or_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13584,45 +9459,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_SUB_N
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_sub_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_SUB_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConstIndexSubNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_sub_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConstIndexSubNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_sub_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13644,45 +9481,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_XOR_N
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_xor_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_XOR_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConstIndexXorNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_xor_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConstIndexXorNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_xor_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13704,45 +9503,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_ADD_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_add_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_ADD_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexAddNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_add_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexAddNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_add_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13764,45 +9525,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_AND_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_and_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_AND_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexAndNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_and_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexAndNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_and_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13824,45 +9547,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_EXCH
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_exchange_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_EXCHANGE_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexExchangeNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_exchange_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexExchangeNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_exchange_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13884,45 +9569,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_OR_N
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_or_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_OR_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexOrNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_or_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexOrNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_or_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13944,45 +9591,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_SUB_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_sub_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_SUB_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexSubNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_sub_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexSubNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_sub_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14004,45 +9613,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_XOR_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_xor_narrow_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_XOR_NARROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexXorNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    548,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                548,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_xor_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexXorNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 548), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_xor_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14080,8 +9651,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_ADD_NARROW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_ADD_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14093,8 +9663,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_AND_NARROW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_AND_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14106,10 +9675,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_EXCHANGE_NARROW_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_EXCHANGE_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14121,8 +9687,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_OR_NARROW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_OR_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14134,8 +9699,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_SUB_NARROW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_SUB_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14147,8 +9711,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_XOR_NARROW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_XOR_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14160,8 +9723,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_ADD_NARROW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_ADD_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14173,8 +9735,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_AND_NARROW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_AND_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14186,10 +9747,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_EXCHANGE_NARROW_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_EXCHANGE_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14201,8 +9759,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_OR_NARROW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_OR_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14214,8 +9771,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_SUB_NARROW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_SUB_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14227,8 +9783,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorNarrowTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_XOR_NARROW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_XOR_NARROW_TEST_VTABLE);
     }
 
     #[inline]
@@ -14622,31 +10177,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_ADD_T
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_add_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_ADD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicConstIndexAdd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                557,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -14656,10 +10200,18 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_in
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 557,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_add_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddTest>,
+                        UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddTest,
+                    >(TestFactoryImpl::<
+                        RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddTest,
+                    >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_add_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -14679,31 +10231,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_AND_T
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_and_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_AND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicConstIndexAnd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                557,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -14713,10 +10254,18 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_in
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 557,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_and_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndTest>,
+                        UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndTest,
+                    >(TestFactoryImpl::<
+                        RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndTest,
+                    >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_and_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -14737,45 +10286,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_EXCHA
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_exchange_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConstIndexExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConstIndexExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 557)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14794,45 +10305,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_OR_TE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_or_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_OR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicConstIndexOr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_or_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicConstIndexOr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 557)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_or_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14851,31 +10324,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_SUB_T
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_sub_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_SUB_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicConstIndexSub".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                557,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -14885,10 +10347,18 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_in
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 557,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_sub_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubTest>,
+                        UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubTest,
+                    >(TestFactoryImpl::<
+                        RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubTest,
+                    >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_sub_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -14908,31 +10378,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_XOR_T
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_xor_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_XOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_I64AtomicConstIndexXor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                557,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -14942,10 +10401,18 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_in
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 557,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_xor_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorTest>,
+                        UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorTest,
+                    >(TestFactoryImpl::<
+                        RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorTest,
+                    >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_const_index_xor_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -14966,45 +10433,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_ADD_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_add_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_ADD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_add_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 557)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15024,45 +10453,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_AND_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_and_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_AND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_and_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 557)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15084,45 +10475,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_EXCH
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_exchange_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 557)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15141,31 +10494,20 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_OR_T
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_or_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_OR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_I64AtomicConstIndexOr".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                557,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
@@ -15175,10 +10517,18 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_i
                 c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
                 557,
             ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_or_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrTest>,
+                        UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrTest,
+                    >(TestFactoryImpl::<
+                        RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrTest,
+                    >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_or_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -15199,45 +10549,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_SUB_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_sub_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_SUB_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexSub".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_sub_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexSub".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 557)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_sub_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15257,45 +10569,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_XOR_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_xor_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_XOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicConstIndexXor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                557,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_xor_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicConstIndexXor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 557)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 557), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_const_index_xor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15333,8 +10607,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAddTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_ADD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_ADD_TEST_VTABLE);
     }
 
     #[inline]
@@ -15346,8 +10619,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexAndTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_AND_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_AND_TEST_VTABLE);
     }
 
     #[inline]
@@ -15359,8 +10631,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexExchangeTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_EXCHANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -15372,8 +10643,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexOrTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_OR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_OR_TEST_VTABLE);
     }
 
     #[inline]
@@ -15385,8 +10655,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexSubTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_SUB_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_SUB_TEST_VTABLE);
     }
 
     #[inline]
@@ -15398,8 +10667,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicConstIndexXorTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_XOR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_CONST_INDEX_XOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -15411,8 +10679,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAddTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_ADD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_ADD_TEST_VTABLE);
     }
 
     #[inline]
@@ -15424,8 +10691,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexAndTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_AND_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_AND_TEST_VTABLE);
     }
 
     #[inline]
@@ -15437,8 +10703,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexExchangeTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_EXCHANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_EXCHANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -15450,8 +10715,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexOrTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_OR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_OR_TEST_VTABLE);
     }
 
     #[inline]
@@ -15463,8 +10727,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexSubTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_SUB_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_SUB_TEST_VTABLE);
     }
 
     #[inline]
@@ -15476,8 +10739,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicConstIndexXorTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_XOR_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_CONST_INDEX_XOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -15874,45 +11136,7 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_non_cons
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_NARROW_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicNonConstIndexCompareExchangeNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    560,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                560,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                560,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_non_const_index_compare_exchange_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicNonConstIndexCompareExchangeNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 560)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 560), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 560), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeNarrowTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_non_const_index_compare_exchange_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15934,50 +11158,12 @@ pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_non_con
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_NARROW_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeNarrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicNonConstIndexCompareExchangeNarrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    560,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                560,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                560,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeNarrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeNarrowTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_non_const_index_compare_exchange_narrow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicNonConstIndexCompareExchangeNarrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 560)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 560), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 560), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeNarrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeNarrowTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeNarrowTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeNarrowTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_non_const_index_compare_exchange_narrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_non_const_index_compare_exchange_narrow(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeU32::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<u32, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -15986,43 +11172,40 @@ pub unsafe fn run_wasm_i64_atomic_non_const_index_compare_exchange_narrow(execut
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I64_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_EQ as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U as u8,
-                element_size_log2_of(MachineRepresentation::Word16) as u8,
-                0u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 32] as *const u8,
-            __size: 32,
-        },
+        initializer_list::of(&[
+            EXPR_I64_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_EQ as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U as u8,
+            element_size_log2_of(MachineRepresentation::Word16) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     let initial: usize = 0x4444333322221111;
     let local: usize = 0x9999888877776666;
@@ -16033,10 +11216,10 @@ pub unsafe fn run_wasm_i64_atomic_non_const_index_compare_exchange_narrow(execut
     );
     let _cmp = cmp_eq_impl_u16(
         initial as u16,
-        CommonWasmRunnerUsizeU32::call_3(r as *mut CommonWasmRunnerUsizeU32, initial, local),
+        CommonWasmRunner2::<u32, usize, usize>::call(r as *mut CommonWasmRunner2<u32, usize, usize>, initial, local),
     );
     rt::check!(_cmp, v8_fatal, c"static_cast<uint16_t>(initial) == r.Call(initial, local)");
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         compare_exchange_usize(initial, initial, local) as u16,
         TestingModuleBuilder::read_memory::<usize>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0))
             as u16,
@@ -16048,7 +11231,9 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeNarr
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_NARROW_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_NARROW_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -16059,7 +11244,9 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeNar
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_NARROW_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_NARROW_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -16146,45 +11333,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_C
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_non_const_index_compare_exchange_test_test_info()
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicNonConstIndexCompareExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    577,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                577,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                577,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_non_const_index_compare_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicNonConstIndexCompareExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 577)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 577), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 577), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_non_const_index_compare_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16206,50 +11355,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_non_const_index_compare_exchange_test_test_info()
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicNonConstIndexCompareExchange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    577,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                577,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                577,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_non_const_index_compare_exchange_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicNonConstIndexCompareExchange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 577)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 577), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 577), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_non_const_index_compare_exchange_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_non_const_index_compare_exchange(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeU32::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<u32, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -16258,43 +11369,40 @@ pub unsafe fn run_wasm_i64_atomic_non_const_index_compare_exchange(execution_tie
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I64_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_EQ as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 32] as *const u8,
-            __size: 32,
-        },
+        initializer_list::of(&[
+            EXPR_I64_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_EQ as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     let initial: usize = 4444333322221111;
     let local: usize = 0x9999888877776666;
@@ -16305,7 +11413,7 @@ pub unsafe fn run_wasm_i64_atomic_non_const_index_compare_exchange(execution_tie
     );
     check_eq_2!(
         initial as u32,
-        CommonWasmRunnerUsizeU32::call_3(r as *mut CommonWasmRunnerUsizeU32, initial, local),
+        CommonWasmRunner2::<u32, usize, usize>::call(r as *mut CommonWasmRunner2<u32, usize, usize>, initial, local),
         c"static_cast<uint32_t>(initial) == r.Call(initial, local)"
     );
     check_eq_3!(
@@ -16319,11 +11427,9 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexCompareExchangeTest
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -16334,11 +11440,9 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexCompareExchangeTes
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_COMPARE_EXCHANGE_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -16425,45 +11529,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_L
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_non_const_index_load8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_LOAD8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexLoad8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicNonConstIndexLoad8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    594,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                594,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                594,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexLoad8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexLoad8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_non_const_index_load8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicNonConstIndexLoad8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 594)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 594), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 594), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexLoad8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexLoad8UTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexLoad8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_non_const_index_load8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16485,50 +11551,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_non_const_index_load8_u_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_LOAD8_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexLoad8UTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicNonConstIndexLoad8U".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    594,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                594,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                594,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexLoad8UTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexLoad8UTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_non_const_index_load8_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicNonConstIndexLoad8U".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 594)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 594), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 594), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexLoad8UTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexLoad8UTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexLoad8UTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexLoad8UTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_non_const_index_load8_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_non_const_index_load8_u(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -16537,39 +11565,36 @@ pub unsafe fn run_wasm_i64_atomic_non_const_index_load8_u(execution_tier: TestEx
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I64_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_EQ as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD8_U as u8,
-                element_size_log2_of(MachineRepresentation::Word8) as u8,
-                0u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 28] as *const u8,
-            __size: 28,
-        },
+        initializer_list::of(&[
+            EXPR_I64_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_EQ as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD8_U as u8,
+            element_size_log2_of(MachineRepresentation::Word8) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     let expected: usize = 0xffffeeeeddddcccc;
     TestingModuleBuilder::write_memory::<usize>(
@@ -16577,7 +11602,8 @@ pub unsafe fn run_wasm_i64_atomic_non_const_index_load8_u(execution_tier: TestEx
         memory.add(0),
         expected,
     );
-    let _cmp = cmp_eq_impl_u32(expected as u8, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp =
+        logging::cmp_eq_impl_u32(expected as u8, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"static_cast<uint8_t>(expected) == r.Call()");
 }
 
@@ -16586,8 +11612,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicNonConstIndexLoad8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_LOAD8_U_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_NON_CONST_INDEX_LOAD8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -16599,10 +11624,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicNonConstIndexLoad8UTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_LOAD8_U_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_NON_CONST_INDEX_LOAD8_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -16689,45 +11711,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_fail_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_FAIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeFailTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchangeFail".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    608,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                608,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                608,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeFailTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeFailTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeFailTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_fail_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchangeFail".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 608)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 608), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 608), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeFailTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeFailTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeFailTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeFailTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_fail_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16749,50 +11733,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_fail_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_FAIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeFailTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchangeFail".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    608,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                608,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                608,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeFailTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeFailTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeFailTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_fail_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchangeFail".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 608)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 608), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 608), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeFailTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeFailTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeFailTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeFailTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_fail_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange_fail(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -16801,21 +11747,18 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange_fail(execution_tier: TestExec
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+        ]),
     );
     let initial: usize = 0x1111222233334444;
     let local: usize = 0x1111111111111111;
@@ -16827,7 +11770,7 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange_fail(execution_tier: TestExec
     );
     check_eq_3!(
         initial,
-        CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, test, local),
+        CommonWasmRunner2::<usize, usize, usize>::call(r as *mut CommonWasmRunner2<usize, usize, usize>, test, local),
         c"initial == r.Call(test, local)"
     );
     // No memory change on failed compare exchange
@@ -16843,8 +11786,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeFailTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_FAIL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_FAIL_TEST_VTABLE);
     }
 
     #[inline]
@@ -16856,8 +11798,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeFailTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_FAIL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_FAIL_TEST_VTABLE);
     }
 
     #[inline]
@@ -16944,45 +11885,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE3
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_fail_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_FAIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UFailTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchange32UFail".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    625,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                625,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                625,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UFailTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UFailTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UFailTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_fail_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchange32UFail".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 625)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 625), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 625), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UFailTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UFailTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UFailTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UFailTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_fail_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17004,50 +11907,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_fail_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_FAIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UFailTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchange32UFail".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    625,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                625,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                625,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UFailTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UFailTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UFailTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_fail_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchange32UFail".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 625)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 625), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 625), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UFailTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UFailTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UFailTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UFailTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_fail_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u_fail(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerUsizeUsize::construct(execution_tier));
+    rt::object!(r = WasmRunner2::<usize, usize, usize>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -17056,21 +11921,18 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u_fail(execution_tier: Test
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U as u8,
-                element_size_log2_of(MachineRepresentation::Word32) as u8,
-                0,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U as u8,
+            element_size_log2_of(MachineRepresentation::Word32) as u8,
+            0,
+        ]),
     );
     let initial: usize = 0x1111222233334444;
     let test: usize = 0xffffffff;
@@ -17080,9 +11942,9 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u_fail(execution_tier: Test
         memory.add(0),
         initial,
     );
-    let _cmp = cmp_eq_impl_usize(
+    let _cmp = cmp_eq_impl_u32(
         initial as u32,
-        CommonWasmRunnerUsizeUsize::call_usize(r as *mut CommonWasmRunnerUsizeUsize, test, local),
+        CommonWasmRunner2::<usize, usize, usize>::call(r as *mut CommonWasmRunner2<usize, usize, usize>, test, local),
     );
     rt::check!(_cmp, v8_fatal, c"static_cast<uint32_t>(initial) == r.Call(test, local)");
     // No memory change on failed compare exchange
@@ -17098,10 +11960,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UFailTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_FAIL_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_FAIL_TEST_VTABLE);
     }
 
     #[inline]
@@ -17113,10 +11972,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UFailTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_FAIL_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_FAIL_TEST_VTABLE);
     }
 
     #[inline]
@@ -17203,45 +12059,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_STORE_NO_CONSIDERED_E
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_atomic_store_no_considered_effectful_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_STORE_NO_CONSIDERED_EFFECTFUL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicStoreNoConsideredEffectfulTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_AtomicStoreNoConsideredEffectful".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    641,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                641,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                641,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicStoreNoConsideredEffectfulTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffAtomicStoreNoConsideredEffectfulTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffAtomicStoreNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_atomic_store_no_considered_effectful_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_AtomicStoreNoConsideredEffectful".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 641)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 641), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 641), UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicStoreNoConsideredEffectfulTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffAtomicStoreNoConsideredEffectfulTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicStoreNoConsideredEffectfulTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffAtomicStoreNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_atomic_store_no_considered_effectful_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17263,45 +12081,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_STORE_NO_CONSIDERED_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_atomic_store_no_considered_effectful_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_STORE_NO_CONSIDERED_EFFECTFUL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicStoreNoConsideredEffectfulTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_AtomicStoreNoConsideredEffectful".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    641,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                641,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                641,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicStoreNoConsideredEffectfulTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanAtomicStoreNoConsideredEffectfulTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanAtomicStoreNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_atomic_store_no_considered_effectful_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_AtomicStoreNoConsideredEffectful".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 641)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 641), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 641), UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicStoreNoConsideredEffectfulTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanAtomicStoreNoConsideredEffectfulTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicStoreNoConsideredEffectfulTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanAtomicStoreNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_atomic_store_no_considered_effectful_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17311,7 +12091,7 @@ pub unsafe fn run_wasm_atomic_store_no_considered_effectful(execution_tier: Test
         scope_wasm_enforce_bounds_checks =
             FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_enforce_bounds_checks, true)
     );
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory_elems::<isize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<isize>()) as u32,
@@ -17320,36 +12100,33 @@ pub unsafe fn run_wasm_atomic_store_no_considered_effectful(execution_tier: Test
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                load_store_opcode_of(MachineType::Int64(), false) as u8,
-                0u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_CONST as u8,
-                (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((20isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((20isize >> 63) & ((1 << 7) - 1)) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_STORE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_I64_EQZ as u8,
-            ] as *const [u8; 23] as *const u8,
-            __size: 23,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            load_store_opcode_of(MachineType::Int64(), false) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I64_CONST as u8,
+            (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((20isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((20isize >> 63) & ((1 << 7) - 1)) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_STORE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I64_EQZ as u8,
+        ]),
     );
-    let _cmp = cmp_eq_impl_i32_2(1, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp = cmp_eq_impl_i32_2(1, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"1 == r.Call()");
 }
 
@@ -17358,10 +12135,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffAtomicStoreNoConsideredEffectfulTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_STORE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_STORE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE);
     }
 
     #[inline]
@@ -17373,10 +12147,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanAtomicStoreNoConsideredEffectfulTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_STORE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_STORE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE);
     }
 
     #[inline]
@@ -17451,7 +12222,7 @@ pub unsafe fn run_no_effect_test(execution_tier: TestExecutionTier, wasm_op: Was
         scope_wasm_enforce_bounds_checks =
             FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_enforce_bounds_checks, true)
     );
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory_elems::<isize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<isize>()) as u32,
@@ -17460,37 +12231,34 @@ pub unsafe fn run_no_effect_test(execution_tier: TestExecutionTier, wasm_op: Was
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                load_store_opcode_of(MachineType::Int64(), false) as u8,
-                0u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_CONST as u8,
-                (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((20isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((20isize >> 63) & ((1 << 7) - 1)) as u8,
-                ATOMIC_PREFIX as u8,
-                wasm_op as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_DROP as u8,
-                EXPR_I64_EQZ as u8,
-            ] as *const [u8; 24] as *const u8,
-            __size: 24,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            load_store_opcode_of(MachineType::Int64(), false) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I64_CONST as u8,
+            (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((20isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((20isize >> 63) & ((1 << 7) - 1)) as u8,
+            ATOMIC_PREFIX as u8,
+            wasm_op as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_DROP as u8,
+            EXPR_I64_EQZ as u8,
+        ]),
     );
-    let _cmp = cmp_eq_impl_i32_2(1, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp = cmp_eq_impl_i32_2(1, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"1 == r.Call()");
 }
 
@@ -17512,45 +12280,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_ADD_NO_CONSIDERED_EFF
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_atomic_add_no_considered_effectful_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_ADD_NO_CONSIDERED_EFFECTFUL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicAddNoConsideredEffectfulTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_AtomicAddNoConsideredEffectful".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    667,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                667,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                667,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicAddNoConsideredEffectfulTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffAtomicAddNoConsideredEffectfulTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffAtomicAddNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_atomic_add_no_considered_effectful_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_AtomicAddNoConsideredEffectful".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 667)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 667), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 667), UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicAddNoConsideredEffectfulTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffAtomicAddNoConsideredEffectfulTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicAddNoConsideredEffectfulTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffAtomicAddNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_atomic_add_no_considered_effectful_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17572,45 +12302,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_ADD_NO_CONSIDERED_EF
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_atomic_add_no_considered_effectful_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_ADD_NO_CONSIDERED_EFFECTFUL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicAddNoConsideredEffectfulTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_AtomicAddNoConsideredEffectful".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    667,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                667,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                667,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicAddNoConsideredEffectfulTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanAtomicAddNoConsideredEffectfulTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanAtomicAddNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_atomic_add_no_considered_effectful_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_AtomicAddNoConsideredEffectful".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 667)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 667), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 667), UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicAddNoConsideredEffectfulTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanAtomicAddNoConsideredEffectfulTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicAddNoConsideredEffectfulTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanAtomicAddNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_atomic_add_no_considered_effectful_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17623,8 +12315,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffAtomicAddNoConsideredEffectfulTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_ADD_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_ADD_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE);
     }
 
     #[inline]
@@ -17636,10 +12327,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanAtomicAddNoConsideredEffectfulTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_ADD_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_ADD_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE);
     }
 
     #[inline]
@@ -17726,55 +12414,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_EXCHANGE_NO_CONSIDERE
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_atomic_exchange_no_considered_effectful_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicExchangeNoConsideredEffectfulTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_AtomicExchangeNoConsideredEffectful".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    671,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                671,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                671,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicExchangeNoConsideredEffectfulTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            RunWasmAtomics64TestRunWasmLiftoffAtomicExchangeNoConsideredEffectfulTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            RunWasmAtomics64TestRunWasmLiftoffAtomicExchangeNoConsideredEffectfulTest,
-                        >::new_run_wasm_atomics64_test_run_wasm_liftoff_atomic_exchange_no_considered_effectful_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_AtomicExchangeNoConsideredEffectful".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 671)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 671), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 671), UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicExchangeNoConsideredEffectfulTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffAtomicExchangeNoConsideredEffectfulTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicExchangeNoConsideredEffectfulTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffAtomicExchangeNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_atomic_exchange_no_considered_effectful_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17796,55 +12436,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_EXCHANGE_NO_CONSIDER
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_atomic_exchange_no_considered_effectful_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicExchangeNoConsideredEffectfulTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_AtomicExchangeNoConsideredEffectful".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    671,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                671,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                671,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicExchangeNoConsideredEffectfulTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            RunWasmAtomics64TestRunWasmTurbofanAtomicExchangeNoConsideredEffectfulTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            RunWasmAtomics64TestRunWasmTurbofanAtomicExchangeNoConsideredEffectfulTest,
-                        >::new_run_wasm_atomics64_test_run_wasm_turbofan_atomic_exchange_no_considered_effectful_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_AtomicExchangeNoConsideredEffectful".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 671)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 671), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 671), UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicExchangeNoConsideredEffectfulTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanAtomicExchangeNoConsideredEffectfulTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicExchangeNoConsideredEffectfulTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanAtomicExchangeNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_atomic_exchange_no_considered_effectful_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17857,10 +12449,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffAtomicExchangeNoConsideredEffectfulTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE);
     }
 
     #[inline]
@@ -17872,10 +12461,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanAtomicExchangeNoConsideredEffectfulTest 
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE);
     }
 
     #[inline]
@@ -17962,45 +12548,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_COMPARE_EXCHANGE_NO_C
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_atomic_compare_exchange_no_considered_effectful_test_test_info()
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_COMPARE_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicCompareExchangeNoConsideredEffectfulTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_AtomicCompareExchangeNoConsideredEffectful".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    675,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                675,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                675,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicCompareExchangeNoConsideredEffectfulTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffAtomicCompareExchangeNoConsideredEffectfulTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffAtomicCompareExchangeNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_atomic_compare_exchange_no_considered_effectful_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_AtomicCompareExchangeNoConsideredEffectful".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 675)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 675), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 675), UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicCompareExchangeNoConsideredEffectfulTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffAtomicCompareExchangeNoConsideredEffectfulTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffAtomicCompareExchangeNoConsideredEffectfulTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffAtomicCompareExchangeNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_atomic_compare_exchange_no_considered_effectful_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18022,45 +12570,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_COMPARE_EXCHANGE_NO_
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_atomic_compare_exchange_no_considered_effectful_test_test_info()
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_COMPARE_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicCompareExchangeNoConsideredEffectfulTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_AtomicCompareExchangeNoConsideredEffectful".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    675,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                675,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                675,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicCompareExchangeNoConsideredEffectfulTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanAtomicCompareExchangeNoConsideredEffectfulTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanAtomicCompareExchangeNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_atomic_compare_exchange_no_considered_effectful_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_AtomicCompareExchangeNoConsideredEffectful".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 675)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 675), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 675), UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicCompareExchangeNoConsideredEffectfulTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanAtomicCompareExchangeNoConsideredEffectfulTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanAtomicCompareExchangeNoConsideredEffectfulTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanAtomicCompareExchangeNoConsideredEffectfulTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_atomic_compare_exchange_no_considered_effectful_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18070,7 +12580,7 @@ pub unsafe fn run_wasm_atomic_compare_exchange_no_considered_effectful(execution
         scope_wasm_enforce_bounds_checks =
             FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_enforce_bounds_checks, true)
     );
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -18079,48 +12589,45 @@ pub unsafe fn run_wasm_atomic_compare_exchange_no_considered_effectful(execution
     TestingModuleBuilder::set_memory_shared(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                load_store_opcode_of(MachineType::Int64(), false) as u8,
-                0u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (30 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((30isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((30isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((30isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((30isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((30isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((30isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((30isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((30isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((30isize >> 63) & ((1 << 7) - 1)) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_DROP as u8,
-                EXPR_I64_EQZ as u8,
-            ] as *const [u8; 35] as *const u8,
-            __size: 35,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            load_store_opcode_of(MachineType::Int64(), false) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I64_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (30 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((30isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((30isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((30isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((30isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((30isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((30isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((30isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((30isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((30isize >> 63) & ((1 << 7) - 1)) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_DROP as u8,
+            EXPR_I64_EQZ as u8,
+        ]),
     );
-    let _cmp = cmp_eq_impl_i32_2(1, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp = cmp_eq_impl_i32_2(1, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"1 == r.Call()");
 }
 
@@ -18128,7 +12635,9 @@ impl RunWasmAtomics64TestRunWasmLiftoffAtomicCompareExchangeNoConsideredEffectfu
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_COMPARE_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_ATOMIC_COMPARE_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -18139,7 +12648,9 @@ impl RunWasmAtomics64TestRunWasmTurbofanAtomicCompareExchangeNoConsideredEffectf
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_COMPARE_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_ATOMIC_COMPARE_EXCHANGE_NO_CONSIDERED_EFFECTFUL_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -18226,45 +12737,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_USE_ONLY_LOW
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_use_only_low_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_USE_ONLY_LOW_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyLowWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicLoadUseOnlyLowWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    689,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                689,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                689,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyLowWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyLowWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_use_only_low_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicLoadUseOnlyLowWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 689)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 689), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 689), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyLowWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyLowWordTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyLowWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_use_only_low_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18286,50 +12759,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_USE_ONLY_LO
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_use_only_low_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_USE_ONLY_LOW_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyLowWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicLoadUseOnlyLowWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    689,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                689,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                689,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyLowWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyLowWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_use_only_low_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicLoadUseOnlyLowWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 689)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 689), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 689), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyLowWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyLowWordTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyLowWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_use_only_low_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_load_use_only_low_word(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -18345,26 +12780,23 @@ pub unsafe fn run_wasm_i64_atomic_load_use_only_low_word(execution_tier: TestExe
     // Test that we can use just the low word of an I64AtomicLoad.
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     check_eq_2!(
         0x90abcdef,
-        CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>),
+        CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>),
         c"0x90abcdef == r.Call()"
     );
 }
@@ -18374,8 +12806,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyLowWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_USE_ONLY_LOW_WORD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_USE_ONLY_LOW_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -18387,8 +12818,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyLowWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_USE_ONLY_LOW_WORD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_USE_ONLY_LOW_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -18475,45 +12905,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_USE_ONLY_HIG
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_use_only_high_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_USE_ONLY_HIGH_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyHighWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicLoadUseOnlyHighWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    702,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                702,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                702,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyHighWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyHighWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_use_only_high_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicLoadUseOnlyHighWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 702)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 702), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 702), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyHighWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyHighWordTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyHighWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_load_use_only_high_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18535,50 +12927,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_USE_ONLY_HI
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_use_only_high_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_USE_ONLY_HIGH_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyHighWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicLoadUseOnlyHighWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    702,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                702,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                702,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyHighWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyHighWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_use_only_high_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicLoadUseOnlyHighWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 702)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 702), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 702), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyHighWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyHighWordTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyHighWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_load_use_only_high_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_load_use_only_high_word(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -18594,36 +12948,33 @@ pub unsafe fn run_wasm_i64_atomic_load_use_only_high_word(execution_tier: TestEx
     // Test that we can use just the high word of an I64AtomicLoad.
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_LOAD as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_I64_CONST as u8,
-                (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((32isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((32isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_ROR as u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 23] as *const u8,
-            __size: 23,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_LOAD as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I64_CONST as u8,
+            (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((32isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((32isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_ROR as u8,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
-    let _cmp = cmp_eq_impl_i32_2(0x12345678, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp = cmp_eq_impl_i32_2(0x12345678, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"0x12345678 == r.Call()");
 }
 
@@ -18632,8 +12983,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicLoadUseOnlyHighWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_USE_ONLY_HIGH_WORD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_LOAD_USE_ONLY_HIGH_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -18645,10 +12995,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicLoadUseOnlyHighWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_USE_ONLY_HIGH_WORD_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_LOAD_USE_ONLY_HIGH_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -18735,45 +13082,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_USE_ONLY_LOW_
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_use_only_low_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_USE_ONLY_LOW_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyLowWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAddUseOnlyLowWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    717,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                717,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                717,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyLowWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyLowWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_use_only_low_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAddUseOnlyLowWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 717)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 717), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 717), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyLowWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyLowWordTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyLowWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_use_only_low_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18795,50 +13104,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_USE_ONLY_LOW
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_use_only_low_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_USE_ONLY_LOW_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyLowWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAddUseOnlyLowWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    717,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                717,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                717,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyLowWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyLowWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_use_only_low_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAddUseOnlyLowWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 717)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 717), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 717), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyLowWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyLowWordTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyLowWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_use_only_low_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_add_use_only_low_word(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -18854,37 +13125,34 @@ pub unsafe fn run_wasm_i64_atomic_add_use_only_low_word(execution_tier: TestExec
     // Test that we can use just the low word of an I64AtomicLoad.
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1isize >> 63) & ((1 << 7) - 1)) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_ADD as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 22] as *const u8,
-            __size: 22,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1isize >> 63) & ((1 << 7) - 1)) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_ADD as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     check_eq_2!(
         0x90abcdef,
-        CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>),
+        CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>),
         c"0x90abcdef == r.Call()"
     );
 }
@@ -18894,8 +13162,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyLowWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_USE_ONLY_LOW_WORD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_USE_ONLY_LOW_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -18907,8 +13174,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyLowWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_USE_ONLY_LOW_WORD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_USE_ONLY_LOW_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -18995,45 +13261,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_USE_ONLY_HIGH
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_use_only_high_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_USE_ONLY_HIGH_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyHighWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicAddUseOnlyHighWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    731,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                731,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                731,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyHighWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyHighWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_use_only_high_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicAddUseOnlyHighWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 731)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 731), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 731), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyHighWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyHighWordTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyHighWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_add_use_only_high_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19055,50 +13283,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_USE_ONLY_HIG
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_use_only_high_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_USE_ONLY_HIGH_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyHighWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicAddUseOnlyHighWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    731,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                731,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                731,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyHighWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyHighWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_use_only_high_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicAddUseOnlyHighWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 731)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 731), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 731), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyHighWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyHighWordTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyHighWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_add_use_only_high_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_add_use_only_high_word(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -19114,47 +13304,44 @@ pub unsafe fn run_wasm_i64_atomic_add_use_only_high_word(execution_tier: TestExe
     // Test that we can use just the high word of an I64AtomicLoad.
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1isize >> 63) & ((1 << 7) - 1)) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_ADD as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_I64_CONST as u8,
-                (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((32isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((32isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_ROR as u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 34] as *const u8,
-            __size: 34,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1isize >> 63) & ((1 << 7) - 1)) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_ADD as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I64_CONST as u8,
+            (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((32isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((32isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_ROR as u8,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
-    let _cmp = cmp_eq_impl_i32_2(0x12345678, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp = cmp_eq_impl_i32_2(0x12345678, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"0x12345678 == r.Call()");
 }
 
@@ -19163,8 +13350,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicAddUseOnlyHighWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_USE_ONLY_HIGH_WORD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_ADD_USE_ONLY_HIGH_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -19176,8 +13362,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicAddUseOnlyHighWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_USE_ONLY_HIGH_WORD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_ADD_USE_ONLY_HIGH_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -19264,45 +13449,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_use_only_low_word_test_test_info()
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_LOW_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyLowWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchangeUseOnlyLowWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    746,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                746,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                746,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyLowWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyLowWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_use_only_low_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchangeUseOnlyLowWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 746)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 746), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 746), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyLowWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyLowWordTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyLowWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_use_only_low_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19324,59 +13471,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_use_only_low_word_test_test_info()
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_LOW_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyLowWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchangeUseOnlyLowWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    746,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                746,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                746,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyLowWordTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyLowWordTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyLowWordTest,
-                    >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_use_only_low_word_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchangeUseOnlyLowWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 746)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 746), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 746), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyLowWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyLowWordTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyLowWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_use_only_low_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange_use_only_low_word(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -19392,48 +13492,45 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange_use_only_low_word(execution_t
     // Test that we can use just the low word of an I64AtomicLoad.
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                ((*memory.add(1) & ((1i32 << 7) - 1) as usize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 7) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 14) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 21) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 28) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 35) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 42) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 49) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 56) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                ((*memory.add(1) as isize >> 63) & ((1i32 << 7) - 1) as isize) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 33] as *const u8,
-            __size: 33,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            ((*memory.add(1) & ((1i32 << 7) - 1) as usize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 7) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 14) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 21) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 28) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 35) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 42) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 49) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 56) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            ((*memory.add(1) as isize >> 63) & ((1i32 << 7) - 1) as isize) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     check_eq_2!(
         0x90abcdef,
-        CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>),
+        CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>),
         c"0x90abcdef == r.Call()"
     );
 }
@@ -19442,7 +13539,9 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyLowWordTes
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_LOW_WORD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_LOW_WORD_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -19453,7 +13552,9 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyLowWordTe
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_LOW_WORD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_LOW_WORD_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -19540,54 +13641,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_use_only_high_word_test_test_info()
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyHighWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchangeUseOnlyHighWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    760,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                760,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                760,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyHighWordTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyHighWordTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyHighWordTest,
-                    >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_use_only_high_word_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchangeUseOnlyHighWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 760)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 760), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 760), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyHighWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyHighWordTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyHighWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange_use_only_high_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19609,50 +13663,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_use_only_high_word_test_test_info()
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyHighWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchangeUseOnlyHighWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    760,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                760,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                760,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyHighWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyHighWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_use_only_high_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchangeUseOnlyHighWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 760)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 760), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 760), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyHighWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyHighWordTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyHighWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange_use_only_high_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange_use_only_high_word(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -19668,58 +13684,55 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange_use_only_high_word(execution_
     // Test that we can use just the high word of an I64AtomicLoad.
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                ((*memory.add(1) & ((1i32 << 7) - 1) as usize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 7) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 14) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 21) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 28) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 35) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 42) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 49) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                (((*memory.add(1) as isize >> 56) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
-                ((*memory.add(1) as isize >> 63) & ((1i32 << 7) - 1) as isize) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_I64_CONST as u8,
-                (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((32isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((32isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_ROR as u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 45] as *const u8,
-            __size: 45,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            ((*memory.add(1) & ((1i32 << 7) - 1) as usize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 7) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 14) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 21) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 28) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 35) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 42) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 49) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            (((*memory.add(1) as isize >> 56) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
+            ((*memory.add(1) as isize >> 63) & ((1i32 << 7) - 1) as isize) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I64_CONST as u8,
+            (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((32isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((32isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_ROR as u8,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
-    let _cmp = cmp_eq_impl_i32_2(0x12345678, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp = cmp_eq_impl_i32_2(0x12345678, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"0x12345678 == r.Call()");
 }
 
@@ -19727,7 +13740,9 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchangeUseOnlyHighWordTe
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -19738,7 +13753,9 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchangeUseOnlyHighWordT
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -19825,45 +13842,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_USE_ONLY
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_use_only_low_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_USE_ONLY_LOW_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyLowWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicExchangeUseOnlyLowWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    776,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                776,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                776,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyLowWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyLowWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_use_only_low_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicExchangeUseOnlyLowWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 776)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 776), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 776), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyLowWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyLowWordTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyLowWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_use_only_low_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19885,50 +13864,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_USE_ONL
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_use_only_low_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_USE_ONLY_LOW_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyLowWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicExchangeUseOnlyLowWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    776,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                776,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                776,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyLowWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyLowWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_use_only_low_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicExchangeUseOnlyLowWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 776)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 776), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 776), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyLowWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyLowWordTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyLowWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyLowWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_use_only_low_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_exchange_use_only_low_word(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -19944,37 +13885,34 @@ pub unsafe fn run_wasm_i64_atomic_exchange_use_only_low_word(execution_tier: Tes
     // Test that we can use just the low word of an I64AtomicLoad.
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1isize >> 63) & ((1 << 7) - 1)) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_EXCHANGE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 22] as *const u8,
-            __size: 22,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1isize >> 63) & ((1 << 7) - 1)) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_EXCHANGE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
     check_eq_2!(
         0x90abcdef,
-        CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>),
+        CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>),
         c"0x90abcdef == r.Call()"
     );
 }
@@ -19984,10 +13922,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyLowWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_USE_ONLY_LOW_WORD_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_USE_ONLY_LOW_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -19999,10 +13934,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyLowWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_USE_ONLY_LOW_WORD_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_USE_ONLY_LOW_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -20089,45 +14021,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_USE_ONLY
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_use_only_high_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyHighWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicExchangeUseOnlyHighWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    790,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                790,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                790,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyHighWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyHighWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_use_only_high_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicExchangeUseOnlyHighWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 790)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 790), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 790), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyHighWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyHighWordTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyHighWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_exchange_use_only_high_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20149,50 +14043,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_USE_ONL
 
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_use_only_high_word_test_test_info() {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyHighWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicExchangeUseOnlyHighWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    790,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                790,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                790,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyHighWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyHighWordTest>>(TestFactoryImplVtable::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_use_only_high_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicExchangeUseOnlyHighWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 790)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 790), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 790), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyHighWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyHighWordTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyHighWordTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyHighWordTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_exchange_use_only_high_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_exchange_use_only_high_word(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -20208,47 +14064,44 @@ pub unsafe fn run_wasm_i64_atomic_exchange_use_only_high_word(execution_tier: Te
     // Test that we can use just the high word of an I64AtomicLoad.
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1isize >> 63) & ((1 << 7) - 1)) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_EXCHANGE as u8,
-                element_size_log2_of(MachineRepresentation::Word64) as u8,
-                0u8,
-                EXPR_I64_CONST as u8,
-                (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((32isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((32isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_ROR as u8,
-                EXPR_I32_CONVERT_I64 as u8,
-            ] as *const [u8; 34] as *const u8,
-            __size: 34,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1isize >> 63) & ((1 << 7) - 1)) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_EXCHANGE as u8,
+            element_size_log2_of(MachineRepresentation::Word64) as u8,
+            0,
+            EXPR_I64_CONST as u8,
+            (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((32isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((32isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_ROR as u8,
+            EXPR_I32_CONVERT_I64 as u8,
+        ]),
     );
-    let _cmp = cmp_eq_impl_i32_2(0x12345678, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp = cmp_eq_impl_i32_2(0x12345678, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"0x12345678 == r.Call()");
 }
 
@@ -20257,10 +14110,7 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicExchangeUseOnlyHighWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -20272,10 +14122,7 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicExchangeUseOnlyHighWordTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_EXCHANGE_USE_ONLY_HIGH_WORD_TEST_VTABLE);
     }
 
     #[inline]
@@ -20362,54 +14209,7 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE3
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_zero_extended_test_test_info()
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_ZERO_EXTENDED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UZeroExtendedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_I64AtomicCompareExchange32UZeroExtended".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    805,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                805,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                805,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UZeroExtendedTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UZeroExtendedTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UZeroExtendedTest,
-                    >::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_zero_extended_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_I64AtomicCompareExchange32UZeroExtended".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 805)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 805), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 805), UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UZeroExtendedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UZeroExtendedTest>, UniquePtrRunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UZeroExtendedTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UZeroExtendedTest>::new_run_wasm_atomics64_test_run_wasm_liftoff_i64_atomic_compare_exchange32_u_zero_extended_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20431,59 +14231,12 @@ pub static RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE
 pub unsafe fn start_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_zero_extended_test_test_info()
  {
     *RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_ZERO_EXTENDED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UZeroExtendedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_I64AtomicCompareExchange32UZeroExtended".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    805,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                805,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(),
-                805,
-            ),
-            UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UZeroExtendedTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UZeroExtendedTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UZeroExtendedTest,
-                    >::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_zero_extended_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmAtomics64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_I64AtomicCompareExchange32UZeroExtended".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 805)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 805), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-atomics64-unittest.cc".as_ptr(), 805), UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UZeroExtendedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UZeroExtendedTest>, UniquePtrRunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UZeroExtendedTest>(TestFactoryImpl::<RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UZeroExtendedTest>::new_run_wasm_atomics64_test_run_wasm_turbofan_i64_atomic_compare_exchange32_u_zero_extended_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u_zero_extended(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     let memory = TestingModuleBuilder::add_memory_elems::<usize>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         (WASM_PAGE_SIZE / size_of::<usize>()) as u32,
@@ -20495,46 +14248,43 @@ pub unsafe fn run_wasm_i64_atomic_compare_exchange32_u_zero_extended(execution_t
     // value.
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0x1234567800000000isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x1234567800000000isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x1234567800000000isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x1234567800000000isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x1234567800000000isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x1234567800000000isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x1234567800000000isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x1234567800000000isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0x1234567800000000isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I64_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0isize >> 63) & ((1 << 7) - 1)) as u8,
-                ATOMIC_PREFIX as u8,
-                EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U as u8,
-                element_size_log2_of(MachineRepresentation::Word32) as u8,
-                0u8,
-                EXPR_I64_EQZ as u8,
-            ] as *const [u8; 33] as *const u8,
-            __size: 33,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0x1234567800000000isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x1234567800000000isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x1234567800000000isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x1234567800000000isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x1234567800000000isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x1234567800000000isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x1234567800000000isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x1234567800000000isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0x1234567800000000isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I64_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0isize >> 63) & ((1 << 7) - 1)) as u8,
+            ATOMIC_PREFIX as u8,
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U as u8,
+            element_size_log2_of(MachineRepresentation::Word32) as u8,
+            0,
+            EXPR_I64_EQZ as u8,
+        ]),
     );
-    let _cmp = cmp_eq_impl_i32_2(1, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp = cmp_eq_impl_i32_2(1, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"1 == r.Call()");
 }
 
@@ -20542,7 +14292,9 @@ impl RunWasmAtomics64TestRunWasmLiftoffI64AtomicCompareExchange32UZeroExtendedTe
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_ZERO_EXTENDED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_LIFTOFF_I64_ATOMIC_COMPARE_EXCHANGE32_U_ZERO_EXTENDED_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -20553,7 +14305,9 @@ impl RunWasmAtomics64TestRunWasmTurbofanI64AtomicCompareExchange32UZeroExtendedT
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = &raw const RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_ZERO_EXTENDED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            RUN_WASM_ATOMICS64_TEST_RUN_WASM_TURBOFAN_I64_ATOMIC_COMPARE_EXCHANGE32_U_ZERO_EXTENDED_TEST_VTABLE
+        );
     }
 
     #[inline]

@@ -7,42 +7,47 @@
 
 use crate::include::v8_internal::{KB, MB};
 use crate::lib::bit::bit_ceil;
-use crate::lib::map::{MapI32I32PairZoneAllocator, __map_const_iterator, ne_tree_const_iterator};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::{TreeConstIteratorI32ValueTypeI32, TreeNodeI32I32};
+use crate::lib::map::{MapConstIteratorI32I32, MapI32I32ZoneAllocator, ne_tree_const_iterator};
+use crate::lib::string_view::string_view;
+use crate::lib::tree::TreeNodeI32I32ValueType;
 use crate::lib::tuple::{
-    Get, Get_13, Get_2, Get_21, Get_22, Get_3, Get_5, TupleI32ByteArrayI32, TupleI32U32I32_2, TupleI32U32I32_3,
-    TupleImpl1_2, TupleU16U16Label, get, make_tuple, make_tuple_10, make_tuple_12, make_tuple_14, make_tuple_5,
-    make_tuple_6, make_tuple_7, make_tuple_8, tuple_2, tuple_3, tuple_5, tuple_9,
+    TupleI32I32Label_2, TupleI32I32U32, TupleI32_2, get_mut_i32, make_tuple, make_tuple_10, make_tuple_13,
+    make_tuple_2, make_tuple_5, make_tuple_7, make_tuple_8, make_tuple_9, tuple_0, tuple_1_2, tuple_1_3, tuple_4,
+    tuple_6,
 };
+use crate::src::base::template_utils;
 use crate::src::base::bounds::is_in_range;
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::src::base::flags::Flags;
+use crate::src::base::iterator::New;
 use crate::src::base::logging::{check, unreachable};
 use crate::src::base::macros::round_up;
 use crate::src::base::vector::ConstVector;
 use crate::src::codegen::label::{Label, LabelDistance};
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::globals::{AllocationType, BITS_PER_BYTE, INT32_SIZE};
+use crate::src::compiler::turboshaft::{assembler, operations};
 use crate::src::copies::lib::tuple;
+use crate::src::copies::lib::tuple::{
+    TupleI32I32, TupleI32Label, TupleI32StackCheckFlag, TupleLabelByteArray, TupleStandardCharacterSetLabel,
+    TupleU16Label, TupleU32Label, get_mut_i32_0_i32_3, get_mut_i32_1_i32,
+};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::fixed_primitive_array::{
-    ByteArray, PrimitiveArrayBase, PrimitiveArrayBaseTrustedByteArray, TrustedByteArray,
-};
+use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_regexp::RegExpData;
 use crate::src::regexp::regexp::IrregexpResult;
 use crate::src::regexp::regexp_ast::{CharacterRange, StandardCharacterSet};
 use crate::src::regexp::regexp_bytecode_peephole::BytecodePeepholeOptimization;
 use crate::src::regexp::regexp_bytecodes::{
-    Bytecode, BytecodeOperandType, BytecodeOperandsBase, BytecodeOperandsBaseChar,
-    BytecodeOperandsBaseCheckNotCharacterAfterMinusAnd, BytecodeOperandsBaseJumpTarget,
-    BytecodeOperandsBaseSkipUntilOneOfMasked, BytecodeOperandsBaseSkipUntilOneOfMasked3, BytecodeOperandsBase_2,
-    BytecodeOperandsBase_3, BytecodeOperandsBase_4, Bytecodes, OperandTypeTraitsChar,
+    Bytecode, BytecodeOperandType, BytecodeOperandsBase, BytecodeOperandsBase0, BytecodeOperandsBase1,
+    BytecodeOperandsBaseBitTable, BytecodeOperandsBaseChar, BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd,
+    BytecodeOperandsBaseJumpTarget, BytecodeOperandsBaseUint32, BytecodeOperandsBase_2, Bytecodes,
+    OperandTypeTraitsChar,
 };
 use crate::src::regexp::regexp_macro_assembler::{
     IrregexpImplementation, RegExpMacroAssembler, RegExpMacroAssemblerGlobalMode, RegExpMacroAssemblerMode,
@@ -52,6 +57,7 @@ use crate::src::utils::memcopy::mem_copy;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneMapLess, ZoneVector};
 use crate::src::zone::zone_list::ZoneList;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::NewWithU;
 use rt::offset_of;
 
 #[repr(C)]
@@ -72,7 +78,7 @@ pub struct BytecodeWriter {
 impl BytecodeWriter {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const BYTECODE_WRITER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(BYTECODE_WRITER_VTABLE);
         ZoneMapLess::<i32, i32>::destroy(&raw mut (*this).jump_edges);
     }
 
@@ -82,19 +88,19 @@ impl BytecodeWriter {
     pub unsafe fn pc(this: *const Self) -> i32 { (*this).pc }
 
     #[inline]
-    pub unsafe fn buffer(this: *mut Self) -> *mut ZoneVector<u8> { &raw mut (*this).buffer }
+    pub unsafe fn buffer_mut(this: *mut Self) -> *mut ZoneVector<u8> { &raw mut (*this).buffer }
 
     #[inline]
-    pub unsafe fn buffer_const(this: *const Self) -> *const ZoneVector<u8> { &raw const (*this).buffer }
+    pub unsafe fn buffer(this: *const Self) -> *const ZoneVector<u8> { &raw const (*this).buffer }
 
     #[inline]
     pub unsafe fn length(this: *const Self) -> u32 { (*this).pc as u32 }
 
     #[inline]
-    pub unsafe fn jump_edges(this: *mut Self) -> *mut ZoneMapLess<i32, i32> { &raw mut (*this).jump_edges }
+    pub unsafe fn jump_edges_mut(this: *mut Self) -> *mut ZoneMapLess<i32, i32> { &raw mut (*this).jump_edges }
 
     #[inline]
-    pub unsafe fn jump_edges_const(this: *const Self) -> *const ZoneMapLess<i32, i32> { &raw const (*this).jump_edges }
+    pub unsafe fn jump_edges(this: *const Self) -> *const ZoneMapLess<i32, i32> { &raw const (*this).jump_edges }
 
     /// The buffer into which code and relocation info are generated.
     pub const INITIAL_BUFFER_SIZE_IN_BYTES: i32 = 1 * KB;
@@ -166,7 +172,7 @@ impl BytecodeGenerator {
     }
 
     #[inline]
-    pub unsafe fn record_comment(this: *mut Self, comment: basic_string_view<i8, CharTraitsI8>) {}
+    pub unsafe fn record_comment(this: *mut Self, comment: string_view) {}
 
     #[inline]
     pub unsafe fn masm(this: *mut Self) -> *mut MacroAssembler { std::ptr::null_mut::<MacroAssembler>() }
@@ -262,7 +268,7 @@ pub struct BytecodeGeneratorVtable {
     pub write_current_position_to_register: unsafe fn(*mut BytecodeGenerator, i32, i32),
     pub clear_registers: unsafe fn(*mut BytecodeGenerator, i32, i32),
     pub write_stack_pointer_to_register: unsafe fn(*mut BytecodeGenerator, i32),
-    pub record_comment: unsafe fn(*mut BytecodeGenerator, basic_string_view<i8, CharTraitsI8>),
+    pub record_comment: unsafe fn(*mut BytecodeGenerator, string_view),
     pub masm: unsafe fn(*mut BytecodeGenerator) -> *mut MacroAssembler,
     pub implementation: unsafe fn(*mut BytecodeGenerator) -> u32,
     pub set_backtrack_limit: unsafe fn(*mut BytecodeGenerator, u32),
@@ -404,7 +410,7 @@ pub static BYTECODE_GENERATOR_VTABLE: rt::Const<(
             push_backtrack: BytecodeGenerator::push_backtrack,
             push_current_position: BytecodeGenerator::push_current_position,
             push_register: |p0, p1, p2| unsafe {
-                BytecodeGenerator::push_register(p0, p1, StackCheckFlag::stack_check_flag(p2))
+                BytecodeGenerator::push_register(p0, p1, StackCheckFlag::from_raw(p2))
             },
             read_current_position_from_register: BytecodeGenerator::read_current_position_from_register,
             read_stack_pointer_from_register: BytecodeGenerator::read_stack_pointer_from_register,
@@ -432,7 +438,7 @@ pub static BYTECODE_GENERATOR_VTABLE: rt::Const<(
             set_global_mode: |p0, p1| unsafe {
                 RegExpMacroAssembler::set_global_mode(
                     p0 as *mut RegExpMacroAssembler,
-                    RegExpMacroAssemblerGlobalMode::global_mode(p1),
+                    RegExpMacroAssemblerGlobalMode::from_raw(p1),
                 )
             },
         },
@@ -465,13 +471,14 @@ impl BytecodeWriter {
     #[inline]
     pub unsafe fn emit_with_value<T: Copy>(this: *mut Self, value: T, offset: i32) {
         let new_pc_within_bc = (*this).pc.wrapping_add(offset);
-        *(ZoneVector::<u8>::data(&raw mut (*this).buffer).offset(new_pc_within_bc as isize) as *mut T) = value;
+        *(ZoneVector::<u8>::data_mut(&raw mut (*this).buffer).offset(new_pc_within_bc as isize) as *mut T) = value;
     }
 
     /// Templated code emission.
     pub unsafe fn emit<
         Args0: Copy,
         Args1: Copy,
+        T: Copy,
         const BYTECODE: u8,
         const N: u8,
         const M: u8,
@@ -482,33 +489,40 @@ impl BytecodeWriter {
         args: Args0,
         args_2: Args1,
     ) where
+        T: New<Args0, Args1, *mut Args0, *mut Args1>,
+        *mut T: Get<Args0, 0, Args0, Args1> + Get<Args1, 1, Args0, Args1>,
         Self: EmitOperand<Args0, N> + EmitOperand<Args1, M>,
     {
-        let mut arguments_tuple =
-            make_tuple::<Args0, Args1, tuple_2<Args0, Args1>, *mut Args0, *mut Args1>(args, args_2);
-        Self::emit_bytecode(this, Bytecode::bytecode(BYTECODE));
-        BytecodeOperandsBase::<BYTECODE, N, M>::for_each_operand_with_index::<Args0, Args1, K, L>(
-            &mut BytecodeWriterEmitClosure::<BYTECODE, Args0, Args1> {
+        let mut arguments_tuple = make_tuple_2::<Args0, Args1, T, *mut Args0, *mut Args1>(args, args_2);
+        Self::emit_bytecode(this, Bytecode::from_raw(BYTECODE));
+        BytecodeOperandsBase::<BYTECODE, N, M>::for_each_operand_with_index::<Args0, Args1, T, K, L>(
+            &mut BytecodeWriterEmitClosure::<BYTECODE, Args0, Args1, T> {
                 arguments_tuple: &raw mut arguments_tuple,
                 this_: this,
+                _of: std::marker::PhantomData,
             },
         );
-        Self::finalize(this, Bytecode::bytecode(BYTECODE));
+        Self::finalize(this, Bytecode::from_raw(BYTECODE));
     }
 
-    pub unsafe fn emit_3<Args0: Copy, const BYTECODE: u8, const N: u8, const M: i32>(this: *mut Self, args: Args0)
-    where
+    pub unsafe fn emit_3<Args0: Copy, T: Copy, const BYTECODE: u8, const N: u8, const M: i32>(
+        this: *mut Self,
+        args: Args0,
+    ) where
+        T: NewWithU<Args0, *mut Args0>,
+        *mut T: operations::Get<Args0>,
         Self: EmitOperand<Args0, N>,
     {
-        let mut arguments_tuple = make_tuple_14::<Args0>(args);
-        Self::emit_bytecode(this, Bytecode::bytecode(BYTECODE));
-        BytecodeOperandsBase_2::<BYTECODE, N>::for_each_operand_with_index::<Args0, M>(
-            &mut BytecodeWriterEmitClosure_2::<BYTECODE, Args0> {
+        let mut arguments_tuple = make_tuple_13::<Args0, T, *mut Args0>(args);
+        Self::emit_bytecode(this, Bytecode::from_raw(BYTECODE));
+        BytecodeOperandsBase1::<BYTECODE, N>::for_each_operand_with_index::<Args0, T, M>(
+            &mut BytecodeWriterEmitClosure_2::<BYTECODE, Args0, T> {
                 arguments_tuple: &raw mut arguments_tuple,
                 this_: this,
+                _of: std::marker::PhantomData,
             },
         );
-        Self::finalize(this, Bytecode::bytecode(BYTECODE));
+        Self::finalize(this, Bytecode::from_raw(BYTECODE));
     }
 
     pub unsafe fn emit_label<
@@ -527,25 +541,25 @@ impl BytecodeWriter {
     ) where
         Self: EmitOperand<Args0, N> + EmitOperand<Args0, M>,
     {
-        let mut arguments_tuple = make_tuple_12::<Args0, Args0, *mut Label>(args, args_2, args_3);
-        Self::emit_bytecode(this, Bytecode::bytecode(BYTECODE));
+        let mut arguments_tuple = make_tuple::<Args0, Args0, *mut Label>(args, args_2, args_3);
+        Self::emit_bytecode(this, Bytecode::from_raw(BYTECODE));
         BytecodeOperandsBaseJumpTarget::<BYTECODE, N, M>::for_each_operand_with_index::<Args0, K, L, N2>(
             &mut BytecodeWriterEmitClosureLabel::<BYTECODE, Args0> {
                 arguments_tuple: &raw mut arguments_tuple,
                 this_: this,
             },
         );
-        Self::finalize(this, Bytecode::bytecode(BYTECODE));
+        Self::finalize(this, Bytecode::from_raw(BYTECODE));
     }
 
     pub unsafe fn emit_2<const BYTECODE: u8>(this: *mut Self) {
         let mut arguments_tuple = tuple::make_tuple();
-        Self::emit_bytecode(this, Bytecode::bytecode(BYTECODE));
-        BytecodeOperandsBase_4::<BYTECODE>::for_each_operand_with_index(&mut BytecodeWriterEmitClosure_4::<BYTECODE> {
+        Self::emit_bytecode(this, Bytecode::from_raw(BYTECODE));
+        BytecodeOperandsBase0::<BYTECODE>::for_each_operand_with_index(&mut BytecodeWriterEmitClosure_4::<BYTECODE> {
             arguments_tuple: &raw mut arguments_tuple,
             this_: this,
         });
-        Self::finalize(this, Bytecode::bytecode(BYTECODE));
+        Self::finalize(this, Bytecode::from_raw(BYTECODE));
     }
 
     pub unsafe fn emit_4<
@@ -568,14 +582,14 @@ impl BytecodeWriter {
         Self: EmitOperand<Args2, N>,
     {
         let mut arguments_tuple = make_tuple_5::<i32, Args2, *mut Label>(args, args_2, args_3, args_4, args_5, args_6);
-        Self::emit_bytecode(this, Bytecode::bytecode(BYTECODE));
-        BytecodeOperandsBase_3::<BYTECODE, N>::for_each_operand_with_index::<Args2, M, K, L, N2>(
+        Self::emit_bytecode(this, Bytecode::from_raw(BYTECODE));
+        BytecodeOperandsBase_2::<BYTECODE, N>::for_each_operand_with_index::<Args2, M, K, L, N2>(
             &mut BytecodeWriterEmitClosure_3::<BYTECODE, Args2> {
                 arguments_tuple: &raw mut arguments_tuple,
                 this_: this,
             },
         );
-        Self::finalize(this, Bytecode::bytecode(BYTECODE));
+        Self::finalize(this, Bytecode::from_raw(BYTECODE));
     }
 
     pub unsafe fn emit_u32<const BYTECODE: u8, const N: u8>(
@@ -592,14 +606,14 @@ impl BytecodeWriter {
     {
         let mut arguments_tuple =
             make_tuple_8::<i32, u32, u32, *mut Label>(args, args_2, args_3, args_4, args_5, args_6, args_7);
-        Self::emit_bytecode(this, Bytecode::bytecode(BYTECODE));
+        Self::emit_bytecode(this, Bytecode::from_raw(BYTECODE));
         BytecodeOperandsBaseChar::<BYTECODE, N>::for_each_operand_with_index(&mut BytecodeWriterEmitClosureU32::<
             BYTECODE,
         > {
             arguments_tuple: &raw mut arguments_tuple,
             this_: this,
         });
-        Self::finalize(this, Bytecode::bytecode(BYTECODE));
+        Self::finalize(this, Bytecode::from_raw(BYTECODE));
     }
 
     pub unsafe fn get_checked_basic_operand_value<T: Copy>(this: *mut Self, value: T) -> T { value }
@@ -617,14 +631,14 @@ impl BytecodeWriter {
     #[inline]
     pub unsafe fn emit_with_value_u8(this: *mut Self, value: u8, offset: i32) {
         let new_pc_within_bc = (*this).pc.wrapping_add(offset);
-        *ZoneVector::<u8>::data(&raw mut (*this).buffer).offset(new_pc_within_bc as isize) = value;
+        *ZoneVector::<u8>::data_mut(&raw mut (*this).buffer).offset(new_pc_within_bc as isize) = value;
     }
 
     /// Helpers for peephole optimization.
     pub unsafe fn overwrite_value(this: *mut Self, value: u32, absolute_offset: i32) {
         // TODO(jgruber): Consider specializing this function; there should be very
         // few uses (updating jump offsets).
-        *(ZoneVector::<u8>::data(&raw mut (*this).buffer).offset(absolute_offset as isize) as *mut u32) = value;
+        *(ZoneVector::<u8>::data_mut(&raw mut (*this).buffer).offset(absolute_offset as isize) as *mut u32) = value;
     }
 
     #[inline]
@@ -669,7 +683,7 @@ impl BytecodeWriter {
     // TODO(jgruber): Move all Writer methods before Generator methods.
 
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        (*this).vptr = &raw const BYTECODE_WRITER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(BYTECODE_WRITER_VTABLE);
         (*this).buffer = ZoneVector::<u8>::new(zone);
         (*this).pc = 0;
         ZoneMapLess::<i32, i32>::construct(&raw mut (*this).jump_edges, zone);
@@ -677,7 +691,7 @@ impl BytecodeWriter {
 
     pub unsafe fn expand_buffer(this: *mut Self, new_size: usize) {
         // TODO(jgruber): It's not necessary to default-initialize new elements.
-        ZoneVector::<u8>::resize_u8(&raw mut (*this).buffer, new_size);
+        ZoneVector::<u8>::resize(&raw mut (*this).buffer, new_size);
     }
 
     /// MUST start and end at a bytecode boundary.
@@ -688,7 +702,7 @@ impl BytecodeWriter {
         // data contains. Let's at least verify alignment.
         // TODO(jgruber): We could use BytecodeIterator to verify in DEBUG.
         mem_copy(
-            ZoneVector::<u8>::data(&raw mut (*this).buffer).offset((*this).pc as isize) as *mut rt::c_void,
+            ZoneVector::<u8>::data_mut(&raw mut (*this).buffer).offset((*this).pc as isize) as *mut rt::c_void,
             data as *const rt::c_void,
             len as usize,
         );
@@ -705,33 +719,28 @@ impl BytecodeWriter {
         let start_pc = (*this).pc;
         Self::emit_raw_bytecode_stream(
             this,
-            ZoneVector::<u8>::data_const(Self::buffer_const(src_writer)).offset(src_offset as isize),
+            ZoneVector::<u8>::data(Self::buffer(src_writer)).offset(src_offset as isize),
             length,
         );
         // Copy jumps in range.
-        let src_edges = Self::jump_edges_const(src_writer);
-        let mut jump_iter = MapI32I32PairZoneAllocator::lower_bound_const(
-            src_edges as *const MapI32I32PairZoneAllocator,
-            &raw const src_offset,
-        );
+        let src_edges = Self::jump_edges(src_writer);
+        let mut jump_iter =
+            MapI32I32ZoneAllocator::lower_bound(src_edges as *const MapI32I32ZoneAllocator, &raw const src_offset);
         // Iterate over all jumps that start in the copied range.
-        while ne_tree_const_iterator::<i32, i32, TreeNodeI32I32>(
+        while ne_tree_const_iterator::<i32, i32, TreeNodeI32I32ValueType>(
             jump_iter,
-            MapI32I32PairZoneAllocator::end_const(src_edges as *const MapI32I32PairZoneAllocator),
-        ) && (*__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::arrow(&raw const jump_iter)).first
-            < src_offset.wrapping_add(length)
+            MapI32I32ZoneAllocator::end(src_edges as *const MapI32I32ZoneAllocator),
+        ) && (*MapConstIteratorI32I32::arrow(&raw const jump_iter)).first < src_offset.wrapping_add(length)
         {
-            let old_source =
-                (*__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::arrow(&raw const jump_iter)).first;
-            let mut old_target =
-                (*__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::arrow(&raw const jump_iter)).second;
+            let old_source = (*MapConstIteratorI32I32::arrow(&raw const jump_iter)).first;
+            let mut old_target = (*MapConstIteratorI32I32::arrow(&raw const jump_iter)).second;
             let mut new_source = start_pc.wrapping_add(old_source.wrapping_sub(src_offset));
-            MapI32I32PairZoneAllocator::emplace::<*mut i32, *mut i32, *mut i32, *mut i32, (), ()>(
+            MapI32I32ZoneAllocator::emplace::<*mut i32, *mut i32, *mut i32, *mut i32>(
                 &raw mut (*this).jump_edges.base,
                 &raw mut new_source,
                 &raw mut old_target,
             );
-            __map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::post_inc(&raw mut jump_iter, 0);
+            MapConstIteratorI32I32::post_inc(&raw mut jump_iter, 0);
         }
     }
 
@@ -752,9 +761,9 @@ impl BytecodeGenerator {
     /// and deallocated upon destruction of the assembler.
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, mode: RegExpMacroAssemblerMode) {
         RegExpMacroAssembler::construct(this as *mut RegExpMacroAssembler, isolate, zone, mode);
-        BytecodeWriter::construct(&raw mut (*this).base_bytecode_writer, zone);
-        (*this).base_regexp_macro_assembler.vptr = &raw const BYTECODE_GENERATOR_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_bytecode_writer.vptr = &raw const BYTECODE_GENERATOR_VTABLE.0.1.slots as *const rt::Table;
+        BytecodeWriter::construct(rt::base_after::<RegExpMacroAssembler, _, _>(this), zone);
+        (*this).base_regexp_macro_assembler.vptr = rt::table!(BYTECODE_GENERATOR_VTABLE);
+        (*this).base_bytecode_writer.vptr = rt::table!(BYTECODE_GENERATOR_VTABLE, 1);
         (*this).backtrack = Label::new();
         (*this).advance_current_start = 0;
         (*this).advance_current_offset = 0;
@@ -763,12 +772,12 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_regexp_macro_assembler.vptr = &raw const BYTECODE_GENERATOR_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_bytecode_writer.vptr = &raw const BYTECODE_GENERATOR_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_regexp_macro_assembler.vptr = rt::table!(BYTECODE_GENERATOR_VTABLE);
+        (*this).base_bytecode_writer.vptr = rt::table!(BYTECODE_GENERATOR_VTABLE, 1);
         if (*this).backtrack.is_linked() {
             Label::unuse(&raw mut (*this).backtrack);
         }
-        BytecodeWriter::destroy(&raw mut (*this).base_bytecode_writer);
+        BytecodeWriter::destroy(rt::base_after::<RegExpMacroAssembler, _, _>(this));
         RegExpMacroAssembler::destroy(this as *mut RegExpMacroAssembler);
     }
 
@@ -781,11 +790,8 @@ impl BytecodeWriter {
     pub unsafe fn emit_u16(this: *mut Self, args: u16, args_2: u16, args_3: u16, args_4: *mut Label) {
         let mut arguments_tuple = make_tuple_10::<*mut Label>(args, args_2, args_3, args_4);
         Self::emit_bytecode(this, Bytecode::CheckNotCharacterAfterMinusAnd);
-        BytecodeOperandsBaseCheckNotCharacterAfterMinusAnd::for_each_operand_with_index(
-            &mut BytecodeWriterEmitClosureCheckNotCharacterAfterMinusAnd {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
+        BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::for_each_operand_with_index(
+            &mut BytecodeWriterEmitClosureU16 { arguments_tuple: &raw mut arguments_tuple, this_: this },
         );
         Self::finalize(this, Bytecode::CheckNotCharacterAfterMinusAnd);
     }
@@ -805,12 +811,12 @@ impl BytecodeWriter {
         args_11: *mut Label,
         args_12: *mut Label,
     ) {
-        let mut arguments_tuple = make_tuple_7::<i32, *mut Label>(
+        let mut arguments_tuple = make_tuple_9::<i32, *mut Label>(
             args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
         );
         Self::emit_bytecode(this, Bytecode::SkipUntilOneOfMasked);
-        BytecodeOperandsBaseSkipUntilOneOfMasked::for_each_operand_with_index(
-            &mut BytecodeWriterEmitClosureSkipUntilOneOfMasked {
+        BytecodeOperandsBaseUint32::for_each_operand_with_index(
+            &mut BytecodeWriterEmitClosureU32SkipUntilOneOfMasked {
                 arguments_tuple: &raw mut arguments_tuple,
                 this_: this,
             },
@@ -841,114 +847,107 @@ impl BytecodeWriter {
         args_19: u32,
         args_20: *mut Label,
     ) {
-        let mut arguments_tuple = make_tuple_6::<i32, Handle<ByteArray>, *mut Label>(
+        let mut arguments_tuple = make_tuple_7::<i32, Handle<ByteArray>, *mut Label>(
             args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12, args_13,
             args_14, args_15, args_16, args_17, args_18, args_19, args_20,
         );
         Self::emit_bytecode(this, Bytecode::SkipUntilOneOfMasked3);
-        BytecodeOperandsBaseSkipUntilOneOfMasked3::for_each_operand_with_index(
-            &mut BytecodeWriterEmitClosureSkipUntilOneOfMasked3 {
-                arguments_tuple: &raw mut arguments_tuple,
-                this_: this,
-            },
-        );
+        BytecodeOperandsBaseBitTable::for_each_operand_with_index(&mut BytecodeWriterEmitClosureByteArrayHandle {
+            arguments_tuple: &raw mut arguments_tuple,
+            this_: this,
+        });
         Self::finalize(this, Bytecode::SkipUntilOneOfMasked3);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriterEmitClosure_2<const BYTECODE: u8, Args0> {
-    pub arguments_tuple: *mut crate::lib::tuple::tuple<Args0>,
+pub struct BytecodeWriterEmitClosure_2<const BYTECODE: u8, Args0, T = tuple_1_3> {
+    pub arguments_tuple: *mut T,
     pub this_: *mut BytecodeWriter,
+    pub _of: std::marker::PhantomData<Args0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriterEmitClosure<const BYTECODE: u8, Args0, Args1> {
-    pub arguments_tuple: *mut tuple_2<Args0, Args1>,
+pub struct BytecodeWriterEmitClosure<const BYTECODE: u8, Args0, Args1, T = TupleI32Label> {
+    pub arguments_tuple: *mut T,
     pub this_: *mut BytecodeWriter,
+    pub _of: std::marker::PhantomData<(Args0, Args1)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeWriterEmitClosureLabel<const BYTECODE: u8, Args0> {
-    pub arguments_tuple: *mut tuple_3<Args0, Args0, *mut Label>,
+    pub arguments_tuple: *mut crate::lib::tuple::tuple<Args0, Args0, *mut Label>,
     pub this_: *mut BytecodeWriter,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeWriterEmitClosure_3<const BYTECODE: u8, Args2> {
-    pub arguments_tuple: *mut tuple_9<
-        i32,
-        i32,
-        Args2,
-        i32,
-        *mut Label,
-        *mut Label,
-        TupleImpl1_2<i32, i32, Args2, i32, *mut Label, *mut Label>,
-    >,
+    pub arguments_tuple: *mut tuple_6<i32, i32, Args2, i32, *mut Label, *mut Label>,
     pub this_: *mut BytecodeWriter,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriterEmitClosureCheckNotCharacterAfterMinusAnd {
-    pub arguments_tuple: *mut TupleU16U16Label,
+pub struct BytecodeWriterEmitClosureU16 {
+    pub arguments_tuple: *mut tuple_4<u16, u16, u16, *mut Label>,
     pub this_: *mut BytecodeWriter,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriterEmitClosureSkipUntilOneOfMasked3 {
-    pub arguments_tuple: *mut TupleI32ByteArrayI32,
+pub struct BytecodeWriterEmitClosureByteArrayHandle {
+    pub arguments_tuple: *mut TupleI32_2<i32, Handle<ByteArray>, *mut Label>,
     pub this_: *mut BytecodeWriter,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeWriterEmitClosureU32<const BYTECODE: u8> {
-    pub arguments_tuple: *mut TupleI32U32I32_3,
+    pub arguments_tuple: *mut TupleI32I32Label_2,
     pub this_: *mut BytecodeWriter,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeWriterEmitClosure_4<const BYTECODE: u8> {
-    pub arguments_tuple: *mut tuple_5,
+    pub arguments_tuple: *mut tuple_0,
     pub this_: *mut BytecodeWriter,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeWriterEmitClosureSkipUntilOneOfMasked {
-    pub arguments_tuple: *mut TupleI32U32I32_2,
+pub struct BytecodeWriterEmitClosureU32SkipUntilOneOfMasked {
+    pub arguments_tuple: *mut TupleI32I32U32,
     pub this_: *mut BytecodeWriter,
 }
 
-impl<const BYTECODE: u8, Args0: Copy> BytecodeWriterEmitClosure_2<BYTECODE, Args0> {
+impl<const BYTECODE: u8, Args0: Copy, T: Copy> BytecodeWriterEmitClosure_2<BYTECODE, Args0, T> {
     #[inline]
     pub unsafe fn call<const N: i32, const M: u8>(this: *const Self)
     where
+        *mut T: operations::Get<Args0>,
         BytecodeWriter: EmitOperand<Args0, M>,
     {
         let offset: i32 = N;
-        let value = *get::<Args0>((*this).arguments_tuple);
+        let value = *<*mut T as operations::Get<Args0>>::get((*this).arguments_tuple);
         <BytecodeWriter as EmitOperand<Args0, M>>::emit_operand((*this).this_, value, offset);
     }
 }
 
-impl<const BYTECODE: u8, Args0: Copy, Args1: Copy> BytecodeWriterEmitClosure<BYTECODE, Args0, Args1> {
+impl<const BYTECODE: u8, Args0: Copy, Args1: Copy, T: Copy> BytecodeWriterEmitClosure<BYTECODE, Args0, Args1, T> {
     #[inline]
-    pub unsafe fn call<const N: i32, T: Copy, const INDEX: usize, const M: u8>(this: *const Self)
+    pub unsafe fn call<const N: i32, U: Copy, const INDEX: usize, const M: u8>(this: *const Self)
     where
-        *mut tuple_2<Args0, Args1>: Get_2<*mut T, INDEX, Args0, Args1>,
-        BytecodeWriter: EmitOperand<T, M>,
+        *mut T: Get<U, INDEX, Args0, Args1>,
+        BytecodeWriter: EmitOperand<U, M>,
     {
         let offset: i32 = N;
-        let value = *<*mut tuple_2<Args0, Args1> as Get_2<*mut T, INDEX, Args0, Args1>>::get((*this).arguments_tuple);
-        <BytecodeWriter as EmitOperand<T, M>>::emit_operand((*this).this_, value, offset);
+        let value = *<*mut T as Get<U, INDEX, Args0, Args1>>::get((*this).arguments_tuple);
+        <BytecodeWriter as EmitOperand<U, M>>::emit_operand((*this).this_, value, offset);
     }
 }
 
@@ -956,40 +955,26 @@ impl<const BYTECODE: u8, Args2: Copy> BytecodeWriterEmitClosure_3<BYTECODE, Args
     #[inline]
     pub unsafe fn call<const N: i32, T: Copy, const INDEX: usize, const M: u8>(this: *const Self)
     where
-        *mut tuple_9<
-            i32,
-            i32,
-            Args2,
-            i32,
-            *mut Label,
-            *mut Label,
-            TupleImpl1_2<i32, i32, Args2, i32, *mut Label, *mut Label>,
-        >: Get_22<T, INDEX>,
+        *mut tuple_6<i32, i32, Args2, i32, *mut Label, *mut Label>: GetI32_3<T, INDEX>,
         BytecodeWriter: EmitOperand<T, M>,
     {
         let offset: i32 = N;
-        let value = *<*mut tuple_9<
-            i32,
-            i32,
-            Args2,
-            i32,
-            *mut Label,
-            *mut Label,
-            TupleImpl1_2<i32, i32, Args2, i32, *mut Label, *mut Label>,
-        > as Get_22<T, INDEX>>::get((*this).arguments_tuple);
+        let value = *<*mut tuple_6<i32, i32, Args2, i32, *mut Label, *mut Label> as GetI32_3<T, INDEX>>::get(
+            (*this).arguments_tuple,
+        );
         <BytecodeWriter as EmitOperand<T, M>>::emit_operand((*this).this_, value, offset);
     }
 }
 
-impl BytecodeWriterEmitClosureSkipUntilOneOfMasked {
+impl BytecodeWriterEmitClosureU32SkipUntilOneOfMasked {
     #[inline]
     pub unsafe fn call<const N: i32, T: Copy, const INDEX: usize, const M: u8>(this: *const Self)
     where
-        *mut TupleI32U32I32_2: Get_5<T, INDEX>,
+        *mut TupleI32I32U32: GetI32<T, INDEX>,
         BytecodeWriter: EmitOperand<T, M>,
     {
         let offset: i32 = N;
-        let value = *<*mut TupleI32U32I32_2 as Get_5<T, INDEX>>::get((*this).arguments_tuple);
+        let value = *<*mut TupleI32I32U32 as GetI32<T, INDEX>>::get((*this).arguments_tuple);
         <BytecodeWriter as EmitOperand<T, M>>::emit_operand((*this).this_, value, offset);
     }
 }
@@ -998,25 +983,38 @@ impl<const BYTECODE: u8> BytecodeWriterEmitClosureU32<BYTECODE> {
     #[inline]
     pub unsafe fn call<const N: i32, T: Copy, const INDEX: usize, const M: u8>(this: *const Self)
     where
-        *mut TupleI32U32I32_3: Get_21<T, INDEX>,
+        *mut TupleI32I32Label_2: GetI32_2<T, INDEX>,
         BytecodeWriter: EmitOperand<T, M>,
     {
         let offset: i32 = N;
-        let value = *<*mut TupleI32U32I32_3 as Get_21<T, INDEX>>::get((*this).arguments_tuple);
+        let value = *<*mut TupleI32I32Label_2 as GetI32_2<T, INDEX>>::get((*this).arguments_tuple);
         <BytecodeWriter as EmitOperand<T, M>>::emit_operand((*this).this_, value, offset);
     }
 }
 
-impl BytecodeWriterEmitClosureSkipUntilOneOfMasked3 {
+impl BytecodeWriterEmitClosureByteArrayHandle {
     #[inline]
-    pub unsafe fn call<const N: i32, T: Copy, const INDEX: usize, const M: u8>(this: *const Self)
+    pub unsafe fn call_bc0_advance_by(this: *const Self) {
+        let offset: i32 = 4;
+        let value = *get_mut_i32_1_i32((*this).arguments_tuple);
+        BytecodeWriter::emit_operand_i32((*this).this_, value, offset);
+    }
+
+    #[inline]
+    pub unsafe fn call_bc0_cp_offset(this: *const Self) {
+        let offset: i32 = 2;
+        let value = *get_mut_i32_0_i32_3((*this).arguments_tuple);
+        BytecodeWriter::emit_operand_i32((*this).this_, value, offset);
+    }
+
+    #[inline]
+    pub unsafe fn call<const N: i32, T: Copy, const INDEX: usize, const M: usize, const K: u8>(this: *const Self)
     where
-        *mut TupleI32ByteArrayI32: Get_13<T, INDEX>,
-        BytecodeWriter: EmitOperand<T, M>,
+        BytecodeWriter: EmitOperand<T, K>,
     {
         let offset: i32 = N;
-        let value = *<*mut TupleI32ByteArrayI32 as Get_13<T, INDEX>>::get((*this).arguments_tuple);
-        <BytecodeWriter as EmitOperand<T, M>>::emit_operand((*this).this_, value, offset);
+        let value = *get_mut_i32::<T, INDEX, M>((*this).arguments_tuple);
+        <BytecodeWriter as EmitOperand<T, K>>::emit_operand((*this).this_, value, offset);
     }
 }
 
@@ -1024,104 +1022,65 @@ impl<const BYTECODE: u8, Args0: Copy> BytecodeWriterEmitClosureLabel<BYTECODE, A
     #[inline]
     pub unsafe fn call<const N: i32, T: Copy, const INDEX: usize, const M: u8>(this: *const Self)
     where
-        *mut tuple_3<Args0, Args0, *mut Label>: Get<*mut T, INDEX, Args0, Args0, *mut Label>,
+        *mut crate::lib::tuple::tuple<Args0, Args0, *mut Label>:
+            assembler::Get<*mut T, INDEX, Args0, Args0, *mut Label>,
         BytecodeWriter: EmitOperand<T, M>,
     {
         let offset: i32 = N;
-        let value = *<*mut tuple_3<Args0, Args0, *mut Label> as Get<*mut T, INDEX, Args0, Args0, *mut Label>>::get(
-            (*this).arguments_tuple,
-        );
+        let value = *<*mut crate::lib::tuple::tuple<Args0, Args0, *mut Label> as assembler::Get<
+            *mut T,
+            INDEX,
+            Args0,
+            Args0,
+            *mut Label,
+        >>::get((*this).arguments_tuple);
         <BytecodeWriter as EmitOperand<T, M>>::emit_operand((*this).this_, value, offset);
     }
 }
 
-impl BytecodeWriterEmitClosureCheckNotCharacterAfterMinusAnd {
+impl BytecodeWriterEmitClosureU16 {
     #[inline]
     pub unsafe fn call<const N: i32, T: Copy, const INDEX: usize, const M: u8>(this: *const Self)
     where
-        *mut TupleU16U16Label: Get_3<*mut T, INDEX, u16, u16, u16, *mut Label>,
+        *mut tuple_4<u16, u16, u16, *mut Label>: template_utils::Get<*mut T, INDEX, u16, u16, u16, *mut Label, 0>,
         BytecodeWriter: EmitOperand<T, M>,
     {
         let offset: i32 = N;
-        let value =
-            *<*mut TupleU16U16Label as Get_3<*mut T, INDEX, u16, u16, u16, *mut Label>>::get((*this).arguments_tuple);
+        let value = *<*mut tuple_4<u16, u16, u16, *mut Label> as template_utils::Get<
+            *mut T,
+            INDEX,
+            u16,
+            u16,
+            u16,
+            *mut Label,
+            0,
+        >>::get((*this).arguments_tuple);
         <BytecodeWriter as EmitOperand<T, M>>::emit_operand((*this).this_, value, offset);
     }
 }
 
-pub type BytecodeWriterEmitClosureWriteCurrentPositionToRegister =
-    BytecodeWriterEmitClosure<{ Bytecode::WriteCurrentPositionToRegister as u8 }, i32, i32>;
+pub type BytecodeWriterEmitClosureByteArray =
+    BytecodeWriterEmitClosure<{ Bytecode::CheckBitInTable as u8 }, *mut Label, Handle<ByteArray>, TupleLabelByteArray>;
 
-pub type BytecodeWriterEmitClosureSetRegister = BytecodeWriterEmitClosure<{ Bytecode::SetRegister as u8 }, i32, i32>;
+pub trait EmitOperand<T, const OPERAND_TYPE: u8>: Sized {
+    unsafe fn emit_operand(this: *mut BytecodeWriter, value: T, offset: i32);
+}
 
-pub type BytecodeWriterEmitClosureClearRegisters =
-    BytecodeWriterEmitClosure<{ Bytecode::ClearRegisters as u8 }, i32, i32>;
+pub trait Get<T, const IP: usize, _Tp0, _Tp1>: Sized {
+    unsafe fn get(__t: Self) -> *mut T;
+}
 
-pub type BytecodeWriterEmitClosureAdvanceRegister =
-    BytecodeWriterEmitClosure<{ Bytecode::AdvanceRegister as u8 }, i32, i32>;
+pub trait GetI32_3<T, const IP: usize>: Sized {
+    unsafe fn get(__t: Self) -> *mut T;
+}
 
-pub type BytecodeWriterEmitClosureCheckCharacterLT =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckCharacterLT as u8 }, u16, *mut Label>;
+pub trait GetI32<T, const IP: usize>: Sized {
+    unsafe fn get(__t: *mut TupleI32I32U32) -> *mut T;
+}
 
-pub type BytecodeWriterEmitClosureCheckCharacterGT =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckCharacterGT as u8 }, u16, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckNotCharacter =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotCharacter as u8 }, u32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheck4Chars =
-    BytecodeWriterEmitClosure<{ Bytecode::Check4Chars as u8 }, u32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckNot4Chars =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNot4Chars as u8 }, u32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckCharacter =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckCharacter as u8 }, u32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureSkipUntilBitInTable =
-    BytecodeWriterEmitClosure_3<{ Bytecode::SkipUntilBitInTable as u8 }, Handle<ByteArray>>;
-
-pub type BytecodeWriterEmitClosureCheckNotBackRefNoCaseUnicodeBackward =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckNotBackRefNoCase =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCase as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckAtStart =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckAtStart as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckNotBackRefNoCaseBackward =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckPosition =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckPosition as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureIfRegisterEqPos =
-    BytecodeWriterEmitClosure<{ Bytecode::IfRegisterEqPos as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureAdvanceCpAndGoto =
-    BytecodeWriterEmitClosure<{ Bytecode::AdvanceCpAndGoto as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckNotBackRefNoCaseUnicode =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckNotAtStart =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotAtStart as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckNotBackRefBackward =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefBackward as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckNotBackRef =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRef as u8 }, i32, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckSpecialClassRanges =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckSpecialClassRanges as u8 }, StandardCharacterSet, *mut Label>;
-
-pub type BytecodeWriterEmitClosureCheckBitInTable =
-    BytecodeWriterEmitClosure<{ Bytecode::CheckBitInTable as u8 }, *mut Label, Handle<ByteArray>>;
-
-pub type BytecodeWriterEmitClosurePushRegister =
-    BytecodeWriterEmitClosure<{ Bytecode::PushRegister as u8 }, i32, StackCheckFlag>;
+pub trait GetI32_2<T, const IP: usize>: Sized {
+    unsafe fn get(__t: *mut TupleI32I32Label_2) -> *mut T;
+}
 
 impl BytecodeWriter {
     pub unsafe fn get_checked_basic_operand_value_char(this: *mut Self, value: u32) -> u16 { value as u16 }
@@ -1131,19 +1090,13 @@ impl BytecodeWriter {
     pub unsafe fn get_checked_basic_operand_value_stack_check_flag(this: *mut Self, value: StackCheckFlag) -> u8 {
         value as u8
     }
-}
 
-pub trait EmitOperand<T, const OPERAND_TYPE: u8>: Sized {
-    unsafe fn emit_operand(this: *mut BytecodeWriter, value: T, offset: i32);
-}
-
-impl BytecodeWriter {
     pub unsafe fn emit_operand_char(this: *mut Self, value: u32, offset: i32) {
         Self::emit_with_value::<u16>(this, Self::get_checked_basic_operand_value_char(this, value), offset);
     }
 
     pub unsafe fn emit_operand_jump_target(this: *mut Self, value: u32, offset: i32) {
-        MapI32I32PairZoneAllocator::emplace::<*mut i32, *mut i32, i32, i32, (), ()>(
+        MapI32I32ZoneAllocator::emplace::<*mut i32, *mut i32, i32, i32>(
             &raw mut (*this).jump_edges.base,
             &mut (*this).pc.wrapping_add(offset),
             &mut (value as i32),
@@ -1160,12 +1113,7 @@ impl BytecodeWriter {
     }
 }
 
-impl EmitOperand<i32, { BytecodeOperandType::BoundsCheckOffset as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, value: i32, offset: i32) {
-        BytecodeWriter::emit_operand::<i32>(this, value, offset)
-    }
-}
+rt::forward!(BytecodeWriter as EmitOperand<i32, { BytecodeOperandType::BoundsCheckOffset as u8 }>: emit_operand(this: *mut Self, value: i32, offset: i32) = Self::emit_operand::<i32>);
 
 impl<const N: u8> EmitOperand<u16, N> for BytecodeWriter {
     #[inline(always)]
@@ -1181,66 +1129,19 @@ impl<const N: u8> EmitOperand<i16, N> for BytecodeWriter {
     }
 }
 
-impl EmitOperand<i32, { BytecodeOperandType::Int32 as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, value: i32, offset: i32) {
-        BytecodeWriter::emit_operand::<i32>(this, value, offset)
-    }
-}
-
-impl EmitOperand<StandardCharacterSet, { BytecodeOperandType::StandardCharacterSet as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, value: StandardCharacterSet, offset: i32) {
-        BytecodeWriter::emit_operand::<StandardCharacterSet>(this, value, offset)
-    }
-}
-
-impl EmitOperand<u32, { BytecodeOperandType::Uint32 as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, value: u32, offset: i32) {
-        BytecodeWriter::emit_operand::<u32>(this, value, offset)
-    }
-}
-
-impl EmitOperand<u32, { BytecodeOperandType::Char as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, value: u32, offset: i32) {
-        BytecodeWriter::emit_operand_char(this, value, offset)
-    }
-}
-
-impl EmitOperand<i32, { BytecodeOperandType::Int16 as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, value: i32, offset: i32) {
-        BytecodeWriter::emit_operand_i32(this, value, offset)
-    }
-}
-
-impl EmitOperand<i32, { BytecodeOperandType::Offset as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, value: i32, offset: i32) {
-        BytecodeWriter::emit_operand_i32(this, value, offset)
-    }
-}
-
-impl EmitOperand<i32, { BytecodeOperandType::Register as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, value: i32, offset: i32) {
-        BytecodeWriter::emit_operand_register(this, value, offset)
-    }
-}
-
-impl EmitOperand<StackCheckFlag, { BytecodeOperandType::StackCheckFlag as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, value: StackCheckFlag, offset: i32) {
-        BytecodeWriter::emit_operand_stack_check_flag(this, value, offset)
-    }
-}
+rt::forward!(BytecodeWriter as EmitOperand<i32, { BytecodeOperandType::Int32 as u8 }>: emit_operand(this: *mut Self, value: i32, offset: i32) = Self::emit_operand::<i32>);
+rt::forward!(BytecodeWriter as EmitOperand<StandardCharacterSet, { BytecodeOperandType::StandardCharacterSet as u8 }>: emit_operand(this: *mut Self, value: StandardCharacterSet, offset: i32) = Self::emit_operand::<StandardCharacterSet>);
+rt::forward!(BytecodeWriter as EmitOperand<u32, { BytecodeOperandType::Uint32 as u8 }>: emit_operand(this: *mut Self, value: u32, offset: i32) = Self::emit_operand::<u32>);
+rt::forward!(BytecodeWriter as EmitOperand<u32, { BytecodeOperandType::Char as u8 }>: emit_operand(this: *mut Self, value: u32, offset: i32) = Self::emit_operand_char);
+rt::forward!(BytecodeWriter as EmitOperand<i32, { BytecodeOperandType::Int16 as u8 }>: emit_operand(this: *mut Self, value: i32, offset: i32) = Self::emit_operand_i32);
+rt::forward!(BytecodeWriter as EmitOperand<i32, { BytecodeOperandType::Offset as u8 }>: emit_operand(this: *mut Self, value: i32, offset: i32) = Self::emit_operand_i32);
+rt::forward!(BytecodeWriter as EmitOperand<i32, { BytecodeOperandType::Register as u8 }>: emit_operand(this: *mut Self, value: i32, offset: i32) = Self::emit_operand_register);
+rt::forward!(BytecodeWriter as EmitOperand<StackCheckFlag, { BytecodeOperandType::StackCheckFlag as u8 }>: emit_operand(this: *mut Self, value: StackCheckFlag, offset: i32) = Self::emit_operand_stack_check_flag);
 
 impl BytecodeWriter {
     pub unsafe fn patch_jump(this: *mut Self, target: i32, absolute_offset: i32) {
         Self::overwrite_value(this, target as u32, absolute_offset);
-        *MapI32I32PairZoneAllocator::index(&raw mut (*this).jump_edges.base, &raw const absolute_offset) = target;
+        *MapI32I32ZoneAllocator::index_copy(&raw mut (*this).jump_edges.base, &raw const absolute_offset) = target;
     }
 
     pub unsafe fn emit_operand_label(this: *mut Self, label: *mut Label, offset: i32) {
@@ -1248,7 +1149,7 @@ impl BytecodeWriter {
         let mut pos: i32 = 0;
         if (*label).is_bound() {
             pos = (*label).pos();
-            MapI32I32PairZoneAllocator::emplace::<*const i32, *mut i32, *const i32, *mut i32, (), ()>(
+            MapI32I32ZoneAllocator::emplace::<*const i32, *mut i32, *const i32, *mut i32>(
                 &raw mut (*this).jump_edges.base,
                 &raw const current_pc,
                 &raw mut pos,
@@ -1263,12 +1164,7 @@ impl BytecodeWriter {
     }
 }
 
-impl EmitOperand<*mut Label, { BytecodeOperandType::JumpTarget as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, label: *mut Label, offset: i32) {
-        BytecodeWriter::emit_operand_label(this, label, offset)
-    }
-}
+rt::forward!(BytecodeWriter as EmitOperand<*mut Label, { BytecodeOperandType::JumpTarget as u8 }>: emit_operand(this: *mut Self, label: *mut Label, offset: i32) = Self::emit_operand_label);
 
 impl BytecodeWriter {
     pub unsafe fn emit_operand_byte_array(this: *mut Self, table: Handle<ByteArray>, offset: i32) {
@@ -1290,12 +1186,7 @@ impl BytecodeWriter {
     }
 }
 
-impl EmitOperand<Handle<ByteArray>, { BytecodeOperandType::BitTable as u8 }> for BytecodeWriter {
-    #[inline(always)]
-    unsafe fn emit_operand(this: *mut Self, table: Handle<ByteArray>, offset: i32) {
-        BytecodeWriter::emit_operand_byte_array(this, table, offset)
-    }
-}
+rt::forward!(BytecodeWriter as EmitOperand<Handle<ByteArray>, { BytecodeOperandType::BitTable as u8 }>: emit_operand(this: *mut Self, table: Handle<ByteArray>, offset: i32) = Self::emit_operand_byte_array);
 
 impl BytecodeWriter {
     pub unsafe fn emit_operand_str(this: *mut Self, src: *const u8, offset: i32) {
@@ -1311,46 +1202,57 @@ impl BytecodeWriter {
 pub const WORD_COUNT: i32 = RegExpMacroAssembler::TABLE_SIZE / (BITS_PER_BYTE * INT32_SIZE);
 
 impl BytecodeGenerator {
-    pub unsafe fn emit_4<Args0: Copy, const BYTECODE: u8, const N: u8, const M: i32, const K: i32>(
+    pub unsafe fn emit_4<Args0: Copy, const BYTECODE: u8, T: Copy, const N: u8, const M: i32, const K: i32>(
         this: *mut Self,
         args: Args0,
         args_2: *mut Label,
     ) where
+        T: New<Args0, *mut Label, *mut Args0, *mut *mut Label>,
+        *mut T: Get<Args0, 0, Args0, *mut Label> + Get<*mut Label, 1, Args0, *mut Label>,
         BytecodeWriter: EmitOperand<Args0, N>,
     {
         // Converts nullptr labels into our internal backtrack label.
         let fix_label =
             BytecodeGeneratorEmitClosure::<BYTECODE, Args0, *mut Label> { this_: this, _of: std::marker::PhantomData };
-        BytecodeWriter::emit::<Args0, *mut Label, BYTECODE, N, { BytecodeOperandType::JumpTarget as u8 }, M, K>(
-            &raw mut (*this).base_bytecode_writer,
+        BytecodeWriter::emit::<Args0, *mut Label, T, BYTECODE, N, { BytecodeOperandType::JumpTarget as u8 }, M, K>(
+            rt::base_after::<RegExpMacroAssembler, _, _>(this),
             BytecodeGeneratorEmitClosure::<BYTECODE, Args0, *mut Label>::call::<Args0>(&raw const fix_label, args),
             BytecodeGeneratorEmitClosure::<BYTECODE, Args0, *mut Label>::call_label(&raw const fix_label, args_2),
         );
     }
 
-    pub unsafe fn emit<Args0: Copy, const BYTECODE: u8, const N: u8, const M: i32>(this: *mut Self, args: Args0)
-    where
+    pub unsafe fn emit<Args0: Copy, const BYTECODE: u8, T: Copy, const N: u8, const M: i32>(
+        this: *mut Self,
+        args: Args0,
+    ) where
+        T: NewWithU<Args0, *mut Args0>,
+        *mut T: operations::Get<Args0>,
         BytecodeWriter: EmitOperand<Args0, N>,
         BytecodeGeneratorEmitClosure_3<BYTECODE, Args0>: Call<Args0>,
     {
         // Converts nullptr labels into our internal backtrack label.
         let fix_label =
             BytecodeGeneratorEmitClosure_3::<BYTECODE, Args0> { this_: this, _of: std::marker::PhantomData };
-        BytecodeWriter::emit_3::<Args0, BYTECODE, N, M>(
-            &raw mut (*this).base_bytecode_writer,
+        BytecodeWriter::emit_3::<Args0, T, BYTECODE, N, M>(
+            rt::base_after::<RegExpMacroAssembler, _, _>(this),
             <BytecodeGeneratorEmitClosure_3<BYTECODE, Args0> as Call<Args0>>::call(&raw const fix_label, args),
         );
     }
 
-    pub unsafe fn emit_i32<Args1: Copy, const BYTECODE: u8, const N: u8>(this: *mut Self, args: i32, args_2: Args1)
-    where
+    pub unsafe fn emit_i32<Args1: Copy, const BYTECODE: u8, T: Copy, const N: u8>(
+        this: *mut Self,
+        args: i32,
+        args_2: Args1,
+    ) where
+        T: New<i32, Args1, *mut i32, *mut Args1>,
+        *mut T: Get<i32, 0, i32, Args1> + Get<Args1, 1, i32, Args1>,
         BytecodeWriter: EmitOperand<Args1, N>,
     {
         // Converts nullptr labels into our internal backtrack label.
         let fix_label =
             BytecodeGeneratorEmitClosure::<BYTECODE, i32, Args1> { this_: this, _of: std::marker::PhantomData };
-        BytecodeWriter::emit::<i32, Args1, BYTECODE, { BytecodeOperandType::Register as u8 }, N, 2, 4>(
-            &raw mut (*this).base_bytecode_writer,
+        BytecodeWriter::emit::<i32, Args1, T, BYTECODE, { BytecodeOperandType::Register as u8 }, N, 2, 4>(
+            rt::base_after::<RegExpMacroAssembler, _, _>(this),
             BytecodeGeneratorEmitClosure::<BYTECODE, i32, Args1>::call::<i32>(&raw const fix_label, args),
             BytecodeGeneratorEmitClosure::<BYTECODE, i32, Args1>::call::<Args1>(&raw const fix_label, args_2),
         );
@@ -1376,7 +1278,7 @@ impl BytecodeGenerator {
         let fix_label =
             BytecodeGeneratorEmitClosureLabel::<BYTECODE, Args0> { this_: this, _of: std::marker::PhantomData };
         BytecodeWriter::emit_label::<Args0, BYTECODE, N, M, K, L, N2>(
-            &raw mut (*this).base_bytecode_writer,
+            rt::base_after::<RegExpMacroAssembler, _, _>(this),
             BytecodeGeneratorEmitClosureLabel::<BYTECODE, Args0>::call(&raw const fix_label, args),
             BytecodeGeneratorEmitClosureLabel::<BYTECODE, Args0>::call(&raw const fix_label, args_2),
             BytecodeGeneratorEmitClosureLabel::<BYTECODE, Args0>::call_label(&raw const fix_label, args_3),
@@ -1385,7 +1287,7 @@ impl BytecodeGenerator {
 
     pub unsafe fn emit_2<const BYTECODE: u8>(this: *mut Self) {
         // Converts nullptr labels into our internal backtrack label.
-        BytecodeWriter::emit_2::<BYTECODE>(&raw mut (*this).base_bytecode_writer);
+        BytecodeWriter::emit_2::<BYTECODE>(rt::base_after::<RegExpMacroAssembler, _, _>(this));
     }
 
     pub unsafe fn emit_3<
@@ -1411,7 +1313,7 @@ impl BytecodeGenerator {
         let fix_label =
             BytecodeGeneratorEmitClosure_2::<BYTECODE, Args2> { this_: this, _of: std::marker::PhantomData };
         BytecodeWriter::emit_4::<Args2, BYTECODE, N, M, K, L, N2>(
-            &raw mut (*this).base_bytecode_writer,
+            rt::base_after::<RegExpMacroAssembler, _, _>(this),
             BytecodeGeneratorEmitClosure_2::<BYTECODE, Args2>::call::<i32>(&raw const fix_label, args),
             BytecodeGeneratorEmitClosure_2::<BYTECODE, Args2>::call::<i32>(&raw const fix_label, args_2),
             BytecodeGeneratorEmitClosure_2::<BYTECODE, Args2>::call::<Args2>(&raw const fix_label, args_3),
@@ -1436,7 +1338,7 @@ impl BytecodeGenerator {
         // Converts nullptr labels into our internal backtrack label.
         let fix_label = BytecodeGeneratorEmitClosureU32::<BYTECODE> { this_: this };
         BytecodeWriter::emit_u32::<BYTECODE, N>(
-            &raw mut (*this).base_bytecode_writer,
+            rt::base_after::<RegExpMacroAssembler, _, _>(this),
             BytecodeGeneratorEmitClosureU32::<BYTECODE>::call::<i32>(&raw const fix_label, args),
             BytecodeGeneratorEmitClosureU32::<BYTECODE>::call::<i32>(&raw const fix_label, args_2),
             BytecodeGeneratorEmitClosureU32::<BYTECODE>::call::<u32>(&raw const fix_label, args_3),
@@ -1449,31 +1351,23 @@ impl BytecodeGenerator {
 
     pub unsafe fn emit_label_check_bit_in_table(this: *mut Self, args: *mut Label, args_2: Handle<ByteArray>) {
         // Converts nullptr labels into our internal backtrack label.
-        let fix_label = BytecodeGeneratorEmitClosureCheckBitInTable { this_: this, _of: std::marker::PhantomData };
-        BytecodeWriter::emit::<
-            *mut Label,
-            Handle<ByteArray>,
-            { Bytecode::CheckBitInTable as u8 },
-            { BytecodeOperandType::JumpTarget as u8 },
-            { BytecodeOperandType::BitTable as u8 },
-            4,
-            8,
-        >(
-            &raw mut (*this).base_bytecode_writer,
-            BytecodeGeneratorEmitClosureCheckBitInTable::call_label(&raw const fix_label, args),
-            BytecodeGeneratorEmitClosureCheckBitInTable::call::<Handle<ByteArray>>(&raw const fix_label, args_2),
-        );
+        let fix_label =
+            BytecodeGeneratorEmitClosure::<{ Bytecode::CheckBitInTable as u8 }, *mut Label, Handle<ByteArray>> {
+                this_: this,
+                _of: std::marker::PhantomData,
+            };
+        BytecodeWriter::emit::<*mut Label, Handle<ByteArray>, TupleLabelByteArray, { Bytecode::CheckBitInTable as u8 }, { BytecodeOperandType::JumpTarget as u8 }, { BytecodeOperandType::BitTable as u8 }, 4, 8>(rt::base_after::<RegExpMacroAssembler, _, _>(this), BytecodeGeneratorEmitClosure::<{ Bytecode::CheckBitInTable as u8 }, *mut Label, Handle<ByteArray>>::call_label(&raw const fix_label, args), BytecodeGeneratorEmitClosure::<{ Bytecode::CheckBitInTable as u8 }, *mut Label, Handle<ByteArray>>::call::<Handle<ByteArray>>(&raw const fix_label, args_2));
     }
 
     pub unsafe fn emit_u16(this: *mut Self, args: u16, args_2: u16, args_3: u16, args_4: *mut Label) {
         // Converts nullptr labels into our internal backtrack label.
-        let fix_label = BytecodeGeneratorEmitClosureCheckNotCharacterAfterMinusAnd { this_: this };
+        let fix_label = BytecodeGeneratorEmitClosureU16 { this_: this };
         BytecodeWriter::emit_u16(
-            &raw mut (*this).base_bytecode_writer,
-            BytecodeGeneratorEmitClosureCheckNotCharacterAfterMinusAnd::call_u16(&raw const fix_label, args),
-            BytecodeGeneratorEmitClosureCheckNotCharacterAfterMinusAnd::call_u16(&raw const fix_label, args_2),
-            BytecodeGeneratorEmitClosureCheckNotCharacterAfterMinusAnd::call_u16(&raw const fix_label, args_3),
-            BytecodeGeneratorEmitClosureCheckNotCharacterAfterMinusAnd::call_label(&raw const fix_label, args_4),
+            rt::base_after::<RegExpMacroAssembler, _, _>(this),
+            BytecodeGeneratorEmitClosureU16::call_u16(&raw const fix_label, args),
+            BytecodeGeneratorEmitClosureU16::call_u16(&raw const fix_label, args_2),
+            BytecodeGeneratorEmitClosureU16::call_u16(&raw const fix_label, args_3),
+            BytecodeGeneratorEmitClosureU16::call_label(&raw const fix_label, args_4),
         );
     }
 
@@ -1493,21 +1387,21 @@ impl BytecodeGenerator {
         args_12: *mut Label,
     ) {
         // Converts nullptr labels into our internal backtrack label.
-        let fix_label = BytecodeGeneratorEmitClosureSkipUntilOneOfMasked { this_: this };
+        let fix_label = BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked { this_: this };
         BytecodeWriter::emit_u32_skip_until_one_of_masked(
-            &raw mut (*this).base_bytecode_writer,
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call::<i32>(&raw const fix_label, args),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call::<i32>(&raw const fix_label, args_2),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_3),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_4),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call::<i32>(&raw const fix_label, args_5),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_6),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_7),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_8),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_9),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call_label(&raw const fix_label, args_10),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call_label(&raw const fix_label, args_11),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked::call_label(&raw const fix_label, args_12),
+            rt::base_after::<RegExpMacroAssembler, _, _>(this),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call::<i32>(&raw const fix_label, args),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call::<i32>(&raw const fix_label, args_2),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_3),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_4),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call::<i32>(&raw const fix_label, args_5),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_6),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_7),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_8),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call::<u32>(&raw const fix_label, args_9),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call_label(&raw const fix_label, args_10),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call_label(&raw const fix_label, args_11),
+            BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked::call_label(&raw const fix_label, args_12),
         );
     }
 
@@ -1535,31 +1429,35 @@ impl BytecodeGenerator {
         args_20: *mut Label,
     ) {
         // Converts nullptr labels into our internal backtrack label.
-        let fix_label = BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3 { this_: this };
+        let fix_label = BytecodeGeneratorEmitClosureByteArray { this_: this };
         BytecodeWriter::emit_byte_array(
-            &raw mut (*this).base_bytecode_writer,
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<i32>(&raw const fix_label, args),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<i32>(&raw const fix_label, args_2),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<Handle<ByteArray>>(&raw const fix_label, args_3),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<i32>(&raw const fix_label, args_4),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call_label(&raw const fix_label, args_5),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<i32>(&raw const fix_label, args_6),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<u32>(&raw const fix_label, args_7),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<u32>(&raw const fix_label, args_8),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<i32>(&raw const fix_label, args_9),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<i32>(&raw const fix_label, args_10),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<i32>(&raw const fix_label, args_11),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<u32>(&raw const fix_label, args_12),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<u32>(&raw const fix_label, args_13),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call_label(&raw const fix_label, args_14),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<u32>(&raw const fix_label, args_15),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<u32>(&raw const fix_label, args_16),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call_label(&raw const fix_label, args_17),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<u32>(&raw const fix_label, args_18),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call::<u32>(&raw const fix_label, args_19),
-            BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3::call_label(&raw const fix_label, args_20),
+            rt::base_after::<RegExpMacroAssembler, _, _>(this),
+            BytecodeGeneratorEmitClosureByteArray::call::<i32>(&raw const fix_label, args),
+            BytecodeGeneratorEmitClosureByteArray::call::<i32>(&raw const fix_label, args_2),
+            BytecodeGeneratorEmitClosureByteArray::call::<Handle<ByteArray>>(&raw const fix_label, args_3),
+            BytecodeGeneratorEmitClosureByteArray::call::<i32>(&raw const fix_label, args_4),
+            BytecodeGeneratorEmitClosureByteArray::call_label(&raw const fix_label, args_5),
+            BytecodeGeneratorEmitClosureByteArray::call::<i32>(&raw const fix_label, args_6),
+            BytecodeGeneratorEmitClosureByteArray::call::<u32>(&raw const fix_label, args_7),
+            BytecodeGeneratorEmitClosureByteArray::call::<u32>(&raw const fix_label, args_8),
+            BytecodeGeneratorEmitClosureByteArray::call::<i32>(&raw const fix_label, args_9),
+            BytecodeGeneratorEmitClosureByteArray::call::<i32>(&raw const fix_label, args_10),
+            BytecodeGeneratorEmitClosureByteArray::call::<i32>(&raw const fix_label, args_11),
+            BytecodeGeneratorEmitClosureByteArray::call::<u32>(&raw const fix_label, args_12),
+            BytecodeGeneratorEmitClosureByteArray::call::<u32>(&raw const fix_label, args_13),
+            BytecodeGeneratorEmitClosureByteArray::call_label(&raw const fix_label, args_14),
+            BytecodeGeneratorEmitClosureByteArray::call::<u32>(&raw const fix_label, args_15),
+            BytecodeGeneratorEmitClosureByteArray::call::<u32>(&raw const fix_label, args_16),
+            BytecodeGeneratorEmitClosureByteArray::call_label(&raw const fix_label, args_17),
+            BytecodeGeneratorEmitClosureByteArray::call::<u32>(&raw const fix_label, args_18),
+            BytecodeGeneratorEmitClosureByteArray::call::<u32>(&raw const fix_label, args_19),
+            BytecodeGeneratorEmitClosureByteArray::call_label(&raw const fix_label, args_20),
         );
     }
+}
+
+pub trait Call<Args0>: Sized {
+    unsafe fn call(this: *const Self, arg: Args0) -> Args0;
 }
 
 #[repr(C)]
@@ -1598,19 +1496,19 @@ pub struct BytecodeGeneratorEmitClosureU32<const BYTECODE: u8> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3 {
+pub struct BytecodeGeneratorEmitClosureByteArray {
     pub this_: *mut BytecodeGenerator,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGeneratorEmitClosureSkipUntilOneOfMasked {
+pub struct BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked {
     pub this_: *mut BytecodeGenerator,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGeneratorEmitClosureCheckNotCharacterAfterMinusAnd {
+pub struct BytecodeGeneratorEmitClosureU16 {
     pub this_: *mut BytecodeGenerator,
 }
 
@@ -1641,7 +1539,7 @@ impl<const BYTECODE: u8, Args2: Copy> BytecodeGeneratorEmitClosure_2<BYTECODE, A
     }
 }
 
-impl BytecodeGeneratorEmitClosureSkipUntilOneOfMasked {
+impl BytecodeGeneratorEmitClosureU32SkipUntilOneOfMasked {
     #[inline]
     pub unsafe fn call<arg_auto: Copy>(this: *const Self, arg: arg_auto) -> arg_auto { arg }
 
@@ -1663,7 +1561,7 @@ impl<const BYTECODE: u8> BytecodeGeneratorEmitClosureU32<BYTECODE> {
     }
 }
 
-impl BytecodeGeneratorEmitClosureSkipUntilOneOfMasked3 {
+impl BytecodeGeneratorEmitClosureByteArray {
     #[inline]
     pub unsafe fn call<arg_auto: Copy>(this: *const Self, arg: arg_auto) -> arg_auto { arg }
 
@@ -1685,7 +1583,7 @@ impl<const BYTECODE: u8, Args0: Copy> BytecodeGeneratorEmitClosureLabel<BYTECODE
     }
 }
 
-impl BytecodeGeneratorEmitClosureCheckNotCharacterAfterMinusAnd {
+impl BytecodeGeneratorEmitClosureU16 {
     #[inline]
     pub unsafe fn call_u16(this: *const Self, arg: u16) -> u16 { arg }
 
@@ -1698,89 +1596,10 @@ impl BytecodeGeneratorEmitClosureCheckNotCharacterAfterMinusAnd {
 
 impl<const BYTECODE: u8> BytecodeGeneratorEmitClosure_3<BYTECODE, *mut Label> {
     #[inline]
-    pub unsafe fn call_label(this: *const Self, arg: *mut Label) -> *mut Label {
+    pub unsafe fn call(this: *const Self, arg: *mut Label) -> *mut Label {
         let l = arg;
         if !l.is_null() { l } else { &raw mut (*(*this).this_).backtrack }
     }
-}
-
-pub type BytecodeGeneratorEmitClosureCheckCharacterLT =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckCharacterLT as u8 }, u16, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureSkipUntilBitInTable =
-    BytecodeGeneratorEmitClosure_2<{ Bytecode::SkipUntilBitInTable as u8 }, Handle<ByteArray>>;
-
-pub type BytecodeGeneratorEmitClosureSetRegister =
-    BytecodeGeneratorEmitClosure<{ Bytecode::SetRegister as u8 }, i32, i32>;
-
-pub type BytecodeGeneratorEmitClosureIfRegisterEqPos =
-    BytecodeGeneratorEmitClosure<{ Bytecode::IfRegisterEqPos as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckNotBackRefNoCaseUnicodeBackward =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureAdvanceCpAndGoto =
-    BytecodeGeneratorEmitClosure<{ Bytecode::AdvanceCpAndGoto as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckNotBackRefNoCase =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckNotBackRefNoCase as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureWriteCurrentPositionToRegister =
-    BytecodeGeneratorEmitClosure<{ Bytecode::WriteCurrentPositionToRegister as u8 }, i32, i32>;
-
-pub type BytecodeGeneratorEmitClosureCheckCharacterGT =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckCharacterGT as u8 }, u16, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureClearRegisters =
-    BytecodeGeneratorEmitClosure<{ Bytecode::ClearRegisters as u8 }, i32, i32>;
-
-pub type BytecodeGeneratorEmitClosureCheckPosition =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckPosition as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckCharacter =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckCharacter as u8 }, u32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureAdvanceRegister =
-    BytecodeGeneratorEmitClosure<{ Bytecode::AdvanceRegister as u8 }, i32, i32>;
-
-pub type BytecodeGeneratorEmitClosureCheckNot4Chars =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckNot4Chars as u8 }, u32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckNotBackRef =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckNotBackRef as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckAtStart =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckAtStart as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosurePushRegister =
-    BytecodeGeneratorEmitClosure<{ Bytecode::PushRegister as u8 }, i32, StackCheckFlag>;
-
-pub type BytecodeGeneratorEmitClosureCheckNotCharacter =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckNotCharacter as u8 }, u32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckNotBackRefBackward =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckNotBackRefBackward as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckSpecialClassRanges =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckSpecialClassRanges as u8 }, StandardCharacterSet, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckNotBackRefNoCaseUnicode =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheck4Chars =
-    BytecodeGeneratorEmitClosure<{ Bytecode::Check4Chars as u8 }, u32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckNotAtStart =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckNotAtStart as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckNotBackRefNoCaseBackward =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }, i32, *mut Label>;
-
-pub type BytecodeGeneratorEmitClosureCheckBitInTable =
-    BytecodeGeneratorEmitClosure<{ Bytecode::CheckBitInTable as u8 }, *mut Label, Handle<ByteArray>>;
-
-pub trait Call<Args0>: Sized {
-    unsafe fn call(this: *const Self, arg: Args0) -> Args0;
 }
 
 impl<const BYTECODE: u8> Call<i32> for BytecodeGeneratorEmitClosure_3<BYTECODE, i32> {
@@ -1793,7 +1612,7 @@ impl<const BYTECODE: u8> Call<i32> for BytecodeGeneratorEmitClosure_3<BYTECODE, 
 impl<const BYTECODE: u8> Call<*mut Label> for BytecodeGeneratorEmitClosure_3<BYTECODE, *mut Label> {
     #[inline(always)]
     unsafe fn call(this: *const Self, arg: *mut Label) -> *mut Label {
-        BytecodeGeneratorEmitClosure_3::<BYTECODE, *mut Label>::call_label(this, arg)
+        BytecodeGeneratorEmitClosure_3::<BYTECODE, *mut Label>::call(this, arg)
     }
 }
 
@@ -1804,16 +1623,16 @@ impl BytecodeGenerator {
             let mut pos = (*l).pos();
             while pos != 0 {
                 let mut fixup = pos;
-                pos = *(ZoneVector::<u8>::data(&raw mut (*this).base_bytecode_writer.buffer).offset(fixup as isize)
+                pos = *(ZoneVector::<u8>::data_mut(&raw mut (*this).base_bytecode_writer.buffer).offset(fixup as isize)
                     as *mut i32);
                 BytecodeWriter::overwrite_value(
-                    &raw mut (*this).base_bytecode_writer,
+                    rt::base_after::<RegExpMacroAssembler, _, _>(this),
                     (*this).base_bytecode_writer.pc as u32,
                     fixup,
                 );
-                MapI32I32PairZoneAllocator::emplace::<*mut i32, *mut i32, *mut i32, *mut i32, (), ()>(
-                    BytecodeWriter::jump_edges(&raw mut (*this).base_bytecode_writer)
-                        as *mut MapI32I32PairZoneAllocator,
+                MapI32I32ZoneAllocator::emplace::<*mut i32, *mut i32, *mut i32, *mut i32>(
+                    BytecodeWriter::jump_edges_mut(rt::base_after::<RegExpMacroAssembler, _, _>(this))
+                        as *mut MapI32I32ZoneAllocator,
                     &raw mut fixup,
                     &raw mut (*this).base_bytecode_writer.pc,
                 );
@@ -1823,30 +1642,32 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn pop_register(this: *mut Self, register_index: i32) {
-        Self::emit::<i32, { Bytecode::PopRegister as u8 }, { BytecodeOperandType::Register as u8 }, 2>(
+        Self::emit::<i32, { Bytecode::PopRegister as u8 }, tuple_1_3, { BytecodeOperandType::Register as u8 }, 2>(
             this,
             register_index,
         );
     }
 
     pub unsafe fn push_register(this: *mut Self, register_index: i32, check_stack_limit: StackCheckFlag) {
-        Self::emit_i32::<StackCheckFlag, { Bytecode::PushRegister as u8 }, { BytecodeOperandType::StackCheckFlag as u8 }>(
-            this,
-            register_index,
-            check_stack_limit,
-        );
+        Self::emit_i32::<
+            StackCheckFlag,
+            { Bytecode::PushRegister as u8 },
+            TupleI32StackCheckFlag,
+            { BytecodeOperandType::StackCheckFlag as u8 },
+        >(this, register_index, check_stack_limit);
     }
 
     pub unsafe fn write_current_position_to_register(this: *mut Self, register_index: i32, cp_offset: i32) {
-        Self::emit_i32::<i32, { Bytecode::WriteCurrentPositionToRegister as u8 }, { BytecodeOperandType::Offset as u8 }>(
-            this,
-            register_index,
-            cp_offset,
-        );
+        Self::emit_i32::<
+            i32,
+            { Bytecode::WriteCurrentPositionToRegister as u8 },
+            TupleI32I32,
+            { BytecodeOperandType::Offset as u8 },
+        >(this, register_index, cp_offset);
     }
 
     pub unsafe fn clear_registers(this: *mut Self, reg_from: i32, reg_to: i32) {
-        Self::emit_i32::<i32, { Bytecode::ClearRegisters as u8 }, { BytecodeOperandType::Register as u8 }>(
+        Self::emit_i32::<i32, { Bytecode::ClearRegisters as u8 }, TupleI32I32, { BytecodeOperandType::Register as u8 }>(
             this, reg_from, reg_to,
         );
     }
@@ -1855,33 +1676,44 @@ impl BytecodeGenerator {
         Self::emit::<
             i32,
             { Bytecode::ReadCurrentPositionFromRegister as u8 },
+            tuple_1_3,
             { BytecodeOperandType::Register as u8 },
             2,
         >(this, register_index);
     }
 
     pub unsafe fn write_stack_pointer_to_register(this: *mut Self, register_index: i32) {
-        Self::emit::<i32, { Bytecode::WriteStackPointerToRegister as u8 }, { BytecodeOperandType::Register as u8 }, 2>(
-            this,
-            register_index,
-        );
+        Self::emit::<
+            i32,
+            { Bytecode::WriteStackPointerToRegister as u8 },
+            tuple_1_3,
+            { BytecodeOperandType::Register as u8 },
+            2,
+        >(this, register_index);
     }
 
     pub unsafe fn read_stack_pointer_from_register(this: *mut Self, register_index: i32) {
-        Self::emit::<i32, { Bytecode::ReadStackPointerFromRegister as u8 }, { BytecodeOperandType::Register as u8 }, 2>(
-            this,
-            register_index,
-        );
+        Self::emit::<
+            i32,
+            { Bytecode::ReadStackPointerFromRegister as u8 },
+            tuple_1_3,
+            { BytecodeOperandType::Register as u8 },
+            2,
+        >(this, register_index);
     }
 
     pub unsafe fn set_current_position_from_end(this: *mut Self, by: i32) {
-        Self::emit::<i32, { Bytecode::SetCurrentPositionFromEnd as u8 }, { BytecodeOperandType::Offset as u8 }, 2>(
-            this, by,
-        );
+        Self::emit::<
+            i32,
+            { Bytecode::SetCurrentPositionFromEnd as u8 },
+            tuple_1_3,
+            { BytecodeOperandType::Offset as u8 },
+            2,
+        >(this, by);
     }
 
     pub unsafe fn set_register(this: *mut Self, register_index: i32, to: i32) {
-        Self::emit_i32::<i32, { Bytecode::SetRegister as u8 }, { BytecodeOperandType::Int32 as u8 }>(
+        Self::emit_i32::<i32, { Bytecode::SetRegister as u8 }, TupleI32I32, { BytecodeOperandType::Int32 as u8 }>(
             this,
             register_index,
             to,
@@ -1890,7 +1722,7 @@ impl BytecodeGenerator {
 
     /// r[reg] += by.
     pub unsafe fn advance_register(this: *mut Self, register_index: i32, by: i32) {
-        Self::emit_i32::<i32, { Bytecode::AdvanceRegister as u8 }, { BytecodeOperandType::Offset as u8 }>(
+        Self::emit_i32::<i32, { Bytecode::AdvanceRegister as u8 }, TupleI32I32, { BytecodeOperandType::Offset as u8 }>(
             this,
             register_index,
             by,
@@ -1911,30 +1743,43 @@ impl BytecodeGenerator {
         } else {
             IrregexpResult::RE_FAILURE
         } as i32;
-        Self::emit::<i32, { Bytecode::Backtrack as u8 }, { BytecodeOperandType::Int16 as u8 }, 2>(this, error_code);
+        Self::emit::<i32, { Bytecode::Backtrack as u8 }, tuple_1_3, { BytecodeOperandType::Int16 as u8 }, 2>(
+            this, error_code,
+        );
     }
 
     pub unsafe fn go_to(this: *mut Self, label: *mut Label) {
         if (*this).advance_current_end == (*this).base_bytecode_writer.pc {
             // Fuse the preceding advance_current_position into AdvanceCpAndGoto.
-            BytecodeWriter::reset_pc(&raw mut (*this).base_bytecode_writer, (*this).advance_current_start);
-            Self::emit_4::<i32, { Bytecode::AdvanceCpAndGoto as u8 }, { BytecodeOperandType::Offset as u8 }, 2, 4>(
-                this,
-                (*this).advance_current_offset,
-                label,
-            );
+            BytecodeWriter::reset_pc(rt::base_after::<RegExpMacroAssembler, _, _>(this), (*this).advance_current_start);
+            Self::emit_4::<
+                i32,
+                { Bytecode::AdvanceCpAndGoto as u8 },
+                TupleI32Label,
+                { BytecodeOperandType::Offset as u8 },
+                2,
+                4,
+            >(this, (*this).advance_current_offset, label);
             (*this).advance_current_end = Self::INVALID_PC;
         } else {
-            Self::emit::<*mut Label, { Bytecode::GoTo as u8 }, { BytecodeOperandType::JumpTarget as u8 }, 4>(
-                this, label,
-            );
+            Self::emit::<
+                *mut Label,
+                { Bytecode::GoTo as u8 },
+                tuple_1_2<*mut Label>,
+                { BytecodeOperandType::JumpTarget as u8 },
+                4,
+            >(this, label);
         }
     }
 
     pub unsafe fn push_backtrack(this: *mut Self, label: *mut Label) {
-        Self::emit::<*mut Label, { Bytecode::PushBacktrack as u8 }, { BytecodeOperandType::JumpTarget as u8 }, 4>(
-            this, label,
-        );
+        Self::emit::<
+            *mut Label,
+            { Bytecode::PushBacktrack as u8 },
+            tuple_1_2<*mut Label>,
+            { BytecodeOperandType::JumpTarget as u8 },
+            4,
+        >(this, label);
     }
 
     pub unsafe fn succeed(this: *mut Self) -> bool {
@@ -1949,31 +1794,42 @@ impl BytecodeGenerator {
     pub unsafe fn advance_current_position(this: *mut Self, by: i32) {
         (*this).advance_current_start = (*this).base_bytecode_writer.pc;
         (*this).advance_current_offset = by;
-        Self::emit::<i32, { Bytecode::AdvanceCurrentPosition as u8 }, { BytecodeOperandType::Offset as u8 }, 2>(
-            this, by,
-        );
+        Self::emit::<
+            i32,
+            { Bytecode::AdvanceCurrentPosition as u8 },
+            tuple_1_3,
+            { BytecodeOperandType::Offset as u8 },
+            2,
+        >(this, by);
         (*this).advance_current_end = (*this).base_bytecode_writer.pc;
     }
 
     pub unsafe fn check_fixed_length_loop(this: *mut Self, on_tos_equals_current_position: *mut Label) {
-        Self::emit::<*mut Label, { Bytecode::CheckFixedLengthLoop as u8 }, { BytecodeOperandType::JumpTarget as u8 }, 4>(
-            this,
-            on_tos_equals_current_position,
-        );
+        Self::emit::<
+            *mut Label,
+            { Bytecode::CheckFixedLengthLoop as u8 },
+            tuple_1_2<*mut Label>,
+            { BytecodeOperandType::JumpTarget as u8 },
+            4,
+        >(this, on_tos_equals_current_position);
     }
 
     pub unsafe fn check_position(this: *mut Self, cp_offset: i32, on_outside_input: *mut Label) {
-        Self::emit_4::<i32, { Bytecode::CheckPosition as u8 }, { BytecodeOperandType::Offset as u8 }, 2, 4>(
-            this,
-            cp_offset,
-            on_outside_input,
-        );
+        Self::emit_4::<
+            i32,
+            { Bytecode::CheckPosition as u8 },
+            TupleI32Label,
+            { BytecodeOperandType::Offset as u8 },
+            2,
+            4,
+        >(this, cp_offset, on_outside_input);
     }
 
     pub unsafe fn check_special_class_ranges(this: *mut Self, type_: StandardCharacterSet, on_no_match: *mut Label) {
         Self::emit_4::<
             StandardCharacterSet,
             { Bytecode::CheckSpecialClassRanges as u8 },
+            TupleStandardCharacterSetLabel,
             { BytecodeOperandType::StandardCharacterSet as u8 },
             1,
             4,
@@ -2025,17 +1881,26 @@ impl BytecodeGenerator {
                 >(this, cp_offset, bounds_check_offset, on_failure);
             }
         } else if characters == 4 {
-            Self::emit::<i32, { Bytecode::Load4CurrentCharsUnchecked as u8 }, { BytecodeOperandType::Offset as u8 }, 2>(
-                this, cp_offset,
-            );
+            Self::emit::<
+                i32,
+                { Bytecode::Load4CurrentCharsUnchecked as u8 },
+                tuple_1_3,
+                { BytecodeOperandType::Offset as u8 },
+                2,
+            >(this, cp_offset);
         } else if characters == 2 {
-            Self::emit::<i32, { Bytecode::Load2CurrentCharsUnchecked as u8 }, { BytecodeOperandType::Offset as u8 }, 2>(
-                this, cp_offset,
-            );
+            Self::emit::<
+                i32,
+                { Bytecode::Load2CurrentCharsUnchecked as u8 },
+                tuple_1_3,
+                { BytecodeOperandType::Offset as u8 },
+                2,
+            >(this, cp_offset);
         } else {
             Self::emit::<
                 i32,
                 { Bytecode::LoadCurrentCharacterUnchecked as u8 },
+                tuple_1_3,
                 { BytecodeOperandType::Offset as u8 },
                 2,
             >(this, cp_offset);
@@ -2043,31 +1908,51 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn check_character_lt(this: *mut Self, limit: u16, on_less: *mut Label) {
-        Self::emit_4::<u16, { Bytecode::CheckCharacterLT as u8 }, { BytecodeOperandType::Char as u8 }, 2, 4>(
-            this, limit, on_less,
-        );
+        Self::emit_4::<
+            u16,
+            { Bytecode::CheckCharacterLT as u8 },
+            TupleU16Label,
+            { BytecodeOperandType::Char as u8 },
+            2,
+            4,
+        >(this, limit, on_less);
     }
 
     pub unsafe fn check_character_gt(this: *mut Self, limit: u16, on_greater: *mut Label) {
-        Self::emit_4::<u16, { Bytecode::CheckCharacterGT as u8 }, { BytecodeOperandType::Char as u8 }, 2, 4>(
-            this, limit, on_greater,
-        );
+        Self::emit_4::<
+            u16,
+            { Bytecode::CheckCharacterGT as u8 },
+            TupleU16Label,
+            { BytecodeOperandType::Char as u8 },
+            2,
+            4,
+        >(this, limit, on_greater);
     }
 
     pub unsafe fn check_character(this: *mut Self, c: u32, on_equal: *mut Label) {
         if c > MAX_SINGLE_CHAR_VALUE as u32 {
-            Self::emit_4::<u32, { Bytecode::Check4Chars as u8 }, { BytecodeOperandType::Uint32 as u8 }, 4, 8>(
-                this, c, on_equal,
-            );
+            Self::emit_4::<
+                u32,
+                { Bytecode::Check4Chars as u8 },
+                TupleU32Label,
+                { BytecodeOperandType::Uint32 as u8 },
+                4,
+                8,
+            >(this, c, on_equal);
         } else {
-            Self::emit_4::<u32, { Bytecode::CheckCharacter as u8 }, { BytecodeOperandType::Char as u8 }, 2, 4>(
-                this, c, on_equal,
-            );
+            Self::emit_4::<
+                u32,
+                { Bytecode::CheckCharacter as u8 },
+                TupleU32Label,
+                { BytecodeOperandType::Char as u8 },
+                2,
+                4,
+            >(this, c, on_equal);
         }
     }
 
     pub unsafe fn check_at_start(this: *mut Self, cp_offset: i32, on_at_start: *mut Label) {
-        Self::emit_4::<i32, { Bytecode::CheckAtStart as u8 }, { BytecodeOperandType::Offset as u8 }, 2, 4>(
+        Self::emit_4::<i32, { Bytecode::CheckAtStart as u8 }, TupleI32Label, { BytecodeOperandType::Offset as u8 }, 2, 4>(
             this,
             cp_offset,
             on_at_start,
@@ -2075,26 +1960,35 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn check_not_at_start(this: *mut Self, cp_offset: i32, on_not_at_start: *mut Label) {
-        Self::emit_4::<i32, { Bytecode::CheckNotAtStart as u8 }, { BytecodeOperandType::Offset as u8 }, 2, 4>(
-            this,
-            cp_offset,
-            on_not_at_start,
-        );
+        Self::emit_4::<
+            i32,
+            { Bytecode::CheckNotAtStart as u8 },
+            TupleI32Label,
+            { BytecodeOperandType::Offset as u8 },
+            2,
+            4,
+        >(this, cp_offset, on_not_at_start);
     }
 
     pub unsafe fn check_not_character(this: *mut Self, c: u32, on_not_equal: *mut Label) {
         if c > MAX_SINGLE_CHAR_VALUE as u32 {
-            Self::emit_4::<u32, { Bytecode::CheckNot4Chars as u8 }, { BytecodeOperandType::Uint32 as u8 }, 4, 8>(
-                this,
-                c,
-                on_not_equal,
-            );
+            Self::emit_4::<
+                u32,
+                { Bytecode::CheckNot4Chars as u8 },
+                TupleU32Label,
+                { BytecodeOperandType::Uint32 as u8 },
+                4,
+                8,
+            >(this, c, on_not_equal);
         } else {
-            Self::emit_4::<u32, { Bytecode::CheckNotCharacter as u8 }, { BytecodeOperandType::Char as u8 }, 2, 4>(
-                this,
-                c,
-                on_not_equal,
-            );
+            Self::emit_4::<
+                u32,
+                { Bytecode::CheckNotCharacter as u8 },
+                TupleU32Label,
+                { BytecodeOperandType::Char as u8 },
+                2,
+                4,
+            >(this, c, on_not_equal);
         }
     }
 
@@ -2349,16 +2243,20 @@ impl BytecodeGenerator {
             Self::emit_4::<
                 i32,
                 { Bytecode::CheckNotBackRefBackward as u8 },
+                TupleI32Label,
                 { BytecodeOperandType::Register as u8 },
                 2,
                 4,
             >(this, start_reg, on_not_equal);
         } else {
-            Self::emit_4::<i32, { Bytecode::CheckNotBackRef as u8 }, { BytecodeOperandType::Register as u8 }, 2, 4>(
-                this,
-                start_reg,
-                on_not_equal,
-            );
+            Self::emit_4::<
+                i32,
+                { Bytecode::CheckNotBackRef as u8 },
+                TupleI32Label,
+                { BytecodeOperandType::Register as u8 },
+                2,
+                4,
+            >(this, start_reg, on_not_equal);
         }
     }
 
@@ -2374,6 +2272,7 @@ impl BytecodeGenerator {
                 Self::emit_4::<
                     i32,
                     { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
+                    TupleI32Label,
                     { BytecodeOperandType::Register as u8 },
                     2,
                     4,
@@ -2382,6 +2281,7 @@ impl BytecodeGenerator {
                 Self::emit_4::<
                     i32,
                     { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
+                    TupleI32Label,
                     { BytecodeOperandType::Register as u8 },
                     2,
                     4,
@@ -2391,16 +2291,20 @@ impl BytecodeGenerator {
             Self::emit_4::<
                 i32,
                 { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
+                TupleI32Label,
                 { BytecodeOperandType::Register as u8 },
                 2,
                 4,
             >(this, start_reg, on_not_equal);
         } else {
-            Self::emit_4::<i32, { Bytecode::CheckNotBackRefNoCase as u8 }, { BytecodeOperandType::Register as u8 }, 2, 4>(
-                this,
-                start_reg,
-                on_not_equal,
-            );
+            Self::emit_4::<
+                i32,
+                { Bytecode::CheckNotBackRefNoCase as u8 },
+                TupleI32Label,
+                { BytecodeOperandType::Register as u8 },
+                2,
+                4,
+            >(this, start_reg, on_not_equal);
         }
     }
 
@@ -2434,27 +2338,30 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn if_register_eq_pos(this: *mut Self, register_index: i32, on_equal: *mut Label) {
-        Self::emit_4::<i32, { Bytecode::IfRegisterEqPos as u8 }, { BytecodeOperandType::Register as u8 }, 2, 4>(
-            this,
-            register_index,
-            on_equal,
-        );
+        Self::emit_4::<
+            i32,
+            { Bytecode::IfRegisterEqPos as u8 },
+            TupleI32Label,
+            { BytecodeOperandType::Register as u8 },
+            2,
+            4,
+        >(this, register_index, on_equal);
     }
 
     pub unsafe fn get_code(
         this: *mut Self,
         re_data: DirectHandle<RegExpData>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
     ) -> DirectHandle<HeapObject> {
         Self::bind(this, &raw mut (*this).backtrack);
         Self::backtrack(this);
         let array: DirectHandle<TrustedByteArray>;
-        if (*V8_FLAGS.p()).regexp_peephole_optimization.to_bool() {
+        if V8_FLAGS.regexp_peephole_optimization.to_bool() {
             array = BytecodePeepholeOptimization::optimize_bytecode(
                 (*this).isolate,
                 RegExpMacroAssembler::zone(this as *const RegExpMacroAssembler),
                 re_data,
-                &raw mut (*this).base_bytecode_writer,
+                rt::base_after::<RegExpMacroAssembler, _, _>(this),
             );
         } else {
             array = DirectHandle::<TrustedByteArray>::from_handle(FactoryBase::<Factory>::new_trusted_byte_array(
@@ -2463,10 +2370,9 @@ impl BytecodeGenerator {
                 AllocationType::Trusted,
             ));
             BytecodeWriter::copy_buffer_to(
-                &raw const (*this).base_bytecode_writer,
-                PrimitiveArrayBaseTrustedByteArray::begin(
-                    array.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
-                ),
+                rt::base_after::<RegExpMacroAssembler, _, _>(this),
+                PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(array.arrow().arrow().arrow()
+                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>),
             );
         }
         DirectHandle::<HeapObject>::from_direct_handle_trusted_byte_array(array)
@@ -2477,7 +2383,7 @@ impl BytecodeWriter {
     pub unsafe fn copy_buffer_to(this: *const Self, a: *mut u8) {
         mem_copy(
             a as *mut rt::c_void,
-            ZoneVector::<u8>::data_const(&raw const (*this).buffer) as *const rt::c_void,
+            ZoneVector::<u8>::data(&raw const (*this).buffer) as *const rt::c_void,
             Self::length(this) as usize,
         );
     }

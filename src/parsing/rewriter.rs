@@ -974,13 +974,13 @@ impl Rewriter {
     ) -> optional<*mut VariableProxy> {
         if !ZoneList::<*mut Statement>::is_empty(body) {
             let result = Scope::new_temporary(
-                Scope::as_declaration_scope(scope) as *mut Scope,
+                Scope::as_declaration_scope_mut(scope) as *mut Scope,
                 AstValueFactory::dot_result_string(ParseInfo::ast_value_factory(info)),
             );
             rt::local!(
                 processor = Processor::construct(
                     ParseInfo::stack_limit(info),
-                    Scope::as_declaration_scope(scope),
+                    Scope::as_declaration_scope_mut(scope),
                     result,
                     ParseInfo::ast_value_factory(info),
                     ParseInfo::zone(info)
@@ -989,7 +989,7 @@ impl Rewriter {
             Processor::process(processor, body);
             if Processor::has_stack_overflow(processor) {
                 *out_has_stack_overflow = true;
-                return optional::from_nullopt_t_nullopt_t_3(NULLOPT);
+                return optional::<*mut VariableProxy>::from_nullopt_t_nullopt_t(NULLOPT);
             }
             if Processor::result_assigned(processor) {
                 let pos = NO_SOURCE_POSITION;

@@ -6,7 +6,7 @@
 
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::{Maybe, just_move};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::include::v8_message::Message;
 use crate::include::v8_primitive::String;
 use crate::include::v8_value::Value;
@@ -20,35 +20,36 @@ use crate::lib::memory::{
     UniquePtrRunJSExceptionsTestThrowMessagePositionTest, UniquePtrRunJSExceptionsTestThrowTest, allocator,
     make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{check, check_eq};
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::objects::Object;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestThrowTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestThrowTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { if (a) { throw b; } else { return b; }})".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { if (a) { throw b; } else { return b; }})".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_throws_with_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
@@ -67,46 +68,38 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestThrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Throw".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    15,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                15,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 15,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 15,
             ),
-            UniquePtrRunJSExceptionsTestThrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestThrowTest>>(
-                    TestFactoryImplVtable::<RunJSExceptionsTestThrowTest>::new_run_js_exceptions_test_throw_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSExceptionsTestThrowTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSExceptionsTestThrowTest>,
+                    UniquePtrRunJSExceptionsTestThrowTest,
+                >(
+                    TestFactoryImpl::<RunJSExceptionsTestThrowTest>::new_run_js_exceptions_test_throw_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -114,26 +107,13 @@ pub unsafe fn start_test_info() {
 impl RunJSExceptionsTestThrowTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_THROW_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_THROW_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -168,21 +148,19 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_TEST_VTABLE: rt::Const<(rt::VTable<RunJS
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestThrowMessagePositionTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestThrowMessagePositionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), *TEST_BODY_SRC.p(), 0));
-        let context = Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                *TEST_BODY_SRC.p(),
+                0
+            )
+        );
+        let context = Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate));
         let mut message = FunctionTester::check_throws_return_message_with_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
@@ -235,45 +213,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_POSITION_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_run_js_exceptions_test_throw_message_position_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_POSITION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestThrowMessagePositionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ThrowMessagePosition".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    23,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                23,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                23,
-            ),
-            UniquePtrRunJSExceptionsTestThrowMessagePositionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestThrowMessagePositionTest>>(TestFactoryImplVtable::<RunJSExceptionsTestThrowMessagePositionTest>::new_run_js_exceptions_test_throw_message_position_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowMessagePosition".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 23), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 23), UniquePtrRunJSExceptionsTestThrowMessagePositionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestThrowMessagePositionTest>, UniquePtrRunJSExceptionsTestThrowMessagePositionTest>(TestFactoryImpl::<RunJSExceptionsTestThrowMessagePositionTest>::new_run_js_exceptions_test_throw_message_position_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -282,26 +222,13 @@ pub static TEST_BODY_SRC: rt::Global<*const i8> = rt::Global::new(c"(function(a,
 impl RunJSExceptionsTestThrowMessagePositionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_POSITION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_POSITION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -337,22 +264,20 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_POSITION_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestThrowMessageDirectlyTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestThrowMessageDirectlyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), *RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_TEST_BODY_SRC.p(), 0));
-        let context = Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let t_2 = just_move::<bool>(true);
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                *RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_TEST_BODY_SRC.p(),
+                0
+            )
+        );
+        let context = Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        let t_2 = just::<bool>(true);
         let mut message = FunctionTester::check_throws_return_message_with_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
@@ -364,12 +289,8 @@ impl RunJSExceptionsTestThrowMessageDirectlyTest {
                 &Value::equals(
                     Local::<String>::arrow(&Message::get(Local::<Message>::arrow(&raw const message))) as *const Value,
                     context,
-                    Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::new_string(
-                        this as *mut WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >,
+                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                        this as *mut TestWithIsolate,
                         c"Uncaught Error: Wat?".as_ptr()
                     ))
                 )
@@ -387,12 +308,8 @@ impl RunJSExceptionsTestThrowMessageDirectlyTest {
                 &Value::equals(
                     Local::<String>::arrow(&Message::get(Local::<Message>::arrow(&raw const message))) as *const Value,
                     context,
-                    Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::new_string(
-                        this as *mut WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >,
+                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                        this as *mut TestWithIsolate,
                         c"Uncaught Kaboom!".as_ptr()
                     ))
                 )
@@ -406,45 +323,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_run_js_exceptions_test_throw_message_directly_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestThrowMessageDirectlyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ThrowMessageDirectly".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    48,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                48,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                48,
-            ),
-            UniquePtrRunJSExceptionsTestThrowMessageDirectlyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestThrowMessageDirectlyTest>>(TestFactoryImplVtable::<RunJSExceptionsTestThrowMessageDirectlyTest>::new_run_js_exceptions_test_throw_message_directly_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowMessageDirectly".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 48)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 48), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 48), UniquePtrRunJSExceptionsTestThrowMessageDirectlyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestThrowMessageDirectlyTest>, UniquePtrRunJSExceptionsTestThrowMessageDirectlyTest>(TestFactoryImpl::<RunJSExceptionsTestThrowMessageDirectlyTest>::new_run_js_exceptions_test_throw_message_directly_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -454,26 +333,13 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_TEST_BODY_SRC: rt:
 impl RunJSExceptionsTestThrowMessageDirectlyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -509,22 +375,20 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_DIRECTLY_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestThrowMessageIndirectlyTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestThrowMessageIndirectlyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), *RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_TEST_BODY_SRC.p(), 0));
-        let context = Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let t_2 = just_move::<bool>(true);
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                *RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_TEST_BODY_SRC.p(),
+                0
+            )
+        );
+        let context = Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        let t_2 = just::<bool>(true);
         let mut message = FunctionTester::check_throws_return_message_with_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
@@ -536,12 +400,8 @@ impl RunJSExceptionsTestThrowMessageIndirectlyTest {
                 &Value::equals(
                     Local::<String>::arrow(&Message::get(Local::<Message>::arrow(&raw const message))) as *const Value,
                     context,
-                    Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::new_string(
-                        this as *mut WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >,
+                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                        this as *mut TestWithIsolate,
                         c"Uncaught Error: Wat?".as_ptr()
                     ))
                 )
@@ -559,12 +419,8 @@ impl RunJSExceptionsTestThrowMessageIndirectlyTest {
                 &Value::equals(
                     Local::<String>::arrow(&Message::get(Local::<Message>::arrow(&raw const message))) as *const Value,
                     context,
-                    Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::new_string(
-                        this as *mut WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >,
+                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                        this as *mut TestWithIsolate,
                         c"Uncaught Kaboom!".as_ptr()
                     ))
                 )
@@ -578,45 +434,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_run_js_exceptions_test_throw_message_indirectly_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestThrowMessageIndirectlyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ThrowMessageIndirectly".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    66,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                66,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                66,
-            ),
-            UniquePtrRunJSExceptionsTestThrowMessageIndirectlyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestThrowMessageIndirectlyTest>>(TestFactoryImplVtable::<RunJSExceptionsTestThrowMessageIndirectlyTest>::new_run_js_exceptions_test_throw_message_indirectly_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowMessageIndirectly".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 66), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 66), UniquePtrRunJSExceptionsTestThrowMessageIndirectlyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestThrowMessageIndirectlyTest>, UniquePtrRunJSExceptionsTestThrowMessageIndirectlyTest>(TestFactoryImpl::<RunJSExceptionsTestThrowMessageIndirectlyTest>::new_run_js_exceptions_test_throw_message_indirectly_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -625,26 +443,13 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_TEST_BODY_SRC: r
 impl RunJSExceptionsTestThrowMessageIndirectlyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -680,15 +485,13 @@ pub static RUN_JS_EXCEPTIONS_TEST_THROW_MESSAGE_INDIRECTLY_TEST_VTABLE: rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestCatchTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestCatchTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  try {    r += 'A-';    throw 'B-';  } catch (e) {    r += e;  }  return r;})".as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call(
             t,
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-".as_ptr())),
@@ -700,46 +503,38 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_run_js_exceptions_test_catch_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_CATCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestCatchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Catch".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    88,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                88,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 88,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 88,
             ),
-            UniquePtrRunJSExceptionsTestCatchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestCatchTest>>(
-                    TestFactoryImplVtable::<RunJSExceptionsTestCatchTest>::new_run_js_exceptions_test_catch_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSExceptionsTestCatchTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSExceptionsTestCatchTest>,
+                    UniquePtrRunJSExceptionsTestCatchTest,
+                >(
+                    TestFactoryImpl::<RunJSExceptionsTestCatchTest>::new_run_js_exceptions_test_catch_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -747,26 +542,13 @@ pub unsafe fn start_run_js_exceptions_test_catch_test_test_info() {
 impl RunJSExceptionsTestCatchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_CATCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_CATCH_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -801,15 +583,13 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_TEST_VTABLE: rt::Const<(rt::VTable<RunJS
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestCatchNestedTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestCatchNestedTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  try {    r += 'A-';    throw 'C-';  } catch (e) {    try {      throw 'B-';    } catch (e) {      r += e;    }    r += e;  }  return r;})".as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call(
             t,
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-C-".as_ptr())),
@@ -821,44 +601,39 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_NESTED_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_run_js_exceptions_test_catch_nested_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_CATCH_NESTED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestCatchNestedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CatchNested".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    105,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                105,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 105,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 105,
             ),
-            UniquePtrRunJSExceptionsTestCatchNestedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestCatchNestedTest>>(TestFactoryImplVtable::<RunJSExceptionsTestCatchNestedTest>::new_run_js_exceptions_test_catch_nested_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSExceptionsTestCatchNestedTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSExceptionsTestCatchNestedTest>,
+                    UniquePtrRunJSExceptionsTestCatchNestedTest,
+                >(
+                    TestFactoryImpl::<RunJSExceptionsTestCatchNestedTest>::new_run_js_exceptions_test_catch_nested_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -866,26 +641,13 @@ pub unsafe fn start_run_js_exceptions_test_catch_nested_test_test_info() {
 impl RunJSExceptionsTestCatchNestedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_CATCH_NESTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_CATCH_NESTED_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -921,15 +683,13 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_NESTED_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestCatchBreakTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestCatchBreakTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  L: try {    r += 'A-';    if (a) break L;    r += 'B-';    throw 'C-';  } catch (e) {    if (b) break L;    r += e;  }  r += 'D-';  return r;})".as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-D-".as_ptr())),
@@ -955,44 +715,38 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_BREAK_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_run_js_exceptions_test_catch_break_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_CATCH_BREAK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestCatchBreakTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CatchBreak".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    127,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                127,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 127,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 127,
             ),
-            UniquePtrRunJSExceptionsTestCatchBreakTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestCatchBreakTest>>(TestFactoryImplVtable::<RunJSExceptionsTestCatchBreakTest>::new_run_js_exceptions_test_catch_break_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSExceptionsTestCatchBreakTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSExceptionsTestCatchBreakTest>,
+                    UniquePtrRunJSExceptionsTestCatchBreakTest,
+                >(
+                    TestFactoryImpl::<RunJSExceptionsTestCatchBreakTest>::new_run_js_exceptions_test_catch_break_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1000,26 +754,13 @@ pub unsafe fn start_run_js_exceptions_test_catch_break_test_test_info() {
 impl RunJSExceptionsTestCatchBreakTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_CATCH_BREAK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_CATCH_BREAK_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1055,32 +796,20 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_BREAK_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestCatchCallTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestCatchCallTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 = c"(function(fun) {  var r = '-';  try {    r += 'A-';    return r + 'B-' + fun();  } catch (e) {    r += e;  }  return r;})".as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"function thrower() { throw 'T-'; }".as_ptr(),
-        );
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"function thrower() { throw 'T-'; }".as_ptr());
         FunctionTester::check_call_with_a(
             t,
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-T-".as_ptr())),
             DirectHandle::<Object>::from_handle_js_function(FunctionTester::new_function(t, c"thrower".as_ptr())),
         );
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"function returner() { return 'R-'; }".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"function returner() { return 'R-'; }".as_ptr());
         FunctionTester::check_call_with_a(
             t,
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-R-".as_ptr())),
@@ -1093,44 +822,38 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_CALL_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_run_js_exceptions_test_catch_call_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_CATCH_CALL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestCatchCallTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CatchCall".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    150,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                150,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 150,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 150,
             ),
-            UniquePtrRunJSExceptionsTestCatchCallTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestCatchCallTest>>(TestFactoryImplVtable::<RunJSExceptionsTestCatchCallTest>::new_run_js_exceptions_test_catch_call_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSExceptionsTestCatchCallTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSExceptionsTestCatchCallTest>,
+                    UniquePtrRunJSExceptionsTestCatchCallTest,
+                >(
+                    TestFactoryImpl::<RunJSExceptionsTestCatchCallTest>::new_run_js_exceptions_test_catch_call_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1138,26 +861,13 @@ pub unsafe fn start_run_js_exceptions_test_catch_call_test_test_info() {
 impl RunJSExceptionsTestCatchCallTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_CATCH_CALL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_CATCH_CALL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1193,16 +903,14 @@ pub static RUN_JS_EXCEPTIONS_TEST_CATCH_CALL_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestFinallyTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestFinallyTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 =
             c"(function(a,b) {  var r = '-';  try {    r += 'A-';  } finally {    r += 'B-';  }  return r;})".as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call(
             t,
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-B-".as_ptr())),
@@ -1214,46 +922,38 @@ pub static RUN_JS_EXCEPTIONS_TEST_FINALLY_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_run_js_exceptions_test_finally_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_FINALLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestFinallyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Finally".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    170,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                170,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 170,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 170,
             ),
-            UniquePtrRunJSExceptionsTestFinallyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestFinallyTest>>(
-                    TestFactoryImplVtable::<RunJSExceptionsTestFinallyTest>::new_run_js_exceptions_test_finally_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSExceptionsTestFinallyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSExceptionsTestFinallyTest>,
+                    UniquePtrRunJSExceptionsTestFinallyTest,
+                >(
+                    TestFactoryImpl::<RunJSExceptionsTestFinallyTest>::new_run_js_exceptions_test_finally_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1261,26 +961,13 @@ pub unsafe fn start_run_js_exceptions_test_finally_test_test_info() {
 impl RunJSExceptionsTestFinallyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_FINALLY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_FINALLY_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1315,15 +1002,13 @@ pub static RUN_JS_EXCEPTIONS_TEST_FINALLY_TEST_VTABLE: rt::Const<(rt::VTable<Run
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestFinallyBreakTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestFinallyBreakTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  L: try {    r += 'A-';    if (a) return r;    r += 'B-';    if (b) break L;    r += 'C-';  } finally {    r += 'D-';  }  return r;})".as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-A-".as_ptr())),
@@ -1349,71 +1034,20 @@ pub static RUN_JS_EXCEPTIONS_TEST_FINALLY_BREAK_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_run_js_exceptions_test_finally_break_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_FINALLY_BREAK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestFinallyBreakTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FinallyBreak".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    186,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                186,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                186,
-            ),
-            UniquePtrRunJSExceptionsTestFinallyBreakTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestFinallyBreakTest>>(TestFactoryImplVtable::<RunJSExceptionsTestFinallyBreakTest>::new_run_js_exceptions_test_finally_break_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinallyBreak".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 186)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 186), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 186), UniquePtrRunJSExceptionsTestFinallyBreakTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestFinallyBreakTest>, UniquePtrRunJSExceptionsTestFinallyBreakTest>(TestFactoryImpl::<RunJSExceptionsTestFinallyBreakTest>::new_run_js_exceptions_test_finally_break_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSExceptionsTestFinallyBreakTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_FINALLY_BREAK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_FINALLY_BREAK_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1449,9 +1083,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_FINALLY_BREAK_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestDeoptTryTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestDeoptTryTest {
@@ -1459,7 +1091,7 @@ impl RunJSExceptionsTestDeoptTryTest {
         let src: *const i8 =
             c"(function f(a) {  try {    %DeoptimizeFunction(f);    throw a;  } catch (e) {    return e + 1;  }})"
                 .as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call_with_a(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
@@ -1472,47 +1104,38 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_TRY_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_run_js_exceptions_test_deopt_try_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_DEOPT_TRY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestDeoptTryTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DeoptTry".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    208,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                208,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 208,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 208,
             ),
-            UniquePtrRunJSExceptionsTestDeoptTryTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestDeoptTryTest>>(
-                    TestFactoryImplVtable::<RunJSExceptionsTestDeoptTryTest>::new_run_js_exceptions_test_deopt_try_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSExceptionsTestDeoptTryTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSExceptionsTestDeoptTryTest>,
+                    UniquePtrRunJSExceptionsTestDeoptTryTest,
+                >(
+                    TestFactoryImpl::<RunJSExceptionsTestDeoptTryTest>::new_run_js_exceptions_test_deopt_try_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1520,26 +1143,13 @@ pub unsafe fn start_run_js_exceptions_test_deopt_try_test_test_info() {
 impl RunJSExceptionsTestDeoptTryTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_DEOPT_TRY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_DEOPT_TRY_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1575,9 +1185,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_TRY_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestDeoptCatchTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestDeoptCatchTest {
@@ -1585,7 +1193,7 @@ impl RunJSExceptionsTestDeoptCatchTest {
         let src: *const i8 =
             c"(function f(a) {  try {    throw a;  } catch (e) {    %DeoptimizeFunction(f);    return e + 1;  }})"
                 .as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call_with_a(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
@@ -1598,44 +1206,38 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_CATCH_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_run_js_exceptions_test_deopt_catch_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_DEOPT_CATCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestDeoptCatchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DeoptCatch".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    223,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                223,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 223,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
                 223,
             ),
-            UniquePtrRunJSExceptionsTestDeoptCatchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestDeoptCatchTest>>(TestFactoryImplVtable::<RunJSExceptionsTestDeoptCatchTest>::new_run_js_exceptions_test_deopt_catch_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSExceptionsTestDeoptCatchTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSExceptionsTestDeoptCatchTest>,
+                    UniquePtrRunJSExceptionsTestDeoptCatchTest,
+                >(
+                    TestFactoryImpl::<RunJSExceptionsTestDeoptCatchTest>::new_run_js_exceptions_test_deopt_catch_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1643,26 +1245,13 @@ pub unsafe fn start_run_js_exceptions_test_deopt_catch_test_test_info() {
 impl RunJSExceptionsTestDeoptCatchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_DEOPT_CATCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_DEOPT_CATCH_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1698,9 +1287,7 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_CATCH_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestDeoptFinallyReturnTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestDeoptFinallyReturnTest {
@@ -1708,7 +1295,7 @@ impl RunJSExceptionsTestDeoptFinallyReturnTest {
         let src: *const i8 =
             c"(function f(a) {  try {    throw a;  } finally {    %DeoptimizeFunction(f);    return a + 1;  }})"
                 .as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call_with_a(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
@@ -1721,71 +1308,20 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RETURN_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_run_js_exceptions_test_deopt_finally_return_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RETURN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestDeoptFinallyReturnTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DeoptFinallyReturn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    238,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                238,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                238,
-            ),
-            UniquePtrRunJSExceptionsTestDeoptFinallyReturnTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestDeoptFinallyReturnTest>>(TestFactoryImplVtable::<RunJSExceptionsTestDeoptFinallyReturnTest>::new_run_js_exceptions_test_deopt_finally_return_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptFinallyReturn".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 238)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 238), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 238), UniquePtrRunJSExceptionsTestDeoptFinallyReturnTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestDeoptFinallyReturnTest>, UniquePtrRunJSExceptionsTestDeoptFinallyReturnTest>(TestFactoryImpl::<RunJSExceptionsTestDeoptFinallyReturnTest>::new_run_js_exceptions_test_deopt_finally_return_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSExceptionsTestDeoptFinallyReturnTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RETURN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RETURN_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1821,16 +1357,14 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RETURN_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSExceptionsTestDeoptFinallyReThrowTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSExceptionsTestDeoptFinallyReThrowTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 =
             c"(function f(a) {  try {    throw a;  } finally {    %DeoptimizeFunction(f);  }})".as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_throws_with_b(
             t,
             DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"new Error".as_ptr())),
@@ -1843,71 +1377,20 @@ pub static RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RE_THROW_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_run_js_exceptions_test_deopt_finally_re_throw_test_test_info() {
     *RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RE_THROW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSExceptionsTestDeoptFinallyReThrowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DeoptFinallyReThrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    253,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                253,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(),
-                253,
-            ),
-            UniquePtrRunJSExceptionsTestDeoptFinallyReThrowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSExceptionsTestDeoptFinallyReThrowTest>>(TestFactoryImplVtable::<RunJSExceptionsTestDeoptFinallyReThrowTest>::new_run_js_exceptions_test_deopt_finally_re_throw_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptFinallyReThrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 253), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsexceptions-unittest.cc".as_ptr(), 253), UniquePtrRunJSExceptionsTestDeoptFinallyReThrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSExceptionsTestDeoptFinallyReThrowTest>, UniquePtrRunJSExceptionsTestDeoptFinallyReThrowTest>(TestFactoryImpl::<RunJSExceptionsTestDeoptFinallyReThrowTest>::new_run_js_exceptions_test_deopt_finally_re_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSExceptionsTestDeoptFinallyReThrowTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RE_THROW_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_EXCEPTIONS_TEST_DEOPT_FINALLY_RE_THROW_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

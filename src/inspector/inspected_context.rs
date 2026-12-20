@@ -4,11 +4,11 @@
 //
 // From src/inspector/inspected-context.cc, src/inspector/inspected-context.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_inspector::V8ContextInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_platform::{Platform, Task, TaskRunner};
@@ -17,10 +17,8 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
 use crate::lib::hash_table::ne_hash_const_iterator;
-use crate::lib::memory::{
-    UniquePtrContextCollectedCallbacks, UniquePtrTask, UniquePtrWeakCallbackData, make_shared_0_2, shared_ptr,
-};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_409_VALUE, source_location};
+use crate::lib::memory::{Delete, default_delete, make_shared_0_2, shared_ptr, unique_ptr};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_411_VALUE, source_location};
 use crate::lib::unordered_map::{UnorderedMapInjectedScript, eq};
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
 use crate::src::base::logging::check;
@@ -47,8 +45,8 @@ pub enum V8InternalValueType {
 impl V8InternalValueType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn v8_internal_value_type(number: i32) -> Self {
-        if !matches!(number, 0..=5) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::None as i32 || number > Self::PrivateMethod as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -81,12 +79,12 @@ impl InspectedContext {
 
     #[inline]
     pub unsafe fn origin(ret: *mut String16, this: *const Self) {
-        String16::construct_copy(ret, &raw const (*this).m_origin);
+        *ret = String16::new_copy(&raw const (*this).m_origin);
     }
 
     #[inline]
     pub unsafe fn human_readable_name(ret: *mut String16, this: *const Self) {
-        String16::construct_copy(ret, &raw const (*this).m_human_readable_name);
+        *ret = String16::new_copy(&raw const (*this).m_human_readable_name);
     }
 
     #[inline]
@@ -94,7 +92,7 @@ impl InspectedContext {
 
     #[inline]
     pub unsafe fn aux_data(ret: *mut String16, this: *const Self) {
-        String16::construct_copy(ret, &raw const (*this).m_aux_data);
+        *ret = String16::new_copy(&raw const (*this).m_aux_data);
     }
 
     #[inline]
@@ -106,9 +104,10 @@ impl InspectedContext {
 #[derive(Clone, Copy)]
 pub struct ContextCollectedCallbacks {
     pub base: Task,
-    pub data: UniquePtrWeakCallbackData,
+    pub data: unique_ptr<WeakCallbackData, default_delete<WeakCallbackData>>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextCollectedCallbacksVtable {
@@ -117,6 +116,7 @@ pub struct ContextCollectedCallbacksVtable {
     pub run: unsafe fn(*mut ContextCollectedCallbacks),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static CONTEXT_COLLECTED_CALLBACKS_VTABLE: rt::Const<(rt::VTable<ContextCollectedCallbacksVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -151,6 +151,7 @@ impl WeakCallbackData {
         Self { m_context: context, m_inspector: inspector, m_group_id: group_id, m_context_id: context_id }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reset_context(data: *const WeakCallbackInfo<Self>) {
         // InspectedContext is alive here because weak handler is still alive.
@@ -166,11 +167,14 @@ impl WeakCallbackData {
             ))
             .0
             .arrow(),
-            UniquePtrTask::from_unique_ptr::<UniquePtrContextCollectedCallbacks, ContextCollectedCallbacks>(
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
+                unique_ptr<ContextCollectedCallbacks, default_delete<ContextCollectedCallbacks>>,
+                ContextCollectedCallbacks,
+            >(
                 &mut rt::scoped(make_unique_context_collected_callbacks(<WeakCallbackInfo<Self>>::get_parameter(data)))
                     .0,
             ),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_409_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_411_VALUE.p() }),
         );
     }
 }
@@ -178,15 +182,22 @@ impl WeakCallbackData {
 impl ContextCollectedCallbacks {
     pub unsafe fn construct(this: *mut Self, data: *mut WeakCallbackData) {
         *(this as *mut Task) = Task::new();
-        (*this).base.vptr = &raw const CONTEXT_COLLECTED_CALLBACKS_VTABLE.0.0.slots as *const rt::Table;
-        (*this).data = UniquePtrWeakCallbackData::with_p(data);
+        (*this).base.vptr = rt::table!(CONTEXT_COLLECTED_CALLBACKS_VTABLE);
+        (*this).data = unique_ptr::<WeakCallbackData, default_delete<WeakCallbackData>>::with_p(data);
     }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ContextCollectedCallbacksVtable)).delete)(this) }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrWeakCallbackData::destroy_3(&raw mut (*this).data);
+        unique_ptr::<WeakCallbackData, default_delete<WeakCallbackData>>::destroy_3(&raw mut (*this).data);
         Task::destroy(this as *mut Task);
     }
+}
 
+rt::forward!(ContextCollectedCallbacks as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ContextCollectedCallbacks {
     pub unsafe fn run(this: *mut Self) {
         V8InspectorImpl::context_collected(
             (*(*this).data.arrow()).m_inspector,
@@ -197,6 +208,7 @@ impl ContextCollectedCallbacks {
 }
 
 impl InspectedContext {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(
         this: *mut Self,
         inspector: *mut V8InspectorImpl,
@@ -277,10 +289,7 @@ impl InspectedContext {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for InspectedContext {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { InspectedContext::destroy(this) }
-}
+rt::forward!(InspectedContext as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl InspectedContext {
     pub unsafe fn context_id_with_context(context: Local<Context>) -> i32 { get_context_id(context) }
@@ -293,24 +302,24 @@ impl InspectedContext {
 
     pub unsafe fn is_reported(this: *const Self, session_id: i32) -> bool {
         ne_hash_const_iterator::<i32, i32>(
-            UnorderedSetI32EqualTo::find_const(&raw const (*this).m_reported_session_ids, &raw const session_id),
+            UnorderedSetI32EqualTo::find(&raw const (*this).m_reported_session_ids, &raw const session_id),
             UnorderedSetI32EqualTo::cend(&raw const (*this).m_reported_session_ids),
         )
     }
 
     pub unsafe fn set_reported(this: *mut Self, session_id: i32, reported: bool) {
         if reported {
-            UnorderedSetI32EqualTo::insert_x(&raw mut (*this).m_reported_session_ids, &raw const session_id);
+            UnorderedSetI32EqualTo::insert_copy(&raw mut (*this).m_reported_session_ids, &raw const session_id);
         } else {
             UnorderedSetI32EqualTo::erase_k(&raw mut (*this).m_reported_session_ids, &raw const session_id);
         }
     }
 
     pub unsafe fn get_injected_script(this: *mut Self, session_id: i32) -> shared_ptr<InjectedScript> {
-        let it = UnorderedMapInjectedScript::find(&raw mut (*this).m_injected_scripts, &raw const session_id);
+        let it = UnorderedMapInjectedScript::find_mut(&raw mut (*this).m_injected_scripts, &raw const session_id);
         if eq::<i32, shared_ptr<InjectedScript>>(
             it,
-            UnorderedMapInjectedScript::end(&raw mut (*this).m_injected_scripts),
+            UnorderedMapInjectedScript::end_mut(&raw mut (*this).m_injected_scripts),
         ) {
             <shared_ptr<InjectedScript>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
         } else {
@@ -324,13 +333,13 @@ impl InspectedContext {
         let _injected_script = rt::guard(&raw mut injected_script);
         check!(
             eq::<i32, shared_ptr<InjectedScript>>(
-                UnorderedMapInjectedScript::find(&raw mut (*this).m_injected_scripts, &raw const session_id),
-                UnorderedMapInjectedScript::end(&raw mut (*this).m_injected_scripts)
+                UnorderedMapInjectedScript::find_mut(&raw mut (*this).m_injected_scripts, &raw const session_id),
+                UnorderedMapInjectedScript::end_mut(&raw mut (*this).m_injected_scripts)
             ),
             c"m_injectedScripts.find(sessionId) == m_injectedScripts.end()"
         );
         <shared_ptr<InjectedScript>>::assign(
-            UnorderedMapInjectedScript::index(&raw mut (*this).m_injected_scripts, &raw const session_id),
+            UnorderedMapInjectedScript::index_copy(&raw mut (*this).m_injected_scripts, &raw const session_id),
             injected_script,
         );
         core::mem::forget(_injected_script);
@@ -385,6 +394,12 @@ impl InspectedContext {
         {
             return V8InternalValueType::None;
         }
-        V8InternalValueType::v8_internal_value_type(Int32::value(Local::<Int32>::arrow(&type_value.as_int32())))
+        V8InternalValueType::from_raw(Int32::value(Local::<Int32>::arrow(&type_value.as_int32())))
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/inspector/inspected_context.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

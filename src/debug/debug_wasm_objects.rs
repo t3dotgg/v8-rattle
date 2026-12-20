@@ -9,10 +9,10 @@ use crate::include::{v8_isolate, v8_object, v8_primitive};
 use crate::include::v8_container::Array;
 use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function_callback::{GetIsolate, Holder, PropertyCallbackInfo, ReturnValue};
+use crate::include::v8_function_callback::{GetIsolate, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::{just_move, nothing_should_throw};
+use crate::include::v8_maybe::just;
 use crate::include::v8_object::{DONT_DELETE, NONE, READ_ONLY, SideEffectType};
 use crate::include::v8_primitive::{Integer, NewStringType, Number};
 use crate::include::v8_template::{
@@ -21,29 +21,28 @@ use crate::include::v8_template::{
 };
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
-use crate::lib::memory::{UniquePtrDebugWasmScopeIterator, UniquePtrScopeIterator, make_unique};
+use crate::lib::memory::{Delete, allocator, default_delete, make_unique, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::span::span;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorWasmFunction, VectorWasmGlobal};
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::api::api::Utils;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
+use crate::src::api::api::{Holder, Utils};
 use crate::src::api::api_natives::ApiNatives;
 use crate::src::base::logging::{check_le_3, unreachable};
 use crate::src::base::memory::memory;
 use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{
     AllocationHint, AllocationType, MinimumCapacity, NewJSObjectType, ShouldThrow, StoreOrigin, TAGGED_SIZE,
 };
 use crate::src::common::simd128::Simd128;
+use crate::src::copies::include::v8_maybe::nothing_should_throw;
 use crate::src::debug::debug_interface::{ScopeIterator, ScopeIteratorScopeType, ScopeIteratorVariableInfo};
 use crate::src::debug::interface_types::Location;
 use crate::src::execution::frame_constants::TypedFrameConstants;
-use crate::src::execution::frames::{StackFrame, WasmFrame, WasmFrameVtable};
+use crate::src::execution::frames::{StackFrame, WasmFrame};
 use crate::src::execution::isolate::{Isolate, assign_return_on_exception};
-use crate::src::handles::handles::{DirectHandle, DirectHandleNullJSPrototype, Handle, HandleScope, direct_handle_tagged};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -78,7 +77,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedField;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::{JSAny, JSPrototype};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
 use crate::src::wasm::module_instantiate::PrecreateExternal;
@@ -89,9 +88,9 @@ use crate::src::wasm::value_type::{CanonicalValueType, ValueKind, generic_kind};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_debug::DebugInfo;
 use crate::src::wasm::wasm_engine::get_canonical_type_names_provider;
-use crate::src::wasm::wasm_module::{WasmModule, get_exports, get_imports};
+use crate::src::wasm::wasm_module::{WasmFunction, WasmGlobal, WasmModule, get_exports, get_imports};
 use crate::src::wasm::wasm_objects::{
-    GetFieldValue, WasmArray, WasmCustomMap, WasmFuncRef, WasmInstanceObject, WasmInternalFunction, WasmMemoryObject,
+    WasmArray, WasmCustomMap, WasmFuncRef, WasmInstanceObject, WasmInternalFunction, WasmMemoryObject,
     WasmModuleObject, WasmStruct, WasmTableObject, WasmTrustedInstanceData, WasmTypeInfo,
 };
 use crate::src::wasm::wasm_value::WasmValue;
@@ -158,7 +157,7 @@ impl WasmValueObject {
 pub unsafe fn to_internal_string(sb: *mut StringBuilder, isolate: *mut Isolate) -> DirectHandle<String> {
     DirectHandle::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::with_s(StringBuilder::start(sb), StringBuilder::length(sb)),
+        string_view::with_s(StringBuilder::start(sb), StringBuilder::length(sb)),
     ))
 }
 
@@ -191,11 +190,11 @@ pub enum DebugProxyId {
 }
 
 impl DebugProxyId {
-    pub const LastInstanceProxyId: Self = Self::TablesProxy;
+    pub const LAST_INSTANCE_PROXY_ID: Self = Self::TablesProxy;
 
-    pub const LastProxyId: Self = Self::ArrayProxy;
+    pub const LAST_PROXY_ID: Self = Self::ArrayProxy;
 
-    pub const NumInstanceProxies: Self = Self::ContextProxy;
+    pub const NUM_INSTANCE_PROXIES: Self = Self::ContextProxy;
 }
 
 pub const WASM_VALUE_MAP_INDEX: i32 = DebugProxyId::NumProxies as i32;
@@ -204,7 +203,7 @@ pub const NUM_DEBUG_MAPS: i32 = WASM_VALUE_MAP_INDEX + 1;
 
 pub unsafe fn get_or_create_debug_maps(isolate: *mut Isolate) -> DirectHandle<FixedArray> {
     let mut maps = DirectHandle::<FixedArray>::from_handle(Isolate::wasm_debug_maps(isolate));
-    if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+    if *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
         maps.arrow().arrow().arrow() as *const FixedArrayBase
     )) == 0
     {
@@ -233,7 +232,7 @@ pub unsafe fn get_or_create_debug_proxy_map(
     let maps = get_or_create_debug_maps(isolate);
     check_le_3!(
         DebugProxyId::NumProxies as u32,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             maps.arrow().arrow().arrow() as *const FixedArrayBase
         )),
         c"static_cast<uint32_t>(kNumProxies) <= maps->ulength().value()"
@@ -263,7 +262,7 @@ pub unsafe fn get_or_create_debug_proxy_map(
     Map::set_prototype_isolate(
         isolate,
         DirectHandle::<Map>::from_handle(map),
-        DirectHandleNullJSPrototype::from_handle_null(FactoryBase::<Factory>::null_value(
+        DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
         true,
@@ -289,36 +288,11 @@ pub struct IndexedDebugProxy<T, const ID: u32, Provider> {
     pub _of: std::marker::PhantomData<(T, Provider)>,
 }
 
-pub type IndexedDebugProxyFunctionsProxy =
-    IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>;
-
-pub type IndexedDebugProxyGlobalsProxy =
-    IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>;
-
-pub type IndexedDebugProxyLocalsProxy =
-    IndexedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>;
-
-pub type IndexedDebugProxyMemoriesProxy =
-    IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>;
-
-pub type IndexedDebugProxyStackProxy = IndexedDebugProxy<StackProxy, { DebugProxyId::StackProxy as u32 }, FixedArray>;
-
-pub type IndexedDebugProxyTablesProxy =
-    IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>;
-
-pub type IndexedDebugProxyArrayProxy = IndexedDebugProxy<ArrayProxy, { DebugProxyId::ArrayProxy as u32 }, WasmArray>;
-
-pub type IndexedDebugProxyCustomMapProxy =
-    IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>;
-
-pub type IndexedDebugProxyStructProxy =
-    IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>;
-
 pub type IndexedDebugProxyEnum = u32;
 pub const PROVIDER_FIELD: IndexedDebugProxyEnum = 0;
 pub const FIELD_COUNT: IndexedDebugProxyEnum = 1;
 
-impl IndexedDebugProxyFunctionsProxy {
+impl IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject> {
     pub const ID: DebugProxyId = DebugProxyId::FunctionsProxy;
 
     #[inline]
@@ -349,6 +323,7 @@ impl IndexedDebugProxyFunctionsProxy {
         DirectHandle::from_handle(object)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
@@ -398,20 +373,23 @@ impl IndexedDebugProxyFunctionsProxy {
         templ
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_getter::<FunctionsProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_descriptor::<FunctionsProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::indexed_query::<FunctionsProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxyGlobalsProxy {
+impl IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject> {
     pub const ID: DebugProxyId = DebugProxyId::GlobalsProxy;
 
     #[inline]
@@ -442,6 +420,7 @@ impl IndexedDebugProxyGlobalsProxy {
         DirectHandle::from_handle(object)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
@@ -491,20 +470,23 @@ impl IndexedDebugProxyGlobalsProxy {
         templ
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_getter::<GlobalsProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_descriptor::<GlobalsProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::indexed_query::<GlobalsProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxyLocalsProxy {
+impl IndexedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray> {
     pub const ID: DebugProxyId = DebugProxyId::LocalsProxy;
 
     #[inline]
@@ -516,7 +498,7 @@ impl IndexedDebugProxyLocalsProxy {
         let object_map = get_or_create_debug_proxy_map(
             isolate,
             Self::ID,
-            Some(NamedDebugProxyLocalsProxy::create_template),
+            Some(NamedDebugProxy::<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>::create_template),
             make_map_non_extensible,
         );
         let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
@@ -535,6 +517,7 @@ impl IndexedDebugProxyLocalsProxy {
         DirectHandle::from_handle(object)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
@@ -565,39 +548,27 @@ impl IndexedDebugProxyLocalsProxy {
             ))),
             FIELD_COUNT as i32,
         );
-        ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
-            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
-                Some(Self::indexed_getter_plain),
-                None,
-                Some(Self::indexed_query_plain),
-                None,
-                Some(NamedDebugProxyLocalsProxy::indexed_enumerator),
-                None,
-                Some(Self::indexed_descriptor_plain),
-                Local::<Data>::new(),
-                property_handler_flags::HAS_NO_SIDE_EFFECT,
-            ),
-        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_plain), None, Some(Self::indexed_query_plain), None, Some(NamedDebugProxy::<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>::indexed_enumerator), None, Some(Self::indexed_descriptor_plain), Local::<Data>::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
         templ
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_getter::<LocalsProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_descriptor::<LocalsProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::indexed_query::<LocalsProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxyMemoriesProxy {
+impl IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject> {
     pub const ID: DebugProxyId = DebugProxyId::MemoriesProxy;
 
     #[inline]
@@ -628,6 +599,7 @@ impl IndexedDebugProxyMemoriesProxy {
         DirectHandle::from_handle(object)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
@@ -677,20 +649,23 @@ impl IndexedDebugProxyMemoriesProxy {
         templ
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_getter::<MemoriesProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_descriptor::<MemoriesProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::indexed_query::<MemoriesProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxyStackProxy {
+impl IndexedDebugProxy<StackProxy, { DebugProxyId::StackProxy as u32 }, FixedArray> {
     pub const ID: DebugProxyId = DebugProxyId::StackProxy;
 
     #[inline]
@@ -717,6 +692,7 @@ impl IndexedDebugProxyStackProxy {
         DirectHandle::from_handle(object)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
@@ -756,7 +732,7 @@ impl IndexedDebugProxyStackProxy {
                 None,
                 Some(Self::indexed_query_plain),
                 None,
-                Some(Self::indexed_enumerator),
+                Some(Self::indexed_enumerator_by_pointer),
                 None,
                 Some(Self::indexed_descriptor_plain),
                 Local::<Data>::new(),
@@ -766,48 +742,28 @@ impl IndexedDebugProxyStackProxy {
         templ
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_getter::<StackProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_descriptor::<StackProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::indexed_query::<StackProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = Self::get_isolate::<Array>(info);
-        let count = StackProxy::count(isolate, Self::get_provider::<Array>(info));
-        let indices = FactoryBase::<Factory>::new_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            count,
-            AllocationType::Young,
-            AllocationHint::new(),
-        );
-        for index in 0..count {
-            <TaggedArrayBase<FixedArray, Object>>::set(
-                indices.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                index,
-                Smi::from_int(index as i32),
-            );
-        }
-        ReturnValue::<Array>::set_local::<Array>(
-            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
-                Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_handle_fixed_array(indices),
-                ElementsKind::PACKED_SMI_ELEMENTS,
-                AllocationType::Young,
-            )),
-        );
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn indexed_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
+        Self::indexed_enumerator(info)
     }
 }
 
-impl IndexedDebugProxyTablesProxy {
+impl IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject> {
     pub const ID: DebugProxyId = DebugProxyId::TablesProxy;
 
     #[inline]
@@ -838,6 +794,7 @@ impl IndexedDebugProxyTablesProxy {
         DirectHandle::from_handle(object)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
@@ -887,20 +844,23 @@ impl IndexedDebugProxyTablesProxy {
         templ
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_getter::<TablesProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_descriptor::<TablesProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::indexed_query::<TablesProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxyArrayProxy {
+impl IndexedDebugProxy<ArrayProxy, { DebugProxyId::ArrayProxy as u32 }, WasmArray> {
     pub const ID: DebugProxyId = DebugProxyId::ArrayProxy;
 
     #[inline]
@@ -931,6 +891,7 @@ impl IndexedDebugProxyArrayProxy {
         DirectHandle::from_handle(object)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
@@ -970,7 +931,7 @@ impl IndexedDebugProxyArrayProxy {
                 None,
                 Some(Self::indexed_query_plain),
                 None,
-                Some(Self::indexed_enumerator),
+                Some(Self::indexed_enumerator_by_pointer),
                 None,
                 Some(Self::indexed_descriptor_plain),
                 Local::<Data>::new(),
@@ -980,48 +941,28 @@ impl IndexedDebugProxyArrayProxy {
         templ
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_getter::<ArrayProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::indexed_descriptor::<ArrayProxy>(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::indexed_query::<ArrayProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = Self::get_isolate::<Array>(info);
-        let count = ArrayProxy::count(isolate, Self::get_provider::<Array>(info));
-        let indices = FactoryBase::<Factory>::new_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            count,
-            AllocationType::Young,
-            AllocationHint::new(),
-        );
-        for index in 0..count {
-            <TaggedArrayBase<FixedArray, Object>>::set(
-                indices.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                index,
-                Smi::from_int(index as i32),
-            );
-        }
-        ReturnValue::<Array>::set_local::<Array>(
-            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
-                Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_handle_fixed_array(indices),
-                ElementsKind::PACKED_SMI_ELEMENTS,
-                AllocationType::Young,
-            )),
-        );
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn indexed_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
+        Self::indexed_enumerator(info)
     }
 }
 
-impl IndexedDebugProxyCustomMapProxy {
+impl IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap> {
     pub const ID: DebugProxyId = DebugProxyId::CustomMapProxy;
 
     #[inline]
@@ -1030,12 +971,7 @@ impl IndexedDebugProxyCustomMapProxy {
         provider: DirectHandle<WasmCustomMap>,
         make_map_non_extensible: bool,
     ) -> DirectHandle<JSObject> {
-        let object_map = get_or_create_debug_proxy_map(
-            isolate,
-            Self::ID,
-            Some(NamedDebugProxyCustomMapProxy::create_template),
-            make_map_non_extensible,
-        );
+        let object_map = get_or_create_debug_proxy_map(isolate, Self::ID, Some(NamedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::create_template), make_map_non_extensible);
         let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
             Isolate::factory(isolate),
             object_map,
@@ -1052,6 +988,7 @@ impl IndexedDebugProxyCustomMapProxy {
         DirectHandle::from_handle(object)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
@@ -1082,39 +1019,33 @@ impl IndexedDebugProxyCustomMapProxy {
             ))),
             FIELD_COUNT as i32,
         );
-        ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
-            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
-                Some(Self::indexed_getter_plain),
-                None,
-                Some(Self::indexed_query_plain),
-                None,
-                Some(NamedDebugProxyCustomMapProxy::indexed_enumerator),
-                None,
-                Some(Self::indexed_descriptor_plain),
-                Local::<Data>::new(),
-                property_handler_flags::HAS_NO_SIDE_EFFECT,
-            ),
-        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_plain), None, Some(Self::indexed_query_plain), None, Some(NamedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::indexed_enumerator), None, Some(Self::indexed_descriptor_plain), Local::<Data>::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
         templ
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
-        Self::indexed_getter::<StructProxyImplCustomMapProxy>(p0, p1) as u32
+        Self::indexed_getter::<StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>>(
+            p0, p1,
+        ) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
-        Self::indexed_descriptor::<StructProxyImplCustomMapProxy>(p0, p1) as u32
+        Self::indexed_descriptor::<
+            StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>,
+        >(p0, p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
-        Self::indexed_query::<StructProxyImplCustomMapProxy>(p0, p1) as u32
+        Self::indexed_query::<StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>>(
+            p0, p1,
+        ) as u32
     }
 }
 
-impl IndexedDebugProxyStructProxy {
+impl IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct> {
     pub const ID: DebugProxyId = DebugProxyId::StructProxy;
 
     #[inline]
@@ -1126,7 +1057,7 @@ impl IndexedDebugProxyStructProxy {
         let object_map = get_or_create_debug_proxy_map(
             isolate,
             Self::ID,
-            Some(NamedDebugProxyStructProxy::create_template),
+            Some(NamedDebugProxy::<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>::create_template),
             make_map_non_extensible,
         );
         let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
@@ -1145,6 +1076,7 @@ impl IndexedDebugProxyStructProxy {
         DirectHandle::from_handle(object)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
@@ -1175,35 +1107,27 @@ impl IndexedDebugProxyStructProxy {
             ))),
             FIELD_COUNT as i32,
         );
-        ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
-            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
-                Some(Self::indexed_getter_plain),
-                None,
-                Some(Self::indexed_query_plain),
-                None,
-                Some(NamedDebugProxyStructProxy::indexed_enumerator),
-                None,
-                Some(Self::indexed_descriptor_plain),
-                Local::<Data>::new(),
-                property_handler_flags::HAS_NO_SIDE_EFFECT,
-            ),
-        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_plain), None, Some(Self::indexed_query_plain), None, Some(NamedDebugProxy::<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>::indexed_enumerator), None, Some(Self::indexed_descriptor_plain), Local::<Data>::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
         templ
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
-        Self::indexed_getter::<StructProxyImplStructProxy>(p0, p1) as u32
+        Self::indexed_getter::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(p0, p1)
+            as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
-        Self::indexed_descriptor::<StructProxyImplStructProxy>(p0, p1) as u32
+        Self::indexed_descriptor::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(
+            p0, p1,
+        ) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
-        Self::indexed_query::<StructProxyImplStructProxy>(p0, p1) as u32
+        Self::indexed_query::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(p0, p1)
+            as u32
     }
 }
 
@@ -1282,9 +1206,9 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
             PropertyDescriptor::set_writable(&raw mut descriptor, false);
             PropertyDescriptor::set_value(
                 &raw mut descriptor,
-                cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-                    <U as Get<Provider>>::get(isolate, provider, index),
-                ),
+                cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(<U as Get<Provider>>::get(
+                    isolate, provider, index,
+                )),
             );
             ReturnValue::<Value>::set_local::<v8_object::Object>(
                 &mut PropertyCallbackInfo::<Value>::get_return_value(info),
@@ -1314,88 +1238,52 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
         }
         Intercepted::No
     }
-}
 
-pub trait Create: Sized {
-    unsafe fn create(
-        isolate: *mut Isolate,
-        provider: DirectHandle<WasmInstanceObject>,
-        make_map_non_extensible: bool,
-    ) -> DirectHandle<JSObject>;
-}
-
-pub trait Create_2<Provider>: Sized {
-    unsafe fn create(
-        isolate: *mut Isolate,
-        provider: DirectHandle<Provider>,
-        make_map_non_extensible: bool,
-    ) -> DirectHandle<JSObject>;
-}
-
-impl Create for IndexedDebugProxyFunctionsProxy {
-    #[inline(always)]
-    unsafe fn create(
-        isolate: *mut Isolate,
-        provider: DirectHandle<WasmInstanceObject>,
-        make_map_non_extensible: bool,
-    ) -> DirectHandle<JSObject> {
-        IndexedDebugProxyFunctionsProxy::create(isolate, provider, make_map_non_extensible)
+    #[inline]
+    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>)
+    where
+        T: Count<Provider>,
+    {
+        let isolate = Self::get_isolate::<Array>(info);
+        let count = <T as Count<Provider>>::count(isolate, Self::get_provider::<Array>(info));
+        let indices = FactoryBase::<Factory>::new_fixed_array(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            count,
+            AllocationType::Young,
+            AllocationHint::new(),
+        );
+        for index in 0..count {
+            <TaggedArrayBase<FixedArray, Object>>::set(
+                indices.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                index,
+                Smi::from_int(index as i32),
+            );
+        }
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
+                Isolate::factory(isolate),
+                DirectHandle::<FixedArrayBase>::from_handle_fixed_array(indices),
+                ElementsKind::PACKED_SMI_ELEMENTS,
+                AllocationType::Young,
+            )),
+        );
     }
 }
 
-impl Create for IndexedDebugProxyGlobalsProxy {
-    #[inline(always)]
-    unsafe fn create(
-        isolate: *mut Isolate,
-        provider: DirectHandle<WasmInstanceObject>,
-        make_map_non_extensible: bool,
-    ) -> DirectHandle<JSObject> {
-        IndexedDebugProxyGlobalsProxy::create(isolate, provider, make_map_non_extensible)
-    }
+rt::forward!(IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>::create);
+rt::forward!(IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>::create);
+rt::forward!(IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>::create);
+rt::forward!(IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>::create);
+rt::forward!(IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap> as CreateWasmCustomMap<WasmCustomMap>: create(isolate: *mut Isolate, provider: DirectHandle<WasmCustomMap>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::create);
+rt::forward!(IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct> as CreateWasmCustomMap<WasmStruct>: create(isolate: *mut Isolate, provider: DirectHandle<WasmStruct>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>::create);
+
+pub trait Count<T>: Sized {
+    unsafe fn count(isolate: *mut Isolate, obj: DirectHandle<T>) -> u32;
 }
 
-impl Create for IndexedDebugProxyMemoriesProxy {
-    #[inline(always)]
-    unsafe fn create(
-        isolate: *mut Isolate,
-        provider: DirectHandle<WasmInstanceObject>,
-        make_map_non_extensible: bool,
-    ) -> DirectHandle<JSObject> {
-        IndexedDebugProxyMemoriesProxy::create(isolate, provider, make_map_non_extensible)
-    }
-}
-
-impl Create for IndexedDebugProxyTablesProxy {
-    #[inline(always)]
-    unsafe fn create(
-        isolate: *mut Isolate,
-        provider: DirectHandle<WasmInstanceObject>,
-        make_map_non_extensible: bool,
-    ) -> DirectHandle<JSObject> {
-        IndexedDebugProxyTablesProxy::create(isolate, provider, make_map_non_extensible)
-    }
-}
-
-impl Create_2<WasmCustomMap> for IndexedDebugProxyCustomMapProxy {
-    #[inline(always)]
-    unsafe fn create(
-        isolate: *mut Isolate,
-        provider: DirectHandle<WasmCustomMap>,
-        make_map_non_extensible: bool,
-    ) -> DirectHandle<JSObject> {
-        IndexedDebugProxyCustomMapProxy::create(isolate, provider, make_map_non_extensible)
-    }
-}
-
-impl Create_2<WasmStruct> for IndexedDebugProxyStructProxy {
-    #[inline(always)]
-    unsafe fn create(
-        isolate: *mut Isolate,
-        provider: DirectHandle<WasmStruct>,
-        make_map_non_extensible: bool,
-    ) -> DirectHandle<JSObject> {
-        IndexedDebugProxyStructProxy::create(isolate, provider, make_map_non_extensible)
-    }
+pub trait Get<T>: Sized {
+    unsafe fn get(isolate: *mut Isolate, obj: DirectHandle<T>, index: u32) -> DirectHandle<Object>;
 }
 
 /// Extends |IndexedDebugProxy| with named access, where the names are computed
@@ -1409,17 +1297,11 @@ pub struct NamedDebugProxy<T, const ID: u32, Provider = WasmInstanceObject> {
     pub _of: std::marker::PhantomData<(T, Provider)>,
 }
 
-pub type NamedDebugProxyLocalsProxy = NamedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>;
-
-pub type NamedDebugProxyCustomMapProxy =
-    NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>;
-
-pub type NamedDebugProxyStructProxy = NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>;
-
+#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }> {
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxyFunctionsProxy::create_template(isolate);
+        let templ = IndexedDebugProxy::<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>::create_template(isolate);
         ObjectTemplate::set_handler(
             Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
                 &raw const templ,
@@ -1429,7 +1311,7 @@ impl NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }> {
                 None,
                 Some(Self::named_query_plain),
                 None,
-                Some(Self::named_enumerator),
+                Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
@@ -1459,45 +1341,16 @@ impl NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }> {
         Self::named_descriptor::<FunctionsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxyFunctionsProxy::get_isolate::<Array>(info);
-        let table =
-            Self::get_name_table::<FunctionsProxy>(IndexedDebugProxyFunctionsProxy::get_holder::<Array>(info), isolate);
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
-            BaseShape<DirectHandle<Name>>,
-        >(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            names.arrow().arrow().arrow() as *const FixedArrayBase,
-        ));
-        for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i,
-                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
-                DEFAULT_MODE,
-            );
-        }
-        ReturnValue::<Array>::set_local::<Array>(
-            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
-                Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
-                ElementsKind::PACKED_ELEMENTS,
-                AllocationType::Young,
-            )),
-        );
+    pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
+        Self::named_enumerator::<FunctionsProxy>(info)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }> {
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxyGlobalsProxy::create_template(isolate);
+        let templ = IndexedDebugProxy::<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>::create_template(isolate);
         ObjectTemplate::set_handler(
             Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
                 &raw const templ,
@@ -1507,7 +1360,7 @@ impl NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }> {
                 None,
                 Some(Self::named_query_plain),
                 None,
-                Some(Self::named_enumerator),
+                Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
@@ -1537,45 +1390,18 @@ impl NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }> {
         Self::named_descriptor::<GlobalsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxyGlobalsProxy::get_isolate::<Array>(info);
-        let table =
-            Self::get_name_table::<GlobalsProxy>(IndexedDebugProxyGlobalsProxy::get_holder::<Array>(info), isolate);
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
-            BaseShape<DirectHandle<Name>>,
-        >(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            names.arrow().arrow().arrow() as *const FixedArrayBase,
-        ));
-        for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i,
-                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
-                DEFAULT_MODE,
-            );
-        }
-        ReturnValue::<Array>::set_local::<Array>(
-            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
-                Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
-                ElementsKind::PACKED_ELEMENTS,
-                AllocationType::Young,
-            )),
-        );
+    pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
+        Self::named_enumerator::<GlobalsProxy>(info)
     }
 }
 
-impl NamedDebugProxyLocalsProxy {
+#[cfg(not(feature = "libv8.so"))]
+impl NamedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray> {
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxyLocalsProxy::create_template(isolate);
+        let templ = IndexedDebugProxy::<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>::create_template(
+            isolate,
+        );
         ObjectTemplate::set_handler(
             Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
                 &raw const templ,
@@ -1585,7 +1411,7 @@ impl NamedDebugProxyLocalsProxy {
                 None,
                 Some(Self::named_query_plain),
                 None,
-                Some(Self::named_enumerator),
+                Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
@@ -1615,45 +1441,16 @@ impl NamedDebugProxyLocalsProxy {
         Self::named_descriptor::<LocalsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxyLocalsProxy::get_isolate::<Array>(info);
-        let table =
-            Self::get_name_table::<LocalsProxy>(IndexedDebugProxyLocalsProxy::get_holder::<Array>(info), isolate);
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
-            BaseShape<DirectHandle<Name>>,
-        >(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            names.arrow().arrow().arrow() as *const FixedArrayBase,
-        ));
-        for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i,
-                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
-                DEFAULT_MODE,
-            );
-        }
-        ReturnValue::<Array>::set_local::<Array>(
-            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
-                Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
-                ElementsKind::PACKED_ELEMENTS,
-                AllocationType::Young,
-            )),
-        );
+    pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
+        Self::named_enumerator::<LocalsProxy>(info)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }> {
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxyMemoriesProxy::create_template(isolate);
+        let templ = IndexedDebugProxy::<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>::create_template(isolate);
         ObjectTemplate::set_handler(
             Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
                 &raw const templ,
@@ -1663,7 +1460,7 @@ impl NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }> {
                 None,
                 Some(Self::named_query_plain),
                 None,
-                Some(Self::named_enumerator),
+                Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
@@ -1693,45 +1490,19 @@ impl NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }> {
         Self::named_descriptor::<MemoriesProxy>(rt::same_bytes(p0), p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxyMemoriesProxy::get_isolate::<Array>(info);
-        let table =
-            Self::get_name_table::<MemoriesProxy>(IndexedDebugProxyMemoriesProxy::get_holder::<Array>(info), isolate);
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
-            BaseShape<DirectHandle<Name>>,
-        >(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            names.arrow().arrow().arrow() as *const FixedArrayBase,
-        ));
-        for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i,
-                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
-                DEFAULT_MODE,
-            );
-        }
-        ReturnValue::<Array>::set_local::<Array>(
-            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
-                Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
-                ElementsKind::PACKED_ELEMENTS,
-                AllocationType::Young,
-            )),
-        );
+    pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
+        Self::named_enumerator::<MemoriesProxy>(info)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }> {
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxyTablesProxy::create_template(isolate);
+        let templ =
+            IndexedDebugProxy::<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>::create_template(
+                isolate,
+            );
         ObjectTemplate::set_handler(
             Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
                 &raw const templ,
@@ -1741,7 +1512,7 @@ impl NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }> {
                 None,
                 Some(Self::named_query_plain),
                 None,
-                Some(Self::named_enumerator),
+                Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
@@ -1771,45 +1542,16 @@ impl NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }> {
         Self::named_descriptor::<TablesProxy>(rt::same_bytes(p0), p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxyTablesProxy::get_isolate::<Array>(info);
-        let table =
-            Self::get_name_table::<TablesProxy>(IndexedDebugProxyTablesProxy::get_holder::<Array>(info), isolate);
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
-            BaseShape<DirectHandle<Name>>,
-        >(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            names.arrow().arrow().arrow() as *const FixedArrayBase,
-        ));
-        for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i,
-                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
-                DEFAULT_MODE,
-            );
-        }
-        ReturnValue::<Array>::set_local::<Array>(
-            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
-                Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
-                ElementsKind::PACKED_ELEMENTS,
-                AllocationType::Young,
-            )),
-        );
+    pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
+        Self::named_enumerator::<TablesProxy>(info)
     }
 }
 
-impl NamedDebugProxyCustomMapProxy {
+#[cfg(not(feature = "libv8.so"))]
+impl NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap> {
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxyCustomMapProxy::create_template(isolate);
+        let templ = IndexedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::create_template(isolate);
         ObjectTemplate::set_handler(
             Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
                 &raw const templ,
@@ -1819,7 +1561,7 @@ impl NamedDebugProxyCustomMapProxy {
                 None,
                 Some(Self::named_query_plain),
                 None,
-                Some(Self::named_enumerator),
+                Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
@@ -1838,58 +1580,40 @@ impl NamedDebugProxyCustomMapProxy {
     }
 
     pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
-        Self::named_getter::<StructProxyImplCustomMapProxy>(rt::same_bytes(p0), p1) as u32
+        Self::named_getter::<StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>>(
+            rt::same_bytes(p0),
+            p1,
+        ) as u32
     }
 
     pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
-        Self::named_query::<StructProxyImplCustomMapProxy>(rt::same_bytes(p0), p1) as u32
+        Self::named_query::<StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>>(
+            rt::same_bytes(p0),
+            p1,
+        ) as u32
     }
 
     pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
-        Self::named_descriptor::<StructProxyImplCustomMapProxy>(rt::same_bytes(p0), p1) as u32
+        Self::named_descriptor::<StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>>(
+            rt::same_bytes(p0),
+            p1,
+        ) as u32
     }
 
-    #[inline]
-    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxyCustomMapProxy::get_isolate::<Array>(info);
-        let table = Self::get_name_table::<StructProxyImplCustomMapProxy>(
-            IndexedDebugProxyCustomMapProxy::get_holder::<Array>(info),
-            isolate,
-        );
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
-            BaseShape<DirectHandle<Name>>,
-        >(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            names.arrow().arrow().arrow() as *const FixedArrayBase,
-        ));
-        for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i,
-                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
-                DEFAULT_MODE,
-            );
-        }
-        ReturnValue::<Array>::set_local::<Array>(
-            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
-                Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
-                ElementsKind::PACKED_ELEMENTS,
-                AllocationType::Young,
-            )),
-        );
+    pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
+        Self::named_enumerator::<StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>>(
+            info,
+        )
     }
 }
 
-impl NamedDebugProxyStructProxy {
+#[cfg(not(feature = "libv8.so"))]
+impl NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct> {
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxyStructProxy::create_template(isolate);
+        let templ = IndexedDebugProxy::<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>::create_template(
+            isolate,
+        );
         ObjectTemplate::set_handler(
             Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
                 &raw const templ,
@@ -1899,7 +1623,7 @@ impl NamedDebugProxyStructProxy {
                 None,
                 Some(Self::named_query_plain),
                 None,
-                Some(Self::named_enumerator),
+                Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
@@ -1918,51 +1642,28 @@ impl NamedDebugProxyStructProxy {
     }
 
     pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
-        Self::named_getter::<StructProxyImplStructProxy>(rt::same_bytes(p0), p1) as u32
+        Self::named_getter::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(
+            rt::same_bytes(p0),
+            p1,
+        ) as u32
     }
 
     pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
-        Self::named_query::<StructProxyImplStructProxy>(rt::same_bytes(p0), p1) as u32
+        Self::named_query::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(
+            rt::same_bytes(p0),
+            p1,
+        ) as u32
     }
 
     pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
-        Self::named_descriptor::<StructProxyImplStructProxy>(rt::same_bytes(p0), p1) as u32
+        Self::named_descriptor::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(
+            rt::same_bytes(p0),
+            p1,
+        ) as u32
     }
 
-    #[inline]
-    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxyStructProxy::get_isolate::<Array>(info);
-        let table = Self::get_name_table::<StructProxyImplStructProxy>(
-            IndexedDebugProxyStructProxy::get_holder::<Array>(info),
-            isolate,
-        );
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
-            BaseShape<DirectHandle<Name>>,
-        >(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            names.arrow().arrow().arrow() as *const FixedArrayBase,
-        ));
-        for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i,
-                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
-                DEFAULT_MODE,
-            );
-        }
-        ReturnValue::<Array>::set_local::<Array>(
-            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
-                Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
-                ElementsKind::PACKED_ELEMENTS,
-                AllocationType::Young,
-            )),
-        );
+    pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
+        Self::named_enumerator::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(info)
     }
 }
 
@@ -2030,14 +1731,14 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
                 table,
                 DirectHandle::<Name>::from_direct_handle(key),
                 DirectHandle::<Object>::from_direct_handle_smi(value),
-                PropertyDetails::empty(PropertyCellType::NoCell),
+                PropertyDetails::empty(PropertyCellType::NO_CELL),
                 std::ptr::null_mut::<InternalIndex>(),
             )
             .to_handle_checked();
         }
         Object::set_property_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(holder),
+            DirectHandle::<JSAny>::from_direct_handle_js_object(holder),
             DirectHandle::<Name>::from_direct_handle_symbol(symbol),
             DirectHandle::<Object>::from_handle_name_dictionary(table),
             StoreOrigin::MaybeKeyed,
@@ -2139,6 +1840,46 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
         }
         Intercepted::No
     }
+
+    #[inline]
+    pub unsafe fn named_enumerator<U: Copy>(info: *const PropertyCallbackInfo<Array>)
+    where
+        U: Count<Provider> + GetName<Provider>,
+    {
+        let isolate = IndexedDebugProxy::<T, ID, Provider>::get_isolate::<Array>(info);
+        let table = Self::get_name_table::<U>(IndexedDebugProxy::<T, ID, Provider>::get_holder::<Array>(info), isolate);
+        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
+            BaseShape<DirectHandle<Name>>,
+        >(isolate, table);
+        let names_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            names.arrow().arrow().arrow() as *const FixedArrayBase
+        ));
+        for i in 0..names_len {
+            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                i,
+            )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                i,
+                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
+                DEFAULT_MODE,
+            );
+        }
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
+                Isolate::factory(isolate),
+                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
+                ElementsKind::PACKED_ELEMENTS,
+                AllocationType::Young,
+            )),
+        );
+    }
+}
+
+pub trait GetName<T>: Sized {
+    unsafe fn get_name(isolate: *mut Isolate, obj: DirectHandle<T>, index: u32) -> DirectHandle<String>;
 }
 
 /// This class implements the "functions" proxy.
@@ -2153,7 +1894,7 @@ pub static CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Functions".as_ptr
 impl FunctionsProxy {
     #[inline]
     pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        VectorWasmFunction::size(
+        vector::<WasmFunction, allocator<WasmFunction>>::size(
             &raw const (*WasmTrustedInstanceData::module(
                 WasmInstanceObject::trusted_data(
                     instance.arrow().arrow().arrow(),
@@ -2208,46 +1949,9 @@ impl FunctionsProxy {
     }
 }
 
-pub trait Count<T>: Sized {
-    unsafe fn count(isolate: *mut Isolate, obj: DirectHandle<T>) -> u32;
-}
-
-impl Count<WasmInstanceObject> for FunctionsProxy {
-    #[inline(always)]
-    unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        FunctionsProxy::count(isolate, instance)
-    }
-}
-
-pub trait Get<T>: Sized {
-    unsafe fn get(isolate: *mut Isolate, obj: DirectHandle<T>, index: u32) -> DirectHandle<Object>;
-}
-
-impl Get<WasmInstanceObject> for FunctionsProxy {
-    #[inline(always)]
-    unsafe fn get(
-        isolate: *mut Isolate,
-        instance: DirectHandle<WasmInstanceObject>,
-        index: u32,
-    ) -> DirectHandle<Object> {
-        FunctionsProxy::get(isolate, instance, index)
-    }
-}
-
-pub trait GetName<T>: Sized {
-    unsafe fn get_name(isolate: *mut Isolate, obj: DirectHandle<T>, index: u32) -> DirectHandle<String>;
-}
-
-impl GetName<WasmInstanceObject> for FunctionsProxy {
-    #[inline(always)]
-    unsafe fn get_name(
-        isolate: *mut Isolate,
-        instance: DirectHandle<WasmInstanceObject>,
-        index: u32,
-    ) -> DirectHandle<String> {
-        FunctionsProxy::get_name(isolate, instance, index)
-    }
-}
+rt::forward!(FunctionsProxy as Count<WasmInstanceObject>: count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 = Self::count);
+rt::forward!(FunctionsProxy as Get<WasmInstanceObject>: get(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>, index: u32) -> DirectHandle<Object> = Self::get);
+rt::forward!(FunctionsProxy as GetName<WasmInstanceObject>: get_name(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>, index: u32) -> DirectHandle<String> = Self::get_name);
 
 /// This class implements the "globals" proxy.
 #[repr(C)]
@@ -2261,7 +1965,7 @@ pub static GLOBALS_PROXY_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Glo
 impl GlobalsProxy {
     #[inline]
     pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        VectorWasmGlobal::size(
+        vector::<WasmGlobal, allocator<WasmGlobal>>::size(
             &raw const (*WasmTrustedInstanceData::module(
                 WasmInstanceObject::trusted_data(
                     instance.arrow().arrow().arrow(),
@@ -2288,7 +1992,7 @@ impl GlobalsProxy {
             &WasmTrustedInstanceData::get_global_value(
                 trusted_instance_data.arrow(),
                 isolate,
-                VectorWasmGlobal::index_const(
+                vector::<WasmGlobal, allocator<WasmGlobal>>::index(
                     &raw const (*WasmTrustedInstanceData::module(trusted_instance_data.arrow())).globals,
                     index as usize,
                 ),
@@ -2308,41 +2012,17 @@ impl GlobalsProxy {
                 WasmInstanceObject::module_object(instance.arrow().arrow().arrow()).arrow()
             )
         );
-        let names = NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        let names =
+            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
         rt::object!(sb = StringBuilder::construct());
         NamesProvider::print_global_name(names, sb, index, IndexAsComment::DontPrintIndex);
         to_internal_string(sb, isolate)
     }
 }
 
-impl Count<WasmInstanceObject> for GlobalsProxy {
-    #[inline(always)]
-    unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        GlobalsProxy::count(isolate, instance)
-    }
-}
-
-impl Get<WasmInstanceObject> for GlobalsProxy {
-    #[inline(always)]
-    unsafe fn get(
-        isolate: *mut Isolate,
-        instance: DirectHandle<WasmInstanceObject>,
-        index: u32,
-    ) -> DirectHandle<Object> {
-        GlobalsProxy::get(isolate, instance, index)
-    }
-}
-
-impl GetName<WasmInstanceObject> for GlobalsProxy {
-    #[inline(always)]
-    unsafe fn get_name(
-        isolate: *mut Isolate,
-        instance: DirectHandle<WasmInstanceObject>,
-        index: u32,
-    ) -> DirectHandle<String> {
-        GlobalsProxy::get_name(isolate, instance, index)
-    }
-}
+rt::forward!(GlobalsProxy as Count<WasmInstanceObject>: count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 = Self::count);
+rt::forward!(GlobalsProxy as Get<WasmInstanceObject>: get(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>, index: u32) -> DirectHandle<Object> = Self::get);
+rt::forward!(GlobalsProxy as GetName<WasmInstanceObject>: get_name(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>, index: u32) -> DirectHandle<String> = Self::get_name);
 
 /// This class implements the "memories" proxy.
 #[repr(C)]
@@ -2356,7 +2036,7 @@ pub static MEMORIES_PROXY_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Me
 impl MemoriesProxy {
     #[inline]
     pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             WasmTrustedInstanceData::memory_objects(
                 WasmInstanceObject::trusted_data(
                     instance.arrow().arrow().arrow(),
@@ -2402,41 +2082,17 @@ impl MemoriesProxy {
                 WasmInstanceObject::module_object(instance.arrow().arrow().arrow()).arrow()
             )
         );
-        let names = NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        let names =
+            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
         rt::object!(sb = StringBuilder::construct());
         NamesProvider::print_memory_name(names, sb, index, IndexAsComment::DontPrintIndex);
         to_internal_string(sb, isolate)
     }
 }
 
-impl Count<WasmInstanceObject> for MemoriesProxy {
-    #[inline(always)]
-    unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        MemoriesProxy::count(isolate, instance)
-    }
-}
-
-impl Get<WasmInstanceObject> for MemoriesProxy {
-    #[inline(always)]
-    unsafe fn get(
-        isolate: *mut Isolate,
-        instance: DirectHandle<WasmInstanceObject>,
-        index: u32,
-    ) -> DirectHandle<Object> {
-        MemoriesProxy::get(isolate, instance, index)
-    }
-}
-
-impl GetName<WasmInstanceObject> for MemoriesProxy {
-    #[inline(always)]
-    unsafe fn get_name(
-        isolate: *mut Isolate,
-        instance: DirectHandle<WasmInstanceObject>,
-        index: u32,
-    ) -> DirectHandle<String> {
-        MemoriesProxy::get_name(isolate, instance, index)
-    }
-}
+rt::forward!(MemoriesProxy as Count<WasmInstanceObject>: count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 = Self::count);
+rt::forward!(MemoriesProxy as Get<WasmInstanceObject>: get(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>, index: u32) -> DirectHandle<Object> = Self::get);
+rt::forward!(MemoriesProxy as GetName<WasmInstanceObject>: get_name(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>, index: u32) -> DirectHandle<String> = Self::get_name);
 
 /// This class implements the "tables" proxy.
 #[repr(C)]
@@ -2450,7 +2106,7 @@ pub static TABLES_PROXY_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Tabl
 impl TablesProxy {
     #[inline]
     pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             WasmTrustedInstanceData::tables(
                 WasmInstanceObject::trusted_data(
                     instance.arrow().arrow().arrow(),
@@ -2496,41 +2152,17 @@ impl TablesProxy {
                 WasmInstanceObject::module_object(instance.arrow().arrow().arrow()).arrow()
             )
         );
-        let names = NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        let names =
+            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
         rt::object!(sb = StringBuilder::construct());
         NamesProvider::print_table_name(names, sb, index, IndexAsComment::DontPrintIndex);
         to_internal_string(sb, isolate)
     }
 }
 
-impl Count<WasmInstanceObject> for TablesProxy {
-    #[inline(always)]
-    unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        TablesProxy::count(isolate, instance)
-    }
-}
-
-impl Get<WasmInstanceObject> for TablesProxy {
-    #[inline(always)]
-    unsafe fn get(
-        isolate: *mut Isolate,
-        instance: DirectHandle<WasmInstanceObject>,
-        index: u32,
-    ) -> DirectHandle<Object> {
-        TablesProxy::get(isolate, instance, index)
-    }
-}
-
-impl GetName<WasmInstanceObject> for TablesProxy {
-    #[inline(always)]
-    unsafe fn get_name(
-        isolate: *mut Isolate,
-        instance: DirectHandle<WasmInstanceObject>,
-        index: u32,
-    ) -> DirectHandle<String> {
-        TablesProxy::get_name(isolate, instance, index)
-    }
-}
+rt::forward!(TablesProxy as Count<WasmInstanceObject>: count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 = Self::count);
+rt::forward!(TablesProxy as Get<WasmInstanceObject>: get(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>, index: u32) -> DirectHandle<Object> = Self::get);
+rt::forward!(TablesProxy as GetName<WasmInstanceObject>: get_name(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>, index: u32) -> DirectHandle<String> = Self::get_name);
 
 /// This class implements the "locals" proxy.
 #[repr(C)]
@@ -2579,11 +2211,7 @@ impl LocalsProxy {
             values.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             count as u32,
             TaggedObject::from_tagged_impl(
-                WasmInstanceObject::module_object(
-                    ((**(frame as *const *const WasmFrameVtable)).wasm_instance)(frame).arrow(),
-                )
-                .base
-                .base,
+                WasmInstanceObject::module_object(WasmFrame::dyn_wasm_instance(frame).arrow()).base.base,
             ),
             DEFAULT_MODE,
         );
@@ -2592,13 +2220,17 @@ impl LocalsProxy {
             count.wrapping_add(1) as u32,
             Smi::from_int(function.func_index as i32),
         );
-        IndexedDebugProxyLocalsProxy::create(isolate, DirectHandle::<FixedArray>::from_handle(values), true)
+        IndexedDebugProxy::<Self, { DebugProxyId::LocalsProxy as u32 }, FixedArray>::create(
+            isolate,
+            DirectHandle::<FixedArray>::from_handle(values),
+            true,
+        )
     }
 
     #[inline]
     pub unsafe fn count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 {
-        let len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            values.arrow().arrow().arrow() as *const FixedArrayBase,
+        let len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            values.arrow().arrow().arrow() as *const FixedArrayBase
         ));
         len.wrapping_sub(2)
     }
@@ -2641,33 +2273,17 @@ impl LocalsProxy {
             ))
             .base,
         ));
-        let names = NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        let names =
+            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
         rt::object!(sb = StringBuilder::construct());
         NamesProvider::print_local_name(names, sb, function_index as u32, index, IndexAsComment::DontPrintIndex);
         to_internal_string(sb, isolate)
     }
 }
 
-impl Count<FixedArray> for LocalsProxy {
-    #[inline(always)]
-    unsafe fn count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 {
-        LocalsProxy::count(isolate, values)
-    }
-}
-
-impl Get<FixedArray> for LocalsProxy {
-    #[inline(always)]
-    unsafe fn get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
-        LocalsProxy::get(isolate, values, index)
-    }
-}
-
-impl GetName<FixedArray> for LocalsProxy {
-    #[inline(always)]
-    unsafe fn get_name(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<String> {
-        LocalsProxy::get_name(isolate, values, index)
-    }
-}
+rt::forward!(LocalsProxy as Count<FixedArray>: count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 = Self::count);
+rt::forward!(LocalsProxy as Get<FixedArray>: get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> = Self::get);
+rt::forward!(LocalsProxy as GetName<FixedArray>: get_name(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<String> = Self::get_name);
 
 /// This class implements the "stack" proxy (which offers only indexed access).
 #[repr(C)]
@@ -2683,7 +2299,7 @@ impl StackProxy {
     pub unsafe fn create(frame: *mut WasmFrame) -> DirectHandle<JSObject> {
         let isolate = StackFrame::isolate(frame as *const StackFrame);
         let debug_info = NativeModule::get_debug_info(WasmTrustedInstanceData::native_module(
-            ((**(frame as *const *const WasmFrameVtable)).trusted_instance_data)(frame).arrow(),
+            WasmFrame::dyn_trusted_instance_data(frame).arrow(),
         ));
         let count = DebugInfo::get_stack_depth(debug_info, StackFrame::pc(frame as *const StackFrame), isolate);
         let values = FactoryBase::<Factory>::new_fixed_array(
@@ -2711,12 +2327,16 @@ impl StackProxy {
                 DEFAULT_MODE,
             );
         }
-        IndexedDebugProxyStackProxy::create(isolate, DirectHandle::<FixedArray>::from_handle(values), true)
+        IndexedDebugProxy::<Self, { DebugProxyId::StackProxy as u32 }, FixedArray>::create(
+            isolate,
+            DirectHandle::<FixedArray>::from_handle(values),
+            true,
+        )
     }
 
     #[inline]
     pub unsafe fn count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 {
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             values.arrow().arrow().arrow() as *const FixedArrayBase
         ))
     }
@@ -2733,21 +2353,10 @@ impl StackProxy {
     }
 }
 
-impl Count<FixedArray> for StackProxy {
-    #[inline(always)]
-    unsafe fn count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 {
-        StackProxy::count(isolate, values)
-    }
-}
+rt::forward!(StackProxy as Count<FixedArray>: count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 = Self::count);
+rt::forward!(StackProxy as Get<FixedArray>: get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> = Self::get);
 
-impl Get<FixedArray> for StackProxy {
-    #[inline(always)]
-    unsafe fn get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
-        StackProxy::get(isolate, values, index)
-    }
-}
-
-/// Creates FixedArray with size |NumInstanceProxies| as cache on-demand
+/// Creates FixedArray with size |NUM_INSTANCE_PROXIES| as cache on-demand
 /// on the |instance|, stored under the |wasm_debug_proxy_cache_symbol|.
 /// This is used to cache the various instance debug proxies (functions,
 /// globals, tables, and memories) on the WasmInstanceObject.
@@ -2761,7 +2370,7 @@ pub unsafe fn get_or_create_instance_proxy_cache(
     ));
     if !Object::get_property_isolate(
         isolate,
-        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_wasm_instance_object(instance),
+        DirectHandle::<JSAny>::from_direct_handle_wasm_instance_object(instance),
         DirectHandle::<Name>::from_direct_handle_symbol(symbol),
     )
     .to_handle_direct_handle(&raw mut cache)
@@ -2771,12 +2380,12 @@ pub unsafe fn get_or_create_instance_proxy_cache(
             Isolate,
         >(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            DebugProxyId::NumInstanceProxies as u32,
+            DebugProxyId::NUM_INSTANCE_PROXIES as u32,
             AllocationType::Young,
         ));
         Object::set_property_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_wasm_instance_object(instance),
+            DirectHandle::<JSAny>::from_direct_handle_wasm_instance_object(instance),
             DirectHandle::<Name>::from_direct_handle_symbol(symbol),
             cache,
             StoreOrigin::MaybeKeyed,
@@ -2785,6 +2394,14 @@ pub unsafe fn get_or_create_instance_proxy_cache(
         .check();
     }
     cast::<DirectHandle<Object>, DirectHandle<FixedArray>, FixedArray, Object>(cache)
+}
+
+pub trait Create: Sized {
+    unsafe fn create(
+        isolate: *mut Isolate,
+        provider: DirectHandle<WasmInstanceObject>,
+        make_map_non_extensible: bool,
+    ) -> DirectHandle<JSObject>;
 }
 
 /// Creates an instance of the |Proxy| on-demand and caches that on the
@@ -2877,10 +2494,7 @@ impl ContextProxy {
             MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        let instance = DirectHandle::<WasmInstanceObject>::with_object(
-            ((**(frame as *const *const WasmFrameVtable)).wasm_instance)(frame),
-            isolate,
-        );
+        let instance = DirectHandle::<WasmInstanceObject>::with_object(WasmFrame::dyn_wasm_instance(frame), isolate);
         JSObject::add_property_str(
             isolate,
             DirectHandle::<JSObject>::from_handle(object),
@@ -2916,7 +2530,10 @@ impl ContextProxy {
             FROZEN,
         );
         let memories = get_or_create_instance_proxy::<
-            { IndexedDebugProxyMemoriesProxy::ID as u32 },
+            {
+                IndexedDebugProxy::<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>::ID
+                    as u32
+            },
             MemoriesProxy,
             { DebugProxyId::MemoriesProxy as u32 },
         >(isolate, instance);
@@ -2928,7 +2545,7 @@ impl ContextProxy {
             FROZEN,
         );
         let tables = get_or_create_instance_proxy::<
-            { IndexedDebugProxyTablesProxy::ID as u32 },
+            { IndexedDebugProxy::<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>::ID as u32 },
             TablesProxy,
             { DebugProxyId::TablesProxy as u32 },
         >(isolate, instance);
@@ -2940,7 +2557,7 @@ impl ContextProxy {
             FROZEN,
         );
         let globals = get_or_create_instance_proxy::<
-            { IndexedDebugProxyGlobalsProxy::ID as u32 },
+            { IndexedDebugProxy::<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>::ID as u32 },
             GlobalsProxy,
             { DebugProxyId::GlobalsProxy as u32 },
         >(isolate, instance);
@@ -2952,7 +2569,10 @@ impl ContextProxy {
             FROZEN,
         );
         let functions = get_or_create_instance_proxy::<
-            { IndexedDebugProxyFunctionsProxy::ID as u32 },
+            {
+                IndexedDebugProxy::<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>::ID
+                    as u32
+            },
             FunctionsProxy,
             { DebugProxyId::FunctionsProxy as u32 },
         >(isolate, instance);
@@ -2966,6 +2586,7 @@ impl ContextProxy {
         DirectHandle::from_handle(object)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
@@ -3017,18 +2638,16 @@ impl ContextProxy {
                 c"globals".as_ptr(),
             ];
             for delegate_name in rt::values_in(&raw const delegate_names) {
-                let mut delegate = DirectHandle::<UnionHeapNumberBigInt>::new();
+                let mut delegate = DirectHandle::<JSAny>::new();
                 assign_return_on_exception!(
                     &raw mut delegate,
-                    cast::<MaybeHandle<Object>, MaybeHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-                        JSReceiver::get_property_str(
-                            isolate,
-                            DirectHandle::<JSReceiver>::from_direct_handle_js_object(receiver),
-                            delegate_name
-                        )
-                    )
+                    cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(JSReceiver::get_property_str(
+                        isolate,
+                        DirectHandle::<JSReceiver>::from_direct_handle_js_object(receiver),
+                        delegate_name
+                    ))
                 );
-                if !is_undefined_object(delegate.deref_3().base) {
+                if !is_undefined_object(delegate.deref_2().base) {
                     let mut value = DirectHandle::<Object>::new();
                     assign_return_on_exception!(
                         &raw mut value,
@@ -3076,6 +2695,7 @@ impl ContextProxy {
         Intercepted::No
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_getter(rt::same_bytes(p0), p1) as u32
     }
@@ -3090,14 +2710,21 @@ pub struct DebugWasmScopeIterator {
 }
 
 impl DebugWasmScopeIterator {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DebugWasmScopeIteratorVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ScopeIterator::destroy(this as *mut ScopeIterator); }
+}
 
+rt::forward!(DebugWasmScopeIterator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl DebugWasmScopeIterator {
     #[inline]
     pub unsafe fn new(frame: *mut WasmFrame) -> Self {
         let mut this =
             Self { base: ScopeIterator::new(), frame, type_: ScopeIteratorScopeType::ScopeTypeWasmExpressionStack };
-        this.base.vptr = &raw const DEBUG_WASM_SCOPE_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(DEBUG_WASM_SCOPE_ITERATOR_VTABLE);
         // Skip local scope and expression stack scope if the frame is not
         // inspectable.
         if !WasmFrame::is_inspectable(frame) {
@@ -3142,7 +2769,7 @@ impl DebugWasmScopeIterator {
         match (*this).type_ {
             ScopeIteratorScopeType::ScopeTypeModule => {
                 let instance = DirectHandle::<WasmInstanceObject>::with_object(
-                    ((**((*this).frame as *const *const WasmFrameVtable)).wasm_instance)((*this).frame),
+                    WasmFrame::dyn_wasm_instance((*this).frame),
                     isolate,
                 );
                 let object = DirectHandle::<JSObject>::from_handle(Factory::new_slow_js_object_with_null_proto(
@@ -3174,7 +2801,13 @@ impl DebugWasmScopeIterator {
                         object,
                         c"functions".as_ptr(),
                         DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
-                            { IndexedDebugProxyFunctionsProxy::ID as u32 },
+                            {
+                                IndexedDebugProxy::<
+                                    FunctionsProxy,
+                                    { DebugProxyId::FunctionsProxy as u32 },
+                                    WasmInstanceObject,
+                                >::ID as u32
+                            },
                             FunctionsProxy,
                             { DebugProxyId::FunctionsProxy as u32 },
                         >(
@@ -3189,7 +2822,13 @@ impl DebugWasmScopeIterator {
                         object,
                         c"globals".as_ptr(),
                         DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
-                            { IndexedDebugProxyGlobalsProxy::ID as u32 },
+                            {
+                                IndexedDebugProxy::<
+                                    GlobalsProxy,
+                                    { DebugProxyId::GlobalsProxy as u32 },
+                                    WasmInstanceObject,
+                                >::ID as u32
+                            },
                             GlobalsProxy,
                             { DebugProxyId::GlobalsProxy as u32 },
                         >(
@@ -3204,7 +2843,13 @@ impl DebugWasmScopeIterator {
                         object,
                         c"memories".as_ptr(),
                         DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
-                            { IndexedDebugProxyMemoriesProxy::ID as u32 },
+                            {
+                                IndexedDebugProxy::<
+                                    MemoriesProxy,
+                                    { DebugProxyId::MemoriesProxy as u32 },
+                                    WasmInstanceObject,
+                                >::ID as u32
+                            },
                             MemoriesProxy,
                             { DebugProxyId::MemoriesProxy as u32 },
                         >(
@@ -3219,7 +2864,9 @@ impl DebugWasmScopeIterator {
                         object,
                         c"tables".as_ptr(),
                         DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
-                            { IndexedDebugProxyTablesProxy::ID as u32 },
+                            {
+                                IndexedDebugProxy::<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>::ID as u32
+                            },
                             TablesProxy,
                             { DebugProxyId::TablesProxy as u32 },
                         >(
@@ -3330,18 +2977,18 @@ pub unsafe fn wasm_simd128_to_string(isolate: *mut Isolate, s128: Simd128) -> Di
     rt::local!(buffer, array<i8, 50>);
     let mut i32x4 = Simd128::to_i32x4(&raw const s128);
     sn_print_f(
-        <span<i8>>::from_array::<array<i8, 50>, 50>(buffer),
+        <span<i8>>::from_array_mut::<array<i8, 50>, 50>(buffer),
         c"i32x4 0x%08X 0x%08X 0x%08X 0x%08X".as_ptr(),
         rt::va!(
-            *array::<i32, 4>::index(&raw mut i32x4, 0),
-            *array::<i32, 4>::index(&raw mut i32x4, 1),
-            *array::<i32, 4>::index(&raw mut i32x4, 2),
-            *array::<i32, 4>::index(&raw mut i32x4, 3)
+            *array::<i32, 4>::index_mut(&raw mut i32x4, 0),
+            *array::<i32, 4>::index_mut(&raw mut i32x4, 1),
+            *array::<i32, 4>::index_mut(&raw mut i32x4, 2),
+            *array::<i32, 4>::index_mut(&raw mut i32x4, 3)
         ),
     );
     DirectHandle::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        array::<i8, 50>::data(buffer),
+        array::<i8, 50>::data_mut(buffer),
         AllocationType::Young,
     ))
 }
@@ -3379,11 +3026,7 @@ impl WasmValueObject {
                 isolate,
                 DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"type".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"type"),
                 )),
                 Self::TYPE_OFFSET as i32,
                 FROZEN,
@@ -3396,11 +3039,7 @@ impl WasmValueObject {
                 isolate,
                 DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"value".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"value"),
                 )),
                 Self::VALUE_OFFSET as i32,
                 FROZEN,
@@ -3444,20 +3083,15 @@ pub struct StructProxyImpl<Subclass, const ID: u32, Struct> {
     pub _of: std::marker::PhantomData<(Subclass, Struct)>,
 }
 
-pub type StructProxyImplCustomMapProxy =
-    StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>;
-
-pub type StructProxyImplStructProxy = StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>;
-
 pub static STRUCT_PROXY_IMPL_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Struct".as_ptr());
 
 impl<Subclass: Copy, const ID: u32, Struct: Copy> StructProxyImpl<Subclass, ID, Struct> {
     #[inline]
     pub unsafe fn create(isolate: *mut Isolate, value: DirectHandle<Struct>) -> DirectHandle<JSObject>
     where
-        IndexedDebugProxy<Subclass, ID, Struct>: Create_2<Struct>,
+        IndexedDebugProxy<Subclass, ID, Struct>: CreateWasmCustomMap<Struct>,
     {
-        <IndexedDebugProxy<Subclass, ID, Struct> as Create_2<Struct>>::create(isolate, value, true)
+        <IndexedDebugProxy<Subclass, ID, Struct> as CreateWasmCustomMap<Struct>>::create(isolate, value, true)
     }
 
     #[inline]
@@ -3494,11 +3128,23 @@ impl<Subclass: Copy, const ID: u32, Struct: Copy> StructProxyImpl<Subclass, ID, 
     }
 }
 
+pub trait CreateWasmCustomMap<Provider>: Sized {
+    unsafe fn create(
+        isolate: *mut Isolate,
+        provider: DirectHandle<Provider>,
+        make_map_non_extensible: bool,
+    ) -> DirectHandle<JSObject>;
+}
+
 impl<Struct: Copy, Subclass: Copy, const ID: u32> Count<Struct> for StructProxyImpl<Subclass, ID, Struct> {
     #[inline(always)]
     unsafe fn count(isolate: *mut Isolate, obj: DirectHandle<Struct>) -> u32 {
         StructProxyImpl::<Subclass, ID, Struct>::count(isolate, obj)
     }
+}
+
+pub trait GetFieldValue: Sized {
+    unsafe fn get_field_value(this: *mut Self, index: u32) -> WasmValue;
 }
 
 impl<Struct: Copy, Subclass: Copy, const ID: u32> Get<Struct> for StructProxyImpl<Subclass, ID, Struct>
@@ -3543,7 +3189,8 @@ impl ArrayProxy {
     #[inline]
     pub unsafe fn create(isolate: *mut Isolate, value: DirectHandle<WasmArray>) -> DirectHandle<JSObject> {
         // leave map extensible
-        let proxy = IndexedDebugProxyArrayProxy::create(isolate, value, false);
+        let proxy =
+            IndexedDebugProxy::<Self, { DebugProxyId::ArrayProxy as u32 }, WasmArray>::create(isolate, value, false);
         let length = WasmArray::length(value.arrow().arrow().arrow());
         let length_obj = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
             Isolate,
@@ -3554,13 +3201,13 @@ impl ArrayProxy {
         ));
         Object::set_property_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(proxy),
+            DirectHandle::<JSAny>::from_direct_handle_js_object(proxy),
             DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             length_obj,
             StoreOrigin::Named,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         )
         .check();
         proxy
@@ -3568,7 +3215,7 @@ impl ArrayProxy {
 
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxyArrayProxy::create_template(isolate);
+        let templ = IndexedDebugProxy::<Self, { DebugProxyId::ArrayProxy as u32 }, WasmArray>::create_template(isolate);
         Template::set_isolate(
             Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
                 &raw const templ,
@@ -3595,17 +3242,8 @@ impl ArrayProxy {
     }
 }
 
-impl Count<WasmArray> for ArrayProxy {
-    #[inline(always)]
-    unsafe fn count(isolate: *mut Isolate, array: DirectHandle<WasmArray>) -> u32 { ArrayProxy::count(isolate, array) }
-}
-
-impl Get<WasmArray> for ArrayProxy {
-    #[inline(always)]
-    unsafe fn get(isolate: *mut Isolate, array: DirectHandle<WasmArray>, index: u32) -> DirectHandle<Object> {
-        ArrayProxy::get(isolate, array, index)
-    }
-}
+rt::forward!(ArrayProxy as Count<WasmArray>: count(isolate: *mut Isolate, array: DirectHandle<WasmArray>) -> u32 = Self::count);
+rt::forward!(ArrayProxy as Get<WasmArray>: get(isolate: *mut Isolate, array: DirectHandle<WasmArray>, index: u32) -> DirectHandle<Object> = Self::get);
 
 impl WasmValueObject {
     pub unsafe fn make(isolate: *mut Isolate, value: *const WasmValue) -> DirectHandle<Self> {
@@ -3618,11 +3256,7 @@ impl WasmValueObject {
                 t = DirectHandle::<String>::from_handle_internalized_string(
                     FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"i8".as_ptr(),
-                            __size: 2,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"i8"),
                     ),
                 );
                 v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
@@ -3636,11 +3270,7 @@ impl WasmValueObject {
                 t = DirectHandle::<String>::from_handle_internalized_string(
                     FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"i16".as_ptr(),
-                            __size: 3,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"i16"),
                     ),
                 );
                 v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
@@ -3652,11 +3282,7 @@ impl WasmValueObject {
                 t = DirectHandle::<String>::from_handle_internalized_string(
                     FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"i32".as_ptr(),
-                            __size: 3,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"i32"),
                     ),
                 );
                 v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
@@ -3668,11 +3294,7 @@ impl WasmValueObject {
                 t = DirectHandle::<String>::from_handle_internalized_string(
                     FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"i64".as_ptr(),
-                            __size: 3,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"i64"),
                     ),
                 );
                 v = DirectHandle::<Object>::from_handle_bigint(BigInt::from_int64::<Isolate, Factory>(
@@ -3687,11 +3309,7 @@ impl WasmValueObject {
                 t = DirectHandle::<String>::from_handle_internalized_string(
                     FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"f16".as_ptr(),
-                            __size: 3,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"f16"),
                     ),
                 );
                 v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
@@ -3703,11 +3321,7 @@ impl WasmValueObject {
                 t = DirectHandle::<String>::from_handle_internalized_string(
                     FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"f32".as_ptr(),
-                            __size: 3,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"f32"),
                     ),
                 );
                 v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
@@ -3719,11 +3333,7 @@ impl WasmValueObject {
                 t = DirectHandle::<String>::from_handle_internalized_string(
                     FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"f64".as_ptr(),
-                            __size: 3,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"f64"),
                     ),
                 );
                 v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
@@ -3735,11 +3345,7 @@ impl WasmValueObject {
                 t = DirectHandle::<String>::from_handle_internalized_string(
                     FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"v128".as_ptr(),
-                            __size: 4,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"v128"),
                     ),
                 );
                 v = DirectHandle::<Object>::from_direct_handle(wasm_simd128_to_string(
@@ -3765,7 +3371,11 @@ impl WasmValueObject {
                         .arrow(),
                     );
                     t = get_ref_type_name(isolate, WasmTypeInfo::type_(type_info.arrow()));
-                    v = DirectHandle::<Object>::from_direct_handle_js_object(StructProxyImplStructProxy::create(
+                    v = DirectHandle::<Object>::from_direct_handle_js_object(StructProxyImpl::<
+                        StructProxy,
+                        { DebugProxyId::StructProxy as u32 },
+                        WasmStruct,
+                    >::create(
                         isolate,
                         cast::<DirectHandle<Object>, DirectHandle<WasmStruct>, WasmStruct, Object>(ref_),
                     ));
@@ -3777,7 +3387,11 @@ impl WasmValueObject {
                         .arrow(),
                     );
                     t = get_ref_type_name(isolate, WasmTypeInfo::type_(type_info.arrow()));
-                    v = DirectHandle::<Object>::from_direct_handle_js_object(StructProxyImplCustomMapProxy::create(
+                    v = DirectHandle::<Object>::from_direct_handle_js_object(StructProxyImpl::<
+                        CustomMapProxy,
+                        { DebugProxyId::CustomMapProxy as u32 },
+                        WasmCustomMap,
+                    >::create(
                         isolate,
                         cast::<DirectHandle<Object>, DirectHandle<WasmCustomMap>, WasmCustomMap, Object>(ref_),
                     ));
@@ -3819,7 +3433,7 @@ impl WasmValueObject {
                     // Fail gracefully.
                     rt::local!(error, array<i8, 64>);
                     let len = sn_print_f(
-                        <span<i8>>::from_array::<array<i8, 64>, 64>(error),
+                        <span<i8>>::from_array_mut::<array<i8, 64>, 64>(error),
                         c"unimplemented object type: %d".as_ptr(),
                         rt::va!(Map::instance_type(
                             HeapObject::map(
@@ -3832,7 +3446,7 @@ impl WasmValueObject {
                     v = DirectHandle::<Object>::from_handle_internalized_string(
                         FactoryBase::<Factory>::internalize_string(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            basic_string_view::<i8, CharTraitsI8>::with_s(array::<i8, 64>::data(error), len as usize),
+                            string_view::with_s(array::<i8, 64>::data_mut(error), len as usize),
                         ),
                     );
                 }
@@ -3847,9 +3461,18 @@ impl WasmValueObject {
 
 pub unsafe fn get_wasm_debug_proxy(frame: *mut WasmFrame) -> DirectHandle<JSObject> { ContextProxy::create(frame) }
 
-pub unsafe fn get_wasm_scope_iterator(frame: *mut WasmFrame) -> UniquePtrScopeIterator {
-    UniquePtrScopeIterator::from_unique_ptr::<UniquePtrDebugWasmScopeIterator, DebugWasmScopeIterator>(
-        &mut rt::scoped(make_unique::<DebugWasmScopeIterator>(DebugWasmScopeIterator::new(frame))).0,
+pub unsafe fn get_wasm_scope_iterator(
+    frame: *mut WasmFrame,
+) -> unique_ptr<ScopeIterator, default_delete<ScopeIterator>> {
+    unique_ptr::<ScopeIterator, default_delete<ScopeIterator>>::from_unique_ptr::<
+        unique_ptr<DebugWasmScopeIterator, default_delete<DebugWasmScopeIterator>>,
+        DebugWasmScopeIterator,
+    >(
+        &mut rt::scoped(make_unique::<
+            DebugWasmScopeIterator,
+            unique_ptr<DebugWasmScopeIterator, default_delete<DebugWasmScopeIterator>>,
+        >(DebugWasmScopeIterator::new(frame)))
+        .0,
     )
 }
 
@@ -3898,7 +3521,10 @@ pub unsafe fn add_wasm_instance_object_internal_properties(
                 AllocationType::Young,
             )),
             DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
-                { IndexedDebugProxyFunctionsProxy::ID as u32 },
+                {
+                    IndexedDebugProxy::<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>::ID
+                        as u32
+                },
                 FunctionsProxy,
                 { DebugProxyId::FunctionsProxy as u32 },
             >(isolate, instance)),
@@ -3915,7 +3541,10 @@ pub unsafe fn add_wasm_instance_object_internal_properties(
                 AllocationType::Young,
             )),
             DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
-                { IndexedDebugProxyGlobalsProxy::ID as u32 },
+                {
+                    IndexedDebugProxy::<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>::ID
+                        as u32
+                },
                 GlobalsProxy,
                 { DebugProxyId::GlobalsProxy as u32 },
             >(isolate, instance)),
@@ -3932,7 +3561,10 @@ pub unsafe fn add_wasm_instance_object_internal_properties(
                 AllocationType::Young,
             )),
             DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
-                { IndexedDebugProxyMemoriesProxy::ID as u32 },
+                {
+                    IndexedDebugProxy::<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>::ID
+                        as u32
+                },
                 MemoriesProxy,
                 { DebugProxyId::MemoriesProxy as u32 },
             >(isolate, instance)),
@@ -3949,7 +3581,10 @@ pub unsafe fn add_wasm_instance_object_internal_properties(
                 AllocationType::Young,
             )),
             DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
-                { IndexedDebugProxyTablesProxy::ID as u32 },
+                {
+                    IndexedDebugProxy::<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>::ID
+                        as u32
+                },
                 TablesProxy,
                 { DebugProxyId::TablesProxy as u32 },
             >(isolate, instance)),
@@ -4060,3 +3695,9 @@ pub unsafe fn add_wasm_table_object_internal_properties(
     );
     result
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/debug/debug_wasm_objects.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

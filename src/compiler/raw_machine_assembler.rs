@@ -5,27 +5,26 @@
 // From src/compiler/raw-machine-assembler.cc, src/compiler/raw-machine-assembler.h
 
 use crate::include::v8_internal::EXTERNAL_POINTER_NULL_TAG;
-use crate::lib::algorithm::{copy, transform};
-use crate::lib::initializer_list::{InitializerListMachineType, initializer_list};
+use crate::lib::algorithm::copy;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::next;
 use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::ostream::shl_4;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::ostream::shl_3;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
-use crate::lib::vector::{VectorBasicBlockPtrAllocator, VectorLoopHeader, VectorNodePtrAllocator_2};
-use crate::opaque::SharedFlagTag;
+use crate::lib::vector::vector;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::{cmp_eq_impl_13, unreachable, v8_fatal};
+use crate::src::base::logging::{cmp_eq_impl_i32_lhs, unreachable, v8_fatal};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::reloc_info::RelocInfoMode;
-use crate::src::codegen::signature::SignatureBuilderMachineSignature;
+use crate::src::codegen::signature::{MachineSignature, SignatureBuilder};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::common::globals::{AllocationType, BranchHint, SYSTEM_POINTER_SIZE, SaveFPRegsMode};
 use crate::src::compiler::access_builder::AccessBuilder;
@@ -35,14 +34,14 @@ use crate::src::compiler::common_operator::{
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::{BaseTaggedness, MemoryAccessKind, StackCheckKind};
-use crate::src::compiler::heap_refs::{MapRef, OptionalRef};
+use crate::src::compiler::heap_refs::OptionalMapRef;
 use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, Linkage};
 use crate::src::compiler::machine_operator::{
     AlignmentRequirements, AtomicLoadParameters, AtomicOpParameters, AtomicStoreParameters, MachineOperatorBuilder,
     MachineOperatorBuilderFlag, ShiftKind, StoreRepresentation, TruncateKind,
 };
 use crate::src::compiler::node::{InputsConstIterator, Node};
-use crate::src::compiler::node_matchers::IntMatcher;
+use crate::src::compiler::node_matchers::Int64Matcher;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::src::compiler::operator::{Operator, OperatorProperty};
@@ -53,6 +52,7 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::copies::base::small_vector::INLINE_SIZE_10;
+use crate::src::copies::lib::algorithm::transform_node;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::V8_FLAGS;
@@ -69,7 +69,7 @@ use crate::src::utils::memcopy::mem_copy;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::print_f;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::{BasicBlockVector, NodeVector};
 use rt::offset_of;
 
 /// The RawMachineAssembler produces a low-level IR graph. All nodes are wired
@@ -100,7 +100,7 @@ pub struct RawMachineAssembler {
     /// the actual parameter count. Otherwise it will be nullptr.
     pub dynamic_js_parameter_count: *mut Node,
     pub target_parameter: *mut Node,
-    pub parameters: ZoneVector<*mut Node>,
+    pub parameters: NodeVector,
     pub current_block: *mut BasicBlock,
 }
 
@@ -233,11 +233,8 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn is_map_offset_constant(this: *mut Self, node: *mut Node) -> bool {
-        let m = IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new(node);
-        if IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(
-            &raw const m,
-            &(offset_of!(HeapObject, map) as isize),
-        ) {
+        let m = Int64Matcher::new(node);
+        if Int64Matcher::is(&raw const m, &(offset_of!(HeapObject, map) as isize)) {
             return true;
         }
         // Test if `node` is a `Phi(int64_constant(0))`
@@ -247,10 +244,7 @@ impl RawMachineAssembler {
             let end = range.end();
             while begin.ne(end) {
                 let input = begin.deref();
-                if !IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::is(
-                    &IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new(input),
-                    &(offset_of!(HeapObject, map) as isize),
-                ) {
+                if !Int64Matcher::is(&Int64Matcher::new(input), &(offset_of!(HeapObject, map) as isize)) {
                     return false;
                 }
                 InputsConstIterator::inc(&raw mut begin);
@@ -361,7 +355,7 @@ impl RawMachineAssembler {
                             BaseTaggedness::TaggedBase,
                             offset,
                             MaybeHandle::<Name>::new(),
-                            OptionalRef::<MapRef>::new(),
+                            OptionalMapRef::new(),
                             Type::any(),
                             MachineType::TypeForRepresentation(rep, true),
                             write_barrier,
@@ -372,7 +366,7 @@ impl RawMachineAssembler {
                             TRUSTED_POINTER_NULL_TAG,
                             false,
                             false,
-                            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                            SharedFlag::new(false),
                         );
                         t
                     },
@@ -398,7 +392,7 @@ impl RawMachineAssembler {
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TrustedPointer(),
                 write_barrier,
@@ -409,7 +403,7 @@ impl RawMachineAssembler {
                 tag,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         Self::add_node_with_n1_node(
@@ -431,7 +425,7 @@ impl RawMachineAssembler {
             this,
             SimplifiedOperatorBuilder::store_field(
                 Self::simplified(this),
-                &AccessBuilder::for_map(write_barrier, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &AccessBuilder::for_map(write_barrier, SharedFlag::new(false)),
                 true,
             ),
             object,
@@ -2232,7 +2226,7 @@ impl RawMachineAssembler {
             this,
             Handle::<HeapObject>::from_handle::<String>(Factory::internalize_utf8_string(
                 Isolate::factory(Self::isolate(this)),
-                basic_string_view::<i8, CharTraitsI8>::from_s(string),
+                string_view::from_s(string),
             )),
         )
     }
@@ -2266,12 +2260,12 @@ impl RawMachineAssembler {
         op: *const Operator,
         n1: *mut Node,
         args: *mut Node,
+        args_2: *mut Node,
+        args_3: *mut Node,
         args_4: *mut Node,
         args_5: *mut Node,
-        args_6: *mut Node,
-        args_7: *mut Node,
     ) -> *mut Node {
-        let mut buffer: [*mut Node; 6] = [n1, args, args_4, args_5, args_6, args_7];
+        let mut buffer: [*mut Node; 6] = [n1, args, args_2, args_3, args_4, args_5];
         Self::add_node_with_input_count(this, op, (5usize + 1) as i32, &raw mut buffer as *const *mut Node)
     }
 
@@ -2281,10 +2275,10 @@ impl RawMachineAssembler {
         op: *const Operator,
         n1: *mut Node,
         args: *mut Node,
-        args_4: *mut Node,
-        args_5: *mut Node,
+        args_2: *mut Node,
+        args_3: *mut Node,
     ) -> *mut Node {
-        let mut buffer: [*mut Node; 4] = [n1, args, args_4, args_5];
+        let mut buffer: [*mut Node; 4] = [n1, args, args_2, args_3];
         Self::add_node_with_input_count(this, op, (3usize + 1) as i32, &raw mut buffer as *const *mut Node)
     }
 
@@ -2294,9 +2288,9 @@ impl RawMachineAssembler {
         op: *const Operator,
         n1: *mut Node,
         args: *mut Node,
-        args_4: *mut Node,
+        args_2: *mut Node,
     ) -> *mut Node {
-        let mut buffer: [*mut Node; 3] = [n1, args, args_4];
+        let mut buffer: [*mut Node; 3] = [n1, args, args_2];
         Self::add_node_with_input_count(this, op, (2usize + 1) as i32, &raw mut buffer as *const *mut Node)
     }
 
@@ -2405,8 +2399,7 @@ impl RawMachineAssembler {
         (*this).call_descriptor = call_descriptor;
         (*this).dynamic_js_parameter_count = std::ptr::null_mut::<Node>();
         (*this).target_parameter = std::ptr::null_mut::<Node>();
-        (*this).parameters =
-            ZoneVector::<*mut Node>::with_size_usize_zone(Self::parameter_count(this), Self::zone(this));
+        (*this).parameters = NodeVector::with_size_usize_zone(Self::parameter_count(this), Self::zone(this));
         (*this).current_block = Schedule::start(Self::schedule(this));
         let param_count = Self::parameter_count(this) as i32;
         // Add an extra input for the JSFunction parameter to the start node.
@@ -2430,7 +2423,7 @@ impl RawMachineAssembler {
         }
         let mut i: usize = 0;
         while i < Self::parameter_count(this) {
-            *ZoneVector::<*mut Node>::index(&raw mut (*this).parameters, i) = Self::add_node_with_n1(
+            *NodeVector::index_mut(&raw mut (*this).parameters, i) = Self::add_node_with_n1(
                 this,
                 CommonOperatorBuilder::parameter(Self::common(this), i as i32, std::ptr::null::<i8>()),
                 TFGraph::start(graph),
@@ -2504,24 +2497,24 @@ impl RawMachineAssembler {
     /// export.
     pub unsafe fn export_for_test(this: *mut Self) -> *mut Schedule {
         // Compute the correct codegen order.
-        if (*V8_FLAGS.p()).trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
             print_f(c"--- RAW SCHEDULE -------------------------------------------\n".as_ptr(), rt::va!());
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, *const Schedule>(t.live(), (*this).schedule);
+                shl_3::<StdoutStream, *const Schedule>(t.live(), (*this).schedule);
             }
         }
         Schedule::ensure_cfg_well_formedness((*this).schedule);
         Scheduler::compute_special_rpo(Self::zone(this), (*this).schedule);
         Scheduler::generate_dominator_tree_with_schedule((*this).schedule);
         Schedule::propagate_deferred_mark((*this).schedule);
-        if (*V8_FLAGS.p()).trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
             print_f(c"--- EDGE SPLIT AND PROPAGATED DEFERRED SCHEDULE ------------\n".as_ptr(), rt::va!());
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, *const Schedule>(t.live(), (*this).schedule);
+                shl_3::<StdoutStream, *const Schedule>(t.live(), (*this).schedule);
             }
         }
         // Invalidate RawMachineAssembler.
@@ -2536,23 +2529,23 @@ impl RawMachineAssembler {
     /// RawMachineAssembler becomes invalid after export.
     pub unsafe fn export_for_optimization(this: *mut Self) -> *mut TFGraph {
         // Compute the correct codegen order.
-        if (*V8_FLAGS.p()).trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
             print_f(c"--- RAW SCHEDULE -------------------------------------------\n".as_ptr(), rt::va!());
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, *const Schedule>(t.live(), (*this).schedule);
+                shl_3::<StdoutStream, *const Schedule>(t.live(), (*this).schedule);
             }
         }
         Schedule::ensure_cfg_well_formedness((*this).schedule);
         Self::optimize_control_flow((*this).schedule, Self::graph(this), Self::common(this));
         Scheduler::compute_special_rpo(Self::zone(this), (*this).schedule);
-        if (*V8_FLAGS.p()).trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
             print_f(c"--- SCHEDULE BEFORE GRAPH CREATION -------------------------\n".as_ptr(), rt::va!());
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, *const Schedule>(t.live(), (*this).schedule);
+                shl_3::<StdoutStream, *const Schedule>(t.live(), (*this).schedule);
             }
         }
         Self::make_reschedulable(this);
@@ -2570,9 +2563,9 @@ impl RawMachineAssembler {
         while changed {
             changed = false;
             let mut i: usize = 0;
-            while i < ZoneVector::<*mut BasicBlock>::size(Schedule::all_blocks(schedule)) {
+            while i < BasicBlockVector::size(Schedule::all_blocks(schedule)) {
                 'next: {
-                    let block = *ZoneVector::<*mut BasicBlock>::index_const(Schedule::all_blocks(schedule), i);
+                    let block = *BasicBlockVector::index(Schedule::all_blocks(schedule), i);
                     if block.is_null() {
                         break 'next;
                     }
@@ -2583,7 +2576,7 @@ impl RawMachineAssembler {
                     if matches!(BasicBlock::control(block), BasicBlockControl::Goto) {
                         let successor = BasicBlock::successor_at(block, 0);
                         if BasicBlock::predecessor_count(successor) == 1 {
-                            for node in rt::values(BasicBlock::begin(successor), BasicBlock::end(successor)) {
+                            for node in rt::values(BasicBlock::begin_mut(successor), BasicBlock::end_mut(successor)) {
                                 Schedule::set_block_for_node(schedule, std::ptr::null_mut::<BasicBlock>(), node);
                                 Schedule::add_node(schedule, block, node);
                             }
@@ -2625,10 +2618,10 @@ impl RawMachineAssembler {
                         // Turn projection blocks into normal blocks.
                         let true_block = BasicBlock::successor_at(block, 0);
                         let false_block = BasicBlock::successor_at(block, 1);
-                        Node::kill(*BasicBlock::begin(true_block));
-                        BasicBlock::remove_node(true_block, BasicBlock::begin(true_block));
-                        Node::kill(*BasicBlock::begin(false_block));
-                        BasicBlock::remove_node(false_block, BasicBlock::begin(false_block));
+                        Node::kill(*BasicBlock::begin_mut(true_block));
+                        BasicBlock::remove_node(true_block, BasicBlock::begin_mut(true_block));
+                        Node::kill(*BasicBlock::begin_mut(false_block));
+                        BasicBlock::remove_node(false_block, BasicBlock::begin_mut(false_block));
                         BasicBlock::clear_predecessors(true_block);
                         BasicBlock::clear_predecessors(false_block);
                         let arity = BasicBlock::predecessor_count(block);
@@ -2682,23 +2675,30 @@ impl RawMachineAssembler {
     /// can be optimized and re-scheduled.
     /// TODO(turbofan): Move this to a separate class.
     pub unsafe fn make_reschedulable(this: *mut Self) {
-        rt::object!(
-            block_final_control = VectorNodePtrAllocator_2::construct(ZoneVector::<*mut BasicBlock>::size(
+        rt::scoped!(
+            vector<*mut Node, allocator<*mut Node>>,
+            block_final_control = vector::<*mut Node, allocator<*mut Node>>::with_n(BasicBlockVector::size(
                 &raw const (*(*this).schedule).all_blocks
             ))
         );
-        rt::object!(
-            block_final_effect = VectorNodePtrAllocator_2::construct(ZoneVector::<*mut BasicBlock>::size(
+        rt::scoped!(
+            vector<*mut Node, allocator<*mut Node>>,
+            block_final_effect = vector::<*mut Node, allocator<*mut Node>>::with_n(BasicBlockVector::size(
                 &raw const (*(*this).schedule).all_blocks
             ))
         );
-        rt::scoped!(VectorLoopHeader, loop_headers = VectorLoopHeader::new());
+        rt::scoped!(vector<MakeReschedulableLoopHeader, allocator<MakeReschedulableLoopHeader>>, loop_headers = vector::<MakeReschedulableLoopHeader, allocator<MakeReschedulableLoopHeader>>::new());
         // These are hoisted outside of the loop to avoid re-allocation.
-        rt::scoped!(VectorNodePtrAllocator_2, merge_inputs = VectorNodePtrAllocator_2::new());
-        rt::scoped!(VectorNodePtrAllocator_2, effect_phi_inputs = VectorNodePtrAllocator_2::new());
-        let range = Schedule::rpo_order((*this).schedule);
-        for block in rt::values(ZoneVector::<*mut BasicBlock>::begin(range), ZoneVector::<*mut BasicBlock>::end(range))
-        {
+        rt::scoped!(
+            vector<*mut Node, allocator<*mut Node>>,
+            merge_inputs = vector::<*mut Node, allocator<*mut Node>>::new()
+        );
+        rt::scoped!(
+            vector<*mut Node, allocator<*mut Node>>,
+            effect_phi_inputs = vector::<*mut Node, allocator<*mut Node>>::new()
+        );
+        let range = Schedule::rpo_order_mut((*this).schedule);
+        for block in rt::values(BasicBlockVector::begin_mut(range), BasicBlockVector::end_mut(range)) {
             let mut current_control = std::ptr::null_mut::<Node>();
             let mut current_effect = std::ptr::null_mut::<Node>();
             if block == Schedule::start((*this).schedule) {
@@ -2738,157 +2738,190 @@ impl RawMachineAssembler {
                     current_control,
                 );
                 NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
-                VectorLoopHeader::push_back_move_move_2(
+                vector::<MakeReschedulableLoopHeader, allocator<MakeReschedulableLoopHeader>>::push_back_move_4(
                     &raw mut loop_headers,
                     &mut MakeReschedulableLoopHeader { block, loop_node: current_control, effect_phi: current_effect },
                 );
             } else if BasicBlock::predecessor_count(block) == 1 {
                 let predecessor = BasicBlock::predecessor_at(block, 0);
-                current_effect =
-                    *VectorNodePtrAllocator_2::index(block_final_effect, BasicBlock::id(predecessor).to_size());
-                current_control =
-                    *VectorNodePtrAllocator_2::index(block_final_control, BasicBlock::id(predecessor).to_size());
+                current_effect = *vector::<*mut Node, allocator<*mut Node>>::index_mut(
+                    &raw mut block_final_effect,
+                    BasicBlock::id(predecessor).to_size(),
+                );
+                current_control = *vector::<*mut Node, allocator<*mut Node>>::index_mut(
+                    &raw mut block_final_control,
+                    BasicBlock::id(predecessor).to_size(),
+                );
             } else {
                 // Create control merge nodes and effect phis for all predecessor blocks.
-                VectorNodePtrAllocator_2::clear(&raw mut merge_inputs);
-                VectorNodePtrAllocator_2::clear(&raw mut effect_phi_inputs);
+                vector::<*mut Node, allocator<*mut Node>>::clear(&raw mut merge_inputs);
+                vector::<*mut Node, allocator<*mut Node>>::clear(&raw mut effect_phi_inputs);
                 let predecessor_count = BasicBlock::predecessor_count(block) as i32;
                 for i in 0..predecessor_count {
                     let predecessor = BasicBlock::predecessor_at(block, i as usize);
-                    VectorNodePtrAllocator_2::push_back(
+                    vector::<*mut Node, allocator<*mut Node>>::push_back_copy(
                         &raw mut merge_inputs,
-                        *VectorNodePtrAllocator_2::index(block_final_control, BasicBlock::id(predecessor).to_size()),
+                        *vector::<*mut Node, allocator<*mut Node>>::index_mut(
+                            &raw mut block_final_control,
+                            BasicBlock::id(predecessor).to_size(),
+                        ),
                     );
-                    VectorNodePtrAllocator_2::push_back(
+                    vector::<*mut Node, allocator<*mut Node>>::push_back_copy(
                         &raw mut effect_phi_inputs,
-                        *VectorNodePtrAllocator_2::index(block_final_effect, BasicBlock::id(predecessor).to_size()),
+                        *vector::<*mut Node, allocator<*mut Node>>::index_mut(
+                            &raw mut block_final_effect,
+                            BasicBlock::id(predecessor).to_size(),
+                        ),
                     );
                 }
                 current_control = TFGraph::new_node_with_input_count(
                     Self::graph(this),
                     CommonOperatorBuilder::merge(Self::common(this), predecessor_count),
-                    VectorNodePtrAllocator_2::size(&raw const merge_inputs) as i32,
-                    VectorNodePtrAllocator_2::data(&raw mut merge_inputs),
+                    vector::<*mut Node, allocator<*mut Node>>::size(&raw const merge_inputs) as i32,
+                    vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut merge_inputs),
                     false,
                 );
-                VectorNodePtrAllocator_2::push_back(&raw mut effect_phi_inputs, current_control);
+                vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut effect_phi_inputs, current_control);
                 current_effect = TFGraph::new_node_with_input_count(
                     Self::graph(this),
                     CommonOperatorBuilder::effect_phi(Self::common(this), predecessor_count),
-                    VectorNodePtrAllocator_2::size(&raw const effect_phi_inputs) as i32,
-                    VectorNodePtrAllocator_2::data(&raw mut effect_phi_inputs),
+                    vector::<*mut Node, allocator<*mut Node>>::size(&raw const effect_phi_inputs) as i32,
+                    vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut effect_phi_inputs),
                     false,
                 );
             }
-            let update_current_control_and_effect = MakeReschedulableClosure {
-                current_effect: &raw mut current_effect,
-                this_: this,
-                current_control: &raw mut current_control,
+            let update_current_control_and_effect = {
+                let current_effect = &raw mut current_effect;
+                let current_control = &raw mut current_control;
+                move |node: *mut Node| {
+                    let existing_effect_and_control = IrOpcode::is_if_projection_opcode(Node::opcode(node))
+                        || IrOpcode::is_phi_opcode(Node::opcode(node));
+                    if Operator::effect_input_count(Node::op(node)) > 0 {
+                        if existing_effect_and_control {
+                            NodeProperties::replace_effect_input(node, *current_effect, 0);
+                        } else {
+                            Node::append_input(node, TFGraph::zone(Self::graph(this)), *current_effect);
+                        }
+                    }
+                    if Operator::control_input_count(Node::op(node)) > 0 {
+                        if existing_effect_and_control {
+                            NodeProperties::replace_control_input(node, *current_control, 0);
+                        } else {
+                            Node::append_input(node, TFGraph::zone(Self::graph(this)), *current_control);
+                        }
+                    }
+                    if Operator::effect_output_count(Node::op(node)) > 0 {
+                        *current_effect = node;
+                    }
+                    if Operator::control_output_count(Node::op(node)) > 0 {
+                        *current_control = node;
+                    }
+                }
             };
-            for node in rt::values(BasicBlock::begin(block), BasicBlock::end(block)) {
-                MakeReschedulableClosure::call(&raw const update_current_control_and_effect, node);
+            for node in rt::values(BasicBlock::begin_mut(block), BasicBlock::end_mut(block)) {
+                update_current_control_and_effect(node);
             }
             if BasicBlock::deferred(block) {
                 Self::mark_control_deferred(this, current_control);
             }
             let block_terminator = BasicBlock::control_input(block);
             if !block_terminator.is_null() {
-                MakeReschedulableClosure::call(&raw const update_current_control_and_effect, block_terminator);
+                update_current_control_and_effect(block_terminator);
             }
-            *VectorNodePtrAllocator_2::index(block_final_effect, BasicBlock::id(block).to_size()) = current_effect;
-            *VectorNodePtrAllocator_2::index(block_final_control, BasicBlock::id(block).to_size()) = current_control;
+            *vector::<*mut Node, allocator<*mut Node>>::index_mut(
+                &raw mut block_final_effect,
+                BasicBlock::id(block).to_size(),
+            ) = current_effect;
+            *vector::<*mut Node, allocator<*mut Node>>::index_mut(
+                &raw mut block_final_control,
+                BasicBlock::id(block).to_size(),
+            ) = current_control;
         }
         // Fix-up loop backedges and re-structure control flow so that loop nodes have
         // exactly two control predecessors.
         for loop_header in rt::each(
-            VectorLoopHeader::begin(&raw mut loop_headers).__i,
-            VectorLoopHeader::end(&raw mut loop_headers).__i,
+            vector::<MakeReschedulableLoopHeader, allocator<MakeReschedulableLoopHeader>>::begin_mut(
+                &raw mut loop_headers,
+            )
+            .__i,
+            vector::<MakeReschedulableLoopHeader, allocator<MakeReschedulableLoopHeader>>::end_mut(
+                &raw mut loop_headers,
+            )
+            .__i,
         ) {
             let block = (*loop_header).block;
-            rt::scoped!(VectorBasicBlockPtrAllocator, loop_entries = VectorBasicBlockPtrAllocator::new());
-            rt::scoped!(VectorBasicBlockPtrAllocator, loop_backedges = VectorBasicBlockPtrAllocator::new());
+            rt::scoped!(
+                vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
+                loop_entries = vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::new()
+            );
+            rt::scoped!(
+                vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
+                loop_backedges = vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::new()
+            );
             let mut i: usize = 0;
             while i < BasicBlock::predecessor_count(block) {
                 let predecessor = BasicBlock::predecessor_at(block, i);
                 if BasicBlock::loop_contains(block, predecessor) {
-                    VectorBasicBlockPtrAllocator::push_back(&raw mut loop_backedges, predecessor);
+                    vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::push_back_copy(
+                        &raw mut loop_backedges,
+                        predecessor,
+                    );
                 } else {
-                    VectorBasicBlockPtrAllocator::push_back(&raw mut loop_entries, predecessor);
+                    vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::push_back_copy(
+                        &raw mut loop_entries,
+                        predecessor,
+                    );
                 }
                 i += 1;
             }
-            let entrance_count = VectorBasicBlockPtrAllocator::size(&raw const loop_entries) as i32;
-            let backedge_count = VectorBasicBlockPtrAllocator::size(&raw const loop_backedges) as i32;
+            let entrance_count =
+                vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::size(&raw const loop_entries) as i32;
+            let backedge_count =
+                vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::size(&raw const loop_backedges) as i32;
             let control_loop_entry = Self::create_node_from_predecessors(
                 this,
                 &raw const loop_entries,
-                block_final_control,
+                &raw const block_final_control,
                 CommonOperatorBuilder::merge(Self::common(this), entrance_count),
-                &rt::scoped(VectorNodePtrAllocator_2::new()).0,
+                &rt::scoped(vector::<*mut Node, allocator<*mut Node>>::new()).0,
             );
             let control_backedge = Self::create_node_from_predecessors(
                 this,
                 &raw const loop_backedges,
-                block_final_control,
+                &raw const block_final_control,
                 CommonOperatorBuilder::merge(Self::common(this), backedge_count),
-                &rt::scoped(VectorNodePtrAllocator_2::new()).0,
+                &rt::scoped(vector::<*mut Node, allocator<*mut Node>>::new()).0,
             );
-            let effect_loop_entry: *mut Node = {
-                let mut t = rt::room!([*mut Node; 1]);
-                rt::temp!(t_2, VectorNodePtrAllocator_2);
-                Self::create_node_from_predecessors(
-                    this,
-                    &raw const loop_entries,
-                    block_final_effect,
-                    CommonOperatorBuilder::effect_phi(Self::common(this), entrance_count),
-                    {
-                        VectorNodePtrAllocator_2::construct_from_initializer_list(
-                            t_2.p(),
-                            initializer_list::<*mut Node> {
-                                __begin: {
-                                    t = [control_loop_entry];
-                                    &raw const t
-                                } as *const *mut Node,
-                                __size: 1,
-                            },
-                        );
-                        t_2.live()
-                    },
-                )
-            };
-            let effect_backedge: *mut Node = {
-                let mut t = rt::room!([*mut Node; 1]);
-                rt::temp!(t_2, VectorNodePtrAllocator_2);
-                Self::create_node_from_predecessors(
-                    this,
-                    &raw const loop_backedges,
-                    block_final_effect,
-                    CommonOperatorBuilder::effect_phi(Self::common(this), backedge_count),
-                    {
-                        VectorNodePtrAllocator_2::construct_from_initializer_list(
-                            t_2.p(),
-                            initializer_list::<*mut Node> {
-                                __begin: {
-                                    t = [control_backedge];
-                                    &raw const t
-                                } as *const *mut Node,
-                                __size: 1,
-                            },
-                        );
-                        t_2.live()
-                    },
-                )
-            };
+            let effect_loop_entry = Self::create_node_from_predecessors(
+                this,
+                &raw const loop_entries,
+                &raw const block_final_effect,
+                CommonOperatorBuilder::effect_phi(Self::common(this), entrance_count),
+                &rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::of(&[
+                    control_loop_entry,
+                ])))
+                .0,
+            );
+            let effect_backedge = Self::create_node_from_predecessors(
+                this,
+                &raw const loop_backedges,
+                &raw const block_final_effect,
+                CommonOperatorBuilder::effect_phi(Self::common(this), backedge_count),
+                &rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::of(&[
+                    control_backedge,
+                ])))
+                .0,
+            );
             Node::replace_input((*loop_header).loop_node, 0, control_loop_entry);
             Node::replace_input((*loop_header).loop_node, 1, control_backedge);
             Node::replace_input((*loop_header).effect_phi, 0, effect_loop_entry);
             Node::replace_input((*loop_header).effect_phi, 1, effect_backedge);
-            for node in rt::values(BasicBlock::begin(block), BasicBlock::end(block)) {
+            for node in rt::values(BasicBlock::begin_mut(block), BasicBlock::end_mut(block)) {
                 if matches!(Node::opcode(node), IrOpcodeValue::Phi) {
                     Self::make_phi_binary(
                         this,
                         node,
-                        VectorBasicBlockPtrAllocator::size(&raw const loop_entries) as i32,
+                        vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::size(&raw const loop_entries) as i32,
                         control_loop_entry,
                         control_backedge,
                     );
@@ -2906,86 +2939,45 @@ pub struct MakeReschedulableLoopHeader {
     pub effect_phi: *mut Node,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeReschedulableClosure {
-    pub current_effect: *mut *mut Node,
-    pub this_: *mut RawMachineAssembler,
-    pub current_control: *mut *mut Node,
-}
-
-impl MakeReschedulableClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, node: *mut Node) {
-        let existing_effect_and_control =
-            IrOpcode::is_if_projection_opcode(Node::opcode(node)) || IrOpcode::is_phi_opcode(Node::opcode(node));
-        if Operator::effect_input_count(Node::op(node)) > 0 {
-            if existing_effect_and_control {
-                NodeProperties::replace_effect_input(node, *(*this).current_effect, 0);
-            } else {
-                Node::append_input(
-                    node,
-                    TFGraph::zone(RawMachineAssembler::graph((*this).this_)),
-                    *(*this).current_effect,
-                );
-            }
-        }
-        if Operator::control_input_count(Node::op(node)) > 0 {
-            if existing_effect_and_control {
-                NodeProperties::replace_control_input(node, *(*this).current_control, 0);
-            } else {
-                Node::append_input(
-                    node,
-                    TFGraph::zone(RawMachineAssembler::graph((*this).this_)),
-                    *(*this).current_control,
-                );
-            }
-        }
-        if Operator::effect_output_count(Node::op(node)) > 0 {
-            *(*this).current_effect = node;
-        }
-        if Operator::control_output_count(Node::op(node)) > 0 {
-            *(*this).current_control = node;
-        }
-    }
-}
-
 impl RawMachineAssembler {
     pub unsafe fn create_node_from_predecessors(
         this: *mut Self,
-        predecessors: *const VectorBasicBlockPtrAllocator,
-        sidetable: *const VectorNodePtrAllocator_2,
+        predecessors: *const vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
+        sidetable: *const vector<*mut Node, allocator<*mut Node>>,
         op: *const Operator,
-        additional_inputs: *const VectorNodePtrAllocator_2,
+        additional_inputs: *const vector<*mut Node, allocator<*mut Node>>,
     ) -> *mut Node {
-        if VectorBasicBlockPtrAllocator::size(predecessors) == 1 {
-            return *VectorNodePtrAllocator_2::index_const(
+        if vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::size(predecessors) == 1 {
+            return *vector::<*mut Node, allocator<*mut Node>>::index(
                 sidetable,
-                BasicBlock::id(*VectorBasicBlockPtrAllocator::front_const(predecessors)).to_size(),
+                BasicBlock::id(*vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::front(predecessors)).to_size(),
             );
         }
-        rt::scoped!(VectorNodePtrAllocator_2, inputs = VectorNodePtrAllocator_2::new());
-        VectorNodePtrAllocator_2::reserve(&raw mut inputs, VectorBasicBlockPtrAllocator::size(predecessors));
+        rt::scoped!(vector<*mut Node, allocator<*mut Node>>, inputs = vector::<*mut Node, allocator<*mut Node>>::new());
+        vector::<*mut Node, allocator<*mut Node>>::reserve(
+            &raw mut inputs,
+            vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::size(predecessors),
+        );
         for predecessor in rt::values(
-            VectorBasicBlockPtrAllocator::begin_const(predecessors).__i,
-            VectorBasicBlockPtrAllocator::end_const(predecessors).__i,
+            vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::begin(predecessors).__i,
+            vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::end(predecessors).__i,
         ) {
-            VectorNodePtrAllocator_2::push_back(
+            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(
                 &raw mut inputs,
-                *VectorNodePtrAllocator_2::index_const(sidetable, BasicBlock::id(predecessor).to_size()),
+                *vector::<*mut Node, allocator<*mut Node>>::index(sidetable, BasicBlock::id(predecessor).to_size()),
             );
         }
         for additional_input in rt::values(
-            VectorNodePtrAllocator_2::begin_const(additional_inputs).__i,
-            VectorNodePtrAllocator_2::end_const(additional_inputs).__i,
+            vector::<*mut Node, allocator<*mut Node>>::begin(additional_inputs).__i,
+            vector::<*mut Node, allocator<*mut Node>>::end(additional_inputs).__i,
         ) {
-            VectorNodePtrAllocator_2::push_back(&raw mut inputs, additional_input);
+            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, additional_input);
         }
         TFGraph::new_node_with_input_count(
             Self::graph(this),
             op,
-            VectorNodePtrAllocator_2::size(&raw const inputs) as i32,
-            VectorNodePtrAllocator_2::data(&raw mut inputs),
+            vector::<*mut Node, allocator<*mut Node>>::size(&raw const inputs) as i32,
+            vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut inputs),
             false,
         )
     }
@@ -3007,33 +2999,45 @@ impl RawMachineAssembler {
         let left_input: *mut Node = if left_input_count == 1 {
             NodeProperties::get_value_input(phi, 0)
         } else {
-            rt::scoped!(VectorNodePtrAllocator_2, inputs = VectorNodePtrAllocator_2::new());
-            VectorNodePtrAllocator_2::reserve(&raw mut inputs, left_input_count as usize);
+            rt::scoped!(
+                vector<*mut Node, allocator<*mut Node>>,
+                inputs = vector::<*mut Node, allocator<*mut Node>>::new()
+            );
+            vector::<*mut Node, allocator<*mut Node>>::reserve(&raw mut inputs, left_input_count as usize);
             for i in 0..left_input_count {
-                VectorNodePtrAllocator_2::push_back_move_move(&raw mut inputs, NodeProperties::get_value_input(phi, i));
+                vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                    &raw mut inputs,
+                    NodeProperties::get_value_input(phi, i),
+                );
             }
-            VectorNodePtrAllocator_2::push_back(&raw mut inputs, left_control);
+            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, left_control);
             TFGraph::new_node_with_input_count(
                 Self::graph(this),
                 CommonOperatorBuilder::phi(Self::common(this), rep, left_input_count),
-                VectorNodePtrAllocator_2::size(&raw const inputs) as i32,
-                VectorNodePtrAllocator_2::data(&raw mut inputs),
+                vector::<*mut Node, allocator<*mut Node>>::size(&raw const inputs) as i32,
+                vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut inputs),
                 false,
             )
         };
         let right_input: *mut Node = if right_input_count == 1 {
             NodeProperties::get_value_input(phi, split_point)
         } else {
-            rt::scoped!(VectorNodePtrAllocator_2, inputs = VectorNodePtrAllocator_2::new());
+            rt::scoped!(
+                vector<*mut Node, allocator<*mut Node>>,
+                inputs = vector::<*mut Node, allocator<*mut Node>>::new()
+            );
             for i in split_point..value_count {
-                VectorNodePtrAllocator_2::push_back_move_move(&raw mut inputs, NodeProperties::get_value_input(phi, i));
+                vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                    &raw mut inputs,
+                    NodeProperties::get_value_input(phi, i),
+                );
             }
-            VectorNodePtrAllocator_2::push_back(&raw mut inputs, right_control);
+            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, right_control);
             TFGraph::new_node_with_input_count(
                 Self::graph(this),
                 CommonOperatorBuilder::phi(Self::common(this), rep, right_input_count),
-                VectorNodePtrAllocator_2::size(&raw const inputs) as i32,
-                VectorNodePtrAllocator_2::data(&raw mut inputs),
+                vector::<*mut Node, allocator<*mut Node>>::size(&raw const inputs) as i32,
+                vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut inputs),
                 false,
             )
         };
@@ -3139,7 +3143,7 @@ impl RawMachineAssembler {
     pub unsafe fn target_parameter(this: *mut Self) -> *mut Node { (*this).target_parameter }
 
     pub unsafe fn parameter(this: *mut Self, index: usize) -> *mut Node {
-        *ZoneVector::<*mut Node>::index(&raw mut (*this).parameters, index)
+        *NodeVector::index_mut(&raw mut (*this).parameters, index)
     }
 
     // ===========================================================================
@@ -3291,7 +3295,8 @@ impl RawMachineAssembler {
     }
 
     pub unsafe fn return_i32(this: *mut Self, count: i32, vs: *mut *mut Node) {
-        let values = rt::operator_new(rt::array_size::<*mut Node>(count.wrapping_add(1) as usize, 0)) as *mut *mut Node;
+        let values =
+            rt::operator_new_array(rt::array_size::<*mut Node>(count.wrapping_add(1) as usize, 0)) as *mut *mut Node;
         *values.add(0) = Self::int32_constant(this, 0);
         for i in 0..count {
             *values.offset((i + 1) as isize) = *vs.offset(i as isize);
@@ -3305,7 +3310,7 @@ impl RawMachineAssembler {
         Schedule::add_return(Self::schedule(this), Self::current_block(this), ret_);
         (*this).current_block = std::ptr::null_mut::<BasicBlock>();
         if !values.is_null() {
-            rt::operator_delete(values as *mut rt::c_void);
+            rt::operator_delete_array(values as *mut rt::c_void);
         }
     }
 
@@ -3324,7 +3329,7 @@ impl RawMachineAssembler {
         //    be dropped in ADDITION to the 'pop' number of arguments).
         // Additionally, in order to simplify assembly code, pop_and_return is also
         // not allowed in builtins with stub linkage and parameters on stack.
-        let _cmp = cmp_eq_impl_13::<usize, i32>(CallDescriptor::parameter_slot_count(Self::call_descriptor(this)), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(CallDescriptor::parameter_slot_count(Self::call_descriptor(this)), 0);
         rt::check!(_cmp, v8_fatal, c"call_descriptor()->ParameterSlotCount() == 0");
         let mut values: [*mut Node; 2] = [pop, value];
         let ret_ = Self::make_node(
@@ -3401,10 +3406,10 @@ impl RawMachineAssembler {
         (*this).current_block = std::ptr::null_mut::<BasicBlock>();
     }
 
-    pub unsafe fn comment(this: *mut Self, msg: *const basic_string<i8>) {
-        let length = <basic_string<i8>>::length(msg).wrapping_add(1);
+    pub unsafe fn comment(this: *mut Self, msg: *const string) {
+        let length = string::length(msg).wrapping_add(1);
         let zone_buffer = Zone::allocate_array_2::<i8>(Self::zone(this), length);
-        mem_copy(zone_buffer as *mut rt::c_void, <basic_string<i8>>::c_str(msg) as *const rt::c_void, length);
+        mem_copy(zone_buffer as *mut rt::c_void, string::c_str(msg) as *const rt::c_void, length);
         Self::add_node(this, MachineOperatorBuilder::comment(Self::machine(this), zone_buffer));
     }
 
@@ -3477,24 +3482,24 @@ pub unsafe fn call_c_function_impl(
     rasm: *mut RawMachineAssembler,
     function: *mut Node,
     mut return_type: optional<MachineType>,
-    args: InitializerListMachineType,
+    args: initializer_list<pair<MachineType, *mut Node>>,
     caller_saved_regs: bool,
     mode: SaveFPRegsMode,
     no_function_descriptor: FunctionDescriptorMode,
 ) -> *mut Node {
-    let mut builder = SignatureBuilderMachineSignature::new(
+    let mut builder = SignatureBuilder::<MachineSignature, MachineType>::new(
         RawMachineAssembler::zone(rasm),
         if return_type.to_bool() { 1i32 } else { 0i32 } as usize,
         args.size(),
     );
     if return_type.to_bool() {
-        SignatureBuilderMachineSignature::add_return(
+        SignatureBuilder::<MachineSignature, MachineType>::add_return(
             &raw mut builder,
             *optional::<MachineType>::deref_mut(&raw mut return_type),
         );
     }
     for arg in rt::each(args.begin(), args.end()) {
-        SignatureBuilderMachineSignature::add_param(&raw mut builder, (*arg).first);
+        SignatureBuilder::<MachineSignature, MachineType>::add_param(&raw mut builder, (*arg).first);
     }
     let caller_saved_fp_regs = caller_saved_regs && matches!(mode, SaveFPRegsMode::Save);
     let mut flags = <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags);
@@ -3509,7 +3514,7 @@ pub unsafe fn call_c_function_impl(
     }
     let call_descriptor = Linkage::get_simplified_c_descriptor(
         RawMachineAssembler::zone(rasm),
-        SignatureBuilderMachineSignature::get(&raw const builder),
+        SignatureBuilder::<MachineSignature, MachineType>::get(&raw const builder),
         flags,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow),
     );
@@ -3520,42 +3525,20 @@ pub unsafe fn call_c_function_impl(
             rt::zeroed!(allocator<*mut Node>)
         )
     );
-    *<SmallVector<*mut Node, 10>>::index(nodes, 0) = function;
-    transform::<pair<MachineType, *mut Node>, *mut Node, CallCFunctionImplClosure>(
+    *<SmallVector<*mut Node, 10>>::index_mut(nodes, 0) = function;
+    transform_node(
         args.begin(),
         args.end(),
-        next::<*mut *mut Node>(<SmallVector<*mut Node, 10>>::begin(nodes), 1),
-        CallCFunctionImplClosure { _empty: 0 },
+        next::<*mut *mut Node>(<SmallVector<*mut Node, 10>>::begin_mut(nodes), 1),
+        |arg: pair<MachineType, *mut Node>| arg.second,
     );
     let common = RawMachineAssembler::common(rasm);
     RawMachineAssembler::add_node_with_input_count(
         rasm,
         CommonOperatorBuilder::call(common, call_descriptor),
         <SmallVector<*mut Node, 10>>::size(nodes) as i32,
-        <SmallVector<*mut Node, 10>>::begin(nodes),
+        <SmallVector<*mut Node, 10>>::begin_mut(nodes),
     )
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CallCFunctionImplClosure {
-    pub _empty: u8,
-}
-
-impl CallCFunctionImplClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, arg: pair<MachineType, *mut Node>) -> *mut Node { arg.second }
-}
-
-pub trait Call<T, U>: Sized {
-    unsafe fn call(this: *const Self, type_: T) -> U;
-}
-
-impl Call<pair<MachineType, *mut Node>, *mut Node> for CallCFunctionImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, arg: pair<MachineType, *mut Node>) -> *mut Node {
-        CallCFunctionImplClosure::call(this, arg)
-    }
 }
 
 impl RawMachineAssembler {
@@ -3563,7 +3546,7 @@ impl RawMachineAssembler {
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
-        args: InitializerListMachineType,
+        args: initializer_list<pair<MachineType, *mut Node>>,
     ) -> *mut Node {
         call_c_function_impl(
             this,
@@ -3580,7 +3563,7 @@ impl RawMachineAssembler {
         this: *mut Self,
         function: *mut Node,
         return_type: MachineType,
-        args: InitializerListMachineType,
+        args: initializer_list<pair<MachineType, *mut Node>>,
     ) -> *mut Node {
         call_c_function_impl(
             this,
@@ -3598,7 +3581,7 @@ impl RawMachineAssembler {
         function: *mut Node,
         return_type: MachineType,
         mode: SaveFPRegsMode,
-        args: InitializerListMachineType,
+        args: initializer_list<pair<MachineType, *mut Node>>,
     ) -> *mut Node {
         call_c_function_impl(
             this,
@@ -3635,7 +3618,8 @@ impl RawMachineAssembler {
         if (*this).current_block != Schedule::start((*this).schedule) {
             return false;
         }
-        for node in rt::values(BasicBlock::begin((*this).current_block), BasicBlock::end((*this).current_block)) {
+        for node in rt::values(BasicBlock::begin_mut((*this).current_block), BasicBlock::end_mut((*this).current_block))
+        {
             if matches!(Node::opcode(node), IrOpcodeValue::Call)
                 || matches!(Node::opcode(node), IrOpcodeValue::Allocate)
                 || matches!(Node::opcode(node), IrOpcodeValue::AllocateRaw)

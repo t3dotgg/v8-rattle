@@ -35,7 +35,7 @@ use crate::src::objects::slots::{FullObjectSlot, memset_pointer};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
+use crate::src::objects::visitors::{Root, RootVisitor};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 
@@ -144,7 +144,7 @@ pub struct CompilationCache {
 impl CompilationCache {
     #[inline]
     pub unsafe fn is_enabled_script_and_eval(this: *const Self) -> bool {
-        (*V8_FLAGS.p()).compilation_cache.to_bool() && (*this).enabled_script_and_eval
+        V8_FLAGS.compilation_cache.to_bool() && (*this).enabled_script_and_eval
     }
 
     #[inline]
@@ -323,13 +323,13 @@ impl CompilationCacheEval {
 impl CompilationCacheEvalOrScript {
     /// GC support.
     pub unsafe fn iterate(this: *mut Self, v: *mut RootVisitor) {
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::CompilationCache as i32,
+            Root::CompilationCache,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_object(
+            FullObjectSlot::with_object(
                 &raw mut (*this).table as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-            )),
+            ),
         );
     }
 }
@@ -337,17 +337,17 @@ impl CompilationCacheEvalOrScript {
 impl CompilationCacheRegExp {
     /// GC support.
     pub unsafe fn iterate(this: *mut Self, v: *mut RootVisitor) {
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+        RootVisitor::visit_root_pointers(
             v,
-            Root::CompilationCache as i32,
+            Root::CompilationCache,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_object(
+            FullObjectSlot::with_object(
                 &raw mut (*this).tables[0] as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-            )),
-            rt::same_bytes(FullObjectSlot::with_object(
+            ),
+            FullObjectSlot::with_object(
                 (&raw mut (*this).tables as *mut TaggedObject).offset(Self::GENERATIONS as isize)
                     as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-            )),
+            ),
         );
     }
 }
@@ -416,7 +416,7 @@ impl CompilationCacheScript {
                     ))),
                     1,
                 );
-                if (*V8_FLAGS.p()).log.to_bool() {
+                if V8_FLAGS.log.to_bool() {
                     V8FileLogger::compilation_cache_event(
                         Isolate::v8_file_logger(CompilationCacheEvalOrScript::isolate(
                             this as *const CompilationCacheEvalOrScript,
@@ -692,7 +692,7 @@ impl CompilationCache {
             cache_type = c"eval-contextual".as_ptr();
         }
         if InfoCellPair::has_shared(&raw const result) {
-            if (*V8_FLAGS.p()).log.to_bool() {
+            if V8_FLAGS.log.to_bool() {
                 V8FileLogger::compilation_cache_event(
                     Isolate::v8_file_logger(Self::isolate(this)),
                     c"hit".as_ptr(),
@@ -725,7 +725,7 @@ impl CompilationCache {
         if !Self::is_enabled_script(this, language_mode) {
             return;
         }
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             V8FileLogger::compilation_cache_event(
                 Isolate::v8_file_logger(Self::isolate(this)),
                 c"put".as_ptr(),
@@ -756,7 +756,7 @@ impl CompilationCache {
                 CompilationCacheEval::put(&raw mut (*this).eval_contextual, source, outer_info, js_function, position);
                 c"eval-contextual".as_ptr()
             };
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             V8FileLogger::compilation_cache_event(
                 Isolate::v8_file_logger(Self::isolate(this)),
                 c"put".as_ptr(),

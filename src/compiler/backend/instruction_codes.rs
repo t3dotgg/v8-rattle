@@ -21,8 +21,8 @@ pub enum RecordWriteMode {
 impl RecordWriteMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn record_write_mode(number: i32) -> Self {
-        if !matches!(number, 0..=4) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::ValueIsMap as i32 || number > Self::ValueIsAny as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -548,14 +548,22 @@ pub enum ArchOpcode {
 }
 
 impl ArchOpcode {
-    pub const LastArchOpcode: Self = Self::X64F32x8Round;
+    pub const LAST_ARCH_OPCODE: Self = Self::X64F32x8Round;
 }
 
 impl ArchOpcode {
-    // The one with this number. There has to be one.
+    // The one with this number, if there is one.
     #[inline(always)]
-    pub const fn arch_opcode(number: u32) -> Self {
-        if !matches!(number, 0..=498) {
+    pub const fn try_from_raw(number: u32) -> Option<Self> {
+        if number > Self::LAST_ARCH_OPCODE as u32 {
+            return None;
+        }
+        Some(unsafe { std::mem::transmute(number) })
+    }
+
+    #[inline(always)]
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::LAST_ARCH_OPCODE as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -590,14 +598,14 @@ pub enum AddressingMode {
 }
 
 impl AddressingMode {
-    pub const LastAddressingMode: Self = Self::Mode_MCRI;
+    pub const LAST_ADDRESSING_MODE: Self = Self::Mode_MCRI;
 }
 
 impl AddressingMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn addressing_mode(number: u8) -> Self {
-        if !matches!(number, 0..=21) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LAST_ADDRESSING_MODE as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -621,8 +629,8 @@ pub enum FlagsMode {
 impl FlagsMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn flags_mode(number: u32) -> Self {
-        if !matches!(number, 0..=7) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::Flags_conditional_branch as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -664,8 +672,8 @@ pub enum FlagsCondition {
 impl FlagsCondition {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn flags_condition(number: u8) -> Self {
-        if !matches!(number, 0..=25) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::IsNotNaN as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -676,14 +684,14 @@ pub const STACK_POINTER_GREATER_THAN_CONDITION: FlagsCondition = FlagsCondition:
 
 #[inline]
 pub unsafe fn negate_flags_condition(condition: FlagsCondition) -> FlagsCondition {
-    FlagsCondition::flags_condition((condition as i32 ^ 1) as u8)
+    FlagsCondition::from_raw((condition as i32 ^ 1) as u8)
 }
 
 impl MemoryAccessMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn memory_access_mode(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::MemoryAccessTrapping as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -700,8 +708,8 @@ pub enum MemoryAccessMode {
 impl AtomicWidth {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn atomic_width(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Word32 as i32 || number > Self::Word64 as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -718,8 +726,8 @@ pub enum AtomicWidth {
 impl LaneSize {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn lane_size(number: u8) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::L64 as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -738,8 +746,8 @@ pub enum LaneSize {
 impl VectorLength {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn vector_length(number: u8) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::V512 as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

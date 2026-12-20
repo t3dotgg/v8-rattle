@@ -35,8 +35,8 @@ pub enum MaglevPhase {
 impl MaglevPhase {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn maglev_phase(number: u32) -> Self {
-        if !matches!(number, 0..=15) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::CodeGen as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

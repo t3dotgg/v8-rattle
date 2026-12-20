@@ -29,21 +29,25 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-param-test.h
 
+use crate::lib::bit_reference::__bit_iterator;
+use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
-    New_2, SharedPtrPointerVtable, allocator, default_delete, shared_ptr_shared_ptr_default_delete, unique_ptr,
+    NewWithPU8, __shared_ptr_pointer, allocator, default_delete, shared_ptr_shared_ptr_default_delete, unique_ptr,
 };
+use crate::lib::tuple::tuple;
 use crate::lib::vector::vector;
-use crate::src::base::small_vector::{Begin, End};
-use crate::src::codegen::machine_type::MachineRepresentation;
-use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::base::strong_alias::SharedFlag;
+use crate::src::copies::lib::vector::VectorBool;
 use crate::src::wasm::value_type::{IndependentHeapType, IndependentValueType};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{RangeGenerator,
-ValueArrayIndependentValueType};
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util;
+use crate::test_::unittests::copies::lib::tuple::TupleIndependentValueTypeSharedFlag;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::FlatTupleIndependentValueType;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::RangeGenerator;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    FlatTuple, FlatTuple11, FlatTuple3, FlatTuple4, FlatTuple9,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    CartesianProductHolder, CartesianProductHolderBoolValueArray, CartesianProductHolderSharedFlag,
-    CartesianProductHolderWriteBarrierKind, Construct, New_3, ParamGenerator, ParamGeneratorInterface, ValueArray,
-    ValueArraySharedFlagTag, ValueArray_2, ValueArray_3, ValueArray_4, ValueArray_5, ValuesInIteratorRangeGenerator,
+    CartesianProductHolder, NewWithT, ParamGenerator, ParamGeneratorInterface, ValueArray,
+    ValuesInIteratorRangeGenerator,
 };
 
 // Functions producing parameter generators.
@@ -63,7 +67,6 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 // TEST_P(FooTest, TestThat) {
 // }
 // INSTANTIATE_TEST_SUITE_P(TestSequence, FooTest, Values(3, 5, 8));
-//
 
 /// Range() returns generators providing sequences of values in a range.
 ///
@@ -87,7 +90,6 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 ///     Elements in the resulting sequences will also have that type.
 ///   * Condition start < end must be satisfied in order for resulting sequences
 ///     to contain any elements.
-///
 pub unsafe fn range_with_step(ret: *mut ParamGenerator<i32>, start: i32, end: i32, step: i32) {
     *ret = ParamGenerator::<i32>::new(rt::new_at(
         rt::operator_new(size_of::<RangeGenerator>()) as *mut RangeGenerator,
@@ -151,58 +153,73 @@ pub unsafe fn range(ret: *mut ParamGenerator<i32>, start: i32, end: i32) { range
 /// INSTANTIATE_TEST_SUITE_P(CharSequence2,
 ///                          CharTest,
 ///                          values_in(l.begin(), l.end()));
-///
-pub unsafe fn values_in_begin<T: Copy, ForwardIterator: Copy, U: Copy>(
+pub unsafe fn values_in_begin<T: Copy, ForwardIterator: Copy>(
     ret: *mut ParamGenerator<T>,
     begin: ForwardIterator,
     end: ForwardIterator,
 ) where
     unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
-    ValuesInIteratorRangeGenerator<T, U>: Construct<ForwardIterator>,
-    SharedPtrPointerVtable<
+    __shared_ptr_pointer<
         *mut ParamGeneratorInterface<T>,
         shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
         allocator<ParamGeneratorInterface<T>>,
-    >: New_2<ParamGeneratorInterface<T>>,
+    >: NewWithPU8<ParamGeneratorInterface<T>>,
+    ValuesInIteratorRangeGenerator<T>: New<ForwardIterator>,
 {
-    let p = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<T, U>>())
-        as *mut ValuesInIteratorRangeGenerator<T, U>;
-    <ValuesInIteratorRangeGenerator<T, U> as Construct<ForwardIterator>>::construct(p, begin, end);
-    *ret = ParamGenerator::<T>::new(p as *mut ParamGeneratorInterface<T>);
+    *ret = ParamGenerator::<T>::new(rt::new_at(
+        rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<T>>()) as *mut ValuesInIteratorRangeGenerator<T>,
+        <ValuesInIteratorRangeGenerator<T> as New<ForwardIterator>>::new(begin, end),
+    ) as *mut ParamGeneratorInterface<T>);
+}
+
+pub unsafe fn values_in_begin_bool(
+    ret: *mut ParamGenerator<bool>,
+    begin: __bit_iterator<VectorBool, true>,
+    end: __bit_iterator<VectorBool, true>,
+) {
+    let p = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<bool, VectorBool>>())
+        as *mut ValuesInIteratorRangeGenerator<bool, VectorBool>;
+    ValuesInIteratorRangeGenerator::<bool, VectorBool>::construct(p, begin, end);
+    *ret = ParamGenerator::<bool>::new(p as *mut ParamGeneratorInterface<bool>);
+}
+
+pub trait New<ForwardIterator>: Sized {
+    unsafe fn new(begin: ForwardIterator, end: ForwardIterator) -> Self;
 }
 
 pub unsafe fn values_in<T: Copy, const N: usize>(ret: *mut ParamGenerator<T>, array: *const [T; N])
 where
     unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
-    ValuesInIteratorRangeGenerator<T>: Construct<*const T>,
-    SharedPtrPointerVtable<
+    __shared_ptr_pointer<
         *mut ParamGeneratorInterface<T>,
         shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
         allocator<ParamGeneratorInterface<T>>,
-    >: New_2<ParamGeneratorInterface<T>>,
+    >: NewWithPU8<ParamGeneratorInterface<T>>,
+    ValuesInIteratorRangeGenerator<T>: New<*const T>,
 {
-    values_in_begin::<T, *const T, vector<T, allocator<T>>>(ret, array as *const T, (array as *const T).add(N));
+    values_in_begin::<T, *const T>(ret, array as *const T, (array as *const T).add(N));
 }
 
 /// Forward declarations of values_in(), which is implemented in
 /// include/gtest/gtest-param-test.h.
-pub unsafe fn values_in_vector<T: Copy, Container: Copy, U: Copy>(
-    ret: *mut ParamGenerator<T>,
-    container: *const Container,
-) where
+pub unsafe fn values_in_vector_bool(ret: *mut ParamGenerator<bool>, container: *const VectorBool) {
+    values_in_begin_bool(ret, VectorBool::begin(container), VectorBool::end(container));
+}
+
+pub unsafe fn values_in_vector<T: Copy>(ret: *mut ParamGenerator<T>, container: *const vector<T, allocator<T>>)
+where
     unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
-    ValuesInIteratorRangeGenerator<T, Container>: Construct<U>,
-    SharedPtrPointerVtable<
+    __shared_ptr_pointer<
         *mut ParamGeneratorInterface<T>,
         shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
         allocator<ParamGeneratorInterface<T>>,
-    >: New_2<ParamGeneratorInterface<T>>,
-    Container: Begin<*const Container, U> + End<*const Container, U>,
+    >: NewWithPU8<ParamGeneratorInterface<T>>,
+    ValuesInIteratorRangeGenerator<T>: New<__wrap_iter<*const T>>,
 {
-    values_in_begin::<T, U, Container>(
+    values_in_begin::<T, __wrap_iter<*const T>>(
         ret,
-        <Container as Begin<*const Container, U>>::begin(container),
-        <Container as End<*const Container, U>>::end(container),
+        vector::<T, allocator<T>>::begin(container),
+        vector::<T, allocator<T>>::end(container),
     );
 }
 
@@ -224,9 +241,7 @@ pub unsafe fn values_in_vector<T: Copy, Container: Copy, U: Copy>(
 /// The exact type of values will depend on the type of parameter in BazTest.
 ///
 /// INSTANTIATE_TEST_SUITE_P(FloatingNumbers, BazTest, Values(1, 2, 3.5));
-///
-///
-pub unsafe fn values<T0: Copy>(v: T0, v_2: T0) -> ValueArray<T0> { ValueArray::new(v, v_2) }
+pub unsafe fn values<T0: Copy>(v: T0, v_2: T0) -> ValueArray<FlatTuple<T0>> { ValueArray::<FlatTuple<T0>>::new(v, v_2) }
 
 pub unsafe fn values_3<T0: Copy, T5: Copy>(
     v: T0,
@@ -238,17 +253,19 @@ pub unsafe fn values_3<T0: Copy, T5: Copy>(
     v_7: T5,
     v_8: T5,
     v_9: T5,
-) -> ValueArray_5<T0, T5> {
-    ValueArray_5::new(v, v_2, v_3, v_4, v_5, v_6, v_7, v_8, v_9)
+) -> ValueArray<FlatTuple9<T0, T5>> {
+    ValueArray::<FlatTuple9<T0, T5>>::new(v, v_2, v_3, v_4, v_5, v_6, v_7, v_8, v_9)
 }
 
-pub unsafe fn values_5<T0: Copy>(v: T0, v_2: T0, v_3: T0) -> ValueArray_2<T0> { ValueArray_2::new(v, v_2, v_3) }
+pub unsafe fn values_5<T0: Copy>(v: T0, v_2: T0, v_3: T0) -> ValueArray<FlatTuple3<T0>> {
+    ValueArray::<FlatTuple3<T0>>::new(v, v_2, v_3)
+}
 
-pub unsafe fn values_4<T0: Copy>(v: T0, v_2: T0, v_3: T0, v_4: T0) -> ValueArray_3<T0>
+pub unsafe fn values_4<T0: Copy>(v: T0, v_2: T0, v_3: T0, v_4: T0) -> ValueArray<FlatTuple4<T0>>
 where
-    ValueArray_3<T0>: gtest_param_util::New_2<T0>,
+    ValueArray<FlatTuple4<T0>>: NewWithV<T0>,
 {
-    <ValueArray_3<T0> as gtest_param_util::New_2<T0>>::new(v, v_2, v_3, v_4)
+    <ValueArray<FlatTuple4<T0>> as NewWithV<T0>>::new(v, v_2, v_3, v_4)
 }
 
 pub unsafe fn values_2<T0: Copy, T5: Copy>(
@@ -263,8 +280,8 @@ pub unsafe fn values_2<T0: Copy, T5: Copy>(
     v_9: T5,
     v_10: T5,
     v_11: T5,
-) -> ValueArray_4<T0, T5> {
-    ValueArray_4::new(v, v_2, v_3, v_4, v_5, v_6, v_7, v_8, v_9, v_10, v_11)
+) -> ValueArray<FlatTuple11<T0, T5>> {
+    ValueArray::<FlatTuple11<T0, T5>>::new(v, v_2, v_3, v_4, v_5, v_6, v_7, v_8, v_9, v_10, v_11)
 }
 
 pub unsafe fn values_independent_value_type(
@@ -280,8 +297,12 @@ pub unsafe fn values_independent_value_type(
     v_10: IndependentHeapType,
     v_11: IndependentHeapType,
     v_12: IndependentHeapType,
-) -> ValueArrayIndependentValueType {
-    ValueArrayIndependentValueType::new(v, v_2, v_3, v_4, v_5, v_6, v_7, v_8, v_9, v_10, v_11, v_12)
+) -> ValueArray<FlatTupleIndependentValueType> {
+    ValueArray::<FlatTupleIndependentValueType>::new(v, v_2, v_3, v_4, v_5, v_6, v_7, v_8, v_9, v_10, v_11, v_12)
+}
+
+pub trait NewWithV<Ts0>: Sized {
+    unsafe fn new(v: Ts0, v_2: Ts0, v_3: Ts0, v_4: Ts0) -> Self;
 }
 
 /// bool() allows generating tests with parameters in a set of (false, true).
@@ -298,15 +319,14 @@ pub unsafe fn values_independent_value_type(
 /// will be instantiated twice with parameters false and true.
 ///
 /// class FlagDependentTest : public testing::TestWithParam<bool> {
-///   virtual void set_up() {
+///   virtual void SetUp() {
 ///     external_flag = GetParam();
 ///   }
 /// }
 /// INSTANTIATE_TEST_SUITE_P(BoolSequence, FlagDependentTest, bool());
-///
 #[inline]
 pub unsafe fn bool_(ret: *mut ParamGenerator<bool>) {
-    ValueArray::<bool>::to_bool_param_generator(ret, &values::<bool>(false, true));
+    ValueArray::<FlatTuple<bool>>::to_bool_param_generator(ret, &values::<bool>(false, true));
 }
 
 /// Combine() allows the user to combine two or more sequences to produce
@@ -341,7 +361,7 @@ pub unsafe fn bool_(ret: *mut ParamGenerator<bool>) {
 ///
 /// class FlagDependentTest
 ///     : public testing::TestWithParam<std::tuple<bool, bool> > {
-///   virtual void set_up() {
+///   virtual void SetUp() {
 ///     // Assigns external_flag_1 and external_flag_2 values from the tuple.
 ///     std::tie(external_flag_1, external_flag_2) = GetParam();
 ///   }
@@ -352,36 +372,30 @@ pub unsafe fn bool_(ret: *mut ParamGenerator<bool>) {
 /// }
 /// INSTANTIATE_TEST_SUITE_P(TwoBoolSequence, FlagDependentTest,
 ///                          Combine(bool(), bool()));
-///
-pub unsafe fn combine<Generator0: Copy, Generator1: Copy, T: Copy>(
-    ret: *mut CartesianProductHolder<Generator0, Generator1>,
-    g: T,
+pub unsafe fn combine<T: Copy, U: Copy, Generator1: Copy>(
+    ret: *mut CartesianProductHolder<T>,
+    g: U,
     g_2: *const Generator1,
 ) where
-    CartesianProductHolder<Generator0, Generator1>: New_3<T, Generator1>,
+    T: NewWithT<U, *const Generator1>,
 {
-    *ret = <CartesianProductHolder<Generator0, Generator1> as New_3<T, Generator1>>::new(g, g_2);
+    *ret = CartesianProductHolder::<T>::new::<U, *const Generator1>(g, g_2);
 }
 
-pub unsafe fn combine_write_barrier_kind(
-    ret: *mut CartesianProductHolderWriteBarrierKind,
-    g: *const ParamGenerator<MachineRepresentation>,
-    g_2: *const ValueArray<WriteBarrierKind>,
-) {
-    *ret = CartesianProductHolderWriteBarrierKind::new_machine_representation(g, g_2);
-}
-
-pub unsafe fn combine_bool<Generator0: Copy>(
-    g: *const Generator0,
-    g_2: ValueArray<bool>,
-    g_3: ValueArray<bool>,
-) -> CartesianProductHolderBoolValueArray<Generator0> {
-    CartesianProductHolderBoolValueArray::new(g, g_2, g_3)
+pub unsafe fn combine_bool<T: Copy>(
+    g: *const ValueArray<T>,
+    g_2: ValueArray<FlatTuple<bool>>,
+    g_3: ValueArray<FlatTuple<bool>>,
+) -> CartesianProductHolder<tuple<ValueArray<T>, ValueArray<FlatTuple<bool>>, ValueArray<FlatTuple<bool>>>> {
+    CartesianProductHolder::new_independent_value_type(g, g_2, g_3)
 }
 
 pub unsafe fn combine_shared_flag(
-    g: *const ValueArray_4<IndependentValueType, IndependentHeapType>,
-    g_2: ValueArraySharedFlagTag,
-) -> CartesianProductHolderSharedFlag {
-    CartesianProductHolderSharedFlag::new_independent_value_type(g, g_2)
+    g: *const ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>,
+    g_2: ValueArray<FlatTuple<SharedFlag>>,
+) -> CartesianProductHolder<TupleIndependentValueTypeSharedFlag> {
+    CartesianProductHolder::<TupleIndependentValueTypeSharedFlag>::new::<
+        *const ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>,
+        ValueArray<FlatTuple<SharedFlag>>,
+    >(g, g_2)
 }

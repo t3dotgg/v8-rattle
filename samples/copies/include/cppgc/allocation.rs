@@ -5,11 +5,10 @@
 // From include/cppgc/allocation.h
 
 use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTrait, MakeGarbageCollectedTraitBase,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher,
+    AllocationDispatcher, CanContainMixins, MakeGarbageCollectedTrait, MakeGarbageCollectedTraitBase,
 };
 use crate::lib::memory::allocator;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::samples::cppgc::hello_world::Rope;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 
@@ -18,17 +17,17 @@ impl MakeGarbageCollectedTrait<Rope> {
     pub unsafe fn call_rope_ptr(
         handle: *mut AllocationHandle,
         args: *const [i8; 7],
-        args_3: *mut *mut Rope,
+        args_2: *mut *mut Rope,
     ) -> *mut Rope {
         let memory = MakeGarbageCollectedTraitBase::<Rope>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<Rope, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<Rope, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<Rope>());
         let object: *mut Rope = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             let p = memory as *mut Rope;
-            <basic_string<i8>>::construct_with_s(t.p(), args as *const i8, rt::zeroed!(allocator<i8>));
-            Rope::construct(p, t.live(), *args_3);
+            *t.p() = string::with_s(args as *const i8, rt::zeroed!(allocator<i8>));
+            Rope::construct(p, t.live(), *args_2);
             p
         };
         MakeGarbageCollectedTraitBase::<Rope>::mark_object_as_fully_constructed(object as *const rt::c_void);
@@ -38,13 +37,13 @@ impl MakeGarbageCollectedTrait<Rope> {
     #[inline]
     pub unsafe fn call_rope(handle: *mut AllocationHandle, args: *const [i8; 7]) -> *mut Rope {
         let memory = MakeGarbageCollectedTraitBase::<Rope>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<Rope, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<Rope, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<Rope>());
         let object: *mut Rope = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             let p = memory as *mut Rope;
-            <basic_string<i8>>::construct_with_s(t.p(), args as *const i8, rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_s(args as *const i8, rt::zeroed!(allocator<i8>));
             Rope::construct(p, t.live(), std::ptr::null_mut::<Rope>());
             p
         };

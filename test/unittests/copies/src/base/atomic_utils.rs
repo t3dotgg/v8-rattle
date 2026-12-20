@@ -4,7 +4,7 @@
 //
 // From src/base/atomic-utils.h
 
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper, AtomicValueCastHelper};
+use crate::src::base::atomic_utils::{AsAtomic8, AsAtomicImplCastHelper, AsAtomicWord, AtomicValueCastHelper};
 use crate::src::base::atomicops::relaxed_load_i8;
 use crate::test_::unittests::base::atomic_utils_unittest::TestFlag;
 
@@ -13,7 +13,7 @@ impl AtomicValueCastHelper<TestFlag> {
     pub unsafe fn to_storage_type(value: TestFlag) -> isize { value as isize }
 
     #[inline]
-    pub unsafe fn to_return_type(value: isize) -> TestFlag { TestFlag::test_flag(value) }
+    pub unsafe fn to_return_type(value: isize) -> TestFlag { TestFlag::from_raw(value) }
 }
 
 impl AsAtomicImplCastHelper<i8, u8> {
@@ -24,14 +24,14 @@ impl AsAtomicImplCastHelper<i8, u8> {
     pub unsafe fn to_return_type(value: i8) -> u8 { value as u8 }
 }
 
-impl AsAtomicImpl<i8> {
+impl AsAtomic8 {
     #[inline]
     pub unsafe fn relaxed_load_u8(addr: *mut u8) -> u8 {
-        AsAtomicImplCastHelper::<i8, u8>::to_return_type(relaxed_load_i8(Self::to_storage_addr::<u8>(addr)))
+        AsAtomicImplCastHelper::<i8, u8>::to_return_type(relaxed_load_i8(Self::to_storage_addr_mut::<u8>(addr)))
     }
 }
 
-impl AsAtomicImpl<isize> {
+impl AsAtomicWord {
     /// Atomically sets bits selected by the mask to the given value.
     /// Returns false if the bits are already set as needed.
     #[inline]

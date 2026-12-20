@@ -6,43 +6,34 @@
 // From src/sandbox/segmented-table-inl.h, src/sandbox/segmented-table.cc, src/sandbox/segmented-table.h
 
 use crate::include::v8_internal::KB;
-use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAddressSpace, VirtualAddressSpaceVtable};
+use crate::include::v8_platform::{PagePermissions, VirtualAddressSpace};
 use crate::lib::iterator::{prev, reverse_iterator};
-use crate::lib::memory::{UniquePtrVirtualAddressSpace, allocator};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::optional::{
-    NULLOPT, OptionalMoveBaseSegmentBase, OptionalMoveBaseTrue, __optional_copy_base, optional, optional_2,
+    NULLOPT, OptionalMoveBaseTrue, OptionalSegmentBase, OptionalSegmentedTableSegmentFreelistHead_5,
+    PlatformSharedMemoryHandle, __optional_copy_base, optional, optional_2,
 };
-use crate::lib::string::basic_string;
-use crate::lib::utility::{exchange, pair};
+use crate::lib::string::string;
+use crate::lib::utility::{PairSegmentedTableSegment_5, exchange, pair};
 use crate::src::base::emulated_virtual_address_subspace::EmulatedVirtualAddressSubspace;
 use crate::src::base::iterator::Dec;
 use crate::src::base::logging::{check, check_le, check_lt_3, check_null, cmp_eq_impl_i32_usize, v8_fatal};
 use crate::src::base::macros::is_aligned;
-use crate::src::common::code_memory_access::{New_2, NopRwxMemoryWriteScope, RwxMemoryWriteScope, ThreadIsolation};
+use crate::src::base::small_map::Inc;
+use crate::src::common::code_memory_access::{NopRwxMemoryWriteScope, RwxMemoryWriteScope, ThreadIsolation};
 use crate::src::common::globals::POINTER_TABLE_ADDRESS_SPACE_NAME;
-#[cfg(feature = "v8")]
-use crate::src::copies::base::logging::cmp_eq_impl_u32;
-#[cfg(feature = "v8")]
+use crate::src::copies::base::logging::cmp_eq_impl_usize;
 use crate::src::execution::isolate::Isolate;
-#[cfg(feature = "v8")]
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
-#[cfg(feature = "v8")]
-use crate::src::sandbox::js_dispatch_table;
-#[cfg(feature = "v8")]
-use crate::src::sandbox::cppheap_pointer_table::{CppHeapPointerTableEntry, MakeFreelistEntry};
-#[cfg(feature = "v8")]
+use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTableEntry;
+use crate::src::sandbox::external_entity_table::InitializeFreeList;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry;
-#[cfg(feature = "v8")]
 use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
-#[cfg(feature = "v8")]
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
-#[cfg(feature = "v8")]
 use crate::src::utils::allocation::get_platform_virtual_address_space;
-#[cfg(feature = "v8")]
 use crate::src::wasm::wasm_code_pointer_table::WasmCodePointerTableEntry;
 use rt::offset_of;
 
-/// *
 /// A table with a fixed maximum size split into segments.
 ///
 /// The table provides thread-safe methods to allocate and free segments. It is
@@ -176,7 +167,6 @@ impl rt::Destroy for UnsealReadOnlySegmentScope {
     unsafe fn destroy(this: *mut UnsealReadOnlySegmentScope) { UnsealReadOnlySegmentScope::destroy(this) }
 }
 
-/// *
 /// A thread-safe table with a fixed maximum size split into segments.
 ///
 /// The table provides thread-safe methods to allocate and free of segments and
@@ -200,16 +190,61 @@ pub struct SegmentedTable<Entry, const SIZE: usize> {
     pub _of: std::marker::PhantomData<Entry>,
 }
 
+impl SegmentedTable<CppHeapPointerTableEntry, 536870912> {
+    pub const ENTRY_SIZE: i32 = size_of::<CppHeapPointerTableEntry>() as i32;
+
+    pub const ENTRIES_PER_SEGMENT: usize = SegmentedTableBase::SEGMENT_SIZE / Self::ENTRY_SIZE as usize;
+}
+
+impl SegmentedTable<ExternalPointerTableEntry, 536870912> {
+    pub const ENTRY_SIZE: i32 = size_of::<ExternalPointerTableEntry>() as i32;
+
+    pub const ENTRIES_PER_SEGMENT: usize = SegmentedTableBase::SEGMENT_SIZE / Self::ENTRY_SIZE as usize;
+}
+
+impl SegmentedTable<JSDispatchEntry, 536870912> {
+    pub const ENTRY_SIZE: i32 = size_of::<JSDispatchEntry>() as i32;
+
+    pub const ENTRIES_PER_SEGMENT: usize = SegmentedTableBase::SEGMENT_SIZE / Self::ENTRY_SIZE as usize;
+}
+
+impl SegmentedTable<TrustedPointerTableEntry, 67108864> {
+    pub const ENTRY_SIZE: i32 = size_of::<TrustedPointerTableEntry>() as i32;
+
+    pub const ENTRIES_PER_SEGMENT: usize = SegmentedTableBase::SEGMENT_SIZE / Self::ENTRY_SIZE as usize;
+}
+
+impl SegmentedTable<WasmCodePointerTableEntry, 134217728> {
+    pub const ENTRY_SIZE: i32 = size_of::<WasmCodePointerTableEntry>() as i32;
+
+    pub const ENTRIES_PER_SEGMENT: usize = SegmentedTableBase::SEGMENT_SIZE / Self::ENTRY_SIZE as usize;
+
+    /// Allocate a new segment in this table.
+    ///
+    /// The segment is initialized with freelist entries.
+    pub unsafe fn allocate_and_initialize_segment(this: *mut Self) -> PairSegmentedTableSegment_5 {
+        let mut res = Self::try_allocate_and_initialize_segment(this);
+        if res.to_bool_2() {
+            return *OptionalSegmentedTableSegmentFreelistHead_5::deref_mut(&raw mut res);
+        }
+        V8::fatal_process_out_of_memory(
+            std::ptr::null_mut::<Isolate>(),
+            c"SegmentedTable::AllocateAndInitializeSegment".as_ptr(),
+            NO_OOM_DETAILS.p(),
+        )
+    }
+}
+
 impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: SegmentedTableBase::new(), _of: std::marker::PhantomData } }
 
     /// Access the entry at the specified index.
-    pub unsafe fn at(this: *mut Self, index: u32) -> *mut Entry {
+    pub unsafe fn at_mut(this: *mut Self, index: u32) -> *mut Entry {
         (SegmentedTableBase::base(this as *const SegmentedTableBase) as *mut Entry).offset(index as isize)
     }
 
-    pub unsafe fn at_const(this: *const Self, index: u32) -> *const Entry {
+    pub unsafe fn at(this: *const Self, index: u32) -> *const Entry {
         (SegmentedTableBase::base(this as *const SegmentedTableBase) as *mut Entry).offset(index as isize)
     }
 
@@ -217,13 +252,13 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
     /// on the given segment without switching write-protections continuously (if
     /// kIsWriteProtected is true).
     pub unsafe fn get_writable_range<T: Copy>(
-        ret: *mut SegmentedTableWritableRange<Entry, SIZE, T>,
+        ret: *mut WritableRange<Entry, SIZE, T>,
         this: *mut Self,
         segment: SegmentedTableSegment<Entry, SIZE>,
     ) where
-        T: New_2,
+        T: New,
     {
-        *ret = SegmentedTableWritableRange::<Entry, SIZE, T>::new(
+        *ret = WritableRange::<Entry, SIZE, T>::new(
             SegmentedTableBase::base(this as *const SegmentedTableBase) as *mut Entry,
             segment,
         );
@@ -233,7 +268,6 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
     ///
     /// Note that you don't need to call this function on segments allocated with
     /// `allocate_and_initialize_segment()` since those already get initialized.
-    #[cfg(feature = "v8")]
     pub unsafe fn initialize_free_list<const N: usize>(
         this: *mut Self,
         segment: SegmentedTableSegment<Entry, SIZE>,
@@ -245,10 +279,10 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
         let first = segment.first_entry::<N>();
         let last = segment.last_entry::<N>();
         {
-            let mut write_range = rt::room::<SegmentedTableWritableRange<Entry, SIZE>>();
+            let mut write_range = rt::room::<WritableRange<Entry, SIZE>>();
             Self::get_writable_range::<NopRwxMemoryWriteScope>(&raw mut write_range, this, segment);
-            let mut it = <SegmentedTableWritableRange<Entry, SIZE>>::begin::<N>(&raw const write_range);
-            while it.ne(<SegmentedTableWritableRange<Entry, SIZE>>::end::<N>(&raw const write_range)) {
+            let mut it = <WritableRange<Entry, SIZE>>::begin::<N>(&raw const write_range);
+            while it.ne(<WritableRange<Entry, SIZE>>::end::<N>(&raw const write_range)) {
                 <Entry as MakeFreelistEntry>::make_freelist_entry(
                     it.arrow(),
                     if it.index() == last { 0 } else { it.index().wrapping_add(1) },
@@ -259,27 +293,23 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
         FreelistHead::with_next(first, num_entries)
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn initialize_free_list_2<const N: usize>(
         this: *mut Self,
         segment: SegmentedTableSegment<Entry, SIZE>,
     ) -> FreelistHead<Entry, SIZE>
     where
-        Entry: js_dispatch_table::MakeFreelistEntry,
+        Entry: MakeFreelistEntry_2,
     {
         let num_entries = N as u32;
         let first = segment.first_entry::<N>();
         let last = segment.last_entry::<N>();
         {
-            let mut write_range = rt::room::<SegmentedTableWritableRange<Entry, SIZE, RwxMemoryWriteScope>>();
+            let mut write_range = rt::room::<WritableRange<Entry, SIZE, RwxMemoryWriteScope>>();
             Self::get_writable_range::<RwxMemoryWriteScope>(&raw mut write_range, this, segment);
             let _write_range = rt::guard(&raw mut write_range);
-            let mut it =
-                SegmentedTableWritableRange::<Entry, SIZE, RwxMemoryWriteScope>::begin::<N>(&raw const write_range);
-            while it
-                .ne(SegmentedTableWritableRange::<Entry, SIZE, RwxMemoryWriteScope>::end::<N>(&raw const write_range))
-            {
-                <Entry as js_dispatch_table::MakeFreelistEntry>::make_freelist_entry(
+            let mut it = WritableRange::<Entry, SIZE, RwxMemoryWriteScope>::begin::<N>(&raw const write_range);
+            while it.ne(WritableRange::<Entry, SIZE, RwxMemoryWriteScope>::end::<N>(&raw const write_range)) {
+                <Entry as MakeFreelistEntry_2>::make_freelist_entry(
                     it.arrow(),
                     if it.index() == last { 0 } else { it.index().wrapping_add(1) },
                 );
@@ -290,7 +320,6 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
     }
 
     /// Same as above but fails if there is no space left.
-    #[cfg(feature = "v8")]
     pub unsafe fn try_allocate_and_initialize_segment(
         this: *mut Self,
     ) -> optional_2<
@@ -304,7 +333,7 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
         Self: InitializeFreeList<Entry, SIZE>,
     {
         let mut segment_base = SegmentedTableBase::try_allocate_segment(this as *mut SegmentedTableBase);
-        if !segment_base.to_bool_3() {
+        if !segment_base.to_bool_2() {
             return optional_2::<
                 pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>,
                 OptionalMoveBaseTrue<
@@ -313,12 +342,16 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
                 >,
             >::new();
         }
-        let segment = SegmentedTableSegment::<Entry, SIZE>::from(*optional_2::<
-            SegmentedTableBaseSegmentBase,
-            OptionalMoveBaseSegmentBase,
-        >::deref_mut_3(&raw mut segment_base));
+        let segment =
+            SegmentedTableSegment::<Entry, SIZE>::from(*OptionalSegmentBase::deref_mut(&raw mut segment_base));
         let freelist = <Self as InitializeFreeList<Entry, SIZE>>::initialize_free_list(this, segment);
-        optional_2::from_v_move(pair::<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>::with_u1(
+        optional_2::<
+            pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>,
+            OptionalMoveBaseTrue<
+                pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>,
+                __optional_copy_base<pair<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>>,
+            >,
+        >::from_v(pair::<SegmentedTableSegment<Entry, SIZE>, FreelistHead<Entry, SIZE>>::with_u1(
             segment, freelist,
         ))
     }
@@ -430,8 +463,9 @@ impl<Entry: Copy, const SIZE: usize> WriteIterator<Entry, SIZE> {
     pub unsafe fn ne(self, other: Self) -> bool { self.index != other.index }
 }
 
-pub trait Inc: Sized {
-    unsafe fn inc(this: *mut Self) -> *mut Self;
+impl WriteIterator<JSDispatchEntry, 536870912> {
+    #[inline]
+    pub unsafe fn deref(self) -> *mut JSDispatchEntry { self.base.offset(self.index as isize) }
 }
 
 impl<Entry: Copy, const SIZE: usize> Inc for WriteIterator<Entry, SIZE> {
@@ -462,33 +496,24 @@ impl<Entry: Copy, const SIZE: usize> ReverseWriteIterator<Entry, SIZE> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SegmentedTableWritableRange<Entry, const SIZE: usize, T = NopRwxMemoryWriteScope> {
+pub struct WritableRange<Entry, const SIZE: usize, T = NopRwxMemoryWriteScope> {
     pub base: *mut Entry,
     pub segment: SegmentedTableSegment<Entry, SIZE>,
     pub write_scope: T,
 }
 
-#[cfg(feature = "v8")]
-pub type SegmentedTableWritableRangeJSDispatchEntry =
-    SegmentedTableWritableRange<JSDispatchEntry, 536870912, RwxMemoryWriteScope>;
-
-impl<Entry: Copy, const SIZE: usize> SegmentedTableWritableRange<Entry, SIZE, RwxMemoryWriteScope> {
-    #[cfg(feature = "v8")]
+impl<Entry: Copy, const SIZE: usize> WritableRange<Entry, SIZE, RwxMemoryWriteScope> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { RwxMemoryWriteScope::destroy(&raw mut (*this).write_scope); }
 }
 
-#[cfg(feature = "v8")]
-pub type SegmentedTableWritableRangeWasmCodePointerTableEntry =
-    SegmentedTableWritableRange<WasmCodePointerTableEntry, 134217728, RwxMemoryWriteScope>;
-
-impl<Entry: Copy, const SIZE: usize, T: Copy> SegmentedTableWritableRange<Entry, SIZE, T> {
+impl<Entry: Copy, const SIZE: usize, T: Copy> WritableRange<Entry, SIZE, T> {
     #[inline]
     pub unsafe fn new(base: *mut Entry, segment: SegmentedTableSegment<Entry, SIZE>) -> Self
     where
-        T: New_2,
+        T: New,
     {
-        Self { base, segment, write_scope: <T as New_2>::new(c"pointer table write".as_ptr()) }
+        Self { base, segment, write_scope: <T as New>::new(c"pointer table write".as_ptr()) }
     }
 
     #[inline]
@@ -516,89 +541,34 @@ impl<Entry: Copy, const SIZE: usize, T: Copy> SegmentedTableWritableRange<Entry,
     }
 }
 
-#[cfg(feature = "v8")]
-impl<Entry: Copy, const SIZE: usize> rt::Destroy for SegmentedTableWritableRange<Entry, SIZE, RwxMemoryWriteScope> {
+impl<Entry: Copy, const SIZE: usize> rt::Destroy for WritableRange<Entry, SIZE, RwxMemoryWriteScope> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SegmentedTableWritableRange<Entry, SIZE, RwxMemoryWriteScope>) {
-        SegmentedTableWritableRange::<Entry, SIZE, RwxMemoryWriteScope>::destroy(this)
+    unsafe fn destroy(this: *mut WritableRange<Entry, SIZE, RwxMemoryWriteScope>) {
+        WritableRange::<Entry, SIZE, RwxMemoryWriteScope>::destroy(this)
     }
 }
 
-pub trait InitializeFreeList<Entry, const SIZE: usize>: Sized {
-    unsafe fn initialize_free_list(
-        this: *mut Self,
-        segment: SegmentedTableSegment<Entry, SIZE>,
-    ) -> FreelistHead<Entry, SIZE>;
+pub trait New: Sized {
+    unsafe fn new(comment: *const i8) -> Self;
 }
 
-#[cfg(feature = "v8")]
-impl InitializeFreeList<CppHeapPointerTableEntry, 536870912> for SegmentedTable<CppHeapPointerTableEntry, 536870912> {
-    #[inline(always)]
-    unsafe fn initialize_free_list(
-        this: *mut Self,
-        segment: SegmentedTableSegment<CppHeapPointerTableEntry, 536870912>,
-    ) -> FreelistHead<CppHeapPointerTableEntry, 536870912> {
-        SegmentedTable::<CppHeapPointerTableEntry, 536870912>::initialize_free_list::<
-            { SegmentedTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT },
-        >(this, segment)
-    }
+pub trait MakeFreelistEntry: Sized {
+    unsafe fn make_freelist_entry(this: *mut Self, next_entry_index: u32);
 }
 
-#[cfg(feature = "v8")]
-impl InitializeFreeList<ExternalPointerTableEntry, 536870912> for SegmentedTable<ExternalPointerTableEntry, 536870912> {
-    #[inline(always)]
-    unsafe fn initialize_free_list(
-        this: *mut Self,
-        segment: SegmentedTableSegment<ExternalPointerTableEntry, 536870912>,
-    ) -> FreelistHead<ExternalPointerTableEntry, 536870912> {
-        SegmentedTable::<ExternalPointerTableEntry, 536870912>::initialize_free_list::<
-            { SegmentedTable::<ExternalPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT },
-        >(this, segment)
-    }
+pub trait MakeFreelistEntry_2: Sized {
+    unsafe fn make_freelist_entry(this: *mut Self, next_entry_index: u32);
 }
 
-#[cfg(feature = "v8")]
-impl InitializeFreeList<TrustedPointerTableEntry, 67108864> for SegmentedTable<TrustedPointerTableEntry, 67108864> {
-    #[inline(always)]
-    unsafe fn initialize_free_list(
-        this: *mut Self,
-        segment: SegmentedTableSegment<TrustedPointerTableEntry, 67108864>,
-    ) -> FreelistHead<TrustedPointerTableEntry, 67108864> {
-        SegmentedTable::<TrustedPointerTableEntry, 67108864>::initialize_free_list::<
-            { SegmentedTable::<TrustedPointerTableEntry, 67108864>::ENTRIES_PER_SEGMENT },
-        >(this, segment)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl InitializeFreeList<JSDispatchEntry, 536870912> for SegmentedTable<JSDispatchEntry, 536870912> {
-    #[inline(always)]
-    unsafe fn initialize_free_list(
-        this: *mut Self,
-        segment: SegmentedTableSegment<JSDispatchEntry, 536870912>,
-    ) -> FreelistHead<JSDispatchEntry, 536870912> {
-        SegmentedTable::<JSDispatchEntry, 536870912>::initialize_free_list_2::<
-            { SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT },
-        >(this, segment)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl InitializeFreeList<WasmCodePointerTableEntry, 134217728> for SegmentedTable<WasmCodePointerTableEntry, 134217728> {
-    #[inline(always)]
-    unsafe fn initialize_free_list(
-        this: *mut Self,
-        segment: SegmentedTableSegment<WasmCodePointerTableEntry, 134217728>,
-    ) -> FreelistHead<WasmCodePointerTableEntry, 134217728> {
-        SegmentedTable::<WasmCodePointerTableEntry, 134217728>::initialize_free_list_2::<
-            { SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT },
-        >(this, segment)
-    }
-}
+rt::forward!(SegmentedTable<CppHeapPointerTableEntry, 536870912> as InitializeFreeList<CppHeapPointerTableEntry, 536870912>: initialize_free_list(this: *mut Self, segment: SegmentedTableSegment<CppHeapPointerTableEntry, 536870912>) -> FreelistHead<CppHeapPointerTableEntry, 536870912> = Self::initialize_free_list::<{ SegmentedTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }>);
+rt::forward!(SegmentedTable<ExternalPointerTableEntry, 536870912> as InitializeFreeList<ExternalPointerTableEntry, 536870912>: initialize_free_list(this: *mut Self, segment: SegmentedTableSegment<ExternalPointerTableEntry, 536870912>) -> FreelistHead<ExternalPointerTableEntry, 536870912> = Self::initialize_free_list::<{ SegmentedTable::<ExternalPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }>);
+rt::forward!(SegmentedTable<TrustedPointerTableEntry, 67108864> as InitializeFreeList<TrustedPointerTableEntry, 67108864>: initialize_free_list(this: *mut Self, segment: SegmentedTableSegment<TrustedPointerTableEntry, 67108864>) -> FreelistHead<TrustedPointerTableEntry, 67108864> = Self::initialize_free_list::<{ SegmentedTable::<TrustedPointerTableEntry, 67108864>::ENTRIES_PER_SEGMENT }>);
+rt::forward!(SegmentedTable<JSDispatchEntry, 536870912> as InitializeFreeList<JSDispatchEntry, 536870912>: initialize_free_list(this: *mut Self, segment: SegmentedTableSegment<JSDispatchEntry, 536870912>) -> FreelistHead<JSDispatchEntry, 536870912> = Self::initialize_free_list_2::<{ SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT }>);
+rt::forward!(SegmentedTable<WasmCodePointerTableEntry, 134217728> as InitializeFreeList<WasmCodePointerTableEntry, 134217728>: initialize_free_list(this: *mut Self, segment: SegmentedTableSegment<WasmCodePointerTableEntry, 134217728>) -> FreelistHead<WasmCodePointerTableEntry, 134217728> = Self::initialize_free_list_2::<{ SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT }>);
 
 impl SegmentedTableBase {
+    #[cfg(not(feature = "libv8.so"))]
     /// Initializes the table by reserving the backing memory.
-    #[cfg(feature = "v8")]
     pub unsafe fn initialize(
         this: *mut Self,
         reservation_size: usize,
@@ -621,33 +591,23 @@ impl SegmentedTableBase {
         if Self::USE_CONTIGUOUS_MEMORY && wants_write_protection && ThreadIsolation::enabled() {
             pkey = optional::<i32>::from_v(ThreadIsolation::pkey());
         }
-        if ((**(root_space as *const *const VirtualAddressSpaceVtable)).can_allocate_subspaces)(root_space) {
+        if VirtualAddressSpace::can_allocate_subspaces(root_space) {
             {
-                rt::scoped!(
-                    UniquePtrVirtualAddressSpace,
-                    subspace = ((**(root_space as *const *const VirtualAddressSpaceVtable)).allocate_subspace)(
-                        root_space,
-                        VirtualAddressSpace::NO_HINT,
-                        reservation_size,
-                        Self::ALIGNMENT,
-                        PagePermissions::ReadWrite as i32,
-                        rt::same_bytes(pkey),
-                        rt::same_bytes(optional::<SharedMemoryHandle>::from_nullopt_t(NULLOPT))
-                    )
-                );
-                (*this).vas = UniquePtrVirtualAddressSpace::release(&raw mut subspace);
+                rt::scoped!(unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>, subspace = VirtualAddressSpace::allocate_subspace(root_space, VirtualAddressSpace::NO_HINT, reservation_size, Self::ALIGNMENT, PagePermissions::ReadWrite, pkey, PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT)));
+                (*this).vas =
+                    unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::release(&raw mut subspace);
             }
         } else {
             // This may be required on old Windows versions that don't support
             // VirtualAlloc2, which is required for subspaces. In that case, just
             // use a fully-backed emulated subspace.
             check!(!pkey.to_bool(), c"!pkey");
-            let reservation_base: usize = ((**(root_space as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
+            let reservation_base = VirtualAddressSpace::allocate_pages(
                 root_space,
                 VirtualAddressSpace::NO_HINT,
                 reservation_size,
                 Self::ALIGNMENT,
-                PagePermissions::NoAccess as i32,
+                PagePermissions::NoAccess,
             );
             if reservation_base != 0 {
                 let p = rt::operator_new(size_of::<EmulatedVirtualAddressSubspace>())
@@ -669,29 +629,22 @@ impl SegmentedTableBase {
                 NO_OOM_DETAILS.p(),
             );
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).set_name)((*this).vas, {
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    *POINTER_TABLE_ADDRESS_SPACE_NAME.p(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                t.live()
-            });
-        }
+        VirtualAddressSpace::dyn_set_name(
+            (*this).vas,
+            &rt::scoped(string::with_s(*POINTER_TABLE_ADDRESS_SPACE_NAME.p(), rt::zeroed!(allocator<i8>))).0,
+        );
         (*this).base = VirtualAddressSpace::base((*this).vas) as *mut rt::c_void;
         if read_only_reservation_size != 0 {
             (*this).read_only_reservation_size = read_only_reservation_size;
             check_le!(read_only_reservation_size, reservation_size, c"read_only_reservation_size <= reservation_size");
             let _cmp = cmp_eq_impl_i32_usize(0, read_only_reservation_size % Self::SEGMENT_SIZE);
             rt::check!(_cmp, v8_fatal, c"0 == read_only_reservation_size % kSegmentSize");
-            let first_segment: usize = ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
+            let first_segment = VirtualAddressSpace::allocate_pages(
                 (*this).vas,
                 VirtualAddressSpace::base((*this).vas),
                 read_only_reservation_size,
                 Self::ALIGNMENT,
-                PagePermissions::Read as i32,
+                PagePermissions::Read,
             );
             if first_segment != VirtualAddressSpace::base((*this).vas) {
                 V8::fatal_process_out_of_memory(
@@ -700,7 +653,7 @@ impl SegmentedTableBase {
                     NO_OOM_DETAILS.p(),
                 );
             }
-            let _cmp = cmp_eq_impl_u32(
+            let _cmp = cmp_eq_impl_usize(
                 first_segment.wrapping_sub(VirtualAddressSpace::base((*this).vas)),
                 Self::INTERNAL_READ_ONLY_SEGMENTS_OFFSET,
             );
@@ -708,12 +661,13 @@ impl SegmentedTableBase {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Deallocates all memory associated with this table.
     pub unsafe fn tear_down(this: *mut Self) {
         check!(Self::is_initialized(this), c"is_initialized()");
         if (*this).read_only_reservation_size != 0 {
             // Deallocate all read only segments.
-            ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).free_pages)(
+            VirtualAddressSpace::free_pages(
                 (*this).vas,
                 VirtualAddressSpace::base((*this).vas),
                 (*this).read_only_reservation_size,
@@ -721,42 +675,37 @@ impl SegmentedTableBase {
         }
         (*this).base = std::ptr::null_mut::<rt::c_void>();
         if !(*this).vas.is_null() {
-            ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).delete)((*this).vas);
+            VirtualAddressSpace::delete((*this).vas);
         }
         (*this).vas = std::ptr::null_mut::<VirtualAddressSpace>();
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Free the specified segment of this table.
     ///
     /// The memory of this segment will afterwards be inaccessible which is a
     /// requirement for sandbox security.
     pub unsafe fn free_table_segment(this: *mut Self, segment: SegmentedTableBaseSegmentBase) {
         let segment_start = VirtualAddressSpace::base((*this).vas).wrapping_add(segment.offset() as usize);
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).free_pages)(
-            (*this).vas,
-            segment_start,
-            Self::SEGMENT_SIZE,
-        );
+        VirtualAddressSpace::free_pages((*this).vas, segment_start, Self::SEGMENT_SIZE);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Tries to allocate a segment from the table.
-    #[cfg(feature = "v8")]
-    pub unsafe fn try_allocate_segment(
-        this: *mut Self,
-    ) -> optional_2<SegmentedTableBaseSegmentBase, OptionalMoveBaseSegmentBase> {
-        let start: usize = ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
+    pub unsafe fn try_allocate_segment(this: *mut Self) -> OptionalSegmentBase {
+        let start = VirtualAddressSpace::allocate_pages(
             (*this).vas,
             VirtualAddressSpace::NO_HINT,
             Self::SEGMENT_SIZE,
             Self::SEGMENT_SIZE,
-            PagePermissions::ReadWrite as i32,
+            PagePermissions::ReadWrite,
         );
         if start == 0 {
-            return optional_2::<SegmentedTableBaseSegmentBase, OptionalMoveBaseSegmentBase>::new();
+            return OptionalSegmentBase::new();
         }
         let offset = start.wrapping_sub(VirtualAddressSpace::base((*this).vas)) as u32;
         let segment = SegmentedTableBaseSegmentBase::at(offset);
-        optional_2::from_v_move(segment)
+        OptionalSegmentBase::from_v(segment)
     }
 
     /// Allocates a read-only segment.
@@ -777,25 +726,26 @@ impl SegmentedTableBase {
 
     /// Resets the read-only segments. Doesn't actually free any of the pages.
     /// Returns the number of segments that were used.
-    #[cfg(feature = "v8")]
     pub unsafe fn reset_read_only_segments(this: *mut Self) -> u32 {
         exchange::<u32, i32, i32>(&raw mut (*this).read_only_segments_used, 0)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn unseal_read_only_segments(this: *mut Self) {
         check!(Self::is_initialized(this), c"is_initialized()");
         if (*this).read_only_reservation_size == 0 {
             return;
         }
-        let success: bool = ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
+        let success = VirtualAddressSpace::set_page_permissions(
             (*this).vas,
             VirtualAddressSpace::base((*this).vas),
             (*this).read_only_reservation_size,
-            PagePermissions::ReadWrite as i32,
+            PagePermissions::ReadWrite,
         );
         check!(success, c"success");
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Helpers to toggle the first segment's permissions between Read (sealed)
     /// and ReadWrite (unsealed).
     pub unsafe fn seal_read_only_segments(this: *mut Self) {
@@ -803,12 +753,18 @@ impl SegmentedTableBase {
         if (*this).read_only_reservation_size == 0 {
             return;
         }
-        let success: bool = ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
+        let success = VirtualAddressSpace::set_page_permissions(
             (*this).vas,
             VirtualAddressSpace::base((*this).vas),
             (*this).read_only_reservation_size,
-            PagePermissions::Read as i32,
+            PagePermissions::Read,
         );
         check!(success, c"success");
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/sandbox/segmented_table.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

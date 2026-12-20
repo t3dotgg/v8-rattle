@@ -5,7 +5,7 @@
 // From src/codegen/code-stub-assembler.h
 
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
-use crate::src::codegen::tnode::{MachineTypeOf_2, RawPtrT, TNode, Uint16T, Uint8T};
+use crate::src::codegen::tnode::{MachineTypeOf, RawPtrT, TNode, Uint16T, Uint8T};
 use crate::src::compiler::code_assembler::CodeAssembler;
 
 impl CodeStubAssembler {
@@ -15,7 +15,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             CodeAssembler::load_machine_type_with_offset(
                 this as *mut CodeAssembler,
-                MachineTypeOf_2::<Uint16T>::VALUE,
+                MachineTypeOf::<Uint16T>::VALUE,
                 buffer.to_node_ptr(),
                 CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, offset as isize).to_node_ptr(),
             ),
@@ -28,7 +28,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             CodeAssembler::load_machine_type_with_offset(
                 this as *mut CodeAssembler,
-                MachineTypeOf_2::<Uint8T>::VALUE,
+                MachineTypeOf::<Uint8T>::VALUE,
                 buffer.to_node_ptr(),
                 CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, offset as isize).to_node_ptr(),
             ),

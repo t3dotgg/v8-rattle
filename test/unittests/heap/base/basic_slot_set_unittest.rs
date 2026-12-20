@@ -10,10 +10,9 @@ use crate::lib::memory::{
     UniquePtrBasicSlotSetIterateFromHalfwayTest, UniquePtrBasicSlotSetIterateTest,
     UniquePtrBasicSlotSetRemoveRangeTest, UniquePtrBasicSlotSetRemoveTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::heap::base::basic_slot_set::{BasicSlotSet, BasicSlotSetAccessMode, EmptyBucketMode, SlotCallbackResult};
-use crate::src::heap::cppgc_internal::remembered_set::Call;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -23,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -33,7 +32,8 @@ pub const TEST_GRANULARITY: usize = size_of::<*mut rt::c_void>();
 
 pub const TEST_PAGE_SIZE: usize = 1 << 17;
 
-pub const BUCKETS_TEST_PAGE: usize = 16;
+pub const BUCKETS_TEST_PAGE: usize = (TEST_PAGE_SIZE + 8 * BasicSlotSet::<8>::BITS_PER_BUCKET as usize - 1)
+    / (8 * BasicSlotSet::<8>::BITS_PER_BUCKET as usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -57,20 +57,16 @@ impl BasicSlotSetInsertAndLookup1Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                __size: 57,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                             24,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -105,20 +101,16 @@ impl BasicSlotSetInsertAndLookup1Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                __size: 57,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                             30,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -143,31 +135,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBasicSlotSetInsertAndLookup1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InsertAndLookup1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    21,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                21,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
@@ -177,10 +158,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
                 21,
             ),
-            UniquePtrBasicSlotSetInsertAndLookup1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BasicSlotSetInsertAndLookup1Test>>(TestFactoryImplVtable::<BasicSlotSetInsertAndLookup1Test>::new_basic_slot_set_insert_and_lookup1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBasicSlotSetInsertAndLookup1Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BasicSlotSetInsertAndLookup1Test>,
+                    UniquePtrBasicSlotSetInsertAndLookup1Test,
+                >(
+                    TestFactoryImpl::<BasicSlotSetInsertAndLookup1Test>::new_basic_slot_set_insert_and_lookup1_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -189,7 +175,7 @@ impl BasicSlotSetInsertAndLookup1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BASIC_SLOT_SET_INSERT_AND_LOOKUP1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BASIC_SLOT_SET_INSERT_AND_LOOKUP1_TEST_VTABLE);
     }
 
     #[inline]
@@ -255,20 +241,16 @@ impl BasicSlotSetInsertAndLookup2Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 44,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -295,20 +277,16 @@ impl BasicSlotSetInsertAndLookup2Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 46,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -334,31 +312,20 @@ pub static BASIC_SLOT_SET_INSERT_AND_LOOKUP2_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_basic_slot_set_insert_and_lookup2_test_test_info() {
     *BASIC_SLOT_SET_INSERT_AND_LOOKUP2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBasicSlotSetInsertAndLookup2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InsertAndLookup2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    35,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                35,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
@@ -368,10 +335,15 @@ pub unsafe fn start_basic_slot_set_insert_and_lookup2_test_test_info() {
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
                 35,
             ),
-            UniquePtrBasicSlotSetInsertAndLookup2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BasicSlotSetInsertAndLookup2Test>>(TestFactoryImplVtable::<BasicSlotSetInsertAndLookup2Test>::new_basic_slot_set_insert_and_lookup2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBasicSlotSetInsertAndLookup2Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BasicSlotSetInsertAndLookup2Test>,
+                    UniquePtrBasicSlotSetInsertAndLookup2Test,
+                >(
+                    TestFactoryImpl::<BasicSlotSetInsertAndLookup2Test>::new_basic_slot_set_insert_and_lookup2_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -380,7 +352,7 @@ impl BasicSlotSetInsertAndLookup2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BASIC_SLOT_SET_INSERT_AND_LOOKUP2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BASIC_SLOT_SET_INSERT_AND_LOOKUP2_TEST_VTABLE);
     }
 
     #[inline]
@@ -433,15 +405,14 @@ impl BasicSlotSetIterateTest {
             i += TEST_GRANULARITY;
         }
         BasicSlotSet::<8>::iterate::<
-            BasicSlotSetIterateTestTestBodyClosure,
-            { BasicSlotSetAccessMode::ATOMIC as u8 },
             { BasicSlotSet::<8>::BITS_PER_BUCKET_LOG2 },
+            { BasicSlotSetAccessMode::ATOMIC as u8 },
         >(
             set,
             0,
             0,
             BUCKETS_TEST_PAGE,
-            BasicSlotSetIterateTestTestBodyClosure { _empty: 0 },
+            |slot: usize| if slot % 3 == 0 { SlotCallbackResult::KEEP_SLOT } else { SlotCallbackResult::REMOVE_SLOT },
             EmptyBucketMode::KEEP_EMPTY_BUCKETS,
         );
         let mut i: usize = 0;
@@ -458,20 +429,16 @@ impl BasicSlotSetIterateTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 74,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -498,20 +465,16 @@ impl BasicSlotSetIterateTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 76,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -537,31 +500,20 @@ pub static BASIC_SLOT_SET_ITERATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_basic_slot_set_iterate_test_test_info() {
     *BASIC_SLOT_SET_ITERATE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBasicSlotSetIterateTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Iterate".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    52,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                52,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
@@ -571,36 +523,24 @@ pub unsafe fn start_basic_slot_set_iterate_test_test_info() {
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
                 52,
             ),
-            UniquePtrBasicSlotSetIterateTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<BasicSlotSetIterateTest>>(TestFactoryImplVtable::<
-                        BasicSlotSetIterateTest,
-                    >::new_basic_slot_set_iterate_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBasicSlotSetIterateTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BasicSlotSetIterateTest>,
+                    UniquePtrBasicSlotSetIterateTest,
+                >(
+                    TestFactoryImpl::<BasicSlotSetIterateTest>::new_basic_slot_set_iterate_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BasicSlotSetIterateTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl BasicSlotSetIterateTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        if slot % 3 == 0 { SlotCallbackResult::KEEP_SLOT } else { SlotCallbackResult::REMOVE_SLOT }
-    }
 }
 
 impl BasicSlotSetIterateTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BASIC_SLOT_SET_ITERATE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BASIC_SLOT_SET_ITERATE_TEST_VTABLE);
     }
 
     #[inline]
@@ -635,13 +575,6 @@ pub static BASIC_SLOT_SET_ITERATE_TEST_VTABLE: rt::Const<(rt::VTable<BasicSlotSe
         },
     },));
 
-impl Call for BasicSlotSetIterateTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        BasicSlotSetIterateTestTestBodyClosure::call(this, slot)
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicSlotSetIterateFromHalfwayTest {
@@ -659,15 +592,14 @@ impl BasicSlotSetIterateFromHalfwayTest {
             i += TEST_GRANULARITY;
         }
         BasicSlotSet::<8>::iterate::<
-            BasicSlotSetIterateFromHalfwayTestTestBodyClosure,
-            { BasicSlotSetAccessMode::ATOMIC as u8 },
             { BasicSlotSet::<8>::BITS_PER_BUCKET_LOG2 },
+            { BasicSlotSetAccessMode::ATOMIC as u8 },
         >(
             set,
             0,
             BUCKETS_TEST_PAGE / 2,
             BUCKETS_TEST_PAGE,
-            BasicSlotSetIterateFromHalfwayTestTestBodyClosure { _empty: 0 },
+            |slot: usize| if slot % 3 == 0 { SlotCallbackResult::KEEP_SLOT } else { SlotCallbackResult::REMOVE_SLOT },
             EmptyBucketMode::KEEP_EMPTY_BUCKETS,
         );
         let mut i: usize = 0;
@@ -684,20 +616,16 @@ impl BasicSlotSetIterateFromHalfwayTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 105,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -724,20 +652,16 @@ impl BasicSlotSetIterateFromHalfwayTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 107,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -764,20 +688,16 @@ impl BasicSlotSetIterateFromHalfwayTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 109,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -803,31 +723,20 @@ pub static BASIC_SLOT_SET_ITERATE_FROM_HALFWAY_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_basic_slot_set_iterate_from_halfway_test_test_info() {
     *BASIC_SLOT_SET_ITERATE_FROM_HALFWAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBasicSlotSetIterateFromHalfwayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IterateFromHalfway".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    83,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                83,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
@@ -837,32 +746,25 @@ pub unsafe fn start_basic_slot_set_iterate_from_halfway_test_test_info() {
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
                 83,
             ),
-            UniquePtrBasicSlotSetIterateFromHalfwayTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BasicSlotSetIterateFromHalfwayTest>>(TestFactoryImplVtable::<BasicSlotSetIterateFromHalfwayTest>::new_basic_slot_set_iterate_from_halfway_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBasicSlotSetIterateFromHalfwayTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BasicSlotSetIterateFromHalfwayTest>,
+                    UniquePtrBasicSlotSetIterateFromHalfwayTest,
+                >(
+                    TestFactoryImpl::<BasicSlotSetIterateFromHalfwayTest>::new_basic_slot_set_iterate_from_halfway_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BasicSlotSetIterateFromHalfwayTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl BasicSlotSetIterateFromHalfwayTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        if slot % 3 == 0 { SlotCallbackResult::KEEP_SLOT } else { SlotCallbackResult::REMOVE_SLOT }
-    }
 }
 
 impl BasicSlotSetIterateFromHalfwayTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BASIC_SLOT_SET_ITERATE_FROM_HALFWAY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BASIC_SLOT_SET_ITERATE_FROM_HALFWAY_TEST_VTABLE);
     }
 
     #[inline]
@@ -897,13 +799,6 @@ pub static BASIC_SLOT_SET_ITERATE_FROM_HALFWAY_TEST_VTABLE: rt::Const<(
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
-
-impl Call for BasicSlotSetIterateFromHalfwayTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        BasicSlotSetIterateFromHalfwayTestTestBodyClosure::call(this, slot)
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -942,20 +837,16 @@ impl BasicSlotSetRemoveTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 133,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -982,20 +873,16 @@ impl BasicSlotSetRemoveTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 135,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1021,31 +908,20 @@ pub static BASIC_SLOT_SET_REMOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_basic_slot_set_remove_test_test_info() {
     *BASIC_SLOT_SET_REMOVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBasicSlotSetRemoveTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Remove".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    116,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                116,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
@@ -1055,13 +931,14 @@ pub unsafe fn start_basic_slot_set_remove_test_test_info() {
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
                 116,
             ),
-            UniquePtrBasicSlotSetRemoveTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BasicSlotSetRemoveTest>>(TestFactoryImplVtable::<
-                    BasicSlotSetRemoveTest,
-                >::new_basic_slot_set_remove_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBasicSlotSetRemoveTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<BasicSlotSetRemoveTest>, UniquePtrBasicSlotSetRemoveTest>(
+                        TestFactoryImpl::<BasicSlotSetRemoveTest>::new_basic_slot_set_remove_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1070,7 +947,7 @@ impl BasicSlotSetRemoveTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BASIC_SLOT_SET_REMOVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BASIC_SLOT_SET_REMOVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1113,7 +990,7 @@ pub unsafe fn check_remove_range_on(start: u32, end: u32) {
         let mut t = rt::room!([EmptyBucketMode; 2]);
         *(&raw mut t as *mut EmptyBucketMode) = EmptyBucketMode::FREE_EMPTY_BUCKETS;
         *(&raw mut t as *mut EmptyBucketMode).add(1) = EmptyBucketMode::KEEP_EMPTY_BUCKETS;
-        let range = initializer_list::<EmptyBucketMode> { __begin: &raw mut t as *const EmptyBucketMode, __size: 2 };
+        let range = initializer_list::<EmptyBucketMode>::of(&raw mut t);
         for mode in rt::values(range.begin(), range.end()) {
             let mut i = first;
             while i <= last {
@@ -1139,20 +1016,16 @@ pub unsafe fn check_remove_range_on(start: u32, end: u32) {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_3, basic_string<i8>);
+                            rt::temp!(t_3, string);
                             rt::temp!(t_4, AssertHelper);
                             Message::construct(t_2.p());
                             let a = t_2.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_4.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 154,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_3.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1180,20 +1053,16 @@ pub unsafe fn check_remove_range_on(start: u32, end: u32) {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_3, basic_string<i8>);
+                            rt::temp!(t_3, string);
                             rt::temp!(t_4, AssertHelper);
                             Message::construct(t_2.p());
                             let a = t_2.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_4.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 157,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_3.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1222,20 +1091,16 @@ pub unsafe fn check_remove_range_on(start: u32, end: u32) {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_3, basic_string<i8>);
+                            rt::temp!(t_3, string);
                             rt::temp!(t_4, AssertHelper);
                             Message::construct(t_2.p());
                             let a = t_2.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_4.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                 160,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_3.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1277,7 +1142,7 @@ impl BasicSlotSetRemoveRangeTest {
                 start.wrapping_mul(TEST_GRANULARITY as u32),
                 (start + 2).wrapping_mul(TEST_GRANULARITY as u32),
             );
-            for i in 0..size_of::<[u32; 7]>() / size_of::<u32>() {
+            for i in 0..rt::len(TEST_BODY_ENDS.p()) {
                 let mut k: i32 = -3;
                 while k <= 3 {
                     let end = (*(TEST_BODY_ENDS.p() as *const u32).add(i)).wrapping_add(k as u32);
@@ -1297,8 +1162,7 @@ impl BasicSlotSetRemoveRangeTest {
             let mut t = rt::room!([EmptyBucketMode; 2]);
             *(&raw mut t as *mut EmptyBucketMode) = EmptyBucketMode::FREE_EMPTY_BUCKETS;
             *(&raw mut t as *mut EmptyBucketMode).add(1) = EmptyBucketMode::KEEP_EMPTY_BUCKETS;
-            let range =
-                initializer_list::<EmptyBucketMode> { __begin: &raw mut t as *const EmptyBucketMode, __size: 2 };
+            let range = initializer_list::<EmptyBucketMode>::of(&raw mut t);
             for mode in rt::values(range.begin(), range.end()) {
                 BasicSlotSet::<8>::insert::<{ BasicSlotSet::<8>::BITS_PER_BUCKET_LOG2 }>(set, TEST_PAGE_SIZE / 2);
                 BasicSlotSet::<8>::remove_range::<
@@ -1320,20 +1184,16 @@ impl BasicSlotSetRemoveRangeTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_2, Message);
-                                rt::temp!(t_3, basic_string<i8>);
+                                rt::temp!(t_3, string);
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_4.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                                        __size: 57,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/heap/base/basic-slot-set-unittest.cc"),
                                     191,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_3.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -1360,31 +1220,20 @@ pub static BASIC_SLOT_SET_REMOVE_RANGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_basic_slot_set_remove_range_test_test_info() {
     *BASIC_SLOT_SET_REMOVE_RANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBasicSlotSetRemoveRangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BasicSlotSet".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RemoveRange".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    167,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                167,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
@@ -1394,12 +1243,15 @@ pub unsafe fn start_basic_slot_set_remove_range_test_test_info() {
                 c"../../test/unittests/heap/base/basic-slot-set-unittest.cc".as_ptr(),
                 167,
             ),
-            UniquePtrBasicSlotSetRemoveRangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BasicSlotSetRemoveRangeTest>>(
-                    TestFactoryImplVtable::<BasicSlotSetRemoveRangeTest>::new_basic_slot_set_remove_range_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBasicSlotSetRemoveRangeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BasicSlotSetRemoveRangeTest>,
+                    UniquePtrBasicSlotSetRemoveRangeTest,
+                >(
+                    TestFactoryImpl::<BasicSlotSetRemoveRangeTest>::new_basic_slot_set_remove_range_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1410,7 +1262,7 @@ impl BasicSlotSetRemoveRangeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BASIC_SLOT_SET_REMOVE_RANGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BASIC_SLOT_SET_REMOVE_RANGE_TEST_VTABLE);
     }
 
     #[inline]

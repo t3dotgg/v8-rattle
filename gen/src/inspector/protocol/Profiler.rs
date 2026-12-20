@@ -4,26 +4,19 @@
 //
 // From gen/src/inspector/protocol/Profiler.cpp, gen/src/inspector/protocol/Profiler.h
 
-use crate::gen_::src::inspector::protocol::{Console, Debugger};
-use crate::gen_::src::inspector::protocol::Console::AppendSerialized;
-use crate::gen_::src::inspector::protocol::Debugger::{Construct, Location, New};
+use crate::gen_::src::inspector::protocol::Debugger::Location;
 use crate::gen_::src::inspector::protocol::Runtime::CallFrame;
-use crate::lib::initializer_list::initializer_list;
+use crate::lib::initializer_list::InitializerListU8;
 use crate::lib::memory::{
-    UniquePtrCallFrame_2, UniquePtrCoverageRange, UniquePtrCoverageRangeUniquePtrVector, UniquePtrDeferredMessage,
-    UniquePtrDomainDispatcher, UniquePtrDomainDispatcherImpl_4, UniquePtrFunctionCoverage,
-    UniquePtrFunctionCoverageUniquePtrVector, UniquePtrI32Vector, UniquePtrLocation, UniquePtrPositionTickInfo,
-    UniquePtrPositionTickInfoUniquePtrVector, UniquePtrProfile, UniquePtrProfileNode,
-    UniquePtrProfileNodeUniquePtrVector, UniquePtrScriptCoverage, UniquePtrScriptCoverageUniquePtrVector,
-    UniquePtrSerializable, UniquePtrWeakPtr, make_unique_frontend_channel,
+    ConstructWithFrontendChannel, Delete, UniquePtrI32VectorDefaultDelete, allocator, default_delete,
+    make_unique_frontend_channel, unique_ptr,
 };
-use crate::lib::optional::{OptionalMoveBaseString16, optional, optional_2};
+use crate::lib::optional::{OptionalString16, optional};
 use crate::lib::span::span;
-use crate::lib::utility::PairU8SpanMember;
+use crate::lib::utility::{PairU8SpanU8, pair};
 use crate::lib::vector::{
-    VectorCoverageRange, VectorFunctionCoverage, VectorI32Allocator, VectorPositionTickInfo,
-    VectorProfileNodeUniquePtrAllocator, VectorScriptCoverage, VectorU8SpanPairAllocatorMember,
-    VectorU8SpanPairAllocatorU8, VectorWasmType,
+    VectorCoverageRange, VectorFunctionCoverage, VectorPositionTickInfo, VectorProfileNode, VectorScriptCoverage,
+    VectorU8Pair, vector,
 };
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::string_util::ProtocolTypeTraitsString16;
@@ -32,13 +25,14 @@ use crate::third_party::inspector_protocol::crdtp::cbor::encode_indefinite_lengt
 use crate::third_party::inspector_protocol::crdtp::dispatch::{
     DispatchResponse, Dispatchable, DomainDispatcher, UberDispatcher, WeakPtr, create_notification,
 };
-use crate::third_party::inspector_protocol::crdtp::find_by_first::find_by_first_with_default_value;
-use crate::third_party::inspector_protocol::crdtp::frontend_channel::{FrontendChannel, FrontendChannelVtable};
+use crate::third_party::inspector_protocol::crdtp::find_by_first::find_by_first_with_default_value_member_4;
+use crate::third_party::inspector_protocol::crdtp::frontend_channel::FrontendChannel;
 use crate::third_party::inspector_protocol::crdtp::protocol_core::{
-    ContainerSerializer, DeferredMessage, DeferredMessageVtable, DeserializableProtocolObject, DeserializerDescriptor,
-    DeserializerDescriptorField, DeserializerState, ObjectSerializer, ProtocolObject, ProtocolTypeTraits,
-    ProtocolTypeTraitsBool, ProtocolTypeTraitsF64, ProtocolTypeTraitsI32, ProtocolTypeTraitsOptional,
-    ProtocolTypeTraitsUniquePtr, ProtocolTypeTraitsVector, ProtocolTypeTraitsVectorUniquePtr, ProtocolTypeTraits_2,
+    AppendSerialized, Construct, ContainerSerializer, DeferredMessage, DeserializableProtocolObject,
+    DeserializerDescriptor, DeserializerDescriptorField, DeserializerDescriptor_2, DeserializerState, New,
+    ObjectSerializer, ProtocolObject, ProtocolTypeTraits, ProtocolTypeTraitsBool, ProtocolTypeTraitsF64,
+    ProtocolTypeTraitsI32, ProtocolTypeTraitsOptional, ProtocolTypeTraitsUniquePtr,
+    ProtocolTypeTraitsUniquePtrVectorUniquePtr, ProtocolTypeTraitsVector,
 };
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{make_span, span_from};
@@ -52,23 +46,23 @@ use crate::third_party::inspector_protocol::crdtp::span::{make_span, span_from};
 pub struct ProfileNode {
     pub base: ProtocolObject<ProfileNode>,
     pub m_id: i32,
-    pub m_call_frame: UniquePtrCallFrame_2,
+    pub m_call_frame: unique_ptr<CallFrame, default_delete<CallFrame>>,
     pub m_hit_count: optional<i32>,
-    pub m_children: UniquePtrI32Vector,
-    pub m_deopt_reason: optional_2<String16, OptionalMoveBaseString16>,
-    pub m_position_ticks: UniquePtrPositionTickInfoUniquePtrVector,
+    pub m_children: UniquePtrI32VectorDefaultDelete,
+    pub m_deopt_reason: OptionalString16,
+    pub m_position_ticks: unique_ptr<VectorPositionTickInfo, default_delete<VectorPositionTickInfo>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfileNodeBuilder<const STATE: i32> {
-    pub m_result: UniquePtrProfileNode,
+    pub m_result: unique_ptr<ProfileNode, default_delete<ProfileNode>>,
 }
 
 impl ProfileNodeBuilder<6> {
     #[inline]
-    pub unsafe fn build(this: *mut Self) -> UniquePtrProfileNode {
-        UniquePtrProfileNode::new_move(&raw mut (*this).m_result)
+    pub unsafe fn build(this: *mut Self) -> unique_ptr<ProfileNode, default_delete<ProfileNode>> {
+        unique_ptr::<ProfileNode, default_delete<ProfileNode>>::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -77,17 +71,25 @@ impl ProfileNodeBuilder<0> {
     pub unsafe fn new() -> Self {
         let p = rt::operator_new(size_of::<ProfileNode>()) as *mut ProfileNode;
         ProfileNode::construct(p);
-        Self { m_result: UniquePtrProfileNode::with_p(p) }
+        Self { m_result: unique_ptr::<ProfileNode, default_delete<ProfileNode>>::with_p(p) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrProfileNode::destroy::<(), (), ()>(&raw mut (*this).m_result); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<ProfileNode, default_delete<ProfileNode>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
+    }
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_call_frame(this: *mut Self, mut value: UniquePtrCallFrame_2) -> *mut ProfileNodeBuilder<4> {
+    pub unsafe fn set_call_frame(
+        this: *mut Self,
+        mut value: unique_ptr<CallFrame, default_delete<CallFrame>>,
+    ) -> *mut ProfileNodeBuilder<4> {
         let _value = rt::guard(&raw mut value);
-        ProfileNode::set_call_frame((*this).m_result.arrow(), UniquePtrCallFrame_2::new_move(&raw mut value));
+        ProfileNode::set_call_frame(
+            (*this).m_result.arrow(),
+            unique_ptr::<CallFrame, default_delete<CallFrame>>::new_move(&raw mut value),
+        );
         Self::cast_state::<4>(this)
     }
 }
@@ -112,7 +114,7 @@ impl ProfileNode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfileNodeVtable {
-    pub append_serialized: unsafe fn(*const ProfileNode, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const ProfileNode, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut ProfileNode),
     pub delete: unsafe fn(*mut ProfileNode),
 }
@@ -134,36 +136,38 @@ pub static PROFILE_NODE_VTABLE: rt::Const<(rt::VTable<ProfileNodeVtable>,)> = rt
 #[derive(Clone, Copy)]
 pub struct Profile {
     pub base: ProtocolObject<Profile>,
-    pub m_nodes: UniquePtrProfileNodeUniquePtrVector,
+    pub m_nodes: unique_ptr<VectorProfileNode, default_delete<VectorProfileNode>>,
     pub m_start_time: f64,
     pub m_end_time: f64,
-    pub m_samples: UniquePtrI32Vector,
-    pub m_time_deltas: UniquePtrI32Vector,
+    pub m_samples: UniquePtrI32VectorDefaultDelete,
+    pub m_time_deltas: UniquePtrI32VectorDefaultDelete,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfileBuilder<const STATE: i32> {
-    pub m_result: UniquePtrProfile,
+    pub m_result: unique_ptr<Profile, default_delete<Profile>>,
 }
 
 impl ProfileBuilder<14> {
     #[inline]
-    pub unsafe fn build(this: *mut Self) -> UniquePtrProfile { UniquePtrProfile::new_move(&raw mut (*this).m_result) }
+    pub unsafe fn build(this: *mut Self) -> unique_ptr<Profile, default_delete<Profile>> {
+        unique_ptr::<Profile, default_delete<Profile>>::new_move(&raw mut (*this).m_result)
+    }
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_samples(this: *mut Self, mut value: UniquePtrI32Vector) -> *mut Self {
+    pub unsafe fn set_samples(this: *mut Self, mut value: UniquePtrI32VectorDefaultDelete) -> *mut Self {
         let _value = rt::guard(&raw mut value);
-        Profile::set_samples((*this).m_result.arrow(), UniquePtrI32Vector::new_move(&raw mut value));
+        Profile::set_samples((*this).m_result.arrow(), UniquePtrI32VectorDefaultDelete::new_move(&raw mut value));
         this
     }
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_time_deltas(this: *mut Self, mut value: UniquePtrI32Vector) -> *mut Self {
+    pub unsafe fn set_time_deltas(this: *mut Self, mut value: UniquePtrI32VectorDefaultDelete) -> *mut Self {
         let _value = rt::guard(&raw mut value);
-        Profile::set_time_deltas((*this).m_result.arrow(), UniquePtrI32Vector::new_move(&raw mut value));
+        Profile::set_time_deltas((*this).m_result.arrow(), UniquePtrI32VectorDefaultDelete::new_move(&raw mut value));
         this
     }
 }
@@ -172,7 +176,7 @@ impl ProfileBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: UniquePtrProfile::with_p(rt::new_at(
+            m_result: unique_ptr::<Profile, default_delete<Profile>>::with_p(rt::new_at(
                 rt::operator_new(size_of::<Profile>()) as *mut Profile,
                 Profile::new(),
             )),
@@ -180,13 +184,21 @@ impl ProfileBuilder<0> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrProfile::destroy::<(), (), ()>(&raw mut (*this).m_result); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<Profile, default_delete<Profile>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
+    }
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_nodes(this: *mut Self, mut value: UniquePtrProfileNodeUniquePtrVector) -> *mut ProfileBuilder<2> {
+    pub unsafe fn set_nodes(
+        this: *mut Self,
+        mut value: unique_ptr<VectorProfileNode, default_delete<VectorProfileNode>>,
+    ) -> *mut ProfileBuilder<2> {
         let _value = rt::guard(&raw mut value);
-        Profile::set_nodes((*this).m_result.arrow(), UniquePtrProfileNodeUniquePtrVector::new_move(&raw mut value));
+        Profile::set_nodes(
+            (*this).m_result.arrow(),
+            unique_ptr::<VectorProfileNode, default_delete<VectorProfileNode>>::new_move(&raw mut value),
+        );
         Self::cast_state::<2>(this)
     }
 }
@@ -209,7 +221,7 @@ impl Profile {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfileVtable {
-    pub append_serialized: unsafe fn(*const Profile, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const Profile, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut Profile),
     pub delete: unsafe fn(*mut Profile),
 }
@@ -238,13 +250,13 @@ pub struct PositionTickInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PositionTickInfoBuilder<const STATE: i32> {
-    pub m_result: UniquePtrPositionTickInfo,
+    pub m_result: unique_ptr<PositionTickInfo, default_delete<PositionTickInfo>>,
 }
 
 impl PositionTickInfoBuilder<6> {
     #[inline]
-    pub unsafe fn build(this: *mut Self) -> UniquePtrPositionTickInfo {
-        UniquePtrPositionTickInfo::new_move(&raw mut (*this).m_result)
+    pub unsafe fn build(this: *mut Self) -> unique_ptr<PositionTickInfo, default_delete<PositionTickInfo>> {
+        unique_ptr::<PositionTickInfo, default_delete<PositionTickInfo>>::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -252,7 +264,7 @@ impl PositionTickInfoBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: UniquePtrPositionTickInfo::with_p(rt::new_at(
+            m_result: unique_ptr::<PositionTickInfo, default_delete<PositionTickInfo>>::with_p(rt::new_at(
                 rt::operator_new(size_of::<PositionTickInfo>()) as *mut PositionTickInfo,
                 PositionTickInfo::new(),
             )),
@@ -261,7 +273,9 @@ impl PositionTickInfoBuilder<0> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrPositionTickInfo::destroy::<(), (), ()>(&raw mut (*this).m_result);
+        unique_ptr::<PositionTickInfo, default_delete<PositionTickInfo>>::destroy::<(), (), ()>(
+            &raw mut (*this).m_result,
+        );
     }
 
     /// Defined below
@@ -292,7 +306,7 @@ impl PositionTickInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PositionTickInfoVtable {
-    pub append_serialized: unsafe fn(*const PositionTickInfo, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const PositionTickInfo, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut PositionTickInfo),
     pub delete: unsafe fn(*mut PositionTickInfo),
 }
@@ -322,13 +336,13 @@ pub struct CoverageRange {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoverageRangeBuilder<const STATE: i32> {
-    pub m_result: UniquePtrCoverageRange,
+    pub m_result: unique_ptr<CoverageRange, default_delete<CoverageRange>>,
 }
 
 impl CoverageRangeBuilder<14> {
     #[inline]
-    pub unsafe fn build(this: *mut Self) -> UniquePtrCoverageRange {
-        UniquePtrCoverageRange::new_move(&raw mut (*this).m_result)
+    pub unsafe fn build(this: *mut Self) -> unique_ptr<CoverageRange, default_delete<CoverageRange>> {
+        unique_ptr::<CoverageRange, default_delete<CoverageRange>>::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -336,7 +350,7 @@ impl CoverageRangeBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: UniquePtrCoverageRange::with_p(rt::new_at(
+            m_result: unique_ptr::<CoverageRange, default_delete<CoverageRange>>::with_p(rt::new_at(
                 rt::operator_new(size_of::<CoverageRange>()) as *mut CoverageRange,
                 CoverageRange::new(),
             )),
@@ -344,7 +358,9 @@ impl CoverageRangeBuilder<0> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrCoverageRange::destroy::<(), (), ()>(&raw mut (*this).m_result); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<CoverageRange, default_delete<CoverageRange>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
+    }
 
     /// Defined below
     #[inline]
@@ -374,7 +390,7 @@ impl CoverageRange {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoverageRangeVtable {
-    pub append_serialized: unsafe fn(*const CoverageRange, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const CoverageRange, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut CoverageRange),
     pub delete: unsafe fn(*mut CoverageRange),
 }
@@ -397,34 +413,39 @@ pub static COVERAGE_RANGE_VTABLE: rt::Const<(rt::VTable<CoverageRangeVtable>,)> 
 pub struct FunctionCoverage {
     pub base: ProtocolObject<FunctionCoverage>,
     pub m_function_name: String16,
-    pub m_ranges: UniquePtrCoverageRangeUniquePtrVector,
+    pub m_ranges: unique_ptr<VectorCoverageRange, default_delete<VectorCoverageRange>>,
     pub m_is_block_coverage: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionCoverageBuilder<const STATE: i32> {
-    pub m_result: UniquePtrFunctionCoverage,
+    pub m_result: unique_ptr<FunctionCoverage, default_delete<FunctionCoverage>>,
 }
 
 impl FunctionCoverageBuilder<14> {
     #[inline]
-    pub unsafe fn build(this: *mut Self) -> UniquePtrFunctionCoverage {
-        UniquePtrFunctionCoverage::new_move(&raw mut (*this).m_result)
+    pub unsafe fn build(this: *mut Self) -> unique_ptr<FunctionCoverage, default_delete<FunctionCoverage>> {
+        unique_ptr::<FunctionCoverage, default_delete<FunctionCoverage>>::new_move(&raw mut (*this).m_result)
     }
 }
 
 impl FunctionCoverageBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let p = rt::operator_new(size_of::<FunctionCoverage>()) as *mut FunctionCoverage;
-        FunctionCoverage::construct(p);
-        Self { m_result: UniquePtrFunctionCoverage::with_p(p) }
+        Self {
+            m_result: unique_ptr::<FunctionCoverage, default_delete<FunctionCoverage>>::with_p(rt::new_at(
+                rt::operator_new(size_of::<FunctionCoverage>()) as *mut FunctionCoverage,
+                FunctionCoverage::new(),
+            )),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrFunctionCoverage::destroy::<(), (), ()>(&raw mut (*this).m_result);
+        unique_ptr::<FunctionCoverage, default_delete<FunctionCoverage>>::destroy::<(), (), ()>(
+            &raw mut (*this).m_result,
+        );
     }
 
     /// Defined below
@@ -455,7 +476,7 @@ impl FunctionCoverage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionCoverageVtable {
-    pub append_serialized: unsafe fn(*const FunctionCoverage, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const FunctionCoverage, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut FunctionCoverage),
     pub delete: unsafe fn(*mut FunctionCoverage),
 }
@@ -479,33 +500,36 @@ pub struct ScriptCoverage {
     pub base: ProtocolObject<ScriptCoverage>,
     pub m_script_id: String16,
     pub m_url: String16,
-    pub m_functions: UniquePtrFunctionCoverageUniquePtrVector,
+    pub m_functions: unique_ptr<VectorFunctionCoverage, default_delete<VectorFunctionCoverage>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCoverageBuilder<const STATE: i32> {
-    pub m_result: UniquePtrScriptCoverage,
+    pub m_result: unique_ptr<ScriptCoverage, default_delete<ScriptCoverage>>,
 }
 
 impl ScriptCoverageBuilder<14> {
     #[inline]
-    pub unsafe fn build(this: *mut Self) -> UniquePtrScriptCoverage {
-        UniquePtrScriptCoverage::new_move(&raw mut (*this).m_result)
+    pub unsafe fn build(this: *mut Self) -> unique_ptr<ScriptCoverage, default_delete<ScriptCoverage>> {
+        unique_ptr::<ScriptCoverage, default_delete<ScriptCoverage>>::new_move(&raw mut (*this).m_result)
     }
 }
 
 impl ScriptCoverageBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let p = rt::operator_new(size_of::<ScriptCoverage>()) as *mut ScriptCoverage;
-        ScriptCoverage::construct(p);
-        Self { m_result: UniquePtrScriptCoverage::with_p(p) }
+        Self {
+            m_result: unique_ptr::<ScriptCoverage, default_delete<ScriptCoverage>>::with_p(rt::new_at(
+                rt::operator_new(size_of::<ScriptCoverage>()) as *mut ScriptCoverage,
+                ScriptCoverage::new(),
+            )),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrScriptCoverage::destroy::<(), (), ()>(&raw mut (*this).m_result);
+        unique_ptr::<ScriptCoverage, default_delete<ScriptCoverage>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
     }
 
     /// Defined below
@@ -536,7 +560,7 @@ impl ScriptCoverage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCoverageVtable {
-    pub append_serialized: unsafe fn(*const ScriptCoverage, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const ScriptCoverage, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut ScriptCoverage),
     pub delete: unsafe fn(*mut ScriptCoverage),
 }
@@ -555,6 +579,9 @@ pub static SCRIPT_COVERAGE_VTABLE: rt::Const<(rt::VTable<ScriptCoverageVtable>,)
 },));
 
 impl ProfileNode {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ProfileNodeVtable)).delete)(this) }
+
     /// Defined below
     /// ------------- Type and builder method definitions.
     ///
@@ -563,23 +590,32 @@ impl ProfileNode {
     /// mutually recursive types, so we cannot simply reorder the types.
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const PROFILE_NODE_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrPositionTickInfoUniquePtrVector::destroy_6(&raw mut (*this).m_position_ticks);
-        optional_2::<String16, OptionalMoveBaseString16>::destroy(&raw mut (*this).m_deopt_reason);
-        UniquePtrI32Vector::destroy_2::<()>(&raw mut (*this).m_children);
-        UniquePtrCallFrame_2::destroy::<(), (), ()>(&raw mut (*this).m_call_frame);
+        (*this).base.base.vptr = rt::table!(PROFILE_NODE_VTABLE);
+        unique_ptr::<VectorPositionTickInfo, default_delete<VectorPositionTickInfo>>::destroy_4(
+            &raw mut (*this).m_position_ticks,
+        );
+        OptionalString16::destroy(&raw mut (*this).m_deopt_reason);
+        UniquePtrI32VectorDefaultDelete::destroy_2::<()>(&raw mut (*this).m_children);
+        unique_ptr::<CallFrame, default_delete<CallFrame>>::destroy::<(), (), ()>(&raw mut (*this).m_call_frame);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
+}
 
+rt::forward!(ProfileNode as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ProfileNode {
     /// Defined below
     #[inline]
     pub unsafe fn set_id(this: *mut Self, value: i32) { (*this).m_id = value; }
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_call_frame(this: *mut Self, mut value: UniquePtrCallFrame_2) {
+    pub unsafe fn set_call_frame(this: *mut Self, mut value: unique_ptr<CallFrame, default_delete<CallFrame>>) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrCallFrame_2::assign_move::<(), ()>(&raw mut (*this).m_call_frame, &raw mut value);
+        unique_ptr::<CallFrame, default_delete<CallFrame>>::assign_move::<(), (), ()>(
+            &raw mut (*this).m_call_frame,
+            &raw mut value,
+        );
     }
 
     /// Defined below
@@ -590,25 +626,25 @@ impl ProfileNode {
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_children(this: *mut Self, mut value: UniquePtrI32Vector) {
+    pub unsafe fn set_children(this: *mut Self, mut value: UniquePtrI32VectorDefaultDelete) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrI32Vector::assign_move_i32(&raw mut (*this).m_children, &raw mut value);
+        UniquePtrI32VectorDefaultDelete::assign_move_unique_ptr(&raw mut (*this).m_children, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_deopt_reason(this: *mut Self, value: *const String16) {
-        optional_2::<String16, OptionalMoveBaseString16>::assign_v::<*const String16>(
-            &raw mut (*this).m_deopt_reason,
-            value,
-        );
+        OptionalString16::assign_v(&raw mut (*this).m_deopt_reason, value);
     }
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_position_ticks(this: *mut Self, mut value: UniquePtrPositionTickInfoUniquePtrVector) {
+    pub unsafe fn set_position_ticks(
+        this: *mut Self,
+        mut value: unique_ptr<VectorPositionTickInfo, default_delete<VectorPositionTickInfo>>,
+    ) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrPositionTickInfoUniquePtrVector::assign_move_vector_unique_ptr_move(
+        unique_ptr::<VectorPositionTickInfo, default_delete<VectorPositionTickInfo>>::assign_move_vector(
             &raw mut (*this).m_position_ticks,
             &raw mut value,
         );
@@ -636,37 +672,44 @@ impl ProfileNode {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::new();
-        (*this).base.base.vptr = &raw const PROFILE_NODE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).m_call_frame = UniquePtrCallFrame_2::new();
+        (*this).base.base.vptr = rt::table!(PROFILE_NODE_VTABLE);
+        (*this).m_call_frame = unique_ptr::<CallFrame, default_delete<CallFrame>>::new();
         (*this).m_hit_count = optional::<i32>::new_2();
-        (*this).m_children = UniquePtrI32Vector::new();
-        (*this).m_deopt_reason = optional_2::<String16, OptionalMoveBaseString16>::new();
-        (*this).m_position_ticks = UniquePtrPositionTickInfoUniquePtrVector::new();
+        (*this).m_children = UniquePtrI32VectorDefaultDelete::new();
+        (*this).m_deopt_reason = OptionalString16::new();
+        (*this).m_position_ticks = unique_ptr::<VectorPositionTickInfo, default_delete<VectorPositionTickInfo>>::new();
         (*this).m_id = 0;
     }
 }
 
-impl Construct for ProfileNode {
+rt::forward!(ProfileNode as Construct: construct(this: *mut Self) = Self::construct);
+
+impl Profile {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self) { ProfileNode::construct(this) }
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ProfileVtable)).delete)(this) }
+
+    /// Defined below
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = rt::table!(PROFILE_VTABLE);
+        UniquePtrI32VectorDefaultDelete::destroy_2::<()>(&raw mut (*this).m_time_deltas);
+        UniquePtrI32VectorDefaultDelete::destroy_2::<()>(&raw mut (*this).m_samples);
+        unique_ptr::<VectorProfileNode, default_delete<VectorProfileNode>>::destroy_4(&raw mut (*this).m_nodes);
+        ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
+    }
 }
+
+rt::forward!(Profile as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl Profile {
     /// Defined below
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const PROFILE_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrI32Vector::destroy_2::<()>(&raw mut (*this).m_time_deltas);
-        UniquePtrI32Vector::destroy_2::<()>(&raw mut (*this).m_samples);
-        UniquePtrProfileNodeUniquePtrVector::destroy_6(&raw mut (*this).m_nodes);
-        ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
-    }
-
-    /// Defined below
-    #[inline]
-    pub unsafe fn set_nodes(this: *mut Self, mut value: UniquePtrProfileNodeUniquePtrVector) {
+    pub unsafe fn set_nodes(
+        this: *mut Self,
+        mut value: unique_ptr<VectorProfileNode, default_delete<VectorProfileNode>>,
+    ) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrProfileNodeUniquePtrVector::assign_move_vector_unique_ptr_move(
+        unique_ptr::<VectorProfileNode, default_delete<VectorProfileNode>>::assign_move_vector(
             &raw mut (*this).m_nodes,
             &raw mut value,
         );
@@ -682,16 +725,16 @@ impl Profile {
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_samples(this: *mut Self, mut value: UniquePtrI32Vector) {
+    pub unsafe fn set_samples(this: *mut Self, mut value: UniquePtrI32VectorDefaultDelete) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrI32Vector::assign_move_i32(&raw mut (*this).m_samples, &raw mut value);
+        UniquePtrI32VectorDefaultDelete::assign_move_unique_ptr(&raw mut (*this).m_samples, &raw mut value);
     }
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_time_deltas(this: *mut Self, mut value: UniquePtrI32Vector) {
+    pub unsafe fn set_time_deltas(this: *mut Self, mut value: UniquePtrI32VectorDefaultDelete) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrI32Vector::assign_move_i32(&raw mut (*this).m_time_deltas, &raw mut value);
+        UniquePtrI32VectorDefaultDelete::assign_move_unique_ptr(&raw mut (*this).m_time_deltas, &raw mut value);
     }
 }
 
@@ -719,13 +762,13 @@ impl Profile {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: ProtocolObject::<Self>::new(),
-            m_nodes: UniquePtrProfileNodeUniquePtrVector::new(),
+            m_nodes: unique_ptr::<VectorProfileNode, default_delete<VectorProfileNode>>::new(),
             m_start_time: 0.0,
             m_end_time: 0.0,
-            m_samples: UniquePtrI32Vector::new(),
-            m_time_deltas: UniquePtrI32Vector::new(),
+            m_samples: UniquePtrI32VectorDefaultDelete::new(),
+            m_time_deltas: UniquePtrI32VectorDefaultDelete::new(),
         };
-        this.base.base.vptr = &raw const PROFILE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(PROFILE_VTABLE);
         this.m_start_time = 0.0;
         this.m_end_time = 0.0;
         this
@@ -733,10 +776,17 @@ impl Profile {
 }
 
 impl PositionTickInfo {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PositionTickInfoVtable)).delete)(this) }
+
     /// Defined below
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>); }
+}
 
+rt::forward!(PositionTickInfo as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl PositionTickInfo {
     /// Defined below
     #[inline]
     pub unsafe fn set_line(this: *mut Self, value: i32) { (*this).m_line = value; }
@@ -760,23 +810,27 @@ impl PositionTickInfo {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ProtocolObject::<Self>::new(), m_line: 0, m_ticks: 0 };
-        this.base.base.vptr = &raw const POSITION_TICK_INFO_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(POSITION_TICK_INFO_VTABLE);
         this.m_line = 0;
         this.m_ticks = 0;
         this
     }
 }
 
-impl New for PositionTickInfo {
-    #[inline(always)]
-    unsafe fn new() -> Self { PositionTickInfo::new() }
-}
+rt::forward!(PositionTickInfo as New: new() -> Self = Self::new);
 
 impl CoverageRange {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CoverageRangeVtable)).delete)(this) }
+
     /// Defined below
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>); }
+}
 
+rt::forward!(CoverageRange as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl CoverageRange {
     /// Defined below
     #[inline]
     pub unsafe fn set_start_offset(this: *mut Self, value: i32) { (*this).m_start_offset = value; }
@@ -813,7 +867,7 @@ impl CoverageRange {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ProtocolObject::<Self>::new(), m_start_offset: 0, m_end_offset: 0, m_count: 0 };
-        this.base.base.vptr = &raw const COVERAGE_RANGE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(COVERAGE_RANGE_VTABLE);
         this.m_start_offset = 0;
         this.m_end_offset = 0;
         this.m_count = 0;
@@ -821,21 +875,25 @@ impl CoverageRange {
     }
 }
 
-impl New for CoverageRange {
-    #[inline(always)]
-    unsafe fn new() -> Self { CoverageRange::new() }
-}
+rt::forward!(CoverageRange as New: new() -> Self = Self::new);
 
 impl FunctionCoverage {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const FunctionCoverageVtable)).delete)(this) }
+
     /// Defined below
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const FUNCTION_COVERAGE_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrCoverageRangeUniquePtrVector::destroy_6(&raw mut (*this).m_ranges);
+        (*this).base.base.vptr = rt::table!(FUNCTION_COVERAGE_VTABLE);
+        unique_ptr::<VectorCoverageRange, default_delete<VectorCoverageRange>>::destroy_4(&raw mut (*this).m_ranges);
         String16::destroy(&raw mut (*this).m_function_name);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
+}
 
+rt::forward!(FunctionCoverage as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl FunctionCoverage {
     /// Defined below
     #[inline]
     pub unsafe fn set_function_name(this: *mut Self, value: *const String16) {
@@ -844,9 +902,12 @@ impl FunctionCoverage {
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_ranges(this: *mut Self, mut value: UniquePtrCoverageRangeUniquePtrVector) {
+    pub unsafe fn set_ranges(
+        this: *mut Self,
+        mut value: unique_ptr<VectorCoverageRange, default_delete<VectorCoverageRange>>,
+    ) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrCoverageRangeUniquePtrVector::assign_move_vector_unique_ptr_move(
+        unique_ptr::<VectorCoverageRange, default_delete<VectorCoverageRange>>::assign_move_vector(
             &raw mut (*this).m_ranges,
             &raw mut value,
         );
@@ -862,12 +923,12 @@ impl FunctionCoverageBuilder<2> {
     #[inline]
     pub unsafe fn set_ranges(
         this: *mut Self,
-        mut value: UniquePtrCoverageRangeUniquePtrVector,
+        mut value: unique_ptr<VectorCoverageRange, default_delete<VectorCoverageRange>>,
     ) -> *mut FunctionCoverageBuilder<6> {
         let _value = rt::guard(&raw mut value);
         FunctionCoverage::set_ranges(
             (*this).m_result.arrow(),
-            UniquePtrCoverageRangeUniquePtrVector::new_move(&raw mut value),
+            unique_ptr::<VectorCoverageRange, default_delete<VectorCoverageRange>>::new_move(&raw mut value),
         );
         Self::cast_state::<6>(this)
     }
@@ -885,31 +946,41 @@ impl FunctionCoverageBuilder<6> {
 impl FunctionCoverage {
     /// Defined below
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::new();
-        (*this).base.base.vptr = &raw const FUNCTION_COVERAGE_VTABLE.0.0.slots as *const rt::Table;
-        String16::construct(&raw mut (*this).m_function_name);
-        (*this).m_ranges = UniquePtrCoverageRangeUniquePtrVector::new();
-        (*this).m_is_block_coverage = false;
+    pub unsafe fn new() -> Self {
+        let mut this = Self {
+            base: ProtocolObject::<Self>::new(),
+            m_function_name: String16::new(),
+            m_ranges: unique_ptr::<VectorCoverageRange, default_delete<VectorCoverageRange>>::new(),
+            m_is_block_coverage: false,
+        };
+        this.base.base.vptr = rt::table!(FUNCTION_COVERAGE_VTABLE);
+        this.m_is_block_coverage = false;
+        this
     }
 }
 
-impl Construct for FunctionCoverage {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { FunctionCoverage::construct(this) }
-}
+rt::forward!(FunctionCoverage as New: new() -> Self = Self::new);
 
 impl ScriptCoverage {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ScriptCoverageVtable)).delete)(this) }
+
     /// Defined below
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const SCRIPT_COVERAGE_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrFunctionCoverageUniquePtrVector::destroy_6(&raw mut (*this).m_functions);
+        (*this).base.base.vptr = rt::table!(SCRIPT_COVERAGE_VTABLE);
+        unique_ptr::<VectorFunctionCoverage, default_delete<VectorFunctionCoverage>>::destroy_4(
+            &raw mut (*this).m_functions,
+        );
         String16::destroy(&raw mut (*this).m_url);
         String16::destroy(&raw mut (*this).m_script_id);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
+}
 
+rt::forward!(ScriptCoverage as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ScriptCoverage {
     /// Defined below
     #[inline]
     pub unsafe fn set_script_id(this: *mut Self, value: *const String16) {
@@ -922,9 +993,12 @@ impl ScriptCoverage {
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_functions(this: *mut Self, mut value: UniquePtrFunctionCoverageUniquePtrVector) {
+    pub unsafe fn set_functions(
+        this: *mut Self,
+        mut value: unique_ptr<VectorFunctionCoverage, default_delete<VectorFunctionCoverage>>,
+    ) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrFunctionCoverageUniquePtrVector::assign_move_vector_unique_ptr_move(
+        unique_ptr::<VectorFunctionCoverage, default_delete<VectorFunctionCoverage>>::assign_move_vector(
             &raw mut (*this).m_functions,
             &raw mut value,
         );
@@ -945,12 +1019,12 @@ impl ScriptCoverageBuilder<6> {
     #[inline]
     pub unsafe fn set_functions(
         this: *mut Self,
-        mut value: UniquePtrFunctionCoverageUniquePtrVector,
+        mut value: unique_ptr<VectorFunctionCoverage, default_delete<VectorFunctionCoverage>>,
     ) -> *mut ScriptCoverageBuilder<14> {
         let _value = rt::guard(&raw mut value);
         ScriptCoverage::set_functions(
             (*this).m_result.arrow(),
-            UniquePtrFunctionCoverageUniquePtrVector::new_move(&raw mut value),
+            unique_ptr::<VectorFunctionCoverage, default_delete<VectorFunctionCoverage>>::new_move(&raw mut value),
         );
         Self::cast_state::<14>(this)
     }
@@ -959,12 +1033,15 @@ impl ScriptCoverageBuilder<6> {
 impl ScriptCoverage {
     /// Defined below
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::new();
-        (*this).base.base.vptr = &raw const SCRIPT_COVERAGE_VTABLE.0.0.slots as *const rt::Table;
-        String16::construct(&raw mut (*this).m_script_id);
-        String16::construct(&raw mut (*this).m_url);
-        (*this).m_functions = UniquePtrFunctionCoverageUniquePtrVector::new();
+    pub unsafe fn new() -> Self {
+        let mut this = Self {
+            base: ProtocolObject::<Self>::new(),
+            m_script_id: String16::new(),
+            m_url: String16::new(),
+            m_functions: unique_ptr::<VectorFunctionCoverage, default_delete<VectorFunctionCoverage>>::new(),
+        };
+        this.base.base.vptr = rt::table!(SCRIPT_COVERAGE_VTABLE);
+        this
     }
 }
 
@@ -978,7 +1055,7 @@ pub struct Backend {
 
 impl Backend {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const BACKEND_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(BACKEND_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -991,15 +1068,22 @@ pub struct BackendVtable {
     pub delete: unsafe fn(*mut Backend),
     pub disable: unsafe fn(*mut DispatchResponse, *mut Backend),
     pub enable: unsafe fn(*mut DispatchResponse, *mut Backend),
-    pub get_best_effort_coverage:
-        unsafe fn(*mut DispatchResponse, *mut Backend, *mut UniquePtrScriptCoverageUniquePtrVector),
+    pub get_best_effort_coverage: unsafe fn(
+        *mut DispatchResponse,
+        *mut Backend,
+        *mut unique_ptr<VectorScriptCoverage, default_delete<VectorScriptCoverage>>,
+    ),
     pub set_sampling_interval: unsafe fn(*mut DispatchResponse, *mut Backend, i32),
     pub start: unsafe fn(*mut DispatchResponse, *mut Backend),
     pub start_precise_coverage: unsafe fn(*mut DispatchResponse, *mut Backend, u16, u16, u16, *mut f64),
-    pub stop: unsafe fn(*mut DispatchResponse, *mut Backend, *mut UniquePtrProfile),
+    pub stop: unsafe fn(*mut DispatchResponse, *mut Backend, *mut unique_ptr<Profile, default_delete<Profile>>),
     pub stop_precise_coverage: unsafe fn(*mut DispatchResponse, *mut Backend),
-    pub take_precise_coverage:
-        unsafe fn(*mut DispatchResponse, *mut Backend, *mut UniquePtrScriptCoverageUniquePtrVector, *mut f64),
+    pub take_precise_coverage: unsafe fn(
+        *mut DispatchResponse,
+        *mut Backend,
+        *mut unique_ptr<VectorScriptCoverage, default_delete<VectorScriptCoverage>>,
+        *mut f64,
+    ),
 }
 
 pub static BACKEND_VTABLE: rt::Const<(rt::VTable<BackendVtable>,)> = rt::Const::new((rt::VTable {
@@ -1058,7 +1142,7 @@ impl ProfileNode {
             DeserializerDescriptor::construct(
                 S_DESC.start(),
                 DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 6]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             S_DESC_GUARD.end();
         }
@@ -1066,10 +1150,7 @@ impl ProfileNode {
     }
 }
 
-impl Debugger::DeserializerDescriptor for ProfileNode {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor { ProfileNode::deserializer_descriptor() }
-}
+rt::forward!(ProfileNode as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 6]> = rt::Const::new([
     DeserializerDescriptorField {
@@ -1118,7 +1199,7 @@ impl ProfileNodeDeserializerDescriptorClosure_2 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<UniquePtrCallFrame_2>::deserialize(
+        ProtocolTypeTraitsUniquePtr::<unique_ptr<CallFrame, default_delete<CallFrame>>>::deserialize_2(
             __state,
             &raw mut (*(__obj as *mut ProfileNode)).m_call_frame,
         )
@@ -1139,7 +1220,7 @@ impl ProfileNodeDeserializerDescriptorClosure_3 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsVectorUniquePtr::<UniquePtrI32Vector>::deserialize_void(
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<UniquePtrI32VectorDefaultDelete>::deserialize_void(
             __state,
             &raw mut (*(__obj as *mut ProfileNode)).m_children,
         )
@@ -1160,7 +1241,10 @@ impl ProfileNodeDeserializerDescriptorClosure_4 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraits_2::deserialize(__state, &raw mut (*(__obj as *mut ProfileNode)).m_deopt_reason)
+        ProtocolTypeTraitsOptional::<OptionalString16>::deserialize(
+            __state,
+            &raw mut (*(__obj as *mut ProfileNode)).m_deopt_reason,
+        )
     }
 }
 
@@ -1217,7 +1301,9 @@ impl ProfileNodeDeserializerDescriptorClosure_6 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsVectorUniquePtr::<UniquePtrPositionTickInfoUniquePtrVector>::deserialize_unique_ptr_vector_unique_ptr_ptr(__state, &raw mut (*(__obj as *mut ProfileNode)).m_position_ticks)
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<
+            unique_ptr<VectorPositionTickInfo, default_delete<VectorPositionTickInfo>>,
+        >::deserialize(__state, &raw mut (*(__obj as *mut ProfileNode)).m_position_ticks)
     }
 }
 
@@ -1226,7 +1312,7 @@ pub static S_DESC: rt::Late<DeserializerDescriptor> = rt::Late::zeroed();
 pub static S_DESC_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl ProfileNode {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
+    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         ContainerSerializer::add_field::<i32, ProtocolTypeTraitsI32>(
             serializer,
@@ -1243,11 +1329,10 @@ impl ProfileNode {
             make_span::<9>(rt::literal(b"hitCount\0")),
             &raw const (*this).m_hit_count,
         );
-        ContainerSerializer::add_field_unique_ptr::<VectorI32Allocator, ProtocolTypeTraitsVector<VectorI32Allocator>>(
-            serializer,
-            make_span::<9>(rt::literal(b"children\0")),
-            (*this).m_children,
-        );
+        ContainerSerializer::add_field_unique_ptr::<
+            vector<i32, allocator<i32>>,
+            ProtocolTypeTraitsVector<vector<i32, allocator<i32>>>,
+        >(serializer, make_span::<9>(rt::literal(b"children\0")), (*this).m_children);
         ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
             serializer,
             make_span::<12>(rt::literal(b"deoptReason\0")),
@@ -1261,12 +1346,7 @@ impl ProfileNode {
     }
 }
 
-impl AppendSerialized for ProfileNode {
-    #[inline(always)]
-    unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
-        ProfileNode::append_serialized(this, bytes)
-    }
-}
+rt::forward!(ProfileNode as AppendSerialized: append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) = Self::append_serialized);
 
 impl Profile {
     pub unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
@@ -1274,7 +1354,7 @@ impl Profile {
             DeserializerDescriptor::construct(
                 DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 PROFILE_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 5]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(PROFILE_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -1342,10 +1422,7 @@ impl ProfileDeserializerDescriptorClosure_3 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsVectorUniquePtr::<UniquePtrProfileNodeUniquePtrVector>::deserialize(
-            __state,
-            &raw mut (*(__obj as *mut Profile)).m_nodes,
-        )
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<unique_ptr<VectorProfileNode, default_delete<VectorProfileNode>>>::deserialize_unique_ptr_vector_unique_ptr_ptr(__state, &raw mut (*(__obj as *mut Profile)).m_nodes)
     }
 }
 
@@ -1363,7 +1440,7 @@ impl ProfileDeserializerDescriptorClosure_4 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsVectorUniquePtr::<UniquePtrI32Vector>::deserialize_void(
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<UniquePtrI32VectorDefaultDelete>::deserialize_void(
             __state,
             &raw mut (*(__obj as *mut Profile)).m_samples,
         )
@@ -1402,7 +1479,7 @@ impl ProfileDeserializerDescriptorClosure_5 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsVectorUniquePtr::<UniquePtrI32Vector>::deserialize_void(
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<UniquePtrI32VectorDefaultDelete>::deserialize_void(
             __state,
             &raw mut (*(__obj as *mut Profile)).m_time_deltas,
         )
@@ -1414,12 +1491,13 @@ pub static DESERIALIZER_DESCRIPTOR_S_DESC: rt::Late<DeserializerDescriptor> = rt
 pub static DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Profile {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
+    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
-        ContainerSerializer::add_field_unique_ptr::<
-            VectorProfileNodeUniquePtrAllocator,
-            ProtocolTypeTraitsVector<VectorProfileNodeUniquePtrAllocator>,
-        >(serializer, make_span::<6>(rt::literal(b"nodes\0")), (*this).m_nodes);
+        ContainerSerializer::add_field_unique_ptr::<VectorProfileNode, ProtocolTypeTraitsVector<VectorProfileNode>>(
+            serializer,
+            make_span::<6>(rt::literal(b"nodes\0")),
+            (*this).m_nodes,
+        );
         ContainerSerializer::add_field::<f64, ProtocolTypeTraitsF64>(
             serializer,
             make_span::<10>(rt::literal(b"startTime\0")),
@@ -1430,26 +1508,19 @@ impl Profile {
             make_span::<8>(rt::literal(b"endTime\0")),
             &raw const (*this).m_end_time,
         );
-        ContainerSerializer::add_field_unique_ptr::<VectorI32Allocator, ProtocolTypeTraitsVector<VectorI32Allocator>>(
-            serializer,
-            make_span::<8>(rt::literal(b"samples\0")),
-            (*this).m_samples,
-        );
-        ContainerSerializer::add_field_unique_ptr::<VectorI32Allocator, ProtocolTypeTraitsVector<VectorI32Allocator>>(
-            serializer,
-            make_span::<11>(rt::literal(b"timeDeltas\0")),
-            (*this).m_time_deltas,
-        );
+        ContainerSerializer::add_field_unique_ptr::<
+            vector<i32, allocator<i32>>,
+            ProtocolTypeTraitsVector<vector<i32, allocator<i32>>>,
+        >(serializer, make_span::<8>(rt::literal(b"samples\0")), (*this).m_samples);
+        ContainerSerializer::add_field_unique_ptr::<
+            vector<i32, allocator<i32>>,
+            ProtocolTypeTraitsVector<vector<i32, allocator<i32>>>,
+        >(serializer, make_span::<11>(rt::literal(b"timeDeltas\0")), (*this).m_time_deltas);
         ContainerSerializer::encode_stop(serializer);
     }
 }
 
-impl AppendSerialized for Profile {
-    #[inline(always)]
-    unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
-        Profile::append_serialized(this, bytes)
-    }
-}
+rt::forward!(Profile as AppendSerialized: append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) = Self::append_serialized);
 
 impl PositionTickInfo {
     pub unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
@@ -1457,7 +1528,7 @@ impl PositionTickInfo {
             DeserializerDescriptor::construct(
                 POSITION_TICK_INFO_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 POSITION_TICK_INFO_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 2]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(POSITION_TICK_INFO_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             POSITION_TICK_INFO_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -1465,10 +1536,7 @@ impl PositionTickInfo {
     }
 }
 
-impl Debugger::DeserializerDescriptor for PositionTickInfo {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor { PositionTickInfo::deserializer_descriptor() }
-}
+rt::forward!(PositionTickInfo as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static POSITION_TICK_INFO_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 2]> =
     rt::Const::new([
@@ -1525,7 +1593,7 @@ pub static POSITION_TICK_INFO_DESERIALIZER_DESCRIPTOR_S_DESC: rt::Late<Deseriali
 pub static POSITION_TICK_INFO_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl PositionTickInfo {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
+    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         ContainerSerializer::add_field::<i32, ProtocolTypeTraitsI32>(
             serializer,
@@ -1541,12 +1609,7 @@ impl PositionTickInfo {
     }
 }
 
-impl AppendSerialized for PositionTickInfo {
-    #[inline(always)]
-    unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
-        PositionTickInfo::append_serialized(this, bytes)
-    }
-}
+rt::forward!(PositionTickInfo as AppendSerialized: append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) = Self::append_serialized);
 
 impl CoverageRange {
     pub unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
@@ -1554,7 +1617,7 @@ impl CoverageRange {
             DeserializerDescriptor::construct(
                 COVERAGE_RANGE_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 COVERAGE_RANGE_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 3]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(COVERAGE_RANGE_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             COVERAGE_RANGE_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -1562,10 +1625,7 @@ impl CoverageRange {
     }
 }
 
-impl Debugger::DeserializerDescriptor for CoverageRange {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor { CoverageRange::deserializer_descriptor() }
-}
+rt::forward!(CoverageRange as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static COVERAGE_RANGE_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 3]> =
     rt::Const::new([
@@ -1645,7 +1705,7 @@ pub static COVERAGE_RANGE_DESERIALIZER_DESCRIPTOR_S_DESC: rt::Late<DeserializerD
 pub static COVERAGE_RANGE_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CoverageRange {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
+    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         ContainerSerializer::add_field::<i32, ProtocolTypeTraitsI32>(
             serializer,
@@ -1666,12 +1726,7 @@ impl CoverageRange {
     }
 }
 
-impl AppendSerialized for CoverageRange {
-    #[inline(always)]
-    unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
-        CoverageRange::append_serialized(this, bytes)
-    }
-}
+rt::forward!(CoverageRange as AppendSerialized: append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) = Self::append_serialized);
 
 impl FunctionCoverage {
     pub unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
@@ -1679,7 +1734,7 @@ impl FunctionCoverage {
             DeserializerDescriptor::construct(
                 FUNCTION_COVERAGE_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 FUNCTION_COVERAGE_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 3]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(FUNCTION_COVERAGE_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             FUNCTION_COVERAGE_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -1687,10 +1742,7 @@ impl FunctionCoverage {
     }
 }
 
-impl Debugger::DeserializerDescriptor for FunctionCoverage {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor { FunctionCoverage::deserializer_descriptor() }
-}
+rt::forward!(FunctionCoverage as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static FUNCTION_COVERAGE_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 3]> =
     rt::Const::new([
@@ -1765,7 +1817,7 @@ impl FunctionCoverageDeserializerDescriptorClosure_3 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsVectorUniquePtr::<UniquePtrCoverageRangeUniquePtrVector>::deserialize_unique_ptr_vector_unique_ptr_ptr(__state, &raw mut (*(__obj as *mut FunctionCoverage)).m_ranges)
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<unique_ptr<VectorCoverageRange, default_delete<VectorCoverageRange>>>::deserialize(__state, &raw mut (*(__obj as *mut FunctionCoverage)).m_ranges)
     }
 }
 
@@ -1774,7 +1826,7 @@ pub static FUNCTION_COVERAGE_DESERIALIZER_DESCRIPTOR_S_DESC: rt::Late<Deserializ
 pub static FUNCTION_COVERAGE_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl FunctionCoverage {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
+    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
             serializer,
@@ -1795,12 +1847,7 @@ impl FunctionCoverage {
     }
 }
 
-impl AppendSerialized for FunctionCoverage {
-    #[inline(always)]
-    unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
-        FunctionCoverage::append_serialized(this, bytes)
-    }
-}
+rt::forward!(FunctionCoverage as AppendSerialized: append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) = Self::append_serialized);
 
 impl ScriptCoverage {
     pub unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
@@ -1808,7 +1855,7 @@ impl ScriptCoverage {
             DeserializerDescriptor::construct(
                 SCRIPT_COVERAGE_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 SCRIPT_COVERAGE_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 3]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(SCRIPT_COVERAGE_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             SCRIPT_COVERAGE_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -1849,10 +1896,9 @@ impl ScriptCoverageDeserializerDescriptorClosure_3 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsVectorUniquePtr::<UniquePtrFunctionCoverageUniquePtrVector>::deserialize(
-            __state,
-            &raw mut (*(__obj as *mut ScriptCoverage)).m_functions,
-        )
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<
+            unique_ptr<VectorFunctionCoverage, default_delete<VectorFunctionCoverage>>,
+        >::deserialize(__state, &raw mut (*(__obj as *mut ScriptCoverage)).m_functions)
     }
 }
 
@@ -1897,7 +1943,7 @@ pub static SCRIPT_COVERAGE_DESERIALIZER_DESCRIPTOR_S_DESC: rt::Late<Deserializer
 pub static SCRIPT_COVERAGE_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl ScriptCoverage {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
+    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
             serializer,
@@ -1917,12 +1963,7 @@ impl ScriptCoverage {
     }
 }
 
-impl AppendSerialized for ScriptCoverage {
-    #[inline(always)]
-    unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
-        ScriptCoverage::append_serialized(this, bytes)
-    }
-}
+rt::forward!(ScriptCoverage as AppendSerialized: append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) = Self::append_serialized);
 
 impl Frontend {
     // ------------- Enum values from params.
@@ -1932,9 +1973,9 @@ impl Frontend {
     pub unsafe fn console_profile_finished(
         this: *mut Self,
         id: *const String16,
-        mut location: UniquePtrLocation,
-        mut profile: UniquePtrProfile,
-        title: *mut optional_2<String16, OptionalMoveBaseString16>,
+        mut location: unique_ptr<Location, default_delete<Location>>,
+        mut profile: unique_ptr<Profile, default_delete<Profile>>,
+        title: *mut OptionalString16,
     ) {
         let _location = rt::guard(&raw mut location);
         let _profile = rt::guard(&raw mut profile);
@@ -1947,12 +1988,12 @@ impl Frontend {
             make_span::<3>(rt::literal(b"id\0")),
             id,
         );
-        ObjectSerializer::add_field::<UniquePtrLocation, Location, ProtocolTypeTraits<Location>>(
-            serializer,
-            make_span::<9>(rt::literal(b"location\0")),
-            location,
-        );
-        ObjectSerializer::add_field::<UniquePtrProfile, Profile, ProtocolTypeTraits<Profile>>(
+        ObjectSerializer::add_field::<
+            unique_ptr<Location, default_delete<Location>>,
+            Location,
+            ProtocolTypeTraits<Location>,
+        >(serializer, make_span::<9>(rt::literal(b"location\0")), location);
+        ObjectSerializer::add_field::<unique_ptr<Profile, default_delete<Profile>>, Profile, ProtocolTypeTraits<Profile>>(
             serializer,
             make_span::<8>(rt::literal(b"profile\0")),
             profile,
@@ -1962,20 +2003,17 @@ impl Frontend {
             make_span::<6>(rt::literal(b"title\0")),
             title,
         );
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).send_protocol_notification)(
+        FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            rt::same_bytes(create_notification(
-                c"Profiler.consoleProfileFinished".as_ptr(),
-                ObjectSerializer::finish(serializer),
-            )),
+            create_notification(c"Profiler.consoleProfileFinished".as_ptr(), ObjectSerializer::finish(serializer)),
         );
     }
 
     pub unsafe fn console_profile_started(
         this: *mut Self,
         id: *const String16,
-        mut location: UniquePtrLocation,
-        title: *mut optional_2<String16, OptionalMoveBaseString16>,
+        mut location: unique_ptr<Location, default_delete<Location>>,
+        title: *mut OptionalString16,
     ) {
         let _location = rt::guard(&raw mut location);
         if (*this).frontend_channel.is_null() {
@@ -1987,22 +2025,19 @@ impl Frontend {
             make_span::<3>(rt::literal(b"id\0")),
             id,
         );
-        ObjectSerializer::add_field::<UniquePtrLocation, Location, ProtocolTypeTraits<Location>>(
-            serializer,
-            make_span::<9>(rt::literal(b"location\0")),
-            location,
-        );
+        ObjectSerializer::add_field::<
+            unique_ptr<Location, default_delete<Location>>,
+            Location,
+            ProtocolTypeTraits<Location>,
+        >(serializer, make_span::<9>(rt::literal(b"location\0")), location);
         ObjectSerializer::add_field_optional_2::<String16, ProtocolTypeTraitsString16>(
             serializer,
             make_span::<6>(rt::literal(b"title\0")),
             title,
         );
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).send_protocol_notification)(
+        FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            rt::same_bytes(create_notification(
-                c"Profiler.consoleProfileStarted".as_ptr(),
-                ObjectSerializer::finish(serializer),
-            )),
+            create_notification(c"Profiler.consoleProfileStarted".as_ptr(), ObjectSerializer::finish(serializer)),
         );
     }
 
@@ -2010,7 +2045,7 @@ impl Frontend {
         this: *mut Self,
         timestamp: f64,
         occasion: *const String16,
-        mut result: UniquePtrScriptCoverageUniquePtrVector,
+        mut result: unique_ptr<VectorScriptCoverage, default_delete<VectorScriptCoverage>>,
     ) {
         let _result = rt::guard(&raw mut result);
         if (*this).frontend_channel.is_null() {
@@ -2028,30 +2063,26 @@ impl Frontend {
             occasion,
         );
         ObjectSerializer::add_field::<
-            UniquePtrScriptCoverageUniquePtrVector,
+            unique_ptr<VectorScriptCoverage, default_delete<VectorScriptCoverage>>,
             VectorScriptCoverage,
             ProtocolTypeTraitsVector<VectorScriptCoverage>,
         >(serializer, make_span::<7>(rt::literal(b"result\0")), result);
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).send_protocol_notification)(
+        FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            rt::same_bytes(create_notification(
-                c"Profiler.preciseCoverageDeltaUpdate".as_ptr(),
-                ObjectSerializer::finish(serializer),
-            )),
+            create_notification(c"Profiler.preciseCoverageDeltaUpdate".as_ptr(), ObjectSerializer::finish(serializer)),
         );
     }
 
-    pub unsafe fn flush(this: *mut Self) {
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).flush_protocol_notifications)(
-            (*this).frontend_channel,
-        );
-    }
+    pub unsafe fn flush(this: *mut Self) { FrontendChannel::flush_protocol_notifications((*this).frontend_channel); }
 
-    pub unsafe fn send_raw_notification(this: *mut Self, mut notification: UniquePtrSerializable) {
+    pub unsafe fn send_raw_notification(
+        this: *mut Self,
+        mut notification: unique_ptr<Serializable, default_delete<Serializable>>,
+    ) {
         let _notification = rt::guard(&raw mut notification);
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).send_protocol_notification)(
+        FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            rt::same_bytes(UniquePtrSerializable::new_move(&raw mut notification)),
+            unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut notification),
         );
     }
 }
@@ -2069,9 +2100,12 @@ impl DomainDispatcherImpl {
     #[inline]
     pub unsafe fn construct(this: *mut Self, frontend_channel: *mut FrontendChannel, backend: *mut Backend) {
         DomainDispatcher::construct(this as *mut DomainDispatcher, frontend_channel);
-        (*this).base.vptr = &raw const DOMAIN_DISPATCHER_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOMAIN_DISPATCHER_IMPL_VTABLE);
         (*this).m_backend = backend;
     }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DomainDispatcherImplVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { DomainDispatcher::destroy(this as *mut DomainDispatcher); }
@@ -2099,113 +2133,87 @@ pub static DOMAIN_DISPATCHER_IMPL_VTABLE: rt::Const<(rt::VTable<DomainDispatcher
         },
     },));
 
-impl Console::Construct<Backend> for DomainDispatcherImpl {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, frontend_channel: *mut FrontendChannel, backend: *mut Backend) {
-        DomainDispatcherImpl::construct(this, frontend_channel, backend)
-    }
-}
+rt::forward!(DomainDispatcherImpl as ConstructWithFrontendChannel<Backend>: construct(this: *mut Self, frontend_channel: *mut FrontendChannel, backend: *mut Backend) = Self::construct);
+rt::forward!(DomainDispatcherImpl as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// This helper method with a static map of command methods (instance methods
 /// of DomainDispatcherImpl declared just above) by their name is used immediately below,
 /// in the DomainDispatcherImpl::dispatch method.
 pub unsafe fn command_by_name(command_name: span<u8, *const u8>) -> rt::MemberFn {
     if COMMAND_BY_NAME_COMMANDS_GUARD.begin() {
-        *COMMAND_BY_NAME_COMMANDS.p() = CommandByNameClosure::call(&CommandByNameClosure { _empty: 0 });
+        let commands = rt::new_at(
+            rt::operator_new(size_of::<VectorU8Pair>()) as *mut VectorU8Pair,
+            VectorU8Pair::from_initializer_list_initializer_list_5(InitializerListU8::of(&[
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"disable".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"enable".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"getBestEffortCoverage".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::get_best_effort_coverage
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"setSamplingInterval".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::set_sampling_interval
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"start".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::start as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"startPreciseCoverage".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::start_precise_coverage
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"stop".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::stop as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"stopPreciseCoverage".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::stop_precise_coverage
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"takePreciseCoverage".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::take_precise_coverage
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+            ])),
+        );
+        *COMMAND_BY_NAME_COMMANDS.p() = commands;
         COMMAND_BY_NAME_COMMANDS_GUARD.end();
     }
-    find_by_first_with_default_value::<rt::MemberFn>(
-        *COMMAND_BY_NAME_COMMANDS.p(),
-        command_name,
-        rt::zeroed!(rt::MemberFn),
-    )
+    find_by_first_with_default_value_member_4(*COMMAND_BY_NAME_COMMANDS.p(), command_name, rt::zeroed!(rt::MemberFn))
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommandByNameClosure {
-    pub _empty: u8,
-}
-
-pub static COMMAND_BY_NAME_COMMANDS: rt::Global<*mut VectorU8SpanPairAllocatorMember> = rt::Global::zeroed();
+pub static COMMAND_BY_NAME_COMMANDS: rt::Global<*mut VectorU8Pair> = rt::Global::zeroed();
 
 pub static COMMAND_BY_NAME_COMMANDS_GUARD: rt::StaticGuard = rt::StaticGuard::new();
-
-impl CommandByNameClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut VectorU8SpanPairAllocatorMember {
-        let commands =
-            rt::operator_new(size_of::<VectorU8SpanPairAllocatorMember>()) as *mut VectorU8SpanPairAllocatorMember;
-        VectorU8SpanPairAllocatorMember::construct_from_initializer_list_initializer_list_4(
-            commands,
-            initializer_list::<PairU8SpanMember> {
-                __begin: &[
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"disable".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"enable".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"getBestEffortCoverage".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::get_best_effort_coverage
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"setSamplingInterval".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::set_sampling_interval
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"start".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::start as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"startPreciseCoverage".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::start_precise_coverage
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"stop".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::stop as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"stopPreciseCoverage".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::stop_precise_coverage
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"takePreciseCoverage".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::take_precise_coverage
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                ] as *const [PairU8SpanMember; 9] as *const PairU8SpanMember,
-                __size: 9,
-            },
-        );
-        commands
-    }
-}
 
 impl DomainDispatcherImpl {
     pub unsafe fn dispatch(
@@ -2214,7 +2222,7 @@ impl DomainDispatcherImpl {
         dispatchable: *mut Dispatchable,
     ) -> bool {
         let handler = command_by_name(command_name);
-        if !handler.is_some() {
+        if handler.is_none() {
             return false;
         }
         handler.get::<unsafe fn(*mut Self, *mut Dispatchable), _>(this)(handler.adjust(this), dispatchable);
@@ -2224,7 +2232,7 @@ impl DomainDispatcherImpl {
     pub unsafe fn disable(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
 
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8ProfilerAgentImpl::disable(response, (*this).m_backend as *mut V8ProfilerAgentImpl);
         let _response = rt::guard(response);
@@ -2237,7 +2245,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -2245,7 +2255,7 @@ impl DomainDispatcherImpl {
     pub unsafe fn enable(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
 
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8ProfilerAgentImpl::enable(response, (*this).m_backend as *mut V8ProfilerAgentImpl);
         let _response = rt::guard(response);
@@ -2258,7 +2268,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -2266,8 +2278,8 @@ impl DomainDispatcherImpl {
     pub unsafe fn get_best_effort_coverage(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         // Declare output parameters.
-        rt::scoped!(UniquePtrScriptCoverageUniquePtrVector, out_result = UniquePtrScriptCoverageUniquePtrVector::new());
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<VectorScriptCoverage, default_delete<VectorScriptCoverage>>, out_result = unique_ptr::<VectorScriptCoverage, default_delete<VectorScriptCoverage>>::new());
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8ProfilerAgentImpl::get_best_effort_coverage(
             response,
@@ -2280,29 +2292,29 @@ impl DomainDispatcherImpl {
             return;
         }
         if !WeakPtr::get(weak.arrow()).is_null() {
-            rt::scoped!(UniquePtrSerializable, result = UniquePtrSerializable::new());
+            rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
                 ObjectSerializer::add_field::<
-                    UniquePtrScriptCoverageUniquePtrVector,
+                    unique_ptr<VectorScriptCoverage, default_delete<VectorScriptCoverage>>,
                     VectorScriptCoverage,
                     ProtocolTypeTraitsVector<VectorScriptCoverage>,
                 >(serializer, make_span::<7>(rt::literal(b"result\0")), out_result);
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
-                    &mut rt::scoped(Serializable::from(&mut rt::scoped(VectorWasmType::new()).0)).0,
+                    &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
             }
             DomainDispatcher::send_response(
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::new_move(&raw mut result),
+                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
             );
         }
     }
@@ -2320,7 +2332,7 @@ impl SetSamplingIntervalParams {
             DeserializerDescriptor::construct(
                 SET_SAMPLING_INTERVAL_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 SET_SAMPLING_INTERVAL_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 1]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(SET_SAMPLING_INTERVAL_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             SET_SAMPLING_INTERVAL_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -2328,12 +2340,7 @@ impl SetSamplingIntervalParams {
     }
 }
 
-impl Debugger::DeserializerDescriptor for SetSamplingIntervalParams {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        SetSamplingIntervalParams::deserializer_descriptor()
-    }
-}
+rt::forward!(SetSamplingIntervalParams as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static SET_SAMPLING_INTERVAL_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 1]> =
     rt::Const::new([DeserializerDescriptorField {
@@ -2369,12 +2376,10 @@ impl DomainDispatcherImpl {
     pub unsafe fn set_sampling_interval(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         rt::local!(deserializer, DeserializerState);
-        {
-            rt::temp!(t, UniquePtrDeferredMessage);
-            *t.p() = DeferredMessage::from_span(Dispatchable::params(dispatchable));
-            let object = (*t.live()).arrow() as *const DeferredMessage;
-            ((**(object as *const *const DeferredMessageVtable)).make_deserializer)(deserializer, object);
-        }
+        DeferredMessage::make_deserializer(
+            deserializer,
+            rt::scoped(DeferredMessage::from_span(Dispatchable::params(dispatchable))).0.arrow(),
+        );
         let _deserializer = rt::guard(deserializer);
         let mut params = rt::room!(SetSamplingIntervalParams);
         if !DeserializableProtocolObject::<SetSamplingIntervalParams>::deserialize_with_value(
@@ -2384,7 +2389,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8ProfilerAgentImpl::set_sampling_interval(
             response,
@@ -2401,7 +2406,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -2409,7 +2416,7 @@ impl DomainDispatcherImpl {
     pub unsafe fn start(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
 
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8ProfilerAgentImpl::start(response, (*this).m_backend as *mut V8ProfilerAgentImpl);
         let _response = rt::guard(response);
@@ -2422,7 +2429,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -2451,7 +2460,7 @@ impl StartPreciseCoverageParams {
             DeserializerDescriptor::construct(
                 START_PRECISE_COVERAGE_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 START_PRECISE_COVERAGE_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 3]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(START_PRECISE_COVERAGE_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             START_PRECISE_COVERAGE_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -2459,12 +2468,7 @@ impl StartPreciseCoverageParams {
     }
 }
 
-impl Debugger::DeserializerDescriptor for StartPreciseCoverageParams {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        StartPreciseCoverageParams::deserializer_descriptor()
-    }
-}
+rt::forward!(StartPreciseCoverageParams as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static START_PRECISE_COVERAGE_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 3]> =
     rt::Const::new([
@@ -2561,12 +2565,10 @@ impl DomainDispatcherImpl {
     pub unsafe fn start_precise_coverage(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         rt::local!(deserializer, DeserializerState);
-        {
-            rt::temp!(t, UniquePtrDeferredMessage);
-            *t.p() = DeferredMessage::from_span(Dispatchable::params(dispatchable));
-            let object = (*t.live()).arrow() as *const DeferredMessage;
-            ((**(object as *const *const DeferredMessageVtable)).make_deserializer)(deserializer, object);
-        }
+        DeferredMessage::make_deserializer(
+            deserializer,
+            rt::scoped(DeferredMessage::from_span(Dispatchable::params(dispatchable))).0.arrow(),
+        );
         let _deserializer = rt::guard(deserializer);
         let mut params = StartPreciseCoverageParams::new();
         if !DeserializableProtocolObject::<StartPreciseCoverageParams>::deserialize_with_value(
@@ -2578,7 +2580,7 @@ impl DomainDispatcherImpl {
         }
         // Declare output parameters.
         let mut out_timestamp = 0.0f64;
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8ProfilerAgentImpl::start_precise_coverage(
             response,
@@ -2594,7 +2596,7 @@ impl DomainDispatcherImpl {
             return;
         }
         if !WeakPtr::get(weak.arrow()).is_null() {
-            rt::scoped!(UniquePtrSerializable, result = UniquePtrSerializable::new());
+            rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
                 ObjectSerializer::add_field_2::<f64, ProtocolTypeTraitsF64>(
@@ -2602,21 +2604,21 @@ impl DomainDispatcherImpl {
                     make_span::<10>(rt::literal(b"timestamp\0")),
                     &raw const out_timestamp,
                 );
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
-                    &mut rt::scoped(Serializable::from(&mut rt::scoped(VectorWasmType::new()).0)).0,
+                    &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
             }
             DomainDispatcher::send_response(
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::new_move(&raw mut result),
+                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
             );
         }
     }
@@ -2624,8 +2626,8 @@ impl DomainDispatcherImpl {
     pub unsafe fn stop(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         // Declare output parameters.
-        rt::scoped!(UniquePtrProfile, out_profile = UniquePtrProfile::new());
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<Profile, default_delete<Profile>>, out_profile = unique_ptr::<Profile, default_delete<Profile>>::new());
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8ProfilerAgentImpl::stop(response, (*this).m_backend as *mut V8ProfilerAgentImpl, &raw mut out_profile);
         let _response = rt::guard(response);
@@ -2634,29 +2636,29 @@ impl DomainDispatcherImpl {
             return;
         }
         if !WeakPtr::get(weak.arrow()).is_null() {
-            rt::scoped!(UniquePtrSerializable, result = UniquePtrSerializable::new());
+            rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
-                ObjectSerializer::add_field::<UniquePtrProfile, Profile, ProtocolTypeTraits<Profile>>(
-                    serializer,
-                    make_span::<8>(rt::literal(b"profile\0")),
-                    out_profile,
-                );
-                UniquePtrSerializable::assign_move::<(), ()>(
+                ObjectSerializer::add_field::<
+                    unique_ptr<Profile, default_delete<Profile>>,
+                    Profile,
+                    ProtocolTypeTraits<Profile>,
+                >(serializer, make_span::<8>(rt::literal(b"profile\0")), out_profile);
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
-                    &mut rt::scoped(Serializable::from(&mut rt::scoped(VectorWasmType::new()).0)).0,
+                    &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
             }
             DomainDispatcher::send_response(
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::new_move(&raw mut result),
+                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
             );
         }
     }
@@ -2664,7 +2666,7 @@ impl DomainDispatcherImpl {
     pub unsafe fn stop_precise_coverage(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
 
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8ProfilerAgentImpl::stop_precise_coverage(response, (*this).m_backend as *mut V8ProfilerAgentImpl);
         let _response = rt::guard(response);
@@ -2677,7 +2679,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -2685,9 +2689,9 @@ impl DomainDispatcherImpl {
     pub unsafe fn take_precise_coverage(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         // Declare output parameters.
-        rt::scoped!(UniquePtrScriptCoverageUniquePtrVector, out_result = UniquePtrScriptCoverageUniquePtrVector::new());
+        rt::scoped!(unique_ptr<VectorScriptCoverage, default_delete<VectorScriptCoverage>>, out_result = unique_ptr::<VectorScriptCoverage, default_delete<VectorScriptCoverage>>::new());
         let mut out_timestamp = 0.0f64;
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8ProfilerAgentImpl::take_precise_coverage(
             response,
@@ -2701,11 +2705,11 @@ impl DomainDispatcherImpl {
             return;
         }
         if !WeakPtr::get(weak.arrow()).is_null() {
-            rt::scoped!(UniquePtrSerializable, result = UniquePtrSerializable::new());
+            rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
                 ObjectSerializer::add_field::<
-                    UniquePtrScriptCoverageUniquePtrVector,
+                    unique_ptr<VectorScriptCoverage, default_delete<VectorScriptCoverage>>,
                     VectorScriptCoverage,
                     ProtocolTypeTraitsVector<VectorScriptCoverage>,
                 >(serializer, make_span::<7>(rt::literal(b"result\0")), out_result);
@@ -2714,21 +2718,21 @@ impl DomainDispatcherImpl {
                     make_span::<10>(rt::literal(b"timestamp\0")),
                     &raw const out_timestamp,
                 );
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
-                    &mut rt::scoped(Serializable::from(&mut rt::scoped(VectorWasmType::new()).0)).0,
+                    &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
             }
             DomainDispatcher::send_response(
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::new_move(&raw mut result),
+                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
             );
         }
     }
@@ -2736,49 +2740,35 @@ impl DomainDispatcherImpl {
 
 /// This helper method (with a static map of redirects) is used from Dispatcher::wire
 /// immediately below.
-pub unsafe fn sorted_redirects() -> *const VectorU8SpanPairAllocatorU8 {
+pub unsafe fn sorted_redirects() -> *const vector<PairU8SpanU8, allocator<PairU8SpanU8>> {
     if SORTED_REDIRECTS_REDIRECTS_GUARD.begin() {
-        *SORTED_REDIRECTS_REDIRECTS.p() = SortedRedirectsClosure::call(&SortedRedirectsClosure { _empty: 0 });
+        let redirects = rt::new_at(
+            rt::operator_new(size_of::<vector<PairU8SpanU8, allocator<PairU8SpanU8>>>())
+                as *mut vector<PairU8SpanU8, allocator<PairU8SpanU8>>,
+            vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::new(),
+        );
+        *SORTED_REDIRECTS_REDIRECTS.p() = redirects;
         SORTED_REDIRECTS_REDIRECTS_GUARD.end();
     }
     *SORTED_REDIRECTS_REDIRECTS.p()
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SortedRedirectsClosure {
-    pub _empty: u8,
-}
-
-pub static SORTED_REDIRECTS_REDIRECTS: rt::Global<*mut VectorU8SpanPairAllocatorU8> = rt::Global::zeroed();
+pub static SORTED_REDIRECTS_REDIRECTS: rt::Global<*mut vector<PairU8SpanU8, allocator<PairU8SpanU8>>> =
+    rt::Global::zeroed();
 
 pub static SORTED_REDIRECTS_REDIRECTS_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-impl SortedRedirectsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut VectorU8SpanPairAllocatorU8 {
-        let redirects = rt::new_at(
-            rt::operator_new(size_of::<VectorU8SpanPairAllocatorU8>()) as *mut VectorU8SpanPairAllocatorU8,
-            VectorU8SpanPairAllocatorU8::new(),
-        );
-        redirects
-    }
-}
-
 impl Dispatcher {
     pub unsafe fn wire(uber: *mut UberDispatcher, backend: *mut Backend) {
-        rt::scoped!(
-            UniquePtrDomainDispatcherImpl_4,
-            dispatcher =
-                make_unique_frontend_channel::<Backend, DomainDispatcherImpl>(UberDispatcher::channel(uber), backend)
-        );
+        rt::scoped!(unique_ptr<DomainDispatcherImpl, default_delete<DomainDispatcherImpl>>, dispatcher = make_unique_frontend_channel::<Backend, DomainDispatcherImpl>(UberDispatcher::channel(uber), backend));
         UberDispatcher::wire_backend(
             uber,
             span_from(c"Profiler".as_ptr()),
             sorted_redirects(),
-            UniquePtrDomainDispatcher::from_unique_ptr::<UniquePtrDomainDispatcherImpl_4, DomainDispatcherImpl>(
-                &raw mut dispatcher,
-            ),
+            unique_ptr::<DomainDispatcher, default_delete<DomainDispatcher>>::from_unique_ptr::<
+                unique_ptr<DomainDispatcherImpl, default_delete<DomainDispatcherImpl>>,
+                DomainDispatcherImpl,
+            >(&raw mut dispatcher),
         );
     }
 }

@@ -31,7 +31,6 @@ pub struct sha1nfo {
 
 // code
 
-/// *
 pub unsafe fn sha1_init(s: *mut sha1nfo) {
     (*s).state[0] = 0x67452301;
     (*s).state[1] = 0xefcdab89;
@@ -105,13 +104,11 @@ pub unsafe fn sha1_add_uncounted(s: *mut sha1nfo, data: u8) {
     }
 }
 
-/// *
 pub unsafe fn sha1_writebyte(s: *mut sha1nfo, data: u8) {
     (*s).byte_count = (*s).byte_count.wrapping_add(1);
     sha1_add_uncounted(s, data);
 }
 
-/// *
 pub unsafe fn sha1_write(s: *mut sha1nfo, mut data: *const i8, mut len: usize) {
     while {
         let v = len;
@@ -143,7 +140,6 @@ pub unsafe fn sha1_pad(s: *mut sha1nfo) {
     sha1_add_uncounted(s, ((*s).byte_count << 3) as u8);
 }
 
-/// *
 pub unsafe fn sha1_result(s: *mut sha1nfo) -> *mut u8 {
     // Pad to complete the last block
     sha1_pad(s);

@@ -6,27 +6,34 @@
 
 use crate::lib::iomanip::{print___iom_t6, setw};
 use crate::lib::ios::left;
-use crate::lib::ostream::{Shl, basic_ostream, print_str, print_string};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::enum_set::PrintIomT5;
-use crate::src::compiler::heap_refs::{ScopeInfoRef, SharedFunctionInfoRef, print_object_ref};
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::{CharTraitsI8, string};
+use crate::src::base::logging::Shl;
+use crate::src::base::string_format::PrintArrayType;
+use crate::src::compiler::operator::PrintOpcode;
+#[cfg(feature = "v8")]
+use crate::src::compiler::heap_refs::SharedFunctionInfoRef;
+#[cfg(feature = "v8")]
 use crate::src::copies::lib::ostream::{endl, print_i8};
+#[cfg(feature = "v8")]
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::PrintArrayType;
+#[cfg(feature = "v8")]
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
+#[cfg(feature = "v8")]
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
+#[cfg(feature = "v8")]
 use crate::src::maglev::maglev_graph_labeller::{
     MaglevGraphLabeller, PrintNode, PrintNodeLabel, get_current_graph_labeller, print_print_node,
     print_print_node_label,
 };
+#[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::{
     ControlNode, Node, NodeBase, VirtualObject, VirtualObjectList, VirtualObjectListIterator,
 };
-use crate::src::objects::objects::print_object;
+#[cfg(feature = "v8")]
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+#[cfg(feature = "v8")]
 use crate::src::utils::ostreams::StdoutStream;
 use rt::offset_of;
 
@@ -55,28 +62,29 @@ pub enum TraceColor {
 }
 
 impl TraceColor {
-    pub const Info: Self = Self::LightGray;
+    pub const INFO: Self = Self::LightGray;
 }
 
+#[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn print_trace_color(os: *mut basic_ostream, color: TraceColor) -> *mut basic_ostream {
-    if (*V8_FLAGS.p()).log_colour.to_bool() {
-        print_str(basic_ostream::shl_i32(print_str(os, c"\x1b[".as_ptr()), color as i32), c"m".as_ptr());
+pub unsafe fn print_trace_color(os: *mut ostream, color: TraceColor) -> *mut ostream {
+    if V8_FLAGS.log_colour.to_bool() {
+        print_str(ostream::shl_i32(print_str(os, c"\x1b[".as_ptr()), color as i32), c"m".as_ptr());
     }
     os
 }
 
-impl PrintOpcode<TraceColor> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, color: TraceColor) -> Self { print_trace_color(os, color) }
-}
+#[cfg(feature = "v8")]
+rt::forward!(*mut ostream as PrintOpcode<TraceColor>: print_opcode(os: Self, color: TraceColor) -> Self = print_trace_color);
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceBytecode {
     pub iterator: *mut BytecodeArrayIterator,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceVirtualObjects {
@@ -84,12 +92,14 @@ pub struct TraceVirtualObjects {
 }
 
 /// Trace graph building helpers.
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceNewNode {
     pub node: *mut Node,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceNewControlNode {
@@ -97,30 +107,35 @@ pub struct TraceNewControlNode {
 }
 
 /// Trace inlining helpers.
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracePush {
     pub shared: SharedFunctionInfoRef,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceTry {
     pub shared: SharedFunctionInfoRef,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceSkip {
     pub shared: SharedFunctionInfoRef,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceInlineEager {
     pub shared: SharedFunctionInfoRef,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceInline {
@@ -140,35 +155,35 @@ pub struct TraceNewline {
     pub _empty: u8,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tracer {
     pub info: *const MaglevCompilationInfo,
-    pub cached_prefix: basic_string<i8>,
+    pub cached_prefix: string,
 }
 
+#[cfg(feature = "v8")]
 impl Tracer {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).info = (*p1).info;
-        <basic_string<i8>>::construct_move(&raw mut (*this).cached_prefix, &raw mut (*p1).cached_prefix);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { info: (*other).info, cached_prefix: string::new_move(&raw mut (*other).cached_prefix) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).cached_prefix); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).cached_prefix); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, info: *const MaglevCompilationInfo) {
-        (*this).info = info;
-        <basic_string<i8>>::construct(&raw mut (*this).cached_prefix);
-        rt::object!(ss = basic_stringstream::construct());
-        if (*V8_FLAGS.p()).trace_with_compilation_id.to_bool() {
+    pub unsafe fn new(info: *const MaglevCompilationInfo) -> Self {
+        let mut this = Self { info, cached_prefix: string::new() };
+        rt::object!(ss = stringstream::construct());
+        if V8_FLAGS.trace_with_compilation_id.to_bool() {
             print_trace_color(
                 print_str(
-                    basic_ostream::shl_u16(
+                    ostream::shl_u16(
                         print_str(
                             print_trace_color(
-                                (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 TraceColor::Gray,
                             ),
                             if MaglevCompilationInfo::is_turbolev(info) { c"[TLV:".as_ptr() } else { c"[ML:".as_ptr() },
@@ -181,10 +196,11 @@ impl Tracer {
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), ss);
-            <basic_string<i8>>::assign_move(&raw mut (*this).cached_prefix, t.live());
+            rt::temp!(t, string);
+            stringstream::str(t.p(), ss);
+            string::assign_move(&raw mut this.cached_prefix, t.live());
         }
+        this
     }
 
     #[inline]
@@ -194,11 +210,13 @@ impl Tracer {
     pub unsafe fn is_enabled(this: *const Self) -> bool { MaglevCompilationInfo::is_tracing_enabled((*this).info) }
 }
 
+#[cfg(feature = "v8")]
 impl rt::Destroy for Tracer {
     #[inline(always)]
     unsafe fn destroy(this: *mut Tracer) { Tracer::destroy(this) }
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceLogger {
@@ -209,89 +227,66 @@ pub struct TraceLogger {
     pub os: StdoutStream,
 }
 
+#[cfg(feature = "v8")]
 impl TraceLogger {
     #[inline]
     pub unsafe fn construct(this: *mut Self, tracer: *const Tracer) {
         (*this).tracer = tracer;
         StdoutStream::construct(&raw mut (*this).os);
-        print_string(&raw mut (*this).os as *mut basic_ostream, &raw const (*tracer).cached_prefix);
+        print_string(&raw mut (*this).os as *mut ostream, &raw const (*tracer).cached_prefix);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        basic_ostream::shl(print_trace_color(&raw mut (*this).os as *mut basic_ostream, TraceColor::Reset), Some(endl));
+        ostream::shl(print_trace_color(&raw mut (*this).os as *mut ostream, TraceColor::Reset), Some(endl));
         StdoutStream::destroy(&raw mut (*this).os);
     }
 
     #[inline]
     pub unsafe fn shl_i8<const N: usize>(this: *mut Self, value: *const [i8; N]) -> *mut Self {
-        print_str(&raw mut (*this).os as *mut basic_ostream, value as *const i8);
+        print_str(&raw mut (*this).os as *mut ostream, value as *const i8);
         this
     }
 
     #[inline]
-    pub unsafe fn shl_2<T: Copy, U: Copy>(this: *mut Self, value: T) -> *mut Self
+    pub unsafe fn shl_3<T: Copy, U: Copy>(this: *mut Self, value: T) -> *mut Self
     where
-        *mut basic_ostream: PrintArrayType<T, U>,
+        *mut ostream: PrintArrayType<T, U>,
     {
-        <*mut basic_ostream as PrintArrayType<T, U>>::print_array_type(
-            &raw mut (*this).os as *mut basic_ostream,
-            value,
-        );
+        <*mut ostream as PrintArrayType<T, U>>::print_array_type(&raw mut (*this).os as *mut ostream, value);
         this
     }
 
     #[inline]
     pub unsafe fn shl<T: Copy>(this: *mut Self, value: T) -> *mut Self
     where
-        basic_ostream: Shl<T>,
+        ostream: Shl<T>,
     {
-        <basic_ostream as Shl<T>>::shl(&raw mut (*this).os as *mut basic_ostream, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn shl_3<T: Copy>(this: *mut Self, value: T) -> *mut Self
-    where
-        *mut basic_ostream: PrintIomT5<T, i8, CharTraitsI8>,
-    {
-        <*mut basic_ostream as PrintIomT5<T, i8, CharTraitsI8>>::print___iom_t5(
-            &raw mut (*this).os as *mut basic_ostream,
-            value,
-        );
+        <ostream as Shl<T>>::shl(&raw mut (*this).os as *mut ostream, value);
         this
     }
 
     #[inline]
     pub unsafe fn shl_4<T: Copy>(this: *mut Self, value: T) -> *mut Self
     where
-        *mut basic_ostream: PrintOpcode<T>,
+        *mut ostream: PrintIomT5<T, i8, CharTraitsI8>,
     {
-        <*mut basic_ostream as PrintOpcode<T>>::print_opcode(&raw mut (*this).os as *mut basic_ostream, value);
+        <*mut ostream as PrintIomT5<T, i8, CharTraitsI8>>::print___iom_t5(&raw mut (*this).os as *mut ostream, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn shl_2<T: Copy>(this: *mut Self, value: T) -> *mut Self
+    where
+        *mut ostream: PrintOpcode<T>,
+    {
+        <*mut ostream as PrintOpcode<T>>::print_opcode(&raw mut (*this).os as *mut ostream, value);
         this
     }
 
     #[inline]
     pub unsafe fn shl_ptr<T: Copy>(this: *mut Self, value: *mut T) -> *mut Self {
-        basic_ostream::shl_void(&raw mut (*this).os as *mut basic_ostream, value as *const rt::c_void);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn shl_string(this: *mut Self, value: *const basic_string<i8>) -> *mut Self {
-        print_string(&raw mut (*this).os as *mut basic_ostream, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn shl_shared_function_info(this: *mut Self, value: Tagged<SharedFunctionInfo>) -> *mut Self {
-        print_object(&raw mut (*this).os as *mut basic_ostream, TaggedObject::from_tagged_impl(value.base.base));
-        this
-    }
-
-    #[inline]
-    pub unsafe fn shl_scope_info_ref(this: *mut Self, value: ScopeInfoRef) -> *mut Self {
-        print_object_ref(&raw mut (*this).os as *mut basic_ostream, value.base.base);
+        ostream::shl_void(&raw mut (*this).os as *mut ostream, value as *const rt::c_void);
         this
     }
 
@@ -302,13 +297,10 @@ impl TraceLogger {
                 print_i8(
                     print___iom_t6(
                         print_trace_color(
-                            basic_ostream::shl_2(
+                            ostream::shl_2(
                                 print_trace_color(
                                     print_str(
-                                        print_trace_color(
-                                            &raw mut (*this).os as *mut basic_ostream,
-                                            TraceColor::Yellow,
-                                        ),
+                                        print_trace_color(&raw mut (*this).os as *mut ostream, TraceColor::Yellow),
                                         c"➕ PUSH   ".as_ptr(),
                                     ),
                                     TraceColor::Reset,
@@ -338,13 +330,10 @@ impl TraceLogger {
                 print_i8(
                     print___iom_t6(
                         print_trace_color(
-                            basic_ostream::shl_2(
+                            ostream::shl_2(
                                 print_trace_color(
                                     print_str(
-                                        print_trace_color(
-                                            &raw mut (*this).os as *mut basic_ostream,
-                                            TraceColor::Yellow,
-                                        ),
+                                        print_trace_color(&raw mut (*this).os as *mut ostream, TraceColor::Yellow),
                                         c"🔍 TRY    ".as_ptr(),
                                     ),
                                     TraceColor::Reset,
@@ -374,10 +363,10 @@ impl TraceLogger {
                 print_i8(
                     print___iom_t6(
                         print_trace_color(
-                            basic_ostream::shl_2(
+                            ostream::shl_2(
                                 print_trace_color(
                                     print_str(
-                                        print_trace_color(&raw mut (*this).os as *mut basic_ostream, TraceColor::Red),
+                                        print_trace_color(&raw mut (*this).os as *mut ostream, TraceColor::Red),
                                         c"❌ SKIP   ".as_ptr(),
                                     ),
                                     TraceColor::Reset,
@@ -407,10 +396,10 @@ impl TraceLogger {
                 print_i8(
                     print___iom_t6(
                         print_trace_color(
-                            basic_ostream::shl_2(
+                            ostream::shl_2(
                                 print_trace_color(
                                     print_str(
-                                        print_trace_color(&raw mut (*this).os as *mut basic_ostream, TraceColor::Green),
+                                        print_trace_color(&raw mut (*this).os as *mut ostream, TraceColor::Green),
                                         c"⚡ INLINE ".as_ptr(),
                                     ),
                                     TraceColor::Reset,
@@ -440,10 +429,10 @@ impl TraceLogger {
                 print_i8(
                     print___iom_t6(
                         print_trace_color(
-                            basic_ostream::shl_2(
+                            ostream::shl_2(
                                 print_trace_color(
                                     print_str(
-                                        print_trace_color(&raw mut (*this).os as *mut basic_ostream, TraceColor::Green),
+                                        print_trace_color(&raw mut (*this).os as *mut ostream, TraceColor::Green),
                                         c"✅ INLINE ".as_ptr(),
                                     ),
                                     TraceColor::Reset,
@@ -468,10 +457,7 @@ impl TraceLogger {
 
     #[inline]
     pub unsafe fn shl_trace_bytecode(this: *mut Self, bytecode: *const TraceBytecode) -> *mut Self {
-        BytecodeArrayIterator::print_current_bytecode_to(
-            (*bytecode).iterator,
-            &raw mut (*this).os as *mut basic_ostream,
-        );
+        BytecodeArrayIterator::print_current_bytecode_to((*bytecode).iterator, &raw mut (*this).os as *mut ostream);
         this
     }
 
@@ -482,9 +468,9 @@ impl TraceLogger {
                 print_str(
                     print_print_node_label(
                         print_str(
-                            basic_ostream::shl_void(
+                            ostream::shl_void(
                                 print_str(
-                                    print_trace_color(&raw mut (*this).os as *mut basic_ostream, TraceColor::DarkGreen),
+                                    print_trace_color(&raw mut (*this).os as *mut ostream, TraceColor::DarkGreen),
                                     c"+ ".as_ptr(),
                                 ),
                                 (*tag).node as *const rt::c_void,
@@ -511,9 +497,9 @@ impl TraceLogger {
                 print_str(
                     print_print_node_label(
                         print_str(
-                            basic_ostream::shl_void(
+                            ostream::shl_void(
                                 print_str(
-                                    print_trace_color(&raw mut (*this).os as *mut basic_ostream, TraceColor::DarkGreen),
+                                    print_trace_color(&raw mut (*this).os as *mut ostream, TraceColor::DarkGreen),
                                     c"+ ".as_ptr(),
                                 ),
                                 (*tag).node as *const rt::c_void,
@@ -539,11 +525,11 @@ impl TraceLogger {
             let vo = *VirtualObjectListIterator::deref(&raw mut begin) as *const VirtualObject;
             MaglevGraphLabeller::print_node_label(
                 get_current_graph_labeller(),
-                &raw mut (*this).os as *mut basic_ostream,
+                &raw mut (*this).os as *mut ostream,
                 vo as *const NodeBase,
                 false,
             );
-            print_str(&raw mut (*this).os as *mut basic_ostream, c"; ".as_ptr());
+            print_str(&raw mut (*this).os as *mut ostream, c"; ".as_ptr());
             VirtualObjectListIterator::inc(&raw mut begin);
         }
         this
@@ -551,21 +537,26 @@ impl TraceLogger {
 
     #[inline]
     pub unsafe fn shl_trace_ident(this: *mut Self, tag: TraceIdent) -> *mut Self {
-        print_str(&raw mut (*this).os as *mut basic_ostream, c"          ".as_ptr());
+        print_str(&raw mut (*this).os as *mut ostream, c"          ".as_ptr());
         this
     }
 
     #[inline]
     pub unsafe fn shl_trace_newline(this: *mut Self, tag: TraceNewline) -> *mut Self {
         print_string(
-            print_str(&raw mut (*this).os as *mut basic_ostream, c"\n".as_ptr()),
+            print_str(&raw mut (*this).os as *mut ostream, c"\n".as_ptr()),
             &raw const (*(*this).tracer).cached_prefix,
         );
         this
     }
 }
 
+#[cfg(feature = "v8")]
 impl rt::Destroy for TraceLogger {
     #[inline(always)]
     unsafe fn destroy(this: *mut TraceLogger) { TraceLogger::destroy(this) }
+}
+
+pub trait PrintIomT5<T, _CharT, _Traits>: Sized {
+    unsafe fn print___iom_t5(__os: *mut ostream, __x: T) -> *mut ostream;
 }

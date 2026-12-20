@@ -6,37 +6,38 @@
 
 use crate::lib::algorithm::reverse;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::ostream::{basic_ostream, print_i8, print_str};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
+use crate::lib::memory::allocator;
+use crate::lib::ostream::{ostream, print_i8, print_str};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
 use crate::lib::unordered_map::UnorderedMapValueType;
-use crate::lib::vector::VectorWasmFunction;
-use crate::opaque::SharedFlagTag;
+use crate::lib::vector::vector;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::check;
-use crate::src::base::small_vector::{SmallVector, SmallVectorSnapshotTableSnapshot8};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::strong_alias::SharedFlag;
+use crate::src::base::template_meta_programming::list::List1ReducerBase;
 use crate::src::base::vector::{ConstVector, vector_of, vector_of_initializer_list};
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::common_operator::trap_id;
 use crate::src::compiler::turboshaft::analyzer_iterator::AnalyzerIterator;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
-    ConditionWithHint, Construct, ControlFlowHelperIfState, Destroy,
-    EmitProjectionReducerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
-    GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, ReducerBase,
+    AssemblerData, AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+    AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, ConditionWithHint,
+    ControlFlowHelperIfStateWasmLoadEliminationReducer, EmitProjectionReducer,
 };
+use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
 use crate::src::compiler::turboshaft::builtin_call_descriptors::WasmTypeAssertionFailed;
 use crate::src::compiler::turboshaft::call_descriptors_util::NoArguments;
-use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
+use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, ReduceAnyConvertExtern};
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OpIndexIterator, PredecessorIterator};
 use crate::src::compiler::turboshaft::index::{
-    Any, ConstOrVWord32, EagerFrameState, None_, OpIndex, OptionalV, V, WordWithBits,
+    Any, BlockIndex, ConstOrV, EagerFrameState, None_, OpIndex, OptionalV, V, Word32,
 };
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::Call_2;
 use crate::src::compiler::turboshaft::loop_finder::{ConfigFlags, LoopFinder};
+use crate::src::compiler::turboshaft::loop_unrolling_reducer::Bind;
 use crate::src::compiler::turboshaft::operations::{
     AnyConvertExternOp, ArrayAtomicRMWOp, ArrayGetOp, ArrayLengthOp, AssertNotNullOp, BranchOp, ExternConvertAnyOp,
     GlobalGetOp, GotoOp, IsNullOp, LoadOpKind, NullOp, Opcode, Operation, OperationT, ParameterOp, PhiOp, RttCanonOp,
@@ -45,22 +46,23 @@ use crate::src::compiler::turboshaft::operations::{
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
-use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetableMaybeSnapshot};
+use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetable};
 use crate::src::compiler::turboshaft::snapshot_table::{
     MaybeSnapshot, NoChangeCallback, NoKeyData, SnapshotTable, SnapshotTableKey, SnapshotTableSnapshot,
 };
 use crate::src::compiler::turboshaft::snapshot_table_opindex::SparseOpIndexSnapshotTable;
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmLoadEliminationReducer;
 use crate::src::compiler::wasm_compiler_definitions::{
     CheckForNull, SubtypeCheckExactness, WasmTypeCheckConfig, get_exactness,
 };
+use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::{JSAny, Union, Union3};
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::utils::utils::print_f;
 use crate::src::wasm::struct_types::{StructType, StructTypeBase};
@@ -68,8 +70,8 @@ use crate::src::wasm::value_type::{
     Exactness, Nullability, RefTypeKind, ValueType, ValueTypeBase, WASM_BOTTOM, generic_kind,
 };
 use crate::src::wasm::wasm_linkage::WASM_INSTANCE_DATA_PARAMETER_INDEX;
-use crate::src::wasm::wasm_module::{TypeDefinition, WasmModule};
-use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
+use crate::src::wasm::wasm_module::{TypeDefinition, WasmFunction, WasmModule};
+use crate::src::wasm::wasm_objects::{WasmArray, WasmCustomMap, WasmNull, WasmStruct, WasmTrustedInstanceData};
 use crate::src::wasm::wasm_subtyping::{
     TypeInModule, equivalent_indices, heap_types_unrelated, intersection, is_heap_subtype_of, is_same_type_hierarchy,
     is_subtype_of_value_type, to_null_sentinel, to_top_type, union_,
@@ -114,7 +116,7 @@ pub struct WasmGCTypeAnalyzer {
     pub graph: *mut Graph,
     pub phase_zone: *mut Zone,
     pub module: *const WasmModule,
-    pub signature: *const Signature<ValueType>,
+    pub signature: *const FunctionSig,
     /// Contains the snapshots for all blocks in the CFG.
     pub types_table: SparseOpIndexSnapshotTable<ValueType>,
     /// Maps the block id to a snapshot in the table defining the type knowledge
@@ -149,7 +151,7 @@ impl WasmGCTypeAnalyzer {
         data: *mut PipelineData,
         graph: *mut Graph,
         zone: *mut Zone,
-        signature: *const Signature<ValueType>,
+        signature: *const FunctionSig,
     ) {
         (*this).data = data;
         (*this).graph = graph;
@@ -177,7 +179,7 @@ impl WasmGCTypeAnalyzer {
     /// always trap.
     #[inline]
     pub unsafe fn get_input_type_or_sentinel_type(this: *const Self, op: OpIndex) -> ValueType {
-        let iter = UnorderedMapValueType::find_const(&raw const (*this).input_type_map.base, &raw const op);
+        let iter = UnorderedMapValueType::find(&raw const (*this).input_type_map.base, &raw const op);
         (*iter.arrow()).second
     }
 }
@@ -185,7 +187,7 @@ impl WasmGCTypeAnalyzer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmGCTypedOptimizationReducer {
-    pub base: EmitProjectionReducerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+    pub base: EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
     pub graph: *mut Graph,
     pub module: *const WasmModule,
     pub analyzer: WasmGCTypeAnalyzer,
@@ -195,9 +197,7 @@ pub struct WasmGCTypedOptimizationReducer {
 impl WasmGCTypedOptimizationReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        EmitProjectionReducerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::construct::<(), ()>(
-            this as *mut EmitProjectionReducerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
-        );
+        EmitProjectionReducer::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>::construct::<(), ()>(this as *mut EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>);
         (*this).graph =
             AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::modifiable_input_graph(Self::asm(this));
         (*this).module = PipelineData::wasm_module(
@@ -218,8 +218,10 @@ impl WasmGCTypedOptimizationReducer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         WasmGCTypeAnalyzer::destroy(&raw mut (*this).analyzer);
-        EmitProjectionReducerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::destroy(
-            this as *mut EmitProjectionReducerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        EmitProjectionReducer::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>::destroy(
+            this as *mut EmitProjectionReducer<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
         );
     }
 
@@ -234,7 +236,7 @@ impl WasmGCTypedOptimizationReducer {
 
     #[inline]
     pub unsafe fn bind(this: *mut Self, new_block: *mut Block) {
-        if (*V8_FLAGS.p()).wasm_assert_types.to_bool()
+        if V8_FLAGS.wasm_assert_types.to_bool()
             && Graph::block_count(AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::output_graph(
                 Self::asm(this),
             )) == 1
@@ -242,23 +244,24 @@ impl WasmGCTypedOptimizationReducer {
             // We are just starting the first block. The instance data parameter is
             // needed for loading the RTT types for the type assertions. All
             // parameters need to be emitted in the beginning of the first block.
-            (*this).instance_data = OptionalV::<WasmTrustedInstanceData>::from_v(AssemblerOpInterface::<
-                ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-            >::wasm_instance_data(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<
-                        ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                    >,
-            ));
+            (*this).instance_data = OptionalV::<WasmTrustedInstanceData>::from_v(
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::wasm_instance_data::<
+                    AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                    (),
+                    (),
+                    (),
+                    (),
+                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this))),
+            );
         }
     }
 
     #[inline]
     pub unsafe fn assert_type(this: *mut Self, object_in_old_graph: V<Object>, type_: *const ValueType) {
-        if !(*V8_FLAGS.p()).wasm_assert_types.to_bool() || (*type_).eq(ValueType::new()) {
+        if !V8_FLAGS.wasm_assert_types.to_bool() || (*type_).eq(ValueType::new()) {
             return;
         }
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&(*type_).base.is_shared()) {
+        if *SharedFlag::to_bool(&(*type_).base.is_shared()) {
             // TODO(mliedtke): Extend this for shared types.
             return;
         }
@@ -271,7 +274,14 @@ impl WasmGCTypedOptimizationReducer {
         // If the type is uninhabited, then simply reaching this code path is a
         // type confusion.
         if (*type_).base.is_uninhabited() {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::call_wasm_builtin::<NoArguments, UnionHeapNumberBigInt, WasmTypeAssertionFailed>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>, NoArguments { _empty: 0 });
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::call_wasm_builtin::<
+                NoArguments,
+                JSAny,
+                WasmTypeAssertionFailed,
+                (),
+                (),
+                (),
+            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), NoArguments { _empty: 0 });
             // Don't mark it as __ Unreachable() as that would require the caller to
             // handle the special case of reducing into unreachable code.
             return;
@@ -291,111 +301,65 @@ impl WasmGCTypedOptimizationReducer {
         }
         let mut rtt = OptionalV::<Map>::new();
         if (*type_).base.has_index() {
-            let rtts = V::<FixedArray>::from_op_index(AssemblerOpInterface::<
-                ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-            >::load(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<
-                        ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                    >,
-                (*this).instance_data.value().base,
-                LoadOpKind::tagged_base().immutable(),
-                MemoryRepresentation::tagged_pointer(),
-                WasmTrustedInstanceData::MANAGED_OBJECT_MAPS_OFFSET as i32,
-            ));
-            rtt = OptionalV::<Map>::from_v(AssemblerOpInterface::<
-                ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-            >::rtt_canon(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<
-                        ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                    >,
-                rtts,
-                (*type_).ref_index(),
-            ));
+            let rtts = V::<FixedArray>::from_op_index(
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::load(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    (*this).instance_data.value().base,
+                    LoadOpKind::tagged_base().immutable(),
+                    MemoryRepresentation::tagged_pointer(),
+                    WasmTrustedInstanceData::MANAGED_OBJECT_MAPS_OFFSET as i32,
+                ),
+            );
+            rtt = OptionalV::<Map>::from_v(
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::rtt_canon(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    rtts,
+                    (*type_).ref_index(),
+                ),
+            );
         }
-        let object = GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-            &raw mut (*Self::asm(this)).base_reducer_stack,
-            object_in_old_graph,
-            -1,
-        );
+        let object = GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+            Object,
+            false,
+            AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object_in_old_graph, -1);
         if (*type_).as_nullable(Nullability::Nullable).eq(top_type) {
             // Only check for null (the lowering doesn't support it otherwise).
             {
-                let mut state = rt::room!(
-                    ControlFlowHelperIfState<
-                        ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                    >
-                );
+                let mut state = rt::room!(ControlFlowHelperIfStateWasmLoadEliminationReducer);
                 let mut iteration: i32 = 0;
                 let mut bound = false as i32;
                 while iteration < 3 {
                     if iteration == 2 {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::control_flow_helper_end_if_wasm_load_elimination_reducer(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            &raw mut state,
-                        );
-                    } else if iteration == 0 && {
-                        bound = AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::control_flow_helper_bind_if(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            ConditionWithHint::new(
-                                AssemblerOpInterface::<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >::is_null(
-                                    &raw mut (*Self::asm(this)).base_reducer_stack
-                                        as *mut AssemblerOpInterface<
-                                            ReducerBase<
-                                                GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
-                                            >,
-                                        >,
-                                    object,
-                                    top_type,
-                                ),
-                                BranchHint::False,
-                            ),
-                            &raw mut state,
-                        ) as i32;
-                        bound
-                    } != 0
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::control_flow_helper_end_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
+                    } else if iteration == 0
+                        && {
+                            bound = AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::is_null(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object, top_type), BranchHint::False), &raw mut state) as i32;
+                            bound
+                        } != 0
                     {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::call_wasm_builtin::<NoArguments, UnionHeapNumberBigInt, WasmTypeAssertionFailed>(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            NoArguments { _empty: 0 },
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::call_wasm_builtin::<
+                            NoArguments,
+                            JSAny,
+                            WasmTypeAssertionFailed,
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), NoArguments { _empty: 0 }
                         );
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::unreachable(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                        );
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::unreachable::<
+                            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                            EmitProjectionReducer<
+                                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                            >,
+                            (),
+                            (),
+                            (),
+                        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)));
                     }
                     if bound != 0 {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::control_flow_helper_finish_if_block_wasm_load_elimination_reducer(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            &raw mut state,
-                        );
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
                     }
                     bound = false as i32;
                     iteration += 1;
@@ -405,78 +369,48 @@ impl WasmGCTypedOptimizationReducer {
             // Emit full type check.
             let exactness = get_exactness((*this).module, (*type_).heap_type());
             let config = WasmTypeCheckConfig { from: top_type, to: *type_, exactness };
-            let is_valid = AssemblerOpInterface::<
-                ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-            >::wasm_type_check(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<
-                        ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                    >,
-                object,
-                rtt,
-                config,
-            );
-            {
-                let mut state = rt::room!(
-                    ControlFlowHelperIfState<
-                        ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                    >
+            let is_valid =
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::wasm_type_check(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    object,
+                    rtt,
+                    config,
                 );
+            {
+                let mut state = rt::room!(ControlFlowHelperIfStateWasmLoadEliminationReducer);
                 let mut iteration: i32 = 0;
                 let mut bound = false as i32;
                 while iteration < 3 {
                     if iteration == 2 {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::control_flow_helper_end_if_wasm_load_elimination_reducer(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            &raw mut state,
-                        );
-                    } else if iteration == 0 && {
-                        bound = AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::control_flow_helper_bind_if_not(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            ConditionWithHint::new(is_valid, BranchHint::True),
-                            &raw mut state,
-                        ) as i32;
-                        bound
-                    } != 0
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::control_flow_helper_end_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
+                    } else if iteration == 0
+                        && {
+                            bound = AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::control_flow_helper_bind_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(is_valid, BranchHint::True), &raw mut state) as i32;
+                            bound
+                        } != 0
                     {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::call_wasm_builtin::<NoArguments, UnionHeapNumberBigInt, WasmTypeAssertionFailed>(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            NoArguments { _empty: 0 },
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::call_wasm_builtin::<
+                            NoArguments,
+                            JSAny,
+                            WasmTypeAssertionFailed,
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), NoArguments { _empty: 0 }
                         );
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::unreachable(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                        );
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::unreachable::<
+                            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                            EmitProjectionReducer<
+                                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                            >,
+                            (),
+                            (),
+                            (),
+                        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)));
                     }
                     if bound != 0 {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::control_flow_helper_finish_if_block_wasm_load_elimination_reducer(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            &raw mut state,
-                        );
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
                     }
                     bound = false as i32;
                     iteration += 1;
@@ -506,7 +440,7 @@ impl WasmGCTypedOptimizationReducer {
                 // always trap. In either case emitting an unconditional trap to increase
                 // the chances of logic errors just leading to wrong behaviors but not
                 // resulting in security issues.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::wasm_trap_eager_frame_state(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>, OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, WasmTypeCastOp::frame_state(cast_op).base, -1)), trap_id::TRAP_ILLEGAL_CAST);
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::wasm_trap_eager_frame_state::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCastOp::frame_state(cast_op).base, -1)), trap_id::TRAP_ILLEGAL_CAST);
                 return V::from_op_index(OpIndex::invalid());
             }
             if !type_.eq(ValueType::new()) {
@@ -522,8 +456,12 @@ impl WasmGCTypedOptimizationReducer {
                     if to_nullable || type_.base.is_non_nullable() {
                         // The inferred type is already as specific as the cast target, the
                         // cast is guaranteed to always succeed and can therefore be removed.
-                        return GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                            &raw mut (*Self::asm(this)).base_reducer_stack,
+                        return GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+                            Object,
+                            false,
+                            AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             WasmTypeCastOp::object(cast_op),
                             -1,
                         );
@@ -531,88 +469,47 @@ impl WasmGCTypedOptimizationReducer {
                         // The inferred heap type is already as specific as the cast target,
                         // but the source can be nullable and the target cannot be, so a null
                         // check is still required.
-                        return AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::assert_not_null_eager_frame_state(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                                &raw mut (*Self::asm(this)).base_reducer_stack,
-                                WasmTypeCastOp::object(cast_op),
-                                -1,
-                            ),
-                            OptionalV::<EagerFrameState>::from_index(
-                                GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(
-                                    &raw mut (*Self::asm(this)).base_reducer_stack,
-                                    WasmTypeCastOp::frame_state(cast_op).base,
-                                    -1,
-                                ),
-                            ),
-                            type_,
-                            trap_id::TRAP_ILLEGAL_CAST,
-                        );
+                        return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::assert_not_null_eager_frame_state::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<Object, false, AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCastOp::object(cast_op), -1), OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCastOp::frame_state(cast_op).base, -1)), type_, trap_id::TRAP_ILLEGAL_CAST);
                     }
                 }
                 if heap_types_unrelated(type_.heap_type(), (*cast_op).config.to.heap_type(), (*this).module) {
                     // A cast between unrelated types can only succeed if the argument is
                     // null. Otherwise, it always fails.
-                    let non_trapping_condition: V<WordWithBits<32>> = if type_.base.is_nullable() && to_nullable {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::is_null(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                                &raw mut (*Self::asm(this)).base_reducer_stack,
+                    let non_trapping_condition: V<Word32> = if type_.base.is_nullable() && to_nullable {
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::is_null(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+                                Object,
+                                false,
+                                AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                                 WasmTypeCastOp::object(cast_op),
                                 -1,
                             ),
                             type_,
                         )
                     } else {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::word32_constant_i32(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            0,
-                        )
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::word32_constant_i32_2(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0)
                     };
-                    AssemblerOpInterface::<
-                        ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                    >::trap_if_not_eager_frame_state(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<
-                                ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                            >,
-                        ConstOrVWord32::from_v(non_trapping_condition),
-                        OptionalV::<EagerFrameState>::from_index(
-                            GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(
-                                &raw mut (*Self::asm(this)).base_reducer_stack,
-                                WasmTypeCastOp::frame_state(cast_op).base,
-                                -1,
-                            ),
-                        ),
-                        trap_id::TRAP_ILLEGAL_CAST,
-                    );
+                    AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::trap_if_not_eager_frame_state(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(non_trapping_condition), OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCastOp::frame_state(cast_op).base, -1)), trap_id::TRAP_ILLEGAL_CAST);
                     if !to_nullable {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::unreachable(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                        );
+                        AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::unreachable::<
+                            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                            EmitProjectionReducer<
+                                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                            >,
+                            (),
+                            (),
+                            (),
+                        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)));
                     }
-                    return GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                        &raw mut (*Self::asm(this)).base_reducer_stack,
+                    return GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+                        Object,
+                        false,
+                        AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         WasmTypeCastOp::object(cast_op),
                         -1,
                     );
@@ -631,45 +528,26 @@ impl WasmGCTypedOptimizationReducer {
                     to: (*cast_op).config.to,
                     exactness: (*cast_op).config.exactness,
                 };
-                return AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                >::wasm_type_cast_eager_frame_state(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >,
-                    GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                        &raw mut (*Self::asm(this)).base_reducer_stack,
-                        WasmTypeCastOp::object(cast_op),
-                        -1,
-                    ),
-                    OptionalV::<Map>::from_index(
-                        GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(
-                            &raw mut (*Self::asm(this)).base_reducer_stack,
-                            WasmTypeCastOp::rtt(cast_op).base,
-                            -1,
-                        ),
-                    ),
-                    OptionalV::<EagerFrameState>::from_index(
-                        GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(
-                            &raw mut (*Self::asm(this)).base_reducer_stack,
-                            WasmTypeCastOp::frame_state(cast_op).base,
-                            -1,
-                        ),
-                    ),
-                    config,
-                );
+                return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::wasm_type_cast_eager_frame_state::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<Object, false, AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCastOp::object(cast_op), -1), OptionalV::<Map>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCastOp::rtt(cast_op).base, -1)), OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCastOp::frame_state(cast_op).base, -1)), config);
             }
         }
-        V::from_op_index(UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::reduce_input_graph_wasm_type_cast(this as *mut UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, op_idx.base, cast_op))
+        V::from_op_index(UniformReducerAdapter::<
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::reduce_input_graph_wasm_type_cast(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
+            op_idx.base,
+            cast_op,
+        ))
     }
 
     #[inline]
     pub unsafe fn reduce_input_graph_wasm_type_check(
         this: *mut Self,
-        op_idx: V<WordWithBits<32>>,
+        op_idx: V<Word32>,
         type_check: *const WasmTypeCheckOp,
-    ) -> V<WordWithBits<32>> {
+    ) -> V<Word32> {
         'no_change: {
             if should_skip_optimization_step() {
                 break 'no_change;
@@ -680,7 +558,13 @@ impl WasmGCTypedOptimizationReducer {
             // typed.
             Self::assert_type(this, WasmTypeCheckOp::object(type_check), &raw const type_);
             if type_.base.is_uninhabited() {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::unreachable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>);
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::unreachable::<
+                    AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
+                    (),
+                    (),
+                    (),
+                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)));
                 return V::from_op_index(OpIndex::invalid());
             }
             if !type_.eq(ValueType::new()) {
@@ -698,98 +582,41 @@ impl WasmGCTypedOptimizationReducer {
                     if to_nullable || type_.base.is_non_nullable() {
                         // The inferred type is guaranteed to be a subtype of the checked
                         // type.
-                        return AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::word32_constant_i32(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            1,
-                        );
+                        return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::word32_constant_i32_2(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 1);
                     } else if type_.base.is_none_type() {
                         // The value is known to be null, and {to_nullable} is false here, so
                         // the type check always fails.
-                        return AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::word32_constant_i32(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            0,
-                        );
+                        return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::word32_constant_i32_2(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0);
                     } else {
                         // The inferred type is guaranteed to be a subtype of the checked
                         // type if it is not null.
-                        return AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::word32_equal(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            ConstOrVWord32::from_v(AssemblerOpInterface::<
-                                ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                            >::is_null(
-                                &raw mut (*Self::asm(this)).base_reducer_stack
-                                    as *mut AssemblerOpInterface<
-                                        ReducerBase<
-                                            GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
-                                        >,
-                                    >,
-                                GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                                    &raw mut (*Self::asm(this)).base_reducer_stack,
-                                    WasmTypeCheckOp::object(type_check),
-                                    -1,
-                                ),
-                                type_,
-                            )),
-                            ConstOrVWord32::new(0),
-                        );
+                        return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::word32_equal(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::is_null(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<Object, false, AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCheckOp::object(type_check), -1), type_)), ConstOrV::<Word32, u32>::new(0));
                     }
                 }
                 if heap_types_unrelated(type_.heap_type(), (*type_check).config.to.heap_type(), (*this).module) {
                     if to_nullable && type_.base.is_nullable() {
-                        return AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::is_null(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                                &raw mut (*Self::asm(this)).base_reducer_stack,
+                        return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::is_null(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+                                Object,
+                                false,
+                                AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                                 WasmTypeCheckOp::object(type_check),
                                 -1,
                             ),
                             type_,
                         );
                     } else {
-                        return AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >::word32_constant_i32(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                                >,
-                            0,
-                        );
+                        return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::word32_constant_i32_2(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0);
                     }
                 }
                 // If there isn't a type that matches our known input type and the
                 // type_check.config.to type, the type check always fails.
                 let true_type = intersection(type_, (*type_check).config.to, (*this).module).type_;
                 if true_type.base.is_uninhabited() {
-                    return AssemblerOpInterface::<
-                        ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                    >::word32_constant_i32(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<
-                                ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                            >,
-                        0,
-                    );
+                    return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::word32_constant_i32_2(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0);
                 }
                 // The check cannot be replaced. Still, we can refine the source type, so
                 // that the lowering could potentially skip null or smi checks.
@@ -799,21 +626,20 @@ impl WasmGCTypedOptimizationReducer {
                     to: (*type_check).config.to,
                     exactness: (*type_check).config.exactness,
                 };
-                return AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                >::wasm_type_check(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >,
-                    GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                        &raw mut (*Self::asm(this)).base_reducer_stack,
-                        WasmTypeCheckOp::object(type_check),
-                        -1,
+                return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::wasm_type_check(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+                        Object,
+                        false,
+                        AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCheckOp::object(type_check), -1
                     ),
                     OptionalV::<Map>::from_index(
-                        GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(
-                            &raw mut (*Self::asm(this)).base_reducer_stack,
+                        GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<
+                            AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             WasmTypeCheckOp::rtt(type_check).base,
                             -1,
                         ),
@@ -822,7 +648,15 @@ impl WasmGCTypedOptimizationReducer {
                 );
             }
         }
-        V::from_op_index(UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::reduce_input_graph_wasm_type_check(this as *mut UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, op_idx.base, type_check))
+        V::from_op_index(UniformReducerAdapter::<
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::reduce_input_graph_wasm_type_check(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
+            op_idx.base,
+            type_check,
+        ))
     }
 
     #[inline]
@@ -843,26 +677,38 @@ impl WasmGCTypedOptimizationReducer {
                 // always trap. In either case emitting an unconditional trap to increase
                 // the chances of logic errors just leading to wrong behaviors but not
                 // resulting in security issues.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::wasm_trap_eager_frame_state(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>, OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, AssertNotNullOp::frame_state(assert_not_null).base, -1)), (*assert_not_null).trap_id);
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::wasm_trap_eager_frame_state::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), AssertNotNullOp::frame_state(assert_not_null).base, -1)), (*assert_not_null).trap_id);
                 return V::from_op_index(OpIndex::invalid());
             }
             if type_.base.is_non_nullable() {
-                return GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                    &raw mut (*Self::asm(this)).base_reducer_stack,
+                return GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+                    Object,
+                    false,
+                    AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     AssertNotNullOp::object(assert_not_null),
                     -1,
                 );
             }
         }
-        V::from_op_index(UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::reduce_input_graph_assert_not_null(this as *mut UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, op_idx.base, assert_not_null))
+        V::from_op_index(UniformReducerAdapter::<
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::reduce_input_graph_assert_not_null(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
+            op_idx.base,
+            assert_not_null,
+        ))
     }
 
     #[inline]
     pub unsafe fn reduce_input_graph_is_null(
         this: *mut Self,
-        op_idx: V<WordWithBits<32>>,
+        op_idx: V<Word32>,
         is_null: *const IsNullOp,
-    ) -> V<WordWithBits<32>> {
+    ) -> V<Word32> {
         'no_change: {
             if should_skip_optimization_step() {
                 break 'no_change;
@@ -870,40 +716,32 @@ impl WasmGCTypedOptimizationReducer {
             let type_ = WasmGCTypeAnalyzer::get_input_type_or_sentinel_type(&raw const (*this).analyzer, op_idx.base);
             Self::assert_type(this, IsNullOp::object(is_null), &raw const type_);
             if type_.base.is_uninhabited() {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::unreachable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>);
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::unreachable::<
+                    AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
+                    (),
+                    (),
+                    (),
+                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)));
                 return V::from_op_index(OpIndex::invalid());
             }
             if type_.base.is_non_nullable() {
-                return AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                >::word32_constant_i32(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >,
-                    0,
-                );
+                return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::word32_constant_i32_2(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0);
             }
             if !type_.eq(ValueType::new()) && to_null_sentinel(TypeInModule::with_type(type_, (*this).module)).eq(type_)
             {
-                return AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                >::word32_constant_i32(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >,
-                    1,
-                );
+                return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::word32_constant_i32_2(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 1);
             }
         }
-        V::from_op_index(
-            UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::reduce_input_graph_is_null(
-                this as *mut UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
-                op_idx.base,
-                is_null,
-            ),
-        )
+        V::from_op_index(UniformReducerAdapter::<
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::reduce_input_graph_is_null(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
+            op_idx.base,
+            is_null,
+        ))
     }
 
     #[inline]
@@ -914,10 +752,12 @@ impl WasmGCTypedOptimizationReducer {
     ) -> V<Object> {
         Self::assert_type(this, WasmTypeAnnotationOp::value(type_annotation), &raw const (*type_annotation).type_);
         // Remove type annotation operations as they are not needed any more.
-        GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-            &raw mut (*Self::asm(this)).base_reducer_stack,
-            WasmTypeAnnotationOp::value(type_annotation),
-            -1,
+        GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+            Object,
+            false,
+            AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeAnnotationOp::value(type_annotation), -1
         )
     }
 
@@ -934,7 +774,7 @@ impl WasmGCTypedOptimizationReducer {
             let type_ = WasmGCTypeAnalyzer::get_input_type_or_sentinel_type(&raw const (*this).analyzer, op_idx.base);
             Self::assert_type(
                 this,
-                V::<Object>::from_v_wasm_struct_union(StructGetOp::object(struct_get)),
+                V::<Object>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(StructGetOp::object(struct_get)),
                 &raw const type_,
             );
             if type_.base.is_uninhabited() {
@@ -943,15 +783,38 @@ impl WasmGCTypedOptimizationReducer {
                 // always trap. In either case emitting an unconditional trap to increase
                 // the chances of logic errors just leading to wrong behaviors but not
                 // resulting in security issues.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::wasm_trap_eager_frame_state(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>, OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StructGetOp::frame_state(struct_get).base, -1)), trap_id::TRAP_NULL_DEREFERENCE);
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::wasm_trap_eager_frame_state::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), StructGetOp::frame_state(struct_get).base, -1)), trap_id::TRAP_NULL_DEREFERENCE);
                 return V::from_op_index(OpIndex::invalid());
             }
             // Remove the null check if it is known to be not null.
             if matches!((*struct_get).null_check, CheckForNull::WithNullCheck) && type_.base.is_non_nullable() {
-                return AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::struct_get(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>, GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_gc_typed_optimization_reducer_wasm_load_elimination_reducer_wasm_struct(&raw mut (*Self::asm(this)).base_reducer_stack, StructGetOp::object(struct_get), -1), (*struct_get).type_, (*struct_get).type_index, (*struct_get).field_index, (*struct_get).is_signed, CheckForNull::WithoutNullCheck, (*struct_get).memory_order);
+                return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::struct_get(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+                        Union3<WasmStruct, WasmCustomMap, WasmNull>,
+                        false,
+                        AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), StructGetOp::object(struct_get), -1
+                    ),
+                    (*struct_get).type_,
+                    (*struct_get).type_index,
+                    (*struct_get).field_index,
+                    (*struct_get).is_signed,
+                    CheckForNull::WithoutNullCheck,
+                    (*struct_get).memory_order,
+                );
             }
         }
-        V::from_op_index(UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::reduce_input_graph_struct_get(this as *mut UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, op_idx.base, struct_get))
+        V::from_op_index(UniformReducerAdapter::<
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::reduce_input_graph_struct_get(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
+            op_idx.base,
+            struct_get,
+        ))
     }
 
     #[inline]
@@ -967,7 +830,7 @@ impl WasmGCTypedOptimizationReducer {
             let type_ = WasmGCTypeAnalyzer::get_input_type_or_sentinel_type(&raw const (*this).analyzer, op_idx.base);
             Self::assert_type(
                 this,
-                V::<Object>::from_v_wasm_struct_union(StructSetOp::object(struct_set)),
+                V::<Object>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(StructSetOp::object(struct_set)),
                 &raw const type_,
             );
             if type_.base.is_uninhabited() {
@@ -976,24 +839,55 @@ impl WasmGCTypedOptimizationReducer {
                 // always trap. In either case emitting an unconditional trap to increase
                 // the chances of logic errors just leading to wrong behaviors but not
                 // resulting in security issues.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::wasm_trap_eager_frame_state(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>, OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StructSetOp::frame_state(struct_set).base, -1)), trap_id::TRAP_NULL_DEREFERENCE);
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::wasm_trap_eager_frame_state::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), StructSetOp::frame_state(struct_set).base, -1)), trap_id::TRAP_NULL_DEREFERENCE);
                 return V::from_op_index(OpIndex::invalid());
             }
             // Remove the null check if it is known to be not null.
             if matches!((*struct_set).null_check(), CheckForNull::WithNullCheck) && type_.base.is_non_nullable() {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::struct_set(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>, GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_gc_typed_optimization_reducer_wasm_load_elimination_reducer_wasm_struct(&raw mut (*Self::asm(this)).base_reducer_stack, StructSetOp::object(struct_set), -1), GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_any(&raw mut (*Self::asm(this)).base_reducer_stack, StructSetOp::value(struct_set), -1), (*struct_set).type_, (*struct_set).type_index, (*struct_set).field_index, CheckForNull::WithoutNullCheck, (*struct_set).memory_order, (*struct_set).write_barrier, (*struct_set).kind());
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::struct_set(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+                        Union3<WasmStruct, WasmCustomMap, WasmNull>,
+                        false,
+                        AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), StructSetOp::object(struct_set), -1
+                    ),
+                    GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<
+                        Any,
+                        false,
+                        AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), StructSetOp::value(struct_set), -1
+                    ),
+                    (*struct_set).type_,
+                    (*struct_set).type_index,
+                    (*struct_set).field_index,
+                    CheckForNull::WithoutNullCheck,
+                    (*struct_set).memory_order,
+                    (*struct_set).write_barrier,
+                    (*struct_set).kind(),
+                );
                 return V::from_op_index(OpIndex::invalid());
             }
         }
-        V::from_op_index(UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::reduce_input_graph_struct_set(this as *mut UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, op_idx.base, struct_set))
+        V::from_op_index(UniformReducerAdapter::<
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::reduce_input_graph_struct_set(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
+            op_idx.base,
+            struct_set,
+        ))
     }
 
     #[inline]
     pub unsafe fn reduce_input_graph_array_length(
         this: *mut Self,
-        op_idx: V<WordWithBits<32>>,
+        op_idx: V<Word32>,
         array_length: *const ArrayLengthOp,
-    ) -> V<WordWithBits<32>> {
+    ) -> V<Word32> {
         'no_change: {
             if should_skip_optimization_step() {
                 break 'no_change;
@@ -1001,7 +895,7 @@ impl WasmGCTypedOptimizationReducer {
             let type_ = WasmGCTypeAnalyzer::get_input_type_or_sentinel_type(&raw const (*this).analyzer, op_idx.base);
             Self::assert_type(
                 this,
-                V::<Object>::from_v_wasm_array_union(ArrayLengthOp::array(array_length)),
+                V::<Object>::from_v::<Union<WasmArray, WasmNull>>(ArrayLengthOp::array(array_length)),
                 &raw const type_,
             );
             if type_.base.is_uninhabited() {
@@ -1010,15 +904,23 @@ impl WasmGCTypedOptimizationReducer {
                 // always trap. In either case emitting an unconditional trap to increase
                 // the chances of logic errors just leading to wrong behaviors but not
                 // resulting in security issues.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::wasm_trap_eager_frame_state(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>, OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, ArrayLengthOp::frame_state(array_length).base, -1)), trap_id::TRAP_NULL_DEREFERENCE);
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::wasm_trap_eager_frame_state::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ArrayLengthOp::frame_state(array_length).base, -1)), trap_id::TRAP_NULL_DEREFERENCE);
                 return V::from_op_index(OpIndex::invalid());
             }
             // Remove the null check if it is known to be not null.
             if matches!((*array_length).null_check, CheckForNull::WithNullCheck) && type_.base.is_non_nullable() {
-                return AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::array_length_eager_frame_state(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>, GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_gc_typed_optimization_reducer_wasm_load_elimination_reducer_wasm_array(&raw mut (*Self::asm(this)).base_reducer_stack, ArrayLengthOp::array(array_length), -1), OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, ArrayLengthOp::frame_state(array_length).base, -1)), CheckForNull::WithoutNullCheck, (*array_length).shared_base);
+                return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::array_length_eager_frame_state::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<Union<WasmArray, WasmNull>, false, AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ArrayLengthOp::array(array_length), -1), OptionalV::<EagerFrameState>::from_index(GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_optional_op_index::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ArrayLengthOp::frame_state(array_length).base, -1)), CheckForNull::WithoutNullCheck, (*array_length).shared_base);
             }
         }
-        V::from_op_index(UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::reduce_input_graph_array_length(this as *mut UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, op_idx.base, array_length))
+        V::from_op_index(UniformReducerAdapter::<
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::reduce_input_graph_array_length(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
+            op_idx.base,
+            array_length,
+        ))
     }
 
     #[inline]
@@ -1034,28 +936,33 @@ impl WasmGCTypedOptimizationReducer {
             let type_ = WasmGCTypeAnalyzer::get_input_type_or_sentinel_type(&raw const (*this).analyzer, op_idx.base);
             Self::assert_type(this, AnyConvertExternOp::object(any_convert_extern), &raw const type_);
             if type_.base.is_uninhabited() {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::unreachable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>);
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::unreachable::<
+                    AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
+                    (),
+                    (),
+                    (),
+                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)));
                 return V::from_op_index(OpIndex::invalid());
             }
             if (*any_convert_extern).is_nullable && type_.base.is_non_nullable() {
-                return AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                >::any_convert_extern(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >,
-                    GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                        &raw mut (*Self::asm(this)).base_reducer_stack,
-                        AnyConvertExternOp::object(any_convert_extern),
-                        -1,
-                    ),
-                    (*any_convert_extern).is_shared,
-                    false,
-                );
+                return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::any_convert_extern_assembler(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<Object, false, AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), AnyConvertExternOp::object(any_convert_extern), -1), (*any_convert_extern).is_shared, false);
             }
         }
-        V::from_op_index(UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::reduce_input_graph_any_convert_extern(this as *mut UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, op_idx.base, any_convert_extern))
+        V::from_op_index(UniformReducerAdapter::<
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::reduce_input_graph_any_convert_extern_op_index_2::<
+            AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            List1ReducerBase,
+            WasmLoadEliminationReducer<Self>,
+            Self,
+        >(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
+            op_idx.base,
+            any_convert_extern,
+        ))
     }
 
     #[inline]
@@ -1071,27 +978,28 @@ impl WasmGCTypedOptimizationReducer {
             let type_ = WasmGCTypeAnalyzer::get_input_type_or_sentinel_type(&raw const (*this).analyzer, op_idx.base);
             Self::assert_type(this, ExternConvertAnyOp::object(extern_convert_any), &raw const type_);
             if type_.base.is_uninhabited() {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>::unreachable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>>);
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::unreachable::<
+                    AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
+                    (),
+                    (),
+                    (),
+                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)));
                 return V::from_op_index(OpIndex::invalid());
             }
             if (*extern_convert_any).is_nullable && type_.base.is_non_nullable() {
-                return AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                >::extern_convert_any(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
-                        >,
-                    GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v_object(
-                        &raw mut (*Self::asm(this)).base_reducer_stack,
-                        ExternConvertAnyOp::object(extern_convert_any),
-                        -1,
-                    ),
-                    false,
-                );
+                return AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::extern_convert_any::<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), GraphVisitor::<WasmLoadEliminationReducer<Self>>::map_to_new_graph_v::<Object, false, AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ExternConvertAnyOp::object(extern_convert_any), -1), false);
             }
         }
-        V::from_op_index(UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::reduce_input_graph_extern_convert_any(this as *mut UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, op_idx.base, extern_convert_any))
+        V::from_op_index(UniformReducerAdapter::<
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::reduce_input_graph_extern_convert_any(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
+            op_idx.base,
+            extern_convert_any,
+        ))
     }
 
     /// TODO(14108): This isn't a type optimization and doesn't fit well into this
@@ -1100,7 +1008,7 @@ impl WasmGCTypedOptimizationReducer {
     pub unsafe fn reduce_any_convert_extern(
         this: *mut Self,
         object: V<Object>,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
+        is_shared: SharedFlag,
         is_nullable: bool,
     ) -> V<Object> {
         'no_change: {
@@ -1122,66 +1030,68 @@ impl WasmGCTypedOptimizationReducer {
                 }
             }
         }
-        V::from_op_index(
-            UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer::reduce_any_convert_extern::<
-                V<Object>,
-                EmitProjectionReducerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-            >(
-                this as *mut UniformReducerAdapterWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
-                object,
-                is_shared,
-                is_nullable,
-            ),
-        )
+        V::from_op_index(UniformReducerAdapter::<
+            AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+        >::reduce_any_convert_extern::<
+            V<Object>,
+            EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
+            >,
+            object,
+            is_shared,
+            is_nullable,
+        ))
     }
 }
 
-impl Construct<(), (), (), (), (), ()> for WasmGCTypedOptimizationReducer {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { WasmGCTypedOptimizationReducer::construct(this) }
-}
-
-impl Destroy for WasmGCTypedOptimizationReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WasmGCTypedOptimizationReducer::destroy(this) }
-}
+rt::forward!(WasmGCTypedOptimizationReducer as Construct<(), (), (), (), (), (), (), (), (), ()>: construct(this: *mut Self) = Self::construct);
+rt::forward!(WasmGCTypedOptimizationReducer as Destroy: destroy(this: *mut Self) = Self::destroy);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(WasmGCTypedOptimizationReducer as Bind<(), (), (), (), (), (), (), (), (), (), ()>: bind(this: *mut Self, new_block: *mut Block) = Self::bind);
+rt::forward!(WasmGCTypedOptimizationReducer as ReduceAnyConvertExtern: reduce_any_convert_extern(this: *mut Self, object: V<Object>, is_shared: SharedFlag, is_nullable: bool) -> V<Object> = Self::reduce_any_convert_extern);
 
 impl WasmGCTypeAnalyzer {
     pub unsafe fn run(this: *mut Self) {
         rt::object!(
-            loop_finder = LoopFinder::construct((*this).phase_zone, (*this).graph, EnumSet::<ConfigFlags, i8>::new_2())
+            loop_finder = LoopFinder::construct((*this).phase_zone, (*this).graph, EnumSet::<ConfigFlags, i8>::new())
         );
         rt::object!(iterator = AnalyzerIterator::construct((*this).phase_zone, (*this).graph, loop_finder));
         while AnalyzerIterator::has_next(iterator) {
             let block = AnalyzerIterator::next(iterator);
             Self::process_block(this, block);
             // Finish snapshot.
-            *FixedSidetableMaybeSnapshot::index(&raw mut (*this).block_to_snapshot.base, Block::index(block)) =
-                <MaybeSnapshot<ValueType>>::with_snapshot(<SnapshotTable<ValueType>>::seal(
-                    &raw mut (*this).types_table.base,
-                ));
+            *FixedSidetable::<MaybeSnapshot<ValueType>, BlockIndex>::index_mut(
+                &raw mut (*this).block_to_snapshot.base,
+                Block::index(block),
+            ) = <MaybeSnapshot<ValueType>>::with_snapshot(<SnapshotTable<ValueType>>::seal(
+                &raw mut (*this).types_table.base,
+            ));
             // Consider re-processing for loops.
             let last = Operation::try_cast_mut::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(
-                Block::last_operation_ref(block, (*this).graph),
+                Block::last_operation_mut(block, (*this).graph),
             ) as *const GotoOp;
             if !last.is_null() {
                 if Self::is_reachable(this, block)
                     && Block::is_loop((*last).destination)
                     && Block::last_predecessor((*last).destination) as *const Block == block
                 {
-                    if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+                    if V8_FLAGS.trace_wasm_typer.to_bool() {
                         print_f(
                             c"[b%u] Reprocessing loop header b%u at backedge #%u\n".as_ptr(),
                             rt::va!(
                                 Block::index(block).id(),
                                 Block::index((*last).destination).id(),
-                                Graph::index((*this).graph, Block::last_operation_ref(block, (*this).graph)).id()
+                                Graph::index((*this).graph, Block::last_operation_mut(block, (*this).graph)).id()
                             ),
                         );
                     }
@@ -1189,7 +1099,7 @@ impl WasmGCTypeAnalyzer {
                     // Create a merged snapshot state for the forward- and backedge and
                     // process all operations inside the loop header.
                     Self::process_block(this, loop_header);
-                    let old_snapshot = (*FixedSidetableMaybeSnapshot::index(
+                    let old_snapshot = (*FixedSidetable::<MaybeSnapshot<ValueType>, BlockIndex>::index_mut(
                         &raw mut (*this).block_to_snapshot.base,
                         Block::index(loop_header),
                     ))
@@ -1200,26 +1110,20 @@ impl WasmGCTypeAnalyzer {
                     // this can only be answered by creating a merge snapshot.
                     let needs_revisit = Self::create_merge_snapshot_snapshot_table_snapshot(
                         this,
-                        vector_of_initializer_list::<SnapshotTableSnapshot<ValueType>>(initializer_list::<
-                            SnapshotTableSnapshot<ValueType>,
-                        > {
-                            __begin: &[old_snapshot, snapshot] as *const [SnapshotTableSnapshot<ValueType>; 2]
-                                as *const SnapshotTableSnapshot<ValueType>,
-                            __size: 2,
-                        }),
-                        vector_of_initializer_list::<bool>(initializer_list::<bool> {
-                            __begin: &[true, true] as *const [bool; 2] as *const bool,
-                            __size: 2,
-                        }),
+                        vector_of_initializer_list::<SnapshotTableSnapshot<ValueType>>(initializer_list::of(&[
+                            old_snapshot,
+                            snapshot,
+                        ])),
+                        vector_of_initializer_list::<bool>(initializer_list::of(&[true, true])),
                     );
                     <SnapshotTable<ValueType>>::seal(&raw mut (*this).types_table.base); // Discard the snapshot.
-                    if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+                    if V8_FLAGS.trace_wasm_typer.to_bool() {
                         print_f(
                             c"[b%u] Loop header b%u reprocessed at backedge #%u: %s\n".as_ptr(),
                             rt::va!(
                                 Block::index(block).id(),
                                 Block::index((*last).destination).id(),
-                                Graph::index((*this).graph, Block::last_operation_ref(block, (*this).graph)).id(),
+                                Graph::index((*this).graph, Block::last_operation_mut(block, (*this).graph)).id(),
                                 if needs_revisit {
                                     c"Scheduling loop body revisitation".as_ptr()
                                 } else {
@@ -1234,7 +1138,7 @@ impl WasmGCTypeAnalyzer {
                     // be stopped in cases where the backedge only refines types (i.e. only
                     // defines more precise types than the previous iteration).
                     if needs_revisit {
-                        *FixedSidetableMaybeSnapshot::index(
+                        *FixedSidetable::<MaybeSnapshot<ValueType>, BlockIndex>::index_mut(
                             &raw mut (*this).block_to_snapshot.base,
                             Block::index(loop_header),
                         ) = <MaybeSnapshot<ValueType>>::with_snapshot(snapshot);
@@ -1275,7 +1179,7 @@ impl WasmGCTypeAnalyzer {
         // re-added.
         let block_was_previously_reachable = Self::is_reachable(this, block);
         if !block_was_previously_reachable {
-            if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+            if V8_FLAGS.trace_wasm_typer.to_bool() {
                 print_f(
                     c"[b%u] Removing unreachable flag as block is re-evaluated\n".as_ptr(),
                     rt::va!(Block::index(block).id()),
@@ -1286,7 +1190,7 @@ impl WasmGCTypeAnalyzer {
         // Start new snapshot based on predecessor information.
         if Block::has_predecessors(block) as i32 == 0 {
             // The first block just starts with an empty snapshot.
-            <SnapshotTable<ValueType>>::start_new_snapshot_initializer_list::<NoChangeCallback>(
+            <SnapshotTable<ValueType>>::start_new_snapshot_initializer_list(
                 &raw mut (*this).types_table.base,
                 initializer_list::<SnapshotTableSnapshot<ValueType>>::new(),
                 &NoChangeCallback { _empty: 0 },
@@ -1296,7 +1200,7 @@ impl WasmGCTypeAnalyzer {
             if !Self::is_reachable(this, forward_predecessor) {
                 // If a loop isn't reachable through its forward edge, it can't possibly
                 // become reachable via the backedge.
-                if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+                if V8_FLAGS.trace_wasm_typer.to_bool() {
                     print_f(
                         c"[b%uu] Loop unreachable as forward predecessor b%u is unreachable\n".as_ptr(),
                         rt::va!(Block::index(block).id(), Block::index(forward_predecessor).id()),
@@ -1304,7 +1208,7 @@ impl WasmGCTypeAnalyzer {
                 }
                 BitVector::add(&raw mut (*this).block_is_unreachable, Block::index(block).id() as i32);
             }
-            let back_edge_snap = *FixedSidetableMaybeSnapshot::index(
+            let back_edge_snap = *FixedSidetable::<MaybeSnapshot<ValueType>, BlockIndex>::index_mut(
                 &raw mut (*this).block_to_snapshot.base,
                 Block::index(Block::last_predecessor(block)),
             );
@@ -1321,7 +1225,7 @@ impl WasmGCTypeAnalyzer {
             } else {
                 // The loop wasn't visited yet. There isn't any type information available
                 // for the backedge.
-                if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+                if V8_FLAGS.trace_wasm_typer.to_bool() {
                     print_f(
                         c"[b%u%s] First loop header evaluation: Ignoring all backedges on phis\n".as_ptr(),
                         rt::va!(
@@ -1335,7 +1239,7 @@ impl WasmGCTypeAnalyzer {
                     );
                 }
                 (*this).is_first_loop_header_evaluation = true;
-                let forward_edge_snap = (*FixedSidetableMaybeSnapshot::index(
+                let forward_edge_snap = (*FixedSidetable::<MaybeSnapshot<ValueType>, BlockIndex>::index_mut(
                     &raw mut (*this).block_to_snapshot.base,
                     Block::index(forward_predecessor),
                 ))
@@ -1350,7 +1254,7 @@ impl WasmGCTypeAnalyzer {
             let predecessor = Block::last_predecessor(block) as *const Block;
             <SnapshotTable<ValueType>>::start_new_snapshot_snapshot_table_snapshot(
                 &raw mut (*this).types_table.base,
-                (*FixedSidetableMaybeSnapshot::index(
+                (*FixedSidetable::<MaybeSnapshot<ValueType>, BlockIndex>::index_mut(
                     &raw mut (*this).block_to_snapshot.base,
                     Block::index(predecessor),
                 ))
@@ -1358,7 +1262,7 @@ impl WasmGCTypeAnalyzer {
                 &NoChangeCallback { _empty: 0 },
             );
             if !Self::is_reachable(this, predecessor) {
-                if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+                if V8_FLAGS.trace_wasm_typer.to_bool() {
                     print_f(
                         c"[b%uu] Block unreachable as sole predecessor b%u is unreachable\n".as_ptr(),
                         rt::va!(Block::index(block).id(), Block::index(predecessor).id()),
@@ -1370,7 +1274,7 @@ impl WasmGCTypeAnalyzer {
                 rt::temp!(t, SmallVector<*mut Block, 8>);
                 Block::predecessors(t.p(), block);
                 Operation::try_cast_mut::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(
-                    Block::last_operation_ref(*<SmallVector<*mut Block, 8>>::index(t.live(), 0), (*this).graph),
+                    Block::last_operation_mut(*<SmallVector<*mut Block, 8>>::index_mut(t.live(), 0), (*this).graph),
                 )
             };
             if !branch.is_null() {
@@ -1390,64 +1294,64 @@ impl WasmGCTypeAnalyzer {
             let op = Graph::get_mut((*this).graph, op_idx);
             match (*op).opcode {
                 Opcode::WasmTypeCast => {
-                    Self::process_type_cast(this, Operation::cast::<WasmTypeCastOp>(op));
+                    Self::process_type_cast(this, Operation::cast_mut::<WasmTypeCastOp>(op));
                 }
                 Opcode::WasmTypeCheck => {
-                    Self::process_type_check(this, Operation::cast::<WasmTypeCheckOp>(op));
+                    Self::process_type_check(this, Operation::cast_mut::<WasmTypeCheckOp>(op));
                 }
                 Opcode::AssertNotNull => {
-                    Self::process_assert_not_null(this, Operation::cast::<AssertNotNullOp>(op));
+                    Self::process_assert_not_null(this, Operation::cast_mut::<AssertNotNullOp>(op));
                 }
                 Opcode::Null => {
-                    Self::process_null(this, Operation::cast::<NullOp>(op));
+                    Self::process_null(this, Operation::cast_mut::<NullOp>(op));
                 }
                 Opcode::IsNull => {
-                    Self::process_is_null(this, Operation::cast::<IsNullOp>(op));
+                    Self::process_is_null(this, Operation::cast_mut::<IsNullOp>(op));
                 }
                 Opcode::AnyConvertExtern => {
-                    Self::process_any_convert_extern(this, Operation::cast::<AnyConvertExternOp>(op));
+                    Self::process_any_convert_extern(this, Operation::cast_mut::<AnyConvertExternOp>(op));
                 }
                 Opcode::ExternConvertAny => {
-                    Self::process_extern_convert_any(this, Operation::cast::<ExternConvertAnyOp>(op));
+                    Self::process_extern_convert_any(this, Operation::cast_mut::<ExternConvertAnyOp>(op));
                 }
                 Opcode::Parameter => {
-                    Self::process_parameter(this, Operation::cast::<ParameterOp>(op));
+                    Self::process_parameter(this, Operation::cast_mut::<ParameterOp>(op));
                 }
                 Opcode::StructGet => {
-                    Self::process_struct_get(this, Operation::cast::<StructGetOp>(op));
+                    Self::process_struct_get(this, Operation::cast_mut::<StructGetOp>(op));
                 }
                 Opcode::StructSet => {
-                    Self::process_struct_set(this, Operation::cast::<StructSetOp>(op));
+                    Self::process_struct_set(this, Operation::cast_mut::<StructSetOp>(op));
                 }
                 Opcode::StructAtomicRMW => {
-                    Self::process_struct_atomic_rmw(this, Operation::cast::<StructAtomicRMWOp>(op));
+                    Self::process_struct_atomic_rmw(this, Operation::cast_mut::<StructAtomicRMWOp>(op));
                 }
                 Opcode::ArrayGet => {
-                    Self::process_array_get(this, Operation::cast::<ArrayGetOp>(op));
+                    Self::process_array_get(this, Operation::cast_mut::<ArrayGetOp>(op));
                 }
                 Opcode::ArrayLength => {
-                    Self::process_array_length(this, Operation::cast::<ArrayLengthOp>(op));
+                    Self::process_array_length(this, Operation::cast_mut::<ArrayLengthOp>(op));
                 }
                 Opcode::ArrayAtomicRMW => {
-                    Self::process_array_atomic_rmw(this, Operation::cast::<ArrayAtomicRMWOp>(op));
+                    Self::process_array_atomic_rmw(this, Operation::cast_mut::<ArrayAtomicRMWOp>(op));
                 }
                 Opcode::GlobalGet => {
-                    Self::process_global_get(this, Operation::cast::<GlobalGetOp>(op));
+                    Self::process_global_get(this, Operation::cast_mut::<GlobalGetOp>(op));
                 }
                 Opcode::WasmRefFunc => {
-                    Self::process_ref_func(this, Operation::cast::<WasmRefFuncOp>(op));
+                    Self::process_ref_func(this, Operation::cast_mut::<WasmRefFuncOp>(op));
                 }
                 Opcode::WasmAllocateArray => {
-                    Self::process_allocate_array(this, Operation::cast::<WasmAllocateArrayOp>(op));
+                    Self::process_allocate_array(this, Operation::cast_mut::<WasmAllocateArrayOp>(op));
                 }
                 Opcode::WasmAllocateStruct => {
-                    Self::process_allocate_struct(this, Operation::cast::<WasmAllocateStructOp>(op));
+                    Self::process_allocate_struct(this, Operation::cast_mut::<WasmAllocateStructOp>(op));
                 }
                 Opcode::Phi => {
-                    Self::process_phi(this, Operation::cast::<PhiOp>(op));
+                    Self::process_phi(this, Operation::cast_mut::<PhiOp>(op));
                 }
                 Opcode::WasmTypeAnnotation => {
-                    Self::process_type_annotation(this, Operation::cast::<WasmTypeAnnotationOp>(op));
+                    Self::process_type_annotation(this, Operation::cast_mut::<WasmTypeAnnotationOp>(op));
                 }
                 // Handling branch conditions implying special values is handled on the
                 // beginning of the successor block.
@@ -1462,7 +1366,7 @@ impl WasmGCTypeAnalyzer {
         let target_type = (*type_cast).config.to;
         let known_input_type =
             Self::refine_type_knowledge(this, object.base, target_type, &raw const (*type_cast).base.base);
-        *UnorderedMapValueType::index_move(
+        *UnorderedMapValueType::index(
             &raw mut (*this).input_type_map.base,
             &mut Graph::index((*this).graph, &raw const (*type_cast).base.base),
         ) = known_input_type;
@@ -1470,7 +1374,7 @@ impl WasmGCTypeAnalyzer {
 
     pub unsafe fn process_type_check(this: *mut Self, type_check: *const WasmTypeCheckOp) {
         let type_ = Self::get_resolved_type(this, WasmTypeCheckOp::object(type_check).base);
-        *UnorderedMapValueType::index_move(
+        *UnorderedMapValueType::index(
             &raw mut (*this).input_type_map.base,
             &mut Graph::index((*this).graph, &raw const (*type_check).base.base),
         ) = type_;
@@ -1481,14 +1385,14 @@ impl WasmGCTypeAnalyzer {
         let new_type = (*assert_not_null).type_.as_non_null();
         let known_input_type =
             Self::refine_type_knowledge(this, object.base, new_type, &raw const (*assert_not_null).base.base);
-        *UnorderedMapValueType::index_move(
+        *UnorderedMapValueType::index(
             &raw mut (*this).input_type_map.base,
             &mut Graph::index((*this).graph, &raw const (*assert_not_null).base.base),
         ) = known_input_type;
     }
 
     pub unsafe fn process_is_null(this: *mut Self, is_null: *const IsNullOp) {
-        *UnorderedMapValueType::index_move(
+        *UnorderedMapValueType::index(
             &raw mut (*this).input_type_map.base,
             &mut Graph::index((*this).graph, &raw const (*is_null).base.base.base),
         ) = Self::get_resolved_type(this, IsNullOp::object(is_null).base);
@@ -1496,7 +1400,7 @@ impl WasmGCTypeAnalyzer {
 
     pub unsafe fn process_any_convert_extern(this: *mut Self, op: *const AnyConvertExternOp) {
         let input_type = Self::get_resolved_type(this, AnyConvertExternOp::object(op).base);
-        *UnorderedMapValueType::index_move(
+        *UnorderedMapValueType::index(
             &raw mut (*this).input_type_map.base,
             &mut Graph::index((*this).graph, &raw const (*op).base.base.base),
         ) = input_type;
@@ -1518,7 +1422,7 @@ impl WasmGCTypeAnalyzer {
 
     pub unsafe fn process_extern_convert_any(this: *mut Self, op: *const ExternConvertAnyOp) {
         let input_type = Self::get_resolved_type(this, ExternConvertAnyOp::object(op).base);
-        *UnorderedMapValueType::index_move(
+        *UnorderedMapValueType::index(
             &raw mut (*this).input_type_map.base,
             &mut Graph::index((*this).graph, &raw const (*op).base.base.base),
         ) = input_type;
@@ -1554,10 +1458,7 @@ impl WasmGCTypeAnalyzer {
             Self::refine_type_knowledge(
                 this,
                 Graph::index((*this).graph, &raw const (*parameter).base.base.base),
-                Signature::<ValueType>::get_param(
-                    (*this).signature,
-                    (*parameter).parameter_index.wrapping_sub(1) as usize,
-                ),
+                FunctionSig::get_param((*this).signature, (*parameter).parameter_index.wrapping_sub(1) as usize),
                 &raw const (*parameter).base.base.base,
             );
         }
@@ -1570,7 +1471,7 @@ impl WasmGCTypeAnalyzer {
             StructGetOp::object(struct_get).base,
             &raw const (*struct_get).base.base,
         );
-        *UnorderedMapValueType::index_move(
+        *UnorderedMapValueType::index(
             &raw mut (*this).input_type_map.base,
             &mut Graph::index((*this).graph, &raw const (*struct_get).base.base),
         ) = type_;
@@ -1610,7 +1511,7 @@ impl WasmGCTypeAnalyzer {
             StructSetOp::object(struct_set).base,
             &raw const (*struct_set).base.base,
         );
-        *UnorderedMapValueType::index_move(
+        *UnorderedMapValueType::index(
             &raw mut (*this).input_type_map.base,
             &mut Graph::index((*this).graph, &raw const (*struct_set).base.base),
         ) = type_;
@@ -1623,7 +1524,7 @@ impl WasmGCTypeAnalyzer {
             StructAtomicRMWOp::object(struct_atomic_rmw).base,
             &raw const (*struct_atomic_rmw).base.base,
         );
-        *UnorderedMapValueType::index_move(
+        *UnorderedMapValueType::index(
             &raw mut (*this).input_type_map.base,
             &mut Graph::index((*this).graph, &raw const (*struct_atomic_rmw).base.base),
         ) = type_;
@@ -1664,7 +1565,7 @@ impl WasmGCTypeAnalyzer {
             ArrayLengthOp::array(array_length).base,
             &raw const (*array_length).base.base,
         );
-        *UnorderedMapValueType::index_move(
+        *UnorderedMapValueType::index(
             &raw mut (*this).input_type_map.base,
             &mut Graph::index((*this).graph, &raw const (*array_length).base.base),
         ) = type_;
@@ -1697,14 +1598,14 @@ impl WasmGCTypeAnalyzer {
     }
 
     pub unsafe fn process_ref_func(this: *mut Self, ref_func: *const WasmRefFuncOp) {
-        let sig_index = (*VectorWasmFunction::index_const(
+        let sig_index = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
             &raw const (*(*this).module).functions,
             (*ref_func).function_index as usize,
         ))
         .sig_index;
         let mut type_ = ValueType::ref_(WasmModule::heap_type((*this).module, sig_index));
         if (*ref_func).function_index >= (*(*this).module).num_imported_functions
-            || (*VectorWasmFunction::index_const(
+            || (*vector::<WasmFunction, allocator<WasmFunction>>::index(
                 &raw const (*(*this).module).functions,
                 (*ref_func).function_index as usize,
             ))
@@ -1721,7 +1622,7 @@ impl WasmGCTypeAnalyzer {
     }
 
     pub unsafe fn process_allocate_array(this: *mut Self, allocate_array: *const WasmAllocateArrayOp) {
-        let type_index = (*Operation::cast::<RttCanonOp>(Graph::get_mut(
+        let type_index = (*Operation::cast_mut::<RttCanonOp>(Graph::get_mut(
             (*this).graph,
             WasmAllocateArrayOp::rtt(allocate_array).base,
         )))
@@ -1753,7 +1654,7 @@ impl WasmGCTypeAnalyzer {
             &raw mut (*this).types_table,
             Self::resolve_aliases(
                 this,
-                OperationT::<PhiOp>::input_const_usize_2(phi as *const OperationT<PhiOp>, input_index as usize).base,
+                OperationT::<PhiOp>::input_usize_4(phi as *const OperationT<PhiOp>, input_index as usize).base,
             ),
             input_index,
         )
@@ -1772,7 +1673,7 @@ impl WasmGCTypeAnalyzer {
                 Graph::index((*this).graph, &raw const (*phi).base.base),
                 Self::get_resolved_type(
                     this,
-                    OperationT::<PhiOp>::input_const_usize_2(phi as *const OperationT<PhiOp>, 0).base,
+                    OperationT::<PhiOp>::input_usize_4(phi as *const OperationT<PhiOp>, 0).base,
                 ),
                 &raw const (*phi).base.base,
             );
@@ -1807,20 +1708,20 @@ impl WasmGCTypeAnalyzer {
             union_type,
             &raw const (*phi).base.base,
         );
-        if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+        if V8_FLAGS.trace_wasm_typer.to_bool() {
             for i in 0..(*phi).base.base.input_count as i32 {
-                let input = OperationT::<PhiOp>::input_const_usize_2(phi as *const OperationT<PhiOp>, i as usize).base;
+                let input = OperationT::<PhiOp>::input_usize_4(phi as *const OperationT<PhiOp>, i as usize).base;
                 let type_ = Self::get_type_for_phi_input(this, phi, i);
-                if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+                if V8_FLAGS.trace_wasm_typer.to_bool() {
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         print_f(
                             c"- phi input %d: #%u(%s) -> %s\n".as_ptr(),
                             rt::va!(
                                 i,
                                 input.id(),
                                 opcode_name((*Graph::get_mut((*this).graph, input)).opcode),
-                                <basic_string<i8>>::c_str({
+                                string::c_str({
                                     ValueTypeBase::name(t.p(), &raw const type_.base);
                                     t.live()
                                 })
@@ -1845,7 +1746,7 @@ impl WasmGCTypeAnalyzer {
         let condition = Graph::get_mut((*this).graph, BranchOp::condition(branch).base) as *const Operation;
         match (*condition).opcode {
             Opcode::WasmTypeCheck => {
-                let check = Operation::cast_const::<WasmTypeCheckOp>(condition);
+                let check = Operation::cast::<WasmTypeCheckOp>(condition);
                 if (*branch).if_true as *const Block == target {
                     // It is known from now on that the type is at least the checked one.
                     Self::refine_type_knowledge(
@@ -1864,7 +1765,7 @@ impl WasmGCTypeAnalyzer {
                         // The type check always succeeds, the target is impossible to be
                         // reached.
                         BitVector::add(&raw mut (*this).block_is_unreachable, Block::index(target).id() as i32);
-                        if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+                        if V8_FLAGS.trace_wasm_typer.to_bool() {
                             print_f(
                                 c"[b%uu] Block unreachable as #%u(%s) used in #%u(%s) is always true\n".as_ptr(),
                                 rt::va!(
@@ -1912,12 +1813,12 @@ impl WasmGCTypeAnalyzer {
                 }
             }
             Opcode::IsNull => {
-                let is_null = Operation::cast_const::<IsNullOp>(condition);
+                let is_null = Operation::cast::<IsNullOp>(condition);
                 if (*branch).if_true as *const Block == target {
                     if Self::get_resolved_type(this, IsNullOp::object(is_null).base).base.is_non_nullable() {
                         // The target is impossible to be reached.
                         BitVector::add(&raw mut (*this).block_is_unreachable, Block::index(target).id() as i32);
-                        if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+                        if V8_FLAGS.trace_wasm_typer.to_bool() {
                             print_f(
                                 c"[b%uu] Block unreachable as #%u(%s) used in #%u(%s) is always false\n".as_ptr(),
                                 rt::va!(
@@ -1967,11 +1868,14 @@ impl WasmGCTypeAnalyzer {
     }
 
     pub unsafe fn create_merge_snapshot(this: *mut Self, block: *const Block) {
-        rt::object!(snapshots = SmallVectorSnapshotTableSnapshot8::construct_3());
+        rt::object!(
+            SmallVector<SnapshotTableSnapshot<ValueType>, 8>,
+            snapshots = <SmallVector<SnapshotTableSnapshot<ValueType>, 8>>::construct::<{ INLINE_SIZE_8 }>()
+        );
         // Unreachable predecessors should be ignored when merging but we can't remove
         // them from the predecessors as that would mess up the phi inputs. Therefore
         // the reachability of the predecessors is passed as a separate list.
-        rt::object!(SmallVector<bool, 8>, reachable = <SmallVector<bool, 8>>::construct_3());
+        rt::object!(SmallVector<bool, 8>, reachable = <SmallVector<bool, 8>>::construct::<{ INLINE_SIZE_8 }>());
         let mut all_predecessors_unreachable = true;
         {
             let range = Block::predecessors_iterable(block);
@@ -1979,9 +1883,9 @@ impl WasmGCTypeAnalyzer {
             let end = range.end();
             while begin.ne(end) {
                 let predecessor = begin.deref();
-                SmallVectorSnapshotTableSnapshot8::push_back(
+                <SmallVector<SnapshotTableSnapshot<ValueType>, 8>>::push_back(
                     snapshots,
-                    (*FixedSidetableMaybeSnapshot::index(
+                    (*FixedSidetable::<MaybeSnapshot<ValueType>, BlockIndex>::index_mut(
                         &raw mut (*this).block_to_snapshot.base,
                         Block::index(predecessor),
                     ))
@@ -1994,15 +1898,15 @@ impl WasmGCTypeAnalyzer {
             }
         }
         if all_predecessors_unreachable {
-            if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+            if V8_FLAGS.trace_wasm_typer.to_bool() {
                 print_f(
                     c"[b%u] Block unreachable as all predecessors are unreachable\n".as_ptr(),
                     rt::va!(Block::index(block).id()),
                 );
             }
             BitVector::add(&raw mut (*this).block_is_unreachable, Block::index(block).id() as i32);
-        } else if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
-            rt::object!(str_ = basic_stringstream::construct());
+        } else if V8_FLAGS.trace_wasm_typer.to_bool() {
+            rt::object!(str_ = stringstream::construct());
             let mut i: usize = 0;
             let range = Block::predecessors_iterable(block);
             let mut begin = range.begin();
@@ -2010,33 +1914,27 @@ impl WasmGCTypeAnalyzer {
             while begin.ne(end) {
                 let predecessor = begin.deref();
                 if i != 0 {
-                    print_str(
-                        (str_ as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                        c", ".as_ptr(),
-                    );
+                    print_str((str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c", ".as_ptr());
                 }
                 print_str(
-                    basic_ostream::shl_u32(
-                        print_i8(
-                            (str_ as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                            b'b' as i8,
-                        ),
+                    ostream::shl_u32(
+                        print_i8((str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, b'b' as i8),
                         Block::index(predecessor).id(),
                     ),
-                    if *<SmallVector<bool, 8>>::index(reachable, i) { rt::EMPTY.as_ptr() } else { c"u".as_ptr() },
+                    if *<SmallVector<bool, 8>>::index_mut(reachable, i) { rt::EMPTY.as_ptr() } else { c"u".as_ptr() },
                 );
                 i = i.wrapping_add(1);
                 PredecessorIterator::inc(&raw mut begin);
             }
-            if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+            if V8_FLAGS.trace_wasm_typer.to_bool() {
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     print_f(
                         c"[b%u] Predecessors reachability: %s\n".as_ptr(),
                         rt::va!(
                             Block::index(block).id(),
-                            <basic_string<i8>>::c_str({
-                                basic_stringstream::str(t.p(), str_);
+                            string::c_str({
+                                stringstream::str(t.p(), str_);
                                 t.live()
                             })
                         ),
@@ -2048,13 +1946,16 @@ impl WasmGCTypeAnalyzer {
         // order of predecessors. (This is used to map phi inputs to their
         // corresponding predecessor.)
         reverse::<*mut SnapshotTableSnapshot<ValueType>, 0>(
-            SmallVectorSnapshotTableSnapshot8::begin(snapshots),
-            SmallVectorSnapshotTableSnapshot8::end(snapshots),
+            <SmallVector<SnapshotTableSnapshot<ValueType>, 8>>::begin_mut(snapshots),
+            <SmallVector<SnapshotTableSnapshot<ValueType>, 8>>::end_mut(snapshots),
         );
-        reverse::<*mut bool, 0>(<SmallVector<bool, 8>>::begin(reachable), <SmallVector<bool, 8>>::end(reachable));
+        reverse::<*mut bool, 0>(
+            <SmallVector<bool, 8>>::begin_mut(reachable),
+            <SmallVector<bool, 8>>::end_mut(reachable),
+        );
         Self::create_merge_snapshot_snapshot_table_snapshot(
             this,
-            vector_of::<SmallVectorSnapshotTableSnapshot8, SnapshotTableSnapshot<ValueType>>(snapshots)
+            vector_of::<SmallVector<SnapshotTableSnapshot<ValueType>, 8>, SnapshotTableSnapshot<ValueType>>(snapshots)
                 .to_snapshot_table_snapshot_vector(),
             vector_of::<SmallVector<bool, 8>, bool>(reachable).to_bool_vector(),
         );
@@ -2068,90 +1969,59 @@ impl WasmGCTypeAnalyzer {
         // The merging logic is also used to evaluate if two snapshots are
         // "identical", i.e. the known types for all operations are the same.
         let mut types_are_equivalent = true;
-        <SnapshotTable<ValueType>>::start_new_snapshot_with_change_callback::<
-            CreateMergeSnapshotClosure,
-            NoChangeCallback,
-            (),
-        >(
+        <SnapshotTable<ValueType>>::start_new_snapshot_closure(
             &raw mut (*this).types_table.base,
             predecessors,
-            &CreateMergeSnapshotClosure { this_: this, types_are_equivalent: &raw mut types_are_equivalent, reachable },
+            {
+                let types_are_equivalent = &raw mut types_are_equivalent;
+                move |_: SnapshotTableKey<ValueType, NoKeyData>, predecessors: ConstVector<ValueType>| -> ValueType {
+                    let mut i: usize = 0;
+                    // Initialize the type based on the first reachable predecessor.
+                    let mut first = WASM_BOTTOM.base.to_value_type();
+                    while i < reachable.size() {
+                        // Uninhabitated types can only occur in unreachable code e.g. as a
+                        // result of an always failing cast. Still reachability tracking might
+                        // in some cases miss that a block becomes unreachable, so we still
+                        // check for uninhabited in the if below.
+                        if *reachable.index(i) && !(*predecessors.index(i)).base.is_uninhabited() {
+                            first = *predecessors.index(i);
+                            i += 1;
+                            break;
+                        }
+                        i = i.wrapping_add(1);
+                    }
+                    let mut res = first;
+                    while i < reachable.size() {
+                        'next: {
+                            if !*reachable.index(i) {
+                                // Skip unreachable predecessors.
+                                break 'next;
+                            }
+                            let type_ = *predecessors.index(i);
+                            // Uninhabitated types can only occur in unreachable code e.g. as a
+                            // result of an always failing cast. Still reachability tracking might
+                            // in some cases miss that a block becomes unreachable, so we still
+                            // check for uninhabited in the if below.
+                            if type_.base.is_uninhabited() {
+                                break 'next;
+                            }
+                            *types_are_equivalent &= first.eq(type_);
+                            if res.eq(ValueType::new()) || type_.eq(ValueType::new()) {
+                                res = ValueType::new();
+                            } else {
+                                res = union_(res, type_, (*this).module).type_;
+                            }
+                        }
+                        i += 1;
+                    }
+                    res
+                }
+            },
             &NoChangeCallback { _empty: 0 },
         );
         !types_are_equivalent
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CreateMergeSnapshotClosure {
-    pub this_: *mut WasmGCTypeAnalyzer,
-    pub types_are_equivalent: *mut bool,
-    pub reachable: ConstVector<bool>,
-}
-
-impl CreateMergeSnapshotClosure {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        p1: SnapshotTableKey<ValueType, NoKeyData>,
-        predecessors: ConstVector<ValueType>,
-    ) -> ValueType {
-        let mut i: usize = 0;
-        // Initialize the type based on the first reachable predecessor.
-        let mut first = WASM_BOTTOM.base.to_value_type();
-        while i < (*this).reachable.size() {
-            // Uninhabitated types can only occur in unreachable code e.g. as a
-            // result of an always failing cast. Still reachability tracking might
-            // in some cases miss that a block becomes unreachable, so we still
-            // check for uninhabited in the if below.
-            if *(*this).reachable.index(i) && !(*predecessors.index(i)).base.is_uninhabited() {
-                first = *predecessors.index(i);
-                i += 1;
-                break;
-            }
-            i = i.wrapping_add(1);
-        }
-        let mut res = first;
-        while i < (*this).reachable.size() {
-            'next: {
-                if !*(*this).reachable.index(i) {
-                    // Skip unreachable predecessors.
-                    break 'next;
-                }
-                let type_ = *predecessors.index(i);
-                // Uninhabitated types can only occur in unreachable code e.g. as a
-                // result of an always failing cast. Still reachability tracking might
-                // in some cases miss that a block becomes unreachable, so we still
-                // check for uninhabited in the if below.
-                if type_.base.is_uninhabited() {
-                    break 'next;
-                }
-                *(*this).types_are_equivalent &= first.eq(type_);
-                if res.eq(ValueType::new()) || type_.eq(ValueType::new()) {
-                    res = ValueType::new();
-                } else {
-                    res = union_(res, type_, (*(*this).this_).module).type_;
-                }
-            }
-            i += 1;
-        }
-        res
-    }
-}
-
-impl Call_2<ValueType, ()> for CreateMergeSnapshotClosure {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        p1: SnapshotTableKey<ValueType, NoKeyData>,
-        predecessors: ConstVector<ValueType>,
-    ) -> ValueType {
-        CreateMergeSnapshotClosure::call(this, p1, predecessors)
-    }
-}
-
-impl WasmGCTypeAnalyzer {
     /// Updates the knowledge in the side table about the type of {object},
     /// returning the previous known type. Returns bottom if the refined type is
     /// uninhabited. In this case the operation shall always trap.
@@ -2171,9 +2041,9 @@ impl WasmGCTypeAnalyzer {
         if intersection_type.eq(previous_value) {
             return previous_value;
         }
-        if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+        if V8_FLAGS.trace_wasm_typer.to_bool() {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_f(
                     c"[b%u%s] #%u(%s): Refine type for object #%u(%s) -> %s%s\n".as_ptr(),
                     rt::va!(
@@ -2187,7 +2057,7 @@ impl WasmGCTypeAnalyzer {
                         opcode_name((*op).opcode),
                         object.id(),
                         opcode_name((*Graph::get_mut((*this).graph, object)).opcode),
-                        <basic_string<i8>>::c_str({
+                        string::c_str({
                             ValueTypeBase::name(t.p(), &raw const intersection_type.base);
                             t.live()
                         }),
@@ -2225,9 +2095,9 @@ impl WasmGCTypeAnalyzer {
             return previous_value;
         }
         let not_null_type = previous_value.as_non_null();
-        if (*V8_FLAGS.p()).trace_wasm_typer.to_bool() {
+        if V8_FLAGS.trace_wasm_typer.to_bool() {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_f(
                     c"[b%u%s] #%u(%s): Refine type for object #%u(%s) -> %s%s\n".as_ptr(),
                     rt::va!(
@@ -2241,7 +2111,7 @@ impl WasmGCTypeAnalyzer {
                         opcode_name((*op).opcode),
                         object.id(),
                         opcode_name((*Graph::get_mut((*this).graph, object)).opcode),
-                        <basic_string<i8>>::c_str({
+                        string::c_str({
                             ValueTypeBase::name(t.p(), &raw const not_null_type.base);
                             t.live()
                         }),
@@ -2270,13 +2140,13 @@ impl WasmGCTypeAnalyzer {
             let op = Graph::get_mut((*this).graph, object) as *const Operation;
             match (*op).opcode {
                 Opcode::WasmTypeCast => {
-                    object = WasmTypeCastOp::object(Operation::cast_const::<WasmTypeCastOp>(op)).base;
+                    object = WasmTypeCastOp::object(Operation::cast::<WasmTypeCastOp>(op)).base;
                 }
                 Opcode::AssertNotNull => {
-                    object = AssertNotNullOp::object(Operation::cast_const::<AssertNotNullOp>(op)).base;
+                    object = AssertNotNullOp::object(Operation::cast::<AssertNotNullOp>(op)).base;
                 }
                 Opcode::WasmTypeAnnotation => {
-                    object = WasmTypeAnnotationOp::value(Operation::cast_const::<WasmTypeAnnotationOp>(op)).base;
+                    object = WasmTypeAnnotationOp::value(Operation::cast::<WasmTypeAnnotationOp>(op)).base;
                 }
                 _ => return object,
             }
@@ -2298,3 +2168,9 @@ impl WasmGCTypeAnalyzer {
         )
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/compiler/turboshaft/wasm_gc_typed_optimization_reducer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -6,32 +6,29 @@
 // From src/compiler/js-operator.cc, src/compiler/js-operator.h
 
 use crate::include::v8_internal::NULL_ADDRESS;
+use crate::lib::algorithm::Eq;
 use crate::lib::math::isnan;
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::memory::allocator;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::type_traits::{CallWithAlt, CallWithArgsAndArgs};
 use crate::lib::variant::{
-    VariantCompareOperationHint, eq_variant, holds_alternative_monostate, monostate, visit_monostate,
+    VariantBinaryOperationHint, eq_variant, holds_alternative, monostate, visit_monostate,
     visit_monostate_print_embedded_hint_parameter_closure,
 };
-use crate::lib::vector::VectorWasmFunction;
-use crate::src::ast::ast_source_ranges;
-use crate::src::base::{container_utils, hashing};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::vector::vector;
 use crate::src::base::bit_field::{
     BIT_FIELD_MASK_1, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_15, BIT_FIELD_SHIFT_16, BIT_FIELD_SHIFT_28,
-    BitFieldBool0U32, BitFieldCallFeedbackRelation, BitFieldConvertReceiverMode, BitFieldSpeculationMode28,
-    BitFieldU32_15, BitFieldU32_16, BitFieldU32_1_31, BitFieldUsize15_0, BitFieldUsize16_0, BitFieldUsize26,
+    BitField,
 };
 use crate::src::base::flags::Flags;
 use crate::src::base::hashing::{
-    hash_combine, hash_combine_3, hash_combine_6, hash_combine_7, hash_combine_8, hash_combine_i32_2, hash_combine_ptr,
-    hash_combine_usize, hash_combine_usize_2,
+    HashValueWithId, HashValueWithP, hash_combine, hash_combine_2, hash_combine_3, hash_combine_5, hash_combine_7,
+    hash_combine_i32_2, hash_combine_i32_4, hash_combine_usize, hash_combine_usize_2,
 };
-use crate::src::base::lazy_instance::LeakyObject;
+use crate::src::base::lazy_instance::{Construct_2, LeakyObject};
 use crate::src::base::logging::{check, unreachable, v8_fatal};
 use crate::src::base::macros::bit_cast;
-use crate::src::base::platform::mutex::Construct;
-use crate::src::codegen::external_reference;
-use crate::src::codegen::signature::{Eq, Signature};
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::codegen::tnode::TNode;
 use crate::src::common::globals::{
     CollectionKind, ConvertReceiverMode, CreateArgumentsType, HeapObjectReferenceType, IterationKind, LanguageMode,
@@ -39,29 +36,26 @@ use crate::src::common::globals::{
     print_language_mode, print_speculation_mode,
 };
 use crate::src::compiler::feedback_source;
-use crate::src::compiler::common_operator::{FrameState, HashValue};
+use crate::src::compiler::common_operator::FrameState;
 use crate::src::compiler::feedback_source::{FeedbackSource, FeedbackSourceHash, print_feedback_source};
 use crate::src::compiler::globals::{CallFeedbackRelation, StackCheckKind, print_call_feedback_relation};
 use crate::src::compiler::heap_refs::{
     AllocationSiteRef, ArrayBoilerplateDescriptionRef, ArrowOperatorHelper, FeedbackCellRef, HeapObjectRef, MapRef,
-    NameRef, ObjectBoilerplateDescriptionRef, OptionalRef, ScopeInfoRef, SharedFunctionInfoRef, StringRef,
-    TemplateObjectDescriptionRef,
+    NameRef, ObjectBoilerplateDescriptionRef, OptionalAllocationSiteRef, ScopeInfoRef, SharedFunctionInfoRef,
+    StringRef, TemplateObjectDescriptionRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_handle};
 use crate::src::compiler::node::{Control, Effect, Node, NodeWrapper};
-use crate::src::compiler::node_matchers::{HeapObjectMatcherImpl, ValueMatcherHeapObject};
+use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{
-    OpEqualTo, OpHash, Operator, Operator1, OperatorProperty, PrintVerbosity, bitor, op_parameter,
+    OpEqualTo, OpHash, Operator, Operator1, OperatorProperty, PrintOpcode, PrintVerbosity, bitor, op_parameter,
 };
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::base::hashing::{
-    hash_combine_for_in_mode, hash_combine_i32_i32_usize, hash_combine_i32_usize, hash_combine_u32,
-    hash_combine_usize_ptr,
-};
-use crate::src::copies::base::logging::cmp_eq_impl_u32;
+use crate::src::copies::base::hashing::hash_combine_usize_ptr;
+use crate::src::copies::base::logging::cmp_eq_impl_usize;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::cast;
@@ -71,12 +65,13 @@ use crate::src::objects::objects::{Brief, Object, print_brief};
 use crate::src::objects::oddball::Oddball;
 use crate::src::objects::scope_info::print_scope_type;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::type_hints::{BinaryOperationHint, CompareOperationHint, PrintCompareOperationHint};
+use crate::src::objects::type_hints::{BinaryOperationHint, CompareOperationHint};
 use crate::src::runtime::runtime::{FunctionId, Runtime, RuntimeFunction, print_function_id};
-use crate::src::wasm::value_type::{ValueKind, ValueType};
+use crate::src::wasm::value_type::ValueKind;
 use crate::src::wasm::wasm_code_manager::NativeModule;
+use crate::src::wasm::wasm_module::WasmFunction;
 use crate::src::wasm::wasm_objects::WasmInternalFunction;
-use crate::src::zone::zone::{Zone, ZoneObject};
+use crate::src::zone::zone::{ConstructWithZone, Zone, ZoneObject};
 
 /// Predicates.
 #[repr(C)]
@@ -88,20 +83,20 @@ pub struct JSOperator {
 impl JSOperator {
     #[inline]
     pub unsafe fn is_binary_with_feedback(opcode: u16) -> bool {
-        match opcode {
-            925 /* kJSAdd */ => true,
-            926 /* kJSSubtract */ => true,
-            927 /* kJSMultiply */ => true,
-            928 /* kJSDivide */ => true,
-            929 /* kJSModulus */ => true,
-            930 /* kJSExponentiate */ => true,
-            919 /* kJSBitwiseOr */ => true,
-            920 /* kJSBitwiseXor */ => true,
-            921 /* kJSBitwiseAnd */ => true,
-            922 /* kJSShiftLeft */ => true,
-            923 /* kJSShiftRight */ => true,
-            924 /* kJSShiftRightLogical */ => true,
-            932 /* kJSInstanceOf */ => true,
+        match IrOpcodeValue::try_from_raw(opcode as u32) {
+            Some(IrOpcodeValue::JSAdd) => true,
+            Some(IrOpcodeValue::JSSubtract) => true,
+            Some(IrOpcodeValue::JSMultiply) => true,
+            Some(IrOpcodeValue::JSDivide) => true,
+            Some(IrOpcodeValue::JSModulus) => true,
+            Some(IrOpcodeValue::JSExponentiate) => true,
+            Some(IrOpcodeValue::JSBitwiseOr) => true,
+            Some(IrOpcodeValue::JSBitwiseXor) => true,
+            Some(IrOpcodeValue::JSBitwiseAnd) => true,
+            Some(IrOpcodeValue::JSShiftLeft) => true,
+            Some(IrOpcodeValue::JSShiftRight) => true,
+            Some(IrOpcodeValue::JSShiftRightLogical) => true,
+            Some(IrOpcodeValue::JSInstanceOf) => true,
             _ => false,
         }
     }
@@ -140,10 +135,7 @@ impl CallFrequency {
 #[inline]
 pub unsafe fn hash_value(f: *const CallFrequency) -> usize { bit_cast::<f32, u32>(&raw const (*f).value) as usize }
 
-impl HashValue for *const CallFrequency {
-    #[inline(always)]
-    unsafe fn hash_value(f: Self) -> usize { hash_value(f) }
-}
+rt::forward!(*const CallFrequency as HashValueWithP: hash_value(f: Self) -> usize = hash_value);
 
 /// Defines the flags for a JavaScript call forwarding parameters. This
 /// is used as parameter by JSConstructForwardVarargs operators.
@@ -157,19 +149,27 @@ impl ConstructForwardVarargsParameters {
     #[inline]
     pub unsafe fn new(arity: usize, start_index: u32) -> Self {
         Self {
-            bit_field: BitFieldUsize16_0::encode_usize::<{ BitFieldUsize16_0::MAX }, { BIT_FIELD_SHIFT_0 }>(arity)
-                | BitFieldU32_16::encode_u32::<{ BitFieldU32_16::MAX }, { BIT_FIELD_SHIFT_16 }>(start_index),
+            bit_field: <BitField<usize, 0, 16>>::encode::<{ <BitField<usize, 0, 16>>::MAX }, { BIT_FIELD_SHIFT_0 }>(
+                arity,
+            ) | BitField::<u32, 16, 16, u32>::encode::<
+                { BitField::<u32, 16, 16, u32>::MAX },
+                { BIT_FIELD_SHIFT_16 },
+            >(start_index),
         }
     }
 
     #[inline]
     pub unsafe fn arity(self) -> usize {
-        BitFieldUsize16_0::decode_u32_4::<{ BitFieldUsize16_0::MASK_USIZE }, { BIT_FIELD_SHIFT_0 }>(self.bit_field)
+        <BitField<usize, 0, 16>>::decode::<{ <BitField<usize, 0, 16>>::MASK_USIZE }, { BIT_FIELD_SHIFT_0 }>(
+            self.bit_field,
+        )
     }
 
     #[inline]
     pub unsafe fn start_index(self) -> u32 {
-        BitFieldU32_16::decode_u32_3::<{ BitFieldU32_16::MASK_U32 }, { BIT_FIELD_SHIFT_16 }>(self.bit_field)
+        BitField::<u32, 16, 16, u32>::decode::<{ BitField::<u32, 16, 16, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_16 }>(
+            self.bit_field,
+        )
     }
 
     #[inline]
@@ -181,10 +181,7 @@ pub unsafe fn hash_value_construct_forward_varargs_parameters(p: ConstructForwar
     p.bit_field as usize
 }
 
-impl hashing::HashValue for ConstructForwardVarargsParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_construct_forward_varargs_parameters(p) }
-}
+rt::forward!(ConstructForwardVarargsParameters as HashValueWithId: hash_value(p: Self) -> usize = hash_value_construct_forward_varargs_parameters);
 
 /// Defines the arity (parameters plus the target and new target) and the
 /// feedback for a JavaScript constructor call. This is used as a parameter by
@@ -240,19 +237,27 @@ impl CallForwardVarargsParameters {
     #[inline]
     pub unsafe fn new(arity: usize, start_index: u32) -> Self {
         Self {
-            bit_field: BitFieldUsize15_0::encode_usize::<{ BitFieldUsize15_0::MAX }, { BIT_FIELD_SHIFT_0 }>(arity)
-                | BitFieldU32_15::encode_u32::<{ BitFieldU32_15::MAX }, { BIT_FIELD_SHIFT_15 }>(start_index),
+            bit_field: <BitField<usize, 0, 15>>::encode::<{ <BitField<usize, 0, 15>>::MAX }, { BIT_FIELD_SHIFT_0 }>(
+                arity,
+            ) | BitField::<u32, 15, 15, u32>::encode::<
+                { BitField::<u32, 15, 15, u32>::MAX },
+                { BIT_FIELD_SHIFT_15 },
+            >(start_index),
         }
     }
 
     #[inline]
     pub unsafe fn arity(self) -> usize {
-        BitFieldUsize15_0::decode_u32_4::<{ BitFieldUsize15_0::MASK_USIZE }, { BIT_FIELD_SHIFT_0 }>(self.bit_field)
+        <BitField<usize, 0, 15>>::decode::<{ <BitField<usize, 0, 15>>::MASK_USIZE }, { BIT_FIELD_SHIFT_0 }>(
+            self.bit_field,
+        )
     }
 
     #[inline]
     pub unsafe fn start_index(self) -> u32 {
-        BitFieldU32_15::decode_u32_3::<{ BitFieldU32_15::MASK_U32 }, { BIT_FIELD_SHIFT_15 }>(self.bit_field)
+        BitField::<u32, 15, 15, u32>::decode::<{ BitField::<u32, 15, 15, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_15 }>(
+            self.bit_field,
+        )
     }
 
     #[inline]
@@ -264,10 +269,7 @@ pub unsafe fn hash_value_call_forward_varargs_parameters(p: CallForwardVarargsPa
     p.bit_field as usize
 }
 
-impl hashing::HashValue for CallForwardVarargsParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_call_forward_varargs_parameters(p) }
-}
+rt::forward!(CallForwardVarargsParameters as HashValueWithId: hash_value(p: Self) -> usize = hash_value_call_forward_varargs_parameters);
 
 /// Defines the arity (parameters plus the target and receiver) and the call
 /// flags for a JavaScript function call. This is used as a parameter by js_call,
@@ -296,10 +298,11 @@ impl CallParameters {
     ) -> Self {
         // CallFeedbackRelation is ignored if the feedback slot is invalid.
         Self {
-            bit_field: BitFieldUsize26::encode_usize::<{ BitFieldUsize26::MAX }, { BIT_FIELD_SHIFT_0 }>(arity)
-                | BitFieldCallFeedbackRelation::encode_call_feedback_relation(feedback_relation)
-                | BitFieldSpeculationMode28::encode_speculation_mode::<{ BIT_FIELD_SHIFT_28 }>(speculation_mode)
-                | BitFieldConvertReceiverMode::encode_convert_receiver_mode(convert_mode),
+            bit_field: <BitField<usize, 0, 26>>::encode::<{ <BitField<usize, 0, 26>>::MAX }, { BIT_FIELD_SHIFT_0 }>(
+                arity,
+            ) | <BitField<CallFeedbackRelation, 26, 2>>::encode(feedback_relation)
+                | <BitField<SpeculationMode, 28, 2>>::encode::<{ BIT_FIELD_SHIFT_28 }>(speculation_mode)
+                | <BitField<ConvertReceiverMode, 30, 2>>::encode(convert_mode),
             frequency,
             feedback,
         }
@@ -309,7 +312,9 @@ impl CallParameters {
     /// without extra args in CallParameters.
     #[inline]
     pub unsafe fn arity(this: *const Self) -> usize {
-        BitFieldUsize26::decode_u32_4::<{ BitFieldUsize26::MASK_USIZE }, { BIT_FIELD_SHIFT_0 }>((*this).bit_field)
+        <BitField<usize, 0, 26>>::decode::<{ <BitField<usize, 0, 26>>::MASK_USIZE }, { BIT_FIELD_SHIFT_0 }>(
+            (*this).bit_field,
+        )
     }
 
     #[inline]
@@ -322,7 +327,7 @@ impl CallParameters {
 
     #[inline]
     pub unsafe fn convert_mode(this: *const Self) -> ConvertReceiverMode {
-        BitFieldConvertReceiverMode::decode_convert_receiver_mode((*this).bit_field)
+        <BitField<ConvertReceiverMode, 30, 2>>::decode((*this).bit_field)
     }
 
     #[inline]
@@ -330,15 +335,15 @@ impl CallParameters {
 
     #[inline]
     pub unsafe fn speculation_mode(this: *const Self) -> SpeculationMode {
-        BitFieldSpeculationMode28::decode_u32_14::<
-            { BitFieldSpeculationMode28::MASK_SPECULATION_MODE },
+        <BitField<SpeculationMode, 28, 2>>::decode::<
+            { <BitField<SpeculationMode, 28, 2>>::MASK_SPECULATION_MODE },
             { BIT_FIELD_SHIFT_28 },
         >((*this).bit_field)
     }
 
     #[inline]
     pub unsafe fn feedback_relation(this: *const Self) -> CallFeedbackRelation {
-        BitFieldCallFeedbackRelation::decode_call_feedback_relation((*this).bit_field)
+        <BitField<CallFeedbackRelation, 26, 2>>::decode((*this).bit_field)
     }
 
     #[inline]
@@ -352,18 +357,15 @@ impl CallParameters {
 #[inline]
 pub unsafe fn hash_value_call_parameters(p: *const CallParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_u32((*p).bit_field, &raw const (*p).frequency, &feedback_hash.call(&raw const (*p).feedback))
+    hash_combine_usize::<u32, *const CallFrequency, CallFrequency>(
+        (*p).bit_field,
+        &raw const (*p).frequency,
+        &feedback_hash.call(&raw const (*p).feedback),
+    )
 }
 
-impl Eq for CallParameters {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, that: *const Self) -> bool { CallParameters::eq(this, that) }
-}
-
-impl HashValue for *const CallParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_call_parameters(p) }
-}
+rt::forward!(CallParameters as Eq: eq(this: *const Self, that: *const Self) -> bool = Self::eq);
+rt::forward!(*const CallParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_call_parameters);
 
 /// Defines the arity and the ID for a runtime function call. This is used as a
 /// parameter by JSCallRuntime operators.
@@ -401,7 +403,8 @@ pub struct ContextAccess {
 impl ContextAccess {
     #[inline]
     pub unsafe fn depth(self) -> usize {
-        BitFieldU32_1_31::decode_u32_3::<{ BIT_FIELD_MASK_1 }, { BIT_FIELD_SHIFT_1 }>(self.immutable_and_depth) as usize
+        BitField::<u32, 1, 31, u32>::decode::<{ BIT_FIELD_MASK_1 }, { BIT_FIELD_SHIFT_1 }>(self.immutable_and_depth)
+            as usize
     }
 
     #[inline]
@@ -409,7 +412,7 @@ impl ContextAccess {
 
     #[inline]
     pub unsafe fn immutable(self) -> bool {
-        BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>(self.immutable_and_depth)
+        <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(self.immutable_and_depth)
     }
 }
 
@@ -484,35 +487,35 @@ impl FeedbackParameter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbeddedHintParameter {
-    pub hint: VariantCompareOperationHint,
+    pub hint: VariantBinaryOperationHint,
 }
 
 impl EmbeddedHintParameter {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { hint: VariantCompareOperationHint::from_arg::<monostate>(rt::zeroed!(monostate)) }
+        Self { hint: VariantBinaryOperationHint::from_0::<monostate, monostate>(rt::zeroed!(monostate)) }
     }
 
     #[inline]
     pub unsafe fn with_hint(hint: CompareOperationHint) -> Self {
-        Self {
-            hint: VariantCompareOperationHint::from_arg_1::<CompareOperationHint, *const CompareOperationHint>(hint),
-        }
+        Self { hint: VariantBinaryOperationHint::new::<CompareOperationHint, *const CompareOperationHint>(hint) }
     }
 
     #[inline]
     pub unsafe fn with_hint_binary_operation_hint(hint: BinaryOperationHint) -> Self {
-        Self { hint: VariantCompareOperationHint::from_arg_binary_operation_hint(hint) }
+        Self { hint: VariantBinaryOperationHint::from_2::<BinaryOperationHint, *const BinaryOperationHint>(hint) }
     }
 
     #[inline]
     pub unsafe fn invalid() -> Self { Self::new() }
 
     #[inline]
-    pub unsafe fn is_invalid(this: *const Self) -> bool { holds_alternative_monostate((*this).hint) }
+    pub unsafe fn is_invalid(this: *const Self) -> bool {
+        holds_alternative::<VariantBinaryOperationHint, 0>((*this).hint)
+    }
 
     #[inline]
-    pub unsafe fn hint(this: *const Self) -> *const VariantCompareOperationHint { &raw const (*this).hint }
+    pub unsafe fn hint(this: *const Self) -> *const VariantBinaryOperationHint { &raw const (*this).hint }
 }
 
 /// Defines the property of an object for a named access. This is
@@ -633,13 +636,13 @@ impl PropertyAccess {
 #[derive(Clone, Copy)]
 pub struct CreateArrayParameters {
     pub arity: usize,
-    pub site: OptionalRef<AllocationSiteRef>,
+    pub site: OptionalAllocationSiteRef,
     pub feedback: FeedbackSource,
 }
 
 impl CreateArrayParameters {
     #[inline]
-    pub unsafe fn new(arity: usize, site: OptionalRef<AllocationSiteRef>, feedback: FeedbackSource) -> Self {
+    pub unsafe fn new(arity: usize, site: OptionalAllocationSiteRef, feedback: FeedbackSource) -> Self {
         Self { arity, site, feedback }
     }
 
@@ -647,7 +650,7 @@ impl CreateArrayParameters {
     pub unsafe fn arity(this: *const Self) -> usize { (*this).arity }
 
     #[inline]
-    pub unsafe fn site(this: *const Self) -> OptionalRef<AllocationSiteRef> { (*this).site }
+    pub unsafe fn site(this: *const Self) -> OptionalAllocationSiteRef { (*this).site }
 
     #[inline]
     pub unsafe fn call_feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
@@ -1195,10 +1198,7 @@ const _: () = assert!(JSCallOrConstructNode::EXTRA_INPUT_COUNT == ConstructParam
 impl JSCallOrConstructNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
-        Self {
-            vptr: &raw const JS_CALL_OR_CONSTRUCT_NODE_VTABLE.0.0.slots as *const rt::Table,
-            base: JSNodeWrapperBase::new(node),
-        }
+        Self { vptr: rt::table!(JS_CALL_OR_CONSTRUCT_NODE_VTABLE), base: JSNodeWrapperBase::new(node) }
     }
 
     #[inline]
@@ -1241,31 +1241,27 @@ impl JSCallOrConstructNode {
 
     #[inline]
     pub unsafe fn last_argument_index(this: *const Self) -> i32 {
-        Self::argument_index(
-            ((**(this as *const *const JSCallOrConstructNodeVtable)).argument_count)(this).wrapping_sub(1),
-        )
+        Self::argument_index(Self::argument_count(this).wrapping_sub(1))
     }
 
     #[inline]
     pub unsafe fn last_argument(this: *const Self) -> TNode<Object> {
-        Self::argument(
-            this,
-            ((**(this as *const *const JSCallOrConstructNodeVtable)).argument_count)(this).wrapping_sub(1),
-        )
+        Self::argument(this, Self::argument_count(this).wrapping_sub(1))
     }
 
     #[inline]
     pub unsafe fn argument_or(this: *const Self, i: i32, default_value: TNode<Object>) -> TNode<Object> {
-        if i < ((**(this as *const *const JSCallOrConstructNodeVtable)).argument_count)(this) {
-            Self::argument(this, i)
-        } else {
-            default_value
-        }
+        if i < Self::argument_count(this) { Self::argument(this, i) } else { default_value }
     }
 
     #[inline]
     pub unsafe fn argument_or_undefined(this: *const Self, i: i32, jsgraph: *mut JSGraph) -> TNode<Object> {
         Self::argument_or(this, i, TNode::<Object>::from_t_node_oddball(undefined_constant(jsgraph)))
+    }
+
+    #[inline(always)]
+    pub unsafe fn argument_count(this: *const Self) -> i32 {
+        ((**(this as *const *const JSCallOrConstructNodeVtable)).argument_count)(this)
     }
 
     #[inline]
@@ -1275,9 +1271,7 @@ impl JSCallOrConstructNode {
 
     #[inline]
     pub unsafe fn feedback_vector_index(this: *const Self) -> i32 {
-        Self::feedback_vector_index_for_argc(((**(this as *const *const JSCallOrConstructNodeVtable)).argument_count)(
-            this,
-        ))
+        Self::feedback_vector_index_for_argc(Self::argument_count(this))
     }
 
     #[inline]
@@ -1304,21 +1298,27 @@ pub static JS_CALL_OR_CONSTRUCT_NODE_VTABLE: rt::Const<(rt::VTable<JSCallOrConst
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSCallNodeBaseVtable<const OPCODES0: i32> {
+pub struct JSCallNodeBase<const OPCODES0: i32> {
     pub base: JSCallOrConstructNode,
 }
+
+pub type JSCallWithSpreadNode = JSCallNodeBase<1000>;
+
+pub type JSCallNode = JSCallNodeBase<997>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSCallNodeBaseVtable999 {
+pub struct JSCallWithArrayLikeOrSpreadNode {
     pub base: JSCallOrConstructNode,
 }
 
-impl JSCallNodeBaseVtable<1000> {
+pub type JSCallWithArrayLikeNode = JSCallNodeBase<999>;
+
+impl JSCallWithSpreadNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = &raw const JS_CALL_NODE_BASE_1000_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(JS_CALL_NODE_BASE_1000_VTABLE);
         this
     }
 
@@ -1330,11 +1330,11 @@ impl JSCallNodeBaseVtable<1000> {
     }
 }
 
-impl JSCallNodeBaseVtable<997> {
+impl JSCallNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = &raw const JS_CALL_NODE_BASE_997_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(JS_CALL_NODE_BASE_997_VTABLE);
         this
     }
 
@@ -1349,11 +1349,11 @@ impl JSCallNodeBaseVtable<997> {
     }
 }
 
-impl JSCallNodeBaseVtable999 {
+impl JSCallWithArrayLikeOrSpreadNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = &raw const JS_CALL_NODE_BASE_VTABLE999_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(JS_CALL_WITH_ARRAY_LIKE_OR_SPREAD_NODE_VTABLE);
         this
     }
 
@@ -1370,11 +1370,11 @@ impl JSCallNodeBaseVtable999 {
     }
 }
 
-impl JSCallNodeBaseVtable<999> {
+impl JSCallWithArrayLikeNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = &raw const JS_CALL_NODE_BASE_999_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(JS_CALL_NODE_BASE_999_VTABLE);
         this
     }
 
@@ -1386,7 +1386,7 @@ impl JSCallNodeBaseVtable<999> {
     }
 }
 
-impl<const OPCODES0: i32> JSCallNodeBaseVtable<OPCODES0> {
+impl<const OPCODES0: i32> JSCallNodeBase<OPCODES0> {
     #[inline]
     pub unsafe fn parameters(this: *const Self) -> *const CallParameters {
         call_parameters_of(Node::op((*this).base.base.base.node()))
@@ -1408,42 +1408,48 @@ impl<const OPCODES0: i32> JSCallNodeBaseVtable<OPCODES0> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSCallNodeBaseVtable_2<const OPCODES0: i32> {
-    pub argument_count: unsafe fn(*const JSCallNodeBaseVtable<OPCODES0>) -> i32,
+pub struct JSCallNodeBaseVtable<const OPCODES0: i32> {
+    pub argument_count: unsafe fn(*const JSCallNodeBase<OPCODES0>) -> i32,
 }
 
-pub static JS_CALL_NODE_BASE_1000_VTABLE: rt::Const<(rt::VTable<JSCallNodeBaseVtable_2<1000>>,)> =
+pub type JSCallWithSpreadNodeVtable = JSCallNodeBaseVtable<1000>;
+
+pub static JS_CALL_NODE_BASE_1000_VTABLE: rt::Const<(rt::VTable<JSCallWithSpreadNodeVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: JSCallNodeBaseVtable_2::<1000> { argument_count: JSCallNodeBaseVtable::<1000>::argument_count },
+        slots: JSCallWithSpreadNodeVtable { argument_count: JSCallWithSpreadNode::argument_count },
     },));
 
-pub static JS_CALL_NODE_BASE_997_VTABLE: rt::Const<(rt::VTable<JSCallNodeBaseVtable_2<997>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: JSCallNodeBaseVtable_2::<997> { argument_count: JSCallNodeBaseVtable::<997>::argument_count },
-    },));
+pub type JSCallNodeVtable = JSCallNodeBaseVtable<997>;
+
+pub static JS_CALL_NODE_BASE_997_VTABLE: rt::Const<(rt::VTable<JSCallNodeVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSCallNodeVtable { argument_count: JSCallNode::argument_count },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSCallNodeBaseVtable999Vtable {
-    pub argument_count: unsafe fn(*const JSCallNodeBaseVtable999) -> i32,
+pub struct JSCallWithArrayLikeOrSpreadNodeVtable {
+    pub argument_count: unsafe fn(*const JSCallWithArrayLikeOrSpreadNode) -> i32,
 }
 
-pub static JS_CALL_NODE_BASE_VTABLE999_VTABLE: rt::Const<(rt::VTable<JSCallNodeBaseVtable999Vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: JSCallNodeBaseVtable999Vtable { argument_count: JSCallNodeBaseVtable999::argument_count },
-    },));
+pub static JS_CALL_WITH_ARRAY_LIKE_OR_SPREAD_NODE_VTABLE: rt::Const<(
+    rt::VTable<JSCallWithArrayLikeOrSpreadNodeVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSCallWithArrayLikeOrSpreadNodeVtable { argument_count: JSCallWithArrayLikeOrSpreadNode::argument_count },
+},));
 
-pub static JS_CALL_NODE_BASE_999_VTABLE: rt::Const<(rt::VTable<JSCallNodeBaseVtable_2<999>>,)> =
+pub type JSCallWithArrayLikeNodeVtable = JSCallNodeBaseVtable<999>;
+
+pub static JS_CALL_NODE_BASE_999_VTABLE: rt::Const<(rt::VTable<JSCallWithArrayLikeNodeVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: JSCallNodeBaseVtable_2::<999> { argument_count: JSCallNodeBaseVtable::<999>::argument_count },
+        slots: JSCallWithArrayLikeNodeVtable { argument_count: JSCallWithArrayLikeNode::argument_count },
     },));
 
 #[repr(C)]
@@ -1456,7 +1462,7 @@ impl JSWasmCallNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = &raw const JS_WASM_CALL_NODE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(JS_WASM_CALL_NODE_VTABLE);
         this
     }
 
@@ -1495,15 +1501,23 @@ pub static JS_WASM_CALL_NODE_VTABLE: rt::Const<(rt::VTable<JSWasmCallNodeVtable>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSConstructNodeBaseVtable<const OPCODE: i32> {
+pub struct JSConstructNodeBase<const OPCODE: i32> {
     pub base: JSCallOrConstructNode,
 }
 
-impl JSConstructNodeBaseVtable<1003> {
+pub type JSConstructForwardAllArgsNode = JSConstructNodeBase<1003>;
+
+pub type JSConstructNode = JSConstructNodeBase<1004>;
+
+pub type JSConstructWithArrayLikeNode = JSConstructNodeBase<1005>;
+
+pub type JSConstructWithSpreadNode = JSConstructNodeBase<1006>;
+
+impl JSConstructForwardAllArgsNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = &raw const JS_CONSTRUCT_NODE_BASE_1003_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(JS_CONSTRUCT_NODE_BASE_1003_VTABLE);
         this
     }
 
@@ -1515,11 +1529,11 @@ impl JSConstructNodeBaseVtable<1003> {
     }
 }
 
-impl JSConstructNodeBaseVtable<1004> {
+impl JSConstructNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = &raw const JS_CONSTRUCT_NODE_BASE_1004_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(JS_CONSTRUCT_NODE_BASE_1004_VTABLE);
         this
     }
 
@@ -1542,11 +1556,11 @@ impl JSConstructNodeBaseVtable<1004> {
     }
 }
 
-impl JSConstructNodeBaseVtable<1005> {
+impl JSConstructWithArrayLikeNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = &raw const JS_CONSTRUCT_NODE_BASE_1005_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(JS_CONSTRUCT_NODE_BASE_1005_VTABLE);
         this
     }
 
@@ -1558,11 +1572,11 @@ impl JSConstructNodeBaseVtable<1005> {
     }
 }
 
-impl JSConstructNodeBaseVtable<1006> {
+impl JSConstructWithSpreadNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = &raw const JS_CONSTRUCT_NODE_BASE_1006_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(JS_CONSTRUCT_NODE_BASE_1006_VTABLE);
         this
     }
 
@@ -1574,7 +1588,7 @@ impl JSConstructNodeBaseVtable<1006> {
     }
 }
 
-impl<const OPCODE: i32> JSConstructNodeBaseVtable<OPCODE> {
+impl<const OPCODE: i32> JSConstructNodeBase<OPCODE> {
     #[inline]
     pub unsafe fn parameters(this: *const Self) -> *const ConstructParameters {
         construct_parameters_of(Node::op((*this).base.base.base.node()))
@@ -1588,44 +1602,44 @@ impl<const OPCODE: i32> JSConstructNodeBaseVtable<OPCODE> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSConstructNodeBaseVtable_2<const OPCODE: i32> {
-    pub argument_count: unsafe fn(*const JSConstructNodeBaseVtable<OPCODE>) -> i32,
+pub struct JSConstructNodeBaseVtable<const OPCODE: i32> {
+    pub argument_count: unsafe fn(*const JSConstructNodeBase<OPCODE>) -> i32,
 }
 
-pub static JS_CONSTRUCT_NODE_BASE_1003_VTABLE: rt::Const<(rt::VTable<JSConstructNodeBaseVtable_2<1003>>,)> =
+pub type JSConstructForwardAllArgsNodeVtable = JSConstructNodeBaseVtable<1003>;
+
+pub static JS_CONSTRUCT_NODE_BASE_1003_VTABLE: rt::Const<(rt::VTable<JSConstructForwardAllArgsNodeVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: JSConstructNodeBaseVtable_2::<1003> {
-            argument_count: JSConstructNodeBaseVtable::<1003>::argument_count,
-        },
+        slots: JSConstructForwardAllArgsNodeVtable { argument_count: JSConstructForwardAllArgsNode::argument_count },
     },));
 
-pub static JS_CONSTRUCT_NODE_BASE_1004_VTABLE: rt::Const<(rt::VTable<JSConstructNodeBaseVtable_2<1004>>,)> =
+pub type JSConstructNodeVtable = JSConstructNodeBaseVtable<1004>;
+
+pub static JS_CONSTRUCT_NODE_BASE_1004_VTABLE: rt::Const<(rt::VTable<JSConstructNodeVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: JSConstructNodeBaseVtable_2::<1004> {
-            argument_count: JSConstructNodeBaseVtable::<1004>::argument_count,
-        },
+        slots: JSConstructNodeVtable { argument_count: JSConstructNode::argument_count },
     },));
 
-pub static JS_CONSTRUCT_NODE_BASE_1005_VTABLE: rt::Const<(rt::VTable<JSConstructNodeBaseVtable_2<1005>>,)> =
+pub type JSConstructWithArrayLikeNodeVtable = JSConstructNodeBaseVtable<1005>;
+
+pub static JS_CONSTRUCT_NODE_BASE_1005_VTABLE: rt::Const<(rt::VTable<JSConstructWithArrayLikeNodeVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: JSConstructNodeBaseVtable_2::<1005> {
-            argument_count: JSConstructNodeBaseVtable::<1005>::argument_count,
-        },
+        slots: JSConstructWithArrayLikeNodeVtable { argument_count: JSConstructWithArrayLikeNode::argument_count },
     },));
 
-pub static JS_CONSTRUCT_NODE_BASE_1006_VTABLE: rt::Const<(rt::VTable<JSConstructNodeBaseVtable_2<1006>>,)> =
+pub type JSConstructWithSpreadNodeVtable = JSConstructNodeBaseVtable<1006>;
+
+pub static JS_CONSTRUCT_NODE_BASE_1006_VTABLE: rt::Const<(rt::VTable<JSConstructWithSpreadNodeVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: JSConstructNodeBaseVtable_2::<1006> {
-            argument_count: JSConstructNodeBaseVtable::<1006>::argument_count,
-        },
+        slots: JSConstructWithSpreadNodeVtable { argument_count: JSConstructWithSpreadNode::argument_count },
     },));
 
 #[repr(C)]
@@ -1929,7 +1943,7 @@ impl JSFindNonDefaultConstructorOrConstructNode {
     }
 }
 
-pub unsafe fn address_or_null(ref_: OptionalRef<AllocationSiteRef>) -> usize {
+pub unsafe fn address_or_null(ref_: OptionalAllocationSiteRef) -> usize {
     if !ref_.has_value() {
         return NULL_ADDRESS;
     }
@@ -1943,37 +1957,40 @@ pub unsafe fn undefined_constant(jsgraph: *mut JSGraph) -> TNode<Oddball> {
 
 impl JSCreateClosureNode {
     pub unsafe fn get_feedback_cell_ref_checked(this: *const Self, broker: *mut JSHeapBroker) -> FeedbackCellRef {
-        let m = HeapObjectMatcherImpl::new((*this).feedback_cell().to_node_ptr());
-        check!(ValueMatcherHeapObject::has_resolved_value(&raw const m.base), c"m.HasResolvedValue()");
+        let m = HeapObjectMatcher::new((*this).feedback_cell().to_node_ptr());
+        check!(
+            ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+                &raw const m.base
+            ),
+            c"m.HasResolvedValue()"
+        );
         make_ref_handle::<FeedbackCell, FeedbackCellRef>(
             broker,
-            cast::<Handle<HeapObject>, Handle<FeedbackCell>, FeedbackCell, HeapObject>(
-                *ValueMatcherHeapObject::resolved_value(&raw const m.base),
-            ),
+            cast::<Handle<HeapObject>, Handle<FeedbackCell>, FeedbackCell, HeapObject>(*ValueMatcher::<
+                Handle<HeapObject>,
+                { IrOpcodeValue::HeapConstant as u32 },
+            >::resolved_value(
+                &raw const m.base
+            )),
         )
     }
 }
 
-pub unsafe fn print_call_frequency(os: *mut basic_ostream, f: *const CallFrequency) -> *mut basic_ostream {
+pub unsafe fn print_call_frequency(os: *mut ostream, f: *const CallFrequency) -> *mut ostream {
     if (*f).is_unknown() {
         return print_str(os, c"unknown".as_ptr());
     }
-    basic_ostream::shl_f32(os, (*f).value())
+    ostream::shl_f32(os, (*f).value())
 }
 
 pub unsafe fn print_construct_forward_varargs_parameters(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     p: *const ConstructForwardVarargsParameters,
-) -> *mut basic_ostream {
-    basic_ostream::shl_u32(print_str(basic_ostream::shl_usize(os, (*p).arity()), c", ".as_ptr()), (*p).start_index())
+) -> *mut ostream {
+    ostream::shl_u32(print_str(ostream::shl_usize(os, (*p).arity()), c", ".as_ptr()), (*p).start_index())
 }
 
-impl PrintOpcode<*const ConstructForwardVarargsParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const ConstructForwardVarargsParameters) -> Self {
-        print_construct_forward_varargs_parameters(os, p)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const ConstructForwardVarargsParameters>: print_opcode(os: Self, p: *const ConstructForwardVarargsParameters) -> Self = print_construct_forward_varargs_parameters);
 
 pub unsafe fn construct_forward_varargs_parameters_of(op: *const Operator) -> *const ConstructForwardVarargsParameters {
     op_parameter::<
@@ -1989,43 +2006,32 @@ pub unsafe fn eq(lhs: *const ConstructParameters, rhs: *const ConstructParameter
         && feedback_source::eq(*ConstructParameters::feedback(lhs), *ConstructParameters::feedback(rhs))
 }
 
-impl external_reference::Eq for *const ConstructParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq(lhs, rhs) }
-}
-
 pub unsafe fn ne(lhs: *const ConstructParameters, rhs: *const ConstructParameters) -> bool { !eq(lhs, rhs) }
 
 pub unsafe fn hash_value_construct_parameters(p: *const ConstructParameters) -> usize {
-    hash_combine_u32(
+    hash_combine_usize::<u32, *const CallFrequency, CallFrequency>(
         ConstructParameters::arity(p),
         ConstructParameters::frequency(p),
         &rt::zeroed!(FeedbackSourceHash).call(ConstructParameters::feedback(p)),
     )
 }
 
-impl HashValue for *const ConstructParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_construct_parameters(p) }
-}
+rt::forward!(*const ConstructParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_construct_parameters);
 
-pub unsafe fn print_construct_parameters(os: *mut basic_ostream, p: *const ConstructParameters) -> *mut basic_ostream {
+pub unsafe fn print_construct_parameters(os: *mut ostream, p: *const ConstructParameters) -> *mut ostream {
     print_call_frequency(
-        print_str(basic_ostream::shl_u32(os, ConstructParameters::arity(p)), c", ".as_ptr()),
+        print_str(ostream::shl_u32(os, ConstructParameters::arity(p)), c", ".as_ptr()),
         ConstructParameters::frequency(p),
     )
 }
 
-impl PrintOpcode<*const ConstructParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const ConstructParameters) -> Self { print_construct_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const ConstructParameters>: print_opcode(os: Self, p: *const ConstructParameters) -> Self = print_construct_parameters);
 
 pub unsafe fn construct_parameters_of(op: *const Operator) -> *const ConstructParameters {
     op_parameter::<ConstructParameters, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>>(op)
 }
 
-pub unsafe fn print_call_parameters(os: *mut basic_ostream, p: *const CallParameters) -> *mut basic_ostream {
+pub unsafe fn print_call_parameters(os: *mut ostream, p: *const CallParameters) -> *mut ostream {
     print_call_feedback_relation(
         print_str(
             print_speculation_mode(
@@ -2033,7 +2039,7 @@ pub unsafe fn print_call_parameters(os: *mut basic_ostream, p: *const CallParame
                     print_convert_receiver_mode(
                         print_str(
                             print_call_frequency(
-                                print_str(basic_ostream::shl_usize(os, CallParameters::arity(p)), c", ".as_ptr()),
+                                print_str(ostream::shl_usize(os, CallParameters::arity(p)), c", ".as_ptr()),
                                 CallParameters::frequency(p),
                             ),
                             c", ".as_ptr(),
@@ -2050,28 +2056,20 @@ pub unsafe fn print_call_parameters(os: *mut basic_ostream, p: *const CallParame
     )
 }
 
-impl PrintOpcode<*const CallParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const CallParameters) -> Self { print_call_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CallParameters>: print_opcode(os: Self, p: *const CallParameters) -> Self = print_call_parameters);
 
 pub unsafe fn call_parameters_of(op: *const Operator) -> *const CallParameters {
     op_parameter::<CallParameters, OpEqualTo<CallParameters>, OpHash<CallParameters>>(op)
 }
 
 pub unsafe fn print_call_forward_varargs_parameters(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     p: *const CallForwardVarargsParameters,
-) -> *mut basic_ostream {
-    basic_ostream::shl_u32(print_str(basic_ostream::shl_usize(os, (*p).arity()), c", ".as_ptr()), (*p).start_index())
+) -> *mut ostream {
+    ostream::shl_u32(print_str(ostream::shl_usize(os, (*p).arity()), c", ".as_ptr()), (*p).start_index())
 }
 
-impl PrintOpcode<*const CallForwardVarargsParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const CallForwardVarargsParameters) -> Self {
-        print_call_forward_varargs_parameters(os, p)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CallForwardVarargsParameters>: print_opcode(os: Self, p: *const CallForwardVarargsParameters) -> Self = print_call_forward_varargs_parameters);
 
 pub unsafe fn call_forward_varargs_parameters_of(op: *const Operator) -> *const CallForwardVarargsParameters {
     op_parameter::<
@@ -2085,11 +2083,6 @@ pub unsafe fn eq_call_runtime_parameters(lhs: *const CallRuntimeParameters, rhs:
     (*lhs).id() == (*rhs).id() && (*lhs).arity() == (*rhs).arity()
 }
 
-impl external_reference::Eq for *const CallRuntimeParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_call_runtime_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_call_runtime_parameters(lhs: *const CallRuntimeParameters, rhs: *const CallRuntimeParameters) -> bool {
     !eq_call_runtime_parameters(lhs, rhs)
 }
@@ -2098,22 +2091,13 @@ pub unsafe fn hash_value_call_runtime_parameters(p: *const CallRuntimeParameters
     hash_combine_7::<FunctionId, usize, FunctionId>((*p).id(), &(*p).arity())
 }
 
-impl HashValue for *const CallRuntimeParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_call_runtime_parameters(p) }
+rt::forward!(*const CallRuntimeParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_call_runtime_parameters);
+
+pub unsafe fn print_call_runtime_parameters(os: *mut ostream, p: *const CallRuntimeParameters) -> *mut ostream {
+    ostream::shl_usize(print_str(print_function_id(os, (*p).id()), c", ".as_ptr()), (*p).arity())
 }
 
-pub unsafe fn print_call_runtime_parameters(
-    os: *mut basic_ostream,
-    p: *const CallRuntimeParameters,
-) -> *mut basic_ostream {
-    basic_ostream::shl_usize(print_str(print_function_id(os, (*p).id()), c", ".as_ptr()), (*p).arity())
-}
-
-impl PrintOpcode<*const CallRuntimeParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const CallRuntimeParameters) -> Self { print_call_runtime_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CallRuntimeParameters>: print_opcode(os: Self, p: *const CallRuntimeParameters) -> Self = print_call_runtime_parameters);
 
 pub unsafe fn call_runtime_parameters_of(op: *const Operator) -> *const CallRuntimeParameters {
     op_parameter::<CallRuntimeParameters, OpEqualTo<CallRuntimeParameters>, OpHash<CallRuntimeParameters>>(op)
@@ -2121,12 +2105,16 @@ pub unsafe fn call_runtime_parameters_of(op: *const Operator) -> *const CallRunt
 
 impl ContextAccess {
     pub unsafe fn construct(this: *mut Self, depth: usize, index: usize, immutable: bool) {
-        (*this).immutable_and_depth = BitFieldBool0U32::encode_bool::<{ BIT_FIELD_SHIFT_0 }>(immutable)
-            | BitFieldU32_1_31::encode_u32::<{ BitFieldU32_1_31::MAX }, { BIT_FIELD_SHIFT_1 }>(depth as u32);
+        (*this).immutable_and_depth = <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(immutable)
+            | BitField::<u32, 1, 31, u32>::encode::<{ BitField::<u32, 1, 31, u32>::MAX }, { BIT_FIELD_SHIFT_1 }>(
+                depth as u32,
+            );
         (*this).index = index as u32;
-        let _cmp = cmp_eq_impl_u32(
+        let _cmp = cmp_eq_impl_usize(
             depth,
-            BitFieldU32_1_31::decode_u32_3::<{ BIT_FIELD_MASK_1 }, { BIT_FIELD_SHIFT_1 }>((*this).immutable_and_depth),
+            BitField::<u32, 1, 31, u32>::decode::<{ BIT_FIELD_MASK_1 }, { BIT_FIELD_SHIFT_1 }>(
+                (*this).immutable_and_depth,
+            ),
         );
         rt::check!(_cmp, v8_fatal, c"depth == DepthField::decode(immutable_and_depth_)");
     }
@@ -2136,41 +2124,27 @@ pub unsafe fn eq_context_access(lhs: *const ContextAccess, rhs: *const ContextAc
     (*lhs).depth() == (*rhs).depth() && (*lhs).index() == (*rhs).index() && (*lhs).immutable() == (*rhs).immutable()
 }
 
-impl external_reference::Eq for *const ContextAccess {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_context_access(lhs, rhs) }
-}
-
 pub unsafe fn ne_context_access(lhs: *const ContextAccess, rhs: *const ContextAccess) -> bool {
     !eq_context_access(lhs, rhs)
 }
 
 pub unsafe fn hash_value_context_access(access: *const ContextAccess) -> usize {
-    hash_combine_6::<usize, usize, bool>((*access).depth(), &(*access).index(), &(*access).immutable())
+    hash_combine_5::<usize, usize, bool>((*access).depth(), &(*access).index(), &(*access).immutable())
 }
 
-impl HashValue for *const ContextAccess {
-    #[inline(always)]
-    unsafe fn hash_value(access: Self) -> usize { hash_value_context_access(access) }
-}
+rt::forward!(*const ContextAccess as HashValueWithP: hash_value(access: Self) -> usize = hash_value_context_access);
 
-pub unsafe fn print_context_access(os: *mut basic_ostream, access: *const ContextAccess) -> *mut basic_ostream {
-    basic_ostream::shl_bool(
+pub unsafe fn print_context_access(os: *mut ostream, access: *const ContextAccess) -> *mut ostream {
+    ostream::shl_bool(
         print_str(
-            basic_ostream::shl_usize(
-                print_str(basic_ostream::shl_usize(os, (*access).depth()), c", ".as_ptr()),
-                (*access).index(),
-            ),
+            ostream::shl_usize(print_str(ostream::shl_usize(os, (*access).depth()), c", ".as_ptr()), (*access).index()),
             c", ".as_ptr(),
         ),
         (*access).immutable(),
     )
 }
 
-impl PrintOpcode<*const ContextAccess> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, access: *const ContextAccess) -> Self { print_context_access(os, access) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const ContextAccess>: print_opcode(os: Self, access: *const ContextAccess) -> Self = print_context_access);
 
 pub unsafe fn context_access_of(op: *const Operator) -> *const ContextAccess {
     op_parameter::<ContextAccess, OpEqualTo<ContextAccess>, OpHash<ContextAccess>>(op)
@@ -2186,11 +2160,6 @@ pub unsafe fn eq_create_function_context_parameters(
         && (*lhs).scope_type() == (*rhs).scope_type()
 }
 
-impl external_reference::Eq for *const CreateFunctionContextParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_create_function_context_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_create_function_context_parameters(
     lhs: *const CreateFunctionContextParameters,
     rhs: *const CreateFunctionContextParameters,
@@ -2201,34 +2170,26 @@ pub unsafe fn ne_create_function_context_parameters(
 pub unsafe fn hash_value_create_function_context_parameters(
     parameters: *const CreateFunctionContextParameters,
 ) -> usize {
-    hash_combine_usize_ptr(
+    hash_combine_i32_4::<*mut usize>(
         ScopeInfoRef::object(&raw const (*parameters).scope_info).base.location(),
         &(*parameters).slot_count(),
         &((*parameters).scope_type() as i32),
     )
 }
 
-impl HashValue for *const CreateFunctionContextParameters {
-    #[inline(always)]
-    unsafe fn hash_value(parameters: Self) -> usize { hash_value_create_function_context_parameters(parameters) }
-}
+rt::forward!(*const CreateFunctionContextParameters as HashValueWithP: hash_value(parameters: Self) -> usize = hash_value_create_function_context_parameters);
 
 pub unsafe fn print_create_function_context_parameters(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     parameters: *const CreateFunctionContextParameters,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     print_scope_type(
-        print_str(basic_ostream::shl_i32(os, (*parameters).slot_count()), c", ".as_ptr()),
+        print_str(ostream::shl_i32(os, (*parameters).slot_count()), c", ".as_ptr()),
         (*parameters).scope_type(),
     )
 }
 
-impl PrintOpcode<*const CreateFunctionContextParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, parameters: *const CreateFunctionContextParameters) -> Self {
-        print_create_function_context_parameters(os, parameters)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CreateFunctionContextParameters>: print_opcode(os: Self, parameters: *const CreateFunctionContextParameters) -> Self = print_create_function_context_parameters);
 
 pub unsafe fn create_function_context_parameters_of(op: *const Operator) -> *const CreateFunctionContextParameters {
     op_parameter::<
@@ -2251,11 +2212,6 @@ pub unsafe fn eq_define_named_own_property_parameters(
         )
 }
 
-impl external_reference::Eq for *const DefineNamedOwnPropertyParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_define_named_own_property_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_define_named_own_property_parameters(
     lhs: *const DefineNamedOwnPropertyParameters,
     rhs: *const DefineNamedOwnPropertyParameters,
@@ -2264,22 +2220,19 @@ pub unsafe fn ne_define_named_own_property_parameters(
 }
 
 pub unsafe fn hash_value_define_named_own_property_parameters(p: *const DefineNamedOwnPropertyParameters) -> usize {
-    hash_combine_usize::<bool>(
+    hash_combine_usize::<bool, *mut usize, *mut usize>(
         DefineNamedOwnPropertyParameters::in_literal(p),
         NameRef::object(&raw const (*p).name).base.location(),
         &rt::zeroed!(FeedbackSourceHash).call(DefineNamedOwnPropertyParameters::feedback(p)),
     )
 }
 
-impl HashValue for *const DefineNamedOwnPropertyParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_define_named_own_property_parameters(p) }
-}
+rt::forward!(*const DefineNamedOwnPropertyParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_define_named_own_property_parameters);
 
 pub unsafe fn print_define_named_own_property_parameters(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     p: *const DefineNamedOwnPropertyParameters,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     print_brief(
         os,
         &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
@@ -2288,12 +2241,7 @@ pub unsafe fn print_define_named_own_property_parameters(
     )
 }
 
-impl PrintOpcode<*const DefineNamedOwnPropertyParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const DefineNamedOwnPropertyParameters) -> Self {
-        print_define_named_own_property_parameters(os, p)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const DefineNamedOwnPropertyParameters>: print_opcode(os: Self, p: *const DefineNamedOwnPropertyParameters) -> Self = print_define_named_own_property_parameters);
 
 pub unsafe fn define_named_own_property_parameters_of(op: *const Operator) -> *const DefineNamedOwnPropertyParameters {
     op_parameter::<
@@ -2307,11 +2255,6 @@ pub unsafe fn eq_feedback_parameter(lhs: *const FeedbackParameter, rhs: *const F
     feedback_source::eq(*FeedbackParameter::feedback(lhs), *FeedbackParameter::feedback(rhs))
 }
 
-impl external_reference::Eq for *const FeedbackParameter {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_feedback_parameter(lhs, rhs) }
-}
-
 pub unsafe fn ne_feedback_parameter(lhs: *const FeedbackParameter, rhs: *const FeedbackParameter) -> bool {
     !eq_feedback_parameter(lhs, rhs)
 }
@@ -2320,19 +2263,13 @@ pub unsafe fn hash_value_feedback_parameter(p: *const FeedbackParameter) -> usiz
     rt::zeroed!(FeedbackSourceHash).call(FeedbackParameter::feedback(p))
 }
 
-impl HashValue for *const FeedbackParameter {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_feedback_parameter(p) }
-}
+rt::forward!(*const FeedbackParameter as HashValueWithP: hash_value(p: Self) -> usize = hash_value_feedback_parameter);
 
-pub unsafe fn print_feedback_parameter(os: *mut basic_ostream, p: *const FeedbackParameter) -> *mut basic_ostream {
+pub unsafe fn print_feedback_parameter(os: *mut ostream, p: *const FeedbackParameter) -> *mut ostream {
     print_feedback_source(os, FeedbackParameter::feedback(p))
 }
 
-impl PrintOpcode<*const FeedbackParameter> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const FeedbackParameter) -> Self { print_feedback_parameter(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const FeedbackParameter>: print_opcode(os: Self, p: *const FeedbackParameter) -> Self = print_feedback_parameter);
 
 pub unsafe fn feedback_parameter_of(op: *const Operator) -> *const FeedbackParameter {
     op_parameter::<FeedbackParameter, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(op)
@@ -2340,11 +2277,6 @@ pub unsafe fn feedback_parameter_of(op: *const Operator) -> *const FeedbackParam
 
 pub unsafe fn eq_embedded_hint_parameter(lhs: *const EmbeddedHintParameter, rhs: *const EmbeddedHintParameter) -> bool {
     eq_variant(EmbeddedHintParameter::hint(lhs), EmbeddedHintParameter::hint(rhs))
-}
-
-impl external_reference::Eq for *const EmbeddedHintParameter {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_embedded_hint_parameter(lhs, rhs) }
 }
 
 pub unsafe fn ne_embedded_hint_parameter(lhs: *const EmbeddedHintParameter, rhs: *const EmbeddedHintParameter) -> bool {
@@ -2355,10 +2287,7 @@ pub unsafe fn hash_value_embedded_hint_parameter(p: *const EmbeddedHintParameter
     visit_monostate::<HashValueClosure, usize>(&mut HashValueClosure { _empty: 0 }, EmbeddedHintParameter::hint(p))
 }
 
-impl HashValue for *const EmbeddedHintParameter {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_embedded_hint_parameter(p) }
-}
+rt::forward!(*const EmbeddedHintParameter as HashValueWithP: hash_value(p: Self) -> usize = hash_value_embedded_hint_parameter);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2377,29 +2306,11 @@ impl HashValueClosure {
     pub unsafe fn call_compare_operation_hint(this: *const Self, hint: CompareOperationHint) -> usize { hint as usize }
 }
 
-impl container_utils::Call<monostate, usize, monostate, 0, 0, 0> for HashValueClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, hint: monostate) -> usize { HashValueClosure::call_monostate(this, hint) }
-}
+rt::forward!(HashValueClosure as CallWithArgsAndArgs<monostate, usize, monostate, (), 0, 0, 0>: call(this: *const Self, hint: monostate) -> usize = Self::call_monostate);
+rt::forward!(HashValueClosure as CallWithArgsAndArgs<BinaryOperationHint, usize, BinaryOperationHint, (), 0, 0, 0>: call(this: *const Self, hint: BinaryOperationHint) -> usize = Self::call_binary_operation_hint);
+rt::forward!(HashValueClosure as CallWithArgsAndArgs<CompareOperationHint, usize, CompareOperationHint, (), 0, 0, 0>: call(this: *const Self, hint: CompareOperationHint) -> usize = Self::call_compare_operation_hint);
 
-impl container_utils::Call<BinaryOperationHint, usize, BinaryOperationHint, 0, 0, 0> for HashValueClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, hint: BinaryOperationHint) -> usize {
-        HashValueClosure::call_binary_operation_hint(this, hint)
-    }
-}
-
-impl container_utils::Call<CompareOperationHint, usize, CompareOperationHint, 0, 0, 0> for HashValueClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, hint: CompareOperationHint) -> usize {
-        HashValueClosure::call_compare_operation_hint(this, hint)
-    }
-}
-
-pub unsafe fn print_embedded_hint_parameter(
-    os: *mut basic_ostream,
-    p: *const EmbeddedHintParameter,
-) -> *mut basic_ostream {
+pub unsafe fn print_embedded_hint_parameter(os: *mut ostream, p: *const EmbeddedHintParameter) -> *mut ostream {
     visit_monostate_print_embedded_hint_parameter_closure(
         &mut PrintEmbeddedHintParameterClosure { os },
         EmbeddedHintParameter::hint(p),
@@ -2407,15 +2318,12 @@ pub unsafe fn print_embedded_hint_parameter(
     os
 }
 
-impl PrintOpcode<*const EmbeddedHintParameter> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const EmbeddedHintParameter) -> Self { print_embedded_hint_parameter(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const EmbeddedHintParameter>: print_opcode(os: Self, p: *const EmbeddedHintParameter) -> Self = print_embedded_hint_parameter);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrintEmbeddedHintParameterClosure {
-    pub os: *mut basic_ostream,
+    pub os: *mut ostream,
 }
 
 impl PrintEmbeddedHintParameterClosure {
@@ -2425,19 +2333,19 @@ impl PrintEmbeddedHintParameterClosure {
     #[inline]
     pub unsafe fn call<hint_auto: Copy>(this: *const Self, hint: hint_auto)
     where
-        *mut basic_ostream: PrintCompareOperationHint<hint_auto>,
+        *mut ostream: PrintCompareOperationHint<hint_auto>,
     {
-        <*mut basic_ostream as PrintCompareOperationHint<hint_auto>>::print_compare_operation_hint((*this).os, hint);
+        <*mut ostream as PrintCompareOperationHint<hint_auto>>::print_compare_operation_hint((*this).os, hint);
     }
 }
 
-pub trait Call<T, __alt_auto, const N: i32, const M: usize, U>: Sized {
-    unsafe fn call(this: *const Self, __alt: T);
+pub trait PrintCompareOperationHint<T>: Sized {
+    unsafe fn print_compare_operation_hint(os: *mut ostream, hint: T) -> *mut ostream;
 }
 
-impl<hint_auto: Copy> Call<hint_auto, hint_auto, 0, 0, ()> for PrintEmbeddedHintParameterClosure
+impl<hint_auto: Copy> CallWithAlt<hint_auto, hint_auto, 0, (), 0, 0> for PrintEmbeddedHintParameterClosure
 where
-    *mut basic_ostream: PrintCompareOperationHint<hint_auto>,
+    *mut ostream: PrintCompareOperationHint<hint_auto>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, hint: hint_auto) {
@@ -2455,27 +2363,19 @@ pub unsafe fn eq_named_access(lhs: *const NamedAccess, rhs: *const NamedAccess) 
         && feedback_source::eq(*NamedAccess::feedback(lhs), *NamedAccess::feedback(rhs))
 }
 
-impl external_reference::Eq for *const NamedAccess {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_named_access(lhs, rhs) }
-}
-
 pub unsafe fn ne_named_access(lhs: *const NamedAccess, rhs: *const NamedAccess) -> bool { !eq_named_access(lhs, rhs) }
 
 pub unsafe fn hash_value_named_access(p: *const NamedAccess) -> usize {
-    hash_combine_6::<*mut usize, LanguageMode, usize>(
+    hash_combine_5::<*mut usize, LanguageMode, usize>(
         NameRef::object(&raw const (*p).name).base.location(),
         &NamedAccess::language_mode(p),
         &rt::zeroed!(FeedbackSourceHash).call(NamedAccess::feedback(p)),
     )
 }
 
-impl HashValue for *const NamedAccess {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_named_access(p) }
-}
+rt::forward!(*const NamedAccess as HashValueWithP: hash_value(p: Self) -> usize = hash_value_named_access);
 
-pub unsafe fn print_named_access(os: *mut basic_ostream, p: *const NamedAccess) -> *mut basic_ostream {
+pub unsafe fn print_named_access(os: *mut ostream, p: *const NamedAccess) -> *mut ostream {
     print_language_mode(
         print_str(
             print_brief(
@@ -2490,35 +2390,24 @@ pub unsafe fn print_named_access(os: *mut basic_ostream, p: *const NamedAccess) 
     )
 }
 
-impl PrintOpcode<*const NamedAccess> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const NamedAccess) -> Self { print_named_access(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const NamedAccess>: print_opcode(os: Self, p: *const NamedAccess) -> Self = print_named_access);
 
 pub unsafe fn named_access_of(op: *const Operator) -> *const NamedAccess {
     op_parameter::<NamedAccess, OpEqualTo<NamedAccess>, OpHash<NamedAccess>>(op)
 }
 
-pub unsafe fn print_property_access(os: *mut basic_ostream, p: *const PropertyAccess) -> *mut basic_ostream {
+pub unsafe fn print_property_access(os: *mut ostream, p: *const PropertyAccess) -> *mut ostream {
     print_feedback_source(
         print_str(print_language_mode(os, PropertyAccess::language_mode(p)), c", ".as_ptr()),
         PropertyAccess::feedback(p),
     )
 }
 
-impl PrintOpcode<*const PropertyAccess> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const PropertyAccess) -> Self { print_property_access(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const PropertyAccess>: print_opcode(os: Self, p: *const PropertyAccess) -> Self = print_property_access);
 
 pub unsafe fn eq_property_access(lhs: *const PropertyAccess, rhs: *const PropertyAccess) -> bool {
     PropertyAccess::language_mode(lhs) == PropertyAccess::language_mode(rhs)
         && feedback_source::eq(*PropertyAccess::feedback(lhs), *PropertyAccess::feedback(rhs))
-}
-
-impl external_reference::Eq for *const PropertyAccess {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_property_access(lhs, rhs) }
 }
 
 pub unsafe fn ne_property_access(lhs: *const PropertyAccess, rhs: *const PropertyAccess) -> bool {
@@ -2530,27 +2419,19 @@ pub unsafe fn property_access_of(op: *const Operator) -> *const PropertyAccess {
 }
 
 pub unsafe fn hash_value_property_access(p: *const PropertyAccess) -> usize {
-    hash_combine::<LanguageMode, usize>(
+    hash_combine::<LanguageMode, usize, LanguageMode, usize>(
         PropertyAccess::language_mode(p),
         rt::zeroed!(FeedbackSourceHash).call(PropertyAccess::feedback(p)),
     )
 }
 
-impl HashValue for *const PropertyAccess {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_property_access(p) }
-}
+rt::forward!(*const PropertyAccess as HashValueWithP: hash_value(p: Self) -> usize = hash_value_property_access);
 
 pub unsafe fn eq_create_generator_object_parameters(
     lhs: *const CreateGeneratorObjectParameters,
     rhs: *const CreateGeneratorObjectParameters,
 ) -> bool {
     (*lhs).bytecode_array.base.location() == (*rhs).bytecode_array.base.location()
-}
-
-impl external_reference::Eq for *const CreateGeneratorObjectParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_create_generator_object_parameters(lhs, rhs) }
 }
 
 pub unsafe fn ne_create_generator_object_parameters(
@@ -2561,27 +2442,19 @@ pub unsafe fn ne_create_generator_object_parameters(
 }
 
 pub unsafe fn hash_value_create_generator_object_parameters(p: *const CreateGeneratorObjectParameters) -> usize {
-    crate::src::copies::base::hashing::hash_combine_usize((*p).bytecode_array.base.location())
+    hash_combine_2::<*mut usize, *mut usize>((*p).bytecode_array.base.location())
 }
 
-impl HashValue for *const CreateGeneratorObjectParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_create_generator_object_parameters(p) }
-}
+rt::forward!(*const CreateGeneratorObjectParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_create_generator_object_parameters);
 
 pub unsafe fn print_create_generator_object_parameters(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     p: *const CreateGeneratorObjectParameters,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>((*p).bytecode_array.deref().base.base))
 }
 
-impl PrintOpcode<*const CreateGeneratorObjectParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const CreateGeneratorObjectParameters) -> Self {
-        print_create_generator_object_parameters(os, p)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CreateGeneratorObjectParameters>: print_opcode(os: Self, p: *const CreateGeneratorObjectParameters) -> Self = print_create_generator_object_parameters);
 
 pub unsafe fn create_generator_object_parameters_of(op: *const Operator) -> *const CreateGeneratorObjectParameters {
     op_parameter::<
@@ -2597,32 +2470,21 @@ pub unsafe fn eq_load_global_parameters(lhs: *const LoadGlobalParameters, rhs: *
         && LoadGlobalParameters::typeof_mode(lhs) == LoadGlobalParameters::typeof_mode(rhs)
 }
 
-impl external_reference::Eq for *const LoadGlobalParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_load_global_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_load_global_parameters(lhs: *const LoadGlobalParameters, rhs: *const LoadGlobalParameters) -> bool {
     !eq_load_global_parameters(lhs, rhs)
 }
 
 pub unsafe fn hash_value_load_global_parameters(p: *const LoadGlobalParameters) -> usize {
-    hash_combine_i32_usize(
+    hash_combine_i32_2::<*mut usize>(
         NameRef::object(&raw const (*p).name).base.location(),
         &(LoadGlobalParameters::typeof_mode(p) as i32),
     )
 }
 
-impl HashValue for *const LoadGlobalParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_load_global_parameters(p) }
-}
+rt::forward!(*const LoadGlobalParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_load_global_parameters);
 
-pub unsafe fn print_load_global_parameters(
-    os: *mut basic_ostream,
-    p: *const LoadGlobalParameters,
-) -> *mut basic_ostream {
-    basic_ostream::shl_i32(
+pub unsafe fn print_load_global_parameters(os: *mut ostream, p: *const LoadGlobalParameters) -> *mut ostream {
+    ostream::shl_i32(
         print_str(
             print_brief(
                 os,
@@ -2636,10 +2498,7 @@ pub unsafe fn print_load_global_parameters(
     )
 }
 
-impl PrintOpcode<*const LoadGlobalParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const LoadGlobalParameters) -> Self { print_load_global_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const LoadGlobalParameters>: print_opcode(os: Self, p: *const LoadGlobalParameters) -> Self = print_load_global_parameters);
 
 pub unsafe fn load_global_parameters_of(op: *const Operator) -> *const LoadGlobalParameters {
     op_parameter::<LoadGlobalParameters, OpEqualTo<LoadGlobalParameters>, OpHash<LoadGlobalParameters>>(op)
@@ -2652,32 +2511,21 @@ pub unsafe fn eq_store_global_parameters(lhs: *const StoreGlobalParameters, rhs:
         && feedback_source::eq(*StoreGlobalParameters::feedback(lhs), *StoreGlobalParameters::feedback(rhs))
 }
 
-impl external_reference::Eq for *const StoreGlobalParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_store_global_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_store_global_parameters(lhs: *const StoreGlobalParameters, rhs: *const StoreGlobalParameters) -> bool {
     !eq_store_global_parameters(lhs, rhs)
 }
 
 pub unsafe fn hash_value_store_global_parameters(p: *const StoreGlobalParameters) -> usize {
-    hash_combine_usize::<LanguageMode>(
+    hash_combine_usize::<LanguageMode, *mut usize, *mut usize>(
         StoreGlobalParameters::language_mode(p),
         NameRef::object(&raw const (*p).name).base.location(),
         &rt::zeroed!(FeedbackSourceHash).call(StoreGlobalParameters::feedback(p)),
     )
 }
 
-impl HashValue for *const StoreGlobalParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_store_global_parameters(p) }
-}
+rt::forward!(*const StoreGlobalParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_store_global_parameters);
 
-pub unsafe fn print_store_global_parameters(
-    os: *mut basic_ostream,
-    p: *const StoreGlobalParameters,
-) -> *mut basic_ostream {
+pub unsafe fn print_store_global_parameters(os: *mut ostream, p: *const StoreGlobalParameters) -> *mut ostream {
     print_brief(
         print_str(print_language_mode(os, StoreGlobalParameters::language_mode(p)), c", ".as_ptr()),
         &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
@@ -2686,10 +2534,7 @@ pub unsafe fn print_store_global_parameters(
     )
 }
 
-impl PrintOpcode<*const StoreGlobalParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const StoreGlobalParameters) -> Self { print_store_global_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const StoreGlobalParameters>: print_opcode(os: Self, p: *const StoreGlobalParameters) -> Self = print_store_global_parameters);
 
 pub unsafe fn store_global_parameters_of(op: *const Operator) -> *const StoreGlobalParameters {
     op_parameter::<StoreGlobalParameters, OpEqualTo<StoreGlobalParameters>, OpHash<StoreGlobalParameters>>(op)
@@ -2706,33 +2551,22 @@ pub unsafe fn eq_create_array_parameters(lhs: *const CreateArrayParameters, rhs:
         && feedback_source::eq(*CreateArrayParameters::call_feedback(lhs), *CreateArrayParameters::call_feedback(rhs))
 }
 
-impl external_reference::Eq for *const CreateArrayParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_create_array_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_create_array_parameters(lhs: *const CreateArrayParameters, rhs: *const CreateArrayParameters) -> bool {
     !eq_create_array_parameters(lhs, rhs)
 }
 
 pub unsafe fn hash_value_create_array_parameters(p: *const CreateArrayParameters) -> usize {
-    hash_combine_6::<usize, usize, usize>(
+    hash_combine_5::<usize, usize, usize>(
         CreateArrayParameters::arity(p),
         &address_or_null((*p).site),
         &rt::zeroed!(FeedbackSourceHash).call(&raw const (*p).feedback),
     )
 }
 
-impl HashValue for *const CreateArrayParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_create_array_parameters(p) }
-}
+rt::forward!(*const CreateArrayParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_create_array_parameters);
 
-pub unsafe fn print_create_array_parameters(
-    os: *mut basic_ostream,
-    p: *const CreateArrayParameters,
-) -> *mut basic_ostream {
-    basic_ostream::shl_usize(os, CreateArrayParameters::arity(p));
+pub unsafe fn print_create_array_parameters(os: *mut ostream, p: *const CreateArrayParameters) -> *mut ostream {
+    ostream::shl_usize(os, CreateArrayParameters::arity(p));
     if (*p).site.has_value() {
         print_brief(
             print_str(os, c", ".as_ptr()),
@@ -2748,10 +2582,7 @@ pub unsafe fn print_create_array_parameters(
     os
 }
 
-impl PrintOpcode<*const CreateArrayParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const CreateArrayParameters) -> Self { print_create_array_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CreateArrayParameters>: print_opcode(os: Self, p: *const CreateArrayParameters) -> Self = print_create_array_parameters);
 
 pub unsafe fn create_array_parameters_of(op: *const Operator) -> *const CreateArrayParameters {
     op_parameter::<CreateArrayParameters, OpEqualTo<CreateArrayParameters>, OpHash<CreateArrayParameters>>(op)
@@ -2762,11 +2593,6 @@ pub unsafe fn eq_create_array_iterator_parameters(
     rhs: *const CreateArrayIteratorParameters,
 ) -> bool {
     (*lhs).kind() == (*rhs).kind()
-}
-
-impl external_reference::Eq for *const CreateArrayIteratorParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_create_array_iterator_parameters(lhs, rhs) }
 }
 
 pub unsafe fn ne_create_array_iterator_parameters(
@@ -2780,24 +2606,16 @@ pub unsafe fn hash_value_create_array_iterator_parameters(p: *const CreateArrayI
     (*p).kind() as usize
 }
 
-impl HashValue for *const CreateArrayIteratorParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_create_array_iterator_parameters(p) }
-}
+rt::forward!(*const CreateArrayIteratorParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_create_array_iterator_parameters);
 
 pub unsafe fn print_create_array_iterator_parameters(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     p: *const CreateArrayIteratorParameters,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     print_iteration_kind(os, (*p).kind())
 }
 
-impl PrintOpcode<*const CreateArrayIteratorParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const CreateArrayIteratorParameters) -> Self {
-        print_create_array_iterator_parameters(os, p)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CreateArrayIteratorParameters>: print_opcode(os: Self, p: *const CreateArrayIteratorParameters) -> Self = print_create_array_iterator_parameters);
 
 pub unsafe fn create_array_iterator_parameters_of(op: *const Operator) -> *const CreateArrayIteratorParameters {
     op_parameter::<
@@ -2814,11 +2632,6 @@ pub unsafe fn eq_create_collection_iterator_parameters(
     (*lhs).collection_kind() == (*rhs).collection_kind() && (*lhs).iteration_kind() == (*rhs).iteration_kind()
 }
 
-impl external_reference::Eq for *const CreateCollectionIteratorParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_create_collection_iterator_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_create_collection_iterator_parameters(
     lhs: *const CreateCollectionIteratorParameters,
     rhs: *const CreateCollectionIteratorParameters,
@@ -2830,27 +2643,19 @@ pub unsafe fn hash_value_create_collection_iterator_parameters(p: *const CreateC
     hash_combine_usize_2((*p).collection_kind() as usize, (*p).iteration_kind() as usize)
 }
 
-impl HashValue for *const CreateCollectionIteratorParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_create_collection_iterator_parameters(p) }
-}
+rt::forward!(*const CreateCollectionIteratorParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_create_collection_iterator_parameters);
 
 pub unsafe fn print_create_collection_iterator_parameters(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     p: *const CreateCollectionIteratorParameters,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     print_iteration_kind(
         print_str(print_collection_kind(os, (*p).collection_kind()), c", ".as_ptr()),
         (*p).iteration_kind(),
     )
 }
 
-impl PrintOpcode<*const CreateCollectionIteratorParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const CreateCollectionIteratorParameters) -> Self {
-        print_create_collection_iterator_parameters(os, p)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CreateCollectionIteratorParameters>: print_opcode(os: Self, p: *const CreateCollectionIteratorParameters) -> Self = print_create_collection_iterator_parameters);
 
 pub unsafe fn create_collection_iterator_parameters_of(
     op: *const Operator,
@@ -2871,11 +2676,6 @@ pub unsafe fn eq_create_bound_function_parameters(
             == MapRef::object(&raw const (*rhs).map).base.location()
 }
 
-impl external_reference::Eq for *const CreateBoundFunctionParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_create_bound_function_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_create_bound_function_parameters(
     lhs: *const CreateBoundFunctionParameters,
     rhs: *const CreateBoundFunctionParameters,
@@ -2884,19 +2684,16 @@ pub unsafe fn ne_create_bound_function_parameters(
 }
 
 pub unsafe fn hash_value_create_bound_function_parameters(p: *const CreateBoundFunctionParameters) -> usize {
-    hash_combine_8::<usize, *mut usize, usize>((*p).arity(), &MapRef::object(&raw const (*p).map).base.location())
+    hash_combine_7::<usize, *mut usize, usize>((*p).arity(), &MapRef::object(&raw const (*p).map).base.location())
 }
 
-impl HashValue for *const CreateBoundFunctionParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_create_bound_function_parameters(p) }
-}
+rt::forward!(*const CreateBoundFunctionParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_create_bound_function_parameters);
 
 pub unsafe fn print_create_bound_function_parameters(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     p: *const CreateBoundFunctionParameters,
-) -> *mut basic_ostream {
-    basic_ostream::shl_usize(os, (*p).arity());
+) -> *mut ostream {
+    ostream::shl_usize(os, (*p).arity());
     if !MapRef::object(&raw const (*p).map).base.is_null() {
         print_brief(
             print_str(os, c", ".as_ptr()),
@@ -2908,12 +2705,7 @@ pub unsafe fn print_create_bound_function_parameters(
     os
 }
 
-impl PrintOpcode<*const CreateBoundFunctionParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const CreateBoundFunctionParameters) -> Self {
-        print_create_bound_function_parameters(os, p)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CreateBoundFunctionParameters>: print_opcode(os: Self, p: *const CreateBoundFunctionParameters) -> Self = print_create_bound_function_parameters);
 
 pub unsafe fn create_bound_function_parameters_of(op: *const Operator) -> *const CreateBoundFunctionParameters {
     op_parameter::<
@@ -2934,11 +2726,6 @@ pub unsafe fn eq_get_template_object_parameters(
         && feedback_source::eq(*GetTemplateObjectParameters::feedback(lhs), *GetTemplateObjectParameters::feedback(rhs))
 }
 
-impl external_reference::Eq for *const GetTemplateObjectParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_get_template_object_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_get_template_object_parameters(
     lhs: *const GetTemplateObjectParameters,
     rhs: *const GetTemplateObjectParameters,
@@ -2947,22 +2734,19 @@ pub unsafe fn ne_get_template_object_parameters(
 }
 
 pub unsafe fn hash_value_get_template_object_parameters(p: *const GetTemplateObjectParameters) -> usize {
-    hash_combine_6::<*mut usize, *mut usize, usize>(
+    hash_combine_5::<*mut usize, *mut usize, usize>(
         TemplateObjectDescriptionRef::object(&raw const (*p).description).base.location(),
         &SharedFunctionInfoRef::object(&raw const (*p).shared).base.location(),
         &rt::zeroed!(FeedbackSourceHash).call(GetTemplateObjectParameters::feedback(p)),
     )
 }
 
-impl HashValue for *const GetTemplateObjectParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_get_template_object_parameters(p) }
-}
+rt::forward!(*const GetTemplateObjectParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_get_template_object_parameters);
 
 pub unsafe fn print_get_template_object_parameters(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     p: *const GetTemplateObjectParameters,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     print_brief(
         print_str(
             print_brief(
@@ -2979,12 +2763,7 @@ pub unsafe fn print_get_template_object_parameters(
     )
 }
 
-impl PrintOpcode<*const GetTemplateObjectParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const GetTemplateObjectParameters) -> Self {
-        print_get_template_object_parameters(os, p)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const GetTemplateObjectParameters>: print_opcode(os: Self, p: *const GetTemplateObjectParameters) -> Self = print_get_template_object_parameters);
 
 pub unsafe fn get_template_object_parameters_of(op: *const Operator) -> *const GetTemplateObjectParameters {
     op_parameter::<
@@ -3005,11 +2784,6 @@ pub unsafe fn eq_create_literal_parameters(
         && CreateLiteralParameters::flags(lhs) == CreateLiteralParameters::flags(rhs)
 }
 
-impl external_reference::Eq for *const CreateLiteralParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_create_literal_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_create_literal_parameters(
     lhs: *const CreateLiteralParameters,
     rhs: *const CreateLiteralParameters,
@@ -3018,7 +2792,7 @@ pub unsafe fn ne_create_literal_parameters(
 }
 
 pub unsafe fn hash_value_create_literal_parameters(p: *const CreateLiteralParameters) -> usize {
-    hash_combine_i32_i32_usize(
+    hash_combine_usize_ptr(
         HeapObjectRef::object(&raw const (*p).constant).base.location(),
         &rt::zeroed!(FeedbackSourceHash).call(CreateLiteralParameters::feedback(p)),
         &CreateLiteralParameters::length(p),
@@ -3026,18 +2800,12 @@ pub unsafe fn hash_value_create_literal_parameters(p: *const CreateLiteralParame
     )
 }
 
-impl HashValue for *const CreateLiteralParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_create_literal_parameters(p) }
-}
+rt::forward!(*const CreateLiteralParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_create_literal_parameters);
 
-pub unsafe fn print_create_literal_parameters(
-    os: *mut basic_ostream,
-    p: *const CreateLiteralParameters,
-) -> *mut basic_ostream {
-    basic_ostream::shl_i32(
+pub unsafe fn print_create_literal_parameters(os: *mut ostream, p: *const CreateLiteralParameters) -> *mut ostream {
+    ostream::shl_i32(
         print_str(
-            basic_ostream::shl_i32(
+            ostream::shl_i32(
                 print_str(
                     print_brief(
                         os,
@@ -3055,12 +2823,7 @@ pub unsafe fn print_create_literal_parameters(
     )
 }
 
-impl PrintOpcode<*const CreateLiteralParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const CreateLiteralParameters) -> Self {
-        print_create_literal_parameters(os, p)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CreateLiteralParameters>: print_opcode(os: Self, p: *const CreateLiteralParameters) -> Self = print_create_literal_parameters);
 
 pub unsafe fn eq_set_prototype_properties_parameters(
     lhs: *const SetPrototypePropertiesParameters,
@@ -3071,11 +2834,6 @@ pub unsafe fn eq_set_prototype_properties_parameters(
         && feedback_source::eq((*lhs).source, (*rhs).source)
 }
 
-impl external_reference::Eq for *const SetPrototypePropertiesParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_set_prototype_properties_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_set_prototype_properties_parameters(
     lhs: *const SetPrototypePropertiesParameters,
     rhs: *const SetPrototypePropertiesParameters,
@@ -3084,21 +2842,18 @@ pub unsafe fn ne_set_prototype_properties_parameters(
 }
 
 pub unsafe fn hash_value_set_prototype_properties_parameters(p: *const SetPrototypePropertiesParameters) -> usize {
-    hash_combine_ptr::<*mut usize, FeedbackSource, usize>(
+    hash_combine::<*mut usize, *const FeedbackSource, *mut usize, FeedbackSource>(
         ObjectBoilerplateDescriptionRef::object(&raw const (*p).constant).base.location(),
         &raw const (*p).source,
     )
 }
 
-impl HashValue for *const SetPrototypePropertiesParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_set_prototype_properties_parameters(p) }
-}
+rt::forward!(*const SetPrototypePropertiesParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_set_prototype_properties_parameters);
 
 pub unsafe fn print_set_prototype_properties_parameters(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     p: *const SetPrototypePropertiesParameters,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     print_feedback_source(
         print_str(
             print_brief(
@@ -3113,12 +2868,7 @@ pub unsafe fn print_set_prototype_properties_parameters(
     )
 }
 
-impl PrintOpcode<*const SetPrototypePropertiesParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const SetPrototypePropertiesParameters) -> Self {
-        print_set_prototype_properties_parameters(os, p)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const SetPrototypePropertiesParameters>: print_opcode(os: Self, p: *const SetPrototypePropertiesParameters) -> Self = print_set_prototype_properties_parameters);
 
 pub unsafe fn set_prototype_properties_parameters_of(op: *const Operator) -> SetPrototypePropertiesParameters {
     *op_parameter::<
@@ -3137,11 +2887,6 @@ pub unsafe fn eq_clone_object_parameters(lhs: *const CloneObjectParameters, rhs:
         && CloneObjectParameters::flags(lhs) == CloneObjectParameters::flags(rhs)
 }
 
-impl external_reference::Eq for *const CloneObjectParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_clone_object_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_clone_object_parameters(lhs: *const CloneObjectParameters, rhs: *const CloneObjectParameters) -> bool {
     !eq_clone_object_parameters(lhs, rhs)
 }
@@ -3153,50 +2898,30 @@ pub unsafe fn hash_value_clone_object_parameters(p: *const CloneObjectParameters
     )
 }
 
-impl HashValue for *const CloneObjectParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_clone_object_parameters(p) }
+rt::forward!(*const CloneObjectParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_clone_object_parameters);
+
+pub unsafe fn print_clone_object_parameters(os: *mut ostream, p: *const CloneObjectParameters) -> *mut ostream {
+    ostream::shl_i32(os, CloneObjectParameters::flags(p))
 }
 
-pub unsafe fn print_clone_object_parameters(
-    os: *mut basic_ostream,
-    p: *const CloneObjectParameters,
-) -> *mut basic_ostream {
-    basic_ostream::shl_i32(os, CloneObjectParameters::flags(p))
-}
-
-impl PrintOpcode<*const CloneObjectParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const CloneObjectParameters) -> Self { print_clone_object_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const CloneObjectParameters>: print_opcode(os: Self, p: *const CloneObjectParameters) -> Self = print_clone_object_parameters);
 
 pub unsafe fn clone_object_parameters_of(op: *const Operator) -> *const CloneObjectParameters {
     op_parameter::<CloneObjectParameters, OpEqualTo<CloneObjectParameters>, OpHash<CloneObjectParameters>>(op)
 }
 
-pub unsafe fn print_get_iterator_parameters(
-    os: *mut basic_ostream,
-    p: *const GetIteratorParameters,
-) -> *mut basic_ostream {
+pub unsafe fn print_get_iterator_parameters(os: *mut ostream, p: *const GetIteratorParameters) -> *mut ostream {
     print_feedback_source(
         print_str(print_feedback_source(os, GetIteratorParameters::load_feedback(p)), c", ".as_ptr()),
         GetIteratorParameters::call_feedback(p),
     )
 }
 
-impl PrintOpcode<*const GetIteratorParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const GetIteratorParameters) -> Self { print_get_iterator_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const GetIteratorParameters>: print_opcode(os: Self, p: *const GetIteratorParameters) -> Self = print_get_iterator_parameters);
 
 pub unsafe fn eq_get_iterator_parameters(lhs: *const GetIteratorParameters, rhs: *const GetIteratorParameters) -> bool {
     feedback_source::eq(*GetIteratorParameters::load_feedback(lhs), *GetIteratorParameters::load_feedback(rhs))
         && feedback_source::eq(*GetIteratorParameters::call_feedback(lhs), *GetIteratorParameters::call_feedback(rhs))
-}
-
-impl external_reference::Eq for *const GetIteratorParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_get_iterator_parameters(lhs, rhs) }
 }
 
 pub unsafe fn ne_get_iterator_parameters(lhs: *const GetIteratorParameters, rhs: *const GetIteratorParameters) -> bool {
@@ -3214,30 +2939,16 @@ pub unsafe fn hash_value_get_iterator_parameters(p: *const GetIteratorParameters
     )
 }
 
-impl HashValue for *const GetIteratorParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_get_iterator_parameters(p) }
-}
+rt::forward!(*const GetIteratorParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_get_iterator_parameters);
 
-pub unsafe fn print_for_of_next_parameters(
-    os: *mut basic_ostream,
-    p: *const ForOfNextParameters,
-) -> *mut basic_ostream {
+pub unsafe fn print_for_of_next_parameters(os: *mut ostream, p: *const ForOfNextParameters) -> *mut ostream {
     print_feedback_source(os, ForOfNextParameters::call_feedback(p))
 }
 
-impl PrintOpcode<*const ForOfNextParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const ForOfNextParameters) -> Self { print_for_of_next_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const ForOfNextParameters>: print_opcode(os: Self, p: *const ForOfNextParameters) -> Self = print_for_of_next_parameters);
 
 pub unsafe fn eq_for_of_next_parameters(lhs: *const ForOfNextParameters, rhs: *const ForOfNextParameters) -> bool {
     feedback_source::eq(*ForOfNextParameters::call_feedback(lhs), *ForOfNextParameters::call_feedback(rhs))
-}
-
-impl external_reference::Eq for *const ForOfNextParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_for_of_next_parameters(lhs, rhs) }
 }
 
 pub unsafe fn ne_for_of_next_parameters(lhs: *const ForOfNextParameters, rhs: *const ForOfNextParameters) -> bool {
@@ -3252,29 +2963,20 @@ pub unsafe fn hash_value_for_of_next_parameters(p: *const ForOfNextParameters) -
     rt::zeroed!(FeedbackSourceHash).call(ForOfNextParameters::call_feedback(p))
 }
 
-impl HashValue for *const ForOfNextParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_for_of_next_parameters(p) }
-}
+rt::forward!(*const ForOfNextParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_for_of_next_parameters);
 
 pub unsafe fn hash_value_to_object_mode(mode: ToObjectMode) -> usize { mode as usize }
 
-impl hashing::HashValue for ToObjectMode {
-    #[inline(always)]
-    unsafe fn hash_value(mode: Self) -> usize { hash_value_to_object_mode(mode) }
-}
+rt::forward!(ToObjectMode as HashValueWithId: hash_value(mode: Self) -> usize = hash_value_to_object_mode);
 
-pub unsafe fn print_to_object_mode(os: *mut basic_ostream, mode: ToObjectMode) -> *mut basic_ostream {
+pub unsafe fn print_to_object_mode(os: *mut ostream, mode: ToObjectMode) -> *mut ostream {
     match mode {
         ToObjectMode::Explicit => print_str(os, c"Explicit".as_ptr()),
         ToObjectMode::ForInOrWith => print_str(os, c"ForInOrWith".as_ptr()),
     }
 }
 
-impl PrintOpcode<ToObjectMode> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, mode: ToObjectMode) -> Self { print_to_object_mode(os, mode) }
-}
+rt::forward!(*mut ostream as PrintOpcode<ToObjectMode>: print_opcode(os: Self, mode: ToObjectMode) -> Self = print_to_object_mode);
 
 pub unsafe fn to_object_mode_of(op: *const Operator) -> ToObjectMode {
     *op_parameter::<ToObjectMode, OpEqualTo<ToObjectMode>, OpHash<ToObjectMode>>(op)
@@ -3282,12 +2984,9 @@ pub unsafe fn to_object_mode_of(op: *const Operator) -> ToObjectMode {
 
 pub unsafe fn hash_value_for_in_mode(mode: *const ForInMode) -> usize { *mode as usize }
 
-impl HashValue for *const ForInMode {
-    #[inline(always)]
-    unsafe fn hash_value(mode: Self) -> usize { hash_value_for_in_mode(mode) }
-}
+rt::forward!(*const ForInMode as HashValueWithP: hash_value(mode: Self) -> usize = hash_value_for_in_mode);
 
-pub unsafe fn print_for_in_mode(os: *mut basic_ostream, mode: *const ForInMode) -> *mut basic_ostream {
+pub unsafe fn print_for_in_mode(os: *mut ostream, mode: *const ForInMode) -> *mut ostream {
     match *mode {
         ForInMode::UseEnumCacheKeysAndIndices => print_str(os, c"UseEnumCacheKeysAndIndices".as_ptr()),
         ForInMode::UseEnumCacheKeys => print_str(os, c"UseEnumCacheKeys".as_ptr()),
@@ -3300,38 +2999,27 @@ pub unsafe fn eq_for_in_parameters(lhs: *const ForInParameters, rhs: *const ForI
         && ForInParameters::mode(lhs) == ForInParameters::mode(rhs)
 }
 
-impl external_reference::Eq for *const ForInParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_for_in_parameters(lhs, rhs) }
-}
-
 pub unsafe fn ne_for_in_parameters(lhs: *const ForInParameters, rhs: *const ForInParameters) -> bool {
     !eq_for_in_parameters(lhs, rhs)
 }
 
 pub unsafe fn hash_value_for_in_parameters(p: *const ForInParameters) -> usize {
-    hash_combine_for_in_mode(
+    hash_combine::<usize, *const ForInMode, usize, ForInMode>(
         rt::zeroed!(FeedbackSourceHash).call(ForInParameters::feedback(p)),
         &ForInParameters::mode(p),
     )
 }
 
-impl HashValue for *const ForInParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_for_in_parameters(p) }
-}
+rt::forward!(*const ForInParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_for_in_parameters);
 
-pub unsafe fn print_for_in_parameters(os: *mut basic_ostream, p: *const ForInParameters) -> *mut basic_ostream {
+pub unsafe fn print_for_in_parameters(os: *mut ostream, p: *const ForInParameters) -> *mut ostream {
     print_for_in_mode(
         print_str(print_feedback_source(os, ForInParameters::feedback(p)), c", ".as_ptr()),
         &ForInParameters::mode(p),
     )
 }
 
-impl PrintOpcode<*const ForInParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const ForInParameters) -> Self { print_for_in_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const ForInParameters>: print_opcode(os: Self, p: *const ForInParameters) -> Self = print_for_in_parameters);
 
 pub unsafe fn for_in_parameters_of(op: *const Operator) -> *const ForInParameters {
     op_parameter::<ForInParameters, OpEqualTo<ForInParameters>, OpHash<ForInParameters>>(op)
@@ -3358,17 +3046,14 @@ pub unsafe fn js_wasm_call_parameters_of(op: *const Operator) -> *const JSWasmCa
     op_parameter::<JSWasmCallParameters, OpEqualTo<JSWasmCallParameters>, OpHash<JSWasmCallParameters>>(op)
 }
 
-pub unsafe fn print_js_wasm_call_parameters(
-    os: *mut basic_ostream,
-    p: *const JSWasmCallParameters,
-) -> *mut basic_ostream {
+pub unsafe fn print_js_wasm_call_parameters(os: *mut ostream, p: *const JSWasmCallParameters) -> *mut ostream {
     print_feedback_source(
         print_str(
             print_brief(
                 print_str(
-                    basic_ostream::shl_i32(
+                    ostream::shl_i32(
                         print_str(
-                            basic_ostream::shl_void(os, JSWasmCallParameters::native_module(p) as *const rt::c_void),
+                            ostream::shl_void(os, JSWasmCallParameters::native_module(p) as *const rt::c_void),
                             c", ".as_ptr(),
                         ),
                         JSWasmCallParameters::function_index(p),
@@ -3385,10 +3070,7 @@ pub unsafe fn print_js_wasm_call_parameters(
     )
 }
 
-impl PrintOpcode<*const JSWasmCallParameters> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const JSWasmCallParameters) -> Self { print_js_wasm_call_parameters(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const JSWasmCallParameters>: print_opcode(os: Self, p: *const JSWasmCallParameters) -> Self = print_js_wasm_call_parameters);
 
 pub unsafe fn hash_value_js_wasm_call_parameters(p: *const JSWasmCallParameters) -> usize {
     hash_combine_3::<*mut NativeModule, i32, *mut usize, usize>(
@@ -3400,10 +3082,7 @@ pub unsafe fn hash_value_js_wasm_call_parameters(p: *const JSWasmCallParameters)
     )
 }
 
-impl HashValue for *const JSWasmCallParameters {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value_js_wasm_call_parameters(p) }
-}
+rt::forward!(*const JSWasmCallParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_js_wasm_call_parameters);
 
 pub unsafe fn eq_js_wasm_call_parameters(lhs: *const JSWasmCallParameters, rhs: *const JSWasmCallParameters) -> bool {
     JSWasmCallParameters::native_module(lhs) == JSWasmCallParameters::native_module(rhs)
@@ -3415,17 +3094,15 @@ pub unsafe fn eq_js_wasm_call_parameters(lhs: *const JSWasmCallParameters, rhs: 
             == JSWasmCallParameters::internal_function(rhs).base.location()
 }
 
-impl external_reference::Eq for *const JSWasmCallParameters {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_js_wasm_call_parameters(lhs, rhs) }
-}
-
 impl JSWasmCallParameters {
     pub unsafe fn arity_without_implicit_args(this: *const Self) -> i32 {
         let module = NativeModule::module((*this).native_module);
-        let sig =
-            (*VectorWasmFunction::index_const(&raw const (*module).functions, (*this).function_index as usize)).sig;
-        Signature::<ValueType>::parameter_count(sig) as i32
+        let sig = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
+            &raw const (*module).functions,
+            (*this).function_index as usize,
+        ))
+        .sig;
+        FunctionSig::parameter_count(sig) as i32
     }
 
     pub unsafe fn input_count(this: *const Self) -> i32 {
@@ -3542,10 +3219,7 @@ impl JSOperatorGlobalCache {
     }
 }
 
-impl Construct for JSOperatorGlobalCache {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { JSOperatorGlobalCache::construct(this) }
-}
+rt::forward!(JSOperatorGlobalCache as Construct_2: construct(this: *mut Self) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3804,7 +3478,7 @@ impl AsyncFunctionAwaitOperator {
                 OperatorProperty::NoDeopt,
             )),
         );
-        (*this).base.vptr = &raw const ASYNC_FUNCTION_AWAIT_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ASYNC_FUNCTION_AWAIT_OPERATOR_VTABLE);
     }
 }
 
@@ -3831,7 +3505,7 @@ impl AsyncFunctionEnterOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const ASYNC_FUNCTION_ENTER_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ASYNC_FUNCTION_ENTER_OPERATOR_VTABLE);
     }
 }
 
@@ -3850,7 +3524,7 @@ impl AsyncFunctionRejectOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = &raw const ASYNC_FUNCTION_REJECT_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ASYNC_FUNCTION_REJECT_OPERATOR_VTABLE);
     }
 }
 
@@ -3869,7 +3543,7 @@ impl AsyncFunctionResolveOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = &raw const ASYNC_FUNCTION_RESOLVE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ASYNC_FUNCTION_RESOLVE_OPERATOR_VTABLE);
     }
 }
 
@@ -3896,7 +3570,7 @@ impl CreateIterResultObjectOperator {
                 OperatorProperty::Eliminatable,
             )),
         );
-        (*this).base.vptr = &raw const CREATE_ITER_RESULT_OBJECT_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_ITER_RESULT_OBJECT_OPERATOR_VTABLE);
     }
 }
 
@@ -3923,7 +3597,7 @@ impl CreateKeyValueArrayOperator {
                 OperatorProperty::Eliminatable,
             )),
         );
-        (*this).base.vptr = &raw const CREATE_KEY_VALUE_ARRAY_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_KEY_VALUE_ARRAY_OPERATOR_VTABLE);
     }
 }
 
@@ -3950,7 +3624,7 @@ impl CreateObjectOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const CREATE_OBJECT_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_OBJECT_OPERATOR_VTABLE);
     }
 }
 
@@ -3977,7 +3651,7 @@ impl CreateOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const CREATE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_OPERATOR_VTABLE);
     }
 }
 
@@ -4004,7 +3678,7 @@ impl CreatePromiseOperator {
                 OperatorProperty::Eliminatable,
             )),
         );
-        (*this).base.vptr = &raw const CREATE_PROMISE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_PROMISE_OPERATOR_VTABLE);
     }
 }
 
@@ -4031,7 +3705,7 @@ impl CreateStringIteratorOperator {
                 OperatorProperty::Eliminatable,
             )),
         );
-        (*this).base.vptr = &raw const CREATE_STRING_ITERATOR_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_STRING_ITERATOR_OPERATOR_VTABLE);
     }
 }
 
@@ -4058,7 +3732,7 @@ impl CreateStringWrapperOperator {
                 OperatorProperty::Eliminatable,
             )),
         );
-        (*this).base.vptr = &raw const CREATE_STRING_WRAPPER_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_STRING_WRAPPER_OPERATOR_VTABLE);
     }
 }
 
@@ -4085,7 +3759,7 @@ impl CreateTypedArrayOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const CREATE_TYPED_ARRAY_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_TYPED_ARRAY_OPERATOR_VTABLE);
     }
 }
 
@@ -4112,7 +3786,7 @@ impl DebuggerOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const DEBUGGER_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEBUGGER_OPERATOR_VTABLE);
     }
 }
 
@@ -4139,8 +3813,7 @@ impl FindNonDefaultConstructorOrConstructOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr =
-            &raw const FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_OPERATOR_VTABLE);
     }
 }
 
@@ -4167,7 +3840,7 @@ impl ForInEnumerateOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const FOR_IN_ENUMERATE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(FOR_IN_ENUMERATE_OPERATOR_VTABLE);
     }
 }
 
@@ -4186,7 +3859,7 @@ impl FulfillPromiseOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = &raw const FULFILL_PROMISE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(FULFILL_PROMISE_OPERATOR_VTABLE);
     }
 }
 
@@ -4213,7 +3886,7 @@ impl GeneratorRestoreContextNoCellOperator {
                 OperatorProperty::NoThrow,
             )),
         );
-        (*this).base.vptr = &raw const GENERATOR_RESTORE_CONTEXT_NO_CELL_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GENERATOR_RESTORE_CONTEXT_NO_CELL_OPERATOR_VTABLE);
     }
 }
 
@@ -4240,7 +3913,7 @@ impl GeneratorRestoreContinuationOperator {
                 OperatorProperty::NoThrow,
             )),
         );
-        (*this).base.vptr = &raw const GENERATOR_RESTORE_CONTINUATION_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GENERATOR_RESTORE_CONTINUATION_OPERATOR_VTABLE);
     }
 }
 
@@ -4267,8 +3940,7 @@ impl GeneratorRestoreInputOrDebugPosOperator {
                 OperatorProperty::NoThrow,
             )),
         );
-        (*this).base.vptr =
-            &raw const GENERATOR_RESTORE_INPUT_OR_DEBUG_POS_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GENERATOR_RESTORE_INPUT_OR_DEBUG_POS_OPERATOR_VTABLE);
     }
 }
 
@@ -4287,7 +3959,7 @@ impl GetSuperConstructorOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = &raw const GET_SUPER_CONSTRUCTOR_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_SUPER_CONSTRUCTOR_OPERATOR_VTABLE);
     }
 }
 
@@ -4314,7 +3986,7 @@ impl HasInPrototypeChainOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const HAS_IN_PROTOTYPE_CHAIN_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HAS_IN_PROTOTYPE_CHAIN_OPERATOR_VTABLE);
     }
 }
 
@@ -4333,7 +4005,7 @@ impl LoadMessageOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoThrow, OperatorProperty::NoWrite)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoThrow, OperatorProperty::NoWrite)),
         );
-        (*this).base.vptr = &raw const LOAD_MESSAGE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOAD_MESSAGE_OPERATOR_VTABLE);
     }
 }
 
@@ -4360,7 +4032,7 @@ impl ObjectIsArrayOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const OBJECT_IS_ARRAY_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OBJECT_IS_ARRAY_OPERATOR_VTABLE);
     }
 }
 
@@ -4387,7 +4059,7 @@ impl OrdinaryHasInstanceOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const ORDINARY_HAS_INSTANCE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ORDINARY_HAS_INSTANCE_OPERATOR_VTABLE);
     }
 }
 
@@ -4414,7 +4086,7 @@ impl ParseIntOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const PARSE_INT_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_INT_OPERATOR_VTABLE);
     }
 }
 
@@ -4433,7 +4105,7 @@ impl PerformPromiseThenOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = &raw const PERFORM_PROMISE_THEN_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PERFORM_PROMISE_THEN_OPERATOR_VTABLE);
     }
 }
 
@@ -4460,7 +4132,7 @@ impl PromiseResolveOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const PROMISE_RESOLVE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PROMISE_RESOLVE_OPERATOR_VTABLE);
     }
 }
 
@@ -4487,7 +4159,7 @@ impl RegExpTestOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const REGEXP_TEST_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(REGEXP_TEST_OPERATOR_VTABLE);
     }
 }
 
@@ -4506,7 +4178,7 @@ impl RejectPromiseOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = &raw const REJECT_PROMISE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(REJECT_PROMISE_OPERATOR_VTABLE);
     }
 }
 
@@ -4525,7 +4197,7 @@ impl ResolvePromiseOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = &raw const RESOLVE_PROMISE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(RESOLVE_PROMISE_OPERATOR_VTABLE);
     }
 }
 
@@ -4544,7 +4216,7 @@ impl StoreMessageOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoRead, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoRead, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = &raw const STORE_MESSAGE_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STORE_MESSAGE_OPERATOR_VTABLE);
     }
 }
 
@@ -4571,7 +4243,7 @@ impl ToBigIntConvertNumberOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const TO_BIGINT_CONVERT_NUMBER_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TO_BIGINT_CONVERT_NUMBER_OPERATOR_VTABLE);
     }
 }
 
@@ -4598,7 +4270,7 @@ impl ToBigIntOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const TO_BIGINT_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TO_BIGINT_OPERATOR_VTABLE);
     }
 }
 
@@ -4625,7 +4297,7 @@ impl ToLengthOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const TO_LENGTH_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TO_LENGTH_OPERATOR_VTABLE);
     }
 }
 
@@ -4652,7 +4324,7 @@ impl ToNameOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const TO_NAME_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TO_NAME_OPERATOR_VTABLE);
     }
 }
 
@@ -4679,7 +4351,7 @@ impl ToNumberConvertBigIntOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const TO_NUMBER_CONVERT_BIGINT_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TO_NUMBER_CONVERT_BIGINT_OPERATOR_VTABLE);
     }
 }
 
@@ -4706,7 +4378,7 @@ impl ToNumberOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const TO_NUMBER_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TO_NUMBER_OPERATOR_VTABLE);
     }
 }
 
@@ -4733,7 +4405,7 @@ impl ToNumericOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const TO_NUMERIC_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TO_NUMERIC_OPERATOR_VTABLE);
     }
 }
 
@@ -4760,7 +4432,7 @@ impl ToStringOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = &raw const TO_STRING_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TO_STRING_OPERATOR_VTABLE);
     }
 }
 
@@ -4771,7 +4443,7 @@ pub struct AsyncFunctionAwaitOperatorVtable {
     pub delete: unsafe fn(*mut AsyncFunctionAwaitOperator),
     pub equals: unsafe fn(*const AsyncFunctionAwaitOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const AsyncFunctionAwaitOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const AsyncFunctionAwaitOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const AsyncFunctionAwaitOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4781,7 +4453,7 @@ pub struct AsyncFunctionEnterOperatorVtable {
     pub delete: unsafe fn(*mut AsyncFunctionEnterOperator),
     pub equals: unsafe fn(*const AsyncFunctionEnterOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const AsyncFunctionEnterOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const AsyncFunctionEnterOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const AsyncFunctionEnterOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4791,7 +4463,7 @@ pub struct AsyncFunctionRejectOperatorVtable {
     pub delete: unsafe fn(*mut AsyncFunctionRejectOperator),
     pub equals: unsafe fn(*const AsyncFunctionRejectOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const AsyncFunctionRejectOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const AsyncFunctionRejectOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const AsyncFunctionRejectOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4801,7 +4473,7 @@ pub struct AsyncFunctionResolveOperatorVtable {
     pub delete: unsafe fn(*mut AsyncFunctionResolveOperator),
     pub equals: unsafe fn(*const AsyncFunctionResolveOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const AsyncFunctionResolveOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const AsyncFunctionResolveOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const AsyncFunctionResolveOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4811,7 +4483,7 @@ pub struct CreateIterResultObjectOperatorVtable {
     pub delete: unsafe fn(*mut CreateIterResultObjectOperator),
     pub equals: unsafe fn(*const CreateIterResultObjectOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const CreateIterResultObjectOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const CreateIterResultObjectOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const CreateIterResultObjectOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4821,7 +4493,7 @@ pub struct CreateKeyValueArrayOperatorVtable {
     pub delete: unsafe fn(*mut CreateKeyValueArrayOperator),
     pub equals: unsafe fn(*const CreateKeyValueArrayOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const CreateKeyValueArrayOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const CreateKeyValueArrayOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const CreateKeyValueArrayOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4831,7 +4503,7 @@ pub struct CreateObjectOperatorVtable {
     pub delete: unsafe fn(*mut CreateObjectOperator),
     pub equals: unsafe fn(*const CreateObjectOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const CreateObjectOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const CreateObjectOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const CreateObjectOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4841,7 +4513,7 @@ pub struct CreateOperatorVtable {
     pub delete: unsafe fn(*mut CreateOperator),
     pub equals: unsafe fn(*const CreateOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const CreateOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const CreateOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const CreateOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4851,7 +4523,7 @@ pub struct CreatePromiseOperatorVtable {
     pub delete: unsafe fn(*mut CreatePromiseOperator),
     pub equals: unsafe fn(*const CreatePromiseOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const CreatePromiseOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const CreatePromiseOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const CreatePromiseOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4861,7 +4533,7 @@ pub struct CreateStringIteratorOperatorVtable {
     pub delete: unsafe fn(*mut CreateStringIteratorOperator),
     pub equals: unsafe fn(*const CreateStringIteratorOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const CreateStringIteratorOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const CreateStringIteratorOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const CreateStringIteratorOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4871,7 +4543,7 @@ pub struct CreateStringWrapperOperatorVtable {
     pub delete: unsafe fn(*mut CreateStringWrapperOperator),
     pub equals: unsafe fn(*const CreateStringWrapperOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const CreateStringWrapperOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const CreateStringWrapperOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const CreateStringWrapperOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4881,7 +4553,7 @@ pub struct CreateTypedArrayOperatorVtable {
     pub delete: unsafe fn(*mut CreateTypedArrayOperator),
     pub equals: unsafe fn(*const CreateTypedArrayOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const CreateTypedArrayOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const CreateTypedArrayOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const CreateTypedArrayOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4891,7 +4563,7 @@ pub struct DebuggerOperatorVtable {
     pub delete: unsafe fn(*mut DebuggerOperator),
     pub equals: unsafe fn(*const DebuggerOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const DebuggerOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const DebuggerOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const DebuggerOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4901,7 +4573,7 @@ pub struct FindNonDefaultConstructorOrConstructOperatorVtable {
     pub delete: unsafe fn(*mut FindNonDefaultConstructorOrConstructOperator),
     pub equals: unsafe fn(*const FindNonDefaultConstructorOrConstructOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const FindNonDefaultConstructorOrConstructOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const FindNonDefaultConstructorOrConstructOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const FindNonDefaultConstructorOrConstructOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4911,7 +4583,7 @@ pub struct ForInEnumerateOperatorVtable {
     pub delete: unsafe fn(*mut ForInEnumerateOperator),
     pub equals: unsafe fn(*const ForInEnumerateOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ForInEnumerateOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ForInEnumerateOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ForInEnumerateOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4921,7 +4593,7 @@ pub struct FulfillPromiseOperatorVtable {
     pub delete: unsafe fn(*mut FulfillPromiseOperator),
     pub equals: unsafe fn(*const FulfillPromiseOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const FulfillPromiseOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const FulfillPromiseOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const FulfillPromiseOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4931,7 +4603,7 @@ pub struct GeneratorRestoreContextNoCellOperatorVtable {
     pub delete: unsafe fn(*mut GeneratorRestoreContextNoCellOperator),
     pub equals: unsafe fn(*const GeneratorRestoreContextNoCellOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const GeneratorRestoreContextNoCellOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const GeneratorRestoreContextNoCellOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const GeneratorRestoreContextNoCellOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4941,7 +4613,7 @@ pub struct GeneratorRestoreContinuationOperatorVtable {
     pub delete: unsafe fn(*mut GeneratorRestoreContinuationOperator),
     pub equals: unsafe fn(*const GeneratorRestoreContinuationOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const GeneratorRestoreContinuationOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const GeneratorRestoreContinuationOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const GeneratorRestoreContinuationOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4951,7 +4623,7 @@ pub struct GeneratorRestoreInputOrDebugPosOperatorVtable {
     pub delete: unsafe fn(*mut GeneratorRestoreInputOrDebugPosOperator),
     pub equals: unsafe fn(*const GeneratorRestoreInputOrDebugPosOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const GeneratorRestoreInputOrDebugPosOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const GeneratorRestoreInputOrDebugPosOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const GeneratorRestoreInputOrDebugPosOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4961,7 +4633,7 @@ pub struct GetSuperConstructorOperatorVtable {
     pub delete: unsafe fn(*mut GetSuperConstructorOperator),
     pub equals: unsafe fn(*const GetSuperConstructorOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const GetSuperConstructorOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const GetSuperConstructorOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const GetSuperConstructorOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4971,7 +4643,7 @@ pub struct HasInPrototypeChainOperatorVtable {
     pub delete: unsafe fn(*mut HasInPrototypeChainOperator),
     pub equals: unsafe fn(*const HasInPrototypeChainOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const HasInPrototypeChainOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const HasInPrototypeChainOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const HasInPrototypeChainOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4981,7 +4653,7 @@ pub struct LoadMessageOperatorVtable {
     pub delete: unsafe fn(*mut LoadMessageOperator),
     pub equals: unsafe fn(*const LoadMessageOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const LoadMessageOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const LoadMessageOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const LoadMessageOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -4991,7 +4663,7 @@ pub struct ObjectIsArrayOperatorVtable {
     pub delete: unsafe fn(*mut ObjectIsArrayOperator),
     pub equals: unsafe fn(*const ObjectIsArrayOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ObjectIsArrayOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ObjectIsArrayOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ObjectIsArrayOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5001,7 +4673,7 @@ pub struct OrdinaryHasInstanceOperatorVtable {
     pub delete: unsafe fn(*mut OrdinaryHasInstanceOperator),
     pub equals: unsafe fn(*const OrdinaryHasInstanceOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const OrdinaryHasInstanceOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const OrdinaryHasInstanceOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const OrdinaryHasInstanceOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5011,7 +4683,7 @@ pub struct ParseIntOperatorVtable {
     pub delete: unsafe fn(*mut ParseIntOperator),
     pub equals: unsafe fn(*const ParseIntOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ParseIntOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ParseIntOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ParseIntOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5021,7 +4693,7 @@ pub struct PerformPromiseThenOperatorVtable {
     pub delete: unsafe fn(*mut PerformPromiseThenOperator),
     pub equals: unsafe fn(*const PerformPromiseThenOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const PerformPromiseThenOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const PerformPromiseThenOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const PerformPromiseThenOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5031,7 +4703,7 @@ pub struct PromiseResolveOperatorVtable {
     pub delete: unsafe fn(*mut PromiseResolveOperator),
     pub equals: unsafe fn(*const PromiseResolveOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const PromiseResolveOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const PromiseResolveOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const PromiseResolveOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5041,7 +4713,7 @@ pub struct RegExpTestOperatorVtable {
     pub delete: unsafe fn(*mut RegExpTestOperator),
     pub equals: unsafe fn(*const RegExpTestOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const RegExpTestOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const RegExpTestOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const RegExpTestOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5051,7 +4723,7 @@ pub struct RejectPromiseOperatorVtable {
     pub delete: unsafe fn(*mut RejectPromiseOperator),
     pub equals: unsafe fn(*const RejectPromiseOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const RejectPromiseOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const RejectPromiseOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const RejectPromiseOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5061,7 +4733,7 @@ pub struct ResolvePromiseOperatorVtable {
     pub delete: unsafe fn(*mut ResolvePromiseOperator),
     pub equals: unsafe fn(*const ResolvePromiseOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ResolvePromiseOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ResolvePromiseOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ResolvePromiseOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5071,7 +4743,7 @@ pub struct StoreMessageOperatorVtable {
     pub delete: unsafe fn(*mut StoreMessageOperator),
     pub equals: unsafe fn(*const StoreMessageOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const StoreMessageOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const StoreMessageOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const StoreMessageOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5081,7 +4753,7 @@ pub struct ToBigIntConvertNumberOperatorVtable {
     pub delete: unsafe fn(*mut ToBigIntConvertNumberOperator),
     pub equals: unsafe fn(*const ToBigIntConvertNumberOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ToBigIntConvertNumberOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ToBigIntConvertNumberOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ToBigIntConvertNumberOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5091,7 +4763,7 @@ pub struct ToBigIntOperatorVtable {
     pub delete: unsafe fn(*mut ToBigIntOperator),
     pub equals: unsafe fn(*const ToBigIntOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ToBigIntOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ToBigIntOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ToBigIntOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5101,7 +4773,7 @@ pub struct ToLengthOperatorVtable {
     pub delete: unsafe fn(*mut ToLengthOperator),
     pub equals: unsafe fn(*const ToLengthOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ToLengthOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ToLengthOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ToLengthOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5111,7 +4783,7 @@ pub struct ToNameOperatorVtable {
     pub delete: unsafe fn(*mut ToNameOperator),
     pub equals: unsafe fn(*const ToNameOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ToNameOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ToNameOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ToNameOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5121,7 +4793,7 @@ pub struct ToNumberConvertBigIntOperatorVtable {
     pub delete: unsafe fn(*mut ToNumberConvertBigIntOperator),
     pub equals: unsafe fn(*const ToNumberConvertBigIntOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ToNumberConvertBigIntOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ToNumberConvertBigIntOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ToNumberConvertBigIntOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5131,7 +4803,7 @@ pub struct ToNumberOperatorVtable {
     pub delete: unsafe fn(*mut ToNumberOperator),
     pub equals: unsafe fn(*const ToNumberOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ToNumberOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ToNumberOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ToNumberOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5141,7 +4813,7 @@ pub struct ToNumericOperatorVtable {
     pub delete: unsafe fn(*mut ToNumericOperator),
     pub equals: unsafe fn(*const ToNumericOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ToNumericOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ToNumericOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ToNumericOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5151,7 +4823,7 @@ pub struct ToStringOperatorVtable {
     pub delete: unsafe fn(*mut ToStringOperator),
     pub equals: unsafe fn(*const ToStringOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ToStringOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ToStringOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ToStringOperator, *mut ostream, i32),
 }
 
 #[repr(C)]
@@ -5176,7 +4848,7 @@ impl ToObjectOperator {
             2,
             mode,
         );
-        (*this).base.base.vptr = &raw const TO_OBJECT_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(TO_OBJECT_OPERATOR_VTABLE);
     }
 }
 
@@ -5187,8 +4859,8 @@ pub struct ToObjectOperatorVtable {
     pub delete: unsafe fn(*mut ToObjectOperator),
     pub equals: unsafe fn(*const ToObjectOperator, *const Operator) -> bool,
     pub hash_code: unsafe fn(*const ToObjectOperator) -> usize,
-    pub print_to_impl: unsafe fn(*const ToObjectOperator, *mut basic_ostream, i32),
-    pub print_parameter: unsafe fn(*const ToObjectOperator, *mut basic_ostream, i32),
+    pub print_to_impl: unsafe fn(*const ToObjectOperator, *mut ostream, i32),
+    pub print_parameter: unsafe fn(*const ToObjectOperator, *mut ostream, i32),
 }
 
 impl AsyncFunctionAwaitOperator {
@@ -5399,7 +5071,7 @@ pub static ASYNC_FUNCTION_AWAIT_OPERATOR_VTABLE: rt::Const<(rt::VTable<AsyncFunc
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5417,7 +5089,7 @@ pub static ASYNC_FUNCTION_ENTER_OPERATOR_VTABLE: rt::Const<(rt::VTable<AsyncFunc
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5435,7 +5107,7 @@ pub static ASYNC_FUNCTION_REJECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<AsyncFun
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5453,7 +5125,7 @@ pub static ASYNC_FUNCTION_RESOLVE_OPERATOR_VTABLE: rt::Const<(rt::VTable<AsyncFu
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5471,7 +5143,7 @@ pub static CREATE_ITER_RESULT_OBJECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<Crea
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5489,7 +5161,7 @@ pub static CREATE_KEY_VALUE_ARRAY_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateK
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5507,7 +5179,7 @@ pub static CREATE_OBJECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateObjectOper
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5524,7 +5196,7 @@ pub static CREATE_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateOperatorVtable>,)
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5542,7 +5214,7 @@ pub static CREATE_PROMISE_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreatePromiseOp
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5560,7 +5232,7 @@ pub static CREATE_STRING_ITERATOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateS
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5578,7 +5250,7 @@ pub static CREATE_STRING_WRAPPER_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateSt
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5596,7 +5268,7 @@ pub static CREATE_TYPED_ARRAY_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateTyped
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5613,7 +5285,7 @@ pub static DEBUGGER_OPERATOR_VTABLE: rt::Const<(rt::VTable<DebuggerOperatorVtabl
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5635,7 +5307,7 @@ pub static FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_OPERATOR_VTABLE: rt::Const<
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5653,7 +5325,7 @@ pub static FOR_IN_ENUMERATE_OPERATOR_VTABLE: rt::Const<(rt::VTable<ForInEnumerat
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5671,7 +5343,7 @@ pub static FULFILL_PROMISE_OPERATOR_VTABLE: rt::Const<(rt::VTable<FulfillPromise
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5690,7 +5362,7 @@ pub static GENERATOR_RESTORE_CONTEXT_NO_CELL_OPERATOR_VTABLE: rt::Const<(
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5709,7 +5381,7 @@ pub static GENERATOR_RESTORE_CONTINUATION_OPERATOR_VTABLE: rt::Const<(
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5728,7 +5400,7 @@ pub static GENERATOR_RESTORE_INPUT_OR_DEBUG_POS_OPERATOR_VTABLE: rt::Const<(
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5746,7 +5418,7 @@ pub static GET_SUPER_CONSTRUCTOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<GetSuper
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5764,7 +5436,7 @@ pub static HAS_IN_PROTOTYPE_CHAIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<HasInPr
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5782,7 +5454,7 @@ pub static LOAD_MESSAGE_OPERATOR_VTABLE: rt::Const<(rt::VTable<LoadMessageOperat
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5800,7 +5472,7 @@ pub static OBJECT_IS_ARRAY_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsArrayO
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5818,7 +5490,7 @@ pub static ORDINARY_HAS_INSTANCE_OPERATOR_VTABLE: rt::Const<(rt::VTable<Ordinary
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5835,7 +5507,7 @@ pub static PARSE_INT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ParseIntOperatorVtab
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5853,7 +5525,7 @@ pub static PERFORM_PROMISE_THEN_OPERATOR_VTABLE: rt::Const<(rt::VTable<PerformPr
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5871,7 +5543,7 @@ pub static PROMISE_RESOLVE_OPERATOR_VTABLE: rt::Const<(rt::VTable<PromiseResolve
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5889,7 +5561,7 @@ pub static REGEXP_TEST_OPERATOR_VTABLE: rt::Const<(rt::VTable<RegExpTestOperator
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5907,7 +5579,7 @@ pub static REJECT_PROMISE_OPERATOR_VTABLE: rt::Const<(rt::VTable<RejectPromiseOp
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5925,7 +5597,7 @@ pub static RESOLVE_PROMISE_OPERATOR_VTABLE: rt::Const<(rt::VTable<ResolvePromise
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5943,7 +5615,7 @@ pub static STORE_MESSAGE_OPERATOR_VTABLE: rt::Const<(rt::VTable<StoreMessageOper
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5961,7 +5633,7 @@ pub static TO_BIGINT_CONVERT_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToBig
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5978,7 +5650,7 @@ pub static TO_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToBigIntOperatorVtab
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5995,7 +5667,7 @@ pub static TO_LENGTH_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToLengthOperatorVtab
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6012,7 +5684,7 @@ pub static TO_NAME_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToNameOperatorVtable>,
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6030,7 +5702,7 @@ pub static TO_NUMBER_CONVERT_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToNum
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -6047,7 +5719,7 @@ pub static TO_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToNumberOperatorVtab
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6065,7 +5737,7 @@ pub static TO_NUMERIC_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToNumericOperatorVt
             equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
             hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -6082,7 +5754,7 @@ pub static TO_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToStringOperatorVtab
         equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
         hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::print_verbosity(p2))
+            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6113,14 +5785,14 @@ pub static TO_OBJECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToObjectOperatorVtab
             <Operator1<ToObjectMode>>::print_to_impl(
                 p0 as *const Operator1<ToObjectMode>,
                 p1,
-                PrintVerbosity::print_verbosity(p2),
+                PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
             <Operator1<ToObjectMode>>::print_parameter(
                 p0 as *const Operator1<ToObjectMode>,
                 p1,
-                PrintVerbosity::print_verbosity(p2),
+                PrintVerbosity::from_raw(p2),
             )
         },
     },
@@ -6145,10 +5817,7 @@ impl JSOperatorBuilder {
     }
 }
 
-impl ast_source_ranges::Construct for JSOperatorBuilder {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, zone: *mut Zone) { JSOperatorBuilder::construct(this, zone) }
-}
+rt::forward!(JSOperatorBuilder as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
 
 impl JSOperatorBuilder {
     pub unsafe fn async_function_await(this: *mut Self) -> *const Operator {
@@ -8145,7 +7814,7 @@ impl JSOperatorBuilder {
     pub unsafe fn create_array(
         this: *mut Self,
         arity: usize,
-        site: OptionalRef<AllocationSiteRef>,
+        site: OptionalAllocationSiteRef,
         feedback: *const FeedbackSource,
     ) -> *const Operator {
         // constructor, new_target, arg1, ..., argN
@@ -8706,23 +8375,15 @@ pub unsafe fn eq_scope_info_ref(lhs: ScopeInfoRef, rhs: ScopeInfoRef) -> bool {
     ScopeInfoRef::object(&raw const lhs).base.location() == ScopeInfoRef::object(&raw const rhs).base.location()
 }
 
-impl external_reference::Eq for ScopeInfoRef {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_scope_info_ref(lhs, rhs) }
-}
-
 pub unsafe fn ne_scope_info_ref(lhs: ScopeInfoRef, rhs: ScopeInfoRef) -> bool { !eq_scope_info_ref(lhs, rhs) }
 
 pub unsafe fn hash_value_scope_info_ref(ref_: ScopeInfoRef) -> usize {
     ScopeInfoRef::object(&raw const ref_).base.location() as usize
 }
 
-impl hashing::HashValue for ScopeInfoRef {
-    #[inline(always)]
-    unsafe fn hash_value(ref_: Self) -> usize { hash_value_scope_info_ref(ref_) }
-}
+rt::forward!(ScopeInfoRef as HashValueWithId: hash_value(ref_: Self) -> usize = hash_value_scope_info_ref);
 
-pub unsafe fn print_scope_info_ref(os: *mut basic_ostream, ref_: ScopeInfoRef) -> *mut basic_ostream {
+pub unsafe fn print_scope_info_ref(os: *mut ostream, ref_: ScopeInfoRef) -> *mut ostream {
     print_brief(
         os,
         &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
@@ -8731,7 +8392,4 @@ pub unsafe fn print_scope_info_ref(os: *mut basic_ostream, ref_: ScopeInfoRef) -
     )
 }
 
-impl PrintOpcode<ScopeInfoRef> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, ref_: ScopeInfoRef) -> Self { print_scope_info_ref(os, ref_) }
-}
+rt::forward!(*mut ostream as PrintOpcode<ScopeInfoRef>: print_opcode(os: Self, ref_: ScopeInfoRef) -> Self = print_scope_info_ref);

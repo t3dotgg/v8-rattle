@@ -5,8 +5,8 @@
 // From src/inspector/v8-debugger-id.cc, src/inspector/v8-debugger-id.h
 
 use crate::include::v8_inspector;
-use crate::include::v8_inspector::{StringBuffer, StringBufferVtable};
-use crate::lib::memory::UniquePtrStringBuffer;
+use crate::include::v8_inspector::StringBuffer;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::utility::{make_pair, make_pair_2, pair};
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::string_util::{string_buffer_from, to_string16};
@@ -32,7 +32,7 @@ impl v8_inspector::V8DebuggerId {
         (*this).m_second = pair.second;
     }
 
-    pub unsafe fn to_string(this: *const Self) -> UniquePtrStringBuffer {
+    pub unsafe fn to_string(this: *const Self) -> unique_ptr<StringBuffer, default_delete<StringBuffer>> {
         rt::temp!(t, String16);
         rt::temp!(t_3, String16);
         rt::temp!(t_2, String16);
@@ -115,13 +115,14 @@ impl V8DebuggerId {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn to_string(ret: *mut String16, this: *const Self) {
-        {
-            rt::temp!(t, UniquePtrStringBuffer);
-            *t.p() = v8_inspector::V8DebuggerId::to_string(&raw const (*this).m_debugger_id);
-            let object = (*t.live()).arrow() as *const StringBuffer;
-            to_string16(ret, &((**(object as *const *const StringBufferVtable)).string)(object));
-        }
+        to_string16(
+            ret,
+            &StringBuffer::string(
+                rt::scoped(v8_inspector::V8DebuggerId::to_string(&raw const (*this).m_debugger_id)).0.arrow(),
+            ),
+        );
     }
 
     pub unsafe fn is_valid(this: *const Self) -> bool {
@@ -132,3 +133,9 @@ impl V8DebuggerId {
         v8_inspector::V8DebuggerId::pair(&raw const (*this).m_debugger_id)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/inspector/v8_debugger_id.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

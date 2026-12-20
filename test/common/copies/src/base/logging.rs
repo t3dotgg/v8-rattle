@@ -13,7 +13,7 @@ pub unsafe fn cmp_eq_impl_f64(lhs: f64, rhs: f64) -> bool { lhs == rhs }
 pub unsafe fn cmp_eq_impl_f32(lhs: f32, rhs: f32) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl(lhs: MachineType, rhs: MachineType) -> bool { lhs.op_ne(rhs) }
+pub unsafe fn cmp_ne_impl(lhs: MachineType, rhs: MachineType) -> bool { lhs.ne(rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_ge_impl(lhs: usize, rhs: u32) -> bool { lhs >= rhs as usize }

@@ -3,6 +3,7 @@ pub mod array;
 pub mod bit;
 pub mod charconv;
 pub mod chrono;
+pub mod format;
 pub mod functional;
 pub mod iterator;
 pub mod locale_dir;

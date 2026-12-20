@@ -4,19 +4,11 @@
 //
 // From src/heap/base/basic-slot-set.h
 
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper, AsAtomicImplCastHelperPtr};
+use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper, AsAtomicImplCastHelperPtr, AsAtomicWord};
 use crate::src::base::logging::{check, check_2, check_le};
 use crate::src::base::platform::memory::{aligned_alloc, aligned_free};
 use crate::src::copies::base::bits::count_trailing_zeros_u32;
-use crate::src::heap::cppgc_internal::remembered_set;
-use crate::src::heap::cppgc_internal::remembered_set::VisitSlotSetClosure;
-use crate::src::heap::minor_mark_sweep::EvacuateExternalPointerReferencesDuringSweepingClosure;
-#[cfg(feature = "testing")]
-use crate::test_::unittests::heap::base::basic_slot_set_unittest::{
-    BasicSlotSetIterateFromHalfwayTestTestBodyClosure, BasicSlotSetIterateTestTestBodyClosure,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest::VisitPageClosure;
+use crate::src::heap::remembered_set::Insert;
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -70,25 +62,22 @@ impl<const SLOT_GRANULARITY: usize> BasicSlotSetBucket<SLOT_GRANULARITY> {
 
     #[inline]
     pub unsafe fn load_cell(this: *mut Self, cell_index: i32) -> u32 {
-        AsAtomicImpl::<i32>::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(Self::cell(this, cell_index))
+        AsAtomic32::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(Self::cell(this, cell_index))
     }
 
     #[inline]
     pub unsafe fn set_cell_bits(this: *mut Self, cell_index: i32, mask: u32) {
-        AsAtomicImpl::<i32>::release_set_bits(Self::cell(this, cell_index), mask, mask);
+        AsAtomic32::release_set_bits(Self::cell(this, cell_index), mask, mask);
     }
 
     #[inline]
     pub unsafe fn clear_cell_bits(this: *mut Self, cell_index: i32, mask: u32) {
-        AsAtomicImpl::<i32>::release_set_bits(Self::cell(this, cell_index), 0, mask);
+        AsAtomic32::release_set_bits(Self::cell(this, cell_index), 0, mask);
     }
 
     #[inline]
     pub unsafe fn store_cell(this: *mut Self, cell_index: i32, value: u32) {
-        AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            Self::cell(this, cell_index),
-            value,
-        );
+        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(Self::cell(this, cell_index), value);
     }
 }
 
@@ -122,8 +111,8 @@ pub const SYSTEM_POINTER_SIZE: usize = size_of::<*mut rt::c_void>();
 impl BasicSlotSetAccessMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn access_mode(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::NON_ATOMIC as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -311,33 +300,27 @@ impl<const SLOT_GRANULARITY: usize> BasicSlotSet<SLOT_GRANULARITY> {
     ///
     /// Releases memory for empty buckets with FREE_EMPTY_BUCKETS.
     #[inline]
-    pub unsafe fn iterate<Callback: Copy, const ACCESS_MODE: u8, const N: i32>(
+    pub unsafe fn iterate<const N: i32, const ACCESS_MODE: u8>(
         this: *mut Self,
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        callback: Callback,
+        callback: impl Fn(usize) -> SlotCallbackResult + Copy,
         mode: EmptyBucketMode,
     ) -> usize
     where
         BasicSlotSetBucket<SLOT_GRANULARITY>: LoadCell<ACCESS_MODE> + ClearCellBits<ACCESS_MODE>,
-        Callback: remembered_set::Call,
     {
-        Self::iterate_empty_bucket_callback::<
-            Callback,
-            BasicSlotSetIterateClosure<SLOT_GRANULARITY, ACCESS_MODE, Callback>,
-            N,
-            ACCESS_MODE,
-        >(
+        Self::iterate_closure::<N, ACCESS_MODE>(
             this,
             chunk_start,
             start_bucket,
             end_bucket,
             callback,
-            BasicSlotSetIterateClosure::<SLOT_GRANULARITY, ACCESS_MODE, Callback> {
-                this_: this,
-                mode,
-                _of: std::marker::PhantomData,
+            move |bucket_index: usize| {
+                if matches!(mode, EmptyBucketMode::FREE_EMPTY_BUCKETS) {
+                    Self::release_bucket(this, bucket_index);
+                }
             },
         )
     }
@@ -346,23 +329,16 @@ impl<const SLOT_GRANULARITY: usize> BasicSlotSet<SLOT_GRANULARITY> {
     pub unsafe fn num_buckets(this: *const Self) -> usize { *(this as *const usize).sub(1) }
 
     #[inline]
-    pub unsafe fn iterate_empty_bucket_callback<
-        Callback: Copy,
-        EmptyBucketCallback: Copy,
-        const N: i32,
-        const ACCESS_MODE: u8,
-    >(
+    pub unsafe fn iterate_closure<const N: i32, const ACCESS_MODE: u8>(
         this: *mut Self,
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        callback: Callback,
-        empty_bucket_callback: EmptyBucketCallback,
+        callback: impl Fn(usize) -> SlotCallbackResult + Copy,
+        empty_bucket_callback: impl Fn(usize) + Copy,
     ) -> usize
     where
         BasicSlotSetBucket<SLOT_GRANULARITY>: LoadCell<ACCESS_MODE> + ClearCellBits<ACCESS_MODE>,
-        Callback: remembered_set::Call,
-        EmptyBucketCallback: Call,
     {
         let mut new_count: usize = 0;
         for bucket_index in start_bucket..end_bucket {
@@ -381,13 +357,7 @@ impl<const SLOT_GRANULARITY: usize> BasicSlotSet<SLOT_GRANULARITY> {
                             let bit_offset = count_trailing_zeros_u32(cell) as i32;
                             let bit_mask: u32 = 1u32.wrapping_shl(bit_offset as u32);
                             let slot = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(SLOT_GRANULARITY);
-                            if matches!(
-                                <Callback as remembered_set::Call>::call(
-                                    &raw const callback,
-                                    chunk_start.wrapping_add(slot)
-                                ),
-                                SlotCallbackResult::KEEP_SLOT
-                            ) {
+                            if matches!(callback(chunk_start.wrapping_add(slot)), SlotCallbackResult::KEEP_SLOT) {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
                             } else {
                                 mask |= bit_mask;
@@ -405,7 +375,7 @@ impl<const SLOT_GRANULARITY: usize> BasicSlotSet<SLOT_GRANULARITY> {
                     cell_offset = cell_offset.wrapping_add(BITS_PER_CELL as usize);
                 }
                 if in_bucket_count == 0 {
-                    <EmptyBucketCallback as Call>::call(&raw const empty_bucket_callback, bucket_index);
+                    empty_bucket_callback(bucket_index);
                 }
                 new_count = new_count.wrapping_add(in_bucket_count);
             }
@@ -442,7 +412,7 @@ impl<const SLOT_GRANULARITY: usize> BasicSlotSet<SLOT_GRANULARITY> {
         bucket: *mut *mut BasicSlotSetBucket<SLOT_GRANULARITY>,
     ) -> *mut BasicSlotSetBucket<SLOT_GRANULARITY> {
         if BasicSlotSetAccessMode::ATOMIC == BasicSlotSetAccessMode::ATOMIC {
-            return AsAtomicImpl::<isize>::acquire_load::<
+            return AsAtomicWord::acquire_load::<
                 *mut BasicSlotSetBucket<SLOT_GRANULARITY>,
                 AsAtomicImplCastHelperPtr<*mut BasicSlotSetBucket<SLOT_GRANULARITY>>,
             >(bucket);
@@ -462,7 +432,7 @@ impl<const SLOT_GRANULARITY: usize> BasicSlotSet<SLOT_GRANULARITY> {
         value: *mut BasicSlotSetBucket<SLOT_GRANULARITY>,
     ) {
         if BasicSlotSetAccessMode::ATOMIC == BasicSlotSetAccessMode::ATOMIC {
-            AsAtomicImpl::<isize>::release_store::<
+            AsAtomicWord::release_store::<
                 *mut BasicSlotSetBucket<SLOT_GRANULARITY>,
                 AsAtomicImplCastHelperPtr<*mut BasicSlotSetBucket<SLOT_GRANULARITY>>,
             >(bucket, value);
@@ -488,7 +458,7 @@ impl<const SLOT_GRANULARITY: usize> BasicSlotSet<SLOT_GRANULARITY> {
     ) -> bool {
         let b = Self::bucket(this, bucket_index);
         if ACCESS_MODE == BasicSlotSetAccessMode::ATOMIC as u8 {
-            AsAtomicImpl::<isize>::release_compare_and_swap::<
+            AsAtomicWord::release_compare_and_swap::<
                 *mut BasicSlotSetBucket<SLOT_GRANULARITY>,
                 AsAtomicImplCastHelperPtr<*mut BasicSlotSetBucket<SLOT_GRANULARITY>>,
             >(b, std::ptr::null_mut::<BasicSlotSetBucket<SLOT_GRANULARITY>>(), value)
@@ -578,25 +548,6 @@ impl BasicSlotSet<4> {
     pub const BITS_PER_BUCKET_LOG2: i32 = CELLS_PER_BUCKET_LOG2 + BITS_PER_CELL_LOG2;
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BasicSlotSetIterateClosure<const SLOT_GRANULARITY: usize, const ACCESS_MODE: u8, Callback> {
-    pub this_: *mut BasicSlotSet<SLOT_GRANULARITY>,
-    pub mode: EmptyBucketMode,
-    pub _of: std::marker::PhantomData<Callback>,
-}
-
-impl<const SLOT_GRANULARITY: usize, const ACCESS_MODE: u8, Callback: Copy>
-    BasicSlotSetIterateClosure<SLOT_GRANULARITY, ACCESS_MODE, Callback>
-{
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if matches!((*this).mode, EmptyBucketMode::FREE_EMPTY_BUCKETS) {
-            BasicSlotSet::<SLOT_GRANULARITY>::release_bucket((*this).this_, bucket_index);
-        }
-    }
-}
-
 pub const CELLS_PER_BUCKET: i32 = 32;
 
 pub const CELLS_PER_BUCKET_LOG2: i32 = 5;
@@ -607,10 +558,6 @@ pub const BITS_PER_CELL_LOG2: i32 = 5;
 
 pub const NUM_BUCKETS_SIZE: i32 = size_of::<usize>() as i32;
 
-pub trait Insert<const ACCESS_MODE: u8, const N: i32>: Sized {
-    unsafe fn insert(this: *mut Self, slot_offset: usize);
-}
-
 impl<const SLOT_GRANULARITY: usize, const N: i32> Insert<{ BasicSlotSetAccessMode::ATOMIC as u8 }, N>
     for BasicSlotSet<SLOT_GRANULARITY>
 {
@@ -620,51 +567,7 @@ impl<const SLOT_GRANULARITY: usize, const N: i32> Insert<{ BasicSlotSetAccessMod
     }
 }
 
-impl Insert<{ BasicSlotSetAccessMode::NON_ATOMIC as u8 }, 0> for BasicSlotSet<4> {
-    #[inline(always)]
-    unsafe fn insert(this: *mut Self, slot_offset: usize) { BasicSlotSet::<4>::insert_non_atomic(this, slot_offset) }
-}
-
-#[cfg(feature = "testing")]
-pub type BasicSlotSetIterateClosureTestBodyClosure = BasicSlotSetIterateClosure<
-    8,
-    { BasicSlotSetAccessMode::ATOMIC as u8 },
-    BasicSlotSetIterateFromHalfwayTestTestBodyClosure,
->;
-
-#[cfg(feature = "testing")]
-pub type BasicSlotSetIterateClosureTestBodyClosure_2 =
-    BasicSlotSetIterateClosure<8, { BasicSlotSetAccessMode::ATOMIC as u8 }, BasicSlotSetIterateTestTestBodyClosure>;
-
-#[cfg(feature = "unittests")]
-pub type BasicSlotSetIterateClosureVisitPageClosure =
-    BasicSlotSetIterateClosure<4, { BasicSlotSetAccessMode::ATOMIC as u8 }, VisitPageClosure>;
-
-pub type BasicSlotSetIterateClosureVisitSlotSetClosure =
-    BasicSlotSetIterateClosure<4, { BasicSlotSetAccessMode::ATOMIC as u8 }, VisitSlotSetClosure>;
-
-pub type BasicSlotSetIterateClosureEvacuateExternalPointerReferencesDuringSweepingClosure = BasicSlotSetIterateClosure<
-    4,
-    { BasicSlotSetAccessMode::NON_ATOMIC as u8 },
-    EvacuateExternalPointerReferencesDuringSweepingClosure,
->;
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, bucket_index: usize);
-}
-
-impl<const SLOT_GRANULARITY: usize, const ACCESS_MODE: u8, Callback: Copy> Call
-    for BasicSlotSetIterateClosure<SLOT_GRANULARITY, ACCESS_MODE, Callback>
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, bucket_index: usize) {
-        BasicSlotSetIterateClosure::<SLOT_GRANULARITY, ACCESS_MODE, Callback>::call(this, bucket_index)
-    }
-}
-
-pub trait LoadCell<const ACCESS_MODE: u8>: Sized {
-    unsafe fn load_cell(this: *mut Self, cell_index: i32) -> u32;
-}
+rt::forward!(BasicSlotSet<4> as Insert<{ BasicSlotSetAccessMode::NON_ATOMIC as u8 }, 0>: insert(this: *mut Self, slot_offset: usize) = BasicSlotSet::<4>::insert_non_atomic);
 
 impl<const SLOT_GRANULARITY: usize> LoadCell<{ BasicSlotSetAccessMode::ATOMIC as u8 }>
     for BasicSlotSetBucket<SLOT_GRANULARITY>
@@ -675,16 +578,7 @@ impl<const SLOT_GRANULARITY: usize> LoadCell<{ BasicSlotSetAccessMode::ATOMIC as
     }
 }
 
-impl LoadCell<{ BasicSlotSetAccessMode::NON_ATOMIC as u8 }> for BasicSlotSetBucket<4> {
-    #[inline(always)]
-    unsafe fn load_cell(this: *mut Self, cell_index: i32) -> u32 {
-        BasicSlotSetBucket::<4>::load_cell_non_atomic(this, cell_index)
-    }
-}
-
-pub trait ClearCellBits<const ACCESS_MODE: u8>: Sized {
-    unsafe fn clear_cell_bits(this: *mut Self, cell_index: i32, mask: u32);
-}
+rt::forward!(BasicSlotSetBucket<4> as LoadCell<{ BasicSlotSetAccessMode::NON_ATOMIC as u8 }>: load_cell(this: *mut Self, cell_index: i32) -> u32 = BasicSlotSetBucket::<4>::load_cell_non_atomic);
 
 impl<const SLOT_GRANULARITY: usize> ClearCellBits<{ BasicSlotSetAccessMode::ATOMIC as u8 }>
     for BasicSlotSetBucket<SLOT_GRANULARITY>
@@ -695,9 +589,12 @@ impl<const SLOT_GRANULARITY: usize> ClearCellBits<{ BasicSlotSetAccessMode::ATOM
     }
 }
 
-impl ClearCellBits<{ BasicSlotSetAccessMode::NON_ATOMIC as u8 }> for BasicSlotSetBucket<4> {
-    #[inline(always)]
-    unsafe fn clear_cell_bits(this: *mut Self, cell_index: i32, mask: u32) {
-        BasicSlotSetBucket::<4>::clear_cell_bits_non_atomic(this, cell_index, mask)
-    }
+rt::forward!(BasicSlotSetBucket<4> as ClearCellBits<{ BasicSlotSetAccessMode::NON_ATOMIC as u8 }>: clear_cell_bits(this: *mut Self, cell_index: i32, mask: u32) = BasicSlotSetBucket::<4>::clear_cell_bits_non_atomic);
+
+pub trait LoadCell<const ACCESS_MODE: u8>: Sized {
+    unsafe fn load_cell(this: *mut Self, cell_index: i32) -> u32;
+}
+
+pub trait ClearCellBits<const ACCESS_MODE: u8>: Sized {
+    unsafe fn clear_cell_bits(this: *mut Self, cell_index: i32, mask: u32);
 }

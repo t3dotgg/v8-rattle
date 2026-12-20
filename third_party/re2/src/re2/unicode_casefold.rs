@@ -28,8 +28,8 @@
 // In addition to blocks that map to each other (A-Z mapping to a-z)
 // there are blocks of pairs that individually map to each other
 // (for example, 0100<->0101, 0102<->0103, 0104<->0105, ...).
-// For those, the special delta value EVEN_ODD marks even/odd pairs
-// (if even, add 1; if odd, subtract 1), and ODD_EVEN marks odd/even pairs.
+// For those, the special delta value EvenOdd marks even/odd pairs
+// (if even, add 1; if odd, subtract 1), and OddEven marks odd/even pairs.
 //
 // In this form, the table has 274 entries, about 3kB.  If we were to split
 // the table into one for 16-bit codes and an overflow table for larger ones,

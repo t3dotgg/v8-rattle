@@ -4,33 +4,31 @@
 //
 // From src/compiler/turboshaft/dead-code-elimination-reducer.h
 
-use crate::lib::optional::OptionalOperationStateLiveness;
-use crate::lib::tuple::{TupleBlockIndex, tie};
-use crate::lib::utility::PairOperationStateLiveness;
+use crate::lib::optional::{OptionalMoveBaseOperationStateLiveness, optional_2};
+use crate::lib::tuple::{TupleOperationStateLiveness, tie};
+use crate::lib::utility::pair;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::small_vector::SmallVector;
+use crate::src::base::template_meta_programming::list::{List1GraphVisitor, List1WasmJSLoweringReducer};
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, AssemblerMaglevAssertTypesReducer,
-    AssemblerOpInterface, Construct, Destroy, EmitProjectionReducer, GraphEmitter,
-    GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer, GraphEmitterMaglevAssertTypesReducer, InputGraph,
-    ModifiableInputGraph, PhaseZone, ReducerBase, StackBottom,
+    AssemblerOpInterface, AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer,
+    AssemblerOpInterfaceMaglevAssertTypesReducer, EmitProjectionReducer, Goto, GraphEmitter, InputGraph, ReducerBase,
+    StackBottom,
 };
-use crate::src::compiler::turboshaft::assert_types_reducer::ReduceInputGraphOperation;
+use crate::src::compiler::turboshaft::assert_types_reducer::{New, ReduceInputGraph};
+use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy, PhaseZone};
 use crate::src::compiler::turboshaft::copying_phase::{
-    GraphVisitor,
-    GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer,
+    Analyze, CanAutoInlineBlocksWithSinglePredecessor, GraphVisitor, ModifiableInputGraph,
 };
-use crate::src::compiler::turboshaft::duplication_optimization_reducer::{
-    DuplicationOptimizationReducer, DuplicationOptimizationReducerDeadCodeEliminationReducer,
-    DuplicationOptimizationReducerMaglevAssertTypesReducer, ReduceInputGraphSelect,
-};
+use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OpIndexIterator};
 use crate::src::compiler::turboshaft::growable_stacks_reducer::GrowableStacksReducer;
 use crate::src::compiler::turboshaft::index::{BlockIndex, None_, OpIndex, V};
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
 use crate::src::compiler::turboshaft::maglev_assert_types_reducer::MaglevAssertTypesReducer;
 use crate::src::compiler::turboshaft::operations::{
-    BranchOp, CallOp, DeadOp, GotoOp, Operation, OperationT, PhiOp, SelectOp, successor_blocks,
+    BranchOp, CallOp, CheckExceptionOp, DeadOp, GotoOp, Operation, OperationT, PhiOp, SelectOp, successor_blocks,
 };
 use crate::src::compiler::turboshaft::sidetable::{
     FixedBlockSidetable, FixedOpIndexSidetable, FixedSidetable, SparseOpIndexSideTable,
@@ -38,12 +36,10 @@ use crate::src::compiler::turboshaft::sidetable::{
 use crate::src::compiler::turboshaft::stack_check_lowering_reducer::StackCheckLoweringReducer;
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    New, ReduceInputGraph, UniformReducerAdapter, UniformReducerAdapterReduceSelectContinuation,
+    ReduceCheckExceptionContinuation, ReduceInputGraphOperation, ReduceInputGraphSelect, ReduceSelectContinuation,
+    UniformReducerAdapter,
 };
-use crate::src::compiler::turboshaft::value_numbering_reducer::{
-    ValueNumberingReducer, ValueNumberingReducerDeadCodeEliminationReducer,
-    ValueNumberingReducerMaglevAssertTypesReducer,
-};
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::turboshaft::wasm_js_lowering_reducer::WasmJSLoweringReducer;
 use crate::src::zone::zone::Zone;
 
@@ -195,8 +191,8 @@ pub enum OperationStateLiveness {
 impl OperationStateLiveness {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn liveness(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Live as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -210,7 +206,7 @@ impl OperationState {
         rhs: OperationStateLiveness,
     ) -> OperationStateLiveness {
         const { assert!(OperationStateLiveness::Dead as i32 == 0 && OperationStateLiveness::Live as i32 == 1) };
-        OperationStateLiveness::liveness((lhs as i32 | rhs as i32) as u8)
+        OperationStateLiveness::from_raw((lhs as i32 | rhs as i32) as u8)
     }
 }
 
@@ -252,32 +248,31 @@ impl DeadCodeAnalysis {
     }
 
     #[inline]
-    pub unsafe fn run(ret: *mut PairOperationStateLiveness, this: *mut Self) {
+    pub unsafe fn run(
+        ret: *mut pair<FixedOpIndexSidetable<OperationStateLiveness>, SparseOpIndexSideTable<BlockIndex>>,
+        this: *mut Self,
+    ) {
         let mut unprocessed_count = Graph::block_count((*this).graph);
         while unprocessed_count > 0 {
             let block_index = BlockIndex::with_id(unprocessed_count.wrapping_sub(1));
             unprocessed_count = unprocessed_count.wrapping_sub(1);
-            let block = Graph::get_block_index((*this).graph, block_index) as *const Block;
+            let block = Graph::get_block_index_mut((*this).graph, block_index) as *const Block;
             Self::process_block(this, block, &raw mut unprocessed_count);
         }
-        PairOperationStateLiveness::construct_with_u1_move::<*mut FixedOpIndexSidetable<OperationStateLiveness>>(
-            ret,
-            &raw mut (*this).liveness,
-            &raw mut (*this).rewritable_branch_targets,
-        );
+        pair::<FixedOpIndexSidetable<OperationStateLiveness>, SparseOpIndexSideTable<BlockIndex>>::construct_with_u1_move_2::<*mut SparseOpIndexSideTable<BlockIndex>>(ret, &raw mut (*this).liveness, &raw mut (*this).rewritable_branch_targets);
     }
 
     #[inline]
     pub unsafe fn process_block(this: *mut Self, block: *const Block, unprocessed_count: *mut u32) {
         let mut successors = rt::room!(SmallVector<*mut Block, 4>);
-        successor_blocks(&raw mut successors, Block::last_operation_ref(block, (*this).graph));
+        successor_blocks(&raw mut successors, Block::last_operation_mut(block, (*this).graph));
         let _successors = rt::guard(&raw mut successors);
         let mut control_state = ControlState::unreachable();
         let mut i: usize = 0;
         while i < <SmallVector<*mut Block, 4>>::size(&raw const successors) {
-            let r = FixedSidetable::<ControlState, BlockIndex>::index(
+            let r = FixedSidetable::<ControlState, BlockIndex>::index_mut(
                 &raw mut (*this).entry_control_state.base,
-                Block::index(*<SmallVector<*mut Block, 4>>::index(&raw mut successors, i)),
+                Block::index(*<SmallVector<*mut Block, 4>>::index_mut(&raw mut successors, i)),
             ) as *const ControlState;
             control_state = ControlState::least_upper_bound(control_state, r);
             i += 1;
@@ -294,7 +289,7 @@ impl DeadCodeAnalysis {
             let index = it.deref();
             let op = Graph::get_mut((*this).graph, index) as *const Operation;
             let mut op_state =
-                *FixedOpIndexSidetable::<OperationStateLiveness>::index(&raw mut (*this).liveness, index);
+                *FixedOpIndexSidetable::<OperationStateLiveness>::index_mut(&raw mut (*this).liveness, index);
             if Operation::is::<{ OperationT::<DeadOp>::OPCODE as u8 }>(op) {
                 // Operation is already recognized as dead by a previous analysis.
             } else if Operation::is::<{ OperationT::<CallOp>::OPCODE as u8 }>(op) {
@@ -323,13 +318,13 @@ impl DeadCodeAnalysis {
             } else if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(op) {
                 has_live_phis = has_live_phis || matches!(op_state, OperationStateLiveness::Live);
                 if Block::is_loop(block) {
-                    let phi = Operation::cast_const::<PhiOp>(op);
+                    let phi = Operation::cast::<PhiOp>(op);
                     // Check if the operation state of the input coming from the backedge
                     // changes the liveness of the phi. In that case, trigger a revisit of
                     // the loop.
-                    if (*FixedOpIndexSidetable::<OperationStateLiveness>::index(
+                    if (*FixedOpIndexSidetable::<OperationStateLiveness>::index_mut(
                         &raw mut (*this).liveness,
-                        *OperationT::<PhiOp>::inputs_const(phi as *const OperationT<PhiOp>)
+                        *OperationT::<PhiOp>::inputs_2(phi as *const OperationT<PhiOp>)
                             .index(PhiOp::LOOP_PHI_BACK_EDGE_INDEX),
                     ) as i32)
                         < op_state as i32
@@ -357,13 +352,13 @@ impl DeadCodeAnalysis {
                 continue;
             }
             // We have a live operation.
-            *FixedOpIndexSidetable::<OperationStateLiveness>::index(&raw mut (*this).liveness, index) = op_state;
+            *FixedOpIndexSidetable::<OperationStateLiveness>::index_mut(&raw mut (*this).liveness, index) = op_state;
             let range = Operation::inputs(op);
             for input in rt::values(range.begin(), range.end()) {
                 let old_input_state =
-                    *FixedOpIndexSidetable::<OperationStateLiveness>::index(&raw mut (*this).liveness, input);
+                    *FixedOpIndexSidetable::<OperationStateLiveness>::index_mut(&raw mut (*this).liveness, input);
                 let new_input_state = OperationState::least_upper_bound(old_input_state, op_state);
-                *FixedOpIndexSidetable::<OperationStateLiveness>::index(&raw mut (*this).liveness, input) =
+                *FixedOpIndexSidetable::<OperationStateLiveness>::index_mut(&raw mut (*this).liveness, input) =
                     new_input_state;
             }
             if matches!(op_state, OperationStateLiveness::Live) && ne(control_state, ControlState::not_eliminatable()) {
@@ -387,7 +382,7 @@ impl DeadCodeAnalysis {
             // want to jump to a block at the beginning (past the header).
             control_state = ControlState::not_eliminatable();
             if ne(
-                *FixedSidetable::<ControlState, BlockIndex>::index(
+                *FixedSidetable::<ControlState, BlockIndex>::index_mut(
                     &raw mut (*this).entry_control_state.base,
                     Block::index(block),
                 ),
@@ -399,7 +394,7 @@ impl DeadCodeAnalysis {
                 *unprocessed_count = (*unprocessed_count).max(Block::index(backedge).id().wrapping_add(1));
             }
         }
-        *FixedSidetable::<ControlState, BlockIndex>::index(
+        *FixedSidetable::<ControlState, BlockIndex>::index_mut(
             &raw mut (*this).entry_control_state.base,
             Block::index(block),
         ) = control_state;
@@ -413,7 +408,7 @@ impl DeadCodeAnalysis {
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationReducer<Next> {
     pub base: UniformReducerAdapter<Next>,
-    pub liveness: OptionalOperationStateLiveness,
+    pub liveness: optional_2<FixedOpIndexSidetable<OperationStateLiveness>, OptionalMoveBaseOperationStateLiveness>,
     pub branch_rewrite_targets: SparseOpIndexSideTable<BlockIndex>,
     pub analyzer: DeadCodeAnalysis,
 }
@@ -422,11 +417,12 @@ impl<Next: Copy> DeadCodeEliminationReducer<Next> {
     #[inline]
     pub unsafe fn construct<T: Copy, U: Copy>(this: *mut Self)
     where
-        Next: Construct<U, (), (), (), (), ()>,
+        Next: Construct<U, (), (), (), (), (), (), (), (), ()>,
         T: PhaseZone + InputGraph + ModifiableInputGraph,
     {
-        UniformReducerAdapter::<Next>::construct::<(), U, (), (), ()>(this as *mut UniformReducerAdapter<Next>);
-        (*this).liveness = OptionalOperationStateLiveness::new();
+        UniformReducerAdapter::<Next>::construct::<(), (), U, (), (), (), ()>(this as *mut UniformReducerAdapter<Next>);
+        (*this).liveness =
+            optional_2::<FixedOpIndexSidetable<OperationStateLiveness>, OptionalMoveBaseOperationStateLiveness>::new();
         SparseOpIndexSideTable::<BlockIndex>::construct(
             &raw mut (*this).branch_rewrite_targets,
             <T as PhaseZone>::phase_zone(Self::asm::<T>(this)),
@@ -446,7 +442,9 @@ impl<Next: Copy> DeadCodeEliminationReducer<Next> {
     {
         DeadCodeAnalysis::destroy(&raw mut (*this).analyzer);
         SparseOpIndexSideTable::<BlockIndex>::destroy(&raw mut (*this).branch_rewrite_targets);
-        OptionalOperationStateLiveness::destroy_8(&raw mut (*this).liveness);
+        optional_2::<FixedOpIndexSidetable<OperationStateLiveness>, OptionalMoveBaseOperationStateLiveness>::destroy_2(
+            &raw mut (*this).liveness,
+        );
         UniformReducerAdapter::<Next>::destroy(this as *mut UniformReducerAdapter<Next>);
     }
 
@@ -467,14 +465,18 @@ impl<Next: Copy> DeadCodeEliminationReducer<Next> {
     pub unsafe fn analyze(this: *mut Self) {
         // TODO(nicohartmann@): We might want to make this a flag.
         {
-            rt::temp!(t, PairOperationStateLiveness);
+            rt::temp!(t, pair<FixedOpIndexSidetable<OperationStateLiveness>, SparseOpIndexSideTable<BlockIndex>>);
             DeadCodeAnalysis::run(t.p(), &raw mut (*this).analyzer);
             let a = t.live();
-            TupleBlockIndex::assign_pair_operation_state_liveness(
-                &mut tie::<*mut OptionalOperationStateLiveness, *mut SparseOpIndexSideTable<BlockIndex>>(
-                    &raw mut (*this).liveness,
-                    &raw mut (*this).branch_rewrite_targets,
-                ),
+            TupleOperationStateLiveness::assign_pair(
+                &mut tie::<
+                    *mut optional_2<
+                        FixedOpIndexSidetable<OperationStateLiveness>,
+                        OptionalMoveBaseOperationStateLiveness,
+                    >,
+                    *mut SparseOpIndexSideTable<BlockIndex>,
+                    TupleOperationStateLiveness,
+                >(&raw mut (*this).liveness, &raw mut (*this).branch_rewrite_targets),
                 a,
             );
         }
@@ -500,31 +502,46 @@ impl<Next: Copy> DeadCodeEliminationReducer<Next> {
         op: *const Op,
     ) -> OpIndex
     where
-        Continuation: ReduceInputGraph<Op, T, V, Z, T2_2, T2_3, ()> + New<Next>,
+        Continuation: ReduceInputGraph<Op, T, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_2, T2_3> + New<Next>,
     {
-        if matches!(
-            *FixedOpIndexSidetable::<OperationStateLiveness>::index(
-                OptionalOperationStateLiveness::deref_mut(&raw mut (*this).liveness),
-                ig_index
-            ),
-            OperationStateLiveness::Dead
-        ) {
+        if matches!(*FixedOpIndexSidetable::<OperationStateLiveness>::index_mut(optional_2::<FixedOpIndexSidetable<OperationStateLiveness>, OptionalMoveBaseOperationStateLiveness>::deref_mut(&raw mut (*this).liveness), ig_index), OperationStateLiveness::Dead) {
             return OpIndex::invalid();
         }
-        <Continuation as ReduceInputGraph<Op, T, V, Z, T2_2, T2_3, ()>>::reduce_input_graph(
+        <Continuation as ReduceInputGraph<Op, T, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_2, T2_3>>::reduce_input_graph(
             &mut <Continuation as New<Next>>::new(this as *mut Next),
             ig_index,
             op,
         )
     }
+
+    #[inline]
+    pub unsafe fn try_rewrite_branch<T: Copy, U: Copy, V: Copy>(this: *mut Self, index: OpIndex) -> bool
+    where
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: Goto,
+        T: InputGraph,
+    {
+        let mut goto_target = std::ptr::null::<BlockIndex>();
+        if SparseOpIndexSideTable::<BlockIndex>::contains(
+            &raw const (*this).branch_rewrite_targets,
+            index,
+            &raw mut goto_target,
+        ) {
+            <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as Goto>::goto(
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
+                GraphVisitor::<V>::map_to_new_graph(
+                    (Self::asm::<T>(this) as *const u8).add(size_of::<AssemblerData>()) as *const GraphVisitor<V>,
+                    Graph::get_block_index(<T as InputGraph>::input_graph(Self::asm::<T>(this)), *goto_target),
+                ),
+            );
+            return true;
+        }
+        false
+    }
 }
 
-pub type DeadCodeEliminationReducerEmitProjectionReducer =
-    DeadCodeEliminationReducer<StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>>;
-
-impl<Next: Copy, T: Copy, U: Copy> Construct<T, U, (), (), (), ()> for DeadCodeEliminationReducer<Next>
+impl<Next: Copy, T: Copy, U: Copy> Construct<T, U, (), (), (), (), (), (), (), ()> for DeadCodeEliminationReducer<Next>
 where
-    Next: Construct<U, (), (), (), (), ()>,
+    Next: Construct<U, (), (), (), (), (), (), (), (), ()>,
     T: PhaseZone + InputGraph + ModifiableInputGraph,
 {
     #[inline(always)]
@@ -539,19 +556,23 @@ where
     unsafe fn destroy(this: *mut Self) { DeadCodeEliminationReducer::<Next>::destroy(this) }
 }
 
-impl DeadCodeEliminationReducerEmitProjectionReducer {
+impl DeadCodeEliminationReducer<StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>> {
     #[inline]
     pub unsafe fn analyze_emit_projection_reducer(this: *mut Self) {
         // TODO(nicohartmann@): We might want to make this a flag.
         {
-            rt::temp!(t, PairOperationStateLiveness);
+            rt::temp!(t, pair<FixedOpIndexSidetable<OperationStateLiveness>, SparseOpIndexSideTable<BlockIndex>>);
             DeadCodeAnalysis::run(t.p(), &raw mut (*this).analyzer);
             let a = t.live();
-            TupleBlockIndex::assign_pair_operation_state_liveness(
-                &mut tie::<*mut OptionalOperationStateLiveness, *mut SparseOpIndexSideTable<BlockIndex>>(
-                    &raw mut (*this).liveness,
-                    &raw mut (*this).branch_rewrite_targets,
-                ),
+            TupleOperationStateLiveness::assign_pair(
+                &mut tie::<
+                    *mut optional_2<
+                        FixedOpIndexSidetable<OperationStateLiveness>,
+                        OptionalMoveBaseOperationStateLiveness,
+                    >,
+                    *mut SparseOpIndexSideTable<BlockIndex>,
+                    TupleOperationStateLiveness,
+                >(&raw mut (*this).liveness, &raw mut (*this).branch_rewrite_targets),
                 a,
             );
         }
@@ -562,96 +583,123 @@ impl DeadCodeEliminationReducerEmitProjectionReducer {
 
     #[inline]
     pub unsafe fn reduce_input_graph_branch(this: *mut Self, ig_index: V<None_>, branch: *const BranchOp) -> V<None_> {
-        if Self::try_rewrite_branch(this, ig_index.base) {
+        if Self::try_rewrite_branch::<
+            AssemblerMaglevAssertTypesReducer,
+            List1WasmJSLoweringReducer,
+            MaglevAssertTypesReducer,
+        >(this, ig_index.base)
+        {
             return V::invalid();
         }
-        DuplicationOptimizationReducerMaglevAssertTypesReducer::reduce_input_graph_branch(
-            this as *mut DuplicationOptimizationReducerMaglevAssertTypesReducer,
+        DuplicationOptimizationReducer::<
+            InstructionSelectionNormalizationReducer<
+                EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>,
+            >,
+        >::reduce_input_graph_branch(
+            this as *mut DuplicationOptimizationReducer<
+                InstructionSelectionNormalizationReducer<
+                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>,
+                >,
+            >,
             ig_index,
             branch,
         )
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_goto(this: *mut Self, ig_index: V<None_>, gto: *const GotoOp) -> V<None_> {
-        if Self::try_rewrite_branch(this, ig_index.base) {
+        if Self::try_rewrite_branch::<
+            AssemblerMaglevAssertTypesReducer,
+            List1WasmJSLoweringReducer,
+            MaglevAssertTypesReducer,
+        >(this, ig_index.base)
+        {
             return V::new();
         }
-        V::from_op_index(
-            UniformReducerAdapter::<ValueNumberingReducerMaglevAssertTypesReducer>::reduce_input_graph_goto(
-                this as *mut UniformReducerAdapter<ValueNumberingReducerMaglevAssertTypesReducer>,
-                ig_index.base,
-                gto,
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn try_rewrite_branch(this: *mut Self, index: OpIndex) -> bool {
-        let mut goto_target = std::ptr::null::<BlockIndex>();
-        if SparseOpIndexSideTable::<BlockIndex>::contains(
-            &raw const (*this).branch_rewrite_targets,
-            index,
-            &raw mut goto_target,
-        ) {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::goto(
-                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
-                GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph(
-                    &raw const (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
-                    Graph::get_block_index_const(
-                        AssemblerMaglevAssertTypesReducer::input_graph(Self::asm::<AssemblerMaglevAssertTypesReducer>(
-                            this,
-                        )),
-                        *goto_target,
-                    ),
-                ),
-            );
-            return true;
-        }
-        false
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_input_graph_goto_op_index_2::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer, MaglevAssertTypesReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>, MaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>, AssemblerMaglevAssertTypesReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, ig_index.base, gto))
     }
 }
 
 impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>> {
     #[inline]
     pub unsafe fn reduce_input_graph_branch(this: *mut Self, ig_index: V<None_>, branch: *const BranchOp) -> V<None_> {
-        if Self::try_rewrite_branch(this, ig_index.base) {
+        if Self::try_rewrite_branch::<
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+            List1GraphVisitor,
+            DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>,
+        >(this, ig_index.base)
+        {
             return V::invalid();
         }
-        DuplicationOptimizationReducerDeadCodeEliminationReducer::reduce_input_graph_branch(
-            this as *mut DuplicationOptimizationReducerDeadCodeEliminationReducer,
+        DuplicationOptimizationReducer::<
+            InstructionSelectionNormalizationReducer<
+                EmitProjectionReducer<
+                    ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+                >,
+            >,
+        >::reduce_input_graph_branch(
+            this as *mut DuplicationOptimizationReducer<
+                InstructionSelectionNormalizationReducer<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+                    >,
+                >,
+            >,
             ig_index,
             branch,
         )
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_goto(this: *mut Self, ig_index: V<None_>, gto: *const GotoOp) -> V<None_> {
-        if Self::try_rewrite_branch(this, ig_index.base) {
+        if Self::try_rewrite_branch::<
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+            List1GraphVisitor,
+            DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>,
+        >(this, ig_index.base)
+        {
             return V::new();
         }
-        V::from_op_index(
-            UniformReducerAdapter::<ValueNumberingReducerDeadCodeEliminationReducer>::reduce_input_graph_goto(
-                this as *mut UniformReducerAdapter<ValueNumberingReducerDeadCodeEliminationReducer>,
-                ig_index.base,
-                gto,
-            ),
-        )
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+        >::reduce_input_graph_goto_op_index_2::<
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+            List1GraphVisitor,
+            DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>,
+                >,
+            >,
+            DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>,
+            StackCheckLoweringReducer<GrowableStacksReducer>,
+            ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            >,
+            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            >,
+            ig_index.base,
+            gto,
+        ))
     }
 
     #[inline]
-    pub unsafe fn try_rewrite_branch(this: *mut Self, index: OpIndex) -> bool {
-        let mut goto_target = std::ptr::null::<BlockIndex>();
-        if SparseOpIndexSideTable::<BlockIndex>::contains(
-            &raw const (*this).branch_rewrite_targets,
-            index,
-            &raw mut goto_target,
-        ) {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::goto(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>, GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph(&raw const (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, Graph::get_block_index_const(AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::input_graph(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), *goto_target)));
-            return true;
+    pub unsafe fn reduce_input_graph_operation_check_exception_op(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const CheckExceptionOp,
+    ) -> OpIndex {
+        if matches!(*FixedOpIndexSidetable::<OperationStateLiveness>::index_mut(optional_2::<FixedOpIndexSidetable<OperationStateLiveness>, OptionalMoveBaseOperationStateLiveness>::deref_mut(&raw mut (*this).liveness), ig_index), OperationStateLiveness::Dead) {
+            return OpIndex::invalid();
         }
-        false
+        ReduceCheckExceptionContinuation::<StackCheckLoweringReducer<GrowableStacksReducer>>::reduce_input_graph_dead_code_elimination_reducer(&mut ReduceCheckExceptionContinuation::<StackCheckLoweringReducer<GrowableStacksReducer>>::new(this as *mut StackCheckLoweringReducer<GrowableStacksReducer>), ig_index, op)
     }
 }
 
@@ -671,17 +719,11 @@ impl<T: Copy> DeadCodeEliminationReducer<StackCheckLoweringReducer<T>> {
             >,
         >: ReduceInputGraphSelect,
     {
-        if matches!(
-            *FixedOpIndexSidetable::<OperationStateLiveness>::index(
-                OptionalOperationStateLiveness::deref_mut(&raw mut (*this).liveness),
-                ig_index
-            ),
-            OperationStateLiveness::Dead
-        ) {
+        if matches!(*FixedOpIndexSidetable::<OperationStateLiveness>::index_mut(optional_2::<FixedOpIndexSidetable<OperationStateLiveness>, OptionalMoveBaseOperationStateLiveness>::deref_mut(&raw mut (*this).liveness), ig_index), OperationStateLiveness::Dead) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapterReduceSelectContinuation::<StackCheckLoweringReducer<T>>::reduce_input_graph_2::<U, V>(
-            &mut UniformReducerAdapterReduceSelectContinuation::<StackCheckLoweringReducer<T>>::new(
+        ReduceSelectContinuation::<StackCheckLoweringReducer<T>>::reduce_input_graph_op_index_3::<U, V>(
+            &mut ReduceSelectContinuation::<StackCheckLoweringReducer<T>>::new(
                 this as *mut StackCheckLoweringReducer<T>,
             ),
             ig_index,
@@ -696,15 +738,16 @@ impl<T: Copy> DeadCodeEliminationReducer<StackCheckLoweringReducer<T>> {
     }
 }
 
-pub trait Analyze<T>: Sized {
-    unsafe fn analyze(this: *mut Self);
-}
-
-impl<Next: Copy> Analyze<()> for DeadCodeEliminationReducer<Next> {
+impl<Next: Copy> CanAutoInlineBlocksWithSinglePredecessor for DeadCodeEliminationReducer<Next> {
     #[inline(always)]
-    unsafe fn analyze(this: *mut Self) { DeadCodeEliminationReducer::<Next>::analyze(this) }
+    unsafe fn can_auto_inline_blocks_with_single_predecessor(this: *const Self) -> bool {
+        DeadCodeEliminationReducer::<Next>::can_auto_inline_blocks_with_single_predecessor(this)
+    }
 }
 
+rt::forward!(DeadCodeEliminationReducer<StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>> as Analyze<()>: analyze(this: *mut Self) = DeadCodeEliminationReducer::<StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>>::analyze_emit_projection_reducer);
+
+#[cfg(not(feature = "libv8.so"))]
 impl<
     Op: Copy,
     Continuation: Copy,
@@ -719,10 +762,44 @@ impl<
     T2: Copy,
     T2_2: Copy,
     T2_3: Copy,
-> ReduceInputGraphOperation<Op, Continuation, T, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3>
-    for DeadCodeEliminationReducer<Next>
+>
+    ReduceInputGraphOperation<
+        Op,
+        Continuation,
+        T,
+        U,
+        V,
+        W,
+        X,
+        Y,
+        Z,
+        T2,
+        0,
+        T2_2,
+        T2_3,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for DeadCodeEliminationReducer<Next>
 where
-    Continuation: ReduceInputGraph<Op, T, V, Z, T2_2, T2_3, ()> + New<Next>,
+    Continuation: ReduceInputGraph<Op, T, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_2, T2_3> + New<Next>,
 {
     #[inline(always)]
     unsafe fn reduce_input_graph_operation(this: *mut Self, ig_index: OpIndex, op: *const Op) -> OpIndex {
@@ -742,3 +819,9 @@ where
         >(this, ig_index, op)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/compiler/turboshaft/dead_code_elimination_reducer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

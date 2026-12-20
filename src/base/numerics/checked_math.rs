@@ -7,10 +7,8 @@
 //
 // From src/base/numerics/checked_math.h
 
-use crate::src::base::numerics::safe_math_clang_gcc_impl;
-use crate::src::base::numerics::checked_math_impl::{
-    CheckedAddOp, CheckedLshOp, CheckedMulOp, CheckedNumericState, Do, New,
-};
+use crate::src::base::numerics::checked_math_impl;
+use crate::src::base::numerics::checked_math_impl::{CheckedAddOp, CheckedLshOp, CheckedMulOp, CheckedNumericState};
 use crate::src::base::numerics::safe_conversions::{
     IS_SUPPORTED, IsValueInRangeFastOp, StrictNumeric, checked_cast_i32_i32, is_value_in_range_for_numeric_type,
 };
@@ -44,11 +42,11 @@ impl<T: Copy, Src: Copy> CheckedNumericWrapper<T, Src> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CheckedNumericWrapperI32 {
+pub struct CheckedNumericWrapperCheckedNumeric {
     pub _empty: u8,
 }
 
-impl CheckedNumericWrapperI32 {
+impl CheckedNumericWrapperCheckedNumeric {
     #[inline]
     pub unsafe fn is_valid(v: CheckedNumeric<i32>) -> bool { v.is_valid::<{ IntegerRepresentation::Signed as i32 }>() }
 
@@ -156,9 +154,9 @@ impl CheckedNumeric<i32> {
         T: Do<i32, i32, i32>,
     {
         let mut result: i32 = 0;
-        let is_valid = CheckedNumericWrapperI32::is_valid(lhs)
+        let is_valid = CheckedNumericWrapperCheckedNumeric::is_valid(lhs)
             && CheckedNumericWrapper::<i32, i32>::is_valid(rhs)
-            && <T as Do<i32, i32, i32>>::do_(CheckedNumericWrapperI32::value(lhs), rhs, &raw mut result);
+            && <T as Do<i32, i32, i32>>::do_(CheckedNumericWrapperCheckedNumeric::value(lhs), rhs, &raw mut result);
         Self::with_value(result, is_valid)
     }
 
@@ -166,7 +164,7 @@ impl CheckedNumeric<i32> {
     #[inline]
     pub unsafe fn math_op<R: Copy>(this: *mut Self, rhs: R) -> *mut Self
     where
-        CheckedAddFastOp<R>: safe_math_clang_gcc_impl::Do<R>,
+        CheckedAddFastOp<R>: checked_math_impl::Do<R>,
     {
         let mut result: i32 = 0; // Using T as the destination saves a range check.
         let is_valid = (*this).state.is_valid()
@@ -180,7 +178,7 @@ impl CheckedNumeric<i32> {
     #[inline]
     pub unsafe fn add_assign<Src: Copy>(this: *mut Self, rhs: Src) -> *mut Self
     where
-        CheckedAddFastOp<Src>: safe_math_clang_gcc_impl::Do<Src>,
+        CheckedAddFastOp<Src>: checked_math_impl::Do<Src>,
     {
         Self::math_op::<Src>(this, rhs)
     }
@@ -210,6 +208,14 @@ impl CheckedNumeric<u32> {
 
     #[inline]
     pub unsafe fn mul_assign(this: *mut Self, rhs: usize) -> *mut Self { Self::math_op(this, rhs) }
+}
+
+pub trait New<T>: Sized {
+    unsafe fn new(value: T, is_valid: bool) -> Self;
+}
+
+pub trait Do<T, U, V>: Sized {
+    unsafe fn do_(x: T, y: U, result: *mut V) -> bool;
 }
 
 /// These implement the variadic wrapper for the math operations.

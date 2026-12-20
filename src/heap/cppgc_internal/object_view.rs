@@ -4,6 +4,7 @@
 //
 // From src/heap/cppgc-internal/object-view.h
 
+use crate::lib::atomic::memory_order_;
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_object_header::{EncodedHalf, HeapObjectHeader, LoadEncoded};
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage};
@@ -22,20 +23,20 @@ impl<const A0: u8> ObjectView<A0> {
     #[inline(always)]
     pub unsafe fn construct(this: *mut Self, header: *const HeapObjectHeader)
     where
-        HeapObjectHeader: LoadEncoded<A0, { EncodedHalf::Low as u8 }, 0>,
+        HeapObjectHeader: LoadEncoded<A0, { EncodedHalf::Low as u8 }, { memory_order_::RELAXED }>,
     {
         (*this).header = header;
-        (*this).base_page = BasePage::from_payload((*this).header as *mut rt::c_void);
+        (*this).base_page = BasePage::from_payload_mut((*this).header as *mut rt::c_void);
         (*this).is_large_object = HeapObjectHeader::is_large_object::<A0>((*this).header);
     }
 
     #[inline(always)]
     pub unsafe fn size(this: *const Self) -> usize
     where
-        HeapObjectHeader: LoadEncoded<A0, { EncodedHalf::Low as u8 }, 0>,
+        HeapObjectHeader: LoadEncoded<A0, { EncodedHalf::Low as u8 }, { memory_order_::RELAXED }>,
     {
         if (*this).is_large_object {
-            LargePage::object_size(LargePage::from_2((*this).base_page))
+            LargePage::object_size(LargePage::from((*this).base_page))
         } else {
             HeapObjectHeader::object_size::<A0>((*this).header)
         }

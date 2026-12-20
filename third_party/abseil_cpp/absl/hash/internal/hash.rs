@@ -34,23 +34,17 @@
 
 use crate::lib::absl::base::internal::unaligned_access::{unaligned_load32, unaligned_load64};
 use crate::lib::absl::base::prefetch::prefetch_to_local_cache;
-use crate::lib::absl::numeric::int128::{uint128, uint128_high64, uint128_low64};
+use crate::lib::absl::numeric::int128::{Uint128, uint128_high64, uint128_low64};
 use crate::lib::memory::allocator;
-use crate::lib::optional::optional;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{get_t_0, tuple};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{get_copy_tuple_9, tuple_1};
 use crate::lib::type_traits::integral_constant;
-use crate::lib::utility::{IntegerSequenceUsize, pair};
+use crate::lib::utility::{integer_sequence_1, pair};
 use crate::lib::vector::vector;
-use crate::src::common::globals;
 use crate::third_party::abseil_cpp::absl::hash::internal::city::city_hash32;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::hash::internal::hash;
-#[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares;
-#[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index;
 #[cfg(feature = "v8")]
@@ -61,6 +55,14 @@ use crate::src::copies::third_party::abseil_cpp::absl::hash::internal::hash::abs
 use crate::src::maglev::maglev_ir::InlinedAllocation;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::optional::optional;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 
 /// Internal detail: Large buffers are hashed in smaller chunks.  This function
 /// returns the size of these chunks.
@@ -157,18 +159,18 @@ impl HashStateBase {
     ///   state = H::combine(std::move(state), value1);
     ///   state = H::combine(std::move(state), value2);
     ///   state = H::combine(std::move(state), value3);
-    pub unsafe fn combine_with_value_2<T: Copy, T_2: Copy>(state: MixingHashState, value: T) -> MixingHashState
+    pub unsafe fn combine_with_value_3<T: Copy, T_2: Copy>(state: MixingHashState, value: T) -> MixingHashState
     where
-        MixingHashState: globals::AbslHashValue<T>,
+        MixingHashState: AbslHashValue<T>,
     {
-        Self::combine(HashSelectHashValueProbe::<T_2>::invoke_mixing_hash_state::<T>(state, value))
+        Self::combine(HashSelectHashValueProbe::<T_2>::invoke_4::<T>(state, value))
     }
 
-    pub unsafe fn combine_with_value_3<T: Copy, U: Copy, V: Copy>(state: MixingHashState, value: T) -> MixingHashState
+    pub unsafe fn combine_with_value_2<T: Copy, U: Copy, V: Copy>(state: MixingHashState, value: T) -> MixingHashState
     where
-        MixingHashState: AbslHashValue<T, U, V>,
+        MixingHashState: AbslHashValueWithHashState<T, U, V>,
     {
-        Self::combine(HashSelectHashValueProbe::<T>::invoke_mixing_hash_state_2::<U, V>(state, value))
+        Self::combine(HashSelectHashValueProbe::<T>::invoke_3::<U, V>(state, value))
     }
 
     #[cfg(feature = "unittests")]
@@ -179,9 +181,7 @@ impl HashStateBase {
     where
         Self: Combine<T>,
     {
-        Self::combine(HashSelectHashValueProbe::<DictionaryEntry<T>>::invoke_mixing_hash_state_dictionary_entry(
-            state, value,
-        ))
+        Self::combine(HashSelectHashValueProbe::<DictionaryEntry<T>>::invoke_dictionary_entry(state, value))
     }
 
     pub unsafe fn combine_with_value<T: Copy>(state: MixingHashState, value: *const T) -> MixingHashState {
@@ -198,44 +198,39 @@ impl HashStateBase {
         Self: Combine<Ts0>,
     {
         <Self as Combine<Ts0>>::combine(
-            HashSelectHashValueProbe::<optional<usize>>::invoke_mixing_hash_state_3::<usize>(state, value),
+            HashSelectHashValueProbe::<optional<usize>>::invoke_2::<usize>(state, value),
             values,
         )
     }
 
     pub unsafe fn combine_with_value_usize_tuple(
         state: MixingHashState,
-        value: tuple<*const usize>,
+        value: tuple_1<*const usize>,
     ) -> MixingHashState {
-        Self::combine(HashSelectHashValueProbe::<tuple<*const usize>>::invoke_mixing_hash_state_3::<*const usize>(
-            state, value,
-        ))
+        Self::combine(HashSelectHashValueProbe::<tuple_1<*const usize>>::invoke_2::<*const usize>(state, value))
     }
 
     pub unsafe fn combine_with_value_vector<T: Copy>(
         state: MixingHashState,
         value: *const vector<T, allocator<T>>,
     ) -> MixingHashState {
-        Self::combine(HashSelectHashValueProbe::<vector<T, allocator<T>>>::invoke_mixing_hash_state_vector(
-            state, value,
-        ))
+        Self::combine(HashSelectHashValueProbe::<vector<T, allocator<T>>>::invoke_vector(state, value))
     }
 
     pub unsafe fn combine_with_value_usize(state: MixingHashState, value: *const usize) -> MixingHashState {
         Self::combine(UniquelyRepresentedProbe::invoke_usize(state, value))
     }
 
-    #[cfg(feature = "v8")]
     pub unsafe fn combine_with_value_4<T: Copy>(state: MixingHashState, value: T) -> MixingHashState
     where
-        MixingHashState: index::AbslHashValue<T>,
+        MixingHashState: AbslHashValueWithIdx<T>,
     {
         Self::combine(HashSelectHashValueProbe::<T>::invoke(state, value))
     }
 
     #[cfg(feature = "v8")]
     pub unsafe fn combine_with_value_v<T: Copy>(state: MixingHashState, value: V<T>) -> MixingHashState {
-        Self::combine(HashSelectHashValueProbe::<V<T>>::invoke_mixing_hash_state_v(state, value))
+        Self::combine(HashSelectHashValueProbe::<V<T>>::invoke_v(state, value))
     }
 
     /// Combines a contiguous array of `size` elements into a hash state, returning
@@ -276,14 +271,14 @@ pub struct HashWithSeed {
 impl HashWithSeed {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn hash_ptr<T: Copy>(self, hasher: HashEqHash<*const T>, value: *const T, seed: usize) -> usize {
+    pub unsafe fn hash_ptr_2<T: Copy>(self, hasher: HashEqHash<*const T>, value: *const T, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         hasher.hash_with_seed_ptr(value, seed)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn hash_ptr_2<T: Copy, U: Copy>(self, hasher: HashEqHash<T>, value: *mut U, seed: usize) -> usize {
+    pub unsafe fn hash_ptr<T: Copy, U: Copy>(self, hasher: HashEqHash<T>, value: *mut U, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         hasher.hash_with_seed::<U>(value, seed)
     }
@@ -292,13 +287,13 @@ impl HashWithSeed {
     #[inline]
     pub unsafe fn hash_ptr_3<T: Copy, U: Copy>(self, hasher: HashEqHash<*mut T>, value: *mut U, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hasher.hash_with_seed_ptr_2::<U>(value, seed)
+        hasher.hash_with_seed_ptr::<U>(value, seed)
     }
 
     #[inline]
     pub unsafe fn hash_2<T: Copy, U: Copy>(self, hasher: Hash<T>, value: U, seed: usize) -> usize
     where
-        MixingHashState: globals::AbslHashValue<U>,
+        MixingHashState: AbslHashValue<U>,
     {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         HashImpl::<T> { _empty: 0, _of: std::marker::PhantomData }.hash_with_seed_2::<U>(value, seed)
@@ -313,11 +308,10 @@ impl HashWithSeed {
         HashImpl::<T> { _empty: 0, _of: std::marker::PhantomData }.hash_with_seed::<U>(value, seed)
     }
 
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn hash_3<T: Copy>(self, hasher: Hash<T>, value: T, seed: usize) -> usize
     where
-        MixingHashState: index::AbslHashValue<T>,
+        MixingHashState: AbslHashValueWithIdx<T>,
     {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         HashImpl::<T> { _empty: 0, _of: std::marker::PhantomData }.hash_with_seed_3(value, seed)
@@ -338,15 +332,8 @@ pub unsafe fn hash_bytes_usize(hash_state: MixingHashState, value: *const usize)
     rt::zeroed!(CombineRaw).call(hash_state, v)
 }
 
-pub trait AbslHashValue<T, H, T_2>: Sized {
-    unsafe fn absl_hash_value(hash_state: MixingHashState, ptr: T) -> MixingHashState;
-}
-
 #[cfg(feature = "unittests")]
-impl AbslHashValue<bool, MixingHashState, bool> for MixingHashState {
-    #[inline(always)]
-    unsafe fn absl_hash_value(hash_state: Self, value: bool) -> Self { hash::absl_hash_value(hash_state, value) }
-}
+rt::forward!(MixingHashState as AbslHashValueWithHashState<bool, MixingHashState, bool>: absl_hash_value(hash_state: Self, value: bool) -> Self = hash::absl_hash_value);
 
 /// AbslHashValue() for hashing pointers
 pub unsafe fn absl_hash_value<T: Copy>(hash_state: MixingHashState, ptr: *const T) -> MixingHashState {
@@ -358,52 +345,32 @@ pub unsafe fn absl_hash_value<T: Copy>(hash_state: MixingHashState, ptr: *const 
     HashStateBase::combine_with_value_usize(hash_state, &raw const v)
 }
 
-impl<T: Copy> AbslHashValue<*const T, MixingHashState, *const T> for MixingHashState {
+impl<T: Copy> AbslHashValueWithHashState<*const T, MixingHashState, *const T> for MixingHashState {
     #[inline(always)]
     unsafe fn absl_hash_value(hash_state: Self, ptr: *const T) -> Self { absl_hash_value::<T>(hash_state, ptr) }
 }
 
 #[cfg(feature = "v8")]
-impl AbslHashValue<*mut InlinedAllocation, MixingHashState, *mut InlinedAllocation> for MixingHashState {
-    #[inline(always)]
-    unsafe fn absl_hash_value(hash_state: Self, ptr: *mut InlinedAllocation) -> Self {
-        crate::src::copies::third_party::abseil_cpp::absl::hash::internal::hash::absl_hash_value(hash_state, ptr)
-    }
-}
+rt::forward!(MixingHashState as AbslHashValueWithHashState<*mut InlinedAllocation, MixingHashState, *mut InlinedAllocation>: absl_hash_value(hash_state: Self, ptr: *mut InlinedAllocation) -> Self = crate::src::copies::third_party::abseil_cpp::absl::hash::internal::hash::absl_hash_value);
 
 /// Helper function for hashing a tuple. The third argument should
 /// be an index_sequence running from 0 to tuple_size<Tuple> - 1.
 pub unsafe fn hash_tuple(
     hash_state: MixingHashState,
-    t: *const tuple<*const usize>,
-    p3: IntegerSequenceUsize,
+    t: *const tuple_1<*const usize>,
+    p3: integer_sequence_1,
 ) -> MixingHashState {
-    HashStateBase::combine_with_value_usize(hash_state, get_t_0::<*const usize>(t))
-}
-
-pub trait AbslHashValue_2<T, Ts0>: Sized {
-    unsafe fn absl_hash_value(hash_state: MixingHashState, t: *const T) -> MixingHashState;
+    HashStateBase::combine_with_value_usize(hash_state, get_copy_tuple_9::<usize>(t))
 }
 
 /// AbslHashValue for hashing tuples
-pub unsafe fn absl_hash_value_usize(hash_state: MixingHashState, t: *const tuple<*const usize>) -> MixingHashState {
-    hash_tuple(hash_state, t, rt::zeroed!(IntegerSequenceUsize))
+pub unsafe fn absl_hash_value_usize(hash_state: MixingHashState, t: *const tuple_1<*const usize>) -> MixingHashState {
+    hash_tuple(hash_state, t, rt::zeroed!(integer_sequence_1))
 }
 
-impl AbslHashValue_2<tuple<*const usize>, *const usize> for MixingHashState {
-    #[inline(always)]
-    unsafe fn absl_hash_value(hash_state: Self, t: *const tuple<*const usize>) -> Self {
-        absl_hash_value_usize(hash_state, t)
-    }
-}
-
+rt::forward!(MixingHashState as AbslHashValueWithHashStateAndT<tuple_1<*const usize>, *const usize>: absl_hash_value(hash_state: Self, t: *const tuple_1<*const usize>) -> Self = absl_hash_value_usize);
 #[cfg(feature = "v8")]
-impl globals::AbslHashValue<basic_string_view<i8, CharTraitsI8>> for MixingHashState {
-    #[inline(always)]
-    unsafe fn absl_hash_value(hash_state: Self, str_: basic_string_view<i8, CharTraitsI8>) -> Self {
-        absl_hash_value_string_view(hash_state, str_)
-    }
-}
+rt::forward!(MixingHashState as AbslHashValue<string_view>: absl_hash_value(hash_state: Self, str_: string_view) -> Self = absl_hash_value_string_view);
 
 /// AbslHashValue for hashing std::vector
 ///
@@ -416,18 +383,13 @@ pub unsafe fn absl_hash_value_vector<T: Copy>(
 ) -> MixingHashState {
     HashStateBase::combine_contiguous::<T>(
         hash_state,
-        vector::<T, allocator<T>>::data_const(vector),
+        vector::<T, allocator<T>>::data(vector),
         vector::<T, allocator<T>>::size(vector),
     )
 }
 
 #[cfg(feature = "unittests")]
-impl AbslHashValue_2<optional<usize>, usize> for MixingHashState {
-    #[inline(always)]
-    unsafe fn absl_hash_value(hash_state: Self, opt: *const optional<usize>) -> Self {
-        hash::absl_hash_value_usize(hash_state, opt)
-    }
-}
+rt::forward!(MixingHashState as AbslHashValueWithHashStateAndT<optional<usize>, usize>: absl_hash_value(hash_state: Self, opt: *const optional<usize>) -> Self = hash::absl_hash_value_usize);
 
 // -----------------------------------------------------------------------------
 
@@ -469,8 +431,8 @@ pub unsafe fn precombine_length_mix(state: usize, len: usize) -> usize {
 pub unsafe fn mix(lhs: usize, rhs: usize) -> usize {
     // Though the 128-bit product needs multiple instructions on non-x86-64
     // platforms, it is still a good balance between speed and hash quality.
-    let mut m = uint128::from_usize(lhs);
-    uint128::mul_assign(&raw mut m, uint128::from_usize(rhs));
+    let mut m = Uint128::from_usize(lhs);
+    Uint128::mul_assign(&raw mut m, Uint128::from_usize(rhs));
     uint128_high64(m) ^ uint128_low64(m)
 }
 
@@ -625,46 +587,44 @@ impl<T: Copy> HashSelectHashValueProbe<T> {
     /// The std::conditional_t<false, H, T> test is to enable SFINAE by making T
     /// be a dependent type.
     #[inline]
-    pub unsafe fn invoke_mixing_hash_state<U: Copy>(state: MixingHashState, value: U) -> MixingHashState
+    pub unsafe fn invoke_4<U: Copy>(state: MixingHashState, value: U) -> MixingHashState
     where
-        MixingHashState: globals::AbslHashValue<U>,
+        MixingHashState: AbslHashValue<U>,
     {
-        <MixingHashState as globals::AbslHashValue<U>>::absl_hash_value(state, value)
+        <MixingHashState as AbslHashValue<U>>::absl_hash_value(state, value)
     }
 
     #[inline]
-    pub unsafe fn invoke_mixing_hash_state_2<U: Copy, V: Copy>(state: MixingHashState, value: T) -> MixingHashState
+    pub unsafe fn invoke_3<U: Copy, V: Copy>(state: MixingHashState, value: T) -> MixingHashState
     where
-        MixingHashState: AbslHashValue<T, U, V>,
+        MixingHashState: AbslHashValueWithHashState<T, U, V>,
     {
-        <MixingHashState as AbslHashValue<T, U, V>>::absl_hash_value(state, value)
+        <MixingHashState as AbslHashValueWithHashState<T, U, V>>::absl_hash_value(state, value)
     }
 
     #[inline]
-    pub unsafe fn invoke_mixing_hash_state_3<U: Copy>(state: MixingHashState, value: T) -> MixingHashState
+    pub unsafe fn invoke_2<U: Copy>(state: MixingHashState, value: T) -> MixingHashState
     where
-        MixingHashState: AbslHashValue_2<T, U>,
+        MixingHashState: AbslHashValueWithHashStateAndT<T, U>,
     {
-        <MixingHashState as AbslHashValue_2<T, U>>::absl_hash_value(state, &raw const value)
+        <MixingHashState as AbslHashValueWithHashStateAndT<T, U>>::absl_hash_value(state, &raw const value)
     }
 
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn invoke(state: MixingHashState, value: T) -> MixingHashState
     where
-        MixingHashState: index::AbslHashValue<T>,
+        MixingHashState: AbslHashValueWithIdx<T>,
     {
-        <MixingHashState as index::AbslHashValue<T>>::absl_hash_value(state, &raw const value)
+        <MixingHashState as AbslHashValueWithIdx<T>>::absl_hash_value(state, &raw const value)
     }
 }
 
-#[cfg(feature = "unittests")]
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 impl<T: Copy> HashSelectHashValueProbe<DictionaryEntry<T>> {
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn invoke_mixing_hash_state_dictionary_entry(
-        state: MixingHashState,
-        value: *const DictionaryEntry<T>,
-    ) -> MixingHashState
+    pub unsafe fn invoke_dictionary_entry(state: MixingHashState, value: *const DictionaryEntry<T>) -> MixingHashState
     where
         HashStateBase: Combine<T>,
     {
@@ -674,10 +634,7 @@ impl<T: Copy> HashSelectHashValueProbe<DictionaryEntry<T>> {
 
 impl<T: Copy> HashSelectHashValueProbe<vector<T, allocator<T>>> {
     #[inline]
-    pub unsafe fn invoke_mixing_hash_state_vector(
-        state: MixingHashState,
-        value: *const vector<T, allocator<T>>,
-    ) -> MixingHashState {
+    pub unsafe fn invoke_vector(state: MixingHashState, value: *const vector<T, allocator<T>>) -> MixingHashState {
         absl_hash_value_vector::<T>(state, value)
     }
 }
@@ -685,18 +642,35 @@ impl<T: Copy> HashSelectHashValueProbe<vector<T, allocator<T>>> {
 #[cfg(feature = "v8")]
 impl<T: Copy> HashSelectHashValueProbe<V<T>> {
     #[inline]
-    pub unsafe fn invoke_mixing_hash_state_v(state: MixingHashState, value: V<T>) -> MixingHashState {
+    pub unsafe fn invoke_v(state: MixingHashState, value: V<T>) -> MixingHashState {
         index::absl_hash_value(state, &raw const value.base)
     }
 }
 
 #[cfg(feature = "unittests")]
-pub type HashSelectHashValueProbeString = HashSelectHashValueProbe<DictionaryEntry<basic_string<i8>>>;
+pub type HashSelectHashValueProbeI32 = HashSelectHashValueProbe<DictionaryEntry<vector<i32, allocator<i32>>>>;
 
-#[cfg(feature = "v8")]
-pub type HashSelectHashValueProbeOpIndex = HashSelectHashValueProbe<pair<OpIndex, i32>>;
+#[cfg(feature = "unittests")]
+pub type HashSelectHashValueProbeU8 = HashSelectHashValueProbe<DictionaryEntry<vector<u8, allocator<u8>>>>;
 
-pub type HashSelectHashValueProbeStringView = HashSelectHashValueProbe<basic_string_view<i8, CharTraitsI8>>;
+#[cfg(feature = "unittests")]
+pub type HashSelectHashValueProbeU16 = HashSelectHashValueProbe<DictionaryEntry<vector<u16, allocator<u16>>>>;
+
+pub trait AbslHashValue<T>: Sized {
+    unsafe fn absl_hash_value(h: MixingHashState, code_pointer: T) -> MixingHashState;
+}
+
+pub trait AbslHashValueWithIdx<T>: Sized {
+    unsafe fn absl_hash_value(h: MixingHashState, idx: *const T) -> MixingHashState;
+}
+
+pub trait AbslHashValueWithHashState<T, H, T_2>: Sized {
+    unsafe fn absl_hash_value(hash_state: MixingHashState, ptr: T) -> MixingHashState;
+}
+
+pub trait AbslHashValueWithHashStateAndT<T, Ts0>: Sized {
+    unsafe fn absl_hash_value(hash_state: MixingHashState, t: *const T) -> MixingHashState;
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -723,7 +697,7 @@ impl MixingHashState {
     #[inline]
     pub unsafe fn hash<T: Copy, T_2: Copy>(value: T) -> usize
     where
-        Self: globals::AbslHashValue<T>,
+        Self: AbslHashValue<T>,
     {
         Self::hash_with_seed::<T, T_2>(value, Self::seed())
     }
@@ -731,14 +705,14 @@ impl MixingHashState {
     #[inline]
     pub unsafe fn hash_with_seed<T: Copy, T_2: Copy>(value: T, seed: usize) -> usize
     where
-        Self: globals::AbslHashValue<T>,
+        Self: AbslHashValue<T>,
     {
-        HashStateBase::combine_with_value_2::<T, T_2>(Self::new(seed), value).state
+        HashStateBase::combine_with_value_3::<T, T_2>(Self::new(seed), value).state
     }
 
     #[inline]
     pub unsafe fn hash_with_seed_ptr<T: Copy>(value: *const T, seed: usize) -> usize {
-        HashStateBase::combine_with_value_3::<*const T, Self, *const T>(Self::new(seed), value).state
+        HashStateBase::combine_with_value_2::<*const T, Self, *const T>(Self::new(seed), value).state
     }
 
     #[cfg(feature = "unittests")]
@@ -750,11 +724,10 @@ impl MixingHashState {
         HashStateBase::combine_with_value_dictionary_entry::<T>(Self::new(seed), value).state
     }
 
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn hash_with_seed_2<T: Copy>(value: T, seed: usize) -> usize
     where
-        Self: index::AbslHashValue<T>,
+        Self: AbslHashValueWithIdx<T>,
     {
         HashStateBase::combine_with_value_4::<T>(Self::new(seed), value).state
     }
@@ -766,7 +739,9 @@ impl MixingHashState {
     }
 
     #[inline]
-    pub unsafe fn hash_usize(value: tuple<*const usize>) -> usize { Self::hash_with_seed_usize_2(value, Self::seed()) }
+    pub unsafe fn hash_usize(value: tuple_1<*const usize>) -> usize {
+        Self::hash_with_seed_usize_2(value, Self::seed())
+    }
 
     /// For performance reasons in non-opt mode, we specialize this for
     /// integral types.
@@ -780,7 +755,7 @@ impl MixingHashState {
     }
 
     #[inline]
-    pub unsafe fn hash_with_seed_usize_2(value: tuple<*const usize>, seed: usize) -> usize {
+    pub unsafe fn hash_with_seed_usize_2(value: tuple_1<*const usize>, seed: usize) -> usize {
         HashStateBase::combine_with_value_usize_tuple(Self::new(seed), value).state
     }
 
@@ -813,10 +788,6 @@ impl MixingHashState {
     pub unsafe fn seed() -> usize { MIXING_HASH_STATE_SEED.p() as usize }
 }
 
-pub trait HashWithSeed_2<T, T_2>: Sized {
-    unsafe fn hash_with_seed(value: T, seed: usize) -> usize;
-}
-
 impl<T: Copy> HashWithSeed_2<*const T, *const T> for MixingHashState {
     #[inline(always)]
     unsafe fn hash_with_seed(value: *const T, seed: usize) -> usize {
@@ -836,12 +807,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl HashWithSeed_2<pair<OpIndex, i32>, pair<OpIndex, i32>> for MixingHashState {
-    #[inline(always)]
-    unsafe fn hash_with_seed(value: pair<OpIndex, i32>, seed: usize) -> usize {
-        MixingHashState::hash_with_seed_op_index(value, seed)
-    }
-}
+rt::forward!(MixingHashState as HashWithSeed_2<pair<OpIndex, i32>, pair<OpIndex, i32>>: hash_with_seed(value: pair<OpIndex, i32>, seed: usize) -> usize = Self::hash_with_seed_op_index);
 
 #[cfg(feature = "v8")]
 impl<T: Copy> HashWithSeed_2<V<T>, V<T>> for MixingHashState {
@@ -857,12 +823,13 @@ pub struct HashImpl<T> {
 }
 
 #[cfg(feature = "unittests")]
-pub type HashImplString = HashImpl<DictionaryEntry<basic_string<i8>>>;
+pub type HashImplI32 = HashImpl<DictionaryEntry<vector<i32, allocator<i32>>>>;
 
-#[cfg(feature = "v8")]
-pub type HashImplOpIndex = HashImpl<pair<OpIndex, i32>>;
+#[cfg(feature = "unittests")]
+pub type HashImplU8 = HashImpl<DictionaryEntry<vector<u8, allocator<u8>>>>;
 
-pub type HashImplStringView = HashImpl<basic_string_view<i8, CharTraitsI8>>;
+#[cfg(feature = "unittests")]
+pub type HashImplU16 = HashImpl<DictionaryEntry<vector<u16, allocator<u16>>>>;
 
 impl HashImpl<i32> {
     #[inline]
@@ -873,7 +840,7 @@ impl<T: Copy> HashImpl<T> {
     #[inline]
     pub unsafe fn call<U: Copy>(self, value: U) -> usize
     where
-        MixingHashState: globals::AbslHashValue<U>,
+        MixingHashState: AbslHashValue<U>,
     {
         MixingHashState::hash::<U, T>(value)
     }
@@ -881,7 +848,7 @@ impl<T: Copy> HashImpl<T> {
     #[inline]
     pub unsafe fn hash_with_seed_2<U: Copy>(self, value: U, seed: usize) -> usize
     where
-        MixingHashState: globals::AbslHashValue<U>,
+        MixingHashState: AbslHashValue<U>,
     {
         MixingHashState::hash_with_seed::<U, T>(value, seed)
     }
@@ -894,19 +861,22 @@ impl<T: Copy> HashImpl<T> {
         <MixingHashState as HashWithSeed_2<U, T>>::hash_with_seed(value, seed)
     }
 
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn hash_with_seed_3(self, value: T, seed: usize) -> usize
     where
-        MixingHashState: index::AbslHashValue<T>,
+        MixingHashState: AbslHashValueWithIdx<T>,
     {
         MixingHashState::hash_with_seed_2::<T>(value, seed)
     }
 }
 
-impl HashImpl<tuple<*const usize>> {
+impl HashImpl<tuple_1<*const usize>> {
     #[inline]
-    pub unsafe fn call_usize(self, value: tuple<*const usize>) -> usize { MixingHashState::hash_usize(value) }
+    pub unsafe fn call_usize(self, value: tuple_1<*const usize>) -> usize { MixingHashState::hash_usize(value) }
+}
+
+pub trait HashWithSeed_2<T, T_2>: Sized {
+    unsafe fn hash_with_seed(value: T, seed: usize) -> usize;
 }
 
 #[repr(C)]
@@ -917,24 +887,20 @@ pub struct Hash<T> {
 }
 
 #[cfg(feature = "unittests")]
-pub type HashString = Hash<DictionaryEntry<basic_string<i8>>>;
+pub type HashI32 = Hash<DictionaryEntry<vector<i32, allocator<i32>>>>;
 
-#[cfg(feature = "v8")]
-pub type HashOpIndex = Hash<pair<OpIndex, i32>>;
+#[cfg(feature = "unittests")]
+pub type HashU8 = Hash<DictionaryEntry<vector<u8, allocator<u8>>>>;
 
-pub type HashStringView = Hash<basic_string_view<i8, CharTraitsI8>>;
+#[cfg(feature = "unittests")]
+pub type HashU16 = Hash<DictionaryEntry<vector<u16, allocator<u16>>>>;
 
 pub trait Combine<T>: Sized {
     unsafe fn combine(state: MixingHashState, value: *const T) -> MixingHashState;
 }
 
 #[cfg(feature = "unittests")]
-impl Combine<basic_string<i8>> for HashStateBase {
-    #[inline(always)]
-    unsafe fn combine(state: MixingHashState, value: *const basic_string<i8>) -> MixingHashState {
-        HashStateBase::combine_with_value_string(state, value)
-    }
-}
+rt::forward!(HashStateBase as Combine<string>: combine(state: MixingHashState, value: *const string) -> MixingHashState = Self::combine_with_value_string);
 
 impl<T: Copy> Combine<vector<T, allocator<T>>> for HashStateBase {
     #[inline(always)]

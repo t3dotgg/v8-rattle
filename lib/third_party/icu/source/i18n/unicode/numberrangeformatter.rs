@@ -3,9 +3,8 @@
 //
 // From third_party/icu/source/i18n/unicode/numberrangeformatter.h
 
-use crate::experimental::redline::base::json_parser::Construct;
-use crate::experimental::redline::fast::scope::New;
-use crate::imports::{construct_3, destroy_10, destroy_29, destroy_30, formatted_number_range_vtable};
+use crate::imports::{construct_3, dispose_28, dispose_29, dispose_9, formatted_number_range_vtable};
+use crate::include::v8_maybe::{Construct, New};
 use crate::lib::atomic::AtomicPtr;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_INVALID_STATE_ERROR};
@@ -19,24 +18,24 @@ use crate::opaque::{NumberRangeFormatterImpl, UFormattedNumberRangeData};
 // Other helper classes would go here, but there are none.
 
 /// Do not enclose entire MacroProps with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
-/// * @internal
+/// @internal
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RangeMacroProps {
     pub _empty: [u8; 8],
-    /// * @internal
+    /// @internal
     /// = NumberFormatter::with();
     pub formatter1: UnlocalizedNumberFormatter,
-    /// * @internal
+    /// @internal
     /// = NumberFormatter::with();
     pub formatter2: UnlocalizedNumberFormatter,
-    /// * @internal
+    /// @internal
     pub single_formatter: bool,
-    /// * @internal
+    /// @internal
     pub collapse: UNumberRangeCollapse,
-    /// * @internal
+    /// @internal
     pub identity_fallback: UNumberRangeIdentityFallback,
-    /// * @internal
+    /// @internal
     pub locale: Locale,
 }
 
@@ -53,13 +52,12 @@ impl RangeMacroProps {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        destroy_10(&raw mut (*this).locale);
+        dispose_9(&raw mut (*this).locale);
         UnlocalizedNumberFormatter::destroy(&raw mut (*this).formatter2);
         UnlocalizedNumberFormatter::destroy(&raw mut (*this).formatter1);
     }
 }
 
-/// *
 /// An abstract base class for specifying settings related to number formatting. This class is implemented by
 /// {@link UnlocalizedNumberRangeFormatter} and {@link LocalizedNumberRangeFormatter}. This class is not intended for
 /// public subclassing.
@@ -82,7 +80,6 @@ impl<Derived: Copy> NumberRangeFormatterSettings<Derived> {
     pub unsafe fn construct(this: *mut Self) { RangeMacroProps::construct(&raw mut (*this).f_macros); }
 }
 
-/// *
 /// A NumberRangeFormatter that does not yet have a locale. In order to format, a locale must be specified.
 ///
 /// Instances of this class are immutable and thread-safe.
@@ -102,7 +99,6 @@ impl UnlocalizedNumberRangeFormatter {
         NumberRangeFormatterSettings::<Self>::destroy(this as *mut NumberRangeFormatterSettings<Self>);
     }
 
-    /// *
     /// Default constructor: puts the formatter into a valid but undefined state.
     ///
     /// @stable ICU 63
@@ -117,7 +113,7 @@ impl rt::Destroy for UnlocalizedNumberRangeFormatter {
     unsafe fn destroy(this: *mut UnlocalizedNumberRangeFormatter) { UnlocalizedNumberRangeFormatter::destroy(this) }
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// A NumberRangeFormatter that has a locale associated with it; this means .formatRange() methods are available.
 ///
 /// Instances of this class are immutable and thread-safe.
@@ -131,6 +127,7 @@ pub struct LocalizedNumberRangeFormatter {
     pub f_atomic_formatter: AtomicPtr<*mut NumberRangeFormatterImpl>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LocalizedNumberRangeFormatter {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
@@ -141,15 +138,11 @@ impl LocalizedNumberRangeFormatter {
 
 impl rt::Destroy for LocalizedNumberRangeFormatter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocalizedNumberRangeFormatter) { destroy_29(this) }
+    unsafe fn destroy(this: *mut LocalizedNumberRangeFormatter) { dispose_28(this) }
 }
 
-impl Construct for LocalizedNumberRangeFormatter {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { LocalizedNumberRangeFormatter::construct(this) }
-}
+rt::forward!(LocalizedNumberRangeFormatter as Construct: construct(this: *mut Self) = Self::construct);
 
-/// *
 /// The result of a number range formatting operation. This class allows the result to be exported in several data types,
 /// including a UnicodeString and a FieldPositionIterator.
 ///
@@ -167,7 +160,6 @@ pub struct FormattedNumberRange {
 }
 
 impl FormattedNumberRange {
-    /// *
     /// Default constructor; makes an empty FormattedNumberRange.
     /// @stable ICU 70
     #[inline]
@@ -184,10 +176,13 @@ impl FormattedNumberRange {
 
 impl rt::Destroy for FormattedNumberRange {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FormattedNumberRange) { destroy_30(this) }
+    unsafe fn destroy(this: *mut FormattedNumberRange) { dispose_29(this) }
 }
 
-impl New for FormattedNumberRange {
-    #[inline(always)]
-    unsafe fn new() -> Self { FormattedNumberRange::new() }
-}
+rt::forward!(FormattedNumberRange as New: new() -> Self = Self::new);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../../../embed/lib/third_party/icu/source/i18n/unicode/numberrangeformatter.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

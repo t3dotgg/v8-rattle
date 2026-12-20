@@ -9,26 +9,23 @@ use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_primitive::String;
 use crate::include::v8_value::Value;
-use crate::lib::memory::{
-    UniquePtrDebugScopeIterator, UniquePtrFrameInspector, UniquePtrScopeIterator, UniquePtrStackTraceIterator,
-};
-use crate::lib::vector::{VectorSharedFunctionInfoHandleAllocator, VectorWasmFunction};
-use crate::opaque::AllowAllocationTag;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::vector::{VectorSharedFunctionInfoHandle, vector};
 use crate::src::api::api::{Utils, to_api_handle};
 use crate::src::base::logging::{check, check_not_null};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::AllowAllocation;
 use crate::src::copies::lib::memory::make_unique_debug_scope_iterator;
+use crate::src::debug::debug_scopes;
 use crate::src::debug::debug::Debug;
 use crate::src::debug::debug_evaluate::DebugEvaluate;
 use crate::src::debug::debug_frames::FrameInspector;
-use crate::src::debug::debug_interface::{Script, StackTraceIterator};
+use crate::src::debug::debug_interface::{ScopeIterator, Script, StackTraceIterator};
 use crate::src::debug::debug_scope_iterator::DebugScopeIterator;
-use crate::src::debug::debug_scopes::ScopeIterator;
 use crate::src::debug::debug_wasm_objects::get_wasm_scope_iterator;
 use crate::src::debug::interface_types::Location;
 use crate::src::execution::frames::{
-    CommonFrame, CommonFrameVtable, DebuggableStackFrameIterator, FrameSummaries, FrameSummary, JavaScriptFrame,
-    StackFrame, WasmFrame, WasmFrameSummary, WasmFrameVtable,
+    CommonFrame, DebuggableStackFrameIterator, FrameSummaries, FrameSummary, JavaScriptFrame, StackFrame, WasmFrame,
+    WasmFrameSummary,
 };
 use crate::src::execution::interrupts_scope::SafeForInterruptsScope;
 use crate::src::execution::isolate::Isolate;
@@ -50,6 +47,7 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::InternalizedString;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::wasm::wasm_module::WasmFunction;
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 
 #[repr(C)]
@@ -58,7 +56,7 @@ pub struct DebugStackTraceIterator {
     pub base: StackTraceIterator,
     pub isolate: *mut Isolate,
     pub iterator: DebuggableStackFrameIterator,
-    pub frame_inspector: UniquePtrFrameInspector,
+    pub frame_inspector: unique_ptr<FrameInspector, default_delete<FrameInspector>>,
     pub inlined_frame_index: i32,
     pub is_top_frame: bool,
     pub resumable_fn_on_stack: bool,
@@ -79,7 +77,8 @@ pub struct DebugStackTraceIteratorVtable {
     pub get_source_location: unsafe fn(*const DebugStackTraceIterator) -> Location,
     pub get_function_location: unsafe fn(*const DebugStackTraceIterator) -> Location,
     pub get_function: unsafe fn(*const DebugStackTraceIterator) -> Local<Function>,
-    pub get_scope_iterator: unsafe fn(*const DebugStackTraceIterator) -> UniquePtrScopeIterator,
+    pub get_scope_iterator:
+        unsafe fn(*const DebugStackTraceIterator) -> unique_ptr<ScopeIterator, default_delete<ScopeIterator>>,
     pub can_be_restarted: unsafe fn(*const DebugStackTraceIterator) -> bool,
     pub evaluate: unsafe fn(*mut DebugStackTraceIterator, usize, bool, i32) -> MaybeLocal<Value>,
 }
@@ -116,24 +115,24 @@ pub static DEBUG_STACK_TRACE_ITERATOR_VTABLE: rt::Const<(rt::VTable<DebugStackTr
     },));
 
 impl StackTraceIterator {
-    pub unsafe fn create(isolate: *mut v8_isolate::Isolate, index: i32) -> UniquePtrStackTraceIterator {
+    pub unsafe fn create(isolate: *mut v8_isolate::Isolate, index: i32) -> unique_ptr<Self, default_delete<Self>> {
         let p = rt::operator_new(size_of::<DebugStackTraceIterator>()) as *mut DebugStackTraceIterator;
         DebugStackTraceIterator::construct(p, isolate as *mut Isolate, index);
-        UniquePtrStackTraceIterator::with_p(p as *mut Self)
+        unique_ptr::with_p(p as *mut Self)
     }
 }
 
 impl DebugStackTraceIterator {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, mut index: i32) {
         *(this as *mut StackTraceIterator) = StackTraceIterator::new();
-        (*this).base.vptr = &raw const DEBUG_STACK_TRACE_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEBUG_STACK_TRACE_ITERATOR_VTABLE);
         (*this).isolate = isolate;
         DebuggableStackFrameIterator::construct_with_id(
             &raw mut (*this).iterator,
             isolate,
             Debug::break_frame_id(Isolate::debug(isolate)),
         );
-        (*this).frame_inspector = UniquePtrFrameInspector::new();
+        (*this).frame_inspector = unique_ptr::<FrameInspector, default_delete<FrameInspector>>::new();
         (*this).is_top_frame = true;
         (*this).resumable_fn_on_stack = false;
         if DebuggableStackFrameIterator::done(&raw const (*this).iterator) {
@@ -148,7 +147,7 @@ impl DebugStackTraceIterator {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrFrameInspector::destroy_2::<()>(&raw mut (*this).frame_inspector);
+        unique_ptr::<FrameInspector, default_delete<FrameInspector>>::destroy_2::<()>(&raw mut (*this).frame_inspector);
         StackTraceIterator::destroy(this as *mut StackTraceIterator);
     }
 
@@ -181,11 +180,14 @@ impl DebugStackTraceIterator {
                     (*this).inlined_frame_index,
                     (*this).isolate,
                 );
-                UniquePtrFrameInspector::reset::<()>(&raw mut (*this).frame_inspector, p);
+                unique_ptr::<FrameInspector, default_delete<FrameInspector>>::reset::<()>(
+                    &raw mut (*this).frame_inspector,
+                    p,
+                );
                 break;
             }
             (*this).is_top_frame = false;
-            UniquePtrFrameInspector::reset::<()>(
+            unique_ptr::<FrameInspector, default_delete<FrameInspector>>::reset::<()>(
                 &raw mut (*this).frame_inspector,
                 std::ptr::null_mut::<FrameInspector>(),
             );
@@ -238,10 +240,12 @@ impl DebugStackTraceIterator {
             if !Context::is_function_context(context.arrow().arrow().arrow()) {
                 return MaybeLocal::new();
             }
-            rt::object!(scope_iterator = ScopeIterator::construct((*this).isolate, (*this).frame_inspector.get()));
+            rt::object!(
+                scope_iterator = debug_scopes::ScopeIterator::construct((*this).isolate, (*this).frame_inspector.get())
+            );
             // We lookup this variable in function context only when it is used in arrow
             // function otherwise V8 can optimize it out.
-            if !ScopeIterator::closure_scope_has_this_reference(scope_iterator) {
+            if !debug_scopes::ScopeIterator::closure_scope_has_this_reference(scope_iterator) {
                 return MaybeLocal::new();
             }
             let slot_index = ScopeInfo::context_slot_index(
@@ -344,16 +348,18 @@ impl DebugStackTraceIterator {
         if StackFrame::is_wasm(DebuggableStackFrameIterator::frame(&raw const (*this).iterator) as *const StackFrame) {
             let frame =
                 WasmFrame::cast(DebuggableStackFrameIterator::frame(&raw const (*this).iterator) as *mut StackFrame);
-            let module = WasmTrustedInstanceData::module(
-                ((**(frame as *const *const WasmFrameVtable)).trusted_instance_data)(frame).arrow(),
-            );
+            let module = WasmTrustedInstanceData::module(WasmFrame::dyn_trusted_instance_data(frame).arrow());
             let func_index: u32 = {
                 rt::temp!(t, FrameSummary);
                 FrameSummary::get(t.p(), frame as *const CommonFrame, (*this).inlined_frame_index);
                 WasmFrameSummary::function_index(FrameSummary::as_wasm(t.live()))
             };
-            let offset =
-                (*VectorWasmFunction::index_const(&raw const (*module).functions, func_index as usize)).code.offset();
+            let offset = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
+                &raw const (*module).functions,
+                func_index as usize,
+            ))
+            .code
+            .offset();
             return {
                 rt::local!(v = Location::construct_with_line_number(0, offset as i32));
                 *v
@@ -382,15 +388,16 @@ impl DebugStackTraceIterator {
         )
     }
 
-    pub unsafe fn get_scope_iterator(this: *const Self) -> UniquePtrScopeIterator {
+    pub unsafe fn get_scope_iterator(this: *const Self) -> unique_ptr<ScopeIterator, default_delete<ScopeIterator>> {
         if StackFrame::is_wasm(DebuggableStackFrameIterator::frame(&raw const (*this).iterator) as *const StackFrame) {
             return get_wasm_scope_iterator(WasmFrame::cast(DebuggableStackFrameIterator::frame(
                 &raw const (*this).iterator,
             ) as *mut StackFrame));
         }
-        UniquePtrScopeIterator::from_unique_ptr::<UniquePtrDebugScopeIterator, DebugScopeIterator>(
-            &mut rt::scoped(make_unique_debug_scope_iterator((*this).isolate, (*this).frame_inspector.get())).0,
-        )
+        unique_ptr::<ScopeIterator, default_delete<ScopeIterator>>::from_unique_ptr::<
+            unique_ptr<DebugScopeIterator, default_delete<DebugScopeIterator>>,
+            DebugScopeIterator,
+        >(&mut rt::scoped(make_unique_debug_scope_iterator((*this).isolate, (*this).frame_inspector.get())).0)
     }
 
     pub unsafe fn can_be_restarted(this: *const Self) -> bool {
@@ -408,7 +415,7 @@ impl DebugStackTraceIterator {
         // frames are safe to terminate (via the CallDepthScope chain), we don't know
         // if embedder frames would cancel the termination effectively breaking
         // restart frame.
-        if (*Isolate::thread_local_top((*this).isolate)).last_api_entry < StackFrame::fp(frame) {
+        if (*Isolate::thread_local_top_mut((*this).isolate)).last_api_entry < StackFrame::fp(frame) {
             return false;
         }
         true
@@ -417,11 +424,10 @@ impl DebugStackTraceIterator {
     pub unsafe fn update_inline_frame_index_and_resumable_fn_on_stack(this: *mut Self) {
         check!(!DebuggableStackFrameIterator::done(&raw const (*this).iterator), c"!iterator_.done()");
         rt::local!(summaries, FrameSummaries);
-        let object = DebuggableStackFrameIterator::frame(&raw const (*this).iterator) as *const CommonFrame;
-        ((**(object as *const *const CommonFrameVtable)).summarize)(
+        CommonFrame::dyn_summarize(
             summaries,
-            object,
-            rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
+            DebuggableStackFrameIterator::frame(&raw const (*this).iterator),
+            AllowAllocation::new(true),
         );
         let _summaries = rt::guard(summaries);
         (*this).inlined_frame_index = FrameSummaries::size(summaries);
@@ -432,11 +438,11 @@ impl DebugStackTraceIterator {
         if !StackFrame::is_javascript(frame) {
             return;
         }
-        rt::scoped!(VectorSharedFunctionInfoHandleAllocator, shareds = VectorSharedFunctionInfoHandleAllocator::new());
+        rt::scoped!(VectorSharedFunctionInfoHandle, shareds = VectorSharedFunctionInfoHandle::new());
         JavaScriptFrame::get_functions_handle(JavaScriptFrame::cast(frame), &raw mut shareds);
         for shared in rt::each(
-            VectorSharedFunctionInfoHandleAllocator::begin(&raw mut shareds).__i,
-            VectorSharedFunctionInfoHandleAllocator::end(&raw mut shareds).__i,
+            VectorSharedFunctionInfoHandle::begin_mut(&raw mut shareds).__i,
+            VectorSharedFunctionInfoHandle::end_mut(&raw mut shareds).__i,
         ) {
             if is_resumable_function(SharedFunctionInfo::kind((*shared).arrow().arrow())) {
                 (*this).resumable_fn_on_stack = true;

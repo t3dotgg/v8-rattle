@@ -4,17 +4,19 @@
 //
 // From src/heap/pending-allocations.cc, src/heap/pending-allocations.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_internal::NULL_ADDRESS;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::atomic::{
-    AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED,
+    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, __atomic_base,
+    __cxx_atomic_base_impl, atomic,
 };
 use crate::src::base::logging::{cmp_ne_impl_usize, v8_fatal};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
-use crate::src::heap::collection_barrier::Construct;
 use crate::src::heap::heap::Heap;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::concurrent_marking::Construct;
 
 /// YoungPendingAllocations tracks potentially uninitialized memory regions in
 /// the young generation. This is the current active LAB and a single large
@@ -35,7 +37,7 @@ pub struct YoungPendingAllocations {
     pub top: usize,
     pub limit: usize,
     pub large_object: usize,
-    pub version: AtomicUsize,
+    pub version: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 impl YoungPendingAllocations {
@@ -43,10 +45,7 @@ impl YoungPendingAllocations {
     pub unsafe fn destroy(this: *mut Self) { Mutex::destroy(&raw mut (*this).mutex); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for YoungPendingAllocations {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { YoungPendingAllocations::destroy(this) }
-}
+rt::forward!(YoungPendingAllocations as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -83,12 +82,16 @@ impl YoungPendingAllocations {
         (*this).top = NULL_ADDRESS;
         (*this).limit = NULL_ADDRESS;
         (*this).large_object = NULL_ADDRESS;
-        (*this).version = AtomicUsize::from_d(1);
+        (*this).version = atomic::<usize, AtomicBaseTrue<usize>>::from_d(1);
     }
 
     #[inline]
     pub unsafe fn update_snapshot_if_outdated(this: *const Self, snapshot: *mut YoungPendingAllocationsSnapshot) {
-        if AtomicBaseUsize::load(&raw const (*this).version.base.base, MEMORY_ORDER_ACQUIRE) != (*snapshot).version {
+        if __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).version.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        ) != (*snapshot).version
+        {
             Self::update_snapshot(this, snapshot);
         }
     }
@@ -99,14 +102,12 @@ impl rt::Destroy for YoungPendingAllocations {
     unsafe fn destroy(this: *mut YoungPendingAllocations) { YoungPendingAllocations::destroy(this) }
 }
 
-impl Construct<Heap> for YoungPendingAllocations {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, heap: *mut Heap) { YoungPendingAllocations::construct(this, heap) }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(YoungPendingAllocations as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
 
 impl YoungPendingAllocations {
     pub unsafe fn contains_synchronized(this: *const Self, addr: usize) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
         YoungPendingAllocationsSnapshot::contains(
             &YoungPendingAllocationsSnapshot {
                 top: (*this).top,
@@ -119,7 +120,7 @@ impl YoungPendingAllocations {
     }
 
     pub unsafe fn update_lab(this: *mut Self, top: usize, limit: usize) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // Avoid version field increment when nothing changes. This helps avoid the
         // slow path in concurrent markers but also ABA on 32-bit platforms.
         if (*this).top == top && (*this).limit == limit {
@@ -133,7 +134,7 @@ impl YoungPendingAllocations {
     pub unsafe fn remove_lab(this: *mut Self) { Self::update_lab(this, NULL_ADDRESS, NULL_ADDRESS); }
 
     pub unsafe fn update_large_object(this: *mut Self, addr: usize) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // Avoid version field increment when nothing changes. This helps avoid the
         // slow path in concurrent markers but also ABA on 32-bit platforms.
         if (*this).large_object == addr {
@@ -146,15 +147,22 @@ impl YoungPendingAllocations {
     pub unsafe fn remove_large_object(this: *mut Self) { Self::update_large_object(this, NULL_ADDRESS); }
 
     pub unsafe fn update_snapshot(this: *const Self, snapshot: *mut YoungPendingAllocationsSnapshot) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
         (*snapshot).top = (*this).top;
         (*snapshot).limit = (*this).limit;
         (*snapshot).large_object = (*this).large_object;
-        (*snapshot).version = AtomicBaseUsize::load(&raw const (*this).version.base.base, MEMORY_ORDER_ACQUIRE);
+        (*snapshot).version = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).version.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
     }
 
     pub unsafe fn reset_version(this: *mut Self) {
-        AtomicBaseUsize::exchange(&raw mut (*this).version.base.base, 1, MEMORY_ORDER_ACQ_REL);
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::exchange(
+            &raw mut (*this).version.base.base,
+            1,
+            MEMORY_ORDER_ACQ_REL,
+        );
     }
 
     pub unsafe fn bump_version(this: *mut Self) {
@@ -162,7 +170,10 @@ impl YoungPendingAllocations {
         // updated during incremental marking.
         if Self::is_marking(this) {
             let _cmp = cmp_ne_impl_usize(
-                AtomicBaseUsize::load(&raw const (*this).version.base.base, MEMORY_ORDER_RELAXED),
+                __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                    &raw const (*this).version.base.base,
+                    MEMORY_ORDER_RELAXED,
+                ),
                 usize::MAX,
             );
             rt::check!(
@@ -178,3 +189,9 @@ impl YoungPendingAllocations {
         IsolateData::is_marking(Isolate::isolate_data_mut(Heap::isolate((*this).heap)))
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/pending_allocations.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

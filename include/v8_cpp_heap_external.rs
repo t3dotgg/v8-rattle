@@ -4,12 +4,11 @@
 //
 // From include/v8-cpp-heap-external.h
 
-use crate::include::v8_internal::TagRange;
+use crate::include::v8_internal::CppHeapPointerTagRange;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_sandbox::CppHeapPointerTag;
 
-/// *
 /// A JavaScript value that wraps a `cppgc::GarbageCollected<T>` object allocated
 /// on the managed C++ heap (CppHeap). This type of value is mainly used to
 /// associate C++ data structures which aren't exposed to JavaScript with
@@ -27,7 +26,11 @@ impl CppHeapExternal {
     }
 
     #[inline]
-    pub unsafe fn value<T: Copy>(this: *const Self, isolate: *mut Isolate, tag_range: TagRange) -> *mut T {
+    pub unsafe fn value<T: Copy>(
+        this: *const Self,
+        isolate: *mut Isolate,
+        tag_range: CppHeapPointerTagRange,
+    ) -> *mut T {
         Self::value_impl(this, isolate, tag_range) as *mut T
     }
 }

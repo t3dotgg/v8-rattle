@@ -4,32 +4,32 @@
 //
 // From src/compiler/turboshaft/wasm-shuffle-reducer.cc, src/compiler/turboshaft/wasm-shuffle-reducer.h
 
-use crate::experimental::redline::commands::minimize_command;
-use crate::lib::algorithm::{all_of_wrap_iter, copy, copy_n, find_ptr___wrap_iter_5, max_element, none_of_wrap_iter};
+use crate::lib::algorithm::{all_of_str_wrap_iter, copy, copy_n, find_wrap_iter_5, max_element};
 use crate::lib::array::array;
 use crate::lib::bit::bit_ceil;
 use crate::lib::fwd::DYNAMIC_EXTENT;
-use crate::lib::hash_table::{HashConstIteratorOpIndexHashNodePtr, ne_hash_const_iterator};
+use crate::lib::hash_table::{__hash_const_iterator, __hash_node, ne_hash_const_iterator};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter, reverse_iterator};
 use crate::lib::optional::optional;
 use crate::lib::span::span;
 use crate::lib::unordered_map::{UnorderedMapOpIndexSimd128ReplaceLaneOp, UnorderedMapSimd128ReplaceLaneOp, eq};
-use crate::lib::unordered_set::{UnorderedSetOpIndexOpIndexZoneAllocator, UnorderedSetOperation};
-use crate::lib::utility::swap_ref;
+use crate::lib::unordered_set::{UnorderedSetOpIndexZoneAllocator, UnorderedSetOperation};
+use crate::lib::utility::{pair, swap_mut};
 use crate::src::base::iterator::{iterator_range, reversed_ref};
 use crate::src::base::logging::unreachable;
 use crate::src::base::small_vector::{SmallVector, SmallVectorZoneAllocator};
+use crate::src::base::template_meta_programming::list::List1GraphEmitter;
 use crate::src::codegen::machine_type::element_size_in_bytes;
 use crate::src::common::globals::{SIMD128_HALF_SIZE, SIMD128_SIZE};
 use crate::src::compiler::backend::simd_shuffle::{CanonicalShuffle, SimdShuffle};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, AssemblerWasmShuffleReducer, Construct, Destroy,
-    EmitProjectionReducerWasmShuffleReducer, GraphEmitterWasmShuffleReducer, ReducerBase,
+    AssemblerData, AssemblerOpInterfaceWasmShuffleReducer, AssemblerWasmShuffleReducer, EmitProjectionReducer,
 };
-use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
+use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
+use crate::src::compiler::turboshaft::copying_phase::{Analyze, GraphVisitor};
 use crate::src::compiler::turboshaft::graph::{Graph, OpIndexIterator};
-use crate::src::compiler::turboshaft::index::{BlockIndex, ConstOrVWord64, OpIndex, V, WordWithBits, ne};
+use crate::src::compiler::turboshaft::index::{BlockIndex, ConstOrV, OpIndex, Simd128, V, Word64, ne};
 use crate::src::compiler::turboshaft::operations::{
     LoadOp, Operation, OperationT, PhiOp, Simd128BinopOp, Simd128BinopOpKind, Simd128ExtractLaneOp,
     Simd128ExtractLaneOpKind, Simd128LaneMemoryOp, Simd128LaneMemoryOpMode, Simd128LoadPairDeinterleaveOpKind,
@@ -38,18 +38,18 @@ use crate::src::compiler::turboshaft::operations::{
     Simd128UnaryOpKind, cannot_swap_operations, cannot_swap_trapping_loads, should_skip_operation,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapterWasmShuffleReducer;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::use_map::{Simd128UseMap, UseMap};
 use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
-use crate::src::copies::base::small_vector::INLINE_SIZE_8;
-use crate::src::copies::lib::algorithm::{copy_n_u8, min_element, transform_str};
+use crate::src::copies::base::small_vector::{INLINE_SIZE_4, INLINE_SIZE_8};
+use crate::src::copies::lib::algorithm::{copy_n_u8, min_element, none_of_str, transform_u8};
 use crate::src::copies::lib::iterator::ne_op_index_iterator;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::utils::utils::print_f;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
     SmallZoneVector, ZoneUnorderedMapOpIndexSimd128ReplaceLaneOp, ZoneUnorderedMapSimd128ReplaceLaneOp,
-    ZoneUnorderedSetOpIndex, ZoneUnorderedSetOperation, ZoneVector, ZoneVectorOperation,
+    ZoneUnorderedSetOpIndex, ZoneUnorderedSetOperation, ZoneVector,
 };
 
 // The aim of this reducer is to reduce the size of shuffles, by looking at
@@ -194,7 +194,7 @@ impl DemandedBytes {
 pub struct DemandedByteAnalysis {
     pub phase_zone: *mut Zone,
     pub input_graph: *const Graph,
-    pub demanded_bytes: ZoneVectorOperation,
+    pub demanded_bytes: ZoneVector<pair<*const Operation, DemandedBytes>>,
     pub to_revisit: ZoneVector<MultiUserBits>,
     pub visited: ZoneUnorderedSetOperation,
     pub demanded_limit_reached: bool,
@@ -287,24 +287,24 @@ impl DemandedByteAnalysis {
     #[inline]
     pub unsafe fn is_unary_low_half_op(kind: Simd128UnaryOpKind) -> bool {
         !eq_wrap_iter_wrap_iter::<Simd128UnaryOpKind>(
-            find_ptr___wrap_iter_5::<Simd128UnaryOpKind>(
-                array::<Simd128UnaryOpKind, 10>::begin_const(UNARY_LOW_HALF_OPS.p()),
-                array::<Simd128UnaryOpKind, 10>::end_const(UNARY_LOW_HALF_OPS.p()),
+            find_wrap_iter_5::<Simd128UnaryOpKind>(
+                array::<Simd128UnaryOpKind, 10>::begin(UNARY_LOW_HALF_OPS.p()),
+                array::<Simd128UnaryOpKind, 10>::end(UNARY_LOW_HALF_OPS.p()),
                 kind,
             ),
-            array::<Simd128UnaryOpKind, 10>::end_const(UNARY_LOW_HALF_OPS.p()),
+            array::<Simd128UnaryOpKind, 10>::end(UNARY_LOW_HALF_OPS.p()),
         )
     }
 
     #[inline]
     pub unsafe fn is_binary_low_half_op(kind: Simd128BinopOpKind) -> bool {
         !eq_wrap_iter_wrap_iter::<Simd128BinopOpKind>(
-            find_ptr___wrap_iter_5::<Simd128BinopOpKind>(
-                array::<Simd128BinopOpKind, 6>::begin_const(BINARY_LOW_HALF_OPS.p()),
-                array::<Simd128BinopOpKind, 6>::end_const(BINARY_LOW_HALF_OPS.p()),
+            find_wrap_iter_5::<Simd128BinopOpKind>(
+                array::<Simd128BinopOpKind, 6>::begin(BINARY_LOW_HALF_OPS.p()),
+                array::<Simd128BinopOpKind, 6>::end(BINARY_LOW_HALF_OPS.p()),
                 kind,
             ),
-            array::<Simd128BinopOpKind, 6>::end_const(BINARY_LOW_HALF_OPS.p()),
+            array::<Simd128BinopOpKind, 6>::end(BINARY_LOW_HALF_OPS.p()),
         )
     }
 
@@ -332,7 +332,7 @@ impl DemandedByteAnalysis {
     pub unsafe fn construct(this: *mut Self, phase_zone: *mut Zone, input_graph: *const Graph) {
         (*this).phase_zone = phase_zone;
         (*this).input_graph = input_graph;
-        (*this).demanded_bytes = ZoneVectorOperation::new((*this).phase_zone);
+        (*this).demanded_bytes = ZoneVector::<pair<*const Operation, DemandedBytes>>::new((*this).phase_zone);
         (*this).to_revisit = ZoneVector::<MultiUserBits>::new((*this).phase_zone);
         ZoneUnorderedSetOperation::construct(&raw mut (*this).visited, (*this).phase_zone, 0);
         (*this).demanded_limit_reached = false;
@@ -382,7 +382,9 @@ impl DemandedByteAnalysis {
     }
 
     #[inline]
-    pub unsafe fn demanded_bytes(this: *const Self) -> *const ZoneVectorOperation { &raw const (*this).demanded_bytes }
+    pub unsafe fn demanded_bytes(this: *const Self) -> *const ZoneVector<pair<*const Operation, DemandedBytes>> {
+        &raw const (*this).demanded_bytes
+    }
 
     #[inline]
     pub unsafe fn input_graph(this: *const Self) -> *const Graph { (*this).input_graph }
@@ -491,36 +493,20 @@ impl ShuffleWindow {
     pub unsafe fn read_shifted(self, shuffle: *mut array<u8, 16>) {
         let base = if self.lowest_input_byte() as i32 >= SIMD128_SIZE { SIMD128_SIZE } else { 0i32 } as u8;
         let input_lsb = self.lowest_input_byte();
-        transform_str(
+        transform_u8(
             self.begin(),
             self.end(),
-            array::<u8, 16>::begin(shuffle).add(self.begin_index() as isize),
-            ReadShiftedClosure { base: &raw const base, input_lsb: &raw const input_lsb },
+            array::<u8, 16>::begin_mut(shuffle).add(self.begin_index() as isize),
+            move |original: u8| base as i32 + original as i32 - input_lsb as i32,
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReadShiftedClosure {
-    pub base: *const u8,
-    pub input_lsb: *const u8,
-}
-
-impl ReadShiftedClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, original: u8) -> i32 {
-        *(*this).base as i32 + original as i32 - *(*this).input_lsb as i32
-    }
-}
-
-impl ShuffleWindow {
     #[inline]
     pub unsafe fn shift(self, shuffle: *mut array<u8, 16>) {
         copy_n_u8(
-            array::<u8, 16>::begin(shuffle).add(self.begin_index() as isize),
+            array::<u8, 16>::begin_mut(shuffle).add(self.begin_index() as isize),
             self.output_demanded().bytes(),
-            array::<u8, 16>::begin(shuffle),
+            array::<u8, 16>::begin_mut(shuffle),
         );
     }
 
@@ -532,14 +518,14 @@ impl ShuffleWindow {
     /// Pointer to the beginning of the window.
     #[inline]
     pub unsafe fn begin(self) -> *const u8 {
-        array::<u8, 16>::data_const(&raw const (*self.shuffle).shuffle).offset(self.begin_index() as isize)
+        array::<u8, 16>::data(&raw const (*self.shuffle).shuffle).offset(self.begin_index() as isize)
     }
 
     /// Pointer to the past-the-end element of the window.
     #[inline]
     pub unsafe fn end(self) -> *const u8 {
         if self.begin_index() as i32 + self.output_demanded().bytes() as i32 >= SIMD128_SIZE {
-            return array::<u8, 16>::data_const(&raw const (*self.shuffle()).shuffle).offset(SIMD128_SIZE as isize);
+            return array::<u8, 16>::data(&raw const (*self.shuffle()).shuffle).offset(SIMD128_SIZE as isize);
         }
         self.begin().offset(self.output_demanded().bytes() as isize)
     }
@@ -605,8 +591,8 @@ impl WasmShuffleAnalyzer {
     #[inline]
     pub unsafe fn get_dot_candidate(this: *mut Self, node: OpIndex) -> optional<DotCandidate> {
         for candidate in rt::each(
-            <SmallVector<DotCandidate, 4>>::begin(&raw mut (*this).dot_candidates),
-            <SmallVector<DotCandidate, 4>>::end(&raw mut (*this).dot_candidates),
+            <SmallVector<DotCandidate, 4>>::begin_mut(&raw mut (*this).dot_candidates),
+            <SmallVector<DotCandidate, 4>>::end_mut(&raw mut (*this).dot_candidates),
         ) {
             if (*candidate).dot.eq(node) {
                 return optional::from_v_ref(*candidate);
@@ -618,11 +604,11 @@ impl WasmShuffleAnalyzer {
     #[inline]
     pub unsafe fn get_narrow_shuffle_candidate(this: *const Self, node: OpIndex) -> optional<NarrowShuffleCandidate> {
         for candidate in rt::each(
-            <SmallVector<NarrowShuffleCandidate, 4>>::begin_const(&raw const (*this).narrow_shuffle_candidates),
-            <SmallVector<NarrowShuffleCandidate, 4>>::end_const(&raw const (*this).narrow_shuffle_candidates),
+            <SmallVector<NarrowShuffleCandidate, 4>>::begin(&raw const (*this).narrow_shuffle_candidates),
+            <SmallVector<NarrowShuffleCandidate, 4>>::end(&raw const (*this).narrow_shuffle_candidates),
         ) {
             if (*candidate).narrow.eq(node) {
-                return optional::from_v_3(candidate);
+                return optional::from_v_6(candidate);
             }
         }
         optional::new()
@@ -680,16 +666,21 @@ impl WasmShuffleAnalyzer {
             &raw mut (*this).odd_8x16_shuffles,
             (*this).phase_zone,
         );
-        <SmallVector<DeinterleaveLoadCandidate, 8>>::construct_3(&raw mut (*this).deinterleave_load_candidates);
+        <SmallVector<DeinterleaveLoadCandidate, 8>>::construct::<{ INLINE_SIZE_8 }>(
+            &raw mut (*this).deinterleave_load_candidates,
+        );
         ZoneUnorderedSetOpIndex::construct(&raw mut (*this).dot_candidate_nodes, (*this).phase_zone, 0);
-        <SmallVector<DotCandidate, 4>>::construct_5(&raw mut (*this).dot_candidates);
-        <SmallVector<NarrowShuffleCandidate, 4>>::construct_5(&raw mut (*this).narrow_shuffle_candidates);
+        <SmallVector<DotCandidate, 4>>::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).dot_candidates);
+        <SmallVector<NarrowShuffleCandidate, 4>>::construct::<{ INLINE_SIZE_4 }>(
+            &raw mut (*this).narrow_shuffle_candidates,
+        );
     }
 
     #[inline]
     pub unsafe fn should_reduce(this: *const Self) -> bool {
-        !ZoneVectorOperation::empty(DemandedByteAnalysis::demanded_bytes(&raw const (*this).demanded_byte_analysis))
-            || !<SmallVector<DotCandidate, 4>>::empty(&raw const (*this).dot_candidates)
+        !ZoneVector::<pair<*const Operation, DemandedBytes>>::empty(DemandedByteAnalysis::demanded_bytes(
+            &raw const (*this).demanded_byte_analysis,
+        )) || !<SmallVector<DotCandidate, 4>>::empty(&raw const (*this).dot_candidates)
             || !<SmallVector<NarrowShuffleCandidate, 4>>::empty(&raw const (*this).narrow_shuffle_candidates)
             || !<SmallVector<DeinterleaveLoadCandidate, 8>>::empty(&raw const (*this).deinterleave_load_candidates)
             || !UnorderedMapSimd128ReplaceLaneOp::empty(&raw const (*this).load_lane_candidates.base)
@@ -698,14 +689,17 @@ impl WasmShuffleAnalyzer {
     }
 
     #[inline]
-    pub unsafe fn ops_to_reduce(this: *const Self) -> *const ZoneVectorOperation {
+    pub unsafe fn ops_to_reduce(this: *const Self) -> *const ZoneVector<pair<*const Operation, DemandedBytes>> {
         DemandedByteAnalysis::demanded_bytes(&raw const (*this).demanded_byte_analysis)
     }
 
     #[inline]
     pub unsafe fn get_demanded_bytes(this: *const Self, op: *const Operation) -> DemandedBytes {
         let range = Self::ops_to_reduce(this);
-        for at_1 in rt::each(ZoneVectorOperation::begin_const(range), ZoneVectorOperation::end_const(range)) {
+        for at_1 in rt::each(
+            ZoneVector::<pair<*const Operation, DemandedBytes>>::begin(range),
+            ZoneVector::<pair<*const Operation, DemandedBytes>>::end(range),
+        ) {
             let parts = at_1;
             let narrow_op = &raw const (*parts).first;
             let bytes = &raw const (*parts).second;
@@ -718,27 +712,30 @@ impl WasmShuffleAnalyzer {
 
     #[inline]
     pub unsafe fn add_load_lane_candidate(this: *mut Self, load: *const LoadOp, replace: *const Simd128ReplaceLaneOp) {
-        *UnorderedMapSimd128ReplaceLaneOp::index(&raw mut (*this).load_lane_candidates.base, &raw const load) = replace;
+        *UnorderedMapSimd128ReplaceLaneOp::index_copy_ptr(
+            &raw mut (*this).load_lane_candidates.base,
+            &raw const load,
+        ) = replace;
     }
 
     #[inline]
     pub unsafe fn is_load_lane_candidate(this: *mut Self, op: *const LoadOp) -> optional<*const Simd128ReplaceLaneOp> {
-        let it = UnorderedMapSimd128ReplaceLaneOp::find(&raw mut (*this).load_lane_candidates.base, &{ op });
+        let it = UnorderedMapSimd128ReplaceLaneOp::find_mut(&raw mut (*this).load_lane_candidates.base, &{ op });
         if !eq::<*const LoadOp, *const Simd128ReplaceLaneOp>(
             it,
-            UnorderedMapSimd128ReplaceLaneOp::end(&raw mut (*this).load_lane_candidates.base),
+            UnorderedMapSimd128ReplaceLaneOp::end_mut(&raw mut (*this).load_lane_candidates.base),
         ) {
             return optional::from_v_ref((*it.arrow()).second);
         }
-        optional::new_3()
+        optional::<*const Simd128ReplaceLaneOp>::new_2()
     }
 
     #[inline]
     pub unsafe fn get_merged_load_replace_lane(this: *mut Self, op: *const Simd128ReplaceLaneOp) -> optional<OpIndex> {
-        let it = UnorderedMapOpIndexSimd128ReplaceLaneOp::find(&raw mut (*this).load_lanes.base, &{ op });
+        let it = UnorderedMapOpIndexSimd128ReplaceLaneOp::find_mut(&raw mut (*this).load_lanes.base, &{ op });
         if !eq::<*const Simd128ReplaceLaneOp, OpIndex>(
             it,
-            UnorderedMapOpIndexSimd128ReplaceLaneOp::end(&raw mut (*this).load_lanes.base),
+            UnorderedMapOpIndexSimd128ReplaceLaneOp::end_mut(&raw mut (*this).load_lanes.base),
         ) {
             return optional::from_v_ref((*it.arrow()).second);
         }
@@ -747,15 +744,15 @@ impl WasmShuffleAnalyzer {
 
     #[inline]
     pub unsafe fn record_load_lane(this: *mut Self, replace: *const Simd128ReplaceLaneOp, load_lane: OpIndex) {
-        *UnorderedMapOpIndexSimd128ReplaceLaneOp::index(&raw mut (*this).load_lanes.base, &raw const replace) =
+        *UnorderedMapOpIndexSimd128ReplaceLaneOp::index_copy(&raw mut (*this).load_lanes.base, &raw const replace) =
             load_lane;
     }
 
     #[inline]
     pub unsafe fn find_shift_window(this: *const Self, shuffle: *const Simd128ShuffleOp) -> *const ShuffleWindow {
         for window in rt::each(
-            SmallVectorZoneAllocator::<ShuffleWindow, 8>::begin_const(&raw const (*this).shuffles_to_shift.base),
-            SmallVectorZoneAllocator::<ShuffleWindow, 8>::end_const(&raw const (*this).shuffles_to_shift.base),
+            SmallVectorZoneAllocator::<ShuffleWindow, 8>::begin(&raw const (*this).shuffles_to_shift.base),
+            SmallVectorZoneAllocator::<ShuffleWindow, 8>::end(&raw const (*this).shuffles_to_shift.base),
         ) {
             if (*window).shuffle() == shuffle {
                 return window;
@@ -790,26 +787,22 @@ impl WasmShuffleAnalyzer {
         shuffles: *const SmallZoneVector<*const Simd128ShuffleOp, 8>,
     ) -> optional<*const Simd128ShuffleOp> {
         for shuffle in rt::values(
-            SmallVectorZoneAllocator::<*const Simd128ShuffleOp, 8>::begin_const(
+            SmallVectorZoneAllocator::<*const Simd128ShuffleOp, 8>::begin(
                 shuffles as *const SmallVectorZoneAllocator<*const Simd128ShuffleOp, 8>,
             ),
-            SmallVectorZoneAllocator::<*const Simd128ShuffleOp, 8>::end_const(
+            SmallVectorZoneAllocator::<*const Simd128ShuffleOp, 8>::end(
                 shuffles as *const SmallVectorZoneAllocator<*const Simd128ShuffleOp, 8>,
             ),
         ) {
-            let shuffle_left = Operation::cast_const::<LoadOp>(Graph::get(
-                Self::input_graph(this),
-                Simd128ShuffleOp::left(shuffle).base,
-            ));
-            let shuffle_right = Operation::cast_const::<LoadOp>(Graph::get(
-                Self::input_graph(this),
-                Simd128ShuffleOp::right(shuffle).base,
-            ));
+            let shuffle_left =
+                Operation::cast::<LoadOp>(Graph::get(Self::input_graph(this), Simd128ShuffleOp::left(shuffle).base));
+            let shuffle_right =
+                Operation::cast::<LoadOp>(Graph::get(Self::input_graph(this), Simd128ShuffleOp::right(shuffle).base));
             if shuffle_left == left && shuffle_right == right {
                 return optional::from_v(shuffle);
             }
         }
-        optional::new_3()
+        optional::<*const Simd128ShuffleOp>::new_2()
     }
 }
 
@@ -821,7 +814,7 @@ impl rt::Destroy for WasmShuffleAnalyzer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmShuffleReducer {
-    pub base: EmitProjectionReducerWasmShuffleReducer,
+    pub base: EmitProjectionReducer<AssemblerOpInterfaceWasmShuffleReducer>,
     pub analyzer: *mut WasmShuffleAnalyzer,
     pub combined_loads: SmallVector<DeinterleaveLoad, 8>,
     pub deinterleave_load_shuffles: SmallVector<DeinterleaveLoadShuffle, 8>,
@@ -830,19 +823,23 @@ pub struct WasmShuffleReducer {
 impl WasmShuffleReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        EmitProjectionReducerWasmShuffleReducer::construct::<(), ()>(
-            this as *mut EmitProjectionReducerWasmShuffleReducer,
+        EmitProjectionReducer::<AssemblerOpInterfaceWasmShuffleReducer>::construct::<(), ()>(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceWasmShuffleReducer>,
         );
         (*this).analyzer = std::ptr::null_mut::<WasmShuffleAnalyzer>();
-        <SmallVector<DeinterleaveLoad, 8>>::construct_3(&raw mut (*this).combined_loads);
-        <SmallVector<DeinterleaveLoadShuffle, 8>>::construct_3(&raw mut (*this).deinterleave_load_shuffles);
+        <SmallVector<DeinterleaveLoad, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).combined_loads);
+        <SmallVector<DeinterleaveLoadShuffle, 8>>::construct::<{ INLINE_SIZE_8 }>(
+            &raw mut (*this).deinterleave_load_shuffles,
+        );
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         <SmallVector<DeinterleaveLoadShuffle, 8>>::destroy(&raw mut (*this).deinterleave_load_shuffles);
         <SmallVector<DeinterleaveLoad, 8>>::destroy(&raw mut (*this).combined_loads);
-        EmitProjectionReducerWasmShuffleReducer::destroy(this as *mut EmitProjectionReducerWasmShuffleReducer);
+        EmitProjectionReducer::<AssemblerOpInterfaceWasmShuffleReducer>::destroy(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceWasmShuffleReducer>,
+        );
     }
 
     #[inline]
@@ -878,15 +875,52 @@ impl WasmShuffleReducer {
             }
             let mut maybe_dot = WasmShuffleAnalyzer::get_dot_candidate((*this).analyzer, ig_index);
             if maybe_dot.to_bool() {
-                return AssemblerOpInterface::<ReducerBase<GraphEmitterWasmShuffleReducer>>::simd128_binop(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmShuffleReducer>>, V::<WordWithBits<128>>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_shuffle_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, (*optional::<DotCandidate>::arrow_mut_2(&raw mut maybe_dot)).left, -1)), V::<WordWithBits<128>>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_shuffle_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, (*optional::<DotCandidate>::arrow_mut_2(&raw mut maybe_dot)).right, -1)), Simd128BinopOpKind::I32x4DotI8x16S).base;
+                return AssemblerOpInterfaceWasmShuffleReducer::simd128_binop(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    V::<Simd128>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<
+                        AssemblerWasmShuffleReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        (*optional::<DotCandidate>::arrow_mut_2(&raw mut maybe_dot)).left,
+                        -1,
+                    )),
+                    V::<Simd128>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<
+                        AssemblerWasmShuffleReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        (*optional::<DotCandidate>::arrow_mut_2(&raw mut maybe_dot)).right,
+                        -1,
+                    )),
+                    Simd128BinopOpKind::I32x4DotI8x16S,
+                )
+                .base;
             }
             let maybe_shuffle = WasmShuffleAnalyzer::get_narrow_shuffle_candidate((*this).analyzer, ig_index);
             if optional::<NarrowShuffleCandidate>::to_bool_2(&raw const maybe_shuffle) {
-                return AssemblerOpInterface::<ReducerBase<GraphEmitterWasmShuffleReducer>>::simd128_shuffle_u8(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmShuffleReducer>>, V::<WordWithBits<128>>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_shuffle_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, (*optional::<NarrowShuffleCandidate>::arrow(&raw const maybe_shuffle)).left, -1)), V::<WordWithBits<128>>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_shuffle_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, (*optional::<NarrowShuffleCandidate>::arrow(&raw const maybe_shuffle)).right, -1)), Simd128ShuffleOpKind::I8x16, (*optional::<NarrowShuffleCandidate>::arrow(&raw const maybe_shuffle)).shuffle).base;
+                return AssemblerOpInterfaceWasmShuffleReducer::simd128_shuffle_u8(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    V::<Simd128>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<
+                        AssemblerWasmShuffleReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        (*optional::<NarrowShuffleCandidate>::arrow(&raw const maybe_shuffle)).left,
+                        -1,
+                    )),
+                    V::<Simd128>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<
+                        AssemblerWasmShuffleReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        (*optional::<NarrowShuffleCandidate>::arrow(&raw const maybe_shuffle)).right,
+                        -1,
+                    )),
+                    Simd128ShuffleOpKind::I8x16,
+                    (*optional::<NarrowShuffleCandidate>::arrow(&raw const maybe_shuffle)).shuffle,
+                )
+                .base;
             }
         }
-        UniformReducerAdapterWasmShuffleReducer::reduce_input_graph_simd128_binop(
-            this as *mut UniformReducerAdapterWasmShuffleReducer,
+        UniformReducerAdapter::<AssemblerOpInterfaceWasmShuffleReducer>::reduce_input_graph_simd128_binop(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmShuffleReducer>,
             ig_index,
             binop,
         )
@@ -904,8 +938,8 @@ impl WasmShuffleReducer {
                 return *optional::<OpIndex>::value_mut(&raw mut load_lane);
             }
         }
-        UniformReducerAdapterWasmShuffleReducer::reduce_input_graph_simd128_replace_lane(
-            this as *mut UniformReducerAdapterWasmShuffleReducer,
+        UniformReducerAdapter::<AssemblerOpInterfaceWasmShuffleReducer>::reduce_input_graph_simd128_replace_lane(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmShuffleReducer>,
             ig_index,
             replace_lane,
         )
@@ -920,51 +954,70 @@ impl WasmShuffleReducer {
             let mut maybe_replace_lane = WasmShuffleAnalyzer::is_load_lane_candidate((*this).analyzer, load);
             if maybe_replace_lane.to_bool() {
                 let replace_lane = *optional::<*const Simd128ReplaceLaneOp>::value_mut(&raw mut maybe_replace_lane);
-                let og_into = GraphVisitor::<Self>::map_to_new_graph_v_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_shuffle_reducer(&raw mut (*Self::asm(this)).base_reducer_stack, Simd128ReplaceLaneOp::into(replace_lane), -1).base;
+                let og_into = GraphVisitor::<Self>::map_to_new_graph_v::<Simd128, true, AssemblerWasmShuffleReducer>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    Simd128ReplaceLaneOp::into_(replace_lane),
+                    -1,
+                )
+                .base;
                 if og_into.valid() {
-                    let base = V::<WordWithBits<64>>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_shuffle_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, LoadOp::base(load), -1));
-                    let mut index: V<WordWithBits<64>>;
+                    let base = V::<Word64>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<
+                        AssemblerWasmShuffleReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        LoadOp::base(load),
+                        -1,
+                    ));
+                    let mut index: V<Word64>;
                     if LoadOp::index(load).has_value() {
-                        index = V::<WordWithBits<64>>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_shuffle_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, LoadOp::index(load).value(), -1));
+                        index = V::<Word64>::from_op_index(GraphVisitor::<Self>::map_to_new_graph_op_index_op_index::<
+                            AssemblerWasmShuffleReducer,
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            LoadOp::index(load).value(),
+                            -1,
+                        ));
                         if (*load).offset != 0 {
-                            index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmShuffleReducer>>::word_ptr_add(
-                                &raw mut (*Self::asm(this)).base_reducer_stack
-                                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmShuffleReducer>>,
-                                ConstOrVWord64::from_v(index),
-                                ConstOrVWord64::new((*load).offset as usize),
+                            index = AssemblerOpInterfaceWasmShuffleReducer::word_ptr_add(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                ConstOrV::<Word64, usize>::from_v(index),
+                                ConstOrV::<Word64, usize>::new((*load).offset as usize),
                             );
                         }
                     } else {
-                        index = AssemblerOpInterface::<ReducerBase<GraphEmitterWasmShuffleReducer>>::int_ptr_constant(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmShuffleReducer>>,
+                        index = AssemblerOpInterfaceWasmShuffleReducer::int_ptr_constant(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             (*load).offset as isize,
                         );
                     }
                     let lane_kind = Simd128LaneMemoryOp::lane_kind_from_bytes((*load).loaded_rep.size_in_bytes());
-                    let load_lane =
-                        AssemblerOpInterface::<ReducerBase<GraphEmitterWasmShuffleReducer>>::simd128_lane_memory(
-                            &raw mut (*Self::asm(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmShuffleReducer>>,
-                            base,
-                            index,
-                            V::<WordWithBits<128>>::from_op_index(og_into),
-                            Simd128LaneMemoryOpMode::Load,
-                            (*load).kind,
-                            lane_kind,
-                            (*replace_lane).lane,
-                            0,
-                        );
+                    let load_lane = AssemblerOpInterfaceWasmShuffleReducer::simd128_lane_memory(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        base,
+                        index,
+                        V::<Simd128>::from_op_index(og_into),
+                        Simd128LaneMemoryOpMode::Load,
+                        (*load).kind,
+                        lane_kind,
+                        (*replace_lane).lane,
+                        0,
+                    );
                     WasmShuffleAnalyzer::record_load_lane((*this).analyzer, replace_lane, load_lane);
                     return load_lane;
                 }
             }
         }
-        UniformReducerAdapterWasmShuffleReducer::reduce_input_graph_load(
-            this as *mut UniformReducerAdapterWasmShuffleReducer,
-            ig_index,
-            load,
-        )
+        UniformReducerAdapter::<AssemblerOpInterfaceWasmShuffleReducer>::reduce_input_graph_load_op_index::<
+            AssemblerWasmShuffleReducer,
+            List1GraphEmitter,
+            Self,
+            AssemblerOpInterfaceWasmShuffleReducer,
+            EmitProjectionReducer<AssemblerOpInterfaceWasmShuffleReducer>,
+            (),
+            (),
+            (),
+            (),
+        >(this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmShuffleReducer>, ig_index, load)
     }
 
     #[inline]
@@ -980,21 +1033,21 @@ impl WasmShuffleReducer {
             if !matches!((*shuffle).kind, Simd128ShuffleOpKind::I8x16) {
                 break 'no_change;
             }
-            let og_left = GraphVisitor::<Self>::map_to_new_graph_v_simd128(
-                &raw mut (*Self::asm(this)).base_reducer_stack,
+            let og_left = GraphVisitor::<Self>::map_to_new_graph_v::<Simd128, false, AssemblerWasmShuffleReducer>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 Simd128ShuffleOp::left(shuffle),
                 -1,
             );
-            let og_right = GraphVisitor::<Self>::map_to_new_graph_v_simd128(
-                &raw mut (*Self::asm(this)).base_reducer_stack,
+            let og_right = GraphVisitor::<Self>::map_to_new_graph_v::<Simd128, false, AssemblerWasmShuffleReducer>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 Simd128ShuffleOp::right(shuffle),
                 -1,
             );
             let mut shuffle_bytes = array::<u8, 16> { __elems: [0; 16] };
             copy::<__wrap_iter<*const u8>, __wrap_iter<*mut u8>, ()>(
-                array::<u8, 16>::begin_const(&raw const (*shuffle).shuffle),
-                array::<u8, 16>::end_const(&raw const (*shuffle).shuffle),
-                array::<u8, 16>::begin(&raw mut shuffle_bytes),
+                array::<u8, 16>::begin(&raw const (*shuffle).shuffle),
+                array::<u8, 16>::end(&raw const (*shuffle).shuffle),
+                array::<u8, 16>::begin_mut(&raw mut shuffle_bytes),
             );
             let demanded_bytes =
                 WasmShuffleAnalyzer::get_demanded_bytes((*this).analyzer, &raw const (*shuffle).base.base.base);
@@ -1004,10 +1057,10 @@ impl WasmShuffleReducer {
             {
                 rt::local!(SmallZoneVector<ShuffleWindow, 8>, range = WasmShuffleAnalyzer::shuffles_to_read_shifted((*this).analyzer));
                 for shuffle_window in rt::each(
-                    SmallVectorZoneAllocator::<ShuffleWindow, 8>::begin_const(
+                    SmallVectorZoneAllocator::<ShuffleWindow, 8>::begin(
                         range as *const SmallVectorZoneAllocator<ShuffleWindow, 8>,
                     ),
-                    SmallVectorZoneAllocator::<ShuffleWindow, 8>::end_const(
+                    SmallVectorZoneAllocator::<ShuffleWindow, 8>::end(
                         range as *const SmallVectorZoneAllocator<ShuffleWindow, 8>,
                     ),
                 ) {
@@ -1025,10 +1078,10 @@ impl WasmShuffleReducer {
             // shuffle of an outer one.
             let range = WasmShuffleAnalyzer::shuffles_to_shift((*this).analyzer);
             for shuffle_window in rt::each(
-                SmallVectorZoneAllocator::<ShuffleWindow, 8>::begin_const(
+                SmallVectorZoneAllocator::<ShuffleWindow, 8>::begin(
                     range as *const SmallVectorZoneAllocator<ShuffleWindow, 8>,
                 ),
-                SmallVectorZoneAllocator::<ShuffleWindow, 8>::end_const(
+                SmallVectorZoneAllocator::<ShuffleWindow, 8>::end(
                     range as *const SmallVectorZoneAllocator<ShuffleWindow, 8>,
                 ),
             ) {
@@ -1038,34 +1091,26 @@ impl WasmShuffleReducer {
                 }
             }
             if emit_new_shuffle {
-                return AssemblerOpInterface::<ReducerBase<GraphEmitterWasmShuffleReducer>>::simd128_shuffle(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmShuffleReducer>>,
+                return AssemblerOpInterfaceWasmShuffleReducer::simd128_shuffle_2(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     og_left,
                     og_right,
                     demanded_bytes.get_shuffle_kind(),
-                    array::<u8, 16>::data(&raw mut shuffle_bytes),
+                    array::<u8, 16>::data_mut(&raw mut shuffle_bytes),
                 )
                 .base;
             }
         }
-        UniformReducerAdapterWasmShuffleReducer::reduce_input_graph_simd128_shuffle(
-            this as *mut UniformReducerAdapterWasmShuffleReducer,
+        UniformReducerAdapter::<AssemblerOpInterfaceWasmShuffleReducer>::reduce_input_graph_simd128_shuffle(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmShuffleReducer>,
             ig_index,
             shuffle,
         )
     }
 }
 
-impl Construct<(), (), (), (), (), ()> for WasmShuffleReducer {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { WasmShuffleReducer::construct(this) }
-}
-
-impl Destroy for WasmShuffleReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WasmShuffleReducer::destroy(this) }
-}
+rt::forward!(WasmShuffleReducer as Construct<(), (), (), (), (), (), (), (), (), ()>: construct(this: *mut Self) = Self::construct);
+rt::forward!(WasmShuffleReducer as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1082,19 +1127,21 @@ pub struct DeinterleaveLoad {
     pub og_index: OpIndex,
 }
 
+rt::forward!(WasmShuffleReducer as Analyze<()>: analyze(this: *mut Self) = Self::analyze);
+
 macro_rules! trace {
     ($a:expr, $a_2:expr, $a_3:expr) => {
-        if (*crate::src::flags::flags::V8_FLAGS.p()).trace_wasm_simd_shuffle.to_bool() {
+        if crate::src::flags::flags::V8_FLAGS.trace_wasm_simd_shuffle.to_bool() {
             crate::src::utils::utils::print_f($a, rt::va!($a_2, $a_3));
         }
     };
     ($a:expr, $a_2:expr) => {
-        if (*crate::src::flags::flags::V8_FLAGS.p()).trace_wasm_simd_shuffle.to_bool() {
+        if crate::src::flags::flags::V8_FLAGS.trace_wasm_simd_shuffle.to_bool() {
             crate::src::utils::utils::print_f($a, rt::va!($a_2));
         }
     };
     ($a:expr) => {
-        if (*crate::src::flags::flags::V8_FLAGS.p()).trace_wasm_simd_shuffle.to_bool() {
+        if crate::src::flags::flags::V8_FLAGS.trace_wasm_simd_shuffle.to_bool() {
             crate::src::utils::utils::print_f($a, rt::va!());
         }
     };
@@ -1183,7 +1230,7 @@ impl DemandedByteAnalysis {
         }
         let elem_size = element_size_in_bytes(Simd128ExtractLaneOp::element_rep((*extract_op).kind)) as u8;
         demand.bytes = DemandedBytes::low_from_lane(elem_size, (*extract_op).lane);
-        if (*V8_FLAGS.p()).trace_wasm_simd_shuffle.to_bool() {
+        if V8_FLAGS.trace_wasm_simd_shuffle.to_bool() {
             print_f(
                 c"ExtractOp %d extracts lane %d, of size %d, so demands: %#04x\n".as_ptr(),
                 rt::va!(
@@ -1208,7 +1255,7 @@ impl DemandedByteAnalysis {
         UnorderedSetOperation::insert(&raw mut (*this).visited.base, &mut &raw const (*lane_op).base.base.base);
         if matches!((*lane_op).mode, Simd128LaneMemoryOpMode::Store) {
             demand.bytes = DemandedBytes::low_from_lane(Simd128LaneMemoryOp::lane_size(lane_op), (*lane_op).lane);
-            if (*V8_FLAGS.p()).trace_wasm_simd_shuffle.to_bool() {
+            if V8_FLAGS.trace_wasm_simd_shuffle.to_bool() {
                 print_f(
                     c"LaneMemoryOp %d stores lane %d, of size %d, so demands: %#04x\n".as_ptr(),
                     rt::va!(
@@ -1306,19 +1353,16 @@ impl DemandedByteAnalysis {
                                     { OperationT::<Simd128ShuffleOp>::OPCODE as u8 },
                                 >(op);
                                 if !shuffle.is_null() {
-                                    if ZoneVectorOperation::size(&raw const (*this).demanded_bytes)
-                                        < Self::MAX_NUM_OPERATIONS as usize
+                                    if ZoneVector::<pair<*const Operation, DemandedBytes>>::size(
+                                        &raw const (*this).demanded_bytes,
+                                    ) < Self::MAX_NUM_OPERATIONS as usize
                                     {
                                         trace!(
                                             c"Shuffle Op %d, demanded bytes: %#04x\n".as_ptr(),
                                             Graph::index(Self::input_graph(this), op).id(),
                                             demand.bytes.bytes() as u32
                                         );
-                                        ZoneVectorOperation::emplace_back_demanded_bytes(
-                                            &raw mut (*this).demanded_bytes,
-                                            &raw mut shuffle,
-                                            &raw mut demand.bytes,
-                                        );
+                                        ZoneVector::<pair<*const Operation, DemandedBytes>>::emplace_back_demanded_bytes(&raw mut (*this).demanded_bytes, &raw mut shuffle, &raw mut demand.bytes);
                                     } else if !(*this).demanded_limit_reached {
                                         trace!(c"Demanded elements limit reached in RecordOp\n".as_ptr());
                                         (*this).demanded_limit_reached = true;
@@ -1340,15 +1384,15 @@ impl DemandedByteAnalysis {
         mut demand: DemandState,
     ) -> optional<DemandState> {
         for multi_use in rt::each(
-            ZoneVector::<MultiUserBits>::begin(&raw mut (*this).to_revisit),
-            ZoneVector::<MultiUserBits>::end(&raw mut (*this).to_revisit),
+            ZoneVector::<MultiUserBits>::begin_mut(&raw mut (*this).to_revisit),
+            ZoneVector::<MultiUserBits>::end_mut(&raw mut (*this).to_revisit),
         ) {
             if (*multi_use).op() == op {
                 MultiUserBits::add(multi_use, demand);
                 if (*multi_use).found_all_users() {
                     // Ensure we don't visit this again from the top-level search.
                     UnorderedSetOperation::insert(&raw mut (*this).visited.base, &mut { op });
-                    if (*V8_FLAGS.p()).trace_wasm_simd_shuffle.to_bool() {
+                    if V8_FLAGS.trace_wasm_simd_shuffle.to_bool() {
                         print_f(
                             c"Found all users (%d) of Op %d, demanded bytes: %#04x\n".as_ptr(),
                             rt::va!(
@@ -1364,7 +1408,7 @@ impl DemandedByteAnalysis {
             }
         }
         if ZoneVector::<MultiUserBits>::size(&raw const (*this).to_revisit) < Self::MAX_NUM_OPERATIONS as usize {
-            ZoneVector::<MultiUserBits>::emplace_back_demand_state(
+            ZoneVector::<MultiUserBits>::emplace_back_multi_user_bits(
                 &raw mut (*this).to_revisit,
                 &mut { op },
                 &raw mut demand,
@@ -1435,7 +1479,7 @@ impl DemandedByteAnalysis {
                             if Self::add_user_and_check_found_all(this, &raw const (*shuffle).base.base.base, demand)
                                 .to_bool()
                             {
-                                if (*V8_FLAGS.p()).trace_wasm_simd_shuffle.to_bool() {
+                                if V8_FLAGS.trace_wasm_simd_shuffle.to_bool() {
                                     print_f(
                                         c"Found all users (%d) of ShuffleOp %d, demanded lanes: %#04x\n".as_ptr(),
                                         rt::va!(
@@ -1553,7 +1597,7 @@ impl DemandedByteAnalysis {
                 ) {
                     return;
                 }
-                if (*V8_FLAGS.p()).trace_wasm_simd_shuffle.to_bool() {
+                if V8_FLAGS.trace_wasm_simd_shuffle.to_bool() {
                     print_f(
                         c"Found all users (%d) of ShiftOp %d, demanded lanes: %#04x\n".as_ptr(),
                         rt::va!(
@@ -1573,17 +1617,29 @@ impl DemandedByteAnalysis {
         // but that user may have been used by multiple others. Once all those users
         // have been visited, we may now know that fewer bytes are demanded.
         let mut i: u32 = 0;
-        while (i as usize) < ZoneVectorOperation::size(&raw const (*this).demanded_bytes) {
-            if (*ZoneVectorOperation::index(&raw mut (*this).demanded_bytes, i as usize)).first
+        while (i as usize)
+            < ZoneVector::<pair<*const Operation, DemandedBytes>>::size(&raw const (*this).demanded_bytes)
+        {
+            if (*ZoneVector::<pair<*const Operation, DemandedBytes>>::index_mut(
+                &raw mut (*this).demanded_bytes,
+                i as usize,
+            ))
+            .first
                 == &raw const (*shuffle).base.base.base
             {
-                (*ZoneVectorOperation::index(&raw mut (*this).demanded_bytes, i as usize)).second = demanded;
+                (*ZoneVector::<pair<*const Operation, DemandedBytes>>::index_mut(
+                    &raw mut (*this).demanded_bytes,
+                    i as usize,
+                ))
+                .second = demanded;
                 return;
             }
             i = i.wrapping_add(1);
         }
-        if ZoneVectorOperation::size(&raw const (*this).demanded_bytes) < Self::MAX_NUM_OPERATIONS as usize {
-            ZoneVectorOperation::emplace_back_demanded_bytes(
+        if ZoneVector::<pair<*const Operation, DemandedBytes>>::size(&raw const (*this).demanded_bytes)
+            < Self::MAX_NUM_OPERATIONS as usize
+        {
+            ZoneVector::<pair<*const Operation, DemandedBytes>>::emplace_back_demanded_bytes(
                 &raw mut (*this).demanded_bytes,
                 &mut { shuffle },
                 &raw mut demanded,
@@ -1596,8 +1652,8 @@ impl DemandedByteAnalysis {
 
     pub unsafe fn revisit(this: *mut Self) {
         for multi_user in rt::each(
-            ZoneVector::<MultiUserBits>::begin(&raw mut (*this).to_revisit),
-            ZoneVector::<MultiUserBits>::end(&raw mut (*this).to_revisit),
+            ZoneVector::<MultiUserBits>::begin_mut(&raw mut (*this).to_revisit),
+            ZoneVector::<MultiUserBits>::end_mut(&raw mut (*this).to_revisit),
         ) {
             if (*multi_user).found_all_users() {
                 let op = (*multi_user).op();
@@ -1632,9 +1688,9 @@ pub unsafe fn is_top_bottom_interleave(shuffle_op: *const Simd128ShuffleOp) -> b
     if !shuffle_op.is_null() && Simd128ShuffleOp::left(shuffle_op).base.eq(Simd128ShuffleOp::right(shuffle_op).base) {
         rt::local!(shuffle_bytes, array<u8, 16>);
         copy_n::<__wrap_iter<*const u8>, __wrap_iter<*mut u8>>(
-            array::<u8, 16>::begin_const(&raw const (*shuffle_op).shuffle),
+            array::<u8, 16>::begin(&raw const (*shuffle_op).shuffle),
             SIMD128_SIZE,
-            array::<u8, 16>::begin(shuffle_bytes),
+            array::<u8, 16>::begin_mut(shuffle_bytes),
         );
         return matches!(SimdShuffle::try_match_canonical(shuffle_bytes), CanonicalShuffle::S16x8TopBottomInterleave);
     }
@@ -1668,15 +1724,14 @@ impl WasmShuffleAnalyzerReduction {
         // TODO(sparker): Is it worth exploring through Sub operations?
 
         let binop_index = Graph::index(Self::input_graph(this), &raw const (*binop).base.base.base);
-        if !UnorderedSetOpIndexOpIndexZoneAllocator::insert_x(&raw mut (*this).visited.base, &raw const binop_index)
-            .second
+        if !UnorderedSetOpIndexZoneAllocator::insert_copy(&raw mut (*this).visited.base, &raw const binop_index).second
         {
             return ReductionSearchResult::Continue;
         }
         if !matches!((*binop).kind, Simd128BinopOpKind::I32x4Add | Simd128BinopOpKind::I32x4DotI8x16S) {
             return ReductionSearchResult::Continue;
         }
-        UnorderedSetOpIndexOpIndexZoneAllocator::insert_x(&raw mut (*this).nodes.base, &raw const binop_index);
+        UnorderedSetOpIndexZoneAllocator::insert_copy(&raw mut (*this).nodes.base, &raw const binop_index);
         let left = Graph::get(Self::input_graph(this), Simd128BinopOp::left(binop).base);
         let right = Graph::get(Self::input_graph(this), Simd128BinopOp::right(binop).base);
         if matches!((*binop).kind, Simd128BinopOpKind::I32x4Add) {
@@ -1687,8 +1742,8 @@ impl WasmShuffleAnalyzerReduction {
                 return ReductionSearchResult::Abort;
             }
         } else if matches!((*binop).kind, Simd128BinopOpKind::I32x4DotI8x16S) {
-            if UnorderedSetOpIndexOpIndexZoneAllocator::contains(
-                (*this).existing_dot_candidates as *const UnorderedSetOpIndexOpIndexZoneAllocator,
+            if UnorderedSetOpIndexZoneAllocator::contains(
+                (*this).existing_dot_candidates as *const UnorderedSetOpIndexZoneAllocator,
                 &raw const binop_index,
             ) {
                 trace!(c"Aborting reduction search at already discovered dot %d\n".as_ptr(), binop_index.id());
@@ -1708,13 +1763,7 @@ impl WasmShuffleAnalyzerReduction {
                     c"Found a Dot candidate: %d\n".as_ptr(),
                     Graph::index(Self::input_graph(this), &raw const (*binop).base.base.base).id()
                 );
-                <SmallVector<DotCandidate, 2>>::emplace_back_2::<
-                    OpIndex,
-                    V<WordWithBits<128>>,
-                    V<WordWithBits<128>>,
-                    OpIndex,
-                    V<WordWithBits<128>>,
-                >(
+                <SmallVector<DotCandidate, 2>>::emplace_back_2::<OpIndex, V<Simd128>, V<Simd128>, OpIndex, V<Simd128>>(
                     &raw mut (*this).dot_candidates,
                     &mut Graph::index(Self::input_graph(this), &raw const (*binop).base.base.base),
                     &mut Simd128ShuffleOp::left(shuffle_left),
@@ -1729,14 +1778,12 @@ impl WasmShuffleAnalyzerReduction {
         // We search through phis so we can support an in-loop reduction, and the
         // search supports unrolled loops too.
         let phi_index = Graph::index(Self::input_graph(this), &raw const (*phi).base.base);
-        if !UnorderedSetOpIndexOpIndexZoneAllocator::insert_x(&raw mut (*this).visited.base, &raw const phi_index)
-            .second
-        {
+        if !UnorderedSetOpIndexZoneAllocator::insert_copy(&raw mut (*this).visited.base, &raw const phi_index).second {
             return ReductionSearchResult::Continue;
         }
-        UnorderedSetOpIndexOpIndexZoneAllocator::insert_x(&raw mut (*this).nodes.base, &raw const phi_index);
+        UnorderedSetOpIndexZoneAllocator::insert_copy(&raw mut (*this).nodes.base, &raw const phi_index);
         trace!(c"Found new phi %d\n".as_ptr(), phi_index.id());
-        let range = OperationT::<PhiOp>::inputs_const(phi as *const OperationT<PhiOp>);
+        let range = OperationT::<PhiOp>::inputs_2(phi as *const OperationT<PhiOp>);
         for input in rt::values(range.begin(), range.end()) {
             if matches!(Self::search(this, Graph::get(Self::input_graph(this), input)), ReductionSearchResult::Abort) {
                 return ReductionSearchResult::Abort;
@@ -1749,13 +1796,13 @@ impl WasmShuffleAnalyzerReduction {
     /// should have discovered them all. The other manual checks are for reduce node
     /// users.
     pub unsafe fn uses_stay_in_reduction(this: *const Self, use_map: *const Simd128UseMap) -> bool {
-        let mut begin = UnorderedSetOpIndexOpIndexZoneAllocator::begin_const(&raw const (*this).nodes.base);
-        let end = UnorderedSetOpIndexOpIndexZoneAllocator::end_const(&raw const (*this).nodes.base);
+        let mut begin = UnorderedSetOpIndexZoneAllocator::begin(&raw const (*this).nodes.base);
+        let end = UnorderedSetOpIndexZoneAllocator::end(&raw const (*this).nodes.base);
         while ne_hash_const_iterator::<OpIndex, OpIndex>(begin, end) {
             let node = *begin.deref();
             let range = UseMap::uses(use_map as *const UseMap, node);
             for use_ in rt::values(range.begin(), range.end()) {
-                if UnorderedSetOpIndexOpIndexZoneAllocator::contains(&raw const (*this).nodes.base, &raw const use_) {
+                if UnorderedSetOpIndexZoneAllocator::contains(&raw const (*this).nodes.base, &raw const use_) {
                     continue;
                 }
                 let use_op = Graph::get(Self::input_graph(this), use_);
@@ -1774,7 +1821,7 @@ impl WasmShuffleAnalyzerReduction {
                 trace!(c"Reduction node %d has outside user %d\n".as_ptr(), node.id(), use_.id());
                 return false;
             }
-            HashConstIteratorOpIndexHashNodePtr::inc(&raw mut begin);
+            __hash_const_iterator::<*mut __hash_node<OpIndex, OpIndex>>::inc(&raw mut begin);
         }
         true
     }
@@ -1787,16 +1834,16 @@ impl WasmShuffleAnalyzer {
         while processed > 0 {
             let block_index = BlockIndex::with_id(processed - 1);
             trace!(c"BLOCK %d\n".as_ptr(), block_index.id());
-            let block = Graph::get_block_index_const(Self::input_graph(this), block_index);
+            let block = Graph::get_block_index(Self::input_graph(this), block_index);
             let mut idx_range = Graph::operation_indices(Self::input_graph(this), block);
             let range = reversed_ref::<iterator_range<OpIndexIterator>, OpIndexIterator>(&raw mut idx_range);
             let mut begin = iterator_range::<reverse_iterator<OpIndexIterator>>::begin_2(&raw const range);
             let end = iterator_range::<reverse_iterator<OpIndexIterator>>::end_2(&raw const range);
             while ne_op_index_iterator(begin, end) {
-                let op_idx = begin.deref_op_index_iterator();
+                let op_idx = begin.deref();
                 let op = Graph::get(Self::input_graph(this), op_idx);
                 Self::process(this, op);
-                reverse_iterator::<OpIndexIterator>::inc(&raw mut begin);
+                reverse_iterator::<OpIndexIterator>::inc_2(&raw mut begin);
             }
             DemandedByteAnalysis::revisit(&raw mut (*this).demanded_byte_analysis);
             // TODO(sparker): Reset the state after each block? Currently our testing
@@ -1927,7 +1974,7 @@ pub unsafe fn get_windows(
     if window_size > shuffle.size() {
         return optional::new();
     }
-    let in_range = GetWindowsClosure { side };
+    let in_range = move |i: u8| self::in_range(i, side);
     // Sliding window over the demanded shuffle output bytes. Stop once a full
     // window would exceed bounds.
     let mut i: usize = 0;
@@ -1938,9 +1985,9 @@ pub unsafe fn get_windows(
             let after = shuffle.subspan(i.wrapping_add(window_size), DYNAMIC_EXTENT);
             // Test for a valid range in the window, with no other instances of
             // in_range.
-            if all_of_wrap_iter::<u8, GetWindowsClosure>(window.begin(), window.end(), in_range)
-                && none_of_wrap_iter::<*const u8, GetWindowsClosure>(after.begin(), after.end(), in_range)
-                && none_of_wrap_iter::<*const u8, GetWindowsClosure>(before.begin(), before.end(), in_range)
+            if all_of_str_wrap_iter(window.begin(), window.end(), in_range)
+                && none_of_str(after.begin(), after.end(), in_range)
+                && none_of_str(before.begin(), before.end(), in_range)
             {
                 let shuffle_out_window = ShuffleWindow::new(shuffle_out, i as u8, shuffle_in_demanded);
                 let input_demanded = shuffle_out_window.input_demanded();
@@ -1951,28 +1998,12 @@ pub unsafe fn get_windows(
                     break 'next;
                 }
                 let shuffle_in_window = ShuffleWindow::new(shuffle_in, input_begin, input_demanded);
-                return optional::from_v_5(&mut ShuffleWindows { shuffle_out_window, shuffle_in_window });
+                return optional::from_v_4(&mut ShuffleWindows { shuffle_out_window, shuffle_in_window });
             }
         }
         i = i.wrapping_add(1);
     }
     optional::new()
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetWindowsClosure {
-    pub side: ShuffleSide,
-}
-
-impl GetWindowsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: u8) -> bool { in_range(i, (*this).side) }
-}
-
-impl minimize_command::Call<u8, bool, 0, (), 0> for GetWindowsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, i: u8) -> bool { GetWindowsClosure::call(this, i) }
 }
 
 impl WasmShuffleAnalyzer {
@@ -2036,7 +2067,7 @@ impl WasmShuffleAnalyzer {
         }
         let shuffle_out_demanded = Self::get_demanded_bytes(this, &raw const (*shuffle_out).base.base.base);
         let shuffle_out_bytes = span::<u8, *const u8>::with_first(
-            array::<u8, 16>::data_const(&raw const (*shuffle_out).shuffle),
+            array::<u8, 16>::data(&raw const (*shuffle_out).shuffle),
             shuffle_out_demanded.bytes() as usize,
         );
         {
@@ -2045,7 +2076,7 @@ impl WasmShuffleAnalyzer {
             *(&raw mut t as *mut i32).add(1) = 4;
             *(&raw mut t as *mut i32).add(2) = 2;
             *(&raw mut t as *mut i32).add(3) = 1;
-            let range = initializer_list::<i32> { __begin: &raw mut t as *const i32, __size: 4 };
+            let range = initializer_list::<i32>::of(&raw mut t);
             for at_1 in rt::each(range.begin(), range.end()) {
                 let bytes = *at_1 as u8;
                 let shuffle_in_demanded = DemandedBytes::low_with_num_bytes(bytes);
@@ -2061,27 +2092,27 @@ impl WasmShuffleAnalyzer {
                         shuffle_out_window.output_demanded().bytes() as i32,
                         shuffle_out_window.begin_index() as i32
                     );
-                    if (*V8_FLAGS.p()).trace_wasm_simd_shuffle.to_bool() {
-                        if (*V8_FLAGS.p()).trace_wasm_simd_shuffle.to_bool() {
+                    if V8_FLAGS.trace_wasm_simd_shuffle.to_bool() {
+                        if V8_FLAGS.trace_wasm_simd_shuffle.to_bool() {
                             print_f(
                                 c"%d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d\n".as_ptr(),
                                 rt::va!(
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 0) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 1) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 2) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 3) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 4) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 5) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 6) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 7) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 8) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 9) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 10) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 11) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 12) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 13) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 14) as i32,
-                                    *array::<u8, 16>::index_const(&raw const (*shuffle_out).shuffle, 15) as i32
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 0) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 1) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 2) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 3) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 4) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 5) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 6) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 7) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 8) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 9) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 10) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 11) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 12) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 13) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 14) as i32,
+                                    *array::<u8, 16>::index(&raw const (*shuffle_out).shuffle, 15) as i32
                                 ),
                             );
                         }
@@ -2152,45 +2183,32 @@ impl WasmShuffleAnalyzer {
         }
         // Calculate whether second can be moved next to first by comparing the
         // effects through the sequence of operations in between.
-        let can_reschedule = CouldLoadPairClosure { this_: this };
+        let can_reschedule = move |first_idx: OpIndex, second_idx: OpIndex| -> bool {
+            let second = Graph::get(Self::input_graph(this), second_idx);
+            let second_effects = Operation::effects(second);
+            let mut prev_idx = Graph::previous_index(Self::input_graph(this), second_idx);
+            let second_is_trapping_load = Operation::is_trapping_load(second);
+            while prev_idx.ne(first_idx) {
+                let prev_op = Graph::get(Self::input_graph(this), prev_idx);
+                let prev_effects = Operation::effects(prev_op);
+                let both_protected = second_is_trapping_load && Operation::is_trapping_load(prev_op);
+                if both_protected && cannot_swap_trapping_loads(prev_effects, second_effects) {
+                    return false;
+                } else if cannot_swap_operations(prev_effects, second_effects) {
+                    return false;
+                }
+                prev_idx = Graph::previous_index(Self::input_graph(this), prev_idx);
+            }
+            true
+        };
         let mut first_idx = Graph::index(Self::input_graph(this), &raw const (*load0).base.base);
         let mut second_idx = Graph::index(Self::input_graph(this), &raw const (*load1).base.base);
         if first_idx.offset() > second_idx.offset() {
-            swap_ref::<OpIndex>(&raw mut first_idx, &raw mut second_idx);
+            swap_mut::<OpIndex>(&raw mut first_idx, &raw mut second_idx);
         }
-        CouldLoadPairClosure::call(&raw const can_reschedule, first_idx, second_idx)
+        can_reschedule(first_idx, second_idx)
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CouldLoadPairClosure {
-    pub this_: *const WasmShuffleAnalyzer,
-}
-
-impl CouldLoadPairClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, first_idx: OpIndex, second_idx: OpIndex) -> bool {
-        let second = Graph::get(WasmShuffleAnalyzer::input_graph((*this).this_), second_idx);
-        let second_effects = Operation::effects(second);
-        let mut prev_idx = Graph::previous_index(WasmShuffleAnalyzer::input_graph((*this).this_), second_idx);
-        let second_is_trapping_load = Operation::is_trapping_load(second);
-        while prev_idx.ne(first_idx) {
-            let prev_op = Graph::get(WasmShuffleAnalyzer::input_graph((*this).this_), prev_idx);
-            let prev_effects = Operation::effects(prev_op);
-            let both_protected = second_is_trapping_load && Operation::is_trapping_load(prev_op);
-            if both_protected && cannot_swap_trapping_loads(prev_effects, second_effects) {
-                return false;
-            } else if cannot_swap_operations(prev_effects, second_effects) {
-                return false;
-            }
-            prev_idx = Graph::previous_index(WasmShuffleAnalyzer::input_graph((*this).this_), prev_idx);
-        }
-        true
-    }
-}
-
-impl WasmShuffleAnalyzer {
     pub unsafe fn add_load_multiple_candidate(
         this: *mut Self,
         even_shuffle: *const Simd128ShuffleOp,
@@ -2226,20 +2244,49 @@ impl WasmShuffleAnalyzer {
         // already found another shuffle, performing the opposite action, on the same
         // two loads. And if this is true, then we add a candidate including both
         // shuffles and both loads.
-        let add_shuffle = ProcessShuffleOfLoadsClosure { this_: this, shuffle, left, right };
+        let add_shuffle = move |shuffles: *mut SmallZoneVector<*const Simd128ShuffleOp, 8>,
+                                other_shuffles: *const SmallZoneVector<*const Simd128ShuffleOp, 8>,
+                                is_even: bool,
+                                kind: Simd128LoadPairDeinterleaveOpKind| {
+            SmallVectorZoneAllocator::<*const Simd128ShuffleOp, 8>::push_back(
+                shuffles as *mut SmallVectorZoneAllocator<*const Simd128ShuffleOp, 8>,
+                shuffle,
+            );
+            let mut other_shuffle = Self::get_other_shuffle_user(this, left, right, other_shuffles);
+            if other_shuffle.to_bool() {
+                if is_even {
+                    Self::add_load_multiple_candidate(
+                        this,
+                        shuffle,
+                        *optional::<*const Simd128ShuffleOp>::value_mut(&raw mut other_shuffle),
+                        left,
+                        right,
+                        kind,
+                    );
+                } else {
+                    Self::add_load_multiple_candidate(
+                        this,
+                        *optional::<*const Simd128ShuffleOp>::value_mut(&raw mut other_shuffle),
+                        shuffle,
+                        left,
+                        right,
+                        kind,
+                    );
+                }
+            }
+        };
         if Self::get_demanded_bytes(this, &raw const (*shuffle).base.base.base).is_all() {
             // Full width shuffles.
             rt::local!(shuffle_bytes, array<u8, 16>);
             copy_n::<__wrap_iter<*const u8>, __wrap_iter<*mut u8>>(
-                array::<u8, 16>::begin_const(&raw const (*shuffle).shuffle),
+                array::<u8, 16>::begin(&raw const (*shuffle).shuffle),
                 SIMD128_SIZE,
-                array::<u8, 16>::begin(shuffle_bytes),
+                array::<u8, 16>::begin_mut(shuffle_bytes),
             );
             let canonical = SimdShuffle::try_match_canonical(shuffle_bytes);
             match canonical {
                 CanonicalShuffle::S64x2Even => {
-                    ProcessShuffleOfLoadsClosure::call(
-                        &raw const add_shuffle,
+                    add_shuffle(
                         &raw mut (*this).even_64x2_shuffles,
                         &raw const (*this).odd_64x2_shuffles,
                         true,
@@ -2247,8 +2294,7 @@ impl WasmShuffleAnalyzer {
                     );
                 }
                 CanonicalShuffle::S64x2Odd => {
-                    ProcessShuffleOfLoadsClosure::call(
-                        &raw const add_shuffle,
+                    add_shuffle(
                         &raw mut (*this).odd_64x2_shuffles,
                         &raw const (*this).even_64x2_shuffles,
                         false,
@@ -2256,8 +2302,7 @@ impl WasmShuffleAnalyzer {
                     );
                 }
                 CanonicalShuffle::S32x4Even => {
-                    ProcessShuffleOfLoadsClosure::call(
-                        &raw const add_shuffle,
+                    add_shuffle(
                         &raw mut (*this).even_32x4_shuffles,
                         &raw const (*this).odd_32x4_shuffles,
                         true,
@@ -2265,8 +2310,7 @@ impl WasmShuffleAnalyzer {
                     );
                 }
                 CanonicalShuffle::S32x4Odd => {
-                    ProcessShuffleOfLoadsClosure::call(
-                        &raw const add_shuffle,
+                    add_shuffle(
                         &raw mut (*this).odd_32x4_shuffles,
                         &raw const (*this).even_32x4_shuffles,
                         false,
@@ -2274,8 +2318,7 @@ impl WasmShuffleAnalyzer {
                     );
                 }
                 CanonicalShuffle::S16x8Even => {
-                    ProcessShuffleOfLoadsClosure::call(
-                        &raw const add_shuffle,
+                    add_shuffle(
                         &raw mut (*this).even_16x8_shuffles,
                         &raw const (*this).odd_16x8_shuffles,
                         true,
@@ -2283,8 +2326,7 @@ impl WasmShuffleAnalyzer {
                     );
                 }
                 CanonicalShuffle::S16x8Odd => {
-                    ProcessShuffleOfLoadsClosure::call(
-                        &raw const add_shuffle,
+                    add_shuffle(
                         &raw mut (*this).odd_16x8_shuffles,
                         &raw const (*this).even_16x8_shuffles,
                         false,
@@ -2292,8 +2334,7 @@ impl WasmShuffleAnalyzer {
                     );
                 }
                 CanonicalShuffle::S8x16Even => {
-                    ProcessShuffleOfLoadsClosure::call(
-                        &raw const add_shuffle,
+                    add_shuffle(
                         &raw mut (*this).even_8x16_shuffles,
                         &raw const (*this).odd_8x16_shuffles,
                         true,
@@ -2301,8 +2342,7 @@ impl WasmShuffleAnalyzer {
                     );
                 }
                 CanonicalShuffle::S8x16Odd => {
-                    ProcessShuffleOfLoadsClosure::call(
-                        &raw const add_shuffle,
+                    add_shuffle(
                         &raw mut (*this).odd_8x16_shuffles,
                         &raw const (*this).even_8x16_shuffles,
                         false,
@@ -2313,57 +2353,7 @@ impl WasmShuffleAnalyzer {
             }
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProcessShuffleOfLoadsClosure {
-    pub this_: *mut WasmShuffleAnalyzer,
-    pub shuffle: *const Simd128ShuffleOp,
-    pub left: *const LoadOp,
-    pub right: *const LoadOp,
-}
-
-impl ProcessShuffleOfLoadsClosure {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        shuffles: *mut SmallZoneVector<*const Simd128ShuffleOp, 8>,
-        other_shuffles: *const SmallZoneVector<*const Simd128ShuffleOp, 8>,
-        is_even: bool,
-        kind: Simd128LoadPairDeinterleaveOpKind,
-    ) {
-        SmallVectorZoneAllocator::<*const Simd128ShuffleOp, 8>::push_back(
-            shuffles as *mut SmallVectorZoneAllocator<*const Simd128ShuffleOp, 8>,
-            (*this).shuffle,
-        );
-        let mut other_shuffle =
-            WasmShuffleAnalyzer::get_other_shuffle_user((*this).this_, (*this).left, (*this).right, other_shuffles);
-        if other_shuffle.to_bool() {
-            if is_even {
-                WasmShuffleAnalyzer::add_load_multiple_candidate(
-                    (*this).this_,
-                    (*this).shuffle,
-                    *optional::<*const Simd128ShuffleOp>::value_mut(&raw mut other_shuffle),
-                    (*this).left,
-                    (*this).right,
-                    kind,
-                );
-            } else {
-                WasmShuffleAnalyzer::add_load_multiple_candidate(
-                    (*this).this_,
-                    *optional::<*const Simd128ShuffleOp>::value_mut(&raw mut other_shuffle),
-                    (*this).shuffle,
-                    (*this).left,
-                    (*this).right,
-                    kind,
-                );
-            }
-        }
-    }
-}
-
-impl WasmShuffleAnalyzer {
     /// If 'input' is only used by 'shuffle' we may be able to reduce input
     /// based upon the most-significant byte used by shuffle.
     pub unsafe fn try_reduce_from_msb(
@@ -2381,7 +2371,7 @@ impl WasmShuffleAnalyzer {
         };
         let mut max = optional::<u8>::new_2();
         for i in 0..count as u32 {
-            let index = *array::<u8, 16>::index_const(&raw const (*shuffle).shuffle, (start_index as u32 + i) as usize);
+            let index = *array::<u8, 16>::index(&raw const (*shuffle).shuffle, (start_index as u32 + i) as usize);
             if in_range(index, side) {
                 max = optional::<u8>::from_v_2(
                     ((index as i32 % SIMD128_SIZE) as u8).max(optional::<u8>::value_or(&raw const max, &mut 0)),
@@ -2454,95 +2444,70 @@ impl WasmShuffleAnalyzer {
     }
 }
 
-pub unsafe fn get_narrow_shuffle_mask<const NARROWED_LANE_BYTES: i32>(
+pub unsafe fn get_narrow_shuffle_mask_1(
     lower_lanes: *const array<u8, 8>,
     upper_lanes: *const array<u8, 8>,
-) -> array<u8, 16>
-where
-    GetNarrowShuffleMaskClosure<NARROWED_LANE_BYTES>: Call,
-{
+) -> array<u8, 16> {
     let mut replacement_mask = array::<u8, 16> { __elems: [0; 16] };
-    let write_mask_half =
-        GetNarrowShuffleMaskClosure::<NARROWED_LANE_BYTES> { replacement_mask: &raw mut replacement_mask };
-    <GetNarrowShuffleMaskClosure<NARROWED_LANE_BYTES> as Call>::call(&raw const write_mask_half, lower_lanes, 0);
-    <GetNarrowShuffleMaskClosure<NARROWED_LANE_BYTES> as Call>::call(
-        &raw const write_mask_half,
-        upper_lanes,
-        SIMD128_HALF_SIZE,
-    );
+    let write_mask_half = {
+        let replacement_mask = &raw mut replacement_mask;
+        move |lanes: *const array<u8, 8>, output_byte_offset: i32| {
+            // Number of lanes after both inputs' lowest eight bytes were widened.
+            let lanes_per_input = SIMD128_HALF_SIZE / 1;
+            for output_lane in 0..lanes_per_input {
+                let source_lane = *array::<u8, 8>::index(lanes, output_lane as usize);
+                // Second widened vector's indices start after the first's indices.
+                let source_offset = if (source_lane as i32) < lanes_per_input {
+                    source_lane as i32
+                } else {
+                    SIMD128_SIZE + (source_lane as i32 - lanes_per_input)
+                } as u8;
+                let replacement_byte_offset = output_byte_offset.wrapping_add(output_lane);
+                // Select each byte of the original lane.
+                for byte in 0..1i32 {
+                    *array::<u8, 16>::index_mut(replacement_mask, (replacement_byte_offset + byte) as usize) =
+                        source_offset.wrapping_add(byte as u8);
+                }
+            }
+        }
+    };
+    write_mask_half(lower_lanes, 0);
+    write_mask_half(upper_lanes, SIMD128_HALF_SIZE);
     replacement_mask
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetNarrowShuffleMaskClosure<const NARROWED_LANE_BYTES: i32> {
-    pub replacement_mask: *mut array<u8, 16>,
-}
-
-impl GetNarrowShuffleMaskClosure<1> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, lanes: *const array<u8, 8>, output_byte_offset: i32) {
-        // Number of lanes after both inputs' lowest eight bytes were widened.
-        let lanes_per_input = SIMD128_HALF_SIZE / 1;
-        for output_lane in 0..lanes_per_input {
-            let source_lane = *array::<u8, 8>::index_const(lanes, output_lane as usize);
-            // Second widened vector's indices start after the first's indices.
-            let source_offset = if (source_lane as i32) < lanes_per_input {
-                source_lane as i32
-            } else {
-                SIMD128_SIZE + (source_lane as i32 - lanes_per_input)
-            } as u8;
-            let replacement_byte_offset = output_byte_offset.wrapping_add(output_lane);
-            // Select each byte of the original lane.
-            for byte in 0..1i32 {
-                *array::<u8, 16>::index((*this).replacement_mask, (replacement_byte_offset + byte) as usize) =
-                    source_offset.wrapping_add(byte as u8);
+pub unsafe fn get_narrow_shuffle_mask_2(
+    lower_lanes: *const array<u8, 8>,
+    upper_lanes: *const array<u8, 8>,
+) -> array<u8, 16> {
+    let mut replacement_mask = array::<u8, 16> { __elems: [0; 16] };
+    let write_mask_half = {
+        let replacement_mask = &raw mut replacement_mask;
+        move |lanes: *const array<u8, 8>, output_byte_offset: i32| {
+            // Number of lanes after both inputs' lowest eight bytes were widened.
+            let lanes_per_input = SIMD128_HALF_SIZE / 2;
+            for output_lane in 0..lanes_per_input {
+                let source_lane = *array::<u8, 8>::index(lanes, output_lane as usize);
+                // Second widened vector's indices start after the first's indices.
+                let source_offset = if (source_lane as i32) < lanes_per_input {
+                    source_lane as i32 * 2
+                } else {
+                    SIMD128_SIZE + (source_lane as i32 - lanes_per_input) * 2
+                } as u8;
+                let replacement_byte_offset = output_byte_offset.wrapping_add(output_lane * 2);
+                // Select each byte of the original lane.
+                for byte in 0..2i32 {
+                    *array::<u8, 16>::index_mut(
+                        replacement_mask,
+                        replacement_byte_offset.wrapping_add(byte) as usize,
+                    ) = source_offset.wrapping_add(byte as u8);
+                }
             }
         }
-    }
-}
-
-impl GetNarrowShuffleMaskClosure<2> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, lanes: *const array<u8, 8>, output_byte_offset: i32) {
-        // Number of lanes after both inputs' lowest eight bytes were widened.
-        let lanes_per_input = SIMD128_HALF_SIZE / 2;
-        for output_lane in 0..lanes_per_input {
-            let source_lane = *array::<u8, 8>::index_const(lanes, output_lane as usize);
-            // Second widened vector's indices start after the first's indices.
-            let source_offset = if (source_lane as i32) < lanes_per_input {
-                source_lane as i32 * 2
-            } else {
-                SIMD128_SIZE + (source_lane as i32 - lanes_per_input) * 2
-            } as u8;
-            let replacement_byte_offset = output_byte_offset.wrapping_add(output_lane * 2);
-            // Select each byte of the original lane.
-            for byte in 0..2i32 {
-                *array::<u8, 16>::index(
-                    (*this).replacement_mask,
-                    replacement_byte_offset.wrapping_add(byte) as usize,
-                ) = source_offset.wrapping_add(byte as u8);
-            }
-        }
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, lanes: *const array<u8, 8>, output_byte_offset: i32);
-}
-
-impl Call for GetNarrowShuffleMaskClosure<1> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lanes: *const array<u8, 8>, output_byte_offset: i32) {
-        GetNarrowShuffleMaskClosure::<1>::call(this, lanes, output_byte_offset)
-    }
-}
-
-impl Call for GetNarrowShuffleMaskClosure<2> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lanes: *const array<u8, 8>, output_byte_offset: i32) {
-        GetNarrowShuffleMaskClosure::<2>::call(this, lanes, output_byte_offset)
-    }
+    };
+    write_mask_half(lower_lanes, 0);
+    write_mask_half(upper_lanes, SIMD128_HALF_SIZE);
+    replacement_mask
 }
 
 impl WasmShuffleAnalyzer {
@@ -2593,27 +2558,27 @@ impl WasmShuffleAnalyzer {
         if ext1.is_null() || ext2.is_null() || (*ext1).kind != low_widen_kind || (*ext2).kind != low_widen_kind {
             return;
         }
-        let lower_indices = array::<u8, 16>::data_const(&raw const (*lower).shuffle);
-        let upper_indices = array::<u8, 16>::data_const(&raw const (*upper).shuffle);
+        let lower_indices = array::<u8, 16>::data(&raw const (*lower).shuffle);
+        let upper_indices = array::<u8, 16>::data(&raw const (*upper).shuffle);
         let mut lower_mask = array::<u8, 8> { __elems: [0; 8] };
         let mut upper_mask = array::<u8, 8> { __elems: [0; 8] };
         let replacement_mask: array<u8, 16> = if matches!(
             low_widen_kind,
             Simd128UnaryOpKind::I16x8SConvertI8x16Low | Simd128UnaryOpKind::I16x8UConvertI8x16Low
         ) {
-            if !SimdShuffle::try_match16x8_shuffle(lower_indices, array::<u8, 8>::data(&raw mut lower_mask))
-                || !SimdShuffle::try_match16x8_shuffle(upper_indices, array::<u8, 8>::data(&raw mut upper_mask))
+            if !SimdShuffle::try_match16x8_shuffle(lower_indices, array::<u8, 8>::data_mut(&raw mut lower_mask))
+                || !SimdShuffle::try_match16x8_shuffle(upper_indices, array::<u8, 8>::data_mut(&raw mut upper_mask))
             {
                 return;
             }
-            get_narrow_shuffle_mask::<1>(&raw const lower_mask, &raw const upper_mask)
+            get_narrow_shuffle_mask_1(&raw const lower_mask, &raw const upper_mask)
         } else {
-            if !SimdShuffle::try_match32x4_shuffle(lower_indices, array::<u8, 8>::data(&raw mut lower_mask))
-                || !SimdShuffle::try_match32x4_shuffle(upper_indices, array::<u8, 8>::data(&raw mut upper_mask))
+            if !SimdShuffle::try_match32x4_shuffle(lower_indices, array::<u8, 8>::data_mut(&raw mut lower_mask))
+                || !SimdShuffle::try_match32x4_shuffle(upper_indices, array::<u8, 8>::data_mut(&raw mut upper_mask))
             {
                 return;
             }
-            get_narrow_shuffle_mask::<2>(&raw const lower_mask, &raw const upper_mask)
+            get_narrow_shuffle_mask_2(&raw const lower_mask, &raw const upper_mask)
         };
         <SmallVector<NarrowShuffleCandidate, 4>>::push_back(
             &raw mut (*this).narrow_shuffle_candidates,

@@ -10,11 +10,6 @@ use crate::include::cppgc::sentinel_pointer::SENTINEL_POINTER;
 use crate::include::cppgc::trace_trait::{GetTraceDescriptor, TraceTraitBase, TraceTraitImpl};
 use crate::opaque::WeakMemberTag;
 #[cfg(feature = "unittests")]
-use crate::include::cppgc::member::{
-    BasicMemberEphemeronKey, BasicMemberGCedWeakMemberTag_5, BasicMemberGCedWeakMemberTag_6,
-    BasicMemberKeyWithCallback, BasicMemberMixinWeakMemberTag, BasicMemberSimpleObjectWeakMemberTag,
-};
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{GCed, KeyWithCallback, Mixin};
@@ -22,8 +17,9 @@ use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{GCed, KeyWit
 use crate::test_::unittests::heap::cppgc::marker_unittest::SimpleObject;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::EphemeronKey;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::visitor::IsHeapObjectAlive;
 
-/// *
 /// The broker is passed to weak callbacks to allow (temporarily) querying
 /// the liveness state of an object. References to non-live objects must be
 /// cleared when `IsHeapObjectAlive()` returns false.
@@ -122,6 +118,7 @@ impl LivenessBroker {
             )
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn is_heap_object_alive_basic_member<T: Copy>(
         this: *const Self,
@@ -137,60 +134,21 @@ impl LivenessBroker {
     }
 }
 
-pub trait IsHeapObjectAlive<T>: Sized {
-    unsafe fn is_heap_object_alive(
-        this: *const LivenessBroker,
-        weak_member: *const BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy>,
-    ) -> bool;
-}
-
 #[cfg(feature = "unittests")]
-impl IsHeapObjectAlive<GCed> for LivenessBroker {
-    #[inline(always)]
-    unsafe fn is_heap_object_alive(this: *const Self, weak_member: *const BasicMemberGCedWeakMemberTag_5) -> bool {
-        LivenessBroker::is_heap_object_alive_basic_member::<GCed>(this, weak_member)
-    }
-}
-
+rt::forward!(LivenessBroker as IsHeapObjectAlive<GCed>: is_heap_object_alive(this: *const Self, weak_member: *const BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>) -> bool = Self::is_heap_object_alive_basic_member::<GCed>);
 #[cfg(feature = "unittests")]
-impl IsHeapObjectAlive<concurrent_marking_unittest::GCed> for LivenessBroker {
-    #[inline(always)]
-    unsafe fn is_heap_object_alive(this: *const Self, weak_member: *const BasicMemberGCedWeakMemberTag_6) -> bool {
-        LivenessBroker::is_heap_object_alive_basic_member::<concurrent_marking_unittest::GCed>(this, weak_member)
-    }
-}
-
+rt::forward!(LivenessBroker as IsHeapObjectAlive<concurrent_marking_unittest::GCed>: is_heap_object_alive(this: *const Self, weak_member: *const BasicMember<concurrent_marking_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>) -> bool = Self::is_heap_object_alive_basic_member::<concurrent_marking_unittest::GCed>);
 #[cfg(feature = "unittests")]
-impl IsHeapObjectAlive<KeyWithCallback> for LivenessBroker {
-    #[inline(always)]
-    unsafe fn is_heap_object_alive(this: *const Self, weak_member: *const BasicMemberKeyWithCallback) -> bool {
-        LivenessBroker::is_heap_object_alive_basic_member_key_with_callback(this, weak_member)
-    }
-}
-
+rt::forward!(LivenessBroker as IsHeapObjectAlive<KeyWithCallback>: is_heap_object_alive(this: *const Self, weak_member: *const BasicMember<KeyWithCallback, WeakMemberTag, DijkstraWriteBarrierPolicy>) -> bool = Self::is_heap_object_alive_basic_member_key_with_callback);
 #[cfg(feature = "unittests")]
-impl IsHeapObjectAlive<Mixin> for LivenessBroker {
-    #[inline(always)]
-    unsafe fn is_heap_object_alive(this: *const Self, weak_member: *const BasicMemberMixinWeakMemberTag) -> bool {
-        LivenessBroker::is_heap_object_alive_basic_member_mixin(this, weak_member)
-    }
-}
-
+rt::forward!(LivenessBroker as IsHeapObjectAlive<Mixin>: is_heap_object_alive(this: *const Self, weak_member: *const BasicMember<Mixin, WeakMemberTag, DijkstraWriteBarrierPolicy>) -> bool = Self::is_heap_object_alive_basic_member_mixin);
 #[cfg(feature = "unittests")]
-impl IsHeapObjectAlive<SimpleObject> for LivenessBroker {
-    #[inline(always)]
-    unsafe fn is_heap_object_alive(
-        this: *const Self,
-        weak_member: *const BasicMemberSimpleObjectWeakMemberTag,
-    ) -> bool {
-        LivenessBroker::is_heap_object_alive_basic_member_simple_object(this, weak_member)
-    }
-}
-
+rt::forward!(LivenessBroker as IsHeapObjectAlive<SimpleObject>: is_heap_object_alive(this: *const Self, weak_member: *const BasicMember<SimpleObject, WeakMemberTag, DijkstraWriteBarrierPolicy>) -> bool = Self::is_heap_object_alive_basic_member_simple_object);
 #[cfg(feature = "unittests")]
-impl IsHeapObjectAlive<EphemeronKey> for LivenessBroker {
-    #[inline(always)]
-    unsafe fn is_heap_object_alive(this: *const Self, weak_member: *const BasicMemberEphemeronKey) -> bool {
-        LivenessBroker::is_heap_object_alive_basic_member_ephemeron_key(this, weak_member)
-    }
-}
+rt::forward!(LivenessBroker as IsHeapObjectAlive<EphemeronKey>: is_heap_object_alive(this: *const Self, weak_member: *const BasicMember<EphemeronKey, WeakMemberTag, DijkstraWriteBarrierPolicy>) -> bool = Self::is_heap_object_alive_basic_member_ephemeron_key);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/cppgc/liveness_broker.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

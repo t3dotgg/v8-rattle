@@ -5,7 +5,8 @@
 // From src/snapshot/snapshot-data.cc, src/snapshot/snapshot-data.h
 
 use crate::lib::algorithm::fill_n;
-use crate::lib::vector::VectorWasmType;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::base::memory::{read_little_endian_value, write_little_endian_value};
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
 use crate::src::base::vector::ConstVector;
@@ -29,28 +30,18 @@ pub struct SerializedData {
 impl SerializedData {
     #[inline]
     pub unsafe fn with_data(data: *mut u8, size: i32) -> Self {
-        Self {
-            vptr: &raw const SERIALIZED_DATA_VTABLE.0.0.slots as *const rt::Table,
-            data,
-            size: size as u32,
-            owns_data: false,
-        }
+        Self { vptr: rt::table!(SERIALIZED_DATA_VTABLE), data, size: size as u32, owns_data: false }
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            vptr: &raw const SERIALIZED_DATA_VTABLE.0.0.slots as *const rt::Table,
-            data: std::ptr::null_mut::<u8>(),
-            size: 0,
-            owns_data: false,
-        }
+        Self { vptr: rt::table!(SERIALIZED_DATA_VTABLE), data: std::ptr::null_mut::<u8>(), size: 0, owns_data: false }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         let this = Self {
-            vptr: &raw const SERIALIZED_DATA_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(SERIALIZED_DATA_VTABLE),
             data: (*other).data,
             size: (*other).size,
             owns_data: (*other).owns_data,
@@ -62,7 +53,7 @@ impl SerializedData {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const SERIALIZED_DATA_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(SERIALIZED_DATA_VTABLE);
         if (*this).owns_data {
             delete_array::<u8>((*this).data);
         }
@@ -131,6 +122,9 @@ pub struct SnapshotData {
 }
 
 impl SnapshotData {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SnapshotDataVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { SerializedData::destroy(this as *mut SerializedData); }
 
@@ -138,7 +132,7 @@ impl SnapshotData {
     #[inline]
     pub unsafe fn new(snapshot: ConstVector<u8>) -> Self {
         let mut this = Self { base: SerializedData::with_data(snapshot.begin() as *mut u8, snapshot.length()) };
-        this.base.vptr = &raw const SNAPSHOT_DATA_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SNAPSHOT_DATA_VTABLE);
         this
     }
 
@@ -190,40 +184,31 @@ impl SerializedData {
     pub unsafe fn allocate_with_payload(
         this: *mut Self,
         header_size: u32,
-        untrusted_payload: *const VectorWasmType,
-        external_references_payload: *const VectorWasmType,
-        trusted_payload: *const VectorWasmType,
+        untrusted_payload: *const vector<u8, allocator<u8>>,
+        external_references_payload: *const vector<u8, allocator<u8>>,
+        trusted_payload: *const vector<u8, allocator<u8>>,
     ) {
         let trusted_length =
-            VectorWasmType::size(external_references_payload).wrapping_add(VectorWasmType::size(trusted_payload));
-        let payload_length = trusted_length.wrapping_add(VectorWasmType::size(untrusted_payload));
+            vector::<u8, allocator<u8>>::size(external_references_payload)
+                .wrapping_add(vector::<u8, allocator<u8>>::size(trusted_payload));
+        let payload_length = trusted_length.wrapping_add(vector::<u8, allocator<u8>>::size(untrusted_payload));
         Self::allocate_data(this, checked_cast_u32_usize((header_size as usize).wrapping_add(payload_length)));
         fill_n::<*mut u8, u32, i32>((*this).data, header_size, &0);
         Self::set_magic_number(this);
         Self::set_header_value(this, Self::PAYLOAD_LENGTH_OFFSET, checked_cast_u32_usize(payload_length));
         Self::set_header_value(this, Self::TRUSTED_PAYLOAD_LENGTH_OFFSET, checked_cast_u32_usize(trusted_length));
         let mut end = (*this).data.offset(header_size as isize);
-        let append = AllocateWithPayloadClosure { end: &raw mut end };
-        AllocateWithPayloadClosure::call(&raw const append, external_references_payload);
-        AllocateWithPayloadClosure::call(&raw const append, trusted_payload);
-        AllocateWithPayloadClosure::call(&raw const append, untrusted_payload);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllocateWithPayloadClosure {
-    pub end: *mut *mut u8,
-}
-
-impl AllocateWithPayloadClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bytes: *const VectorWasmType) {
-        if VectorWasmType::empty(bytes) {
-            return;
-        }
-        copy_bytes::<u8>(*(*this).end, VectorWasmType::data_const(bytes), VectorWasmType::size(bytes));
-        *(*this).end = (*(*this).end).add(VectorWasmType::size(bytes));
+        let end = &raw mut end;
+        let append = move |bytes: *const vector<u8, allocator<u8>>| {
+            if vector::<u8, allocator<u8>>::empty(bytes) {
+                return;
+            }
+            copy_bytes::<u8>(*end, vector::<u8, allocator<u8>>::data(bytes), vector::<u8, allocator<u8>>::size(bytes));
+            *end = (*end).add(vector::<u8, allocator<u8>>::size(bytes));
+        };
+        append(external_references_payload);
+        append(trusted_payload);
+        append(untrusted_payload);
     }
 }
 
@@ -236,9 +221,9 @@ impl SnapshotData {
             &raw const made as *const u8,
             offset_of!(SerializedData, owns_data) + size_of::<bool>(),
         );
-        (*this).base.vptr = &raw const SNAPSHOT_DATA_VTABLE.0.0.slots as *const rt::Table;
-        let empty = VectorWasmType::new();
-        let trusted = Serializer::trusted_serializer_const(serializer);
+        (*this).base.vptr = rt::table!(SNAPSHOT_DATA_VTABLE);
+        let empty = vector::<u8, allocator<u8>>::new();
+        let trusted = Serializer::trusted_serializer(serializer);
         SerializedData::allocate_with_payload(
             this as *mut SerializedData,
             Self::HEADER_SIZE,

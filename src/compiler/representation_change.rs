@@ -7,9 +7,9 @@
 
 use crate::include::v8_internal::{is64, smi_values_are32_bits};
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::basic_string;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::string;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, check_implies, fatal, unreachable, v8_fatal};
 use crate::src::base::numerics::safe_conversions::{IS_SUPPORTED, IsValueInRangeFastOp, is_value_in_range_for_numeric_type};
@@ -20,7 +20,7 @@ use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{
     MachineRepresentation, MachineType, can_be_tagged_pointer, is_any_tagged, print_machine_representation,
 };
-use crate::src::codegen::signature::SignatureBuilderMachineSignature;
+use crate::src::codegen::signature::{MachineSignature, SignatureBuilder};
 use crate::src::common::globals::{HOLE_NAN_INT64, MAX_ADDITIVE_SAFE_INTEGER_FEEDBACK, MIN_ADDITIVE_SAFE_INTEGER_FEEDBACK};
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::feedback_source::FeedbackSource;
@@ -32,7 +32,7 @@ use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::{MachineOperatorBuilder, TruncateKind};
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_matchers::{FloatMatcher, HeapObjectMatcherImpl, ValueMatcher, ValueMatcherHeapObject};
+use crate::src::compiler::node_matchers::{HeapObjectMatcher, NumberMatcher, ValueMatcher};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{OpEqualTo, OpEqualToF64, OpHash, OpHashF64, Operator, OperatorProperty, op_parameter};
@@ -1008,7 +1008,7 @@ impl RepresentationChanger {
         use_node: *mut Node,
         use_info: UseInfo,
     ) -> *mut Node {
-        let m = FloatMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::new(node);
+        let m = NumberMatcher::new(node);
         if ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base) {
             // BigInts are not used as number constants.
             match UseInfo::type_check(&raw const use_info) {
@@ -1034,8 +1034,8 @@ impl RepresentationChanger {
                 | TypeCheckKind::AdditiveSafeInteger => {}
             }
         }
-        let hm = HeapObjectMatcherImpl::new(node);
-        if HeapObjectMatcherImpl::is(
+        let hm = HeapObjectMatcher::new(node);
+        if HeapObjectMatcher::is(
             &raw const hm,
             &Handle::<HeapObject>::from_handle::<TheHole>(FactoryBase::<Factory>::the_hole_value(
                 Self::factory(this) as *mut FactoryBase<Factory>
@@ -1570,8 +1570,8 @@ impl RepresentationChanger {
         // Eagerly fold representation changes for constants.
         match Node::opcode(node) {
             IrOpcodeValue::HeapConstant => {
-                let m = HeapObjectMatcherImpl::new(node);
-                if HeapObjectMatcherImpl::is(
+                let m = HeapObjectMatcher::new(node);
+                if HeapObjectMatcher::is(
                     &raw const m,
                     &Handle::<HeapObject>::from_handle::<False>(FactoryBase::<Factory>::false_value(
                         Self::factory(this) as *mut FactoryBase<Factory>,
@@ -1586,7 +1586,7 @@ impl RepresentationChanger {
                         ),
                         MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, 0),
                     );
-                } else if HeapObjectMatcherImpl::is(
+                } else if HeapObjectMatcher::is(
                     &raw const m,
                     &Handle::<HeapObject>::from_handle::<True>(FactoryBase::<Factory>::true_value(
                         Self::factory(this) as *mut FactoryBase<Factory>
@@ -1789,12 +1789,13 @@ impl RepresentationChanger {
                 }
             }
             IrOpcodeValue::HeapConstant => {
-                let m = HeapObjectMatcherImpl::new(node);
-                if ValueMatcherHeapObject::has_resolved_value(&raw const m.base)
-                    && ObjectRef::is_bigint(&HeapObjectMatcherImpl::ref_(&raw const m, (*this).broker).base)
+                let m = HeapObjectMatcher::new(node);
+                if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+                    &raw const m.base,
+                ) && ObjectRef::is_bigint(&HeapObjectMatcher::ref_(&raw const m, (*this).broker).base)
                     && (is64() && UseInfo::truncation(&raw const use_info).is_used_as_word64())
                 {
-                    let bigint = ObjectRef::as_bigint(&HeapObjectMatcherImpl::ref_(&raw const m, (*this).broker).base);
+                    let bigint = ObjectRef::as_bigint(&HeapObjectMatcher::ref_(&raw const m, (*this).broker).base);
                     return Self::insert_type_override_for_verifier(
                         this,
                         &NodeProperties::get_type(node),
@@ -2478,26 +2479,26 @@ impl RepresentationChanger {
     ) -> *mut Node {
         (*this).type_error = true;
         if !(*this).testing_type_errors {
-            rt::object!(out_str = basic_ostringstream::construct());
-            print_str(print_machine_representation(out_str as *mut basic_ostream, output_rep), c" (".as_ptr());
-            Type::print_to(&raw const output_type, out_str as *mut basic_ostream);
-            print_str(out_str as *mut basic_ostream, c")".as_ptr());
-            rt::object!(use_str = basic_ostringstream::construct());
-            print_machine_representation(use_str as *mut basic_ostream, use_);
+            rt::object!(out_str = ostringstream::construct());
+            print_str(print_machine_representation(out_str as *mut ostream, output_rep), c" (".as_ptr());
+            Type::print_to(&raw const output_type, out_str as *mut ostream);
+            print_str(out_str as *mut ostream, c")".as_ptr());
+            rt::object!(use_str = ostringstream::construct());
+            print_machine_representation(use_str as *mut ostream, use_);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 v8_fatal(
                     c"RepresentationChangerError: node #%d:%s of %s cannot be changed to %s".as_ptr(),
                     rt::va!(
                         Node::id(node),
                         Operator::mnemonic(Node::op(node)),
-                        <basic_string<i8>>::c_str({
-                            basic_ostringstream::str(t.p(), out_str);
+                        string::c_str({
+                            ostringstream::str(t.p(), out_str);
                             t.live()
                         }),
-                        <basic_string<i8>>::c_str({
-                            basic_ostringstream::str(t_2.p(), use_str);
+                        string::c_str({
+                            ostringstream::str(t_2.p(), use_str);
                             t_2.live()
                         })
                     ),
@@ -2623,12 +2624,12 @@ impl RepresentationChanger {
     pub unsafe fn ieee754_fp16_raw_bits_to_fp32_raw_bits_operator(this: *mut Self) -> *const Operator {
         if !(*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_operator.is_set() {
             let graph_zone = MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph);
-            let mut builder = SignatureBuilderMachineSignature::new(graph_zone, 1, 1);
-            SignatureBuilderMachineSignature::add_return(&raw mut builder, MachineType::Uint32());
-            SignatureBuilderMachineSignature::add_param(&raw mut builder, MachineType::Uint32());
+            let mut builder = SignatureBuilder::<MachineSignature, MachineType>::new(graph_zone, 1, 1);
+            SignatureBuilder::<MachineSignature, MachineType>::add_return(&raw mut builder, MachineType::Uint32());
+            SignatureBuilder::<MachineSignature, MachineType>::add_param(&raw mut builder, MachineType::Uint32());
             let desc = Linkage::get_simplified_c_descriptor(
                 graph_zone,
-                SignatureBuilderMachineSignature::get(&raw const builder),
+                SignatureBuilder::<MachineSignature, MachineType>::get(&raw const builder),
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
                 <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Pure),
             );
@@ -2643,12 +2644,12 @@ impl RepresentationChanger {
     pub unsafe fn ieee754_fp64_to_fp16_raw_bits_operator(this: *mut Self) -> *const Operator {
         if !(*this).ieee754_fp64_to_fp16_raw_bits_operator.is_set() {
             let graph_zone = MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph);
-            let mut builder = SignatureBuilderMachineSignature::new(graph_zone, 1, 1);
-            SignatureBuilderMachineSignature::add_return(&raw mut builder, MachineType::Uint32());
-            SignatureBuilderMachineSignature::add_param(&raw mut builder, MachineType::Float64());
+            let mut builder = SignatureBuilder::<MachineSignature, MachineType>::new(graph_zone, 1, 1);
+            SignatureBuilder::<MachineSignature, MachineType>::add_return(&raw mut builder, MachineType::Uint32());
+            SignatureBuilder::<MachineSignature, MachineType>::add_param(&raw mut builder, MachineType::Float64());
             let desc = Linkage::get_simplified_c_descriptor(
                 graph_zone,
-                SignatureBuilderMachineSignature::get(&raw const builder),
+                SignatureBuilder::<MachineSignature, MachineType>::get(&raw const builder),
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
                 <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Pure),
             );

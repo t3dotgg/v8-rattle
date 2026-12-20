@@ -27,7 +27,6 @@
 //
 // From test/cctest/print-extension.cc, test/cctest/print-extension.h
 
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_fast_api_calls::CFunction;
@@ -38,6 +37,8 @@ use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::{String, Utf8Value};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
+use crate::lib::memory::Delete;
+use crate::src::base::lazy_instance::Construct;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -46,9 +47,16 @@ pub struct PrintExtension {
 }
 
 impl PrintExtension {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PrintExtensionVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+}
 
+rt::forward!(PrintExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl PrintExtension {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Extension::construct(
@@ -59,7 +67,7 @@ impl PrintExtension {
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).base.vptr = &raw const PRINT_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PRINT_EXTENSION_VTABLE);
     }
 }
 
@@ -86,10 +94,7 @@ pub static PRINT_EXTENSION_VTABLE: rt::Const<(rt::VTable<PrintExtensionVtable>,)
     },
 },));
 
-impl Construct for PrintExtension {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { PrintExtension::construct(this) }
-}
+rt::forward!(PrintExtension as Construct: construct(this: *mut Self) = Self::construct);
 
 impl PrintExtension {
     pub unsafe fn get_native_function_template(
@@ -126,10 +131,10 @@ impl PrintExtension {
                         FunctionCallbackInfo::<Value>::index(info, i)
                     )
                 );
-                if Utf8Value::deref(str_).is_null() {
+                if Utf8Value::deref_mut(str_).is_null() {
                     return;
                 }
-                rt::printf(c"%s".as_ptr(), rt::va!(Utf8Value::deref(str_)));
+                rt::printf(c"%s".as_ptr(), rt::va!(Utf8Value::deref_mut(str_)));
             }
             i += 1;
         }

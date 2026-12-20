@@ -5,9 +5,8 @@
 // From src/runtime/runtime-module.cc
 
 use crate::include::v8_callbacks::ModuleImportPhase;
-use crate::src::common::globals::ArgumentsType;
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::execution::arguments::Arguments;
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::isolate::{Isolate, return_result_or_failure};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
@@ -29,19 +28,16 @@ use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn runtime_dynamic_import_call(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_dynamic_import_call_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_dynamic_import_call_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_dynamic_import_call_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     let specifier = args.at::<Object>(1);
-    let phase = ModuleImportPhase::module_import_phase(args.smi_value_at(2));
+    let phase = ModuleImportPhase::from_raw(args.smi_value_at(2));
     let mut import_options = MaybeDirectHandle::<Object>::new();
     if args.length() == 4 {
         import_options = MaybeDirectHandle::<Object>::from_handle::<Object>(args.at::<Object>(3));
@@ -71,15 +67,12 @@ pub unsafe fn runtime_dynamic_import_call_impl(
 }
 
 pub unsafe fn runtime_get_module_namespace(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_module_namespace_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_module_namespace_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_module_namespace_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let module_request = args.smi_value_at(0);
     let module =
@@ -94,15 +87,12 @@ pub unsafe fn runtime_get_import_meta_object(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_import_meta_object_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_import_meta_object_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_import_meta_object_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let module =
         DirectHandle::<SourceTextModule>::with_object(Context::module(Isolate::context(isolate).arrow()), isolate);
@@ -118,15 +108,12 @@ pub unsafe fn runtime_get_module_namespace_export(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_module_namespace_export_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_module_namespace_export_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_module_namespace_export_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let module_namespace = DirectHandle::<JSModuleNamespace>::from_handle(args.at::<JSModuleNamespace>(0));
     let name = args.at::<String>(1);

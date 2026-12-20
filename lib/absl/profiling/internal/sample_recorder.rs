@@ -23,12 +23,11 @@
 //
 // From third_party/abseil-cpp/absl/profiling/internal/sample_recorder.h
 
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::imports::forget_deadlock_info;
 use crate::lib::absl::synchronization::mutex::{Mutex, MutexLock};
 use crate::lib::atomic::{
-    AtomicBaseFn_4, AtomicBaseHashtablezInfo, AtomicBaseTrue, AtomicBaseUsize, AtomicPtr, AtomicUsize,
-    MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE,
+    AtomicBaseTrue, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base,
+    __cxx_atomic_base_impl, atomic,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler::HashtablezInfo;
 
@@ -58,16 +57,17 @@ impl Sample {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 /// Holds samples and their associated stack traces with a soft limit of
 /// `set_hashtablez_max_samples()`.
 ///
 /// Thread safe.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SampleRecorder {
-    pub dropped_samples: AtomicUsize,
-    pub size_estimate: AtomicUsize,
-    pub max_samples: AtomicUsize,
+pub struct HashtablezSampler {
+    pub dropped_samples: atomic<usize, AtomicBaseTrue<usize>>,
+    pub size_estimate: atomic<usize, AtomicBaseTrue<usize>>,
+    pub max_samples: atomic<usize, AtomicBaseTrue<usize>>,
     /// Intrusive lock free linked lists for tracking samples.
     ///
     /// `all` records all samples (they are never removed from this list) and is
@@ -92,17 +92,17 @@ pub struct SampleRecorder {
     ///   +---+                                    |
     ///     ^                                      |
     ///     +--------------------------------------+
-    ///
     pub all: AtomicPtr<*mut HashtablezInfo>,
     pub graveyard: HashtablezInfo,
     pub dispose: AtomicPtr<Option<unsafe fn(*const HashtablezInfo)>>,
 }
 
-impl SampleRecorder {
+impl HashtablezSampler {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).dropped_samples = AtomicUsize::from_d(0);
-        (*this).size_estimate = AtomicUsize::from_d(0);
-        (*this).max_samples = AtomicUsize::from_d((1i32 << 20) as usize);
+        (*this).dropped_samples = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).size_estimate = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).max_samples = atomic::<usize, AtomicBaseTrue<usize>>::from_d((1i32 << 20) as usize);
         (*this).all = AtomicPtr::<*mut HashtablezInfo>::from_d(std::ptr::null_mut::<HashtablezInfo>());
         HashtablezInfo::construct(&raw mut (*this).graveyard);
         (*this).dispose = AtomicPtr::<Option<unsafe fn(*const HashtablezInfo)>>::from_d(None);
@@ -111,19 +111,18 @@ impl SampleRecorder {
     }
 
     pub unsafe fn push_new(this: *mut Self, sample: *mut HashtablezInfo) {
-        (*(sample as *mut Sample)).next =
-            AtomicBaseHashtablezInfo::load(&raw const (*this).all.base, MEMORY_ORDER_RELAXED);
-        while !AtomicBaseHashtablezInfo::compare_exchange_weak_with_f(
-            &raw mut (*this).all.base,
-            &raw mut (*(sample as *mut Sample)).next,
-            sample,
-            MEMORY_ORDER_RELEASE,
-            MEMORY_ORDER_RELAXED,
-        ) {}
+        (*(sample as *mut Sample)).next = __atomic_base::<
+            *mut HashtablezInfo,
+            __cxx_atomic_base_impl<*mut HashtablezInfo>,
+        >::load(&raw const (*this).all.base, MEMORY_ORDER_RELAXED);
+        while !__atomic_base::<*mut HashtablezInfo, __cxx_atomic_base_impl<*mut HashtablezInfo>>::compare_exchange_weak_with_f(&raw mut (*this).all.base, &raw mut (*(sample as *mut Sample)).next, sample, MEMORY_ORDER_RELEASE, MEMORY_ORDER_RELAXED) {}
     }
 
     pub unsafe fn push_dead(this: *mut Self, sample: *mut HashtablezInfo) {
-        let dispose = AtomicBaseFn_4::load(&raw const (*this).dispose.base, MEMORY_ORDER_RELAXED);
+        let dispose = __atomic_base::<
+            Option<unsafe fn(*const HashtablezInfo)>,
+            __cxx_atomic_base_impl<Option<unsafe fn(*const HashtablezInfo)>>,
+        >::load(&raw const (*this).dispose.base, MEMORY_ORDER_RELAXED);
         if dispose.is_some() {
             rt::known(dispose)(sample);
         }
@@ -181,7 +180,12 @@ impl SampleRecorder {
         args_5: *mut u16,
     ) -> *mut HashtablezInfo {
         let size = AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
-        if size > AtomicBaseUsize::load(&raw const (*this).max_samples.base.base, MEMORY_ORDER_RELAXED) {
+        if size
+            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).max_samples.base.base,
+                MEMORY_ORDER_RELAXED,
+            )
+        {
             AtomicBaseTrue::<usize>::fetch_sub(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
             AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).dropped_samples.base, 1, MEMORY_ORDER_RELAXED);
             return std::ptr::null_mut::<HashtablezInfo>();
@@ -216,15 +220,23 @@ impl SampleRecorder {
     }
 
     pub unsafe fn set_max_samples(this: *mut Self, max: usize) {
-        AtomicBaseUsize::store(&raw mut (*this).max_samples.base.base, max, MEMORY_ORDER_RELEASE);
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+            &raw mut (*this).max_samples.base.base,
+            max,
+            MEMORY_ORDER_RELEASE,
+        );
     }
 
     pub unsafe fn get_max_samples(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).max_samples.base.base, MEMORY_ORDER_ACQUIRE)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).max_samples.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        )
     }
 }
 
-impl Construct for SampleRecorder {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { SampleRecorder::construct(this) }
-}
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../embed/lib/absl/profiling/internal/sample_recorder.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

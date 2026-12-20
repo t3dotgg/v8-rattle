@@ -8,7 +8,7 @@ use crate::lib::memory::{
     UniquePtrSysInfoTestAmountOfPhysicalMemoryTest, UniquePtrSysInfoTestAmountOfVirtualMemoryTest,
     UniquePtrSysInfoTestNumberOfProcessorsTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::sys_info::SysInfo;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_le_i32_isize, cmp_helper_lt_i32, cmp_helper_lt_isize_i32,
@@ -20,7 +20,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
@@ -66,31 +66,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSysInfoTestNumberOfProcessorsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NumberOfProcessors".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    11,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                11,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
@@ -100,10 +89,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
                 11,
             ),
-            UniquePtrSysInfoTestNumberOfProcessorsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SysInfoTestNumberOfProcessorsTest>>(TestFactoryImplVtable::<SysInfoTestNumberOfProcessorsTest>::new_sys_info_test_number_of_processors_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSysInfoTestNumberOfProcessorsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SysInfoTestNumberOfProcessorsTest>,
+                    UniquePtrSysInfoTestNumberOfProcessorsTest,
+                >(
+                    TestFactoryImpl::<SysInfoTestNumberOfProcessorsTest>::new_sys_info_test_number_of_processors_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -112,7 +106,7 @@ impl SysInfoTestNumberOfProcessorsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const SYS_INFO_TEST_NUMBER_OF_PROCESSORS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SYS_INFO_TEST_NUMBER_OF_PROCESSORS_TEST_VTABLE);
     }
 
     #[inline]
@@ -190,45 +184,7 @@ pub static SYS_INFO_TEST_AMOUNT_OF_PHYSICAL_MEMORY_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_sys_info_test_amount_of_physical_memory_test_test_info() {
     *SYS_INFO_TEST_AMOUNT_OF_PHYSICAL_MEMORY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSysInfoTestAmountOfPhysicalMemoryTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AmountOfPhysicalMemory".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    15,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                15,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                15,
-            ),
-            UniquePtrSysInfoTestAmountOfPhysicalMemoryTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SysInfoTestAmountOfPhysicalMemoryTest>>(TestFactoryImplVtable::<SysInfoTestAmountOfPhysicalMemoryTest>::new_sys_info_test_amount_of_physical_memory_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AmountOfPhysicalMemory".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 15)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(), 15), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(), 15), UniquePtrSysInfoTestAmountOfPhysicalMemoryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SysInfoTestAmountOfPhysicalMemoryTest>, UniquePtrSysInfoTestAmountOfPhysicalMemoryTest>(TestFactoryImpl::<SysInfoTestAmountOfPhysicalMemoryTest>::new_sys_info_test_amount_of_physical_memory_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -236,8 +192,7 @@ impl SysInfoTestAmountOfPhysicalMemoryTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const SYS_INFO_TEST_AMOUNT_OF_PHYSICAL_MEMORY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SYS_INFO_TEST_AMOUNT_OF_PHYSICAL_MEMORY_TEST_VTABLE);
     }
 
     #[inline]
@@ -315,45 +270,7 @@ pub static SYS_INFO_TEST_AMOUNT_OF_VIRTUAL_MEMORY_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_sys_info_test_amount_of_virtual_memory_test_test_info() {
     *SYS_INFO_TEST_AMOUNT_OF_VIRTUAL_MEMORY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSysInfoTestAmountOfVirtualMemoryTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AmountOfVirtualMemory".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    20,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                20,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                20,
-            ),
-            UniquePtrSysInfoTestAmountOfVirtualMemoryTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SysInfoTestAmountOfVirtualMemoryTest>>(TestFactoryImplVtable::<SysInfoTestAmountOfVirtualMemoryTest>::new_sys_info_test_amount_of_virtual_memory_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AmountOfVirtualMemory".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(), 20), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(), 20), UniquePtrSysInfoTestAmountOfVirtualMemoryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SysInfoTestAmountOfVirtualMemoryTest>, UniquePtrSysInfoTestAmountOfVirtualMemoryTest>(TestFactoryImpl::<SysInfoTestAmountOfVirtualMemoryTest>::new_sys_info_test_amount_of_virtual_memory_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -361,7 +278,7 @@ impl SysInfoTestAmountOfVirtualMemoryTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const SYS_INFO_TEST_AMOUNT_OF_VIRTUAL_MEMORY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SYS_INFO_TEST_AMOUNT_OF_VIRTUAL_MEMORY_TEST_VTABLE);
     }
 
     #[inline]

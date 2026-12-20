@@ -4,8 +4,7 @@
 //
 // From src/wasm/wasm-module.h
 
-use crate::opaque::SharedFlagTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::wasm::struct_types::StructType;
 use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_module::WasmModuleSignatureStorage;
@@ -19,7 +18,7 @@ impl WasmModuleSignatureStorage {
         args_3: *const *mut ValueType,
         args_4: *const *mut bool,
         args_5: *const bool,
-        args_6: *const StrongAlias<SharedFlagTag, bool>,
+        args_6: *const SharedFlag,
     ) -> *mut StructType {
         let memory = Self::allocate_array::<StructType>(this, 1);
         rt::new_at(memory, StructType::new(*args, *args_2, *args_3, *args_4, *args_5, *args_6))

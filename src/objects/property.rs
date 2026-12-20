@@ -4,10 +4,10 @@
 //
 // From src/objects/property.cc, src/objects/property.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::TAGGED_SIZE;
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::maybe_handles::MaybeObjectDirectHandle;
@@ -72,10 +72,7 @@ impl Descriptor {
     }
 }
 
-pub unsafe fn print_representation(
-    os: *mut basic_ostream,
-    representation: *const Representation,
-) -> *mut basic_ostream {
+pub unsafe fn print_representation(os: *mut ostream, representation: *const Representation) -> *mut ostream {
     match (*representation).kind() {
         RepresentationKind::None => print_str(os, c"none".as_ptr()),
         RepresentationKind::Smi => print_str(os, c"smi".as_ptr()),
@@ -87,17 +84,9 @@ pub unsafe fn print_representation(
     }
 }
 
-impl PrintOpcode<*const Representation> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, representation: *const Representation) -> Self {
-        print_representation(os, representation)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const Representation>: print_opcode(os: Self, representation: *const Representation) -> Self = print_representation);
 
-pub unsafe fn print_property_attributes(
-    os: *mut basic_ostream,
-    attributes: *const PropertyAttributes,
-) -> *mut basic_ostream {
+pub unsafe fn print_property_attributes(os: *mut ostream, attributes: *const PropertyAttributes) -> *mut ostream {
     print_str(os, c"[".as_ptr());
     print_str(os, if (*attributes & READ_ONLY) == 0 { rt::literal(b"W\0") } else { rt::literal(b"_\0") } as *const i8); // writable
     print_str(os, if (*attributes & DONT_ENUM) == 0 { rt::literal(b"E\0") } else { rt::literal(b"_\0") } as *const i8); // enumerable
@@ -109,7 +98,7 @@ pub unsafe fn print_property_attributes(
     os
 }
 
-pub unsafe fn print_property_constness(os: *mut basic_ostream, constness: PropertyConstness) -> *mut basic_ostream {
+pub unsafe fn print_property_constness(os: *mut ostream, constness: PropertyConstness) -> *mut ostream {
     match constness {
         PropertyConstness::Mutable => print_str(os, c"mutable".as_ptr()),
         PropertyConstness::Const => print_str(os, c"const".as_ptr()),
@@ -257,7 +246,7 @@ impl Descriptor {
 
 impl PropertyDetails {
     /// Outputs PropertyDetails as a dictionary details.
-    pub unsafe fn print_as_slow_to(this: *mut Self, os: *mut basic_ostream, print_dict_index: bool) {
+    pub unsafe fn print_as_slow_to(this: *mut Self, os: *mut ostream, print_dict_index: bool) {
         print_str(os, c"(".as_ptr());
         if matches!((*this).constness(), PropertyConstness::Const) {
             print_str(os, c"const ".as_ptr());
@@ -267,7 +256,7 @@ impl PropertyDetails {
             if matches!((*this).kind(), PropertyKind::Data) { c"data".as_ptr() } else { c"accessor".as_ptr() },
         );
         if print_dict_index {
-            basic_ostream::shl_i32(print_str(os, c", dict_index: ".as_ptr()), (*this).dictionary_index());
+            ostream::shl_i32(print_str(os, c", dict_index: ".as_ptr()), (*this).dictionary_index());
         }
         print_str(
             print_property_attributes(print_str(os, c", attrs: ".as_ptr()), &(*this).attributes()),
@@ -276,7 +265,7 @@ impl PropertyDetails {
     }
 
     /// Outputs PropertyDetails as a descriptor array details.
-    pub unsafe fn print_as_fast_to(this: *mut Self, os: *mut basic_ostream, mode: PropertyDetailsPrintMode) {
+    pub unsafe fn print_as_fast_to(this: *mut Self, os: *mut ostream, mode: PropertyDetailsPrintMode) {
         print_str(os, c"(".as_ptr());
         if matches!((*this).constness(), PropertyConstness::Const) {
             print_str(os, c"const ".as_ptr());
@@ -288,7 +277,7 @@ impl PropertyDetails {
         if matches!((*this).location(), PropertyLocation::Field) {
             print_str(os, c" field".as_ptr());
             if (mode & Self::PRINT_OFFSET_IN_WORDS) != 0 {
-                basic_ostream::shl_u16(print_str(os, c" ".as_ptr()), (*this).field_offset());
+                ostream::shl_u16(print_str(os, c" ".as_ptr()), (*this).field_offset());
             }
             if (mode & Self::PRINT_REPRESENTATION) != 0 {
                 print_str(print_str(os, c":".as_ptr()), (*this).representation().mnemonic());
@@ -301,7 +290,7 @@ impl PropertyDetails {
             print_str(os, c" descriptor".as_ptr());
         }
         if (mode & Self::PRINT_POINTER) != 0 {
-            basic_ostream::shl_i32(print_str(os, c", p: ".as_ptr()), (*this).pointer());
+            ostream::shl_i32(print_str(os, c", p: ".as_ptr()), (*this).pointer());
         }
         if (mode & Self::PRINT_ATTRIBUTES) != 0 {
             print_property_attributes(print_str(os, c", attrs: ".as_ptr()), &(*this).attributes());

@@ -10,7 +10,7 @@
 // From third_party/libc++/src/include/stdexcept
 
 use crate::imports::{
-    __libcpp_verbose_abort, construct_with_str_str, destroy_51, destroy_52, destroy_53, destroy_54,
+    __libcpp_verbose_abort, construct_with_str_str, dispose_50, dispose_51, dispose_52, dispose_53,
     invalid_argument_vtable, length_error_vtable, out_of_range_vtable,
 };
 use crate::lib::exception::exception;
@@ -30,7 +30,7 @@ pub struct logic_error {
 
 impl rt::Destroy for logic_error {
     #[inline(always)]
-    unsafe fn destroy(this: *mut logic_error) { destroy_51(this) }
+    unsafe fn destroy(this: *mut logic_error) { dispose_50(this) }
 }
 
 #[repr(C)]
@@ -49,7 +49,7 @@ impl invalid_argument {
 
 impl rt::Destroy for invalid_argument {
     #[inline(always)]
-    unsafe fn destroy(this: *mut invalid_argument) { destroy_52(this) }
+    unsafe fn destroy(this: *mut invalid_argument) { dispose_51(this) }
 }
 
 #[repr(C)]
@@ -68,7 +68,7 @@ impl length_error {
 
 impl rt::Destroy for length_error {
     #[inline(always)]
-    unsafe fn destroy(this: *mut length_error) { destroy_53(this) }
+    unsafe fn destroy(this: *mut length_error) { dispose_52(this) }
 }
 
 #[repr(C)]
@@ -87,7 +87,7 @@ impl out_of_range {
 
 impl rt::Destroy for out_of_range {
     #[inline(always)]
-    unsafe fn destroy(this: *mut out_of_range) { destroy_54(this) }
+    unsafe fn destroy(this: *mut out_of_range) { dispose_53(this) }
 }
 
 #[inline]

@@ -15,8 +15,11 @@ use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::{ExternalOneByteStringResource, String};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
+use crate::lib::memory::ConstructWithFunName;
 use crate::lib::span::span;
 use crate::src::base::strings::sn_print_f;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,30 +34,40 @@ pub struct CpuTraceMarkExtension {
 }
 
 impl CpuTraceMarkExtension {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CpuTraceMarkExtensionVtable)).delete)(this) }
 
     #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(CpuTraceMarkExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl CpuTraceMarkExtension {
+    #[inline]
     pub unsafe fn construct(this: *mut Self, fun_name: *const i8) {
-        (*this).vptr = &raw const CPU_TRACE_MARK_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CPU_TRACE_MARK_EXTENSION_VTABLE);
         Extension::construct(
             this as *mut Extension,
             c"v8/cpumark".as_ptr(),
-            Self::build_source(&raw mut (*this).buffer as *mut i8, size_of::<[i8; 50]>(), fun_name),
+            Self::build_source(&raw mut (*this).buffer as *mut i8, rt::len(&raw const (*this).buffer), fun_name),
             0,
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).vptr = &raw const CPU_TRACE_MARK_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CPU_TRACE_MARK_EXTENSION_VTABLE);
     }
 
     #[inline]
     pub unsafe fn build_source(buf: *mut i8, size: usize, fun_name: *const i8) -> *const i8 {
-        sn_print_f(<span<i8>>::with_first_ptr(buf, size), c"native function %s();".as_ptr(), rt::va!(fun_name));
+        sn_print_f(<span<i8>>::with_first(buf, size), c"native function %s();".as_ptr(), rt::va!(fun_name));
         buf
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuTraceMarkExtensionVtable {
@@ -64,6 +77,7 @@ pub struct CpuTraceMarkExtensionVtable {
         unsafe fn(*mut CpuTraceMarkExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static CPU_TRACE_MARK_EXTENSION_VTABLE: rt::Const<(rt::VTable<CpuTraceMarkExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -80,16 +94,10 @@ pub static CPU_TRACE_MARK_EXTENSION_VTABLE: rt::Const<(rt::VTable<CpuTraceMarkEx
         },
     },));
 
-pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self, fun_name: *const i8);
-}
-
-impl Construct for CpuTraceMarkExtension {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, fun_name: *const i8) { CpuTraceMarkExtension::construct(this, fun_name) }
-}
+rt::forward!(CpuTraceMarkExtension as ConstructWithFunName: construct(this: *mut Self, fun_name: *const i8) = Self::construct);
 
 impl CpuTraceMarkExtension {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_native_function_template(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -130,3 +138,9 @@ impl CpuTraceMarkExtension {
         // no msvc build support yet.
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/extensions/cputracemark_extension.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

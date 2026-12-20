@@ -5,15 +5,11 @@
 // From test/unittests/heap/cppgc/heap-page-unittest.cc
 
 use crate::include::cppgc::allocation::{
-    MakeGarbageCollectedTraitInternalAllocationDispatcher128,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_3,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed_3,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher32GCed_3,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher64GCed_2,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher8, make_garbage_collected,
-    make_garbage_collected_allocation_handle_5,
+    AllocationDispatcher, CanContainMixins, Construct_2, New, make_garbage_collected,
+    make_garbage_collected_allocation_handle_2,
 };
-use crate::include::cppgc::persistent::{BasicPersistent131072GCed, BasicPersistent8};
+use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::visitor::Visitor;
 use crate::lib::algorithm::find_base_page;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
@@ -24,11 +20,13 @@ use crate::lib::memory::{
     UniquePtrPageTestObjectHeaderFromInnerAddressTest, UniquePtrPageTestPredefinedSpacesTest,
     UniquePtrPageTestSpaceIndexingTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorGCedBasicPersistentAllocator131072, VectorGCedBasicPersistentAllocator8};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::{VectorGCedBasicPersistent131072, VectorGCedBasicPersistent8};
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeListBlock};
-use crate::src::heap::cppgc_internal::globals::{AccessMode, LARGE_OBJECT_SIZE_THRESHOLD};
+use crate::src::heap::cppgc_internal::globals::{
+    ALLOCATION_GRANULARITY, AccessMode, LARGE_OBJECT_SIZE_THRESHOLD, PAGE_SIZE,
+};
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
@@ -36,16 +34,12 @@ use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPag
 use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, LargePageSpace, NormalPageSpace};
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
 use crate::src::heap::cppgc_internal::raw_heap::{NUMBER_OF_REGULAR_SPACES_STATIC, RawHeap, RegularSpaceType};
-use crate::src::objects::string::New;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_ge_usize_usize, cmp_helper_ne_u8_mutrtcvoid,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ge_usize_usize;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_page_test;
-use crate::test_::unittests::heap::cppgc::allocation_unittest::Construct;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_3,
-    cmp_helper_ne_ptr___wrap_iter,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_3, cmp_helper_ne_wrap_iter,
+    expect_false_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -53,7 +47,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -69,7 +63,7 @@ impl PageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -77,12 +71,12 @@ impl PageTest {
 
     #[inline]
     pub unsafe fn get_raw_heap(this: *mut Self) -> *mut RawHeap {
-        HeapBase::raw_heap(Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase)
+        HeapBase::raw_heap_mut(Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase)
     }
 
     #[inline]
     pub unsafe fn get_page_backend(this: *mut Self) -> *mut PageBackend {
-        HeapBase::page_backend(Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase)
+        HeapBase::page_backend_mut(Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase)
     }
 }
 
@@ -115,141 +109,106 @@ pub static PAGE_TEST_VTABLE: rt::Const<(rt::VTable<PageTestVtable>,)> = rt::Cons
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GCedVtable<const SIZE: usize> {
+pub struct GCed<const SIZE: usize> {
     pub vptr: *const rt::Table,
     pub array: [i8; SIZE],
 }
 
-impl GCedVtable<128> {
+impl GCed<128> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_128_VTABLE.0.0.slots as *const rt::Table;
-    }
+    pub unsafe fn construct(this: *mut Self) { (*this).vptr = rt::table!(G_CED_128_VTABLE); }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
-impl GCedVtable<131072> {
+impl GCed<131072> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_131072_VTABLE.0.0.slots as *const rt::Table;
-    }
+    pub unsafe fn construct(this: *mut Self) { (*this).vptr = rt::table!(G_CED_131072_VTABLE); }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
-impl GCedVtable<1> {
+impl GCed<1> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const G_CED_1_VTABLE.0.0.slots as *const rt::Table, array: [0; 1] }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_1_VTABLE), array: [0; 1] } }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
-impl GCedVtable<32> {
+impl GCed<32> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const G_CED_32_VTABLE.0.0.slots as *const rt::Table, array: [0; 32] }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_32_VTABLE), array: [0; 32] } }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
-impl GCedVtable<64> {
+impl GCed<64> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const G_CED_64_VTABLE.0.0.slots as *const rt::Table, array: [0; 64] }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_64_VTABLE), array: [0; 64] } }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
-impl GCedVtable<8> {
+impl GCed<8> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const G_CED_8_VTABLE.0.0.slots as *const rt::Table, array: [0; 8] }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_8_VTABLE), array: [0; 8] } }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
-impl Construct for GCedVtable<128> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { GCedVtable::<128>::construct(this) }
-}
-
-impl Construct for GCedVtable<131072> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { GCedVtable::<131072>::construct(this) }
-}
-
-impl New for GCedVtable<1> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedVtable::<1>::new() }
-}
-
-impl New for GCedVtable<32> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedVtable::<32>::new() }
-}
-
-impl New for GCedVtable<64> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedVtable::<64>::new() }
-}
-
-impl New for GCedVtable<8> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedVtable::<8>::new() }
-}
+rt::forward!(GCed<128> as Construct_2: construct(this: *mut Self) = GCed::<128>::construct);
+rt::forward!(GCed<131072> as Construct_2: construct(this: *mut Self) = GCed::<131072>::construct);
+rt::forward!(GCed<1> as New: new() -> Self = GCed::<1>::new);
+rt::forward!(GCed<32> as New: new() -> Self = GCed::<32>::new);
+rt::forward!(GCed<64> as New: new() -> Self = GCed::<64>::new);
+rt::forward!(GCed<8> as New: new() -> Self = GCed::<8>::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GCedVtable_2<const SIZE: usize> {
-    pub trace: unsafe fn(*const GCedVtable<SIZE>, *mut Visitor),
+pub struct GCedVtable<const SIZE: usize> {
+    pub trace: unsafe fn(*const GCed<SIZE>, *mut Visitor),
 }
 
-pub static G_CED_128_VTABLE: rt::Const<(rt::VTable<GCedVtable_2<128>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_128_VTABLE: rt::Const<(rt::VTable<GCedVtable<128>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCedVtable_2::<128> { trace: GCedVtable::<128>::trace },
+    slots: GCedVtable::<128> { trace: GCed::<128>::trace },
 },));
 
-pub static G_CED_131072_VTABLE: rt::Const<(rt::VTable<GCedVtable_2<131072>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_131072_VTABLE: rt::Const<(rt::VTable<GCedVtable<131072>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCedVtable_2::<131072> { trace: GCedVtable::<131072>::trace },
+    slots: GCedVtable::<131072> { trace: GCed::<131072>::trace },
 },));
 
-pub static G_CED_1_VTABLE: rt::Const<(rt::VTable<GCedVtable_2<1>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_1_VTABLE: rt::Const<(rt::VTable<GCedVtable<1>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCedVtable_2::<1> { trace: GCedVtable::<1>::trace },
+    slots: GCedVtable::<1> { trace: GCed::<1>::trace },
 },));
 
-pub static G_CED_32_VTABLE: rt::Const<(rt::VTable<GCedVtable_2<32>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_32_VTABLE: rt::Const<(rt::VTable<GCedVtable<32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCedVtable_2::<32> { trace: GCedVtable::<32>::trace },
+    slots: GCedVtable::<32> { trace: GCed::<32>::trace },
 },));
 
-pub static G_CED_64_VTABLE: rt::Const<(rt::VTable<GCedVtable_2<64>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_64_VTABLE: rt::Const<(rt::VTable<GCedVtable<64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCedVtable_2::<64> { trace: GCedVtable::<64>::trace },
+    slots: GCedVtable::<64> { trace: GCed::<64>::trace },
 },));
 
-pub static G_CED_8_VTABLE: rt::Const<(rt::VTable<GCedVtable_2<8>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_8_VTABLE: rt::Const<(rt::VTable<GCedVtable<8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCedVtable_2::<8> { trace: GCedVtable::<8>::trace },
+    slots: GCedVtable::<8> { trace: GCed::<8>::trace },
 },));
 
 #[repr(C)]
@@ -352,58 +311,48 @@ impl PageTestSpaceIndexingTest {
 pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrPageTestSpaceIndexingTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"SpaceIndexing".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        41,
-                    );
-                    t_2.live()
-                },
-                get_type_id_page_test(),
-                SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(
+    *TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"SpaceIndexing".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                    41,
-                ),
-                SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(
-                    c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                    41,
-                ),
-                UniquePtrPageTestSpaceIndexingTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<PageTestSpaceIndexingTest>>(
-                        TestFactoryImplVtable::<PageTestSpaceIndexingTest>::new_page_test_space_indexing_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                41,
+            ))
+            .0,
+            get_type_id_page_test(),
+            SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
+                41,
+            ),
+            SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
+                41,
+            ),
+            UniquePtrPageTestSpaceIndexingTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PageTestSpaceIndexingTest>,
+                    UniquePtrPageTestSpaceIndexingTest,
+                >(
+                    TestFactoryImpl::<PageTestSpaceIndexingTest>::new_page_test_space_indexing_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl PageTestSpaceIndexingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PageTest::construct(this as *mut PageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PAGE_TEST_SPACE_INDEXING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PAGE_TEST_SPACE_INDEXING_TEST_VTABLE);
     }
 
     #[inline]
@@ -447,18 +396,17 @@ pub struct PageTestPredefinedSpacesTest {
 impl PageTestPredefinedSpacesTest {
     pub unsafe fn test_body(this: *mut Self) {
         let heap = PageTest::get_raw_heap(this as *mut PageTest);
-        let gced =
-            make_garbage_collected::<GCedVtable<1>, MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed_3, 0>(
-                TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            );
-        let space = BasePage::space(BasePage::from_payload(gced as *mut rt::c_void));
+        let gced = make_garbage_collected::<GCed<1>, AllocationDispatcher<GCed<1>, { CanContainMixins::No as i32 }>, 0>(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+        );
+        let space = BasePage::space(BasePage::from_payload_mut(gced as *mut rt::c_void));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<*mut BaseSpace, *mut BaseSpace>(
                 &raw mut gtest_ar,
                 c"heap.Space(SpaceType::kNormal1)".as_ptr(),
                 c"&space".as_ptr(),
-                &RawHeap::space(heap, RegularSpaceType::Normal1),
+                &RawHeap::space_mut(heap, RegularSpaceType::Normal1),
                 &{ space },
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -517,20 +465,16 @@ impl PageTestPredefinedSpacesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            __size: 53,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc"),
                         60,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -545,18 +489,17 @@ impl PageTestPredefinedSpacesTest {
                 }
             }
         }
-        let gced =
-            make_garbage_collected::<GCedVtable<32>, MakeGarbageCollectedTraitInternalAllocationDispatcher32GCed_3, 0>(
-                TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            );
-        let space = BasePage::space(BasePage::from_payload(gced as *mut rt::c_void));
+        let gced = make_garbage_collected::<GCed<32>, AllocationDispatcher<GCed<32>, { CanContainMixins::No as i32 }>, 0>(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+        );
+        let space = BasePage::space(BasePage::from_payload_mut(gced as *mut rt::c_void));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<*mut BaseSpace, *mut BaseSpace>(
                 &raw mut gtest_ar,
                 c"heap.Space(SpaceType::kNormal2)".as_ptr(),
                 c"&space".as_ptr(),
-                &RawHeap::space(heap, RegularSpaceType::Normal2),
+                &RawHeap::space_mut(heap, RegularSpaceType::Normal2),
                 &{ space },
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -615,20 +558,16 @@ impl PageTestPredefinedSpacesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            __size: 53,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc"),
                         67,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -643,18 +582,17 @@ impl PageTestPredefinedSpacesTest {
                 }
             }
         }
-        let gced =
-            make_garbage_collected::<GCedVtable<64>, MakeGarbageCollectedTraitInternalAllocationDispatcher64GCed_2, 0>(
-                TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            );
-        let space = BasePage::space(BasePage::from_payload(gced as *mut rt::c_void));
+        let gced = make_garbage_collected::<GCed<64>, AllocationDispatcher<GCed<64>, { CanContainMixins::No as i32 }>, 0>(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+        );
+        let space = BasePage::space(BasePage::from_payload_mut(gced as *mut rt::c_void));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<*mut BaseSpace, *mut BaseSpace>(
                 &raw mut gtest_ar,
                 c"heap.Space(SpaceType::kNormal3)".as_ptr(),
                 c"&space".as_ptr(),
-                &RawHeap::space(heap, RegularSpaceType::Normal3),
+                &RawHeap::space_mut(heap, RegularSpaceType::Normal3),
                 &{ space },
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -713,20 +651,16 @@ impl PageTestPredefinedSpacesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            __size: 53,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc"),
                         74,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -741,18 +675,18 @@ impl PageTestPredefinedSpacesTest {
                 }
             }
         }
-        let gced = make_garbage_collected_allocation_handle_5::<
-            GCedVtable<128>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher128,
+        let gced = make_garbage_collected_allocation_handle_2::<
+            GCed<128>,
+            AllocationDispatcher<GCed<128>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let space = BasePage::space(BasePage::from_payload(gced as *mut rt::c_void));
+        let space = BasePage::space(BasePage::from_payload_mut(gced as *mut rt::c_void));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<*mut BaseSpace, *mut BaseSpace>(
                 &raw mut gtest_ar,
                 c"heap.Space(SpaceType::kNormal4)".as_ptr(),
                 c"&space".as_ptr(),
-                &RawHeap::space(heap, RegularSpaceType::Normal4),
+                &RawHeap::space_mut(heap, RegularSpaceType::Normal4),
                 &{ space },
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -811,20 +745,16 @@ impl PageTestPredefinedSpacesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            __size: 53,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc"),
                         81,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -839,18 +769,18 @@ impl PageTestPredefinedSpacesTest {
                 }
             }
         }
-        let gced = make_garbage_collected_allocation_handle_5::<
-            GCedVtable<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_3,
+        let gced = make_garbage_collected_allocation_handle_2::<
+            GCed<131072>,
+            AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let space = BasePage::space(BasePage::from_payload(gced as *mut rt::c_void));
+        let space = BasePage::space(BasePage::from_payload_mut(gced as *mut rt::c_void));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<*mut BaseSpace, *mut BaseSpace>(
                 &raw mut gtest_ar,
                 c"heap.Space(SpaceType::kLarge)".as_ptr(),
                 c"&space".as_ptr(),
-                &RawHeap::space(heap, RegularSpaceType::Large),
+                &RawHeap::space_mut(heap, RegularSpaceType::Large),
                 &{ space },
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -909,20 +839,16 @@ impl PageTestPredefinedSpacesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            __size: 53,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc"),
                         89,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -944,31 +870,20 @@ pub static PAGE_TEST_PREDEFINED_SPACES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_page_test_predefined_spaces_test_test_info() {
     *PAGE_TEST_PREDEFINED_SPACES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPageTestPredefinedSpacesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PredefinedSpaces".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    52,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                52,
+            ))
+            .0,
             get_type_id_page_test(),
             SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
@@ -978,12 +893,15 @@ pub unsafe fn start_page_test_predefined_spaces_test_test_info() {
                 c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                 52,
             ),
-            UniquePtrPageTestPredefinedSpacesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PageTestPredefinedSpacesTest>>(
-                    TestFactoryImplVtable::<PageTestPredefinedSpacesTest>::new_page_test_predefined_spaces_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPageTestPredefinedSpacesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PageTestPredefinedSpacesTest>,
+                    UniquePtrPageTestPredefinedSpacesTest,
+                >(
+                    TestFactoryImpl::<PageTestPredefinedSpacesTest>::new_page_test_predefined_spaces_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -992,8 +910,7 @@ impl PageTestPredefinedSpacesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PageTest::construct(this as *mut PageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PAGE_TEST_PREDEFINED_SPACES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PAGE_TEST_PREDEFINED_SPACES_TEST_VTABLE);
     }
 
     #[inline]
@@ -1037,20 +954,20 @@ pub struct PageTestNormalPageIndexingTest {
 impl PageTestNormalPageIndexingTest {
     pub unsafe fn test_body(this: *mut Self) {
         let expected_number_of_pages: usize = 10;
-        rt::object!(persistents = VectorGCedBasicPersistentAllocator8::construct(NUMBER_OF_OBJECTS));
+        rt::scoped!(VectorGCedBasicPersistent8, persistents = VectorGCedBasicPersistent8::with_n(NUMBER_OF_OBJECTS));
         for p in rt::each(
-            VectorGCedBasicPersistentAllocator8::begin(persistents).__i,
-            VectorGCedBasicPersistentAllocator8::end(persistents).__i,
+            VectorGCedBasicPersistent8::begin_mut(&raw mut persistents).__i,
+            VectorGCedBasicPersistent8::end_mut(&raw mut persistents).__i,
         ) {
-            BasicPersistent8::assign_2(
+            BasicPersistent::<GCed<8>, StrongPersistentPolicy>::assign_2(
                 p,
-                make_garbage_collected::<GCedVtable<8>, MakeGarbageCollectedTraitInternalAllocationDispatcher8, 0>(
+                make_garbage_collected::<GCed<8>, AllocationDispatcher<GCed<8>, { CanContainMixins::No as i32 }>, 0>(
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
                 ),
             );
         }
         let heap = PageTest::get_raw_heap(this as *mut PageTest) as *const RawHeap;
-        let space = RawHeap::space_const(heap, RegularSpaceType::Normal1);
+        let space = RawHeap::space(heap, RegularSpaceType::Normal1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<usize, usize>(
@@ -1079,49 +996,15 @@ impl PageTestNormalPageIndexingTest {
             }
         }
         let mut page_n: usize = 0;
-        let mut begin = BaseSpace::begin_const(space);
-        let end = BaseSpace::end_const(space);
+        let mut begin = BaseSpace::begin(space);
+        let end = BaseSpace::end(space);
         while !eq_wrap_iter_wrap_iter::<*mut BasePage>(begin, end) {
             let page = *begin.deref() as *const BasePage;
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(BasePage::is_large(page)),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                                __size: 53,
-                                _of: std::marker::PhantomData,
-                            },
-                            114,
-                            <basic_string<i8>>::to_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"page->is_large()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_false_2!(
+                BasePage::is_large(page),
+                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc",
+                c"page->is_large()"
+            );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<*const BaseSpace, *mut BaseSpace>(
@@ -1186,31 +1069,20 @@ pub static PAGE_TEST_NORMAL_PAGE_INDEXING_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_page_test_normal_page_indexing_test_test_info() {
     *PAGE_TEST_NORMAL_PAGE_INDEXING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPageTestNormalPageIndexingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NormalPageIndexing".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    93,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                93,
+            ))
+            .0,
             get_type_id_page_test(),
             SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
@@ -1220,24 +1092,31 @@ pub unsafe fn start_page_test_normal_page_indexing_test_test_info() {
                 c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                 93,
             ),
-            UniquePtrPageTestNormalPageIndexingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PageTestNormalPageIndexingTest>>(
-                    TestFactoryImplVtable::<PageTestNormalPageIndexingTest>::new_page_test_normal_page_indexing_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPageTestNormalPageIndexingTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PageTestNormalPageIndexingTest>,
+                    UniquePtrPageTestNormalPageIndexingTest,
+                >(
+                    TestFactoryImpl::<PageTestNormalPageIndexingTest>::new_page_test_normal_page_indexing_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
-pub const NUMBER_OF_OBJECTS: usize = 53720;
+pub const NUMBER_OF_OBJECTS: usize = 10
+    * (PAGE_SIZE
+        - ((size_of::<NormalPage>() + ALLOCATION_GRANULARITY.wrapping_sub(1))
+            & -(ALLOCATION_GRANULARITY as isize) as usize))
+    / (size_of::<GCed<8>>() + size_of::<HeapObjectHeader>())
+    - 10;
 
 impl PageTestNormalPageIndexingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PageTest::construct(this as *mut PageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PAGE_TEST_NORMAL_PAGE_INDEXING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PAGE_TEST_NORMAL_PAGE_INDEXING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1282,21 +1161,24 @@ impl PageTestLargePageIndexingTest {
     pub unsafe fn test_body(this: *mut Self) {
         let expected_number_of_pages: usize = 10;
         let number_of_objects = expected_number_of_pages;
-        rt::object!(persistents = VectorGCedBasicPersistentAllocator131072::construct(number_of_objects));
+        rt::scoped!(
+            VectorGCedBasicPersistent131072,
+            persistents = VectorGCedBasicPersistent131072::with_n(number_of_objects)
+        );
         for p in rt::each(
-            VectorGCedBasicPersistentAllocator131072::begin(persistents).__i,
-            VectorGCedBasicPersistentAllocator131072::end(persistents).__i,
+            VectorGCedBasicPersistent131072::begin_mut(&raw mut persistents).__i,
+            VectorGCedBasicPersistent131072::end_mut(&raw mut persistents).__i,
         ) {
-            BasicPersistent131072GCed::assign_2(
+            BasicPersistent::<GCed<131072>, StrongPersistentPolicy>::assign_2(
                 p,
-                make_garbage_collected_allocation_handle_5::<
-                    GCedVtable<131072>,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_3,
+                make_garbage_collected_allocation_handle_2::<
+                    GCed<131072>,
+                    AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
                 >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
             );
         }
         let heap = PageTest::get_raw_heap(this as *mut PageTest) as *const RawHeap;
-        let space = RawHeap::space_const(heap, RegularSpaceType::Large);
+        let space = RawHeap::space(heap, RegularSpaceType::Large);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<usize, usize>(
@@ -1325,8 +1207,8 @@ impl PageTestLargePageIndexingTest {
             }
         }
         let mut page_n: usize = 0;
-        let mut begin = BaseSpace::begin_const(space);
-        let end = BaseSpace::end_const(space);
+        let mut begin = BaseSpace::begin(space);
+        let end = BaseSpace::end(space);
         while !eq_wrap_iter_wrap_iter::<*mut BasePage>(begin, end) {
             let page = *begin.deref() as *const BasePage;
             {
@@ -1340,20 +1222,16 @@ impl PageTestLargePageIndexingTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                                __size: 53,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc"),
                             139,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1405,31 +1283,20 @@ pub static PAGE_TEST_LARGE_PAGE_INDEXING_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_page_test_large_page_indexing_test_test_info() {
     *PAGE_TEST_LARGE_PAGE_INDEXING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPageTestLargePageIndexingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LargePageIndexing".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    121,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                121,
+            ))
+            .0,
             get_type_id_page_test(),
             SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
@@ -1439,12 +1306,15 @@ pub unsafe fn start_page_test_large_page_indexing_test_test_info() {
                 c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                 121,
             ),
-            UniquePtrPageTestLargePageIndexingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PageTestLargePageIndexingTest>>(
-                    TestFactoryImplVtable::<PageTestLargePageIndexingTest>::new_page_test_large_page_indexing_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPageTestLargePageIndexingTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PageTestLargePageIndexingTest>,
+                    UniquePtrPageTestLargePageIndexingTest,
+                >(
+                    TestFactoryImpl::<PageTestLargePageIndexingTest>::new_page_test_large_page_indexing_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1453,8 +1323,7 @@ impl PageTestLargePageIndexingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PageTest::construct(this as *mut PageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PAGE_TEST_LARGE_PAGE_INDEXING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PAGE_TEST_LARGE_PAGE_INDEXING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1499,35 +1368,37 @@ impl PageTestHeapObjectHeaderOnBasePageIndexingTest {
     pub unsafe fn test_body(this: *mut Self) {
         let number_of_objects: usize = 5373;
         let left_space: usize = 0;
-        rt::object!(persistents = VectorGCedBasicPersistentAllocator8::construct(number_of_objects));
+        rt::scoped!(VectorGCedBasicPersistent8, persistents = VectorGCedBasicPersistent8::with_n(number_of_objects));
         for p in rt::each(
-            VectorGCedBasicPersistentAllocator8::begin(persistents).__i,
-            VectorGCedBasicPersistentAllocator8::end(persistents).__i,
+            VectorGCedBasicPersistent8::begin_mut(&raw mut persistents).__i,
+            VectorGCedBasicPersistent8::end_mut(&raw mut persistents).__i,
         ) {
-            BasicPersistent8::assign_2(
+            BasicPersistent::<GCed<8>, StrongPersistentPolicy>::assign_2(
                 p,
-                make_garbage_collected::<GCedVtable<8>, MakeGarbageCollectedTraitInternalAllocationDispatcher8, 0>(
+                make_garbage_collected::<GCed<8>, AllocationDispatcher<GCed<8>, { CanContainMixins::No as i32 }>, 0>(
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
                 ),
             );
         }
-        let page = BasePage::from_payload(BasicPersistent8::get(VectorGCedBasicPersistentAllocator8::index(
-            persistents,
-            0,
-        )) as *mut rt::c_void) as *const NormalPage;
+        let page = BasePage::from_payload_mut(BasicPersistent::<GCed<8>, StrongPersistentPolicy>::get(
+            VectorGCedBasicPersistent8::index_mut(&raw mut persistents, 0),
+        ) as *mut rt::c_void) as *const NormalPage;
         let mut size: usize = 0;
         let mut num: usize = 0;
-        let mut begin = NormalPage::begin_const(page);
-        let end = NormalPage::end_const(page);
+        let mut begin = NormalPage::begin(page);
+        let end = NormalPage::end(page);
         while NormalPageIteratorImpl::<*const HeapObjectHeader>::ne(&raw const begin, end) {
             let header = NormalPageIteratorImpl::<*const HeapObjectHeader>::deref(&raw mut begin);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_u8_ptr_u8(
+                EqHelper::compare::<*mut u8, *mut u8>(
                     &raw mut gtest_ar,
                     c"reinterpret_cast<Address>(persistents[num].Get())".as_ptr(),
                     c"header.ObjectStart()".as_ptr(),
-                    &(BasicPersistent8::get(VectorGCedBasicPersistentAllocator8::index(persistents, num)) as *mut u8),
+                    &(BasicPersistent::<GCed<8>, StrongPersistentPolicy>::get(VectorGCedBasicPersistent8::index_mut(
+                        &raw mut persistents,
+                        num,
+                    )) as *mut u8),
                     &HeapObjectHeader::object_start(header),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1559,7 +1430,7 @@ impl PageTestHeapObjectHeaderOnBasePageIndexingTest {
                 c"num".as_ptr(),
                 c"persistents.size()".as_ptr(),
                 &raw const num,
-                &VectorGCedBasicPersistentAllocator8::size(persistents),
+                &VectorGCedBasicPersistent8::size(&raw const persistents),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1614,45 +1485,7 @@ pub static PAGE_TEST_HEAP_OBJECT_HEADER_ON_BASE_PAGE_INDEXING_TEST_TEST_INFO: rt
 
 pub unsafe fn start_page_test_heap_object_header_on_base_page_indexing_test_test_info() {
     *PAGE_TEST_HEAP_OBJECT_HEADER_ON_BASE_PAGE_INDEXING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPageTestHeapObjectHeaderOnBasePageIndexingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HeapObjectHeaderOnBasePageIndexing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    145,
-                );
-                t_2.live()
-            },
-            get_type_id_page_test(),
-            SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                145,
-            ),
-            SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                145,
-            ),
-            UniquePtrPageTestHeapObjectHeaderOnBasePageIndexingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PageTestHeapObjectHeaderOnBasePageIndexingTest>>(TestFactoryImplVtable::<PageTestHeapObjectHeaderOnBasePageIndexingTest>::new_page_test_heap_object_header_on_base_page_indexing_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HeapObjectHeaderOnBasePageIndexing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_type_id_page_test(), SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), 145), SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), 145), UniquePtrPageTestHeapObjectHeaderOnBasePageIndexingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PageTestHeapObjectHeaderOnBasePageIndexingTest>, UniquePtrPageTestHeapObjectHeaderOnBasePageIndexingTest>(TestFactoryImpl::<PageTestHeapObjectHeaderOnBasePageIndexingTest>::new_page_test_heap_object_header_on_base_page_indexing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1660,8 +1493,7 @@ impl PageTestHeapObjectHeaderOnBasePageIndexingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PageTest::construct(this as *mut PageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PAGE_TEST_HEAP_OBJECT_HEADER_ON_BASE_PAGE_INDEXING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PAGE_TEST_HEAP_OBJECT_HEADER_ON_BASE_PAGE_INDEXING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1705,11 +1537,11 @@ pub struct PageTestHeapObjectHeaderOnLargePageIndexingTest {
 
 impl PageTestHeapObjectHeaderOnLargePageIndexingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let gced = make_garbage_collected_allocation_handle_5::<
-            GCedVtable<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_3,
+        let gced = make_garbage_collected_allocation_handle_2::<
+            GCed<131072>,
+            AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let page = BasePage::from_payload(gced as *mut rt::c_void) as *const LargePage;
+        let page = BasePage::from_payload_mut(gced as *mut rt::c_void) as *const LargePage;
         let expected_payload_size: usize = 131088;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1738,10 +1570,10 @@ impl PageTestHeapObjectHeaderOnLargePageIndexingTest {
                 }
             }
         }
-        let header = LargePage::object_header_const(page);
+        let header = LargePage::object_header(page);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u8_ptr_u8(
+            EqHelper::compare::<*mut u8, *mut u8>(
                 &raw mut gtest_ar,
                 c"reinterpret_cast<Address>(gced)".as_ptr(),
                 c"header->ObjectStart()".as_ptr(),
@@ -1774,45 +1606,7 @@ pub static PAGE_TEST_HEAP_OBJECT_HEADER_ON_LARGE_PAGE_INDEXING_TEST_TEST_INFO: r
 
 pub unsafe fn start_page_test_heap_object_header_on_large_page_indexing_test_test_info() {
     *PAGE_TEST_HEAP_OBJECT_HEADER_ON_LARGE_PAGE_INDEXING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPageTestHeapObjectHeaderOnLargePageIndexingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HeapObjectHeaderOnLargePageIndexing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    172,
-                );
-                t_2.live()
-            },
-            get_type_id_page_test(),
-            SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                172,
-            ),
-            SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                172,
-            ),
-            UniquePtrPageTestHeapObjectHeaderOnLargePageIndexingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PageTestHeapObjectHeaderOnLargePageIndexingTest>>(TestFactoryImplVtable::<PageTestHeapObjectHeaderOnLargePageIndexingTest>::new_page_test_heap_object_header_on_large_page_indexing_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HeapObjectHeaderOnLargePageIndexing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_type_id_page_test(), SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), 172), SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), 172), UniquePtrPageTestHeapObjectHeaderOnLargePageIndexingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PageTestHeapObjectHeaderOnLargePageIndexingTest>, UniquePtrPageTestHeapObjectHeaderOnLargePageIndexingTest>(TestFactoryImpl::<PageTestHeapObjectHeaderOnLargePageIndexingTest>::new_page_test_heap_object_header_on_large_page_indexing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1820,8 +1614,7 @@ impl PageTestHeapObjectHeaderOnLargePageIndexingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PageTest::construct(this as *mut PageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PAGE_TEST_HEAP_OBJECT_HEADER_ON_LARGE_PAGE_INDEXING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PAGE_TEST_HEAP_OBJECT_HEADER_ON_LARGE_PAGE_INDEXING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1866,10 +1659,10 @@ pub struct PageTestNormalPageCreationDestructionTest {
 impl PageTestNormalPageCreationDestructionTest {
     pub unsafe fn test_body(this: *mut Self) {
         let heap = PageTest::get_raw_heap(this as *mut PageTest);
-        let backend =
-            HeapBase::page_backend(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase)
-                as *const PageBackend;
-        let space = RawHeap::space(heap, RegularSpaceType::Normal1) as *mut NormalPageSpace;
+        let backend = HeapBase::page_backend_mut(
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+        ) as *const PageBackend;
+        let space = RawHeap::space_mut(heap, RegularSpaceType::Normal1) as *mut NormalPageSpace;
         let page = NormalPage::try_create(PageTest::get_page_backend(this as *mut PageTest), space);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1900,12 +1693,12 @@ impl PageTestNormalPageCreationDestructionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_u8_mutrtcvoid(
+            cmp_helper_ne_3::<u8>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"backend->Lookup(page->PayloadStart())".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &PageBackend::lookup(backend, NormalPage::payload_start(page)),
+                &PageBackend::lookup(backend, NormalPage::payload_start_mut(page)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1928,14 +1721,14 @@ impl PageTestNormalPageCreationDestructionTest {
         BaseSpace::add_page(space as *mut BaseSpace, page as *mut BasePage);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr___wrap_iter::<*mut *mut BasePage>(
+            cmp_helper_ne_wrap_iter::<*mut *mut BasePage>(
                 &raw mut gtest_ar,
                 c"space->end()".as_ptr(),
                 c"std::find(space->begin(), space->end(), page)".as_ptr(),
-                &BaseSpace::end(space as *mut BaseSpace),
+                &BaseSpace::end_mut(space as *mut BaseSpace),
                 &find_base_page::<NormalPage>(
-                    BaseSpace::begin(space as *mut BaseSpace),
-                    BaseSpace::end(space as *mut BaseSpace),
+                    BaseSpace::begin_mut(space as *mut BaseSpace),
+                    BaseSpace::end_mut(space as *mut BaseSpace),
                     &raw const page,
                 ),
             );
@@ -1958,9 +1751,9 @@ impl PageTestNormalPageCreationDestructionTest {
             }
         }
         FreeList::add(
-            NormalPageSpace::free_list(space),
+            NormalPageSpace::free_list_mut(space),
             FreeListBlock {
-                address: NormalPage::payload_start(page) as *mut rt::c_void,
+                address: NormalPage::payload_start_mut(page) as *mut rt::c_void,
                 size: NormalPage::payload_size(),
             },
         );
@@ -1969,9 +1762,9 @@ impl PageTestNormalPageCreationDestructionTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(FreeList::contains_for_testing(
-                        NormalPageSpace::free_list(space),
+                        NormalPageSpace::free_list_mut(space),
                         FreeListBlock {
-                            address: NormalPage::payload_start(page) as *mut rt::c_void,
+                            address: NormalPage::payload_start_mut(page) as *mut rt::c_void,
                             size: NormalPage::payload_size()
                         }
                     )),
@@ -1981,20 +1774,16 @@ impl PageTestNormalPageCreationDestructionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            __size: 53,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc"),
                         200,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2010,15 +1799,15 @@ impl PageTestNormalPageCreationDestructionTest {
                 }
             }
         }
-        FreeList::clear(NormalPageSpace::free_list(space));
+        FreeList::clear(NormalPageSpace::free_list_mut(space));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(FreeList::contains_for_testing(
-                        NormalPageSpace::free_list(space),
+                        NormalPageSpace::free_list_mut(space),
                         FreeListBlock {
-                            address: NormalPage::payload_start(page) as *mut rt::c_void,
+                            address: NormalPage::payload_start_mut(page) as *mut rt::c_void,
                             size: NormalPage::payload_size()
                         }
                     )),
@@ -2028,20 +1817,16 @@ impl PageTestNormalPageCreationDestructionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            __size: 53,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc"),
                         204,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2064,10 +1849,10 @@ impl PageTestNormalPageCreationDestructionTest {
                 &raw mut gtest_ar,
                 c"space->end()".as_ptr(),
                 c"std::find(space->begin(), space->end(), page)".as_ptr(),
-                &BaseSpace::end(space as *mut BaseSpace),
+                &BaseSpace::end_mut(space as *mut BaseSpace),
                 &find_base_page::<NormalPage>(
-                    BaseSpace::begin(space as *mut BaseSpace),
-                    BaseSpace::end(space as *mut BaseSpace),
+                    BaseSpace::begin_mut(space as *mut BaseSpace),
+                    BaseSpace::end_mut(space as *mut BaseSpace),
                     &raw const page,
                 ),
             );
@@ -2092,12 +1877,12 @@ impl PageTestNormalPageCreationDestructionTest {
         NormalPage::destroy_with_page(page);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid_u8(
+            EqHelper::compare_mutrtcvoid::<u8>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"backend->Lookup(page->PayloadStart())".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                PageBackend::lookup(backend, NormalPage::payload_start(page)),
+                PageBackend::lookup(backend, NormalPage::payload_start_mut(page)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2124,45 +1909,7 @@ pub static PAGE_TEST_NORMAL_PAGE_CREATION_DESTRUCTION_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_page_test_normal_page_creation_destruction_test_test_info() {
     *PAGE_TEST_NORMAL_PAGE_CREATION_DESTRUCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPageTestNormalPageCreationDestructionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NormalPageCreationDestruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    186,
-                );
-                t_2.live()
-            },
-            get_type_id_page_test(),
-            SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                186,
-            ),
-            SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                186,
-            ),
-            UniquePtrPageTestNormalPageCreationDestructionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PageTestNormalPageCreationDestructionTest>>(TestFactoryImplVtable::<PageTestNormalPageCreationDestructionTest>::new_page_test_normal_page_creation_destruction_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NormalPageCreationDestruction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 186)).0, get_type_id_page_test(), SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), 186), SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), 186), UniquePtrPageTestNormalPageCreationDestructionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PageTestNormalPageCreationDestructionTest>, UniquePtrPageTestNormalPageCreationDestructionTest>(TestFactoryImpl::<PageTestNormalPageCreationDestructionTest>::new_page_test_normal_page_creation_destruction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2170,8 +1917,7 @@ impl PageTestNormalPageCreationDestructionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PageTest::construct(this as *mut PageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PAGE_TEST_NORMAL_PAGE_CREATION_DESTRUCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PAGE_TEST_NORMAL_PAGE_CREATION_DESTRUCTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -2217,10 +1963,10 @@ impl PageTestLargePageCreationDestructionTest {
     pub unsafe fn test_body(this: *mut Self) {
         let object_size: usize = 2 * LARGE_OBJECT_SIZE_THRESHOLD;
         let heap = PageTest::get_raw_heap(this as *mut PageTest);
-        let backend =
-            HeapBase::page_backend(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase)
-                as *const PageBackend;
-        let space = RawHeap::space(heap, RegularSpaceType::Large) as *mut LargePageSpace;
+        let backend = HeapBase::page_backend_mut(
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+        ) as *const PageBackend;
+        let space = RawHeap::space_mut(heap, RegularSpaceType::Large) as *mut LargePageSpace;
         let page = LargePage::try_create(PageTest::get_page_backend(this as *mut PageTest), space, object_size);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2251,12 +1997,12 @@ impl PageTestLargePageCreationDestructionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_u8_mutrtcvoid(
+            cmp_helper_ne_3::<u8>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"backend->Lookup(page->PayloadStart())".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &PageBackend::lookup(backend, LargePage::payload_start(page)),
+                &PageBackend::lookup(backend, LargePage::payload_start_mut(page)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2279,14 +2025,14 @@ impl PageTestLargePageCreationDestructionTest {
         BaseSpace::add_page(space as *mut BaseSpace, page as *mut BasePage);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr___wrap_iter::<*mut *mut BasePage>(
+            cmp_helper_ne_wrap_iter::<*mut *mut BasePage>(
                 &raw mut gtest_ar,
                 c"space->end()".as_ptr(),
                 c"std::find(space->begin(), space->end(), page)".as_ptr(),
-                &BaseSpace::end(space as *mut BaseSpace),
+                &BaseSpace::end_mut(space as *mut BaseSpace),
                 &find_base_page::<LargePage>(
-                    BaseSpace::begin(space as *mut BaseSpace),
-                    BaseSpace::end(space as *mut BaseSpace),
+                    BaseSpace::begin_mut(space as *mut BaseSpace),
+                    BaseSpace::end_mut(space as *mut BaseSpace),
                     &raw const page,
                 ),
             );
@@ -2315,10 +2061,10 @@ impl PageTestLargePageCreationDestructionTest {
                 &raw mut gtest_ar,
                 c"space->end()".as_ptr(),
                 c"std::find(space->begin(), space->end(), page)".as_ptr(),
-                &BaseSpace::end(space as *mut BaseSpace),
+                &BaseSpace::end_mut(space as *mut BaseSpace),
                 &find_base_page::<LargePage>(
-                    BaseSpace::begin(space as *mut BaseSpace),
-                    BaseSpace::end(space as *mut BaseSpace),
+                    BaseSpace::begin_mut(space as *mut BaseSpace),
+                    BaseSpace::end_mut(space as *mut BaseSpace),
                     &raw const page,
                 ),
             );
@@ -2343,12 +2089,12 @@ impl PageTestLargePageCreationDestructionTest {
         LargePage::destroy_with_page(page);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid_u8(
+            EqHelper::compare_mutrtcvoid::<u8>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"backend->Lookup(page->PayloadStart())".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                PageBackend::lookup(backend, LargePage::payload_start(page)),
+                PageBackend::lookup(backend, LargePage::payload_start_mut(page)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2375,45 +2121,7 @@ pub static PAGE_TEST_LARGE_PAGE_CREATION_DESTRUCTION_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_page_test_large_page_creation_destruction_test_test_info() {
     *PAGE_TEST_LARGE_PAGE_CREATION_DESTRUCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPageTestLargePageCreationDestructionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"LargePageCreationDestruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    211,
-                );
-                t_2.live()
-            },
-            get_type_id_page_test(),
-            SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                211,
-            ),
-            SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                211,
-            ),
-            UniquePtrPageTestLargePageCreationDestructionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PageTestLargePageCreationDestructionTest>>(TestFactoryImplVtable::<PageTestLargePageCreationDestructionTest>::new_page_test_large_page_creation_destruction_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargePageCreationDestruction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_page_test(), SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), 211), SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), 211), UniquePtrPageTestLargePageCreationDestructionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PageTestLargePageCreationDestructionTest>, UniquePtrPageTestLargePageCreationDestructionTest>(TestFactoryImpl::<PageTestLargePageCreationDestructionTest>::new_page_test_large_page_creation_destruction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2421,8 +2129,7 @@ impl PageTestLargePageCreationDestructionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PageTest::construct(this as *mut PageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PAGE_TEST_LARGE_PAGE_CREATION_DESTRUCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PAGE_TEST_LARGE_PAGE_CREATION_DESTRUCTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -2467,14 +2174,14 @@ pub struct PageTestObjectHeaderFromInnerAddressTest {
 impl PageTestObjectHeaderFromInnerAddressTest {
     pub unsafe fn test_body(this: *mut Self) {
         let object =
-            make_garbage_collected::<GCedVtable<64>, MakeGarbageCollectedTraitInternalAllocationDispatcher64GCed_2, 0>(
+            make_garbage_collected::<GCed<64>, AllocationDispatcher<GCed<64>, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             );
-        let expected = HeapObjectHeader::from_object(object as *mut rt::c_void) as *const HeapObjectHeader;
+        let expected = HeapObjectHeader::from_object_mut(object as *mut rt::c_void) as *const HeapObjectHeader;
         let mut inner_ptr = object as *const u8;
         while inner_ptr < object.add(1) as *const u8 {
-            let hoh = BasePage::object_header_from_inner_address_2::<{ AccessMode::NonAtomic as u8 }>(
-                BasePage::from_payload(object as *mut rt::c_void),
+            let hoh = BasePage::object_header_from_inner_address::<{ AccessMode::NonAtomic as u8 }>(
+                BasePage::from_payload_mut(object as *mut rt::c_void),
                 inner_ptr as *const rt::c_void,
             );
             {
@@ -2506,13 +2213,13 @@ impl PageTestObjectHeaderFromInnerAddressTest {
             }
             inner_ptr = inner_ptr.add(1);
         }
-        let object = make_garbage_collected_allocation_handle_5::<
-            GCedVtable<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_3,
+        let object = make_garbage_collected_allocation_handle_2::<
+            GCed<131072>,
+            AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let expected = HeapObjectHeader::from_object(object as *mut rt::c_void) as *const HeapObjectHeader;
-        let hoh = BasePage::object_header_from_inner_address_2::<{ AccessMode::NonAtomic as u8 }>(
-            BasePage::from_payload(object as *mut rt::c_void),
+        let expected = HeapObjectHeader::from_object_mut(object as *mut rt::c_void) as *const HeapObjectHeader;
+        let hoh = BasePage::object_header_from_inner_address::<{ AccessMode::NonAtomic as u8 }>(
+            BasePage::from_payload_mut(object as *mut rt::c_void),
             (object as *const u8).add(LARGE_OBJECT_SIZE_THRESHOLD) as *const rt::c_void,
         );
         {
@@ -2549,45 +2256,7 @@ pub static PAGE_TEST_OBJECT_HEADER_FROM_INNER_ADDRESS_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_page_test_object_header_from_inner_address_test_test_info() {
     *PAGE_TEST_OBJECT_HEADER_FROM_INNER_ADDRESS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPageTestObjectHeaderFromInnerAddressTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ObjectHeaderFromInnerAddress".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    257,
-                );
-                t_2.live()
-            },
-            get_type_id_page_test(),
-            SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                257,
-            ),
-            SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
-                257,
-            ),
-            UniquePtrPageTestObjectHeaderFromInnerAddressTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PageTestObjectHeaderFromInnerAddressTest>>(TestFactoryImplVtable::<PageTestObjectHeaderFromInnerAddressTest>::new_page_test_object_header_from_inner_address_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectHeaderFromInnerAddress".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 257)).0, get_type_id_page_test(), SuiteApiResolver::<PageTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), 257), SuiteApiResolver::<PageTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(), 257), UniquePtrPageTestObjectHeaderFromInnerAddressTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PageTestObjectHeaderFromInnerAddressTest>, UniquePtrPageTestObjectHeaderFromInnerAddressTest>(TestFactoryImpl::<PageTestObjectHeaderFromInnerAddressTest>::new_page_test_object_header_from_inner_address_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2595,8 +2264,7 @@ impl PageTestObjectHeaderFromInnerAddressTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PageTest::construct(this as *mut PageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PAGE_TEST_OBJECT_HEADER_FROM_INNER_ADDRESS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PAGE_TEST_OBJECT_HEADER_FROM_INNER_ADDRESS_TEST_VTABLE);
     }
 
     #[inline]

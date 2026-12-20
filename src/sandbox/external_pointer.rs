@@ -4,8 +4,11 @@
 //
 // From src/sandbox/external-pointer-inl.h, src/sandbox/external-pointer.h
 
-use crate::include::v8_internal::{ExternalPointerTag, NULL_ADDRESS, TagRange};
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper};
+use crate::include::v8_internal::{
+    CppHeapPointerTagRange, EXTERNAL_STRING_RESOURCE_DATA_TAG, ExternalPointerTag, FUNCTION_TEMPLATE_INFO_CALLBACK_TAG,
+    NULL_ADDRESS,
+};
+use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
 use crate::src::base::logging::check;
 use crate::src::base::macros::bit_cast;
 use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
@@ -21,7 +24,7 @@ pub struct ExternalPointerMember {
 impl ExternalPointerMember {
     #[inline]
     pub unsafe fn init(this: *mut Self, host_address: usize, isolate: IsolateForSandbox, value: usize) {
-        Self::init_2::<1>(this, host_address, isolate, value);
+        Self::init_as::<{ EXTERNAL_STRING_RESOURCE_DATA_TAG }>(this, host_address, isolate, value);
     }
 
     #[inline]
@@ -31,7 +34,11 @@ impl ExternalPointerMember {
 
     #[inline]
     pub unsafe fn store_first_shared_external_pointer_tag(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        write_external_pointer_field::<1>(&raw mut (*this).storage as *mut i8 as usize, isolate, value);
+        write_external_pointer_field::<{ EXTERNAL_STRING_RESOURCE_DATA_TAG }>(
+            &raw mut (*this).storage as *mut i8 as usize,
+            isolate,
+            value,
+        );
     }
 
     #[inline]
@@ -43,7 +50,7 @@ impl ExternalPointerMember {
     pub unsafe fn storage_address(this: *const Self) -> usize { &raw const (*this).storage as *const i8 as usize }
 
     #[inline]
-    pub unsafe fn init_2<const TAG: u16>(
+    pub unsafe fn init_as<const TAG: u16>(
         this: *mut Self,
         host_address: usize,
         isolate: IsolateForSandbox,
@@ -77,7 +84,7 @@ impl ExternalPointerMember_2 {
 
     #[inline]
     pub unsafe fn init(this: *mut Self, host_address: usize, isolate: IsolateForSandbox, value: usize) {
-        init_external_pointer_field::<58>(
+        init_external_pointer_field::<{ FUNCTION_TEMPLATE_INFO_CALLBACK_TAG }>(
             host_address,
             &raw mut (*this).storage as *mut i8 as usize,
             isolate,
@@ -109,7 +116,11 @@ impl ExternalPointerMember_2 {
 
     #[inline]
     pub unsafe fn store_raw(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        write_external_pointer_field::<58>(&raw mut (*this).storage as *mut i8 as usize, isolate, value);
+        write_external_pointer_field::<{ FUNCTION_TEMPLATE_INFO_CALLBACK_TAG }>(
+            &raw mut (*this).storage as *mut i8 as usize,
+            isolate,
+            value,
+        );
     }
 
     #[inline]
@@ -145,10 +156,14 @@ pub unsafe fn init_external_pointer_field<const TAG: u16>(
     mut isolate: IsolateForSandbox,
     value: usize,
 ) -> u32 {
-    let table = IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange::new(TAG));
+    let table = IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, CppHeapPointerTagRange::new(TAG));
     let handle = ExternalPointerTable::allocate_and_initialize_entry(
         table,
-        IsolateForSandbox::get_external_pointer_table_space_for(&raw mut isolate, TagRange::new(TAG), host_address),
+        IsolateForSandbox::get_external_pointer_table_space_for(
+            &raw mut isolate,
+            CppHeapPointerTagRange::new(TAG),
+            host_address,
+        ),
         value,
         TAG,
     );
@@ -156,7 +171,7 @@ pub unsafe fn init_external_pointer_field<const TAG: u16>(
     // table is not reordered after the store of the handle. Otherwise, other
     // threads may access an uninitialized table entry and crash.
     let location = field_address as *mut u32;
-    AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, handle);
+    AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, handle);
     handle
 }
 
@@ -168,10 +183,14 @@ pub unsafe fn init_external_pointer_field_external_pointer_tag(
     tag: ExternalPointerTag,
     value: usize,
 ) -> u32 {
-    let table = IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange::new(tag));
+    let table = IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, CppHeapPointerTagRange::new(tag));
     let handle = ExternalPointerTable::allocate_and_initialize_entry(
         table,
-        IsolateForSandbox::get_external_pointer_table_space_for(&raw mut isolate, TagRange::new(tag), host_address),
+        IsolateForSandbox::get_external_pointer_table_space_for(
+            &raw mut isolate,
+            CppHeapPointerTagRange::new(tag),
+            host_address,
+        ),
         value,
         tag,
     );
@@ -179,7 +198,7 @@ pub unsafe fn init_external_pointer_field_external_pointer_tag(
     // table is not reordered after the store of the handle. Otherwise, other
     // threads may access an uninitialized table entry and crash.
     let location = field_address as *mut u32;
-    AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, handle);
+    AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, handle);
     handle
 }
 
@@ -191,7 +210,7 @@ pub unsafe fn relaxed_read_external_pointer_handle(field_address: usize) -> u32 
     // between the two accesses and therefore use relaxed memory ordering, but
     // technically we should use memory_order_consume here.
     let location = field_address as *mut u32;
-    AsAtomicImpl::<i32>::relaxed_load_u32(location)
+    AsAtomic32::relaxed_load_u32(location)
 }
 
 /// If pointer compression is enabled: reads the ExternalPointerHandle from the
@@ -210,9 +229,12 @@ pub unsafe fn read_external_pointer_field_2<const N: u16>(
 ) -> usize {
     let handle = relaxed_read_external_pointer_handle(field_address);
     ExternalPointerTable::get(
-        IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange { first: N, last: N }),
+        IsolateForSandbox::get_external_pointer_table_for(
+            &raw mut isolate,
+            CppHeapPointerTagRange { first: N, last: N },
+        ),
         handle,
-        TagRange { first: N, last: N },
+        CppHeapPointerTagRange { first: N, last: N },
     )
 }
 
@@ -220,9 +242,12 @@ pub unsafe fn read_external_pointer_field_2<const N: u16>(
 pub unsafe fn read_external_pointer_field<const N: u16>(field_address: usize, mut isolate: IsolateForSandbox) -> usize {
     let handle = relaxed_read_external_pointer_handle(field_address);
     ExternalPointerTable::get(
-        IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange { first: N, last: N }),
+        IsolateForSandbox::get_external_pointer_table_for(
+            &raw mut isolate,
+            CppHeapPointerTagRange { first: N, last: N },
+        ),
         handle,
-        TagRange { first: N, last: N },
+        CppHeapPointerTagRange { first: N, last: N },
     )
 }
 
@@ -230,7 +255,7 @@ pub unsafe fn read_external_pointer_field<const N: u16>(field_address: usize, mu
 pub unsafe fn read_external_pointer_field_with_tag_range(
     field_address: usize,
     mut isolate: IsolateForSandbox,
-    tag_range: TagRange,
+    tag_range: CppHeapPointerTagRange,
 ) -> usize {
     let handle = relaxed_read_external_pointer_handle(field_address);
     ExternalPointerTable::get(
@@ -252,7 +277,7 @@ pub unsafe fn write_external_pointer_field<const TAG: u16>(
 ) {
     let handle = relaxed_read_external_pointer_handle(field_address);
     ExternalPointerTable::set(
-        IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange::new(TAG)),
+        IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, CppHeapPointerTagRange::new(TAG)),
         handle,
         value,
         TAG,

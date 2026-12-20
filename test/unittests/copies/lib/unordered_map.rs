@@ -11,23 +11,23 @@
 
 use crate::lib::functional::{__hash_impl_2, equal_to, hash};
 use crate::lib::hash_table::{
-    HashIteratorString, HashIteratorUsizeHashValueTypeHashNodePtr, HashNodeI32I32, HashTableBoolString,
-    HashTableI32I32PairAllocator, HashTableStringBasicStringUsize, __hash_iterator,
+    HashNodeBoolString, HashNodeI32I32HashValueType, HashNodeStringBasicStringUsize, HashTableBoolString,
+    HashTableI32I32Allocator, HashTableStringBasicStringUsize, __hash_iterator, __hash_node, __hash_table,
 };
+use crate::lib::string::string;
 use crate::lib::unordered_map::{
-    UnorderedMapBoolString, UnorderedMapEqualI32ScriptType, UnorderedMapHasherI32I32, UnorderedMapHasherI32ScriptType,
-    UnorderedMapI32I32PairAllocator, UnorderedMapI32ScriptType, UnorderedMapStringBasicStringUsize,
+    UnorderedMapBoolString, UnorderedMapCrashKeyStoreEntry, UnorderedMapEqualI32ScriptType,
+    UnorderedMapEqualI8CharTraitsCrashKeyStoreEntry, UnorderedMapHasherI32I32, UnorderedMapHasherI32ScriptType,
+    UnorderedMapHasherI8CharTraitsCrashKeyStoreEntry, UnorderedMapI32I32, UnorderedMapI32ScriptType,
+    UnorderedMapStringBasicStringUsize, __hash_map_iterator,
 };
-use crate::lib::utility::{
-    PairI32HashValueTypeHashNodePtrHashIteratorHashMapIterator,
-    PairStringHashValueTypeHashNodePtrHashIteratorHashMapIteratorBool, PairUsizeConstString,
-    PairUsizeHashValueTypeHashNodePtrHashIteratorHashMapIterator_3, pair,
-};
+use crate::lib::utility::{PairStringBasicStringCrashKeyStoreEntry, PairStringHashValueTypeHashMapIteratorBool, pair};
+use crate::opaque::HashValueTypeCrashKeyStoreEntry;
 use crate::src::objects::script::ScriptType;
 
 impl UnorderedMapHasherI32I32 {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
         hash::<i32>::assign(this as *mut hash<i32>, hash::<i32> { _empty: 0, _of: std::marker::PhantomData });
         this
     }
@@ -35,22 +35,32 @@ impl UnorderedMapHasherI32I32 {
 
 impl UnorderedMapHasherI32ScriptType {
     #[inline]
-    pub unsafe fn call_x_script_type(self, __x: ScriptType) -> usize {
+    pub unsafe fn call(self, __x: pair<ScriptType, i32>) -> usize {
+        __hash_impl_2::<ScriptType> { _empty: 0, _of: std::marker::PhantomData }.call(__x.first)
+    }
+
+    #[inline]
+    pub unsafe fn call_x(self, __x: ScriptType) -> usize {
         __hash_impl_2::<ScriptType> { _empty: 0, _of: std::marker::PhantomData }.call(__x)
     }
 }
 
 impl UnorderedMapEqualI32ScriptType {
     #[inline]
-    pub unsafe fn call_y_script_type(self, __x: pair<ScriptType, i32>, __y: ScriptType) -> bool {
-        equal_to::<ScriptType> { _empty: 0, _of: std::marker::PhantomData }.call_script_type(__x.first, __y)
+    pub unsafe fn call(self, __x: pair<ScriptType, i32>, __y: pair<ScriptType, i32>) -> bool {
+        equal_to::<ScriptType> { _empty: 0, _of: std::marker::PhantomData }.call(__x.first, __y.first)
+    }
+
+    #[inline]
+    pub unsafe fn call_y(self, __x: pair<ScriptType, i32>, __y: ScriptType) -> bool {
+        equal_to::<ScriptType> { _empty: 0, _of: std::marker::PhantomData }.call(__x.first, __y)
     }
 }
 
-impl UnorderedMapI32I32PairAllocator {
+impl UnorderedMapI32I32 {
     #[inline]
     pub unsafe fn assign(this: *mut Self, __u: *const Self) -> *mut Self {
-        HashTableI32I32PairAllocator::assign(&raw mut (*this).__table, &raw const (*__u).__table);
+        HashTableI32I32Allocator::assign(&raw mut (*this).__table, &raw const (*__u).__table);
         this
     }
 
@@ -58,49 +68,40 @@ impl UnorderedMapI32I32PairAllocator {
     pub unsafe fn insert(
         this: *mut Self,
         __x: *const pair<i32, i32>,
-    ) -> PairI32HashValueTypeHashNodePtrHashIteratorHashMapIterator {
-        PairI32HashValueTypeHashNodePtrHashIteratorHashMapIterator::from_pair_move::<__hash_iterator<*mut HashNodeI32I32>>(
-            HashTableI32I32PairAllocator::__emplace_unique_pair(&raw mut (*this).__table, __x),
-        )
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>, bool> {
+        pair::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>, bool>::from_pair::<
+            __hash_iterator<*mut HashNodeI32I32HashValueType>,
+        >(HashTableI32I32Allocator::__emplace_unique_i32_hash_value_type(&raw mut (*this).__table, __x))
     }
 
     #[inline]
     pub unsafe fn insert_move_i32(
         this: *mut Self,
         __x: *mut pair<i32, i32>,
-    ) -> PairI32HashValueTypeHashNodePtrHashIteratorHashMapIterator {
-        PairI32HashValueTypeHashNodePtrHashIteratorHashMapIterator::from_pair_move::<__hash_iterator<*mut HashNodeI32I32>>(
-            HashTableI32I32PairAllocator::__emplace_unique_i32___hash_value_type_i32_pair_move(
-                &raw mut (*this).__table,
-                __x,
-            ),
-        )
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>, bool> {
+        pair::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>, bool>::from_pair::<
+            __hash_iterator<*mut HashNodeI32I32HashValueType>,
+        >(HashTableI32I32Allocator::__emplace_unique_i32_hash_value_type_move(&raw mut (*this).__table, __x))
     }
 
     #[inline]
-    pub unsafe fn insert_x_i32_pair(
+    pub unsafe fn insert_x_i32(
         this: *mut Self,
         __x: *const pair<i32, i32>,
-    ) -> PairI32HashValueTypeHashNodePtrHashIteratorHashMapIterator {
-        PairI32HashValueTypeHashNodePtrHashIteratorHashMapIterator::from_pair_move::<__hash_iterator<*mut HashNodeI32I32>>(
-            HashTableI32I32PairAllocator::__emplace_unique_i32___hash_value_type_i32_pair(
-                &raw mut (*this).__table,
-                __x,
-            ),
-        )
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>, bool> {
+        pair::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>, bool>::from_pair::<
+            __hash_iterator<*mut HashNodeI32I32HashValueType>,
+        >(HashTableI32I32Allocator::__emplace_unique_i32_hash_value_type_2(&raw mut (*this).__table, __x))
     }
 
     #[inline]
-    pub unsafe fn insert_x_i32_pair_move(
+    pub unsafe fn insert_x_i32_move(
         this: *mut Self,
         __x: *mut pair<i32, i32>,
-    ) -> PairI32HashValueTypeHashNodePtrHashIteratorHashMapIterator {
-        PairI32HashValueTypeHashNodePtrHashIteratorHashMapIterator::from_pair_move::<__hash_iterator<*mut HashNodeI32I32>>(
-            HashTableI32I32PairAllocator::__emplace_unique_i32___hash_value_type_i32_pair_move_2(
-                &raw mut (*this).__table,
-                __x,
-            ),
-        )
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>, bool> {
+        pair::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>, bool>::from_pair::<
+            __hash_iterator<*mut HashNodeI32I32HashValueType>,
+        >(HashTableI32I32Allocator::__emplace_unique_i32_hash_value_type_move_2(&raw mut (*this).__table, __x))
     }
 }
 
@@ -108,11 +109,11 @@ impl UnorderedMapStringBasicStringUsize {
     #[inline]
     pub unsafe fn insert_move_usize(
         this: *mut Self,
-        __x: *mut PairUsizeConstString,
-    ) -> PairUsizeHashValueTypeHashNodePtrHashIteratorHashMapIterator_3 {
-        PairUsizeHashValueTypeHashNodePtrHashIteratorHashMapIterator_3::from_pair_move::<
-            HashIteratorUsizeHashValueTypeHashNodePtr,
-        >(HashTableStringBasicStringUsize::__emplace_unique_usize___hash_value_type(
+        __x: *mut pair<usize, string>,
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut HashNodeStringBasicStringUsize>>, bool> {
+        pair::<__hash_map_iterator<__hash_iterator<*mut HashNodeStringBasicStringUsize>>, bool>::from_pair::<
+            __hash_iterator<*mut HashNodeStringBasicStringUsize>,
+        >(HashTableStringBasicStringUsize::__emplace_unique_usize_hash_value_type(
             &raw mut (*this).__table,
             __x,
         ))
@@ -124,16 +125,34 @@ impl UnorderedMapBoolString {
     pub unsafe fn insert_x_string(
         this: *mut Self,
         __x: *mut pair<*mut i8, bool>,
-    ) -> PairStringHashValueTypeHashNodePtrHashIteratorHashMapIteratorBool {
-        PairStringHashValueTypeHashNodePtrHashIteratorHashMapIteratorBool::from_pair_move::<HashIteratorString>(
-            HashTableBoolString::__emplace_unique_string___hash_value_type(&raw mut (*this).__table, __x),
-        )
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut HashNodeBoolString>>, bool> {
+        pair::<__hash_map_iterator<__hash_iterator<*mut HashNodeBoolString>>, bool>::from_pair::<
+            __hash_iterator<*mut HashNodeBoolString>,
+        >(HashTableBoolString::__emplace_unique_string(&raw mut (*this).__table, __x))
     }
 }
 
-impl rt::Destroy for UnorderedMapI32I32PairAllocator {
+impl UnorderedMapCrashKeyStoreEntry {
+    #[inline]
+    pub unsafe fn emplace_mutrtcvoid(
+        this: *mut Self,
+        __args: *mut *const i8,
+        __args_2: *mut *mut rt::c_void,
+    ) -> PairStringHashValueTypeHashMapIteratorBool {
+        PairStringHashValueTypeHashMapIteratorBool::from_pair::<
+            __hash_iterator<*mut __hash_node<HashValueTypeCrashKeyStoreEntry, PairStringBasicStringCrashKeyStoreEntry>>,
+        >(__hash_table::<
+            HashValueTypeCrashKeyStoreEntry,
+            UnorderedMapHasherI8CharTraitsCrashKeyStoreEntry,
+            UnorderedMapEqualI8CharTraitsCrashKeyStoreEntry,
+            PairStringBasicStringCrashKeyStoreEntry,
+        >::__emplace_unique_mutrtcvoid(&raw mut (*this).__table, __args, __args_2))
+    }
+}
+
+impl rt::Destroy for UnorderedMapI32I32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedMapI32I32PairAllocator) { UnorderedMapI32I32PairAllocator::destroy(this) }
+    unsafe fn destroy(this: *mut UnorderedMapI32I32) { UnorderedMapI32I32::destroy(this) }
 }
 
 impl rt::Destroy for UnorderedMapStringBasicStringUsize {

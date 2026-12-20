@@ -6,15 +6,12 @@
 
 use crate::lib::array::array;
 use crate::lib::memory::{UniquePtrDisasmX64RegressTestRegress536954139Test, allocator, make_unique};
-use crate::lib::string::{basic_string, strstr};
+use crate::lib::string::{string, strstr};
 use crate::src::base::vector::Vector;
 use crate::src::diagnostics::disasm::{Disassembler, NameConverter, UnimplementedOpcodeAction};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_i8_ptr_mutrtcvoid;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::TestWithContext;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -22,16 +19,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64RegressTestRegress536954139Test {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl DisasmX64RegressTestRegress536954139Test {
@@ -41,7 +36,7 @@ impl DisasmX64RegressTestRegress536954139Test {
         rt::local!(converter = NameConverter::construct());
         let mut disassembler = Disassembler::new(converter, UnimplementedOpcodeAction::AbortOnUnimplementedOpcode);
         rt::local!(buffer, array<i8, 128>);
-        *array::<i8, 128>::index(buffer, 0) = 0;
+        *array::<i8, 128>::index_mut(buffer, 0) = 0;
         Disassembler::instruction_decode(
             &raw mut disassembler,
             Vector::<i8>::from_array::<128>(buffer),
@@ -55,7 +50,7 @@ impl DisasmX64RegressTestRegress536954139Test {
                 c"nullptr".as_ptr(),
                 c"strstr(buffer.data(), \"vpminsd\")".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &strstr(array::<i8, 128>::data(buffer), c"vpminsd".as_ptr()),
+                &strstr(array::<i8, 128>::data_mut(buffer), c"vpminsd".as_ptr()),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -63,7 +58,7 @@ impl DisasmX64RegressTestRegress536954139Test {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_i8_2(t.live(), array::<i8, 128>::data(buffer)) as *const Message;
+                    let a = Message::shl_i8_2(t.live(), array::<i8, 128>::data_mut(buffer)) as *const Message;
                     AssertHelper::construct(
                         t_2.p(),
                         TestPartResultType::NonFatalFailure,
@@ -82,71 +77,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDisasmX64RegressTestRegress536954139Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DisasmX64RegressTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Regress536954139".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/regress/regress-536954139-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    17,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/regress/regress-536954139-unittest.cc".as_ptr(),
-                17,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/regress/regress-536954139-unittest.cc".as_ptr(),
-                17,
-            ),
-            UniquePtrDisasmX64RegressTestRegress536954139Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DisasmX64RegressTestRegress536954139Test>>(TestFactoryImplVtable::<DisasmX64RegressTestRegress536954139Test>::new_disasm_x64_regress_test_regress536954139_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64RegressTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Regress536954139".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/regress/regress-536954139-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-536954139-unittest.cc".as_ptr(), 17), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-536954139-unittest.cc".as_ptr(), 17), UniquePtrDisasmX64RegressTestRegress536954139Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64RegressTestRegress536954139Test>, UniquePtrDisasmX64RegressTestRegress536954139Test>(TestFactoryImpl::<DisasmX64RegressTestRegress536954139Test>::new_disasm_x64_regress_test_regress536954139_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl DisasmX64RegressTestRegress536954139Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const DISASM_X64_REGRESS_TEST_REGRESS536954139_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(DISASM_X64_REGRESS_TEST_REGRESS536954139_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

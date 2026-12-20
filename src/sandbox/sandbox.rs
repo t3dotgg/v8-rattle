@@ -4,32 +4,24 @@
 //
 // From src/sandbox/sandbox.cc, src/sandbox/sandbox.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::fast::scope::New;
 use crate::imports::madvise;
 use crate::include::v8_internal::{
     ADDITIONAL_TRAILING_GUARD_REGION_SIZE, GB, MB, NULL_ADDRESS, SANDBOX_ALIGNMENT, SANDBOX_GUARD_REGION_SIZE,
     SANDBOX_MINIMUM_RESERVATION_SIZE, SANDBOX_SIZE,
 };
-use crate::include::v8_platform::{
-    Allocator, PageAllocator, PagePermissions, Platform, PlatformVtable, SharedMemoryHandle, VirtualAddressSpace,
-    VirtualAddressSpaceVtable,
-};
-use crate::lib::memory::{
-    UniquePtrRegionAllocator, UniquePtrVirtualAddressSpace, allocator, default_delete, make_shared, shared_ptr,
-    weak_ptr,
-};
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::string::basic_string;
+use crate::include::v8_maybe::{Destroy, New};
+use crate::include::v8_platform::{Allocator, PageAllocator, PagePermissions, Platform, VirtualAddressSpace};
+use crate::lib::memory::{ConstructWithSandbox, allocator, default_delete, make_shared, shared_ptr, unique_ptr, weak_ptr};
+use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional};
+use crate::lib::string::string;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bits::is_power_of_two_usize;
 use crate::src::base::bounds::is_in_half_open_range_usize;
 use crate::src::base::cpu::cpu::CPU;
-use crate::src::base::emulated_virtual_address_subspace::EmulatedVirtualAddressSubspace;
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::{check, check_lt_3, cmp_lt_impl_usize, fatal, v8_fatal};
 use crate::src::base::macros::{round_down_usize, round_up_usize};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::region_allocator::{AllocationStrategy, RegionAllocator};
 use crate::src::base::sys_info::SysInfo;
@@ -39,15 +31,15 @@ use crate::src::copies::lib::memory::{
     make_unique_emulated_virtual_address_subspace, make_unique_region_allocator,
     make_unique_virtual_address_space_page_allocator,
 };
-use crate::src::d8::d8::Construct;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
 use crate::src::sandbox::code_entrypoint_tag::CODE_ENTRYPOINT_TAG_MASK;
 use crate::src::sandbox::sandbox_zero_segment::MIN_ZERO_SEGMENT_SIZE;
 use crate::src::trap_handler::handler_outside::{register_v8_sandbox, unregister_v8_sandbox};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::emulated_virtual_address_subspace::EmulatedVirtualAddressSubspace;
 
-/// *
 /// The V8 Sandbox.
 ///
 /// When enabled, V8 reserves a large region of virtual address space - the
@@ -83,7 +75,7 @@ pub struct Sandbox {
     pub initialized: bool,
     pub trap_handler_initialized: bool,
     /// The virtual address subspace backing the sandbox.
-    pub address_space: UniquePtrVirtualAddressSpace,
+    pub address_space: unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>,
     /// The page allocator instance for this sandbox.
     pub sandbox_page_allocator: shared_ptr<PageAllocator>,
     /// An allocator that can be used to allocate in-sandbox memory.
@@ -98,12 +90,15 @@ pub struct Sandbox {
     pub has_zero_segment: bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Sandbox {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         <shared_ptr<Allocator>>::destroy(&raw mut (*this).in_sandbox_allocator);
         <shared_ptr<PageAllocator>>::destroy(&raw mut (*this).sandbox_page_allocator);
-        UniquePtrVirtualAddressSpace::destroy::<(), (), ()>(&raw mut (*this).address_space);
+        unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::destroy::<(), (), ()>(
+            &raw mut (*this).address_space,
+        );
     }
 }
 
@@ -154,7 +149,7 @@ impl Sandbox {
             reservation_size: 0,
             initialized: false,
             trap_handler_initialized: false,
-            address_space: UniquePtrVirtualAddressSpace::new(),
+            address_space: unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::new(),
             sandbox_page_allocator: <shared_ptr<PageAllocator>>::new(),
             in_sandbox_allocator: <shared_ptr<Allocator>>::new(),
             constants: SandboxedPointerConstants::new(),
@@ -174,12 +169,10 @@ impl Sandbox {
 
     pub const MAX_VIRTUAL_ADDRESS_BITS_FOR_CRASH_FILTER: i32 = 57;
 
-    /// *
     /// Returns true if this sandbox has been initialized successfully.
     #[inline]
     pub unsafe fn is_initialized(this: *const Self) -> bool { (*this).initialized }
 
-    /// *
     /// Returns true if this sandbox is a partially-reserved sandbox.
     ///
     /// A partially-reserved sandbox is backed by a virtual address space
@@ -191,7 +184,6 @@ impl Sandbox {
     #[inline]
     pub unsafe fn is_partially_reserved(this: *const Self) -> bool { (*this).reservation_size < (*this).size }
 
-    /// *
     /// Returns true if the first four GB of the address space are inaccessible.
     ///
     /// During initialization, the sandbox checks whether the platform/allocator
@@ -201,7 +193,6 @@ impl Sandbox {
     #[inline]
     pub unsafe fn has_zero_segment(this: *const Self) -> bool { (*this).has_zero_segment }
 
-    /// *
     /// The base address of the sandbox.
     ///
     /// This is the start of the address space region that is directly addressable
@@ -210,19 +201,16 @@ impl Sandbox {
     #[inline]
     pub unsafe fn base(this: *const Self) -> usize { (*this).base }
 
-    /// *
     /// The address right after the end of the sandbox.
     ///
     /// This is equal to |base| + |size|.
     #[inline]
     pub unsafe fn end(this: *const Self) -> usize { (*this).end }
 
-    /// *
     /// The size of the sandbox in bytes.
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).size }
 
-    /// *
     /// The size of the virtual address space reservation backing the sandbox.
     ///
     /// This can be larger than |size| as it contains the surrounding guard
@@ -231,19 +219,16 @@ impl Sandbox {
     #[inline]
     pub unsafe fn reservation_size(this: *const Self) -> usize { (*this).reservation_size }
 
-    /// *
     /// The virtual address subspace backing this sandbox.
     ///
     /// This can be used to allocate and manage memory pages inside the sandbox.
     #[inline]
     pub unsafe fn address_space(this: *const Self) -> *mut VirtualAddressSpace { (*this).address_space.get() }
 
-    /// *
     /// Returns a PageAllocator instance that allocates pages inside the sandbox.
     #[inline]
     pub unsafe fn page_allocator(this: *const Self) -> *mut PageAllocator { (*this).sandbox_page_allocator.get() }
 
-    /// *
     /// Returns a PageAllocator weak pointer instance that allocates pages inside
     /// the sandbox. This version is for BackingStores that can outlive sandbox.
     #[inline]
@@ -251,19 +236,16 @@ impl Sandbox {
         weak_ptr::<PageAllocator>::from_shared_ptr((*this).sandbox_page_allocator)
     }
 
-    /// *
     /// Returns true if the given address lies within the sandbox address space.
     #[inline]
     pub unsafe fn contains(this: *const Self, addr: usize) -> bool {
         is_in_half_open_range_usize(addr, (*this).base, (*this).base.wrapping_add((*this).size))
     }
 
-    /// *
     /// Returns true if the given pointer points into the sandbox address space.
     #[inline]
     pub unsafe fn contains_void(this: *const Self, ptr: *mut rt::c_void) -> bool { Self::contains(this, ptr as usize) }
 
-    /// *
     /// Returns true if the given address lies within the sandbox reservation.
     ///
     /// This is a variant of Contains that checks whether the address lies within
@@ -318,10 +300,7 @@ impl rt::Destroy for Sandbox {
     unsafe fn destroy(this: *mut Sandbox) { Sandbox::destroy(this) }
 }
 
-impl New for Sandbox {
-    #[inline(always)]
-    unsafe fn new() -> Self { Sandbox::new() }
-}
+rt::forward!(Sandbox as New: new() -> Self = Self::new);
 
 /// Helper function that can be used to ensure that certain objects are not
 /// located inside the sandbox. Typically used for trusted objects.
@@ -368,7 +347,7 @@ pub unsafe fn exclude_reservation_from_core_dump(base: usize, size: usize) {
 #[derive(Clone, Copy)]
 pub struct DefaultInSandboxAllocator {
     pub base: Allocator,
-    pub region_alloc: UniquePtrRegionAllocator,
+    pub region_alloc: unique_ptr<RegionAllocator, default_delete<RegionAllocator>>,
     pub end_of_accessible_region: usize,
     pub sandbox: *mut Sandbox,
     pub mutex: Mutex,
@@ -387,6 +366,7 @@ impl DefaultInSandboxAllocator {
     pub unsafe fn is_initialized(this: *const Self) -> bool { (*this).region_alloc.to_bool() }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultInSandboxAllocatorVtable {
@@ -398,6 +378,7 @@ pub struct DefaultInSandboxAllocatorVtable {
     pub free: unsafe fn(*mut DefaultInSandboxAllocator, *mut rt::c_void),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static DEFAULT_IN_SANDBOX_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<DefaultInSandboxAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -418,19 +399,17 @@ pub static DEFAULT_IN_SANDBOX_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<DefaultInS
 impl DefaultInSandboxAllocator {
     pub unsafe fn construct(this: *mut Self, sandbox: *mut Sandbox) {
         *(this as *mut Allocator) = Allocator::new();
-        (*this).base.vptr = &raw const DEFAULT_IN_SANDBOX_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
-        (*this).region_alloc = UniquePtrRegionAllocator::new();
+        (*this).base.vptr = rt::table!(DEFAULT_IN_SANDBOX_ALLOCATOR_VTABLE);
+        (*this).region_alloc = unique_ptr::<RegionAllocator, default_delete<RegionAllocator>>::new();
         (*this).end_of_accessible_region = 0;
         (*this).sandbox = sandbox;
         Mutex::construct(&raw mut (*this).mutex);
     }
 }
 
-impl Construct for DefaultInSandboxAllocator {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, sandbox: *mut Sandbox) { DefaultInSandboxAllocator::construct(this, sandbox) }
-}
+rt::forward!(DefaultInSandboxAllocator as ConstructWithSandbox: construct(this: *mut Self, sandbox: *mut Sandbox) = Self::construct);
 
+#[cfg(not(feature = "libv8.so"))]
 impl DefaultInSandboxAllocator {
     #[inline(never)]
     pub unsafe fn lazy_initialize(this: *mut Self) {
@@ -440,13 +419,12 @@ impl DefaultInSandboxAllocator {
         let mut backing_memory_size = max_backing_memory_size;
         let mut backing_memory_base: usize = 0;
         while backing_memory_base == 0 && backing_memory_size >= min_backing_memory_size {
-            let object = Sandbox::address_space((*this).sandbox);
-            backing_memory_base = ((**(object as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
-                object,
+            backing_memory_base = VirtualAddressSpace::allocate_pages(
+                Sandbox::address_space((*this).sandbox),
                 VirtualAddressSpace::NO_HINT,
                 backing_memory_size,
                 Self::CHUNK_SIZE,
-                PagePermissions::NoAccess as i32,
+                PagePermissions::NoAccess,
             );
             if backing_memory_base == 0 {
                 backing_memory_size /= 2;
@@ -459,7 +437,7 @@ impl DefaultInSandboxAllocator {
                 NO_OOM_DETAILS.p(),
             );
         }
-        UniquePtrRegionAllocator::assign_move_unique_ptr_move(
+        unique_ptr::<RegionAllocator, default_delete<RegionAllocator>>::assign_move_unique_ptr(
             &raw mut (*this).region_alloc,
             &mut rt::scoped(make_unique_region_allocator(
                 backing_memory_base,
@@ -475,29 +453,29 @@ impl DefaultInSandboxAllocator {
         // The sandbox may already have been torn down, in which case there's no
         // need to free any memory.
         if Self::is_initialized(this) && Sandbox::is_initialized((*this).sandbox) {
-            let object = Sandbox::address_space((*this).sandbox);
-            ((**(object as *const *const VirtualAddressSpaceVtable)).free_pages)(
-                object,
+            VirtualAddressSpace::free_pages(
+                Sandbox::address_space((*this).sandbox),
                 RegionAllocator::begin((*this).region_alloc.arrow()),
                 RegionAllocator::size((*this).region_alloc.arrow()),
             );
         }
         (*this).sandbox = std::ptr::null_mut::<Sandbox>();
-        UniquePtrRegionAllocator::reset::<()>(&raw mut (*this).region_alloc, std::ptr::null_mut::<RegionAllocator>());
+        unique_ptr::<RegionAllocator, default_delete<RegionAllocator>>::reset::<()>(
+            &raw mut (*this).region_alloc,
+            std::ptr::null_mut::<RegionAllocator>(),
+        );
         Mutex::destroy(&raw mut (*this).mutex);
-        UniquePtrRegionAllocator::destroy_2::<()>(&raw mut (*this).region_alloc);
+        unique_ptr::<RegionAllocator, default_delete<RegionAllocator>>::destroy_2::<()>(&raw mut (*this).region_alloc);
         Allocator::destroy(this as *mut Allocator);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for DefaultInSandboxAllocator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DefaultInSandboxAllocator::destroy(this) }
-}
+rt::forward!(DefaultInSandboxAllocator as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl DefaultInSandboxAllocator {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate(this: *mut Self, mut length: usize) -> *mut rt::c_void {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if !Self::is_initialized(this) {
             Self::lazy_initialize(this);
         }
@@ -513,12 +491,11 @@ impl DefaultInSandboxAllocator {
         if end > (*this).end_of_accessible_region {
             let new_end_of_accessible_region = round_up_usize(end, Self::CHUNK_SIZE as isize);
             let size = new_end_of_accessible_region.wrapping_sub((*this).end_of_accessible_region);
-            let object = Sandbox::address_space((*this).sandbox);
-            if !((**(object as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
-                object,
+            if !VirtualAddressSpace::set_page_permissions(
+                Sandbox::address_space((*this).sandbox),
                 (*this).end_of_accessible_region,
                 size,
-                PagePermissions::ReadWrite as i32,
+                PagePermissions::ReadWrite,
             ) {
                 if RegionAllocator::free_region(
                     (*this).region_alloc.arrow(),
@@ -548,8 +525,9 @@ impl DefaultInSandboxAllocator {
         Self::allocate(this, length)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_uninitialized_or_crash(this: *mut Self, mut length: usize) -> *mut rt::c_void {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if !Self::is_initialized(this) {
             Self::lazy_initialize(this);
         }
@@ -568,12 +546,11 @@ impl DefaultInSandboxAllocator {
         if end > (*this).end_of_accessible_region {
             let new_end_of_accessible_region = round_up_usize(end, Self::CHUNK_SIZE as isize);
             let size = new_end_of_accessible_region.wrapping_sub((*this).end_of_accessible_region);
-            let object = Sandbox::address_space((*this).sandbox);
-            if !((**(object as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
-                object,
+            if !VirtualAddressSpace::set_page_permissions(
+                Sandbox::address_space((*this).sandbox),
                 (*this).end_of_accessible_region,
                 size,
-                PagePermissions::ReadWrite as i32,
+                PagePermissions::ReadWrite,
             ) {
                 V8::fatal_process_out_of_memory(
                     std::ptr::null_mut::<Isolate>(),
@@ -586,11 +563,12 @@ impl DefaultInSandboxAllocator {
         region as *mut rt::c_void
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn free(this: *mut Self, data: *mut rt::c_void) {
         if data.is_null() {
             return;
         }
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         check!(Self::is_initialized(this), c"is_initialized()");
         let address = data as usize;
         let mut free_region = AddressRegion::new();
@@ -606,9 +584,8 @@ impl DefaultInSandboxAllocator {
             // accessible region.
             let new_end_of_accessible_region = round_up_usize(free_region.begin(), Self::CHUNK_SIZE as isize);
             let size_to_decommit = (*this).end_of_accessible_region.wrapping_sub(new_end_of_accessible_region);
-            let object = Sandbox::address_space((*this).sandbox);
-            if !((**(object as *const *const VirtualAddressSpaceVtable)).decommit_pages)(
-                object,
+            if !VirtualAddressSpace::decommit_pages(
+                Sandbox::address_space((*this).sandbox),
                 new_end_of_accessible_region,
                 size_to_decommit,
             ) {
@@ -628,14 +605,11 @@ impl DefaultInSandboxAllocator {
             let chunk_end = round_down_usize(free_region.end(), Self::CHUNK_SIZE as isize)
                 .min(round_up_usize(address.wrapping_add(size), Self::CHUNK_SIZE as isize));
             if chunk_start < chunk_end
-                && !{
-                    let object = Sandbox::address_space((*this).sandbox);
-                    ((**(object as *const *const VirtualAddressSpaceVtable)).discard_system_pages)(
-                        object,
-                        chunk_start,
-                        chunk_end.wrapping_sub(chunk_start),
-                    )
-                }
+                && !VirtualAddressSpace::dyn_discard_system_pages(
+                    Sandbox::address_space((*this).sandbox),
+                    chunk_start,
+                    chunk_end.wrapping_sub(chunk_start),
+                )
             {
                 V8::fatal_process_out_of_memory(
                     std::ptr::null_mut::<Isolate>(),
@@ -683,7 +657,7 @@ pub unsafe fn determine_address_space_limit() -> usize {
 }
 
 impl Sandbox {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Initializes this sandbox.
     ///
     /// This will allocate the virtual address subspace for the sandbox inside the
@@ -708,7 +682,7 @@ impl Sandbox {
         // otherwise wouldn't always be able to allocate objects inside of it.
         let _cmp = cmp_lt_impl_usize(SANDBOX_SIZE, address_space_limit);
         rt::check!(_cmp, v8_fatal, c"kSandboxSize < address_space_limit");
-        if !((**(vas as *const *const VirtualAddressSpaceVtable)).can_allocate_subspaces)(vas) {
+        if !VirtualAddressSpace::can_allocate_subspaces(vas) {
             // If we cannot create virtual memory subspaces, we fall back to creating a
             // partially reserved sandbox. This will happen for example on older
             // Windows versions (before Windows 10) where the necessary memory
@@ -747,7 +721,7 @@ impl Sandbox {
             is_tagging_mask_compatible(CODE_ENTRYPOINT_TAG_MASK),
             c"IsTaggingMaskCompatible(kCodeEntrypointTagMask)"
         );
-        if (*V8_FLAGS.p()).sandbox_prohibit_insecure_mode.to_bool() {
+        if V8_FLAGS.sandbox_prohibit_insecure_mode.to_bool() {
             if Self::is_partially_reserved(this) || !Self::has_zero_segment(this) {
                 V8::fatal_process_out_of_memory(std::ptr::null_mut::<Isolate>(), c"Failed to initialize sandbox in a secure mode which is required by --sandbox_prohibit_insecure_mode.".as_ptr(), NO_OOM_DETAILS.p());
             }
@@ -763,6 +737,7 @@ impl Sandbox {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// We allow tests to disable the guard regions around the sandbox. This is
     /// useful for example for tests like the SequentialUnmapperTest which track
     /// page allocations and so would incur a large overhead from the guard
@@ -778,20 +753,14 @@ impl Sandbox {
     ) -> bool {
         check!(!(*this).initialized, c"!initialized_");
         check!(is_power_of_two_usize(size), c"base::bits::IsPowerOfTwo(size)");
-        check!(
-            ((**(vas as *const *const VirtualAddressSpaceVtable)).can_allocate_subspaces)(vas),
-            c"vas->CanAllocateSubspaces()"
-        );
+        check!(VirtualAddressSpace::can_allocate_subspaces(vas), c"vas->CanAllocateSubspaces()");
         let mut reservation_size = size;
         let mut true_reservation_size = size;
         if use_guard_regions {
             reservation_size = reservation_size.wrapping_add(2 * SANDBOX_GUARD_REGION_SIZE);
             true_reservation_size = reservation_size.wrapping_add(ADDITIONAL_TRAILING_GUARD_REGION_SIZE);
         }
-        let hint = round_down_usize(
-            ((**(vas as *const *const VirtualAddressSpaceVtable)).random_page_address)(vas),
-            SANDBOX_ALIGNMENT as isize,
-        );
+        let hint = round_down_usize(VirtualAddressSpace::random_page_address(vas), SANDBOX_ALIGNMENT as isize);
         // There should be no executable pages mapped inside the sandbox since
         // those could be corrupted by an attacker and therefore pose a security
         // risk. Furthermore, allowing executable mappings in the sandbox requires
@@ -803,34 +772,26 @@ impl Sandbox {
         // When sandbox hardware support is available and active, the sandbox address
         // space uses a dedicated memory protection key.
         let sandbox_pkey = optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
-        UniquePtrVirtualAddressSpace::assign_move::<(), ()>(
+        unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::assign_move::<(), (), ()>(
             &raw mut (*this).address_space,
-            &mut rt::scoped(((**(vas as *const *const VirtualAddressSpaceVtable)).allocate_subspace)(
+            &mut rt::scoped(VirtualAddressSpace::allocate_subspace(
                 vas,
                 hint,
                 true_reservation_size,
                 SANDBOX_ALIGNMENT,
-                sandbox_max_permissions as i32,
-                rt::same_bytes(sandbox_pkey),
-                rt::same_bytes(optional::<SharedMemoryHandle>::from_nullopt_t(NULLOPT)),
+                sandbox_max_permissions,
+                sandbox_pkey,
+                PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT),
             ))
             .0,
         );
         if !(*this).address_space.to_bool() {
             return false;
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            let object = (*this).address_space.arrow();
-            ((**(object as *const *const VirtualAddressSpaceVtable)).set_name)(object, {
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    *SANDBOX_ADDRESS_SPACE_NAME.p(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                t.live()
-            });
-        }
+        VirtualAddressSpace::dyn_set_name(
+            (*this).address_space.arrow(),
+            &rt::scoped(string::with_s(*SANDBOX_ADDRESS_SPACE_NAME.p(), rt::zeroed!(allocator<i8>))).0,
+        );
         exclude_reservation_from_core_dump(
             VirtualAddressSpace::base((*this).address_space.arrow()),
             VirtualAddressSpace::size((*this).address_space.arrow()),
@@ -845,7 +806,7 @@ impl Sandbox {
             &raw mut (*this).sandbox_page_allocator,
             &mut rt::scoped(make_unique_virtual_address_space_page_allocator((*this).address_space.get())).0,
         );
-        <shared_ptr<Allocator>>::assign_shared_ptr_move::<DefaultInSandboxAllocator>(
+        <shared_ptr<Allocator>>::assign_shared_ptr::<DefaultInSandboxAllocator>(
             &raw mut (*this).in_sandbox_allocator,
             &mut rt::scoped(make_shared::<*mut Self, DefaultInSandboxAllocator, *mut Self>(this)).0,
         );
@@ -853,24 +814,22 @@ impl Sandbox {
             let front = (*this).reservation_base;
             let back = (*this).end;
             // These must succeed since nothing was allocated in the subspace yet.
-            let object = (*this).address_space.arrow();
-            rt::check!(
-                ((**(object as *const *const VirtualAddressSpaceVtable)).allocate_guard_region)(
-                    object,
+            check!(
+                VirtualAddressSpace::allocate_guard_region(
+                    (*this).address_space.arrow(),
                     front,
                     SANDBOX_GUARD_REGION_SIZE
                 ),
-                v8_fatal,
                 c"address_space_->AllocateGuardRegion(front, kSandboxGuardRegionSize)"
             );
-            let object_2 = (*this).address_space.arrow();
-            rt::check!(((**(object_2 as *const *const VirtualAddressSpaceVtable)).allocate_guard_region)(object_2, back, SANDBOX_GUARD_REGION_SIZE + ADDITIONAL_TRAILING_GUARD_REGION_SIZE), v8_fatal, c"address_space_->AllocateGuardRegion( back, kSandboxGuardRegionSize + kAdditionalTrailingGuardRegionSize)");
+            check!(VirtualAddressSpace::allocate_guard_region((*this).address_space.arrow(), back, SANDBOX_GUARD_REGION_SIZE + ADDITIONAL_TRAILING_GUARD_REGION_SIZE), c"address_space_->AllocateGuardRegion( back, kSandboxGuardRegionSize + kAdditionalTrailingGuardRegionSize)");
         }
         (*this).initialized = true;
         Self::finish_initialization(this, platform);
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Used when reserving virtual memory is too expensive. A partially reserved
     /// sandbox does not reserve all of its virtual memory and so doesn't have the
     /// desired security properties as unrelated mappings could end up inside of
@@ -892,8 +851,8 @@ impl Sandbox {
         // ourselves, and so are potentially better positioned to determine a good
         // base address for the sandbox than the embedder.
         rt::local!(rng = RandomNumberGenerator::construct());
-        if (*V8_FLAGS.p()).random_seed.to_i32() != 0 {
-            RandomNumberGenerator::set_seed(rng, (*V8_FLAGS.p()).random_seed.to_i32() as isize);
+        if V8_FLAGS.random_seed.to_i32() != 0 {
+            RandomNumberGenerator::set_seed(rng, V8_FLAGS.random_seed.to_i32() as isize);
         }
         // We try to ensure that base + size is still (mostly) within the process'
         // address space, even though we only reserve a fraction of the memory. For
@@ -907,12 +866,12 @@ impl Sandbox {
         while i <= max_attempts {
             let mut hint: usize = rt::rem(RandomNumberGenerator::next_int64(rng) as usize, highest_allowed_address);
             hint = round_down_usize(hint, SANDBOX_ALIGNMENT as isize);
-            (*this).reservation_base = ((**(vas as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
+            (*this).reservation_base = VirtualAddressSpace::allocate_pages(
                 vas,
                 hint,
                 size_to_reserve,
                 SANDBOX_ALIGNMENT,
-                PagePermissions::NoAccess as i32,
+                PagePermissions::NoAccess,
             );
             if (*this).reservation_base == 0 {
                 return false;
@@ -923,11 +882,7 @@ impl Sandbox {
                 break;
             }
             // Can't use this base, so free the reservation and try again
-            ((**(vas as *const *const VirtualAddressSpaceVtable)).free_pages)(
-                vas,
-                (*this).reservation_base,
-                size_to_reserve,
-            );
+            VirtualAddressSpace::free_pages(vas, (*this).reservation_base, size_to_reserve);
             (*this).reservation_base = NULL_ADDRESS;
             i += 1;
         }
@@ -937,7 +892,7 @@ impl Sandbox {
         (*this).reservation_size = size_to_reserve;
         (*this).initialized = true;
         exclude_reservation_from_core_dump((*this).reservation_base, (*this).reservation_size);
-        UniquePtrVirtualAddressSpace::assign::<
+        unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::assign::<
             EmulatedVirtualAddressSubspace,
             default_delete<EmulatedVirtualAddressSubspace>,
         >(
@@ -954,7 +909,7 @@ impl Sandbox {
             &raw mut (*this).sandbox_page_allocator,
             &mut rt::scoped(make_unique_virtual_address_space_page_allocator((*this).address_space.get())).0,
         );
-        <shared_ptr<Allocator>>::assign_shared_ptr_move::<DefaultInSandboxAllocator>(
+        <shared_ptr<Allocator>>::assign_shared_ptr::<DefaultInSandboxAllocator>(
             &raw mut (*this).in_sandbox_allocator,
             &mut rt::scoped(make_shared::<*mut Self, DefaultInSandboxAllocator, *mut Self>(this)).0,
         );
@@ -962,14 +917,14 @@ impl Sandbox {
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Performs final initialization steps after the sandbox address space has
     /// been initialized. Called from the two Initialize variants above.
     pub unsafe fn finish_initialization(this: *mut Self, platform: *mut Platform) {
         // Check whether the first 4GB of the process' address space (plus padding for
         // JS/Wasm object field accesses) are reserved. This mitigates Smi/i31ref
         // confusion bugs in which we end up treating a 32-bit value as a pointer.
-        (*this).has_zero_segment =
-            ((**(platform as *const *const PlatformVtable)).get_zero_segment_size)(platform) >= MIN_ZERO_SEGMENT_SIZE;
+        (*this).has_zero_segment = Platform::dyn_get_zero_segment_size(platform) >= MIN_ZERO_SEGMENT_SIZE;
         // Reserve the last page in the sandbox. This way, we can place inaccessible
         // "objects" (e.g. the empty backing store buffer) there that are guaranteed
         // to cause a fault on any accidental access.
@@ -979,9 +934,8 @@ impl Sandbox {
         // offset=buffer.byteLength, which would lead to a pointer that points just
         // outside of the sandbox.
         let allocation_granularity = VirtualAddressSpace::allocation_granularity((*this).address_space.arrow());
-        let object = (*this).address_space.arrow();
-        let success: bool = ((**(object as *const *const VirtualAddressSpaceVtable)).allocate_guard_region)(
-            object,
+        let success = VirtualAddressSpace::allocate_guard_region(
+            (*this).address_space.arrow(),
             (*this).end.wrapping_sub(allocation_granularity),
             allocation_granularity,
         );
@@ -1001,7 +955,7 @@ impl Sandbox {
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Tear down this sandbox.
     ///
     /// This will free the virtual address subspace backing this sandbox.
@@ -1015,7 +969,7 @@ impl Sandbox {
             // everything else still being intact.
             <shared_ptr<Allocator>>::reset(&raw mut (*this).in_sandbox_allocator);
             // This destroys the sub space and frees the underlying reservation.
-            UniquePtrVirtualAddressSpace::reset_virtual_address_space(
+            unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::reset_ptr::<(), (), ()>(
                 &raw mut (*this).address_space,
                 std::ptr::null_mut::<VirtualAddressSpace>(),
             );
@@ -1033,7 +987,7 @@ impl Sandbox {
 
     pub unsafe fn initialize_default_once_per_process(platform: *mut Platform, vas: *mut VirtualAddressSpace) {
         if DEFAULT_SANDBOX_GUARD.begin() {
-            LeakyObject::<Self>::construct_2(INITIALIZE_DEFAULT_ONCE_PER_PROCESS_DEFAULT_SANDBOX.p());
+            LeakyObject::<Self>::construct_3(INITIALIZE_DEFAULT_ONCE_PER_PROCESS_DEFAULT_SANDBOX.p());
             DEFAULT_SANDBOX_GUARD.end();
         }
         *DEFAULT_SANDBOX.p() = LeakyObject::<Self>::get(INITIALIZE_DEFAULT_ONCE_PER_PROCESS_DEFAULT_SANDBOX.p());
@@ -1050,7 +1004,6 @@ impl Sandbox {
 
     /// Create a new sandbox allocating a fresh pointer cage.
     /// If new sandboxes cannot be created in this build configuration, abort.
-    ///
     pub unsafe fn make(platform: *mut Platform, vas: *mut VirtualAddressSpace) -> *mut Self {
         if !false {
             fatal!(c"Creation of new sandboxes requires enabling multiple pointer compression cages at build-time");
@@ -1058,7 +1011,7 @@ impl Sandbox {
         let sandbox = rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new());
         Self::initialize(sandbox, platform, vas);
         check!(
-            !(*V8_FLAGS.p()).sandbox_testing.to_bool() && !FlagValues::SANDBOX_FUZZING.to_bool(),
+            !V8_FLAGS.sandbox_testing.to_bool() && !FlagValues::SANDBOX_FUZZING.to_bool(),
             c"!v8_flags.sandbox_testing && !v8_flags.sandbox_fuzzing"
         );
         sandbox
@@ -1071,3 +1024,9 @@ impl Sandbox {
         <shared_ptr<Allocator>>::assign_move(&raw mut (*this).in_sandbox_allocator, &raw mut allocator);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/sandbox/sandbox.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

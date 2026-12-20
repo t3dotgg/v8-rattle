@@ -70,7 +70,7 @@ impl Version {
             ),
             *VERSION_PATCH.p(),
         );
-        Hasher::add_range_u8_vector(&raw mut hasher, one_byte_vector(*VERSION_EMBEDDER.p()));
+        Hasher::add_range_vector(&raw mut hasher, one_byte_vector(*VERSION_EMBEDDER.p()));
         hasher.hash() as u32
     }
 

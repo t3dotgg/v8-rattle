@@ -5,22 +5,21 @@
 // From src/objects/js-display-names-inl.h, src/objects/js-display-names.cc, src/objects/js-display-names.h
 
 use crate::imports::{
-    build, canonicalize, construct_2, construct_copy, construct_from_str, construct_with_language, construct_with_src,
-    create_instance_3, create_instance_u_display_context, destroy_10, for_language_tag, get_base_name,
-    get_field_display_name, set_region, set_script, set_to_bogus, strcmp,
+    build_mut, canonicalize, construct_2, construct_copy, construct_from_str, construct_with_language,
+    construct_with_src, create_instance_3, create_instance_u_display_context, dispose_9, for_language_tag,
+    get_base_name, get_field_display_name, set_region, set_script, set_to_bogus, strcmp,
 };
 use crate::include::v8_internal::ManagedTypeId;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move, just_move_unicode_string, just_unicode_string};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, just_3, just_copy_2};
 use crate::lib::array::{array, to_array_2, to_array_3, to_array_6};
 use crate::lib::memory::{
-    UniquePtrDateTimePatternGenerator, UniquePtrDisplayNamesInternal, UniquePtrLocaleDisplayNames, allocator, eq_x,
-    shared_ptr, shared_ptr_shared_ptr_default_delete,
+    Delete, allocator, default_delete, eq_x, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
 };
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
-use crate::lib::span::{SpanStringViewBasicStringViewConst, span};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::span::span;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::localebuilder::LocaleBuilder;
 use crate::lib::third_party::icu::source::common::unicode::locdspnm::{LocaleDisplayNames, LocaleDisplayNamesVtable};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
@@ -31,16 +30,18 @@ use crate::lib::third_party::icu::source::common::unicode::udisplaycontext::{
 };
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{U_ZERO_ERROR, u_failure, u_success};
+use crate::lib::third_party::icu::source::i18n::unicode::dtptngen::DateTimePatternGenerator;
 use crate::lib::third_party::icu::source::i18n::unicode::udatpg::{
     UDATPG_ABBREVIATED, UDATPG_DAYPERIOD_FIELD, UDATPG_DAY_FIELD, UDATPG_ERA_FIELD, UDATPG_FIELD_COUNT,
     UDATPG_HOUR_FIELD, UDATPG_MINUTE_FIELD, UDATPG_MONTH_FIELD, UDATPG_NARROW, UDATPG_QUARTER_FIELD,
     UDATPG_SECOND_FIELD, UDATPG_WEEKDAY_FIELD, UDATPG_WEEK_OF_YEAR_FIELD, UDATPG_WIDE, UDATPG_YEAR_FIELD,
     UDATPG_ZONE_FIELD, UDateTimePGDisplayWidth, UDateTimePatternField,
 };
-use crate::lib::vector::VectorStringAllocator;
-use crate::src::base::bit_field::BitFieldJSDisplayNamesStyle;
+use crate::lib::vector::vector;
+use crate::src::base::bit_field::BitField;
 use crate::src::base::lazy_instance::LazyInstanceImplCheckCalendar_2;
 use crate::src::base::logging::unreachable;
+use crate::src::builtins::builtins_intl::Make;
 use crate::src::common::globals::{AllocationType, NewJSObjectType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::{Isolate, assign_return_on_exception, maybe_return, throw_new_error};
@@ -49,8 +50,7 @@ use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::api_callbacks::New;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
 use crate::src::objects::intl_objects::{AvailableLocales, Intl, Key, MatcherOption, Path, ResolvedLocale};
 use crate::src::objects::js_function::JSFunction;
@@ -121,7 +121,7 @@ impl JSDisplayNamesFlags {
 
     #[inline]
     pub unsafe fn with_style(self, value: JSDisplayNamesStyle) -> Self {
-        self.base.with::<JSDisplayNamesStyle, 0, 2, { BitFieldJSDisplayNamesStyle::MASK_JS_DISPLAY_NAMES_STYLE }, 0, 0, 0, 0>(value)
+        self.base.with::<JSDisplayNamesStyle, 0, 2, { <BitField<JSDisplayNamesStyle, 0, 2>>::MASK_JS_DISPLAY_NAMES_STYLE }, 0, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -144,8 +144,8 @@ impl JSDisplayNamesFlags {
 impl JSDisplayNamesStyle {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn style(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Long as i32 || number > Self::Narrow as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -155,8 +155,8 @@ impl JSDisplayNamesStyle {
 impl JSDisplayNamesFallback {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn fallback(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Code as i32 || number > Self::None as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -166,8 +166,8 @@ impl JSDisplayNamesFallback {
 impl LanguageDisplay {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn language_display(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Dialect as i32 || number > Self::Standard as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -179,10 +179,7 @@ impl JSDisplayNamesFlags {
     pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
 }
 
-impl New<u32> for JSDisplayNamesFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { JSDisplayNamesFlags::new(p1) }
-}
+rt::forward!(JSDisplayNamesFlags as New<u32>: new(p1: u32) -> Self = Self::new);
 
 impl JSDisplayNames {
     pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
@@ -263,26 +260,26 @@ pub enum Type {
     DateTimeField,
 }
 
-pub unsafe fn is_unicode_script_subtag(value: *const basic_string<i8>) -> bool {
+pub unsafe fn is_unicode_script_subtag(value: *const string) -> bool {
     let mut status = U_ZERO_ERROR;
     rt::object!(LocaleBuilder, builder = construct_2());
     {
         rt::temp!(t, Locale);
-        build(t.p(), set_script(builder, StringPiece::from_string(value)), &raw mut status);
+        build_mut(t.p(), set_script(builder, StringPiece::from_string(value)), &raw mut status);
         t.live();
     }
     u_success(status) != 0
 }
 
-pub unsafe fn is_unicode_region_subtag(value: *const basic_string<i8>) -> bool {
-    if <basic_string<i8>>::empty(value) {
+pub unsafe fn is_unicode_region_subtag(value: *const string) -> bool {
+    if string::empty(value) {
         return false;
     }
     let mut status = U_ZERO_ERROR;
     rt::object!(LocaleBuilder, builder = construct_2());
     {
         rt::temp!(t, Locale);
-        build(t.p(), set_region(builder, StringPiece::from_string(value)), &raw mut status);
+        build_mut(t.p(), set_region(builder, StringPiece::from_string(value)), &raw mut status);
         t.live();
     }
     u_success(status) != 0
@@ -306,12 +303,28 @@ impl DisplayNamesInternal {
     pub const TYPE_ID: ManagedTypeId = ManagedTypeId::DisplayNamesInternal;
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const DISPLAY_NAMES_INTERNAL_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(DISPLAY_NAMES_INTERNAL_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DisplayNamesInternalVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn type_(this: *const Self) -> *const i8 {
+        ((**(this as *const *const DisplayNamesInternalVtable)).type_)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn locale(ret: *mut Locale, this: *const Self) {
+        ((**(this as *const *const DisplayNamesInternalVtable)).locale)(ret, this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn of(ret: *mut Maybe<UnicodeString>, this: *const Self, isolate: *mut Isolate, code: *const i8) {
+        ((**(this as *const *const DisplayNamesInternalVtable)).of)(ret, this, isolate, code)
+    }
 }
 
 #[repr(C)]
@@ -340,24 +353,30 @@ pub static DISPLAY_NAMES_INTERNAL_VTABLE: rt::Const<(rt::VTable<DisplayNamesInte
         },
     },));
 
+rt::forward!(DisplayNamesInternal as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocaleDisplayNamesCommon {
     pub base: DisplayNamesInternal,
-    pub ldn: UniquePtrLocaleDisplayNames,
+    pub ldn: unique_ptr<LocaleDisplayNames, default_delete<LocaleDisplayNames>>,
     pub style: JSDisplayNamesStyle,
 }
 
 impl LocaleDisplayNamesCommon {
     #[inline]
     pub unsafe fn new(locale: *const Locale, style: JSDisplayNamesStyle, fallback: bool, dialect: bool) -> Self {
-        let mut this = Self { base: DisplayNamesInternal::new(), ldn: UniquePtrLocaleDisplayNames::new(), style };
-        this.base.vptr = &raw const LOCALE_DISPLAY_NAMES_COMMON_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self {
+            base: DisplayNamesInternal::new(),
+            ldn: unique_ptr::<LocaleDisplayNames, default_delete<LocaleDisplayNames>>::new(),
+            style,
+        };
+        this.base.vptr = rt::table!(LOCALE_DISPLAY_NAMES_COMMON_VTABLE);
         let sub: UDisplayContext = if fallback { UDISPCTX_SUBSTITUTE } else { UDISPCTX_NO_SUBSTITUTE };
         let dialect_context: UDisplayContext = if dialect { UDISPCTX_DIALECT_NAMES } else { UDISPCTX_STANDARD_NAMES };
         let mut display_context: [UDisplayContext; 4] =
             [to_u_display_context(this.style), dialect_context, UDISPCTX_CAPITALIZATION_NONE, sub];
-        UniquePtrLocaleDisplayNames::reset_locale_display_names(
+        unique_ptr::<LocaleDisplayNames, default_delete<LocaleDisplayNames>>::reset_locale_display_names(
             &raw mut this.ldn,
             create_instance_u_display_context(locale, &raw mut display_context as *mut UDisplayContext, 4),
         );
@@ -366,8 +385,10 @@ impl LocaleDisplayNamesCommon {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const LOCALE_DISPLAY_NAMES_COMMON_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrLocaleDisplayNames::destroy::<(), (), ()>(&raw mut (*this).ldn);
+        (*this).base.vptr = rt::table!(LOCALE_DISPLAY_NAMES_COMMON_VTABLE);
+        unique_ptr::<LocaleDisplayNames, default_delete<LocaleDisplayNames>>::destroy_locale_display_names(
+            &raw mut (*this).ldn,
+        );
         DisplayNamesInternal::destroy(this as *mut DisplayNamesInternal);
     }
 
@@ -417,7 +438,7 @@ impl LanguageNames {
     #[inline]
     pub unsafe fn new(locale: *const Locale, style: JSDisplayNamesStyle, fallback: bool, dialect: bool) -> Self {
         let mut this = Self { base: LocaleDisplayNamesCommon::new(locale, style, fallback, dialect) };
-        this.base.base.vptr = &raw const LANGUAGE_NAMES_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(LANGUAGE_NAMES_VTABLE);
         this
     }
 
@@ -453,7 +474,7 @@ impl LanguageNames {
         );
         if u_failure(status) != 0
             || Locale::ne(tag_locale, l)
-            || !JSLocale::starts_with_unicode_language_id(basic_string_view::<i8, CharTraitsI8>::from_s(code))
+            || !JSLocale::starts_with_unicode_language_id(string_view::from_s(code))
         {
             throw_new_error!(isolate, ret);
         }
@@ -462,7 +483,7 @@ impl LanguageNames {
 
         // 1.c Set code to CanonicalizeUnicodeLocaleId(code).
         canonicalize(l, &raw mut status);
-        let mut checked = rt::room!(basic_string<i8>);
+        let mut checked = rt::room!(string);
         Locale::to_language_tag(&raw mut checked, l, &raw mut status);
         let _checked = rt::guard(&raw mut checked);
         if u_failure(status) != 0 {
@@ -473,10 +494,10 @@ impl LanguageNames {
             as *const LocaleDisplayNames;
         ((**(object as *const *const LocaleDisplayNamesVtable)).locale_display_name_2)(
             object,
-            <basic_string<i8>>::c_str(&raw const checked),
+            string::c_str(&raw const checked),
             result,
         );
-        just_unicode_string(ret, result);
+        just_copy_2::<UnicodeString>(ret, result);
     }
 }
 
@@ -515,7 +536,7 @@ impl RegionNames {
     #[inline]
     pub unsafe fn new(locale: *const Locale, style: JSDisplayNamesStyle, fallback: bool, dialect: bool) -> Self {
         let mut this = Self { base: LocaleDisplayNamesCommon::new(locale, style, fallback, dialect) };
-        this.base.base.vptr = &raw const REGION_NAMES_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(REGION_NAMES_VTABLE);
         this
     }
 
@@ -527,11 +548,8 @@ impl RegionNames {
 
     #[inline]
     pub unsafe fn of(ret: *mut Maybe<UnicodeString>, this: *const Self, isolate: *mut Isolate, code: *const i8) {
-        rt::object!(
-            basic_string<i8>,
-            code_str = <basic_string<i8>>::construct_with_s(code, rt::zeroed!(allocator<i8>))
-        );
-        if !is_unicode_region_subtag(code_str) {
+        rt::scoped!(string, code_str = string::with_s(code, rt::zeroed!(allocator<i8>)));
+        if !is_unicode_region_subtag(&raw const code_str) {
             throw_new_error!(isolate, ret);
         }
         rt::object!(result = UnicodeString::construct());
@@ -539,10 +557,10 @@ impl RegionNames {
             as *const LocaleDisplayNames;
         ((**(object as *const *const LocaleDisplayNamesVtable)).region_display_name)(
             object,
-            <basic_string<i8>>::c_str(code_str),
+            string::c_str(&raw const code_str),
             result,
         );
-        just_unicode_string(ret, result);
+        just_copy_2::<UnicodeString>(ret, result);
     }
 }
 
@@ -581,7 +599,7 @@ impl ScriptNames {
     #[inline]
     pub unsafe fn new(locale: *const Locale, style: JSDisplayNamesStyle, fallback: bool, dialect: bool) -> Self {
         let mut this = Self { base: LocaleDisplayNamesCommon::new(locale, style, fallback, dialect) };
-        this.base.base.vptr = &raw const SCRIPT_NAMES_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(SCRIPT_NAMES_VTABLE);
         this
     }
 
@@ -593,11 +611,8 @@ impl ScriptNames {
 
     #[inline]
     pub unsafe fn of(ret: *mut Maybe<UnicodeString>, this: *const Self, isolate: *mut Isolate, code: *const i8) {
-        rt::object!(
-            basic_string<i8>,
-            code_str = <basic_string<i8>>::construct_with_s(code, rt::zeroed!(allocator<i8>))
-        );
-        if !is_unicode_script_subtag(code_str) {
+        rt::scoped!(string, code_str = string::with_s(code, rt::zeroed!(allocator<i8>)));
+        if !is_unicode_script_subtag(&raw const code_str) {
             throw_new_error!(isolate, ret);
         }
         rt::object!(result = UnicodeString::construct());
@@ -605,10 +620,10 @@ impl ScriptNames {
             as *const LocaleDisplayNames;
         ((**(object as *const *const LocaleDisplayNamesVtable)).script_display_name)(
             object,
-            <basic_string<i8>>::c_str(code_str),
+            string::c_str(&raw const code_str),
             result,
         );
-        just_unicode_string(ret, result);
+        just_copy_2::<UnicodeString>(ret, result);
     }
 }
 
@@ -641,50 +656,49 @@ pub static SCRIPT_NAMES_VTABLE: rt::Const<(rt::VTable<ScriptNamesVtable>,)> = rt
 #[derive(Clone, Copy)]
 pub struct KeyValueDisplayNames {
     pub base: LocaleDisplayNamesCommon,
-    pub key: basic_string<i8>,
+    pub key: string,
     pub prevent_fallback: bool,
 }
 
 impl KeyValueDisplayNames {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
+    pub unsafe fn new(
         locale: *const Locale,
         style: JSDisplayNamesStyle,
         fallback: bool,
         dialect: bool,
         key: *const i8,
         prevent_fallback: bool,
-    ) {
-        *(this as *mut LocaleDisplayNamesCommon) = LocaleDisplayNamesCommon::new(locale, style, fallback, dialect);
-        (*this).base.base.vptr = &raw const KEY_VALUE_DISPLAY_NAMES_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::construct_with_s(&raw mut (*this).key, key, rt::zeroed!(allocator<i8>));
-        (*this).prevent_fallback = prevent_fallback;
+    ) -> Self {
+        let mut this = Self {
+            base: LocaleDisplayNamesCommon::new(locale, style, fallback, dialect),
+            key: string::with_s(key, rt::zeroed!(allocator<i8>)),
+            prevent_fallback,
+        };
+        this.base.base.vptr = rt::table!(KEY_VALUE_DISPLAY_NAMES_VTABLE);
+        this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const KEY_VALUE_DISPLAY_NAMES_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::destroy(&raw mut (*this).key);
+        (*this).base.base.vptr = rt::table!(KEY_VALUE_DISPLAY_NAMES_VTABLE);
+        string::destroy(&raw mut (*this).key);
         LocaleDisplayNamesCommon::destroy(this as *mut LocaleDisplayNamesCommon);
     }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> *const i8 { <basic_string<i8>>::c_str(&raw const (*this).key) }
+    pub unsafe fn type_(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).key) }
 
     #[inline]
     pub unsafe fn of(ret: *mut Maybe<UnicodeString>, this: *const Self, isolate: *mut Isolate, code: *const i8) {
-        rt::object!(
-            basic_string<i8>,
-            code_str = <basic_string<i8>>::construct_with_s(code, rt::zeroed!(allocator<i8>))
-        );
+        rt::scoped!(string, code_str = string::with_s(code, rt::zeroed!(allocator<i8>)));
         rt::object!(result = UnicodeString::construct());
         let object = LocaleDisplayNamesCommon::locale_display_names(this as *const LocaleDisplayNamesCommon)
             as *const LocaleDisplayNames;
         ((**(object as *const *const LocaleDisplayNamesVtable)).key_value_display_name)(
             object,
-            <basic_string<i8>>::c_str(&raw const (*this).key),
-            <basic_string<i8>>::c_str(code_str),
+            string::c_str(&raw const (*this).key),
+            string::c_str(&raw const code_str),
             result,
         );
         // Work around the issue that the keyValueDisplayNames ignore no
@@ -693,15 +707,15 @@ impl KeyValueDisplayNames {
             rt::temp!(t, UnicodeString);
             (*this).prevent_fallback
                 && UnicodeString::length(result) == 3
-                && <basic_string<i8>>::length(code_str) == 3
+                && string::length(&raw const code_str) == 3
                 && UnicodeString::eq_unicode_string(result, {
-                    construct_with_src(t.p(), <basic_string<i8>>::c_str(code_str), -1, UnicodeString::INVARIANT);
+                    construct_with_src(t.p(), string::c_str(&raw const code_str), -1, UnicodeString::INVARIANT);
                     t.live()
                 })
         } {
             set_to_bogus(result);
         }
-        just_unicode_string(ret, result);
+        just_copy_2::<UnicodeString>(ret, result);
     }
 }
 
@@ -739,23 +753,12 @@ pub struct CurrencyNames {
 
 impl CurrencyNames {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        locale: *const Locale,
-        style: JSDisplayNamesStyle,
-        fallback: bool,
-        dialect: bool,
-    ) {
-        KeyValueDisplayNames::construct(
-            this as *mut KeyValueDisplayNames,
-            locale,
-            style,
-            fallback,
-            dialect,
-            c"currency".as_ptr(),
-            fallback == false,
-        );
-        *(this as *mut *const rt::Table) = &raw const CURRENCY_NAMES_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new(locale: *const Locale, style: JSDisplayNamesStyle, fallback: bool, dialect: bool) -> Self {
+        let mut this = Self {
+            base: KeyValueDisplayNames::new(locale, style, fallback, dialect, c"currency".as_ptr(), fallback == false),
+        };
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(CURRENCY_NAMES_VTABLE);
+        this
     }
 
     #[inline]
@@ -763,11 +766,8 @@ impl CurrencyNames {
 
     #[inline]
     pub unsafe fn of(ret: *mut Maybe<UnicodeString>, this: *const Self, isolate: *mut Isolate, code: *const i8) {
-        rt::object!(
-            basic_string<i8>,
-            code_str = <basic_string<i8>>::construct_with_s(code, rt::zeroed!(allocator<i8>))
-        );
-        if !Intl::is_well_formed_currency(<basic_string<i8>>::to_string_view(code_str)) {
+        rt::scoped!(string, code_str = string::with_s(code, rt::zeroed!(allocator<i8>)));
+        if !Intl::is_well_formed_currency(string::to_string_view(&raw const code_str)) {
             throw_new_error!(isolate, ret);
         }
         KeyValueDisplayNames::of(ret, this as *const KeyValueDisplayNames, isolate, code);
@@ -807,23 +807,11 @@ pub struct CalendarNames {
 
 impl CalendarNames {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        locale: *const Locale,
-        style: JSDisplayNamesStyle,
-        fallback: bool,
-        dialect: bool,
-    ) {
-        KeyValueDisplayNames::construct(
-            this as *mut KeyValueDisplayNames,
-            locale,
-            style,
-            fallback,
-            dialect,
-            c"calendar".as_ptr(),
-            false,
-        );
-        *(this as *mut *const rt::Table) = &raw const CALENDAR_NAMES_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new(locale: *const Locale, style: JSDisplayNamesStyle, fallback: bool, dialect: bool) -> Self {
+        let mut this =
+            Self { base: KeyValueDisplayNames::new(locale, style, fallback, dialect, c"calendar".as_ptr(), false) };
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(CALENDAR_NAMES_VTABLE);
+        this
     }
 
     #[inline]
@@ -831,11 +819,8 @@ impl CalendarNames {
 
     #[inline]
     pub unsafe fn of(ret: *mut Maybe<UnicodeString>, this: *const Self, isolate: *mut Isolate, code: *const i8) {
-        rt::object!(
-            basic_string<i8>,
-            code_str = <basic_string<i8>>::construct_with_s(code, rt::zeroed!(allocator<i8>))
-        );
-        if !Intl::is_well_formed_calendar(<basic_string<i8>>::to_string_view(code_str)) {
+        rt::scoped!(string, code_str = string::with_s(code, rt::zeroed!(allocator<i8>)));
+        if !Intl::is_well_formed_calendar(string::to_string_view(&raw const code_str)) {
             throw_new_error!(isolate, ret);
         }
         KeyValueDisplayNames::of(
@@ -953,29 +938,26 @@ pub struct DateTimeFieldNames {
     pub base: DisplayNamesInternal,
     pub locale: Locale,
     pub width: UDateTimePGDisplayWidth,
-    pub generator: UniquePtrDateTimePatternGenerator,
+    pub generator: unique_ptr<DateTimePatternGenerator, default_delete<DateTimePatternGenerator>>,
 }
 
 impl DateTimeFieldNames {
     #[inline]
     pub unsafe fn construct(this: *mut Self, locale: *const Locale, style: JSDisplayNamesStyle, fallback: bool) {
         *(this as *mut DisplayNamesInternal) = DisplayNamesInternal::new();
-        (*this).base.vptr = &raw const DATE_TIME_FIELD_NAMES_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DATE_TIME_FIELD_NAMES_VTABLE);
         construct_copy(&raw mut (*this).locale, locale);
         (*this).width = style_to_u_date_time_pg_display_width(style);
-        (*this).generator = UniquePtrDateTimePatternGenerator::new();
+        (*this).generator = unique_ptr::<DateTimePatternGenerator, default_delete<DateTimePatternGenerator>>::new();
         let mut status = U_ZERO_ERROR;
-        UniquePtrDateTimePatternGenerator::reset_date_time_pattern_generator(
-            &raw mut (*this).generator,
-            create_instance_3(&raw const (*this).locale, &raw mut status),
-        );
+        unique_ptr::<DateTimePatternGenerator, default_delete<DateTimePatternGenerator>>::reset_date_time_pattern_generator(&raw mut (*this).generator, create_instance_3(&raw const (*this).locale, &raw mut status));
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const DATE_TIME_FIELD_NAMES_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrDateTimePatternGenerator::destroy::<(), (), ()>(&raw mut (*this).generator);
-        destroy_10(&raw mut (*this).locale);
+        (*this).base.vptr = rt::table!(DATE_TIME_FIELD_NAMES_VTABLE);
+        unique_ptr::<DateTimePatternGenerator, default_delete<DateTimePatternGenerator>>::destroy_date_time_pattern_generator(&raw mut (*this).generator);
+        dispose_9(&raw mut (*this).locale);
         DisplayNamesInternal::destroy(this as *mut DisplayNamesInternal);
     }
 
@@ -994,7 +976,7 @@ impl DateTimeFieldNames {
         {
             rt::temp!(t, UnicodeString);
             get_field_display_name(t.p(), (*this).generator.arrow(), field, (*this).width);
-            just_move_unicode_string(ret, t.live());
+            just_3::<UnicodeString>(ret, t.live());
         }
     }
 }
@@ -1058,14 +1040,22 @@ pub unsafe fn create_internal(
             .base
         }
         Type::Currency => {
-            let p = rt::operator_new(size_of::<CurrencyNames>()) as *mut CurrencyNames;
-            CurrencyNames::construct(p, locale, style, fallback, false);
-            &raw mut (*p).base.base.base
+            &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<CurrencyNames>()) as *mut CurrencyNames,
+                CurrencyNames::new(locale, style, fallback, false),
+            ))
+            .base
+            .base
+            .base
         }
         Type::Calendar => {
-            let p = rt::operator_new(size_of::<CalendarNames>()) as *mut CalendarNames;
-            CalendarNames::construct(p, locale, style, fallback, false);
-            &raw mut (*p).base.base.base
+            &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<CalendarNames>()) as *mut CalendarNames,
+                CalendarNames::new(locale, style, fallback, false),
+            ))
+            .base
+            .base
+            .base
         }
         Type::DateTimeField => {
             let p = rt::operator_new(size_of::<DateTimeFieldNames>()) as *mut DateTimeFieldNames;
@@ -1074,16 +1064,6 @@ pub unsafe fn create_internal(
         }
         _ => unreachable!(),
     }
-}
-
-pub trait Make: Sized {
-    unsafe fn make(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        locales: DirectHandle<Object>,
-        options_obj: DirectHandle<Object>,
-        service: *const i8,
-    ) -> MaybeDirectHandle<Self>;
 }
 
 impl JSDisplayNames {
@@ -1101,14 +1081,14 @@ impl JSDisplayNames {
         let mut options = DirectHandle::<JSReceiver>::new();
         // 3. Let requestedLocales be ? CanonicalizeLocaleList(locales).
         rt::object!(
-            Maybe<VectorStringAllocator>,
+            Maybe<vector<string, allocator<string>>>,
             maybe_requested_locales = Intl::canonicalize_locale_list(isolate, locales, false)
         );
-        if Maybe::<VectorStringAllocator>::is_empty_2(maybe_requested_locales) {
+        if Maybe::<vector<string, allocator<string>>>::is_empty_2(maybe_requested_locales) {
             return MaybeDirectHandle::<Self>::from_direct_handle(DirectHandle::<Self>::new());
         }
-        let mut requested_locales = rt::room!(VectorStringAllocator);
-        Maybe::<VectorStringAllocator>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
+        let mut requested_locales = rt::room!(vector<string, allocator<string>>);
+        Maybe::<vector<string, allocator<string>>>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         // 4. Let options be ? GetOptionsObject(options).
         if !get_options_object(isolate, input_options, service).to(&raw mut options) {
@@ -1145,7 +1125,7 @@ impl JSDisplayNames {
                     t.live()
                 },
             );
-            !Maybe::<ResolvedLocale>::to_ptr(t_2.live(), r)
+            !Maybe::<ResolvedLocale>::to_ptr_2(t_2.live(), r)
         } {
             Isolate::throw(
                 isolate,
@@ -1167,32 +1147,18 @@ impl JSDisplayNames {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            SpanStringViewBasicStringViewConst::from_array_arr::<3>(&to_array_3::<
-                *const [basic_string_view<i8, CharTraitsI8>; 3],
-                basic_string_view<i8, CharTraitsI8>,
-            >(&[
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"long".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
+            span::<string_view, *const string_view>::from_array::<3>(
+                &to_array_3::<*const [string_view; 3], string_view>(&[
+                    string_view::of(c"long"),
+                    string_view::of(c"short"),
+                    string_view::of(c"narrow"),
+                ]),
+            ),
+            span::<JSDisplayNamesStyle, *const JSDisplayNamesStyle>::from_array::<3>(
+                &array::<JSDisplayNamesStyle, 3> {
+                    __elems: [JSDisplayNamesStyle::Long, JSDisplayNamesStyle::Short, JSDisplayNamesStyle::Narrow],
                 },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"short".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"narrow".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-            ])),
-            span::<JSDisplayNamesStyle, *const JSDisplayNamesStyle>::from_array_arr::<3>(&array::<
-                JSDisplayNamesStyle,
-                3,
-            > {
-                __elems: [JSDisplayNamesStyle::Long, JSDisplayNamesStyle::Short, JSDisplayNamesStyle::Narrow],
-            }),
+            ),
             optional::<JSDisplayNamesStyle>::from_v(JSDisplayNamesStyle::Long),
         );
         maybe_return!(maybe_style, MaybeDirectHandle::<Self>::new());
@@ -1209,42 +1175,17 @@ impl JSDisplayNames {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            SpanStringViewBasicStringViewConst::from_array_arr::<6>(&to_array_6::<
-                *const [basic_string_view<i8, CharTraitsI8>; 6],
-                basic_string_view<i8, CharTraitsI8>,
-            >(&[
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"language".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"region".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"script".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"currency".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"calendar".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"dateTimeField".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
-            ])),
-            span::<Type, *const Type>::from_array_arr::<6>(&array::<Type, 6> {
+            span::<string_view, *const string_view>::from_array::<6>(
+                &to_array_6::<*const [string_view; 6], string_view>(&[
+                    string_view::of(c"language"),
+                    string_view::of(c"region"),
+                    string_view::of(c"script"),
+                    string_view::of(c"currency"),
+                    string_view::of(c"calendar"),
+                    string_view::of(c"dateTimeField"),
+                ]),
+            ),
+            span::<Type, *const Type>::from_array::<6>(&array::<Type, 6> {
                 __elems: [
                     Type::Language,
                     Type::Region,
@@ -1286,22 +1227,13 @@ impl JSDisplayNames {
                 ),
             ),
             service,
-            SpanStringViewBasicStringViewConst::from_array_arr::<2>(&to_array_2::<
-                *const [basic_string_view<i8, CharTraitsI8>; 2],
-                basic_string_view<i8, CharTraitsI8>,
-            >(&[
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"code".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"none".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-            ])),
-            span::<JSDisplayNamesFallback, *const JSDisplayNamesFallback>::from_array_arr::<2>(&array::<
+            span::<string_view, *const string_view>::from_array::<2>(
+                &to_array_2::<*const [string_view; 2], string_view>(&[
+                    string_view::of(c"code"),
+                    string_view::of(c"none"),
+                ]),
+            ),
+            span::<JSDisplayNamesFallback, *const JSDisplayNamesFallback>::from_array::<2>(&array::<
                 JSDisplayNamesFallback,
                 2,
             > {
@@ -1325,22 +1257,13 @@ impl JSDisplayNames {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )),
             service,
-            SpanStringViewBasicStringViewConst::from_array_arr::<2>(&to_array_2::<
-                *const [basic_string_view<i8, CharTraitsI8>; 2],
-                basic_string_view<i8, CharTraitsI8>,
-            >(&[
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"dialect".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"standard".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-            ])),
-            span::<LanguageDisplay, *const LanguageDisplay>::from_array_arr::<2>(&array::<LanguageDisplay, 2> {
+            span::<string_view, *const string_view>::from_array::<2>(
+                &to_array_2::<*const [string_view; 2], string_view>(&[
+                    string_view::of(c"dialect"),
+                    string_view::of(c"standard"),
+                ]),
+            ),
+            span::<LanguageDisplay, *const LanguageDisplay>::from_array::<2>(&array::<LanguageDisplay, 2> {
                 __elems: [LanguageDisplay::Dialect, LanguageDisplay::Standard],
             }),
             optional::<LanguageDisplay>::from_v(LanguageDisplay::Dialect),
@@ -1376,7 +1299,7 @@ impl JSDisplayNames {
         rt::scoped!(
             shared_ptr<DisplayNamesInternal>,
             internal = <shared_ptr<DisplayNamesInternal>>::with_p::<
-                UniquePtrDisplayNamesInternal,
+                unique_ptr<DisplayNamesInternal, default_delete<DisplayNamesInternal>>,
                 DisplayNamesInternal,
                 shared_ptr_shared_ptr_default_delete<DisplayNamesInternal, DisplayNamesInternal>,
             >(create_internal(
@@ -1423,18 +1346,7 @@ impl JSDisplayNames {
     }
 }
 
-impl Make for JSDisplayNames {
-    #[inline(always)]
-    unsafe fn make(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        locales: DirectHandle<Object>,
-        input_options: DirectHandle<Object>,
-        service: *const i8,
-    ) -> MaybeDirectHandle<JSDisplayNames> {
-        JSDisplayNames::make(isolate, map, locales, input_options, service)
-    }
-}
+rt::forward!(JSDisplayNames as Make: make(isolate: *mut Isolate, map: DirectHandle<Map>, locales: DirectHandle<Object>, input_options: DirectHandle<Object>, service: *const i8) -> MaybeDirectHandle<JSDisplayNames> = Self::make);
 
 impl JSDisplayNames {
     /// https://tc39.es/ecma402/#sec-Intl.DisplayNames.prototype.resolvedOptions
@@ -1453,21 +1365,19 @@ impl JSDisplayNames {
                 { TypeIdForManaged::<DisplayNamesInternal>::VALUE as u32 },
             >(Self::internal(display_names.arrow().arrow().arrow()).arrow())
         );
-        rt::local!(maybe_locale, Maybe<basic_string<i8>>);
+        rt::local!(maybe_locale, Maybe<string>);
         {
             rt::temp!(t, Locale);
-            let object =
-                CppGCManagedPtr::<DisplayNamesInternal>::arrow(&raw mut internal) as *const DisplayNamesInternal;
-            ((**(object as *const *const DisplayNamesInternalVtable)).locale)(t.p(), object);
+            DisplayNamesInternal::locale(t.p(), CppGCManagedPtr::<DisplayNamesInternal>::arrow_mut(&raw mut internal));
             Intl::to_language_tag(maybe_locale, t.live());
         }
         let _maybe_locale = rt::guard(maybe_locale);
         let locale: DirectHandle<String> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::c_str({
-                    Maybe::<basic_string<i8>>::from_just_2(t.p(), maybe_locale);
+                string::c_str({
+                    Maybe::<string>::from_just_2(t.p(), maybe_locale);
                     t.live()
                 }),
                 AllocationType::Young,
@@ -1475,10 +1385,9 @@ impl JSDisplayNames {
         };
         let style =
             DirectHandle::<String>::from_handle(Self::style_as_string(display_names.arrow().arrow().arrow(), isolate));
-        let object = CppGCManagedPtr::<DisplayNamesInternal>::arrow(&raw mut internal) as *const DisplayNamesInternal;
         let type_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            ((**(object as *const *const DisplayNamesInternalVtable)).type_)(object),
+            DisplayNamesInternal::type_(CppGCManagedPtr::<DisplayNamesInternal>::arrow_mut(&raw mut internal)),
             AllocationType::Young,
         ));
         let fallback = DirectHandle::<String>::from_handle(Self::fallback_as_string(
@@ -1493,7 +1402,7 @@ impl JSDisplayNames {
                 factory as *mut FactoryBase<Factory>,
             )),
             DirectHandle::<Object>::from_direct_handle(locale),
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         );
         JSReceiver::create_data_property(
             isolate,
@@ -1502,7 +1411,7 @@ impl JSDisplayNames {
                 factory as *mut FactoryBase<Factory>,
             )),
             DirectHandle::<Object>::from_direct_handle(style),
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         );
         JSReceiver::create_data_property(
             isolate,
@@ -1511,7 +1420,7 @@ impl JSDisplayNames {
                 factory as *mut FactoryBase<Factory>,
             )),
             DirectHandle::<Object>::from_direct_handle(type_),
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         );
         JSReceiver::create_data_property(
             isolate,
@@ -1520,13 +1429,12 @@ impl JSDisplayNames {
                 factory as *mut FactoryBase<Factory>,
             )),
             DirectHandle::<Object>::from_direct_handle(fallback),
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         );
-        if strcmp(c"language".as_ptr(), {
-            let object_2 =
-                CppGCManagedPtr::<DisplayNamesInternal>::arrow(&raw mut internal) as *const DisplayNamesInternal;
-            ((**(object_2 as *const *const DisplayNamesInternalVtable)).type_)(object_2)
-        }) == 0
+        if strcmp(
+            c"language".as_ptr(),
+            DisplayNamesInternal::type_(CppGCManagedPtr::<DisplayNamesInternal>::arrow_mut(&raw mut internal)),
+        ) == 0
         {
             JSReceiver::create_data_property(
                 isolate,
@@ -1535,7 +1443,7 @@ impl JSDisplayNames {
                     FactoryBase::<Factory>::language_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
                 ),
                 DirectHandle::<Object>::from_direct_handle(language_display),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             );
         }
         options
@@ -1556,10 +1464,9 @@ impl JSDisplayNames {
             >(Self::internal(display_names.arrow().arrow().arrow()).arrow())
         );
         rt::local!(maybe_result, Maybe<UnicodeString>);
-        let object = CppGCManagedPtr::<DisplayNamesInternal>::arrow(&raw mut internal) as *const DisplayNamesInternal;
-        ((**(object as *const *const DisplayNamesInternalVtable)).of)(
+        DisplayNamesInternal::of(
             maybe_result,
-            object,
+            CppGCManagedPtr::<DisplayNamesInternal>::arrow_mut(&raw mut internal),
             isolate,
             rt::scoped(String::to_c_string(code.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get(),
         );
@@ -1591,15 +1498,8 @@ impl CheckCalendar {
     pub unsafe fn path() -> *const i8 { std::ptr::null::<i8>() }
 }
 
-impl Key for CheckCalendar {
-    #[inline(always)]
-    unsafe fn key() -> *const i8 { CheckCalendar::key() }
-}
-
-impl Path for CheckCalendar {
-    #[inline(always)]
-    unsafe fn path() -> *const i8 { CheckCalendar::path() }
-}
+rt::forward!(CheckCalendar as Key: key() -> *const i8 = Self::key);
+rt::forward!(CheckCalendar as Path: path() -> *const i8 = Self::path);
 
 impl JSDisplayNames {
     pub unsafe fn get_available_locales() -> *const SetStringString {

@@ -15,6 +15,7 @@ use crate::src::base::numerics::safe_conversions_impl::{
     IntegerRepresentation, RangeCheck, as_unsigned_i32, as_unsigned_isize, common_max_or_min_u8,
     dst_range_relation_to_src_range, is_value_negative_i32,
 };
+use crate::src::builtins::builtins_iterator::{StrictCast, StrictCastF64};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::base::numerics::safe_conversions;
 #[cfg(feature = "unittests")]
@@ -23,6 +24,8 @@ use crate::test_::unittests::copies::src::base::numerics::safe_conversions::{
     saturated_cast_impl_i16_i32, saturated_cast_impl_i16_isize, saturated_cast_impl_i8, saturated_cast_impl_u16,
     saturated_cast_impl_u32,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::test_::unittests::wasm::run_wasm_relaxed_simd_unittest::CheckedCast;
 
 /// The following special case a few specific integer conversions where we can
 /// eke out better performance than range checking.
@@ -41,10 +44,6 @@ impl<Dst: Copy, Src: Copy> IsValueInRangeFastOp<Dst, Src> {
         // Force a compile failure if instantiated.
         CheckOnFailure::handle_failure::<bool>()
     }
-}
-
-pub trait Do_2<Src, const N: i32>: Sized {
-    unsafe fn do_(p1: Src) -> bool;
 }
 
 impl<Src: Copy, Dst: Copy> Do_2<Src, 0> for IsValueInRangeFastOp<Dst, Src> {
@@ -71,28 +70,13 @@ impl IsValueInRangeFastOp_3<i32, isize> {
     }
 }
 
-impl Do_2<isize, 0> for IsValueInRangeFastOp_3<i32, isize> {
-    #[inline(always)]
-    unsafe fn do_(value: isize) -> bool { IsValueInRangeFastOp_3::<i32, isize>::do_(value) }
-}
-
+rt::forward!(IsValueInRangeFastOp_3<i32, isize> as Do_2<isize, 0>: do_(value: isize) -> bool = IsValueInRangeFastOp_3::<i32, isize>::do_);
 #[cfg(feature = "unittests")]
-impl Do_2<i32, 0> for IsValueInRangeFastOp_3<i16, i32> {
-    #[inline(always)]
-    unsafe fn do_(value: i32) -> bool { IsValueInRangeFastOp_3::<i16, i32>::do_(value) }
-}
-
+rt::forward!(IsValueInRangeFastOp_3<i16, i32> as Do_2<i32, 0>: do_(value: i32) -> bool = IsValueInRangeFastOp_3::<i16, i32>::do_);
 #[cfg(feature = "unittests")]
-impl Do_2<isize, 0> for IsValueInRangeFastOp_3<i16, isize> {
-    #[inline(always)]
-    unsafe fn do_(value: isize) -> bool { IsValueInRangeFastOp_3::<i16, isize>::do_(value) }
-}
-
+rt::forward!(IsValueInRangeFastOp_3<i16, isize> as Do_2<isize, 0>: do_(value: isize) -> bool = IsValueInRangeFastOp_3::<i16, isize>::do_);
 #[cfg(feature = "unittests")]
-impl Do_2<i16, 0> for IsValueInRangeFastOp_3<i8, i16> {
-    #[inline(always)]
-    unsafe fn do_(value: i16) -> bool { IsValueInRangeFastOp_3::<i8, i16>::do_(value) }
-}
+rt::forward!(IsValueInRangeFastOp_3<i8, i16> as Do_2<i16, 0>: do_(value: i16) -> bool = IsValueInRangeFastOp_3::<i8, i16>::do_);
 
 /// Signed to unsigned range comparison.
 #[repr(C)]
@@ -115,7 +99,7 @@ impl<Dst: Copy> IsValueInRangeFastOp_2<Dst, i32> {
 
 impl IsValueInRangeFastOp_2<u8, isize> {
     #[inline]
-    pub unsafe fn do_isize(value: isize) -> bool {
+    pub unsafe fn do_(value: isize) -> bool {
         // We cast a signed as unsigned to overflow negative values to the top,
         // then compare against whichever maximum is smaller, as our upper bound.
         as_unsigned_isize(value) <= as_unsigned_isize(COMMON_MAX_U8_ISIZE)
@@ -127,15 +111,12 @@ impl<Dst: Copy, const N: i32> Do_2<i32, N> for IsValueInRangeFastOp_2<Dst, i32> 
     unsafe fn do_(value: i32) -> bool { IsValueInRangeFastOp_2::<Dst, i32>::do_::<N>(value) }
 }
 
-impl Do_2<isize, 0> for IsValueInRangeFastOp_2<u8, isize> {
-    #[inline(always)]
-    unsafe fn do_(value: isize) -> bool { IsValueInRangeFastOp_2::<u8, isize>::do_isize(value) }
-}
-
+rt::forward!(IsValueInRangeFastOp_2<u8, isize> as Do_2<isize, 0>: do_(value: isize) -> bool = IsValueInRangeFastOp_2::<u8, isize>::do_);
 #[cfg(feature = "unittests")]
-impl Do_2<i16, 0> for IsValueInRangeFastOp_2<u8, i16> {
-    #[inline(always)]
-    unsafe fn do_(value: i16) -> bool { IsValueInRangeFastOp_2::<u8, i16>::do_i16(value) }
+rt::forward!(IsValueInRangeFastOp_2<u8, i16> as Do_2<i16, 0>: do_(value: i16) -> bool = IsValueInRangeFastOp_2::<u8, i16>::do_);
+
+pub trait Do_2<Src, const N: i32>: Sized {
+    unsafe fn do_(p1: Src) -> bool;
 }
 
 /// Convenience function that returns true if the supplied value is in range
@@ -154,10 +135,6 @@ where
     } else {
         dst_range_relation_to_src_range::<Src, U>(underlying_value).is_valid()
     }
-}
-
-pub trait CheckedCast<Dst>: Sized {
-    unsafe fn checked_cast(value: Self) -> Dst;
 }
 
 /// checked_cast<> is analogous to static_cast<> for numeric types,
@@ -368,28 +345,13 @@ pub unsafe fn checked_cast(value: i32) -> u16 {
 }
 
 #[cfg(feature = "unittests")]
-impl CheckedCast<i32> for f64 {
-    #[inline(always)]
-    unsafe fn checked_cast(value: Self) -> i32 { checked_cast_i32_f64(value) }
-}
-
+rt::forward!(f64 as CheckedCast<i32>: checked_cast(value: Self) -> i32 = checked_cast_i32_f64);
 #[cfg(feature = "unittests")]
-impl CheckedCast<i32> for f32 {
-    #[inline(always)]
-    unsafe fn checked_cast(value: Self) -> i32 { checked_cast_i32_f32(value) }
-}
-
+rt::forward!(f32 as CheckedCast<i32>: checked_cast(value: Self) -> i32 = checked_cast_i32_f32);
 #[cfg(feature = "unittests")]
-impl CheckedCast<u32> for f64 {
-    #[inline(always)]
-    unsafe fn checked_cast(value: Self) -> u32 { checked_cast_u32_f64(value) }
-}
-
+rt::forward!(f64 as CheckedCast<u32>: checked_cast(value: Self) -> u32 = checked_cast_u32_f64);
 #[cfg(feature = "unittests")]
-impl CheckedCast<u32> for f32 {
-    #[inline(always)]
-    unsafe fn checked_cast(value: Self) -> u32 { checked_cast_u32_f32(value) }
-}
+rt::forward!(f32 as CheckedCast<u32>: checked_cast(value: Self) -> u32 = checked_cast_u32_f32);
 
 /// Default boundaries for integral/float: max/infinity, lowest/-infinity, 0/NaN.
 /// You may provide your own limits (e.g. to saturated_cast) so long as you
@@ -450,36 +412,17 @@ impl SaturationDefaultLimits<u32> {
     pub unsafe fn underflow() -> u32 { u32::MIN }
 }
 
+rt::forward!(SaturationDefaultLimits<u32> as Overflow<u32>: overflow() -> u32 = SaturationDefaultLimits::<u32>::overflow);
+rt::forward!(SaturationDefaultLimits<usize> as Overflow<usize>: overflow() -> usize = SaturationDefaultLimits::<usize>::overflow);
+rt::forward!(SaturationDefaultLimits<u32> as Underflow<u32>: underflow() -> u32 = SaturationDefaultLimits::<u32>::underflow);
+rt::forward!(SaturationDefaultLimits<usize> as Underflow<usize>: underflow() -> usize = SaturationDefaultLimits::<usize>::underflow);
+
 pub trait Overflow<T>: Sized {
     unsafe fn overflow() -> T;
 }
 
-impl Overflow<u32> for SaturationDefaultLimits<u32> {
-    #[inline(always)]
-    unsafe fn overflow() -> u32 { SaturationDefaultLimits::<u32>::overflow() }
-}
-
-impl Overflow<usize> for SaturationDefaultLimits<usize> {
-    #[inline(always)]
-    unsafe fn overflow() -> usize { SaturationDefaultLimits::<usize>::overflow() }
-}
-
 pub trait Underflow<T>: Sized {
     unsafe fn underflow() -> T;
-}
-
-impl Underflow<u32> for SaturationDefaultLimits<u32> {
-    #[inline(always)]
-    unsafe fn underflow() -> u32 { SaturationDefaultLimits::<u32>::underflow() }
-}
-
-impl Underflow<usize> for SaturationDefaultLimits<usize> {
-    #[inline(always)]
-    unsafe fn underflow() -> usize { SaturationDefaultLimits::<usize>::underflow() }
-}
-
-pub trait SaturatedCastImpl<Dst>: Sized {
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> Dst;
 }
 
 #[inline]
@@ -591,109 +534,26 @@ pub unsafe fn saturated_cast_impl_usize(value: f64, constraint: RangeCheck) -> u
     }
 }
 
-impl SaturatedCastImpl<i32> for f64 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i32 {
-        saturated_cast_impl_i32_f64(value, constraint)
-    }
-}
-
-impl SaturatedCastImpl<i32> for u32 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i32 {
-        saturated_cast_impl_i32_u32(value, constraint)
-    }
-}
-
-impl SaturatedCastImpl<i32> for usize {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i32 {
-        saturated_cast_impl_i32_usize(value, constraint)
-    }
-}
-
-impl SaturatedCastImpl<isize> for f64 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> isize {
-        saturated_cast_impl_isize(value, constraint)
-    }
-}
-
+rt::forward!(f64 as SaturatedCastImpl<i32>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> i32 = saturated_cast_impl_i32_f64);
+rt::forward!(u32 as SaturatedCastImpl<i32>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> i32 = saturated_cast_impl_i32_u32);
+rt::forward!(usize as SaturatedCastImpl<i32>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> i32 = saturated_cast_impl_i32_usize);
+rt::forward!(f64 as SaturatedCastImpl<isize>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> isize = saturated_cast_impl_isize);
 #[cfg(feature = "unittests")]
-impl SaturatedCastImpl<i16> for i32 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i16 {
-        saturated_cast_impl_i16_i32(value, constraint)
-    }
-}
-
+rt::forward!(i32 as SaturatedCastImpl<i16>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> i16 = saturated_cast_impl_i16_i32);
 #[cfg(feature = "unittests")]
-impl SaturatedCastImpl<i16> for isize {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i16 {
-        saturated_cast_impl_i16_isize(value, constraint)
-    }
-}
-
+rt::forward!(isize as SaturatedCastImpl<i16>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> i16 = saturated_cast_impl_i16_isize);
 #[cfg(feature = "unittests")]
-impl SaturatedCastImpl<i8> for i16 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i8 {
-        saturated_cast_impl_i8(value, constraint)
-    }
-}
-
-impl SaturatedCastImpl<u8> for i32 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> u8 {
-        saturated_cast_impl_u8(value, constraint)
-    }
-}
-
+rt::forward!(i16 as SaturatedCastImpl<i8>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> i8 = saturated_cast_impl_i8);
+rt::forward!(i32 as SaturatedCastImpl<u8>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> u8 = saturated_cast_impl_u8);
 #[cfg(feature = "unittests")]
-impl SaturatedCastImpl<u8> for i16 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> u8 {
-        safe_conversions::saturated_cast_impl_u8(value, constraint)
-    }
-}
-
+rt::forward!(i16 as SaturatedCastImpl<u8>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> u8 = safe_conversions::saturated_cast_impl_u8);
 #[cfg(feature = "unittests")]
-impl SaturatedCastImpl<u32> for f64 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> u32 {
-        saturated_cast_impl_u32(value, constraint)
-    }
-}
-
-impl SaturatedCastImpl<u32> for u32 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> Self {
-        saturated_cast_impl::<u32>(value, constraint)
-    }
-}
-
-impl SaturatedCastImpl<usize> for usize {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> Self {
-        saturated_cast_impl::<usize>(value, constraint)
-    }
-}
-
-impl SaturatedCastImpl<usize> for f64 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> usize {
-        saturated_cast_impl_usize(value, constraint)
-    }
-}
-
+rt::forward!(f64 as SaturatedCastImpl<u32>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> u32 = saturated_cast_impl_u32);
+rt::forward!(u32 as SaturatedCastImpl<u32>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> Self = saturated_cast_impl::<u32>);
+rt::forward!(usize as SaturatedCastImpl<usize>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> Self = saturated_cast_impl::<usize>);
+rt::forward!(f64 as SaturatedCastImpl<usize>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> usize = saturated_cast_impl_usize);
 #[cfg(feature = "unittests")]
-impl SaturatedCastImpl<u16> for i32 {
-    #[inline(always)]
-    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> u16 {
-        saturated_cast_impl_u16(value, constraint)
-    }
-}
+rt::forward!(i32 as SaturatedCastImpl<u16>: saturated_cast_impl(value: Self, constraint: RangeCheck) -> u16 = saturated_cast_impl_u16);
 
 /// We can reduce the number of conditions and get slightly better performance
 /// for normal signed and unsigned integer ranges. And in the specific case of
@@ -713,10 +573,6 @@ impl<Dst: Copy> SaturateFastOpF64<Dst> {
         // Force a compile failure if instantiated.
         CheckOnFailure::handle_failure::<Dst>()
     }
-}
-
-pub trait Do<Src, Dst>: Sized {
-    unsafe fn do_(p1: Src) -> Dst;
 }
 
 impl<Dst: Copy> Do<f64, Dst> for SaturateFastOpF64<Dst> {
@@ -840,59 +696,28 @@ impl SaturateFastOp<usize, usize> {
     }
 }
 
-impl Do<u32, i32> for SaturateFastOp<i32, u32> {
-    #[inline(always)]
-    unsafe fn do_(value: u32) -> i32 { SaturateFastOp::<i32, u32>::do_(value) }
-}
-
-impl Do<usize, i32> for SaturateFastOp<i32, usize> {
-    #[inline(always)]
-    unsafe fn do_(value: usize) -> i32 { SaturateFastOp::<i32, usize>::do_(value) }
-}
-
+rt::forward!(SaturateFastOp<i32, u32> as Do<u32, i32>: do_(value: u32) -> i32 = SaturateFastOp::<i32, u32>::do_);
+rt::forward!(SaturateFastOp<i32, usize> as Do<usize, i32>: do_(value: usize) -> i32 = SaturateFastOp::<i32, usize>::do_);
 #[cfg(feature = "unittests")]
-impl Do<i32, i16> for SaturateFastOp<i16, i32> {
-    #[inline(always)]
-    unsafe fn do_(value: i32) -> i16 { SaturateFastOp::<i16, i32>::do_(value) }
-}
-
+rt::forward!(SaturateFastOp<i16, i32> as Do<i32, i16>: do_(value: i32) -> i16 = SaturateFastOp::<i16, i32>::do_);
 #[cfg(feature = "unittests")]
-impl Do<isize, i16> for SaturateFastOp<i16, isize> {
-    #[inline(always)]
-    unsafe fn do_(value: isize) -> i16 { SaturateFastOp::<i16, isize>::do_(value) }
-}
-
+rt::forward!(SaturateFastOp<i16, isize> as Do<isize, i16>: do_(value: isize) -> i16 = SaturateFastOp::<i16, isize>::do_);
 #[cfg(feature = "unittests")]
-impl Do<i16, i8> for SaturateFastOp<i8, i16> {
-    #[inline(always)]
-    unsafe fn do_(value: i16) -> i8 { SaturateFastOp::<i8, i16>::do_(value) }
-}
-
-impl Do<i32, u8> for SaturateFastOp<u8, i32> {
-    #[inline(always)]
-    unsafe fn do_(value: i32) -> u8 { SaturateFastOp::<u8, i32>::do_(value) }
-}
-
+rt::forward!(SaturateFastOp<i8, i16> as Do<i16, i8>: do_(value: i16) -> i8 = SaturateFastOp::<i8, i16>::do_);
+rt::forward!(SaturateFastOp<u8, i32> as Do<i32, u8>: do_(value: i32) -> u8 = SaturateFastOp::<u8, i32>::do_);
 #[cfg(feature = "unittests")]
-impl Do<i16, u8> for SaturateFastOp<u8, i16> {
-    #[inline(always)]
-    unsafe fn do_(value: i16) -> u8 { SaturateFastOp::<u8, i16>::do_(value) }
-}
-
-impl Do<u32, u32> for SaturateFastOp<u32, u32> {
-    #[inline(always)]
-    unsafe fn do_(value: u32) -> u32 { SaturateFastOp::<u32, u32>::do_(value) }
-}
-
-impl Do<usize, usize> for SaturateFastOp<usize, usize> {
-    #[inline(always)]
-    unsafe fn do_(value: usize) -> usize { SaturateFastOp::<usize, usize>::do_(value) }
-}
-
+rt::forward!(SaturateFastOp<u8, i16> as Do<i16, u8>: do_(value: i16) -> u8 = SaturateFastOp::<u8, i16>::do_);
+rt::forward!(SaturateFastOp<u32, u32> as Do<u32, u32>: do_(value: u32) -> u32 = SaturateFastOp::<u32, u32>::do_);
+rt::forward!(SaturateFastOp<usize, usize> as Do<usize, usize>: do_(value: usize) -> usize = SaturateFastOp::<usize, usize>::do_);
 #[cfg(feature = "unittests")]
-impl Do<i32, u16> for SaturateFastOp<u16, i32> {
-    #[inline(always)]
-    unsafe fn do_(value: i32) -> u16 { SaturateFastOp::<u16, i32>::do_(value) }
+rt::forward!(SaturateFastOp<u16, i32> as Do<i32, u16>: do_(value: i32) -> u16 = SaturateFastOp::<u16, i32>::do_);
+
+pub trait SaturatedCastImpl<Dst>: Sized {
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> Dst;
+}
+
+pub trait Do<Src, Dst>: Sized {
+    unsafe fn do_(p1: Src) -> Dst;
 }
 
 /// saturated_cast<> is analogous to static_cast<> for numeric types, except
@@ -917,10 +742,6 @@ where
     }
 }
 
-pub trait StrictCast_2: Sized {
-    unsafe fn strict_cast(value: Self) -> f64;
-}
-
 /// strict_cast<> is analogous to static_cast<> for numeric types, except that
 /// it will cause a compile failure if the destination type is not large enough
 /// to contain any value in the source type. It performs no runtime checking.
@@ -932,10 +753,6 @@ pub unsafe fn strict_cast_f32(value: f32) -> f64 { value as f64 }
 
 #[inline]
 pub unsafe fn strict_cast_u32(value: u32) -> f64 { value as f64 }
-
-pub trait StrictCast: Sized {
-    unsafe fn strict_cast(value: Self) -> i32;
-}
 
 #[inline]
 pub unsafe fn strict_cast_i16(value: i16) -> i32 { value as i32 }
@@ -949,40 +766,13 @@ pub unsafe fn strict_cast_u8(value: u8) -> i32 { value as i32 }
 #[inline]
 pub unsafe fn strict_cast_u16(value: u16) -> i32 { value as i32 }
 
-impl StrictCast_2 for f64 {
-    #[inline(always)]
-    unsafe fn strict_cast(value: Self) -> Self { strict_cast_f64(value) }
-}
-
-impl StrictCast_2 for f32 {
-    #[inline(always)]
-    unsafe fn strict_cast(value: Self) -> f64 { strict_cast_f32(value) }
-}
-
-impl StrictCast_2 for u32 {
-    #[inline(always)]
-    unsafe fn strict_cast(value: Self) -> f64 { strict_cast_u32(value) }
-}
-
-impl StrictCast for i16 {
-    #[inline(always)]
-    unsafe fn strict_cast(value: Self) -> i32 { strict_cast_i16(value) }
-}
-
-impl StrictCast for i8 {
-    #[inline(always)]
-    unsafe fn strict_cast(value: Self) -> i32 { strict_cast_i8(value) }
-}
-
-impl StrictCast for u8 {
-    #[inline(always)]
-    unsafe fn strict_cast(value: Self) -> i32 { strict_cast_u8(value) }
-}
-
-impl StrictCast for u16 {
-    #[inline(always)]
-    unsafe fn strict_cast(value: Self) -> i32 { strict_cast_u16(value) }
-}
+rt::forward!(f64 as StrictCastF64: strict_cast(value: Self) -> Self = strict_cast_f64);
+rt::forward!(f32 as StrictCastF64: strict_cast(value: Self) -> f64 = strict_cast_f32);
+rt::forward!(u32 as StrictCastF64: strict_cast(value: Self) -> f64 = strict_cast_u32);
+rt::forward!(i16 as StrictCast: strict_cast(value: Self) -> i32 = strict_cast_i16);
+rt::forward!(i8 as StrictCast: strict_cast(value: Self) -> i32 = strict_cast_i8);
+rt::forward!(u8 as StrictCast: strict_cast(value: Self) -> i32 = strict_cast_u8);
+rt::forward!(u16 as StrictCast: strict_cast(value: Self) -> i32 = strict_cast_u16);
 
 /// StrictNumeric implements compile time range checking between numeric types by
 /// wrapping assignment operations in a strict_cast. This class is intended to be
@@ -999,6 +789,8 @@ impl StrictCast for u16 {
 pub struct StrictNumeric<T> {
     pub value: T,
 }
+
+pub type SizeT = StrictNumeric<usize>;
 
 impl<T: Copy> StrictNumeric<T> {
     /// This is not an explicit constructor because we implicitly upgrade regular
@@ -1027,7 +819,7 @@ impl StrictNumeric<i32> {
     }
 }
 
-impl StrictNumeric<usize> {
+impl SizeT {
     #[inline]
     pub unsafe fn to_usize(self) -> usize {
         // NOLINT(runtime/explicit)

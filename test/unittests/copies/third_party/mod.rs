@@ -1,4 +1,4 @@
 pub mod abseil_cpp;
 pub mod fuzztest;
 pub mod googletest;
-pub mod re2;
+pub mod inspector_protocol;

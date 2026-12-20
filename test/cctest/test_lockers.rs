@@ -47,8 +47,8 @@ use crate::include::v8_snapshot::{
 };
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature};
 use crate::include::v8_value::Value;
-use crate::lib::memory::{UniquePtrKangarooThread, UniquePtrLockIsolateAndCalculateFibSharedContextThread};
-use crate::lib::vector::VectorJoinableThread;
+use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
+use crate::lib::vector::vector;
 use crate::src::api::api::{register_extension, validate_callback_info_value};
 use crate::src::base::logging::{check, check_eq};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
@@ -71,7 +71,7 @@ pub struct DeoptimizeCodeThread {
 impl DeoptimizeCodeThread {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const DEOPTIMIZE_CODE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_CODE_THREAD_VTABLE);
         Persistent::<Context>::destroy(&raw mut (*this).context);
         SandboxableThread::destroy(this as *mut SandboxableThread);
     }
@@ -82,7 +82,7 @@ impl DeoptimizeCodeThread {
             this as *mut SandboxableThread,
             &ThreadOptions::with_name(c"DeoptimizeCodeThread".as_ptr(), 0),
         );
-        (*this).base.base.vptr = &raw const DEOPTIMIZE_CODE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_CODE_THREAD_VTABLE);
         (*this).isolate = isolate;
         (*this).context = Persistent::<Context>::with_isolate(isolate, context);
         (*this).source = trigger;
@@ -225,7 +225,7 @@ pub unsafe fn test_lazy_deoptimization_multithread() {
             context,
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Object::set(
+            Maybe::<bool>::from_just_move(&mut Object::set(
                 Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                 context,
                 Local::<Value>::from_local(v8_str(c"unlock_for_deoptimization".as_ptr())),
@@ -247,7 +247,7 @@ pub unsafe fn test_lazy_deoptimization_multithread() {
         check!(Value::is_number(Local::<Value>::arrow(&raw const v)), c"v->IsNumber()");
         check_eq!(
             1,
-            rt::f64_to_i32(Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            rt::f64_to_i32(Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&raw const v),
                 context
             ))),
@@ -320,7 +320,7 @@ pub unsafe fn test_lazy_deoptimization_multithread_with_natives() {
             context,
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Object::set(
+            Maybe::<bool>::from_just_move(&mut Object::set(
                 Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                 context,
                 Local::<Value>::from_local(v8_str(c"unlock_for_deoptimization".as_ptr())),
@@ -343,7 +343,7 @@ pub unsafe fn test_lazy_deoptimization_multithread_with_natives() {
         check!(Value::is_number(Local::<Value>::arrow(&raw const v)), c"v->IsNumber()");
         check_eq!(
             1,
-            rt::f64_to_i32(Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            rt::f64_to_i32(Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&raw const v),
                 context
             ))),
@@ -416,7 +416,7 @@ pub unsafe fn test_eager_deoptimization_multithread() {
             context,
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Object::set(
+            Maybe::<bool>::from_just_move(&mut Object::set(
                 Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                 context,
                 Local::<Value>::from_local(v8_str(c"unlock_for_deoptimization".as_ptr())),
@@ -438,7 +438,7 @@ pub unsafe fn test_eager_deoptimization_multithread() {
         check!(Value::is_number(Local::<Value>::arrow(&raw const v)), c"v->IsNumber()");
         check_eq!(
             1,
-            rt::f64_to_i32(Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            rt::f64_to_i32(Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&raw const v),
                 context
             ))),
@@ -474,20 +474,27 @@ pub struct KangarooThread {
 }
 
 impl KangarooThread {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const KangarooThreadVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const KANGAROO_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(KANGAROO_THREAD_VTABLE);
         Persistent::<Context>::destroy(&raw mut (*this).context);
         SandboxableThread::destroy(this as *mut SandboxableThread);
     }
+}
 
+rt::forward!(KangarooThread as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl KangarooThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
         SandboxableThread::construct(
             this as *mut SandboxableThread,
             &ThreadOptions::with_name(c"KangarooThread".as_ptr(), 0),
         );
-        (*this).base.base.vptr = &raw const KANGAROO_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(KANGAROO_THREAD_VTABLE);
         (*this).isolate = isolate;
         (*this).context = Persistent::<Context>::with_isolate(isolate, context);
     }
@@ -504,7 +511,7 @@ impl KangarooThread {
             check!(Value::is_number(Local::<Value>::arrow(&raw const v)), c"v->IsNumber()");
             check_eq!(
                 30,
-                rt::f64_to_i32(Maybe::<f64>::from_just_mut(&mut Value::number_value(
+                rt::f64_to_i32(Maybe::<f64>::from_just_move(&mut Value::number_value(
                     Local::<Value>::arrow(&raw const v),
                     context
                 ))),
@@ -521,7 +528,7 @@ impl KangarooThread {
             check!(Value::is_number(Local::<Value>::arrow(&raw const v)), c"v->IsNumber()");
             check_eq!(
                 30,
-                rt::f64_to_i32(Maybe::<f64>::from_just_mut(&mut Value::number_value(
+                rt::f64_to_i32(Maybe::<f64>::from_just_move(&mut Value::number_value(
                     Local::<Value>::arrow(&raw const v),
                     context
                 ))),
@@ -562,7 +569,7 @@ pub unsafe fn test_kangaroo_isolates() {
     rt::object!(create_params = CreateParams::construct());
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
-    rt::scoped!(UniquePtrKangarooThread, thread1 = UniquePtrKangarooThread::new());
+    rt::scoped!(unique_ptr<KangarooThread, default_delete<KangarooThread>>, thread1 = unique_ptr::<KangarooThread, default_delete<KangarooThread>>::new());
     {
         rt::object!(locker = Locker::construct(isolate));
         let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
@@ -581,7 +588,7 @@ pub unsafe fn test_kangaroo_isolates() {
         compile_run_str(c"function getValue() { return 30; }".as_ptr());
         let p = rt::operator_new(size_of::<KangarooThread>()) as *mut KangarooThread;
         KangarooThread::construct(p, isolate, context);
-        UniquePtrKangarooThread::reset_kangaroo_thread(&raw mut thread1, p);
+        unique_ptr::<KangarooThread, default_delete<KangarooThread>>::reset_ptr::<(), (), ()>(&raw mut thread1, p);
     }
     check!(Thread::start(&raw mut (*thread1.arrow()).base.base), c"thread1->Start()");
     Thread::join(&raw mut (*thread1.arrow()).base.base);
@@ -608,7 +615,7 @@ pub unsafe fn calc_fib_and_check(context: Local<Context>) {
     check!(Value::is_number(Local::<Value>::arrow(&raw const v)), c"v->IsNumber()");
     check_eq!(
         55,
-        rt::f64_to_i32(Maybe::<f64>::from_just_mut(&mut Value::number_value(
+        rt::f64_to_i32(Maybe::<f64>::from_just_move(&mut Value::number_value(
             Local::<Value>::arrow(&raw const v),
             context
         ))),
@@ -639,13 +646,13 @@ impl ThreadWithSemaphore {
             this as *mut SandboxableThread,
             &ThreadOptions::with_name((*joinable_thread).name, 0),
         );
-        (*this).base.base.vptr = &raw const THREAD_WITH_SEMAPHORE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREAD_WITH_SEMAPHORE_VTABLE);
         (*this).joinable_thread = joinable_thread;
     }
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        ((**((*this).joinable_thread as *const *const JoinableThreadVtable)).run)((*this).joinable_thread);
+        JoinableThread::run((*this).joinable_thread);
         Semaphore::signal(&raw mut (*(*this).joinable_thread).semaphore);
     }
 }
@@ -663,15 +670,18 @@ pub struct ThreadWithSemaphoreVtable {
 impl JoinableThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, name: *const i8) {
-        (*this).vptr = &raw const JOINABLE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(JOINABLE_THREAD_VTABLE);
         (*this).name = name;
         Semaphore::construct(&raw mut (*this).semaphore, 0);
         ThreadWithSemaphore::construct(&raw mut (*this).thread, this);
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const JoinableThreadVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const JOINABLE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(JOINABLE_THREAD_VTABLE);
         ThreadWithSemaphore::destroy(&raw mut (*this).thread);
         Semaphore::destroy(&raw mut (*this).semaphore);
     }
@@ -686,6 +696,9 @@ impl JoinableThread {
         Semaphore::wait(&raw mut (*this).semaphore);
         Thread::join(&raw mut (*this).thread.base.base);
     }
+
+    #[inline(always)]
+    pub unsafe fn run(this: *mut Self) { ((**(this as *const *const JoinableThreadVtable)).run)(this) }
 }
 
 impl ThreadWithSemaphore {
@@ -744,7 +757,7 @@ impl IsolateLockingThreadWithLocalContext {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         JoinableThread::construct(this as *mut JoinableThread, c"IsolateLockingThread".as_ptr());
-        (*this).base.vptr = &raw const ISOLATE_LOCKING_THREAD_WITH_LOCAL_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ISOLATE_LOCKING_THREAD_WITH_LOCAL_CONTEXT_VTABLE);
         (*this).isolate = isolate;
     }
 
@@ -795,19 +808,27 @@ pub static ISOLATE_LOCKING_THREAD_WITH_LOCAL_CONTEXT_VTABLE: rt::Const<(
     },
 },));
 
-pub unsafe fn start_join_and_delete_threads(threads: *const VectorJoinableThread) {
-    for thread in rt::each(VectorJoinableThread::begin_const(threads).__i, VectorJoinableThread::end_const(threads).__i)
-    {
+pub unsafe fn start_join_and_delete_threads(
+    threads: *const vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
+) {
+    for thread in rt::each(
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::begin(threads).__i,
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::end(threads).__i,
+    ) {
         JoinableThread::start(*thread);
     }
-    for thread in rt::each(VectorJoinableThread::begin_const(threads).__i, VectorJoinableThread::end_const(threads).__i)
-    {
+    for thread in rt::each(
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::begin(threads).__i,
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::end(threads).__i,
+    ) {
         JoinableThread::join(*thread);
     }
-    for thread in rt::each(VectorJoinableThread::begin_const(threads).__i, VectorJoinableThread::end_const(threads).__i)
-    {
+    for thread in rt::each(
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::begin(threads).__i,
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::end(threads).__i,
+    ) {
         if !(*thread).is_null() {
-            ((**(*thread as *const *const JoinableThreadVtable)).delete)(*thread);
+            JoinableThread::delete(*thread);
         }
     }
 }
@@ -815,8 +836,11 @@ pub unsafe fn start_join_and_delete_threads(threads: *const VectorJoinableThread
 /// Run many threads all locking on the same isolate
 pub unsafe fn test_isolate_locking_stress() {
     let n_threads: i32 = 100;
-    rt::scoped!(VectorJoinableThread, threads = VectorJoinableThread::new());
-    VectorJoinableThread::reserve(&raw mut threads, n_threads as usize);
+    rt::scoped!(
+        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
+        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+    );
+    vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::reserve(&raw mut threads, n_threads as usize);
     rt::object!(create_params = CreateParams::construct());
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
@@ -824,7 +848,10 @@ pub unsafe fn test_isolate_locking_stress() {
         let p = rt::operator_new(size_of::<IsolateLockingThreadWithLocalContext>())
             as *mut IsolateLockingThreadWithLocalContext;
         IsolateLockingThreadWithLocalContext::construct(p, isolate);
-        VectorJoinableThread::push_back_move_move(&raw mut threads, p as *mut JoinableThread);
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::push_back_move(
+            &raw mut threads,
+            p as *mut JoinableThread,
+        );
     }
     start_join_and_delete_threads(&raw const threads);
     Isolate::dispose(isolate);
@@ -860,7 +887,7 @@ impl IsolateNestedLockingThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         JoinableThread::construct(this as *mut JoinableThread, c"IsolateNestedLocking".as_ptr());
-        (*this).base.vptr = &raw const ISOLATE_NESTED_LOCKING_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ISOLATE_NESTED_LOCKING_THREAD_VTABLE);
         (*this).isolate = isolate;
     }
 
@@ -916,12 +943,18 @@ pub unsafe fn test_isolate_nested_locking() {
     rt::object!(create_params = CreateParams::construct());
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
-    rt::scoped!(VectorJoinableThread, threads = VectorJoinableThread::new());
-    VectorJoinableThread::reserve(&raw mut threads, n_threads as usize);
+    rt::scoped!(
+        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
+        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+    );
+    vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::reserve(&raw mut threads, n_threads as usize);
     for _ in 0..n_threads {
         let p = rt::operator_new(size_of::<IsolateNestedLockingThread>()) as *mut IsolateNestedLockingThread;
         IsolateNestedLockingThread::construct(p, isolate);
-        VectorJoinableThread::push_back_move_move(&raw mut threads, p as *mut JoinableThread);
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::push_back_move(
+            &raw mut threads,
+            p as *mut JoinableThread,
+        );
     }
     start_join_and_delete_threads(&raw const threads);
     Isolate::dispose(isolate);
@@ -958,7 +991,7 @@ impl SeparateIsolatesLocksNonexclusiveThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate1: *mut Isolate, isolate2: *mut Isolate) {
         JoinableThread::construct(this as *mut JoinableThread, c"SeparateIsolatesLocksNonexclusiveThread".as_ptr());
-        (*this).base.vptr = &raw const SEPARATE_ISOLATES_LOCKS_NONEXCLUSIVE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SEPARATE_ISOLATES_LOCKS_NONEXCLUSIVE_THREAD_VTABLE);
         (*this).isolate1 = isolate1;
         (*this).isolate2 = isolate2;
     }
@@ -1013,13 +1046,19 @@ pub unsafe fn test_separate_isolates_locks_nonexclusive() {
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate1 = Isolate::make(create_params);
     let isolate2 = Isolate::make(create_params);
-    rt::scoped!(VectorJoinableThread, threads = VectorJoinableThread::new());
-    VectorJoinableThread::reserve(&raw mut threads, n_threads as usize);
+    rt::scoped!(
+        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
+        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+    );
+    vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::reserve(&raw mut threads, n_threads as usize);
     for _ in 0..n_threads {
         let p = rt::operator_new(size_of::<SeparateIsolatesLocksNonexclusiveThread>())
             as *mut SeparateIsolatesLocksNonexclusiveThread;
         SeparateIsolatesLocksNonexclusiveThread::construct(p, isolate1, isolate2);
-        VectorJoinableThread::push_back_move_move(&raw mut threads, p as *mut JoinableThread);
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::push_back_move(
+            &raw mut threads,
+            p as *mut JoinableThread,
+        );
     }
     start_join_and_delete_threads(&raw const threads);
     Isolate::dispose(isolate2);
@@ -1051,19 +1090,26 @@ pub struct LockIsolateAndCalculateFibSharedContextThread {
 }
 
 impl LockIsolateAndCalculateFibSharedContextThread {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const LOCK_ISOLATE_AND_CALCULATE_FIB_SHARED_CONTEXT_THREAD_VTABLE.0.0.slots as *const rt::Table;
-        Persistent::<Context>::destroy(&raw mut (*this).context);
-        JoinableThread::destroy(this as *mut JoinableThread);
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const LockIsolateAndCalculateFibSharedContextThreadVtable)).delete)(this)
     }
 
     #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = rt::table!(LOCK_ISOLATE_AND_CALCULATE_FIB_SHARED_CONTEXT_THREAD_VTABLE);
+        Persistent::<Context>::destroy(&raw mut (*this).context);
+        JoinableThread::destroy(this as *mut JoinableThread);
+    }
+}
+
+rt::forward!(LockIsolateAndCalculateFibSharedContextThread as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl LockIsolateAndCalculateFibSharedContextThread {
+    #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
         JoinableThread::construct(this as *mut JoinableThread, c"LockIsolateAndCalculateFibThread".as_ptr());
-        (*this).base.vptr =
-            &raw const LOCK_ISOLATE_AND_CALCULATE_FIB_SHARED_CONTEXT_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOCK_ISOLATE_AND_CALCULATE_FIB_SHARED_CONTEXT_THREAD_VTABLE);
         (*this).isolate = isolate;
         (*this).context = Persistent::<Context>::with_isolate(isolate, context);
     }
@@ -1123,7 +1169,7 @@ impl LockerUnlockerThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         JoinableThread::construct(this as *mut JoinableThread, c"LockerUnlockerThread".as_ptr());
-        (*this).base.vptr = &raw const LOCKER_UNLOCKER_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOCKER_UNLOCKER_THREAD_VTABLE);
         (*this).isolate = isolate;
     }
 
@@ -1193,15 +1239,21 @@ pub static LOCKER_UNLOCKER_THREAD_VTABLE: rt::Const<(rt::VTable<LockerUnlockerTh
 /// Use unlocker inside of a Locker, multiple threads.
 pub unsafe fn test_locker_unlocker() {
     let n_threads: i32 = 100;
-    rt::scoped!(VectorJoinableThread, threads = VectorJoinableThread::new());
-    VectorJoinableThread::reserve(&raw mut threads, n_threads as usize);
+    rt::scoped!(
+        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
+        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+    );
+    vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::reserve(&raw mut threads, n_threads as usize);
     rt::object!(create_params = CreateParams::construct());
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     for _ in 0..n_threads {
         let p = rt::operator_new(size_of::<LockerUnlockerThread>()) as *mut LockerUnlockerThread;
         LockerUnlockerThread::construct(p, isolate);
-        VectorJoinableThread::push_back_move_move(&raw mut threads, p as *mut JoinableThread);
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::push_back_move(
+            &raw mut threads,
+            p as *mut JoinableThread,
+        );
     }
     start_join_and_delete_threads(&raw const threads);
     Isolate::dispose(isolate);
@@ -1237,7 +1289,7 @@ impl LockTwiceAndUnlockThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         JoinableThread::construct(this as *mut JoinableThread, c"LockTwiceAndUnlockThread".as_ptr());
-        (*this).base.vptr = &raw const LOCK_TWICE_AND_UNLOCK_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOCK_TWICE_AND_UNLOCK_THREAD_VTABLE);
         (*this).isolate = isolate;
     }
 
@@ -1305,15 +1357,21 @@ pub static LOCK_TWICE_AND_UNLOCK_THREAD_VTABLE: rt::Const<(rt::VTable<LockTwiceA
 /// Use Unlocker inside two Lockers.
 pub unsafe fn test_lock_twice_and_unlock() {
     let n_threads: i32 = 100;
-    rt::scoped!(VectorJoinableThread, threads = VectorJoinableThread::new());
-    VectorJoinableThread::reserve(&raw mut threads, n_threads as usize);
+    rt::scoped!(
+        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
+        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+    );
+    vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::reserve(&raw mut threads, n_threads as usize);
     rt::object!(create_params = CreateParams::construct());
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     for _ in 0..n_threads {
         let p = rt::operator_new(size_of::<LockTwiceAndUnlockThread>()) as *mut LockTwiceAndUnlockThread;
         LockTwiceAndUnlockThread::construct(p, isolate);
-        VectorJoinableThread::push_back_move_move(&raw mut threads, p as *mut JoinableThread);
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::push_back_move(
+            &raw mut threads,
+            p as *mut JoinableThread,
+        );
     }
     start_join_and_delete_threads(&raw const threads);
     Isolate::dispose(isolate);
@@ -1350,17 +1408,14 @@ impl LockAndUnlockDifferentIsolatesThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate1: *mut Isolate, isolate2: *mut Isolate) {
         JoinableThread::construct(this as *mut JoinableThread, c"LockAndUnlockDifferentIsolatesThread".as_ptr());
-        (*this).base.vptr = &raw const LOCK_AND_UNLOCK_DIFFERENT_ISOLATES_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOCK_AND_UNLOCK_DIFFERENT_ISOLATES_THREAD_VTABLE);
         (*this).isolate1 = isolate1;
         (*this).isolate2 = isolate2;
     }
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrLockIsolateAndCalculateFibSharedContextThread,
-            thread = UniquePtrLockIsolateAndCalculateFibSharedContextThread::new()
-        );
+        rt::scoped!(unique_ptr<LockIsolateAndCalculateFibSharedContextThread, default_delete<LockIsolateAndCalculateFibSharedContextThread>>, thread = unique_ptr::<LockIsolateAndCalculateFibSharedContextThread, default_delete<LockIsolateAndCalculateFibSharedContextThread>>::new());
         rt::object!(lock1 = Locker::construct((*this).isolate1));
         check!(Locker::is_locked((*this).isolate1), c"v8::Locker::IsLocked(isolate1_)");
         check!(!Locker::is_locked((*this).isolate2), c"!v8::Locker::IsLocked(isolate2_)");
@@ -1384,7 +1439,10 @@ impl LockAndUnlockDifferentIsolatesThread {
             let p = rt::operator_new(size_of::<LockIsolateAndCalculateFibSharedContextThread>())
                 as *mut LockIsolateAndCalculateFibSharedContextThread;
             LockIsolateAndCalculateFibSharedContextThread::construct(p, (*this).isolate1, context1);
-            UniquePtrLockIsolateAndCalculateFibSharedContextThread::reset_lock_isolate_and_calculate_fib_shared_context_thread(&raw mut thread, p);
+            unique_ptr::<
+                LockIsolateAndCalculateFibSharedContextThread,
+                default_delete<LockIsolateAndCalculateFibSharedContextThread>,
+            >::reset_ptr::<(), (), ()>(&raw mut thread, p);
         }
         {
             rt::object!(unlock1 = Unlocker::construct((*this).isolate1));
@@ -1487,7 +1545,7 @@ pub struct LockUnlockLockThread {
 impl LockUnlockLockThread {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const LOCK_UNLOCK_LOCK_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOCK_UNLOCK_LOCK_THREAD_VTABLE);
         Persistent::<Context>::destroy(&raw mut (*this).context);
         JoinableThread::destroy(this as *mut JoinableThread);
     }
@@ -1495,7 +1553,7 @@ impl LockUnlockLockThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
         JoinableThread::construct(this as *mut JoinableThread, c"LockUnlockLockThread".as_ptr());
-        (*this).base.vptr = &raw const LOCK_UNLOCK_LOCK_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOCK_UNLOCK_LOCK_THREAD_VTABLE);
         (*this).isolate = isolate;
         (*this).context = Persistent::<Context>::with_isolate(isolate, context);
     }
@@ -1558,8 +1616,11 @@ pub unsafe fn test_lock_unlock_lock_multithreaded() {
     rt::object!(create_params = CreateParams::construct());
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
-    rt::scoped!(VectorJoinableThread, threads = VectorJoinableThread::new());
-    VectorJoinableThread::reserve(&raw mut threads, n_threads as usize);
+    rt::scoped!(
+        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
+        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+    );
+    vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::reserve(&raw mut threads, n_threads as usize);
     {
         rt::object!(locker_ = Locker::construct(isolate));
         let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
@@ -1577,7 +1638,10 @@ pub unsafe fn test_lock_unlock_lock_multithreaded() {
         for _ in 0..n_threads {
             let p = rt::operator_new(size_of::<LockUnlockLockThread>()) as *mut LockUnlockLockThread;
             LockUnlockLockThread::construct(p, isolate, context);
-            VectorJoinableThread::push_back_move_move(&raw mut threads, p as *mut JoinableThread);
+            vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::push_back_move(
+                &raw mut threads,
+                p as *mut JoinableThread,
+            );
         }
     }
     start_join_and_delete_threads(&raw const threads);
@@ -1610,7 +1674,7 @@ pub struct LockUnlockLockDefaultIsolateThread {
 impl LockUnlockLockDefaultIsolateThread {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE);
         Persistent::<Context>::destroy(&raw mut (*this).context);
         JoinableThread::destroy(this as *mut JoinableThread);
     }
@@ -1618,7 +1682,7 @@ impl LockUnlockLockDefaultIsolateThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, context: Local<Context>) {
         JoinableThread::construct(this as *mut JoinableThread, c"LockUnlockLockDefaultIsolateThread".as_ptr());
-        (*this).base.vptr = &raw const LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE);
         (*this).context = Persistent::<Context>::with_isolate(CcTest::isolate(), context);
     }
 
@@ -1673,8 +1737,11 @@ pub static LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE: rt::Const<(
 /// Locker inside an Unlocker inside a Locker for default isolate.
 pub unsafe fn test_lock_unlock_lock_default_isolate_multithreaded() {
     let n_threads: i32 = 100;
-    rt::scoped!(VectorJoinableThread, threads = VectorJoinableThread::new());
-    VectorJoinableThread::reserve(&raw mut threads, n_threads as usize);
+    rt::scoped!(
+        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
+        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+    );
+    vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::reserve(&raw mut threads, n_threads as usize);
     Isolate::exit(CcTest::isolate());
     {
         rt::object!(locker_ = Locker::construct(CcTest::isolate()));
@@ -1694,7 +1761,10 @@ pub unsafe fn test_lock_unlock_lock_default_isolate_multithreaded() {
             let p = rt::operator_new(size_of::<LockUnlockLockDefaultIsolateThread>())
                 as *mut LockUnlockLockDefaultIsolateThread;
             LockUnlockLockDefaultIsolateThread::construct(p, context);
-            VectorJoinableThread::push_back_move_move(&raw mut threads, p as *mut JoinableThread);
+            vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::push_back_move(
+                &raw mut threads,
+                p as *mut JoinableThread,
+            );
         }
     }
     start_join_and_delete_threads(&raw const threads);
@@ -1787,7 +1857,7 @@ impl IsolateGenesisThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, count: i32, extension_names: *mut *const i8) {
         JoinableThread::construct(this as *mut JoinableThread, c"IsolateGenesisThread".as_ptr());
-        (*this).base.vptr = &raw const ISOLATE_GENESIS_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ISOLATE_GENESIS_THREAD_VTABLE);
         (*this).count = count;
         (*this).extension_names = extension_names;
     }
@@ -1855,12 +1925,18 @@ pub unsafe fn test_extensions_registration() {
     for name in rt::values_in(&raw const extension_names) {
         register_extension(make_unique(name, *SIMPLE_EXTENSION_SOURCE.p(), 0, std::ptr::null_mut::<*const i8>(), -1));
     }
-    rt::scoped!(VectorJoinableThread, threads = VectorJoinableThread::new());
-    VectorJoinableThread::reserve(&raw mut threads, n_threads as usize);
+    rt::scoped!(
+        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
+        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+    );
+    vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::reserve(&raw mut threads, n_threads as usize);
     for _ in 0..n_threads {
         let p = rt::operator_new(size_of::<IsolateGenesisThread>()) as *mut IsolateGenesisThread;
         IsolateGenesisThread::construct(p, 8, &raw mut extension_names as *mut *const i8);
-        VectorJoinableThread::push_back_move_move(&raw mut threads, p as *mut JoinableThread);
+        vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::push_back_move(
+            &raw mut threads,
+            p as *mut JoinableThread,
+        );
     }
     start_join_and_delete_threads(&raw const threads);
 }

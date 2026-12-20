@@ -14,7 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/random/internal/wide_multiply.h
 
-use crate::lib::absl::numeric::int128::{mul, shr, uint128};
+use crate::lib::absl::numeric::int128::{Uint128, mul, shr};
 
 /// wide_multiply<T> multiplies two N-bit values to a 2N-bit result.
 #[repr(C)]
@@ -48,13 +48,13 @@ impl wide_multiply<u32> {
 
 impl wide_multiply<usize> {
     #[inline]
-    pub unsafe fn multiply(a: usize, b: usize) -> uint128 { mul(uint128::from_usize(a), uint128::from_usize(b)) }
+    pub unsafe fn multiply(a: usize, b: usize) -> Uint128 { mul(Uint128::from_usize(a), Uint128::from_usize(b)) }
 
     #[inline]
-    pub unsafe fn hi(r: uint128) -> usize { shr(r, 64).to_usize() }
+    pub unsafe fn hi(r: Uint128) -> usize { shr(r, 64).to_usize() }
 
     #[inline]
-    pub unsafe fn lo(r: uint128) -> usize { r.to_usize() }
+    pub unsafe fn lo(r: Uint128) -> usize { r.to_usize() }
 }
 
 impl wide_multiply<u16> {

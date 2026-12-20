@@ -28,9 +28,8 @@
 //
 // From third_party/abseil-cpp/absl/flags/flag.h
 
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::lib::absl::flags::internal::flag::{
-    Flag, FlagImpl, FlagImplPeer, FlagValueHeapAllocated, FlagValueSequenceLocked, Get, GetU, New, Read,
+    Flag, FlagImpl, FlagImplPeer, FlagValue, FlagValueSequenceLocked, Get, GetU, GetWithSequenceLock, New, Read,
 };
 
 /// get_flag()
@@ -58,17 +57,15 @@ pub unsafe fn get_flag_bool(flag: *const Flag<bool>) -> bool { FlagImplPeer::inv
 pub unsafe fn get_flag_3<T: Copy, U: Copy>(flag: *const Flag<T, U>) -> T
 where
     GetU<T>: New,
-    U: Get<T>,
+    U: GetWithSequenceLock<T>,
     FlagImpl: Read<T>,
 {
     FlagImplPeer::invoke_get::<T, U>(flag)
 }
 
-pub unsafe fn get_flag<T: Copy>(ret: *mut T, flag: *const Flag<T, FlagValueHeapAllocated<T>>)
+pub unsafe fn get_flag<T: Copy>(ret: *mut T, flag: *const Flag<T, FlagValue<T>>)
 where
-    GetU<T>: rt::Destroy,
-    T: ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>
-        + ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    Flag<T, FlagValue<T>>: Get<T>,
 {
     FlagImplPeer::invoke_get_3::<T>(ret, flag);
 }

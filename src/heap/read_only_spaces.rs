@@ -4,27 +4,25 @@
 //
 // From src/heap/read-only-spaces.cc, src/heap/read-only-spaces.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Construct, Destroy};
 use crate::include::v8_internal::{ExternalPointerTag, KB, NULL_ADDRESS};
-use crate::include::v8_platform::{PageAllocator, PageAllocatorPermission, PageAllocatorVtable};
-use crate::include::v8_profiler::New;
-use crate::lib::atomic::{AtomicBaseIsize, AtomicIsize, AtomicPtr};
+use crate::include::v8_maybe::Destroy;
+use crate::include::v8_platform::{PageAllocator, PageAllocatorPermission};
+use crate::lib::atomic::{AtomicBaseTrue, AtomicPtr, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::memory::{UniquePtrReadOnlyHeap, UniquePtrSharedReadOnlySpace};
+use crate::lib::memory::{Construct, Delete, NewWith3T, allocator, default_delete, unique_ptr};
 use crate::lib::optional::optional;
-use crate::lib::vector::{VectorExternalPointerRegistryEntry, VectorReadOnlyPage, VectorTrustedPointerRegistryEntry};
-use crate::opaque::ClearFreedMemoryModeTag;
+use crate::lib::vector::vector;
 use crate::src::base::build_config::{MINIMUM_OS_PAGE_SIZE, REGULAR_PAGE_SIZE};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{
-    check, check_eq_3, check_implies, check_le, check_not_null, cmp_eq_impl_13, unreachable, v8_fatal,
+    check, check_eq_3, check_implies, check_le, check_not_null, cmp_eq_impl_i32_lhs, cmp_le_impl_i32_lhs, unreachable,
+    v8_fatal,
 };
 use crate::src::base::macros::{round_down_usize, round_up_usize};
 use crate::src::base::numerics::safe_conversions::checked_cast_i32_usize;
 use crate::src::base::platform::platform::OS;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::ClearFreedMemoryMode;
 use crate::src::common::globals::{AllocationAlignment, AllocationSpace, AllocationType, Executability};
-use crate::src::copies::base::logging::cmp_le_impl_usize_3;
 use crate::src::copies::base::macros::is_aligned_usize_i32;
 use crate::src::copies::lib::memory::make_unique_shared_read_only_space;
 use crate::src::execution::isolate::Isolate;
@@ -34,13 +32,13 @@ use crate::src::heap::allocation_stats::AllocationStats;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::large_page::AllowFrom;
 use crate::src::heap::main_allocator::MainAllocator;
 use crate::src::heap::memory_allocator::MemoryAllocator;
 use crate::src::heap::memory_chunk::{MemoryChunk, MemoryChunkFlag};
 use crate::src::heap::memory_chunk_layout::MemoryChunkLayout;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::init::isolate_group::IsolateGroup;
+use crate::src::objects::casting::AllowFromWithPage;
 use crate::src::objects::heap_object::{HeapObject, is_free_space_or_filler};
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
@@ -87,23 +85,20 @@ impl CastTraitsReadOnlyPage {
     pub unsafe fn allow_from(page: *const BasePage) -> bool { BasePage::is_read_only_page(page) }
 }
 
-impl AllowFrom for CastTraitsReadOnlyPage {
-    #[inline(always)]
-    unsafe fn allow_from(page: *const BasePage) -> bool { CastTraitsReadOnlyPage::allow_from(page) }
-}
+rt::forward!(CastTraitsReadOnlyPage as AllowFromWithPage: allow_from(page: *const BasePage) -> bool = Self::allow_from);
 
 /// -----------------------------------------------------------------------------
 /// Artifacts used to construct a new SharedReadOnlySpace
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlyArtifacts {
-    pub pages: VectorReadOnlyPage,
+    pub pages: vector<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>,
     pub stats: AllocationStats,
-    pub shared_read_only_space: UniquePtrSharedReadOnlySpace,
-    pub read_only_heap: UniquePtrReadOnlyHeap,
+    pub shared_read_only_space: unique_ptr<SharedReadOnlySpace, default_delete<SharedReadOnlySpace>>,
+    pub read_only_heap: unique_ptr<ReadOnlyHeap, default_delete<ReadOnlyHeap>>,
     pub initial_next_unique_sfi_id: u32,
-    pub external_pointer_registry: VectorExternalPointerRegistryEntry,
-    pub trusted_pointer_registry: VectorTrustedPointerRegistryEntry,
+    pub external_pointer_registry: vector<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>,
+    pub trusted_pointer_registry: vector<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>,
     pub page_allocator: *mut PageAllocator,
 }
 
@@ -136,18 +131,22 @@ impl TrustedPointerRegistryEntry {
 impl ReadOnlyArtifacts {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).pages = VectorReadOnlyPage::new();
+        (*this).pages = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::new();
         AllocationStats::construct(&raw mut (*this).stats);
-        (*this).shared_read_only_space = UniquePtrSharedReadOnlySpace::new();
-        (*this).read_only_heap = UniquePtrReadOnlyHeap::new();
+        (*this).shared_read_only_space = unique_ptr::<SharedReadOnlySpace, default_delete<SharedReadOnlySpace>>::new();
+        (*this).read_only_heap = unique_ptr::<ReadOnlyHeap, default_delete<ReadOnlyHeap>>::new();
         (*this).initial_next_unique_sfi_id = 0;
-        (*this).external_pointer_registry = VectorExternalPointerRegistryEntry::new();
-        (*this).trusted_pointer_registry = VectorTrustedPointerRegistryEntry::new();
+        (*this).external_pointer_registry =
+            vector::<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>::new();
+        (*this).trusted_pointer_registry =
+            vector::<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>::new();
         (*this).page_allocator = std::ptr::null_mut::<PageAllocator>();
     }
 
     #[inline]
-    pub unsafe fn pages(this: *mut Self) -> *mut VectorReadOnlyPage { &raw mut (*this).pages }
+    pub unsafe fn pages(this: *mut Self) -> *mut vector<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>> {
+        &raw mut (*this).pages
+    }
 
     #[inline]
     pub unsafe fn accounting_stats(this: *const Self) -> *const AllocationStats { &raw const (*this).stats }
@@ -167,44 +166,45 @@ impl ReadOnlyArtifacts {
     pub unsafe fn initial_next_unique_sfi_id(this: *const Self) -> u32 { (*this).initial_next_unique_sfi_id }
 
     #[inline]
-    pub unsafe fn set_external_pointer_registry(this: *mut Self, registry: *mut VectorExternalPointerRegistryEntry) {
-        VectorExternalPointerRegistryEntry::assign_move(&raw mut (*this).external_pointer_registry, registry);
+    pub unsafe fn set_external_pointer_registry(
+        this: *mut Self,
+        registry: *mut vector<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>,
+    ) {
+        vector::<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>::assign_move(
+            &raw mut (*this).external_pointer_registry,
+            registry,
+        );
     }
 
     #[inline]
-    pub unsafe fn external_pointer_registry(this: *const Self) -> *const VectorExternalPointerRegistryEntry {
+    pub unsafe fn external_pointer_registry(
+        this: *const Self,
+    ) -> *const vector<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>> {
         &raw const (*this).external_pointer_registry
     }
 
     #[inline]
-    pub unsafe fn set_trusted_pointer_registry(this: *mut Self, registry: *mut VectorTrustedPointerRegistryEntry) {
-        VectorTrustedPointerRegistryEntry::assign_move(&raw mut (*this).trusted_pointer_registry, registry);
+    pub unsafe fn set_trusted_pointer_registry(
+        this: *mut Self,
+        registry: *mut vector<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>,
+    ) {
+        vector::<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>::assign_move(
+            &raw mut (*this).trusted_pointer_registry,
+            registry,
+        );
     }
 
     #[inline]
-    pub unsafe fn trusted_pointer_registry(this: *const Self) -> *const VectorTrustedPointerRegistryEntry {
+    pub unsafe fn trusted_pointer_registry(
+        this: *const Self,
+    ) -> *const vector<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>> {
         &raw const (*this).trusted_pointer_registry
     }
 }
 
-impl Construct for ReadOnlyArtifacts {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { ReadOnlyArtifacts::construct(this) }
-}
-
-impl New<u32, usize, ExternalPointerTag> for ExternalPointerRegistryEntry {
-    #[inline(always)]
-    unsafe fn new(handle: u32, value: usize, tag: ExternalPointerTag) -> Self {
-        ExternalPointerRegistryEntry::new(handle, value, tag)
-    }
-}
-
-impl New<u32, usize, TrustedPointerTag> for TrustedPointerRegistryEntry {
-    #[inline(always)]
-    unsafe fn new(handle: u32, value: usize, tag: TrustedPointerTag) -> Self {
-        TrustedPointerRegistryEntry::new(handle, value, tag)
-    }
-}
+rt::forward!(ReadOnlyArtifacts as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(ExternalPointerRegistryEntry as NewWith3T<u32, usize, ExternalPointerTag, (), ()>: new(handle: u32, value: usize, tag: ExternalPointerTag) -> Self = Self::new);
+rt::forward!(TrustedPointerRegistryEntry as NewWith3T<u32, usize, TrustedPointerTag, (), ()>: new(handle: u32, value: usize, tag: TrustedPointerTag) -> Self = Self::new);
 
 /// -----------------------------------------------------------------------------
 /// Read Only space for all Immortal Immovable and Immutable objects
@@ -215,7 +215,7 @@ pub struct ReadOnlySpace {
     pub is_marked_read_only: bool,
     /// Accounting information for this space.
     pub accounting_stats: AllocationStats,
-    pub pages: VectorReadOnlyPage,
+    pub pages: vector<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>,
     pub top: usize,
     pub limit: usize,
 }
@@ -229,6 +229,14 @@ pub enum SealMode {
 }
 
 impl ReadOnlySpace {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ReadOnlySpaceVtable)).delete)(this) }
+
+    #[inline(always)]
+    pub unsafe fn dyn_tear_down(this: *mut Self, memory_allocator: *mut MemoryAllocator) {
+        ((**(this as *const *const ReadOnlySpaceVtable)).tear_down)(this, memory_allocator)
+    }
+
     #[inline]
     pub unsafe fn writable(this: *const Self) -> bool { !(*this).is_marked_read_only }
 
@@ -236,7 +244,9 @@ impl ReadOnlySpace {
     pub unsafe fn size(this: *const Self) -> usize { AllocationStats::size(&raw const (*this).accounting_stats) }
 
     #[inline]
-    pub unsafe fn pages(this: *const Self) -> *const VectorReadOnlyPage { &raw const (*this).pages }
+    pub unsafe fn pages(this: *const Self) -> *const vector<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>> {
+        &raw const (*this).pages
+    }
 
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> usize {
@@ -245,7 +255,9 @@ impl ReadOnlySpace {
 
     #[inline]
     pub unsafe fn first_page_address(this: *const Self) -> usize {
-        BasePage::chunk_address(*VectorReadOnlyPage::front_const(&raw const (*this).pages) as *const BasePage)
+        BasePage::chunk_address(*vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::front(
+            &raw const (*this).pages,
+        ) as *const BasePage)
     }
 }
 
@@ -283,13 +295,20 @@ pub struct SharedReadOnlySpace {
 }
 
 impl SharedReadOnlySpace {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SharedReadOnlySpaceVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ReadOnlySpace::destroy(this as *mut ReadOnlySpace); }
+}
 
+rt::forward!(SharedReadOnlySpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl SharedReadOnlySpace {
     #[inline]
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         ReadOnlySpace::construct(this as *mut ReadOnlySpace, heap);
-        (*this).base.base.vptr = &raw const SHARED_READ_ONLY_SPACE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SHARED_READ_ONLY_SPACE_VTABLE);
         (*this).base.is_marked_read_only = true;
     }
 }
@@ -324,28 +343,22 @@ pub static SHARED_READ_ONLY_SPACE_VTABLE: rt::Const<(rt::VTable<SharedReadOnlySp
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
 impl ReadOnlyArtifacts {
     pub unsafe fn destroy(this: *mut Self) {
         // SharedReadOnlySpace is aware that it doesn't actually own the pages.
-        let object = (*this).shared_read_only_space.arrow();
-        SharedReadOnlySpace::tear_down(object, std::ptr::null_mut::<MemoryAllocator>());
+        SharedReadOnlySpace::tear_down((*this).shared_read_only_space.arrow(), std::ptr::null_mut::<MemoryAllocator>());
         for metadata in rt::values(
-            VectorReadOnlyPage::begin(&raw mut (*this).pages).__i,
-            VectorReadOnlyPage::end(&raw mut (*this).pages).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin_mut(&raw mut (*this).pages).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end_mut(&raw mut (*this).pages).__i,
         ) {
             let chunk_address = BasePage::chunk_address(metadata as *const BasePage) as *mut rt::c_void;
             let size = round_up_usize(
                 BasePage::size(metadata as *const BasePage),
-                ((**((*this).page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(
-                    (*this).page_allocator,
-                ) as isize,
+                PageAllocator::allocate_page_size((*this).page_allocator) as isize,
             );
             check!(
-                ((**((*this).page_allocator as *const *const PageAllocatorVtable)).free_pages)(
-                    (*this).page_allocator,
-                    chunk_address,
-                    size
-                ),
+                PageAllocator::free_pages((*this).page_allocator, chunk_address, size),
                 c"page_allocator_->FreePages(chunk_address, size)"
             );
             if !metadata.is_null() {
@@ -353,18 +366,21 @@ impl ReadOnlyArtifacts {
                 rt::operator_delete(metadata as *mut rt::c_void);
             }
         }
-        VectorTrustedPointerRegistryEntry::destroy(&raw mut (*this).trusted_pointer_registry);
-        VectorExternalPointerRegistryEntry::destroy(&raw mut (*this).external_pointer_registry);
-        UniquePtrReadOnlyHeap::destroy_2::<()>(&raw mut (*this).read_only_heap);
-        UniquePtrSharedReadOnlySpace::destroy::<(), (), ()>(&raw mut (*this).shared_read_only_space);
-        VectorReadOnlyPage::destroy(&raw mut (*this).pages);
+        vector::<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>::destroy(
+            &raw mut (*this).trusted_pointer_registry,
+        );
+        vector::<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>::destroy(
+            &raw mut (*this).external_pointer_registry,
+        );
+        unique_ptr::<ReadOnlyHeap, default_delete<ReadOnlyHeap>>::destroy_2::<()>(&raw mut (*this).read_only_heap);
+        unique_ptr::<SharedReadOnlySpace, default_delete<SharedReadOnlySpace>>::destroy::<(), (), ()>(
+            &raw mut (*this).shared_read_only_space,
+        );
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::destroy(&raw mut (*this).pages);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for ReadOnlyArtifacts {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ReadOnlyArtifacts::destroy(this) }
-}
+rt::forward!(ReadOnlyArtifacts as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl ReadOnlyArtifacts {
     /// Initialize the ReadOnlyArtifacts from an Isolate that has just been created
@@ -372,15 +388,15 @@ impl ReadOnlyArtifacts {
     pub unsafe fn initialize(
         this: *mut Self,
         isolate: *mut Isolate,
-        pages: *mut VectorReadOnlyPage,
+        pages: *mut vector<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>,
         stats: *const AllocationStats,
     ) {
         (*this).page_allocator = IsolateGroup::read_only_page_allocator(Isolate::isolate_group(isolate));
-        VectorReadOnlyPage::assign_move(&raw mut (*this).pages, pages);
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::assign_move(&raw mut (*this).pages, pages);
         AllocationStats::assign(&raw mut (*this).stats, stats);
-        UniquePtrSharedReadOnlySpace::assign_move::<(), ()>(
+        unique_ptr::<SharedReadOnlySpace, default_delete<SharedReadOnlySpace>>::assign_move::<(), (), ()>(
             &raw mut (*this).shared_read_only_space,
-            &mut rt::scoped(make_unique_shared_read_only_space(Isolate::heap(isolate), this)).0,
+            &mut rt::scoped(make_unique_shared_read_only_space(Isolate::heap_mut(isolate), this)).0,
         );
     }
 
@@ -389,16 +405,22 @@ impl ReadOnlyArtifacts {
     /// is only called for the first Isolate, where the ReadOnlySpace is created
     /// during the bootstrap process.
     pub unsafe fn reinstall_read_only_space(this: *mut Self, isolate: *mut Isolate) {
-        Heap::replace_read_only_space(Isolate::heap(isolate), Self::shared_read_only_space(this));
+        Heap::replace_read_only_space(Isolate::heap_mut(isolate), Self::shared_read_only_space(this));
     }
 
     pub unsafe fn verify_heap_and_space_relationships(this: *mut Self, isolate: *mut Isolate) {
         // Confirm the Isolate is using the shared ReadOnlyHeap and ReadOnlySpace.
     }
 
-    pub unsafe fn set_read_only_heap(this: *mut Self, mut read_only_heap: UniquePtrReadOnlyHeap) {
+    pub unsafe fn set_read_only_heap(
+        this: *mut Self,
+        mut read_only_heap: unique_ptr<ReadOnlyHeap, default_delete<ReadOnlyHeap>>,
+    ) {
         let _read_only_heap = rt::guard(&raw mut read_only_heap);
-        UniquePtrReadOnlyHeap::assign_move_unique_ptr_move(&raw mut (*this).read_only_heap, &raw mut read_only_heap);
+        unique_ptr::<ReadOnlyHeap, default_delete<ReadOnlyHeap>>::assign_move_unique_ptr(
+            &raw mut (*this).read_only_heap,
+            &raw mut read_only_heap,
+        );
     }
 
     pub unsafe fn initialize_checksum(this: *mut Self, read_only_snapshot_data: *mut SnapshotData) {}
@@ -417,10 +439,10 @@ impl ReadOnlySpace {
 
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         *(this as *mut BaseSpace) = BaseSpace::new(heap, AllocationSpace::RO_SPACE);
-        (*this).base.vptr = &raw const READ_ONLY_SPACE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(READ_ONLY_SPACE_VTABLE);
         (*this).is_marked_read_only = false;
         AllocationStats::construct(&raw mut (*this).accounting_stats);
-        (*this).pages = VectorReadOnlyPage::new();
+        (*this).pages = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::new();
         (*this).top = NULL_ADDRESS;
         (*this).limit = NULL_ADDRESS;
     }
@@ -428,8 +450,8 @@ impl ReadOnlySpace {
     /// Needs to be defined in the cc file to force the vtable to be emitted in
     /// component builds.
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const READ_ONLY_SPACE_VTABLE.0.0.slots as *const rt::Table;
-        VectorReadOnlyPage::destroy(&raw mut (*this).pages);
+        (*this).base.vptr = rt::table!(READ_ONLY_SPACE_VTABLE);
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::destroy(&raw mut (*this).pages);
         BaseSpace::destroy(this as *mut BaseSpace);
     }
 }
@@ -438,7 +460,7 @@ impl SharedReadOnlySpace {
     pub unsafe fn tear_down(this: *mut Self, memory_allocator: *mut MemoryAllocator) {
         // SharedReadOnlySpaces do not tear down their own pages since they are either
         // freed down by the ReadOnlyArtifacts that contains them.
-        VectorReadOnlyPage::clear(&raw mut (*this).base.pages);
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::clear(&raw mut (*this).base.pages);
         AllocationStats::clear(&raw mut (*this).base.accounting_stats);
     }
 }
@@ -446,12 +468,12 @@ impl SharedReadOnlySpace {
 impl ReadOnlySpace {
     pub unsafe fn tear_down(this: *mut Self, memory_allocator: *mut MemoryAllocator) {
         for chunk in rt::values(
-            VectorReadOnlyPage::begin(&raw mut (*this).pages).__i,
-            VectorReadOnlyPage::end(&raw mut (*this).pages).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin_mut(&raw mut (*this).pages).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end_mut(&raw mut (*this).pages).__i,
         ) {
             MemoryAllocator::free_read_only_page(memory_allocator, chunk);
         }
-        VectorReadOnlyPage::clear(&raw mut (*this).pages);
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::clear(&raw mut (*this).pages);
         AllocationStats::clear(&raw mut (*this).accounting_stats);
     }
 
@@ -507,6 +529,7 @@ impl ReadOnlyPage {
         flags
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Clears any pointers in the header that point out of the page that would
     /// otherwise make the header non-relocatable.
     pub unsafe fn make_header_relocatable_and_mark_as_sealed(this: *mut Self) {
@@ -523,8 +546,8 @@ impl ReadOnlySpace {
         memory_allocator: *mut MemoryAllocator,
         access: PageAllocatorPermission,
     ) {
-        let mut begin = VectorReadOnlyPage::begin(&raw mut (*this).pages);
-        let end = VectorReadOnlyPage::end(&raw mut (*this).pages);
+        let mut begin = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin_mut(&raw mut (*this).pages);
+        let end = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end_mut(&raw mut (*this).pages);
         while !eq_wrap_iter::<*mut ReadOnlyPage>(begin, end) {
             let chunk = *begin.deref() as *mut BasePage;
             // Read only pages don't have valid reservation object so we get proper
@@ -534,7 +557,7 @@ impl ReadOnlySpace {
                 set_permissions(page_allocator, BasePage::chunk_address(chunk), BasePage::size(chunk), access),
                 c"SetPermissions(page_allocator, chunk->ChunkAddress(), chunk->size(), access)"
             );
-            __wrap_iter::<*mut *mut ReadOnlyPage>::inc_2(&raw mut begin);
+            __wrap_iter::<*mut *mut ReadOnlyPage>::inc(&raw mut begin);
         }
     }
 
@@ -549,9 +572,9 @@ impl ReadOnlySpace {
         // Each page may have a small free space that is not tracked by a free list.
         // Those free spaces still contain null as their map pointer.
         // Overwrite them with new fillers.
-        let mut begin = VectorReadOnlyPage::begin(&raw mut (*this).pages);
-        let end = VectorReadOnlyPage::end(&raw mut (*this).pages);
-        while !eq_wrap_iter::<*mut ReadOnlyPage>(begin, end) {
+        let mut begin = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin_mut(&raw mut (*this).pages);
+        let end_2 = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end_mut(&raw mut (*this).pages);
+        while !eq_wrap_iter::<*mut ReadOnlyPage>(begin, end_2) {
             let chunk = *begin.deref() as *mut BasePage;
             let start = BasePage::high_water_mark(chunk);
             let end = BasePage::area_end(chunk);
@@ -562,23 +585,23 @@ impl ReadOnlySpace {
                     BaseSpace::heap(this as *const BaseSpace),
                     start,
                     end.wrapping_sub(start) as i32,
-                    StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+                    ClearFreedMemoryMode::new(false),
                     optional::<AllocationType>::new_allocation_type(),
                 );
             }
-            __wrap_iter::<*mut *mut ReadOnlyPage>::inc_2(&raw mut begin);
+            __wrap_iter::<*mut *mut ReadOnlyPage>::inc(&raw mut begin);
         }
     }
 
     pub unsafe fn seal(this: *mut Self, ro_mode: SealMode) {
         Self::free_linear_allocation_area(this);
         (*this).is_marked_read_only = true;
-        let memory_allocator = Heap::memory_allocator(BaseSpace::heap(this as *const BaseSpace));
+        let memory_allocator = Heap::memory_allocator_mut(BaseSpace::heap(this as *const BaseSpace));
         if !matches!(ro_mode, SealMode::DoNotDetachFromHeap) {
             (*this).base.heap = std::ptr::null_mut::<Heap>();
             for ro_page in rt::values(
-                VectorReadOnlyPage::begin(&raw mut (*this).pages).__i,
-                VectorReadOnlyPage::end(&raw mut (*this).pages).__i,
+                vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin_mut(&raw mut (*this).pages).__i,
+                vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end_mut(&raw mut (*this).pages).__i,
             ) {
                 if matches!(ro_mode, SealMode::DetachFromHeapAndUnregisterMemory) {
                     MemoryAllocator::unregister_read_only_page(memory_allocator, ro_page);
@@ -591,11 +614,11 @@ impl ReadOnlySpace {
 
     pub unsafe fn contains_slow(this: *const Self, addr: usize) -> bool {
         let chunk = MemoryChunk::from_address(addr);
-        let mut begin = VectorReadOnlyPage::begin_const(&raw const (*this).pages);
-        let end = VectorReadOnlyPage::end_const(&raw const (*this).pages);
+        let mut begin = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin(&raw const (*this).pages);
+        let end = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end(&raw const (*this).pages);
         while !eq_wrap_iter_wrap_iter::<*mut ReadOnlyPage>(begin, end) {
             let metadata = *begin.deref() as *mut BasePage;
-            if BasePage::chunk(metadata) == chunk {
+            if BasePage::chunk_mut(metadata) == chunk {
                 return BasePage::contains(metadata, addr);
             }
             __wrap_iter::<*const *mut ReadOnlyPage>::inc(&raw mut begin);
@@ -610,8 +633,8 @@ impl ReadOnlySpace {
         BasePage::update_high_water_mark((*this).top);
         let mut size: usize = 0;
         for chunk in rt::values(
-            VectorReadOnlyPage::begin_const(&raw const (*this).pages).__i,
-            VectorReadOnlyPage::end_const(&raw const (*this).pages).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin(&raw const (*this).pages).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end(&raw const (*this).pages).__i,
         ) {
             size = size.wrapping_add(BasePage::size(chunk as *const BasePage));
         }
@@ -628,7 +651,7 @@ impl ReadOnlySpace {
             BaseSpace::heap(this as *const BaseSpace),
             (*this).top,
             (*this).limit.wrapping_sub((*this).top) as i32,
-            StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+            ClearFreedMemoryMode::new(false),
             optional::<AllocationType>::new_allocation_type(),
         );
         BasePage::update_high_water_mark((*this).top);
@@ -638,16 +661,21 @@ impl ReadOnlySpace {
 
     /// Ensure the read only space has at least one allocated page
     pub unsafe fn ensure_page(this: *mut Self) {
-        if VectorReadOnlyPage::empty(&raw const (*this).pages) {
+        if vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::empty(&raw const (*this).pages) {
             Self::ensure_space_for_allocation(this, 1);
         }
-        check!(!VectorReadOnlyPage::empty(&raw const (*this).pages), c"!pages_.empty()");
+        check!(
+            !vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::empty(&raw const (*this).pages),
+            c"!pages_.empty()"
+        );
         // For all configurations where static roots are supported the read only roots
         // are currently allocated in the first page of the cage.
         check_implies!(
             true,
             Isolate::cage_base(Heap::isolate((*this).base.heap))
-                == BasePage::chunk_address(*VectorReadOnlyPage::back(&raw mut (*this).pages) as *const BasePage),
+                == BasePage::chunk_address(*vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::back_mut(
+                    &raw mut (*this).pages
+                ) as *const BasePage),
             c"V8_STATIC_ROOTS_BOOL implies heap_->isolate()->cage_base() == pages_.back()->ChunkAddress()"
         );
     }
@@ -658,7 +686,7 @@ impl ReadOnlySpace {
         }
         Self::free_linear_allocation_area(this);
         let metadata = MemoryAllocator::allocate_read_only_page(
-            Heap::memory_allocator(BaseSpace::heap(this as *const BaseSpace)),
+            Heap::memory_allocator_mut(BaseSpace::heap(this as *const BaseSpace)),
             this,
             NULL_ADDRESS,
         );
@@ -668,12 +696,12 @@ impl ReadOnlySpace {
             BasePage::area_size(metadata as *const BasePage),
         );
         BaseSpace::account_committed(this as *mut BaseSpace, BasePage::size(metadata as *const BasePage));
-        VectorReadOnlyPage::push_back(&raw mut (*this).pages, metadata);
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::push_back_copy(&raw mut (*this).pages, metadata);
         Heap::create_filler_object_at(
             BaseSpace::heap(this as *const BaseSpace),
             BasePage::area_start(metadata as *const BasePage),
             BasePage::area_size(metadata as *const BasePage) as i32,
-            StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+            ClearFreedMemoryMode::new(false),
             optional::<AllocationType>::new_allocation_type(),
         );
         (*this).top = BasePage::area_start(metadata as *const BasePage);
@@ -689,11 +717,11 @@ impl ReadOnlySpace {
         const { assert!((64 * KB) as usize >= MINIMUM_OS_PAGE_SIZE as usize) };
         // The unmapped payload should be a multiple of the largest possible OS page
         // size, so that it can always be unmapped.
-        let _cmp = cmp_eq_impl_13::<usize, i32>(unmapped_payload_in_bytes as usize % largest_possible_os_page_size, 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(unmapped_payload_in_bytes as usize % largest_possible_os_page_size, 0);
         rt::check!(_cmp, v8_fatal, c"unmapped_payload_in_bytes % kLargestPossibleOSPageSize == 0");
         // The prefix + aligned unmapped payload (i.e. one OS page for the prefix and
         // N pages for the payload) should fit in a single V8 page.
-        let _cmp = cmp_le_impl_usize_3(
+        let _cmp = cmp_le_impl_i32_lhs::<usize>(
             largest_possible_os_page_size.wrapping_add(unmapped_payload_in_bytes as usize),
             REGULAR_PAGE_SIZE,
         );
@@ -723,7 +751,7 @@ impl ReadOnlySpace {
             BaseSpace::heap(this as *const BaseSpace),
             filler_address,
             filler_size,
-            StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(true),
+            ClearFreedMemoryMode::new(true),
             optional::<AllocationType>::new_allocation_type(),
         );
         check_eq_3!(allocation_start, (*this).top, c"allocation_start == top_");
@@ -736,7 +764,7 @@ impl ReadOnlySpace {
         );
         // Finally allocate and return the requested size.
         let result = Self::allocate_raw_unaligned(this, mapped_prefix_in_bytes.wrapping_add(unmapped_payload_in_bytes));
-        let _cmp = cmp_eq_impl_13::<usize, i32>(
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
             result.to_address().wrapping_add(mapped_prefix_in_bytes as usize) % largest_possible_os_page_size,
             0,
         );
@@ -757,7 +785,8 @@ impl ReadOnlySpace {
             return TaggedHeapObject::new();
         }
         // Allocation always occurs in the last chunk for RO_SPACE.
-        let chunk = *VectorReadOnlyPage::back(&raw mut (*this).pages) as *mut BasePage;
+        let chunk = *vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::back_mut(&raw mut (*this).pages)
+            as *mut BasePage;
         let allocated_size = filler_size.wrapping_add(size_in_bytes);
         AllocationStats::increase_allocated_bytes(&raw mut (*this).accounting_stats, allocated_size as usize, chunk);
         BasePage::increase_allocated_bytes(chunk, allocated_size as usize);
@@ -802,7 +831,8 @@ impl ReadOnlySpace {
         (*this).top = new_top;
         let object = HeapObject::from_address(current_top);
         // Allocation always occurs in the last chunk for RO_SPACE.
-        let chunk = *VectorReadOnlyPage::back(&raw mut (*this).pages) as *mut BasePage;
+        let chunk = *vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::back_mut(&raw mut (*this).pages)
+            as *mut BasePage;
         AllocationStats::increase_allocated_bytes(&raw mut (*this).accounting_stats, size_in_bytes as usize, chunk);
         BasePage::increase_allocated_bytes(chunk, size_in_bytes as usize);
         AllocationResult::from_object(object)
@@ -835,7 +865,7 @@ impl ReadOnlyPage {
             MemoryAllocator::get_commit_page_size(),
         );
         if unused > 0 {
-            if (*V8_FLAGS.p()).trace_gc_verbose.to_bool() {
+            if V8_FLAGS.trace_gc_verbose.to_bool() {
                 print_isolate(
                     Heap::isolate(BasePage::heap(this as *const BasePage)) as *mut rt::c_void,
                     c"Shrinking page %p: end %p -> %p\n".as_ptr(),
@@ -850,11 +880,11 @@ impl ReadOnlyPage {
                 BasePage::heap(this as *const BasePage),
                 filler.address(),
                 BasePage::area_end(this as *const BasePage).wrapping_sub(filler.address()).wrapping_sub(unused) as i32,
-                StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+                ClearFreedMemoryMode::new(false),
                 optional::<AllocationType>::new_allocation_type(),
             );
             MemoryAllocator::partial_free_memory(
-                Heap::memory_allocator(BasePage::heap(this as *const BasePage)),
+                Heap::memory_allocator_mut(BasePage::heap(this as *const BasePage)),
                 this as *mut BasePage,
                 BasePage::chunk_address(this as *const BasePage)
                     .wrapping_add(BasePage::size(this as *const BasePage))
@@ -882,18 +912,20 @@ impl ReadOnlySpace {
             BaseSpace::heap(this as *const BaseSpace),
             (*this).top,
             (*this).limit.wrapping_sub((*this).top) as i32,
-            StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+            ClearFreedMemoryMode::new(false),
             optional::<AllocationType>::new_allocation_type(),
         );
         for page in rt::values(
-            VectorReadOnlyPage::begin(&raw mut (*this).pages).__i,
-            VectorReadOnlyPage::end(&raw mut (*this).pages).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin_mut(&raw mut (*this).pages).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end_mut(&raw mut (*this).pages).__i,
         ) {
             let unused = ReadOnlyPage::shrink_to_high_water_mark(page);
             AllocationStats::decrease_capacity(&raw mut (*this).accounting_stats, unused);
             BaseSpace::account_uncommitted(this as *mut BaseSpace, unused);
         }
-        (*this).limit = BasePage::area_end(*VectorReadOnlyPage::back(&raw mut (*this).pages) as *const BasePage);
+        (*this).limit = BasePage::area_end(*vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::back_mut(
+            &raw mut (*this).pages,
+        ) as *const BasePage);
     }
 }
 
@@ -901,15 +933,21 @@ impl SharedReadOnlySpace {
     pub unsafe fn construct_with_artifacts(this: *mut Self, heap: *mut Heap, artifacts: *mut ReadOnlyArtifacts) {
         Self::construct(this, heap);
         AllocationStats::assign(&raw mut (*this).base.accounting_stats, ReadOnlyArtifacts::accounting_stats(artifacts));
-        VectorReadOnlyPage::assign_x(&raw mut (*this).base.pages, ReadOnlyArtifacts::pages(artifacts));
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::assign_x(
+            &raw mut (*this).base.pages,
+            ReadOnlyArtifacts::pages(artifacts),
+        );
     }
 }
 
 impl ReadOnlySpace {
     /// Returns the index within pages. The chunk must be part of this space.
     pub unsafe fn index_of(this: *const Self, chunk: *const BasePage) -> usize {
-        for i in 0..VectorReadOnlyPage::size(&raw const (*this).pages) {
-            if chunk == *VectorReadOnlyPage::index_const(&raw const (*this).pages, i) as *const BasePage {
+        for i in 0..vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::size(&raw const (*this).pages) {
+            if chunk
+                == *vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::index(&raw const (*this).pages, i)
+                    as *const BasePage
+            {
                 return i;
             }
         }
@@ -919,25 +957,25 @@ impl ReadOnlySpace {
     /// Return the index within pages of the newly allocated page.
     pub unsafe fn allocate_next_page(this: *mut Self) -> usize {
         let page =
-            MemoryAllocator::allocate_read_only_page(Heap::memory_allocator((*this).base.heap), this, NULL_ADDRESS);
+            MemoryAllocator::allocate_read_only_page(Heap::memory_allocator_mut((*this).base.heap), this, NULL_ADDRESS);
         BaseSpace::account_committed(this as *mut BaseSpace, BasePage::size(page as *const BasePage));
-        VectorReadOnlyPage::push_back(&raw mut (*this).pages, page);
-        VectorReadOnlyPage::size(&raw const (*this).pages).wrapping_sub(1)
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::push_back_copy(&raw mut (*this).pages, page);
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::size(&raw const (*this).pages).wrapping_sub(1)
     }
 
     pub unsafe fn allocate_next_page_at(this: *mut Self, pos: usize) -> usize {
         check!(is_aligned_usize_i32(pos, REGULAR_PAGE_SIZE), c"IsAligned(pos, kRegularPageSize)");
-        let page = MemoryAllocator::allocate_read_only_page(Heap::memory_allocator((*this).base.heap), this, pos);
+        let page = MemoryAllocator::allocate_read_only_page(Heap::memory_allocator_mut((*this).base.heap), this, pos);
         if page.is_null() {
             Heap::fatal_process_out_of_memory((*this).base.heap, c"ReadOnly allocation failure".as_ptr());
         }
         // If this fails we got a wrong page. This means something allocated a page in
         // the shared cage before us, stealing our required page (i.e.,
-        // ReadOnlyHeap::set_up was called too late).
+        // ReadOnlyHeap::SetUp was called too late).
         check_eq_3!(pos, BasePage::chunk_address(page as *const BasePage), c"pos == page->ChunkAddress()");
         BaseSpace::account_committed(this as *mut BaseSpace, BasePage::size(page as *const BasePage));
-        VectorReadOnlyPage::push_back(&raw mut (*this).pages, page);
-        VectorReadOnlyPage::size(&raw const (*this).pages).wrapping_sub(1)
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::push_back_copy(&raw mut (*this).pages, page);
+        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::size(&raw const (*this).pages).wrapping_sub(1)
     }
 
     pub unsafe fn initialize_page_for_deserialization(
@@ -948,7 +986,7 @@ impl ReadOnlySpace {
         BasePage::increase_allocated_bytes(page as *mut BasePage, area_size_in_bytes);
         (*this).top = BasePage::area_start(page as *const BasePage).wrapping_add(area_size_in_bytes);
         (*this).limit = (*this).top;
-        AtomicIsize::assign(
+        atomic::<isize, AtomicBaseTrue<isize>>::assign(
             &raw mut (*page).base.high_water_mark,
             BasePage::offset(page as *const BasePage, (*this).top) as isize,
         );
@@ -958,16 +996,20 @@ impl ReadOnlySpace {
         // The ReadOnlyRoots table is now initialized. Create fillers, shrink pages,
         // and update accounting stats.
         for page in rt::values(
-            VectorReadOnlyPage::begin(&raw mut (*this).pages).__i,
-            VectorReadOnlyPage::end(&raw mut (*this).pages).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin_mut(&raw mut (*this).pages).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end_mut(&raw mut (*this).pages).__i,
         ) {
-            let top = BasePage::chunk_address(page as *const BasePage)
-                .wrapping_add(AtomicBaseIsize::to_isize(&raw const (*page).base.high_water_mark.base.base) as usize);
+            let top = BasePage::chunk_address(page as *const BasePage).wrapping_add(__atomic_base::<
+                isize,
+                __cxx_atomic_base_impl<isize>,
+            >::to_isize(
+                &raw const (*page).base.high_water_mark.base.base,
+            ) as usize);
             Heap::create_filler_object_at(
                 BaseSpace::heap(this as *const BaseSpace),
                 top,
                 BasePage::area_end(page as *const BasePage).wrapping_sub(top) as i32,
-                StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+                ClearFreedMemoryMode::new(false),
                 optional::<AllocationType>::new_allocation_type(),
             );
             ReadOnlyPage::shrink_to_high_water_mark(page);
@@ -984,3 +1026,9 @@ impl ReadOnlySpace {
         Isolate::initialize_next_unique_sfi_id(Heap::isolate(BaseSpace::heap(this as *const BaseSpace)), sfi_id as u32);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/read_only_spaces.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

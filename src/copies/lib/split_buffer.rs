@@ -9,14 +9,32 @@
 //
 // From third_party/libc++/src/include/__split_buffer
 
+use crate::gen_::include::inspector::Debugger::SearchMatch;
+use crate::gen_::include::inspector::Schema::Domain;
+use crate::gen_::src::inspector::protocol::{Debugger, Profiler, Protocol, Runtime, Schema};
+use crate::gen_::src::inspector::protocol::Debugger::{
+    BreakLocation, CallFrame, DebugSymbols, Location, LocationRange, ResolvedBreakpoint, Scope, ScriptPosition,
+};
+use crate::gen_::src::inspector::protocol::HeapProfiler::{
+    CollectGarbageCallback, SamplingHeapProfileNode, SamplingHeapProfileSample,
+};
+use crate::gen_::src::inspector::protocol::Profiler::{CoverageRange, FunctionCoverage, PositionTickInfo, ScriptCoverage};
 use crate::gen_::src::inspector::protocol::Protocol::{ContainerState, DictionaryValue};
-use crate::include::v8_isolate;
+use crate::gen_::src::inspector::protocol::Runtime::{
+    CallArgument, EntryPreview, InternalPropertyDescriptor, PrivatePropertyDescriptor, PropertyDescriptor,
+    PropertyPreview, RemoteObject,
+};
+use crate::include::v8_primitive;
 use crate::include::cppgc::heap_statistics::{ObjectStatsEntry, PageStatistics, SpaceStatistics};
+use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
+use crate::include::cppgc::persistent::BasicPersistent;
+use crate::include::libplatform::v8_tracing::TraceBufferChunk;
 use crate::include::v8_array_buffer::{ArrayBuffer, BackingStore};
 use crate::include::v8_callbacks::line_info_t;
 use crate::include::v8_container::Array;
 use crate::include::v8_context::Context;
-use crate::include::v8_inspector::{V8StackFrame, V8StackTraceId};
+use crate::include::v8_inspector::{V8InspectorSessionInspectable, V8StackFrame, V8StackTraceId};
+use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, LocalUnchecked};
 use crate::include::v8_message::Message;
 use crate::include::v8_metrics::{
@@ -24,10 +42,11 @@ use crate::include::v8_metrics::{
 };
 use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::Global;
-use crate::include::v8_primitive::{Name, String};
+use crate::include::v8_platform::{IdleTask, Task};
+use crate::include::v8_primitive::Name;
 use crate::include::v8_profiler::{
     AllocationProfileAllocation, AllocationProfileNode, AllocationProfileSample, CpuProfileDeoptFrame,
-    CpuProfileDeoptInfo, CpuProfileNode, HeapStatsUpdate,
+    CpuProfileDeoptInfo, CpuProfileNode, EmbedderGraphNode, HeapStatsUpdate,
 };
 use crate::include::v8_script::{FlexibleExternalSourceStreamChunk, Module};
 use crate::include::v8_snapshot::StartupData;
@@ -36,155 +55,105 @@ use crate::include::v8_value::Value;
 use crate::include::v8_wasm::CompiledWasmModule;
 use crate::lib::iterator::{__wrap_iter, move_iterator};
 use crate::lib::memory::{
-    AllocatorString16PairDictionaryValue, AllocatorTraitsCsubMatch, UniquePtrAsyncCompileJob, UniquePtrBaseSpace,
-    UniquePtrBlockVector, UniquePtrBreakLocation, UniquePtrCallArgument, UniquePtrCallFrame, UniquePtrCallFrame_2,
-    UniquePtrCollectGarbageCallback, UniquePtrCompilationEventCallback, UniquePtrCoverageRange, UniquePtrCpuProfile,
-    UniquePtrDebugSymbols, UniquePtrDelayedEventBase, UniquePtrDictionaryValue, UniquePtrDomain, UniquePtrDomain_2,
-    UniquePtrEmbedderGraphNode, UniquePtrEntryPreview, UniquePtrEvacuator, UniquePtrFunctionCoverage,
-    UniquePtrHeapSnapshot, UniquePtrI8Array, UniquePtrIdleTask, UniquePtrInternalPropertyDescriptor, UniquePtrLocation,
-    UniquePtrLocationRange, UniquePtrParallelItem, UniquePtrPersistentNode, UniquePtrPositionTickInfo,
-    UniquePtrPrivatePropertyDescriptor, UniquePtrProfileNode, UniquePtrPropertyDescriptor_2, UniquePtrPropertyPreview,
-    UniquePtrQueueImpl, UniquePtrRemoteObject_2, UniquePtrResolvedBreakpoint, UniquePtrSamplingHeapProfileNode,
-    UniquePtrSamplingHeapProfileSample, UniquePtrScavenger, UniquePtrScope, UniquePtrScriptCoverage,
-    UniquePtrScriptPosition, UniquePtrSearchMatch, UniquePtrSearchMatch_2, UniquePtrStackMemory, UniquePtrTask,
-    UniquePtrTaskState, UniquePtrTraceBufferChunk, UniquePtrTurbofanCompilationJob, UniquePtrUpdatingItem,
-    UniquePtrV8ConsoleMessage, UniquePtrV8DebuggerScript, UniquePtrV8InspectorSessionInspectable, UniquePtrValue,
-    UniquePtrWasmCode, UniquePtrWorkerThread, allocator, allocator_traits, shared_ptr, weak_ptr,
+    AllocatorTraitsPart, UniquePtrArray_2, UniquePtrPersistentNode, __allocate_at_least_mut, allocator,
+    allocator_traits, default_delete, shared_ptr, unique_ptr, weak_ptr,
 };
-use crate::lib::regex::{__state, sub_match};
+use crate::lib::regex::{__state, csub_match, ssub_match};
+use crate::lib::span::span;
 use crate::lib::split_buffer::{
-    SplitBufferConstructTransactionAddressRegion,
+    SplitBufferAccessorPair, SplitBufferAllocator, SplitBufferConstructTransactionAddressRegion,
     SplitBufferConstructTransactionAllocationProfileNodeSplitBufferPointerLayout,
     SplitBufferConstructTransactionBasePage, SplitBufferConstructTransactionBasicBlock,
-    SplitBufferConstructTransactionBoolSnapshotTableEntryPtrRecyclingZoneAllocator_2,
-    SplitBufferConstructTransactionCachedDebuggingCode, SplitBufferConstructTransactionCachedScript,
-    SplitBufferConstructTransactionCanonicalTypeIndex, SplitBufferConstructTransactionCompressedEntry,
-    SplitBufferConstructTransactionCoverageBlock, SplitBufferConstructTransactionCsubMatch,
-    SplitBufferConstructTransactionDFSStackEntry,
+    SplitBufferConstructTransactionBoolSnapshotTableEntry_2, SplitBufferConstructTransactionCachedDebuggingCode,
+    SplitBufferConstructTransactionCachedScript, SplitBufferConstructTransactionCanonicalTypeIndex,
+    SplitBufferConstructTransactionCompressedEntry, SplitBufferConstructTransactionCoverageBlock,
+    SplitBufferConstructTransactionCsubMatch, SplitBufferConstructTransactionDFSStackEntry,
     SplitBufferConstructTransactionDefaultForegroundTaskRunnerNestability,
     SplitBufferConstructTransactionDelayedEventBase, SplitBufferConstructTransactionDeoptimizationExit,
     SplitBufferConstructTransactionDeoptimizationLiteral, SplitBufferConstructTransactionDeserializationUnitAllocator,
-    SplitBufferConstructTransactionDeserializationUnitVectorPtrAllocator,
-    SplitBufferConstructTransactionDisassemblyChunk, SplitBufferConstructTransactionEntryValue,
-    SplitBufferConstructTransactionExceptionHandler, SplitBufferConstructTransactionFn,
-    SplitBufferConstructTransactionFormatterState, SplitBufferConstructTransactionFunctionLiteral,
-    SplitBufferConstructTransactionGlobalHandlesNode, SplitBufferConstructTransactionHandlerTableEntry,
-    SplitBufferConstructTransactionHeapEntry, SplitBufferConstructTransactionHeapGraphEdgeSplitBufferPointerLayout,
+    SplitBufferConstructTransactionDeserializationUnitVector, SplitBufferConstructTransactionDisassemblyChunk,
+    SplitBufferConstructTransactionEntryValue, SplitBufferConstructTransactionExceptionHandler,
+    SplitBufferConstructTransactionFn, SplitBufferConstructTransactionFormatterState,
+    SplitBufferConstructTransactionFunctionLiteral, SplitBufferConstructTransactionGlobalHandlesNode,
+    SplitBufferConstructTransactionHandlerTableEntry, SplitBufferConstructTransactionHeapEntry,
+    SplitBufferConstructTransactionHeapGraphEdgeSplitBufferPointerLayout,
     SplitBufferConstructTransactionHeapGraphEdgeSplitBufferSizeLayout, SplitBufferConstructTransactionHeapObject,
     SplitBufferConstructTransactionHistogramUpdate, SplitBufferConstructTransactionI32Allocator,
-    SplitBufferConstructTransactionI32PairPtrAllocator, SplitBufferConstructTransactionI32PtrAllocator,
-    SplitBufferConstructTransactionI32PtrRecyclingZoneAllocator, SplitBufferConstructTransactionI8StatePtrAllocator,
-    SplitBufferConstructTransactionI8UniqueArrayAllocator, SplitBufferConstructTransactionIdleTask,
+    SplitBufferConstructTransactionI32Pair, SplitBufferConstructTransactionI32PtrAllocator,
+    SplitBufferConstructTransactionI32PtrRecyclingZoneAllocator, SplitBufferConstructTransactionI8State,
+    SplitBufferConstructTransactionI8UniqueArray, SplitBufferConstructTransactionIdleTask,
     SplitBufferConstructTransactionIteratorsStates, SplitBufferConstructTransactionJSDispatchHandle,
     SplitBufferConstructTransactionLoopEffects, SplitBufferConstructTransactionLoopStackEntry,
     SplitBufferConstructTransactionMapMaskAndOr, SplitBufferConstructTransactionNameMap,
-    SplitBufferConstructTransactionNodePtrPtrAllocator,
-    SplitBufferConstructTransactionNodePtrPtrRecyclingZoneAllocator, SplitBufferConstructTransactionNodeState,
-    SplitBufferConstructTransactionNodeState_2, SplitBufferConstructTransactionNodeState_3,
-    SplitBufferConstructTransactionObjectDirectHandleUncheckedAllocator,
-    SplitBufferConstructTransactionObjectHandleAllocator, SplitBufferConstructTransactionObjectStatsEntry,
-    SplitBufferConstructTransactionOpIndexPtrRecyclingZoneAllocator,
-    SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator,
-    SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator_2,
-    SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator_3,
-    SplitBufferConstructTransactionPendingAssessment, SplitBufferConstructTransactionPooledPage,
-    SplitBufferConstructTransactionPooledVirtualMemory, SplitBufferConstructTransactionRefTypeKind,
-    SplitBufferConstructTransactionRegisterInfo, SplitBufferConstructTransactionRpoNumber,
-    SplitBufferConstructTransactionSampleInfo, SplitBufferConstructTransactionSnapshotData_10,
-    SplitBufferConstructTransactionSnapshotData_11, SplitBufferConstructTransactionSnapshotData_12,
-    SplitBufferConstructTransactionSnapshotData_13, SplitBufferConstructTransactionSnapshotData_14,
-    SplitBufferConstructTransactionSnapshotData_2, SplitBufferConstructTransactionSnapshotData_3,
-    SplitBufferConstructTransactionSnapshotData_6, SplitBufferConstructTransactionSnapshotData_7,
-    SplitBufferConstructTransactionSnapshotData_8, SplitBufferConstructTransactionSnapshotData_9,
-    SplitBufferConstructTransactionSourceTextModule, SplitBufferConstructTransactionSsubMatch,
-    SplitBufferConstructTransactionState, SplitBufferConstructTransactionStoreObservability,
-    SplitBufferConstructTransactionString, SplitBufferConstructTransactionTaggedImpl,
-    SplitBufferConstructTransactionTaskUniquePtrAllocator, SplitBufferConstructTransactionTaskUniquePtrPtrAllocator,
-    SplitBufferConstructTransactionTraceBufferChunk, SplitBufferConstructTransactionTracedNodeBlock,
-    SplitBufferConstructTransactionTranslatedFrameIterator, SplitBufferConstructTransactionTrustedObject,
-    SplitBufferConstructTransactionTurbofanCompilationJobPtrPtrAllocator,
-    SplitBufferConstructTransactionTurbofanCompilationJobUniquePtrPtrAllocator,
-    SplitBufferConstructTransactionTypeDefinition,
-    SplitBufferConstructTransactionTypeSnapshotTableEntryPtrRecyclingZoneAllocator,
-    SplitBufferConstructTransactionU16Allocator, SplitBufferConstructTransactionU32,
-    SplitBufferConstructTransactionU8SpanPairAllocatorDomainDispatcher,
-    SplitBufferConstructTransactionU8SpanPairAllocatorU8, SplitBufferConstructTransactionUnpublishedWasmCode,
-    SplitBufferConstructTransactionUsizePairAllocator, SplitBufferConstructTransactionUsizePairPtrAllocator,
-    SplitBufferConstructTransactionUsizePtrRecyclingZoneAllocator, SplitBufferConstructTransactionV8ConsoleMessage,
-    SplitBufferConstructTransactionV8InspectorSessionInspectable,
-    SplitBufferConstructTransactionValueLocalUncheckedAllocator, SplitBufferConstructTransactionValueNode,
-    SplitBufferConstructTransactionValueNode_2, SplitBufferConstructTransactionValueNode_3,
-    SplitBufferConstructTransactionValueTypeAllocator,
-    SplitBufferConstructTransactionValueTypeSnapshotTableEntryPtrRecyclingZoneAllocator,
-    SplitBufferConstructTransactionVariableProxy, SplitBufferConstructTransactionVoid,
-    SplitBufferConstructTransactionWasmCode, SplitBufferConstructTransactionWasmCompilationUnit,
-    SplitBufferConstructTransactionWasmFunction, SplitBufferConstructTransactionWasmMemory,
-    SplitBufferConstructTransactionWasmTagObject, SplitBufferConstructTransactionWasmType,
-    SplitBufferConstructTransactionWireBytesRef, SplitBufferDeclarationParsingResultDeclaration,
-    SplitBufferDefaultForegroundTaskRunnerNestability, SplitBufferFlag, SplitBufferGlobalHandlesNode,
-    SplitBufferI32PairAllocatorI32, SplitBufferI32PairAllocatorLabel, SplitBufferI32PairAllocatorString16,
-    SplitBufferI32PairAllocatorUsize, SplitBufferI32PairAllocatorValueNode, SplitBufferI32PairPtrAllocator,
-    SplitBufferI8PairAllocator, SplitBufferI8SpanAllocator, SplitBufferJSDispatchHandle, SplitBufferMicrotaskQueue,
-    SplitBufferParallelWorkItem, SplitBufferPointerLayoutDefaultForegroundTaskRunnerNestability,
-    SplitBufferPointerLayoutI32PairPtrAllocator, SplitBufferPointerLayoutOpIndex, SplitBufferPointerLayoutOpIndex_2,
-    SplitBufferPointerLayoutOpIndex_3, SplitBufferPointerLayoutPendingAssessment,
-    SplitBufferPointerLayoutPtrRecyclingZoneAllocator, SplitBufferPointerLayoutSnapshotData_3,
-    SplitBufferPointerLayoutSnapshotData_4, SplitBufferPointerLayoutSnapshotData_5,
-    SplitBufferPointerLayoutSnapshotData_6, SplitBufferPointerLayoutSnapshotData_7,
-    SplitBufferPointerLayoutStoreObservability, SplitBufferPointerLayoutUsize, SplitBufferPointerLayoutValueNode,
-    SplitBufferPtrAllocator, SplitBufferSegmentedTableSegment, SplitBufferSegmentedTableSegment_2,
-    SplitBufferSegmentedTableSegment_3, SplitBufferSegmentedTableSegment_4, SplitBufferSizeLayoutAddressRegion,
-    SplitBufferSizeLayoutBasePage, SplitBufferSizeLayoutCachedDebuggingCode, SplitBufferSizeLayoutCanonicalTypeIndex,
-    SplitBufferSizeLayoutContextGlobalPairAllocator, SplitBufferSizeLayoutCoverageBlock,
-    SplitBufferSizeLayoutCsubMatch, SplitBufferSizeLayoutDeserializationUnit, SplitBufferSizeLayoutDisassemblyChunk,
-    SplitBufferSizeLayoutEntryValue, SplitBufferSizeLayoutFunctionLiteral,
-    SplitBufferSizeLayoutGlobalHandlesNodePtrAllocator, SplitBufferSizeLayoutHeapGraphEdge_2,
-    SplitBufferSizeLayoutHeapObjectTaggedAllocator, SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator,
-    SplitBufferSizeLayoutHistogramUpdate, SplitBufferSizeLayoutI32Allocator,
-    SplitBufferSizeLayoutI8UniqueArrayAllocator, SplitBufferSizeLayoutJSDispatchHandleAllocator,
-    SplitBufferSizeLayoutLocale, SplitBufferSizeLayoutNameMap,
-    SplitBufferSizeLayoutObjectDirectHandleUncheckedAllocator, SplitBufferSizeLayoutObjectHandleAllocator,
-    SplitBufferSizeLayoutObjectStatsEntry, SplitBufferSizeLayoutPartVectorAllocator, SplitBufferSizeLayoutPatternData,
-    SplitBufferSizeLayoutPatternItem, SplitBufferSizeLayoutPooledPage, SplitBufferSizeLayoutPooledVirtualMemory,
-    SplitBufferSizeLayoutRefTypeKind, SplitBufferSizeLayoutSsubMatch, SplitBufferSizeLayoutString16PairAllocator,
+    SplitBufferConstructTransactionNodeAllocator, SplitBufferConstructTransactionNodeRecyclingZoneAllocator,
+    SplitBufferConstructTransactionNodeState, SplitBufferConstructTransactionNodeState_2,
+    SplitBufferConstructTransactionNodeState_3, SplitBufferConstructTransactionObjectDirectHandleUnchecked,
+    SplitBufferConstructTransactionObjectHandle, SplitBufferConstructTransactionObjectStatsEntry,
+    SplitBufferConstructTransactionOpIndexPtr, SplitBufferConstructTransactionOpIndexSnapshotTableEntry,
+    SplitBufferConstructTransactionOpIndexSnapshotTableEntry_2,
+    SplitBufferConstructTransactionOpIndexSnapshotTableEntry_3, SplitBufferConstructTransactionPendingAssessment,
+    SplitBufferConstructTransactionPooledPage, SplitBufferConstructTransactionPooledVirtualMemory,
+    SplitBufferConstructTransactionRefTypeKind, SplitBufferConstructTransactionRegisterInfo,
+    SplitBufferConstructTransactionRpoNumber, SplitBufferConstructTransactionSampleInfo,
+    SplitBufferConstructTransactionSnapshotData_10, SplitBufferConstructTransactionSnapshotData_11,
+    SplitBufferConstructTransactionSnapshotData_12, SplitBufferConstructTransactionSnapshotData_13,
+    SplitBufferConstructTransactionSnapshotData_14, SplitBufferConstructTransactionSnapshotData_2,
+    SplitBufferConstructTransactionSnapshotData_3, SplitBufferConstructTransactionSnapshotData_6,
+    SplitBufferConstructTransactionSnapshotData_7, SplitBufferConstructTransactionSnapshotData_8,
+    SplitBufferConstructTransactionSnapshotData_9, SplitBufferConstructTransactionSourceTextModule,
+    SplitBufferConstructTransactionSsubMatch, SplitBufferConstructTransactionState,
+    SplitBufferConstructTransactionStoreObservability, SplitBufferConstructTransactionString,
+    SplitBufferConstructTransactionTaggedImpl, SplitBufferConstructTransactionTaskAllocator,
+    SplitBufferConstructTransactionTaskPtr, SplitBufferConstructTransactionTraceBufferChunk,
+    SplitBufferConstructTransactionTracedNodeBlock, SplitBufferConstructTransactionTranslatedFrameIterator,
+    SplitBufferConstructTransactionTrustedObject, SplitBufferConstructTransactionTurbofanCompilationJobPtr,
+    SplitBufferConstructTransactionTurbofanCompilationJobUniquePtr, SplitBufferConstructTransactionTypeDefinition,
+    SplitBufferConstructTransactionTypeSnapshotTableEntry, SplitBufferConstructTransactionU16Allocator,
+    SplitBufferConstructTransactionU32, SplitBufferConstructTransactionU8SpanDomainDispatcher,
+    SplitBufferConstructTransactionU8SpanU8, SplitBufferConstructTransactionUnpublishedWasmCode,
+    SplitBufferConstructTransactionUsizeAllocator, SplitBufferConstructTransactionUsizePtr,
+    SplitBufferConstructTransactionUsizeRecyclingZoneAllocator, SplitBufferConstructTransactionV8ConsoleMessage,
+    SplitBufferConstructTransactionV8InspectorSessionInspectable, SplitBufferConstructTransactionValueLocalUnchecked,
+    SplitBufferConstructTransactionValueNode, SplitBufferConstructTransactionValueNode_2,
+    SplitBufferConstructTransactionValueNode_3, SplitBufferConstructTransactionValueTypeAllocator,
+    SplitBufferConstructTransactionValueTypeSnapshotTableEntry, SplitBufferConstructTransactionVariableProxy,
+    SplitBufferConstructTransactionVoid, SplitBufferConstructTransactionWasmCode,
+    SplitBufferConstructTransactionWasmCompilationUnit, SplitBufferConstructTransactionWasmFunction,
+    SplitBufferConstructTransactionWasmMemory, SplitBufferConstructTransactionWasmTagObject,
+    SplitBufferConstructTransactionWasmType, SplitBufferConstructTransactionWireBytesRef, SplitBufferFn,
+    SplitBufferObject, SplitBufferPointerLayoutPtrRecyclingZoneAllocator, SplitBufferPointerLayoutSourceTextModule,
+    SplitBufferSharedFunctionInfo, SplitBufferSizeLayoutContextPair, SplitBufferSizeLayoutI8UniqueArray,
+    SplitBufferSizeLayoutObjectDirectHandleUnchecked, SplitBufferSizeLayoutObjectHandle, SplitBufferSizeLayoutPart,
     SplitBufferSizeLayoutTaggedImpl, SplitBufferSizeLayoutTask, SplitBufferSizeLayoutTraceBufferChunk,
-    SplitBufferSizeLayoutTracedNodeBlock, SplitBufferSizeLayoutTranslatedFrameIterator,
-    SplitBufferSizeLayoutTypeDefinition, SplitBufferSizeLayoutU16Allocator, SplitBufferSizeLayoutU32Allocator,
-    SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher, SplitBufferSizeLayoutU8SpanPairAllocatorU8,
-    SplitBufferSizeLayoutUnicodeString, SplitBufferSizeLayoutUnpublishedWasmCode,
-    SplitBufferSizeLayoutUsizePairAllocatorStr, SplitBufferSizeLayoutV8InspectorSessionInspectable,
-    SplitBufferSizeLayoutValueLocalUncheckedAllocator, SplitBufferSizeLayoutValueTypeAllocator,
-    SplitBufferSizeLayoutVariableProxy, SplitBufferSizeLayoutVoidPtrAllocator_2,
-    SplitBufferSizeLayoutWasmCodePtrAllocator, SplitBufferSizeLayoutWasmCompilationUnit,
-    SplitBufferSizeLayoutWasmFunction, SplitBufferSizeLayoutWasmMemory, SplitBufferSizeLayoutWasmTagObject,
-    SplitBufferSizeLayoutWasmType, SplitBufferSizeLayoutWireBytesRef, SplitBufferSsubMatch, SplitBufferStackEntry_2,
-    SplitBufferStr, SplitBufferString16, SplitBufferStringView, SplitBufferTaggedImpl, SplitBufferU32PairAllocatorU32,
-    SplitBufferU32PairAllocatorU8, SplitBufferU32PairAllocatorWellKnownImport, SplitBufferUsizePairAllocatorNormalPage,
-    SplitBufferUsizePairAllocatorStr, SplitBufferUsizePairAllocatorU32, SplitBufferUsizePairAllocatorUsize,
-    SplitBufferUsizePairPtrAllocator, SplitBufferValue, SplitBufferVariable, SplitBufferVariableProxy, SplitBufferVoid,
-    SplitBufferWorklistLocal, __split_buffer, __split_buffer_2, __split_buffer_pointer_layout,
+    SplitBufferSizeLayoutUsizePairStr, SplitBufferSizeLayoutV8InspectorSessionInspectable,
+    SplitBufferSizeLayoutValueLocalUnchecked, SplitBufferSizeLayoutVariableProxy, SplitBufferSizeLayoutWasmTagObject,
+    SplitBufferStringHandle, __split_buffer, __split_buffer_2, __split_buffer_pointer_layout,
+    __split_buffer_size_layout, __split_buffer_size_layout_2,
 };
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
-use crate::lib::tuple::{TupleSlotType, TupleU32U32U32};
-use crate::lib::type_traits::integral_constant;
+use crate::lib::tuple::{tuple, tuple_2};
+use crate::lib::type_traits::false_type;
 use crate::lib::unordered_map::UnorderedMapMap;
 use crate::lib::utility::{
-    PairAccessorPair, PairContextGlobalStr, PairFn, PairFn_4, PairFn_5, PairJSDispatchHandleStrongAlias,
-    PairLiteralClassLiteralProperty, PairLiteralObjectLiteralProperty, PairNativeModuleSharedPtr,
-    PairObjectHandleObject, PairSharedFunctionInfoHandle, PairStringBasicStringConstF64, PairStringHandleConst,
-    PairStringTagged, PairTaskRunnerSharedPtr, PairU32CallTargetVector, PairU32UnresolvedForwardRef,
-    PairU32UnresolvedForwardRef_2, PairU8SpanDomainDispatcher, PairU8SpanU8, pair,
+    PairDefaultForegroundTaskRunnerNestability, PairFn, PairString16, PairTaskRunner, PairU8SpanDomainDispatcher,
+    PairU8SpanU8, pair,
 };
-use crate::lib::variant::VariantTimedHistogramUpdate;
-use crate::lib::vector::{VectorDeserializationUnit, VectorPartAllocator, VectorValueTypeAllocator, VectorWasmType};
+use crate::lib::variant::VariantStatsCounterUpdate;
+use crate::lib::vector::vector;
 use crate::src::api::api::FastIterateArrayEntry;
-use crate::src::ast::ast::FunctionLiteral;
-use crate::src::ast::scopes::Scope;
+use crate::src::ast::scopes;
+use crate::src::ast::ast::{
+    ClassLiteralProperty, Expression, FunctionLiteral, Literal, ObjectLiteralProperty, VariableProxy,
+};
 use crate::src::ast::variables::Variable;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::discriminated_union::DiscriminatedUnionExternalReferenceKind;
 use crate::src::base::hashmap_entry::TemplateHashMapEntryMap;
+use crate::src::base::small_vector::CallTargetVector;
+use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::ConstVector;
 use crate::src::baseline::baseline_batch_compiler::BaselineCompilerTask;
@@ -196,15 +165,18 @@ use crate::src::codegen::compiler::{
     DeferredFinalizationJobData, FinalizeUnoptimizedCompilationData, TurbofanCompilationJob,
 };
 use crate::src::codegen::jump_table_info::JumpTableInfoEntry;
+use crate::src::codegen::label::Label;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::optimized_compilation_info::InlinedFunctionHolder;
 use crate::src::codegen::safepoint_table::CompressedEntry;
 use crate::src::codegen::source_position::SourcePositionInfo;
+use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::compiler::backend::code_generator_impl::DeoptimizationExit;
 use crate::src::compiler::backend::instruction::{MoveOperands, RpoNumber};
+use crate::src::compiler::backend::register_allocator_verifier::PendingAssessment;
 use crate::src::compiler::bytecode_analysis::LoopStackEntry;
 use crate::src::compiler::bytecode_graph_builder::{ExceptionHandler, IteratorsStates};
-use crate::src::compiler::code_assembler::CodeAssemblerParameterizedLabel;
+use crate::src::compiler::code_assembler::CodeAssemblerExceptionHandlerLabel;
 use crate::src::compiler::control_equivalence::DFSStackEntry;
 use crate::src::compiler::escape_analysis::EffectGraphReducerNodeState;
 use crate::src::compiler::graph_reducer::GraphReducerNodeState;
@@ -212,9 +184,14 @@ use crate::src::compiler::node::{Edge, Node};
 use crate::src::compiler::raw_machine_assembler::MakeReschedulableLoopHeader;
 use crate::src::compiler::schedule::BasicBlock;
 use crate::src::compiler::simplified_lowering::RepresentationSelectorNodeState;
+use crate::src::compiler::turboshaft::wasm_load_elimination_reducer;
 use crate::src::compiler::turboshaft::index::OpIndex;
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::MapMaskAndOr;
-use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableEntryNoKeyData, SnapshotTableSnapshotData};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, MapMaskAndOr};
+use crate::src::compiler::turboshaft::operations::VariableData;
+use crate::src::compiler::turboshaft::snapshot_table::{
+    SnapshotTableEntry, SnapshotTableEntryNoKeyData, SnapshotTableSnapshotData,
+};
+use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
 use crate::src::compiler::turboshaft::turbolev_graph_builder::GeneratorSplitEdge;
 use crate::src::compiler::turboshaft::types::Type;
 use crate::src::compiler::zone_stats::StatsScope;
@@ -224,29 +201,31 @@ use crate::src::copies::lib::memory::{
     __uninitialized_allocator_relocate_context, __uninitialized_allocator_relocate_heap_object,
     __uninitialized_allocator_relocate_i8, __uninitialized_allocator_relocate_locale,
     __uninitialized_allocator_relocate_pattern_data, __uninitialized_allocator_relocate_pattern_item,
-    __uninitialized_allocator_relocate_string16, __uninitialized_allocator_relocate_unicode_string,
+    __uninitialized_allocator_relocate_unicode_string,
 };
-use crate::src::debug::debug;
+use crate::src::debug::{debug, interface_types};
 use crate::src::debug::debug_coverage::{CoverageBlock, CoverageFunction, CoverageScript, SharedFunctionInfoAndCount};
 use crate::src::debug::debug_evaluate::ContextChainElement;
 use crate::src::debug::debug_interface::{Script, WasmScriptDebugSymbols};
-use crate::src::debug::interface_types::BreakLocation;
 use crate::src::deoptimizer::deoptimizer::ValueToMaterialize;
 use crate::src::deoptimizer::translated_state::{ObjectPosition, TranslatedFrameIterator};
 use crate::src::diagnostics::objects_printer::StackTraceDebugDetails;
-use crate::src::execution::isolate::Isolate;
+use crate::src::execution::isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
+use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::flags::flags_impl::Flag;
 use crate::src::handles::global_handles::{GlobalHandlesNode, PendingPhantomCallback};
 use crate::src::handles::handles::{DirectHandleUnchecked, Handle};
 use crate::src::handles::traced_handles::TracedNodeBlock;
 use crate::src::heap::normal_page;
 use crate::src::heap::allocation_observer::AllocationObserverCounter;
+use crate::src::heap::base::worklist::WorklistLocal;
+use crate::src::heap::concurrent_marking::TaskState;
 use crate::src::heap::cppgc_internal::free_list::FreeListBlock;
 use crate::src::heap::cppgc_internal::heap_base::{HeapBase, MoveListener};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, NormalPage};
-use crate::src::heap::cppgc_internal::heap_space::NormalPageSpace;
+use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, NormalPageSpace};
 use crate::src::heap::cppgc_internal::page_memory::PageMemoryRegion;
 use crate::src::heap::cppgc_internal::prefinalizer_handler::PreFinalizer;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollectorAllocationObserver;
@@ -254,38 +233,45 @@ use crate::src::heap::cppgc_internal::sweeper::{SweepingOnMutatorThreadObserver,
 use crate::src::heap::gc_callbacks::{GCCallbacksCallbackData, GCCallbacksInSafepointCallbackData};
 use crate::src::heap::heap::{HeapObjectAllocationTracker, StrongRootAllocatorUsize};
 use crate::src::heap::large_page::LargePage;
-use crate::src::heap::mark_compact::{MigrationObserver, ParallelItem};
+use crate::src::heap::mark_compact::{Evacuator, MigrationObserver, ParallelItem, UpdatingItem};
 use crate::src::heap::marking_worklist::ContextWorklistPair;
 use crate::src::heap::memory_pool::{PooledPage, PooledVirtualMemory};
 use crate::src::heap::minor_mark_sweep::MarkingItem;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::object_stats::ObjectStatsObjectData;
+use crate::src::heap::parallel_work_item::ParallelWorkItem;
 use crate::src::heap::read_only_spaces::{ExternalPointerRegistryEntry, ReadOnlyPage, TrustedPointerRegistryEntry};
 use crate::src::heap::safepoint::PerClientSafepointData;
-use crate::src::heap::scavenger::PinnedObjectEntry;
-use crate::src::heap::slot_set::TypedSlot;
+use crate::src::heap::scavenger::{PinnedObjectEntry, Scavenger};
+use crate::src::heap::slot_set::{SlotType, TypedSlot};
 use crate::src::heap::sweeper::{ConcurrentMajorSweeper, ConcurrentMinorSweeper};
 use crate::src::inspector::string_16::String16;
+use crate::src::inspector::v8_console_message::V8ConsoleMessage;
 use crate::src::inspector::v8_debugger_agent_impl::{CachedScript, DisassemblyChunk};
 use crate::src::inspector::v8_debugger_script::V8DebuggerScript;
 use crate::src::inspector::v8_heap_profiler_agent_impl::HeapSnapshotTask;
 use crate::src::inspector::v8_profiler_agent_impl::ProfileDescriptor;
 use crate::src::inspector::v8_stack_trace_impl::AsyncStackTrace;
 use crate::src::inspector::value_mirror::{EntryMirror, InternalPropertyMirror, PrivatePropertyMirror, PropertyMirror};
+use crate::src::interpreter::bytecode_generator::Accessors;
 use crate::src::interpreter::bytecode_register_optimizer::RegisterInfo;
 use crate::src::json::json_parser::JsonContinuation;
 use crate::src::libplatform::default_foreground_task_runner::DelayedEntry;
 use crate::src::libplatform::default_worker_threads_task_runner::DefaultWorkerThreadsTaskRunnerWorkerThread;
 use crate::src::libsampler::sampler::Sampler;
 use crate::src::logging::code_events::LogEventListener;
+use crate::src::logging::metrics::DelayedEventBase;
 use crate::src::maglev::{maglev_basic_block, maglev_ir};
+use crate::src::maglev::hamt::IteratorStackEntry;
 use crate::src::maglev::maglev_code_gen_state::DeferredCodeInfo;
 use crate::src::maglev::maglev_graph_builder::HandlerTableEntry;
 use crate::src::maglev::maglev_interpreter_frame_state::LoopEffects;
 use crate::src::maglev::maglev_ir::{EagerDeoptInfo, LazyDeoptInfo, NodeBase, ValueNode, VirtualObject};
 use crate::src::maglev::maglev_pre_regalloc_codegen_processors::LoopUsedNodes;
+use crate::src::maglev::maglev_range::Range;
 use crate::src::maglev::maglev_regalloc::SpillSlotInfo;
-use crate::src::objects::{backing_store, contexts, objects, script, string};
+use crate::src::maglev::turbolev_escape_analysis::ObjectField;
+use crate::src::objects::{backing_store, contexts, objects, script};
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -306,32 +292,37 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSMessageObject, JSObject, JSReceiver};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::map::Map;
-use crate::src::objects::module::ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync;
 use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::slots::ExternalPointerSlot;
 use crate::src::objects::source_text_module::SourceTextModule;
-use crate::src::objects::string::InternalizedString;
+use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::string_forwarding_table::BlockVector;
 use crate::src::objects::struct_::AccessorPair;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
-use crate::src::objects::union::UnionCppHeapExternalObject;
+use crate::src::objects::union::UnionCppGCManagedBase;
+use crate::src::parsing::parser::Parser;
 use crate::src::parsing::parser_base::DeclarationParsingResultDeclaration;
 use crate::src::parsing::preparser::PreParser;
 use crate::src::parsing::scanner_character_streams::{ChunkedStreamChunk, Utf8ExternalStreamingStreamChunk};
 use crate::src::profiler::allocation_tracker::{AllocationTraceNode, AllocationTrackerFunctionInfo};
 use crate::src::profiler::heap_snapshot_generator::{
-    EmbedderGraphImplEdge, EntryInfo, EntrySourceLocation, HeapEntry, HeapGraphEdge, SourceScopeInfo, SourceScopeUse,
-    TimeInterval,
+    EmbedderGraphImplEdge, EntryInfo, EntrySourceLocation, HeapEntry, HeapGraphEdge, HeapSnapshot, SourceScopeInfo,
+    SourceScopeUse, TimeInterval,
 };
 use crate::src::profiler::profile_generator::{
-    CodeEntry, CodeEntryAndPosition, CpuProfileSampleInfo, Position, ProfileNode, SourcePositionTuple,
+    CodeEntry, CodeEntryAndPosition, CpuProfile, CpuProfileSampleInfo, Position, ProfileNode, SourcePositionTuple,
 };
 use crate::src::regexp::regexp_bytecode_peephole::{BytecodeArgument, BytecodeArgumentCheck, BytecodeArgumentMapping};
 use crate::src::runtime::runtime_object::PrivateMember;
-use crate::src::sandbox::external_pointer_table::SegmentsIteratorStream;
+use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTableEntry;
+use crate::src::sandbox::external_pointer_table::{ExternalPointerTableEntry, SegmentsIteratorStream};
+use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
+use crate::src::sandbox::segmented_table::SegmentedTableSegment;
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
 use crate::src::snapshot::deserializer::UnresolvedForwardRef;
 use crate::src::snapshot::serializer::BackrefLocation;
@@ -341,11 +332,13 @@ use crate::src::snapshot::snapshot_data::SnapshotData;
 use crate::src::snapshot::sort_builtins::{BuiltinDensitySlot, Cluster};
 use crate::src::utils::allocation::VirtualMemory;
 use crate::src::wasm::baseline::liftoff_compiler::DebugSideTableBuilderEntryBuilder;
+use crate::src::wasm::compilation_environment::CompilationEventCallback;
 use crate::src::wasm::function_compiler::{WasmCompilationResult, WasmCompilationUnit};
 use crate::src::wasm::fuzzing::random_module_generation::ExportData;
 use crate::src::wasm::inlining_tree::InliningTree;
-use crate::src::wasm::module_compiler::{BigUnit, NonblockingPriorityUnit};
+use crate::src::wasm::module_compiler::{AsyncCompileJob, BigUnit, NonblockingPriorityUnit, QueueImpl};
 use crate::src::wasm::module_decoder::CustomSectionOffset;
+use crate::src::wasm::stacks::StackMemory;
 use crate::src::wasm::streaming_decoder::SectionBuffer;
 use crate::src::wasm::string_builder_multiline::{LabelInfo, MultiLineStringBuilderLine};
 use crate::src::wasm::value_type::{CanonicalTypeIndex, ModuleTypeIndex, RefTypeKind, ValueType};
@@ -355,7 +348,7 @@ use crate::src::wasm::wasm_disassembler_impl::OffsetsProviderRecGroup;
 use crate::src::wasm::wasm_engine::WeakScriptHandle;
 use crate::src::wasm::wasm_init_expr::WasmInitExpr;
 use crate::src::wasm::wasm_module::{
-    AdaptiveMap, TypeDefinition, WasmDataSegment, WasmElemSegment, WasmExport, WasmFunction, WasmGlobal, WasmImport,
+    NameMap, TypeDefinition, WasmDataSegment, WasmElemSegment, WasmExport, WasmFunction, WasmGlobal, WasmImport,
     WasmMemory, WasmStringRefLiteral, WasmTable, WasmTag, WireBytesRef,
 };
 use crate::src::wasm::wasm_module_builder::WasmFunctionBuilder;
@@ -368,17 +361,17 @@ use crate::third_party::inspector_protocol::crdtp::cbor::EnvelopeEncoder;
 use crate::third_party::inspector_protocol::crdtp::error_support::ErrorSupportSegment;
 use crate::third_party::inspector_protocol::crdtp::json::State;
 
-impl __split_buffer_pointer_layout<*mut PairStringTagged> {
+impl __split_buffer_pointer_layout<*mut pair<Tagged<String>, i32>> {
     #[inline]
     pub unsafe fn __reset(this: *mut Self) {
-        (*this).__front_cap = std::ptr::null_mut::<*mut PairStringTagged>();
-        (*this).__begin = std::ptr::null_mut::<*mut PairStringTagged>();
-        (*this).__end = std::ptr::null_mut::<*mut PairStringTagged>();
-        (*this).__back_cap = std::ptr::null_mut::<*mut PairStringTagged>();
+        (*this).__front_cap = std::ptr::null_mut::<*mut pair<Tagged<String>, i32>>();
+        (*this).__begin = std::ptr::null_mut::<*mut pair<Tagged<String>, i32>>();
+        (*this).__end = std::ptr::null_mut::<*mut pair<Tagged<String>, i32>>();
+        (*this).__back_cap = std::ptr::null_mut::<*mut pair<Tagged<String>, i32>>();
     }
 }
 
-impl SplitBufferSizeLayoutLocale {
+impl __split_buffer_size_layout<__split_buffer<Locale>, Locale> {
     /// Relocates the objects in the range `[__first, __first + __n)` to the front of the buffer, then
     /// swaps `__first`, `__n`, and `__capacity` with `__begin_`, `__size_`, and `__capacity_`,
     /// respectively.
@@ -407,7 +400,7 @@ impl SplitBufferSizeLayoutLocale {
     }
 }
 
-impl SplitBufferSizeLayoutUnicodeString {
+impl __split_buffer_size_layout<__split_buffer<UnicodeString>, UnicodeString> {
     #[inline]
     pub unsafe fn __relocate_unicode_string(
         this: *mut Self,
@@ -430,18 +423,18 @@ impl SplitBufferSizeLayoutUnicodeString {
     }
 }
 
-impl SplitBufferSizeLayoutContextGlobalPairAllocator {
+impl SplitBufferSizeLayoutContextPair {
     #[inline]
     pub unsafe fn __relocate_context(
         this: *mut Self,
-        __first: *mut *mut PairContextGlobalStr,
+        __first: *mut *mut pair<Global<Context>, *const i8>,
         __n: *mut usize,
         __capacity: *mut usize,
     ) {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_context(
-            &raw mut (*this).__front_cap as *mut allocator<PairContextGlobalStr>,
+            &raw mut (*this).__front_cap as *mut allocator<pair<Global<Context>, *const i8>>,
             *__first,
             last,
             new_begin,
@@ -453,30 +446,7 @@ impl SplitBufferSizeLayoutContextGlobalPairAllocator {
     }
 }
 
-impl SplitBufferSizeLayoutString16PairAllocator {
-    #[inline]
-    pub unsafe fn __relocate_string16(
-        this: *mut Self,
-        __first: *mut *mut pair<String16, UniquePtrDictionaryValue>,
-        __n: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_string16(
-            &raw mut (*this).__front_cap as *mut AllocatorString16PairDictionaryValue,
-            *__first,
-            last,
-            new_begin,
-        );
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap = (*this).__begin;
-    }
-}
-
-impl SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator {
+impl __split_buffer_size_layout<__split_buffer<UnorderedMapMap>, UnorderedMapMap> {
     #[inline]
     pub unsafe fn __relocate_heap_object(
         this: *mut Self,
@@ -499,7 +469,7 @@ impl SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator {
     }
 }
 
-impl SplitBufferSizeLayoutI8UniqueArrayAllocator {
+impl SplitBufferSizeLayoutI8UniqueArray {
     #[inline]
     pub unsafe fn __relocate_i8(
         this: *mut Self,
@@ -522,7 +492,7 @@ impl SplitBufferSizeLayoutI8UniqueArrayAllocator {
     }
 }
 
-impl SplitBufferSizeLayoutPatternData {
+impl __split_buffer_size_layout<__split_buffer<PatternData>, PatternData> {
     #[inline]
     pub unsafe fn __relocate_pattern_data(
         this: *mut Self,
@@ -545,7 +515,7 @@ impl SplitBufferSizeLayoutPatternData {
     }
 }
 
-impl SplitBufferSizeLayoutPatternItem {
+impl __split_buffer_size_layout<__split_buffer<PatternItem>, PatternItem> {
     #[inline]
     pub unsafe fn __relocate_pattern_item(
         this: *mut Self,
@@ -580,21 +550,27 @@ impl rt::Destroy for SplitBufferConstructTransactionFormatterState {
 impl rt::Destroy for SplitBufferConstructTransactionU16Allocator {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionU16Allocator) {
-        SplitBufferConstructTransactionU16Allocator::destroy::<SplitBufferSizeLayoutU16Allocator>(this)
+        SplitBufferConstructTransactionU16Allocator::destroy::<__split_buffer_size_layout<__split_buffer<u16>, u16>>(
+            this,
+        )
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionObjectStatsEntry {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionObjectStatsEntry) {
-        SplitBufferConstructTransactionObjectStatsEntry::destroy::<SplitBufferSizeLayoutObjectStatsEntry>(this)
+        SplitBufferConstructTransactionObjectStatsEntry::destroy::<
+            __split_buffer_size_layout<__split_buffer<ObjectStatsEntry>, ObjectStatsEntry>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionBasePage {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionBasePage) {
-        SplitBufferConstructTransactionBasePage::destroy::<SplitBufferSizeLayoutBasePage>(this)
+        SplitBufferConstructTransactionBasePage::destroy::<
+            __split_buffer_size_layout<__split_buffer<*mut BasePage>, *mut BasePage>,
+        >(this)
     }
 }
 
@@ -617,81 +593,91 @@ impl rt::Destroy for SplitBufferConstructTransactionI32PtrRecyclingZoneAllocator
 impl rt::Destroy for SplitBufferConstructTransactionI32Allocator {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionI32Allocator) {
-        SplitBufferConstructTransactionI32Allocator::destroy::<SplitBufferSizeLayoutI32Allocator>(this)
+        SplitBufferConstructTransactionI32Allocator::destroy::<__split_buffer_size_layout<__split_buffer<i32>, i32>>(
+            this,
+        )
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionWasmType {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionWasmType) {
-        SplitBufferConstructTransactionWasmType::destroy::<SplitBufferSizeLayoutWasmType>(this)
+        SplitBufferConstructTransactionWasmType::destroy::<__split_buffer_size_layout<__split_buffer<u8>, u8>>(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionI8StatePtrAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionI8State {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionI8StatePtrAllocator) {
-        SplitBufferConstructTransactionI8StatePtrAllocator::destroy::<__split_buffer_pointer_layout<*mut __state>>(this)
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionI8State) {
+        SplitBufferConstructTransactionI8State::destroy::<__split_buffer_pointer_layout<*mut __state>>(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionCsubMatch {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionCsubMatch) {
-        SplitBufferConstructTransactionCsubMatch::destroy::<SplitBufferSizeLayoutCsubMatch>(this)
+        SplitBufferConstructTransactionCsubMatch::destroy::<
+            __split_buffer_size_layout<__split_buffer<csub_match>, csub_match>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionPendingAssessment {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionPendingAssessment) {
-        SplitBufferConstructTransactionPendingAssessment::destroy::<SplitBufferPointerLayoutPendingAssessment>(this)
+        SplitBufferConstructTransactionPendingAssessment::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut pair<*const PendingAssessment, i32>>,
+        >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionI32PairPtrAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionI32Pair {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionI32PairPtrAllocator) {
-        SplitBufferConstructTransactionI32PairPtrAllocator::destroy::<SplitBufferPointerLayoutI32PairPtrAllocator>(this)
-    }
-}
-
-impl rt::Destroy for SplitBufferConstructTransactionU8SpanPairAllocatorU8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionU8SpanPairAllocatorU8) {
-        SplitBufferConstructTransactionU8SpanPairAllocatorU8::destroy::<SplitBufferSizeLayoutU8SpanPairAllocatorU8>(
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionI32Pair) {
+        SplitBufferConstructTransactionI32Pair::destroy::<__split_buffer_pointer_layout<*mut pair<i32, V8StackTraceId>>>(
             this,
         )
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionU8SpanPairAllocatorDomainDispatcher {
+impl rt::Destroy for SplitBufferConstructTransactionU8SpanU8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionU8SpanPairAllocatorDomainDispatcher) {
-        SplitBufferConstructTransactionU8SpanPairAllocatorDomainDispatcher::destroy::<
-            SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionU8SpanU8) {
+        SplitBufferConstructTransactionU8SpanU8::destroy::<
+            __split_buffer_size_layout<__split_buffer<PairU8SpanU8>, PairU8SpanU8>,
         >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionUsizePairAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionU8SpanDomainDispatcher {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionUsizePairAllocator) {
-        SplitBufferConstructTransactionUsizePairAllocator::destroy::<SplitBufferSizeLayoutUsizePairAllocatorStr>(this)
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionU8SpanDomainDispatcher) {
+        SplitBufferConstructTransactionU8SpanDomainDispatcher::destroy::<
+            __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>,
+        >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionUsizePairPtrAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionUsizeAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionUsizePairPtrAllocator) {
-        SplitBufferConstructTransactionUsizePairPtrAllocator::destroy::<SplitBufferPointerLayoutUsize>(this)
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionUsizeAllocator) {
+        SplitBufferConstructTransactionUsizeAllocator::destroy::<SplitBufferSizeLayoutUsizePairStr>(this)
+    }
+}
+
+impl rt::Destroy for SplitBufferConstructTransactionUsizePtr {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionUsizePtr) {
+        SplitBufferConstructTransactionUsizePtr::destroy::<__split_buffer_pointer_layout<*mut pair<usize, usize>>>(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionString {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionString) {
-        SplitBufferConstructTransactionString::destroy::<__split_buffer_pointer_layout<*mut PairStringTagged>>(this)
+        SplitBufferConstructTransactionString::destroy::<__split_buffer_pointer_layout<*mut pair<Tagged<String>, i32>>>(
+            this,
+        )
     }
 }
 
@@ -706,53 +692,62 @@ impl rt::Destroy for SplitBufferConstructTransactionDefaultForegroundTaskRunnerN
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionDefaultForegroundTaskRunnerNestability) {
         SplitBufferConstructTransactionDefaultForegroundTaskRunnerNestability::destroy::<
-            SplitBufferPointerLayoutDefaultForegroundTaskRunnerNestability,
+            __split_buffer_pointer_layout<*mut PairDefaultForegroundTaskRunnerNestability>,
         >(this)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl rt::Destroy for SplitBufferConstructTransactionFn {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionFn) {
-        SplitBufferConstructTransactionFn::destroy::<__split_buffer_pointer_layout<*mut PairFn_5>>(this)
+        SplitBufferConstructTransactionFn::destroy::<
+            __split_buffer_pointer_layout<*mut pair<Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionSsubMatch {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionSsubMatch) {
-        SplitBufferConstructTransactionSsubMatch::destroy::<SplitBufferSizeLayoutSsubMatch>(this)
+        SplitBufferConstructTransactionSsubMatch::destroy::<
+            __split_buffer_size_layout<__split_buffer<ssub_match>, ssub_match>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionIdleTask {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionIdleTask) {
-        SplitBufferConstructTransactionIdleTask::destroy::<__split_buffer_pointer_layout<*mut UniquePtrIdleTask>>(this)
-    }
-}
-
-impl rt::Destroy for SplitBufferConstructTransactionTaskUniquePtrPtrAllocator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionTaskUniquePtrPtrAllocator) {
-        SplitBufferConstructTransactionTaskUniquePtrPtrAllocator::destroy::<
-            __split_buffer_pointer_layout<*mut UniquePtrTask>,
+        SplitBufferConstructTransactionIdleTask::destroy::<
+            __split_buffer_pointer_layout<*mut unique_ptr<IdleTask, default_delete<IdleTask>>>,
         >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionTaskUniquePtrAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionTaskPtr {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionTaskUniquePtrAllocator) {
-        SplitBufferConstructTransactionTaskUniquePtrAllocator::destroy::<SplitBufferSizeLayoutTask>(this)
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionTaskPtr) {
+        SplitBufferConstructTransactionTaskPtr::destroy::<
+            __split_buffer_pointer_layout<*mut unique_ptr<Task, default_delete<Task>>>,
+        >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionTurbofanCompilationJobUniquePtrPtrAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionTaskAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionTurbofanCompilationJobUniquePtrPtrAllocator) {
-        SplitBufferConstructTransactionTurbofanCompilationJobUniquePtrPtrAllocator::destroy::<
-            __split_buffer_pointer_layout<*mut UniquePtrTurbofanCompilationJob>,
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionTaskAllocator) {
+        SplitBufferConstructTransactionTaskAllocator::destroy::<SplitBufferSizeLayoutTask>(this)
+    }
+}
+
+impl rt::Destroy for SplitBufferConstructTransactionTurbofanCompilationJobUniquePtr {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionTurbofanCompilationJobUniquePtr) {
+        SplitBufferConstructTransactionTurbofanCompilationJobUniquePtr::destroy::<
+            __split_buffer_pointer_layout<
+                *mut unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
+            >,
         >(this)
     }
 }
@@ -761,7 +756,7 @@ impl rt::Destroy for SplitBufferConstructTransactionDelayedEventBase {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionDelayedEventBase) {
         SplitBufferConstructTransactionDelayedEventBase::destroy::<
-            __split_buffer_pointer_layout<*mut UniquePtrDelayedEventBase>,
+            __split_buffer_pointer_layout<*mut unique_ptr<DelayedEventBase, default_delete<DelayedEventBase>>>,
         >(this)
     }
 }
@@ -777,7 +772,7 @@ impl rt::Destroy for SplitBufferConstructTransactionV8ConsoleMessage {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionV8ConsoleMessage) {
         SplitBufferConstructTransactionV8ConsoleMessage::destroy::<
-            __split_buffer_pointer_layout<*mut UniquePtrV8ConsoleMessage>,
+            __split_buffer_pointer_layout<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>,
         >(this)
     }
 }
@@ -794,15 +789,17 @@ impl rt::Destroy for SplitBufferConstructTransactionV8InspectorSessionInspectabl
 impl rt::Destroy for SplitBufferConstructTransactionHistogramUpdate {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionHistogramUpdate) {
-        SplitBufferConstructTransactionHistogramUpdate::destroy::<SplitBufferSizeLayoutHistogramUpdate>(this)
+        SplitBufferConstructTransactionHistogramUpdate::destroy::<
+            __split_buffer_size_layout<__split_buffer<VariantStatsCounterUpdate>, VariantStatsCounterUpdate>,
+        >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionDeserializationUnitVectorPtrAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionDeserializationUnitVector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionDeserializationUnitVectorPtrAllocator) {
-        SplitBufferConstructTransactionDeserializationUnitVectorPtrAllocator::destroy::<
-            __split_buffer_pointer_layout<*mut VectorDeserializationUnit>,
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionDeserializationUnitVector) {
+        SplitBufferConstructTransactionDeserializationUnitVector::destroy::<
+            __split_buffer_pointer_layout<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>,
         >(this)
     }
 }
@@ -810,14 +807,14 @@ impl rt::Destroy for SplitBufferConstructTransactionDeserializationUnitVectorPtr
 impl rt::Destroy for SplitBufferConstructTransactionU32 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionU32) {
-        SplitBufferConstructTransactionU32::destroy::<SplitBufferSizeLayoutU32Allocator>(this)
+        SplitBufferConstructTransactionU32::destroy::<__split_buffer_size_layout<__split_buffer<u32>, u32>>(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionUsizePtrRecyclingZoneAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionUsizeRecyclingZoneAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionUsizePtrRecyclingZoneAllocator) {
-        SplitBufferConstructTransactionUsizePtrRecyclingZoneAllocator::destroy::<
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionUsizeRecyclingZoneAllocator) {
+        SplitBufferConstructTransactionUsizeRecyclingZoneAllocator::destroy::<
             SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut usize>,
         >(this)
     }
@@ -835,30 +832,34 @@ impl rt::Destroy for SplitBufferConstructTransactionAllocationProfileNodeSplitBu
 impl rt::Destroy for SplitBufferConstructTransactionAddressRegion {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionAddressRegion) {
-        SplitBufferConstructTransactionAddressRegion::destroy::<SplitBufferSizeLayoutAddressRegion>(this)
+        SplitBufferConstructTransactionAddressRegion::destroy::<
+            __split_buffer_size_layout<__split_buffer<AddressRegion>, AddressRegion>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionJSDispatchHandle {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionJSDispatchHandle) {
-        SplitBufferConstructTransactionJSDispatchHandle::destroy::<SplitBufferSizeLayoutJSDispatchHandleAllocator>(this)
+        SplitBufferConstructTransactionJSDispatchHandle::destroy::<
+            __split_buffer_size_layout<__split_buffer<JSDispatchHandle>, JSDispatchHandle>,
+        >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionI8UniqueArrayAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionI8UniqueArray {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionI8UniqueArrayAllocator) {
-        SplitBufferConstructTransactionI8UniqueArrayAllocator::destroy::<SplitBufferSizeLayoutI8UniqueArrayAllocator>(
-            this,
-        )
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionI8UniqueArray) {
+        SplitBufferConstructTransactionI8UniqueArray::destroy::<SplitBufferSizeLayoutI8UniqueArray>(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionCoverageBlock {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionCoverageBlock) {
-        SplitBufferConstructTransactionCoverageBlock::destroy::<SplitBufferSizeLayoutCoverageBlock>(this)
+        SplitBufferConstructTransactionCoverageBlock::destroy::<
+            __split_buffer_size_layout<__split_buffer<CoverageBlock>, CoverageBlock>,
+        >(this)
     }
 }
 
@@ -880,11 +881,11 @@ impl rt::Destroy for SplitBufferConstructTransactionDeoptimizationLiteral {
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionObjectDirectHandleUncheckedAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionObjectDirectHandleUnchecked {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionObjectDirectHandleUncheckedAllocator) {
-        SplitBufferConstructTransactionObjectDirectHandleUncheckedAllocator::destroy::<
-            SplitBufferSizeLayoutObjectDirectHandleUncheckedAllocator,
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionObjectDirectHandleUnchecked) {
+        SplitBufferConstructTransactionObjectDirectHandleUnchecked::destroy::<
+            SplitBufferSizeLayoutObjectDirectHandleUnchecked,
         >(this)
     }
 }
@@ -899,36 +900,32 @@ impl rt::Destroy for SplitBufferConstructTransactionWasmTagObject {
 impl rt::Destroy for SplitBufferConstructTransactionFunctionLiteral {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionFunctionLiteral) {
-        SplitBufferConstructTransactionFunctionLiteral::destroy::<SplitBufferSizeLayoutFunctionLiteral>(this)
+        SplitBufferConstructTransactionFunctionLiteral::destroy::<
+            __split_buffer_size_layout<__split_buffer<*mut FunctionLiteral>, *mut FunctionLiteral>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionGlobalHandlesNode {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionGlobalHandlesNode) {
-        SplitBufferConstructTransactionGlobalHandlesNode::destroy::<SplitBufferSizeLayoutGlobalHandlesNodePtrAllocator>(
-            this,
-        )
+        SplitBufferConstructTransactionGlobalHandlesNode::destroy::<
+            __split_buffer_size_layout<__split_buffer<*mut GlobalHandlesNode>, *mut GlobalHandlesNode>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionSourceTextModule {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionSourceTextModule) {
-        SplitBufferConstructTransactionSourceTextModule::destroy::<
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<
-                *mut Handle<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>,
-            >,
-        >(this)
+        SplitBufferConstructTransactionSourceTextModule::destroy::<SplitBufferPointerLayoutSourceTextModule>(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionObjectHandleAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionObjectHandle {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionObjectHandleAllocator) {
-        SplitBufferConstructTransactionObjectHandleAllocator::destroy::<SplitBufferSizeLayoutObjectHandleAllocator>(
-            this,
-        )
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionObjectHandle) {
+        SplitBufferConstructTransactionObjectHandle::destroy::<SplitBufferSizeLayoutObjectHandle>(this)
     }
 }
 
@@ -960,32 +957,34 @@ impl rt::Destroy for SplitBufferConstructTransactionHeapGraphEdgeSplitBufferPoin
 impl rt::Destroy for SplitBufferConstructTransactionHeapGraphEdgeSplitBufferSizeLayout {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionHeapGraphEdgeSplitBufferSizeLayout) {
-        SplitBufferConstructTransactionHeapGraphEdgeSplitBufferSizeLayout::destroy::<SplitBufferSizeLayoutHeapGraphEdge_2>(
-            this,
-        )
+        SplitBufferConstructTransactionHeapGraphEdgeSplitBufferSizeLayout::destroy::<
+            __split_buffer_size_layout<__split_buffer<*mut HeapGraphEdge>, *mut HeapGraphEdge>,
+        >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionValueLocalUncheckedAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionValueLocalUnchecked {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionValueLocalUncheckedAllocator) {
-        SplitBufferConstructTransactionValueLocalUncheckedAllocator::destroy::<
-            SplitBufferSizeLayoutValueLocalUncheckedAllocator,
-        >(this)
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionValueLocalUnchecked) {
+        SplitBufferConstructTransactionValueLocalUnchecked::destroy::<SplitBufferSizeLayoutValueLocalUnchecked>(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionPooledVirtualMemory {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionPooledVirtualMemory) {
-        SplitBufferConstructTransactionPooledVirtualMemory::destroy::<SplitBufferSizeLayoutPooledVirtualMemory>(this)
+        SplitBufferConstructTransactionPooledVirtualMemory::destroy::<
+            __split_buffer_size_layout<__split_buffer<PooledVirtualMemory>, PooledVirtualMemory>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionPooledPage {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionPooledPage) {
-        SplitBufferConstructTransactionPooledPage::destroy::<SplitBufferSizeLayoutPooledPage>(this)
+        SplitBufferConstructTransactionPooledPage::destroy::<
+            __split_buffer_size_layout<__split_buffer<PooledPage>, PooledPage>,
+        >(this)
     }
 }
 
@@ -1001,7 +1000,9 @@ impl rt::Destroy for SplitBufferConstructTransactionCompressedEntry {
 impl rt::Destroy for SplitBufferConstructTransactionHeapObject {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionHeapObject) {
-        SplitBufferConstructTransactionHeapObject::destroy::<SplitBufferSizeLayoutHeapObjectTaggedAllocator>(this)
+        SplitBufferConstructTransactionHeapObject::destroy::<
+            __split_buffer_size_layout<__split_buffer<TaggedHeapObject>, TaggedHeapObject>,
+        >(this)
     }
 }
 
@@ -1015,23 +1016,25 @@ impl rt::Destroy for SplitBufferConstructTransactionTaggedImpl {
 impl rt::Destroy for SplitBufferConstructTransactionTracedNodeBlock {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionTracedNodeBlock) {
-        SplitBufferConstructTransactionTracedNodeBlock::destroy::<SplitBufferSizeLayoutTracedNodeBlock>(this)
+        SplitBufferConstructTransactionTracedNodeBlock::destroy::<
+            __split_buffer_size_layout<__split_buffer<*mut TracedNodeBlock>, *mut TracedNodeBlock>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionTranslatedFrameIterator {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionTranslatedFrameIterator) {
-        SplitBufferConstructTransactionTranslatedFrameIterator::destroy::<SplitBufferSizeLayoutTranslatedFrameIterator>(
-            this,
-        )
+        SplitBufferConstructTransactionTranslatedFrameIterator::destroy::<
+            __split_buffer_size_layout<__split_buffer<TranslatedFrameIterator>, TranslatedFrameIterator>,
+        >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionTurbofanCompilationJobPtrPtrAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionTurbofanCompilationJobPtr {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionTurbofanCompilationJobPtrPtrAllocator) {
-        SplitBufferConstructTransactionTurbofanCompilationJobPtrPtrAllocator::destroy::<
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionTurbofanCompilationJobPtr) {
+        SplitBufferConstructTransactionTurbofanCompilationJobPtr::destroy::<
             __split_buffer_pointer_layout<*mut *mut TurbofanCompilationJob>,
         >(this)
     }
@@ -1109,19 +1112,17 @@ impl rt::Destroy for SplitBufferConstructTransactionNodeState_2 {
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionNodePtrPtrAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionNodeAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionNodePtrPtrAllocator) {
-        SplitBufferConstructTransactionNodePtrPtrAllocator::destroy::<__split_buffer_pointer_layout<*mut *mut Node>>(
-            this,
-        )
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionNodeAllocator) {
+        SplitBufferConstructTransactionNodeAllocator::destroy::<__split_buffer_pointer_layout<*mut *mut Node>>(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionNodePtrPtrRecyclingZoneAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionNodeRecyclingZoneAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionNodePtrPtrRecyclingZoneAllocator) {
-        SplitBufferConstructTransactionNodePtrPtrRecyclingZoneAllocator::destroy::<
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionNodeRecyclingZoneAllocator) {
+        SplitBufferConstructTransactionNodeRecyclingZoneAllocator::destroy::<
             SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut *mut Node>,
         >(this)
     }
@@ -1145,10 +1146,10 @@ impl rt::Destroy for SplitBufferConstructTransactionRpoNumber {
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionOpIndexPtrRecyclingZoneAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionOpIndexPtr {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionOpIndexPtrRecyclingZoneAllocator) {
-        SplitBufferConstructTransactionOpIndexPtrRecyclingZoneAllocator::destroy::<
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionOpIndexPtr) {
+        SplitBufferConstructTransactionOpIndexPtr::destroy::<
             SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut OpIndex>,
         >(this)
     }
@@ -1184,28 +1185,40 @@ impl rt::Destroy for SplitBufferConstructTransactionSnapshotData_6 {
 impl rt::Destroy for SplitBufferConstructTransactionSnapshotData_7 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionSnapshotData_7) {
-        SplitBufferConstructTransactionSnapshotData_7::destroy::<SplitBufferPointerLayoutSnapshotData_3>(this)
+        SplitBufferConstructTransactionSnapshotData_7::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionSnapshotData_8 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionSnapshotData_8) {
-        SplitBufferConstructTransactionSnapshotData_8::destroy::<SplitBufferPointerLayoutSnapshotData_4>(this)
+        SplitBufferConstructTransactionSnapshotData_8::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<OpIndex, VariableData>>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionSnapshotData_9 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionSnapshotData_9) {
-        SplitBufferConstructTransactionSnapshotData_9::destroy::<SplitBufferPointerLayoutSnapshotData_5>(this)
+        SplitBufferConstructTransactionSnapshotData_9::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<
+                *mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>,
+            >,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionSnapshotData_10 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionSnapshotData_10) {
-        SplitBufferConstructTransactionSnapshotData_10::destroy::<SplitBufferPointerLayoutSnapshotData_6>(this)
+        SplitBufferConstructTransactionSnapshotData_10::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<
+                *mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>,
+            >,
+        >(this)
     }
 }
 
@@ -1230,7 +1243,11 @@ impl rt::Destroy for SplitBufferConstructTransactionSnapshotData_12 {
 impl rt::Destroy for SplitBufferConstructTransactionSnapshotData_13 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionSnapshotData_13) {
-        SplitBufferConstructTransactionSnapshotData_13::destroy::<SplitBufferPointerLayoutSnapshotData_7>(this)
+        SplitBufferConstructTransactionSnapshotData_13::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<
+                *mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>,
+            >,
+        >(this)
     }
 }
 
@@ -1243,10 +1260,10 @@ impl rt::Destroy for SplitBufferConstructTransactionSnapshotData_14 {
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionBoolSnapshotTableEntryPtrRecyclingZoneAllocator_2 {
+impl rt::Destroy for SplitBufferConstructTransactionBoolSnapshotTableEntry_2 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionBoolSnapshotTableEntryPtrRecyclingZoneAllocator_2) {
-        SplitBufferConstructTransactionBoolSnapshotTableEntryPtrRecyclingZoneAllocator_2::destroy::<
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionBoolSnapshotTableEntry_2) {
+        SplitBufferConstructTransactionBoolSnapshotTableEntry_2::destroy::<
             SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut SnapshotTableEntryNoKeyData<bool>>,
         >(this)
     }
@@ -1270,29 +1287,31 @@ impl rt::Destroy for SplitBufferConstructTransactionMapMaskAndOr {
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionOpIndexSnapshotTableEntry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator) {
-        SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator::destroy::<
-            SplitBufferPointerLayoutOpIndex,
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionOpIndexSnapshotTableEntry) {
+        SplitBufferConstructTransactionOpIndexSnapshotTableEntry::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut SnapshotTableEntry<OpIndex, KeyData>>,
         >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator_2 {
+impl rt::Destroy for SplitBufferConstructTransactionOpIndexSnapshotTableEntry_2 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator_2) {
-        SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator_2::destroy::<
-            SplitBufferPointerLayoutOpIndex_2,
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionOpIndexSnapshotTableEntry_2) {
+        SplitBufferConstructTransactionOpIndexSnapshotTableEntry_2::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut SnapshotTableEntry<OpIndex, VariableData>>,
         >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator_3 {
+impl rt::Destroy for SplitBufferConstructTransactionOpIndexSnapshotTableEntry_3 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator_3) {
-        SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtrRecyclingZoneAllocator_3::destroy::<
-            SplitBufferPointerLayoutOpIndex_3,
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionOpIndexSnapshotTableEntry_3) {
+        SplitBufferConstructTransactionOpIndexSnapshotTableEntry_3::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<
+                *mut SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>,
+            >,
         >(this)
     }
 }
@@ -1300,14 +1319,18 @@ impl rt::Destroy for SplitBufferConstructTransactionOpIndexSnapshotTableEntryPtr
 impl rt::Destroy for SplitBufferConstructTransactionStoreObservability {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionStoreObservability) {
-        SplitBufferConstructTransactionStoreObservability::destroy::<SplitBufferPointerLayoutStoreObservability>(this)
+        SplitBufferConstructTransactionStoreObservability::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<
+                *mut SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>,
+            >,
+        >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionTypeSnapshotTableEntryPtrRecyclingZoneAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionTypeSnapshotTableEntry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionTypeSnapshotTableEntryPtrRecyclingZoneAllocator) {
-        SplitBufferConstructTransactionTypeSnapshotTableEntryPtrRecyclingZoneAllocator::destroy::<
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionTypeSnapshotTableEntry) {
+        SplitBufferConstructTransactionTypeSnapshotTableEntry::destroy::<
             SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut SnapshotTableEntryNoKeyData<Type>>,
         >(this)
     }
@@ -1325,14 +1348,16 @@ impl rt::Destroy for SplitBufferConstructTransactionValueNode_2 {
 impl rt::Destroy for SplitBufferConstructTransactionValueNode_3 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionValueNode_3) {
-        SplitBufferConstructTransactionValueNode_3::destroy::<SplitBufferPointerLayoutValueNode>(this)
+        SplitBufferConstructTransactionValueNode_3::destroy::<
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut SnapshotTableEntry<*mut ValueNode, ObjectField>>,
+        >(this)
     }
 }
 
-impl rt::Destroy for SplitBufferConstructTransactionValueTypeSnapshotTableEntryPtrRecyclingZoneAllocator {
+impl rt::Destroy for SplitBufferConstructTransactionValueTypeSnapshotTableEntry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferConstructTransactionValueTypeSnapshotTableEntryPtrRecyclingZoneAllocator) {
-        SplitBufferConstructTransactionValueTypeSnapshotTableEntryPtrRecyclingZoneAllocator::destroy::<
+    unsafe fn destroy(this: *mut SplitBufferConstructTransactionValueTypeSnapshotTableEntry) {
+        SplitBufferConstructTransactionValueTypeSnapshotTableEntry::destroy::<
             SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut SnapshotTableEntryNoKeyData<ValueType>>,
         >(this)
     }
@@ -1368,100 +1393,126 @@ impl rt::Destroy for SplitBufferConstructTransactionHandlerTableEntry {
 impl rt::Destroy for SplitBufferConstructTransactionNameMap {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionNameMap) {
-        SplitBufferConstructTransactionNameMap::destroy::<SplitBufferSizeLayoutNameMap>(this)
+        SplitBufferConstructTransactionNameMap::destroy::<__split_buffer_size_layout<__split_buffer<NameMap>, NameMap>>(
+            this,
+        )
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionCanonicalTypeIndex {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionCanonicalTypeIndex) {
-        SplitBufferConstructTransactionCanonicalTypeIndex::destroy::<SplitBufferSizeLayoutCanonicalTypeIndex>(this)
+        SplitBufferConstructTransactionCanonicalTypeIndex::destroy::<
+            __split_buffer_size_layout<__split_buffer<CanonicalTypeIndex>, CanonicalTypeIndex>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionCachedDebuggingCode {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionCachedDebuggingCode) {
-        SplitBufferConstructTransactionCachedDebuggingCode::destroy::<SplitBufferSizeLayoutCachedDebuggingCode>(this)
+        SplitBufferConstructTransactionCachedDebuggingCode::destroy::<
+            __split_buffer_size_layout<__split_buffer<CachedDebuggingCode>, CachedDebuggingCode>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionEntryValue {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionEntryValue) {
-        SplitBufferConstructTransactionEntryValue::destroy::<SplitBufferSizeLayoutEntryValue>(this)
+        SplitBufferConstructTransactionEntryValue::destroy::<
+            __split_buffer_size_layout<__split_buffer<EntryValue>, EntryValue>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionDeserializationUnitAllocator {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionDeserializationUnitAllocator) {
-        SplitBufferConstructTransactionDeserializationUnitAllocator::destroy::<SplitBufferSizeLayoutDeserializationUnit>(
-            this,
-        )
+        SplitBufferConstructTransactionDeserializationUnitAllocator::destroy::<
+            __split_buffer_size_layout<__split_buffer<DeserializationUnit>, DeserializationUnit>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionRefTypeKind {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionRefTypeKind) {
-        SplitBufferConstructTransactionRefTypeKind::destroy::<SplitBufferSizeLayoutRefTypeKind>(this)
+        SplitBufferConstructTransactionRefTypeKind::destroy::<
+            __split_buffer_size_layout<__split_buffer<RefTypeKind>, RefTypeKind>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionTypeDefinition {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionTypeDefinition) {
-        SplitBufferConstructTransactionTypeDefinition::destroy::<SplitBufferSizeLayoutTypeDefinition>(this)
+        SplitBufferConstructTransactionTypeDefinition::destroy::<
+            __split_buffer_size_layout<__split_buffer<TypeDefinition>, TypeDefinition>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionUnpublishedWasmCode {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionUnpublishedWasmCode) {
-        SplitBufferConstructTransactionUnpublishedWasmCode::destroy::<SplitBufferSizeLayoutUnpublishedWasmCode>(this)
+        SplitBufferConstructTransactionUnpublishedWasmCode::destroy::<
+            __split_buffer_size_layout<__split_buffer<UnpublishedWasmCode>, UnpublishedWasmCode>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionValueTypeAllocator {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionValueTypeAllocator) {
-        SplitBufferConstructTransactionValueTypeAllocator::destroy::<SplitBufferSizeLayoutValueTypeAllocator>(this)
+        SplitBufferConstructTransactionValueTypeAllocator::destroy::<
+            __split_buffer_size_layout<__split_buffer<ValueType>, ValueType>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionWasmCode {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionWasmCode) {
-        SplitBufferConstructTransactionWasmCode::destroy::<SplitBufferSizeLayoutWasmCodePtrAllocator>(this)
+        SplitBufferConstructTransactionWasmCode::destroy::<
+            __split_buffer_size_layout<__split_buffer<*mut WasmCode>, *mut WasmCode>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionWasmCompilationUnit {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionWasmCompilationUnit) {
-        SplitBufferConstructTransactionWasmCompilationUnit::destroy::<SplitBufferSizeLayoutWasmCompilationUnit>(this)
+        SplitBufferConstructTransactionWasmCompilationUnit::destroy::<
+            __split_buffer_size_layout<__split_buffer<WasmCompilationUnit>, WasmCompilationUnit>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionWasmFunction {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionWasmFunction) {
-        SplitBufferConstructTransactionWasmFunction::destroy::<SplitBufferSizeLayoutWasmFunction>(this)
+        SplitBufferConstructTransactionWasmFunction::destroy::<
+            __split_buffer_size_layout<__split_buffer<WasmFunction>, WasmFunction>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionWasmMemory {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionWasmMemory) {
-        SplitBufferConstructTransactionWasmMemory::destroy::<SplitBufferSizeLayoutWasmMemory>(this)
+        SplitBufferConstructTransactionWasmMemory::destroy::<
+            __split_buffer_size_layout<__split_buffer<WasmMemory>, WasmMemory>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionWireBytesRef {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionWireBytesRef) {
-        SplitBufferConstructTransactionWireBytesRef::destroy::<SplitBufferSizeLayoutWireBytesRef>(this)
+        SplitBufferConstructTransactionWireBytesRef::destroy::<
+            __split_buffer_size_layout<__split_buffer<WireBytesRef>, WireBytesRef>,
+        >(this)
     }
 }
 
@@ -1475,7 +1526,9 @@ impl rt::Destroy for SplitBufferConstructTransactionState {
 impl rt::Destroy for SplitBufferConstructTransactionDisassemblyChunk {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionDisassemblyChunk) {
-        SplitBufferConstructTransactionDisassemblyChunk::destroy::<SplitBufferSizeLayoutDisassemblyChunk>(this)
+        SplitBufferConstructTransactionDisassemblyChunk::destroy::<
+            __split_buffer_size_layout<__split_buffer<DisassemblyChunk>, DisassemblyChunk>,
+        >(this)
     }
 }
 
@@ -1489,7 +1542,9 @@ impl rt::Destroy for SplitBufferConstructTransactionCachedScript {
 impl rt::Destroy for SplitBufferConstructTransactionVoid {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionVoid) {
-        SplitBufferConstructTransactionVoid::destroy::<SplitBufferSizeLayoutVoidPtrAllocator_2>(this)
+        SplitBufferConstructTransactionVoid::destroy::<
+            __split_buffer_size_layout<__split_buffer<*mut rt::c_void>, *mut rt::c_void>,
+        >(this)
     }
 }
 
@@ -1498,41 +1553,56 @@ impl __split_buffer<Locale> {
     pub unsafe fn clear_locale(this: *mut Self) {
         Self::__destruct_at_end_locale(
             this,
-            SplitBufferSizeLayoutLocale::begin(this as *mut SplitBufferSizeLayoutLocale),
+            __split_buffer_size_layout::<__split_buffer<Locale>, Locale>::begin(
+                this as *mut __split_buffer_size_layout<__split_buffer<Locale>, Locale>,
+            ),
         );
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_locale(this: *mut Self, __new_last: *mut Locale) {
-        Self::__destruct_at_end_with_false_type_locale(this, __new_last, rt::zeroed!(integral_constant<bool>));
+        Self::__destruct_at_end_with_false_type_locale(this, __new_last, rt::zeroed!(false_type));
     }
 
     #[inline]
-    pub unsafe fn __destruct_at_end_with_false_type_locale(
-        this: *mut Self,
-        __new_last: *mut Locale,
-        p2: integral_constant<bool>,
-    ) {
-        let mut end = SplitBufferSizeLayoutLocale::end(this as *mut SplitBufferSizeLayoutLocale);
+    pub unsafe fn __destruct_at_end_with_false_type_locale(this: *mut Self, __new_last: *mut Locale, p2: false_type) {
+        let mut end = __split_buffer_size_layout::<__split_buffer<Locale>, Locale>::end(
+            this as *mut __split_buffer_size_layout<__split_buffer<Locale>, Locale>,
+        );
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
             allocator_traits::<allocator<Locale>>::destroy_locale(
-                *SplitBufferSizeLayoutLocale::__get_allocator(this as *mut SplitBufferSizeLayoutLocale),
+                *__split_buffer_size_layout::<__split_buffer<Locale>, Locale>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<Locale>, Locale>,
+                ),
                 end,
             );
         }
-        SplitBufferSizeLayoutLocale::__set_sentinel(this as *mut SplitBufferSizeLayoutLocale, end);
+        __split_buffer_size_layout::<__split_buffer<Locale>, Locale>::__set_sentinel(
+            this as *mut __split_buffer_size_layout<__split_buffer<Locale>, Locale>,
+            end,
+        );
     }
 
     #[inline]
     pub unsafe fn destroy_locale(this: *mut Self) {
         Self::clear_locale(this);
-        if !SplitBufferSizeLayoutLocale::__front_cap(this as *mut SplitBufferSizeLayoutLocale).is_null() {
+        if !__split_buffer_size_layout::<__split_buffer<Locale>, Locale>::__front_cap(
+            this as *mut __split_buffer_size_layout<__split_buffer<Locale>, Locale>,
+        )
+        .is_null()
+        {
             allocator_traits::<allocator<Locale>>::deallocate::<Locale>(
-                SplitBufferSizeLayoutLocale::__get_allocator(this as *mut SplitBufferSizeLayoutLocale),
-                SplitBufferSizeLayoutLocale::__front_cap(this as *mut SplitBufferSizeLayoutLocale),
-                SplitBufferSizeLayoutLocale::capacity(this as *const SplitBufferSizeLayoutLocale),
+                __split_buffer_size_layout::<__split_buffer<Locale>, Locale>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<Locale>, Locale>,
+                ),
+                __split_buffer_size_layout::<__split_buffer<Locale>, Locale>::__front_cap(
+                    this as *mut __split_buffer_size_layout<__split_buffer<Locale>, Locale>,
+                ),
+                __split_buffer_size_layout::<__split_buffer<Locale>, Locale>::capacity(
+                    this as *const __split_buffer_size_layout<__split_buffer<Locale>, Locale>,
+                ),
             );
         }
     }
@@ -1543,41 +1613,60 @@ impl __split_buffer<UnicodeString> {
     pub unsafe fn clear_unicode_string(this: *mut Self) {
         Self::__destruct_at_end_unicode_string(
             this,
-            SplitBufferSizeLayoutUnicodeString::begin(this as *mut SplitBufferSizeLayoutUnicodeString),
+            __split_buffer_size_layout::<__split_buffer<UnicodeString>, UnicodeString>::begin(
+                this as *mut __split_buffer_size_layout<__split_buffer<UnicodeString>, UnicodeString>,
+            ),
         );
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_unicode_string(this: *mut Self, __new_last: *mut UnicodeString) {
-        Self::__destruct_at_end_with_false_type_unicode_string(this, __new_last, rt::zeroed!(integral_constant<bool>));
+        Self::__destruct_at_end_with_false_type_unicode_string(this, __new_last, rt::zeroed!(false_type));
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_with_false_type_unicode_string(
         this: *mut Self,
         __new_last: *mut UnicodeString,
-        p2: integral_constant<bool>,
+        p2: false_type,
     ) {
-        let mut end = SplitBufferSizeLayoutUnicodeString::end(this as *mut SplitBufferSizeLayoutUnicodeString);
+        let mut end = __split_buffer_size_layout::<__split_buffer<UnicodeString>, UnicodeString>::end(
+            this as *mut __split_buffer_size_layout<__split_buffer<UnicodeString>, UnicodeString>,
+        );
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
             allocator_traits::<allocator<UnicodeString>>::destroy_unicode_string(
-                *SplitBufferSizeLayoutUnicodeString::__get_allocator(this as *mut SplitBufferSizeLayoutUnicodeString),
+                *__split_buffer_size_layout::<__split_buffer<UnicodeString>, UnicodeString>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<UnicodeString>, UnicodeString>,
+                ),
                 end,
             );
         }
-        SplitBufferSizeLayoutUnicodeString::__set_sentinel(this as *mut SplitBufferSizeLayoutUnicodeString, end);
+        __split_buffer_size_layout::<__split_buffer<UnicodeString>, UnicodeString>::__set_sentinel(
+            this as *mut __split_buffer_size_layout<__split_buffer<UnicodeString>, UnicodeString>,
+            end,
+        );
     }
 
     #[inline]
     pub unsafe fn destroy_unicode_string(this: *mut Self) {
         Self::clear_unicode_string(this);
-        if !SplitBufferSizeLayoutUnicodeString::__front_cap(this as *mut SplitBufferSizeLayoutUnicodeString).is_null() {
+        if !__split_buffer_size_layout::<__split_buffer<UnicodeString>, UnicodeString>::__front_cap(
+            this as *mut __split_buffer_size_layout<__split_buffer<UnicodeString>, UnicodeString>,
+        )
+        .is_null()
+        {
             allocator_traits::<allocator<UnicodeString>>::deallocate::<UnicodeString>(
-                SplitBufferSizeLayoutUnicodeString::__get_allocator(this as *mut SplitBufferSizeLayoutUnicodeString),
-                SplitBufferSizeLayoutUnicodeString::__front_cap(this as *mut SplitBufferSizeLayoutUnicodeString),
-                SplitBufferSizeLayoutUnicodeString::capacity(this as *const SplitBufferSizeLayoutUnicodeString),
+                __split_buffer_size_layout::<__split_buffer<UnicodeString>, UnicodeString>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<UnicodeString>, UnicodeString>,
+                ),
+                __split_buffer_size_layout::<__split_buffer<UnicodeString>, UnicodeString>::__front_cap(
+                    this as *mut __split_buffer_size_layout<__split_buffer<UnicodeString>, UnicodeString>,
+                ),
+                __split_buffer_size_layout::<__split_buffer<UnicodeString>, UnicodeString>::capacity(
+                    this as *const __split_buffer_size_layout<__split_buffer<UnicodeString>, UnicodeString>,
+                ),
             );
         }
     }
@@ -1588,38 +1677,38 @@ impl __split_buffer<UnorderedMapMap> {
     pub unsafe fn clear_heap_object(this: *mut Self) {
         Self::__destruct_at_end_heap_object(
             this,
-            SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator::begin(
-                this as *mut SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator,
+            __split_buffer_size_layout::<__split_buffer<UnorderedMapMap>, UnorderedMapMap>::begin(
+                this as *mut __split_buffer_size_layout<__split_buffer<UnorderedMapMap>, UnorderedMapMap>,
             ),
         );
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_heap_object(this: *mut Self, __new_last: *mut UnorderedMapMap) {
-        Self::__destruct_at_end_with_false_type_heap_object(this, __new_last, rt::zeroed!(integral_constant<bool>));
+        Self::__destruct_at_end_with_false_type_heap_object(this, __new_last, rt::zeroed!(false_type));
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_with_false_type_heap_object(
         this: *mut Self,
         __new_last: *mut UnorderedMapMap,
-        p2: integral_constant<bool>,
+        p2: false_type,
     ) {
-        let mut end = SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator::end(
-            this as *mut SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator,
+        let mut end = __split_buffer_size_layout::<__split_buffer<UnorderedMapMap>, UnorderedMapMap>::end(
+            this as *mut __split_buffer_size_layout<__split_buffer<UnorderedMapMap>, UnorderedMapMap>,
         );
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
             allocator_traits::<allocator<UnorderedMapMap>>::destroy_heap_object(
-                *SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator::__get_allocator(
-                    this as *mut SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator,
+                *__split_buffer_size_layout::<__split_buffer<UnorderedMapMap>, UnorderedMapMap>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<UnorderedMapMap>, UnorderedMapMap>,
                 ),
                 end,
             );
         }
-        SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator::__set_sentinel(
-            this as *mut SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator,
+        __split_buffer_size_layout::<__split_buffer<UnorderedMapMap>, UnorderedMapMap>::__set_sentinel(
+            this as *mut __split_buffer_size_layout<__split_buffer<UnorderedMapMap>, UnorderedMapMap>,
             end,
         );
     }
@@ -1627,170 +1716,63 @@ impl __split_buffer<UnorderedMapMap> {
     #[inline]
     pub unsafe fn destroy_heap_object(this: *mut Self) {
         Self::clear_heap_object(this);
-        if !SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator::__front_cap(
-            this as *mut SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator,
+        if !__split_buffer_size_layout::<__split_buffer<UnorderedMapMap>, UnorderedMapMap>::__front_cap(
+            this as *mut __split_buffer_size_layout<__split_buffer<UnorderedMapMap>, UnorderedMapMap>,
         )
         .is_null()
         {
             allocator_traits::<allocator<UnorderedMapMap>>::deallocate::<UnorderedMapMap>(
-                SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator::__get_allocator(
-                    this as *mut SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator,
+                __split_buffer_size_layout::<__split_buffer<UnorderedMapMap>, UnorderedMapMap>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<UnorderedMapMap>, UnorderedMapMap>,
                 ),
-                SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator::__front_cap(
-                    this as *mut SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator,
+                __split_buffer_size_layout::<__split_buffer<UnorderedMapMap>, UnorderedMapMap>::__front_cap(
+                    this as *mut __split_buffer_size_layout<__split_buffer<UnorderedMapMap>, UnorderedMapMap>,
                 ),
-                SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator::capacity(
-                    this as *const SplitBufferSizeLayoutHeapObjectTaggedUnorderedMapAllocator,
+                __split_buffer_size_layout::<__split_buffer<UnorderedMapMap>, UnorderedMapMap>::capacity(
+                    this as *const __split_buffer_size_layout<__split_buffer<UnorderedMapMap>, UnorderedMapMap>,
                 ),
             );
         }
     }
 }
 
-impl __split_buffer<VectorPartAllocator> {
+impl __split_buffer<vector<Part, allocator<Part>>> {
     #[inline]
     pub unsafe fn clear_part(this: *mut Self) {
-        Self::__destruct_at_end_part(
-            this,
-            SplitBufferSizeLayoutPartVectorAllocator::begin(this as *mut SplitBufferSizeLayoutPartVectorAllocator),
-        );
+        Self::__destruct_at_end_part(this, SplitBufferSizeLayoutPart::begin(this as *mut SplitBufferSizeLayoutPart));
     }
 
     #[inline]
-    pub unsafe fn __destruct_at_end_part(this: *mut Self, __new_last: *mut VectorPartAllocator) {
-        Self::__destruct_at_end_with_false_type_part(this, __new_last, rt::zeroed!(integral_constant<bool>));
+    pub unsafe fn __destruct_at_end_part(this: *mut Self, __new_last: *mut vector<Part, allocator<Part>>) {
+        Self::__destruct_at_end_with_false_type_part(this, __new_last, rt::zeroed!(false_type));
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_with_false_type_part(
         this: *mut Self,
-        __new_last: *mut VectorPartAllocator,
-        p2: integral_constant<bool>,
+        __new_last: *mut vector<Part, allocator<Part>>,
+        p2: false_type,
     ) {
-        let mut end =
-            SplitBufferSizeLayoutPartVectorAllocator::end(this as *mut SplitBufferSizeLayoutPartVectorAllocator);
+        let mut end = SplitBufferSizeLayoutPart::end(this as *mut SplitBufferSizeLayoutPart);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator<VectorPartAllocator>>::destroy_vector(
-                *SplitBufferSizeLayoutPartVectorAllocator::__get_allocator(
-                    this as *mut SplitBufferSizeLayoutPartVectorAllocator,
-                ),
+            AllocatorTraitsPart::destroy_vector(
+                *SplitBufferSizeLayoutPart::__get_allocator(this as *mut SplitBufferSizeLayoutPart),
                 end,
             );
         }
-        SplitBufferSizeLayoutPartVectorAllocator::__set_sentinel(
-            this as *mut SplitBufferSizeLayoutPartVectorAllocator,
-            end,
-        );
+        SplitBufferSizeLayoutPart::__set_sentinel(this as *mut SplitBufferSizeLayoutPart, end);
     }
 
     #[inline]
     pub unsafe fn destroy_part(this: *mut Self) {
         Self::clear_part(this);
-        if !SplitBufferSizeLayoutPartVectorAllocator::__front_cap(this as *mut SplitBufferSizeLayoutPartVectorAllocator)
-            .is_null()
-        {
-            allocator_traits::<allocator<VectorPartAllocator>>::deallocate::<VectorPartAllocator>(
-                SplitBufferSizeLayoutPartVectorAllocator::__get_allocator(
-                    this as *mut SplitBufferSizeLayoutPartVectorAllocator,
-                ),
-                SplitBufferSizeLayoutPartVectorAllocator::__front_cap(
-                    this as *mut SplitBufferSizeLayoutPartVectorAllocator,
-                ),
-                SplitBufferSizeLayoutPartVectorAllocator::capacity(
-                    this as *const SplitBufferSizeLayoutPartVectorAllocator,
-                ),
-            );
-        }
-    }
-}
-
-impl __split_buffer<PatternData> {
-    #[inline]
-    pub unsafe fn clear_pattern_data(this: *mut Self) {
-        Self::__destruct_at_end_pattern_data(
-            this,
-            SplitBufferSizeLayoutPatternData::begin(this as *mut SplitBufferSizeLayoutPatternData),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __destruct_at_end_pattern_data(this: *mut Self, __new_last: *mut PatternData) {
-        Self::__destruct_at_end_with_false_type_pattern_data(this, __new_last, rt::zeroed!(integral_constant<bool>));
-    }
-
-    #[inline]
-    pub unsafe fn __destruct_at_end_with_false_type_pattern_data(
-        this: *mut Self,
-        __new_last: *mut PatternData,
-        p2: integral_constant<bool>,
-    ) {
-        let mut end = SplitBufferSizeLayoutPatternData::end(this as *mut SplitBufferSizeLayoutPatternData);
-        // Updating begin at every iteration is unnecessary because destruction can't throw.
-        while __new_last != end {
-            end = end.sub(1);
-            allocator_traits::<allocator<PatternData>>::destroy_pattern_data(
-                *SplitBufferSizeLayoutPatternData::__get_allocator(this as *mut SplitBufferSizeLayoutPatternData),
-                end,
-            );
-        }
-        SplitBufferSizeLayoutPatternData::__set_sentinel(this as *mut SplitBufferSizeLayoutPatternData, end);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_pattern_data(this: *mut Self) {
-        Self::clear_pattern_data(this);
-        if !SplitBufferSizeLayoutPatternData::__front_cap(this as *mut SplitBufferSizeLayoutPatternData).is_null() {
-            allocator_traits::<allocator<PatternData>>::deallocate::<PatternData>(
-                SplitBufferSizeLayoutPatternData::__get_allocator(this as *mut SplitBufferSizeLayoutPatternData),
-                SplitBufferSizeLayoutPatternData::__front_cap(this as *mut SplitBufferSizeLayoutPatternData),
-                SplitBufferSizeLayoutPatternData::capacity(this as *const SplitBufferSizeLayoutPatternData),
-            );
-        }
-    }
-}
-
-impl __split_buffer<PatternItem> {
-    #[inline]
-    pub unsafe fn clear_pattern_item(this: *mut Self) {
-        Self::__destruct_at_end_pattern_item(
-            this,
-            SplitBufferSizeLayoutPatternItem::begin(this as *mut SplitBufferSizeLayoutPatternItem),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __destruct_at_end_pattern_item(this: *mut Self, __new_last: *mut PatternItem) {
-        Self::__destruct_at_end_with_false_type_pattern_item(this, __new_last, rt::zeroed!(integral_constant<bool>));
-    }
-
-    #[inline]
-    pub unsafe fn __destruct_at_end_with_false_type_pattern_item(
-        this: *mut Self,
-        __new_last: *mut PatternItem,
-        p2: integral_constant<bool>,
-    ) {
-        let mut end = SplitBufferSizeLayoutPatternItem::end(this as *mut SplitBufferSizeLayoutPatternItem);
-        // Updating begin at every iteration is unnecessary because destruction can't throw.
-        while __new_last != end {
-            end = end.sub(1);
-            allocator_traits::<allocator<PatternItem>>::destroy_pattern_item(
-                *SplitBufferSizeLayoutPatternItem::__get_allocator(this as *mut SplitBufferSizeLayoutPatternItem),
-                end,
-            );
-        }
-        SplitBufferSizeLayoutPatternItem::__set_sentinel(this as *mut SplitBufferSizeLayoutPatternItem, end);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_pattern_item(this: *mut Self) {
-        Self::clear_pattern_item(this);
-        if !SplitBufferSizeLayoutPatternItem::__front_cap(this as *mut SplitBufferSizeLayoutPatternItem).is_null() {
-            allocator_traits::<allocator<PatternItem>>::deallocate::<PatternItem>(
-                SplitBufferSizeLayoutPatternItem::__get_allocator(this as *mut SplitBufferSizeLayoutPatternItem),
-                SplitBufferSizeLayoutPatternItem::__front_cap(this as *mut SplitBufferSizeLayoutPatternItem),
-                SplitBufferSizeLayoutPatternItem::capacity(this as *const SplitBufferSizeLayoutPatternItem),
+        if !SplitBufferSizeLayoutPart::__front_cap(this as *mut SplitBufferSizeLayoutPart).is_null() {
+            AllocatorTraitsPart::deallocate::<vector<Part, allocator<Part>>>(
+                SplitBufferSizeLayoutPart::__get_allocator(this as *mut SplitBufferSizeLayoutPart),
+                SplitBufferSizeLayoutPart::__front_cap(this as *mut SplitBufferSizeLayoutPart),
+                SplitBufferSizeLayoutPart::capacity(this as *const SplitBufferSizeLayoutPart),
             );
         }
     }
@@ -1878,7 +1860,6 @@ impl __split_buffer<PatternItem> {
 ///      void __reset();
 ///      void __copy_without_alloc(__layout const&);
 ///    };
-///
 impl rt::Destroy for __split_buffer<FastIterateArrayEntry> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<FastIterateArrayEntry>) {
@@ -1893,10 +1874,10 @@ impl rt::Destroy for __split_buffer<MakeReschedulableLoopHeader> {
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut FormatterState> {
+impl rt::Destroy for SplitBufferAllocator<*mut FormatterState> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut FormatterState>) {
-        SplitBufferPtrAllocator::<*mut FormatterState>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut FormatterState>) {
+        SplitBufferAllocator::<*mut FormatterState>::destroy(this)
     }
 }
 
@@ -1998,9 +1979,11 @@ impl rt::Destroy for __split_buffer<*mut BasePage> {
     unsafe fn destroy(this: *mut __split_buffer<*mut BasePage>) { __split_buffer::<*mut BasePage>::destroy(this) }
 }
 
-impl rt::Destroy for SplitBufferMicrotaskQueue {
+impl rt::Destroy for __split_buffer<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferMicrotaskQueue) { SplitBufferMicrotaskQueue::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>) {
+        __split_buffer::<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>::destroy_2::<()>(this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<FreeListBlock> {
@@ -2068,9 +2051,11 @@ impl rt::Destroy for __split_buffer<f32> {
     unsafe fn destroy(this: *mut __split_buffer<f32>) { __split_buffer::<f32>::destroy(this) }
 }
 
-impl rt::Destroy for SplitBufferWorklistLocal {
+impl rt::Destroy for __split_buffer<WorklistLocal<TaggedHeapObject, 64>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferWorklistLocal) { SplitBufferWorklistLocal::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<WorklistLocal<TaggedHeapObject, 64>>) {
+        __split_buffer::<WorklistLocal<TaggedHeapObject, 64>>::destroy_2::<()>(this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<Locale> {
@@ -2085,11 +2070,9 @@ impl rt::Destroy for __split_buffer<UnicodeString> {
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut i32> {
+impl rt::Destroy for SplitBufferAllocator<*mut i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut i32>) {
-        SplitBufferPtrAllocator::<*mut i32>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut i32>) { SplitBufferAllocator::<*mut i32>::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<i32> {
@@ -2107,10 +2090,10 @@ impl rt::Destroy for __split_buffer<u8> {
     unsafe fn destroy(this: *mut __split_buffer<u8>) { __split_buffer::<u8>::destroy(this) }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut __state> {
+impl rt::Destroy for SplitBufferAllocator<*mut __state> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut __state>) {
-        SplitBufferPtrAllocator::<*mut __state>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut __state>) {
+        SplitBufferAllocator::<*mut __state>::destroy(this)
     }
 }
 
@@ -2119,73 +2102,77 @@ impl rt::Destroy for __split_buffer<__state> {
     unsafe fn destroy(this: *mut __split_buffer<__state>) { __split_buffer::<__state>::destroy_2::<()>(this) }
 }
 
-impl rt::Destroy for __split_buffer<sub_match<*const i8>> {
+impl rt::Destroy for __split_buffer<csub_match> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<sub_match<*const i8>>) {
-        __split_buffer::<sub_match<*const i8>>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<csub_match>) { __split_buffer::<csub_match>::destroy(this) }
+}
+
+impl rt::Destroy for __split_buffer<pair<i8, i8>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<pair<i8, i8>>) { __split_buffer::<pair<i8, i8>>::destroy(this) }
+}
+
+impl rt::Destroy for __split_buffer<pair<*const i8, i32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<pair<*const i8, i32>>) {
+        __split_buffer::<pair<*const i8, i32>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferI8PairAllocator {
+impl rt::Destroy for __split_buffer<pair<*const rt::c_void, *const rt::c_void>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferI8PairAllocator) { SplitBufferI8PairAllocator::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferStr {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferStr) { SplitBufferStr::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferVoid {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferVoid) { SplitBufferVoid::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferI32PairAllocatorI32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferI32PairAllocatorI32) { SplitBufferI32PairAllocatorI32::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferI32PairAllocatorUsize {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferI32PairAllocatorUsize) { SplitBufferI32PairAllocatorUsize::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferI32PairAllocatorLabel {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferI32PairAllocatorLabel) { SplitBufferI32PairAllocatorLabel::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferI32PairAllocatorValueNode {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferI32PairAllocatorValueNode) {
-        SplitBufferI32PairAllocatorValueNode::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<*const rt::c_void, *const rt::c_void>>) {
+        __split_buffer::<pair<*const rt::c_void, *const rt::c_void>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferI32PairAllocatorString16 {
+impl rt::Destroy for __split_buffer<pair<i32, i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferI32PairAllocatorString16) {
-        SplitBufferI32PairAllocatorString16::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<i32, i32>>) { __split_buffer::<pair<i32, i32>>::destroy(this) }
+}
+
+impl rt::Destroy for __split_buffer<pair<i32, usize>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<pair<i32, usize>>) { __split_buffer::<pair<i32, usize>>::destroy(this) }
+}
+
+impl rt::Destroy for __split_buffer<pair<i32, *mut Label>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<pair<i32, *mut Label>>) {
+        __split_buffer::<pair<i32, *mut Label>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferI32PairPtrAllocator {
+impl rt::Destroy for __split_buffer<pair<i32, *mut ValueNode>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferI32PairPtrAllocator) { SplitBufferI32PairPtrAllocator::destroy(this) }
-}
-
-impl rt::Destroy for __split_buffer<PairTaskRunnerSharedPtr> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairTaskRunnerSharedPtr>) {
-        __split_buffer::<PairTaskRunnerSharedPtr>::destroy_5(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<i32, *mut ValueNode>>) {
+        __split_buffer::<pair<i32, *mut ValueNode>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<PairNativeModuleSharedPtr> {
+impl rt::Destroy for __split_buffer<pair<i32, String16>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairNativeModuleSharedPtr>) {
-        __split_buffer::<PairNativeModuleSharedPtr>::destroy_6(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<i32, String16>>) {
+        __split_buffer::<pair<i32, String16>>::destroy_2::<()>(this)
+    }
+}
+
+impl rt::Destroy for SplitBufferAllocator<*mut pair<i32, V8StackTraceId>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut pair<i32, V8StackTraceId>>) {
+        SplitBufferAllocator::<*mut pair<i32, V8StackTraceId>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __split_buffer<PairTaskRunner> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<PairTaskRunner>) { __split_buffer::<PairTaskRunner>::destroy_5(this) }
+}
+
+impl rt::Destroy for __split_buffer<pair<shared_ptr<NativeModule>, bool>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<pair<shared_ptr<NativeModule>, bool>>) {
+        __split_buffer::<pair<shared_ptr<NativeModule>, bool>>::destroy_6(this)
     }
 }
 
@@ -2201,48 +2188,48 @@ impl rt::Destroy for __split_buffer<PairU8SpanDomainDispatcher> {
     }
 }
 
-impl rt::Destroy for __split_buffer<PairStringBasicStringConstF64> {
+impl rt::Destroy for __split_buffer<pair<string, f64>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairStringBasicStringConstF64>) {
-        __split_buffer::<PairStringBasicStringConstF64>::destroy_6(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<string, f64>>) {
+        __split_buffer::<pair<string, f64>>::destroy_6(this)
     }
 }
 
-impl rt::Destroy for SplitBufferU32PairAllocatorU8 {
+impl rt::Destroy for __split_buffer<pair<u32, u8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferU32PairAllocatorU8) { SplitBufferU32PairAllocatorU8::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<pair<u32, u8>>) { __split_buffer::<pair<u32, u8>>::destroy(this) }
 }
 
-impl rt::Destroy for SplitBufferU32PairAllocatorU32 {
+impl rt::Destroy for __split_buffer<pair<u32, u32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferU32PairAllocatorU32) { SplitBufferU32PairAllocatorU32::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<pair<u32, u32>>) { __split_buffer::<pair<u32, u32>>::destroy(this) }
 }
 
-impl rt::Destroy for __split_buffer<PairU32CallTargetVector> {
+impl rt::Destroy for __split_buffer<pair<u32, CallTargetVector>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairU32CallTargetVector>) {
-        __split_buffer::<PairU32CallTargetVector>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<u32, CallTargetVector>>) {
+        __split_buffer::<pair<u32, CallTargetVector>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<PairU32UnresolvedForwardRef> {
+impl rt::Destroy for __split_buffer<pair<u32, UnresolvedForwardRef<isolate::Isolate>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairU32UnresolvedForwardRef>) {
-        __split_buffer::<PairU32UnresolvedForwardRef>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<u32, UnresolvedForwardRef<isolate::Isolate>>>) {
+        __split_buffer::<pair<u32, UnresolvedForwardRef<isolate::Isolate>>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<PairU32UnresolvedForwardRef_2> {
+impl rt::Destroy for __split_buffer<pair<u32, UnresolvedForwardRef<LocalIsolate>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairU32UnresolvedForwardRef_2>) {
-        __split_buffer::<PairU32UnresolvedForwardRef_2>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<u32, UnresolvedForwardRef<LocalIsolate>>>) {
+        __split_buffer::<pair<u32, UnresolvedForwardRef<LocalIsolate>>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferU32PairAllocatorWellKnownImport {
+impl rt::Destroy for __split_buffer<pair<u32, WellKnownImport>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferU32PairAllocatorWellKnownImport) {
-        SplitBufferU32PairAllocatorWellKnownImport::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<u32, WellKnownImport>>) {
+        __split_buffer::<pair<u32, WellKnownImport>>::destroy(this)
     }
 }
 
@@ -2251,143 +2238,161 @@ impl rt::Destroy for __split_buffer<PairFn> {
     unsafe fn destroy(this: *mut __split_buffer<PairFn>) { __split_buffer::<PairFn>::destroy(this) }
 }
 
-impl rt::Destroy for SplitBufferUsizePairAllocatorStr {
+impl rt::Destroy for __split_buffer<pair<usize, *const i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferUsizePairAllocatorStr) { SplitBufferUsizePairAllocatorStr::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferUsizePairAllocatorU32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferUsizePairAllocatorU32) { SplitBufferUsizePairAllocatorU32::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferUsizePairPtrAllocator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferUsizePairPtrAllocator) { SplitBufferUsizePairPtrAllocator::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferUsizePairAllocatorUsize {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferUsizePairAllocatorUsize) {
-        SplitBufferUsizePairAllocatorUsize::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<usize, *const i8>>) {
+        __split_buffer::<pair<usize, *const i8>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferUsizePairAllocatorNormalPage {
+impl rt::Destroy for __split_buffer<pair<usize, u32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferUsizePairAllocatorNormalPage) {
-        SplitBufferUsizePairAllocatorNormalPage::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<usize, u32>>) { __split_buffer::<pair<usize, u32>>::destroy(this) }
+}
+
+impl rt::Destroy for SplitBufferAllocator<*mut pair<usize, usize>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut pair<usize, usize>>) {
+        SplitBufferAllocator::<*mut pair<usize, usize>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<PairContextGlobalStr> {
+impl rt::Destroy for __split_buffer<pair<usize, usize>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairContextGlobalStr>) {
-        __split_buffer::<PairContextGlobalStr>::destroy_6(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<usize, usize>>) {
+        __split_buffer::<pair<usize, usize>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<PairJSDispatchHandleStrongAlias> {
+impl rt::Destroy for __split_buffer<pair<usize, *mut normal_page::NormalPage>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairJSDispatchHandleStrongAlias>) {
-        __split_buffer::<PairJSDispatchHandleStrongAlias>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<usize, *mut normal_page::NormalPage>>) {
+        __split_buffer::<pair<usize, *mut normal_page::NormalPage>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferGlobalHandlesNode {
+impl rt::Destroy for __split_buffer<pair<Global<Context>, *const i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferGlobalHandlesNode) { SplitBufferGlobalHandlesNode::destroy(this) }
-}
-
-impl rt::Destroy for __split_buffer<PairAccessorPair> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairAccessorPair>) { __split_buffer::<PairAccessorPair>::destroy(this) }
-}
-
-impl rt::Destroy for __split_buffer<PairObjectHandleObject> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairObjectHandleObject>) {
-        __split_buffer::<PairObjectHandleObject>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<Global<Context>, *const i8>>) {
+        __split_buffer::<pair<Global<Context>, *const i8>>::destroy_6(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<PairSharedFunctionInfoHandle> {
+impl rt::Destroy for __split_buffer<pair<JSDispatchHandle, u16>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairSharedFunctionInfoHandle>) {
-        __split_buffer::<PairSharedFunctionInfoHandle>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<JSDispatchHandle, u16>>) {
+        __split_buffer::<pair<JSDispatchHandle, u16>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<PairStringHandleConst> {
+impl rt::Destroy for __split_buffer<pair<*mut GlobalHandlesNode, PendingPhantomCallback>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairStringHandleConst>) {
-        __split_buffer::<PairStringHandleConst>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<*mut GlobalHandlesNode, PendingPhantomCallback>>) {
+        __split_buffer::<pair<*mut GlobalHandlesNode, PendingPhantomCallback>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<PairLiteralClassLiteralProperty> {
+impl rt::Destroy for SplitBufferAccessorPair {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairLiteralClassLiteralProperty>) {
-        __split_buffer::<PairLiteralClassLiteralProperty>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAccessorPair) { SplitBufferAccessorPair::destroy(this) }
+}
+
+impl rt::Destroy for SplitBufferObject {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SplitBufferObject) { SplitBufferObject::destroy(this) }
+}
+
+impl rt::Destroy for SplitBufferSharedFunctionInfo {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SplitBufferSharedFunctionInfo) { SplitBufferSharedFunctionInfo::destroy(this) }
+}
+
+impl rt::Destroy for SplitBufferStringHandle {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SplitBufferStringHandle) { SplitBufferStringHandle::destroy(this) }
+}
+
+impl rt::Destroy for __split_buffer<pair<*mut Literal, *mut Accessors<ClassLiteralProperty>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<pair<*mut Literal, *mut Accessors<ClassLiteralProperty>>>) {
+        __split_buffer::<pair<*mut Literal, *mut Accessors<ClassLiteralProperty>>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<PairLiteralObjectLiteralProperty> {
+impl rt::Destroy for __split_buffer<pair<*mut Literal, *mut Accessors<ObjectLiteralProperty>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairLiteralObjectLiteralProperty>) {
-        __split_buffer::<PairLiteralObjectLiteralProperty>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<*mut Literal, *mut Accessors<ObjectLiteralProperty>>>) {
+        __split_buffer::<pair<*mut Literal, *mut Accessors<ObjectLiteralProperty>>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferParallelWorkItem {
+impl rt::Destroy for __split_buffer<pair<ParallelWorkItem, *mut MutablePage>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferParallelWorkItem) { SplitBufferParallelWorkItem::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferPtrAllocator<*mut PairStringTagged> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut PairStringTagged>) {
-        SplitBufferPtrAllocator::<*mut PairStringTagged>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<ParallelWorkItem, *mut MutablePage>>) {
+        __split_buffer::<pair<ParallelWorkItem, *mut MutablePage>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferVariable {
+impl rt::Destroy for SplitBufferAllocator<*mut pair<Tagged<String>, i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferVariable) { SplitBufferVariable::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferVariableProxy {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferVariableProxy) { SplitBufferVariableProxy::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferDefaultForegroundTaskRunnerNestability {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferDefaultForegroundTaskRunnerNestability) {
-        SplitBufferDefaultForegroundTaskRunnerNestability::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut pair<Tagged<String>, i32>>) {
+        SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferString16 {
+impl rt::Destroy for __split_buffer<pair<*mut Variable, *mut Variable>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferString16) { SplitBufferString16::destroy_5(this) }
-}
-
-impl rt::Destroy for __split_buffer<PairFn_4> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairFn_4>) { __split_buffer::<PairFn_4>::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferPtrAllocator<*mut PairFn_5> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut PairFn_5>) {
-        SplitBufferPtrAllocator::<*mut PairFn_5>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<pair<*mut Variable, *mut Variable>>) {
+        __split_buffer::<pair<*mut Variable, *mut Variable>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<PairFn_5> {
+impl rt::Destroy for __split_buffer<pair<*mut VariableProxy, i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PairFn_5>) { __split_buffer::<PairFn_5>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<pair<*mut VariableProxy, i32>>) {
+        __split_buffer::<pair<*mut VariableProxy, i32>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for SplitBufferAllocator<*mut PairDefaultForegroundTaskRunnerNestability> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut PairDefaultForegroundTaskRunnerNestability>) {
+        SplitBufferAllocator::<*mut PairDefaultForegroundTaskRunnerNestability>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __split_buffer<PairString16> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<PairString16>) { __split_buffer::<PairString16>::destroy_5(this) }
+}
+
+impl rt::Destroy for SplitBufferFn {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SplitBufferFn) { SplitBufferFn::destroy(this) }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl rt::Destroy
+    for SplitBufferAllocator<*mut pair<Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>>
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut SplitBufferAllocator<*mut pair<Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>>,
+    ) {
+        SplitBufferAllocator::<*mut pair<Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>>::destroy(
+            this,
+        )
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl rt::Destroy for __split_buffer<pair<Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __split_buffer<pair<Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>>,
+    ) {
+        __split_buffer::<pair<Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>>::destroy(this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<shared_ptr<BackingStore>> {
@@ -2397,9 +2402,11 @@ impl rt::Destroy for __split_buffer<shared_ptr<BackingStore>> {
     }
 }
 
-impl rt::Destroy for SplitBufferValue {
+impl rt::Destroy for __split_buffer<shared_ptr<Global<Value>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferValue) { SplitBufferValue::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<shared_ptr<Global<Value>>>) {
+        __split_buffer::<shared_ptr<Global<Value>>>::destroy_2::<()>(this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<shared_ptr<backing_store::BackingStore>> {
@@ -2437,432 +2444,520 @@ impl rt::Destroy for __split_buffer<shared_ptr<V8DebuggerScript>> {
     }
 }
 
-impl rt::Destroy for SplitBufferI8SpanAllocator {
+impl rt::Destroy for __split_buffer<span<i8, *const i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferI8SpanAllocator) { SplitBufferI8SpanAllocator::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferSsubMatch {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferSsubMatch) { SplitBufferSsubMatch::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferStringView {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferStringView) { SplitBufferStringView::destroy(this) }
-}
-
-impl rt::Destroy for __split_buffer<TupleU32U32U32> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<TupleU32U32U32>) { __split_buffer::<TupleU32U32U32>::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferFlag {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferFlag) { SplitBufferFlag::destroy(this) }
-}
-
-impl rt::Destroy for __split_buffer<TupleSlotType> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<TupleSlotType>) { __split_buffer::<TupleSlotType>::destroy(this) }
-}
-
-impl rt::Destroy for __split_buffer<UniquePtrI8Array> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrI8Array>) {
-        __split_buffer::<UniquePtrI8Array>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<span<i8, *const i8>>) {
+        __split_buffer::<span<i8, *const i8>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrBaseSpace> {
+impl rt::Destroy for __split_buffer<ssub_match> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrBaseSpace>) {
-        __split_buffer::<UniquePtrBaseSpace>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<ssub_match>) { __split_buffer::<ssub_match>::destroy(this) }
+}
+
+impl rt::Destroy for __split_buffer<string_view> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<string_view>) { __split_buffer::<string_view>::destroy(this) }
+}
+
+impl rt::Destroy for __split_buffer<tuple<u32, u32, u32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<tuple<u32, u32, u32>>) {
+        __split_buffer::<tuple<u32, u32, u32>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __split_buffer<tuple_2<*mut Flag, *mut Flag>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<tuple_2<*mut Flag, *mut Flag>>) {
+        __split_buffer::<tuple_2<*mut Flag, *mut Flag>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __split_buffer<tuple<TaggedHeapObject, SlotType, usize>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<tuple<TaggedHeapObject, SlotType, usize>>) {
+        __split_buffer::<tuple<TaggedHeapObject, SlotType, usize>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __split_buffer<UniquePtrArray_2<[i8; 0], *mut i8>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<UniquePtrArray_2<[i8; 0], *mut i8>>) {
+        __split_buffer::<UniquePtrArray_2<[i8; 0], *mut i8>>::destroy_2::<()>(this)
+    }
+}
+
+impl rt::Destroy for __split_buffer<unique_ptr<BaseSpace, default_delete<BaseSpace>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<BaseSpace, default_delete<BaseSpace>>>) {
+        __split_buffer::<unique_ptr<BaseSpace, default_delete<BaseSpace>>>::destroy_2::<()>(this)
     }
 }
 
 impl rt::Destroy for __split_buffer<UniquePtrPersistentNode> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<UniquePtrPersistentNode>) {
-        __split_buffer::<UniquePtrPersistentNode>::destroy_12(this)
+        __split_buffer::<UniquePtrPersistentNode>::destroy_7(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrEmbedderGraphNode> {
+#[cfg(not(feature = "libv8.so"))]
+impl rt::Destroy for __split_buffer<unique_ptr<EmbedderGraphNode, default_delete<EmbedderGraphNode>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrEmbedderGraphNode>) {
-        __split_buffer::<UniquePtrEmbedderGraphNode>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<EmbedderGraphNode, default_delete<EmbedderGraphNode>>>) {
+        __split_buffer::<unique_ptr<EmbedderGraphNode, default_delete<EmbedderGraphNode>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut UniquePtrIdleTask> {
+impl rt::Destroy for SplitBufferAllocator<*mut unique_ptr<IdleTask, default_delete<IdleTask>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut UniquePtrIdleTask>) {
-        SplitBufferPtrAllocator::<*mut UniquePtrIdleTask>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut unique_ptr<IdleTask, default_delete<IdleTask>>>) {
+        SplitBufferAllocator::<*mut unique_ptr<IdleTask, default_delete<IdleTask>>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut UniquePtrTask> {
+impl rt::Destroy for SplitBufferAllocator<*mut unique_ptr<Task, default_delete<Task>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut UniquePtrTask>) {
-        SplitBufferPtrAllocator::<*mut UniquePtrTask>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut unique_ptr<Task, default_delete<Task>>>) {
+        SplitBufferAllocator::<*mut unique_ptr<Task, default_delete<Task>>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrTask> {
+#[cfg(not(feature = "libv8.so"))]
+impl rt::Destroy for __split_buffer<unique_ptr<Task, default_delete<Task>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrTask>) {
-        __split_buffer::<UniquePtrTask>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Task, default_delete<Task>>>) {
+        __split_buffer::<unique_ptr<Task, default_delete<Task>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrParallelItem> {
+impl rt::Destroy for __split_buffer<unique_ptr<ParallelItem, default_delete<ParallelItem>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrParallelItem>) {
-        __split_buffer::<UniquePtrParallelItem>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<ParallelItem, default_delete<ParallelItem>>>) {
+        __split_buffer::<unique_ptr<ParallelItem, default_delete<ParallelItem>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrTaskState> {
+impl rt::Destroy for __split_buffer<unique_ptr<TaskState, default_delete<TaskState>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrTaskState>) {
-        __split_buffer::<UniquePtrTaskState>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<TaskState, default_delete<TaskState>>>) {
+        __split_buffer::<unique_ptr<TaskState, default_delete<TaskState>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrCpuProfile> {
+impl rt::Destroy for __split_buffer<unique_ptr<CpuProfile, default_delete<CpuProfile>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrCpuProfile>) {
-        __split_buffer::<UniquePtrCpuProfile>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<CpuProfile, default_delete<CpuProfile>>>) {
+        __split_buffer::<unique_ptr<CpuProfile, default_delete<CpuProfile>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrEvacuator> {
+impl rt::Destroy for __split_buffer<unique_ptr<Evacuator, default_delete<Evacuator>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrEvacuator>) {
-        __split_buffer::<UniquePtrEvacuator>::destroy_13(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Evacuator, default_delete<Evacuator>>>) {
+        __split_buffer::<unique_ptr<Evacuator, default_delete<Evacuator>>>::destroy_8(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrHeapSnapshot> {
+impl rt::Destroy for __split_buffer<unique_ptr<HeapSnapshot, default_delete<HeapSnapshot>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrHeapSnapshot>) {
-        __split_buffer::<UniquePtrHeapSnapshot>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<HeapSnapshot, default_delete<HeapSnapshot>>>) {
+        __split_buffer::<unique_ptr<HeapSnapshot, default_delete<HeapSnapshot>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrScavenger> {
+impl rt::Destroy for __split_buffer<unique_ptr<Scavenger, default_delete<Scavenger>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrScavenger>) {
-        __split_buffer::<UniquePtrScavenger>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Scavenger, default_delete<Scavenger>>>) {
+        __split_buffer::<unique_ptr<Scavenger, default_delete<Scavenger>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrBlockVector> {
+impl rt::Destroy for __split_buffer<unique_ptr<BlockVector, default_delete<BlockVector>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrBlockVector>) {
-        __split_buffer::<UniquePtrBlockVector>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<BlockVector, default_delete<BlockVector>>>) {
+        __split_buffer::<unique_ptr<BlockVector, default_delete<BlockVector>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut UniquePtrTurbofanCompilationJob> {
+impl rt::Destroy
+    for SplitBufferAllocator<*mut unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut UniquePtrTurbofanCompilationJob>) {
-        SplitBufferPtrAllocator::<*mut UniquePtrTurbofanCompilationJob>::destroy(this)
+    unsafe fn destroy(
+        this: *mut SplitBufferAllocator<
+            *mut unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
+        >,
+    ) {
+        SplitBufferAllocator::<*mut unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>::destroy(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrTurbofanCompilationJob> {
+impl rt::Destroy for __split_buffer<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrTurbofanCompilationJob>) {
-        __split_buffer::<UniquePtrTurbofanCompilationJob>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>,
+    ) {
+        __split_buffer::<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>::destroy_2::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrUpdatingItem> {
+impl rt::Destroy for __split_buffer<unique_ptr<UpdatingItem, default_delete<UpdatingItem>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrUpdatingItem>) {
-        __split_buffer::<UniquePtrUpdatingItem>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<UpdatingItem, default_delete<UpdatingItem>>>) {
+        __split_buffer::<unique_ptr<UpdatingItem, default_delete<UpdatingItem>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut UniquePtrDelayedEventBase> {
+impl rt::Destroy for SplitBufferAllocator<*mut unique_ptr<DelayedEventBase, default_delete<DelayedEventBase>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut UniquePtrDelayedEventBase>) {
-        SplitBufferPtrAllocator::<*mut UniquePtrDelayedEventBase>::destroy(this)
+    unsafe fn destroy(
+        this: *mut SplitBufferAllocator<*mut unique_ptr<DelayedEventBase, default_delete<DelayedEventBase>>>,
+    ) {
+        SplitBufferAllocator::<*mut unique_ptr<DelayedEventBase, default_delete<DelayedEventBase>>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrQueueImpl> {
+impl rt::Destroy for __split_buffer<unique_ptr<QueueImpl, default_delete<QueueImpl>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrQueueImpl>) {
-        __split_buffer::<UniquePtrQueueImpl>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<QueueImpl, default_delete<QueueImpl>>>) {
+        __split_buffer::<unique_ptr<QueueImpl, default_delete<QueueImpl>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrAsyncCompileJob> {
+impl rt::Destroy for __split_buffer<unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrAsyncCompileJob>) {
-        __split_buffer::<UniquePtrAsyncCompileJob>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>>>) {
+        __split_buffer::<unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrCompilationEventCallback> {
+impl rt::Destroy for __split_buffer<unique_ptr<CompilationEventCallback, default_delete<CompilationEventCallback>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrCompilationEventCallback>) {
-        __split_buffer::<UniquePtrCompilationEventCallback>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<unique_ptr<CompilationEventCallback, default_delete<CompilationEventCallback>>>,
+    ) {
+        __split_buffer::<unique_ptr<CompilationEventCallback, default_delete<CompilationEventCallback>>>::destroy_2::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrStackMemory> {
+impl rt::Destroy for __split_buffer<unique_ptr<StackMemory, default_delete<StackMemory>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrStackMemory>) {
-        __split_buffer::<UniquePtrStackMemory>::destroy_13(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<StackMemory, default_delete<StackMemory>>>) {
+        __split_buffer::<unique_ptr<StackMemory, default_delete<StackMemory>>>::destroy_8(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrWasmCode> {
+impl rt::Destroy for __split_buffer<unique_ptr<WasmCode, default_delete<WasmCode>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrWasmCode>) {
-        __split_buffer::<UniquePtrWasmCode>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<WasmCode, default_delete<WasmCode>>>) {
+        __split_buffer::<unique_ptr<WasmCode, default_delete<WasmCode>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrWorkerThread> {
+impl rt::Destroy
+    for __split_buffer<
+        unique_ptr<
+            DefaultWorkerThreadsTaskRunnerWorkerThread,
+            default_delete<DefaultWorkerThreadsTaskRunnerWorkerThread>,
+        >,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrWorkerThread>) {
-        __split_buffer::<UniquePtrWorkerThread>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<
+            unique_ptr<
+                DefaultWorkerThreadsTaskRunnerWorkerThread,
+                default_delete<DefaultWorkerThreadsTaskRunnerWorkerThread>,
+            >,
+        >,
+    ) {
+        __split_buffer::<
+            unique_ptr<
+                DefaultWorkerThreadsTaskRunnerWorkerThread,
+                default_delete<DefaultWorkerThreadsTaskRunnerWorkerThread>,
+            >,
+        >::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrTraceBufferChunk> {
+impl rt::Destroy for __split_buffer<unique_ptr<TraceBufferChunk, default_delete<TraceBufferChunk>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrTraceBufferChunk>) {
-        __split_buffer::<UniquePtrTraceBufferChunk>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<TraceBufferChunk, default_delete<TraceBufferChunk>>>) {
+        __split_buffer::<unique_ptr<TraceBufferChunk, default_delete<TraceBufferChunk>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut UniquePtrV8ConsoleMessage> {
+impl rt::Destroy for SplitBufferAllocator<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut UniquePtrV8ConsoleMessage>) {
-        SplitBufferPtrAllocator::<*mut UniquePtrV8ConsoleMessage>::destroy(this)
+    unsafe fn destroy(
+        this: *mut SplitBufferAllocator<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>,
+    ) {
+        SplitBufferAllocator::<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrV8DebuggerScript> {
+impl rt::Destroy for __split_buffer<unique_ptr<V8DebuggerScript, default_delete<V8DebuggerScript>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrV8DebuggerScript>) {
-        __split_buffer::<UniquePtrV8DebuggerScript>::destroy_11(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<V8DebuggerScript, default_delete<V8DebuggerScript>>>) {
+        __split_buffer::<unique_ptr<V8DebuggerScript, default_delete<V8DebuggerScript>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrV8InspectorSessionInspectable> {
+#[cfg(not(feature = "libv8.so"))]
+impl rt::Destroy
+    for __split_buffer<unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>>
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrV8InspectorSessionInspectable>) {
-        __split_buffer::<UniquePtrV8InspectorSessionInspectable>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<
+            unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
+        >,
+    ) {
+        __split_buffer::<unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrSearchMatch> {
+#[cfg(not(feature = "libv8.so"))]
+impl rt::Destroy for __split_buffer<unique_ptr<SearchMatch, default_delete<SearchMatch>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrSearchMatch>) {
-        __split_buffer::<UniquePtrSearchMatch>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<SearchMatch, default_delete<SearchMatch>>>) {
+        __split_buffer::<unique_ptr<SearchMatch, default_delete<SearchMatch>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrBreakLocation> {
+impl rt::Destroy for __split_buffer<unique_ptr<BreakLocation, default_delete<BreakLocation>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrBreakLocation>) {
-        __split_buffer::<UniquePtrBreakLocation>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<BreakLocation, default_delete<BreakLocation>>>) {
+        __split_buffer::<unique_ptr<BreakLocation, default_delete<BreakLocation>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrCallFrame> {
+impl rt::Destroy for __split_buffer<unique_ptr<CallFrame, default_delete<CallFrame>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrCallFrame>) {
-        __split_buffer::<UniquePtrCallFrame>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<CallFrame, default_delete<CallFrame>>>) {
+        __split_buffer::<unique_ptr<CallFrame, default_delete<CallFrame>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrDebugSymbols> {
+impl rt::Destroy for __split_buffer<unique_ptr<DebugSymbols, default_delete<DebugSymbols>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrDebugSymbols>) {
-        __split_buffer::<UniquePtrDebugSymbols>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<DebugSymbols, default_delete<DebugSymbols>>>) {
+        __split_buffer::<unique_ptr<DebugSymbols, default_delete<DebugSymbols>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrLocation> {
+impl rt::Destroy for __split_buffer<unique_ptr<Location, default_delete<Location>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrLocation>) {
-        __split_buffer::<UniquePtrLocation>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Location, default_delete<Location>>>) {
+        __split_buffer::<unique_ptr<Location, default_delete<Location>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrLocationRange> {
+impl rt::Destroy for __split_buffer<unique_ptr<LocationRange, default_delete<LocationRange>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrLocationRange>) {
-        __split_buffer::<UniquePtrLocationRange>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<LocationRange, default_delete<LocationRange>>>) {
+        __split_buffer::<unique_ptr<LocationRange, default_delete<LocationRange>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrResolvedBreakpoint> {
+impl rt::Destroy for __split_buffer<unique_ptr<ResolvedBreakpoint, default_delete<ResolvedBreakpoint>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrResolvedBreakpoint>) {
-        __split_buffer::<UniquePtrResolvedBreakpoint>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<ResolvedBreakpoint, default_delete<ResolvedBreakpoint>>>) {
+        __split_buffer::<unique_ptr<ResolvedBreakpoint, default_delete<ResolvedBreakpoint>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrScope> {
+impl rt::Destroy for __split_buffer<unique_ptr<Scope, default_delete<Scope>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrScope>) {
-        __split_buffer::<UniquePtrScope>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Scope, default_delete<Scope>>>) {
+        __split_buffer::<unique_ptr<Scope, default_delete<Scope>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrScriptPosition> {
+impl rt::Destroy for __split_buffer<unique_ptr<ScriptPosition, default_delete<ScriptPosition>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrScriptPosition>) {
-        __split_buffer::<UniquePtrScriptPosition>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<ScriptPosition, default_delete<ScriptPosition>>>) {
+        __split_buffer::<unique_ptr<ScriptPosition, default_delete<ScriptPosition>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrSearchMatch_2> {
+impl rt::Destroy for __split_buffer<unique_ptr<Debugger::SearchMatch, default_delete<Debugger::SearchMatch>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrSearchMatch_2>) {
-        __split_buffer::<UniquePtrSearchMatch_2>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<unique_ptr<Debugger::SearchMatch, default_delete<Debugger::SearchMatch>>>,
+    ) {
+        __split_buffer::<unique_ptr<Debugger::SearchMatch, default_delete<Debugger::SearchMatch>>>::destroy_2::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrCollectGarbageCallback> {
+impl rt::Destroy for __split_buffer<unique_ptr<CollectGarbageCallback, default_delete<CollectGarbageCallback>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrCollectGarbageCallback>) {
-        __split_buffer::<UniquePtrCollectGarbageCallback>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<unique_ptr<CollectGarbageCallback, default_delete<CollectGarbageCallback>>>,
+    ) {
+        __split_buffer::<unique_ptr<CollectGarbageCallback, default_delete<CollectGarbageCallback>>>::destroy_2::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrSamplingHeapProfileNode> {
+impl rt::Destroy for __split_buffer<unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrSamplingHeapProfileNode>) {
-        __split_buffer::<UniquePtrSamplingHeapProfileNode>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>>,
+    ) {
+        __split_buffer::<unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>>::destroy_2::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrSamplingHeapProfileSample> {
+impl rt::Destroy for __split_buffer<unique_ptr<SamplingHeapProfileSample, default_delete<SamplingHeapProfileSample>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrSamplingHeapProfileSample>) {
-        __split_buffer::<UniquePtrSamplingHeapProfileSample>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<unique_ptr<SamplingHeapProfileSample, default_delete<SamplingHeapProfileSample>>>,
+    ) {
+        __split_buffer::<unique_ptr<SamplingHeapProfileSample, default_delete<SamplingHeapProfileSample>>>::destroy_2::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrCoverageRange> {
+impl rt::Destroy for __split_buffer<unique_ptr<CoverageRange, default_delete<CoverageRange>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrCoverageRange>) {
-        __split_buffer::<UniquePtrCoverageRange>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<CoverageRange, default_delete<CoverageRange>>>) {
+        __split_buffer::<unique_ptr<CoverageRange, default_delete<CoverageRange>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrFunctionCoverage> {
+impl rt::Destroy for __split_buffer<unique_ptr<FunctionCoverage, default_delete<FunctionCoverage>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrFunctionCoverage>) {
-        __split_buffer::<UniquePtrFunctionCoverage>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<FunctionCoverage, default_delete<FunctionCoverage>>>) {
+        __split_buffer::<unique_ptr<FunctionCoverage, default_delete<FunctionCoverage>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrPositionTickInfo> {
+impl rt::Destroy for __split_buffer<unique_ptr<PositionTickInfo, default_delete<PositionTickInfo>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrPositionTickInfo>) {
-        __split_buffer::<UniquePtrPositionTickInfo>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<PositionTickInfo, default_delete<PositionTickInfo>>>) {
+        __split_buffer::<unique_ptr<PositionTickInfo, default_delete<PositionTickInfo>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrProfileNode> {
+impl rt::Destroy for __split_buffer<unique_ptr<Profiler::ProfileNode, default_delete<Profiler::ProfileNode>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrProfileNode>) {
-        __split_buffer::<UniquePtrProfileNode>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<unique_ptr<Profiler::ProfileNode, default_delete<Profiler::ProfileNode>>>,
+    ) {
+        __split_buffer::<unique_ptr<Profiler::ProfileNode, default_delete<Profiler::ProfileNode>>>::destroy_2::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrScriptCoverage> {
+impl rt::Destroy for __split_buffer<unique_ptr<ScriptCoverage, default_delete<ScriptCoverage>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrScriptCoverage>) {
-        __split_buffer::<UniquePtrScriptCoverage>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<ScriptCoverage, default_delete<ScriptCoverage>>>) {
+        __split_buffer::<unique_ptr<ScriptCoverage, default_delete<ScriptCoverage>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrCallArgument> {
+impl rt::Destroy for __split_buffer<unique_ptr<CallArgument, default_delete<CallArgument>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrCallArgument>) {
-        __split_buffer::<UniquePtrCallArgument>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<CallArgument, default_delete<CallArgument>>>) {
+        __split_buffer::<unique_ptr<CallArgument, default_delete<CallArgument>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrCallFrame_2> {
+impl rt::Destroy for __split_buffer<unique_ptr<Runtime::CallFrame, default_delete<Runtime::CallFrame>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrCallFrame_2>) {
-        __split_buffer::<UniquePtrCallFrame_2>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Runtime::CallFrame, default_delete<Runtime::CallFrame>>>) {
+        __split_buffer::<unique_ptr<Runtime::CallFrame, default_delete<Runtime::CallFrame>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrEntryPreview> {
+impl rt::Destroy for __split_buffer<unique_ptr<EntryPreview, default_delete<EntryPreview>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrEntryPreview>) {
-        __split_buffer::<UniquePtrEntryPreview>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<EntryPreview, default_delete<EntryPreview>>>) {
+        __split_buffer::<unique_ptr<EntryPreview, default_delete<EntryPreview>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrInternalPropertyDescriptor> {
+impl rt::Destroy
+    for __split_buffer<unique_ptr<InternalPropertyDescriptor, default_delete<InternalPropertyDescriptor>>>
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrInternalPropertyDescriptor>) {
-        __split_buffer::<UniquePtrInternalPropertyDescriptor>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<unique_ptr<InternalPropertyDescriptor, default_delete<InternalPropertyDescriptor>>>,
+    ) {
+        __split_buffer::<unique_ptr<InternalPropertyDescriptor, default_delete<InternalPropertyDescriptor>>>::destroy_2::<
+            (),
+        >(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrPrivatePropertyDescriptor> {
+impl rt::Destroy for __split_buffer<unique_ptr<PrivatePropertyDescriptor, default_delete<PrivatePropertyDescriptor>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrPrivatePropertyDescriptor>) {
-        __split_buffer::<UniquePtrPrivatePropertyDescriptor>::destroy_2::<()>(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<unique_ptr<PrivatePropertyDescriptor, default_delete<PrivatePropertyDescriptor>>>,
+    ) {
+        __split_buffer::<unique_ptr<PrivatePropertyDescriptor, default_delete<PrivatePropertyDescriptor>>>::destroy_2::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrPropertyDescriptor_2> {
+impl rt::Destroy for __split_buffer<unique_ptr<PropertyDescriptor, default_delete<PropertyDescriptor>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrPropertyDescriptor_2>) {
-        __split_buffer::<UniquePtrPropertyDescriptor_2>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<PropertyDescriptor, default_delete<PropertyDescriptor>>>) {
+        __split_buffer::<unique_ptr<PropertyDescriptor, default_delete<PropertyDescriptor>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrPropertyPreview> {
+impl rt::Destroy for __split_buffer<unique_ptr<PropertyPreview, default_delete<PropertyPreview>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrPropertyPreview>) {
-        __split_buffer::<UniquePtrPropertyPreview>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<PropertyPreview, default_delete<PropertyPreview>>>) {
+        __split_buffer::<unique_ptr<PropertyPreview, default_delete<PropertyPreview>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrRemoteObject_2> {
+impl rt::Destroy for __split_buffer<unique_ptr<RemoteObject, default_delete<RemoteObject>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrRemoteObject_2>) {
-        __split_buffer::<UniquePtrRemoteObject_2>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<RemoteObject, default_delete<RemoteObject>>>) {
+        __split_buffer::<unique_ptr<RemoteObject, default_delete<RemoteObject>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrDomain> {
+#[cfg(not(feature = "libv8.so"))]
+impl rt::Destroy for __split_buffer<unique_ptr<Domain, default_delete<Domain>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrDomain>) {
-        __split_buffer::<UniquePtrDomain>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Domain, default_delete<Domain>>>) {
+        __split_buffer::<unique_ptr<Domain, default_delete<Domain>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrDomain_2> {
+impl rt::Destroy for __split_buffer<unique_ptr<Schema::Domain, default_delete<Schema::Domain>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrDomain_2>) {
-        __split_buffer::<UniquePtrDomain_2>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Schema::Domain, default_delete<Schema::Domain>>>) {
+        __split_buffer::<unique_ptr<Schema::Domain, default_delete<Schema::Domain>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrValue> {
+impl rt::Destroy for __split_buffer<unique_ptr<Protocol::Value, default_delete<Protocol::Value>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrValue>) {
-        __split_buffer::<UniquePtrValue>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Protocol::Value, default_delete<Protocol::Value>>>) {
+        __split_buffer::<unique_ptr<Protocol::Value, default_delete<Protocol::Value>>>::destroy_2::<()>(this)
     }
 }
 
@@ -2873,38 +2968,40 @@ impl rt::Destroy for __split_buffer<UnorderedMapMap> {
     }
 }
 
-impl rt::Destroy for __split_buffer<VariantTimedHistogramUpdate> {
+impl rt::Destroy for __split_buffer<VariantStatsCounterUpdate> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<VariantTimedHistogramUpdate>) {
-        __split_buffer::<VariantTimedHistogramUpdate>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<VariantStatsCounterUpdate>) {
+        __split_buffer::<VariantStatsCounterUpdate>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<VectorWasmType> {
+impl rt::Destroy for __split_buffer<vector<u8, allocator<u8>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<VectorWasmType>) {
-        __split_buffer::<VectorWasmType>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<vector<u8, allocator<u8>>>) {
+        __split_buffer::<vector<u8, allocator<u8>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<VectorPartAllocator> {
+impl rt::Destroy for __split_buffer<vector<Part, allocator<Part>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<VectorPartAllocator>) {
-        __split_buffer::<VectorPartAllocator>::destroy_part(this)
+    unsafe fn destroy(this: *mut __split_buffer<vector<Part, allocator<Part>>>) {
+        __split_buffer::<vector<Part, allocator<Part>>>::destroy_part(this)
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut VectorDeserializationUnit> {
+impl rt::Destroy for SplitBufferAllocator<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut VectorDeserializationUnit>) {
-        SplitBufferPtrAllocator::<*mut VectorDeserializationUnit>::destroy(this)
+    unsafe fn destroy(
+        this: *mut SplitBufferAllocator<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>,
+    ) {
+        SplitBufferAllocator::<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>::destroy(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<VectorValueTypeAllocator> {
+impl rt::Destroy for __split_buffer<vector<ValueType, allocator<ValueType>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<VectorValueTypeAllocator>) {
-        __split_buffer::<VectorValueTypeAllocator>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<vector<ValueType, allocator<ValueType>>>) {
+        __split_buffer::<vector<ValueType, allocator<ValueType>>>::destroy_2::<()>(this)
     }
 }
 
@@ -2939,10 +3036,10 @@ impl rt::Destroy for __split_buffer<AllocationProfileAllocation> {
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut AllocationProfileNode> {
+impl rt::Destroy for SplitBufferAllocator<*mut AllocationProfileNode> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut AllocationProfileNode>) {
-        SplitBufferPtrAllocator::<*mut AllocationProfileNode>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut AllocationProfileNode>) {
+        SplitBufferAllocator::<*mut AllocationProfileNode>::destroy(this)
     }
 }
 
@@ -2995,10 +3092,10 @@ impl rt::Destroy for __split_buffer<Global<Object>> {
     }
 }
 
-impl rt::Destroy for __split_buffer<Global<String>> {
+impl rt::Destroy for __split_buffer<Global<v8_primitive::String>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Global<String>>) {
-        __split_buffer::<Global<String>>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<Global<v8_primitive::String>>) {
+        __split_buffer::<Global<v8_primitive::String>>::destroy_2::<()>(this)
     }
 }
 
@@ -3053,9 +3150,9 @@ impl rt::Destroy for __split_buffer<DiscriminatedUnionExternalReferenceKind> {
     }
 }
 
-impl rt::Destroy for SplitBufferJSDispatchHandle {
+impl rt::Destroy for __split_buffer<JSDispatchHandle> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferJSDispatchHandle) { SplitBufferJSDispatchHandle::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<JSDispatchHandle>) { __split_buffer::<JSDispatchHandle>::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<UniqueArray<i8>> {
@@ -3070,9 +3167,11 @@ impl rt::Destroy for __split_buffer<ConstVector<i8>> {
     unsafe fn destroy(this: *mut __split_buffer<ConstVector<i8>>) { __split_buffer::<ConstVector<i8>>::destroy(this) }
 }
 
-impl rt::Destroy for __split_buffer<BreakLocation> {
+impl rt::Destroy for __split_buffer<interface_types::BreakLocation> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<BreakLocation>) { __split_buffer::<BreakLocation>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<interface_types::BreakLocation>) {
+        __split_buffer::<interface_types::BreakLocation>::destroy(this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<WasmScriptDebugSymbols> {
@@ -3096,16 +3195,12 @@ impl rt::Destroy for __split_buffer<Part> {
 
 impl rt::Destroy for __split_buffer<PatternData> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PatternData>) {
-        __split_buffer::<PatternData>::destroy_pattern_data(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<PatternData>) { __split_buffer::<PatternData>::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<PatternItem> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PatternItem>) {
-        __split_buffer::<PatternItem>::destroy_pattern_item(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<PatternItem>) { __split_buffer::<PatternItem>::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<SharedFunctionInfoAndCount> {
@@ -3221,10 +3316,10 @@ impl rt::Destroy for __split_buffer<CoverageScript> {
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut CpuProfileSampleInfo> {
+impl rt::Destroy for SplitBufferAllocator<*mut CpuProfileSampleInfo> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut CpuProfileSampleInfo>) {
-        SplitBufferPtrAllocator::<*mut CpuProfileSampleInfo>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut CpuProfileSampleInfo>) {
+        SplitBufferAllocator::<*mut CpuProfileSampleInfo>::destroy(this)
     }
 }
 
@@ -3249,10 +3344,10 @@ impl rt::Destroy for __split_buffer<ValueToMaterialize> {
     }
 }
 
-impl rt::Destroy for __split_buffer<UnresolvedForwardRef<Isolate>> {
+impl rt::Destroy for __split_buffer<UnresolvedForwardRef<isolate::Isolate>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UnresolvedForwardRef<Isolate>>) {
-        __split_buffer::<UnresolvedForwardRef<Isolate>>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<UnresolvedForwardRef<isolate::Isolate>>) {
+        __split_buffer::<UnresolvedForwardRef<isolate::Isolate>>::destroy(this)
     }
 }
 
@@ -3389,10 +3484,10 @@ impl rt::Destroy for __split_buffer<DirectHandleUnchecked<SourceTextModule>> {
     }
 }
 
-impl rt::Destroy for __split_buffer<DirectHandleUnchecked<string::String>> {
+impl rt::Destroy for __split_buffer<DirectHandleUnchecked<String>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<DirectHandleUnchecked<string::String>>) {
-        __split_buffer::<DirectHandleUnchecked<string::String>>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<DirectHandleUnchecked<String>>) {
+        __split_buffer::<DirectHandleUnchecked<String>>::destroy(this)
     }
 }
 
@@ -3563,24 +3658,24 @@ impl rt::Destroy for __split_buffer<Handle<SharedFunctionInfo>> {
     }
 }
 
-impl rt::Destroy for __split_buffer<Handle<UnionCppHeapExternalObject>> {
+impl rt::Destroy for __split_buffer<Handle<UnionCppGCManagedBase>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Handle<UnionCppHeapExternalObject>>) {
-        __split_buffer::<Handle<UnionCppHeapExternalObject>>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<Handle<UnionCppGCManagedBase>>) {
+        __split_buffer::<Handle<UnionCppGCManagedBase>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut HeapEntry> {
+impl rt::Destroy for SplitBufferAllocator<*mut HeapEntry> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut HeapEntry>) {
-        SplitBufferPtrAllocator::<*mut HeapEntry>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut HeapEntry>) {
+        SplitBufferAllocator::<*mut HeapEntry>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut HeapGraphEdge> {
+impl rt::Destroy for SplitBufferAllocator<*mut HeapGraphEdge> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut HeapGraphEdge>) {
-        SplitBufferPtrAllocator::<*mut HeapGraphEdge>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut HeapGraphEdge>) {
+        SplitBufferAllocator::<*mut HeapGraphEdge>::destroy(this)
     }
 }
 
@@ -3613,9 +3708,11 @@ impl rt::Destroy for __split_buffer<IsCompiledScope> {
     unsafe fn destroy(this: *mut __split_buffer<IsCompiledScope>) { __split_buffer::<IsCompiledScope>::destroy(this) }
 }
 
-impl rt::Destroy for __split_buffer<*mut Isolate> {
+impl rt::Destroy for __split_buffer<*mut isolate::Isolate> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut Isolate>) { __split_buffer::<*mut Isolate>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<*mut isolate::Isolate>) {
+        __split_buffer::<*mut isolate::Isolate>::destroy(this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<JsonContinuation<u8>> {
@@ -3755,10 +3852,10 @@ impl rt::Destroy for __split_buffer<InlinedFunctionHolder> {
     }
 }
 
-impl rt::Destroy for SplitBufferDeclarationParsingResultDeclaration {
+impl rt::Destroy for __split_buffer<DeclarationParsingResultDeclaration<Parser, *mut Expression>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferDeclarationParsingResultDeclaration) {
-        SplitBufferDeclarationParsingResultDeclaration::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<DeclarationParsingResultDeclaration<Parser, *mut Expression>>) {
+        __split_buffer::<DeclarationParsingResultDeclaration<Parser, *mut Expression>>::destroy(this)
     }
 }
 
@@ -3824,34 +3921,38 @@ impl rt::Destroy for __split_buffer<*mut ReadOnlyPage> {
     }
 }
 
-impl rt::Destroy for __split_buffer<*mut Scope> {
+impl rt::Destroy for __split_buffer<*mut scopes::Scope> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut Scope>) { __split_buffer::<*mut Scope>::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferSegmentedTableSegment {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferSegmentedTableSegment) { SplitBufferSegmentedTableSegment::destroy(this) }
-}
-
-impl rt::Destroy for SplitBufferSegmentedTableSegment_2 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferSegmentedTableSegment_2) {
-        SplitBufferSegmentedTableSegment_2::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<*mut scopes::Scope>) {
+        __split_buffer::<*mut scopes::Scope>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferSegmentedTableSegment_3 {
+impl rt::Destroy for __split_buffer<SegmentedTableSegment<CppHeapPointerTableEntry, 536870912>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferSegmentedTableSegment_3) {
-        SplitBufferSegmentedTableSegment_3::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<SegmentedTableSegment<CppHeapPointerTableEntry, 536870912>>) {
+        __split_buffer::<SegmentedTableSegment<CppHeapPointerTableEntry, 536870912>>::destroy(this)
     }
 }
 
-impl rt::Destroy for SplitBufferSegmentedTableSegment_4 {
+impl rt::Destroy for __split_buffer<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferSegmentedTableSegment_4) {
-        SplitBufferSegmentedTableSegment_4::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>) {
+        __split_buffer::<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __split_buffer<SegmentedTableSegment<JSDispatchEntry, 536870912>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<SegmentedTableSegment<JSDispatchEntry, 536870912>>) {
+        __split_buffer::<SegmentedTableSegment<JSDispatchEntry, 536870912>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __split_buffer<SegmentedTableSegment<TrustedPointerTableEntry, 67108864>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<SegmentedTableSegment<TrustedPointerTableEntry, 67108864>>) {
+        __split_buffer::<SegmentedTableSegment<TrustedPointerTableEntry, 67108864>>::destroy(this)
     }
 }
 
@@ -3957,9 +4058,11 @@ impl rt::Destroy for __split_buffer<Tagged<WeakArrayList>> {
     }
 }
 
-impl rt::Destroy for SplitBufferTaggedImpl {
+impl rt::Destroy for __split_buffer<TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferTaggedImpl) { SplitBufferTaggedImpl::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>>) {
+        __split_buffer::<TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>>::destroy(this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<*mut TracedNodeBlock> {
@@ -3988,10 +4091,10 @@ impl rt::Destroy for __split_buffer<*mut TrustedPointerTableEntry> {
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut *mut TurbofanCompilationJob> {
+impl rt::Destroy for SplitBufferAllocator<*mut *mut TurbofanCompilationJob> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut *mut TurbofanCompilationJob>) {
-        SplitBufferPtrAllocator::<*mut *mut TurbofanCompilationJob>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut *mut TurbofanCompilationJob>) {
+        SplitBufferAllocator::<*mut *mut TurbofanCompilationJob>::destroy(this)
     }
 }
 
@@ -4041,10 +4144,10 @@ impl rt::Destroy for __split_buffer<*mut BasicBlock> {
     unsafe fn destroy(this: *mut __split_buffer<*mut BasicBlock>) { __split_buffer::<*mut BasicBlock>::destroy(this) }
 }
 
-impl rt::Destroy for __split_buffer<*mut CodeAssemblerParameterizedLabel> {
+impl rt::Destroy for __split_buffer<*mut CodeAssemblerExceptionHandlerLabel> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut CodeAssemblerParameterizedLabel>) {
-        __split_buffer::<*mut CodeAssemblerParameterizedLabel>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<*mut CodeAssemblerExceptionHandlerLabel>) {
+        __split_buffer::<*mut CodeAssemblerExceptionHandlerLabel>::destroy(this)
     }
 }
 
@@ -4060,10 +4163,10 @@ impl rt::Destroy for __split_buffer<*mut MoveOperands> {
     }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut *mut Node> {
+impl rt::Destroy for SplitBufferAllocator<*mut *mut Node> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut *mut Node>) {
-        SplitBufferPtrAllocator::<*mut *mut Node>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut *mut Node>) {
+        SplitBufferAllocator::<*mut *mut Node>::destroy(this)
     }
 }
 
@@ -4105,9 +4208,11 @@ impl rt::Destroy for __split_buffer<*mut EagerDeoptInfo> {
     }
 }
 
-impl rt::Destroy for SplitBufferStackEntry_2 {
+impl rt::Destroy for __split_buffer<IteratorStackEntry<*mut ValueNode, Range>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferStackEntry_2) { SplitBufferStackEntry_2::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<IteratorStackEntry<*mut ValueNode, Range>>) {
+        __split_buffer::<IteratorStackEntry<*mut ValueNode, Range>>::destroy(this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<*mut LazyDeoptInfo> {
@@ -4193,11 +4298,9 @@ impl rt::Destroy for __split_buffer<WeakScriptHandle> {
     }
 }
 
-impl rt::Destroy for __split_buffer<AdaptiveMap<WireBytesRef>> {
+impl rt::Destroy for __split_buffer<NameMap> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<AdaptiveMap<WireBytesRef>>) {
-        __split_buffer::<AdaptiveMap<WireBytesRef>>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<NameMap>) { __split_buffer::<NameMap>::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<CanonicalTypeIndex> {
@@ -4449,11 +4552,9 @@ impl rt::Destroy for __split_buffer<EnvelopeEncoder> {
     unsafe fn destroy(this: *mut __split_buffer<EnvelopeEncoder>) { __split_buffer::<EnvelopeEncoder>::destroy(this) }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut State> {
+impl rt::Destroy for SplitBufferAllocator<*mut State> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut State>) {
-        SplitBufferPtrAllocator::<*mut State>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut State>) { SplitBufferAllocator::<*mut State>::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<EntryMirror> {
@@ -4494,10 +4595,10 @@ impl rt::Destroy for __split_buffer<String16> {
     unsafe fn destroy(this: *mut __split_buffer<String16>) { __split_buffer::<String16>::destroy_2::<()>(this) }
 }
 
-impl rt::Destroy for SplitBufferPtrAllocator<*mut CachedScript> {
+impl rt::Destroy for SplitBufferAllocator<*mut CachedScript> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferPtrAllocator<*mut CachedScript>) {
-        SplitBufferPtrAllocator::<*mut CachedScript>::destroy(this)
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut CachedScript>) {
+        SplitBufferAllocator::<*mut CachedScript>::destroy(this)
     }
 }
 
@@ -4537,10 +4638,11 @@ impl rt::Destroy for __split_buffer<*mut DictionaryValue> {
     }
 }
 
-impl rt::Destroy for __split_buffer<Option<unsafe fn(*mut v8_isolate::Isolate)>> {
+#[cfg(not(feature = "libv8.so"))]
+impl rt::Destroy for __split_buffer<Option<unsafe fn(*mut Isolate)>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Option<unsafe fn(*mut v8_isolate::Isolate)>>) {
-        __split_buffer::<Option<unsafe fn(*mut v8_isolate::Isolate)>>::destroy(this)
+    unsafe fn destroy(this: *mut __split_buffer<Option<unsafe fn(*mut Isolate)>>) {
+        __split_buffer::<Option<unsafe fn(*mut Isolate)>>::destroy(this)
     }
 }
 
@@ -4549,7 +4651,7 @@ impl rt::Destroy for __split_buffer<*mut rt::c_void> {
     unsafe fn destroy(this: *mut __split_buffer<*mut rt::c_void>) { __split_buffer::<*mut rt::c_void>::destroy(this) }
 }
 
-impl __split_buffer<sub_match<*const i8>> {
+impl __split_buffer<csub_match> {
     ///  Copy constructs __n objects starting at `end()` from __x
     ///  throws if construction throws
     ///  Precondition:  __n > 0
@@ -4557,18 +4659,22 @@ impl __split_buffer<sub_match<*const i8>> {
     ///  Postcondition:  size() == old size() + __n
     ///  Postcondition:  [i] == __x for all i in [size() - __n, __n)
     #[inline]
-    pub unsafe fn __construct_at_end_with_x_csub_match(this: *mut Self, __n: usize, __x: *const sub_match<*const i8>) {
+    pub unsafe fn __construct_at_end_with_x_csub_match(this: *mut Self, __n: usize, __x: *const csub_match) {
         rt::scoped!(
             SplitBufferConstructTransactionCsubMatch,
             tx = SplitBufferConstructTransactionCsubMatch::new(
                 this,
-                SplitBufferSizeLayoutCsubMatch::end(this as *mut SplitBufferSizeLayoutCsubMatch),
+                __split_buffer_size_layout::<__split_buffer<csub_match>, csub_match>::end(
+                    this as *mut __split_buffer_size_layout<__split_buffer<csub_match>, csub_match>
+                ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
-            AllocatorTraitsCsubMatch::construct_ref_6::<allocator<sub_match<*const i8>>, sub_match<*const i8>>(
-                *SplitBufferSizeLayoutCsubMatch::__get_allocator(this as *mut SplitBufferSizeLayoutCsubMatch),
+            allocator_traits::<allocator<csub_match>>::construct_ref_6::<allocator<csub_match>, csub_match>(
+                *__split_buffer_size_layout::<__split_buffer<csub_match>, csub_match>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<csub_match>, csub_match>,
+                ),
                 tx.__pos,
                 __x,
             );
@@ -4579,18 +4685,22 @@ impl __split_buffer<sub_match<*const i8>> {
 
 impl __split_buffer<u16> {
     #[inline]
-    pub unsafe fn __construct_at_end_with_size_i8_ptr(this: *mut Self, mut __first: *mut i8, __n: usize) {
+    pub unsafe fn __construct_at_end_with_size_i8(this: *mut Self, mut __first: *mut i8, __n: usize) {
         rt::scoped!(
             SplitBufferConstructTransactionU16Allocator,
             tx = SplitBufferConstructTransactionU16Allocator::new(
                 this,
-                SplitBufferSizeLayoutU16Allocator::end(this as *mut SplitBufferSizeLayoutU16Allocator),
+                __split_buffer_size_layout::<__split_buffer<u16>, u16>::end(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u16>, u16>
+                ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
             allocator_traits::<allocator<u16>>::construct_u16_2(
-                *SplitBufferSizeLayoutU16Allocator::__get_allocator(this as *mut SplitBufferSizeLayoutU16Allocator),
+                *__split_buffer_size_layout::<__split_buffer<u16>, u16>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u16>, u16>,
+                ),
                 tx.__pos,
                 *__first,
             );
@@ -4605,13 +4715,17 @@ impl __split_buffer<u16> {
             SplitBufferConstructTransactionU16Allocator,
             tx = SplitBufferConstructTransactionU16Allocator::new(
                 this,
-                SplitBufferSizeLayoutU16Allocator::end(this as *mut SplitBufferSizeLayoutU16Allocator),
+                __split_buffer_size_layout::<__split_buffer<u16>, u16>::end(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u16>, u16>
+                ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
             allocator_traits::<allocator<u16>>::construct_u16_2(
-                *SplitBufferSizeLayoutU16Allocator::__get_allocator(this as *mut SplitBufferSizeLayoutU16Allocator),
+                *__split_buffer_size_layout::<__split_buffer<u16>, u16>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u16>, u16>,
+                ),
                 tx.__pos,
                 *__first,
             );
@@ -4621,34 +4735,30 @@ impl __split_buffer<u16> {
     }
 }
 
-impl __split_buffer<VariantTimedHistogramUpdate> {
+impl __split_buffer<VariantStatsCounterUpdate> {
     #[inline]
     pub unsafe fn __construct_at_end_with_size_histogram_update(
         this: *mut Self,
-        mut __first: __wrap_iter<*mut VariantTimedHistogramUpdate>,
+        mut __first: __wrap_iter<*mut VariantStatsCounterUpdate>,
         __n: usize,
     ) {
         rt::scoped!(
             SplitBufferConstructTransactionHistogramUpdate,
             tx = SplitBufferConstructTransactionHistogramUpdate::new(
                 this,
-                SplitBufferSizeLayoutHistogramUpdate::end(this as *mut SplitBufferSizeLayoutHistogramUpdate),
+                __split_buffer_size_layout::<__split_buffer<VariantStatsCounterUpdate>, VariantStatsCounterUpdate>::end(
+                    this as *mut __split_buffer_size_layout<
+                        __split_buffer<VariantStatsCounterUpdate>,
+                        VariantStatsCounterUpdate,
+                    >
+                ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<VariantTimedHistogramUpdate>>::construct_ref_5::<
-                allocator<VariantTimedHistogramUpdate>,
-                VariantTimedHistogramUpdate,
-            >(
-                *SplitBufferSizeLayoutHistogramUpdate::__get_allocator(
-                    this as *mut SplitBufferSizeLayoutHistogramUpdate,
-                ),
-                tx.__pos,
-                __first.deref(),
-            );
+            allocator_traits::<allocator<VariantStatsCounterUpdate>>::construct_ref_4::<allocator<VariantStatsCounterUpdate>, VariantStatsCounterUpdate>(*__split_buffer_size_layout::<__split_buffer<VariantStatsCounterUpdate>, VariantStatsCounterUpdate>::__get_allocator(this as *mut __split_buffer_size_layout<__split_buffer<VariantStatsCounterUpdate>, VariantStatsCounterUpdate>), tx.__pos, __first.deref());
             tx.__pos = tx.__pos.add(1);
-            __wrap_iter::<*mut VariantTimedHistogramUpdate>::inc_2(&raw mut __first);
+            __wrap_iter::<*mut VariantStatsCounterUpdate>::inc(&raw mut __first);
         }
     }
 }
@@ -4660,13 +4770,17 @@ impl __split_buffer<u8> {
             SplitBufferConstructTransactionWasmType,
             tx = SplitBufferConstructTransactionWasmType::new(
                 this,
-                SplitBufferSizeLayoutWasmType::end(this as *mut SplitBufferSizeLayoutWasmType),
+                __split_buffer_size_layout::<__split_buffer<u8>, u8>::end(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u8>, u8>
+                ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
             allocator_traits::<allocator<u8>>::construct_u8(
-                *SplitBufferSizeLayoutWasmType::__get_allocator(this as *mut SplitBufferSizeLayoutWasmType),
+                *__split_buffer_size_layout::<__split_buffer<u8>, u8>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u8>, u8>,
+                ),
                 tx.__pos,
                 *__first,
             );
@@ -4676,7 +4790,7 @@ impl __split_buffer<u8> {
     }
 
     #[inline]
-    pub unsafe fn __construct_at_end_with_size_i8_ptr___wrap_iter(
+    pub unsafe fn __construct_at_end_with_size_i8_wrap_iter(
         this: *mut Self,
         mut __first: __wrap_iter<*mut i8>,
         __n: usize,
@@ -4685,23 +4799,27 @@ impl __split_buffer<u8> {
             SplitBufferConstructTransactionWasmType,
             tx = SplitBufferConstructTransactionWasmType::new(
                 this,
-                SplitBufferSizeLayoutWasmType::end(this as *mut SplitBufferSizeLayoutWasmType),
+                __split_buffer_size_layout::<__split_buffer<u8>, u8>::end(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u8>, u8>
+                ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
             allocator_traits::<allocator<u8>>::construct_u8(
-                *SplitBufferSizeLayoutWasmType::__get_allocator(this as *mut SplitBufferSizeLayoutWasmType),
+                *__split_buffer_size_layout::<__split_buffer<u8>, u8>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u8>, u8>,
+                ),
                 tx.__pos,
                 *__first.deref(),
             );
             tx.__pos = tx.__pos.add(1);
-            __wrap_iter::<*mut i8>::inc_2(&raw mut __first);
+            __wrap_iter::<*mut i8>::inc(&raw mut __first);
         }
     }
 
     #[inline]
-    pub unsafe fn __construct_at_end_with_size_str___wrap_iter(
+    pub unsafe fn __construct_at_end_with_size_str_wrap_iter(
         this: *mut Self,
         mut __first: __wrap_iter<*const i8>,
         __n: usize,
@@ -4710,13 +4828,17 @@ impl __split_buffer<u8> {
             SplitBufferConstructTransactionWasmType,
             tx = SplitBufferConstructTransactionWasmType::new(
                 this,
-                SplitBufferSizeLayoutWasmType::end(this as *mut SplitBufferSizeLayoutWasmType),
+                __split_buffer_size_layout::<__split_buffer<u8>, u8>::end(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u8>, u8>
+                ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
             allocator_traits::<allocator<u8>>::construct_u8(
-                *SplitBufferSizeLayoutWasmType::__get_allocator(this as *mut SplitBufferSizeLayoutWasmType),
+                *__split_buffer_size_layout::<__split_buffer<u8>, u8>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u8>, u8>,
+                ),
                 tx.__pos,
                 *__first.deref(),
             );
@@ -4731,13 +4853,17 @@ impl __split_buffer<u8> {
             SplitBufferConstructTransactionWasmType,
             tx = SplitBufferConstructTransactionWasmType::new(
                 this,
-                SplitBufferSizeLayoutWasmType::end(this as *mut SplitBufferSizeLayoutWasmType),
+                __split_buffer_size_layout::<__split_buffer<u8>, u8>::end(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u8>, u8>
+                ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<u8>>::construct_u8_2(
-                *SplitBufferSizeLayoutWasmType::__get_allocator(this as *mut SplitBufferSizeLayoutWasmType),
+            allocator_traits::<allocator<u8>>::construct_u8_allocator(
+                *__split_buffer_size_layout::<__split_buffer<u8>, u8>::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<u8>, u8>,
+                ),
                 tx.__pos,
                 *__first.deref(),
             );
@@ -4747,12 +4873,46 @@ impl __split_buffer<u8> {
     }
 }
 
-impl SplitBufferPtrAllocator<*mut PairStringTagged> {
+impl __split_buffer_2<usize, StrongRootAllocatorUsize> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, mut __cap: usize, __start: usize, __a: StrongRootAllocatorUsize) {
+        *(this as *mut __split_buffer_size_layout_2<usize, StrongRootAllocatorUsize>) =
+            __split_buffer_size_layout_2::<usize, StrongRootAllocatorUsize>::new(__a);
+        if __cap > 0 {
+            let allocation = __allocate_at_least_mut::<StrongRootAllocatorUsize, usize>(
+                __split_buffer_size_layout_2::<usize, StrongRootAllocatorUsize>::__get_allocator(
+                    this as *mut __split_buffer_size_layout_2<usize, StrongRootAllocatorUsize>,
+                ),
+                __cap,
+            );
+            __split_buffer_size_layout_2::<usize, StrongRootAllocatorUsize>::__set_data(
+                this as *mut __split_buffer_size_layout_2<usize, StrongRootAllocatorUsize>,
+                allocation.ptr,
+            );
+            __cap = allocation.count;
+        }
+        let begin = __split_buffer_size_layout_2::<usize, StrongRootAllocatorUsize>::__front_cap(
+            this as *mut __split_buffer_size_layout_2<usize, StrongRootAllocatorUsize>,
+        )
+        .add(__start);
+        __split_buffer_size_layout_2::<usize, StrongRootAllocatorUsize>::__set_valid_range(
+            this as *mut __split_buffer_size_layout_2<usize, StrongRootAllocatorUsize>,
+            begin,
+            begin,
+        );
+        __split_buffer_size_layout_2::<usize, StrongRootAllocatorUsize>::__set_capacity(
+            this as *mut __split_buffer_size_layout_2<usize, StrongRootAllocatorUsize>,
+            __cap,
+        );
+    }
+}
+
+impl SplitBufferAllocator<*mut pair<Tagged<String>, i32>> {
     #[inline]
     pub unsafe fn new_move(__c: *mut Self) -> Self {
         let this = Self { base: (*__c).base };
-        __split_buffer_pointer_layout::<*mut PairStringTagged>::__reset(
-            __c as *mut __split_buffer_pointer_layout<*mut PairStringTagged>,
+        __split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::__reset(
+            __c as *mut __split_buffer_pointer_layout<*mut pair<Tagged<String>, i32>>,
         );
         this
     }
@@ -4760,85 +4920,35 @@ impl SplitBufferPtrAllocator<*mut PairStringTagged> {
 
 impl __split_buffer<PairU8SpanDomainDispatcher> {
     #[inline]
-    pub unsafe fn emplace_back_u8_span_pair(this: *mut Self, __args: *mut PairU8SpanDomainDispatcher) {
-        let mut end = SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::end(
-            this as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-        );
-        if SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::__back_spare(
-            this as *const SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-        ) == 0
-        {
-            if SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::__front_spare(
-                this as *const SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-            ) > 0
-            {
-                let mut d = SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::__front_spare(
-                    this as *const SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-                ) as isize;
+    pub unsafe fn emplace_back_u8_span(this: *mut Self, __args: *mut PairU8SpanDomainDispatcher) {
+        let mut end =
+            __split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::end(
+                this as *mut __split_buffer_size_layout<
+                    __split_buffer<PairU8SpanDomainDispatcher>,
+                    PairU8SpanDomainDispatcher,
+                >,
+            );
+        if __split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::__back_spare(this as *const __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>) == 0 {
+            if __split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::__front_spare(this as *const __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>) > 0 {
+                let mut d = __split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::__front_spare(this as *const __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>) as isize;
                 d = d.wrapping_add(1) / 2;
-                end = move_u8(
-                    SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::begin(
-                        this as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-                    ),
-                    end,
-                    SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::begin(
-                        this as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-                    )
-                    .offset(d.wrapping_neg()),
-                );
-                SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::__set_valid_range(
-                    this as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-                    SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::begin(
-                        this as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-                    )
-                    .offset(d.wrapping_neg()),
-                    end,
-                );
+                end = move_u8(__split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::begin(this as *mut __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>), end, __split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::begin(this as *mut __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>).offset(d.wrapping_neg()));
+                __split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::__set_valid_range(this as *mut __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>, __split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::begin(this as *mut __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>).offset(d.wrapping_neg()), end);
             } else {
-                let c: usize = 2usize
-                    .wrapping_mul(SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::capacity(
-                        this as *const SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-                    ))
-                    .max(1);
-                rt::object!(
-                    t = Self::construct(
-                        c,
-                        c / 4,
-                        *SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::__get_allocator(
-                            this as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher
-                        )
-                    )
-                );
-                Self::__construct_at_end_ptr_ptr_move_iterator_2(
-                    t,
-                    move_iterator::<*mut PairU8SpanDomainDispatcher>::new(
-                        SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::begin(
-                            this as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-                        ),
-                    ),
-                    move_iterator::<*mut PairU8SpanDomainDispatcher>::new(end),
-                );
-                SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::__swap_without_allocator(
-                    this as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-                    t as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-                );
+                let c: usize = 2usize.wrapping_mul(__split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::capacity(this as *const __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>)).max(1);
+                rt::scoped!(Self, t = Self::new(c, c / 4, *__split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::__get_allocator(this as *mut __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>)));
+                Self::__construct_at_end_ptr_move_iterator(&raw mut t, move_iterator::<*mut PairU8SpanDomainDispatcher>::new(__split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::begin(this as *mut __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>)), move_iterator::<*mut PairU8SpanDomainDispatcher>::new(end));
+                __split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::__swap_without_allocator(this as *mut __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>, &raw mut t.base);
             }
         }
-        allocator_traits::<allocator<PairU8SpanDomainDispatcher>>::construct_allocator_ref_6::<
-            PairU8SpanDomainDispatcher,
-            *mut PairU8SpanDomainDispatcher,
-            false,
-        >(
-            *SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::__get_allocator(
-                this as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-            ),
-            end,
-            __args,
-        );
+        allocator_traits::<allocator<PairU8SpanDomainDispatcher>>::construct::<PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher, (), false, (), (), false>(*__split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::__get_allocator(this as *mut __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>), end, __args);
         end = end.add(1);
-        SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher::__set_sentinel(
-            this as *mut SplitBufferSizeLayoutU8SpanPairAllocatorDomainDispatcher,
-            end,
-        );
+        __split_buffer_size_layout::<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>::__set_sentinel(this as *mut __split_buffer_size_layout<__split_buffer<PairU8SpanDomainDispatcher>, PairU8SpanDomainDispatcher>, end);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/copies/lib/split_buffer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

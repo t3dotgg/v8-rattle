@@ -20,8 +20,8 @@ use crate::include::v8_primitive::{Boolean, Integer, NewStringType, String};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
 use crate::include::v8_value::Value;
 use crate::lib::netinet::in_::sockaddr_in;
-use crate::lib::optional::{NULLOPT, OptionalI8UniqueArray};
-use crate::lib::string::{basic_string, strrchr};
+use crate::lib::optional::{NULLOPT, OptionalMoveBaseI8UniqueArray, optional_2};
+use crate::lib::string::{string, strrchr};
 use crate::lib::x86_64_linux_gnu::bits::byteswap::{__bswap_16, __bswap_32};
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::{CLD_EXITED, CLD_KILLED};
 use crate::lib::x86_64_linux_gnu::bits::socket::sockaddr;
@@ -34,9 +34,7 @@ use crate::lib::x86_64_linux_gnu::bits::waitflags::P_PID;
 use crate::lib::x86_64_linux_gnu::sys::select::fd_set;
 use crate::src::base::macros::bit_cast;
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::d8::d8::{
-    SHELL_OPTIONS, SafeUtf8Value, Shell, ShellOptionsDisallowReassignment, throw_error, throw_error_string,
-};
+use crate::src::d8::d8::{DisallowReassignment, SHELL_OPTIONS, SafeUtf8Value, Shell, throw_error, throw_error_string};
 
 /// If the buffer ends in the middle of a UTF-8 sequence then we return
 /// the length of the string up to but not including the incomplete UTF-8
@@ -249,7 +247,7 @@ impl ExecArgs {
             return false;
         }
         let len = SafeUtf8Value::length(prog).wrapping_add(3);
-        let c_arg = rt::operator_new(rt::array_size::<i8>(len, 0)) as *mut i8;
+        let c_arg = rt::operator_new_array(rt::array_size::<i8>(len, 0)) as *mut i8;
         rt::snprintf(c_arg, len, c"%s".as_ptr(), rt::va!(SafeUtf8Value::deref(prog)));
         (*this).exec_args[0] = c_arg;
         let mut i: i32 = 1;
@@ -274,7 +272,7 @@ impl ExecArgs {
                     return false;
                 }
                 let len = SafeUtf8Value::length(utf8_arg).wrapping_add(1);
-                let c_arg = rt::operator_new(rt::array_size::<i8>(len, 0)) as *mut i8;
+                let c_arg = rt::operator_new_array(rt::array_size::<i8>(len, 0)) as *mut i8;
                 rt::snprintf(c_arg, len, c"%s".as_ptr(), rt::va!(SafeUtf8Value::deref(utf8_arg)));
                 *(&raw mut (*this).exec_args as *mut *mut i8).offset(i as isize) = c_arg;
             }
@@ -293,7 +291,7 @@ impl ExecArgs {
             }
             let p = *(&raw mut (*this).exec_args as *mut *mut i8).offset(i as isize);
             if !p.is_null() {
-                rt::operator_delete(p as *mut rt::c_void);
+                rt::operator_delete_array(p as *mut rt::c_void);
             }
             *(&raw mut (*this).exec_args as *mut *mut i8).offset(i as isize) = std::ptr::null_mut::<i8>();
         }
@@ -322,7 +320,7 @@ pub unsafe fn get_timeouts(
     let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
     if FunctionCallbackInfo::<Value>::length(info) > 3 {
         if Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3))) {
-            *total_timeout = Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            *total_timeout = Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
                 Isolate::get_current_context(isolate),
             ));
@@ -333,7 +331,7 @@ pub unsafe fn get_timeouts(
     }
     if FunctionCallbackInfo::<Value>::length(info) > 2 {
         if Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2))) {
-            *read_timeout = Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            *read_timeout = Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
                 Isolate::get_current_context(isolate),
             ));
@@ -500,7 +498,7 @@ pub unsafe fn wait_for_child(
         rt::local!(message, [i8; 999]);
         rt::snprintf(
             message as *mut i8,
-            size_of::<[i8; 999]>(),
+            rt::len(message),
             c"Child killed by signal %d".as_ptr(),
             rt::va!((*(*child_info)._sifields._sigchld()).si_status),
         );
@@ -511,7 +509,7 @@ pub unsafe fn wait_for_child(
         rt::local!(message, [i8; 999]);
         rt::snprintf(
             message as *mut i8,
-            size_of::<[i8; 999]>(),
+            rt::len(message),
             c"Child exited with status %d".as_ptr(),
             rt::va!((*(*child_info)._sifields._sigchld()).si_status),
         );
@@ -585,14 +583,15 @@ impl Shell {
         }
         // Parent process.  Ensure that we clean up if we exit this function early.
         rt::scoped!(ZombieProtector, child_waiter = ZombieProtector::new(pid));
-        close(exec_error_fds[1]);
-        close(stdout_fds[1]);
-        let _error_read_closer = rt::scoped(OpenFDCloser::new(exec_error_fds[0]));
-        let _stdout_read_closer = rt::scoped(OpenFDCloser::new(stdout_fds[0]));
+        close(exec_error_fds[WRITE_FD as usize]);
+        close(stdout_fds[WRITE_FD as usize]);
+        let _error_read_closer = rt::scoped(OpenFDCloser::new(exec_error_fds[READ_FD as usize]));
+        let _stdout_read_closer = rt::scoped(OpenFDCloser::new(stdout_fds[READ_FD as usize]));
         if !child_launched_ok(isolate, &raw mut exec_error_fds as *mut i32) {
             return;
         }
-        let accumulator = get_stdout(isolate, stdout_fds[0], &raw const start_time, read_timeout, total_timeout);
+        let accumulator =
+            get_stdout(isolate, stdout_fds[READ_FD as usize], &raw const start_time, read_timeout, total_timeout);
         if Value::is_undefined(Local::<Value>::arrow(&raw const accumulator)) {
             kill(pid, 2); // On timeout, kill the subprocess.
             ReturnValue::<Value>::set_local::<Value>(
@@ -618,7 +617,7 @@ impl Shell {
             return;
         }
         if Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
-            let previous = umask(Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            let previous = umask(Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             )) as u32) as i32;
@@ -689,7 +688,7 @@ impl Shell {
         let mut mask: u32 = 0o777;
         if FunctionCallbackInfo::<Value>::length(info) == 2 {
             if Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1))) {
-                mask = Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                mask = Maybe::<i32>::from_just_move(&mut Value::int32_value(
                     Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                     Isolate::get_current_context(isolate),
                 )) as u32;
@@ -753,11 +752,14 @@ impl Shell {
         unsetenv(SafeUtf8Value::deref(var));
     }
 
-    pub unsafe fn read_chars_from_tcp_port(ret: *mut OptionalI8UniqueArray, name: *const i8) {
+    pub unsafe fn read_chars_from_tcp_port(
+        ret: *mut optional_2<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>,
+        name: *const i8,
+    ) {
         let sockfd = socket(2, SOCK_STREAM as i32, 0);
         if sockfd < 0 {
             rt::fprintf(*stderr.p(), c"Failed to create IPv4 socket\n".as_ptr(), rt::va!());
-            *ret = OptionalI8UniqueArray::from_nullopt_t(NULLOPT);
+            *ret = optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::from_nullopt_t(NULLOPT);
             return;
         }
         // Create an address for localhost:PORT where PORT is specified by the shell
@@ -766,19 +768,17 @@ impl Shell {
         rt::memset_inline(serv_addr as *mut rt::c_void, 0i32, size_of::<sockaddr_in>());
         (*serv_addr).sin_family = 2;
         (*serv_addr).sin_addr.s_addr = __bswap_32(0x7f000001);
-        (*serv_addr).sin_port = __bswap_16(ShellOptionsDisallowReassignment::<i32, false>::to_i32(
+        (*serv_addr).sin_port = __bswap_16(DisallowReassignment::<i32, false>::to_i32(
             &raw const (*SHELL_OPTIONS.p()).read_from_tcp_port,
         ) as u16);
         if connect(sockfd, serv_addr as *const sockaddr, size_of::<sockaddr_in>() as u32) < 0 {
             rt::fprintf(
                 *stderr.p(),
                 c"Failed to connect to localhost:%d\n".as_ptr(),
-                rt::va!(ShellOptionsDisallowReassignment::<i32, false>::get(
-                    &raw const (*SHELL_OPTIONS.p()).read_from_tcp_port
-                )),
+                rt::va!(DisallowReassignment::<i32, false>::get(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port)),
             );
             close(sockfd);
-            *ret = OptionalI8UniqueArray::from_nullopt_t(NULLOPT);
+            *ret = optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::from_nullopt_t(NULLOPT);
             return;
         }
         // The file server follows the simple protocol for requesting and receiving
@@ -808,13 +808,11 @@ impl Shell {
                     c"Failed to send %s to localhost:%d\n".as_ptr(),
                     rt::va!(
                         name,
-                        ShellOptionsDisallowReassignment::<i32, false>::get(
-                            &raw const (*SHELL_OPTIONS.p()).read_from_tcp_port
-                        )
+                        DisallowReassignment::<i32, false>::get(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port)
                     ),
                 );
                 close(sockfd);
-                *ret = OptionalI8UniqueArray::from_nullopt_t(NULLOPT);
+                *ret = optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::from_nullopt_t(NULLOPT);
                 return;
             }
             sent_len = sent_len.wrapping_add(sent_now as usize);
@@ -831,13 +829,11 @@ impl Shell {
                 c"Failed to receive %s's length from localhost:%d\n".as_ptr(),
                 rt::va!(
                     name,
-                    ShellOptionsDisallowReassignment::<i32, false>::get(
-                        &raw const (*SHELL_OPTIONS.p()).read_from_tcp_port
-                    )
+                    DisallowReassignment::<i32, false>::get(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port)
                 ),
             );
             close(sockfd);
-            *ret = OptionalI8UniqueArray::from_nullopt_t(NULLOPT);
+            *ret = optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::from_nullopt_t(NULLOPT);
             return;
         }
         // Reinterpretet the received file length as a signed big-endian integer.
@@ -849,13 +845,11 @@ impl Shell {
                 rt::va!(
                     file_length,
                     name,
-                    ShellOptionsDisallowReassignment::<i32, false>::get(
-                        &raw const (*SHELL_OPTIONS.p()).read_from_tcp_port
-                    )
+                    DisallowReassignment::<i32, false>::get(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port)
                 ),
             );
             close(sockfd);
-            *ret = OptionalI8UniqueArray::from_nullopt_t(NULLOPT);
+            *ret = optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::from_nullopt_t(NULLOPT);
             return;
         }
         // Allocate the output array.
@@ -877,23 +871,21 @@ impl Shell {
                     c"Failed to receive %s from localhost:%d\n".as_ptr(),
                     rt::va!(
                         name,
-                        ShellOptionsDisallowReassignment::<i32, false>::get(
-                            &raw const (*SHELL_OPTIONS.p()).read_from_tcp_port
-                        )
+                        DisallowReassignment::<i32, false>::get(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port)
                     ),
                 );
                 close(sockfd);
-                *ret = OptionalI8UniqueArray::from_nullopt_t(NULLOPT);
+                *ret = optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::from_nullopt_t(NULLOPT);
                 return;
             }
             total_received = total_received.wrapping_add(received);
         }
         close(sockfd);
-        OptionalI8UniqueArray::construct_from_v_i8_unique_array(ret, &raw mut chars);
+        optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::construct_from_v_i8(ret, &raw mut chars);
     }
 
     pub unsafe fn add_os_methods(isolate: *mut Isolate, os_templ: Local<ObjectTemplate>) {
-        if (*SHELL_OPTIONS.p()).enable_os_system.to_bool() {
+        if SHELL_OPTIONS.enable_os_system.to_bool() {
             Template::set_isolate(
                 Local::<ObjectTemplate>::arrow(&raw const os_templ) as *mut Template,
                 isolate,
@@ -1029,13 +1021,13 @@ impl Shell {
         );
     }
 
-    pub unsafe fn change_working_directory(path: *const basic_string<i8>, print_error: bool) -> bool {
-        let success = chdir(<basic_string<i8>>::c_str(path)) == 0;
+    pub unsafe fn change_working_directory(path: *const string, print_error: bool) -> bool {
+        let success = chdir(string::c_str(path)) == 0;
         if !success && print_error {
             rt::fprintf(
                 *stderr.p(),
                 c"Failed to change directory to %s: %s\n".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str(path), strerror(*__errno_location())),
+                rt::va!(string::c_str(path), strerror(*__errno_location())),
             );
         }
         success

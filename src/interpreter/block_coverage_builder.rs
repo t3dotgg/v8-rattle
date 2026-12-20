@@ -6,7 +6,7 @@
 
 use crate::src::ast::ast::{ConditionalChain, NaryOperation};
 use crate::src::ast::ast_source_ranges::{
-    AstNodeSourceRangesVtable, ConditionalChainSourceRanges, NaryOperationSourceRanges, SourceRange, SourceRangeKind,
+    AstNodeSourceRanges, ConditionalChainSourceRanges, NaryOperationSourceRanges, SourceRange, SourceRangeKind,
     SourceRangeMap,
 };
 use crate::src::interpreter::bytecode_array_builder::BytecodeArrayBuilder;
@@ -43,8 +43,7 @@ impl BlockCoverageBuilder {
         if ranges.is_null() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }
-        let mut range: SourceRange =
-            ((**(ranges as *const *const AstNodeSourceRangesVtable)).get_range)(ranges, kind as i32);
+        let mut range = AstNodeSourceRanges::get_range(ranges, kind);
         if range.is_empty() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }

@@ -28,7 +28,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::{is_undefined, is_undefined_object};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl CppBuiltin {
@@ -169,7 +169,7 @@ pub unsafe fn this_bigint_value(
         }
     }
     // 3. Throw a TypeError exception.
-    Isolate::throw(isolate, TaggedObject::from_tagged_impl(Factory::new_type_error_with_args_and_args_internalized_string_string(Isolate::factory(isolate), MessageTemplate::NotGeneric, FactoryBase::<Factory>::new_string_from_ascii_checked(Isolate::factory(isolate) as *mut FactoryBase<Factory>, caller, AllocationType::Young), FactoryBase::<Factory>::bigint_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)).deref().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+    Isolate::throw(isolate, TaggedObject::from_tagged_impl(Factory::new_type_error_with_2_args_internalized_string_string(Isolate::factory(isolate), MessageTemplate::NotGeneric, FactoryBase::<Factory>::new_string_from_ascii_checked(Isolate::factory(isolate) as *mut FactoryBase<Factory>, caller, AllocationType::Young), FactoryBase::<Factory>::bigint_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)).deref().base.base), std::ptr::null_mut::<MessageLocation>(), false);
     return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
 }
 
@@ -237,8 +237,7 @@ pub unsafe fn builtin_impl_bigint_prototype_to_locale_string(
     let method_name: *const i8 = c"BigInt.prototype.toLocaleString".as_ptr();
     // 1. Let x be ? thisBigIntValue(this value).
     let mut x = Handle::<BigInt>::new();
-    if !this_bigint_value(isolate, Handle::<Object>::from_handle::<UnionHeapNumberBigInt>(args.receiver()), method_name)
-        .to(&raw mut x)
+    if !this_bigint_value(isolate, Handle::<Object>::from_handle::<JSAny>(args.receiver()), method_name).to(&raw mut x)
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
@@ -265,7 +264,7 @@ pub unsafe fn builtin_impl_bigint_prototype_to_string(args: BuiltinArguments, is
     let _scope = rt::scoped(HandleScope::new(isolate));
     let radix = args.at_or_undefined(isolate, 1);
     bigint_to_string_impl(
-        Handle::<Object>::from_handle::<UnionHeapNumberBigInt>(args.receiver()),
+        Handle::<Object>::from_handle::<JSAny>(args.receiver()),
         radix,
         isolate,
         c"BigInt.prototype.toString".as_ptr(),
@@ -284,7 +283,7 @@ pub unsafe fn builtin_impl_bigint_prototype_value_of(args: BuiltinArguments, iso
     let mut result = Handle::<BigInt>::new();
     if !this_bigint_value(
         isolate,
-        Handle::<Object>::from_handle::<UnionHeapNumberBigInt>(args.receiver()),
+        Handle::<Object>::from_handle::<JSAny>(args.receiver()),
         c"BigInt.prototype.valueOf".as_ptr(),
     )
     .to(&raw mut result)

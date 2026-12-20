@@ -22,8 +22,9 @@
 // From third_party/abseil-cpp/absl/log/internal/check_op.h
 
 use crate::imports::{construct_with_exprtext, for_var2, new_string};
-use crate::lib::ostream::{Shl, basic_ostream};
-use crate::lib::sstream::basic_ostringstream;
+use crate::lib::ostream::ostream;
+use crate::lib::sstream::ostringstream;
+use crate::src::base::logging::Shl;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 
 /// Convert a Status or a StatusOr to its underlying status value.
@@ -37,16 +38,16 @@ pub unsafe fn as_status(s: *const Status) -> *const Status { s }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckOpMessageBuilder {
-    pub stream: basic_ostringstream,
+    pub stream: ostringstream,
 }
 
 impl CheckOpMessageBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { basic_ostringstream::destroy(&raw mut (*this).stream); }
+    pub unsafe fn destroy(this: *mut Self) { ostringstream::destroy(&raw mut (*this).stream); }
 
     /// For inserting the first variable.
     #[inline]
-    pub unsafe fn for_var1(this: *mut Self) -> *mut basic_ostream { &raw mut (*this).stream as *mut basic_ostream }
+    pub unsafe fn for_var1(this: *mut Self) -> *mut ostream { &raw mut (*this).stream as *mut ostream }
 }
 
 impl rt::Destroy for CheckOpMessageBuilder {
@@ -57,18 +58,18 @@ impl rt::Destroy for CheckOpMessageBuilder {
 /// This formats a value for a failing `CHECK_XX` statement.  Ordinarily, it uses
 /// the definition for `operator<<`, with a few special cases below.
 #[inline]
-pub unsafe fn make_check_op_value_string<T: Copy>(os: *mut basic_ostream, v: T)
+pub unsafe fn make_check_op_value_string<T: Copy>(os: *mut ostream, v: T)
 where
-    basic_ostream: Shl<T>,
+    ostream: Shl<T>,
 {
-    <basic_ostream as Shl<T>>::shl(os, v);
+    <ostream as Shl<T>>::shl(os, v);
 }
 
 /// Build the error message string.  Specify no inlining for code size.
 #[inline(never)]
 pub unsafe fn make_check_op_string<T1: Copy, T2: Copy>(v1: T1, v2: T2, exprtext: *const i8) -> *const i8
 where
-    basic_ostream: Shl<T1> + Shl<T2>,
+    ostream: Shl<T1> + Shl<T2>,
 {
     rt::object!(CheckOpMessageBuilder, comb = construct_with_exprtext(exprtext));
     make_check_op_value_string::<T1>(CheckOpMessageBuilder::for_var1(comb), v1);

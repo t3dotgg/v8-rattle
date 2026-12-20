@@ -18,7 +18,6 @@
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
-/// *
 /// Base class for objects to which Unicode characters and strings can be appended.
 /// Combines elements of Java Appendable and ICU4C ByteSink.
 ///

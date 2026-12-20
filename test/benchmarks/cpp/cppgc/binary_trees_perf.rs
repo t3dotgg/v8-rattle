@@ -4,24 +4,22 @@
 //
 // From test/benchmarks/cpp/cppgc/binary-trees_perf.cc
 
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::imports::cout;
-use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
-};
+use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
 use crate::include::cppgc::heap::Heap;
-use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
-use crate::include::cppgc::member::BasicMemberTreeNode;
+use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, StrongPersistentPolicy};
+use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::memory::{UniquePtrBenchmark, UniquePtrBinaryTreesV1Benchmark, allocator, make_unique_2};
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::memory::{Delete, allocator, default_delete, make_unique_2, unique_ptr};
+use crate::lib::ostream::{ostream, print_str};
 use crate::lib::source_location::source_location;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
+use crate::opaque::StrongMemberTag;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
-use crate::src::objects::string::New;
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
 use crate::test_::benchmarks::cpp::cppgc::copies::lib::source_location::SOURCE_LOCATION_IMPL_3_VALUE;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
@@ -45,7 +43,7 @@ impl BinaryTrees {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BenchmarkWithHeap::construct(this as *mut BenchmarkWithHeap);
-        *(this as *mut *const rt::Table) = &raw const BINARY_TREES_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BINARY_TREES_VTABLE);
         Benchmark::iterations(this as *mut Benchmark, 1);
     }
 }
@@ -84,19 +82,21 @@ pub static BINARY_TREES_VTABLE: rt::Const<(rt::VTable<BinaryTreesVtable>,)> = rt
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TreeNode {
-    pub left: BasicMemberTreeNode,
-    pub right: BasicMemberTreeNode,
+    pub left: BasicMember<TreeNode, StrongMemberTag, DijkstraWriteBarrierPolicy>,
+    pub right: BasicMember<TreeNode, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl TreeNode {
     #[inline]
-    pub unsafe fn new() -> Self { Self { left: BasicMemberTreeNode::new(), right: BasicMemberTreeNode::new() } }
+    pub unsafe fn new() -> Self {
+        Self {
+            left: <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
+            right: <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
+        }
+    }
 }
 
-impl New for TreeNode {
-    #[inline(always)]
-    unsafe fn new() -> Self { TreeNode::new() }
-}
+rt::forward!(TreeNode as New: new() -> Self = Self::new);
 
 impl TreeNode {
     #[inline]
@@ -107,22 +107,22 @@ impl TreeNode {
 
     #[inline]
     pub unsafe fn left(this: *const Self) -> *const Self {
-        BasicMemberTreeNode::to_tree_node_ptr(&raw const (*this).left)
+        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::to_tree_node_ptr(&raw const (*this).left)
     }
 
     #[inline]
     pub unsafe fn set_left(this: *mut Self, node: *mut Self) {
-        BasicMemberTreeNode::assign_ptr(&raw mut (*this).left, node);
+        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(&raw mut (*this).left, node);
     }
 
     #[inline]
     pub unsafe fn right(this: *const Self) -> *const Self {
-        BasicMemberTreeNode::to_tree_node_ptr(&raw const (*this).right)
+        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::to_tree_node_ptr(&raw const (*this).right)
     }
 
     #[inline]
     pub unsafe fn set_right(this: *mut Self, node: *mut Self) {
-        BasicMemberTreeNode::assign_ptr(&raw mut (*this).right, node);
+        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(&raw mut (*this).right, node);
     }
 
     #[inline]
@@ -136,11 +136,9 @@ impl TreeNode {
 }
 
 pub unsafe fn create_tree(alloc_handle: *mut AllocationHandle, depth: usize) -> *mut TreeNode {
-    let node = make_garbage_collected::<
-        TreeNode,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<TreeNode, { CanContainMixins::No as i32 }>,
-        0,
-    >(alloc_handle);
+    let node = make_garbage_collected::<TreeNode, AllocationDispatcher<TreeNode, { CanContainMixins::No as i32 }>, 0>(
+        alloc_handle,
+    );
     if depth > 0 {
         TreeNode::set_left(node, create_tree(alloc_handle, depth - 1));
         TreeNode::set_right(node, create_tree(alloc_handle, depth - 1));
@@ -153,11 +151,11 @@ pub unsafe fn loop_(alloc_handle: *mut AllocationHandle, iterations: usize, dept
     for _ in 0..iterations {
         check = check.wrapping_add(TreeNode::check(create_tree(alloc_handle, depth)));
     }
-    basic_ostream::shl(
-        basic_ostream::shl_usize(
+    ostream::shl(
+        ostream::shl_usize(
             print_str(
-                basic_ostream::shl_usize(
-                    print_str(basic_ostream::shl_usize(cout.p(), iterations), c"\t  trees of depth ".as_ptr()),
+                ostream::shl_usize(
+                    print_str(ostream::shl_usize(cout.p(), iterations), c"\t  trees of depth ".as_ptr()),
                     depth,
                 ),
                 c"\t check: ".as_ptr(),
@@ -186,10 +184,10 @@ pub unsafe fn trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
         depth = depth.wrapping_add(2);
     }
     print_str(
-        basic_ostream::shl_usize(
+        ostream::shl_usize(
             print_str(
                 print_str(
-                    basic_ostream::shl_usize(print_str(cout.p(), c"long lived tree of depth ".as_ptr()), max_depth),
+                    ostream::shl_usize(print_str(cout.p(), c"long lived tree of depth ".as_ptr()), max_depth),
                     c"\t ".as_ptr(),
                 ),
                 c"check: ".as_ptr(),
@@ -204,11 +202,11 @@ pub unsafe fn run_binary_trees(heap: *mut Heap) {
     let max_depth: usize = 21;
     let alloc_handle = Heap::get_allocation_handle(heap);
     let stretch_depth = max_depth + 1;
-    basic_ostream::shl(
-        basic_ostream::shl_usize(
+    ostream::shl(
+        ostream::shl_usize(
             print_str(
                 print_str(
-                    basic_ostream::shl_usize(print_str(cout.p(), c"stretch tree of depth ".as_ptr()), stretch_depth),
+                    ostream::shl_usize(print_str(cout.p(), c"stretch tree of depth ".as_ptr()), stretch_depth),
                     c"\t ".as_ptr(),
                 ),
                 c"check: ".as_ptr(),
@@ -236,6 +234,9 @@ impl BinaryTreesV1Benchmark {
         }
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BinaryTreesV1BenchmarkVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { BinaryTrees::destroy(this as *mut BinaryTrees); }
 }
@@ -244,28 +245,25 @@ pub static BENCHMARK_UNIQ_2_BINARY_TREES_V1_BENCHMARK: rt::Late<*const Benchmark
 
 pub unsafe fn start_benchmark_uniq_2_binary_trees_v1_benchmark() {
     *BENCHMARK_UNIQ_2_BINARY_TREES_V1_BENCHMARK.start() = {
-        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
-            UniquePtrBinaryTreesV1Benchmark,
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
+            unique_ptr<BinaryTreesV1Benchmark, default_delete<BinaryTreesV1Benchmark>>,
             BinaryTreesV1Benchmark,
         >(&mut rt::scoped(make_unique_2::<BinaryTreesV1Benchmark>()).0))
     };
 }
 
-impl Construct for BinaryTreesV1Benchmark {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { BinaryTreesV1Benchmark::construct(this) }
-}
+rt::forward!(BinaryTreesV1Benchmark as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(BinaryTreesV1Benchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl BinaryTreesV1Benchmark {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BinaryTrees::construct(this as *mut BinaryTrees);
-        *(this as *mut *const rt::Table) = &raw const BINARY_TREES_V1_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"BinaryTrees/V1".as_ptr(), rt::zeroed!(allocator<i8>));
-            Benchmark::set_name(this as *mut Benchmark, t.live());
-        }
+        *(this as *mut *const rt::Table) = rt::table!(BINARY_TREES_V1_BENCHMARK_VTABLE);
+        Benchmark::set_name(
+            this as *mut Benchmark,
+            &rt::scoped(string::with_s(c"BinaryTrees/V1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
     }
 }
 

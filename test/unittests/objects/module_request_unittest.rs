@@ -6,7 +6,7 @@
 
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::lib::memory::{UniquePtrModuleRequestTestLargePositionTest, allocator, make_unique};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::common::globals::AllocationType;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
@@ -16,10 +16,7 @@ use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::source_text_module::ModuleRequest;
 use crate::src::objects::string::String;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::InternalTestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -27,57 +24,34 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithIsolate, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleRequestTestLargePositionTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl ModuleRequestTestLargePositionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        )));
+        let _scope =
+            rt::scoped(HandleScope::new(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)));
         let specifier = FactoryBase::<Factory>::new_string_from_ascii_checked(
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::factory(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ) as *mut FactoryBase<Factory>,
+            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate) as *mut FactoryBase<Factory>,
             c"foo.js".as_ptr(),
             AllocationType::Young,
         );
-        let import_attributes = FactoryBase::<Factory>::empty_fixed_array(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::factory(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        let import_attributes = FactoryBase::<Factory>::empty_fixed_array(InternalTestWithIsolate::factory(
+            this as *const InternalTestWithIsolate,
         ) as *mut FactoryBase<Factory>);
         // 270MB is 283115520.
         // 283115520 << 2 = 1132462080.
         // SMI_MAX_VALUE is 1073741823.
         let large_position: i32 = 283115520;
         let request = ModuleRequest::make::<Isolate, Factory>(
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
             DirectHandle::<String>::from_handle(specifier),
             ModuleImportPhase::Evaluation,
             DirectHandle::<FixedArray>::from_handle(import_attributes),
@@ -117,44 +91,39 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrModuleRequestTestLargePositionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ModuleRequestTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ModuleRequestTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LargePosition".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/module-request-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    15,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/module-request-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                15,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/module-request-unittest.cc".as_ptr(),
                 15,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/module-request-unittest.cc".as_ptr(),
                 15,
             ),
-            UniquePtrModuleRequestTestLargePositionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ModuleRequestTestLargePositionTest>>(TestFactoryImplVtable::<ModuleRequestTestLargePositionTest>::new_module_request_test_large_position_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrModuleRequestTestLargePositionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ModuleRequestTestLargePositionTest>,
+                    UniquePtrModuleRequestTestLargePositionTest,
+                >(
+                    TestFactoryImpl::<ModuleRequestTestLargePositionTest>::new_module_request_test_large_position_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -162,25 +131,16 @@ pub unsafe fn start_test_info() {
 impl ModuleRequestTestLargePositionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const MODULE_REQUEST_TEST_LARGE_POSITION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MODULE_REQUEST_TEST_LARGE_POSITION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }

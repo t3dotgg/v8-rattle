@@ -4,21 +4,22 @@
 //
 // From src/compiler/turboshaft/access-builder.h
 
-use crate::opaque::SharedFlagTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::globals::BaseTaggedness;
 use crate::src::compiler::simplified_operator::{ElementAccess, FieldAccess};
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::compiler::turboshaft::index::{FloatWithBits, WordWithBits};
+use crate::src::compiler::turboshaft::index::{Float64, Word32};
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::Oddball;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::oddball::Oddball;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::union::Union;
 
 /// TODO(nicohartmann): Rename this to `FieldAccess` and rely on proper
@@ -29,14 +30,6 @@ pub struct FieldAccessTS<Class, T> {
     pub base: FieldAccess,
     pub _of: std::marker::PhantomData<(Class, T)>,
 }
-
-pub type FieldAccessTSHeapNumber = FieldAccessTS<HeapNumber, FloatWithBits<64>>;
-
-pub type FieldAccessTSName = FieldAccessTS<Name, WordWithBits<32>>;
-
-pub type FieldAccessTSString = FieldAccessTS<String, WordWithBits<32>>;
-
-pub type FieldAccessTSHeapNumberUnion = FieldAccessTS<Union<HeapNumber, Oddball>, FloatWithBits<64>>;
 
 impl<Class: Copy, T: Copy> FieldAccessTS<Class, T> {
     #[inline]
@@ -61,10 +54,6 @@ pub struct ElementAccessTS<Class, T> {
     pub is_array_buffer_load: bool,
     pub _of: std::marker::PhantomData<(Class, T)>,
 }
-
-pub type ElementAccessTSSeqOneByteString = ElementAccessTS<SeqOneByteString, WordWithBits<32>>;
-
-pub type ElementAccessTSSeqTwoByteString = ElementAccessTS<SeqTwoByteString, WordWithBits<32>>;
 
 impl<Class: Copy, T: Copy> ElementAccessTS<Class, T> {
     #[inline]
@@ -94,42 +83,39 @@ pub struct AccessBuilderTS {
 
 impl AccessBuilderTS {
     #[inline]
-    pub unsafe fn for_string_length() -> FieldAccessTSString {
-        FieldAccessTSString::new(&AccessBuilder::for_string_length())
+    pub unsafe fn for_string_length() -> FieldAccessTS<String, Word32> {
+        FieldAccessTS::<String, Word32>::new(&AccessBuilder::for_string_length())
     }
 
     #[inline]
-    pub unsafe fn for_name_raw_hash_field() -> FieldAccessTSName {
-        FieldAccessTSName::new(&AccessBuilder::for_name_raw_hash_field())
+    pub unsafe fn for_name_raw_hash_field() -> FieldAccessTS<Name, Word32> {
+        FieldAccessTS::<Name, Word32>::new(&AccessBuilder::for_name_raw_hash_field())
     }
 
     #[inline]
-    pub unsafe fn for_heap_number_value() -> FieldAccessTSHeapNumber {
-        FieldAccessTSHeapNumber::new(&AccessBuilder::for_heap_number_value())
+    pub unsafe fn for_heap_number_value() -> FieldAccessTS<HeapNumber, Float64> {
+        FieldAccessTS::<HeapNumber, Float64>::new(&AccessBuilder::for_heap_number_value())
     }
 
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn for_heap_number_or_oddball_value() -> FieldAccessTSHeapNumberUnion {
-        FieldAccessTSHeapNumberUnion::new(&AccessBuilder::for_heap_number_or_oddball_value())
+    pub unsafe fn for_heap_number_or_oddball_value() -> FieldAccessTS<Union<HeapNumber, Oddball>, Float64> {
+        FieldAccessTS::<Union<HeapNumber, Oddball>, Float64>::new(&AccessBuilder::for_heap_number_or_oddball_value())
     }
 
     #[inline]
     pub unsafe fn for_map(write_barrier: WriteBarrierKind) -> FieldAccessTS<Object, Map> {
-        FieldAccessTS::<Object, Map>::new(&AccessBuilder::for_map(
-            write_barrier,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-        ))
+        FieldAccessTS::<Object, Map>::new(&AccessBuilder::for_map(write_barrier, SharedFlag::new(false)))
     }
 
     #[inline]
-    pub unsafe fn for_seq_one_byte_string_character() -> ElementAccessTSSeqOneByteString {
-        ElementAccessTSSeqOneByteString::new(&AccessBuilder::for_seq_one_byte_string_character(), false)
+    pub unsafe fn for_seq_one_byte_string_character() -> ElementAccessTS<SeqOneByteString, Word32> {
+        ElementAccessTS::<SeqOneByteString, Word32>::new(&AccessBuilder::for_seq_one_byte_string_character(), false)
     }
 
     #[inline]
-    pub unsafe fn for_seq_two_byte_string_character() -> ElementAccessTSSeqTwoByteString {
-        ElementAccessTSSeqTwoByteString::new(&AccessBuilder::for_seq_two_byte_string_character(), false)
+    pub unsafe fn for_seq_two_byte_string_character() -> ElementAccessTS<SeqTwoByteString, Word32> {
+        ElementAccessTS::<SeqTwoByteString, Word32>::new(&AccessBuilder::for_seq_two_byte_string_character(), false)
     }
 
     #[inline]

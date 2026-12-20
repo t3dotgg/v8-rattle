@@ -27,8 +27,7 @@ use crate::src::execution::isolate::{
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandleNullJSPrototype, DirectHandleVector, Handle, HandleScope, direct_handle_tagged,
-    indirect_handle_with_isolate,
+    DirectHandle, DirectHandleVector, Handle, HandleScope, direct_handle_tagged, indirect_handle_with_isolate,
 };
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
@@ -46,10 +45,11 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::{JSAny, JSPrototype};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 
+#[cfg(not(feature = "libv8.so"))]
 /// Returns an embedder-provided source string, if any, or converts {arg} to a
 /// string. Throws if the embedder disallows code generation or ToString fails.
 /// TODO: Split this into a dedicated GetCodeForEvalCallback to align
@@ -198,7 +198,7 @@ pub unsafe fn create_dynamic_function(
             }
             IncrementalStringBuilder::append_string_string(
                 builder,
-                *DirectHandleVector::<String>::index(&raw mut parameter_strings, i),
+                *DirectHandleVector::<String>::index_mut(&raw mut parameter_strings, i),
             );
             i += 1;
         }
@@ -403,7 +403,7 @@ pub unsafe fn do_function_bind(
     proto_source: ProtoSource,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_callable(args.receiver().deref_3().base) {
+    if !is_callable(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
@@ -415,18 +415,21 @@ pub unsafe fn do_function_bind(
     }
     // Allocate the bound function with the given {this_arg} and {args}.
     let target = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
-    let mut this_arg = DirectHandle::<UnionHeapNumberBigInt>::from_handle_undefined(
-        FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+    let mut this_arg = DirectHandle::<JSAny>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+    ));
+    rt::scoped!(
+        DirectHandleVector<Object>,
+        argv = DirectHandleVector::<Object>::new_isolate(isolate, args.length().wrapping_sub(2).max(0) as usize)
     );
-    rt::object!(argv = DirectHandleVector::<Object>::construct(isolate, args.length().wrapping_sub(2).max(0) as usize));
     if args.length() > 1 {
-        this_arg = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(1));
+        this_arg = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(1));
         for i in 2..args.length() {
-            *DirectHandleVector::<Object>::index(argv, (i - 2) as usize) =
+            *DirectHandleVector::<Object>::index_mut(&raw mut argv, (i - 2) as usize) =
                 DirectHandle::<Object>::from_handle(args.at::<Object>(i));
         }
     }
-    let mut proto = DirectHandleNullJSPrototype::new();
+    let mut proto = DirectHandle::<JSPrototype>::new();
     if matches!(proto_source, ProtoSource::UseTargetPrototype) {
         // Determine the prototype of the {target_function}.
         assign_return_failure_on_exception!(&raw mut proto, JSReceiver::get_prototype(isolate, target), isolate);
@@ -437,7 +440,7 @@ pub unsafe fn do_function_bind(
         );
         let function_proto =
             contexts::Context::function_prototype(native_context.arrow().arrow().arrow() as *const contexts::Context);
-        proto = DirectHandleNullJSPrototype::from_direct_handle_js_object(direct_handle_tagged::<
+        proto = DirectHandle::<JSPrototype>::from_direct_handle_js_object(direct_handle_tagged::<
             Tagged<JSObject>,
             JSObject,
         >(function_proto, isolate));
@@ -452,8 +455,8 @@ pub unsafe fn do_function_bind(
             target,
             this_arg,
             Vector::<DirectHandle<Object>>::with_data(
-                DirectHandleVector::<Object>::data(argv),
-                DirectHandleVector::<Object>::size(argv)
+                DirectHandleVector::<Object>::data_mut(&raw mut argv),
+                DirectHandleVector::<Object>::size(&raw const argv)
             ),
             proto
         ),
@@ -466,7 +469,7 @@ pub unsafe fn do_function_bind(
         DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::bound__string::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
-        DirectHandleVector::<Object>::size(argv) as i32,
+        DirectHandleVector::<Object>::size(&raw const argv) as i32,
     );
     if result.is_nothing() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -538,7 +541,7 @@ pub unsafe fn builtin_impl_function_prototype_to_string(args: BuiltinArguments, 
     return Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_internalized_string_string(
+            Factory::new_type_error_with_2_args_internalized_string_string(
                 Isolate::factory(isolate),
                 MessageTemplate::NotGeneric,
                 FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -612,7 +615,7 @@ pub unsafe fn builtin_impl_function_prototype_legacy_arguments_setter(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_sloppy_normal_js_function(args.receiver().deref_3().base) {
+    if !is_sloppy_normal_js_function(args.receiver().deref_2().base) {
         throw_new_error_return_failure_2!(isolate);
     }
     // Only count if we hit the non-throwing, compat behavior.
@@ -665,10 +668,16 @@ pub unsafe fn builtin_impl_function_prototype_legacy_caller_setter(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_sloppy_normal_js_function(args.receiver().deref_3().base) {
+    if !is_sloppy_normal_js_function(args.receiver().deref_2().base) {
         throw_new_error_return_failure_2!(isolate);
     }
     // Only count if we hit the non-throwing, compat behavior.
     Isolate::count_usage(isolate, UseCounterFeature::FunctionPrototypeCaller);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/builtins/builtins_function.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

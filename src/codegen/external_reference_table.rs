@@ -10,9 +10,8 @@ use crate::include::v8_primitive::Boolean;
 use crate::include::v8_value::Value;
 use crate::lib::algorithm::copy;
 use crate::lib::array::array;
-use crate::lib::atomic::AtomicI32;
 use crate::lib::span::span;
-use crate::src::base::logging::{check_eq, cmp_eq_impl_i32, unreachable, v8_fatal};
+use crate::src::base::logging::{check_eq, unreachable, v8_fatal};
 use crate::src::builtins::accessors::Accessors;
 use crate::src::builtins::builtins::{Builtins, inc};
 use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
@@ -23,6 +22,10 @@ use crate::src::execution::isolate_data_fields::{IsolateFieldId, NUM_ISOLATE_FIE
 use crate::src::ic::stub_cache::{StubCache, StubCacheTable};
 use crate::src::logging::counters::{Counters, StatsCounter};
 use crate::src::runtime::runtime::{FunctionId, Runtime};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::cmp_eq_impl_i32;
+#[cfg(feature = "libv8.so")]
+use crate::src::copies::base::logging::cmp_eq_impl_i32;
 
 /// ExternalReferenceTable is a helper class that defines the relationship
 /// between external references and their encodings. It is used to build
@@ -111,7 +114,6 @@ impl ExternalReferenceTable {
 
 const _: () = assert!(ExternalReferenceTable::SIZE_IN_BYTES as usize == size_of::<ExternalReferenceTable>());
 
-/// static
 /// clang-format off
 pub static OTHER_NAMES: rt::Const<
     [*const i8; (ExternalReferenceTable::SIZE - crate::builtin_definitions::CPP_COUNT) as usize],
@@ -1356,7 +1358,7 @@ impl ExternalReferenceTable {
         shared_external_references: span<usize>,
     ) -> *const i8 {
         for i in 0..Self::SIZE_ISOLATE_INDEPENDENT {
-            if *shared_external_references.index_2(i as usize) == address {
+            if *shared_external_references.index(i as usize) == address {
                 return Self::name(i as u32);
             }
         }
@@ -1372,7 +1374,7 @@ impl ExternalReferenceTable {
     pub unsafe fn add_isolate_independent(address: usize, index: *mut i32, shared_external_references: span<usize>) {
         let v = *index;
         *index = v.wrapping_add(1);
-        *shared_external_references.index_2(v as usize) = address;
+        *shared_external_references.index(v as usize) = address;
     }
 
     pub unsafe fn add_isolate_independent_references(index: *mut i32, shared_external_references: span<usize>) {
@@ -3730,7 +3732,7 @@ impl ExternalReferenceTable {
             c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent == *index"
         );
         for i in 0..NUM_ISOLATE_FIELD_IDS as i32 {
-            let field_id = IsolateFieldId::isolate_field_id(i as u8);
+            let field_id = IsolateFieldId::from_raw(i as u8);
             Self::add(this, IsolateData::get_address(Isolate::isolate_data_mut(isolate), field_id), index);
         }
         check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount == *index");
@@ -3745,6 +3747,7 @@ impl ExternalReferenceTable {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ADD_ACCESSORS_ACCESSORS: rt::ConstWords<[usize; 20], 20> = rt::ConstWords::new([
     rt::word(Accessors::arguments_iterator_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
     rt::word(Accessors::array_length_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
@@ -3789,8 +3792,8 @@ impl ExternalReferenceTable {
             ],
         };
         for stub_cache in rt::values(
-            array::<*mut StubCache, 4>::begin(&raw mut stub_caches).__i,
-            array::<*mut StubCache, 4>::end(&raw mut stub_caches).__i,
+            array::<*mut StubCache, 4>::begin_mut(&raw mut stub_caches).__i,
+            array::<*mut StubCache, 4>::end_mut(&raw mut stub_caches).__i,
         ) {
             Self::add(this, StubCache::key_reference(stub_cache, StubCacheTable::Primary).address(), index);
             Self::add(this, StubCache::value_reference(stub_cache, StubCacheTable::Primary).address(), index);
@@ -3807,7 +3810,6 @@ impl ExternalReferenceTable {
             return &raw mut (*this).dummy_stats_counter as usize;
         }
         let address = StatsCounter::get_internal_pointer(counter);
-        const { assert!(size_of::<*mut AtomicI32>() == size_of::<usize>()) };
         address as usize
     }
 
@@ -3851,3 +3853,9 @@ impl ExternalReferenceTable {
         rt::check!(_cmp, v8_fatal, c"kSize == *index");
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/codegen/external_reference_table.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

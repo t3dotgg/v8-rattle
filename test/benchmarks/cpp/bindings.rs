@@ -4,14 +4,12 @@
 //
 // From test/benchmarks/cpp/bindings.cc
 
-use crate::experimental::redline::base::json_parser::Construct;
-use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
-};
+use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
 use crate::include::cppgc::garbage_collected::GarbageCollected;
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_context::{Context, ExtensionConfiguration};
-use crate::include::v8_cppgc::TraceTrait;
+use crate::include::v8_cppgc::TraceTraitTracedReference;
 use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
@@ -24,6 +22,7 @@ use crate::include::v8_object::{
 };
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_primitive::{Name, NewStringType, String};
+use crate::include::v8_sandbox::cpp_heap_pointer_tag;
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
@@ -33,18 +32,12 @@ use crate::include::v8_traced_handle::TracedReference;
 use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
 use crate::lib::map::{MapObjectTemplate, __map_iterator, eq};
-use crate::lib::memory::{
-    UniquePtrBenchmark, UniquePtrManagedBindingsAccessorReturningSmiBenchmark,
-    UniquePtrManagedBindingsAccessorReturningWrapperBenchmark, UniquePtrUnmanagedBindingsAccessorReturningSmiBenchmark,
-    UniquePtrUnmanagedBindingsAccessorReturningWrapperBenchmark, allocator, make_unique_2,
-};
-use crate::lib::string::basic_string;
-use crate::lib::tree::{TreeIteratorObjectTemplate, __tree_node};
-use crate::lib::utility::PairWrapperTypeInfoPtrConst;
-use crate::opaque::ValueTypeObjectTemplate;
+use crate::lib::memory::{Delete, allocator, default_delete, make_unique_2, unique_ptr};
+use crate::lib::string::string;
+use crate::lib::tree::{TreeIteratorObjectTemplate, TreeNodeObjectTemplate};
+use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::check;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
-use crate::src::objects::string::New;
 use crate::test_::benchmarks::cpp::benchmark_utils::{BenchmarkWithIsolate, EMBEDDER_ID, INSTANCE_OFFSET, TYPE_OFFSET};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, StateIterator};
@@ -79,9 +72,7 @@ pub struct PerContextData {
 impl PerContextData {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        MapObjectTemplate::destroy::<__tree_node<ValueTypeObjectTemplate, PairWrapperTypeInfoPtrConst>, ()>(
-            &raw mut (*this).object_templates,
-        );
+        MapObjectTemplate::destroy::<TreeNodeObjectTemplate, ()>(&raw mut (*this).object_templates);
     }
 }
 
@@ -96,7 +87,7 @@ impl ManagedWrappableBase {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ObjectWrappable::new(), wrapper: TracedReference::<Value>::new() };
-        this.base.base.vptr = &raw const MANAGED_WRAPPABLE_BASE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(MANAGED_WRAPPABLE_BASE_VTABLE);
         this
     }
 
@@ -113,7 +104,7 @@ impl ManagedWrappableBase {
 
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace_object::<TracedReference<Value>, TraceTrait<TracedReference<Value>>>(
+        Visitor::trace_object::<TracedReference<Value>, TraceTraitTracedReference<TracedReference<Value>>>(
             visitor,
             &raw const (*this).wrapper,
         );
@@ -156,19 +147,21 @@ impl ManagedWrappableValue {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ManagedWrappableBase::new() };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const MANAGED_WRAPPABLE_VALUE_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(MANAGED_WRAPPABLE_VALUE_VTABLE);
         this
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) {
+        ((**(this as *const *const ManagedWrappableValueVtable)).destroy)(this)
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ManagedWrappableBase::destroy(this as *mut ManagedWrappableBase); }
 }
 
-impl New for ManagedWrappableValue {
-    #[inline(always)]
-    unsafe fn new() -> Self { ManagedWrappableValue::new() }
-}
+rt::forward!(ManagedWrappableValue as New: new() -> Self = Self::new);
+rt::forward!(ManagedWrappableValue as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
 
 impl ManagedWrappableValue {
     #[inline]
@@ -205,16 +198,9 @@ pub static MANAGED_WRAPPABLE_VALUE_VTABLE: rt::Const<(rt::VTable<ManagedWrappabl
         },
     },));
 
-pub trait WrapperTypeInfo_2: Sized {
-    unsafe fn value() -> &'static rt::Global<WrapperTypeInfo>;
-}
-
 pub static WRAPPER_TYPE_INFO: rt::Global<WrapperTypeInfo> = rt::Global::zeroed();
 
-impl WrapperTypeInfo_2 for ManagedWrappableValue {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Global<WrapperTypeInfo> { &WRAPPER_TYPE_INFO }
-}
+rt::forward!(ManagedWrappableValue as WrapperTypeInfo_2: value() -> &'static rt::Global<WrapperTypeInfo> = &WRAPPER_TYPE_INFO);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -226,19 +212,21 @@ impl ManagedGlobalWrappable {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ManagedWrappableBase::new() };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const MANAGED_GLOBAL_WRAPPABLE_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(MANAGED_GLOBAL_WRAPPABLE_VTABLE);
         this
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) {
+        ((**(this as *const *const ManagedGlobalWrappableVtable)).destroy)(this)
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ManagedWrappableBase::destroy(this as *mut ManagedWrappableBase); }
 }
 
-impl New for ManagedGlobalWrappable {
-    #[inline(always)]
-    unsafe fn new() -> Self { ManagedGlobalWrappable::new() }
-}
+rt::forward!(ManagedGlobalWrappable as New: new() -> Self = Self::new);
+rt::forward!(ManagedGlobalWrappable as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
 
 impl ManagedGlobalWrappable {
     #[inline]
@@ -253,10 +241,7 @@ impl ManagedGlobalWrappable {
     ) -> *mut ManagedWrappableValue {
         make_garbage_collected::<
             ManagedWrappableValue,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                ManagedWrappableValue,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<ManagedWrappableValue, { CanContainMixins::No as i32 }>,
             0,
         >(allocation_handle)
     }
@@ -293,6 +278,8 @@ pub static MANAGED_GLOBAL_WRAPPABLE_VTABLE: rt::Const<(rt::VTable<ManagedGlobalW
         },
     },));
 
+rt::forward!(ManagedGlobalWrappable as GetSmiNumber: get_smi_number(this: *mut Self) -> u16 = Self::get_smi_number);
+
 pub static MANAGED_GLOBAL_WRAPPABLE_WRAPPER_TYPE_INFO: rt::Global<WrapperTypeInfo> = rt::Global::zeroed();
 
 #[repr(C)]
@@ -305,15 +292,15 @@ pub struct UnmanagedWrappableBase {
 impl UnmanagedWrappableBase {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            vptr: &raw const UNMANAGED_WRAPPABLE_BASE_VTABLE.0.0.slots as *const rt::Table,
-            wrapper: Global::<Value>::new(),
-        }
+        Self { vptr: rt::table!(UNMANAGED_WRAPPABLE_BASE_VTABLE), wrapper: Global::<Value>::new() }
     }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const UnmanagedWrappableBaseVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const UNMANAGED_WRAPPABLE_BASE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(UNMANAGED_WRAPPABLE_BASE_VTABLE);
         Global::<Value>::destroy(&raw mut (*this).wrapper);
     }
 
@@ -339,7 +326,7 @@ impl UnmanagedWrappableBase {
     pub unsafe fn second_weak_callback(data: *const WeakCallbackInfo<Self>) {
         let wrappable = <WeakCallbackInfo<Self>>::get_parameter(data);
         if !wrappable.is_null() {
-            ((**(wrappable as *const *const UnmanagedWrappableBaseVtable)).delete)(wrappable);
+            Self::delete(wrappable);
         }
     }
 }
@@ -376,7 +363,7 @@ impl UnmanagedWrappableValue {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: UnmanagedWrappableBase::new() };
-        this.base.vptr = &raw const UNMANAGED_WRAPPABLE_VALUE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(UNMANAGED_WRAPPABLE_VALUE_VTABLE);
         this
     }
 
@@ -413,10 +400,7 @@ pub static UNMANAGED_WRAPPABLE_VALUE_VTABLE: rt::Const<(rt::VTable<UnmanagedWrap
 
 pub static UNMANAGED_WRAPPABLE_VALUE_WRAPPER_TYPE_INFO: rt::Global<WrapperTypeInfo> = rt::Global::zeroed();
 
-impl WrapperTypeInfo_2 for UnmanagedWrappableValue {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Global<WrapperTypeInfo> { &UNMANAGED_WRAPPABLE_VALUE_WRAPPER_TYPE_INFO }
-}
+rt::forward!(UnmanagedWrappableValue as WrapperTypeInfo_2: value() -> &'static rt::Global<WrapperTypeInfo> = &UNMANAGED_WRAPPABLE_VALUE_WRAPPER_TYPE_INFO);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -428,7 +412,7 @@ impl UnmanagedGlobalWrappable {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: UnmanagedWrappableBase::new() };
-        this.base.vptr = &raw const UNMANAGED_GLOBAL_WRAPPABLE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(UNMANAGED_GLOBAL_WRAPPABLE_VTABLE);
         this
     }
 
@@ -474,7 +458,13 @@ pub static UNMANAGED_GLOBAL_WRAPPABLE_VTABLE: rt::Const<(rt::VTable<UnmanagedGlo
         },
     },));
 
+rt::forward!(UnmanagedGlobalWrappable as GetSmiNumber: get_smi_number(this: *mut Self) -> u16 = Self::get_smi_number);
+
 pub static UNMANAGED_GLOBAL_WRAPPABLE_WRAPPER_TYPE_INFO: rt::Global<WrapperTypeInfo> = rt::Global::zeroed();
+
+pub trait WrapperTypeInfo_2: Sized {
+    unsafe fn value() -> &'static rt::Global<WrapperTypeInfo>;
+}
 
 pub unsafe fn get_instance_template_for_context<WrappableValueType: Copy>(
     isolate: *mut Isolate,
@@ -485,115 +475,86 @@ pub unsafe fn get_instance_template_for_context<WrappableValueType: Copy>(
 where
     WrappableValueType: WrapperTypeInfo_2,
 {
-    let it = MapObjectTemplate::find(
+    let it = MapObjectTemplate::find_mut_2(
         &raw mut (*data).object_templates,
         &<WrappableValueType as WrapperTypeInfo_2>::value().p(),
     );
-    let instance_tpl: Local<ObjectTemplate> = if eq::<
-        *mut WrapperTypeInfo,
-        Global<ObjectTemplate>,
-        __tree_node<ValueTypeObjectTemplate, PairWrapperTypeInfoPtrConst>,
-    >(it, MapObjectTemplate::end(&raw mut (*data).object_templates))
-    {
-        let function_template = FunctionTemplate::make(
-            isolate,
-            None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
-            0,
-            ConstructorBehavior::Allow,
-            SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
-            0,
-            0,
-            0,
-        );
-        let object_template =
-            FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const function_template));
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            number_of_internal_fields,
-        );
-        MapObjectTemplate::emplace_move::<WrapperTypeInfo>(
-            &raw mut (*data).object_templates,
-            &mut <WrappableValueType as WrapperTypeInfo_2>::value().p(),
-            &mut rt::scoped(Global::<ObjectTemplate>::with_isolate(isolate, object_template)).0,
-        );
-        object_template
-    } else {
-        PersistentBase::<ObjectTemplate>::get(
-            &raw mut (*__map_iterator::<TreeIteratorObjectTemplate>::arrow(&raw const it)).second
-                as *const PersistentBase<ObjectTemplate>,
-            isolate,
-        )
-    };
+    let instance_tpl: Local<ObjectTemplate> =
+        if eq::<*mut WrapperTypeInfo, Global<ObjectTemplate>, TreeNodeObjectTemplate>(
+            it,
+            MapObjectTemplate::end_mut(&raw mut (*data).object_templates),
+        ) {
+            let function_template = FunctionTemplate::make(
+                isolate,
+                None,
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
+                0,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
+                std::ptr::null::<CFunction>(),
+                0,
+                0,
+                0,
+            );
+            let object_template =
+                FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const function_template));
+            ObjectTemplate::set_internal_field_count(
+                Local::<ObjectTemplate>::arrow(&raw const object_template),
+                number_of_internal_fields,
+            );
+            MapObjectTemplate::emplace::<
+                *mut *mut WrapperTypeInfo,
+                *mut Global<ObjectTemplate>,
+                TreeNodeObjectTemplate,
+                *mut WrapperTypeInfo,
+                Global<ObjectTemplate>,
+                (),
+            >(
+                &raw mut (*data).object_templates,
+                &mut <WrappableValueType as WrapperTypeInfo_2>::value().p(),
+                &mut rt::scoped(Global::<ObjectTemplate>::with_isolate(isolate, object_template)).0,
+            );
+            object_template
+        } else {
+            PersistentBase::<ObjectTemplate>::get(
+                &raw mut (*__map_iterator::<TreeIteratorObjectTemplate>::arrow(&raw const it)).second
+                    as *const PersistentBase<ObjectTemplate>,
+                isolate,
+            )
+        };
     instance_tpl
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BindingsBenchmarkBaseVtable<ConcreteBindings> {
+pub struct BindingsBenchmarkBase<ConcreteBindings> {
     pub base: BenchmarkWithIsolate,
     pub context: Global<Context>,
     pub _of: std::marker::PhantomData<ConcreteBindings>,
 }
 
-impl BindingsBenchmarkBaseVtable<ManagedBindings> {
+impl BindingsBenchmarkBase<ManagedBindings> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BenchmarkWithIsolate::construct(this as *mut BenchmarkWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BINDINGS_BENCHMARK_BASE_MANAGED_BINDINGS_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BINDINGS_BENCHMARK_BASE_MANAGED_BINDINGS_VTABLE);
         (*this).context = Global::<Context>::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const BINDINGS_BENCHMARK_BASE_MANAGED_BINDINGS_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BINDINGS_BENCHMARK_BASE_MANAGED_BINDINGS_VTABLE);
         Global::<Context>::destroy(&raw mut (*this).context);
         BenchmarkWithIsolate::destroy(this as *mut BenchmarkWithIsolate);
     }
 
-    #[inline]
-    pub unsafe fn accessor_returning_wrapper(info: *const FunctionCallbackInfo<Value>) {
-        // Preamble.
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        let mut ctx = Isolate::get_current_context(isolate);
-        let data = Context::get_aligned_pointer_from_embedder_data(
-            Local::<Context>::arrow(&raw const ctx),
-            EMBEDDER_ID as i32,
-            PER_CONTEXT_DATA_TAG,
-        ) as *mut PerContextData;
-        // Unwrap: Get the C++ instance pointer.
-        let receiver = ManagedBindings::unwrap(isolate, FunctionCallbackInfo::<Value>::this_(info));
-        // Invoke the actual operation.
-        let return_value = ManagedBindings::get_wrappable_value(data, receiver);
-        // Wrap the C++ value with a JS value.
-        let v8_wrapper = ManagedBindings::wrap(
-            isolate,
-            &raw mut ctx,
-            data,
-            return_value as *mut ManagedWrappableBase,
-            WRAPPER_TYPE_INFO.p(),
-        );
-        // Return the JS value back to V8.
-        ReturnValue::<Value>::set_non_empty::<Object>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            v8_wrapper,
-        );
+    pub unsafe fn accessor_returning_wrapper_by_pointer(info: *const FunctionCallbackInfo<Value>) {
+        Self::accessor_returning_wrapper::<ManagedGlobalWrappable, ManagedWrappableValue, ManagedWrappableBase>(info)
     }
 
-    #[inline]
-    pub unsafe fn accessor_returning_smi(info: *const FunctionCallbackInfo<Value>) {
-        // Preamble.
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        // Unwrap: Get the C++ instance pointer.
-        let receiver = ManagedBindings::unwrap(isolate, FunctionCallbackInfo::<Value>::this_(info));
-        // Invoke the actual operation.
-        let return_value = ManagedGlobalWrappable::get_smi_number(receiver);
-        // Return Smi.
-        ReturnValue::<Value>::set_u16(&mut FunctionCallbackInfo::<Value>::get_return_value(info), return_value);
+    pub unsafe fn accessor_returning_smi_by_pointer(info: *const FunctionCallbackInfo<Value>) {
+        Self::accessor_returning_smi::<ManagedGlobalWrappable>(info)
     }
 
     #[inline]
@@ -620,7 +581,7 @@ impl BindingsBenchmarkBaseVtable<ManagedBindings> {
             Local::<Name>::from_local(v8_str(c"accessorReturningWrapper".as_ptr())),
             FunctionTemplate::make(
                 isolate,
-                Some(Self::accessor_returning_wrapper),
+                Some(Self::accessor_returning_wrapper_by_pointer),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
                 0,
@@ -639,7 +600,7 @@ impl BindingsBenchmarkBaseVtable<ManagedBindings> {
             Local::<Name>::from_local(v8_str(c"accessorReturningSmi".as_ptr())),
             FunctionTemplate::make(
                 isolate,
-                Some(Self::accessor_returning_smi),
+                Some(Self::accessor_returning_smi_by_pointer),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
                 0,
@@ -690,81 +651,32 @@ impl BindingsBenchmarkBaseVtable<ManagedBindings> {
         Context::enter(Local::<Context>::arrow(&raw const context));
     }
 
-    #[inline]
-    pub unsafe fn tear_down(this: *mut Self, state: *mut State) {
-        let isolate = BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate);
-        let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let context = PersistentBase::<Context>::get(&raw const (*this).context.base, isolate);
-        let p = Context::get_aligned_pointer_from_embedder_data(
-            Local::<Context>::arrow(&raw const context),
-            EMBEDDER_ID as i32,
-            PER_CONTEXT_DATA_TAG,
-        ) as *mut PerContextData;
-        if !p.is_null() {
-            PerContextData::destroy(p);
-            rt::operator_delete(p as *mut rt::c_void);
-        }
-        Context::exit(Local::<Context>::arrow(&raw const context));
-        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
-    }
+    pub unsafe fn tear_down_by_pointer(this: *mut Self, state: *mut State) { Self::tear_down(this, state) }
 }
 
-impl BindingsBenchmarkBaseVtable<UnmanagedBindings> {
+impl BindingsBenchmarkBase<UnmanagedBindings> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BenchmarkWithIsolate::construct(this as *mut BenchmarkWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BINDINGS_BENCHMARK_BASE_UNMANAGED_BINDINGS_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BINDINGS_BENCHMARK_BASE_UNMANAGED_BINDINGS_VTABLE);
         (*this).context = Global::<Context>::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const BINDINGS_BENCHMARK_BASE_UNMANAGED_BINDINGS_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BINDINGS_BENCHMARK_BASE_UNMANAGED_BINDINGS_VTABLE);
         Global::<Context>::destroy(&raw mut (*this).context);
         BenchmarkWithIsolate::destroy(this as *mut BenchmarkWithIsolate);
     }
 
-    #[inline]
-    pub unsafe fn accessor_returning_wrapper(info: *const FunctionCallbackInfo<Value>) {
-        // Preamble.
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        let mut ctx = Isolate::get_current_context(isolate);
-        let data = Context::get_aligned_pointer_from_embedder_data(
-            Local::<Context>::arrow(&raw const ctx),
-            EMBEDDER_ID as i32,
-            PER_CONTEXT_DATA_TAG,
-        ) as *mut PerContextData;
-        // Unwrap: Get the C++ instance pointer.
-        let receiver = UnmanagedBindings::unwrap(isolate, FunctionCallbackInfo::<Value>::this_(info));
-        // Invoke the actual operation.
-        let return_value = UnmanagedBindings::get_wrappable_value(data, receiver);
-        // Wrap the C++ value with a JS value.
-        let v8_wrapper = UnmanagedBindings::wrap(
-            isolate,
-            &raw mut ctx,
-            data,
-            return_value as *mut UnmanagedWrappableBase,
-            UNMANAGED_WRAPPABLE_VALUE_WRAPPER_TYPE_INFO.p(),
-        );
-        // Return the JS value back to V8.
-        ReturnValue::<Value>::set_non_empty::<Object>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            v8_wrapper,
-        );
+    pub unsafe fn accessor_returning_wrapper_by_pointer(info: *const FunctionCallbackInfo<Value>) {
+        Self::accessor_returning_wrapper::<UnmanagedGlobalWrappable, UnmanagedWrappableValue, UnmanagedWrappableBase>(
+            info,
+        )
     }
 
-    #[inline]
-    pub unsafe fn accessor_returning_smi(info: *const FunctionCallbackInfo<Value>) {
-        // Preamble.
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        // Unwrap: Get the C++ instance pointer.
-        let receiver = UnmanagedBindings::unwrap(isolate, FunctionCallbackInfo::<Value>::this_(info));
-        // Invoke the actual operation.
-        let return_value = UnmanagedGlobalWrappable::get_smi_number(receiver);
-        // Return Smi.
-        ReturnValue::<Value>::set_u16(&mut FunctionCallbackInfo::<Value>::get_return_value(info), return_value);
+    pub unsafe fn accessor_returning_smi_by_pointer(info: *const FunctionCallbackInfo<Value>) {
+        Self::accessor_returning_smi::<UnmanagedGlobalWrappable>(info)
     }
 
     #[inline]
@@ -792,7 +704,7 @@ impl BindingsBenchmarkBaseVtable<UnmanagedBindings> {
             Local::<Name>::from_local(v8_str(c"accessorReturningWrapper".as_ptr())),
             FunctionTemplate::make(
                 isolate,
-                Some(Self::accessor_returning_wrapper),
+                Some(Self::accessor_returning_wrapper_by_pointer),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
                 0,
@@ -811,7 +723,7 @@ impl BindingsBenchmarkBaseVtable<UnmanagedBindings> {
             Local::<Name>::from_local(v8_str(c"accessorReturningSmi".as_ptr())),
             FunctionTemplate::make(
                 isolate,
-                Some(Self::accessor_returning_smi),
+                Some(Self::accessor_returning_smi_by_pointer),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
                 0,
@@ -862,6 +774,59 @@ impl BindingsBenchmarkBaseVtable<UnmanagedBindings> {
         Context::enter(Local::<Context>::arrow(&raw const context));
     }
 
+    pub unsafe fn tear_down_by_pointer(this: *mut Self, state: *mut State) { Self::tear_down(this, state) }
+}
+
+impl<ConcreteBindings: Copy> BindingsBenchmarkBase<ConcreteBindings> {
+    #[inline]
+    pub unsafe fn accessor_returning_wrapper<T: Copy, U: Copy, V: Copy>(info: *const FunctionCallbackInfo<Value>)
+    where
+        ConcreteBindings: Unwrap<T> + GetWrappableValue<T, U> + Wrap<V>,
+        U: WrapperTypeInfo_2,
+    {
+        // Preamble.
+        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+        let mut ctx = Isolate::get_current_context(isolate);
+        let data = Context::get_aligned_pointer_from_embedder_data(
+            Local::<Context>::arrow(&raw const ctx),
+            EMBEDDER_ID as i32,
+            PER_CONTEXT_DATA_TAG,
+        ) as *mut PerContextData;
+        // Unwrap: Get the C++ instance pointer.
+        let receiver = <ConcreteBindings as Unwrap<T>>::unwrap(isolate, FunctionCallbackInfo::<Value>::this_(info));
+        // Invoke the actual operation.
+        let return_value = <ConcreteBindings as GetWrappableValue<T, U>>::get_wrappable_value(data, receiver);
+        // Wrap the C++ value with a JS value.
+        let v8_wrapper = <ConcreteBindings as Wrap<V>>::wrap(
+            isolate,
+            &raw mut ctx,
+            data,
+            return_value as *mut V,
+            <U as WrapperTypeInfo_2>::value().p(),
+        );
+        // Return the JS value back to V8.
+        ReturnValue::<Value>::set_non_empty::<Object>(
+            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+            v8_wrapper,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn accessor_returning_smi<T: Copy>(info: *const FunctionCallbackInfo<Value>)
+    where
+        ConcreteBindings: Unwrap<T>,
+        T: GetSmiNumber,
+    {
+        // Preamble.
+        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+        // Unwrap: Get the C++ instance pointer.
+        let receiver = <ConcreteBindings as Unwrap<T>>::unwrap(isolate, FunctionCallbackInfo::<Value>::this_(info));
+        // Invoke the actual operation.
+        let return_value = <T as GetSmiNumber>::get_smi_number(receiver);
+        // Return Smi.
+        ReturnValue::<Value>::set_u16(&mut FunctionCallbackInfo::<Value>::get_return_value(info), return_value);
+    }
+
     #[inline]
     pub unsafe fn tear_down(this: *mut Self, state: *mut State) {
         let isolate = BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate);
@@ -879,9 +844,7 @@ impl BindingsBenchmarkBaseVtable<UnmanagedBindings> {
         Context::exit(Local::<Context>::arrow(&raw const context));
         PersistentBase::<Context>::reset(&raw mut (*this).context.base);
     }
-}
 
-impl<ConcreteBindings: Copy> BindingsBenchmarkBaseVtable<ConcreteBindings> {
     #[inline]
     pub unsafe fn compile_benchmark_script(this: *mut Self, source: *const i8) -> Local<Script> {
         rt::object!(
@@ -909,76 +872,98 @@ impl<ConcreteBindings: Copy> BindingsBenchmarkBaseVtable<ConcreteBindings> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BindingsBenchmarkBaseVtable_2<ConcreteBindings> {
-    pub destroy: unsafe fn(*mut BindingsBenchmarkBaseVtable<ConcreteBindings>),
-    pub delete: unsafe fn(*mut BindingsBenchmarkBaseVtable<ConcreteBindings>),
-    pub run: unsafe fn(*mut BindingsBenchmarkBaseVtable<ConcreteBindings>, *mut State),
-    pub set_up: unsafe fn(*mut BindingsBenchmarkBaseVtable<ConcreteBindings>, *const State),
-    pub tear_down: unsafe fn(*mut BindingsBenchmarkBaseVtable<ConcreteBindings>, *const State),
-    pub set_up_2: unsafe fn(*mut BindingsBenchmarkBaseVtable<ConcreteBindings>, *mut State),
-    pub tear_down_2: unsafe fn(*mut BindingsBenchmarkBaseVtable<ConcreteBindings>, *mut State),
-    pub benchmark_case: unsafe fn(*mut BindingsBenchmarkBaseVtable<ConcreteBindings>, *mut State),
+pub struct BindingsBenchmarkBaseVtable<ConcreteBindings> {
+    pub destroy: unsafe fn(*mut BindingsBenchmarkBase<ConcreteBindings>),
+    pub delete: unsafe fn(*mut BindingsBenchmarkBase<ConcreteBindings>),
+    pub run: unsafe fn(*mut BindingsBenchmarkBase<ConcreteBindings>, *mut State),
+    pub set_up: unsafe fn(*mut BindingsBenchmarkBase<ConcreteBindings>, *const State),
+    pub tear_down: unsafe fn(*mut BindingsBenchmarkBase<ConcreteBindings>, *const State),
+    pub set_up_2: unsafe fn(*mut BindingsBenchmarkBase<ConcreteBindings>, *mut State),
+    pub tear_down_2: unsafe fn(*mut BindingsBenchmarkBase<ConcreteBindings>, *mut State),
+    pub benchmark_case: unsafe fn(*mut BindingsBenchmarkBase<ConcreteBindings>, *mut State),
     pub _of: std::marker::PhantomData<ConcreteBindings>,
 }
 
 pub static BINDINGS_BENCHMARK_BASE_MANAGED_BINDINGS_VTABLE: rt::Const<(
-    rt::VTable<BindingsBenchmarkBaseVtable_2<ManagedBindings>>,
+    rt::VTable<BindingsBenchmarkBaseVtable<ManagedBindings>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BindingsBenchmarkBaseVtable_2::<ManagedBindings> {
-        destroy: BindingsBenchmarkBaseVtable::<ManagedBindings>::destroy,
+    slots: BindingsBenchmarkBaseVtable::<ManagedBindings> {
+        destroy: BindingsBenchmarkBase::<ManagedBindings>::destroy,
         delete: |p0| unsafe {
-            BindingsBenchmarkBaseVtable::<ManagedBindings>::destroy(p0);
+            BindingsBenchmarkBase::<ManagedBindings>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
         set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
         tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
-        set_up_2: BindingsBenchmarkBaseVtable::<ManagedBindings>::set_up,
-        tear_down_2: BindingsBenchmarkBaseVtable::<ManagedBindings>::tear_down,
+        set_up_2: BindingsBenchmarkBase::<ManagedBindings>::set_up,
+        tear_down_2: BindingsBenchmarkBase::<ManagedBindings>::tear_down_by_pointer,
         benchmark_case: |p0, p1| rt::pure_virtual(),
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static BINDINGS_BENCHMARK_BASE_UNMANAGED_BINDINGS_VTABLE: rt::Const<(
-    rt::VTable<BindingsBenchmarkBaseVtable_2<UnmanagedBindings>>,
+    rt::VTable<BindingsBenchmarkBaseVtable<UnmanagedBindings>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BindingsBenchmarkBaseVtable_2::<UnmanagedBindings> {
-        destroy: BindingsBenchmarkBaseVtable::<UnmanagedBindings>::destroy,
+    slots: BindingsBenchmarkBaseVtable::<UnmanagedBindings> {
+        destroy: BindingsBenchmarkBase::<UnmanagedBindings>::destroy,
         delete: |p0| unsafe {
-            BindingsBenchmarkBaseVtable::<UnmanagedBindings>::destroy(p0);
+            BindingsBenchmarkBase::<UnmanagedBindings>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
         set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
         tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
-        set_up_2: BindingsBenchmarkBaseVtable::<UnmanagedBindings>::set_up,
-        tear_down_2: BindingsBenchmarkBaseVtable::<UnmanagedBindings>::tear_down,
+        set_up_2: BindingsBenchmarkBase::<UnmanagedBindings>::set_up,
+        tear_down_2: BindingsBenchmarkBase::<UnmanagedBindings>::tear_down_by_pointer,
         benchmark_case: |p0, p1| rt::pure_virtual(),
         _of: std::marker::PhantomData,
     },
 },));
 
+pub trait GetWrappableValue<T, U>: Sized {
+    unsafe fn get_wrappable_value(data: *mut PerContextData, receiver: *mut T) -> *mut U;
+}
+
+pub trait Wrap<T>: Sized {
+    unsafe fn wrap(
+        isolate: *mut Isolate,
+        context: *mut Local<Context>,
+        data: *mut PerContextData,
+        wrappable: *mut T,
+        info: *mut WrapperTypeInfo,
+    ) -> Local<Object>;
+}
+
+pub trait Unwrap<T>: Sized {
+    unsafe fn unwrap(isolate: *mut Isolate, thiz: Local<Object>) -> *mut T;
+}
+
+pub trait GetSmiNumber: Sized {
+    unsafe fn get_smi_number(this: *mut Self) -> u16;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnmanagedBindings {
-    pub base: BindingsBenchmarkBaseVtable<UnmanagedBindings>,
+    pub base: BindingsBenchmarkBase<UnmanagedBindings>,
 }
 
 impl UnmanagedBindings {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        BindingsBenchmarkBaseVtable::<Self>::construct(this as *mut BindingsBenchmarkBaseVtable<Self>);
-        *(this as *mut *const rt::Table) = &raw const UNMANAGED_BINDINGS_VTABLE.0.0.slots as *const rt::Table;
+        BindingsBenchmarkBase::<Self>::construct(this as *mut BindingsBenchmarkBase<Self>);
+        *(this as *mut *const rt::Table) = rt::table!(UNMANAGED_BINDINGS_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        BindingsBenchmarkBaseVtable::<Self>::destroy(this as *mut BindingsBenchmarkBaseVtable<Self>);
+        BindingsBenchmarkBase::<Self>::destroy(this as *mut BindingsBenchmarkBase<Self>);
     }
 
     #[inline(always)]
@@ -1086,14 +1071,14 @@ pub static UNMANAGED_BINDINGS_VTABLE: rt::Const<(rt::VTable<UnmanagedBindingsVta
             set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
             tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
             set_up_2: |p0, p1| unsafe {
-                BindingsBenchmarkBaseVtable::<UnmanagedBindings>::set_up(
-                    p0 as *mut BindingsBenchmarkBaseVtable<UnmanagedBindings>,
+                BindingsBenchmarkBase::<UnmanagedBindings>::set_up(
+                    p0 as *mut BindingsBenchmarkBase<UnmanagedBindings>,
                     p1,
                 )
             },
             tear_down_2: |p0, p1| unsafe {
-                BindingsBenchmarkBaseVtable::<UnmanagedBindings>::tear_down(
-                    p0 as *mut BindingsBenchmarkBaseVtable<UnmanagedBindings>,
+                BindingsBenchmarkBase::<UnmanagedBindings>::tear_down(
+                    p0 as *mut BindingsBenchmarkBase<UnmanagedBindings>,
                     p1,
                 )
             },
@@ -1101,22 +1086,26 @@ pub static UNMANAGED_BINDINGS_VTABLE: rt::Const<(rt::VTable<UnmanagedBindingsVta
         },
     },));
 
+rt::forward!(UnmanagedBindings as GetWrappableValue<UnmanagedGlobalWrappable, UnmanagedWrappableValue>: get_wrappable_value(data: *mut PerContextData, receiver: *mut UnmanagedGlobalWrappable) -> *mut UnmanagedWrappableValue = Self::get_wrappable_value);
+rt::forward!(UnmanagedBindings as Wrap<UnmanagedWrappableBase>: wrap(isolate: *mut Isolate, context: *mut Local<Context>, data: *mut PerContextData, wrappable: *mut UnmanagedWrappableBase, info: *mut WrapperTypeInfo) -> Local<Object> = Self::wrap);
+rt::forward!(UnmanagedBindings as Unwrap<UnmanagedGlobalWrappable>: unwrap(isolate: *mut Isolate, thiz: Local<Object>) -> *mut UnmanagedGlobalWrappable = Self::unwrap);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedBindings {
-    pub base: BindingsBenchmarkBaseVtable<ManagedBindings>,
+    pub base: BindingsBenchmarkBase<ManagedBindings>,
 }
 
 impl ManagedBindings {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        BindingsBenchmarkBaseVtable::<Self>::construct(this as *mut BindingsBenchmarkBaseVtable<Self>);
-        *(this as *mut *const rt::Table) = &raw const MANAGED_BINDINGS_VTABLE.0.0.slots as *const rt::Table;
+        BindingsBenchmarkBase::<Self>::construct(this as *mut BindingsBenchmarkBase<Self>);
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_BINDINGS_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        BindingsBenchmarkBaseVtable::<Self>::destroy(this as *mut BindingsBenchmarkBaseVtable<Self>);
+        BindingsBenchmarkBase::<Self>::destroy(this as *mut BindingsBenchmarkBase<Self>);
     }
 
     #[inline(always)]
@@ -1131,10 +1120,7 @@ impl ManagedBindings {
     pub unsafe fn create_global_wrappable(per_context_data: *mut PerContextData) -> *mut ManagedGlobalWrappable {
         make_garbage_collected::<
             ManagedGlobalWrappable,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                ManagedGlobalWrappable,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<ManagedGlobalWrappable, { CanContainMixins::No as i32 }>,
             0,
         >((*per_context_data).allocation_handle)
     }
@@ -1166,14 +1152,17 @@ impl ManagedBindings {
         wrappable: *mut ManagedWrappableBase,
     ) {
         // Set V8 to C++ reference.
-        Object::wrap::<28416>(isolate, &raw const v8_wrapper, wrappable as *mut ObjectWrappable);
+        Object::wrap_first_v8_internal_wrappable_tag(isolate, &raw const v8_wrapper, wrappable as *mut ObjectWrappable);
         // Set C++ to V8 reference.
         ManagedWrappableBase::set_wrapper(wrappable, isolate, Local::<Value>::from_local_object(v8_wrapper));
     }
 
     #[inline(always)]
     pub unsafe fn unwrap(isolate: *mut Isolate, thiz: Local<Object>) -> *mut ManagedGlobalWrappable {
-        Object::unwrap::<ManagedGlobalWrappable, 28416>(isolate, &raw const thiz)
+        Object::unwrap::<ManagedGlobalWrappable, { cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG }>(
+            isolate,
+            &raw const thiz,
+        )
     }
 }
 
@@ -1203,20 +1192,18 @@ pub static MANAGED_BINDINGS_VTABLE: rt::Const<(rt::VTable<ManagedBindingsVtable>
         set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
         tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
         set_up_2: |p0, p1| unsafe {
-            BindingsBenchmarkBaseVtable::<ManagedBindings>::set_up(
-                p0 as *mut BindingsBenchmarkBaseVtable<ManagedBindings>,
-                p1,
-            )
+            BindingsBenchmarkBase::<ManagedBindings>::set_up(p0 as *mut BindingsBenchmarkBase<ManagedBindings>, p1)
         },
         tear_down_2: |p0, p1| unsafe {
-            BindingsBenchmarkBaseVtable::<ManagedBindings>::tear_down(
-                p0 as *mut BindingsBenchmarkBaseVtable<ManagedBindings>,
-                p1,
-            )
+            BindingsBenchmarkBase::<ManagedBindings>::tear_down(p0 as *mut BindingsBenchmarkBase<ManagedBindings>, p1)
         },
         benchmark_case: |p0, p1| rt::pure_virtual(),
     },
 },));
+
+rt::forward!(ManagedBindings as GetWrappableValue<ManagedGlobalWrappable, ManagedWrappableValue>: get_wrappable_value(data: *mut PerContextData, receiver: *mut ManagedGlobalWrappable) -> *mut ManagedWrappableValue = Self::get_wrappable_value);
+rt::forward!(ManagedBindings as Wrap<ManagedWrappableBase>: wrap(isolate: *mut Isolate, context: *mut Local<Context>, data: *mut PerContextData, wrappable: *mut ManagedWrappableBase, info: *mut WrapperTypeInfo) -> Local<Object> = Self::wrap);
+rt::forward!(ManagedBindings as Unwrap<ManagedGlobalWrappable>: unwrap(isolate: *mut Isolate, thiz: Local<Object>) -> *mut ManagedGlobalWrappable = Self::unwrap);
 
 pub static SCRIPT_INVOCING_ACCESSOR_RETURING_WRAPPER: rt::Global<*const i8> = rt::Global::new(
     c"function invoke() { globalThis.accessorReturningWrapper; }for (var i =0; i < 1_000; i++) invoke();".as_ptr(),
@@ -1232,11 +1219,11 @@ impl UnmanagedBindingsAccessorReturningWrapperBenchmark {
     pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
         let _handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
-        let context = BindingsBenchmarkBaseVtable::<UnmanagedBindings>::v8_context(
-            this as *mut BindingsBenchmarkBaseVtable<UnmanagedBindings>,
+        let context = BindingsBenchmarkBase::<UnmanagedBindings>::v8_context(
+            this as *mut BindingsBenchmarkBase<UnmanagedBindings>,
         );
-        let script = BindingsBenchmarkBaseVtable::<UnmanagedBindings>::compile_benchmark_script(
-            this as *mut BindingsBenchmarkBaseVtable<UnmanagedBindings>,
+        let script = BindingsBenchmarkBase::<UnmanagedBindings>::compile_benchmark_script(
+            this as *mut BindingsBenchmarkBase<UnmanagedBindings>,
             *SCRIPT_INVOCING_ACCESSOR_RETURING_WRAPPER.p(),
         );
         let _benchmark_handle_scope =
@@ -1253,6 +1240,11 @@ impl UnmanagedBindingsAccessorReturningWrapperBenchmark {
         }
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const UnmanagedBindingsAccessorReturningWrapperBenchmarkVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { UnmanagedBindings::destroy(this as *mut UnmanagedBindings); }
 }
@@ -1262,8 +1254,11 @@ pub static BENCHMARK_UNIQ_2_UNMANAGED_BINDINGS_ACCESSOR_RETURNING_WRAPPER_BENCHM
 
 pub unsafe fn start_benchmark_uniq_2_unmanaged_bindings_accessor_returning_wrapper_benchmark() {
     *BENCHMARK_UNIQ_2_UNMANAGED_BINDINGS_ACCESSOR_RETURNING_WRAPPER_BENCHMARK.start() = {
-        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
-            UniquePtrUnmanagedBindingsAccessorReturningWrapperBenchmark,
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
+            unique_ptr<
+                UnmanagedBindingsAccessorReturningWrapperBenchmark,
+                default_delete<UnmanagedBindingsAccessorReturningWrapperBenchmark>,
+            >,
             UnmanagedBindingsAccessorReturningWrapperBenchmark,
         >(
             &mut rt::scoped(make_unique_2::<UnmanagedBindingsAccessorReturningWrapperBenchmark>()).0,
@@ -1271,26 +1266,22 @@ pub unsafe fn start_benchmark_uniq_2_unmanaged_bindings_accessor_returning_wrapp
     };
 }
 
-impl Construct for UnmanagedBindingsAccessorReturningWrapperBenchmark {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { UnmanagedBindingsAccessorReturningWrapperBenchmark::construct(this) }
-}
+rt::forward!(UnmanagedBindingsAccessorReturningWrapperBenchmark as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(UnmanagedBindingsAccessorReturningWrapperBenchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl UnmanagedBindingsAccessorReturningWrapperBenchmark {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         UnmanagedBindings::construct(this as *mut UnmanagedBindings);
-        *(this as *mut *const rt::Table) =
-            &raw const UNMANAGED_BINDINGS_ACCESSOR_RETURNING_WRAPPER_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(
-                t.p(),
+        *(this as *mut *const rt::Table) = rt::table!(UNMANAGED_BINDINGS_ACCESSOR_RETURNING_WRAPPER_BENCHMARK_VTABLE);
+        Benchmark::set_name(
+            this as *mut Benchmark,
+            &rt::scoped(string::with_s(
                 c"UnmanagedBindings/AccessorReturningWrapper".as_ptr(),
                 rt::zeroed!(allocator<i8>),
-            );
-            Benchmark::set_name(this as *mut Benchmark, t.live());
-        }
+            ))
+            .0,
+        );
     }
 }
 
@@ -1322,14 +1313,11 @@ pub static UNMANAGED_BINDINGS_ACCESSOR_RETURNING_WRAPPER_BENCHMARK_VTABLE: rt::C
         set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
         tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
         set_up_2: |p0, p1| unsafe {
-            BindingsBenchmarkBaseVtable::<UnmanagedBindings>::set_up(
-                p0 as *mut BindingsBenchmarkBaseVtable<UnmanagedBindings>,
-                p1,
-            )
+            BindingsBenchmarkBase::<UnmanagedBindings>::set_up(p0 as *mut BindingsBenchmarkBase<UnmanagedBindings>, p1)
         },
         tear_down_2: |p0, p1| unsafe {
-            BindingsBenchmarkBaseVtable::<UnmanagedBindings>::tear_down(
-                p0 as *mut BindingsBenchmarkBaseVtable<UnmanagedBindings>,
+            BindingsBenchmarkBase::<UnmanagedBindings>::tear_down(
+                p0 as *mut BindingsBenchmarkBase<UnmanagedBindings>,
                 p1,
             )
         },
@@ -1347,11 +1335,10 @@ impl ManagedBindingsAccessorReturningWrapperBenchmark {
     pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
         let _handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
-        let context = BindingsBenchmarkBaseVtable::<ManagedBindings>::v8_context(
-            this as *mut BindingsBenchmarkBaseVtable<ManagedBindings>,
-        );
-        let script = BindingsBenchmarkBaseVtable::<ManagedBindings>::compile_benchmark_script(
-            this as *mut BindingsBenchmarkBaseVtable<ManagedBindings>,
+        let context =
+            BindingsBenchmarkBase::<ManagedBindings>::v8_context(this as *mut BindingsBenchmarkBase<ManagedBindings>);
+        let script = BindingsBenchmarkBase::<ManagedBindings>::compile_benchmark_script(
+            this as *mut BindingsBenchmarkBase<ManagedBindings>,
             *SCRIPT_INVOCING_ACCESSOR_RETURING_WRAPPER.p(),
         );
         let _benchmark_handle_scope =
@@ -1368,6 +1355,11 @@ impl ManagedBindingsAccessorReturningWrapperBenchmark {
         }
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const ManagedBindingsAccessorReturningWrapperBenchmarkVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ManagedBindings::destroy(this as *mut ManagedBindings); }
 }
@@ -1377,8 +1369,11 @@ pub static BENCHMARK_UNIQ_3_MANAGED_BINDINGS_ACCESSOR_RETURNING_WRAPPER_BENCHMAR
 
 pub unsafe fn start_benchmark_uniq_3_managed_bindings_accessor_returning_wrapper_benchmark() {
     *BENCHMARK_UNIQ_3_MANAGED_BINDINGS_ACCESSOR_RETURNING_WRAPPER_BENCHMARK.start() = {
-        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
-            UniquePtrManagedBindingsAccessorReturningWrapperBenchmark,
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
+            unique_ptr<
+                ManagedBindingsAccessorReturningWrapperBenchmark,
+                default_delete<ManagedBindingsAccessorReturningWrapperBenchmark>,
+            >,
             ManagedBindingsAccessorReturningWrapperBenchmark,
         >(
             &mut rt::scoped(make_unique_2::<ManagedBindingsAccessorReturningWrapperBenchmark>()).0,
@@ -1386,26 +1381,22 @@ pub unsafe fn start_benchmark_uniq_3_managed_bindings_accessor_returning_wrapper
     };
 }
 
-impl Construct for ManagedBindingsAccessorReturningWrapperBenchmark {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { ManagedBindingsAccessorReturningWrapperBenchmark::construct(this) }
-}
+rt::forward!(ManagedBindingsAccessorReturningWrapperBenchmark as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(ManagedBindingsAccessorReturningWrapperBenchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl ManagedBindingsAccessorReturningWrapperBenchmark {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ManagedBindings::construct(this as *mut ManagedBindings);
-        *(this as *mut *const rt::Table) =
-            &raw const MANAGED_BINDINGS_ACCESSOR_RETURNING_WRAPPER_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(
-                t.p(),
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_BINDINGS_ACCESSOR_RETURNING_WRAPPER_BENCHMARK_VTABLE);
+        Benchmark::set_name(
+            this as *mut Benchmark,
+            &rt::scoped(string::with_s(
                 c"ManagedBindings/AccessorReturningWrapper".as_ptr(),
                 rt::zeroed!(allocator<i8>),
-            );
-            Benchmark::set_name(this as *mut Benchmark, t.live());
-        }
+            ))
+            .0,
+        );
     }
 }
 
@@ -1437,16 +1428,10 @@ pub static MANAGED_BINDINGS_ACCESSOR_RETURNING_WRAPPER_BENCHMARK_VTABLE: rt::Con
         set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
         tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
         set_up_2: |p0, p1| unsafe {
-            BindingsBenchmarkBaseVtable::<ManagedBindings>::set_up(
-                p0 as *mut BindingsBenchmarkBaseVtable<ManagedBindings>,
-                p1,
-            )
+            BindingsBenchmarkBase::<ManagedBindings>::set_up(p0 as *mut BindingsBenchmarkBase<ManagedBindings>, p1)
         },
         tear_down_2: |p0, p1| unsafe {
-            BindingsBenchmarkBaseVtable::<ManagedBindings>::tear_down(
-                p0 as *mut BindingsBenchmarkBaseVtable<ManagedBindings>,
-                p1,
-            )
+            BindingsBenchmarkBase::<ManagedBindings>::tear_down(p0 as *mut BindingsBenchmarkBase<ManagedBindings>, p1)
         },
         benchmark_case: ManagedBindingsAccessorReturningWrapperBenchmark::benchmark_case,
     },
@@ -1466,11 +1451,11 @@ impl UnmanagedBindingsAccessorReturningSmiBenchmark {
     pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
         let _handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
-        let context = BindingsBenchmarkBaseVtable::<UnmanagedBindings>::v8_context(
-            this as *mut BindingsBenchmarkBaseVtable<UnmanagedBindings>,
+        let context = BindingsBenchmarkBase::<UnmanagedBindings>::v8_context(
+            this as *mut BindingsBenchmarkBase<UnmanagedBindings>,
         );
-        let script = BindingsBenchmarkBaseVtable::<UnmanagedBindings>::compile_benchmark_script(
-            this as *mut BindingsBenchmarkBaseVtable<UnmanagedBindings>,
+        let script = BindingsBenchmarkBase::<UnmanagedBindings>::compile_benchmark_script(
+            this as *mut BindingsBenchmarkBase<UnmanagedBindings>,
             *SCRIPT_INVOCING_ACCESSOR_RETURING_SMI.p(),
         );
         let _benchmark_handle_scope =
@@ -1487,6 +1472,11 @@ impl UnmanagedBindingsAccessorReturningSmiBenchmark {
         }
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const UnmanagedBindingsAccessorReturningSmiBenchmarkVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { UnmanagedBindings::destroy(this as *mut UnmanagedBindings); }
 }
@@ -1496,8 +1486,11 @@ pub static BENCHMARK_UNIQ_4_UNMANAGED_BINDINGS_ACCESSOR_RETURNING_SMI_BENCHMARK:
 
 pub unsafe fn start_benchmark_uniq_4_unmanaged_bindings_accessor_returning_smi_benchmark() {
     *BENCHMARK_UNIQ_4_UNMANAGED_BINDINGS_ACCESSOR_RETURNING_SMI_BENCHMARK.start() = {
-        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
-            UniquePtrUnmanagedBindingsAccessorReturningSmiBenchmark,
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
+            unique_ptr<
+                UnmanagedBindingsAccessorReturningSmiBenchmark,
+                default_delete<UnmanagedBindingsAccessorReturningSmiBenchmark>,
+            >,
             UnmanagedBindingsAccessorReturningSmiBenchmark,
         >(
             &mut rt::scoped(make_unique_2::<UnmanagedBindingsAccessorReturningSmiBenchmark>()).0,
@@ -1505,26 +1498,19 @@ pub unsafe fn start_benchmark_uniq_4_unmanaged_bindings_accessor_returning_smi_b
     };
 }
 
-impl Construct for UnmanagedBindingsAccessorReturningSmiBenchmark {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { UnmanagedBindingsAccessorReturningSmiBenchmark::construct(this) }
-}
+rt::forward!(UnmanagedBindingsAccessorReturningSmiBenchmark as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(UnmanagedBindingsAccessorReturningSmiBenchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl UnmanagedBindingsAccessorReturningSmiBenchmark {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         UnmanagedBindings::construct(this as *mut UnmanagedBindings);
-        *(this as *mut *const rt::Table) =
-            &raw const UNMANAGED_BINDINGS_ACCESSOR_RETURNING_SMI_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(
-                t.p(),
-                c"UnmanagedBindings/AccessorReturningSmi".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            Benchmark::set_name(this as *mut Benchmark, t.live());
-        }
+        *(this as *mut *const rt::Table) = rt::table!(UNMANAGED_BINDINGS_ACCESSOR_RETURNING_SMI_BENCHMARK_VTABLE);
+        Benchmark::set_name(
+            this as *mut Benchmark,
+            &rt::scoped(string::with_s(c"UnmanagedBindings/AccessorReturningSmi".as_ptr(), rt::zeroed!(allocator<i8>)))
+                .0,
+        );
     }
 }
 
@@ -1556,14 +1542,11 @@ pub static UNMANAGED_BINDINGS_ACCESSOR_RETURNING_SMI_BENCHMARK_VTABLE: rt::Const
         set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
         tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
         set_up_2: |p0, p1| unsafe {
-            BindingsBenchmarkBaseVtable::<UnmanagedBindings>::set_up(
-                p0 as *mut BindingsBenchmarkBaseVtable<UnmanagedBindings>,
-                p1,
-            )
+            BindingsBenchmarkBase::<UnmanagedBindings>::set_up(p0 as *mut BindingsBenchmarkBase<UnmanagedBindings>, p1)
         },
         tear_down_2: |p0, p1| unsafe {
-            BindingsBenchmarkBaseVtable::<UnmanagedBindings>::tear_down(
-                p0 as *mut BindingsBenchmarkBaseVtable<UnmanagedBindings>,
+            BindingsBenchmarkBase::<UnmanagedBindings>::tear_down(
+                p0 as *mut BindingsBenchmarkBase<UnmanagedBindings>,
                 p1,
             )
         },
@@ -1581,11 +1564,10 @@ impl ManagedBindingsAccessorReturningSmiBenchmark {
     pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
         let _handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
-        let context = BindingsBenchmarkBaseVtable::<ManagedBindings>::v8_context(
-            this as *mut BindingsBenchmarkBaseVtable<ManagedBindings>,
-        );
-        let script = BindingsBenchmarkBaseVtable::<ManagedBindings>::compile_benchmark_script(
-            this as *mut BindingsBenchmarkBaseVtable<ManagedBindings>,
+        let context =
+            BindingsBenchmarkBase::<ManagedBindings>::v8_context(this as *mut BindingsBenchmarkBase<ManagedBindings>);
+        let script = BindingsBenchmarkBase::<ManagedBindings>::compile_benchmark_script(
+            this as *mut BindingsBenchmarkBase<ManagedBindings>,
             *SCRIPT_INVOCING_ACCESSOR_RETURING_SMI.p(),
         );
         let _benchmark_handle_scope =
@@ -1602,6 +1584,11 @@ impl ManagedBindingsAccessorReturningSmiBenchmark {
         }
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const ManagedBindingsAccessorReturningSmiBenchmarkVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ManagedBindings::destroy(this as *mut ManagedBindings); }
 }
@@ -1611,8 +1598,11 @@ pub static BENCHMARK_UNIQ_5_MANAGED_BINDINGS_ACCESSOR_RETURNING_SMI_BENCHMARK: r
 
 pub unsafe fn start_benchmark_uniq_5_managed_bindings_accessor_returning_smi_benchmark() {
     *BENCHMARK_UNIQ_5_MANAGED_BINDINGS_ACCESSOR_RETURNING_SMI_BENCHMARK.start() = {
-        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
-            UniquePtrManagedBindingsAccessorReturningSmiBenchmark,
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
+            unique_ptr<
+                ManagedBindingsAccessorReturningSmiBenchmark,
+                default_delete<ManagedBindingsAccessorReturningSmiBenchmark>,
+            >,
             ManagedBindingsAccessorReturningSmiBenchmark,
         >(
             &mut rt::scoped(make_unique_2::<ManagedBindingsAccessorReturningSmiBenchmark>()).0,
@@ -1620,26 +1610,18 @@ pub unsafe fn start_benchmark_uniq_5_managed_bindings_accessor_returning_smi_ben
     };
 }
 
-impl Construct for ManagedBindingsAccessorReturningSmiBenchmark {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { ManagedBindingsAccessorReturningSmiBenchmark::construct(this) }
-}
+rt::forward!(ManagedBindingsAccessorReturningSmiBenchmark as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(ManagedBindingsAccessorReturningSmiBenchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl ManagedBindingsAccessorReturningSmiBenchmark {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ManagedBindings::construct(this as *mut ManagedBindings);
-        *(this as *mut *const rt::Table) =
-            &raw const MANAGED_BINDINGS_ACCESSOR_RETURNING_SMI_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(
-                t.p(),
-                c"ManagedBindings/AccessorReturningSmi".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            Benchmark::set_name(this as *mut Benchmark, t.live());
-        }
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_BINDINGS_ACCESSOR_RETURNING_SMI_BENCHMARK_VTABLE);
+        Benchmark::set_name(
+            this as *mut Benchmark,
+            &rt::scoped(string::with_s(c"ManagedBindings/AccessorReturningSmi".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
     }
 }
 
@@ -1671,16 +1653,10 @@ pub static MANAGED_BINDINGS_ACCESSOR_RETURNING_SMI_BENCHMARK_VTABLE: rt::Const<(
         set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
         tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
         set_up_2: |p0, p1| unsafe {
-            BindingsBenchmarkBaseVtable::<ManagedBindings>::set_up(
-                p0 as *mut BindingsBenchmarkBaseVtable<ManagedBindings>,
-                p1,
-            )
+            BindingsBenchmarkBase::<ManagedBindings>::set_up(p0 as *mut BindingsBenchmarkBase<ManagedBindings>, p1)
         },
         tear_down_2: |p0, p1| unsafe {
-            BindingsBenchmarkBaseVtable::<ManagedBindings>::tear_down(
-                p0 as *mut BindingsBenchmarkBaseVtable<ManagedBindings>,
-                p1,
-            )
+            BindingsBenchmarkBase::<ManagedBindings>::tear_down(p0 as *mut BindingsBenchmarkBase<ManagedBindings>, p1)
         },
         benchmark_case: ManagedBindingsAccessorReturningSmiBenchmark::benchmark_case,
     },

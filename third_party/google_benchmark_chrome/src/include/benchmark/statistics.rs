@@ -14,23 +14,23 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/statistics.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::lib::string::basic_string;
-use crate::lib::vector::VectorF64Allocator;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::lib::memory::{NewWith3T, allocator};
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum BigO {
-    oNone,
-    o1,
-    oN,
-    oNSquared,
-    oNCubed,
-    oLogN,
-    oNLogN,
-    oAuto,
-    oLambda,
+    ONone,
+    O1,
+    ON,
+    ONSquared,
+    ONCubed,
+    OLogN,
+    ONLogN,
+    OAuto,
+    OLambda,
 }
 
 #[repr(u32)]
@@ -43,46 +43,36 @@ pub enum StatisticUnit {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Statistics {
-    pub name: basic_string<i8>,
-    pub compute: Option<unsafe fn(*const VectorF64Allocator) -> f64>,
+    pub name: string,
+    pub compute: Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>,
     pub unit: StatisticUnit,
 }
 
 impl Statistics {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).name, &raw mut (*p1).name);
-        (*this).compute = (*p1).compute;
-        (*this).unit = (*p1).unit;
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { name: string::new_move(&raw mut (*other).name), compute: (*other).compute, unit: (*other).unit }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).name); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).name); }
 }
 
-impl ConstructCopy<*mut Statistics, 0, (), (), (), (), (), (), (), (), (), (), 0> for Statistics {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { Statistics::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for Statistics {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Statistics::destroy(this) }
-}
+rt::forward!(Statistics as NewWithZone<*mut Statistics, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(Statistics as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl Statistics {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        name: *const basic_string<i8>,
-        compute: Option<unsafe fn(*const VectorF64Allocator) -> f64>,
+    pub unsafe fn new(
+        name: *const string,
+        compute: Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>,
         unit: StatisticUnit,
-    ) {
-        <basic_string<i8>>::construct_copy(&raw mut (*this).name, name);
-        (*this).compute = compute;
-        (*this).unit = unit;
+    ) -> Self {
+        Self { name: string::new_copy(name), compute, unit }
     }
 }
+
+rt::forward!(Statistics as NewWith3T<*const string, Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>, StatisticUnit, (), ()>: new(name: *const string, compute: Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>, unit: StatisticUnit) -> Self = Self::new);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -97,7 +87,7 @@ pub enum AggregationReportMode {
 impl AggregationReportMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn aggregation_report_mode(number: u32) -> Self {
+    pub const fn from_raw(number: u32) -> Self {
         if !matches!(number, 0..=2 | 4 | 6) {
             rt::no_enumerator();
         }

@@ -17,6 +17,7 @@
 //
 // From third_party/libc++/src/include/__bit/bit_cast.h, third_party/libc++/src/include/__bit/bit_ceil.h, third_party/libc++/src/include/__bit/bit_log2.h, third_party/libc++/src/include/__bit/blsr.h, third_party/libc++/src/include/__bit/countl.h, third_party/libc++/src/include/__bit/countr.h, third_party/libc++/src/include/__bit/invert_if.h, third_party/libc++/src/include/__bit/popcount.h, third_party/libc++/src/include/__bit/rotate.h
 
+use crate::lib::algorithm::InvertIf;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::copies::lib::bit::__popcount;
 #[cfg(feature = "v8")]
@@ -32,26 +33,15 @@ pub unsafe fn bit_cast<_FromType: Copy, _ToType: Copy>(__from: *const _FromType)
 #[inline]
 pub unsafe fn bit_cast_2<_ToType: Copy>(__from: *const _ToType) -> _ToType { *__from }
 
+#[cfg(feature = "v8")]
+rt::forward!(u8 as BitCeil: __bit_ceil(__t: Self) -> Self = __bit_ceil_u8);
+#[cfg(feature = "v8")]
+rt::forward!(u32 as BitCeil: __bit_ceil(__t: Self) -> Self = __bit_ceil_u32);
+#[cfg(feature = "v8")]
+rt::forward!(usize as BitCeil: __bit_ceil(__t: Self) -> Self = __bit_ceil_usize);
+
 pub trait BitCeil: Sized {
     unsafe fn __bit_ceil(__t: Self) -> Self;
-}
-
-#[cfg(feature = "v8")]
-impl BitCeil for u8 {
-    #[inline(always)]
-    unsafe fn __bit_ceil(__t: Self) -> Self { __bit_ceil_u8(__t) }
-}
-
-#[cfg(feature = "v8")]
-impl BitCeil for u32 {
-    #[inline(always)]
-    unsafe fn __bit_ceil(__t: Self) -> Self { __bit_ceil_u32(__t) }
-}
-
-#[cfg(feature = "v8")]
-impl BitCeil for usize {
-    #[inline(always)]
-    unsafe fn __bit_ceil(__t: Self) -> Self { __bit_ceil_usize(__t) }
 }
 
 #[inline]
@@ -68,10 +58,6 @@ pub unsafe fn __bit_log2(__t: usize) -> usize { (64i32 - 1).wrapping_sub(__count
 #[inline]
 pub unsafe fn __libcpp_blsr(__x: usize) -> usize { __x ^ (__x & __x.wrapping_neg()) }
 
-pub trait CountlZero: Sized {
-    unsafe fn __countl_zero(__t: Self) -> i32;
-}
-
 #[inline]
 pub unsafe fn __countl_zero_u32(__t: u32) -> i32 { __t.leading_zeros() as i32 }
 
@@ -79,10 +65,7 @@ pub unsafe fn __countl_zero_u32(__t: u32) -> i32 { __t.leading_zeros() as i32 }
 pub unsafe fn __countl_zero(__t: usize) -> i32 { __t.leading_zeros() as i32 }
 
 #[cfg(feature = "v8")]
-impl CountlZero for u8 {
-    #[inline(always)]
-    unsafe fn __countl_zero(__t: Self) -> i32 { bit::__countl_zero(__t) }
-}
+rt::forward!(u8 as CountlZero: __countl_zero(__t: Self) -> i32 = bit::__countl_zero);
 
 impl CountlZero for u32 {
     #[inline(always)]
@@ -92,6 +75,10 @@ impl CountlZero for u32 {
 impl CountlZero for usize {
     #[inline(always)]
     unsafe fn __countl_zero(__t: Self) -> i32 { __countl_zero(__t) }
+}
+
+pub trait CountlZero: Sized {
+    unsafe fn __countl_zero(__t: Self) -> i32;
 }
 
 #[inline]
@@ -104,10 +91,6 @@ where
 
 #[inline]
 pub unsafe fn __countr_zero_u32(__t: u32) -> i32 { __t.trailing_zeros() as i32 }
-
-pub trait CountrZero: Sized {
-    unsafe fn __countr_zero(__t: Self) -> i32;
-}
 
 #[inline]
 pub unsafe fn __countr_zero(__t: usize) -> i32 { __t.trailing_zeros() as i32 }
@@ -122,6 +105,10 @@ impl CountrZero for usize {
     unsafe fn __countr_zero(__t: Self) -> i32 { __countr_zero(__t) }
 }
 
+pub trait CountrZero: Sized {
+    unsafe fn __countr_zero(__t: Self) -> i32;
+}
+
 #[inline]
 pub unsafe fn countr_zero<_Tp: Copy>(__t: _Tp) -> i32
 where
@@ -130,36 +117,17 @@ where
     <_Tp as CountrZero>::__countr_zero(__t)
 }
 
-pub trait InvertIf<const INVERT: bool>: Sized {
-    unsafe fn __invert_if(__v: usize) -> usize;
-}
-
 #[cfg(feature = "v8")]
-impl InvertIf<false> for usize {
-    #[inline(always)]
-    unsafe fn __invert_if(__v: Self) -> Self { __invert_if_no_invert(__v) }
-}
-
+rt::forward!(usize as InvertIf<false>: __invert_if(__v: Self) -> Self = __invert_if_no_invert);
 #[cfg(feature = "v8")]
-impl InvertIf<true> for usize {
-    #[inline(always)]
-    unsafe fn __invert_if(__v: Self) -> Self { __invert_if_invert(__v) }
-}
+rt::forward!(usize as InvertIf<true>: __invert_if(__v: Self) -> Self = __invert_if_invert);
+#[cfg(feature = "redline")]
+rt::forward!(u8 as Popcount: __popcount(__t: Self) -> i32 = __popcount);
+#[cfg(feature = "v8")]
+rt::forward!(u32 as Popcount: __popcount(__t: Self) -> i32 = __popcount_u32);
 
 pub trait Popcount: Sized {
     unsafe fn __popcount(__t: Self) -> i32;
-}
-
-#[cfg(feature = "redline")]
-impl Popcount for u8 {
-    #[inline(always)]
-    unsafe fn __popcount(__t: Self) -> i32 { __popcount(__t) }
-}
-
-#[cfg(feature = "v8")]
-impl Popcount for u32 {
-    #[inline(always)]
-    unsafe fn __popcount(__t: Self) -> i32 { __popcount_u32(__t) }
 }
 
 #[inline]

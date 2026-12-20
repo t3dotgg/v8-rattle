@@ -10,21 +10,22 @@ use crate::include::v8_promise::PromiseState;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
-use crate::src::base::bit_field::BitFieldBool3U32;
+use crate::src::base::bit_field::BitField;
 use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Generate;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_async_gen::AsyncBuiltinsAssembler;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_42,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_43,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1041_VALUE, SOURCE_LOCATION_IMPL_1063_VALUE, SOURCE_LOCATION_IMPL_1278_VALUE,
-    SOURCE_LOCATION_IMPL_1308_VALUE, SOURCE_LOCATION_IMPL_1351_VALUE, SOURCE_LOCATION_IMPL_1393_VALUE,
-    SOURCE_LOCATION_IMPL_1750_VALUE, SOURCE_LOCATION_IMPL_1780_VALUE, SOURCE_LOCATION_IMPL_1908_VALUE,
+    SOURCE_LOCATION_IMPL_1037_VALUE, SOURCE_LOCATION_IMPL_1059_VALUE, SOURCE_LOCATION_IMPL_1275_VALUE,
+    SOURCE_LOCATION_IMPL_1305_VALUE, SOURCE_LOCATION_IMPL_1348_VALUE, SOURCE_LOCATION_IMPL_1390_VALUE,
+    SOURCE_LOCATION_IMPL_1748_VALUE, SOURCE_LOCATION_IMPL_1778_VALUE, SOURCE_LOCATION_IMPL_1908_VALUE,
     SOURCE_LOCATION_IMPL_1959_VALUE, SOURCE_LOCATION_IMPL_366_VALUE, SOURCE_LOCATION_IMPL_498_VALUE,
-    SOURCE_LOCATION_IMPL_604_VALUE, SOURCE_LOCATION_IMPL_684_VALUE, SOURCE_LOCATION_IMPL_687_VALUE,
-    SOURCE_LOCATION_IMPL_971_VALUE, SOURCE_LOCATION_IMPL_974_VALUE, SOURCE_LOCATION_IMPL_982_VALUE,
+    SOURCE_LOCATION_IMPL_602_VALUE, SOURCE_LOCATION_IMPL_681_VALUE, SOURCE_LOCATION_IMPL_683_VALUE,
+    SOURCE_LOCATION_IMPL_967_VALUE, SOURCE_LOCATION_IMPL_970_VALUE, SOURCE_LOCATION_IMPL_978_VALUE,
 };
 use crate::src::codegen::code_stub_assembler::{AllocationFlag, CodeStubAssembler};
 use crate::src::codegen::define_code_stub_assembler_macros::bind_3;
@@ -35,28 +36,31 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::tnode::{
     IntPtrT, IntegralT, MACHINE_REPRESENTATION_OF_VALUE_2, MACHINE_REPRESENTATION_OF_VALUE_3, MachineRepresentationOf,
-    PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, TNodeTheHole, Word32T, WordT,
+    PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, Word32T, WordT,
 };
 use crate::src::common::globals::{GotoHint, TAGGED_SIZE_LOG2};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, Parameter,
-    ScopedExceptionHandler, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerCheckedNodeJSReceiver, CodeAssemblerLabel,
+    CodeAssemblerLabelType, CodeAssemblerState, ScopedExceptionHandler, TypedCodeAssemblerVariable,
 };
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::contexts::{Context, ContextField};
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_generator::{JSAsyncFunctionObject, JSGeneratorObject, ResumeMode};
+use crate::src::objects::js_objects::{JSMessageObject, JSReceiver};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::map::Map;
 use crate::src::objects::microtask::AsyncResumeTaskKind;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::False;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::struct_::Tuple2;
 use crate::src::objects::tagged::ReadOnly;
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapObject, UnionMapTheHole, UnionObject};
+use crate::src::objects::union::{JSAny, MaybeObject, Union, Union4, UnionHeapObject};
 use crate::src::roots::roots::RootIndex;
 use rt::offset_of;
 
@@ -147,9 +151,9 @@ impl AsyncFunctionBuiltinsAssembler {
         // promise rejection rather than propagating as an uncaught exception.
         CodeStubAssembler::set_pending_message(
             &raw mut (*this).base.base.base,
-            TNodeTheHole::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::<Union<TheHole, JSMessageObject>>::from_t_node_the_hole_read_only(
+                CodeStubAssembler::the_hole_constant(&raw mut (*this).base.base.base),
+            ),
         );
         CodeStubAssembler::store_object_field_no_write_barrier_i32::<
             Smi,
@@ -190,20 +194,20 @@ impl AsyncFunctionEnterAssembler {
         let closure = Self::parameter::<JSFunction>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_22::Closure,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1041_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1037_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_22::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1750_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1748_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_22::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_687_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_22::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_683_VALUE.p() }),
         );
         // Compute the number of registers and parameters.
-        let shared = CodeStubAssembler::load_object_field_shared_function_info(
+        let shared = CodeStubAssembler::load_object_field_as_shared_function_info(
             &raw mut (*this).base.base.base.base,
             TNode::<HeapObject>::from_t_node_js_function(closure),
             offset_of!(JSFunction, shared_function_info) as i32,
@@ -221,7 +225,7 @@ impl AsyncFunctionEnterAssembler {
             CodeStubAssembler::load_shared_function_info_bytecode_array(&raw mut (*this).base.base.base.base, shared);
         let frame_size = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base.base.base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::load_object_field_uint32_t(
+            TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::load_object_field_as_uint32_t(
                 &raw mut (*this).base.base.base.base,
                 TNode::<HeapObject>::from_t_node_bytecode_array(bytecode_array),
                 offset_of!(BytecodeArray, frame_size) as i32,
@@ -455,7 +459,7 @@ impl AsyncFunctionRejectAssembler {
         let async_function_object = Self::parameter::<JSAsyncFunctionObject>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_23::AsyncFunctionObject,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1278_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1275_VALUE.p() }),
         );
         let reason = Self::parameter::<Object>(
             this,
@@ -464,10 +468,10 @@ impl AsyncFunctionRejectAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_23::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_604_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_23::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_602_VALUE.p() }),
         );
-        let promise = CodeStubAssembler::load_object_field_js_promise(
+        let promise = CodeStubAssembler::load_object_field_as_js_promise(
             &raw mut (*this).base.base.base.base,
             TNode::<HeapObject>::from_t_node_js_async_function_object(async_function_object),
             offset_of!(JSAsyncFunctionObject, promise) as i32,
@@ -548,19 +552,19 @@ impl AsyncFunctionResolveAssembler {
         let async_function_object = Self::parameter::<JSAsyncFunctionObject>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_24::AsyncFunctionObject,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_982_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_978_VALUE.p() }),
         );
         let value = Self::parameter::<Object>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_24::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1063_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1059_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_24::Context,
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_24::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1908_VALUE.p() }),
         );
-        let promise = CodeStubAssembler::load_object_field_js_promise(
+        let promise = CodeStubAssembler::load_object_field_as_js_promise(
             &raw mut (*this).base.base.base.base,
             TNode::<HeapObject>::from_t_node_js_async_function_object(async_function_object),
             offset_of!(JSAsyncFunctionObject, promise) as i32,
@@ -643,7 +647,7 @@ impl AsyncFunctionLazyDeoptContinuationAssembler {
         let promise = Self::parameter(
             this,
             AsyncFunctionStackParameterDescriptorParameterIndices::Promise,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_974_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_970_VALUE.p() }),
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base.base_code_assembler,
@@ -722,7 +726,7 @@ impl AsyncFunctionAwaitRejectClosureAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_42::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1308_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1305_VALUE.p() }),
         );
         AsyncFunctionBuiltinsAssembler::async_function_await_resume_closure(
             this as *mut AsyncFunctionBuiltinsAssembler,
@@ -807,7 +811,7 @@ impl AsyncFunctionAwaitResolveClosureAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_43::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1393_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1390_VALUE.p() }),
         );
         AsyncFunctionBuiltinsAssembler::async_function_await_resume_closure(
             this as *mut AsyncFunctionBuiltinsAssembler,
@@ -889,19 +893,19 @@ impl AsyncFunctionBuiltinsAssembler {
         let async_function_object = CodeAssembler::parameter_js_async_function_object(
             &raw mut (*this).base.base.base.base_code_assembler,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_33::AsyncFunctionObject as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1780_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1778_VALUE.p() }),
         );
         let value = CodeAssembler::parameter_js_any(
             &raw mut (*this).base.base.base.base_code_assembler,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_33::Value as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_684_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_681_VALUE.p() }),
         );
         let context = CodeAssembler::parameter_context(
             &raw mut (*this).base.base.base.base_code_assembler,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_33::Context as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_971_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_33::CONTEXT as i32,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_967_VALUE.p() }),
         );
-        let outer_promise = CodeStubAssembler::load_object_field_js_promise(
+        let outer_promise = CodeStubAssembler::load_object_field_as_js_promise(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_js_async_function_object(async_function_object),
             offset_of!(JSAsyncFunctionObject, promise) as i32,
@@ -922,18 +926,17 @@ impl AsyncFunctionBuiltinsAssembler {
             &raw mut (*this).base.base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base.base,
-                TNode::<UnionHeapObject>::from_t_node_js_any(value),
+                TNode::<MaybeObject>::from_t_node_js_any(value),
             )),
             slow_path,
             GotoHint::None,
         );
-        let value_obj = <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+        let value_obj =
+            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 value,
                 rt::EMPTY.as_ptr(),
-            ),
-        );
+            ));
         // No hooks or debug support active.
         // TODO(jgruber): fold the species-protector bit into PromiseHookFlags()
         // so both checks can be combined into a single load.
@@ -957,24 +960,20 @@ impl AsyncFunctionBuiltinsAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        let initial_promise_map =
-            <CodeAssemblerCheckedNode<UnionMapTheHole, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<
-                UnionMapTheHole,
-            >(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                CodeStubAssembler::load_js_function_prototype_or_initial_map(
-                    &raw mut (*this).base.base.base,
-                    promise_fun,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let initial_promise_map = CodeAssemblerCheckedNodeJSReceiver::to_map_t_node(&mut CodeAssembler::cast_t_node::<
+            Union4<JSReceiver, Map, Tuple2, TheHole>,
+        >(
+            &raw mut (*this).base.base.base.base_code_assembler,
+            CodeStubAssembler::load_js_function_prototype_or_initial_map(&raw mut (*this).base.base.base, promise_fun),
+            rt::EMPTY.as_ptr(),
+        ));
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<UnionObject>::from_t_node_map(value_map),
-                TNode::<UnionObject>::from_t_node_map(initial_promise_map),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1351_VALUE.p() }),
+                TNode::<UnionHeapObject>::from_t_node_map(value_map),
+                TNode::<UnionHeapObject>::from_t_node_map(initial_promise_map),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1348_VALUE.p() }),
             )),
             slow_path,
             GotoHint::None,
@@ -988,7 +987,7 @@ impl AsyncFunctionBuiltinsAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         // Promise must be fulfilled.
-        let promise_flags = CodeStubAssembler::load_object_field_smi(
+        let promise_flags = CodeStubAssembler::load_object_field_as_smi(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_js_promise(js_promise),
             offset_of!(JSPromise, flags) as i32,
@@ -1027,7 +1026,7 @@ impl AsyncFunctionBuiltinsAssembler {
                 promise_flags,
                 CodeAssembler::smi_constant_i32(
                     &raw mut (*this).base.base.base.base_code_assembler,
-                    BitFieldBool3U32::MASK_BOOL as i32,
+                    <BitField<bool, 3, 1>>::MASK_BOOL as i32,
                 ),
             ),
         );

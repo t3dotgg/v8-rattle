@@ -4,7 +4,8 @@
 //
 // From src/wasm/wasm-arguments.h
 
-use crate::lib::vector::VectorWasmType;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
@@ -19,25 +20,26 @@ use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType};
 #[derive(Clone, Copy)]
 pub struct CWasmArgumentsPacker {
     pub on_stack_buffer: [u8; CWasmArgumentsPacker::MAX_ON_STACK_BUFFER],
-    pub heap_buffer: VectorWasmType,
+    pub heap_buffer: vector<u8, allocator<u8>>,
     pub buffer: *mut u8,
     pub offset: usize,
 }
 
 impl CWasmArgumentsPacker {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorWasmType::destroy(&raw mut (*this).heap_buffer); }
+    pub unsafe fn destroy(this: *mut Self) { vector::<u8, allocator<u8>>::destroy(&raw mut (*this).heap_buffer); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, buffer_size: usize) {
-        VectorWasmType::construct_from_usize(
-            &raw mut (*this).heap_buffer,
-            if buffer_size <= Self::MAX_ON_STACK_BUFFER { 0 } else { buffer_size },
-        );
+        (*this).heap_buffer = vector::<u8, allocator<u8>>::with_n_usize(if buffer_size <= Self::MAX_ON_STACK_BUFFER {
+            0
+        } else {
+            buffer_size
+        });
         (*this).buffer = if buffer_size <= Self::MAX_ON_STACK_BUFFER {
             &raw mut (*this).on_stack_buffer as *mut u8
         } else {
-            VectorWasmType::data(&raw mut (*this).heap_buffer)
+            vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).heap_buffer)
         };
         (*this).offset = 0;
     }

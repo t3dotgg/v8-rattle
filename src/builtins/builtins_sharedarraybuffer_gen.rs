@@ -12,6 +12,7 @@ use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
 use crate::src::base::macros::arraysize;
 use crate::src::builtins::builtins::Generate;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices, BuiltinArrayIncludesInterfaceDescriptorParameterIndices_2,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_20,
@@ -23,13 +24,13 @@ use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_8,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1062_VALUE, SOURCE_LOCATION_IMPL_1085_VALUE, SOURCE_LOCATION_IMPL_1126_VALUE,
-    SOURCE_LOCATION_IMPL_1141_VALUE, SOURCE_LOCATION_IMPL_1269_VALUE, SOURCE_LOCATION_IMPL_1319_VALUE,
-    SOURCE_LOCATION_IMPL_1329_VALUE, SOURCE_LOCATION_IMPL_150_VALUE, SOURCE_LOCATION_IMPL_1531_VALUE,
-    SOURCE_LOCATION_IMPL_1620_VALUE, SOURCE_LOCATION_IMPL_1730_VALUE, SOURCE_LOCATION_IMPL_1736_VALUE,
+    SOURCE_LOCATION_IMPL_1058_VALUE, SOURCE_LOCATION_IMPL_1083_VALUE, SOURCE_LOCATION_IMPL_1124_VALUE,
+    SOURCE_LOCATION_IMPL_1139_VALUE, SOURCE_LOCATION_IMPL_1266_VALUE, SOURCE_LOCATION_IMPL_1316_VALUE,
+    SOURCE_LOCATION_IMPL_1326_VALUE, SOURCE_LOCATION_IMPL_150_VALUE, SOURCE_LOCATION_IMPL_1528_VALUE,
+    SOURCE_LOCATION_IMPL_1618_VALUE, SOURCE_LOCATION_IMPL_1728_VALUE, SOURCE_LOCATION_IMPL_1734_VALUE,
     SOURCE_LOCATION_IMPL_1926_VALUE, SOURCE_LOCATION_IMPL_2023_VALUE, SOURCE_LOCATION_IMPL_212_VALUE,
-    SOURCE_LOCATION_IMPL_455_VALUE, SOURCE_LOCATION_IMPL_669_VALUE, SOURCE_LOCATION_IMPL_700_VALUE,
-    SOURCE_LOCATION_IMPL_730_VALUE, SOURCE_LOCATION_IMPL_734_VALUE, SOURCE_LOCATION_IMPL_980_VALUE,
+    SOURCE_LOCATION_IMPL_455_VALUE, SOURCE_LOCATION_IMPL_666_VALUE, SOURCE_LOCATION_IMPL_696_VALUE,
+    SOURCE_LOCATION_IMPL_726_VALUE, SOURCE_LOCATION_IMPL_730_VALUE, SOURCE_LOCATION_IMPL_976_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATION_OF_WORD_T;
 use crate::src::codegen::atomic_memory_order::atomic_memory_order;
@@ -37,23 +38,20 @@ use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_2};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tnode::{
-    Int32T, IntPtrT, IntegralT, PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, RawPtrT, TNode, TNodeNumber, UintPtrT,
-    Word32T, WordT,
+    Int32T, IntPtrT, IntegralT, PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, RawPtrT, TNode, UintPtrT, Word32T, WordT,
 };
 use crate::src::common::globals::{BranchHint, GotoHint, TypedArrayAccessMode};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, Parameter,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
     TypedCodeAssemblerVariable, cast_2,
 };
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::js_array_buffer::{JSArrayBufferView, JSTypedArray};
 use crate::src::objects::objects::Object;
-use crate::src::objects::smi::Smi;
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt, UnionHeapObject};
+use crate::src::objects::union::{JSAny, MaybeObject, Number};
 use crate::src::runtime::runtime::FunctionId;
 
 #[repr(C)]
@@ -155,7 +153,7 @@ impl SharedArrayBufferBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(maybe_array),
+                TNode::<MaybeObject>::from_t_node_object(maybe_array),
             )),
             invalid,
             GotoHint::None,
@@ -338,7 +336,7 @@ impl SharedArrayBufferBuiltinsAssembler {
     pub unsafe fn validate_atomic_access(
         this: *mut Self,
         array: TNode<JSTypedArray>,
-        index: TNode<UnionHeapNumberBigInt>,
+        index: TNode<JSAny>,
         context: TNode<Context>,
         elements_kind: TNode<Int32T>,
     ) -> TNode<UintPtrT> {
@@ -396,7 +394,7 @@ impl SharedArrayBufferBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             MessageTemplate::InvalidAtomicAccessIndex,
-            optional::<TNode<Object>>::from_v_6::<TNode<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(index),
+            optional::<TNode<Object>>::from_v_3::<TNode<JSAny>, JSAny>(index),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
         );
@@ -454,9 +452,10 @@ impl SharedArrayBufferBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             MessageTemplate::InvalidAtomicAccessIndex,
-            optional::<TNode<Object>>::from_v_6::<TNodeNumber, Union<Smi, HeapNumber>>(
-                CodeStubAssembler::change_uint_ptr_to_tagged(this as *mut CodeStubAssembler, index_word),
-            ),
+            optional::<TNode<Object>>::from_v_3::<TNode<Number>, Number>(CodeStubAssembler::change_uint_ptr_to_tagged(
+                this as *mut CodeStubAssembler,
+                index_word,
+            )),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
         );
@@ -486,17 +485,17 @@ impl AtomicsLoadAssembler {
         let maybe_array = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_20::Array,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1329_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1326_VALUE.p() }),
         );
-        let index = Self::parameter::<UnionHeapNumberBigInt>(
+        let index = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_20::Index,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1620_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1618_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_20::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1531_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1528_VALUE.p() }),
         );
         // 1. Let byteIndexInBuffer be ?
         // ValidateAtomicAccessOnIntegerTypedArray(typedArray, index).
@@ -817,22 +816,22 @@ impl AtomicsStoreAssembler {
         let maybe_array = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_6::Array,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_700_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_696_VALUE.p() }),
         );
-        let index = Self::parameter::<UnionHeapNumberBigInt>(
+        let index = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_6::Index,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2023_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_6::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_730_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_726_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_6::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_980_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_976_VALUE.p() }),
         );
         // 1. Let byteIndexInBuffer be ?
         // ValidateAtomicAccessOnIntegerTypedArray(typedArray, index).
@@ -1134,14 +1133,14 @@ impl AtomicsExchangeAssembler {
         let maybe_array = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_4::Array,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1736_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1734_VALUE.p() }),
         );
-        let index = Self::parameter::<UnionHeapNumberBigInt>(
+        let index = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_4::Index,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_455_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_4::Value,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_212_VALUE.p() }),
@@ -1149,7 +1148,7 @@ impl AtomicsExchangeAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_4::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1126_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1124_VALUE.p() }),
         );
         // Inlines AtomicReadModifyWrite
         // https://tc39.es/ecma262/#sec-atomicreadmodifywrite
@@ -1606,27 +1605,27 @@ impl AtomicsCompareExchangeAssembler {
         let maybe_array = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices::Array,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1062_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1058_VALUE.p() }),
         );
-        let index = Self::parameter::<UnionHeapNumberBigInt>(
+        let index = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices::Index,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_734_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_730_VALUE.p() }),
         );
-        let old_value = Self::parameter::<UnionHeapNumberBigInt>(
+        let old_value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices::OldValue,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1141_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1139_VALUE.p() }),
         );
-        let new_value = Self::parameter::<UnionHeapNumberBigInt>(
+        let new_value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices::NewValue,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1730_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1728_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_669_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_666_VALUE.p() }),
         );
         // 1. Let byteIndexInBuffer be ?
         // ValidateAtomicAccessOnIntegerTypedArray(typedArray, index).
@@ -2145,17 +2144,17 @@ pub struct AtomicsAddAssembler {
 impl AtomicsAddAssembler {
     pub unsafe fn generate_atomics_add_impl(this: *mut Self) {
         // https://tc39.es/ecma262/#sec-atomics.add
-        let array = Self::parameter::<UnionHeapNumberBigInt>(
+        let array = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_2::Array,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1926_VALUE.p() }),
         );
-        let index = Self::parameter::<UnionHeapNumberBigInt>(
+        let index = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_2::Index,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1926_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_2::Value,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1926_VALUE.p() }),
@@ -2246,25 +2245,25 @@ pub struct AtomicsSubAssembler {
 impl AtomicsSubAssembler {
     pub unsafe fn generate_atomics_sub_impl(this: *mut Self) {
         // https://tc39.es/ecma262/#sec-atomics.sub
-        let array = Self::parameter::<UnionHeapNumberBigInt>(
+        let array = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_7::Array,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1269_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1266_VALUE.p() }),
         );
-        let index = Self::parameter::<UnionHeapNumberBigInt>(
+        let index = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_7::Index,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1269_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1266_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_7::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1269_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1266_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_7::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1269_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1266_VALUE.p() }),
         );
         SharedArrayBufferBuiltinsAssembler::atomic_binop_builtin_common(
             this as *mut SharedArrayBufferBuiltinsAssembler,
@@ -2347,25 +2346,25 @@ pub struct AtomicsAndAssembler {
 impl AtomicsAndAssembler {
     pub unsafe fn generate_atomics_and_impl(this: *mut Self) {
         // https://tc39.es/ecma262/#sec-atomics.and
-        let array = Self::parameter::<UnionHeapNumberBigInt>(
+        let array = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_3::Array,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1319_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1316_VALUE.p() }),
         );
-        let index = Self::parameter::<UnionHeapNumberBigInt>(
+        let index = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_3::Index,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1319_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1316_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_3::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1319_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1316_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_3::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1319_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1316_VALUE.p() }),
         );
         SharedArrayBufferBuiltinsAssembler::atomic_binop_builtin_common(
             this as *mut SharedArrayBufferBuiltinsAssembler,
@@ -2448,17 +2447,17 @@ pub struct AtomicsOrAssembler {
 impl AtomicsOrAssembler {
     pub unsafe fn generate_atomics_or_impl(this: *mut Self) {
         // https://tc39.es/ecma262/#sec-atomics.or
-        let array = Self::parameter::<UnionHeapNumberBigInt>(
+        let array = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_5::Array,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_150_VALUE.p() }),
         );
-        let index = Self::parameter::<UnionHeapNumberBigInt>(
+        let index = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_5::Index,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_150_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_5::Value,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_150_VALUE.p() }),
@@ -2549,25 +2548,25 @@ pub struct AtomicsXorAssembler {
 impl AtomicsXorAssembler {
     pub unsafe fn generate_atomics_xor_impl(this: *mut Self) {
         // https://tc39.es/ecma262/#sec-atomics.xor
-        let array = Self::parameter::<UnionHeapNumberBigInt>(
+        let array = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_8::Array,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1085_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1083_VALUE.p() }),
         );
-        let index = Self::parameter::<UnionHeapNumberBigInt>(
+        let index = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_8::Index,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1085_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1083_VALUE.p() }),
         );
-        let value = Self::parameter::<UnionHeapNumberBigInt>(
+        let value = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_8::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1085_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1083_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_8::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1085_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1083_VALUE.p() }),
         );
         SharedArrayBufferBuiltinsAssembler::atomic_binop_builtin_common(
             this as *mut SharedArrayBufferBuiltinsAssembler,
@@ -2645,8 +2644,8 @@ impl SharedArrayBufferBuiltinsAssembler {
     pub unsafe fn atomic_binop_builtin_common(
         this: *mut Self,
         maybe_array: TNode<Object>,
-        index: TNode<UnionHeapNumberBigInt>,
-        value: TNode<UnionHeapNumberBigInt>,
+        index: TNode<JSAny>,
+        value: TNode<JSAny>,
         context: TNode<Context>,
         function: rt::MemberFn,
         function_int_64: rt::MemberFn,

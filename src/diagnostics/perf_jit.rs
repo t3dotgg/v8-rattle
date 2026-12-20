@@ -29,29 +29,27 @@
 
 use crate::imports::{__errno_location, fdopen, fwrite, mmap, munmap, open64_2, setvbuf, strerror, sysconf, unlink};
 use crate::include::v8_internal::MB;
-use crate::include::v8_platform::Platform;
-use crate::lib::memory::UniquePtrI8Array;
-use crate::lib::ostream::basic_ostream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorI8ArrayUniquePtrAllocator, VectorI8VectorAllocator, VectorWasmFunction};
+use crate::lib::memory::{ConstructWithIsolate, Delete, UniquePtrArray_2, allocator};
+use crate::lib::ostream::ostream;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::{VectorI8UniquePtr, VectorI8Vector, vector};
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::src::base::lazy_instance::LazyInstanceImplRecursiveMutex;
-use crate::src::base::logging::{check_eq, check_ne, check_not_null, cmp_ne_impl_ptr_2, fatal, unreachable, v8_fatal};
-use crate::src::base::platform::mutex::{LockGuard, RecursiveMutex};
+use crate::src::base::lazy_instance::LazyRecursiveMutex;
+use crate::src::base::logging::{check_eq, check_ne, check_not_null, cmp_ne_impl_ptr_2, unreachable, v8_fatal};
+use crate::src::base::platform::mutex::RecursiveMutexGuard;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::{TimeConstants, TimeDelta, TimeTicks};
 use crate::src::base::platform::wrappers::fclose;
 use crate::src::base::strings::sn_print_f;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::ConstVector;
-use crate::src::baseline::baseline_batch_compiler::Construct;
 use crate::src::codegen::source_position::{SourcePosition, SourcePositionInfo};
 use crate::src::codegen::source_position_table::{FunctionEntryFilter, IterationFilter, SourcePositionTableIterator};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::DeoptimizeKind;
-use crate::src::copies::base::logging::cmp_ne_impl_isize;
+use crate::src::copies::base::logging::cmp_ne_impl_i32;
 use crate::src::copies::base::macros::round_up_x_i32;
 use crate::src::diagnostics::eh_frame::{EhFrameConstants, EhFrameWriter};
 use crate::src::execution::isolate::Isolate;
@@ -76,7 +74,10 @@ use crate::src::objects::string::{SeqOneByteString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::utils::ostreams::OFStream;
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
+use crate::src::wasm::wasm_module::WasmFunction;
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
 
 // {PerfJitLogger} is only implemented on Linux & Darwin.
 
@@ -88,6 +89,9 @@ pub struct PerfJitLogger {
 }
 
 impl PerfJitLogger {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PerfJitLoggerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn code_move_event(this: *mut Self, from: Tagged<InstructionStream>, to: Tagged<InstructionStream>) {
         // Unsupported.
@@ -126,15 +130,7 @@ pub struct PerfJitLoggerVtable {
     pub code_create_event_2: unsafe fn(*mut PerfJitLogger, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut PerfJitLogger, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut PerfJitLogger, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5: unsafe fn(
-        *mut PerfJitLogger,
-        u8,
-        *const WasmCode,
-        ConstVector<i8>,
-        basic_string_view<i8, CharTraitsI8>,
-        i32,
-        i32,
-    ),
+    pub code_create_event_5: unsafe fn(*mut PerfJitLogger, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut PerfJitLogger, usize, usize),
     pub getter_callback_event: unsafe fn(*mut PerfJitLogger, usize, usize),
     pub setter_callback_event: unsafe fn(*mut PerfJitLogger, usize, usize),
@@ -166,7 +162,7 @@ pub static PERF_JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfJitLoggerVtable>,)>
         code_create_event: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_create_event(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 p3,
             )
@@ -174,7 +170,7 @@ pub static PERF_JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfJitLoggerVtable>,)>
         code_create_event_2: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_create_event_name(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
             )
@@ -182,7 +178,7 @@ pub static PERF_JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfJitLoggerVtable>,)>
         code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
             CodeEventLogger::code_create_event_shared_function_info(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -191,7 +187,7 @@ pub static PERF_JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfJitLoggerVtable>,)>
         code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_shared_function_info_with_line(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -202,7 +198,7 @@ pub static PERF_JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfJitLoggerVtable>,)>
         code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_wasm_code(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 p2,
                 p3,
                 p4,
@@ -247,7 +243,7 @@ pub static PERF_JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfJitLoggerVtable>,)>
             CodeEventLogger::code_deopt_event(
                 p0 as *mut CodeEventLogger,
                 rt::same_bytes(p1),
-                DeoptimizeKind::deoptimize_kind(p2),
+                DeoptimizeKind::from_raw(p2),
                 p3,
                 p4,
             )
@@ -272,17 +268,19 @@ pub static PERF_JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfJitLoggerVtable>,)>
     },
 },));
 
+rt::forward!(PerfJitLogger as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 // Only compile the {PerfJitLogger} on Linux & Darwin.
 
-pub unsafe fn get_file_mutex() -> *mut LazyInstanceImplRecursiveMutex {
+pub unsafe fn get_file_mutex() -> *mut LazyRecursiveMutex {
     if FILE_MUTEX_GUARD.begin() {
-        *FILE_MUTEX.p() = LazyInstanceImplRecursiveMutex::new();
+        *FILE_MUTEX.p() = LazyRecursiveMutex::new();
         FILE_MUTEX_GUARD.end();
     }
     FILE_MUTEX.p()
 }
 
-pub static FILE_MUTEX: rt::Global<LazyInstanceImplRecursiveMutex> = rt::Global::zeroed();
+pub static FILE_MUTEX: rt::Global<LazyRecursiveMutex> = rt::Global::zeroed();
 
 pub static FILE_MUTEX_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -381,8 +379,8 @@ pub static PERF_OUTPUT_HANDLE: rt::Global<*mut IOFILE> = rt::Global::new(std::pt
 
 impl PerfJitLogger {
     pub unsafe fn open_jit_dump_file(this: *mut Self) {
-        let buffer_size: usize = rt::strlen((*V8_FLAGS.p()).perf_prof_path.to_str())
-            .wrapping_add(size_of::<[i8; 15]>())
+        let buffer_size: usize = rt::strlen(V8_FLAGS.perf_prof_path.to_str())
+            .wrapping_add(rt::len(FILENAME_FORMAT_STRING.p()))
             .wrapping_add(*FILENAME_BUFFER_PADDING.p() as usize);
         let mut perf_dump_name = rt::room!(UniqueArray<i8>);
         <UniqueArray<i8>>::new_for_overwrite(&raw mut perf_dump_name, buffer_size);
@@ -390,21 +388,20 @@ impl PerfJitLogger {
         let size = sn_print_f(
             <UniqueArray<i8>>::as_span(&raw const perf_dump_name),
             FILENAME_FORMAT_STRING.p() as *const i8,
-            rt::va!((*V8_FLAGS.p()).perf_prof_path.value(), *PROCESS_ID.p()),
+            rt::va!(V8_FLAGS.perf_prof_path.value(), *PROCESS_ID.p()),
         );
         check_ne!(size, -1, c"size != -1");
         let fd = open64_2(<UniqueArray<i8>>::begin(&raw const perf_dump_name), 2 | 0o1000 | 0o100 | 0o400000, 0o640);
         if fd == -1 {
-            fatal!(
+            v8_fatal(
                 c"Failure (%s) to open perf-jit file at '%s'".as_ptr(),
-                strerror(*__errno_location()),
-                <UniqueArray<i8>>::begin(&raw const perf_dump_name)
+                rt::va!(strerror(*__errno_location()), <UniqueArray<i8>>::begin(&raw const perf_dump_name)),
             );
         }
         // If --perf-prof-delete-file is given, unlink the file right after opening
         // it. This keeps the file handle to the file valid. This only works on Linux,
         // which is the only platform supported for --perf-prof anyway.
-        if (*V8_FLAGS.p()).perf_prof_delete_file.to_bool() {
+        if V8_FLAGS.perf_prof_delete_file.to_bool() {
             check_eq!(
                 0,
                 unlink(<UniqueArray<i8>>::begin(&raw const perf_dump_name)),
@@ -418,7 +415,7 @@ impl PerfJitLogger {
         // a preloaded library), and because the mmap call can be slow.
 
         let page_size = sysconf(_SC_PAGESIZE as i32); // NOLINT(runtime/int)
-        let _cmp = cmp_ne_impl_isize(-1, page_size);
+        let _cmp = cmp_ne_impl_i32(-1, page_size);
         rt::check!(_cmp, v8_fatal, c"-1 != page_size");
         // Mmap the file so that there is a mmap record in the perf_data file.
         //
@@ -438,17 +435,15 @@ impl PerfJitLogger {
         fclose(*PERF_OUTPUT_HANDLE.p());
         *PERF_OUTPUT_HANDLE.p() = std::ptr::null_mut::<IOFILE>();
         let page_size = sysconf(_SC_PAGESIZE as i32); // NOLINT(runtime/int)
-        let _cmp = cmp_ne_impl_isize(-1, page_size);
+        let _cmp = cmp_ne_impl_i32(-1, page_size);
         rt::check!(_cmp, v8_fatal, c"-1 != page_size");
         munmap(*MARKER_ADDRESS.p(), page_size as usize);
     }
 
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         CodeEventLogger::construct(this as *mut CodeEventLogger, isolate);
-        (*this).base.base.vptr = &raw const PERF_JIT_LOGGER_VTABLE.0.0.slots as *const rt::Table;
-        let _guard_file = rt::scoped(LockGuard::<RecursiveMutex>::new(LazyInstanceImplRecursiveMutex::pointer::<16>(
-            get_file_mutex(),
-        )));
+        (*this).base.base.vptr = rt::table!(PERF_JIT_LOGGER_VTABLE);
+        let _guard_file = rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::pointer::<16>(get_file_mutex())));
         *PROCESS_ID.p() = OS::get_current_process_id();
         *REFERENCE_COUNT.p() = (*REFERENCE_COUNT.p()).wrapping_add(1);
         // If this is the first logger, open the file and write the header.
@@ -459,18 +454,13 @@ impl PerfJitLogger {
     }
 }
 
-impl Construct<Isolate> for PerfJitLogger {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { PerfJitLogger::construct(this, isolate) }
-}
+rt::forward!(PerfJitLogger as ConstructWithIsolate<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
 
 impl PerfJitLogger {
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const PERF_JIT_LOGGER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(PERF_JIT_LOGGER_VTABLE);
         {
-            let _guard_file = rt::scoped(LockGuard::<RecursiveMutex>::new(
-                LazyInstanceImplRecursiveMutex::pointer::<16>(get_file_mutex()),
-            ));
+            let _guard_file = rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::pointer::<16>(get_file_mutex())));
             *REFERENCE_COUNT.p() = (*REFERENCE_COUNT.p()).wrapping_sub(1);
             // If this was the last logger, close the file.
             if *REFERENCE_COUNT.p() == 0 {
@@ -491,15 +481,13 @@ impl PerfJitLogger {
         name: *const i8,
         length: usize,
     ) {
-        if (*V8_FLAGS.p()).perf_basic_prof_only_functions.to_bool() {
+        if V8_FLAGS.perf_basic_prof_only_functions.to_bool() {
             let code_kind = AbstractCode::kind(abstract_code.arrow());
             if !code_kind_is_js_function(code_kind) {
                 return;
             }
         }
-        let _guard_file = rt::scoped(LockGuard::<RecursiveMutex>::new(LazyInstanceImplRecursiveMutex::pointer::<16>(
-            get_file_mutex(),
-        )));
+        let _guard_file = rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::pointer::<16>(get_file_mutex())));
         if (*PERF_OUTPUT_HANDLE.p()).is_null() {
             return;
         }
@@ -510,7 +498,7 @@ impl PerfJitLogger {
         let code = AbstractCode::get_code(abstract_code.arrow());
         // Debug info has to be emitted first.
         let mut sfi = DirectHandle::<SharedFunctionInfo>::new();
-        if (*V8_FLAGS.p()).perf_prof.to_bool() && maybe_sfi.to_handle(&raw mut sfi) {
+        if V8_FLAGS.perf_prof.to_bool() && maybe_sfi.to_handle(&raw mut sfi) {
             // TODO(herhut): This currently breaks for js2wasm/wasm2js functions.
             let kind = Code::kind(code.arrow());
             if !matches!(kind, CodeKind::JS_TO_WASM_FUNCTION | CodeKind::WASM_TO_JS_FUNCTION) {
@@ -520,7 +508,7 @@ impl PerfJitLogger {
         let code_name = name;
         let code_pointer = Code::instruction_start(code.arrow()) as *mut u8;
         // Unwinding info comes right after debug info.
-        if (*V8_FLAGS.p()).perf_prof_unwinding_info.to_bool() {
+        if V8_FLAGS.perf_prof_unwinding_info.to_bool() {
             Self::log_write_unwinding_info(this, code);
         }
         Self::write_jit_code_load_entry(
@@ -533,13 +521,11 @@ impl PerfJitLogger {
     }
 
     pub unsafe fn log_recorded_buffer(this: *mut Self, code: *const WasmCode, name: *const i8, length: usize) {
-        let _guard_file = rt::scoped(LockGuard::<RecursiveMutex>::new(LazyInstanceImplRecursiveMutex::pointer::<16>(
-            get_file_mutex(),
-        )));
+        let _guard_file = rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::pointer::<16>(get_file_mutex())));
         if (*PERF_OUTPUT_HANDLE.p()).is_null() {
             return;
         }
-        if (*V8_FLAGS.p()).perf_prof_annotate_wasm.to_bool() {
+        if V8_FLAGS.perf_prof_annotate_wasm.to_bool() {
             Self::log_write_debug_info(this, code);
         }
         Self::write_jit_code_load_entry(
@@ -573,7 +559,7 @@ impl PerfJitLogger {
         *CODE_INDEX.p() = (*CODE_INDEX.p()).wrapping_add(1);
         Self::log_write_bytes(this, &raw mut code_load as *const i8, size_of::<PerfJitCodeLoad>());
         Self::log_write_bytes(this, name, name_length);
-        Self::log_write_bytes(this, STRING_TERMINATOR.p() as *const i8, size_of::<[i8; 1]>());
+        Self::log_write_bytes(this, STRING_TERMINATOR.p() as *const i8, rt::len(STRING_TERMINATOR.p()));
         Self::log_write_bytes(this, code_pointer as *const i8, code_size as usize);
     }
 }
@@ -584,8 +570,8 @@ pub const UNKNOWN_SCRIPT_NAME_STRING_LEN: usize = rt::len(UNKNOWN_SCRIPT_NAME_ST
 
 pub unsafe fn get_script_name(
     maybe_script: TaggedObject,
-    storage: *mut UniquePtrI8Array,
-    no_gc: *const PerThreadAssertScopeEmpty<false>,
+    storage: *mut UniquePtrArray_2<[i8; 0], *mut i8>,
+    no_gc: *const DisallowGarbageCollection,
 ) -> ConstVector<i8> {
     if is_script(maybe_script) {
         let name_or_url =
@@ -598,7 +584,7 @@ pub unsafe fn get_script_name(
             );
         } else if is_string(name_or_url) {
             let mut length: usize = 0;
-            UniquePtrI8Array::assign_move(
+            UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
                 storage,
                 &mut rt::scoped(String::to_c_string(
                     cast::<TaggedObject, Tagged<String>, String, Object>(name_or_url).arrow(),
@@ -633,7 +619,7 @@ impl PerfJitLogger {
         shared: DirectHandle<SharedFunctionInfo>,
     ) {
         // Line ends of all scripts have been initialized prior to this.
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         // The WasmToJS wrapper stubs have source position entries.
         let raw_shared = shared.deref();
         if !SharedFunctionInfo::has_source_code(raw_shared.arrow()) {
@@ -649,8 +635,8 @@ impl PerfJitLogger {
         let mut entry_count: u32 = 0;
         let mut last_script = TaggedObject::from_tagged_impl(Smi::zero().base);
         let mut last_script_name_size: usize = 0;
-        rt::scoped!(VectorI8VectorAllocator, script_names = VectorI8VectorAllocator::new());
-        rt::scoped!(VectorI8ArrayUniquePtrAllocator, name_storages = VectorI8ArrayUniquePtrAllocator::new());
+        rt::scoped!(VectorI8Vector, script_names = VectorI8Vector::new());
+        rt::scoped!(VectorI8UniquePtr, name_storages = VectorI8UniquePtr::new());
         {
             rt::local!(
                 iterator = SourcePositionTableIterator::construct(
@@ -668,14 +654,14 @@ impl PerfJitLogger {
                 );
                 let current_script = TaggedObject::from_tagged_impl(info.script.deref().base.base);
                 if current_script.base.ne(last_script.base) {
-                    rt::scoped!(UniquePtrI8Array, name_storage = UniquePtrI8Array::new());
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name_storage = UniquePtrArray_2::<[i8; 0], *mut i8>::new());
                     let name = get_script_name(current_script, &raw mut name_storage, &raw const no_gc);
                     if name_storage.to_bool() {
-                        VectorI8ArrayUniquePtrAllocator::push_back_move(&raw mut name_storages, &raw mut name_storage);
+                        VectorI8UniquePtr::push_back(&raw mut name_storages, &raw mut name_storage);
                     }
-                    VectorI8VectorAllocator::push_back(&raw mut script_names, name);
+                    VectorI8Vector::push_back_copy(&raw mut script_names, name);
                     // Add the size of the name after each entry.
-                    last_script_name_size = name.size().wrapping_add(size_of::<[i8; 1]>());
+                    last_script_name_size = name.size().wrapping_add(rt::len(STRING_TERMINATOR.p()));
                     size = size.wrapping_add(last_script_name_size as u32);
                     last_script = current_script;
                 } else {
@@ -733,10 +719,9 @@ impl PerfJitLogger {
                     entry.line_number = info.line.wrapping_add(1);
                     entry.column = info.column.wrapping_add(1);
                     Self::log_write_bytes(this, &raw mut entry as *const i8, size_of::<PerfJitDebugEntry>());
-                    let name_string =
-                        *VectorI8VectorAllocator::index(&raw mut script_names, script_names_index as usize);
+                    let name_string = *VectorI8Vector::index_mut(&raw mut script_names, script_names_index as usize);
                     Self::log_write_bytes(this, name_string.begin(), name_string.size());
-                    Self::log_write_bytes(this, STRING_TERMINATOR.p() as *const i8, size_of::<[i8; 1]>());
+                    Self::log_write_bytes(this, STRING_TERMINATOR.p() as *const i8, rt::len(STRING_TERMINATOR.p()));
                 }
                 SourcePositionTableIterator::advance(iterator);
             }
@@ -750,7 +735,7 @@ impl PerfJitLogger {
             return;
         }
         let source_map = NativeModule::get_wasm_source_map(WasmCode::native_module(code));
-        let code_ref = (*VectorWasmFunction::index_const(
+        let code_ref = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
             &raw const (*NativeModule::module(WasmCode::native_module(code))).functions,
             WasmCode::index(code) as usize,
         ))
@@ -782,9 +767,9 @@ impl PerfJitLogger {
                     }
                     entry_count = entry_count.wrapping_add(1);
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         size = size.wrapping_add(
-                            (<basic_string<i8>>::size({
+                            (string::size({
                                 WasmModuleSourceMap::get_filename(t.p(), source_map, offset as usize);
                                 t.live()
                             }) as u32)
@@ -836,16 +821,9 @@ impl PerfJitLogger {
                         (WasmModuleSourceMap::get_source_line(source_map, offset as usize) as i32).wrapping_add(1);
                     entry.column = 1;
                     Self::log_write_bytes(this, &raw mut entry as *const i8, size_of::<PerfJitDebugEntry>());
-                    rt::object!(
-                        basic_string<i8>,
-                        name_string = WasmModuleSourceMap::get_filename(source_map, offset as usize)
-                    );
-                    Self::log_write_bytes(
-                        this,
-                        <basic_string<i8>>::c_str(name_string),
-                        <basic_string<i8>>::size(name_string),
-                    );
-                    Self::log_write_bytes(this, STRING_TERMINATOR.p() as *const i8, size_of::<[i8; 1]>());
+                    rt::object!(string, name_string = WasmModuleSourceMap::get_filename(source_map, offset as usize));
+                    Self::log_write_bytes(this, string::c_str(name_string), string::size(name_string));
+                    Self::log_write_bytes(this, STRING_TERMINATOR.p() as *const i8, rt::len(STRING_TERMINATOR.p()));
                 }
                 SourcePositionTableIterator::advance(iterator);
             }
@@ -879,7 +857,7 @@ impl PerfJitLogger {
             );
         } else {
             rt::object!(perf_output_stream = OFStream::construct(*PERF_OUTPUT_HANDLE.p()));
-            EhFrameWriter::write_empty_eh_frame(perf_output_stream as *mut basic_ostream);
+            EhFrameWriter::write_empty_eh_frame(perf_output_stream as *mut ostream);
         }
         let mut padding_bytes: [i8; 9] = [0; 9];
         Self::log_write_bytes(this, &raw mut padding_bytes as *const i8, padding_size as usize);
@@ -889,6 +867,7 @@ impl PerfJitLogger {
         fwrite(bytes as *const rt::c_void, 1, size, *PERF_OUTPUT_HANDLE.p());
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn log_write_header(this: *mut Self) {
         let mut header = rt::room!(PerfJitHeader);
         header.magic = PerfJitHeader::MAGIC;
@@ -897,12 +876,17 @@ impl PerfJitLogger {
         header.elf_mach_target = Self::get_elf_mach(this);
         header.reserved = 0xDEADBEEF;
         header.process_id = *PROCESS_ID.p() as u32;
-        let object = V8::get_current_platform();
         header.time_stamp = rt::f64_to_usize(
-            Platform::current_clock_time_milliseconds_high_resolution(object)
+            Platform::current_clock_time_milliseconds_high_resolution(V8::get_current_platform())
                 * TimeConstants::MICROSECONDS_PER_MILLISECOND as f64,
         );
         header.flags = 0;
         Self::log_write_bytes(this, &raw mut header as *const i8, size_of::<PerfJitHeader>());
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/diagnostics/perf_jit.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

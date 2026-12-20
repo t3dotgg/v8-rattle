@@ -8,8 +8,7 @@
 // From src/base/strong-alias.h
 
 use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
-use crate::opaque::GCEpochTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::GCEpoch;
 
 /// Comparison operators that default to the behavior of `UnderlyingType`.
 /// Note that if you wish to compare `StrongAlias<UnderlyingType>`, e.g.,
@@ -19,7 +18,7 @@ use crate::src::base::strong_alias::StrongAlias;
 /// thin wrapper `W` around it, define `operator<=>` for the wrapper and create
 /// a `StrongAlias<W>`.
 #[inline]
-pub unsafe fn cmp(lhs: StrongAlias<GCEpochTag, u32>, rhs: StrongAlias<GCEpochTag, u32>) -> strong_ordering {
+pub unsafe fn cmp(lhs: GCEpoch, rhs: GCEpoch) -> strong_ordering {
     let cmp: strong_ordering = if lhs.value < rhs.value {
         strong_ordering::LESS
     } else if lhs.value > rhs.value {

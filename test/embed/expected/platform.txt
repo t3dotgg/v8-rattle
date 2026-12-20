@@ -1,0 +1,36 @@
+== libplatform.h
+threads 3, idle 1, time 1 1, pages 1
+order abcdi, workers 1111, empty 1
+sum 50005000, valid 1 0, priority 1
+active 1 0, nothing done 1
+printer 1, tracing 1
+scopes 0 0
+aligned 1, set 1, discarded 1, decommitted 1, recommitted 1, released 1, freed 1
+shared 1, grows 0, seals 0
+one thread: 0
+sum 5050
+== v8-platform.h: a platform of the program
+sum 50005000, valid 1 0, priority 1
+active 1 0, nothing done 1
+let s = 0; function f(o) { return o.a + o.b; } for (let i = 0; i < 3e5; i++) s += f({a: i, b: 1}); s: 45000150000
+kept.length + kept[199999].s: 200000x199999
+globalThis.cleaned: gone
+const wasm = new Uint8Array([0,97,115,109,1,0,0,0,1,7,1,96,2,127,127,1,127,3,2,1,0,7,7,1,3,97,100,100,0,0,10,9,1,7,0,32,0,32,1,106,11]);WebAssembly.instantiate(wasm).then(r => globalThis.sum = r.instance.exports.add(40, 2)); typeof WebAssembly: object
+sum: 42
+function hot(n) { let t = 0; for (let i = 0; i < n; i++) t = (t + i * i) | 0; return t; } for (let i = 0; i < 200; i++) hot(1000); hot(1000): 332833500
+GetForegroundTaskRunner 1
+PostTaskOnWorkerThread 1
+CreateJob 1
+AllocatePages 1
+FreePages 1
+SetPermissions 1
+GetCategoryGroupEnabled 1
+AddTraceEvent 1
+UpdateTraceEventDuration 1
+EnterSection 1
+LeaveSection 1
+wrong event 0
+wrong handle 0
+wrong delay 0
+empty extra 0
+exit 0

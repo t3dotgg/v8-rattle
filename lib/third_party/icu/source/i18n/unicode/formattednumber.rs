@@ -3,15 +3,14 @@
 //
 // From third_party/icu/source/i18n/unicode/formattednumber.h
 
-use crate::experimental::redline::fast::scope::New;
-use crate::imports::{destroy_20, formatted_number_vtable};
+use crate::imports::{dispose_19, formatted_number_vtable};
+use crate::include::v8_maybe::New;
 use crate::lib::third_party::icu::source::common::unicode::appendable::Appendable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_INVALID_STATE_ERROR};
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::{ConstrainedFieldPosition, FormattedValue};
 use crate::opaque::UFormattedNumberData;
 
-/// *
 /// The result of a number formatting operation. This class allows the result to be exported in several data types,
 /// including a UnicodeString and a FieldPositionIterator.
 ///
@@ -29,7 +28,6 @@ pub struct FormattedNumber {
 }
 
 impl FormattedNumber {
-    /// *
     /// Default constructor; makes an empty FormattedNumber.
     /// @stable ICU 64
     #[inline]
@@ -58,10 +56,7 @@ pub struct FormattedNumberVtable {
 
 impl rt::Destroy for FormattedNumber {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FormattedNumber) { destroy_20(this) }
+    unsafe fn destroy(this: *mut FormattedNumber) { dispose_19(this) }
 }
 
-impl New for FormattedNumber {
-    #[inline(always)]
-    unsafe fn new() -> Self { FormattedNumber::new() }
-}
+rt::forward!(FormattedNumber as New: new() -> Self = Self::new);

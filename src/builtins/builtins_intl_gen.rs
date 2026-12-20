@@ -9,16 +9,16 @@ use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::{function_104, function_91};
+use crate::lib::functional::{__policy_storage, function};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::optional;
 use crate::lib::source_location::source_location;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
+use crate::lib::type_traits::{CallWithArgs, CallWithRet};
 use crate::lib::utility::make_pair;
-use crate::src::base::flags::FlagsFooEnum;
+use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::builtins_array_gen::{Call, Call_2};
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_101,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_102,
@@ -26,10 +26,10 @@ use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_120,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1008_VALUE, SOURCE_LOCATION_IMPL_1044_VALUE, SOURCE_LOCATION_IMPL_1365_VALUE,
-    SOURCE_LOCATION_IMPL_1644_VALUE, SOURCE_LOCATION_IMPL_1748_VALUE, SOURCE_LOCATION_IMPL_214_VALUE,
-    SOURCE_LOCATION_IMPL_348_VALUE, SOURCE_LOCATION_IMPL_425_VALUE, SOURCE_LOCATION_IMPL_438_VALUE,
-    SOURCE_LOCATION_IMPL_618_VALUE,
+    SOURCE_LOCATION_IMPL_1003_VALUE, SOURCE_LOCATION_IMPL_1040_VALUE, SOURCE_LOCATION_IMPL_1362_VALUE,
+    SOURCE_LOCATION_IMPL_1642_VALUE, SOURCE_LOCATION_IMPL_1746_VALUE, SOURCE_LOCATION_IMPL_214_VALUE,
+    SOURCE_LOCATION_IMPL_348_VALUE, SOURCE_LOCATION_IMPL_426_VALUE, SOURCE_LOCATION_IMPL_438_VALUE,
+    SOURCE_LOCATION_IMPL_616_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T;
 use crate::src::codegen::code_stub_assembler::{
@@ -47,17 +47,18 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::{CHAR_SIZE, GotoHint};
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, Parameter, TypedCodeAssemblerVariable, cast_2,
+    CodeAssemblerVariable, TypedCodeAssemblerVariable, cast_2,
 };
 use crate::src::execution::isolate_data_fields::IsolateFieldId;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::intl_objects::CASE_MAPPING_SPECIAL_LOCALES;
 use crate::src::objects::js_list_format::JSListFormat;
 use crate::src::objects::objects::Object;
-use crate::src::objects::string::{SeqOneByteString, String};
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapObject};
+use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String};
+use crate::src::objects::union::{JSAny, MaybeObject};
 use crate::src::runtime::runtime::FunctionId;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::CodeAssemblerVariableList;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -85,6 +86,12 @@ impl IntlBuiltinsAssembler {
 
     #[inline]
     pub unsafe fn pointer_to_seq_string_data(this: *mut Self, seq_string: TNode<String>) -> TNode<IntPtrT> {
+        const {
+            assert!(
+                offset_of!(SeqOneByteString, flexible_array_member_data) as i32
+                    == offset_of!(SeqTwoByteString, flexible_array_member_data) as i32
+            )
+        };
         CodeAssembler::int_ptr_add(
             &raw mut (*this).base.base_code_assembler,
             CodeAssembler::bitcast_tagged_to_word(
@@ -119,7 +126,7 @@ impl IntlBuiltinsAssembler {
     pub unsafe fn jump_if_starts_with_ignore_case(
         this: *mut Self,
         seq_string: TNode<SeqOneByteString>,
-        pattern: basic_string_view<i8, CharTraitsI8>,
+        pattern: string_view,
         target: *mut CodeAssemblerLabel,
     ) {
         let effective_offset = SeqOneByteString::offset_of_data_start().wrapping_sub(HEAP_OBJECT_TAG) as usize;
@@ -196,17 +203,17 @@ impl StringToLowerCaseIntlAssembler {
     pub unsafe fn generate_string_to_lower_case_intl_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_64::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_425_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_64::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_426_VALUE.p() }),
         );
         let string = Self::parameter::<String>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_64::String,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1008_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1003_VALUE.p() }),
         );
         // maybe_locales
         {
-            rt::temp!(t, function_104);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<JSAny>>);
             IntlBuiltinsAssembler::to_lower_case_impl(
                 this as *mut IntlBuiltinsAssembler,
                 string,
@@ -214,10 +221,9 @@ impl StringToLowerCaseIntlAssembler {
                 context,
                 ToLowerCaseKind::ToLowerCase,
                 {
-                    function_104::construct::<GenerateStringToLowerCaseIntlImplClosure>(
-                        t.p(),
-                        GenerateStringToLowerCaseIntlImplClosure { this_: this },
-                    );
+                    function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<
+                        GenerateStringToLowerCaseIntlImplClosure,
+                    >(t.p(), GenerateStringToLowerCaseIntlImplClosure { this_: this });
                     t.live()
                 },
             );
@@ -265,12 +271,7 @@ impl rt::Destroy for StringToLowerCaseIntlAssembler {
     unsafe fn destroy(this: *mut StringToLowerCaseIntlAssembler) { StringToLowerCaseIntlAssembler::destroy(this) }
 }
 
-impl Call_2<TNode<Object>> for GenerateStringToLowerCaseIntlImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, ret_: TNode<Object>) {
-        GenerateStringToLowerCaseIntlImplClosure::call(this, ret_)
-    }
-}
+rt::forward!(GenerateStringToLowerCaseIntlImplClosure as CallWithRet<TNode<Object>>: call(this: *const Self, ret_: TNode<Object>) = Self::call);
 
 impl Generate {
     pub unsafe fn WasmStringToLowerCaseIntl(state: *mut CodeAssemblerState) {
@@ -296,17 +297,17 @@ impl WasmStringToLowerCaseIntlAssembler {
     pub unsafe fn generate_wasm_string_to_lower_case_intl_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_65::Context,
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_65::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_214_VALUE.p() }),
         );
         let string = Self::parameter::<String>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_65::String,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_618_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_616_VALUE.p() }),
         );
         // maybe_locales
         {
-            rt::temp!(t, function_104);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<JSAny>>);
             IntlBuiltinsAssembler::to_lower_case_impl(
                 this as *mut IntlBuiltinsAssembler,
                 string,
@@ -314,10 +315,9 @@ impl WasmStringToLowerCaseIntlAssembler {
                 context,
                 ToLowerCaseKind::ToLowerCase,
                 {
-                    function_104::construct::<GenerateWasmStringToLowerCaseIntlImplClosure>(
-                        t.p(),
-                        GenerateWasmStringToLowerCaseIntlImplClosure { this_: this },
-                    );
+                    function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<
+                        GenerateWasmStringToLowerCaseIntlImplClosure,
+                    >(t.p(), GenerateWasmStringToLowerCaseIntlImplClosure { this_: this });
                     t.live()
                 },
             );
@@ -367,12 +367,7 @@ impl rt::Destroy for WasmStringToLowerCaseIntlAssembler {
     }
 }
 
-impl Call_2<TNode<Object>> for GenerateWasmStringToLowerCaseIntlImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, ret_: TNode<Object>) {
-        GenerateWasmStringToLowerCaseIntlImplClosure::call(this, ret_)
-    }
-}
+rt::forward!(GenerateWasmStringToLowerCaseIntlImplClosure as CallWithRet<TNode<Object>>: call(this: *const Self, ret_: TNode<Object>) = Self::call);
 
 impl Generate {
     /// https://tc39.es/ecma262/#sec-string.prototype.tolowercase
@@ -409,7 +404,7 @@ impl StringPrototypeToLowerCaseIntlAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_120::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1044_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1040_VALUE.p() }),
         );
         let string = CodeStubAssembler::to_this_string(
             &raw mut (*this).base.base,
@@ -494,7 +489,7 @@ impl StringPrototypeToLocaleLowerCaseAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_119::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1644_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1642_VALUE.p() }),
         );
         let maybe_locales =
             TNode::<Object>::from_t_node_js_any(CodeStubArguments::get_optional_argument_value_i32(args, 0));
@@ -505,11 +500,10 @@ impl StringPrototypeToLocaleLowerCaseAssembler {
             c"String.prototype.toLocaleLowerCase".as_ptr(),
         );
         {
-            rt::temp!(t, function_104);
-            function_104::construct::<GenerateStringPrototypeToLocaleLowerCaseImplClosure>(
-                t.p(),
-                GenerateStringPrototypeToLocaleLowerCaseImplClosure { args },
-            );
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<JSAny>>);
+            function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<
+                GenerateStringPrototypeToLocaleLowerCaseImplClosure,
+            >(t.p(), GenerateStringPrototypeToLocaleLowerCaseImplClosure { args });
             IntlBuiltinsAssembler::to_lower_case_impl(
                 this as *mut IntlBuiltinsAssembler,
                 string,
@@ -533,9 +527,7 @@ pub struct GenerateStringPrototypeToLocaleLowerCaseImplClosure {
 
 impl GenerateStringPrototypeToLocaleLowerCaseImplClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, ret_: TNode<UnionHeapNumberBigInt>) {
-        CodeStubArguments::pop_and_return((*this).args, ret_);
-    }
+    pub unsafe fn call(this: *const Self, ret_: TNode<JSAny>) { CodeStubArguments::pop_and_return((*this).args, ret_); }
 }
 
 impl StringPrototypeToLocaleLowerCaseAssembler {
@@ -572,12 +564,7 @@ impl rt::Destroy for StringPrototypeToLocaleLowerCaseAssembler {
     }
 }
 
-impl Call<TNode<UnionHeapNumberBigInt>, ()> for GenerateStringPrototypeToLocaleLowerCaseImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, ret_: TNode<UnionHeapNumberBigInt>) {
-        GenerateStringPrototypeToLocaleLowerCaseImplClosure::call(this, ret_)
-    }
-}
+rt::forward!(GenerateStringPrototypeToLocaleLowerCaseImplClosure as CallWithArgs<TNode<JSAny>, ()>: call(this: *const Self, ret_: TNode<JSAny>) = Self::call);
 
 impl IntlBuiltinsAssembler {
     /// This needs a Context because it can throw, because there is one case where
@@ -588,7 +575,7 @@ impl IntlBuiltinsAssembler {
         maybe_locales: TNode<Object>,
         context: TNode<Context>,
         kind: ToLowerCaseKind,
-        return_fct: *mut function_104,
+        return_fct: *mut function<*const __policy_storage, *mut TNode<JSAny>>,
     ) {
         rt::object!(
             call_c = CodeAssemblerLabel::construct(
@@ -614,7 +601,7 @@ impl IntlBuiltinsAssembler {
             to_direct = ToDirectStringAssembler::construct(
                 CodeAssembler::state(&raw mut (*this).base.base_code_assembler),
                 string,
-                FlagsFooEnum::from_flag(ToDirectStringAssembler::DONT_UNPACK_SLICED_STRINGS)
+                Flags::<u32, u32, u32>::from_flag(ToDirectStringAssembler::DONT_UNPACK_SLICED_STRINGS)
             )
         );
         ToDirectStringAssembler::try_to_direct(to_direct, runtime);
@@ -643,7 +630,7 @@ impl IntlBuiltinsAssembler {
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                     this as *mut CodeStubAssembler,
                     maybe_locales,
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1365_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1362_VALUE.p() }),
                 )),
                 is_undefined,
                 GotoHint::None,
@@ -655,7 +642,7 @@ impl IntlBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(maybe_locales),
+                    TNode::<MaybeObject>::from_t_node_object(maybe_locales),
                 )),
                 runtime,
                 GotoHint::None,
@@ -886,18 +873,16 @@ impl IntlBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler
                 )
             );
-            let push_vars = ZoneVector::<*mut CodeAssemblerVariable>::with_list(
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[var_cursor as *mut CodeAssemblerVariable, var_did_change as *mut CodeAssemblerVariable]
-                        as *const [*mut CodeAssemblerVariable; 2]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 2,
-                },
+            let push_vars = CodeAssemblerVariableList::with_list(
+                initializer_list::of(&[
+                    var_cursor as *mut CodeAssemblerVariable,
+                    var_did_change as *mut CodeAssemblerVariable,
+                ]),
                 CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
             );
             {
-                rt::temp!(t, function_91);
-                function_91::construct::<ToLowerCaseImplClosure>(
+                rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
+                function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<ToLowerCaseImplClosure>(
                     t.p(),
                     ToLowerCaseImplClosure {
                         this_: this,
@@ -907,7 +892,7 @@ impl IntlBuiltinsAssembler {
                         var_did_change,
                     },
                 );
-                CodeStubAssembler::build_fast_loop_code_assembler_variable::<
+                CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
                     IntPtrT,
                     { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
                 >(
@@ -930,7 +915,10 @@ impl IntlBuiltinsAssembler {
                 return_string,
                 GotoHint::None,
             );
-            function_104::call(return_fct, TNode::<UnionHeapNumberBigInt>::from_t_node_string(dst));
+            function::<*const __policy_storage, *mut TNode<JSAny>>::call(
+                return_fct,
+                TNode::<JSAny>::from_t_node_string(dst),
+            );
         }
         // Call into C for case conversion. The signature is:
         // String convert_one_byte_to_lower(String src, String dst);
@@ -952,14 +940,20 @@ impl IntlBuiltinsAssembler {
             ),
             rt::EMPTY.as_ptr(),
         ));
-        function_104::call(return_fct, TNode::<UnionHeapNumberBigInt>::from_t_node_string(result));
+        function::<*const __policy_storage, *mut TNode<JSAny>>::call(
+            return_fct,
+            TNode::<JSAny>::from_t_node_string(result),
+        );
         bind!(this, return_string);
-        function_104::call(return_fct, TNode::<UnionHeapNumberBigInt>::from_t_node_string(string));
+        function::<*const __policy_storage, *mut TNode<JSAny>>::call(
+            return_fct,
+            TNode::<JSAny>::from_t_node_string(string),
+        );
         bind!(this, runtime);
         if matches!(kind, ToLowerCaseKind::ToLocaleLowerCase) {
-            function_104::call(
+            function::<*const __policy_storage, *mut TNode<JSAny>>::call(
                 return_fct,
-                CodeAssembler::call_runtime_function_id_2::<String, UnionHeapNumberBigInt>(
+                CodeAssembler::call_runtime_function_id_2::<String, JSAny>(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::StringToLocaleLowerCase,
                     TNode::<Object>::from_t_node_context(context),
@@ -968,9 +962,9 @@ impl IntlBuiltinsAssembler {
                 ),
             );
         } else {
-            function_104::call(
+            function::<*const __policy_storage, *mut TNode<JSAny>>::call(
                 return_fct,
-                CodeAssembler::call_runtime_object_function_id::<String, UnionHeapNumberBigInt>(
+                CodeAssembler::call_runtime_object_function_id::<String, JSAny>(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::StringToLowerCaseIntl,
                     TNode::<Object>::from_t_node_context(context),
@@ -1026,10 +1020,7 @@ impl ToLowerCaseImplClosure {
     }
 }
 
-impl Call<TNode<IntPtrT>, ()> for ToLowerCaseImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, current: TNode<IntPtrT>) { ToLowerCaseImplClosure::call(this, current) }
-}
+rt::forward!(ToLowerCaseImplClosure as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, current: TNode<IntPtrT>) = Self::call);
 
 impl IntlBuiltinsAssembler {
     pub unsafe fn list_format_common(
@@ -1071,7 +1062,7 @@ impl IntlBuiltinsAssembler {
         // 6. Return ? FormatList(lf, stringList).
         CodeStubArguments::pop_and_return(
             args,
-            CodeAssembler::call_runtime_function_id_2::<JSListFormat, UnionHeapNumberBigInt>(
+            CodeAssembler::call_runtime_function_id_2::<JSListFormat, JSAny>(
                 &raw mut (*this).base.base_code_assembler,
                 format_func_id,
                 TNode::<Object>::from_t_node_context(context),
@@ -1111,7 +1102,7 @@ impl ListFormatPrototypeFormatAssembler {
             Self::parameter(
                 this,
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_102::Context,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1748_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1746_VALUE.p() }),
             ),
             Self::unchecked_parameter(
                 this,

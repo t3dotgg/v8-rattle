@@ -5,11 +5,10 @@
 // From src/compiler/turbofan-graph.cc, src/compiler/turbofan-graph.h
 
 use crate::lib::algorithm::find_ptr;
-use crate::lib::array::{Array0_2, array};
-use crate::lib::ostream::shl_4;
+use crate::lib::array::{array, array_0_2};
+use crate::lib::ostream::shl_3;
 use crate::lib::utility::__empty;
-use crate::src::ast::ast_source_ranges::Construct;
-use crate::src::codegen::tnode::{SloppyTNode, TNode, TNodeNumber, UintPtrT, UntaggedT, Word32T};
+use crate::src::codegen::tnode::{SloppyTNode, TNode, UintPtrT, UntaggedT, Word32T};
 use crate::src::compiler::common_operator::{FrameState, StartNode};
 use crate::src::compiler::node::{Control, Effect, Node};
 use crate::src::compiler::operator::Operator;
@@ -23,9 +22,10 @@ use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{True, Undefined};
+use crate::src::objects::union::Number;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone::{ConstructWithZone, Zone, ZoneObject};
+use crate::src::zone::zone_containers::{NodeVector, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -37,7 +37,7 @@ pub struct TFGraph {
     pub next_node_id: u32,
     pub decorators: ZoneVector<*mut GraphDecorator>,
     pub has_simd: bool,
-    pub simd_stores: ZoneVector<*mut Node>,
+    pub simd_stores: NodeVector,
 }
 
 /// Scope used when creating a subgraph for inlining. Automatically preserves
@@ -76,12 +76,12 @@ impl TFGraph {
     #[inline]
     pub unsafe fn new_node_2(this: *mut Self, op: *const Operator) -> *mut Node {
         let mut nodes_arr =
-            Array0_2::<*mut Node> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+            array_0_2::<*mut Node> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
         Self::new_node_with_input_count(
             this,
             op,
             nodes_arr.size() as i32,
-            Array0_2::<*mut Node>::data(&raw mut nodes_arr),
+            array_0_2::<*mut Node>::data(&raw mut nodes_arr),
             false,
         )
     }
@@ -91,14 +91,14 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: SloppyTNode<T>,
-        nodes_3: SloppyTNode<T>,
+        nodes_2: SloppyTNode<T>,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.base.to_node_ptr(), nodes_3.base.to_node_ptr()] };
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.base.to_node_ptr(), nodes_2.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -108,14 +108,14 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<T>,
-        nodes_3: *mut Node,
+        nodes_2: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.to_node_ptr(), nodes_3] };
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.to_node_ptr(), nodes_2] };
         Self::new_node_with_input_count(
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -131,7 +131,7 @@ impl TFGraph {
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 1>::data(&raw mut nodes_arr),
+            array::<*mut Node, 1>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -141,17 +141,17 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<T>,
-        nodes_3: Effect,
-        nodes_4: Control,
+        nodes_2: Effect,
+        nodes_3: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 3> {
-            __elems: [nodes.to_node_ptr(), nodes_3.base.to_node_ptr(), nodes_4.base.to_node_ptr()],
+            __elems: [nodes.to_node_ptr(), nodes_2.base.to_node_ptr(), nodes_3.base.to_node_ptr()],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -161,14 +161,14 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<T>,
-        nodes_3: Effect,
+        nodes_2: Effect,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.to_node_ptr(), nodes_3.base.to_node_ptr()] };
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.to_node_ptr(), nodes_2.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -178,15 +178,15 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<T>,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes.to_node_ptr(), nodes_3, nodes_4] };
+        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes.to_node_ptr(), nodes_2, nodes_3] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -196,23 +196,23 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<T>,
-        nodes_3: TNode<U>,
-        nodes_4: Effect,
-        nodes_5: Control,
+        nodes_2: TNode<U>,
+        nodes_3: Effect,
+        nodes_4: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 4> {
             __elems: [
                 nodes.to_node_ptr(),
-                nodes_3.to_node_ptr(),
+                nodes_2.to_node_ptr(),
+                nodes_3.base.to_node_ptr(),
                 nodes_4.base.to_node_ptr(),
-                nodes_5.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 4>::data(&raw mut nodes_arr),
+            array::<*mut Node, 4>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -222,25 +222,25 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<T>,
-        nodes_3: TNodeNumber,
-        nodes_4: TNode<U>,
-        nodes_5: Effect,
-        nodes_6: Control,
+        nodes_2: TNode<Number>,
+        nodes_3: TNode<U>,
+        nodes_4: Effect,
+        nodes_5: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 5> {
             __elems: [
                 nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
                 nodes_3.to_node_ptr(),
-                nodes_4.to_node_ptr(),
+                nodes_4.base.to_node_ptr(),
                 nodes_5.base.to_node_ptr(),
-                nodes_6.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 5>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 5>::data(&raw mut nodes_arr),
+            array::<*mut Node, 5>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -250,248 +250,16 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Object>,
-        nodes_3: TNode<T>,
-        nodes_4: TNode<Object>,
-        nodes_5: *mut Node,
-        nodes_6: Effect,
-        nodes_7: Control,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 6> {
-            __elems: [
-                nodes.to_node_ptr(),
-                nodes_3.to_node_ptr(),
-                nodes_4.to_node_ptr(),
-                nodes_5,
-                nodes_6.base.to_node_ptr(),
-                nodes_7.base.to_node_ptr(),
-            ],
-        };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node_t_node_operator<T: Copy>(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: TNode<T>,
-        nodes_3: TNode<T>,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.to_node_ptr(), nodes_3.to_node_ptr()] };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node_t_node_node_operator<T: Copy>(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: *mut Node,
-        nodes_3: TNode<T>,
-        nodes_4: *mut Node,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes, nodes_3.to_node_ptr(), nodes_4] };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node<T: Copy>(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: *mut Node,
-        nodes_3: TNode<T>,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes, nodes_3.to_node_ptr()] };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node_t_node_node_node<T: Copy>(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: *mut Node,
-        nodes_3: TNode<T>,
-        nodes_4: *mut Node,
-        nodes_5: *mut Node,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 4> { __elems: [nodes, nodes_3.to_node_ptr(), nodes_4, nodes_5] };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 4>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node_node_t_node_node<T: Copy>(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: *mut Node,
-        nodes_3: *mut Node,
-        nodes_4: TNode<T>,
-        nodes_5: *mut Node,
-        nodes_6: FrameState,
-        nodes_7: *mut Node,
-        nodes_8: *mut Node,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 7> {
-            __elems: [
-                nodes,
-                nodes_3,
-                nodes_4.to_node_ptr(),
-                nodes_5,
-                nodes_6.base.base.to_node_ptr(),
-                nodes_7,
-                nodes_8,
-            ],
-        };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            array::<*mut Node, 7>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 7>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node_node_t_node_operator<T: Copy>(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: *mut Node,
-        nodes_3: *mut Node,
-        nodes_4: TNode<T>,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes, nodes_3, nodes_4.to_node_ptr()] };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node_object(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: TNode<InstructionStream>,
+        nodes_2: TNode<T>,
         nodes_3: TNode<Object>,
-        nodes_4: Effect,
-    ) -> *mut Node {
-        let mut nodes_arr =
-            array::<*mut Node, 3> { __elems: [nodes.to_node_ptr(), nodes_3.to_node_ptr(), nodes_4.base.to_node_ptr()] };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node_fixed_array_base(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: TNode<JSArray>,
-        nodes_3: TNode<FixedArrayBase>,
-        nodes_4: TNodeNumber,
-        nodes_5: TNodeNumber,
-        nodes_6: Effect,
-        nodes_7: Control,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 6> {
-            __elems: [
-                nodes.to_node_ptr(),
-                nodes_3.to_node_ptr(),
-                nodes_4.to_node_ptr(),
-                nodes_5.to_node_ptr(),
-                nodes_6.base.to_node_ptr(),
-                nodes_7.base.to_node_ptr(),
-            ],
-        };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node_undefined_js_function(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: TNode<JSFunction>,
-        nodes_3: TNode<Undefined>,
-        nodes_4: TNode<Object>,
-        nodes_5: *mut Node,
-        nodes_6: TNode<Object>,
-        nodes_7: FrameState,
-        nodes_8: Effect,
-        nodes_9: Control,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 8> {
-            __elems: [
-                nodes.to_node_ptr(),
-                nodes_3.to_node_ptr(),
-                nodes_4.to_node_ptr(),
-                nodes_5,
-                nodes_6.to_node_ptr(),
-                nodes_7.base.base.to_node_ptr(),
-                nodes_8.base.to_node_ptr(),
-                nodes_9.base.to_node_ptr(),
-            ],
-        };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            array::<*mut Node, 8>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 8>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node_context(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: TNode<Object>,
-        nodes_3: TNode<Context>,
         nodes_4: *mut Node,
         nodes_5: Effect,
         nodes_6: Control,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 5> {
+        let mut nodes_arr = array::<*mut Node, 6> {
             __elems: [
                 nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
                 nodes_3.to_node_ptr(),
                 nodes_4,
                 nodes_5.base.to_node_ptr(),
@@ -501,8 +269,240 @@ impl TFGraph {
         Self::new_node_with_input_count(
             this,
             op,
+            array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_t_node_operator<T: Copy>(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: TNode<T>,
+        nodes_2: TNode<T>,
+    ) -> *mut Node {
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.to_node_ptr(), nodes_2.to_node_ptr()] };
+        Self::new_node_with_input_count(
+            this,
+            op,
+            nodes_arr.size() as i32,
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_t_node_node_operator<T: Copy>(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: *mut Node,
+        nodes_2: TNode<T>,
+        nodes_3: *mut Node,
+    ) -> *mut Node {
+        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes, nodes_2.to_node_ptr(), nodes_3] };
+        Self::new_node_with_input_count(
+            this,
+            op,
+            array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node<T: Copy>(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: *mut Node,
+        nodes_2: TNode<T>,
+    ) -> *mut Node {
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes, nodes_2.to_node_ptr()] };
+        Self::new_node_with_input_count(
+            this,
+            op,
+            nodes_arr.size() as i32,
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_t_node_node_node<T: Copy>(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: *mut Node,
+        nodes_2: TNode<T>,
+        nodes_3: *mut Node,
+        nodes_4: *mut Node,
+    ) -> *mut Node {
+        let mut nodes_arr = array::<*mut Node, 4> { __elems: [nodes, nodes_2.to_node_ptr(), nodes_3, nodes_4] };
+        Self::new_node_with_input_count(
+            this,
+            op,
+            array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
+            array::<*mut Node, 4>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_node_t_node_node<T: Copy>(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: *mut Node,
+        nodes_2: *mut Node,
+        nodes_3: TNode<T>,
+        nodes_4: *mut Node,
+        nodes_5: FrameState,
+        nodes_6: *mut Node,
+        nodes_7: *mut Node,
+    ) -> *mut Node {
+        let mut nodes_arr = array::<*mut Node, 7> {
+            __elems: [
+                nodes,
+                nodes_2,
+                nodes_3.to_node_ptr(),
+                nodes_4,
+                nodes_5.base.base.to_node_ptr(),
+                nodes_6,
+                nodes_7,
+            ],
+        };
+        Self::new_node_with_input_count(
+            this,
+            op,
+            array::<*mut Node, 7>::size_2(&raw const nodes_arr) as i32,
+            array::<*mut Node, 7>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_node_t_node_operator<T: Copy>(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: *mut Node,
+        nodes_2: *mut Node,
+        nodes_3: TNode<T>,
+    ) -> *mut Node {
+        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes, nodes_2, nodes_3.to_node_ptr()] };
+        Self::new_node_with_input_count(
+            this,
+            op,
+            array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_object(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: TNode<InstructionStream>,
+        nodes_2: TNode<Object>,
+        nodes_3: Effect,
+    ) -> *mut Node {
+        let mut nodes_arr =
+            array::<*mut Node, 3> { __elems: [nodes.to_node_ptr(), nodes_2.to_node_ptr(), nodes_3.base.to_node_ptr()] };
+        Self::new_node_with_input_count(
+            this,
+            op,
+            array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_fixed_array_base(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: TNode<JSArray>,
+        nodes_2: TNode<FixedArrayBase>,
+        nodes_3: TNode<Number>,
+        nodes_4: TNode<Number>,
+        nodes_5: Effect,
+        nodes_6: Control,
+    ) -> *mut Node {
+        let mut nodes_arr = array::<*mut Node, 6> {
+            __elems: [
+                nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
+                nodes_3.to_node_ptr(),
+                nodes_4.to_node_ptr(),
+                nodes_5.base.to_node_ptr(),
+                nodes_6.base.to_node_ptr(),
+            ],
+        };
+        Self::new_node_with_input_count(
+            this,
+            op,
+            array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_undefined_js_function(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: TNode<JSFunction>,
+        nodes_2: TNode<Undefined>,
+        nodes_3: TNode<Object>,
+        nodes_4: *mut Node,
+        nodes_5: TNode<Object>,
+        nodes_6: FrameState,
+        nodes_7: Effect,
+        nodes_8: Control,
+    ) -> *mut Node {
+        let mut nodes_arr = array::<*mut Node, 8> {
+            __elems: [
+                nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
+                nodes_3.to_node_ptr(),
+                nodes_4,
+                nodes_5.to_node_ptr(),
+                nodes_6.base.base.to_node_ptr(),
+                nodes_7.base.to_node_ptr(),
+                nodes_8.base.to_node_ptr(),
+            ],
+        };
+        Self::new_node_with_input_count(
+            this,
+            op,
+            array::<*mut Node, 8>::size_2(&raw const nodes_arr) as i32,
+            array::<*mut Node, 8>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_context(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: TNode<Object>,
+        nodes_2: TNode<Context>,
+        nodes_3: *mut Node,
+        nodes_4: Effect,
+        nodes_5: Control,
+    ) -> *mut Node {
+        let mut nodes_arr = array::<*mut Node, 5> {
+            __elems: [
+                nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
+                nodes_3,
+                nodes_4.base.to_node_ptr(),
+                nodes_5.base.to_node_ptr(),
+            ],
+        };
+        Self::new_node_with_input_count(
+            this,
+            op,
             array::<*mut Node, 5>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 5>::data(&raw mut nodes_arr),
+            array::<*mut Node, 5>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -512,27 +512,27 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Object>,
-        nodes_3: TNode<Object>,
-        nodes_4: TNode<Context>,
-        nodes_5: FrameState,
-        nodes_6: Effect,
-        nodes_7: Control,
+        nodes_2: TNode<Object>,
+        nodes_3: TNode<Context>,
+        nodes_4: FrameState,
+        nodes_5: Effect,
+        nodes_6: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 6> {
             __elems: [
                 nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
                 nodes_3.to_node_ptr(),
-                nodes_4.to_node_ptr(),
-                nodes_5.base.base.to_node_ptr(),
+                nodes_4.base.base.to_node_ptr(),
+                nodes_5.base.to_node_ptr(),
                 nodes_6.base.to_node_ptr(),
-                nodes_7.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -542,6 +542,43 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Object>,
+        nodes_2: TNode<Object>,
+        nodes_3: TNode<Object>,
+        nodes_4: TNode<Object>,
+        nodes_5: TNode<HeapObject>,
+        nodes_6: TNode<Context>,
+        nodes_7: FrameState,
+        nodes_8: Effect,
+        nodes_9: Control,
+    ) -> *mut Node {
+        let mut nodes_arr = array::<*mut Node, 9> {
+            __elems: [
+                nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
+                nodes_3.to_node_ptr(),
+                nodes_4.to_node_ptr(),
+                nodes_5.to_node_ptr(),
+                nodes_6.to_node_ptr(),
+                nodes_7.base.base.to_node_ptr(),
+                nodes_8.base.to_node_ptr(),
+                nodes_9.base.to_node_ptr(),
+            ],
+        };
+        Self::new_node_with_input_count(
+            this,
+            op,
+            array::<*mut Node, 9>::size_2(&raw const nodes_arr) as i32,
+            array::<*mut Node, 9>::data_mut(&raw mut nodes_arr),
+            false,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_object_operator(
+        this: *mut Self,
+        op: *const Operator,
+        nodes: TNode<Object>,
+        nodes_2: TNode<Object>,
         nodes_3: TNode<Object>,
         nodes_4: TNode<Object>,
         nodes_5: TNode<Object>,
@@ -551,9 +588,10 @@ impl TFGraph {
         nodes_9: Effect,
         nodes_10: Control,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 9> {
+        let mut nodes_arr = array::<*mut Node, 10> {
             __elems: [
                 nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
                 nodes_3.to_node_ptr(),
                 nodes_4.to_node_ptr(),
                 nodes_5.to_node_ptr(),
@@ -567,17 +605,18 @@ impl TFGraph {
         Self::new_node_with_input_count(
             this,
             op,
-            array::<*mut Node, 9>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 9>::data(&raw mut nodes_arr),
+            array::<*mut Node, 10>::size_2(&raw const nodes_arr) as i32,
+            array::<*mut Node, 10>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
 
     #[inline]
-    pub unsafe fn new_node_object_operator(
+    pub unsafe fn new_node_object_control(
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Object>,
+        nodes_2: TNode<Object>,
         nodes_3: TNode<Object>,
         nodes_4: TNode<Object>,
         nodes_5: TNode<Object>,
@@ -588,9 +627,10 @@ impl TFGraph {
         nodes_10: Effect,
         nodes_11: Control,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 10> {
+        let mut nodes_arr = array::<*mut Node, 11> {
             __elems: [
                 nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
                 nodes_3.to_node_ptr(),
                 nodes_4.to_node_ptr(),
                 nodes_5.to_node_ptr(),
@@ -605,48 +645,8 @@ impl TFGraph {
         Self::new_node_with_input_count(
             this,
             op,
-            array::<*mut Node, 10>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 10>::data(&raw mut nodes_arr),
-            false,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn new_node_object_control(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: TNode<Object>,
-        nodes_3: TNode<Object>,
-        nodes_4: TNode<Object>,
-        nodes_5: TNode<Object>,
-        nodes_6: TNode<Object>,
-        nodes_7: TNode<Object>,
-        nodes_8: TNode<HeapObject>,
-        nodes_9: TNode<Context>,
-        nodes_10: FrameState,
-        nodes_11: Effect,
-        nodes_12: Control,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 11> {
-            __elems: [
-                nodes.to_node_ptr(),
-                nodes_3.to_node_ptr(),
-                nodes_4.to_node_ptr(),
-                nodes_5.to_node_ptr(),
-                nodes_6.to_node_ptr(),
-                nodes_7.to_node_ptr(),
-                nodes_8.to_node_ptr(),
-                nodes_9.to_node_ptr(),
-                nodes_10.base.base.to_node_ptr(),
-                nodes_11.base.to_node_ptr(),
-                nodes_12.base.to_node_ptr(),
-            ],
-        };
-        Self::new_node_with_input_count(
-            this,
-            op,
             array::<*mut Node, 11>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 11>::data(&raw mut nodes_arr),
+            array::<*mut Node, 11>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -656,29 +656,29 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Object>,
-        nodes_3: TNode<Object>,
-        nodes_4: TNodeNumber,
-        nodes_5: TNode<Context>,
-        nodes_6: FrameState,
-        nodes_7: Effect,
-        nodes_8: Control,
+        nodes_2: TNode<Object>,
+        nodes_3: TNode<Number>,
+        nodes_4: TNode<Context>,
+        nodes_5: FrameState,
+        nodes_6: Effect,
+        nodes_7: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 7> {
             __elems: [
                 nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
                 nodes_3.to_node_ptr(),
                 nodes_4.to_node_ptr(),
-                nodes_5.to_node_ptr(),
-                nodes_6.base.base.to_node_ptr(),
+                nodes_5.base.base.to_node_ptr(),
+                nodes_6.base.to_node_ptr(),
                 nodes_7.base.to_node_ptr(),
-                nodes_8.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 7>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 7>::data(&raw mut nodes_arr),
+            array::<*mut Node, 7>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -688,19 +688,19 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Object>,
-        nodes_3: TNode<Object>,
-        nodes_4: FrameState,
+        nodes_2: TNode<Object>,
+        nodes_3: FrameState,
+        nodes_4: *mut Node,
         nodes_5: *mut Node,
-        nodes_6: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 5> {
-            __elems: [nodes.to_node_ptr(), nodes_3.to_node_ptr(), nodes_4.base.base.to_node_ptr(), nodes_5, nodes_6],
+            __elems: [nodes.to_node_ptr(), nodes_2.to_node_ptr(), nodes_3.base.base.to_node_ptr(), nodes_4, nodes_5],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 5>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 5>::data(&raw mut nodes_arr),
+            array::<*mut Node, 5>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -710,33 +710,33 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Object>,
-        nodes_3: TNode<Undefined>,
+        nodes_2: TNode<Undefined>,
+        nodes_3: TNode<JSFunction>,
         nodes_4: TNode<JSFunction>,
-        nodes_5: TNode<JSFunction>,
-        nodes_6: *mut Node,
-        nodes_7: TNode<Object>,
-        nodes_8: FrameState,
-        nodes_9: Effect,
-        nodes_10: Control,
+        nodes_5: *mut Node,
+        nodes_6: TNode<Object>,
+        nodes_7: FrameState,
+        nodes_8: Effect,
+        nodes_9: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 9> {
             __elems: [
                 nodes.to_node_ptr(),
+                nodes_2.to_node_ptr(),
                 nodes_3.to_node_ptr(),
                 nodes_4.to_node_ptr(),
-                nodes_5.to_node_ptr(),
-                nodes_6,
-                nodes_7.to_node_ptr(),
-                nodes_8.base.base.to_node_ptr(),
+                nodes_5,
+                nodes_6.to_node_ptr(),
+                nodes_7.base.base.to_node_ptr(),
+                nodes_8.base.to_node_ptr(),
                 nodes_9.base.to_node_ptr(),
-                nodes_10.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 9>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 9>::data(&raw mut nodes_arr),
+            array::<*mut Node, 9>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -746,17 +746,17 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Object>,
-        nodes_3: FrameState,
+        nodes_2: FrameState,
+        nodes_3: *mut Node,
         nodes_4: *mut Node,
-        nodes_5: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 4> { __elems: [nodes.to_node_ptr(), nodes_3.base.base.to_node_ptr(), nodes_4, nodes_5] };
+            array::<*mut Node, 4> { __elems: [nodes.to_node_ptr(), nodes_2.base.base.to_node_ptr(), nodes_3, nodes_4] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 4>::data(&raw mut nodes_arr),
+            array::<*mut Node, 4>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -766,19 +766,19 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Object>,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
-        nodes_5: Effect,
-        nodes_6: Control,
+        nodes_4: Effect,
+        nodes_5: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 5> {
-            __elems: [nodes.to_node_ptr(), nodes_3, nodes_4, nodes_5.base.to_node_ptr(), nodes_6.base.to_node_ptr()],
+            __elems: [nodes.to_node_ptr(), nodes_2, nodes_3, nodes_4.base.to_node_ptr(), nodes_5.base.to_node_ptr()],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 5>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 5>::data(&raw mut nodes_arr),
+            array::<*mut Node, 5>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -788,18 +788,18 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Undefined>,
-        nodes_3: TNode<True>,
-        nodes_4: *mut Node,
-        nodes_5: Effect,
+        nodes_2: TNode<True>,
+        nodes_3: *mut Node,
+        nodes_4: Effect,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 4> {
-            __elems: [nodes.to_node_ptr(), nodes_3.to_node_ptr(), nodes_4, nodes_5.base.to_node_ptr()],
+            __elems: [nodes.to_node_ptr(), nodes_2.to_node_ptr(), nodes_3, nodes_4.base.to_node_ptr()],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 4>::data(&raw mut nodes_arr),
+            array::<*mut Node, 4>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -809,17 +809,17 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Undefined>,
-        nodes_3: TNode<True>,
+        nodes_2: TNode<True>,
+        nodes_3: *mut Node,
         nodes_4: *mut Node,
-        nodes_5: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 4> { __elems: [nodes.to_node_ptr(), nodes_3.to_node_ptr(), nodes_4, nodes_5] };
+            array::<*mut Node, 4> { __elems: [nodes.to_node_ptr(), nodes_2.to_node_ptr(), nodes_3, nodes_4] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 4>::data(&raw mut nodes_arr),
+            array::<*mut Node, 4>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -829,16 +829,16 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: TNode<Word32T>,
+        nodes_2: TNode<UintPtrT>,
         nodes_3: TNode<UintPtrT>,
-        nodes_4: TNode<UintPtrT>,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 3> { __elems: [nodes.to_node_ptr(), nodes_3.to_node_ptr(), nodes_4.to_node_ptr()] };
+            array::<*mut Node, 3> { __elems: [nodes.to_node_ptr(), nodes_2.to_node_ptr(), nodes_3.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -848,14 +848,14 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: Control,
-        nodes_3: Control,
+        nodes_2: Control,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.base.to_node_ptr(), nodes_3.base.to_node_ptr()] };
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.base.to_node_ptr(), nodes_2.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -865,14 +865,14 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: Control,
-        nodes_3: *mut Node,
+        nodes_2: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.base.to_node_ptr(), nodes_3] };
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.base.to_node_ptr(), nodes_2] };
         Self::new_node_with_input_count(
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -884,7 +884,7 @@ impl TFGraph {
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 1>::data(&raw mut nodes_arr),
+            array::<*mut Node, 1>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -894,14 +894,14 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: Effect,
-        nodes_3: Control,
+        nodes_2: Control,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.base.to_node_ptr(), nodes_3.base.to_node_ptr()] };
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes.base.to_node_ptr(), nodes_2.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -911,16 +911,16 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: Effect,
-        nodes_3: Effect,
-        nodes_4: *mut Node,
+        nodes_2: Effect,
+        nodes_3: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 3> { __elems: [nodes.base.to_node_ptr(), nodes_3.base.to_node_ptr(), nodes_4] };
+            array::<*mut Node, 3> { __elems: [nodes.base.to_node_ptr(), nodes_2.base.to_node_ptr(), nodes_3] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -930,16 +930,16 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: Effect,
-        nodes_3: *mut Node,
-        nodes_4: Control,
+        nodes_2: *mut Node,
+        nodes_3: Control,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 3> { __elems: [nodes.base.to_node_ptr(), nodes_3, nodes_4.base.to_node_ptr()] };
+            array::<*mut Node, 3> { __elems: [nodes.base.to_node_ptr(), nodes_2, nodes_3.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -951,7 +951,7 @@ impl TFGraph {
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 1>::data(&raw mut nodes_arr),
+            array::<*mut Node, 1>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -961,17 +961,17 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: FrameState,
-        nodes_3: Effect,
-        nodes_4: Control,
+        nodes_2: Effect,
+        nodes_3: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 3> {
-            __elems: [nodes.base.base.to_node_ptr(), nodes_3.base.to_node_ptr(), nodes_4.base.to_node_ptr()],
+            __elems: [nodes.base.base.to_node_ptr(), nodes_2.base.to_node_ptr(), nodes_3.base.to_node_ptr()],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -981,15 +981,15 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: FrameState,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes.base.base.to_node_ptr(), nodes_3, nodes_4] };
+        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes.base.base.to_node_ptr(), nodes_2, nodes_3] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -999,18 +999,18 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: TNode<Hole>,
-        nodes_4: Effect,
-        nodes_5: Control,
+        nodes_2: TNode<Hole>,
+        nodes_3: Effect,
+        nodes_4: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 4> {
-            __elems: [nodes, nodes_3.to_node_ptr(), nodes_4.base.to_node_ptr(), nodes_5.base.to_node_ptr()],
+            __elems: [nodes, nodes_2.to_node_ptr(), nodes_3.base.to_node_ptr(), nodes_4.base.to_node_ptr()],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 4>::data(&raw mut nodes_arr),
+            array::<*mut Node, 4>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1020,31 +1020,31 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: TNode<JSArray>,
-        nodes_4: TNode<Object>,
-        nodes_5: TNode<HeapObject>,
-        nodes_6: TNode<Context>,
-        nodes_7: FrameState,
-        nodes_8: Effect,
-        nodes_9: Control,
+        nodes_2: TNode<JSArray>,
+        nodes_3: TNode<Object>,
+        nodes_4: TNode<HeapObject>,
+        nodes_5: TNode<Context>,
+        nodes_6: FrameState,
+        nodes_7: Effect,
+        nodes_8: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 8> {
             __elems: [
                 nodes,
+                nodes_2.to_node_ptr(),
                 nodes_3.to_node_ptr(),
                 nodes_4.to_node_ptr(),
                 nodes_5.to_node_ptr(),
-                nodes_6.to_node_ptr(),
-                nodes_7.base.base.to_node_ptr(),
+                nodes_6.base.base.to_node_ptr(),
+                nodes_7.base.to_node_ptr(),
                 nodes_8.base.to_node_ptr(),
-                nodes_9.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 8>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 8>::data(&raw mut nodes_arr),
+            array::<*mut Node, 8>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1054,29 +1054,29 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: TNode<Object>,
-        nodes_4: TNode<HeapObject>,
-        nodes_5: TNode<Object>,
-        nodes_6: *mut Node,
-        nodes_7: Effect,
-        nodes_8: Control,
+        nodes_2: TNode<Object>,
+        nodes_3: TNode<HeapObject>,
+        nodes_4: TNode<Object>,
+        nodes_5: *mut Node,
+        nodes_6: Effect,
+        nodes_7: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 7> {
             __elems: [
                 nodes,
+                nodes_2.to_node_ptr(),
                 nodes_3.to_node_ptr(),
                 nodes_4.to_node_ptr(),
-                nodes_5.to_node_ptr(),
-                nodes_6,
+                nodes_5,
+                nodes_6.base.to_node_ptr(),
                 nodes_7.base.to_node_ptr(),
-                nodes_8.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 7>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 7>::data(&raw mut nodes_arr),
+            array::<*mut Node, 7>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1086,37 +1086,37 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: TNode<Undefined>,
+        nodes_2: TNode<Undefined>,
+        nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
         nodes_6: *mut Node,
         nodes_7: *mut Node,
         nodes_8: *mut Node,
-        nodes_9: *mut Node,
-        nodes_10: FrameState,
+        nodes_9: FrameState,
+        nodes_10: *mut Node,
         nodes_11: *mut Node,
-        nodes_12: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 11> {
             __elems: [
                 nodes,
-                nodes_3.to_node_ptr(),
+                nodes_2.to_node_ptr(),
+                nodes_3,
                 nodes_4,
                 nodes_5,
                 nodes_6,
                 nodes_7,
                 nodes_8,
-                nodes_9,
-                nodes_10.base.base.to_node_ptr(),
+                nodes_9.base.base.to_node_ptr(),
+                nodes_10,
                 nodes_11,
-                nodes_12,
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 11>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 11>::data(&raw mut nodes_arr),
+            array::<*mut Node, 11>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1126,20 +1126,20 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: TNode<UntaggedT>,
         nodes_3: TNode<UntaggedT>,
-        nodes_4: TNode<UntaggedT>,
+        nodes_4: *mut Node,
         nodes_5: *mut Node,
         nodes_6: *mut Node,
-        nodes_7: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 6> {
-            __elems: [nodes, nodes_3.to_node_ptr(), nodes_4.to_node_ptr(), nodes_5, nodes_6, nodes_7],
+            __elems: [nodes, nodes_2.to_node_ptr(), nodes_3.to_node_ptr(), nodes_4, nodes_5, nodes_6],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1149,14 +1149,14 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: Control,
+        nodes_2: Control,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes, nodes_3.base.to_node_ptr()] };
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes, nodes_2.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1166,16 +1166,16 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: Effect,
-        nodes_4: Control,
+        nodes_2: Effect,
+        nodes_3: Control,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 3> { __elems: [nodes, nodes_3.base.to_node_ptr(), nodes_4.base.to_node_ptr()] };
+            array::<*mut Node, 3> { __elems: [nodes, nodes_2.base.to_node_ptr(), nodes_3.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1185,15 +1185,15 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: Effect,
-        nodes_4: *mut Node,
+        nodes_2: Effect,
+        nodes_3: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes, nodes_3.base.to_node_ptr(), nodes_4] };
+        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes, nodes_2.base.to_node_ptr(), nodes_3] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1203,14 +1203,14 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: Effect,
+        nodes_2: Effect,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes, nodes_3.base.to_node_ptr()] };
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes, nodes_2.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1220,18 +1220,18 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: *mut Node,
-        nodes_4: TNode<Hole>,
+        nodes_2: *mut Node,
+        nodes_3: TNode<Hole>,
+        nodes_4: *mut Node,
         nodes_5: *mut Node,
-        nodes_6: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 5> { __elems: [nodes, nodes_3, nodes_4.to_node_ptr(), nodes_5, nodes_6] };
+            array::<*mut Node, 5> { __elems: [nodes, nodes_2, nodes_3.to_node_ptr(), nodes_4, nodes_5] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 5>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 5>::data(&raw mut nodes_arr),
+            array::<*mut Node, 5>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1241,27 +1241,27 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: *mut Node,
-        nodes_4: TNode<Object>,
-        nodes_5: FrameState,
-        nodes_6: Effect,
-        nodes_7: *mut Node,
+        nodes_2: *mut Node,
+        nodes_3: TNode<Object>,
+        nodes_4: FrameState,
+        nodes_5: Effect,
+        nodes_6: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 6> {
             __elems: [
                 nodes,
-                nodes_3,
-                nodes_4.to_node_ptr(),
-                nodes_5.base.base.to_node_ptr(),
-                nodes_6.base.to_node_ptr(),
-                nodes_7,
+                nodes_2,
+                nodes_3.to_node_ptr(),
+                nodes_4.base.base.to_node_ptr(),
+                nodes_5.base.to_node_ptr(),
+                nodes_6,
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1271,27 +1271,27 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: *mut Node,
-        nodes_4: TNode<Object>,
-        nodes_5: FrameState,
-        nodes_6: *mut Node,
-        nodes_7: Control,
+        nodes_2: *mut Node,
+        nodes_3: TNode<Object>,
+        nodes_4: FrameState,
+        nodes_5: *mut Node,
+        nodes_6: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 6> {
             __elems: [
                 nodes,
-                nodes_3,
-                nodes_4.to_node_ptr(),
-                nodes_5.base.base.to_node_ptr(),
-                nodes_6,
-                nodes_7.base.to_node_ptr(),
+                nodes_2,
+                nodes_3.to_node_ptr(),
+                nodes_4.base.base.to_node_ptr(),
+                nodes_5,
+                nodes_6.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1301,15 +1301,15 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: *mut Node,
-        nodes_4: Control,
+        nodes_2: *mut Node,
+        nodes_3: Control,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes, nodes_3, nodes_4.base.to_node_ptr()] };
+        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes, nodes_2, nodes_3.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1319,17 +1319,17 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: *mut Node,
-        nodes_4: Effect,
-        nodes_5: Control,
+        nodes_2: *mut Node,
+        nodes_3: Effect,
+        nodes_4: Control,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 4> { __elems: [nodes, nodes_3, nodes_4.base.to_node_ptr(), nodes_5.base.to_node_ptr()] };
+            array::<*mut Node, 4> { __elems: [nodes, nodes_2, nodes_3.base.to_node_ptr(), nodes_4.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 4>::data(&raw mut nodes_arr),
+            array::<*mut Node, 4>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1339,18 +1339,18 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: *mut Node,
-        nodes_4: FrameState,
+        nodes_2: *mut Node,
+        nodes_3: FrameState,
+        nodes_4: *mut Node,
         nodes_5: *mut Node,
-        nodes_6: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 5> { __elems: [nodes, nodes_3, nodes_4.base.base.to_node_ptr(), nodes_5, nodes_6] };
+            array::<*mut Node, 5> { __elems: [nodes, nodes_2, nodes_3.base.base.to_node_ptr(), nodes_4, nodes_5] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 5>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 5>::data(&raw mut nodes_arr),
+            array::<*mut Node, 5>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1360,31 +1360,31 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
-        nodes_5: TNode<HeapObject>,
-        nodes_6: *mut Node,
-        nodes_7: FrameState,
+        nodes_4: TNode<HeapObject>,
+        nodes_5: *mut Node,
+        nodes_6: FrameState,
+        nodes_7: *mut Node,
         nodes_8: *mut Node,
-        nodes_9: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 8> {
             __elems: [
                 nodes,
+                nodes_2,
                 nodes_3,
-                nodes_4,
-                nodes_5.to_node_ptr(),
-                nodes_6,
-                nodes_7.base.base.to_node_ptr(),
+                nodes_4.to_node_ptr(),
+                nodes_5,
+                nodes_6.base.base.to_node_ptr(),
+                nodes_7,
                 nodes_8,
-                nodes_9,
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 8>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 8>::data(&raw mut nodes_arr),
+            array::<*mut Node, 8>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1394,19 +1394,19 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
-        nodes_5: TNodeNumber,
-        nodes_6: Effect,
+        nodes_4: TNode<Number>,
+        nodes_5: Effect,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 5> {
-            __elems: [nodes, nodes_3, nodes_4, nodes_5.to_node_ptr(), nodes_6.base.to_node_ptr()],
+            __elems: [nodes, nodes_2, nodes_3, nodes_4.to_node_ptr(), nodes_5.base.to_node_ptr()],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 5>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 5>::data(&raw mut nodes_arr),
+            array::<*mut Node, 5>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1416,16 +1416,16 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
-        nodes_5: Control,
+        nodes_4: Control,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 4> { __elems: [nodes, nodes_3, nodes_4, nodes_5.base.to_node_ptr()] };
+        let mut nodes_arr = array::<*mut Node, 4> { __elems: [nodes, nodes_2, nodes_3, nodes_4.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 4>::data(&raw mut nodes_arr),
+            array::<*mut Node, 4>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1435,19 +1435,19 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
-        nodes_5: Effect,
-        nodes_6: Control,
+        nodes_4: Effect,
+        nodes_5: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 5> {
-            __elems: [nodes, nodes_3, nodes_4, nodes_5.base.to_node_ptr(), nodes_6.base.to_node_ptr()],
+            __elems: [nodes, nodes_2, nodes_3, nodes_4.base.to_node_ptr(), nodes_5.base.to_node_ptr()],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 5>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 5>::data(&raw mut nodes_arr),
+            array::<*mut Node, 5>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1457,19 +1457,19 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
-        nodes_5: Effect,
-        nodes_6: StartNode,
+        nodes_4: Effect,
+        nodes_5: StartNode,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 5> {
-            __elems: [nodes, nodes_3, nodes_4, nodes_5.base.to_node_ptr(), nodes_6.base.base.to_node_ptr()],
+            __elems: [nodes, nodes_2, nodes_3, nodes_4.base.to_node_ptr(), nodes_5.base.base.to_node_ptr()],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 5>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 5>::data(&raw mut nodes_arr),
+            array::<*mut Node, 5>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1479,16 +1479,16 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
-        nodes_5: Effect,
+        nodes_4: Effect,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 4> { __elems: [nodes, nodes_3, nodes_4, nodes_5.base.to_node_ptr()] };
+        let mut nodes_arr = array::<*mut Node, 4> { __elems: [nodes, nodes_2, nodes_3, nodes_4.base.to_node_ptr()] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 4>::data(&raw mut nodes_arr),
+            array::<*mut Node, 4>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1498,27 +1498,27 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
-        nodes_5: FrameState,
-        nodes_6: Effect,
-        nodes_7: Control,
+        nodes_4: FrameState,
+        nodes_5: Effect,
+        nodes_6: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 6> {
             __elems: [
                 nodes,
+                nodes_2,
                 nodes_3,
-                nodes_4,
-                nodes_5.base.base.to_node_ptr(),
+                nodes_4.base.base.to_node_ptr(),
+                nodes_5.base.to_node_ptr(),
                 nodes_6.base.to_node_ptr(),
-                nodes_7.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1528,20 +1528,20 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
-        nodes_5: FrameState,
+        nodes_4: FrameState,
+        nodes_5: *mut Node,
         nodes_6: *mut Node,
-        nodes_7: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 6> {
-            __elems: [nodes, nodes_3, nodes_4, nodes_5.base.base.to_node_ptr(), nodes_6, nodes_7],
+            __elems: [nodes, nodes_2, nodes_3, nodes_4.base.base.to_node_ptr(), nodes_5, nodes_6],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1551,20 +1551,20 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
-        nodes_5: *mut Node,
-        nodes_6: Effect,
-        nodes_7: Control,
+        nodes_5: Effect,
+        nodes_6: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 6> {
-            __elems: [nodes, nodes_3, nodes_4, nodes_5, nodes_6.base.to_node_ptr(), nodes_7.base.to_node_ptr()],
+            __elems: [nodes, nodes_2, nodes_3, nodes_4, nodes_5.base.to_node_ptr(), nodes_6.base.to_node_ptr()],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1574,29 +1574,29 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
-        nodes_5: *mut Node,
-        nodes_6: FrameState,
-        nodes_7: Effect,
-        nodes_8: *mut Node,
+        nodes_5: FrameState,
+        nodes_6: Effect,
+        nodes_7: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 7> {
             __elems: [
                 nodes,
+                nodes_2,
                 nodes_3,
                 nodes_4,
-                nodes_5,
-                nodes_6.base.base.to_node_ptr(),
-                nodes_7.base.to_node_ptr(),
-                nodes_8,
+                nodes_5.base.base.to_node_ptr(),
+                nodes_6.base.to_node_ptr(),
+                nodes_7,
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 7>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 7>::data(&raw mut nodes_arr),
+            array::<*mut Node, 7>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1606,21 +1606,21 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
-        nodes_5: *mut Node,
-        nodes_6: FrameState,
+        nodes_5: FrameState,
+        nodes_6: *mut Node,
         nodes_7: *mut Node,
-        nodes_8: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 7> {
-            __elems: [nodes, nodes_3, nodes_4, nodes_5, nodes_6.base.base.to_node_ptr(), nodes_7, nodes_8],
+            __elems: [nodes, nodes_2, nodes_3, nodes_4, nodes_5.base.base.to_node_ptr(), nodes_6, nodes_7],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 7>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 7>::data(&raw mut nodes_arr),
+            array::<*mut Node, 7>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1630,29 +1630,29 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
-        nodes_6: *mut Node,
-        nodes_7: Effect,
-        nodes_8: Control,
+        nodes_6: Effect,
+        nodes_7: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 7> {
             __elems: [
                 nodes,
+                nodes_2,
                 nodes_3,
                 nodes_4,
                 nodes_5,
-                nodes_6,
+                nodes_6.base.to_node_ptr(),
                 nodes_7.base.to_node_ptr(),
-                nodes_8.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 7>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 7>::data(&raw mut nodes_arr),
+            array::<*mut Node, 7>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1662,31 +1662,31 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
-        nodes_6: *mut Node,
-        nodes_7: FrameState,
-        nodes_8: Effect,
-        nodes_9: Control,
+        nodes_6: FrameState,
+        nodes_7: Effect,
+        nodes_8: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 8> {
             __elems: [
                 nodes,
+                nodes_2,
                 nodes_3,
                 nodes_4,
                 nodes_5,
-                nodes_6,
-                nodes_7.base.base.to_node_ptr(),
+                nodes_6.base.base.to_node_ptr(),
+                nodes_7.base.to_node_ptr(),
                 nodes_8.base.to_node_ptr(),
-                nodes_9.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 8>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 8>::data(&raw mut nodes_arr),
+            array::<*mut Node, 8>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1696,20 +1696,20 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
-        nodes_6: *mut Node,
-        nodes_7: FrameState,
+        nodes_6: FrameState,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 6> {
-            __elems: [nodes, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7.base.base.to_node_ptr()],
+            __elems: [nodes, nodes_2, nodes_3, nodes_4, nodes_5, nodes_6.base.base.to_node_ptr()],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1719,33 +1719,33 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
         nodes_6: *mut Node,
-        nodes_7: *mut Node,
-        nodes_8: FrameState,
+        nodes_7: FrameState,
+        nodes_8: *mut Node,
         nodes_9: *mut Node,
-        nodes_10: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 9> {
             __elems: [
                 nodes,
+                nodes_2,
                 nodes_3,
                 nodes_4,
                 nodes_5,
                 nodes_6,
-                nodes_7,
-                nodes_8.base.base.to_node_ptr(),
+                nodes_7.base.base.to_node_ptr(),
+                nodes_8,
                 nodes_9,
-                nodes_10,
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 9>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 9>::data(&raw mut nodes_arr),
+            array::<*mut Node, 9>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1755,33 +1755,33 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
         nodes_6: *mut Node,
         nodes_7: *mut Node,
-        nodes_8: *mut Node,
-        nodes_9: Effect,
-        nodes_10: Control,
+        nodes_8: Effect,
+        nodes_9: Control,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 9> {
             __elems: [
                 nodes,
+                nodes_2,
                 nodes_3,
                 nodes_4,
                 nodes_5,
                 nodes_6,
                 nodes_7,
-                nodes_8,
+                nodes_8.base.to_node_ptr(),
                 nodes_9.base.to_node_ptr(),
-                nodes_10.base.to_node_ptr(),
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 9>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 9>::data(&raw mut nodes_arr),
+            array::<*mut Node, 9>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1791,6 +1791,7 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
@@ -1800,18 +1801,17 @@ impl TFGraph {
         nodes_9: *mut Node,
         nodes_10: *mut Node,
         nodes_11: *mut Node,
-        nodes_12: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 11> {
             __elems: [
-                nodes, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7, nodes_8, nodes_9, nodes_10, nodes_11, nodes_12,
+                nodes, nodes_2, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7, nodes_8, nodes_9, nodes_10, nodes_11,
             ],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 11>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 11>::data(&raw mut nodes_arr),
+            array::<*mut Node, 11>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1821,6 +1821,7 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
@@ -1829,16 +1830,15 @@ impl TFGraph {
         nodes_8: *mut Node,
         nodes_9: *mut Node,
         nodes_10: *mut Node,
-        nodes_11: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr = array::<*mut Node, 10> {
-            __elems: [nodes, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7, nodes_8, nodes_9, nodes_10, nodes_11],
+            __elems: [nodes, nodes_2, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7, nodes_8, nodes_9, nodes_10],
         };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 10>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 10>::data(&raw mut nodes_arr),
+            array::<*mut Node, 10>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1848,21 +1848,21 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
         nodes_6: *mut Node,
         nodes_7: *mut Node,
         nodes_8: *mut Node,
-        nodes_9: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 8> { __elems: [nodes, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7, nodes_8, nodes_9] };
+            array::<*mut Node, 8> { __elems: [nodes, nodes_2, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7, nodes_8] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 8>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 8>::data(&raw mut nodes_arr),
+            array::<*mut Node, 8>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1872,20 +1872,20 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
         nodes_6: *mut Node,
         nodes_7: *mut Node,
-        nodes_8: *mut Node,
     ) -> *mut Node {
         let mut nodes_arr =
-            array::<*mut Node, 7> { __elems: [nodes, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7, nodes_8] };
+            array::<*mut Node, 7> { __elems: [nodes, nodes_2, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 7>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 7>::data(&raw mut nodes_arr),
+            array::<*mut Node, 7>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1895,18 +1895,18 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
         nodes_6: *mut Node,
-        nodes_7: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 6> { __elems: [nodes, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7] };
+        let mut nodes_arr = array::<*mut Node, 6> { __elems: [nodes, nodes_2, nodes_3, nodes_4, nodes_5, nodes_6] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 6>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 6>::data(&raw mut nodes_arr),
+            array::<*mut Node, 6>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1916,17 +1916,17 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
         nodes_5: *mut Node,
-        nodes_6: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 5> { __elems: [nodes, nodes_3, nodes_4, nodes_5, nodes_6] };
+        let mut nodes_arr = array::<*mut Node, 5> { __elems: [nodes, nodes_2, nodes_3, nodes_4, nodes_5] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 5>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 5>::data(&raw mut nodes_arr),
+            array::<*mut Node, 5>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1936,16 +1936,16 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
         nodes_4: *mut Node,
-        nodes_5: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 4> { __elems: [nodes, nodes_3, nodes_4, nodes_5] };
+        let mut nodes_arr = array::<*mut Node, 4> { __elems: [nodes, nodes_2, nodes_3, nodes_4] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 4>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 4>::data(&raw mut nodes_arr),
+            array::<*mut Node, 4>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1955,15 +1955,15 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
+        nodes_2: *mut Node,
         nodes_3: *mut Node,
-        nodes_4: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes, nodes_3, nodes_4] };
+        let mut nodes_arr = array::<*mut Node, 3> { __elems: [nodes, nodes_2, nodes_3] };
         Self::new_node_with_input_count(
             this,
             op,
             array::<*mut Node, 3>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 3>::data(&raw mut nodes_arr),
+            array::<*mut Node, 3>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1973,14 +1973,14 @@ impl TFGraph {
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
-        nodes_3: *mut Node,
+        nodes_2: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes, nodes_3] };
+        let mut nodes_arr = array::<*mut Node, 2> { __elems: [nodes, nodes_2] };
         Self::new_node_with_input_count(
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 2>::data(&raw mut nodes_arr),
+            array::<*mut Node, 2>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -1992,7 +1992,7 @@ impl TFGraph {
             this,
             op,
             nodes_arr.size() as i32,
-            array::<*mut Node, 1>::data(&raw mut nodes_arr),
+            array::<*mut Node, 1>::data_mut(&raw mut nodes_arr),
             false,
         )
     }
@@ -2026,10 +2026,15 @@ pub struct GraphDecorator {
 
 impl GraphDecorator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const GRAPH_DECORATOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(GRAPH_DECORATOR_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn decorate(this: *mut Self, node: *mut Node) {
+        ((**(this as *const *const GraphDecoratorVtable)).decorate)(this, node)
+    }
 }
 
 #[repr(C)]
@@ -2062,33 +2067,30 @@ impl TFGraph {
         (*this).next_node_id = 0;
         (*this).decorators = ZoneVector::<*mut GraphDecorator>::new(zone);
         (*this).has_simd = false;
-        (*this).simd_stores = ZoneVector::<*mut Node>::new(zone);
+        (*this).simd_stores = NodeVector::new(zone);
     }
 }
 
-impl Construct for TFGraph {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, zone: *mut Zone) { TFGraph::construct(this, zone) }
-}
+rt::forward!(TFGraph as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
 
 impl TFGraph {
     pub unsafe fn decorate(this: *mut Self, node: *mut Node) {
         for decorator in rt::values(
-            ZoneVector::<*mut GraphDecorator>::begin(&raw mut (*this).decorators),
-            ZoneVector::<*mut GraphDecorator>::end(&raw mut (*this).decorators),
+            ZoneVector::<*mut GraphDecorator>::begin_mut(&raw mut (*this).decorators),
+            ZoneVector::<*mut GraphDecorator>::end_mut(&raw mut (*this).decorators),
         ) {
-            ((**(decorator as *const *const GraphDecoratorVtable)).decorate)(decorator, node);
+            GraphDecorator::decorate(decorator, node);
         }
     }
 
     pub unsafe fn add_decorator(this: *mut Self, decorator: *mut GraphDecorator) {
-        ZoneVector::<*mut GraphDecorator>::push_back(&raw mut (*this).decorators, &raw const decorator);
+        ZoneVector::<*mut GraphDecorator>::push_back_copy(&raw mut (*this).decorators, &raw const decorator);
     }
 
     pub unsafe fn remove_decorator(this: *mut Self, decorator: *mut GraphDecorator) {
         let it = find_ptr::<*mut *mut GraphDecorator, *const *mut GraphDecorator, *mut GraphDecorator>(
-            ZoneVector::<*mut GraphDecorator>::begin(&raw mut (*this).decorators),
-            ZoneVector::<*mut GraphDecorator>::end(&raw mut (*this).decorators),
+            ZoneVector::<*mut GraphDecorator>::begin_mut(&raw mut (*this).decorators),
+            ZoneVector::<*mut GraphDecorator>::end_mut(&raw mut (*this).decorators),
             &raw const decorator,
         );
         ZoneVector::<*mut GraphDecorator>::erase(&raw mut (*this).decorators, it);
@@ -2140,15 +2142,13 @@ impl TFGraph {
         {
             rt::temp!(t, StdoutStream);
             StdoutStream::construct(t.p());
-            shl_4::<StdoutStream, *const AsRPO>(t.live(), &AsRPO::new(this));
+            shl_3::<StdoutStream, *const AsRPO>(t.live(), &AsRPO::new(this));
         }
     }
 
     pub unsafe fn record_simd_store(this: *mut Self, store: *mut Node) {
-        ZoneVector::<*mut Node>::push_back(&raw mut (*this).simd_stores, &raw const store);
+        NodeVector::push_back_copy(&raw mut (*this).simd_stores, &raw const store);
     }
 
-    pub unsafe fn get_simd_store_nodes(this: *mut Self) -> *const ZoneVector<*mut Node> {
-        &raw const (*this).simd_stores
-    }
+    pub unsafe fn get_simd_store_nodes(this: *mut Self) -> *const NodeVector { &raw const (*this).simd_stores }
 }

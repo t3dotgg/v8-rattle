@@ -47,7 +47,7 @@ pub struct NullGuardI8 {
 impl NullGuardI8 {
     #[inline]
     pub unsafe fn guard(v: *const i8) -> *const i8 {
-        if !v.is_null() { v } else { array::<i8, 7>::data_const(k_char_null.p()) }
+        if !v.is_null() { v } else { array::<i8, 7>::data(k_char_null.p()) }
     }
 }
 
@@ -60,6 +60,6 @@ pub struct NullGuardStr {
 impl NullGuardStr {
     #[inline]
     pub unsafe fn guard(v: *const i8) -> *const i8 {
-        if !v.is_null() { v } else { array::<i8, 7>::data_const(k_char_null.p()) }
+        if !v.is_null() { v } else { array::<i8, 7>::data(k_char_null.p()) }
     }
 }

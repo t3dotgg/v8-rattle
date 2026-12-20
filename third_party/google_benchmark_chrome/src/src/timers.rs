@@ -17,18 +17,19 @@
 use crate::imports::{
     cerr, clock_gettime, exit, gmtime_r, localtime_r, now_2, now_3, strftime, strncat, strncpy, strtol, to_time_t,
 };
-use crate::lib::chrono::{DurationF64, DurationI64Micro, DurationI64Nano, steady_clock, system_clock, time_point};
+use crate::lib::chrono::{duration, microseconds, nanoseconds, steady_clock, system_clock, time_point};
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{flush, print_i8, print_str};
-use crate::lib::string::basic_string;
+use crate::lib::ratio::ratio;
+use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
 use crate::third_party::google_benchmark_chrome::src::src::log::get_null_log_instance;
 
 #[inline]
 pub unsafe fn chrono_clock_now() -> f64 {
-    DurationF64::from_0::<i64, 1000000000, 0, 0>(
-        rt::same_bytes::<_, time_point<steady_clock, DurationI64Nano>>(now_2()).time_since_epoch(),
+    duration::<f64, ratio<1>>::from_0::<i64, 1000000000, 0, 0>(
+        rt::same_bytes::<_, time_point<steady_clock, nanoseconds>>(now_2()).time_since_epoch(),
     )
     .count()
 }
@@ -61,9 +62,9 @@ pub unsafe fn thread_cpu_usage() -> f64 {
     diagnose_and_exit(c"clock_gettime(CLOCK_THREAD_CPUTIME_ID, ...) failed".as_ptr())
 }
 
-pub unsafe fn local_date_time_string(ret: *mut basic_string<i8>) {
+pub unsafe fn local_date_time_string(ret: *mut string) {
     // Write the local time in RFC3339 format yyyy-mm-ddTHH:MM:SS+/-HH:MM.
-    let now = to_time_t(&rt::same_bytes::<_, time_point<system_clock, DurationI64Micro>>(now_3()));
+    let now = to_time_t(&rt::same_bytes::<_, time_point<system_clock, microseconds>>(now_3()));
     let tz_offset_len: usize = 6;
     let mut offset_minutes: isize = 0;
     let mut tz_offset_sign = b'+' as i8;
@@ -96,7 +97,7 @@ pub unsafe fn local_date_time_string(ret: *mut basic_string<i8>) {
     };
     let timeinfo_p = &raw mut timeinfo;
     localtime_r(&raw const now, &raw mut timeinfo);
-    let mut tz_len = strftime(tz_offset as *mut i8, size_of::<[i8; 41]>(), c"%z".as_ptr(), timeinfo_p);
+    let mut tz_len = strftime(tz_offset as *mut i8, rt::len(tz_offset), c"%z".as_ptr(), timeinfo_p);
     if tz_len < tz_offset_len && tz_len > 1 {
         // Timezone offset was written. strftime writes offset as +HHMM or -HHMM,
         // RFC3339 specifies an offset as +HH:MM or -HH:MM. To convert, we parse
@@ -109,7 +110,7 @@ pub unsafe fn local_date_time_string(ret: *mut basic_string<i8>) {
         }
         tz_len = rt::snprintf(
             tz_offset as *mut i8,
-            size_of::<[i8; 41]>(),
+            rt::len(tz_offset),
             c"%c%02li:%02li".as_ptr(),
             rt::va!(tz_offset_sign as i32, offset_minutes / 100, offset_minutes % 100),
         ) as usize;
@@ -118,13 +119,9 @@ pub unsafe fn local_date_time_string(ret: *mut basic_string<i8>) {
         gmtime_r(&raw const now, &raw mut timeinfo);
         strncpy(tz_offset as *mut i8, c"-00:00".as_ptr(), tz_offset_len + 1);
     }
-    let timestamp_len = strftime(storage as *mut i8, size_of::<[i8; 128]>(), c"%Y-%m-%dT%H:%M:%S".as_ptr(), timeinfo_p);
+    let timestamp_len = strftime(storage as *mut i8, rt::len(storage), c"%Y-%m-%dT%H:%M:%S".as_ptr(), timeinfo_p);
     get_null_log_instance();
     // Prevent unused variable warning in optimized build.
-    strncat(
-        storage as *mut i8,
-        tz_offset as *const i8,
-        size_of::<[i8; 128]>().wrapping_sub(timestamp_len).wrapping_sub(1),
-    );
-    <basic_string<i8>>::construct_with_s(ret, storage as *const i8, rt::zeroed!(allocator<i8>));
+    strncat(storage as *mut i8, tz_offset as *const i8, rt::len(storage).wrapping_sub(timestamp_len).wrapping_sub(1));
+    *ret = string::with_s(storage as *const i8, rt::zeroed!(allocator<i8>));
 }

@@ -16,7 +16,7 @@ pub struct StartupData {
     pub raw_size: i32,
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Callback and supporting data used in SnapshotCreator to implement embedder
 /// logic to serialize internal fields of v8::Objects.
 /// Internal fields that directly reference V8 objects are serialized without
@@ -30,6 +30,7 @@ pub struct SerializeInternalFieldsCallback {
     pub data: *mut rt::c_void,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl SerializeInternalFieldsCallback {
     #[inline]
     pub unsafe fn new(
@@ -40,7 +41,7 @@ impl SerializeInternalFieldsCallback {
     }
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Similar to SerializeInternalFieldsCallback, but works with the embedder data
 /// in a v8::Context.
 #[repr(C)]
@@ -50,6 +51,7 @@ pub struct SerializeContextDataCallback {
     pub data: *mut rt::c_void,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl SerializeContextDataCallback {
     #[inline]
     pub unsafe fn new(
@@ -60,7 +62,7 @@ impl SerializeContextDataCallback {
     }
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Similar to `SerializeInternalFieldsCallback`, but is used exclusively to
 /// serialize API wrappers. The pointers for API wrappers always point into the
 /// CppHeap.
@@ -71,6 +73,7 @@ pub struct SerializeAPIWrapperCallback {
     pub data: *mut rt::c_void,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl SerializeAPIWrapperCallback {
     #[inline]
     pub unsafe fn new(
@@ -81,7 +84,7 @@ impl SerializeAPIWrapperCallback {
     }
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Callback and supporting data used to implement embedder logic to deserialize
 /// internal fields of v8::Objects.
 #[repr(C)]
@@ -91,6 +94,7 @@ pub struct DeserializeInternalFieldsCallback {
     pub data: *mut rt::c_void,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl DeserializeInternalFieldsCallback {
     #[inline]
     pub unsafe fn new(
@@ -101,7 +105,7 @@ impl DeserializeInternalFieldsCallback {
     }
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Similar to DeserializeInternalFieldsCallback, but works with the embedder
 /// data in a v8::Context.
 #[repr(C)]
@@ -111,6 +115,7 @@ pub struct DeserializeContextDataCallback {
     pub data: *mut rt::c_void,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl DeserializeContextDataCallback {
     #[inline]
     pub unsafe fn new(
@@ -121,6 +126,7 @@ impl DeserializeContextDataCallback {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeAPIWrapperCallback {
@@ -128,6 +134,7 @@ pub struct DeserializeAPIWrapperCallback {
     pub data: *mut rt::c_void,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl DeserializeAPIWrapperCallback {
     #[inline]
     pub unsafe fn new(function: Option<unsafe fn(usize, StartupData, *mut rt::c_void)>, data: *mut rt::c_void) -> Self {
@@ -135,7 +142,6 @@ impl DeserializeAPIWrapperCallback {
     }
 }
 
-/// *
 /// Helper class to create a snapshot data blob.
 ///
 /// The Isolate used by a SnapshotCreator is owned by it, and will be entered
@@ -161,7 +167,6 @@ impl rt::Destroy for SnapshotCreator {
 }
 
 impl SnapshotCreator {
-    /// *
     /// Attach arbitrary V8::Data to the context snapshot, which can be retrieved
     /// via Context::get_data_from_snapshot_once after deserialization. This data does
     /// not survive when a new snapshot is created from an existing snapshot.
@@ -175,7 +180,6 @@ impl SnapshotCreator {
         )
     }
 
-    /// *
     /// Attach arbitrary V8::Data to the isolate snapshot, which can be retrieved
     /// via Isolate::get_data_from_snapshot_once after deserialization. This data does
     /// not survive when a new snapshot is created from an existing snapshot.
@@ -185,3 +189,9 @@ impl SnapshotCreator {
         Self::add_data_usize(this, ValueHelper::value_as_address::<T>(Local::<T>::deref(&raw const object)))
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_snapshot.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

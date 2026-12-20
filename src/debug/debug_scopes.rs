@@ -4,30 +4,27 @@
 //
 // From src/debug/debug-scopes.cc, src/debug/debug-scopes.h
 
-use crate::include::v8_maybe::{Maybe, just_move};
-use crate::lib::functional::function_16;
-use crate::lib::optional::{NULLOPT, OptionalStorageBaseDebugScriptScope, optional};
+use crate::include::v8_maybe::{Maybe, just};
+use crate::lib::functional::function_12;
+use crate::lib::optional::{NULLOPT, OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::type_traits::CallWithStream;
 use crate::lib::utility::pair;
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::ast::modules::{CellIndexKind, SourceTextModuleDescriptor};
 use crate::src::base::logging::{check, check_ge, check_implies, check_lt, check_lt_2, unreachable, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::builtins::accessors::Accessors;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AllocationHint, AllocationType, InitializationFlag, MaybeAssignedFlag, NO_SOURCE_POSITION, ScopeType,
     ShouldThrow, VariableAllocationInfo, VariableLocation, VariableMode,
 };
-use crate::src::compiler::turboshaft::phase::Call;
-use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_2;
+use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_u32;
 use crate::src::debug::debug::BreakLocation;
 use crate::src::debug::debug_frames::FrameInspector;
 use crate::src::debug::debug_scope_info::{
     DebugScriptScope, DebugVariableInfo, ensure_debug_script_scope_info, find_closure_scope, find_eval_outer_scope,
     find_innermost_scope, is_debugger_visible_parent,
 };
-use crate::src::execution::frames::{
-    CommonFrame, CommonFrameWithJSLinkage, CommonFrameWithJSLinkageVtable, JavaScriptFrame,
-};
+use crate::src::execution::frames::{CommonFrame, CommonFrameWithJSLinkage, JavaScriptFrame};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle, indirect_handle_with_isolate};
 use crate::src::heap::factory::Factory;
@@ -62,7 +59,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 
 /// Iterate over the actual scopes visible from a stack frame or from a closure.
 /// The iteration proceeds from the innermost visible nested scope outwards.
@@ -134,8 +131,8 @@ pub enum ScopeIteratorVariableInfo {
 impl ScopeIteratorScopeType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn scope_type(number: u32) -> Self {
-        if !matches!(number, 0..=8) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::ScopeTypeModule as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -258,20 +255,22 @@ impl ScopeIterator {
             return DirectHandle::from_direct_handle(JSFunction::get_debug_name(
                 (*this).isolate,
                 DirectHandle::<JSFunction>::from_handle((*this).function),
-                StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                AllowAllocation::new(true),
             ));
         }
         if Self::has_scope(this) {
             // If the enclosing function has no context, `context->closure_context()`
             // belongs to some further outer function and can't be used for the name.
             let mut scope = optional::<DebugScriptScope>::from_v(Self::current_scope(this));
-            while OptionalStorageBaseDebugScriptScope::has_value_3(&raw const scope.base.base.base.base.base)
-                && !DebugScriptScope::is_function_scope(optional::<DebugScriptScope>::arrow_mut(&raw mut scope))
+            while __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+                &raw const scope.base.base.base.base.base,
+            ) && !DebugScriptScope::is_function_scope(optional::<DebugScriptScope>::arrow_mut(&raw mut scope))
             {
                 scope = DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut scope));
             }
-            if !OptionalStorageBaseDebugScriptScope::has_value_3(&raw const scope.base.base.base.base.base)
-                || !DebugScriptScope::needs_context(optional::<DebugScriptScope>::arrow_mut(&raw mut scope))
+            if !__optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+                &raw const scope.base.base.base.base.base,
+            ) || !DebugScriptScope::needs_context(optional::<DebugScriptScope>::arrow_mut(&raw mut scope))
             {
                 return DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
                     (*this).isolate,
@@ -424,7 +423,9 @@ impl ScopeIterator {
             DirectHandle::<DebugScriptScopeInfo>::from_handle((*this).debug_scope_info),
             shared_info.deref(),
         );
-        if !OptionalStorageBaseDebugScriptScope::has_value_3(&raw const debug_closure_scope.base.base.base.base.base) {
+        if !__optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+            &raw const debug_closure_scope.base.base.base.base.base,
+        ) {
             (*this).context = Handle::<Context>::new();
             return;
         }
@@ -596,8 +597,8 @@ impl ScopeIterator {
         let mut declares_local = false;
         let visitor = DeclaresLocalsClosure { declares_local: &raw mut declares_local };
         {
-            rt::temp!(t, function_16);
-            function_16::construct::<DeclaresLocalsClosure>(t.p(), visitor);
+            rt::temp!(t, function_12);
+            function_12::construct::<DeclaresLocalsClosure>(t.p(), visitor);
             Self::visit_scope(this, t.live(), mode);
         }
         declares_local
@@ -623,17 +624,7 @@ impl DeclaresLocalsClosure {
     }
 }
 
-impl Call<DirectHandle<String>, DirectHandle<Object>, ScopeIteratorScopeType, bool> for DeclaresLocalsClosure {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        name: DirectHandle<String>,
-        value: DirectHandle<Object>,
-        scope_type: ScopeIteratorScopeType,
-    ) -> bool {
-        DeclaresLocalsClosure::call(this, name, value, scope_type)
-    }
-}
+rt::forward!(DeclaresLocalsClosure as CallWithStream<DirectHandle<String>, DirectHandle<Object>, ScopeIteratorScopeType, bool>: call(this: *const Self, name: DirectHandle<String>, value: DirectHandle<Object>, scope_type: ScopeIteratorScopeType) -> bool = Self::call);
 
 impl ScopeIterator {
     /// Classifies the variables declared by the current scope.
@@ -651,8 +642,8 @@ impl ScopeIterator {
         let mut result = ScopeIteratorVariableInfo::Empty;
         let visitor = GetVariableInfoClosure { result: &raw mut result };
         {
-            rt::temp!(t, function_16);
-            function_16::construct::<GetVariableInfoClosure>(t.p(), visitor);
+            rt::temp!(t, function_12);
+            function_12::construct::<GetVariableInfoClosure>(t.p(), visitor);
             Self::visit_scope(this, t.live(), mode);
         }
         result
@@ -684,17 +675,7 @@ impl GetVariableInfoClosure {
     }
 }
 
-impl Call<DirectHandle<String>, DirectHandle<Object>, ScopeIteratorScopeType, bool> for GetVariableInfoClosure {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        name: DirectHandle<String>,
-        value: DirectHandle<Object>,
-        scope_type: ScopeIteratorScopeType,
-    ) -> bool {
-        GetVariableInfoClosure::call(this, name, value, scope_type)
-    }
-}
+rt::forward!(GetVariableInfoClosure as CallWithStream<DirectHandle<String>, DirectHandle<Object>, ScopeIteratorScopeType, bool>: call(this: *const Self, name: DirectHandle<String>, value: DirectHandle<Object>, scope_type: ScopeIteratorScopeType) -> bool = Self::call);
 
 impl ScopeIterator {
     /// Returns whether the current scope should be ignored by debugger scope
@@ -733,7 +714,9 @@ impl ScopeIterator {
         // so explicitly check that the closure scope is (an ancestor of) the current
         // scope.
         let mut scope = optional::<DebugScriptScope>::from_v(Self::current_scope(this));
-        while OptionalStorageBaseDebugScriptScope::has_value_3(&raw const scope.base.base.base.base.base) {
+        while __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+            &raw const scope.base.base.base.base.base,
+        ) {
             if (*optional::<DebugScriptScope>::arrow_mut(&raw mut scope)).scope_index() == (*this).closure_scope_index {
                 return true;
             }
@@ -867,7 +850,9 @@ impl ScopeIterator {
         }
         let origin = Self::current_scope(this);
         let mut parent = DebugScriptScope::parent(&raw const origin);
-        while OptionalStorageBaseDebugScriptScope::has_value_3(&raw const parent.base.base.base.base.base) {
+        while __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+            &raw const parent.base.base.base.base.base,
+        ) {
             (*this).current_scope_index = (*optional::<DebugScriptScope>::arrow_mut(&raw mut parent)).scope_index();
             if is_debugger_visible_parent(&raw const origin, optional::<DebugScriptScope>::deref_mut_2(&raw mut parent))
             {
@@ -1016,8 +1001,8 @@ impl ScopeIterator {
         let scope = Factory::new_slow_js_object_with_null_proto(Isolate::factory((*this).isolate));
         let visitor = ScopeObjectClosure { this_: this, scope };
         {
-            rt::temp!(t, function_16);
-            function_16::construct::<ScopeObjectClosure>(t.p(), visitor);
+            rt::temp!(t, function_12);
+            function_12::construct::<ScopeObjectClosure>(t.p(), visitor);
             Self::visit_scope(this, t.live(), mode);
         }
         scope
@@ -1079,7 +1064,7 @@ impl ScopeObjectClosure {
                 DirectHandle::<JSReceiver>::from_handle_js_object((*this).scope),
                 DirectHandle::<Name>::from_direct_handle(name),
                 value,
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             )
             .check();
         }
@@ -1087,21 +1072,11 @@ impl ScopeObjectClosure {
     }
 }
 
-impl Call<DirectHandle<String>, DirectHandle<Object>, ScopeIteratorScopeType, bool> for ScopeObjectClosure {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        name: DirectHandle<String>,
-        value: DirectHandle<Object>,
-        scope_type: ScopeIteratorScopeType,
-    ) -> bool {
-        ScopeObjectClosure::call(this, name, value, scope_type)
-    }
-}
+rt::forward!(ScopeObjectClosure as CallWithStream<DirectHandle<String>, DirectHandle<Object>, ScopeIteratorScopeType, bool>: call(this: *const Self, name: DirectHandle<String>, value: DirectHandle<Object>, scope_type: ScopeIteratorScopeType) -> bool = Self::call);
 
 impl ScopeIterator {
     /// Helper functions.
-    pub unsafe fn visit_scope(this: *const Self, visitor: *const function_16, mode: ScopeIteratorMode) {
+    pub unsafe fn visit_scope(this: *const Self, visitor: *const function_12, mode: ScopeIteratorMode) {
         match Self::type_(this) {
             ScopeIteratorScopeType::ScopeTypeLocal
             | ScopeIteratorScopeType::ScopeTypeClosure
@@ -1257,7 +1232,7 @@ impl ScopeIterator {
         false
     }
 
-    pub unsafe fn visit_script_scope(this: *const Self, visitor: *const function_16) {
+    pub unsafe fn visit_script_scope(this: *const Self, visitor: *const function_12) {
         let script_contexts = DirectHandle::<ScriptContextTable>::with_object(
             Context::script_context_table(
                 Context::native_context((*this).context.arrow().arrow()).arrow() as *const Context
@@ -1265,7 +1240,7 @@ impl ScopeIterator {
             (*this).isolate,
         );
         // Skip the first script since that just declares 'this'.
-        let len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ScriptContextTable::length(
+        let len = *SafeHeapObjectSize::value_move(&mut ScriptContextTable::length(
             script_contexts.arrow().arrow().arrow(),
             ACQUIRE_LOAD,
         ));
@@ -1284,7 +1259,7 @@ impl ScopeIterator {
         }
     }
 
-    pub unsafe fn visit_module_scope(this: *const Self, visitor: *const function_16) {
+    pub unsafe fn visit_module_scope(this: *const Self, visitor: *const function_12) {
         let scope_info = DirectHandle::<ScopeInfo>::with_object(
             Context::scope_info((*this).context.arrow().arrow()),
             (*this).isolate,
@@ -1321,7 +1296,7 @@ impl ScopeIterator {
             }
             let name = handle::<Tagged<String>, String>(raw_name, (*this).isolate);
             let value = SourceTextModule::load_variable((*this).isolate, module, index);
-            if function_16::call::<ScopeIteratorScopeType>(
+            if function_12::call::<ScopeIteratorScopeType>(
                 visitor,
                 DirectHandle::<String>::from_handle(name),
                 DirectHandle::<Object>::from_handle(value),
@@ -1334,7 +1309,7 @@ impl ScopeIterator {
 
     pub unsafe fn visit_context_locals(
         this: *const Self,
-        visitor: *const function_16,
+        visitor: *const function_12,
         scope_info: DirectHandle<ScopeInfo>,
         context: DirectHandle<Context>,
         scope_type: ScopeIteratorScopeType,
@@ -1359,7 +1334,7 @@ impl ScopeIterator {
                     Context::get_context(context, context_index, (*this).isolate),
                     (*this).isolate,
                 );
-                if function_16::call::<ScopeIteratorScopeType>(
+                if function_12::call::<ScopeIteratorScopeType>(
                     visitor,
                     DirectHandle::<String>::from_handle(name),
                     DirectHandle::<Object>::from_handle(value),
@@ -1375,7 +1350,7 @@ impl ScopeIterator {
 
     pub unsafe fn visit_locals(
         this: *const Self,
-        visitor: *const function_16,
+        visitor: *const function_12,
         mode: ScopeIteratorMode,
         scope_type: ScopeIteratorScopeType,
     ) -> bool {
@@ -1393,17 +1368,14 @@ impl ScopeIterator {
                     (*this).isolate,
                 )
             } else if (*this).frame_inspector.is_null() {
-                Handle::<Object>::from_handle::<UnionHeapNumberBigInt>(handle::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    UnionHeapNumberBigInt,
-                >(
+                Handle::<Object>::from_handle::<JSAny>(handle::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
                     JSGeneratorObject::receiver((*this).generator.arrow().arrow()),
                     (*this).isolate,
                 ))
             } else {
                 FrameInspector::get_receiver((*this).frame_inspector)
             };
-            if function_16::call::<ScopeIteratorScopeType>(
+            if function_12::call::<ScopeIteratorScopeType>(
                 visitor,
                 DirectHandle::<String>::from_handle_internalized_string(
                     FactoryBase::<Factory>::this_string::<Isolate>(
@@ -1451,7 +1423,7 @@ impl ScopeIterator {
                         Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                     ))
                 };
-                if function_16::call::<ScopeIteratorScopeType>(
+                if function_12::call::<ScopeIteratorScopeType>(
                     visitor,
                     name,
                     DirectHandle::<Object>::from_handle(function_value),
@@ -1511,7 +1483,7 @@ impl ScopeIterator {
                             check_ge!(index, 0, c"index >= 0");
                             check_lt_2!(
                                 index as u32,
-                                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                                *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                                     parameters_and_registers.arrow() as *const FixedArrayBase
                                 )),
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
@@ -1529,13 +1501,13 @@ impl ScopeIterator {
                             let frame = Self::get_frame(this);
                             if JavaScriptFrame::is_unoptimized(frame) {
                                 check_ge!(index, 0, c"index >= 0");
-                                let _cmp = cmp_lt_impl_lhs_u32_2(
+                                let _cmp = cmp_lt_impl_lhs_u32_u32(
                                     index as u32,
-                                    JavaScriptFrame::get_actual_argument_count(frame).max(((**(frame
-                                        as *const *const CommonFrameWithJSLinkageVtable))
-                                        .compute_parameters_count)(
-                                        frame as *const CommonFrameWithJSLinkage,
-                                    )),
+                                    JavaScriptFrame::get_actual_argument_count(frame).max(
+                                        CommonFrameWithJSLinkage::dyn_compute_parameters_count(
+                                            frame as *const CommonFrameWithJSLinkage,
+                                        ),
+                                    ),
                                 );
                                 rt::check!(_cmp, v8_fatal, c"static_cast<uint32_t>(index) < std::max(frame->GetActualArgumentCount(), frame->ComputeParametersCount())");
                             }
@@ -1564,7 +1536,7 @@ impl ScopeIterator {
                             check_ge!(index, 0, c"index >= 0");
                             check_lt_2!(
                                 index as u32,
-                                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                                *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                                     parameters_and_registers.arrow() as *const FixedArrayBase
                                 )),
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
@@ -1656,7 +1628,7 @@ impl ScopeIterator {
                         value = SourceTextModule::load_variable((*this).isolate, module, var.index);
                     }
                 }
-                if function_16::call::<ScopeIteratorScopeType>(
+                if function_12::call::<ScopeIteratorScopeType>(
                     visitor,
                     DirectHandle::<String>::from_direct_handle_internalized_string(name),
                     DirectHandle::<Object>::from_handle(value),
@@ -1689,7 +1661,7 @@ impl ScopeIterator {
     /// block context.
     pub unsafe fn visit_local_scope(
         this: *const Self,
-        visitor: *const function_16,
+        visitor: *const function_12,
         mode: ScopeIteratorMode,
         scope_type: ScopeIteratorScopeType,
     ) {
@@ -1706,7 +1678,7 @@ impl ScopeIterator {
                 if !DebugScriptScope::has_this_declaration(&Self::closure_scope(this))
                     && !DebugScriptScope::has_this_reference(&Self::closure_scope(this))
                 {
-                    if function_16::call::<ScopeIteratorScopeType>(
+                    if function_12::call::<ScopeIteratorScopeType>(
                         visitor,
                         DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::this_string::<
                             Isolate,
@@ -1770,7 +1742,7 @@ impl ScopeIterator {
                             frame,
                             FrameInspector::inlined_frame_index((*this).frame_inspector),
                         );
-                        if function_16::call::<ScopeIteratorScopeType>(
+                        if function_12::call::<ScopeIteratorScopeType>(
                             visitor,
                             DirectHandle::<String>::from_handle_internalized_string(
                                 FactoryBase::<Factory>::arguments_string_2::<Isolate>(
@@ -1823,8 +1795,8 @@ impl ScopeIterator {
                 )
                 .to_handle_checked(),
             );
-            let keys_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                keys.arrow().arrow().arrow() as *const FixedArrayBase,
+            let keys_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+                keys.arrow().arrow().arrow() as *const FixedArrayBase
             ));
             for i in 0..keys_len {
                 // Names of variables introduced by eval are strings.
@@ -1839,9 +1811,9 @@ impl ScopeIterator {
                     (*this).isolate,
                     DirectHandle::<JSReceiver>::from_direct_handle_js_object(extension),
                     DirectHandle::<Name>::from_handle_string(key),
-                    StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                    AllowAllocation::new(true),
                 );
-                if function_16::call::<ScopeIteratorScopeType>(
+                if function_12::call::<ScopeIteratorScopeType>(
                     visitor,
                     DirectHandle::<String>::from_handle(key),
                     DirectHandle::<Object>::from_handle(value),
@@ -1917,7 +1889,7 @@ impl ScopeIterator {
                             check_ge!(index, 0, c"index >= 0");
                             check_lt_2!(
                                 index as u32,
-                                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                                *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                                     parameters_and_registers.arrow().arrow().arrow() as *const FixedArrayBase
                                 )),
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
@@ -1958,7 +1930,7 @@ impl ScopeIterator {
                             check_ge!(index, 0, c"index >= 0");
                             check_lt_2!(
                                 index as u32,
-                                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                                *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                                     parameters_and_registers.arrow().arrow().arrow() as *const FixedArrayBase
                                 )),
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
@@ -2112,7 +2084,7 @@ impl ScopeIterator {
         rt::local!(
             it = LookupIterator::construct(
                 (*this).isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(ext),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(ext),
                 DirectHandle::<Name>::from_direct_handle(variable_name),
                 LookupIteratorConfiguration::OWN
             )

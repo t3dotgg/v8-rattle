@@ -4,7 +4,6 @@
 //
 // From test/unittests/api/api-wasm-unittest.cc
 
-use crate::experimental::redline::commands::roundtrip_command;
 use crate::imports::{join, strcmp};
 use crate::include::v8_message;
 use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase};
@@ -31,8 +30,10 @@ use crate::include::v8_wasm::{
     WasmModuleCompilation, WasmModuleObject, WasmModuleObjectCompileOptions, WasmStreaming,
 };
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
-use crate::lib::algorithm::{EQUAL, copy_ptr};
-use crate::lib::atomic::{AtomicBaseI32, AtomicI32, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE};
+use crate::lib::algorithm::{EQUAL, copy_3};
+use crate::lib::atomic::{
+    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl, atomic,
+};
 use crate::lib::functional::{RangesEqualTo, __policy_storage, function, identity};
 use crate::lib::iterator::{begin_const, end_const};
 use crate::lib::memory::{
@@ -50,24 +51,23 @@ use crate::lib::memory::{
     UniquePtrApiWasmTestWasmStreamingCallbackTest, UniquePtrApiWasmTestWasmStreamingFinishDefersJsCallbacksTest,
     UniquePtrApiWasmTestWasmStreamingFinishWithFailureTest, UniquePtrApiWasmTestWasmStreamingFinishWithSuccessTest,
     UniquePtrApiWasmTestWasmStreamingOnBytesReceivedTest, UniquePtrApiWasmTestWasmStreamingSetCallbackTest,
-    UniquePtrU8ArrayConst, UniquePtrU8ArrayU8, UniquePtrWasmModuleCompilation, allocator, eq_x, make_unique,
-    make_unique_6, make_unique_with_n, shared_ptr,
+    UniquePtrArray_2, allocator, default_delete, eq_x, make_unique, make_unique_6, make_unique_with_n, shared_ptr,
+    unique_ptr,
 };
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::thread::thread;
-use crate::lib::utility::PairPromise;
-use crate::lib::variant::{VariantValue, get_3, holds_alternative_2};
+use crate::lib::type_traits::{CallWithArgs, CallWithCompiledWasmModule, Call_2};
+use crate::lib::utility::pair;
+use crate::lib::variant::{VariantWasmModuleObject, get_mut_3, holds_alternative};
 use crate::src::api::api::{Utils, validate_callback_info_value};
 use crate::src::base::logging::{
-    check, check_eq, check_not_null, cmp_eq_impl_i32, cmp_eq_impl_usize, cmp_eq_impl_usize_2, cmp_ne_impl_usize,
-    v8_fatal,
+    check, check_eq, check_not_null, cmp_eq_impl_i32, cmp_eq_impl_usize, cmp_ne_impl_usize, v8_fatal,
 };
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{ConstVector, vector_of_array_2};
-use crate::src::builtins::builtins_array_gen;
-use crate::src::copies::base::logging::cmp_eq_impl_promise_state;
+use crate::src::copies::base::logging::{cmp_eq_impl_promise_state, cmp_eq_impl_u32};
 use crate::src::execution::isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::global_handles::GlobalHandles;
@@ -92,9 +92,7 @@ use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_string;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ge_usize_usize;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_api_wasm_test;
 use crate::test_::unittests::heap::heap_utils::invoke_memory_reducing_major_gcs;
-use crate::test_::unittests::test_utils::{
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -104,7 +102,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -120,27 +118,19 @@ pub static MINIMAL_WASM_MODULE_BYTES: rt::Const<[u8; 8]> = rt::Const::new([0, 0x
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiWasmTest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl ApiWasmTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
-        *(this as *mut *const rt::Table) = &raw const API_WASM_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 
     #[inline]
@@ -149,27 +139,10 @@ impl ApiWasmTest {
         callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
         expected_state: PromiseState,
     ) {
-        Isolate::set_wasm_streaming_callback(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
-            callback,
-        );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        Isolate::set_wasm_streaming_callback(TestWithIsolate::isolate(this as *const TestWithIsolate), callback);
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -182,15 +155,11 @@ impl ApiWasmTest {
         // Call {WebAssembly.compileStreaming} with {null} as parameter. The
         // parameter is only really processed by the embedder, so for this test the
         // value is irrelevant.
-        let promise = Local::<Promise>::cast(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let promise = Local::<Promise>::cast(TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
             c"WebAssembly.compileStreaming(null)".as_ptr(),
         ));
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::empty_message_queues(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        TestWithIsolate::empty_message_queues(this as *mut TestWithIsolate);
         let _cmp =
             cmp_eq_impl_promise_state(expected_state, Promise::state(Local::<Promise>::arrow(&raw const promise)));
         rt::check!(_cmp, v8_fatal, c"expected_state == promise->State()");
@@ -208,24 +177,29 @@ impl ApiWasmTest {
         rt::scoped!(Global<WasmModuleObject>, module_object = Global::<WasmModuleObject>::new());
         {
             rt::temp!(t, function<*const __policy_storage, *mut ModuleCachingInterface>);
-            rt::temp!(t_2, function<*const __policy_storage, *mut VariantValue>);
-            WasmModuleCompilation::finish(compilation, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), {
-                *t.p() = function::<*const __policy_storage, *mut ModuleCachingInterface>::new();
-                t.live()
-            }, {
-                function::<*const __policy_storage, *mut VariantValue>::construct::<FinishModuleCompilationClosure>(t_2.p(), FinishModuleCompilationClosure { this_: this, module_object: &raw mut module_object });
-                t_2.live()
-            });
+            rt::temp!(t_2, function<*const __policy_storage, *mut VariantWasmModuleObject>);
+            WasmModuleCompilation::finish(
+                compilation,
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                {
+                    *t.p() = function::<*const __policy_storage, *mut ModuleCachingInterface>::new();
+                    t.live()
+                },
+                {
+                    function::<*const __policy_storage, *mut VariantWasmModuleObject>::construct::<
+                        FinishModuleCompilationClosure,
+                    >(
+                        t_2.p(), FinishModuleCompilationClosure { this_: this, module_object: &raw mut module_object }
+                    );
+                    t_2.live()
+                },
+            );
         }
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::empty_message_queues(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        TestWithIsolate::empty_message_queues(this as *mut TestWithIsolate);
         check!(!module_object.base.base.is_empty(), c"!module_object.IsEmpty()");
         PersistentBase::<WasmModuleObject>::get(
             &raw const module_object.base,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         )
     }
 }
@@ -239,20 +213,15 @@ pub struct FinishModuleCompilationClosure {
 
 impl FinishModuleCompilationClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut module_or_error: VariantValue) {
+    pub unsafe fn call(this: *const Self, mut module_or_error: VariantWasmModuleObject) {
         check!(
-            holds_alternative_2::<Local<WasmModuleObject>, Local<Value>, 0>(module_or_error),
+            holds_alternative::<VariantWasmModuleObject, 0>(module_or_error),
             c"std::holds_alternative<Local<WasmModuleObject>>(module_or_error)"
         );
         PersistentBase::<WasmModuleObject>::reset_with_isolate(
             (*this).module_object as *mut PersistentBase<WasmModuleObject>,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                (*this).this_
-                    as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-            ),
-            get_3::<Local<WasmModuleObject>, Local<Value>, Local<WasmModuleObject>, 0>(&raw mut module_or_error),
+            TestWithIsolate::isolate((*this).this_ as *const TestWithIsolate),
+            get_mut_3::<Local<WasmModuleObject>, Local<Value>>(&raw mut module_or_error),
         );
     }
 }
@@ -284,12 +253,7 @@ pub static API_WASM_TEST_VTABLE: rt::Const<(rt::VTable<ApiWasmTestVtable>,)> = r
     },
 },));
 
-impl builtins_array_gen::Call<VariantValue, ()> for FinishModuleCompilationClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, module_or_error: VariantValue) {
-        FinishModuleCompilationClosure::call(this, module_or_error)
-    }
-}
+rt::forward!(FinishModuleCompilationClosure as CallWithArgs<VariantWasmModuleObject, ()>: call(this: *const Self, module_or_error: VariantWasmModuleObject) = Self::call);
 
 pub unsafe fn wasm_streaming_test_finalizer(data: *const WeakCallbackInfo<(), rt::c_void>) {
     check!(!*WASM_STREAMING_DATA_GOT_COLLECTED.p(), c"!wasm_streaming_data_got_collected");
@@ -427,16 +391,7 @@ impl WasmStreamingMoreFunctionsCanBeSerializedCallbackClosure {
     pub unsafe fn call(this: *const Self, p1: *mut CompiledWasmModule) {}
 }
 
-pub trait Call<T>: Sized {
-    unsafe fn call(this: *const Self, p1: *mut T);
-}
-
-impl Call<CompiledWasmModule> for WasmStreamingMoreFunctionsCanBeSerializedCallbackClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: *mut CompiledWasmModule) {
-        WasmStreamingMoreFunctionsCanBeSerializedCallbackClosure::call(this, p1)
-    }
-}
+rt::forward!(WasmStreamingMoreFunctionsCanBeSerializedCallbackClosure as CallWithCompiledWasmModule<CompiledWasmModule>: call(this: *const Self, p1: *mut CompiledWasmModule) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -456,23 +411,11 @@ impl ApiWasmTestWasmStreamingCallbackTest {
             // We need to invoke GC without stack, otherwise the WasmStreaming data may
             // not be reclaimed.
             rt::object!(
-                no_css_scope = DisableConservativeStackScanningScopeForTesting::construct(
-                    isolate::Isolate::heap(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    ))
-                )
+                no_css_scope = DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap_mut(
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate)
+                ))
             );
-            invoke_memory_reducing_major_gcs(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ));
+            invoke_memory_reducing_major_gcs(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         }
         check!(*WASM_STREAMING_DATA_GOT_COLLECTED.p(), c"wasm_streaming_data_got_collected");
     }
@@ -482,45 +425,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmStreamingCallbackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStreamingCallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    151,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                151,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                151,
-            ),
-            UniquePtrApiWasmTestWasmStreamingCallbackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmStreamingCallbackTest>>(TestFactoryImplVtable::<ApiWasmTestWasmStreamingCallbackTest>::new_api_wasm_test_wasm_streaming_callback_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStreamingCallback".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 151)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 151), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 151), UniquePtrApiWasmTestWasmStreamingCallbackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmStreamingCallbackTest>, UniquePtrApiWasmTestWasmStreamingCallbackTest>(TestFactoryImpl::<ApiWasmTestWasmStreamingCallbackTest>::new_api_wasm_test_wasm_streaming_callback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -528,8 +433,7 @@ impl ApiWasmTestWasmStreamingCallbackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_STREAMING_CALLBACK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_STREAMING_CALLBACK_TEST_VTABLE);
     }
 
     #[inline]
@@ -585,45 +489,7 @@ pub static API_WASM_TEST_WASM_STREAMING_ON_BYTES_RECEIVED_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_api_wasm_test_wasm_streaming_on_bytes_received_test_test_info() {
     *API_WASM_TEST_WASM_STREAMING_ON_BYTES_RECEIVED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmStreamingOnBytesReceivedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStreamingOnBytesReceived".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    165,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                165,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                165,
-            ),
-            UniquePtrApiWasmTestWasmStreamingOnBytesReceivedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmStreamingOnBytesReceivedTest>>(TestFactoryImplVtable::<ApiWasmTestWasmStreamingOnBytesReceivedTest>::new_api_wasm_test_wasm_streaming_on_bytes_received_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStreamingOnBytesReceived".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 165), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 165), UniquePtrApiWasmTestWasmStreamingOnBytesReceivedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmStreamingOnBytesReceivedTest>, UniquePtrApiWasmTestWasmStreamingOnBytesReceivedTest>(TestFactoryImpl::<ApiWasmTestWasmStreamingOnBytesReceivedTest>::new_api_wasm_test_wasm_streaming_on_bytes_received_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -631,8 +497,7 @@ impl ApiWasmTestWasmStreamingOnBytesReceivedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_STREAMING_ON_BYTES_RECEIVED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_STREAMING_ON_BYTES_RECEIVED_TEST_VTABLE);
     }
 
     #[inline]
@@ -689,45 +554,7 @@ pub static API_WASM_TEST_WASM_STREAMING_FINISH_WITH_SUCCESS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_api_wasm_test_wasm_streaming_finish_with_success_test_test_info() {
     *API_WASM_TEST_WASM_STREAMING_FINISH_WITH_SUCCESS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmStreamingFinishWithSuccessTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStreamingFinishWithSuccess".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    170,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                170,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                170,
-            ),
-            UniquePtrApiWasmTestWasmStreamingFinishWithSuccessTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmStreamingFinishWithSuccessTest>>(TestFactoryImplVtable::<ApiWasmTestWasmStreamingFinishWithSuccessTest>::new_api_wasm_test_wasm_streaming_finish_with_success_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStreamingFinishWithSuccess".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 170)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 170), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 170), UniquePtrApiWasmTestWasmStreamingFinishWithSuccessTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmStreamingFinishWithSuccessTest>, UniquePtrApiWasmTestWasmStreamingFinishWithSuccessTest>(TestFactoryImpl::<ApiWasmTestWasmStreamingFinishWithSuccessTest>::new_api_wasm_test_wasm_streaming_finish_with_success_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -735,8 +562,7 @@ impl ApiWasmTestWasmStreamingFinishWithSuccessTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_STREAMING_FINISH_WITH_SUCCESS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_STREAMING_FINISH_WITH_SUCCESS_TEST_VTABLE);
     }
 
     #[inline]
@@ -793,45 +619,7 @@ pub static API_WASM_TEST_WASM_STREAMING_FINISH_WITH_FAILURE_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_api_wasm_test_wasm_streaming_finish_with_failure_test_test_info() {
     *API_WASM_TEST_WASM_STREAMING_FINISH_WITH_FAILURE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmStreamingFinishWithFailureTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStreamingFinishWithFailure".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    175,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                175,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                175,
-            ),
-            UniquePtrApiWasmTestWasmStreamingFinishWithFailureTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmStreamingFinishWithFailureTest>>(TestFactoryImplVtable::<ApiWasmTestWasmStreamingFinishWithFailureTest>::new_api_wasm_test_wasm_streaming_finish_with_failure_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStreamingFinishWithFailure".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 175)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 175), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 175), UniquePtrApiWasmTestWasmStreamingFinishWithFailureTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmStreamingFinishWithFailureTest>, UniquePtrApiWasmTestWasmStreamingFinishWithFailureTest>(TestFactoryImpl::<ApiWasmTestWasmStreamingFinishWithFailureTest>::new_api_wasm_test_wasm_streaming_finish_with_failure_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -839,8 +627,7 @@ impl ApiWasmTestWasmStreamingFinishWithFailureTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_STREAMING_FINISH_WITH_FAILURE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_STREAMING_FINISH_WITH_FAILURE_TEST_VTABLE);
     }
 
     #[inline]
@@ -896,45 +683,7 @@ pub static API_WASM_TEST_WASM_STREAMING_ABORT_WITH_REJECT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_api_wasm_test_wasm_streaming_abort_with_reject_test_test_info() {
     *API_WASM_TEST_WASM_STREAMING_ABORT_WITH_REJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmStreamingAbortWithRejectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStreamingAbortWithReject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    180,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                180,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                180,
-            ),
-            UniquePtrApiWasmTestWasmStreamingAbortWithRejectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmStreamingAbortWithRejectTest>>(TestFactoryImplVtable::<ApiWasmTestWasmStreamingAbortWithRejectTest>::new_api_wasm_test_wasm_streaming_abort_with_reject_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStreamingAbortWithReject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 180)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 180), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 180), UniquePtrApiWasmTestWasmStreamingAbortWithRejectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmStreamingAbortWithRejectTest>, UniquePtrApiWasmTestWasmStreamingAbortWithRejectTest>(TestFactoryImpl::<ApiWasmTestWasmStreamingAbortWithRejectTest>::new_api_wasm_test_wasm_streaming_abort_with_reject_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -942,8 +691,7 @@ impl ApiWasmTestWasmStreamingAbortWithRejectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_STREAMING_ABORT_WITH_REJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_STREAMING_ABORT_WITH_REJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1000,45 +748,7 @@ pub static API_WASM_TEST_WASM_STREAMING_ABORT_WITHOUT_REJECT_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_api_wasm_test_wasm_streaming_abort_without_reject_test_test_info() {
     *API_WASM_TEST_WASM_STREAMING_ABORT_WITHOUT_REJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmStreamingAbortWithoutRejectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStreamingAbortWithoutReject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    185,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                185,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                185,
-            ),
-            UniquePtrApiWasmTestWasmStreamingAbortWithoutRejectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmStreamingAbortWithoutRejectTest>>(TestFactoryImplVtable::<ApiWasmTestWasmStreamingAbortWithoutRejectTest>::new_api_wasm_test_wasm_streaming_abort_without_reject_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStreamingAbortWithoutReject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 185)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 185), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 185), UniquePtrApiWasmTestWasmStreamingAbortWithoutRejectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmStreamingAbortWithoutRejectTest>, UniquePtrApiWasmTestWasmStreamingAbortWithoutRejectTest>(TestFactoryImpl::<ApiWasmTestWasmStreamingAbortWithoutRejectTest>::new_api_wasm_test_wasm_streaming_abort_without_reject_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1046,8 +756,7 @@ impl ApiWasmTestWasmStreamingAbortWithoutRejectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_STREAMING_ABORT_WITHOUT_REJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_STREAMING_ABORT_WITHOUT_REJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1119,26 +828,12 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(no_cache = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_native_module_cache, false));
         Isolate::set_wasm_streaming_callback(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(capture_wasm_streaming_callback),
         );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -1148,23 +843,36 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        let start_streaming = ApiWasmTestWasmStreamingFinishDefersJsCallbacksTestTestBodyClosure_2 { this_: this };
+        let start_streaming = move |js: *const i8| -> pair<Local<Promise>, shared_ptr<WasmStreaming>> {
+            rt::scoped!(shared_ptr<WasmStreaming>, captured = <shared_ptr<WasmStreaming>>::new());
+            *G_CAPTURED_STREAMING.p() = &raw mut captured;
+            let promise = Local::<Promise>::cast(TestWithIsolate::run_js(this as *mut TestWithIsolate, js));
+            Isolate::perform_microtask_checkpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
+            *G_CAPTURED_STREAMING.p() = std::ptr::null_mut::<shared_ptr<WasmStreaming>>();
+            rt::check!(
+                !eq_x::<WasmStreaming>(captured, std::ptr::null_mut::<rt::c_void>()),
+                v8_fatal,
+                c"(captured) != nullptr"
+            );
+            pair::<Local<Promise>, shared_ptr<WasmStreaming>>::with_u1_4::<
+                *mut shared_ptr<WasmStreaming>,
+                (),
+                false,
+                (),
+                (),
+            >(promise, &raw mut captured)
+        };
         // 1. WebAssembly.instantiateStreaming (OnFinishedStream): import getter must
         // not run synchronously inside WasmStreaming::finish.
         {
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"globalThis.ranImportGetter = false;".as_ptr(),
-            );
-            rt::scoped!(PairPromise, parts = ApiWasmTestWasmStreamingFinishDefersJsCallbacksTestTestBodyClosure_2::call(&raw const start_streaming, c"WebAssembly.instantiateStreaming(null, {a: {get x() { globalThis.ranImportGetter = true; return () => {}; }}})".as_ptr()));
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"globalThis.ranImportGetter = false;".as_ptr());
+            rt::scoped!(pair<Local<Promise>, shared_ptr<WasmStreaming>>, parts = start_streaming(c"WebAssembly.instantiateStreaming(null, {a: {get x() { globalThis.ranImportGetter = true; return () => {}; }}})".as_ptr()));
             let promise = &raw mut parts.first;
             let streaming = &raw mut parts.second;
             WasmStreaming::on_bytes_received(
                 (*streaming).arrow(),
                 CODELESS_MODULE_WITH_IMPORT_BYTES.p() as *const u8,
-                size_of::<[u8; 23]>(),
+                rt::len(CODELESS_MODULE_WITH_IMPORT_BYTES.p()),
             );
             WasmStreaming::finish(
                 (*streaming).arrow(),
@@ -1175,21 +883,11 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                            Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::run_js(
-                                this as *mut WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
+                            Local::<Value>::arrow(&TestWithIsolate::run_js(
+                                this as *mut TestWithIsolate,
                                 c"globalThis.ranImportGetter".as_ptr()
                             )),
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            )
+                            TestWithIsolate::isolate(this as *const TestWithIsolate)
                         )),
                         expected_result: false
                     }
@@ -1197,20 +895,16 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             240,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1252,27 +946,17 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                     }
                 }
             }
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::empty_message_queues(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+            TestWithIsolate::empty_message_queues(this as *mut TestWithIsolate);
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                            Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::run_js(
-                                this as *mut WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
+                            Local::<Value>::arrow(&TestWithIsolate::run_js(
+                                this as *mut TestWithIsolate,
                                 c"globalThis.ranImportGetter".as_ptr()
                             )),
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            )
+                            TestWithIsolate::isolate(this as *const TestWithIsolate)
                         )),
                         expected_result: true
                     }
@@ -1280,20 +964,16 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             244,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1344,7 +1024,10 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                 no_lazy_compilation =
                     FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_lazy_compilation, false)
             );
-            let precompiled_module = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), span::<u8, *const u8>::from_arr::<33>(MODULE_WITH_CODE_AND_IMPORT_BYTES.p())));
+            let precompiled_module = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                span::<u8, *const u8>::from_arr::<33>(MODULE_WITH_CODE_AND_IMPORT_BYTES.p()),
+            ));
             rt::local!(serialized_module, OwnedBuffer);
             {
                 rt::temp!(t, CompiledWasmModule);
@@ -1366,20 +1049,16 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             265,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1395,20 +1074,18 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                     return;
                 }
             }
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            TestWithIsolate::run_js(
+                this as *mut TestWithIsolate,
                 c"globalThis.ranCachedImportGetter = false;".as_ptr(),
             );
-            rt::scoped!(PairPromise, parts = ApiWasmTestWasmStreamingFinishDefersJsCallbacksTestTestBodyClosure_2::call(&raw const start_streaming, c"WebAssembly.instantiateStreaming(null, {a: {get x() { globalThis.ranCachedImportGetter = true; return () => {}; }}})".as_ptr()));
+            rt::scoped!(pair<Local<Promise>, shared_ptr<WasmStreaming>>, parts = start_streaming(c"WebAssembly.instantiateStreaming(null, {a: {get x() { globalThis.ranCachedImportGetter = true; return () => {}; }}})".as_ptr()));
             let promise = &raw mut parts.first;
             let streaming = &raw mut parts.second;
             WasmStreaming::set_has_compiled_module_bytes((*streaming).arrow());
             WasmStreaming::on_bytes_received(
                 (*streaming).arrow(),
                 MODULE_WITH_CODE_AND_IMPORT_BYTES.p() as *const u8,
-                size_of::<[u8; 33]>(),
+                rt::len(MODULE_WITH_CODE_AND_IMPORT_BYTES.p()),
             );
             let mut accepted_cache = false;
             {
@@ -1437,20 +1114,16 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             281,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1470,21 +1143,11 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                            Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::run_js(
-                                this as *mut WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
+                            Local::<Value>::arrow(&TestWithIsolate::run_js(
+                                this as *mut TestWithIsolate,
                                 c"globalThis.ranCachedImportGetter".as_ptr()
                             )),
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            )
+                            TestWithIsolate::isolate(this as *const TestWithIsolate)
                         )),
                         expected_result: false
                     }
@@ -1492,20 +1155,16 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             283,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1547,27 +1206,17 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                     }
                 }
             }
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::empty_message_queues(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+            TestWithIsolate::empty_message_queues(this as *mut TestWithIsolate);
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                            Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::run_js(
-                                this as *mut WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
+                            Local::<Value>::arrow(&TestWithIsolate::run_js(
+                                this as *mut TestWithIsolate,
                                 c"globalThis.ranCachedImportGetter".as_ptr()
                             )),
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            )
+                            TestWithIsolate::isolate(this as *const TestWithIsolate)
                         )),
                         expected_result: true
                     }
@@ -1575,20 +1224,16 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             288,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1634,20 +1279,17 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
         // 3. WebAssembly.compileStreaming: WebAssembly.Module.prototype.then getter
         // must not run synchronously inside WasmStreaming::finish.
         {
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"globalThis.ranThenGetter = false;Object.defineProperty(WebAssembly.Module.prototype, 'then', {  configurable: true,  get() { globalThis.ranThenGetter = true; return undefined; }});".as_ptr());
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"globalThis.ranThenGetter = false;Object.defineProperty(WebAssembly.Module.prototype, 'then', {  configurable: true,  get() { globalThis.ranThenGetter = true; return undefined; }});".as_ptr());
             rt::scoped!(
-                PairPromise,
-                parts = ApiWasmTestWasmStreamingFinishDefersJsCallbacksTestTestBodyClosure_2::call(
-                    &raw const start_streaming,
-                    c"WebAssembly.compileStreaming(null)".as_ptr()
-                )
+                pair<Local<Promise>, shared_ptr<WasmStreaming>>,
+                parts = start_streaming(c"WebAssembly.compileStreaming(null)".as_ptr())
             );
             let promise = &raw mut parts.first;
             let streaming = &raw mut parts.second;
             WasmStreaming::on_bytes_received(
                 (*streaming).arrow(),
                 MINIMAL_WASM_MODULE_BYTES.p() as *const u8,
-                size_of::<[u8; 8]>(),
+                rt::len(MINIMAL_WASM_MODULE_BYTES.p()),
             );
             WasmStreaming::finish(
                 (*streaming).arrow(),
@@ -1658,21 +1300,11 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                            Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::run_js(
-                                this as *mut WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
+                            Local::<Value>::arrow(&TestWithIsolate::run_js(
+                                this as *mut TestWithIsolate,
                                 c"globalThis.ranThenGetter".as_ptr()
                             )),
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            )
+                            TestWithIsolate::isolate(this as *const TestWithIsolate)
                         )),
                         expected_result: false
                     }
@@ -1680,20 +1312,16 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             306,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1735,27 +1363,17 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                     }
                 }
             }
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::empty_message_queues(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+            TestWithIsolate::empty_message_queues(this as *mut TestWithIsolate);
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(Value::boolean_value(
-                            Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::run_js(
-                                this as *mut WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
+                            Local::<Value>::arrow(&TestWithIsolate::run_js(
+                                this as *mut TestWithIsolate,
                                 c"globalThis.ranThenGetter".as_ptr()
                             )),
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            )
+                            TestWithIsolate::isolate(this as *const TestWithIsolate)
                         )),
                         expected_result: true
                     }
@@ -1763,20 +1381,16 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             310,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1818,10 +1432,8 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
                     }
                 }
             }
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            TestWithIsolate::run_js(
+                this as *mut TestWithIsolate,
                 c"delete WebAssembly.Module.prototype.then;".as_ptr(),
             );
         }
@@ -1833,31 +1445,20 @@ pub static API_WASM_TEST_WASM_STREAMING_FINISH_DEFERS_JS_CALLBACKS_TEST_TEST_INF
 
 pub unsafe fn start_api_wasm_test_wasm_streaming_finish_defers_js_callbacks_test_test_info() {
     *API_WASM_TEST_WASM_STREAMING_FINISH_DEFERS_JS_CALLBACKS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmStreamingFinishDefersJsCallbacksTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WasmStreamingFinishDefersJsCallbacks".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    205,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                205,
+            ))
+            .0,
             get_type_id_api_wasm_test(),
             SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
@@ -1867,48 +1468,18 @@ pub unsafe fn start_api_wasm_test_wasm_streaming_finish_defers_js_callbacks_test
                 c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
                 205,
             ),
-            UniquePtrApiWasmTestWasmStreamingFinishDefersJsCallbacksTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest>>(TestFactoryImplVtable::<ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest>::new_api_wasm_test_wasm_streaming_finish_defers_js_callbacks_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrApiWasmTestWasmStreamingFinishDefersJsCallbacksTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest>,
+                    UniquePtrApiWasmTestWasmStreamingFinishDefersJsCallbacksTest,
+                >(TestFactoryImpl::<
+                    ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest,
+                >::new_api_wasm_test_wasm_streaming_finish_defers_js_callbacks_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ApiWasmTestWasmStreamingFinishDefersJsCallbacksTestTestBodyClosure_2 {
-    pub this_: *mut ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest,
-}
-
-impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTestTestBodyClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, js: *const i8) -> PairPromise {
-        rt::scoped!(shared_ptr<WasmStreaming>, captured = <shared_ptr<WasmStreaming>>::new());
-        *G_CAPTURED_STREAMING.p() = &raw mut captured;
-        let promise = Local::<Promise>::cast(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::run_js(
-            (*this).this_
-                as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            js,
-        ));
-        Isolate::perform_microtask_checkpoint(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            (*this).this_
-                as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-        ));
-        *G_CAPTURED_STREAMING.p() = std::ptr::null_mut::<shared_ptr<WasmStreaming>>();
-        rt::check!(
-            !eq_x::<WasmStreaming>(captured, std::ptr::null_mut::<rt::c_void>()),
-            v8_fatal,
-            c"(captured) != nullptr"
-        );
-        PairPromise::with_u1_3::<shared_ptr<WasmStreaming>, false, (), (), ()>(promise, &raw mut captured)
-    }
 }
 
 pub static CODELESS_MODULE_WITH_IMPORT_BYTES: rt::Const<[u8; 23]> = rt::Const::new([
@@ -1995,8 +1566,7 @@ impl ApiWasmTestWasmStreamingFinishDefersJsCallbacksTest {
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
         *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_STREAMING_FINISH_DEFERS_JS_CALLBACKS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(API_WASM_TEST_WASM_STREAMING_FINISH_DEFERS_JS_CALLBACKS_TEST_VTABLE);
         // Regression test for crbug.com/590127500: v8::WasmStreaming::finish must
         // always defer completion (and any user JS callbacks such as import getters or
         // WebAssembly.Module.prototype.then getters) to a foreground task, even when
@@ -2038,14 +1608,7 @@ pub static API_WASM_TEST_WASM_STREAMING_FINISH_DEFERS_JS_CALLBACKS_TEST_VTABLE: 
     },
 },));
 
-impl builtins_array_gen::Call<*mut ModuleCachingInterface, ()>
-    for ApiWasmTestWasmStreamingFinishDefersJsCallbacksTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, caching_interface: *mut ModuleCachingInterface) {
-        ApiWasmTestWasmStreamingFinishDefersJsCallbacksTestTestBodyClosure::call(this, caching_interface)
-    }
-}
+rt::forward!(ApiWasmTestWasmStreamingFinishDefersJsCallbacksTestTestBodyClosure as CallWithArgs<*mut ModuleCachingInterface, ()>: call(this: *const Self, caching_interface: *mut ModuleCachingInterface) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2056,11 +1619,7 @@ pub struct ApiWasmTestWasmCompileToWasmModuleObjectTest {
 impl ApiWasmTestWasmCompileToWasmModuleObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -2071,11 +1630,7 @@ impl ApiWasmTestWasmCompileToWasmModuleObjectTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         let maybe_module = WasmModuleObject::compile(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             span::<u8, *const u8>::from_arr::<8>(MINIMAL_WASM_MODULE_BYTES.p()),
         );
         check!(!maybe_module.is_empty(), c"!maybe_module.IsEmpty()");
@@ -2087,45 +1642,7 @@ pub static API_WASM_TEST_WASM_COMPILE_TO_WASM_MODULE_OBJECT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_api_wasm_test_wasm_compile_to_wasm_module_object_test_test_info() {
     *API_WASM_TEST_WASM_COMPILE_TO_WASM_MODULE_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmCompileToWasmModuleObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmCompileToWasmModuleObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    316,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                316,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                316,
-            ),
-            UniquePtrApiWasmTestWasmCompileToWasmModuleObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmCompileToWasmModuleObjectTest>>(TestFactoryImplVtable::<ApiWasmTestWasmCompileToWasmModuleObjectTest>::new_api_wasm_test_wasm_compile_to_wasm_module_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmCompileToWasmModuleObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 316)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 316), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 316), UniquePtrApiWasmTestWasmCompileToWasmModuleObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmCompileToWasmModuleObjectTest>, UniquePtrApiWasmTestWasmCompileToWasmModuleObjectTest>(TestFactoryImpl::<ApiWasmTestWasmCompileToWasmModuleObjectTest>::new_api_wasm_test_wasm_compile_to_wasm_module_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2133,8 +1650,7 @@ impl ApiWasmTestWasmCompileToWasmModuleObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_COMPILE_TO_WASM_MODULE_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_COMPILE_TO_WASM_MODULE_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -2195,11 +1711,7 @@ pub struct ApiWasmTestWasmCompileWithJsStringBuiltinsTest {
 impl ApiWasmTestWasmCompileWithJsStringBuiltinsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -2215,45 +1727,52 @@ impl ApiWasmTestWasmCompileWithJsStringBuiltinsTest {
         let options = WasmModuleObjectCompileOptions {
             builtins: CompileOptionsBuiltins::JS_STRING as i32,
             imported_string_constants_module: std::ptr::null::<i8>(),
-            source_url: basic_string_view::<i8, CharTraitsI8>::new(),
+            source_url: string_view::new(),
         };
         // Without compile-time imports the "wasm:js-string" import is an ordinary
         // import resolved at instantiation, so it is reflected and both modules
         // compile.
         let plain = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             span::<u8, *const u8>::from_arr::<48>(VALID_MODULE.p()),
         ));
-        check_eq!(1, reflected_import_count(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), plain), c"1 == ReflectedImportCount(isolate(), plain)");
-        check!(!WasmModuleObject::compile(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), span::<u8, *const u8>::from_arr::<48>(INVALID_MODULE.p())).is_empty(), c"!WasmModuleObject::Compile(isolate(), invalid_module).IsEmpty()");
+        check_eq!(
+            1,
+            reflected_import_count(TestWithIsolate::isolate(this as *const TestWithIsolate), plain),
+            c"1 == ReflectedImportCount(isolate(), plain)"
+        );
+        check!(
+            !WasmModuleObject::compile(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                span::<u8, *const u8>::from_arr::<48>(INVALID_MODULE.p())
+            )
+            .is_empty(),
+            c"!WasmModuleObject::Compile(isolate(), invalid_module).IsEmpty()"
+        );
         // With the builtins enabled the valid import is bound at compile time, so it
         // is no longer reflected.
         let bound = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile_with_options(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             span::<u8, *const u8>::from_arr::<48>(VALID_MODULE.p()),
             &raw const options,
         ));
-        check_eq!(0, reflected_import_count(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), bound), c"0 == ReflectedImportCount(isolate(), bound)");
+        check_eq!(
+            0,
+            reflected_import_count(TestWithIsolate::isolate(this as *const TestWithIsolate), bound),
+            c"0 == ReflectedImportCount(isolate(), bound)"
+        );
         // The invalid signature is rejected at compile time.
         {
-            rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                ))
+            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            check!(
+                WasmModuleObject::compile_with_options(
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    span::<u8, *const u8>::from_arr::<48>(INVALID_MODULE.p()),
+                    &raw const options
+                )
+                .is_empty(),
+                c"WasmModuleObject::Compile(isolate(), invalid_module, options) .IsEmpty()"
             );
-            check!(WasmModuleObject::compile_with_options(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), span::<u8, *const u8>::from_arr::<48>(INVALID_MODULE.p()), &raw const options).is_empty(), c"WasmModuleObject::Compile(isolate(), invalid_module, options) .IsEmpty()");
             check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
         }
     }
@@ -2264,45 +1783,7 @@ pub static API_WASM_TEST_WASM_COMPILE_WITH_JS_STRING_BUILTINS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_api_wasm_test_wasm_compile_with_js_string_builtins_test_test_info() {
     *API_WASM_TEST_WASM_COMPILE_WITH_JS_STRING_BUILTINS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmCompileWithJsStringBuiltinsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmCompileWithJsStringBuiltins".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    337,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                337,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                337,
-            ),
-            UniquePtrApiWasmTestWasmCompileWithJsStringBuiltinsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmCompileWithJsStringBuiltinsTest>>(TestFactoryImplVtable::<ApiWasmTestWasmCompileWithJsStringBuiltinsTest>::new_api_wasm_test_wasm_compile_with_js_string_builtins_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmCompileWithJsStringBuiltins".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 337)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 337), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 337), UniquePtrApiWasmTestWasmCompileWithJsStringBuiltinsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmCompileWithJsStringBuiltinsTest>, UniquePtrApiWasmTestWasmCompileWithJsStringBuiltinsTest>(TestFactoryImpl::<ApiWasmTestWasmCompileWithJsStringBuiltinsTest>::new_api_wasm_test_wasm_compile_with_js_string_builtins_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2415,8 +1896,7 @@ impl ApiWasmTestWasmCompileWithJsStringBuiltinsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_COMPILE_WITH_JS_STRING_BUILTINS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_COMPILE_WITH_JS_STRING_BUILTINS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2461,11 +1941,7 @@ pub struct ApiWasmTestWasmCompileWithImportedStringConstantsTest {
 impl ApiWasmTestWasmCompileWithImportedStringConstantsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -2479,30 +1955,30 @@ impl ApiWasmTestWasmCompileWithImportedStringConstantsTest {
         // turned into a string constant when the constants module is provided.
         // Without a constants module the global is an ordinary reflected import.
         let plain = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             span::<u8, *const u8>::from_arr::<26>(TEST_BODY_MODULE.p()),
         ));
-        check_eq!(1, reflected_import_count(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), plain), c"1 == ReflectedImportCount(isolate(), plain)");
+        check_eq!(
+            1,
+            reflected_import_count(TestWithIsolate::isolate(this as *const TestWithIsolate), plain),
+            c"1 == ReflectedImportCount(isolate(), plain)"
+        );
         // Naming "strings" as the constants module binds the import at compile time,
         // so it is no longer reflected.
         let bound = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile_with_options(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             span::<u8, *const u8>::from_arr::<26>(TEST_BODY_MODULE.p()),
             &WasmModuleObjectCompileOptions {
                 builtins: CompileOptionsBuiltins::NONE as i32,
                 imported_string_constants_module: c"strings".as_ptr(),
-                source_url: basic_string_view::<i8, CharTraitsI8>::new(),
+                source_url: string_view::new(),
             },
         ));
-        check_eq!(0, reflected_import_count(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), bound), c"0 == ReflectedImportCount(isolate(), bound)");
+        check_eq!(
+            0,
+            reflected_import_count(TestWithIsolate::isolate(this as *const TestWithIsolate), bound),
+            c"0 == ReflectedImportCount(isolate(), bound)"
+        );
     }
 }
 
@@ -2511,31 +1987,20 @@ pub static API_WASM_TEST_WASM_COMPILE_WITH_IMPORTED_STRING_CONSTANTS_TEST_TEST_I
 
 pub unsafe fn start_api_wasm_test_wasm_compile_with_imported_string_constants_test_test_info() {
     *API_WASM_TEST_WASM_COMPILE_WITH_IMPORTED_STRING_CONSTANTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmCompileWithImportedStringConstantsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WasmCompileWithImportedStringConstants".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                391,
+            ))
+            .0,
             get_type_id_api_wasm_test(),
             SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
@@ -2545,10 +2010,16 @@ pub unsafe fn start_api_wasm_test_wasm_compile_with_imported_string_constants_te
                 c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
                 391,
             ),
-            UniquePtrApiWasmTestWasmCompileWithImportedStringConstantsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmCompileWithImportedStringConstantsTest>>(TestFactoryImplVtable::<ApiWasmTestWasmCompileWithImportedStringConstantsTest>::new_api_wasm_test_wasm_compile_with_imported_string_constants_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrApiWasmTestWasmCompileWithImportedStringConstantsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ApiWasmTestWasmCompileWithImportedStringConstantsTest>,
+                    UniquePtrApiWasmTestWasmCompileWithImportedStringConstantsTest,
+                >(TestFactoryImpl::<
+                    ApiWasmTestWasmCompileWithImportedStringConstantsTest,
+                >::new_api_wasm_test_wasm_compile_with_imported_string_constants_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2589,8 +2060,7 @@ impl ApiWasmTestWasmCompileWithImportedStringConstantsTest {
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
         *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_COMPILE_WITH_IMPORTED_STRING_CONSTANTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(API_WASM_TEST_WASM_COMPILE_WITH_IMPORTED_STRING_CONSTANTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2636,11 +2106,7 @@ pub struct ApiWasmTestWasmCompileWithSourceUrlTest {
 impl ApiWasmTestWasmCompileWithSourceUrlTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -2651,11 +2117,7 @@ impl ApiWasmTestWasmCompileWithSourceUrlTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         let with_url1 = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile_with_options(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             span::<u8, *const u8>::from_arr::<8>(MINIMAL_WASM_MODULE_BYTES.p()),
             &WasmModuleObjectCompileOptions {
                 builtins: CompileOptionsBuiltins::NONE as i32,
@@ -2680,11 +2142,7 @@ impl ApiWasmTestWasmCompileWithSourceUrlTest {
         // Compiling the same module bytes with a different source URL creates a
         // separate script with its own URL rather than reusing the previous URL.
         let with_url2 = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile_with_options(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             span::<u8, *const u8>::from_arr::<8>(MINIMAL_WASM_MODULE_BYTES.p()),
             &WasmModuleObjectCompileOptions {
                 builtins: CompileOptionsBuiltins::NONE as i32,
@@ -2709,20 +2167,13 @@ impl ApiWasmTestWasmCompileWithSourceUrlTest {
         // Without a source URL, a wasm:// URL is synthesized even when a script with
         // an explicit URL already exists for the same module bytes.
         let plain = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             span::<u8, *const u8>::from_arr::<8>(MINIMAL_WASM_MODULE_BYTES.p()),
         ));
         let _cmp: bool = {
             rt::temp!(t, CompiledWasmModule);
             WasmModuleObject::get_compiled_module(t.p(), Local::<WasmModuleObject>::arrow(&raw const plain));
-            cmp_eq_impl_usize(
-                0,
-                <basic_string<i8>>::find_str(CompiledWasmModule::source_url(t.live()), c"wasm://wasm/".as_ptr(), 0),
-            )
+            cmp_eq_impl_u32(0, string::find_str(CompiledWasmModule::source_url(t.live()), c"wasm://wasm/".as_ptr(), 0))
         };
         rt::check!(_cmp, v8_fatal, c"0u == plain->GetCompiledModule().source_url().find(\"wasm://wasm/\")");
     }
@@ -2732,70 +2183,21 @@ pub static API_WASM_TEST_WASM_COMPILE_WITH_SOURCE_URL_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_api_wasm_test_wasm_compile_with_source_url_test_test_info() {
     *API_WASM_TEST_WASM_COMPILE_WITH_SOURCE_URL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmCompileWithSourceUrlTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmCompileWithSourceUrl".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    420,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                420,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                420,
-            ),
-            UniquePtrApiWasmTestWasmCompileWithSourceUrlTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmCompileWithSourceUrlTest>>(TestFactoryImplVtable::<ApiWasmTestWasmCompileWithSourceUrlTest>::new_api_wasm_test_wasm_compile_with_source_url_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmCompileWithSourceUrl".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 420), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 420), UniquePtrApiWasmTestWasmCompileWithSourceUrlTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmCompileWithSourceUrlTest>, UniquePtrApiWasmTestWasmCompileWithSourceUrlTest>(TestFactoryImpl::<ApiWasmTestWasmCompileWithSourceUrlTest>::new_api_wasm_test_wasm_compile_with_source_url_test())).0) as *mut TestFactoryBase)
     };
 }
 
-pub static TEST_BODY_URL1: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"file:///test/module1.wasm".as_ptr(),
-        __size: 25,
-        _of: std::marker::PhantomData,
-    });
+pub static TEST_BODY_URL1: rt::Const<string_view> = rt::Const::new(string_view::of(c"file:///test/module1.wasm"));
 
 /// Compiling the same module bytes with a different source URL creates a
 /// separate script with its own URL rather than reusing the previous URL.
-pub static TEST_BODY_URL2: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"file:///test/module2.wasm".as_ptr(),
-        __size: 25,
-        _of: std::marker::PhantomData,
-    });
+pub static TEST_BODY_URL2: rt::Const<string_view> = rt::Const::new(string_view::of(c"file:///test/module2.wasm"));
 
 impl ApiWasmTestWasmCompileWithSourceUrlTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_COMPILE_WITH_SOURCE_URL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_COMPILE_WITH_SOURCE_URL_TEST_VTABLE);
     }
 
     #[inline]
@@ -2840,27 +2242,11 @@ pub struct ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest {
 
 impl ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _iscope = rt::scoped(IsolateScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _iscope = rt::scoped(IsolateScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Minimal Wasm module exporting `boom()` which traps with `unreachable`.
         let victim_context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -2872,7 +2258,16 @@ impl ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest {
         let victim_module: Local<WasmModuleObject>;
         {
             rt::object!(victim_scope = ContextScope::construct(victim_context));
-            victim_module = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile_with_options(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), span::<u8, *const u8>::from_arr::<35>(TRAPPING_MODULE_BYTES.p()), &WasmModuleObjectCompileOptions { builtins: CompileOptionsBuiltins::NONE as i32, imported_string_constants_module: std::ptr::null::<i8>(), source_url: *VICTIM_URL.p() }));
+            victim_module =
+                MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile_with_options(
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    span::<u8, *const u8>::from_arr::<35>(TRAPPING_MODULE_BYTES.p()),
+                    &WasmModuleObjectCompileOptions {
+                        builtins: CompileOptionsBuiltins::NONE as i32,
+                        imported_string_constants_module: std::ptr::null::<i8>(),
+                        source_url: *VICTIM_URL.p(),
+                    },
+                ));
             let _cmp: bool = {
                 rt::temp!(t, CompiledWasmModule);
                 cmp_eq_impl_string(
@@ -2889,11 +2284,7 @@ impl ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest {
             rt::check!(_cmp, v8_fatal, c"kVictimUrl == victim_module->GetCompiledModule().source_url()");
         }
         let attacker_context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -2904,7 +2295,16 @@ impl ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest {
         );
         {
             rt::object!(attacker_scope = ContextScope::construct(attacker_context));
-            let attacker_module = MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile_with_options(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), span::<u8, *const u8>::from_arr::<35>(TRAPPING_MODULE_BYTES.p()), &WasmModuleObjectCompileOptions { builtins: CompileOptionsBuiltins::NONE as i32, imported_string_constants_module: std::ptr::null::<i8>(), source_url: *ATTACKER_URL.p() }));
+            let attacker_module =
+                MaybeLocal::<WasmModuleObject>::to_local_checked(&mut WasmModuleObject::compile_with_options(
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    span::<u8, *const u8>::from_arr::<35>(TRAPPING_MODULE_BYTES.p()),
+                    &WasmModuleObjectCompileOptions {
+                        builtins: CompileOptionsBuiltins::NONE as i32,
+                        imported_string_constants_module: std::ptr::null::<i8>(),
+                        source_url: *ATTACKER_URL.p(),
+                    },
+                ));
             let _cmp: bool = {
                 rt::temp!(t, CompiledWasmModule);
                 cmp_eq_impl_string(
@@ -2919,23 +2319,18 @@ impl ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest {
                 )
             };
             rt::check!(_cmp, v8_fatal, c"kAttackerUrl == attacker_module->GetCompiledModule().source_url()");
-            check!(Maybe::<bool>::from_just_mut(&mut Object::set(Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const attacker_context))), attacker_context, Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<4, 4>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), rt::literal(b"mod\0"), NewStringType::Normal)), Local::<Value>::from_local_wasm_module_object(attacker_module))), c"attacker_context->Global() ->Set(attacker_context, String::NewFromUtf8Literal(isolate(), \"mod\"), attacker_module) .FromJust()");
-            let stack_val = WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            check!(Maybe::<bool>::from_just_move(&mut Object::set(Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const attacker_context))), attacker_context, Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<4, 4>(TestWithIsolate::isolate(this as *const TestWithIsolate), rt::literal(b"mod\0"), NewStringType::Normal)), Local::<Value>::from_local_wasm_module_object(attacker_module))), c"attacker_context->Global() ->Set(attacker_context, String::NewFromUtf8Literal(isolate(), \"mod\"), attacker_module) .FromJust()");
+            let stack_val = TestWithIsolate::run_js(
+                this as *mut TestWithIsolate,
                 c"try {\n  new WebAssembly.Instance(mod).exports.boom();\n} catch (e) {\n  e.stack;\n}".as_ptr(),
             );
-            rt::object!(stack_utf8 = Utf8Value::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), stack_val));
-            let stack = basic_string_view::<i8, CharTraitsI8>::with_s(
-                Utf8Value::deref(stack_utf8),
-                Utf8Value::length(stack_utf8),
+            rt::object!(
+                stack_utf8 = Utf8Value::construct(TestWithIsolate::isolate(this as *const TestWithIsolate), stack_val)
             );
+            let stack = string_view::with_s(Utf8Value::deref_mut(stack_utf8), Utf8Value::length(stack_utf8));
             let _cmp = cmp_ne_impl_usize(usize::MAX, stack.find(*ATTACKER_URL.p(), 0));
             rt::check!(_cmp, v8_fatal, c"std::string_view::npos != stack.find(kAttackerUrl)");
-            let _cmp = cmp_eq_impl_usize_2(usize::MAX, stack.find_str_2(c"VICTIM_SECRET".as_ptr(), 0));
+            let _cmp = cmp_eq_impl_usize(usize::MAX, stack.find_str_2(c"VICTIM_SECRET".as_ptr(), 0));
             rt::check!(_cmp, v8_fatal, c"std::string_view::npos == stack.find(\"VICTIM_SECRET\")");
         }
     }
@@ -2946,31 +2341,20 @@ pub static API_WASM_TEST_WASM_COMPILE_SOURCE_URL_NOT_LEAKED_ACROSS_TRAP_STACKS_T
 
 pub unsafe fn start_api_wasm_test_wasm_compile_source_url_not_leaked_across_trap_stacks_test_test_info() {
     *API_WASM_TEST_WASM_COMPILE_SOURCE_URL_NOT_LEAKED_ACROSS_TRAP_STACKS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WasmCompileSourceUrlNotLeakedAcrossTrapStacks".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    449,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                449,
+            ))
+            .0,
             get_type_id_api_wasm_test(),
             SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
@@ -2980,10 +2364,18 @@ pub unsafe fn start_api_wasm_test_wasm_compile_source_url_not_leaked_across_trap
                 c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
                 449,
             ),
-            UniquePtrApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest>>(TestFactoryImplVtable::<ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest>::new_api_wasm_test_wasm_compile_source_url_not_leaked_across_trap_stacks_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest>,
+                        UniquePtrApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest,
+                    >(TestFactoryImpl::<
+                        ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest,
+                    >::new_api_wasm_test_wasm_compile_source_url_not_leaked_across_trap_stacks_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2994,27 +2386,18 @@ pub static TRAPPING_MODULE_BYTES: rt::Const<[u8; 35]> = rt::Const::new([
     5, 1, 3, 0, 0, 0x0b,
 ]);
 
-pub static VICTIM_URL: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"https://victim.example/module.wasm?secret=VICTIM_SECRET".as_ptr(),
-        __size: 55,
-        _of: std::marker::PhantomData,
-    });
+pub static VICTIM_URL: rt::Const<string_view> =
+    rt::Const::new(string_view::of(c"https://victim.example/module.wasm?secret=VICTIM_SECRET"));
 
-pub static ATTACKER_URL: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"https://attacker.example/module.wasm".as_ptr(),
-        __size: 36,
-        _of: std::marker::PhantomData,
-    });
+pub static ATTACKER_URL: rt::Const<string_view> =
+    rt::Const::new(string_view::of(c"https://attacker.example/module.wasm"));
 
 impl ApiWasmTestWasmCompileSourceUrlNotLeakedAcrossTrapStacksTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
         *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_COMPILE_SOURCE_URL_NOT_LEAKED_ACROSS_TRAP_STACKS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(API_WASM_TEST_WASM_COMPILE_SOURCE_URL_NOT_LEAKED_ACROSS_TRAP_STACKS_TEST_VTABLE);
         // Regression test for https://crbug.com/564190098.
     }
 
@@ -3073,45 +2456,7 @@ pub static API_WASM_TEST_WASM_STREAMING_SET_CALLBACK_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_api_wasm_test_wasm_streaming_set_callback_test_test_info() {
     *API_WASM_TEST_WASM_STREAMING_SET_CALLBACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmStreamingSetCallbackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStreamingSetCallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    501,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                501,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                501,
-            ),
-            UniquePtrApiWasmTestWasmStreamingSetCallbackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmStreamingSetCallbackTest>>(TestFactoryImplVtable::<ApiWasmTestWasmStreamingSetCallbackTest>::new_api_wasm_test_wasm_streaming_set_callback_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStreamingSetCallback".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 501)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 501), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 501), UniquePtrApiWasmTestWasmStreamingSetCallbackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmStreamingSetCallbackTest>, UniquePtrApiWasmTestWasmStreamingSetCallbackTest>(TestFactoryImpl::<ApiWasmTestWasmStreamingSetCallbackTest>::new_api_wasm_test_wasm_streaming_set_callback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3119,8 +2464,7 @@ impl ApiWasmTestWasmStreamingSetCallbackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_STREAMING_SET_CALLBACK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_STREAMING_SET_CALLBACK_TEST_VTABLE);
     }
 
     #[inline]
@@ -3164,26 +2508,10 @@ pub struct ApiWasmTestWasmErrorIsSharedCrossOriginTest {
 
 impl ApiWasmTestWasmErrorIsSharedCrossOriginTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _iscope = rt::scoped(IsolateScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _iscope = rt::scoped(IsolateScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3193,27 +2521,14 @@ impl ApiWasmTestWasmErrorIsSharedCrossOriginTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(cscope = ContextScope::construct(context));
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // A fairly minimal Wasm module that produces an error at runtime:
         // it returns {null} from an imported function that's typed to return
         // a non-null reference.
         let expected_message: *const i8 =
             c"Uncaught TypeError: type incompatibility when transforming from/to JS".as_ptr();
         let src: *const i8 = c"let raw = new Uint8Array([  0x00, 0x61, 0x73, 0x6d,  // wasm magic                            \n  0x01, 0x00, 0x00, 0x00,  // wasm version                          \n  0x01, 0x06,              // Type section, length 6                \n  0x01, 0x60,              // 1 type, kind: func                    \n  0x00, 0x01, 0x64, 0x6f,  // 0 params, 1 result: (ref extern)      \n  0x02, 0x07, 0x01,        // Import section, length 7, 1 import    \n  0x01, 0x6d, 0x01, 0x6e,  // 'm' 'n'                               \n  0x00, 0x00,              // kind: function $type0                 \n  0x03, 0x02,              // Function section, length 2            \n  0x01, 0x00,              // 1 function, $type0                    \n  0x07, 0x05, 0x01,        // Export section, length 5, 1 export    \n  0x01, 0x66, 0x00, 0x01,  // 'f': function #1                      \n  0x0a, 0x06, 0x01,        // Code section, length 6, 1 function    \n  0x04, 0x00,              // body size 4, 0 locals                 \n  0x10, 0x00, 0x0b,        // call $m.n; end                        \n]);                                                                 \nlet mod = new WebAssembly.Module(raw.buffer);                       \nlet instance = new WebAssembly.Instance(mod, {m: {n: () => null}}); \ninstance.exports.f();".as_ptr();
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            src,
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, src);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -3225,20 +2540,16 @@ impl ApiWasmTestWasmErrorIsSharedCrossOriginTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         547,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3256,8 +2567,14 @@ impl ApiWasmTestWasmErrorIsSharedCrossOriginTest {
         let message = TryCatch::message(try_catch);
         let _cmp: bool = {
             rt::temp!(t, Utf8Value);
-            Utf8Value::construct(t.p(), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Local::<Value>::from_local(v8_message::Message::get(Local::<v8_message::Message>::arrow(&raw const message))));
-            cmp_eq_impl_i32(0, strcmp(Utf8Value::deref(t.live()), expected_message))
+            Utf8Value::construct(
+                t.p(),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                Local::<Value>::from_local(v8_message::Message::get(Local::<v8_message::Message>::arrow(
+                    &raw const message,
+                ))),
+            );
+            cmp_eq_impl_i32(0, strcmp(Utf8Value::deref_mut(t.live()), expected_message))
         };
         rt::check!(_cmp, v8_fatal, c"0 == strcmp(*String::Utf8Value(isolate(), message->Get()), expected_message)");
         {
@@ -3274,20 +2591,16 @@ impl ApiWasmTestWasmErrorIsSharedCrossOriginTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         551,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3309,45 +2622,7 @@ pub static API_WASM_TEST_WASM_ERROR_IS_SHARED_CROSS_ORIGIN_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_api_wasm_test_wasm_error_is_shared_cross_origin_test_test_info() {
     *API_WASM_TEST_WASM_ERROR_IS_SHARED_CROSS_ORIGIN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmErrorIsSharedCrossOriginTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmErrorIsSharedCrossOrigin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    506,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                506,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                506,
-            ),
-            UniquePtrApiWasmTestWasmErrorIsSharedCrossOriginTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmErrorIsSharedCrossOriginTest>>(TestFactoryImplVtable::<ApiWasmTestWasmErrorIsSharedCrossOriginTest>::new_api_wasm_test_wasm_error_is_shared_cross_origin_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmErrorIsSharedCrossOrigin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 506)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 506), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 506), UniquePtrApiWasmTestWasmErrorIsSharedCrossOriginTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmErrorIsSharedCrossOriginTest>, UniquePtrApiWasmTestWasmErrorIsSharedCrossOriginTest>(TestFactoryImpl::<ApiWasmTestWasmErrorIsSharedCrossOriginTest>::new_api_wasm_test_wasm_error_is_shared_cross_origin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3355,8 +2630,7 @@ impl ApiWasmTestWasmErrorIsSharedCrossOriginTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_ERROR_IS_SHARED_CROSS_ORIGIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_ERROR_IS_SHARED_CROSS_ORIGIN_TEST_VTABLE);
     }
 
     #[inline]
@@ -3401,11 +2675,7 @@ pub struct ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
 impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context_local = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3427,13 +2697,7 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
                             isolate::Isolate::is_wasm_custom_descriptors_enabled(
-                                WithIsolateScopeMixinVtable::<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >::i_isolate(
-                                    this as *const WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                 context
                             )
                         ),
@@ -3443,20 +2707,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             563,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3472,20 +2732,19 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 }
             }
             // When flag is on, callback return value has no effect.
-            Isolate::set_wasm_custom_descriptors_enabled_callback(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure::to_fn(&ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure { _empty: 0 }));
+            Isolate::set_wasm_custom_descriptors_enabled_callback(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure::to_fn(
+                    &ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure { _empty: 0 },
+                ),
+            );
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
                             isolate::Isolate::is_wasm_custom_descriptors_enabled(
-                                WithIsolateScopeMixinVtable::<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >::i_isolate(
-                                    this as *const WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                 context
                             )
                         ),
@@ -3495,20 +2754,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             568,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3528,12 +2783,8 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
-                            WasmEnabledFeatures::from_isolate(WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::i_isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
+                            WasmEnabledFeatures::from_isolate(TestWithIsolate::i_isolate(
+                                this as *const TestWithIsolate
                             ))
                             .has_custom_descriptors()
                         ),
@@ -3543,20 +2794,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             570,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3572,20 +2819,19 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                     }
                 }
             }
-            Isolate::set_wasm_custom_descriptors_enabled_callback(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_2::to_fn(&ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_2 { _empty: 0 }));
+            Isolate::set_wasm_custom_descriptors_enabled_callback(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_2::to_fn(
+                    &ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_2 { _empty: 0 },
+                ),
+            );
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
                             isolate::Isolate::is_wasm_custom_descriptors_enabled(
-                                WithIsolateScopeMixinVtable::<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >::i_isolate(
-                                    this as *const WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                 context
                             )
                         ),
@@ -3595,20 +2841,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             573,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3628,12 +2870,8 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
-                            WasmEnabledFeatures::from_isolate(WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::i_isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
+                            WasmEnabledFeatures::from_isolate(TestWithIsolate::i_isolate(
+                                this as *const TestWithIsolate
                             ))
                             .has_custom_descriptors()
                         ),
@@ -3643,20 +2881,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             575,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3684,13 +2918,7 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
                             isolate::Isolate::is_wasm_custom_descriptors_enabled(
-                                WithIsolateScopeMixinVtable::<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >::i_isolate(
-                                    this as *const WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                 context
                             )
                         ),
@@ -3700,20 +2928,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             580,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3729,20 +2953,19 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 }
             }
             // Test enabling/disabling via callback.
-            Isolate::set_wasm_custom_descriptors_enabled_callback(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_3::to_fn(&ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_3 { _empty: 0 }));
+            Isolate::set_wasm_custom_descriptors_enabled_callback(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_3::to_fn(
+                    &ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_3 { _empty: 0 },
+                ),
+            );
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
                             isolate::Isolate::is_wasm_custom_descriptors_enabled(
-                                WithIsolateScopeMixinVtable::<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >::i_isolate(
-                                    this as *const WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                 context
                             )
                         ),
@@ -3752,20 +2975,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             585,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3785,12 +3004,8 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
-                            WasmEnabledFeatures::from_isolate(WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::i_isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
+                            WasmEnabledFeatures::from_isolate(TestWithIsolate::i_isolate(
+                                this as *const TestWithIsolate
                             ))
                             .has_custom_descriptors()
                         ),
@@ -3800,20 +3015,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             587,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3841,13 +3052,7 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                         gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::from_bool(
                                 isolate::Isolate::is_wasm_custom_descriptors_enabled(
-                                    WithIsolateScopeMixinVtable::<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >::i_isolate(
-                                        this as *const WithIsolateScopeMixinVtable<
-                                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                        >
-                                    ),
+                                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                     context
                                 )
                             ),
@@ -3857,20 +3062,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                                 592,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3890,12 +3091,8 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::from_bool(
-                                WasmEnabledFeatures::from_isolate(WithIsolateScopeMixinVtable::<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >::i_isolate(
-                                    this as *const WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >
+                                WasmEnabledFeatures::from_isolate(TestWithIsolate::i_isolate(
+                                    this as *const TestWithIsolate
                                 ))
                                 .has_custom_descriptors()
                             ),
@@ -3905,20 +3102,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                                 594,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"i::wasm::WasmEnabledFeatures::FromIsolate(i_isolate()) .has_custom_descriptors()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                     t_2.live()
                                 }),
@@ -3928,20 +3121,19 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                     }
                 }
             }
-            Isolate::set_wasm_custom_descriptors_enabled_callback(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_4::to_fn(&ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_4 { _empty: 0 }));
+            Isolate::set_wasm_custom_descriptors_enabled_callback(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_4::to_fn(
+                    &ApiWasmTestWasmEnableDisableCustomDescriptorsTestTestBodyClosure_4 { _empty: 0 },
+                ),
+            );
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
                             isolate::Isolate::is_wasm_custom_descriptors_enabled(
-                                WithIsolateScopeMixinVtable::<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >::i_isolate(
-                                    this as *const WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                 context
                             )
                         ),
@@ -3951,20 +3143,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             598,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3984,12 +3172,8 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(
-                            WasmEnabledFeatures::from_isolate(WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::i_isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
+                            WasmEnabledFeatures::from_isolate(TestWithIsolate::i_isolate(
+                                this as *const TestWithIsolate
                             ))
                             .has_custom_descriptors()
                         ),
@@ -3999,20 +3183,16 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                             600,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4037,45 +3217,7 @@ pub static API_WASM_TEST_WASM_ENABLE_DISABLE_CUSTOM_DESCRIPTORS_TEST_TEST_INFO: 
 
 pub unsafe fn start_api_wasm_test_wasm_enable_disable_custom_descriptors_test_test_info() {
     *API_WASM_TEST_WASM_ENABLE_DISABLE_CUSTOM_DESCRIPTORS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmEnableDisableCustomDescriptorsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmEnableDisableCustomDescriptors".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    554,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                554,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                554,
-            ),
-            UniquePtrApiWasmTestWasmEnableDisableCustomDescriptorsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmEnableDisableCustomDescriptorsTest>>(TestFactoryImplVtable::<ApiWasmTestWasmEnableDisableCustomDescriptorsTest>::new_api_wasm_test_wasm_enable_disable_custom_descriptors_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmEnableDisableCustomDescriptors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 554)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 554), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 554), UniquePtrApiWasmTestWasmEnableDisableCustomDescriptorsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmEnableDisableCustomDescriptorsTest>, UniquePtrApiWasmTestWasmEnableDisableCustomDescriptorsTest>(TestFactoryImpl::<ApiWasmTestWasmEnableDisableCustomDescriptorsTest>::new_api_wasm_test_wasm_enable_disable_custom_descriptors_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4159,8 +3301,7 @@ impl ApiWasmTestWasmEnableDisableCustomDescriptorsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_ENABLE_DISABLE_CUSTOM_DESCRIPTORS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_ENABLE_DISABLE_CUSTOM_DESCRIPTORS_TEST_VTABLE);
     }
 
     #[inline]
@@ -4204,26 +3345,10 @@ pub struct ApiWasmTestWasmModuleCompilationBasicTest {
 
 impl ApiWasmTestWasmModuleCompilationBasicTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _iscope = rt::scoped(IsolateScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _iscope = rt::scoped(IsolateScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4233,28 +3358,20 @@ impl ApiWasmTestWasmModuleCompilationBasicTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(cscope = ContextScope::construct(context));
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Start compilation.
         rt::object!(
             compilation = WasmModuleCompilation::construct(&WasmModuleObjectCompileOptions {
                 builtins: CompileOptionsBuiltins::NONE as i32,
                 imported_string_constants_module: std::ptr::null::<i8>(),
-                source_url: basic_string_view::<i8, CharTraitsI8>::new()
+                source_url: string_view::new()
             })
         );
         // Pass minimal bytes.
         WasmModuleCompilation::on_bytes_received(
             compilation,
             MINIMAL_WASM_MODULE_BYTES.p() as *const u8,
-            size_of::<[u8; 8]>(),
+            rt::len(MINIMAL_WASM_MODULE_BYTES.p()),
         );
         // Finish compilation.
         rt::scoped!(
@@ -4263,25 +3380,31 @@ impl ApiWasmTestWasmModuleCompilationBasicTest {
         );
         let mut module_object = MaybeLocal::<WasmModuleObject>::new();
         {
-            rt::temp!(t, function<*const __policy_storage, *mut VariantValue>);
-            WasmModuleCompilation::finish(compilation, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), &raw const no_caching_callback, {
-                function::<*const __policy_storage, *mut VariantValue>::construct::<ApiWasmTestWasmModuleCompilationBasicTestTestBodyClosure>(t.p(), ApiWasmTestWasmModuleCompilationBasicTestTestBodyClosure { module_object: &raw mut module_object });
-                t.live()
-            });
+            rt::temp!(t, function<*const __policy_storage, *mut VariantWasmModuleObject>);
+            WasmModuleCompilation::finish(
+                compilation,
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                &raw const no_caching_callback,
+                {
+                    function::<*const __policy_storage, *mut VariantWasmModuleObject>::construct::<
+                        ApiWasmTestWasmModuleCompilationBasicTestTestBodyClosure,
+                    >(
+                        t.p(),
+                        ApiWasmTestWasmModuleCompilationBasicTestTestBodyClosure {
+                            module_object: &raw mut module_object,
+                        },
+                    );
+                    t.live()
+                },
+            );
         }
         // Execute pending tasks.
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::empty_message_queues(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        TestWithIsolate::empty_message_queues(this as *mut TestWithIsolate);
         // The callback must have been called without any exception.
         check!(!module_object.is_empty(), c"!module_object.IsEmpty()");
         check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
         check!(
-            !Isolate::has_pending_exception(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::has_pending_exception(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->HasPendingException()"
         );
     }
@@ -4291,45 +3414,7 @@ pub static API_WASM_TEST_WASM_MODULE_COMPILATION_BASIC_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_api_wasm_test_wasm_module_compilation_basic_test_test_info() {
     *API_WASM_TEST_WASM_MODULE_COMPILATION_BASIC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmModuleCompilationBasicTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmModuleCompilation_Basic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    604,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                604,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                604,
-            ),
-            UniquePtrApiWasmTestWasmModuleCompilationBasicTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmModuleCompilationBasicTest>>(TestFactoryImplVtable::<ApiWasmTestWasmModuleCompilationBasicTest>::new_api_wasm_test_wasm_module_compilation_basic_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmModuleCompilation_Basic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 604)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 604), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 604), UniquePtrApiWasmTestWasmModuleCompilationBasicTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmModuleCompilationBasicTest>, UniquePtrApiWasmTestWasmModuleCompilationBasicTest>(TestFactoryImpl::<ApiWasmTestWasmModuleCompilationBasicTest>::new_api_wasm_test_wasm_module_compilation_basic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4341,17 +3426,15 @@ pub struct ApiWasmTestWasmModuleCompilationBasicTestTestBodyClosure {
 
 impl ApiWasmTestWasmModuleCompilationBasicTestTestBodyClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut module_or_error: VariantValue) {
+    pub unsafe fn call(this: *const Self, mut module_or_error: VariantWasmModuleObject) {
         check!(
-            holds_alternative_2::<Local<WasmModuleObject>, Local<Value>, 0>(module_or_error),
+            holds_alternative::<VariantWasmModuleObject, 0>(module_or_error),
             c"std::holds_alternative<Local<WasmModuleObject>>(module_or_error)"
         );
         check!((*(*this).module_object).is_empty(), c"module_object.IsEmpty()");
-        *(*this).module_object = MaybeLocal::<WasmModuleObject>::from_local(*get_3::<
+        *(*this).module_object = MaybeLocal::<WasmModuleObject>::from_local(*get_mut_3::<
             Local<WasmModuleObject>,
             Local<Value>,
-            Local<WasmModuleObject>,
-            0,
         >(&raw mut module_or_error));
     }
 }
@@ -4360,8 +3443,7 @@ impl ApiWasmTestWasmModuleCompilationBasicTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_MODULE_COMPILATION_BASIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_MODULE_COMPILATION_BASIC_TEST_VTABLE);
     }
 
     #[inline]
@@ -4397,12 +3479,7 @@ pub static API_WASM_TEST_WASM_MODULE_COMPILATION_BASIC_TEST_VTABLE: rt::Const<(
     },
 },));
 
-impl builtins_array_gen::Call<VariantValue, ()> for ApiWasmTestWasmModuleCompilationBasicTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, module_or_error: VariantValue) {
-        ApiWasmTestWasmModuleCompilationBasicTestTestBodyClosure::call(this, module_or_error)
-    }
-}
+rt::forward!(ApiWasmTestWasmModuleCompilationBasicTestTestBodyClosure as CallWithArgs<VariantWasmModuleObject, ()>: call(this: *const Self, module_or_error: VariantWasmModuleObject) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4412,26 +3489,10 @@ pub struct ApiWasmTestWasmModuleCompilationCompileOptionsTest {
 
 impl ApiWasmTestWasmModuleCompilationCompileOptionsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _iscope = rt::scoped(IsolateScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _iscope = rt::scoped(IsolateScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4441,15 +3502,7 @@ impl ApiWasmTestWasmModuleCompilationCompileOptionsTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(cscope = ContextScope::construct(context));
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Imports `charCodeAt` from the "wasm:js-string" builtins module, matching
         // the builtin signature, so it binds at compile time when enabled.
         rt::object!(
@@ -4465,7 +3518,11 @@ impl ApiWasmTestWasmModuleCompilationCompileOptionsTest {
             span::<u8, *const u8>::from_arr::<48>(MODULE_BYTES.p()),
         );
         check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
-        check_eq!(0, reflected_import_count(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), module), c"0 == ReflectedImportCount(isolate(), module)");
+        check_eq!(
+            0,
+            reflected_import_count(TestWithIsolate::isolate(this as *const TestWithIsolate), module),
+            c"0 == ReflectedImportCount(isolate(), module)"
+        );
         let _cmp: bool = {
             rt::temp!(t, CompiledWasmModule);
             cmp_eq_impl_string(
@@ -4485,45 +3542,7 @@ pub static API_WASM_TEST_WASM_MODULE_COMPILATION_COMPILE_OPTIONS_TEST_TEST_INFO:
 
 pub unsafe fn start_api_wasm_test_wasm_module_compilation_compile_options_test_test_info() {
     *API_WASM_TEST_WASM_MODULE_COMPILATION_COMPILE_OPTIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmModuleCompilationCompileOptionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmModuleCompilation_CompileOptions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    640,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                640,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                640,
-            ),
-            UniquePtrApiWasmTestWasmModuleCompilationCompileOptionsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmModuleCompilationCompileOptionsTest>>(TestFactoryImplVtable::<ApiWasmTestWasmModuleCompilationCompileOptionsTest>::new_api_wasm_test_wasm_module_compilation_compile_options_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmModuleCompilation_CompileOptions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 640)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 640), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 640), UniquePtrApiWasmTestWasmModuleCompilationCompileOptionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmModuleCompilationCompileOptionsTest>, UniquePtrApiWasmTestWasmModuleCompilationCompileOptionsTest>(TestFactoryImpl::<ApiWasmTestWasmModuleCompilationCompileOptionsTest>::new_api_wasm_test_wasm_module_compilation_compile_options_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4580,19 +3599,14 @@ pub static MODULE_BYTES: rt::Const<[u8; 48]> = rt::Const::new([
     0,
 ]);
 
-pub static TEST_BODY_URL: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"file:///test/async-module.wasm".as_ptr(),
-        __size: 30,
-        _of: std::marker::PhantomData,
-    });
+pub static TEST_BODY_URL: rt::Const<string_view> = rt::Const::new(string_view::of(c"file:///test/async-module.wasm"));
 
 impl ApiWasmTestWasmModuleCompilationCompileOptionsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
         *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_MODULE_COMPILATION_COMPILE_OPTIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(API_WASM_TEST_WASM_MODULE_COMPILATION_COMPILE_OPTIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -4636,26 +3650,10 @@ pub struct ApiWasmTestWasmModuleCompilationSourceUrlTest {
 
 impl ApiWasmTestWasmModuleCompilationSourceUrlTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _iscope = rt::scoped(IsolateScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _iscope = rt::scoped(IsolateScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4665,26 +3663,14 @@ impl ApiWasmTestWasmModuleCompilationSourceUrlTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(cscope = ContextScope::construct(context));
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // set_url cleanly replaces a URL provided via compile options.
         {
             rt::object!(
                 compilation = WasmModuleCompilation::construct(&WasmModuleObjectCompileOptions {
                     builtins: CompileOptionsBuiltins::NONE as i32,
                     imported_string_constants_module: std::ptr::null::<i8>(),
-                    source_url: basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"file:///test/original.wasm".as_ptr(),
-                        __size: 26,
-                        _of: std::marker::PhantomData
-                    }
+                    source_url: string_view::of(c"file:///test/original.wasm")
                 })
             );
             WasmModuleCompilation::set_url(compilation, (*SET_URL.p()).data(), 26);
@@ -4714,7 +3700,7 @@ impl ApiWasmTestWasmModuleCompilationSourceUrlTest {
                 compilation = WasmModuleCompilation::construct(&WasmModuleObjectCompileOptions {
                     builtins: CompileOptionsBuiltins::NONE as i32,
                     imported_string_constants_module: std::ptr::null::<i8>(),
-                    source_url: basic_string_view::<i8, CharTraitsI8>::new()
+                    source_url: string_view::new()
                 })
             );
             let module = ApiWasmTest::finish_module_compilation(
@@ -4725,9 +3711,9 @@ impl ApiWasmTestWasmModuleCompilationSourceUrlTest {
             let _cmp: bool = {
                 rt::temp!(t, CompiledWasmModule);
                 WasmModuleObject::get_compiled_module(t.p(), Local::<WasmModuleObject>::arrow(&raw const module));
-                cmp_eq_impl_usize(
+                cmp_eq_impl_u32(
                     0,
-                    <basic_string<i8>>::find_str(CompiledWasmModule::source_url(t.live()), c"wasm://wasm/".as_ptr(), 0),
+                    string::find_str(CompiledWasmModule::source_url(t.live()), c"wasm://wasm/".as_ptr(), 0),
                 )
             };
             rt::check!(_cmp, v8_fatal, c"0u == module->GetCompiledModule().source_url().find(\"wasm://wasm/\")");
@@ -4741,61 +3727,17 @@ pub static API_WASM_TEST_WASM_MODULE_COMPILATION_SOURCE_URL_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_api_wasm_test_wasm_module_compilation_source_url_test_test_info() {
     *API_WASM_TEST_WASM_MODULE_COMPILATION_SOURCE_URL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmModuleCompilationSourceUrlTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmModuleCompilation_SourceUrl".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    669,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                669,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                669,
-            ),
-            UniquePtrApiWasmTestWasmModuleCompilationSourceUrlTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmModuleCompilationSourceUrlTest>>(TestFactoryImplVtable::<ApiWasmTestWasmModuleCompilationSourceUrlTest>::new_api_wasm_test_wasm_module_compilation_source_url_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmModuleCompilation_SourceUrl".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 669)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 669), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 669), UniquePtrApiWasmTestWasmModuleCompilationSourceUrlTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmModuleCompilationSourceUrlTest>, UniquePtrApiWasmTestWasmModuleCompilationSourceUrlTest>(TestFactoryImpl::<ApiWasmTestWasmModuleCompilationSourceUrlTest>::new_api_wasm_test_wasm_module_compilation_source_url_test())).0) as *mut TestFactoryBase)
     };
 }
 
-pub static SET_URL: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"file:///test/replaced.wasm".as_ptr(),
-        __size: 26,
-        _of: std::marker::PhantomData,
-    });
+pub static SET_URL: rt::Const<string_view> = rt::Const::new(string_view::of(c"file:///test/replaced.wasm"));
 
 impl ApiWasmTestWasmModuleCompilationSourceUrlTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_MODULE_COMPILATION_SOURCE_URL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_MODULE_COMPILATION_SOURCE_URL_TEST_VTABLE);
     }
 
     #[inline]
@@ -4904,45 +3846,7 @@ pub static API_WASM_TEST_GET_WASM_MEMORY_RESERVATION_SIZE_IN_BYTES_TEST_TEST_INF
 
 pub unsafe fn start_api_wasm_test_get_wasm_memory_reservation_size_in_bytes_test_test_info() {
     *API_WASM_TEST_GET_WASM_MEMORY_RESERVATION_SIZE_IN_BYTES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestGetWasmMemoryReservationSizeInBytesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetWasmMemoryReservationSizeInBytes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    697,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                697,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                697,
-            ),
-            UniquePtrApiWasmTestGetWasmMemoryReservationSizeInBytesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestGetWasmMemoryReservationSizeInBytesTest>>(TestFactoryImplVtable::<ApiWasmTestGetWasmMemoryReservationSizeInBytesTest>::new_api_wasm_test_get_wasm_memory_reservation_size_in_bytes_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetWasmMemoryReservationSizeInBytes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 697)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 697), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 697), UniquePtrApiWasmTestGetWasmMemoryReservationSizeInBytesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestGetWasmMemoryReservationSizeInBytesTest>, UniquePtrApiWasmTestGetWasmMemoryReservationSizeInBytesTest>(TestFactoryImpl::<ApiWasmTestGetWasmMemoryReservationSizeInBytesTest>::new_api_wasm_test_get_wasm_memory_reservation_size_in_bytes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4951,8 +3855,7 @@ impl ApiWasmTestGetWasmMemoryReservationSizeInBytesTest {
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
         *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_GET_WASM_MEMORY_RESERVATION_SIZE_IN_BYTES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(API_WASM_TEST_GET_WASM_MEMORY_RESERVATION_SIZE_IN_BYTES_TEST_VTABLE);
     }
 
     #[inline]
@@ -5039,17 +3942,14 @@ impl ApiWasmTestWasmModuleCompilationMultiThreadedTest {
         let mut remaining_bytes = vector_of_array_2::<u8, 33>(TEST_BODY_MODULE_BYTES.p());
         let mut next_split = rt::room!(ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_6);
         next_split.remaining_bytes = &raw mut remaining_bytes;
-        RandomNumberGenerator::construct_with_seed(
-            &raw mut next_split.rng,
-            (*V8_FLAGS.p()).random_seed.to_i32() as isize,
-        );
+        RandomNumberGenerator::construct_with_seed(&raw mut next_split.rng, V8_FLAGS.random_seed.to_i32() as isize);
         let mut bytes_0 = ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_6::call(&raw mut next_split);
         let mut bytes_1 = ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_6::call(&raw mut next_split);
         // We spawn multiple threads to start compilation and deliver the bytes in
         // pieces from multiple threads. Eventually the foreground task will finish
         // compilation.
-        let mut next_step = AtomicI32::from_d(0);
-        rt::scoped!(UniquePtrWasmModuleCompilation, compilation = UniquePtrWasmModuleCompilation::new());
+        let mut next_step = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
+        rt::scoped!(unique_ptr<WasmModuleCompilation, default_delete<WasmModuleCompilation>>, compilation = unique_ptr::<WasmModuleCompilation, default_delete<WasmModuleCompilation>>::new());
         let mut threads = rt::room!([thread; 4]);
         {
             let mut t = rt::room!(ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2);
@@ -5086,27 +3986,15 @@ impl ApiWasmTestWasmModuleCompilationMultiThreadedTest {
         }
         let _threads = rt::guard(&raw mut threads);
         // Wait for background work to finish.
-        while AtomicBaseI32::load(&raw const next_step.base.base, MEMORY_ORDER_ACQUIRE) != 4 {}
-        let _iscope = rt::scoped(IsolateScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        while __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+            &raw const next_step.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        ) != 4
+        {}
+        let _iscope = rt::scoped(IsolateScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -5116,15 +4004,7 @@ impl ApiWasmTestWasmModuleCompilationMultiThreadedTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(cscope = ContextScope::construct(context));
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Finish compilation from foreground.
         rt::scoped!(
             function<*const __policy_storage, *mut ModuleCachingInterface>,
@@ -5132,25 +4012,31 @@ impl ApiWasmTestWasmModuleCompilationMultiThreadedTest {
         );
         let mut module_object = MaybeLocal::<WasmModuleObject>::new();
         {
-            rt::temp!(t, function<*const __policy_storage, *mut VariantValue>);
-            WasmModuleCompilation::finish(compilation.arrow(), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), &raw const no_caching_callback, {
-                function::<*const __policy_storage, *mut VariantValue>::construct::<ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure>(t.p(), ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure { module_object: &raw mut module_object });
-                t.live()
-            });
+            rt::temp!(t, function<*const __policy_storage, *mut VariantWasmModuleObject>);
+            WasmModuleCompilation::finish(
+                compilation.arrow(),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                &raw const no_caching_callback,
+                {
+                    function::<*const __policy_storage, *mut VariantWasmModuleObject>::construct::<
+                        ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure,
+                    >(
+                        t.p(),
+                        ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure {
+                            module_object: &raw mut module_object,
+                        },
+                    );
+                    t.live()
+                },
+            );
         }
         // Execute pending tasks.
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::empty_message_queues(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        TestWithIsolate::empty_message_queues(this as *mut TestWithIsolate);
         // The callback must have been called without any exception.
         check!(!module_object.is_empty(), c"!module_object.IsEmpty()");
         check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
         check!(
-            !Isolate::has_pending_exception(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::has_pending_exception(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->HasPendingException()"
         );
         // Join all background threads before finishing.
@@ -5165,45 +4051,7 @@ pub static API_WASM_TEST_WASM_MODULE_COMPILATION_MULTI_THREADED_TEST_TEST_INFO: 
 
 pub unsafe fn start_api_wasm_test_wasm_module_compilation_multi_threaded_test_test_info() {
     *API_WASM_TEST_WASM_MODULE_COMPILATION_MULTI_THREADED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmModuleCompilationMultiThreadedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmModuleCompilation_MultiThreaded".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    713,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                713,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                713,
-            ),
-            UniquePtrApiWasmTestWasmModuleCompilationMultiThreadedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmModuleCompilationMultiThreadedTest>>(TestFactoryImplVtable::<ApiWasmTestWasmModuleCompilationMultiThreadedTest>::new_api_wasm_test_wasm_module_compilation_multi_threaded_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmModuleCompilation_MultiThreaded".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 713)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 713), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 713), UniquePtrApiWasmTestWasmModuleCompilationMultiThreadedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmModuleCompilationMultiThreadedTest>, UniquePtrApiWasmTestWasmModuleCompilationMultiThreadedTest>(TestFactoryImpl::<ApiWasmTestWasmModuleCompilationMultiThreadedTest>::new_api_wasm_test_wasm_module_compilation_multi_threaded_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5239,95 +4087,123 @@ impl ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_6 {
 #[derive(Clone, Copy)]
 pub struct ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_4 {
     /// Start compilation.
-    pub compilation: *mut UniquePtrWasmModuleCompilation,
-    pub next_step: *mut AtomicI32,
+    pub compilation: *mut unique_ptr<WasmModuleCompilation, default_delete<WasmModuleCompilation>>,
+    pub next_step: *mut atomic<i32, AtomicBaseTrue<i32>>,
 }
 
 impl ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_4 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         // Start compilation.
-        UniquePtrWasmModuleCompilation::assign_move_unique_ptr_move(
+        unique_ptr::<WasmModuleCompilation, default_delete<WasmModuleCompilation>>::assign_move_unique_ptr(
             (*this).compilation,
             &mut rt::scoped(make_unique_6::<*const WasmModuleObjectCompileOptions, WasmModuleCompilation>(
                 &WasmModuleObjectCompileOptions {
                     builtins: CompileOptionsBuiltins::NONE as i32,
                     imported_string_constants_module: std::ptr::null::<i8>(),
-                    source_url: basic_string_view::<i8, CharTraitsI8>::new(),
+                    source_url: string_view::new(),
                 },
             ))
             .0,
         );
-        AtomicBaseI32::store(&raw mut (*(*this).next_step).base.base, 1, MEMORY_ORDER_RELEASE);
+        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+            &raw mut (*(*this).next_step).base.base,
+            1,
+            MEMORY_ORDER_RELEASE,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2 {
-    pub next_step: *mut AtomicI32,
+    pub next_step: *mut atomic<i32, AtomicBaseTrue<i32>>,
     /// Deliver first split of the module bytes.
-    pub compilation: *mut UniquePtrWasmModuleCompilation,
+    pub compilation: *mut unique_ptr<WasmModuleCompilation, default_delete<WasmModuleCompilation>>,
     pub bytes_0: *mut ConstVector<u8>,
 }
 
 impl ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        while AtomicBaseI32::load(&raw const (*(*this).next_step).base.base, MEMORY_ORDER_ACQUIRE) != 1 {}
+        while __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+            &raw const (*(*this).next_step).base.base,
+            MEMORY_ORDER_ACQUIRE,
+        ) != 1
+        {}
         // Deliver first split of the module bytes.
         WasmModuleCompilation::on_bytes_received(
             (*(*this).compilation).arrow(),
             (*(*this).bytes_0).data(),
             (*(*this).bytes_0).size(),
         );
-        AtomicBaseI32::store(&raw mut (*(*this).next_step).base.base, 2, MEMORY_ORDER_RELEASE);
+        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+            &raw mut (*(*this).next_step).base.base,
+            2,
+            MEMORY_ORDER_RELEASE,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_3 {
-    pub next_step: *mut AtomicI32,
+    pub next_step: *mut atomic<i32, AtomicBaseTrue<i32>>,
     /// Deliver second split of the module bytes.
-    pub compilation: *mut UniquePtrWasmModuleCompilation,
+    pub compilation: *mut unique_ptr<WasmModuleCompilation, default_delete<WasmModuleCompilation>>,
     pub bytes_1: *mut ConstVector<u8>,
 }
 
 impl ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        while AtomicBaseI32::load(&raw const (*(*this).next_step).base.base, MEMORY_ORDER_ACQUIRE) != 2 {}
+        while __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+            &raw const (*(*this).next_step).base.base,
+            MEMORY_ORDER_ACQUIRE,
+        ) != 2
+        {}
         // Deliver second split of the module bytes.
         WasmModuleCompilation::on_bytes_received(
             (*(*this).compilation).arrow(),
             (*(*this).bytes_1).data(),
             (*(*this).bytes_1).size(),
         );
-        AtomicBaseI32::store(&raw mut (*(*this).next_step).base.base, 3, MEMORY_ORDER_RELEASE);
+        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+            &raw mut (*(*this).next_step).base.base,
+            3,
+            MEMORY_ORDER_RELEASE,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_5 {
-    pub next_step: *mut AtomicI32,
+    pub next_step: *mut atomic<i32, AtomicBaseTrue<i32>>,
     /// Deliver remaining module bytes.
-    pub compilation: *mut UniquePtrWasmModuleCompilation,
+    pub compilation: *mut unique_ptr<WasmModuleCompilation, default_delete<WasmModuleCompilation>>,
     pub remaining_bytes: *mut ConstVector<u8>,
 }
 
 impl ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_5 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        while AtomicBaseI32::load(&raw const (*(*this).next_step).base.base, MEMORY_ORDER_ACQUIRE) != 3 {}
+        while __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+            &raw const (*(*this).next_step).base.base,
+            MEMORY_ORDER_ACQUIRE,
+        ) != 3
+        {}
         // Deliver remaining module bytes.
         WasmModuleCompilation::on_bytes_received(
             (*(*this).compilation).arrow(),
             (*(*this).remaining_bytes).data(),
             (*(*this).remaining_bytes).size(),
         );
-        AtomicBaseI32::store(&raw mut (*(*this).next_step).base.base, 4, MEMORY_ORDER_RELEASE);
+        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+            &raw mut (*(*this).next_step).base.base,
+            4,
+            MEMORY_ORDER_RELEASE,
+        );
     }
 }
 
@@ -5339,17 +4215,15 @@ pub struct ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure {
 
 impl ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut module_or_error: VariantValue) {
+    pub unsafe fn call(this: *const Self, mut module_or_error: VariantWasmModuleObject) {
         check!(
-            holds_alternative_2::<Local<WasmModuleObject>, Local<Value>, 0>(module_or_error),
+            holds_alternative::<VariantWasmModuleObject, 0>(module_or_error),
             c"std::holds_alternative<Local<WasmModuleObject>>(module_or_error)"
         );
         check!((*(*this).module_object).is_empty(), c"module_object.IsEmpty()");
-        *(*this).module_object = MaybeLocal::<WasmModuleObject>::from_local(*get_3::<
+        *(*this).module_object = MaybeLocal::<WasmModuleObject>::from_local(*get_mut_3::<
             Local<WasmModuleObject>,
             Local<Value>,
-            Local<WasmModuleObject>,
-            0,
         >(&raw mut module_or_error));
     }
 }
@@ -5358,8 +4232,7 @@ impl ApiWasmTestWasmModuleCompilationMultiThreadedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_MODULE_COMPILATION_MULTI_THREADED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_MODULE_COMPILATION_MULTI_THREADED_TEST_VTABLE);
     }
 
     #[inline]
@@ -5395,32 +4268,11 @@ pub static API_WASM_TEST_WASM_MODULE_COMPILATION_MULTI_THREADED_TEST_VTABLE: rt:
     },
 },));
 
-impl roundtrip_command::Call for ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_4 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_4::call(this) }
-}
-
-impl roundtrip_command::Call for ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2::call(this) }
-}
-
-impl roundtrip_command::Call for ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_3::call(this) }
-}
-
-impl roundtrip_command::Call for ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_5 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_5::call(this) }
-}
-
-impl builtins_array_gen::Call<VariantValue, ()> for ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, module_or_error: VariantValue) {
-        ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure::call(this, module_or_error)
-    }
-}
+rt::forward!(ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_4 as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2 as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_3 as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_5 as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure as CallWithArgs<VariantWasmModuleObject, ()>: call(this: *const Self, module_or_error: VariantWasmModuleObject) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5430,19 +4282,9 @@ pub struct ApiWasmTestWasmMemoryObjectGetBufferTest {
 
 impl ApiWasmTestWasmMemoryObjectGetBufferTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -5453,13 +4295,8 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         let unshared_memory =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"new WebAssembly.Memory({initial: 1})".as_ptr(),
-            )
-            .as_wasm_memory_object();
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"new WebAssembly.Memory({initial: 1})".as_ptr())
+                .as_wasm_memory_object();
         let unshared_buffer =
             WasmMemoryObject::get_buffer(Local::<WasmMemoryObject>::arrow(&raw const unshared_memory));
         {
@@ -5475,20 +4312,16 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         813,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5516,20 +4349,16 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         814,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5557,20 +4386,16 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         815,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5598,20 +4423,16 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         816,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5626,14 +4447,11 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
                 }
             }
         }
-        let shared_memory =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"new WebAssembly.Memory({initial: 1, maximum: 1, shared: true})".as_ptr(),
-            )
-            .as_wasm_memory_object();
+        let shared_memory = TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
+            c"new WebAssembly.Memory({initial: 1, maximum: 1, shared: true})".as_ptr(),
+        )
+        .as_wasm_memory_object();
         let shared_buffer = WasmMemoryObject::get_buffer(Local::<WasmMemoryObject>::arrow(&raw const shared_memory));
         {
             rt::scoped!(
@@ -5648,20 +4466,16 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         822,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5689,20 +4503,16 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         823,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5730,20 +4540,16 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         824,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5771,20 +4577,16 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         825,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5813,20 +4615,16 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         828,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5856,20 +4654,16 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         829,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5891,45 +4685,7 @@ pub static API_WASM_TEST_WASM_MEMORY_OBJECT_GET_BUFFER_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_api_wasm_test_wasm_memory_object_get_buffer_test_test_info() {
     *API_WASM_TEST_WASM_MEMORY_OBJECT_GET_BUFFER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestWasmMemoryObjectGetBufferTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmMemoryObjectGetBuffer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    805,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                805,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                805,
-            ),
-            UniquePtrApiWasmTestWasmMemoryObjectGetBufferTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestWasmMemoryObjectGetBufferTest>>(TestFactoryImplVtable::<ApiWasmTestWasmMemoryObjectGetBufferTest>::new_api_wasm_test_wasm_memory_object_get_buffer_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmMemoryObjectGetBuffer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 805)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 805), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 805), UniquePtrApiWasmTestWasmMemoryObjectGetBufferTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestWasmMemoryObjectGetBufferTest>, UniquePtrApiWasmTestWasmMemoryObjectGetBufferTest>(TestFactoryImpl::<ApiWasmTestWasmMemoryObjectGetBufferTest>::new_api_wasm_test_wasm_memory_object_get_buffer_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5937,8 +4693,7 @@ impl ApiWasmTestWasmMemoryObjectGetBufferTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_WASM_MEMORY_OBJECT_GET_BUFFER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_WASM_MEMORY_OBJECT_GET_BUFFER_TEST_VTABLE);
     }
 
     #[inline]
@@ -5994,20 +4749,16 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         835,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6033,20 +4784,16 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         836,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6063,7 +4810,7 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid_u8_const(
+            EqHelper::compare_mutrtcvoid_u8(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"empty_buffer.as_span().data()".as_ptr(),
@@ -6088,8 +4835,8 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
                 }
             }
         }
-        rt::scoped!(UniquePtrU8ArrayU8, backing = make_unique_with_n::<u8>(size_of::<[u8; 4]>()));
-        copy_ptr::<*const u8, u8>(
+        rt::scoped!(UniquePtrArray_2<[u8; 0], *mut u8>, backing = make_unique_with_n::<u8>(rt::len(TEST_BODY_PAYLOAD.p())));
+        copy_3::<*const u8, u8>(
             begin_const::<u8, 4>(TEST_BODY_PAYLOAD.p()),
             end_const::<u8, 4>(TEST_BODY_PAYLOAD.p()),
             backing.get(),
@@ -6097,7 +4844,10 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
         let raw_ptr = backing.get() as *const u8;
         rt::scoped!(
             OwnedBuffer,
-            owned = OwnedBuffer::with_buffer(UniquePtrU8ArrayConst::from_u8(&raw mut backing), size_of::<[u8; 4]>())
+            owned = OwnedBuffer::with_buffer(
+                UniquePtrArray_2::<[u8; 0], *const u8>::from_u8(&raw mut backing),
+                rt::len(TEST_BODY_PAYLOAD.p())
+            )
         );
         {
             rt::scoped!(
@@ -6110,20 +4860,16 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         849,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6171,7 +4917,7 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
                 &raw mut gtest_ar,
                 c"sizeof(kPayload)".as_ptr(),
                 c"owned.as_span().size()".as_ptr(),
-                &size_of::<[u8; 4]>(),
+                &rt::len(TEST_BODY_PAYLOAD.p()),
                 &OwnedBuffer::as_span(&raw const owned).size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6209,20 +4955,16 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         852,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6250,20 +4992,16 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         856,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6289,20 +5027,16 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         857,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6319,7 +5053,7 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid_u8_const(
+            EqHelper::compare_mutrtcvoid_u8(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"owned.as_span().data()".as_ptr(),
@@ -6377,7 +5111,7 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
                 &raw mut gtest_ar,
                 c"sizeof(kPayload)".as_ptr(),
                 c"move_constructed.as_span().size()".as_ptr(),
-                &size_of::<[u8; 4]>(),
+                &rt::len(TEST_BODY_PAYLOAD.p()),
                 &OwnedBuffer::as_span(&raw const move_constructed).size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6412,20 +5146,16 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         865,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6453,20 +5183,16 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/api-wasm-unittest.cc"),
                         866,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6483,7 +5209,7 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid_u8_const(
+            EqHelper::compare_mutrtcvoid_u8(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"move_constructed.as_span().data()".as_ptr(),
@@ -6541,7 +5267,7 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
                 &raw mut gtest_ar,
                 c"sizeof(kPayload)".as_ptr(),
                 c"move_assigned.as_span().size()".as_ptr(),
-                &size_of::<[u8; 4]>(),
+                &rt::len(TEST_BODY_PAYLOAD.p()),
                 &OwnedBuffer::as_span(&raw const move_assigned).size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6570,45 +5296,7 @@ pub static API_WASM_TEST_OWNED_BUFFER_SPAN_AND_MOVE_SEMANTICS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_api_wasm_test_owned_buffer_span_and_move_semantics_test_test_info() {
     *API_WASM_TEST_OWNED_BUFFER_SPAN_AND_MOVE_SEMANTICS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrApiWasmTestOwnedBufferSpanAndMoveSemanticsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"OwnedBufferSpanAndMoveSemantics".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    833,
-                );
-                t_2.live()
-            },
-            get_type_id_api_wasm_test(),
-            SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                833,
-            ),
-            SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(),
-                833,
-            ),
-            UniquePtrApiWasmTestOwnedBufferSpanAndMoveSemanticsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest>>(TestFactoryImplVtable::<ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest>::new_api_wasm_test_owned_buffer_span_and_move_semantics_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ApiWasmTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OwnedBufferSpanAndMoveSemantics".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 833)).0, get_type_id_api_wasm_test(), SuiteApiResolver::<ApiWasmTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 833), SuiteApiResolver::<ApiWasmTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-wasm-unittest.cc".as_ptr(), 833), UniquePtrApiWasmTestOwnedBufferSpanAndMoveSemanticsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest>, UniquePtrApiWasmTestOwnedBufferSpanAndMoveSemanticsTest>(TestFactoryImpl::<ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest>::new_api_wasm_test_owned_buffer_span_and_move_semantics_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6618,8 +5306,7 @@ impl ApiWasmTestOwnedBufferSpanAndMoveSemanticsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ApiWasmTest::construct(this as *mut ApiWasmTest);
-        *(this as *mut *const rt::Table) =
-            &raw const API_WASM_TEST_OWNED_BUFFER_SPAN_AND_MOVE_SEMANTICS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(API_WASM_TEST_OWNED_BUFFER_SPAN_AND_MOVE_SEMANTICS_TEST_VTABLE);
     }
 
     #[inline]

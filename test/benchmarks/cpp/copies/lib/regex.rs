@@ -9,17 +9,11 @@
 //
 // From third_party/libc++/src/include/regex
 
-use crate::lib::regex::{basic_regex, match_flag_type, match_results};
-use crate::lib::string::basic_string;
+use crate::lib::regex::{cmatch, match_flag_type, regex};
+use crate::lib::string::string;
 
 #[inline]
-pub unsafe fn regex_search(__s: *const basic_string<i8>, __e: *const basic_regex, __flags: match_flag_type) -> bool {
-    rt::scoped!(match_results<*const i8>, mc = match_results::<*const i8>::new());
-    basic_regex::__search(
-        __e,
-        <basic_string<i8>>::data(__s),
-        <basic_string<i8>>::data(__s).add(<basic_string<i8>>::size(__s)),
-        &raw mut mc,
-        __flags,
-    )
+pub unsafe fn regex_search(__s: *const string, __e: *const regex, __flags: match_flag_type) -> bool {
+    rt::scoped!(cmatch, mc = cmatch::new());
+    regex::__search(__e, string::data(__s), string::data(__s).add(string::size(__s)), &raw mut mc, __flags)
 }

@@ -18,10 +18,7 @@ use crate::src::parsing::preparser::PreParserIdentifierType;
 use crate::src::parsing::scanner::NumberKind;
 use crate::src::parsing::token::TokenValue;
 use crate::src::roots::roots::RootIndex;
-
-pub trait IsInRange: Sized {
-    unsafe fn is_in_range(value: Self, lower_limit: i8, higher_limit: i8) -> bool;
-}
+use crate::src::strings::char_predicates::IsInRange;
 
 /// Checks if value is in range [lower_limit, higher_limit] using a single
 /// branch.
@@ -80,7 +77,7 @@ pub unsafe fn is_in_range_u32_i32(value: u32, lower_limit: i32, higher_limit: i3
 }
 
 #[inline]
-pub unsafe fn is_in_range_2(value: u32, lower_limit: u32, higher_limit: u32) -> bool {
+pub unsafe fn is_in_range_3(value: u32, lower_limit: u32, higher_limit: u32) -> bool {
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit) <= higher_limit.wrapping_sub(lower_limit)
 }
@@ -98,7 +95,7 @@ pub unsafe fn is_in_range_u16(value: u16, lower_limit: i8, higher_limit: i8) -> 
 }
 
 #[inline]
-pub unsafe fn is_in_range_3(value: u16, lower_limit: u16, higher_limit: u16) -> bool {
+pub unsafe fn is_in_range_2(value: u16, lower_limit: u16, higher_limit: u16) -> bool {
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit) <= higher_limit.wrapping_sub(lower_limit)
 }
@@ -227,33 +224,10 @@ pub unsafe fn is_in_range_operand_type(
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
 
-impl IsInRange for i8 {
-    #[inline(always)]
-    unsafe fn is_in_range(value: Self, lower_limit: Self, higher_limit: Self) -> bool {
-        is_in_range_i8(value, lower_limit, higher_limit)
-    }
-}
-
-impl IsInRange for u8 {
-    #[inline(always)]
-    unsafe fn is_in_range(value: Self, lower_limit: i8, higher_limit: i8) -> bool {
-        is_in_range_u8_i8(value, lower_limit, higher_limit)
-    }
-}
-
-impl IsInRange for u32 {
-    #[inline(always)]
-    unsafe fn is_in_range(value: Self, lower_limit: i8, higher_limit: i8) -> bool {
-        is_in_range_u32_i8(value, lower_limit, higher_limit)
-    }
-}
-
-impl IsInRange for u16 {
-    #[inline(always)]
-    unsafe fn is_in_range(value: Self, lower_limit: i8, higher_limit: i8) -> bool {
-        is_in_range_u16(value, lower_limit, higher_limit)
-    }
-}
+rt::forward!(i8 as IsInRange: is_in_range(value: Self, lower_limit: Self, higher_limit: Self) -> bool = is_in_range_i8);
+rt::forward!(u8 as IsInRange: is_in_range(value: Self, lower_limit: i8, higher_limit: i8) -> bool = is_in_range_u8_i8);
+rt::forward!(u32 as IsInRange: is_in_range(value: Self, lower_limit: i8, higher_limit: i8) -> bool = is_in_range_u32_i8);
+rt::forward!(u16 as IsInRange: is_in_range(value: Self, lower_limit: i8, higher_limit: i8) -> bool = is_in_range_u16);
 
 /// Overload IsInRange for pointers. This can't be constexpr because of
 /// reinterpret_cast.

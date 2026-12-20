@@ -5,18 +5,20 @@
 // From src/heap/heap-layout-inl.h, src/heap/heap-layout.cc, src/heap/heap-layout.h
 
 use crate::src::base::logging::check;
-use crate::src::common::globals::{AllocationSpace, RELAXED_LOAD};
+use crate::src::common::globals::{AllocationSpace, HeapObjectReferenceType, RELAXED_LOAD};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::marking::{MarkBit, MarkingBitmap};
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::mutable_page::MutablePage;
-use crate::src::objects::casting::{CastTraits, cast};
+use crate::src::objects::casting::{CastTraitsReadOnly, cast};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map_word::MapWord;
 use crate::src::objects::objects::Object;
-use crate::src::objects::tagged::{ReadOnly, TaggedHeapObject, TaggedMaybeObject, TaggedObject};
+use crate::src::objects::tagged::{ReadOnly, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::MaybeObject;
 
 /// Checks for heap layouts. The checks generally use Heap infrastructure (heap,
 /// space, page, mark bits, etc) and do not rely on instance types.
@@ -44,7 +46,7 @@ impl HeapLayout {
     }
 }
 
-impl<T: Copy> CastTraits<ReadOnly<T>> {
+impl<T: Copy> CastTraitsReadOnly<ReadOnly<T>> {
     #[inline]
     pub unsafe fn allow_from_heap_object<U: Copy>(value: TaggedHeapObject) -> bool
     where
@@ -58,13 +60,13 @@ pub trait AllowFrom<T, U>: Sized {
     unsafe fn allow_from(value: T) -> bool;
 }
 
-impl<T: Copy, U: Copy> AllowFrom<TaggedHeapObject, U> for CastTraits<ReadOnly<T>>
+impl<T: Copy, U: Copy> AllowFrom<TaggedHeapObject, U> for CastTraitsReadOnly<ReadOnly<T>>
 where
     U: AllowFrom<TaggedHeapObject, ()>,
 {
     #[inline(always)]
     unsafe fn allow_from(value: TaggedHeapObject) -> bool {
-        CastTraits::<ReadOnly<T>>::allow_from_heap_object::<U>(value)
+        CastTraitsReadOnly::<ReadOnly<T>>::allow_from_heap_object::<U>(value)
     }
 }
 
@@ -84,9 +86,11 @@ impl HeapLayout {
     }
 
     #[inline(always)]
-    pub unsafe fn in_young_generation_maybe_object(object: TaggedMaybeObject) -> bool {
+    pub unsafe fn in_young_generation_maybe_object(
+        object: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    ) -> bool {
         let mut heap_object = TaggedHeapObject::new();
-        object.base.get_heap_object_with_result(&raw mut heap_object)
+        object.base.get_heap_object_with_result_weak(&raw mut heap_object)
             && Self::in_young_generation_heap_object(heap_object)
     }
 
@@ -125,7 +129,7 @@ impl TrustedHeapLayout {
     /// covered by this check.
     #[inline(always)]
     pub unsafe fn in_code_space(object: TaggedHeapObject) -> bool {
-        BasePage::is_executable(MemoryChunk::metadata_no_isolate_check(MemoryChunk::from_heap_object_heap_object(
+        BasePage::is_executable(MemoryChunk::metadata_no_isolate_check_mut(MemoryChunk::from_heap_object_heap_object(
             object,
         )))
     }
@@ -134,7 +138,9 @@ impl TrustedHeapLayout {
     /// src/sandbox/GLOSSARY.md for details.
     #[inline(always)]
     pub unsafe fn in_trusted_space(object: TaggedHeapObject) -> bool {
-        BasePage::is_trusted(MemoryChunk::metadata_no_isolate_check(MemoryChunk::from_heap_object_heap_object(object)))
+        BasePage::is_trusted(MemoryChunk::metadata_no_isolate_check_mut(MemoryChunk::from_heap_object_heap_object(
+            object,
+        )))
     }
 
     /// Returns whether `object` is allocated on a black page (during
@@ -155,8 +161,6 @@ impl TrustedHeapLayout {
 impl HeapLayout {
     /// TODO(333906585): Due to cyclic dependency, we cannot pull in marking-inl.h
     /// here. Fix it and make the call inlined.
-    ///
-    /// static
     pub unsafe fn in_young_generation_for_sticky_markbits(chunk: *const MemoryChunk, object: TaggedHeapObject) -> bool {
         check!(FlagValues::STICKY_MARK_BITS.value(), c"v8_flags.sticky_mark_bits.value()");
         !(*chunk).is_only_old_or_major_marking_on()
@@ -172,7 +176,7 @@ impl TrustedHeapLayout {
         !MutablePage::is_only_old_or_major_marking_on(page)
             && !MarkBit::get_atomic(&MarkingBitmap::mark_bit_from_address_isolate_marking_bitmap(
                 isolate,
-                MutablePage::marking_bitmap(page),
+                MutablePage::marking_bitmap_mut(page),
                 object.address(),
             ))
     }

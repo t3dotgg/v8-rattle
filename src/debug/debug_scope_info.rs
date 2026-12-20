@@ -4,11 +4,11 @@
 //
 // From src/debug/debug-scope-info.cc, src/debug/debug-scope-info.h
 
-use crate::lib::optional::{NULLOPT, OptionalStorageBaseDebugScriptScope, optional};
+use crate::lib::memory::allocator;
+use crate::lib::optional::{NULLOPT, OptionalDestructBaseTrue, __optional_storage_base, optional};
 use crate::lib::unordered_map::{UnorderedMapI32Scope, eq};
 use crate::lib::utility::pair;
-use crate::lib::vector::{VectorScopePtrAllocator_2, VectorU32Allocator};
-use crate::opaque::{HeapObjectSizeTag, ReportStatisticsModeTag};
+use crate::lib::vector::vector;
 use crate::src::ast::ast::FunctionLiteral;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::scopes::{DeclarationScope, Scope};
@@ -16,10 +16,7 @@ use crate::src::ast::variables::Variable;
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_11, BIT_FIELD_SHIFT_12, BIT_FIELD_SHIFT_13,
     BIT_FIELD_SHIFT_14, BIT_FIELD_SHIFT_15, BIT_FIELD_SHIFT_16, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5,
-    BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SHIFT_8, BIT_FIELD_SHIFT_9, BitFieldBool10U16, BitFieldBool10U32,
-    BitFieldBool11U32, BitFieldBool12, BitFieldBool13U32, BitFieldBool14, BitFieldBool15U32, BitFieldBool16,
-    BitFieldBool4U32, BitFieldBool5U32, BitFieldBool6U32, BitFieldBool8U16, BitFieldBool8U32, BitFieldBool9U16,
-    BitFieldBool9U32, BitFieldLanguageMode7, BitFieldScopeType, BitFieldVariableLocation0, BitFieldVariableMode4,
+    BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SHIFT_8, BIT_FIELD_SHIFT_9, BitField,
 };
 use crate::src::base::logging::{
     check, check_eq_3, check_ge, check_lt, check_lt_2, check_not_null, cmp_le_impl_i32, v8_fatal,
@@ -28,7 +25,7 @@ use crate::src::base::memory::{
     read_unaligned_value_str, read_unaligned_value_str_2, write_unaligned_value, write_unaligned_value_2,
 };
 use crate::src::base::numerics::safe_conversions::{checked_cast_i32_isize, checked_cast_i32_usize, checked_cast_u32_usize};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{ReportStatisticsMode, SafeHeapObjectSize};
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
 use crate::src::common::globals::{
     AllocationAlignment, AllocationHint, AllocationType, INT32_SIZE, InitializationFlag, LanguageMode, ScopeType,
@@ -64,7 +61,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMap
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetAstRawString, RawHashSetIteratorAstRawStringPtrFlatHashMapPolicy, ne_4,
+    RawHashSetI32, RawHashSetIteratorAstRawString, ne_2,
 };
 
 /// Structure holding deserialized variable information for debugger inspection.
@@ -220,7 +217,7 @@ pub unsafe fn encode_alloc_info(info: VariableAllocationInfo, index: i32) -> i32
 
 pub unsafe fn decode_alloc_info(val: i32) -> pair<VariableAllocationInfo, i32> {
     // C++20 guarantees an arithmetic (sign-extending) shift for signed types.
-    pair::with_u1(VariableAllocationInfo::variable_allocation_info(val & 3), val >> ALLOC_INFO_INDEX_SHIFT)
+    pair::with_u1(VariableAllocationInfo::from_raw(val & 3), val >> ALLOC_INFO_INDEX_SHIFT)
 }
 
 pub unsafe fn get_scope_count(info: Tagged<DebugScriptScopeInfo>) -> i32 {
@@ -303,14 +300,14 @@ impl DebugScriptScope {
     }
 
     pub unsafe fn first_child(this: *const Self) -> optional<Self> {
-        if !BitFieldBool4U32::decode::<{ BitFieldBool4U32::MASK_BOOL }>(Self::flags(this)) {
+        if !<BitField<bool, 4, 1>>::decode::<{ <BitField<bool, 4, 1>>::MASK_BOOL }>(Self::flags(this)) {
             return optional::from_nullopt_t(NULLOPT);
         }
         optional::from_v(Self::from_index((*this).info, (*this).scope_index.wrapping_add(1)))
     }
 
     pub unsafe fn next_sibling(this: *const Self) -> optional<Self> {
-        if !BitFieldBool5U32::decode::<{ BitFieldBool5U32::MASK_BOOL }>(Self::flags(this)) {
+        if !<BitField<bool, 5, 1>>::decode::<{ <BitField<bool, 5, 1>>::MASK_BOOL }>(Self::flags(this)) {
             return optional::from_nullopt_t(NULLOPT);
         }
         let sibling_ptr = Self::payload(this).add(Self::next_sibling_offset(this));
@@ -358,7 +355,7 @@ impl DebugScriptScope {
         read_unaligned_value_str_2::<ScopeRecord>(Self::payload(this)).parent_scope_index
     }
 
-    pub unsafe fn scope_type(this: *const Self) -> ScopeType { BitFieldScopeType::decode_scope_type(Self::flags(this)) }
+    pub unsafe fn scope_type(this: *const Self) -> ScopeType { <BitField<ScopeType, 0, 4>>::decode(Self::flags(this)) }
 
     /// Scope Predicates
     pub unsafe fn is_script_scope(this: *const Self) -> bool {
@@ -376,15 +373,17 @@ impl DebugScriptScope {
     }
 
     pub unsafe fn is_declaration_scope(this: *const Self) -> bool {
-        BitFieldBool8U32::decode::<{ BitFieldBool8U32::MASK_BOOL }>(Self::flags(this))
+        <BitField<bool, 8, 1>>::decode::<{ <BitField<bool, 8, 1>>::MASK_BOOL }>(Self::flags(this))
     }
 
     pub unsafe fn language_mode(this: *const Self) -> LanguageMode {
-        BitFieldLanguageMode7::decode_u32_13::<{ BitFieldLanguageMode7::MASK_LANGUAGE_MODE }>(Self::flags(this))
+        <BitField<LanguageMode, 7, 1>>::decode::<{ <BitField<LanguageMode, 7, 1>>::MASK_LANGUAGE_MODE }>(Self::flags(
+            this,
+        ))
     }
 
     pub unsafe fn is_arrow_scope(this: *const Self) -> bool {
-        BitFieldBool9U32::decode::<{ BitFieldBool9U32::MASK_BOOL }>(Self::flags(this))
+        <BitField<bool, 9, 1>>::decode::<{ <BitField<bool, 9, 1>>::MASK_BOOL }>(Self::flags(this))
     }
 
     pub unsafe fn is_class_scope(this: *const Self) -> bool { matches!(Self::scope_type(this), ScopeType::CLASS_SCOPE) }
@@ -404,44 +403,45 @@ impl DebugScriptScope {
     }
 
     pub unsafe fn is_hidden(this: *const Self) -> bool {
-        BitFieldBool6U32::decode::<{ BitFieldBool6U32::MASK_BOOL }>(Self::flags(this))
+        <BitField<bool, 6, 1>>::decode::<{ <BitField<bool, 6, 1>>::MASK_BOOL }>(Self::flags(this))
     }
 
     pub unsafe fn has_this_declaration(this: *const Self) -> bool {
-        BitFieldBool10U32::decode::<{ BitFieldBool10U32::MASK_BOOL }>(Self::flags(this))
+        <BitField<bool, 10, 1>>::decode::<{ <BitField<bool, 10, 1>>::MASK_BOOL }>(Self::flags(this))
     }
 
     pub unsafe fn has_this_reference(this: *const Self) -> bool {
-        BitFieldBool11U32::decode::<{ BitFieldBool11U32::MASK_BOOL }>(Self::flags(this))
+        <BitField<bool, 11, 1>>::decode::<{ <BitField<bool, 11, 1>>::MASK_BOOL }>(Self::flags(this))
     }
 
     pub unsafe fn has_simple_parameters(this: *const Self) -> bool {
-        BitFieldBool12::decode::<{ BitFieldBool12::MASK_BOOL }>(Self::flags(this))
+        <BitField<bool, 12, 1>>::decode::<{ <BitField<bool, 12, 1>>::MASK_BOOL }>(Self::flags(this))
     }
 
     pub unsafe fn has_arguments(this: *const Self) -> bool {
-        BitFieldBool15U32::decode::<{ BitFieldBool15U32::MASK_BOOL }>(Self::flags(this))
+        <BitField<bool, 15, 1>>::decode::<{ <BitField<bool, 15, 1>>::MASK_BOOL }>(Self::flags(this))
     }
 
     pub unsafe fn has_function_variable(this: *const Self) -> bool {
-        BitFieldBool16::decode::<{ BitFieldBool16::MASK_BOOL }>(Self::flags(this))
+        <BitField<bool, 16, 1>>::decode::<{ <BitField<bool, 16, 1>>::MASK_BOOL }>(Self::flags(this))
     }
 
     pub unsafe fn sloppy_eval_can_extend_vars(this: *const Self) -> bool {
-        BitFieldBool13U32::decode::<{ BitFieldBool13U32::MASK_BOOL }>(Self::flags(this))
+        <BitField<bool, 13, 1>>::decode::<{ <BitField<bool, 13, 1>>::MASK_BOOL }>(Self::flags(this))
     }
 
     pub unsafe fn needs_context(this: *const Self) -> bool {
-        BitFieldBool14::decode::<{ BitFieldBool14::MASK_BOOL }>(Self::flags(this))
+        <BitField<bool, 14, 1>>::decode::<{ <BitField<bool, 14, 1>>::MASK_BOOL }>(Self::flags(this))
     }
 
     /// Chained offset calculation methods (private to DebugScriptScope).
     pub unsafe fn next_sibling_offset(this: *const Self) -> usize { size_of::<ScopeRecord>() }
 
     pub unsafe fn context_id_offset(this: *const Self) -> usize {
-        Self::next_sibling_offset(this).wrapping_add(if BitFieldBool5U32::decode::<{ BitFieldBool5U32::MASK_BOOL }>(
-            Self::flags(this),
-        ) {
+        Self::next_sibling_offset(this).wrapping_add(if <BitField<bool, 5, 1>>::decode::<
+            { <BitField<bool, 5, 1>>::MASK_BOOL },
+        >(Self::flags(this))
+        {
             INT32_SIZE
         } else {
             0i32
@@ -449,9 +449,10 @@ impl DebugScriptScope {
     }
 
     pub unsafe fn receiver_info_offset(this: *const Self) -> usize {
-        Self::context_id_offset(this).wrapping_add(if BitFieldBool14::decode::<{ BitFieldBool14::MASK_BOOL }>(
-            Self::flags(this),
-        ) {
+        Self::context_id_offset(this).wrapping_add(if <BitField<bool, 14, 1>>::decode::<
+            { <BitField<bool, 14, 1>>::MASK_BOOL },
+        >(Self::flags(this))
+        {
             INT32_SIZE
         } else {
             0i32
@@ -459,9 +460,10 @@ impl DebugScriptScope {
     }
 
     pub unsafe fn arguments_info_offset(this: *const Self) -> usize {
-        Self::receiver_info_offset(this).wrapping_add(if BitFieldBool10U32::decode::<{ BitFieldBool10U32::MASK_BOOL }>(
-            Self::flags(this),
-        ) {
+        Self::receiver_info_offset(this).wrapping_add(if <BitField<bool, 10, 1>>::decode::<
+            { <BitField<bool, 10, 1>>::MASK_BOOL },
+        >(Self::flags(this))
+        {
             INT32_SIZE
         } else {
             0i32
@@ -469,19 +471,21 @@ impl DebugScriptScope {
     }
 
     pub unsafe fn function_variable_offset(this: *const Self) -> usize {
-        Self::arguments_info_offset(this).wrapping_add(
-            if BitFieldBool15U32::decode::<{ BitFieldBool15U32::MASK_BOOL }>(Self::flags(this)) {
-                INT32_SIZE
-            } else {
-                0i32
-            } as usize,
-        )
+        Self::arguments_info_offset(this).wrapping_add(if <BitField<bool, 15, 1>>::decode::<
+            { <BitField<bool, 15, 1>>::MASK_BOOL },
+        >(Self::flags(this))
+        {
+            INT32_SIZE
+        } else {
+            0i32
+        } as usize)
     }
 
     pub unsafe fn variables_offset(this: *const Self) -> usize {
-        Self::function_variable_offset(this).wrapping_add(if BitFieldBool16::decode::<{ BitFieldBool16::MASK_BOOL }>(
-            Self::flags(this),
-        ) {
+        Self::function_variable_offset(this).wrapping_add(if <BitField<bool, 16, 1>>::decode::<
+            { <BitField<bool, 16, 1>>::MASK_BOOL },
+        >(Self::flags(this))
+        {
             2 * INT32_SIZE
         } else {
             0i32
@@ -546,7 +550,7 @@ impl DebugScriptScope {
         check_ge!(name_index, 0, c"name_index >= 0");
         check_lt_2!(
             name_index as u32,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 DebugScriptScopeInfo::string_table((*this).info.arrow().arrow().arrow()).arrow()
                     as *const FixedArrayBase
             )),
@@ -589,7 +593,7 @@ impl DebugScriptScope {
         check_ge!(entry.name_index().read_unaligned(), 0, c"entry.name_index >= 0");
         check_lt_2!(
             entry.name_index().read_unaligned() as u32,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 DebugScriptScopeInfo::string_table((*this).info.arrow().arrow().arrow()).arrow()
                     as *const FixedArrayBase
             )),
@@ -614,25 +618,25 @@ impl DebugScriptScope {
         ));
         DebugVariableInfo {
             name,
-            location: BitFieldVariableLocation0::decode_u16_2::<
-                { BitFieldVariableLocation0::MASK_VARIABLE_LOCATION },
+            location: BitField::<VariableLocation, 0, 4, u16>::decode::<
+                { BitField::<VariableLocation, 0, 4, u16>::MASK_VARIABLE_LOCATION },
                 { BIT_FIELD_SHIFT_0 },
             >(entry.location_mode_flags().read_unaligned()),
             index: entry.slot_index().read_unaligned(),
-            mode: BitFieldVariableMode4::decode_u16_3::<
-                { BitFieldVariableMode4::MASK_VARIABLE_MODE },
+            mode: BitField::<VariableMode, 4, 4, u16>::decode::<
+                { BitField::<VariableMode, 4, 4, u16>::MASK_VARIABLE_MODE },
                 { BIT_FIELD_SHIFT_4 },
             >(entry.location_mode_flags().read_unaligned()),
             initializer_position: entry.initializer_position().read_unaligned(),
-            is_synthetic: BitFieldBool8U16::decode_u16::<{ BitFieldBool8U16::MASK_BOOL }>(
+            is_synthetic: BitField::<bool, 8, 1, u16>::decode::<{ BitField::<bool, 8, 1, u16>::MASK_BOOL }>(
                 entry.location_mode_flags().read_unaligned(),
             ),
-            is_receiver: BitFieldBool9U16::decode_u16::<{ BitFieldBool9U16::MASK_BOOL }>(
+            is_receiver: BitField::<bool, 9, 1, u16>::decode::<{ BitField::<bool, 9, 1, u16>::MASK_BOOL }>(
                 entry.location_mode_flags().read_unaligned(),
             ),
-            is_hole_initialization_elided: BitFieldBool10U16::decode_u16::<{ BitFieldBool10U16::MASK_BOOL }>(
-                entry.location_mode_flags().read_unaligned(),
-            ),
+            is_hole_initialization_elided: BitField::<bool, 10, 1, u16>::decode::<
+                { BitField::<bool, 10, 1, u16>::MASK_BOOL },
+            >(entry.location_mode_flags().read_unaligned()),
         }
     }
 }
@@ -644,66 +648,120 @@ pub unsafe fn serialize_debug_script_scope_info(
     let zone = Scope::zone(script_scope as *const Scope);
     let mut string_table = ZoneVector::<*const AstRawString>::new(zone);
     rt::object!(string_map = ZoneAbslFlatHashMapI32::construct(zone, 0));
-    let get_or_insert_string = SerializeDebugScriptScopeInfoClosure { string_map, string_table: &raw mut string_table };
-    rt::scoped!(VectorScopePtrAllocator_2, all_scopes = VectorScopePtrAllocator_2::new());
+    let get_or_insert_string = {
+        let string_table = &raw mut string_table;
+        move |mut raw_name: *const AstRawString| -> i32 {
+            check_not_null!(raw_name, c"(raw_name) != nullptr");
+            let it = RawHashSetI32::find_mut::<
+                *const AstRawString,
+                map_slot_type<*const AstRawString, i32>,
+                FlatHashMapPolicyBase,
+            >(&raw mut (*string_map).base.base.base, &raw const raw_name);
+            if ne_2::<
+                FlatHashMapPolicy<*const AstRawString, i32>,
+                HashEqHash<*const AstRawString>,
+                HashEqEq<*const AstRawString>,
+                pair<*const AstRawString, i32>,
+                map_slot_type<*const AstRawString, i32>,
+            >(
+                &raw const it,
+                &RawHashSetI32::end_mut::<map_slot_type<*const AstRawString, i32>>(
+                    &raw mut (*string_map).base.base.base,
+                ),
+            ) {
+                return (*RawHashSetIteratorAstRawString::arrow(&raw const it)).second;
+            }
+            let mut index = checked_cast_i32_usize(ZoneVector::<*const AstRawString>::size(string_table));
+            RawHashSetI32::emplace::<*mut i32, FlatHashMapPolicyBase>(
+                &raw mut (*string_map).base.base.base,
+                &raw mut raw_name,
+                &raw mut index,
+            );
+            ZoneVector::<*const AstRawString>::push_back_copy(string_table, &raw const raw_name);
+            index
+        }
+    };
+    rt::scoped!(
+        vector<*mut Scope, allocator<*mut Scope>>,
+        all_scopes = vector::<*mut Scope, allocator<*mut Scope>>::new()
+    );
     rt::scoped!(UnorderedMapI32Scope, scope_to_index = UnorderedMapI32Scope::new());
-    let mut collect = SerializeDebugScriptScopeInfoClosure_2 {
+    let mut collect = SerializeDebugScriptScopeInfoClosure {
         all_scopes: &raw mut all_scopes,
         scope_to_index: &raw mut scope_to_index,
     };
-    SerializeDebugScriptScopeInfoClosure_2::call(&raw const collect, &raw mut collect, script_scope as *mut Scope);
-    let find_scope_index = SerializeDebugScriptScopeInfoClosure_3 { scope_to_index: &raw mut scope_to_index };
+    SerializeDebugScriptScopeInfoClosure::call(&raw const collect, &raw mut collect, script_scope as *mut Scope);
+    let scope_to_index = &raw mut scope_to_index;
+    let find_scope_index = move |s: *mut Scope| -> i32 {
+        if s.is_null() {
+            return -1;
+        }
+        let it = UnorderedMapI32Scope::find_mut(scope_to_index, &raw const s);
+        if !eq::<*mut Scope, i32>(it, UnorderedMapI32Scope::end_mut(scope_to_index)) {
+            (*it.arrow()).second
+        } else {
+            -1
+        }
+    };
     // Stage 1: Pre-calculate exact required byte size and scope offsets.
-    let mut total_size = (INT32_SIZE as usize)
-        .wrapping_add(VectorScopePtrAllocator_2::size(&raw const all_scopes).wrapping_mul(UINT32_SIZE as usize));
-    rt::scoped!(VectorU32Allocator, offsets = VectorU32Allocator::new());
-    VectorU32Allocator::reserve(&raw mut offsets, VectorScopePtrAllocator_2::size(&raw const all_scopes));
+    let mut total_size = (INT32_SIZE as usize).wrapping_add(
+        vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes).wrapping_mul(UINT32_SIZE as usize),
+    );
+    rt::scoped!(vector<u32, allocator<u32>>, offsets = vector::<u32, allocator<u32>>::new());
+    vector::<u32, allocator<u32>>::reserve(
+        &raw mut offsets,
+        vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes),
+    );
     let mut i: usize = 0;
-    while i < VectorScopePtrAllocator_2::size(&raw const all_scopes) {
-        VectorU32Allocator::push_back_move_move(&raw mut offsets, checked_cast_u32_usize(total_size));
+    while i < vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes) {
+        vector::<u32, allocator<u32>>::push_back_move(&raw mut offsets, checked_cast_u32_usize(total_size));
         total_size = total_size.wrapping_add(size_of::<ScopeRecord>());
-        if SerializeDebugScriptScopeInfoClosure_3::call(
-            &raw const find_scope_index,
-            Scope::sibling(*VectorScopePtrAllocator_2::index(&raw mut all_scopes, i)),
-        ) != -1
+        if find_scope_index(Scope::sibling(*vector::<*mut Scope, allocator<*mut Scope>>::index_mut(
+            &raw mut all_scopes,
+            i,
+        ))) != -1
         {
             total_size = total_size.wrapping_add(INT32_SIZE as usize);
         }
-        if Scope::needs_context(*VectorScopePtrAllocator_2::index(&raw mut all_scopes, i)) {
+        if Scope::needs_context(*vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i)) {
             total_size = total_size.wrapping_add(INT32_SIZE as usize);
         }
-        if Scope::is_declaration_scope(*VectorScopePtrAllocator_2::index(&raw mut all_scopes, i))
-            && DeclarationScope::has_this_declaration(Scope::as_declaration_scope(*VectorScopePtrAllocator_2::index(
-                &raw mut all_scopes,
-                i,
+        if Scope::is_declaration_scope(*vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i))
+            && DeclarationScope::has_this_declaration(Scope::as_declaration_scope_mut(*vector::<
+                *mut Scope,
+                allocator<*mut Scope>,
+            >::index_mut(
+                &raw mut all_scopes, i
             )))
         {
             total_size = total_size.wrapping_add(INT32_SIZE as usize);
         }
-        if Scope::is_declaration_scope(*VectorScopePtrAllocator_2::index(&raw mut all_scopes, i))
-            && !DeclarationScope::arguments(Scope::as_declaration_scope(*VectorScopePtrAllocator_2::index(
-                &raw mut all_scopes,
-                i,
-            )))
+        if Scope::is_declaration_scope(*vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i))
+            && !DeclarationScope::arguments(Scope::as_declaration_scope_mut(
+                *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i),
+            ))
             .is_null()
         {
             total_size = total_size.wrapping_add(INT32_SIZE as usize);
         }
-        if Scope::is_declaration_scope(*VectorScopePtrAllocator_2::index(&raw mut all_scopes, i))
-            && !DeclarationScope::function_var(Scope::as_declaration_scope(*VectorScopePtrAllocator_2::index(
-                &raw mut all_scopes,
-                i,
+        if Scope::is_declaration_scope(*vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i))
+            && !DeclarationScope::function_var(Scope::as_declaration_scope_mut(*vector::<
+                *mut Scope,
+                allocator<*mut Scope>,
+            >::index_mut(
+                &raw mut all_scopes, i
             )))
             .is_null()
         {
             total_size = total_size.wrapping_add((2 * INT32_SIZE) as usize);
         }
         let var_count = checked_cast_i32_isize(distance_threaded_list_base_iterator(
-            <ThreadedListBase<Variable>>::begin(Scope::locals(*VectorScopePtrAllocator_2::index(
-                &raw mut all_scopes,
-                i,
-            ))),
-            <ThreadedListBase<Variable>>::end(Scope::locals(*VectorScopePtrAllocator_2::index(&raw mut all_scopes, i))),
+            <ThreadedListBase<Variable>>::begin_mut(Scope::locals(
+                *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i),
+            )),
+            <ThreadedListBase<Variable>>::end_mut(Scope::locals(
+                *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i),
+            )),
         ));
         total_size = total_size.wrapping_add((var_count as usize).wrapping_mul(size_of::<DebugVariableEntry>()));
         i += 1;
@@ -721,88 +779,97 @@ pub unsafe fn serialize_debug_script_scope_info(
     ) as usize);
     ByteArrayWriter::write::<i32>(
         &raw mut header_writer,
-        checked_cast_i32_usize(VectorScopePtrAllocator_2::size(&raw const all_scopes)),
+        checked_cast_i32_usize(vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes)),
     );
     let mut i: usize = 0;
-    while i < VectorScopePtrAllocator_2::size(&raw const all_scopes) {
-        ByteArrayWriter::write::<u32>(&raw mut header_writer, *VectorU32Allocator::index(&raw mut offsets, i));
+    while i < vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes) {
+        ByteArrayWriter::write::<u32>(
+            &raw mut header_writer,
+            *vector::<u32, allocator<u32>>::index_mut(&raw mut offsets, i),
+        );
         i += 1;
     }
     let mut i: usize = 0;
-    while i < VectorScopePtrAllocator_2::size(&raw const all_scopes) {
+    while i < vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes) {
         let record = (<PrimitiveArrayBase<ByteArray, u8>>::begin(
             byte_array.arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
         ) as usize)
-            .wrapping_add(*VectorU32Allocator::index(&raw mut offsets, i) as usize);
-        let scope = *VectorScopePtrAllocator_2::index(&raw mut all_scopes, i);
-        let next_sibling =
-            SerializeDebugScriptScopeInfoClosure_3::call(&raw const find_scope_index, Scope::sibling(scope));
+            .wrapping_add(*vector::<u32, allocator<u32>>::index_mut(&raw mut offsets, i) as usize);
+        let scope = *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i);
+        let next_sibling: i32 = find_scope_index(Scope::sibling(scope));
         let has_sibling = next_sibling != -1;
         let needs_context = Scope::needs_context(scope);
         let mut has_this_decl = false;
         let mut has_arguments = false;
         let mut has_function_var = false;
         let mut flags: u32 = 0;
-        flags =
-            BitFieldScopeType::update::<{ BitFieldScopeType::MASK_SCOPE_TYPE }, 0, 0>(flags, Scope::scope_type(scope));
-        flags = BitFieldBool4U32::update::<{ BitFieldBool4U32::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0>(
+        flags = <BitField<ScopeType, 0, 4>>::update::<{ <BitField<ScopeType, 0, 4>>::MASK_SCOPE_TYPE }, 0, 0>(
+            flags,
+            Scope::scope_type(scope),
+        );
+        flags = <BitField<bool, 4, 1>>::update::<{ <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0>(
             flags,
             !Scope::inner_scope(scope).is_null(),
         );
-        flags =
-            BitFieldBool5U32::update::<{ BitFieldBool5U32::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0>(flags, has_sibling);
-        flags = BitFieldBool6U32::update::<{ BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>(
+        flags = <BitField<bool, 5, 1>>::update::<{ <BitField<bool, 5, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0>(
+            flags,
+            has_sibling,
+        );
+        flags = <BitField<bool, 6, 1>>::update::<{ <BitField<bool, 6, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>(
             flags,
             Scope::is_hidden(scope),
         );
-        flags = BitFieldLanguageMode7::update_u32_language_mode::<
-            { BitFieldLanguageMode7::MASK_LANGUAGE_MODE },
+        flags = <BitField<LanguageMode, 7, 1>>::update_language_mode::<
+            { <BitField<LanguageMode, 7, 1>>::MASK_LANGUAGE_MODE },
             { BIT_FIELD_SHIFT_7 },
         >(flags, Scope::language_mode(scope));
-        flags = BitFieldBool8U32::update::<{ BitFieldBool8U32::MASK_BOOL }, { BIT_FIELD_SHIFT_8 }, 0>(
+        flags = <BitField<bool, 8, 1>>::update::<{ <BitField<bool, 8, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_8 }, 0>(
             flags,
             Scope::is_declaration_scope(scope),
         );
-        flags = BitFieldBool11U32::update::<{ BitFieldBool11U32::MASK_BOOL }, { BIT_FIELD_SHIFT_11 }, 0>(
+        flags = <BitField<bool, 11, 1>>::update::<{ <BitField<bool, 11, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_11 }, 0>(
             flags,
             Scope::has_this_reference(scope),
         );
-        flags =
-            BitFieldBool14::update::<{ BitFieldBool14::MASK_BOOL }, { BIT_FIELD_SHIFT_14 }, 0>(flags, needs_context);
+        flags = <BitField<bool, 14, 1>>::update::<{ <BitField<bool, 14, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_14 }, 0>(
+            flags,
+            needs_context,
+        );
         if Scope::is_declaration_scope(scope) {
-            let decl_scope = Scope::as_declaration_scope(scope);
+            let decl_scope = Scope::as_declaration_scope_mut(scope);
             has_this_decl = DeclarationScope::has_this_declaration(decl_scope);
             has_arguments = !DeclarationScope::arguments(decl_scope).is_null();
             has_function_var = !DeclarationScope::function_var(decl_scope).is_null();
-            flags = BitFieldBool9U32::update::<{ BitFieldBool9U32::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }, 0>(
+            flags = <BitField<bool, 9, 1>>::update::<{ <BitField<bool, 9, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }, 0>(
                 flags,
                 DeclarationScope::is_arrow_scope(decl_scope),
             );
-            flags = BitFieldBool10U32::update::<{ BitFieldBool10U32::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }, 0>(
+            flags = <BitField<bool, 10, 1>>::update::<{ <BitField<bool, 10, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }, 0>(
                 flags,
                 has_this_decl,
             );
-            flags = BitFieldBool12::update::<{ BitFieldBool12::MASK_BOOL }, { BIT_FIELD_SHIFT_12 }, 0>(
+            flags = <BitField<bool, 12, 1>>::update::<{ <BitField<bool, 12, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_12 }, 0>(
                 flags,
                 DeclarationScope::has_simple_parameters(decl_scope),
             );
-            flags = BitFieldBool13U32::update::<{ BitFieldBool13U32::MASK_BOOL }, { BIT_FIELD_SHIFT_13 }, 0>(
+            flags = <BitField<bool, 13, 1>>::update::<{ <BitField<bool, 13, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_13 }, 0>(
                 flags,
                 DeclarationScope::sloppy_eval_can_extend_vars(decl_scope),
             );
         }
-        flags = BitFieldBool15U32::update::<{ BitFieldBool15U32::MASK_BOOL }, { BIT_FIELD_SHIFT_15 }, 0>(
+        flags = <BitField<bool, 15, 1>>::update::<{ <BitField<bool, 15, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_15 }, 0>(
             flags,
             has_arguments,
         );
-        flags =
-            BitFieldBool16::update::<{ BitFieldBool16::MASK_BOOL }, { BIT_FIELD_SHIFT_16 }, 0>(flags, has_function_var);
+        flags = <BitField<bool, 16, 1>>::update::<{ <BitField<bool, 16, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_16 }, 0>(
+            flags,
+            has_function_var,
+        );
         let var_count = checked_cast_i32_isize(distance_threaded_list_base_iterator(
-            <ThreadedListBase<Variable>>::begin(Scope::locals(scope)),
-            <ThreadedListBase<Variable>>::end(Scope::locals(scope)),
+            <ThreadedListBase<Variable>>::begin_mut(Scope::locals(scope)),
+            <ThreadedListBase<Variable>>::end_mut(Scope::locals(scope)),
         ));
-        let parent_scope_index =
-            SerializeDebugScriptScopeInfoClosure_3::call(&raw const find_scope_index, Scope::outer_scope(scope));
+        let parent_scope_index: i32 = find_scope_index(Scope::outer_scope(scope));
         let mut writer = ByteArrayWriter::new(record);
         ByteArrayWriter::write_scope_record(
             &raw mut writer,
@@ -824,7 +891,7 @@ pub unsafe fn serialize_debug_script_scope_info(
             ByteArrayWriter::write::<i32>(&raw mut writer, Scope::unique_id_in_script(scope));
         }
         if has_this_decl {
-            let var = DeclarationScope::receiver(Scope::as_declaration_scope(scope));
+            let var = DeclarationScope::receiver(Scope::as_declaration_scope_mut(scope));
             let info: VariableAllocationInfo = if matches!(Variable::location(var), VariableLocation::CONTEXT) {
                 VariableAllocationInfo::CONTEXT
             } else {
@@ -833,7 +900,7 @@ pub unsafe fn serialize_debug_script_scope_info(
             ByteArrayWriter::write::<i32>(&raw mut writer, encode_alloc_info(info, Variable::index(var)));
         }
         if has_arguments {
-            let var = DeclarationScope::arguments(Scope::as_declaration_scope(scope));
+            let var = DeclarationScope::arguments(Scope::as_declaration_scope_mut(scope));
             let info: VariableAllocationInfo = if matches!(Variable::location(var), VariableLocation::CONTEXT) {
                 VariableAllocationInfo::CONTEXT
             } else {
@@ -842,20 +909,19 @@ pub unsafe fn serialize_debug_script_scope_info(
             ByteArrayWriter::write::<i32>(&raw mut writer, encode_alloc_info(info, Variable::index(var)));
         }
         if has_function_var {
-            let var = DeclarationScope::function_var(Scope::as_declaration_scope(scope));
+            let var = DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope));
             let info: VariableAllocationInfo = if matches!(Variable::location(var), VariableLocation::CONTEXT) {
                 VariableAllocationInfo::CONTEXT
             } else {
                 VariableAllocationInfo::STACK
             };
             ByteArrayWriter::write::<i32>(&raw mut writer, encode_alloc_info(info, Variable::index(var)));
-            let name_index =
-                SerializeDebugScriptScopeInfoClosure::call(&raw const get_or_insert_string, Variable::raw_name(var));
+            let name_index: i32 = get_or_insert_string(Variable::raw_name(var));
             ByteArrayWriter::write::<i32>(&raw mut writer, name_index);
         }
         let range = Scope::locals(scope);
-        let mut begin = <ThreadedListBase<Variable>>::begin(range);
-        let end = <ThreadedListBase<Variable>>::end(range);
+        let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
+        let end = <ThreadedListBase<Variable>>::end_mut(range);
         while !begin.eq(end) {
             let var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
             // Variables declared in locals() must be statically allocated (or
@@ -881,45 +947,43 @@ pub unsafe fn serialize_debug_script_scope_info(
                 matches!(Variable::initialization_flag(var), InitializationFlag::NeedsInitialization)
                     && !Variable::binding_needs_init(var);
             let mut var_flags: u16 = 0;
-            var_flags = BitFieldVariableLocation0::update_u16::<
-                { BitFieldVariableLocation0::MASK_VARIABLE_LOCATION },
+            var_flags = BitField::<VariableLocation, 0, 4, u16>::update::<
+                { BitField::<VariableLocation, 0, 4, u16>::MASK_VARIABLE_LOCATION },
                 { BIT_FIELD_SHIFT_0 },
             >(var_flags, Variable::location(var));
-            var_flags = BitFieldVariableMode4::update_u16::<
-                { BitFieldVariableMode4::MASK_VARIABLE_MODE },
+            var_flags = BitField::<VariableMode, 4, 4, u16>::update::<
+                { BitField::<VariableMode, 4, 4, u16>::MASK_VARIABLE_MODE },
                 { BIT_FIELD_SHIFT_4 },
             >(var_flags, Variable::mode(var));
-            var_flags = BitFieldBool8U16::update_u16::<{ BitFieldBool8U16::MASK_BOOL }, { BIT_FIELD_SHIFT_8 }>(
-                var_flags,
-                is_synthetic,
-            );
-            var_flags = BitFieldBool9U16::update_u16::<{ BitFieldBool9U16::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }>(
-                var_flags,
-                is_receiver,
-            );
-            var_flags = BitFieldBool10U16::update_u16::<{ BitFieldBool10U16::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }>(
-                var_flags,
-                is_hole_initialization_elided,
-            );
+            var_flags = BitField::<bool, 8, 1, u16>::update::<
+                { BitField::<bool, 8, 1, u16>::MASK_BOOL },
+                { BIT_FIELD_SHIFT_8 },
+            >(var_flags, is_synthetic);
+            var_flags = BitField::<bool, 9, 1, u16>::update::<
+                { BitField::<bool, 9, 1, u16>::MASK_BOOL },
+                { BIT_FIELD_SHIFT_9 },
+            >(var_flags, is_receiver);
+            var_flags = BitField::<bool, 10, 1, u16>::update::<
+                { BitField::<bool, 10, 1, u16>::MASK_BOOL },
+                { BIT_FIELD_SHIFT_10 },
+            >(var_flags, is_hole_initialization_elided);
             ByteArrayWriter::write_debug_variable_entry(&raw mut writer, {
                 let mut v = rt::room!(DebugVariableEntry);
                 *v.slot_index() = Variable::index(var);
                 *v.location_mode_flags() = var_flags;
                 *v.initializer_position() = Variable::initializer_position(var);
-                *v.name_index() = SerializeDebugScriptScopeInfoClosure::call(
-                    &raw const get_or_insert_string,
-                    Variable::raw_name(var),
-                );
+                *v.name_index() = get_or_insert_string(Variable::raw_name(var));
                 v
             });
             <ThreadedListBaseIterator<Variable>>::inc(&raw mut begin);
         }
-        let expected_size: usize = (if i + 1 < VectorScopePtrAllocator_2::size(&raw const all_scopes) {
-            *VectorU32Allocator::index(&raw mut offsets, i + 1) as usize
+        let expected_size: usize = (if i + 1 < vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes)
+        {
+            *vector::<u32, allocator<u32>>::index_mut(&raw mut offsets, i + 1) as usize
         } else {
             total_size
         })
-        .wrapping_sub(*VectorU32Allocator::index(&raw mut offsets, i) as usize);
+        .wrapping_sub(*vector::<u32, allocator<u32>>::index_mut(&raw mut offsets, i) as usize);
         check_eq_3!(writer.cursor(), record.wrapping_add(expected_size), c"writer.cursor() == record + expected_size");
         i += 1;
     }
@@ -939,7 +1003,7 @@ pub unsafe fn serialize_debug_script_scope_info(
             for i in 0..string_count {
                 let str_ = DirectHandle::<InternalizedString>::from_handle(AstRawString::string(*ZoneVector::<
                     *const AstRawString,
-                >::index(
+                >::index_mut(
                     &raw mut string_table,
                     i as usize,
                 )));
@@ -963,57 +1027,16 @@ pub unsafe fn serialize_debug_script_scope_info(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeDebugScriptScopeInfoClosure {
-    pub string_map: *mut ZoneAbslFlatHashMapI32,
-    pub string_table: *mut ZoneVector<*const AstRawString>,
+    pub all_scopes: *mut vector<*mut Scope, allocator<*mut Scope>>,
+    pub scope_to_index: *mut UnorderedMapI32Scope,
 }
 
 impl SerializeDebugScriptScopeInfoClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut raw_name: *const AstRawString) -> i32 {
-        check_not_null!(raw_name, c"(raw_name) != nullptr");
-        let it = RawHashSetAstRawString::find::<
-            *const AstRawString,
-            map_slot_type<*const AstRawString, i32>,
-            FlatHashMapPolicyBase,
-        >(&raw mut (*(*this).string_map).base.base.base, &raw const raw_name);
-        if ne_4::<
-            FlatHashMapPolicy<*const AstRawString, i32>,
-            HashEqHash<*const AstRawString>,
-            HashEqEq<*const AstRawString>,
-            pair<*const AstRawString, i32>,
-            map_slot_type<*const AstRawString, i32>,
-        >(
-            &raw const it,
-            &RawHashSetAstRawString::end::<map_slot_type<*const AstRawString, i32>>(
-                &raw mut (*(*this).string_map).base.base.base,
-            ),
-        ) {
-            return (*RawHashSetIteratorAstRawStringPtrFlatHashMapPolicy::arrow(&raw const it)).second;
-        }
-        let mut index = checked_cast_i32_usize(ZoneVector::<*const AstRawString>::size((*this).string_table));
-        RawHashSetAstRawString::emplace::<*mut i32>(
-            &raw mut (*(*this).string_map).base.base.base,
-            &raw mut raw_name,
-            &raw mut index,
-        );
-        ZoneVector::<*const AstRawString>::push_back((*this).string_table, &raw const raw_name);
-        index
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SerializeDebugScriptScopeInfoClosure_2 {
-    pub all_scopes: *mut VectorScopePtrAllocator_2,
-    pub scope_to_index: *mut UnorderedMapI32Scope,
-}
-
-impl SerializeDebugScriptScopeInfoClosure_2 {
-    #[inline]
     pub unsafe fn call(this: *const Self, self_: *mut Self, mut scope: *mut Scope) {
-        let mut index = checked_cast_i32_usize(VectorScopePtrAllocator_2::size((*this).all_scopes));
-        VectorScopePtrAllocator_2::push_back((*this).all_scopes, scope);
-        UnorderedMapI32Scope::emplace::<*mut *mut Scope, *mut i32, *mut *mut Scope, *mut i32>(
+        let mut index = checked_cast_i32_usize(vector::<*mut Scope, allocator<*mut Scope>>::size((*this).all_scopes));
+        vector::<*mut Scope, allocator<*mut Scope>>::push_back_copy((*this).all_scopes, scope);
+        UnorderedMapI32Scope::emplace::<*mut *mut Scope, *mut i32, *mut *mut Scope, *mut i32, *mut Scope, i32>(
             (*this).scope_to_index,
             &raw mut scope,
             &raw mut index,
@@ -1022,27 +1045,6 @@ impl SerializeDebugScriptScopeInfoClosure_2 {
         while !inner.is_null() {
             Self::call(self_, self_, inner);
             inner = Scope::sibling(inner);
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SerializeDebugScriptScopeInfoClosure_3 {
-    pub scope_to_index: *mut UnorderedMapI32Scope,
-}
-
-impl SerializeDebugScriptScopeInfoClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, s: *mut Scope) -> i32 {
-        if s.is_null() {
-            return -1;
-        }
-        let it = UnorderedMapI32Scope::find((*this).scope_to_index, &raw const s);
-        if !eq::<*mut Scope, i32>(it, UnorderedMapI32Scope::end((*this).scope_to_index)) {
-            (*it.arrow()).second
-        } else {
-            -1
         }
     }
 }
@@ -1084,13 +1086,7 @@ pub unsafe fn ensure_debug_script_scope_info(
     rt::scoped!(UnoptimizedCompileState, compile_state = UnoptimizedCompileState::new());
     rt::object!(reusable_state = ReusableUnoptimizedCompileState::construct(isolate));
     rt::object!(info = ParseInfo::construct(isolate, flags, &raw mut compile_state, reusable_state));
-    if !parse_program_scope_info(
-        info,
-        script,
-        maybe_outer_scope,
-        isolate,
-        StrongAlias::<ReportStatisticsModeTag, bool>::from_move(false),
-    ) {
+    if !parse_program_scope_info(info, script, maybe_outer_scope, isolate, ReportStatisticsMode::new(false)) {
         return Handle::null();
     }
     let debug_info = serialize_debug_script_scope_info(isolate, FunctionLiteral::scope(ParseInfo::literal(info)));
@@ -1146,7 +1142,9 @@ pub unsafe fn find_closure_scope(
 /// the tightest bounds around `position`.
 pub unsafe fn narrow_to_innermost_scope(scope: DebugScriptScope, position: i32, best: *mut DebugScriptScope) {
     let mut child = DebugScriptScope::first_child(&raw const scope);
-    while OptionalStorageBaseDebugScriptScope::has_value_3(&raw const child.base.base.base.base.base) {
+    while __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+        &raw const child.base.base.base.base.base,
+    ) {
         'next: {
             if DebugScriptScope::is_function_scope(optional::<DebugScriptScope>::arrow_mut(&raw mut child)) {
                 break 'next;
@@ -1202,7 +1200,9 @@ pub unsafe fn find_eval_outer_scope(isolate: *mut Isolate, script: DirectHandle<
     }
     let mut closure_scope =
         find_closure_scope(DirectHandle::<DebugScriptScopeInfo>::from_handle(outer_info), outer_shared.deref());
-    if !OptionalStorageBaseDebugScriptScope::has_value_3(&raw const closure_scope.base.base.base.base.base) {
+    if !__optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
+        &raw const closure_scope.base.base.base.base.base,
+    ) {
         return optional::from_nullopt_t(NULLOPT);
     }
     optional::from_v(find_innermost_scope(

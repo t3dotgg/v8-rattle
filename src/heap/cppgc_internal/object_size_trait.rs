@@ -13,17 +13,23 @@ use crate::src::heap::cppgc_internal::object_view::ObjectView;
 impl BaseObjectSizeTrait {
     pub unsafe fn get_object_size_for_garbage_collected(object: *const rt::c_void) -> usize {
         let mut t = rt::room!(ObjectView<{ AccessMode::Atomic as u8 }>);
-        ObjectView::<{ AccessMode::Atomic as u8 }>::construct(&raw mut t, HeapObjectHeader::from_object_2(object));
+        ObjectView::<{ AccessMode::Atomic as u8 }>::construct(&raw mut t, HeapObjectHeader::from_object(object));
         ObjectView::<{ AccessMode::Atomic as u8 }>::size(&raw mut t)
     }
 
     pub unsafe fn get_object_size_for_garbage_collected_mixin(address: *const rt::c_void) -> usize {
         // `address` is guaranteed to be on a normal page because large object mixins
         // are not supported.
-        let header = BasePage::object_header_from_inner_address_2::<{ AccessMode::Atomic as u8 }>(
-            BasePage::from_payload_2(address),
+        let header = BasePage::object_header_from_inner_address::<{ AccessMode::Atomic as u8 }>(
+            BasePage::from_payload(address),
             address,
         );
         HeapObjectHeader::object_size::<{ AccessMode::Atomic as u8 }>(header)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/object_size_trait.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

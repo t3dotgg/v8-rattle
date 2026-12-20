@@ -7,7 +7,6 @@
 use crate::lib::optional::optional;
 use crate::src::base::bits::signed_add_overflow32;
 use crate::src::base::macros::bit_cast;
-use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder};
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Decision, Reducer, Reduction};
 use crate::src::compiler::heap_refs::ObjectRef;
@@ -17,8 +16,8 @@ use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::node::{Node, UseEdgesIterator};
 use crate::src::compiler::node_matchers::{
-    BinopMatcher, BinopMatcherInt32Matcher, BoxedFloatMatcher, FloatMatcher, HeapObjectMatcherImpl, IntMatcher,
-    NodeMatcher, ValueMatcher, ValueMatcherHeapObject,
+    Float64Matcher, HeapObjectBinopMatcher, HeapObjectMatcher, Int32BinopMatcher, Int32Matcher, Int64Matcher,
+    NodeMatcher, NumberMatcher, Uint32Matcher, ValueMatcher,
 };
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
@@ -94,7 +93,7 @@ pub static SIMPLIFIED_OPERATOR_REDUCER_VTABLE: rt::Const<(rt::VTable<SimplifiedO
     },));
 
 pub unsafe fn decide_object_is_smi(input: *mut Node) -> Decision {
-    let m = FloatMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::new(input);
+    let m = NumberMatcher::new(input);
     if ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base) {
         return if is_smi_double(*ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(
             &raw const m.base,
@@ -147,7 +146,7 @@ impl SimplifiedOperatorReducer {
         branch_semantics: BranchSemantics,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const SIMPLIFIED_OPERATOR_REDUCER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SIMPLIFIED_OPERATOR_REDUCER_VTABLE);
         (*this).jsgraph = jsgraph;
         (*this).broker = broker;
         (*this).branch_semantics = branch_semantics;
@@ -158,8 +157,8 @@ impl SimplifiedOperatorReducer {
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
         match Node::opcode(node) {
             IrOpcodeValue::BooleanNot => {
-                let m = HeapObjectMatcherImpl::new(Node::input_at(node, 0));
-                if HeapObjectMatcherImpl::is(
+                let m = HeapObjectMatcher::new(Node::input_at(node, 0));
+                if HeapObjectMatcher::is(
                     &raw const m,
                     &Handle::<HeapObject>::from_handle::<True>(FactoryBase::<Factory>::true_value(
                         Self::factory(this) as *mut FactoryBase<Factory>
@@ -167,7 +166,7 @@ impl SimplifiedOperatorReducer {
                 ) {
                     return Self::replace_boolean(this, false);
                 }
-                if HeapObjectMatcherImpl::is(
+                if HeapObjectMatcher::is(
                     &raw const m,
                     &Handle::<HeapObject>::from_handle::<False>(FactoryBase::<Factory>::false_value(
                         Self::factory(this) as *mut FactoryBase<Factory>,
@@ -180,11 +179,11 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeBitToTagged => {
-                let m = IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 0));
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(&raw const m, &0) {
+                let m = Int32Matcher::new(Node::input_at(node, 0));
+                if Int32Matcher::is(&raw const m, &0) {
                     return AdvancedReducer::replace(JSGraph::false_constant(Self::jsgraph(this)).to_node_ptr());
                 }
-                if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(&raw const m, &1) {
+                if Int32Matcher::is(&raw const m, &1) {
                     return AdvancedReducer::replace(JSGraph::true_constant(Self::jsgraph(this)).to_node_ptr());
                 }
                 if m.base.base.is_change_tagged_to_bit() {
@@ -192,10 +191,12 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeTaggedToBit => {
-                let m = HeapObjectMatcherImpl::new(Node::input_at(node, 0));
-                if ValueMatcherHeapObject::has_resolved_value(&raw const m.base) {
+                let m = HeapObjectMatcher::new(Node::input_at(node, 0));
+                if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+                    &raw const m.base,
+                ) {
                     let mut maybe_result = ObjectRef::try_get_boolean_value(
-                        &HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base,
+                        &HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base,
                         Self::broker(this),
                     );
                     if maybe_result.base.base.base.base.base.has_value() {
@@ -207,7 +208,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeFloat64ToTagged => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
                 ) {
@@ -223,7 +224,7 @@ impl SimplifiedOperatorReducer {
                 // TODO(385155404): Handle some constants here.
             }
             IrOpcodeValue::ChangeInt31ToTaggedSigned | IrOpcodeValue::ChangeInt32ToTagged => {
-                let m = IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 0));
+                let m = Int32Matcher::new(Node::input_at(node, 0));
                 if m.base.has_resolved_value_2() {
                     return Self::replace_number_i32(
                         this,
@@ -237,7 +238,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeTaggedToFloat64 | IrOpcodeValue::TruncateTaggedToFloat64 => {
-                let m = FloatMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::new(Node::input_at(node, 0));
+                let m = NumberMatcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base)
                 {
                     return Self::replace_float64(
@@ -270,7 +271,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeTaggedSignedToInt32 | IrOpcodeValue::ChangeTaggedToInt32 => {
-                let m = FloatMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::new(Node::input_at(node, 0));
+                let m = NumberMatcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base)
                 {
                     return Self::replace_int32(
@@ -297,7 +298,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeTaggedToUint32 => {
-                let m = FloatMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::new(Node::input_at(node, 0));
+                let m = NumberMatcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base)
                 {
                     return Self::replace_uint32(
@@ -324,7 +325,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::ChangeUint32ToTagged => {
-                let m = IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 0));
+                let m = Uint32Matcher::new(Node::input_at(node, 0));
                 if m.base.has_resolved_value_2() {
                     return Self::replace_number(
                         this,
@@ -335,7 +336,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::TruncateNumberOrOddballToWord32 => {
-                let m = FloatMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::new(Node::input_at(node, 0));
+                let m = NumberMatcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base)
                 {
                     return Self::replace_int32(
@@ -365,14 +366,14 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::CheckedFloat64ToInt32 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
-                ) && is_int32_double(BoxedFloatMatcher::scalar_value(&raw const m))
+                ) && is_int32_double(Float64Matcher::scalar_value(&raw const m))
                 {
                     let value = MachineGraph::int32_constant(
                         Self::jsgraph(this) as *mut MachineGraph,
-                        rt::f64_to_i32(BoxedFloatMatcher::scalar_value(&raw const m)),
+                        rt::f64_to_i32(Float64Matcher::scalar_value(&raw const m)),
                     );
                     AdvancedReducer::replace_with_value(
                         this as *mut AdvancedReducer,
@@ -385,7 +386,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::CheckedInt32ToUint64 => {
-                let m = IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::new(Node::input_at(node, 0));
+                let m = Int32Matcher::new(Node::input_at(node, 0));
                 if m.base.has_resolved_value_2()
                     && *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
                         &raw const m.base,
@@ -408,7 +409,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::CheckedInt64ToUint64 => {
-                let m = IntMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new(Node::input_at(node, 0));
+                let m = Int64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base)
                     && *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
                         &raw const m.base,
@@ -431,14 +432,14 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::CheckedFloat64ToUint64 => {
-                let m = BoxedFloatMatcher::new(Node::input_at(node, 0));
+                let m = Float64Matcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
                     &raw const m.base,
-                ) && is_uint64_double(BoxedFloatMatcher::scalar_value(&raw const m))
+                ) && is_uint64_double(Float64Matcher::scalar_value(&raw const m))
                 {
                     let value = MachineGraph::uint64_constant(
                         Self::jsgraph(this) as *mut MachineGraph,
-                        rt::f64_to_usize(BoxedFloatMatcher::scalar_value(&raw const m)),
+                        rt::f64_to_usize(Float64Matcher::scalar_value(&raw const m)),
                     );
                     AdvancedReducer::replace_with_value(
                         this as *mut AdvancedReducer,
@@ -451,7 +452,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::CheckedTaggedToUint64 => {
-                let m = FloatMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::new(Node::input_at(node, 0));
+                let m = NumberMatcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base)
                     && is_uint64_double(*ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(
                         &raw const m.base,
@@ -476,8 +477,8 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::CheckIf => {
-                let m = HeapObjectMatcherImpl::new(Node::input_at(node, 0));
-                if HeapObjectMatcherImpl::is(
+                let m = HeapObjectMatcher::new(Node::input_at(node, 0));
+                if HeapObjectMatcher::is(
                     &raw const m,
                     &Handle::<HeapObject>::from_handle::<True>(FactoryBase::<Factory>::true_value(
                         Self::factory(this) as *mut FactoryBase<Factory>
@@ -597,7 +598,7 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::NumberAbs => {
-                let m = FloatMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::new(Node::input_at(node, 0));
+                let m = NumberMatcher::new(Node::input_at(node, 0));
                 if ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base)
                 {
                     return Self::replace_number(
@@ -609,17 +610,9 @@ impl SimplifiedOperatorReducer {
                 }
             }
             IrOpcodeValue::ReferenceEqual => {
-                rt::local!(
-                    m = BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::construct(node)
-                );
-                if (*BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::left(m))
-                    .base
-                    .base
-                    .node()
-                    == (*BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::right(m))
-                        .base
-                        .base
-                        .node()
+                rt::local!(m = HeapObjectBinopMatcher::construct(node));
+                if (*HeapObjectBinopMatcher::left(m)).base.base.node()
+                    == (*HeapObjectBinopMatcher::right(m)).base.base.node()
                 {
                     return Self::replace_boolean(this, true);
                 }
@@ -627,29 +620,29 @@ impl SimplifiedOperatorReducer {
             IrOpcodeValue::CheckedInt32Add => {
                 // (x + a) + b => x + (a + b) where a and b are constants and have the
                 // same sign.
-                rt::local!(m = BinopMatcherInt32Matcher::construct(node));
-                if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2() {
-                    let checked_int32_add = (*BinopMatcherInt32Matcher::left(m)).base.base.node();
+                rt::local!(m = Int32BinopMatcher::construct(node));
+                if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2() {
+                    let checked_int32_add = (*Int32BinopMatcher::left(m)).base.base.node();
                     if matches!(Node::opcode(checked_int32_add), IrOpcodeValue::CheckedInt32Add) {
-                        rt::local!(n = BinopMatcherInt32Matcher::construct(checked_int32_add));
-                        if (*BinopMatcherInt32Matcher::right(n)).base.has_resolved_value_2()
+                        rt::local!(n = Int32BinopMatcher::construct(checked_int32_add));
+                        if (*Int32BinopMatcher::right(n)).base.has_resolved_value_2()
                             && (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                BinopMatcherInt32Matcher::right(n)
+                                Int32BinopMatcher::right(n)
                                     as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                             ) >= 0)
                                 == (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                    BinopMatcherInt32Matcher::right(m)
+                                    Int32BinopMatcher::right(m)
                                         as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                                 ) >= 0)
                         {
                             let mut val: i32 = 0;
                             let overflow = signed_add_overflow32(
                                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                    BinopMatcherInt32Matcher::right(n)
+                                    Int32BinopMatcher::right(n)
                                         as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                                 ),
                                 *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                                    BinopMatcherInt32Matcher::right(m)
+                                    Int32BinopMatcher::right(m)
                                         as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                                 ),
                                 &raw mut val,
@@ -668,7 +661,7 @@ impl SimplifiedOperatorReducer {
                                     UseEdgesIterator::inc(&raw mut begin);
                                 }
                                 if has_no_other_uses {
-                                    Node::replace_input(node, 0, (*BinopMatcherInt32Matcher::left(n)).base.base.node());
+                                    Node::replace_input(node, 0, (*Int32BinopMatcher::left(n)).base.base.node());
                                     Node::replace_input(
                                         node,
                                         1,

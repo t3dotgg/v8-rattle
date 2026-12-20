@@ -4,18 +4,17 @@
 //
 // From src/compiler/bytecode-analysis.cc, src/compiler/bytecode-analysis.h
 
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::lib::algorithm::{LOWER_BOUND, SORT, UPPER_BOUND};
 use crate::lib::functional::RangesLess;
-use crate::lib::map::{MapI32I32PairZoneAllocator, __map_const_iterator, eq_tree_const_iterator};
+use crate::lib::map::{MapConstIteratorI32I32, MapI32I32ZoneAllocator, eq_tree_const_iterator};
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::stack::StackLoopStackEntry;
-use crate::lib::string::basic_string;
-use crate::lib::tree::{TreeConstIteratorI32ValueTypeI32, TreeNodeI32I32};
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::stack::stack;
+use crate::lib::string::string;
+use crate::lib::tree::TreeNodeI32I32ValueType;
 use crate::lib::utility::{
-    IntegerSequence0, IntegerSequence0_2, IntegerSequenceUsize, integer_sequence, integer_sequence_2,
-    integer_sequence_3, pair,
+    integer_sequence, integer_sequence_0, integer_sequence_1, integer_sequence_2, integer_sequence_4,
+    integer_sequence_5, pair,
 };
 use crate::src::base::logging::check_le_2;
 use crate::src::base::vector::ConstVector;
@@ -24,11 +23,12 @@ use crate::src::compiler::bytecode_liveness_map::{BytecodeLiveness, BytecodeLive
 use crate::src::copies::lib::ostream::endl;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::src::interpreter::bytecode_array_iterator::{
     BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsetsIterator,
 };
 use crate::src::interpreter::bytecode_array_random_iterator::BytecodeArrayRandomIterator;
-use crate::src::interpreter::bytecode_operands::OperandType;
+use crate::src::interpreter::bytecode_operands::{OperandType, implicit_register_use};
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -36,7 +36,7 @@ use crate::src::utils::bit_vector::BitVector;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneMapLess, ZoneStack, ZoneVector};
+use crate::src::zone::zone_containers::{IntVector, ZoneDeque, ZoneMapLess, ZoneStack, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -127,32 +127,32 @@ impl LoopInfo {
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).parent_offset = (*p1).parent_offset;
-        (*this).loop_start = (*p1).loop_start;
-        (*this).loop_end = (*p1).loop_end;
-        (*this).jump_loop_offset = (*p1).jump_loop_offset;
-        (*this).resumable = (*p1).resumable;
-        (*this).innermost = (*p1).innermost;
-        (*this).assignments = (*p1).assignments;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).parent_offset = (*other).parent_offset;
+        (*this).loop_start = (*other).loop_start;
+        (*this).loop_end = (*other).loop_end;
+        (*this).jump_loop_offset = (*other).jump_loop_offset;
+        (*this).resumable = (*other).resumable;
+        (*this).innermost = (*other).innermost;
+        (*this).assignments = (*other).assignments;
         ZoneVector::<ResumeJumpTarget>::construct_move(
             &raw mut (*this).resume_jump_targets,
-            &raw mut (*p1).resume_jump_targets,
+            &raw mut (*other).resume_jump_targets,
         );
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).parent_offset = (*p1).parent_offset;
-        (*this).loop_start = (*p1).loop_start;
-        (*this).loop_end = (*p1).loop_end;
-        (*this).jump_loop_offset = (*p1).jump_loop_offset;
-        (*this).resumable = (*p1).resumable;
-        (*this).innermost = (*p1).innermost;
-        (*this).assignments = (*p1).assignments;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).parent_offset = (*other).parent_offset;
+        (*this).loop_start = (*other).loop_start;
+        (*this).loop_end = (*other).loop_end;
+        (*this).jump_loop_offset = (*other).jump_loop_offset;
+        (*this).resumable = (*other).resumable;
+        (*this).innermost = (*other).innermost;
+        (*this).assignments = (*other).assignments;
         ZoneVector::<ResumeJumpTarget>::assign_move(
             &raw mut (*this).resume_jump_targets,
-            &raw mut (*p1).resume_jump_targets,
+            &raw mut (*other).resume_jump_targets,
         );
         this
     }
@@ -188,22 +188,17 @@ impl LoopInfo {
 
     #[inline]
     pub unsafe fn add_resume_target(this: *mut Self, target: *const ResumeJumpTarget) {
-        ZoneVector::<ResumeJumpTarget>::push_back(&raw mut (*this).resume_jump_targets, target);
+        ZoneVector::<ResumeJumpTarget>::push_back_copy(&raw mut (*this).resume_jump_targets, target);
     }
 
     #[inline]
-    pub unsafe fn assignments(this: *mut Self) -> *mut BytecodeLoopAssignments { &raw mut (*this).assignments }
+    pub unsafe fn assignments_mut(this: *mut Self) -> *mut BytecodeLoopAssignments { &raw mut (*this).assignments }
 
     #[inline]
-    pub unsafe fn assignments_const(this: *const Self) -> *const BytecodeLoopAssignments {
-        &raw const (*this).assignments
-    }
+    pub unsafe fn assignments(this: *const Self) -> *const BytecodeLoopAssignments { &raw const (*this).assignments }
 }
 
-impl ConstructCopy<*mut LoopInfo, 0, (), (), (), (), (), (), (), (), (), (), 0> for LoopInfo {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { LoopInfo::construct_move(this, p1) }
-}
+rt::forward!(LoopInfo as ConstructMove<*mut LoopInfo, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 /// Analyze the bytecodes to find the loop ranges, loop nesting, loop assignments
 /// and liveness.  NOTE: The broker/serializer relies on the fact that an
@@ -309,15 +304,6 @@ impl ResumeJumpTarget {
     }
 }
 
-pub trait UpdateInLivenessForOutOperand<const BYTECODE: u8, const OPERAND_TYPE: u8, const I: usize, const N: i32>:
-    Sized
-{
-    unsafe fn update_in_liveness_for_out_operand(
-        in_liveness: *mut BytecodeLivenessState,
-        iterator: *const BytecodeArrayIterator,
-    );
-}
-
 pub unsafe fn update_in_liveness_for_out_operand_array_destructure(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -345,14 +331,7 @@ pub unsafe fn update_in_liveness_for_out_operand_2<const N: i32>(
     }
 }
 
-impl UpdateInLivenessForOutOperand<{ Bytecode::ArrayDestructure as u8 }, { OperandType::RegOutList as u8 }, 0, 0>
-    for *mut BytecodeLivenessState
-{
-    #[inline(always)]
-    unsafe fn update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) {
-        update_in_liveness_for_out_operand_array_destructure(in_liveness, iterator)
-    }
-}
+rt::forward!(*mut BytecodeLivenessState as UpdateInLivenessForOutOperand<{ Bytecode::ArrayDestructure as u8 }, { OperandType::RegOutList as u8 }, 0, 0>: update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) = update_in_liveness_for_out_operand_array_destructure);
 
 impl<const N: u8, const M: usize, const K: i32>
     UpdateInLivenessForOutOperand<N, { OperandType::RegOutPair as u8 }, M, K> for *mut BytecodeLivenessState
@@ -363,23 +342,8 @@ impl<const N: u8, const M: usize, const K: i32>
     }
 }
 
-impl UpdateInLivenessForOutOperand<{ Bytecode::ForInPrepare as u8 }, { OperandType::RegOutTriple as u8 }, 0, 0>
-    for *mut BytecodeLivenessState
-{
-    #[inline(always)]
-    unsafe fn update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) {
-        update_in_liveness_for_out_operand::<0, 3>(in_liveness, iterator)
-    }
-}
-
-impl UpdateInLivenessForOutOperand<{ Bytecode::ForInStep as u8 }, { OperandType::RegInOut as u8 }, 0, 0>
-    for *mut BytecodeLivenessState
-{
-    #[inline(always)]
-    unsafe fn update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) {
-        update_in_liveness_for_out_operand_2::<0>(in_liveness, iterator)
-    }
-}
+rt::forward!(*mut BytecodeLivenessState as UpdateInLivenessForOutOperand<{ Bytecode::ForInPrepare as u8 }, { OperandType::RegOutTriple as u8 }, 0, 0>: update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) = update_in_liveness_for_out_operand::<0, 3>);
+rt::forward!(*mut BytecodeLivenessState as UpdateInLivenessForOutOperand<{ Bytecode::ForInStep as u8 }, { OperandType::RegInOut as u8 }, 0, 0>: update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) = update_in_liveness_for_out_operand_2::<0>);
 
 impl<const N: u8, const M: usize, const K: i32> UpdateInLivenessForOutOperand<N, { OperandType::RegOut as u8 }, M, K>
     for *mut BytecodeLivenessState
@@ -398,15 +362,6 @@ pub unsafe fn update_in_liveness_for_in_operand<const N: i32>(
     if !r.is_parameter() {
         BytecodeLivenessState::mark_register_live(in_liveness, r.index());
     }
-}
-
-pub trait UpdateInLivenessForInOperand<const BYTECODE: u8, const OPERAND_TYPE: u8, const I: usize, const N: i32>:
-    Sized
-{
-    unsafe fn update_in_liveness_for_in_operand(
-        in_liveness: *mut BytecodeLivenessState,
-        iterator: *const BytecodeArrayIterator,
-    );
 }
 
 pub unsafe fn update_in_liveness_for_in_operand_reg_list(
@@ -437,14 +392,7 @@ impl<const N: u8, const M: usize, const K: i32> UpdateInLivenessForInOperand<N, 
     }
 }
 
-impl UpdateInLivenessForInOperand<{ Bytecode::ForInStep as u8 }, { OperandType::RegInOut as u8 }, 0, 0>
-    for *mut BytecodeLivenessState
-{
-    #[inline(always)]
-    unsafe fn update_in_liveness_for_in_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) {
-        update_in_liveness_for_in_operand::<0>(in_liveness, iterator)
-    }
-}
+rt::forward!(*mut BytecodeLivenessState as UpdateInLivenessForInOperand<{ Bytecode::ForInStep as u8 }, { OperandType::RegInOut as u8 }, 0, 0>: update_in_liveness_for_in_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) = update_in_liveness_for_in_operand::<0>);
 
 impl<const N: u8> UpdateInLivenessForInOperand<N, { OperandType::RegList as u8 }, 1, 0> for *mut BytecodeLivenessState {
     #[inline(always)]
@@ -453,13 +401,24 @@ impl<const N: u8> UpdateInLivenessForInOperand<N, { OperandType::RegList as u8 }
     }
 }
 
-impl UpdateInLivenessForInOperand<{ Bytecode::ForInNext as u8 }, { OperandType::RegPair as u8 }, 2, 0>
-    for *mut BytecodeLivenessState
+rt::forward!(*mut BytecodeLivenessState as UpdateInLivenessForInOperand<{ Bytecode::ForInNext as u8 }, { OperandType::RegPair as u8 }, 2, 0>: update_in_liveness_for_in_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) = update_in_liveness_for_in_operand_reg_pair);
+
+pub trait UpdateInLivenessForOutOperand<const BYTECODE: u8, const OPERAND_TYPE: u8, const I: usize, const N: i32>:
+    Sized
 {
-    #[inline(always)]
-    unsafe fn update_in_liveness_for_in_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) {
-        update_in_liveness_for_in_operand_reg_pair(in_liveness, iterator)
-    }
+    unsafe fn update_in_liveness_for_out_operand(
+        in_liveness: *mut BytecodeLivenessState,
+        iterator: *const BytecodeArrayIterator,
+    );
+}
+
+pub trait UpdateInLivenessForInOperand<const BYTECODE: u8, const OPERAND_TYPE: u8, const I: usize, const N: i32>:
+    Sized
+{
+    unsafe fn update_in_liveness_for_in_operand(
+        in_liveness: *mut BytecodeLivenessState,
+        iterator: *const BytecodeArrayIterator,
+    );
 }
 
 pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator_read_write_accumulator<T: Copy>(
@@ -549,7 +508,7 @@ pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator_write_accumu
 pub unsafe fn update_in_liveness_with_usize_feedback_slot<const BYTECODE: u8, const OPERAND_TYPES2: u8, const N: i32>(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
-    p3: IntegerSequence0_2<usize>,
+    p3: integer_sequence_4<usize>,
 ) where
     *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES2, 2, N>,
 {
@@ -561,26 +520,10 @@ pub unsafe fn update_in_liveness_with_usize_feedback_slot<const BYTECODE: u8, co
     <*mut BytecodeLivenessState as UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES2, 2, N>>::update_in_liveness_for_in_operand(in_liveness, iterator);
 }
 
-pub trait UpdateInLiveness<
-    const BYTECODE: u8,
-    const IMPLICIT_REGISTER_USE: u8,
-    const OPERAND_TYPES1: u8,
-    const OPERAND_TYPES2: u8,
-    const OPERAND_TYPES3: u8,
-    const N: i32,
->: Sized
-{
-    unsafe fn update_in_liveness(
-        in_liveness: *mut BytecodeLivenessState,
-        iterator: *const BytecodeArrayIterator,
-        p3: IntegerSequence0_2<usize>,
-    );
-}
-
 pub unsafe fn update_in_liveness_with_usize_reg_call_property2(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence_3<usize>,
+    p3: integer_sequence_5<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
@@ -616,7 +559,7 @@ pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator_2<
     );
 }
 
-pub unsafe fn update_in_liveness_with_usize_read_write_accumulator_2<
+pub unsafe fn update_in_liveness_with_usize_bytecode_liveness_state<
     T: Copy,
     const N: i32,
     const BYTECODE: u8,
@@ -648,7 +591,7 @@ pub unsafe fn update_in_liveness_with_usize_write_accumulator<T: Copy>(
     BytecodeLivenessState::mark_accumulator_dead(in_liveness);
 }
 
-pub unsafe fn update_in_liveness_with_usize_read_write_accumulator_reg<
+pub unsafe fn update_in_liveness_with_usize_read_write_accumulator_2<
     T: Copy,
     const N: i32,
     const M: i32,
@@ -670,7 +613,7 @@ pub unsafe fn update_in_liveness_with_usize_read_write_accumulator_reg<
 pub unsafe fn update_in_liveness_with_usize_reg_debug_break4(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
-    p3: IntegerSequence0_2<usize>,
+    p3: integer_sequence_4<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
@@ -694,10 +637,10 @@ pub unsafe fn update_in_liveness_with_usize_2<T: Copy, const N: i32>(
     update_in_liveness_for_in_operand::<N>(in_liveness, iterator);
 }
 
-pub unsafe fn update_in_liveness_with_usize_0(
+pub unsafe fn update_in_liveness_with_usize_3(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence_2<usize>,
+    p3: integer_sequence<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
@@ -705,24 +648,10 @@ pub unsafe fn update_in_liveness_with_usize_0(
     update_in_liveness_for_in_operand::<0>(in_liveness, iterator);
 }
 
-pub trait UpdateInLiveness_2<
-    const BYTECODE: u8,
-    const IMPLICIT_REGISTER_USE: u8,
-    const OPERAND_TYPES1: u8,
-    const OPERAND_TYPES2: u8,
->: Sized
-{
-    unsafe fn update_in_liveness(
-        in_liveness: *mut BytecodeLivenessState,
-        iterator: *const BytecodeArrayIterator,
-        p3: integer_sequence_2<usize>,
-    );
-}
-
-pub unsafe fn update_in_liveness_with_usize_0_reg_out_pair(
+pub unsafe fn update_in_liveness_with_usize_3_reg_out_pair(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence_2<usize>,
+    p3: integer_sequence<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
@@ -741,10 +670,10 @@ pub unsafe fn update_in_liveness_with_usize<T: Copy>(
     BytecodeLivenessState::mark_accumulator_live(in_liveness);
 }
 
-pub unsafe fn update_in_liveness_with_usize_0_reg(
+pub unsafe fn update_in_liveness_with_usize_3_reg(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence_2<usize>,
+    p3: integer_sequence<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
@@ -762,10 +691,10 @@ pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator_none<T: Copy
     update_in_liveness_for_in_operand::<0>(in_liveness, iterator);
 }
 
-pub unsafe fn update_in_liveness_with_usize_0_reg_count(
+pub unsafe fn update_in_liveness_with_usize_3_reg_count(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence_2<usize>,
+    p3: integer_sequence<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // The generator object has to be live.
@@ -776,13 +705,13 @@ pub unsafe fn update_in_liveness_with_usize_0_reg_count(
 pub unsafe fn update_in_liveness_with_usize_read_accumulator_write_short_star<const BYTECODE: u8>(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence<usize>,
+    p3: integer_sequence_0<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
     BytecodeLivenessState::mark_register_dead(
         in_liveness,
-        Register::from_short_star(Bytecode::bytecode(BYTECODE)).index(),
+        Register::from_short_star(Bytecode::from_raw(BYTECODE)).index(),
     );
     BytecodeLivenessState::mark_accumulator_live(in_liveness);
 }
@@ -790,7 +719,7 @@ pub unsafe fn update_in_liveness_with_usize_read_accumulator_write_short_star<co
 pub unsafe fn update_in_liveness_with_usize_u_imm(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
-    p3: IntegerSequence0_2<usize>,
+    p3: integer_sequence_4<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // The generator object has to be live.
@@ -801,8 +730,14 @@ pub unsafe fn update_in_liveness_with_usize_u_imm(
 }
 
 impl<const BYTECODE: u8, const OPERAND_TYPES2: u8, const N: i32>
-    UpdateInLiveness<BYTECODE, 2, { OperandType::Reg as u8 }, OPERAND_TYPES2, { OperandType::FeedbackSlot as u8 }, N>
-    for *mut BytecodeLivenessState
+    UpdateInLiveness<
+        BYTECODE,
+        { implicit_register_use::WRITE_ACCUMULATOR },
+        { OperandType::Reg as u8 },
+        OPERAND_TYPES2,
+        { OperandType::FeedbackSlot as u8 },
+        N,
+    > for *mut BytecodeLivenessState
 where
     Self: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES2, 2, N>,
 {
@@ -810,86 +745,45 @@ where
     unsafe fn update_in_liveness(
         in_liveness: Self,
         iterator: *const BytecodeArrayIterator,
-        p3: IntegerSequence0_2<usize>,
+        p3: integer_sequence_4<usize>,
     ) {
         update_in_liveness_with_usize_feedback_slot::<BYTECODE, OPERAND_TYPES2, N>(in_liveness, iterator, p3)
     }
 }
 
-impl
-    UpdateInLiveness<
-        { Bytecode::DebugBreak4 as u8 },
-        3,
-        { OperandType::Reg as u8 },
-        { OperandType::Reg as u8 },
-        { OperandType::Reg as u8 },
-        0,
-    > for *mut BytecodeLivenessState
+rt::forward!(*mut BytecodeLivenessState as UpdateInLiveness<{ Bytecode::DebugBreak4 as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, 0>: update_in_liveness(in_liveness: Self, iterator: *const BytecodeArrayIterator, p3: integer_sequence_4<usize>) = update_in_liveness_with_usize_reg_debug_break4);
+rt::forward!(*mut BytecodeLivenessState as UpdateInLiveness_2<{ Bytecode::FindNonDefaultConstructorOrConstruct as u8 }, { implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::RegOutPair as u8 }>: update_in_liveness(in_liveness: Self, iterator: *const BytecodeArrayIterator, p3: integer_sequence<usize>) = update_in_liveness_with_usize_3_reg_out_pair);
+rt::forward!(*mut BytecodeLivenessState as UpdateInLiveness_2<{ Bytecode::ResumeGenerator as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>: update_in_liveness(in_liveness: Self, iterator: *const BytecodeArrayIterator, p3: integer_sequence<usize>) = update_in_liveness_with_usize_3_reg_count);
+rt::forward!(*mut BytecodeLivenessState as UpdateInLiveness<{ Bytecode::SuspendGenerator as u8 }, { implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }, { OperandType::UImm as u8 }, 0>: update_in_liveness(in_liveness: Self, iterator: *const BytecodeArrayIterator, p3: integer_sequence_4<usize>) = update_in_liveness_with_usize_u_imm);
+
+pub trait UpdateInLiveness<
+    const BYTECODE: u8,
+    const IMPLICIT_REGISTER_USE: u8,
+    const OPERAND_TYPES1: u8,
+    const OPERAND_TYPES2: u8,
+    const OPERAND_TYPES3: u8,
+    const N: i32,
+>: Sized
 {
-    #[inline(always)]
     unsafe fn update_in_liveness(
-        in_liveness: Self,
+        in_liveness: *mut BytecodeLivenessState,
         iterator: *const BytecodeArrayIterator,
-        p3: IntegerSequence0_2<usize>,
-    ) {
-        update_in_liveness_with_usize_reg_debug_break4(in_liveness, iterator, p3)
-    }
+        p3: integer_sequence_4<usize>,
+    );
 }
 
-impl
-    UpdateInLiveness_2<
-        { Bytecode::FindNonDefaultConstructorOrConstruct as u8 },
-        0,
-        { OperandType::Reg as u8 },
-        { OperandType::RegOutPair as u8 },
-    > for *mut BytecodeLivenessState
+pub trait UpdateInLiveness_2<
+    const BYTECODE: u8,
+    const IMPLICIT_REGISTER_USE: u8,
+    const OPERAND_TYPES1: u8,
+    const OPERAND_TYPES2: u8,
+>: Sized
 {
-    #[inline(always)]
     unsafe fn update_in_liveness(
-        in_liveness: Self,
+        in_liveness: *mut BytecodeLivenessState,
         iterator: *const BytecodeArrayIterator,
-        p3: integer_sequence_2<usize>,
-    ) {
-        update_in_liveness_with_usize_0_reg_out_pair(in_liveness, iterator, p3)
-    }
-}
-
-impl
-    UpdateInLiveness_2<
-        { Bytecode::ResumeGenerator as u8 },
-        2,
-        { OperandType::RegOutList as u8 },
-        { OperandType::RegCount as u8 },
-    > for *mut BytecodeLivenessState
-{
-    #[inline(always)]
-    unsafe fn update_in_liveness(
-        in_liveness: Self,
-        iterator: *const BytecodeArrayIterator,
-        p3: integer_sequence_2<usize>,
-    ) {
-        update_in_liveness_with_usize_0_reg_count(in_liveness, iterator, p3)
-    }
-}
-
-impl
-    UpdateInLiveness<
-        { Bytecode::SuspendGenerator as u8 },
-        1,
-        { OperandType::RegList as u8 },
-        { OperandType::RegCount as u8 },
-        { OperandType::UImm as u8 },
-        0,
-    > for *mut BytecodeLivenessState
-{
-    #[inline(always)]
-    unsafe fn update_in_liveness(
-        in_liveness: Self,
-        iterator: *const BytecodeArrayIterator,
-        p3: IntegerSequence0_2<usize>,
-    ) {
-        update_in_liveness_with_usize_u_imm(in_liveness, iterator, p3)
-    }
+        p3: integer_sequence<usize>,
+    );
 }
 
 pub unsafe fn update_in_liveness_read_write_accumulator_bytecode_liveness_state<T: Copy>(
@@ -977,14 +871,14 @@ pub unsafe fn update_in_liveness_reg<
         OPERAND_TYPES2,
         OPERAND_TYPES3,
         N,
-    >>::update_in_liveness(in_liveness, iterator, rt::zeroed!(IntegerSequence0_2<usize>));
+    >>::update_in_liveness(in_liveness, iterator, rt::zeroed!(integer_sequence_4<usize>));
 }
 
 pub unsafe fn update_in_liveness_write_accumulator_reg(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
 ) {
-    update_in_liveness_with_usize_reg_call_property2(in_liveness, iterator, rt::zeroed!(integer_sequence_3<usize>));
+    update_in_liveness_with_usize_reg_call_property2(in_liveness, iterator, rt::zeroed!(integer_sequence_5<usize>));
 }
 
 pub unsafe fn update_in_liveness_3<
@@ -1022,7 +916,7 @@ pub unsafe fn update_in_liveness_read_write_accumulator<
 ) where
     *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>,
 {
-    update_in_liveness_with_usize_read_write_accumulator_2::<T, N, BYTECODE, OPERAND_TYPES1, M, K>(
+    update_in_liveness_with_usize_bytecode_liveness_state::<T, N, BYTECODE, OPERAND_TYPES1, M, K>(
         in_liveness,
         iterator,
         rt::zeroed::<T>(),
@@ -1040,7 +934,7 @@ pub unsafe fn update_in_liveness_read_write_accumulator_reg<T: Copy, const N: i3
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
 ) {
-    update_in_liveness_with_usize_read_write_accumulator_reg::<T, N, M, K>(in_liveness, iterator, rt::zeroed::<T>());
+    update_in_liveness_with_usize_read_write_accumulator_2::<T, N, M, K>(in_liveness, iterator, rt::zeroed::<T>());
 }
 
 pub unsafe fn update_in_liveness_reg_bytecode_liveness_state<T: Copy, const N: i32>(
@@ -1054,7 +948,7 @@ pub unsafe fn update_in_liveness_reg_bytecode_liveness_state_2(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
 ) {
-    update_in_liveness_with_usize_0(in_liveness, iterator, rt::zeroed!(integer_sequence_2<usize>));
+    update_in_liveness_with_usize_3(in_liveness, iterator, rt::zeroed!(integer_sequence<usize>));
 }
 
 pub unsafe fn update_in_liveness_reg_bytecode_liveness_state_3<
@@ -1073,7 +967,7 @@ pub unsafe fn update_in_liveness_reg_bytecode_liveness_state_3<
         IMPLICIT_REGISTER_USE,
         OPERAND_TYPES1,
         OPERAND_TYPES2,
-    >>::update_in_liveness(in_liveness, iterator, rt::zeroed!(integer_sequence_2<usize>));
+    >>::update_in_liveness(in_liveness, iterator, rt::zeroed!(integer_sequence<usize>));
 }
 
 pub unsafe fn update_in_liveness<T: Copy>(
@@ -1084,7 +978,7 @@ pub unsafe fn update_in_liveness<T: Copy>(
 }
 
 pub unsafe fn update_in_liveness_none(in_liveness: *mut BytecodeLivenessState, iterator: *const BytecodeArrayIterator) {
-    update_in_liveness_with_usize_0_reg(in_liveness, iterator, rt::zeroed!(integer_sequence_2<usize>));
+    update_in_liveness_with_usize_3_reg(in_liveness, iterator, rt::zeroed!(integer_sequence<usize>));
 }
 
 pub unsafe fn update_in_liveness_none_reg<T: Copy>(
@@ -1101,7 +995,7 @@ pub unsafe fn update_in_liveness_read_accumulator_write_short_star<const BYTECOD
     update_in_liveness_with_usize_read_accumulator_write_short_star::<BYTECODE>(
         in_liveness,
         iterator,
-        rt::zeroed!(integer_sequence<usize>),
+        rt::zeroed!(integer_sequence_0<usize>),
     );
 }
 
@@ -1155,19 +1049,19 @@ pub unsafe fn update_out_liveness<const BYTECODE: u8>(
     // Update from next bytecode (unless there isn't one or this is an
     // unconditional jump).
     if !next_bytecode_in_liveness.is_null()
-        && !Bytecodes::is_unconditional_jump(Bytecode::bytecode(BYTECODE))
-        && !Bytecodes::returns(Bytecode::bytecode(BYTECODE))
-        && !Bytecodes::unconditionally_throws(Bytecode::bytecode(BYTECODE))
+        && !Bytecodes::is_unconditional_jump(Bytecode::from_raw(BYTECODE))
+        && !Bytecodes::returns(Bytecode::from_raw(BYTECODE))
+        && !Bytecodes::unconditionally_throws(Bytecode::from_raw(BYTECODE))
     {
         BytecodeLivenessState::union_((*liveness).out, next_bytecode_in_liveness);
     }
     // Update from jump target (if any). Skip loops, we update these manually in
     // the liveness iterations.
-    if Bytecodes::is_forward_jump(Bytecode::bytecode(BYTECODE)) {
+    if Bytecodes::is_forward_jump(Bytecode::from_raw(BYTECODE)) {
         let target_offset = BytecodeArrayIterator::get_jump_target_offset(iterator);
         ensure_out_liveness_is_not_alias_no_is_first_update(liveness, next_bytecode_in_liveness, zone);
         BytecodeLivenessState::union_((*liveness).out, (*liveness_map).get_in_liveness(target_offset));
-    } else if Bytecodes::is_switch(Bytecode::bytecode(BYTECODE)) {
+    } else if Bytecodes::is_switch(Bytecode::from_raw(BYTECODE)) {
         ensure_out_liveness_is_not_alias_no_is_first_update(liveness, next_bytecode_in_liveness, zone);
         let range = BytecodeArrayIterator::get_jump_table_target_offsets(iterator);
         let mut begin = JumpTableTargetOffsets::begin(&raw const range);
@@ -1179,7 +1073,7 @@ pub unsafe fn update_out_liveness<const BYTECODE: u8>(
         }
     }
     // Update from exception handler (if any).
-    if !Bytecodes::is_without_external_side_effects(Bytecode::bytecode(BYTECODE)) {
+    if !Bytecodes::is_without_external_side_effects(Bytecode::from_raw(BYTECODE)) {
         // TODO(leszeks): We should look up this range only once per entry.
         rt::local!(table = HandlerTable::construct_from_bytecode_array(bytecode_array.deref()));
         let handler_index =
@@ -1238,9 +1132,9 @@ pub unsafe fn update_out_liveness_is_first_update<const BYTECODE: u8>(
     // Update from next bytecode (unless there isn't one or this is an
     // unconditional jump).
     if !next_bytecode_in_liveness.is_null()
-        && !Bytecodes::is_unconditional_jump(Bytecode::bytecode(BYTECODE))
-        && !Bytecodes::returns(Bytecode::bytecode(BYTECODE))
-        && !Bytecodes::unconditionally_throws(Bytecode::bytecode(BYTECODE))
+        && !Bytecodes::is_unconditional_jump(Bytecode::from_raw(BYTECODE))
+        && !Bytecodes::returns(Bytecode::from_raw(BYTECODE))
+        && !Bytecodes::unconditionally_throws(Bytecode::from_raw(BYTECODE))
     {
         // On first update, we can assume that this out-liveness is the same as
         // the next liveness, and can directly alias it -- we'll allocate a new
@@ -1257,11 +1151,11 @@ pub unsafe fn update_out_liveness_is_first_update<const BYTECODE: u8>(
     }
     // Update from jump target (if any). Skip loops, we update these manually in
     // the liveness iterations.
-    if Bytecodes::is_forward_jump(Bytecode::bytecode(BYTECODE)) {
+    if Bytecodes::is_forward_jump(Bytecode::from_raw(BYTECODE)) {
         let target_offset = BytecodeArrayIterator::get_jump_target_offset(iterator);
         ensure_out_liveness_is_not_alias_is_first_update(liveness, next_bytecode_in_liveness, zone);
         BytecodeLivenessState::union_((*liveness).out, (*liveness_map).get_in_liveness(target_offset));
-    } else if Bytecodes::is_switch(Bytecode::bytecode(BYTECODE)) {
+    } else if Bytecodes::is_switch(Bytecode::from_raw(BYTECODE)) {
         ensure_out_liveness_is_not_alias_is_first_update(liveness, next_bytecode_in_liveness, zone);
         let range = BytecodeArrayIterator::get_jump_table_target_offsets(iterator);
         let mut begin = JumpTableTargetOffsets::begin(&raw const range);
@@ -1273,7 +1167,7 @@ pub unsafe fn update_out_liveness_is_first_update<const BYTECODE: u8>(
         }
     }
     // Update from exception handler (if any).
-    if !Bytecodes::is_without_external_side_effects(Bytecode::bytecode(BYTECODE)) {
+    if !Bytecodes::is_without_external_side_effects(Bytecode::from_raw(BYTECODE)) {
         // TODO(leszeks): We should look up this range only once per entry.
         rt::local!(table = HandlerTable::construct_from_bytecode_array(bytecode_array.deref()));
         let handler_index =
@@ -3485,7 +3379,7 @@ pub unsafe fn update_out_liveness_bytecode(
     }
 }
 
-pub unsafe fn update_liveness_bytecode_array_no_is_first_update<const BYTECODE: u8>(
+pub unsafe fn update_liveness_bytecode_array_no_is_first_update_2<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3819,7 +3713,7 @@ pub unsafe fn update_liveness_bytecode_liveness_no_is_first_update_3<
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn update_liveness_bytecode_array_no_is_first_update_2<const BYTECODE: u8, T: Copy>(
+pub unsafe fn update_liveness_bytecode_array_no_is_first_update<const BYTECODE: u8, T: Copy>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3889,7 +3783,7 @@ pub unsafe fn update_liveness_bytecode_array_read_accumulator_write_short_star_n
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn update_liveness_bytecode_array_is_first_update<const BYTECODE: u8>(
+pub unsafe fn update_liveness_bytecode_array_is_first_update_2<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4306,7 +4200,7 @@ pub unsafe fn update_liveness_bytecode_liveness_is_first_update_3<
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn update_liveness_bytecode_array_is_first_update_2<const BYTECODE: u8, T: Copy>(
+pub unsafe fn update_liveness_bytecode_array_is_first_update<const BYTECODE: u8, T: Copy>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4409,7 +4303,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
 ) {
     match bytecode {
         Bytecode::Wide => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Wide as u8 }>(
+            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::Wide as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4419,7 +4313,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::ExtraWide => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::ExtraWide as u8 }>(
+            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::ExtraWide as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4431,31 +4325,31 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::DebugBreakWide => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DebugBreakWide as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreakExtraWide => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DebugBreakExtraWide as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreak0 => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DebugBreak0 as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreak1 => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DebugBreak1 as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreak2 => {
             update_liveness_bytecode_liveness_state_no_is_first_update::<
                 { Bytecode::DebugBreak2 as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 0,
                 { OperandType::Reg as u8 },
                 1,
@@ -4465,7 +4359,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::DebugBreak3 => {
             update_liveness_bytecode_liveness_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DebugBreak3 as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 0,
                 1,
                 2,
@@ -4474,7 +4368,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::DebugBreak4 => {
             update_liveness_no_is_first_update::<
                 { Bytecode::DebugBreak4 as u8 },
-                3,
+                { implicit_register_use::READ_WRITE_ACCUMULATOR },
                 { OperandType::Reg as u8 },
                 { OperandType::Reg as u8 },
                 { OperandType::Reg as u8 },
@@ -4484,7 +4378,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::DebugBreak5 => {
             update_liveness_bytecode_liveness_state_no_is_first_update::<
                 { Bytecode::DebugBreak5 as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 1,
                 { OperandType::Reg as u8 },
                 2,
@@ -4494,7 +4388,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::DebugBreak6 => {
             update_liveness_bytecode_liveness_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DebugBreak6 as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 1,
                 2,
                 3,
@@ -4503,13 +4397,13 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::Ldar => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::Ldar as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaZero => {
-            update_liveness::<{ Bytecode::LdaZero as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaZero as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4519,7 +4413,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaSmi => {
-            update_liveness::<{ Bytecode::LdaSmi as u8 }, IntegerSequenceUsize>(
+            update_liveness::<{ Bytecode::LdaSmi as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4529,7 +4423,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaUndefined => {
-            update_liveness::<{ Bytecode::LdaUndefined as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaUndefined as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4539,7 +4433,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaNull => {
-            update_liveness::<{ Bytecode::LdaNull as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaNull as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4549,7 +4443,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaTheHole => {
-            update_liveness::<{ Bytecode::LdaTheHole as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaTheHole as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4559,7 +4453,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaTdzHole => {
-            update_liveness::<{ Bytecode::LdaTdzHole as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaTdzHole as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4569,7 +4463,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaTrue => {
-            update_liveness::<{ Bytecode::LdaTrue as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaTrue as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4579,7 +4473,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaFalse => {
-            update_liveness::<{ Bytecode::LdaFalse as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaFalse as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4589,7 +4483,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaConstant => {
-            update_liveness::<{ Bytecode::LdaConstant as u8 }, IntegerSequenceUsize>(
+            update_liveness::<{ Bytecode::LdaConstant as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4601,7 +4495,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::LdaContextSlotNoCell => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::LdaContextSlotNoCell as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -4609,7 +4503,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::LdaContextSlot => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::LdaContextSlot as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -4617,13 +4511,13 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::LdaImmutableContextSlot => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::LdaImmutableContextSlot as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaCurrentContextSlotNoCell => {
-            update_liveness::<{ Bytecode::LdaCurrentContextSlotNoCell as u8 }, IntegerSequenceUsize>(
+            update_liveness::<{ Bytecode::LdaCurrentContextSlotNoCell as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4633,7 +4527,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaCurrentContextSlot => {
-            update_liveness::<{ Bytecode::LdaCurrentContextSlot as u8 }, IntegerSequenceUsize>(
+            update_liveness::<{ Bytecode::LdaCurrentContextSlot as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4643,7 +4537,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaImmutableCurrentContextSlot => {
-            update_liveness::<{ Bytecode::LdaImmutableCurrentContextSlot as u8 }, IntegerSequenceUsize>(
+            update_liveness::<{ Bytecode::LdaImmutableCurrentContextSlot as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4655,14 +4549,14 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::Star => {
             update_liveness_bytecode_array_iterator_no_is_first_update::<
                 { Bytecode::Star as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::RegOut as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Mov => {
             update_liveness_bytecode_array_iterator_no_is_first_update_2::<
                 { Bytecode::Mov as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::RegOut as u8 },
                 1,
                 1,
@@ -4673,48 +4567,48 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::PushContext => {
             update_liveness_bytecode_array_iterator_no_is_first_update::<
                 { Bytecode::PushContext as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::RegOut as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::PopContext => {
             update_liveness_bytecode_array_iterator_none_no_is_first_update::<
                 { Bytecode::PopContext as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestReferenceEqual => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestReferenceEqual as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestUndetectable => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestUndetectable as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestNull => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestNull as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestUndefined => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestUndefined as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestTypeOf => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestTypeOf as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaGlobal => {
-            update_liveness::<{ Bytecode::LdaGlobal as u8 }, IntegerSequence0<usize>>(
+            update_liveness::<{ Bytecode::LdaGlobal as u8 }, integer_sequence_2<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4724,7 +4618,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaGlobalInsideTypeof => {
-            update_liveness::<{ Bytecode::LdaGlobalInsideTypeof as u8 }, IntegerSequence0<usize>>(
+            update_liveness::<{ Bytecode::LdaGlobalInsideTypeof as u8 }, integer_sequence_2<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4734,7 +4628,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::StaGlobal => {
-            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::StaGlobal as u8 }, IntegerSequence0<usize>>(
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::StaGlobal as u8 }, integer_sequence_2<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4754,9 +4648,9 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::StaCurrentContextSlotNoCell => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::StaCurrentContextSlotNoCell as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::StaContextSlot => {
@@ -4770,13 +4664,13 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::StaCurrentContextSlot => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::StaCurrentContextSlot as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupSlot => {
-            update_liveness::<{ Bytecode::LdaLookupSlot as u8 }, IntegerSequenceUsize>(
+            update_liveness::<{ Bytecode::LdaLookupSlot as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4786,7 +4680,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupContextSlotNoCell => {
-            update_liveness::<{ Bytecode::LdaLookupContextSlotNoCell as u8 }, integer_sequence_2<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupContextSlotNoCell as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4796,7 +4690,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupContextSlot => {
-            update_liveness::<{ Bytecode::LdaLookupContextSlot as u8 }, integer_sequence_2<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupContextSlot as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4806,7 +4700,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupGlobalSlot => {
-            update_liveness::<{ Bytecode::LdaLookupGlobalSlot as u8 }, integer_sequence_2<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupGlobalSlot as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4816,7 +4710,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupSlotInsideTypeof => {
-            update_liveness::<{ Bytecode::LdaLookupSlotInsideTypeof as u8 }, IntegerSequenceUsize>(
+            update_liveness::<{ Bytecode::LdaLookupSlotInsideTypeof as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4826,7 +4720,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupContextSlotNoCellInsideTypeof => {
-            update_liveness::<{ Bytecode::LdaLookupContextSlotNoCellInsideTypeof as u8 }, integer_sequence_2<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupContextSlotNoCellInsideTypeof as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4836,7 +4730,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupContextSlotInsideTypeof => {
-            update_liveness::<{ Bytecode::LdaLookupContextSlotInsideTypeof as u8 }, integer_sequence_2<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupContextSlotInsideTypeof as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4846,7 +4740,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupGlobalSlotInsideTypeof => {
-            update_liveness::<{ Bytecode::LdaLookupGlobalSlotInsideTypeof as u8 }, integer_sequence_2<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupGlobalSlotInsideTypeof as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4858,13 +4752,13 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::StaLookupSlot => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::StaLookupSlot as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetNamedProperty => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::GetNamedProperty as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -4872,19 +4766,19 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::GetNamedPropertyFromSuper => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::GetNamedPropertyFromSuper as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetKeyedProperty => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::GetKeyedProperty as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetEnumeratedKeyedProperty => {
             update_liveness_bytecode_liveness_read_write_accumulator_no_is_first_update::<
                 { Bytecode::GetEnumeratedKeyedProperty as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 0,
                 1,
                 2,
@@ -4893,14 +4787,14 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::GetPrivateField => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::GetPrivateField as u8 },
-                integer_sequence_3<usize>,
+                integer_sequence_5<usize>,
                 { OperandType::Reg as u8 },
                 3,
                 3,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaModuleVariable => {
-            update_liveness::<{ Bytecode::LdaModuleVariable as u8 }, IntegerSequence0<usize>>(
+            update_liveness::<{ Bytecode::LdaModuleVariable as u8 }, integer_sequence_2<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4910,9 +4804,9 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::StaModuleVariable => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::StaModuleVariable as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SetNamedProperty => {
@@ -4948,259 +4842,259 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::SetKeyedProperty => {
             update_liveness_bytecode_liveness_no_is_first_update::<
                 { Bytecode::SetKeyedProperty as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DefineKeyedOwnProperty => {
             update_liveness_bytecode_liveness_no_is_first_update::<
                 { Bytecode::DefineKeyedOwnProperty as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::StaInArrayLiteral => {
             update_liveness_bytecode_liveness_no_is_first_update::<
                 { Bytecode::StaInArrayLiteral as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DefineKeyedOwnPropertyInLiteral => {
             update_liveness_bytecode_liveness_no_is_first_update::<
                 { Bytecode::DefineKeyedOwnPropertyInLiteral as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SetPrototypeProperties => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::SetPrototypeProperties as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SetPrivateField => {
             update_liveness_bytecode_liveness_no_is_first_update::<
                 { Bytecode::SetPrivateField as u8 },
-                integer_sequence_3<usize>,
+                integer_sequence_5<usize>,
                 3,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Add => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Add as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Sub => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Sub as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Mul => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Mul as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Div => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Div as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Mod => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Mod as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Exp => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Exp as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseOr => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::BitwiseOr as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseXor => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::BitwiseXor as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseAnd => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::BitwiseAnd as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftLeft => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ShiftLeft as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftRight => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ShiftRight as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftRightLogical => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ShiftRightLogical as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Add_StringConstant_Internalize => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Add_StringConstant_Internalize as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::AddSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::AddSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SubSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::SubSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::MulSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::MulSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DivSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DivSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ModSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ModSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ExpSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ExpSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseOrSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::BitwiseOrSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseXorSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::BitwiseXorSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseAndSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::BitwiseAndSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftLeftSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ShiftLeftSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftRightSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ShiftRightSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftRightLogicalSmi => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ShiftRightLogicalSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Inc => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Inc as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Dec => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Dec as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Negate => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Negate as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseNot => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::BitwiseNot as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToBooleanLogicalNot => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ToBooleanLogicalNot as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LogicalNot => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::LogicalNot as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TypeOf => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TypeOf as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DeletePropertyStrict => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DeletePropertyStrict as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DeletePropertySloppy => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DeletePropertySloppy as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetSuperConstructor => {
             update_liveness_bytecode_array_iterator_no_is_first_update::<
                 { Bytecode::GetSuperConstructor as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::RegOut as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::FindNonDefaultConstructorOrConstruct => {
             update_liveness_bytecode_liveness_no_is_first_update_3::<
                 { Bytecode::FindNonDefaultConstructorOrConstruct as u8 },
-                0,
+                { implicit_register_use::NONE },
                 { OperandType::Reg as u8 },
                 { OperandType::RegOutPair as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5208,7 +5102,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallAnyReceiver => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::CallAnyReceiver as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 { OperandType::RegList as u8 },
                 1,
                 0,
@@ -5217,7 +5111,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallProperty => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::CallProperty as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 { OperandType::RegList as u8 },
                 1,
                 0,
@@ -5226,7 +5120,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallProperty0 => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::CallProperty0 as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -5235,7 +5129,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallProperty1 => {
             update_liveness_no_is_first_update::<
                 { Bytecode::CallProperty1 as u8 },
-                2,
+                { implicit_register_use::WRITE_ACCUMULATOR },
                 { OperandType::Reg as u8 },
                 { OperandType::Reg as u8 },
                 { OperandType::FeedbackSlot as u8 },
@@ -5255,7 +5149,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallUndefinedReceiver => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::CallUndefinedReceiver as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 { OperandType::RegList as u8 },
                 1,
                 0,
@@ -5264,7 +5158,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallUndefinedReceiver0 => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::CallUndefinedReceiver0 as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5272,7 +5166,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallUndefinedReceiver1 => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::CallUndefinedReceiver1 as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -5281,7 +5175,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallUndefinedReceiver2 => {
             update_liveness_no_is_first_update::<
                 { Bytecode::CallUndefinedReceiver2 as u8 },
-                2,
+                { implicit_register_use::WRITE_ACCUMULATOR },
                 { OperandType::Reg as u8 },
                 { OperandType::Reg as u8 },
                 { OperandType::FeedbackSlot as u8 },
@@ -5291,7 +5185,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallWithSpread => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::CallWithSpread as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 { OperandType::RegList as u8 },
                 1,
                 0,
@@ -5300,7 +5194,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallRuntime => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::CallRuntime as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5308,7 +5202,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallRuntimeForPair => {
             update_liveness_bytecode_array_iterator_no_is_first_update_2::<
                 { Bytecode::CallRuntimeForPair as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 { OperandType::RegOutPair as u8 },
                 3,
                 3,
@@ -5319,7 +5213,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallJSRuntime => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::CallJSRuntime as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5327,7 +5221,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::InvokeIntrinsic => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::InvokeIntrinsic as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5335,7 +5229,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::Construct => {
             update_liveness_bytecode_liveness_state_no_is_first_update::<
                 { Bytecode::Construct as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 0,
                 { OperandType::RegList as u8 },
                 1,
@@ -5345,7 +5239,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ConstructWithSpread => {
             update_liveness_bytecode_liveness_state_no_is_first_update::<
                 { Bytecode::ConstructWithSpread as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 0,
                 { OperandType::RegList as u8 },
                 1,
@@ -5355,96 +5249,96 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ConstructForwardAllArgs => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ConstructForwardAllArgs as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestEqual => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestEqual as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestEqualStrict => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestEqualStrict as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestLessThan => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestLessThan as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestGreaterThan => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestGreaterThan as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestLessThanOrEqual => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestLessThanOrEqual as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestGreaterThanOrEqual => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestGreaterThanOrEqual as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestInstanceOf => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestInstanceOf as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestIn => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestIn as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToName => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ToName as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToNumber => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ToNumber as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToNumeric => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ToNumeric as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToObject => {
             update_liveness_bytecode_array_iterator_no_is_first_update::<
                 { Bytecode::ToObject as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::RegOut as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToString => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ToString as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToBoolean => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ToBoolean as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateRegExpLiteral => {
-            update_liveness::<{ Bytecode::CreateRegExpLiteral as u8 }, integer_sequence_2<usize>>(
+            update_liveness::<{ Bytecode::CreateRegExpLiteral as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5454,7 +5348,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateArrayLiteral => {
-            update_liveness::<{ Bytecode::CreateArrayLiteral as u8 }, integer_sequence_2<usize>>(
+            update_liveness::<{ Bytecode::CreateArrayLiteral as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5466,11 +5360,11 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CreateArrayFromIterable => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::CreateArrayFromIterable as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateEmptyArrayLiteral => {
-            update_liveness::<{ Bytecode::CreateEmptyArrayLiteral as u8 }, IntegerSequenceUsize>(
+            update_liveness::<{ Bytecode::CreateEmptyArrayLiteral as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5480,7 +5374,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateObjectLiteral => {
-            update_liveness::<{ Bytecode::CreateObjectLiteral as u8 }, integer_sequence_2<usize>>(
+            update_liveness::<{ Bytecode::CreateObjectLiteral as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5490,7 +5384,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateEmptyObjectLiteral => {
-            update_liveness::<{ Bytecode::CreateEmptyObjectLiteral as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::CreateEmptyObjectLiteral as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5502,13 +5396,13 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CloneObject => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::CloneObject as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetTemplateObject => {
-            update_liveness::<{ Bytecode::GetTemplateObject as u8 }, IntegerSequence0<usize>>(
+            update_liveness::<{ Bytecode::GetTemplateObject as u8 }, integer_sequence_2<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5518,7 +5412,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateClosure => {
-            update_liveness::<{ Bytecode::CreateClosure as u8 }, integer_sequence_2<usize>>(
+            update_liveness::<{ Bytecode::CreateClosure as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5528,7 +5422,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateBlockContext => {
-            update_liveness::<{ Bytecode::CreateBlockContext as u8 }, IntegerSequenceUsize>(
+            update_liveness::<{ Bytecode::CreateBlockContext as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5540,13 +5434,13 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CreateCatchContext => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::CreateCatchContext as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateFunctionContext => {
-            update_liveness::<{ Bytecode::CreateFunctionContext as u8 }, IntegerSequence0<usize>>(
+            update_liveness::<{ Bytecode::CreateFunctionContext as u8 }, integer_sequence_2<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5556,7 +5450,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateFunctionContextWithCells => {
-            update_liveness::<{ Bytecode::CreateFunctionContextWithCells as u8 }, IntegerSequence0<usize>>(
+            update_liveness::<{ Bytecode::CreateFunctionContextWithCells as u8 }, integer_sequence_2<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5566,7 +5460,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateEvalContext => {
-            update_liveness::<{ Bytecode::CreateEvalContext as u8 }, IntegerSequence0<usize>>(
+            update_liveness::<{ Bytecode::CreateEvalContext as u8 }, integer_sequence_2<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5578,13 +5472,13 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CreateWithContext => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::CreateWithContext as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateMappedArguments => {
-            update_liveness::<{ Bytecode::CreateMappedArguments as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::CreateMappedArguments as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5594,7 +5488,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateUnmappedArguments => {
-            update_liveness::<{ Bytecode::CreateUnmappedArguments as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::CreateUnmappedArguments as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5604,7 +5498,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateRestParameter => {
-            update_liveness::<{ Bytecode::CreateRestParameter as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::CreateRestParameter as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5614,7 +5508,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::JumpLoop => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::JumpLoop as u8 }>(
+            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::JumpLoop as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5624,7 +5518,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::Jump => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Jump as u8 }>(
+            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::Jump as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5634,7 +5528,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::JumpConstant => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::JumpConstant as u8 }>(
+            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::JumpConstant as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5644,51 +5538,51 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::JumpIfNullConstant => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfNullConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfNotNullConstant => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfNotNullConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfUndefinedConstant => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfUndefinedConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfNotUndefinedConstant => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfNotUndefinedConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfUndefinedOrNullConstant => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfUndefinedOrNullConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfTrueConstant => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfTrueConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfFalseConstant => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfFalseConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfJSReceiverConstant => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfJSReceiverConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfForInDoneConstant => {
@@ -5702,31 +5596,31 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::JumpIfToBooleanTrueConstant => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfToBooleanTrueConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfToBooleanFalseConstant => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfToBooleanFalseConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfToBooleanTrue => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfToBooleanTrue as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfToBooleanFalse => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfToBooleanFalse as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfTrue => {
-            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::JumpIfTrue as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::JumpIfTrue as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5736,7 +5630,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::JumpIfFalse => {
-            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::JumpIfFalse as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::JumpIfFalse as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5746,7 +5640,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::JumpIfNull => {
-            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::JumpIfNull as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::JumpIfNull as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5756,34 +5650,46 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::JumpIfNotNull => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
-                { Bytecode::JumpIfNotNull as u8 },
-                IntegerSequenceUsize,
-            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::JumpIfNotNull as u8 }, integer_sequence_1>(
+                liveness,
+                next_bytecode_in_liveness,
+                iterator,
+                bytecode_array,
+                liveness_map,
+                zone,
+            );
         }
         Bytecode::JumpIfUndefined => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
-                { Bytecode::JumpIfUndefined as u8 },
-                IntegerSequenceUsize,
-            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::JumpIfUndefined as u8 }, integer_sequence_1>(
+                liveness,
+                next_bytecode_in_liveness,
+                iterator,
+                bytecode_array,
+                liveness_map,
+                zone,
+            );
         }
         Bytecode::JumpIfNotUndefined => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfNotUndefined as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfUndefinedOrNull => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::JumpIfUndefinedOrNull as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfJSReceiver => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
-                { Bytecode::JumpIfJSReceiver as u8 },
-                IntegerSequenceUsize,
-            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::JumpIfJSReceiver as u8 }, integer_sequence_1>(
+                liveness,
+                next_bytecode_in_liveness,
+                iterator,
+                bytecode_array,
+                liveness_map,
+                zone,
+            );
         }
         Bytecode::JumpIfForInDone => {
             update_liveness_bytecode_liveness_none_no_is_first_update::<{ Bytecode::JumpIfForInDone as u8 }>(
@@ -5796,15 +5702,15 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::SwitchOnSmiNoFeedback => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::SwitchOnSmiNoFeedback as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ForInEnumerate => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::ForInEnumerate as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5812,14 +5718,14 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ForInPrepare => {
             update_liveness_bytecode_array_iterator_no_is_first_update::<
                 { Bytecode::ForInPrepare as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::RegOutTriple as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ForInNext => {
             update_liveness_no_is_first_update::<
                 { Bytecode::ForInNext as u8 },
-                2,
+                { implicit_register_use::WRITE_ACCUMULATOR },
                 { OperandType::Reg as u8 },
                 { OperandType::RegPair as u8 },
                 { OperandType::FeedbackSlot as u8 },
@@ -5829,7 +5735,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ForInStep => {
             update_liveness_bytecode_array_iterator_no_is_first_update_2::<
                 { Bytecode::ForInStep as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::RegInOut as u8 },
                 0,
                 0,
@@ -5840,7 +5746,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ForOfNext => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::ForOfNext as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -5849,11 +5755,11 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::SetPendingMessage => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::SetPendingMessage as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Throw => {
-            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::Throw as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Throw as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5863,7 +5769,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::ReThrow => {
-            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::ReThrow as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::ReThrow as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5873,7 +5779,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::Return => {
-            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::Return as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Return as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5883,39 +5789,39 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::ThrowReferenceErrorIfTdzHole => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::ThrowReferenceErrorIfTdzHole as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ThrowSuperNotCalledIfTdzHole => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::ThrowSuperNotCalledIfTdzHole as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole => {
-            update_liveness_bytecode_array_no_is_first_update_2::<
+            update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ThrowIfNotSuperConstructor => {
             update_liveness_bytecode_array_iterator_none_no_is_first_update::<
                 { Bytecode::ThrowIfNotSuperConstructor as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SwitchOnGeneratorState => {
             update_liveness_bytecode_array_iterator_none_no_is_first_update::<
                 { Bytecode::SwitchOnGeneratorState as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SuspendGenerator => {
             update_liveness_no_is_first_update::<
                 { Bytecode::SuspendGenerator as u8 },
-                1,
+                { implicit_register_use::READ_ACCUMULATOR },
                 { OperandType::RegList as u8 },
                 { OperandType::RegCount as u8 },
                 { OperandType::UImm as u8 },
@@ -5925,7 +5831,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ResumeGenerator => {
             update_liveness_bytecode_liveness_no_is_first_update_3::<
                 { Bytecode::ResumeGenerator as u8 },
-                2,
+                { implicit_register_use::WRITE_ACCUMULATOR },
                 { OperandType::RegOutList as u8 },
                 { OperandType::RegCount as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5933,7 +5839,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::GetIterator => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::GetIterator as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5941,12 +5847,12 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ArrayDestructure => {
             update_liveness_bytecode_array_iterator_no_is_first_update::<
                 { Bytecode::ArrayDestructure as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::RegOutList as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Debugger => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Debugger as u8 }>(
+            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::Debugger as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5956,7 +5862,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::IncBlockCounter => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::IncBlockCounter as u8 }>(
+            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::IncBlockCounter as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5966,7 +5872,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::Abort => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Abort as u8 }>(
+            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::Abort as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6056,7 +5962,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Illegal => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Illegal as u8 }>(
+            update_liveness_bytecode_array_no_is_first_update_2::<{ Bytecode::Illegal as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6079,7 +5985,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
 ) {
     match bytecode {
         Bytecode::Wide => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Wide as u8 }>(
+            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::Wide as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6089,7 +5995,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::ExtraWide => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::ExtraWide as u8 }>(
+            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::ExtraWide as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6101,31 +6007,31 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::DebugBreakWide => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::DebugBreakWide as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreakExtraWide => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::DebugBreakExtraWide as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreak0 => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::DebugBreak0 as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreak1 => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::DebugBreak1 as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreak2 => {
             update_liveness_bytecode_liveness_state_is_first_update::<
                 { Bytecode::DebugBreak2 as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 0,
                 { OperandType::Reg as u8 },
                 1,
@@ -6135,7 +6041,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::DebugBreak3 => {
             update_liveness_bytecode_liveness_read_write_accumulator_is_first_update::<
                 { Bytecode::DebugBreak3 as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 0,
                 1,
                 2,
@@ -6144,7 +6050,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::DebugBreak4 => {
             update_liveness_is_first_update::<
                 { Bytecode::DebugBreak4 as u8 },
-                3,
+                { implicit_register_use::READ_WRITE_ACCUMULATOR },
                 { OperandType::Reg as u8 },
                 { OperandType::Reg as u8 },
                 { OperandType::Reg as u8 },
@@ -6154,7 +6060,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::DebugBreak5 => {
             update_liveness_bytecode_liveness_state_is_first_update::<
                 { Bytecode::DebugBreak5 as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 1,
                 { OperandType::Reg as u8 },
                 2,
@@ -6164,7 +6070,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::DebugBreak6 => {
             update_liveness_bytecode_liveness_read_write_accumulator_is_first_update::<
                 { Bytecode::DebugBreak6 as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 1,
                 2,
                 3,
@@ -6173,13 +6079,13 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::Ldar => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::Ldar as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaZero => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaZero as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaZero as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6189,7 +6095,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaSmi => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaSmi as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaSmi as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6199,17 +6105,13 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaUndefined => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaUndefined as u8 }, integer_sequence<usize>>(
-                liveness,
-                next_bytecode_in_liveness,
-                iterator,
-                bytecode_array,
-                liveness_map,
-                zone,
-            );
+            update_liveness_bytecode_array_write_accumulator::<
+                { Bytecode::LdaUndefined as u8 },
+                integer_sequence_0<usize>,
+            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaNull => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaNull as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaNull as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6219,7 +6121,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaTheHole => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTheHole as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTheHole as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6229,7 +6131,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaTdzHole => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTdzHole as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTdzHole as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6239,7 +6141,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaTrue => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTrue as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTrue as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6249,7 +6151,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaFalse => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaFalse as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaFalse as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6259,7 +6161,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaConstant => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaConstant as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaConstant as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6271,7 +6173,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaContextSlotNoCell => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::LdaContextSlotNoCell as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6279,7 +6181,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaContextSlot => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::LdaContextSlot as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6287,7 +6189,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaImmutableContextSlot => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::LdaImmutableContextSlot as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6295,32 +6197,32 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaCurrentContextSlotNoCell => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaCurrentContextSlotNoCell as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaCurrentContextSlot => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaCurrentContextSlot as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaImmutableCurrentContextSlot => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaImmutableCurrentContextSlot as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Star => {
             update_liveness_bytecode_array_iterator_is_first_update::<
                 { Bytecode::Star as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::RegOut as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Mov => {
             update_liveness_bytecode_array_iterator_is_first_update_2::<
                 { Bytecode::Mov as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::RegOut as u8 },
                 1,
                 1,
@@ -6331,48 +6233,48 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::PushContext => {
             update_liveness_bytecode_array_iterator_is_first_update::<
                 { Bytecode::PushContext as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::RegOut as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::PopContext => {
             update_liveness_bytecode_array_iterator_none_is_first_update::<
                 { Bytecode::PopContext as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestReferenceEqual => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::TestReferenceEqual as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestUndetectable => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::TestUndetectable as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestNull => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::TestNull as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestUndefined => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::TestUndefined as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestTypeOf => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::TestTypeOf as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaGlobal => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaGlobal as u8 }, IntegerSequence0<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaGlobal as u8 }, integer_sequence_2<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6384,11 +6286,11 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaGlobalInsideTypeof => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaGlobalInsideTypeof as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::StaGlobal => {
-            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::StaGlobal as u8 }, IntegerSequence0<usize>>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::StaGlobal as u8 }, integer_sequence_2<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6408,9 +6310,9 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::StaCurrentContextSlotNoCell => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::StaCurrentContextSlotNoCell as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::StaContextSlot => {
@@ -6424,13 +6326,13 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::StaCurrentContextSlot => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::StaCurrentContextSlot as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupSlot => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaLookupSlot as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaLookupSlot as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6442,55 +6344,55 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaLookupContextSlotNoCell => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupContextSlotNoCell as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupContextSlot => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupContextSlot as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupGlobalSlot => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupGlobalSlot as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupSlotInsideTypeof => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupSlotInsideTypeof as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupContextSlotNoCellInsideTypeof => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupContextSlotNoCellInsideTypeof as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupContextSlotInsideTypeof => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupContextSlotInsideTypeof as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupGlobalSlotInsideTypeof => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupGlobalSlotInsideTypeof as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::StaLookupSlot => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::StaLookupSlot as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetNamedProperty => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::GetNamedProperty as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6498,19 +6400,19 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::GetNamedPropertyFromSuper => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::GetNamedPropertyFromSuper as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetKeyedProperty => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::GetKeyedProperty as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetEnumeratedKeyedProperty => {
             update_liveness_bytecode_liveness_read_write_accumulator_is_first_update::<
                 { Bytecode::GetEnumeratedKeyedProperty as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 0,
                 1,
                 2,
@@ -6519,7 +6421,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::GetPrivateField => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::GetPrivateField as u8 },
-                integer_sequence_3<usize>,
+                integer_sequence_5<usize>,
                 { OperandType::Reg as u8 },
                 3,
                 3,
@@ -6528,13 +6430,13 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaModuleVariable => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaModuleVariable as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::StaModuleVariable => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::StaModuleVariable as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SetNamedProperty => {
@@ -6570,259 +6472,259 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::SetKeyedProperty => {
             update_liveness_bytecode_liveness_is_first_update::<
                 { Bytecode::SetKeyedProperty as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DefineKeyedOwnProperty => {
             update_liveness_bytecode_liveness_is_first_update::<
                 { Bytecode::DefineKeyedOwnProperty as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::StaInArrayLiteral => {
             update_liveness_bytecode_liveness_is_first_update::<
                 { Bytecode::StaInArrayLiteral as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DefineKeyedOwnPropertyInLiteral => {
             update_liveness_bytecode_liveness_is_first_update::<
                 { Bytecode::DefineKeyedOwnPropertyInLiteral as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SetPrototypeProperties => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::SetPrototypeProperties as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SetPrivateField => {
             update_liveness_bytecode_liveness_is_first_update::<
                 { Bytecode::SetPrivateField as u8 },
-                integer_sequence_3<usize>,
+                integer_sequence_5<usize>,
                 3,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Add => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::Add as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Sub => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::Sub as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Mul => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::Mul as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Div => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::Div as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Mod => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::Mod as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Exp => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::Exp as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseOr => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::BitwiseOr as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseXor => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::BitwiseXor as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseAnd => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::BitwiseAnd as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftLeft => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::ShiftLeft as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftRight => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::ShiftRight as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftRightLogical => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::ShiftRightLogical as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Add_StringConstant_Internalize => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::Add_StringConstant_Internalize as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::AddSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::AddSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SubSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::SubSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::MulSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::MulSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DivSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::DivSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ModSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ModSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ExpSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ExpSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseOrSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::BitwiseOrSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseXorSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::BitwiseXorSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseAndSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::BitwiseAndSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftLeftSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ShiftLeftSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftRightSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ShiftRightSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ShiftRightLogicalSmi => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ShiftRightLogicalSmi as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Inc => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::Inc as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Dec => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::Dec as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Negate => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::Negate as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::BitwiseNot => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::BitwiseNot as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToBooleanLogicalNot => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ToBooleanLogicalNot as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LogicalNot => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::LogicalNot as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TypeOf => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::TypeOf as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DeletePropertyStrict => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::DeletePropertyStrict as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DeletePropertySloppy => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::DeletePropertySloppy as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetSuperConstructor => {
             update_liveness_bytecode_array_iterator_is_first_update::<
                 { Bytecode::GetSuperConstructor as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::RegOut as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::FindNonDefaultConstructorOrConstruct => {
             update_liveness_bytecode_liveness_is_first_update_3::<
                 { Bytecode::FindNonDefaultConstructorOrConstruct as u8 },
-                0,
+                { implicit_register_use::NONE },
                 { OperandType::Reg as u8 },
                 { OperandType::RegOutPair as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6830,7 +6732,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallAnyReceiver => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::CallAnyReceiver as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 { OperandType::RegList as u8 },
                 1,
                 0,
@@ -6839,7 +6741,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallProperty => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::CallProperty as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 { OperandType::RegList as u8 },
                 1,
                 0,
@@ -6848,7 +6750,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallProperty0 => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::CallProperty0 as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -6857,7 +6759,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallProperty1 => {
             update_liveness_is_first_update::<
                 { Bytecode::CallProperty1 as u8 },
-                2,
+                { implicit_register_use::WRITE_ACCUMULATOR },
                 { OperandType::Reg as u8 },
                 { OperandType::Reg as u8 },
                 { OperandType::FeedbackSlot as u8 },
@@ -6877,7 +6779,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallUndefinedReceiver => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::CallUndefinedReceiver as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 { OperandType::RegList as u8 },
                 1,
                 0,
@@ -6886,7 +6788,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallUndefinedReceiver0 => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::CallUndefinedReceiver0 as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6894,7 +6796,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallUndefinedReceiver1 => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::CallUndefinedReceiver1 as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -6903,7 +6805,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallUndefinedReceiver2 => {
             update_liveness_is_first_update::<
                 { Bytecode::CallUndefinedReceiver2 as u8 },
-                2,
+                { implicit_register_use::WRITE_ACCUMULATOR },
                 { OperandType::Reg as u8 },
                 { OperandType::Reg as u8 },
                 { OperandType::FeedbackSlot as u8 },
@@ -6913,7 +6815,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallWithSpread => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::CallWithSpread as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 { OperandType::RegList as u8 },
                 1,
                 0,
@@ -6922,7 +6824,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallRuntime => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::CallRuntime as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6930,7 +6832,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallRuntimeForPair => {
             update_liveness_bytecode_array_iterator_is_first_update_2::<
                 { Bytecode::CallRuntimeForPair as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 { OperandType::RegOutPair as u8 },
                 3,
                 3,
@@ -6941,7 +6843,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallJSRuntime => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::CallJSRuntime as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6949,7 +6851,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::InvokeIntrinsic => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::InvokeIntrinsic as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6957,7 +6859,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::Construct => {
             update_liveness_bytecode_liveness_state_is_first_update::<
                 { Bytecode::Construct as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 0,
                 { OperandType::RegList as u8 },
                 1,
@@ -6967,7 +6869,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ConstructWithSpread => {
             update_liveness_bytecode_liveness_state_is_first_update::<
                 { Bytecode::ConstructWithSpread as u8 },
-                IntegerSequence0_2<usize>,
+                integer_sequence_4<usize>,
                 0,
                 { OperandType::RegList as u8 },
                 1,
@@ -6977,134 +6879,134 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ConstructForwardAllArgs => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::ConstructForwardAllArgs as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestEqual => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::TestEqual as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestEqualStrict => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::TestEqualStrict as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestLessThan => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::TestLessThan as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestGreaterThan => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::TestGreaterThan as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestLessThanOrEqual => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::TestLessThanOrEqual as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestGreaterThanOrEqual => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::TestGreaterThanOrEqual as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestInstanceOf => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::TestInstanceOf as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestIn => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::TestIn as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToName => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ToName as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToNumber => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ToNumber as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToNumeric => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ToNumeric as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToObject => {
             update_liveness_bytecode_array_iterator_is_first_update::<
                 { Bytecode::ToObject as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::RegOut as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToString => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ToString as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToBoolean => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ToBoolean as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateRegExpLiteral => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateRegExpLiteral as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateArrayLiteral => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateArrayLiteral as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateArrayFromIterable => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::CreateArrayFromIterable as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateEmptyArrayLiteral => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateEmptyArrayLiteral as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateObjectLiteral => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateObjectLiteral as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateEmptyObjectLiteral => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateEmptyObjectLiteral as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CloneObject => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::CloneObject as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -7112,25 +7014,25 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::GetTemplateObject => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::GetTemplateObject as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateClosure => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateClosure as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateBlockContext => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateBlockContext as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateCatchContext => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::CreateCatchContext as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -7138,25 +7040,25 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CreateFunctionContext => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateFunctionContext as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateFunctionContextWithCells => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateFunctionContextWithCells as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateEvalContext => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateEvalContext as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateWithContext => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::CreateWithContext as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -7164,23 +7066,23 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CreateMappedArguments => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateMappedArguments as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateUnmappedArguments => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateUnmappedArguments as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateRestParameter => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateRestParameter as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpLoop => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpLoop as u8 }>(
+            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::JumpLoop as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7190,7 +7092,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::Jump => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Jump as u8 }>(
+            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::Jump as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7200,7 +7102,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::JumpConstant => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpConstant as u8 }>(
+            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::JumpConstant as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7210,51 +7112,63 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::JumpIfNullConstant => {
-            update_liveness_bytecode_array_is_first_update_2::<
-                { Bytecode::JumpIfNullConstant as u8 },
-                IntegerSequenceUsize,
-            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfNullConstant as u8 }, integer_sequence_1>(
+                liveness,
+                next_bytecode_in_liveness,
+                iterator,
+                bytecode_array,
+                liveness_map,
+                zone,
+            );
         }
         Bytecode::JumpIfNotNullConstant => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::JumpIfNotNullConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfUndefinedConstant => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::JumpIfUndefinedConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfNotUndefinedConstant => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::JumpIfNotUndefinedConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfUndefinedOrNullConstant => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::JumpIfUndefinedOrNullConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfTrueConstant => {
-            update_liveness_bytecode_array_is_first_update_2::<
-                { Bytecode::JumpIfTrueConstant as u8 },
-                IntegerSequenceUsize,
-            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfTrueConstant as u8 }, integer_sequence_1>(
+                liveness,
+                next_bytecode_in_liveness,
+                iterator,
+                bytecode_array,
+                liveness_map,
+                zone,
+            );
         }
         Bytecode::JumpIfFalseConstant => {
-            update_liveness_bytecode_array_is_first_update_2::<
-                { Bytecode::JumpIfFalseConstant as u8 },
-                IntegerSequenceUsize,
-            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfFalseConstant as u8 }, integer_sequence_1>(
+                liveness,
+                next_bytecode_in_liveness,
+                iterator,
+                bytecode_array,
+                liveness_map,
+                zone,
+            );
         }
         Bytecode::JumpIfJSReceiverConstant => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::JumpIfJSReceiverConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfForInDoneConstant => {
@@ -7268,31 +7182,35 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::JumpIfToBooleanTrueConstant => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::JumpIfToBooleanTrueConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfToBooleanFalseConstant => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::JumpIfToBooleanFalseConstant as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfToBooleanTrue => {
-            update_liveness_bytecode_array_is_first_update_2::<
-                { Bytecode::JumpIfToBooleanTrue as u8 },
-                IntegerSequenceUsize,
-            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfToBooleanTrue as u8 }, integer_sequence_1>(
+                liveness,
+                next_bytecode_in_liveness,
+                iterator,
+                bytecode_array,
+                liveness_map,
+                zone,
+            );
         }
         Bytecode::JumpIfToBooleanFalse => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::JumpIfToBooleanFalse as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfTrue => {
-            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::JumpIfTrue as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfTrue as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7302,7 +7220,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::JumpIfFalse => {
-            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::JumpIfFalse as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfFalse as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7312,7 +7230,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::JumpIfNull => {
-            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::JumpIfNull as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfNull as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7322,7 +7240,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::JumpIfNotNull => {
-            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::JumpIfNotNull as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfNotNull as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7332,7 +7250,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::JumpIfUndefined => {
-            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::JumpIfUndefined as u8 }, IntegerSequenceUsize>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfUndefined as u8 }, integer_sequence_1>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7342,22 +7260,30 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::JumpIfNotUndefined => {
-            update_liveness_bytecode_array_is_first_update_2::<
-                { Bytecode::JumpIfNotUndefined as u8 },
-                IntegerSequenceUsize,
-            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfNotUndefined as u8 }, integer_sequence_1>(
+                liveness,
+                next_bytecode_in_liveness,
+                iterator,
+                bytecode_array,
+                liveness_map,
+                zone,
+            );
         }
         Bytecode::JumpIfUndefinedOrNull => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::JumpIfUndefinedOrNull as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpIfJSReceiver => {
-            update_liveness_bytecode_array_is_first_update_2::<
-                { Bytecode::JumpIfJSReceiver as u8 },
-                IntegerSequenceUsize,
-            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::JumpIfJSReceiver as u8 }, integer_sequence_1>(
+                liveness,
+                next_bytecode_in_liveness,
+                iterator,
+                bytecode_array,
+                liveness_map,
+                zone,
+            );
         }
         Bytecode::JumpIfForInDone => {
             update_liveness_bytecode_liveness_none_is_first_update::<{ Bytecode::JumpIfForInDone as u8 }>(
@@ -7370,15 +7296,15 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::SwitchOnSmiNoFeedback => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::SwitchOnSmiNoFeedback as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ForInEnumerate => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::ForInEnumerate as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -7386,14 +7312,14 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ForInPrepare => {
             update_liveness_bytecode_array_iterator_is_first_update::<
                 { Bytecode::ForInPrepare as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::RegOutTriple as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ForInNext => {
             update_liveness_is_first_update::<
                 { Bytecode::ForInNext as u8 },
-                2,
+                { implicit_register_use::WRITE_ACCUMULATOR },
                 { OperandType::Reg as u8 },
                 { OperandType::RegPair as u8 },
                 { OperandType::FeedbackSlot as u8 },
@@ -7403,7 +7329,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ForInStep => {
             update_liveness_bytecode_array_iterator_is_first_update_2::<
                 { Bytecode::ForInStep as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
                 { OperandType::RegInOut as u8 },
                 0,
                 0,
@@ -7414,7 +7340,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ForOfNext => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::ForOfNext as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -7423,11 +7349,11 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::SetPendingMessage => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::SetPendingMessage as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Throw => {
-            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::Throw as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Throw as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7437,7 +7363,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::ReThrow => {
-            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::ReThrow as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::ReThrow as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7447,7 +7373,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::Return => {
-            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::Return as u8 }, integer_sequence<usize>>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Return as u8 }, integer_sequence_0<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7457,39 +7383,39 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::ThrowReferenceErrorIfTdzHole => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::ThrowReferenceErrorIfTdzHole as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ThrowSuperNotCalledIfTdzHole => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::ThrowSuperNotCalledIfTdzHole as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole => {
-            update_liveness_bytecode_array_is_first_update_2::<
+            update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole as u8 },
-                integer_sequence<usize>,
+                integer_sequence_0<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ThrowIfNotSuperConstructor => {
             update_liveness_bytecode_array_iterator_none_is_first_update::<
                 { Bytecode::ThrowIfNotSuperConstructor as u8 },
-                IntegerSequenceUsize,
+                integer_sequence_1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SwitchOnGeneratorState => {
             update_liveness_bytecode_array_iterator_none_is_first_update::<
                 { Bytecode::SwitchOnGeneratorState as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SuspendGenerator => {
             update_liveness_is_first_update::<
                 { Bytecode::SuspendGenerator as u8 },
-                1,
+                { implicit_register_use::READ_ACCUMULATOR },
                 { OperandType::RegList as u8 },
                 { OperandType::RegCount as u8 },
                 { OperandType::UImm as u8 },
@@ -7499,7 +7425,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ResumeGenerator => {
             update_liveness_bytecode_liveness_is_first_update_3::<
                 { Bytecode::ResumeGenerator as u8 },
-                2,
+                { implicit_register_use::WRITE_ACCUMULATOR },
                 { OperandType::RegOutList as u8 },
                 { OperandType::RegCount as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -7507,7 +7433,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::GetIterator => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::GetIterator as u8 },
-                integer_sequence_2<usize>,
+                integer_sequence<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -7515,12 +7441,12 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ArrayDestructure => {
             update_liveness_bytecode_array_iterator_is_first_update::<
                 { Bytecode::ArrayDestructure as u8 },
-                IntegerSequence0<usize>,
+                integer_sequence_2<usize>,
                 { OperandType::RegOutList as u8 },
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Debugger => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Debugger as u8 }>(
+            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::Debugger as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7530,7 +7456,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::IncBlockCounter => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::IncBlockCounter as u8 }>(
+            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::IncBlockCounter as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7540,7 +7466,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::Abort => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Abort as u8 }>(
+            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::Abort as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7680,7 +7606,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::Illegal => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Illegal as u8 }>(
+            update_liveness_bytecode_array_is_first_update_2::<{ Bytecode::Illegal as u8 }>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7745,7 +7671,7 @@ pub struct BytecodeAnalysisImpl {
     /// order.
     pub loop_infos: ZoneVector<LoopInfo>,
     pub loop_stack: ZoneStack<LoopStackEntry>,
-    pub loop_end_index_queue: ZoneVector<i32>,
+    pub loop_end_index_queue: IntVector,
     pub iterator: BytecodeArrayRandomIterator,
 }
 
@@ -7777,18 +7703,20 @@ impl BytecodeAnalysisImpl {
         (*this).bytecode_array = bytecode_array;
         (*this).loop_infos = ZoneVector::<LoopInfo>::new(zone);
         (*this).loop_stack = ZoneStack::<LoopStackEntry>::new(zone);
-        (*this).loop_end_index_queue = ZoneVector::<i32>::new(zone);
+        (*this).loop_end_index_queue = IntVector::new(zone);
         BytecodeArrayRandomIterator::construct(&raw mut (*this).iterator, bytecode_array, zone);
     }
 
     #[inline]
     pub unsafe fn push_loop(this: *mut Self, mut loop_header: i32, mut loop_end: i32, mut jump_loop_offset: i32) {
-        let mut parent_offset = (*StackLoopStackEntry::top_2::<64>(&raw mut (*this).loop_stack.base)).header_offset;
-        MapI32I32PairZoneAllocator::insert_pair_3::<(), ()>(
+        let mut parent_offset =
+            (*stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::top_mut_2::<64>(&raw mut (*this).loop_stack.base))
+                .header_offset;
+        MapI32I32ZoneAllocator::insert_pair(
             &raw mut (*(*this).res).end_to_header.base,
             &mut pair::<i32, i32>::with_u1(loop_end, loop_header),
         );
-        ZoneVector::<LoopInfo>::emplace_back_i32_ref(
+        ZoneVector::<LoopInfo>::emplace_back_i32(
             &raw mut (*this).loop_infos,
             &raw mut parent_offset,
             &raw mut loop_header,
@@ -7798,13 +7726,17 @@ impl BytecodeAnalysisImpl {
             &mut BytecodeArray::register_count(Self::bytecode_array(this).arrow().arrow().arrow()),
             &mut Self::zone(this),
         );
-        if (*StackLoopStackEntry::top_2::<64>(&raw mut (*this).loop_stack.base)).header_offset >= 0 {
-            LoopInfo::mark_not_innermost(ZoneVector::<LoopInfo>::index(
+        if (*stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::top_mut_2::<64>(&raw mut (*this).loop_stack.base))
+            .header_offset
+            >= 0
+        {
+            LoopInfo::mark_not_innermost(ZoneVector::<LoopInfo>::index_mut(
                 &raw mut (*this).loop_infos,
-                (*StackLoopStackEntry::top_2::<64>(&raw mut (*this).loop_stack.base)).loop_info_index as usize,
+                (*stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::top_mut_2::<64>(&raw mut (*this).loop_stack.base))
+                    .loop_info_index as usize,
             ));
         }
-        StackLoopStackEntry::push_move::<64>(
+        stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::push::<64>(
             &raw mut (*this).loop_stack.base,
             &mut LoopStackEntry {
                 header_offset: loop_header,
@@ -7856,7 +7788,7 @@ impl BytecodeAnalysisImpl {
 
     pub unsafe fn analyze(this: *mut Self) {
         (*(*this).res).bytecode_count = BytecodeArrayRandomIterator::size(&raw const (*this).iterator);
-        StackLoopStackEntry::push_move::<64>(
+        stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::push::<64>(
             &raw mut (*this).loop_stack.base,
             &mut LoopStackEntry { header_offset: -1, loop_info_index: -1 },
         );
@@ -7889,7 +7821,7 @@ impl BytecodeAnalysisImpl {
                 }
                 // Save the index so that we can do another pass later.
                 if Self::analyze_liveness(this) {
-                    ZoneVector::<i32>::push_back_move(
+                    IntVector::push_back(
                         &raw mut (*this).loop_end_index_queue,
                         &mut BytecodeArrayRandomIterator::current_index(&raw const (*this).iterator),
                     );
@@ -7898,13 +7830,16 @@ impl BytecodeAnalysisImpl {
             // We have to pop from loop_stack if:
             // 1) We entered the body of the loop
             // 2) If we have a JumpLoop that jumps to itself (i.e an empty loop)
-            let in_loop = StackLoopStackEntry::size(&raw const (*this).loop_stack.base) > 1
+            let in_loop = stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::size(&raw const (*this).loop_stack.base)
+                > 1
                 && (!matches!(bytecode, Bytecode::JumpLoop)
                     || BytecodeArrayIterator::get_jump_target_offset(&raw const (*this).iterator.base)
                         == current_offset);
             if in_loop {
-                let current_loop = StackLoopStackEntry::top_2::<64>(&raw mut (*this).loop_stack.base);
-                let current_loop_info = ZoneVector::<LoopInfo>::index(
+                let current_loop = stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::top_mut_2::<64>(
+                    &raw mut (*this).loop_stack.base,
+                );
+                let current_loop_info = ZoneVector::<LoopInfo>::index_mut(
                     &raw mut (*this).loop_infos,
                     (*current_loop).loop_info_index as usize,
                 );
@@ -7914,7 +7849,7 @@ impl BytecodeAnalysisImpl {
                 // information we currently have.
                 update_assignments(
                     bytecode,
-                    LoopInfo::assignments(current_loop_info),
+                    LoopInfo::assignments_mut(current_loop_info),
                     &raw const (*this).iterator.base,
                 );
                 match bytecode {
@@ -8142,20 +8077,23 @@ impl BytecodeAnalysisImpl {
                 }
                 // If we've reached the header of the loop, pop it off the stack.
                 if current_offset == (*current_loop).header_offset {
-                    StackLoopStackEntry::pop::<64>(&raw mut (*this).loop_stack.base);
-                    if StackLoopStackEntry::size(&raw const (*this).loop_stack.base) > 1 {
+                    stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::pop::<64>(&raw mut (*this).loop_stack.base);
+                    if stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::size(&raw const (*this).loop_stack.base) > 1
+                    {
                         // If there is still an outer loop, propagate inner loop assignments.
-                        let parent_loop_info = ZoneVector::<LoopInfo>::index(
+                        let parent_loop_info = ZoneVector::<LoopInfo>::index_mut(
                             &raw mut (*this).loop_infos,
-                            (*StackLoopStackEntry::top_2::<64>(&raw mut (*this).loop_stack.base)).loop_info_index
-                                as usize,
+                            (*stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::top_mut_2::<64>(
+                                &raw mut (*this).loop_stack.base,
+                            ))
+                            .loop_info_index as usize,
                         );
                         if LoopInfo::resumable(current_loop_info) {
                             LoopInfo::mark_resumable(parent_loop_info);
                         }
                         BytecodeLoopAssignments::union_(
-                            LoopInfo::assignments(parent_loop_info),
-                            LoopInfo::assignments(current_loop_info),
+                            LoopInfo::assignments_mut(parent_loop_info),
+                            LoopInfo::assignments_mut(current_loop_info),
                         );
                         // Also, propagate resume targets. Instead of jumping to the target
                         // itself, the outer loop will jump to this loop header for any
@@ -8183,8 +8121,8 @@ impl BytecodeAnalysisImpl {
                         //                }
                         let range = LoopInfo::resume_jump_targets(current_loop_info);
                         for target in rt::each(
-                            ZoneVector::<ResumeJumpTarget>::begin_const(range),
-                            ZoneVector::<ResumeJumpTarget>::end_const(range),
+                            ZoneVector::<ResumeJumpTarget>::begin(range),
+                            ZoneVector::<ResumeJumpTarget>::end(range),
                         ) {
                             LoopInfo::add_resume_target(
                                 parent_loop_info,
@@ -8195,10 +8133,10 @@ impl BytecodeAnalysisImpl {
                         // Otherwise, just propagate inner loop suspends to top-level.
                         let range = LoopInfo::resume_jump_targets(current_loop_info);
                         for target in rt::each(
-                            ZoneVector::<ResumeJumpTarget>::begin_const(range),
-                            ZoneVector::<ResumeJumpTarget>::end_const(range),
+                            ZoneVector::<ResumeJumpTarget>::begin(range),
+                            ZoneVector::<ResumeJumpTarget>::end(range),
                         ) {
-                            ZoneVector::<ResumeJumpTarget>::push_back_move(
+                            ZoneVector::<ResumeJumpTarget>::push_back(
                                 &raw mut (*(*this).res).resume_jump_targets,
                                 &mut ResumeJumpTarget::at_loop_header(current_offset, target),
                             );
@@ -8213,7 +8151,7 @@ impl BytecodeAnalysisImpl {
                     BytecodeArrayIterator::get_unsigned_immediate_operand(&raw const (*this).iterator.base, 3) as i32;
                 let resume_offset = current_offset
                     .wrapping_add(BytecodeArrayIterator::current_bytecode_size(&raw const (*this).iterator.base));
-                ZoneVector::<ResumeJumpTarget>::push_back_move(
+                ZoneVector::<ResumeJumpTarget>::push_back(
                     &raw mut (*(*this).res).resume_jump_targets,
                     &mut ResumeJumpTarget::leaf(suspend_id, resume_offset),
                 );
@@ -8269,14 +8207,14 @@ impl BytecodeAnalysisImpl {
         // outer-to-inner requirements.
 
         for loop_end_index in rt::values(
-            ZoneVector::<i32>::begin(&raw mut (*this).loop_end_index_queue),
-            ZoneVector::<i32>::end(&raw mut (*this).loop_end_index_queue),
+            IntVector::begin_mut(&raw mut (*this).loop_end_index_queue),
+            IntVector::end_mut(&raw mut (*this).loop_end_index_queue),
         ) {
             BytecodeArrayRandomIterator::go_to_index(&raw mut (*this).iterator, loop_end_index);
             let header_offset = BytecodeArrayIterator::get_jump_target_offset(&raw const (*this).iterator.base);
             let end_offset = BytecodeArrayIterator::current_offset(&raw const (*this).iterator.base);
-            let header_liveness = BytecodeLivenessMap::get_liveness(Self::liveness_map(this), header_offset);
-            let end_liveness = BytecodeLivenessMap::get_liveness(Self::liveness_map(this), end_offset);
+            let header_liveness = BytecodeLivenessMap::get_liveness_mut(Self::liveness_map(this), header_offset);
+            let end_liveness = BytecodeLivenessMap::get_liveness_mut(Self::liveness_map(this), end_offset);
             if !BytecodeLivenessState::union_is_changed((*end_liveness).out, (*header_liveness).in_) {
                 // Only update the loop body if the loop end liveness changed.
                 continue;
@@ -8288,7 +8226,7 @@ impl BytecodeAnalysisImpl {
             while BytecodeArrayIterator::current_offset(&raw const (*this).iterator.base) > header_offset {
                 let bytecode = BytecodeArrayIterator::current_bytecode(&raw const (*this).iterator.base);
                 let current_offset = BytecodeArrayIterator::current_offset(&raw const (*this).iterator.base);
-                let liveness = BytecodeLivenessMap::get_liveness(Self::liveness_map(this), current_offset);
+                let liveness = BytecodeLivenessMap::get_liveness_mut(Self::liveness_map(this), current_offset);
                 update_liveness_bytecode_no_is_first_update(
                     bytecode,
                     liveness,
@@ -8312,9 +8250,9 @@ impl BytecodeAnalysisImpl {
                 Self::zone(this),
             );
         }
-        if (*V8_FLAGS.p()).trace_environment_liveness.to_bool() {
+        if V8_FLAGS.trace_environment_liveness.to_bool() {
             rt::object!(of = StdoutStream::construct());
-            Self::print_liveness_to(this, of as *mut basic_ostream);
+            Self::print_liveness_to(this, of as *mut ostream);
         }
     }
 }
@@ -8335,11 +8273,11 @@ impl BytecodeAnalysis {
     /// {offset}, or -1 if the {offset} is not inside any loop.
     pub unsafe fn get_loop_offset_for(this: *const Self, offset: i32) -> i32 {
         let loop_end_to_header =
-            MapI32I32PairZoneAllocator::upper_bound_const(&raw const (*this).end_to_header.base, &raw const offset);
+            MapI32I32ZoneAllocator::upper_bound(&raw const (*this).end_to_header.base, &raw const offset);
         // If there is no next end => offset is not in a loop.
-        if eq_tree_const_iterator::<i32, i32, TreeNodeI32I32>(
+        if eq_tree_const_iterator::<i32, i32, TreeNodeI32I32ValueType>(
             loop_end_to_header,
-            MapI32I32PairZoneAllocator::end_const(&raw const (*this).end_to_header.base),
+            MapI32I32ZoneAllocator::end(&raw const (*this).end_to_header.base),
         ) {
             return -1;
         }
@@ -8350,11 +8288,8 @@ impl BytecodeAnalysis {
         //   |  <--offset
         //   |
         //   `- end
-        if (*__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::arrow(&raw const loop_end_to_header)).second
-            <= offset
-        {
-            return (*__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::arrow(&raw const loop_end_to_header))
-                .second;
+        if (*MapConstIteratorI32I32::arrow(&raw const loop_end_to_header)).second <= offset {
+            return (*MapConstIteratorI32I32::arrow(&raw const loop_end_to_header)).second;
         }
         // Otherwise there is a (potentially nested) loop after this offset.
         //
@@ -8379,11 +8314,9 @@ impl BytecodeAnalysis {
 
     /// Get the loop end offset given the header offset of an innermost loop
     pub unsafe fn get_loop_end_offset_for_innermost(this: *const Self, header_offset: i32) -> i32 {
-        let loop_end_to_header = MapI32I32PairZoneAllocator::upper_bound_const(
-            &raw const (*this).end_to_header.base,
-            &header_offset.wrapping_add(1),
-        );
-        (*__map_const_iterator::<TreeConstIteratorI32ValueTypeI32>::arrow(&raw const loop_end_to_header)).first
+        let loop_end_to_header =
+            MapI32I32ZoneAllocator::upper_bound(&raw const (*this).end_to_header.base, &header_offset.wrapping_add(1));
+        (*MapConstIteratorI32I32::arrow(&raw const loop_end_to_header)).first
     }
 
     /// Get the loop info of the loop header at {header_offset}.
@@ -8429,18 +8362,18 @@ impl BytecodeAnalysis {
 }
 
 impl BytecodeAnalysisImpl {
-    pub unsafe fn print_liveness_to(this: *const Self, os: *mut basic_ostream) -> *mut basic_ostream {
+    pub unsafe fn print_liveness_to(this: *const Self, os: *mut ostream) -> *mut ostream {
         rt::object!(iterator = BytecodeArrayIterator::construct((*this).bytecode_array, 0));
         while !BytecodeArrayIterator::done(iterator) {
             let current_offset = BytecodeArrayIterator::current_offset(iterator);
             let in_liveness = BytecodeAnalysis::get_in_liveness_for((*this).res, current_offset);
             let out_liveness = BytecodeAnalysis::get_out_liveness_for((*this).res, current_offset);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 to_string(t.p(), in_liveness);
                 print_str(
-                    basic_ostream::shl_i32(
+                    ostream::shl_i32(
                         print_str(
                             print_string(print_str(print_string(os, t.live()), c" -> ".as_ptr()), {
                                 to_string(t_2.p(), out_liveness);
@@ -8453,7 +8386,7 @@ impl BytecodeAnalysisImpl {
                     c": ".as_ptr(),
                 );
             }
-            basic_ostream::shl(BytecodeArrayIterator::print_current_bytecode_to(iterator, os), Some(endl));
+            ostream::shl(BytecodeArrayIterator::print_current_bytecode_to(iterator, os), Some(endl));
             BytecodeArrayIterator::advance(iterator);
         }
         os

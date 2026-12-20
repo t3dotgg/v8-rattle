@@ -7,44 +7,39 @@
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{NULL_ADDRESS, SMI_MAX_VALUE};
-use crate::include::v8_maybe::{Maybe, just_move};
-use crate::lib::atomic::{AtomicBasePerThreadSynchState, MEMORY_ORDER_RELAXED};
+use crate::include::v8_maybe::{Maybe, just};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::memory::{UniquePtrStackMemory, make_shared_2, shared_ptr};
+use crate::lib::memory::{allocator, default_delete, make_shared_2, shared_ptr, unique_ptr};
 use crate::lib::optional::optional;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::unordered_set::UnorderedSetU32;
 use crate::lib::utility::pair;
-use crate::lib::vector::{
-    VectorElementOfImplCorpusTypeAllocator, VectorStackMemory, VectorWasmElemSegment, VectorWasmExport,
-    VectorWasmFunction, VectorWasmStringRefLiteral,
-};
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag, SharedFlagTag};
+use crate::lib::vector::{VectorStackMemory, vector};
 use crate::src::base::bounds::{is_in_bounds_u32, is_in_bounds_usize};
 use crate::src::base::logging::{check, check_3, fatal, unreachable};
 use crate::src::base::macros::{arraysize, round_down_usize};
 use crate::src::base::memory::memory;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize, SharedFlag};
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of_with_size};
 use crate::src::base::vector::{ConstVector, Vector, vector_of_initializer_list};
 use crate::src::builtins::data_view_ops::{DataViewOp, to_string};
 use crate::src::codegen::signature::Signature;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    AllocationAlignment, AllocationHint, AllocationType, ArgumentsType, DONT_ADAPT, LanguageMode, MAX_UINT32,
+    AllocationAlignment, AllocationHint, AllocationType, DONT_ADAPT, HeapObjectReferenceType, LanguageMode, MAX_UINT32,
     RELEASE_STORE, SYSTEM_POINTER_SIZE, ShouldThrow, StoreOrigin,
 };
 use crate::src::common::message_template::{MessageTemplate, message_template_from_int};
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::debug::debug::{Debug, DebugScope};
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
-use crate::src::execution::arguments::Arguments;
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::frames::{
-    FirstStackOnly, FrameSummaries, StackFrame, StackFrameIterator, StackFrameIteratorBase, StackFrameType, WasmFrame,
-    WasmFrameVtable,
+    FirstStackOnly, FrameSummaries, StackFrame, StackFrameIterator, StackFrameIteratorBase, WasmFrame,
 };
-use crate::src::execution::futex_emulation::{FutexEmulation, FutexManagedObjectWaitList, WaitWasmManagedObject};
+use crate::src::execution::futex_emulation::{FutexEmulation, FutexManagedObjectWaitList};
 use crate::src::execution::isolate::{Isolate, StackLimitCheck, return_result_or_failure_2};
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::messages::MessageLocation;
@@ -94,6 +89,7 @@ use crate::src::objects::oddball_predicates::{
     is_exception_hole_object, is_null, is_null_object, is_undefined, is_wasm_null,
 };
 use crate::src::objects::pod_array::PodArrayBase;
+use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::property_details::{DONT_ENUM, NONE, PropertyCellType, PropertyDetails, PropertyKind};
 use crate::src::objects::script::Script;
@@ -101,18 +97,18 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{FlatContent, SeqTwoByteString, String};
 use crate::src::objects::struct_::AccessorPair;
+use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedHeapObjectReference, TaggedJSObjectOrUndefined, TaggedJSReceiver,
-    TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedUnion, make_strong_union,
+    Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionMapJSReceiver, make_strong_union,
 };
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{
-    Union, UnionFixedArrayBaseSwissNameDictionary, UnionHeapNumberBigInt, UnionHeapNumberFunctionTemplateInfo,
-    UnionHeapObject, UnionHeapObjectWeakHeapObject, UnionMapTheHole,
+    HeapObjectReference, JSAny, JSObjectOrUndefined, MaybeObject, Union, Union3, UnionStringFunctionTemplateInfo,
 };
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::strings::unicode::{Encode, UnicodeConfig, Utf16, Utf8, Utf8Variant, Wtf8};
+use crate::src::strings::unicode::{EncodingResult, UnicodeConfig, Utf16, Utf8, Utf8Variant, Wtf8};
 use crate::src::utils::memcopy::{copy_chars_u16_u16, copy_chars_u32, mem_copy, mem_move};
 use crate::src::utils::utils::print_f;
 use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
@@ -133,10 +129,11 @@ use crate::src::wasm::wasm_engine::{get_wasm_import_wrapper_cache, get_wasm_stac
 use crate::src::wasm::wasm_export_wrapper_cache::WasmExportWrapperCache;
 use crate::src::wasm::wasm_import_wrapper_cache::ImportWrapperCacheKey;
 use crate::src::wasm::wasm_limits::{
-    MAX_CONFIGURE_ALL_METHODS, MAX_CONFIGURE_ALL_STATIC_PROPERTIES, V8_MAX_WASM_TABLE_SIZE,
+    MAX_CONFIGURE_ALL_METHODS, MAX_CONFIGURE_ALL_STATIC_PROPERTIES, V8_MAX_WASM_STRING_LITERALS, V8_MAX_WASM_TABLE_SIZE,
 };
 use crate::src::wasm::wasm_module::{
-    WasmModule, WireBytesRef, declared_function_index, jump_table_offset, num_feedback_slots,
+    WasmElemSegment, WasmExport, WasmFunction, WasmModule, WasmStringRefLiteral, WireBytesRef, declared_function_index,
+    jump_table_offset, num_feedback_slots,
 };
 use crate::src::wasm::wasm_objects::{
     CONSTRUCTOR_FUNCTION_CONTEXT_LENGTH, CONSTRUCTOR_FUNCTION_CONTEXT_SLOT, METHOD_WRAPPER_CONTEXT_LENGTH,
@@ -163,13 +160,13 @@ use crate::src::wasm::well_known_imports::WellKnownImport;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeArgumentsWithoutHandles {
-    pub base: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    pub base: RuntimeArguments,
 }
 
 impl RuntimeArgumentsWithoutHandles {
     #[inline]
     pub unsafe fn new(length: i32, arguments: *mut usize) -> Self {
-        Self { base: Arguments::<{ ArgumentsType::Runtime as i32 }>::new(length, arguments) }
+        Self { base: RuntimeArguments::new(length, arguments) }
     }
 }
 
@@ -187,7 +184,7 @@ impl FrameFinder {
         StackFrameIterator::construct_with_t_and_first_stack_only(
             &raw mut (*this).frame_iterator,
             isolate,
-            Isolate::thread_local_top(isolate),
+            Isolate::thread_local_top_mut(isolate),
             FirstStackOnly { _empty: 0 },
         );
         // We skip at least one frame.
@@ -356,17 +353,11 @@ pub unsafe fn runtime_wasm_memory_grow_impl(
 /// passed.
 pub unsafe fn determine_trap_handler_message(isolate: *mut Isolate) -> MessageTemplate {
     rt::local!(
-        frame_finder = FrameFinder::construct(
-            isolate,
-            initializer_list::<u32> {
-                __begin: &[StackFrame::EXIT, StackFrame::WASM_DEBUG_BREAK] as *const [StackFrameType; 2]
-                    as *const StackFrameType,
-                __size: 2
-            }
-        )
+        frame_finder =
+            FrameFinder::construct(isolate, initializer_list::of(&[StackFrame::EXIT, StackFrame::WASM_DEBUG_BREAK]))
     );
     let frame = FrameFinder::frame(frame_finder);
-    let pos: i32 = ((**(frame as *const *const WasmFrameVtable)).position)(frame);
+    let pos = WasmFrame::dyn_position(frame);
     rt::object!(code_ref_scope = WasmCodeRefScope::construct());
     let wire_bytes = NativeModule::wire_bytes(WasmCode::native_module(WasmFrame::wasm_code(frame)));
     let mut op = *wire_bytes.at(pos as usize) as WasmOpcode;
@@ -381,12 +372,11 @@ pub unsafe fn determine_trap_handler_message(isolate: *mut Isolate) -> MessageTe
     {
         message = MessageTemplate::WasmTrapNullDereference;
     } else if op == ATOMIC_PREFIX {
-        {
-            rt::temp!(t, Decoder);
-            Decoder::construct(t.p(), wire_bytes, 0);
-            op = Decoder::read_prefixed_opcode_no_validation_tag(t.live(), wire_bytes.begin().offset(pos as isize))
-                .first;
-        }
+        op = Decoder::read_prefixed_opcode_no_validation_tag(
+            &mut rt::scoped(Decoder::new(wire_bytes, 0)).0,
+            wire_bytes.begin().offset(pos as isize),
+        )
+        .first;
         // shared-everything atomic instructions.
         if op as i32 >= 0xFE4F || op == EXPR_ARRAY_WAIT {
             message = MessageTemplate::WasmTrapNullDereference;
@@ -558,7 +548,7 @@ pub unsafe fn runtime_wasm_throw_data_view_type_error_impl(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let message_id = message_template_from_int(args.base.smi_value_at(0));
-    let op = DataViewOp::data_view_op(Isolate::error_message_param(isolate));
+    let op = DataViewOp::from_raw(Isolate::error_message_param(isolate));
     let op_name = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         to_string(op),
@@ -568,7 +558,7 @@ pub unsafe fn runtime_wasm_throw_data_view_type_error_impl(
     return Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_object_direct_handle::<String>(
+            Factory::new_type_error_with_2_args_object_direct_handle::<String>(
                 Isolate::factory(isolate),
                 message_id,
                 op_name,
@@ -599,7 +589,7 @@ pub unsafe fn runtime_wasm_throw_data_view_detached_error_impl(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let message_id = message_template_from_int(args.base.smi_value_at(0));
-    let op = DataViewOp::data_view_op(Isolate::error_message_param(isolate));
+    let op = DataViewOp::from_raw(Isolate::error_message_param(isolate));
     let op_name = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         to_string(op),
@@ -883,15 +873,10 @@ pub unsafe fn runtime_wasm_liftoff_deopt_finish_impl(
         rt::local!(it = StackFrameIterator::construct(isolate));
         while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
             let frame = StackFrameIterator::frame(it);
-            if StackFrame::is_wasm(frame)
-                && WasmCode::is_liftoff({
-                    let object = WasmFrame::cast(frame) as *const WasmFrame;
-                    WasmFrame::wasm_code(object)
-                })
-            {
+            if StackFrame::is_wasm(frame) && WasmCode::is_liftoff(WasmFrame::wasm_code(WasmFrame::cast(frame))) {
                 let wasm_frame = WasmFrame::cast(frame);
                 let trusted_instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
-                    ((**(wasm_frame as *const *const WasmFrameVtable)).trusted_instance_data)(wasm_frame),
+                    WasmFrame::dyn_trusted_instance_data(wasm_frame),
                     isolate,
                 );
                 let vector_address = StackFrame::fp(wasm_frame as *const StackFrame)
@@ -908,7 +893,7 @@ pub unsafe fn runtime_wasm_liftoff_deopt_finish_impl(
                 // happens if the corresponding function wasn't executed in Liftoff yet
                 // for this particular module instantiation.
                 if vector.base.eq(Smi::zero().base) {
-                    if (*V8_FLAGS.p()).trace_deopt_verbose.to_bool() {
+                    if V8_FLAGS.trace_deopt_verbose.to_bool() {
                         rt::object!(code_ref_scope = WasmCodeRefScope::construct());
                         let module_func_index = (NativeModule::num_imported_functions(
                             WasmTrustedInstanceData::native_module(trusted_instance_data.arrow().arrow().arrow()),
@@ -919,13 +904,13 @@ pub unsafe fn runtime_wasm_liftoff_deopt_finish_impl(
                             module_func_index as u32,
                         ) as *const WasmCode;
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             print_f(
                                 c"Wasm deoptimization: allocating feedback vector for function %s [%d]\n".as_ptr(),
                                 rt::va!(
                                     if !code.is_null() {
                                         WasmCode::debug_name(t.p(), code);
-                                        <basic_string<i8>>::c_str(t.live())
+                                        string::c_str(t.live())
                                     } else {
                                         c"<no code object>".as_ptr()
                                     },
@@ -1015,7 +1000,8 @@ pub unsafe fn runtime_tier_up_js_to_wasm_wrapper_impl(
     let mut trusted_data = WasmExportedFunctionData::instance_data(function_data.arrow());
     let module = WasmTrustedInstanceData::module(trusted_data.arrow());
     let function_index = WasmExportedFunctionData::function_index(function_data.arrow());
-    let function = VectorWasmFunction::index_const(&raw const (*module).functions, function_index as usize);
+    let function =
+        vector::<WasmFunction, allocator<WasmFunction>>::index(&raw const (*module).functions, function_index as usize);
     let sig_id = WasmModule::canonical_sig_id(module, (*function).sig_index);
     let sig = TypeCanonicalizer::lookup_function_signature(get_type_canonicalizer(), sig_id);
     let mut wrapper_code = WasmExportWrapperCache::get(isolate, sig_id);
@@ -1044,8 +1030,8 @@ pub unsafe fn runtime_tier_up_js_to_wasm_wrapper_impl(
     // Iterate over all exports to replace eagerly the wrapper for all functions
     // that share the signature of the function that tiered up.
     for exp in rt::values(
-        VectorWasmExport::begin_const(&raw const (*module).export_table).__i,
-        VectorWasmExport::end_const(&raw const (*module).export_table).__i,
+        vector::<WasmExport, allocator<WasmExport>>::begin(&raw const (*module).export_table).__i,
+        vector::<WasmExport, allocator<WasmExport>>::end(&raw const (*module).export_table).__i,
     ) {
         if exp.kind != EXTERNAL_FUNCTION {
             continue;
@@ -1055,7 +1041,8 @@ pub unsafe fn runtime_tier_up_js_to_wasm_wrapper_impl(
             // Already replaced.
             continue;
         }
-        let exp_function = VectorWasmFunction::index_const(&raw const (*module).functions, index as usize);
+        let exp_function =
+            vector::<WasmFunction, allocator<WasmFunction>>::index(&raw const (*module).functions, index as usize);
         if !WasmModule::canonical_sig_id(module, (*exp_function).sig_index).eq(sig_id) {
             // Different signature.
             continue;
@@ -1080,9 +1067,12 @@ pub unsafe fn runtime_is_wasm_external_function_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), WasmExternalFunction::is_wasm_external_function(args.base.index(0)))
-            .base
-            .base,
+        Heap::to_boolean(
+            Isolate::heap_mut(isolate),
+            WasmExternalFunction::is_wasm_external_function(args.base.index(0)),
+        )
+        .base
+        .base,
     )
 }
 
@@ -1120,7 +1110,7 @@ pub unsafe fn runtime_tier_up_wasm_to_js_wrapper_impl(
     rt::object!(code_ref_scope = WasmCodeRefScope::construct());
     // Compile a wrapper for the target callable.
     let mut callable = DirectHandle::<JSReceiver>::with_object(
-        cast::<TaggedJSReceiver, Tagged<JSReceiver>, JSReceiver, Union<JSReceiver, Undefined>>(
+        cast::<TaggedUnion<Union<JSReceiver, Undefined>>, Tagged<JSReceiver>, JSReceiver, Union<JSReceiver, Undefined>>(
             WasmImportData::callable(import_data.arrow().arrow().arrow()),
         ),
         isolate,
@@ -1128,11 +1118,8 @@ pub unsafe fn runtime_tier_up_wasm_to_js_wrapper_impl(
     let suspend = WasmImportData::suspend(import_data.arrow().arrow().arrow());
     // We don't need to care about exactness of the import here, because that
     // has already been validated (hence no LinkError can happen here).
-    let expected_type = CanonicalValueType::ref_(
-        CanonicalSig::index(sig),
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
-        RefTypeKind::Function,
-    );
+    let expected_type =
+        CanonicalValueType::ref_(CanonicalSig::index(sig), SharedFlag::new(false), RefTypeKind::Function);
     rt::local!(
         resolved = ResolvedWasmImport::construct(
             DirectHandle::<WasmTrustedInstanceData>::new(),
@@ -1189,20 +1176,12 @@ pub unsafe fn runtime_wasm_trigger_tier_up_impl(
         let trusted_data = trusted_cast::<TaggedObject, Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData, Object>(
             args.base.index(0),
         );
-        rt::local!(
-            frame_finder = FrameFinder::construct(
-                isolate,
-                initializer_list::<u32> {
-                    __begin: &[StackFrame::EXIT] as *const [StackFrameType; 1] as *const StackFrameType,
-                    __size: 1
-                }
-            )
-        );
+        rt::local!(frame_finder = FrameFinder::construct(isolate, initializer_list::of(&[StackFrame::EXIT])));
         let frame = FrameFinder::frame(frame_finder);
         let mut func_index = WasmFrame::get_innermost_function_index(frame);
-        if (*V8_FLAGS.p()).wasm_sync_tier_up.to_bool()
-            && !(*V8_FLAGS.p()).wasm_generate_compilation_hints.to_bool()
-            && !(*V8_FLAGS.p()).trace_wasm_generate_compilation_hints.to_bool()
+        if V8_FLAGS.wasm_sync_tier_up.to_bool()
+            && !V8_FLAGS.wasm_generate_compilation_hints.to_bool()
+            && !V8_FLAGS.trace_wasm_generate_compilation_hints.to_bool()
         {
             if !NativeModule::has_code_with_tier(
                 WasmTrustedInstanceData::native_module(trusted_data.arrow()),
@@ -1215,20 +1194,20 @@ pub unsafe fn runtime_wasm_trigger_tier_up_impl(
             // budget to appropriately delay the next call.
             let array_index =
                 declared_function_index(WasmTrustedInstanceData::module(trusted_data.arrow()), func_index);
-            AtomicBasePerThreadSynchState::store(
+            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
                 &raw mut (*WasmTrustedInstanceData::tiering_budget_array(trusted_data.arrow())
                     .offset(array_index as isize))
                 .base
                 .base,
-                (*V8_FLAGS.p()).wasm_tiering_budget.to_i32() as u32,
+                V8_FLAGS.wasm_tiering_budget.to_i32() as u32,
                 MEMORY_ORDER_RELAXED,
             );
-        } else if (*V8_FLAGS.p()).wasm_generate_compilation_hints.to_bool()
-            || (*V8_FLAGS.p()).trace_wasm_generate_compilation_hints.to_bool()
+        } else if V8_FLAGS.wasm_generate_compilation_hints.to_bool()
+            || V8_FLAGS.trace_wasm_generate_compilation_hints.to_bool()
         {
             // In this case, we do not tierup functions. However we have to remember
             // that we marked them for tierup.
-            let _marked_for_tierup_mutex_guard = rt::scoped(LockGuard::<Mutex>::new(
+            let _marked_for_tierup_mutex_guard = rt::scoped(MutexGuard::new(
                 &raw mut (*(WasmTrustedInstanceData::module(trusted_data.arrow()) as *mut WasmModule))
                     .compilation_hints_mutex,
             ));
@@ -1241,12 +1220,12 @@ pub unsafe fn runtime_wasm_trigger_tier_up_impl(
             // budget to appropriately delay the next call.
             let array_index =
                 declared_function_index(WasmTrustedInstanceData::module(trusted_data.arrow()), func_index);
-            AtomicBasePerThreadSynchState::store(
+            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
                 &raw mut (*WasmTrustedInstanceData::tiering_budget_array(trusted_data.arrow())
                     .offset(array_index as isize))
                 .base
                 .base,
-                (*V8_FLAGS.p()).wasm_tiering_budget.to_i32() as u32,
+                V8_FLAGS.wasm_tiering_budget.to_i32() as u32,
                 MEMORY_ORDER_RELAXED,
             );
         } else {
@@ -1300,23 +1279,20 @@ pub unsafe fn runtime_wasm_i32_atomic_wait_impl(
     );
     // Should have trapped if address was OOB.
     // Trap if memory is not shared, or wait is not allowed on the isolate
-    if !*StrongAlias::<SharedFlagTag, bool>::to_bool(&BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow(
+    if !*SharedFlag::to_bool(&BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow_mut(
         &raw mut backing_store,
     ))) || !Isolate::allow_atomics_wait(isolate)
     {
         return throw_wasm_error(
             isolate,
             MessageTemplate::AtomicsOperationNotAllowed,
-            initializer_list::<DirectHandle<Object>> {
-                __begin: &[DirectHandle::<Object>::from_handle_string(
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"Atomics.wait".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )] as *const [DirectHandle<Object>; 1] as *const DirectHandle<Object>,
-                __size: 1,
-            },
+            initializer_list::of(&[DirectHandle::<Object>::from_handle_string(
+                FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"Atomics.wait".as_ptr(),
+                    AllocationType::Young,
+                ),
+            )]),
         );
     }
     FutexEmulation::wait_wasm32(
@@ -1356,23 +1332,20 @@ pub unsafe fn runtime_wasm_i64_atomic_wait_impl(
     );
     // Should have trapped if address was OOB.
     // Trap if memory is not shared, or wait is not allowed on the isolate
-    if !*StrongAlias::<SharedFlagTag, bool>::to_bool(&BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow(
+    if !*SharedFlag::to_bool(&BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow_mut(
         &raw mut backing_store,
     ))) || !Isolate::allow_atomics_wait(isolate)
     {
         return throw_wasm_error(
             isolate,
             MessageTemplate::AtomicsOperationNotAllowed,
-            initializer_list::<DirectHandle<Object>> {
-                __begin: &[DirectHandle::<Object>::from_handle_string(
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"Atomics.wait".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )] as *const [DirectHandle<Object>; 1] as *const DirectHandle<Object>,
-                __size: 1,
-            },
+            initializer_list::of(&[DirectHandle::<Object>::from_handle_string(
+                FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"Atomics.wait".as_ptr(),
+                    AllocationType::Young,
+                ),
+            )]),
         );
     }
     FutexEmulation::wait_wasm64(
@@ -1382,6 +1355,17 @@ pub unsafe fn runtime_wasm_i64_atomic_wait_impl(
         BigInt::as_int64(expected_value.arrow(), std::ptr::null_mut::<bool>()),
         BigInt::as_int64(timeout_ns.arrow(), std::ptr::null_mut::<bool>()),
     )
+}
+
+pub trait WaitWasmManagedObject<T>: Sized {
+    unsafe fn wait_wasm_managed_object(
+        isolate: *mut Isolate,
+        object: TaggedHeapObject,
+        offset: i32,
+        waitqueue: Tagged<Managed<FutexManagedObjectWaitList>>,
+        expected_value: T,
+        rel_timeout_ns: isize,
+    ) -> TaggedObject;
 }
 
 pub unsafe fn wasm_managed_object_wait<T: Copy>(
@@ -1395,7 +1379,7 @@ pub unsafe fn wasm_managed_object_wait<T: Copy>(
 where
     FutexEmulation: WaitWasmManagedObject<T>,
 {
-    if !(*V8_FLAGS.p()).wasm_skip_null_checks.to_bool()
+    if !V8_FLAGS.wasm_skip_null_checks.to_bool()
         && (object.base.eq(ReadOnlyRoots::from_isolate(isolate).wasm_null().base.base.base)
             || waitqueue.base.eq(ReadOnlyRoots::from_isolate(isolate).wasm_null().base.base.base))
     {
@@ -1411,16 +1395,13 @@ where
         return throw_wasm_error(
             isolate,
             MessageTemplate::AtomicsOperationNotAllowed,
-            initializer_list::<DirectHandle<Object>> {
-                __begin: &[DirectHandle::<Object>::from_handle_string(
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        op_name,
-                        AllocationType::Young,
-                    ),
-                )] as *const [DirectHandle<Object>; 1] as *const DirectHandle<Object>,
-                __size: 1,
-            },
+            initializer_list::of(&[DirectHandle::<Object>::from_handle_string(
+                FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    op_name,
+                    AllocationType::Young,
+                ),
+            )]),
         );
     }
     <FutexEmulation as WaitWasmManagedObject<T>>::wait_wasm_managed_object(
@@ -1903,16 +1884,15 @@ pub unsafe fn execute_wasm_debug_breaks(
         Script::set_break_on_entry(script.arrow().arrow().arrow(), false);
         // Update the "break_on_entry" flag on all live instances.
         let weak_instance_list = Script::wasm_weak_instance_list(script.arrow().arrow().arrow());
-        let weak_instance_len =
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(weak_instance_list.arrow()));
+        let weak_instance_len = *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(weak_instance_list.arrow()));
         for i in 0..weak_instance_len {
-            if WeakArrayList::get(weak_instance_list.arrow(), i).base.is_cleared() {
+            if WeakArrayList::get(weak_instance_list.arrow(), i).base.is_cleared_weak() {
                 continue;
             }
             WasmTrustedInstanceData::set_break_on_entry(
                 WasmInstanceObject::trusted_data(
                     cast::<TaggedHeapObject, Tagged<WasmInstanceObject>, WasmInstanceObject, HeapObject>(
-                        WeakArrayList::get(weak_instance_list.arrow(), i).base.get_heap_object(),
+                        WeakArrayList::get(weak_instance_list.arrow(), i).base.get_heap_object_weak(),
                     )
                     .arrow(),
                     IsolateForSandbox::new::<Isolate>(isolate),
@@ -1935,7 +1915,7 @@ pub unsafe fn execute_wasm_debug_breaks(
         && WasmScript::check_break_points(
             isolate,
             script,
-            ((**(frame as *const *const WasmFrameVtable)).position)(frame),
+            WasmFrame::dyn_position(frame),
             StackFrame::id(frame as *const StackFrame),
         )
         .to_handle(&raw mut breakpoints)
@@ -1981,20 +1961,12 @@ pub unsafe fn runtime_wasm_debug_break_impl(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     rt::local!(
-        frame_finder = FrameFinder::construct(
-            isolate,
-            initializer_list::<u32> {
-                __begin: &[StackFrame::EXIT, StackFrame::WASM_DEBUG_BREAK] as *const [StackFrameType; 2]
-                    as *const StackFrameType,
-                __size: 2
-            }
-        )
+        frame_finder =
+            FrameFinder::construct(isolate, initializer_list::of(&[StackFrame::EXIT, StackFrame::WASM_DEBUG_BREAK]))
     );
     let frame = FrameFinder::frame(frame_finder);
-    let trusted_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
-        ((**(frame as *const *const WasmFrameVtable)).trusted_instance_data)(frame),
-        isolate,
-    );
+    let trusted_data =
+        DirectHandle::<WasmTrustedInstanceData>::with_object(WasmFrame::dyn_trusted_instance_data(frame), isolate);
     Isolate::set_context(
         isolate,
         <Tagged<Context>>::from_tagged::<NativeContext>(WasmTrustedInstanceData::native_context(
@@ -2048,8 +2020,8 @@ pub unsafe fn wasm_array_copy_impl(
         let dst_slot = WasmArray::element_slot(dst_array.arrow(), dst_index);
         let src_slot = WasmArray::element_slot(src_array.arrow(), src_index);
         if overlapping_ranges {
-            Heap::move_range::<CompressedObjectSlot>(
-                Isolate::heap(isolate),
+            Heap::move_range_compressed_object_slot(
+                Isolate::heap_mut(isolate),
                 dst_array.base,
                 dst_slot,
                 src_slot,
@@ -2057,8 +2029,8 @@ pub unsafe fn wasm_array_copy_impl(
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
-            Heap::copy_range::<CompressedObjectSlot>(
-                Isolate::heap(isolate),
+            Heap::copy_range_compressed_object_slot(
+                Isolate::heap_mut(isolate),
                 dst_array.base,
                 dst_slot,
                 src_slot,
@@ -2128,7 +2100,7 @@ pub unsafe fn runtime_wasm_allocate_descriptor_struct_impl(
         DirectHandle::<Map>::with_object(cast::<TaggedObject, Tagged<Map>, Map, Object>(args.base.index(1)), isolate);
     let type_index = ModuleTypeIndex { base: TypeIndex { index: args.base.positive_smi_value_at(2) } };
     let first_field = DirectHandle::<Object>::with_object_object(args.base.index(3), isolate);
-    if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+    if V8_FLAGS.wasm_merged_descriptors.to_bool() {
         return TaggedObject::from_tagged_impl(
             WasmCustomMap::allocate_uninitialized(isolate, trusted_data, type_index, map, first_field)
                 .deref()
@@ -2173,12 +2145,11 @@ pub unsafe fn runtime_wasm_array_new_segment_impl(
         DirectHandle::<Map>::with_object(cast::<TaggedObject, Tagged<Map>, Map, Object>(args.base.index(5)), isolate);
     let type_info = Map::wasm_type_info(rtt.arrow().arrow().arrow());
     let element_type = WasmTypeInfo::element_type(type_info.arrow());
-    let allocation: AllocationType =
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&WasmTypeInfo::type_(type_info.arrow()).base.is_shared()) {
-            AllocationType::SharedOld
-        } else {
-            AllocationType::Young
-        };
+    let allocation: AllocationType = if *SharedFlag::to_bool(&WasmTypeInfo::type_(type_info.arrow()).base.is_shared()) {
+        AllocationType::SharedOld
+    } else {
+        AllocationType::Young
+    };
     let element_size = element_type.base.value_kind_size() as u32;
     // This check also implies no overflow.
     if length > WasmArray::max_length_u32(element_size) as u32 {
@@ -2230,7 +2201,7 @@ pub unsafe fn runtime_wasm_array_new_segment_impl(
             ),
             isolate,
         );
-        let module_elem_segment = VectorWasmElemSegment::index_const(
+        let module_elem_segment = vector::<WasmElemSegment, allocator<WasmElemSegment>>::index(
             &raw const (*WasmTrustedInstanceData::module(trusted_instance_data.arrow().arrow().arrow())).elem_segments,
             segment_index as usize,
         );
@@ -2238,7 +2209,7 @@ pub unsafe fn runtime_wasm_array_new_segment_impl(
         // from there, as it might have been dropped. If the segment is
         // uninitialized, we need to fetch its length from the module.
         let segment_length: u32 = if is_fixed_array(elem_segment_raw.deref_object()) {
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 cast::<DirectHandle<Object>, DirectHandle<FixedArray>, FixedArray, Object>(elem_segment_raw)
                     .arrow()
                     .arrow()
@@ -2267,9 +2238,7 @@ pub unsafe fn runtime_wasm_array_new_segment_impl(
         if is_smi_object(result.deref_object()) {
             throw_wasm_error(
                 isolate,
-                MessageTemplate::message_template(
-                    cast::<TaggedObject, TaggedSmi, Smi, Object>(result.deref_object()).value(),
-                ),
+                MessageTemplate::from_raw(cast::<TaggedObject, TaggedSmi, Smi, Object>(result.deref_object()).value()),
                 initializer_list::<DirectHandle<Object>>::new(),
             )
         } else {
@@ -2335,7 +2304,7 @@ pub unsafe fn wasm_array_init_segment_impl(
             ),
             isolate,
         );
-        let module_elem_segment = VectorWasmElemSegment::index_const(
+        let module_elem_segment = vector::<WasmElemSegment, allocator<WasmElemSegment>>::index(
             &raw const (*WasmTrustedInstanceData::module(trusted_instance_data.arrow().arrow().arrow())).elem_segments,
             segment_index as usize,
         );
@@ -2343,7 +2312,7 @@ pub unsafe fn wasm_array_init_segment_impl(
         // from there, as it might have been dropped. If the segment is
         // uninitialized, we need to fetch its length from the module.
         let segment_length: u32 = if is_fixed_array(elem_segment_raw.deref_object()) {
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 cast::<DirectHandle<Object>, DirectHandle<FixedArray>, FixedArray, Object>(elem_segment_raw)
                     .arrow()
                     .arrow()
@@ -2390,8 +2359,8 @@ pub unsafe fn wasm_array_init_segment_impl(
             isolate,
         );
         if length > 0 {
-            Heap::copy_range::<CompressedObjectSlot>(
-                Isolate::heap(isolate),
+            Heap::copy_range_compressed_object_slot(
+                Isolate::heap_mut(isolate),
                 array.deref().base,
                 WasmArray::element_slot(array.arrow().arrow().arrow(), array_index),
                 <TaggedArrayBase<FixedArray, Object>>::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
@@ -2474,14 +2443,14 @@ pub unsafe fn runtime_wasm_allocate_suspender_impl(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let suspender = Factory::new_wasm_suspender_object_initialized(Isolate::factory(isolate));
     // Update the stack state.
-    rt::scoped!(UniquePtrStackMemory, target_stack = StackPool::get_or_allocate(Isolate::stack_pool(isolate)));
+    rt::scoped!(unique_ptr<StackMemory, default_delete<StackMemory>>, target_stack = StackPool::get_or_allocate(Isolate::stack_pool(isolate)));
     (*StackMemory::jmpbuf(target_stack.arrow())).parent = std::ptr::null_mut::<StackMemory>();
     (*StackMemory::jmpbuf(target_stack.arrow())).stack_limit = StackMemory::jslimit(target_stack.arrow());
     (*StackMemory::jmpbuf(target_stack.arrow())).sp = StackMemory::base(target_stack.arrow());
     (*StackMemory::jmpbuf(target_stack.arrow())).fp = NULL_ADDRESS;
     (*StackMemory::jmpbuf(target_stack.arrow())).state = StackState::Suspended;
     (*StackMemory::jmpbuf(target_stack.arrow())).is_on_central_stack = false;
-    if (*V8_FLAGS.p()).wasm_wasmfx.to_bool() {
+    if V8_FLAGS.wasm_wasmfx.to_bool() {
         // For now JSPI does not use the WasmStackObject, and it is only set here
         // because it is expected by WasmFX.
         StackMemory::set_stack_obj(
@@ -2506,7 +2475,7 @@ pub unsafe fn runtime_wasm_allocate_suspender_impl(
     // The active stack is updated in {Isolate::switch_stacks}.
     IsolateData::set_active_suspender(Isolate::isolate_data_mut(isolate), suspender.deref());
     StackMemory::set_index(target_stack.arrow(), VectorStackMemory::size(Isolate::wasm_stacks(isolate)));
-    VectorStackMemory::emplace_back_13::<*mut UniquePtrStackMemory>(
+    VectorStackMemory::emplace_back_10::<*mut unique_ptr<StackMemory, default_delete<StackMemory>>>(
         Isolate::wasm_stacks(isolate),
         &raw mut target_stack,
     );
@@ -2525,11 +2494,7 @@ pub unsafe fn get_wasm_frame_count(isolate: *mut Isolate, suspender: Tagged<Wasm
                 {
                     rt::temp!(t, FrameSummaries);
                     count = count.wrapping_add(FrameSummaries::size({
-                        WasmFrame::summarize(
-                            t.p(),
-                            wasm_frame,
-                            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
-                        );
+                        WasmFrame::summarize(t.p(), wasm_frame, AllowAllocation::new(true));
                         t.live()
                     }));
                 }
@@ -2575,13 +2540,13 @@ pub unsafe fn runtime_wasm_suspended_impl(args: RuntimeArgumentsWithoutHandles, 
             );
             Object::set_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_promise(throwaway),
+                DirectHandle::<JSAny>::from_direct_handle_js_promise(throwaway),
                 DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::promise_handled_by_symbol::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 )),
                 DirectHandle::<Object>::from_direct_handle_js_promise(outer_promise),
                 StoreOrigin::MaybeKeyed,
-                just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                just::<ShouldThrow>(ShouldThrow::ThrowOnError),
             )
             .check();
         }
@@ -2610,12 +2575,12 @@ pub unsafe fn runtime_clear_wasm_suspender_resume_field_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     // Should only be used in stress stack switching mode.
-    check_3!((*V8_FLAGS.p()).stress_wasm_stack_switching, c"v8_flags.stress_wasm_stack_switching");
+    check_3!(V8_FLAGS.stress_wasm_stack_switching, c"v8_flags.stress_wasm_stack_switching");
     let suspender =
         trusted_cast::<TaggedObject, Tagged<WasmSuspenderObject>, WasmSuspenderObject, Object>(args.base.index(0));
     WasmSuspenderObject::set_resume(
         suspender.arrow(),
-        TaggedJSObjectOrUndefined::from_tagged_read_only::<Undefined>(
+        <TaggedUnion<JSObjectOrUndefined>>::from_tagged_read_only::<Undefined>(
             ReadOnlyRoots::from_isolate(isolate).undefined_value(),
         ),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -2655,8 +2620,8 @@ pub enum PrototypesSetupMethodKind {
 impl PrototypesSetupMethodKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn kind(number: u8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Setter as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2666,8 +2631,8 @@ impl PrototypesSetupMethodKind {
 impl PrototypesSetup {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, data: ConstVector<u8>) {
-        Decoder::construct(this as *mut Decoder, data, 0);
-        (*this).base.vptr = &raw const PROTOTYPES_SETUP_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut Decoder) = Decoder::new(data, 0);
+        (*this).base.vptr = rt::table!(PROTOTYPES_SETUP_VTABLE);
         (*this).isolate = isolate;
         (*this).method_wrapper = DirectHandle::<SharedFunctionInfo>::new();
         // kLength == 0 may look weird, but it's what you'd get for
@@ -2753,7 +2718,7 @@ impl PrototypesSetup {
                             Isolate::throw(
                                 Self::isolate(this),
                                 TaggedObject::from_tagged_impl(
-                                    Factory::new_type_error_with_args_and_args_internalized_string_null(
+                                    Factory::new_type_error_with_2_args_internalized_string_null(
                                         Isolate::factory(Self::isolate(this)),
                                         MessageTemplate::NonObjectPropertyStoreWithProperty,
                                         FactoryBase::<Factory>::null_value(
@@ -2933,7 +2898,7 @@ impl PrototypesSetup {
                         Isolate::throw(
                             Self::isolate(this),
                             TaggedObject::from_tagged_impl(
-                                Factory::new_type_error_with_args_and_args_internalized_string_null(
+                                Factory::new_type_error_with_2_args_internalized_string_null(
                                     Isolate::factory(Self::isolate(this)),
                                     MessageTemplate::NonObjectPropertyStoreWithProperty,
                                     FactoryBase::<Factory>::null_value(
@@ -3008,7 +2973,7 @@ impl PrototypesSetup {
                             // If we have pending accessors, and we're moving on to something
                             // else, install them now.
                             if (!getter.is_null() || !setter.is_null())
-                                && (!method.name.eq_vector(last_name)
+                                && (!method.name.eq(last_name)
                                     || matches!(method.kind, PrototypesSetupMethodKind::Method)
                                     || bailout)
                             {
@@ -3026,12 +2991,7 @@ impl PrototypesSetup {
                             }
                             if bailout {
                                 fast_path = false;
-                                JSReceiver::set_properties(
-                                    prototype.arrow().arrow().arrow(),
-                                    <TaggedUnion<UnionFixedArrayBaseSwissNameDictionary>>::from_tagged::<NameDictionary>(
-                                        dictionary.deref(),
-                                    ),
-                                );
+                                JSReceiver::set_properties(prototype.arrow().arrow().arrow(), <TaggedUnion<Union3<SwissNameDictionary, FixedArrayBase, PropertyArray>>>::from_tagged::<NameDictionary>(dictionary.deref()));
                                 if !Self::install_method(this, prototype, method, function) {
                                     return TaggedObject::from_tagged_impl(
                                         ReadOnlyRoots::from_isolate(Self::isolate(this)).exception().base.base.base,
@@ -3082,9 +3042,9 @@ impl PrototypesSetup {
                         }
                         JSReceiver::set_properties(
                             prototype.arrow().arrow().arrow(),
-                            <TaggedUnion<UnionFixedArrayBaseSwissNameDictionary>>::from_tagged::<NameDictionary>(
-                                dictionary.deref(),
-                            ),
+                            <TaggedUnion<Union3<SwissNameDictionary, FixedArrayBase, PropertyArray>>>::from_tagged::<
+                                NameDictionary,
+                            >(dictionary.deref()),
                         );
                     }
                     if !Decoder::ok(this as *const Decoder) {
@@ -3122,10 +3082,7 @@ impl PrototypesSetup {
                         }
                         // Previous entries in the prototypes array may have been overwritten
                         // since we last saw them, so we cannot make any assumptions about them.
-                        let parent: DirectHandle<Object> = ((**(this as *const *const PrototypesSetupVtable))
-                            .prototype_by_index)(
-                            this, parent_idx as u32
-                        );
+                        let parent = Self::prototype_by_index(this, parent_idx as u32);
                         if !JSReceiver::set_prototype(
                             Self::isolate(this),
                             prototype,
@@ -3156,10 +3113,10 @@ impl PrototypesSetup {
             }
             for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
         }
-        if ((**(this as *const *const PrototypesSetupVtable)).has_more_functions)(this) {
+        if Self::has_more_functions(this) {
             Decoder::error_with_msg(this as *mut Decoder, c"unconsumed functions".as_ptr());
         }
-        if ((**(this as *const *const PrototypesSetupVtable)).has_more_prototypes)(this) {
+        if Self::has_more_prototypes(this) {
             Decoder::error_with_msg(this as *mut Decoder, c"unconsumed prototypes".as_ptr());
         }
         if Decoder::more(this as *const Decoder) {
@@ -3169,7 +3126,7 @@ impl PrototypesSetup {
             let message = DirectHandle::<String>::from_handle(
                 Factory::new_string_from_utf8(
                     Isolate::factory(Self::isolate(this)),
-                    <basic_string<i8>>::to_string_view(WasmError::message(Decoder::error(this as *const Decoder))),
+                    string::to_string_view(WasmError::message(Decoder::error(this as *const Decoder))),
                     AllocationType::Young,
                 )
                 .to_handle_checked(),
@@ -3227,7 +3184,7 @@ impl PrototypesSetup {
             };
         }
         PrototypesSetupMethod {
-            kind: PrototypesSetupMethodKind::kind(kind),
+            kind: PrototypesSetupMethodKind::from_raw(kind),
             is_static,
             name: ConstVector::<u8>::with_data(name_start, name_length as usize),
         }
@@ -3235,8 +3192,7 @@ impl PrototypesSetup {
 
     #[inline]
     pub unsafe fn next_function(this: *mut Self) -> MaybeDirectHandle<JSFunction> {
-        let maybe_func: DirectHandle<Object> =
-            ((**(this as *const *const PrototypesSetupVtable)).next_function_internal)(this);
+        let maybe_func = Self::next_function_internal(this);
         if maybe_func.is_null() {
             throw_wasm_error(
                 (*this).isolate,
@@ -3271,8 +3227,7 @@ impl PrototypesSetup {
 
     #[inline]
     pub unsafe fn next_prototype(this: *mut Self, value_was_null: *mut bool) -> MaybeDirectHandle<JSReceiver> {
-        let maybe_proto: DirectHandle<Object> =
-            ((**(this as *const *const PrototypesSetupVtable)).next_prototype_internal)(this);
+        let maybe_proto = Self::next_prototype_internal(this);
         if maybe_proto.is_null() {
             throw_wasm_error(
                 (*this).isolate,
@@ -3362,17 +3317,17 @@ impl PrototypesSetup {
             PropertyDescriptor::set_writable(&raw mut prop, true);
             PropertyDescriptor::set_value(
                 &raw mut prop,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_function(function),
+                DirectHandle::<JSAny>::from_direct_handle_js_function(function),
             );
         } else if matches!(method.kind, PrototypesSetupMethodKind::Getter) {
             PropertyDescriptor::set_get(
                 &raw mut prop,
-                DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_direct_handle_js_function(function),
+                DirectHandle::<UnionStringFunctionTemplateInfo>::from_direct_handle_js_function(function),
             );
         } else if matches!(method.kind, PrototypesSetupMethodKind::Setter) {
             PropertyDescriptor::set_set(
                 &raw mut prop,
-                DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_direct_handle_js_function(function),
+                DirectHandle::<UnionStringFunctionTemplateInfo>::from_direct_handle_js_function(function),
             );
         } else {
             // Ruled out by validation.
@@ -3383,7 +3338,7 @@ impl PrototypesSetup {
             receiver,
             DirectHandle::<Object>::from_direct_handle(name),
             &raw mut prop,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         )
         .from_maybe(&false)
     }
@@ -3405,7 +3360,7 @@ impl PrototypesSetup {
             Isolate::throw(
                 (*this).isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_and_args_direct_handle::<String>(
+                    Factory::new_type_error_with_2_args_direct_handle::<String>(
                         Isolate::factory((*this).isolate),
                         MessageTemplate::NonObjectPropertyStoreWithProperty,
                         all_constructors,
@@ -3452,7 +3407,7 @@ impl PrototypesSetup {
         };
         JSFunction::set_prototype_or_initial_map(
             constructor.arrow().arrow().arrow(),
-            <TaggedUnion<UnionMapTheHole>>::from_tagged::<JSReceiver>(prototype.deref()),
+            TaggedUnionMapJSReceiver::from_tagged::<JSReceiver>(prototype.deref()),
             RELEASE_STORE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
@@ -3462,7 +3417,7 @@ impl PrototypesSetup {
         PropertyDescriptor::set_writable(&raw mut constructor_prop, true);
         PropertyDescriptor::set_value(
             &raw mut constructor_prop,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_function(constructor),
+            DirectHandle::<JSAny>::from_direct_handle_js_function(constructor),
         );
         if !JSReceiver::define_own_property(
             (*this).isolate,
@@ -3471,7 +3426,7 @@ impl PrototypesSetup {
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             )),
             &raw mut constructor_prop,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         )
         .from_maybe(&false)
         {
@@ -3483,14 +3438,14 @@ impl PrototypesSetup {
         PropertyDescriptor::set_writable(&raw mut prop, true);
         PropertyDescriptor::set_value(
             &raw mut prop,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_function(constructor),
+            DirectHandle::<JSAny>::from_direct_handle_js_function(constructor),
         );
         if !JSReceiver::define_own_property(
             (*this).isolate,
             cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(all_constructors),
             DirectHandle::<Object>::from_direct_handle(name),
             &raw mut prop,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         )
         .from_maybe(&false)
         {
@@ -3586,7 +3541,7 @@ impl PrototypesSetup {
         }
         LookupIterator::update_protector_isolate(
             (*this).isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             DirectHandle::<Name>::from_direct_handle(name),
             MaybeDirectHandle::<Object>::from_direct_handle(value),
             MaybeDirectHandle::<Object>::new(),
@@ -3715,7 +3670,7 @@ impl PrototypesSetup {
         }
         LookupIterator::update_protector_isolate(
             (*this).isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             DirectHandle::<Name>::from_direct_handle(name),
             MaybeDirectHandle::<Object>::from_direct_handle_accessor_pair(pair),
             MaybeDirectHandle::<Object>::new(),
@@ -3728,6 +3683,31 @@ impl PrototypesSetup {
 
     #[inline]
     pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate }
+
+    #[inline(always)]
+    pub unsafe fn next_function_internal(this: *mut Self) -> DirectHandle<Object> {
+        ((**(this as *const *const PrototypesSetupVtable)).next_function_internal)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn has_more_functions(this: *mut Self) -> bool {
+        ((**(this as *const *const PrototypesSetupVtable)).has_more_functions)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn next_prototype_internal(this: *mut Self) -> DirectHandle<Object> {
+        ((**(this as *const *const PrototypesSetupVtable)).next_prototype_internal)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn has_more_prototypes(this: *mut Self) -> bool {
+        ((**(this as *const *const PrototypesSetupVtable)).has_more_prototypes)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn prototype_by_index(this: *mut Self, index: u32) -> DirectHandle<Object> {
+        ((**(this as *const *const PrototypesSetupVtable)).prototype_by_index)(this, index)
+    }
 
     #[inline]
     pub unsafe fn method_wrapper(this: *mut Self) -> DirectHandle<SharedFunctionInfo> { (*this).method_wrapper }
@@ -3779,19 +3759,26 @@ impl PrototypesSetupArrays {
     pub unsafe fn destroy(this: *mut Self) { PrototypesSetup::destroy(this as *mut PrototypesSetup); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
+    pub unsafe fn new(
         isolate: *mut Isolate,
         data: ConstVector<u8>,
         prototypes: DirectHandle<WasmArray>,
         functions: DirectHandle<WasmArray>,
-    ) {
-        PrototypesSetup::construct(this as *mut PrototypesSetup, isolate, data);
-        (*this).base.base.vptr = &raw const PROTOTYPES_SETUP_ARRAYS_VTABLE.0.0.slots as *const rt::Table;
-        (*this).prototypes = prototypes;
-        (*this).functions = functions;
-        (*this).prototype_index = 0;
-        (*this).function_index = 0;
+    ) -> Self {
+        let mut this = Self {
+            base: rt::room!(PrototypesSetup),
+            prototypes: rt::room!(DirectHandle<WasmArray>),
+            functions: rt::room!(DirectHandle<WasmArray>),
+            prototype_index: 0,
+            function_index: 0,
+        };
+        PrototypesSetup::construct(&raw mut this as *mut PrototypesSetup, isolate, data);
+        this.base.base.vptr = rt::table!(PROTOTYPES_SETUP_ARRAYS_VTABLE);
+        this.prototypes = prototypes;
+        this.functions = functions;
+        this.prototype_index = 0;
+        this.function_index = 0;
+        this
     }
 
     #[inline]
@@ -3893,8 +3880,7 @@ impl PrototypesSetupSections {
     pub unsafe fn destroy(this: *mut Self) { PrototypesSetup::destroy(this as *mut PrototypesSetup); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
+    pub unsafe fn new(
         isolate: *mut Isolate,
         data: ConstVector<u8>,
         prototypes: DirectHandle<FixedArray>,
@@ -3903,16 +3889,27 @@ impl PrototypesSetupSections {
         functions: DirectHandle<FixedArray>,
         functions_start_index: u32,
         functions_length: u32,
-    ) {
-        PrototypesSetup::construct(this as *mut PrototypesSetup, isolate, data);
-        (*this).base.base.vptr = &raw const PROTOTYPES_SETUP_SECTIONS_VTABLE.0.0.slots as *const rt::Table;
-        (*this).prototypes = prototypes;
-        (*this).functions = functions;
-        (*this).prototype_start_index = prototypes_start_index;
-        (*this).prototype_index = prototypes_start_index;
-        (*this).prototypes_end = prototypes_start_index.wrapping_add(prototypes_length);
-        (*this).function_index = functions_start_index;
-        (*this).functions_end = functions_start_index.wrapping_add(functions_length);
+    ) -> Self {
+        let mut this = Self {
+            base: rt::room!(PrototypesSetup),
+            prototypes: rt::room!(DirectHandle<FixedArray>),
+            functions: rt::room!(DirectHandle<FixedArray>),
+            prototype_start_index: 0,
+            prototype_index: 0,
+            prototypes_end: 0,
+            function_index: 0,
+            functions_end: 0,
+        };
+        PrototypesSetup::construct(&raw mut this as *mut PrototypesSetup, isolate, data);
+        this.base.base.vptr = rt::table!(PROTOTYPES_SETUP_SECTIONS_VTABLE);
+        this.prototypes = prototypes;
+        this.functions = functions;
+        this.prototype_start_index = prototypes_start_index;
+        this.prototype_index = prototypes_start_index;
+        this.prototypes_end = prototypes_start_index.wrapping_add(prototypes_length);
+        this.function_index = functions_start_index;
+        this.functions_end = functions_start_index.wrapping_add(functions_length);
+        this
     }
 
     #[inline]
@@ -4049,16 +4046,16 @@ pub unsafe fn canonical_rtt_map(isolate: *mut Isolate, index: u32) -> TaggedObje
     // Slots hold a weak Map, undefined, or a cleared reference; never a Smi.
     TaggedObject::from_tagged_impl(
         make_strong_union::<HeapObject, HeapObject, TaggedHeapObject>(cast::<
-            TaggedMaybeObject,
-            TaggedHeapObjectReference,
-            UnionHeapObjectWeakHeapObject,
-            UnionHeapObject,
+            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+            TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+            HeapObjectReference,
+            MaybeObject,
         >(<TaggedArrayBase<
             WeakFixedArray,
-            UnionHeapObject,
-        >>::get_u32_2(
-            Heap::wasm_canonical_rtts(Isolate::heap(isolate)).arrow()
-                as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            MaybeObject,
+        >>::get(
+            Heap::wasm_canonical_rtts(Isolate::heap_mut(isolate)).arrow()
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             index,
         )))
         .base,
@@ -4135,15 +4132,16 @@ pub unsafe fn runtime_wasm_configure_all_prototypes_impl(
             <UniqueArray<u8>>::assign(&raw mut immovable_data, t.live());
         }
     }
-    rt::object!(
-        decoder = PrototypesSetupArrays::construct(
+    rt::scoped!(
+        PrototypesSetupArrays,
+        decoder = PrototypesSetupArrays::new(
             isolate,
             ConstVector::<u8>::from_span_2(<UniqueArray<u8>>::as_span(&raw const immovable_data)),
             prototypes,
             functions
         )
     );
-    PrototypesSetup::setup_prototypes(decoder as *mut PrototypesSetup, constructors)
+    PrototypesSetup::setup_prototypes(&raw mut decoder.base, constructors)
 }
 
 pub unsafe fn runtime_wasm_configure_all_prototypes_opt(
@@ -4185,8 +4183,8 @@ pub unsafe fn runtime_wasm_configure_all_prototypes_opt_impl(
     if !is_in_bounds_usize(
         prototypes_start as usize,
         prototypes_length as usize,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            prototypes_segment.arrow().arrow().arrow() as *const FixedArrayBase,
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            prototypes_segment.arrow().arrow().arrow() as *const FixedArrayBase
         )) as usize,
     ) {
         return throw_wasm_error(
@@ -4202,8 +4200,8 @@ pub unsafe fn runtime_wasm_configure_all_prototypes_opt_impl(
     if !is_in_bounds_usize(
         functions_start as usize,
         functions_length as usize,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            functions_segment.arrow().arrow().arrow() as *const FixedArrayBase,
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            functions_segment.arrow().arrow().arrow() as *const FixedArrayBase
         )) as usize,
     ) {
         return throw_wasm_error(
@@ -4229,8 +4227,9 @@ pub unsafe fn runtime_wasm_configure_all_prototypes_opt_impl(
             segment_source.offset().wrapping_add(data_start) as usize,
             segment_source.offset().wrapping_add(data_start).wrapping_add(data_length) as usize,
         );
-    rt::object!(
-        decoder = PrototypesSetupSections::construct(
+    rt::scoped!(
+        PrototypesSetupSections,
+        decoder = PrototypesSetupSections::new(
             isolate,
             data,
             prototypes_segment,
@@ -4241,7 +4240,7 @@ pub unsafe fn runtime_wasm_configure_all_prototypes_opt_impl(
             functions_length
         )
     );
-    PrototypesSetup::setup_prototypes(decoder as *mut PrototypesSetup, constructors)
+    PrototypesSetup::setup_prototypes(&raw mut decoder.base, constructors)
 }
 
 /// "Special" because the type must be in a recgroup of its own.
@@ -4367,12 +4366,12 @@ pub unsafe fn runtime_wasm_string_new_wtf8_impl(
         rt::local!(
             it = LookupIterator::construct(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(exception),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(exception),
                 uncatchable,
                 LookupIteratorConfiguration::OWN
             )
         );
-        if !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_property(it)) {
+        if !Maybe::<bool>::from_just_move(&mut JSReceiver::has_property(it)) {
             JSObject::add_property(
                 isolate,
                 exception,
@@ -4438,12 +4437,12 @@ pub unsafe fn runtime_wasm_string_new_wtf8_array_impl(
         rt::local!(
             it = LookupIterator::construct(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(exception),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(exception),
                 uncatchable,
                 LookupIteratorConfiguration::OWN
             )
         );
-        if !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_property(it)) {
+        if !Maybe::<bool>::from_just_move(&mut JSReceiver::has_property(it)) {
             JSObject::add_property(
                 isolate,
                 exception,
@@ -4515,12 +4514,12 @@ pub unsafe fn runtime_wasm_string_new_wtf16_impl(
         rt::local!(
             it = LookupIterator::construct(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(exception),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(exception),
                 uncatchable,
                 LookupIteratorConfiguration::OWN
             )
         );
-        if !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_property(it)) {
+        if !Maybe::<bool>::from_just_move(&mut JSReceiver::has_property(it)) {
             JSObject::add_property(
                 isolate,
                 exception,
@@ -4573,12 +4572,12 @@ pub unsafe fn runtime_wasm_string_new_wtf16_array_impl(
         rt::local!(
             it = LookupIterator::construct(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(exception),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(exception),
                 uncatchable,
                 LookupIteratorConfiguration::OWN
             )
         );
-        if !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_property(it)) {
+        if !Maybe::<bool>::from_just_move(&mut JSReceiver::has_property(it)) {
             JSObject::add_property(
                 isolate,
                 exception,
@@ -4655,8 +4654,9 @@ pub unsafe fn runtime_wasm_string_const_impl(
         trusted_cast::<TaggedObject, Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData, Object>(
             args.base.index(0),
         );
+    const { assert!(V8_MAX_WASM_STRING_LITERALS - 0 <= Smi::MAX_VALUE as usize - 0) };
     let index = args.base.positive_smi_value_at(1);
-    let literal = VectorWasmStringRefLiteral::index_const(
+    let literal = vector::<WasmStringRefLiteral, allocator<WasmStringRefLiteral>>::index(
         &raw const (*WasmTrustedInstanceData::module(trusted_instance_data.arrow())).stringref_literals,
         index as usize,
     );
@@ -4702,7 +4702,7 @@ pub unsafe fn runtime_wasm_string_new_segment_wtf8_impl(
     let segment_index = args.base.positive_smi_value_at(1);
     let offset = args.base.positive_smi_value_at(2);
     let length = args.base.positive_smi_value_at(3);
-    let variant = Utf8Variant::utf8_variant(args.base.positive_smi_value_at(4) as u8);
+    let variant = Utf8Variant::from_raw(args.base.positive_smi_value_at(4) as u8);
     let segment_source = PodArrayBase::<WireBytesRef, TrustedByteArray>::get(
         WasmTrustedInstanceData::data_segments(trusted_instance_data.arrow().arrow().arrow()).arrow()
             as *mut PodArrayBase<WireBytesRef, TrustedByteArray>,
@@ -4746,10 +4746,6 @@ pub unsafe fn runtime_wasm_string_new_segment_wtf8_impl(
     return_result_or_failure_2!(result, isolate);
 }
 
-pub trait MeasureWtf8: Sized {
-    unsafe fn measure_wtf8(wtf16: Self) -> u32;
-}
-
 /// TODO(12868): Consider unifying with api.cc:String::utf8_length.
 pub unsafe fn measure_wtf8_u8(wtf16: ConstVector<u8>) -> u32 {
     let mut previous = Utf16::NO_PREVIOUS_CHARACTER;
@@ -4773,19 +4769,12 @@ pub unsafe fn measure_wtf8_u16(wtf16: ConstVector<u16>) -> u32 {
     length
 }
 
-impl MeasureWtf8 for ConstVector<u8> {
-    #[inline(always)]
-    unsafe fn measure_wtf8(wtf16: Self) -> u32 { measure_wtf8_u8(wtf16) }
-}
-
-impl MeasureWtf8 for ConstVector<u16> {
-    #[inline(always)]
-    unsafe fn measure_wtf8(wtf16: Self) -> u32 { measure_wtf8_u16(wtf16) }
-}
+rt::forward!(ConstVector<u8> as MeasureWtf8: measure_wtf8(wtf16: Self) -> u32 = measure_wtf8_u8);
+rt::forward!(ConstVector<u16> as MeasureWtf8: measure_wtf8(wtf16: Self) -> u32 = measure_wtf8_u16);
 
 pub unsafe fn measure_wtf8_isolate(isolate: *mut Isolate, mut string: DirectHandle<String>) -> u32 {
     string = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let mut content = rt::room!(FlatContent);
     String::get_flat_content(&raw mut content, string.arrow().arrow().arrow(), &raw const no_gc);
     if FlatContent::is_one_byte(&raw const content) {
@@ -4795,46 +4784,38 @@ pub unsafe fn measure_wtf8_isolate(isolate: *mut Isolate, mut string: DirectHand
     }
 }
 
-pub trait MaxEncodedSize: Sized {
-    unsafe fn max_encoded_size(wtf16: Self) -> usize;
-}
-
 pub unsafe fn max_encoded_size(wtf16: ConstVector<u8>) -> usize {
     wtf16.size().wrapping_mul(Utf8::MAX8_BIT_CODE_UNIT_SIZE as usize)
 }
 
-impl MaxEncodedSize for ConstVector<u8> {
-    #[inline(always)]
-    unsafe fn max_encoded_size(wtf16: Self) -> usize { max_encoded_size(wtf16) }
-}
+rt::forward!(ConstVector<u8> as MaxEncodedSize: max_encoded_size(wtf16: Self) -> usize = max_encoded_size);
 
 pub unsafe fn max_encoded_size_u16(wtf16: ConstVector<u16>) -> usize {
     wtf16.size().wrapping_mul(Utf8::MAX16_BIT_CODE_UNIT_SIZE as usize)
 }
 
-impl MaxEncodedSize for ConstVector<u16> {
-    #[inline(always)]
-    unsafe fn max_encoded_size(wtf16: Self) -> usize { max_encoded_size_u16(wtf16) }
-}
-
-pub trait HasUnpairedSurrogate: Sized {
-    unsafe fn has_unpaired_surrogate(wtf16: Self) -> bool;
-}
+rt::forward!(ConstVector<u16> as MaxEncodedSize: max_encoded_size(wtf16: Self) -> usize = max_encoded_size_u16);
 
 pub unsafe fn has_unpaired_surrogate(wtf16: ConstVector<u8>) -> bool { false }
 
-impl HasUnpairedSurrogate for ConstVector<u8> {
-    #[inline(always)]
-    unsafe fn has_unpaired_surrogate(wtf16: Self) -> bool { has_unpaired_surrogate(wtf16) }
-}
+rt::forward!(ConstVector<u8> as HasUnpairedSurrogate: has_unpaired_surrogate(wtf16: Self) -> bool = has_unpaired_surrogate);
 
 pub unsafe fn has_unpaired_surrogate_u16(wtf16: ConstVector<u16>) -> bool {
     Utf16::has_unpaired_surrogate(wtf16.begin(), wtf16.size())
 }
 
-impl HasUnpairedSurrogate for ConstVector<u16> {
-    #[inline(always)]
-    unsafe fn has_unpaired_surrogate(wtf16: Self) -> bool { has_unpaired_surrogate_u16(wtf16) }
+rt::forward!(ConstVector<u16> as HasUnpairedSurrogate: has_unpaired_surrogate(wtf16: Self) -> bool = has_unpaired_surrogate_u16);
+
+pub trait MeasureWtf8: Sized {
+    unsafe fn measure_wtf8(wtf16: Self) -> u32;
+}
+
+pub trait MaxEncodedSize: Sized {
+    unsafe fn max_encoded_size(wtf16: Self) -> usize;
+}
+
+pub trait HasUnpairedSurrogate: Sized {
+    unsafe fn has_unpaired_surrogate(wtf16: Self) -> bool;
 }
 
 pub unsafe fn encode_wtf8<T: Copy>(
@@ -4884,24 +4865,31 @@ where
     result.bytes_written as i32
 }
 
-pub unsafe fn encode_wtf8_isolate<GetWritableBytes: Copy>(
+pub trait Encode<Char>: Sized {
+    unsafe fn encode(
+        string: ConstVector<Char>,
+        buffer: *mut i8,
+        capacity: usize,
+        write_null: bool,
+        replace_invalid_utf8: bool,
+    ) -> EncodingResult;
+}
+
+pub unsafe fn encode_wtf8_isolate(
     isolate: *mut Isolate,
     variant: Utf8Variant,
     mut string: DirectHandle<String>,
-    get_writable_bytes: GetWritableBytes,
+    get_writable_bytes: impl Fn(DisallowGarbageCollection) -> Vector<i8> + Copy,
     offset: usize,
     out_of_bounds_message: MessageTemplate,
-) -> TaggedObject
-where
-    GetWritableBytes: Call,
-{
+) -> TaggedObject {
     string = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
     let mut message = MessageTemplate::None;
     let written: i32 = {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut content = rt::room!(FlatContent);
         String::get_flat_content(&raw mut content, string.arrow().arrow().arrow(), &raw const no_gc);
-        let dst = <GetWritableBytes as Call>::call(&raw const get_writable_bytes, no_gc);
+        let dst: Vector<i8> = get_writable_bytes(no_gc);
         if FlatContent::is_one_byte(&raw const content) {
             encode_wtf8::<u8>(
                 dst,
@@ -4926,23 +4914,23 @@ where
         return throw_wasm_error(isolate, message, initializer_list::<DirectHandle<Object>>::new());
     }
     FactoryBase::<Factory>::new_number_from_int(Isolate::factory(isolate) as *mut FactoryBase<Factory>, written)
-        .deref_3()
+        .deref_2()
         .base
 }
 
 /// Used for storing the name of a string-constants imports module off the heap.
 /// Defined here to be able to make use of the helper functions above.
-pub unsafe fn to_utf8_lossy(isolate: *mut Isolate, string: DirectHandle<String>, out: *mut basic_string<i8>) {
+pub unsafe fn to_utf8_lossy(isolate: *mut Isolate, string: DirectHandle<String>, out: *mut string) {
     let utf8_length = measure_wtf8_isolate(isolate, string);
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
-    <basic_string<i8>>::resize(out, utf8_length as usize);
+    let no_gc = DisallowGarbageCollection::new();
+    string::resize(out, utf8_length as usize);
     let mut content = rt::room!(FlatContent);
     String::get_flat_content(&raw mut content, string.arrow().arrow().arrow(), &raw const no_gc);
     let error_cant_happen: *mut MessageTemplate = std::ptr::null_mut::<MessageTemplate>();
     let oob_cant_happen = MessageTemplate::Invalid;
     if FlatContent::is_one_byte(&raw const content) {
         encode_wtf8::<u8>(
-            Vector::<i8>::with_data(<basic_string<i8>>::data_mut(out), <basic_string<i8>>::size(out)),
+            Vector::<i8>::with_data(string::data_mut(out), string::size(out)),
             0,
             FlatContent::to_one_byte_vector(&raw const content),
             TO_UTF8_LOSSY_VARIANT,
@@ -4951,7 +4939,7 @@ pub unsafe fn to_utf8_lossy(isolate: *mut Isolate, string: DirectHandle<String>,
         );
     } else {
         encode_wtf8::<u16>(
-            Vector::<i8>::with_data(<basic_string<i8>>::data_mut(out), <basic_string<i8>>::size(out)),
+            Vector::<i8>::with_data(string::data_mut(out), string::size(out)),
             0,
             FlatContent::to_uc16_vector(&raw const content),
             TO_UTF8_LOSSY_VARIANT,
@@ -4984,7 +4972,7 @@ pub unsafe fn runtime_wasm_string_measure_utf8_impl(
     );
     string = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
     let length: u32 = {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut content = rt::room!(FlatContent);
         String::get_flat_content(&raw mut content, string.arrow().arrow().arrow(), &raw const no_gc);
         if FlatContent::is_one_byte(&raw const content) {
@@ -5002,7 +4990,7 @@ pub unsafe fn runtime_wasm_string_measure_utf8_impl(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         length,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -5030,7 +5018,7 @@ pub unsafe fn runtime_wasm_string_measure_wtf8_impl(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         length,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -5049,13 +5037,13 @@ pub unsafe fn runtime_wasm_string_encode_wtf8_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut trusted_instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
+    let trusted_instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
         trusted_cast::<TaggedObject, Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData, Object>(
             args.base.index(0),
         ),
         isolate,
     );
-    let mut memory = args.base.positive_smi_value_at(1);
+    let memory = args.base.positive_smi_value_at(1);
     let utf8_variant_value = args.base.positive_smi_value_at(2);
     let string = DirectHandle::<String>::with_object(
         cast::<TaggedObject, Tagged<String>, String, Object>(args.base.index(3)),
@@ -5063,12 +5051,14 @@ pub unsafe fn runtime_wasm_string_encode_wtf8_impl(
     );
     let offset_double = args.base.number_value_at(4);
     let offset: usize = rt::f64_to_usize(offset_double);
-    let utf8_variant = Utf8Variant::utf8_variant(utf8_variant_value as u8);
-    let get_writable_bytes = RuntimeWasmStringEncodeWtf8ImplClosure {
-        trusted_instance_data: &raw mut trusted_instance_data,
-        memory: &raw mut memory,
+    let utf8_variant = Utf8Variant::from_raw(utf8_variant_value as u8);
+    let get_writable_bytes = move |_: DisallowGarbageCollection| {
+        Vector::<i8>::with_data(
+            WasmTrustedInstanceData::memory_base(trusted_instance_data.arrow().arrow().arrow(), memory) as *mut i8,
+            WasmTrustedInstanceData::memory_size(trusted_instance_data.arrow().arrow().arrow(), memory),
+        )
     };
-    encode_wtf8_isolate::<RuntimeWasmStringEncodeWtf8ImplClosure>(
+    encode_wtf8_isolate(
         isolate,
         utf8_variant,
         string,
@@ -5078,50 +5068,21 @@ pub unsafe fn runtime_wasm_string_encode_wtf8_impl(
     )
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimeWasmStringEncodeWtf8ImplClosure {
-    pub trusted_instance_data: *mut DirectHandle<WasmTrustedInstanceData>,
-    pub memory: *mut u32,
-}
-
-impl RuntimeWasmStringEncodeWtf8ImplClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: PerThreadAssertScopeEmpty<false>) -> Vector<i8> {
-        Vector::<i8>::with_data(
-            WasmTrustedInstanceData::memory_base(
-                (*(*this).trusted_instance_data).arrow().arrow().arrow(),
-                *(*this).memory,
-            ) as *mut i8,
-            WasmTrustedInstanceData::memory_size(
-                (*(*this).trusted_instance_data).arrow().arrow().arrow(),
-                *(*this).memory,
-            ),
-        )
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, p1: PerThreadAssertScopeEmpty<false>) -> Vector<i8>;
-}
-
-impl Call for RuntimeWasmStringEncodeWtf8ImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: PerThreadAssertScopeEmpty<false>) -> Vector<i8> {
-        RuntimeWasmStringEncodeWtf8ImplClosure::call(this, p1)
-    }
-}
-
 pub unsafe fn wasm_string_encode_wtf8_array_impl(
     isolate: *mut Isolate,
     utf8_variant_value: u32,
     string: DirectHandle<String>,
-    mut array: DirectHandle<WasmArray>,
+    array: DirectHandle<WasmArray>,
     start: u32,
 ) -> TaggedObject {
-    let utf8_variant = Utf8Variant::utf8_variant(utf8_variant_value as u8);
-    let get_writable_bytes = WasmStringEncodeWtf8ArrayImplClosure { array: &raw mut array };
-    encode_wtf8_isolate::<WasmStringEncodeWtf8ArrayImplClosure>(
+    let utf8_variant = Utf8Variant::from_raw(utf8_variant_value as u8);
+    let get_writable_bytes = move |_: DisallowGarbageCollection| {
+        Vector::<i8>::with_data(
+            WasmArray::element_address(array.arrow().arrow().arrow(), 0) as *mut i8,
+            WasmArray::length(array.arrow().arrow().arrow()) as usize,
+        )
+    };
+    encode_wtf8_isolate(
         isolate,
         utf8_variant,
         string,
@@ -5129,29 +5090,6 @@ pub unsafe fn wasm_string_encode_wtf8_array_impl(
         start as usize,
         MessageTemplate::WasmTrapArrayOutOfBounds,
     )
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmStringEncodeWtf8ArrayImplClosure {
-    pub array: *mut DirectHandle<WasmArray>,
-}
-
-impl WasmStringEncodeWtf8ArrayImplClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: PerThreadAssertScopeEmpty<false>) -> Vector<i8> {
-        Vector::<i8>::with_data(
-            WasmArray::element_address((*(*this).array).arrow().arrow().arrow(), 0) as *mut i8,
-            WasmArray::length((*(*this).array).arrow().arrow().arrow()) as usize,
-        )
-    }
-}
-
-impl Call for WasmStringEncodeWtf8ArrayImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: PerThreadAssertScopeEmpty<false>) -> Vector<i8> {
-        WasmStringEncodeWtf8ArrayImplClosure::call(this, p1)
-    }
 }
 
 pub unsafe fn runtime_wasm_string_encode_wtf8_array(
@@ -5202,7 +5140,7 @@ pub unsafe fn runtime_wasm_string_to_utf8_array_impl(
         isolate,
     );
     let shared = args.base.smi_value_at(1);
-    let mut length = measure_wtf8_isolate(isolate, string);
+    let length = measure_wtf8_isolate(isolate, string);
     let elem_size: i32 = 1;
     if length > WasmArray::max_length_u32(elem_size as u32) as u32 {
         return throw_wasm_error(
@@ -5212,13 +5150,13 @@ pub unsafe fn runtime_wasm_string_to_utf8_array_impl(
         );
     }
     rt::local!(initial_value = WasmValue::construct(0));
-    let rtts = Heap::wasm_canonical_rtts(Isolate::heap(isolate));
+    let rtts = Heap::wasm_canonical_rtts(Isolate::heap_mut(isolate));
     // This function can only get called from Wasm code, so we can safely assume
     // that the canonical RTT is still around.
     let map = DirectHandle::<Map>::with_object(
         cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
-            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
-                rtts.arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
+                rtts.arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 if shared != 0 {
                     TypeCanonicalizer::PREDEFINED_ARRAY_I8_SHARED_INDEX.base.index
                 } else {
@@ -5226,12 +5164,12 @@ pub unsafe fn runtime_wasm_string_to_utf8_array_impl(
                 },
             )
             .base
-            .get_heap_object_assume_weak(),
+            .get_heap_object_assume_weak_weak(),
         ),
         isolate,
     );
     let allocation: AllocationType = if shared != 0 { AllocationType::SharedOld } else { AllocationType::Young };
-    let mut array = Factory::new_wasm_array(
+    let array = Factory::new_wasm_array(
         Isolate::factory(isolate),
         WASM_I8.to_value_type(),
         length,
@@ -5240,40 +5178,14 @@ pub unsafe fn runtime_wasm_string_to_utf8_array_impl(
         allocation,
         WriteBarrierMode::SKIP_WRITE_BARRIER,
     );
-    let get_writable_bytes = RuntimeWasmStringToUtf8ArrayImplClosure { array: &raw mut array, length: &raw mut length };
-    encode_wtf8_isolate::<RuntimeWasmStringToUtf8ArrayImplClosure>(
-        isolate,
-        Utf8Variant::LossyUtf8,
-        string,
-        get_writable_bytes,
-        0,
-        MessageTemplate::None,
-    );
-    TaggedObject::from_tagged_impl(array.deref().base.base)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimeWasmStringToUtf8ArrayImplClosure {
-    pub array: *mut DirectHandle<WasmArray>,
-    pub length: *mut u32,
-}
-
-impl RuntimeWasmStringToUtf8ArrayImplClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: PerThreadAssertScopeEmpty<false>) -> Vector<i8> {
+    let get_writable_bytes = move |_: DisallowGarbageCollection| {
         Vector::<i8>::with_data(
-            WasmArray::element_address((*(*this).array).arrow().arrow().arrow(), 0) as *mut i8,
-            *(*this).length as usize,
+            WasmArray::element_address(array.arrow().arrow().arrow(), 0) as *mut i8,
+            length as usize,
         )
-    }
-}
-
-impl Call for RuntimeWasmStringToUtf8ArrayImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: PerThreadAssertScopeEmpty<false>) -> Vector<i8> {
-        RuntimeWasmStringToUtf8ArrayImplClosure::call(this, p1)
-    }
+    };
+    encode_wtf8_isolate(isolate, Utf8Variant::LossyUtf8, string, get_writable_bytes, 0, MessageTemplate::None);
+    TaggedObject::from_tagged_impl(array.deref().base.base)
 }
 
 pub unsafe fn runtime_wasm_string_encode_wtf16(
@@ -5338,17 +5250,23 @@ pub unsafe fn runtime_wasm_string_as_wtf8_impl(
         cast::<TaggedObject, Tagged<String>, String, Object>(args.base.index(0)),
         isolate,
     );
-    let mut wtf8_length = measure_wtf8_isolate(isolate, string);
-    let mut array = DirectHandle::<ByteArray>::from_handle(FactoryBase::<Factory>::new_byte_array(
+    let wtf8_length = measure_wtf8_isolate(isolate, string);
+    let array = DirectHandle::<ByteArray>::from_handle(FactoryBase::<Factory>::new_byte_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         wtf8_length,
         AllocationType::Young,
         AllocationAlignment::TaggedAligned,
     ));
     let utf8_variant = Utf8Variant::Wtf8;
-    let get_writable_bytes =
-        RuntimeWasmStringAsWtf8ImplClosure { array: &raw mut array, wtf8_length: &raw mut wtf8_length };
-    encode_wtf8_isolate::<RuntimeWasmStringAsWtf8ImplClosure>(
+    let get_writable_bytes = move |_: DisallowGarbageCollection| {
+        Vector::<i8>::with_data(
+            <PrimitiveArrayBase<ByteArray, u8>>::begin(
+                array.arrow().arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
+            ) as *mut i8,
+            wtf8_length as usize,
+        )
+    };
+    encode_wtf8_isolate(
         isolate,
         utf8_variant,
         string,
@@ -5357,32 +5275,6 @@ pub unsafe fn runtime_wasm_string_as_wtf8_impl(
         MessageTemplate::WasmTrapArrayOutOfBounds,
     );
     TaggedObject::from_tagged_impl(array.deref().base.base)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimeWasmStringAsWtf8ImplClosure {
-    pub array: *mut DirectHandle<ByteArray>,
-    pub wtf8_length: *mut u32,
-}
-
-impl RuntimeWasmStringAsWtf8ImplClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: PerThreadAssertScopeEmpty<false>) -> Vector<i8> {
-        Vector::<i8>::with_data(
-            <PrimitiveArrayBase<ByteArray, u8>>::begin(
-                (*(*this).array).arrow().arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
-            ) as *mut i8,
-            *(*this).wtf8_length as usize,
-        )
-    }
-}
-
-impl Call for RuntimeWasmStringAsWtf8ImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: PerThreadAssertScopeEmpty<false>) -> Vector<i8> {
-        RuntimeWasmStringAsWtf8ImplClosure::call(this, p1)
-    }
 }
 
 pub unsafe fn runtime_wasm_string_view_wtf8_encode(
@@ -5414,7 +5306,7 @@ pub unsafe fn runtime_wasm_string_view_wtf8_encode_impl(
     let start = number_to_uint32(args.base.index(4));
     let end = number_to_uint32(args.base.index(5));
     let memory = args.base.positive_smi_value_at(6);
-    let utf8_variant = Utf8Variant::utf8_variant(utf8_variant_value as u8);
+    let utf8_variant = Utf8Variant::from_raw(utf8_variant_value as u8);
     let length = end.wrapping_sub(start) as usize;
     if !is_in_bounds_usize(addr, length, WasmTrustedInstanceData::memory_size(trusted_instance_data.arrow(), memory)) {
         return throw_wasm_error(
@@ -5429,11 +5321,10 @@ pub unsafe fn runtime_wasm_string_view_wtf8_encode_impl(
     )
     .offset(start as isize) as *const u8;
     let dst = memory_start.add(addr);
-    rt::scoped!(VectorElementOfImplCorpusTypeAllocator, surrogates = VectorElementOfImplCorpusTypeAllocator::new());
+    rt::scoped!(vector<usize, allocator<usize>>, surrogates = vector::<usize, allocator<usize>>::new());
     if !matches!(utf8_variant, Utf8Variant::Wtf8) {
         Wtf8::scan_for_surrogates(ConstVector::<u8>::with_data(src, length), &raw mut surrogates);
-        if matches!(utf8_variant, Utf8Variant::Utf8)
-            && !VectorElementOfImplCorpusTypeAllocator::empty(&raw const surrogates)
+        if matches!(utf8_variant, Utf8Variant::Utf8) && !vector::<usize, allocator<usize>>::empty(&raw const surrogates)
         {
             return throw_wasm_error(
                 isolate,
@@ -5444,8 +5335,8 @@ pub unsafe fn runtime_wasm_string_view_wtf8_encode_impl(
     }
     mem_copy(dst as *mut rt::c_void, src as *const rt::c_void, length);
     for surrogate in rt::values(
-        VectorElementOfImplCorpusTypeAllocator::begin(&raw mut surrogates).__i,
-        VectorElementOfImplCorpusTypeAllocator::end(&raw mut surrogates).__i,
+        vector::<usize, allocator<usize>>::begin_mut(&raw mut surrogates).__i,
+        vector::<usize, allocator<usize>>::end_mut(&raw mut surrogates).__i,
     ) {
         Utf8::encode(dst.add(surrogate) as *mut i8, Utf8::BAD_CHAR, 0, false);
     }
@@ -5530,16 +5421,12 @@ pub unsafe fn runtime_wasm_string_from_code_point_impl(
         return throw_wasm_error(
             isolate,
             MessageTemplate::InvalidCodePoint,
-            initializer_list::<DirectHandle<Object>> {
-                __begin: &[DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
-                    Isolate,
-                    { AllocationType::Young as u8 },
-                >(
+            initializer_list::of(&[DirectHandle::<Object>::from_handle_number(
+                FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     code_point,
-                ))] as *const [DirectHandle<Object>; 1] as *const DirectHandle<Object>,
-                __size: 1,
-            },
+                ),
+            )]),
         );
     }
     if shared != 0 && code_point <= Utf16::MAX_NON_SURROGATE_CHAR_CODE {
@@ -5550,7 +5437,7 @@ pub unsafe fn runtime_wasm_string_from_code_point_impl(
             )
             .to_handle_checked(),
         );
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         copy_chars_u32(SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc), &raw const code_point, 1);
         return TaggedObject::from_tagged_impl(result.deref().base.base);
     }
@@ -5571,7 +5458,7 @@ pub unsafe fn runtime_wasm_string_from_code_point_impl(
         })
         .to_handle_checked(),
     );
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     copy_chars_u16_u16(
         SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc),
         &raw mut char_buffer as *const u16,
@@ -5658,7 +5545,7 @@ pub unsafe fn runtime_wasm_allocate_continuation_impl(
         isolate,
     );
     let sig_id = CanonicalTypeIndex { base: TypeIndex { index: args.base.smi_value_at(2) as u32 } };
-    rt::scoped!(UniquePtrStackMemory, stack = StackPool::get_or_allocate(Isolate::stack_pool(isolate)));
+    rt::scoped!(unique_ptr<StackMemory, default_delete<StackMemory>>, stack = StackPool::get_or_allocate(Isolate::stack_pool(isolate)));
     let stack_obj = Factory::new_wasm_stack_object(Isolate::factory(isolate), stack.get());
     let sig = TypeCanonicalizer::lookup_function_signature(get_type_canonicalizer(), sig_id);
     let pair { first: arg_buffer_size, second: alignment } = get_buffer_size_and_alignment_for::<CanonicalValueType>(
@@ -5707,7 +5594,10 @@ pub unsafe fn runtime_wasm_allocate_continuation_impl(
     StackMemory::set_func_ref(stack.arrow(), func_ref.deref());
     StackMemory::set_current_continuation(stack.arrow(), cont.deref());
     StackMemory::set_stack_obj(stack.arrow(), stack_obj.deref());
-    VectorStackMemory::emplace_back_13::<*mut UniquePtrStackMemory>(Isolate::wasm_stacks(isolate), &raw mut stack);
+    VectorStackMemory::emplace_back_10::<*mut unique_ptr<StackMemory, default_delete<StackMemory>>>(
+        Isolate::wasm_stacks(isolate),
+        &raw mut stack,
+    );
     TaggedObject::from_tagged_impl(cont.deref().base.base)
 }
 

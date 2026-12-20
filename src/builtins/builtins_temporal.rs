@@ -4,7 +4,7 @@
 //
 // From src/builtins/builtins-temporal.cc
 
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Calendar::Calendar;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate;
@@ -19,9 +19,7 @@ use crate::src::common::globals::AllocationType;
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleHeapNumber, DirectHandleNullJSTemporalZonedDateTime, Handle, HandleScope,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bigint::BigInt;
@@ -38,19 +36,19 @@ use crate::src::objects::js_temporal_objects::{
 };
 use crate::src::objects::managed::CppGCManagedPtr;
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::Oddball;
+use crate::src::objects::oddball::{Null, Oddball};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::{JSAny, Number, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 // Converts empty to undefined (temporal_capi returns empty era codes when
 // undefined)
 macro_rules! convert_nullable_ascii_string {
     ($value:expr, $isolate:expr) => {
-        if !<crate::lib::string::basic_string<i8>>::empty(&raw const $value) {
-            return crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_string_from_ascii_checked_string_view(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, <crate::lib::string::basic_string<i8>>::to_string_view(&raw const $value), crate::src::common::globals::AllocationType::Young).deref().base.base);
+        if !crate::lib::string::string::empty(&raw const $value) {
+            return crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_string_from_ascii_checked_string_view(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, crate::lib::string::string::to_string_view(&raw const $value), crate::src::common::globals::AllocationType::Young).deref().base.base);
         } else {
             return crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::undefined_value(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>).deref().base.base);
         }
@@ -62,7 +60,7 @@ pub(crate) use convert_nullable_ascii_string;
 macro_rules! convert_nullable_integer {
     ($value:expr, $isolate:expr) => {
         if $value.base.base.base.base.base.has_value() {
-            return crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_number_young(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, *crate::lib::optional::optional::<i32>::value_mut(&raw mut $value) as f64).deref_3().base;
+            return crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_number_young(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, *crate::lib::optional::optional::<i32>::value_mut(&raw mut $value) as f64).deref_2().base;
         } else {
             return crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::undefined_value(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>).deref().base.base);
         }
@@ -73,7 +71,7 @@ pub(crate) use convert_nullable_integer;
 macro_rules! convert_nullable_integer_2 {
     ($value:expr, $isolate:expr) => {
         if $value.base.base.base.base.base.has_value() {
-            return crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_number_young(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, *crate::lib::optional::optional::<u8>::value_mut(&raw mut $value) as f64).deref_3().base;
+            return crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_number_young(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, *crate::lib::optional::optional::<u8>::value_mut(&raw mut $value) as f64).deref_2().base;
         } else {
             return crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::undefined_value(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>).deref().base.base);
         }
@@ -83,11 +81,9 @@ pub(crate) use convert_nullable_integer_2;
 
 //
 // Now
-//
 
 //
 // Now
-//
 
 /// https://tc39.es/proposal-temporal/#sec-temporal.now.instant
 pub unsafe fn builtin_impl_temporal_now_instant(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
@@ -235,11 +231,9 @@ impl CppBuiltin {
 
 //
 // PlainDate
-//
 
 //
 // PlainDate
-//
 
 /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate
 pub unsafe fn builtin_impl_temporal_plain_date_constructor(
@@ -341,11 +335,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_calendar_id(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.calendarid
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -363,12 +357,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_calendar_id(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = Calendar::identifier(PlainDate::calendar(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust)));
+    let value = Calendar::identifier(PlainDate::calendar(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust)));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -400,11 +391,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_era(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.era
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -422,13 +413,10 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_era(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let mut value = rt::room!(basic_string<i8>);
-    PlainDate::era(&raw mut value, CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let mut value = rt::room!(string);
+    PlainDate::era(&raw mut value, CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     convert_nullable_ascii_string!(value, isolate);
 }
@@ -452,11 +440,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_era_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.erayear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -474,12 +462,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_era_year(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let mut value = PlainDate::era_year(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let mut value = PlainDate::era_year(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     convert_nullable_integer!(value, isolate);
 }
 
@@ -502,11 +487,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.year
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -524,17 +509,14 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_year(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDate::year(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let value = PlainDate::year(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value as isize,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -557,11 +539,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_month(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.month
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -579,12 +561,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_month(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDate::month(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let value = PlainDate::month(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -607,11 +586,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_month_code(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.monthcode
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -629,18 +608,15 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_month_code(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let mut value = rt::room!(basic_string<i8>);
-    PlainDate::month_code(&raw mut value, CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let mut value = rt::room!(string);
+    PlainDate::month_code(&raw mut value, CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            <basic_string<i8>>::to_string_view(&raw const value),
+            string::to_string_view(&raw const value),
             AllocationType::Young,
         )
         .deref()
@@ -668,11 +644,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_day(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.day
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -690,12 +666,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_day(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDate::day(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let value = PlainDate::day(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -718,11 +691,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_day_of_week(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.dayofweek
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -740,12 +713,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_day_of_week(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDate::day_of_week(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let value = PlainDate::day_of_week(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -768,11 +738,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_day_of_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.dayofyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -790,12 +760,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_day_of_year(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDate::day_of_year(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let value = PlainDate::day_of_year(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -818,11 +785,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_week_of_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.weekofyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -840,12 +807,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_week_of_year(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let mut value = PlainDate::week_of_year(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let mut value = PlainDate::week_of_year(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     convert_nullable_integer_2!(value, isolate);
 }
 
@@ -868,11 +832,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_year_of_week(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.yearofweek
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -890,12 +854,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_year_of_week(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let mut value = PlainDate::year_of_week(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let mut value = PlainDate::year_of_week(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     convert_nullable_integer!(value, isolate);
 }
 
@@ -918,11 +879,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_days_in_week(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.daysinweek
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -940,12 +901,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_days_in_week(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDate::days_in_week(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let value = PlainDate::days_in_week(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -968,11 +926,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_days_in_month(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.daysinmonth
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -990,12 +948,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_days_in_month(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDate::days_in_month(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let value = PlainDate::days_in_month(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -1018,11 +973,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_days_in_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.daysinyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1040,12 +995,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_days_in_year(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDate::days_in_year(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let value = PlainDate::days_in_year(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -1068,11 +1020,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_months_in_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.monthsinyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1090,12 +1042,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_months_in_year(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDate::months_in_year(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let value = PlainDate::months_in_year(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -1118,11 +1067,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_in_leap_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindate.prototype.inleapyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1140,12 +1089,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_in_leap_year(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDate>, rust = JSTemporalPlainDate::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDate::in_leap_year(CppGCManagedPtr::<PlainDate>::arrow(&raw mut rust));
+    let value = PlainDate::in_leap_year(CppGCManagedPtr::<PlainDate>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
             .deref()
@@ -1173,11 +1119,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_plain_year_month(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.toplainyearmonth
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1195,10 +1141,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_plain_year_month(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainYearMonth>::new();
     if !JSTemporalPlainDate::to_plain_year_month(isolate, DirectHandle::<JSTemporalPlainDate>::from_handle(obj))
         .to(&raw mut result)
@@ -1227,11 +1170,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_plain_month_day(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.toplainmonthday
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1249,10 +1192,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_plain_month_day(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainMonthDay>::new();
     if !JSTemporalPlainDate::to_plain_month_day(isolate, DirectHandle::<JSTemporalPlainDate>::from_handle(obj))
         .to(&raw mut result)
@@ -1281,11 +1221,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_add(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.add
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1303,10 +1243,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_add(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDate>::new();
     if !JSTemporalPlainDate::add(
         isolate,
@@ -1340,11 +1277,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_subtract(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.substract
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1362,10 +1299,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_subtract(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDate>::new();
     if !JSTemporalPlainDate::subtract(
         isolate,
@@ -1399,11 +1333,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_with(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.with
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1421,10 +1355,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_with(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDate>::new();
     if !JSTemporalPlainDate::with(
         isolate,
@@ -1458,11 +1389,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_with_calendar(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.withcalendar
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1480,10 +1411,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_with_calendar(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDate>::new();
     if !JSTemporalPlainDate::with_calendar(
         isolate,
@@ -1516,11 +1444,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_until(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.until
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1538,10 +1466,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_until(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalPlainDate::until(
         isolate,
@@ -1575,11 +1500,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_since(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.since
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1597,10 +1522,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_since(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalPlainDate::since(
         isolate,
@@ -1634,11 +1556,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_equals(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.equals
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1656,10 +1578,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_equals(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<Oddball>::new();
     if !JSTemporalPlainDate::equals(
         isolate,
@@ -1692,11 +1611,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_plain_date_time(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.toplaindatetime
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1714,10 +1633,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_plain_date_time(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDateTime>::new();
     if !JSTemporalPlainDate::to_plain_date_time(
         isolate,
@@ -1750,11 +1666,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_zoned_date_time(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tozoneddatetime
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1772,10 +1688,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_zoned_date_time(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalPlainDate::to_zoned_date_time(
         isolate,
@@ -1808,11 +1721,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tostring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1830,10 +1743,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_string(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainDate::to_string(
         isolate,
@@ -1866,11 +1776,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_locale_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tolocalestring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1888,10 +1798,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_locale_string(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainDate::to_locale_string(
         isolate,
@@ -1925,11 +1832,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_json(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tojson
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1947,10 +1854,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_to_json(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDate>, JSTemporalPlainDate, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainDate::to_json(isolate, DirectHandle::<JSTemporalPlainDate>::from_handle(obj)).to(&raw mut result)
     {
@@ -1981,7 +1885,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_prototype_value_of(
     Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_string_string_handle(
+            Factory::new_type_error_with_2_args_string_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::DoNotUse,
                 FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2018,11 +1922,9 @@ impl CppBuiltin {
 
 //
 // PlainTime
-//
 
 //
 // PlainTime
-//
 
 /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime
 pub unsafe fn builtin_impl_temporal_plain_time_constructor(
@@ -2128,11 +2030,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_hour(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaintime.prototype.hour
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2150,12 +2052,9 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_hour(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainTime>, rust = JSTemporalPlainTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainTime::hour(CppGCManagedPtr::<PlainTime>::arrow(&raw mut rust));
+    let value = PlainTime::hour(CppGCManagedPtr::<PlainTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -2178,11 +2077,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_minute(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaintime.prototype.minute
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2200,12 +2099,9 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_minute(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainTime>, rust = JSTemporalPlainTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainTime::minute(CppGCManagedPtr::<PlainTime>::arrow(&raw mut rust));
+    let value = PlainTime::minute(CppGCManagedPtr::<PlainTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -2228,11 +2124,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_second(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaintime.prototype.second
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2250,12 +2146,9 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_second(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainTime>, rust = JSTemporalPlainTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainTime::second(CppGCManagedPtr::<PlainTime>::arrow(&raw mut rust));
+    let value = PlainTime::second(CppGCManagedPtr::<PlainTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -2278,11 +2171,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_millisecond(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaintime.prototype.millisecond
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2300,12 +2193,9 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_millisecond(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainTime>, rust = JSTemporalPlainTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainTime::millisecond(CppGCManagedPtr::<PlainTime>::arrow(&raw mut rust));
+    let value = PlainTime::millisecond(CppGCManagedPtr::<PlainTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -2328,11 +2218,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_microsecond(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaintime.prototype.microsecond
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2350,12 +2240,9 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_microsecond(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainTime>, rust = JSTemporalPlainTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainTime::microsecond(CppGCManagedPtr::<PlainTime>::arrow(&raw mut rust));
+    let value = PlainTime::microsecond(CppGCManagedPtr::<PlainTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -2378,11 +2265,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_nanosecond(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaintime.prototype.nanosecond
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2400,12 +2287,9 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_nanosecond(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainTime>, rust = JSTemporalPlainTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainTime::nanosecond(CppGCManagedPtr::<PlainTime>::arrow(&raw mut rust));
+    let value = PlainTime::nanosecond(CppGCManagedPtr::<PlainTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -2428,11 +2312,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_add(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.add
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2450,10 +2334,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_add(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainTime>::new();
     if !JSTemporalPlainTime::add(
         isolate,
@@ -2486,11 +2367,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_subtract(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.subtract
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2508,10 +2389,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_subtract(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainTime>::new();
     if !JSTemporalPlainTime::subtract(
         isolate,
@@ -2544,11 +2422,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_with(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.with
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2566,10 +2444,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_with(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainTime>::new();
     if !JSTemporalPlainTime::with(
         isolate,
@@ -2603,11 +2478,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_until(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.until
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2625,10 +2500,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_until(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalPlainTime::until(
         isolate,
@@ -2662,11 +2534,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_since(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.since
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2684,10 +2556,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_since(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalPlainTime::since(
         isolate,
@@ -2721,11 +2590,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_round(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.round
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2743,10 +2612,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_round(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainTime>::new();
     if !JSTemporalPlainTime::round(
         isolate,
@@ -2779,11 +2645,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_equals(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.equals
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2801,10 +2667,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_equals(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<Oddball>::new();
     if !JSTemporalPlainTime::equals(
         isolate,
@@ -2837,11 +2700,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_to_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.tostring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2859,10 +2722,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_to_string(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainTime::to_string(
         isolate,
@@ -2895,11 +2755,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_to_locale_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.tolocalestring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2917,10 +2777,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_to_locale_string(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainTime::to_locale_string(
         isolate,
@@ -2954,11 +2811,11 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_to_json(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindtimeprototype.tojson
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2976,10 +2833,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_to_json(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainTime>, JSTemporalPlainTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainTime::to_json(isolate, DirectHandle::<JSTemporalPlainTime>::from_handle(obj)).to(&raw mut result)
     {
@@ -3010,7 +2864,7 @@ pub unsafe fn builtin_impl_temporal_plain_time_prototype_value_of(
     Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_string_string_handle(
+            Factory::new_type_error_with_2_args_string_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::DoNotUse,
                 FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3047,11 +2901,9 @@ impl CppBuiltin {
 
 //
 // PlainDateTime
-//
 
 //
 // PlainDateTime
-//
 
 /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime
 pub unsafe fn builtin_impl_temporal_plain_date_time_constructor(
@@ -3175,11 +3027,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_calendar_id(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.calendarid
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3197,14 +3049,10 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_calendar_id(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = Calendar::identifier(PlainDateTime::calendar(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust)));
+    let value =
+        Calendar::identifier(PlainDateTime::calendar(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust)));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3234,11 +3082,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_year(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3256,19 +3104,14 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::year(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::year(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value as isize,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -3288,11 +3131,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_era(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3310,15 +3153,10 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_era(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let mut value = rt::room!(basic_string<i8>);
-    PlainDateTime::era(&raw mut value, CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let mut value = rt::room!(string);
+    PlainDateTime::era(&raw mut value, CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     convert_nullable_ascii_string!(value, isolate);
 }
@@ -3341,11 +3179,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_era_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.erayear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3363,14 +3201,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_era_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let mut value = PlainDateTime::era_year(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let mut value = PlainDateTime::era_year(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     convert_nullable_integer!(value, isolate);
 }
 
@@ -3391,11 +3224,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_month(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3413,14 +3246,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_month(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::month(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::month(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -3442,11 +3270,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_month_code(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.monthcode
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3464,20 +3292,15 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_month_code(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let mut value = rt::room!(basic_string<i8>);
-    PlainDateTime::month_code(&raw mut value, CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let mut value = rt::room!(string);
+    PlainDateTime::month_code(&raw mut value, CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            <basic_string<i8>>::to_string_view(&raw const value),
+            string::to_string_view(&raw const value),
             AllocationType::Young,
         )
         .deref()
@@ -3505,11 +3328,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_day(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.day
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3527,14 +3350,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_day(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::day(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::day(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -3557,11 +3375,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_hour(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.hour
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3579,14 +3397,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_hour(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::hour(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::hour(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -3609,11 +3422,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_minute(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.minute
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3631,14 +3444,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_minute(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::minute(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::minute(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -3661,11 +3469,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_second(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.second
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3683,14 +3491,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_second(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::second(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::second(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -3713,11 +3516,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_millisecond(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.millisecond
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3735,14 +3538,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_millisecond(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::millisecond(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::millisecond(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -3765,11 +3563,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_microsecond(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.microsecond
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3787,14 +3585,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_microsecond(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::microsecond(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::microsecond(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -3817,11 +3610,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_nanosecond(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.nanosecond
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3839,14 +3632,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_nanosecond(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::nanosecond(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::nanosecond(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -3869,11 +3657,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_day_of_week(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.dayofweek
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3891,14 +3679,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_day_of_week(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::day_of_week(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::day_of_week(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -3921,11 +3704,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_day_of_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.dayofyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3943,14 +3726,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_day_of_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::day_of_year(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::day_of_year(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -3973,11 +3751,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_week_of_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.weekofyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3995,14 +3773,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_week_of_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let mut value = PlainDateTime::week_of_year(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let mut value = PlainDateTime::week_of_year(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     convert_nullable_integer_2!(value, isolate);
 }
 
@@ -4025,11 +3798,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_year_of_week(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.yearofweek
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4047,14 +3820,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_year_of_week(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let mut value = PlainDateTime::year_of_week(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let mut value = PlainDateTime::year_of_week(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     convert_nullable_integer!(value, isolate);
 }
 
@@ -4077,11 +3845,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_days_in_week(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.daysinweek
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4099,14 +3867,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_days_in_week(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::days_in_week(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::days_in_week(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -4129,11 +3892,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_days_in_month(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.daysinmonth
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4151,14 +3914,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_days_in_month(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::days_in_month(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::days_in_month(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -4181,11 +3939,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_days_in_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.daysinyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4203,14 +3961,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_days_in_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::days_in_year(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::days_in_year(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -4233,11 +3986,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_months_in_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.monthsinyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4255,14 +4008,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_months_in_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::months_in_year(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::months_in_year(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -4285,11 +4033,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_in_leap_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plaindatetime.prototype.inleapyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4307,14 +4055,9 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_in_leap_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainDateTime>, rust = JSTemporalPlainDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainDateTime::in_leap_year(CppGCManagedPtr::<PlainDateTime>::arrow(&raw mut rust));
+    let value = PlainDateTime::in_leap_year(CppGCManagedPtr::<PlainDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
             .deref()
@@ -4342,11 +4085,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_with(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.with
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4364,12 +4107,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_with(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDateTime>::new();
     if !JSTemporalPlainDateTime::with(
         isolate,
@@ -4403,11 +4141,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_with_plain_time(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.withplainTime
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4425,12 +4163,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_with_plain_time(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDateTime>::new();
     if !JSTemporalPlainDateTime::with_plain_time(
         isolate,
@@ -4463,11 +4196,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_with_calendar(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.withcalendar
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4485,12 +4218,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_with_calendar(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDateTime>::new();
     if !JSTemporalPlainDateTime::with_calendar(
         isolate,
@@ -4523,11 +4251,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_add(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.add
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4545,12 +4273,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_add(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDateTime>::new();
     if !JSTemporalPlainDateTime::add(
         isolate,
@@ -4584,11 +4307,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_subtract(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.subtract
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4606,12 +4329,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_subtract(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDateTime>::new();
     if !JSTemporalPlainDateTime::subtract(
         isolate,
@@ -4645,11 +4363,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_until(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.until
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4667,12 +4385,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_until(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalPlainDateTime::until(
         isolate,
@@ -4706,11 +4419,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_since(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.since
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4728,12 +4441,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_since(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalPlainDateTime::since(
         isolate,
@@ -4767,11 +4475,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_round(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.round
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4789,12 +4497,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_round(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDateTime>::new();
     if !JSTemporalPlainDateTime::round(
         isolate,
@@ -4827,11 +4530,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_equals(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.equals
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4849,12 +4552,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_equals(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<Oddball>::new();
     if !JSTemporalPlainDateTime::equals(
         isolate,
@@ -4887,11 +4585,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.tostring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4909,12 +4607,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_string(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainDateTime::to_string(
         isolate,
@@ -4947,11 +4640,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_locale_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.tolocalestring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4969,12 +4662,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_locale_string(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainDateTime::to_locale_string(
         isolate,
@@ -5008,11 +4696,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_json(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainddatetimeprototype.tojson
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5030,12 +4718,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_json(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainDateTime::to_json(isolate, DirectHandle::<JSTemporalPlainDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -5067,7 +4750,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_value_of(
     Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_string_string_handle(
+            Factory::new_type_error_with_2_args_string_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::DoNotUse,
                 FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5109,11 +4792,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_zoned_date_time
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.tozoneddatetime
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5131,12 +4814,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_zoned_date_time
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalPlainDateTime::to_zoned_date_time(
         isolate,
@@ -5170,11 +4848,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_plain_date(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.toplaindate
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5192,12 +4870,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_plain_date(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDate>::new();
     if !JSTemporalPlainDateTime::to_plain_date(isolate, DirectHandle::<JSTemporalPlainDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -5226,11 +4899,11 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_plain_time(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.toplaintime
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5248,12 +4921,7 @@ pub unsafe fn builtin_impl_temporal_plain_date_time_prototype_to_plain_time(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainDateTime>,
-        JSTemporalPlainDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainTime>::new();
     if !JSTemporalPlainDateTime::to_plain_time(isolate, DirectHandle::<JSTemporalPlainDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -5277,11 +4945,9 @@ impl CppBuiltin {
 
 //
 // PlainYearMonth
-//
 
 //
 // PlainYearMonth
-//
 
 /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth
 pub unsafe fn builtin_impl_temporal_plain_year_month_constructor(
@@ -5397,11 +5063,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_calendar_id(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainyearmonth.calendarid
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5419,14 +5085,10 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_calendar_id(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainYearMonth>, rust = JSTemporalPlainYearMonth::wrapped_rust(obj.arrow().arrow()));
-    let value = Calendar::identifier(PlainYearMonth::calendar(CppGCManagedPtr::<PlainYearMonth>::arrow(&raw mut rust)));
+    let value =
+        Calendar::identifier(PlainYearMonth::calendar(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(&raw mut rust)));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -5458,11 +5120,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainyearmonth.prototype.year
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5480,19 +5142,14 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainYearMonth>, rust = JSTemporalPlainYearMonth::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainYearMonth::year(CppGCManagedPtr::<PlainYearMonth>::arrow(&raw mut rust));
+    let value = PlainYearMonth::year(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value as isize,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -5515,11 +5172,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_era(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainyearmonth.prototype.era
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5537,15 +5194,10 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_era(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainYearMonth>, rust = JSTemporalPlainYearMonth::wrapped_rust(obj.arrow().arrow()));
-    let mut value = rt::room!(basic_string<i8>);
-    PlainYearMonth::era(&raw mut value, CppGCManagedPtr::<PlainYearMonth>::arrow(&raw mut rust));
+    let mut value = rt::room!(string);
+    PlainYearMonth::era(&raw mut value, CppGCManagedPtr::<PlainYearMonth>::arrow_mut(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     convert_nullable_ascii_string!(value, isolate);
 }
@@ -5569,11 +5221,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_era_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainyearmonth.prototype.erayear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5591,14 +5243,9 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_era_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainYearMonth>, rust = JSTemporalPlainYearMonth::wrapped_rust(obj.arrow().arrow()));
-    let mut value = PlainYearMonth::era_year(CppGCManagedPtr::<PlainYearMonth>::arrow(&raw mut rust));
+    let mut value = PlainYearMonth::era_year(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(&raw mut rust));
     convert_nullable_integer!(value, isolate);
 }
 
@@ -5621,11 +5268,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_month(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainyearmonth.prototype.month
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5643,14 +5290,9 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_month(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainYearMonth>, rust = JSTemporalPlainYearMonth::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainYearMonth::month(CppGCManagedPtr::<PlainYearMonth>::arrow(&raw mut rust));
+    let value = PlainYearMonth::month(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -5673,11 +5315,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_month_code(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainyearmonth.prototype.monthcode
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5695,20 +5337,15 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_month_code(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainYearMonth>, rust = JSTemporalPlainYearMonth::wrapped_rust(obj.arrow().arrow()));
-    let mut value = rt::room!(basic_string<i8>);
-    PlainYearMonth::month_code(&raw mut value, CppGCManagedPtr::<PlainYearMonth>::arrow(&raw mut rust));
+    let mut value = rt::room!(string);
+    PlainYearMonth::month_code(&raw mut value, CppGCManagedPtr::<PlainYearMonth>::arrow_mut(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            <basic_string<i8>>::to_string_view(&raw const value),
+            string::to_string_view(&raw const value),
             AllocationType::Young,
         )
         .deref()
@@ -5736,11 +5373,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_days_in_month(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainyearmonth.prototype.daysinmonth
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5758,14 +5395,9 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_days_in_month(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainYearMonth>, rust = JSTemporalPlainYearMonth::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainYearMonth::days_in_month(CppGCManagedPtr::<PlainYearMonth>::arrow(&raw mut rust));
+    let value = PlainYearMonth::days_in_month(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -5788,11 +5420,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_days_in_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainyearmonth.prototype.daysinyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5810,14 +5442,9 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_days_in_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainYearMonth>, rust = JSTemporalPlainYearMonth::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainYearMonth::days_in_year(CppGCManagedPtr::<PlainYearMonth>::arrow(&raw mut rust));
+    let value = PlainYearMonth::days_in_year(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -5840,11 +5467,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_months_in_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainyearmonth.prototype.monthsinyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5862,14 +5489,9 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_months_in_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainYearMonth>, rust = JSTemporalPlainYearMonth::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainYearMonth::months_in_year(CppGCManagedPtr::<PlainYearMonth>::arrow(&raw mut rust));
+    let value = PlainYearMonth::months_in_year(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -5892,11 +5514,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_in_leap_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainyearmonth.prototype.inleapyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5914,14 +5536,9 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_in_leap_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainYearMonth>, rust = JSTemporalPlainYearMonth::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainYearMonth::in_leap_year(CppGCManagedPtr::<PlainYearMonth>::arrow(&raw mut rust));
+    let value = PlainYearMonth::in_leap_year(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
             .deref()
@@ -5949,11 +5566,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_with(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.with
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -5971,12 +5588,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_with(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainYearMonth>::new();
     if !JSTemporalPlainYearMonth::with(
         isolate,
@@ -6010,11 +5622,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_add(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.add
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6032,12 +5644,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_add(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainYearMonth>::new();
     if !JSTemporalPlainYearMonth::add(
         isolate,
@@ -6071,11 +5678,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_subtract(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.subtract
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6093,12 +5700,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_subtract(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainYearMonth>::new();
     if !JSTemporalPlainYearMonth::subtract(
         isolate,
@@ -6132,11 +5734,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_until(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.until
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6154,12 +5756,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_until(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalPlainYearMonth::until(
         isolate,
@@ -6193,11 +5790,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_since(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.since
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6215,12 +5812,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_since(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalPlainYearMonth::since(
         isolate,
@@ -6254,11 +5846,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_equals(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.equals
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6276,12 +5868,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_equals(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     let mut result = DirectHandle::<Oddball>::new();
     if !JSTemporalPlainYearMonth::equals(
         isolate,
@@ -6314,11 +5901,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_to_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.tostring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6336,12 +5923,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_to_string(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainYearMonth::to_string(
         isolate,
@@ -6374,11 +5956,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_to_locale_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.tolocalestring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6396,12 +5978,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_to_locale_string(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainYearMonth::to_locale_string(
         isolate,
@@ -6435,11 +6012,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_to_json(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.tojson
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6457,12 +6034,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_to_json(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainYearMonth::to_json(isolate, DirectHandle::<JSTemporalPlainYearMonth>::from_handle(obj))
         .to(&raw mut result)
@@ -6494,7 +6066,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_value_of(
     Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_string_string_handle(
+            Factory::new_type_error_with_2_args_string_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::DoNotUse,
                 FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6536,11 +6108,11 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_to_plain_date(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.toplaindate
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_year_month(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_year_month(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6558,12 +6130,7 @@ pub unsafe fn builtin_impl_temporal_plain_year_month_prototype_to_plain_date(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainYearMonth>,
-        JSTemporalPlainYearMonth,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDate>::new();
     if !JSTemporalPlainYearMonth::to_plain_date(
         isolate,
@@ -6591,11 +6158,9 @@ impl CppBuiltin {
 
 //
 // PlainMonthDay
-//
 
 //
 // PlainMonthDay
-//
 
 /// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday
 pub unsafe fn builtin_impl_temporal_plain_month_day_constructor(
@@ -6675,11 +6240,11 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_calendar_id(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainmonthday.calendarid
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_month_day(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_month_day(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6697,14 +6262,10 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_calendar_id(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainMonthDay>,
-        JSTemporalPlainMonthDay,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainMonthDay>, rust = JSTemporalPlainMonthDay::wrapped_rust(obj.arrow().arrow()));
-    let value = Calendar::identifier(PlainMonthDay::calendar(CppGCManagedPtr::<PlainMonthDay>::arrow(&raw mut rust)));
+    let value =
+        Calendar::identifier(PlainMonthDay::calendar(CppGCManagedPtr::<PlainMonthDay>::arrow_mut(&raw mut rust)));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -6736,11 +6297,11 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_day(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainmonthday.prototype.day
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_month_day(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_month_day(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6758,14 +6319,9 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_day(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainMonthDay>,
-        JSTemporalPlainMonthDay,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainMonthDay>, rust = JSTemporalPlainMonthDay::wrapped_rust(obj.arrow().arrow()));
-    let value = PlainMonthDay::day(CppGCManagedPtr::<PlainMonthDay>::arrow(&raw mut rust));
+    let value = PlainMonthDay::day(CppGCManagedPtr::<PlainMonthDay>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -6788,11 +6344,11 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_month_code(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.plainmonthday.prototype.monthcode
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_month_day(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_month_day(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6810,20 +6366,15 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_month_code(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainMonthDay>,
-        JSTemporalPlainMonthDay,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<PlainMonthDay>, rust = JSTemporalPlainMonthDay::wrapped_rust(obj.arrow().arrow()));
-    let mut value = rt::room!(basic_string<i8>);
-    PlainMonthDay::month_code(&raw mut value, CppGCManagedPtr::<PlainMonthDay>::arrow(&raw mut rust));
+    let mut value = rt::room!(string);
+    PlainMonthDay::month_code(&raw mut value, CppGCManagedPtr::<PlainMonthDay>::arrow_mut(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            <basic_string<i8>>::to_string_view(&raw const value),
+            string::to_string_view(&raw const value),
             AllocationType::Young,
         )
         .deref()
@@ -6851,11 +6402,11 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_with(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.with
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_month_day(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_month_day(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6873,12 +6424,7 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_with(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainMonthDay>,
-        JSTemporalPlainMonthDay,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainMonthDay>::new();
     if !JSTemporalPlainMonthDay::with(
         isolate,
@@ -6912,11 +6458,11 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_equals(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.equals
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_month_day(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_month_day(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6934,12 +6480,7 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_equals(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainMonthDay>,
-        JSTemporalPlainMonthDay,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay, JSAny>(args.receiver());
     let mut result = DirectHandle::<Oddball>::new();
     if !JSTemporalPlainMonthDay::equals(
         isolate,
@@ -6972,11 +6513,11 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_to_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.tostring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_month_day(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_month_day(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -6994,12 +6535,7 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_to_string(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainMonthDay>,
-        JSTemporalPlainMonthDay,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainMonthDay::to_string(
         isolate,
@@ -7032,11 +6568,11 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_to_json(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.tojson
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_month_day(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_month_day(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7054,12 +6590,7 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_to_json(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainMonthDay>,
-        JSTemporalPlainMonthDay,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainMonthDay::to_json(isolate, DirectHandle::<JSTemporalPlainMonthDay>::from_handle(obj))
         .to(&raw mut result)
@@ -7088,11 +6619,11 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_to_locale_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.tolocalestring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_month_day(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_month_day(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7110,12 +6641,7 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_to_locale_string(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainMonthDay>,
-        JSTemporalPlainMonthDay,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalPlainMonthDay::to_locale_string(
         isolate,
@@ -7152,7 +6678,7 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_value_of(
     Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_string_string_handle(
+            Factory::new_type_error_with_2_args_string_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::DoNotUse,
                 FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7194,11 +6720,11 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_to_plain_date(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.toplaindate
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_plain_month_day(args.receiver().deref_3().base) {
+    if !is_js_temporal_plain_month_day(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7216,12 +6742,7 @@ pub unsafe fn builtin_impl_temporal_plain_month_day_prototype_to_plain_date(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalPlainMonthDay>,
-        JSTemporalPlainMonthDay,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDate>::new();
     if !JSTemporalPlainMonthDay::to_plain_date(
         isolate,
@@ -7249,11 +6770,9 @@ impl CppBuiltin {
 
 //
 // ZonedDateTime
-//
 
 //
 // ZonedDateTime
-//
 
 /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime
 pub unsafe fn builtin_impl_temporal_zoned_date_time_constructor(
@@ -7363,11 +6882,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_calendar_id(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.calendarid
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7385,14 +6904,10 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_calendar_id(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = Calendar::identifier(ZonedDateTime::calendar(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust)));
+    let value =
+        Calendar::identifier(ZonedDateTime::calendar(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust)));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -7424,11 +6939,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_time_zone_id(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.timezoneid
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7446,12 +6961,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_time_zone_id(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalZonedDateTime::time_zone_id(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -7478,11 +6988,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_year(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7500,19 +7010,14 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::year(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::year(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value as isize,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -7534,11 +7039,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_era(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.era
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7556,15 +7061,10 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_era(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let mut value = rt::room!(basic_string<i8>);
-    ZonedDateTime::era(&raw mut value, CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let mut value = rt::room!(string);
+    ZonedDateTime::era(&raw mut value, CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     convert_nullable_ascii_string!(value, isolate);
 }
@@ -7588,11 +7088,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_era_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.erayear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7610,14 +7110,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_era_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let mut value = ZonedDateTime::era_year(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let mut value = ZonedDateTime::era_year(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     convert_nullable_integer!(value, isolate);
 }
 
@@ -7640,11 +7135,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_month(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.month
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7662,14 +7157,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_month(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::month(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::month(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -7692,11 +7182,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_month_code(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.monthcode
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7714,20 +7204,15 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_month_code(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let mut value = rt::room!(basic_string<i8>);
-    ZonedDateTime::month_code(&raw mut value, CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let mut value = rt::room!(string);
+    ZonedDateTime::month_code(&raw mut value, CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            <basic_string<i8>>::to_string_view(&raw const value),
+            string::to_string_view(&raw const value),
             AllocationType::Young,
         )
         .deref()
@@ -7755,11 +7240,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_day(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.day
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7777,14 +7262,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_day(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::day(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::day(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -7807,11 +7287,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_hour(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.hour
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7829,14 +7309,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_hour(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::hour(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::hour(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -7859,11 +7334,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_minute(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.minute
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7881,14 +7356,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_minute(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::minute(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::minute(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -7911,11 +7381,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_second(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.second
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7933,14 +7403,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_second(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::second(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::second(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -7963,11 +7428,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_millisecond(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.millisecond
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7985,14 +7450,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_millisecond(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::millisecond(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::millisecond(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -8015,11 +7475,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_microsecond(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.microsecond
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8037,14 +7497,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_microsecond(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::microsecond(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::microsecond(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -8067,11 +7522,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_nanosecond(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.nanosecond
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8089,14 +7544,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_nanosecond(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::nanosecond(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::nanosecond(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -8119,11 +7569,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_epoch_milliseconds
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.epochmilliseconds
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8141,16 +7591,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_epoch_milliseconds
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::epoch_milliseconds(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::epoch_milliseconds(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value as f64)
-        .deref_3()
+        .deref_2()
         .base
 }
 
@@ -8173,11 +7618,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_epoch_nanoseconds(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.epochnanoseconds
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8195,12 +7640,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_epoch_nanoseconds(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<BigInt>::new();
     if !JSTemporalZonedDateTime::epoch_nanoseconds(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -8229,11 +7669,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_day_of_week(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.dayofweek
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8251,14 +7691,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_day_of_week(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::day_of_week(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::day_of_week(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -8281,11 +7716,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_day_of_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.dayofyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8303,14 +7738,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_day_of_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::day_of_year(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::day_of_year(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -8333,11 +7763,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_week_of_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.weekofyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8355,14 +7785,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_week_of_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let mut value = ZonedDateTime::week_of_year(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let mut value = ZonedDateTime::week_of_year(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     convert_nullable_integer_2!(value, isolate);
 }
 
@@ -8385,11 +7810,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_year_of_week(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.yearofweek
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8407,14 +7832,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_year_of_week(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let mut value = ZonedDateTime::year_of_week(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let mut value = ZonedDateTime::year_of_week(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     convert_nullable_integer!(value, isolate);
 }
 
@@ -8437,11 +7857,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_hours_in_day(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.hoursinday
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8459,19 +7879,14 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_hours_in_day(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
-    let mut result = DirectHandleHeapNumber::new();
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
+    let mut result = DirectHandle::<Number>::new();
     if !JSTemporalZonedDateTime::hours_in_day(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    result.deref_3().base
+    result.deref_2().base
 }
 
 impl CppBuiltin {
@@ -8493,11 +7908,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_days_in_week(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.daysinweek
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8515,14 +7930,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_days_in_week(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::days_in_week(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::days_in_week(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -8545,11 +7955,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_days_in_month(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.daysinmonth
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8567,14 +7977,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_days_in_month(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::days_in_month(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::days_in_month(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -8597,11 +8002,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_days_in_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.daysinyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8619,14 +8024,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_days_in_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::days_in_year(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::days_in_year(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -8649,11 +8049,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_months_in_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.monthsinyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8671,14 +8071,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_months_in_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::months_in_year(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::months_in_year(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(Smi::from_int(value as i32).base)
 }
 
@@ -8701,11 +8096,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_in_leap_year(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.inleapyear
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8723,14 +8118,9 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_in_leap_year(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<ZonedDateTime>, rust = JSTemporalZonedDateTime::wrapped_rust(obj.arrow().arrow()));
-    let value = ZonedDateTime::in_leap_year(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut rust));
+    let value = ZonedDateTime::in_leap_year(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut rust));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
             .deref()
@@ -8758,11 +8148,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_offset_nanoseconds
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.offsetnanoseconds
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8780,12 +8170,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_offset_nanoseconds
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<Object>::new();
     if !JSTemporalZonedDateTime::offset_nanoseconds(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -8814,11 +8199,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_offset(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.offset
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8836,12 +8221,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_offset(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalZonedDateTime::offset(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -8870,11 +8250,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_with(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.with
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8892,12 +8272,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_with(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalZonedDateTime::with(
         isolate,
@@ -8931,11 +8306,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_with_plain_time(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.withplaintime
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -8953,12 +8328,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_with_plain_time(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalZonedDateTime::with_plain_time(
         isolate,
@@ -8991,11 +8361,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_with_time_zone(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.withtimezone
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9013,12 +8383,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_with_time_zone(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalZonedDateTime::with_time_zone(
         isolate,
@@ -9051,11 +8416,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_with_calendar(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.withcalendar
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9073,12 +8438,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_with_calendar(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalZonedDateTime::with_calendar(
         isolate,
@@ -9111,11 +8471,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_add(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.add
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9133,12 +8493,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_add(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalZonedDateTime::add(
         isolate,
@@ -9172,11 +8527,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_subtract(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.subtract
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9194,12 +8549,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_subtract(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalZonedDateTime::subtract(
         isolate,
@@ -9233,11 +8583,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_since(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.since
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9255,12 +8605,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_since(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalZonedDateTime::since(
         isolate,
@@ -9294,11 +8639,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_until(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.until
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9316,12 +8661,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_until(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalZonedDateTime::until(
         isolate,
@@ -9355,11 +8695,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_round(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.round
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9377,12 +8717,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_round(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalZonedDateTime::round(
         isolate,
@@ -9415,11 +8750,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_equals(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.equals
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9437,12 +8772,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_equals(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<Oddball>::new();
     if !JSTemporalZonedDateTime::equals(
         isolate,
@@ -9475,11 +8805,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.tostring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9497,12 +8827,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_string(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalZonedDateTime::to_string(
         isolate,
@@ -9535,11 +8860,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_locale_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.tolocalestring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9557,12 +8882,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_locale_string(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalZonedDateTime::to_locale_string(
         isolate,
@@ -9596,11 +8916,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_json(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zonedddatetimeprototype.tojson
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9618,12 +8938,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_json(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalZonedDateTime::to_json(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -9655,7 +8970,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_value_of(
     Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_string_string_handle(
+            Factory::new_type_error_with_2_args_string_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::DoNotUse,
                 FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9697,11 +9012,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_start_of_day(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.startofday
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9719,12 +9034,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_start_of_day(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalZonedDateTime::start_of_day(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -9753,11 +9063,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_get_time_zone_tran
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.gettimezonetransition
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9775,13 +9085,8 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_get_time_zone_tran
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
-    let mut result = DirectHandleNullJSTemporalZonedDateTime::new();
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
+    let mut result = DirectHandle::<Union<JSTemporalZonedDateTime, Null>>::new();
     if !JSTemporalZonedDateTime::get_time_zone_transition(
         isolate,
         DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj),
@@ -9791,7 +9096,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_get_time_zone_tran
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    TaggedObject::from_tagged_impl(result.deref_2().base.base)
+    TaggedObject::from_tagged_impl(result.deref_3().base.base)
 }
 
 impl CppBuiltin {
@@ -9813,11 +9118,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_instant(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toinstant
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9835,12 +9140,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_instant(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalInstant>::new();
     if !JSTemporalZonedDateTime::to_instant(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -9869,11 +9169,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_plain_date(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toplaindate
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9891,12 +9191,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_plain_date(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDate>::new();
     if !JSTemporalZonedDateTime::to_plain_date(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -9925,11 +9220,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_plain_time(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toplaintime
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -9947,12 +9242,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_plain_time(
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainTime>::new();
     if !JSTemporalZonedDateTime::to_plain_time(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -9981,11 +9271,11 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_plain_date_time
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toplaindatetime
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_zoned_date_time(args.receiver().deref_3().base) {
+    if !is_js_temporal_zoned_date_time(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10003,12 +9293,7 @@ pub unsafe fn builtin_impl_temporal_zoned_date_time_prototype_to_plain_date_time
             false,
         );
     }
-    let obj = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSTemporalZonedDateTime>,
-        JSTemporalZonedDateTime,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalPlainDateTime>::new();
     if !JSTemporalZonedDateTime::to_plain_date_time(isolate, DirectHandle::<JSTemporalZonedDateTime>::from_handle(obj))
         .to(&raw mut result)
@@ -10032,11 +9317,9 @@ impl CppBuiltin {
 
 //
 // Duration
-//
 
 //
 // Duration
-//
 
 /// https://tc39.es/proposal-temporal/#sec-temporal.duration
 pub unsafe fn builtin_impl_temporal_duration_constructor(
@@ -10147,11 +9430,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_years(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.years
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10169,17 +9452,14 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_years(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<Duration>, rust = JSTemporalDuration::wrapped_rust(obj.arrow().arrow()));
-    let value = Duration::years(CppGCManagedPtr::<Duration>::arrow(&raw mut rust));
+    let value = Duration::years(CppGCManagedPtr::<Duration>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -10202,11 +9482,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_months(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.months
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10224,17 +9504,14 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_months(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<Duration>, rust = JSTemporalDuration::wrapped_rust(obj.arrow().arrow()));
-    let value = Duration::months(CppGCManagedPtr::<Duration>::arrow(&raw mut rust));
+    let value = Duration::months(CppGCManagedPtr::<Duration>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -10257,11 +9534,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_weeks(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.weeks
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10279,17 +9556,14 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_weeks(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<Duration>, rust = JSTemporalDuration::wrapped_rust(obj.arrow().arrow()));
-    let value = Duration::weeks(CppGCManagedPtr::<Duration>::arrow(&raw mut rust));
+    let value = Duration::weeks(CppGCManagedPtr::<Duration>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -10312,11 +9586,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_days(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.days
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10334,17 +9608,14 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_days(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<Duration>, rust = JSTemporalDuration::wrapped_rust(obj.arrow().arrow()));
-    let value = Duration::days(CppGCManagedPtr::<Duration>::arrow(&raw mut rust));
+    let value = Duration::days(CppGCManagedPtr::<Duration>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -10367,11 +9638,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_hours(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.hours
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10389,17 +9660,14 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_hours(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<Duration>, rust = JSTemporalDuration::wrapped_rust(obj.arrow().arrow()));
-    let value = Duration::hours(CppGCManagedPtr::<Duration>::arrow(&raw mut rust));
+    let value = Duration::hours(CppGCManagedPtr::<Duration>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -10422,11 +9690,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_minutes(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.minutes
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10444,17 +9712,14 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_minutes(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<Duration>, rust = JSTemporalDuration::wrapped_rust(obj.arrow().arrow()));
-    let value = Duration::minutes(CppGCManagedPtr::<Duration>::arrow(&raw mut rust));
+    let value = Duration::minutes(CppGCManagedPtr::<Duration>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -10477,11 +9742,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_seconds(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.seconds
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10499,17 +9764,14 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_seconds(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<Duration>, rust = JSTemporalDuration::wrapped_rust(obj.arrow().arrow()));
-    let value = Duration::seconds(CppGCManagedPtr::<Duration>::arrow(&raw mut rust));
+    let value = Duration::seconds(CppGCManagedPtr::<Duration>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -10532,11 +9794,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_milliseconds(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.milliseconds
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10554,17 +9816,14 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_milliseconds(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<Duration>, rust = JSTemporalDuration::wrapped_rust(obj.arrow().arrow()));
-    let value = Duration::milliseconds(CppGCManagedPtr::<Duration>::arrow(&raw mut rust));
+    let value = Duration::milliseconds(CppGCManagedPtr::<Duration>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         value,
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -10595,11 +9854,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_microseconds(
     // range.
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.microseconds
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10617,14 +9876,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_microseconds(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<Duration>, rust = JSTemporalDuration::wrapped_rust(obj.arrow().arrow()));
-    let value = Duration::microseconds(CppGCManagedPtr::<Duration>::arrow(&raw mut rust));
+    let value = Duration::microseconds(CppGCManagedPtr::<Duration>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
-        .deref_3()
+        .deref_2()
         .base
 }
 
@@ -10651,11 +9907,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_nanoseconds(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.nanoseconds
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10673,14 +9929,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_nanoseconds(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     rt::scoped!(CppGCManagedPtr<Duration>, rust = JSTemporalDuration::wrapped_rust(obj.arrow().arrow()));
-    let value = Duration::nanoseconds(CppGCManagedPtr::<Duration>::arrow(&raw mut rust));
+    let value = Duration::nanoseconds(CppGCManagedPtr::<Duration>::arrow_mut(&raw mut rust));
     FactoryBase::<Factory>::new_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
-        .deref_3()
+        .deref_2()
         .base
 }
 
@@ -10703,11 +9956,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_sign(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.sign
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10725,10 +9978,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_sign(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<Smi>::new();
     if !JSTemporalDuration::sign(isolate, DirectHandle::<JSTemporalDuration>::from_handle(obj)).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -10755,11 +10005,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_blank(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.blank
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10777,10 +10027,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_blank(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<Oddball>::new();
     if !JSTemporalDuration::blank(isolate, DirectHandle::<JSTemporalDuration>::from_handle(obj)).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -10807,11 +10054,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_with(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.with
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10829,10 +10076,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_with(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalDuration::with(
         isolate,
@@ -10865,11 +10109,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_negated(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.negated
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10887,10 +10131,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_negated(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalDuration::negated(isolate, DirectHandle::<JSTemporalDuration>::from_handle(obj)).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -10917,11 +10158,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_abs(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.abs
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10939,10 +10180,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_abs(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalDuration::abs(isolate, DirectHandle::<JSTemporalDuration>::from_handle(obj)).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -10969,11 +10207,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_add(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.add
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10991,10 +10229,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_add(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalDuration::add(
         isolate,
@@ -11028,11 +10263,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_subtract(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.subtract
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11050,10 +10285,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_subtract(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalDuration::subtract(
         isolate,
@@ -11087,11 +10319,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_round(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.round
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11109,10 +10341,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_round(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalDuration::round(
         isolate,
@@ -11145,11 +10374,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_total(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.total
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11167,11 +10396,8 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_total(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
-    let mut result = DirectHandleHeapNumber::new();
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
+    let mut result = DirectHandle::<Number>::new();
     if !JSTemporalDuration::total(
         isolate,
         DirectHandle::<JSTemporalDuration>::from_handle(obj),
@@ -11181,7 +10407,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_total(
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    result.deref_3().base
+    result.deref_2().base
 }
 
 impl CppBuiltin {
@@ -11203,11 +10429,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_to_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.tostring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11225,10 +10451,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_to_string(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalDuration::to_string(
         isolate,
@@ -11261,11 +10484,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_to_json(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.duration.tojson
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11283,10 +10506,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_to_json(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalDuration::to_json(isolate, DirectHandle::<JSTemporalDuration>::from_handle(obj)).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -11313,11 +10533,11 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_to_locale_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.tolocalestring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_duration(args.receiver().deref_3().base) {
+    if !is_js_temporal_duration(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11335,10 +10555,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_to_locale_string(
             false,
         );
     }
-    let obj =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalDuration>, JSTemporalDuration, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalDuration>, JSTemporalDuration, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalDuration::to_locale_string(
         isolate,
@@ -11375,7 +10592,7 @@ pub unsafe fn builtin_impl_temporal_duration_prototype_value_of(
     Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_string_string_handle(
+            Factory::new_type_error_with_2_args_string_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::DoNotUse,
                 FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11558,11 +10775,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_epoch_nanoseconds(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.instant.prototype.epochnanoseconds
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11580,9 +10797,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_epoch_nanoseconds(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<BigInt>::new();
     if !JSTemporalInstant::epoch_nanoseconds(isolate, DirectHandle::<JSTemporalInstant>::from_handle(obj))
         .to(&raw mut result)
@@ -11611,11 +10826,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_epoch_milliseconds(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-get-temporal.instant.prototype.epochmilliseconds
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11633,16 +10848,14 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_epoch_milliseconds(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
-    let mut result = DirectHandleHeapNumber::new();
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
+    let mut result = DirectHandle::<Number>::new();
     if !JSTemporalInstant::epoch_milliseconds(isolate, DirectHandle::<JSTemporalInstant>::from_handle(obj))
         .to(&raw mut result)
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    result.deref_3().base
+    result.deref_2().base
 }
 
 impl CppBuiltin {
@@ -11664,11 +10877,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_add(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.add
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11686,9 +10899,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_add(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalInstant>::new();
     if !JSTemporalInstant::add(
         isolate,
@@ -11721,11 +10932,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_subtract(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.subtract
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11743,9 +10954,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_subtract(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalInstant>::new();
     if !JSTemporalInstant::subtract(
         isolate,
@@ -11778,11 +10987,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_until(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.until
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11800,9 +11009,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_until(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalInstant::until(
         isolate,
@@ -11836,11 +11043,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_since(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.since
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11858,9 +11065,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_since(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalDuration>::new();
     if !JSTemporalInstant::since(
         isolate,
@@ -11894,11 +11099,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_round(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.round
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11916,9 +11121,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_round(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalInstant>::new();
     if !JSTemporalInstant::round(
         isolate,
@@ -11951,11 +11154,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_equals(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.equals
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -11973,9 +11176,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_equals(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<Oddball>::new();
     if !JSTemporalInstant::equals(
         isolate,
@@ -12008,11 +11209,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_to_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tostring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -12030,9 +11231,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_to_string(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalInstant::to_string(
         isolate,
@@ -12065,11 +11264,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_to_locale_string(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tolocalestring
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -12087,9 +11286,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_to_locale_string(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalInstant::to_locale_string(
         isolate,
@@ -12123,11 +11320,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_to_json(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tojson
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -12145,9 +11342,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_to_json(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<String>::new();
     if !JSTemporalInstant::to_json(isolate, DirectHandle::<JSTemporalInstant>::from_handle(obj)).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -12177,7 +11372,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_value_of(
     Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_string_string_handle(
+            Factory::new_type_error_with_2_args_string_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::DoNotUse,
                 FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -12219,11 +11414,11 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_to_zoned_date_time_iso(
 ) -> TaggedObject {
     // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tozoneddatetimeiso
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_temporal_instant(args.receiver().deref_3().base) {
+    if !is_js_temporal_instant(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -12241,9 +11436,7 @@ pub unsafe fn builtin_impl_temporal_instant_prototype_to_zoned_date_time_iso(
             false,
         );
     }
-    let obj = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTemporalInstant>, JSTemporalInstant, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let obj = cast::<Handle<JSAny>, Handle<JSTemporalInstant>, JSTemporalInstant, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !JSTemporalInstant::to_zoned_date_time_iso(
         isolate,

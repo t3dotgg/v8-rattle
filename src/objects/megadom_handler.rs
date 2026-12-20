@@ -4,43 +4,59 @@
 //
 // From src/objects/megadom-handler-inl.h, src/objects/megadom-handler.h
 
-use crate::src::common::globals::{AcquireLoadTag, ReleaseStoreTag};
+use crate::src::common::globals::{AcquireLoadTag, HeapObjectReferenceType, ReleaseStoreTag};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::TaggedMaybeObject;
+use crate::src::objects::tagged::TaggedUnion;
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::union::UnionHeapObject;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::MaybeObject;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MegaDomHandler {
     pub base: HeapObject,
-    pub accessor: TaggedMember<UnionHeapObject>,
-    pub context: TaggedMember<UnionHeapObject>,
+    pub accessor: TaggedMember<MaybeObject>,
+    pub context: TaggedMember<MaybeObject>,
 }
 
 impl MegaDomHandler {
     #[inline]
-    pub unsafe fn accessor(this: *const Self, p1: AcquireLoadTag) -> TaggedMaybeObject {
-        <TaggedMember<UnionHeapObject>>::acquire_load::<TaggedMaybeObject>(&raw const (*this).accessor)
+    pub unsafe fn accessor(
+        this: *const Self,
+        p1: AcquireLoadTag,
+    ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
+        <TaggedMember<MaybeObject>>::acquire_load::<
+            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+        >(&raw const (*this).accessor)
     }
 
     #[inline]
-    pub unsafe fn set_accessor(this: *mut Self, value: TaggedMaybeObject, p2: ReleaseStoreTag, mode: WriteBarrierMode) {
-        <TaggedMember<UnionHeapObject>>::release_store::<TaggedMaybeObject>(
-            &raw mut (*this).accessor,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+    pub unsafe fn set_accessor(
+        this: *mut Self,
+        value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+        p2: ReleaseStoreTag,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<MaybeObject>>::release_store::<
+            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+        >(&raw mut (*this).accessor, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
-    pub unsafe fn context(this: *const Self) -> TaggedMaybeObject { (*this).context.load_4() }
+    pub unsafe fn context(
+        this: *const Self,
+    ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
+        (*this).context.load_4()
+    }
 
     #[inline]
-    pub unsafe fn set_context(this: *mut Self, value: TaggedMaybeObject, mode: WriteBarrierMode) {
-        <TaggedMember<UnionHeapObject>>::store_heap_object_ptr_3(
+    pub unsafe fn set_context(
+        this: *mut Self,
+        value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<MaybeObject>>::store_heap_object_ptr_3(
             &raw mut (*this).context,
             this as *mut HeapObject,
             value,

@@ -10,7 +10,8 @@ use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
     SerializeAPIWrapperCallback, SerializeContextDataCallback, SerializeInternalFieldsCallback,
 };
-use crate::lib::vector::VectorObjectTaggedAllocator;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::base::build_config::PAGE_SIZE_BITS;
 use crate::src::common::globals::{HeapObjectReferenceType, OBJECT_ALIGNMENT_BITS};
 use crate::src::execution::isolate::Isolate;
@@ -25,7 +26,7 @@ use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable, SyncTag};
+use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use crate::src::snapshot::references::{NUMBER_OF_SNAPSHOT_SPACES, SnapshotSpace};
 
@@ -47,7 +48,7 @@ impl SerializerDeserializer {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: RootVisitor::new() };
-        this.base.vptr = &raw const SERIALIZER_DESERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SERIALIZER_DESERIALIZER_VTABLE);
         this
     }
 
@@ -66,7 +67,6 @@ pub type SerializerDeserializerBytecode = u8;
 impl SerializerDeserializer {
     //
     // ---------- byte code range 0x00..0x27 ----------
-    //
 
     /// 0x00..0x03  Allocate new object, in specified space.
     pub const NEW_OBJECT: SerializerDeserializerBytecode = 0;
@@ -171,7 +171,6 @@ impl SerializerDeserializer {
     pub const EXTERNAL_STRING_RESOURCE: SerializerDeserializerBytecode = 39;
     //
     // ---------- byte code range 0x30..0x7f ----------
-    //
 
     /// 0x30..0x3f
     pub const FIXED_REPEAT_ROOT: SerializerDeserializerBytecode = 0x30;
@@ -181,7 +180,6 @@ impl SerializerDeserializer {
     pub const FIXED_RAW_DATA: SerializerDeserializerBytecode = 0x60;
     //
     // ---------- byte code range 0x80..0xff ----------
-    //
 
     /// 0x80..0xff
     pub const FIXED_BACKREF: SerializerDeserializerBytecode = 0x80;
@@ -192,55 +190,58 @@ impl SerializerDeserializer {
 /// The value is encoded by allocating an entire bytecode range, and encoding
 /// the value as an index in that range, starting at MIN_VALUE; thus the range
 /// of values
-///   [MIN_VALUE, MIN_VALUE + 1, ... , kMaxValue]
+///   [MIN_VALUE, MIN_VALUE + 1, ... , MAX_VALUE]
 /// is encoded as
 ///   [Bytecode, Bytecode + 1, ... , Bytecode + (N - 1)]
-/// where N is the number of values, i.e. kMaxValue - MIN_VALUE + 1.
+/// where N is the number of values, i.e. MAX_VALUE - MIN_VALUE + 1.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SerializerDeserializerBytecodeValueEncoder<
-    const BYTECODE: u8,
-    const MIN_VALUE: i32,
-    const MAX_VALUE: i32,
-    TValue = i32,
-> {
+pub struct BytecodeValueEncoder<const BYTECODE: u8, const MIN_VALUE: i32, const MAX_VALUE: i32, TValue = i32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TValue>,
 }
 
-impl SerializerDeserializerBytecodeValueEncoderFixedBackref {
+impl BytecodeValueEncoder<{ SerializerDeserializer::FIXED_BACKREF }, 0, 127> {
     #[inline]
-    pub unsafe fn encode_fixed_backref(value: i32) -> u8 { 128i32.wrapping_add(value) as u8 }
+    pub unsafe fn encode_fixed_backref(value: i32) -> u8 {
+        SerializerDeserializer::FIXED_BACKREF.wrapping_add(value as u8)
+    }
 
     #[inline]
-    pub unsafe fn decode_fixed_backref(bytecode: u8) -> i32 { bytecode as i32 - 128 }
+    pub unsafe fn decode_fixed_backref(bytecode: u8) -> i32 {
+        bytecode as i32 - SerializerDeserializer::FIXED_BACKREF as i32
+    }
 }
 
 impl<const BYTECODE: u8, const MIN_VALUE: i32, const MAX_VALUE: i32>
-    SerializerDeserializerBytecodeValueEncoder<BYTECODE, MIN_VALUE, MAX_VALUE>
+    BytecodeValueEncoder<BYTECODE, MIN_VALUE, MAX_VALUE>
 {
     #[inline]
-    pub unsafe fn encode<const N: i32>(value: i32) -> u8 { N.wrapping_add(value).wrapping_sub(MIN_VALUE) as u8 }
+    pub unsafe fn encode<const N: u8>(value: i32) -> u8 { BYTECODE.wrapping_add(value as u8).wrapping_sub(N) }
 
     #[inline]
-    pub unsafe fn decode<const N: i32>(bytecode: u8) -> i32 { bytecode as i32 - N + MIN_VALUE }
+    pub unsafe fn decode(bytecode: u8) -> i32 { bytecode as i32 - BYTECODE as i32 + MIN_VALUE }
 }
 
-impl SerializerDeserializerBytecodeValueEncoderNewObject {
+impl BytecodeValueEncoder<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace> {
     #[inline]
-    pub unsafe fn encode_new_object(value: SnapshotSpace) -> u8 { value as u8 }
+    pub unsafe fn encode(value: SnapshotSpace) -> u8 { SerializerDeserializer::NEW_OBJECT.wrapping_add(value as u8) }
 
     #[inline]
-    pub unsafe fn decode_new_object(bytecode: u8) -> SnapshotSpace { SnapshotSpace::snapshot_space(bytecode) }
+    pub unsafe fn decode(bytecode: u8) -> SnapshotSpace {
+        SnapshotSpace::from_raw((bytecode as i32 - SerializerDeserializer::NEW_OBJECT as i32) as u8)
+    }
 }
 
-impl SerializerDeserializerBytecodeValueEncoderRootArrayConstants {
+impl BytecodeValueEncoder<{ SerializerDeserializer::ROOT_ARRAY_CONSTANTS }, 0, 31, RootIndex> {
     #[inline]
-    pub unsafe fn encode_root_array_constants(value: RootIndex) -> u8 { (64 + value as i32) as u8 }
+    pub unsafe fn encode(value: RootIndex) -> u8 {
+        SerializerDeserializer::ROOT_ARRAY_CONSTANTS.wrapping_add(value as u8)
+    }
 
     #[inline]
-    pub unsafe fn decode_root_array_constants(bytecode: u8) -> RootIndex {
-        RootIndex::root_index((bytecode as i32 - 64) as u16)
+    pub unsafe fn decode(bytecode: u8) -> RootIndex {
+        RootIndex::from_raw((bytecode as i32 - SerializerDeserializer::ROOT_ARRAY_CONSTANTS as i32) as u16)
     }
 }
 
@@ -326,8 +327,8 @@ impl EncodedJSDispatchEntry {
 impl SerializerDeserializerSlotType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn slot_type(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::AnySlot as i32 || number > Self::MapSlot as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -419,8 +420,8 @@ impl SerializerDeserializer {
 impl ExternalReferenceKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn external_reference_kind(number: u8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::JSDispatch as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -452,12 +453,12 @@ pub static SERIALIZER_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<SerializerDeser
             },
             visit_root_pointers: |p0, p1, p2, p3, p4| rt::pure_virtual(),
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -466,24 +467,10 @@ pub static SERIALIZER_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<SerializerDeser
             visit_running_code: |p0, p1, p2| unsafe {
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
     },));
-
-pub type SerializerDeserializerBytecodeValueEncoderFixedBackref =
-    SerializerDeserializerBytecodeValueEncoder<128, 0, 127>;
-
-pub type SerializerDeserializerBytecodeValueEncoderFixedRawData = SerializerDeserializerBytecodeValueEncoder<96, 1, 32>;
-
-pub type SerializerDeserializerBytecodeValueEncoderFixedRepeatRoot =
-    SerializerDeserializerBytecodeValueEncoder<48, 2, 17>;
-
-pub type SerializerDeserializerBytecodeValueEncoderNewObject =
-    SerializerDeserializerBytecodeValueEncoder<0, 0, 3, SnapshotSpace>;
-
-pub type SerializerDeserializerBytecodeValueEncoderRootArrayConstants =
-    SerializerDeserializerBytecodeValueEncoder<64, 0, 31, RootIndex>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -525,30 +512,33 @@ impl DeserializeEmbedderFieldsCallback {
 
 pub unsafe fn iterate_object_cache(
     isolate: *mut Isolate,
-    cache: *mut VectorObjectTaggedAllocator,
+    cache: *mut vector<TaggedObject, allocator<TaggedObject>>,
     root_id: Root,
     visitor: *mut RootVisitor,
 ) {
     let mut i: usize = 0;
     loop {
         // Extend the array ready to get a value when deserializing.
-        if VectorObjectTaggedAllocator::size(cache) <= i {
-            VectorObjectTaggedAllocator::push_back_move_move(cache, TaggedObject::from_tagged_impl(Smi::zero().base));
+        if vector::<TaggedObject, allocator<TaggedObject>>::size(cache) <= i {
+            vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(
+                cache,
+                TaggedObject::from_tagged_impl(Smi::zero().base),
+            );
         }
         // During deserialization, the visitor populates the object cache and
         // eventually terminates the cache with undefined.
-        ((**(visitor as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             visitor,
-            root_id as i32,
+            root_id,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_object(VectorObjectTaggedAllocator::at(cache, i)
-                as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>)),
+            FullObjectSlot::with_object(vector::<TaggedObject, allocator<TaggedObject>>::at_mut(cache, i)
+                as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>),
         );
         // We may see objects in trusted space here (outside of the main pointer
         // compression cage), so have to use safe_equals.
         let undefined =
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
-        if (*VectorObjectTaggedAllocator::at(cache, i)).base.safe_equals(undefined.base) {
+        if (*vector::<TaggedObject, allocator<TaggedObject>>::at_mut(cache, i)).base.safe_equals(undefined.base) {
             break;
         }
         i = i.wrapping_add(1);

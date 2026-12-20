@@ -5,12 +5,13 @@
 // From test/unittests/heap/cppgc/workloads-unittest.cc
 
 use crate::include::cppgc::allocation::{
-    AdditionalBytes, CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
-    make_garbage_collected_5, make_garbage_collected_allocation_handle_4, make_garbage_collected_with_additional_bytes,
+    AdditionalBytes, AllocationDispatcher, CanContainMixins, New, New_2, make_garbage_collected,
+    make_garbage_collected_5, make_garbage_collected_allocation_handle_5, make_garbage_collected_with_additional_bytes,
 };
 use crate::include::cppgc::garbage_collected::GarbageCollected;
-use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
-use crate::include::cppgc::member::{BasicMemberPointsBack, BasicMemberSubData, BasicMemberSuperClass};
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, StrongPersistentPolicy};
+use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
@@ -18,22 +19,21 @@ use crate::lib::memory::{
     UniquePtrWorkloadsTestBasicFunctionalityTest, UniquePtrWorkloadsTestTransitionTest, allocator, make_unique,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::samples::cppgc::hello_world::Destroy;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::opaque::{StrongMemberTag, WeakMemberTag};
 use crate::src::base::logging::v8_fatal;
 use crate::src::heap::cppgc_internal::globals::{ALLOCATION_GRANULARITY, AccessMode, PAGE_SIZE};
 use crate::src::heap::cppgc_internal::heap::Heap;
-use crate::src::heap::cppgc_internal::heap_base::{HeapBase, VisitHeapObjectHeader};
+use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
+use crate::src::heap::cppgc_internal::heap_visitor::{HeapVisitor, VisitHeapObjectHeader};
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
-use crate::src::objects::string::New;
 use crate::test_::unittests::copies::include::cppgc::allocation::make_garbage_collected_super_class;
 use crate::test_::unittests::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_207_VALUE, SOURCE_LOCATION_IMPL_233_VALUE, SOURCE_LOCATION_IMPL_244_VALUE,
@@ -41,7 +41,6 @@ use crate::test_::unittests::copies::lib::source_location::{
 };
 use crate::test_::unittests::copies::src::base::logging::cmp_gt_impl_u32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_workloads_test;
-use crate::test_::unittests::heap::cppgc::heap_unittest;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -52,7 +51,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -68,7 +67,7 @@ impl WorkloadsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const WORKLOADS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WORKLOADS_TEST_VTABLE);
     }
 
     #[inline]
@@ -77,7 +76,7 @@ impl WorkloadsTest {
     #[inline]
     pub unsafe fn conservative_gc(this: *mut Self) {
         Heap::collect_garbage(
-            Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)),
+            Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)),
             GCConfig::conservative_atomic_config(),
         );
     }
@@ -85,7 +84,7 @@ impl WorkloadsTest {
     #[inline]
     pub unsafe fn precise_gc(this: *mut Self) {
         Heap::collect_garbage(
-            Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)),
+            Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)),
             GCConfig::precise_atomic_config(),
         );
     }
@@ -121,13 +120,13 @@ pub static WORKLOADS_TEST_VTABLE: rt::Const<(rt::VTable<WorkloadsTestVtable>,)> 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PointsBack {
-    pub back_pointer: BasicMemberSuperClass,
+    pub back_pointer: BasicMember<SuperClass, WeakMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl PointsBack {
     #[inline]
     pub unsafe fn new() -> Self {
-        let this = Self { back_pointer: BasicMemberSuperClass::new() };
+        let this = Self { back_pointer: <BasicMember<SuperClass, WeakMemberTag, DijkstraWriteBarrierPolicy>>::new() };
         *ALIVE_COUNT.p() = (*ALIVE_COUNT.p()).wrapping_add(1);
         this
     }
@@ -137,12 +136,17 @@ impl PointsBack {
 
     #[inline]
     pub unsafe fn set_back_pointer(this: *mut Self, back_pointer: *mut SuperClass) {
-        BasicMemberSuperClass::assign_ptr(&raw mut (*this).back_pointer, back_pointer);
+        <BasicMember<SuperClass, WeakMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*this).back_pointer,
+            back_pointer,
+        );
     }
 
     #[inline]
     pub unsafe fn back_pointer(this: *const Self) -> *mut SuperClass {
-        BasicMemberSuperClass::to_super_class_ptr(&raw const (*this).back_pointer)
+        <BasicMember<SuperClass, WeakMemberTag, DijkstraWriteBarrierPolicy>>::to_super_class_ptr(
+            &raw const (*this).back_pointer,
+        )
     }
 
     #[inline]
@@ -151,15 +155,8 @@ impl PointsBack {
     }
 }
 
-impl New for PointsBack {
-    #[inline(always)]
-    unsafe fn new() -> Self { PointsBack::new() }
-}
-
-impl Destroy for PointsBack {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PointsBack::destroy(this) }
-}
+rt::forward!(PointsBack as New: new() -> Self = Self::new);
+rt::forward!(PointsBack as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
 
 pub static ALIVE_COUNT: rt::Global<i32> = rt::Global::new(0);
 
@@ -167,21 +164,32 @@ pub static ALIVE_COUNT: rt::Global<i32> = rt::Global::new(0);
 #[derive(Clone, Copy)]
 pub struct SuperClass {
     pub vptr: *const rt::Table,
-    pub points_back: BasicMemberPointsBack,
+    pub points_back: BasicMember<PointsBack, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl SuperClass {
     #[inline]
     pub unsafe fn construct(this: *mut Self, points_back: *mut PointsBack) {
-        (*this).vptr = &raw const SUPER_CLASS_VTABLE.0.0.slots as *const rt::Table;
-        BasicMemberPointsBack::construct(&raw mut (*this).points_back, points_back);
-        PointsBack::set_back_pointer(BasicMemberPointsBack::arrow(&raw const (*this).points_back), this);
+        (*this).vptr = rt::table!(SUPER_CLASS_VTABLE);
+        <BasicMember<PointsBack, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
+            &raw mut (*this).points_back,
+            points_back,
+        );
+        PointsBack::set_back_pointer(
+            <BasicMember<PointsBack, StrongMemberTag, DijkstraWriteBarrierPolicy>>::arrow(
+                &raw const (*this).points_back,
+            ),
+            this,
+        );
         *SUPER_CLASS_ALIVE_COUNT.p() = (*SUPER_CLASS_ALIVE_COUNT.p()).wrapping_add(1);
     }
 
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const SuperClassVtable)).destroy)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const SUPER_CLASS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(SUPER_CLASS_VTABLE);
         *SUPER_CLASS_ALIVE_COUNT.p() = (*SUPER_CLASS_ALIVE_COUNT.p()).wrapping_sub(1);
     }
 
@@ -250,6 +258,11 @@ impl SuperClass {
         }
     }
 
+    #[inline(always)]
+    pub unsafe fn dyn_trace(this: *const Self, visitor: *mut Visitor) {
+        ((**(this as *const *const SuperClassVtable)).trace)(this, visitor)
+    }
+
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
         Visitor::trace::<PointsBack>(visitor, &raw const (*this).points_back);
@@ -257,7 +270,7 @@ impl SuperClass {
 
     #[inline]
     pub unsafe fn get_points_back(this: *const Self) -> *mut PointsBack {
-        BasicMemberPointsBack::get(&raw const (*this).points_back)
+        <BasicMember<PointsBack, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(&raw const (*this).points_back)
     }
 }
 
@@ -282,6 +295,8 @@ pub static SUPER_CLASS_VTABLE: rt::Const<(rt::VTable<SuperClassVtable>,)> = rt::
     },
 },));
 
+rt::forward!(SuperClass as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
+
 pub static SUPER_CLASS_ALIVE_COUNT: rt::Global<i32> = rt::Global::new(0);
 
 #[repr(C)]
@@ -302,15 +317,8 @@ impl SubData {
     pub unsafe fn destroy(this: *mut Self) { *SUB_DATA_ALIVE_COUNT.p() = (*SUB_DATA_ALIVE_COUNT.p()).wrapping_sub(1); }
 }
 
-impl heap_unittest::New for SubData {
-    #[inline(always)]
-    unsafe fn new() -> Self { SubData::new() }
-}
-
-impl Destroy for SubData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SubData::destroy(this) }
-}
+rt::forward!(SubData as New_2: new() -> Self = Self::new);
+rt::forward!(SubData as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
 
 pub static SUB_DATA_ALIVE_COUNT: rt::Global<i32> = rt::Global::new(0);
 
@@ -318,18 +326,18 @@ pub static SUB_DATA_ALIVE_COUNT: rt::Global<i32> = rt::Global::new(0);
 #[derive(Clone, Copy)]
 pub struct SubClass {
     pub vptr: *const rt::Table,
-    pub points_back: BasicMemberPointsBack,
-    pub data: BasicMemberSubData,
+    pub points_back: BasicMember<PointsBack, StrongMemberTag, DijkstraWriteBarrierPolicy>,
+    pub data: BasicMember<SubData, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl SubClass {
     #[inline]
     pub unsafe fn construct(this: *mut Self, allocation_handle: *mut AllocationHandle, points_back: *mut PointsBack) {
         SuperClass::construct(this as *mut SuperClass, points_back);
-        (*this).vptr = &raw const SUB_CLASS_VTABLE.0.0.slots as *const rt::Table;
-        BasicMemberSubData::construct(
+        (*this).vptr = rt::table!(SUB_CLASS_VTABLE);
+        <BasicMember<SubData, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
             &raw mut (*this).data,
-            make_garbage_collected_allocation_handle_4::<SubData>(allocation_handle),
+            make_garbage_collected_allocation_handle_5::<SubData>(allocation_handle),
         );
         *SUB_CLASS_ALIVE_COUNT.p() = (*SUB_CLASS_ALIVE_COUNT.p()).wrapping_add(1);
     }
@@ -368,10 +376,7 @@ pub static SUB_CLASS_VTABLE: rt::Const<(rt::VTable<SubClassVtable>,)> = rt::Cons
     },
 },));
 
-impl Destroy for SubClass {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SubClass::destroy(this) }
-}
+rt::forward!(SubClass as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
 
 pub static SUB_CLASS_ALIVE_COUNT: rt::Global<i32> = rt::Global::new(0);
 
@@ -391,7 +396,7 @@ impl WorkloadsTestTransitionTest {
             points_back1 = BasicPersistent::<PointsBack, StrongPersistentPolicy>::construct_points_back(
                 make_garbage_collected::<
                     PointsBack,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<PointsBack, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<PointsBack, { CanContainMixins::No as i32 }>,
                     0,
                 >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_463_VALUE.p() })
@@ -401,7 +406,7 @@ impl WorkloadsTestTransitionTest {
             points_back2 = BasicPersistent::<PointsBack, StrongPersistentPolicy>::construct_points_back(
                 make_garbage_collected::<
                     PointsBack,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<PointsBack, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<PointsBack, { CanContainMixins::No as i32 }>,
                     0,
                 >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_233_VALUE.p() })
@@ -1186,31 +1191,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWorkloadsTestTransitionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Transition".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    121,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                121,
+            ))
+            .0,
             get_type_id_workloads_test(),
             SuiteApiResolver::<WorkloadsTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
@@ -1220,12 +1214,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
                 121,
             ),
-            UniquePtrWorkloadsTestTransitionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WorkloadsTestTransitionTest>>(
-                    TestFactoryImplVtable::<WorkloadsTestTransitionTest>::new_workloads_test_transition_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWorkloadsTestTransitionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WorkloadsTestTransitionTest>,
+                    UniquePtrWorkloadsTestTransitionTest,
+                >(
+                    TestFactoryImpl::<WorkloadsTestTransitionTest>::new_workloads_test_transition_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1234,8 +1231,7 @@ impl WorkloadsTestTransitionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WorkloadsTest::construct(this as *mut WorkloadsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WORKLOADS_TEST_TRANSITION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WORKLOADS_TEST_TRANSITION_TEST_VTABLE);
     }
 
     #[inline]
@@ -1325,12 +1321,7 @@ impl ObjectSizeCounter {
     }
 }
 
-impl VisitHeapObjectHeader for ObjectSizeCounter {
-    #[inline(always)]
-    unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
-        ObjectSizeCounter::visit_heap_object_header(this, header)
-    }
-}
+rt::forward!(ObjectSizeCounter as VisitHeapObjectHeader: visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool = Self::visit_heap_object_header);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1341,9 +1332,9 @@ pub struct WorkloadsTestBasicFunctionalityTest {
 impl WorkloadsTestBasicFunctionalityTest {
     pub unsafe fn test_body(this: *mut Self) {
         const { assert!(ALLOCATION_GRANULARITY % 4 == 0, "Allocation granularity is expected to be a multiple of 4") };
-        let heap = Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base));
+        let heap = Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base));
         let initial_object_payload_size =
-            ObjectSizeCounter::get_size(&mut ObjectSizeCounter::new(), HeapBase::raw_heap(heap as *mut HeapBase));
+            ObjectSizeCounter::get_size(&mut ObjectSizeCounter::new(), HeapBase::raw_heap_mut(heap as *mut HeapBase));
         // When the test starts there may already have been leaked some memory
         // on the heap, so we establish a base line.
         let base_level = initial_object_payload_size;
@@ -1393,7 +1384,10 @@ impl WorkloadsTestBasicFunctionalityTest {
                 c"base_level + total".as_ptr(),
                 c"ObjectSizeCounter().GetSize(heap->raw_heap())".as_ptr(),
                 &base_level.wrapping_add(total),
-                &ObjectSizeCounter::get_size(&mut ObjectSizeCounter::new(), HeapBase::raw_heap(heap as *mut HeapBase)),
+                &ObjectSizeCounter::get_size(
+                    &mut ObjectSizeCounter::new(),
+                    HeapBase::raw_heap_mut(heap as *mut HeapBase),
+                ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1662,7 +1656,7 @@ impl WorkloadsTestBasicFunctionalityTest {
         WorkloadsTest::precise_gc(this as *mut WorkloadsTest);
         let mut total: usize = 0;
         let base_level =
-            ObjectSizeCounter::get_size(&mut ObjectSizeCounter::new(), HeapBase::raw_heap(heap as *mut HeapBase));
+            ObjectSizeCounter::get_size(&mut ObjectSizeCounter::new(), HeapBase::raw_heap_mut(heap as *mut HeapBase));
         let test_pages_allocated = base_level == 0;
         if test_pages_allocated {
             {
@@ -1721,7 +1715,7 @@ impl WorkloadsTestBasicFunctionalityTest {
             persistent_count = v.wrapping_add(1);
             *(persistents as *mut *mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>).add(v) = p;
             // The allocations in the loop may trigger GC with lazy sweeping.
-            Sweeper::finish_if_running(HeapBase::sweeper(heap as *mut HeapBase));
+            Sweeper::finish_if_running(HeapBase::sweeper_mut(heap as *mut HeapBase));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<usize, usize>(
@@ -1731,7 +1725,7 @@ impl WorkloadsTestBasicFunctionalityTest {
                     &base_level.wrapping_add(total),
                     &ObjectSizeCounter::get_size(
                         &mut ObjectSizeCounter::new(),
-                        HeapBase::raw_heap(heap as *mut HeapBase),
+                        HeapBase::raw_heap_mut(heap as *mut HeapBase),
                     ),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1800,20 +1794,16 @@ impl WorkloadsTestBasicFunctionalityTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            __size: 53,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/workloads-unittest.cc"),
                         310,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1836,7 +1826,10 @@ impl WorkloadsTestBasicFunctionalityTest {
                 c"base_level + total".as_ptr(),
                 c"ObjectSizeCounter().GetSize(heap->raw_heap())".as_ptr(),
                 &base_level.wrapping_add(total),
-                &ObjectSizeCounter::get_size(&mut ObjectSizeCounter::new(), HeapBase::raw_heap(heap as *mut HeapBase)),
+                &ObjectSizeCounter::get_size(
+                    &mut ObjectSizeCounter::new(),
+                    HeapBase::raw_heap_mut(heap as *mut HeapBase),
+                ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1929,7 +1922,10 @@ impl WorkloadsTestBasicFunctionalityTest {
                 c"base_level + total".as_ptr(),
                 c"ObjectSizeCounter().GetSize(heap->raw_heap())".as_ptr(),
                 &base_level.wrapping_add(total),
-                &ObjectSizeCounter::get_size(&mut ObjectSizeCounter::new(), HeapBase::raw_heap(heap as *mut HeapBase)),
+                &ObjectSizeCounter::get_size(
+                    &mut ObjectSizeCounter::new(),
+                    HeapBase::raw_heap_mut(heap as *mut HeapBase),
+                ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1986,7 +1982,10 @@ impl WorkloadsTestBasicFunctionalityTest {
                 c"base_level + total".as_ptr(),
                 c"ObjectSizeCounter().GetSize(heap->raw_heap())".as_ptr(),
                 &base_level.wrapping_add(total),
-                &ObjectSizeCounter::get_size(&mut ObjectSizeCounter::new(), HeapBase::raw_heap(heap as *mut HeapBase)),
+                &ObjectSizeCounter::get_size(
+                    &mut ObjectSizeCounter::new(),
+                    HeapBase::raw_heap_mut(heap as *mut HeapBase),
+                ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2052,31 +2051,20 @@ pub static WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_workloads_test_basic_functionality_test_test_info() {
     *WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWorkloadsTestBasicFunctionalityTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BasicFunctionality".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    225,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                225,
+            ))
+            .0,
             get_type_id_workloads_test(),
             SuiteApiResolver::<WorkloadsTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
@@ -2086,10 +2074,16 @@ pub unsafe fn start_workloads_test_basic_functionality_test_test_info() {
                 c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
                 225,
             ),
-            UniquePtrWorkloadsTestBasicFunctionalityTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WorkloadsTestBasicFunctionalityTest>>(TestFactoryImplVtable::<WorkloadsTestBasicFunctionalityTest>::new_workloads_test_basic_functionality_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWorkloadsTestBasicFunctionalityTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WorkloadsTestBasicFunctionalityTest>,
+                    UniquePtrWorkloadsTestBasicFunctionalityTest,
+                >(
+                    TestFactoryImpl::<WorkloadsTestBasicFunctionalityTest>::new_workloads_test_basic_functionality_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2098,8 +2092,7 @@ impl WorkloadsTestBasicFunctionalityTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WorkloadsTest::construct(this as *mut WorkloadsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_VTABLE);
     }
 
     #[inline]

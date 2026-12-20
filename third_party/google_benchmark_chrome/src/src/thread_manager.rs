@@ -1,9 +1,8 @@
 // From third_party/google_benchmark_chrome/src/src/thread_manager.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::lib::map::MapCounter;
-use crate::lib::memory::UniquePtrStringValueTypeTreeNodeCounter;
-use crate::lib::string::basic_string;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::map::UserCounters;
+use crate::lib::string::string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::Skipped;
 use crate::third_party::google_benchmark_chrome::src::src::mutex::{Barrier, Mutex};
 
@@ -23,10 +22,7 @@ impl ThreadManager {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for ThreadManager {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ThreadManager::destroy(this) }
-}
+rt::forward!(ThreadManager as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -36,10 +32,10 @@ pub struct ThreadManagerResult {
     pub cpu_time_used: f64,
     pub manual_time_used: f64,
     pub complexity_n: isize,
-    pub report_label: basic_string<i8>,
-    pub skip_message: basic_string<i8>,
+    pub report_label: string,
+    pub skip_message: string,
     pub skipped: Skipped,
-    pub counters: MapCounter,
+    pub counters: UserCounters,
 }
 
 impl ThreadManager {
@@ -72,47 +68,44 @@ impl ThreadManagerResult {
         (*this).cpu_time_used = 0.0;
         (*this).manual_time_used = 0.0;
         (*this).complexity_n = 0;
-        <basic_string<i8>>::construct(&raw mut (*this).report_label);
-        <basic_string<i8>>::construct(&raw mut (*this).skip_message);
+        (*this).report_label = string::new();
+        (*this).skip_message = string::new();
         (*this).skipped = Skipped::NotSkipped;
-        MapCounter::construct(&raw mut (*this).counters);
+        UserCounters::construct(&raw mut (*this).counters);
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).iterations = (*p1).iterations;
-        (*this).real_time_used = (*p1).real_time_used;
-        (*this).cpu_time_used = (*p1).cpu_time_used;
-        (*this).manual_time_used = (*p1).manual_time_used;
-        (*this).complexity_n = (*p1).complexity_n;
-        <basic_string<i8>>::assign_str_str_2(&raw mut (*this).report_label, &raw const (*p1).report_label);
-        <basic_string<i8>>::assign_str_str_2(&raw mut (*this).skip_message, &raw const (*p1).skip_message);
-        (*this).skipped = (*p1).skipped;
-        MapCounter::assign::<UniquePtrStringValueTypeTreeNodeCounter>(
-            &raw mut (*this).counters,
-            &raw const (*p1).counters,
-        );
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).iterations = (*other).iterations;
+        (*this).real_time_used = (*other).real_time_used;
+        (*this).cpu_time_used = (*other).cpu_time_used;
+        (*this).manual_time_used = (*other).manual_time_used;
+        (*this).complexity_n = (*other).complexity_n;
+        string::assign_str_str_2(&raw mut (*this).report_label, &raw const (*other).report_label);
+        string::assign_str_str_2(&raw mut (*this).skip_message, &raw const (*other).skip_message);
+        (*this).skipped = (*other).skipped;
+        UserCounters::assign(&raw mut (*this).counters, &raw const (*other).counters);
         this
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).iterations = (*p1).iterations;
-        (*this).real_time_used = (*p1).real_time_used;
-        (*this).cpu_time_used = (*p1).cpu_time_used;
-        (*this).manual_time_used = (*p1).manual_time_used;
-        (*this).complexity_n = (*p1).complexity_n;
-        <basic_string<i8>>::assign_move(&raw mut (*this).report_label, &raw mut (*p1).report_label);
-        <basic_string<i8>>::assign_move(&raw mut (*this).skip_message, &raw mut (*p1).skip_message);
-        (*this).skipped = (*p1).skipped;
-        MapCounter::assign_move(&raw mut (*this).counters, &raw mut (*p1).counters);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).iterations = (*other).iterations;
+        (*this).real_time_used = (*other).real_time_used;
+        (*this).cpu_time_used = (*other).cpu_time_used;
+        (*this).manual_time_used = (*other).manual_time_used;
+        (*this).complexity_n = (*other).complexity_n;
+        string::assign_move(&raw mut (*this).report_label, &raw mut (*other).report_label);
+        string::assign_move(&raw mut (*this).skip_message, &raw mut (*other).skip_message);
+        (*this).skipped = (*other).skipped;
+        UserCounters::assign_move(&raw mut (*this).counters, &raw mut (*other).counters);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        MapCounter::destroy_7(&raw mut (*this).counters);
-        <basic_string<i8>>::destroy(&raw mut (*this).skip_message);
-        <basic_string<i8>>::destroy(&raw mut (*this).report_label);
+        UserCounters::destroy_3(&raw mut (*this).counters);
+        string::destroy(&raw mut (*this).skip_message);
+        string::destroy(&raw mut (*this).report_label);
     }
 }

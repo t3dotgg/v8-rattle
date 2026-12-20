@@ -5,21 +5,21 @@
 // From src/snapshot/shared-heap-serializer.cc, src/snapshot/shared-heap-serializer.h
 
 use crate::include::v8_internal::ExternalPointerTag;
-use crate::lib::vector::VectorObjectTaggedAllocator;
-use crate::src::base::flags::FlagsFooEnum;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::unreachable;
 use crate::src::base::numerics::safe_conversions::checked_cast_usize;
 use crate::src::common::globals::{HeapObjectReferenceType, PtrComprCageBase};
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{Handle, handle};
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::objects::casting::cast;
-use crate::src::objects::compressed_slots::OffHeapCompressedObjectSlot;
+use crate::src::objects::compressed_slots::OffHeapObjectSlot;
 use crate::src::objects::heap_object::{HeapObject, is_internalized_string_heap_object, is_string_heap_object};
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
-use crate::src::objects::slots::{FullObjectSlot, SlotBaseOffHeapObjectSlot};
+use crate::src::objects::slots::{FullObjectSlot, SlotBase};
 use crate::src::objects::string::String;
 use crate::src::objects::string_table::StringTable;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
@@ -87,19 +87,19 @@ pub static SHARED_HEAP_SERIALIZER_VTABLE: rt::Const<(rt::VTable<SharedHeapSerial
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootsSerializer::visit_root_pointers(
                     p0 as *mut RootsSerializer,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -109,7 +109,7 @@ pub static SHARED_HEAP_SERIALIZER_VTABLE: rt::Const<(rt::VTable<SharedHeapSerial
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                RootsSerializer::synchronize(p0 as *mut RootsSerializer, SyncTag::sync_tag(p1))
+                RootsSerializer::synchronize(p0 as *mut RootsSerializer, SyncTag::from_raw(p1))
             },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
             serialize_deferred_object: |p0, p1| unsafe {
@@ -119,7 +119,7 @@ pub static SHARED_HEAP_SERIALIZER_VTABLE: rt::Const<(rt::VTable<SharedHeapSerial
                 SharedHeapSerializer::serialize_object_impl(
                     p0,
                     rt::same_bytes(p1),
-                    SerializerDeserializerSlotType::slot_type(p2),
+                    SerializerDeserializerSlotType::from_raw(p2),
                 )
             },
             must_be_deferred: |p0, p1| unsafe {
@@ -162,9 +162,9 @@ impl SharedHeapSerializer {
         false
     }
 
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, flags: FlagsFooEnum) {
-        RootsSerializer::construct(this as *mut RootsSerializer, isolate, flags, RootIndex::FirstStrongRoot);
-        *(this as *mut *const rt::Table) = &raw const SHARED_HEAP_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, flags: Flags<u32, u32, u32>) {
+        RootsSerializer::construct(this as *mut RootsSerializer, isolate, flags, RootIndex::FIRST_STRONG_ROOT);
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_HEAP_SERIALIZER_VTABLE);
         TrustedSectionSerializer::construct(&raw mut (*this).trusted_serializer, isolate, this as *mut Serializer);
         if Self::should_reconstruct_shared_heap_object_cache_for_testing(this) {
             Self::reconstruct_shared_heap_object_cache_for_testing(this);
@@ -172,7 +172,7 @@ impl SharedHeapSerializer {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const SHARED_HEAP_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_HEAP_SERIALIZER_VTABLE);
         Serializer::output_statistics(this as *mut Serializer, c"SharedHeapSerializer".as_ptr());
         TrustedSectionSerializer::destroy(&raw mut (*this).trusted_serializer);
         RootsSerializer::destroy(this as *mut RootsSerializer);
@@ -228,13 +228,16 @@ impl SharedHeapSerializer {
             let existing_cache = Isolate::shared_heap_object_cache(Isolate::shared_space_isolate(Serializer::isolate(
                 this as *const Serializer,
             )));
-            let existing_cache_size = VectorObjectTaggedAllocator::size(existing_cache);
+            let existing_cache_size = vector::<TaggedObject, allocator<TaggedObject>>::size(existing_cache);
             // This is strictly < because the existing cache contains the terminating
             // undefined value, which the reconstructed cache does not.
             if checked_cast_usize(cache_index) == existing_cache_size.wrapping_sub(1) {
                 let roots = ReadOnlyRoots::from_isolate(Serializer::isolate(this as *const Serializer));
-                TaggedObject::assign(VectorObjectTaggedAllocator::back(existing_cache), obj.deref_heap_object().base);
-                VectorObjectTaggedAllocator::push_back_move_move(
+                TaggedObject::assign(
+                    vector::<TaggedObject, allocator<TaggedObject>>::back_mut(existing_cache),
+                    obj.deref_heap_object().base,
+                );
+                vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(
                     existing_cache,
                     TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base),
                 );
@@ -294,7 +297,7 @@ impl SharedHeapSerializerStringTableVisitor {
     #[inline]
     pub unsafe fn new(serializer: *mut SharedHeapSerializer) -> Self {
         let mut this = Self { base: RootVisitor::new(), serializer };
-        this.base.vptr = &raw const SHARED_HEAP_SERIALIZER_STRING_TABLE_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SHARED_HEAP_SERIALIZER_STRING_TABLE_VISITOR_VTABLE);
         this
     }
 
@@ -314,8 +317,8 @@ impl SharedHeapSerializerStringTableVisitor {
         this: *mut Self,
         root: Root,
         description: *const i8,
-        start: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
-        end: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
+        start: OffHeapObjectSlot,
+        end: OffHeapObjectSlot,
     ) {
         let isolate = Serializer::isolate((*this).serializer as *const Serializer);
         let mut current = start;
@@ -331,7 +334,7 @@ impl SharedHeapSerializerStringTableVisitor {
                     SerializerDeserializerSlotType::AnySlot,
                 );
             }
-            SlotBaseOffHeapObjectSlot::inc(&raw mut current.base.base);
+            SlotBase::<OffHeapObjectSlot, u32, 4>::inc(&raw mut current.base.base);
         }
     }
 }
@@ -364,19 +367,19 @@ pub static SHARED_HEAP_SERIALIZER_STRING_TABLE_VISITOR_VTABLE: rt::Const<(
         visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
             SharedHeapSerializerStringTableVisitor::visit_root_pointers(
                 p0,
-                Root::root(p1),
+                Root::from_raw(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
             )
         },
         visit_root_pointer: |p0, p1, p2, p3| unsafe {
-            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
         },
         visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
             SharedHeapSerializerStringTableVisitor::visit_compressed_root_pointers(
                 p0,
-                Root::root(p1),
+                Root::from_raw(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -385,7 +388,7 @@ pub static SHARED_HEAP_SERIALIZER_STRING_TABLE_VISITOR_VTABLE: rt::Const<(
         visit_running_code: |p0, p1, p2| unsafe {
             RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
         },
-        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
         collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
     },
 },));
@@ -440,10 +443,13 @@ impl SharedHeapSerializer {
         // the end of the cache, since serializing the live Isolate may extend the
         // shared object cache.
         let mut i: usize = 0;
-        let size = VectorObjectTaggedAllocator::size(cache);
+        let size = vector::<TaggedObject, allocator<TaggedObject>>::size(cache);
         while i < size.wrapping_sub(1) {
             let obj = Handle::<HeapObject>::with_object_heap_object(
-                cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(*VectorObjectTaggedAllocator::at(cache, i)),
+                cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(*vector::<
+                    TaggedObject,
+                    allocator<TaggedObject>,
+                >::at_mut(cache, i)),
                 Serializer::isolate(this as *const Serializer),
             );
             RootsSerializer::serialize_in_object_cache(this as *mut RootsSerializer, obj);

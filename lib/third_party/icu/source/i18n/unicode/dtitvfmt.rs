@@ -12,7 +12,7 @@
 //
 // From third_party/icu/source/i18n/unicode/dtitvfmt.h
 
-use crate::imports::destroy_17;
+use crate::imports::dispose_16;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::parsepos::ParsePosition;
 use crate::lib::third_party::icu::source::common::unicode::udisplaycontext::{UDisplayContext, UDisplayContextType};
@@ -29,7 +29,6 @@ use crate::lib::third_party::icu::source::i18n::unicode::smpdtfmt::SimpleDateFor
 use crate::lib::third_party::icu::source::i18n::unicode::timezone::TimeZone;
 use crate::opaque::FormattedDateIntervalData;
 
-/// *
 /// An immutable class containing the result of a date interval formatting operation.
 ///
 /// Instances of this class are immutable and thread-safe.
@@ -55,10 +54,9 @@ pub struct FormattedDateInterval {
 
 impl rt::Destroy for FormattedDateInterval {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FormattedDateInterval) { destroy_17(this) }
+    unsafe fn destroy(this: *mut FormattedDateInterval) { dispose_16(this) }
 }
 
-/// *
 /// DateIntervalFormat is a class for formatting and parsing date
 /// intervals in a language-independent manner.
 /// Only formatting is supported, parsing is not supported.
@@ -247,29 +245,23 @@ impl rt::Destroy for FormattedDateInterval {
 #[derive(Clone, Copy)]
 pub struct DateIntervalFormat {
     pub base: Format,
-    /// *
     /// The interval patterns for this locale.
     pub f_info: *mut DateIntervalInfo,
-    /// *
     /// The DateFormat object used to format single pattern
     pub f_date_format: *mut SimpleDateFormat,
-    /// *
     /// The 2 calendars with the from and to date.
     /// could re-use the calendar in fDateFormat,
     /// but keeping 2 calendars make it clear and clean.
     pub f_from_calendar: *mut Calendar,
     pub f_to_calendar: *mut Calendar,
     pub f_locale: Locale,
-    /// *
     /// Following are interval information relevant (locale) to this formatter.
     pub f_skeleton: UnicodeString,
     pub f_interval_patterns: [PatternInfo; DateIntervalInfo::IPI_MAX_INDEX as usize],
-    /// *
     /// Patterns for fallback formatting.
     pub f_date_pattern: *mut UnicodeString,
     pub f_time_pattern: *mut UnicodeString,
     pub f_date_time_format: *mut UnicodeString,
-    /// *
     /// Other formatting information
     pub f_capitalization_context: UDisplayContext,
 }
@@ -290,7 +282,6 @@ pub struct DateIntervalFormat {
 pub struct PatternInfo {
     pub first_part: UnicodeString,
     pub second_part: UnicodeString,
-    /// *
     /// Whether the first date in interval pattern is later date or not.
     /// Fallback format set the default ordering.
     /// And for a particular interval pattern, the order can be

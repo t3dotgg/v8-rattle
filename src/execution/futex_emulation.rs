@@ -4,43 +4,37 @@
 //
 // From src/execution/futex-emulation.cc, src/execution/futex-emulation.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_isolate;
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_internal::WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::{Maybe, just_move};
+use crate::include::v8_maybe::{Destroy, Maybe, New, just};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_platform::{Platform, TaskRunner, TaskVtable};
+use crate::include::v8_platform::{Platform, Task, TaskRunner, TaskVtable};
 use crate::include::v8_promise::Promise;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::StateTag;
-use crate::lib::atomic::{
-    AtomicBaseBool, AtomicBaseI32, AtomicBaseIsize, AtomicBaseTrue, AtomicI32, AtomicIsize, MEMORY_ORDER_SEQ_CST,
-    __atomic_base, __cxx_atomic_base_impl, atomic,
-};
+use crate::lib::atomic::{AtomicBaseTrue, AtomicBool, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::compare::{CmpUnspecifiedParam, ge};
-use crate::lib::map::{LazySynthThreeWayComparatorHeadAndTailVoid, MapValueCompareHeadAndTailVoidLessVoid};
 use crate::lib::memory::{
-    UniquePtrAsyncState, UniquePtrAsyncWaiterTimeoutTask, UniquePtrResolveAsyncWaiterPromisesTask, UniquePtrTask,
-    default_delete, eq_unique_ptr, make_unique_isolate, shared_ptr, weak_ptr,
+    ConstructWithIsolate, Delete, default_delete, eq_unique_ptr, make_unique_isolate, shared_ptr, unique_ptr, weak_ptr,
 };
 use crate::lib::optional::optional;
 use crate::lib::source_location::{
-    SOURCE_LOCATION_IMPL_317_VALUE, SOURCE_LOCATION_IMPL_388_VALUE, SOURCE_LOCATION_IMPL_748_VALUE, source_location,
+    SOURCE_LOCATION_IMPL_319_VALUE, SOURCE_LOCATION_IMPL_390_VALUE, SOURCE_LOCATION_IMPL_750_VALUE, source_location,
 };
+use crate::lib::tree::{TreeNodeHeadAndTailIsolate, TreeNodeHeadAndTailVoid, __tree_iterator};
 use crate::lib::utility::{make_pair, pair};
+use crate::opaque::__value_type;
 use crate::src::api::api::Utils;
-use crate::src::base::lazy_instance::LeakyObject;
+use crate::src::base::lazy_instance::{Construct_2, LeakyObject};
 use crate::src::base::logging::{check, unreachable};
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{Construct, Mutex};
+use crate::src::base::platform::mutex::Mutex;
 use crate::src::base::platform::time::{TimeConstants, TimeDelta, TimeTicks};
 use crate::src::base::small_map::{
     SmallMapHeadAndTailIsolate, SmallMapHeadAndTailVoid, SmallMapIteratorIsolate, SmallMapIteratorVoid,
 };
-use crate::src::baseline::baseline_batch_compiler;
 use crate::src::common::assert_scope::NoGarbageCollectionMutexGuard;
 use crate::src::common::globals::{AllocationType, NewJSObjectType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
@@ -74,6 +68,7 @@ use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedField;
 use crate::src::roots::roots::ReadOnlyRoots;
+use crate::src::runtime::runtime_wasm::WaitWasmManagedObject;
 use crate::src::tasks::cancelable_task::{Cancelable, CancelableTask, CancelableTaskManager, TryAbortResult};
 use rt::offset_of;
 
@@ -93,19 +88,19 @@ pub struct FutexWaitListNode {
     pub wait_location: *mut rt::c_void,
     /// waiting is std::atomic<bool> to allow safe relaxed reads outside mutex
     /// locks.
-    pub waiting: atomic<bool, AtomicBaseBool>,
+    pub waiting: AtomicBool,
     pub interrupted: bool,
     /// in_sync_wait tracks whether the isolate thread is executing inside a
     /// wait_sync scope. Modified exclusively by the isolate thread itself.
     pub in_sync_wait: bool,
     /// State used for an async wait; nullptr on sync waits.
-    pub async_state: UniquePtrAsyncState,
+    pub async_state: unique_ptr<AsyncState, default_delete<AsyncState>>,
 }
 
 impl FutexWaitListNode {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrAsyncState::destroy_2::<()>(&raw mut (*this).async_state);
+        unique_ptr::<AsyncState, default_delete<AsyncState>>::destroy_2::<()>(&raw mut (*this).async_state);
         ConditionVariable::destroy(&raw mut (*this).cond);
     }
 }
@@ -178,10 +173,10 @@ impl FutexWaitListNode {
         (*this).prev = std::ptr::null_mut::<Self>();
         (*this).next = std::ptr::null_mut::<Self>();
         (*this).wait_location = std::ptr::null_mut::<rt::c_void>();
-        (*this).waiting = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).waiting = AtomicBool::from_d(false);
         (*this).interrupted = false;
         (*this).in_sync_wait = false;
-        (*this).async_state = UniquePtrAsyncState::new();
+        (*this).async_state = unique_ptr::<AsyncState, default_delete<AsyncState>>::new();
     }
 
     #[inline]
@@ -199,10 +194,7 @@ impl FutexWaitListNode {
     pub unsafe fn set_in_sync_wait(this: *mut Self, v: bool) { (*this).in_sync_wait = v; }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for AsyncState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { AsyncState::destroy(this) }
-}
+rt::forward!(AsyncState as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -247,24 +239,9 @@ impl FutexManagedObjectWaitList {
     }
 }
 
-impl New for FutexManagedObjectWaitList {
-    #[inline(always)]
-    unsafe fn new() -> Self { FutexManagedObjectWaitList::new() }
-}
-
-impl AddNode for FutexManagedObjectWaitList {
-    #[inline(always)]
-    unsafe fn add_node(this: *mut Self, node: *mut FutexWaitListNode) {
-        FutexManagedObjectWaitList::add_node(this, node)
-    }
-}
-
-impl RemoveNode for FutexManagedObjectWaitList {
-    #[inline(always)]
-    unsafe fn remove_node(this: *mut Self, node: *mut FutexWaitListNode) {
-        FutexManagedObjectWaitList::remove_node(this, node)
-    }
-}
+rt::forward!(FutexManagedObjectWaitList as New: new() -> Self = Self::new);
+rt::forward!(FutexManagedObjectWaitList as AddNode: add_node(this: *mut Self, node: *mut FutexWaitListNode) = Self::add_node);
+rt::forward!(FutexManagedObjectWaitList as RemoveNode: remove_node(this: *mut Self, node: *mut FutexWaitListNode) = Self::remove_node);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -388,10 +365,7 @@ impl FutexWaitList {
     pub unsafe fn mutex(this: *mut Self) -> *mut Mutex { &raw mut (*this).mutex }
 }
 
-impl Construct for FutexWaitList {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { FutexWaitList::construct(this) }
-}
+rt::forward!(FutexWaitList as Construct_2: construct(this: *mut Self) = Self::construct);
 
 pub unsafe fn get_wait_list() -> *mut FutexWaitList {
     // {get_wait_list} returns the lazily initialized global wait list.
@@ -443,16 +417,23 @@ pub struct ResolveAsyncWaiterPromisesTask {
 }
 
 impl ResolveAsyncWaiterPromisesTask {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const ResolveAsyncWaiterPromisesTaskVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
+}
 
+rt::forward!(ResolveAsyncWaiterPromisesTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ResolveAsyncWaiterPromisesTask {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         CancelableTask::construct(this as *mut CancelableTask, isolate);
-        (*this).base.base_cancelable.vptr =
-            &raw const RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_task.vptr =
-            &raw const RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_cancelable.vptr = rt::table!(RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE);
+        (*this).base.base_task.vptr = rt::table!(RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE, 1);
         (*this).isolate = isolate;
     }
 
@@ -469,6 +450,7 @@ pub struct ResolveAsyncWaiterPromisesTaskVtable {
     pub run_internal: unsafe fn(*mut ResolveAsyncWaiterPromisesTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE: rt::Const<(
     rt::VTable<ResolveAsyncWaiterPromisesTaskVtable>,
     rt::VTable<TaskVtable>,
@@ -512,12 +494,7 @@ pub static RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE: rt::Const<(
     },
 ));
 
-impl baseline_batch_compiler::Construct<Isolate> for ResolveAsyncWaiterPromisesTask {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        ResolveAsyncWaiterPromisesTask::construct(this, isolate)
-    }
-}
+rt::forward!(ResolveAsyncWaiterPromisesTask as ConstructWithIsolate<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -527,9 +504,16 @@ pub struct AsyncWaiterTimeoutTask {
 }
 
 impl AsyncWaiterTimeoutTask {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AsyncWaiterTimeoutTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
+}
 
+rt::forward!(AsyncWaiterTimeoutTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl AsyncWaiterTimeoutTask {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
@@ -537,8 +521,8 @@ impl AsyncWaiterTimeoutTask {
         node: *mut FutexWaitListNode,
     ) {
         CancelableTask::construct_from_cancelable_task_manager(this as *mut CancelableTask, cancelable_task_manager);
-        (*this).base.base_cancelable.vptr = &raw const ASYNC_WAITER_TIMEOUT_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_task.vptr = &raw const ASYNC_WAITER_TIMEOUT_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_cancelable.vptr = rt::table!(ASYNC_WAITER_TIMEOUT_TASK_VTABLE);
+        (*this).base.base_task.vptr = rt::table!(ASYNC_WAITER_TIMEOUT_TASK_VTABLE, 1);
         (*this).node = node;
     }
 
@@ -555,6 +539,7 @@ pub struct AsyncWaiterTimeoutTaskVtable {
     pub run_internal: unsafe fn(*mut AsyncWaiterTimeoutTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ASYNC_WAITER_TIMEOUT_TASK_VTABLE: rt::Const<(
     rt::VTable<AsyncWaiterTimeoutTaskVtable>,
     rt::VTable<TaskVtable>,
@@ -613,25 +598,25 @@ impl FutexEmulation {
             isolate_map,
             &raw const (*(*node).async_state.arrow()).isolate_for_async_waiters,
         );
-        if SmallMapIteratorIsolate::eq(&raw const it, SmallMapHeadAndTailIsolate::end(isolate_map)) {
+        if SmallMapIteratorIsolate::eq::<
+            __tree_iterator<__value_type<*mut Isolate, HeadAndTail>, *mut TreeNodeHeadAndTailIsolate>,
+        >(&raw const it, SmallMapHeadAndTailIsolate::end(isolate_map))
+        {
             // This Isolate doesn't have other Promises to resolve at the moment.
-            SmallMapHeadAndTailIsolate::insert::<(), ()>(
+            SmallMapHeadAndTailIsolate::insert(
                 isolate_map,
-                &pair::<*mut Isolate, HeadAndTail>::from_pair_move_4(&mut make_pair::<*mut Isolate, HeadAndTail>(
+                &pair::<*mut Isolate, HeadAndTail>::from_pair_5(&mut make_pair::<*mut Isolate, HeadAndTail>(
                     (*(*node).async_state.arrow()).isolate_for_async_waiters,
                     HeadAndTail { head: node, tail: node },
                 )),
             );
-            rt::scoped!(
-                UniquePtrResolveAsyncWaiterPromisesTask,
-                task = make_unique_isolate::<Isolate, ResolveAsyncWaiterPromisesTask>(
-                    (*(*node).async_state.arrow()).isolate_for_async_waiters
-                )
-            );
+            rt::scoped!(unique_ptr<ResolveAsyncWaiterPromisesTask, default_delete<ResolveAsyncWaiterPromisesTask>>, task = make_unique_isolate::<Isolate, ResolveAsyncWaiterPromisesTask>((*(*node).async_state.arrow()).isolate_for_async_waiters));
             TaskRunner::post_non_nestable_task(
                 (*(*node).async_state.arrow()).task_runner.arrow(),
-                UniquePtrTask::from_unique_ptr_resolve_async_waiter_promises_task(&raw mut task),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_317_VALUE.p() }),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_resolve_async_waiter_promises_task(
+                    &raw mut task,
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_319_VALUE.p() }),
             );
         } else {
             // Add this Node into the existing list.
@@ -642,16 +627,9 @@ impl FutexEmulation {
     }
 }
 
-pub trait AddNode: Sized {
-    unsafe fn add_node(this: *mut Self, node: *mut FutexWaitListNode);
-}
-
 impl FutexWaitList {
     pub unsafe fn add_node(this: *mut Self, node: *mut FutexWaitListNode) {
-        let pair { first: it, second: inserted } = SmallMapHeadAndTailVoid::insert::<
-            MapValueCompareHeadAndTailVoidLessVoid,
-            LazySynthThreeWayComparatorHeadAndTailVoid,
-        >(
+        let pair { first: it, second: inserted } = SmallMapHeadAndTailVoid::insert(
             &raw mut (*this).location_lists,
             &pair::<*mut rt::c_void, HeadAndTail>::with_u1(
                 (*node).wait_location,
@@ -667,14 +645,7 @@ impl FutexWaitList {
     }
 }
 
-impl AddNode for FutexWaitList {
-    #[inline(always)]
-    unsafe fn add_node(this: *mut Self, node: *mut FutexWaitListNode) { FutexWaitList::add_node(this, node) }
-}
-
-pub trait RemoveNode: Sized {
-    unsafe fn remove_node(this: *mut Self, node: *mut FutexWaitListNode);
-}
+rt::forward!(FutexWaitList as AddNode: add_node(this: *mut Self, node: *mut FutexWaitListNode) = Self::add_node);
 
 impl FutexWaitList {
     pub unsafe fn remove_node(this: *mut Self, node: *mut FutexWaitListNode) {
@@ -691,8 +662,7 @@ impl FutexWaitList {
         } else {
             // Otherwise we have to lookup in the list to find the head and tail
             // pointers.
-            let it =
-                SmallMapHeadAndTailVoid::find_void(&raw mut (*this).location_lists, &raw const (*node).wait_location);
+            let it = SmallMapHeadAndTailVoid::find(&raw mut (*this).location_lists, &raw const (*node).wait_location);
             if !(*node).prev.is_null() {
                 (*(*node).prev).next = std::ptr::null_mut::<FutexWaitListNode>();
                 (*SmallMapIteratorVoid::arrow(&raw const it)).second.tail = (*node).prev;
@@ -707,9 +677,17 @@ impl FutexWaitList {
     }
 }
 
-impl RemoveNode for FutexWaitList {
+rt::forward!(FutexWaitList as RemoveNode: remove_node(this: *mut Self, node: *mut FutexWaitListNode) = Self::remove_node);
+
+impl WaitReturnValue {
+    // The one with this number, if there is one.
     #[inline(always)]
-    unsafe fn remove_node(this: *mut Self, node: *mut FutexWaitListNode) { FutexWaitList::remove_node(this, node) }
+    pub const fn try_from_raw(number: i32) -> Option<Self> {
+        if number < Self::Ok as i32 || number > Self::TimedOut as i32 {
+            return None;
+        }
+        Some(unsafe { std::mem::transmute(number) })
+    }
 }
 
 #[repr(i32)]
@@ -723,10 +701,20 @@ pub enum WaitReturnValue {
 pub unsafe fn wait_js_translate_return(isolate: *mut Isolate, res: TaggedObject) -> TaggedObject {
     if is_smi_object(res) {
         let val = Smi::to_int(res);
-        match val {
-            0 /* kOk */ => return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).ok_string().base.base.base),
-            1 /* kNotEqualValue */ => return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).not_equal_string().base.base.base),
-            2 /* kTimedOut */ => return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).timed_out_string().base.base.base),
+        match WaitReturnValue::try_from_raw(val) {
+            Some(WaitReturnValue::Ok) => {
+                return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).ok_string().base.base.base);
+            }
+            Some(WaitReturnValue::NotEqualValue) => {
+                return TaggedObject::from_tagged_impl(
+                    ReadOnlyRoots::from_isolate(isolate).not_equal_string().base.base.base,
+                );
+            }
+            Some(WaitReturnValue::TimedOut) => {
+                return TaggedObject::from_tagged_impl(
+                    ReadOnlyRoots::from_isolate(isolate).timed_out_string().base.base.base,
+                );
+            }
             _ => {
                 unreachable!();
             }
@@ -912,7 +900,7 @@ impl FutexEmulation {
             timeout_time,
             expected_value,
             loaded_control_value,
-            optional::<*mut rt::c_void>::new_4(),
+            optional::<*mut rt::c_void>::new_2(),
         )
         .deref_object()
     }
@@ -1044,7 +1032,7 @@ impl FutexEmulation {
         if wait_location.to_bool() {
             (*node).wait_location = *optional::<*mut rt::c_void>::deref_mut(&raw mut wait_location);
         }
-        atomic::<bool, AtomicBaseBool>::assign(&raw mut (*node).waiting, true);
+        AtomicBool::assign(&raw mut (*node).waiting, true);
         <WaitList as AddNode>::add_node(wait_list, node);
         loop {
             if (*node).interrupted {
@@ -1078,7 +1066,7 @@ impl FutexEmulation {
                 // An interrupt occurred while the mutex was unlocked. Don't wait yet.
                 continue;
             }
-            if !AtomicBaseBool::to_bool(&raw const (*node).waiting.base) {
+            if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*node).waiting.base) {
                 // We were woken via Wake.
                 result = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
                     Smi::from_int(WaitReturnValue::Ok as i32),
@@ -1107,7 +1095,7 @@ impl FutexEmulation {
             }
             // Spurious wakeup, interrupt or timeout.
         }
-        atomic::<bool, AtomicBaseBool>::assign(&raw mut (*node).waiting, false);
+        AtomicBool::assign(&raw mut (*node).waiting, false);
         <WaitList as RemoveNode>::remove_node(wait_list, node);
         result
     }
@@ -1136,7 +1124,7 @@ impl FutexEmulation {
         if wait_location.to_bool() {
             (*node).wait_location = *optional::<*mut rt::c_void>::deref_mut(&raw mut wait_location);
         }
-        atomic::<bool, AtomicBaseBool>::assign(&raw mut (*node).waiting, true);
+        AtomicBool::assign(&raw mut (*node).waiting, true);
         <WaitList as AddNode>::add_node(wait_list, node);
         loop {
             if (*node).interrupted {
@@ -1170,7 +1158,7 @@ impl FutexEmulation {
                 // An interrupt occurred while the mutex was unlocked. Don't wait yet.
                 continue;
             }
-            if !AtomicBaseBool::to_bool(&raw const (*node).waiting.base) {
+            if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*node).waiting.base) {
                 // We were woken via Wake.
                 result = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
                     Smi::from_int(WaitReturnValue::Ok as i32),
@@ -1199,24 +1187,11 @@ impl FutexEmulation {
             }
             // Spurious wakeup, interrupt or timeout.
         }
-        atomic::<bool, AtomicBaseBool>::assign(&raw mut (*node).waiting, false);
+        AtomicBool::assign(&raw mut (*node).waiting, false);
         <WaitList as RemoveNode>::remove_node(wait_list, node);
         result
     }
-}
 
-pub trait WaitWasmManagedObject<T>: Sized {
-    unsafe fn wait_wasm_managed_object(
-        isolate: *mut Isolate,
-        object: TaggedHeapObject,
-        offset: i32,
-        waitqueue: Tagged<Managed<FutexManagedObjectWaitList>>,
-        expected_value: T,
-        rel_timeout_ns: isize,
-    ) -> TaggedObject;
-}
-
-impl FutexEmulation {
     pub unsafe fn wait_wasm_managed_object_object(
         isolate: *mut Isolate,
         object: TaggedHeapObject,
@@ -1276,72 +1251,9 @@ impl FutexEmulation {
             timeout_time,
             expected_value,
             loaded_control_value,
-            optional::<*mut rt::c_void>::new_4(),
+            optional::<*mut rt::c_void>::new_2(),
         )
         .deref_object()
-    }
-}
-
-impl WaitWasmManagedObject<i32> for FutexEmulation {
-    #[inline(always)]
-    unsafe fn wait_wasm_managed_object(
-        isolate: *mut Isolate,
-        object: TaggedHeapObject,
-        offset: i32,
-        waitqueue: Tagged<Managed<FutexManagedObjectWaitList>>,
-        expected_value: i32,
-        rel_timeout_ns: isize,
-    ) -> TaggedObject {
-        FutexEmulation::wait_wasm_managed_object::<i32>(
-            isolate,
-            object,
-            offset,
-            waitqueue,
-            expected_value,
-            rel_timeout_ns,
-        )
-    }
-}
-
-impl WaitWasmManagedObject<isize> for FutexEmulation {
-    #[inline(always)]
-    unsafe fn wait_wasm_managed_object(
-        isolate: *mut Isolate,
-        object: TaggedHeapObject,
-        offset: i32,
-        waitqueue: Tagged<Managed<FutexManagedObjectWaitList>>,
-        expected_value: isize,
-        rel_timeout_ns: isize,
-    ) -> TaggedObject {
-        FutexEmulation::wait_wasm_managed_object::<isize>(
-            isolate,
-            object,
-            offset,
-            waitqueue,
-            expected_value,
-            rel_timeout_ns,
-        )
-    }
-}
-
-impl WaitWasmManagedObject<TaggedObject> for FutexEmulation {
-    #[inline(always)]
-    unsafe fn wait_wasm_managed_object(
-        isolate: *mut Isolate,
-        object: TaggedHeapObject,
-        offset: i32,
-        waitqueue: Tagged<Managed<FutexManagedObjectWaitList>>,
-        expected_value: TaggedObject,
-        rel_timeout_ns: isize,
-    ) -> TaggedObject {
-        FutexEmulation::wait_wasm_managed_object_object(
-            isolate,
-            object,
-            offset,
-            waitqueue,
-            expected_value,
-            rel_timeout_ns,
-        )
     }
 }
 
@@ -1357,6 +1269,30 @@ pub trait WaitSyncImpl<WaitList, T>: Sized {
         loaded_value: T,
         wait_location: optional<*mut rt::c_void>,
     ) -> DirectHandle<Object>;
+}
+
+rt::forward!(FutexEmulation as WaitWasmManagedObject<i32>: wait_wasm_managed_object(isolate: *mut Isolate, object: TaggedHeapObject, offset: i32, waitqueue: Tagged<Managed<FutexManagedObjectWaitList>>, expected_value: i32, rel_timeout_ns: isize) -> TaggedObject = Self::wait_wasm_managed_object::<i32>);
+rt::forward!(FutexEmulation as WaitWasmManagedObject<isize>: wait_wasm_managed_object(isolate: *mut Isolate, object: TaggedHeapObject, offset: i32, waitqueue: Tagged<Managed<FutexManagedObjectWaitList>>, expected_value: isize, rel_timeout_ns: isize) -> TaggedObject = Self::wait_wasm_managed_object::<isize>);
+rt::forward!(FutexEmulation as WaitWasmManagedObject<TaggedObject>: wait_wasm_managed_object(isolate: *mut Isolate, object: TaggedHeapObject, offset: i32, waitqueue: Tagged<Managed<FutexManagedObjectWaitList>>, expected_value: TaggedObject, rel_timeout_ns: isize) -> TaggedObject = Self::wait_wasm_managed_object_object);
+
+pub trait WaitAsync<T>: Sized {
+    unsafe fn wait_async(
+        isolate: *mut Isolate,
+        array_buffer: DirectHandle<JSArrayBuffer>,
+        addr: usize,
+        value: T,
+        use_timeout: bool,
+        rel_timeout_ns: isize,
+        call_type: FutexEmulationCallType,
+    ) -> TaggedObject;
+}
+
+pub trait AddNode: Sized {
+    unsafe fn add_node(this: *mut Self, node: *mut FutexWaitListNode);
+}
+
+pub trait RemoveNode: Sized {
+    unsafe fn remove_node(this: *mut Self, node: *mut FutexWaitListNode);
 }
 
 impl FutexEmulation {
@@ -1381,7 +1317,7 @@ impl FutexEmulation {
         if wait_location.to_bool() {
             (*node).wait_location = *optional::<*mut rt::c_void>::deref_mut(&raw mut wait_location);
         }
-        atomic::<bool, AtomicBaseBool>::assign(&raw mut (*node).waiting, true);
+        AtomicBool::assign(&raw mut (*node).waiting, true);
         FutexManagedObjectWaitList::add_node(wait_list, node);
         loop {
             if (*node).interrupted {
@@ -1415,7 +1351,7 @@ impl FutexEmulation {
                 // An interrupt occurred while the mutex was unlocked. Don't wait yet.
                 continue;
             }
-            if !AtomicBaseBool::to_bool(&raw const (*node).waiting.base) {
+            if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*node).waiting.base) {
                 // We were woken via Wake.
                 result = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
                     Smi::from_int(WaitReturnValue::Ok as i32),
@@ -1444,7 +1380,7 @@ impl FutexEmulation {
             }
             // Spurious wakeup, interrupt or timeout.
         }
-        atomic::<bool, AtomicBaseBool>::assign(&raw mut (*node).waiting, false);
+        AtomicBool::assign(&raw mut (*node).waiting, false);
         FutexManagedObjectWaitList::remove_node(wait_list, node);
         result
     }
@@ -1532,7 +1468,7 @@ impl FutexWaitListNode {
         (*this).prev = std::ptr::null_mut::<Self>();
         (*this).next = std::ptr::null_mut::<Self>();
         (*this).wait_location = wait_location;
-        (*this).waiting = atomic::<bool, AtomicBaseBool>::from_d(true);
+        (*this).waiting = AtomicBool::from_d(true);
         (*this).interrupted = false;
         (*this).in_sync_wait = false;
         (*this).async_state = {
@@ -1553,18 +1489,6 @@ impl FutexWaitListNode {
             make_unique_async_state(isolate, a, &raw mut backing_store, a_2, a_3)
         };
     }
-}
-
-pub trait WaitAsync<T>: Sized {
-    unsafe fn wait_async(
-        isolate: *mut Isolate,
-        array_buffer: DirectHandle<JSArrayBuffer>,
-        addr: usize,
-        value: T,
-        use_timeout: bool,
-        rel_timeout_ns: isize,
-        call_type: FutexEmulationCallType,
-    ) -> TaggedObject;
 }
 
 impl FutexEmulation {
@@ -1602,8 +1526,11 @@ impl FutexEmulation {
             // 16. Perform EnterCriticalSection(WL).
             let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list)));
             // 17. Let w be ! AtomicLoad(typedArray, i).
-            let p = wait_location as *mut AtomicI32;
-            let loaded_value = AtomicBaseI32::load(&raw const (*p).base.base, MEMORY_ORDER_SEQ_CST);
+            let p = wait_location as *mut atomic<i32, AtomicBaseTrue<i32>>;
+            let loaded_value = __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+                &raw const (*p).base.base,
+                MEMORY_ORDER_SEQ_CST,
+            );
             if loaded_value != value {
                 result_kind = ResultKind::NotEqual;
             } else if use_timeout && rel_timeout_ns == 0 {
@@ -1620,20 +1547,16 @@ impl FutexEmulation {
                 );
                 if use_timeout {
                     (*(*node).async_state.arrow()).timeout_time = TimeTicks::now().base.add(rel_timeout);
-                    rt::scoped!(
-                        UniquePtrAsyncWaiterTimeoutTask,
-                        task = make_unique_async_waiter_timeout_task(
-                            Isolate::cancelable_task_manager((*(*node).async_state.arrow()).isolate_for_async_waiters),
-                            node
-                        )
-                    );
+                    rt::scoped!(unique_ptr<AsyncWaiterTimeoutTask, default_delete<AsyncWaiterTimeoutTask>>, task = make_unique_async_waiter_timeout_task(Isolate::cancelable_task_manager((*(*node).async_state.arrow()).isolate_for_async_waiters), node));
                     (*(*node).async_state.arrow()).timeout_task_id =
                         Cancelable::id(&raw mut (*task.arrow()).base.base_cancelable);
                     TaskRunner::post_non_nestable_delayed_task(
                         (*(*node).async_state.arrow()).task_runner.arrow(),
-                        UniquePtrTask::from_unique_ptr_async_waiter_timeout_task(&raw mut task),
+                        unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_async_waiter_timeout_task(
+                            &raw mut task,
+                        ),
                         TimeDelta::in_seconds_f(&raw const rel_timeout),
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_748_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_750_VALUE.p() }),
                     );
                 }
                 FutexWaitList::add_node(wait_list, node);
@@ -1651,8 +1574,8 @@ impl FutexEmulation {
                 //   d. Perform ! CreateDataPropertyOrThrow(resultObject, "value",
                 //     "not-equal").
                 //   e. Return resultObject.
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_false(FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->false_value(), Just(kDontThrow)) .FromJust()");
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::not_equal_string::<Isolate>(factory as *mut FactoryBase<Factory>)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->value_string(), factory->not_equal_string(), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_false(FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->false_value(), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::not_equal_string::<Isolate>(factory as *mut FactoryBase<Factory>)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->value_string(), factory->not_equal_string(), Just(kDontThrow)) .FromJust()");
             }
             ResultKind::TimedOut => {
                 // 19. If t is 0 and mode is async, then
@@ -1661,8 +1584,8 @@ impl FutexEmulation {
                 //   d. Perform ! CreateDataPropertyOrThrow(resultObject, "value",
                 //     "timed-out").
                 //   e. Return resultObject.
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_false(FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->false_value(), Just(kDontThrow)) .FromJust()");
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::timed_out_string::<Isolate>(factory as *mut FactoryBase<Factory>)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->value_string(), factory->timed_out_string(), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_false(FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->false_value(), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::timed_out_string::<Isolate>(factory as *mut FactoryBase<Factory>)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->value_string(), factory->timed_out_string(), Just(kDontThrow)) .FromJust()");
             }
             ResultKind::Async => {
                 // Add the Promise into the NativeContext's atomics_waitasync_promises
@@ -1688,8 +1611,8 @@ impl FutexEmulation {
                 // 27. Perform ! CreateDataPropertyOrThrow(resultObject, "value",
                 // promiseCapability.[[Promise]]).
                 // 28. Return resultObject.
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_true(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->true_value(), Just(kDontThrow)) .FromJust()");
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle_js_promise(promise_capability), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, result, factory->value_string(), promise_capability, Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_true(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->true_value(), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle_js_promise(promise_capability), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, result, factory->value_string(), promise_capability, Just(kDontThrow)) .FromJust()");
             }
         }
         TaggedObject::from_tagged_impl(result.deref().base.base)
@@ -1729,8 +1652,11 @@ impl FutexEmulation {
             // 16. Perform EnterCriticalSection(WL).
             let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list)));
             // 17. Let w be ! AtomicLoad(typedArray, i).
-            let p = wait_location as *mut AtomicIsize;
-            let loaded_value = AtomicBaseIsize::load(&raw const (*p).base.base, MEMORY_ORDER_SEQ_CST);
+            let p = wait_location as *mut atomic<isize, AtomicBaseTrue<isize>>;
+            let loaded_value = __atomic_base::<isize, __cxx_atomic_base_impl<isize>>::load(
+                &raw const (*p).base.base,
+                MEMORY_ORDER_SEQ_CST,
+            );
             if loaded_value != value {
                 result_kind = ResultKind::NotEqual;
             } else if use_timeout && rel_timeout_ns == 0 {
@@ -1747,20 +1673,16 @@ impl FutexEmulation {
                 );
                 if use_timeout {
                     (*(*node).async_state.arrow()).timeout_time = TimeTicks::now().base.add(rel_timeout);
-                    rt::scoped!(
-                        UniquePtrAsyncWaiterTimeoutTask,
-                        task = make_unique_async_waiter_timeout_task(
-                            Isolate::cancelable_task_manager((*(*node).async_state.arrow()).isolate_for_async_waiters),
-                            node
-                        )
-                    );
+                    rt::scoped!(unique_ptr<AsyncWaiterTimeoutTask, default_delete<AsyncWaiterTimeoutTask>>, task = make_unique_async_waiter_timeout_task(Isolate::cancelable_task_manager((*(*node).async_state.arrow()).isolate_for_async_waiters), node));
                     (*(*node).async_state.arrow()).timeout_task_id =
                         Cancelable::id(&raw mut (*task.arrow()).base.base_cancelable);
                     TaskRunner::post_non_nestable_delayed_task(
                         (*(*node).async_state.arrow()).task_runner.arrow(),
-                        UniquePtrTask::from_unique_ptr_async_waiter_timeout_task(&raw mut task),
+                        unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_async_waiter_timeout_task(
+                            &raw mut task,
+                        ),
                         TimeDelta::in_seconds_f(&raw const rel_timeout),
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_388_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_390_VALUE.p() }),
                     );
                 }
                 FutexWaitList::add_node(wait_list, node);
@@ -1778,8 +1700,8 @@ impl FutexEmulation {
                 //   d. Perform ! CreateDataPropertyOrThrow(resultObject, "value",
                 //     "not-equal").
                 //   e. Return resultObject.
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_false(FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->false_value(), Just(kDontThrow)) .FromJust()");
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::not_equal_string::<Isolate>(factory as *mut FactoryBase<Factory>)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->value_string(), factory->not_equal_string(), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_false(FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->false_value(), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::not_equal_string::<Isolate>(factory as *mut FactoryBase<Factory>)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->value_string(), factory->not_equal_string(), Just(kDontThrow)) .FromJust()");
             }
             ResultKind::TimedOut => {
                 // 19. If t is 0 and mode is async, then
@@ -1788,8 +1710,8 @@ impl FutexEmulation {
                 //   d. Perform ! CreateDataPropertyOrThrow(resultObject, "value",
                 //     "timed-out").
                 //   e. Return resultObject.
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_false(FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->false_value(), Just(kDontThrow)) .FromJust()");
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::timed_out_string::<Isolate>(factory as *mut FactoryBase<Factory>)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->value_string(), factory->timed_out_string(), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_false(FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->false_value(), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::timed_out_string::<Isolate>(factory as *mut FactoryBase<Factory>)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->value_string(), factory->timed_out_string(), Just(kDontThrow)) .FromJust()");
             }
             ResultKind::Async => {
                 // Add the Promise into the NativeContext's atomics_waitasync_promises
@@ -1815,43 +1737,16 @@ impl FutexEmulation {
                 // 27. Perform ! CreateDataPropertyOrThrow(resultObject, "value",
                 // promiseCapability.[[Promise]]).
                 // 28. Return resultObject.
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_true(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->true_value(), Just(kDontThrow)) .FromJust()");
-                check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle_js_promise(promise_capability), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, result, factory->value_string(), promise_capability, Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::async_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_true(FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, result, factory->async_string(), factory->true_value(), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(result), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle_js_promise(promise_capability), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, result, factory->value_string(), promise_capability, Just(kDontThrow)) .FromJust()");
             }
         }
         TaggedObject::from_tagged_impl(result.deref().base.base)
     }
 }
 
-impl WaitAsync<i32> for FutexEmulation {
-    #[inline(always)]
-    unsafe fn wait_async(
-        isolate: *mut Isolate,
-        array_buffer: DirectHandle<JSArrayBuffer>,
-        addr: usize,
-        value: i32,
-        use_timeout: bool,
-        rel_timeout_ns: isize,
-        call_type: FutexEmulationCallType,
-    ) -> TaggedObject {
-        FutexEmulation::wait_async_i32(isolate, array_buffer, addr, value, use_timeout, rel_timeout_ns, call_type)
-    }
-}
-
-impl WaitAsync<isize> for FutexEmulation {
-    #[inline(always)]
-    unsafe fn wait_async(
-        isolate: *mut Isolate,
-        array_buffer: DirectHandle<JSArrayBuffer>,
-        addr: usize,
-        value: isize,
-        use_timeout: bool,
-        rel_timeout_ns: isize,
-        call_type: FutexEmulationCallType,
-    ) -> TaggedObject {
-        FutexEmulation::wait_async_isize(isolate, array_buffer, addr, value, use_timeout, rel_timeout_ns, call_type)
-    }
-}
+rt::forward!(FutexEmulation as WaitAsync<i32>: wait_async(isolate: *mut Isolate, array_buffer: DirectHandle<JSArrayBuffer>, addr: usize, value: i32, use_timeout: bool, rel_timeout_ns: isize, call_type: FutexEmulationCallType) -> TaggedObject = Self::wait_async_i32);
+rt::forward!(FutexEmulation as WaitAsync<isize>: wait_async(isolate: *mut Isolate, array_buffer: DirectHandle<JSArrayBuffer>, addr: usize, value: isize, use_timeout: bool, rel_timeout_ns: isize, call_type: FutexEmulationCallType) -> TaggedObject = Self::wait_async_isize);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1877,13 +1772,16 @@ impl FutexEmulation {
         let wait_list = get_wait_list();
         let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list)));
         let location_lists = &raw mut (*wait_list).location_lists;
-        let it = SmallMapHeadAndTailVoid::find_void(location_lists, &raw const wait_location);
-        if SmallMapIteratorVoid::eq(&raw const it, SmallMapHeadAndTailVoid::end(location_lists)) {
+        let it = SmallMapHeadAndTailVoid::find(location_lists, &raw const wait_location);
+        if SmallMapIteratorVoid::eq::<
+            __tree_iterator<__value_type<*mut rt::c_void, HeadAndTail>, *mut TreeNodeHeadAndTailVoid>,
+        >(&raw const it, SmallMapHeadAndTailVoid::end(location_lists))
+        {
             return num_waiters_woken;
         }
         let mut node = (*SmallMapIteratorVoid::arrow(&raw const it)).second.head;
         while !node.is_null() && num_waiters_to_wake > 0 {
-            if !AtomicBaseBool::to_bool(&raw const (*node).waiting.base) {
+            if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*node).waiting.base) {
                 node = (*node).next;
                 continue;
             }
@@ -1900,7 +1798,7 @@ impl FutexEmulation {
             let matching_backing_store =
                 !FutexWaitListNode::is_async(node) || !(*(*node).async_state.arrow()).backing_store.expired();
             if matching_backing_store {
-                atomic::<bool, AtomicBaseBool>::assign(&raw mut (*node).waiting, false);
+                AtomicBool::assign(&raw mut (*node).waiting, false);
                 // Retrieve the next node to iterate before calling notify_async_waiter,
                 // since notify_async_waiter will take the node out of the linked list.
                 let next_node = (*node).next;
@@ -1937,7 +1835,7 @@ impl FutexEmulation {
                 // a new BackingStore has been created in the same memory area where the
                 // deleted BackingStore was.
                 (*(*node).async_state.arrow()).waiting_for_main_thread_cleanup = true;
-                atomic::<bool, AtomicBaseBool>::assign(&raw mut (*node).waiting, false);
+                AtomicBool::assign(&raw mut (*node).waiting, false);
                 // This will schedule a task to call resolve_async_waiter_promises, which
                 // will then delete the node.
                 Self::notify_async_waiter(node);
@@ -1965,11 +1863,11 @@ impl FutexEmulation {
         let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(get_wait_list())));
         let mut node = (*ManagedPtr::<FutexManagedObjectWaitList>::arrow(&raw mut wait_list)).head;
         while !node.is_null() && num_waiters_to_wake > 0 {
-            if !AtomicBaseBool::to_bool(&raw const (*node).waiting.base) {
+            if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*node).waiting.base) {
                 node = (*node).next;
                 continue;
             }
-            atomic::<bool, AtomicBaseBool>::assign(&raw mut (*node).waiting, false);
+            AtomicBool::assign(&raw mut (*node).waiting, false);
             // WaitSyncImpl will remove the node from the list.
             ConditionVariable::notify_one(&raw mut (*node).cond);
             node = (*node).next;
@@ -2122,7 +2020,7 @@ impl FutexEmulation {
         {
             let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list)));
             (*(*node).async_state.arrow()).timeout_task_id = CancelableTaskManager::INVALID_TASK_ID;
-            if !AtomicBaseBool::to_bool(&raw const (*node).waiting.base) {
+            if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*node).waiting.base) {
                 // If the Node is not waiting, it's already scheduled to have its Promise
                 // resolved. Ignore the timeout.
                 return;
@@ -2151,7 +2049,10 @@ impl FutexEmulation {
         // will be cancelled by Isolate::deinit.
         let location_lists = &raw mut (*wait_list).location_lists;
         let mut it = SmallMapHeadAndTailVoid::begin(location_lists);
-        while !SmallMapIteratorVoid::eq(&raw const it, SmallMapHeadAndTailVoid::end(location_lists)) {
+        while !SmallMapIteratorVoid::eq::<
+            __tree_iterator<__value_type<*mut rt::c_void, HeadAndTail>, *mut TreeNodeHeadAndTailVoid>,
+        >(&raw const it, SmallMapHeadAndTailVoid::end(location_lists))
+        {
             let head = &raw mut (*SmallMapIteratorVoid::arrow(&raw const it)).second.head;
             let tail = &raw mut (*SmallMapIteratorVoid::arrow(&raw const it)).second.tail;
             FutexWaitList::delete_nodes_for_isolate(isolate, head, tail);
@@ -2164,7 +2065,10 @@ impl FutexEmulation {
         }
         let isolate_map = &raw mut (*wait_list).isolate_promises_to_resolve;
         let mut it = SmallMapHeadAndTailIsolate::find(isolate_map, &raw const isolate);
-        if !SmallMapIteratorIsolate::eq(&raw const it, SmallMapHeadAndTailIsolate::end(isolate_map)) {
+        if !SmallMapIteratorIsolate::eq::<
+            __tree_iterator<__value_type<*mut Isolate, HeadAndTail>, *mut TreeNodeHeadAndTailIsolate>,
+        >(&raw const it, SmallMapHeadAndTailIsolate::end(isolate_map))
+        {
             let mut node = (*SmallMapIteratorIsolate::arrow(&raw const it)).second.head;
             while !node.is_null() {
                 (*(*node).async_state.arrow()).timeout_task_id = CancelableTaskManager::INVALID_TASK_ID;
@@ -2183,14 +2087,17 @@ impl FutexEmulation {
         let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list)));
         let mut num_waiters: i32 = 0;
         let location_lists = &raw mut (*wait_list).location_lists;
-        let it = SmallMapHeadAndTailVoid::find_void(location_lists, &raw const wait_location);
-        if SmallMapIteratorVoid::eq(&raw const it, SmallMapHeadAndTailVoid::end(location_lists)) {
+        let it = SmallMapHeadAndTailVoid::find(location_lists, &raw const wait_location);
+        if SmallMapIteratorVoid::eq::<
+            __tree_iterator<__value_type<*mut rt::c_void, HeadAndTail>, *mut TreeNodeHeadAndTailVoid>,
+        >(&raw const it, SmallMapHeadAndTailVoid::end(location_lists))
+        {
             return num_waiters;
         }
         let mut node = (*SmallMapIteratorVoid::arrow(&raw const it)).second.head;
         while !node.is_null() {
             'next: {
-                if !AtomicBaseBool::to_bool(&raw const (*node).waiting.base) {
+                if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*node).waiting.base) {
                     break 'next;
                 }
                 if FutexWaitListNode::is_async(node) {
@@ -2216,12 +2123,15 @@ impl FutexEmulation {
         let isolate_map = &raw mut (*wait_list).isolate_promises_to_resolve;
         let mut begin = SmallMapHeadAndTailIsolate::begin(isolate_map);
         let end = SmallMapHeadAndTailIsolate::end(isolate_map);
-        while !SmallMapIteratorIsolate::eq(&raw const begin, end) {
+        while !SmallMapIteratorIsolate::eq::<
+            __tree_iterator<__value_type<*mut Isolate, HeadAndTail>, *mut TreeNodeHeadAndTailIsolate>,
+        >(&raw const begin, end)
+        {
             let it = SmallMapIteratorIsolate::deref(&raw const begin) as *const pair<*mut Isolate, HeadAndTail>;
             let mut node = (*it).second.head;
             while !node.is_null() {
                 'next: {
-                    if AtomicBaseBool::to_bool(&raw const (*node).waiting.base) {
+                    if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*node).waiting.base) {
                         break 'next;
                     }
                     if wait_location != (*node).wait_location {
@@ -2256,3 +2166,9 @@ impl FutexWaitList {
         false
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/execution/futex_emulation.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

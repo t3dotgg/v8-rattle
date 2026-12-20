@@ -4,65 +4,36 @@
 //
 // From src/execution/simulator.h
 
-use crate::src::execution::simulator;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::simulator::{
-    GeneratedCodeF32F32, GeneratedCodeF32I32, GeneratedCodeF32I32F32, GeneratedCodeF32PtrF32,
-    GeneratedCodeF32PtrF32F32, GeneratedCodeF32PtrI32, GeneratedCodeF32U32, GeneratedCodeF64F64,
-    GeneratedCodeF64F64F64, GeneratedCodeF64F64F64_2, GeneratedCodeF64I32, GeneratedCodeF64Isize,
-    GeneratedCodeF64IsizeF64, GeneratedCodeF64IsizeF64_2, GeneratedCodeF64IsizeIsize, GeneratedCodeF64PtrF64,
-    GeneratedCodeF64PtrF64F64, GeneratedCodeF64PtrU16, GeneratedCodeF64U32, GeneratedCodeI16, GeneratedCodeI16Ptr,
-    GeneratedCodeI32I32, GeneratedCodeI32I32I32, GeneratedCodeI32I32Ptr, GeneratedCodeI32I32U32, GeneratedCodeI32I32_2,
-    GeneratedCodeI32Ptr, GeneratedCodeI32U32I32, GeneratedCodeI32U32U32, GeneratedCodeI32Void, GeneratedCodeI8,
-    GeneratedCodeI8PtrI16, GeneratedCodeI8PtrI8, GeneratedCodeI8PtrI8I16, GeneratedCodeIsizeF64,
-    GeneratedCodeIsizeIsizeF64, GeneratedCodeIsizeIsizeI32, GeneratedCodeIsizeIsizeIsize,
-    GeneratedCodeIsizeIsizeIsize_2, GeneratedCodeIsizeIsizeIsize_3, GeneratedCodeIsizeIsizeIsize_4,
-    GeneratedCodeIsizeIsizePtr, GeneratedCodeIsizePtr, GeneratedCodeIsize_2, GeneratedCodeU16I16, GeneratedCodeU16U16,
-    GeneratedCodeU16U32, GeneratedCodeU32, GeneratedCodeU32I32, GeneratedCodeU32Ptr, GeneratedCodeU32U32,
-    GeneratedCodeU32U32F32, GeneratedCodeU32U32U32, GeneratedCodeU32U32U32_2, GeneratedCodeU32U32U32_3,
-    GeneratedCodeU8, GeneratedCodeUsize, GeneratedCodeUsizePtrI32, GeneratedCodeUsizePtrI32Usize,
-    GeneratedCodeUsizePtrUsize, GeneratedCodeUsizeUsizeU32, GeneratedCodeVoidI32, GeneratedCodeVoidI32_2,
-    GeneratedCodeVoidVoid, GeneratedCodeVoidVoidI32_2, GeneratedCodeVoidVoidVoid, GeneratedCodeVoidVoidVoid_2,
-    GeneratedCodeVoidVoid_2, GeneratedCode_3, GeneratedCode_4,
+    GeneratedCode, GeneratedCodeF32, GeneratedCodeF64F64, GeneratedCodeF64Isize, GeneratedCodeF64IsizeF64,
+    GeneratedCodeF64IsizeIsize, GeneratedCodeF64IsizeIsize_2, GeneratedCodeF64IsizeIsize_3, GeneratedCodeF64U32,
+    GeneratedCodeI16, GeneratedCodeI32Ptr, GeneratedCodeI8, GeneratedCodeIsizeF64, GeneratedCodeIsizeF64F64,
+    GeneratedCodeIsizeF64Isize, GeneratedCodeIsizeIsize, GeneratedCodeIsizeIsize_2, GeneratedCodeIsizePtr,
+    GeneratedCodeU32F32, GeneratedCodeU32U32, GeneratedCodeUsizePtr, GeneratedCodeUsizeU32, GeneratedCodeVoid,
+    GeneratedCodeVoidVoid,
 };
 
-/// Use this class either as {GeneratedCode<ret, arg1, arg2>} or
-/// {GeneratedCode<ret(arg1, arg2)>} (see specialization below).
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratedCodeVoidVoidI32 {
-    pub isolate: *mut Isolate,
-    pub fn_ptr:
-        Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GeneratedCodeIsizeF64F64 {
-    pub isolate: *mut Isolate,
-    pub fn_ptr: Option<unsafe fn(isize, f64, isize, f64, isize, f64, isize, f64, isize, f64, isize) -> isize>,
-}
-
-impl GeneratedCodeI32Ptr {
+impl GeneratedCode<unsafe fn(*mut i32, *mut i32) -> bool> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut i32, args_2: *mut i32) -> bool {
-        rt::call_machine_code::<bool, (*mut i32, *mut i32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
-    }
-}
-
-impl GeneratedCodeF64F64F64 {
-    #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_bool(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_i32_ptr_2(this: *mut Self, args: *mut i32, args_2: *mut i32) -> bool {
+        rt::call_machine_code::<bool, (*mut i32, *mut i32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
+    }
+}
+
+impl GeneratedCodeF64F64 {
+    #[inline]
+    pub unsafe fn from_address_f64_f64(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
+    }
+
+    #[inline]
+    pub unsafe fn call_f64_f64_f64(
         this: *mut Self,
         args: f64,
         args_2: f64,
@@ -82,38 +53,38 @@ impl GeneratedCodeF64F64F64 {
     }
 }
 
-impl GeneratedCodeF64F64F64_2 {
+impl GeneratedCode<unsafe fn(f64, f64) -> f64> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *mut Self, args: f64, args_2: f64) -> f64 {
-        rt::call_machine_code::<f64, (f64, f64)>(rt::fn_address((*this).fn_ptr), (args, args_2))
-    }
-}
-
-impl GeneratedCodeF64F64 {
-    #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *mut Self, args: f64) -> f64 {
-        rt::call_machine_code::<f64, (f64,)>(rt::fn_address((*this).fn_ptr), (args,))
-    }
-}
-
-impl GeneratedCodeIsizeIsizeF64 {
-    #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_f64_isolate(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_f64_f64_f64_2(this: *mut Self, args: f64, args_2: f64) -> f64 {
+        rt::call_machine_code::<f64, (f64, f64)>(rt::fn_address((*this).fn_ptr), (args, args_2))
+    }
+}
+
+impl GeneratedCode<unsafe fn(f64) -> f64> {
+    #[inline]
+    pub unsafe fn from_address_f64_usize(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
+    }
+
+    #[inline]
+    pub unsafe fn call_f64_f64(this: *mut Self, args: f64) -> f64 {
+        rt::call_machine_code::<f64, (f64,)>(rt::fn_address((*this).fn_ptr), (args,))
+    }
+}
+
+impl GeneratedCodeIsizeF64 {
+    #[inline]
+    pub unsafe fn from_address_f64_isize(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
+    }
+
+    #[inline]
+    pub unsafe fn call_isize_isize_f64(
         this: *mut Self,
         args: isize,
         args_2: isize,
@@ -133,233 +104,235 @@ impl GeneratedCodeIsizeIsizeF64 {
     }
 }
 
-impl GeneratedCode_3<f64> {
+impl GeneratedCode<unsafe fn() -> f64> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_f64(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> f64 { rt::call_machine_code::<f64, ()>(rt::fn_address((*this).fn_ptr), ()) }
+    pub unsafe fn call_f64(this: *mut Self) -> f64 {
+        rt::call_machine_code::<f64, ()>(rt::fn_address((*this).fn_ptr), ())
+    }
 }
 
-impl GeneratedCodeF32F32 {
+impl GeneratedCode<unsafe fn(f32, f32) -> f32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_f32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: f32, args_2: f32) -> f32 {
+    pub unsafe fn call_f32_f32(this: *mut Self, args: f32, args_2: f32) -> f32 {
         rt::call_machine_code::<f32, (f32, f32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCode_3<*mut i32> {
+impl GeneratedCode<unsafe fn() -> *mut i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_ptr(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> *mut i32 {
+    pub unsafe fn call_i32_ptr(this: *mut Self) -> *mut i32 {
         rt::call_machine_code::<*mut i32, ()>(rt::fn_address((*this).fn_ptr), ())
     }
 }
 
-impl GeneratedCodeF64I32 {
+impl GeneratedCode<unsafe fn(f64, f64, f64) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_f64(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: f64, args_2: f64, args_3: f64) -> i32 {
+    pub unsafe fn call_f64_i32(this: *mut Self, args: f64, args_2: f64, args_3: f64) -> i32 {
         rt::call_machine_code::<i32, (f64, f64, f64)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
 
-impl GeneratedCodeF32I32F32 {
+impl GeneratedCode<unsafe fn(f32, f32, f32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_f32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: f32, args_2: f32, args_3: f32) -> i32 {
+    pub unsafe fn call_f32_i32_f32(this: *mut Self, args: f32, args_2: f32, args_3: f32) -> i32 {
         rt::call_machine_code::<i32, (f32, f32, f32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
 
-impl GeneratedCodeF32I32 {
+impl GeneratedCode<unsafe fn(f32, f32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_isolate_f32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: f32, args_2: f32) -> i32 {
+    pub unsafe fn call_f32_i32(this: *mut Self, args: f32, args_2: f32) -> i32 {
         rt::call_machine_code::<i32, (f32, f32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeI32I32I32 {
+impl GeneratedCode<unsafe fn(i32, i32, i32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_i32_i32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i32, args_2: i32, args_3: i32) -> i32 {
+    pub unsafe fn call_i32_i32_i32(this: *mut Self, args: i32, args_2: i32, args_3: i32) -> i32 {
         rt::call_machine_code::<i32, (i32, i32, i32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
 
-impl GeneratedCodeI32I32U32 {
+impl GeneratedCode<unsafe fn(i32, i32, u32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_u32_i32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i32, args_2: i32, args_3: u32) -> i32 {
+    pub unsafe fn call_i32_u32_i32(this: *mut Self, args: i32, args_2: i32, args_3: u32) -> i32 {
         rt::call_machine_code::<i32, (i32, i32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
 
-impl GeneratedCodeI32I32 {
+impl GeneratedCode<unsafe fn(i32, i32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_isolate_i32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i32, args_2: i32) -> i32 {
+    pub unsafe fn call_i32_i32_2(this: *mut Self, args: i32, args_2: i32) -> i32 {
         rt::call_machine_code::<i32, (i32, i32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeI32U32I32 {
+impl GeneratedCode<unsafe fn(i32, u32, i32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_i32_u32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i32, args_2: u32, args_3: i32) -> i32 {
+    pub unsafe fn call_i32_i32_u32(this: *mut Self, args: i32, args_2: u32, args_3: i32) -> i32 {
         rt::call_machine_code::<i32, (i32, u32, i32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
 
-impl GeneratedCodeI32U32U32 {
+impl GeneratedCode<unsafe fn(i32, u32, u32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_u32_i32_2(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i32, args_2: u32, args_3: u32) -> i32 {
+    pub unsafe fn call_i32_u32_u32(this: *mut Self, args: i32, args_2: u32, args_3: u32) -> i32 {
         rt::call_machine_code::<i32, (i32, u32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
 
-impl GeneratedCodeI32I32_2 {
+impl GeneratedCode<unsafe fn(i32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_usize_i32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_i32_i32_isolate(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i32) -> i32 {
+    pub unsafe fn call_i32_i32(this: *mut Self, args: i32) -> i32 {
         rt::call_machine_code::<i32, (i32,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
-impl GeneratedCode_4<i32, isize> {
+impl GeneratedCode<unsafe fn(isize) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_usize_isize(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: isize) -> i32 {
+    pub unsafe fn call_isize_i32(this: *mut Self, args: isize) -> i32 {
         rt::call_machine_code::<i32, (isize,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
-impl GeneratedCodeU32I32 {
+impl GeneratedCode<unsafe fn(u32, i32, u32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_u32_u32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: u32, args_2: i32, args_3: u32) -> i32 {
+    pub unsafe fn call_u32_u32_i32(this: *mut Self, args: u32, args_2: i32, args_3: u32) -> i32 {
         rt::call_machine_code::<i32, (u32, i32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
 
-impl GeneratedCodeU32U32U32 {
+impl GeneratedCode<unsafe fn(u32, u32, u32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_u32_u32_2(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> i32 {
+    pub unsafe fn call_u32_u32_u32(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> i32 {
         rt::call_machine_code::<i32, (u32, u32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
 
-impl GeneratedCodeU32U32 {
+impl GeneratedCode<unsafe fn(u32, u32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_isolate_u32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: u32, args_2: u32) -> i32 {
+    pub unsafe fn call_u32_u32_2(this: *mut Self, args: u32, args_2: u32) -> i32 {
         rt::call_machine_code::<i32, (u32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCode_4<i32, u32> {
+impl GeneratedCode<unsafe fn(u32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_usize_u32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: u32) -> i32 {
+    pub unsafe fn call_u32_i32(this: *mut Self, args: u32) -> i32 {
         rt::call_machine_code::<i32, (u32,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
-impl GeneratedCode_4<i32, usize> {
+impl GeneratedCode<unsafe fn(usize) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_usize_usize(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: usize) -> i32 {
+    pub unsafe fn call_usize_i32(this: *mut Self, args: usize) -> i32 {
         rt::call_machine_code::<i32, (usize,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
-impl GeneratedCodeVoidI32 {
+impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, i32) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_i32_void(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: i32) -> i32 {
+    pub unsafe fn call_void_i32_2(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: i32) -> i32 {
         rt::call_machine_code::<i32, (*mut rt::c_void, *mut rt::c_void, i32)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3),
@@ -367,14 +340,14 @@ impl GeneratedCodeVoidI32 {
     }
 }
 
-impl GeneratedCodeVoidVoidI32 {
+impl GeneratedCodeVoidVoid {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_i32_void_void(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_void_void_i32(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -389,7 +362,7 @@ impl GeneratedCodeVoidVoidI32 {
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed(
+    pub unsafe fn call_sandboxed_i32_void(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -397,18 +370,18 @@ impl GeneratedCodeVoidVoidI32 {
         args_4: *mut rt::c_void,
         args_5: *mut rt::c_void,
     ) -> i32 {
-        Self::call(this, args, args_2, args_3, args_4, args_5)
+        Self::call_void_void_i32(this, args, args_2, args_3, args_4, args_5)
     }
 }
 
-impl simulator::GeneratedCodeVoidVoidI32 {
+impl GeneratedCodeVoid {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_void_isolate(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_void_void_i32_2(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -422,14 +395,14 @@ impl simulator::GeneratedCodeVoidVoidI32 {
     }
 }
 
-impl GeneratedCodeVoidVoidI32_2 {
+impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_void_usize(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_void_void_i32_3(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -442,38 +415,38 @@ impl GeneratedCodeVoidVoidI32_2 {
     }
 }
 
-impl GeneratedCodeVoidI32_2 {
+impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_isolate_void(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) -> i32 {
+    pub unsafe fn call_void_void_i32_4(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) -> i32 {
         rt::call_machine_code::<i32, (*mut rt::c_void, *mut rt::c_void)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCode_4<i32, *mut rt::c_void> {
+impl GeneratedCode<unsafe fn(*mut rt::c_void) -> i32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i32_usize_void(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut rt::c_void) -> i32 {
+    pub unsafe fn call_void_i32(this: *mut Self, args: *mut rt::c_void) -> i32 {
         rt::call_machine_code::<i32, (*mut rt::c_void,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
 impl GeneratedCodeF64IsizeF64 {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_isize_f64_f64(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_f64_isize_f64(
         this: *mut Self,
         args: f64,
         args_2: f64,
@@ -511,12 +484,12 @@ impl GeneratedCodeF64IsizeF64 {
 
 impl GeneratedCodeF64IsizeIsize {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_isize_f64_isize(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_f64_isize_f64_2(
         this: *mut Self,
         args: f64,
         args_2: f64,
@@ -575,12 +548,12 @@ impl GeneratedCodeF64IsizeIsize {
 
 impl GeneratedCodeF64Isize {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_isize_f64_isolate(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_f64_isize(
         this: *mut Self,
         args: f64,
         args_2: f64,
@@ -600,14 +573,14 @@ impl GeneratedCodeF64Isize {
     }
 }
 
-impl GeneratedCodeF64IsizeF64_2 {
+impl GeneratedCodeIsizeF64F64 {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_isize_f64_f64_2(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_f64_isize_isize(
         this: *mut Self,
         args: f64,
         args_2: isize,
@@ -664,14 +637,14 @@ impl GeneratedCodeF64IsizeF64_2 {
     }
 }
 
-impl simulator::GeneratedCodeIsizeF64F64 {
+impl GeneratedCodeF64IsizeIsize_2 {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_isize_isize_f64(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_isize_f64_f64(
         this: *mut Self,
         args: isize,
         args_2: f64,
@@ -728,14 +701,14 @@ impl simulator::GeneratedCodeIsizeF64F64 {
     }
 }
 
-impl GeneratedCodeIsizeF64F64 {
+impl GeneratedCodeF64IsizeIsize_3 {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_isize_isize_isolate(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_isize_f64_isize(
         this: *mut Self,
         args: isize,
         args_2: f64,
@@ -756,7 +729,7 @@ impl GeneratedCodeIsizeF64F64 {
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed(
+    pub unsafe fn call_sandboxed_isize(
         this: *mut Self,
         args: isize,
         args_2: f64,
@@ -770,30 +743,32 @@ impl GeneratedCodeIsizeF64F64 {
         args_10: f64,
         args_11: isize,
     ) -> isize {
-        Self::call(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11)
+        Self::call_isize_f64_isize(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11,
+        )
     }
 }
 
-impl GeneratedCodeIsizeF64 {
+impl GeneratedCode<unsafe fn(isize, f64, isize) -> isize> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *mut Self, args: isize, args_2: f64, args_3: isize) -> isize {
-        rt::call_machine_code::<isize, (isize, f64, isize)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
-    }
-}
-
-impl GeneratedCodeIsizeIsizeIsize {
-    #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_isize_isize(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_isize_isize_isize(this: *mut Self, args: isize, args_2: f64, args_3: isize) -> isize {
+        rt::call_machine_code::<isize, (isize, f64, isize)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
+    }
+}
+
+impl GeneratedCodeIsizeF64Isize {
+    #[inline]
+    pub unsafe fn from_address_isize_isize_f64_2(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
+    }
+
+    #[inline]
+    pub unsafe fn call_isize_isize_isize_2(
         this: *mut Self,
         args: isize,
         args_2: isize,
@@ -850,14 +825,14 @@ impl GeneratedCodeIsizeIsizeIsize {
     }
 }
 
-impl GeneratedCodeIsizeIsizeIsize_2 {
+impl GeneratedCodeIsizeIsize {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_isize_isize_isize(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_isize_isize_isize_3(
         this: *mut Self,
         args: isize,
         args_2: isize,
@@ -914,14 +889,14 @@ impl GeneratedCodeIsizeIsizeIsize_2 {
     }
 }
 
-impl GeneratedCodeIsizeIsizeIsize_3 {
+impl GeneratedCodeIsizeIsize_2 {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+    pub unsafe fn from_address_isize_isize_usize(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_isize_isize_isize_4(
         this: *mut Self,
         args: isize,
         args_2: isize,
@@ -941,85 +916,87 @@ impl GeneratedCodeIsizeIsizeIsize_3 {
     }
 }
 
-impl GeneratedCodeIsizeIsizeIsize_4 {
+impl GeneratedCode<unsafe fn(isize, isize) -> isize> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_isize_isolate(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: isize, args_2: isize) -> isize {
+    pub unsafe fn call_isize_isize_isize_5(this: *mut Self, args: isize, args_2: isize) -> isize {
         rt::call_machine_code::<isize, (isize, isize)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeIsize_2 {
+impl GeneratedCode<unsafe fn(isize) -> isize> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_isize_usize(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: isize) -> isize {
+    pub unsafe fn call_isize_isize(this: *mut Self, args: isize) -> isize {
         rt::call_machine_code::<isize, (isize,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
-impl GeneratedCode_3<isize> {
+impl GeneratedCode<unsafe fn() -> isize> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_isize(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_isolate_isize(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> isize {
+    pub unsafe fn call_isize(this: *mut Self) -> isize {
         rt::call_machine_code::<isize, ()>(rt::fn_address((*this).fn_ptr), ())
     }
 }
 
-impl GeneratedCode_3<i16> {
+impl GeneratedCode<unsafe fn() -> i16> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i16(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> i16 { rt::call_machine_code::<i16, ()>(rt::fn_address((*this).fn_ptr), ()) }
+    pub unsafe fn call_i16(this: *mut Self) -> i16 {
+        rt::call_machine_code::<i16, ()>(rt::fn_address((*this).fn_ptr), ())
+    }
 }
 
-impl GeneratedCode_3<i8> {
+impl GeneratedCode<unsafe fn() -> i8> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_i8(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> i8 { rt::call_machine_code::<i8, ()>(rt::fn_address((*this).fn_ptr), ()) }
+    pub unsafe fn call_i8(this: *mut Self) -> i8 { rt::call_machine_code::<i8, ()>(rt::fn_address((*this).fn_ptr), ()) }
 }
 
-impl GeneratedCode_3<u8> {
+impl GeneratedCode<unsafe fn() -> u8> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u8(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> u8 { rt::call_machine_code::<u8, ()>(rt::fn_address((*this).fn_ptr), ()) }
+    pub unsafe fn call_u8(this: *mut Self) -> u8 { rt::call_machine_code::<u8, ()>(rt::fn_address((*this).fn_ptr), ()) }
 }
 
 impl GeneratedCodeF64U32 {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u32_f64_f64(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64) -> u32 {
+    pub unsafe fn call_f64_u32_f64(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64) -> u32 {
         rt::call_machine_code::<u32, (f64, f64, f64, f64)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1027,26 +1004,26 @@ impl GeneratedCodeF64U32 {
     }
 }
 
-impl GeneratedCode_4<u32, f64> {
+impl GeneratedCode<unsafe fn(f64) -> u32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u32_f64(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: f64) -> u32 {
+    pub unsafe fn call_f64_u32(this: *mut Self, args: f64) -> u32 {
         rt::call_machine_code::<u32, (f64,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
-impl GeneratedCodeF32U32 {
+impl GeneratedCodeF32 {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u32_f32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: f32, args_2: f32, args_3: f32, args_4: f32) -> u32 {
+    pub unsafe fn call_f32_u32(this: *mut Self, args: f32, args_2: f32, args_3: f32, args_4: f32) -> u32 {
         rt::call_machine_code::<u32, (f32, f32, f32, f32)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1054,14 +1031,14 @@ impl GeneratedCodeF32U32 {
     }
 }
 
-impl GeneratedCodeU32U32F32 {
+impl GeneratedCodeU32F32 {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u32_f64_u32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: u32, args_2: u32, args_3: f32, args_4: f64) -> u32 {
+    pub unsafe fn call_u32_f32(this: *mut Self, args: u32, args_2: u32, args_3: f32, args_4: f64) -> u32 {
         rt::call_machine_code::<u32, (u32, u32, f32, f64)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1069,14 +1046,14 @@ impl GeneratedCodeU32U32F32 {
     }
 }
 
-impl GeneratedCodeU32U32U32_2 {
+impl GeneratedCodeU32U32 {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u32_u32_2(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: u32, args_2: u32, args_3: u32, args_4: u32) -> u32 {
+    pub unsafe fn call_u32_u32_u32_2(this: *mut Self, args: u32, args_2: u32, args_3: u32, args_4: u32) -> u32 {
         rt::call_machine_code::<u32, (u32, u32, u32, u32)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1084,38 +1061,44 @@ impl GeneratedCodeU32U32U32_2 {
     }
 }
 
-impl GeneratedCodeU32U32U32_3 {
+impl GeneratedCode<unsafe fn(u32, u32, u32) -> u32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u32_isolate_2(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> u32 {
+    pub unsafe fn call_u32_u32_u32_3(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> u32 {
         rt::call_machine_code::<u32, (u32, u32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
 
-impl GeneratedCodeU32 {
+impl GeneratedCode<unsafe fn(u32) -> u32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u32_u32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: u32) -> u32 {
+    pub unsafe fn call_u32_u32(this: *mut Self, args: u32) -> u32 {
         rt::call_machine_code::<u32, (u32,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
-impl GeneratedCodeUsizeUsizeU32 {
+impl GeneratedCodeUsizeU32 {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u32_usize(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: usize, args_2: usize, args_3: usize, args_4: usize) -> u32 {
+    pub unsafe fn call_usize_usize_u32(
+        this: *mut Self,
+        args: usize,
+        args_2: usize,
+        args_3: usize,
+        args_4: usize,
+    ) -> u32 {
         rt::call_machine_code::<u32, (usize, usize, usize, usize)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1123,87 +1106,91 @@ impl GeneratedCodeUsizeUsizeU32 {
     }
 }
 
-impl GeneratedCode_3<u32> {
+impl GeneratedCode<unsafe fn() -> u32> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u32_isolate(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> u32 { rt::call_machine_code::<u32, ()>(rt::fn_address((*this).fn_ptr), ()) }
+    pub unsafe fn call_u32(this: *mut Self) -> u32 {
+        rt::call_machine_code::<u32, ()>(rt::fn_address((*this).fn_ptr), ())
+    }
 }
 
-impl GeneratedCode_4<usize, i32> {
+impl GeneratedCode<unsafe fn(i32) -> usize> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_usize_i32(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i32) -> usize {
+    pub unsafe fn call_i32_usize(this: *mut Self, args: i32) -> usize {
         rt::call_machine_code::<usize, (i32,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
-impl GeneratedCodeUsize {
+impl GeneratedCode<unsafe fn(usize) -> usize> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_usize_usize_isolate(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_usize(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: usize) -> usize {
+    pub unsafe fn call_usize_usize(this: *mut Self, args: usize) -> usize {
         rt::call_machine_code::<usize, (usize,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
-impl GeneratedCode_3<usize> {
+impl GeneratedCode<unsafe fn() -> usize> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_usize_isolate(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> usize {
+    pub unsafe fn call_usize(this: *mut Self) -> usize {
         rt::call_machine_code::<usize, ()>(rt::fn_address((*this).fn_ptr), ())
     }
 }
 
-impl GeneratedCode_3<u16> {
+impl GeneratedCode<unsafe fn() -> u16> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_u16(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> u16 { rt::call_machine_code::<u16, ()>(rt::fn_address((*this).fn_ptr), ()) }
+    pub unsafe fn call_u16(this: *mut Self) -> u16 {
+        rt::call_machine_code::<u16, ()>(rt::fn_address((*this).fn_ptr), ())
+    }
 }
 
-impl GeneratedCode_3<*mut rt::c_void> {
+impl GeneratedCode<unsafe fn() -> *mut rt::c_void> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_void_ptr(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> *mut rt::c_void {
+    pub unsafe fn call_void_ptr(this: *mut Self) -> *mut rt::c_void {
         rt::call_machine_code::<*mut rt::c_void, ()>(rt::fn_address((*this).fn_ptr), ())
     }
 }
 
-impl GeneratedCodeVoidVoidVoid {
+impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void)> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_void_void_void(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_void_void_void(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -1217,25 +1204,30 @@ impl GeneratedCodeVoidVoidVoid {
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_void(
+    pub unsafe fn call_sandboxed_void_void_void(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
         args_3: *mut rt::c_void,
         args_4: *mut rt::c_void,
     ) {
-        Self::call(this, args, args_2, args_3, args_4);
+        Self::call_void_void_void(this, args, args_2, args_3, args_4);
     }
 }
 
-impl GeneratedCodeVoidVoidVoid_2 {
+impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void)> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_void_void_isolate(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: *mut rt::c_void) {
+    pub unsafe fn call_void_void_void_2(
+        this: *mut Self,
+        args: *mut rt::c_void,
+        args_2: *mut rt::c_void,
+        args_3: *mut rt::c_void,
+    ) {
         rt::call_machine_code::<(), (*mut rt::c_void, *mut rt::c_void, *mut rt::c_void)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3),
@@ -1243,74 +1235,74 @@ impl GeneratedCodeVoidVoidVoid_2 {
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_void(
+    pub unsafe fn call_sandboxed_void_void_void_2(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
         args_3: *mut rt::c_void,
     ) {
-        Self::call(this, args, args_2, args_3);
+        Self::call_void_void_void_2(this, args, args_2, args_3);
     }
 }
 
-impl GeneratedCodeVoidVoid {
+impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void)> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_void_isolate(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
+    pub unsafe fn call_void_void_void_3(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
         rt::call_machine_code::<(), (*mut rt::c_void, *mut rt::c_void)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_void(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
-        Self::call(this, args, args_2);
+    pub unsafe fn call_sandboxed_void_void_void_3(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
+        Self::call_void_void_void_3(this, args, args_2);
     }
 }
 
-impl GeneratedCodeVoidVoid_2 {
+impl GeneratedCode<unsafe fn(*mut rt::c_void)> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_void_usize(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut rt::c_void) {
+    pub unsafe fn call_void_void(this: *mut Self, args: *mut rt::c_void) {
         rt::call_machine_code::<(), (*mut rt::c_void,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_void(this: *mut Self, args: *mut rt::c_void) { Self::call(this, args); }
+    pub unsafe fn call_sandboxed_void_void(this: *mut Self, args: *mut rt::c_void) { Self::call_void_void(this, args); }
 }
 
-impl GeneratedCode_3<(), unsafe fn()> {
+impl GeneratedCode<unsafe fn()> {
     #[inline]
-    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address_void(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr) }
     }
 
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_isolate_void(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) { rt::call_machine_code::<(), ()>(rt::fn_address((*this).fn_ptr), ()) }
+    pub unsafe fn call_void(this: *mut Self) { rt::call_machine_code::<(), ()>(rt::fn_address((*this).fn_ptr), ()) }
 
     #[inline]
-    pub unsafe fn call_sandboxed_void(this: *mut Self) { Self::call(this); }
+    pub unsafe fn call_sandboxed_void(this: *mut Self) { Self::call_void(this); }
 }
 
-impl GeneratedCodeF64PtrF64F64 {
+impl GeneratedCode<unsafe fn(*mut f64, *mut f64, *mut f64) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_f64_f64_f64(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut f64, args_2: *mut f64, args_3: *mut f64) -> i32 {
+    pub unsafe fn call_f64_ptr_f64_f64(this: *mut Self, args: *mut f64, args_2: *mut f64, args_3: *mut f64) -> i32 {
         rt::call_machine_code::<i32, (*mut f64, *mut f64, *mut f64)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3),
@@ -1318,38 +1310,38 @@ impl GeneratedCodeF64PtrF64F64 {
     }
 }
 
-impl GeneratedCodeF64PtrF64 {
+impl GeneratedCode<unsafe fn(*mut f64, *mut f64) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_f64_f64_isolate(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut f64, args_2: *mut f64) -> i32 {
+    pub unsafe fn call_f64_ptr_f64(this: *mut Self, args: *mut f64, args_2: *mut f64) -> i32 {
         rt::call_machine_code::<i32, (*mut f64, *mut f64)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeF64PtrU16 {
+impl GeneratedCode<unsafe fn(*mut f64, *mut u16) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_f64_u16(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut f64, args_2: *mut u16) -> i32 {
+    pub unsafe fn call_f64_ptr_u16(this: *mut Self, args: *mut f64, args_2: *mut u16) -> i32 {
         rt::call_machine_code::<i32, (*mut f64, *mut u16)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeF32PtrF32F32 {
+impl GeneratedCode<unsafe fn(*mut f32, *mut f32, *mut f32) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_f32_f32_f32(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut f32, args_2: *mut f32, args_3: *mut f32) -> i32 {
+    pub unsafe fn call_f32_ptr_f32_f32(this: *mut Self, args: *mut f32, args_2: *mut f32, args_3: *mut f32) -> i32 {
         rt::call_machine_code::<i32, (*mut f32, *mut f32, *mut f32)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3),
@@ -1357,38 +1349,44 @@ impl GeneratedCodeF32PtrF32F32 {
     }
 }
 
-impl GeneratedCodeF32PtrF32 {
+impl GeneratedCode<unsafe fn(*mut f32, *mut f32) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_f32_f32_isolate(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut f32, args_2: *mut f32) -> i32 {
+    pub unsafe fn call_f32_ptr_f32(this: *mut Self, args: *mut f32, args_2: *mut f32) -> i32 {
         rt::call_machine_code::<i32, (*mut f32, *mut f32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeF32PtrI32 {
+impl GeneratedCode<unsafe fn(*mut f32, *mut i32) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_f32_i32(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut f32, args_2: *mut i32) -> i32 {
+    pub unsafe fn call_f32_ptr_i32(this: *mut Self, args: *mut f32, args_2: *mut i32) -> i32 {
         rt::call_machine_code::<i32, (*mut f32, *mut i32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeI32I32Ptr {
+impl GeneratedCodeI32Ptr {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_i32_i32_i32(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i32, args_2: *mut i32, args_3: *mut i32, args_4: *mut i32) -> i32 {
+    pub unsafe fn call_i32_i32_ptr(
+        this: *mut Self,
+        args: i32,
+        args_2: *mut i32,
+        args_3: *mut i32,
+        args_4: *mut i32,
+    ) -> i32 {
         rt::call_machine_code::<i32, (i32, *mut i32, *mut i32, *mut i32)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1396,26 +1394,26 @@ impl GeneratedCodeI32I32Ptr {
     }
 }
 
-impl GeneratedCodeIsizePtr {
+impl GeneratedCode<unsafe fn(*mut isize, *mut isize) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_isize_ptr_2(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut isize, args_2: *mut isize) -> i32 {
+    pub unsafe fn call_isize_ptr(this: *mut Self, args: *mut isize, args_2: *mut isize) -> i32 {
         rt::call_machine_code::<i32, (*mut isize, *mut isize)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeIsizeIsizePtr {
+impl GeneratedCodeIsizePtr {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_isize_ptr(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_isize_isize_ptr(
         this: *mut Self,
         args: isize,
         args_2: *mut isize,
@@ -1429,38 +1427,38 @@ impl GeneratedCodeIsizeIsizePtr {
     }
 }
 
-impl GeneratedCodeIsizeIsizeI32 {
+impl GeneratedCode<unsafe fn(isize, isize) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_isize(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: isize, args_2: isize) -> i32 {
+    pub unsafe fn call_isize_isize_i32(this: *mut Self, args: isize, args_2: isize) -> i32 {
         rt::call_machine_code::<i32, (isize, isize)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeI16Ptr {
+impl GeneratedCode<unsafe fn(*mut i16, *mut i32) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_i16_ptr(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut i16, args_2: *mut i32) -> i32 {
+    pub unsafe fn call_i16_ptr(this: *mut Self, args: *mut i16, args_2: *mut i32) -> i32 {
         rt::call_machine_code::<i32, (*mut i16, *mut i32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
 impl GeneratedCodeI16 {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_i16(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i16, args_2: *mut i16, args_3: *mut i16, args_4: *mut i16) -> i32 {
+    pub unsafe fn call_i16_2(this: *mut Self, args: i16, args_2: *mut i16, args_3: *mut i16, args_4: *mut i16) -> i32 {
         rt::call_machine_code::<i32, (i16, *mut i16, *mut i16, *mut i16)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1468,26 +1466,26 @@ impl GeneratedCodeI16 {
     }
 }
 
-impl GeneratedCodeI8PtrI16 {
+impl GeneratedCode<unsafe fn(*mut i8, *mut i16) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_i8_ptr_i16(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut i8, args_2: *mut i16) -> i32 {
+    pub unsafe fn call_i8_ptr_i16(this: *mut Self, args: *mut i8, args_2: *mut i16) -> i32 {
         rt::call_machine_code::<i32, (*mut i8, *mut i16)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeI8PtrI8I16 {
+impl GeneratedCode<unsafe fn(*mut i8, *mut i8, *mut i16) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_i8_ptr_i8_i16(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut i8, args_2: *mut i8, args_3: *mut i16) -> i32 {
+    pub unsafe fn call_i8_ptr_i8_i16(this: *mut Self, args: *mut i8, args_2: *mut i8, args_3: *mut i16) -> i32 {
         rt::call_machine_code::<i32, (*mut i8, *mut i8, *mut i16)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3),
@@ -1495,26 +1493,26 @@ impl GeneratedCodeI8PtrI8I16 {
     }
 }
 
-impl GeneratedCodeI8PtrI8 {
+impl GeneratedCode<unsafe fn(*mut i8, *mut i8) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_i8_ptr_i8_isolate(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut i8, args_2: *mut i8) -> i32 {
+    pub unsafe fn call_i8_ptr_i8_i8(this: *mut Self, args: *mut i8, args_2: *mut i8) -> i32 {
         rt::call_machine_code::<i32, (*mut i8, *mut i8)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
 impl GeneratedCodeI8 {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_i8(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i8, args_2: *mut i8, args_3: *mut i8, args_4: *mut i8) -> i32 {
+    pub unsafe fn call_i8_2(this: *mut Self, args: i8, args_2: *mut i8, args_3: *mut i8, args_4: *mut i8) -> i32 {
         rt::call_machine_code::<i32, (i8, *mut i8, *mut i8, *mut i8)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1522,26 +1520,26 @@ impl GeneratedCodeI8 {
     }
 }
 
-impl GeneratedCodeU8 {
+impl GeneratedCode<unsafe fn(*mut u8, *mut u16) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_u8(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut u8, args_2: *mut u16) -> i32 {
+    pub unsafe fn call_u8_2(this: *mut Self, args: *mut u8, args_2: *mut u16) -> i32 {
         rt::call_machine_code::<i32, (*mut u8, *mut u16)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeUsizePtrI32Usize {
+impl GeneratedCodeUsizePtr {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_usize_ptr_usize(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_usize_ptr_i32_usize(
         this: *mut Self,
         args: *mut usize,
         args_2: *mut usize,
@@ -1555,14 +1553,14 @@ impl GeneratedCodeUsizePtrI32Usize {
     }
 }
 
-impl GeneratedCodeUsizePtrI32 {
+impl GeneratedCode<unsafe fn(*mut usize, *mut usize, *mut usize) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_usize_ptr_isolate(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut usize, args_2: *mut usize, args_3: *mut usize) -> i32 {
+    pub unsafe fn call_usize_ptr_i32(this: *mut Self, args: *mut usize, args_2: *mut usize, args_3: *mut usize) -> i32 {
         rt::call_machine_code::<i32, (*mut usize, *mut usize, *mut usize)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3),
@@ -1570,93 +1568,93 @@ impl GeneratedCodeUsizePtrI32 {
     }
 }
 
-impl GeneratedCodeU16I16 {
+impl GeneratedCode<unsafe fn(*mut u16, *mut i16) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_u16_i16(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut u16, args_2: *mut i16) -> i32 {
+    pub unsafe fn call_u16_i16(this: *mut Self, args: *mut u16, args_2: *mut i16) -> i32 {
         rt::call_machine_code::<i32, (*mut u16, *mut i16)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeU16U32 {
+impl GeneratedCode<unsafe fn(*mut u16, *mut u32) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_u16_u32(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut u16, args_2: *mut u32) -> i32 {
+    pub unsafe fn call_u16_u32(this: *mut Self, args: *mut u16, args_2: *mut u32) -> i32 {
         rt::call_machine_code::<i32, (*mut u16, *mut u32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeU16U16 {
+impl GeneratedCode<unsafe fn(*mut u16, *mut u16) -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_u16_u16(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut u16, args_2: *mut u16) -> i32 {
+    pub unsafe fn call_u16_u16(this: *mut Self, args: *mut u16, args_2: *mut u16) -> i32 {
         rt::call_machine_code::<i32, (*mut u16, *mut u16)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCode_3<i32> {
+impl GeneratedCode<unsafe fn() -> i32> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_isolate_i32(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 }
 
-impl GeneratedCodeUsizePtrUsize {
+impl GeneratedCode<unsafe fn(*mut usize, *mut usize) -> usize> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_usize_ptr_u8(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut usize, args_2: *mut usize) -> usize {
+    pub unsafe fn call_usize_ptr_usize(this: *mut Self, args: *mut usize, args_2: *mut usize) -> usize {
         rt::call_machine_code::<usize, (*mut usize, *mut usize)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCode_4<u16, *mut u16> {
+impl GeneratedCode<unsafe fn(*mut u16) -> u16> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_u16_isolate(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut u16) -> u16 {
+    pub unsafe fn call_u16_2(this: *mut Self, args: *mut u16) -> u16 {
         rt::call_machine_code::<u16, (*mut u16,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
 
-impl GeneratedCodeU32Ptr {
+impl GeneratedCode<unsafe fn(*const u32, *mut u32)> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_u32(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *const u32, args_2: *mut u32) {
+    pub unsafe fn call_u32_ptr(this: *mut Self, args: *const u32, args_2: *mut u32) {
         rt::call_machine_code::<(), (*const u32, *mut u32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
 
-impl GeneratedCodeI32Void {
+impl GeneratedCode<unsafe fn(i32)> {
     #[inline]
-    pub unsafe fn from_buffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
+    pub unsafe fn from_buffer_i32_void(isolate: *mut Isolate, buffer: *mut u8) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(buffer as usize) }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: i32) {
+    pub unsafe fn call_i32_void(this: *mut Self, args: i32) {
         rt::call_machine_code::<(), (i32,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }

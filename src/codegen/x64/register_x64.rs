@@ -4,7 +4,7 @@
 //
 // From src/codegen/x64/register-x64.h
 
-use crate::src::codegen::register_base::{NUM_REGISTERS, RegisterBase};
+use crate::src::codegen::register_base::{NUM_REGISTERS, New, RegisterBase, RegisterName};
 use crate::src::common::globals::AliasingKind;
 
 #[repr(u32)]
@@ -29,6 +29,17 @@ pub enum RegisterCode {
     RegAfterLast,
 }
 
+impl RegisterCode {
+    // The one with this number, if there is one.
+    #[inline(always)]
+    pub const fn try_from_raw(number: u32) -> Option<Self> {
+        if number > Self::RegAfterLast as u32 {
+            return None;
+        }
+        Some(unsafe { std::mem::transmute(number) })
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Register {
@@ -51,14 +62,7 @@ impl Register {
     pub unsafe fn new(code: i32) -> Self { Self { base: RegisterBase::<Self>::new(code) } }
 }
 
-pub trait New: Sized {
-    unsafe fn new(code: i32) -> Self;
-}
-
-impl New for Register {
-    #[inline(always)]
-    unsafe fn new(code: i32) -> Self { Register::new(code) }
-}
+rt::forward!(Register as New: new(code: i32) -> Self = Self::new);
 
 /// Register that store tagged value. Tagged value is in compressed form when
 /// pointer compression is enabled.
@@ -183,10 +187,7 @@ impl XMMRegister {
     pub unsafe fn new(code: i32) -> Self { Self { base: RegisterBase::<Self>::new(code) } }
 }
 
-impl New for XMMRegister {
-    #[inline(always)]
-    unsafe fn new(code: i32) -> Self { XMMRegister::new(code) }
-}
+rt::forward!(XMMRegister as New: new(code: i32) -> Self = Self::new);
 
 const _: () = assert!(size_of::<XMMRegister>() <= size_of::<i32>(), "XMMRegister can efficiently be passed by value");
 
@@ -295,10 +296,6 @@ pub const YMM8: YMMRegister = YMMRegister { base: XMM8 };
 
 pub const YMM9: YMMRegister = YMMRegister { base: XMM9 };
 
-pub trait RegisterName: Sized {
-    unsafe fn register_name(reg: Self) -> *const i8;
-}
-
 /// Define {RegisterName} methods for the register types.
 #[inline]
 pub unsafe fn register_name(reg: Register) -> *const i8 {
@@ -311,10 +308,7 @@ pub unsafe fn register_name(reg: Register) -> *const i8 {
     }
 }
 
-impl RegisterName for Register {
-    #[inline(always)]
-    unsafe fn register_name(reg: Self) -> *const i8 { register_name(reg) }
-}
+rt::forward!(Register as RegisterName: register_name(reg: Self) -> *const i8 = register_name);
 
 pub static REGISTER_NAME_NAMES: rt::Const<[*const i8; 16]> = rt::Const::new([
     c"rax".as_ptr(),
@@ -344,10 +338,7 @@ pub unsafe fn register_name_xmm_register(reg: XMMRegister) -> *const i8 {
     }
 }
 
-impl RegisterName for XMMRegister {
-    #[inline(always)]
-    unsafe fn register_name(reg: Self) -> *const i8 { register_name_xmm_register(reg) }
-}
+rt::forward!(XMMRegister as RegisterName: register_name(reg: Self) -> *const i8 = register_name_xmm_register);
 
 pub static REGISTER_NAME_NAMES_2: rt::Const<[*const i8; 16]> = rt::Const::new([
     c"xmm0".as_ptr(),
@@ -377,10 +368,7 @@ pub unsafe fn register_name_ymm_register(reg: YMMRegister) -> *const i8 {
     }
 }
 
-impl RegisterName for YMMRegister {
-    #[inline(always)]
-    unsafe fn register_name(reg: Self) -> *const i8 { register_name_ymm_register(reg) }
-}
+rt::forward!(YMMRegister as RegisterName: register_name(reg: Self) -> *const i8 = register_name_ymm_register);
 
 pub static REGISTER_NAME_NAMES_3: rt::Const<[*const i8; 16]> = rt::Const::new([
     c"ymm0".as_ptr(),

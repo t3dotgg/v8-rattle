@@ -25,6 +25,7 @@
 //
 // From third_party/abseil-cpp/absl/numeric/int128.h
 
+use crate::third_party::fuzztest::src::fuzztest::internal::type_support::New;
 #[cfg(feature = "v8")]
 use crate::lib::absl::numeric::int128_have_intrinsic;
 #[cfg(feature = "v8")]
@@ -73,10 +74,9 @@ use crate::lib::absl::numeric::int128_have_intrinsic::{int128_high64, int128_low
 ///     absl::uint128 v;
 ///     uint64_t i = v;                         // Error
 ///     uint64_t i = static_cast<uint64_t>(v);  // OK
-///
 #[repr(C, align(16))]
 #[derive(Clone, Copy)]
-pub struct uint128 {
+pub struct Uint128 {
     // TODO(strel) Update implementation to use __int128 once all users of
     // uint128 are fixed to not depend on alignof(uint128) == 8. Also add
     // alignas(16) to class definition to keep alignment consistent across
@@ -118,10 +118,9 @@ pub struct uint128 {
 ///     absl::int128 v;
 ///     int64_t i = v;                        // Error
 ///     int64_t i = static_cast<int64_t>(v);  // OK
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct int128 {
+pub struct Int128 {
     pub v: i128,
 }
 
@@ -135,9 +134,9 @@ pub struct int128 {
 ///
 ///   absl::uint128 big = absl::make_uint128(1, 0);
 #[inline]
-pub unsafe fn make_uint128(high: usize, low: usize) -> uint128 { uint128::with_high(high, low) }
+pub unsafe fn make_uint128(high: usize, low: usize) -> Uint128 { Uint128::with_high(high, low) }
 
-impl uint128 {
+impl Uint128 {
     #[inline]
     pub unsafe fn shr_assign(this: *mut Self, amount: i32) -> *mut Self {
         *this = shr(*this, amount);
@@ -161,15 +160,15 @@ impl uint128 {
 ///
 /// Returns the lower 64-bit value of a `uint128` value.
 #[inline]
-pub unsafe fn uint128_low64(v: uint128) -> usize { v.lo }
+pub unsafe fn uint128_low64(v: Uint128) -> usize { v.lo }
 
 /// uint128_high64()
 ///
 /// Returns the higher 64-bit value of a `uint128` value.
 #[inline]
-pub unsafe fn uint128_high64(v: uint128) -> usize { v.hi }
+pub unsafe fn uint128_high64(v: Uint128) -> usize { v.hi }
 
-impl uint128 {
+impl Uint128 {
     // Constructors from integer types.
 
     #[inline]
@@ -179,24 +178,15 @@ impl uint128 {
     /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new(v: i32) -> Self { Self { lo: v as usize, hi: if v < 0 { usize::MAX } else { 0 } } }
-}
 
-pub trait New<T>: Sized {
-    unsafe fn new(v: T) -> Self;
-}
-
-impl uint128 {
     /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn from_u32(v: u32) -> Self { Self { lo: v as usize, hi: 0 } }
 }
 
-impl New<u32> for uint128 {
-    #[inline(always)]
-    unsafe fn new(v: u32) -> Self { uint128::from_u32(v) }
-}
+rt::forward!(Uint128 as New<u32>: new(v: u32) -> Self = Self::from_u32);
 
-impl uint128 {
+impl Uint128 {
     /// NOLINT(runtime/int)
     /// NOLINTNEXTLINE(runtime/int)
     #[inline]
@@ -209,7 +199,7 @@ impl uint128 {
     /// NOLINT(runtime/explicit)
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn from_int128(v: int128) -> Self { Self { lo: int128_low64(v), hi: int128_high64(v) as usize } }
+    pub unsafe fn from_int128(v: Int128) -> Self { Self { lo: int128_low64(v), hi: int128_high64(v) as usize } }
 
     #[inline]
     pub unsafe fn to_i32(self) -> i32 { self.lo as i32 }
@@ -229,40 +219,40 @@ impl uint128 {
 // Comparison operators.
 
 #[inline]
-pub unsafe fn eq(lhs: uint128, rhs: uint128) -> bool { lhs.to_u128() == rhs.to_u128() }
+pub unsafe fn eq(lhs: Uint128, rhs: Uint128) -> bool { lhs.to_u128() == rhs.to_u128() }
 
 // Arithmetic operators.
 
 // Arithmetic operators.
 
 #[inline]
-pub unsafe fn shl(lhs: uint128, amount: i32) -> uint128 {
-    uint128::from_u128(lhs.to_u128().wrapping_shl(amount as u32))
+pub unsafe fn shl(lhs: Uint128, amount: i32) -> Uint128 {
+    Uint128::from_u128(lhs.to_u128().wrapping_shl(amount as u32))
 }
 
 #[inline]
-pub unsafe fn shr(lhs: uint128, amount: i32) -> uint128 {
-    uint128::from_u128(lhs.to_u128().wrapping_shr(amount as u32))
+pub unsafe fn shr(lhs: Uint128, amount: i32) -> Uint128 {
+    Uint128::from_u128(lhs.to_u128().wrapping_shr(amount as u32))
 }
 
 #[inline]
-pub unsafe fn add(lhs: uint128, rhs: uint128) -> uint128 {
-    uint128::from_u128(lhs.to_u128().wrapping_add(rhs.to_u128()))
+pub unsafe fn add(lhs: Uint128, rhs: Uint128) -> Uint128 {
+    Uint128::from_u128(lhs.to_u128().wrapping_add(rhs.to_u128()))
 }
 
 #[inline]
-pub unsafe fn sub(lhs: uint128, rhs: uint128) -> uint128 {
-    uint128::from_u128(lhs.to_u128().wrapping_sub(rhs.to_u128()))
+pub unsafe fn sub(lhs: Uint128, rhs: Uint128) -> Uint128 {
+    Uint128::from_u128(lhs.to_u128().wrapping_sub(rhs.to_u128()))
 }
 
 #[inline]
-pub unsafe fn mul(lhs: uint128, rhs: uint128) -> uint128 {
+pub unsafe fn mul(lhs: Uint128, rhs: Uint128) -> Uint128 {
     // TODO(strel) Remove once alignment issues are resolved and unsigned __int128
     // can be used for uint128 storage.
-    uint128::from_u128(lhs.to_u128().wrapping_mul(rhs.to_u128()))
+    Uint128::from_u128(lhs.to_u128().wrapping_mul(rhs.to_u128()))
 }
 
-impl int128 {
+impl Int128 {
     // Trivial copy constructor, assignment operator and destructor.
 
     /// Arithmetic operators

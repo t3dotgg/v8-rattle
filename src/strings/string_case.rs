@@ -12,10 +12,6 @@ pub const ONE_IN_EVERY_BYTE: u32 = WORD_T_ALL_BITS_SET / 0xFF;
 
 pub const ASCII_MASK: u32 = ONE_IN_EVERY_BYTE << 7;
 
-pub trait AsciiRangeMask<const LOW: i8, const HIGH: i8>: Sized {
-    unsafe fn ascii_range_mask(w: u32) -> u32;
-}
-
 /// Given a word and two range boundaries returns a word with high bit
 /// set in every byte iff the corresponding input byte was strictly in
 /// the range (m, n). All the other bits in the result are cleared.
@@ -45,14 +41,11 @@ pub unsafe fn ascii_range_mask_96(w: u32) -> u32 {
     tmp1 & tmp2 & (ONE_IN_EVERY_BYTE * 0x80)
 }
 
-impl AsciiRangeMask<64, 91> for u32 {
-    #[inline(always)]
-    unsafe fn ascii_range_mask(w: Self) -> Self { ascii_range_mask_64(w) }
-}
+rt::forward!(u32 as AsciiRangeMask<64, 91>: ascii_range_mask(w: Self) -> Self = ascii_range_mask_64);
+rt::forward!(u32 as AsciiRangeMask<96, 123>: ascii_range_mask(w: Self) -> Self = ascii_range_mask_96);
 
-impl AsciiRangeMask<96, 123> for u32 {
-    #[inline(always)]
-    unsafe fn ascii_range_mask(w: Self) -> Self { ascii_range_mask_96(w) }
+pub trait AsciiRangeMask<const LOW: i8, const HIGH: i8>: Sized {
+    unsafe fn ascii_range_mask(w: u32) -> u32;
 }
 
 /// Computes the prefix length of src that's ascii and matches the case.

@@ -5,18 +5,15 @@
 // From test/unittests/heap/cppgc/ephemeron-pair-unittest.cc
 
 use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
-    make_garbage_collected_2, make_garbage_collected_5, make_garbage_collected_allocation_handle_3,
+    AllocationDispatcher, CanContainMixins, ConstructWithCallback, ConstructWithIsolate, New, make_garbage_collected,
+    make_garbage_collected_3, make_garbage_collected_5, make_garbage_collected_allocation_handle,
     make_garbage_collected_mutrtcvoid,
 };
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
-use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
-use crate::include::cppgc::member::{
-    BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_2, BasicMemberGCedWeakMemberTag_5,
-    BasicMemberMixinStrongMemberTag_4, BasicMemberMixinWeakMemberTag,
-};
+use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, StrongPersistentPolicy};
+use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::platform::Platform;
 use crate::include::cppgc::visitor::{EphemeronPair, Visitor};
@@ -27,12 +24,13 @@ use crate::lib::memory::{
     UniquePtrEphemeronPairTestEphemeronPairWithKeyInConstructionTest,
     UniquePtrEphemeronPairTestEphemeronPairWithMixinKeyTest, UniquePtrEphemeronPairTestTraceEphemeronDispatchTest,
     UniquePtrEphemeronPairTestValueMarkedWhenKeyIsMarkedTest, UniquePtrEphemeronPairTestValueNotMarkedBeforeKeyTest,
-    UniquePtrEphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest, UniquePtrMarker, allocator, make_unique,
-    make_unique_8,
+    UniquePtrEphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest, allocator, default_delete, make_unique,
+    make_unique_8, unique_ptr,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::opaque::{StrongMemberTag, WeakMemberTag};
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
@@ -40,8 +38,6 @@ use crate::src::heap::cppgc_internal::heap_config::{CollectionType, IsForcedGC, 
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::marker::{Marker, MarkerBase};
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
-use crate::src::inspector::v8_console::Construct;
-use crate::src::objects::string::New;
 use crate::test_::unittests::copies::include::cppgc::allocation::{
     make_garbage_collected_ephemeron_holder, make_garbage_collected_ephemeron_holder_with_mixins_g_ced_with_mixin,
     make_garbage_collected_ephemeron_holder_with_mixins_mutrtcvoid,
@@ -55,7 +51,6 @@ use crate::test_::unittests::copies::lib::source_location::{
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_ephemeron_pair_test, get_type_id_test_with_heap,
 };
-use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest;
 use crate::test_::unittests::heap::cppgc::tests::{TestWithHeap, TestWithPlatform};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_void,
@@ -66,7 +61,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -102,32 +97,27 @@ impl EphemeronHolder {
     }
 }
 
-impl Construct<GCed, *mut GCed> for EphemeronHolder {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, key: *mut GCed, value: *mut GCed) {
-        EphemeronHolder::construct(this, key, value)
-    }
-}
+rt::forward!(EphemeronHolder as ConstructWithIsolate<GCed, *mut GCed>: construct(this: *mut Self, key: *mut GCed, value: *mut GCed) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EphemeronPairTest {
     pub base: TestWithHeap,
-    pub marker: UniquePtrMarker,
+    pub marker: unique_ptr<Marker, default_delete<Marker>>,
 }
 
 impl EphemeronPairTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const EPHEMERON_PAIR_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).marker = UniquePtrMarker::new();
+        *(this as *mut *const rt::Table) = rt::table!(EPHEMERON_PAIR_TEST_VTABLE);
+        (*this).marker = unique_ptr::<Marker, default_delete<Marker>>::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const EPHEMERON_PAIR_TEST_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrMarker::destroy::<(), (), ()>(&raw mut (*this).marker);
+        *(this as *mut *const rt::Table) = rt::table!(EPHEMERON_PAIR_TEST_VTABLE);
+        unique_ptr::<Marker, default_delete<Marker>>::destroy::<(), (), ()>(&raw mut (*this).marker);
         TestWithHeap::destroy(this as *mut TestWithHeap);
     }
 
@@ -147,14 +137,16 @@ impl EphemeronPairTest {
         // Pretend do finish sweeping as StatsCollector verifies that Notify*
         // methods are called in the right order.
         StatsCollector::notify_sweeping_completed(
-            HeapBase::stats_collector(Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase),
+            HeapBase::stats_collector(
+                Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase
+            ),
             HeapSweepingType::Incremental,
         );
     }
 
     #[inline]
     pub unsafe fn initialize_marker(this: *mut Self, heap: *mut HeapBase, platform: *mut Platform) {
-        UniquePtrMarker::assign_move::<(), ()>(
+        unique_ptr::<Marker, default_delete<Marker>>::assign_move::<(), (), ()>(
             &raw mut (*this).marker,
             &mut rt::scoped(make_unique_8::<HeapBase, *mut Platform, MarkingConfig, Marker>(
                 heap,
@@ -211,14 +203,14 @@ pub struct EphemeronPairTestValueMarkedWhenKeyIsMarkedTest {
 
 impl EphemeronPairTestValueMarkedWhenKeyIsMarkedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut key = make_garbage_collected_allocation_handle_3::<
+        let mut key = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let mut value = make_garbage_collected_allocation_handle_3::<
+        let mut value = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         rt::object!(
@@ -235,10 +227,10 @@ impl EphemeronPairTestValueMarkedWhenKeyIsMarkedTest {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_587_VALUE.p() })
             )
         );
-        HeapObjectHeader::try_mark_atomic(HeapObjectHeader::from_object(key as *mut rt::c_void));
+        HeapObjectHeader::try_mark_atomic(HeapObjectHeader::from_object_mut(key as *mut rt::c_void));
         EphemeronPairTest::initialize_marker(
             this as *mut EphemeronPairTest,
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
             &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
                 .base
                 .base,
@@ -250,29 +242,25 @@ impl EphemeronPairTestValueMarkedWhenKeyIsMarkedTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        value as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(value as *mut rt::c_void)
+                    )),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         86,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -294,45 +282,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEphemeronPairTestValueMarkedWhenKeyIsMarkedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ValueMarkedWhenKeyIsMarked".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    78,
-                );
-                t_2.live()
-            },
-            get_type_id_ephemeron_pair_test(),
-            SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                78,
-            ),
-            SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                78,
-            ),
-            UniquePtrEphemeronPairTestValueMarkedWhenKeyIsMarkedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EphemeronPairTestValueMarkedWhenKeyIsMarkedTest>>(TestFactoryImplVtable::<EphemeronPairTestValueMarkedWhenKeyIsMarkedTest>::new_ephemeron_pair_test_value_marked_when_key_is_marked_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ValueMarkedWhenKeyIsMarked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_ephemeron_pair_test(), SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 78), SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 78), UniquePtrEphemeronPairTestValueMarkedWhenKeyIsMarkedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EphemeronPairTestValueMarkedWhenKeyIsMarkedTest>, UniquePtrEphemeronPairTestValueMarkedWhenKeyIsMarkedTest>(TestFactoryImpl::<EphemeronPairTestValueMarkedWhenKeyIsMarkedTest>::new_ephemeron_pair_test_value_marked_when_key_is_marked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -340,8 +290,7 @@ impl EphemeronPairTestValueMarkedWhenKeyIsMarkedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         EphemeronPairTest::construct(this as *mut EphemeronPairTest);
-        *(this as *mut *const rt::Table) =
-            &raw const EPHEMERON_PAIR_TEST_VALUE_MARKED_WHEN_KEY_IS_MARKED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(EPHEMERON_PAIR_TEST_VALUE_MARKED_WHEN_KEY_IS_MARKED_TEST_VTABLE);
     }
 
     #[inline]
@@ -385,14 +334,14 @@ pub struct EphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest {
 
 impl EphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut key = make_garbage_collected_allocation_handle_3::<
+        let mut key = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let mut value = make_garbage_collected_allocation_handle_3::<
+        let mut value = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         rt::object!(
@@ -411,7 +360,7 @@ impl EphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest {
         );
         EphemeronPairTest::initialize_marker(
             this as *mut EphemeronPairTest,
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
             &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
                 .base
                 .base,
@@ -423,29 +372,25 @@ impl EphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        key as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(key as *mut rt::c_void)
+                    )),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         96,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -466,29 +411,25 @@ impl EphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        value as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(value as *mut rt::c_void)
+                    )),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         97,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -511,45 +452,7 @@ pub static EPHEMERON_PAIR_TEST_VALUE_NOT_MARKED_WHEN_KEY_IS_NOT_MARKED_TEST_TEST
 
 pub unsafe fn start_ephemeron_pair_test_value_not_marked_when_key_is_not_marked_test_test_info() {
     *EPHEMERON_PAIR_TEST_VALUE_NOT_MARKED_WHEN_KEY_IS_NOT_MARKED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ValueNotMarkedWhenKeyIsNotMarked".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    89,
-                );
-                t_2.live()
-            },
-            get_type_id_ephemeron_pair_test(),
-            SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                89,
-            ),
-            SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                89,
-            ),
-            UniquePtrEphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest>>(TestFactoryImplVtable::<EphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest>::new_ephemeron_pair_test_value_not_marked_when_key_is_not_marked_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ValueNotMarkedWhenKeyIsNotMarked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_ephemeron_pair_test(), SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 89), SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 89), UniquePtrEphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest>, UniquePtrEphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest>(TestFactoryImpl::<EphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest>::new_ephemeron_pair_test_value_not_marked_when_key_is_not_marked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -558,8 +461,7 @@ impl EphemeronPairTestValueNotMarkedWhenKeyIsNotMarkedTest {
     pub unsafe fn construct(this: *mut Self) {
         EphemeronPairTest::construct(this as *mut EphemeronPairTest);
         *(this as *mut *const rt::Table) =
-            &raw const EPHEMERON_PAIR_TEST_VALUE_NOT_MARKED_WHEN_KEY_IS_NOT_MARKED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(EPHEMERON_PAIR_TEST_VALUE_NOT_MARKED_WHEN_KEY_IS_NOT_MARKED_TEST_VTABLE);
     }
 
     #[inline]
@@ -604,14 +506,14 @@ pub struct EphemeronPairTestValueNotMarkedBeforeKeyTest {
 
 impl EphemeronPairTestValueNotMarkedBeforeKeyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut key = make_garbage_collected_allocation_handle_3::<
+        let mut key = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let mut value = make_garbage_collected_allocation_handle_3::<
+        let mut value = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         rt::object!(
@@ -630,7 +532,7 @@ impl EphemeronPairTestValueNotMarkedBeforeKeyTest {
         );
         EphemeronPairTest::initialize_marker(
             this as *mut EphemeronPairTest,
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
             &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
                 .base
                 .base,
@@ -642,29 +544,25 @@ impl EphemeronPairTestValueNotMarkedBeforeKeyTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        value as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(value as *mut rt::c_void)
+                    )),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         107,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -679,7 +577,7 @@ impl EphemeronPairTestValueNotMarkedBeforeKeyTest {
                 }
             }
         }
-        HeapObjectHeader::try_mark_atomic(HeapObjectHeader::from_object(key as *mut rt::c_void));
+        HeapObjectHeader::try_mark_atomic(HeapObjectHeader::from_object_mut(key as *mut rt::c_void));
         EphemeronPairTest::finish_marking(this as *mut EphemeronPairTest);
         {
             rt::scoped!(
@@ -687,29 +585,25 @@ impl EphemeronPairTestValueNotMarkedBeforeKeyTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        value as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(value as *mut rt::c_void)
+                    )),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         110,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -731,45 +625,7 @@ pub static EPHEMERON_PAIR_TEST_VALUE_NOT_MARKED_BEFORE_KEY_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_ephemeron_pair_test_value_not_marked_before_key_test_test_info() {
     *EPHEMERON_PAIR_TEST_VALUE_NOT_MARKED_BEFORE_KEY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEphemeronPairTestValueNotMarkedBeforeKeyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ValueNotMarkedBeforeKey".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    100,
-                );
-                t_2.live()
-            },
-            get_type_id_ephemeron_pair_test(),
-            SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                100,
-            ),
-            SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                100,
-            ),
-            UniquePtrEphemeronPairTestValueNotMarkedBeforeKeyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EphemeronPairTestValueNotMarkedBeforeKeyTest>>(TestFactoryImplVtable::<EphemeronPairTestValueNotMarkedBeforeKeyTest>::new_ephemeron_pair_test_value_not_marked_before_key_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ValueNotMarkedBeforeKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_ephemeron_pair_test(), SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 100), SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 100), UniquePtrEphemeronPairTestValueNotMarkedBeforeKeyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EphemeronPairTestValueNotMarkedBeforeKeyTest>, UniquePtrEphemeronPairTestValueNotMarkedBeforeKeyTest>(TestFactoryImpl::<EphemeronPairTestValueNotMarkedBeforeKeyTest>::new_ephemeron_pair_test_value_not_marked_before_key_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -777,8 +633,7 @@ impl EphemeronPairTestValueNotMarkedBeforeKeyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         EphemeronPairTest::construct(this as *mut EphemeronPairTest);
-        *(this as *mut *const rt::Table) =
-            &raw const EPHEMERON_PAIR_TEST_VALUE_NOT_MARKED_BEFORE_KEY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(EPHEMERON_PAIR_TEST_VALUE_NOT_MARKED_BEFORE_KEY_TEST_VTABLE);
     }
 
     #[inline]
@@ -822,14 +677,14 @@ pub struct EphemeronPairTestTraceEphemeronDispatchTest {
 
 impl EphemeronPairTestTraceEphemeronDispatchTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut key = make_garbage_collected_allocation_handle_3::<
+        let mut key = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let mut value = make_garbage_collected_allocation_handle_3::<
+        let mut value = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         rt::object!(
@@ -846,10 +701,10 @@ impl EphemeronPairTestTraceEphemeronDispatchTest {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_506_VALUE.p() })
             )
         );
-        HeapObjectHeader::try_mark_atomic(HeapObjectHeader::from_object(key as *mut rt::c_void));
+        HeapObjectHeader::try_mark_atomic(HeapObjectHeader::from_object_mut(key as *mut rt::c_void));
         EphemeronPairTest::initialize_marker(
             this as *mut EphemeronPairTest,
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
             &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
                 .base
                 .base,
@@ -861,29 +716,25 @@ impl EphemeronPairTestTraceEphemeronDispatchTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        value as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(value as *mut rt::c_void)
+                    )),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         121,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -905,45 +756,7 @@ pub static EPHEMERON_PAIR_TEST_TRACE_EPHEMERON_DISPATCH_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_ephemeron_pair_test_trace_ephemeron_dispatch_test_test_info() {
     *EPHEMERON_PAIR_TEST_TRACE_EPHEMERON_DISPATCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEphemeronPairTestTraceEphemeronDispatchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TraceEphemeronDispatch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    113,
-                );
-                t_2.live()
-            },
-            get_type_id_ephemeron_pair_test(),
-            SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                113,
-            ),
-            SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                113,
-            ),
-            UniquePtrEphemeronPairTestTraceEphemeronDispatchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EphemeronPairTestTraceEphemeronDispatchTest>>(TestFactoryImplVtable::<EphemeronPairTestTraceEphemeronDispatchTest>::new_ephemeron_pair_test_trace_ephemeron_dispatch_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceEphemeronDispatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_ephemeron_pair_test(), SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 113), SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 113), UniquePtrEphemeronPairTestTraceEphemeronDispatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EphemeronPairTestTraceEphemeronDispatchTest>, UniquePtrEphemeronPairTestTraceEphemeronDispatchTest>(TestFactoryImpl::<EphemeronPairTestTraceEphemeronDispatchTest>::new_ephemeron_pair_test_trace_ephemeron_dispatch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -951,8 +764,7 @@ impl EphemeronPairTestTraceEphemeronDispatchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         EphemeronPairTest::construct(this as *mut EphemeronPairTest);
-        *(this as *mut *const rt::Table) =
-            &raw const EPHEMERON_PAIR_TEST_TRACE_EPHEMERON_DISPATCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(EPHEMERON_PAIR_TEST_TRACE_EPHEMERON_DISPATCH_TEST_VTABLE);
     }
 
     #[inline]
@@ -996,9 +808,9 @@ pub struct EphemeronPairTestEmptyValueTest {
 
 impl EphemeronPairTestEmptyValueTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut key = make_garbage_collected_allocation_handle_3::<
+        let mut key = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         rt::object!(
@@ -1011,10 +823,10 @@ impl EphemeronPairTestEmptyValueTest {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_289_VALUE.p() })
             )
         );
-        HeapObjectHeader::try_mark_atomic(HeapObjectHeader::from_object(key as *mut rt::c_void));
+        HeapObjectHeader::try_mark_atomic(HeapObjectHeader::from_object_mut(key as *mut rt::c_void));
         EphemeronPairTest::initialize_marker(
             this as *mut EphemeronPairTest,
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
             &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
                 .base
                 .base,
@@ -1027,31 +839,20 @@ pub static EPHEMERON_PAIR_TEST_EMPTY_VALUE_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_ephemeron_pair_test_empty_value_test_test_info() {
     *EPHEMERON_PAIR_TEST_EMPTY_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEphemeronPairTestEmptyValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EmptyValue".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                124,
+            ))
+            .0,
             get_type_id_ephemeron_pair_test(),
             SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
@@ -1061,13 +862,15 @@ pub unsafe fn start_ephemeron_pair_test_empty_value_test_test_info() {
                 c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                 124,
             ),
-            UniquePtrEphemeronPairTestEmptyValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EphemeronPairTestEmptyValueTest>>(
-                    TestFactoryImplVtable::<EphemeronPairTestEmptyValueTest>::new_ephemeron_pair_test_empty_value_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrEphemeronPairTestEmptyValueTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<EphemeronPairTestEmptyValueTest>,
+                    UniquePtrEphemeronPairTestEmptyValueTest,
+                >(
+                    TestFactoryImpl::<EphemeronPairTestEmptyValueTest>::new_ephemeron_pair_test_empty_value_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1076,8 +879,7 @@ impl EphemeronPairTestEmptyValueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         EphemeronPairTest::construct(this as *mut EphemeronPairTest);
-        *(this as *mut *const rt::Table) =
-            &raw const EPHEMERON_PAIR_TEST_EMPTY_VALUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(EPHEMERON_PAIR_TEST_EMPTY_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1121,9 +923,9 @@ pub struct EphemeronPairTestEmptyKeyTest {
 
 impl EphemeronPairTestEmptyKeyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut value = make_garbage_collected_allocation_handle_3::<
+        let mut value = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         rt::object!(
@@ -1138,7 +940,7 @@ impl EphemeronPairTestEmptyKeyTest {
         );
         EphemeronPairTest::initialize_marker(
             this as *mut EphemeronPairTest,
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
             &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
                 .base
                 .base,
@@ -1151,29 +953,25 @@ impl EphemeronPairTestEmptyKeyTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        value as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(value as *mut rt::c_void)
+                    )),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         140,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1195,31 +993,20 @@ pub static EPHEMERON_PAIR_TEST_EMPTY_KEY_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ephemeron_pair_test_empty_key_test_test_info() {
     *EPHEMERON_PAIR_TEST_EMPTY_KEY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEphemeronPairTestEmptyKeyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EmptyKey".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    133,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                133,
+            ))
+            .0,
             get_type_id_ephemeron_pair_test(),
             SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
@@ -1229,12 +1016,15 @@ pub unsafe fn start_ephemeron_pair_test_empty_key_test_test_info() {
                 c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                 133,
             ),
-            UniquePtrEphemeronPairTestEmptyKeyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EphemeronPairTestEmptyKeyTest>>(
-                    TestFactoryImplVtable::<EphemeronPairTestEmptyKeyTest>::new_ephemeron_pair_test_empty_key_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrEphemeronPairTestEmptyKeyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<EphemeronPairTestEmptyKeyTest>,
+                    UniquePtrEphemeronPairTestEmptyKeyTest,
+                >(
+                    TestFactoryImpl::<EphemeronPairTestEmptyKeyTest>::new_ephemeron_pair_test_empty_key_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1243,8 +1033,7 @@ impl EphemeronPairTestEmptyKeyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         EphemeronPairTest::construct(this as *mut EphemeronPairTest);
-        *(this as *mut *const rt::Table) =
-            &raw const EPHEMERON_PAIR_TEST_EMPTY_KEY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(EPHEMERON_PAIR_TEST_EMPTY_KEY_TEST_VTABLE);
     }
 
     #[inline]
@@ -1287,14 +1076,14 @@ pub struct EphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest {
 
 impl EphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut key = make_garbage_collected_allocation_handle_3::<
+        let mut key = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(this as *const TestWithHeap));
-        let mut value = make_garbage_collected_allocation_handle_3::<
+        let mut value = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(this as *const TestWithHeap));
         rt::object!(
@@ -1321,7 +1110,7 @@ impl EphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest {
                 c"nullptr".as_ptr(),
                 c"holder->ephemeron_pair().value.Get()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_2::get(
+                <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
                     &raw const (*EphemeronHolder::ephemeron_pair(BasicPersistent::<
                         EphemeronHolder,
                         StrongPersistentPolicy,
@@ -1354,7 +1143,7 @@ impl EphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest {
                 c"nullptr".as_ptr(),
                 c"holder->ephemeron_pair().key.Get()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                BasicMemberGCedWeakMemberTag_5::get(
+                <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(
                     &raw const (*EphemeronHolder::ephemeron_pair(BasicPersistent::<
                         EphemeronHolder,
                         StrongPersistentPolicy,
@@ -1388,50 +1177,7 @@ pub static EPHEMERON_PAIR_GC_TEST_EPHEMERON_PAIR_KEY_AND_VALUE_ARE_CLEARED_TEST_
 
 pub unsafe fn start_ephemeron_pair_gc_test_ephemeron_pair_key_and_value_are_cleared_test_test_info() {
     *EPHEMERON_PAIR_GC_TEST_EPHEMERON_PAIR_KEY_AND_VALUE_ARE_CLEARED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EphemeronPairGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EphemeronPairKeyAndValueAreCleared".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    145,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_heap(),
-            SuiteApiResolver::<TestWithHeap>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                145,
-            ),
-            SuiteApiResolver::<TestWithHeap>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                145,
-            ),
-            UniquePtrEphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<EphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest>,
-                >(TestFactoryImplVtable::<
-                    EphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest,
-                >::new_ephemeron_pair_gc_test_ephemeron_pair_key_and_value_are_cleared_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EphemeronPairGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EphemeronPairKeyAndValueAreCleared".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_type_id_test_with_heap(), SuiteApiResolver::<TestWithHeap>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 145), SuiteApiResolver::<TestWithHeap>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 145), UniquePtrEphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest>, UniquePtrEphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest>(TestFactoryImpl::<EphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest>::new_ephemeron_pair_gc_test_ephemeron_pair_key_and_value_are_cleared_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1440,8 +1186,7 @@ impl EphemeronPairGCTestEphemeronPairKeyAndValueAreClearedTest {
     pub unsafe fn construct(this: *mut Self) {
         TestWithHeap::construct(this as *mut TestWithHeap);
         *(this as *mut *const rt::Table) =
-            &raw const EPHEMERON_PAIR_GC_TEST_EPHEMERON_PAIR_KEY_AND_VALUE_ARE_CLEARED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(EPHEMERON_PAIR_GC_TEST_EPHEMERON_PAIR_KEY_AND_VALUE_ARE_CLEARED_TEST_VTABLE);
     }
 
     #[inline]
@@ -1488,7 +1233,7 @@ impl Mixin {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GarbageCollectedMixin::new() };
-        this.base.vptr = &raw const MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(MIXIN_VTABLE);
         this
     }
 
@@ -1518,7 +1263,7 @@ impl OtherMixin {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GarbageCollectedMixin::new() };
-        this.base.vptr = &raw const OTHER_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(OTHER_MIXIN_VTABLE);
         this
     }
 
@@ -1549,16 +1294,13 @@ impl GCedWithMixin {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base_other_mixin: OtherMixin::new(), base_mixin: Mixin::new() };
-        this.base_other_mixin.base.vptr = &raw const G_CED_WITH_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        this.base_mixin.base.vptr = &raw const G_CED_WITH_MIXIN_VTABLE.0.1.slots as *const rt::Table;
+        this.base_other_mixin.base.vptr = rt::table!(G_CED_WITH_MIXIN_VTABLE);
+        this.base_mixin.base.vptr = rt::table!(G_CED_WITH_MIXIN_VTABLE, 1);
         this
     }
 }
 
-impl New for GCedWithMixin {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedWithMixin::new() }
-}
+rt::forward!(GCedWithMixin as New: new() -> Self = Self::new);
 
 impl GCedWithMixin {
     #[inline]
@@ -1625,12 +1367,12 @@ impl EphemeronPairTestEphemeronPairWithMixinKeyTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut key = make_garbage_collected::<
             GCedWithMixin,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
+            AllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         let mut value = make_garbage_collected::<
             GCedWithMixin,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
+            AllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         rt::object!(holder = BasicPersistent::<EphemeronHolderWithMixins, StrongPersistentPolicy>::construct_ephemeron_holder_with_mixins(make_garbage_collected_ephemeron_holder_with_mixins_g_ced_with_mixin(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), &raw mut key, &raw mut value), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_436_VALUE.p() })));
@@ -1641,7 +1383,7 @@ impl EphemeronPairTestEphemeronPairWithMixinKeyTest {
                 c"static_cast<void*>(key)".as_ptr(),
                 c"holder->ephemeron_pair().key.Get()".as_ptr(),
                 &(key as *mut rt::c_void),
-                &BasicMemberMixinWeakMemberTag::get(
+                &<BasicMember<Mixin, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(
                     &raw const (*EphemeronHolderWithMixins::ephemeron_pair(BasicPersistent::<
                         EphemeronHolderWithMixins,
                         StrongPersistentPolicy,
@@ -1674,7 +1416,7 @@ impl EphemeronPairTestEphemeronPairWithMixinKeyTest {
                 c"static_cast<void*>(value)".as_ptr(),
                 c"holder->ephemeron_pair().value.Get()".as_ptr(),
                 &(value as *mut rt::c_void),
-                &BasicMemberMixinStrongMemberTag_4::get(
+                &<BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
                     &raw const (*EphemeronHolderWithMixins::ephemeron_pair(BasicPersistent::<
                         EphemeronHolderWithMixins,
                         StrongPersistentPolicy,
@@ -1702,7 +1444,7 @@ impl EphemeronPairTestEphemeronPairWithMixinKeyTest {
         }
         EphemeronPairTest::initialize_marker(
             this as *mut EphemeronPairTest,
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
             &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
                 .base
                 .base,
@@ -1714,29 +1456,25 @@ impl EphemeronPairTestEphemeronPairWithMixinKeyTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        value as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(value as *mut rt::c_void)
+                    )),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         208,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1756,7 +1494,7 @@ impl EphemeronPairTestEphemeronPairWithMixinKeyTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::try_mark_atomic(
-                        HeapObjectHeader::from_object(key as *mut rt::c_void)
+                        HeapObjectHeader::from_object_mut(key as *mut rt::c_void)
                     )),
                     expected_result: true
                 }
@@ -1764,20 +1502,16 @@ impl EphemeronPairTestEphemeronPairWithMixinKeyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         209,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1799,29 +1533,25 @@ impl EphemeronPairTestEphemeronPairWithMixinKeyTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        value as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(value as *mut rt::c_void)
+                    )),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         211,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1844,45 +1574,7 @@ pub static EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_MIXIN_KEY_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_ephemeron_pair_test_ephemeron_pair_with_mixin_key_test_test_info() {
     *EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_MIXIN_KEY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEphemeronPairTestEphemeronPairWithMixinKeyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EphemeronPairWithMixinKey".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    196,
-                );
-                t_2.live()
-            },
-            get_type_id_ephemeron_pair_test(),
-            SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                196,
-            ),
-            SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                196,
-            ),
-            UniquePtrEphemeronPairTestEphemeronPairWithMixinKeyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EphemeronPairTestEphemeronPairWithMixinKeyTest>>(TestFactoryImplVtable::<EphemeronPairTestEphemeronPairWithMixinKeyTest>::new_ephemeron_pair_test_ephemeron_pair_with_mixin_key_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EphemeronPairWithMixinKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 196)).0, get_type_id_ephemeron_pair_test(), SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 196), SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 196), UniquePtrEphemeronPairTestEphemeronPairWithMixinKeyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EphemeronPairTestEphemeronPairWithMixinKeyTest>, UniquePtrEphemeronPairTestEphemeronPairWithMixinKeyTest>(TestFactoryImpl::<EphemeronPairTestEphemeronPairWithMixinKeyTest>::new_ephemeron_pair_test_ephemeron_pair_with_mixin_key_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1890,8 +1582,7 @@ impl EphemeronPairTestEphemeronPairWithMixinKeyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         EphemeronPairTest::construct(this as *mut EphemeronPairTest);
-        *(this as *mut *const rt::Table) =
-            &raw const EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_MIXIN_KEY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_MIXIN_KEY_TEST_VTABLE);
     }
 
     #[inline]
@@ -1937,7 +1628,7 @@ impl EphemeronPairTestEphemeronPairWithEmptyMixinValueTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut key = make_garbage_collected::<
             GCedWithMixin,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
+            AllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         rt::object!(holder = BasicPersistent::<EphemeronHolderWithMixins, StrongPersistentPolicy>::construct_ephemeron_holder_with_mixins(make_garbage_collected_ephemeron_holder_with_mixins_mutrtcvoid(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), &raw mut key, &mut std::ptr::null_mut::<rt::c_void>()), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_374_VALUE.p() })));
@@ -1948,7 +1639,7 @@ impl EphemeronPairTestEphemeronPairWithEmptyMixinValueTest {
                 c"static_cast<void*>(key)".as_ptr(),
                 c"holder->ephemeron_pair().key.Get()".as_ptr(),
                 &(key as *mut rt::c_void),
-                &BasicMemberMixinWeakMemberTag::get(
+                &<BasicMember<Mixin, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(
                     &raw const (*EphemeronHolderWithMixins::ephemeron_pair(BasicPersistent::<
                         EphemeronHolderWithMixins,
                         StrongPersistentPolicy,
@@ -1979,7 +1670,7 @@ impl EphemeronPairTestEphemeronPairWithEmptyMixinValueTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::try_mark_atomic(
-                        HeapObjectHeader::from_object(key as *mut rt::c_void)
+                        HeapObjectHeader::from_object_mut(key as *mut rt::c_void)
                     )),
                     expected_result: true
                 }
@@ -1987,20 +1678,16 @@ impl EphemeronPairTestEphemeronPairWithEmptyMixinValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         221,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2017,7 +1704,7 @@ impl EphemeronPairTestEphemeronPairWithEmptyMixinValueTest {
         }
         EphemeronPairTest::initialize_marker(
             this as *mut EphemeronPairTest,
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
             &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
                 .base
                 .base,
@@ -2032,31 +1719,20 @@ pub static EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_EMPTY_MIXIN_VALUE_TEST_TEST_I
 
 pub unsafe fn start_ephemeron_pair_test_ephemeron_pair_with_empty_mixin_value_test_test_info() {
     *EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_EMPTY_MIXIN_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEphemeronPairTestEphemeronPairWithEmptyMixinValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EphemeronPairWithEmptyMixinValue".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    214,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                214,
+            ))
+            .0,
             get_type_id_ephemeron_pair_test(),
             SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
@@ -2066,10 +1742,16 @@ pub unsafe fn start_ephemeron_pair_test_ephemeron_pair_with_empty_mixin_value_te
                 c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                 214,
             ),
-            UniquePtrEphemeronPairTestEphemeronPairWithEmptyMixinValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EphemeronPairTestEphemeronPairWithEmptyMixinValueTest>>(TestFactoryImplVtable::<EphemeronPairTestEphemeronPairWithEmptyMixinValueTest>::new_ephemeron_pair_test_ephemeron_pair_with_empty_mixin_value_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrEphemeronPairTestEphemeronPairWithEmptyMixinValueTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<EphemeronPairTestEphemeronPairWithEmptyMixinValueTest>,
+                    UniquePtrEphemeronPairTestEphemeronPairWithEmptyMixinValueTest,
+                >(TestFactoryImpl::<
+                    EphemeronPairTestEphemeronPairWithEmptyMixinValueTest,
+                >::new_ephemeron_pair_test_ephemeron_pair_with_empty_mixin_value_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2079,8 +1761,7 @@ impl EphemeronPairTestEphemeronPairWithEmptyMixinValueTest {
     pub unsafe fn construct(this: *mut Self) {
         EphemeronPairTest::construct(this as *mut EphemeronPairTest);
         *(this as *mut *const rt::Table) =
-            &raw const EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_EMPTY_MIXIN_VALUE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_EMPTY_MIXIN_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2133,17 +1814,7 @@ impl KeyWithCallback {
     }
 }
 
-impl concurrent_marking_unittest::Construct<EphemeronPairTestEphemeronPairWithKeyInConstructionTestTestBodyClosure>
-    for KeyWithCallback
-{
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        callback: EphemeronPairTestEphemeronPairWithKeyInConstructionTestTestBodyClosure,
-    ) {
-        KeyWithCallback::construct(this, callback)
-    }
-}
+rt::forward!(KeyWithCallback as ConstructWithCallback<EphemeronPairTestEphemeronPairWithKeyInConstructionTestTestBodyClosure>: construct(this: *mut Self, callback: EphemeronPairTestEphemeronPairWithKeyInConstructionTestTestBodyClosure) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2171,21 +1842,21 @@ pub struct EphemeronPairTestEphemeronPairWithKeyInConstructionTest {
 
 impl EphemeronPairTestEphemeronPairWithKeyInConstructionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let value = make_garbage_collected_allocation_handle_3::<
+        let value = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         rt::scoped!(BasicPersistent<EphemeronHolderForKeyWithCallback, StrongPersistentPolicy>, holder = BasicPersistent::<EphemeronHolderForKeyWithCallback, StrongPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_206_VALUE.p() })));
         EphemeronPairTest::initialize_marker(
             this as *mut EphemeronPairTest,
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
             &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
                 .base
                 .base,
         );
         EphemeronPairTest::finish_steps(this as *mut EphemeronPairTest);
-        make_garbage_collected_2::<
+        make_garbage_collected_3::<
             *mut EphemeronPairTestEphemeronPairWithKeyInConstructionTestTestBodyClosure,
             KeyWithCallback,
             EphemeronPairTestEphemeronPairWithKeyInConstructionTestTestBodyClosure,
@@ -2204,29 +1875,25 @@ impl EphemeronPairTestEphemeronPairWithKeyInConstructionTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        value as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(value as *mut rt::c_void)
+                    )),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         269,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2249,45 +1916,7 @@ pub static EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_KEY_IN_CONSTRUCTION_TEST_TEST
 
 pub unsafe fn start_ephemeron_pair_test_ephemeron_pair_with_key_in_construction_test_test_info() {
     *EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_KEY_IN_CONSTRUCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEphemeronPairTestEphemeronPairWithKeyInConstructionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EphemeronPairWithKeyInConstruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    251,
-                );
-                t_2.live()
-            },
-            get_type_id_ephemeron_pair_test(),
-            SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                251,
-            ),
-            SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                251,
-            ),
-            UniquePtrEphemeronPairTestEphemeronPairWithKeyInConstructionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EphemeronPairTestEphemeronPairWithKeyInConstructionTest>>(TestFactoryImplVtable::<EphemeronPairTestEphemeronPairWithKeyInConstructionTest>::new_ephemeron_pair_test_ephemeron_pair_with_key_in_construction_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EphemeronPairWithKeyInConstruction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 251)).0, get_type_id_ephemeron_pair_test(), SuiteApiResolver::<EphemeronPairTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 251), SuiteApiResolver::<EphemeronPairTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(), 251), UniquePtrEphemeronPairTestEphemeronPairWithKeyInConstructionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EphemeronPairTestEphemeronPairWithKeyInConstructionTest>, UniquePtrEphemeronPairTestEphemeronPairWithKeyInConstructionTest>(TestFactoryImpl::<EphemeronPairTestEphemeronPairWithKeyInConstructionTest>::new_ephemeron_pair_test_ephemeron_pair_with_key_in_construction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2309,7 +1938,7 @@ impl EphemeronPairTestEphemeronPairWithKeyInConstructionTestTestBodyClosure {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::try_mark_atomic(
-                        HeapObjectHeader::from_object(thiz as *mut rt::c_void)
+                        HeapObjectHeader::from_object_mut(thiz as *mut rt::c_void)
                     )),
                     expected_result: true
                 }
@@ -2317,20 +1946,16 @@ impl EphemeronPairTestEphemeronPairWithKeyInConstructionTestTestBodyClosure {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc"),
                         260,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2372,8 +1997,7 @@ impl EphemeronPairTestEphemeronPairWithKeyInConstructionTest {
     pub unsafe fn construct(this: *mut Self) {
         EphemeronPairTest::construct(this as *mut EphemeronPairTest);
         *(this as *mut *const rt::Table) =
-            &raw const EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_KEY_IN_CONSTRUCTION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(EPHEMERON_PAIR_TEST_EPHEMERON_PAIR_WITH_KEY_IN_CONSTRUCTION_TEST_VTABLE);
     }
 
     #[inline]

@@ -4,16 +4,12 @@
 //
 // From src/utils/allocation.cc, src/utils/allocation.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::fast::scope::New;
-use crate::include::v8_array_buffer::OperatorDelete;
 use crate::include::v8_internal::NULL_ADDRESS;
+use crate::include::v8_maybe::{Destroy, New};
 use crate::include::v8_platform::{
-    PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission, PageAllocatorVtable, PlatformVtable,
-    VirtualAddressSpace,
+    PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission, VirtualAddressSpace,
 };
-use crate::lib::memory::UniquePtrBoundedPageAllocator;
+use crate::lib::memory::{OperatorDelete_2, default_delete, unique_ptr};
 use crate::src::base::{page_allocator, virtual_address_space};
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, PageFreeingMode, PageInitializationMode};
@@ -27,11 +23,13 @@ use crate::src::copies::base::platform::memory::allocate_at_least;
 use crate::src::copies::lib::memory::make_unique_bounded_page_allocator;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::heap::memory_pool::MemoryPool;
+use crate::src::heap::memory_pool::{ConstructMove, MemoryPool};
 use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
 use crate::src::sandbox::sandbox::Sandbox;
 use crate::src::utils::memcopy::mem_copy;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
 
 // This file defines memory allocation functions. If a first attempt at an
 // allocation fails, these functions call back into the embedder, then attempt
@@ -45,10 +43,10 @@ pub struct Malloced {
 }
 
 pub unsafe fn new_array<T: Copy>(size: usize) -> *mut T {
-    let mut result = rt::operator_new_nothrow(rt::array_size::<T>(size, 0)) as *mut T;
+    let mut result = rt::operator_new_array_nothrow(rt::array_size::<T>(size, 0)) as *mut T;
     if result.is_null() {
         on_critical_memory_pressure();
-        result = rt::operator_new_nothrow(rt::array_size::<T>(size, 0)) as *mut T;
+        result = rt::operator_new_array_nothrow(rt::array_size::<T>(size, 0)) as *mut T;
         if result.is_null() {
             V8::fatal_process_out_of_memory(std::ptr::null_mut::<Isolate>(), c"NewArray".as_ptr(), NO_OOM_DETAILS.p());
         }
@@ -57,14 +55,14 @@ pub unsafe fn new_array<T: Copy>(size: usize) -> *mut T {
 }
 
 pub unsafe fn new_array_machine_type(size: usize) -> *mut MachineType {
-    let p = rt::operator_new_nothrow(rt::array_size::<MachineType>(size, 0)) as *mut MachineType;
+    let p = rt::operator_new_array_nothrow(rt::array_size::<MachineType>(size, 0)) as *mut MachineType;
     if !p.is_null() {
         rt::construct_array(p, size, |e_2| *e_2 = MachineType::new());
     }
     let mut result = p;
     if result.is_null() {
         on_critical_memory_pressure();
-        let p_2 = rt::operator_new_nothrow(rt::array_size::<MachineType>(size, 0)) as *mut MachineType;
+        let p_2 = rt::operator_new_array_nothrow(rt::array_size::<MachineType>(size, 0)) as *mut MachineType;
         if !p_2.is_null() {
             rt::construct_array(p_2, size, |e_4| *e_4 = MachineType::new());
         }
@@ -86,13 +84,13 @@ pub unsafe fn new_array_with_default_val(size: usize, default_val: MachineType) 
 
 pub unsafe fn delete_array<T: Copy>(array: *mut T) {
     if !array.is_null() {
-        rt::operator_delete(array as *mut rt::c_void);
+        rt::operator_delete_array(array as *mut rt::c_void);
     }
 }
 
 pub unsafe fn delete_array_const<T: Copy>(array: *const T) {
     if !(array as *mut T).is_null() {
-        rt::operator_delete(array as *mut rt::c_void);
+        rt::operator_delete_array(array as *mut rt::c_void);
     }
 }
 
@@ -211,10 +209,7 @@ impl rt::Destroy for VirtualMemory {
     unsafe fn destroy(this: *mut VirtualMemory) { VirtualMemory::destroy(this) }
 }
 
-impl ConstructCopy<*mut VirtualMemory, 0, (), (), (), (), (), (), (), (), (), (), 0> for VirtualMemory {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, other: *mut Self) { VirtualMemory::construct_move(this, other) }
-}
+rt::forward!(VirtualMemory as ConstructMove<*mut VirtualMemory, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 /// Represents a VirtualMemory reservation along with a BoundedPageAllocator that
 /// can be used to allocate within the reservation.
@@ -273,7 +268,7 @@ pub struct VirtualMemoryCage {
     pub vptr: *const rt::Table,
     pub base: usize,
     pub size: usize,
-    pub page_allocator: UniquePtrBoundedPageAllocator,
+    pub page_allocator: unique_ptr<BoundedPageAllocator, default_delete<BoundedPageAllocator>>,
     pub reservation: VirtualMemory,
 }
 
@@ -347,15 +342,14 @@ pub struct PageAllocatorInitializer {
     pub page_allocator: *mut PageAllocator,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl PageAllocatorInitializer {
     #[inline]
     pub unsafe fn new() -> Self {
-        let object = V8::get_current_platform();
-        let mut this =
-            Self { page_allocator: ((**(object as *const *const PlatformVtable)).get_page_allocator)(object) };
+        let mut this = Self { page_allocator: Platform::dyn_get_page_allocator(V8::get_current_platform()) };
         if this.page_allocator.is_null() {
             if DEFAULT_PAGE_ALLOCATOR_GUARD.begin() {
-                LeakyObject::<page_allocator::PageAllocator>::construct_3(DEFAULT_PAGE_ALLOCATOR.p());
+                LeakyObject::<page_allocator::PageAllocator>::construct_2(DEFAULT_PAGE_ALLOCATOR.p());
                 DEFAULT_PAGE_ALLOCATOR_GUARD.end();
             }
             this.page_allocator =
@@ -379,14 +373,11 @@ impl PageAllocatorInitializer {
     }
 }
 
-impl New for PageAllocatorInitializer {
-    #[inline(always)]
-    unsafe fn new() -> Self { PageAllocatorInitializer::new() }
-}
+rt::forward!(PageAllocatorInitializer as New: new() -> Self = Self::new);
 
 pub unsafe fn get_page_allocator_initializer() -> *mut PageAllocatorInitializer {
     if GET_PAGE_ALLOCATOR_INITIALIZER_OBJECT_GUARD.begin() {
-        LeakyObject::<PageAllocatorInitializer>::construct_2(GET_PAGE_ALLOCATOR_INITIALIZER_OBJECT.p());
+        LeakyObject::<PageAllocatorInitializer>::construct_3(GET_PAGE_ALLOCATOR_INITIALIZER_OBJECT.p());
         GET_PAGE_ALLOCATOR_INITIALIZER_OBJECT_GUARD.end();
     }
     LeakyObject::<PageAllocatorInitializer>::get(GET_PAGE_ALLOCATOR_INITIALIZER_OBJECT.p())
@@ -407,7 +398,7 @@ pub unsafe fn get_platform_page_allocator() -> *mut PageAllocator {
 
 pub unsafe fn get_platform_virtual_address_space() -> *mut VirtualAddressSpace {
     if GET_PLATFORM_VIRTUAL_ADDRESS_SPACE_VAS_GUARD.begin() {
-        LeakyObject::<virtual_address_space::VirtualAddressSpace>::construct_3(
+        LeakyObject::<virtual_address_space::VirtualAddressSpace>::construct_2(
             GET_PLATFORM_VIRTUAL_ADDRESS_SPACE_VAS.p(),
         );
         GET_PLATFORM_VIRTUAL_ADDRESS_SPACE_VAS_GUARD.end();
@@ -448,10 +439,7 @@ impl Malloced {
     pub unsafe fn operator_delete(p: *mut rt::c_void) { free(p); }
 }
 
-impl OperatorDelete for Malloced {
-    #[inline(always)]
-    unsafe fn operator_delete(p: *mut rt::c_void) { Malloced::operator_delete(p) }
-}
+rt::forward!(Malloced as OperatorDelete_2: operator_delete(p: *mut rt::c_void) = Self::operator_delete);
 
 pub unsafe fn str_dup(str_: *const i8) -> *mut i8 {
     let length: usize = rt::strlen(str_);
@@ -514,21 +502,18 @@ pub unsafe fn aligned_alloc_with_retry(size: usize, alignment: usize) -> *mut rt
 
 pub unsafe fn aligned_free(ptr: *mut rt::c_void) { memory::aligned_free(ptr); }
 
-pub unsafe fn allocate_page_size() -> usize {
-    let object = get_platform_page_allocator();
-    ((**(object as *const *const PageAllocatorVtable)).allocate_page_size)(object)
-}
+#[cfg(not(feature = "libv8.so"))]
+pub unsafe fn allocate_page_size() -> usize { PageAllocator::allocate_page_size(get_platform_page_allocator()) }
 
-pub unsafe fn commit_page_size() -> usize {
-    let object = get_platform_page_allocator();
-    ((**(object as *const *const PageAllocatorVtable)).commit_page_size)(object)
-}
+#[cfg(not(feature = "libv8.so"))]
+pub unsafe fn commit_page_size() -> usize { PageAllocator::commit_page_size(get_platform_page_allocator()) }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn get_random_mmap_addr() -> *mut rt::c_void {
-    let object = get_platform_page_allocator();
-    ((**(object as *const *const PageAllocatorVtable)).get_random_mmap_addr)(object)
+    PageAllocator::get_random_mmap_addr(get_platform_page_allocator())
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn allocate_pages(
     page_allocator: *mut PageAllocator,
     size: usize,
@@ -536,21 +521,12 @@ pub unsafe fn allocate_pages(
     access: PageAllocatorPermission,
     mut hint: PageAllocatorAllocationHint,
 ) -> *mut rt::c_void {
-    if hint.address().is_null() && (*V8_FLAGS.p()).randomize_all_allocations.to_bool() {
-        hint = hint.with_address(aligned_address(
-            ((**(page_allocator as *const *const PageAllocatorVtable)).get_random_mmap_addr)(page_allocator),
-            alignment,
-        ));
+    if hint.address().is_null() && V8_FLAGS.randomize_all_allocations.to_bool() {
+        hint = hint.with_address(aligned_address(PageAllocator::get_random_mmap_addr(page_allocator), alignment));
     }
     let mut result: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
     for _ in 0..ALLOCATION_TRIES {
-        result = ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_pages_2)(
-            page_allocator,
-            size,
-            alignment,
-            access as u32,
-            hint,
-        );
+        result = PageAllocator::dyn_allocate_pages(page_allocator, size, alignment, access, hint);
         if !result.is_null() {
             break;
         }
@@ -559,12 +535,14 @@ pub unsafe fn allocate_pages(
     result
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn free_pages(page_allocator: *mut PageAllocator, address: *mut rt::c_void, size: usize) {
-    if !((**(page_allocator as *const *const PageAllocatorVtable)).free_pages)(page_allocator, address, size) {
+    if !PageAllocator::free_pages(page_allocator, address, size) {
         V8::fatal_process_out_of_memory(std::ptr::null_mut::<Isolate>(), c"FreePages".as_ptr(), NO_OOM_DETAILS.p());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn release_pages(
     page_allocator: *mut PageAllocator,
     address: *mut rt::c_void,
@@ -572,36 +550,27 @@ pub unsafe fn release_pages(
     new_size: usize,
 ) {
     check!(
-        ((**(page_allocator as *const *const PageAllocatorVtable)).release_pages)(
-            page_allocator,
-            address,
-            size,
-            new_size
-        ),
+        PageAllocator::release_pages(page_allocator, address, size, new_size),
         c"page_allocator->ReleasePages(address, size, new_size)"
     );
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn set_permissions_void(
     page_allocator: *mut PageAllocator,
     address: *mut rt::c_void,
     size: usize,
     access: PageAllocatorPermission,
 ) -> bool {
-    ((**(page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
-        page_allocator,
-        address,
-        size,
-        access as u32,
-    )
+    PageAllocator::set_permissions(page_allocator, address, size, access)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn on_critical_memory_pressure() {
-    if (*V8_FLAGS.p()).memory_pool_release_on_malloc_failures.to_bool() {
+    if V8_FLAGS.memory_pool_release_on_malloc_failures.to_bool() {
         MemoryPool::release_all_immediately(IsolateGroup::memory_pool(IsolateGroup::current()));
     }
-    let object = V8::get_current_platform();
-    ((**(object as *const *const PlatformVtable)).on_critical_memory_pressure)(object);
+    Platform::dyn_on_critical_memory_pressure(V8::get_current_platform());
 }
 
 impl VirtualMemory {
@@ -610,6 +579,7 @@ impl VirtualMemory {
         (*this).region = AddressRegion::new();
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct_with_page_allocator(
         this: *mut Self,
         page_allocator: *mut PageAllocator,
@@ -620,9 +590,7 @@ impl VirtualMemory {
     ) {
         (*this).page_allocator = page_allocator;
         (*this).region = AddressRegion::new();
-        let page_size: usize = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(
-            (*this).page_allocator,
-        );
+        let page_size = PageAllocator::allocate_page_size((*this).page_allocator);
         alignment = round_up_usize(alignment, page_size as isize);
         let address = allocate_pages(
             (*this).page_allocator,
@@ -643,10 +611,7 @@ impl VirtualMemory {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for VirtualMemory {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { VirtualMemory::destroy(this) }
-}
+rt::forward!(VirtualMemory as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl VirtualMemory {
     pub unsafe fn reset(this: *mut Self) {
@@ -654,6 +619,7 @@ impl VirtualMemory {
         (*this).region = AddressRegion::new();
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_permissions(
         this: *mut Self,
         address: usize,
@@ -661,15 +627,11 @@ impl VirtualMemory {
         access: PageAllocatorPermission,
     ) -> bool {
         check!(Self::in_vm(this, address, size), c"InVM(address, size)");
-        let result: bool = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
-            (*this).page_allocator,
-            address as *mut rt::c_void,
-            size,
-            access as u32,
-        );
+        let result = PageAllocator::set_permissions((*this).page_allocator, address as *mut rt::c_void, size, access);
         result
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn recommit_pages(
         this: *mut Self,
         address: usize,
@@ -677,22 +639,19 @@ impl VirtualMemory {
         access: PageAllocatorPermission,
     ) -> bool {
         check!(Self::in_vm(this, address, size), c"InVM(address, size)");
-        let result: bool = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).recommit_pages)(
-            (*this).page_allocator,
-            address as *mut rt::c_void,
-            size,
-            access as u32,
-        );
+        let result =
+            PageAllocator::dyn_recommit_pages((*this).page_allocator, address as *mut rt::c_void, size, access);
         result
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn resize(this: *mut Self, address: usize, new_size: usize, access: PageAllocatorPermission) -> bool {
-        if !((**((*this).page_allocator as *const *const PageAllocatorVtable)).resize_allocation_at)(
+        if !PageAllocator::dyn_resize_allocation_at(
             (*this).page_allocator,
             address as *mut rt::c_void,
             (*this).region.size(),
             new_size,
-            access as u32,
+            access,
         ) {
             return false;
         }
@@ -700,13 +659,10 @@ impl VirtualMemory {
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn discard_system_pages(this: *mut Self, address: usize, size: usize) -> bool {
         check!(Self::in_vm(this, address, size), c"InVM(address, size)");
-        let result: bool = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).discard_system_pages)(
-            (*this).page_allocator,
-            address as *mut rt::c_void,
-            size,
-        );
+        let result = PageAllocator::dyn_discard_system_pages((*this).page_allocator, address as *mut rt::c_void, size);
         result
     }
 
@@ -727,6 +683,7 @@ impl VirtualMemory {
         free_size
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn free(this: *mut Self) {
         // Notice: Order is important here. The VirtualMemory object might live
         // inside the allocated region.
@@ -738,43 +695,44 @@ impl VirtualMemory {
         free_pages(
             page_allocator,
             region.begin() as *mut rt::c_void,
-            round_up_usize(
-                region.size(),
-                ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator) as isize,
-            ),
+            round_up_usize(region.size(), PageAllocator::allocate_page_size(page_allocator) as isize),
         );
     }
 }
 
 impl VirtualMemoryCage {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const VIRTUAL_MEMORY_CAGE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(VIRTUAL_MEMORY_CAGE_VTABLE);
         (*this).base = NULL_ADDRESS;
         (*this).size = 0;
-        (*this).page_allocator = UniquePtrBoundedPageAllocator::new();
+        (*this).page_allocator = unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::new();
         VirtualMemory::construct(&raw mut (*this).reservation);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const VIRTUAL_MEMORY_CAGE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(VIRTUAL_MEMORY_CAGE_VTABLE);
         Self::free(this);
         VirtualMemory::destroy(&raw mut (*this).reservation);
-        UniquePtrBoundedPageAllocator::destroy::<(), (), ()>(&raw mut (*this).page_allocator);
+        unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::destroy::<(), (), ()>(
+            &raw mut (*this).page_allocator,
+        );
     }
 
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).vptr = &raw const VIRTUAL_MEMORY_CAGE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(VIRTUAL_MEMORY_CAGE_VTABLE);
         (*this).base = NULL_ADDRESS;
         (*this).size = 0;
-        (*this).page_allocator = UniquePtrBoundedPageAllocator::new();
+        (*this).page_allocator = unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::new();
         VirtualMemory::construct(&raw mut (*this).reservation);
         Self::assign_move(this, other);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         (*this).base = (*other).base;
         (*this).size = (*other).size;
-        UniquePtrBoundedPageAllocator::assign_move::<(), ()>(
+        unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::assign_move::<(), (), ()>(
             &raw mut (*this).page_allocator,
             &raw mut (*other).page_allocator,
         );
@@ -784,6 +742,7 @@ impl VirtualMemoryCage {
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// A number of attempts is made to try to reserve a region that satisfies the
     /// constraints in params, but this may fail. The base address may be different
     /// than the one requested.
@@ -795,8 +754,7 @@ impl VirtualMemoryCage {
         params: *const ReservationParams,
         existing_reservation: AddressRegion,
     ) -> bool {
-        let allocate_page_size: usize = ((**((*params).page_allocator as *const *const PageAllocatorVtable))
-            .allocate_page_size)((*params).page_allocator);
+        let allocate_page_size = PageAllocator::allocate_page_size((*params).page_allocator);
         check!(
             is_aligned((*params).reservation_size, allocate_page_size),
             c"IsAligned(params.reservation_size, allocate_page_size)"
@@ -854,7 +812,7 @@ impl VirtualMemoryCage {
             (*params).page_size as isize,
         );
         (*this).size = allocatable_base.wrapping_add(allocatable_size).wrapping_sub((*this).base);
-        UniquePtrBoundedPageAllocator::assign_move::<(), ()>(
+        unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::assign_move::<(), (), ()>(
             &raw mut (*this).page_allocator,
             &mut rt::scoped(make_unique_bounded_page_allocator(
                 (*params).page_allocator,
@@ -869,11 +827,12 @@ impl VirtualMemoryCage {
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn free(this: *mut Self) {
         if Self::is_reserved(this) {
             (*this).base = NULL_ADDRESS;
             (*this).size = 0;
-            UniquePtrBoundedPageAllocator::reset_bounded_page_allocator(
+            unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::reset_ptr::<(), (), ()>(
                 &raw mut (*this).page_allocator,
                 std::ptr::null_mut::<BoundedPageAllocator>(),
             );
@@ -881,3 +840,9 @@ impl VirtualMemoryCage {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/utils/allocation.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -13,11 +13,10 @@ use crate::lib::memory::{
     UniquePtrRunWasmWrappersTestWrapperReplacementIndirectExportTest,
     UniquePtrRunWasmWrappersTestWrapperReplacementTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::{check, check_eq, check_with_msg_2, cmp_eq_impl_i32, cmp_eq_impl_i32_2, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::{ConstVector, Vector, vector_of_array_ref, vector_of_ref};
 use crate::src::copies::base::logging::cmp_eq_impl_code_kind;
 use crate::src::execution::execution::Execution;
@@ -63,7 +62,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -72,9 +71,9 @@ impl WasmExportWrapperCache {
     /// shipping binaries.
     pub unsafe fn count_wrappers_for_testing(isolate: *mut Isolate) -> i32 {
         let mut num_wrappers: i32 = 0;
-        let wrappers = Heap::js_to_wasm_wrappers(Isolate::heap(isolate));
-        let wrappers_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
-            wrappers.arrow() as *const TrustedFixedArrayBase,
+        let wrappers = Heap::js_to_wasm_wrappers(Isolate::heap_mut(isolate));
+        let wrappers_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
+            wrappers.arrow() as *const TrustedFixedArrayBase
         ));
         let mut i = Self::RESERVED_SLOTS as u32;
         while i < wrappers_length {
@@ -83,12 +82,12 @@ impl WasmExportWrapperCache {
                 // If the key is Smi(UNUSED), then the value is also Smi(UNUSED).
                 // Otherwise the key is Smi(hash) for a non-negative "hash" (sig index),
                 // and the value is either a weak Code reference or cleared.
-                let key = TaggedArrayBaseProtectedWeakFixedArray::get_protected_weak_fixed_array(
+                let key = TaggedArrayBaseProtectedWeakFixedArray::get(
                     wrappers.arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     i,
                 );
                 check!(key.base.is_smi(), c"key.IsSmi()");
-                let value = TaggedArrayBaseProtectedWeakFixedArray::get_protected_weak_fixed_array(
+                let value = TaggedArrayBaseProtectedWeakFixedArray::get(
                     wrappers.arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     i + 1,
                 );
@@ -99,11 +98,11 @@ impl WasmExportWrapperCache {
                     rt::check!(_cmp, v8_fatal, c"value.ToSmi().value() == kUnused");
                     break 'next;
                 }
-                if value.base.is_cleared() {
+                if value.base.is_cleared_weak() {
                     break 'next;
                 }
-                check!(value.base.is_weak(), c"value.IsWeak()");
-                let obj = value.base.get_heap_object_assume_weak();
+                check!(value.base.is_weak_weak(), c"value.IsWeak()");
+                let obj = value.base.get_heap_object_assume_weak_weak();
                 check!(is_code_heap_object(obj), c"IsCode(obj)");
                 let code = trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(obj);
                 let _cmp = cmp_eq_impl_code_kind(CodeKind::JS_TO_WASM_FUNCTION, Code::kind(code.arrow()));
@@ -123,13 +122,13 @@ pub unsafe fn compile_module(
 ) -> DirectHandle<WasmInstanceObject> {
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
     WasmModuleBuilder::write_to(builder, &raw mut buffer);
-    rt::object!(thrower = ErrorThrower::construct(isolate, c"CompileAndRunWasmModule".as_ptr()));
+    rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"CompileAndRunWasmModule".as_ptr()));
     let maybe_instance = compile_and_instantiate_for_testing(
         isolate,
-        thrower,
+        &raw mut thrower,
         vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(&raw mut buffer).to_u8_vector(),
     );
-    check_with_msg_2!(!ErrorThrower::error(thrower), ErrorThrower::error_msg(thrower));
+    check_with_msg_2!(!ErrorThrower::error(&raw const thrower), ErrorThrower::error_msg(&raw mut thrower));
     maybe_instance.to_handle_checked()
 }
 
@@ -198,22 +197,17 @@ impl RunWasmWrappersTestWrapperBudgetTest {
             // Define the Wasm function.
             let sigs = rt::room!(TestSignatures);
             let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_ii());
-            WasmModuleBuilder::add_export(
-                WasmFunctionBuilder::builder(f),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"main".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                f,
-            );
+            WasmModuleBuilder::add_export(WasmFunctionBuilder::builder(f), string_view::of(c"main"), f);
             WasmFunctionBuilder::emit_code(
                 f,
-                initializer_list::<u8> {
-                    __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_LOCAL_GET as u8, 1, EXPR_I32_MUL as u8, EXPR_END as u8]
-                        as *const [u8; 6] as *const u8,
-                    __size: 6,
-                },
+                initializer_list::of(&[
+                    EXPR_LOCAL_GET as u8,
+                    0,
+                    EXPR_LOCAL_GET as u8,
+                    1,
+                    EXPR_I32_MUL as u8,
+                    EXPR_END as u8,
+                ]),
             );
             // Compile the module.
             let instance = compile_module(zone, isolate, builder);
@@ -268,45 +262,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmWrappersTestWrapperBudgetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WrapperBudget".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    104,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                104,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                104,
-            ),
-            UniquePtrRunWasmWrappersTestWrapperBudgetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmWrappersTestWrapperBudgetTest>>(TestFactoryImplVtable::<RunWasmWrappersTestWrapperBudgetTest>::new_run_wasm_wrappers_test_wrapper_budget_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapperBudget".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 104), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 104), UniquePtrRunWasmWrappersTestWrapperBudgetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmWrappersTestWrapperBudgetTest>, UniquePtrRunWasmWrappersTestWrapperBudgetTest>(TestFactoryImpl::<RunWasmWrappersTestWrapperBudgetTest>::new_run_wasm_wrappers_test_wrapper_budget_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -314,8 +270,7 @@ impl RunWasmWrappersTestWrapperBudgetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_WRAPPERS_TEST_WRAPPER_BUDGET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_WASM_WRAPPERS_TEST_WRAPPER_BUDGET_TEST_VTABLE);
     }
 
     #[inline]
@@ -374,22 +329,8 @@ impl RunWasmWrappersTestWrapperReplacementTest {
             // Define the Wasm function.
             let sigs = rt::room!(TestSignatures);
             let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_i());
-            WasmModuleBuilder::add_export(
-                WasmFunctionBuilder::builder(f),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"main".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                f,
-            );
-            WasmFunctionBuilder::emit_code(
-                f,
-                initializer_list::<u8> {
-                    __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_END as u8] as *const [u8; 3] as *const u8,
-                    __size: 3,
-                },
-            );
+            WasmModuleBuilder::add_export(WasmFunctionBuilder::builder(f), string_view::of(c"main"), f);
+            WasmFunctionBuilder::emit_code(f, initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_END as u8]));
             // Compile the module.
             let instance = compile_module(zone, isolate, builder);
             // Get the exported function and the function data.
@@ -489,45 +430,7 @@ pub static RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_run_wasm_wrappers_test_wrapper_replacement_test_test_info() {
     *RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmWrappersTestWrapperReplacementTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WrapperReplacement".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    152,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                152,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                152,
-            ),
-            UniquePtrRunWasmWrappersTestWrapperReplacementTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmWrappersTestWrapperReplacementTest>>(TestFactoryImplVtable::<RunWasmWrappersTestWrapperReplacementTest>::new_run_wasm_wrappers_test_wrapper_replacement_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapperReplacement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 152)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 152), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 152), UniquePtrRunWasmWrappersTestWrapperReplacementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmWrappersTestWrapperReplacementTest>, UniquePtrRunWasmWrappersTestWrapperReplacementTest>(TestFactoryImpl::<RunWasmWrappersTestWrapperReplacementTest>::new_run_wasm_wrappers_test_wrapper_replacement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -535,8 +438,7 @@ impl RunWasmWrappersTestWrapperReplacementTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -597,58 +499,34 @@ impl RunWasmWrappersTestEagerWrapperReplacementTest {
             // while the other one (id) won't.
             let sigs = rt::room!(TestSignatures);
             let add = WasmModuleBuilder::add_function(builder, TestSignatures::i_ii());
-            WasmModuleBuilder::add_export(
-                WasmFunctionBuilder::builder(add),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"add".as_ptr(),
-                    __size: 3,
-                    _of: std::marker::PhantomData,
-                },
-                add,
-            );
+            WasmModuleBuilder::add_export(WasmFunctionBuilder::builder(add), string_view::of(c"add"), add);
             WasmFunctionBuilder::emit_code(
                 add,
-                initializer_list::<u8> {
-                    __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_LOCAL_GET as u8, 1, EXPR_I32_ADD as u8, EXPR_END as u8]
-                        as *const [u8; 6] as *const u8,
-                    __size: 6,
-                },
+                initializer_list::of(&[
+                    EXPR_LOCAL_GET as u8,
+                    0,
+                    EXPR_LOCAL_GET as u8,
+                    1,
+                    EXPR_I32_ADD as u8,
+                    EXPR_END as u8,
+                ]),
             );
             let mult = WasmModuleBuilder::add_function(builder, TestSignatures::i_ii());
-            WasmModuleBuilder::add_export(
-                WasmFunctionBuilder::builder(mult),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"mult".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                mult,
-            );
+            WasmModuleBuilder::add_export(WasmFunctionBuilder::builder(mult), string_view::of(c"mult"), mult);
             WasmFunctionBuilder::emit_code(
                 mult,
-                initializer_list::<u8> {
-                    __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_LOCAL_GET as u8, 1, EXPR_I32_MUL as u8, EXPR_END as u8]
-                        as *const [u8; 6] as *const u8,
-                    __size: 6,
-                },
+                initializer_list::of(&[
+                    EXPR_LOCAL_GET as u8,
+                    0,
+                    EXPR_LOCAL_GET as u8,
+                    1,
+                    EXPR_I32_MUL as u8,
+                    EXPR_END as u8,
+                ]),
             );
             let id = WasmModuleBuilder::add_function(builder, TestSignatures::i_i());
-            WasmModuleBuilder::add_export(
-                WasmFunctionBuilder::builder(id),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"id".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData,
-                },
-                id,
-            );
-            WasmFunctionBuilder::emit_code(
-                id,
-                initializer_list::<u8> {
-                    __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_END as u8] as *const [u8; 3] as *const u8,
-                    __size: 3,
-                },
-            );
+            WasmModuleBuilder::add_export(WasmFunctionBuilder::builder(id), string_view::of(c"id"), id);
+            WasmFunctionBuilder::emit_code(id, initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_END as u8]));
             // Compile the module.
             let instance = compile_module(zone, isolate, builder);
             // Get the exported functions.
@@ -850,45 +728,7 @@ pub static RUN_WASM_WRAPPERS_TEST_EAGER_WRAPPER_REPLACEMENT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_run_wasm_wrappers_test_eager_wrapper_replacement_test_test_info() {
     *RUN_WASM_WRAPPERS_TEST_EAGER_WRAPPER_REPLACEMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmWrappersTestEagerWrapperReplacementTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EagerWrapperReplacement".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    226,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                226,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                226,
-            ),
-            UniquePtrRunWasmWrappersTestEagerWrapperReplacementTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmWrappersTestEagerWrapperReplacementTest>>(TestFactoryImplVtable::<RunWasmWrappersTestEagerWrapperReplacementTest>::new_run_wasm_wrappers_test_eager_wrapper_replacement_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EagerWrapperReplacement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 226)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 226), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 226), UniquePtrRunWasmWrappersTestEagerWrapperReplacementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmWrappersTestEagerWrapperReplacementTest>, UniquePtrRunWasmWrappersTestEagerWrapperReplacementTest>(TestFactoryImpl::<RunWasmWrappersTestEagerWrapperReplacementTest>::new_run_wasm_wrappers_test_eager_wrapper_replacement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -896,8 +736,7 @@ impl RunWasmWrappersTestEagerWrapperReplacementTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_WRAPPERS_TEST_EAGER_WRAPPER_REPLACEMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_WASM_WRAPPERS_TEST_EAGER_WRAPPER_REPLACEMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -956,13 +795,7 @@ impl RunWasmWrappersTestWrapperReplacementIndirectExportTest {
             // Define a Wasm function, but do not add it to the exports.
             let sigs = rt::room!(TestSignatures);
             let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_i());
-            WasmFunctionBuilder::emit_code(
-                f,
-                initializer_list::<u8> {
-                    __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_END as u8] as *const [u8; 3] as *const u8,
-                    __size: 3,
-                },
-            );
+            WasmFunctionBuilder::emit_code(f, initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_END as u8]));
             let function_index = WasmFunctionBuilder::func_index(f);
             // Export a table of indirect functions.
             let table_size: u32 = 2;
@@ -975,11 +808,7 @@ impl RunWasmWrappersTestWrapperReplacementIndirectExportTest {
             );
             WasmModuleBuilder::add_export_import_export_kind_code(
                 builder,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"exported_table".as_ptr(),
-                    __size: 14,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"exported_table"),
                 EXTERNAL_TABLE,
                 0,
             );
@@ -1082,31 +911,20 @@ pub static RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_INDIRECT_EXPORT_TEST_TEST_
 
 pub unsafe fn start_run_wasm_wrappers_test_wrapper_replacement_indirect_export_test_test_info() {
     *RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_INDIRECT_EXPORT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmWrappersTestWrapperReplacementIndirectExportTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WrapperReplacement_IndirectExport".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    335,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                335,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
@@ -1116,10 +934,16 @@ pub unsafe fn start_run_wasm_wrappers_test_wrapper_replacement_indirect_export_t
                 c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
                 335,
             ),
-            UniquePtrRunWasmWrappersTestWrapperReplacementIndirectExportTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmWrappersTestWrapperReplacementIndirectExportTest>>(TestFactoryImplVtable::<RunWasmWrappersTestWrapperReplacementIndirectExportTest>::new_run_wasm_wrappers_test_wrapper_replacement_indirect_export_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmWrappersTestWrapperReplacementIndirectExportTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmWrappersTestWrapperReplacementIndirectExportTest>,
+                    UniquePtrRunWasmWrappersTestWrapperReplacementIndirectExportTest,
+                >(TestFactoryImpl::<
+                    RunWasmWrappersTestWrapperReplacementIndirectExportTest,
+                >::new_run_wasm_wrappers_test_wrapper_replacement_indirect_export_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1129,8 +953,7 @@ impl RunWasmWrappersTestWrapperReplacementIndirectExportTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_INDIRECT_EXPORT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_INDIRECT_EXPORT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1185,22 +1008,10 @@ impl RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest {
             // Define an exported Wasm function.
             let sigs = rt::room!(TestSignatures);
             let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
-            WasmModuleBuilder::add_export(
-                builder,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"main".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                f,
-            );
+            WasmModuleBuilder::add_export(builder, string_view::of(c"main"), f);
             WasmFunctionBuilder::emit_code(
                 f,
-                initializer_list::<u8> {
-                    __begin: &[EXPR_I32_CONST as u8, 1 & (1u8 << 7).wrapping_sub(1), EXPR_END as u8] as *const [u8; 3]
-                        as *const u8,
-                    __size: 3,
-                },
+                initializer_list::of(&[EXPR_I32_CONST as u8, 1 & (1u8 << 7).wrapping_sub(1), EXPR_END as u8]),
             );
             // Before compilation there should be no compiled wrappers.
             check_eq!(
@@ -1212,7 +1023,7 @@ impl RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest {
             let instance = compile_module(zone, isolate, builder);
             // If the generic wrapper is disabled, this should have compiled a wrapper.
             check_eq!(
-                if (*V8_FLAGS.p()).wasm_generic_wrapper.to_bool() { 0 } else { 1 },
+                (if V8_FLAGS.wasm_generic_wrapper.to_bool() { 0 } else { 1 }),
                 WasmExportWrapperCache::count_wrappers_for_testing(isolate),
                 c"v8_flags.wasm_generic_wrapper ? 0 : 1 == WasmExportWrapperCache::CountWrappersForTesting(isolate)"
             );
@@ -1245,7 +1056,8 @@ impl RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest {
             // Disable stack scanning in case CSS is being used to prevent references
             // that leaked to the C++ stack from keeping the wrapper alive.
             rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(isolate))
+                no_stack_scanning =
+                    DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(isolate))
             );
             cleanup();
         }
@@ -1262,45 +1074,7 @@ pub static RUN_WASM_WRAPPERS_TEST_JS_TO_WASM_WRAPPER_GARBAGE_COLLECTION_TEST_TES
 
 pub unsafe fn start_run_wasm_wrappers_test_js_to_wasm_wrapper_garbage_collection_test_test_info() {
     *RUN_WASM_WRAPPERS_TEST_JS_TO_WASM_WRAPPER_GARBAGE_COLLECTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSToWasmWrapperGarbageCollection".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    407,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                407,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                407,
-            ),
-            UniquePtrRunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest>>(TestFactoryImplVtable::<RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest>::new_run_wasm_wrappers_test_js_to_wasm_wrapper_garbage_collection_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSToWasmWrapperGarbageCollection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 407)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 407), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 407), UniquePtrRunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest>, UniquePtrRunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest>(TestFactoryImpl::<RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest>::new_run_wasm_wrappers_test_js_to_wasm_wrapper_garbage_collection_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1309,8 +1083,7 @@ impl RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_WRAPPERS_TEST_JS_TO_WASM_WRAPPER_GARBAGE_COLLECTION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_WRAPPERS_TEST_JS_TO_WASM_WRAPPER_GARBAGE_COLLECTION_TEST_VTABLE);
     }
 
     #[inline]

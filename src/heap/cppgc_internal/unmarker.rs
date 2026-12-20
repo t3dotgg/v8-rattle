@@ -5,10 +5,9 @@
 // From src/heap/cppgc-internal/unmarker.h
 
 use crate::src::heap::cppgc_internal::globals::AccessMode;
-use crate::src::heap::cppgc_internal::heap_base::{VisitHeapObjectHeader, VisitLargePage, VisitNormalPage};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPage};
-use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
+use crate::src::heap::cppgc_internal::heap_visitor::{HeapVisitor, VisitHeapObjectHeader, VisitLargePage, VisitNormalPage};
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 
 #[repr(C)]
@@ -44,23 +43,6 @@ impl SequentialUnmarker {
     }
 }
 
-impl VisitNormalPage for SequentialUnmarker {
-    #[inline(always)]
-    unsafe fn visit_normal_page(this: *mut Self, page: *mut NormalPage) -> bool {
-        SequentialUnmarker::visit_normal_page(this, page)
-    }
-}
-
-impl VisitLargePage for SequentialUnmarker {
-    #[inline(always)]
-    unsafe fn visit_large_page(this: *mut Self, page: *mut LargePage) -> bool {
-        SequentialUnmarker::visit_large_page(this, page)
-    }
-}
-
-impl VisitHeapObjectHeader for SequentialUnmarker {
-    #[inline(always)]
-    unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
-        SequentialUnmarker::visit_heap_object_header(this, header)
-    }
-}
+rt::forward!(SequentialUnmarker as VisitNormalPage: visit_normal_page(this: *mut Self, page: *mut NormalPage) -> bool = Self::visit_normal_page);
+rt::forward!(SequentialUnmarker as VisitLargePage: visit_large_page(this: *mut Self, page: *mut LargePage) -> bool = Self::visit_large_page);
+rt::forward!(SequentialUnmarker as VisitHeapObjectHeader: visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool = Self::visit_heap_object_header);

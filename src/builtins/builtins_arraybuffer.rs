@@ -4,23 +4,23 @@
 //
 // From src/builtins/builtins-arraybuffer.cc
 
-use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferAllocatorVtable};
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_maybe::Maybe;
-use crate::lib::array::ArrayObjectDirectHandle1;
+use crate::lib::array::array;
 use crate::lib::atomic::MEMORY_ORDER_SEQ_CST;
-use crate::lib::memory::{UniquePtrBackingStore_2, shared_ptr};
+use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 use crate::lib::optional::{NULLOPT_STATIC, optional};
-use crate::lib::utility::PairBackingStoreUniquePtr;
-use crate::opaque::{HasGuardRegionsTag, InitializedFlagTag, ResizableFlagTag, SharedFlagTag};
+use crate::lib::utility::PairBackingStore;
+use crate::opaque::SharedFlagTag;
 use crate::src::base::atomicops::relaxed_memcpy;
-use crate::src::base::logging::{check, cmp_eq_impl_11, cmp_eq_impl_i32_usize, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::logging::{check, cmp_eq_impl_10, cmp_eq_impl_i32_usize, v8_fatal};
+use crate::src::base::strong_alias::{HasGuardRegions, InitializedFlag, ResizableFlag, SharedFlag};
 use crate::src::base::vector::vector_of_array_ref_2;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::assert_scope::DisallowJavascriptExecution;
-use crate::src::common::globals::{AllocationType, NewJSObjectType};
+use crate::src::common::globals::{AllocationType, HeapObjectReferenceType, NewJSObjectType};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{
@@ -51,8 +51,9 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::{is_undefined, is_undefined_object};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{JSAny, MaybeObject};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::memcopy::copy_bytes;
 use crate::src::wasm::wasm_constants::WASM_PAGE_SIZE;
@@ -60,8 +61,8 @@ use crate::src::wasm::wasm_objects::WasmMemoryObject;
 
 macro_rules! check_shared {
     ($expected:expr, $name:expr, $method:expr, $isolate:expr) => {
-        if *crate::src::base::strong_alias::StrongAlias::<crate::opaque::SharedFlagTag, bool>::value_2(&mut crate::src::objects::js_array_buffer::JSArrayBuffer::is_shared($name.arrow().arrow())) != $expected {
-            return crate::src::execution::isolate::Isolate::throw($isolate, crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory::Factory::new_type_error_with_args_and_args_js_array_buffer(crate::src::execution::isolate::Isolate::factory($isolate), crate::src::common::message_template::MessageTemplate::IncompatibleMethodReceiver, crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_string_from_ascii_checked(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, $method, crate::src::common::globals::AllocationType::Young), $name).deref().base.base), std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(), false);
+        if *crate::src::base::strong_alias::SharedFlag::value_move(&mut crate::src::objects::js_array_buffer::JSArrayBuffer::is_shared($name.arrow().arrow())) != $expected {
+            return crate::src::execution::isolate::Isolate::throw($isolate, crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory::Factory::new_type_error_with_2_args_js_array_buffer(crate::src::execution::isolate::Isolate::factory($isolate), crate::src::common::message_template::MessageTemplate::IncompatibleMethodReceiver, crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_string_from_ascii_checked(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, $method, crate::src::common::globals::AllocationType::Young), $name).deref().base.base), std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(), false);
         }
     };
 }
@@ -70,45 +71,45 @@ pub(crate) use check_shared;
 // -----------------------------------------------------------------------------
 // https://tc39.es/ecma262/#sec-arraybuffer-objects
 
+#[cfg(not(feature = "libv8.so"))]
 /// Tries to allocate a BackingStore given the input configuration. Either
 /// returns the BackingStore or a message template that should be thrown as
 /// range_error.
 pub unsafe fn try_allocate_backing_store(
     isolate: *mut Isolate,
-    shared: StrongAlias<SharedFlagTag, bool>,
-    resizable: StrongAlias<ResizableFlagTag, bool>,
+    shared: SharedFlag,
+    resizable: ResizableFlag,
     length: DirectHandle<Object>,
     max_length: DirectHandle<Object>,
-    initialized: StrongAlias<InitializedFlagTag, bool>,
-) -> PairBackingStoreUniquePtr {
+    initialized: InitializedFlag,
+) -> PairBackingStore {
     rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
     let mut byte_length: usize = 0;
     let mut max_byte_length: usize = 0;
-    rt::scoped!(UniquePtrBackingStore_2, backing_store = UniquePtrBackingStore_2::new());
-    let object = Isolate::array_buffer_allocator(isolate) as *const ArrayBufferAllocator;
-    let max_allocatable: usize = ((**(object as *const *const ArrayBufferAllocatorVtable)).max_allocation_size)(object);
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = unique_ptr::<BackingStore, default_delete<BackingStore>>::new());
+    let max_allocatable = ArrayBufferAllocator::dyn_max_allocation_size(Isolate::array_buffer_allocator(isolate));
     const { assert!(JSArrayBuffer::MAX_BYTE_LENGTH == JSTypedArray::MAX_BYTE_LENGTH) };
     if !try_number_to_size(length.deref_object(), &raw mut byte_length) || byte_length > max_allocatable {
-        return PairBackingStoreUniquePtr::with_u1_mutrtcvoid_message_template_message_template_move(
+        return PairBackingStore::with_u1_mutrtcvoid_message_template_move(
             &mut std::ptr::null_mut::<rt::c_void>(),
             MessageTemplate::InvalidArrayBufferLength,
         );
     }
-    if !*StrongAlias::<ResizableFlagTag, bool>::to_bool(&raw const resizable) {
-        UniquePtrBackingStore_2::assign_move_unique_ptr_move(
+    if !*ResizableFlag::to_bool(&raw const resizable) {
+        unique_ptr::<BackingStore, default_delete<BackingStore>>::assign_move_unique_ptr(
             &raw mut backing_store,
             &mut rt::scoped(BackingStore::allocate(isolate, byte_length, shared, initialized)).0,
         );
     } else {
         if !try_number_to_size(max_length.deref_object(), &raw mut max_byte_length) || max_byte_length > max_allocatable
         {
-            return PairBackingStoreUniquePtr::with_u1_mutrtcvoid_message_template_message_template_move(
+            return PairBackingStore::with_u1_mutrtcvoid_message_template_move(
                 &mut std::ptr::null_mut::<rt::c_void>(),
                 MessageTemplate::InvalidArrayBufferMaxLength,
             );
         }
         if byte_length > max_byte_length {
-            return PairBackingStoreUniquePtr::with_u1_mutrtcvoid_message_template_message_template_move(
+            return PairBackingStore::with_u1_mutrtcvoid_message_template_move(
                 &mut std::ptr::null_mut::<rt::c_void>(),
                 MessageTemplate::InvalidArrayBufferMaxLength,
             );
@@ -125,12 +126,12 @@ pub unsafe fn try_allocate_backing_store(
             &raw mut max_pages,
         );
         if maybe_range_error.base.base.base.base.base.has_value() {
-            return PairBackingStoreUniquePtr::with_u1_mutrtcvoid_message_template_message_template(
+            return PairBackingStore::with_u1_mutrtcvoid_message_template(
                 &mut std::ptr::null_mut::<rt::c_void>(),
                 *optional::<MessageTemplate>::value(&raw const maybe_range_error),
             );
         }
-        UniquePtrBackingStore_2::assign_move_unique_ptr_move(
+        unique_ptr::<BackingStore, default_delete<BackingStore>>::assign_move_unique_ptr(
             &raw mut backing_store,
             &mut rt::scoped(BackingStore::try_allocate_and_partially_commit_memory(
                 isolate,
@@ -141,7 +142,7 @@ pub unsafe fn try_allocate_backing_store(
                 max_pages,
                 WasmMemoryFlag::NotWasm,
                 shared,
-                StrongAlias::<HasGuardRegionsTag, bool>::from_move(false),
+                HasGuardRegions::new(false),
             ))
             .0,
         );
@@ -149,12 +150,12 @@ pub unsafe fn try_allocate_backing_store(
     // Range errors bailed out earlier; only the failing allocation needs to be
     // caught here.
     if !backing_store.to_bool() {
-        return PairBackingStoreUniquePtr::with_u1_mutrtcvoid_message_template_message_template_move(
+        return PairBackingStore::with_u1_mutrtcvoid_message_template_move(
             &mut std::ptr::null_mut::<rt::c_void>(),
             MessageTemplate::ArrayBufferAllocationFailed,
         );
     }
-    PairBackingStoreUniquePtr::with_u1_backing_store(&raw mut backing_store, NULLOPT_STATIC.p())
+    PairBackingStore::with_u1_backing_store(&raw mut backing_store, NULLOPT_STATIC.p())
 }
 
 pub unsafe fn construct_buffer(
@@ -163,27 +164,24 @@ pub unsafe fn construct_buffer(
     new_target: DirectHandle<JSReceiver>,
     length: DirectHandle<Object>,
     max_length: DirectHandle<Object>,
-    initialized: StrongAlias<InitializedFlagTag, bool>,
+    initialized: InitializedFlag,
 ) -> TaggedObject {
     // We first try to convert the sizes and collect any possible range errors. If
     // no errors are observable we create the BackingStore before the
     // JSArrayBuffer to avoid a complex dance during setup. We then always create
     // the AB before throwing a possible error as the creation is observable.
-    let shared = StrongAlias::<SharedFlagTag, bool>::from_move(
+    let shared = SharedFlag::new(
         target.deref().base.base.ne(Context::array_buffer_fun(
             JSFunction::native_context(target.arrow().arrow().arrow()).arrow() as *const Context,
         )
         .base
         .base),
     );
-    let resizable: StrongAlias<ResizableFlagTag, bool> = if max_length.is_null() {
-        StrongAlias::<ResizableFlagTag, bool>::from_move(false)
-    } else {
-        StrongAlias::<ResizableFlagTag, bool>::from_move(true)
-    };
+    let resizable: ResizableFlag =
+        if max_length.is_null() { ResizableFlag::new(false) } else { ResizableFlag::new(true) };
     // BackingStore allocation may GC which is not observable itself.
     rt::scoped!(
-        PairBackingStoreUniquePtr,
+        PairBackingStore,
         parts = try_allocate_backing_store(isolate, shared, resizable, length, max_length, initialized)
     );
     let backing_store = &raw mut parts.first;
@@ -204,10 +202,12 @@ pub unsafe fn construct_buffer(
     JSArrayBuffer::setup(
         array_buffer.arrow().arrow().arrow(),
         shared,
-        if backing_store_creation_failed { StrongAlias::<ResizableFlagTag, bool>::from_move(false) } else { resizable },
+        if backing_store_creation_failed { ResizableFlag::new(false) } else { resizable },
         <shared_ptr<BackingStore>>::from_unique_ptr(backing_store),
         isolate,
-        TaggedMaybeObject::from_tagged_smi(JSArrayBuffer::NO_VIEW),
+        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+            JSArrayBuffer::NO_VIEW,
+        ),
     );
     if backing_store_creation_failed {
         check!((*range_error).base.base.base.base.base.has_value(), c"range_error.has_value()");
@@ -335,14 +335,7 @@ pub unsafe fn builtin_impl_array_buffer_constructor(args: BuiltinArguments, isol
             );
         }
     }
-    construct_buffer(
-        isolate,
-        target,
-        new_target,
-        number_length,
-        number_max_length,
-        StrongAlias::<InitializedFlagTag, bool>::from_move(true),
-    )
+    construct_buffer(isolate, target, new_target, number_length, number_max_length, InitializedFlag::new(true))
 }
 
 impl CppBuiltin {
@@ -378,7 +371,7 @@ pub unsafe fn builtin_impl_array_buffer_constructor_do_not_initialize(
         DirectHandle::<JSReceiver>::from_direct_handle_js_function(target),
         length,
         DirectHandle::<Object>::new(),
-        StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+        InitializedFlag::new(false),
     )
 }
 
@@ -395,11 +388,11 @@ pub unsafe fn slice_helper(
     // * If Type(O) is not Object, throw a type_error exception.
     // * If O does not have an [[ArrayBufferData]] internal slot, throw a
     //   type_error exception.
-    if !is_js_array_buffer(args.receiver().deref_3().base) {
+    if !is_js_array_buffer(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -417,9 +410,7 @@ pub unsafe fn slice_helper(
             false,
         );
     }
-    let array_buffer = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSArrayBuffer>, JSArrayBuffer, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let array_buffer = cast::<Handle<JSAny>, Handle<JSArrayBuffer>, JSArrayBuffer, JSAny>(args.receiver());
     // * [AB] If IsSharedArrayBuffer(O) is true, throw a type_error exception.
     // * [SAB] If IsSharedArrayBuffer(O) is false, throw a type_error exception.
     check_shared!(is_shared, array_buffer, method_name, isolate);
@@ -474,12 +465,9 @@ pub unsafe fn slice_helper(
         ctor = DirectHandle::<Object>::from_direct_handle_js_function(constructor_fun);
     } else if !Object::species_constructor(
         isolate,
-        DirectHandle::<JSReceiver>::from_handle(cast::<
-            Handle<UnionHeapNumberBigInt>,
-            Handle<JSReceiver>,
-            JSReceiver,
-            UnionHeapNumberBigInt,
-        >(args.receiver())),
+        DirectHandle::<JSReceiver>::from_handle(cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(
+            args.receiver(),
+        )),
         constructor_fun,
     )
     .to(&raw mut ctor)
@@ -487,14 +475,14 @@ pub unsafe fn slice_helper(
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // * Let new be ? Construct(ctor, newLen).
-    let mut ctor_args = ArrayObjectDirectHandle1 { __elems: [new_len_obj] };
+    let mut ctor_args = array::<DirectHandle<Object>, 1> { __elems: [new_len_obj] };
     let mut new_obj = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_3!(
         &raw mut new_obj,
         Execution::make(
             isolate,
             ctor,
-            vector_of_array_ref_2::<ArrayObjectDirectHandle1, DirectHandle<Object>>(&raw mut ctor_args)
+            vector_of_array_ref_2::<array<DirectHandle<Object>, 1>, DirectHandle<Object>>(&raw mut ctor_args)
                 .to_object_direct_handle_vector()
         ),
         isolate
@@ -509,7 +497,7 @@ pub unsafe fn slice_helper(
             return Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_and_args_string::<DirectHandle<JSReceiver>, JSReceiver>(
+                    Factory::new_type_error_with_2_args_string::<DirectHandle<JSReceiver>, JSReceiver>(
                         Isolate::factory(isolate),
                         MessageTemplate::IncompatibleMethodReceiver,
                         FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -532,14 +520,11 @@ pub unsafe fn slice_helper(
     // * [SAB] If IsSharedArrayBuffer(new) is false, throw a type_error exception.
     let new_array_buffer =
         cast::<DirectHandle<JSReceiver>, DirectHandle<JSArrayBuffer>, JSArrayBuffer, JSReceiver>(new_);
-    if *StrongAlias::<SharedFlagTag, bool>::value_2(&mut JSArrayBuffer::is_shared(
-        new_array_buffer.arrow().arrow().arrow(),
-    )) != is_shared
-    {
+    if *SharedFlag::value_move(&mut JSArrayBuffer::is_shared(new_array_buffer.arrow().arrow().arrow())) != is_shared {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_string::<DirectHandle<JSArrayBuffer>, JSArrayBuffer>(
+                Factory::new_type_error_with_2_args_string::<DirectHandle<JSArrayBuffer>, JSArrayBuffer>(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -613,7 +598,7 @@ pub unsafe fn slice_helper(
         if !is_shared
             && Object::same_value(
                 TaggedObject::from_tagged_impl(new_.deref().base.base),
-                args.receiver().deref_3().base,
+                args.receiver().deref_2().base,
             )
         {
             return Isolate::throw(
@@ -683,9 +668,7 @@ pub unsafe fn slice_helper(
         let from_byte_length = JSArrayBuffer::get_byte_length(array_buffer.arrow().arrow());
         if !to_immutable
             && !is_shared
-            && *StrongAlias::<ResizableFlagTag, bool>::to_bool(&JSArrayBuffer::is_resizable_by_js(
-                array_buffer.arrow().arrow(),
-            ))
+            && *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow()))
         {
             // The above steps might have resized the underlying buffer. In that case,
             // only copy the still-accessible portion of the underlying data.
@@ -752,11 +735,11 @@ pub unsafe fn resize_helper(
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1 Let O be the this value.
     // 2. Perform ? RequireInternalSlot(O, [[ArrayBufferMaxByteLength]]).
-    if !is_js_array_buffer(args.receiver().deref_3().base) {
+    if !is_js_array_buffer(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -774,17 +757,12 @@ pub unsafe fn resize_helper(
             false,
         );
     }
-    let array_buffer = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSArrayBuffer>, JSArrayBuffer, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
-    if *StrongAlias::<ResizableFlagTag, bool>::value_2(&mut JSArrayBuffer::is_resizable_by_js(
-        array_buffer.arrow().arrow(),
-    )) != true
-    {
+    let array_buffer = cast::<Handle<JSAny>, Handle<JSArrayBuffer>, JSArrayBuffer, JSAny>(args.receiver());
+    if *ResizableFlag::value_move(&mut JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow())) != true {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_array_buffer(
+                Factory::new_type_error_with_2_args_js_array_buffer(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -852,13 +830,13 @@ pub unsafe fn resize_helper(
     let extension = JSArrayBuffer::extension(array_buffer.arrow().arrow());
     // Only resizable ArrayBuffer should get here.
     rt::check!(
-        *StrongAlias::<ResizableFlagTag, bool>::to_bool(&ArrayBufferExtension::is_resizable_by_js(extension)),
+        *ResizableFlag::to_bool(&ArrayBufferExtension::is_resizable_by_js(extension)),
         v8_fatal,
         c"extension->is_resizable_by_js()"
     );
-    let _cmp = cmp_eq_impl_11::<SharedFlagTag, bool>(
+    let _cmp = cmp_eq_impl_10::<SharedFlagTag, bool>(
         ArrayBufferExtension::is_shared(extension),
-        StrongAlias::<SharedFlagTag, bool>::new(is_shared),
+        SharedFlag::from_copy(is_shared),
     );
     rt::check!(_cmp, v8_fatal, c"extension->is_shared() == SharedFlag(is_shared)");
     rt::scoped!(shared_ptr<BackingStore>, backing_store = ArrayBufferExtension::backing_store(extension));
@@ -885,7 +863,7 @@ pub unsafe fn resize_helper(
         let memory = DirectHandle::<Object>::from_handle(
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_array_buffer(array_buffer),
+                DirectHandle::<JSAny>::from_handle_js_array_buffer(array_buffer),
                 DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::array_buffer_wasm_memory_symbol::<
                     Isolate,
                 >(
@@ -972,7 +950,7 @@ pub unsafe fn resize_helper(
             }
         }
         Heap::resize_array_buffer_extension(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             extension,
             new_byte_length.wrapping_sub(JSArrayBuffer::byte_length(array_buffer.arrow().arrow())) as isize,
         );
@@ -1024,11 +1002,11 @@ pub unsafe fn builtin_impl_shared_array_buffer_prototype_get_byte_length(
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let O be the this value.
     // 2. Perform ? RequireInternalSlot(O, [[ArrayBufferData]]).
-    if !is_js_array_buffer(args.receiver().deref_3().base) {
+    if !is_js_array_buffer(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1046,16 +1024,14 @@ pub unsafe fn builtin_impl_shared_array_buffer_prototype_get_byte_length(
             false,
         );
     }
-    let array_buffer = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSArrayBuffer>, JSArrayBuffer, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let array_buffer = cast::<Handle<JSAny>, Handle<JSArrayBuffer>, JSArrayBuffer, JSAny>(args.receiver());
     // 3. If IsSharedArrayBuffer(O) is false, throw a TypeError exception.
     check_shared!(true, array_buffer, method_name, isolate);
     // 4. Let length be ArrayBufferByteLength(O, SeqCst).
     let byte_length = JSArrayBuffer::get_byte_length(array_buffer.arrow().arrow());
     // 5. Return F(length).
     FactoryBase::<Factory>::new_number_from_size(Isolate::factory(isolate) as *mut FactoryBase<Factory>, byte_length)
-        .deref_3()
+        .deref_2()
         .base
 }
 
@@ -1102,6 +1078,7 @@ pub enum PreserveResizability {
     ToImmutable,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn array_buffer_transfer(
     isolate: *mut Isolate,
     array_buffer: DirectHandle<JSArrayBuffer>,
@@ -1109,17 +1086,14 @@ pub unsafe fn array_buffer_transfer(
     preserve_resizability: PreserveResizability,
     method_name: *const i8,
 ) -> TaggedObject {
-    let object = Isolate::array_buffer_allocator(isolate) as *const ArrayBufferAllocator;
-    let max_allocatable: usize = ((**(object as *const *const ArrayBufferAllocatorVtable)).max_allocation_size)(object);
+    let max_allocatable = ArrayBufferAllocator::dyn_max_allocation_size(Isolate::array_buffer_allocator(isolate));
     // 2. If IsSharedArrayBuffer(arrayBuffer) is true, throw a TypeError
     // exception.
-    if *StrongAlias::<SharedFlagTag, bool>::value_2(&mut JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow()))
-        != false
-    {
+    if *SharedFlag::value_move(&mut JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow())) != false {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_string::<DirectHandle<JSArrayBuffer>, JSArrayBuffer>(
+                Factory::new_type_error_with_2_args_string::<DirectHandle<JSArrayBuffer>, JSArrayBuffer>(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1195,23 +1169,21 @@ pub unsafe fn array_buffer_transfer(
             false,
         );
     }
-    let resizable: StrongAlias<ResizableFlagTag, bool>;
+    let resizable: ResizableFlag;
     let new_max_byte_length: usize;
     if matches!(preserve_resizability, PreserveResizability::PreserveResizability)
-        && *StrongAlias::<ResizableFlagTag, bool>::to_bool(&JSArrayBuffer::is_resizable_by_js(
-            array_buffer.arrow().arrow().arrow(),
-        ))
+        && *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow()))
     {
         // 6. If preserveResizability is preserve-resizability and
         //    IsResizableArrayBuffer(arrayBuffer) is true, then
         //   a. Let newMaxByteLength be arrayBuffer.[[ArrayBufferMaxByteLength]].
         new_max_byte_length = JSArrayBuffer::max_byte_length(array_buffer.arrow().arrow().arrow());
-        resizable = StrongAlias::<ResizableFlagTag, bool>::from_move(true);
+        resizable = ResizableFlag::new(true);
     } else {
         // 7. Else,
         //   a. Let newMaxByteLength be empty.
         new_max_byte_length = new_byte_length;
-        resizable = StrongAlias::<ResizableFlagTag, bool>::from_move(false);
+        resizable = ResizableFlag::new(false);
     }
     // 8. If arrayBuffer.[[ArrayBufferDetachKey]] is not undefined, throw a
     //     type_error exception.
@@ -1238,7 +1210,7 @@ pub unsafe fn array_buffer_transfer(
 
     // Case 1: We don't need a BackingStore.
     let result_buffer: DirectHandle<JSArrayBuffer> = if new_byte_length == 0
-        && !*StrongAlias::<ResizableFlagTag, bool>::to_bool(&raw const resizable)
+        && !*ResizableFlag::to_bool(&raw const resizable)
     {
         // 15. Perform ! DetachArrayBuffer(arrayBuffer).
         JSArrayBuffer::detach(array_buffer, false, DirectHandle::<Object>::new()).check();
@@ -1251,7 +1223,7 @@ pub unsafe fn array_buffer_transfer(
                 Isolate::factory(isolate),
                 0,
                 new_max_byte_length,
-                StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+                InitializedFlag::new(false),
                 resizable,
                 AllocationType::Young,
             )
@@ -1264,10 +1236,8 @@ pub unsafe fn array_buffer_transfer(
             from_backing_store = JSArrayBuffer::get_backing_store(array_buffer.arrow().arrow().arrow())
         );
         if from_backing_store.to_bool()
-            && !*StrongAlias::<ResizableFlagTag, bool>::to_bool(&BackingStore::is_resizable_by_js(
-                from_backing_store.arrow(),
-            ))
-            && !*StrongAlias::<ResizableFlagTag, bool>::to_bool(&raw const resizable)
+            && !*ResizableFlag::to_bool(&BackingStore::is_resizable_by_js(from_backing_store.arrow()))
+            && !*ResizableFlag::to_bool(&raw const resizable)
             && new_byte_length == JSArrayBuffer::get_byte_length(array_buffer.arrow().arrow().arrow())
         {
             // TODO(syg): Consider realloc when the default ArrayBuffer allocator's
@@ -1308,7 +1278,7 @@ pub unsafe fn array_buffer_transfer(
                     Isolate::factory(isolate),
                     new_byte_length,
                     new_max_byte_length,
-                    StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+                    InitializedFlag::new(false),
                     resizable,
                     AllocationType::Young,
                 ),
@@ -1388,11 +1358,11 @@ pub unsafe fn builtin_impl_array_buffer_prototype_transfer(
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::ArrayBufferTransfer);
     // 1. Perform ? RequireInternalSlot(arrayBuffer, [[ArrayBufferData]]).
-    if !is_js_array_buffer(args.receiver().deref_3().base) {
+    if !is_js_array_buffer(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1410,9 +1380,7 @@ pub unsafe fn builtin_impl_array_buffer_prototype_transfer(
             false,
         );
     }
-    let array_buffer = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSArrayBuffer>, JSArrayBuffer, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let array_buffer = cast::<Handle<JSAny>, Handle<JSArrayBuffer>, JSArrayBuffer, JSAny>(args.receiver());
     let new_length = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     array_buffer_transfer(
         isolate,
@@ -1447,11 +1415,11 @@ pub unsafe fn builtin_impl_array_buffer_prototype_transfer_to_fixed_length(
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::ArrayBufferTransfer);
     // 1. Perform ? RequireInternalSlot(arrayBuffer, [[ArrayBufferData]]).
-    if !is_js_array_buffer(args.receiver().deref_3().base) {
+    if !is_js_array_buffer(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1469,9 +1437,7 @@ pub unsafe fn builtin_impl_array_buffer_prototype_transfer_to_fixed_length(
             false,
         );
     }
-    let array_buffer = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSArrayBuffer>, JSArrayBuffer, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let array_buffer = cast::<Handle<JSAny>, Handle<JSArrayBuffer>, JSArrayBuffer, JSAny>(args.receiver());
     let new_length = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     array_buffer_transfer(
         isolate,
@@ -1527,11 +1493,11 @@ pub unsafe fn builtin_impl_array_buffer_prototype_transfer_to_immutable(
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::ArrayBufferTransfer);
     // 1. Perform ? RequireInternalSlot(arrayBuffer, [[ArrayBufferData]]).
-    if !is_js_array_buffer(args.receiver().deref_3().base) {
+    if !is_js_array_buffer(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1549,9 +1515,7 @@ pub unsafe fn builtin_impl_array_buffer_prototype_transfer_to_immutable(
             false,
         );
     }
-    let array_buffer = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSArrayBuffer>, JSArrayBuffer, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let array_buffer = cast::<Handle<JSAny>, Handle<JSArrayBuffer>, JSArrayBuffer, JSAny>(args.receiver());
     let new_length = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     array_buffer_transfer(
         isolate,
@@ -1585,3 +1549,9 @@ pub unsafe fn builtin_impl_array_buffer_prototype_slice_to_immutable(
     let method_name: *const i8 = c"ArrayBuffer.prototype.sliceToImmutable".as_ptr();
     slice_helper(args, isolate, method_name, false, true)
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/builtins/builtins_arraybuffer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

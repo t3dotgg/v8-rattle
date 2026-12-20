@@ -6,8 +6,8 @@
 
 use crate::lib::memory::UniquePtrArray;
 use crate::src::bigint::bigint::{
-    DIGIT_BITS, Digits, NEWTON_INVERSION_THRESHOLD, Platform, PlatformDeleter, PlatformVtable, RWDigits,
-    WritableDigitReference, count_leading_zeros,
+    DIGIT_BITS, Digits, NEWTON_INVERSION_THRESHOLD, Platform, PlatformDeleter, RWDigits, WritableDigitReference,
+    count_leading_zeros,
 };
 use crate::src::bigint::bigint_internal::MAX_NUM_DIGITS;
 
@@ -149,8 +149,8 @@ impl ShiftedDigits {
             inplace: false,
             storage: rt::room!(UniquePtrArray<PlatformDeleter, usize>),
         };
-        *(&raw mut this as *mut Digits) = Digits::with_mem_2((*original).digits, (*original).len);
-        this.storage = UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid_platform_deleter(
+        *(&raw mut this as *mut Digits) = Digits::with_mem_mut((*original).digits, (*original).len);
+        this.storage = UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid(
             std::ptr::null_mut::<rt::c_void>(),
             PlatformDeleter::new(platform),
         );
@@ -168,9 +168,9 @@ impl ShiftedDigits {
         }
         this.inplace = allow_inplace;
         if !this.inplace {
-            UniquePtrArray::<PlatformDeleter, usize>::reset_with_ptr_usize(
+            UniquePtrArray::<PlatformDeleter, usize>::reset_with_ptr(
                 &raw mut this.storage,
-                ((**(platform as *const *const PlatformVtable)).allocate)(platform, this.len as usize),
+                Platform::allocate(platform, this.len as usize),
             );
             this.digits = this.storage.get();
         }

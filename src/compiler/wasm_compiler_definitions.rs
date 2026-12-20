@@ -7,33 +7,30 @@
 
 use crate::builtin_definitions::builtin;
 use crate::lib::array::array;
-use crate::lib::optional::{OptionalStorageBaseModuleWireBytes, optional};
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::optional::{OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::EnforceBoundsCheckTag;
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::flags::Flags;
-use crate::src::base::hashing::hash_combine_5;
+use crate::src::base::hashing::{HashValueWithP, hash_combine_5};
 use crate::src::base::logging::unreachable;
 use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::codegen::external_reference::Eq;
+use crate::src::base::strong_alias::EnforceBoundsCheck;
 use crate::src::codegen::interface_descriptors::{StaticCallInterfaceDescriptor, WasmFXResumeDescriptor};
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::reglist_base::RegListBase;
-use crate::src::codegen::signature::{Signature, SignatureBuilderLocationSignature};
+use crate::src::codegen::signature::{LocationSignature, Signature, SignatureBuilder};
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::common::globals::{INVALID_WASM_SIGNATURE_HASH, kDontAdaptArgumentsSentinel};
-use crate::src::compiler::common_operator::{HashValue, TrapId, trap_id};
+use crate::src::compiler::common_operator::{TrapId, trap_id};
 use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, CallDescriptorKind};
-use crate::src::compiler::operator::OperatorProperty;
+use crate::src::compiler::operator::{OperatorProperty, PrintOpcode};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::sandbox::code_entrypoint_tag::{INVALID_ENTRYPOINT_TAG, WASM_ENTRYPOINT_TAG};
-use crate::src::wasm::compilation_environment::{WireBytesStorage, WireBytesStorageVtable};
-use crate::src::wasm::signature_hashing::{IterateSignatureImpl, SignatureHasher};
+use crate::src::wasm::compilation_environment::WireBytesStorage;
+use crate::src::wasm::signature_hashing::SignatureHasher;
 use crate::src::wasm::value_type::{HeapType, ValueType, ValueTypeBase};
 use crate::src::wasm::wasm_module::{LazilyGeneratedNames, ModuleWireBytes, TypeDefinition, WasmModule};
 use crate::src::wasm::wasm_opcodes::TrapReason;
@@ -48,10 +45,7 @@ pub enum SubtypeCheckExactness {
 }
 
 #[inline(always)]
-pub unsafe fn print_subtype_check_exactness(
-    os: *mut basic_ostream,
-    exactness: SubtypeCheckExactness,
-) -> *mut basic_ostream {
+pub unsafe fn print_subtype_check_exactness(os: *mut ostream, exactness: SubtypeCheckExactness) -> *mut ostream {
     match exactness {
         SubtypeCheckExactness::MayBeSubtype => print_str(os, c"kMayBeSubtype".as_ptr()),
         SubtypeCheckExactness::ExactMatchOnly => print_str(os, c"kExactMatchOnly".as_ptr()),
@@ -76,18 +70,10 @@ pub unsafe fn eq(p1: WasmTypeCheckConfig, p2: WasmTypeCheckConfig) -> bool {
     p1.from.eq(p2.from) && (p1.to.eq(p2.to) && p1.exactness == p2.exactness)
 }
 
-impl Eq for WasmTypeCheckConfig {
-    #[inline(always)]
-    unsafe fn eq(p1: Self, p2: Self) -> bool { eq(p1, p2) }
-}
-
 #[inline(always)]
-pub unsafe fn print_wasm_type_check_config(
-    os: *mut basic_ostream,
-    p: *const WasmTypeCheckConfig,
-) -> *mut basic_ostream {
-    rt::temp!(t, basic_string<i8>);
-    rt::temp!(t_2, basic_string<i8>);
+pub unsafe fn print_wasm_type_check_config(os: *mut ostream, p: *const WasmTypeCheckConfig) -> *mut ostream {
+    rt::temp!(t, string);
+    rt::temp!(t_2, string);
     ValueTypeBase::name(t.p(), &raw const (*p).from.base);
     print_subtype_check_exactness(
         print_str(
@@ -101,24 +87,18 @@ pub unsafe fn print_wasm_type_check_config(
     )
 }
 
-impl PrintOpcode<*const WasmTypeCheckConfig> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const WasmTypeCheckConfig) -> Self { print_wasm_type_check_config(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const WasmTypeCheckConfig>: print_opcode(os: Self, p: *const WasmTypeCheckConfig) -> Self = print_wasm_type_check_config);
 
 #[inline(always)]
 pub unsafe fn hash_value(p: *const WasmTypeCheckConfig) -> usize {
-    hash_combine_5::<u32, u32, SubtypeCheckExactness, SubtypeCheckExactness>(
+    hash_combine_5::<u32, u32, SubtypeCheckExactness>(
         (*p).from.base.raw_bit_field(),
         &(*p).to.base.raw_bit_field(),
         &raw const (*p).exactness,
     )
 }
 
-impl HashValue for *const WasmTypeCheckConfig {
-    #[inline(always)]
-    unsafe fn hash_value(p: Self) -> usize { hash_value(p) }
-}
+rt::forward!(*const WasmTypeCheckConfig as HashValueWithP: hash_value(p: Self) -> usize = hash_value);
 
 pub const CHAR_WIDTH_BAILOUT_SENTINEL: i32 = 3;
 
@@ -129,11 +109,10 @@ pub enum NullCheckStrategy {
     TrapHandler,
 }
 
-pub const NEEDS_BOUNDS_CHECK: StrongAlias<EnforceBoundsCheckTag, bool> =
-    StrongAlias::<EnforceBoundsCheckTag, bool> { value: true, _of: std::marker::PhantomData };
+pub const NEEDS_BOUNDS_CHECK: EnforceBoundsCheck = EnforceBoundsCheck { value: true, _of: std::marker::PhantomData };
 
-pub const CAN_OMIT_BOUNDS_CHECK: StrongAlias<EnforceBoundsCheckTag, bool> =
-    StrongAlias::<EnforceBoundsCheckTag, bool> { value: false, _of: std::marker::PhantomData };
+pub const CAN_OMIT_BOUNDS_CHECK: EnforceBoundsCheck =
+    EnforceBoundsCheck { value: false, _of: std::marker::PhantomData };
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -149,8 +128,8 @@ pub enum BoundsCheckResult {
 impl CheckForNull {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn check_for_null(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::WithNullCheck as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -180,28 +159,32 @@ pub unsafe fn build_locations<T: Copy>(
     extra_callable_param: bool,
     parameter_slots: *mut i32,
     return_slots: *mut i32,
-) -> *mut Signature<LinkageLocation>
+) -> *mut LocationSignature
 where
-    *const Signature<T>: IterateSignatureImpl<SignatureBuilderLocationSignature>,
+    *const Signature<T>: IterateSignatureImpl<SignatureBuilder<LocationSignature, LinkageLocation>>,
 {
     let extra_params: i32 = if extra_callable_param { 2 } else { 1 };
-    let mut locations = SignatureBuilderLocationSignature::new(
+    let mut locations = SignatureBuilder::<LocationSignature, LinkageLocation>::new(
         zone,
         Signature::<T>::return_count(sig),
         Signature::<T>::parameter_count(sig).wrapping_add(extra_params as usize),
     );
     // untagged_parameter_slots
     // untagged_return_slots
-    <*const Signature<T> as IterateSignatureImpl<SignatureBuilderLocationSignature>>::iterate_signature_impl(
-        sig,
-        extra_callable_param,
-        &raw mut locations,
-        std::ptr::null_mut::<i32>(),
-        parameter_slots,
-        std::ptr::null_mut::<i32>(),
-        return_slots,
+    <*const Signature<T> as IterateSignatureImpl<SignatureBuilder<LocationSignature, LinkageLocation>>>::iterate_signature_impl(sig, extra_callable_param, &raw mut locations, std::ptr::null_mut::<i32>(), parameter_slots, std::ptr::null_mut::<i32>(), return_slots);
+    SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations)
+}
+
+pub trait IterateSignatureImpl<ResultCollector>: Sized {
+    unsafe fn iterate_signature_impl(
+        sig: Self,
+        extra_callable_param: bool,
+        locations: *mut ResultCollector,
+        untagged_parameter_slots: *mut i32,
+        total_parameter_slots: *mut i32,
+        untagged_return_slots: *mut i32,
+        total_return_slots: *mut i32,
     );
-    SignatureBuilderLocationSignature::get(&raw const locations)
 }
 
 pub unsafe fn get_exactness(module: *const WasmModule, target: HeapType) -> SubtypeCheckExactness {
@@ -229,16 +212,16 @@ pub unsafe fn get_debug_name(
     module: *const WasmModule,
     wire_bytes: *const WireBytesStorage,
     index: i32,
-) -> basic_string_view<i8, CharTraitsI8> {
-    let mut module_bytes: optional<ModuleWireBytes> =
-        ((**(wire_bytes as *const *const WireBytesStorageVtable)).get_module_bytes)(wire_bytes);
+) -> string_view {
+    let mut module_bytes = WireBytesStorage::get_module_bytes(wire_bytes);
     // V8_ENABLE_WASM_SIMD256_REVEC
-    if OptionalStorageBaseModuleWireBytes::has_value_3(&raw const module_bytes.base.base.base.base.base)
-        && ((*V8_FLAGS.p()).trace_turbo.to_bool()
-            || (*V8_FLAGS.p()).trace_turbo_scheduled.to_bool()
-            || (*V8_FLAGS.p()).trace_turbo_graph.to_bool()
-            || (*V8_FLAGS.p()).print_wasm_code.to_bool()
-            || (*V8_FLAGS.p()).trace_wasm_revectorize.to_bool())
+    if __optional_storage_base::<ModuleWireBytes, OptionalDestructBaseTrue<ModuleWireBytes>>::has_value_2(
+        &raw const module_bytes.base.base.base.base.base,
+    ) && (V8_FLAGS.trace_turbo.to_bool()
+        || V8_FLAGS.trace_turbo_scheduled.to_bool()
+        || V8_FLAGS.trace_turbo_graph.to_bool()
+        || V8_FLAGS.print_wasm_code.to_bool()
+        || V8_FLAGS.trace_wasm_revectorize.to_bool())
     {
         let name = LazilyGeneratedNames::lookup_function_name(
             &raw mut (*(module as *mut WasmModule)).lazily_generated_names,
@@ -254,22 +237,22 @@ pub unsafe fn get_debug_name(
                     as *const rt::c_void,
                 name_len as usize,
             );
-            return basic_string_view::with_s(index_name, name_len as usize);
+            return string_view::with_s(index_name, name_len as usize);
         }
     }
     rt::local!(name_vector, array<i8, 24>);
     let name_len = sn_print_f(
-        <span<i8>>::from_array::<array<i8, 24>, 24>(name_vector),
+        <span<i8>>::from_array_mut::<array<i8, 24>, 24>(name_vector),
         c"wasm-function#%d".as_ptr(),
         rt::va!(index),
     );
     let index_name = Zone::allocate_array_2::<i8>(zone, name_len as usize);
     rt::memcpy(
         index_name as *mut rt::c_void,
-        array::<i8, 24>::data(name_vector) as *const rt::c_void,
+        array::<i8, 24>::data_mut(name_vector) as *const rt::c_void,
         name_len as usize,
     );
-    basic_string_view::with_s(index_name, name_len as usize)
+    string_view::with_s(index_name, name_len as usize)
 }
 
 pub unsafe fn get_trap_id_for_trap(reason: TrapReason) -> TrapId {
@@ -395,21 +378,21 @@ pub unsafe fn get_continuation_resume_descriptor(zone: *mut Zone) -> *mut CallDe
     let target_type = MachineType::Pointer();
     let target_loc = LinkageLocation::for_any_register(target_type);
     // TODO(thibaudm): Add support for arguments and return values.
-    let mut locations = SignatureBuilderLocationSignature::new(zone, 0, 2);
+    let mut locations = SignatureBuilder::<LocationSignature, LinkageLocation>::new(zone, 0, 2);
     // The WasmFXResume builtin just forwards its register arguments (the stack
     // pointer and the argument buffer) to the target stack, so expect them to be
     // in the same registers on stack entry:
-    SignatureBuilderLocationSignature::add_param_location_signature(
+    SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
         &raw mut locations,
         LinkageLocation::for_register(
-            StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::get_register_parameter_i32_2(0).base.code() as i32,
+            StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::get_register_parameter_i32_3(0).base.code() as i32,
             MachineType::Pointer(),
         ),
     );
-    SignatureBuilderLocationSignature::add_param_location_signature(
+    SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
         &raw mut locations,
         LinkageLocation::for_register(
-            StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::get_register_parameter_i32_2(1).base.code() as i32,
+            StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::get_register_parameter_i32_3(1).base.code() as i32,
             MachineType::Pointer(),
         ),
     );
@@ -435,7 +418,7 @@ pub unsafe fn get_continuation_resume_descriptor(zone: *mut Zone) -> *mut CallDe
         INVALID_ENTRYPOINT_TAG,
         target_type,
         target_loc,
-        SignatureBuilderLocationSignature::get(&raw const locations),
+        SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations),
         0,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(
             /* properties */ OperatorProperty::NoProperties,
@@ -459,8 +442,8 @@ pub unsafe fn get_wasm_call_descriptor<T: Copy>(
     need_frame_state: bool,
 ) -> *mut CallDescriptor
 where
-    *const Signature<T>:
-        IterateSignatureImpl<SignatureBuilderLocationSignature> + IterateSignatureImpl<SignatureHasher>,
+    *const Signature<T>: IterateSignatureImpl<SignatureBuilder<LocationSignature, LinkageLocation>>
+        + IterateSignatureImpl<SignatureHasher>,
 {
     if matches!(call_kind, WasmCallKind::WasmContinuation) {
         return get_continuation_resume_descriptor(zone);
@@ -538,7 +521,7 @@ where
     )
 }
 
-pub unsafe fn print_check_for_null(os: *mut basic_ostream, null_check: CheckForNull) -> *mut basic_ostream {
+pub unsafe fn print_check_for_null(os: *mut ostream, null_check: CheckForNull) -> *mut ostream {
     print_str(
         os,
         if matches!(null_check, CheckForNull::WithoutNullCheck) {
@@ -549,7 +532,4 @@ pub unsafe fn print_check_for_null(os: *mut basic_ostream, null_check: CheckForN
     )
 }
 
-impl PrintOpcode<CheckForNull> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, null_check: CheckForNull) -> Self { print_check_for_null(os, null_check) }
-}
+rt::forward!(*mut ostream as PrintOpcode<CheckForNull>: print_opcode(os: Self, null_check: CheckForNull) -> Self = print_check_for_null);

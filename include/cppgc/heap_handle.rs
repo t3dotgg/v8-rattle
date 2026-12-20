@@ -4,7 +4,6 @@
 //
 // From include/cppgc/heap-handle.h
 
-/// *
 /// Opaque handle used for additional heap APIs.
 #[repr(C)]
 #[derive(Clone, Copy)]

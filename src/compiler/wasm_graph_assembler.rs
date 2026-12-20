@@ -6,12 +6,13 @@
 
 use crate::instance_types;
 use crate::include::v8_internal::{
-    EXTERNAL_POINTER_INDEX_SHIFT, EXTERNAL_POINTER_PAYLOAD_MASK, EXTERNAL_POINTER_TABLE_ENTRY_SIZE_LOG2,
-    EXTERNAL_POINTER_TAG_MASK, EXTERNAL_POINTER_TAG_SHIFT, HEAP_OBJECT_TAG, Internals, SMI_SHIFT_SIZE, SMI_TAG,
-    SMI_TAG_MASK, SMI_TAG_SIZE, TagRange, is_shared_external_pointer_type,
+    CppHeapPointerTagRange, EXTERNAL_POINTER_INDEX_SHIFT, EXTERNAL_POINTER_PAYLOAD_MASK,
+    EXTERNAL_POINTER_TABLE_ENTRY_SIZE_LOG2, EXTERNAL_POINTER_TAG_MASK, EXTERNAL_POINTER_TAG_SHIFT, HEAP_OBJECT_TAG,
+    Internals, SMI_SHIFT_SIZE, SMI_TAG, SMI_TAG_MASK, SMI_TAG_SIZE, is_shared_external_pointer_type,
 };
-use crate::lib::array::{Array0, Array0_2};
-use crate::lib::optional::{NULLOPT, OptionalFn_20};
+use crate::lib::array::{array_0, array_0_2};
+use crate::lib::functional::{__policy_storage, function};
+use crate::lib::optional::{NULLOPT, OptionalMoveBaseFnFunction_21, optional_2};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::bit_cast;
@@ -29,7 +30,7 @@ use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, Linkage}
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_matchers::{IntMatcher, ValueMatcher};
+use crate::src::compiler::node_matchers::{Uint32Matcher, ValueMatcher};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::OperatorProperty;
@@ -74,15 +75,8 @@ impl WasmGraphAssembler {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, mcgraph: *mut MachineGraph, zone: *mut Zone) {
-        GraphAssembler::construct(
-            this as *mut GraphAssembler,
-            mcgraph,
-            zone,
-            BranchSemantics::Machine,
-            &mut rt::scoped(OptionalFn_20::from_nullopt_t(NULLOPT)).0,
-            false,
-        );
-        (*this).base.vptr = &raw const WASM_GRAPH_ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        GraphAssembler::construct(this as *mut GraphAssembler, mcgraph, zone, BranchSemantics::Machine, &mut rt::scoped(optional_2::<function<*const __policy_storage, *mut Node>, OptionalMoveBaseFnFunction_21>::from_nullopt_t(NULLOPT)).0, false);
+        (*this).base.vptr = rt::table!(WASM_GRAPH_ASSEMBLER_VTABLE);
         SimplifiedOperatorBuilder::construct(&raw mut (*this).simplified, zone);
         CommonOperatorBuilder::construct(&raw mut (*this).common, zone);
     }
@@ -214,7 +208,7 @@ impl WasmGraphAssembler {
     pub unsafe fn trap_if(this: *mut Self, condition: *mut Node, reason: TrapId) {
         // Initially wasm traps don't have a FrameState.
         let has_frame_state = false;
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -234,7 +228,7 @@ impl WasmGraphAssembler {
     pub unsafe fn trap_unless(this: *mut Self, condition: *mut Node, reason: TrapId) {
         // Initially wasm traps don't have a FrameState.
         let has_frame_state = false;
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -392,7 +386,7 @@ impl WasmGraphAssembler {
             return node;
         }
         // Fold instances of ChangeUint32ToUint64(IntConstant) directly.
-        let matcher = IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::new(node);
+        let matcher = Uint32Matcher::new(node);
         if matcher.base.has_resolved_value_2() {
             let value = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
                 &raw const matcher.base,
@@ -474,7 +468,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn allocate_node(this: *mut Self, size: *mut Node) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -496,7 +490,7 @@ impl WasmGraphAssembler {
         base: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -534,7 +528,7 @@ impl WasmGraphAssembler {
         base: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -556,7 +550,7 @@ impl WasmGraphAssembler {
         base: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_operator_node(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -584,7 +578,7 @@ impl WasmGraphAssembler {
                     .to_node_ptr(),
             ),
         );
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_operator_node(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -604,7 +598,7 @@ impl WasmGraphAssembler {
         offset: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_node_effect_2(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -625,7 +619,7 @@ impl WasmGraphAssembler {
         offset: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_node_effect_2(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -645,7 +639,7 @@ impl WasmGraphAssembler {
     pub unsafe fn build_decode_sandboxed_external_pointer(
         this: *mut Self,
         handle: *mut Node,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
         isolate_root: *mut Node,
     ) -> *mut Node {
         let index = GraphAssembler::word32_shr(
@@ -725,7 +719,7 @@ impl WasmGraphAssembler {
             );
             GraphAssembler::runtime_abort(this as *mut GraphAssembler, AbortReason::ExternalPointerTagMismatch);
             GraphAssembler::goto_graph_assembler_label(this as *mut GraphAssembler, ok); // Unreachable, but needed for graph coherency.
-            GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+            GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
                 this as *mut GraphAssembler,
                 ok,
             );
@@ -740,7 +734,7 @@ impl WasmGraphAssembler {
         this: *mut Self,
         object: *mut Node,
         field_offset: i32,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
         isolate_root: *mut Node,
     ) -> *mut Node {
         let handle =
@@ -936,9 +930,9 @@ impl WasmGraphAssembler {
         this: *mut Self,
         object: *mut Node,
         field_offset: i32,
-        tag: TagRange,
+        tag: CppHeapPointerTagRange,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -994,7 +988,7 @@ impl WasmGraphAssembler {
             this,
             shared,
             (offset_of!(SharedFunctionInfo, trusted_function_data) as i32).wrapping_sub(HEAP_OBJECT_TAG),
-            TagRange::new(WASM_EXPORTED_FUNCTION_DATA_TRUSTED_POINTER_TAG),
+            CppHeapPointerTagRange::new(WASM_EXPORTED_FUNCTION_DATA_TRUSTED_POINTER_TAG),
         )
     }
 
@@ -1087,7 +1081,7 @@ impl WasmGraphAssembler {
         rtt: *mut Node,
         config: WasmTypeCheckConfig,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1105,7 +1099,7 @@ impl WasmGraphAssembler {
         object: *mut Node,
         config: WasmTypeCheckConfig,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1123,7 +1117,7 @@ impl WasmGraphAssembler {
         rtt: *mut Node,
         config: WasmTypeCheckConfig,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1141,7 +1135,7 @@ impl WasmGraphAssembler {
         object: *mut Node,
         config: WasmTypeCheckConfig,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1154,7 +1148,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn null(this: *mut Self, type_: ValueType) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_2(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1164,7 +1158,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn is_null(this: *mut Self, object: *mut Node, type_: ValueType) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_control_node(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1176,7 +1170,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn is_not_null(this: *mut Self, object: *mut Node, type_: ValueType) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_control_node(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1188,7 +1182,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn assert_not_null(this: *mut Self, object: *mut Node, type_: ValueType, trap_id: TrapId) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1201,7 +1195,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn wasm_any_convert_extern(this: *mut Self, object: *mut Node) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1214,7 +1208,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn wasm_extern_convert_any(this: *mut Self, object: *mut Node) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1234,7 +1228,7 @@ impl WasmGraphAssembler {
         is_signed: bool,
         null_check: CheckForNull,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1260,7 +1254,7 @@ impl WasmGraphAssembler {
         field_index: i32,
         null_check: CheckForNull,
     ) {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1280,7 +1274,7 @@ impl WasmGraphAssembler {
         type_: *const ArrayType,
         is_signed: bool,
     ) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1300,7 +1294,7 @@ impl WasmGraphAssembler {
         value: *mut Node,
         type_: *const ArrayType,
     ) {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_node_effect_2(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1315,7 +1309,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn array_length(this: *mut Self, array: *mut Node, null_check: CheckForNull) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1328,7 +1322,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn array_initialize_length(this: *mut Self, array: *mut Node, length: *mut Node) {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1351,7 +1345,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn string_as_wtf16(this: *mut Self, string: *mut Node) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1364,7 +1358,7 @@ impl WasmGraphAssembler {
     }
 
     pub unsafe fn string_prepare_for_get_codeunit(this: *mut Self, string: *mut Node) -> *mut Node {
-        GraphAssembler::add_node_2(
+        GraphAssembler::add_node(
             this as *mut GraphAssembler,
             TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
@@ -1381,7 +1375,7 @@ impl WasmGraphAssembler {
             this,
             instance_object,
             (offset_of!(WasmInstanceObject, trusted_data) as i32).wrapping_sub(HEAP_OBJECT_TAG),
-            TagRange::new(WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG),
+            CppHeapPointerTagRange::new(WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG),
         )
     }
 

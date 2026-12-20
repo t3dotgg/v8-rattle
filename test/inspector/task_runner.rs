@@ -14,15 +14,15 @@ use crate::include::v8_message::Message;
 use crate::include::v8_primitive::{String, Utf8Value};
 use crate::include::v8_snapshot::StartupData;
 use crate::include::v8_value::Value;
-use crate::lib::atomic::{AtomicBaseI32, AtomicBaseTrue, AtomicI32};
-use crate::lib::memory::{UniquePtrInspectorIsolateData, UniquePtrTaskRunnerTask, allocator};
-use crate::lib::string::basic_string;
+use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
+use crate::lib::string::string;
 use crate::lib::vector::VectorSetupGlobalTask;
 use crate::src::base::logging::check;
 use crate::src::base::platform::platform::{OS, Thread, ThreadOptions};
 use crate::src::base::platform::semaphore::Semaphore;
-use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::Call_2;
 use crate::src::execution::isolate;
+use crate::src::execution::local_isolate::Call;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::init::v8::V8;
@@ -47,15 +47,15 @@ pub struct TaskRunner {
     pub with_inspector: WithInspector,
     pub catch_exceptions: CatchExceptions,
     pub ready_semaphore: *mut Semaphore,
-    pub data: UniquePtrInspectorIsolateData,
+    pub data: unique_ptr<InspectorIsolateData, default_delete<InspectorIsolateData>>,
     /// deferred_queue combined with queue (in this order) have all tasks in the
     /// correct order. Sometimes we skip non-protocol tasks by moving them from
     /// queue to deferred_queue.
-    pub queue: LockedQueue<UniquePtrTaskRunnerTask>,
-    pub deferred_queue: LockedQueue<UniquePtrTaskRunnerTask>,
+    pub queue: LockedQueue<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>,
+    pub deferred_queue: LockedQueue<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>,
     pub process_queue_semaphore: Semaphore,
     pub nested_loop_count: i32,
-    pub is_terminated: AtomicI32,
+    pub is_terminated: atomic<i32, AtomicBaseTrue<i32>>,
 }
 
 #[repr(C)]
@@ -65,8 +65,21 @@ pub struct TaskRunnerTask {
 }
 
 impl TaskRunnerTask {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TaskRunnerTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn is_priority_task(this: *mut Self) -> bool {
+        ((**(this as *const *const TaskRunnerTaskVtable)).is_priority_task)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn run(this: *mut Self, data: *mut InspectorIsolateData) {
+        ((**(this as *const *const TaskRunnerTaskVtable)).run)(this, data)
+    }
 }
 
 #[repr(C)]
@@ -80,7 +93,7 @@ pub struct TaskRunnerTaskVtable {
 
 impl TaskRunnerTask {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TASK_RUNNER_TASK_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TASK_RUNNER_TASK_VTABLE) } }
 }
 
 pub static TASK_RUNNER_TASK_VTABLE: rt::Const<(rt::VTable<TaskRunnerTaskVtable>,)> = rt::Const::new((rt::VTable {
@@ -135,52 +148,56 @@ pub static TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<TaskRunnerVtable>,)> = rt::
     },
 },));
 
+rt::forward!(TaskRunnerTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 pub unsafe fn report_uncaught_exception(isolate: *mut Isolate, try_catch: *const TryCatch) {
     check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(message, basic_string<i8>);
-    {
-        let mut t = rt::room!(Local<Message>);
-        rt::temp!(t_2, Utf8Value);
-        Utf8Value::construct(
-            t_2.p(),
-            isolate,
-            Local::<Value>::from_local(Message::get(Local::<Message>::arrow({
-                t = TryCatch::message(try_catch);
-                &raw const t
-            }))),
-        );
-        <basic_string<i8>>::construct_with_s(message, Utf8Value::deref(t_2.live()), rt::zeroed!(allocator<i8>));
-    }
-    let _message = rt::guard(message);
-    let line = Maybe::<i32>::from_just_mut(&mut Message::get_line_number(
+    rt::scoped!(
+        string,
+        message = {
+            let mut t = rt::room!(Local<Message>);
+            rt::temp!(t_2, Utf8Value);
+            Utf8Value::construct(
+                t_2.p(),
+                isolate,
+                Local::<Value>::from_local(Message::get(Local::<Message>::arrow({
+                    t = TryCatch::message(try_catch);
+                    &raw const t
+                }))),
+            );
+            string::with_s(Utf8Value::deref_mut(t_2.live()), rt::zeroed!(allocator<i8>))
+        }
+    );
+    let line = Maybe::<i32>::from_just_move(&mut Message::get_line_number(
         Local::<Message>::arrow(&TryCatch::message(try_catch)),
         Isolate::get_current_context(isolate),
     ));
-    rt::local!(source_line, basic_string<i8>);
-    {
-        let mut t = rt::room!(Local<Message>);
-        let mut t_2 = rt::room!(MaybeLocal<String>);
-        rt::temp!(t_3, Utf8Value);
-        Utf8Value::construct(
-            t_3.p(),
-            isolate,
-            Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked({
-                t = TryCatch::message(try_catch);
-                t_2 = Message::get_source_line(
-                    Local::<Message>::arrow(&raw const t),
-                    Isolate::get_current_context(isolate),
-                );
-                &raw mut t_2
-            })),
-        );
-        <basic_string<i8>>::construct_with_s(source_line, Utf8Value::deref(t_3.live()), rt::zeroed!(allocator<i8>));
-    }
-    let _source_line = rt::guard(source_line);
+    rt::scoped!(
+        string,
+        source_line = {
+            let mut t = rt::room!(Local<Message>);
+            let mut t_2 = rt::room!(MaybeLocal<String>);
+            rt::temp!(t_3, Utf8Value);
+            Utf8Value::construct(
+                t_3.p(),
+                isolate,
+                Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked({
+                    t = TryCatch::message(try_catch);
+                    t_2 = Message::get_source_line(
+                        Local::<Message>::arrow(&raw const t),
+                        Isolate::get_current_context(isolate),
+                    );
+                    &raw mut t_2
+                })),
+            );
+            string::with_s(Utf8Value::deref_mut(t_3.live()), rt::zeroed!(allocator<i8>))
+        }
+    );
     rt::fprintf(
         *stderr.p(),
         c"Unhandled exception: %s @%s[%d]\n".as_ptr(),
-        rt::va!(<basic_string<i8>>::data_mut(message), <basic_string<i8>>::data_mut(source_line), line),
+        rt::va!(string::data_mut(&raw mut message), string::data_mut(&raw mut source_line), line),
     );
 }
 
@@ -194,27 +211,35 @@ impl TaskRunner {
         with_inspector: WithInspector,
     ) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"Task Runner".as_ptr(), 0));
-        (*this).base.vptr = &raw const TASK_RUNNER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TASK_RUNNER_VTABLE);
         (*this).setup_global_tasks = VectorSetupGlobalTask::new_move(setup_global_tasks);
         (*this).startup_data = startup_data;
         (*this).with_inspector = with_inspector;
         (*this).catch_exceptions = catch_exceptions;
         (*this).ready_semaphore = ready_semaphore;
-        (*this).data = UniquePtrInspectorIsolateData::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
-        LockedQueue::<UniquePtrTaskRunnerTask>::construct(&raw mut (*this).queue);
-        LockedQueue::<UniquePtrTaskRunnerTask>::construct(&raw mut (*this).deferred_queue);
+        (*this).data = unique_ptr::<InspectorIsolateData, default_delete<InspectorIsolateData>>::from_mutrtcvoid(
+            std::ptr::null_mut::<rt::c_void>(),
+        );
+        LockedQueue::<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>::construct(&raw mut (*this).queue);
+        LockedQueue::<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>::construct(
+            &raw mut (*this).deferred_queue,
+        );
         Semaphore::construct(&raw mut (*this).process_queue_semaphore, 0);
         (*this).nested_loop_count = 0;
-        (*this).is_terminated = AtomicI32::from_d(0);
+        (*this).is_terminated = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
         check!(Thread::start(this as *mut Thread), c"Start()");
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const TASK_RUNNER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TASK_RUNNER_VTABLE);
         Semaphore::destroy(&raw mut (*this).process_queue_semaphore);
-        LockedQueue::<UniquePtrTaskRunnerTask>::destroy(&raw mut (*this).deferred_queue);
-        LockedQueue::<UniquePtrTaskRunnerTask>::destroy(&raw mut (*this).queue);
-        UniquePtrInspectorIsolateData::destroy::<(), (), ()>(&raw mut (*this).data);
+        LockedQueue::<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>::destroy(
+            &raw mut (*this).deferred_queue,
+        );
+        LockedQueue::<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>::destroy(&raw mut (*this).queue);
+        unique_ptr::<InspectorIsolateData, default_delete<InspectorIsolateData>>::destroy::<(), (), ()>(
+            &raw mut (*this).data,
+        );
         VectorSetupGlobalTask::destroy_2(&raw mut (*this).setup_global_tasks);
         Thread::destroy(this as *mut Thread);
     }
@@ -226,7 +251,10 @@ impl TaskRunner {
             let p = rt::operator_new(size_of::<InspectorIsolateData>()) as *mut InspectorIsolateData;
             *t.p() = VectorSetupGlobalTask::new_move(&raw mut (*this).setup_global_tasks);
             InspectorIsolateData::construct(p, this, t.live(), (*this).startup_data, (*this).with_inspector);
-            UniquePtrInspectorIsolateData::reset_inspector_isolate_data(&raw mut (*this).data, p);
+            unique_ptr::<InspectorIsolateData, default_delete<InspectorIsolateData>>::reset_ptr::<(), (), ()>(
+                &raw mut (*this).data,
+                p,
+            );
         }
         if !(*this).ready_semaphore.is_null() {
             Semaphore::signal((*this).ready_semaphore);
@@ -240,10 +268,11 @@ impl TaskRunner {
         (*this).nested_loop_count = (*this).nested_loop_count.wrapping_add(1);
         let loop_number = (*this).nested_loop_count;
         while (*this).nested_loop_count == loop_number
-            && AtomicBaseI32::to_i32(&raw const (*this).is_terminated.base.base) == 0
+            && __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::to_i32(&raw const (*this).is_terminated.base.base)
+                == 0
             && !Isolate::is_execution_terminating(Self::isolate(this))
         {
-            rt::scoped!(UniquePtrTaskRunnerTask, task = Self::get_next(this, only_protocol));
+            rt::scoped!(unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>, task = Self::get_next(this, only_protocol));
             if !task.to_bool() {
                 return;
             }
@@ -251,8 +280,7 @@ impl TaskRunner {
             if matches!((*this).catch_exceptions, CatchExceptions::StandardPropagateUncaughtExceptions) {
                 TryCatch::set_verbose(try_catch, true);
             }
-            let object = task.arrow();
-            ((**(object as *const *const TaskRunnerTaskVtable)).run)(object, (*this).data.get());
+            TaskRunnerTask::run(task.arrow(), (*this).data.get());
             if matches!((*this).catch_exceptions, CatchExceptions::FailOnUncaughtExceptions)
                 && TryCatch::has_caught(try_catch)
                 && !TryCatch::has_terminated(try_catch)
@@ -261,13 +289,15 @@ impl TaskRunner {
                 OS::exit_process(0);
             }
             TryCatch::reset(try_catch);
-            UniquePtrTaskRunnerTask::reset_task_runner_task(&raw mut task, std::ptr::null_mut::<TaskRunnerTask>());
+            unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::reset_ptr::<(), (), ()>(
+                &raw mut task,
+                std::ptr::null_mut::<TaskRunnerTask>(),
+            );
             // Also pump isolate's foreground task queue to ensure progress.
             // This can be removed once https://crbug.com/v8/10747 is fixed.
             // TODO(10748): Enable --stress-incremental-marking after the existing
             // tests are fixed.
-            if !(*V8_FLAGS.p()).stress_incremental_marking.to_bool()
-                && !Isolate::is_execution_terminating(Self::isolate(this))
+            if !V8_FLAGS.stress_incremental_marking.to_bool() && !Isolate::is_execution_terminating(Self::isolate(this))
             {
                 while pump_message_loop(
                     V8::get_current_platform(),
@@ -297,11 +327,11 @@ impl TaskRunner {
         (*this).nested_loop_count = (*this).nested_loop_count.wrapping_sub(1);
     }
 
-    pub unsafe fn append(this: *mut Self, mut task: UniquePtrTaskRunnerTask) {
+    pub unsafe fn append(this: *mut Self, mut task: unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>) {
         let _task = rt::guard(&raw mut task);
-        LockedQueue::<UniquePtrTaskRunnerTask>::enqueue_unique_ptr(
+        LockedQueue::<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>::enqueue_unique_ptr(
             &raw mut (*this).queue,
-            UniquePtrTaskRunnerTask::new_move(&raw mut task),
+            unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::new_move(&raw mut task),
         );
         Semaphore::signal(&raw mut (*this).process_queue_semaphore);
     }
@@ -312,33 +342,46 @@ impl TaskRunner {
         Semaphore::signal(&raw mut (*this).process_queue_semaphore);
     }
 
-    pub unsafe fn get_next(this: *mut Self, only_protocol: bool) -> UniquePtrTaskRunnerTask {
+    pub unsafe fn get_next(
+        this: *mut Self,
+        only_protocol: bool,
+    ) -> unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>> {
         loop {
-            if AtomicBaseI32::to_i32(&raw const (*this).is_terminated.base.base) != 0 {
-                return UniquePtrTaskRunnerTask::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            if __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::to_i32(&raw const (*this).is_terminated.base.base)
+                != 0
+            {
+                return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
             if only_protocol {
-                let mut task = UniquePtrTaskRunnerTask::new();
+                let mut task = unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::new();
                 let _task = rt::guard(&raw mut task);
-                if LockedQueue::<UniquePtrTaskRunnerTask>::dequeue(&raw mut (*this).queue, &raw mut task) {
-                    let object = task.arrow();
-                    if ((**(object as *const *const TaskRunnerTaskVtable)).is_priority_task)(object) {
+                if LockedQueue::<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>::dequeue(
+                    &raw mut (*this).queue,
+                    &raw mut task,
+                ) {
+                    if TaskRunnerTask::is_priority_task(task.arrow()) {
                         core::mem::forget(_task);
                         return task;
                     }
-                    LockedQueue::<UniquePtrTaskRunnerTask>::enqueue_unique_ptr(
+                    LockedQueue::<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>::enqueue_unique_ptr(
                         &raw mut (*this).deferred_queue,
-                        UniquePtrTaskRunnerTask::new_move(&raw mut task),
+                        unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::new_move(&raw mut task),
                     );
                 }
             } else {
-                let mut task = UniquePtrTaskRunnerTask::new();
+                let mut task = unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::new();
                 let _task = rt::guard(&raw mut task);
-                if LockedQueue::<UniquePtrTaskRunnerTask>::dequeue(&raw mut (*this).deferred_queue, &raw mut task) {
+                if LockedQueue::<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>::dequeue(
+                    &raw mut (*this).deferred_queue,
+                    &raw mut task,
+                ) {
                     core::mem::forget(_task);
                     return task;
                 }
-                if LockedQueue::<UniquePtrTaskRunnerTask>::dequeue(&raw mut (*this).queue, &raw mut task) {
+                if LockedQueue::<unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>>::dequeue(
+                    &raw mut (*this).queue,
+                    &raw mut task,
+                ) {
                     core::mem::forget(_task);
                     return task;
                 }
@@ -362,7 +405,4 @@ impl GetNextClosure {
     pub unsafe fn call(this: *const Self) { Semaphore::wait(&raw mut (*(*this).this_).process_queue_semaphore); }
 }
 
-impl Call_2 for GetNextClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { GetNextClosure::call(this) }
-}
+rt::forward!(GetNextClosure as Call: call(this: *const Self) = Self::call);

@@ -72,23 +72,24 @@
 //
 // From third_party/abseil-cpp/absl/strings/str_format.h
 
-use crate::lib::absl::strings::internal::str_format::extension;
-use crate::lib::absl::strings::internal::str_format::arg::{FormatArgImpl, Init, New};
+use crate::lib::absl::strings::internal::str_format::arg::{FormatArgImpl, Init};
 use crate::lib::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate, FormatSpecTemplate262148_655355_262148, FormatSpecTemplate262148_655355_655355,
-    FormatSpecTemplate655355_2, FormatSpecTemplate655355_655355_2, FormatSpecTemplate_2, FormatSpecTemplate_3,
-    FormatSpecTemplate_4, FormatSpecTemplate_5, Streamable, UntypedFormatSpecImpl,
+    FormatSpecTemplate, FormatSpecTemplate3, FormatSpecTemplate655355, FormatSpecTemplate655355_262148_655355,
+    FormatSpecTemplate_2, Streamable, UntypedFormatSpecImpl,
 };
 use crate::lib::absl::strings::internal::str_format::extension::{FormatRawSinkImpl, FormatSinkImpl};
 use crate::lib::absl::types::span::Span;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 #[cfg(feature = "unittests")]
 use crate::imports::{append_pack, format_pack, format_untyped, fprint_f};
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::runtime::AbslFormatFlush;
+use crate::lib::absl::strings::internal::str_format::output::AbslFormatFlush;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::strings::internal::str_format::bind::{FormatSpecTemplate2, FormatSpecTemplate4, FormatSpecTemplate5};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 
 /// UntypedFormatSpec
 ///
@@ -109,7 +110,11 @@ pub struct UntypedFormatSpec {
 
 impl UntypedFormatSpec {
     #[inline]
-    pub unsafe fn new(s: basic_string_view<i8, CharTraitsI8>) -> Self { Self { spec_: UntypedFormatSpecImpl::new(s) } }
+    pub unsafe fn new(s: string_view) -> Self { Self { spec_: UntypedFormatSpecImpl::new(s) } }
+}
+
+pub trait New<T, T_2>: Sized {
+    unsafe fn new(value: T) -> FormatArgImpl;
 }
 
 /// str_format()
@@ -136,27 +141,26 @@ impl UntypedFormatSpec {
 /// Returns an empty string in case of error.
 #[cfg(feature = "unittests")]
 pub unsafe fn str_format_str<const N: usize, Args1: Copy>(
-    ret: *mut basic_string<i8>,
-    format: *const FormatSpecTemplate_2<262148, N>,
+    ret: *mut string,
+    format: *const FormatSpecTemplate2<262148, N>,
     args: *const i8,
-    args_3: *const Args1,
+    args_2: *const Args1,
 ) where
     FormatArgImpl: Init<Args1>,
 {
     format_pack(
         ret,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate_2<262148, N>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[FormatArgImpl::from_str(args), FormatArgImpl::new::<Args1>(args_3)] as *const [FormatArgImpl; 2]
-                as *const FormatArgImpl,
-            __size: 2,
-        }),
+        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate2<262148, N>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::from_str(args),
+            FormatArgImpl::new::<Args1>(args_2),
+        ])),
     );
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn str_format<const N: usize, T: Copy, Args0: Copy>(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     format: *const FormatSpecTemplate<N>,
     args: T,
 ) where
@@ -165,81 +169,72 @@ pub unsafe fn str_format<const N: usize, T: Copy, Args0: Copy>(
     format_pack(
         ret,
         *UntypedFormatSpecImpl::extract::<FormatSpecTemplate<N>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[<FormatArgImpl as New<T, Args0>>::new(args)] as *const [FormatArgImpl; 1]
-                as *const FormatArgImpl,
-            __size: 1,
-        }),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[<FormatArgImpl as New<T, Args0>>::new(
+            args,
+        )])),
     );
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn str_format_3<const N: usize, const M: usize, Args0: Copy, Args1: Copy>(
-    ret: *mut basic_string<i8>,
-    format: *const FormatSpecTemplate_2<N, M>,
+    ret: *mut string,
+    format: *const FormatSpecTemplate2<N, M>,
     args: *const Args0,
-    args_3: *const Args1,
+    args_2: *const Args1,
 ) where
     FormatArgImpl: Init<Args0> + Init<Args1>,
 {
     format_pack(
         ret,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate_2<N, M>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[FormatArgImpl::new::<Args0>(args), FormatArgImpl::new::<Args1>(args_3)]
-                as *const [FormatArgImpl; 2] as *const FormatArgImpl,
-            __size: 2,
-        }),
+        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate2<N, M>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new::<Args0>(args),
+            FormatArgImpl::new::<Args1>(args_2),
+        ])),
     );
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn str_format_format_spec_template<Args2: Copy>(
-    ret: *mut basic_string<i8>,
-    format: *const FormatSpecTemplate655355_655355_2,
+    ret: *mut string,
+    format: *const FormatSpecTemplate3<655355, 655355, 655355>,
     args: *const i32,
-    args_3: *const i32,
-    args_4: *const Args2,
+    args_2: *const i32,
+    args_3: *const Args2,
 ) where
     FormatArgImpl: Init<Args2>,
 {
     format_pack(
         ret,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate655355_655355_2>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[
-                FormatArgImpl::new::<i32>(args),
-                FormatArgImpl::new::<i32>(args_3),
-                FormatArgImpl::new::<Args2>(args_4),
-            ] as *const [FormatArgImpl; 3] as *const FormatArgImpl,
-            __size: 3,
-        }),
+        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate3<655355, 655355, 655355>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new::<i32>(args),
+            FormatArgImpl::new::<i32>(args_2),
+            FormatArgImpl::new::<Args2>(args_3),
+        ])),
     );
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn str_format_2<const N: usize, Args0: Copy, Args1: Copy>(
-    ret: *mut basic_string<i8>,
-    format: *const FormatSpecTemplate_4<N, N, N>,
+    ret: *mut string,
+    format: *const FormatSpecTemplate4<N, N, N>,
     args: *const Args0,
+    args_2: *const Args1,
     args_3: *const Args1,
-    args_4: *const Args1,
-    args_5: *const Args0,
+    args_4: *const Args0,
 ) where
     FormatArgImpl: Init<Args0> + Init<Args1>,
 {
     format_pack(
         ret,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate_4<N, N, N>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[
-                FormatArgImpl::new::<Args0>(args),
-                FormatArgImpl::new::<Args1>(args_3),
-                FormatArgImpl::new::<Args1>(args_4),
-                FormatArgImpl::new::<Args0>(args_5),
-            ] as *const [FormatArgImpl; 4] as *const FormatArgImpl,
-            __size: 4,
-        }),
+        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate4<N, N, N>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new::<Args0>(args),
+            FormatArgImpl::new::<Args1>(args_2),
+            FormatArgImpl::new::<Args1>(args_3),
+            FormatArgImpl::new::<Args0>(args_4),
+        ])),
     );
 }
 
@@ -255,20 +250,17 @@ pub unsafe fn str_format_2<const N: usize, Args0: Copy, Args1: Copy>(
 ///   std::cout << str_append_format(&orig, "%12.6f", 3.14);
 #[cfg(feature = "unittests")]
 pub unsafe fn str_append_format<const N: usize, Args0: Copy>(
-    dst: *mut basic_string<i8>,
+    dst: *mut string,
     format: *const FormatSpecTemplate<N>,
     args: *const Args0,
-) -> *mut basic_string<i8>
+) -> *mut string
 where
     FormatArgImpl: Init<Args0>,
 {
     append_pack(
         dst,
         *UntypedFormatSpecImpl::extract::<FormatSpecTemplate<N>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[FormatArgImpl::new::<Args0>(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
-            __size: 1,
-        }),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[FormatArgImpl::new::<Args0>(args)])),
     )
 }
 
@@ -284,111 +276,99 @@ where
 ///   std::cout << stream_format("%12.6f", 3.14);
 pub unsafe fn stream_format<const N: usize, Args1: Copy, Args2: Copy>(
     ret: *mut Streamable,
-    format: *const FormatSpecTemplate_3<262148, N, 655355>,
+    format: *const FormatSpecTemplate3<262148, N, 655355>,
     args: *const i8,
-    args_3: *const Args1,
-    args_4: *const Args2,
+    args_2: *const Args1,
+    args_3: *const Args2,
 ) where
     FormatArgImpl: Init<Args1> + Init<Args2>,
 {
     Streamable::construct(
         ret,
-        UntypedFormatSpecImpl::extract::<FormatSpecTemplate_3<262148, N, 655355>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[
-                FormatArgImpl::from_str(args),
-                FormatArgImpl::new::<Args1>(args_3),
-                FormatArgImpl::new::<Args2>(args_4),
-            ] as *const [FormatArgImpl; 3] as *const FormatArgImpl,
-            __size: 3,
-        }),
+        UntypedFormatSpecImpl::extract::<FormatSpecTemplate3<262148, N, 655355>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::from_str(args),
+            FormatArgImpl::new::<Args1>(args_2),
+            FormatArgImpl::new::<Args2>(args_3),
+        ])),
     );
 }
 
 pub unsafe fn stream_format_string(
     ret: *mut Streamable,
-    format: *const FormatSpecTemplate262148_655355_262148,
+    format: *const FormatSpecTemplate655355<262148, 655355, 524292>,
     args: *const i8,
+    args_2: *const i32,
     args_3: *const i32,
-    args_4: *const i32,
-    args_5: *const i8,
-    args_6: *const u32,
-    args_7: *const basic_string<i8>,
+    args_4: *const i8,
+    args_5: *const u32,
+    args_6: *const string,
 ) {
     Streamable::construct(
         ret,
-        UntypedFormatSpecImpl::extract::<FormatSpecTemplate262148_655355_262148>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[
-                FormatArgImpl::from_str(args),
-                FormatArgImpl::new::<i32>(args_3),
-                FormatArgImpl::new::<i32>(args_4),
-                FormatArgImpl::from_str(args_5),
-                FormatArgImpl::new::<u32>(args_6),
-                FormatArgImpl::new::<basic_string<i8>>(args_7),
-            ] as *const [FormatArgImpl; 6] as *const FormatArgImpl,
-            __size: 6,
-        }),
+        UntypedFormatSpecImpl::extract::<FormatSpecTemplate655355<262148, 655355, 524292>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::from_str(args),
+            FormatArgImpl::new::<i32>(args_2),
+            FormatArgImpl::new::<i32>(args_3),
+            FormatArgImpl::from_str(args_4),
+            FormatArgImpl::new::<u32>(args_5),
+            FormatArgImpl::new::<string>(args_6),
+        ])),
     );
 }
 
 pub unsafe fn stream_format_i8(
     ret: *mut Streamable,
-    format: *const FormatSpecTemplate262148_655355_655355,
+    format: *const FormatSpecTemplate655355_262148_655355,
     args: *const i8,
+    args_2: *const i32,
     args_3: *const i32,
-    args_4: *const i32,
-    args_5: *const u32,
-    args_6: *const i8,
-    args_7: *const [i8; 5],
-    args_8: *const usize,
+    args_4: *const u32,
+    args_5: *const i8,
+    args_6: *const [i8; 5],
+    args_7: *const usize,
 ) {
     Streamable::construct(
         ret,
-        UntypedFormatSpecImpl::extract::<FormatSpecTemplate262148_655355_655355>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[
-                FormatArgImpl::from_str(args),
-                FormatArgImpl::new::<i32>(args_3),
-                FormatArgImpl::new::<i32>(args_4),
-                FormatArgImpl::new::<u32>(args_5),
-                FormatArgImpl::from_str(args_6),
-                FormatArgImpl::from_i8_array::<5>(args_7),
-                FormatArgImpl::new::<usize>(args_8),
-            ] as *const [FormatArgImpl; 7] as *const FormatArgImpl,
-            __size: 7,
-        }),
+        UntypedFormatSpecImpl::extract::<FormatSpecTemplate655355_262148_655355>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::from_str(args),
+            FormatArgImpl::new::<i32>(args_2),
+            FormatArgImpl::new::<i32>(args_3),
+            FormatArgImpl::new::<u32>(args_4),
+            FormatArgImpl::from_str(args_5),
+            FormatArgImpl::from_i8_array::<5>(args_6),
+            FormatArgImpl::new::<usize>(args_7),
+        ])),
     );
 }
 
 pub unsafe fn stream_format_u32(
     ret: *mut Streamable,
-    format: *const FormatSpecTemplate655355_2<655355, 655355>,
+    format: *const FormatSpecTemplate_2<655355, 655355>,
     args: *const u32,
+    args_2: *const u32,
     args_3: *const u32,
     args_4: *const u32,
     args_5: *const u32,
     args_6: *const u32,
     args_7: *const u32,
     args_8: *const u32,
-    args_9: *const u32,
 ) {
     Streamable::construct(
         ret,
-        UntypedFormatSpecImpl::extract::<FormatSpecTemplate655355_2<655355, 655355>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[
-                FormatArgImpl::new::<u32>(args),
-                FormatArgImpl::new::<u32>(args_3),
-                FormatArgImpl::new::<u32>(args_4),
-                FormatArgImpl::new::<u32>(args_5),
-                FormatArgImpl::new::<u32>(args_6),
-                FormatArgImpl::new::<u32>(args_7),
-                FormatArgImpl::new::<u32>(args_8),
-                FormatArgImpl::new::<u32>(args_9),
-            ] as *const [FormatArgImpl; 8] as *const FormatArgImpl,
-            __size: 8,
-        }),
+        UntypedFormatSpecImpl::extract::<FormatSpecTemplate_2<655355, 655355>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new::<u32>(args),
+            FormatArgImpl::new::<u32>(args_2),
+            FormatArgImpl::new::<u32>(args_3),
+            FormatArgImpl::new::<u32>(args_4),
+            FormatArgImpl::new::<u32>(args_5),
+            FormatArgImpl::new::<u32>(args_6),
+            FormatArgImpl::new::<u32>(args_7),
+            FormatArgImpl::new::<u32>(args_8),
+        ])),
     );
 }
 
@@ -396,10 +376,7 @@ pub unsafe fn stream_format_2(ret: *mut Streamable, format: *const FormatSpecTem
     Streamable::construct(
         ret,
         UntypedFormatSpecImpl::extract::<FormatSpecTemplate<655355>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[FormatArgImpl::new::<usize>(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
-            __size: 1,
-        }),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[FormatArgImpl::new::<usize>(args)])),
     );
 }
 
@@ -415,7 +392,6 @@ pub unsafe fn stream_format_2(ret: *mut Streamable, format: *const FormatSpecTem
 ///   absl::f_print_f(stdout, "The capital of Mongolia is %s", s);
 ///
 ///   Outputs: "The capital of Mongolia is Ulaanbaatar"
-///
 #[cfg(feature = "unittests")]
 pub unsafe fn f_print_f_2<
     const N: usize,
@@ -429,75 +405,68 @@ pub unsafe fn f_print_f_2<
     Args4: Copy,
 >(
     output: *mut IOFILE,
-    format: *const FormatSpecTemplate_5<N, M, M, K, M>,
+    format: *const FormatSpecTemplate5<N, M, M, K, M>,
     args: *const Args0,
-    args_4: *const Args1,
-    args_5: *const Args2,
-    args_6: *const Args3,
-    args_7: T,
+    args_2: *const Args1,
+    args_3: *const Args2,
+    args_4: *const Args3,
+    args_5: T,
 ) -> i32
 where
     FormatArgImpl: Init<Args0> + Init<Args1> + Init<Args2> + Init<Args3> + New<T, Args4>,
 {
     fprint_f(
         output,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate_5<N, M, M, K, M>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[
-                FormatArgImpl::new::<Args0>(args),
-                FormatArgImpl::new::<Args1>(args_4),
-                FormatArgImpl::new::<Args2>(args_5),
-                FormatArgImpl::new::<Args3>(args_6),
-                <FormatArgImpl as New<T, Args4>>::new(args_7),
-            ] as *const [FormatArgImpl; 5] as *const FormatArgImpl,
-            __size: 5,
-        }),
+        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate5<N, M, M, K, M>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new::<Args0>(args),
+            FormatArgImpl::new::<Args1>(args_2),
+            FormatArgImpl::new::<Args2>(args_3),
+            FormatArgImpl::new::<Args3>(args_4),
+            <FormatArgImpl as New<T, Args4>>::new(args_5),
+        ])),
     )
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn f_print_f_io_file<const N: usize, Args1: Copy, Args2: Copy>(
     output: *mut IOFILE,
-    format: *const FormatSpecTemplate_3<655355, N, 524292>,
+    format: *const FormatSpecTemplate3<655355, N, 524292>,
     args: *const i32,
-    args_4: *const Args1,
-    args_5: *const Args2,
+    args_2: *const Args1,
+    args_3: *const Args2,
 ) -> i32
 where
     FormatArgImpl: Init<Args1> + Init<Args2>,
 {
     fprint_f(
         output,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate_3<655355, N, 524292>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[
-                FormatArgImpl::new::<i32>(args),
-                FormatArgImpl::new::<Args1>(args_4),
-                FormatArgImpl::new::<Args2>(args_5),
-            ] as *const [FormatArgImpl; 3] as *const FormatArgImpl,
-            __size: 3,
-        }),
+        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate3<655355, N, 524292>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new::<i32>(args),
+            FormatArgImpl::new::<Args1>(args_2),
+            FormatArgImpl::new::<Args2>(args_3),
+        ])),
     )
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn f_print_f_format_spec_template<const N: usize, const M: usize, T: Copy, Args1: Copy, Args0: Copy>(
     output: *mut IOFILE,
-    format: *const FormatSpecTemplate_2<N, M>,
+    format: *const FormatSpecTemplate2<N, M>,
     args: T,
-    args_4: *const Args1,
+    args_2: *const Args1,
 ) -> i32
 where
     FormatArgImpl: New<T, Args0> + Init<Args1>,
 {
     fprint_f(
         output,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate_2<N, M>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[<FormatArgImpl as New<T, Args0>>::new(args), FormatArgImpl::new::<Args1>(args_4)]
-                as *const [FormatArgImpl; 2] as *const FormatArgImpl,
-            __size: 2,
-        }),
+        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate2<N, M>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            <FormatArgImpl as New<T, Args0>>::new(args),
+            FormatArgImpl::new::<Args1>(args_2),
+        ])),
     )
 }
 
@@ -513,10 +482,7 @@ where
     fprint_f(
         output,
         *UntypedFormatSpecImpl::extract::<FormatSpecTemplate<N>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[FormatArgImpl::new::<Args0>(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
-            __size: 1,
-        }),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[FormatArgImpl::new::<Args0>(args)])),
     )
 }
 
@@ -552,10 +518,14 @@ impl FormatRawSink {
     #[inline]
     pub unsafe fn new<T: Copy>(raw: *mut T) -> Self
     where
-        FormatRawSinkImpl: extension::New<T>,
+        FormatRawSinkImpl: NewWithRaw<T>,
     {
-        Self { sink: <FormatRawSinkImpl as extension::New<T>>::new(raw) }
+        Self { sink: <FormatRawSinkImpl as NewWithRaw<T>>::new(raw) }
     }
+}
+
+pub trait NewWithRaw<T>: Sized {
+    unsafe fn new(raw: *mut T) -> FormatRawSinkImpl;
 }
 
 /// Format()
@@ -586,58 +556,51 @@ where
     format_untyped(
         FormatRawSinkImpl::extract(raw_sink),
         *UntypedFormatSpecImpl::extract::<FormatSpecTemplate<N>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[FormatArgImpl::new::<Args0>(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
-            __size: 1,
-        }),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[FormatArgImpl::new::<Args0>(args)])),
     )
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn format_format_raw_sink<const N: usize, const M: usize, Args0: Copy, Args1: Copy>(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_2<N, M>,
+    format: *const FormatSpecTemplate2<N, M>,
     args: *const Args0,
-    args_4: *const Args1,
+    args_2: *const Args1,
 ) -> bool
 where
     FormatArgImpl: Init<Args0> + Init<Args1>,
 {
     format_untyped(
         FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate_2<N, M>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[FormatArgImpl::new::<Args0>(args), FormatArgImpl::new::<Args1>(args_4)]
-                as *const [FormatArgImpl; 2] as *const FormatArgImpl,
-            __size: 2,
-        }),
+        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate2<N, M>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new::<Args0>(args),
+            FormatArgImpl::new::<Args1>(args_2),
+        ])),
     )
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn format_2<const N: usize, Args0: Copy, Args1: Copy>(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_4<524292, N, 524292>,
+    format: *const FormatSpecTemplate4<524292, N, 524292>,
     args: *const Args0,
-    args_4: *const Args1,
-    args_5: *const Args0,
-    args_6: *const Args0,
+    args_2: *const Args1,
+    args_3: *const Args0,
+    args_4: *const Args0,
 ) -> bool
 where
     FormatArgImpl: Init<Args0> + Init<Args1>,
 {
     format_untyped(
         FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate_4<524292, N, 524292>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::<FormatArgImpl> {
-            __begin: &[
-                FormatArgImpl::new::<Args0>(args),
-                FormatArgImpl::new::<Args1>(args_4),
-                FormatArgImpl::new::<Args0>(args_5),
-                FormatArgImpl::new::<Args0>(args_6),
-            ] as *const [FormatArgImpl; 4] as *const FormatArgImpl,
-            __size: 4,
-        }),
+        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate4<524292, N, 524292>>(format),
+        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new::<Args0>(args),
+            FormatArgImpl::new::<Args1>(args_2),
+            FormatArgImpl::new::<Args0>(args_3),
+            FormatArgImpl::new::<Args0>(args_4),
+        ])),
     )
 }
 
@@ -815,7 +778,6 @@ pub mod format_conversion_char_set {
 /// A format sink is a generic abstraction to which conversions may write their
 /// formatted string data. `absl::FormatConvert()` uses this sink to write its
 /// formatted string.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormatSink {
@@ -826,16 +788,12 @@ impl FormatSink {
     /// Overload of FormatSink::Append() for appending the characters of a string
     /// view to a format sink.
     #[inline]
-    pub unsafe fn append(this: *mut Self, v: basic_string_view<i8, CharTraitsI8>) {
-        FormatSinkImpl::append((*this).sink, v);
-    }
+    pub unsafe fn append(this: *mut Self, v: string_view) { FormatSinkImpl::append((*this).sink, v); }
 }
 
 /// Support `absl::Format(&sink, format, args...)`.
 #[inline]
-pub unsafe fn absl_format_flush(sink: *mut FormatSink, v: basic_string_view<i8, CharTraitsI8>) {
-    FormatSink::append(sink, v);
-}
+pub unsafe fn absl_format_flush(sink: *mut FormatSink, v: string_view) { FormatSink::append(sink, v); }
 
 impl FormatSink {
     #[inline]
@@ -843,7 +801,4 @@ impl FormatSink {
 }
 
 #[cfg(feature = "unittests")]
-impl AbslFormatFlush for *mut FormatSink {
-    #[inline(always)]
-    unsafe fn absl_format_flush(sink: Self, v: basic_string_view<i8, CharTraitsI8>) { absl_format_flush(sink, v) }
-}
+rt::forward!(*mut FormatSink as AbslFormatFlush: absl_format_flush(sink: Self, v: string_view) = absl_format_flush);

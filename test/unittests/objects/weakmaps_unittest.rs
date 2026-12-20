@@ -30,7 +30,7 @@
 use crate::instance_types;
 use crate::include::{v8_local_handle, v8_object};
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_persistent_handle::{Global, PersistentBase};
+use crate::include::v8_persistent_handle::{Global, Persistent, PersistentBase};
 use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
 use crate::lib::memory::{
@@ -39,12 +39,11 @@ use crate::lib::memory::{
     UniquePtrWeakMapsTestWeakMapPromotionMarkCompactTest, UniquePtrWeakMapsTestWeakMapScavengeTest,
     UniquePtrWeakMapsTestWeakMapsWithChainedEntriesTest, UniquePtrWeakMapsTestWeaknessTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
-use crate::lib::utility::{PairObjectHandlePtr, PairValuePersistentPtr};
-use crate::opaque::GCEpochTag;
+use crate::lib::string::string;
+use crate::lib::utility::pair;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, check_3, check_eq, cmp_eq_impl_i32_2, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::GCEpoch;
 use crate::src::common::globals::{AllocationType, NewJSObjectType};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, FlagValues, V8_FLAGS};
@@ -56,7 +55,6 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap};
 use crate::src::heap::heap_layout::HeapLayout;
-use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::{PagedSpace, PagedSpaceBase};
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::casting::cast;
@@ -74,25 +72,22 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_heap_internals_and_context;
-use crate::test_::unittests::heap::heap_utils::{
-    HeapInternalsBase, ManualGCScope,
-    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-};
+use crate::test_::unittests::heap::heap_utils::{HeapInternalsBase, ManualGCScope, TestWithHeapInternals, WithCppHeap};
 use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithCppHeap, WithIsolateScopeMixinVtable,
+    CountersMode, TestWithHeapInternalsAndContext, TestWithPlatform, WithIsolateMixin, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 pub static NUMBER_OF_WEAK_CALLS: rt::Global<i32> = rt::Global::new(0);
 
 pub unsafe fn weak_pointer_callback(data: *const WeakCallbackInfo<(), rt::c_void>) {
-    let p = WeakCallbackInfo::<(), rt::c_void>::get_parameter(data) as *mut PairValuePersistentPtr;
+    let p = WeakCallbackInfo::<(), rt::c_void>::get_parameter(data) as *mut pair<*mut Persistent<Value>, i32>;
     check_eq!(1234, (*p).second, c"1234 == p->second");
     *NUMBER_OF_WEAK_CALLS.p() = (*NUMBER_OF_WEAK_CALLS.p()).wrapping_add(1);
     PersistentBase::<Value>::reset((*p).first as *mut PersistentBase<Value>);
@@ -101,16 +96,18 @@ pub unsafe fn weak_pointer_callback(data: *const WeakCallbackInfo<(), rt::c_void
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakMapsTestWeaknessTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl WeakMapsTestWeaknessTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).incremental_marking, false);
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -199,9 +196,10 @@ impl WeakMapsTestWeaknessTest {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
             rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(isolate))
+                no_stack_scanning =
+                    DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(isolate))
             );
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_atomic_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::invoke_atomic_major_gc(this as *mut TestWithHeapInternals);
         }
         check_eq!(0, *NUMBER_OF_WEAK_CALLS.p(), c"0 == NumberOfWeakCalls");
         // Symbol key should be deleted.
@@ -226,7 +224,7 @@ impl WeakMapsTestWeaknessTest {
         );
         rt::check!(_cmp, v8_fatal, c"1 == Cast<EphemeronHashTable>(weakmap->table())->NumberOfDeletedElements()");
         // Make the global reference to the key weak.
-        let mut handle_and_id = PairObjectHandlePtr::with_u1(&raw mut key, 1234);
+        let mut handle_and_id = pair::<*mut Handle<Object>, i32>::with_u1(&raw mut key, 1234);
         GlobalHandles::make_weak_usize(
             key.base.location(),
             &raw mut handle_and_id as *mut rt::c_void,
@@ -238,9 +236,10 @@ impl WeakMapsTestWeaknessTest {
             // We need to invoke GC without stack, otherwise some objects may not be
             // reclaimed because of conservative stack scanning.
             rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(isolate))
+                no_stack_scanning =
+                    DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(isolate))
             );
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_atomic_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::invoke_atomic_major_gc(this as *mut TestWithHeapInternals);
         }
         check_eq!(1, *NUMBER_OF_WEAK_CALLS.p(), c"1 == NumberOfWeakCalls");
         let _cmp = cmp_eq_impl_i32_2(
@@ -270,34 +269,54 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakMapsTestWeaknessTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"Weakness".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 58);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 58), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 58), UniquePtrWeakMapsTestWeaknessTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<WeakMapsTestWeaknessTest>>(TestFactoryImplVtable::<WeakMapsTestWeaknessTest>::new_weak_maps_test_weakness_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Weakness".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                58,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                58,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                58,
+            ),
+            UniquePtrWeakMapsTestWeaknessTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WeakMapsTestWeaknessTest>,
+                    UniquePtrWeakMapsTestWeaknessTest,
+                >(
+                    TestFactoryImpl::<WeakMapsTestWeaknessTest>::new_weak_maps_test_weakness_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl WeakMapsTestWeaknessTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) = &raw const WEAK_MAPS_TEST_WEAKNESS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_MAPS_TEST_WEAKNESS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -332,19 +351,21 @@ pub static WEAK_MAPS_TEST_WEAKNESS_TEST_VTABLE: rt::Const<(rt::VTable<WeakMapsTe
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakMapsTestShrinkingTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl WeakMapsTestShrinkingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let factory = Isolate::factory(isolate);
         rt::object!(
-            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(isolate))
+            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(isolate))
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let weakmap = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
@@ -422,7 +443,7 @@ impl WeakMapsTestShrinkingTest {
             ),
         );
         rt::check!(_cmp, v8_fatal, c"0 == Cast<EphemeronHashTable>(weakmap->table())->NumberOfDeletedElements()");
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_atomic_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_atomic_major_gc(this as *mut TestWithHeapInternals);
         let _cmp = cmp_eq_impl_i32_2(
             0,
             HashTableBase::number_of_elements(
@@ -461,35 +482,54 @@ pub static WEAK_MAPS_TEST_SHRINKING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_weak_maps_test_shrinking_test_test_info() {
     *WEAK_MAPS_TEST_SHRINKING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakMapsTestShrinkingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"Shrinking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 132);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 132), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 132), UniquePtrWeakMapsTestShrinkingTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<WeakMapsTestShrinkingTest>>(TestFactoryImplVtable::<WeakMapsTestShrinkingTest>::new_weak_maps_test_shrinking_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Shrinking".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                132,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                132,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                132,
+            ),
+            UniquePtrWeakMapsTestShrinkingTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WeakMapsTestShrinkingTest>,
+                    UniquePtrWeakMapsTestShrinkingTest,
+                >(
+                    TestFactoryImpl::<WeakMapsTestShrinkingTest>::new_weak_maps_test_shrinking_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl WeakMapsTestShrinkingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const WEAK_MAPS_TEST_SHRINKING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_MAPS_TEST_SHRINKING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -544,21 +584,23 @@ pub unsafe fn ephemeron_hash_table_contains_key(table: Tagged<EphemeronHashTable
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakMapsTestWeakMapPromotionMarkCompactTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl WeakMapsTestWeakMapPromotionMarkCompactTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let weakmap = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(
             !HeapLayout::in_young_generation(JSWeakCollection::table(
                 weakmap.arrow().arrow().arrow() as *const JSWeakCollection
@@ -598,7 +640,7 @@ impl WeakMapsTestWeakMapPromotionMarkCompactTest {
             ),
             c"EphemeronHashTableContainsKey( Cast<EphemeronHashTable>(weakmap->table()), *object)"
         );
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(
             !HeapLayout::in_young_generation_heap_object(object.deref().base),
             c"!HeapLayout::InYoungGeneration(*object)"
@@ -618,7 +660,7 @@ impl WeakMapsTestWeakMapPromotionMarkCompactTest {
             ),
             c"EphemeronHashTableContainsKey( Cast<EphemeronHashTable>(weakmap->table()), *object)"
         );
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(
             !HeapLayout::in_young_generation_heap_object(object.deref().base),
             c"!HeapLayout::InYoungGeneration(*object)"
@@ -645,35 +687,22 @@ pub static WEAK_MAPS_TEST_WEAK_MAP_PROMOTION_MARK_COMPACT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_weak_maps_test_weak_map_promotion_mark_compact_test_test_info() {
     *WEAK_MAPS_TEST_WEAK_MAP_PROMOTION_MARK_COMPACT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakMapsTestWeakMapPromotionMarkCompactTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"WeakMapPromotionMarkCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 183);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 183), UniquePtrWeakMapsTestWeakMapPromotionMarkCompactTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<WeakMapsTestWeakMapPromotionMarkCompactTest>>(TestFactoryImplVtable::<WeakMapsTestWeakMapPromotionMarkCompactTest>::new_weak_maps_test_weak_map_promotion_mark_compact_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakMapPromotionMarkCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 183), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 183), UniquePtrWeakMapsTestWeakMapPromotionMarkCompactTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakMapsTestWeakMapPromotionMarkCompactTest>, UniquePtrWeakMapsTestWeakMapPromotionMarkCompactTest>(TestFactoryImpl::<WeakMapsTestWeakMapPromotionMarkCompactTest>::new_weak_maps_test_weak_map_promotion_mark_compact_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl WeakMapsTestWeakMapPromotionMarkCompactTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const WEAK_MAPS_TEST_WEAK_MAP_PROMOTION_MARK_COMPACT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_MAPS_TEST_WEAK_MAP_PROMOTION_MARK_COMPACT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -709,9 +738,7 @@ pub static WEAK_MAPS_TEST_WEAK_MAP_PROMOTION_MARK_COMPACT_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakMapsTestWeakMapScavengeTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl WeakMapsTestWeakMapScavengeTest {
@@ -719,21 +746,25 @@ impl WeakMapsTestWeakMapScavengeTest {
         if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
-        if (*V8_FLAGS.p()).stress_incremental_marking.to_bool() {
+        if V8_FLAGS.stress_incremental_marking.to_bool() {
             return;
         }
-        if (*V8_FLAGS.p()).scavenger_chaos_mode.to_bool() {
+        if V8_FLAGS.scavenger_chaos_mode.to_bool() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).scavenger_precise_object_pinning, false);
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let weakmap = Factory::new_js_weak_map(Isolate::factory(isolate));
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_atomic_minor_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_atomic_minor_gc(this as *mut TestWithHeapInternals);
         check!(
             HeapLayout::in_young_generation(
                 JSWeakCollection::table(weakmap.arrow().arrow() as *const JSWeakCollection)
@@ -773,12 +804,13 @@ impl WeakMapsTestWeakMapScavengeTest {
             ),
             c"EphemeronHashTableContainsKey( Cast<EphemeronHashTable>(weakmap->table()), *object)"
         );
-        if !(*V8_FLAGS.p()).minor_ms.to_bool() {
+        if !V8_FLAGS.minor_ms.to_bool() {
             // CSS prevents promoting objects to the old generation.
             rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(isolate))
+                no_stack_scanning =
+                    DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(isolate))
             );
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_atomic_minor_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::invoke_atomic_minor_gc(this as *mut TestWithHeapInternals);
             check!(
                 HeapLayout::in_young_generation_heap_object(object.deref().base),
                 c"HeapLayout::InYoungGeneration(*object)"
@@ -799,7 +831,7 @@ impl WeakMapsTestWeakMapScavengeTest {
                 c"EphemeronHashTableContainsKey( Cast<EphemeronHashTable>(weakmap->table()), *object)"
             );
         }
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_atomic_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_atomic_major_gc(this as *mut TestWithHeapInternals);
         check!(
             !HeapLayout::in_young_generation_heap_object(object.deref().base),
             c"!HeapLayout::InYoungGeneration(*object)"
@@ -826,35 +858,54 @@ pub static WEAK_MAPS_TEST_WEAK_MAP_SCAVENGE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_weak_maps_test_weak_map_scavenge_test_test_info() {
     *WEAK_MAPS_TEST_WEAK_MAP_SCAVENGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakMapsTestWeakMapScavengeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"WeakMapScavenge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 217);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 217), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 217), UniquePtrWeakMapsTestWeakMapScavengeTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<WeakMapsTestWeakMapScavengeTest>>(TestFactoryImplVtable::<WeakMapsTestWeakMapScavengeTest>::new_weak_maps_test_weak_map_scavenge_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"WeakMapScavenge".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                217,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                217,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                217,
+            ),
+            UniquePtrWeakMapsTestWeakMapScavengeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WeakMapsTestWeakMapScavengeTest>,
+                    UniquePtrWeakMapsTestWeakMapScavengeTest,
+                >(
+                    TestFactoryImpl::<WeakMapsTestWeakMapScavengeTest>::new_weak_maps_test_weak_map_scavenge_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl WeakMapsTestWeakMapScavengeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const WEAK_MAPS_TEST_WEAK_MAP_SCAVENGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_MAPS_TEST_WEAK_MAP_SCAVENGE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -892,24 +943,26 @@ pub static WEAK_MAPS_TEST_WEAK_MAP_SCAVENGE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakMapsTestRegress2060aTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl WeakMapsTestRegress2060aTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).compact.to_bool() {
+        if !V8_FLAGS.compact.to_bool() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).compact_on_every_full_gc, true);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false); // For simulate_full_space.
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
         let factory = Isolate::factory(isolate);
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
             factory,
@@ -925,9 +978,8 @@ impl WeakMapsTestRegress2060aTest {
         ));
         let weakmap = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
         // Start second old-space page so that values land on evacuation candidate.
-        let object_2 = Heap::old_space(heap) as *mut PagedSpaceBase;
-        let first_page: *mut NormalPage = PagedSpaceBase::first_page(object_2);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_full_space(Heap::old_space(heap) as *mut PagedSpace);
+        let first_page = PagedSpaceBase::first_page_mut(Heap::old_space(heap) as *mut PagedSpaceBase);
+        TestWithHeapInternals::simulate_full_space(Heap::old_space(heap) as *mut PagedSpace);
         // Fill up weak map with values on an evacuation candidate.
         {
             let _inner_scope = rt::scoped(HandleScope::new(isolate));
@@ -960,8 +1012,8 @@ impl WeakMapsTestRegress2060aTest {
             }
         }
         // Force compacting garbage collection.
-        check_3!((*V8_FLAGS.p()).compact_on_every_full_gc, c"v8_flags.compact_on_every_full_gc");
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        check_3!(V8_FLAGS.compact_on_every_full_gc, c"v8_flags.compact_on_every_full_gc");
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
     }
 }
 
@@ -969,37 +1021,56 @@ pub static WEAK_MAPS_TEST_REGRESS2060A_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_weak_maps_test_regress2060a_test_test_info() {
     *WEAK_MAPS_TEST_REGRESS2060A_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakMapsTestRegress2060aTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"Regress2060a".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 261);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 261), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 261), UniquePtrWeakMapsTestRegress2060aTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<WeakMapsTestRegress2060aTest>>(TestFactoryImplVtable::<WeakMapsTestRegress2060aTest>::new_weak_maps_test_regress2060a_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Regress2060a".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                261,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                261,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                261,
+            ),
+            UniquePtrWeakMapsTestRegress2060aTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WeakMapsTestRegress2060aTest>,
+                    UniquePtrWeakMapsTestRegress2060aTest,
+                >(
+                    TestFactoryImpl::<WeakMapsTestRegress2060aTest>::new_weak_maps_test_regress2060a_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl WeakMapsTestRegress2060aTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const WEAK_MAPS_TEST_REGRESS2060A_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_MAPS_TEST_REGRESS2060A_TEST_VTABLE);
         // Test that weak map values on an evacuation candidate which are not reachable
         // by other paths are correctly recorded in the slots buffer.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1036,24 +1107,26 @@ pub static WEAK_MAPS_TEST_REGRESS2060A_TEST_VTABLE: rt::Const<(rt::VTable<WeakMa
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakMapsTestRegress2060bTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl WeakMapsTestRegress2060bTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).compact.to_bool() {
+        if !V8_FLAGS.compact.to_bool() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).compact_on_every_full_gc, true);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false); // For simulate_full_space.
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
         let factory = Isolate::factory(isolate);
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
             factory,
@@ -1062,12 +1135,11 @@ impl WeakMapsTestRegress2060bTest {
             ),
         ));
         // Start second old-space page so that keys land on evacuation candidate.
-        let object = Heap::old_space(heap) as *mut PagedSpaceBase;
-        let first_page: *mut NormalPage = PagedSpaceBase::first_page(object);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_full_space(Heap::old_space(heap) as *mut PagedSpace);
+        let first_page = PagedSpaceBase::first_page_mut(Heap::old_space(heap) as *mut PagedSpaceBase);
+        TestWithHeapInternals::simulate_full_space(Heap::old_space(heap) as *mut PagedSpace);
         // Fill up weak map with keys on an evacuation candidate.
         rt::local!(keys, [Handle<JSObject>; 32]);
-        rt::construct_array(keys as *mut Handle<JSObject>, rt::len(keys), |e_2| *e_2 = Handle::<JSObject>::new());
+        rt::construct_array(keys as *mut Handle<JSObject>, rt::len(keys), |e_1| *e_1 = Handle::<JSObject>::new());
         for i in 0..32i32 {
             *(keys as *mut Handle<JSObject>).offset(i as isize) = Factory::new_js_object(
                 factory,
@@ -1108,10 +1180,10 @@ impl WeakMapsTestRegress2060bTest {
         }
         // Force compacting garbage collection. The subsequent collections are used
         // to verify that key references were actually updated.
-        check_3!((*V8_FLAGS.p()).compact_on_every_full_gc, c"v8_flags.compact_on_every_full_gc");
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        check_3!(V8_FLAGS.compact_on_every_full_gc, c"v8_flags.compact_on_every_full_gc");
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
     }
 }
 
@@ -1119,37 +1191,56 @@ pub static WEAK_MAPS_TEST_REGRESS2060B_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_weak_maps_test_regress2060b_test_test_info() {
     *WEAK_MAPS_TEST_REGRESS2060B_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakMapsTestRegress2060bTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"Regress2060b".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 299);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 299), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 299), UniquePtrWeakMapsTestRegress2060bTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<WeakMapsTestRegress2060bTest>>(TestFactoryImplVtable::<WeakMapsTestRegress2060bTest>::new_weak_maps_test_regress2060b_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Regress2060b".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                299,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                299,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                299,
+            ),
+            UniquePtrWeakMapsTestRegress2060bTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WeakMapsTestRegress2060bTest>,
+                    UniquePtrWeakMapsTestRegress2060bTest,
+                >(
+                    TestFactoryImpl::<WeakMapsTestRegress2060bTest>::new_weak_maps_test_regress2060b_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl WeakMapsTestRegress2060bTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const WEAK_MAPS_TEST_REGRESS2060B_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_MAPS_TEST_REGRESS2060B_TEST_VTABLE);
         // Test that weak map keys on an evacuation candidate which are reachable by
         // other strong paths are correctly recorded in the slots buffer.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1184,24 +1275,28 @@ pub static WEAK_MAPS_TEST_REGRESS2060B_TEST_VTABLE: rt::Const<(rt::VTable<WeakMa
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakMapsTestRegress399527Test {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl WeakMapsTestRegress399527Test {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() {
             return;
         }
-        let _scope =
-            rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-            )));
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        )));
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         {
             let _inner_scope = rt::scoped(HandleScope::new(isolate));
             Factory::new_js_weak_map(Isolate::factory(isolate));
@@ -1210,7 +1305,7 @@ impl WeakMapsTestRegress399527Test {
         // The weak map is marked black here but leaving the handle scope will make
         // the object unreachable. Aborting incremental marking will clear all the
         // marking bits which makes the weak map garbage.
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
     }
 }
 
@@ -1218,35 +1313,54 @@ pub static WEAK_MAPS_TEST_REGRESS399527_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_weak_maps_test_regress399527_test_test_info() {
     *WEAK_MAPS_TEST_REGRESS399527_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakMapsTestRegress399527Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"Regress399527".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 341);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 341), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 341), UniquePtrWeakMapsTestRegress399527Test::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<WeakMapsTestRegress399527Test>>(TestFactoryImplVtable::<WeakMapsTestRegress399527Test>::new_weak_maps_test_regress399527_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Regress399527".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                341,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                341,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
+                341,
+            ),
+            UniquePtrWeakMapsTestRegress399527Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WeakMapsTestRegress399527Test>,
+                    UniquePtrWeakMapsTestRegress399527Test,
+                >(
+                    TestFactoryImpl::<WeakMapsTestRegress399527Test>::new_weak_maps_test_regress399527_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl WeakMapsTestRegress399527Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const WEAK_MAPS_TEST_REGRESS399527_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_MAPS_TEST_REGRESS399527_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1281,46 +1395,60 @@ pub static WEAK_MAPS_TEST_REGRESS399527_TEST_VTABLE: rt::Const<(rt::VTable<WeakM
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakMapsTestWeakMapsWithChainedEntriesTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl WeakMapsTestWeakMapsWithChainedEntriesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-        );
+        let isolate =
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            );
         rt::object!(
-            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
-                )
-            ))
+            no_stack_scanning =
+                DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(WithIsolateScopeMixin::<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >::i_isolate(
+                    this as *const WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                    >
+                )))
         );
         let _scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
-        let initial_gc_count = Heap::gc_count(Isolate::heap(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithCppHeap,
+        let initial_gc_count = Heap::gc_count(Isolate::heap_mut(WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         )));
-        let weakmap1 = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(Isolate::factory(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ),
-        )));
-        let weakmap2 = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(Isolate::factory(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ),
-        )));
+        let weakmap1 = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(
+            Isolate::factory(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >,
+            )),
+        ));
+        let weakmap2 = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(
+            Isolate::factory(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >,
+            )),
+        ));
         rt::scoped!(Global<v8_object::Object>, g1 = Global::<v8_object::Object>::new());
         rt::scoped!(Global<v8_object::Object>, g2 = Global::<v8_object::Object>::new());
         {
@@ -1345,15 +1473,23 @@ impl WeakMapsTestWeakMapsWithChainedEntriesTest {
                 )));
             let hash1 = Object::get_or_create_hash(
                 i_o1.deref_object(),
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                WithIsolateScopeMixin::<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >::i_isolate(
+                    this as *const WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                    >,
                 ),
             )
             .value();
             let hash2 = Object::get_or_create_hash(
                 i_o2.deref_object(),
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                WithIsolateScopeMixin::<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >::i_isolate(
+                    this as *const WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                    >,
                 ),
             )
             .value();
@@ -1370,17 +1506,19 @@ impl WeakMapsTestWeakMapsWithChainedEntriesTest {
                 hash2,
             );
         }
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(g1.base.base.is_empty(), c"g1.IsEmpty()");
         check!(g2.base.base.is_empty(), c"g2.IsEmpty()");
         let _cmp = cmp_eq_impl_i32_2(
             1,
-            (*StrongAlias::<GCEpochTag, u32>::value_2(&mut Heap::gc_count(Isolate::heap(
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                ),
-            ))))
-            .wrapping_sub(*StrongAlias::<GCEpochTag, u32>::value_const(&raw const initial_gc_count)),
+            (*GCEpoch::value_move(&mut Heap::gc_count(Isolate::heap_mut(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >,
+            )))))
+            .wrapping_sub(*GCEpoch::value(&raw const initial_gc_count)),
         );
         rt::check!(_cmp, v8_fatal, c"1 == i_isolate()->heap()->gc_count().value() - initial_gc_count.value()");
     }
@@ -1390,35 +1528,22 @@ pub static WEAK_MAPS_TEST_WEAK_MAPS_WITH_CHAINED_ENTRIES_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_weak_maps_test_weak_maps_with_chained_entries_test_test_info() {
     *WEAK_MAPS_TEST_WEAK_MAPS_WITH_CHAINED_ENTRIES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakMapsTestWeakMapsWithChainedEntriesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"WeakMapsWithChainedEntries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 357);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 357), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 357), UniquePtrWeakMapsTestWeakMapsWithChainedEntriesTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<WeakMapsTestWeakMapsWithChainedEntriesTest>>(TestFactoryImplVtable::<WeakMapsTestWeakMapsWithChainedEntriesTest>::new_weak_maps_test_weak_maps_with_chained_entries_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakMapsWithChainedEntries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 357)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 357), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 357), UniquePtrWeakMapsTestWeakMapsWithChainedEntriesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakMapsTestWeakMapsWithChainedEntriesTest>, UniquePtrWeakMapsTestWeakMapsWithChainedEntriesTest>(TestFactoryImpl::<WeakMapsTestWeakMapsWithChainedEntriesTest>::new_weak_maps_test_weak_maps_with_chained_entries_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl WeakMapsTestWeakMapsWithChainedEntriesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const WEAK_MAPS_TEST_WEAK_MAPS_WITH_CHAINED_ENTRIES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_MAPS_TEST_WEAK_MAPS_WITH_CHAINED_ENTRIES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 

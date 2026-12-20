@@ -6,7 +6,7 @@
 
 use crate::imports::stderr;
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, PriorityMode};
-use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferAllocatorVtable};
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
@@ -14,6 +14,7 @@ use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
+use crate::include::v8_platform::{Platform, TracingController};
 use crate::include::v8_primitive::{NewStringType, String, Utf8Value};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
@@ -21,7 +22,7 @@ use crate::include::v8_snapshot::{
 };
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::lib::memory::{UniquePtrPlatform, UniquePtrTracingController};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::libplatform::default_platform::new_default_platform;
 
 pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
@@ -31,16 +32,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         return 1;
     }
     V8::initialize_external_startup_data(*argv.add(0));
-    rt::scoped!(
-        UniquePtrPlatform,
-        platform = new_default_platform(
-            0,
-            IdleTaskSupport::Disabled,
-            InProcessStackDumping::Disabled,
-            UniquePtrTracingController::new(),
-            PriorityMode::DontApply
-        )
-    );
+    rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::<TracingController, default_delete<TracingController>>::new(), PriorityMode::DontApply));
     V8::initialize_platform(platform.get());
     V8::initialize();
     // Create a new Isolate and make it the current one.
@@ -84,7 +76,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
             ));
             // Convert the result to an UTF8 string and print it.
             rt::object!(utf8 = Utf8Value::construct(isolate, result));
-            rt::printf(c"%s\n".as_ptr(), rt::va!(Utf8Value::deref(utf8)));
+            rt::printf(c"%s\n".as_ptr(), rt::va!(Utf8Value::deref_mut(utf8)));
         }
         // Use the JavaScript API to generate a WebAssembly module.
         //
@@ -116,9 +108,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     V8::dispose();
     V8::dispose_platform();
     if !(*create_params).array_buffer_allocator.is_null() {
-        ((**((*create_params).array_buffer_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
-            (*create_params).array_buffer_allocator,
-        );
+        ArrayBufferAllocator::delete((*create_params).array_buffer_allocator);
     }
     0
 }
@@ -131,7 +121,6 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
 ///       get_local 0
 ///       get_local 1
 ///       i32.add)
-///
 pub static MAIN_CSOURCE: rt::Const<[i8; 487]> = rt::Const::new(unsafe {
     rt::chars(b"\n        let bytes = new Uint8Array([\n          0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x07, 0x01,\n          0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7f, 0x03, 0x02, 0x01, 0x00, 0x07,\n          0x07, 0x01, 0x03, 0x61, 0x64, 0x64, 0x00, 0x00, 0x0a, 0x09, 0x01,\n          0x07, 0x00, 0x20, 0x00, 0x20, 0x01, 0x6a, 0x0b\n        ]);\n        let module = new WebAssembly.Module(bytes);\n        let instance = new WebAssembly.Instance(module);\n        instance.exports.add(3, 4);\n      ")
 });

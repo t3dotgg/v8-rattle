@@ -54,8 +54,8 @@ use crate::lib::memory::{
     UniquePtrGlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest,
     UniquePtrGlobalObjectTestStrictUndeclaredGlobalVariableTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, check_eq, check_eq_2, check_lt_2, cmp_eq_impl_local_2, v8_fatal};
 use crate::src::handles::handles::{DirectHandle, direct_handle_tagged};
@@ -63,10 +63,7 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::tagged::Tagged;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -76,7 +73,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -87,47 +84,28 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalObjectTestStrictUndeclaredGlobalVariableTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl GlobalObjectTestStrictUndeclaredGlobalVariableTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let var_name = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"x".as_ptr());
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
-        let proto = Object::make(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let var_name = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"x".as_ptr());
+        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let proto = Object::make(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        let global =
+            Context::global(Local::<Context>::arrow(&TestWithContext::context(this as *const TestWithContext)));
+        Maybe::<bool>::from_just_move(&mut Object::set(
+            Local::<Object>::arrow(&raw const proto),
+            TestWithContext::context(this as *const TestWithContext),
+            Local::<Value>::from_local(var_name),
+            Local::<Value>::from_local_number(Number::make_i32(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                100,
+            )),
         ));
-        let global = Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        )));
-        Maybe::<bool>::from_just_mut(&mut Object::set(Local::<Object>::arrow(&raw const proto), WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), Local::<Value>::from_local(var_name), Local::<Value>::from_local_number(Number::make_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 100))));
-        Maybe::<bool>::from_just_mut(&mut Object::set_prototype(
+        Maybe::<bool>::from_just_move(&mut Object::set_prototype(
             Local::<Object>::arrow(&raw const global),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::context(this as *const TestWithContext),
             Local::<Value>::from_local_object(proto),
         ));
         let _cmp = cmp_eq_impl_local_2::<Value, Object>(
@@ -135,12 +113,20 @@ impl GlobalObjectTestStrictUndeclaredGlobalVariableTest {
             &raw const proto,
         );
         rt::check!(_cmp, v8_fatal, c"global->GetPrototype() == proto");
-        check!(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"use strict\"; x = 42;".as_ptr()).is_empty(), c"TryRunJS(\"\\\"use strict\\\"; x = 42;\").IsEmpty()");
+        check!(
+            TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"\"use strict\"; x = 42;".as_ptr()).is_empty(),
+            c"TryRunJS(\"\\\"use strict\\\"; x = 42;\").IsEmpty()"
+        );
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-        rt::object!(exception = Utf8Value::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), TryCatch::exception(try_catch)));
+        rt::object!(
+            exception = Utf8Value::construct(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                TryCatch::exception(try_catch)
+            )
+        );
         check_eq!(
             0,
-            strcmp(c"ReferenceError: x is not defined".as_ptr(), Utf8Value::deref(exception)),
+            strcmp(c"ReferenceError: x is not defined".as_ptr(), Utf8Value::deref_mut(exception)),
             c"0 == strcmp(\"ReferenceError: x is not defined\", *exception)"
         );
     }
@@ -150,73 +136,22 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGlobalObjectTestStrictUndeclaredGlobalVariableTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GlobalObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StrictUndeclaredGlobalVariable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrGlobalObjectTestStrictUndeclaredGlobalVariableTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GlobalObjectTestStrictUndeclaredGlobalVariableTest>>(TestFactoryImplVtable::<GlobalObjectTestStrictUndeclaredGlobalVariableTest>::new_global_object_test_strict_undeclared_global_variable_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GlobalObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StrictUndeclaredGlobalVariable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), 41), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), 41), UniquePtrGlobalObjectTestStrictUndeclaredGlobalVariableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GlobalObjectTestStrictUndeclaredGlobalVariableTest>, UniquePtrGlobalObjectTestStrictUndeclaredGlobalVariableTest>(TestFactoryImpl::<GlobalObjectTestStrictUndeclaredGlobalVariableTest>::new_global_object_test_strict_undeclared_global_variable_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl GlobalObjectTestStrictUndeclaredGlobalVariableTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const GLOBAL_OBJECT_TEST_STRICT_UNDECLARED_GLOBAL_VARIABLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(GLOBAL_OBJECT_TEST_STRICT_UNDECLARED_GLOBAL_VARIABLE_TEST_VTABLE);
         // This test fails if properties on the prototype of the global object appear
         // as declared globals.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -252,27 +187,15 @@ pub static GLOBAL_OBJECT_TEST_STRICT_UNDECLARED_GLOBAL_VARIABLE_TEST_VTABLE: rt:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalObjectTestKeysGlobalObjectRegress2764Test {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl GlobalObjectTestKeysGlobalObjectRegress2764Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let env1 = WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        let env1 = TestWithContext::context(this as *const TestWithContext);
         // Create second environment.
         let env2 = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -281,92 +204,41 @@ impl GlobalObjectTestKeysGlobalObjectRegress2764Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let token = Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::new_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"foo".as_ptr(),
-        ));
+        let token =
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr()));
         // Set same security token for env1 and env2.
         Context::set_security_token(Local::<Context>::arrow(&raw const env1), token);
         Context::set_security_token(Local::<Context>::arrow(&raw const env2), token);
         // Create a reference to env2 global from env1 global.
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env1))),
             env1,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"global2".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"global2".as_ptr())),
             Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const env2))),
         ));
         // Set some global variables in global2
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env2))),
             env2,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"a".as_ptr(),
-            )),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"a".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
         ));
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env2))),
             env2,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"42".as_ptr(),
-            )),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"42".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"42".as_ptr())),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"42".as_ptr())),
         ));
         // List all entries from global2.
-        let mut result = Local::<Array>::cast(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let mut result = Local::<Array>::cast(TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
             c"Object.keys(global2)".as_ptr(),
         ));
         check_eq_2!(2, Array::length(Local::<Array>::arrow(&raw const result)), c"2u == result->Length()");
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
-                Local::<String>::arrow(&WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    c"42".as_ptr()
-                )) as *const Value,
+            Maybe::<bool>::from_just_move(&mut Value::equals(
+                Local::<String>::arrow(&TestWithIsolate::new_string(this as *mut TestWithIsolate, c"42".as_ptr()))
+                    as *const Value,
                 env1,
                 MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
                     Local::<Array>::arrow(&raw const result) as *mut Object,
@@ -377,15 +249,9 @@ impl GlobalObjectTestKeysGlobalObjectRegress2764Test {
             c"NewString(\"42\") ->Equals(env1, result->Get(env1, 0).ToLocalChecked()) .FromJust()"
         );
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
-                Local::<String>::arrow(&WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    c"a".as_ptr()
-                )) as *const Value,
+            Maybe::<bool>::from_just_move(&mut Value::equals(
+                Local::<String>::arrow(&TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr()))
+                    as *const Value,
                 env1,
                 MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
                     Local::<Array>::arrow(&raw const result) as *mut Object,
@@ -395,34 +261,22 @@ impl GlobalObjectTestKeysGlobalObjectRegress2764Test {
             )),
             c"NewString(\"a\") ->Equals(env1, result->Get(env1, 1).ToLocalChecked()) .FromJust()"
         );
-        result = Local::<Array>::cast(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        result = Local::<Array>::cast(TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
             c"Object.getOwnPropertyNames(global2)".as_ptr(),
         ));
         check_lt_2!(2, Array::length(Local::<Array>::arrow(&raw const result)), c"2u < result->Length()");
         // Check that all elements are in the property names
         check!(
-            Value::is_true(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            Value::is_true(Local::<Value>::arrow(&TestWithIsolate::run_js(
+                this as *mut TestWithIsolate,
                 c"-1 < Object.getOwnPropertyNames(global2).indexOf('42')".as_ptr()
             ))),
             c"RunJS(\"-1 < Object.getOwnPropertyNames(global2).indexOf('42')\") ->IsTrue()"
         );
         check!(
-            Value::is_true(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            Value::is_true(Local::<Value>::arrow(&TestWithIsolate::run_js(
+                this as *mut TestWithIsolate,
                 c"-1 < Object.getOwnPropertyNames(global2).indexOf('a')".as_ptr()
             ))),
             c"RunJS(\"-1 < Object.getOwnPropertyNames(global2).indexOf('a')\")->IsTrue()"
@@ -430,21 +284,13 @@ impl GlobalObjectTestKeysGlobalObjectRegress2764Test {
         // Hold on to global from env2 and detach global from env2.
         Context::detach_global(Local::<Context>::arrow(&raw const env2));
         // List again all entries from the detached global2.
-        result = Local::<Array>::cast(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        result = Local::<Array>::cast(TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
             c"Object.keys(global2)".as_ptr(),
         ));
         check_eq_2!(0, Array::length(Local::<Array>::arrow(&raw const result)), c"0u == result->Length()");
-        result = Local::<Array>::cast(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        result = Local::<Array>::cast(TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
             c"Object.getOwnPropertyNames(global2)".as_ptr(),
         ));
         check_eq_2!(0, Array::length(Local::<Array>::arrow(&raw const result)), c"0u == result->Length()");
@@ -456,71 +302,20 @@ pub static GLOBAL_OBJECT_TEST_KEYS_GLOBAL_OBJECT_REGRESS2764_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_global_object_test_keys_global_object_regress2764_test_test_info() {
     *GLOBAL_OBJECT_TEST_KEYS_GLOBAL_OBJECT_REGRESS2764_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGlobalObjectTestKeysGlobalObjectRegress2764Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GlobalObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"KeysGlobalObject_Regress2764".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    55,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                55,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                55,
-            ),
-            UniquePtrGlobalObjectTestKeysGlobalObjectRegress2764Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GlobalObjectTestKeysGlobalObjectRegress2764Test>>(TestFactoryImplVtable::<GlobalObjectTestKeysGlobalObjectRegress2764Test>::new_global_object_test_keys_global_object_regress2764_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GlobalObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KeysGlobalObject_Regress2764".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), 55), UniquePtrGlobalObjectTestKeysGlobalObjectRegress2764Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GlobalObjectTestKeysGlobalObjectRegress2764Test>, UniquePtrGlobalObjectTestKeysGlobalObjectRegress2764Test>(TestFactoryImpl::<GlobalObjectTestKeysGlobalObjectRegress2764Test>::new_global_object_test_keys_global_object_regress2764_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl GlobalObjectTestKeysGlobalObjectRegress2764Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const GLOBAL_OBJECT_TEST_KEYS_GLOBAL_OBJECT_REGRESS2764_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(GLOBAL_OBJECT_TEST_KEYS_GLOBAL_OBJECT_REGRESS2764_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -556,27 +351,15 @@ pub static GLOBAL_OBJECT_TEST_KEYS_GLOBAL_OBJECT_REGRESS2764_TEST_VTABLE: rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalObjectTestKeysGlobalObjectSetPrototypeTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl GlobalObjectTestKeysGlobalObjectSetPrototypeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let env1 = WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        let env1 = TestWithContext::context(this as *const TestWithContext);
         // Create second environment.
         let env2 = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -585,19 +368,13 @@ impl GlobalObjectTestKeysGlobalObjectSetPrototypeTest {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let token = Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::new_string(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"foo".as_ptr(),
-        ));
+        let token =
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr()));
         // Set same security token for env1 and env2.
         Context::set_security_token(Local::<Context>::arrow(&raw const env1), token);
         Context::set_security_token(Local::<Context>::arrow(&raw const env2), token);
         // Create a reference to env2 global from env1 global.
-        Maybe::<bool>::from_just_mut(&mut Object::set_prototype(
+        Maybe::<bool>::from_just_move(&mut Object::set_prototype(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env1))),
             env1,
             Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const env2))),
@@ -608,54 +385,22 @@ impl GlobalObjectTestKeysGlobalObjectSetPrototypeTest {
         );
         rt::check!(_cmp, v8_fatal, c"env1->Global()->GetPrototype() == env2->Global()");
         // Set some global variables in global2
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env2))),
             env2,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"a".as_ptr(),
-            )),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"a".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
         ));
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env2))),
             env2,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"42".as_ptr(),
-            )),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"42".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"42".as_ptr())),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"42".as_ptr())),
         ));
         // List all entries from global2.
         check!(
-            Value::is_true(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            Value::is_true(Local::<Value>::arrow(&TestWithIsolate::run_js(
+                this as *mut TestWithIsolate,
                 c"a == 'a'".as_ptr()
             ))),
             c"RunJS(\"a == 'a'\")->IsTrue()"
@@ -668,71 +413,20 @@ pub static GLOBAL_OBJECT_TEST_KEYS_GLOBAL_OBJECT_SET_PROTOTYPE_TEST_TEST_INFO: r
 
 pub unsafe fn start_global_object_test_keys_global_object_set_prototype_test_test_info() {
     *GLOBAL_OBJECT_TEST_KEYS_GLOBAL_OBJECT_SET_PROTOTYPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGlobalObjectTestKeysGlobalObjectSetPrototypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GlobalObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"KeysGlobalObject_SetPrototype".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    101,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                101,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                101,
-            ),
-            UniquePtrGlobalObjectTestKeysGlobalObjectSetPrototypeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GlobalObjectTestKeysGlobalObjectSetPrototypeTest>>(TestFactoryImplVtable::<GlobalObjectTestKeysGlobalObjectSetPrototypeTest>::new_global_object_test_keys_global_object_set_prototype_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GlobalObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KeysGlobalObject_SetPrototype".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), 101), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), 101), UniquePtrGlobalObjectTestKeysGlobalObjectSetPrototypeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GlobalObjectTestKeysGlobalObjectSetPrototypeTest>, UniquePtrGlobalObjectTestKeysGlobalObjectSetPrototypeTest>(TestFactoryImpl::<GlobalObjectTestKeysGlobalObjectSetPrototypeTest>::new_global_object_test_keys_global_object_set_prototype_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl GlobalObjectTestKeysGlobalObjectSetPrototypeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const GLOBAL_OBJECT_TEST_KEYS_GLOBAL_OBJECT_SET_PROTOTYPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(GLOBAL_OBJECT_TEST_KEYS_GLOBAL_OBJECT_SET_PROTOTYPE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -768,29 +462,21 @@ pub static GLOBAL_OBJECT_TEST_KEYS_GLOBAL_OBJECT_SET_PROTOTYPE_TEST_VTABLE: rt::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
     pub unsafe fn test_body(this: *mut Self) {
         let global_template = ObjectTemplate::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         ObjectTemplate::set_access_check_callback_and_handler(
             Local::<ObjectTemplate>::arrow(&raw const global_template),
-            GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTestTestBodyClosure::to_fn(
-                &GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTestTestBodyClosure { _empty: 0 },
-            ),
+            Some(|_: usize, _: usize, _: usize| -> bool { true }),
             &NamedPropertyHandlerConfiguration::new(
-                GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTestTestBodyClosure_2::to_fn(
-                    &GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTestTestBodyClosure_2 {
+                GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTestTestBodyClosure::to_fn(
+                    &GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTestTestBodyClosure {
                         _empty: 0,
                     },
                 ),
@@ -814,11 +500,7 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
         );
         // 1. Reinitialize global proxy in a new context without prior DetachGlobal.
         let env1 = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global_template),
             MaybeLocal::<Value>::new(),
@@ -832,24 +514,17 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
         {
             rt::object!(scope = ContextScope::construct(env1));
             proxy = Context::global(Local::<Context>::arrow(&raw const env1));
-            let v =
-                MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-                    Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(
-                        &mut Script::compile(
-                            env1,
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::new_string(
-                                this as *mut WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                                c"globalThis.tag = 1; Object.create(globalThis)".as_ptr(),
-                            ),
-                            std::ptr::null_mut::<ScriptOrigin>(),
-                        ),
-                    )),
+            let v = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+                Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
                     env1,
-                ));
+                    TestWithIsolate::new_string(
+                        this as *mut TestWithIsolate,
+                        c"globalThis.tag = 1; Object.create(globalThis)".as_ptr(),
+                    ),
+                    std::ptr::null_mut::<ScriptOrigin>(),
+                ))),
+                env1,
+            ));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -863,20 +538,16 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                                __size: 54,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/objects/global-object-unittest.cc"),
                             147,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -894,7 +565,16 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<Local<Context>, Local<Context>>(&raw mut gtest_ar, c"env1".as_ptr(), c"v.As<Object>()->GetCreationContextChecked(isolate())".as_ptr(), &raw const env1, &Object::get_creation_context_checked_with_isolate(Local::<Object>::arrow(&v.as_()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)));
+                EqHelper::compare::<Local<Context>, Local<Context>>(
+                    &raw mut gtest_ar,
+                    c"env1".as_ptr(),
+                    c"v.As<Object>()->GetCreationContextChecked(isolate())".as_ptr(),
+                    &raw const env1,
+                    &Object::get_creation_context_checked_with_isolate(
+                        Local::<Object>::arrow(&v.as_()),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    ),
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -913,14 +593,16 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
                     }
                 }
             }
-            env1_map = direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(Utils::open_direct_handle_object(Local::<Object>::deref(&raw const proxy)).arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+            env1_map = direct_handle_tagged::<Tagged<Map>, Map>(
+                HeapObject::map(
+                    Utils::open_direct_handle_object(Local::<Object>::deref(&raw const proxy)).arrow().arrow().arrow()
+                        as *const HeapObject,
+                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            );
         }
         let env2 = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global_template),
             MaybeLocal::<Value>::from_local_2::<Object>(proxy),
@@ -931,7 +613,7 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
         );
         let env2_map: DirectHandle<Map> = {
             rt::object!(scope = ContextScope::construct(env2));
-            let v = MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(env2, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"globalThis.tag = 2; const o1 = Object.create(globalThis); const o2 = Object.create(globalThis); [o1, o2.tag]".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), env2));
+            let v = MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(env2, TestWithIsolate::new_string(this as *mut TestWithIsolate, c"globalThis.tag = 2; const o1 = Object.create(globalThis); const o2 = Object.create(globalThis); [o1, o2.tag]".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), env2));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -945,20 +627,16 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                                __size: 54,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/objects/global-object-unittest.cc"),
                             170,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -983,7 +661,16 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
             .as_();
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<Local<Context>, Local<Context>>(&raw mut gtest_ar, c"env2".as_ptr(), c"o1->GetCreationContextChecked(isolate())".as_ptr(), &raw const env2, &Object::get_creation_context_checked_with_isolate(Local::<Object>::arrow(&raw const o1), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)));
+                EqHelper::compare::<Local<Context>, Local<Context>>(
+                    &raw mut gtest_ar,
+                    c"env2".as_ptr(),
+                    c"o1->GetCreationContextChecked(isolate())".as_ptr(),
+                    &raw const env2,
+                    &Object::get_creation_context_checked_with_isolate(
+                        Local::<Object>::arrow(&raw const o1),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    ),
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1009,7 +696,7 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
                     c"2".as_ptr(),
                     c"arr->Get(env2, 1).ToLocalChecked()->Int32Value(env2).FromJust()".as_ptr(),
                     &2,
-                    &Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                    &Maybe::<i32>::from_just_move(&mut Value::int32_value(
                         Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
                             Local::<Array>::arrow(&raw const arr) as *mut Object,
                             env2,
@@ -1036,16 +723,18 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
                     }
                 }
             }
-            direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(Utils::open_direct_handle_object(Local::<Object>::deref(&raw const proxy)).arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>))
+            direct_handle_tagged::<Tagged<Map>, Map>(
+                HeapObject::map(
+                    Utils::open_direct_handle_object(Local::<Object>::deref(&raw const proxy)).arrow().arrow().arrow()
+                        as *const HeapObject,
+                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            )
         };
         // 2. Transition global proxy through NewRemoteContext and back to
         // Context::New.
         let remote_proxy = MaybeLocal::<Object>::to_local_checked(&mut Context::new_remote_context(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             global_template,
             MaybeLocal::<Value>::from_local_2::<Object>(proxy),
         ));
@@ -1077,75 +766,26 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
             }
         }
         {
-            rt::object!(
-                scope = ContextScope::construct(WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
-            );
+            rt::object!(scope = ContextScope::construct(TestWithContext::context(this as *const TestWithContext)));
             Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
+                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
                 )))),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+                TestWithContext::context(this as *const TestWithContext),
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
                     c"remoteProxy".as_ptr(),
                 )),
                 Local::<Value>::from_local_object(remote_proxy),
             )
             .check();
             let v = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-                Local::<Script>::arrow(
-                    &MaybeLocal::<Script>::to_local_checked(
-                        &mut Script::compile(
-                            WithContextMixinVtable::<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >::context(
-                                this as *const WithContextMixinVtable<
-                                    WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >,
-                                >,
-                            ),
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::new_string(
-                                this as *mut WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                                c"Object.create(remoteProxy)".as_ptr(),
-                            ),
-                            std::ptr::null_mut::<ScriptOrigin>(),
-                        ),
-                    ),
-                ),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+                    TestWithContext::context(this as *const TestWithContext),
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, c"Object.create(remoteProxy)".as_ptr()),
+                    std::ptr::null_mut::<ScriptOrigin>(),
+                ))),
+                TestWithContext::context(this as *const TestWithContext),
             ));
             {
                 rt::scoped!(
@@ -1160,20 +800,16 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                                __size: 54,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/objects/global-object-unittest.cc"),
                             201,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1191,7 +827,16 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<Local<Context>, Local<Context>>(&raw mut gtest_ar, c"context()".as_ptr(), c"v.As<Object>()->GetCreationContextChecked(isolate())".as_ptr(), &WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), &Object::get_creation_context_checked_with_isolate(Local::<Object>::arrow(&v.as_()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)));
+                EqHelper::compare::<Local<Context>, Local<Context>>(
+                    &raw mut gtest_ar,
+                    c"context()".as_ptr(),
+                    c"v.As<Object>()->GetCreationContextChecked(isolate())".as_ptr(),
+                    &TestWithContext::context(this as *const TestWithContext),
+                    &Object::get_creation_context_checked_with_isolate(
+                        Local::<Object>::arrow(&v.as_()),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    ),
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1212,11 +857,7 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
             }
         }
         let env3 = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global_template),
             MaybeLocal::<Value>::from_local_2::<Object>(remote_proxy),
@@ -1227,24 +868,17 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
         );
         let env3_map: DirectHandle<Map> = {
             rt::object!(scope = ContextScope::construct(env3));
-            let v =
-                MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-                    Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(
-                        &mut Script::compile(
-                            env3,
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::new_string(
-                                this as *mut WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                                c"globalThis.tag = 3; Object.create(globalThis)".as_ptr(),
-                            ),
-                            std::ptr::null_mut::<ScriptOrigin>(),
-                        ),
-                    )),
+            let v = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+                Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
                     env3,
-                ));
+                    TestWithIsolate::new_string(
+                        this as *mut TestWithIsolate,
+                        c"globalThis.tag = 3; Object.create(globalThis)".as_ptr(),
+                    ),
+                    std::ptr::null_mut::<ScriptOrigin>(),
+                ))),
+                env3,
+            ));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -1258,20 +892,16 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                                __size: 54,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/objects/global-object-unittest.cc"),
                             216,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1290,7 +920,16 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
             let o3 = v.as_();
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<Local<Context>, Local<Context>>(&raw mut gtest_ar, c"env3".as_ptr(), c"o3->GetCreationContextChecked(isolate())".as_ptr(), &raw const env3, &Object::get_creation_context_checked_with_isolate(Local::<Object>::arrow(&raw const o3), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)));
+                EqHelper::compare::<Local<Context>, Local<Context>>(
+                    &raw mut gtest_ar,
+                    c"env3".as_ptr(),
+                    c"o3->GetCreationContextChecked(isolate())".as_ptr(),
+                    &raw const env3,
+                    &Object::get_creation_context_checked_with_isolate(
+                        Local::<Object>::arrow(&raw const o3),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    ),
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1316,16 +955,12 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
                     c"3".as_ptr(),
                     c"o3->Get(env3, NewString(\"tag\")) .ToLocalChecked() ->Int32Value(env3) .FromJust()".as_ptr(),
                     &3,
-                    &Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                    &Maybe::<i32>::from_just_move(&mut Value::int32_value(
                         Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
                             Local::<Object>::arrow(&raw const o3),
                             env3,
-                            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::new_string(
-                                this as *mut WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
+                            Local::<Value>::from_local(TestWithIsolate::new_string(
+                                this as *mut TestWithIsolate,
                                 c"tag".as_ptr(),
                             )),
                         ))),
@@ -1350,7 +985,15 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
                     }
                 }
             }
-            direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(Utils::open_direct_handle_object(Local::<Object>::deref(&raw const remote_proxy)).arrow().arrow().arrow() as *const HeapObject), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>))
+            direct_handle_tagged::<Tagged<Map>, Map>(
+                HeapObject::map(
+                    Utils::open_direct_handle_object(Local::<Object>::deref(&raw const remote_proxy))
+                        .arrow()
+                        .arrow()
+                        .arrow() as *const HeapObject,
+                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            )
         };
         Context::detach_global(Local::<Context>::arrow(&raw const env3));
     }
@@ -1362,45 +1005,7 @@ pub static GLOBAL_OBJECT_TEST_OBJECT_CREATE_GLOBAL_PROXY_ACROSS_REINITIALIZE_AND
 
 pub unsafe fn start_global_object_test_object_create_global_proxy_across_reinitialize_and_remote_test_test_info() {
     *GLOBAL_OBJECT_TEST_OBJECT_CREATE_GLOBAL_PROXY_ACROSS_REINITIALIZE_AND_REMOTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GlobalObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ObjectCreateGlobalProxyAcrossReinitializeAndRemote".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    124,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                124,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(),
-                124,
-            ),
-            UniquePtrGlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest>>(TestFactoryImplVtable::<GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest>::new_global_object_test_object_create_global_proxy_across_reinitialize_and_remote_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GlobalObjectTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectCreateGlobalProxyAcrossReinitializeAndRemote".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 124)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), 124), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/global-object-unittest.cc".as_ptr(), 124), UniquePtrGlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest>, UniquePtrGlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest>(TestFactoryImpl::<GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest>::new_global_object_test_object_create_global_proxy_across_reinitialize_and_remote_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1411,31 +1016,6 @@ pub struct GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTes
 }
 
 impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn __invoke(p1: Local<Context>, p2: Local<Object>, p3: Local<Value>) -> bool {
-        Self::call(std::ptr::null::<Self>(), p1, p2, p3)
-    }
-
-    pub unsafe fn __invoke_plain(p0: usize, p1: usize, p2: usize) -> bool {
-        Self::__invoke(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, usize, usize) -> bool> {
-        Some(Self::__invoke_plain)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: Local<Context>, p2: Local<Object>, p3: Local<Value>) -> bool { true }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTestTestBodyClosure_2 {
-    pub _empty: u8,
-}
-
-impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn __invoke(p1: Local<Name>, p2: *const PropertyCallbackInfo<Value>) -> Intercepted {
         Self::call(std::ptr::null::<Self>(), p1, p2)
@@ -1459,29 +1039,14 @@ impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTestTestB
 impl GlobalObjectTestObjectCreateGlobalProxyAcrossReinitializeAndRemoteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const GLOBAL_OBJECT_TEST_OBJECT_CREATE_GLOBAL_PROXY_ACROSS_REINITIALIZE_AND_REMOTE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(GLOBAL_OBJECT_TEST_OBJECT_CREATE_GLOBAL_PROXY_ACROSS_REINITIALIZE_AND_REMOTE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

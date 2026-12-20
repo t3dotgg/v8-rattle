@@ -4,45 +4,31 @@
 //
 // From src/objects/js-temporal-objects-inl.h, src/objects/js-temporal-objects.cc, src/objects/js-temporal-objects.h
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy};
-use crate::experimental::redline::base::json_parser::{Construct, ConstructCopy};
-use crate::experimental::redline::fast::scope;
+use crate::include::v8_maybe;
 use crate::include::v8_internal::ManagedTypeId;
 use crate::include::v8_maybe::{
-    Maybe, MaybeVoid, MoveTo, NULL_MAYBE, New, New_2, just, just_2, just_3, just_4, just_move, just_move_2,
-    just_move_3, just_move_4, just_void,
+    AssignMove, Construct, ConstructMove, Destroy, Maybe, MaybeVoid, NULL_MAYBE, NewWithZone, NullMaybeType, just,
+    just_2, just_3, just_4, just_5, just_copy, just_copy_3, just_copy_4, just_copy_5, just_void,
 };
-use crate::include::v8_platform::Platform;
-use crate::lib::absl::numeric::int128::{int128, uint128, uint128_high64, uint128_low64};
+use crate::lib::absl::numeric::int128::{Int128, Uint128, uint128_high64, uint128_low64};
 use crate::lib::absl::numeric::int128_have_intrinsic::mul;
-use crate::lib::algorithm::{clamp, transform_i8_fn};
-use crate::lib::array::{ArrayStringView21, ArrayUnitValue, array, to_array_2, to_array_3, to_array_4};
+use crate::lib::algorithm::{clamp, transform};
+use crate::lib::array::{array, to_array_2, to_array_3, to_array_4};
 use crate::lib::ctype::tolower;
-use crate::lib::functional::{
-    __policy_storage, function_25, function_26, function_27, function_28, function_29, function_30, function_31,
-    function_32, function_33, function_34, function_35, function_36, function_37, function_38, function_5,
-};
+use crate::lib::functional::{__policy_storage, function_15, function_16, function_5};
 use crate::lib::math::{isfinite_f64, isinf_f64, isnan_f64};
 use crate::lib::memory::{
-    New_4, SharedPtrPointerVtable, UniquePtrDuration, UniquePtrInstant, UniquePtrParsedDate, UniquePtrParsedDateTime,
-    UniquePtrParsedZonedDateTime, UniquePtrPlainDate, UniquePtrPlainDateTime, UniquePtrPlainMonthDay,
-    UniquePtrPlainTime, UniquePtrPlainYearMonth, UniquePtrZonedDateTime, allocator, default_delete, shared_ptr,
-    unique_ptr,
+    NewWithPString, OperatorDelete, __shared_ptr_pointer, allocator, default_delete, shared_ptr, unique_ptr,
 };
 use crate::lib::optional::{
-    NULLOPT, OptionalCopyAssignBaseStringView, OptionalCopyBaseStringView, OptionalDestructBaseStringView,
-    OptionalDestructBaseTrue, OptionalMoveAssignBaseStringView, OptionalMoveBaseOwnedRelativeTo,
-    OptionalMoveBaseStringView, OptionalMoveBaseTimeZone, OptionalMoveBaseU16, OptionalMoveBaseU8,
-    OptionalMoveBaseUCollationResult, OptionalMoveBaseUnitValue, OptionalStorageBaseStringBasicString,
-    OptionalStorageBaseStringView, OptionalStorageBaseTimeZone, OptionalStorageBaseU16, OptionalStorageBaseU8,
-    OptionalStorageBaseUCollationResult, OptionalStorageBaseUnitValue, OptionalStringBasicString, OptionalStringView,
-    __optional_copy_assign_base, __optional_copy_base, __optional_destruct_base, __optional_move_assign_base,
-    __optional_move_base, make_optional, nullopt_t, optional, optional_2,
+    NULLOPT, OptionalCopyAssignBaseTrue, OptionalDestructBaseTrue, OptionalMoveAssignBaseTrue, OptionalMoveBaseTrue,
+    OptionalOwnedRelativeTo, OptionalStringBasicString, __optional_copy_base, __optional_destruct_base,
+    __optional_move_base, __optional_storage_base, make_optional, nullopt_t, optional, optional_2,
 };
-use crate::lib::span::{SpanStringViewBasicStringViewConst, SpanUnitValue, span};
-use crate::lib::string::{CharTraitsI8, CharTraitsU16, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::span::span;
+use crate::lib::string::string;
+use crate::lib::string_view::{string_view, u16string_view};
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::AnyCalendarKind;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::ArithmeticOverflow;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Calendar::Calendar;
@@ -68,11 +54,8 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDuration::PartialDuration;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialTime::PartialTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialZonedDateTime::PartialZonedDateTime;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::{
-    Day, Month, PlainDate, With, Year,
-};
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::{Hour,
-Microsecond, Millisecond, Minute, Nanosecond, PlainDateTime, Second};
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainTime::PlainTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth;
@@ -89,20 +72,23 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Unit::Unit;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{Err,
-Ok, ResultString, ResultTimeZone, result};
+    ResultDuration, ResultInstant, ResultParsedDate, ResultParsedDateTime, ResultParsedZonedDateTime, ResultPlainDate, ResultPlainDateTime,
+ResultPlainMonthDay, ResultPlainTime, ResultPlainYearMonth, ResultZonedDateTime, result};
+use crate::lib::type_traits::CallWithValue;
 use crate::lib::variant::{
-    AccessUnion, CopyAssignmentTriviallyAvailable, GetAlt_4, GetAlt_5, ImplString, ImplTimeZone, UnionBool, UnionI8Ok,
-    UnionOk, UnionStringOk, UnionTimeZone, __base_2, __impl, __traits_3, variant_2,
+    AccessUnion, CopyAssignmentString, CopyAssignmentTimeZone, GetAltUnionMut_2, UnionAvailable_3, UnionAvailable_4,
+    UnionBool, UnionI8Ok, UnionOk, UnionTimeZone, UnionTriviallyAvailable_2, VariantString, VariantTimeZone,
+    __copy_assignment_2, __impl, __traits_2, variant_2,
 };
 use crate::src::api::api::{Utils, to_c_data_api_temporal_host_system_utc_epoch_nanoseconds_callback_tag};
 use crate::src::base::flags;
-use crate::src::base::flags::{FlagsBytecodeGraphBuilderFlag, bitand_4};
+use crate::src::base::flags::{BytecodeGraphBuilderFlags, bitand_4};
 use crate::src::base::logging::check;
 use crate::src::base::numerics::safe_conversions::{IS_SUPPORTED, IsValueInRangeFastOp, is_value_in_range_for_numeric_type};
 use crate::src::base::numerics::safe_conversions_impl::{
     Check, DstRangeRelationToSrcRangeImpl, DstRangeRelationToSrcRangeImplUnsigned,
 };
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationType, ShouldThrow, ToPrimitiveHint};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::lib::array::to_array;
@@ -113,18 +99,15 @@ use crate::src::execution::isolate::{
     move_return_on_exception, throw_new_error_2,
 };
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle, DirectHandleHeapNumber, Handle, direct_handle_tagged};
-use crate::src::handles::maybe_handles::{
-    MaybeDirectHandle, MaybeDirectHandleJSTemporalZonedDateTime, MaybeDirectHandleNumber, NULL_MAYBE_HANDLE,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::init::v8::V8;
-use crate::src::objects::{casting, heap_object, instance_type};
+use crate::src::objects::{casting, heap_object, instance_type, js_date_time_format};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
     HeapObject, is_js_receiver, is_js_temporal_duration, is_js_temporal_instant, is_string,
 };
@@ -132,14 +115,16 @@ use crate::src::objects::instance_type::{
     is_js_temporal_plain_date, is_js_temporal_plain_date_time, is_js_temporal_plain_month_day,
     is_js_temporal_plain_time, is_js_temporal_plain_year_month, is_js_temporal_zoned_date_time,
 };
-use crate::src::objects::intl_objects::{Call, Intl};
-use crate::src::objects::js_date_time_format::{DefaultsOption, JSDateTimeFormat, RequiredOption};
+use crate::src::objects::intl_objects::Intl;
+use crate::src::objects::js_date_time_format::{
+    DefaultsOption, GetEpochMillisecondsForUtc, GetEpochMillisecondsForUtc_2, JSDateTimeFormat, RequiredOption,
+};
 use crate::src::objects::js_duration_format::JSDurationFormat;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_temporal_helpers::{DurationRecord, TimeDurationRecord};
 use crate::src::objects::js_temporal_zoneinfo64::ZoneInfo64Provider;
-use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, Create};
+use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::{is_heap_object, is_heap_object_heap_object, is_number};
@@ -151,11 +136,12 @@ use crate::src::objects::option_utils::{
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{FlatContent, String};
-use crate::src::objects::string_forwarding_table::OperatorDelete;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedNumber, TaggedObject, TaggedSmi};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::union::Union;
+use crate::src::objects::union::{Number, Union};
 use crate::src::strings::string_builder::IncrementalStringBuilder;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
 
 /// When populating this list, consider also adding the field to
 /// js-temporal-objects.tq, adding DEFINE_ACCESSORS_FOR_RUST_WRAPPER
@@ -439,10 +425,6 @@ impl JSTemporalZonedDateTime {
     }
 }
 
-pub trait GetConstructorTarget: Sized {
-    unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction>;
-}
-
 impl JSTemporalDuration {
     #[inline]
     pub unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
@@ -455,12 +437,7 @@ impl JSTemporalDuration {
     }
 }
 
-impl GetConstructorTarget for JSTemporalDuration {
-    #[inline(always)]
-    unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
-        JSTemporalDuration::get_constructor_target(isolate)
-    }
-}
+rt::forward!(JSTemporalDuration as GetConstructorTarget: get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> = Self::get_constructor_target);
 
 impl JSTemporalInstant {
     #[inline]
@@ -474,12 +451,7 @@ impl JSTemporalInstant {
     }
 }
 
-impl GetConstructorTarget for JSTemporalInstant {
-    #[inline(always)]
-    unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
-        JSTemporalInstant::get_constructor_target(isolate)
-    }
-}
+rt::forward!(JSTemporalInstant as GetConstructorTarget: get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> = Self::get_constructor_target);
 
 impl JSTemporalPlainDate {
     #[inline]
@@ -495,12 +467,7 @@ impl JSTemporalPlainDate {
     }
 }
 
-impl GetConstructorTarget for JSTemporalPlainDate {
-    #[inline(always)]
-    unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
-        JSTemporalPlainDate::get_constructor_target(isolate)
-    }
-}
+rt::forward!(JSTemporalPlainDate as GetConstructorTarget: get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> = Self::get_constructor_target);
 
 impl JSTemporalPlainDateTime {
     #[inline]
@@ -516,12 +483,7 @@ impl JSTemporalPlainDateTime {
     }
 }
 
-impl GetConstructorTarget for JSTemporalPlainDateTime {
-    #[inline(always)]
-    unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
-        JSTemporalPlainDateTime::get_constructor_target(isolate)
-    }
-}
+rt::forward!(JSTemporalPlainDateTime as GetConstructorTarget: get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> = Self::get_constructor_target);
 
 impl JSTemporalPlainMonthDay {
     #[inline]
@@ -537,12 +499,7 @@ impl JSTemporalPlainMonthDay {
     }
 }
 
-impl GetConstructorTarget for JSTemporalPlainMonthDay {
-    #[inline(always)]
-    unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
-        JSTemporalPlainMonthDay::get_constructor_target(isolate)
-    }
-}
+rt::forward!(JSTemporalPlainMonthDay as GetConstructorTarget: get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> = Self::get_constructor_target);
 
 impl JSTemporalPlainTime {
     #[inline]
@@ -558,12 +515,7 @@ impl JSTemporalPlainTime {
     }
 }
 
-impl GetConstructorTarget for JSTemporalPlainTime {
-    #[inline(always)]
-    unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
-        JSTemporalPlainTime::get_constructor_target(isolate)
-    }
-}
+rt::forward!(JSTemporalPlainTime as GetConstructorTarget: get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> = Self::get_constructor_target);
 
 impl JSTemporalPlainYearMonth {
     #[inline]
@@ -579,12 +531,7 @@ impl JSTemporalPlainYearMonth {
     }
 }
 
-impl GetConstructorTarget for JSTemporalPlainYearMonth {
-    #[inline(always)]
-    unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
-        JSTemporalPlainYearMonth::get_constructor_target(isolate)
-    }
-}
+rt::forward!(JSTemporalPlainYearMonth as GetConstructorTarget: get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> = Self::get_constructor_target);
 
 impl JSTemporalZonedDateTime {
     #[inline]
@@ -600,46 +547,22 @@ impl JSTemporalZonedDateTime {
     }
 }
 
-impl GetConstructorTarget for JSTemporalZonedDateTime {
-    #[inline(always)]
-    unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
-        JSTemporalZonedDateTime::get_constructor_target(isolate)
-    }
-}
-
-pub trait InitializeWithWrappedRustValue<T>: Sized {
-    unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<T>>);
-}
+rt::forward!(JSTemporalZonedDateTime as GetConstructorTarget: get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction> = Self::get_constructor_target);
 
 impl JSTemporalInstant {
     #[inline]
     pub unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<Instant>>) {
         Self::set_instant(this, handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
-}
 
-pub trait WrappedRust_2<T>: Sized {
-    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<T>;
-}
-
-impl JSTemporalInstant {
     #[inline]
     pub unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<Instant> {
         CppGCManaged::<Instant>::ptr::<{ TypeIdForManagedInstant::VALUE as u32 }>(Self::instant(this).arrow())
     }
 }
 
-impl InitializeWithWrappedRustValue<Instant> for JSTemporalInstant {
-    #[inline(always)]
-    unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<Instant>>) {
-        JSTemporalInstant::initialize_with_wrapped_rust_value(this, handle)
-    }
-}
-
-impl WrappedRust_2<Instant> for JSTemporalInstant {
-    #[inline(always)]
-    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<Instant> { JSTemporalInstant::wrapped_rust(this) }
-}
+rt::forward!(JSTemporalInstant as InitializeWithWrappedRustValue<Instant>: initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<Instant>>) = Self::initialize_with_wrapped_rust_value);
+rt::forward!(JSTemporalInstant as WrappedRust<Instant>: wrapped_rust(this: *const Self) -> CppGCManagedPtr<Instant> = Self::wrapped_rust);
 
 impl JSTemporalDuration {
     #[inline]
@@ -653,47 +576,23 @@ impl JSTemporalDuration {
     }
 }
 
-impl InitializeWithWrappedRustValue<Duration> for JSTemporalDuration {
-    #[inline(always)]
-    unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<Duration>>) {
-        JSTemporalDuration::initialize_with_wrapped_rust_value(this, handle)
-    }
-}
-
-impl WrappedRust_2<Duration> for JSTemporalDuration {
-    #[inline(always)]
-    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<Duration> { JSTemporalDuration::wrapped_rust(this) }
-}
+rt::forward!(JSTemporalDuration as InitializeWithWrappedRustValue<Duration>: initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<Duration>>) = Self::initialize_with_wrapped_rust_value);
+rt::forward!(JSTemporalDuration as WrappedRust<Duration>: wrapped_rust(this: *const Self) -> CppGCManagedPtr<Duration> = Self::wrapped_rust);
 
 impl JSTemporalPlainDate {
     #[inline]
     pub unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainDate>>) {
         Self::set_date(this, handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
-}
 
-pub trait WrappedRust<T>: Sized {
-    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<T>;
-}
-
-impl JSTemporalPlainDate {
     #[inline]
     pub unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainDate> {
         CppGCManaged::<PlainDate>::ptr::<{ TypeIdForManagedPlainDate::VALUE as u32 }>(Self::date(this).arrow())
     }
 }
 
-impl InitializeWithWrappedRustValue<PlainDate> for JSTemporalPlainDate {
-    #[inline(always)]
-    unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainDate>>) {
-        JSTemporalPlainDate::initialize_with_wrapped_rust_value(this, handle)
-    }
-}
-
-impl WrappedRust<PlainDate> for JSTemporalPlainDate {
-    #[inline(always)]
-    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainDate> { JSTemporalPlainDate::wrapped_rust(this) }
-}
+rt::forward!(JSTemporalPlainDate as InitializeWithWrappedRustValue<PlainDate>: initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainDate>>) = Self::initialize_with_wrapped_rust_value);
+rt::forward!(JSTemporalPlainDate as js_date_time_format::WrappedRust<PlainDate>: wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainDate> = Self::wrapped_rust);
 
 impl JSTemporalPlainDateTime {
     #[inline]
@@ -709,19 +608,8 @@ impl JSTemporalPlainDateTime {
     }
 }
 
-impl InitializeWithWrappedRustValue<PlainDateTime> for JSTemporalPlainDateTime {
-    #[inline(always)]
-    unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainDateTime>>) {
-        JSTemporalPlainDateTime::initialize_with_wrapped_rust_value(this, handle)
-    }
-}
-
-impl WrappedRust<PlainDateTime> for JSTemporalPlainDateTime {
-    #[inline(always)]
-    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainDateTime> {
-        JSTemporalPlainDateTime::wrapped_rust(this)
-    }
-}
+rt::forward!(JSTemporalPlainDateTime as InitializeWithWrappedRustValue<PlainDateTime>: initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainDateTime>>) = Self::initialize_with_wrapped_rust_value);
+rt::forward!(JSTemporalPlainDateTime as js_date_time_format::WrappedRust<PlainDateTime>: wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainDateTime> = Self::wrapped_rust);
 
 impl JSTemporalPlainMonthDay {
     #[inline]
@@ -737,19 +625,8 @@ impl JSTemporalPlainMonthDay {
     }
 }
 
-impl InitializeWithWrappedRustValue<PlainMonthDay> for JSTemporalPlainMonthDay {
-    #[inline(always)]
-    unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainMonthDay>>) {
-        JSTemporalPlainMonthDay::initialize_with_wrapped_rust_value(this, handle)
-    }
-}
-
-impl WrappedRust<PlainMonthDay> for JSTemporalPlainMonthDay {
-    #[inline(always)]
-    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainMonthDay> {
-        JSTemporalPlainMonthDay::wrapped_rust(this)
-    }
-}
+rt::forward!(JSTemporalPlainMonthDay as InitializeWithWrappedRustValue<PlainMonthDay>: initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainMonthDay>>) = Self::initialize_with_wrapped_rust_value);
+rt::forward!(JSTemporalPlainMonthDay as js_date_time_format::WrappedRust<PlainMonthDay>: wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainMonthDay> = Self::wrapped_rust);
 
 impl JSTemporalPlainTime {
     #[inline]
@@ -763,17 +640,8 @@ impl JSTemporalPlainTime {
     }
 }
 
-impl InitializeWithWrappedRustValue<PlainTime> for JSTemporalPlainTime {
-    #[inline(always)]
-    unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainTime>>) {
-        JSTemporalPlainTime::initialize_with_wrapped_rust_value(this, handle)
-    }
-}
-
-impl WrappedRust_2<PlainTime> for JSTemporalPlainTime {
-    #[inline(always)]
-    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainTime> { JSTemporalPlainTime::wrapped_rust(this) }
-}
+rt::forward!(JSTemporalPlainTime as InitializeWithWrappedRustValue<PlainTime>: initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainTime>>) = Self::initialize_with_wrapped_rust_value);
+rt::forward!(JSTemporalPlainTime as WrappedRust<PlainTime>: wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainTime> = Self::wrapped_rust);
 
 impl JSTemporalPlainYearMonth {
     #[inline]
@@ -789,19 +657,8 @@ impl JSTemporalPlainYearMonth {
     }
 }
 
-impl InitializeWithWrappedRustValue<PlainYearMonth> for JSTemporalPlainYearMonth {
-    #[inline(always)]
-    unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainYearMonth>>) {
-        JSTemporalPlainYearMonth::initialize_with_wrapped_rust_value(this, handle)
-    }
-}
-
-impl WrappedRust<PlainYearMonth> for JSTemporalPlainYearMonth {
-    #[inline(always)]
-    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainYearMonth> {
-        JSTemporalPlainYearMonth::wrapped_rust(this)
-    }
-}
+rt::forward!(JSTemporalPlainYearMonth as InitializeWithWrappedRustValue<PlainYearMonth>: initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<PlainYearMonth>>) = Self::initialize_with_wrapped_rust_value);
+rt::forward!(JSTemporalPlainYearMonth as js_date_time_format::WrappedRust<PlainYearMonth>: wrapped_rust(this: *const Self) -> CppGCManagedPtr<PlainYearMonth> = Self::wrapped_rust);
 
 impl JSTemporalZonedDateTime {
     #[inline]
@@ -817,19 +674,8 @@ impl JSTemporalZonedDateTime {
     }
 }
 
-impl InitializeWithWrappedRustValue<ZonedDateTime> for JSTemporalZonedDateTime {
-    #[inline(always)]
-    unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<ZonedDateTime>>) {
-        JSTemporalZonedDateTime::initialize_with_wrapped_rust_value(this, handle)
-    }
-}
-
-impl WrappedRust<ZonedDateTime> for JSTemporalZonedDateTime {
-    #[inline(always)]
-    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<ZonedDateTime> {
-        JSTemporalZonedDateTime::wrapped_rust(this)
-    }
-}
+rt::forward!(JSTemporalZonedDateTime as InitializeWithWrappedRustValue<ZonedDateTime>: initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<ZonedDateTime>>) = Self::initialize_with_wrapped_rust_value);
+rt::forward!(JSTemporalZonedDateTime as js_date_time_format::WrappedRust<ZonedDateTime>: wrapped_rust(this: *const Self) -> CppGCManagedPtr<ZonedDateTime> = Self::wrapped_rust);
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-GetTemporalUnit
 #[repr(i32)]
@@ -889,31 +735,31 @@ pub unsafe fn handle_string_encodings<T: Copy>(
     ret: *mut result<T, TemporalError>,
     isolate: *mut Isolate,
     mut string: DirectHandle<String>,
-    utf8_fn: *mut function_5<
-        *mut result<T, TemporalError>,
-        *const __policy_storage,
-        *mut basic_string_view<i8, CharTraitsI8>,
-    >,
-    utf16_fn: *mut function_5<
-        *mut result<T, TemporalError>,
-        *const __policy_storage,
-        *mut basic_string_view<u16, CharTraitsU16>,
-    >,
+    utf8_fn: *mut function_5<*mut result<T, TemporalError>, *const __policy_storage, *mut string_view>,
+    utf16_fn: *mut function_5<*mut result<T, TemporalError>, *const __policy_storage, *mut u16string_view>,
 ) {
     string = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let mut flat = rt::room!(FlatContent);
     String::get_flat_content(&raw mut flat, string.arrow().arrow().arrow(), &raw const no_gc);
     if FlatContent::is_one_byte(&raw const flat) {
         let content = FlatContent::to_one_byte_vector(&raw const flat);
         // reinterpret_cast since std string types accept signed chars
-        let view = basic_string_view::<i8, CharTraitsI8>::with_s(content.data() as *const i8, content.size());
-        function_5::<*mut result<T, TemporalError>, *const __policy_storage, *mut basic_string_view<i8, CharTraitsI8>>::call_2(ret, utf8_fn, view);
+        let view = string_view::with_s(content.data() as *const i8, content.size());
+        function_5::<*mut result<T, TemporalError>, *const __policy_storage, *mut string_view>::call(
+            ret, utf8_fn, view,
+        );
     } else {
         let content = FlatContent::to_uc16_vector(&raw const flat);
-        let view = basic_string_view::<u16, CharTraitsU16>::with_s(content.data(), content.size());
-        function_5::<*mut result<T, TemporalError>, *const __policy_storage, *mut basic_string_view<u16, CharTraitsU16>>::call_2(ret, utf16_fn, view);
+        let view = u16string_view::with_s(content.data(), content.size());
+        function_5::<*mut result<T, TemporalError>, *const __policy_storage, *mut u16string_view>::call(
+            ret, utf16_fn, view,
+        );
     }
+}
+
+pub trait New: Sized {
+    unsafe fn new(p1: NullMaybeType) -> Self;
 }
 
 /// Take a Rust Result and turn it into a Maybe, suitable for use
@@ -921,39 +767,46 @@ pub unsafe fn handle_string_encodings<T: Copy>(
 ///
 /// Note that a lot of the types returned by Rust code prefer
 /// move semantics, try using MOVE_RETURN_ON_EXCEPTION
-pub unsafe fn extract_rust_result<ContainedValue: Copy, T: Copy>(
+pub unsafe fn extract_rust_result<ContainedValue: Copy, T: Copy, U: Copy>(
     isolate: *mut Isolate,
-    rust_result: *mut result<ContainedValue, TemporalError, variant_2<Ok<ContainedValue>, Err<TemporalError>, T>>,
+    rust_result: *mut result<
+        ContainedValue,
+        TemporalError,
+        variant_2<__traits_2<diplomat_runtime::Ok<ContainedValue>, Err<TemporalError>>, T>,
+    >,
 ) -> Maybe<ContainedValue>
 where
-    AccessUnion: GetAlt_5<T, 1, Err<TemporalError>, T> + GetAlt_4<T, 0, Ok<ContainedValue>, T>,
+    AccessUnion: GetAltUnionMut_2<T, 1, Err<TemporalError>, T, U>,
     Maybe<ContainedValue>: New,
-    optional<ContainedValue>: modules_fuzztest::New<nullopt_t, false, (), (), (), false>,
+    result<
+        ContainedValue,
+        TemporalError,
+        variant_2<__traits_2<diplomat_runtime::Ok<ContainedValue>, Err<TemporalError>>, T>,
+    >: Ok<ContainedValue>,
 {
-    if result::<ContainedValue, TemporalError, variant_2<Ok<ContainedValue>, Err<TemporalError>, T>>::is_err(
-        rust_result,
-    ) {
-        let mut err = *optional::<TemporalError>::value_mut_4(&mut result::<
+    if result::<
+        ContainedValue,
+        TemporalError,
+        variant_2<__traits_2<diplomat_runtime::Ok<ContainedValue>, Err<TemporalError>>, T>,
+    >::is_err(rust_result)
+    {
+        let mut err = *optional::<TemporalError>::value_move_2(&mut result::<
             ContainedValue,
             TemporalError,
-            variant_2<Ok<ContainedValue>, Err<TemporalError>, T>,
+            variant_2<__traits_2<diplomat_runtime::Ok<ContainedValue>, Err<TemporalError>>, T>,
         >::err::<
-            __impl<
-                Ok<ContainedValue>,
-                Err<TemporalError>,
-                CopyAssignmentTriviallyAvailable<
-                    __traits_3<Ok<ContainedValue>, Err<TemporalError>>,
-                    __base_2<0, Ok<ContainedValue>, Err<TemporalError>, T>,
-                >,
-            >,
+            __impl<__copy_assignment_2<__traits_2<diplomat_runtime::Ok<ContainedValue>, Err<TemporalError>>, T>>,
             T,
-            0,
+            U,
+            (),
         >(rust_result));
         let mut msg = Handle::<String>::new();
-        if OptionalStorageBaseStringView::has_value_3(&raw const err.msg.base.base.base.base.base) {
+        if __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::has_value_2(
+            &raw const err.msg.base.base.base.base.base,
+        ) {
             let success = Factory::new_string_from_utf8(
                 Isolate::factory(isolate),
-                *OptionalStringView::value_mut_2(&raw mut err.msg),
+                *optional::<string_view>::value_mut_2(&raw mut err.msg),
                 AllocationType::Young,
             )
             .to_handle(&raw mut msg);
@@ -1013,7 +866,7 @@ where
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_syntax_error_with_args_string_handle(
+                        Factory::new_syntax_error_with_args_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::Temporal,
                             msg,
@@ -1033,7 +886,7 @@ where
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_error_with_args_string(
+                        Factory::new_error_with_2_args(
                             Isolate::factory(isolate),
                             MessageTemplate::TemporalWithArg,
                             Factory::new_string_from_static_chars::<16>(
@@ -1054,27 +907,33 @@ where
             }
         }
     }
-    just_move::<ContainedValue>(*optional::<ContainedValue>::value_mut_3(&mut result::<
+    just::<ContainedValue>(*optional::<ContainedValue>::value_move(&mut <result<
         ContainedValue,
         TemporalError,
-        variant_2<Ok<ContainedValue>, Err<TemporalError>, T>,
-    >::ok_2(rust_result)))
+        variant_2<__traits_2<diplomat_runtime::Ok<ContainedValue>, Err<TemporalError>>, T>,
+    > as Ok<ContainedValue>>::ok(rust_result)))
 }
 
 pub unsafe fn extract_rust_result_string(
-    ret: *mut Maybe<basic_string<i8>>,
+    ret: *mut Maybe<string>,
     isolate: *mut Isolate,
-    rust_result: *mut ResultString,
+    rust_result: *mut result<string, TemporalError, VariantString>,
 ) {
-    if ResultString::is_err(rust_result) {
-        let mut err = *optional::<TemporalError>::value_mut_4(&mut ResultString::err::<ImplString, UnionStringOk, 1>(
-            rust_result,
-        ));
+    if result::<string, TemporalError, VariantString>::is_err(rust_result) {
+        let mut err =
+            *optional::<TemporalError>::value_move_2(&mut result::<string, TemporalError, VariantString>::err::<
+                __impl<CopyAssignmentString>,
+                UnionAvailable_3<4, 0, diplomat_runtime::Ok<string>>,
+                UnionAvailable_3<4, 0, diplomat_runtime::Ok<string>>,
+                UnionAvailable_4<1, Err<TemporalError>, 2>,
+            >(rust_result));
         let mut msg = Handle::<String>::new();
-        if OptionalStorageBaseStringView::has_value_3(&raw const err.msg.base.base.base.base.base) {
+        if __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::has_value_2(
+            &raw const err.msg.base.base.base.base.base,
+        ) {
             let success = Factory::new_string_from_utf8(
                 Isolate::factory(isolate),
-                *OptionalStringView::value_mut_2(&raw mut err.msg),
+                *optional::<string_view>::value_mut_2(&raw mut err.msg),
                 AllocationType::Young,
             )
             .to_handle(&raw mut msg);
@@ -1110,7 +969,7 @@ pub unsafe fn extract_rust_result_string(
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                Maybe::<basic_string<i8>>::construct_from_null_maybe_type(ret, NULL_MAYBE);
+                *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
                 return;
             }
             TemporalRsErrorKind::RANGE => {
@@ -1129,14 +988,14 @@ pub unsafe fn extract_rust_result_string(
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                Maybe::<basic_string<i8>>::construct_from_null_maybe_type(ret, NULL_MAYBE);
+                *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
                 return;
             }
             TemporalRsErrorKind::SYNTAX => {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_syntax_error_with_args_string_handle(
+                        Factory::new_syntax_error_with_args_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::Temporal,
                             msg,
@@ -1148,7 +1007,7 @@ pub unsafe fn extract_rust_result_string(
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                Maybe::<basic_string<i8>>::construct_from_null_maybe_type(ret, NULL_MAYBE);
+                *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
                 return;
             }
             _ => {
@@ -1157,7 +1016,7 @@ pub unsafe fn extract_rust_result_string(
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_error_with_args_string(
+                        Factory::new_error_with_2_args(
                             Isolate::factory(isolate),
                             MessageTemplate::TemporalWithArg,
                             Factory::new_string_from_static_chars::<16>(
@@ -1174,15 +1033,18 @@ pub unsafe fn extract_rust_result_string(
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                Maybe::<basic_string<i8>>::construct_from_null_maybe_type(ret, NULL_MAYBE);
+                *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
                 return;
             }
         }
     }
     {
         rt::temp!(t, OptionalStringBasicString);
-        ResultString::ok::<ImplString, UnionStringOk, 1>(t.p(), rust_result);
-        just_move_2::<basic_string<i8>>(ret, OptionalStringBasicString::value_mut_5(t.live()));
+        result::<string, TemporalError, VariantString>::ok::<
+            __impl<CopyAssignmentString>,
+            UnionAvailable_3<4, 0, diplomat_runtime::Ok<string>>,
+        >(t.p(), rust_result);
+        just_5::<string>(ret, OptionalStringBasicString::value_move(t.live()));
     }
 }
 
@@ -1200,15 +1062,22 @@ where
     >: rt::Destroy,
 {
     if <result<unique_ptr<T, default_delete<T>>, TemporalError>>::is_err(rust_result) {
-        let mut err = *optional::<TemporalError>::value_mut_4(&mut <result<
+        let mut err = *optional::<TemporalError>::value_move_2(&mut <result<
             unique_ptr<T, default_delete<T>>,
             TemporalError,
-        >>::err::<(), (), 0>(rust_result));
+        >>::err::<
+            UnionAvailable_4<1, Err<TemporalError>, 2>,
+            (),
+            (),
+            (),
+        >(rust_result));
         let mut msg = Handle::<String>::new();
-        if OptionalStorageBaseStringView::has_value_3(&raw const err.msg.base.base.base.base.base) {
+        if __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::has_value_2(
+            &raw const err.msg.base.base.base.base.base,
+        ) {
             let success = Factory::new_string_from_utf8(
                 Isolate::factory(isolate),
-                *OptionalStringView::value_mut_2(&raw mut err.msg),
+                *optional::<string_view>::value_mut_2(&raw mut err.msg),
                 AllocationType::Young,
             )
             .to_handle(&raw mut msg);
@@ -1244,7 +1113,7 @@ where
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
+                return Maybe::<unique_ptr<T, default_delete<T>>>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
             }
             TemporalRsErrorKind::RANGE => {
                 Isolate::throw(
@@ -1262,13 +1131,13 @@ where
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
+                return Maybe::<unique_ptr<T, default_delete<T>>>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
             }
             TemporalRsErrorKind::SYNTAX => {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_syntax_error_with_args_string_handle(
+                        Factory::new_syntax_error_with_args_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::Temporal,
                             msg,
@@ -1280,7 +1149,7 @@ where
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
+                return Maybe::<unique_ptr<T, default_delete<T>>>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
             }
             _ => {
                 // These cases shouldn't happen; the spec doesn't currently trigger
@@ -1288,7 +1157,7 @@ where
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_error_with_args_string(
+                        Factory::new_error_with_2_args(
                             Isolate::factory(isolate),
                             MessageTemplate::TemporalWithArg,
                             Factory::new_string_from_static_chars::<16>(
@@ -1305,7 +1174,7 @@ where
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
+                return Maybe::<unique_ptr<T, default_delete<T>>>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
             }
         }
     }
@@ -1320,14 +1189,14 @@ where
                 >,
             >
         );
-        <result<unique_ptr<T, default_delete<T>>, TemporalError>>::ok::<(), (), 0>(t.p(), rust_result);
-        just_move_3::<unique_ptr<T, default_delete<T>>>(optional_2::<
+        <result<unique_ptr<T, default_delete<T>>, TemporalError>>::ok::<(), ()>(t.p(), rust_result);
+        just_2::<unique_ptr<T, default_delete<T>>>(optional_2::<
             unique_ptr<T, default_delete<T>>,
             __optional_move_base<
                 unique_ptr<T, default_delete<T>>,
                 __optional_destruct_base<unique_ptr<T, default_delete<T>>>,
             >,
-        >::value_mut_5(t.live()))
+        >::value_move(t.live()))
     }
 }
 
@@ -1336,15 +1205,19 @@ pub unsafe fn extract_rust_result_owned_relative_to(
     rust_result: *mut result<OwnedRelativeTo, TemporalError>,
 ) -> Maybe<OwnedRelativeTo> {
     if <result<OwnedRelativeTo, TemporalError>>::is_err(rust_result) {
-        let mut err =
-            *optional::<TemporalError>::value_mut_4(&mut <result<OwnedRelativeTo, TemporalError>>::err::<(), (), 0>(
-                rust_result,
-            ));
+        let mut err = *optional::<TemporalError>::value_move_2(&mut <result<OwnedRelativeTo, TemporalError>>::err::<
+            UnionAvailable_4<1, Err<TemporalError>, 2>,
+            (),
+            (),
+            (),
+        >(rust_result));
         let mut msg = Handle::<String>::new();
-        if OptionalStorageBaseStringView::has_value_3(&raw const err.msg.base.base.base.base.base) {
+        if __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::has_value_2(
+            &raw const err.msg.base.base.base.base.base,
+        ) {
             let success = Factory::new_string_from_utf8(
                 Isolate::factory(isolate),
-                *OptionalStringView::value_mut_2(&raw mut err.msg),
+                *optional::<string_view>::value_mut_2(&raw mut err.msg),
                 AllocationType::Young,
             )
             .to_handle(&raw mut msg);
@@ -1404,7 +1277,7 @@ pub unsafe fn extract_rust_result_owned_relative_to(
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_syntax_error_with_args_string_handle(
+                        Factory::new_syntax_error_with_args_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::Temporal,
                             msg,
@@ -1424,7 +1297,7 @@ pub unsafe fn extract_rust_result_owned_relative_to(
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_error_with_args_string(
+                        Factory::new_error_with_2_args(
                             Isolate::factory(isolate),
                             MessageTemplate::TemporalWithArg,
                             Factory::new_string_from_static_chars::<16>(
@@ -1446,27 +1319,31 @@ pub unsafe fn extract_rust_result_owned_relative_to(
         }
     }
     {
-        rt::temp!(t, optional_2<OwnedRelativeTo, OptionalMoveBaseOwnedRelativeTo>);
-        <result<OwnedRelativeTo, TemporalError>>::ok::<(), (), 0>(t.p(), rust_result);
-        just_move_3::<OwnedRelativeTo>(optional_2::<OwnedRelativeTo, OptionalMoveBaseOwnedRelativeTo>::value_mut_5(
-            t.live(),
-        ))
+        rt::temp!(t, OptionalOwnedRelativeTo);
+        <result<OwnedRelativeTo, TemporalError>>::ok::<(), ()>(t.p(), rust_result);
+        just_2::<OwnedRelativeTo>(OptionalOwnedRelativeTo::value_move(t.live()))
     }
 }
 
 pub unsafe fn extract_rust_result_time_zone(
     isolate: *mut Isolate,
-    rust_result: *mut ResultTimeZone,
+    rust_result: *mut result<TimeZone, TemporalError, VariantTimeZone>,
 ) -> Maybe<TimeZone> {
-    if ResultTimeZone::is_err(rust_result) {
-        let mut err = *optional::<TemporalError>::value_mut_4(
-            &mut ResultTimeZone::err::<ImplTimeZone, UnionTimeZone, 0>(rust_result),
-        );
+    if result::<TimeZone, TemporalError, VariantTimeZone>::is_err(rust_result) {
+        let mut err =
+            *optional::<TemporalError>::value_move_2(&mut result::<TimeZone, TemporalError, VariantTimeZone>::err::<
+                __impl<CopyAssignmentTimeZone>,
+                UnionTimeZone,
+                UnionTriviallyAvailable_2<1, Err<TemporalError>, 2>,
+                (),
+            >(rust_result));
         let mut msg = Handle::<String>::new();
-        if OptionalStorageBaseStringView::has_value_3(&raw const err.msg.base.base.base.base.base) {
+        if __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::has_value_2(
+            &raw const err.msg.base.base.base.base.base,
+        ) {
             let success = Factory::new_string_from_utf8(
                 Isolate::factory(isolate),
-                *OptionalStringView::value_mut_2(&raw mut err.msg),
+                *optional::<string_view>::value_mut_2(&raw mut err.msg),
                 AllocationType::Young,
             )
             .to_handle(&raw mut msg);
@@ -1502,7 +1379,7 @@ pub unsafe fn extract_rust_result_time_zone(
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+                return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
             }
             TemporalRsErrorKind::RANGE => {
                 Isolate::throw(
@@ -1520,13 +1397,13 @@ pub unsafe fn extract_rust_result_time_zone(
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+                return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
             }
             TemporalRsErrorKind::SYNTAX => {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_syntax_error_with_args_string_handle(
+                        Factory::new_syntax_error_with_args_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::Temporal,
                             msg,
@@ -1538,7 +1415,7 @@ pub unsafe fn extract_rust_result_time_zone(
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+                return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
             }
             _ => {
                 // These cases shouldn't happen; the spec doesn't currently trigger
@@ -1546,7 +1423,7 @@ pub unsafe fn extract_rust_result_time_zone(
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_error_with_args_string(
+                        Factory::new_error_with_2_args(
                             Isolate::factory(isolate),
                             MessageTemplate::TemporalWithArg,
                             Factory::new_string_from_static_chars::<16>(
@@ -1563,11 +1440,21 @@ pub unsafe fn extract_rust_result_time_zone(
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+                return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
             }
         }
     }
-    just_move_4::<TimeZone>(optional::<TimeZone>::value_mut_4(&mut ResultTimeZone::ok_time_zone(rust_result)))
+    just_4::<TimeZone>(optional::<TimeZone>::value_move_2(
+        &mut result::<TimeZone, TemporalError, VariantTimeZone>::ok_time_zone(rust_result),
+    ))
+}
+
+pub trait Ok<T>: Sized {
+    unsafe fn ok(this: *mut Self) -> optional<T>;
+}
+
+pub trait InitializeWithWrappedRustValue<T>: Sized {
+    unsafe fn initialize_with_wrapped_rust_value(this: *mut Self, handle: Tagged<CppGCManaged<T>>);
 }
 
 /// Helper function to construct a js_type that wraps a RustType (infallible)
@@ -1578,7 +1465,7 @@ pub unsafe fn construct_rust_wrapping_type_js_function<T: Copy, JSType: Copy>(
     rust_value: *mut unique_ptr<T, default_delete<T>>,
 ) -> MaybeDirectHandle<JSType>
 where
-    SharedPtrPointerVtable<*mut T, default_delete<T>, allocator<T>>: New_4<T>,
+    __shared_ptr_pointer<*mut T, default_delete<T>, allocator<T>>: NewWithPString<T>,
     CppGCManaged<T>: Create<T>,
     JSType: InitializeWithWrappedRustValue<T>,
 {
@@ -1606,6 +1493,15 @@ where
     MaybeDirectHandle::from_direct_handle(object)
 }
 
+pub trait Create<CppType>: Sized {
+    unsafe fn create(
+        isolate: *mut Isolate,
+        estimated_size: usize,
+        shared_ptr: shared_ptr<CppType>,
+        allocation_type: AllocationType,
+    ) -> Handle<Self>;
+}
+
 /// Helper function to construct a js_type that wraps a RustType (fallible)
 pub unsafe fn construct_rust_wrapping_type_js_function_result<T: Copy, JSType: Copy>(
     isolate: *mut Isolate,
@@ -1624,18 +1520,22 @@ where
     unique_ptr<T, default_delete<T>>: rt::Destroy,
     Maybe<unique_ptr<T, default_delete<T>>>: rt::Destroy,
     T: OperatorDelete,
-    SharedPtrPointerVtable<*mut T, default_delete<T>, allocator<T>>: New_4<T>,
+    __shared_ptr_pointer<*mut T, default_delete<T>, allocator<T>>: NewWithPString<T>,
     CppGCManaged<T>: Create<T>,
     JSType: InitializeWithWrappedRustValue<T>,
 {
     rt::scoped!(unique_ptr<T, default_delete<T>>, rust_value = unique_ptr::<T, default_delete<T>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
-    if !Maybe::<unique_ptr<T, default_delete<T>>>::move_to_unique_ptr_ptr(
+    if !Maybe::<unique_ptr<T, default_delete<T>>>::move_to_unique_ptr(
         &mut rt::scoped(extract_rust_result_unique_ptr::<T>(isolate, rust_result)).0,
         &raw mut rust_value,
     ) {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     construct_rust_wrapping_type_js_function::<T, JSType>(isolate, target, new_target, &raw mut rust_value)
+}
+
+pub trait GetConstructorTarget: Sized {
+    unsafe fn get_constructor_target(isolate: *mut Isolate) -> DirectHandle<JSFunction>;
 }
 
 /// Most of the time you just need js_type's constructor as the target,
@@ -1646,7 +1546,7 @@ pub unsafe fn construct_rust_wrapping_type<T: Copy, JSType: Copy>(
 ) -> MaybeDirectHandle<JSType>
 where
     JSType: GetConstructorTarget + InitializeWithWrappedRustValue<T>,
-    SharedPtrPointerVtable<*mut T, default_delete<T>, allocator<T>>: New_4<T>,
+    __shared_ptr_pointer<*mut T, default_delete<T>, allocator<T>>: NewWithPString<T>,
     CppGCManaged<T>: Create<T>,
 {
     let ctor = <JSType as GetConstructorTarget>::get_constructor_target(isolate);
@@ -1674,7 +1574,7 @@ where
     Maybe<unique_ptr<T, default_delete<T>>>: rt::Destroy,
     JSType: GetConstructorTarget + InitializeWithWrappedRustValue<T>,
     T: OperatorDelete,
-    SharedPtrPointerVtable<*mut T, default_delete<T>, allocator<T>>: New_4<T>,
+    __shared_ptr_pointer<*mut T, default_delete<T>, allocator<T>>: NewWithPString<T>,
     CppGCManaged<T>: Create<T>,
 {
     let ctor = <JSType as GetConstructorTarget>::get_constructor_target(isolate);
@@ -1684,10 +1584,6 @@ where
         DirectHandle::<HeapObject>::from_direct_handle_js_function(ctor),
         rust_result,
     )
-}
-
-pub trait CastIntegralDouble<IntegerType>: Sized {
-    unsafe fn cast_integral_double(d: f64) -> IntegerType;
 }
 
 // ====== Numeric conversions ======
@@ -1703,15 +1599,8 @@ pub unsafe fn cast_integral_double_u8(d: f64) -> u8 { rt::f64_to_u8(d) }
 
 pub unsafe fn cast_integral_double_u16(d: f64) -> u16 { rt::f64_to_u16(d) }
 
-impl CastIntegralDouble<i32> for f64 {
-    #[inline(always)]
-    unsafe fn cast_integral_double(d: Self) -> i32 { cast_integral_double_i32(d) }
-}
-
-impl CastIntegralDouble<u8> for f64 {
-    #[inline(always)]
-    unsafe fn cast_integral_double(d: Self) -> u8 { cast_integral_double_u8(d) }
-}
+rt::forward!(f64 as CastIntegralDouble<i32>: cast_integral_double(d: Self) -> i32 = cast_integral_double_i32);
+rt::forward!(f64 as CastIntegralDouble<u8>: cast_integral_double(d: Self) -> u8 = cast_integral_double_u8);
 
 pub unsafe fn clamp_integral_double_i32(d: f64, min: i32, max: i32) -> i32 {
     let clamped = *clamp::<f64>(&raw const d, &(min as f64), &(max as f64));
@@ -1736,6 +1625,14 @@ pub unsafe fn clamp_integral_double_u16(d: f64, min: u16, max: u16) -> u16 {
 pub unsafe fn clamp_integral_double_to_range_i32(d: f64) -> i32 { clamp_integral_double_i32(d, i32::MIN, i32::MAX) }
 
 pub unsafe fn clamp_integral_double_to_range_i8(d: f64) -> i8 { clamp_integral_double_i8(d, i8::MIN, i8::MAX) }
+
+pub trait New_2: Sized {
+    unsafe fn new(p1: NullMaybeType) -> Self;
+}
+
+pub trait CastIntegralDouble<IntegerType>: Sized {
+    unsafe fn cast_integral_double(d: f64) -> IntegerType;
+}
 
 pub unsafe fn check_double_in_range<IntegerType: Copy, T: Copy>(isolate: *mut Isolate, d: f64) -> Maybe<IntegerType>
 where
@@ -1765,17 +1662,17 @@ where
         );
         return <Maybe<IntegerType> as New_2>::new(NULL_MAYBE);
     }
-    just_move::<IntegerType>(<f64 as CastIntegralDouble<IntegerType>>::cast_integral_double(d))
+    just::<IntegerType>(<f64 as CastIntegralDouble<IntegerType>>::cast_integral_double(d))
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-tointegerifintegral
 pub unsafe fn to_integer_if_integral(isolate: *mut Isolate, argument: DirectHandle<Object>) -> Maybe<f64> {
     // 1. Let number be ? ToNumber(argument).
-    let mut number = DirectHandleHeapNumber::new();
+    let mut number = DirectHandle::<Number>::new();
     if !Object::to_number_object_direct_handle(isolate, argument).to(&raw mut number) {
         return Maybe::<f64>::from_null_maybe_type_f64(NULL_MAYBE);
     }
-    let number_double = Object::number_value(number.deref_3());
+    let number_double = Object::number_value(number.deref_2());
     // 2. If number is not an integral Number, throw a RangeError exception.
     if !isfinite_f64(number_double) || rt::math::nearbyint(number_double) != number_double {
         Isolate::throw(
@@ -1800,7 +1697,7 @@ pub unsafe fn to_integer_if_integral(isolate: *mut Isolate, argument: DirectHand
         return Maybe::<f64>::from_null_maybe_type_f64(NULL_MAYBE);
     }
     // 3. Return ℝ(number).
-    just::<f64>(number_double)
+    just_copy::<f64>(number_double)
 }
 
 /// temporal_rs currently accepts integer types in cases where
@@ -1843,17 +1740,17 @@ pub unsafe fn to_integer_type_if_integral(isolate: *mut Isolate, argument: Direc
         );
         return Maybe::<isize>::from_null_maybe_type_isize(NULL_MAYBE);
     }
-    just_move::<isize>(rt::f64_to_isize(d))
+    just::<isize>(rt::f64_to_isize(d))
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-tointegerwithtruncation
 pub unsafe fn to_integer_with_truncation(isolate: *mut Isolate, argument: DirectHandle<Object>) -> Maybe<f64> {
     // 1. Let number be ? ToNumber(argument).
-    let mut number = DirectHandleHeapNumber::new();
+    let mut number = DirectHandle::<Number>::new();
     if !Object::to_number_object_direct_handle(isolate, argument).to(&raw mut number) {
         return Maybe::<f64>::from_null_maybe_type_f64(NULL_MAYBE);
     }
-    let number_double = Object::number_value(number.deref_3());
+    let number_double = Object::number_value(number.deref_2());
     // 2. If number is NaN, +∞𝔽 or -∞𝔽, throw a RangeError exception.
     if !isfinite_f64(number_double) {
         Isolate::throw(
@@ -1878,7 +1775,7 @@ pub unsafe fn to_integer_with_truncation(isolate: *mut Isolate, argument: Direct
         return Maybe::<f64>::from_null_maybe_type_f64(NULL_MAYBE);
     }
     // 3. Return truncate(number).
-    just_move::<f64>(rt::math::trunc(number_double))
+    just::<f64>(rt::math::trunc(number_double))
 }
 
 pub unsafe fn to_integer_with_truncation_plain(p0: *mut Isolate, p1: usize) -> Maybe<f64> {
@@ -1888,7 +1785,7 @@ pub unsafe fn to_integer_with_truncation_plain(p0: *mut Isolate, p1: usize) -> M
 /// Same as to_integer_with_truncation, but returns 0 when undefined
 pub unsafe fn to_integer_with_truncation_or_zero(isolate: *mut Isolate, argument: DirectHandle<Object>) -> Maybe<f64> {
     if is_undefined_object(argument.deref_object()) {
-        return just_move::<f64>(0.0);
+        return just::<f64>(0.0);
     }
     to_integer_with_truncation(isolate, argument)
 }
@@ -1924,7 +1821,7 @@ pub unsafe fn to_positive_integer_with_truncation(isolate: *mut Isolate, argumen
         return Maybe::<f64>::from_null_maybe_type_f64(NULL_MAYBE);
     }
     // 3. Return integer.
-    just::<f64>(integer)
+    just_copy::<f64>(integer)
 }
 
 pub unsafe fn to_positive_integer_with_truncation_plain(p0: *mut Isolate, p1: usize) -> Maybe<f64> {
@@ -1960,7 +1857,7 @@ pub unsafe fn get_i128_from_bigint(isolate: *mut Isolate, bigint: DirectHandle<B
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
     }
     let mut words: [usize; 2] = [0, 0];
     let mut word_count: u32 = 2;
@@ -1991,7 +1888,7 @@ pub unsafe fn get_i128_from_bigint(isolate: *mut Isolate, bigint: DirectHandle<B
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
     }
     let mut high = words[1];
     if sign_bit == 1 {
@@ -2020,9 +1917,9 @@ pub unsafe fn get_i128_from_bigint(isolate: *mut Isolate, bigint: DirectHandle<B
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
     }
-    just::<I128Nanoseconds>(ns)
+    just_copy::<I128Nanoseconds>(ns)
 }
 
 pub static NS_OUT_OF_RANGE: rt::Const<[i8; 26]> = rt::Const::new(rt::chars(b"Nanoseconds out of range."));
@@ -2136,14 +2033,14 @@ pub unsafe fn is_valid_iso_date(year: f64, month: f64, day: f64) -> bool {
     true
 }
 
-pub unsafe fn to_month_code_plain(p0: *mut Maybe<basic_string<i8>>, p1: *mut Isolate, p2: usize) {
+pub unsafe fn to_month_code_plain(p0: *mut Maybe<string>, p1: *mut Isolate, p2: usize) {
     to_month_code(p0, p1, rt::same_bytes(p2))
 }
 
 // ====== Options getters ======
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-tomonthcode
-pub unsafe fn to_month_code(ret: *mut Maybe<basic_string<i8>>, isolate: *mut Isolate, argument: DirectHandle<Object>) {
+pub unsafe fn to_month_code(ret: *mut Maybe<string>, isolate: *mut Isolate, argument: DirectHandle<Object>) {
     // 1. Let monthCode be ?ToPrimitive(argument, string).
     let mut mc_prim = DirectHandle::<Object>::new();
     if is_js_receiver(argument.deref_object()) {
@@ -2154,7 +2051,7 @@ pub unsafe fn to_month_code(ret: *mut Maybe<basic_string<i8>>, isolate: *mut Iso
         )
         .to(&raw mut mc_prim)
         {
-            Maybe::<basic_string<i8>>::construct_from_null_maybe_type(ret, NULL_MAYBE);
+            *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
             return;
         }
     } else {
@@ -2181,56 +2078,52 @@ pub unsafe fn to_month_code(ret: *mut Maybe<basic_string<i8>>, isolate: *mut Iso
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        Maybe::<basic_string<i8>>::construct_from_null_maybe_type(ret, NULL_MAYBE);
+        *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
         return;
     }
     rt::object!(
-        basic_string<i8>,
+        string,
         month_code =
             String::to_std_string(cast::<TaggedObject, Tagged<String>, String, Object>(mc_prim.deref_object()).arrow())
     );
     // 3. If the length of monthCode is not 3 or 4, throw a RangeError exception.
-    if <basic_string<i8>>::size(month_code) != 3 && <basic_string<i8>>::size(month_code) != 4 {
+    if string::size(month_code) != 3 && string::size(month_code) != 4 {
         throw_new_error_2!(isolate, ret);
     }
     // 4. If the first code unit of monthCode is not 0x004D (LATIN CAPITAL LETTER
     // M), throw a range_error exception.
-    if *<basic_string<i8>>::index_mut(month_code, 0) as u8 != b'M' {
+    if *string::index_mut(month_code, 0) as u8 != b'M' {
         throw_new_error_2!(isolate, ret);
     }
     // 5. If the second code unit of monthCode is not in the inclusive interval
     // from 0x0030 (DIGIT ZERO) to 0x0039 (DIGIT NINE), throw a range_error
     // exception.
-    if *<basic_string<i8>>::index_mut(month_code, 1) < b'0' as i8
-        || *<basic_string<i8>>::index_mut(month_code, 1) > b'9' as i8
-    {
+    if *string::index_mut(month_code, 1) < b'0' as i8 || *string::index_mut(month_code, 1) > b'9' as i8 {
         throw_new_error_2!(isolate, ret);
     }
     // 6. If the third code unit of monthCode is not in the inclusive interval
     // from 0x0030 (DIGIT ZERO) to 0x0039 (DIGIT NINE), throw a range_error
     // exception.
-    if *<basic_string<i8>>::index_mut(month_code, 2) < b'0' as i8
-        || *<basic_string<i8>>::index_mut(month_code, 2) > b'9' as i8
-    {
+    if *string::index_mut(month_code, 2) < b'0' as i8 || *string::index_mut(month_code, 2) > b'9' as i8 {
         throw_new_error_2!(isolate, ret);
     }
     // 7. If the length of monthCode is 4 and the fourth code unit of monthCode is
     // not 0x004C (LATIN CAPITAL LETTER L), throw a range_error exception.
-    if <basic_string<i8>>::size(month_code) == 4 && *<basic_string<i8>>::index_mut(month_code, 3) as u8 != b'L' {
+    if string::size(month_code) == 4 && *string::index_mut(month_code, 3) as u8 != b'L' {
         throw_new_error_2!(isolate, ret);
     }
     // 8. Let monthCodeDigits be the substring of monthCode from 1 to 3.
     // 9. Let monthCodeInteger be ℝ(StringToNumber(monthCodeDigits)).
     // 10. If monthCodeInteger is 0 and the length of monthCode is not 4, throw a
     // range_error exception.
-    if *<basic_string<i8>>::index_mut(month_code, 1) as u8 == b'0'
-        && *<basic_string<i8>>::index_mut(month_code, 2) as u8 == b'0'
-        && <basic_string<i8>>::size(month_code) != 4
+    if *string::index_mut(month_code, 1) as u8 == b'0'
+        && *string::index_mut(month_code, 2) as u8 == b'0'
+        && string::size(month_code) != 4
     {
         throw_new_error_2!(isolate, ret);
     }
     // 11. Return monthCode.
-    just_2::<basic_string<i8>>(ret, month_code);
+    just_copy_3::<string>(ret, month_code);
 }
 
 pub static MONTH_CODE_OUT_OF_RANGE: rt::Const<[i8; 25]> = rt::Const::new(rt::chars(b"Month code out of range."));
@@ -2245,7 +2138,7 @@ pub unsafe fn to_temporal_overflow_handle_undefined(
     let mut options = DirectHandle::<Object>::new();
     // Default is "constrain"
     if !maybe_options.to_handle(&raw mut options) || is_undefined_object(options.deref_object()) {
-        return just_move::<ArithmeticOverflow>(ArithmeticOverflow::from_arithmetic_overflow_value(
+        return just::<ArithmeticOverflow>(ArithmeticOverflow::from_arithmetic_overflow_value(
             ArithmeticOverflow::CONSTRAIN,
         ));
     }
@@ -2256,7 +2149,7 @@ pub unsafe fn to_temporal_overflow_handle_undefined(
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_internalized_string_string(
+                Factory::new_type_error_with_2_args_internalized_string_string(
                     Isolate::factory(isolate),
                     MessageTemplate::TemporalWithArg,
                     Factory::new_string_from_static_chars::<23>(
@@ -2282,29 +2175,17 @@ pub unsafe fn to_temporal_overflow_handle_undefined(
         cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(options),
         DirectHandle::<String>::from_handle_internalized_string(overflow_ident),
         method_name,
-        SpanStringViewBasicStringViewConst::from_array_arr::<2>(&to_array_2::<
-            *const [basic_string_view<i8, CharTraitsI8>; 2],
-            basic_string_view<i8, CharTraitsI8>,
-        >(&[
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"constrain".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"reject".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-        ])),
-        span::<ArithmeticOverflow, *const ArithmeticOverflow>::from_array_arr::<2>(&to_array_2::<
+        span::<string_view, *const string_view>::from_array::<2>(&to_array_2::<*const [string_view; 2], string_view>(
+            &[string_view::of(c"constrain"), string_view::of(c"reject")],
+        )),
+        span::<ArithmeticOverflow, *const ArithmeticOverflow>::from_array::<2>(&to_array_2::<
             *mut [ArithmeticOverflow; 2],
             ArithmeticOverflow,
         >(&mut [
             ArithmeticOverflow::from_arithmetic_overflow_value(ArithmeticOverflow::CONSTRAIN),
             ArithmeticOverflow::from_arithmetic_overflow_value(ArithmeticOverflow::REJECT),
         ])),
-        optional::<ArithmeticOverflow>::from_v_4(ArithmeticOverflow::CONSTRAIN),
+        optional::<ArithmeticOverflow>::from_v_5(ArithmeticOverflow::CONSTRAIN),
     )
 }
 
@@ -2328,22 +2209,13 @@ pub unsafe fn get_direction_option(
                 ),
             ),
             method_name,
-            SpanStringViewBasicStringViewConst::from_array_arr::<2>(&to_array_2::<
-                *const [basic_string_view<i8, CharTraitsI8>; 2],
-                basic_string_view<i8, CharTraitsI8>,
-            >(&[
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"next".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"previous".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-            ])),
-            span::<TransitionDirection, *const TransitionDirection>::from_array_arr::<2>(&to_array_2::<
+            span::<string_view, *const string_view>::from_array::<2>(
+                &to_array_2::<*const [string_view; 2], string_view>(&[
+                    string_view::of(c"next"),
+                    string_view::of(c"previous"),
+                ]),
+            ),
+            span::<TransitionDirection, *const TransitionDirection>::from_array::<2>(&to_array_2::<
                 *mut [TransitionDirection; 2],
                 TransitionDirection,
             >(&mut [
@@ -2356,7 +2228,7 @@ pub unsafe fn get_direction_option(
     ) {
         return Maybe::<TransitionDirection>::from_null_maybe_type(NULL_MAYBE);
     }
-    just::<TransitionDirection>(dir)
+    just_copy::<TransitionDirection>(dir)
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-gettemporaldisambiguationoption
@@ -2368,7 +2240,7 @@ pub unsafe fn get_temporal_disambiguation_option_handle_undefined(
 ) -> Maybe<Disambiguation> {
     // Default is "compatible"
     if is_undefined_object(options.deref_object()) {
-        return just_move::<Disambiguation>(Disambiguation::from_disambiguation_value(Disambiguation::COMPATIBLE));
+        return just::<Disambiguation>(Disambiguation::from_disambiguation_value(Disambiguation::COMPATIBLE));
     }
     let disambiguation_ident = FactoryBase::<Factory>::disambiguation_string::<Isolate>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2378,7 +2250,7 @@ pub unsafe fn get_temporal_disambiguation_option_handle_undefined(
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_internalized_string_string(
+                Factory::new_type_error_with_2_args_internalized_string_string(
                     Isolate::factory(isolate),
                     MessageTemplate::TemporalWithArg,
                     Factory::new_string_from_static_chars::<23>(
@@ -2404,32 +2276,15 @@ pub unsafe fn get_temporal_disambiguation_option_handle_undefined(
         cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(options),
         DirectHandle::<String>::from_handle_internalized_string(disambiguation_ident),
         method_name,
-        SpanStringViewBasicStringViewConst::from_array_arr::<4>(&to_array_4::<
-            *const [basic_string_view<i8, CharTraitsI8>; 4],
-            basic_string_view<i8, CharTraitsI8>,
-        >(&[
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"compatible".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"earlier".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"later".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"reject".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-        ])),
-        span::<Disambiguation, *const Disambiguation>::from_array_arr::<4>(&to_array_4::<
+        span::<string_view, *const string_view>::from_array::<4>(&to_array_4::<*const [string_view; 4], string_view>(
+            &[
+                string_view::of(c"compatible"),
+                string_view::of(c"earlier"),
+                string_view::of(c"later"),
+                string_view::of(c"reject"),
+            ],
+        )),
+        span::<Disambiguation, *const Disambiguation>::from_array::<4>(&to_array_4::<
             *mut [Disambiguation; 4],
             Disambiguation,
         >(&mut [
@@ -2438,7 +2293,7 @@ pub unsafe fn get_temporal_disambiguation_option_handle_undefined(
             Disambiguation::from_disambiguation_value(Disambiguation::LATER),
             Disambiguation::from_disambiguation_value(Disambiguation::REJECT),
         ])),
-        optional::<Disambiguation>::from_v_4(Disambiguation::COMPATIBLE),
+        optional::<Disambiguation>::from_v_5(Disambiguation::COMPATIBLE),
     )
 }
 
@@ -2452,7 +2307,7 @@ pub unsafe fn get_temporal_offset_option_handle_undefined(
 ) -> Maybe<OffsetDisambiguation> {
     // Default is fallback
     if is_undefined_object(options.deref_object()) {
-        return just::<OffsetDisambiguation>(fallback);
+        return just_copy::<OffsetDisambiguation>(fallback);
     }
     let offset_ident =
         FactoryBase::<Factory>::offset_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2461,7 +2316,7 @@ pub unsafe fn get_temporal_offset_option_handle_undefined(
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_internalized_string_string(
+                Factory::new_type_error_with_2_args_internalized_string_string(
                     Isolate::factory(isolate),
                     MessageTemplate::TemporalWithArg,
                     Factory::new_string_from_static_chars::<23>(
@@ -2487,28 +2342,15 @@ pub unsafe fn get_temporal_offset_option_handle_undefined(
         cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(options),
         DirectHandle::<String>::from_handle_internalized_string(offset_ident),
         method_name,
-        SpanStringViewBasicStringViewConst::from_array_arr::<4>(&to_array_4::<
-            *const [basic_string_view<i8, CharTraitsI8>; 4],
-            basic_string_view<i8, CharTraitsI8>,
-        >(&[
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"prefer".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> { __data: c"use".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ignore".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"reject".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-        ])),
-        span::<OffsetDisambiguation, *const OffsetDisambiguation>::from_array_arr::<4>(&to_array_4::<
+        span::<string_view, *const string_view>::from_array::<4>(&to_array_4::<*const [string_view; 4], string_view>(
+            &[
+                string_view::of(c"prefer"),
+                string_view::of(c"use"),
+                string_view::of(c"ignore"),
+                string_view::of(c"reject"),
+            ],
+        )),
+        span::<OffsetDisambiguation, *const OffsetDisambiguation>::from_array::<4>(&to_array_4::<
             *mut [OffsetDisambiguation; 4],
             OffsetDisambiguation,
         >(&mut [
@@ -2544,7 +2386,7 @@ pub unsafe fn get_temporal_fractional_second_digits_option(
     }
     // 2. If digitsValue is undefined, return auto.
     if is_undefined_object(digits_val.deref_object()) {
-        return just::<Precision>(auto_val);
+        return just_copy::<Precision>(auto_val);
     }
     // 3. If digitsValue is not a Number, then
     if !is_number(digits_val.deref_object()) {
@@ -2581,10 +2423,10 @@ pub unsafe fn get_temporal_fractional_second_digits_option(
             return Maybe::<Precision>::from_null_maybe_type(NULL_MAYBE);
         }
         //  b. Return auto.
-        return just::<Precision>(auto_val);
+        return just_copy::<Precision>(auto_val);
     }
     // 4. If digitsValue is NaN, +∞𝔽, or -∞𝔽, throw a RangeError exception.
-    let digits_num = cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(digits_val.deref_object());
+    let digits_num = cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(digits_val.deref_object());
     let digits_float = Object::number_value(digits_num);
     if isnan_f64(digits_float) || isinf_f64(digits_float) {
         Isolate::throw(
@@ -2630,7 +2472,7 @@ pub unsafe fn get_temporal_fractional_second_digits_option(
         return Maybe::<Precision>::from_null_maybe_type(NULL_MAYBE);
     }
     let clamped = cast_integral_double_u8(digit_count);
-    just_move::<Precision>(Precision { is_minute: false, precision: optional::<u8>::from_v_ref(clamped) })
+    just::<Precision>(Precision { is_minute: false, precision: optional::<u8>::from_v_ref(clamped) })
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalunitvaluedoption
@@ -2662,18 +2504,15 @@ pub unsafe fn get_temporal_unit_valued_option(
     // defaultValue).
 
     let mut value = optional::<u32>::new_2();
-    if !Maybe::<optional<u32>>::to_optional_ptr(
+    if !Maybe::<optional<u32>>::to_optional(
         &get_string_option_string_view_unit_value(
             isolate,
             normalized_options,
             key,
             method_name,
-            SpanStringViewBasicStringViewConst::from_array_arr::<21>(GET_TEMPORAL_UNIT_VALUED_OPTION_STRS.p()),
-            SpanUnitValue::from_array_arr::<21>(GET_TEMPORAL_UNIT_VALUED_OPTION_ENUMS.p()),
-            {
-                rt::local!(v = optional::<optional<u32>>::construct_from_optional(&raw const wrapped_default));
-                *v
-            },
+            span::<string_view, *const string_view>::from_array::<21>(GET_TEMPORAL_UNIT_VALUED_OPTION_STRS.p()),
+            span::<optional<u32>, *const optional<u32>>::from_array::<21>(GET_TEMPORAL_UNIT_VALUED_OPTION_ENUMS.p()),
+            optional::<optional<u32>>::from_optional_copy(&raw const wrapped_default),
         ),
         &raw mut value,
     ) {
@@ -2685,9 +2524,9 @@ pub unsafe fn get_temporal_unit_valued_option(
     // row with value in its "Singular property name" or "Plural property name"
     // column.
     if value.base.base.base.base.base.has_value() {
-        just_move::<optional<Unit>>(optional::<Unit>::from_v(Unit::new(*optional::<u32>::value_mut(&raw mut value))))
+        just::<optional<Unit>>(optional::<Unit>::from_v(Unit::new(*optional::<u32>::value_mut(&raw mut value))))
     } else {
-        just_move::<optional<Unit>>(optional::<Unit>::from_nullopt_t(NULLOPT))
+        just::<optional<Unit>>(optional::<Unit>::from_nullopt_t(NULLOPT))
     }
 }
 
@@ -2698,375 +2537,353 @@ pub unsafe fn get_temporal_unit_valued_option(
 // 3. NOTE: For each singular Temporal unit name that is contained within
 // allowedStrings, the corresponding plural name is also contained within it.
 
-pub static GET_TEMPORAL_UNIT_VALUED_OPTION_STRS: rt::Const<ArrayStringView21> = rt::Const::new(ArrayStringView21 {
-    __elems: [
-        basic_string_view::<i8, CharTraitsI8> { __data: c"year".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"month".as_ptr(), __size: 5, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"week".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"day".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"hour".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"minute".as_ptr(), __size: 6, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"second".as_ptr(), __size: 6, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"millisecond".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"microsecond".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"nanosecond".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"auto".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"years".as_ptr(), __size: 5, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"months".as_ptr(), __size: 6, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"weeks".as_ptr(), __size: 5, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"days".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"hours".as_ptr(), __size: 5, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"minutes".as_ptr(), __size: 7, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"seconds".as_ptr(), __size: 7, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"milliseconds".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"microseconds".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"nanoseconds".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-    ],
-});
+pub static GET_TEMPORAL_UNIT_VALUED_OPTION_STRS: rt::Const<array<string_view, 21>> =
+    rt::Const::new(array::<string_view, 21> {
+        __elems: [
+            string_view::of(c"year"),
+            string_view::of(c"month"),
+            string_view::of(c"week"),
+            string_view::of(c"day"),
+            string_view::of(c"hour"),
+            string_view::of(c"minute"),
+            string_view::of(c"second"),
+            string_view::of(c"millisecond"),
+            string_view::of(c"microsecond"),
+            string_view::of(c"nanosecond"),
+            string_view::of(c"auto"),
+            string_view::of(c"years"),
+            string_view::of(c"months"),
+            string_view::of(c"weeks"),
+            string_view::of(c"days"),
+            string_view::of(c"hours"),
+            string_view::of(c"minutes"),
+            string_view::of(c"seconds"),
+            string_view::of(c"milliseconds"),
+            string_view::of(c"microseconds"),
+            string_view::of(c"nanoseconds"),
+        ],
+    });
 
-pub static GET_TEMPORAL_UNIT_VALUED_OPTION_ENUMS: rt::Const<ArrayUnitValue> = rt::Const::new(ArrayUnitValue {
-    __elems: [
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::YEAR, __engaged: true },
-                                _of: std::marker::PhantomData,
+pub static GET_TEMPORAL_UNIT_VALUED_OPTION_ENUMS: rt::Const<array<optional<u32>, 21>> =
+    rt::Const::new(array::<optional<u32>, 21> {
+        __elems: [
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::YEAR, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::MONTH, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::MONTH, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::WEEK, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::WEEK, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::DAY, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::DAY, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::HOUR, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::HOUR, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::MINUTE, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::MINUTE, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::SECOND, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::SECOND, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::MILLISECOND, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::MILLISECOND, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::MICROSECOND, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::MICROSECOND, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::NANOSECOND, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::NANOSECOND, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::AUTO, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::AUTO, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::YEAR, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::YEAR, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::MONTH, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::MONTH, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::WEEK, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::WEEK, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::DAY, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::DAY, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::HOUR, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::HOUR, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::MINUTE, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::MINUTE, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::SECOND, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::SECOND, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::MILLISECOND, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::MILLISECOND, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::MICROSECOND, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::MICROSECOND, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-        optional::<u32> {
-            base: __optional_move_assign_base::<u32> {
-                base: __optional_copy_assign_base::<u32> {
-                    base: OptionalMoveBaseUnitValue {
-                        base: __optional_copy_base::<u32> {
-                            base: OptionalStorageBaseUnitValue {
-                                base: OptionalDestructBaseTrue::<u32> { __val: Unit::NANOSECOND, __engaged: true },
-                                _of: std::marker::PhantomData,
+            optional::<u32> {
+                base: OptionalMoveAssignBaseTrue::<u32> {
+                    base: OptionalCopyAssignBaseTrue::<u32> {
+                        base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>> {
+                            base: __optional_copy_base::<u32> {
+                                base: __optional_storage_base::<u32, OptionalDestructBaseTrue<u32>> {
+                                    base: OptionalDestructBaseTrue::<u32> { __val: Unit::NANOSECOND, __engaged: true },
+                                    _of: std::marker::PhantomData,
+                                },
                             },
+                            _of: std::marker::PhantomData,
                         },
-                        _of: std::marker::PhantomData,
                     },
                 },
             },
-        },
-    ],
-});
+        ],
+    });
 
 pub unsafe fn validate_temporal_unit_value(
     isolate: *mut Isolate,
@@ -3167,21 +2984,16 @@ pub unsafe fn validate_temporal_unit_value(
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-canonicalizecalendar
 pub unsafe fn canonicalize_calendar(isolate: *mut Isolate, calendar: DirectHandle<String>) -> Maybe<AnyCalendarKind> {
-    rt::object!(basic_string<i8>, s = String::to_std_string(calendar.arrow().arrow().arrow()));
+    rt::object!(string, s = String::to_std_string(calendar.arrow().arrow().arrow()));
     // 2. If calendars does not contain the ASCII-lowercase of id, throw a
     // range_error exception.
-    transform_i8_fn(
-        <basic_string<i8>>::begin(s),
-        <basic_string<i8>>::end(s),
-        <basic_string<i8>>::begin(s),
-        Some(tolower),
-    );
-    let mut cal = AnyCalendarKind::get_for_str(<basic_string<i8>>::to_string_view(s));
+    transform(string::begin_mut(s), string::end_mut(s), string::begin_mut(s), Some(tolower));
+    let mut cal = AnyCalendarKind::get_for_str(string::to_string_view(s));
     if !cal.base.base.base.base.base.has_value() {
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_args_handle::<DirectHandle<String>, String>(
+                Factory::new_range_error_with_2_args::<DirectHandle<String>, String>(
                     Isolate::factory(isolate),
                     MessageTemplate::TemporalWithArg,
                     Factory::new_string_from_static_chars::<22>(
@@ -3202,7 +3014,7 @@ pub unsafe fn canonicalize_calendar(isolate: *mut Isolate, calendar: DirectHandl
     }
     // Other steps unnecessary, we're not storing these as -u- values but rather
     // as enums.
-    just::<AnyCalendarKind>(*optional::<AnyCalendarKind>::value_mut(&raw mut cal))
+    just_copy::<AnyCalendarKind>(*optional::<AnyCalendarKind>::value_mut(&raw mut cal))
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-getroundingincrementoption
@@ -3223,16 +3035,16 @@ pub unsafe fn get_rounding_increment_option(
     )
     .to_direct_handle(&raw mut value)
     {
-        return Maybe::from_null_maybe_type_null_maybe_type_3(NULL_MAYBE);
+        return Maybe::<u32>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
     }
     // 2. If value is undefined, return 1𝔽.
     if is_undefined_object(value.deref_object()) {
-        return just_move::<u32>(1);
+        return just::<u32>(1);
     }
     // 3. Let integerIncrement be ? ToIntegerWithTruncation(value).
     let mut integer_increment = 0.0f64;
     if !Maybe::<f64>::to(&to_integer_with_truncation(isolate, value), &raw mut integer_increment) {
-        return Maybe::from_null_maybe_type_null_maybe_type_3(NULL_MAYBE);
+        return Maybe::<u32>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
     }
     // 4. If integerIncrement < 1 or integerIncrement > 10**9, throw a RangeError
     // exception.
@@ -3256,9 +3068,9 @@ pub unsafe fn get_rounding_increment_option(
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Maybe::from_null_maybe_type_null_maybe_type_3(NULL_MAYBE);
+        return Maybe::<u32>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
     }
-    just_move::<u32>(rt::f64_to_u32(integer_increment))
+    just::<u32>(rt::f64_to_u32(integer_increment))
 }
 
 /// sec-temporal-getroundingmodeoption
@@ -3281,54 +3093,18 @@ pub unsafe fn get_rounding_mode_option(
             ),
         ),
         method_name,
-        SpanStringViewBasicStringViewConst::from_array_arr::<9>(&to_array(&[
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ceil".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"floor".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"expand".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"trunc".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"halfCeil".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"halfFloor".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"halfExpand".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"halfTrunc".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"halfEven".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
+        span::<string_view, *const string_view>::from_array::<9>(&to_array(&[
+            string_view::of(c"ceil"),
+            string_view::of(c"floor"),
+            string_view::of(c"expand"),
+            string_view::of(c"trunc"),
+            string_view::of(c"halfCeil"),
+            string_view::of(c"halfFloor"),
+            string_view::of(c"halfExpand"),
+            string_view::of(c"halfTrunc"),
+            string_view::of(c"halfEven"),
         ])),
-        span::<RoundingMode, *const RoundingMode>::from_array_arr::<9>(GET_ROUNDING_MODE_OPTION_VALUES.p()),
+        span::<RoundingMode, *const RoundingMode>::from_array::<9>(GET_ROUNDING_MODE_OPTION_VALUES.p()),
         optional::<RoundingMode>::from_v_ref(fallback),
     )
 }
@@ -3369,23 +3145,11 @@ pub unsafe fn get_temporal_show_offset_option(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         method_name,
-        SpanStringViewBasicStringViewConst::from_array_arr::<2>(&to_array_2::<
-            *const [basic_string_view<i8, CharTraitsI8>; 2],
-            basic_string_view<i8, CharTraitsI8>,
-        >(&[
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"auto".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"never".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-        ])),
-        span::<DisplayOffset, *const DisplayOffset>::from_array_arr::<2>(GET_TEMPORAL_SHOW_OFFSET_OPTION_VALUES.p()),
-        optional::<DisplayOffset>::from_v_4(DisplayOffset::AUTO),
+        span::<string_view, *const string_view>::from_array::<2>(&to_array_2::<*const [string_view; 2], string_view>(
+            &[string_view::of(c"auto"), string_view::of(c"never")],
+        )),
+        span::<DisplayOffset, *const DisplayOffset>::from_array::<2>(GET_TEMPORAL_SHOW_OFFSET_OPTION_VALUES.p()),
+        optional::<DisplayOffset>::from_v_5(DisplayOffset::AUTO),
     )
 }
 
@@ -3417,30 +3181,13 @@ pub unsafe fn get_temporal_show_time_zone_name_option(
             ),
         ),
         method_name,
-        SpanStringViewBasicStringViewConst::from_array_arr::<3>(&to_array_3::<
-            *const [basic_string_view<i8, CharTraitsI8>; 3],
-            basic_string_view<i8, CharTraitsI8>,
-        >(&[
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"auto".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"never".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"critical".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
-        ])),
-        span::<DisplayTimeZone, *const DisplayTimeZone>::from_array_arr::<3>(
+        span::<string_view, *const string_view>::from_array::<3>(&to_array_3::<*const [string_view; 3], string_view>(
+            &[string_view::of(c"auto"), string_view::of(c"never"), string_view::of(c"critical")],
+        )),
+        span::<DisplayTimeZone, *const DisplayTimeZone>::from_array::<3>(
             GET_TEMPORAL_SHOW_TIME_ZONE_NAME_OPTION_VALUES.p(),
         ),
-        optional::<DisplayTimeZone>::from_v_4(DisplayTimeZone::AUTO),
+        optional::<DisplayTimeZone>::from_v_5(DisplayTimeZone::AUTO),
     )
 }
 
@@ -3476,7 +3223,7 @@ pub unsafe fn get_difference_settings_without_checks(
     // 2. Let largestUnit be ? GetTemporalUnitValuedOption(options, "largestUnit",
     // unset).
     let mut largest_unit = optional::<Unit>::new();
-    if !Maybe::<optional<Unit>>::to_optional_ptr(
+    if !Maybe::<optional<Unit>>::to_optional(
         &get_temporal_unit_valued_option(
             isolate,
             options,
@@ -3513,7 +3260,7 @@ pub unsafe fn get_difference_settings_without_checks(
     // 9. Let smallestUnit be ? GetTemporalUnitValuedOption(options,
     // "smallestUnit", unset).
     let mut smallest_unit = optional::<Unit>::new();
-    if !Maybe::<optional<Unit>>::to_optional_ptr(
+    if !Maybe::<optional<Unit>>::to_optional(
         &get_temporal_unit_valued_option(
             isolate,
             options,
@@ -3529,7 +3276,7 @@ pub unsafe fn get_difference_settings_without_checks(
     }
     // remaining steps are validation, to be performed later
 
-    just_move_4::<DifferenceSettings>(&mut DifferenceSettings {
+    just_4::<DifferenceSettings>(&mut DifferenceSettings {
         largest_unit,
         smallest_unit,
         rounding_mode: optional::<RoundingMode>::from_v_ref(rounding_mode),
@@ -3554,32 +3301,15 @@ pub unsafe fn get_temporal_show_calendar_name_option(
             ),
         ),
         method_name,
-        SpanStringViewBasicStringViewConst::from_array_arr::<4>(&to_array_4::<
-            *const [basic_string_view<i8, CharTraitsI8>; 4],
-            basic_string_view<i8, CharTraitsI8>,
-        >(&[
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"auto".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"always".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"never".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"critical".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
-        ])),
-        span::<DisplayCalendar, *const DisplayCalendar>::from_array_arr::<4>(&to_array_4::<
+        span::<string_view, *const string_view>::from_array::<4>(&to_array_4::<*const [string_view; 4], string_view>(
+            &[
+                string_view::of(c"auto"),
+                string_view::of(c"always"),
+                string_view::of(c"never"),
+                string_view::of(c"critical"),
+            ],
+        )),
+        span::<DisplayCalendar, *const DisplayCalendar>::from_array::<4>(&to_array_4::<
             *mut [DisplayCalendar; 4],
             DisplayCalendar,
         >(&mut [
@@ -3588,7 +3318,7 @@ pub unsafe fn get_temporal_show_calendar_name_option(
             DisplayCalendar::from_display_calendar_value(DisplayCalendar::NEVER),
             DisplayCalendar::from_display_calendar_value(DisplayCalendar::CRITICAL),
         ])),
-        optional::<DisplayCalendar>::from_v_4(DisplayCalendar::AUTO),
+        optional::<DisplayCalendar>::from_v_5(DisplayCalendar::AUTO),
     )
 }
 
@@ -3605,7 +3335,7 @@ pub unsafe fn extract_calendar_from(
     //
     // i. Return temporalCalendarLike.[[Calendar]].
     if is_js_temporal_plain_date(instance_type) {
-        return optional::from_v(Calendar::kind(PlainDate::calendar(CppGCManagedPtr::<PlainDate>::arrow(
+        return optional::from_v(Calendar::kind(PlainDate::calendar(CppGCManagedPtr::<PlainDate>::arrow_mut(
             &mut rt::scoped(JSTemporalPlainDate::wrapped_rust(
                 cast::<TaggedHeapObject, Tagged<JSTemporalPlainDate>, JSTemporalPlainDate, HeapObject>(calendar_like)
                     .arrow(),
@@ -3613,7 +3343,7 @@ pub unsafe fn extract_calendar_from(
             .0,
         ))));
     } else if is_js_temporal_plain_date_time(instance_type) {
-        return optional::from_v(Calendar::kind(PlainDateTime::calendar(CppGCManagedPtr::<PlainDateTime>::arrow(
+        return optional::from_v(Calendar::kind(PlainDateTime::calendar(CppGCManagedPtr::<PlainDateTime>::arrow_mut(
             &mut rt::scoped(JSTemporalPlainDateTime::wrapped_rust(
                 cast::<TaggedHeapObject, Tagged<JSTemporalPlainDateTime>, JSTemporalPlainDateTime, HeapObject>(
                     calendar_like,
@@ -3623,7 +3353,7 @@ pub unsafe fn extract_calendar_from(
             .0,
         ))));
     } else if is_js_temporal_plain_month_day(instance_type) {
-        return optional::from_v(Calendar::kind(PlainMonthDay::calendar(CppGCManagedPtr::<PlainMonthDay>::arrow(
+        return optional::from_v(Calendar::kind(PlainMonthDay::calendar(CppGCManagedPtr::<PlainMonthDay>::arrow_mut(
             &mut rt::scoped(JSTemporalPlainMonthDay::wrapped_rust(
                 cast::<TaggedHeapObject, Tagged<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay, HeapObject>(
                     calendar_like,
@@ -3633,17 +3363,19 @@ pub unsafe fn extract_calendar_from(
             .0,
         ))));
     } else if is_js_temporal_plain_year_month(instance_type) {
-        return optional::from_v(Calendar::kind(PlainYearMonth::calendar(CppGCManagedPtr::<PlainYearMonth>::arrow(
-            &mut rt::scoped(JSTemporalPlainYearMonth::wrapped_rust(
-                cast::<TaggedHeapObject, Tagged<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, HeapObject>(
-                    calendar_like,
-                )
-                .arrow(),
-            ))
-            .0,
-        ))));
+        return optional::from_v(Calendar::kind(PlainYearMonth::calendar(
+            CppGCManagedPtr::<PlainYearMonth>::arrow_mut(
+                &mut rt::scoped(JSTemporalPlainYearMonth::wrapped_rust(
+                    cast::<TaggedHeapObject, Tagged<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth, HeapObject>(
+                        calendar_like,
+                    )
+                    .arrow(),
+                ))
+                .0,
+            ),
+        )));
     } else if is_js_temporal_zoned_date_time(instance_type) {
-        return optional::from_v(Calendar::kind(ZonedDateTime::calendar(CppGCManagedPtr::<ZonedDateTime>::arrow(
+        return optional::from_v(Calendar::kind(ZonedDateTime::calendar(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
             &mut rt::scoped(JSTemporalZonedDateTime::wrapped_rust(
                 cast::<TaggedHeapObject, Tagged<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, HeapObject>(
                     calendar_like,
@@ -3674,7 +3406,7 @@ pub unsafe fn to_temporal_calendar_identifier(
             cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(calendar_like.deref_object()),
         );
         if cal_field.base.base.base.base.base.has_value() {
-            return just::<AnyCalendarKind>(*optional::<AnyCalendarKind>::value_mut(&raw mut cal_field));
+            return just_copy::<AnyCalendarKind>(*optional::<AnyCalendarKind>::value_mut(&raw mut cal_field));
         }
     }
     // 2. If temporalCalendarLike is not a String, throw a TypeError exception.
@@ -3701,16 +3433,16 @@ pub unsafe fn to_temporal_calendar_identifier(
         return Maybe::<AnyCalendarKind>::from_null_maybe_type(NULL_MAYBE);
     }
     rt::object!(
-        basic_string<i8>,
+        string,
         stdstr = String::to_std_string(
             cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(calendar_like).arrow().arrow().arrow()
         )
     );
     // 3. Let identifier be ?ParseTemporalCalendarString(temporalCalendarLike).
     // 4. Return ?CanonicalizeCalendar(identifier).
-    let mut kind = AnyCalendarKind::parse_temporal_calendar_string(<basic_string<i8>>::to_string_view(stdstr));
+    let mut kind = AnyCalendarKind::parse_temporal_calendar_string(string::to_string_view(stdstr));
     if kind.base.base.base.base.base.has_value() {
-        return just::<AnyCalendarKind>(*optional::<AnyCalendarKind>::value_mut(&raw mut kind));
+        return just_copy::<AnyCalendarKind>(*optional::<AnyCalendarKind>::value_mut(&raw mut kind));
     } else {
         Isolate::throw(
             isolate,
@@ -3752,7 +3484,7 @@ pub unsafe fn get_temporal_calendar_identifier_with_iso_default(
             cast::<Tagged<JSReceiver>, TaggedHeapObject, HeapObject, JSReceiver>(options.deref()),
         );
         if cal_field.base.base.base.base.base.has_value() {
-            return just::<AnyCalendarKind>(*optional::<AnyCalendarKind>::value_mut(&raw mut cal_field));
+            return just_copy::<AnyCalendarKind>(*optional::<AnyCalendarKind>::value_mut(&raw mut cal_field));
         }
     }
     // 2. Let calendarLike be ?Get(item, "calendar").
@@ -3771,7 +3503,7 @@ pub unsafe fn get_temporal_calendar_identifier_with_iso_default(
     // 3. If calendarLike is undefined, then
     if is_undefined_object(calendar.deref_object()) {
         // a. Return "iso8601".
-        return just_move::<AnyCalendarKind>(AnyCalendarKind::from_any_calendar_kind_value(AnyCalendarKind::ISO));
+        return just::<AnyCalendarKind>(AnyCalendarKind::from_any_calendar_kind_value(AnyCalendarKind::ISO));
     }
     to_temporal_calendar_identifier(isolate, calendar)
 }
@@ -3800,24 +3532,24 @@ pub unsafe fn generic_temporal_to_string<JSType: Copy, T: Copy>(
     args: DisplayCalendar,
 ) -> MaybeDirectHandle<String>
 where
-    JSType: WrappedRust<T>,
+    JSType: js_date_time_format::WrappedRust<T>,
 {
     rt::scoped!(
         CppGCManagedPtr<T>,
-        rust_object = <JSType as WrappedRust<T>>::wrapped_rust(val.arrow().arrow().arrow())
+        rust_object = <JSType as js_date_time_format::WrappedRust<T>>::wrapped_rust(val.arrow().arrow().arrow())
     );
     // This is currently inefficient, can be improved after
     // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
-    let mut output = rt::room!(basic_string<i8>);
+    let mut output = rt::room!(string);
     let object = CppGCManagedPtr::<T>::raw(&raw mut rust_object);
-    method.get::<unsafe fn(*mut basic_string<i8>, *const T, u32), _>(object)(
+    method.get::<unsafe fn(*mut string, *const T, u32), _>(object)(
         &raw mut output,
         method.adjust(object),
         rt::same_bytes(args),
     );
     let _output = rt::guard(&raw mut output);
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(&raw const output));
+    IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle::from_direct_handle(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
     )
@@ -3830,27 +3562,31 @@ pub unsafe fn generic_temporal_to_string_display_calendar_value<JSType: Copy, T:
     args: DisplayCalendarValue,
 ) -> MaybeDirectHandle<String>
 where
-    JSType: WrappedRust<T>,
+    JSType: js_date_time_format::WrappedRust<T>,
 {
     rt::scoped!(
         CppGCManagedPtr<T>,
-        rust_object = <JSType as WrappedRust<T>>::wrapped_rust(val.arrow().arrow().arrow())
+        rust_object = <JSType as js_date_time_format::WrappedRust<T>>::wrapped_rust(val.arrow().arrow().arrow())
     );
     // This is currently inefficient, can be improved after
     // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
-    let mut output = rt::room!(basic_string<i8>);
+    let mut output = rt::room!(string);
     let object = CppGCManagedPtr::<T>::raw(&raw mut rust_object);
-    method.get::<unsafe fn(*mut basic_string<i8>, *const T, u32), _>(object)(
+    method.get::<unsafe fn(*mut string, *const T, u32), _>(object)(
         &raw mut output,
         method.adjust(object),
         rt::same_bytes(DisplayCalendar::from_display_calendar_value(args)),
     );
     let _output = rt::guard(&raw mut output);
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(&raw const output));
+    IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle::from_direct_handle(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
     )
+}
+
+pub trait WrappedRust<T>: Sized {
+    unsafe fn wrapped_rust(this: *const Self) -> CppGCManagedPtr<T>;
 }
 
 /// Same as the above, but bubbles out Rust errors
@@ -3861,33 +3597,29 @@ pub unsafe fn generic_temporal_to_string_2<JSType: Copy, T: Copy>(
     args: ToStringRoundingOptions,
 ) -> MaybeDirectHandle<String>
 where
-    JSType: WrappedRust_2<T>,
+    JSType: WrappedRust<T>,
 {
     rt::scoped!(
         CppGCManagedPtr<T>,
-        rust_object = <JSType as WrappedRust_2<T>>::wrapped_rust(val.arrow().arrow().arrow())
+        rust_object = <JSType as WrappedRust<T>>::wrapped_rust(val.arrow().arrow().arrow())
     );
-    rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
+    rt::scoped!(string, output = string::new());
     // This is currently inefficient, can be improved after
     // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
-        rt::temp!(t, ResultString);
-        rt::temp!(t_2, Maybe<basic_string<i8>>);
+        rt::temp!(t, result<string, TemporalError, VariantString>);
+        rt::temp!(t_2, Maybe<string>);
         extract_rust_result_string(t_2.p(), isolate, {
             let object = CppGCManagedPtr::<T>::raw(&raw mut rust_object);
-            method.get::<unsafe fn(*mut ResultString, *const T, ToStringRoundingOptions), _>(object)(
-                t.p(),
-                method.adjust(object),
-                args,
-            );
+            method.get::<unsafe fn(*mut result<string, TemporalError, VariantString>, *const T, ToStringRoundingOptions), _>(object)(t.p(), method.adjust(object), args);
             t.live()
         });
-        !Maybe::<basic_string<i8>>::move_to(t_2.live(), output)
+        !Maybe::<string>::move_to(t_2.live(), &raw mut output)
     } {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(output));
+    IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle::from_direct_handle(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
     )
@@ -3898,20 +3630,20 @@ pub unsafe fn generic_temporal_to_string_nullopt_t(
     val: DirectHandle<JSTemporalInstant>,
     method: rt::MemberFn,
     args: nullopt_t,
-    args_5: ToStringRoundingOptions,
-    args_6: reference_wrapper,
+    args_2: ToStringRoundingOptions,
+    args_3: reference_wrapper,
 ) -> MaybeDirectHandle<String> {
     rt::scoped!(CppGCManagedPtr<Instant>, rust_object = JSTemporalInstant::wrapped_rust(val.arrow().arrow().arrow()));
-    rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
+    rt::scoped!(string, output = string::new());
     // This is currently inefficient, can be improved after
     // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
-        rt::temp!(t, ResultString);
-        rt::temp!(t_2, Maybe<basic_string<i8>>);
+        rt::temp!(t, result<string, TemporalError, VariantString>);
+        rt::temp!(t_2, Maybe<string>);
         extract_rust_result_string(t_2.p(), isolate, {
             let object = CppGCManagedPtr::<Instant>::raw(&raw mut rust_object);
             method.get::<unsafe fn(
-                *mut ResultString,
+                *mut result<string, TemporalError, VariantString>,
                 *const Instant,
                 optional<TimeZone>,
                 ToStringRoundingOptions,
@@ -3920,17 +3652,17 @@ pub unsafe fn generic_temporal_to_string_nullopt_t(
                 t.p(),
                 method.adjust(object),
                 optional::<TimeZone>::from_nullopt_t(args),
-                args_5,
-                args_6.to_provider_ref(),
+                args_2,
+                args_3.to_provider_ref(),
             );
             t.live()
         });
-        !Maybe::<basic_string<i8>>::move_to(t_2.live(), output)
+        !Maybe::<string>::move_to(t_2.live(), &raw mut output)
     } {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(output));
+    IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle::from_direct_handle(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
     )
@@ -3941,33 +3673,33 @@ pub unsafe fn generic_temporal_to_string_time_zone(
     val: DirectHandle<JSTemporalInstant>,
     method: rt::MemberFn,
     args: optional<TimeZone>,
-    args_5: ToStringRoundingOptions,
-    args_6: reference_wrapper,
+    args_2: ToStringRoundingOptions,
+    args_3: reference_wrapper,
 ) -> MaybeDirectHandle<String> {
     rt::scoped!(CppGCManagedPtr<Instant>, rust_object = JSTemporalInstant::wrapped_rust(val.arrow().arrow().arrow()));
-    rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
+    rt::scoped!(string, output = string::new());
     // This is currently inefficient, can be improved after
     // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
-        rt::temp!(t, ResultString);
-        rt::temp!(t_2, Maybe<basic_string<i8>>);
+        rt::temp!(t, result<string, TemporalError, VariantString>);
+        rt::temp!(t_2, Maybe<string>);
         extract_rust_result_string(t_2.p(), isolate, {
             let object = CppGCManagedPtr::<Instant>::raw(&raw mut rust_object);
             method.get::<unsafe fn(
-                *mut ResultString,
+                *mut result<string, TemporalError, VariantString>,
                 *const Instant,
                 optional<TimeZone>,
                 ToStringRoundingOptions,
                 *const Provider,
-            ), _>(object)(t.p(), method.adjust(object), args, args_5, args_6.to_provider_ref());
+            ), _>(object)(t.p(), method.adjust(object), args, args_2, args_3.to_provider_ref());
             t.live()
         });
-        !Maybe::<basic_string<i8>>::move_to(t_2.live(), output)
+        !Maybe::<string>::move_to(t_2.live(), &raw mut output)
     } {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(output));
+    IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle::from_direct_handle(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
     )
@@ -3978,34 +3710,34 @@ pub unsafe fn generic_temporal_to_string_to_string_rounding_options_display_cale
     val: DirectHandle<JSTemporalPlainDateTime>,
     method: rt::MemberFn,
     args: ToStringRoundingOptions,
-    args_5: DisplayCalendar,
+    args_2: DisplayCalendar,
 ) -> MaybeDirectHandle<String> {
     rt::scoped!(
         CppGCManagedPtr<PlainDateTime>,
         rust_object = JSTemporalPlainDateTime::wrapped_rust(val.arrow().arrow().arrow())
     );
-    rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
+    rt::scoped!(string, output = string::new());
     // This is currently inefficient, can be improved after
     // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
-        rt::temp!(t, ResultString);
-        rt::temp!(t_2, Maybe<basic_string<i8>>);
+        rt::temp!(t, result<string, TemporalError, VariantString>);
+        rt::temp!(t_2, Maybe<string>);
         extract_rust_result_string(t_2.p(), isolate, {
             let object = CppGCManagedPtr::<PlainDateTime>::raw(&raw mut rust_object);
-            method.get::<unsafe fn(*mut ResultString, *const PlainDateTime, ToStringRoundingOptions, u32), _>(object)(
-                t.p(),
-                method.adjust(object),
-                args,
-                rt::same_bytes(args_5),
-            );
+            method.get::<unsafe fn(
+                *mut result<string, TemporalError, VariantString>,
+                *const PlainDateTime,
+                ToStringRoundingOptions,
+                u32,
+            ), _>(object)(t.p(), method.adjust(object), args, rt::same_bytes(args_2));
             t.live()
         });
-        !Maybe::<basic_string<i8>>::move_to(t_2.live(), output)
+        !Maybe::<string>::move_to(t_2.live(), &raw mut output)
     } {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(output));
+    IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle::from_direct_handle(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
     )
@@ -4016,34 +3748,39 @@ pub unsafe fn generic_temporal_to_string_to_string_rounding_options_display_cale
     val: DirectHandle<JSTemporalPlainDateTime>,
     method: rt::MemberFn,
     args: ToStringRoundingOptions,
-    args_5: DisplayCalendarValue,
+    args_2: DisplayCalendarValue,
 ) -> MaybeDirectHandle<String> {
     rt::scoped!(
         CppGCManagedPtr<PlainDateTime>,
         rust_object = JSTemporalPlainDateTime::wrapped_rust(val.arrow().arrow().arrow())
     );
-    rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
+    rt::scoped!(string, output = string::new());
     // This is currently inefficient, can be improved after
     // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
-        rt::temp!(t, ResultString);
-        rt::temp!(t_2, Maybe<basic_string<i8>>);
+        rt::temp!(t, result<string, TemporalError, VariantString>);
+        rt::temp!(t_2, Maybe<string>);
         extract_rust_result_string(t_2.p(), isolate, {
             let object = CppGCManagedPtr::<PlainDateTime>::raw(&raw mut rust_object);
-            method.get::<unsafe fn(*mut ResultString, *const PlainDateTime, ToStringRoundingOptions, u32), _>(object)(
+            method.get::<unsafe fn(
+                *mut result<string, TemporalError, VariantString>,
+                *const PlainDateTime,
+                ToStringRoundingOptions,
+                u32,
+            ), _>(object)(
                 t.p(),
                 method.adjust(object),
                 args,
-                rt::same_bytes(DisplayCalendar::from_display_calendar_value(args_5)),
+                rt::same_bytes(DisplayCalendar::from_display_calendar_value(args_2)),
             );
             t.live()
         });
-        !Maybe::<basic_string<i8>>::move_to(t_2.live(), output)
+        !Maybe::<string>::move_to(t_2.live(), &raw mut output)
     } {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(output));
+    IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle::from_direct_handle(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
     )
@@ -4054,25 +3791,25 @@ pub unsafe fn generic_temporal_to_string_display_offset(
     val: DirectHandle<JSTemporalZonedDateTime>,
     method: rt::MemberFn,
     args: DisplayOffset,
-    args_5: DisplayTimeZone,
-    args_6: DisplayCalendar,
-    args_7: ToStringRoundingOptions,
-    args_8: reference_wrapper,
+    args_2: DisplayTimeZone,
+    args_3: DisplayCalendar,
+    args_4: ToStringRoundingOptions,
+    args_5: reference_wrapper,
 ) -> MaybeDirectHandle<String> {
     rt::scoped!(
         CppGCManagedPtr<ZonedDateTime>,
         rust_object = JSTemporalZonedDateTime::wrapped_rust(val.arrow().arrow().arrow())
     );
-    rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
+    rt::scoped!(string, output = string::new());
     // This is currently inefficient, can be improved after
     // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
-        rt::temp!(t, ResultString);
-        rt::temp!(t_2, Maybe<basic_string<i8>>);
+        rt::temp!(t, result<string, TemporalError, VariantString>);
+        rt::temp!(t_2, Maybe<string>);
         extract_rust_result_string(t_2.p(), isolate, {
             let object = CppGCManagedPtr::<ZonedDateTime>::raw(&raw mut rust_object);
             method.get::<unsafe fn(
-                *mut ResultString,
+                *mut result<string, TemporalError, VariantString>,
                 *const ZonedDateTime,
                 u32,
                 u32,
@@ -4083,19 +3820,19 @@ pub unsafe fn generic_temporal_to_string_display_offset(
                 t.p(),
                 method.adjust(object),
                 rt::same_bytes(args),
-                rt::same_bytes(args_5),
-                rt::same_bytes(args_6),
-                args_7,
-                args_8.to_provider_ref(),
+                rt::same_bytes(args_2),
+                rt::same_bytes(args_3),
+                args_4,
+                args_5.to_provider_ref(),
             );
             t.live()
         });
-        !Maybe::<basic_string<i8>>::move_to(t_2.live(), output)
+        !Maybe::<string>::move_to(t_2.live(), &raw mut output)
     } {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(output));
+    IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle::from_direct_handle(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
     )
@@ -4106,25 +3843,25 @@ pub unsafe fn generic_temporal_to_string_display_offset_value(
     val: DirectHandle<JSTemporalZonedDateTime>,
     method: rt::MemberFn,
     args: DisplayOffsetValue,
-    args_5: DisplayTimeZoneValue,
-    args_6: DisplayCalendarValue,
-    args_7: ToStringRoundingOptions,
-    args_8: reference_wrapper,
+    args_2: DisplayTimeZoneValue,
+    args_3: DisplayCalendarValue,
+    args_4: ToStringRoundingOptions,
+    args_5: reference_wrapper,
 ) -> MaybeDirectHandle<String> {
     rt::scoped!(
         CppGCManagedPtr<ZonedDateTime>,
         rust_object = JSTemporalZonedDateTime::wrapped_rust(val.arrow().arrow().arrow())
     );
-    rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
+    rt::scoped!(string, output = string::new());
     // This is currently inefficient, can be improved after
     // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
-        rt::temp!(t, ResultString);
-        rt::temp!(t_2, Maybe<basic_string<i8>>);
+        rt::temp!(t, result<string, TemporalError, VariantString>);
+        rt::temp!(t_2, Maybe<string>);
         extract_rust_result_string(t_2.p(), isolate, {
             let object = CppGCManagedPtr::<ZonedDateTime>::raw(&raw mut rust_object);
             method.get::<unsafe fn(
-                *mut ResultString,
+                *mut result<string, TemporalError, VariantString>,
                 *const ZonedDateTime,
                 u32,
                 u32,
@@ -4135,19 +3872,19 @@ pub unsafe fn generic_temporal_to_string_display_offset_value(
                 t.p(),
                 method.adjust(object),
                 rt::same_bytes(DisplayOffset::from_display_offset_value(args)),
-                rt::same_bytes(DisplayTimeZone::from_display_time_zone_value(args_5)),
-                rt::same_bytes(DisplayCalendar::from_display_calendar_value(args_6)),
-                args_7,
-                args_8.to_provider_ref(),
+                rt::same_bytes(DisplayTimeZone::from_display_time_zone_value(args_2)),
+                rt::same_bytes(DisplayCalendar::from_display_calendar_value(args_3)),
+                args_4,
+                args_5.to_provider_ref(),
             );
             t.live()
         });
-        !Maybe::<basic_string<i8>>::move_to(t_2.live(), output)
+        !Maybe::<string>::move_to(t_2.live(), &raw mut output)
     } {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(output));
+    IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const output));
     MaybeDirectHandle::from_direct_handle(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
     )
@@ -4157,11 +3894,11 @@ pub unsafe fn generic_temporal_to_string_display_offset_value(
 
 pub static NULL_PARTIAL_DATE: rt::Const<PartialDate> = rt::Const::new(PartialDate {
     year: optional::<i32> {
-        base: __optional_move_assign_base::<i32> {
-            base: __optional_copy_assign_base::<i32> {
-                base: OptionalMoveBaseUCollationResult {
+        base: OptionalMoveAssignBaseTrue::<i32> {
+            base: OptionalCopyAssignBaseTrue::<i32> {
+                base: OptionalMoveBaseTrue::<i32, __optional_copy_base<i32>> {
                     base: __optional_copy_base::<i32> {
-                        base: OptionalStorageBaseUCollationResult {
+                        base: __optional_storage_base::<i32, OptionalDestructBaseTrue<i32>> {
                             base: OptionalDestructBaseTrue::<i32> { __val: 0, __engaged: false },
                             _of: std::marker::PhantomData,
                         },
@@ -4172,11 +3909,11 @@ pub static NULL_PARTIAL_DATE: rt::Const<PartialDate> = rt::Const::new(PartialDat
         },
     },
     month: optional::<u8> {
-        base: __optional_move_assign_base::<u8> {
-            base: __optional_copy_assign_base::<u8> {
-                base: OptionalMoveBaseU8 {
+        base: OptionalMoveAssignBaseTrue::<u8> {
+            base: OptionalCopyAssignBaseTrue::<u8> {
+                base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                     base: __optional_copy_base::<u8> {
-                        base: OptionalStorageBaseU8 {
+                        base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                             base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                             _of: std::marker::PhantomData,
                         },
@@ -4186,17 +3923,13 @@ pub static NULL_PARTIAL_DATE: rt::Const<PartialDate> = rt::Const::new(PartialDat
             },
         },
     },
-    month_code: basic_string_view::<i8, CharTraitsI8> {
-        __data: rt::EMPTY.as_ptr(),
-        __size: 0,
-        _of: std::marker::PhantomData,
-    },
+    month_code: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
     day: optional::<u8> {
-        base: __optional_move_assign_base::<u8> {
-            base: __optional_copy_assign_base::<u8> {
-                base: OptionalMoveBaseU8 {
+        base: OptionalMoveAssignBaseTrue::<u8> {
+            base: OptionalCopyAssignBaseTrue::<u8> {
+                base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                     base: __optional_copy_base::<u8> {
-                        base: OptionalStorageBaseU8 {
+                        base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                             base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                             _of: std::marker::PhantomData,
                         },
@@ -4206,13 +3939,13 @@ pub static NULL_PARTIAL_DATE: rt::Const<PartialDate> = rt::Const::new(PartialDat
             },
         },
     },
-    era: basic_string_view::<i8, CharTraitsI8> { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+    era: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
     era_year: optional::<i32> {
-        base: __optional_move_assign_base::<i32> {
-            base: __optional_copy_assign_base::<i32> {
-                base: OptionalMoveBaseUCollationResult {
+        base: OptionalMoveAssignBaseTrue::<i32> {
+            base: OptionalCopyAssignBaseTrue::<i32> {
+                base: OptionalMoveBaseTrue::<i32, __optional_copy_base<i32>> {
                     base: __optional_copy_base::<i32> {
-                        base: OptionalStorageBaseUCollationResult {
+                        base: __optional_storage_base::<i32, OptionalDestructBaseTrue<i32>> {
                             base: OptionalDestructBaseTrue::<i32> { __val: 0, __engaged: false },
                             _of: std::marker::PhantomData,
                         },
@@ -4230,11 +3963,11 @@ pub static NULL_PARTIAL_TIME: rt::Const<PartialTime> = rt::Const::new(rt::zeroed
 pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::Const::new(PartialZonedDateTime {
     date: PartialDate {
         year: optional::<i32> {
-            base: __optional_move_assign_base::<i32> {
-                base: __optional_copy_assign_base::<i32> {
-                    base: OptionalMoveBaseUCollationResult {
+            base: OptionalMoveAssignBaseTrue::<i32> {
+                base: OptionalCopyAssignBaseTrue::<i32> {
+                    base: OptionalMoveBaseTrue::<i32, __optional_copy_base<i32>> {
                         base: __optional_copy_base::<i32> {
-                            base: OptionalStorageBaseUCollationResult {
+                            base: __optional_storage_base::<i32, OptionalDestructBaseTrue<i32>> {
                                 base: OptionalDestructBaseTrue::<i32> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4245,11 +3978,11 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
             },
         },
         month: optional::<u8> {
-            base: __optional_move_assign_base::<u8> {
-                base: __optional_copy_assign_base::<u8> {
-                    base: OptionalMoveBaseU8 {
+            base: OptionalMoveAssignBaseTrue::<u8> {
+                base: OptionalCopyAssignBaseTrue::<u8> {
+                    base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                         base: __optional_copy_base::<u8> {
-                            base: OptionalStorageBaseU8 {
+                            base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                                 base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4259,17 +3992,13 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
                 },
             },
         },
-        month_code: basic_string_view::<i8, CharTraitsI8> {
-            __data: rt::EMPTY.as_ptr(),
-            __size: 0,
-            _of: std::marker::PhantomData,
-        },
+        month_code: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
         day: optional::<u8> {
-            base: __optional_move_assign_base::<u8> {
-                base: __optional_copy_assign_base::<u8> {
-                    base: OptionalMoveBaseU8 {
+            base: OptionalMoveAssignBaseTrue::<u8> {
+                base: OptionalCopyAssignBaseTrue::<u8> {
+                    base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                         base: __optional_copy_base::<u8> {
-                            base: OptionalStorageBaseU8 {
+                            base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                                 base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4279,17 +4008,13 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
                 },
             },
         },
-        era: basic_string_view::<i8, CharTraitsI8> {
-            __data: rt::EMPTY.as_ptr(),
-            __size: 0,
-            _of: std::marker::PhantomData,
-        },
+        era: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
         era_year: optional::<i32> {
-            base: __optional_move_assign_base::<i32> {
-                base: __optional_copy_assign_base::<i32> {
-                    base: OptionalMoveBaseUCollationResult {
+            base: OptionalMoveAssignBaseTrue::<i32> {
+                base: OptionalCopyAssignBaseTrue::<i32> {
+                    base: OptionalMoveBaseTrue::<i32, __optional_copy_base<i32>> {
                         base: __optional_copy_base::<i32> {
-                            base: OptionalStorageBaseUCollationResult {
+                            base: __optional_storage_base::<i32, OptionalDestructBaseTrue<i32>> {
                                 base: OptionalDestructBaseTrue::<i32> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4303,11 +4028,11 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
     },
     time: PartialTime {
         hour: optional::<u8> {
-            base: __optional_move_assign_base::<u8> {
-                base: __optional_copy_assign_base::<u8> {
-                    base: OptionalMoveBaseU8 {
+            base: OptionalMoveAssignBaseTrue::<u8> {
+                base: OptionalCopyAssignBaseTrue::<u8> {
+                    base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                         base: __optional_copy_base::<u8> {
-                            base: OptionalStorageBaseU8 {
+                            base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                                 base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4318,11 +4043,11 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
             },
         },
         minute: optional::<u8> {
-            base: __optional_move_assign_base::<u8> {
-                base: __optional_copy_assign_base::<u8> {
-                    base: OptionalMoveBaseU8 {
+            base: OptionalMoveAssignBaseTrue::<u8> {
+                base: OptionalCopyAssignBaseTrue::<u8> {
+                    base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                         base: __optional_copy_base::<u8> {
-                            base: OptionalStorageBaseU8 {
+                            base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                                 base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4333,11 +4058,11 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
             },
         },
         second: optional::<u8> {
-            base: __optional_move_assign_base::<u8> {
-                base: __optional_copy_assign_base::<u8> {
-                    base: OptionalMoveBaseU8 {
+            base: OptionalMoveAssignBaseTrue::<u8> {
+                base: OptionalCopyAssignBaseTrue::<u8> {
+                    base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                         base: __optional_copy_base::<u8> {
-                            base: OptionalStorageBaseU8 {
+                            base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                                 base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4348,11 +4073,11 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
             },
         },
         millisecond: optional::<u16> {
-            base: __optional_move_assign_base::<u16> {
-                base: __optional_copy_assign_base::<u16> {
-                    base: OptionalMoveBaseU16 {
+            base: OptionalMoveAssignBaseTrue::<u16> {
+                base: OptionalCopyAssignBaseTrue::<u16> {
+                    base: OptionalMoveBaseTrue::<u16, __optional_copy_base<u16>> {
                         base: __optional_copy_base::<u16> {
-                            base: OptionalStorageBaseU16 {
+                            base: __optional_storage_base::<u16, OptionalDestructBaseTrue<u16>> {
                                 base: OptionalDestructBaseTrue::<u16> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4363,11 +4088,11 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
             },
         },
         microsecond: optional::<u16> {
-            base: __optional_move_assign_base::<u16> {
-                base: __optional_copy_assign_base::<u16> {
-                    base: OptionalMoveBaseU16 {
+            base: OptionalMoveAssignBaseTrue::<u16> {
+                base: OptionalCopyAssignBaseTrue::<u16> {
+                    base: OptionalMoveBaseTrue::<u16, __optional_copy_base<u16>> {
                         base: __optional_copy_base::<u16> {
-                            base: OptionalStorageBaseU16 {
+                            base: __optional_storage_base::<u16, OptionalDestructBaseTrue<u16>> {
                                 base: OptionalDestructBaseTrue::<u16> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4378,11 +4103,11 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
             },
         },
         nanosecond: optional::<u16> {
-            base: __optional_move_assign_base::<u16> {
-                base: __optional_copy_assign_base::<u16> {
-                    base: OptionalMoveBaseU16 {
+            base: OptionalMoveAssignBaseTrue::<u16> {
+                base: OptionalCopyAssignBaseTrue::<u16> {
+                    base: OptionalMoveBaseTrue::<u16, __optional_copy_base<u16>> {
                         base: __optional_copy_base::<u16> {
-                            base: OptionalStorageBaseU16 {
+                            base: __optional_storage_base::<u16, OptionalDestructBaseTrue<u16>> {
                                 base: OptionalDestructBaseTrue::<u16> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4393,14 +4118,14 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
             },
         },
     },
-    offset: OptionalStringView {
-        base: OptionalMoveAssignBaseStringView {
-            base: OptionalCopyAssignBaseStringView {
-                base: OptionalMoveBaseStringView {
-                    base: OptionalCopyBaseStringView {
-                        base: OptionalStorageBaseStringView {
-                            base: OptionalDestructBaseStringView {
-                                __val: basic_string_view::<i8, CharTraitsI8> {
+    offset: optional::<string_view> {
+        base: OptionalMoveAssignBaseTrue::<string_view> {
+            base: OptionalCopyAssignBaseTrue::<string_view> {
+                base: OptionalMoveBaseTrue::<string_view, __optional_copy_base<string_view>> {
+                    base: __optional_copy_base::<string_view> {
+                        base: __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>> {
+                            base: OptionalDestructBaseTrue::<string_view> {
+                                __val: string_view {
                                     __data: std::ptr::null::<i8>(),
                                     __size: 0,
                                     _of: std::marker::PhantomData,
@@ -4416,11 +4141,11 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
         },
     },
     timezone: optional::<TimeZone> {
-        base: __optional_move_assign_base::<TimeZone> {
-            base: __optional_copy_assign_base::<TimeZone> {
-                base: OptionalMoveBaseTimeZone {
+        base: OptionalMoveAssignBaseTrue::<TimeZone> {
+            base: OptionalCopyAssignBaseTrue::<TimeZone> {
+                base: OptionalMoveBaseTrue::<TimeZone, __optional_copy_base<TimeZone>> {
                     base: __optional_copy_base::<TimeZone> {
-                        base: OptionalStorageBaseTimeZone {
+                        base: __optional_storage_base::<TimeZone, OptionalDestructBaseTrue<TimeZone>> {
                             base: OptionalDestructBaseTrue::<TimeZone> {
                                 __val: TimeZone {
                                     offset_minutes: 0,
@@ -4443,11 +4168,11 @@ pub static NULL_PARTIAL_ZONED_DATE_TIME: rt::Const<PartialZonedDateTime> = rt::C
 pub static NULL_PARTIAL_DATE_TIME: rt::Const<PartialDateTime> = rt::Const::new(PartialDateTime {
     date: PartialDate {
         year: optional::<i32> {
-            base: __optional_move_assign_base::<i32> {
-                base: __optional_copy_assign_base::<i32> {
-                    base: OptionalMoveBaseUCollationResult {
+            base: OptionalMoveAssignBaseTrue::<i32> {
+                base: OptionalCopyAssignBaseTrue::<i32> {
+                    base: OptionalMoveBaseTrue::<i32, __optional_copy_base<i32>> {
                         base: __optional_copy_base::<i32> {
-                            base: OptionalStorageBaseUCollationResult {
+                            base: __optional_storage_base::<i32, OptionalDestructBaseTrue<i32>> {
                                 base: OptionalDestructBaseTrue::<i32> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4458,11 +4183,11 @@ pub static NULL_PARTIAL_DATE_TIME: rt::Const<PartialDateTime> = rt::Const::new(P
             },
         },
         month: optional::<u8> {
-            base: __optional_move_assign_base::<u8> {
-                base: __optional_copy_assign_base::<u8> {
-                    base: OptionalMoveBaseU8 {
+            base: OptionalMoveAssignBaseTrue::<u8> {
+                base: OptionalCopyAssignBaseTrue::<u8> {
+                    base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                         base: __optional_copy_base::<u8> {
-                            base: OptionalStorageBaseU8 {
+                            base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                                 base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4472,17 +4197,13 @@ pub static NULL_PARTIAL_DATE_TIME: rt::Const<PartialDateTime> = rt::Const::new(P
                 },
             },
         },
-        month_code: basic_string_view::<i8, CharTraitsI8> {
-            __data: rt::EMPTY.as_ptr(),
-            __size: 0,
-            _of: std::marker::PhantomData,
-        },
+        month_code: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
         day: optional::<u8> {
-            base: __optional_move_assign_base::<u8> {
-                base: __optional_copy_assign_base::<u8> {
-                    base: OptionalMoveBaseU8 {
+            base: OptionalMoveAssignBaseTrue::<u8> {
+                base: OptionalCopyAssignBaseTrue::<u8> {
+                    base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                         base: __optional_copy_base::<u8> {
-                            base: OptionalStorageBaseU8 {
+                            base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                                 base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4492,17 +4213,13 @@ pub static NULL_PARTIAL_DATE_TIME: rt::Const<PartialDateTime> = rt::Const::new(P
                 },
             },
         },
-        era: basic_string_view::<i8, CharTraitsI8> {
-            __data: rt::EMPTY.as_ptr(),
-            __size: 0,
-            _of: std::marker::PhantomData,
-        },
+        era: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
         era_year: optional::<i32> {
-            base: __optional_move_assign_base::<i32> {
-                base: __optional_copy_assign_base::<i32> {
-                    base: OptionalMoveBaseUCollationResult {
+            base: OptionalMoveAssignBaseTrue::<i32> {
+                base: OptionalCopyAssignBaseTrue::<i32> {
+                    base: OptionalMoveBaseTrue::<i32, __optional_copy_base<i32>> {
                         base: __optional_copy_base::<i32> {
-                            base: OptionalStorageBaseUCollationResult {
+                            base: __optional_storage_base::<i32, OptionalDestructBaseTrue<i32>> {
                                 base: OptionalDestructBaseTrue::<i32> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4516,11 +4233,11 @@ pub static NULL_PARTIAL_DATE_TIME: rt::Const<PartialDateTime> = rt::Const::new(P
     },
     time: PartialTime {
         hour: optional::<u8> {
-            base: __optional_move_assign_base::<u8> {
-                base: __optional_copy_assign_base::<u8> {
-                    base: OptionalMoveBaseU8 {
+            base: OptionalMoveAssignBaseTrue::<u8> {
+                base: OptionalCopyAssignBaseTrue::<u8> {
+                    base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                         base: __optional_copy_base::<u8> {
-                            base: OptionalStorageBaseU8 {
+                            base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                                 base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4531,11 +4248,11 @@ pub static NULL_PARTIAL_DATE_TIME: rt::Const<PartialDateTime> = rt::Const::new(P
             },
         },
         minute: optional::<u8> {
-            base: __optional_move_assign_base::<u8> {
-                base: __optional_copy_assign_base::<u8> {
-                    base: OptionalMoveBaseU8 {
+            base: OptionalMoveAssignBaseTrue::<u8> {
+                base: OptionalCopyAssignBaseTrue::<u8> {
+                    base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                         base: __optional_copy_base::<u8> {
-                            base: OptionalStorageBaseU8 {
+                            base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                                 base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4546,11 +4263,11 @@ pub static NULL_PARTIAL_DATE_TIME: rt::Const<PartialDateTime> = rt::Const::new(P
             },
         },
         second: optional::<u8> {
-            base: __optional_move_assign_base::<u8> {
-                base: __optional_copy_assign_base::<u8> {
-                    base: OptionalMoveBaseU8 {
+            base: OptionalMoveAssignBaseTrue::<u8> {
+                base: OptionalCopyAssignBaseTrue::<u8> {
+                    base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>> {
                         base: __optional_copy_base::<u8> {
-                            base: OptionalStorageBaseU8 {
+                            base: __optional_storage_base::<u8, OptionalDestructBaseTrue<u8>> {
                                 base: OptionalDestructBaseTrue::<u8> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4561,11 +4278,11 @@ pub static NULL_PARTIAL_DATE_TIME: rt::Const<PartialDateTime> = rt::Const::new(P
             },
         },
         millisecond: optional::<u16> {
-            base: __optional_move_assign_base::<u16> {
-                base: __optional_copy_assign_base::<u16> {
-                    base: OptionalMoveBaseU16 {
+            base: OptionalMoveAssignBaseTrue::<u16> {
+                base: OptionalCopyAssignBaseTrue::<u16> {
+                    base: OptionalMoveBaseTrue::<u16, __optional_copy_base<u16>> {
                         base: __optional_copy_base::<u16> {
-                            base: OptionalStorageBaseU16 {
+                            base: __optional_storage_base::<u16, OptionalDestructBaseTrue<u16>> {
                                 base: OptionalDestructBaseTrue::<u16> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4576,11 +4293,11 @@ pub static NULL_PARTIAL_DATE_TIME: rt::Const<PartialDateTime> = rt::Const::new(P
             },
         },
         microsecond: optional::<u16> {
-            base: __optional_move_assign_base::<u16> {
-                base: __optional_copy_assign_base::<u16> {
-                    base: OptionalMoveBaseU16 {
+            base: OptionalMoveAssignBaseTrue::<u16> {
+                base: OptionalCopyAssignBaseTrue::<u16> {
+                    base: OptionalMoveBaseTrue::<u16, __optional_copy_base<u16>> {
                         base: __optional_copy_base::<u16> {
-                            base: OptionalStorageBaseU16 {
+                            base: __optional_storage_base::<u16, OptionalDestructBaseTrue<u16>> {
                                 base: OptionalDestructBaseTrue::<u16> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4591,11 +4308,11 @@ pub static NULL_PARTIAL_DATE_TIME: rt::Const<PartialDateTime> = rt::Const::new(P
             },
         },
         nanosecond: optional::<u16> {
-            base: __optional_move_assign_base::<u16> {
-                base: __optional_copy_assign_base::<u16> {
-                    base: OptionalMoveBaseU16 {
+            base: OptionalMoveAssignBaseTrue::<u16> {
+                base: OptionalCopyAssignBaseTrue::<u16> {
+                    base: OptionalMoveBaseTrue::<u16, __optional_copy_base<u16>> {
                         base: __optional_copy_base::<u16> {
-                            base: OptionalStorageBaseU16 {
+                            base: __optional_storage_base::<u16, OptionalDestructBaseTrue<u16>> {
                                 base: OptionalDestructBaseTrue::<u16> { __val: 0, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -4633,10 +4350,7 @@ impl TimeRecord {
     }
 }
 
-impl scope::New for TimeRecord {
-    #[inline(always)]
-    unsafe fn new() -> Self { TimeRecord::new() }
-}
+rt::forward!(TimeRecord as v8_maybe::New: new() -> Self = Self::new);
 
 impl TimeRecord {
     /// https://tc39.es/proposal-temporal/#sec-temporal-regulatetime
@@ -4760,7 +4474,7 @@ impl TimeRecord {
                 )));
             }
         }
-        just_3::<PartialTime>(&raw const partial)
+        just_copy_4::<PartialTime>(&raw const partial)
     }
 }
 
@@ -4769,13 +4483,43 @@ where
     T: Hour + Minute + Second + Millisecond + Microsecond + Nanosecond,
 {
     PartialTime {
-        hour: optional::<u8>::from_v(<T as Hour>::hour(CppGCManagedPtr::<T>::arrow(rust_object))),
-        minute: optional::<u8>::from_v(<T as Minute>::minute(CppGCManagedPtr::<T>::arrow(rust_object))),
-        second: optional::<u8>::from_v(<T as Second>::second(CppGCManagedPtr::<T>::arrow(rust_object))),
-        millisecond: optional::<u16>::from_v(<T as Millisecond>::millisecond(CppGCManagedPtr::<T>::arrow(rust_object))),
-        microsecond: optional::<u16>::from_v(<T as Microsecond>::microsecond(CppGCManagedPtr::<T>::arrow(rust_object))),
-        nanosecond: optional::<u16>::from_v(<T as Nanosecond>::nanosecond(CppGCManagedPtr::<T>::arrow(rust_object))),
+        hour: optional::<u8>::from_v(<T as Hour>::hour(CppGCManagedPtr::<T>::arrow_mut(rust_object))),
+        minute: optional::<u8>::from_v(<T as Minute>::minute(CppGCManagedPtr::<T>::arrow_mut(rust_object))),
+        second: optional::<u8>::from_v(<T as Second>::second(CppGCManagedPtr::<T>::arrow_mut(rust_object))),
+        millisecond: optional::<u16>::from_v(<T as Millisecond>::millisecond(CppGCManagedPtr::<T>::arrow_mut(
+            rust_object,
+        ))),
+        microsecond: optional::<u16>::from_v(<T as Microsecond>::microsecond(CppGCManagedPtr::<T>::arrow_mut(
+            rust_object,
+        ))),
+        nanosecond: optional::<u16>::from_v(<T as Nanosecond>::nanosecond(CppGCManagedPtr::<T>::arrow_mut(
+            rust_object,
+        ))),
     }
+}
+
+pub trait Hour: Sized {
+    unsafe fn hour(this: *const Self) -> u8;
+}
+
+pub trait Minute: Sized {
+    unsafe fn minute(this: *const Self) -> u8;
+}
+
+pub trait Second: Sized {
+    unsafe fn second(this: *const Self) -> u8;
+}
+
+pub trait Millisecond: Sized {
+    unsafe fn millisecond(this: *const Self) -> u16;
+}
+
+pub trait Microsecond: Sized {
+    unsafe fn microsecond(this: *const Self) -> u16;
+}
+
+pub trait Nanosecond: Sized {
+    unsafe fn nanosecond(this: *const Self) -> u16;
 }
 
 /// These can eventually be replaced with methods upstream
@@ -4807,8 +4551,33 @@ pub unsafe fn get_partial_time_js_temporal_zoned_date_time(
     get_partial_time_from_rust::<ZonedDateTime>(&raw mut rust_object)
 }
 
-pub unsafe fn get_partial_date_from_rust<T: Copy>(rust_object: *mut CppGCManagedPtr<T>) -> PartialDate where T: Year + Month + Day + crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::Calendar{
-    PartialDate { year: optional::<i32>::from_v(<T as Year>::year(CppGCManagedPtr::<T>::arrow(rust_object))), month: optional::<u8>::from_v(<T as Month>::month(CppGCManagedPtr::<T>::arrow(rust_object))), month_code: basic_string_view::<i8, CharTraitsI8> { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData }, day: optional::<u8>::from_v(<T as Day>::day(CppGCManagedPtr::<T>::arrow(rust_object))), era: basic_string_view::<i8, CharTraitsI8> { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData }, era_year: optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT), calendar: Calendar::kind(<T as crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::Calendar>::calendar(CppGCManagedPtr::<T>::arrow(rust_object))) }
+pub unsafe fn get_partial_date_from_rust<T: Copy>(rust_object: *mut CppGCManagedPtr<T>) -> PartialDate
+where
+    T: Year + Month + Day + js_date_time_format::Calendar,
+{
+    PartialDate {
+        year: optional::<i32>::from_v(<T as Year>::year(CppGCManagedPtr::<T>::arrow_mut(rust_object))),
+        month: optional::<u8>::from_v(<T as Month>::month(CppGCManagedPtr::<T>::arrow_mut(rust_object))),
+        month_code: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+        day: optional::<u8>::from_v(<T as Day>::day(CppGCManagedPtr::<T>::arrow_mut(rust_object))),
+        era: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+        era_year: optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT),
+        calendar: Calendar::kind(<T as js_date_time_format::Calendar>::calendar(CppGCManagedPtr::<T>::arrow_mut(
+            rust_object,
+        ))),
+    }
+}
+
+pub trait Year: Sized {
+    unsafe fn year(this: *const Self) -> i32;
+}
+
+pub trait Month: Sized {
+    unsafe fn month(this: *const Self) -> u8;
+}
+
+pub trait Day: Sized {
+    unsafe fn day(this: *const Self) -> u8;
 }
 
 pub unsafe fn get_partial_date(plain_date: DirectHandle<JSTemporalPlainDate>) -> PartialDate {
@@ -4893,7 +4662,7 @@ pub unsafe fn get_single_duration_field(
     }
     // c. If val is not undefined, then
     if is_undefined_object(val.deref_object()) {
-        just_move::<optional<f64>>(optional::<f64>::from_nullopt_t_f64(NULLOPT))
+        just::<optional<f64>>(optional::<f64>::from_nullopt_t_f64(NULLOPT))
     } else {
         let mut field = 0.0f64;
         // 5. If val is not undefined, set result.[[val]] to
@@ -4901,7 +4670,7 @@ pub unsafe fn get_single_duration_field(
         if !Maybe::<f64>::to(&to_integer_if_integral(isolate, val), &raw mut field) {
             return Maybe::<optional<f64>>::from_null_maybe_type_f64_optional(NULL_MAYBE);
         }
-        just_move::<optional<f64>>(optional::<f64>::from_v_ref(field))
+        just::<optional<f64>>(optional::<f64>::from_v_ref(field))
     }
 }
 
@@ -4916,8 +4685,10 @@ pub unsafe fn get_single_duration_field_integer(
     field_name: DirectHandle<String>,
 ) -> Maybe<optional<isize>> {
     let mut ret_opt = optional::<f64>::new_f64();
-    if !Maybe::<optional<f64>>::to_ptr(&get_single_duration_field(isolate, duration_like, field_name), &raw mut ret_opt)
-    {
+    if !Maybe::<optional<f64>>::to_ptr_2(
+        &get_single_duration_field(isolate, duration_like, field_name),
+        &raw mut ret_opt,
+    ) {
         return Maybe::<optional<isize>>::from_null_maybe_type_isize_optional(NULL_MAYBE);
     }
     if ret_opt.base.base.base.base.base.has_value() {
@@ -4951,22 +4722,18 @@ pub unsafe fn get_single_duration_field_integer(
             );
             return Maybe::<optional<isize>>::from_null_maybe_type_isize_optional(NULL_MAYBE);
         }
-        just_move::<optional<isize>>(optional::<isize>::from_v(rt::f64_to_isize(ret_)))
+        just::<optional<isize>>(optional::<isize>::from_v(rt::f64_to_isize(ret_)))
     } else {
-        just_move::<optional<isize>>(optional::<isize>::from_nullopt_t_isize(NULLOPT))
+        just::<optional<isize>>(optional::<isize>::from_nullopt_t_isize(NULLOPT))
     }
 }
 
-pub unsafe fn to_offset_string_plain(p0: *mut Maybe<basic_string<i8>>, p1: *mut Isolate, p2: usize) {
+pub unsafe fn to_offset_string_plain(p0: *mut Maybe<string>, p1: *mut Isolate, p2: usize) {
     to_offset_string(p0, p1, rt::same_bytes(p2))
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-tooffsetstring
-pub unsafe fn to_offset_string(
-    ret: *mut Maybe<basic_string<i8>>,
-    isolate: *mut Isolate,
-    argument: DirectHandle<Object>,
-) {
+pub unsafe fn to_offset_string(ret: *mut Maybe<string>, isolate: *mut Isolate, argument: DirectHandle<Object>) {
     // 1. Let offset be ?ToPrimitive(argument, string).
     let mut offset_prim = DirectHandle::<Object>::new();
     if is_js_receiver(argument.deref_object()) {
@@ -4977,7 +4744,7 @@ pub unsafe fn to_offset_string(
         )
         .to(&raw mut offset_prim)
         {
-            Maybe::<basic_string<i8>>::construct_from_null_maybe_type(ret, NULL_MAYBE);
+            *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
             return;
         }
     } else {
@@ -5004,23 +4771,23 @@ pub unsafe fn to_offset_string(
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        Maybe::<basic_string<i8>>::construct_from_null_maybe_type(ret, NULL_MAYBE);
+        *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
         return;
     }
     // 3. Perform ?ParseDateTimeUTCOffset(offset).
     let offset_str = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(offset_prim);
-    rt::object!(basic_string<i8>, offset = String::to_std_string(offset_str.arrow().arrow().arrow()));
+    rt::object!(string, offset = String::to_std_string(offset_str.arrow().arrow().arrow()));
     // TODO(manishearth) this has a minor unnecessary cost of allocating a
     // TimeZone, but it can be obviated once
     // https://github.com/boa-dev/temporal/issues/330 is fixed.
     if Maybe::<TimeZone>::is_empty_2(&extract_rust_result_time_zone(
         isolate,
-        &mut TimeZone::try_from_offset_str(<basic_string<i8>>::to_string_view(offset)),
+        &mut TimeZone::try_from_offset_str(string::to_string_view(offset)),
     )) {
-        Maybe::<basic_string<i8>>::construct_from_null_maybe_type(ret, NULL_MAYBE);
+        *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
         return;
     }
-    just_move_2::<basic_string<i8>>(ret, offset);
+    just_5::<string>(ret, offset);
 }
 
 pub unsafe fn to_temporal_time_zone_identifier(
@@ -5032,7 +4799,7 @@ pub unsafe fn to_temporal_time_zone_identifier(
     // internal slot, then
     if heap_object::is_js_temporal_zoned_date_time(tz_like.deref_object()) {
         // i. Return temporalTimeZoneLike.[[TimeZone]].
-        return just_move_4::<TimeZone>(&mut ZonedDateTime::timezone(CppGCManagedPtr::<ZonedDateTime>::arrow(
+        return just_4::<TimeZone>(&mut ZonedDateTime::timezone(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
             &mut rt::scoped(JSTemporalZonedDateTime::wrapped_rust(
                 cast::<DirectHandle<Object>, DirectHandle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, Object>(
                     tz_like,
@@ -5065,13 +4832,13 @@ pub unsafe fn to_temporal_time_zone_identifier(
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
     }
     let str_ = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(tz_like);
-    rt::object!(basic_string<i8>, std_str = String::to_std_string(str_.arrow().arrow().arrow()));
+    rt::object!(string, std_str = String::to_std_string(str_.arrow().arrow().arrow()));
     extract_rust_result_time_zone(
         isolate,
-        &mut TimeZone::try_from_str_with_provider(<basic_string<i8>>::to_string_view(std_str), time_zone_provider()),
+        &mut TimeZone::try_from_str_with_provider(string::to_string_view(std_str), time_zone_provider()),
     )
 }
 
@@ -5129,7 +4896,7 @@ pub unsafe fn to_temporal_partial_duration_record(
     };
     // Steps 3-14: get each field in alphabetical order
 
-    if !Maybe::<optional<isize>>::to_ptr(
+    if !Maybe::<optional<isize>>::to_ptr_2(
         &get_single_duration_field_integer(
             isolate,
             duration_like,
@@ -5144,7 +4911,7 @@ pub unsafe fn to_temporal_partial_duration_record(
             *v
         };
     }
-    if !Maybe::<optional<isize>>::to_ptr(
+    if !Maybe::<optional<isize>>::to_ptr_2(
         &get_single_duration_field_integer(
             isolate,
             duration_like,
@@ -5159,7 +4926,7 @@ pub unsafe fn to_temporal_partial_duration_record(
             *v
         };
     }
-    if !Maybe::<optional<f64>>::to_ptr(
+    if !Maybe::<optional<f64>>::to_ptr_2(
         &get_single_duration_field(
             isolate,
             duration_like,
@@ -5174,7 +4941,7 @@ pub unsafe fn to_temporal_partial_duration_record(
             *v
         };
     }
-    if !Maybe::<optional<isize>>::to_ptr(
+    if !Maybe::<optional<isize>>::to_ptr_2(
         &get_single_duration_field_integer(
             isolate,
             duration_like,
@@ -5189,7 +4956,7 @@ pub unsafe fn to_temporal_partial_duration_record(
             *v
         };
     }
-    if !Maybe::<optional<isize>>::to_ptr(
+    if !Maybe::<optional<isize>>::to_ptr_2(
         &get_single_duration_field_integer(
             isolate,
             duration_like,
@@ -5204,7 +4971,7 @@ pub unsafe fn to_temporal_partial_duration_record(
             *v
         };
     }
-    if !Maybe::<optional<isize>>::to_ptr(
+    if !Maybe::<optional<isize>>::to_ptr_2(
         &get_single_duration_field_integer(
             isolate,
             duration_like,
@@ -5219,7 +4986,7 @@ pub unsafe fn to_temporal_partial_duration_record(
             *v
         };
     }
-    if !Maybe::<optional<f64>>::to_ptr(
+    if !Maybe::<optional<f64>>::to_ptr_2(
         &get_single_duration_field(
             isolate,
             duration_like,
@@ -5234,7 +5001,7 @@ pub unsafe fn to_temporal_partial_duration_record(
             *v
         };
     }
-    if !Maybe::<optional<isize>>::to_ptr(
+    if !Maybe::<optional<isize>>::to_ptr_2(
         &get_single_duration_field_integer(
             isolate,
             duration_like,
@@ -5249,7 +5016,7 @@ pub unsafe fn to_temporal_partial_duration_record(
             *v
         };
     }
-    if !Maybe::<optional<isize>>::to_ptr(
+    if !Maybe::<optional<isize>>::to_ptr_2(
         &get_single_duration_field_integer(
             isolate,
             duration_like,
@@ -5264,7 +5031,7 @@ pub unsafe fn to_temporal_partial_duration_record(
             *v
         };
     }
-    if !Maybe::<optional<isize>>::to_ptr(
+    if !Maybe::<optional<isize>>::to_ptr_2(
         &get_single_duration_field_integer(
             isolate,
             duration_like,
@@ -5319,7 +5086,7 @@ pub unsafe fn to_temporal_partial_duration_record(
             *v
         };
     }
-    just_4::<PartialDuration>(&raw const result)
+    just_copy_5::<PartialDuration>(&raw const result)
 }
 
 /// Helper for to_temporal_time_record
@@ -5347,9 +5114,9 @@ pub unsafe fn get_single_time_record_field(
         }
         // b. Set any to true.
         *any = true;
-        just_move::<optional<f64>>(optional::<f64>::from_v_ref(field))
+        just::<optional<f64>>(optional::<f64>::from_v_ref(field))
     } else {
-        just_move::<optional<f64>>(optional::<f64>::from_nullopt_t_f64(NULLOPT))
+        just::<optional<f64>>(optional::<f64>::from_nullopt_t_f64(NULLOPT))
     }
 }
 
@@ -5357,14 +5124,14 @@ pub unsafe fn get_single_time_record_field(
 pub unsafe fn is_partial_temporal_object(isolate: *mut Isolate, value: DirectHandle<Object>) -> Maybe<bool> {
     // 1. If value is not an Object, return false.
     if !is_heap_object(value.deref_object()) {
-        return just_move::<bool>(false);
+        return just::<bool>(false);
     }
     let instance_type = Map::instance_type(
         HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(value.deref_object()).arrow())
             .arrow(),
     );
     if !instance_type::is_js_receiver(instance_type) {
-        return just_move::<bool>(false);
+        return just::<bool>(false);
     }
     let value_recvr = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(value);
     // 2. If value has an [[InitializedTemporalDate]],
@@ -5378,7 +5145,7 @@ pub unsafe fn is_partial_temporal_object(isolate: *mut Isolate, value: DirectHan
         || is_js_temporal_plain_year_month(instance_type)
         || is_js_temporal_zoned_date_time(instance_type)
     {
-        return just_move::<bool>(false);
+        return just::<bool>(false);
     }
     // 3. Let calendarProperty be ? Get(value, "calendar").
     let mut cal = DirectHandle::<Object>::new();
@@ -5394,7 +5161,7 @@ pub unsafe fn is_partial_temporal_object(isolate: *mut Isolate, value: DirectHan
     );
     // 4. If calendarProperty is not undefined, return false.
     if !is_undefined_object(cal.deref_object()) {
-        return just_move::<bool>(false);
+        return just::<bool>(false);
     }
     // 5. Let timeZoneProperty be ? Get(value, "timeZone").
     let mut tz = DirectHandle::<Object>::new();
@@ -5410,10 +5177,10 @@ pub unsafe fn is_partial_temporal_object(isolate: *mut Isolate, value: DirectHan
     );
     // 6. If timeZoneProperty is not undefined, return false.
     if !is_undefined_object(tz.deref_object()) {
-        return just_move::<bool>(false);
+        return just::<bool>(false);
     }
     // 7. return true
-    just_move::<bool>(true)
+    just::<bool>(true)
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-totemporaltimerecord
@@ -5451,7 +5218,7 @@ pub unsafe fn to_temporal_time_record(
     let mut any = false;
     // Steps 3-14: get each field in alphabetical order
 
-    if !Maybe::<optional<f64>>::to_ptr(
+    if !Maybe::<optional<f64>>::to_ptr_2(
         &get_single_time_record_field(
             isolate,
             time_like,
@@ -5464,7 +5231,7 @@ pub unsafe fn to_temporal_time_record(
     ) {
         return Maybe::<TimeRecord>::from_null_maybe_type(NULL_MAYBE);
     }
-    if !Maybe::<optional<f64>>::to_ptr(
+    if !Maybe::<optional<f64>>::to_ptr_2(
         &get_single_time_record_field(
             isolate,
             time_like,
@@ -5477,7 +5244,7 @@ pub unsafe fn to_temporal_time_record(
     ) {
         return Maybe::<TimeRecord>::from_null_maybe_type(NULL_MAYBE);
     }
-    if !Maybe::<optional<f64>>::to_ptr(
+    if !Maybe::<optional<f64>>::to_ptr_2(
         &get_single_time_record_field(
             isolate,
             time_like,
@@ -5490,7 +5257,7 @@ pub unsafe fn to_temporal_time_record(
     ) {
         return Maybe::<TimeRecord>::from_null_maybe_type(NULL_MAYBE);
     }
-    if !Maybe::<optional<f64>>::to_ptr(
+    if !Maybe::<optional<f64>>::to_ptr_2(
         &get_single_time_record_field(
             isolate,
             time_like,
@@ -5503,7 +5270,7 @@ pub unsafe fn to_temporal_time_record(
     ) {
         return Maybe::<TimeRecord>::from_null_maybe_type(NULL_MAYBE);
     }
-    if !Maybe::<optional<f64>>::to_ptr(
+    if !Maybe::<optional<f64>>::to_ptr_2(
         &get_single_time_record_field(
             isolate,
             time_like,
@@ -5516,7 +5283,7 @@ pub unsafe fn to_temporal_time_record(
     ) {
         return Maybe::<TimeRecord>::from_null_maybe_type(NULL_MAYBE);
     }
-    if !Maybe::<optional<f64>>::to_ptr(
+    if !Maybe::<optional<f64>>::to_ptr_2(
         &get_single_time_record_field(
             isolate,
             time_like,
@@ -5551,7 +5318,7 @@ pub unsafe fn to_temporal_time_record(
         );
         return Maybe::<TimeRecord>::from_null_maybe_type(NULL_MAYBE);
     }
-    just_3::<TimeRecord>(&raw const result)
+    just_copy_4::<TimeRecord>(&raw const result)
 }
 
 #[repr(C)]
@@ -5579,25 +5346,25 @@ impl DateRecord {
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).year = (*p1).year;
-        (*this).month = (*p1).month;
-        OptionalStringBasicString::construct_move_string(&raw mut (*this).month_code, &raw mut (*p1).month_code);
-        (*this).day = (*p1).day;
-        OptionalStringBasicString::construct_move_string(&raw mut (*this).era, &raw mut (*p1).era);
-        (*this).era_year = (*p1).era_year;
-        (*this).calendar = (*p1).calendar;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).year = (*other).year;
+        (*this).month = (*other).month;
+        OptionalStringBasicString::construct_move(&raw mut (*this).month_code, &raw mut (*other).month_code);
+        (*this).day = (*other).day;
+        OptionalStringBasicString::construct_move(&raw mut (*this).era, &raw mut (*other).era);
+        (*this).era_year = (*other).era_year;
+        (*this).calendar = (*other).calendar;
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).year = (*p1).year;
-        (*this).month = (*p1).month;
-        OptionalStringBasicString::assign_move(&raw mut (*this).month_code, &raw mut (*p1).month_code);
-        (*this).day = (*p1).day;
-        OptionalStringBasicString::assign_move(&raw mut (*this).era, &raw mut (*p1).era);
-        (*this).era_year = (*p1).era_year;
-        (*this).calendar = (*p1).calendar;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).year = (*other).year;
+        (*this).month = (*other).month;
+        OptionalStringBasicString::assign_move(&raw mut (*this).month_code, &raw mut (*other).month_code);
+        (*this).day = (*other).day;
+        OptionalStringBasicString::assign_move(&raw mut (*this).era, &raw mut (*other).era);
+        (*this).era_year = (*other).era_year;
+        (*this).calendar = (*other).calendar;
         this
     }
 
@@ -5614,13 +5381,16 @@ impl DateRecord {
     /// .with(). Fortunately, )
     pub unsafe fn regulate(this: *mut Self, isolate: *mut Isolate, overflow: ArithmeticOverflow) -> Maybe<PartialDate> {
         let mut partial = *NULL_PARTIAL_DATE.p();
-        if OptionalStorageBaseStringBasicString::has_value_2(&raw const (*this).month_code.base.base.base.base.base) {
+        if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*this).month_code.base.base.base.base.base,
+        ) {
             partial.month_code =
-                <basic_string<i8>>::to_string_view(OptionalStringBasicString::value_mut(&raw mut (*this).month_code));
+                string::to_string_view(OptionalStringBasicString::value_mut(&raw mut (*this).month_code));
         }
-        if OptionalStorageBaseStringBasicString::has_value_2(&raw const (*this).era.base.base.base.base.base) {
-            partial.era =
-                <basic_string<i8>>::to_string_view(OptionalStringBasicString::value_mut(&raw mut (*this).era));
+        if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*this).era.base.base.base.base.base,
+        ) {
+            partial.era = string::to_string_view(OptionalStringBasicString::value_mut(&raw mut (*this).era));
         }
         partial.calendar = (*this).calendar;
         // 1. If overflow is constrain, then
@@ -5701,7 +5471,7 @@ impl DateRecord {
                 partial.era_year = optional::<i32>::from_v_ref(result);
             }
         }
-        just_3::<PartialDate>(&raw const partial)
+        just_copy_4::<PartialDate>(&raw const partial)
     }
 }
 
@@ -5725,19 +5495,19 @@ impl CombinedRecord {
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        DateRecord::construct_move(&raw mut (*this).date, &raw mut (*p1).date);
-        (*this).time = (*p1).time;
-        OptionalStringBasicString::construct_move_string(&raw mut (*this).offset, &raw mut (*p1).offset);
-        (*this).time_zone = (*p1).time_zone;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        DateRecord::construct_move(&raw mut (*this).date, &raw mut (*other).date);
+        (*this).time = (*other).time;
+        OptionalStringBasicString::construct_move(&raw mut (*this).offset, &raw mut (*other).offset);
+        (*this).time_zone = (*other).time_zone;
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        DateRecord::assign_move(&raw mut (*this).date, &raw mut (*p1).date);
-        (*this).time = (*p1).time;
-        OptionalStringBasicString::assign_move(&raw mut (*this).offset, &raw mut (*p1).offset);
-        (*this).time_zone = (*p1).time_zone;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        DateRecord::assign_move(&raw mut (*this).date, &raw mut (*other).date);
+        (*this).time = (*other).time;
+        OptionalStringBasicString::assign_move(&raw mut (*this).offset, &raw mut (*other).offset);
+        (*this).time_zone = (*other).time_zone;
         this
     }
 
@@ -5748,33 +5518,14 @@ impl CombinedRecord {
     }
 }
 
-impl Construct for CombinedRecord {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { CombinedRecord::construct(this) }
-}
-
-impl ConstructCopy<*mut CombinedRecord, 0, (), (), (), (), (), (), (), (), (), (), 0> for CombinedRecord {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { CombinedRecord::construct_move(this, p1) }
-}
-
-impl AssignMove<*mut CombinedRecord, (), ()> for CombinedRecord {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { CombinedRecord::assign_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for CombinedRecord {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CombinedRecord::destroy(this) }
-}
+rt::forward!(CombinedRecord as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(CombinedRecord as ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(CombinedRecord as AssignMove<*mut CombinedRecord, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(CombinedRecord as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for CombinedRecord {
     #[inline(always)]
     unsafe fn destroy(this: *mut CombinedRecord) { CombinedRecord::destroy(this) }
-}
-
-pub trait Regulate<Ret>: Sized {
-    unsafe fn regulate(this: *mut CombinedRecord, isolate: *mut Isolate, overflow: ArithmeticOverflow) -> Maybe<Ret>;
 }
 
 impl CombinedRecord {
@@ -5783,12 +5534,7 @@ impl CombinedRecord {
     }
 }
 
-impl Regulate<PartialDate> for CombinedRecord {
-    #[inline(always)]
-    unsafe fn regulate(this: *mut Self, isolate: *mut Isolate, overflow: ArithmeticOverflow) -> Maybe<PartialDate> {
-        CombinedRecord::regulate(this, isolate, overflow)
-    }
-}
+rt::forward!(CombinedRecord as Regulate<PartialDate>: regulate(this: *mut Self, isolate: *mut Isolate, overflow: ArithmeticOverflow) -> Maybe<PartialDate> = Self::regulate);
 
 impl CombinedRecord {
     pub unsafe fn regulate_partial_time(
@@ -5805,29 +5551,24 @@ impl CombinedRecord {
         overflow: ArithmeticOverflow,
     ) -> Maybe<PartialDateTime> {
         let mut regulated_date = *NULL_PARTIAL_DATE.p();
-        if !Maybe::<PartialDate>::to_ptr(
+        if !Maybe::<PartialDate>::to_ptr_2(
             &DateRecord::regulate(&raw mut (*this).date, isolate, overflow),
             &raw mut regulated_date,
         ) {
             return Maybe::<PartialDateTime>::from_null_maybe_type(NULL_MAYBE);
         }
         let mut regulated_time = *NULL_PARTIAL_TIME.p();
-        if !Maybe::<PartialTime>::to_ptr_2(
+        if !Maybe::<PartialTime>::to_ptr(
             &TimeRecord::regulate(&raw mut (*this).time, isolate, overflow),
             &raw mut regulated_time,
         ) {
             return Maybe::<PartialDateTime>::from_null_maybe_type(NULL_MAYBE);
         }
-        just_move_4::<PartialDateTime>(&mut PartialDateTime { date: regulated_date, time: regulated_time })
+        just_4::<PartialDateTime>(&mut PartialDateTime { date: regulated_date, time: regulated_time })
     }
 }
 
-impl Regulate<PartialDateTime> for CombinedRecord {
-    #[inline(always)]
-    unsafe fn regulate(this: *mut Self, isolate: *mut Isolate, overflow: ArithmeticOverflow) -> Maybe<PartialDateTime> {
-        CombinedRecord::regulate_partial_date_time(this, isolate, overflow)
-    }
-}
+rt::forward!(CombinedRecord as Regulate<PartialDateTime>: regulate(this: *mut Self, isolate: *mut Isolate, overflow: ArithmeticOverflow) -> Maybe<PartialDateTime> = Self::regulate_partial_date_time);
 
 impl CombinedRecord {
     pub unsafe fn regulate_partial_zoned_date_time(
@@ -5836,7 +5577,7 @@ impl CombinedRecord {
         overflow: ArithmeticOverflow,
     ) -> Maybe<PartialZonedDateTime> {
         let mut regulated_date = *NULL_PARTIAL_DATE.p();
-        if !Maybe::<PartialDate>::to_ptr(
+        if !Maybe::<PartialDate>::to_ptr_2(
             &DateRecord::regulate(&raw mut (*this).date, isolate, overflow),
             &raw mut regulated_date,
         ) {
@@ -5846,7 +5587,7 @@ impl CombinedRecord {
             };
         }
         let mut regulated_time = *NULL_PARTIAL_TIME.p();
-        if !Maybe::<PartialTime>::to_ptr_2(
+        if !Maybe::<PartialTime>::to_ptr(
             &TimeRecord::regulate(&raw mut (*this).time, isolate, overflow),
             &raw mut regulated_time,
         ) {
@@ -5858,22 +5599,26 @@ impl CombinedRecord {
         let mut record = PartialZonedDateTime {
             date: regulated_date,
             time: regulated_time,
-            offset: OptionalStringView::from_nullopt_t(NULLOPT),
+            offset: optional::<string_view>::from_nullopt_t(NULLOPT),
             timezone: optional::<TimeZone>::from_nullopt_t(NULLOPT),
         };
-        if OptionalStorageBaseTimeZone::has_value_3(&raw const (*this).time_zone.base.base.base.base.base) {
-            optional::<TimeZone>::assign_v_2(
+        if __optional_storage_base::<TimeZone, OptionalDestructBaseTrue<TimeZone>>::has_value_2(
+            &raw const (*this).time_zone.base.base.base.base.base,
+        ) {
+            optional::<TimeZone>::assign_v_3(
                 &raw mut record.timezone,
                 optional::<TimeZone>::value_mut_2(&raw mut (*this).time_zone),
             );
         }
-        if OptionalStorageBaseStringBasicString::has_value_2(&raw const (*this).offset.base.base.base.base.base) {
-            OptionalStringView::assign_v_string_view_string_ref(
+        if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*this).offset.base.base.base.base.base,
+        ) {
+            optional::<string_view>::assign_v_string_view_ref(
                 &raw mut record.offset,
                 OptionalStringBasicString::value_mut(&raw mut (*this).offset),
             );
         }
-        just_4::<PartialZonedDateTime>(&raw const record)
+        just_copy_5::<PartialZonedDateTime>(&raw const record)
     }
 }
 
@@ -5891,12 +5636,12 @@ pub mod calendar_fields_flag {
 }
 
 #[inline]
-pub unsafe fn bitor(lhs: CalendarFieldsFlag, rhs: CalendarFieldsFlag) -> FlagsBytecodeGraphBuilderFlag {
-    flags::bitor::<CalendarFieldsFlag, u8>(FlagsBytecodeGraphBuilderFlag::from_flag(lhs), rhs)
+pub unsafe fn bitor(lhs: CalendarFieldsFlag, rhs: CalendarFieldsFlag) -> BytecodeGraphBuilderFlags {
+    flags::bitor::<CalendarFieldsFlag, u8>(BytecodeGraphBuilderFlags::from_flag(lhs), rhs)
 }
 
-pub const ALL_DATE_FLAGS: FlagsBytecodeGraphBuilderFlag =
-    FlagsBytecodeGraphBuilderFlag { mask: 7, _of: std::marker::PhantomData };
+pub const ALL_DATE_FLAGS: BytecodeGraphBuilderFlags =
+    BytecodeGraphBuilderFlags { mask: 7, _of: std::marker::PhantomData };
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -5904,6 +5649,10 @@ pub enum RequiredFields {
     None,
     Partial,
     TimeZone,
+}
+
+pub trait MoveTo<T>: Sized {
+    unsafe fn move_to(this: *mut Self, out: *mut T) -> bool;
 }
 
 /// A single run of the prepare_calendar_fields iteration (Step 9, substeps a-c,
@@ -5940,9 +5689,9 @@ where
         ) {
             return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
         }
-        return just_move::<bool>(true);
+        return just::<bool>(true);
     }
-    just_move::<bool>(false)
+    just::<bool>(false)
 }
 
 pub unsafe fn get_single_calendar_field_string(
@@ -5950,8 +5699,8 @@ pub unsafe fn get_single_calendar_field_string(
     fields: DirectHandle<JSReceiver>,
     field_name: DirectHandle<String>,
     any: *mut bool,
-    output: *mut basic_string<i8>,
-    conversion_func: Option<unsafe fn(*mut Maybe<basic_string<i8>>, *mut Isolate, usize)>,
+    output: *mut string,
+    conversion_func: Option<unsafe fn(*mut Maybe<string>, *mut Isolate, usize)>,
 ) -> Maybe<bool> {
     // b. Let value be ?Get(fields, property).
     let mut value = DirectHandle::<Object>::new();
@@ -5968,15 +5717,15 @@ pub unsafe fn get_single_calendar_field_string(
         // ix. Set result's field whose name is given in the Field Name column of
         // the same row to value.
         if {
-            rt::temp!(t, Maybe<basic_string<i8>>);
+            rt::temp!(t, Maybe<string>);
             rt::known(conversion_func)(t.p(), isolate, rt::same_bytes(value));
-            !Maybe::<basic_string<i8>>::move_to(t.live(), output)
+            !Maybe::<string>::move_to(t.live(), output)
         } {
             return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
         }
-        return just_move::<bool>(true);
+        return just::<bool>(true);
     }
-    just_move::<bool>(false)
+    just::<bool>(false)
 }
 
 /// Same as above but for DirectHandles
@@ -6003,9 +5752,9 @@ pub unsafe fn get_single_calendar_field_string_2(
         // ix. Set result's field whose name is given in the Field Name column of
         // the same row to value.
         assign_return_on_exception_3!(output, rt::known(conversion_func)(isolate, rt::same_bytes(value)));
-        return just_move::<bool>(true);
+        return just::<bool>(true);
     }
-    just_move::<bool>(false)
+    just::<bool>(false)
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-preparecalendarfields
@@ -6014,7 +5763,7 @@ pub unsafe fn prepare_calendar_fields(
     isolate: *mut Isolate,
     kind: AnyCalendarKind,
     fields: DirectHandle<JSReceiver>,
-    which_fields: FlagsBytecodeGraphBuilderFlag,
+    which_fields: BytecodeGraphBuilderFlags,
     required_fields: RequiredFields,
 ) {
     // 1. Assert: If requiredFieldNames is a List, requiredFieldNames contains
@@ -6094,12 +5843,9 @@ pub unsafe fn prepare_calendar_fields(
         }
         if found {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 String::to_std_string(t.p(), era.arrow().arrow().arrow());
-                OptionalStringBasicString::assign_v_string::<*mut basic_string<i8>>(
-                    &raw mut (*result).date.era,
-                    t.live(),
-                );
+                OptionalStringBasicString::assign_v_move(&raw mut (*result).date.era, t.live());
             }
         }
     }
@@ -6256,7 +6002,7 @@ pub unsafe fn prepare_calendar_fields(
         }
     }
     if bitand_4::<CalendarFieldsFlag, u8>(which_fields, calendar_fields_flag::MONTH_FIELDS).to_u8() != 0 {
-        rt::object!(basic_string<i8>, month_code = <basic_string<i8>>::construct());
+        rt::scoped!(string, month_code = string::new());
         let mut found = false;
         if !Maybe::<bool>::to(
             &get_single_calendar_field_string(
@@ -6268,7 +6014,7 @@ pub unsafe fn prepare_calendar_fields(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
                 &raw mut any,
-                month_code,
+                &raw mut month_code,
                 Some(to_month_code_plain),
             ),
             &raw mut found,
@@ -6277,10 +6023,7 @@ pub unsafe fn prepare_calendar_fields(
             return;
         }
         if found {
-            OptionalStringBasicString::assign_v_string::<*mut basic_string<i8>>(
-                &raw mut (*result).date.month_code,
-                month_code,
-            );
+            OptionalStringBasicString::assign_v_move(&raw mut (*result).date.month_code, &raw mut month_code);
         }
     }
     if bitand_4::<CalendarFieldsFlag, u8>(which_fields, calendar_fields_flag::TIME_FIELDS).to_u8() != 0 {
@@ -6309,7 +6052,7 @@ pub unsafe fn prepare_calendar_fields(
         }
     }
     if bitand_4::<CalendarFieldsFlag, u8>(which_fields, calendar_fields_flag::OFFSET).to_u8() != 0 {
-        rt::object!(basic_string<i8>, offset = <basic_string<i8>>::construct());
+        rt::scoped!(string, offset = string::new());
         let mut found = false;
         if !Maybe::<bool>::to(
             &get_single_calendar_field_string(
@@ -6321,7 +6064,7 @@ pub unsafe fn prepare_calendar_fields(
                     ),
                 ),
                 &raw mut any,
-                offset,
+                &raw mut offset,
                 Some(to_offset_string_plain),
             ),
             &raw mut found,
@@ -6330,7 +6073,7 @@ pub unsafe fn prepare_calendar_fields(
             return;
         }
         if found {
-            OptionalStringBasicString::assign_v_string::<*mut basic_string<i8>>(&raw mut (*result).offset, offset);
+            OptionalStringBasicString::assign_v_move(&raw mut (*result).offset, &raw mut offset);
         }
     }
     if bitand_4::<CalendarFieldsFlag, u8>(which_fields, calendar_fields_flag::TIME_FIELDS).to_u8() != 0 {
@@ -6380,7 +6123,7 @@ pub unsafe fn prepare_calendar_fields(
             return;
         }
         if found {
-            optional::<TimeZone>::assign_v_2(&raw mut (*result).time_zone, &raw mut time_zone);
+            optional::<TimeZone>::assign_v_3(&raw mut (*result).time_zone, &raw mut time_zone);
         }
         if !found && matches!(required_fields, RequiredFields::TimeZone) {
             Isolate::throw(
@@ -6456,7 +6199,7 @@ pub unsafe fn prepare_calendar_fields(
         Maybe::<CombinedRecord>::construct_from_null_maybe_type(ret, NULL_MAYBE);
         return;
     }
-    just_move_2::<CombinedRecord>(ret, result);
+    just_3::<CombinedRecord>(ret, result);
 }
 
 // ====== System time ======
@@ -6464,8 +6207,10 @@ pub unsafe fn prepare_calendar_fields(
 /// https://tc39.es/proposal-temporal/#sec-systemtimezoneidentifier
 pub unsafe fn utc_time_zone_inner() -> TimeZone {
     let mut result = TimeZone::utc_with_provider(time_zone_provider());
-    if ResultTimeZone::is_ok(&raw const result) {
-        return *optional::<TimeZone>::value_mut_4(&mut ResultTimeZone::ok_time_zone(&raw mut result));
+    if result::<TimeZone, TemporalError, VariantTimeZone>::is_ok(&raw const result) {
+        return *optional::<TimeZone>::value_move_2(
+            &mut result::<TimeZone, TemporalError, VariantTimeZone>::ok_time_zone(&raw mut result),
+        );
     }
     // TODO(Manishearth) use https://github.com/boa-dev/temporal/pull/554 instead
     // when we can
@@ -6488,17 +6233,19 @@ pub static UTC_TZ_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 // https://tc39.es/proposal-temporal/#sec-systemtimezoneidentifier
 
 pub unsafe fn system_time_zone_identifier() -> TimeZone {
-    rt::object!(basic_string<i8>, tz_str = Intl::default_time_zone());
-    let mut tz = ResultTimeZone::ok_time_zone(&mut TimeZone::try_from_identifier_str_with_provider(
-        <basic_string<i8>>::to_string_view(tz_str),
-        time_zone_provider(),
-    ));
-    if OptionalStorageBaseTimeZone::has_value_3(&raw const tz.base.base.base.base.base) {
-        return *optional::<TimeZone>::value_mut_4(&raw mut tz);
+    rt::object!(string, tz_str = Intl::default_time_zone());
+    let mut tz = result::<TimeZone, TemporalError, VariantTimeZone>::ok_time_zone(
+        &mut TimeZone::try_from_identifier_str_with_provider(string::to_string_view(tz_str), time_zone_provider()),
+    );
+    if __optional_storage_base::<TimeZone, OptionalDestructBaseTrue<TimeZone>>::has_value_2(
+        &raw const tz.base.base.base.base.base,
+    ) {
+        return *optional::<TimeZone>::value_move_2(&raw mut tz);
     }
     utc_time_zone()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 /// https://tc39.es/proposal-temporal/#sec-temporal-systemutcepochnanoseconds
 pub unsafe fn system_utc_epoch_nanoseconds(isolate: *mut Isolate) -> I128Nanoseconds {
     let context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
@@ -6511,19 +6258,18 @@ pub unsafe fn system_utc_epoch_nanoseconds(isolate: *mut Isolate) -> I128Nanosec
         );
         let api_context = Utils::to_local_native_context(context);
         let ns_int: isize = rt::known(callback)(rt::same_bytes(api_context));
-        let mut ns = int128::from_isize(ns_int);
+        let mut ns = Int128::from_isize(ns_int);
         return I128Nanoseconds {
-            high: uint128_high64(uint128::from_int128(ns)),
-            low: uint128_low64(uint128::from_int128(ns)),
+            high: uint128_high64(Uint128::from_int128(ns)),
+            low: uint128_low64(Uint128::from_int128(ns)),
         };
     }
-    let object = V8::get_current_platform();
-    let ms: f64 = Platform::current_clock_time_milliseconds_high_resolution(object);
+    let ms = Platform::current_clock_time_milliseconds_high_resolution(V8::get_current_platform());
     let mut int_part = 0.0f64;
     let frac_part: f64 = rt::math::modf(ms, &raw mut int_part);
-    let mut ns = mul(int128::from_isize(rt::f64_to_isize(int_part)), int128::new(1_000_000));
-    int128::add_assign(&raw mut ns, int128::from_isize(rt::f64_to_isize(rt::math::round(frac_part * 1e06))));
-    I128Nanoseconds { high: uint128_high64(uint128::from_int128(ns)), low: uint128_low64(uint128::from_int128(ns)) }
+    let mut ns = mul(Int128::from_isize(rt::f64_to_isize(int_part)), Int128::new(1_000_000));
+    Int128::add_assign(&raw mut ns, Int128::from_isize(rt::f64_to_isize(rt::math::round(frac_part * 1e06))));
+    I128Nanoseconds { high: uint128_high64(Uint128::from_int128(ns)), low: uint128_low64(Uint128::from_int128(ns)) }
 }
 
 /// Gets a ZonedDateTime in the ISO calendar representing system time, using
@@ -6539,7 +6285,7 @@ pub unsafe fn system_utc_epoch_nanoseconds(isolate: *mut Isolate) -> I128Nanosec
 pub unsafe fn generic_temporal_now_iso(
     isolate: *mut Isolate,
     temporal_time_zone_like: DirectHandle<Object>,
-) -> Maybe<UniquePtrZonedDateTime> {
+) -> Maybe<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>> {
     let mut time_zone = rt::room!(TimeZone);
     // 1. If temporalTimeZoneLike is undefined, then
     if is_undefined_object(temporal_time_zone_like.deref_object()) {
@@ -6552,7 +6298,7 @@ pub unsafe fn generic_temporal_now_iso(
             &mut to_temporal_time_zone_identifier(isolate, temporal_time_zone_like),
             &raw mut time_zone,
         ) {
-            return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
+            return Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
         }
     }
     // 3. Let ns be SystemUTCEpochNanoseconds().
@@ -6560,27 +6306,27 @@ pub unsafe fn generic_temporal_now_iso(
     // 4. Return ! CreateTemporalZonedDateTime(ns, timeZone, "iso8601").
     // TODO(manishearth) we can avoid the multiple layers of allocation here
     // once https://github.com/boa-dev/temporal/pull/359 lands.
-    rt::scoped!(UniquePtrInstant, instant = UniquePtrInstant::new());
+    rt::scoped!(unique_ptr<Instant, default_delete<Instant>>, instant = unique_ptr::<Instant, default_delete<Instant>>::new());
     if {
-        rt::temp!(t, result<UniquePtrInstant, TemporalError>);
-        rt::temp!(t_2, Maybe<UniquePtrInstant>);
+        rt::temp!(t, ResultInstant);
+        rt::temp!(t_2, Maybe<unique_ptr<Instant, default_delete<Instant>>>);
         Instant::try_new(t.p(), ns);
         *t_2.p() = extract_rust_result_unique_ptr::<Instant>(isolate, t.live());
-        !Maybe::<UniquePtrInstant>::move_to_unique_ptr_ptr(t_2.live(), &raw mut instant)
+        !Maybe::<unique_ptr<Instant, default_delete<Instant>>>::move_to_unique_ptr(t_2.live(), &raw mut instant)
     } {
-        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
+        return Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
     }
-    rt::scoped!(UniquePtrZonedDateTime, zdt = UniquePtrZonedDateTime::new());
+    rt::scoped!(unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>, zdt = unique_ptr::<ZonedDateTime, default_delete<ZonedDateTime>>::new());
     if {
-        rt::temp!(t, result<UniquePtrZonedDateTime, TemporalError>);
-        rt::temp!(t_2, Maybe<UniquePtrZonedDateTime>);
+        rt::temp!(t, ResultZonedDateTime);
+        rt::temp!(t_2, Maybe<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>);
         Instant::to_zoned_date_time_iso_with_provider(t.p(), instant.arrow(), time_zone, time_zone_provider());
         *t_2.p() = extract_rust_result_unique_ptr::<ZonedDateTime>(isolate, t.live());
-        !Maybe::<UniquePtrZonedDateTime>::move_to_unique_ptr_ptr(t_2.live(), &raw mut zdt)
+        !Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::move_to_unique_ptr(t_2.live(), &raw mut zdt)
     } {
-        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
+        return Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
     }
-    just_move_3::<UniquePtrZonedDateTime>(&raw mut zdt)
+    just_2::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>(&raw mut zdt)
 }
 
 // ====== Construction operations ======
@@ -6605,7 +6351,7 @@ where
     result<unique_ptr<T, default_delete<T>>, TemporalError>: rt::Destroy,
     DstType: GetConstructorTarget + InitializeWithWrappedRustValue<T>,
     T: OperatorDelete,
-    SharedPtrPointerVtable<*mut T, default_delete<T>, allocator<T>>: New_4<T>,
+    __shared_ptr_pointer<*mut T, default_delete<T>, allocator<T>>: NewWithPString<T>,
     CppGCManaged<T>: Create<T>,
 {
     rt::temp!(t, CppGCManagedPtr<PlainDate>);
@@ -6627,14 +6373,14 @@ pub unsafe fn generic_to_temporal_method_val<SrcType: Copy, DstType: Copy, T: Co
 ) -> MaybeDirectHandle<DstType>
 where
     unique_ptr<U, default_delete<U>>: rt::Destroy,
-    SrcType: WrappedRust<T>,
+    SrcType: js_date_time_format::WrappedRust<T>,
     DstType: GetConstructorTarget + InitializeWithWrappedRustValue<U>,
-    SharedPtrPointerVtable<*mut U, default_delete<U>, allocator<U>>: New_4<U>,
+    __shared_ptr_pointer<*mut U, default_delete<U>, allocator<U>>: NewWithPString<U>,
     CppGCManaged<U>: Create<U>,
 {
     rt::temp!(t, CppGCManagedPtr<T>);
     rt::temp!(t_2, unique_ptr<U, default_delete<U>>);
-    *t.p() = <SrcType as WrappedRust<T>>::wrapped_rust(val.arrow().arrow().arrow());
+    *t.p() = <SrcType as js_date_time_format::WrappedRust<T>>::wrapped_rust(val.arrow().arrow().arrow());
     let object = CppGCManagedPtr::<T>::raw(t.live());
     *t_2.p() = method.get::<unsafe fn(*const T) -> unique_ptr<U, default_delete<U>>, _>(object)(method.adjust(object));
     construct_rust_wrapping_type::<U, DstType>(isolate, t_2.live())
@@ -6649,7 +6395,7 @@ pub unsafe fn to_temporal_duration_rust(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
     method_name: *const i8,
-) -> Maybe<UniquePtrDuration> {
+) -> Maybe<unique_ptr<Duration, default_delete<Duration>>> {
     // 1. If item is an Object and item has an [[InitializedTemporalDuration]]
     // internal slot, then a. a. Return ! CreateTemporalDuration(item.[[Years]],
     // item.[[Months]], item.[[Weeks]], item.[[Days]], item.[[Hours]],
@@ -6658,8 +6404,8 @@ pub unsafe fn to_temporal_duration_rust(
     if is_js_temporal_duration(item.deref_object()) {
         let duration = cast::<DirectHandle<Object>, DirectHandle<JSTemporalDuration>, JSTemporalDuration, Object>(item);
         // i. Return !CreateTemporalInstant(item.[[EpochNanoseconds]]).
-        return just_move_3::<UniquePtrDuration>(
-            &mut rt::scoped(Duration::clone(CppGCManagedPtr::<Duration>::arrow(
+        return just_2::<unique_ptr<Duration, default_delete<Duration>>>(
+            &mut rt::scoped(Duration::clone(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(JSTemporalDuration::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )))
             .0,
@@ -6688,32 +6434,43 @@ pub unsafe fn to_temporal_duration_rust(
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
+            return Maybe::<unique_ptr<Duration, default_delete<Duration>>>::from_null_maybe_type_null_maybe_type_2(
+                NULL_MAYBE,
+            );
         }
         let str_ = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(item);
         // b. Let result be ? ParseTemporalDurationString(string).
-        let mut rust_result = rt::room!(result<UniquePtrDuration, TemporalError>);
+        let mut rust_result = rt::room!(ResultDuration);
         {
-            rt::temp!(t, function_25);
-            rt::temp!(t_2, function_26);
-            function_25::construct::<ToTemporalDurationRustClosure>(t.p(), ToTemporalDurationRustClosure { _empty: 0 });
-            handle_string_encodings::<UniquePtrDuration>(&raw mut rust_result, isolate, str_, t.live(), {
-                function_26::construct::<ToTemporalDurationRustClosure_2>(
-                    t_2.p(),
-                    ToTemporalDurationRustClosure_2 { _empty: 0 },
-                );
-                t_2.live()
-            });
+            rt::temp!(t, function_5<*mut ResultDuration, *const __policy_storage, *mut string_view>);
+            rt::temp!(t_2, function_5<*mut ResultDuration, *const __policy_storage, *mut u16string_view>);
+            function_5::<*mut ResultDuration, *const __policy_storage, *mut string_view>::construct::<
+                ToTemporalDurationRustClosure,
+            >(t.p(), ToTemporalDurationRustClosure { _empty: 0 });
+            handle_string_encodings::<unique_ptr<Duration, default_delete<Duration>>>(
+                &raw mut rust_result,
+                isolate,
+                str_,
+                t.live(),
+                {
+                    function_5::<*mut ResultDuration, *const __policy_storage, *mut u16string_view>::construct::<
+                        ToTemporalDurationRustClosure_2,
+                    >(t_2.p(), ToTemporalDurationRustClosure_2 { _empty: 0 });
+                    t_2.live()
+                },
+            );
         }
         let _rust_result = rt::guard(&raw mut rust_result);
         return extract_rust_result_unique_ptr::<Duration>(isolate, &raw mut rust_result);
     }
     rt::local!(partial = PartialDuration::construct());
-    if !Maybe::<PartialDuration>::to_ptr_2(&to_temporal_partial_duration_record(isolate, item), partial) {
-        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
+    if !Maybe::<PartialDuration>::to_ptr(&to_temporal_partial_duration_record(isolate, item), partial) {
+        return Maybe::<unique_ptr<Duration, default_delete<Duration>>>::from_null_maybe_type_null_maybe_type_2(
+            NULL_MAYBE,
+        );
     }
     {
-        rt::temp!(t, result<UniquePtrDuration, TemporalError>);
+        rt::temp!(t, ResultDuration);
         Duration::from_partial_duration(t.p(), *partial);
         extract_rust_result_unique_ptr::<Duration>(isolate, t.live())
     }
@@ -6727,11 +6484,7 @@ pub struct ToTemporalDurationRustClosure {
 
 impl ToTemporalDurationRustClosure {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrDuration, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultDuration, this: *const Self, view: string_view) {
         Duration::from_utf8(ret, view);
     }
 }
@@ -6744,40 +6497,13 @@ pub struct ToTemporalDurationRustClosure_2 {
 
 impl ToTemporalDurationRustClosure_2 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrDuration, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultDuration, this: *const Self, view: u16string_view) {
         Duration::from_utf16(ret, view);
     }
 }
 
-impl Call<result<UniquePtrDuration, TemporalError>, basic_string_view<i8, CharTraitsI8>>
-    for ToTemporalDurationRustClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrDuration, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        ToTemporalDurationRustClosure::call(ret, this, view)
-    }
-}
-
-impl Call<result<UniquePtrDuration, TemporalError>, basic_string_view<u16, CharTraitsU16>>
-    for ToTemporalDurationRustClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrDuration, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
-        ToTemporalDurationRustClosure_2::call(ret, this, view)
-    }
-}
+rt::forward!(ToTemporalDurationRustClosure as CallWithValue<ResultDuration, string_view>: call(ret: *mut ResultDuration, this: *const Self, view: string_view) = Self::call);
+rt::forward!(ToTemporalDurationRustClosure_2 as CallWithValue<ResultDuration, u16string_view>: call(ret: *mut ResultDuration, this: *const Self, view: u16string_view) = Self::call);
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-totemporalduration
 pub unsafe fn to_temporal_duration(
@@ -6785,8 +6511,8 @@ pub unsafe fn to_temporal_duration(
     item: DirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalDuration> {
-    rt::scoped!(UniquePtrDuration, duration = UniquePtrDuration::new());
-    if !Maybe::<UniquePtrDuration>::move_to_unique_ptr_ptr(
+    rt::scoped!(unique_ptr<Duration, default_delete<Duration>>, duration = unique_ptr::<Duration, default_delete<Duration>>::new());
+    if !Maybe::<unique_ptr<Duration, default_delete<Duration>>>::move_to_unique_ptr(
         &mut rt::scoped(to_temporal_duration_rust(isolate, item, method_name)).0,
         &raw mut duration,
     ) {
@@ -6804,14 +6530,14 @@ pub unsafe fn to_temporal_duration_as_record(
     item: DirectHandle<Object>,
     method_name: *const i8,
 ) -> Maybe<DurationRecord> {
-    rt::scoped!(UniquePtrDuration, duration = UniquePtrDuration::new());
-    if !Maybe::<UniquePtrDuration>::move_to_unique_ptr_ptr(
+    rt::scoped!(unique_ptr<Duration, default_delete<Duration>>, duration = unique_ptr::<Duration, default_delete<Duration>>::new());
+    if !Maybe::<unique_ptr<Duration, default_delete<Duration>>>::move_to_unique_ptr(
         &mut rt::scoped(to_temporal_duration_rust(isolate, item, method_name)).0,
         &raw mut duration,
     ) {
-        return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
     }
-    just_move_4::<DurationRecord>(&mut DurationRecord {
+    just_4::<DurationRecord>(&mut DurationRecord {
         years: Duration::years(duration.arrow()) as f64,
         months: Duration::months(duration.arrow()) as f64,
         weeks: Duration::weeks(duration.arrow()) as f64,
@@ -6841,7 +6567,7 @@ pub unsafe fn to_temporal_instant(
         // i. Return !CreateTemporalInstant(item.[[EpochNanoseconds]]).
         return construct_rust_wrapping_type::<Instant, JSTemporalInstant>(
             isolate,
-            &mut rt::scoped(Instant::clone(CppGCManagedPtr::<Instant>::arrow(
+            &mut rt::scoped(Instant::clone(CppGCManagedPtr::<Instant>::arrow_mut(
                 &mut rt::scoped(JSTemporalInstant::wrapped_rust(instant.arrow().arrow().arrow())).0,
             )))
             .0,
@@ -6849,12 +6575,12 @@ pub unsafe fn to_temporal_instant(
     } else if heap_object::is_js_temporal_zoned_date_time(item.deref_object()) {
         let zdt =
             cast::<DirectHandle<Object>, DirectHandle<JSTemporalZonedDateTime>, JSTemporalZonedDateTime, Object>(item);
-        let ns = ZonedDateTime::epoch_nanoseconds(CppGCManagedPtr::<ZonedDateTime>::arrow(
+        let ns = ZonedDateTime::epoch_nanoseconds(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
             &mut rt::scoped(JSTemporalZonedDateTime::wrapped_rust(zdt.arrow().arrow().arrow())).0,
         ));
         // i. Return !CreateTemporalInstant(item.[[EpochNanoseconds]]).
         return {
-            rt::temp!(t, result<UniquePtrInstant, TemporalError>);
+            rt::temp!(t, ResultInstant);
             Instant::try_new(t.p(), ns);
             construct_rust_wrapping_type_result::<Instant, JSTemporalInstant>(isolate, t.live())
         };
@@ -6897,15 +6623,25 @@ pub unsafe fn to_temporal_instant(
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     let item_string = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(item_prim);
-    let mut rust_result = rt::room!(result<UniquePtrInstant, TemporalError>);
+    let mut rust_result = rt::room!(ResultInstant);
     {
-        rt::temp!(t, function_27);
-        rt::temp!(t_2, function_28);
-        function_27::construct::<ToTemporalInstantClosure>(t.p(), ToTemporalInstantClosure { _empty: 0 });
-        handle_string_encodings::<UniquePtrInstant>(&raw mut rust_result, isolate, item_string, t.live(), {
-            function_28::construct::<ToTemporalInstantClosure_2>(t_2.p(), ToTemporalInstantClosure_2 { _empty: 0 });
-            t_2.live()
-        });
+        rt::temp!(t, function_5<*mut ResultInstant, *const __policy_storage, *mut string_view>);
+        rt::temp!(t_2, function_5<*mut ResultInstant, *const __policy_storage, *mut u16string_view>);
+        function_5::<*mut ResultInstant, *const __policy_storage, *mut string_view>::construct::<
+            ToTemporalInstantClosure,
+        >(t.p(), ToTemporalInstantClosure { _empty: 0 });
+        handle_string_encodings::<unique_ptr<Instant, default_delete<Instant>>>(
+            &raw mut rust_result,
+            isolate,
+            item_string,
+            t.live(),
+            {
+                function_5::<*mut ResultInstant, *const __policy_storage, *mut u16string_view>::construct::<
+                    ToTemporalInstantClosure_2,
+                >(t_2.p(), ToTemporalInstantClosure_2 { _empty: 0 });
+                t_2.live()
+            },
+        );
     }
     let _rust_result = rt::guard(&raw mut rust_result);
     construct_rust_wrapping_type_result::<Instant, JSTemporalInstant>(isolate, &raw mut rust_result)
@@ -6919,13 +6655,7 @@ pub struct ToTemporalInstantClosure {
 
 impl ToTemporalInstantClosure {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrInstant, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        Instant::from_utf8(ret, view);
-    }
+    pub unsafe fn call(ret: *mut ResultInstant, this: *const Self, view: string_view) { Instant::from_utf8(ret, view); }
 }
 
 #[repr(C)]
@@ -6936,38 +6666,13 @@ pub struct ToTemporalInstantClosure_2 {
 
 impl ToTemporalInstantClosure_2 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrInstant, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultInstant, this: *const Self, view: u16string_view) {
         Instant::from_utf16(ret, view);
     }
 }
 
-impl Call<result<UniquePtrInstant, TemporalError>, basic_string_view<i8, CharTraitsI8>> for ToTemporalInstantClosure {
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrInstant, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        ToTemporalInstantClosure::call(ret, this, view)
-    }
-}
-
-impl Call<result<UniquePtrInstant, TemporalError>, basic_string_view<u16, CharTraitsU16>>
-    for ToTemporalInstantClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrInstant, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
-        ToTemporalInstantClosure_2::call(ret, this, view)
-    }
-}
+rt::forward!(ToTemporalInstantClosure as CallWithValue<ResultInstant, string_view>: call(ret: *mut ResultInstant, this: *const Self, view: string_view) = Self::call);
+rt::forward!(ToTemporalInstantClosure_2 as CallWithValue<ResultInstant, u16string_view>: call(ret: *mut ResultInstant, this: *const Self, view: u16string_view) = Self::call);
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-totemporaltime
 pub unsafe fn to_temporal_time(
@@ -7025,7 +6730,7 @@ pub unsafe fn to_temporal_time(
             // iii. Return !CreateTemporalTime(item.[[Time]]).
             return construct_rust_wrapping_type::<PlainTime, JSTemporalPlainTime>(
                 isolate,
-                &mut rt::scoped(PlainTime::clone(CppGCManagedPtr::<PlainTime>::arrow(
+                &mut rt::scoped(PlainTime::clone(CppGCManagedPtr::<PlainTime>::arrow_mut(
                     &mut rt::scoped(JSTemporalPlainTime::wrapped_rust(cast.arrow().arrow().arrow())).0,
                 )))
                 .0,
@@ -7054,7 +6759,7 @@ pub unsafe fn to_temporal_time(
             // d. Let result be ?ToTemporalTimeRecord(item).
             let item_recvr = casting::cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(item);
             let mut record = TimeRecord::new();
-            if !Maybe::<TimeRecord>::to_ptr_2(
+            if !Maybe::<TimeRecord>::to_ptr(
                 &to_temporal_time_record(isolate, item_recvr, method_name, Completeness::Complete),
                 &raw mut record,
             ) {
@@ -7072,14 +6777,14 @@ pub unsafe fn to_temporal_time(
             // g. Set result to ? RegulateTime(result.[[Hour]], result.[[Minute]],
             // result.[[Second]], result.[[Millisecond]], result.[[Microsecond]],
             // result.[[Nanosecond]], overflow).
-            if !Maybe::<PartialTime>::to_ptr_2(
+            if !Maybe::<PartialTime>::to_ptr(
                 &TimeRecord::regulate(&raw mut record, isolate, overflow),
                 &raw mut partial,
             ) {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             return {
-                rt::temp!(t, result<UniquePtrPlainTime, TemporalError>);
+                rt::temp!(t, ResultPlainTime);
                 PlainTime::from_partial(t.p(), partial, optional::<ArithmeticOverflow>::from_v_ref(overflow));
                 construct_rust_wrapping_type_result::<PlainTime, JSTemporalPlainTime>(isolate, t.live())
             };
@@ -7095,7 +6800,7 @@ pub unsafe fn to_temporal_time(
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         {
-            rt::temp!(t, result<UniquePtrPlainTime, TemporalError>);
+            rt::temp!(t, ResultPlainTime);
             PlainTime::from_partial(t.p(), partial, optional::<ArithmeticOverflow>::from_v_ref(overflow));
             construct_rust_wrapping_type_result::<PlainTime, JSTemporalPlainTime>(isolate, t.live())
         }
@@ -7124,19 +6829,29 @@ pub unsafe fn to_temporal_time(
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let str_ = casting::cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(item);
-        let mut rust_result = rt::room!(result<UniquePtrPlainTime, TemporalError>);
+        let mut rust_result = rt::room!(ResultPlainTime);
         {
-            rt::temp!(t, function_35);
-            rt::temp!(t_2, function_36);
-            function_35::construct::<ToTemporalTimeClosure>(t.p(), ToTemporalTimeClosure { _empty: 0 });
-            handle_string_encodings::<UniquePtrPlainTime>(&raw mut rust_result, isolate, str_, t.live(), {
-                function_36::construct::<ToTemporalTimeClosure_2>(t_2.p(), ToTemporalTimeClosure_2 { _empty: 0 });
-                t_2.live()
-            });
+            rt::temp!(t, function_5<*mut ResultPlainTime, *const __policy_storage, *mut string_view>);
+            rt::temp!(t_2, function_5<*mut ResultPlainTime, *const __policy_storage, *mut u16string_view>);
+            function_5::<*mut ResultPlainTime, *const __policy_storage, *mut string_view>::construct::<
+                ToTemporalTimeClosure,
+            >(t.p(), ToTemporalTimeClosure { _empty: 0 });
+            handle_string_encodings::<unique_ptr<PlainTime, default_delete<PlainTime>>>(
+                &raw mut rust_result,
+                isolate,
+                str_,
+                t.live(),
+                {
+                    function_5::<*mut ResultPlainTime, *const __policy_storage, *mut u16string_view>::construct::<
+                        ToTemporalTimeClosure_2,
+                    >(t_2.p(), ToTemporalTimeClosure_2 { _empty: 0 });
+                    t_2.live()
+                },
+            );
         }
         let _rust_result = rt::guard(&raw mut rust_result);
-        rt::scoped!(UniquePtrPlainTime, time = UniquePtrPlainTime::new());
-        if !Maybe::<UniquePtrPlainTime>::move_to_unique_ptr_ptr(
+        rt::scoped!(unique_ptr<PlainTime, default_delete<PlainTime>>, time = unique_ptr::<PlainTime, default_delete<PlainTime>>::new());
+        if !Maybe::<unique_ptr<PlainTime, default_delete<PlainTime>>>::move_to_unique_ptr(
             &mut rt::scoped(extract_rust_result_unique_ptr::<PlainTime>(isolate, &raw mut rust_result)).0,
             &raw mut time,
         ) {
@@ -7157,11 +6872,7 @@ pub struct ToTemporalTimeClosure {
 
 impl ToTemporalTimeClosure {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrPlainTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultPlainTime, this: *const Self, view: string_view) {
         PlainTime::from_utf8(ret, view);
     }
 }
@@ -7174,38 +6885,13 @@ pub struct ToTemporalTimeClosure_2 {
 
 impl ToTemporalTimeClosure_2 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrPlainTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultPlainTime, this: *const Self, view: u16string_view) {
         PlainTime::from_utf16(ret, view);
     }
 }
 
-impl Call<result<UniquePtrPlainTime, TemporalError>, basic_string_view<i8, CharTraitsI8>> for ToTemporalTimeClosure {
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrPlainTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        ToTemporalTimeClosure::call(ret, this, view)
-    }
-}
-
-impl Call<result<UniquePtrPlainTime, TemporalError>, basic_string_view<u16, CharTraitsU16>>
-    for ToTemporalTimeClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrPlainTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
-        ToTemporalTimeClosure_2::call(ret, this, view)
-    }
-}
+rt::forward!(ToTemporalTimeClosure as CallWithValue<ResultPlainTime, string_view>: call(ret: *mut ResultPlainTime, this: *const Self, view: string_view) = Self::call);
+rt::forward!(ToTemporalTimeClosure_2 as CallWithValue<ResultPlainTime, u16string_view>: call(ret: *mut ResultPlainTime, this: *const Self, view: u16string_view) = Self::call);
 
 /// Instead of returning Midnight, just returns null, since temporal_rs
 /// handles the midnight-setting
@@ -7219,7 +6905,7 @@ pub unsafe fn to_time_record_or_midnight(
 ) -> Maybe<CppGCManagedPtr<PlainTime>> {
     // 1. If item is undefined, return MidnightTimeRecord().
     if is_undefined_object(item.deref_object()) {
-        return just_move_3::<CppGCManagedPtr<PlainTime>>(&mut rt::scoped(CppGCManagedPtr::<PlainTime>::new()).0);
+        return just_2::<CppGCManagedPtr<PlainTime>>(&mut rt::scoped(CppGCManagedPtr::<PlainTime>::new()).0);
     }
     // 2. Let plainTime be ? ToTemporalTime(item).
     if !to_temporal_time(isolate, item, MaybeDirectHandle::<Object>::new(), method_name).to(output_time) {
@@ -7230,7 +6916,7 @@ pub unsafe fn to_time_record_or_midnight(
         CppGCManagedPtr<PlainTime>,
         empty = JSTemporalPlainTime::wrapped_rust((*output_time).arrow().arrow().arrow())
     );
-    just_move_3::<CppGCManagedPtr<PlainTime>>(&raw mut empty)
+    just_2::<CppGCManagedPtr<PlainTime>>(&raw mut empty)
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-totemporaldate
@@ -7289,7 +6975,7 @@ pub unsafe fn to_temporal_date(
             // iii. Return !CreateTemporalDate(item.[[Date]], item.[[Calendar]]).
             return construct_rust_wrapping_type::<PlainDate, JSTemporalPlainDate>(
                 isolate,
-                &mut rt::scoped(PlainDate::clone(CppGCManagedPtr::<PlainDate>::arrow(
+                &mut rt::scoped(PlainDate::clone(CppGCManagedPtr::<PlainDate>::arrow_mut(
                     &mut rt::scoped(JSTemporalPlainDate::wrapped_rust(cast.arrow().arrow().arrow())).0,
                 )))
                 .0,
@@ -7345,11 +7031,11 @@ pub unsafe fn to_temporal_date(
             ) {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            if !Maybe::<PartialDate>::to_ptr(&CombinedRecord::regulate(fields, isolate, overflow), &raw mut partial) {
+            if !Maybe::<PartialDate>::to_ptr_2(&CombinedRecord::regulate(fields, isolate, overflow), &raw mut partial) {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             return {
-                rt::temp!(t, result<UniquePtrPlainDate, TemporalError>);
+                rt::temp!(t, ResultPlainDate);
                 PlainDate::from_partial(t.p(), partial, optional::<ArithmeticOverflow>::from_v_ref(overflow));
                 construct_rust_wrapping_type_result::<PlainDate, JSTemporalPlainDate>(isolate, t.live())
             };
@@ -7361,7 +7047,7 @@ pub unsafe fn to_temporal_date(
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         {
-            rt::temp!(t, result<UniquePtrPlainDate, TemporalError>);
+            rt::temp!(t, ResultPlainDate);
             PlainDate::from_partial(t.p(), partial, optional::<ArithmeticOverflow>::from_nullopt_t(NULLOPT));
             construct_rust_wrapping_type_result::<PlainDate, JSTemporalPlainDate>(isolate, t.live())
         }
@@ -7392,19 +7078,29 @@ pub unsafe fn to_temporal_date(
         let str_ = casting::cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(item);
         // Rest of the steps handled in Rust.
 
-        rt::scoped!(UniquePtrParsedDate, date = UniquePtrParsedDate::new());
-        let mut rust_result = rt::room!(result<UniquePtrParsedDate, TemporalError>);
+        rt::scoped!(unique_ptr<ParsedDate, default_delete<ParsedDate>>, date = unique_ptr::<ParsedDate, default_delete<ParsedDate>>::new());
+        let mut rust_result = rt::room!(ResultParsedDate);
         {
-            rt::temp!(t, function_29);
-            rt::temp!(t_2, function_30);
-            function_29::construct::<ToTemporalDateClosure>(t.p(), ToTemporalDateClosure { _empty: 0 });
-            handle_string_encodings::<UniquePtrParsedDate>(&raw mut rust_result, isolate, str_, t.live(), {
-                function_30::construct::<ToTemporalDateClosure_2>(t_2.p(), ToTemporalDateClosure_2 { _empty: 0 });
-                t_2.live()
-            });
+            rt::temp!(t, function_5<*mut ResultParsedDate, *const __policy_storage, *mut string_view>);
+            rt::temp!(t_2, function_5<*mut ResultParsedDate, *const __policy_storage, *mut u16string_view>);
+            function_5::<*mut ResultParsedDate, *const __policy_storage, *mut string_view>::construct::<
+                ToTemporalDateClosure,
+            >(t.p(), ToTemporalDateClosure { _empty: 0 });
+            handle_string_encodings::<unique_ptr<ParsedDate, default_delete<ParsedDate>>>(
+                &raw mut rust_result,
+                isolate,
+                str_,
+                t.live(),
+                {
+                    function_5::<*mut ResultParsedDate, *const __policy_storage, *mut u16string_view>::construct::<
+                        ToTemporalDateClosure_2,
+                    >(t_2.p(), ToTemporalDateClosure_2 { _empty: 0 });
+                    t_2.live()
+                },
+            );
         }
         let _rust_result = rt::guard(&raw mut rust_result);
-        if !Maybe::<UniquePtrParsedDate>::move_to_unique_ptr_ptr(
+        if !Maybe::<unique_ptr<ParsedDate, default_delete<ParsedDate>>>::move_to_unique_ptr(
             &mut rt::scoped(extract_rust_result_unique_ptr::<ParsedDate>(isolate, &raw mut rust_result)).0,
             &raw mut date,
         ) {
@@ -7415,7 +7111,7 @@ pub unsafe fn to_temporal_date(
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         {
-            rt::temp!(t, result<UniquePtrPlainDate, TemporalError>);
+            rt::temp!(t, ResultPlainDate);
             PlainDate::from_parsed(t.p(), date.deref());
             construct_rust_wrapping_type_result::<PlainDate, JSTemporalPlainDate>(isolate, t.live())
         }
@@ -7430,11 +7126,7 @@ pub struct ToTemporalDateClosure {
 
 impl ToTemporalDateClosure {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultParsedDate, this: *const Self, view: string_view) {
         ParsedDate::from_utf8(ret, view);
     }
 }
@@ -7447,38 +7139,13 @@ pub struct ToTemporalDateClosure_2 {
 
 impl ToTemporalDateClosure_2 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultParsedDate, this: *const Self, view: u16string_view) {
         ParsedDate::from_utf16(ret, view);
     }
 }
 
-impl Call<result<UniquePtrParsedDate, TemporalError>, basic_string_view<i8, CharTraitsI8>> for ToTemporalDateClosure {
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        ToTemporalDateClosure::call(ret, this, view)
-    }
-}
-
-impl Call<result<UniquePtrParsedDate, TemporalError>, basic_string_view<u16, CharTraitsU16>>
-    for ToTemporalDateClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
-        ToTemporalDateClosure_2::call(ret, this, view)
-    }
-}
+rt::forward!(ToTemporalDateClosure as CallWithValue<ResultParsedDate, string_view>: call(ret: *mut ResultParsedDate, this: *const Self, view: string_view) = Self::call);
+rt::forward!(ToTemporalDateClosure_2 as CallWithValue<ResultParsedDate, u16string_view>: call(ret: *mut ResultParsedDate, this: *const Self, view: u16string_view) = Self::call);
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-totemporaldatetime
 pub unsafe fn to_temporal_date_time(
@@ -7538,7 +7205,7 @@ pub unsafe fn to_temporal_date_time(
             // iii. Return !CreateTemporalDate(item.[[Date]], item.[[Calendar]]).
             return construct_rust_wrapping_type::<PlainDateTime, JSTemporalPlainDateTime>(
                 isolate,
-                &mut rt::scoped(PlainDateTime::clone(CppGCManagedPtr::<PlainDateTime>::arrow(
+                &mut rt::scoped(PlainDateTime::clone(CppGCManagedPtr::<PlainDateTime>::arrow_mut(
                     &mut rt::scoped(JSTemporalPlainDateTime::wrapped_rust(cast.arrow().arrow().arrow())).0,
                 )))
                 .0,
@@ -7601,14 +7268,14 @@ pub unsafe fn to_temporal_date_time(
             ) {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            if !Maybe::<PartialDateTime>::to_ptr(
+            if !Maybe::<PartialDateTime>::to_ptr_2(
                 &CombinedRecord::regulate_partial_date_time(fields, isolate, overflow),
                 &raw mut partial,
             ) {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             return {
-                rt::temp!(t, result<UniquePtrPlainDateTime, TemporalError>);
+                rt::temp!(t, ResultPlainDateTime);
                 PlainDateTime::from_partial(t.p(), partial, optional::<ArithmeticOverflow>::from_v_ref(overflow));
                 construct_rust_wrapping_type_result::<PlainDateTime, JSTemporalPlainDateTime>(isolate, t.live())
             };
@@ -7623,7 +7290,7 @@ pub unsafe fn to_temporal_date_time(
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         {
-            rt::temp!(t, result<UniquePtrPlainDateTime, TemporalError>);
+            rt::temp!(t, ResultPlainDateTime);
             PlainDateTime::from_partial(t.p(), partial, optional::<ArithmeticOverflow>::from_v_ref(overflow));
             construct_rust_wrapping_type_result::<PlainDateTime, JSTemporalPlainDateTime>(isolate, t.live())
         }
@@ -7654,22 +7321,29 @@ pub unsafe fn to_temporal_date_time(
         let str_ = casting::cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(item);
         // Rest of the steps handled in Rust
 
-        rt::scoped!(UniquePtrParsedDateTime, date = UniquePtrParsedDateTime::new());
-        let mut rust_result = rt::room!(result<UniquePtrParsedDateTime, TemporalError>);
+        rt::scoped!(unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>, date = unique_ptr::<ParsedDateTime, default_delete<ParsedDateTime>>::new());
+        let mut rust_result = rt::room!(ResultParsedDateTime);
         {
-            rt::temp!(t, function_31);
-            rt::temp!(t_2, function_32);
-            function_31::construct::<ToTemporalDateTimeClosure>(t.p(), ToTemporalDateTimeClosure { _empty: 0 });
-            handle_string_encodings::<UniquePtrParsedDateTime>(&raw mut rust_result, isolate, str_, t.live(), {
-                function_32::construct::<ToTemporalDateTimeClosure_2>(
-                    t_2.p(),
-                    ToTemporalDateTimeClosure_2 { _empty: 0 },
-                );
-                t_2.live()
-            });
+            rt::temp!(t, function_5<*mut ResultParsedDateTime, *const __policy_storage, *mut string_view>);
+            rt::temp!(t_2, function_5<*mut ResultParsedDateTime, *const __policy_storage, *mut u16string_view>);
+            function_5::<*mut ResultParsedDateTime, *const __policy_storage, *mut string_view>::construct::<
+                ToTemporalDateTimeClosure,
+            >(t.p(), ToTemporalDateTimeClosure { _empty: 0 });
+            handle_string_encodings::<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>(
+                &raw mut rust_result,
+                isolate,
+                str_,
+                t.live(),
+                {
+                    function_5::<*mut ResultParsedDateTime, *const __policy_storage, *mut u16string_view>::construct::<
+                        ToTemporalDateTimeClosure_2,
+                    >(t_2.p(), ToTemporalDateTimeClosure_2 { _empty: 0 });
+                    t_2.live()
+                },
+            );
         }
         let _rust_result = rt::guard(&raw mut rust_result);
-        if !Maybe::<UniquePtrParsedDateTime>::move_to_unique_ptr_ptr(
+        if !Maybe::<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>::move_to_unique_ptr(
             &mut rt::scoped(extract_rust_result_unique_ptr::<ParsedDateTime>(isolate, &raw mut rust_result)).0,
             &raw mut date,
         ) {
@@ -7680,7 +7354,7 @@ pub unsafe fn to_temporal_date_time(
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         {
-            rt::temp!(t, result<UniquePtrPlainDateTime, TemporalError>);
+            rt::temp!(t, ResultPlainDateTime);
             PlainDateTime::from_parsed(t.p(), date.deref());
             construct_rust_wrapping_type_result::<PlainDateTime, JSTemporalPlainDateTime>(isolate, t.live())
         }
@@ -7695,11 +7369,7 @@ pub struct ToTemporalDateTimeClosure {
 
 impl ToTemporalDateTimeClosure {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrParsedDateTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultParsedDateTime, this: *const Self, view: string_view) {
         ParsedDateTime::from_utf8(ret, view);
     }
 }
@@ -7712,40 +7382,13 @@ pub struct ToTemporalDateTimeClosure_2 {
 
 impl ToTemporalDateTimeClosure_2 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrParsedDateTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultParsedDateTime, this: *const Self, view: u16string_view) {
         ParsedDateTime::from_utf16(ret, view);
     }
 }
 
-impl Call<result<UniquePtrParsedDateTime, TemporalError>, basic_string_view<i8, CharTraitsI8>>
-    for ToTemporalDateTimeClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrParsedDateTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        ToTemporalDateTimeClosure::call(ret, this, view)
-    }
-}
-
-impl Call<result<UniquePtrParsedDateTime, TemporalError>, basic_string_view<u16, CharTraitsU16>>
-    for ToTemporalDateTimeClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrParsedDateTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
-        ToTemporalDateTimeClosure_2::call(ret, this, view)
-    }
-}
+rt::forward!(ToTemporalDateTimeClosure as CallWithValue<ResultParsedDateTime, string_view>: call(ret: *mut ResultParsedDateTime, this: *const Self, view: string_view) = Self::call);
+rt::forward!(ToTemporalDateTimeClosure_2 as CallWithValue<ResultParsedDateTime, u16string_view>: call(ret: *mut ResultParsedDateTime, this: *const Self, view: u16string_view) = Self::call);
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-totemporalyearmonth
 pub unsafe fn to_temporal_year_month(
@@ -7805,7 +7448,7 @@ pub unsafe fn to_temporal_year_month(
             // item.[[Calendar]]).
             construct_rust_wrapping_type::<PlainYearMonth, JSTemporalPlainYearMonth>(
                 isolate,
-                &mut rt::scoped(PlainYearMonth::clone(CppGCManagedPtr::<PlainYearMonth>::arrow(
+                &mut rt::scoped(PlainYearMonth::clone(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(
                     &mut rt::scoped(JSTemporalPlainYearMonth::wrapped_rust(cast.arrow().arrow().arrow())).0,
                 )))
                 .0,
@@ -7847,7 +7490,7 @@ pub unsafe fn to_temporal_year_month(
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             let mut partial = *NULL_PARTIAL_DATE.p();
-            if !Maybe::<PartialDate>::to_ptr(&CombinedRecord::regulate(fields, isolate, overflow), &raw mut partial) {
+            if !Maybe::<PartialDate>::to_ptr_2(&CombinedRecord::regulate(fields, isolate, overflow), &raw mut partial) {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             // f. Let isoDate be ? CalendarYearMonthFromFields(calendar, fields,
@@ -7855,7 +7498,7 @@ pub unsafe fn to_temporal_year_month(
             //
             // g. Return !CreateTemporalYearMonth(isoDate, calendar).
             {
-                rt::temp!(t, result<UniquePtrPlainYearMonth, TemporalError>);
+                rt::temp!(t, ResultPlainYearMonth);
                 PlainYearMonth::from_partial(t.p(), partial, optional::<ArithmeticOverflow>::from_v_ref(overflow));
                 construct_rust_wrapping_type_result::<PlainYearMonth, JSTemporalPlainYearMonth>(isolate, t.live())
             }
@@ -7887,22 +7530,29 @@ pub unsafe fn to_temporal_year_month(
         let str_ = casting::cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(item);
         // Rest of the steps handled in Rust
 
-        rt::scoped!(UniquePtrParsedDate, date = UniquePtrParsedDate::new());
-        let mut rust_result = rt::room!(result<UniquePtrParsedDate, TemporalError>);
+        rt::scoped!(unique_ptr<ParsedDate, default_delete<ParsedDate>>, date = unique_ptr::<ParsedDate, default_delete<ParsedDate>>::new());
+        let mut rust_result = rt::room!(ResultParsedDate);
         {
-            rt::temp!(t, function_29);
-            rt::temp!(t_2, function_30);
-            function_29::construct::<ToTemporalYearMonthClosure>(t.p(), ToTemporalYearMonthClosure { _empty: 0 });
-            handle_string_encodings::<UniquePtrParsedDate>(&raw mut rust_result, isolate, str_, t.live(), {
-                function_30::construct::<ToTemporalYearMonthClosure_2>(
-                    t_2.p(),
-                    ToTemporalYearMonthClosure_2 { _empty: 0 },
-                );
-                t_2.live()
-            });
+            rt::temp!(t, function_5<*mut ResultParsedDate, *const __policy_storage, *mut string_view>);
+            rt::temp!(t_2, function_5<*mut ResultParsedDate, *const __policy_storage, *mut u16string_view>);
+            function_5::<*mut ResultParsedDate, *const __policy_storage, *mut string_view>::construct::<
+                ToTemporalYearMonthClosure,
+            >(t.p(), ToTemporalYearMonthClosure { _empty: 0 });
+            handle_string_encodings::<unique_ptr<ParsedDate, default_delete<ParsedDate>>>(
+                &raw mut rust_result,
+                isolate,
+                str_,
+                t.live(),
+                {
+                    function_5::<*mut ResultParsedDate, *const __policy_storage, *mut u16string_view>::construct::<
+                        ToTemporalYearMonthClosure_2,
+                    >(t_2.p(), ToTemporalYearMonthClosure_2 { _empty: 0 });
+                    t_2.live()
+                },
+            );
         }
         let _rust_result = rt::guard(&raw mut rust_result);
-        if !Maybe::<UniquePtrParsedDate>::move_to_unique_ptr_ptr(
+        if !Maybe::<unique_ptr<ParsedDate, default_delete<ParsedDate>>>::move_to_unique_ptr(
             &mut rt::scoped(extract_rust_result_unique_ptr::<ParsedDate>(isolate, &raw mut rust_result)).0,
             &raw mut date,
         ) {
@@ -7913,7 +7563,7 @@ pub unsafe fn to_temporal_year_month(
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         {
-            rt::temp!(t, result<UniquePtrPlainYearMonth, TemporalError>);
+            rt::temp!(t, ResultPlainYearMonth);
             PlainYearMonth::from_parsed(t.p(), date.deref());
             construct_rust_wrapping_type_result::<PlainYearMonth, JSTemporalPlainYearMonth>(isolate, t.live())
         }
@@ -7928,11 +7578,7 @@ pub struct ToTemporalYearMonthClosure {
 
 impl ToTemporalYearMonthClosure {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultParsedDate, this: *const Self, view: string_view) {
         ParsedDate::year_month_from_utf8(ret, view);
     }
 }
@@ -7945,40 +7591,13 @@ pub struct ToTemporalYearMonthClosure_2 {
 
 impl ToTemporalYearMonthClosure_2 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultParsedDate, this: *const Self, view: u16string_view) {
         ParsedDate::year_month_from_utf16(ret, view);
     }
 }
 
-impl Call<result<UniquePtrParsedDate, TemporalError>, basic_string_view<i8, CharTraitsI8>>
-    for ToTemporalYearMonthClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        ToTemporalYearMonthClosure::call(ret, this, view)
-    }
-}
-
-impl Call<result<UniquePtrParsedDate, TemporalError>, basic_string_view<u16, CharTraitsU16>>
-    for ToTemporalYearMonthClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
-        ToTemporalYearMonthClosure_2::call(ret, this, view)
-    }
-}
+rt::forward!(ToTemporalYearMonthClosure as CallWithValue<ResultParsedDate, string_view>: call(ret: *mut ResultParsedDate, this: *const Self, view: string_view) = Self::call);
+rt::forward!(ToTemporalYearMonthClosure_2 as CallWithValue<ResultParsedDate, u16string_view>: call(ret: *mut ResultParsedDate, this: *const Self, view: u16string_view) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7999,10 +7618,7 @@ impl ZDTOptions {
     }
 }
 
-impl scope::New for ZDTOptions {
-    #[inline(always)]
-    unsafe fn new() -> Self { ZDTOptions::new() }
-}
+rt::forward!(ZDTOptions as v8_maybe::New: new() -> Self = Self::new);
 
 pub unsafe fn get_zdt_options(
     isolate: *mut Isolate,
@@ -8016,7 +7632,7 @@ pub unsafe fn get_zdt_options(
     };
     let mut options_obj = DirectHandle::<Object>::new();
     if !maybe_options_obj.to_handle(&raw mut options_obj) {
-        return just::<ZDTOptions>(options);
+        return just_copy::<ZDTOptions>(options);
     }
     // (to_temporal_zoned_date_time) g. Let resolvedOptions be
     // ?get_options_object(options).
@@ -8054,7 +7670,7 @@ pub unsafe fn get_zdt_options(
     ) {
         return Maybe::<ZDTOptions>::from_null_maybe_type(NULL_MAYBE);
     }
-    just::<ZDTOptions>(options)
+    just_copy::<ZDTOptions>(options)
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-totemporalzoneddatetime
@@ -8125,7 +7741,7 @@ pub unsafe fn to_temporal_zoned_date_time(
             // item.[[TimeZone]], item.[[Calendar]]).
             construct_rust_wrapping_type::<ZonedDateTime, JSTemporalZonedDateTime>(
                 isolate,
-                &mut rt::scoped(ZonedDateTime::clone(CppGCManagedPtr::<ZonedDateTime>::arrow(
+                &mut rt::scoped(ZonedDateTime::clone(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
                     &mut rt::scoped(JSTemporalZonedDateTime::wrapped_rust(cast.arrow().arrow().arrow())).0,
                 )))
                 .0,
@@ -8172,14 +7788,14 @@ pub unsafe fn to_temporal_zoned_date_time(
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             let mut partial = *NULL_PARTIAL_ZONED_DATE_TIME.p();
-            if !Maybe::<PartialZonedDateTime>::to_ptr_2(
+            if !Maybe::<PartialZonedDateTime>::to_ptr(
                 &CombinedRecord::regulate_partial_zoned_date_time(fields, isolate, options.overflow),
                 &raw mut partial,
             ) {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             {
-                rt::temp!(t, result<UniquePtrZonedDateTime, TemporalError>);
+                rt::temp!(t, ResultZonedDateTime);
                 ZonedDateTime::from_partial_with_provider(
                     t.p(),
                     partial,
@@ -8220,25 +7836,27 @@ pub unsafe fn to_temporal_zoned_date_time(
         // TemporalDateTimeString[+Zoned] »).
         //
         // Steps b-l handled in Rust
-        rt::scoped!(UniquePtrParsedZonedDateTime, parsed = UniquePtrParsedZonedDateTime::new());
-        let mut rust_result = rt::room!(result<UniquePtrParsedZonedDateTime, TemporalError>);
+        rt::scoped!(unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>, parsed = unique_ptr::<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>::new());
+        let mut rust_result = rt::room!(ResultParsedZonedDateTime);
         {
-            rt::temp!(t, function_33);
-            rt::temp!(t_2, function_34);
-            function_33::construct::<ToTemporalZonedDateTimeClosure>(
-                t.p(),
-                ToTemporalZonedDateTimeClosure { _empty: 0 },
+            rt::temp!(t, function_5<*mut ResultParsedZonedDateTime, *const __policy_storage, *mut string_view>);
+            rt::temp!(t_2, function_5<*mut ResultParsedZonedDateTime, *const __policy_storage, *mut u16string_view>);
+            function_5::<*mut ResultParsedZonedDateTime, *const __policy_storage, *mut string_view>::construct::<
+                ToTemporalZonedDateTimeClosure,
+            >(t.p(), ToTemporalZonedDateTimeClosure { _empty: 0 });
+            handle_string_encodings::<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>>(
+                &raw mut rust_result,
+                isolate,
+                str_,
+                t.live(),
+                {
+                    function_5::<*mut ResultParsedZonedDateTime, *const __policy_storage, *mut u16string_view>::construct::<ToTemporalZonedDateTimeClosure_2>(t_2.p(), ToTemporalZonedDateTimeClosure_2 { _empty: 0 });
+                    t_2.live()
+                },
             );
-            handle_string_encodings::<UniquePtrParsedZonedDateTime>(&raw mut rust_result, isolate, str_, t.live(), {
-                function_34::construct::<ToTemporalZonedDateTimeClosure_2>(
-                    t_2.p(),
-                    ToTemporalZonedDateTimeClosure_2 { _empty: 0 },
-                );
-                t_2.live()
-            });
         }
         let _rust_result = rt::guard(&raw mut rust_result);
-        if !Maybe::<UniquePtrParsedZonedDateTime>::move_to_unique_ptr_ptr(
+        if !Maybe::<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>>::move_to_unique_ptr(
             &mut rt::scoped(extract_rust_result_unique_ptr::<ParsedZonedDateTime>(isolate, &raw mut rust_result)).0,
             &raw mut parsed,
         ) {
@@ -8253,7 +7871,7 @@ pub unsafe fn to_temporal_zoned_date_time(
         }
         // Rest of the steps handled in Rust
         {
-            rt::temp!(t, result<UniquePtrZonedDateTime, TemporalError>);
+            rt::temp!(t, ResultZonedDateTime);
             ZonedDateTime::from_parsed_with_provider(
                 t.p(),
                 parsed.deref(),
@@ -8274,11 +7892,7 @@ pub struct ToTemporalZonedDateTimeClosure {
 
 impl ToTemporalZonedDateTimeClosure {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrParsedZonedDateTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultParsedZonedDateTime, this: *const Self, view: string_view) {
         ParsedZonedDateTime::from_utf8_with_provider(ret, view, time_zone_provider());
     }
 }
@@ -8291,40 +7905,13 @@ pub struct ToTemporalZonedDateTimeClosure_2 {
 
 impl ToTemporalZonedDateTimeClosure_2 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrParsedZonedDateTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultParsedZonedDateTime, this: *const Self, view: u16string_view) {
         ParsedZonedDateTime::from_utf16_with_provider(ret, view, time_zone_provider());
     }
 }
 
-impl Call<result<UniquePtrParsedZonedDateTime, TemporalError>, basic_string_view<i8, CharTraitsI8>>
-    for ToTemporalZonedDateTimeClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrParsedZonedDateTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        ToTemporalZonedDateTimeClosure::call(ret, this, view)
-    }
-}
-
-impl Call<result<UniquePtrParsedZonedDateTime, TemporalError>, basic_string_view<u16, CharTraitsU16>>
-    for ToTemporalZonedDateTimeClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrParsedZonedDateTime, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
-        ToTemporalZonedDateTimeClosure_2::call(ret, this, view)
-    }
-}
+rt::forward!(ToTemporalZonedDateTimeClosure as CallWithValue<ResultParsedZonedDateTime, string_view>: call(ret: *mut ResultParsedZonedDateTime, this: *const Self, view: string_view) = Self::call);
+rt::forward!(ToTemporalZonedDateTimeClosure_2 as CallWithValue<ResultParsedZonedDateTime, u16string_view>: call(ret: *mut ResultParsedZonedDateTime, this: *const Self, view: u16string_view) = Self::call);
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-totemporalmonthday
 pub unsafe fn to_temporal_month_day(
@@ -8384,7 +7971,7 @@ pub unsafe fn to_temporal_month_day(
             // item.[[Calendar]]).
             construct_rust_wrapping_type::<PlainMonthDay, JSTemporalPlainMonthDay>(
                 isolate,
-                &mut rt::scoped(PlainMonthDay::clone(CppGCManagedPtr::<PlainMonthDay>::arrow(
+                &mut rt::scoped(PlainMonthDay::clone(CppGCManagedPtr::<PlainMonthDay>::arrow_mut(
                     &mut rt::scoped(JSTemporalPlainMonthDay::wrapped_rust(cast.arrow().arrow().arrow())).0,
                 )))
                 .0,
@@ -8435,11 +8022,11 @@ pub unsafe fn to_temporal_month_day(
             //
             // g. Return ! CreateTemporalMonthDay(isoDate, calendar).
             let mut partial = *NULL_PARTIAL_DATE.p();
-            if !Maybe::<PartialDate>::to_ptr(&CombinedRecord::regulate(fields, isolate, overflow), &raw mut partial) {
+            if !Maybe::<PartialDate>::to_ptr_2(&CombinedRecord::regulate(fields, isolate, overflow), &raw mut partial) {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             {
-                rt::temp!(t, result<UniquePtrPlainMonthDay, TemporalError>);
+                rt::temp!(t, ResultPlainMonthDay);
                 PlainMonthDay::from_partial(t.p(), partial, optional::<ArithmeticOverflow>::from_v_ref(overflow));
                 construct_rust_wrapping_type_result::<PlainMonthDay, JSTemporalPlainMonthDay>(isolate, t.live())
             }
@@ -8471,22 +8058,29 @@ pub unsafe fn to_temporal_month_day(
         let str_ = casting::cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(item);
         // Rest of the steps handled in Rust
 
-        rt::scoped!(UniquePtrParsedDate, date = UniquePtrParsedDate::new());
-        let mut rust_result = rt::room!(result<UniquePtrParsedDate, TemporalError>);
+        rt::scoped!(unique_ptr<ParsedDate, default_delete<ParsedDate>>, date = unique_ptr::<ParsedDate, default_delete<ParsedDate>>::new());
+        let mut rust_result = rt::room!(ResultParsedDate);
         {
-            rt::temp!(t, function_29);
-            rt::temp!(t_2, function_30);
-            function_29::construct::<ToTemporalMonthDayClosure>(t.p(), ToTemporalMonthDayClosure { _empty: 0 });
-            handle_string_encodings::<UniquePtrParsedDate>(&raw mut rust_result, isolate, str_, t.live(), {
-                function_30::construct::<ToTemporalMonthDayClosure_2>(
-                    t_2.p(),
-                    ToTemporalMonthDayClosure_2 { _empty: 0 },
-                );
-                t_2.live()
-            });
+            rt::temp!(t, function_5<*mut ResultParsedDate, *const __policy_storage, *mut string_view>);
+            rt::temp!(t_2, function_5<*mut ResultParsedDate, *const __policy_storage, *mut u16string_view>);
+            function_5::<*mut ResultParsedDate, *const __policy_storage, *mut string_view>::construct::<
+                ToTemporalMonthDayClosure,
+            >(t.p(), ToTemporalMonthDayClosure { _empty: 0 });
+            handle_string_encodings::<unique_ptr<ParsedDate, default_delete<ParsedDate>>>(
+                &raw mut rust_result,
+                isolate,
+                str_,
+                t.live(),
+                {
+                    function_5::<*mut ResultParsedDate, *const __policy_storage, *mut u16string_view>::construct::<
+                        ToTemporalMonthDayClosure_2,
+                    >(t_2.p(), ToTemporalMonthDayClosure_2 { _empty: 0 });
+                    t_2.live()
+                },
+            );
         }
         let _rust_result = rt::guard(&raw mut rust_result);
-        if !Maybe::<UniquePtrParsedDate>::move_to_unique_ptr_ptr(
+        if !Maybe::<unique_ptr<ParsedDate, default_delete<ParsedDate>>>::move_to_unique_ptr(
             &mut rt::scoped(extract_rust_result_unique_ptr::<ParsedDate>(isolate, &raw mut rust_result)).0,
             &raw mut date,
         ) {
@@ -8497,7 +8091,7 @@ pub unsafe fn to_temporal_month_day(
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         {
-            rt::temp!(t, result<UniquePtrPlainMonthDay, TemporalError>);
+            rt::temp!(t, ResultPlainMonthDay);
             PlainMonthDay::from_parsed(t.p(), date.deref());
             construct_rust_wrapping_type_result::<PlainMonthDay, JSTemporalPlainMonthDay>(isolate, t.live())
         }
@@ -8512,11 +8106,7 @@ pub struct ToTemporalMonthDayClosure {
 
 impl ToTemporalMonthDayClosure {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultParsedDate, this: *const Self, view: string_view) {
         ParsedDate::month_day_from_utf8(ret, view);
     }
 }
@@ -8529,48 +8119,13 @@ pub struct ToTemporalMonthDayClosure_2 {
 
 impl ToTemporalMonthDayClosure_2 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
+    pub unsafe fn call(ret: *mut ResultParsedDate, this: *const Self, view: u16string_view) {
         ParsedDate::month_day_from_utf16(ret, view);
     }
 }
 
-impl Call<result<UniquePtrParsedDate, TemporalError>, basic_string_view<i8, CharTraitsI8>>
-    for ToTemporalMonthDayClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        ToTemporalMonthDayClosure::call(ret, this, view)
-    }
-}
-
-impl Call<result<UniquePtrParsedDate, TemporalError>, basic_string_view<u16, CharTraitsU16>>
-    for ToTemporalMonthDayClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<UniquePtrParsedDate, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
-        ToTemporalMonthDayClosure_2::call(ret, this, view)
-    }
-}
-
-pub trait ToTemporalGeneric_2<JSType>: Sized {
-    unsafe fn to_temporal_generic(
-        isolate: *mut Isolate,
-        item: DirectHandle<Object>,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSType>;
-}
+rt::forward!(ToTemporalMonthDayClosure as CallWithValue<ResultParsedDate, string_view>: call(ret: *mut ResultParsedDate, this: *const Self, view: string_view) = Self::call);
+rt::forward!(ToTemporalMonthDayClosure_2 as CallWithValue<ResultParsedDate, u16string_view>: call(ret: *mut ResultParsedDate, this: *const Self, view: u16string_view) = Self::call);
 
 pub unsafe fn to_temporal_generic(
     isolate: *mut Isolate,
@@ -8580,24 +8135,7 @@ pub unsafe fn to_temporal_generic(
     to_temporal_time(isolate, item, MaybeDirectHandle::<Object>::new(), method_name)
 }
 
-impl ToTemporalGeneric_2<JSTemporalPlainTime> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn to_temporal_generic(
-        isolate: Self,
-        item: DirectHandle<Object>,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSTemporalPlainTime> {
-        to_temporal_generic(isolate, item, method_name)
-    }
-}
-
-pub trait ToTemporalGeneric<JSType>: Sized {
-    unsafe fn to_temporal_generic(
-        isolate: *mut Isolate,
-        item: DirectHandle<Object>,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSType>;
-}
+rt::forward!(*mut Isolate as ToTemporalGeneric_2<JSTemporalPlainTime>: to_temporal_generic(isolate: Self, item: DirectHandle<Object>, method_name: *const i8) -> MaybeDirectHandle<JSTemporalPlainTime> = to_temporal_generic);
 
 pub unsafe fn to_temporal_generic_js_temporal_plain_date(
     isolate: *mut Isolate,
@@ -8607,16 +8145,7 @@ pub unsafe fn to_temporal_generic_js_temporal_plain_date(
     to_temporal_date(isolate, item, MaybeDirectHandle::<Object>::new(), method_name)
 }
 
-impl ToTemporalGeneric<JSTemporalPlainDate> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn to_temporal_generic(
-        isolate: Self,
-        item: DirectHandle<Object>,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSTemporalPlainDate> {
-        to_temporal_generic_js_temporal_plain_date(isolate, item, method_name)
-    }
-}
+rt::forward!(*mut Isolate as ToTemporalGeneric<JSTemporalPlainDate>: to_temporal_generic(isolate: Self, item: DirectHandle<Object>, method_name: *const i8) -> MaybeDirectHandle<JSTemporalPlainDate> = to_temporal_generic_js_temporal_plain_date);
 
 pub unsafe fn to_temporal_generic_js_temporal_plain_date_time(
     isolate: *mut Isolate,
@@ -8626,16 +8155,7 @@ pub unsafe fn to_temporal_generic_js_temporal_plain_date_time(
     to_temporal_date_time(isolate, item, MaybeDirectHandle::<Object>::new(), method_name)
 }
 
-impl ToTemporalGeneric<JSTemporalPlainDateTime> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn to_temporal_generic(
-        isolate: Self,
-        item: DirectHandle<Object>,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSTemporalPlainDateTime> {
-        to_temporal_generic_js_temporal_plain_date_time(isolate, item, method_name)
-    }
-}
+rt::forward!(*mut Isolate as ToTemporalGeneric<JSTemporalPlainDateTime>: to_temporal_generic(isolate: Self, item: DirectHandle<Object>, method_name: *const i8) -> MaybeDirectHandle<JSTemporalPlainDateTime> = to_temporal_generic_js_temporal_plain_date_time);
 
 pub unsafe fn to_temporal_generic_js_temporal_plain_year_month(
     isolate: *mut Isolate,
@@ -8645,16 +8165,7 @@ pub unsafe fn to_temporal_generic_js_temporal_plain_year_month(
     to_temporal_year_month(isolate, item, MaybeDirectHandle::<Object>::new(), method_name)
 }
 
-impl ToTemporalGeneric<JSTemporalPlainYearMonth> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn to_temporal_generic(
-        isolate: Self,
-        item: DirectHandle<Object>,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSTemporalPlainYearMonth> {
-        to_temporal_generic_js_temporal_plain_year_month(isolate, item, method_name)
-    }
-}
+rt::forward!(*mut Isolate as ToTemporalGeneric<JSTemporalPlainYearMonth>: to_temporal_generic(isolate: Self, item: DirectHandle<Object>, method_name: *const i8) -> MaybeDirectHandle<JSTemporalPlainYearMonth> = to_temporal_generic_js_temporal_plain_year_month);
 
 pub unsafe fn to_temporal_generic_js_temporal_plain_month_day(
     isolate: *mut Isolate,
@@ -8673,16 +8184,7 @@ pub unsafe fn to_temporal_generic_js_temporal_instant(
     to_temporal_instant(isolate, item, method_name)
 }
 
-impl ToTemporalGeneric_2<JSTemporalInstant> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn to_temporal_generic(
-        isolate: Self,
-        item: DirectHandle<Object>,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSTemporalInstant> {
-        to_temporal_generic_js_temporal_instant(isolate, item, method_name)
-    }
-}
+rt::forward!(*mut Isolate as ToTemporalGeneric_2<JSTemporalInstant>: to_temporal_generic(isolate: Self, item: DirectHandle<Object>, method_name: *const i8) -> MaybeDirectHandle<JSTemporalInstant> = to_temporal_generic_js_temporal_instant);
 
 pub unsafe fn to_temporal_generic_js_temporal_zoned_date_time(
     isolate: *mut Isolate,
@@ -8707,17 +8209,17 @@ pub struct RelativeTo {
 
 impl RelativeTo {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            date: shared_ptr::<PlainDate, *const PlainDate>::new_move_move(&raw mut (*p1).date),
-            zoned: shared_ptr::<ZonedDateTime, *const ZonedDateTime>::new_move_move(&raw mut (*p1).zoned),
+            date: shared_ptr::<PlainDate, *const PlainDate>::new_move(&raw mut (*other).date),
+            zoned: shared_ptr::<ZonedDateTime, *const ZonedDateTime>::new_move(&raw mut (*other).zoned),
         }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        shared_ptr::<PlainDate, *const PlainDate>::assign_move(&raw mut (*this).date, &raw mut (*p1).date);
-        shared_ptr::<ZonedDateTime, *const ZonedDateTime>::assign_move(&raw mut (*this).zoned, &raw mut (*p1).zoned);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        shared_ptr::<PlainDate, *const PlainDate>::assign_move(&raw mut (*this).date, &raw mut (*other).date);
+        shared_ptr::<ZonedDateTime, *const ZonedDateTime>::assign_move(&raw mut (*this).zoned, &raw mut (*other).zoned);
         this
     }
 
@@ -8728,27 +8230,16 @@ impl RelativeTo {
     }
 }
 
-impl modules_fuzztest::New<*mut RelativeTo, false, (), (), (), false> for RelativeTo {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { RelativeTo::new_move(p1) }
-}
-
-impl AssignMove<*mut RelativeTo, (), ()> for RelativeTo {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { RelativeTo::assign_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for RelativeTo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { RelativeTo::destroy(this) }
-}
+rt::forward!(RelativeTo as NewWithZone<*mut RelativeTo, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(RelativeTo as AssignMove<*mut RelativeTo, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(RelativeTo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl RelativeTo {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            date: shared_ptr::<PlainDate, *const PlainDate>::new_2(),
-            zoned: shared_ptr::<ZonedDateTime, *const ZonedDateTime>::new_2(),
+            date: shared_ptr::<PlainDate, *const PlainDate>::new(),
+            zoned: shared_ptr::<ZonedDateTime, *const ZonedDateTime>::new(),
         }
     }
 
@@ -8756,8 +8247,8 @@ impl RelativeTo {
     pub unsafe fn with_val(mut val: shared_ptr<PlainDate, *const PlainDate>) -> Self {
         let _val = rt::guard(&raw mut val);
         Self {
-            date: shared_ptr::<PlainDate, *const PlainDate>::new_move_move(&raw mut val),
-            zoned: shared_ptr::<ZonedDateTime, *const ZonedDateTime>::new_2(),
+            date: shared_ptr::<PlainDate, *const PlainDate>::new_move(&raw mut val),
+            zoned: shared_ptr::<ZonedDateTime, *const ZonedDateTime>::new(),
         }
     }
 
@@ -8765,23 +8256,26 @@ impl RelativeTo {
     pub unsafe fn with_val_zoned_date_time(mut val: shared_ptr<ZonedDateTime, *const ZonedDateTime>) -> Self {
         let _val = rt::guard(&raw mut val);
         Self {
-            date: shared_ptr::<PlainDate, *const PlainDate>::new_2(),
-            zoned: shared_ptr::<ZonedDateTime, *const ZonedDateTime>::new_move_move(&raw mut val),
+            date: shared_ptr::<PlainDate, *const PlainDate>::new(),
+            zoned: shared_ptr::<ZonedDateTime, *const ZonedDateTime>::new_move(&raw mut val),
         }
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, owned: *mut OwnedRelativeTo) {
-        (*this).date = shared_ptr::<PlainDate, *const PlainDate>::new_2();
-        (*this).zoned = shared_ptr::<ZonedDateTime, *const ZonedDateTime>::new_2();
-        shared_ptr::<PlainDate, *const PlainDate>::assign_unique_ptr::<UniquePtrPlainDate, default_delete<PlainDate>>(
-            &raw mut (*this).date,
-            &raw mut (*owned).date,
-        );
+    pub unsafe fn with_owned(owned: *mut OwnedRelativeTo) -> Self {
+        let mut this = Self {
+            date: shared_ptr::<PlainDate, *const PlainDate>::new(),
+            zoned: shared_ptr::<ZonedDateTime, *const ZonedDateTime>::new(),
+        };
+        shared_ptr::<PlainDate, *const PlainDate>::assign_unique_ptr::<
+            unique_ptr<PlainDate, default_delete<PlainDate>>,
+            default_delete<PlainDate>,
+        >(&raw mut this.date, &raw mut (*owned).date);
         shared_ptr::<ZonedDateTime, *const ZonedDateTime>::assign_unique_ptr::<
-            UniquePtrZonedDateTime,
+            unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>,
             default_delete<ZonedDateTime>,
-        >(&raw mut (*this).zoned, &raw mut (*owned).zoned);
+        >(&raw mut this.zoned, &raw mut (*owned).zoned);
+        this
     }
 
     #[inline]
@@ -8795,10 +8289,7 @@ impl rt::Destroy for RelativeTo {
     unsafe fn destroy(this: *mut RelativeTo) { RelativeTo::destroy(this) }
 }
 
-impl scope::New for RelativeTo {
-    #[inline(always)]
-    unsafe fn new() -> Self { RelativeTo::new() }
-}
+rt::forward!(RelativeTo as v8_maybe::New: new() -> Self = Self::new);
 
 /// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalrelativetooption
 /// Also handles the undefined case from get_options_object
@@ -8809,7 +8300,7 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
     let _ret_ = rt::scoped(RelativeTo::new());
     // Default is empty
     if is_undefined_object(options.deref_object()) {
-        return just_move_3::<RelativeTo>(&mut rt::scoped(RelativeTo::new()).0);
+        return just_2::<RelativeTo>(&mut rt::scoped(RelativeTo::new()).0);
     }
     let relativeto_ident =
         FactoryBase::<Factory>::relative_to_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -8818,7 +8309,7 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_internalized_string_string(
+                Factory::new_type_error_with_2_args_internalized_string_string(
                     Isolate::factory(isolate),
                     MessageTemplate::TemporalWithArg,
                     Factory::new_string_from_static_chars::<23>(
@@ -8851,7 +8342,7 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
     // 2. If value is undefined, return the Record { [[PlainRelativeTo]]:
     // undefined, [[ZonedRelativeTo]]: undefined }.
     if is_undefined_object(value.deref_object()) {
-        return just_move_3::<RelativeTo>(&mut rt::scoped(RelativeTo::new()).0);
+        return just_2::<RelativeTo>(&mut rt::scoped(RelativeTo::new()).0);
     }
     // 3. Let offsetBehaviour be option.
     // 4. Let matchBehaviour be match-exactly.
@@ -8892,10 +8383,10 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
         if is_js_temporal_zoned_date_time(instance_type) {
             // i. Return the Record { [[PlainRelativeTo]]: undefined,
             // [[ZonedRelativeTo]]: value }.
-            return just_move_3::<RelativeTo>(
+            return just_2::<RelativeTo>(
                 &mut rt::scoped(RelativeTo::with_val_zoned_date_time(
-                    shared_ptr::<ZonedDateTime, *const ZonedDateTime>::from_shared_ptr_move(
-                        &mut rt::scoped(CppGCManagedPtr::<ZonedDateTime>::as_shared_ptr_2(
+                    shared_ptr::<ZonedDateTime, *const ZonedDateTime>::from_shared_ptr(
+                        &mut rt::scoped(CppGCManagedPtr::<ZonedDateTime>::as_shared_ptr_move(
                             &mut rt::scoped(JSTemporalZonedDateTime::wrapped_rust(
                                 cast::<
                                     DirectHandle<Object>,
@@ -8919,9 +8410,9 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
         if is_js_temporal_plain_date(instance_type) {
             // i. Return the Record { [[PlainRelativeTo]]: value, [[ZonedRelativeTo]]:
             // undefined }.
-            return just_move_3::<RelativeTo>(
-                &mut rt::scoped(RelativeTo::with_val(shared_ptr::<PlainDate, *const PlainDate>::from_shared_ptr_move(
-                    &mut rt::scoped(CppGCManagedPtr::<PlainDate>::as_shared_ptr_2(
+            return just_2::<RelativeTo>(
+                &mut rt::scoped(RelativeTo::with_val(shared_ptr::<PlainDate, *const PlainDate>::from_shared_ptr(
+                    &mut rt::scoped(CppGCManagedPtr::<PlainDate>::as_shared_ptr_move(
                         &mut rt::scoped(
                             JSTemporalPlainDate::wrapped_rust(
                                 cast::<
@@ -8953,23 +8444,23 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
                 JSTemporalPlainDateTime,
                 Object,
             >(value));
-            rt::scoped!(
-                UniquePtrPlainDate,
-                plain_date = UniquePtrPlainDate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-            );
+            rt::scoped!(unique_ptr<PlainDate, default_delete<PlainDate>>, plain_date = unique_ptr::<PlainDate, default_delete<PlainDate>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
             if {
-                rt::temp!(t, result<UniquePtrPlainDate, TemporalError>);
-                rt::temp!(t_2, Maybe<UniquePtrPlainDate>);
+                rt::temp!(t, ResultPlainDate);
+                rt::temp!(t_2, Maybe<unique_ptr<PlainDate, default_delete<PlainDate>>>);
                 PlainDate::from_partial(t.p(), date_record, optional::<ArithmeticOverflow>::from_nullopt_t(NULLOPT));
                 *t_2.p() = extract_rust_result_unique_ptr::<PlainDate>(isolate, t.live());
-                !Maybe::<UniquePtrPlainDate>::move_to_unique_ptr_ptr(t_2.live(), &raw mut plain_date)
+                !Maybe::<unique_ptr<PlainDate, default_delete<PlainDate>>>::move_to_unique_ptr(
+                    t_2.live(),
+                    &raw mut plain_date,
+                )
             } {
                 return Maybe::<RelativeTo>::from_null_maybe_type(NULL_MAYBE);
             }
             // ii. Return the Record { [[PlainRelativeTo]]: plainDate,
             // [[ZonedRelativeTo]]: undefined }.
-            return just_move_3::<RelativeTo>(
-                &mut rt::scoped(RelativeTo::with_val(shared_ptr::<PlainDate, *const PlainDate>::from_unique_ptr_2(
+            return just_2::<RelativeTo>(
+                &mut rt::scoped(RelativeTo::with_val(shared_ptr::<PlainDate, *const PlainDate>::from_unique_ptr(
                     &raw mut plain_date,
                 )))
                 .0,
@@ -9016,7 +8507,7 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
         // j. Let isoDate be result.[[ISODate]].
         // k. Let time be result.[[Time]].
         let overflow = ArithmeticOverflow::CONSTRAIN;
-        if !Maybe::<PartialZonedDateTime>::to_ptr_2(
+        if !Maybe::<PartialZonedDateTime>::to_ptr(
             &CombinedRecord::regulate_partial_zoned_date_time(
                 fields,
                 isolate,
@@ -9032,20 +8523,23 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
         // 7. If timeZone is unset, then
         if !optional::<TimeZone>::to_bool_2(&raw const partial.timezone) {
             // a. Let plainDate be ? CreateTemporalDate(isoDate, calendar).
-            rt::scoped!(UniquePtrPlainDate, plain_relative_to = UniquePtrPlainDate::new());
+            rt::scoped!(unique_ptr<PlainDate, default_delete<PlainDate>>, plain_relative_to = unique_ptr::<PlainDate, default_delete<PlainDate>>::new());
             if {
-                rt::temp!(t, result<UniquePtrPlainDate, TemporalError>);
-                rt::temp!(t_2, Maybe<UniquePtrPlainDate>);
-                PlainDate::from_partial(t.p(), partial.date, optional::<ArithmeticOverflow>::from_v_4(overflow));
+                rt::temp!(t, ResultPlainDate);
+                rt::temp!(t_2, Maybe<unique_ptr<PlainDate, default_delete<PlainDate>>>);
+                PlainDate::from_partial(t.p(), partial.date, optional::<ArithmeticOverflow>::from_v_5(overflow));
                 *t_2.p() = extract_rust_result_unique_ptr::<PlainDate>(isolate, t.live());
-                !Maybe::<UniquePtrPlainDate>::move_to_unique_ptr_ptr(t_2.live(), &raw mut plain_relative_to)
+                !Maybe::<unique_ptr<PlainDate, default_delete<PlainDate>>>::move_to_unique_ptr(
+                    t_2.live(),
+                    &raw mut plain_relative_to,
+                )
             } {
                 return Maybe::<RelativeTo>::from_null_maybe_type(NULL_MAYBE);
             }
             // b. Return the Record { [[PlainRelativeTo]]: plainDate,
             // [[ZonedRelativeTo]]: undefined }.
-            return just_move_3::<RelativeTo>(
-                &mut rt::scoped(RelativeTo::with_val(shared_ptr::<PlainDate, *const PlainDate>::from_unique_ptr_2(
+            return just_2::<RelativeTo>(
+                &mut rt::scoped(RelativeTo::with_val(shared_ptr::<PlainDate, *const PlainDate>::from_unique_ptr(
                     &raw mut plain_relative_to,
                 )))
                 .0,
@@ -9063,28 +8557,31 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
 
         // (All these steps handled in Rust)
 
-        rt::scoped!(UniquePtrZonedDateTime, zoned_relative_to = UniquePtrZonedDateTime::new());
+        rt::scoped!(unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>, zoned_relative_to = unique_ptr::<ZonedDateTime, default_delete<ZonedDateTime>>::new());
         if {
-            rt::temp!(t, result<UniquePtrZonedDateTime, TemporalError>);
-            rt::temp!(t_2, Maybe<UniquePtrZonedDateTime>);
+            rt::temp!(t, ResultZonedDateTime);
+            rt::temp!(t_2, Maybe<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>);
             ZonedDateTime::from_partial_with_provider(
                 t.p(),
                 partial,
-                optional::<ArithmeticOverflow>::from_v_4(overflow),
-                optional::<Disambiguation>::from_v_4(Disambiguation::COMPATIBLE),
-                optional::<OffsetDisambiguation>::from_v_4(OffsetDisambiguation::REJECT),
+                optional::<ArithmeticOverflow>::from_v_5(overflow),
+                optional::<Disambiguation>::from_v_5(Disambiguation::COMPATIBLE),
+                optional::<OffsetDisambiguation>::from_v_5(OffsetDisambiguation::REJECT),
                 time_zone_provider(),
             );
             *t_2.p() = extract_rust_result_unique_ptr::<ZonedDateTime>(isolate, t.live());
-            !Maybe::<UniquePtrZonedDateTime>::move_to_unique_ptr_ptr(t_2.live(), &raw mut zoned_relative_to)
+            !Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::move_to_unique_ptr(
+                t_2.live(),
+                &raw mut zoned_relative_to,
+            )
         } {
             return Maybe::<RelativeTo>::from_null_maybe_type(NULL_MAYBE);
         }
         // 12. Return the Record { [[PlainRelativeTo]]: undefined,
         // [[ZonedRelativeTo]]: zonedRelativeTo }.
-        just_move_3::<RelativeTo>(
+        just_2::<RelativeTo>(
             &mut rt::scoped(RelativeTo::with_val_zoned_date_time(
-                shared_ptr::<ZonedDateTime, *const ZonedDateTime>::from_unique_ptr_2(&raw mut zoned_relative_to),
+                shared_ptr::<ZonedDateTime, *const ZonedDateTime>::from_unique_ptr(&raw mut zoned_relative_to),
             ))
             .0,
         )
@@ -9119,14 +8616,14 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
         rt::scoped!(OwnedRelativeTo, relative_to = OwnedRelativeTo::new());
         let mut rust_result = rt::room!(result<OwnedRelativeTo, TemporalError>);
         {
-            rt::temp!(t, function_37);
-            rt::temp!(t_2, function_38);
-            function_37::construct::<GetTemporalRelativeToOptionHandleUndefinedClosure>(
+            rt::temp!(t, function_15);
+            rt::temp!(t_2, function_16);
+            function_15::construct::<GetTemporalRelativeToOptionHandleUndefinedClosure>(
                 t.p(),
                 GetTemporalRelativeToOptionHandleUndefinedClosure { _empty: 0 },
             );
             handle_string_encodings::<OwnedRelativeTo>(&raw mut rust_result, isolate, str_, t.live(), {
-                function_38::construct::<GetTemporalRelativeToOptionHandleUndefinedClosure_2>(
+                function_16::construct::<GetTemporalRelativeToOptionHandleUndefinedClosure_2>(
                     t_2.p(),
                     GetTemporalRelativeToOptionHandleUndefinedClosure_2 { _empty: 0 },
                 );
@@ -9142,11 +8639,7 @@ pub unsafe fn get_temporal_relative_to_option_handle_undefined(
         }
         // 12. Return the Record { [[PlainRelativeTo]]: undefined,
         // [[ZonedRelativeTo]]: zonedRelativeTo }.
-        {
-            rt::temp!(t, RelativeTo);
-            RelativeTo::construct(t.p(), &raw mut relative_to);
-            just_move_3::<RelativeTo>(t.live())
-        }
+        just_2::<RelativeTo>(&mut rt::scoped(RelativeTo::with_owned(&raw mut relative_to)).0)
     }
 }
 
@@ -9158,11 +8651,7 @@ pub struct GetTemporalRelativeToOptionHandleUndefinedClosure {
 
 impl GetTemporalRelativeToOptionHandleUndefinedClosure {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<OwnedRelativeTo, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
+    pub unsafe fn call(ret: *mut result<OwnedRelativeTo, TemporalError>, this: *const Self, view: string_view) {
         OwnedRelativeTo::from_utf8_with_provider(ret, view, time_zone_provider());
     }
 }
@@ -9175,39 +8664,28 @@ pub struct GetTemporalRelativeToOptionHandleUndefinedClosure_2 {
 
 impl GetTemporalRelativeToOptionHandleUndefinedClosure_2 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut result<OwnedRelativeTo, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
+    pub unsafe fn call(ret: *mut result<OwnedRelativeTo, TemporalError>, this: *const Self, view: u16string_view) {
         OwnedRelativeTo::from_utf16_with_provider(ret, view, time_zone_provider());
     }
 }
 
-impl Call<result<OwnedRelativeTo, TemporalError>, basic_string_view<i8, CharTraitsI8>>
-    for GetTemporalRelativeToOptionHandleUndefinedClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<OwnedRelativeTo, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        GetTemporalRelativeToOptionHandleUndefinedClosure::call(ret, this, view)
-    }
+rt::forward!(GetTemporalRelativeToOptionHandleUndefinedClosure as CallWithValue<result<OwnedRelativeTo, TemporalError>, string_view>: call(ret: *mut result<OwnedRelativeTo, TemporalError>, this: *const Self, view: string_view) = Self::call);
+rt::forward!(GetTemporalRelativeToOptionHandleUndefinedClosure_2 as CallWithValue<result<OwnedRelativeTo, TemporalError>, u16string_view>: call(ret: *mut result<OwnedRelativeTo, TemporalError>, this: *const Self, view: u16string_view) = Self::call);
+
+pub trait ToTemporalGeneric_2<JSType>: Sized {
+    unsafe fn to_temporal_generic(
+        isolate: *mut Isolate,
+        item: DirectHandle<Object>,
+        method_name: *const i8,
+    ) -> MaybeDirectHandle<JSType>;
 }
 
-impl Call<result<OwnedRelativeTo, TemporalError>, basic_string_view<u16, CharTraitsU16>>
-    for GetTemporalRelativeToOptionHandleUndefinedClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut result<OwnedRelativeTo, TemporalError>,
-        this: *const Self,
-        view: basic_string_view<u16, CharTraitsU16>,
-    ) {
-        GetTemporalRelativeToOptionHandleUndefinedClosure_2::call(ret, this, view)
-    }
+pub trait ToTemporalGeneric<JSType>: Sized {
+    unsafe fn to_temporal_generic(
+        isolate: *mut Isolate,
+        item: DirectHandle<Object>,
+        method_name: *const i8,
+    ) -> MaybeDirectHandle<JSType>;
 }
 
 /// Generic function for all DifferenceTemporalFoo operations
@@ -9229,68 +8707,13 @@ pub unsafe fn generic_difference_temporal_2<JSType: Copy, T: Copy>(
 ) -> MaybeDirectHandle<JSTemporalDuration>
 where
     *mut Isolate: ToTemporalGeneric_2<JSType>,
-    JSType: WrappedRust_2<T>,
+    JSType: WrappedRust<T>,
 {
     // Steps are written for PlainDate, but are similar for other types
 
     // 1. Set other to ?ToTemporalDate(other).
     let mut other = DirectHandle::<JSType>::new();
     if !<*mut Isolate as ToTemporalGeneric_2<JSType>>::to_temporal_generic(isolate, other_obj, method_name)
-        .to(&raw mut other)
-    {
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-    }
-    let mut settings = DifferenceSettings {
-        largest_unit: optional::<Unit>::from_nullopt_t(NULLOPT),
-        smallest_unit: optional::<Unit>::from_nullopt_t(NULLOPT),
-        rounding_mode: optional::<RoundingMode>::from_nullopt_t(NULLOPT),
-        increment: optional::<u32>::from_nullopt_t_u32(NULLOPT),
-    };
-    rt::scoped!(
-        CppGCManagedPtr<T>,
-        this_rust = <JSType as WrappedRust_2<T>>::wrapped_rust(handle.arrow().arrow().arrow())
-    );
-    rt::scoped!(
-        CppGCManagedPtr<T>,
-        other_rust = <JSType as WrappedRust_2<T>>::wrapped_rust(other.arrow().arrow().arrow())
-    );
-    // This step only exists for calendared types (everything other than PlainTime
-    // and Instant)
-    // 3. Let resolvedOptions be ?GetOptionsObject(options).
-    // 4. Let settings be ? GetDifferenceSettings(operation, resolvedOptions,
-    // date, « », day, day).
-    if !Maybe::<DifferenceSettings>::to_ptr_2(
-        &get_difference_settings_without_checks(
-            isolate,
-            options,
-            group,
-            optional::<Unit>::from_v_ref(fallback_smallest_unit),
-            method_name,
-        ),
-        &raw mut settings,
-    ) {
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-    }
-    // Remaining steps handled by temporal_rs
-    // operation negation (step 6) is also handled in temporal_rs, we should not
-    // negate again here.
-
-    let mut diff = rt::room!(result<UniquePtrDuration, TemporalError>);
-    let object = CppGCManagedPtr::<T>::raw(&raw mut this_rust);
-    operation
-        .get::<unsafe fn(*mut result<UniquePtrDuration, TemporalError>, *const T, *const T, DifferenceSettings), _>(
-            object,
-        )(&raw mut diff, operation.adjust(object), CppGCManagedPtr::<T>::deref(&raw mut other_rust), settings);
-    let _diff = rt::guard(&raw mut diff);
-    construct_rust_wrapping_type_result::<Duration, JSTemporalDuration>(isolate, &raw mut diff)
-}
-
-pub unsafe fn generic_difference_temporal<JSType: Copy, T: Copy>(isolate: *mut Isolate, operation: rt::MemberFn, group: UnitGroup, fallback_smallest_unit: Unit, handle: DirectHandle<JSType>, other_obj: DirectHandle<Object>, options: DirectHandle<Object>, method_name: *const i8) -> MaybeDirectHandle<JSTemporalDuration> where *mut Isolate: ToTemporalGeneric<JSType>, JSType: WrappedRust<T>, T: crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::Calendar{
-    // Steps are written for PlainDate, but are similar for other types
-
-    // 1. Set other to ?ToTemporalDate(other).
-    let mut other = DirectHandle::<JSType>::new();
-    if !<*mut Isolate as ToTemporalGeneric<JSType>>::to_temporal_generic(isolate, other_obj, method_name)
         .to(&raw mut other)
     {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
@@ -9311,16 +8734,10 @@ pub unsafe fn generic_difference_temporal<JSType: Copy, T: Copy>(isolate: *mut I
     );
     // This step only exists for calendared types (everything other than PlainTime
     // and Instant)
-    // 2. If CalendarEquals(temporalDate.[[Calendar]], other.[[Calendar]]) is
-    // false, throw a range_error exception.
-    if Calendar::kind(<T as crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::Calendar>::calendar(CppGCManagedPtr::<T>::arrow(&raw mut this_rust))).to_any_calendar_kind_value() != Calendar::kind(<T as crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::Calendar>::calendar(CppGCManagedPtr::<T>::arrow(&raw mut other_rust))).to_any_calendar_kind_value() {
-        Isolate::throw(isolate, TaggedObject::from_tagged_impl(Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::MismatchedCalendars).deref().base.base), std::ptr::null_mut::<MessageLocation>(), false);
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-    }
     // 3. Let resolvedOptions be ?GetOptionsObject(options).
     // 4. Let settings be ? GetDifferenceSettings(operation, resolvedOptions,
     // date, « », day, day).
-    if !Maybe::<DifferenceSettings>::to_ptr_2(
+    if !Maybe::<DifferenceSettings>::to_ptr(
         &get_difference_settings_without_checks(
             isolate,
             options,
@@ -9336,12 +8753,109 @@ pub unsafe fn generic_difference_temporal<JSType: Copy, T: Copy>(isolate: *mut I
     // operation negation (step 6) is also handled in temporal_rs, we should not
     // negate again here.
 
-    let mut diff = rt::room!(result<UniquePtrDuration, TemporalError>);
+    let mut diff = rt::room!(ResultDuration);
     let object = CppGCManagedPtr::<T>::raw(&raw mut this_rust);
-    operation
-        .get::<unsafe fn(*mut result<UniquePtrDuration, TemporalError>, *const T, *const T, DifferenceSettings), _>(
-            object,
-        )(&raw mut diff, operation.adjust(object), CppGCManagedPtr::<T>::deref(&raw mut other_rust), settings);
+    operation.get::<unsafe fn(*mut ResultDuration, *const T, *const T, DifferenceSettings), _>(object)(
+        &raw mut diff,
+        operation.adjust(object),
+        CppGCManagedPtr::<T>::deref(&raw mut other_rust),
+        settings,
+    );
+    let _diff = rt::guard(&raw mut diff);
+    construct_rust_wrapping_type_result::<Duration, JSTemporalDuration>(isolate, &raw mut diff)
+}
+
+pub unsafe fn generic_difference_temporal<JSType: Copy, T: Copy>(
+    isolate: *mut Isolate,
+    operation: rt::MemberFn,
+    group: UnitGroup,
+    fallback_smallest_unit: Unit,
+    handle: DirectHandle<JSType>,
+    other_obj: DirectHandle<Object>,
+    options: DirectHandle<Object>,
+    method_name: *const i8,
+) -> MaybeDirectHandle<JSTemporalDuration>
+where
+    *mut Isolate: ToTemporalGeneric<JSType>,
+    JSType: js_date_time_format::WrappedRust<T>,
+    T: js_date_time_format::Calendar,
+{
+    // Steps are written for PlainDate, but are similar for other types
+
+    // 1. Set other to ?ToTemporalDate(other).
+    let mut other = DirectHandle::<JSType>::new();
+    if !<*mut Isolate as ToTemporalGeneric<JSType>>::to_temporal_generic(isolate, other_obj, method_name)
+        .to(&raw mut other)
+    {
+        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+    }
+    let mut settings = DifferenceSettings {
+        largest_unit: optional::<Unit>::from_nullopt_t(NULLOPT),
+        smallest_unit: optional::<Unit>::from_nullopt_t(NULLOPT),
+        rounding_mode: optional::<RoundingMode>::from_nullopt_t(NULLOPT),
+        increment: optional::<u32>::from_nullopt_t_u32(NULLOPT),
+    };
+    rt::scoped!(
+        CppGCManagedPtr<T>,
+        this_rust = <JSType as js_date_time_format::WrappedRust<T>>::wrapped_rust(handle.arrow().arrow().arrow())
+    );
+    rt::scoped!(
+        CppGCManagedPtr<T>,
+        other_rust = <JSType as js_date_time_format::WrappedRust<T>>::wrapped_rust(other.arrow().arrow().arrow())
+    );
+    // This step only exists for calendared types (everything other than PlainTime
+    // and Instant)
+    // 2. If CalendarEquals(temporalDate.[[Calendar]], other.[[Calendar]]) is
+    // false, throw a range_error exception.
+    if Calendar::kind(<T as js_date_time_format::Calendar>::calendar(CppGCManagedPtr::<T>::arrow_mut(
+        &raw mut this_rust,
+    )))
+    .to_any_calendar_kind_value()
+        != Calendar::kind(<T as js_date_time_format::Calendar>::calendar(CppGCManagedPtr::<T>::arrow_mut(
+            &raw mut other_rust,
+        )))
+        .to_any_calendar_kind_value()
+    {
+        Isolate::throw(
+            isolate,
+            TaggedObject::from_tagged_impl(
+                Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::MismatchedCalendars)
+                    .deref()
+                    .base
+                    .base,
+            ),
+            std::ptr::null_mut::<MessageLocation>(),
+            false,
+        );
+        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+    }
+    // 3. Let resolvedOptions be ?GetOptionsObject(options).
+    // 4. Let settings be ? GetDifferenceSettings(operation, resolvedOptions,
+    // date, « », day, day).
+    if !Maybe::<DifferenceSettings>::to_ptr(
+        &get_difference_settings_without_checks(
+            isolate,
+            options,
+            group,
+            optional::<Unit>::from_v_ref(fallback_smallest_unit),
+            method_name,
+        ),
+        &raw mut settings,
+    ) {
+        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+    }
+    // Remaining steps handled by temporal_rs
+    // operation negation (step 6) is also handled in temporal_rs, we should not
+    // negate again here.
+
+    let mut diff = rt::room!(ResultDuration);
+    let object = CppGCManagedPtr::<T>::raw(&raw mut this_rust);
+    operation.get::<unsafe fn(*mut ResultDuration, *const T, *const T, DifferenceSettings), _>(object)(
+        &raw mut diff,
+        operation.adjust(object),
+        CppGCManagedPtr::<T>::deref(&raw mut other_rust),
+        settings,
+    );
     let _diff = rt::guard(&raw mut diff);
     construct_rust_wrapping_type_result::<Duration, JSTemporalDuration>(isolate, &raw mut diff)
 }
@@ -9382,9 +8896,9 @@ pub unsafe fn generic_difference_temporal_js_temporal_zoned_date_time(
     // and Instant)
     // 2. If CalendarEquals(temporalDate.[[Calendar]], other.[[Calendar]]) is
     // false, throw a range_error exception.
-    if Calendar::kind(ZonedDateTime::calendar(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut this_rust)))
+    if Calendar::kind(ZonedDateTime::calendar(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut this_rust)))
         .to_any_calendar_kind_value()
-        != Calendar::kind(ZonedDateTime::calendar(CppGCManagedPtr::<ZonedDateTime>::arrow(&raw mut other_rust)))
+        != Calendar::kind(ZonedDateTime::calendar(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(&raw mut other_rust)))
             .to_any_calendar_kind_value()
     {
         Isolate::throw(
@@ -9403,7 +8917,7 @@ pub unsafe fn generic_difference_temporal_js_temporal_zoned_date_time(
     // 3. Let resolvedOptions be ?GetOptionsObject(options).
     // 4. Let settings be ? GetDifferenceSettings(operation, resolvedOptions,
     // date, « », day, day).
-    if !Maybe::<DifferenceSettings>::to_ptr_2(
+    if !Maybe::<DifferenceSettings>::to_ptr(
         &get_difference_settings_without_checks(
             isolate,
             options,
@@ -9419,10 +8933,10 @@ pub unsafe fn generic_difference_temporal_js_temporal_zoned_date_time(
     // operation negation (step 6) is also handled in temporal_rs, we should not
     // negate again here.
 
-    let mut diff = rt::room!(result<UniquePtrDuration, TemporalError>);
+    let mut diff = rt::room!(ResultDuration);
     let object = CppGCManagedPtr::<ZonedDateTime>::raw(&raw mut this_rust);
     operation.get::<unsafe fn(
-        *mut result<UniquePtrDuration, TemporalError>,
+        *mut ResultDuration,
         *const ZonedDateTime,
         *const ZonedDateTime,
         DifferenceSettings,
@@ -9461,9 +8975,9 @@ where
     unique_ptr<T, default_delete<T>>: rt::Destroy,
     Maybe<unique_ptr<T, default_delete<T>>>: rt::Destroy,
     result<unique_ptr<T, default_delete<T>>, TemporalError>: rt::Destroy,
-    JSType: WrappedRust<T> + GetConstructorTarget + InitializeWithWrappedRustValue<T>,
+    JSType: js_date_time_format::WrappedRust<T> + GetConstructorTarget + InitializeWithWrappedRustValue<T>,
     T: OperatorDelete,
-    SharedPtrPointerVtable<*mut T, default_delete<T>, allocator<T>>: New_4<T>,
+    __shared_ptr_pointer<*mut T, default_delete<T>, allocator<T>>: NewWithPString<T>,
     CppGCManaged<T>: Create<T>,
 {
     // 1. Let duration be ? ToTemporalDuration(temporalDurationLike).
@@ -9491,7 +9005,8 @@ where
     }
     rt::scoped!(
         CppGCManagedPtr<T>,
-        rust_object = <JSType as WrappedRust<T>>::wrapped_rust(temporal_js_type.arrow().arrow().arrow())
+        rust_object =
+            <JSType as js_date_time_format::WrappedRust<T>>::wrapped_rust(temporal_js_type.arrow().arrow().arrow())
     );
     // Remaining steps handled in Rust.
     let mut added = rt::room::<result<unique_ptr<T, default_delete<T>>, TemporalError>>();
@@ -9537,14 +9052,9 @@ pub unsafe fn add_duration_to_generic_js_temporal_plain_year_month(
         rust_object = JSTemporalPlainYearMonth::wrapped_rust(temporal_js_type.arrow().arrow().arrow())
     );
     // Remaining steps handled in Rust.
-    let mut added = rt::room!(result<UniquePtrPlainYearMonth, TemporalError>);
+    let mut added = rt::room!(ResultPlainYearMonth);
     let object = CppGCManagedPtr::<PlainYearMonth>::raw(&raw mut rust_object);
-    operation.get::<unsafe fn(
-        *mut result<UniquePtrPlainYearMonth, TemporalError>,
-        *const PlainYearMonth,
-        *const Duration,
-        u32,
-    ), _>(object)(
+    operation.get::<unsafe fn(*mut ResultPlainYearMonth, *const PlainYearMonth, *const Duration, u32), _>(object)(
         &raw mut added,
         operation.adjust(object),
         CppGCManagedPtr::<Duration>::deref(
@@ -9593,15 +9103,12 @@ pub unsafe fn add_duration_to_generic_js_temporal_zoned_date_time(
         rust_object = JSTemporalZonedDateTime::wrapped_rust(temporal_js_type.arrow().arrow().arrow())
     );
     // Remaining steps handled in Rust.
-    let mut added = rt::room!(result<UniquePtrZonedDateTime, TemporalError>);
+    let mut added = rt::room!(ResultZonedDateTime);
     let object = CppGCManagedPtr::<ZonedDateTime>::raw(&raw mut rust_object);
-    operation.get::<unsafe fn(
-        *mut result<UniquePtrZonedDateTime, TemporalError>,
-        *const ZonedDateTime,
-        *const Duration,
-        usize,
-        *const Provider,
-    ), _>(object)(
+    operation
+        .get::<unsafe fn(*mut ResultZonedDateTime, *const ZonedDateTime, *const Duration, usize, *const Provider), _>(
+            object,
+        )(
         &raw mut added,
         operation.adjust(object),
         CppGCManagedPtr::<Duration>::deref(
@@ -9612,6 +9119,10 @@ pub unsafe fn add_duration_to_generic_js_temporal_zoned_date_time(
     );
     let _added = rt::guard(&raw mut added);
     construct_rust_wrapping_type_result::<ZonedDateTime, JSTemporalZonedDateTime>(isolate, &raw mut added)
+}
+
+pub trait Regulate<Ret>: Sized {
+    unsafe fn regulate(this: *mut CombinedRecord, isolate: *mut Isolate, overflow: ArithmeticOverflow) -> Maybe<Ret>;
 }
 
 // ====== .with() methods ======
@@ -9639,11 +9150,11 @@ where
     unique_ptr<T, default_delete<T>>: rt::Destroy,
     Maybe<unique_ptr<T, default_delete<T>>>: rt::Destroy,
     result<unique_ptr<T, default_delete<T>>, TemporalError>: rt::Destroy,
-    PartialType: scope::New + AssignMove<*const PartialType, (), ()>,
+    PartialType: v8_maybe::New + AssignMove<*const PartialType, (), (), ()>,
     CombinedRecord: Regulate<PartialType>,
     T: With<PartialType> + OperatorDelete,
     JSType: GetConstructorTarget + InitializeWithWrappedRustValue<T>,
-    SharedPtrPointerVtable<*mut T, default_delete<T>, allocator<T>>: New_4<T>,
+    __shared_ptr_pointer<*mut T, default_delete<T>, allocator<T>>: NewWithPString<T>,
     CppGCManaged<T>: Create<T>,
 {
     // 8. Let resolvedOptions be ? GetOptionsObject(options).
@@ -9659,8 +9170,8 @@ where
     ) {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
-    let mut partial = <PartialType as scope::New>::new();
-    if !Maybe::<PartialType>::to_ptr(
+    let mut partial = <PartialType as v8_maybe::New>::new();
+    if !Maybe::<PartialType>::to_ptr_2(
         &<CombinedRecord as Regulate<PartialType>>::regulate(fields, isolate, overflow),
         &raw mut partial,
     ) {
@@ -9671,7 +9182,7 @@ where
         rt::temp!(t, result<unique_ptr<T, default_delete<T>>, TemporalError>);
         <T as With<PartialType>>::with(
             t.p(),
-            (*rust_object).arrow_const(),
+            (*rust_object).arrow(),
             partial,
             optional::<ArithmeticOverflow>::from_v_ref(overflow),
         );
@@ -9679,14 +9190,13 @@ where
     }
 }
 
-pub trait GenericWithHelper<T, JSType, PartialType>: Sized {
-    unsafe fn generic_with_helper(
-        isolate: *mut Isolate,
-        rust_object: *const CppGCManagedPtr<T>,
-        fields: *mut CombinedRecord,
-        options_obj: DirectHandle<Object>,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSType>;
+pub trait With<T>: Sized {
+    unsafe fn with(
+        ret: *mut result<unique_ptr<Self, default_delete<Self>>, TemporalError>,
+        this: *const Self,
+        partial: T,
+        overflow: optional<ArithmeticOverflow>,
+    );
 }
 
 impl<T: Copy, U: Copy> GenericWithHelper<T, U, PartialDate> for *mut Isolate
@@ -9703,7 +9213,7 @@ where
     result<unique_ptr<T, default_delete<T>>, TemporalError>: rt::Destroy,
     T: With<PartialDate> + OperatorDelete,
     U: GetConstructorTarget + InitializeWithWrappedRustValue<T>,
-    SharedPtrPointerVtable<*mut T, default_delete<T>, allocator<T>>: New_4<T>,
+    __shared_ptr_pointer<*mut T, default_delete<T>, allocator<T>>: NewWithPString<T>,
     CppGCManaged<T>: Create<T>,
 {
     #[inline(always)]
@@ -9718,24 +9228,7 @@ where
     }
 }
 
-impl GenericWithHelper<PlainDateTime, JSTemporalPlainDateTime, PartialDateTime> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn generic_with_helper(
-        isolate: Self,
-        rust_object: *const CppGCManagedPtr<PlainDateTime>,
-        fields: *mut CombinedRecord,
-        options_obj: DirectHandle<Object>,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSTemporalPlainDateTime> {
-        generic_with_helper::<PlainDateTime, JSTemporalPlainDateTime, PartialDateTime>(
-            isolate,
-            rust_object,
-            fields,
-            options_obj,
-            method_name,
-        )
-    }
-}
+rt::forward!(*mut Isolate as GenericWithHelper<PlainDateTime, JSTemporalPlainDateTime, PartialDateTime>: generic_with_helper(isolate: Self, rust_object: *const CppGCManagedPtr<PlainDateTime>, fields: *mut CombinedRecord, options_obj: DirectHandle<Object>, method_name: *const i8) -> MaybeDirectHandle<JSTemporalPlainDateTime> = generic_with_helper::<PlainDateTime, JSTemporalPlainDateTime, PartialDateTime>);
 
 /// ZonedDateTime needs to extract extra options
 ///
@@ -9787,7 +9280,7 @@ pub unsafe fn generic_with_helper_js_temporal_zoned_date_time(
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     let mut partial = *NULL_PARTIAL_ZONED_DATE_TIME.p();
-    if !Maybe::<PartialZonedDateTime>::to_ptr_2(
+    if !Maybe::<PartialZonedDateTime>::to_ptr(
         &CombinedRecord::regulate_partial_zoned_date_time(fields, isolate, overflow),
         &raw mut partial,
     ) {
@@ -9795,10 +9288,10 @@ pub unsafe fn generic_with_helper_js_temporal_zoned_date_time(
     }
     // Rest handled by Rust.
     {
-        rt::temp!(t, result<UniquePtrZonedDateTime, TemporalError>);
+        rt::temp!(t, ResultZonedDateTime);
         ZonedDateTime::with_with_provider(
             t.p(),
-            (*rust_object).arrow_const(),
+            (*rust_object).arrow(),
             partial,
             optional::<Disambiguation>::from_v_ref(disambiguation),
             optional::<OffsetDisambiguation>::from_v_ref(offset_option),
@@ -9809,17 +9302,16 @@ pub unsafe fn generic_with_helper_js_temporal_zoned_date_time(
     }
 }
 
-impl GenericWithHelper<ZonedDateTime, JSTemporalZonedDateTime, PartialZonedDateTime> for *mut Isolate {
-    #[inline(always)]
+rt::forward!(*mut Isolate as GenericWithHelper<ZonedDateTime, JSTemporalZonedDateTime, PartialZonedDateTime>: generic_with_helper(isolate: Self, rust_object: *const CppGCManagedPtr<ZonedDateTime>, fields: *mut CombinedRecord, options_obj: DirectHandle<Object>, method_name: *const i8) -> MaybeDirectHandle<JSTemporalZonedDateTime> = generic_with_helper_js_temporal_zoned_date_time);
+
+pub trait GenericWithHelper<T, JSType, PartialType>: Sized {
     unsafe fn generic_with_helper(
-        isolate: Self,
-        rust_object: *const CppGCManagedPtr<ZonedDateTime>,
+        isolate: *mut Isolate,
+        rust_object: *const CppGCManagedPtr<T>,
         fields: *mut CombinedRecord,
         options_obj: DirectHandle<Object>,
         method_name: *const i8,
-    ) -> MaybeDirectHandle<JSTemporalZonedDateTime> {
-        generic_with_helper_js_temporal_zoned_date_time(isolate, rust_object, fields, options_obj, method_name)
-    }
+    ) -> MaybeDirectHandle<JSType>;
 }
 
 /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.with
@@ -9830,7 +9322,19 @@ impl GenericWithHelper<ZonedDateTime, JSTemporalZonedDateTime, PartialZonedDateT
 ///
 /// The function has comments for PlainDate, but the non-Rust-side code for the
 /// others is identical.
-pub unsafe fn generic_with<JSType: Copy, T: Copy, PartialType: Copy>(isolate: *mut Isolate, this_obj: DirectHandle<JSType>, temporal_like_obj: DirectHandle<Object>, options_obj: DirectHandle<Object>, flags: FlagsBytecodeGraphBuilderFlag, method_name: *const i8) -> MaybeDirectHandle<JSType> where JSType: WrappedRust<T>, T: crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::Calendar, *mut Isolate: GenericWithHelper<T, JSType, PartialType>{
+pub unsafe fn generic_with<JSType: Copy, T: Copy, PartialType: Copy>(
+    isolate: *mut Isolate,
+    this_obj: DirectHandle<JSType>,
+    temporal_like_obj: DirectHandle<Object>,
+    options_obj: DirectHandle<Object>,
+    flags: BytecodeGraphBuilderFlags,
+    method_name: *const i8,
+) -> MaybeDirectHandle<JSType>
+where
+    JSType: js_date_time_format::WrappedRust<T>,
+    T: js_date_time_format::Calendar,
+    *mut Isolate: GenericWithHelper<T, JSType, PartialType>,
+{
     // 1. Let temporalDate be the this value.
     // 2. Perform ? RequireInternalSlot(temporalDate,
     // [[InitializedTemporalDate]]).
@@ -9870,10 +9374,12 @@ pub unsafe fn generic_with<JSType: Copy, T: Copy, PartialType: Copy>(isolate: *m
     let options_recvr = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(temporal_like_obj);
     rt::scoped!(
         CppGCManagedPtr<T>,
-        rust_object = <JSType as WrappedRust<T>>::wrapped_rust(this_obj.arrow().arrow().arrow())
+        rust_object = <JSType as js_date_time_format::WrappedRust<T>>::wrapped_rust(this_obj.arrow().arrow().arrow())
     );
     // 4. Let calendar be temporalDate.[[Calendar]].
-    let kind = Calendar::kind(<T as crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::Calendar>::calendar(CppGCManagedPtr::<T>::arrow(&raw mut rust_object)));
+    let kind = Calendar::kind(<T as js_date_time_format::Calendar>::calendar(CppGCManagedPtr::<T>::arrow_mut(
+        &raw mut rust_object,
+    )));
     // 5. Let fields be ISODateToFields(calendar, temporalDate.[[ISODate]], date).
 
     // (handled in Rust code, not observable)
@@ -9907,7 +9413,7 @@ pub unsafe fn generic_with<JSType: Copy, T: Copy, PartialType: Copy>(isolate: *m
 
 // ====== Misc ======
 
-pub unsafe fn to_rust_time_zone(isolate: *mut Isolate, tz: basic_string_view<i8, CharTraitsI8>) -> Maybe<TimeZone> {
+pub unsafe fn to_rust_time_zone(isolate: *mut Isolate, tz: string_view) -> Maybe<TimeZone> {
     extract_rust_result_time_zone(isolate, &mut TimeZone::try_from_str_with_provider(tz, time_zone_provider()))
 }
 
@@ -10035,7 +9541,7 @@ impl JSTemporalDuration {
         // 12. Return ?CreateTemporalDuration(y, mo, w, d, h, m, s, ms, mis, ns,
         // new_target).
         {
-            rt::temp!(t, result<UniquePtrDuration, TemporalError>);
+            rt::temp!(t, ResultDuration);
             Duration::create(t.p(), y, mo, w, d, h, m, s, ms, mis, ns);
             construct_rust_wrapping_type_js_function_result::<Duration, Self>(isolate, target, new_target, t.live())
         }
@@ -10065,10 +9571,10 @@ impl JSTemporalDuration {
         }
         let mut comparison: i8 = 0;
         if !Maybe::<i8>::to(
-            &extract_rust_result::<i8, UnionI8Ok>(
+            &extract_rust_result::<i8, UnionI8Ok, UnionTriviallyAvailable_2<1, Err<TemporalError>, 2>>(
                 isolate,
                 &mut Duration::compare_with_provider(
-                    CppGCManagedPtr::<Duration>::arrow(
+                    CppGCManagedPtr::<Duration>::arrow_mut(
                         &mut rt::scoped(Self::wrapped_rust(one.arrow().arrow().arrow())).0,
                     ),
                     CppGCManagedPtr::<Duration>::deref(
@@ -10148,7 +9654,7 @@ impl JSTemporalDuration {
             // TODO(manishearth) Ideally we don't have to perform this allocation
             // c. Perform ! CreateDataPropertyOrThrow(roundTo, "smallestUnit",
             // paramString).
-            check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, round_to, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::smallest_unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just_move::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, round_to, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::smallest_unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
             // 5. Else,
         } else {
             // a. Set roundTo to ? GetOptionsObject(roundTo).
@@ -10188,7 +9694,7 @@ impl JSTemporalDuration {
         // 9. Let largestUnit be ? GetTemporalUnitValuedOption(roundTo, "largestUnit",
         // unset).
         let mut largest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 round_to,
@@ -10241,7 +9747,7 @@ impl JSTemporalDuration {
         // 15. Let smallestUnit be ? GetTemporalUnitValuedOption(roundTo,
         // "smallestUnit", unset).
         let mut smallest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 round_to,
@@ -10274,10 +9780,12 @@ impl JSTemporalDuration {
             rounding_mode: optional::<RoundingMode>::from_v_ref(rounding_mode),
             increment: optional::<u32>::from_v_ref(rounding_increment),
         };
-        let mut rounded = rt::room!(result<UniquePtrDuration, TemporalError>);
+        let mut rounded = rt::room!(ResultDuration);
         Duration::round_with_provider(
             &raw mut rounded,
-            CppGCManagedPtr::<Duration>::arrow(&mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0),
+            CppGCManagedPtr::<Duration>::arrow_mut(
+                &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
+            ),
             options,
             RelativeTo::to_rust(&raw const relative_to),
             time_zone_provider(),
@@ -10297,7 +9805,7 @@ impl JSTemporalDuration {
         isolate: *mut Isolate,
         duration: DirectHandle<Self>,
         total_of_obj: DirectHandle<Object>,
-    ) -> MaybeDirectHandleNumber {
+    ) -> MaybeDirectHandle<Number> {
         // 1. Let duration be the this value.
         // 2. Perform ? RequireInternalSlot(duration,
         // [[InitializedTemporalDuration]]).
@@ -10325,7 +9833,7 @@ impl JSTemporalDuration {
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return MaybeDirectHandleNumber::from_null_maybe_type(NULL_MAYBE);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let factory = Isolate::factory(isolate);
         // 4. If totalOf is a String, then
@@ -10337,7 +9845,7 @@ impl JSTemporalDuration {
             total_of =
                 DirectHandle::<JSReceiver>::from_handle_js_object(Factory::new_js_object_with_null_proto(factory));
             // c. Perform ! CreateDataPropertyOrThrow(total_of, "unit", paramString).
-            check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, total_of, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just_move::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, total_of, factory->unit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, total_of, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, total_of, factory->unit_string(), param_string, Just(kThrowOnError)) .FromJust()");
             // 5. Else,
         } else {
             // a. Set totalOf to ? GetOptionsObject(totalOf).
@@ -10363,7 +9871,7 @@ impl JSTemporalDuration {
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return MaybeDirectHandleNumber::from_null_maybe_type(NULL_MAYBE);
+                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             total_of = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(total_of_obj);
         }
@@ -10382,11 +9890,11 @@ impl JSTemporalDuration {
             .0,
             &raw mut relative_to,
         ) {
-            return MaybeDirectHandleNumber::from_null_maybe_type(NULL_MAYBE);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 10. Let unit be ? GetTemporalUnitValuedOption(totalOf, "unit", required).
         let mut unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 total_of,
@@ -10398,22 +9906,22 @@ impl JSTemporalDuration {
             ),
             &raw mut unit,
         ) {
-            return MaybeDirectHandleNumber::from_null_maybe_type(NULL_MAYBE);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 11. Perform ? ValidateTemporalUnitValue(unit, datetime).
         if validate_temporal_unit_value(isolate, unit, UnitGroup::DateTime, optional::<Unit>::from_nullopt_t(NULLOPT))
             .is_empty()
         {
-            return MaybeDirectHandleNumber::from_null_maybe_type(NULL_MAYBE);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // We set required to true.
         // Remaining steps handled in Rust
         let mut ret_ = 0.0f64;
         if !Maybe::<f64>::to(
-            &extract_rust_result::<f64, UnionOk<Ok<f64>>>(
+            &extract_rust_result::<f64, UnionOk<diplomat_runtime::Ok<f64>>, ()>(
                 isolate,
                 &mut Duration::total_with_provider(
-                    CppGCManagedPtr::<Duration>::arrow(
+                    CppGCManagedPtr::<Duration>::arrow_mut(
                         &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
                     ),
                     *optional::<Unit>::value_mut(&raw mut unit),
@@ -10423,9 +9931,9 @@ impl JSTemporalDuration {
             ),
             &raw mut ret_,
         ) {
-            return MaybeDirectHandleNumber::from_null_maybe_type(NULL_MAYBE);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        MaybeDirectHandleNumber::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        MaybeDirectHandle::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             ret_,
         ))
@@ -10442,72 +9950,72 @@ impl JSTemporalDuration {
         temporal_duration_like: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
         rt::local!(partial = PartialDuration::construct());
-        if !Maybe::<PartialDuration>::to_ptr_2(
+        if !Maybe::<PartialDuration>::to_ptr(
             &to_temporal_partial_duration_record(isolate, temporal_duration_like),
             partial,
         ) {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if !(*partial).years.base.base.base.base.base.has_value() {
-            (*partial).years = optional::<isize>::from_v(Duration::years(CppGCManagedPtr::<Duration>::arrow(
+            (*partial).years = optional::<isize>::from_v(Duration::years(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )));
         }
         if !(*partial).months.base.base.base.base.base.has_value() {
-            (*partial).months = optional::<isize>::from_v(Duration::months(CppGCManagedPtr::<Duration>::arrow(
+            (*partial).months = optional::<isize>::from_v(Duration::months(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )));
         }
         if !(*partial).months.base.base.base.base.base.has_value() {
-            (*partial).months = optional::<isize>::from_v(Duration::months(CppGCManagedPtr::<Duration>::arrow(
+            (*partial).months = optional::<isize>::from_v(Duration::months(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )));
         }
         if !(*partial).weeks.base.base.base.base.base.has_value() {
-            (*partial).weeks = optional::<isize>::from_v(Duration::weeks(CppGCManagedPtr::<Duration>::arrow(
+            (*partial).weeks = optional::<isize>::from_v(Duration::weeks(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )));
         }
         if !(*partial).days.base.base.base.base.base.has_value() {
-            (*partial).days = optional::<isize>::from_v(Duration::days(CppGCManagedPtr::<Duration>::arrow(
+            (*partial).days = optional::<isize>::from_v(Duration::days(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )));
         }
         if !(*partial).hours.base.base.base.base.base.has_value() {
-            (*partial).hours = optional::<isize>::from_v(Duration::hours(CppGCManagedPtr::<Duration>::arrow(
+            (*partial).hours = optional::<isize>::from_v(Duration::hours(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )));
         }
         if !(*partial).minutes.base.base.base.base.base.has_value() {
-            (*partial).minutes = optional::<isize>::from_v(Duration::minutes(CppGCManagedPtr::<Duration>::arrow(
+            (*partial).minutes = optional::<isize>::from_v(Duration::minutes(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )));
         }
         if !(*partial).seconds.base.base.base.base.base.has_value() {
-            (*partial).seconds = optional::<isize>::from_v(Duration::seconds(CppGCManagedPtr::<Duration>::arrow(
+            (*partial).seconds = optional::<isize>::from_v(Duration::seconds(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )));
         }
         if !(*partial).milliseconds.base.base.base.base.base.has_value() {
             (*partial).milliseconds =
-                optional::<isize>::from_v(Duration::milliseconds(CppGCManagedPtr::<Duration>::arrow(
+                optional::<isize>::from_v(Duration::milliseconds(CppGCManagedPtr::<Duration>::arrow_mut(
                     &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
                 )));
         }
         if !(*partial).microseconds.base.base.base.base.base.has_value() {
             (*partial).microseconds =
-                optional::<f64>::from_v(Duration::microseconds(CppGCManagedPtr::<Duration>::arrow(
+                optional::<f64>::from_v(Duration::microseconds(CppGCManagedPtr::<Duration>::arrow_mut(
                     &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
                 )));
         }
         if !(*partial).nanoseconds.base.base.base.base.base.has_value() {
             (*partial).nanoseconds =
-                optional::<f64>::from_v(Duration::nanoseconds(CppGCManagedPtr::<Duration>::arrow(
+                optional::<f64>::from_v(Duration::nanoseconds(CppGCManagedPtr::<Duration>::arrow_mut(
                     &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
                 )));
         }
         {
-            rt::temp!(t, result<UniquePtrDuration, TemporalError>);
+            rt::temp!(t, ResultDuration);
             Duration::from_partial_duration(t.p(), *partial);
             construct_rust_wrapping_type_result::<Duration, Self>(isolate, t.live())
         }
@@ -10515,7 +10023,7 @@ impl JSTemporalDuration {
 
     /// https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.sign
     pub unsafe fn sign(isolate: *mut Isolate, duration: DirectHandle<Self>) -> MaybeDirectHandle<Smi> {
-        let sign = Duration::sign(CppGCManagedPtr::<Duration>::arrow(
+        let sign = Duration::sign(CppGCManagedPtr::<Duration>::arrow_mut(
             &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
         ));
         MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<TaggedSmi, Smi>(
@@ -10528,7 +10036,7 @@ impl JSTemporalDuration {
     pub unsafe fn blank(isolate: *mut Isolate, duration: DirectHandle<Self>) -> MaybeDirectHandle<Oddball> {
         MaybeDirectHandle::from_handle::<Boolean>(FactoryBase::<Factory>::to_boolean(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            Duration::sign(CppGCManagedPtr::<Duration>::arrow(
+            Duration::sign(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             ))
             .to_sign_value()
@@ -10540,7 +10048,7 @@ impl JSTemporalDuration {
     pub unsafe fn negated(isolate: *mut Isolate, duration: DirectHandle<Self>) -> MaybeDirectHandle<Self> {
         construct_rust_wrapping_type::<Duration, Self>(
             isolate,
-            &mut rt::scoped(Duration::negated(CppGCManagedPtr::<Duration>::arrow(
+            &mut rt::scoped(Duration::negated(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )))
             .0,
@@ -10551,7 +10059,7 @@ impl JSTemporalDuration {
     pub unsafe fn abs(isolate: *mut Isolate, duration: DirectHandle<Self>) -> MaybeDirectHandle<Self> {
         construct_rust_wrapping_type::<Duration, Self>(
             isolate,
-            &mut rt::scoped(Duration::abs(CppGCManagedPtr::<Duration>::arrow(
+            &mut rt::scoped(Duration::abs(CppGCManagedPtr::<Duration>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
             )))
             .0,
@@ -10569,10 +10077,12 @@ impl JSTemporalDuration {
         if !to_temporal_duration(isolate, other, ADD_METHOD_NAME.p() as *const i8).to(&raw mut other_duration) {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let mut result = rt::room!(result<UniquePtrDuration, TemporalError>);
+        let mut result = rt::room!(ResultDuration);
         Duration::add(
             &raw mut result,
-            CppGCManagedPtr::<Duration>::arrow(&mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0),
+            CppGCManagedPtr::<Duration>::arrow_mut(
+                &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
+            ),
             CppGCManagedPtr::<Duration>::deref(
                 &mut rt::scoped(Self::wrapped_rust(other_duration.arrow().arrow().arrow())).0,
             ),
@@ -10596,10 +10106,12 @@ impl JSTemporalDuration {
         if !to_temporal_duration(isolate, other, SUBTRACT_METHOD_NAME.p() as *const i8).to(&raw mut other_duration) {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let mut result = rt::room!(result<UniquePtrDuration, TemporalError>);
+        let mut result = rt::room!(ResultDuration);
         Duration::subtract(
             &raw mut result,
-            CppGCManagedPtr::<Duration>::arrow(&mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0),
+            CppGCManagedPtr::<Duration>::arrow_mut(
+                &mut rt::scoped(Self::wrapped_rust(duration.arrow().arrow().arrow())).0,
+            ),
             CppGCManagedPtr::<Duration>::deref(
                 &mut rt::scoped(Self::wrapped_rust(other_duration.arrow().arrow().arrow())).0,
             ),
@@ -10651,7 +10163,7 @@ impl JSTemporalDuration {
         // 7. Let smallestUnit be ? GetTemporalUnitValuedOption(resolvedOptions,
         // "smallestUnit", unset).
         let mut smallest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 options,
@@ -10686,7 +10198,12 @@ impl JSTemporalDuration {
             isolate,
             duration,
             rt::MemberFn::new(
-                Duration::to_string as unsafe fn(*mut ResultString, *const Duration, ToStringRoundingOptions),
+                Duration::to_string
+                    as unsafe fn(
+                        *mut result<string, TemporalError, VariantString>,
+                        *const Duration,
+                        ToStringRoundingOptions,
+                    ),
             ),
             rust_options,
         )
@@ -10703,7 +10220,12 @@ impl JSTemporalDuration {
             isolate,
             duration,
             rt::MemberFn::new(
-                Duration::to_string as unsafe fn(*mut ResultString, *const Duration, ToStringRoundingOptions),
+                Duration::to_string
+                    as unsafe fn(
+                        *mut result<string, TemporalError, VariantString>,
+                        *const Duration,
+                        ToStringRoundingOptions,
+                    ),
             ),
             *TO_STRING_AUTO.p(),
         )
@@ -10842,7 +10364,7 @@ impl JSTemporalPlainDate {
         // these values to range already.
         // https://github.com/boa-dev/temporal/issues/334 for moving this logic into
         // the Rust code.
-        let mut rust_object = rt::room!(result<UniquePtrPlainDate, TemporalError>);
+        let mut rust_object = rt::room!(ResultPlainDate);
         PlainDate::try_new(&raw mut rust_object, rt::f64_to_i32(y), rt::f64_to_u8(m), rt::f64_to_u8(d), calendar);
         let _rust_object = rt::guard(&raw mut rust_object);
         construct_rust_wrapping_type_js_function_result::<PlainDate, Self>(
@@ -10902,7 +10424,7 @@ impl JSTemporalPlainDate {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let equals = PlainDate::equals(
-            CppGCManagedPtr::<PlainDate>::arrow(
+            CppGCManagedPtr::<PlainDate>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(temporal_date.arrow().arrow().arrow())).0,
             ),
             CppGCManagedPtr::<PlainDate>::deref(&mut rt::scoped(Self::wrapped_rust(other.arrow().arrow().arrow())).0),
@@ -10925,10 +10447,7 @@ impl JSTemporalPlainDate {
         generic_to_temporal_method::<JSTemporalPlainYearMonth, PlainYearMonth>(
             isolate,
             temporal_date,
-            rt::MemberFn::new(
-                PlainDate::to_plain_year_month
-                    as unsafe fn(*mut result<UniquePtrPlainYearMonth, TemporalError>, *const PlainDate),
-            ),
+            rt::MemberFn::new(PlainDate::to_plain_year_month as unsafe fn(*mut ResultPlainYearMonth, *const PlainDate)),
         )
     }
 
@@ -10940,10 +10459,7 @@ impl JSTemporalPlainDate {
         generic_to_temporal_method::<JSTemporalPlainMonthDay, PlainMonthDay>(
             isolate,
             temporal_date,
-            rt::MemberFn::new(
-                PlainDate::to_plain_month_day
-                    as unsafe fn(*mut result<UniquePtrPlainMonthDay, TemporalError>, *const PlainDate),
-            ),
+            rt::MemberFn::new(PlainDate::to_plain_month_day as unsafe fn(*mut ResultPlainMonthDay, *const PlainDate)),
         )
     }
 
@@ -10971,10 +10487,10 @@ impl JSTemporalPlainDate {
         // Rest of the steps handled in Rust.
         {
             rt::temp!(t, CppGCManagedPtr<PlainDate>);
-            rt::temp!(t_2, result<UniquePtrPlainDateTime, TemporalError>);
+            rt::temp!(t_2, ResultPlainDateTime);
             PlainDate::to_plain_date_time(
                 t_2.p(),
-                CppGCManagedPtr::<PlainDate>::arrow({
+                CppGCManagedPtr::<PlainDate>::arrow_mut({
                     *t.p() = Self::wrapped_rust(temporal_date.arrow().arrow().arrow());
                     t.live()
                 }),
@@ -11026,7 +10542,7 @@ impl JSTemporalPlainDate {
         construct_rust_wrapping_type::<PlainDate, Self>(
             isolate,
             &mut rt::scoped(PlainDate::with_calendar(
-                CppGCManagedPtr::<PlainDate>::arrow(
+                CppGCManagedPtr::<PlainDate>::arrow_mut(
                     &mut rt::scoped(Self::wrapped_rust(temporal_date.arrow().arrow().arrow())).0,
                 ),
                 calendar_kind,
@@ -11134,10 +10650,10 @@ impl JSTemporalPlainDate {
         }
         {
             rt::temp!(t, CppGCManagedPtr<PlainDate>);
-            rt::temp!(t_2, result<UniquePtrZonedDateTime, TemporalError>);
+            rt::temp!(t_2, ResultZonedDateTime);
             PlainDate::to_zoned_date_time_with_provider(
                 t_2.p(),
-                CppGCManagedPtr::<PlainDate>::arrow({
+                CppGCManagedPtr::<PlainDate>::arrow_mut({
                     *t.p() = Self::wrapped_rust(temporal_date.arrow().arrow().arrow());
                     t.live()
                 }),
@@ -11166,13 +10682,7 @@ impl JSTemporalPlainDate {
         add_duration_to_generic::<Self, PlainDate>(
             isolate,
             rt::MemberFn::new(
-                PlainDate::add_plain
-                    as unsafe fn(
-                        *mut result<UniquePtrPlainDate, TemporalError>,
-                        *const PlainDate,
-                        *const Duration,
-                        usize,
-                    ),
+                PlainDate::add_plain as unsafe fn(*mut ResultPlainDate, *const PlainDate, *const Duration, usize),
             ),
             temporal_date,
             temporal_duration_like,
@@ -11198,13 +10708,7 @@ impl JSTemporalPlainDate {
         add_duration_to_generic::<Self, PlainDate>(
             isolate,
             rt::MemberFn::new(
-                PlainDate::subtract_plain
-                    as unsafe fn(
-                        *mut result<UniquePtrPlainDate, TemporalError>,
-                        *const PlainDate,
-                        *const Duration,
-                        usize,
-                    ),
+                PlainDate::subtract_plain as unsafe fn(*mut ResultPlainDate, *const PlainDate, *const Duration, usize),
             ),
             temporal_date,
             temporal_duration_like,
@@ -11229,12 +10733,7 @@ impl JSTemporalPlainDate {
             isolate,
             rt::MemberFn::new(
                 PlainDate::until
-                    as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
-                        *const PlainDate,
-                        *const PlainDate,
-                        DifferenceSettings,
-                    ),
+                    as unsafe fn(*mut ResultDuration, *const PlainDate, *const PlainDate, DifferenceSettings),
             ),
             UnitGroup::Date,
             Unit::new(Unit::DAY),
@@ -11260,12 +10759,7 @@ impl JSTemporalPlainDate {
             isolate,
             rt::MemberFn::new(
                 PlainDate::since
-                    as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
-                        *const PlainDate,
-                        *const PlainDate,
-                        DifferenceSettings,
-                    ),
+                    as unsafe fn(*mut ResultDuration, *const PlainDate, *const PlainDate, DifferenceSettings),
             ),
             UnitGroup::Date,
             Unit::new(Unit::DAY),
@@ -11285,8 +10779,8 @@ impl JSTemporalPlainDate {
         isolate: *mut Isolate,
         temporal_time_zone_like: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
-        rt::scoped!(UniquePtrZonedDateTime, zdt = UniquePtrZonedDateTime::new());
-        if !Maybe::<UniquePtrZonedDateTime>::move_to_unique_ptr_ptr(
+        rt::scoped!(unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>, zdt = unique_ptr::<ZonedDateTime, default_delete<ZonedDateTime>>::new());
+        if !Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::move_to_unique_ptr(
             &mut rt::scoped(generic_temporal_now_iso(isolate, temporal_time_zone_like)).0,
             &raw mut zdt,
         ) {
@@ -11345,9 +10839,7 @@ impl JSTemporalPlainDate {
         generic_temporal_to_string::<Self, PlainDate>(
             isolate,
             temporal_date,
-            rt::MemberFn::new(
-                PlainDate::to_ixdtf_string_plain as unsafe fn(*mut basic_string<i8>, *const PlainDate, u32),
-            ),
+            rt::MemberFn::new(PlainDate::to_ixdtf_string_plain as unsafe fn(*mut string, *const PlainDate, u32)),
             show_calendar,
         )
     }
@@ -11362,9 +10854,7 @@ impl JSTemporalPlainDate {
         generic_temporal_to_string_display_calendar_value::<Self, PlainDate>(
             isolate,
             temporal_date,
-            rt::MemberFn::new(
-                PlainDate::to_ixdtf_string_plain as unsafe fn(*mut basic_string<i8>, *const PlainDate, u32),
-            ),
+            rt::MemberFn::new(PlainDate::to_ixdtf_string_plain as unsafe fn(*mut string, *const PlainDate, u32)),
             DisplayCalendar::AUTO,
         )
     }
@@ -11387,30 +10877,19 @@ impl JSTemporalPlainDate {
             c"Temporal.PlainDate.prototype.toLocaleString".as_ptr(),
         )
     }
-}
 
-pub trait GetEpochMillisecondsForUtc: Sized {
-    unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize>;
-}
-
-impl JSTemporalPlainDate {
     /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaldate
     pub unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
-        extract_rust_result::<isize, UnionOk<Ok<isize>>>(
+        extract_rust_result::<isize, UnionOk<diplomat_runtime::Ok<isize>>, ()>(
             isolate,
-            &mut PlainDate::epoch_ms_for_utc(CppGCManagedPtr::<PlainDate>::arrow(
+            &mut PlainDate::epoch_ms_for_utc(CppGCManagedPtr::<PlainDate>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(this)).0,
             )),
         )
     }
 }
 
-impl GetEpochMillisecondsForUtc for JSTemporalPlainDate {
-    #[inline(always)]
-    unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
-        JSTemporalPlainDate::get_epoch_milliseconds_for_utc(this, isolate)
-    }
-}
+rt::forward!(JSTemporalPlainDate as GetEpochMillisecondsForUtc: get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> = Self::get_epoch_milliseconds_for_utc);
 
 impl JSTemporalPlainDateTime {
     /// https://tc39.es/proposal-temporal/#sec-temporal-createtemporaldatetime
@@ -11606,7 +11085,7 @@ impl JSTemporalPlainDateTime {
         // these values to range already.
         // https://github.com/boa-dev/temporal/issues/334 for moving this logic into
         // the Rust code.
-        let mut rust_object = rt::room!(result<UniquePtrPlainDateTime, TemporalError>);
+        let mut rust_object = rt::room!(ResultPlainDateTime);
         PlainDateTime::try_new(
             &raw mut rust_object,
             rt::f64_to_i32(y),
@@ -11712,7 +11191,7 @@ impl JSTemporalPlainDateTime {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let equals = PlainDateTime::equals(
-            CppGCManagedPtr::<PlainDateTime>::arrow(
+            CppGCManagedPtr::<PlainDateTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(date_time.arrow().arrow().arrow())).0,
             ),
             CppGCManagedPtr::<PlainDateTime>::deref(
@@ -11768,7 +11247,7 @@ impl JSTemporalPlainDateTime {
         construct_rust_wrapping_type::<PlainDateTime, Self>(
             isolate,
             &mut rt::scoped(PlainDateTime::with_calendar(
-                CppGCManagedPtr::<PlainDateTime>::arrow(
+                CppGCManagedPtr::<PlainDateTime>::arrow_mut(
                     &mut rt::scoped(Self::wrapped_rust(temporal_date.arrow().arrow().arrow())).0,
                 ),
                 calendar_kind,
@@ -11801,10 +11280,10 @@ impl JSTemporalPlainDateTime {
         // Rest of the steps handled in Rust.
         {
             rt::temp!(t, CppGCManagedPtr<PlainDateTime>);
-            rt::temp!(t_2, result<UniquePtrPlainDateTime, TemporalError>);
+            rt::temp!(t_2, ResultPlainDateTime);
             PlainDateTime::with_time(
                 t_2.p(),
-                CppGCManagedPtr::<PlainDateTime>::arrow({
+                CppGCManagedPtr::<PlainDateTime>::arrow_mut({
                     *t.p() = Self::wrapped_rust(date_time.arrow().arrow().arrow());
                     t.live()
                 }),
@@ -11852,10 +11331,10 @@ impl JSTemporalPlainDateTime {
 
         {
             rt::temp!(t, CppGCManagedPtr<PlainDateTime>);
-            rt::temp!(t_2, result<UniquePtrZonedDateTime, TemporalError>);
+            rt::temp!(t_2, ResultZonedDateTime);
             PlainDateTime::to_zoned_date_time_with_provider(
                 t_2.p(),
-                CppGCManagedPtr::<PlainDateTime>::arrow({
+                CppGCManagedPtr::<PlainDateTime>::arrow_mut({
                     *t.p() = Self::wrapped_rust(date_time.arrow().arrow().arrow());
                     t.live()
                 }),
@@ -11929,7 +11408,7 @@ impl JSTemporalPlainDateTime {
         // "smallestUnit", unset).
 
         let mut smallest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 options,
@@ -11965,7 +11444,12 @@ impl JSTemporalPlainDateTime {
             date_time,
             rt::MemberFn::new(
                 PlainDateTime::to_ixdtf_string_plain
-                    as unsafe fn(*mut ResultString, *const PlainDateTime, ToStringRoundingOptions, u32),
+                    as unsafe fn(
+                        *mut result<string, TemporalError, VariantString>,
+                        *const PlainDateTime,
+                        ToStringRoundingOptions,
+                        u32,
+                    ),
             ),
             rust_options,
             show_calendar,
@@ -11984,7 +11468,12 @@ impl JSTemporalPlainDateTime {
             date_time,
             rt::MemberFn::new(
                 PlainDateTime::to_ixdtf_string_plain
-                    as unsafe fn(*mut ResultString, *const PlainDateTime, ToStringRoundingOptions, u32),
+                    as unsafe fn(
+                        *mut result<string, TemporalError, VariantString>,
+                        *const PlainDateTime,
+                        ToStringRoundingOptions,
+                        u32,
+                    ),
             ),
             *TO_STRING_AUTO.p(),
             DisplayCalendar::AUTO,
@@ -12015,8 +11504,8 @@ impl JSTemporalPlainDateTime {
         isolate: *mut Isolate,
         temporal_time_zone_like: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
-        rt::scoped!(UniquePtrZonedDateTime, zdt = UniquePtrZonedDateTime::new());
-        if !Maybe::<UniquePtrZonedDateTime>::move_to_unique_ptr_ptr(
+        rt::scoped!(unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>, zdt = unique_ptr::<ZonedDateTime, default_delete<ZonedDateTime>>::new());
+        if !Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::move_to_unique_ptr(
             &mut rt::scoped(generic_temporal_now_iso(isolate, temporal_time_zone_like)).0,
             &raw mut zdt,
         ) {
@@ -12075,7 +11564,7 @@ impl JSTemporalPlainDateTime {
                 DirectHandle::<JSReceiver>::from_handle_js_object(Factory::new_js_object_with_null_proto(factory));
             // c. c. Perform ! CreateDataPropertyOrThrow(roundTo, "smallestUnit",
             // paramString).
-            check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, round_to, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::smallest_unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just_move::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, round_to, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::smallest_unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
             // 5. Else,
         } else {
             // a. Set roundTo to ? GetOptionsObject(roundTo).
@@ -12129,7 +11618,7 @@ impl JSTemporalPlainDateTime {
         // 9. Let smallestUnit be ? GetTemporalUnitValuedOption(roundTo,
         // "smallestUnit", required).
         let mut smallest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 round_to,
@@ -12144,7 +11633,7 @@ impl JSTemporalPlainDateTime {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 10. Perform ? ValidateTemporalUnitValue(smallestUnit, time, « day »).
-        if validate_temporal_unit_value(isolate, smallest_unit, UnitGroup::Time, optional::<Unit>::from_v_4(Unit::DAY))
+        if validate_temporal_unit_value(isolate, smallest_unit, UnitGroup::Time, optional::<Unit>::from_v_5(Unit::DAY))
             .is_empty()
         {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
@@ -12157,10 +11646,10 @@ impl JSTemporalPlainDateTime {
             rounding_mode: optional::<RoundingMode>::from_v_ref(rounding_mode),
             increment: optional::<u32>::from_v_ref(rounding_increment),
         };
-        let mut rounded = rt::room!(result<UniquePtrPlainDateTime, TemporalError>);
+        let mut rounded = rt::room!(ResultPlainDateTime);
         PlainDateTime::round(
             &raw mut rounded,
-            CppGCManagedPtr::<PlainDateTime>::arrow(
+            CppGCManagedPtr::<PlainDateTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(date_time.arrow().arrow().arrow())).0,
             ),
             options,
@@ -12187,12 +11676,7 @@ impl JSTemporalPlainDateTime {
             isolate,
             rt::MemberFn::new(
                 PlainDateTime::add_plain
-                    as unsafe fn(
-                        *mut result<UniquePtrPlainDateTime, TemporalError>,
-                        *const PlainDateTime,
-                        *const Duration,
-                        usize,
-                    ),
+                    as unsafe fn(*mut ResultPlainDateTime, *const PlainDateTime, *const Duration, usize),
             ),
             date_time,
             temporal_duration_like,
@@ -12219,12 +11703,7 @@ impl JSTemporalPlainDateTime {
             isolate,
             rt::MemberFn::new(
                 PlainDateTime::subtract_plain
-                    as unsafe fn(
-                        *mut result<UniquePtrPlainDateTime, TemporalError>,
-                        *const PlainDateTime,
-                        *const Duration,
-                        usize,
-                    ),
+                    as unsafe fn(*mut ResultPlainDateTime, *const PlainDateTime, *const Duration, usize),
             ),
             date_time,
             temporal_duration_like,
@@ -12249,12 +11728,7 @@ impl JSTemporalPlainDateTime {
             isolate,
             rt::MemberFn::new(
                 PlainDateTime::until
-                    as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
-                        *const PlainDateTime,
-                        *const PlainDateTime,
-                        DifferenceSettings,
-                    ),
+                    as unsafe fn(*mut ResultDuration, *const PlainDateTime, *const PlainDateTime, DifferenceSettings),
             ),
             UnitGroup::DateTime,
             Unit::new(Unit::NANOSECOND),
@@ -12281,12 +11755,7 @@ impl JSTemporalPlainDateTime {
             isolate,
             rt::MemberFn::new(
                 PlainDateTime::since
-                    as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
-                        *const PlainDateTime,
-                        *const PlainDateTime,
-                        DifferenceSettings,
-                    ),
+                    as unsafe fn(*mut ResultDuration, *const PlainDateTime, *const PlainDateTime, DifferenceSettings),
             ),
             UnitGroup::DateTime,
             Unit::new(Unit::NANOSECOND),
@@ -12310,7 +11779,10 @@ impl JSTemporalPlainDateTime {
         generic_to_temporal_method_val::<Self, JSTemporalPlainDate, PlainDateTime, PlainDate>(
             isolate,
             date_time,
-            rt::MemberFn::new(PlainDateTime::to_plain_date as unsafe fn(*const PlainDateTime) -> UniquePtrPlainDate),
+            rt::MemberFn::new(
+                PlainDateTime::to_plain_date
+                    as unsafe fn(*const PlainDateTime) -> unique_ptr<PlainDate, default_delete<PlainDate>>,
+            ),
         )
     }
 
@@ -12322,27 +11794,25 @@ impl JSTemporalPlainDateTime {
         generic_to_temporal_method_val::<Self, JSTemporalPlainTime, PlainDateTime, PlainTime>(
             isolate,
             date_time,
-            rt::MemberFn::new(PlainDateTime::to_plain_time as unsafe fn(*const PlainDateTime) -> UniquePtrPlainTime),
+            rt::MemberFn::new(
+                PlainDateTime::to_plain_time
+                    as unsafe fn(*const PlainDateTime) -> unique_ptr<PlainTime, default_delete<PlainTime>>,
+            ),
         )
     }
 
     /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaldate
     pub unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
-        extract_rust_result::<isize, UnionOk<Ok<isize>>>(
+        extract_rust_result::<isize, UnionOk<diplomat_runtime::Ok<isize>>, ()>(
             isolate,
-            &mut PlainDateTime::epoch_ms_for_utc(CppGCManagedPtr::<PlainDateTime>::arrow(
+            &mut PlainDateTime::epoch_ms_for_utc(CppGCManagedPtr::<PlainDateTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(this)).0,
             )),
         )
     }
 }
 
-impl GetEpochMillisecondsForUtc for JSTemporalPlainDateTime {
-    #[inline(always)]
-    unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
-        JSTemporalPlainDateTime::get_epoch_milliseconds_for_utc(this, isolate)
-    }
-}
+rt::forward!(JSTemporalPlainDateTime as GetEpochMillisecondsForUtc: get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> = Self::get_epoch_milliseconds_for_utc);
 
 impl JSTemporalPlainMonthDay {
     /// ##sec-temporal.plainmonthday
@@ -12467,7 +11937,7 @@ impl JSTemporalPlainMonthDay {
         // these values to range already.
         // https://github.com/boa-dev/temporal/issues/334 for moving this logic into
         // the Rust code.
-        let mut rust_object = rt::room!(result<UniquePtrPlainMonthDay, TemporalError>);
+        let mut rust_object = rt::room!(ResultPlainMonthDay);
         PlainMonthDay::try_new_with_overflow(
             &raw mut rust_object,
             rt::f64_to_u8(m),
@@ -12523,7 +11993,7 @@ impl JSTemporalPlainMonthDay {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let equals = PlainMonthDay::equals(
-            CppGCManagedPtr::<PlainMonthDay>::arrow(
+            CppGCManagedPtr::<PlainMonthDay>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(month_day.arrow().arrow().arrow())).0,
             ),
             CppGCManagedPtr::<PlainMonthDay>::deref(
@@ -12606,7 +12076,7 @@ impl JSTemporalPlainMonthDay {
         }
         let item = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(item_obj);
         // 4. Let calendar be monthDay.[[Calendar]].
-        let calendar = Calendar::kind(PlainMonthDay::calendar(CppGCManagedPtr::<PlainMonthDay>::arrow(
+        let calendar = Calendar::kind(PlainMonthDay::calendar(CppGCManagedPtr::<PlainMonthDay>::arrow_mut(
             &mut rt::scoped(Self::wrapped_rust(month_day.arrow().arrow().arrow())).0,
         )));
         // 5. Let fields be ISODateToFields(calendar, monthDay.[[ISODate]],
@@ -12625,7 +12095,7 @@ impl JSTemporalPlainMonthDay {
                 isolate,
                 calendar,
                 item,
-                FlagsBytecodeGraphBuilderFlag::from_flag(calendar_fields_flag::YEAR_FIELDS),
+                BytecodeGraphBuilderFlags::from_flag(calendar_fields_flag::YEAR_FIELDS),
                 RequiredFields::None,
             );
             !Maybe::<CombinedRecord>::move_to(t.live(), fields)
@@ -12633,7 +12103,7 @@ impl JSTemporalPlainMonthDay {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let mut partial_date = *NULL_PARTIAL_DATE.p();
-        if !Maybe::<PartialDate>::to_ptr(
+        if !Maybe::<PartialDate>::to_ptr_2(
             &CombinedRecord::regulate(
                 fields,
                 isolate,
@@ -12645,14 +12115,14 @@ impl JSTemporalPlainMonthDay {
         }
         {
             rt::temp!(t, CppGCManagedPtr<PlainMonthDay>);
-            rt::temp!(t_2, result<UniquePtrPlainDate, TemporalError>);
+            rt::temp!(t_2, ResultPlainDate);
             PlainMonthDay::to_plain_date(
                 t_2.p(),
-                CppGCManagedPtr::<PlainMonthDay>::arrow({
+                CppGCManagedPtr::<PlainMonthDay>::arrow_mut({
                     *t.p() = Self::wrapped_rust(month_day.arrow().arrow().arrow());
                     t.live()
                 }),
-                optional::<PartialDate>::from_v_5(&raw mut partial_date),
+                optional::<PartialDate>::from_v_4(&raw mut partial_date),
             );
             construct_rust_wrapping_type_result::<PlainDate, JSTemporalPlainDate>(isolate, t_2.live())
         }
@@ -12691,7 +12161,7 @@ impl JSTemporalPlainMonthDay {
             isolate,
             month_day,
             rt::MemberFn::new(
-                PlainMonthDay::to_ixdtf_string_plain as unsafe fn(*mut basic_string<i8>, *const PlainMonthDay, u32),
+                PlainMonthDay::to_ixdtf_string_plain as unsafe fn(*mut string, *const PlainMonthDay, u32),
             ),
             show_calendar,
         )
@@ -12708,7 +12178,7 @@ impl JSTemporalPlainMonthDay {
             isolate,
             month_day,
             rt::MemberFn::new(
-                PlainMonthDay::to_ixdtf_string_plain as unsafe fn(*mut basic_string<i8>, *const PlainMonthDay, u32),
+                PlainMonthDay::to_ixdtf_string_plain as unsafe fn(*mut string, *const PlainMonthDay, u32),
             ),
             DisplayCalendar::AUTO,
         )
@@ -12732,30 +12202,19 @@ impl JSTemporalPlainMonthDay {
             c"Temporal.PlainMonthDay.prototype.toLocaleString".as_ptr(),
         )
     }
-}
 
-pub trait GetEpochMillisecondsForUtc_2: Sized {
-    unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize>;
-}
-
-impl JSTemporalPlainMonthDay {
     /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporalmonthday
     pub unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
-        extract_rust_result::<isize, UnionOk<Ok<isize>>>(
+        extract_rust_result::<isize, UnionOk<diplomat_runtime::Ok<isize>>, ()>(
             isolate,
-            &mut PlainMonthDay::epoch_ms_for_utc(CppGCManagedPtr::<PlainMonthDay>::arrow(
+            &mut PlainMonthDay::epoch_ms_for_utc(CppGCManagedPtr::<PlainMonthDay>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(this)).0,
             )),
         )
     }
 }
 
-impl GetEpochMillisecondsForUtc_2 for JSTemporalPlainMonthDay {
-    #[inline(always)]
-    unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
-        JSTemporalPlainMonthDay::get_epoch_milliseconds_for_utc(this, isolate)
-    }
-}
+rt::forward!(JSTemporalPlainMonthDay as GetEpochMillisecondsForUtc_2: get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> = Self::get_epoch_milliseconds_for_utc);
 
 impl JSTemporalPlainYearMonth {
     /// ##sec-temporal.plainyearmonth
@@ -12879,7 +12338,7 @@ impl JSTemporalPlainYearMonth {
         // these values to range already.
         // https://github.com/boa-dev/temporal/issues/334 for moving this logic into
         // the Rust code.
-        let mut rust_object = rt::room!(result<UniquePtrPlainYearMonth, TemporalError>);
+        let mut rust_object = rt::room!(ResultPlainYearMonth);
         PlainYearMonth::try_new_with_overflow(
             &raw mut rust_object,
             rt::f64_to_i32(y),
@@ -12980,7 +12439,7 @@ impl JSTemporalPlainYearMonth {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let equals = PlainYearMonth::equals(
-            CppGCManagedPtr::<PlainYearMonth>::arrow(
+            CppGCManagedPtr::<PlainYearMonth>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(year_month.arrow().arrow().arrow())).0,
             ),
             CppGCManagedPtr::<PlainYearMonth>::deref(
@@ -13011,12 +12470,7 @@ impl JSTemporalPlainYearMonth {
             isolate,
             rt::MemberFn::new(
                 PlainYearMonth::add_plain
-                    as unsafe fn(
-                        *mut result<UniquePtrPlainYearMonth, TemporalError>,
-                        *const PlainYearMonth,
-                        *const Duration,
-                        u32,
-                    ),
+                    as unsafe fn(*mut ResultPlainYearMonth, *const PlainYearMonth, *const Duration, u32),
             ),
             year_month,
             temporal_duration_like,
@@ -13043,12 +12497,7 @@ impl JSTemporalPlainYearMonth {
             isolate,
             rt::MemberFn::new(
                 PlainYearMonth::subtract_plain
-                    as unsafe fn(
-                        *mut result<UniquePtrPlainYearMonth, TemporalError>,
-                        *const PlainYearMonth,
-                        *const Duration,
-                        u32,
-                    ),
+                    as unsafe fn(*mut ResultPlainYearMonth, *const PlainYearMonth, *const Duration, u32),
             ),
             year_month,
             temporal_duration_like,
@@ -13078,12 +12527,7 @@ impl JSTemporalPlainYearMonth {
             isolate,
             rt::MemberFn::new(
                 PlainYearMonth::until
-                    as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
-                        *const PlainYearMonth,
-                        *const PlainYearMonth,
-                        DifferenceSettings,
-                    ),
+                    as unsafe fn(*mut ResultDuration, *const PlainYearMonth, *const PlainYearMonth, DifferenceSettings),
             ),
             UnitGroup::Date,
             Unit::new(Unit::MONTH),
@@ -13116,12 +12560,7 @@ impl JSTemporalPlainYearMonth {
             isolate,
             rt::MemberFn::new(
                 PlainYearMonth::since
-                    as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
-                        *const PlainYearMonth,
-                        *const PlainYearMonth,
-                        DifferenceSettings,
-                    ),
+                    as unsafe fn(*mut ResultDuration, *const PlainYearMonth, *const PlainYearMonth, DifferenceSettings),
             ),
             UnitGroup::Date,
             Unit::new(Unit::MONTH),
@@ -13197,7 +12636,7 @@ impl JSTemporalPlainYearMonth {
         }
         let item = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(item_obj);
         // 4. Let calendar be yearMonth.[[Calendar]].
-        let calendar = Calendar::kind(PlainYearMonth::calendar(CppGCManagedPtr::<PlainYearMonth>::arrow(
+        let calendar = Calendar::kind(PlainYearMonth::calendar(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(
             &mut rt::scoped(Self::wrapped_rust(year_month.arrow().arrow().arrow())).0,
         )));
         // 5. Let fields be ISODateToFields(calendar, yearMonth.[[ISODate]],
@@ -13216,7 +12655,7 @@ impl JSTemporalPlainYearMonth {
                 isolate,
                 calendar,
                 item,
-                FlagsBytecodeGraphBuilderFlag::from_flag(calendar_fields_flag::DAY),
+                BytecodeGraphBuilderFlags::from_flag(calendar_fields_flag::DAY),
                 RequiredFields::None,
             );
             !Maybe::<CombinedRecord>::move_to(t.live(), fields)
@@ -13224,7 +12663,7 @@ impl JSTemporalPlainYearMonth {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let mut partial_date = *NULL_PARTIAL_DATE.p();
-        if !Maybe::<PartialDate>::to_ptr(
+        if !Maybe::<PartialDate>::to_ptr_2(
             &CombinedRecord::regulate(
                 fields,
                 isolate,
@@ -13236,14 +12675,14 @@ impl JSTemporalPlainYearMonth {
         }
         {
             rt::temp!(t, CppGCManagedPtr<PlainYearMonth>);
-            rt::temp!(t_2, result<UniquePtrPlainDate, TemporalError>);
+            rt::temp!(t_2, ResultPlainDate);
             PlainYearMonth::to_plain_date(
                 t_2.p(),
-                CppGCManagedPtr::<PlainYearMonth>::arrow({
+                CppGCManagedPtr::<PlainYearMonth>::arrow_mut({
                     *t.p() = Self::wrapped_rust(year_month.arrow().arrow().arrow());
                     t.live()
                 }),
-                optional::<PartialDate>::from_v_5(&raw mut partial_date),
+                optional::<PartialDate>::from_v_4(&raw mut partial_date),
             );
             construct_rust_wrapping_type_result::<PlainDate, JSTemporalPlainDate>(isolate, t_2.live())
         }
@@ -13282,7 +12721,7 @@ impl JSTemporalPlainYearMonth {
             isolate,
             year_month,
             rt::MemberFn::new(
-                PlainYearMonth::to_ixdtf_string_plain as unsafe fn(*mut basic_string<i8>, *const PlainYearMonth, u32),
+                PlainYearMonth::to_ixdtf_string_plain as unsafe fn(*mut string, *const PlainYearMonth, u32),
             ),
             show_calendar,
         )
@@ -13315,21 +12754,16 @@ impl JSTemporalPlainYearMonth {
     /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaldate
     /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporalyearmonth
     pub unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
-        extract_rust_result::<isize, UnionOk<Ok<isize>>>(
+        extract_rust_result::<isize, UnionOk<diplomat_runtime::Ok<isize>>, ()>(
             isolate,
-            &mut PlainYearMonth::epoch_ms_for_utc(CppGCManagedPtr::<PlainYearMonth>::arrow(
+            &mut PlainYearMonth::epoch_ms_for_utc(CppGCManagedPtr::<PlainYearMonth>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(this)).0,
             )),
         )
     }
 }
 
-impl GetEpochMillisecondsForUtc_2 for JSTemporalPlainYearMonth {
-    #[inline(always)]
-    unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
-        JSTemporalPlainYearMonth::get_epoch_milliseconds_for_utc(this, isolate)
-    }
-}
+rt::forward!(JSTemporalPlainYearMonth as GetEpochMillisecondsForUtc_2: get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> = Self::get_epoch_milliseconds_for_utc);
 
 impl JSTemporalPlainYearMonth {
     /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.tojson
@@ -13338,7 +12772,7 @@ impl JSTemporalPlainYearMonth {
             isolate,
             year_month,
             rt::MemberFn::new(
-                PlainYearMonth::to_ixdtf_string_plain as unsafe fn(*mut basic_string<i8>, *const PlainYearMonth, u32),
+                PlainYearMonth::to_ixdtf_string_plain as unsafe fn(*mut string, *const PlainYearMonth, u32),
             ),
             DisplayCalendar::AUTO,
         )
@@ -13462,7 +12896,7 @@ impl JSTemporalPlainTime {
         // these values to range already.
         // https://github.com/boa-dev/temporal/issues/334 for moving this logic into
         // the Rust code
-        let mut rust_object = rt::room!(result<UniquePtrPlainTime, TemporalError>);
+        let mut rust_object = rt::room!(ResultPlainTime);
         PlainTime::try_new(
             &raw mut rust_object,
             rt::f64_to_u8(hour),
@@ -13543,7 +12977,7 @@ impl JSTemporalPlainTime {
         }
         // Rest of the steps handled in Rust
         let equals = PlainTime::equals(
-            CppGCManagedPtr::<PlainTime>::arrow(
+            CppGCManagedPtr::<PlainTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(temporal_time.arrow().arrow().arrow())).0,
             ),
             CppGCManagedPtr::<PlainTime>::deref(&mut rt::scoped(Self::wrapped_rust(other.arrow().arrow().arrow())).0),
@@ -13606,7 +13040,7 @@ impl JSTemporalPlainTime {
             // TODO(manishearth) Ideally we don't have to perform this allocation
             // c. Perform ! CreateDataPropertyOrThrow(roundTo, "smallestUnit",
             // paramString).
-            check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, round_to, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::smallest_unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just_move::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, round_to, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::smallest_unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
             // 5. Else,
         } else {
             // a. Set roundTo to ? GetOptionsObject(roundTo).
@@ -13660,7 +13094,7 @@ impl JSTemporalPlainTime {
         // 9. Let smallestUnit be ? GetTemporalUnitValuedOption(roundTo,
         // "smallestUnit", required).
         let mut smallest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 round_to,
@@ -13692,10 +13126,10 @@ impl JSTemporalPlainTime {
             rounding_mode: optional::<RoundingMode>::from_v_ref(rounding_mode),
             increment: optional::<u32>::from_v_ref(rounding_increment),
         };
-        let mut rounded = rt::room!(result<UniquePtrPlainTime, TemporalError>);
+        let mut rounded = rt::room!(ResultPlainTime);
         PlainTime::round(
             &raw mut rounded,
-            CppGCManagedPtr::<PlainTime>::arrow(
+            CppGCManagedPtr::<PlainTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(temporal_time.arrow().arrow().arrow())).0,
             ),
             options,
@@ -13746,7 +13180,7 @@ impl JSTemporalPlainTime {
         }
         // 4. Let partialTime be ? ToTemporalTimeRecord(temporalTimeLike, partial).
         let mut partial_time = TimeRecord::new();
-        if !Maybe::<TimeRecord>::to_ptr_2(
+        if !Maybe::<TimeRecord>::to_ptr(
             &to_temporal_time_record(
                 isolate,
                 cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(temporal_time_like_obj),
@@ -13780,7 +13214,7 @@ impl JSTemporalPlainTime {
         // actually need to do this: RegulateTime will ignore the None
         // fields and the Rust code below will handle the rest.
         let mut result = PartialTime::new();
-        if !Maybe::<PartialTime>::to_ptr_2(
+        if !Maybe::<PartialTime>::to_ptr(
             &TimeRecord::regulate(&raw mut partial_time, isolate, overflow),
             &raw mut result,
         ) {
@@ -13789,10 +13223,10 @@ impl JSTemporalPlainTime {
         // 20. Return ! CreateTemporalTime(result).
         {
             rt::temp!(t, CppGCManagedPtr<PlainTime>);
-            rt::temp!(t_2, result<UniquePtrPlainTime, TemporalError>);
+            rt::temp!(t_2, ResultPlainTime);
             PlainTime::with(
                 t_2.p(),
-                CppGCManagedPtr::<PlainTime>::arrow({
+                CppGCManagedPtr::<PlainTime>::arrow_mut({
                     *t.p() = Self::wrapped_rust(temporal_time.arrow().arrow().arrow());
                     t.live()
                 }),
@@ -13813,8 +13247,8 @@ impl JSTemporalPlainTime {
         isolate: *mut Isolate,
         temporal_time_zone_like: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
-        rt::scoped!(UniquePtrZonedDateTime, zdt = UniquePtrZonedDateTime::new());
-        if !Maybe::<UniquePtrZonedDateTime>::move_to_unique_ptr_ptr(
+        rt::scoped!(unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>, zdt = unique_ptr::<ZonedDateTime, default_delete<ZonedDateTime>>::new());
+        if !Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::move_to_unique_ptr(
             &mut rt::scoped(generic_temporal_now_iso(isolate, temporal_time_zone_like)).0,
             &raw mut zdt,
         ) {
@@ -13867,10 +13301,10 @@ impl JSTemporalPlainTime {
         {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let mut added = rt::room!(result<UniquePtrPlainTime, TemporalError>);
+        let mut added = rt::room!(ResultPlainTime);
         PlainTime::add(
             &raw mut added,
-            CppGCManagedPtr::<PlainTime>::arrow(
+            CppGCManagedPtr::<PlainTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(temporal_time.arrow().arrow().arrow())).0,
             ),
             CppGCManagedPtr::<Duration>::deref(
@@ -13902,10 +13336,10 @@ impl JSTemporalPlainTime {
         {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let mut subtracted = rt::room!(result<UniquePtrPlainTime, TemporalError>);
+        let mut subtracted = rt::room!(ResultPlainTime);
         PlainTime::subtract(
             &raw mut subtracted,
-            CppGCManagedPtr::<PlainTime>::arrow(
+            CppGCManagedPtr::<PlainTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(temporal_time.arrow().arrow().arrow())).0,
             ),
             CppGCManagedPtr::<Duration>::deref(
@@ -13932,12 +13366,7 @@ impl JSTemporalPlainTime {
             isolate,
             rt::MemberFn::new(
                 PlainTime::until
-                    as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
-                        *const PlainTime,
-                        *const PlainTime,
-                        DifferenceSettings,
-                    ),
+                    as unsafe fn(*mut ResultDuration, *const PlainTime, *const PlainTime, DifferenceSettings),
             ),
             UnitGroup::Time,
             Unit::new(Unit::NANOSECOND),
@@ -13964,12 +13393,7 @@ impl JSTemporalPlainTime {
             isolate,
             rt::MemberFn::new(
                 PlainTime::since
-                    as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
-                        *const PlainTime,
-                        *const PlainTime,
-                        DifferenceSettings,
-                    ),
+                    as unsafe fn(*mut ResultDuration, *const PlainTime, *const PlainTime, DifferenceSettings),
             ),
             UnitGroup::Time,
             Unit::new(Unit::NANOSECOND),
@@ -14027,7 +13451,7 @@ impl JSTemporalPlainTime {
         // 8. Let smallestUnit be ? GetTemporalUnitValuedOption(resolvedOptions,
         // "smallestUnit", unset).
         let mut smallest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 options,
@@ -14062,7 +13486,12 @@ impl JSTemporalPlainTime {
             isolate,
             temporal_time,
             rt::MemberFn::new(
-                PlainTime::to_ixdtf_string as unsafe fn(*mut ResultString, *const PlainTime, ToStringRoundingOptions),
+                PlainTime::to_ixdtf_string
+                    as unsafe fn(
+                        *mut result<string, TemporalError, VariantString>,
+                        *const PlainTime,
+                        ToStringRoundingOptions,
+                    ),
             ),
             rust_options,
         )
@@ -14079,7 +13508,12 @@ impl JSTemporalPlainTime {
             isolate,
             temporal_time,
             rt::MemberFn::new(
-                PlainTime::to_ixdtf_string as unsafe fn(*mut ResultString, *const PlainTime, ToStringRoundingOptions),
+                PlainTime::to_ixdtf_string
+                    as unsafe fn(
+                        *mut result<string, TemporalError, VariantString>,
+                        *const PlainTime,
+                        ToStringRoundingOptions,
+                    ),
             ),
             *TO_STRING_AUTO.p(),
         )
@@ -14107,9 +13541,9 @@ impl JSTemporalPlainTime {
     /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaldate
     /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaltime
     pub unsafe fn get_epoch_milliseconds_for_utc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
-        extract_rust_result::<isize, UnionOk<Ok<isize>>>(
+        extract_rust_result::<isize, UnionOk<diplomat_runtime::Ok<isize>>, ()>(
             isolate,
-            &mut PlainTime::epoch_ms_for_utc(CppGCManagedPtr::<PlainTime>::arrow(
+            &mut PlainTime::epoch_ms_for_utc(CppGCManagedPtr::<PlainTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(this)).0,
             )),
         )
@@ -14157,7 +13591,7 @@ impl JSTemporalZonedDateTime {
         // 3. If IsValidEpochNanoseconds(epochNanoseconds) is false, throw a
         // range_error exception.
         let mut ns = rt::room!(I128Nanoseconds);
-        if !Maybe::<I128Nanoseconds>::to_ptr_2(&get_i128_from_bigint(isolate, epoch_nanoseconds), &raw mut ns) {
+        if !Maybe::<I128Nanoseconds>::to_ptr(&get_i128_from_bigint(isolate, epoch_nanoseconds), &raw mut ns) {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 4. If timeZone is not a String, throw a TypeError exception.
@@ -14184,7 +13618,7 @@ impl JSTemporalZonedDateTime {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let tz_str = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(time_zone_like);
-        rt::object!(basic_string<i8>, tz_stdstr = String::to_std_string(tz_str.arrow().arrow().arrow()));
+        rt::object!(string, tz_stdstr = String::to_std_string(tz_str.arrow().arrow().arrow()));
         // 5. Let timeZoneParse be ? ParseTimeZoneIdentifier(timeZone).
         // 6. If timeZoneParse.[[OffsetMinutes]] is empty, then
         //   a. Let identifierRecord be
@@ -14200,7 +13634,7 @@ impl JSTemporalZonedDateTime {
             extract_rust_result_time_zone(
                 isolate,
                 &mut TimeZone::try_from_identifier_str_with_provider(
-                    <basic_string<i8>>::to_string_view(tz_stdstr),
+                    string::to_string_view(tz_stdstr),
                     time_zone_provider()
                 )
             )
@@ -14246,7 +13680,7 @@ impl JSTemporalZonedDateTime {
         // 11. Return ? CreateTemporalZonedDateTime(epochNanoseconds, timeZone,
         // calendar, new_target).
         {
-            rt::temp!(t, result<UniquePtrZonedDateTime, TemporalError>);
+            rt::temp!(t, ResultZonedDateTime);
             ZonedDateTime::try_new_with_provider(t.p(), ns, calendar, time_zone, time_zone_provider());
             construct_rust_wrapping_type_js_function_result::<ZonedDateTime, Self>(
                 isolate,
@@ -14258,13 +13692,16 @@ impl JSTemporalZonedDateTime {
     }
 
     /// https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.hoursinday
-    pub unsafe fn hours_in_day(isolate: *mut Isolate, zoned_date_time: DirectHandle<Self>) -> MaybeDirectHandleNumber {
+    pub unsafe fn hours_in_day(
+        isolate: *mut Isolate,
+        zoned_date_time: DirectHandle<Self>,
+    ) -> MaybeDirectHandle<Number> {
         let mut hours = 0.0f64;
         if !Maybe::<f64>::to(
-            &extract_rust_result::<f64, UnionOk<Ok<f64>>>(
+            &extract_rust_result::<f64, UnionOk<diplomat_runtime::Ok<f64>>, ()>(
                 isolate,
                 &mut ZonedDateTime::hours_in_day_with_provider(
-                    CppGCManagedPtr::<ZonedDateTime>::arrow(
+                    CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
                         &mut rt::scoped(Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow())).0,
                     ),
                     time_zone_provider(),
@@ -14272,9 +13709,9 @@ impl JSTemporalZonedDateTime {
             ),
             &raw mut hours,
         ) {
-            return MaybeDirectHandleNumber::from_null_maybe_type(NULL_MAYBE);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        MaybeDirectHandleNumber::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        MaybeDirectHandle::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             hours,
         ))
@@ -14329,7 +13766,7 @@ impl JSTemporalZonedDateTime {
         }
         MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<TaggedSmi, Smi>(
             Smi::from_int(ZonedDateTime::compare_instant(
-                CppGCManagedPtr::<ZonedDateTime>::arrow(
+                CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
                     &mut rt::scoped(Self::wrapped_rust(one.arrow().arrow().arrow())).0,
                 ),
                 CppGCManagedPtr::<ZonedDateTime>::deref(
@@ -14365,7 +13802,7 @@ impl JSTemporalZonedDateTime {
         }
         // Rest of the steps handled in Rust.
         let mut result = ZonedDateTime::equals_with_provider(
-            CppGCManagedPtr::<ZonedDateTime>::arrow(
+            CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow())).0,
             ),
             CppGCManagedPtr::<ZonedDateTime>::deref(
@@ -14374,7 +13811,13 @@ impl JSTemporalZonedDateTime {
             time_zone_provider(),
         );
         let mut equals = false;
-        if !Maybe::<bool>::to(&extract_rust_result::<bool, UnionBool>(isolate, &raw mut result), &raw mut equals) {
+        if !Maybe::<bool>::to(
+            &extract_rust_result::<bool, UnionBool, UnionTriviallyAvailable_2<1, Err<TemporalError>, 2>>(
+                isolate,
+                &raw mut result,
+            ),
+            &raw mut equals,
+        ) {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         MaybeDirectHandle::from_handle::<Boolean>(FactoryBase::<Factory>::to_boolean(
@@ -14429,7 +13872,7 @@ impl JSTemporalZonedDateTime {
         construct_rust_wrapping_type::<ZonedDateTime, Self>(
             isolate,
             &mut rt::scoped(ZonedDateTime::with_calendar(
-                CppGCManagedPtr::<ZonedDateTime>::arrow(
+                CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
                     &mut rt::scoped(Self::wrapped_rust(temporal_date.arrow().arrow().arrow())).0,
                 ),
                 calendar_kind,
@@ -14499,10 +13942,10 @@ impl JSTemporalZonedDateTime {
 
         {
             rt::temp!(t, CppGCManagedPtr<ZonedDateTime>);
-            rt::temp!(t_2, result<UniquePtrZonedDateTime, TemporalError>);
+            rt::temp!(t_2, ResultZonedDateTime);
             ZonedDateTime::with_plain_time_and_provider(
                 t_2.p(),
-                CppGCManagedPtr::<ZonedDateTime>::arrow({
+                CppGCManagedPtr::<ZonedDateTime>::arrow_mut({
                     *t.p() = Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow());
                     t.live()
                 }),
@@ -14531,10 +13974,10 @@ impl JSTemporalZonedDateTime {
         // timeZone, zonedDateTime.[[Calendar]]).
         {
             rt::temp!(t, CppGCManagedPtr<ZonedDateTime>);
-            rt::temp!(t_2, result<UniquePtrZonedDateTime, TemporalError>);
+            rt::temp!(t_2, ResultZonedDateTime);
             ZonedDateTime::with_timezone_with_provider(
                 t_2.p(),
-                CppGCManagedPtr::<ZonedDateTime>::arrow({
+                CppGCManagedPtr::<ZonedDateTime>::arrow_mut({
                     *t.p() = Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow());
                     t.live()
                 }),
@@ -14613,7 +14056,7 @@ impl JSTemporalZonedDateTime {
         // 9. Let smallestUnit be ? GetTemporalUnitValuedOption(resolvedOptions,
         // "smallestUnit", unset).
         let mut smallest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 options,
@@ -14686,7 +14129,7 @@ impl JSTemporalZonedDateTime {
             rt::MemberFn::new(
                 ZonedDateTime::to_ixdtf_string_with_provider_plain
                     as unsafe fn(
-                        *mut ResultString,
+                        *mut result<string, TemporalError, VariantString>,
                         *const ZonedDateTime,
                         u32,
                         u32,
@@ -14716,7 +14159,7 @@ impl JSTemporalZonedDateTime {
             rt::MemberFn::new(
                 ZonedDateTime::to_ixdtf_string_with_provider_plain
                     as unsafe fn(
-                        *mut ResultString,
+                        *mut result<string, TemporalError, VariantString>,
                         *const ZonedDateTime,
                         u32,
                         u32,
@@ -14755,8 +14198,8 @@ impl JSTemporalZonedDateTime {
         isolate: *mut Isolate,
         temporal_time_zone_like: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
-        rt::scoped!(UniquePtrZonedDateTime, zdt = UniquePtrZonedDateTime::new());
-        if !Maybe::<UniquePtrZonedDateTime>::move_to_unique_ptr_ptr(
+        rt::scoped!(unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>, zdt = unique_ptr::<ZonedDateTime, default_delete<ZonedDateTime>>::new());
+        if !Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::move_to_unique_ptr(
             &mut rt::scoped(generic_temporal_now_iso(isolate, temporal_time_zone_like)).0,
             &raw mut zdt,
         ) {
@@ -14812,7 +14255,7 @@ impl JSTemporalZonedDateTime {
                 DirectHandle::<JSReceiver>::from_handle_js_object(Factory::new_js_object_with_null_proto(factory));
             // c. c. Perform ! CreateDataPropertyOrThrow(roundTo, "smallestUnit",
             // paramString).
-            check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, round_to, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::smallest_unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just_move::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, round_to, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::smallest_unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
             // 5. Else,
         } else {
             // a. Set roundTo to ? GetOptionsObject(roundTo).
@@ -14866,7 +14309,7 @@ impl JSTemporalZonedDateTime {
         // 9. Let smallestUnit be ? GetTemporalUnitValuedOption(roundTo,
         // "smallestUnit", required).
         let mut smallest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 round_to,
@@ -14881,7 +14324,7 @@ impl JSTemporalZonedDateTime {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 10. Perform ? ValidateTemporalUnitValue(smallestUnit, time, « day »).
-        if validate_temporal_unit_value(isolate, smallest_unit, UnitGroup::Time, optional::<Unit>::from_v_4(Unit::DAY))
+        if validate_temporal_unit_value(isolate, smallest_unit, UnitGroup::Time, optional::<Unit>::from_v_5(Unit::DAY))
             .is_empty()
         {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
@@ -14894,10 +14337,10 @@ impl JSTemporalZonedDateTime {
             rounding_mode: optional::<RoundingMode>::from_v_ref(rounding_mode),
             increment: optional::<u32>::from_v_ref(rounding_increment),
         };
-        let mut rounded = rt::room!(result<UniquePtrZonedDateTime, TemporalError>);
+        let mut rounded = rt::room!(ResultZonedDateTime);
         ZonedDateTime::round_with_provider(
             &raw mut rounded,
-            CppGCManagedPtr::<ZonedDateTime>::arrow(
+            CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow())).0,
             ),
             options,
@@ -14926,7 +14369,7 @@ impl JSTemporalZonedDateTime {
             rt::MemberFn::new(
                 ZonedDateTime::add_with_provider_plain
                     as unsafe fn(
-                        *mut result<UniquePtrZonedDateTime, TemporalError>,
+                        *mut ResultZonedDateTime,
                         *const ZonedDateTime,
                         *const Duration,
                         usize,
@@ -14960,7 +14403,7 @@ impl JSTemporalZonedDateTime {
             rt::MemberFn::new(
                 ZonedDateTime::subtract_with_provider_plain
                     as unsafe fn(
-                        *mut result<UniquePtrZonedDateTime, TemporalError>,
+                        *mut ResultZonedDateTime,
                         *const ZonedDateTime,
                         *const Duration,
                         usize,
@@ -14992,7 +14435,7 @@ impl JSTemporalZonedDateTime {
             rt::MemberFn::new(
                 ZonedDateTime::until_with_provider
                     as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
+                        *mut ResultDuration,
                         *const ZonedDateTime,
                         *const ZonedDateTime,
                         DifferenceSettings,
@@ -15026,7 +14469,7 @@ impl JSTemporalZonedDateTime {
             rt::MemberFn::new(
                 ZonedDateTime::since_with_provider
                     as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
+                        *mut ResultDuration,
                         *const ZonedDateTime,
                         *const ZonedDateTime,
                         DifferenceSettings,
@@ -15052,7 +14495,7 @@ impl JSTemporalInstant {
     pub unsafe fn now(isolate: *mut Isolate) -> MaybeDirectHandle<Self> {
         let ns = system_utc_epoch_nanoseconds(isolate);
         {
-            rt::temp!(t, result<UniquePtrInstant, TemporalError>);
+            rt::temp!(t, ResultInstant);
             Instant::try_new(t.p(), ns);
             construct_rust_wrapping_type_result::<Instant, Self>(isolate, t.live())
         }
@@ -15066,7 +14509,7 @@ impl JSTemporalZonedDateTime {
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
     ) -> MaybeDirectHandle<Object> {
-        let offset_ns = ZonedDateTime::offset_nanoseconds(CppGCManagedPtr::<ZonedDateTime>::arrow(
+        let offset_ns = ZonedDateTime::offset_nanoseconds(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
             &mut rt::scoped(Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow())).0,
         ));
         MaybeDirectHandle::from_direct_handle_number(FactoryBase::<Factory>::new_number_from_int64::<
@@ -15086,7 +14529,7 @@ impl JSTemporalZonedDateTime {
     ) -> MaybeDirectHandle<BigInt> {
         i128_to_bigint(
             isolate,
-            ZonedDateTime::epoch_nanoseconds(CppGCManagedPtr::<ZonedDateTime>::arrow(
+            ZonedDateTime::epoch_nanoseconds(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow())).0,
             )),
         )
@@ -15098,30 +14541,30 @@ impl JSTemporalZonedDateTime {
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
     ) -> MaybeDirectHandle<String> {
-        rt::object!(basic_string<i8>, id = <basic_string<i8>>::construct());
+        rt::scoped!(string, id = string::new());
         if {
             rt::temp!(t, CppGCManagedPtr<ZonedDateTime>);
             let mut t_3 = rt::room!(TimeZone);
-            rt::temp!(t_2, ResultString);
-            rt::temp!(t_4, Maybe<basic_string<i8>>);
+            rt::temp!(t_2, result<string, TemporalError, VariantString>);
+            rt::temp!(t_4, Maybe<string>);
             extract_rust_result_string(t_4.p(), isolate, {
                 TimeZone::identifier_with_provider(
                     t_2.p(),
                     {
                         *t.p() = Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow());
-                        t_3 = ZonedDateTime::timezone(CppGCManagedPtr::<ZonedDateTime>::arrow(t.live()));
+                        t_3 = ZonedDateTime::timezone(CppGCManagedPtr::<ZonedDateTime>::arrow_mut(t.live()));
                         &raw const t_3
                     },
                     time_zone_provider(),
                 );
                 t_2.live()
             });
-            !Maybe::<basic_string<i8>>::move_to(t_4.live(), id)
+            !Maybe::<string>::move_to(t_4.live(), &raw mut id)
         } {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-        IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(id));
+        IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const id));
         MaybeDirectHandle::from_direct_handle(
             IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
         )
@@ -15130,27 +14573,27 @@ impl JSTemporalZonedDateTime {
     /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.offset
     /// https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.offset
     pub unsafe fn offset(isolate: *mut Isolate, zoned_date_time: DirectHandle<Self>) -> MaybeDirectHandle<String> {
-        rt::object!(basic_string<i8>, offset = <basic_string<i8>>::construct());
+        rt::scoped!(string, offset = string::new());
         if {
             rt::temp!(t, CppGCManagedPtr<ZonedDateTime>);
-            rt::temp!(t_2, ResultString);
-            rt::temp!(t_3, Maybe<basic_string<i8>>);
+            rt::temp!(t_2, result<string, TemporalError, VariantString>);
+            rt::temp!(t_3, Maybe<string>);
             extract_rust_result_string(t_3.p(), isolate, {
                 ZonedDateTime::offset(
                     t_2.p(),
-                    CppGCManagedPtr::<ZonedDateTime>::arrow({
+                    CppGCManagedPtr::<ZonedDateTime>::arrow_mut({
                         *t.p() = Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow());
                         t.live()
                     }),
                 );
                 t_2.live()
             });
-            !Maybe::<basic_string<i8>>::move_to(t_3.live(), offset)
+            !Maybe::<string>::move_to(t_3.live(), &raw mut offset)
         } {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-        IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(offset));
+        IncrementalStringBuilder::append_string(builder, string::to_string_view(&raw const offset));
         MaybeDirectHandle::from_direct_handle(
             IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
         )
@@ -15159,10 +14602,10 @@ impl JSTemporalZonedDateTime {
     /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.startofday
     pub unsafe fn start_of_day(isolate: *mut Isolate, zoned_date_time: DirectHandle<Self>) -> MaybeDirectHandle<Self> {
         rt::temp!(t, CppGCManagedPtr<ZonedDateTime>);
-        rt::temp!(t_2, result<UniquePtrZonedDateTime, TemporalError>);
+        rt::temp!(t_2, ResultZonedDateTime);
         ZonedDateTime::start_of_day_with_provider(
             t_2.p(),
-            CppGCManagedPtr::<ZonedDateTime>::arrow({
+            CppGCManagedPtr::<ZonedDateTime>::arrow_mut({
                 *t.p() = Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow());
                 t.live()
             }),
@@ -15176,7 +14619,7 @@ impl JSTemporalZonedDateTime {
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
         direction_param_obj: DirectHandle<Object>,
-    ) -> MaybeDirectHandleJSTemporalZonedDateTime {
+    ) -> MaybeDirectHandle<Union<Self, Null>> {
         // 4. If directionParam is undefined, throw a TypeError exception.
         if is_undefined_object(direction_param_obj.deref_object()) {
             // a. Throw a TypeError exception.
@@ -15199,7 +14642,7 @@ impl JSTemporalZonedDateTime {
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return MaybeDirectHandleJSTemporalZonedDateTime::from_null_maybe_type(NULL_MAYBE);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 3. If roundTo is undefined, then
 
@@ -15215,7 +14658,7 @@ impl JSTemporalZonedDateTime {
             // TODO(manishearth) Ideally we don't have to perform this allocation
             // c. Perform ! CreateDataPropertyOrThrow(directionParam, "direction",
             // paramString).
-            check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, direction_param, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::direction_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just_move::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, direction_param, factory->direction_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, direction_param, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::direction_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, direction_param, factory->direction_string(), param_string, Just(kThrowOnError)) .FromJust()");
             // 6. Else,
         } else {
             // a. Set directionParam to ? GetOptionsObject(directionParam).
@@ -15241,7 +14684,7 @@ impl JSTemporalZonedDateTime {
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return MaybeDirectHandleJSTemporalZonedDateTime::from_null_maybe_type(NULL_MAYBE);
+                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             direction_param =
                 cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(direction_param_obj);
@@ -15252,17 +14695,17 @@ impl JSTemporalZonedDateTime {
             &get_direction_option(isolate, direction_param, GET_TIME_ZONE_TRANSITION_METHOD_NAME.p() as *const i8),
             &raw mut dir,
         ) {
-            return MaybeDirectHandleJSTemporalZonedDateTime::from_null_maybe_type(NULL_MAYBE);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // Steps 8-10 handled in Rust.
-        rt::scoped!(UniquePtrZonedDateTime, zdt = UniquePtrZonedDateTime::new());
+        rt::scoped!(unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>, zdt = unique_ptr::<ZonedDateTime, default_delete<ZonedDateTime>>::new());
         if {
             rt::temp!(t, CppGCManagedPtr<ZonedDateTime>);
-            rt::temp!(t_2, result<UniquePtrZonedDateTime, TemporalError>);
-            rt::temp!(t_3, Maybe<UniquePtrZonedDateTime>);
+            rt::temp!(t_2, ResultZonedDateTime);
+            rt::temp!(t_3, Maybe<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>);
             ZonedDateTime::get_time_zone_transition_with_provider(
                 t_2.p(),
-                CppGCManagedPtr::<ZonedDateTime>::arrow({
+                CppGCManagedPtr::<ZonedDateTime>::arrow_mut({
                     *t.p() = Self::wrapped_rust(zoned_date_time.arrow().arrow().arrow());
                     t.live()
                 }),
@@ -15270,20 +14713,23 @@ impl JSTemporalZonedDateTime {
                 time_zone_provider(),
             );
             *t_3.p() = extract_rust_result_unique_ptr::<ZonedDateTime>(isolate, t_2.live());
-            !Maybe::<UniquePtrZonedDateTime>::move_to_unique_ptr_ptr(t_3.live(), &raw mut zdt)
+            !Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::move_to_unique_ptr(
+                t_3.live(),
+                &raw mut zdt,
+            )
         } {
-            return MaybeDirectHandleJSTemporalZonedDateTime::from_null_maybe_type(NULL_MAYBE);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 11. If transition is null, return null.
         if !zdt.to_bool() {
-            return MaybeDirectHandleJSTemporalZonedDateTime::from_handle::<Null>(FactoryBase::<Factory>::null_value(
+            return MaybeDirectHandle::from_handle::<Null>(FactoryBase::<Factory>::null_value(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ));
         }
-        MaybeDirectHandleJSTemporalZonedDateTime::from_maybe_direct_handle::<Self>(construct_rust_wrapping_type::<
-            ZonedDateTime,
-            Self,
-        >(isolate, &raw mut zdt))
+        MaybeDirectHandle::from_maybe_direct_handle::<Self>(construct_rust_wrapping_type::<ZonedDateTime, Self>(
+            isolate,
+            &raw mut zdt,
+        ))
     }
 }
 
@@ -15299,7 +14745,10 @@ impl JSTemporalZonedDateTime {
         generic_to_temporal_method_val::<Self, JSTemporalInstant, ZonedDateTime, Instant>(
             isolate,
             zoned_date_time,
-            rt::MemberFn::new(ZonedDateTime::to_instant as unsafe fn(*const ZonedDateTime) -> UniquePtrInstant),
+            rt::MemberFn::new(
+                ZonedDateTime::to_instant
+                    as unsafe fn(*const ZonedDateTime) -> unique_ptr<Instant, default_delete<Instant>>,
+            ),
         )
     }
 
@@ -15311,7 +14760,10 @@ impl JSTemporalZonedDateTime {
         generic_to_temporal_method_val::<Self, JSTemporalPlainDate, ZonedDateTime, PlainDate>(
             isolate,
             zoned_date_time,
-            rt::MemberFn::new(ZonedDateTime::to_plain_date as unsafe fn(*const ZonedDateTime) -> UniquePtrPlainDate),
+            rt::MemberFn::new(
+                ZonedDateTime::to_plain_date
+                    as unsafe fn(*const ZonedDateTime) -> unique_ptr<PlainDate, default_delete<PlainDate>>,
+            ),
         )
     }
 
@@ -15323,7 +14775,10 @@ impl JSTemporalZonedDateTime {
         generic_to_temporal_method_val::<Self, JSTemporalPlainTime, ZonedDateTime, PlainTime>(
             isolate,
             zoned_date_time,
-            rt::MemberFn::new(ZonedDateTime::to_plain_time as unsafe fn(*const ZonedDateTime) -> UniquePtrPlainTime),
+            rt::MemberFn::new(
+                ZonedDateTime::to_plain_time
+                    as unsafe fn(*const ZonedDateTime) -> unique_ptr<PlainTime, default_delete<PlainTime>>,
+            ),
         )
     }
 
@@ -15336,7 +14791,8 @@ impl JSTemporalZonedDateTime {
             isolate,
             zoned_date_time,
             rt::MemberFn::new(
-                ZonedDateTime::to_plain_datetime as unsafe fn(*const ZonedDateTime) -> UniquePtrPlainDateTime,
+                ZonedDateTime::to_plain_datetime
+                    as unsafe fn(*const ZonedDateTime) -> unique_ptr<PlainDateTime, default_delete<PlainDateTime>>,
             ),
         )
     }
@@ -15352,11 +14808,11 @@ pub unsafe fn create_temporal_instant_with_validity_check_js_function(
     epoch_nanoseconds: DirectHandle<BigInt>,
 ) -> MaybeDirectHandle<JSTemporalInstant> {
     let mut ns = rt::room!(I128Nanoseconds);
-    if !Maybe::<I128Nanoseconds>::to_ptr_2(&get_i128_from_bigint(isolate, epoch_nanoseconds), &raw mut ns) {
+    if !Maybe::<I128Nanoseconds>::to_ptr(&get_i128_from_bigint(isolate, epoch_nanoseconds), &raw mut ns) {
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     {
-        rt::temp!(t, result<UniquePtrInstant, TemporalError>);
+        rt::temp!(t, ResultInstant);
         Instant::try_new(t.p(), ns);
         construct_rust_wrapping_type_js_function_result::<Instant, JSTemporalInstant>(
             isolate,
@@ -15443,11 +14899,11 @@ impl JSTemporalInstant {
         epoch_milliseconds: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
         // 1. Let number be ? ToNumber(epochMilliseconds).
-        let mut number = DirectHandleHeapNumber::new();
+        let mut number = DirectHandle::<Number>::new();
         if !Object::to_number_object_direct_handle(isolate, epoch_milliseconds).to(&raw mut number) {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let ms = Object::number_value(number.deref_3());
+        let ms = Object::number_value(number.deref_2());
         // 2. Set epochMilliseconds to ?NumberToBigInt(epochMilliseconds).
         //
         // Instead of allocating a BigInt, we perform the necessary check from
@@ -15494,7 +14950,7 @@ impl JSTemporalInstant {
         // (Rest of the steps handled by Rust)
 
         {
-            rt::temp!(t, result<UniquePtrInstant, TemporalError>);
+            rt::temp!(t, ResultInstant);
             Instant::from_epoch_milliseconds(t.p(), ms_int);
             construct_rust_wrapping_type_result::<Instant, Self>(isolate, t.live())
         }
@@ -15535,7 +14991,9 @@ impl JSTemporalInstant {
         }
         MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<TaggedSmi, Smi>(
             Smi::from_int(Instant::compare(
-                CppGCManagedPtr::<Instant>::arrow(&mut rt::scoped(Self::wrapped_rust(one.arrow().arrow().arrow())).0),
+                CppGCManagedPtr::<Instant>::arrow_mut(
+                    &mut rt::scoped(Self::wrapped_rust(one.arrow().arrow().arrow())).0,
+                ),
                 CppGCManagedPtr::<Instant>::deref(&mut rt::scoped(Self::wrapped_rust(two.arrow().arrow().arrow())).0),
             ) as i32),
             isolate,
@@ -15559,10 +15017,10 @@ impl JSTemporalInstant {
         {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let this_ns = Instant::epoch_nanoseconds(CppGCManagedPtr::<Instant>::arrow(
+        let this_ns = Instant::epoch_nanoseconds(CppGCManagedPtr::<Instant>::arrow_mut(
             &mut rt::scoped(Self::wrapped_rust(handle.arrow().arrow().arrow())).0,
         ));
-        let other_ns = Instant::epoch_nanoseconds(CppGCManagedPtr::<Instant>::arrow(
+        let other_ns = Instant::epoch_nanoseconds(CppGCManagedPtr::<Instant>::arrow_mut(
             &mut rt::scoped(Self::wrapped_rust(other.arrow().arrow().arrow())).0,
         ));
         // equals() isn't exposed over FFI, but it's easy enough to do here
@@ -15623,7 +15081,7 @@ impl JSTemporalInstant {
                 DirectHandle::<JSReceiver>::from_handle_js_object(Factory::new_js_object_with_null_proto(factory));
             // c. Perform ! CreateDataPropertyOrThrow(roundTo, "smallestUnit",
             // paramString).
-            check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, round_to, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::smallest_unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just_move::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, round_to, DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::smallest_unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(param_string), just::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
         } else {
             // a. Set roundTo to ? GetOptionsObject(roundTo).
             if !get_options_object(isolate, round_to_obj, JS_TEMPORAL_INSTANT_ROUND_METHOD_NAME.p() as *const i8)
@@ -15653,7 +15111,7 @@ impl JSTemporalInstant {
         // 9. Let smallestUnit be ? GetTemporalUnitValuedOption(roundTo,
         // "smallestUnit", required).
         let mut smallest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 round_to,
@@ -15684,10 +15142,12 @@ impl JSTemporalInstant {
             rounding_mode: optional::<RoundingMode>::from_v_ref(rounding_mode),
             increment: optional::<u32>::from_v_ref(rounding_increment),
         };
-        let mut rounded = rt::room!(result<UniquePtrInstant, TemporalError>);
+        let mut rounded = rt::room!(ResultInstant);
         Instant::round(
             &raw mut rounded,
-            CppGCManagedPtr::<Instant>::arrow(&mut rt::scoped(Self::wrapped_rust(handle.arrow().arrow().arrow())).0),
+            CppGCManagedPtr::<Instant>::arrow_mut(
+                &mut rt::scoped(Self::wrapped_rust(handle.arrow().arrow().arrow())).0,
+            ),
             options,
         );
         let _rounded = rt::guard(&raw mut rounded);
@@ -15700,23 +15160,21 @@ pub static JS_TEMPORAL_INSTANT_ROUND_METHOD_NAME: rt::Const<[i8; 33]> =
 
 impl JSTemporalInstant {
     /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.epochmilliseconds
-    pub unsafe fn epoch_milliseconds(isolate: *mut Isolate, handle: DirectHandle<Self>) -> MaybeDirectHandleNumber {
-        let ms = Instant::epoch_milliseconds(CppGCManagedPtr::<Instant>::arrow(
+    pub unsafe fn epoch_milliseconds(isolate: *mut Isolate, handle: DirectHandle<Self>) -> MaybeDirectHandle<Number> {
+        let ms = Instant::epoch_milliseconds(CppGCManagedPtr::<Instant>::arrow_mut(
             &mut rt::scoped(Self::wrapped_rust(handle.arrow().arrow().arrow())).0,
         ));
-        MaybeDirectHandleNumber::from_direct_handle(FactoryBase::<Factory>::new_number_from_int64::<
+        MaybeDirectHandle::from_direct_handle(FactoryBase::<Factory>::new_number_from_int64::<
             Isolate,
             { AllocationType::Young as u8 },
-        >(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>, ms
-        ))
+        >(Isolate::factory(isolate) as *mut FactoryBase<Factory>, ms))
     }
 
     /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.epochnanoseconds
     pub unsafe fn epoch_nanoseconds(isolate: *mut Isolate, handle: DirectHandle<Self>) -> MaybeDirectHandle<BigInt> {
         i128_to_bigint(
             isolate,
-            Instant::epoch_nanoseconds(CppGCManagedPtr::<Instant>::arrow(
+            Instant::epoch_nanoseconds(CppGCManagedPtr::<Instant>::arrow_mut(
                 &mut rt::scoped(Self::wrapped_rust(handle.arrow().arrow().arrow())).0,
             )),
         )
@@ -15733,10 +15191,10 @@ impl JSTemporalInstant {
         move_return_on_exception!(&raw mut time_zone, to_temporal_time_zone_identifier(isolate, time_zone_obj));
         {
             rt::temp!(t, CppGCManagedPtr<Instant>);
-            rt::temp!(t_2, result<UniquePtrZonedDateTime, TemporalError>);
+            rt::temp!(t_2, ResultZonedDateTime);
             Instant::to_zoned_date_time_iso_with_provider(
                 t_2.p(),
-                CppGCManagedPtr::<Instant>::arrow({
+                CppGCManagedPtr::<Instant>::arrow_mut({
                     *t.p() = Self::wrapped_rust(instant.arrow().arrow().arrow());
                     t.live()
                 }),
@@ -15790,7 +15248,7 @@ impl JSTemporalInstant {
         // 7. Let smallestUnit be ? GetTemporalUnitValuedOption(resolvedOptions,
         // "smallestUnit", unset).
         let mut smallest_unit = optional::<Unit>::new();
-        if !Maybe::<optional<Unit>>::to_optional_ptr(
+        if !Maybe::<optional<Unit>>::to_optional(
             &get_temporal_unit_valued_option(
                 isolate,
                 options,
@@ -15861,7 +15319,7 @@ impl JSTemporalInstant {
             ) {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            optional::<TimeZone>::assign_v_2(&raw mut tz_for_passing, &raw mut rust_time_zone);
+            optional::<TimeZone>::assign_v_3(&raw mut tz_for_passing, &raw mut rust_time_zone);
         }
         let rust_options = ToStringRoundingOptions {
             precision: digits,
@@ -15874,7 +15332,7 @@ impl JSTemporalInstant {
             rt::MemberFn::new(
                 Instant::to_ixdtf_string_with_provider
                     as unsafe fn(
-                        *mut ResultString,
+                        *mut result<string, TemporalError, VariantString>,
                         *const Instant,
                         optional<TimeZone>,
                         ToStringRoundingOptions,
@@ -15900,7 +15358,7 @@ impl JSTemporalInstant {
             rt::MemberFn::new(
                 Instant::to_ixdtf_string_with_provider
                     as unsafe fn(
-                        *mut ResultString,
+                        *mut result<string, TemporalError, VariantString>,
                         *const Instant,
                         optional<TimeZone>,
                         ToStringRoundingOptions,
@@ -15944,10 +15402,12 @@ impl JSTemporalInstant {
         {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let mut added = rt::room!(result<UniquePtrInstant, TemporalError>);
+        let mut added = rt::room!(ResultInstant);
         Instant::add(
             &raw mut added,
-            CppGCManagedPtr::<Instant>::arrow(&mut rt::scoped(Self::wrapped_rust(handle.arrow().arrow().arrow())).0),
+            CppGCManagedPtr::<Instant>::arrow_mut(
+                &mut rt::scoped(Self::wrapped_rust(handle.arrow().arrow().arrow())).0,
+            ),
             CppGCManagedPtr::<Duration>::deref(
                 &mut rt::scoped(JSTemporalDuration::wrapped_rust(other_duration.arrow().arrow().arrow())).0,
             ),
@@ -15977,10 +15437,12 @@ impl JSTemporalInstant {
         {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let mut subtracted = rt::room!(result<UniquePtrInstant, TemporalError>);
+        let mut subtracted = rt::room!(ResultInstant);
         Instant::subtract(
             &raw mut subtracted,
-            CppGCManagedPtr::<Instant>::arrow(&mut rt::scoped(Self::wrapped_rust(handle.arrow().arrow().arrow())).0),
+            CppGCManagedPtr::<Instant>::arrow_mut(
+                &mut rt::scoped(Self::wrapped_rust(handle.arrow().arrow().arrow())).0,
+            ),
             CppGCManagedPtr::<Duration>::deref(
                 &mut rt::scoped(JSTemporalDuration::wrapped_rust(other_duration.arrow().arrow().arrow())).0,
             ),
@@ -16004,13 +15466,7 @@ impl JSTemporalInstant {
         generic_difference_temporal_2::<Self, Instant>(
             isolate,
             rt::MemberFn::new(
-                Instant::until
-                    as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
-                        *const Instant,
-                        *const Instant,
-                        DifferenceSettings,
-                    ),
+                Instant::until as unsafe fn(*mut ResultDuration, *const Instant, *const Instant, DifferenceSettings),
             ),
             UnitGroup::Time,
             Unit::new(Unit::NANOSECOND),
@@ -16036,13 +15492,7 @@ impl JSTemporalInstant {
         generic_difference_temporal_2::<Self, Instant>(
             isolate,
             rt::MemberFn::new(
-                Instant::since
-                    as unsafe fn(
-                        *mut result<UniquePtrDuration, TemporalError>,
-                        *const Instant,
-                        *const Instant,
-                        DifferenceSettings,
-                    ),
+                Instant::since as unsafe fn(*mut ResultDuration, *const Instant, *const Instant, DifferenceSettings),
             ),
             UnitGroup::Time,
             Unit::new(Unit::NANOSECOND),
@@ -16061,10 +15511,16 @@ pub static JS_TEMPORAL_INSTANT_SINCE_METHOD_NAME: rt::Const<[i8; 33]> =
 pub unsafe fn js_temporal_now_time_zone_id(isolate: *mut Isolate) -> MaybeDirectHandle<String> {
     // 1. Return SystemTimeZoneIdentifier().
 
-    rt::object!(basic_string<i8>, tz_str = Intl::default_time_zone());
+    rt::object!(string, tz_str = Intl::default_time_zone());
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_string(builder, <basic_string<i8>>::to_string_view(tz_str));
+    IncrementalStringBuilder::append_string(builder, string::to_string_view(tz_str));
     MaybeDirectHandle::from_direct_handle(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
     )
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/objects/js_temporal_objects.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

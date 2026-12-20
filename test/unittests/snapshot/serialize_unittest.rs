@@ -28,14 +28,11 @@
 // From test/unittests/snapshot/serialize-unittest.cc
 
 use crate::include::{v8_data, v8_message, v8_object, v8_primitive};
-use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
-};
+use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
 use crate::include::cppgc::garbage_collected::GarbageCollected;
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
 use crate::include::cppgc::visitor::Visitor;
-use crate::include::v8_array_buffer::{
-    ArrayBuffer, ArrayBufferAllocator, ArrayBufferAllocatorVtable, ArrayBufferBase, BackingStoreInitializationMode,
-};
+use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferAllocator, ArrayBufferBase, BackingStoreInitializationMode};
 use crate::include::v8_callbacks::{JitCodeEvent, JitCodeEventEventType, JitCodeEventOptions, ModuleImportPhase};
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams};
@@ -64,6 +61,7 @@ use crate::include::v8_primitive::{
 };
 use crate::include::v8_promise::{Promise, PromiseResolver, PromiseState};
 use crate::include::v8_regexp::RegExp;
+use crate::include::v8_sandbox::cpp_heap_pointer_tag;
 use crate::include::v8_script::{
     BufferPolicy, CachedData, CompatibilityCheckResult, CompilationDetails, ConsumeCodeCacheTask, InMemoryCacheResult,
     Module, NoCacheReason, Script, ScriptCompiler, ScriptCompilerCompileOptions, ScriptCompilerSource, UnboundScript,
@@ -79,11 +77,10 @@ use crate::include::v8_template::{
 };
 use crate::include::v8_typed_array::Uint8Array;
 use crate::include::v8_value::Value;
-use crate::lib::initializer_list::{InitializerListStrTuple, initializer_list};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
-    UniquePtrArrayBufferAllocator, UniquePtrCachedData, UniquePtrCppHeap, UniquePtrDeathTest, UniquePtrExtension,
-    UniquePtrI8Array, UniquePtrSerializeTestCachedCompileFunctionRespectsEagerTest,
-    UniquePtrSerializeTestCachedCompileFunctionTest, UniquePtrSerializeTestCachedFunctionHostDefinedOptionTest,
+    UniquePtrSerializeTestCachedCompileFunctionRespectsEagerTest, UniquePtrSerializeTestCachedCompileFunctionTest,
+    UniquePtrSerializeTestCachedFunctionHostDefinedOptionTest,
     UniquePtrSerializeTestCachedModuleScriptFunctionHostDefinedOptionTest,
     UniquePtrSerializeTestCachedUnboundScriptHostDefinedOptionTest,
     UniquePtrSerializeTestCodeCacheSha256SourceHashTest, UniquePtrSerializeTestCodeSerializerExternalScriptNameTest,
@@ -189,51 +186,47 @@ use crate::lib::memory::{
     UniquePtrUninitializedSerializeTestTestCheckThatAlwaysFailsTest,
     UniquePtrUninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest,
     UniquePtrUninitializedSerializeTestTestFatalTest, UniquePtrUninitializedSerializeTestTestThatAlwaysSucceedsTest,
-    UniquePtrUninitializedSerializeTestWeakArraySerializationInSnapshotTest, allocator, make_unique,
+    UniquePtrUninitializedSerializeTestWeakArraySerializationInSnapshotTest, allocator, default_delete, make_unique,
+    unique_ptr,
 };
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::{CharTraitsI8, add, add_move_str, add_str, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{get_t_0_tuple_2, get_t_1_tuple_2, make_tuple_i32, tuple_2};
-use crate::lib::vector::{
-    VectorCustomSpaceBase, VectorI32Allocator, VectorInternalFieldData, VectorStrAllocator, VectorStrTupleAllocatorI32,
-    VectorStringLocalAllocator, VectorU16Allocator,
-};
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::{add_copy_copy, add_str_copy, add_str_string, string};
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::make_tuple_2;
+use crate::lib::vector::{VectorCustomSpaceBase, VectorStringLocal, vector};
 use crate::src::api::api::{
     Utils, register_extension, to_api_handle, validate_callback_info_value,
     validate_callback_info_value_property_callback_info,
 };
-use crate::src::base::enum_set::EnumSet;
-use crate::src::base::flags::FlagsFooEnum;
+use crate::src::base::enum_set::BreakReasons;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::{
     check, check_2, check_eq, check_eq_2, check_eq_3, check_eq_4, check_gt, check_gt_4, check_lt, check_ne,
-    check_not_null, check_null, check_with_msg, cmp_eq_impl_8, cmp_eq_impl_heap_object, cmp_eq_impl_i32_2,
-    cmp_eq_impl_i32_usize, cmp_eq_impl_local_2, cmp_eq_impl_mutrtcvoid, cmp_eq_impl_ptr, cmp_eq_impl_ptr_3,
+    check_not_null, check_null, check_with_msg, cmp_eq_impl_4, cmp_eq_impl_heap_object, cmp_eq_impl_i32_2,
+    cmp_eq_impl_i32_usize, cmp_eq_impl_local_2, cmp_eq_impl_mutrtcvoid, cmp_eq_impl_ptr_2, cmp_eq_impl_ptr_3,
     cmp_eq_impl_ptr_4, cmp_eq_impl_tagged, cmp_eq_impl_tagged_heap_object, cmp_eq_impl_tagged_tagged,
-    cmp_eq_impl_usize, cmp_eq_impl_usize_2, cmp_eq_impl_void, cmp_ne_impl, cmp_ne_impl_tagged, unreachable, v8_fatal,
+    cmp_eq_impl_usize, cmp_eq_impl_void, cmp_ne_impl, cmp_ne_impl_tagged, unreachable, v8_fatal,
 };
 use crate::src::base::macros::{Use, use_, use_2};
 use crate::src::base::memory::{read_little_endian_value, write_little_endian_value};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
 use crate::src::base::vector::{ConstVector, Vector, vector_of_with_size};
 use crate::src::codegen::compilation_cache::CompilationCache;
 use crate::src::codegen::compiler::Compiler;
 use crate::src::codegen::script_details::ScriptDetails;
-use crate::src::common::assert_scope::{DisallowCompilation, PerThreadAssertScopeEmpty};
+use crate::src::common::assert_scope::{DisallowCompilation, DisallowGarbageCollection};
 use crate::src::common::globals::{
     AllocationHint, AllocationSpace, AllocationType, FUNCTION_LITERAL_ID_TOP_LEVEL, HeapObjectReferenceType,
     LanguageMode, MAX_REGULAR_HEAP_OBJECT_SIZE, NativesFlag, SCOPE_INFO_MAX_INLINED_LOCAL_NAMES_SIZE,
 };
-use crate::src::copies::base::logging::{cmp_eq_impl_f64, cmp_eq_impl_i32, cmp_eq_impl_promise_state};
+use crate::src::copies::base::logging::{cmp_eq_impl_f64, cmp_eq_impl_isize_2, cmp_eq_impl_promise_state, cmp_eq_impl_u32};
 use crate::src::copies::lib::ostream::endl;
 use crate::src::debug::debug::Debug;
 use crate::src::debug::debug_coverage::Coverage;
 use crate::src::debug::debug_interface::{
-    BreakReason, DEBUG_DELEGATE_VTABLE, DebugDelegate, ExceptionType, set_context_id, set_debug_delegate,
-    set_function_breakpoint,
+    DEBUG_DELEGATE_VTABLE, DebugDelegate, ExceptionType, set_context_id, set_debug_delegate, set_function_breakpoint,
 };
 use crate::src::debug::interface_types::{CoverageMode, Location};
 use crate::src::execution::isolate;
@@ -261,7 +254,7 @@ use crate::src::heap::safepoint::{GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE, Saf
 use crate::src::init::setup_isolate::SetupIsolateDelegate;
 use crate::src::init::v8::V8;
 use crate::src::numbers::hash_seed::HashSeed;
-use crate::src::objects::{contexts, name, script, string};
+use crate::src::objects::{contexts, name, script};
 use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
 use crate::src::objects::casting::{CastTraitsImpl, cast, is, trusted_cast};
 use crate::src::objects::code::Code;
@@ -292,13 +285,11 @@ use crate::src::objects::shared_function_info::{
     UncompiledDataWithPreparseDataAndJob, UncompiledDataWithoutPreparseDataWithJob,
 };
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{ExternalString, New, SeqOneByteString, SeqTwoByteString, StringShape};
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedStringUnion, make_weak_heap_object,
-};
+use crate::src::objects::string::{ExternalString, SeqOneByteString, SeqTwoByteString, StringShape};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, make_weak_heap_object};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::TemplateInfo;
-use crate::src::objects::union::{Union, UnionHeapObject};
+use crate::src::objects::union::{MaybeObject, Union};
 use crate::src::roots::roots::RootIndex;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::snapshot::code_serializer::{AlignedCachedData, CodeSerializer, SerializedCodeData, SourceHash};
@@ -321,6 +312,7 @@ use crate::test_::common::version_utils::ScopedVersionEmbedderString;
 use crate::test_::shared::copies::lib::memory;
 use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_in_memory_cache_result;
 use crate::test_::unittests::copies::lib::memory::make_unique_0_cached_data;
+use crate::test_::unittests::copies::lib::tuple::{TupleStr, get_copy_i32_str_0, get_copy_i32_str_1};
 use crate::test_::unittests::copies::src::base::logging::{
     cmp_eq_impl_compatibility_check_result, cmp_eq_impl_object_heap_object, cmp_eq_impl_regexp_data_type,
     cmp_eq_impl_string_2, cmp_ne_impl_compatibility_check_result,
@@ -329,14 +321,13 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     get_type_id_test_with_heap_internals_and_context, get_type_id_test_with_platform_with_default_platform_mixin,
 };
 use crate::test_::unittests::heap::heap_utils::{
-    HeapInternalsBase, ManualEvacuationCandidatesSelectionScope, ManualGCScope,
-    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    HeapInternalsBase, ManualEvacuationCandidatesSelectionScope, ManualGCScope, TestWithHeapInternals, WithCppHeap,
     invoke_major_gc, invoke_memory_reducing_major_gcs,
 };
 use crate::test_::unittests::setup_isolate_for_tests::SetupIsolateDelegateForTests;
 use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithDefaultPlatformMixinVtable, WithIsolateMixinTestWithPlatformWithCppHeap,
-    WithIsolateScopeMixinVtable, ascii_to_two_byte_string_u16,
+    CountersMode, TestWithHeapInternalsAndContext, TestWithPlatform, WithIsolateMixin, WithIsolateScopeMixin,
+    ascii_to_two_byte_string_u16,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -345,10 +336,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
+    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{always_true, make_and_register_test_info};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -579,7 +570,7 @@ pub unsafe fn expect_int32(isolate: *mut Isolate, code: *const i8, expected: i32
     check!(Value::is_int32(Local::<Value>::arrow(&raw const result)), c"result->IsInt32()");
     check_eq!(
         expected,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&raw const result), context)),
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&raw const result), context)),
         c"expected == result->Int32Value(context).FromJust()"
     );
 }
@@ -607,7 +598,7 @@ pub unsafe fn expect_string(isolate: *mut Isolate, code: *const i8, expected: *c
     let result = compile_run_isolate_str(isolate, code);
     check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<Value>::arrow(&raw const result),
             context,
             Local::<Value>::from_local(v8_str(isolate, expected))
@@ -667,7 +658,7 @@ pub unsafe fn serialize(ret: *mut StartupBlobs, isolate: *mut Isolate) {
         // conservative stack scanning and guarantee deterministic behaviour.
         rt::object!(
             no_stack_scanning =
-                DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap(i_isolate))
+                DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap_mut(i_isolate))
         );
         invoke_memory_reducing_major_gcs(i_isolate);
     }
@@ -679,9 +670,9 @@ pub unsafe fn serialize(ret: *mut StartupBlobs, isolate: *mut Isolate) {
             GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
         )
     );
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let _scope = rt::scoped(handles::HandleScope::new(i_isolate));
-    if ReadOnlySpace::writable(Heap::read_only_space(isolate::Isolate::heap(i_isolate))) {
+    if ReadOnlySpace::writable(Heap::read_only_space(isolate::Isolate::heap_mut(i_isolate))) {
         // Promote objects from mutable heap spaces to read-only space prior to
         // serialization. Objects can be promoted if a) they are themselves
         // immutable-after-deserialization and b) all objects in the transitive
@@ -694,7 +685,7 @@ pub unsafe fn serialize(ret: *mut StartupBlobs, isolate: *mut Isolate) {
         // Context creation.
         ReadOnlyHeap::on_create_heap_objects_complete(isolate::Isolate::read_only_heap(i_isolate), i_isolate);
     }
-    let flags = FlagsFooEnum::from_flag(Snapshot::ALLOW_SERIALIZING_ALL_TRUSTED_OBJECTS);
+    let flags = Flags::<u32, u32, u32>::from_flag(Snapshot::ALLOW_SERIALIZING_ALL_TRUSTED_OBJECTS);
     rt::object!(read_only_serializer = ReadOnlySerializer::construct(i_isolate, flags));
     ReadOnlySerializer::serialize(read_only_serializer);
     rt::object!(shared_space_serializer = SharedHeapSerializer::construct(i_isolate, flags));
@@ -711,23 +702,23 @@ pub unsafe fn serialize(ret: *mut StartupBlobs, isolate: *mut Isolate) {
 }
 
 pub unsafe fn construct_source(
-    ret: *mut basic_string<i8>,
-    head: basic_string_view<i8, CharTraitsI8>,
-    body: basic_string_view<i8, CharTraitsI8>,
-    tail: basic_string_view<i8, CharTraitsI8>,
+    ret: *mut string,
+    head: string_view,
+    body: string_view,
+    tail: string_view,
     repeats: i32,
 ) {
-    <basic_string<i8>>::construct(ret);
+    *ret = string::new();
     let _source = rt::guard(ret);
-    <basic_string<i8>>::reserve(
+    string::reserve(
         ret,
         head.size().wrapping_add(body.size().wrapping_mul(repeats as usize)).wrapping_add(tail.size()),
     );
-    <basic_string<i8>>::append_string_view(ret, head);
+    string::append_string_view(ret, head);
     for _ in 0..repeats {
-        <basic_string<i8>>::append_string_view(ret, body);
+        string::append_string_view(ret, body);
     }
-    <basic_string<i8>>::append_string_view(ret, tail);
+    string::append_string_view(ret, tail);
     core::mem::forget(_source);
 }
 
@@ -750,7 +741,7 @@ pub unsafe fn sanity_check(v8_isolate: *mut Isolate) {
     );
     FactoryBase::<Factory>::internalize_string(
         isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"Empty".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+        string_view::of(c"Empty"),
     );
 }
 
@@ -782,7 +773,7 @@ pub unsafe fn test_startup_serializer_once_impl() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestStartupSerializerOnceTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestStartupSerializerOnceTest {
@@ -793,44 +784,39 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestStartupSerializerOnceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StartupSerializerOnce".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    394,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                394,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 394,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 394,
             ),
-            UniquePtrUninitializedSerializeTestStartupSerializerOnceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestStartupSerializerOnceTest>>(TestFactoryImplVtable::<UninitializedSerializeTestStartupSerializerOnceTest>::new_uninitialized_serialize_test_startup_serializer_once_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestStartupSerializerOnceTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestStartupSerializerOnceTest>,
+                    UniquePtrUninitializedSerializeTestStartupSerializerOnceTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestStartupSerializerOnceTest,
+                >::new_uninitialized_serialize_test_startup_serializer_once_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -838,15 +824,12 @@ pub unsafe fn start_test_info() {
 impl UninitializedSerializeTestStartupSerializerOnceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_ONCE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_ONCE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -882,7 +865,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_ONCE_TEST_VTABLE: rt:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestStartupSerializerTwiceTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestStartupSerializerTwiceTest {
@@ -920,44 +903,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_TWICE_TEST_TEST_INFO:
 
 pub unsafe fn start_uninitialized_serialize_test_startup_serializer_twice_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_TWICE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestStartupSerializerTwiceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StartupSerializerTwice".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    398,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                398,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 398,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 398,
             ),
-            UniquePtrUninitializedSerializeTestStartupSerializerTwiceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestStartupSerializerTwiceTest>>(TestFactoryImplVtable::<UninitializedSerializeTestStartupSerializerTwiceTest>::new_uninitialized_serialize_test_startup_serializer_twice_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestStartupSerializerTwiceTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestStartupSerializerTwiceTest>,
+                    UniquePtrUninitializedSerializeTestStartupSerializerTwiceTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestStartupSerializerTwiceTest,
+                >::new_uninitialized_serialize_test_startup_serializer_twice_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -965,15 +943,12 @@ pub unsafe fn start_uninitialized_serialize_test_startup_serializer_twice_test_t
 impl UninitializedSerializeTestStartupSerializerTwiceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_TWICE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_TWICE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -1009,7 +984,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_TWICE_TEST_VTABLE: rt
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestStartupSerializerOnceRunScriptTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestStartupSerializerOnceRunScriptTest {
@@ -1053,49 +1028,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_ONCE_RUN_SCRIPT_TEST_
 
 pub unsafe fn start_uninitialized_serialize_test_startup_serializer_once_run_script_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_ONCE_RUN_SCRIPT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestStartupSerializerOnceRunScriptTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StartupSerializerOnceRunScript".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    421,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                421,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 421,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 421,
             ),
-            UniquePtrUninitializedSerializeTestStartupSerializerOnceRunScriptTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestStartupSerializerOnceRunScriptTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestStartupSerializerOnceRunScriptTest,
-                >::new_uninitialized_serialize_test_startup_serializer_once_run_script_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestStartupSerializerOnceRunScriptTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestStartupSerializerOnceRunScriptTest>,
+                        UniquePtrUninitializedSerializeTestStartupSerializerOnceRunScriptTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestStartupSerializerOnceRunScriptTest,
+                    >::new_uninitialized_serialize_test_startup_serializer_once_run_script_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1103,16 +1070,13 @@ pub unsafe fn start_uninitialized_serialize_test_startup_serializer_once_run_scr
 impl UninitializedSerializeTestStartupSerializerOnceRunScriptTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_ONCE_RUN_SCRIPT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_ONCE_RUN_SCRIPT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -1149,7 +1113,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_ONCE_RUN_SCRIPT_TEST_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestStartupSerializerTwiceRunScriptTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestStartupSerializerTwiceRunScriptTest {
@@ -1196,49 +1160,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_TWICE_RUN_SCRIPT_TEST
 
 pub unsafe fn start_uninitialized_serialize_test_startup_serializer_twice_run_script_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_TWICE_RUN_SCRIPT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestStartupSerializerTwiceRunScriptTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StartupSerializerTwiceRunScript".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    444,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                444,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 444,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 444,
             ),
-            UniquePtrUninitializedSerializeTestStartupSerializerTwiceRunScriptTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestStartupSerializerTwiceRunScriptTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestStartupSerializerTwiceRunScriptTest,
-                >::new_uninitialized_serialize_test_startup_serializer_twice_run_script_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestStartupSerializerTwiceRunScriptTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestStartupSerializerTwiceRunScriptTest>,
+                        UniquePtrUninitializedSerializeTestStartupSerializerTwiceRunScriptTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestStartupSerializerTwiceRunScriptTest,
+                    >::new_uninitialized_serialize_test_startup_serializer_twice_run_script_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1246,16 +1202,13 @@ pub unsafe fn start_uninitialized_serialize_test_startup_serializer_twice_run_sc
 impl UninitializedSerializeTestStartupSerializerTwiceRunScriptTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_TWICE_RUN_SCRIPT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_STARTUP_SERIALIZER_TWICE_RUN_SCRIPT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -1297,7 +1250,7 @@ pub unsafe fn serialize_context(
 ) {
     let v8_isolate = TestSerializer::new_isolate_initialized();
     let isolate = v8_isolate as *mut isolate::Isolate;
-    let heap = isolate::Isolate::heap(isolate);
+    let heap = isolate::Isolate::heap_mut(isolate);
     {
         let _isolate_scope = rt::scoped(IsolateScope::new(v8_isolate));
         rt::scoped!(Persistent<Context>, env = Persistent::<Context>::new());
@@ -1354,7 +1307,7 @@ pub unsafe fn serialize_context(
                 GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
             )
         );
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         if !isolate::Isolate::initialized_from_snapshot(isolate) {
             // Promote objects from mutable heap spaces to read-only space prior to
             // serialization. Objects can be promoted if a) they are themselves
@@ -1368,7 +1321,7 @@ pub unsafe fn serialize_context(
             // Context creation.
             ReadOnlyHeap::on_create_heap_objects_complete(isolate::Isolate::read_only_heap(isolate), isolate);
         }
-        let flags = FlagsFooEnum::from_flag(Snapshot::ALLOW_SERIALIZING_ALL_TRUSTED_OBJECTS);
+        let flags = Flags::<u32, u32, u32>::from_flag(Snapshot::ALLOW_SERIALIZING_ALL_TRUSTED_OBJECTS);
         let _read_only_sink = rt::scoped(SnapshotByteSink::new());
         rt::object!(read_only_serializer = ReadOnlySerializer::construct(isolate, flags));
         ReadOnlySerializer::serialize(read_only_serializer);
@@ -1423,7 +1376,7 @@ pub unsafe fn serialize_context(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestContextSerializerContextTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestContextSerializerContextTest {
@@ -1527,44 +1480,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CONTEXT_SERIALIZER_CONTEXT_TEST_TEST_INF
 
 pub unsafe fn start_uninitialized_serialize_test_context_serializer_context_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CONTEXT_SERIALIZER_CONTEXT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestContextSerializerContextTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ContextSerializerContext".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    586,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                586,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 586,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 586,
             ),
-            UniquePtrUninitializedSerializeTestContextSerializerContextTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestContextSerializerContextTest>>(TestFactoryImplVtable::<UninitializedSerializeTestContextSerializerContextTest>::new_uninitialized_serialize_test_context_serializer_context_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestContextSerializerContextTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestContextSerializerContextTest>,
+                    UniquePtrUninitializedSerializeTestContextSerializerContextTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestContextSerializerContextTest,
+                >::new_uninitialized_serialize_test_context_serializer_context_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1572,16 +1520,12 @@ pub unsafe fn start_uninitialized_serialize_test_context_serializer_context_test
 impl UninitializedSerializeTestContextSerializerContextTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CONTEXT_SERIALIZER_CONTEXT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CONTEXT_SERIALIZER_CONTEXT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -1652,31 +1596,19 @@ pub unsafe fn serialize_custom_context(
             // After execution, e's function context refers to the global object.
             compile_run_isolate_str(isolate, c"var e;(function() {  e = function(s) { return eval (s); }})();var o = this;var r = Math.random();var c = Math.sin(0) + Math.cos(0);var f = (function(a, b) { return a + b; }).bind(1, 2, 3);var s = parseInt('12345');var p = 0;(async ()=>{ p = await 42; })();".as_ptr());
             rt::object!(
-                basic_string<i8>,
+                string,
                 source = construct_source(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"function g() { return [,".as_ptr(),
-                        __size: 24,
-                        _of: std::marker::PhantomData
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"1,".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"];} a = g(); b = g(); b.push(1);".as_ptr(),
-                        __size: 32,
-                        _of: std::marker::PhantomData
-                    },
+                    string_view::of(c"function g() { return [,"),
+                    string_view::of(c"1,"),
+                    string_view::of(c"];} a = g(); b = g(); b.push(1);"),
                     100000
                 )
             );
             let mut source_str = String::new_from_utf8(
                 isolate,
-                <basic_string<i8>>::data_mut(source),
+                string::data_mut(source),
                 NewStringType::Normal,
-                <basic_string<i8>>::size(source) as i32,
+                string::size(source) as i32,
             );
             compile_run_isolate(isolate, MaybeLocal::<String>::to_local_checked(&raw mut source_str));
         }
@@ -1689,7 +1621,7 @@ pub unsafe fn serialize_custom_context(
             // behaviour.
             rt::object!(
                 no_stack_scanning =
-                    DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap(i_isolate))
+                    DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap_mut(i_isolate))
             );
             invoke_memory_reducing_major_gcs(i_isolate);
         }
@@ -1715,8 +1647,8 @@ pub unsafe fn serialize_custom_context(
                     GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
                 )
             );
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
-            if ReadOnlySpace::writable(Heap::read_only_space(isolate::Isolate::heap(i_isolate))) {
+            let no_gc = DisallowGarbageCollection::new();
+            if ReadOnlySpace::writable(Heap::read_only_space(isolate::Isolate::heap_mut(i_isolate))) {
                 // Promote objects from mutable heap spaces to read-only space prior to
                 // serialization. Objects can be promoted if a) they are themselves
                 // immutable-after-deserialization and b) all objects in the transitive
@@ -1729,7 +1661,7 @@ pub unsafe fn serialize_custom_context(
                 // part of Context creation.
                 ReadOnlyHeap::on_create_heap_objects_complete(isolate::Isolate::read_only_heap(i_isolate), i_isolate);
             }
-            let flags = FlagsFooEnum::from_flag(Snapshot::ALLOW_SERIALIZING_ALL_TRUSTED_OBJECTS);
+            let flags = Flags::<u32, u32, u32>::from_flag(Snapshot::ALLOW_SERIALIZING_ALL_TRUSTED_OBJECTS);
             let _read_only_sink = rt::scoped(SnapshotByteSink::new());
             rt::object!(read_only_serializer = ReadOnlySerializer::construct(i_isolate, flags));
             ReadOnlySerializer::serialize(read_only_serializer);
@@ -1789,7 +1721,7 @@ pub unsafe fn serialize_custom_context(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestContextSerializerCustomContextTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestContextSerializerCustomContextTest {
@@ -1851,12 +1783,13 @@ impl UninitializedSerializeTestContextSerializerCustomContextTest {
                         .eq(global_proxy.deref().base.base),
                     c"context->global_proxy() == *global_proxy"
                 );
-                let o =
-                    DirectHandle::<string::String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                let o = DirectHandle::<crate::src::objects::string::String>::from_handle(
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"o".as_ptr(),
                         AllocationType::Young,
-                    ));
+                    ),
+                );
                 let global_object = DirectHandle::<JSObject>::with_object(
                     <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(NativeContext::global_object(
                         context.arrow().arrow().arrow(),
@@ -1867,7 +1800,7 @@ impl UninitializedSerializeTestContextSerializerCustomContextTest {
                     isolate,
                     DirectHandle::<JSReceiver>::from_direct_handle_js_object(global_object),
                     DirectHandle::<Name>::from_direct_handle(o),
-                    StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                    AllowAllocation::new(true),
                 ));
                 check!(
                     property.is_identical_to::<JSGlobalProxy>(global_proxy),
@@ -1898,7 +1831,7 @@ impl UninitializedSerializeTestContextSerializerCustomContextTest {
                 )));
                 let _cmp = cmp_eq_impl_f64(1, c);
                 rt::check!(_cmp, v8_fatal, c"1 == c");
-                let mut f = Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                let mut f = Maybe::<i32>::from_just_move(&mut Value::int32_value(
                     Local::<Number>::arrow(&MaybeLocal::<Number>::to_local_checked(&mut Value::to_number(
                         Local::<Value>::arrow(&compile_run_isolate_str(v8_isolate, c"f()".as_ptr())),
                         Isolate::get_current_context(v8_isolate),
@@ -1906,7 +1839,7 @@ impl UninitializedSerializeTestContextSerializerCustomContextTest {
                     Isolate::get_current_context(v8_isolate),
                 ));
                 check_eq!(5, f, c"5 == f");
-                f = Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                f = Maybe::<i32>::from_just_move(&mut Value::int32_value(
                     Local::<Number>::arrow(&MaybeLocal::<Number>::to_local_checked(&mut Value::to_number(
                         Local::<Value>::arrow(&compile_run_isolate_str(v8_isolate, c"e('f()')".as_ptr())),
                         Isolate::get_current_context(v8_isolate),
@@ -1919,7 +1852,7 @@ impl UninitializedSerializeTestContextSerializerCustomContextTest {
                     Isolate::get_current_context(v8_isolate),
                 ));
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Maybe::<bool>::from_just_move(&mut Value::equals(
                         Local::<String>::arrow(&raw const s) as *const Value,
                         Isolate::get_current_context(v8_isolate),
                         Local::<Value>::from_local(v8_str(v8_isolate, c"12345".as_ptr()))
@@ -1931,14 +1864,14 @@ impl UninitializedSerializeTestContextSerializerCustomContextTest {
                     Isolate::get_current_context(v8_isolate),
                 ));
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Maybe::<bool>::from_just_move(&mut Value::equals(
                         Local::<String>::arrow(&raw const p) as *const Value,
                         Isolate::get_current_context(v8_isolate),
                         Local::<Value>::from_local(v8_str(v8_isolate, c"42".as_ptr()))
                     )),
                     c"p->Equals(v8_isolate->GetCurrentContext(), v8_str(v8_isolate, \"42\")) .FromJust()"
                 );
-                let a = Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                let a = Maybe::<i32>::from_just_move(&mut Value::int32_value(
                     Local::<Number>::arrow(&MaybeLocal::<Number>::to_local_checked(&mut Value::to_number(
                         Local::<Value>::arrow(&compile_run_isolate_str(v8_isolate, c"a.length".as_ptr())),
                         Isolate::get_current_context(v8_isolate),
@@ -1946,7 +1879,7 @@ impl UninitializedSerializeTestContextSerializerCustomContextTest {
                     Isolate::get_current_context(v8_isolate),
                 ));
                 check_eq!(100001, a, c"100001 == a");
-                let b = Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                let b = Maybe::<i32>::from_just_move(&mut Value::int32_value(
                     Local::<Number>::arrow(&MaybeLocal::<Number>::to_local_checked(&mut Value::to_number(
                         Local::<Value>::arrow(&compile_run_isolate_str(v8_isolate, c"b.length".as_ptr())),
                         Isolate::get_current_context(v8_isolate),
@@ -1966,49 +1899,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CONTEXT_SERIALIZER_CUSTOM_CONTEXT_TEST_T
 
 pub unsafe fn start_uninitialized_serialize_test_context_serializer_custom_context_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CONTEXT_SERIALIZER_CUSTOM_CONTEXT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestContextSerializerCustomContextTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ContextSerializerCustomContext".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    764,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                764,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 764,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 764,
             ),
-            UniquePtrUninitializedSerializeTestContextSerializerCustomContextTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestContextSerializerCustomContextTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestContextSerializerCustomContextTest,
-                >::new_uninitialized_serialize_test_context_serializer_custom_context_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestContextSerializerCustomContextTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestContextSerializerCustomContextTest>,
+                        UniquePtrUninitializedSerializeTestContextSerializerCustomContextTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestContextSerializerCustomContextTest,
+                    >::new_uninitialized_serialize_test_context_serializer_custom_context_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2016,16 +1941,12 @@ pub unsafe fn start_uninitialized_serialize_test_context_serializer_custom_conte
 impl UninitializedSerializeTestContextSerializerCustomContextTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CONTEXT_SERIALIZER_CUSTOM_CONTEXT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CONTEXT_SERIALIZER_CUSTOM_CONTEXT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -2062,7 +1983,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CONTEXT_SERIALIZER_CUSTOM_CONTEXT_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlob1Test {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlob1Test {
@@ -2101,7 +2022,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlob1Test {
         }
         Isolate::dispose(isolate1);
         if !(data1.data as *mut i8).is_null() {
-            rt::operator_delete(data1.data as *mut rt::c_void);
+            rt::operator_delete_array(data1.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -2112,44 +2033,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB1_TEST_TEST_INF
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob1_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlob1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CustomSnapshotDataBlob1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    861,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                861,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 861,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 861,
             ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlob1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlob1Test>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlob1Test>::new_uninitialized_serialize_test_custom_snapshot_data_blob1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlob1Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlob1Test>,
+                    UniquePtrUninitializedSerializeTestCustomSnapshotDataBlob1Test,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestCustomSnapshotDataBlob1Test,
+                >::new_uninitialized_serialize_test_custom_snapshot_data_blob1_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2157,16 +2073,12 @@ pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob1_test
 impl UninitializedSerializeTestCustomSnapshotDataBlob1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB1_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -2204,7 +2116,7 @@ pub unsafe fn unreachable_callback(info: *const FunctionCallbackInfo<Value>) { u
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest {
@@ -2260,7 +2172,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest {
         }
         Isolate::dispose(isolate1);
         if !(data1.data as *mut i8).is_null() {
-            rt::operator_delete(data1.data as *mut rt::c_void);
+            rt::operator_delete_array(data1.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -2272,61 +2184,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_OVERWRITE_GLOB
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_overwrite_global_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_OVERWRITE_GLOBAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobOverwriteGlobal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    892,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                892,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                892,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_overwrite_global_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobOverwriteGlobal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 892)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 892), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 892), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_overwrite_global_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobOverwriteGlobalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_OVERWRITE_GLOBAL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_OVERWRITE_GLOBAL_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -2363,7 +2234,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_OVERWRITE_GLOB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest {
@@ -2398,7 +2269,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest {
         }
         Isolate::dispose(isolate);
         if !(data.data as *mut i8).is_null() {
-            rt::operator_delete(data.data as *mut rt::c_void);
+            rt::operator_delete_array(data.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -2409,44 +2280,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DIRECT_EVAL_TE
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_direct_eval_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DIRECT_EVAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CustomSnapshotDataBlobDirectEval".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    925,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                925,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 925,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 925,
             ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_direct_eval_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest>,
+                        UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest,
+                    >::new_uninitialized_serialize_test_custom_snapshot_data_blob_direct_eval_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2454,16 +2322,13 @@ pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_direc
 impl UninitializedSerializeTestCustomSnapshotDataBlobDirectEvalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DIRECT_EVAL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DIRECT_EVAL_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -2500,7 +2365,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DIRECT_EVAL_TE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest {
@@ -2530,27 +2395,26 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest {
             let result = compile_run_isolate_str(isolate1, c"f()".as_ptr()).as__2();
             check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
             let str_ = Utils::open_direct_handle_string(Local::<String>::deref(&result.as_string())).deref();
-            let _cmp: bool = {
-                rt::temp!(t, UniquePtrI8Array);
-                rt::temp!(t_2, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t_2.p(),
-                    (*{
-                        *t.p() = string::String::to_c_string(str_.arrow(), std::ptr::null_mut::<usize>());
-                        t.live()
-                    })
+            let _cmp = cmp_eq_impl_string_2(
+                &rt::scoped(string::with_s(
+                    rt::scoped(crate::src::objects::string::String::to_c_string(
+                        str_.arrow(),
+                        std::ptr::null_mut::<usize>(),
+                    ))
+                    .0
                     .get(),
                     rt::zeroed!(allocator<i8>),
-                );
-                cmp_eq_impl_string_2(t_2.live(), c"AB".as_ptr())
-            };
+                ))
+                .0,
+                c"AB".as_ptr(),
+            );
             rt::check!(_cmp, v8_fatal, c"std::string(str->ToCString().get()) == \"AB\"");
             check!(!is_internalized_string_heap_object(str_.base), c"!IsInternalizedString(str)");
             check!(!ReadOnlyHeap::contains_heap_object(str_.base), c"!i::ReadOnlyHeap::Contains(str)");
         }
         Isolate::dispose(isolate1);
         if !(data1.data as *mut i8).is_null() {
-            rt::operator_delete(data1.data as *mut rt::c_void);
+            rt::operator_delete_array(data1.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -2562,73 +2426,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_STRING_NOT_INT
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_string_not_internalized_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_STRING_NOT_INTERNALIZED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobStringNotInternalized".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    954,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                954,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                954,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            UninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            UninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest,
-                        >::new_uninitialized_serialize_test_custom_snapshot_data_blob_string_not_internalized_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobStringNotInternalized".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 954)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 954), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 954), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_string_not_internalized_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobStringNotInternalizedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_STRING_NOT_INTERNALIZED_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_STRING_NOT_INTERNALIZED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -2724,7 +2535,7 @@ pub unsafe fn test_custom_snapshot_data_blob_with_irregexp_code(function_code_ha
     }
     Isolate::dispose(isolate1);
     if !(data1.data as *mut i8).is_null() {
-        rt::operator_delete(data1.data as *mut rt::c_void);
+        rt::operator_delete_array(data1.data as *mut rt::c_void);
     }
     free_current_embedded_blob();
 }
@@ -2732,7 +2543,7 @@ pub unsafe fn test_custom_snapshot_data_blob_with_irregexp_code(function_code_ha
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest {
@@ -2747,73 +2558,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_IRREGEXP_
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_with_irregexp_code_keep_code_test_test_info()
 {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_IRREGEXP_CODE_KEEP_CODE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobWithIrregexpCodeKeepCode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1061,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1061,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1061,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest,
-                        >::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_irregexp_code_keep_code_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobWithIrregexpCodeKeepCode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1061)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1061), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1061), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_irregexp_code_keep_code_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeKeepCodeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_IRREGEXP_CODE_KEEP_CODE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_IRREGEXP_CODE_KEEP_CODE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -2850,7 +2608,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_IRREGEXP_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest {
@@ -2865,72 +2623,21 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_IRREGEXP_
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_with_irregexp_code_clear_code_test_test_info()
  {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_IRREGEXP_CODE_CLEAR_CODE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobWithIrregexpCodeClearCode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1067,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1067,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1067,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest,
-                    >::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_irregexp_code_clear_code_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobWithIrregexpCodeClearCode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1067)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1067), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1067), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_irregexp_code_clear_code_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithIrregexpCodeClearCodeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_IRREGEXP_CODE_CLEAR_CODE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(
+            UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_IRREGEXP_CODE_CLEAR_CODE_TEST_VTABLE
+        );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -2967,7 +2674,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_IRREGEXP_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest {
@@ -2975,14 +2682,14 @@ impl UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTe
         rt::object!(
             allow_natives_syntax = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true)
         );
-        rt::object!(ss = basic_stringstream::construct());
-        basic_ostream::shl(
+        rt::object!(ss = stringstream::construct());
+        ostream::shl(
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(
-                        basic_ostream::shl(
+                        ostream::shl(
                             print_str(
-                                (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"var short_onebyte_string = %InternalizeString('a'.repeat(128));".as_ptr(),
                             ),
                             Some(endl),
@@ -2995,13 +2702,13 @@ impl UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTe
             ),
             Some(endl),
         );
-        basic_ostream::shl(
+        ostream::shl(
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(
-                        basic_ostream::shl(
+                        ostream::shl(
                             print_str(
-                                (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"var short_twobyte_string = %InternalizeString('\\u{1F600}'.repeat(128));".as_ptr(),
                             ),
                             Some(endl),
@@ -3014,11 +2721,11 @@ impl UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTe
             ),
             Some(endl),
         );
-        let mut src = rt::room!(basic_string<i8>);
-        basic_stringstream::str(&raw mut src, ss);
+        let mut src = rt::room!(string);
+        stringstream::str(&raw mut src, ss);
         let _src = rt::guard(&raw mut src);
         disable_embedded_blob_refcounting();
-        let data1 = create_snapshot_data_blob(<basic_string<i8>>::c_str(&raw const src));
+        let data1 = create_snapshot_data_blob(string::c_str(&raw const src));
         rt::object!(params1 = CreateParams::construct());
         (*params1).snapshot_blob = &raw const data1;
         (*params1).array_buffer_allocator = array_buffer_allocator();
@@ -3066,7 +2773,7 @@ impl UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTe
         }
         Isolate::dispose(isolate1);
         if !(data1.data as *mut i8).is_null() {
-            rt::operator_delete(data1.data as *mut rt::c_void);
+            rt::operator_delete_array(data1.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -3078,72 +2785,21 @@ pub static UNINITIALIZED_SERIALIZE_TEST_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_LARG
 pub unsafe fn start_uninitialized_serialize_test_test_custom_snapshot_data_blob_with_large_object_string_test_test_info()
  {
     *UNINITIALIZED_SERIALIZE_TEST_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_LARGE_OBJECT_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TestCustomSnapshotDataBlobWithLargeObjectString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1073,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1073,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1073,
-            ),
-            UniquePtrUninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest,
-                    >::new_uninitialized_serialize_test_test_custom_snapshot_data_blob_with_large_object_string_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestCustomSnapshotDataBlobWithLargeObjectString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1073)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1073), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1073), UniquePtrUninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest>, UniquePtrUninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest>(TestFactoryImpl::<UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest>::new_uninitialized_serialize_test_test_custom_snapshot_data_blob_with_large_object_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestTestCustomSnapshotDataBlobWithLargeObjectStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_LARGE_OBJECT_STRING_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(
+            UNINITIALIZED_SERIALIZE_TEST_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_LARGE_OBJECT_STRING_TEST_VTABLE
+        );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -3180,7 +2836,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_LARG
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotChecksumTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotChecksumTest {
@@ -3192,7 +2848,7 @@ impl UninitializedSerializeTestSnapshotChecksumTest {
         *(data1.data as *mut i8).add(142) = *data1.data.add(142) ^ 4; // Flip a bit.
         check!(!Snapshot::verify_checksum(&raw const data1), c"!i::Snapshot::VerifyChecksum(&data1)");
         if !(data1.data as *mut i8).is_null() {
-            rt::operator_delete(data1.data as *mut rt::c_void);
+            rt::operator_delete_array(data1.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -3202,60 +2858,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CHECKSUM_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_checksum_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CHECKSUM_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotChecksumTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotChecksum".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1142,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1142,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1142,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotChecksumTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotChecksumTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotChecksumTest>::new_uninitialized_serialize_test_snapshot_checksum_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotChecksum".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1142)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1142), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1142), UniquePtrUninitializedSerializeTestSnapshotChecksumTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotChecksumTest>, UniquePtrUninitializedSerializeTestSnapshotChecksumTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotChecksumTest>::new_uninitialized_serialize_test_snapshot_checksum_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotChecksumTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CHECKSUM_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CHECKSUM_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -3325,7 +2940,7 @@ pub unsafe fn serialize_internal_fields(
         return StartupData { data: std::ptr::null::<i8>(), raw_size: 0 };
     }
     let size = size_of::<InternalFieldData>() as i32;
-    let payload = rt::operator_new(rt::array_size::<i8>(size as usize, 0)) as *mut i8;
+    let payload = rt::operator_new_array(rt::array_size::<i8>(size as usize, 0)) as *mut i8;
     // We simply use memcpy to serialize the content.
     rt::memcpy(payload as *mut rt::c_void, embedder_field as *const rt::c_void, size as usize);
     StartupData { data: payload, raw_size: size }
@@ -3335,7 +2950,8 @@ pub unsafe fn serialize_internal_fields_plain(p0: usize, p1: i32, p2: *mut rt::c
     serialize_internal_fields(rt::same_bytes(p0), p1, p2)
 }
 
-pub static DESERIALIZED_DATA: rt::Global<VectorInternalFieldData> = rt::Global::zeroed();
+pub static DESERIALIZED_DATA: rt::Global<vector<*mut InternalFieldData, allocator<*mut InternalFieldData>>> =
+    rt::Global::zeroed();
 
 pub unsafe fn start_deserialized_data() {
     rt::at_exit!(DESERIALIZED_DATA.p());
@@ -3369,26 +2985,32 @@ pub unsafe fn deserialize_internal_fields(
         embedder_field as *mut rt::c_void,
         INTERNAL_FIELD_DATA_TAG,
     );
-    VectorInternalFieldData::push_back(DESERIALIZED_DATA.p(), embedder_field);
+    vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::push_back_copy(
+        DESERIALIZED_DATA.p(),
+        embedder_field,
+    );
 }
 
 pub unsafe fn deserialize_internal_fields_plain(p0: usize, p1: i32, p2: StartupData, p3: *mut rt::c_void) {
     deserialize_internal_fields(rt::same_bytes(p0), p1, p2, p3)
 }
 
-pub unsafe fn test_int32_expectations(isolate: *mut Isolate, expectations: *const VectorStrTupleAllocatorI32) {
+pub unsafe fn test_int32_expectations(
+    isolate: *mut Isolate,
+    expectations: *const vector<TupleStr, allocator<TupleStr>>,
+) {
     for e in rt::each(
-        VectorStrTupleAllocatorI32::begin_const(expectations).__i,
-        VectorStrTupleAllocatorI32::end_const(expectations).__i,
+        vector::<TupleStr, allocator<TupleStr>>::begin(expectations).__i,
+        vector::<TupleStr, allocator<TupleStr>>::end(expectations).__i,
     ) {
-        expect_int32(isolate, *get_t_0_tuple_2::<*const i8, i32>(e), *get_t_1_tuple_2::<*const i8, i32>(e));
+        expect_int32(isolate, *get_copy_i32_str_0(e), *get_copy_i32_str_1(e));
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotCreatorParams {
-    pub allocator: UniquePtrArrayBufferAllocator,
+    pub allocator: unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>,
     pub create_params: CreateParams,
 }
 
@@ -3396,14 +3018,16 @@ impl SnapshotCreatorParams {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         CreateParams::destroy(&raw mut (*this).create_params);
-        UniquePtrArrayBufferAllocator::destroy::<(), (), ()>(&raw mut (*this).allocator);
+        unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::destroy::<(), (), ()>(
+            &raw mut (*this).allocator,
+        );
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, external_references: *const isize, existing_blob: *const StartupData) {
-        (*this).allocator = UniquePtrArrayBufferAllocator::new();
+        (*this).allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::new();
         CreateParams::construct(&raw mut (*this).create_params);
-        UniquePtrArrayBufferAllocator::reset_array_buffer_allocator(
+        unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).allocator,
             ArrayBufferAllocator::new_default_allocator(),
         );
@@ -3420,9 +3044,9 @@ impl rt::Destroy for SnapshotCreatorParams {
 
 pub unsafe fn typed_array_test_helper(
     code: *const i8,
-    expectations: *const VectorStrTupleAllocatorI32,
+    expectations: *const vector<TupleStr, allocator<TupleStr>>,
     code_to_run_after_restore: *const i8,
-    after_restore_expectations: *const VectorStrTupleAllocatorI32,
+    after_restore_expectations: *const vector<TupleStr, allocator<TupleStr>>,
     allocator: *mut ArrayBufferAllocator,
 ) {
     rt::object!(
@@ -3485,7 +3109,11 @@ pub unsafe fn typed_array_test_helper(
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         // We do not expect any embedder data.
-        rt::check!(VectorInternalFieldData::empty(DESERIALIZED_DATA.p()), v8_fatal, c"deserialized_data.empty()");
+        rt::check!(
+            vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::empty(DESERIALIZED_DATA.p()),
+            v8_fatal,
+            c"deserialized_data.empty()"
+        );
         rt::object!(c_scope = ContextScope::construct(context));
         test_int32_expectations(isolate, expectations);
         if !code_to_run_after_restore.is_null() {
@@ -3495,7 +3123,7 @@ pub unsafe fn typed_array_test_helper(
     }
     Isolate::dispose(isolate);
     if !(blob.data as *mut i8).is_null() {
-        rt::operator_delete(blob.data as *mut rt::c_void);
+        rt::operator_delete_array(blob.data as *mut rt::c_void);
     }
     free_current_embedded_blob();
 }
@@ -3503,30 +3131,18 @@ pub unsafe fn typed_array_test_helper(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest {
     pub unsafe fn test_body(this: *mut Self) {
         let code: *const i8 = c"var x = new Uint8Array(128);x[0] = 12;var arr = new Array(17);arr[1] = 24;var y = new Uint32Array(arr);var buffer = new ArrayBuffer(128);var z = new Int16Array(buffer);z[0] = 48;".as_ptr();
-        rt::object!(
-            expectations = VectorStrTupleAllocatorI32::construct_from_initializer_list_initializer_list_3(
-                InitializerListStrTuple {
-                    __begin: &[
-                        make_tuple_i32::<5>(rt::literal(b"x[0]\0"), 12),
-                        make_tuple_i32::<5>(rt::literal(b"y[1]\0"), 24),
-                        make_tuple_i32::<5>(rt::literal(b"z[0]\0"), 48)
-                    ] as *const [tuple_2<*const i8, i32>; 3]
-                        as *const tuple_2<*const i8, i32>,
-                    __size: 3
-                }
-            )
-        );
+        rt::scoped!(vector<TupleStr, allocator<TupleStr>>, expectations = vector::<TupleStr, allocator<TupleStr>>::from_initializer_list_initializer_list_4(initializer_list::of(&[make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"x[0]\0"), 12), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"y[1]\0"), 24), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"z[0]\0"), 48)])));
         typed_array_test_helper(
             code,
-            expectations,
+            &raw const expectations,
             std::ptr::null::<i8>(),
-            &rt::scoped(VectorStrTupleAllocatorI32::new()).0,
+            &rt::scoped(vector::<TupleStr, allocator<TupleStr>>::new()).0,
             std::ptr::null_mut::<ArrayBufferAllocator>(),
         );
     }
@@ -3538,73 +3154,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_OFF_HEAP_
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_with_off_heap_typed_array_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_OFF_HEAP_TYPED_ARRAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobWithOffHeapTypedArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1272,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1272,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1272,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            UninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            UninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest,
-                        >::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_off_heap_typed_array_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobWithOffHeapTypedArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1272)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1272), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1272), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_off_heap_typed_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithOffHeapTypedArrayTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_OFF_HEAP_TYPED_ARRAY_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_OFF_HEAP_TYPED_ARRAY_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -3641,23 +3204,12 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_OFF_HEAP_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            expectations = VectorStrTupleAllocatorI32::construct_from_initializer_list_initializer_list_3(
-                InitializerListStrTuple {
-                    __begin: &[
-                        make_tuple_i32::<17>(rt::literal(b"restoredBytes[0]\0"), 12),
-                        make_tuple_i32::<20>(rt::literal(b"restoredBytes[4095]\0"), 48)
-                    ] as *const [tuple_2<*const i8, i32>; 2]
-                        as *const tuple_2<*const i8, i32>,
-                    __size: 2
-                }
-            )
-        );
+        rt::scoped!(vector<TupleStr, allocator<TupleStr>>, expectations = vector::<TupleStr, allocator<TupleStr>>::from_initializer_list_initializer_list_4(initializer_list::of(&[make_tuple_2::<*const [i8; 17], i32, TupleStr, *const [i8; 17], i32>(rt::literal(b"restoredBytes[0]\0"), 12), make_tuple_2::<*const [i8; 20], i32, TupleStr, *const [i8; 20], i32>(rt::literal(b"restoredBytes[4095]\0"), 48)])));
         disable_embedded_blob_refcounting();
         let blob: StartupData = {
             rt::object!(
@@ -3682,7 +3234,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArr
                 let buffer = ArrayBuffer::make_usize(isolate, 4096, BackingStoreInitializationMode::ZeroInitialized);
                 let bytes = Uint8Array::make(Local::<ArrayBufferBase>::from_local_array_buffer(buffer), 0, 4096);
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set_u32(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set_u32(
                         Local::<Uint8Array>::arrow(&raw const bytes) as *mut v8_object::Object,
                         context,
                         0,
@@ -3691,7 +3243,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArr
                     c"bytes->Set(context, 0, v8::Integer::New(isolate, 12)).FromJust()"
                 );
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set_u32(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set_u32(
                         Local::<Uint8Array>::arrow(&raw const bytes) as *mut v8_object::Object,
                         context,
                         4095,
@@ -3716,10 +3268,10 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArr
                     std::ptr::null_mut::<rt::c_void>(),
                     INTERNAL_FIELD_DATA_TAG,
                 );
-                check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<7, 7>(isolate, rt::literal(b"holder\0"), NewStringType::Normal)), Local::<Value>::from_local_object(holder))), c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"holder\"), holder) .FromJust()");
-                check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<14, 14>(isolate, rt::literal(b"restoredBytes\0"), NewStringType::Normal)), Local::<Value>::from_local_uint8_array(bytes))), c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"restoredBytes\"), bytes) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<7, 7>(isolate, rt::literal(b"holder\0"), NewStringType::Normal)), Local::<Value>::from_local_object(holder))), c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"holder\"), holder) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<14, 14>(isolate, rt::literal(b"restoredBytes\0"), NewStringType::Normal)), Local::<Value>::from_local_uint8_array(bytes))), c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"restoredBytes\"), bytes) .FromJust()");
                 compile_run_isolate_str(isolate, c"var root = (() => {  let node = holder;  for (let i = 0; i < 124; ++i) {    node = { next: node };  }  return node;})();delete globalThis.holder;".as_ptr());
-                test_int32_expectations(isolate, expectations);
+                test_int32_expectations(isolate, &raw const expectations);
                 compile_run_isolate_str(isolate, c"delete globalThis.restoredBytes;".as_ptr());
                 SnapshotCreator::set_default_context(
                     creator,
@@ -3782,12 +3334,12 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArr
                 Value::is_uint8_array(Local::<Value>::arrow(&raw const restored_bytes)),
                 c"restored_bytes->IsUint8Array()"
             );
-            check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<14, 14>(isolate, rt::literal(b"restoredBytes\0"), NewStringType::Normal)), restored_bytes)), c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"restoredBytes\"), restored_bytes) .FromJust()");
-            test_int32_expectations(isolate, expectations);
+            check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<14, 14>(isolate, rt::literal(b"restoredBytes\0"), NewStringType::Normal)), restored_bytes)), c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"restoredBytes\"), restored_bytes) .FromJust()");
+            test_int32_expectations(isolate, &raw const expectations);
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -3799,59 +3351,21 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_DEFERRED_
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_with_deferred_off_heap_typed_array_test_test_info()
  {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_DEFERRED_OFF_HEAP_TYPED_ARRAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobWithDeferredOffHeapTypedArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1290,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1290,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1290,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_deferred_off_heap_typed_array_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobWithDeferredOffHeapTypedArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1290)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1290), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1290), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_deferred_off_heap_typed_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithDeferredOffHeapTypedArrayTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_DEFERRED_OFF_HEAP_TYPED_ARRAY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(
+            UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_DEFERRED_OFF_HEAP_TYPED_ARRAY_TEST_VTABLE
+        );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -3888,34 +3402,18 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_DEFERRED_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest {
     pub unsafe fn test_body(this: *mut Self) {
         let code: *const i8 = c"var x = new Int32Array([12, 24, 48, 96]);var y = new Uint8Array(x.buffer)".as_ptr();
-        rt::object!(
-            expectations = VectorStrTupleAllocatorI32::construct_from_initializer_list_initializer_list_3(
-                InitializerListStrTuple {
-                    __begin: &[
-                        make_tuple_i32::<5>(rt::literal(b"x[0]\0"), 12),
-                        make_tuple_i32::<5>(rt::literal(b"x[1]\0"), 24),
-                        make_tuple_i32::<5>(rt::literal(b"y[0]\0"), 12),
-                        make_tuple_i32::<5>(rt::literal(b"y[1]\0"), 0),
-                        make_tuple_i32::<5>(rt::literal(b"y[2]\0"), 0),
-                        make_tuple_i32::<5>(rt::literal(b"y[3]\0"), 0),
-                        make_tuple_i32::<5>(rt::literal(b"y[4]\0"), 24)
-                    ] as *const [tuple_2<*const i8, i32>; 7]
-                        as *const tuple_2<*const i8, i32>,
-                    __size: 7
-                }
-            )
-        );
+        rt::scoped!(vector<TupleStr, allocator<TupleStr>>, expectations = vector::<TupleStr, allocator<TupleStr>>::from_initializer_list_initializer_list_4(initializer_list::of(&[make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"x[0]\0"), 12), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"x[1]\0"), 24), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"y[0]\0"), 12), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"y[1]\0"), 0), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"y[2]\0"), 0), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"y[3]\0"), 0), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"y[4]\0"), 24)])));
         typed_array_test_helper(
             code,
-            expectations,
+            &raw const expectations,
             std::ptr::null::<i8>(),
-            &rt::scoped(VectorStrTupleAllocatorI32::new()).0,
+            &rt::scoped(vector::<TupleStr, allocator<TupleStr>>::new()).0,
             std::ptr::null_mut::<ArrayBufferAllocator>(),
         );
     }
@@ -3927,61 +3425,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_SHARED_ARRAY_B
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_shared_array_buffer_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_SHARED_ARRAY_BUFFER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobSharedArrayBuffer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1386,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1386,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1386,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_shared_array_buffer_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobSharedArrayBuffer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1386)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1386), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1386), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_shared_array_buffer_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobSharedArrayBufferTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_SHARED_ARRAY_BUFFER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_SHARED_ARRAY_BUFFER_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -4018,46 +3475,22 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_SHARED_ARRAY_B
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest {
     pub unsafe fn test_body(this: *mut Self) {
         let code: *const i8 =
             c"var x = new Int32Array([12, 24, 48, 96]);var y = new Int32Array(x.buffer, 4, 2)".as_ptr();
-        rt::object!(
-            expectations = VectorStrTupleAllocatorI32::construct_from_initializer_list_initializer_list_3(
-                InitializerListStrTuple {
-                    __begin: &[
-                        make_tuple_i32::<5>(rt::literal(b"x[1]\0"), 24),
-                        make_tuple_i32::<5>(rt::literal(b"x[2]\0"), 48),
-                        make_tuple_i32::<5>(rt::literal(b"y[0]\0"), 24),
-                        make_tuple_i32::<5>(rt::literal(b"y[1]\0"), 48)
-                    ] as *const [tuple_2<*const i8, i32>; 4]
-                        as *const tuple_2<*const i8, i32>,
-                    __size: 4
-                }
-            )
-        );
+        rt::scoped!(vector<TupleStr, allocator<TupleStr>>, expectations = vector::<TupleStr, allocator<TupleStr>>::from_initializer_list_initializer_list_4(initializer_list::of(&[make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"x[1]\0"), 24), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"x[2]\0"), 48), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"y[0]\0"), 24), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"y[1]\0"), 48)])));
         // Verify that the typed arrays use the same buffer (not independent copies).
         let code_to_run_after_restore: *const i8 = c"x[2] = 57; y[0] = 42;".as_ptr();
-        rt::object!(
-            after_restore_expectations = VectorStrTupleAllocatorI32::construct_from_initializer_list_initializer_list_3(
-                InitializerListStrTuple {
-                    __begin: &[
-                        make_tuple_i32::<5>(rt::literal(b"x[1]\0"), 42),
-                        make_tuple_i32::<5>(rt::literal(b"y[1]\0"), 57)
-                    ] as *const [tuple_2<*const i8, i32>; 2]
-                        as *const tuple_2<*const i8, i32>,
-                    __size: 2
-                }
-            )
-        );
+        rt::scoped!(vector<TupleStr, allocator<TupleStr>>, after_restore_expectations = vector::<TupleStr, allocator<TupleStr>>::from_initializer_list_initializer_list_4(initializer_list::of(&[make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"x[1]\0"), 42), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"y[1]\0"), 57)])));
         typed_array_test_helper(
             code,
-            expectations,
+            &raw const expectations,
             code_to_run_after_restore,
-            after_restore_expectations,
+            &raw const after_restore_expectations,
             std::ptr::null_mut::<ArrayBufferAllocator>(),
         );
     }
@@ -4069,73 +3502,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_ARRAY_BUFFER_W
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_array_buffer_with_offset_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_ARRAY_BUFFER_WITH_OFFSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobArrayBufferWithOffset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1407,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1407,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1407,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            UninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            UninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest,
-                        >::new_uninitialized_serialize_test_custom_snapshot_data_blob_array_buffer_with_offset_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobArrayBufferWithOffset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1407)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1407), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1407), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_array_buffer_with_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobArrayBufferWithOffsetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_ARRAY_BUFFER_WITH_OFFSET_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_ARRAY_BUFFER_WITH_OFFSET_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -4172,31 +3552,18 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_ARRAY_BUFFER_W
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobDataViewTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobDataViewTest {
     pub unsafe fn test_body(this: *mut Self) {
         let code: *const i8 = c"var x = new Int8Array([1, 2, 3, 4]);var v = new DataView(x.buffer)".as_ptr();
-        rt::object!(
-            expectations = VectorStrTupleAllocatorI32::construct_from_initializer_list_initializer_list_3(
-                InitializerListStrTuple {
-                    __begin: &[
-                        make_tuple_i32::<13>(rt::literal(b"v.getInt8(0)\0"), 1),
-                        make_tuple_i32::<13>(rt::literal(b"v.getInt8(1)\0"), 2),
-                        make_tuple_i32::<14>(rt::literal(b"v.getInt16(0)\0"), 258),
-                        make_tuple_i32::<14>(rt::literal(b"v.getInt16(1)\0"), 515)
-                    ] as *const [tuple_2<*const i8, i32>; 4]
-                        as *const tuple_2<*const i8, i32>,
-                    __size: 4
-                }
-            )
-        );
+        rt::scoped!(vector<TupleStr, allocator<TupleStr>>, expectations = vector::<TupleStr, allocator<TupleStr>>::from_initializer_list_initializer_list_4(initializer_list::of(&[make_tuple_2::<*const [i8; 13], i32, TupleStr, *const [i8; 13], i32>(rt::literal(b"v.getInt8(0)\0"), 1), make_tuple_2::<*const [i8; 13], i32, TupleStr, *const [i8; 13], i32>(rt::literal(b"v.getInt8(1)\0"), 2), make_tuple_2::<*const [i8; 14], i32, TupleStr, *const [i8; 14], i32>(rt::literal(b"v.getInt16(0)\0"), 258), make_tuple_2::<*const [i8; 14], i32, TupleStr, *const [i8; 14], i32>(rt::literal(b"v.getInt16(1)\0"), 515)])));
         typed_array_test_helper(
             code,
-            expectations,
+            &raw const expectations,
             std::ptr::null::<i8>(),
-            &rt::scoped(VectorStrTupleAllocatorI32::new()).0,
+            &rt::scoped(vector::<TupleStr, allocator<TupleStr>>::new()).0,
             std::ptr::null_mut::<ArrayBufferAllocator>(),
         );
     }
@@ -4207,49 +3574,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DATA_VIEW_TEST
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_data_view_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DATA_VIEW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDataViewTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CustomSnapshotDataBlobDataView".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1429,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1429,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1429,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1429,
             ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDataViewTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobDataViewTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestCustomSnapshotDataBlobDataViewTest,
-                >::new_uninitialized_serialize_test_custom_snapshot_data_blob_data_view_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDataViewTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobDataViewTest>,
+                        UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDataViewTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestCustomSnapshotDataBlobDataViewTest,
+                    >::new_uninitialized_serialize_test_custom_snapshot_data_blob_data_view_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4257,16 +3616,13 @@ pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_data_
 impl UninitializedSerializeTestCustomSnapshotDataBlobDataViewTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DATA_VIEW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DATA_VIEW_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -4316,15 +3672,15 @@ impl AlternatingArrayBufferAllocator {
             allocation_fails: false,
             allocator: ArrayBufferAllocator::new_default_allocator(),
         };
-        this.base.vptr = &raw const ALTERNATING_ARRAY_BUFFER_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ALTERNATING_ARRAY_BUFFER_ALLOCATOR_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const ALTERNATING_ARRAY_BUFFER_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ALTERNATING_ARRAY_BUFFER_ALLOCATOR_VTABLE);
         if !(*this).allocator.is_null() {
-            ((**((*this).allocator as *const *const ArrayBufferAllocatorVtable)).delete)((*this).allocator);
+            ArrayBufferAllocator::delete((*this).allocator);
         }
         ArrayBufferAllocator::destroy(this as *mut ArrayBufferAllocator);
     }
@@ -4335,7 +3691,7 @@ impl AlternatingArrayBufferAllocator {
         if (*this).allocation_fails {
             return std::ptr::null_mut::<rt::c_void>();
         }
-        ((**((*this).allocator as *const *const ArrayBufferAllocatorVtable)).allocate)((*this).allocator, length)
+        ArrayBufferAllocator::allocate((*this).allocator, length)
     }
 
     #[inline]
@@ -4345,7 +3701,7 @@ impl AlternatingArrayBufferAllocator {
 
     #[inline]
     pub unsafe fn free(this: *mut Self, data: *mut rt::c_void, size: usize) {
-        ((**((*this).allocator as *const *const ArrayBufferAllocatorVtable)).free)((*this).allocator, data, size);
+        ArrayBufferAllocator::free((*this).allocator, data, size);
     }
 }
 
@@ -4386,35 +3742,20 @@ pub static ALTERNATING_ARRAY_BUFFER_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<Alte
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotManyArrayBuffersTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotManyArrayBuffersTest {
     pub unsafe fn test_body(this: *mut Self) {
         let code: *const i8 =
             c"var buffers = [];for (let i = 0; i < 70; i++) buffers.push(new Uint8Array(1000));".as_ptr();
-        rt::object!(
-            expectations = VectorStrTupleAllocatorI32::construct_from_initializer_list_initializer_list_3(
-                InitializerListStrTuple {
-                    __begin: &[make_tuple_i32::<15>(rt::literal(b"buffers.length\0"), 70)]
-                        as *const [tuple_2<*const i8, i32>; 1]
-                        as *const tuple_2<*const i8, i32>,
-                    __size: 1
-                }
-            )
-        );
-        rt::scoped!(
-            UniquePtrArrayBufferAllocator,
-            allocator = UniquePtrArrayBufferAllocator::with_p(rt::new_at(
-                rt::operator_new(size_of::<AlternatingArrayBufferAllocator>()) as *mut AlternatingArrayBufferAllocator,
-                AlternatingArrayBufferAllocator::new()
-            ) as *mut ArrayBufferAllocator)
-        );
+        rt::scoped!(vector<TupleStr, allocator<TupleStr>>, expectations = vector::<TupleStr, allocator<TupleStr>>::from_initializer_list_initializer_list_4(initializer_list::of(&[make_tuple_2::<*const [i8; 15], i32, TupleStr, *const [i8; 15], i32>(rt::literal(b"buffers.length\0"), 70)])));
+        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(rt::new_at(rt::operator_new(size_of::<AlternatingArrayBufferAllocator>()) as *mut AlternatingArrayBufferAllocator, AlternatingArrayBufferAllocator::new()) as *mut ArrayBufferAllocator));
         typed_array_test_helper(
             code,
-            expectations,
+            &raw const expectations,
             std::ptr::null::<i8>(),
-            &rt::scoped(VectorStrTupleAllocatorI32::new()).0,
+            &rt::scoped(vector::<TupleStr, allocator<TupleStr>>::new()).0,
             allocator.get(),
         );
     }
@@ -4425,49 +3766,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_MANY_ARRAY_BUFFERS_TEST_
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_many_array_buffers_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_MANY_ARRAY_BUFFERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotManyArrayBuffersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CustomSnapshotManyArrayBuffers".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1466,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1466,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1466,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1466,
             ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotManyArrayBuffersTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotManyArrayBuffersTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestCustomSnapshotManyArrayBuffersTest,
-                >::new_uninitialized_serialize_test_custom_snapshot_many_array_buffers_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCustomSnapshotManyArrayBuffersTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestCustomSnapshotManyArrayBuffersTest>,
+                        UniquePtrUninitializedSerializeTestCustomSnapshotManyArrayBuffersTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestCustomSnapshotManyArrayBuffersTest,
+                    >::new_uninitialized_serialize_test_custom_snapshot_many_array_buffers_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4475,16 +3808,13 @@ pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_many_array_buff
 impl UninitializedSerializeTestCustomSnapshotManyArrayBuffersTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_MANY_ARRAY_BUFFERS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_MANY_ARRAY_BUFFERS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -4521,24 +3851,13 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_MANY_ARRAY_BUFFERS_TEST_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest {
     pub unsafe fn test_body(this: *mut Self) {
         let code: *const i8 = c"var x = new Int16Array([12, 24, 48]);%ArrayBufferDetach(x.buffer);".as_ptr();
-        rt::object!(
-            expectations = VectorStrTupleAllocatorI32::construct_from_initializer_list_initializer_list_3(
-                InitializerListStrTuple {
-                    __begin: &[
-                        make_tuple_i32::<20>(rt::literal(b"x.buffer.byteLength\0"), 0),
-                        make_tuple_i32::<9>(rt::literal(b"x.length\0"), 0)
-                    ] as *const [tuple_2<*const i8, i32>; 2]
-                        as *const tuple_2<*const i8, i32>,
-                    __size: 2
-                }
-            )
-        );
+        rt::scoped!(vector<TupleStr, allocator<TupleStr>>, expectations = vector::<TupleStr, allocator<TupleStr>>::from_initializer_list_initializer_list_4(initializer_list::of(&[make_tuple_2::<*const [i8; 20], i32, TupleStr, *const [i8; 20], i32>(rt::literal(b"x.buffer.byteLength\0"), 0), make_tuple_2::<*const [i8; 9], i32, TupleStr, *const [i8; 9], i32>(rt::literal(b"x.length\0"), 0)])));
         rt::object!(
             allow_natives_syntax = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true)
         );
@@ -4564,7 +3883,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest {
                 );
                 rt::object!(context_scope = ContextScope::construct(context));
                 compile_run_isolate_str(isolate, code);
-                test_int32_expectations(isolate, expectations);
+                test_int32_expectations(isolate, &raw const expectations);
                 SnapshotCreator::set_default_context(
                     creator,
                     context,
@@ -4599,7 +3918,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             rt::object!(c_scope = ContextScope::construct(context));
-            test_int32_expectations(isolate, expectations);
+            test_int32_expectations(isolate, &raw const expectations);
             let x = compile_run_isolate_str(isolate, c"x".as_ptr());
             check!(Value::is_typed_array(Local::<Value>::arrow(&raw const x)), c"x->IsTypedArray()");
             let array = cast::<DirectHandle<Object>, DirectHandle<JSTypedArray>, JSTypedArray, Object>(
@@ -4612,7 +3931,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -4624,63 +3943,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DETACHED_ARRAY
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_detached_array_buffer_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DETACHED_ARRAY_BUFFER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobDetachedArrayBuffer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1477,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1477,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1477,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_detached_array_buffer_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobDetachedArrayBuffer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1477)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1477), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1477), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_detached_array_buffer_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobDetachedArrayBufferTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DETACHED_ARRAY_BUFFER_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_DETACHED_ARRAY_BUFFER_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -4733,26 +4009,13 @@ pub unsafe fn get_buffer_from_typed_array(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest {
     pub unsafe fn test_body(this: *mut Self) {
         let code: *const i8 = c"var x = new Uint8Array(8);x[0] = 12;x[7] = 24;var y = new Int16Array([12, 24, 48]);var z = new Int32Array(64);z[0] = 96;".as_ptr();
-        rt::object!(
-            expectations = VectorStrTupleAllocatorI32::construct_from_initializer_list_initializer_list_3(
-                InitializerListStrTuple {
-                    __begin: &[
-                        make_tuple_i32::<5>(rt::literal(b"x[0]\0"), 12),
-                        make_tuple_i32::<5>(rt::literal(b"x[7]\0"), 24),
-                        make_tuple_i32::<5>(rt::literal(b"y[2]\0"), 48),
-                        make_tuple_i32::<5>(rt::literal(b"z[0]\0"), 96)
-                    ] as *const [tuple_2<*const i8, i32>; 4]
-                        as *const tuple_2<*const i8, i32>,
-                    __size: 4
-                }
-            )
-        );
+        rt::scoped!(vector<TupleStr, allocator<TupleStr>>, expectations = vector::<TupleStr, allocator<TupleStr>>::from_initializer_list_initializer_list_4(initializer_list::of(&[make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"x[0]\0"), 12), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"x[7]\0"), 24), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"y[2]\0"), 48), make_tuple_2::<*const [i8; 5], i32, TupleStr, *const [i8; 5], i32>(rt::literal(b"z[0]\0"), 96)])));
         rt::object!(
             allow_natives_syntax = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true)
         );
@@ -4778,7 +4041,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest {
                 );
                 rt::object!(context_scope = ContextScope::construct(context));
                 compile_run_isolate_str(isolate, code);
-                test_int32_expectations(isolate, expectations);
+                test_int32_expectations(isolate, &raw const expectations);
                 let mut buffer = get_buffer_from_typed_array(isolate, compile_run_isolate_str(isolate, c"x".as_ptr()));
                 // The resulting buffer should be on-heap.
                 check!(JSArrayBuffer::is_empty(buffer.arrow().arrow().arrow()), c"buffer->IsEmpty()");
@@ -4816,7 +4079,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             rt::object!(c_scope = ContextScope::construct(context));
-            test_int32_expectations(isolate, expectations);
+            test_int32_expectations(isolate, &raw const expectations);
             let mut buffer = get_buffer_from_typed_array(isolate, compile_run_isolate_str(isolate, c"x".as_ptr()));
             // The resulting buffer should be on-heap.
             check!(JSArrayBuffer::is_empty(buffer.arrow().arrow().arrow()), c"buffer->IsEmpty()");
@@ -4828,7 +4091,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -4840,73 +4103,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_ON_OR_OFF_HEAP
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_on_or_off_heap_typed_array_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_ON_OR_OFF_HEAP_TYPED_ARRAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobOnOrOffHeapTypedArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1544,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1544,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1544,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            UninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            UninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest,
-                        >::new_uninitialized_serialize_test_custom_snapshot_data_blob_on_or_off_heap_typed_array_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobOnOrOffHeapTypedArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1544)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1544), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1544), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_on_or_off_heap_typed_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobOnOrOffHeapTypedArrayTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_ON_OR_OFF_HEAP_TYPED_ARRAY_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_ON_OR_OFF_HEAP_TYPED_ARRAY_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -4943,7 +4153,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_ON_OR_OFF_HEAP
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest {
@@ -5005,7 +4215,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCa
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -5017,59 +4227,21 @@ pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_typed
  {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_TYPED_ARRAY_NO_EMBEDDER_FIELD_CALLBACK_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1615,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1615,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1615,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_typed_array_no_embedder_field_callback_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallback".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1615)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1615), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1615), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_typed_array_no_embedder_field_callback_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallbackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_TYPED_ARRAY_NO_EMBEDDER_FIELD_CALLBACK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(
+            UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_TYPED_ARRAY_NO_EMBEDDER_FIELD_CALLBACK_TEST_VTABLE
+        );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -5109,7 +4281,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_TYPED_ARRAY_NO
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlob2Test {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlob2Test {
@@ -5149,7 +4321,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlob2Test {
         }
         Isolate::dispose(isolate2);
         if !(data2.data as *mut i8).is_null() {
-            rt::operator_delete(data2.data as *mut rt::c_void);
+            rt::operator_delete_array(data2.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -5160,44 +4332,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB2_TEST_TEST_INF
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob2_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlob2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CustomSnapshotDataBlob2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1653,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1653,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1653,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1653,
             ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlob2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlob2Test>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlob2Test>::new_uninitialized_serialize_test_custom_snapshot_data_blob2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlob2Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlob2Test>,
+                    UniquePtrUninitializedSerializeTestCustomSnapshotDataBlob2Test,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestCustomSnapshotDataBlob2Test,
+                >::new_uninitialized_serialize_test_custom_snapshot_data_blob2_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5205,16 +4372,12 @@ pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob2_test
 impl UninitializedSerializeTestCustomSnapshotDataBlob2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB2_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB2_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -5258,7 +4421,7 @@ pub unsafe fn serialization_function_template(info: *const FunctionCallbackInfo<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest {
@@ -5325,7 +4488,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflow
         }
         Isolate::dispose(isolate);
         if !(data.data as *mut i8).is_null() {
-            rt::operator_delete(data.data as *mut rt::c_void);
+            rt::operator_delete_array(data.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -5337,72 +4500,21 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_OUTDATED_CONTE
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_outdated_context_with_overflow_test_test_info()
  {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_OUTDATED_CONTEXT_WITH_OVERFLOW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobOutdatedContextWithOverflow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1691,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1691,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1691,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        UninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        UninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest,
-                    >::new_uninitialized_serialize_test_custom_snapshot_data_blob_outdated_context_with_overflow_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobOutdatedContextWithOverflow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1691)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1691), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1691), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_outdated_context_with_overflow_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobOutdatedContextWithOverflowTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_OUTDATED_CONTEXT_WITH_OVERFLOW_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(
+            UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_OUTDATED_CONTEXT_WITH_OVERFLOW_TEST_VTABLE
+        );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -5439,7 +4551,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_OUTDATED_CONTE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest {
@@ -5499,7 +4611,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest {
         }
         Isolate::dispose(isolate1);
         if !(data1.data as *mut i8).is_null() {
-            rt::operator_delete(data1.data as *mut rt::c_void);
+            rt::operator_delete_array(data1.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -5510,44 +4622,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_LOCKER_TE
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_with_locker_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_LOCKER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CustomSnapshotDataBlobWithLocker".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1738,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1738,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1738,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1738,
             ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_locker_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest>,
+                        UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest,
+                    >::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_locker_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5555,16 +4664,13 @@ pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_with_
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithLockerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_LOCKER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_LOCKER_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -5601,7 +4707,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_LOCKER_TE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest {
@@ -5639,7 +4745,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest {
         }
         Isolate::dispose(isolate);
         if !(data.data as *mut i8).is_null() {
-            rt::operator_delete(data.data as *mut rt::c_void);
+            rt::operator_delete_array(data.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -5651,61 +4757,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_STACK_OVERFLOW
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_stack_overflow_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_STACK_OVERFLOW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobStackOverflow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1780,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1780,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1780,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_stack_overflow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobStackOverflow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1780)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1780), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1780), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_stack_overflow_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobStackOverflowTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_STACK_OVERFLOW_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_STACK_OVERFLOW_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -5756,7 +4821,7 @@ pub unsafe fn is_compiled(isolate: *mut Isolate, name: *const i8) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotDataBlobWithWarmupTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotDataBlobWithWarmupTest {
@@ -5766,7 +4831,7 @@ impl UninitializedSerializeTestSnapshotDataBlobWithWarmupTest {
         let cold = create_snapshot_data_blob(std::ptr::null::<i8>());
         let warm = warm_up_snapshot_data_blob_internal(cold, warmup);
         if !(cold.data as *mut i8).is_null() {
-            rt::operator_delete(cold.data as *mut rt::c_void);
+            rt::operator_delete_array(cold.data as *mut rt::c_void);
         }
         rt::object!(params = CreateParams::construct());
         (*params).snapshot_blob = &raw const warm;
@@ -5798,7 +4863,7 @@ impl UninitializedSerializeTestSnapshotDataBlobWithWarmupTest {
         }
         Isolate::dispose(isolate);
         if !(warm.data as *mut i8).is_null() {
-            rt::operator_delete(warm.data as *mut rt::c_void);
+            rt::operator_delete_array(warm.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -5809,61 +4874,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_DATA_BLOB_WITH_WARMUP_TEST_TEST
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_data_blob_with_warmup_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_DATA_BLOB_WITH_WARMUP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotDataBlobWithWarmupTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotDataBlobWithWarmup".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1828,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1828,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1828,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotDataBlobWithWarmupTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotDataBlobWithWarmupTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotDataBlobWithWarmupTest>::new_uninitialized_serialize_test_snapshot_data_blob_with_warmup_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotDataBlobWithWarmup".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1828)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1828), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1828), UniquePtrUninitializedSerializeTestSnapshotDataBlobWithWarmupTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotDataBlobWithWarmupTest>, UniquePtrUninitializedSerializeTestSnapshotDataBlobWithWarmupTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotDataBlobWithWarmupTest>::new_uninitialized_serialize_test_snapshot_data_blob_with_warmup_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotDataBlobWithWarmupTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_DATA_BLOB_WITH_WARMUP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_DATA_BLOB_WITH_WARMUP_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -5899,7 +4922,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_DATA_BLOB_WITH_WARMUP_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest {
@@ -5910,7 +4933,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest {
         let cold = create_snapshot_data_blob(source);
         let warm = warm_up_snapshot_data_blob_internal(cold, warmup);
         if !(cold.data as *mut i8).is_null() {
-            rt::operator_delete(cold.data as *mut rt::c_void);
+            rt::operator_delete_array(cold.data as *mut rt::c_void);
         }
         rt::object!(params = CreateParams::construct());
         (*params).snapshot_blob = &raw const warm;
@@ -5943,7 +4966,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest {
             );
             check_eq!(
                 5,
-                Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                Maybe::<i32>::from_just_move(&mut Value::int32_value(
                     Local::<Value>::arrow(&compile_run_isolate_str(isolate, c"a".as_ptr())),
                     context
                 )),
@@ -5952,7 +4975,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest {
         }
         Isolate::dispose(isolate);
         if !(warm.data as *mut i8).is_null() {
-            rt::operator_delete(warm.data as *mut rt::c_void);
+            rt::operator_delete_array(warm.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -5963,44 +4986,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_WARMUP_TE
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_with_warmup_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_WARMUP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CustomSnapshotDataBlobWithWarmup".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1858,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1858,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1858,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1858,
             ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_warmup_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest>,
+                        UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest,
+                    >::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_warmup_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6008,16 +5028,13 @@ pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_with_
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithWarmupTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_WARMUP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_WARMUP_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -6118,7 +5135,7 @@ pub unsafe fn create_custom_snapshot_with_keep() -> StartupData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest {
@@ -6151,7 +5168,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -6162,49 +5179,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_KEEP_TEST
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_with_keep_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_KEEP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CustomSnapshotDataBlobWithKeep".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1921,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1921,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1921,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1921,
             ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest,
-                >::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_keep_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest>,
+                        UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest,
+                    >::new_uninitialized_serialize_test_custom_snapshot_data_blob_with_keep_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6212,16 +5221,13 @@ pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_with_
 impl UninitializedSerializeTestCustomSnapshotDataBlobWithKeepTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_KEEP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_KEEP_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -6258,7 +5264,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_WITH_KEEP_TEST
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest {
@@ -6267,28 +5273,16 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest 
         // serialized before the immortal immovable root, the root will no longer end
         // up on the first page.
         rt::object!(
-            basic_string<i8>,
+            string,
             source = construct_source(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"var a = [];".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"a.push(function() {return 7});".as_ptr(),
-                    __size: 30,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: rt::EMPTY.as_ptr(),
-                    __size: 0,
-                    _of: std::marker::PhantomData
-                },
+                string_view::of(c"var a = [];"),
+                string_view::of(c"a.push(function() {return 7});"),
+                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
                 10000
             )
         );
         disable_embedded_blob_refcounting();
-        let data = create_snapshot_data_blob(<basic_string<i8>>::c_str(source));
+        let data = create_snapshot_data_blob(string::c_str(source));
         rt::object!(params = CreateParams::construct());
         (*params).snapshot_blob = &raw const data;
         (*params).array_buffer_allocator = array_buffer_allocator();
@@ -6310,7 +5304,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest 
             rt::object!(c_scope = ContextScope::construct(context));
             check_eq!(
                 7,
-                Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                Maybe::<i32>::from_just_move(&mut Value::int32_value(
                     Local::<Value>::arrow(&compile_run_isolate_str(isolate, c"a[0]()".as_ptr())),
                     context
                 )),
@@ -6319,7 +5313,7 @@ impl UninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest 
         }
         Isolate::dispose(isolate);
         if !(data.data as *mut i8).is_null() {
-            rt::operator_delete(data.data as *mut rt::c_void);
+            rt::operator_delete_array(data.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -6331,73 +5325,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_IMMORTAL_IMMOV
 
 pub unsafe fn start_uninitialized_serialize_test_custom_snapshot_data_blob_immortal_immovable_roots_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_IMMORTAL_IMMOVABLE_ROOTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CustomSnapshotDataBlobImmortalImmovableRoots".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1946,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1946,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1946,
-            ),
-            UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            UninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            UninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest,
-                        >::new_uninitialized_serialize_test_custom_snapshot_data_blob_immortal_immovable_roots_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomSnapshotDataBlobImmortalImmovableRoots".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1946)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1946), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1946), UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest>, UniquePtrUninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest>(TestFactoryImpl::<UninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest>::new_uninitialized_serialize_test_custom_snapshot_data_blob_immortal_immovable_roots_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCustomSnapshotDataBlobImmortalImmovableRootsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_IMMORTAL_IMMOVABLE_ROOTS_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_IMMORTAL_IMMOVABLE_ROOTS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -6434,7 +5375,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CUSTOM_SNAPSHOT_DATA_BLOB_IMMORTAL_IMMOV
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestTestThatAlwaysSucceedsTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestTestThatAlwaysSucceedsTest {
@@ -6446,44 +5387,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_TEST_THAT_ALWAYS_SUCCEEDS_TEST_TEST_INFO
 
 pub unsafe fn start_uninitialized_serialize_test_test_that_always_succeeds_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_TEST_THAT_ALWAYS_SUCCEEDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestTestThatAlwaysSucceedsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestThatAlwaysSucceeds".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1974,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1974,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1974,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1974,
             ),
-            UniquePtrUninitializedSerializeTestTestThatAlwaysSucceedsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestTestThatAlwaysSucceedsTest>>(TestFactoryImplVtable::<UninitializedSerializeTestTestThatAlwaysSucceedsTest>::new_uninitialized_serialize_test_test_that_always_succeeds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestTestThatAlwaysSucceedsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestTestThatAlwaysSucceedsTest>,
+                    UniquePtrUninitializedSerializeTestTestThatAlwaysSucceedsTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestTestThatAlwaysSucceedsTest,
+                >::new_uninitialized_serialize_test_test_that_always_succeeds_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6491,15 +5427,12 @@ pub unsafe fn start_uninitialized_serialize_test_test_that_always_succeeds_test_
 impl UninitializedSerializeTestTestThatAlwaysSucceedsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_TEST_THAT_ALWAYS_SUCCEEDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_TEST_THAT_ALWAYS_SUCCEEDS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -6535,7 +5468,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_TEST_THAT_ALWAYS_SUCCEEDS_TEST_VTABLE: r
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestTestCheckThatAlwaysFailsTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestTestCheckThatAlwaysFailsTest {
@@ -6550,44 +5483,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_TEST_CHECK_THAT_ALWAYS_FAILS_TEST_TEST_I
 
 pub unsafe fn start_uninitialized_serialize_test_test_check_that_always_fails_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_TEST_CHECK_THAT_ALWAYS_FAILS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestTestCheckThatAlwaysFailsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestCheckThatAlwaysFails".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1976,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1976,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1976,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 1976,
             ),
-            UniquePtrUninitializedSerializeTestTestCheckThatAlwaysFailsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestTestCheckThatAlwaysFailsTest>>(TestFactoryImplVtable::<UninitializedSerializeTestTestCheckThatAlwaysFailsTest>::new_uninitialized_serialize_test_test_check_that_always_fails_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestTestCheckThatAlwaysFailsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestTestCheckThatAlwaysFailsTest>,
+                    UniquePtrUninitializedSerializeTestTestCheckThatAlwaysFailsTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestTestCheckThatAlwaysFailsTest,
+                >::new_uninitialized_serialize_test_test_check_that_always_fails_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6595,16 +5523,12 @@ pub unsafe fn start_uninitialized_serialize_test_test_check_that_always_fails_te
 impl UninitializedSerializeTestTestCheckThatAlwaysFailsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_TEST_CHECK_THAT_ALWAYS_FAILS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_TEST_CHECK_THAT_ALWAYS_FAILS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -6640,7 +5564,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_TEST_CHECK_THAT_ALWAYS_FAILS_TEST_VTABLE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestTestFatalTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestTestFatalTest {
@@ -6651,60 +5575,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_TEST_FATAL_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_uninitialized_serialize_test_test_fatal_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_TEST_FATAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestTestFatalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TestFatal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1981,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1981,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                1981,
-            ),
-            UniquePtrUninitializedSerializeTestTestFatalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestTestFatalTest>>(TestFactoryImplVtable::<UninitializedSerializeTestTestFatalTest>::new_uninitialized_serialize_test_test_fatal_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestFatal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1981)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1981), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 1981), UniquePtrUninitializedSerializeTestTestFatalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestTestFatalTest>, UniquePtrUninitializedSerializeTestTestFatalTest>(TestFactoryImpl::<UninitializedSerializeTestTestFatalTest>::new_uninitialized_serialize_test_test_fatal_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestTestFatalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_TEST_FATAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_TEST_FATAL_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -6739,7 +5622,8 @@ pub static UNINITIALIZED_SERIALIZE_TEST_TEST_FATAL_TEST_VTABLE: rt::Const<(
 pub unsafe fn count_builtins(isolate: *mut isolate::Isolate) -> i32 {
     // Check that we have not deserialized any additional builtin.
     rt::object!(
-        iterator = HeapObjectIterator::construct(isolate::Isolate::heap(isolate), HeapObjectsFiltering::NoFiltering)
+        iterator =
+            HeapObjectIterator::construct(isolate::Isolate::heap_mut(isolate), HeapObjectsFiltering::NoFiltering)
     );
     let mut counter: i32 = 0;
     let mut obj = HeapObjectIterator::next(iterator);
@@ -6773,7 +5657,7 @@ pub unsafe fn count_builtins(isolate: *mut isolate::Isolate) -> i32 {
 
 pub unsafe fn compile_script(
     isolate: *mut isolate::Isolate,
-    source: Handle<string::String>,
+    source: Handle<crate::src::objects::string::String>,
     script_details: *const ScriptDetails,
     cached_data: *mut AlignedCachedData,
     options: ScriptCompilerCompileOptions,
@@ -6798,7 +5682,7 @@ pub unsafe fn compile_script(
 
 pub unsafe fn compile_script_and_produce_cache(
     isolate: *mut isolate::Isolate,
-    source: Handle<string::String>,
+    source: Handle<crate::src::objects::string::String>,
     script_details: *const ScriptDetails,
     out_cached_data: *mut *mut AlignedCachedData,
     options: ScriptCompilerCompileOptions,
@@ -6817,12 +5701,7 @@ pub unsafe fn compile_script_and_produce_cache(
     .to_handle_checked();
     let _cmp = cmp_eq_impl_in_memory_cache_result(compilation_details.in_memory_cache_result, expected_lookup_result);
     rt::check!(_cmp, v8_fatal, c"compilation_details.in_memory_cache_result == expected_lookup_result");
-    rt::scoped!(
-        UniquePtrCachedData,
-        cached_data = UniquePtrCachedData::with_p(ScriptCompiler::create_code_cache(to_api_handle::<UnboundScript>(
-            DirectHandle::<Object>::from_direct_handle_shared_function_info(sfi)
-        )))
-    );
+    rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, cached_data = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(ScriptCompiler::create_code_cache(to_api_handle::<UnboundScript>(DirectHandle::<Object>::from_direct_handle_shared_function_info(sfi)))));
     let buffer = new_array::<u8>((*cached_data.arrow()).length as usize);
     mem_copy(
         buffer as *mut rt::c_void,
@@ -6839,9 +5718,7 @@ pub unsafe fn compile_script_and_produce_cache(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerWithProfilerTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerWithProfilerTest {
@@ -6854,23 +5731,30 @@ impl SerializeTestCodeSerializerWithProfilerTest {
             stress_lazy_source_positions =
                 FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).stress_lazy_source_positions, false)
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let source: *const i8 = c"1 + 1".as_ptr();
         let orig_source = Factory::new_string_from_utf8(
             isolate::Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(source),
+            string_view::from_s(source),
             AllocationType::Young,
         )
         .to_handle_checked();
         let copy_source = Factory::new_string_from_utf8(
             isolate::Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(source),
+            string_view::from_s(source),
             AllocationType::Young,
         )
         .to_handle_checked();
@@ -6879,7 +5763,7 @@ impl SerializeTestCodeSerializerWithProfilerTest {
             c"!orig_source.is_identical_to(copy_source)"
         );
         check!(
-            string::String::equals(orig_source.arrow().arrow(), copy_source.deref()),
+            crate::src::objects::string::String::equals(orig_source.arrow().arrow(), copy_source.deref()),
             c"orig_source->Equals(*copy_source)"
         );
         let mut cache: *mut AlignedCachedData = std::ptr::null_mut::<AlignedCachedData>();
@@ -6929,35 +5813,22 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_WITH_PROFILER_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_serialize_test_code_serializer_with_profiler_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_WITH_PROFILER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerWithProfilerTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerWithProfiler".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2037);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2037), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2037), UniquePtrSerializeTestCodeSerializerWithProfilerTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerWithProfilerTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerWithProfilerTest>::new_serialize_test_code_serializer_with_profiler_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerWithProfiler".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2037)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2037), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2037), UniquePtrSerializeTestCodeSerializerWithProfilerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerWithProfilerTest>, UniquePtrSerializeTestCodeSerializerWithProfilerTest>(TestFactoryImpl::<SerializeTestCodeSerializerWithProfilerTest>::new_serialize_test_code_serializer_with_profiler_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerWithProfilerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_WITH_PROFILER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_WITH_PROFILER_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -7009,13 +5880,13 @@ pub unsafe fn test_code_serializer_one_plus_one_impl(isolate: *mut isolate::Isol
     let source: *const i8 = c"1 + 1".as_ptr();
     let orig_source = Factory::new_string_from_utf8(
         isolate::Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::from_s(source),
+        string_view::from_s(source),
         AllocationType::Young,
     )
     .to_handle_checked();
     let copy_source = Factory::new_string_from_utf8(
         isolate::Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::from_s(source),
+        string_view::from_s(source),
         AllocationType::Young,
     )
     .to_handle_checked();
@@ -7024,7 +5895,7 @@ pub unsafe fn test_code_serializer_one_plus_one_impl(isolate: *mut isolate::Isol
         c"!orig_source.is_identical_to(copy_source)"
     );
     check!(
-        string::String::equals(orig_source.arrow().arrow(), copy_source.deref()),
+        crate::src::objects::string::String::equals(orig_source.arrow().arrow(), copy_source.deref()),
         c"orig_source->Equals(*copy_source)"
     );
     let mut cache: *mut AlignedCachedData = std::ptr::null_mut::<AlignedCachedData>();
@@ -7052,15 +5923,18 @@ pub unsafe fn test_code_serializer_one_plus_one_impl(isolate: *mut isolate::Isol
     let _cmp = cmp_ne_impl_tagged::<SharedFunctionInfo>(orig.deref(), copy.deref());
     rt::check!(_cmp, v8_fatal, c"*orig != *copy");
     check!(
-        string::String::equals(
-            cast::<TaggedStringUnion, Tagged<string::String>, string::String, Union<string::String, Undefined>>(
-                script::Script::source(
-                    cast::<TaggedHeapObject, Tagged<script::Script>, script::Script, HeapObject>(
-                        SharedFunctionInfo::script(copy.arrow().arrow().arrow())
-                    )
-                    .arrow()
+        crate::src::objects::string::String::equals(
+            cast::<
+                TaggedUnion<Union<crate::src::objects::string::String, Undefined>>,
+                Tagged<crate::src::objects::string::String>,
+                crate::src::objects::string::String,
+                Union<crate::src::objects::string::String, Undefined>,
+            >(script::Script::source(
+                cast::<TaggedHeapObject, Tagged<script::Script>, script::Script, HeapObject>(
+                    SharedFunctionInfo::script(copy.arrow().arrow().arrow())
                 )
-            )
+                .arrow()
+            ))
             .arrow(),
             copy_source.deref()
         ),
@@ -7112,19 +5986,12 @@ pub unsafe fn test_code_serializer_one_plus_one_impl(isolate: *mut isolate::Isol
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerOnePlusOneTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerOnePlusOneTest {
     pub unsafe fn test_body(this: *mut Self) {
-        test_code_serializer_one_plus_one_impl(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ),
-            true,
-        );
+        test_code_serializer_one_plus_one_impl(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>), true);
     }
 }
 
@@ -7132,35 +5999,22 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_serialize_test_code_serializer_one_plus_one_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerOnePlusOneTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerOnePlusOne".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2138);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2138), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2138), UniquePtrSerializeTestCodeSerializerOnePlusOneTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerOnePlusOneTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerOnePlusOneTest>::new_serialize_test_code_serializer_one_plus_one_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerOnePlusOne".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2138)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2138), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2138), UniquePtrSerializeTestCodeSerializerOnePlusOneTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerOnePlusOneTest>, UniquePtrSerializeTestCodeSerializerOnePlusOneTest>(TestFactoryImpl::<SerializeTestCodeSerializerOnePlusOneTest>::new_serialize_test_code_serializer_one_plus_one_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerOnePlusOneTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -7197,9 +6051,7 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest {
@@ -7210,12 +6062,7 @@ impl SerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest {
         );
         // We pass false because this test will create IET copies (which are
         // builtins).
-        test_code_serializer_one_plus_one_impl(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ),
-            false,
-        );
+        test_code_serializer_one_plus_one_impl(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>), false);
     }
 }
 
@@ -7225,39 +6072,24 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_INTERPRETED_FRAMES_N
 
 pub unsafe fn start_serialize_test_code_serializer_one_plus_one_with_interpreted_frames_native_stack_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_INTERPRETED_FRAMES_NATIVE_STACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerOnePlusOneWithInterpretedFramesNativeStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2144);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2144), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2144), UniquePtrSerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest>::new_serialize_test_code_serializer_one_plus_one_with_interpreted_frames_native_stack_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerOnePlusOneWithInterpretedFramesNativeStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2144)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2144), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2144), UniquePtrSerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest>, UniquePtrSerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest>(TestFactoryImpl::<SerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest>::new_serialize_test_code_serializer_one_plus_one_with_interpreted_frames_native_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerOnePlusOneWithInterpretedFramesNativeStackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_INTERPRETED_FRAMES_NATIVE_STACK_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_INTERPRETED_FRAMES_NATIVE_STACK_TEST_VTABLE);
         // See bug v8:9122
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -7295,31 +6127,27 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_INTERPRETED_FRAMES_N
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerOnePlusOneWithDebuggerTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerOnePlusOneWithDebuggerTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         set_debug_delegate(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             DUMMY_DELEGATE.p(),
         );
-        test_code_serializer_one_plus_one_impl(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ),
-            true,
-        );
+        test_code_serializer_one_plus_one_impl(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>), true);
         set_debug_delegate(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<DebugDelegate>(),
         );
@@ -7331,39 +6159,59 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_DEBUGGER_TEST_TEST_I
 
 pub unsafe fn start_serialize_test_code_serializer_one_plus_one_with_debugger_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_DEBUGGER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerOnePlusOneWithDebuggerTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerOnePlusOneWithDebugger".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2152);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2152), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2152), UniquePtrSerializeTestCodeSerializerOnePlusOneWithDebuggerTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerOnePlusOneWithDebuggerTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerOnePlusOneWithDebuggerTest>::new_serialize_test_code_serializer_one_plus_one_with_debugger_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CodeSerializerOnePlusOneWithDebugger".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                2152,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                2152,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                2152,
+            ),
+            UniquePtrSerializeTestCodeSerializerOnePlusOneWithDebuggerTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SerializeTestCodeSerializerOnePlusOneWithDebuggerTest>,
+                    UniquePtrSerializeTestCodeSerializerOnePlusOneWithDebuggerTest,
+                >(TestFactoryImpl::<
+                    SerializeTestCodeSerializerOnePlusOneWithDebuggerTest,
+                >::new_serialize_test_code_serializer_one_plus_one_with_debugger_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 pub static DUMMY_DELEGATE: rt::Global<DebugDelegate> =
-    rt::Global::new(DebugDelegate { vptr: &raw const DEBUG_DELEGATE_VTABLE.0.0.slots as *const rt::Table });
+    rt::Global::new(DebugDelegate { vptr: rt::table!(DEBUG_DELEGATE_VTABLE) });
 
 impl SerializeTestCodeSerializerOnePlusOneWithDebuggerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_DEBUGGER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_DEBUGGER_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -7400,23 +6248,28 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_DEBUGGER_TEST_VTABLE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         set_debug_delegate(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             TEST_BODY_DUMMY_DELEGATE.p(),
         );
@@ -7442,20 +6295,13 @@ impl SerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest {
             ScriptCompiler::NO_COMPILE_OPTIONS,
             InMemoryCacheResult::Miss,
         );
-        rt::scoped!(
-            UniquePtrCachedData,
-            raw_cache = make_unique_0_cached_data(
-                AlignedCachedData::data(cache),
-                AlignedCachedData::length(cache),
-                BufferPolicy::BufferNotOwned
-            )
-        );
+        rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, raw_cache = make_unique_0_cached_data(AlignedCachedData::data(cache), AlignedCachedData::length(cache), BufferPolicy::BufferNotOwned));
         check_null!(
             ScriptCompiler::start_consuming_code_cache(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
                 ),
-                UniquePtrCachedData::new_move(&raw mut raw_cache)
+                unique_ptr::<CachedData, default_delete<CachedData>>::new_move(&raw mut raw_cache)
             ),
             c"(v8::ScriptCompiler::StartConsumingCodeCache(v8_isolate(), std::move(raw_cache))) == nullptr"
         );
@@ -7483,8 +6329,8 @@ impl SerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest {
         rt::check!(_cmp, v8_fatal, c"*orig != *copy2");
         check!(!AlignedCachedData::rejected(cache), c"!cache->rejected()");
         set_debug_delegate(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<DebugDelegate>(),
         );
@@ -7500,39 +6346,26 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_BLOCK_COVERAGE_TEST_
 
 pub unsafe fn start_serialize_test_code_serializer_one_plus_one_with_block_coverage_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_BLOCK_COVERAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerOnePlusOneWithBlockCoverage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2160);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2160), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2160), UniquePtrSerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest>::new_serialize_test_code_serializer_one_plus_one_with_block_coverage_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerOnePlusOneWithBlockCoverage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2160)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2160), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2160), UniquePtrSerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest>, UniquePtrSerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest>(TestFactoryImpl::<SerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest>::new_serialize_test_code_serializer_one_plus_one_with_block_coverage_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub static TEST_BODY_DUMMY_DELEGATE: rt::Global<DebugDelegate> =
-    rt::Global::new(DebugDelegate { vptr: &raw const DEBUG_DELEGATE_VTABLE.0.0.slots as *const rt::Table });
+    rt::Global::new(DebugDelegate { vptr: rt::table!(DEBUG_DELEGATE_VTABLE) });
 
 impl SerializeTestCodeSerializerOnePlusOneWithBlockCoverageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_BLOCK_COVERAGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_BLOCK_COVERAGE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -7570,9 +6403,7 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_ONE_PLUS_ONE_WITH_BLOCK_COVERAGE_TEST_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest {
@@ -7581,12 +6412,19 @@ impl SerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest {
             enable_lazy_source_positions =
                 FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).enable_lazy_source_positions, true)
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let source: *const i8 = c"function f(x) { if (x) return 1; if (!x) return 2; return 3; } f(1);".as_ptr();
         let orig_source = FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7610,8 +6448,8 @@ impl SerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest {
             InMemoryCacheResult::Miss,
         );
         set_debug_delegate(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             SERIALIZE_TEST_CODE_SERIALIZER_LAZY_SOURCE_POSITIONS_SWITCH_TO_BLOCK_COVERAGE_TEST_TEST_BODY_DUMMY_DELEGATE
                 .p(),
@@ -7663,16 +6501,16 @@ impl SerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest {
         Debug::set_break_point_for_script(
             isolate::Isolate::debug(isolate),
             copy_script,
-            DirectHandle::<string::String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
-                isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<crate::src::objects::string::String>::from_handle_internalized_string(
+                FactoryBase::<Factory>::empty_string(isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
             &raw mut position,
             &raw mut id,
         );
         Coverage::select_mode(isolate, CoverageMode::BestEffort);
         set_debug_delegate(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<DebugDelegate>(),
         );
@@ -7689,40 +6527,25 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_LAZY_SOURCE_POSITIONS_SWITCH_TO_BLOCK_
 
 pub unsafe fn start_serialize_test_code_serializer_lazy_source_positions_switch_to_block_coverage_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_LAZY_SOURCE_POSITIONS_SWITCH_TO_BLOCK_COVERAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerLazySourcePositionsSwitchToBlockCoverage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2204);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2204), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2204), UniquePtrSerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest>::new_serialize_test_code_serializer_lazy_source_positions_switch_to_block_coverage_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerLazySourcePositionsSwitchToBlockCoverage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2204)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2204), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2204), UniquePtrSerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest>, UniquePtrSerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest>(TestFactoryImpl::<SerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest>::new_serialize_test_code_serializer_lazy_source_positions_switch_to_block_coverage_test())).0) as *mut TestFactoryBase)
     };
 }
 
-pub static SERIALIZE_TEST_CODE_SERIALIZER_LAZY_SOURCE_POSITIONS_SWITCH_TO_BLOCK_COVERAGE_TEST_TEST_BODY_DUMMY_DELEGATE: rt::Global<DebugDelegate> = rt::Global::new(DebugDelegate { vptr: &raw const DEBUG_DELEGATE_VTABLE.0.0.slots as *const rt::Table });
+pub static SERIALIZE_TEST_CODE_SERIALIZER_LAZY_SOURCE_POSITIONS_SWITCH_TO_BLOCK_COVERAGE_TEST_TEST_BODY_DUMMY_DELEGATE: rt::Global<DebugDelegate> = rt::Global::new(DebugDelegate { vptr: rt::table!(DEBUG_DELEGATE_VTABLE) });
 
 impl SerializeTestCodeSerializerLazySourcePositionsSwitchToBlockCoverageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_LAZY_SOURCE_POSITIONS_SWITCH_TO_BLOCK_COVERAGE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_LAZY_SOURCE_POSITIONS_SWITCH_TO_BLOCK_COVERAGE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -7760,18 +6583,23 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_LAZY_SOURCE_POSITIONS_SWITCH_TO_BLOCK_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerPromotedToCompilationCacheTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let source: *const i8 = c"1 + 1".as_ptr();
         let src = FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -7792,12 +6620,13 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
             Smi::from_int(0),
         );
         let default_host_defined_option_1_string: *const i8 = c"custom string".as_ptr();
-        let default_host_defined_option_1 =
-            DirectHandle::<string::String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let default_host_defined_option_1 = DirectHandle::<crate::src::objects::string::String>::from_handle(
+            FactoryBase::<Factory>::new_string_from_ascii_checked(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 default_host_defined_option_1_string,
                 AllocationType::Young,
-            ));
+            ),
+        );
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             default_host_defined_options.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             1,
@@ -7805,7 +6634,7 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
             DEFAULT_MODE,
         );
         let mut default_script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         default_script_details.host_defined_options =
@@ -7830,7 +6659,7 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
             )
         };
         let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         script_details.host_defined_options = default_script_details.host_defined_options;
@@ -7840,14 +6669,14 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
             &raw const script_details,
             LanguageMode::Sloppy,
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             CompilationCacheScriptLookupResult::toplevel_sfi(&raw const lookup_result).to_handle_checked().deref(),
             copy.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"*lookup_result.toplevel_sfi().ToHandleChecked() == *copy");
         // Lookup with strictly equal host_defined_options should succeed:
         let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         let host_defined_options = FactoryBase::<Factory>::new_fixed_array(
@@ -7865,12 +6694,13 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
             ),
             DEFAULT_MODE,
         );
-        let host_defined_option_1 =
-            DirectHandle::<string::String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let host_defined_option_1 = DirectHandle::<crate::src::objects::string::String>::from_handle(
+            FactoryBase::<Factory>::new_string_from_ascii_checked(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 default_host_defined_option_1_string,
                 AllocationType::Young,
-            ));
+            ),
+        );
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             host_defined_options.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             1,
@@ -7884,18 +6714,20 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
             &raw const script_details,
             LanguageMode::Sloppy,
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             CompilationCacheScriptLookupResult::toplevel_sfi(&raw const lookup_result).to_handle_checked().deref(),
             copy.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"*lookup_result.toplevel_sfi().ToHandleChecked() == *copy");
         // Lookup with different string with same contents should succeed:
         let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                source,
-                AllocationType::Young,
-            )),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(
+                FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    source,
+                    AllocationType::Young,
+                ),
+            ),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         script_details.host_defined_options = default_script_details.host_defined_options;
@@ -7905,18 +6737,20 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
             &raw const script_details,
             LanguageMode::Sloppy,
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             CompilationCacheScriptLookupResult::toplevel_sfi(&raw const lookup_result).to_handle_checked().deref(),
             copy.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"*lookup_result.toplevel_sfi().ToHandleChecked() == *copy");
         // Lookup with different name string should fail:
         let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"other".as_ptr(),
-                AllocationType::Young,
-            )),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(
+                FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"other".as_ptr(),
+                    AllocationType::Young,
+                ),
+            ),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         let lookup_result = CompilationCache::lookup_script(
@@ -7932,7 +6766,7 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
         );
         // Lookup with different position should fail:
         let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         script_details.line_offset = 0xFF;
@@ -7949,7 +6783,7 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
         );
         // Lookup with different position should fail:
         let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         script_details.column_offset = 0xFF;
@@ -7966,7 +6800,7 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
         );
         // Lookup with different language mode should fail:
         let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         let lookup_result = CompilationCache::lookup_script(
@@ -7987,8 +6821,10 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
             origin_options.flags(),
             c"ScriptOriginOptions().Flags() != origin_options.Flags()"
         );
-        let mut script_details =
-            ScriptDetails::with_script_name(Handle::<Object>::from_handle::<string::String>(src), origin_options);
+        let mut script_details = ScriptDetails::with_script_name(
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
+            origin_options,
+        );
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(isolate),
             src,
@@ -8002,7 +6838,7 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
         );
         // Lookup with different host_defined_options should fail:
         let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         script_details.host_defined_options =
@@ -8025,7 +6861,7 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
         );
         // Compile the script again with different options.
         let alternative_script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         let mut compilation_details = CompilationDetails::new();
@@ -8050,7 +6886,7 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
         );
         // The original script can still be found.
         let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         script_details.host_defined_options = default_script_details.host_defined_options;
@@ -8060,14 +6896,14 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
             &raw const script_details,
             LanguageMode::Sloppy,
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             CompilationCacheScriptLookupResult::toplevel_sfi(&raw const lookup_result).to_handle_checked().deref(),
             copy.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"*lookup_result.toplevel_sfi().ToHandleChecked() == *copy");
         // The new script can also be found.
         let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         let lookup_result = CompilationCache::lookup_script(
@@ -8076,7 +6912,7 @@ impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
             &raw const script_details,
             LanguageMode::Sloppy,
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             CompilationCacheScriptLookupResult::toplevel_sfi(&raw const lookup_result).to_handle_checked().deref(),
             alternative_toplevel_sfi.deref(),
         );
@@ -8093,36 +6929,23 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_PROMOTED_TO_COMPILATION_CACHE_TEST_TES
 
 pub unsafe fn start_serialize_test_code_serializer_promoted_to_compilation_cache_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_PROMOTED_TO_COMPILATION_CACHE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerPromotedToCompilationCacheTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerPromotedToCompilationCache".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2251);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2251), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2251), UniquePtrSerializeTestCodeSerializerPromotedToCompilationCacheTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerPromotedToCompilationCacheTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerPromotedToCompilationCacheTest>::new_serialize_test_code_serializer_promoted_to_compilation_cache_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerPromotedToCompilationCache".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2251)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2251), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2251), UniquePtrSerializeTestCodeSerializerPromotedToCompilationCacheTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerPromotedToCompilationCacheTest>, UniquePtrSerializeTestCodeSerializerPromotedToCompilationCacheTest>(TestFactoryImpl::<SerializeTestCodeSerializerPromotedToCompilationCacheTest>::new_serialize_test_code_serializer_promoted_to_compilation_cache_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerPromotedToCompilationCacheTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_PROMOTED_TO_COMPILATION_CACHE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_PROMOTED_TO_COMPILATION_CACHE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -8159,25 +6982,28 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_PROMOTED_TO_COMPILATION_CACHE_TEST_VTA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCompileFunctionCompilationCacheTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCompileFunctionCompilationCacheTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let i_isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let i_isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-        );
+        let isolate =
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let source: *const i8 = c"a + b".as_ptr();
         let src = v8_str(isolate, source);
         let resource_name = v8_str(isolate, c"test".as_ptr());
         let i_src = Utils::open_handle_ptr(Local::<String>::deref(&raw const src));
-        let mut i_resource_name = Utils::open_handle_ptr(Local::<String>::deref(&raw const resource_name));
+        let i_resource_name = Utils::open_handle_ptr(Local::<String>::deref(&raw const resource_name));
         let host_defined_options = PrimitiveArray::make(isolate, 1);
         let sym = Symbol::make(isolate, v8_str(isolate, c"hdo".as_ptr()));
         PrimitiveArray::set(
@@ -8186,7 +7012,7 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             0,
             Local::<Primitive>::from_local_symbol(sym),
         );
-        let mut i_host_defined_options = FactoryBase::<Factory>::new_fixed_array(
+        let i_host_defined_options = FactoryBase::<Factory>::new_fixed_array(
             isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
             1,
             AllocationType::Young,
@@ -8213,35 +7039,38 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
                 Local::<Data>::from_local_primitive_array(host_defined_options)
             )
         );
-        rt::object!(
-            raw_args = VectorStrAllocator::construct_from_initializer_list(initializer_list::<*const i8> {
-                __begin: &[c"a".as_ptr(), c"b".as_ptr()] as *const [*const i8; 2] as *const *const i8,
-                __size: 2
-            })
+        rt::scoped!(
+            vector<*const i8, allocator<*const i8>>,
+            raw_args =
+                vector::<*const i8, allocator<*const i8>>::from_initializer_list(initializer_list::<*const i8>::of(&[
+                    c"a".as_ptr(),
+                    c"b".as_ptr()
+                ]))
         );
-        rt::scoped!(VectorStringLocalAllocator, args = VectorStringLocalAllocator::new());
+        rt::scoped!(VectorStringLocal, args = VectorStringLocal::new());
         let mut i: usize = 0;
-        while i < VectorStrAllocator::size(raw_args) {
-            VectorStringLocalAllocator::push_back_move_move(
+        while i < vector::<*const i8, allocator<*const i8>>::size(&raw const raw_args) {
+            VectorStringLocal::push_back_move(
                 &raw mut args,
-                v8_str(isolate, *VectorStrAllocator::index(raw_args, i)),
+                v8_str(isolate, *vector::<*const i8, allocator<*const i8>>::index_mut(&raw mut raw_args, i)),
             );
             i += 1;
         }
-        let mut i_args = FactoryBase::<Factory>::new_fixed_array(
+        let i_args = FactoryBase::<Factory>::new_fixed_array(
             isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-            VectorStringLocalAllocator::size(&raw const args) as u32,
+            VectorStringLocal::size(&raw const args) as u32,
             AllocationType::Young,
             AllocationHint::new(),
         );
         let mut i: usize = 0;
-        while i < VectorStrAllocator::size(raw_args) {
-            let arg =
-                DirectHandle::<string::String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        while i < vector::<*const i8, allocator<*const i8>>::size(&raw const raw_args) {
+            let arg = DirectHandle::<crate::src::objects::string::String>::from_handle(
+                FactoryBase::<Factory>::new_string_from_ascii_checked(
                     isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                    *VectorStrAllocator::index(raw_args, i),
+                    *vector::<*const i8, allocator<*const i8>>::index_mut(&raw mut raw_args, i),
                     AllocationType::Young,
-                ));
+                ),
+            );
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 i_args.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
@@ -8262,7 +7091,18 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
                     std::ptr::null_mut::<ConsumeCodeCacheTask>()
                 )
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, VectorStringLocalAllocator::size(&raw const args), VectorStringLocalAllocator::data(&raw mut args), 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::EAGER_COMPILE, NoCacheReason::NoCacheNoReason));
+            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                &raw mut script_source,
+                VectorStringLocal::size(&raw const args),
+                VectorStringLocal::data_mut(&raw mut args),
+                0,
+                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ScriptCompiler::EAGER_COMPILE,
+                NoCacheReason::NoCacheNoReason,
+            ));
             cache = ScriptCompiler::create_code_cache_for_function(fun);
             let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
                 Utils::open_direct_handle_function(Local::<Function>::deref(&raw const fun)),
@@ -8279,42 +7119,54 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
                 script_source =
                     ScriptCompilerSource::with_origin(src, origin, cache, std::ptr::null_mut::<ConsumeCodeCacheTask>())
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, VectorStringLocalAllocator::size(&raw const args), VectorStringLocalAllocator::data(&raw mut args), 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::CONSUME_CODE_CACHE, NoCacheReason::NoCacheNoReason));
+            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                &raw mut script_source,
+                VectorStringLocal::size(&raw const args),
+                VectorStringLocal::data_mut(&raw mut args),
+                0,
+                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ScriptCompiler::CONSUME_CODE_CACHE,
+                NoCacheReason::NoCacheNoReason,
+            ));
             let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
                 Utils::open_direct_handle_function(Local::<Function>::deref(&raw const fun)),
             );
-            let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+            let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
                 JSFunction::shared(js_function.arrow().arrow().arrow()),
                 sfi.deref(),
             );
             rt::check!(_cmp, v8_fatal, c"js_function->shared() == *sfi");
         }
-        let copy_script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure {
-            i_resource_name: &raw mut i_resource_name,
-            i_args: &raw mut i_args,
-            i_host_defined_options: &raw mut i_host_defined_options,
+        let copy_script_details = move |origin_options: ScriptOriginOptions| -> ScriptDetails {
+            let mut script_details = ScriptDetails::with_script_name(
+                Handle::<Object>::from_handle::<crate::src::objects::string::String>(i_resource_name),
+                origin_options,
+            );
+            script_details.wrapped_arguments = MaybeHandle::<FixedArray>::from_handle::<FixedArray>(i_args);
+            script_details.host_defined_options =
+                MaybeHandle::<Object>::from_handle::<FixedArray>(i_host_defined_options);
+            script_details
         };
         // Lookup with the same wrapped arguments should succeed.
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(i_isolate),
             i_src,
             &raw const script_details,
             LanguageMode::Sloppy,
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             CompilationCacheScriptLookupResult::toplevel_sfi(&raw const lookup_result).to_handle_checked().deref(),
             sfi.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"*lookup_result.toplevel_sfi().ToHandleChecked() == *sfi");
         // Lookup with empty wrapped arguments and host-defined options should fail:
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         script_details.wrapped_arguments = MaybeHandle::<FixedArray>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(i_isolate),
@@ -8334,21 +7186,27 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             AllocationType::Young,
             AllocationHint::new(),
         );
-        let arg_1 = DirectHandle::<string::String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
-            isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-            c"a".as_ptr(),
-            AllocationType::Young,
-        ));
-        let arg_2 = DirectHandle::<string::String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
-            isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-            c"b".as_ptr(),
-            AllocationType::Young,
-        ));
-        let arg_3 = DirectHandle::<string::String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
-            isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-            c"c".as_ptr(),
-            AllocationType::Young,
-        ));
+        let arg_1 = DirectHandle::<crate::src::objects::string::String>::from_handle(
+            FactoryBase::<Factory>::new_string_from_ascii_checked(
+                isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+                c"a".as_ptr(),
+                AllocationType::Young,
+            ),
+        );
+        let arg_2 = DirectHandle::<crate::src::objects::string::String>::from_handle(
+            FactoryBase::<Factory>::new_string_from_ascii_checked(
+                isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+                c"b".as_ptr(),
+                AllocationType::Young,
+            ),
+        );
+        let arg_3 = DirectHandle::<crate::src::objects::string::String>::from_handle(
+            FactoryBase::<Factory>::new_string_from_ascii_checked(
+                isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+                c"c".as_ptr(),
+                AllocationType::Young,
+            ),
+        );
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             new_args.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
@@ -8367,10 +7225,8 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             TaggedObject::from_tagged_impl(arg_3.deref().base.base),
             DEFAULT_MODE,
         );
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         script_details.wrapped_arguments = MaybeHandle::<FixedArray>::from_handle::<FixedArray>(new_args);
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(i_isolate),
@@ -8400,10 +7256,8 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             TaggedObject::from_tagged_impl(new_sym.deref().base.base),
             DEFAULT_MODE,
         );
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         script_details.host_defined_options = MaybeHandle::<Object>::from_handle::<FixedArray>(new_options);
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(i_isolate),
@@ -8417,10 +7271,8 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             c"lookup_result.script().is_null() && lookup_result.toplevel_sfi().is_null()"
         );
         // Lookup with different string with same contents should succeed:
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         let new_src = FactoryBase::<Factory>::new_string_from_ascii_checked(
             isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
             source,
@@ -8432,16 +7284,14 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             &raw const script_details,
             LanguageMode::Sloppy,
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             CompilationCacheScriptLookupResult::toplevel_sfi(&raw const lookup_result).to_handle_checked().deref(),
             sfi.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"*lookup_result.toplevel_sfi().ToHandleChecked() == *sfi");
         // Lookup with different content should fail;
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         let new_src = FactoryBase::<Factory>::new_string_from_ascii_checked(
             isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
             c"a + b + 1".as_ptr(),
@@ -8459,11 +7309,9 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             c"lookup_result.script().is_null() && lookup_result.toplevel_sfi().is_null()"
         );
         // Lookup with different name string should fail:
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
-        script_details.name_obj = MaybeHandle::<Object>::from_handle::<string::String>(
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
+        script_details.name_obj = MaybeHandle::<Object>::from_handle::<crate::src::objects::string::String>(
             FactoryBase::<Factory>::new_string_from_ascii_checked(
                 isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                 c"other".as_ptr(),
@@ -8482,10 +7330,8 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             c"lookup_result.script().is_null() && lookup_result.toplevel_sfi().is_null()"
         );
         // Lookup with different position should fail:
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         script_details.line_offset = 0xFF;
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(i_isolate),
@@ -8499,10 +7345,8 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             c"lookup_result.script().is_null() && lookup_result.toplevel_sfi().is_null()"
         );
         // Lookup with different position should fail:
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         script_details.column_offset = 0xFF;
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(i_isolate),
@@ -8516,10 +7360,8 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             c"lookup_result.script().is_null() && lookup_result.toplevel_sfi().is_null()"
         );
         // Lookup with different language mode should fail:
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(i_isolate),
             i_src,
@@ -8538,10 +7380,7 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             origin_options.flags(),
             c"ScriptOriginOptions().Flags() != origin_options.Flags()"
         );
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            origin_options,
-        );
+        let mut script_details: ScriptDetails = copy_script_details(origin_options);
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(i_isolate),
             i_src,
@@ -8588,7 +7427,18 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
                     std::ptr::null_mut::<ConsumeCodeCacheTask>()
                 )
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, VectorStringLocalAllocator::size(&raw const args), VectorStringLocalAllocator::data(&raw mut args), 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::NO_COMPILE_OPTIONS, NoCacheReason::NoCacheNoReason));
+            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                &raw mut script_source,
+                VectorStringLocal::size(&raw const args),
+                VectorStringLocal::data_mut(&raw mut args),
+                0,
+                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ScriptCompiler::NO_COMPILE_OPTIONS,
+                NoCacheReason::NoCacheNoReason,
+            ));
             let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
                 Utils::open_direct_handle_function(Local::<Function>::deref(&raw const fun)),
             );
@@ -8600,17 +7450,15 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             rt::check!(_cmp, v8_fatal, c"*other_sfi != *sfi");
         }
         // The original script can still be found.
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(i_isolate),
             i_src,
             &raw const script_details,
             LanguageMode::Sloppy,
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             CompilationCacheScriptLookupResult::toplevel_sfi(&raw const lookup_result).to_handle_checked().deref(),
             sfi.deref(),
         );
@@ -8629,10 +7477,8 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             TaggedObject::from_tagged_impl(i_other_sym.deref().base.base),
             DEFAULT_MODE,
         );
-        let mut script_details = SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure::call(
-            &raw const copy_script_details,
-            ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-        );
+        let mut script_details: ScriptDetails =
+            copy_script_details(ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false));
         script_details.host_defined_options = MaybeHandle::<Object>::from_handle::<FixedArray>(other_options);
         let lookup_result = CompilationCache::lookup_script(
             isolate::Isolate::compilation_cache(i_isolate),
@@ -8640,7 +7486,7 @@ impl SerializeTestCompileFunctionCompilationCacheTest {
             &raw const script_details,
             LanguageMode::Sloppy,
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             CompilationCacheScriptLookupResult::toplevel_sfi(&raw const lookup_result).to_handle_checked().deref(),
             other_sfi.deref(),
         );
@@ -8653,57 +7499,22 @@ pub static SERIALIZE_TEST_COMPILE_FUNCTION_COMPILATION_CACHE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_serialize_test_compile_function_compilation_cache_test_test_info() {
     *SERIALIZE_TEST_COMPILE_FUNCTION_COMPILATION_CACHE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCompileFunctionCompilationCacheTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CompileFunctionCompilationCache".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2415);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2415), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2415), UniquePtrSerializeTestCompileFunctionCompilationCacheTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCompileFunctionCompilationCacheTest>>(TestFactoryImplVtable::<SerializeTestCompileFunctionCompilationCacheTest>::new_serialize_test_compile_function_compilation_cache_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionCompilationCache".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2415)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2415), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2415), UniquePtrSerializeTestCompileFunctionCompilationCacheTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCompileFunctionCompilationCacheTest>, UniquePtrSerializeTestCompileFunctionCompilationCacheTest>(TestFactoryImpl::<SerializeTestCompileFunctionCompilationCacheTest>::new_serialize_test_compile_function_compilation_cache_test())).0) as *mut TestFactoryBase)
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure {
-    pub i_resource_name: *mut Handle<string::String>,
-    pub i_args: *mut Handle<FixedArray>,
-    pub i_host_defined_options: *mut Handle<FixedArray>,
-}
-
-impl SerializeTestCompileFunctionCompilationCacheTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, origin_options: ScriptOriginOptions) -> ScriptDetails {
-        let mut script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(*(*this).i_resource_name),
-            origin_options,
-        );
-        script_details.wrapped_arguments = MaybeHandle::<FixedArray>::from_handle::<FixedArray>(*(*this).i_args);
-        script_details.host_defined_options =
-            MaybeHandle::<Object>::from_handle::<FixedArray>(*(*this).i_host_defined_options);
-        script_details
-    }
 }
 
 impl SerializeTestCompileFunctionCompilationCacheTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_COMPILE_FUNCTION_COMPILATION_CACHE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_COMPILE_FUNCTION_COMPILATION_CACHE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -8739,30 +7550,35 @@ pub static SERIALIZE_TEST_COMPILE_FUNCTION_COMPILATION_CACHE_TEST_VTABLE: rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerInternalizedStringTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerInternalizedStringTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let source: *const i8 = c"'string1'".as_ptr();
         let orig_source = Factory::new_string_from_utf8(
             isolate::Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(source),
+            string_view::from_s(source),
             AllocationType::Young,
         )
         .to_handle_checked();
         let copy_source = Factory::new_string_from_utf8(
             isolate::Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(source),
+            string_view::from_s(source),
             AllocationType::Young,
         )
         .to_handle_checked();
@@ -8771,7 +7587,7 @@ impl SerializeTestCodeSerializerInternalizedStringTest {
             c"!orig_source.is_identical_to(copy_source)"
         );
         check!(
-            string::String::equals(orig_source.arrow().arrow(), copy_source.deref()),
+            crate::src::objects::string::String::equals(orig_source.arrow().arrow(), copy_source.deref()),
             c"orig_source->Equals(*copy_source)"
         );
         let global = DirectHandle::<JSObject>::with_object(
@@ -8828,15 +7644,18 @@ impl SerializeTestCodeSerializerInternalizedStringTest {
         let _cmp = cmp_ne_impl_tagged::<SharedFunctionInfo>(orig.deref(), copy.deref());
         rt::check!(_cmp, v8_fatal, c"*orig != *copy");
         check!(
-            string::String::equals(
-                cast::<TaggedStringUnion, Tagged<string::String>, string::String, Union<string::String, Undefined>>(
-                    script::Script::source(
-                        cast::<TaggedHeapObject, Tagged<script::Script>, script::Script, HeapObject>(
-                            SharedFunctionInfo::script(copy.arrow().arrow().arrow())
-                        )
-                        .arrow()
+            crate::src::objects::string::String::equals(
+                cast::<
+                    TaggedUnion<Union<crate::src::objects::string::String, Undefined>>,
+                    Tagged<crate::src::objects::string::String>,
+                    crate::src::objects::string::String,
+                    Union<crate::src::objects::string::String, Undefined>,
+                >(script::Script::source(
+                    cast::<TaggedHeapObject, Tagged<script::Script>, script::Script, HeapObject>(
+                        SharedFunctionInfo::script(copy.arrow().arrow().arrow())
                     )
-                )
+                    .arrow()
+                ))
                 .arrow(),
                 copy_source.deref()
             ),
@@ -8866,15 +7685,23 @@ impl SerializeTestCodeSerializerInternalizedStringTest {
         )
         .to_handle_checked();
         check!(orig_result.is_identical_to::<Object>(copy_result), c"orig_result.is_identical_to(copy_result)");
-        let expected =
-            DirectHandle::<string::String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let expected = DirectHandle::<crate::src::objects::string::String>::from_handle(
+            FactoryBase::<Factory>::new_string_from_ascii_checked(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 c"string1".as_ptr(),
                 AllocationType::Young,
-            ));
+            ),
+        );
         check!(
-            string::String::equals(
-                cast::<Handle<Object>, Handle<string::String>, string::String, Object>(copy_result).arrow().arrow(),
+            crate::src::objects::string::String::equals(
+                cast::<
+                    Handle<Object>,
+                    Handle<crate::src::objects::string::String>,
+                    crate::src::objects::string::String,
+                    Object,
+                >(copy_result)
+                .arrow()
+                .arrow(),
                 expected.deref()
             ),
             c"Cast<String>(copy_result)->Equals(*expected)"
@@ -8892,35 +7719,22 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_INTERNALIZED_STRING_TEST_TEST_INFO: rt
 
 pub unsafe fn start_serialize_test_code_serializer_internalized_string_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_INTERNALIZED_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerInternalizedStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerInternalizedString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2667);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2667), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2667), UniquePtrSerializeTestCodeSerializerInternalizedStringTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerInternalizedStringTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerInternalizedStringTest>::new_serialize_test_code_serializer_internalized_string_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerInternalizedString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2667)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2667), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2667), UniquePtrSerializeTestCodeSerializerInternalizedStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerInternalizedStringTest>, UniquePtrSerializeTestCodeSerializerInternalizedStringTest>(TestFactoryImpl::<SerializeTestCodeSerializerInternalizedStringTest>::new_serialize_test_code_serializer_internalized_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerInternalizedStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_INTERNALIZED_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_INTERNALIZED_STRING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -8956,44 +7770,37 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_INTERNALIZED_STRING_TEST_VTABLE: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerLargeCodeObjectTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerLargeCodeObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         rt::object!(
-            basic_string<i8>,
+            string,
             source = construct_source(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"var j=1; if (j == 0) {".as_ptr(),
-                    __size: 22,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"for (let i of Object.prototype) for (let k = 0; k < 0; ++k);".as_ptr(),
-                    __size: 60,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"} j=7; j".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData
-                },
+                string_view::of(c"var j=1; if (j == 0) {"),
+                string_view::of(c"for (let i of Object.prototype) for (let k = 0; k < 0; ++k);"),
+                string_view::of(c"} j=7; j"),
                 2000
             )
         );
         let source_str = Factory::new_string_from_utf8(
             isolate::Isolate::factory(isolate),
-            <basic_string<i8>>::to_string_view(source),
+            string::to_string_view(source),
             AllocationType::Young,
         )
         .to_handle_checked();
@@ -9014,7 +7821,7 @@ impl SerializeTestCodeSerializerLargeCodeObjectTest {
         );
         // The object may end up in LO_SPACE or TRUSTED_LO_SPACE depending on whether
         // the sandbox is enabled.
-        check!(Heap::in_space(isolate::Isolate::heap(isolate), SharedFunctionInfo::abstract_code(orig.arrow().arrow().arrow(), isolate).base, AllocationSpace::LO_SPACE) || Heap::in_space(isolate::Isolate::heap(isolate), SharedFunctionInfo::abstract_code(orig.arrow().arrow().arrow(), isolate).base, AllocationSpace::TRUSTED_LO_SPACE), c"isolate->heap()->InSpace(orig->abstract_code(isolate), LO_SPACE) || isolate->heap()->InSpace(orig->abstract_code(isolate), TRUSTED_LO_SPACE)");
+        check!(Heap::in_space(isolate::Isolate::heap_mut(isolate), SharedFunctionInfo::abstract_code(orig.arrow().arrow().arrow(), isolate).base, AllocationSpace::LO_SPACE) || Heap::in_space(isolate::Isolate::heap_mut(isolate), SharedFunctionInfo::abstract_code(orig.arrow().arrow().arrow(), isolate).base, AllocationSpace::TRUSTED_LO_SPACE), c"isolate->heap()->InSpace(orig->abstract_code(isolate), LO_SPACE) || isolate->heap()->InSpace(orig->abstract_code(isolate), TRUSTED_LO_SPACE)");
         let copy: DirectHandle<SharedFunctionInfo> = {
             rt::object!(no_compile_expected = DisallowCompilation::construct_with_isolate(isolate));
             compile_script(
@@ -9069,35 +7876,22 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_LARGE_CODE_OBJECT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_serialize_test_code_serializer_large_code_object_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_LARGE_CODE_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerLargeCodeObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerLargeCodeObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2728);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2728), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2728), UniquePtrSerializeTestCodeSerializerLargeCodeObjectTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerLargeCodeObjectTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerLargeCodeObjectTest>::new_serialize_test_code_serializer_large_code_object_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerLargeCodeObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2728)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2728), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2728), UniquePtrSerializeTestCodeSerializerLargeCodeObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerLargeCodeObjectTest>, UniquePtrSerializeTestCodeSerializerLargeCodeObjectTest>(TestFactoryImpl::<SerializeTestCodeSerializerLargeCodeObjectTest>::new_serialize_test_code_serializer_large_code_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerLargeCodeObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_LARGE_CODE_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_LARGE_CODE_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -9133,78 +7927,74 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_LARGE_CODE_OBJECT_TEST_VTABLE: rt::Con
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() {
             return;
         }
-        if !(*V8_FLAGS.p()).compact.to_bool() {
+        if !V8_FLAGS.compact.to_bool() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
         FlagValue::<*const i8>::set(&raw mut (*V8_FLAGS.p()).turbo_filter, c"NOTHING".as_ptr());
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = isolate::Isolate::heap(isolate);
+        let heap = isolate::Isolate::heap_mut(isolate);
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         rt::object!(
-            basic_string<i8>,
+            string,
             source = construct_source(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"var j=1; if (j == 0) {".as_ptr(),
-                    __size: 22,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"for (var i = 0; i < Object.prototype; i++);".as_ptr(),
-                    __size: 43,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"} j=7; var s = 'happy_hippo'; j".as_ptr(),
-                    __size: 31,
-                    _of: std::marker::PhantomData
-                },
+                string_view::of(c"var j=1; if (j == 0) {"),
+                string_view::of(c"for (var i = 0; i < Object.prototype; i++);"),
+                string_view::of(c"} j=7; var s = 'happy_hippo'; j"),
                 20000
             )
         );
         let source_str = Factory::new_string_from_utf8(
             isolate::Isolate::factory(isolate),
-            <basic_string<i8>>::to_string_view(source),
+            string::to_string_view(source),
             AllocationType::Young,
         )
         .to_handle_checked();
         // Create a string on an evacuation candidate in old space.
-        let moving_object: DirectHandle<string::String>;
+        let moving_object: DirectHandle<crate::src::objects::string::String>;
         let ec_page: *mut NormalPage;
         {
             let _always_allocate = rt::scoped(AlwaysAllocateScopeForTesting::new(heap));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_full_space(Heap::old_space(heap) as *mut PagedSpace);
-            moving_object = DirectHandle::<string::String>::from_handle(Factory::internalize_string_string(
-                isolate::Isolate::factory(isolate),
-                FactoryBase::<Factory>::new_string_from_ascii_checked(
-                    isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    c"happy_hippo".as_ptr(),
-                    AllocationType::Young,
-                ),
-            ));
+            TestWithHeapInternals::simulate_full_space(Heap::old_space(heap) as *mut PagedSpace);
+            moving_object =
+                DirectHandle::<crate::src::objects::string::String>::from_handle(Factory::internalize_string_string(
+                    isolate::Isolate::factory(isolate),
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                        isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        c"happy_hippo".as_ptr(),
+                        AllocationType::Young,
+                    ),
+                ));
             ec_page = NormalPage::from_heap_object(moving_object.deref().base);
         }
         let global = DirectHandle::<JSObject>::with_object(
@@ -9226,13 +8016,16 @@ impl SerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest {
         // the sandbox is enabled.
         check!(Heap::in_space(heap, SharedFunctionInfo::abstract_code(orig.arrow().arrow().arrow(), isolate).base, AllocationSpace::LO_SPACE) || Heap::in_space(heap, SharedFunctionInfo::abstract_code(orig.arrow().arrow().arrow(), isolate).base, AllocationSpace::TRUSTED_LO_SPACE), c"heap->InSpace(orig->abstract_code(isolate), LO_SPACE) || heap->InSpace(orig->abstract_code(isolate), TRUSTED_LO_SPACE)");
         // Pretend that incremental marking is on when deserialization begins.
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::force_evacuation_candidate(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, ec_page);
+        TestWithHeapInternals::force_evacuation_candidate(this as *mut TestWithHeapInternals, ec_page);
         HeapInternalsBase::simulate_incremental_marking(this as *mut HeapInternalsBase, heap, false);
         let marking = Heap::incremental_marking(heap);
         check!(IncrementalMarking::black_allocation(marking), c"marking->black_allocation()");
         check!(IncrementalMarking::is_compacting(marking), c"marking->IsCompacting()");
         check!(
-            MarkCompactCollector::is_on_evacuation_candidate(TaggedMaybeObject::from_tagged::<string::String>(
+            MarkCompactCollector::is_on_evacuation_candidate(TaggedUnion::<
+                MaybeObject,
+                TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>,
+            >::from_tagged::<crate::src::objects::string::String>(
                 moving_object.deref()
             )),
             c"MarkCompactCollector::IsOnEvacuationCandidate(*moving_object)"
@@ -9296,36 +8089,23 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_LARGE_CODE_OBJECT_WITH_INCREMENTAL_MAR
 
 pub unsafe fn start_serialize_test_code_serializer_large_code_object_with_incremental_marking_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_LARGE_CODE_OBJECT_WITH_INCREMENTAL_MARKING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerLargeCodeObjectWithIncrementalMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2779);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2779), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2779), UniquePtrSerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest>::new_serialize_test_code_serializer_large_code_object_with_incremental_marking_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerLargeCodeObjectWithIncrementalMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2779)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2779), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2779), UniquePtrSerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest>, UniquePtrSerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest>(TestFactoryImpl::<SerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest>::new_serialize_test_code_serializer_large_code_object_with_incremental_marking_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerLargeCodeObjectWithIncrementalMarkingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_LARGE_CODE_OBJECT_WITH_INCREMENTAL_MARKING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_LARGE_CODE_OBJECT_WITH_INCREMENTAL_MARKING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -9363,68 +8143,49 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_LARGE_CODE_OBJECT_WITH_INCREMENTAL_MAR
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerLargeStringsTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerLargeStringsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let f = isolate::Isolate::factory(isolate);
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         rt::object!(
-            basic_string<i8>,
+            string,
             source_s = construct_source(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"var s = \"".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"abcdef".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"\";".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData
-                },
+                string_view::of(c"var s = \""),
+                string_view::of(c"abcdef"),
+                string_view::of(c"\";"),
                 1000000
             )
         );
         rt::object!(
-            basic_string<i8>,
+            string,
             source_t = construct_source(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"var t = \"".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"uvwxyz".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"\"; s + t".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData
-                },
+                string_view::of(c"var t = \""),
+                string_view::of(c"uvwxyz"),
+                string_view::of(c"\"; s + t"),
                 999999
             )
         );
         let source_str = FactoryBase::<Factory>::new_cons_string_left_handle(
             f as *mut FactoryBase<Factory>,
-            Factory::new_string_from_utf8(f, <basic_string<i8>>::to_string_view(source_s), AllocationType::Young)
+            Factory::new_string_from_utf8(f, string::to_string_view(source_s), AllocationType::Young)
                 .to_handle_checked(),
-            Factory::new_string_from_utf8(f, <basic_string<i8>>::to_string_view(source_t), AllocationType::Young)
+            Factory::new_string_from_utf8(f, string::to_string_view(source_t), AllocationType::Young)
                 .to_handle_checked(),
             AllocationType::Young,
         )
@@ -9482,11 +8243,16 @@ impl SerializeTestCodeSerializerLargeStringsTest {
         );
         let _cmp = cmp_eq_impl_i32_2(
             6 * 1999999,
-            string::String::length(
-                cast::<DirectHandle<Object>, DirectHandle<string::String>, string::String, Object>(copy_result)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+            crate::src::objects::string::String::length(
+                cast::<
+                    DirectHandle<Object>,
+                    DirectHandle<crate::src::objects::string::String>,
+                    crate::src::objects::string::String,
+                    Object,
+                >(copy_result)
+                .arrow()
+                .arrow()
+                .arrow(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"6 * 1999999 == Cast<String>(copy_result)->length()");
@@ -9498,11 +8264,11 @@ impl SerializeTestCodeSerializerLargeStringsTest {
                 c"s".as_ptr(),
                 AllocationType::Young,
             )),
-            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+            AllowAllocation::new(true),
         ));
         check!(
             Heap::in_space(
-                isolate::Isolate::heap(isolate),
+                isolate::Isolate::heap_mut(isolate),
                 cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(property.deref_object()),
                 AllocationSpace::LO_SPACE
             ),
@@ -9516,11 +8282,11 @@ impl SerializeTestCodeSerializerLargeStringsTest {
                 c"t".as_ptr(),
                 AllocationType::Young,
             )),
-            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+            AllowAllocation::new(true),
         ));
         check!(
             Heap::in_space(
-                isolate::Isolate::heap(isolate),
+                isolate::Isolate::heap_mut(isolate),
                 cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(property.deref_object()),
                 AllocationSpace::LO_SPACE
             ),
@@ -9539,35 +8305,22 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_LARGE_STRINGS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_serialize_test_code_serializer_large_strings_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_LARGE_STRINGS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerLargeStringsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerLargeStrings".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2860);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2860), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2860), UniquePtrSerializeTestCodeSerializerLargeStringsTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerLargeStringsTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerLargeStringsTest>::new_serialize_test_code_serializer_large_strings_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerLargeStrings".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2860)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2860), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2860), UniquePtrSerializeTestCodeSerializerLargeStringsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerLargeStringsTest>, UniquePtrSerializeTestCodeSerializerLargeStringsTest>(TestFactoryImpl::<SerializeTestCodeSerializerLargeStringsTest>::new_serialize_test_code_serializer_large_strings_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerLargeStringsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_LARGE_STRINGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_LARGE_STRINGS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -9603,96 +8356,62 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_LARGE_STRINGS_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerThreeBigStringsTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerThreeBigStringsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let f = isolate::Isolate::factory(isolate);
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let length_of_a = MAX_REGULAR_HEAP_OBJECT_SIZE * 2;
         let length_of_b = MAX_REGULAR_HEAP_OBJECT_SIZE / 2;
         let length_of_c = MAX_REGULAR_HEAP_OBJECT_SIZE / 2;
         rt::object!(
-            basic_string<i8>,
+            string,
             source_a = construct_source(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"var a = \"".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"a".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"\";".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData
-                },
+                string_view::of(c"var a = \""),
+                string_view::of(c"a"),
+                string_view::of(c"\";"),
                 length_of_a
             )
         );
-        let source_a_str =
-            Factory::new_string_from_utf8(f, <basic_string<i8>>::to_string_view(source_a), AllocationType::Young)
-                .to_handle_checked();
+        let source_a_str = Factory::new_string_from_utf8(f, string::to_string_view(source_a), AllocationType::Young)
+            .to_handle_checked();
         rt::object!(
-            basic_string<i8>,
+            string,
             source_b = construct_source(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"var b = \"".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"b".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"\";".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData
-                },
+                string_view::of(c"var b = \""),
+                string_view::of(c"b"),
+                string_view::of(c"\";"),
                 length_of_b
             )
         );
-        let source_b_str =
-            Factory::new_string_from_utf8(f, <basic_string<i8>>::to_string_view(source_b), AllocationType::Young)
-                .to_handle_checked();
+        let source_b_str = Factory::new_string_from_utf8(f, string::to_string_view(source_b), AllocationType::Young)
+            .to_handle_checked();
         rt::object!(
-            basic_string<i8>,
+            string,
             source_c = construct_source(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"var c = \"".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"c".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"\";".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData
-                },
+                string_view::of(c"var c = \""),
+                string_view::of(c"c"),
+                string_view::of(c"\";"),
                 length_of_c
             )
         );
-        let source_c_str =
-            Factory::new_string_from_utf8(f, <basic_string<i8>>::to_string_view(source_c), AllocationType::Young)
-                .to_handle_checked();
+        let source_c_str = Factory::new_string_from_utf8(f, string::to_string_view(source_c), AllocationType::Young)
+            .to_handle_checked();
         let source_str = FactoryBase::<Factory>::new_cons_string_left_handle(
             f as *mut FactoryBase<Factory>,
             FactoryBase::<Factory>::new_cons_string_left_handle(
@@ -9756,13 +8475,16 @@ impl SerializeTestCodeSerializerThreeBigStringsTest {
         )));
         let mut result = Value::int32_value(
             Local::<Value>::arrow(&compile_run_isolate_str(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 c"(a + b).length".as_ptr(),
             )),
-            Isolate::get_current_context(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_current_context(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
         );
         check_eq!(
@@ -9772,13 +8494,16 @@ impl SerializeTestCodeSerializerThreeBigStringsTest {
         );
         result = Value::int32_value(
             Local::<Value>::arrow(&compile_run_isolate_str(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 c"(b + c).length".as_ptr(),
             )),
-            Isolate::get_current_context(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_current_context(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
         );
         check_eq!(
@@ -9786,16 +8511,19 @@ impl SerializeTestCodeSerializerThreeBigStringsTest {
             Maybe::<i32>::from_just(&raw const result),
             c"length_of_b + length_of_c == result.FromJust()"
         );
-        let heap = isolate::Isolate::heap(isolate);
+        let heap = isolate::Isolate::heap_mut(isolate);
         let mut result_str = MaybeLocal::<String>::to_local_checked(&mut Value::to_string(
             Local::<Value>::arrow(&compile_run_isolate_str(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 c"a".as_ptr(),
             )),
-            Isolate::get_current_context(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_current_context(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
         ));
         check!(
@@ -9808,13 +8536,16 @@ impl SerializeTestCodeSerializerThreeBigStringsTest {
         );
         result_str = MaybeLocal::<String>::to_local_checked(&mut Value::to_string(
             Local::<Value>::arrow(&compile_run_isolate_str(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 c"b".as_ptr(),
             )),
-            Isolate::get_current_context(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_current_context(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
         ));
         check!(
@@ -9827,13 +8558,16 @@ impl SerializeTestCodeSerializerThreeBigStringsTest {
         );
         result_str = MaybeLocal::<String>::to_local_checked(&mut Value::to_string(
             Local::<Value>::arrow(&compile_run_isolate_str(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 c"c".as_ptr(),
             )),
-            Isolate::get_current_context(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_current_context(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
         ));
         check!(
@@ -9856,35 +8590,22 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_THREE_BIG_STRINGS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_serialize_test_code_serializer_three_big_strings_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_THREE_BIG_STRINGS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerThreeBigStringsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerThreeBigStrings".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2919);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2919), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2919), UniquePtrSerializeTestCodeSerializerThreeBigStringsTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerThreeBigStringsTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerThreeBigStringsTest>::new_serialize_test_code_serializer_three_big_strings_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerThreeBigStrings".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2919)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2919), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 2919), UniquePtrSerializeTestCodeSerializerThreeBigStringsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerThreeBigStringsTest>, UniquePtrSerializeTestCodeSerializerThreeBigStringsTest>(TestFactoryImpl::<SerializeTestCodeSerializerThreeBigStringsTest>::new_serialize_test_code_serializer_three_big_strings_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerThreeBigStringsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_THREE_BIG_STRINGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_THREE_BIG_STRINGS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -9935,7 +8656,7 @@ impl SerializerOneByteResource {
     #[inline]
     pub unsafe fn new(data: *const i8, length: usize) -> Self {
         let mut this = Self { base: ExternalOneByteStringResource::new(), data, length, dispose_count: 0 };
-        this.base.base.vptr = &raw const SERIALIZER_ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(SERIALIZER_ONE_BYTE_RESOURCE_VTABLE);
         this
     }
 
@@ -10014,13 +8735,13 @@ impl SerializerTwoByteResource {
     #[inline]
     pub unsafe fn new(data: *const u16, length: usize) -> Self {
         let mut this = Self { base: ExternalStringResource::new(), data, length, dispose_count: 0 };
-        this.base.base.vptr = &raw const SERIALIZER_TWO_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(SERIALIZER_TWO_BYTE_RESOURCE_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const SERIALIZER_TWO_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SERIALIZER_TWO_BYTE_RESOURCE_VTABLE);
         delete_array_const::<u16>((*this).data);
         ExternalStringResource::destroy(this as *mut ExternalStringResource);
     }
@@ -10095,19 +8816,24 @@ pub static SERIALIZER_TWO_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<Serializer
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerExternalStringTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerExternalStringTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         // Obtain external internalized one-byte string.
         let mut one_byte_resource = SerializerOneByteResource::new(c"one_byte".as_ptr(), 8);
@@ -10117,9 +8843,9 @@ impl SerializeTestCodeSerializerExternalStringTest {
             AllocationType::Young,
         );
         one_byte_string = Factory::internalize_string_string(isolate::Isolate::factory(isolate), one_byte_string);
-        string::String::make_external_external_one_byte_string_resource(
+        crate::src::objects::string::String::make_external_external_one_byte_string_resource(
             isolate,
-            DirectHandle::<string::String>::from_handle(one_byte_string),
+            DirectHandle::<crate::src::objects::string::String>::from_handle(one_byte_string),
             &raw mut one_byte_resource as *mut ExternalOneByteStringResource,
         );
         check!(
@@ -10147,9 +8873,9 @@ impl SerializeTestCodeSerializerExternalStringTest {
         )
         .to_handle_checked();
         two_byte_string = Factory::internalize_string_string(isolate::Isolate::factory(isolate), two_byte_string);
-        string::String::make_external(
+        crate::src::objects::string::String::make_external(
             isolate,
-            DirectHandle::<string::String>::from_handle(two_byte_string),
+            DirectHandle::<crate::src::objects::string::String>::from_handle(two_byte_string),
             &raw mut two_byte_resource as *mut ExternalStringResource,
         );
         check!(
@@ -10163,7 +8889,7 @@ impl SerializeTestCodeSerializerExternalStringTest {
         let source: *const i8 = c"var o = {}               \no.one_byte = 7;          \no.two_byte = 8;          \no.one_byte + o.two_byte; \n".as_ptr();
         let source_string = Factory::new_string_from_utf8(
             isolate::Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(source),
+            string_view::from_s(source),
             AllocationType::Young,
         )
         .to_handle_checked();
@@ -10222,15 +8948,25 @@ impl SerializeTestCodeSerializerExternalStringTest {
         rt::check!(_cmp, v8_fatal, c"15.0 == Object::NumberValue(*copy_result)");
         // This avoids the GC from trying to free stack allocated resources.
         ExternalString::release_resource_for_testing(
-            cast::<Handle<string::String>, Handle<ExternalString>, ExternalString, string::String>(one_byte_string)
-                .arrow()
-                .arrow(),
+            cast::<
+                Handle<crate::src::objects::string::String>,
+                Handle<ExternalString>,
+                ExternalString,
+                crate::src::objects::string::String,
+            >(one_byte_string)
+            .arrow()
+            .arrow(),
             isolate,
         );
         ExternalString::release_resource_for_testing(
-            cast::<Handle<string::String>, Handle<ExternalString>, ExternalString, string::String>(two_byte_string)
-                .arrow()
-                .arrow(),
+            cast::<
+                Handle<crate::src::objects::string::String>,
+                Handle<ExternalString>,
+                ExternalString,
+                crate::src::objects::string::String,
+            >(two_byte_string)
+            .arrow()
+            .arrow(),
             isolate,
         );
         if !cache.is_null() {
@@ -10244,35 +8980,22 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_serialize_test_code_serializer_external_string_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerExternalStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3032);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3032), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3032), UniquePtrSerializeTestCodeSerializerExternalStringTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerExternalStringTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerExternalStringTest>::new_serialize_test_code_serializer_external_string_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3032)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3032), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3032), UniquePtrSerializeTestCodeSerializerExternalStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerExternalStringTest>, UniquePtrSerializeTestCodeSerializerExternalStringTest>(TestFactoryImpl::<SerializeTestCodeSerializerExternalStringTest>::new_serialize_test_code_serializer_external_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerExternalStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -10318,15 +9041,19 @@ pub static EXTERNAL_CODE_CACHE_NAME: rt::Const<[i8; 21]> = rt::Const::new(rt::ch
 pub static EXTERNAL_CODE_CACHE_SOURCE_RESOURCE: rt::Global<SerializerOneByteResource> = rt::Global::zeroed();
 
 pub unsafe fn start_external_code_cache_source_resource() {
-    *EXTERNAL_CODE_CACHE_SOURCE_RESOURCE.p() =
-        SerializerOneByteResource::new(EXTERNAL_CODE_CACHE_SOURCE.p() as *const i8, size_of::<[i8; 45]>() - 1);
+    *EXTERNAL_CODE_CACHE_SOURCE_RESOURCE.p() = SerializerOneByteResource::new(
+        EXTERNAL_CODE_CACHE_SOURCE.p() as *const i8,
+        rt::len(EXTERNAL_CODE_CACHE_SOURCE.p()) - 1,
+    );
 }
 
 pub static EXTERNAL_CODE_CACHE_NAME_RESOURCE: rt::Global<SerializerOneByteResource> = rt::Global::zeroed();
 
 pub unsafe fn start_external_code_cache_name_resource() {
-    *EXTERNAL_CODE_CACHE_NAME_RESOURCE.p() =
-        SerializerOneByteResource::new(EXTERNAL_CODE_CACHE_NAME.p() as *const i8, size_of::<[i8; 21]>() - 1);
+    *EXTERNAL_CODE_CACHE_NAME_RESOURCE.p() = SerializerOneByteResource::new(
+        EXTERNAL_CODE_CACHE_NAME.p() as *const i8,
+        rt::len(EXTERNAL_CODE_CACHE_NAME.p()) - 1,
+    );
 }
 
 pub static EXTERNAL_CODE_CACHE_REFERENCES: rt::ConstWords<[isize; 3], 3> = rt::ConstWords::new([
@@ -10341,7 +9068,7 @@ pub static EXTERNAL_CODE_CACHE_REFERENCES: rt::ConstWords<[isize; 3], 3> = rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest {
@@ -10375,7 +9102,12 @@ impl UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredT
             // Only cached external strings have a resource_data field.
             check!(
                 !ExternalString::is_uncached(
-                    cast::<Tagged<string::String>, Tagged<ExternalString>, ExternalString, string::String>(
+                    cast::<
+                        Tagged<crate::src::objects::string::String>,
+                        Tagged<ExternalString>,
+                        ExternalString,
+                        crate::src::objects::string::String,
+                    >(
                         Utils::open_direct_handle_string(Local::<String>::deref(&raw const source_string)).deref()
                     )
                     .arrow()
@@ -10384,7 +9116,12 @@ impl UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredT
             );
             check!(
                 !ExternalString::is_uncached(
-                    cast::<Tagged<string::String>, Tagged<ExternalString>, ExternalString, string::String>(
+                    cast::<
+                        Tagged<crate::src::objects::string::String>,
+                        Tagged<ExternalString>,
+                        ExternalString,
+                        crate::src::objects::string::String,
+                    >(
                         Utils::open_direct_handle_string(Local::<String>::deref(&raw const name_string)).deref()
                     )
                     .arrow()
@@ -10426,15 +9163,12 @@ impl UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredT
             // source in DEBUG builds - CodeSerializer::Serialize() only attaches the
             // source instead of serializing it when DEBUG is not defined. Both strings
             // stay live in this isolate afterwards.
-            rt::scoped!(
-                UniquePtrCachedData,
-                cache = UniquePtrCachedData::with_p(ScriptCompiler::create_code_cache(script))
-            );
+            rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, cache = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(ScriptCompiler::create_code_cache(script)));
             rt::check!(cache.to_bool(), v8_fatal, c"cache");
             // Read the character data of both strings from generated code.
             let global = Context::global(Local::<Context>::arrow(&raw const context));
             check!(
-                Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                     Local::<v8_object::Object>::arrow(&raw const global),
                     context,
                     Local::<Value>::from_local(v8_str(isolate, c"source".as_ptr())),
@@ -10443,7 +9177,7 @@ impl UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredT
                 c"global->Set(context, v8_str(isolate, \"source\"), source_string) .FromJust()"
             );
             check!(
-                Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                     Local::<v8_object::Object>::arrow(&raw const global),
                     context,
                     Local::<Value>::from_local(v8_str(isolate, c"name".as_ptr())),
@@ -10465,75 +9199,23 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_RESOURCE
 pub unsafe fn start_uninitialized_serialize_test_code_serializer_external_string_resource_data_restored_test_test_info()
 {
     *UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_RESOURCE_DATA_RESTORED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CodeSerializerExternalStringResourceDataRestored".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3129,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3129,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3129,
-            ),
-            UniquePtrUninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest,
-                    >::new_uninitialized_serialize_test_code_serializer_external_string_resource_data_restored_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerExternalStringResourceDataRestored".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3129)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3129), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3129), UniquePtrUninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest>, UniquePtrUninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest>(TestFactoryImpl::<UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest>::new_uninitialized_serialize_test_code_serializer_external_string_resource_data_restored_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCodeSerializerExternalStringResourceDataRestoredTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_RESOURCE_DATA_RESTORED_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_RESOURCE_DATA_RESTORED_TEST_VTABLE);
         // Serializing a live cached ExternalString must leave its resource_data
         // (cached data pointer) external pointer handle intact, so that reads of the
         // string's characters from generated code keep working afterwards.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -10571,7 +9253,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_RESOURCE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCodeSerializerExternalStringRoundTripTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCodeSerializerExternalStringRoundTripTest {
@@ -10705,62 +9387,21 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_ROUND_TR
 
 pub unsafe fn start_uninitialized_serialize_test_code_serializer_external_string_round_trip_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_ROUND_TRIP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCodeSerializerExternalStringRoundTripTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CodeSerializerExternalStringRoundTrip".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3182,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3182,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3182,
-            ),
-            UniquePtrUninitializedSerializeTestCodeSerializerExternalStringRoundTripTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCodeSerializerExternalStringRoundTripTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCodeSerializerExternalStringRoundTripTest>::new_uninitialized_serialize_test_code_serializer_external_string_round_trip_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerExternalStringRoundTrip".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3182)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3182), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3182), UniquePtrUninitializedSerializeTestCodeSerializerExternalStringRoundTripTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCodeSerializerExternalStringRoundTripTest>, UniquePtrUninitializedSerializeTestCodeSerializerExternalStringRoundTripTest>(TestFactoryImpl::<UninitializedSerializeTestCodeSerializerExternalStringRoundTripTest>::new_uninitialized_serialize_test_code_serializer_external_string_round_trip_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCodeSerializerExternalStringRoundTripTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_ROUND_TRIP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_ROUND_TRIP_TEST_VTABLE);
         // The resource of an external string is restored from the code cache.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -10797,58 +9438,49 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_STRING_ROUND_TR
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerLargeExternalStringTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerLargeExternalStringTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let f = isolate::Isolate::factory(isolate);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         // Create a huge external internalized string to use as variable name.
         rt::object!(
-            basic_string<i8>,
+            string,
             string = construct_source(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: rt::EMPTY.as_ptr(),
-                    __size: 0,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"abcdef".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: rt::EMPTY.as_ptr(),
-                    __size: 0,
-                    _of: std::marker::PhantomData
-                },
+                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                string_view::of(c"abcdef"),
+                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
                 999999
             )
         );
         let mut name =
-            Factory::new_string_from_utf8(f, <basic_string<i8>>::to_string_view(string), AllocationType::Young)
-                .to_handle_checked();
-        let mut one_byte_resource =
-            SerializerOneByteResource::new(<basic_string<i8>>::data_mut(string), <basic_string<i8>>::size(string));
+            Factory::new_string_from_utf8(f, string::to_string_view(string), AllocationType::Young).to_handle_checked();
+        let mut one_byte_resource = SerializerOneByteResource::new(string::data_mut(string), string::size(string));
         name = Factory::internalize_string_string(f, name);
-        string::String::make_external_external_one_byte_string_resource(
+        crate::src::objects::string::String::make_external_external_one_byte_string_resource(
             isolate,
-            DirectHandle::<string::String>::from_handle(name),
+            DirectHandle::<crate::src::objects::string::String>::from_handle(name),
             &raw mut one_byte_resource as *mut ExternalOneByteStringResource,
         );
         check!(is_external_one_byte_string_heap_object(name.deref().base), c"IsExternalOneByteString(*name)");
         check!(is_internalized_string_heap_object(name.deref().base), c"IsInternalizedString(*name)");
         check!(
-            Heap::in_space(isolate::Isolate::heap(isolate), name.deref().base, AllocationSpace::LO_SPACE),
+            Heap::in_space(isolate::Isolate::heap_mut(isolate), name.deref().base, AllocationSpace::LO_SPACE),
             c"isolate->heap()->InSpace(*name, LO_SPACE)"
         );
         // Create the source, which is "var <literal> = 42; <literal>".
@@ -10934,9 +9566,14 @@ impl SerializeTestCodeSerializerLargeExternalStringTest {
         rt::check!(_cmp, v8_fatal, c"42.0 == Object::NumberValue(*copy_result)");
         // This avoids the GC from trying to free stack allocated resources.
         ExternalString::release_resource_for_testing(
-            cast::<Handle<string::String>, Handle<ExternalString>, ExternalString, string::String>(name)
-                .arrow()
-                .arrow(),
+            cast::<
+                Handle<crate::src::objects::string::String>,
+                Handle<ExternalString>,
+                ExternalString,
+                crate::src::objects::string::String,
+            >(name)
+            .arrow()
+            .arrow(),
             isolate,
         );
         if !cache.is_null() {
@@ -10951,35 +9588,22 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_LARGE_EXTERNAL_STRING_TEST_TEST_INFO: 
 
 pub unsafe fn start_serialize_test_code_serializer_large_external_string_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_LARGE_EXTERNAL_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerLargeExternalStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerLargeExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3239);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3239), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3239), UniquePtrSerializeTestCodeSerializerLargeExternalStringTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerLargeExternalStringTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerLargeExternalStringTest>::new_serialize_test_code_serializer_large_external_string_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerLargeExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3239)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3239), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3239), UniquePtrSerializeTestCodeSerializerLargeExternalStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerLargeExternalStringTest>, UniquePtrSerializeTestCodeSerializerLargeExternalStringTest>(TestFactoryImpl::<SerializeTestCodeSerializerLargeExternalStringTest>::new_serialize_test_code_serializer_large_external_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerLargeExternalStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_LARGE_EXTERNAL_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_LARGE_EXTERNAL_STRING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -11015,28 +9639,29 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_LARGE_EXTERNAL_STRING_TEST_VTABLE: rt:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerExternalScriptNameTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerExternalScriptNameTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let f = isolate::Isolate::factory(isolate);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let source: *const i8 = c"var a = [1, 2, 3, 4];a.reduce(function(x, y) { return x + y }, 0)".as_ptr();
-        let source_string = Factory::new_string_from_utf8(
-            f,
-            basic_string_view::<i8, CharTraitsI8>::from_s(source),
-            AllocationType::Young,
-        )
-        .to_handle_checked();
+        let source_string =
+            Factory::new_string_from_utf8(f, string_view::from_s(source), AllocationType::Young).to_handle_checked();
         let mut one_byte_resource = SerializerOneByteResource::new(c"one_byte".as_ptr(), 8);
         let name = Factory::new_external_string_from_one_byte(
             f,
@@ -11056,7 +9681,7 @@ impl SerializeTestCodeSerializerExternalScriptNameTest {
             isolate,
             source_string,
             &ScriptDetails::with_script_name(
-                Handle::<Object>::from_handle::<string::String>(name),
+                Handle::<Object>::from_handle::<crate::src::objects::string::String>(name),
                 ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
             ),
             &raw mut cache,
@@ -11069,7 +9694,7 @@ impl SerializeTestCodeSerializerExternalScriptNameTest {
                 isolate,
                 source_string,
                 &ScriptDetails::with_script_name(
-                    Handle::<Object>::from_handle::<string::String>(name),
+                    Handle::<Object>::from_handle::<crate::src::objects::string::String>(name),
                     ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
                 ),
                 cache,
@@ -11106,9 +9731,14 @@ impl SerializeTestCodeSerializerExternalScriptNameTest {
         rt::check!(_cmp, v8_fatal, c"10.0 == Object::NumberValue(*copy_result)");
         // This avoids the GC from trying to free stack allocated resources.
         ExternalString::release_resource_for_testing(
-            cast::<Handle<string::String>, Handle<ExternalString>, ExternalString, string::String>(name)
-                .arrow()
-                .arrow(),
+            cast::<
+                Handle<crate::src::objects::string::String>,
+                Handle<ExternalString>,
+                ExternalString,
+                crate::src::objects::string::String,
+            >(name)
+            .arrow()
+            .arrow(),
             isolate,
         );
         if !cache.is_null() {
@@ -11123,35 +9753,22 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_SCRIPT_NAME_TEST_TEST_INFO: r
 
 pub unsafe fn start_serialize_test_code_serializer_external_script_name_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_SCRIPT_NAME_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerExternalScriptNameTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerExternalScriptName".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3298);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3298), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3298), UniquePtrSerializeTestCodeSerializerExternalScriptNameTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerExternalScriptNameTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerExternalScriptNameTest>::new_serialize_test_code_serializer_external_script_name_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerExternalScriptName".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3298)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3298), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3298), UniquePtrSerializeTestCodeSerializerExternalScriptNameTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerExternalScriptNameTest>, UniquePtrSerializeTestCodeSerializerExternalScriptNameTest>(TestFactoryImpl::<SerializeTestCodeSerializerExternalScriptNameTest>::new_serialize_test_code_serializer_external_script_name_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerExternalScriptNameTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_SCRIPT_NAME_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_EXTERNAL_SCRIPT_NAME_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -11271,7 +9888,7 @@ pub unsafe fn compile_run_and_produce_cache_isolate(
             Isolate::get_current_context(isolate),
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<String>::arrow(&raw const result_string) as *const Value,
                 Isolate::get_current_context(isolate),
                 Local::<Value>::from_local(v8_str(isolate, c"abcdef".as_ptr()))
@@ -11298,7 +9915,7 @@ pub unsafe fn compile_run_and_produce_cache(js_source: *const i8, cache_type: Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCodeSerializerIsolatesTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCodeSerializerIsolatesTest {
@@ -11370,7 +9987,7 @@ impl UninitializedSerializeTestCodeSerializerIsolatesTest {
                 ))),
                 Isolate::get_current_context(isolate2),
             ));
-            check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<String>::arrow(&MaybeLocal::<String>::to_local_checked(&mut Value::to_string(Local::<Value>::arrow(&raw const result), Isolate::get_current_context(isolate2)))) as *const Value, Isolate::get_current_context(isolate2), Local::<Value>::from_local(v8_str(isolate2, c"abcdef".as_ptr())))), c"result->ToString(isolate2->GetCurrentContext()) .ToLocalChecked() ->Equals(isolate2->GetCurrentContext(), v8_str(isolate2, \"abcdef\")) .FromJust()");
+            check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<String>::arrow(&MaybeLocal::<String>::to_local_checked(&mut Value::to_string(Local::<Value>::arrow(&raw const result), Isolate::get_current_context(isolate2)))) as *const Value, Isolate::get_current_context(isolate2), Local::<Value>::from_local(v8_str(isolate2, c"abcdef".as_ptr())))), c"result->ToString(isolate2->GetCurrentContext()) .ToLocalChecked() ->Equals(isolate2->GetCurrentContext(), v8_str(isolate2, \"abcdef\")) .FromJust()");
         }
         check!(*TOPLEVEL_TEST_CODE_EVENT_FOUND.p(), c"toplevel_test_code_event_found");
         Isolate::dispose(isolate2);
@@ -11382,44 +9999,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_ISOLATES_TEST_TEST_INFO:
 
 pub unsafe fn start_uninitialized_serialize_test_code_serializer_isolates_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_ISOLATES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCodeSerializerIsolatesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CodeSerializerIsolates".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3420,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                3420,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 3420,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 3420,
             ),
-            UniquePtrUninitializedSerializeTestCodeSerializerIsolatesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCodeSerializerIsolatesTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCodeSerializerIsolatesTest>::new_uninitialized_serialize_test_code_serializer_isolates_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCodeSerializerIsolatesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestCodeSerializerIsolatesTest>,
+                    UniquePtrUninitializedSerializeTestCodeSerializerIsolatesTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestCodeSerializerIsolatesTest,
+                >::new_uninitialized_serialize_test_code_serializer_isolates_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -11427,15 +10039,12 @@ pub unsafe fn start_uninitialized_serialize_test_code_serializer_isolates_test_t
 impl UninitializedSerializeTestCodeSerializerIsolatesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_ISOLATES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_ISOLATES_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -11471,7 +10080,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_ISOLATES_TEST_VTABLE: rt
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCodeSerializerIsolatesEagerTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCodeSerializerIsolatesEagerTest {
@@ -11543,7 +10152,7 @@ impl UninitializedSerializeTestCodeSerializerIsolatesEagerTest {
                 ))),
                 Isolate::get_current_context(isolate2),
             ));
-            check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<String>::arrow(&MaybeLocal::<String>::to_local_checked(&mut Value::to_string(Local::<Value>::arrow(&raw const result), Isolate::get_current_context(isolate2)))) as *const Value, Isolate::get_current_context(isolate2), Local::<Value>::from_local(v8_str(isolate2, c"abcdef".as_ptr())))), c"result->ToString(isolate2->GetCurrentContext()) .ToLocalChecked() ->Equals(isolate2->GetCurrentContext(), v8_str(isolate2, \"abcdef\")) .FromJust()");
+            check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<String>::arrow(&MaybeLocal::<String>::to_local_checked(&mut Value::to_string(Local::<Value>::arrow(&raw const result), Isolate::get_current_context(isolate2)))) as *const Value, Isolate::get_current_context(isolate2), Local::<Value>::from_local(v8_str(isolate2, c"abcdef".as_ptr())))), c"result->ToString(isolate2->GetCurrentContext()) .ToLocalChecked() ->Equals(isolate2->GetCurrentContext(), v8_str(isolate2, \"abcdef\")) .FromJust()");
         }
         check!(*TOPLEVEL_TEST_CODE_EVENT_FOUND.p(), c"toplevel_test_code_event_found");
         Isolate::dispose(isolate2);
@@ -11555,66 +10164,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_ISOLATES_EAGER_TEST_TEST
 
 pub unsafe fn start_uninitialized_serialize_test_code_serializer_isolates_eager_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_ISOLATES_EAGER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCodeSerializerIsolatesEagerTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CodeSerializerIsolatesEager".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3460,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3460,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3460,
-            ),
-            UniquePtrUninitializedSerializeTestCodeSerializerIsolatesEagerTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestCodeSerializerIsolatesEagerTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestCodeSerializerIsolatesEagerTest,
-                >::new_uninitialized_serialize_test_code_serializer_isolates_eager_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerIsolatesEager".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3460)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3460), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3460), UniquePtrUninitializedSerializeTestCodeSerializerIsolatesEagerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCodeSerializerIsolatesEagerTest>, UniquePtrUninitializedSerializeTestCodeSerializerIsolatesEagerTest>(TestFactoryImpl::<UninitializedSerializeTestCodeSerializerIsolatesEagerTest>::new_uninitialized_serialize_test_code_serializer_isolates_eager_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCodeSerializerIsolatesEagerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_ISOLATES_EAGER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_ISOLATES_EAGER_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -11650,7 +10212,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_ISOLATES_EAGER_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCodeSerializerAfterExecuteTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCodeSerializerAfterExecuteTest {
@@ -11724,7 +10286,7 @@ impl UninitializedSerializeTestCodeSerializerAfterExecuteTest {
                     Isolate::get_current_context(isolate2),
                 ));
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Maybe::<bool>::from_just_move(&mut Value::equals(
                         Local::<String>::arrow(&raw const result_string) as *const Value,
                         Isolate::get_current_context(isolate2),
                         Local::<Value>::from_local(v8_str(isolate2, c"abcdef".as_ptr()))
@@ -11742,44 +10304,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_AFTER_EXECUTE_TEST_TEST_
 
 pub unsafe fn start_uninitialized_serialize_test_code_serializer_after_execute_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_AFTER_EXECUTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCodeSerializerAfterExecuteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CodeSerializerAfterExecute".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3507,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                3507,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 3507,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 3507,
             ),
-            UniquePtrUninitializedSerializeTestCodeSerializerAfterExecuteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCodeSerializerAfterExecuteTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCodeSerializerAfterExecuteTest>::new_uninitialized_serialize_test_code_serializer_after_execute_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCodeSerializerAfterExecuteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestCodeSerializerAfterExecuteTest>,
+                    UniquePtrUninitializedSerializeTestCodeSerializerAfterExecuteTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestCodeSerializerAfterExecuteTest,
+                >::new_uninitialized_serialize_test_code_serializer_after_execute_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -11787,16 +10344,12 @@ pub unsafe fn start_uninitialized_serialize_test_code_serializer_after_execute_t
 impl UninitializedSerializeTestCodeSerializerAfterExecuteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_AFTER_EXECUTE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_AFTER_EXECUTE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -11832,7 +10385,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_AFTER_EXECUTE_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCodeSerializerEmptyContextDependencyTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCodeSerializerEmptyContextDependencyTest {
@@ -11907,7 +10460,7 @@ impl UninitializedSerializeTestCodeSerializerEmptyContextDependencyTest {
                 Isolate::get_current_context(isolate2),
             ));
             check!(
-                Maybe::<bool>::from_just_mut(&mut Value::equals(
+                Maybe::<bool>::from_just_move(&mut Value::equals(
                     Local::<String>::arrow(&raw const result_string) as *const Value,
                     Isolate::get_current_context(isolate2),
                     Local::<Value>::from_local(v8_str(isolate2, c"abcdef".as_ptr()))
@@ -11925,61 +10478,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EMPTY_CONTEXT_DEPENDENCY
 
 pub unsafe fn start_uninitialized_serialize_test_code_serializer_empty_context_dependency_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EMPTY_CONTEXT_DEPENDENCY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCodeSerializerEmptyContextDependencyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CodeSerializerEmptyContextDependency".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3554,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3554,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3554,
-            ),
-            UniquePtrUninitializedSerializeTestCodeSerializerEmptyContextDependencyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCodeSerializerEmptyContextDependencyTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCodeSerializerEmptyContextDependencyTest>::new_uninitialized_serialize_test_code_serializer_empty_context_dependency_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerEmptyContextDependency".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3554)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3554), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3554), UniquePtrUninitializedSerializeTestCodeSerializerEmptyContextDependencyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCodeSerializerEmptyContextDependencyTest>, UniquePtrUninitializedSerializeTestCodeSerializerEmptyContextDependencyTest>(TestFactoryImpl::<UninitializedSerializeTestCodeSerializerEmptyContextDependencyTest>::new_uninitialized_serialize_test_code_serializer_empty_context_dependency_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCodeSerializerEmptyContextDependencyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EMPTY_CONTEXT_DEPENDENCY_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EMPTY_CONTEXT_DEPENDENCY_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -12016,7 +10528,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EMPTY_CONTEXT_DEPENDENCY
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCodeSerializerFlagChangeTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCodeSerializerFlagChangeTest {
@@ -12085,44 +10597,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_FLAG_CHANGE_TEST_TEST_IN
 
 pub unsafe fn start_uninitialized_serialize_test_code_serializer_flag_change_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_FLAG_CHANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCodeSerializerFlagChangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CodeSerializerFlagChange".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3616,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                3616,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 3616,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 3616,
             ),
-            UniquePtrUninitializedSerializeTestCodeSerializerFlagChangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCodeSerializerFlagChangeTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCodeSerializerFlagChangeTest>::new_uninitialized_serialize_test_code_serializer_flag_change_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCodeSerializerFlagChangeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestCodeSerializerFlagChangeTest>,
+                    UniquePtrUninitializedSerializeTestCodeSerializerFlagChangeTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestCodeSerializerFlagChangeTest,
+                >::new_uninitialized_serialize_test_code_serializer_flag_change_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -12130,16 +10637,12 @@ pub unsafe fn start_uninitialized_serialize_test_code_serializer_flag_change_tes
 impl UninitializedSerializeTestCodeSerializerFlagChangeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_FLAG_CHANGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_FLAG_CHANGE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -12175,7 +10678,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_FLAG_CHANGE_TEST_VTABLE:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCachedDataCompatibilityCheckTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCachedDataCompatibilityCheckTest {
@@ -12186,7 +10689,7 @@ impl UninitializedSerializeTestCachedDataCompatibilityCheckTest {
             let isolate = Isolate::make(create_params);
             // Hand-craft a zero-filled cached data which cannot be valid.
             let length: i32 = 64;
-            let payload = rt::operator_new(rt::array_size::<u8>(length as usize, 0)) as *mut u8;
+            let payload = rt::operator_new_array(rt::array_size::<u8>(length as usize, 0)) as *mut u8;
             rt::memset(payload as *mut rt::c_void, 0i32, length as usize);
             rt::object!(cache = CachedData::construct(payload, length, BufferPolicy::BufferOwned));
             {
@@ -12198,7 +10701,7 @@ impl UninitializedSerializeTestCachedDataCompatibilityCheckTest {
             Isolate::dispose(isolate);
         }
         let js_source: *const i8 = c"function f() { return 'abc'; }; f() + 'def'".as_ptr();
-        rt::scoped!(UniquePtrCachedData, cache = UniquePtrCachedData::new());
+        rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, cache = unique_ptr::<CachedData, default_delete<CachedData>>::new());
         {
             rt::object!(create_params = CreateParams::construct());
             (*create_params).array_buffer_allocator = array_buffer_allocator();
@@ -12251,7 +10754,10 @@ impl UninitializedSerializeTestCachedDataCompatibilityCheckTest {
                         ScriptCompiler::EAGER_COMPILE,
                         NoCacheReason::NoCacheNoReason,
                     ));
-                UniquePtrCachedData::reset::<()>(&raw mut cache, ScriptCompiler::create_code_cache(script));
+                unique_ptr::<CachedData, default_delete<CachedData>>::reset::<()>(
+                    &raw mut cache,
+                    ScriptCompiler::create_code_cache(script),
+                );
             }
             Isolate::dispose(isolate);
         }
@@ -12292,66 +10798,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CACHED_DATA_COMPATIBILITY_CHECK_TEST_TES
 
 pub unsafe fn start_uninitialized_serialize_test_cached_data_compatibility_check_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CACHED_DATA_COMPATIBILITY_CHECK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCachedDataCompatibilityCheckTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CachedDataCompatibilityCheck".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3645,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3645,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3645,
-            ),
-            UniquePtrUninitializedSerializeTestCachedDataCompatibilityCheckTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestCachedDataCompatibilityCheckTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestCachedDataCompatibilityCheckTest,
-                >::new_uninitialized_serialize_test_cached_data_compatibility_check_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedDataCompatibilityCheck".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3645)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3645), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3645), UniquePtrUninitializedSerializeTestCachedDataCompatibilityCheckTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCachedDataCompatibilityCheckTest>, UniquePtrUninitializedSerializeTestCachedDataCompatibilityCheckTest>(TestFactoryImpl::<UninitializedSerializeTestCachedDataCompatibilityCheckTest>::new_uninitialized_serialize_test_cached_data_compatibility_check_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCachedDataCompatibilityCheckTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CACHED_DATA_COMPATIBILITY_CHECK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CACHED_DATA_COMPATIBILITY_CHECK_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -12388,20 +10847,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CACHED_DATA_COMPATIBILITY_CHECK_TEST_VTA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCodeSerializerEmbedderStringTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCodeSerializerEmbedderStringTest {
     pub unsafe fn test_body(this: *mut Self) {
         let js_source: *const i8 = c"function f() { return 'abc'; }; f() + 'def'".as_ptr();
-        rt::scoped!(UniquePtrCachedData, empty_embedder_cache = UniquePtrCachedData::new());
-        rt::scoped!(UniquePtrCachedData, custom_embedder_cache = UniquePtrCachedData::new());
+        rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, empty_embedder_cache = unique_ptr::<CachedData, default_delete<CachedData>>::new());
+        rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, custom_embedder_cache = unique_ptr::<CachedData, default_delete<CachedData>>::new());
         rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = array_buffer_allocator();
         let isolate = Isolate::make(create_params);
         {
             let _embedder = rt::scoped(ScopedVersionEmbedderString::new(rt::EMPTY.as_ptr()));
-            UniquePtrCachedData::reset::<()>(
+            unique_ptr::<CachedData, default_delete<CachedData>>::reset::<()>(
                 &raw mut empty_embedder_cache,
                 compile_run_and_produce_cache_isolate(isolate, js_source, CodeCacheType::Lazy),
             );
@@ -12422,7 +10881,7 @@ impl UninitializedSerializeTestCodeSerializerEmbedderStringTest {
                 CompatibilityCheckResult::VersionMismatch,
             );
             rt::check!(_cmp, v8_fatal, c"empty_embedder_cache->CompatibilityCheck(isolate) == v8::ScriptCompiler::CachedData::kVersionMismatch");
-            UniquePtrCachedData::reset::<()>(
+            unique_ptr::<CachedData, default_delete<CachedData>>::reset::<()>(
                 &raw mut custom_embedder_cache,
                 compile_run_and_produce_cache_isolate(isolate, js_source, CodeCacheType::Lazy),
             );
@@ -12453,66 +10912,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EMBEDDER_STRING_TEST_TES
 
 pub unsafe fn start_uninitialized_serialize_test_code_serializer_embedder_string_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EMBEDDER_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCodeSerializerEmbedderStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CodeSerializerEmbedderString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3718,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3718,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                3718,
-            ),
-            UniquePtrUninitializedSerializeTestCodeSerializerEmbedderStringTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestCodeSerializerEmbedderStringTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestCodeSerializerEmbedderStringTest,
-                >::new_uninitialized_serialize_test_code_serializer_embedder_string_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerEmbedderString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3718)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3718), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3718), UniquePtrUninitializedSerializeTestCodeSerializerEmbedderStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestCodeSerializerEmbedderStringTest>, UniquePtrUninitializedSerializeTestCodeSerializerEmbedderStringTest>(TestFactoryImpl::<UninitializedSerializeTestCodeSerializerEmbedderStringTest>::new_uninitialized_serialize_test_code_serializer_embedder_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestCodeSerializerEmbedderStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EMBEDDER_STRING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EMBEDDER_STRING_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -12550,18 +10962,12 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_EMBEDDER_STRING_TEST_VTA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerTrustedSectionLengthMismatchTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerTrustedSectionLengthMismatchTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrCachedData,
-            cache =
-                UniquePtrCachedData::with_p(compile_run_and_produce_cache(c"'abcdef'".as_ptr(), CodeCacheType::Lazy))
-        );
+        rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, cache = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(compile_run_and_produce_cache(c"'abcdef'".as_ptr(), CodeCacheType::Lazy)));
         let header = (*cache.arrow()).data as usize;
         write_little_endian_value::<u32>(
             header.wrapping_add(SerializedData::TRUSTED_PAYLOAD_LENGTH_OFFSET as usize),
@@ -12571,8 +10977,8 @@ impl SerializeTestCodeSerializerTrustedSectionLengthMismatchTest {
         let _cmp = cmp_eq_impl_compatibility_check_result(
             CachedData::compatibility_check(
                 cache.arrow(),
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
             ),
             CompatibilityCheckResult::LengthMismatch,
@@ -12590,37 +10996,24 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_LENGTH_MISMATCH_TEST_T
 
 pub unsafe fn start_serialize_test_code_serializer_trusted_section_length_mismatch_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_LENGTH_MISMATCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerTrustedSectionLengthMismatchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerTrustedSectionLengthMismatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3755);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3755), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3755), UniquePtrSerializeTestCodeSerializerTrustedSectionLengthMismatchTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerTrustedSectionLengthMismatchTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerTrustedSectionLengthMismatchTest>::new_serialize_test_code_serializer_trusted_section_length_mismatch_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerTrustedSectionLengthMismatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3755)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3755), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3755), UniquePtrSerializeTestCodeSerializerTrustedSectionLengthMismatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerTrustedSectionLengthMismatchTest>, UniquePtrSerializeTestCodeSerializerTrustedSectionLengthMismatchTest>(TestFactoryImpl::<SerializeTestCodeSerializerTrustedSectionLengthMismatchTest>::new_serialize_test_code_serializer_trusted_section_length_mismatch_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerTrustedSectionLengthMismatchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_LENGTH_MISMATCH_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_LENGTH_MISMATCH_TEST_VTABLE);
         // The trusted section must be part of the payload.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -12659,9 +11052,7 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_LENGTH_MISMATCH_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerTrustedSectionBitFlipTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerTrustedSectionBitFlipTest {
@@ -12670,17 +11061,13 @@ impl SerializeTestCodeSerializerTrustedSectionBitFlipTest {
             verify_snapshot_checksum =
                 FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).verify_snapshot_checksum, true)
         );
-        rt::scoped!(
-            UniquePtrCachedData,
-            cache =
-                UniquePtrCachedData::with_p(compile_run_and_produce_cache(c"'abcdef'".as_ptr(), CodeCacheType::Lazy))
-        );
+        rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, cache = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(compile_run_and_produce_cache(c"'abcdef'".as_ptr(), CodeCacheType::Lazy)));
         *((*cache.arrow()).data as *mut u8).offset(SerializedCodeData::HEADER_SIZE as isize) ^= 0x40;
         let _cmp = cmp_eq_impl_compatibility_check_result(
             CachedData::compatibility_check(
                 cache.arrow(),
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
             ),
             CompatibilityCheckResult::ChecksumMismatch,
@@ -12698,37 +11085,57 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_BIT_FLIP_TEST_TEST_INF
 
 pub unsafe fn start_serialize_test_code_serializer_trusted_section_bit_flip_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_BIT_FLIP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerTrustedSectionBitFlipTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerTrustedSectionBitFlip".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3769);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3769), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3769), UniquePtrSerializeTestCodeSerializerTrustedSectionBitFlipTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerTrustedSectionBitFlipTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerTrustedSectionBitFlipTest>::new_serialize_test_code_serializer_trusted_section_bit_flip_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CodeSerializerTrustedSectionBitFlip".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                3769,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                3769,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                3769,
+            ),
+            UniquePtrSerializeTestCodeSerializerTrustedSectionBitFlipTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SerializeTestCodeSerializerTrustedSectionBitFlipTest>,
+                    UniquePtrSerializeTestCodeSerializerTrustedSectionBitFlipTest,
+                >(TestFactoryImpl::<
+                    SerializeTestCodeSerializerTrustedSectionBitFlipTest,
+                >::new_serialize_test_code_serializer_trusted_section_bit_flip_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SerializeTestCodeSerializerTrustedSectionBitFlipTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_BIT_FLIP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_BIT_FLIP_TEST_VTABLE);
         // The checksum covers the trusted section.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -12765,7 +11172,7 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_BIT_FLIP_TEST_VTABLE: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCodeSerializerBitFlipTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCodeSerializerBitFlipTest {
@@ -12838,44 +11245,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_BIT_FLIP_TEST_TEST_INFO:
 
 pub unsafe fn start_uninitialized_serialize_test_code_serializer_bit_flip_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_BIT_FLIP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCodeSerializerBitFlipTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CodeSerializerBitFlip".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3779,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                3779,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 3779,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 3779,
             ),
-            UniquePtrUninitializedSerializeTestCodeSerializerBitFlipTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCodeSerializerBitFlipTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCodeSerializerBitFlipTest>::new_uninitialized_serialize_test_code_serializer_bit_flip_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCodeSerializerBitFlipTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestCodeSerializerBitFlipTest>,
+                    UniquePtrUninitializedSerializeTestCodeSerializerBitFlipTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestCodeSerializerBitFlipTest,
+                >::new_uninitialized_serialize_test_code_serializer_bit_flip_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -12883,15 +11285,12 @@ pub unsafe fn start_uninitialized_serialize_test_code_serializer_bit_flip_test_t
 impl UninitializedSerializeTestCodeSerializerBitFlipTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_BIT_FLIP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_BIT_FLIP_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -12971,24 +11370,29 @@ pub unsafe fn consume_code_cache(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerTrustedSectionRoundTripTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerTrustedSectionRoundTripTest {
     pub unsafe fn test_body(this: *mut Self) {
         let js_source: *const i8 = c"function f() { function g() {} }; 'abcdef'".as_ptr();
         let cache = compile_run_and_produce_cache(js_source, CodeCacheType::Lazy);
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let toplevel = Utils::open_direct_handle_unbound_script(Local::<UnboundScript>::deref(&consume_code_cache(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             js_source,
             cache,
@@ -13011,7 +11415,7 @@ impl SerializeTestCodeSerializerTrustedSectionRoundTripTest {
                 )
             )
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             SharedFunctionInfoScriptIterator::next(it),
             toplevel.deref(),
         );
@@ -13045,38 +11449,58 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_ROUND_TRIP_TEST_TEST_I
 
 pub unsafe fn start_serialize_test_code_serializer_trusted_section_round_trip_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_ROUND_TRIP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerTrustedSectionRoundTripTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerTrustedSectionRoundTrip".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3828);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3828), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3828), UniquePtrSerializeTestCodeSerializerTrustedSectionRoundTripTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerTrustedSectionRoundTripTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerTrustedSectionRoundTripTest>::new_serialize_test_code_serializer_trusted_section_round_trip_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CodeSerializerTrustedSectionRoundTrip".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                3828,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                3828,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                3828,
+            ),
+            UniquePtrSerializeTestCodeSerializerTrustedSectionRoundTripTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SerializeTestCodeSerializerTrustedSectionRoundTripTest>,
+                    UniquePtrSerializeTestCodeSerializerTrustedSectionRoundTripTest,
+                >(TestFactoryImpl::<
+                    SerializeTestCodeSerializerTrustedSectionRoundTripTest,
+                >::new_serialize_test_code_serializer_trusted_section_round_trip_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SerializeTestCodeSerializerTrustedSectionRoundTripTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_ROUND_TRIP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_ROUND_TRIP_TEST_VTABLE);
         // Objects from the trusted section refer to the untrusted section, and the
         // SharedFunctionInfo and BytecodeWrapper share one export.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -13114,63 +11538,41 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_TRUSTED_SECTION_ROUND_TRIP_TEST_VTABLE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerUncompiledDataJobTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerUncompiledDataJobTest {
     pub unsafe fn test_body(this: *mut Self) {
         let job: usize = 0x1230;
         let js_source: *const i8 = c"function f() {}; function g() { function h() {} }".as_ptr();
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate));
         let factory = isolate::Isolate::factory(isolate);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         rt::scoped!(
             ScriptCompilerSource,
             source = {
                 rt::local!(t, ScriptOrigin);
-                ScriptCompilerSource::with_origin(
-                    v8_str(
-                        WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-                        ),
-                        js_source,
-                    ),
-                    {
-                        ScriptOrigin::construct(
-                            t,
-                            Local::<Value>::from_local(v8_str(
-                                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-                                ),
-                                c"test".as_ptr(),
-                            )),
-                            0,
-                            0,
-                            false,
-                            -1,
-                            Local::<Value>::new(),
-                            false,
-                            false,
-                            false,
-                            Local::<Data>::new(),
-                        );
-                        t
-                    },
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>(),
-                )
+                ScriptCompilerSource::with_origin(v8_str(WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>), js_source), {
+                ScriptOrigin::construct(t, Local::<Value>::from_local(v8_str(WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>), c"test".as_ptr())), 0, 0, false, -1, Local::<Value>::new(), false, false, false, Local::<Data>::new());
+                t
+            }, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>())
             }
         );
         let script = MaybeLocal::<UnboundScript>::to_local_checked(&mut ScriptCompiler::compile_unbound_script(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             &raw mut source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
@@ -13185,7 +11587,7 @@ impl SerializeTestCodeSerializerUncompiledDataJobTest {
                 )
             )
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             SharedFunctionInfoScriptIterator::next(it),
             toplevel.deref(),
         );
@@ -13194,17 +11596,17 @@ impl SerializeTestCodeSerializerUncompiledDataJobTest {
         let g = DirectHandle::<SharedFunctionInfo>::with_object(SharedFunctionInfoScriptIterator::next(it), isolate);
         let f_data = FactoryBase::<Factory>::new_uncompiled_data_without_preparse_data_with_job::<isolate::Isolate>(
             factory as *mut FactoryBase<Factory>,
-            DirectHandle::<string::String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<crate::src::objects::string::String>::from_handle_internalized_string(
+                FactoryBase::<Factory>::empty_string(factory as *mut FactoryBase<Factory>),
+            ),
             SharedFunctionInfo::start_position(f.arrow().arrow().arrow()),
             SharedFunctionInfo::end_position(f.arrow().arrow().arrow()),
         );
         let g_data = FactoryBase::<Factory>::new_uncompiled_data_with_preparse_data_and_job::<isolate::Isolate>(
             factory as *mut FactoryBase<Factory>,
-            DirectHandle::<string::String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<crate::src::objects::string::String>::from_handle_internalized_string(
+                FactoryBase::<Factory>::empty_string(factory as *mut FactoryBase<Factory>),
+            ),
             SharedFunctionInfo::start_position(g.arrow().arrow().arrow()),
             SharedFunctionInfo::end_position(g.arrow().arrow().arrow()),
             direct_handle_tagged::<Tagged<PreparseData>, PreparseData>(
@@ -13230,10 +11632,7 @@ impl SerializeTestCodeSerializerUncompiledDataJobTest {
             <Tagged<UncompiledData>>::from_tagged::<UncompiledDataWithPreparseDataAndJob>(g_data.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        rt::scoped!(
-            UniquePtrCachedData,
-            cache = UniquePtrCachedData::with_p(ScriptCompiler::create_code_cache(script))
-        );
+        rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, cache = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(ScriptCompiler::create_code_cache(script)));
         check_eq_3!(
             UncompiledDataWithoutPreparseDataWithJob::job(f_data.arrow().arrow().arrow()),
             job,
@@ -13245,11 +11644,11 @@ impl SerializeTestCodeSerializerUncompiledDataJobTest {
             c"g_data->job() == kJob"
         );
         toplevel = Utils::open_direct_handle_unbound_script(Local::<UnboundScript>::deref(&consume_code_cache(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             js_source,
-            UniquePtrCachedData::release(&raw mut cache),
+            unique_ptr::<CachedData, default_delete<CachedData>>::release(&raw mut cache),
         )));
         rt::local!(
             copy_it = SharedFunctionInfoScriptIterator::construct_with_isolate(
@@ -13259,12 +11658,12 @@ impl SerializeTestCodeSerializerUncompiledDataJobTest {
                 )
             )
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             SharedFunctionInfoScriptIterator::next(copy_it),
             toplevel.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"copy_it.Next() == *toplevel");
-        let _cmp = cmp_eq_impl_usize_2(
+        let _cmp = cmp_eq_impl_usize(
             UncompiledDataWithoutPreparseDataWithJob::job(
                 trusted_cast::<
                     Tagged<UncompiledData>,
@@ -13280,7 +11679,7 @@ impl SerializeTestCodeSerializerUncompiledDataJobTest {
             NULL_ADDRESS,
         );
         rt::check!(_cmp, v8_fatal, c"TrustedCast<UncompiledDataWithoutPreparseDataWithJob>( copy_it.Next()->uncompiled_data(isolate)) ->job() == kNullAddress");
-        let _cmp = cmp_eq_impl_usize_2(
+        let _cmp = cmp_eq_impl_usize(
             UncompiledDataWithPreparseDataAndJob::job(
                 trusted_cast::<
                     Tagged<UncompiledData>,
@@ -13304,36 +11703,23 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_UNCOMPILED_DATA_JOB_TEST_TEST_INFO: rt
 
 pub unsafe fn start_serialize_test_code_serializer_uncompiled_data_job_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_UNCOMPILED_DATA_JOB_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerUncompiledDataJobTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerUncompiledDataJob".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3849);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3849), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3849), UniquePtrSerializeTestCodeSerializerUncompiledDataJobTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerUncompiledDataJobTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerUncompiledDataJobTest>::new_serialize_test_code_serializer_uncompiled_data_job_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerUncompiledDataJob".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3849)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3849), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3849), UniquePtrSerializeTestCodeSerializerUncompiledDataJobTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerUncompiledDataJobTest>, UniquePtrSerializeTestCodeSerializerUncompiledDataJobTest>(TestFactoryImpl::<SerializeTestCodeSerializerUncompiledDataJobTest>::new_serialize_test_code_serializer_uncompiled_data_job_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerUncompiledDataJobTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_UNCOMPILED_DATA_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_UNCOMPILED_DATA_JOB_TEST_VTABLE);
         // The job is written as null without modifying the live object.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -13370,9 +11756,7 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_UNCOMPILED_DATA_JOB_TEST_VTABLE: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerInterpreterDataTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerInterpreterDataTest {
@@ -13383,18 +11767,23 @@ impl SerializeTestCodeSerializerInterpreterDataTest {
         );
         let js_source: *const i8 = c"function f() { return 'abc'; }; f() + 'def'".as_ptr();
         let cache = compile_run_and_produce_cache(js_source, CodeCacheType::Eager);
-        CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithCppHeap,
+        CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         )));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         // Deserializing creates InterpreterData.
         let mut script = consume_code_cache(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             js_source,
             cache,
@@ -13405,22 +11794,24 @@ impl SerializeTestCodeSerializerInterpreterDataTest {
                     .arrow()
                     .arrow()
                     .arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithCppHeap,
+                IsolateForSandbox::new::<isolate::Isolate>(WithIsolateScopeMixin::<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                    this as *const WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                    >
                 ))
             ),
             c"v8::Utils::OpenDirectHandle(*script)->HasInterpreterData(i_isolate())"
         );
         script = consume_code_cache(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             js_source,
             ScriptCompiler::create_code_cache(script),
         );
-        check!(Value::strict_equals(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&UnboundScript::bind_to_current_context(Local::<UnboundScript>::arrow(&raw const script))), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>)))), Local::<Value>::from_local(v8_str(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap), c"abcdef".as_ptr()))), c"script->BindToCurrentContext() ->Run(context()) .ToLocalChecked() ->StrictEquals(v8_str(v8_isolate(), \"abcdef\"))");
+        check!(Value::strict_equals(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&UnboundScript::bind_to_current_context(Local::<UnboundScript>::arrow(&raw const script))), TestWithHeapInternalsAndContext::context_test_with_heap_internals(this as *const TestWithHeapInternalsAndContext)))), Local::<Value>::from_local(v8_str(WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>), c"abcdef".as_ptr()))), c"script->BindToCurrentContext() ->Run(context()) .ToLocalChecked() ->StrictEquals(v8_str(v8_isolate(), \"abcdef\"))");
     }
 }
 
@@ -13428,36 +11819,23 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_INTERPRETER_DATA_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_serialize_test_code_serializer_interpreter_data_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_INTERPRETER_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerInterpreterDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerInterpreterData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3903);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3903), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3903), UniquePtrSerializeTestCodeSerializerInterpreterDataTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerInterpreterDataTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerInterpreterDataTest>::new_serialize_test_code_serializer_interpreter_data_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerInterpreterData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3903)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3903), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3903), UniquePtrSerializeTestCodeSerializerInterpreterDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerInterpreterDataTest>, UniquePtrSerializeTestCodeSerializerInterpreterDataTest>(TestFactoryImpl::<SerializeTestCodeSerializerInterpreterDataTest>::new_serialize_test_code_serializer_interpreter_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerInterpreterDataTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_INTERPRETER_DATA_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_INTERPRETER_DATA_TEST_VTABLE);
         // InterpreterData is serialized as its bytecode.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -13493,7 +11871,7 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_INTERPRETER_DATA_TEST_VTABLE: rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestCodeSerializerWithHarmonyScopingTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestCodeSerializerWithHarmonyScopingTest {
@@ -13564,7 +11942,7 @@ impl UninitializedSerializeTestCodeSerializerWithHarmonyScopingTest {
                 Isolate::get_current_context(isolate1),
             ));
             check!(
-                Maybe::<bool>::from_just_mut(&mut Value::equals(
+                Maybe::<bool>::from_just_move(&mut Value::equals(
                     Local::<String>::arrow(&raw const result_str) as *const Value,
                     Isolate::get_current_context(isolate1),
                     Local::<Value>::from_local(v8_str(isolate1, c"XY".as_ptr()))
@@ -13637,7 +12015,7 @@ impl UninitializedSerializeTestCodeSerializerWithHarmonyScopingTest {
                 Isolate::get_current_context(isolate2),
             ));
             check!(
-                Maybe::<bool>::from_just_mut(&mut Value::equals(
+                Maybe::<bool>::from_just_move(&mut Value::equals(
                     Local::<String>::arrow(&raw const result_str) as *const Value,
                     Isolate::get_current_context(isolate2),
                     Local::<Value>::from_local(v8_str(isolate2, c"XY".as_ptr()))
@@ -13654,44 +12032,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_WITH_HARMONY_SCOPING_TES
 
 pub unsafe fn start_uninitialized_serialize_test_code_serializer_with_harmony_scoping_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_WITH_HARMONY_SCOPING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestCodeSerializerWithHarmonyScopingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CodeSerializerWithHarmonyScoping".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    3923,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                3923,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 3923,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 3923,
             ),
-            UniquePtrUninitializedSerializeTestCodeSerializerWithHarmonyScopingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestCodeSerializerWithHarmonyScopingTest>>(TestFactoryImplVtable::<UninitializedSerializeTestCodeSerializerWithHarmonyScopingTest>::new_uninitialized_serialize_test_code_serializer_with_harmony_scoping_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestCodeSerializerWithHarmonyScopingTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestCodeSerializerWithHarmonyScopingTest>,
+                        UniquePtrUninitializedSerializeTestCodeSerializerWithHarmonyScopingTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestCodeSerializerWithHarmonyScopingTest,
+                    >::new_uninitialized_serialize_test_code_serializer_with_harmony_scoping_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -13699,16 +12074,13 @@ pub unsafe fn start_uninitialized_serialize_test_code_serializer_with_harmony_sc
 impl UninitializedSerializeTestCodeSerializerWithHarmonyScopingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_WITH_HARMONY_SCOPING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_WITH_HARMONY_SCOPING_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -13745,20 +12117,22 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CODE_SERIALIZER_WITH_HARMONY_SCOPING_TES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestRegress503552Test {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestRegress503552Test {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() {
             return;
         }
         // Test that the code serializer can deal with weak cells that form a linked
         // list during incremental marking.
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _scope = rt::scoped(handles::HandleScope::new(isolate));
         let source = FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -13781,7 +12155,7 @@ impl SerializeTestRegress503552Test {
         }
         HeapInternalsBase::simulate_incremental_marking(
             this as *mut HeapInternalsBase,
-            isolate::Isolate::heap(isolate),
+            isolate::Isolate::heap_mut(isolate),
             true,
         );
         let cache_data =
@@ -13797,35 +12171,54 @@ pub static SERIALIZE_TEST_REGRESS503552_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_serialize_test_regress503552_test_test_info() {
     *SERIALIZE_TEST_REGRESS503552_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestRegress503552Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"Regress503552".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3996);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3996), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 3996), UniquePtrSerializeTestRegress503552Test::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestRegress503552Test>>(TestFactoryImplVtable::<SerializeTestRegress503552Test>::new_serialize_test_regress503552_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Regress503552".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                3996,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                3996,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                3996,
+            ),
+            UniquePtrSerializeTestRegress503552Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SerializeTestRegress503552Test>,
+                    UniquePtrSerializeTestRegress503552Test,
+                >(
+                    TestFactoryImpl::<SerializeTestRegress503552Test>::new_serialize_test_regress503552_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SerializeTestRegress503552Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_REGRESS503552_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_REGRESS503552_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -13894,13 +12287,13 @@ pub unsafe fn code_serializer_merge_deserialized_script(isolate: *mut isolate::I
     let mut retained_toplevel_sfi = DirectHandle::<HeapObject>::new();
     if retain_toplevel_sfi {
         retained_toplevel_sfi = direct_handle_tagged::<TaggedHeapObject, HeapObject>(
-            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                 script::Script::infos(script.arrow().arrow().arrow()).arrow()
-                    as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 FUNCTION_LITERAL_ID_TOP_LEVEL as u32,
             )
             .base
-            .get_heap_object_assume_weak(),
+            .get_heap_object_assume_weak_weak(),
             isolate,
         );
     }
@@ -13912,7 +12305,7 @@ pub unsafe fn code_serializer_merge_deserialized_script(isolate: *mut isolate::I
     // If the top-level SFI was compiled by Sparkplug, and flushing of Sparkplug
     // code is not enabled, then the cache entry can never be cleared.
     let expected_lookup_result: InMemoryCacheResult =
-        if (*V8_FLAGS.p()).always_sparkplug.to_bool() && !(*V8_FLAGS.p()).flush_baseline_code.to_bool() {
+        if V8_FLAGS.always_sparkplug.to_bool() && !V8_FLAGS.flush_baseline_code.to_bool() {
             InMemoryCacheResult::Hit
         } else {
             InMemoryCacheResult::Partial
@@ -13946,19 +12339,12 @@ pub unsafe fn code_serializer_merge_deserialized_script(isolate: *mut isolate::I
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerMergeDeserializedScriptTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerMergeDeserializedScriptTest {
     pub unsafe fn test_body(this: *mut Self) {
-        code_serializer_merge_deserialized_script(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ),
-            /* retain_toplevel_sfi= */ false,
-        );
+        code_serializer_merge_deserialized_script(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>), /* retain_toplevel_sfi= */ false);
     }
 }
 
@@ -13967,36 +12353,56 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_MERGE_DESERIALIZED_SCRIPT_TEST_TEST_IN
 
 pub unsafe fn start_serialize_test_code_serializer_merge_deserialized_script_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_MERGE_DESERIALIZED_SCRIPT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerMergeDeserializedScriptTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerMergeDeserializedScript".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4074);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4074), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4074), UniquePtrSerializeTestCodeSerializerMergeDeserializedScriptTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerMergeDeserializedScriptTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerMergeDeserializedScriptTest>::new_serialize_test_code_serializer_merge_deserialized_script_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CodeSerializerMergeDeserializedScript".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                4074,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                4074,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                4074,
+            ),
+            UniquePtrSerializeTestCodeSerializerMergeDeserializedScriptTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SerializeTestCodeSerializerMergeDeserializedScriptTest>,
+                    UniquePtrSerializeTestCodeSerializerMergeDeserializedScriptTest,
+                >(TestFactoryImpl::<
+                    SerializeTestCodeSerializerMergeDeserializedScriptTest,
+                >::new_serialize_test_code_serializer_merge_deserialized_script_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SerializeTestCodeSerializerMergeDeserializedScriptTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_MERGE_DESERIALIZED_SCRIPT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_MERGE_DESERIALIZED_SCRIPT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -14033,19 +12439,12 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_MERGE_DESERIALIZED_SCRIPT_TEST_VTABLE:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest {
     pub unsafe fn test_body(this: *mut Self) {
-        code_serializer_merge_deserialized_script(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ),
-            /* retain_toplevel_sfi= */ true,
-        );
+        code_serializer_merge_deserialized_script(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>), /* retain_toplevel_sfi= */ true);
     }
 }
 
@@ -14055,38 +12454,23 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_MERGE_DESERIALIZED_SCRIPT_RETAINING_TO
 
 pub unsafe fn start_serialize_test_code_serializer_merge_deserialized_script_retaining_toplevel_sfi_test_test_info() {
     *SERIALIZE_TEST_CODE_SERIALIZER_MERGE_DESERIALIZED_SCRIPT_RETAINING_TOPLEVEL_SFI_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeSerializerMergeDeserializedScriptRetainingToplevelSfi".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4080);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4080), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4080), UniquePtrSerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest>>(TestFactoryImplVtable::<SerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest>::new_serialize_test_code_serializer_merge_deserialized_script_retaining_toplevel_sfi_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSerializerMergeDeserializedScriptRetainingToplevelSfi".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4080)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4080), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4080), UniquePtrSerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest>, UniquePtrSerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest>(TestFactoryImpl::<SerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest>::new_serialize_test_code_serializer_merge_deserialized_script_retaining_toplevel_sfi_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCodeSerializerMergeDeserializedScriptRetainingToplevelSfiTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_SERIALIZER_MERGE_DESERIALIZED_SCRIPT_RETAINING_TOPLEVEL_SFI_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CODE_SERIALIZER_MERGE_DESERIALIZED_SCRIPT_RETAINING_TOPLEVEL_SFI_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -14124,7 +12508,7 @@ pub static SERIALIZE_TEST_CODE_SERIALIZER_MERGE_DESERIALIZED_SCRIPT_RETAINING_TO
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest {
@@ -14178,66 +12562,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_BLOB_NOT_CREATED_TEST_T
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_blob_not_created_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_BLOB_NOT_CREATED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorBlobNotCreated".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4085,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4085,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4085,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest,
-                >::new_uninitialized_serialize_test_snapshot_creator_blob_not_created_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorBlobNotCreated".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4085)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4085), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4085), UniquePtrUninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest>::new_uninitialized_serialize_test_snapshot_creator_blob_not_created_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorBlobNotCreatedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_BLOB_NOT_CREATED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_BLOB_NOT_CREATED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -14274,7 +12611,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_BLOB_NOT_CREATED_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest {
@@ -14314,7 +12651,7 @@ impl UninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest {
             }
             let blob = SnapshotCreator::create_blob(creator, FunctionCodeHandling::Clear);
             if !(blob.data as *mut i8).is_null() {
-                rt::operator_delete(blob.data as *mut rt::c_void);
+                rt::operator_delete_array(blob.data as *mut rt::c_void);
             }
         }
         loop {
@@ -14331,8 +12668,9 @@ impl UninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -14416,8 +12754,9 @@ impl UninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -14482,44 +12821,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DISALLOWS_DEBUGGING_TES
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_disallows_debugging_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DISALLOWS_DEBUGGING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SnapshotCreatorDisallowsDebugging".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4110,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                4110,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 4110,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 4110,
             ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest>::new_uninitialized_serialize_test_snapshot_creator_disallows_debugging_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest>,
+                        UniquePtrUninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest,
+                    >::new_uninitialized_serialize_test_snapshot_creator_disallows_debugging_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -14534,7 +12870,7 @@ impl TestBodyDummyDelegate {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: DebugDelegate::new() };
-        this.base.vptr = &raw const TEST_BODY_DUMMY_DELEGATE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TEST_BODY_DUMMY_DELEGATE_VTABLE);
         this
     }
 
@@ -14548,7 +12884,7 @@ pub struct TestBodyDummyDelegateVtable {
     pub destroy: unsafe fn(*mut TestBodyDummyDelegate),
     pub delete: unsafe fn(*mut TestBodyDummyDelegate),
     pub script_compiled: unsafe fn(*mut TestBodyDummyDelegate, usize, bool),
-    pub break_program_requested: unsafe fn(*mut TestBodyDummyDelegate, usize, *const VectorI32Allocator, u32),
+    pub break_program_requested: unsafe fn(*mut TestBodyDummyDelegate, usize, *const vector<i32, allocator<i32>>, u32),
     pub break_on_instrumentation: unsafe fn(*mut TestBodyDummyDelegate, usize, i32) -> i32,
     pub exception_thrown: unsafe fn(*mut TestBodyDummyDelegate, usize, usize, usize, bool, u32),
     pub is_function_blackboxed: unsafe fn(*mut TestBodyDummyDelegate, usize, *const Location, *const Location) -> bool,
@@ -14588,7 +12924,7 @@ pub static TEST_BODY_DUMMY_DELEGATE_VTABLE: rt::Const<(rt::VTable<TestBodyDummyD
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                     p4,
-                    ExceptionType::exception_type(p5),
+                    ExceptionType::from_raw(p5),
                 )
             },
             is_function_blackboxed: |p0, p1, p2, p3| unsafe {
@@ -14615,16 +12951,13 @@ pub static TEST_BODY_DUMMY_DELEGATE_VTABLE: rt::Const<(rt::VTable<TestBodyDummyD
 impl UninitializedSerializeTestSnapshotCreatorDisallowsDebuggingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DISALLOWS_DEBUGGING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DISALLOWS_DEBUGGING_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -14661,7 +12994,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DISALLOWS_DEBUGGING_TES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorMultipleContextsTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorMultipleContextsTest {
@@ -14710,7 +13043,7 @@ impl UninitializedSerializeTestSnapshotCreatorMultipleContextsTest {
                 );
                 rt::object!(context_scope = ContextScope::construct(context));
                 compile_run_isolate_str(isolate, c"var f = function() { return 2; }".as_ptr());
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     0,
                     SnapshotCreator::add_context(
                         creator,
@@ -14734,7 +13067,7 @@ impl UninitializedSerializeTestSnapshotCreatorMultipleContextsTest {
                     DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 );
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     1,
                     SnapshotCreator::add_context(
                         creator,
@@ -14803,7 +13136,7 @@ impl UninitializedSerializeTestSnapshotCreatorMultipleContextsTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -14814,49 +13147,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_MULTIPLE_CONTEXTS_TEST_
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_multiple_contexts_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_MULTIPLE_CONTEXTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorMultipleContextsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SnapshotCreatorMultipleContexts".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4154,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                4154,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 4154,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 4154,
             ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorMultipleContextsTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorMultipleContextsTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestSnapshotCreatorMultipleContextsTest,
-                >::new_uninitialized_serialize_test_snapshot_creator_multiple_contexts_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestSnapshotCreatorMultipleContextsTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorMultipleContextsTest>,
+                        UniquePtrUninitializedSerializeTestSnapshotCreatorMultipleContextsTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestSnapshotCreatorMultipleContextsTest,
+                    >::new_uninitialized_serialize_test_snapshot_creator_multiple_contexts_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -14864,16 +13189,13 @@ pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_multiple_conte
 impl UninitializedSerializeTestSnapshotCreatorMultipleContextsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_MULTIPLE_CONTEXTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_MULTIPLE_CONTEXTS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -14957,7 +13279,7 @@ pub unsafe fn named_property_getter_for_serialization(
     check!(validate_callback_info_value_property_callback_info(info), c"i::ValidateCallbackInfo(info)");
     let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
     let context = Isolate::get_current_context(isolate);
-    if Maybe::<bool>::from_just_mut(&mut Value::equals(
+    if Maybe::<bool>::from_just_move(&mut Value::equals(
         Local::<v8_primitive::Name>::arrow(&raw const name) as *const Value,
         context,
         Local::<Value>::from_local(v8_str(isolate, c"x".as_ptr())),
@@ -15073,7 +13395,7 @@ pub static SHORT_EXTERNAL_REFERENCES: rt::ConstWords<[isize; 3], 3> = rt::ConstW
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorExternalReferencesTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorExternalReferencesTest {
@@ -15136,7 +13458,7 @@ impl UninitializedSerializeTestSnapshotCreatorExternalReferencesTest {
                     &mut FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const callback), context),
                 ));
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -15146,8 +13468,8 @@ impl UninitializedSerializeTestSnapshotCreatorExternalReferencesTest {
                     )),
                     c"context->Global() ->Set(context, v8_str(isolate, \"f\"), function) .FromJust()"
                 );
-                check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(v8_str(isolate, c"one_byte".as_ptr())), Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(isolate, SERIALIZABLE_ONE_BYTE_RESOURCE.p() as *mut ExternalOneByteStringResource))))), c"context->Global() ->Set(context, v8_str(isolate, \"one_byte\"), v8::String::NewExternalOneByte( isolate, &serializable_one_byte_resource) .ToLocalChecked()) .FromJust()");
-                check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(v8_str(isolate, c"two_byte".as_ptr())), Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_external_two_byte(isolate, SERIALIZABLE_TWO_BYTE_RESOURCE.p() as *mut ExternalStringResource))))), c"context->Global() ->Set(context, v8_str(isolate, \"two_byte\"), v8::String::NewExternalTwoByte( isolate, &serializable_two_byte_resource) .ToLocalChecked()) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(v8_str(isolate, c"one_byte".as_ptr())), Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(isolate, SERIALIZABLE_ONE_BYTE_RESOURCE.p() as *mut ExternalOneByteStringResource))))), c"context->Global() ->Set(context, v8_str(isolate, \"one_byte\"), v8::String::NewExternalOneByte( isolate, &serializable_one_byte_resource) .ToLocalChecked()) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(v8_str(isolate, c"two_byte".as_ptr())), Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_external_two_byte(isolate, SERIALIZABLE_TWO_BYTE_RESOURCE.p() as *mut ExternalStringResource))))), c"context->Global() ->Set(context, v8_str(isolate, \"two_byte\"), v8::String::NewExternalTwoByte( isolate, &serializable_two_byte_resource) .ToLocalChecked()) .FromJust()");
                 expect_int32(isolate, c"f()".as_ptr(), 42);
                 expect_string(isolate, c"one_byte".as_ptr(), c"one_byte".as_ptr());
                 expect_string(isolate, c"two_byte".as_ptr(), c"two_byte 🤓".as_ptr());
@@ -15317,7 +13639,7 @@ impl UninitializedSerializeTestSnapshotCreatorExternalReferencesTest {
             c"1 == replacement_two_byte_resource.dispose_count()"
         );
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -15328,44 +13650,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_EXTERNAL_REFERENCES_TES
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_external_references_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_EXTERNAL_REFERENCES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorExternalReferencesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SnapshotCreatorExternalReferences".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4300,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                4300,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 4300,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 4300,
             ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorExternalReferencesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorExternalReferencesTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorExternalReferencesTest>::new_uninitialized_serialize_test_snapshot_creator_external_references_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestSnapshotCreatorExternalReferencesTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorExternalReferencesTest>,
+                        UniquePtrUninitializedSerializeTestSnapshotCreatorExternalReferencesTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestSnapshotCreatorExternalReferencesTest,
+                    >::new_uninitialized_serialize_test_snapshot_creator_external_references_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -15373,16 +13692,13 @@ pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_external_refer
 impl UninitializedSerializeTestSnapshotCreatorExternalReferencesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_EXTERNAL_REFERENCES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_EXTERNAL_REFERENCES_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -15421,7 +13737,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_EXTERNAL_REFERENCES_TES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest {
@@ -15459,7 +13775,7 @@ impl UninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest {
                 ));
                 // Using the string as a key internalizes it in place.
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -15517,7 +13833,7 @@ impl UninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest {
                     String::is_external_one_byte(Local::<String>::arrow(&raw const string)),
                     c"string->IsExternalOneByte()"
                 );
-                let _cmp = cmp_eq_impl_ptr::<ExternalOneByteStringResource, SerializerOneByteResource>(
+                let _cmp = cmp_eq_impl_ptr_3::<ExternalOneByteStringResource, SerializerOneByteResource>(
                     String::get_external_one_byte_string_resource(Local::<String>::arrow(&raw const string)),
                     TEST_BODY_RESOURCE.p(),
                 );
@@ -15526,7 +13842,7 @@ impl UninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -15538,45 +13854,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_INTERNALIZED_EXTERNAL_S
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_internalized_external_string_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_INTERNALIZED_EXTERNAL_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorInternalizedExternalString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4446,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4446,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4446,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest>::new_uninitialized_serialize_test_snapshot_creator_internalized_external_string_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorInternalizedExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4446)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4446), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4446), UniquePtrUninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest>::new_uninitialized_serialize_test_snapshot_creator_internalized_external_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15590,18 +13868,15 @@ pub static EXTERNAL_REFERENCES: rt::ConstWords<[isize; 2], 2> =
 impl UninitializedSerializeTestSnapshotCreatorInternalizedExternalStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_INTERNALIZED_EXTERNAL_STRING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_INTERNALIZED_EXTERNAL_STRING_TEST_VTABLE);
         // Internalized strings, including external ones, are in the shared heap
         // snapshot.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -15638,7 +13913,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_INTERNALIZED_EXTERNAL_S
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest {
@@ -15687,7 +13962,7 @@ impl UninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest {
                     &mut FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const callback), context),
                 ));
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -15742,7 +14017,7 @@ impl UninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -15754,61 +14029,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SHORT_EXTERNAL_REFERENC
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_short_external_references_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SHORT_EXTERNAL_REFERENCES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorShortExternalReferences".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4496,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4496,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4496,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest>::new_uninitialized_serialize_test_snapshot_creator_short_external_references_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorShortExternalReferences".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4496)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4496), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4496), UniquePtrUninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest>::new_uninitialized_serialize_test_snapshot_creator_short_external_references_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorShortExternalReferencesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SHORT_EXTERNAL_REFERENCES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SHORT_EXTERNAL_REFERENCES_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -15907,7 +14141,7 @@ pub unsafe fn create_snapshot_with_default_and_custom() -> StartupData {
                 ),
             ));
             check!(
-                Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                     Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                     context,
                     Local::<Value>::from_local(v8_str(isolate, c"f".as_ptr())),
@@ -15931,7 +14165,7 @@ pub unsafe fn create_snapshot_with_default_and_custom() -> StartupData {
                 context,
             ));
             check!(
-                Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                     Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                     context,
                     Local::<Value>::from_local(v8_str(isolate, c"o".as_ptr())),
@@ -15956,7 +14190,7 @@ pub unsafe fn create_snapshot_with_default_and_custom() -> StartupData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest {
@@ -15990,7 +14224,7 @@ impl UninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -16002,63 +14236,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_no_external_references_default_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_DEFAULT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorNoExternalReferencesDefault".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4594,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4594,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4594,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest>::new_uninitialized_serialize_test_snapshot_creator_no_external_references_default_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorNoExternalReferencesDefault".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4594)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4594), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4594), UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest>::new_uninitialized_serialize_test_snapshot_creator_no_external_references_default_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorNoExternalReferencesDefaultTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_DEFAULT_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_DEFAULT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -16128,7 +14319,7 @@ pub unsafe fn create_custom_snapshot_with_preparse_data_and_no_outer_scope() -> 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest {
@@ -16160,7 +14351,7 @@ impl UninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -16172,63 +14363,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_PREPARSE_DATA_AND_NO_OU
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_preparse_data_and_no_outer_scope_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_PREPARSE_DATA_AND_NO_OUTER_SCOPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorPreparseDataAndNoOuterScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4644,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4644,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4644,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest>::new_uninitialized_serialize_test_snapshot_creator_preparse_data_and_no_outer_scope_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorPreparseDataAndNoOuterScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4644)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4644), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4644), UniquePtrUninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest>::new_uninitialized_serialize_test_snapshot_creator_preparse_data_and_no_outer_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorPreparseDataAndNoOuterScopeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_PREPARSE_DATA_AND_NO_OUTER_SCOPE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_PREPARSE_DATA_AND_NO_OUTER_SCOPE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -16299,7 +14447,7 @@ pub unsafe fn create_custom_snapshot_array_join_with_keep() -> StartupData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest {
@@ -16332,7 +14480,7 @@ impl UninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -16343,44 +14491,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ARRAY_JOIN_WITH_KEEP_TE
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_array_join_with_keep_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ARRAY_JOIN_WITH_KEEP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SnapshotCreatorArrayJoinWithKeep".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4686,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                4686,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 4686,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 4686,
             ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest>::new_uninitialized_serialize_test_snapshot_creator_array_join_with_keep_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest>,
+                        UniquePtrUninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest,
+                    >::new_uninitialized_serialize_test_snapshot_creator_array_join_with_keep_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -16388,16 +14533,13 @@ pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_array_join_wit
 impl UninitializedSerializeTestSnapshotCreatorArrayJoinWithKeepTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ARRAY_JOIN_WITH_KEEP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ARRAY_JOIN_WITH_KEEP_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -16472,7 +14614,7 @@ pub unsafe fn create_custom_snapshot_with_duplicate_functions() -> StartupData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest {
@@ -16506,7 +14648,7 @@ impl UninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -16517,44 +14659,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DUPLICATE_FUNCTIONS_TES
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_duplicate_functions_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DUPLICATE_FUNCTIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SnapshotCreatorDuplicateFunctions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4731,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                4731,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 4731,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 4731,
             ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest>::new_uninitialized_serialize_test_snapshot_creator_duplicate_functions_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest>,
+                        UniquePtrUninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest,
+                    >::new_uninitialized_serialize_test_snapshot_creator_duplicate_functions_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -16562,16 +14701,13 @@ pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_duplicate_func
 impl UninitializedSerializeTestSnapshotCreatorDuplicateFunctionsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DUPLICATE_FUNCTIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DUPLICATE_FUNCTIONS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -16610,7 +14746,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DUPLICATE_FUNCTIONS_TES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test {
@@ -16643,7 +14779,7 @@ impl UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Tes
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
     }
 }
@@ -16654,74 +14790,21 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_no_external_references_custom_fail1_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_CUSTOM_FAIL1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorNoExternalReferencesCustomFail1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4760,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4760,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4760,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test,
-                        >::new_uninitialized_serialize_test_snapshot_creator_no_external_references_custom_fail1_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorNoExternalReferencesCustomFail1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4760)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4760), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4760), UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test>, UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test>::new_uninitialized_serialize_test_snapshot_creator_no_external_references_custom_fail1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_CUSTOM_FAIL1_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_CUSTOM_FAIL1_TEST_VTABLE);
         // We do not support building multiple snapshots when read-only heap is shared.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -16758,7 +14841,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test {
@@ -16791,7 +14874,7 @@ impl UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Tes
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
     }
 }
@@ -16802,73 +14885,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_no_external_references_custom_fail2_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_CUSTOM_FAIL2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorNoExternalReferencesCustomFail2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4785,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4785,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4785,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test,
-                        >::new_uninitialized_serialize_test_snapshot_creator_no_external_references_custom_fail2_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorNoExternalReferencesCustomFail2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4785)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4785), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4785), UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test>, UniquePtrUninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test>::new_uninitialized_serialize_test_snapshot_creator_no_external_references_custom_fail2_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorNoExternalReferencesCustomFail2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_CUSTOM_FAIL2_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_CUSTOM_FAIL2_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -16905,7 +14935,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_NO_EXTERNAL_REFERENCES_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest {
@@ -16947,7 +14977,7 @@ impl UninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest {
                 &mut FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const callback), context),
             ));
             check!(
-                Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                     Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                     context,
                     Local::<Value>::from_local(v8_str(isolate, c"f".as_ptr())),
@@ -16966,7 +14996,7 @@ impl UninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest {
         }
         let blob = SnapshotCreator::create_blob(creator, FunctionCodeHandling::Clear);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -16978,61 +15008,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_UNKNOWN_EXTERNAL_REFERE
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_unknown_external_references_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_UNKNOWN_EXTERNAL_REFERENCES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorUnknownExternalReferences".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    4811,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4811,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                4811,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest>::new_uninitialized_serialize_test_snapshot_creator_unknown_external_references_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorUnknownExternalReferences".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4811)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4811), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 4811), UniquePtrUninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest>::new_uninitialized_serialize_test_snapshot_creator_unknown_external_references_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorUnknownExternalReferencesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_UNKNOWN_EXTERNAL_REFERENCES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_UNKNOWN_EXTERNAL_REFERENCES_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -17240,7 +15229,7 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
                 Local::<Data>::from_local_number(v8_num(isolate, 35.0)),
             );
             check!(
-                Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                     Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                     context,
                     Local::<Value>::from_local(v8_str(isolate, c"a".as_ptr())),
@@ -17248,7 +15237,7 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
                 )),
                 c"context->Global()->Set(context, v8_str(isolate, \"a\"), a).FromJust()"
             );
-            let _cmp = cmp_eq_impl_usize(
+            let _cmp = cmp_eq_impl_u32(
                 0,
                 SnapshotCreator::add_context(
                     creator,
@@ -17262,9 +15251,9 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
                 ),
             );
             rt::check!(_cmp, v8_fatal, c"0u == creator.AddContext(context, v8::SerializeInternalFieldsCallback( SerializeInternalFields, reinterpret_cast<void*>(2000)))");
-            let _cmp = cmp_eq_impl_usize(0, SnapshotCreator::add_data::<FunctionTemplate>(creator, callback));
+            let _cmp = cmp_eq_impl_u32(0, SnapshotCreator::add_data::<FunctionTemplate>(creator, callback));
             rt::check!(_cmp, v8_fatal, c"0u == creator.AddData(callback)");
-            let _cmp = cmp_eq_impl_usize(1, SnapshotCreator::add_data::<ObjectTemplate>(creator, global_template));
+            let _cmp = cmp_eq_impl_u32(1, SnapshotCreator::add_data::<ObjectTemplate>(creator, global_template));
             rt::check!(_cmp, v8_fatal, c"1u == creator.AddData(global_template)");
         }
         blob = SnapshotCreator::create_blob(creator, FunctionCodeHandling::Clear);
@@ -17311,7 +15300,7 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
                 check_eq!(316, *SERIALIZED_STATIC_FIELD.p(), c"316 == serialized_static_field");
                 // Retrieve the snapshotted object template.
                 let obj_template =
-                    MaybeLocal::<ObjectTemplate>::to_local_checked(&mut Isolate::get_data_from_snapshot_once::<
+                    MaybeLocal::<ObjectTemplate>::to_local_checked(&mut Isolate::get_data_from_snapshot_once_as::<
                         ObjectTemplate,
                     >(isolate, 1));
                 check!(!obj_template.base.base.is_empty(), c"!obj_template.IsEmpty()");
@@ -17334,7 +15323,7 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
                     context,
                 ));
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -17350,7 +15339,7 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
                 expect_true(isolate, c"o.f.prototype === f.prototype".as_ptr());
                 // Retrieve the snapshotted function template.
                 let fun_template =
-                    MaybeLocal::<FunctionTemplate>::to_local_checked(&mut Isolate::get_data_from_snapshot_once::<
+                    MaybeLocal::<FunctionTemplate>::to_local_checked(&mut Isolate::get_data_from_snapshot_once_as::<
                         FunctionTemplate,
                     >(isolate, 0));
                 check!(!fun_template.base.base.is_empty(), c"!fun_template.IsEmpty()");
@@ -17373,7 +15362,7 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
                     context,
                 ));
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -17452,7 +15441,7 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
                 rt::check!(_cmp, v8_fatal, c"static_cast<void*>(&serialized_static_field) == v8::Local<v8::External>::Cast(b2)->Value(kIntPointerTag)");
                 check!(
                     Value::is_int32(Local::<Value>::arrow(&raw const c2))
-                        && Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                        && Maybe::<i32>::from_just_move(&mut Value::int32_value(
                             Local::<Value>::arrow(&raw const c2),
                             context
                         )) == 35,
@@ -17460,11 +15449,11 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
                 );
                 // Calling get_data_from_snapshot_once again returns an empty MaybeLocal.
                 check!(
-                    Isolate::get_data_from_snapshot_once::<ObjectTemplate>(isolate, 1).is_empty(),
+                    Isolate::get_data_from_snapshot_once_as::<ObjectTemplate>(isolate, 1).is_empty(),
                     c"isolate->GetDataFromSnapshotOnce<v8::ObjectTemplate>(1).IsEmpty()"
                 );
                 check!(
-                    Isolate::get_data_from_snapshot_once::<FunctionTemplate>(isolate, 0).is_empty(),
+                    Isolate::get_data_from_snapshot_once_as::<FunctionTemplate>(isolate, 0).is_empty(),
                     c"isolate->GetDataFromSnapshotOnce<v8::FunctionTemplate>(0) .IsEmpty()"
                 );
                 check!(
@@ -17482,20 +15471,24 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
                     c"v8::Context::FromSnapshot(isolate, 1).IsEmpty()"
                 );
                 for data in rt::values(
-                    VectorInternalFieldData::begin(DESERIALIZED_DATA.p()).__i,
-                    VectorInternalFieldData::end(DESERIALIZED_DATA.p()).__i,
+                    vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::begin_mut(
+                        DESERIALIZED_DATA.p(),
+                    )
+                    .__i,
+                    vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::end_mut(DESERIALIZED_DATA.p())
+                        .__i,
                 ) {
                     if !data.is_null() {
                         rt::operator_delete(data as *mut rt::c_void);
                     }
                 }
-                VectorInternalFieldData::clear(DESERIALIZED_DATA.p());
+                vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::clear(DESERIALIZED_DATA.p());
             }
         }
         Isolate::dispose(isolate);
     }
     if !(blob.data as *mut i8).is_null() {
-        rt::operator_delete(blob.data as *mut rt::c_void);
+        rt::operator_delete_array(blob.data as *mut rt::c_void);
     }
     free_current_embedded_blob();
 }
@@ -17503,7 +15496,7 @@ pub unsafe fn test_snapshot_creator_templates(promote_templates_to_read_only: bo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorTemplatesTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorTemplatesTest {
@@ -17518,44 +15511,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_TEMPLATES_TEST_TEST_INF
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_templates_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_TEMPLATES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorTemplatesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SnapshotCreatorTemplates".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    5051,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                5051,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 5051,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 5051,
             ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorTemplatesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorTemplatesTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorTemplatesTest>::new_uninitialized_serialize_test_snapshot_creator_templates_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestSnapshotCreatorTemplatesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorTemplatesTest>,
+                    UniquePtrUninitializedSerializeTestSnapshotCreatorTemplatesTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestSnapshotCreatorTemplatesTest,
+                >::new_uninitialized_serialize_test_snapshot_creator_templates_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -17563,16 +15551,12 @@ pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_templates_test
 impl UninitializedSerializeTestSnapshotCreatorTemplatesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_TEMPLATES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_TEMPLATES_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -17608,7 +15592,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_TEMPLATES_TEST_VTABLE: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest {
@@ -17624,61 +15608,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_TEMPLATES_READ_ONLY_PRO
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_templates_read_only_promotion_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_TEMPLATES_READ_ONLY_PROMOTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorTemplatesReadOnlyPromotion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    5056,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                5056,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                5056,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest>::new_uninitialized_serialize_test_snapshot_creator_templates_read_only_promotion_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorTemplatesReadOnlyPromotion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5056)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 5056), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 5056), UniquePtrUninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest>::new_uninitialized_serialize_test_snapshot_creator_templates_read_only_promotion_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorTemplatesReadOnlyPromotionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_TEMPLATES_READ_ONLY_PROMOTION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_TEMPLATES_READ_ONLY_PROMOTION_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -17742,9 +15685,9 @@ pub unsafe fn context_data_test_serialize_internal_fields(
         return StartupData { data: std::ptr::null::<i8>(), raw_size: 0 };
     }
     check_eq!(1, index, c"1 == index");
-    check_eq_2!((*OBJECT_DATA.p()).data, (*field).data, c"object_data.data == field->data");
+    check_eq_2!(OBJECT_DATA.data, (*field).data, c"object_data.data == field->data");
     let size = size_of::<InternalFieldData>() as i32;
-    let payload = rt::operator_new(rt::array_size::<i8>(size as usize, 0)) as *mut i8;
+    let payload = rt::operator_new_array(rt::array_size::<i8>(size as usize, 0)) as *mut i8;
     // We simply use memcpy to serialize the content.
     rt::memcpy(payload as *mut rt::c_void, field as *const rt::c_void, size as usize);
     StartupData { data: payload, raw_size: size }
@@ -17771,9 +15714,9 @@ pub unsafe fn serialize_context_data(context: Local<Context>, index: i32, data: 
         return StartupData { data: std::ptr::null::<i8>(), raw_size: 0 };
     }
     check_eq!(1, index, c"1 == index");
-    check_eq_2!((*CONTEXT_DATA.p()).data, (*field).data, c"context_data.data == field->data");
+    check_eq_2!(CONTEXT_DATA.data, (*field).data, c"context_data.data == field->data");
     let size = size_of::<InternalFieldData>() as i32;
-    let payload = rt::operator_new(rt::array_size::<i8>(size as usize, 0)) as *mut i8;
+    let payload = rt::operator_new_array(rt::array_size::<i8>(size as usize, 0)) as *mut i8;
     // We simply use memcpy to serialize the content.
     rt::memcpy(payload as *mut rt::c_void, field as *const rt::c_void, size as usize);
     StartupData { data: payload, raw_size: size }
@@ -17797,7 +15740,7 @@ pub unsafe fn context_data_test_deserialize_internal_fields(
         InternalFieldData { data: 0 },
     );
     rt::memcpy(field as *mut rt::c_void, payload.data as *const rt::c_void, payload.raw_size as usize);
-    check_eq_2!((*OBJECT_DATA.p()).data, (*field).data, c"object_data.data == field->data");
+    check_eq_2!(OBJECT_DATA.data, (*field).data, c"object_data.data == field->data");
     v8_object::Object::set_aligned_pointer_in_internal_field(
         Local::<v8_object::Object>::arrow(&raw const holder),
         index,
@@ -17829,7 +15772,7 @@ pub unsafe fn deserialize_context_data(
         InternalFieldData { data: 0 },
     );
     rt::memcpy(field as *mut rt::c_void, payload.data as *const rt::c_void, payload.raw_size as usize);
-    check_eq_2!((*CONTEXT_DATA.p()).data, (*field).data, c"context_data.data == field->data");
+    check_eq_2!(CONTEXT_DATA.data, (*field).data, c"context_data.data == field->data");
     // TODO(b/570436596): Migrate to V2.
     Context::set_aligned_pointer_in_embedder_data_void(
         Local::<Context>::arrow(&raw const context),
@@ -17846,7 +15789,7 @@ pub unsafe fn deserialize_context_data_plain(p0: usize, p1: i32, p2: StartupData
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSerializeContextDataTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSerializeContextDataTest {
@@ -17918,7 +15861,7 @@ impl UninitializedSerializeTestSerializeContextDataTest {
                     RAW_DATA_TAG,
                 );
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -17962,11 +15905,7 @@ impl UninitializedSerializeTestSerializeContextDataTest {
                     1,
                     INTERNAL_FIELD_DATA_TAG,
                 ) as *mut InternalFieldData;
-                check_eq_2!(
-                    (*CONTEXT_DATA.p()).data,
-                    (*data).data,
-                    c"context_data_test::context_data.data == data->data"
-                );
+                check_eq_2!(CONTEXT_DATA.data, (*data).data, c"context_data_test::context_data.data == data->data");
                 Context::set_aligned_pointer_in_embedder_data_v2_void(
                     Local::<Context>::arrow(&raw const context),
                     1,
@@ -17988,11 +15927,7 @@ impl UninitializedSerializeTestSerializeContextDataTest {
                     1,
                     INTERNAL_FIELD_DATA_TAG,
                 ) as *mut InternalFieldData;
-                check_eq_2!(
-                    (*OBJECT_DATA.p()).data,
-                    (*field).data,
-                    c"context_data_test::object_data.data == field->data"
-                );
+                check_eq_2!(OBJECT_DATA.data, (*field).data, c"context_data_test::object_data.data == field->data");
                 v8_object::Object::set_aligned_pointer_in_internal_field(
                     Local::<v8_object::Object>::arrow(&raw const obj),
                     1,
@@ -18006,7 +15941,7 @@ impl UninitializedSerializeTestSerializeContextDataTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         let blob: StartupData = {
             rt::object!(
@@ -18075,7 +16010,7 @@ impl UninitializedSerializeTestSerializeContextDataTest {
                     RAW_DATA_TAG,
                 );
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -18127,11 +16062,7 @@ impl UninitializedSerializeTestSerializeContextDataTest {
                     1,
                     INTERNAL_FIELD_DATA_TAG,
                 ) as *mut InternalFieldData;
-                check_eq_2!(
-                    (*CONTEXT_DATA.p()).data,
-                    (*data).data,
-                    c"context_data_test::context_data.data == data->data"
-                );
+                check_eq_2!(CONTEXT_DATA.data, (*data).data, c"context_data_test::context_data.data == data->data");
                 Context::set_aligned_pointer_in_embedder_data_v2_void(
                     Local::<Context>::arrow(&raw const context),
                     1,
@@ -18153,11 +16084,7 @@ impl UninitializedSerializeTestSerializeContextDataTest {
                     1,
                     INTERNAL_FIELD_DATA_TAG,
                 ) as *mut InternalFieldData;
-                check_eq_2!(
-                    (*OBJECT_DATA.p()).data,
-                    (*field).data,
-                    c"context_data_test::object_data.data == field->data"
-                );
+                check_eq_2!(OBJECT_DATA.data, (*field).data, c"context_data_test::object_data.data == field->data");
                 v8_object::Object::set_aligned_pointer_in_internal_field(
                     Local::<v8_object::Object>::arrow(&raw const obj),
                     1,
@@ -18171,7 +16098,7 @@ impl UninitializedSerializeTestSerializeContextDataTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         {
             // Check that embedder pointers set on a context serialize into a snapshot
@@ -18233,7 +16160,7 @@ impl UninitializedSerializeTestSerializeContextDataTest {
                         context,
                     ));
                     check!(
-                        Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                             Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                                 &raw const context
                             ))),
@@ -18299,7 +16226,7 @@ impl UninitializedSerializeTestSerializeContextDataTest {
                 Isolate::dispose(isolate);
             }
             if !(blob.data as *mut i8).is_null() {
-                rt::operator_delete(blob.data as *mut rt::c_void);
+                rt::operator_delete_array(blob.data as *mut rt::c_void);
             }
         }
         free_current_embedded_blob();
@@ -18311,60 +16238,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_CONTEXT_DATA_TEST_TEST_INFO: r
 
 pub unsafe fn start_uninitialized_serialize_test_serialize_context_data_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_CONTEXT_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSerializeContextDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SerializeContextData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    5133,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                5133,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                5133,
-            ),
-            UniquePtrUninitializedSerializeTestSerializeContextDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSerializeContextDataTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSerializeContextDataTest>::new_uninitialized_serialize_test_serialize_context_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SerializeContextData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5133)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 5133), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 5133), UniquePtrUninitializedSerializeTestSerializeContextDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSerializeContextDataTest>, UniquePtrUninitializedSerializeTestSerializeContextDataTest>(TestFactoryImpl::<UninitializedSerializeTestSerializeContextDataTest>::new_uninitialized_serialize_test_serialize_context_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSerializeContextDataTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_CONTEXT_DATA_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_CONTEXT_DATA_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -18407,18 +16293,19 @@ impl DummyWrappable {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ObjectWrappable::new(), is_special: false };
-        this.base.base.vptr = &raw const DUMMY_WRAPPABLE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(DUMMY_WRAPPABLE_VTABLE);
         this
     }
+
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const DummyWrappableVtable)).destroy)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ObjectWrappable::destroy(this as *mut ObjectWrappable); }
 }
 
-impl New for DummyWrappable {
-    #[inline(always)]
-    unsafe fn new() -> Self { DummyWrappable::new() }
-}
+rt::forward!(DummyWrappable as New: new() -> Self = Self::new);
+rt::forward!(DummyWrappable as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
 
 impl DummyWrappable {
     #[inline]
@@ -18488,7 +16375,7 @@ pub unsafe fn deserialize_api_wrapper_callback_plain(p0: usize, p1: StartupData,
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSerializeApiWrapperDataTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSerializeApiWrapperDataTest {
@@ -18512,7 +16399,7 @@ impl UninitializedSerializeTestSerializeApiWrapperDataTest {
             rt::object!(
                 params = SnapshotCreatorParams::construct(std::ptr::null::<isize>(), std::ptr::null::<StartupData>())
             );
-            (*params).create_params.cpp_heap = UniquePtrCppHeap::release(
+            (*params).create_params.cpp_heap = unique_ptr::<CppHeap, default_delete<CppHeap>>::release(
                 &mut rt::scoped(CppHeap::create(
                     platform,
                     &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)).0,
@@ -18558,20 +16445,24 @@ impl UninitializedSerializeTestSerializeApiWrapperDataTest {
                 ));
                 wrappable1 = make_garbage_collected::<
                     DummyWrappable,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                        DummyWrappable,
-                        { CanContainMixins::No as i32 },
-                    >,
+                    AllocationDispatcher<DummyWrappable, { CanContainMixins::No as i32 }>,
                     0,
                 >(CppHeap::get_allocation_handle(cpp_heap));
-                v8_object::Object::wrap::<28416>(isolate, &raw const obj1, wrappable1 as *mut ObjectWrappable);
-                let _cmp = cmp_eq_impl_ptr_3::<DummyWrappable, rt::c_void>(
+                v8_object::Object::wrap_first_v8_internal_wrappable_tag(
+                    isolate,
+                    &raw const obj1,
+                    wrappable1 as *mut ObjectWrappable,
+                );
+                let _cmp = cmp_eq_impl_ptr_2::<DummyWrappable, rt::c_void>(
                     wrappable1,
-                    v8_object::Object::unwrap::<rt::c_void, 28416>(isolate, &raw const obj1),
+                    v8_object::Object::unwrap::<rt::c_void, { cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG }>(
+                        isolate,
+                        &raw const obj1,
+                    ),
                 );
                 rt::check!(_cmp, v8_fatal, c"wrappable1 == v8::Object::Unwrap<i::kTagForTesting>(isolate, obj1)");
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -18587,21 +16478,25 @@ impl UninitializedSerializeTestSerializeApiWrapperDataTest {
                 ));
                 wrappable2 = make_garbage_collected::<
                     DummyWrappable,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                        DummyWrappable,
-                        { CanContainMixins::No as i32 },
-                    >,
+                    AllocationDispatcher<DummyWrappable, { CanContainMixins::No as i32 }>,
                     0,
                 >(CppHeap::get_allocation_handle(cpp_heap));
                 (*wrappable2).is_special = true;
-                v8_object::Object::wrap::<28416>(isolate, &raw const obj2, wrappable2 as *mut ObjectWrappable);
-                let _cmp = cmp_eq_impl_ptr_3::<DummyWrappable, rt::c_void>(
+                v8_object::Object::wrap_first_v8_internal_wrappable_tag(
+                    isolate,
+                    &raw const obj2,
+                    wrappable2 as *mut ObjectWrappable,
+                );
+                let _cmp = cmp_eq_impl_ptr_2::<DummyWrappable, rt::c_void>(
                     wrappable2,
-                    v8_object::Object::unwrap::<rt::c_void, 28416>(isolate, &raw const obj2),
+                    v8_object::Object::unwrap::<rt::c_void, { cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG }>(
+                        isolate,
+                        &raw const obj2,
+                    ),
                 );
                 rt::check!(_cmp, v8_fatal, c"wrappable2 == v8::Object::Unwrap<i::kTagForTesting>(isolate, obj2)");
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -18620,7 +16515,7 @@ impl UninitializedSerializeTestSerializeApiWrapperDataTest {
                 );
             }
             blob = SnapshotCreator::create_blob(creator, FunctionCodeHandling::Clear);
-            let _cmp = cmp_eq_impl_i32(special_objects_encountered, 1);
+            let _cmp = cmp_eq_impl_isize_2(special_objects_encountered, 1);
             rt::check!(_cmp, v8_fatal, c"special_objects_encountered == 1");
         }
         {
@@ -18658,7 +16553,7 @@ impl UninitializedSerializeTestSerializeApiWrapperDataTest {
                 check!(Value::is_object(Local::<Value>::arrow(&raw const obj2)), c"obj2->IsObject()");
                 let _cmp = cmp_eq_impl_mutrtcvoid::<rt::c_void>(
                     std::ptr::null_mut::<rt::c_void>(),
-                    v8_object::Object::unwrap::<rt::c_void, 0>(isolate, &obj1.as_()),
+                    v8_object::Object::unwrap::<rt::c_void, { cpp_heap_pointer_tag::NULL_TAG }>(isolate, &obj1.as_()),
                 );
                 rt::check!(
                     _cmp,
@@ -18667,20 +16562,20 @@ impl UninitializedSerializeTestSerializeApiWrapperDataTest {
                 );
                 let _cmp = cmp_eq_impl_mutrtcvoid::<rt::c_void>(
                     std::ptr::null_mut::<rt::c_void>(),
-                    v8_object::Object::unwrap::<rt::c_void, 0>(isolate, &obj2.as_()),
+                    v8_object::Object::unwrap::<rt::c_void, { cpp_heap_pointer_tag::NULL_TAG }>(isolate, &obj2.as_()),
                 );
                 rt::check!(
                     _cmp,
                     v8_fatal,
                     c"nullptr == v8::Object::Unwrap<CppHeapPointerTag::kNullTag>( isolate, obj2.As<v8::Object>())"
                 );
-                let _cmp = cmp_eq_impl_i32(special_objects_encountered, 0);
+                let _cmp = cmp_eq_impl_isize_2(special_objects_encountered, 0);
                 rt::check!(_cmp, v8_fatal, c"special_objects_encountered == 0");
             }
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -18691,44 +16586,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_API_WRAPPER_DATA_TEST_TEST_INF
 
 pub unsafe fn start_uninitialized_serialize_test_serialize_api_wrapper_data_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_API_WRAPPER_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSerializeApiWrapperDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SerializeApiWrapperData".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    5389,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                5389,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 5389,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 5389,
             ),
-            UniquePtrUninitializedSerializeTestSerializeApiWrapperDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSerializeApiWrapperDataTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSerializeApiWrapperDataTest>::new_uninitialized_serialize_test_serialize_api_wrapper_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestSerializeApiWrapperDataTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestSerializeApiWrapperDataTest>,
+                    UniquePtrUninitializedSerializeTestSerializeApiWrapperDataTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestSerializeApiWrapperDataTest,
+                >::new_uninitialized_serialize_test_serialize_api_wrapper_data_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -18736,16 +16626,12 @@ pub unsafe fn start_uninitialized_serialize_test_serialize_api_wrapper_data_test
 impl UninitializedSerializeTestSerializeApiWrapperDataTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_API_WRAPPER_DATA_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_API_WRAPPER_DATA_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -18794,7 +16680,7 @@ pub unsafe fn resolve_callback_plain(p0: usize, p1: usize, p2: usize, p3: usize)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorAddDataTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
@@ -18835,7 +16721,7 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 );
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     0,
                     SnapshotCreator::add_data_context::<Value>(
                         creator,
@@ -18930,12 +16816,12 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     Local::<Module>::arrow(&raw const module),
                     context,
                 ));
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     0,
                     SnapshotCreator::add_data_context::<v8_object::Object>(creator, context, object),
                 );
                 rt::check!(_cmp, v8_fatal, c"0u == creator.AddData(context, object)");
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     1,
                     SnapshotCreator::add_data_context::<String>(
                         creator,
@@ -18944,7 +16830,7 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     ),
                 );
                 rt::check!(_cmp, v8_fatal, c"1u == creator.AddData(context, v8_str(isolate, \"context-dependent\"))");
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     2,
                     SnapshotCreator::add_data_context::<Value>(
                         creator,
@@ -18953,12 +16839,12 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     ),
                 );
                 rt::check!(_cmp, v8_fatal, c"2u == creator.AddData(context, persistent_number_1.Get(isolate))");
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     3,
                     SnapshotCreator::add_data_context::<ObjectTemplate>(creator, context, object_template),
                 );
                 rt::check!(_cmp, v8_fatal, c"3u == creator.AddData(context, object_template)");
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     4,
                     SnapshotCreator::add_data_context::<Context>(
                         creator,
@@ -18967,7 +16853,7 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     ),
                 );
                 rt::check!(_cmp, v8_fatal, c"4u == creator.AddData(context, persistent_context.Get(isolate))");
-                let _cmp = cmp_eq_impl_usize(5, SnapshotCreator::add_data_context::<Module>(creator, context, module));
+                let _cmp = cmp_eq_impl_u32(5, SnapshotCreator::add_data_context::<Module>(creator, context, module));
                 rt::check!(_cmp, v8_fatal, c"5u == creator.AddData(context, module)");
                 SnapshotCreator::add_context(
                     creator,
@@ -18976,12 +16862,12 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     SerializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     SerializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 );
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     0,
                     SnapshotCreator::add_data::<String>(creator, v8_str(isolate, c"context-independent".as_ptr())),
                 );
                 rt::check!(_cmp, v8_fatal, c"0u == creator.AddData(v8_str(isolate, \"context-independent\"))");
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     1,
                     SnapshotCreator::add_data::<Value>(
                         creator,
@@ -18989,9 +16875,9 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     ),
                 );
                 rt::check!(_cmp, v8_fatal, c"1u == creator.AddData(eternal_number.Get(isolate))");
-                let _cmp = cmp_eq_impl_usize(2, SnapshotCreator::add_data::<ObjectTemplate>(creator, object_template));
+                let _cmp = cmp_eq_impl_u32(2, SnapshotCreator::add_data::<ObjectTemplate>(creator, object_template));
                 rt::check!(_cmp, v8_fatal, c"2u == creator.AddData(object_template)");
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     3,
                     SnapshotCreator::add_data::<FunctionTemplate>(
                         creator,
@@ -19011,9 +16897,9 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     ),
                 );
                 rt::check!(_cmp, v8_fatal, c"3u == creator.AddData(v8::FunctionTemplate::New(isolate))");
-                let _cmp = cmp_eq_impl_usize(4, SnapshotCreator::add_data::<Private>(creator, private_symbol));
+                let _cmp = cmp_eq_impl_u32(4, SnapshotCreator::add_data::<Private>(creator, private_symbol));
                 rt::check!(_cmp, v8_fatal, c"4u == creator.AddData(private_symbol)");
-                let _cmp = cmp_eq_impl_usize(5, SnapshotCreator::add_data::<Signature>(creator, signature));
+                let _cmp = cmp_eq_impl_u32(5, SnapshotCreator::add_data::<Signature>(creator, signature));
                 rt::check!(_cmp, v8_fatal, c"5u == creator.AddData(signature)");
             }
             SnapshotCreator::create_blob(creator, FunctionCodeHandling::Clear)
@@ -19039,33 +16925,33 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                 ));
                 // Check serialized data on the context.
                 let object =
-                    MaybeLocal::<v8_object::Object>::to_local_checked(&mut Context::get_data_from_snapshot_once::<
+                    MaybeLocal::<v8_object::Object>::to_local_checked(&mut Context::get_data_from_snapshot_once_as::<
                         v8_object::Object,
                     >(
                         Local::<Context>::arrow(&raw const context),
                         0,
                     ));
                 check!(
-                    Context::get_data_from_snapshot_once::<v8_object::Object>(
+                    Context::get_data_from_snapshot_once_as::<v8_object::Object>(
                         Local::<Context>::arrow(&raw const context),
                         0
                     )
                     .is_empty(),
                     c"context->GetDataFromSnapshotOnce<v8::Object>(0).IsEmpty()"
                 );
-                check_eq!(12, Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(Local::<v8_object::Object>::arrow(&raw const object), context, Local::<Value>::from_local(v8_str(isolate, c"p".as_ptr()))))), context)), c"12 == object->Get(context, v8_str(isolate, \"p\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
+                check_eq!(12, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(Local::<v8_object::Object>::arrow(&raw const object), context, Local::<Value>::from_local(v8_str(isolate, c"p".as_ptr()))))), context)), c"12 == object->Get(context, v8_str(isolate, \"p\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
                 let mut string =
-                    MaybeLocal::<String>::to_local_checked(&mut Context::get_data_from_snapshot_once::<String>(
+                    MaybeLocal::<String>::to_local_checked(&mut Context::get_data_from_snapshot_once_as::<String>(
                         Local::<Context>::arrow(&raw const context),
                         1,
                     ));
                 check!(
-                    Context::get_data_from_snapshot_once::<String>(Local::<Context>::arrow(&raw const context), 1)
+                    Context::get_data_from_snapshot_once_as::<String>(Local::<Context>::arrow(&raw const context), 1)
                         .is_empty(),
                     c"context->GetDataFromSnapshotOnce<v8::String>(1).IsEmpty()"
                 );
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Maybe::<bool>::from_just_move(&mut Value::equals(
                         Local::<String>::arrow(&raw const string) as *const Value,
                         context,
                         Local::<Value>::from_local(v8_str(isolate, c"context-dependent".as_ptr()))
@@ -19073,32 +16959,32 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     c"string->Equals(context, v8_str(isolate, \"context-dependent\")) .FromJust()"
                 );
                 let mut number =
-                    MaybeLocal::<Number>::to_local_checked(&mut Context::get_data_from_snapshot_once::<Number>(
+                    MaybeLocal::<Number>::to_local_checked(&mut Context::get_data_from_snapshot_once_as::<Number>(
                         Local::<Context>::arrow(&raw const context),
                         2,
                     ));
                 check!(
-                    Context::get_data_from_snapshot_once::<Number>(Local::<Context>::arrow(&raw const context), 2)
+                    Context::get_data_from_snapshot_once_as::<Number>(Local::<Context>::arrow(&raw const context), 2)
                         .is_empty(),
                     c"context->GetDataFromSnapshotOnce<v8::Number>(2).IsEmpty()"
                 );
                 check_eq!(
                     2018,
-                    Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                    Maybe::<i32>::from_just_move(&mut Value::int32_value(
                         Local::<Number>::arrow(&raw const number) as *const Value,
                         context
                     )),
                     c"2018 == number->Int32Value(context).FromJust()"
                 );
                 let mut templ =
-                    MaybeLocal::<ObjectTemplate>::to_local_checked(&mut Context::get_data_from_snapshot_once::<
+                    MaybeLocal::<ObjectTemplate>::to_local_checked(&mut Context::get_data_from_snapshot_once_as::<
                         ObjectTemplate,
                     >(
                         Local::<Context>::arrow(&raw const context),
                         3,
                     ));
                 check!(
-                    Context::get_data_from_snapshot_once::<ObjectTemplate>(
+                    Context::get_data_from_snapshot_once_as::<ObjectTemplate>(
                         Local::<Context>::arrow(&raw const context),
                         3
                     )
@@ -19111,12 +16997,12 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     c"3 == templ->InternalFieldCount()"
                 );
                 let serialized_context =
-                    MaybeLocal::<Context>::to_local_checked(&mut Context::get_data_from_snapshot_once::<Context>(
+                    MaybeLocal::<Context>::to_local_checked(&mut Context::get_data_from_snapshot_once_as::<Context>(
                         Local::<Context>::arrow(&raw const context),
                         4,
                     ));
                 check!(
-                    Context::get_data_from_snapshot_once::<Context>(Local::<Context>::arrow(&raw const context), 4)
+                    Context::get_data_from_snapshot_once_as::<Context>(Local::<Context>::arrow(&raw const context), 4)
                         .is_empty(),
                     c"context->GetDataFromSnapshotOnce<v8::Context>(4).IsEmpty()"
                 );
@@ -19129,11 +17015,13 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     v8_fatal,
                     c"*v8::Utils::OpenDirectHandle(*serialized_context) == *v8::Utils::OpenDirectHandle(*context)"
                 );
-                let serialized_module = MaybeLocal::<Module>::to_local_checked(
-                    &mut Context::get_data_from_snapshot_once::<Module>(Local::<Context>::arrow(&raw const context), 5),
-                );
+                let serialized_module =
+                    MaybeLocal::<Module>::to_local_checked(&mut Context::get_data_from_snapshot_once_as::<Module>(
+                        Local::<Context>::arrow(&raw const context),
+                        5,
+                    ));
                 check!(
-                    Context::get_data_from_snapshot_once::<Context>(Local::<Context>::arrow(&raw const context), 5)
+                    Context::get_data_from_snapshot_once_as::<Context>(Local::<Context>::arrow(&raw const context), 5)
                         .is_empty(),
                     c"context->GetDataFromSnapshotOnce<v8::Context>(5).IsEmpty()"
                 );
@@ -19147,47 +17035,47 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     check!(Value::strict_equals(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(Local::<v8_object::Object>::arrow(&raw const mod_ns), context, Local::<Value>::from_local(v8_str(isolate, c"a".as_ptr()))))), Local::<Value>::from_local_number(v8_num(isolate, 42.0))), c"mod_ns->Get(context, v8_str(isolate, \"a\")) .ToLocalChecked() ->StrictEquals(v8_num(isolate, 42.0))");
                 }
                 check!(
-                    Context::get_data_from_snapshot_once::<Value>(Local::<Context>::arrow(&raw const context), 6)
+                    Context::get_data_from_snapshot_once_as::<Value>(Local::<Context>::arrow(&raw const context), 6)
                         .is_empty(),
                     c"context->GetDataFromSnapshotOnce<v8::Value>(6).IsEmpty()"
                 );
                 // Check serialized data on the isolate.
-                string = MaybeLocal::<String>::to_local_checked(&mut Isolate::get_data_from_snapshot_once::<String>(
-                    isolate, 0,
-                ));
+                string = MaybeLocal::<String>::to_local_checked(
+                    &mut Isolate::get_data_from_snapshot_once_as::<String>(isolate, 0),
+                );
                 check!(
-                    Context::get_data_from_snapshot_once::<String>(Local::<Context>::arrow(&raw const context), 0)
+                    Context::get_data_from_snapshot_once_as::<String>(Local::<Context>::arrow(&raw const context), 0)
                         .is_empty(),
                     c"context->GetDataFromSnapshotOnce<v8::String>(0).IsEmpty()"
                 );
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Maybe::<bool>::from_just_move(&mut Value::equals(
                         Local::<String>::arrow(&raw const string) as *const Value,
                         context,
                         Local::<Value>::from_local(v8_str(isolate, c"context-independent".as_ptr()))
                     )),
                     c"string->Equals(context, v8_str(isolate, \"context-independent\")) .FromJust()"
                 );
-                number = MaybeLocal::<Number>::to_local_checked(&mut Isolate::get_data_from_snapshot_once::<Number>(
-                    isolate, 1,
-                ));
+                number = MaybeLocal::<Number>::to_local_checked(
+                    &mut Isolate::get_data_from_snapshot_once_as::<Number>(isolate, 1),
+                );
                 check!(
-                    Isolate::get_data_from_snapshot_once::<Number>(isolate, 1).is_empty(),
+                    Isolate::get_data_from_snapshot_once_as::<Number>(isolate, 1).is_empty(),
                     c"isolate->GetDataFromSnapshotOnce<v8::Number>(1).IsEmpty()"
                 );
                 check_eq!(
                     2017,
-                    Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                    Maybe::<i32>::from_just_move(&mut Value::int32_value(
                         Local::<Number>::arrow(&raw const number) as *const Value,
                         context
                     )),
                     c"2017 == number->Int32Value(context).FromJust()"
                 );
-                templ = MaybeLocal::<ObjectTemplate>::to_local_checked(&mut Isolate::get_data_from_snapshot_once::<
+                templ = MaybeLocal::<ObjectTemplate>::to_local_checked(&mut Isolate::get_data_from_snapshot_once_as::<
                     ObjectTemplate,
                 >(isolate, 2));
                 check!(
-                    Isolate::get_data_from_snapshot_once::<ObjectTemplate>(isolate, 2).is_empty(),
+                    Isolate::get_data_from_snapshot_once_as::<ObjectTemplate>(isolate, 2).is_empty(),
                     c"isolate->GetDataFromSnapshotOnce<v8::ObjectTemplate>(2).IsEmpty()"
                 );
                 check_eq!(
@@ -19195,29 +17083,29 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     ObjectTemplate::internal_field_count(Local::<ObjectTemplate>::arrow(&raw const templ)),
                     c"3 == templ->InternalFieldCount()"
                 );
-                MaybeLocal::<FunctionTemplate>::to_local_checked(&mut Isolate::get_data_from_snapshot_once::<
+                MaybeLocal::<FunctionTemplate>::to_local_checked(&mut Isolate::get_data_from_snapshot_once_as::<
                     FunctionTemplate,
                 >(isolate, 3));
                 check!(
-                    Isolate::get_data_from_snapshot_once::<FunctionTemplate>(isolate, 3).is_empty(),
+                    Isolate::get_data_from_snapshot_once_as::<FunctionTemplate>(isolate, 3).is_empty(),
                     c"isolate->GetDataFromSnapshotOnce<v8::FunctionTemplate>(3).IsEmpty()"
                 );
-                MaybeLocal::<Private>::to_local_checked(&mut Isolate::get_data_from_snapshot_once::<Private>(
+                MaybeLocal::<Private>::to_local_checked(&mut Isolate::get_data_from_snapshot_once_as::<Private>(
                     isolate, 4,
                 ));
                 check!(
-                    Isolate::get_data_from_snapshot_once::<Private>(isolate, 4).is_empty(),
+                    Isolate::get_data_from_snapshot_once_as::<Private>(isolate, 4).is_empty(),
                     c"isolate->GetDataFromSnapshotOnce<v8::Private>(4).IsEmpty()"
                 );
-                MaybeLocal::<Signature>::to_local_checked(&mut Isolate::get_data_from_snapshot_once::<Signature>(
+                MaybeLocal::<Signature>::to_local_checked(&mut Isolate::get_data_from_snapshot_once_as::<Signature>(
                     isolate, 5,
                 ));
                 check!(
-                    Isolate::get_data_from_snapshot_once::<Signature>(isolate, 5).is_empty(),
+                    Isolate::get_data_from_snapshot_once_as::<Signature>(isolate, 5).is_empty(),
                     c"isolate->GetDataFromSnapshotOnce<v8::Signature>(5).IsEmpty()"
                 );
                 check!(
-                    Isolate::get_data_from_snapshot_once::<Value>(isolate, 7).is_empty(),
+                    Isolate::get_data_from_snapshot_once_as::<Value>(isolate, 7).is_empty(),
                     c"isolate->GetDataFromSnapshotOnce<v8::Value>(7).IsEmpty()"
                 );
             }
@@ -19258,44 +17146,44 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 ));
                 let mut string =
-                    MaybeLocal::<String>::to_local_checked(&mut Context::get_data_from_snapshot_once::<String>(
+                    MaybeLocal::<String>::to_local_checked(&mut Context::get_data_from_snapshot_once_as::<String>(
                         Local::<Context>::arrow(&raw const context),
                         1,
                     ));
                 check!(
-                    Context::get_data_from_snapshot_once::<String>(Local::<Context>::arrow(&raw const context), 1)
+                    Context::get_data_from_snapshot_once_as::<String>(Local::<Context>::arrow(&raw const context), 1)
                         .is_empty(),
                     c"context->GetDataFromSnapshotOnce<v8::String>(1).IsEmpty()"
                 );
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Maybe::<bool>::from_just_move(&mut Value::equals(
                         Local::<String>::arrow(&raw const string) as *const Value,
                         context,
                         Local::<Value>::from_local(v8_str(isolate, c"context-dependent".as_ptr()))
                     )),
                     c"string->Equals(context, v8_str(isolate, \"context-dependent\")) .FromJust()"
                 );
-                let mut number = MaybeLocal::<Number>::to_local_checked(&mut Isolate::get_data_from_snapshot_once::<
-                    Number,
-                >(isolate, 1));
+                let mut number = MaybeLocal::<Number>::to_local_checked(
+                    &mut Isolate::get_data_from_snapshot_once_as::<Number>(isolate, 1),
+                );
                 check!(
-                    Isolate::get_data_from_snapshot_once::<Number>(isolate, 1).is_empty(),
+                    Isolate::get_data_from_snapshot_once_as::<Number>(isolate, 1).is_empty(),
                     c"isolate->GetDataFromSnapshotOnce<v8::Number>(1).IsEmpty()"
                 );
                 check_eq!(
                     2017,
-                    Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                    Maybe::<i32>::from_just_move(&mut Value::int32_value(
                         Local::<Number>::arrow(&raw const number) as *const Value,
                         context
                     )),
                     c"2017 == number->Int32Value(context).FromJust()"
                 );
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     0,
                     SnapshotCreator::add_data_context::<Number>(creator, context, v8_num(isolate, 2016.0)),
                 );
                 rt::check!(_cmp, v8_fatal, c"0u == creator.AddData(context, v8_num(isolate, 2016))");
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     0,
                     SnapshotCreator::add_context(
                         creator,
@@ -19306,14 +17194,14 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     ),
                 );
                 rt::check!(_cmp, v8_fatal, c"0u == creator.AddContext(context)");
-                let _cmp = cmp_eq_impl_usize(
+                let _cmp = cmp_eq_impl_u32(
                     0,
                     SnapshotCreator::add_data::<String>(creator, v8_str(isolate, c"stuff".as_ptr())),
                 );
                 rt::check!(_cmp, v8_fatal, c"0u == creator.AddData(v8_str(isolate, \"stuff\"))");
             }
             if !(blob.data as *mut i8).is_null() {
-                rt::operator_delete(blob.data as *mut rt::c_void);
+                rt::operator_delete_array(blob.data as *mut rt::c_void);
             }
             blob = SnapshotCreator::create_blob(creator, FunctionCodeHandling::Clear);
         }
@@ -19338,7 +17226,7 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 );
                 check!(
-                    Context::get_data_from_snapshot_once::<v8_object::Object>(
+                    Context::get_data_from_snapshot_once_as::<v8_object::Object>(
                         Local::<Context>::arrow(&raw const context),
                         0
                     )
@@ -19356,29 +17244,30 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 ));
-                let value = MaybeLocal::<Value>::to_local_checked(&mut Context::get_data_from_snapshot_once::<Value>(
-                    Local::<Context>::arrow(&raw const context),
-                    0,
-                ));
+                let value =
+                    MaybeLocal::<Value>::to_local_checked(&mut Context::get_data_from_snapshot_once_as::<Value>(
+                        Local::<Context>::arrow(&raw const context),
+                        0,
+                    ));
                 check_eq!(
                     2016,
-                    Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                    Maybe::<i32>::from_just_move(&mut Value::int32_value(
                         Local::<Value>::arrow(&raw const value),
                         context
                     )),
                     c"2016 == value->Int32Value(context).FromJust()"
                 );
                 check!(
-                    Context::get_data_from_snapshot_once::<Value>(Local::<Context>::arrow(&raw const context), 1)
+                    Context::get_data_from_snapshot_once_as::<Value>(Local::<Context>::arrow(&raw const context), 1)
                         .is_empty(),
                     c"context->GetDataFromSnapshotOnce<v8::Value>(1).IsEmpty()"
                 );
                 // Ditto for the isolate.
-                let mut string = MaybeLocal::<String>::to_local_checked(&mut Isolate::get_data_from_snapshot_once::<
-                    String,
-                >(isolate, 0));
+                let mut string = MaybeLocal::<String>::to_local_checked(
+                    &mut Isolate::get_data_from_snapshot_once_as::<String>(isolate, 0),
+                );
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Maybe::<bool>::from_just_move(&mut Value::equals(
                         Local::<String>::arrow(&raw const string) as *const Value,
                         context,
                         Local::<Value>::from_local(v8_str(isolate, c"stuff".as_ptr()))
@@ -19386,7 +17275,7 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
                     c"string->Equals(context, v8_str(isolate, \"stuff\")).FromJust()"
                 );
                 check!(
-                    Context::get_data_from_snapshot_once::<String>(Local::<Context>::arrow(&raw const context), 1)
+                    Context::get_data_from_snapshot_once_as::<String>(Local::<Context>::arrow(&raw const context), 1)
                         .is_empty(),
                     c"context->GetDataFromSnapshotOnce<v8::String>(1).IsEmpty()"
                 );
@@ -19394,7 +17283,7 @@ impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -19405,44 +17294,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ADD_DATA_TEST_TEST_INFO
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_add_data_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ADD_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorAddDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SnapshotCreatorAddData".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    5495,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                5495,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 5495,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 5495,
             ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorAddDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorAddDataTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorAddDataTest>::new_uninitialized_serialize_test_snapshot_creator_add_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestSnapshotCreatorAddDataTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorAddDataTest>,
+                    UniquePtrUninitializedSerializeTestSnapshotCreatorAddDataTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestSnapshotCreatorAddDataTest,
+                >::new_uninitialized_serialize_test_snapshot_creator_add_data_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -19450,15 +17334,12 @@ pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_add_data_test_
 impl UninitializedSerializeTestSnapshotCreatorAddDataTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ADD_DATA_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ADD_DATA_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -19494,7 +17375,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ADD_DATA_TEST_VTABLE: r
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorUnknownHandlesTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorUnknownHandlesTest {
@@ -19537,7 +17418,7 @@ impl UninitializedSerializeTestSnapshotCreatorUnknownHandlesTest {
             SnapshotCreator::create_blob(creator, FunctionCodeHandling::Clear)
         };
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
     }
 }
@@ -19547,66 +17428,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_UNKNOWN_HANDLES_TEST_TE
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_unknown_handles_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_UNKNOWN_HANDLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorUnknownHandlesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorUnknownHandles".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    5722,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                5722,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                5722,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorUnknownHandlesTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorUnknownHandlesTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestSnapshotCreatorUnknownHandlesTest,
-                >::new_uninitialized_serialize_test_snapshot_creator_unknown_handles_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorUnknownHandles".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5722)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 5722), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 5722), UniquePtrUninitializedSerializeTestSnapshotCreatorUnknownHandlesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorUnknownHandlesTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorUnknownHandlesTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorUnknownHandlesTest>::new_uninitialized_serialize_test_snapshot_creator_unknown_handles_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorUnknownHandlesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_UNKNOWN_HANDLES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_UNKNOWN_HANDLES_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -19643,7 +17477,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_UNKNOWN_HANDLES_TEST_VT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotAccessorDescriptorsTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotAccessorDescriptorsTest {
@@ -19672,7 +17506,7 @@ impl UninitializedSerializeTestSnapshotAccessorDescriptorsTest {
         }
         Isolate::dispose(isolate1);
         if !(data1.data as *mut i8).is_null() {
-            rt::operator_delete(data1.data as *mut rt::c_void);
+            rt::operator_delete_array(data1.data as *mut rt::c_void);
         }
     }
 }
@@ -19682,49 +17516,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_ACCESSOR_DESCRIPTORS_TEST_TEST_
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_accessor_descriptors_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_ACCESSOR_DESCRIPTORS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotAccessorDescriptorsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SnapshotAccessorDescriptors".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    5747,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                5747,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 5747,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 5747,
             ),
-            UniquePtrUninitializedSerializeTestSnapshotAccessorDescriptorsTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestSnapshotAccessorDescriptorsTest>,
-                >(TestFactoryImplVtable::<
+            UniquePtrUninitializedSerializeTestSnapshotAccessorDescriptorsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestSnapshotAccessorDescriptorsTest>,
+                    UniquePtrUninitializedSerializeTestSnapshotAccessorDescriptorsTest,
+                >(TestFactoryImpl::<
                     UninitializedSerializeTestSnapshotAccessorDescriptorsTest,
                 >::new_uninitialized_serialize_test_snapshot_accessor_descriptors_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -19732,16 +17556,12 @@ pub unsafe fn start_uninitialized_serialize_test_snapshot_accessor_descriptors_t
 impl UninitializedSerializeTestSnapshotAccessorDescriptorsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_ACCESSOR_DESCRIPTORS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_ACCESSOR_DESCRIPTORS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -19777,7 +17597,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_ACCESSOR_DESCRIPTORS_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest {
@@ -19808,7 +17628,7 @@ impl UninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplate
         }
         Isolate::dispose(isolate1);
         if !(data1.data as *mut i8).is_null() {
-            rt::operator_delete(data1.data as *mut rt::c_void);
+            rt::operator_delete_array(data1.data as *mut rt::c_void);
         }
     }
 }
@@ -19819,72 +17639,21 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_OBJECT_DEFINE_PROPERTY_WHEN_NEW
 pub unsafe fn start_uninitialized_serialize_test_snapshot_object_define_property_when_new_global_template_test_test_info()
  {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_OBJECT_DEFINE_PROPERTY_WHEN_NEW_GLOBAL_TEMPLATE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotObjectDefinePropertyWhenNewGlobalTemplate".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    5773,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                5773,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                5773,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        UninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        UninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest,
-                    >::new_uninitialized_serialize_test_snapshot_object_define_property_when_new_global_template_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotObjectDefinePropertyWhenNewGlobalTemplate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5773)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 5773), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 5773), UniquePtrUninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest>, UniquePtrUninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest>::new_uninitialized_serialize_test_snapshot_object_define_property_when_new_global_template_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotObjectDefinePropertyWhenNewGlobalTemplateTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_OBJECT_DEFINE_PROPERTY_WHEN_NEW_GLOBAL_TEMPLATE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(
+            UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_OBJECT_DEFINE_PROPERTY_WHEN_NEW_GLOBAL_TEMPLATE_TEST_VTABLE
+        );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -19921,7 +17690,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_OBJECT_DEFINE_PROPERTY_WHEN_NEW
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest {
@@ -20080,7 +17849,7 @@ impl UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest {
                 );
                 rt::object!(context_scope = ContextScope::construct(context));
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set_private(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set_private(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -20092,7 +17861,7 @@ impl UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest {
                 );
                 let hidden = Private::for_api(isolate, v8_str(isolate, c"hidden".as_ptr()));
                 check!(
-                    Maybe::<bool>::from_just_mut(&mut v8_object::Object::set_private(
+                    Maybe::<bool>::from_just_move(&mut v8_object::Object::set_private(
                         Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                             &raw const context
                         ))),
@@ -20105,8 +17874,8 @@ impl UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest {
                 expect_int32(isolate, c"f()".as_ptr(), 42);
                 expect_int32(isolate, c"x".as_ptr(), 2016);
                 expect_int32(isolate, c"y".as_ptr(), 2017);
-                check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<String>::arrow(&v8_str(isolate, c"hidden string".as_ptr())) as *const Value, context, MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get_private(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, hidden)))), c"v8_str(isolate, \"hidden string\") ->Equals(context, context->Global() ->GetPrivate(context, hidden) .ToLocalChecked()) .FromJust()");
-                let _cmp = cmp_eq_impl_usize(
+                check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<String>::arrow(&v8_str(isolate, c"hidden string".as_ptr())) as *const Value, context, MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get_private(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, hidden)))), c"v8_str(isolate, \"hidden string\") ->Equals(context, context->Global() ->GetPrivate(context, hidden) .ToLocalChecked()) .FromJust()");
+                let _cmp = cmp_eq_impl_u32(
                     0,
                     SnapshotCreator::add_context(
                         creator,
@@ -20134,10 +17903,10 @@ impl UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest {
                 let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
                 // We can introduce new extensions, which could override functions already
                 // in the snapshot.
-                rt::scoped!(UniquePtrExtension, extension = memory::make_unique(c"new extension".as_ptr(), c"function i() { return 24; }function j() { return 25; }let a = 26;try {  if (o.p == 7) o.p++;} catch {}".as_ptr(), 0, std::ptr::null_mut::<*const i8>(), -1));
+                rt::scoped!(unique_ptr<Extension, default_delete<Extension>>, extension = memory::make_unique(c"new extension".as_ptr(), c"function i() { return 24; }function j() { return 25; }let a = 26;try {  if (o.p == 7) o.p++;} catch {}".as_ptr(), 0, std::ptr::null_mut::<*const i8>(), -1));
                 let extension_ptr = extension.get();
                 Extension::set_auto_enable(extension.arrow(), true);
-                register_extension(UniquePtrExtension::new_move(&raw mut extension));
+                register_extension(unique_ptr::<Extension, default_delete<Extension>>::new_move(&raw mut extension));
                 {
                     // Create a new context from default context snapshot. This will also
                     // deserialize its global object with interceptor.
@@ -20185,7 +17954,7 @@ impl UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest {
                         expect_int32(isolate, c"j()".as_ptr(), 25);
                         expect_int32(isolate, c"x".as_ptr(), 2016);
                         let hidden = Private::for_api(isolate, v8_str(isolate, c"hidden".as_ptr()));
-                        check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<String>::arrow(&v8_str(isolate, c"hidden string".as_ptr())) as *const Value, context, MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get_private(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, hidden)))), c"v8_str(isolate, \"hidden string\") ->Equals(context, context->Global() ->GetPrivate(context, hidden) .ToLocalChecked()) .FromJust()");
+                        check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<String>::arrow(&v8_str(isolate, c"hidden string".as_ptr())) as *const Value, context, MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get_private(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, hidden)))), c"v8_str(isolate, \"hidden string\") ->Equals(context, context->Global() ->GetPrivate(context, hidden) .ToLocalChecked()) .FromJust()");
                         expect_string(isolate, c"cached".as_ptr(), c"cached string".as_ptr());
                     }
                     let global = Context::global(Local::<Context>::arrow(&raw const context));
@@ -20217,14 +17986,14 @@ impl UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest {
                         expect_int32(isolate, c"j()".as_ptr(), 25);
                         expect_int32(isolate, c"x".as_ptr(), 2016);
                         let hidden = Private::for_api(isolate, v8_str(isolate, c"hidden".as_ptr()));
-                        check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<String>::arrow(&v8_str(isolate, c"hidden string".as_ptr())) as *const Value, context2, MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get_private(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context2))), context2, hidden)))), c"v8_str(isolate, \"hidden string\") ->Equals(context2, context2->Global() ->GetPrivate(context2, hidden) .ToLocalChecked()) .FromJust()");
+                        check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<String>::arrow(&v8_str(isolate, c"hidden string".as_ptr())) as *const Value, context2, MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get_private(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context2))), context2, hidden)))), c"v8_str(isolate, \"hidden string\") ->Equals(context2, context2->Global() ->GetPrivate(context2, hidden) .ToLocalChecked()) .FromJust()");
                         // Set cached accessor property again.
                         let priv_ = Private::for_api(isolate, v8_str(isolate, c"cached".as_ptr()));
-                        check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::set_private(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context2))), context2, priv_, Local::<Value>::from_local(v8_str(isolate, c"cached string 1".as_ptr())))), c"context2->Global() ->SetPrivate(context2, priv, v8_str(isolate, \"cached string 1\")) .FromJust()");
+                        check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set_private(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context2))), context2, priv_, Local::<Value>::from_local(v8_str(isolate, c"cached string 1".as_ptr())))), c"context2->Global() ->SetPrivate(context2, priv, v8_str(isolate, \"cached string 1\")) .FromJust()");
                         expect_string(isolate, c"cached".as_ptr(), c"cached string 1".as_ptr());
                     }
                     check!(
-                        Maybe::<bool>::from_just_mut(&mut Value::equals(
+                        Maybe::<bool>::from_just_move(&mut Value::equals(
                             Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                                 &raw const context2
                             ))) as *const Value,
@@ -20239,16 +18008,16 @@ impl UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest {
             Isolate::dispose(isolate);
         }
         for data in rt::values(
-            VectorInternalFieldData::begin(DESERIALIZED_DATA.p()).__i,
-            VectorInternalFieldData::end(DESERIALIZED_DATA.p()).__i,
+            vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::begin_mut(DESERIALIZED_DATA.p()).__i,
+            vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::end_mut(DESERIALIZED_DATA.p()).__i,
         ) {
             if !data.is_null() {
                 rt::operator_delete(data as *mut rt::c_void);
             }
         }
-        VectorInternalFieldData::clear(DESERIALIZED_DATA.p());
+        vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::clear(DESERIALIZED_DATA.p());
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -20259,44 +18028,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_INCLUDE_GLOBAL_PROXY_TE
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_include_global_proxy_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_INCLUDE_GLOBAL_PROXY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SnapshotCreatorIncludeGlobalProxy".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    5806,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                5806,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 5806,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 5806,
             ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest>::new_uninitialized_serialize_test_snapshot_creator_include_global_proxy_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest>,
+                        UniquePtrUninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest,
+                    >::new_uninitialized_serialize_test_snapshot_creator_include_global_proxy_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -20304,16 +18070,13 @@ pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_include_global
 impl UninitializedSerializeTestSnapshotCreatorIncludeGlobalProxyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_INCLUDE_GLOBAL_PROXY_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_INCLUDE_GLOBAL_PROXY_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -20350,7 +18113,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_INCLUDE_GLOBAL_PROXY_TE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest {
@@ -20434,7 +18197,7 @@ impl UninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest
                 check!(Map::has_named_interceptor(HeapObject::map(isolate::Isolate::global_object(i_isolate).arrow().arrow() as *const HeapObject).arrow()), c"i_isolate->global_object()->map()->has_named_interceptor()");
                 check!(
                     Heap::in_old_space(
-                        isolate::Isolate::heap(i_isolate),
+                        isolate::Isolate::heap_mut(i_isolate),
                         TaggedObject::from_tagged_impl(
                             JSObject::get_named_interceptor(
                                 isolate::Isolate::global_object(i_isolate).arrow().arrow() as *const JSObject
@@ -20457,7 +18220,7 @@ impl UninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -20469,73 +18232,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SERIALIZE_INTERCEPTOR_I
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_serialize_interceptor_in_old_space_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SERIALIZE_INTERCEPTOR_IN_OLD_SPACE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorSerializeInterceptorInOldSpace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6006,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6006,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6006,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            UninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            UninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest,
-                        >::new_uninitialized_serialize_test_snapshot_creator_serialize_interceptor_in_old_space_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorSerializeInterceptorInOldSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6006)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6006), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6006), UniquePtrUninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest>::new_uninitialized_serialize_test_snapshot_creator_serialize_interceptor_in_old_space_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorSerializeInterceptorInOldSpaceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SERIALIZE_INTERCEPTOR_IN_OLD_SPACE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SERIALIZE_INTERCEPTOR_IN_OLD_SPACE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -20572,7 +18282,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SERIALIZE_INTERCEPTOR_I
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest {
@@ -20656,7 +18366,7 @@ impl UninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -20668,63 +18378,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_JS_COLLECTION_REH
 
 pub unsafe fn start_uninitialized_serialize_test_reinitialize_hash_seed_js_collection_rehashable_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_JS_COLLECTION_REHASHABLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReinitializeHashSeedJSCollectionRehashable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6076,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6076,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6076,
-            ),
-            UniquePtrUninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest>>(TestFactoryImplVtable::<UninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest>::new_uninitialized_serialize_test_reinitialize_hash_seed_js_collection_rehashable_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReinitializeHashSeedJSCollectionRehashable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6076)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6076), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6076), UniquePtrUninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest>, UniquePtrUninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest>(TestFactoryImpl::<UninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest>::new_uninitialized_serialize_test_reinitialize_hash_seed_js_collection_rehashable_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestReinitializeHashSeedJSCollectionRehashableTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_JS_COLLECTION_REHASHABLE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_JS_COLLECTION_REHASHABLE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -20761,7 +18428,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_JS_COLLECTION_REH
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest {
@@ -20837,7 +18504,7 @@ impl UninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -20849,63 +18516,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_NAME_TO_INDEX_REH
 
 pub unsafe fn start_uninitialized_serialize_test_reinitialize_hash_seed_name_to_index_rehashable_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_NAME_TO_INDEX_REHASHABLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReinitializeHashSeedNameToIndexRehashable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6131,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6131,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6131,
-            ),
-            UniquePtrUninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest>>(TestFactoryImplVtable::<UninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest>::new_uninitialized_serialize_test_reinitialize_hash_seed_name_to_index_rehashable_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReinitializeHashSeedNameToIndexRehashable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6131)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6131), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6131), UniquePtrUninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest>, UniquePtrUninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest>(TestFactoryImpl::<UninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest>::new_uninitialized_serialize_test_reinitialize_hash_seed_name_to_index_rehashable_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestReinitializeHashSeedNameToIndexRehashableTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_NAME_TO_INDEX_REHASHABLE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_NAME_TO_INDEX_REHASHABLE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -20942,7 +18566,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_NAME_TO_INDEX_REH
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestReinitializeHashSeedRehashableTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestReinitializeHashSeedRehashableTest {
@@ -21073,7 +18697,7 @@ impl UninitializedSerializeTestReinitializeHashSeedRehashableTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -21084,49 +18708,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_REHASHABLE_TEST_T
 
 pub unsafe fn start_uninitialized_serialize_test_reinitialize_hash_seed_rehashable_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_REHASHABLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestReinitializeHashSeedRehashableTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReinitializeHashSeedRehashable".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6188,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                6188,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 6188,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 6188,
             ),
-            UniquePtrUninitializedSerializeTestReinitializeHashSeedRehashableTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestReinitializeHashSeedRehashableTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestReinitializeHashSeedRehashableTest,
-                >::new_uninitialized_serialize_test_reinitialize_hash_seed_rehashable_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestReinitializeHashSeedRehashableTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestReinitializeHashSeedRehashableTest>,
+                        UniquePtrUninitializedSerializeTestReinitializeHashSeedRehashableTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestReinitializeHashSeedRehashableTest,
+                    >::new_uninitialized_serialize_test_reinitialize_hash_seed_rehashable_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -21134,16 +18750,12 @@ pub unsafe fn start_uninitialized_serialize_test_reinitialize_hash_seed_rehashab
 impl UninitializedSerializeTestReinitializeHashSeedRehashableTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_REHASHABLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_REHASHABLE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -21180,7 +18792,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_REINITIALIZE_HASH_SEED_REHASHABLE_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestClassFieldsTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestClassFieldsTest {
@@ -21250,7 +18862,7 @@ impl UninitializedSerializeTestClassFieldsTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -21260,60 +18872,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_uninitialized_serialize_test_class_fields_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestClassFieldsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ClassFields".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6265,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6265,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6265,
-            ),
-            UniquePtrUninitializedSerializeTestClassFieldsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestClassFieldsTest>>(TestFactoryImplVtable::<UninitializedSerializeTestClassFieldsTest>::new_uninitialized_serialize_test_class_fields_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ClassFields".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6265)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6265), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6265), UniquePtrUninitializedSerializeTestClassFieldsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestClassFieldsTest>, UniquePtrUninitializedSerializeTestClassFieldsTest>(TestFactoryImpl::<UninitializedSerializeTestClassFieldsTest>::new_uninitialized_serialize_test_class_fields_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestClassFieldsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -21348,7 +18919,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest {
@@ -21418,7 +18989,7 @@ impl UninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -21430,61 +19001,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_REFERENCE_PRIVATE_IN_INITIA
 
 pub unsafe fn start_uninitialized_serialize_test_class_fields_reference_private_in_initializer_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_REFERENCE_PRIVATE_IN_INITIALIZER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ClassFieldsReferencePrivateInInitializer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6346,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6346,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6346,
-            ),
-            UniquePtrUninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest>>(TestFactoryImplVtable::<UninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest>::new_uninitialized_serialize_test_class_fields_reference_private_in_initializer_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ClassFieldsReferencePrivateInInitializer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6346)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6346), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6346), UniquePtrUninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest>, UniquePtrUninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest>(TestFactoryImpl::<UninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest>::new_uninitialized_serialize_test_class_fields_reference_private_in_initializer_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestClassFieldsReferencePrivateInInitializerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_REFERENCE_PRIVATE_IN_INITIALIZER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_REFERENCE_PRIVATE_IN_INITIALIZER_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -21521,7 +19051,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_REFERENCE_PRIVATE_IN_INITIA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestClassFieldsReferenceClassVariableTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestClassFieldsReferenceClassVariableTest {
@@ -21587,7 +19117,7 @@ impl UninitializedSerializeTestClassFieldsReferenceClassVariableTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -21598,44 +19128,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_REFERENCE_CLASS_VARIABLE_TE
 
 pub unsafe fn start_uninitialized_serialize_test_class_fields_reference_class_variable_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_REFERENCE_CLASS_VARIABLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestClassFieldsReferenceClassVariableTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ClassFieldsReferenceClassVariable".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6404,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                6404,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 6404,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 6404,
             ),
-            UniquePtrUninitializedSerializeTestClassFieldsReferenceClassVariableTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestClassFieldsReferenceClassVariableTest>>(TestFactoryImplVtable::<UninitializedSerializeTestClassFieldsReferenceClassVariableTest>::new_uninitialized_serialize_test_class_fields_reference_class_variable_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestClassFieldsReferenceClassVariableTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestClassFieldsReferenceClassVariableTest>,
+                        UniquePtrUninitializedSerializeTestClassFieldsReferenceClassVariableTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestClassFieldsReferenceClassVariableTest,
+                    >::new_uninitialized_serialize_test_class_fields_reference_class_variable_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -21643,16 +19170,13 @@ pub unsafe fn start_uninitialized_serialize_test_class_fields_reference_class_va
 impl UninitializedSerializeTestClassFieldsReferenceClassVariableTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_REFERENCE_CLASS_VARIABLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_REFERENCE_CLASS_VARIABLE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -21689,7 +19213,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_REFERENCE_CLASS_VARIABLE_TE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestClassFieldsNestedTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestClassFieldsNestedTest {
@@ -21754,7 +19278,7 @@ impl UninitializedSerializeTestClassFieldsNestedTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -21765,60 +19289,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_NESTED_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_uninitialized_serialize_test_class_fields_nested_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_NESTED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestClassFieldsNestedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ClassFieldsNested".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6455,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6455,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6455,
-            ),
-            UniquePtrUninitializedSerializeTestClassFieldsNestedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestClassFieldsNestedTest>>(TestFactoryImplVtable::<UninitializedSerializeTestClassFieldsNestedTest>::new_uninitialized_serialize_test_class_fields_nested_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ClassFieldsNested".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6455)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6455), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6455), UniquePtrUninitializedSerializeTestClassFieldsNestedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestClassFieldsNestedTest>, UniquePtrUninitializedSerializeTestClassFieldsNestedTest>(TestFactoryImpl::<UninitializedSerializeTestClassFieldsNestedTest>::new_uninitialized_serialize_test_class_fields_nested_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestClassFieldsNestedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_NESTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_NESTED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -21853,7 +19336,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_NESTED_TEST_VTABLE: rt::Con
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestClassPrivateMethodsTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestClassPrivateMethodsTest {
@@ -21925,7 +19408,7 @@ impl UninitializedSerializeTestClassPrivateMethodsTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -21936,60 +19419,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_PRIVATE_METHODS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_uninitialized_serialize_test_class_private_methods_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CLASS_PRIVATE_METHODS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestClassPrivateMethodsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ClassPrivateMethods".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6516,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6516,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6516,
-            ),
-            UniquePtrUninitializedSerializeTestClassPrivateMethodsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestClassPrivateMethodsTest>>(TestFactoryImplVtable::<UninitializedSerializeTestClassPrivateMethodsTest>::new_uninitialized_serialize_test_class_private_methods_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ClassPrivateMethods".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6516)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6516), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6516), UniquePtrUninitializedSerializeTestClassPrivateMethodsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestClassPrivateMethodsTest>, UniquePtrUninitializedSerializeTestClassPrivateMethodsTest>(TestFactoryImpl::<UninitializedSerializeTestClassPrivateMethodsTest>::new_uninitialized_serialize_test_class_private_methods_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestClassPrivateMethodsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CLASS_PRIVATE_METHODS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CLASS_PRIVATE_METHODS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -22024,7 +19466,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_PRIVATE_METHODS_TEST_VTABLE: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestClassFieldsWithInheritanceTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestClassFieldsWithInheritanceTest {
@@ -22093,7 +19535,7 @@ impl UninitializedSerializeTestClassFieldsWithInheritanceTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -22104,44 +19546,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_WITH_INHERITANCE_TEST_TEST_
 
 pub unsafe fn start_uninitialized_serialize_test_class_fields_with_inheritance_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_WITH_INHERITANCE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestClassFieldsWithInheritanceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ClassFieldsWithInheritance".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6591,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                6591,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 6591,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 6591,
             ),
-            UniquePtrUninitializedSerializeTestClassFieldsWithInheritanceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestClassFieldsWithInheritanceTest>>(TestFactoryImplVtable::<UninitializedSerializeTestClassFieldsWithInheritanceTest>::new_uninitialized_serialize_test_class_fields_with_inheritance_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestClassFieldsWithInheritanceTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestClassFieldsWithInheritanceTest>,
+                    UniquePtrUninitializedSerializeTestClassFieldsWithInheritanceTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestClassFieldsWithInheritanceTest,
+                >::new_uninitialized_serialize_test_class_fields_with_inheritance_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -22149,16 +19586,12 @@ pub unsafe fn start_uninitialized_serialize_test_class_fields_with_inheritance_t
 impl UninitializedSerializeTestClassFieldsWithInheritanceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_WITH_INHERITANCE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_WITH_INHERITANCE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -22194,7 +19627,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_WITH_INHERITANCE_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestClassFieldsRecalcPrivateNamesTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestClassFieldsRecalcPrivateNamesTest {
@@ -22265,7 +19698,7 @@ impl UninitializedSerializeTestClassFieldsRecalcPrivateNamesTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -22276,66 +19709,19 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_RECALC_PRIVATE_NAMES_TEST_T
 
 pub unsafe fn start_uninitialized_serialize_test_class_fields_recalc_private_names_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_RECALC_PRIVATE_NAMES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestClassFieldsRecalcPrivateNamesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ClassFieldsRecalcPrivateNames".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6686,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6686,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                6686,
-            ),
-            UniquePtrUninitializedSerializeTestClassFieldsRecalcPrivateNamesTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestClassFieldsRecalcPrivateNamesTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestClassFieldsRecalcPrivateNamesTest,
-                >::new_uninitialized_serialize_test_class_fields_recalc_private_names_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ClassFieldsRecalcPrivateNames".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6686)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6686), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6686), UniquePtrUninitializedSerializeTestClassFieldsRecalcPrivateNamesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestClassFieldsRecalcPrivateNamesTest>, UniquePtrUninitializedSerializeTestClassFieldsRecalcPrivateNamesTest>(TestFactoryImpl::<UninitializedSerializeTestClassFieldsRecalcPrivateNamesTest>::new_uninitialized_serialize_test_class_fields_recalc_private_names_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestClassFieldsRecalcPrivateNamesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_RECALC_PRIVATE_NAMES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_RECALC_PRIVATE_NAMES_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -22372,7 +19758,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_RECALC_PRIVATE_NAMES_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestClassFieldsWithBindingsTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestClassFieldsWithBindingsTest {
@@ -22439,7 +19825,7 @@ impl UninitializedSerializeTestClassFieldsWithBindingsTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -22450,44 +19836,39 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_WITH_BINDINGS_TEST_TEST_INF
 
 pub unsafe fn start_uninitialized_serialize_test_class_fields_with_bindings_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_WITH_BINDINGS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestClassFieldsWithBindingsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ClassFieldsWithBindings".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6749,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                6749,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 6749,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 6749,
             ),
-            UniquePtrUninitializedSerializeTestClassFieldsWithBindingsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestClassFieldsWithBindingsTest>>(TestFactoryImplVtable::<UninitializedSerializeTestClassFieldsWithBindingsTest>::new_uninitialized_serialize_test_class_fields_with_bindings_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestClassFieldsWithBindingsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UninitializedSerializeTestClassFieldsWithBindingsTest>,
+                    UniquePtrUninitializedSerializeTestClassFieldsWithBindingsTest,
+                >(TestFactoryImpl::<
+                    UninitializedSerializeTestClassFieldsWithBindingsTest,
+                >::new_uninitialized_serialize_test_class_fields_with_bindings_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -22495,16 +19876,12 @@ pub unsafe fn start_uninitialized_serialize_test_class_fields_with_bindings_test
 impl UninitializedSerializeTestClassFieldsWithBindingsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_WITH_BINDINGS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_WITH_BINDINGS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -22538,19 +19915,17 @@ pub static UNINITIALIZED_SERIALIZE_TEST_CLASS_FIELDS_WITH_BINDINGS_TEST_VTABLE: 
 },));
 
 pub unsafe fn check_infos_are_weak(sfis: Tagged<WeakFixedArray>, isolate: *mut isolate::Isolate) {
-    let sfis_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-        sfis.arrow() as *const FixedArrayBase
-    ));
+    let sfis_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(sfis.arrow() as *const FixedArrayBase));
     check_gt_4!(sfis_len, 0, c"sfis_len > 0");
     let mut no_of_weak: i32 = 0;
     for i in 0..sfis_len {
-        let maybe_object = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
-            sfis.arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+        let maybe_object = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
+            sfis.arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             i,
         );
         let mut heap_object = TaggedHeapObject::new();
-        check!(!maybe_object.base.get_heap_object_if_weak_isolate(isolate, &raw mut heap_object) || (maybe_object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) && is_undefined(heap_object)) || is::<TaggedHeapObject, CastTraitsImpl<SharedFunctionInfo>, HeapObject, CastTraitsSharedFunctionInfo, (), false, (), CastTraitsSharedFunctionInfo, (), false, (), (), (), ()>(heap_object) || is::<TaggedHeapObject, CastTraitsImpl<ScopeInfo>, HeapObject, CastTraitsScopeInfo, (), false, (), CastTraitsScopeInfo, (), false, (), (), (), ()>(heap_object), c"!maybe_object.GetHeapObjectIfWeak(isolate, &heap_object) || (maybe_object.GetHeapObjectIfStrong(&heap_object) && IsUndefined(heap_object)) || Is<SharedFunctionInfo>(heap_object) || Is<ScopeInfo>(heap_object)");
-        if maybe_object.base.is_weak() {
+        check!(!maybe_object.base.get_heap_object_if_weak_isolate_weak(isolate, &raw mut heap_object) || (maybe_object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(&raw mut heap_object) && is_undefined(heap_object)) || is::<TaggedHeapObject, CastTraitsImpl<SharedFunctionInfo>, HeapObject, CastTraitsSharedFunctionInfo, (), false, (), CastTraitsSharedFunctionInfo, (), false, (), (), (), ()>(heap_object) || is::<TaggedHeapObject, CastTraitsImpl<ScopeInfo>, HeapObject, CastTraitsScopeInfo, (), false, (), CastTraitsScopeInfo, (), false, (), (), (), ()>(heap_object), c"!maybe_object.GetHeapObjectIfWeak(isolate, &heap_object) || (maybe_object.GetHeapObjectIfStrong(&heap_object) && IsUndefined(heap_object)) || Is<SharedFunctionInfo>(heap_object) || Is<ScopeInfo>(heap_object)");
+        if maybe_object.base.is_weak_weak() {
             no_of_weak = no_of_weak.wrapping_add(1);
         }
     }
@@ -22560,7 +19935,7 @@ pub unsafe fn check_infos_are_weak(sfis: Tagged<WeakFixedArray>, isolate: *mut i
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestWeakArraySerializationInSnapshotTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestWeakArraySerializationInSnapshotTest {
@@ -22640,17 +20015,17 @@ impl UninitializedSerializeTestWeakArraySerializationInSnapshotTest {
             check_infos_are_weak(sfis, isolate as *mut isolate::Isolate);
         }
         for data in rt::values(
-            VectorInternalFieldData::begin(DESERIALIZED_DATA.p()).__i,
-            VectorInternalFieldData::end(DESERIALIZED_DATA.p()).__i,
+            vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::begin_mut(DESERIALIZED_DATA.p()).__i,
+            vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::end_mut(DESERIALIZED_DATA.p()).__i,
         ) {
             if !data.is_null() {
                 rt::operator_delete(data as *mut rt::c_void);
             }
         }
-        VectorInternalFieldData::clear(DESERIALIZED_DATA.p());
+        vector::<*mut InternalFieldData, allocator<*mut InternalFieldData>>::clear(DESERIALIZED_DATA.p());
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -22661,44 +20036,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_WEAK_ARRAY_SERIALIZATION_IN_SNAPSHOT_TES
 
 pub unsafe fn start_uninitialized_serialize_test_weak_array_serialization_in_snapshot_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_WEAK_ARRAY_SERIALIZATION_IN_SNAPSHOT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestWeakArraySerializationInSnapshotTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WeakArraySerializationInSnapshot".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    6872,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                6872,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 6872,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 6872,
             ),
-            UniquePtrUninitializedSerializeTestWeakArraySerializationInSnapshotTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestWeakArraySerializationInSnapshotTest>>(TestFactoryImplVtable::<UninitializedSerializeTestWeakArraySerializationInSnapshotTest>::new_uninitialized_serialize_test_weak_array_serialization_in_snapshot_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestWeakArraySerializationInSnapshotTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestWeakArraySerializationInSnapshotTest>,
+                        UniquePtrUninitializedSerializeTestWeakArraySerializationInSnapshotTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestWeakArraySerializationInSnapshotTest,
+                    >::new_uninitialized_serialize_test_weak_array_serialization_in_snapshot_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -22706,16 +20078,13 @@ pub unsafe fn start_uninitialized_serialize_test_weak_array_serialization_in_sna
 impl UninitializedSerializeTestWeakArraySerializationInSnapshotTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_WEAK_ARRAY_SERIALIZATION_IN_SNAPSHOT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_WEAK_ARRAY_SERIALIZATION_IN_SNAPSHOT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -22752,30 +20121,35 @@ pub static UNINITIALIZED_SERIALIZE_TEST_WEAK_ARRAY_SERIALIZATION_IN_SNAPSHOT_TES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestWeakArraySerializationInCodeCacheTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestWeakArraySerializationInCodeCacheTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let source: *const i8 = c"function foo() { }".as_ptr();
         let src = Factory::new_string_from_utf8(
             isolate::Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(source),
+            string_view::from_s(source),
             AllocationType::Young,
         )
         .to_handle_checked();
         let mut cache: *mut AlignedCachedData = std::ptr::null_mut::<AlignedCachedData>();
         let script_details = ScriptDetails::with_script_name(
-            Handle::<Object>::from_handle::<string::String>(src),
+            Handle::<Object>::from_handle::<crate::src::objects::string::String>(src),
             ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         );
         compile_script_and_produce_cache(
@@ -22815,35 +20189,23 @@ pub static SERIALIZE_TEST_WEAK_ARRAY_SERIALIZATION_IN_CODE_CACHE_TEST_TEST_INFO:
 
 pub unsafe fn start_serialize_test_weak_array_serialization_in_code_cache_test_test_info() {
     *SERIALIZE_TEST_WEAK_ARRAY_SERIALIZATION_IN_CODE_CACHE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestWeakArraySerializationInCodeCacheTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"WeakArraySerializationInCodeCache".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6927);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6927), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6927), UniquePtrSerializeTestWeakArraySerializationInCodeCacheTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestWeakArraySerializationInCodeCacheTest>>(TestFactoryImplVtable::<SerializeTestWeakArraySerializationInCodeCacheTest>::new_serialize_test_weak_array_serialization_in_code_cache_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakArraySerializationInCodeCache".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6927)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6927), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6927), UniquePtrSerializeTestWeakArraySerializationInCodeCacheTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestWeakArraySerializationInCodeCacheTest>, UniquePtrSerializeTestWeakArraySerializationInCodeCacheTest>(TestFactoryImpl::<SerializeTestWeakArraySerializationInCodeCacheTest>::new_serialize_test_weak_array_serialization_in_code_cache_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestWeakArraySerializationInCodeCacheTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_WEAK_ARRAY_SERIALIZATION_IN_CODE_CACHE_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_WEAK_ARRAY_SERIALIZATION_IN_CODE_CACHE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -22901,7 +20263,7 @@ pub unsafe fn test_host_defined_option_from_cached_script(
     );
     rt::check!(_cmp, v8_fatal, c"arr->Get(0) == expected");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<Value>::arrow(&raw const resource_name),
             context,
             Local::<Value>::from_local(v8_str(isolate, c"test_hdo".as_ptr()))
@@ -22909,7 +20271,7 @@ pub unsafe fn test_host_defined_option_from_cached_script(
         c"resource_name->Equals(context, v8_str(isolate, \"test_hdo\")).FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<String>::arrow(&raw const specifier) as *const Value,
             context,
             Local::<Value>::from_local(v8_str(isolate, c"foo".as_ptr()))
@@ -22944,18 +20306,21 @@ pub unsafe fn test_host_defined_option_from_cached_script_plain(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCachedFunctionHostDefinedOptionTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCachedFunctionHostDefinedOptionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-        );
-        let i_isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate =
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            );
+        let i_isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(i_isolate)); // Disable same-isolate code cache.
         Isolate::set_host_import_module_dynamically_callback(
@@ -22996,7 +20361,18 @@ impl SerializeTestCachedFunctionHostDefinedOptionTest {
                     std::ptr::null_mut::<ConsumeCodeCacheTask>()
                 )
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, 1, &raw mut arg_str, 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::NO_COMPILE_OPTIONS, NoCacheReason::NoCacheNoReason));
+            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                &raw mut script_source,
+                1,
+                &raw mut arg_str,
+                0,
+                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ScriptCompiler::NO_COMPILE_OPTIONS,
+                NoCacheReason::NoCacheNoReason,
+            ));
             ScriptCompiler::create_code_cache_for_function(fun)
         };
         {
@@ -23010,15 +20386,43 @@ impl SerializeTestCachedFunctionHostDefinedOptionTest {
                     std::ptr::null_mut::<ConsumeCodeCacheTask>()
                 )
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, 1, &raw mut arg_str, 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::CONSUME_CODE_CACHE, NoCacheReason::NoCacheNoReason));
+            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                &raw mut script_source,
+                1,
+                &raw mut arg_str,
+                0,
+                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ScriptCompiler::CONSUME_CODE_CACHE,
+                NoCacheReason::NoCacheNoReason,
+            ));
             let mut arg = Local::<Value>::from_local(v8_str(isolate, c"foo".as_ptr()));
-            let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(Local::<Function>::arrow(&raw const fun), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Value>::from_local_primitive(undefined(isolate)), 1, &raw mut arg));
+            let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+                Local::<Function>::arrow(&raw const fun),
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                Local::<Value>::from_local_primitive(undefined(isolate)),
+                1,
+                &raw mut arg,
+            ));
             check!(Value::is_promise(Local::<Value>::arrow(&raw const result)), c"result->IsPromise()");
             let promise = result.as_promise();
             Isolate::perform_microtask_checkpoint(isolate);
             let resolved = Promise::result(Local::<Promise>::arrow(&raw const promise));
             check!(Value::is_string(Local::<Value>::arrow(&raw const resolved)), c"resolved->IsString()");
-            check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<String>::arrow(&resolved.as_string()) as *const Value, WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Value>::from_local(v8_str(isolate, c"hello".as_ptr())))), c"resolved.As<v8::String>() ->Equals(context(), v8_str(isolate, \"hello\")) .FromJust()");
+            check!(
+                Maybe::<bool>::from_just_move(&mut Value::equals(
+                    Local::<String>::arrow(&resolved.as_string()) as *const Value,
+                    TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext
+                    ),
+                    Local::<Value>::from_local(v8_str(isolate, c"hello".as_ptr()))
+                )),
+                c"resolved.As<v8::String>() ->Equals(context(), v8_str(isolate, \"hello\")) .FromJust()"
+            );
         }
         Isolate::set_host_import_module_dynamically_callback(isolate, None);
     }
@@ -23029,35 +20433,22 @@ pub static SERIALIZE_TEST_CACHED_FUNCTION_HOST_DEFINED_OPTION_TEST_TEST_INFO: rt
 
 pub unsafe fn start_serialize_test_cached_function_host_defined_option_test_test_info() {
     *SERIALIZE_TEST_CACHED_FUNCTION_HOST_DEFINED_OPTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCachedFunctionHostDefinedOptionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CachedFunctionHostDefinedOption".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6975);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6975), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6975), UniquePtrSerializeTestCachedFunctionHostDefinedOptionTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCachedFunctionHostDefinedOptionTest>>(TestFactoryImplVtable::<SerializeTestCachedFunctionHostDefinedOptionTest>::new_serialize_test_cached_function_host_defined_option_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedFunctionHostDefinedOption".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6975)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6975), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 6975), UniquePtrSerializeTestCachedFunctionHostDefinedOptionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCachedFunctionHostDefinedOptionTest>, UniquePtrSerializeTestCachedFunctionHostDefinedOptionTest>(TestFactoryImpl::<SerializeTestCachedFunctionHostDefinedOptionTest>::new_serialize_test_cached_function_host_defined_option_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCachedFunctionHostDefinedOptionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CACHED_FUNCTION_HOST_DEFINED_OPTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CACHED_FUNCTION_HOST_DEFINED_OPTION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -23093,18 +20484,21 @@ pub static SERIALIZE_TEST_CACHED_FUNCTION_HOST_DEFINED_OPTION_TEST_VTABLE: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCachedUnboundScriptHostDefinedOptionTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCachedUnboundScriptHostDefinedOptionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-        );
-        let i_isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate =
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            );
+        let i_isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(i_isolate)); // Disable same-isolate code cache.
         Isolate::set_host_import_module_dynamically_callback(
@@ -23170,14 +20564,41 @@ impl SerializeTestCachedUnboundScriptHostDefinedOptionTest {
                 NoCacheReason::NoCacheNoReason,
             ));
             let bound = UnboundScript::bind_to_current_context(Local::<UnboundScript>::arrow(&raw const script));
-            use_!(Use::new::<Local<Value>>(&mut MaybeLocal::<Value>::to_local_checked(&mut Script::run_with_host_defined_options(Local::<Script>::arrow(&raw const bound), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Data>::from_local_primitive_array(hdo)))));
-            let result = MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>)))), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Value>::from_local(v8_str(isolate, c"foo".as_ptr()))));
+            use_!(Use::new::<Local<Value>>(&mut MaybeLocal::<Value>::to_local_checked(
+                &mut Script::run_with_host_defined_options(
+                    Local::<Script>::arrow(&raw const bound),
+                    TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext
+                    ),
+                    Local::<Data>::from_local_primitive_array(hdo)
+                )
+            )));
+            let result = MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
+                Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
+                    &TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext,
+                    ),
+                ))),
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                Local::<Value>::from_local(v8_str(isolate, c"foo".as_ptr())),
+            ));
             check!(Value::is_promise(Local::<Value>::arrow(&raw const result)), c"result->IsPromise()");
             let promise = result.as_promise();
             Isolate::perform_microtask_checkpoint(isolate);
             let resolved = Promise::result(Local::<Promise>::arrow(&raw const promise));
             check!(Value::is_string(Local::<Value>::arrow(&raw const resolved)), c"resolved->IsString()");
-            check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<String>::arrow(&resolved.as_string()) as *const Value, WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Value>::from_local(v8_str(isolate, c"hello".as_ptr())))), c"resolved.As<v8::String>() ->Equals(context(), v8_str(isolate, \"hello\")) .FromJust()");
+            check!(
+                Maybe::<bool>::from_just_move(&mut Value::equals(
+                    Local::<String>::arrow(&resolved.as_string()) as *const Value,
+                    TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext
+                    ),
+                    Local::<Value>::from_local(v8_str(isolate, c"hello".as_ptr()))
+                )),
+                c"resolved.As<v8::String>() ->Equals(context(), v8_str(isolate, \"hello\")) .FromJust()"
+            );
         }
         Isolate::set_host_import_module_dynamically_callback(isolate, None);
     }
@@ -23188,36 +20609,56 @@ pub static SERIALIZE_TEST_CACHED_UNBOUND_SCRIPT_HOST_DEFINED_OPTION_TEST_TEST_IN
 
 pub unsafe fn start_serialize_test_cached_unbound_script_host_defined_option_test_test_info() {
     *SERIALIZE_TEST_CACHED_UNBOUND_SCRIPT_HOST_DEFINED_OPTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCachedUnboundScriptHostDefinedOptionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CachedUnboundScriptHostDefinedOption".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7035);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7035), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7035), UniquePtrSerializeTestCachedUnboundScriptHostDefinedOptionTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCachedUnboundScriptHostDefinedOptionTest>>(TestFactoryImplVtable::<SerializeTestCachedUnboundScriptHostDefinedOptionTest>::new_serialize_test_cached_unbound_script_host_defined_option_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CachedUnboundScriptHostDefinedOption".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                7035,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                7035,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                7035,
+            ),
+            UniquePtrSerializeTestCachedUnboundScriptHostDefinedOptionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SerializeTestCachedUnboundScriptHostDefinedOptionTest>,
+                    UniquePtrSerializeTestCachedUnboundScriptHostDefinedOptionTest,
+                >(TestFactoryImpl::<
+                    SerializeTestCachedUnboundScriptHostDefinedOptionTest,
+                >::new_serialize_test_cached_unbound_script_host_defined_option_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SerializeTestCachedUnboundScriptHostDefinedOptionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CACHED_UNBOUND_SCRIPT_HOST_DEFINED_OPTION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CACHED_UNBOUND_SCRIPT_HOST_DEFINED_OPTION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -23273,18 +20714,21 @@ pub unsafe fn unexpected_module_resolve_callback_plain(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCachedModuleScriptFunctionHostDefinedOptionTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCachedModuleScriptFunctionHostDefinedOptionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-        );
-        let i_isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate =
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            );
+        let i_isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(i_isolate)); // Disable same-isolate code cache.
         Isolate::set_host_import_module_dynamically_callback(
@@ -23351,20 +20795,53 @@ impl SerializeTestCachedModuleScriptFunctionHostDefinedOptionTest {
                 ScriptCompiler::CONSUME_CODE_CACHE,
                 NoCacheReason::NoCacheNoReason,
             ));
-            Module::instantiate_module_2(Local::<Module>::arrow(&raw const mod_), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Some(unexpected_module_resolve_callback_plain), None).check();
-            let evaluted = Local::<Value>::from_local_promise(MaybeLocal::<Promise>::to_local_checked(&mut Module::evaluate(Local::<Module>::arrow(&raw const mod_), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>))));
+            Module::instantiate_module_2(
+                Local::<Module>::arrow(&raw const mod_),
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                Some(unexpected_module_resolve_callback_plain),
+                None,
+            )
+            .check();
+            let evaluted =
+                Local::<Value>::from_local_promise(MaybeLocal::<Promise>::to_local_checked(&mut Module::evaluate(
+                    Local::<Module>::arrow(&raw const mod_),
+                    TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext,
+                    ),
+                )));
             check!(Value::is_promise(Local::<Value>::arrow(&raw const evaluted)), c"evaluted->IsPromise()");
             let _cmp = cmp_eq_impl_promise_state(
                 Promise::state(Local::<Promise>::arrow(&evaluted.as_promise())),
                 PromiseState::Fulfilled,
             );
             rt::check!(_cmp, v8_fatal, c"evaluted.As<v8::Promise>()->State() == v8::Promise::PromiseState::kFulfilled");
-            let result = MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>)))), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Value>::from_local(v8_str(isolate, c"foo".as_ptr()))));
+            let result = MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
+                Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
+                    &TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext,
+                    ),
+                ))),
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                Local::<Value>::from_local(v8_str(isolate, c"foo".as_ptr())),
+            ));
             let promise = result.as_promise();
             Isolate::perform_microtask_checkpoint(isolate);
             let resolved = Promise::result(Local::<Promise>::arrow(&raw const promise));
             check!(Value::is_string(Local::<Value>::arrow(&raw const resolved)), c"resolved->IsString()");
-            check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<String>::arrow(&resolved.as_string()) as *const Value, WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Value>::from_local(v8_str(isolate, c"hello".as_ptr())))), c"resolved.As<v8::String>() ->Equals(context(), v8_str(isolate, \"hello\")) .FromJust()");
+            check!(
+                Maybe::<bool>::from_just_move(&mut Value::equals(
+                    Local::<String>::arrow(&resolved.as_string()) as *const Value,
+                    TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext
+                    ),
+                    Local::<Value>::from_local(v8_str(isolate, c"hello".as_ptr()))
+                )),
+                c"resolved.As<v8::String>() ->Equals(context(), v8_str(isolate, \"hello\")) .FromJust()"
+            );
         }
         Isolate::set_host_import_module_dynamically_callback(isolate, None);
     }
@@ -23375,36 +20852,58 @@ pub static SERIALIZE_TEST_CACHED_MODULE_SCRIPT_FUNCTION_HOST_DEFINED_OPTION_TEST
 
 pub unsafe fn start_serialize_test_cached_module_script_function_host_defined_option_test_test_info() {
     *SERIALIZE_TEST_CACHED_MODULE_SCRIPT_FUNCTION_HOST_DEFINED_OPTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCachedModuleScriptFunctionHostDefinedOptionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CachedModuleScriptFunctionHostDefinedOption".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7103);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7103), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7103), UniquePtrSerializeTestCachedModuleScriptFunctionHostDefinedOptionTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCachedModuleScriptFunctionHostDefinedOptionTest>>(TestFactoryImplVtable::<SerializeTestCachedModuleScriptFunctionHostDefinedOptionTest>::new_serialize_test_cached_module_script_function_host_defined_option_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CachedModuleScriptFunctionHostDefinedOption".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                7103,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                7103,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                7103,
+            ),
+            UniquePtrSerializeTestCachedModuleScriptFunctionHostDefinedOptionTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<SerializeTestCachedModuleScriptFunctionHostDefinedOptionTest>,
+                        UniquePtrSerializeTestCachedModuleScriptFunctionHostDefinedOptionTest,
+                    >(TestFactoryImpl::<
+                        SerializeTestCachedModuleScriptFunctionHostDefinedOptionTest,
+                    >::new_serialize_test_cached_module_script_function_host_defined_option_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SerializeTestCachedModuleScriptFunctionHostDefinedOptionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CACHED_MODULE_SCRIPT_FUNCTION_HOST_DEFINED_OPTION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CACHED_MODULE_SCRIPT_FUNCTION_HOST_DEFINED_OPTION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -23442,29 +20941,34 @@ pub static SERIALIZE_TEST_CACHED_MODULE_SCRIPT_FUNCTION_HOST_DEFINED_OPTION_TEST
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCachedCompileFunctionTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCachedCompileFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let source = v8_str(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             c"return x*x;".as_ptr(),
         );
         let mut arg_str = v8_str(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             c"x".as_ptr(),
         );
@@ -23477,7 +20981,18 @@ impl SerializeTestCachedCompileFunctionTest {
                     std::ptr::null_mut::<ConsumeCodeCacheTask>()
                 )
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, 1, &raw mut arg_str, 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::EAGER_COMPILE, NoCacheReason::NoCacheNoReason));
+            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                &raw mut script_source,
+                1,
+                &raw mut arg_str,
+                0,
+                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ScriptCompiler::EAGER_COMPILE,
+                NoCacheReason::NoCacheNoReason,
+            ));
             ScriptCompiler::create_code_cache_for_function(fun)
         };
         {
@@ -23486,15 +21001,48 @@ impl SerializeTestCachedCompileFunctionTest {
                 ScriptCompilerSource,
                 script_source = ScriptCompilerSource::new(source, cache, std::ptr::null_mut::<ConsumeCodeCacheTask>())
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, 1, &raw mut arg_str, 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::CONSUME_CODE_CACHE, NoCacheReason::NoCacheNoReason));
+            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                &raw mut script_source,
+                1,
+                &raw mut arg_str,
+                0,
+                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ScriptCompiler::CONSUME_CODE_CACHE,
+                NoCacheReason::NoCacheNoReason,
+            ));
             let mut arg = Local::<Value>::from_local_number(v8_num(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 3.0,
             ));
-            let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(Local::<Function>::arrow(&raw const fun), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Value>::from_local_primitive(undefined(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap))), 1, &raw mut arg));
-            check_eq!(9, Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&raw const result), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>))), c"9 == result->Int32Value(context()).FromJust()");
+            let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+                Local::<Function>::arrow(&raw const fun),
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                Local::<Value>::from_local_primitive(undefined(WithIsolateMixin::<
+                    WithCppHeap<TestWithPlatform>,
+                    { CountersMode::NoCounters as u32 },
+                >::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                ))),
+                1,
+                &raw mut arg,
+            ));
+            check_eq!(
+                9,
+                Maybe::<i32>::from_just_move(&mut Value::int32_value(
+                    Local::<Value>::arrow(&raw const result),
+                    TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext
+                    )
+                )),
+                c"9 == result->Int32Value(context()).FromJust()"
+            );
         }
     }
 }
@@ -23503,35 +21051,22 @@ pub static SERIALIZE_TEST_CACHED_COMPILE_FUNCTION_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_serialize_test_cached_compile_function_test_test_info() {
     *SERIALIZE_TEST_CACHED_COMPILE_FUNCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCachedCompileFunctionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CachedCompileFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7166);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7166), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7166), UniquePtrSerializeTestCachedCompileFunctionTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCachedCompileFunctionTest>>(TestFactoryImplVtable::<SerializeTestCachedCompileFunctionTest>::new_serialize_test_cached_compile_function_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachedCompileFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7166)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7166), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7166), UniquePtrSerializeTestCachedCompileFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCachedCompileFunctionTest>, UniquePtrSerializeTestCachedCompileFunctionTest>(TestFactoryImpl::<SerializeTestCachedCompileFunctionTest>::new_serialize_test_cached_compile_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestCachedCompileFunctionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CACHED_COMPILE_FUNCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CACHED_COMPILE_FUNCTION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -23567,23 +21102,28 @@ pub static SERIALIZE_TEST_CACHED_COMPILE_FUNCTION_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestInvalidCachedCompileFunctionTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestInvalidCachedCompileFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let source = v8_str(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             rt::EMPTY.as_ptr(),
         );
@@ -23611,7 +21151,18 @@ impl SerializeTestInvalidCachedCompileFunctionTest {
                 script_source =
                     ScriptCompilerSource::new(source, script_cache, std::ptr::null_mut::<ConsumeCodeCacheTask>())
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, 0, std::ptr::null_mut::<Local<String>>(), 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::CONSUME_CODE_CACHE, NoCacheReason::NoCacheNoReason));
+            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                &raw mut script_source,
+                0,
+                std::ptr::null_mut::<Local<String>>(),
+                0,
+                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ScriptCompiler::CONSUME_CODE_CACHE,
+                NoCacheReason::NoCacheNoReason,
+            ));
             // Check that the cached data can be re-created.
             fun_cache = ScriptCompiler::create_code_cache_for_function(fun);
             // Check that the cached data without wrapped arguments is rejected.
@@ -23627,8 +21178,32 @@ impl SerializeTestInvalidCachedCompileFunctionTest {
                 script_source =
                     ScriptCompilerSource::new(source, fun_cache, std::ptr::null_mut::<ConsumeCodeCacheTask>())
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, 0, std::ptr::null_mut::<Local<String>>(), 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::CONSUME_CODE_CACHE, NoCacheReason::NoCacheNoReason));
-            let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(Local::<Function>::arrow(&raw const fun), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Value>::from_local_primitive(undefined(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap))), 0, std::ptr::null_mut::<Local<Value>>()));
+            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                &raw mut script_source,
+                0,
+                std::ptr::null_mut::<Local<String>>(),
+                0,
+                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ScriptCompiler::CONSUME_CODE_CACHE,
+                NoCacheReason::NoCacheNoReason,
+            ));
+            let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+                Local::<Function>::arrow(&raw const fun),
+                TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                    this as *const TestWithHeapInternalsAndContext,
+                ),
+                Local::<Value>::from_local_primitive(undefined(WithIsolateMixin::<
+                    WithCppHeap<TestWithPlatform>,
+                    { CountersMode::NoCounters as u32 },
+                >::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                ))),
+                0,
+                std::ptr::null_mut::<Local<Value>>(),
+            ));
             check!(Value::is_undefined(Local::<Value>::arrow(&raw const result)), c"result->IsUndefined()");
             fun_cache = ScriptCompiler::create_code_cache_for_function(fun);
         }
@@ -23663,35 +21238,22 @@ pub static SERIALIZE_TEST_INVALID_CACHED_COMPILE_FUNCTION_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_serialize_test_invalid_cached_compile_function_test_test_info() {
     *SERIALIZE_TEST_INVALID_CACHED_COMPILE_FUNCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestInvalidCachedCompileFunctionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"InvalidCachedCompileFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7202);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7202), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7202), UniquePtrSerializeTestInvalidCachedCompileFunctionTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestInvalidCachedCompileFunctionTest>>(TestFactoryImplVtable::<SerializeTestInvalidCachedCompileFunctionTest>::new_serialize_test_invalid_cached_compile_function_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidCachedCompileFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7202)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7202), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7202), UniquePtrSerializeTestInvalidCachedCompileFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestInvalidCachedCompileFunctionTest>, UniquePtrSerializeTestInvalidCachedCompileFunctionTest>(TestFactoryImpl::<SerializeTestInvalidCachedCompileFunctionTest>::new_serialize_test_invalid_cached_compile_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SerializeTestInvalidCachedCompileFunctionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_INVALID_CACHED_COMPILE_FUNCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_INVALID_CACHED_COMPILE_FUNCTION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -23727,18 +21289,21 @@ pub static SERIALIZE_TEST_INVALID_CACHED_COMPILE_FUNCTION_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCodeCacheSha256SourceHashTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCodeCacheSha256SourceHashTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-        );
-        let i_isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate =
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            );
+        let i_isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(i_isolate));
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -23749,38 +21314,36 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             );
             // Use a 600-character string (> ConsString::MIN_LENGTH == 13) so
             // ConsString flattening and SlicedString handling are exercised.
-            rt::object!(
-                basic_string<i8>,
-                part1_ascii =
-                    <basic_string<i8>>::construct_with_n(PART_LENGTH as usize, b'a' as i8, rt::zeroed!(allocator<i8>))
+            rt::scoped!(
+                string,
+                part1_ascii = string::with_n(PART_LENGTH as usize, b'a' as i8, rt::zeroed!(allocator<i8>))
             );
-            rt::object!(
-                basic_string<i8>,
-                part2_ascii =
-                    <basic_string<i8>>::construct_with_n(PART_LENGTH as usize, b'b' as i8, rt::zeroed!(allocator<i8>))
+            rt::scoped!(
+                string,
+                part2_ascii = string::with_n(PART_LENGTH as usize, b'b' as i8, rt::zeroed!(allocator<i8>))
             );
             for i in 0..PART_LENGTH {
-                *<basic_string<i8>>::index_mut(part1_ascii, i as usize) = (b'a' as i32 + i % 26) as i8;
-                *<basic_string<i8>>::index_mut(part2_ascii, i as usize) = (b'A' as i32 + i % 26) as i8;
+                *string::index_mut(&raw mut part1_ascii, i as usize) = (b'a' as i32 + i % 26) as i8;
+                *string::index_mut(&raw mut part2_ascii, i as usize) = (b'A' as i32 + i % 26) as i8;
             }
-            let mut full_ascii = rt::room!(basic_string<i8>);
-            add(&raw mut full_ascii, part1_ascii, part2_ascii);
+            let mut full_ascii = rt::room!(string);
+            add_copy_copy(&raw mut full_ascii, &raw const part1_ascii, &raw const part2_ascii);
             let _full_ascii = rt::guard(&raw mut full_ascii);
             let one_byte = FactoryBase::<Factory>::new_string_from_ascii_checked(
                 isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::c_str(&raw const full_ascii),
+                string::c_str(&raw const full_ascii),
                 AllocationType::Young,
             );
             check!(
-                string::String::is_one_byte_representation(one_byte.arrow().arrow()),
+                crate::src::objects::string::String::is_one_byte_representation(one_byte.arrow().arrow()),
                 c"one_byte->IsOneByteRepresentation()"
             );
-            rt::object!(two_byte_data = VectorU16Allocator::construct(TOTAL_LENGTH as usize));
+            rt::scoped!(vector<u16, allocator<u16>>, two_byte_data = vector::<u16, allocator<u16>>::with_n(TOTAL_LENGTH as usize));
             for i in 0..TOTAL_LENGTH {
-                *VectorU16Allocator::index(two_byte_data, i as usize) =
-                    *<basic_string<i8>>::index_mut(&raw mut full_ascii, i as usize) as u16;
+                *vector::<u16, allocator<u16>>::index_mut(&raw mut two_byte_data, i as usize) =
+                    *string::index_mut(&raw mut full_ascii, i as usize) as u16;
             }
-            let two_byte = Handle::<string::String>::from_handle::<SeqTwoByteString>(
+            let two_byte = Handle::<crate::src::objects::string::String>::from_handle::<SeqTwoByteString>(
                 FactoryBase::<Factory>::new_raw_two_byte_string(
                     isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                     TOTAL_LENGTH as u32,
@@ -23789,30 +21352,33 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
                 )
                 .to_handle_checked(),
             );
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             copy_chars_u16_u16(
                 SeqTwoByteString::get_chars(
-                    cast::<Tagged<string::String>, Tagged<SeqTwoByteString>, SeqTwoByteString, string::String>(
-                        two_byte.deref(),
-                    )
+                    cast::<
+                        Tagged<crate::src::objects::string::String>,
+                        Tagged<SeqTwoByteString>,
+                        SeqTwoByteString,
+                        crate::src::objects::string::String,
+                    >(two_byte.deref())
                     .arrow(),
                     no_gc,
                 ),
-                VectorU16Allocator::data(two_byte_data),
+                vector::<u16, allocator<u16>>::data_mut(&raw mut two_byte_data),
                 TOTAL_LENGTH as usize,
             );
             check!(
-                !string::String::is_one_byte_representation(two_byte.arrow().arrow()),
+                !crate::src::objects::string::String::is_one_byte_representation(two_byte.arrow().arrow()),
                 c"!two_byte->IsOneByteRepresentation()"
             );
             let part1 = FactoryBase::<Factory>::new_string_from_ascii_checked(
                 isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::c_str(part1_ascii),
+                string::c_str(&raw const part1_ascii),
                 AllocationType::Young,
             );
             let part2 = FactoryBase::<Factory>::new_string_from_ascii_checked(
                 isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::c_str(part2_ascii),
+                string::c_str(&raw const part2_ascii),
                 AllocationType::Young,
             );
             let cons = FactoryBase::<Factory>::new_cons_string_left_handle(
@@ -23823,9 +21389,9 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             )
             .to_handle_checked();
             check!(is_cons_string(cons.deref().base), c"IsConsString(*cons)");
-            check!(!string::String::is_flat(cons.arrow().arrow()), c"!cons->IsFlat()");
+            check!(!crate::src::objects::string::String::is_flat(cons.arrow().arrow()), c"!cons->IsFlat()");
             // ConsString with mixed one-byte and two-byte leaves flattens to two-byte.
-            let two_byte_part2 = Handle::<string::String>::from_handle::<SeqTwoByteString>(
+            let two_byte_part2 = Handle::<crate::src::objects::string::String>::from_handle::<SeqTwoByteString>(
                 FactoryBase::<Factory>::new_raw_two_byte_string(
                     isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                     PART_LENGTH as u32,
@@ -23834,16 +21400,19 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
                 )
                 .to_handle_checked(),
             );
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             copy_chars_u16_u16(
                 SeqTwoByteString::get_chars(
-                    cast::<Tagged<string::String>, Tagged<SeqTwoByteString>, SeqTwoByteString, string::String>(
-                        two_byte_part2.deref(),
-                    )
+                    cast::<
+                        Tagged<crate::src::objects::string::String>,
+                        Tagged<SeqTwoByteString>,
+                        SeqTwoByteString,
+                        crate::src::objects::string::String,
+                    >(two_byte_part2.deref())
                     .arrow(),
                     no_gc,
                 ),
-                VectorU16Allocator::data(two_byte_data).offset(PART_LENGTH as isize),
+                vector::<u16, allocator<u16>>::data_mut(&raw mut two_byte_data).offset(PART_LENGTH as isize),
                 PART_LENGTH as usize,
             );
             let cons_mixed = FactoryBase::<Factory>::new_cons_string_left_handle(
@@ -23854,23 +21423,23 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             )
             .to_handle_checked();
             check!(is_cons_string(cons_mixed.deref().base), c"IsConsString(*cons_mixed)");
-            check!(!string::String::is_flat(cons_mixed.arrow().arrow()), c"!cons_mixed->IsFlat()");
+            check!(!crate::src::objects::string::String::is_flat(cons_mixed.arrow().arrow()), c"!cons_mixed->IsFlat()");
             // SlicedString representation of the same content.
-            let mut padded_ascii = rt::room!(basic_string<i8>);
+            let mut padded_ascii = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str(t.p(), c"0123456789".as_ptr(), &raw const full_ascii);
-                add_move_str(&raw mut padded_ascii, t.live(), c"9876543210".as_ptr());
+                rt::temp!(t, string);
+                add_str_copy(t.p(), c"0123456789".as_ptr(), &raw const full_ascii);
+                add_str_string(&raw mut padded_ascii, t.live(), c"9876543210".as_ptr());
             }
             let _padded_ascii = rt::guard(&raw mut padded_ascii);
             let padded = FactoryBase::<Factory>::new_string_from_ascii_checked(
                 isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::c_str(&raw const padded_ascii),
+                string::c_str(&raw const padded_ascii),
                 AllocationType::Young,
             );
             let sliced = Factory::new_proper_sub_string(
                 isolate::Isolate::factory(i_isolate),
-                DirectHandle::<string::String>::from_handle(padded),
+                DirectHandle::<crate::src::objects::string::String>::from_handle(padded),
                 10,
                 (10i32 + 300 * 2) as u32,
             );
@@ -23879,7 +21448,7 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             let default_origin_options = ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false);
             rt::local!(
                 hash_one_byte = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(one_byte),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(one_byte),
                     DirectHandle::<FixedArray>::from_handle(empty_wrapped_arguments),
                     default_origin_options,
                     i_isolate
@@ -23887,7 +21456,7 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             );
             rt::local!(
                 hash_two_byte = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(two_byte),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(two_byte),
                     DirectHandle::<FixedArray>::from_handle(empty_wrapped_arguments),
                     default_origin_options,
                     i_isolate
@@ -23895,7 +21464,7 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             );
             rt::local!(
                 hash_cons = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(cons),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(cons),
                     DirectHandle::<FixedArray>::from_handle(empty_wrapped_arguments),
                     default_origin_options,
                     i_isolate
@@ -23903,7 +21472,7 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             );
             rt::local!(
                 hash_cons_mixed = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(cons_mixed),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(cons_mixed),
                     DirectHandle::<FixedArray>::from_handle(empty_wrapped_arguments),
                     default_origin_options,
                     i_isolate
@@ -23911,21 +21480,21 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             );
             rt::local!(
                 hash_sliced = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(sliced),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(sliced),
                     DirectHandle::<FixedArray>::from_handle(empty_wrapped_arguments),
                     default_origin_options,
                     i_isolate
                 )
             );
-            let _cmp = cmp_eq_impl_usize(SourceHash::SIZE, SIZE_OF_SHA256_DIGEST);
+            let _cmp = cmp_eq_impl_u32(SourceHash::SIZE, SIZE_OF_SHA256_DIGEST);
             rt::check!(_cmp, v8_fatal, c"hash_one_byte.kSize == kSizeOfSha256Digest");
-            let _cmp = cmp_eq_impl_8::<SourceHash, *const SourceHash>(hash_one_byte, hash_cons);
+            let _cmp = cmp_eq_impl_4::<SourceHash, *const SourceHash>(hash_one_byte, hash_cons);
             rt::check!(_cmp, v8_fatal, c"hash_one_byte == hash_cons");
-            let _cmp = cmp_eq_impl_8::<SourceHash, *const SourceHash>(hash_one_byte, hash_sliced);
+            let _cmp = cmp_eq_impl_4::<SourceHash, *const SourceHash>(hash_one_byte, hash_sliced);
             rt::check!(_cmp, v8_fatal, c"hash_one_byte == hash_sliced");
             let _cmp = cmp_ne_impl::<SourceHash>(hash_one_byte, hash_two_byte);
             rt::check!(_cmp, v8_fatal, c"hash_one_byte != hash_two_byte");
-            let _cmp = cmp_eq_impl_8::<SourceHash, *const SourceHash>(hash_two_byte, hash_cons_mixed);
+            let _cmp = cmp_eq_impl_4::<SourceHash, *const SourceHash>(hash_two_byte, hash_cons_mixed);
             rt::check!(_cmp, v8_fatal, c"hash_two_byte == hash_cons_mixed");
             // A one-byte string with the exact same raw byte sequence as a two-byte
             // string (twice the character length) must produce a different hash
@@ -23937,15 +21506,17 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
                 AllocationHint::new(),
             )
             .to_handle_checked();
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             copy_chars_u8_u8(
                 SeqOneByteString::get_chars(one_byte_same_raw_bytes.arrow().arrow(), no_gc),
-                VectorU16Allocator::data(two_byte_data) as *const u8,
+                vector::<u16, allocator<u16>>::data_mut(&raw mut two_byte_data) as *const u8,
                 300 * 2 * size_of::<u16>(),
             );
             rt::local!(
                 hash_same_raw_bytes = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle_seq_one_byte_string(one_byte_same_raw_bytes),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle_seq_one_byte_string(
+                        one_byte_same_raw_bytes
+                    ),
                     DirectHandle::<FixedArray>::from_handle(empty_wrapped_arguments),
                     default_origin_options,
                     i_isolate
@@ -23954,16 +21525,16 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             let _cmp = cmp_ne_impl::<SourceHash>(hash_two_byte, hash_same_raw_bytes);
             rt::check!(_cmp, v8_fatal, c"hash_two_byte != hash_same_raw_bytes");
             // Different content of the same length produces a different hash.
-            rt::object!(basic_string<i8>, diff_ascii = <basic_string<i8>>::construct_copy(&raw const full_ascii));
-            *<basic_string<i8>>::index_mut(diff_ascii, 550) ^= 1;
+            rt::scoped!(string, diff_ascii = string::new_copy(&raw const full_ascii));
+            *string::index_mut(&raw mut diff_ascii, 550) ^= 1;
             let diff_content = FactoryBase::<Factory>::new_string_from_ascii_checked(
                 isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::c_str(diff_ascii),
+                string::c_str(&raw const diff_ascii),
                 AllocationType::Young,
             );
             rt::local!(
                 hash_diff = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(diff_content),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(diff_content),
                     DirectHandle::<FixedArray>::from_handle(empty_wrapped_arguments),
                     default_origin_options,
                     i_isolate
@@ -23975,7 +21546,7 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             let module_origin_options = ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, true);
             rt::local!(
                 hash_module = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(one_byte),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(one_byte),
                     DirectHandle::<FixedArray>::from_handle(empty_wrapped_arguments),
                     module_origin_options,
                     i_isolate
@@ -23992,7 +21563,7 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             );
             rt::local!(
                 hash_wrapped_zero = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(one_byte),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(one_byte),
                     DirectHandle::<FixedArray>::from_handle(wrapped_zero),
                     default_origin_options,
                     i_isolate
@@ -24044,7 +21615,7 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             );
             rt::local!(
                 hash_wrapped_x = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(one_byte),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(one_byte),
                     DirectHandle::<FixedArray>::from_handle(wrapped_x),
                     default_origin_options,
                     i_isolate
@@ -24052,7 +21623,7 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             );
             rt::local!(
                 hash_wrapped_y = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(one_byte),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(one_byte),
                     DirectHandle::<FixedArray>::from_handle(wrapped_y),
                     default_origin_options,
                     i_isolate
@@ -24137,7 +21708,7 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             );
             rt::local!(
                 hash_wrapped_ab_c = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(one_byte),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(one_byte),
                     DirectHandle::<FixedArray>::from_handle(wrapped_ab_c),
                     default_origin_options,
                     i_isolate
@@ -24145,7 +21716,7 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
             );
             rt::local!(
                 hash_wrapped_a_bc = SourceHash::construct_with_source(
-                    DirectHandle::<string::String>::from_handle(one_byte),
+                    DirectHandle::<crate::src::objects::string::String>::from_handle(one_byte),
                     DirectHandle::<FixedArray>::from_handle(wrapped_a_bc),
                     default_origin_options,
                     i_isolate
@@ -24257,7 +21828,18 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
                         std::ptr::null_mut::<ConsumeCodeCacheTask>()
                     )
                 );
-                let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, 1, &raw mut arg_x, 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::EAGER_COMPILE, NoCacheReason::NoCacheNoReason));
+                let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                    TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext,
+                    ),
+                    &raw mut script_source,
+                    1,
+                    &raw mut arg_x,
+                    0,
+                    std::ptr::null_mut::<Local<v8_object::Object>>(),
+                    ScriptCompiler::EAGER_COMPILE,
+                    NoCacheReason::NoCacheNoReason,
+                ));
                 let cache = ScriptCompiler::create_code_cache_for_function(fun);
                 check_not_null!(cache, c"(cache) != nullptr");
                 check!(!(*cache).rejected, c"!cache->rejected");
@@ -24266,7 +21848,18 @@ impl SerializeTestCodeCacheSha256SourceHashTest {
                     consume_source =
                         ScriptCompilerSource::new(body, cache, std::ptr::null_mut::<ConsumeCodeCacheTask>())
                 );
-                let fun2 = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut consume_source, 1, &raw mut arg_y, 0, std::ptr::null_mut::<Local<v8_object::Object>>(), ScriptCompiler::CONSUME_CODE_CACHE, NoCacheReason::NoCacheNoReason));
+                let fun2 = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                    TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext,
+                    ),
+                    &raw mut consume_source,
+                    1,
+                    &raw mut arg_y,
+                    0,
+                    std::ptr::null_mut::<Local<v8_object::Object>>(),
+                    ScriptCompiler::CONSUME_CODE_CACHE,
+                    NoCacheReason::NoCacheNoReason,
+                ));
                 check!(!fun2.base.base.is_empty(), c"!fun2.IsEmpty()");
                 check!(
                     (*ScriptCompilerSource::get_cached_data(&raw const consume_source)).rejected,
@@ -24328,21 +21921,7 @@ pub static SERIALIZE_TEST_CODE_CACHE_SHA256_SOURCE_HASH_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_serialize_test_code_cache_sha256_source_hash_test_test_info() {
     *SERIALIZE_TEST_CODE_CACHE_SHA256_SOURCE_HASH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCodeCacheSha256SourceHashTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeCacheSha256SourceHash".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7265);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7265), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7265), UniquePtrSerializeTestCodeCacheSha256SourceHashTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCodeCacheSha256SourceHashTest>>(TestFactoryImplVtable::<SerializeTestCodeCacheSha256SourceHashTest>::new_serialize_test_code_cache_sha256_source_hash_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeCacheSha256SourceHash".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7265)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7265), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7265), UniquePtrSerializeTestCodeCacheSha256SourceHashTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SerializeTestCodeCacheSha256SourceHashTest>, UniquePtrSerializeTestCodeCacheSha256SourceHashTest>(TestFactoryImpl::<SerializeTestCodeCacheSha256SourceHashTest>::new_serialize_test_code_cache_sha256_source_hash_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -24355,14 +21934,15 @@ pub const TOTAL_LENGTH: i32 = 300 * 2;
 impl SerializeTestCodeCacheSha256SourceHashTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CODE_CACHE_SHA256_SOURCE_HASH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SERIALIZE_TEST_CODE_CACHE_SHA256_SOURCE_HASH_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -24398,23 +21978,28 @@ pub static SERIALIZE_TEST_CODE_CACHE_SHA256_SOURCE_HASH_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTestCachedCompileFunctionRespectsEagerTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl SerializeTestCachedCompileFunctionRespectsEagerTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let source = v8_str(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             c"return function() { return 42; }".as_ptr(),
         );
@@ -24430,11 +22015,41 @@ impl SerializeTestCachedCompileFunctionRespectsEagerTest {
             let mut t = rt::room!([bool; 2]);
             *(&raw mut t as *mut bool) = false;
             *(&raw mut t as *mut bool).add(1) = true;
-            let range = initializer_list::<bool> { __begin: &raw mut t as *const bool, __size: 2 };
+            let range = initializer_list::<bool>::of(&raw mut t);
             for eager_compile in rt::values(range.begin(), range.end()) {
                 let options: ScriptCompilerCompileOptions =
                     if eager_compile { ScriptCompiler::EAGER_COMPILE } else { ScriptCompiler::NO_COMPILE_OPTIONS };
-                let fun = MaybeLocal::<Value>::to_local_checked(&mut Function::call(Local::<Function>::arrow(&MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), &raw mut script_source, 0, std::ptr::null_mut::<Local<String>>(), 0, std::ptr::null_mut::<Local<v8_object::Object>>(), options, NoCacheReason::NoCacheNoReason)).as__2()), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Value>::from_local_primitive(undefined(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap))), 0, std::ptr::null_mut::<Local<Value>>()));
+                let fun = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+                    Local::<Function>::arrow(
+                        &MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+                            TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                                this as *const TestWithHeapInternalsAndContext,
+                            ),
+                            &raw mut script_source,
+                            0,
+                            std::ptr::null_mut::<Local<String>>(),
+                            0,
+                            std::ptr::null_mut::<Local<v8_object::Object>>(),
+                            options,
+                            NoCacheReason::NoCacheNoReason,
+                        ))
+                        .as__2(),
+                    ),
+                    TestWithHeapInternalsAndContext::context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext,
+                    ),
+                    Local::<Value>::from_local_primitive(undefined(WithIsolateMixin::<
+                        WithCppHeap<TestWithPlatform>,
+                        { CountersMode::NoCounters as u32 },
+                    >::v8_isolate(
+                        this as *const WithIsolateMixin<
+                            WithCppHeap<TestWithPlatform>,
+                            { CountersMode::NoCounters as u32 },
+                        >,
+                    ))),
+                    0,
+                    std::ptr::null_mut::<Local<Value>>(),
+                ));
                 let i_fun = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(Utils::open_handle_data(
                     Local::<Value>::deref(&raw const fun) as *const Data,
                 ));
@@ -24454,35 +22069,56 @@ pub static SERIALIZE_TEST_CACHED_COMPILE_FUNCTION_RESPECTS_EAGER_TEST_TEST_INFO:
 
 pub unsafe fn start_serialize_test_cached_compile_function_respects_eager_test_test_info() {
     *SERIALIZE_TEST_CACHED_COMPILE_FUNCTION_RESPECTS_EAGER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializeTestCachedCompileFunctionRespectsEagerTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CachedCompileFunctionRespectsEager".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7537);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7537), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7537), UniquePtrSerializeTestCachedCompileFunctionRespectsEagerTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SerializeTestCachedCompileFunctionRespectsEagerTest>>(TestFactoryImplVtable::<SerializeTestCachedCompileFunctionRespectsEagerTest>::new_serialize_test_cached_compile_function_respects_eager_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CachedCompileFunctionRespectsEager".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                7537,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                7537,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                7537,
+            ),
+            UniquePtrSerializeTestCachedCompileFunctionRespectsEagerTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SerializeTestCachedCompileFunctionRespectsEagerTest>,
+                    UniquePtrSerializeTestCachedCompileFunctionRespectsEagerTest,
+                >(TestFactoryImpl::<
+                    SerializeTestCachedCompileFunctionRespectsEagerTest,
+                >::new_serialize_test_cached_compile_function_respects_eager_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SerializeTestCachedCompileFunctionRespectsEagerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const SERIALIZE_TEST_CACHED_COMPILE_FUNCTION_RESPECTS_EAGER_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(SERIALIZE_TEST_CACHED_COMPILE_FUNCTION_RESPECTS_EAGER_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -24519,7 +22155,7 @@ pub static SERIALIZE_TEST_CACHED_COMPILE_FUNCTION_RESPECTS_EAGER_TEST_VTABLE: rt
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest {
@@ -24559,7 +22195,7 @@ impl UninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest {
         }
         let blob = SnapshotCreator::create_blob(creator, FunctionCodeHandling::Keep);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
     }
 }
@@ -24569,44 +22205,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ANON_CLASS_WITH_KEEP_TE
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_anon_class_with_keep_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ANON_CLASS_WITH_KEEP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SnapshotCreatorAnonClassWithKeep".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    7567,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                7567,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 7567,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 7567,
             ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest>::new_uninitialized_serialize_test_snapshot_creator_anon_class_with_keep_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest>,
+                        UniquePtrUninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest,
+                    >::new_uninitialized_serialize_test_snapshot_creator_anon_class_with_keep_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -24614,16 +22247,13 @@ pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_anon_class_wit
 impl UninitializedSerializeTestSnapshotCreatorAnonClassWithKeepTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ANON_CLASS_WITH_KEEP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ANON_CLASS_WITH_KEEP_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -24660,7 +22290,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_ANON_CLASS_WITH_KEEP_TE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest {
@@ -24715,7 +22345,7 @@ impl UninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTes
             )));
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
     }
 }
@@ -24726,73 +22356,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DONT_DEFER_BYTE_ARRAY_F
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_dont_defer_byte_array_for_typed_array_test_test_info()
 {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DONT_DEFER_BYTE_ARRAY_FOR_TYPED_ARRAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorDontDeferByteArrayForTypedArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    7590,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                7590,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                7590,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            UninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            UninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest,
-                        >::new_uninitialized_serialize_test_snapshot_creator_dont_defer_byte_array_for_typed_array_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorDontDeferByteArrayForTypedArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7590)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7590), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7590), UniquePtrUninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest>::new_uninitialized_serialize_test_snapshot_creator_dont_defer_byte_array_for_typed_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorDontDeferByteArrayForTypedArrayTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DONT_DEFER_BYTE_ARRAY_FOR_TYPED_ARRAY_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_DONT_DEFER_BYTE_ARRAY_FOR_TYPED_ARRAY_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -24835,7 +22412,7 @@ pub struct DisableLazySourcePositionScope {
 impl DisableLazySourcePositionScope {
     #[inline]
     pub unsafe fn new() -> Self {
-        let this = Self { backup_value: (*V8_FLAGS.p()).enable_lazy_source_positions.to_bool() };
+        let this = Self { backup_value: V8_FLAGS.enable_lazy_source_positions.to_bool() };
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).enable_lazy_source_positions, false);
         this
     }
@@ -24854,7 +22431,7 @@ impl rt::Destroy for DisableLazySourcePositionScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestNoStackFrameCacheSerializationTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestNoStackFrameCacheSerializationTest {
@@ -24898,7 +22475,7 @@ impl UninitializedSerializeTestNoStackFrameCacheSerializationTest {
         }
         let blob = SnapshotCreator::create_blob(creator, FunctionCodeHandling::Keep);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
     }
 }
@@ -24908,49 +22485,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_NO_STACK_FRAME_CACHE_SERIALIZATION_TEST_
 
 pub unsafe fn start_uninitialized_serialize_test_no_stack_frame_cache_serialization_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_NO_STACK_FRAME_CACHE_SERIALIZATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestNoStackFrameCacheSerializationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NoStackFrameCacheSerialization".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    7645,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                7645,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 7645,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 7645,
             ),
-            UniquePtrUninitializedSerializeTestNoStackFrameCacheSerializationTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UninitializedSerializeTestNoStackFrameCacheSerializationTest>,
-                >(TestFactoryImplVtable::<
-                    UninitializedSerializeTestNoStackFrameCacheSerializationTest,
-                >::new_uninitialized_serialize_test_no_stack_frame_cache_serialization_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestNoStackFrameCacheSerializationTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestNoStackFrameCacheSerializationTest>,
+                        UniquePtrUninitializedSerializeTestNoStackFrameCacheSerializationTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestNoStackFrameCacheSerializationTest,
+                    >::new_uninitialized_serialize_test_no_stack_frame_cache_serialization_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -24958,16 +22527,13 @@ pub unsafe fn start_uninitialized_serialize_test_no_stack_frame_cache_serializat
 impl UninitializedSerializeTestNoStackFrameCacheSerializationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_NO_STACK_FRAME_CACHE_SERIALIZATION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_NO_STACK_FRAME_CACHE_SERIALIZATION_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -25012,7 +22578,7 @@ impl DebugBreakCounter {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: DebugDelegate::new(), break_point_hit_count: 0 };
-        this.base.vptr = &raw const DEBUG_BREAK_COUNTER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(DEBUG_BREAK_COUNTER_VTABLE);
         this
     }
 
@@ -25023,8 +22589,8 @@ impl DebugBreakCounter {
     pub unsafe fn break_program_requested(
         this: *mut Self,
         p1: Local<Context>,
-        p2: *const VectorI32Allocator,
-        break_reasons: EnumSet<BreakReason>,
+        p2: *const vector<i32, allocator<i32>>,
+        break_reasons: BreakReasons,
     ) {
         (*this).break_point_hit_count = (*this).break_point_hit_count.wrapping_add(1);
     }
@@ -25039,7 +22605,7 @@ pub struct DebugBreakCounterVtable {
     pub destroy: unsafe fn(*mut DebugBreakCounter),
     pub delete: unsafe fn(*mut DebugBreakCounter),
     pub script_compiled: unsafe fn(*mut DebugBreakCounter, usize, bool),
-    pub break_program_requested: unsafe fn(*mut DebugBreakCounter, usize, *const VectorI32Allocator, u32),
+    pub break_program_requested: unsafe fn(*mut DebugBreakCounter, usize, *const vector<i32, allocator<i32>>, u32),
     pub break_on_instrumentation: unsafe fn(*mut DebugBreakCounter, usize, i32) -> i32,
     pub exception_thrown: unsafe fn(*mut DebugBreakCounter, usize, usize, usize, bool, u32),
     pub is_function_blackboxed: unsafe fn(*mut DebugBreakCounter, usize, *const Location, *const Location) -> bool,
@@ -25074,7 +22640,7 @@ pub static DEBUG_BREAK_COUNTER_VTABLE: rt::Const<(rt::VTable<DebugBreakCounterVt
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                     p4,
-                    ExceptionType::exception_type(p5),
+                    ExceptionType::from_raw(p5),
                 )
             },
             is_function_blackboxed: |p0, p1, p2, p3| unsafe {
@@ -25101,7 +22667,7 @@ pub static DEBUG_BREAK_COUNTER_VTABLE: rt::Const<(rt::VTable<DebugBreakCounterVt
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestBreakPointAccessorContextSnapshotTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestBreakPointAccessorContextSnapshotTest {
@@ -25258,7 +22824,7 @@ impl UninitializedSerializeTestBreakPointAccessorContextSnapshotTest {
         }
         Isolate::dispose(isolate);
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -25269,44 +22835,41 @@ pub static UNINITIALIZED_SERIALIZE_TEST_BREAK_POINT_ACCESSOR_CONTEXT_SNAPSHOT_TE
 
 pub unsafe fn start_uninitialized_serialize_test_break_point_accessor_context_snapshot_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_BREAK_POINT_ACCESSOR_CONTEXT_SNAPSHOT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestBreakPointAccessorContextSnapshotTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointAccessorContextSnapshot".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    7697,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                7697,
+            ))
+            .0,
             get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 7697,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                 7697,
             ),
-            UniquePtrUninitializedSerializeTestBreakPointAccessorContextSnapshotTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestBreakPointAccessorContextSnapshotTest>>(TestFactoryImplVtable::<UninitializedSerializeTestBreakPointAccessorContextSnapshotTest>::new_uninitialized_serialize_test_break_point_accessor_context_snapshot_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUninitializedSerializeTestBreakPointAccessorContextSnapshotTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UninitializedSerializeTestBreakPointAccessorContextSnapshotTest>,
+                        UniquePtrUninitializedSerializeTestBreakPointAccessorContextSnapshotTest,
+                    >(TestFactoryImpl::<
+                        UninitializedSerializeTestBreakPointAccessorContextSnapshotTest,
+                    >::new_uninitialized_serialize_test_break_point_accessor_context_snapshot_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -25314,16 +22877,13 @@ pub unsafe fn start_uninitialized_serialize_test_break_point_accessor_context_sn
 impl UninitializedSerializeTestBreakPointAccessorContextSnapshotTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_BREAK_POINT_ACCESSOR_CONTEXT_SNAPSHOT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_BREAK_POINT_ACCESSOR_CONTEXT_SNAPSHOT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -25360,7 +22920,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_BREAK_POINT_ACCESSOR_CONTEXT_SNAPSHOT_TE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest {
@@ -25436,7 +22996,7 @@ impl UninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest {
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
     }
 }
@@ -25447,61 +23007,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SCRIPT_CONTEXT_CELLS_MI
 
 pub unsafe fn start_uninitialized_serialize_test_snapshot_creator_script_context_cells_mismatch_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SCRIPT_CONTEXT_CELLS_MISMATCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SnapshotCreatorScriptContextCellsMismatch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    7837,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                7837,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                7837,
-            ),
-            UniquePtrUninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest>::new_uninitialized_serialize_test_snapshot_creator_script_context_cells_mismatch_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SnapshotCreatorScriptContextCellsMismatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7837)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7837), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7837), UniquePtrUninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest>, UniquePtrUninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest>(TestFactoryImpl::<UninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest>::new_uninitialized_serialize_test_snapshot_creator_script_context_cells_mismatch_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSnapshotCreatorScriptContextCellsMismatchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SCRIPT_CONTEXT_CELLS_MISMATCH_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SCRIPT_CONTEXT_CELLS_MISMATCH_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -25538,7 +23057,7 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SNAPSHOT_CREATOR_SCRIPT_CONTEXT_CELLS_MI
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl UninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest {
@@ -25566,28 +23085,11 @@ impl UninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest {
                 rt::object!(context_scope = ContextScope::construct(context));
                 let i_isolate = isolate as *mut isolate::Isolate;
                 let list = Factory::new_weak_array_list(isolate::Isolate::factory(i_isolate), 2, AllocationType::Young);
-                WeakArrayList::set_maybe_object(
-                    list.arrow().arrow().arrow(),
-                    0,
-                    TaggedMaybeObject::from_tagged_heap_object_weak(make_weak_heap_object(cast::<
-                        TaggedObject,
-                        TaggedHeapObject,
-                        HeapObject,
-                        Object,
-                    >(
-                        isolate::Isolate::root(i_isolate, RootIndex::HeapNumberMap),
-                    ))),
-                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
-                );
+                WeakArrayList::set_maybe_object(list.arrow().arrow().arrow(), 0, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(isolate::Isolate::root(i_isolate, RootIndex::HeapNumberMap)))), WriteBarrierMode::UPDATE_WRITE_BARRIER);
                 let strong_obj = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(
                     isolate::Isolate::factory(i_isolate),
                 ));
-                WeakArrayList::set_maybe_object(
-                    list.arrow().arrow().arrow(),
-                    1,
-                    TaggedMaybeObject::from_tagged::<JSObject>(strong_obj.deref()),
-                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
-                );
+                WeakArrayList::set_maybe_object(list.arrow().arrow().arrow(), 1, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged::<JSObject>(strong_obj.deref()), WriteBarrierMode::UPDATE_WRITE_BARRIER);
                 let i_context = DirectHandle::<contexts::Context>::from_direct_handle_native_context(
                     Utils::open_direct_handle_context(Local::<Context>::deref(&raw const context)),
                 );
@@ -25634,9 +23136,9 @@ impl UninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest {
                     ),
                 );
                 let elem0 = WeakArrayList::get(list.arrow(), 0);
-                check!(elem0.base.is_weak(), c"elem0.IsWeak()");
+                check!(elem0.base.is_weak_weak(), c"elem0.IsWeak()");
                 let _cmp = cmp_eq_impl_object_heap_object(
-                    elem0.base.get_heap_object_assume_weak(),
+                    elem0.base.get_heap_object_assume_weak_weak(),
                     isolate::Isolate::root(i_isolate, RootIndex::HeapNumberMap),
                 );
                 rt::check!(
@@ -25645,17 +23147,12 @@ impl UninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest {
                     c"elem0.GetHeapObjectAssumeWeak() == i_isolate->root(i::RootIndex::kHeapNumberMap)"
                 );
                 let elem1 = WeakArrayList::get(list.arrow(), 1);
-                check!(
-                    elem1
-                        .base
-                        .is_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(),
-                    c"elem1.IsStrong()"
-                );
+                check!(elem1.base.is_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(), c"elem1.IsStrong()");
             }
             Isolate::dispose(isolate);
         }
         if !(blob.data as *mut i8).is_null() {
-            rt::operator_delete(blob.data as *mut rt::c_void);
+            rt::operator_delete_array(blob.data as *mut rt::c_void);
         }
         free_current_embedded_blob();
     }
@@ -25667,61 +23164,20 @@ pub static UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_WEAK_ROOT_ARRAY_CONSTANTS_LEAK
 
 pub unsafe fn start_uninitialized_serialize_test_serialize_weak_root_array_constants_leak_test_test_info() {
     *UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_WEAK_ROOT_ARRAY_CONSTANTS_LEAK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SerializeWeakRootArrayConstantsLeak".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    7908,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                7908,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
-                7908,
-            ),
-            UniquePtrUninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest>>(TestFactoryImplVtable::<UninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest>::new_uninitialized_serialize_test_serialize_weak_root_array_constants_leak_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SerializeWeakRootArrayConstantsLeak".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7908)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7908), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), 7908), UniquePtrUninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest>, UniquePtrUninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest>(TestFactoryImpl::<UninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest>::new_uninitialized_serialize_test_serialize_weak_root_array_constants_leak_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UninitializedSerializeTestSerializeWeakRootArrayConstantsLeakTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_WEAK_ROOT_ARRAY_CONSTANTS_LEAK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNINITIALIZED_SERIALIZE_TEST_SERIALIZE_WEAK_ROOT_ARRAY_CONSTANTS_LEAK_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]

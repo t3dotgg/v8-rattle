@@ -16,21 +16,21 @@ use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_primitive::{NewStringType, String, Utf8Value};
 use crate::include::v8_promise::{Promise, PromiseState};
 use crate::include::v8_script::{
-    BufferPolicy, CachedData, CompileHintsCollector, ConsumeCodeCacheTask, Module, NoCacheReason, Script,
-    ScriptCompiler, ScriptCompilerSource, ScriptStreamingTask, ScriptType, StreamedSource, StreamedSourceEncoding,
-    UnboundScript,
+    BufferPolicy, CachedData, CompileHintsCollector, ConsumeCodeCacheTask, ExternalSourceStream, Module, NoCacheReason,
+    Script, ScriptCompiler, ScriptCompilerSource, ScriptStreamingTask, ScriptType, StreamedSource,
+    StreamedSourceEncoding, UnboundScript,
 };
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::lib::algorithm::find_ptr___wrap_iter_6;
+use crate::lib::algorithm::find_wrap_iter_4;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::eq_wrap_iter;
-use crate::lib::map::{MapI32VectorUniquePtr, __map_iterator, eq};
+use crate::lib::map::{MapI32VectorUniquePtr, MapIteratorI32UniquePtr, eq};
 use crate::lib::memory::{
-    UniquePtrCachedData, UniquePtrCompileHintsTestCompileHintsMagicCommentAfterCommentsTest,
+    UniquePtrArray_2, UniquePtrCompileHintsTestCompileHintsMagicCommentAfterCommentsTest,
     UniquePtrCompileHintsTestCompileHintsMagicCommentBasicTest,
     UniquePtrCompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest,
     UniquePtrCompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest,
@@ -42,8 +42,7 @@ use crate::lib::memory::{
     UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentTest,
     UniquePtrCompileHintsTestConsumeCompileHintsForArrowFunctionsTest,
     UniquePtrCompileHintsTestConsumeCompileHintsTest, UniquePtrCompileHintsTestStreamingCompileHintsMagicTest,
-    UniquePtrCompileHintsTestStreamingCompileHintsTest, UniquePtrConsumeCodeCacheTask, UniquePtrExternalSourceStream,
-    UniquePtrI32Vector, UniquePtrI8Array, UniquePtrScriptStreamingTask,
+    UniquePtrCompileHintsTestStreamingCompileHintsTest, UniquePtrI32VectorDefaultDelete,
     UniquePtrScriptTestCompileAndDeserializeHistogramsTest, UniquePtrScriptTestCompileHintsMagicCommentInvalid2Test,
     UniquePtrScriptTestGetEmptyStalledTopLevelAwaitMessageTest,
     UniquePtrScriptTestGetMixedStalledTopLevelAwaitMessageTest,
@@ -52,17 +51,16 @@ use crate::lib::memory::{
     UniquePtrScriptTestIgnoreOriginSourceMapEmptyStringTest,
     UniquePtrScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest,
     UniquePtrScriptTestProduceCompileHintsForArrowFunctionsTest, UniquePtrScriptTestProduceCompileHintsTest,
-    UniquePtrScriptTestUnboundScriptPositionTest, UniquePtrTestSourceStream, allocator, make_unique,
+    UniquePtrScriptTestUnboundScriptPositionTest, allocator, default_delete, make_unique, unique_ptr,
 };
-use crate::lib::string::{CharTraitsI8, add_str, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::{TreeIteratorI32VectorUniquePtr, __tree_node};
-use crate::lib::utility::{PairModuleLocalVector, PairStringBasicStringConstI32VectorUniquePtr};
-use crate::lib::vector::{VectorI32Allocator, VectorStringAllocator};
-use crate::opaque::ValueTypeI32VectorUniquePtr;
+use crate::lib::string::{add_str_copy, string};
+use crate::lib::string_view::string_view;
+use crate::lib::tree::TreeNodeI32Vector;
+use crate::lib::utility::pair;
+use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, check_eq, check_eq_3, unreachable, v8_fatal};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::codegen::compilation_cache::CompilationCache;
 use crate::src::copies::base::logging::cmp_eq_impl_promise_state;
@@ -80,8 +78,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     get_type_id_compile_hints_test, get_type_id_script_test,
 };
 use crate::test_::unittests::test_utils::{
-    StreamerThread, WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
+    CountersMode, StreamerThread, TestWithContext, TestWithIsolate, TestWithPlatform, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -92,7 +89,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -102,12 +99,12 @@ pub unsafe fn value_equals_string(isolate: *mut Isolate, lhs: Local<Value>, rhs:
     check!(!lhs.base.base.is_empty(), c"!lhs.IsEmpty()");
     check!(Value::is_string(Local::<Value>::arrow(&raw const lhs)), c"lhs->IsString()");
     rt::object!(utf8_lhs = Utf8Value::construct(isolate, lhs));
-    strcmp(rhs, Utf8Value::deref(utf8_lhs)) == 0
+    strcmp(rhs, Utf8Value::deref_mut(utf8_lhs)) == 0
 }
 
-pub unsafe fn from_v8_string(ret: *mut basic_string<i8>, isolate: *mut Isolate, str_: Local<String>) {
+pub unsafe fn from_v8_string(ret: *mut string, isolate: *mut Isolate, str_: Local<String>) {
     rt::object!(utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(str_)));
-    <basic_string<i8>>::construct_with_s(ret, Utf8Value::deref(utf8), rt::zeroed!(allocator<i8>));
+    *ret = string::with_s(Utf8Value::deref_mut(utf8), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn resolve_to_top_level_await(
@@ -132,18 +129,18 @@ pub unsafe fn resolve_to_top_level_await(
         )
     );
     rt::object!(specifier_string = Utf8Value::construct(isolate, Local::<Value>::from_local(specifier)));
-    rt::object!(basic_string<i8>, source_string = <basic_string<i8>>::construct_with_s(c"const promise = new Promise((resolve, reject) => {\n  if (should_resolve) {\n    resolve();\n  }\n});\nawait promise;\n".as_ptr(), rt::zeroed!(allocator<i8>)));
-    if strncmp(Utf8Value::deref(specifier_string), c"stall".as_ptr(), 5) == 0 {
+    rt::scoped!(string, source_string = string::with_s(c"const promise = new Promise((resolve, reject) => {\n  if (should_resolve) {\n    resolve();\n  }\n});\nawait promise;\n".as_ptr(), rt::zeroed!(allocator<i8>)));
+    if strncmp(Utf8Value::deref_mut(specifier_string), c"stall".as_ptr(), 5) == 0 {
         {
-            rt::temp!(t, basic_string<i8>);
-            add_str(t.p(), c"const should_resolve = false;\n".as_ptr(), source_string);
-            <basic_string<i8>>::assign_move(source_string, t.live());
+            rt::temp!(t, string);
+            add_str_copy(t.p(), c"const should_resolve = false;\n".as_ptr(), &raw const source_string);
+            string::assign_move(&raw mut source_string, t.live());
         }
-    } else if strncmp(Utf8Value::deref(specifier_string), c"resolve".as_ptr(), 7) == 0 {
+    } else if strncmp(Utf8Value::deref_mut(specifier_string), c"resolve".as_ptr(), 7) == 0 {
         {
-            rt::temp!(t, basic_string<i8>);
-            add_str(t.p(), c"const should_resolve = true;\n".as_ptr(), source_string);
-            <basic_string<i8>>::assign_move(source_string, t.live());
+            rt::temp!(t, string);
+            add_str_copy(t.p(), c"const should_resolve = true;\n".as_ptr(), &raw const source_string);
+            string::assign_move(&raw mut source_string, t.live());
         }
     } else {
         unreachable!();
@@ -153,7 +150,7 @@ pub unsafe fn resolve_to_top_level_await(
         source = ScriptCompilerSource::with_origin(
             MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
                 isolate,
-                <basic_string<i8>>::c_str(source_string),
+                string::c_str(&raw const source_string),
                 NewStringType::Normal,
                 -1
             )),
@@ -178,61 +175,31 @@ pub unsafe fn resolve_to_top_level_await_plain(p0: usize, p1: usize, p2: usize, 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ScriptTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) = &raw const SCRIPT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(SCRIPT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 
     #[inline]
     pub unsafe fn test_get_stalled_top_level_await_message(
         this: *mut Self,
         source_str: *const i8,
-        expected_stalled: *mut VectorStringAllocator,
+        expected_stalled: *mut vector<string, allocator<string>>,
     ) {
-        let _iscope = rt::scoped(IsolateScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _iscope = rt::scoped(IsolateScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -244,12 +211,8 @@ impl ScriptTest {
         rt::object!(cscope = ContextScope::construct(context));
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
                     c"root.mjs".as_ptr()
                 )),
                 0,
@@ -263,13 +226,17 @@ impl ScriptTest {
                 Local::<Data>::new()
             )
         );
-        rt::scoped!(ScriptCompilerSource, source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, source_str), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, source_str),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let root = MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
@@ -289,15 +256,9 @@ impl ScriptTest {
             context,
         ))
         .as__2();
-        Isolate::perform_microtask_checkpoint(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        Isolate::perform_microtask_checkpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _cmp = cmp_eq_impl_promise_state(
-            if VectorStringAllocator::size(expected_stalled) > 0 {
+            if vector::<string, allocator<string>>::size(expected_stalled) > 0 {
                 PromiseState::Pending
             } else {
                 PromiseState::Fulfilled
@@ -305,26 +266,36 @@ impl ScriptTest {
             Promise::state(Local::<Promise>::arrow(&raw const promise)),
         );
         rt::check!(_cmp, v8_fatal, c"expected_stalled.size() > 0 ? v8::Promise::PromiseState::kPending : v8::Promise::PromiseState::kFulfilled == promise->State()");
-        rt::object!(PairModuleLocalVector, parts = Module::get_stalled_top_level_await_messages(Local::<Module>::arrow(&raw const root), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)));
+        rt::object!(
+            pair<LocalVector<Module>, LocalVector<Message>>,
+            parts = Module::get_stalled_top_level_await_messages(
+                Local::<Module>::arrow(&raw const root),
+                TestWithIsolate::isolate(this as *const TestWithIsolate)
+            )
+        );
         let stalled_modules = &raw mut (*parts).first;
         let stalled_messages = &raw mut (*parts).second;
         check_eq_3!(
-            VectorStringAllocator::size(expected_stalled),
+            vector::<string, allocator<string>>::size(expected_stalled),
             LocalVector::<Module>::size(stalled_modules),
             c"expected_stalled.size() == stalled_modules.size()"
         );
         check_eq_3!(
-            VectorStringAllocator::size(expected_stalled),
+            vector::<string, allocator<string>>::size(expected_stalled),
             LocalVector::<Message>::size(stalled_messages),
             c"expected_stalled.size() == stalled_messages.size()"
         );
         let mut i: usize = 0;
-        while i < VectorStringAllocator::size(expected_stalled) {
+        while i < vector::<string, allocator<string>>::size(expected_stalled) {
             let message = *LocalVector::<Message>::index(stalled_messages, i);
             let _cmp: bool = {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 cmp_eq_impl_str(c"Top-level await promise never resolved".as_ptr(), {
-                    from_v8_string(t.p(), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Message::get(Local::<Message>::arrow(&raw const message)));
+                    from_v8_string(
+                        t.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                        Message::get(Local::<Message>::arrow(&raw const message)),
+                    );
                     t.live()
                 })
             };
@@ -334,9 +305,13 @@ impl ScriptTest {
                 c"\"Top-level await promise never resolved\" == from_v8_string(isolate(), message->Get())"
             );
             let _cmp: bool = {
-                rt::temp!(t, basic_string<i8>);
-                cmp_eq_impl_string_2(VectorStringAllocator::index(expected_stalled, i), {
-                    from_v8_string(t.p(), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Message::get_script_resource_name(Local::<Message>::arrow(&raw const message)).as_string());
+                rt::temp!(t, string);
+                cmp_eq_impl_string_2(vector::<string, allocator<string>>::index_mut(expected_stalled, i), {
+                    from_v8_string(
+                        t.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                        Message::get_script_resource_name(Local::<Message>::arrow(&raw const message)).as_string(),
+                    );
                     t.live()
                 })
             };
@@ -347,12 +322,16 @@ impl ScriptTest {
             );
             let _cmp: bool = {
                 let mut t = rt::room!(MaybeLocal<String>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 cmp_eq_impl_str(c"await promise;".as_ptr(), {
-                    from_v8_string(t_2.p(), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), MaybeLocal::<String>::to_local_checked({
-                        t = Message::get_source_line(Local::<Message>::arrow(&raw const message), context);
-                        &raw mut t
-                    }));
+                    from_v8_string(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                        MaybeLocal::<String>::to_local_checked({
+                            t = Message::get_source_line(Local::<Message>::arrow(&raw const message), context);
+                            &raw mut t
+                        }),
+                    );
                     t_2.live()
                 })
             };
@@ -427,7 +406,7 @@ impl CompileHintsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
-        *(this as *mut *const rt::Table) = &raw const COMPILE_HINTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPILE_HINTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -435,21 +414,14 @@ impl CompileHintsTest {
 
     #[inline]
     pub unsafe fn produce_compile_hints_helper(
-        ret: *mut VectorI32Allocator,
+        ret: *mut vector<i32, allocator<i32>>,
         this: *mut Self,
         sources: initializer_list<*const i8>,
     ) {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -464,15 +436,17 @@ impl CompileHintsTest {
         let mut top_level_script = Local::<Script>::new();
         let mut first = true;
         for source in rt::values(sources.begin(), sources.end()) {
-            rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, source), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+            rt::scoped!(
+                ScriptCompilerSource,
+                script_source = ScriptCompilerSource::with_origin(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, source),
+                    origin,
+                    std::ptr::null_mut::<CachedData>(),
+                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                )
+            );
             let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut script_source,
                 ScriptCompiler::PRODUCE_COMPILE_HINTS,
                 NoCacheReason::NoCacheNoReason,
@@ -483,13 +457,7 @@ impl CompileHintsTest {
             }
             let result = Script::run(
                 Local::<Script>::arrow(&raw const script),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
             );
             {
                 rt::scoped!(
@@ -502,20 +470,16 @@ impl CompileHintsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             140,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -536,8 +500,8 @@ impl CompileHintsTest {
             Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(
                 &raw const top_level_script,
             ))),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
         );
     }
@@ -547,14 +511,7 @@ impl CompileHintsTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -566,28 +523,24 @@ impl CompileHintsTest {
                 Local::<Data>::new()
             )
         );
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, name), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, name),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
         let mut result = Script::run(
             Local::<Script>::arrow(&raw const script),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
         );
         let function = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(Utils::open_handle_data(
             Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(&raw mut result)) as *const Data,
@@ -595,13 +548,7 @@ impl CompileHintsTest {
         let builtin = Code::builtin_id(
             JSFunction::code(
                 function.arrow().arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                )),
+                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             )
             .arrow(),
         );
@@ -647,14 +594,7 @@ impl ScriptTestUnboundScriptPositionTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -666,15 +606,17 @@ impl ScriptTestUnboundScriptPositionTest {
                 Local::<Data>::new()
             )
         );
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var foo;".as_ptr()), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, c"var foo;".as_ptr()),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
@@ -682,41 +624,30 @@ impl ScriptTestUnboundScriptPositionTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(value_equals_string(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            UnboundScript::get_script_name(Local::<UnboundScript>::arrow(&Script::get_unbound_script(
-                                Local::<Script>::arrow(&raw const script)
-                            ))),
-                            url
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(value_equals_string(
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                        UnboundScript::get_script_name(Local::<UnboundScript>::arrow(&Script::get_unbound_script(
+                            Local::<Script>::arrow(&raw const script)
+                        ))),
+                        url
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         176,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -797,45 +728,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestUnboundScriptPositionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"UnboundScriptPosition".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    167,
-                );
-                t_2.live()
-            },
-            get_type_id_script_test(),
-            SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                167,
-            ),
-            SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                167,
-            ),
-            UniquePtrScriptTestUnboundScriptPositionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestUnboundScriptPositionTest>>(TestFactoryImplVtable::<ScriptTestUnboundScriptPositionTest>::new_script_test_unbound_script_position_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnboundScriptPosition".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 167)).0, get_type_id_script_test(), SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 167), SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 167), UniquePtrScriptTestUnboundScriptPositionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ScriptTestUnboundScriptPositionTest>, UniquePtrScriptTestUnboundScriptPositionTest>(TestFactoryImpl::<ScriptTestUnboundScriptPositionTest>::new_script_test_unbound_script_position_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -843,8 +736,7 @@ impl ScriptTestUnboundScriptPositionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_UNBOUND_SCRIPT_POSITION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCRIPT_TEST_UNBOUND_SCRIPT_POSITION_TEST_VTABLE);
     }
 
     #[inline]
@@ -891,14 +783,7 @@ impl ScriptTestGetSourceMappingUrlFromCommentTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 0,
                 0,
                 false,
@@ -910,15 +795,20 @@ impl ScriptTestGetSourceMappingUrlFromCommentTest {
                 Local::<Data>::new()
             )
         );
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr()), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
+                    c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr()
+                ),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
@@ -927,8 +817,8 @@ impl ScriptTestGetSourceMappingUrlFromCommentTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t = rt::room!(Local<UnboundScript>);
-                rt::temp!(t_2, basic_string<i8>);
-                EqHelper::compare::<[i8; 11], basic_string<i8>>(
+                rt::temp!(t_2, string);
+                EqHelper::compare::<[i8; 11], string>(
                     &raw mut gtest_ar,
                     c"\"foo.js.map\"".as_ptr(),
                     c"from_v8_string( isolate(), script->GetUnboundScript()->GetSourceMappingURL().As<String>())"
@@ -937,13 +827,7 @@ impl ScriptTestGetSourceMappingUrlFromCommentTest {
                     {
                         from_v8_string(
                             t_2.p(),
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             UnboundScript::get_source_mapping_url(Local::<UnboundScript>::arrow({
                                 t = Script::get_unbound_script(Local::<Script>::arrow(&raw const script));
                                 &raw const t
@@ -979,45 +863,7 @@ pub static SCRIPT_TEST_GET_SOURCE_MAPPING_URL_FROM_COMMENT_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_script_test_get_source_mapping_url_from_comment_test_test_info() {
     *SCRIPT_TEST_GET_SOURCE_MAPPING_URL_FROM_COMMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestGetSourceMappingUrlFromCommentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetSourceMappingUrlFromComment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    185,
-                );
-                t_2.live()
-            },
-            get_type_id_script_test(),
-            SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                185,
-            ),
-            SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                185,
-            ),
-            UniquePtrScriptTestGetSourceMappingUrlFromCommentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestGetSourceMappingUrlFromCommentTest>>(TestFactoryImplVtable::<ScriptTestGetSourceMappingUrlFromCommentTest>::new_script_test_get_source_mapping_url_from_comment_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetSourceMappingUrlFromComment".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 185)).0, get_type_id_script_test(), SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 185), SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 185), UniquePtrScriptTestGetSourceMappingUrlFromCommentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ScriptTestGetSourceMappingUrlFromCommentTest>, UniquePtrScriptTestGetSourceMappingUrlFromCommentTest>(TestFactoryImpl::<ScriptTestGetSourceMappingUrlFromCommentTest>::new_script_test_get_source_mapping_url_from_comment_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1025,8 +871,7 @@ impl ScriptTestGetSourceMappingUrlFromCommentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_GET_SOURCE_MAPPING_URL_FROM_COMMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCRIPT_TEST_GET_SOURCE_MAPPING_URL_FROM_COMMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1074,41 +919,32 @@ impl ScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest {
         let api_source_map: *const i8 = c"http://override/foo.js.map".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
                 -1,
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    api_source_map
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, api_source_map)),
                 false,
                 false,
                 false,
                 Local::<Data>::new()
             )
         );
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr()), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
+                    c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr()
+                ),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
@@ -1117,8 +953,8 @@ impl ScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t = rt::room!(Local<UnboundScript>);
-                rt::temp!(t_2, basic_string<i8>);
-                EqHelper::compare::<*const i8, basic_string<i8>>(
+                rt::temp!(t_2, string);
+                EqHelper::compare::<*const i8, string>(
                     &raw mut gtest_ar,
                     c"api_source_map".as_ptr(),
                     c"from_v8_string( isolate(), script->GetUnboundScript()->GetSourceMappingURL().As<String>())"
@@ -1127,13 +963,7 @@ impl ScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest {
                     {
                         from_v8_string(
                             t_2.p(),
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             UnboundScript::get_source_mapping_url(Local::<UnboundScript>::arrow({
                                 t = Script::get_unbound_script(Local::<Script>::arrow(&raw const script));
                                 &raw const t
@@ -1170,31 +1000,20 @@ pub static SCRIPT_TEST_ORIGIN_SOURCE_MAP_OVERRIDES_SOURCE_MAPPING_URL_COMMENT_TE
 
 pub unsafe fn start_script_test_origin_source_map_overrides_source_mapping_url_comment_test_test_info() {
     *SCRIPT_TEST_ORIGIN_SOURCE_MAP_OVERRIDES_SOURCE_MAPPING_URL_COMMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"OriginSourceMapOverridesSourceMappingUrlComment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    201,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                201,
+            ))
+            .0,
             get_type_id_script_test(),
             SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
@@ -1204,10 +1023,18 @@ pub unsafe fn start_script_test_origin_source_map_overrides_source_mapping_url_c
                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                 201,
             ),
-            UniquePtrScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest>>(TestFactoryImplVtable::<ScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest>::new_script_test_origin_source_map_overrides_source_mapping_url_comment_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<ScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest>,
+                        UniquePtrScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest,
+                    >(TestFactoryImpl::<
+                        ScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest,
+                    >::new_script_test_origin_source_map_overrides_source_mapping_url_comment_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1217,8 +1044,7 @@ impl ScriptTestOriginSourceMapOverridesSourceMappingUrlCommentTest {
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
         *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_ORIGIN_SOURCE_MAP_OVERRIDES_SOURCE_MAPPING_URL_COMMENT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SCRIPT_TEST_ORIGIN_SOURCE_MAP_OVERRIDES_SOURCE_MAPPING_URL_COMMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1268,41 +1094,32 @@ impl ScriptTestIgnoreOriginSourceMapEmptyStringTest {
         let api_source_map: *const i8 = rt::EMPTY.as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
                 -1,
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    api_source_map
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, api_source_map)),
                 false,
                 false,
                 false,
                 Local::<Data>::new()
             )
         );
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr()), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
+                    c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr()
+                ),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
@@ -1311,8 +1128,8 @@ impl ScriptTestIgnoreOriginSourceMapEmptyStringTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t = rt::room!(Local<UnboundScript>);
-                rt::temp!(t_2, basic_string<i8>);
-                EqHelper::compare::<[i8; 11], basic_string<i8>>(
+                rt::temp!(t_2, string);
+                EqHelper::compare::<[i8; 11], string>(
                     &raw mut gtest_ar,
                     c"\"foo.js.map\"".as_ptr(),
                     c"from_v8_string( isolate(), script->GetUnboundScript()->GetSourceMappingURL().As<String>())"
@@ -1321,13 +1138,7 @@ impl ScriptTestIgnoreOriginSourceMapEmptyStringTest {
                     {
                         from_v8_string(
                             t_2.p(),
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             UnboundScript::get_source_mapping_url(Local::<UnboundScript>::arrow({
                                 t = Script::get_unbound_script(Local::<Script>::arrow(&raw const script));
                                 &raw const t
@@ -1364,45 +1175,7 @@ pub static SCRIPT_TEST_IGNORE_ORIGIN_SOURCE_MAP_EMPTY_STRING_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_script_test_ignore_origin_source_map_empty_string_test_test_info() {
     *SCRIPT_TEST_IGNORE_ORIGIN_SOURCE_MAP_EMPTY_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestIgnoreOriginSourceMapEmptyStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IgnoreOriginSourceMapEmptyString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    219,
-                );
-                t_2.live()
-            },
-            get_type_id_script_test(),
-            SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                219,
-            ),
-            SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                219,
-            ),
-            UniquePtrScriptTestIgnoreOriginSourceMapEmptyStringTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestIgnoreOriginSourceMapEmptyStringTest>>(TestFactoryImplVtable::<ScriptTestIgnoreOriginSourceMapEmptyStringTest>::new_script_test_ignore_origin_source_map_empty_string_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IgnoreOriginSourceMapEmptyString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 219)).0, get_type_id_script_test(), SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 219), SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 219), UniquePtrScriptTestIgnoreOriginSourceMapEmptyStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ScriptTestIgnoreOriginSourceMapEmptyStringTest>, UniquePtrScriptTestIgnoreOriginSourceMapEmptyStringTest>(TestFactoryImpl::<ScriptTestIgnoreOriginSourceMapEmptyStringTest>::new_script_test_ignore_origin_source_map_empty_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1410,8 +1183,7 @@ impl ScriptTestIgnoreOriginSourceMapEmptyStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_IGNORE_ORIGIN_SOURCE_MAP_EMPTY_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCRIPT_TEST_IGNORE_ORIGIN_SOURCE_MAP_EMPTY_STRING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1455,31 +1227,16 @@ pub struct ScriptTestGetSingleStalledTopLevelAwaitMessageTest {
 
 impl ScriptTestGetSingleStalledTopLevelAwaitMessageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        {
-            rt::temp!(t, [basic_string<i8>; 1]);
-            rt::temp!(t_2, VectorStringAllocator);
-            ScriptTest::test_get_stalled_top_level_await_message(
-                this as *mut ScriptTest,
-                c"import 'stall.mjs';".as_ptr(),
-                {
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p() as *mut basic_string<i8>,
-                                    c"stall.mjs".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 1,
-                        },
-                    );
-                    t_2.live()
-                },
-            );
-        }
+        ScriptTest::test_get_stalled_top_level_await_message(
+            this as *mut ScriptTest,
+            c"import 'stall.mjs';".as_ptr(),
+            &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                initializer_list::<string>::of(
+                    &rt::scoped([string::with_s(c"stall.mjs".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
+                ),
+            ))
+            .0,
+        );
     }
 }
 
@@ -1488,45 +1245,7 @@ pub static SCRIPT_TEST_GET_SINGLE_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_TEST_INFO
 
 pub unsafe fn start_script_test_get_single_stalled_top_level_await_message_test_test_info() {
     *SCRIPT_TEST_GET_SINGLE_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestGetSingleStalledTopLevelAwaitMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetSingleStalledTopLevelAwaitMessage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    237,
-                );
-                t_2.live()
-            },
-            get_type_id_script_test(),
-            SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                237,
-            ),
-            SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                237,
-            ),
-            UniquePtrScriptTestGetSingleStalledTopLevelAwaitMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestGetSingleStalledTopLevelAwaitMessageTest>>(TestFactoryImplVtable::<ScriptTestGetSingleStalledTopLevelAwaitMessageTest>::new_script_test_get_single_stalled_top_level_await_message_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetSingleStalledTopLevelAwaitMessage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_type_id_script_test(), SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 237), SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 237), UniquePtrScriptTestGetSingleStalledTopLevelAwaitMessageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ScriptTestGetSingleStalledTopLevelAwaitMessageTest>, UniquePtrScriptTestGetSingleStalledTopLevelAwaitMessageTest>(TestFactoryImpl::<ScriptTestGetSingleStalledTopLevelAwaitMessageTest>::new_script_test_get_single_stalled_top_level_await_message_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1535,7 +1254,7 @@ impl ScriptTestGetSingleStalledTopLevelAwaitMessageTest {
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
         *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_GET_SINGLE_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(SCRIPT_TEST_GET_SINGLE_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1579,47 +1298,22 @@ pub struct ScriptTestGetMultipleStalledTopLevelAwaitMessageTest {
 
 impl ScriptTestGetMultipleStalledTopLevelAwaitMessageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        {
-            rt::temp!(t, [basic_string<i8>; 4]);
-            rt::temp!(t_2, VectorStringAllocator);
-            ScriptTest::test_get_stalled_top_level_await_message(
-                this as *mut ScriptTest,
-                c"import 'stall.mjs';\nimport 'stall_2.mjs';\nimport 'stall_3.mjs';\nimport 'stall_4.mjs';\n".as_ptr(),
-                {
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    c"stall.mjs".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    c"stall_2.mjs".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    c"stall_3.mjs".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(3),
-                                    c"stall_4.mjs".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 4,
-                        },
-                    );
-                    t_2.live()
-                },
-            );
-        }
+        ScriptTest::test_get_stalled_top_level_await_message(
+            this as *mut ScriptTest,
+            c"import 'stall.mjs';\nimport 'stall_2.mjs';\nimport 'stall_3.mjs';\nimport 'stall_4.mjs';\n".as_ptr(),
+            &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                initializer_list::<string>::of(
+                    &rt::scoped([
+                        string::with_s(c"stall.mjs".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_s(c"stall_2.mjs".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_s(c"stall_3.mjs".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_s(c"stall_4.mjs".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ])
+                    .0,
+                ),
+            ))
+            .0,
+        );
     }
 }
 
@@ -1628,31 +1322,20 @@ pub static SCRIPT_TEST_GET_MULTIPLE_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_TEST_IN
 
 pub unsafe fn start_script_test_get_multiple_stalled_top_level_await_message_test_test_info() {
     *SCRIPT_TEST_GET_MULTIPLE_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestGetMultipleStalledTopLevelAwaitMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GetMultipleStalledTopLevelAwaitMessage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    241,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                241,
+            ))
+            .0,
             get_type_id_script_test(),
             SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
@@ -1662,10 +1345,16 @@ pub unsafe fn start_script_test_get_multiple_stalled_top_level_await_message_tes
                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                 241,
             ),
-            UniquePtrScriptTestGetMultipleStalledTopLevelAwaitMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestGetMultipleStalledTopLevelAwaitMessageTest>>(TestFactoryImplVtable::<ScriptTestGetMultipleStalledTopLevelAwaitMessageTest>::new_script_test_get_multiple_stalled_top_level_await_message_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrScriptTestGetMultipleStalledTopLevelAwaitMessageTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ScriptTestGetMultipleStalledTopLevelAwaitMessageTest>,
+                    UniquePtrScriptTestGetMultipleStalledTopLevelAwaitMessageTest,
+                >(TestFactoryImpl::<
+                    ScriptTestGetMultipleStalledTopLevelAwaitMessageTest,
+                >::new_script_test_get_multiple_stalled_top_level_await_message_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1675,8 +1364,7 @@ impl ScriptTestGetMultipleStalledTopLevelAwaitMessageTest {
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
         *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_GET_MULTIPLE_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SCRIPT_TEST_GET_MULTIPLE_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1721,37 +1409,20 @@ pub struct ScriptTestGetMixedStalledTopLevelAwaitMessageTest {
 
 impl ScriptTestGetMixedStalledTopLevelAwaitMessageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        {
-            rt::temp!(t, [basic_string<i8>; 2]);
-            rt::temp!(t_2, VectorStringAllocator);
-            ScriptTest::test_get_stalled_top_level_await_message(
-                this as *mut ScriptTest,
-                c"import 'stall.mjs';\nimport 'resolve.mjs';\nimport 'stall_2.mjs';\nimport 'resolve.mjs';\n".as_ptr(),
-                {
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    c"stall.mjs".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    c"stall_2.mjs".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 2,
-                        },
-                    );
-                    t_2.live()
-                },
-            );
-        }
+        ScriptTest::test_get_stalled_top_level_await_message(
+            this as *mut ScriptTest,
+            c"import 'stall.mjs';\nimport 'resolve.mjs';\nimport 'stall_2.mjs';\nimport 'resolve.mjs';\n".as_ptr(),
+            &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                initializer_list::<string>::of(
+                    &rt::scoped([
+                        string::with_s(c"stall.mjs".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_s(c"stall_2.mjs".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ])
+                    .0,
+                ),
+            ))
+            .0,
+        );
     }
 }
 
@@ -1760,45 +1431,7 @@ pub static SCRIPT_TEST_GET_MIXED_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_TEST_INFO:
 
 pub unsafe fn start_script_test_get_mixed_stalled_top_level_await_message_test_test_info() {
     *SCRIPT_TEST_GET_MIXED_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestGetMixedStalledTopLevelAwaitMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetMixedStalledTopLevelAwaitMessage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    250,
-                );
-                t_2.live()
-            },
-            get_type_id_script_test(),
-            SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                250,
-            ),
-            SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                250,
-            ),
-            UniquePtrScriptTestGetMixedStalledTopLevelAwaitMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestGetMixedStalledTopLevelAwaitMessageTest>>(TestFactoryImplVtable::<ScriptTestGetMixedStalledTopLevelAwaitMessageTest>::new_script_test_get_mixed_stalled_top_level_await_message_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetMixedStalledTopLevelAwaitMessage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 250)).0, get_type_id_script_test(), SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 250), SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 250), UniquePtrScriptTestGetMixedStalledTopLevelAwaitMessageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ScriptTestGetMixedStalledTopLevelAwaitMessageTest>, UniquePtrScriptTestGetMixedStalledTopLevelAwaitMessageTest>(TestFactoryImpl::<ScriptTestGetMixedStalledTopLevelAwaitMessageTest>::new_script_test_get_mixed_stalled_top_level_await_message_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1807,7 +1440,7 @@ impl ScriptTestGetMixedStalledTopLevelAwaitMessageTest {
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
         *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_GET_MIXED_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(SCRIPT_TEST_GET_MIXED_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1854,7 +1487,7 @@ impl ScriptTestGetEmptyStalledTopLevelAwaitMessageTest {
         ScriptTest::test_get_stalled_top_level_await_message(
             this as *mut ScriptTest,
             c"import 'resolve.mjs';\nimport 'resolve_2.mjs';\nimport 'resolve_3.mjs';\n".as_ptr(),
-            &mut rt::scoped(VectorStringAllocator::new()).0,
+            &mut rt::scoped(vector::<string, allocator<string>>::new()).0,
         );
     }
 }
@@ -1864,45 +1497,7 @@ pub static SCRIPT_TEST_GET_EMPTY_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_TEST_INFO:
 
 pub unsafe fn start_script_test_get_empty_stalled_top_level_await_message_test_test_info() {
     *SCRIPT_TEST_GET_EMPTY_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestGetEmptyStalledTopLevelAwaitMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetEmptyStalledTopLevelAwaitMessage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    259,
-                );
-                t_2.live()
-            },
-            get_type_id_script_test(),
-            SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                259,
-            ),
-            SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                259,
-            ),
-            UniquePtrScriptTestGetEmptyStalledTopLevelAwaitMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestGetEmptyStalledTopLevelAwaitMessageTest>>(TestFactoryImplVtable::<ScriptTestGetEmptyStalledTopLevelAwaitMessageTest>::new_script_test_get_empty_stalled_top_level_await_message_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetEmptyStalledTopLevelAwaitMessage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 259)).0, get_type_id_script_test(), SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 259), SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 259), UniquePtrScriptTestGetEmptyStalledTopLevelAwaitMessageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ScriptTestGetEmptyStalledTopLevelAwaitMessageTest>, UniquePtrScriptTestGetEmptyStalledTopLevelAwaitMessageTest>(TestFactoryImpl::<ScriptTestGetEmptyStalledTopLevelAwaitMessageTest>::new_script_test_get_empty_stalled_top_level_await_message_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1911,7 +1506,7 @@ impl ScriptTestGetEmptyStalledTopLevelAwaitMessageTest {
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
         *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_GET_EMPTY_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(SCRIPT_TEST_GET_EMPTY_STALLED_TOP_LEVEL_AWAIT_MESSAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1958,14 +1553,7 @@ impl ScriptTestProduceCompileHintsTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -1978,33 +1566,25 @@ impl ScriptTestProduceCompileHintsTest {
             )
         );
         let code: *const i8 = c"function lazy1() {} function lazy2() {} lazy1();".as_ptr();
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         // Test producing compile hints.
         {
             let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut script_source,
                 ScriptCompiler::PRODUCE_COMPILE_HINTS,
                 NoCacheReason::NoCacheNoReason,
             ));
             {
-                rt::object!(
-                    VectorI32Allocator,
-                    compile_hints = CompileHintsCollector::get_compile_hints(
-                        Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(
-                            Local::<Script>::arrow(&raw const script)
-                        )),
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
-                        )
-                    )
-                );
+                rt::object!(vector<i32, allocator<i32>>, compile_hints = CompileHintsCollector::get_compile_hints(Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(&raw const script))), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>)));
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<u32, usize>(
@@ -2012,7 +1592,7 @@ impl ScriptTestProduceCompileHintsTest {
                         c"0u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &0,
-                        &VectorI32Allocator::size(compile_hints),
+                        &vector::<i32, allocator<i32>>::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2033,7 +1613,16 @@ impl ScriptTestProduceCompileHintsTest {
                     }
                 }
             }
-            let context = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            let context = Context::make(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                std::ptr::null_mut::<ExtensionConfiguration>(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
+                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                std::ptr::null_mut::<MicrotaskQueue>(),
+                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            );
             let result = Script::run(Local::<Script>::arrow(&raw const script), context);
             {
                 rt::scoped!(
@@ -2046,20 +1635,16 @@ impl ScriptTestProduceCompileHintsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             289,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2075,17 +1660,7 @@ impl ScriptTestProduceCompileHintsTest {
                 }
             }
             {
-                rt::object!(
-                    VectorI32Allocator,
-                    compile_hints = CompileHintsCollector::get_compile_hints(
-                        Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(
-                            Local::<Script>::arrow(&raw const script)
-                        )),
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
-                        )
-                    )
-                );
+                rt::object!(vector<i32, allocator<i32>>, compile_hints = CompileHintsCollector::get_compile_hints(Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(&raw const script))), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>)));
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<u32, usize>(
@@ -2093,7 +1668,7 @@ impl ScriptTestProduceCompileHintsTest {
                         c"1u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &1,
-                        &VectorI32Allocator::size(compile_hints),
+                        &vector::<i32, allocator<i32>>::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2120,7 +1695,7 @@ impl ScriptTestProduceCompileHintsTest {
                         c"14".as_ptr(),
                         c"compile_hints[0]".as_ptr(),
                         &14,
-                        VectorI32Allocator::index(compile_hints, 0),
+                        vector::<i32, allocator<i32>>::index_mut(compile_hints, 0),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2143,20 +1718,10 @@ impl ScriptTestProduceCompileHintsTest {
             }
             // The previous data is still there if we retrieve compile hints again.
             {
-                rt::object!(
-                    VectorI32Allocator,
-                    compile_hints = CompileHintsCollector::get_compile_hints(
-                        Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(
-                            Local::<Script>::arrow(&raw const script)
-                        )),
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
-                        )
-                    )
-                );
+                rt::object!(vector<i32, allocator<i32>>, compile_hints = CompileHintsCollector::get_compile_hints(Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(&raw const script))), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>)));
                 expect_eq!(
                     &1,
-                    &VectorI32Allocator::size(compile_hints),
+                    &vector::<i32, allocator<i32>>::size(compile_hints),
                     c"compile_hints.size()",
                     c"../../test/unittests/api/v8-script-unittest.cc"
                 );
@@ -2167,7 +1732,7 @@ impl ScriptTestProduceCompileHintsTest {
                         c"14".as_ptr(),
                         c"compile_hints[0]".as_ptr(),
                         &14,
-                        VectorI32Allocator::index(compile_hints, 0),
+                        vector::<i32, allocator<i32>>::index_mut(compile_hints, 0),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2190,15 +1755,17 @@ impl ScriptTestProduceCompileHintsTest {
             }
             // Call the other lazy function and retrieve compile hints again.
             let code2: *const i8 = c"lazy2();".as_ptr();
-            rt::scoped!(ScriptCompilerSource, script_source2 = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code2), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+            rt::scoped!(
+                ScriptCompilerSource,
+                script_source2 = ScriptCompilerSource::with_origin(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, code2),
+                    origin,
+                    std::ptr::null_mut::<CachedData>(),
+                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                )
+            );
             let script2 = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut script_source2,
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
@@ -2215,20 +1782,16 @@ impl ScriptTestProduceCompileHintsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             313,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2244,17 +1807,7 @@ impl ScriptTestProduceCompileHintsTest {
                 }
             }
             {
-                rt::object!(
-                    VectorI32Allocator,
-                    compile_hints = CompileHintsCollector::get_compile_hints(
-                        Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(
-                            Local::<Script>::arrow(&raw const script)
-                        )),
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
-                        )
-                    )
-                );
+                rt::object!(vector<i32, allocator<i32>>, compile_hints = CompileHintsCollector::get_compile_hints(Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(&raw const script))), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>)));
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<u32, usize>(
@@ -2262,7 +1815,7 @@ impl ScriptTestProduceCompileHintsTest {
                         c"2u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &2,
-                        &VectorI32Allocator::size(compile_hints),
+                        &vector::<i32, allocator<i32>>::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2289,7 +1842,7 @@ impl ScriptTestProduceCompileHintsTest {
                         c"14".as_ptr(),
                         c"compile_hints[0]".as_ptr(),
                         &14,
-                        VectorI32Allocator::index(compile_hints, 0),
+                        vector::<i32, allocator<i32>>::index_mut(compile_hints, 0),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2316,7 +1869,7 @@ impl ScriptTestProduceCompileHintsTest {
                         c"34".as_ptr(),
                         c"compile_hints[1]".as_ptr(),
                         &34,
-                        VectorI32Allocator::index(compile_hints, 1),
+                        vector::<i32, allocator<i32>>::index_mut(compile_hints, 1),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2343,31 +1896,23 @@ impl ScriptTestProduceCompileHintsTest {
         {
             let nohints_code: *const i8 =
                 c"function nohints_lazy1() {} function nohints_lazy2() {} nohints_lazy1();".as_ptr();
-            rt::scoped!(ScriptCompilerSource, nohints_script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, nohints_code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+            rt::scoped!(
+                ScriptCompilerSource,
+                nohints_script_source = ScriptCompilerSource::with_origin(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, nohints_code),
+                    origin,
+                    std::ptr::null_mut::<CachedData>(),
+                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                )
+            );
             let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut nohints_script_source,
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
             ));
             {
-                rt::object!(
-                    VectorI32Allocator,
-                    compile_hints = CompileHintsCollector::get_compile_hints(
-                        Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(
-                            Local::<Script>::arrow(&raw const script)
-                        )),
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
-                        )
-                    )
-                );
+                rt::object!(vector<i32, allocator<i32>>, compile_hints = CompileHintsCollector::get_compile_hints(Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(&raw const script))), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>)));
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<u32, usize>(
@@ -2375,7 +1920,7 @@ impl ScriptTestProduceCompileHintsTest {
                         c"0u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &0,
-                        &VectorI32Allocator::size(compile_hints),
+                        &vector::<i32, allocator<i32>>::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2396,7 +1941,16 @@ impl ScriptTestProduceCompileHintsTest {
                     }
                 }
             }
-            let context = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            let context = Context::make(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                std::ptr::null_mut::<ExtensionConfiguration>(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
+                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                std::ptr::null_mut::<MicrotaskQueue>(),
+                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            );
             let result = Script::run(Local::<Script>::arrow(&raw const script), context);
             {
                 rt::scoped!(
@@ -2409,20 +1963,16 @@ impl ScriptTestProduceCompileHintsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             343,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2438,17 +1988,7 @@ impl ScriptTestProduceCompileHintsTest {
                 }
             }
             {
-                rt::object!(
-                    VectorI32Allocator,
-                    compile_hints = CompileHintsCollector::get_compile_hints(
-                        Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(
-                            Local::<Script>::arrow(&raw const script)
-                        )),
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
-                        )
-                    )
-                );
+                rt::object!(vector<i32, allocator<i32>>, compile_hints = CompileHintsCollector::get_compile_hints(Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(&raw const script))), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>)));
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<u32, usize>(
@@ -2456,7 +1996,7 @@ impl ScriptTestProduceCompileHintsTest {
                         c"0u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &0,
-                        &VectorI32Allocator::size(compile_hints),
+                        &vector::<i32, allocator<i32>>::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2485,31 +2025,20 @@ pub static SCRIPT_TEST_PRODUCE_COMPILE_HINTS_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_script_test_produce_compile_hints_test_test_info() {
     *SCRIPT_TEST_PRODUCE_COMPILE_HINTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestProduceCompileHintsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ProduceCompileHints".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    267,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                267,
+            ))
+            .0,
             get_type_id_script_test(),
             SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
@@ -2519,10 +2048,15 @@ pub unsafe fn start_script_test_produce_compile_hints_test_test_info() {
                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                 267,
             ),
-            UniquePtrScriptTestProduceCompileHintsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestProduceCompileHintsTest>>(TestFactoryImplVtable::<ScriptTestProduceCompileHintsTest>::new_script_test_produce_compile_hints_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrScriptTestProduceCompileHintsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ScriptTestProduceCompileHintsTest>,
+                    UniquePtrScriptTestProduceCompileHintsTest,
+                >(
+                    TestFactoryImpl::<ScriptTestProduceCompileHintsTest>::new_script_test_produce_compile_hints_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2531,8 +2065,7 @@ impl ScriptTestProduceCompileHintsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_PRODUCE_COMPILE_HINTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCRIPT_TEST_PRODUCE_COMPILE_HINTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2579,14 +2112,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -2599,33 +2125,25 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
             )
         );
         let code: *const i8 = c"lazy1 = () => {}; (() => { lazy2 = () => {} })()".as_ptr();
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         // Test producing compile hints.
         {
             let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut script_source,
                 ScriptCompiler::PRODUCE_COMPILE_HINTS,
                 NoCacheReason::NoCacheNoReason,
             ));
             {
-                rt::object!(
-                    VectorI32Allocator,
-                    compile_hints = CompileHintsCollector::get_compile_hints(
-                        Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(
-                            Local::<Script>::arrow(&raw const script)
-                        )),
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
-                        )
-                    )
-                );
+                rt::object!(vector<i32, allocator<i32>>, compile_hints = CompileHintsCollector::get_compile_hints(Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(&raw const script))), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>)));
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<u32, usize>(
@@ -2633,7 +2151,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                         c"0u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &0,
-                        &VectorI32Allocator::size(compile_hints),
+                        &vector::<i32, allocator<i32>>::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2654,7 +2172,16 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                     }
                 }
             }
-            let context = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            let context = Context::make(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                std::ptr::null_mut::<ExtensionConfiguration>(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
+                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                std::ptr::null_mut::<MicrotaskQueue>(),
+                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            );
             let result = Script::run(Local::<Script>::arrow(&raw const script), context);
             {
                 rt::scoped!(
@@ -2667,20 +2194,16 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             374,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2696,17 +2219,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                 }
             }
             {
-                rt::object!(
-                    VectorI32Allocator,
-                    compile_hints = CompileHintsCollector::get_compile_hints(
-                        Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(
-                            Local::<Script>::arrow(&raw const script)
-                        )),
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
-                        )
-                    )
-                );
+                rt::object!(vector<i32, allocator<i32>>, compile_hints = CompileHintsCollector::get_compile_hints(Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(&raw const script))), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>)));
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<u32, usize>(
@@ -2714,7 +2227,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                         c"0u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &0,
-                        &VectorI32Allocator::size(compile_hints),
+                        &vector::<i32, allocator<i32>>::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2737,15 +2250,17 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
             }
             // Call one of the lazy functions and retrieve compile hints again.
             let code2: *const i8 = c"lazy1();".as_ptr();
-            rt::scoped!(ScriptCompilerSource, script_source2 = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code2), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+            rt::scoped!(
+                ScriptCompilerSource,
+                script_source2 = ScriptCompilerSource::with_origin(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, code2),
+                    origin,
+                    std::ptr::null_mut::<CachedData>(),
+                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                )
+            );
             let script2 = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut script_source2,
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
@@ -2762,20 +2277,16 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             389,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2791,17 +2302,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                 }
             }
             {
-                rt::object!(
-                    VectorI32Allocator,
-                    compile_hints = CompileHintsCollector::get_compile_hints(
-                        Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(
-                            Local::<Script>::arrow(&raw const script)
-                        )),
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
-                        )
-                    )
-                );
+                rt::object!(vector<i32, allocator<i32>>, compile_hints = CompileHintsCollector::get_compile_hints(Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(&raw const script))), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>)));
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<u32, usize>(
@@ -2809,7 +2310,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                         c"1u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &1,
-                        &VectorI32Allocator::size(compile_hints),
+                        &vector::<i32, allocator<i32>>::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2836,7 +2337,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                         c"8".as_ptr(),
                         c"compile_hints[0]".as_ptr(),
                         &8,
-                        VectorI32Allocator::index(compile_hints, 0),
+                        vector::<i32, allocator<i32>>::index_mut(compile_hints, 0),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2859,15 +2360,17 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
             }
             // Call the other lazy function and retrieve the compile hints again.
             let code3: *const i8 = c"lazy2();".as_ptr();
-            rt::scoped!(ScriptCompilerSource, script_source3 = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code3), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+            rt::scoped!(
+                ScriptCompilerSource,
+                script_source3 = ScriptCompilerSource::with_origin(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, code3),
+                    origin,
+                    std::ptr::null_mut::<CachedData>(),
+                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                )
+            );
             let script3 = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut script_source3,
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
@@ -2884,20 +2387,16 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             405,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2913,17 +2412,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                 }
             }
             {
-                rt::object!(
-                    VectorI32Allocator,
-                    compile_hints = CompileHintsCollector::get_compile_hints(
-                        Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(
-                            Local::<Script>::arrow(&raw const script)
-                        )),
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
-                        )
-                    )
-                );
+                rt::object!(vector<i32, allocator<i32>>, compile_hints = CompileHintsCollector::get_compile_hints(Local::<CompileHintsCollector>::arrow(&Script::get_compile_hints_collector(Local::<Script>::arrow(&raw const script))), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>)));
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<u32, usize>(
@@ -2931,7 +2420,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                         c"2u".as_ptr(),
                         c"compile_hints.size()".as_ptr(),
                         &2,
-                        &VectorI32Allocator::size(compile_hints),
+                        &vector::<i32, allocator<i32>>::size(compile_hints),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2958,7 +2447,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                         c"8".as_ptr(),
                         c"compile_hints[0]".as_ptr(),
                         &8,
-                        VectorI32Allocator::index(compile_hints, 0),
+                        vector::<i32, allocator<i32>>::index_mut(compile_hints, 0),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2985,7 +2474,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
                         c"35".as_ptr(),
                         c"compile_hints[1]".as_ptr(),
                         &35,
-                        VectorI32Allocator::index(compile_hints, 1),
+                        vector::<i32, allocator<i32>>::index_mut(compile_hints, 1),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3015,45 +2504,7 @@ pub static SCRIPT_TEST_PRODUCE_COMPILE_HINTS_FOR_ARROW_FUNCTIONS_TEST_TEST_INFO:
 
 pub unsafe fn start_script_test_produce_compile_hints_for_arrow_functions_test_test_info() {
     *SCRIPT_TEST_PRODUCE_COMPILE_HINTS_FOR_ARROW_FUNCTIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestProduceCompileHintsForArrowFunctionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ProduceCompileHintsForArrowFunctions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    352,
-                );
-                t_2.live()
-            },
-            get_type_id_script_test(),
-            SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                352,
-            ),
-            SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                352,
-            ),
-            UniquePtrScriptTestProduceCompileHintsForArrowFunctionsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestProduceCompileHintsForArrowFunctionsTest>>(TestFactoryImplVtable::<ScriptTestProduceCompileHintsForArrowFunctionsTest>::new_script_test_produce_compile_hints_for_arrow_functions_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProduceCompileHintsForArrowFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 352)).0, get_type_id_script_test(), SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 352), SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 352), UniquePtrScriptTestProduceCompileHintsForArrowFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ScriptTestProduceCompileHintsForArrowFunctionsTest>, UniquePtrScriptTestProduceCompileHintsForArrowFunctionsTest>(TestFactoryImpl::<ScriptTestProduceCompileHintsForArrowFunctionsTest>::new_script_test_produce_compile_hints_for_arrow_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3062,7 +2513,7 @@ impl ScriptTestProduceCompileHintsForArrowFunctionsTest {
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
         *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_PRODUCE_COMPILE_HINTS_FOR_ARROW_FUNCTIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(SCRIPT_TEST_PRODUCE_COMPILE_HINTS_FOR_ARROW_FUNCTIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -3099,10 +2550,14 @@ pub static SCRIPT_TEST_PRODUCE_COMPILE_HINTS_FOR_ARROW_FUNCTIONS_TEST_VTABLE: rt
 },));
 
 pub unsafe fn compile_hints_callback(position: i32, data: *mut rt::c_void) -> bool {
-    let hints = data as *mut VectorI32Allocator;
+    let hints = data as *mut vector<i32, allocator<i32>>;
     !eq_wrap_iter::<i32>(
-        find_ptr___wrap_iter_6::<i32>(VectorI32Allocator::begin(hints), VectorI32Allocator::end(hints), position),
-        VectorI32Allocator::end(hints),
+        find_wrap_iter_4::<i32>(
+            vector::<i32, allocator<i32>>::begin_mut(hints),
+            vector::<i32, allocator<i32>>::end_mut(hints),
+            position,
+        ),
+        vector::<i32, allocator<i32>>::end_mut(hints),
     )
 }
 
@@ -3117,14 +2572,7 @@ impl CompileHintsTestConsumeCompileHintsTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -3137,11 +2585,7 @@ impl CompileHintsTestConsumeCompileHintsTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3154,28 +2598,29 @@ impl CompileHintsTestConsumeCompileHintsTest {
         // must match the script we're compiling later, but we'll change the script
         // source code to make sure that 1) the compile result is not coming from a
         // cache 2) we're querying the correct functions.
-        let mut compile_hints = rt::room!(VectorI32Allocator);
+        let mut compile_hints = rt::room!(vector<i32, allocator<i32>>);
         CompileHintsTest::produce_compile_hints_helper(
             &raw mut compile_hints,
             this as *mut CompileHintsTest,
-            initializer_list::<*const i8> {
-                __begin: &[c"function lazy1() {} function lazy2() {}".as_ptr(), c"lazy1()".as_ptr()]
-                    as *const [*const i8; 2] as *const *const i8,
-                __size: 2,
-            },
+            initializer_list::<*const i8>::of(&[
+                c"function lazy1() {} function lazy2() {}".as_ptr(),
+                c"lazy1()".as_ptr(),
+            ]),
         );
         let _compile_hints = rt::guard(&raw mut compile_hints);
         {
             let code: *const i8 = c"function func1() {} function func2() {}".as_ptr();
-            rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin_and_callback(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, Some(compile_hints_callback), &raw mut compile_hints as *mut rt::c_void));
+            rt::scoped!(
+                ScriptCompilerSource,
+                script_source = ScriptCompilerSource::with_origin_and_callback(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                    origin,
+                    Some(compile_hints_callback),
+                    &raw mut compile_hints as *mut rt::c_void
+                )
+            );
             let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut script_source,
                 ScriptCompiler::CONSUME_COMPILE_HINTS,
                 NoCacheReason::NoCacheNoReason,
@@ -3192,20 +2637,16 @@ impl CompileHintsTestConsumeCompileHintsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             447,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3235,20 +2676,16 @@ impl CompileHintsTestConsumeCompileHintsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         450,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3277,20 +2714,16 @@ impl CompileHintsTestConsumeCompileHintsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         451,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3312,45 +2745,7 @@ pub static COMPILE_HINTS_TEST_CONSUME_COMPILE_HINTS_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_compile_hints_test_consume_compile_hints_test_test_info() {
     *COMPILE_HINTS_TEST_CONSUME_COMPILE_HINTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestConsumeCompileHintsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ConsumeCompileHints".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    423,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                423,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                423,
-            ),
-            UniquePtrCompileHintsTestConsumeCompileHintsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestConsumeCompileHintsTest>>(TestFactoryImplVtable::<CompileHintsTestConsumeCompileHintsTest>::new_compile_hints_test_consume_compile_hints_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConsumeCompileHints".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 423)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 423), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 423), UniquePtrCompileHintsTestConsumeCompileHintsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestConsumeCompileHintsTest>, UniquePtrCompileHintsTestConsumeCompileHintsTest>(TestFactoryImpl::<CompileHintsTestConsumeCompileHintsTest>::new_compile_hints_test_consume_compile_hints_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3358,8 +2753,7 @@ impl CompileHintsTestConsumeCompileHintsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_CONSUME_COMPILE_HINTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPILE_HINTS_TEST_CONSUME_COMPILE_HINTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -3406,14 +2800,7 @@ impl CompileHintsTestConsumeCompileHintsForArrowFunctionsTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -3426,11 +2813,7 @@ impl CompileHintsTestConsumeCompileHintsForArrowFunctionsTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3443,28 +2826,29 @@ impl CompileHintsTestConsumeCompileHintsForArrowFunctionsTest {
         // must match the script we're compiling later, but we'll change the script
         // source code to make sure that 1) the compile result is not coming from a
         // cache 2) we're querying the correct functions.
-        let mut compile_hints = rt::room!(VectorI32Allocator);
+        let mut compile_hints = rt::room!(vector<i32, allocator<i32>>);
         CompileHintsTest::produce_compile_hints_helper(
             &raw mut compile_hints,
             this as *mut CompileHintsTest,
-            initializer_list::<*const i8> {
-                __begin: &[c"lazy1 = (a, b, c) => {}; lazy2 = () => {}".as_ptr(), c"lazy1()".as_ptr()]
-                    as *const [*const i8; 2] as *const *const i8,
-                __size: 2,
-            },
+            initializer_list::<*const i8>::of(&[
+                c"lazy1 = (a, b, c) => {}; lazy2 = () => {}".as_ptr(),
+                c"lazy1()".as_ptr(),
+            ]),
         );
         let _compile_hints = rt::guard(&raw mut compile_hints);
         {
             let code: *const i8 = c"func1 = (a, b, c) => {}; func2 = () => {}".as_ptr();
-            rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin_and_callback(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, Some(compile_hints_callback), &raw mut compile_hints as *mut rt::c_void));
+            rt::scoped!(
+                ScriptCompilerSource,
+                script_source = ScriptCompilerSource::with_origin_and_callback(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                    origin,
+                    Some(compile_hints_callback),
+                    &raw mut compile_hints as *mut rt::c_void
+                )
+            );
             let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut script_source,
                 ScriptCompiler::CONSUME_COMPILE_HINTS,
                 NoCacheReason::NoCacheNoReason,
@@ -3481,20 +2865,16 @@ impl CompileHintsTestConsumeCompileHintsForArrowFunctionsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             478,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3524,20 +2904,16 @@ impl CompileHintsTestConsumeCompileHintsForArrowFunctionsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         481,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3566,20 +2942,16 @@ impl CompileHintsTestConsumeCompileHintsForArrowFunctionsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         482,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3602,45 +2974,7 @@ pub static COMPILE_HINTS_TEST_CONSUME_COMPILE_HINTS_FOR_ARROW_FUNCTIONS_TEST_TES
 
 pub unsafe fn start_compile_hints_test_consume_compile_hints_for_arrow_functions_test_test_info() {
     *COMPILE_HINTS_TEST_CONSUME_COMPILE_HINTS_FOR_ARROW_FUNCTIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestConsumeCompileHintsForArrowFunctionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ConsumeCompileHintsForArrowFunctions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    454,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                454,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                454,
-            ),
-            UniquePtrCompileHintsTestConsumeCompileHintsForArrowFunctionsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestConsumeCompileHintsForArrowFunctionsTest>>(TestFactoryImplVtable::<CompileHintsTestConsumeCompileHintsForArrowFunctionsTest>::new_compile_hints_test_consume_compile_hints_for_arrow_functions_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConsumeCompileHintsForArrowFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 454)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 454), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 454), UniquePtrCompileHintsTestConsumeCompileHintsForArrowFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestConsumeCompileHintsForArrowFunctionsTest>, UniquePtrCompileHintsTestConsumeCompileHintsForArrowFunctionsTest>(TestFactoryImpl::<CompileHintsTestConsumeCompileHintsForArrowFunctionsTest>::new_compile_hints_test_consume_compile_hints_for_arrow_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3649,8 +2983,7 @@ impl CompileHintsTestConsumeCompileHintsForArrowFunctionsTest {
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_CONSUME_COMPILE_HINTS_FOR_ARROW_FUNCTIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(COMPILE_HINTS_TEST_CONSUME_COMPILE_HINTS_FOR_ARROW_FUNCTIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -3698,14 +3031,7 @@ impl CompileHintsTestStreamingCompileHintsTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -3721,50 +3047,51 @@ impl CompileHintsTestStreamingCompileHintsTest {
         // must match the script we're compiling later, but we'll change the script
         // source code to make sure that 1) the compile result is not coming from a
         // cache 2) we're querying the correct functions.
-        let mut compile_hints = rt::room!(VectorI32Allocator);
+        let mut compile_hints = rt::room!(vector<i32, allocator<i32>>);
         CompileHintsTest::produce_compile_hints_helper(
             &raw mut compile_hints,
             this as *mut CompileHintsTest,
-            initializer_list::<*const i8> {
-                __begin: &[c"function lazy1() {} function lazy2() {}".as_ptr(), c"lazy1()".as_ptr()]
-                    as *const [*const i8; 2] as *const *const i8,
-                __size: 2,
-            },
+            initializer_list::<*const i8>::of(&[
+                c"function lazy1() {} function lazy2() {}".as_ptr(),
+                c"lazy1()".as_ptr(),
+            ]),
         );
         let _compile_hints = rt::guard(&raw mut compile_hints);
         // Consume compile hints.
         let mut chunks: [*const i8; 2] = [c"function func1() {} function func2() {}".as_ptr(), std::ptr::null::<i8>()];
         rt::object!(
             source = StreamedSource::construct_external_source_stream(
-                UniquePtrExternalSourceStream::from_unique_ptr::<UniquePtrTestSourceStream, TestSourceStream>(
-                    &mut rt::scoped(make_unique::<TestSourceStream>(TestSourceStream::new(
-                        &raw mut chunks as *mut *const i8
-                    )))
+                unique_ptr::<ExternalSourceStream, default_delete<ExternalSourceStream>>::from_unique_ptr::<
+                    unique_ptr<TestSourceStream, default_delete<TestSourceStream>>,
+                    TestSourceStream,
+                >(
+                    &mut rt::scoped(make_unique::<
+                        TestSourceStream,
+                        unique_ptr<TestSourceStream, default_delete<TestSourceStream>>,
+                    >(TestSourceStream::new(&raw mut chunks as *mut *const i8)))
                     .0
                 ),
                 StreamedSourceEncoding::ONE_BYTE
             )
         );
-        rt::scoped!(UniquePtrScriptStreamingTask, task = UniquePtrScriptStreamingTask::with_p(ScriptCompiler::start_streaming(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), source, ScriptType::Classic, ScriptCompiler::CONSUME_COMPILE_HINTS, Some(compile_hints_callback), &raw mut compile_hints as *mut rt::c_void)));
+        rt::scoped!(unique_ptr<ScriptStreamingTask, default_delete<ScriptStreamingTask>>, task = unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::with_p(ScriptCompiler::start_streaming(TestWithIsolate::isolate(this as *const TestWithIsolate), source, ScriptType::Classic, ScriptCompiler::CONSUME_COMPILE_HINTS, Some(compile_hints_callback), &raw mut compile_hints as *mut rt::c_void)));
         // TestSourceStream::get_more_data won't block, so it's OK to just join the
         // background task.
         StreamerThread::start_thread_for_task_and_join(task.get());
-        UniquePtrScriptStreamingTask::reset_ptr(&raw mut task, std::ptr::null_mut::<ScriptStreamingTask>());
-        rt::scoped!(
-            UniquePtrI8Array,
-            full_source =
-                UniquePtrI8Array::with_ptr(TestSourceStream::full_source_string(&raw mut chunks as *mut *const i8))
+        unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::reset_ptr_2(
+            &raw mut task,
+            std::ptr::null_mut::<ScriptStreamingTask>(),
         );
-        let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile_streamed_source(WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::v8_context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), source, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, full_source.get()), origin));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, full_source = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(TestSourceStream::full_source_string(&raw mut chunks as *mut *const i8)));
+        let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile_streamed_source(
+            TestWithContext::v8_context(this as *const TestWithContext),
+            source,
+            TestWithIsolate::new_string(this as *mut TestWithIsolate, full_source.get()),
+            origin,
+        ));
         let result = Script::run(
             Local::<Script>::arrow(&raw const script),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
         );
         {
             rt::scoped!(
@@ -3777,20 +3104,16 @@ impl CompileHintsTestStreamingCompileHintsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         525,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3819,20 +3142,16 @@ impl CompileHintsTestStreamingCompileHintsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         527,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3861,20 +3180,16 @@ impl CompileHintsTestStreamingCompileHintsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         528,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3896,45 +3211,7 @@ pub static COMPILE_HINTS_TEST_STREAMING_COMPILE_HINTS_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_compile_hints_test_streaming_compile_hints_test_test_info() {
     *COMPILE_HINTS_TEST_STREAMING_COMPILE_HINTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestStreamingCompileHintsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StreamingCompileHints".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    485,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                485,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                485,
-            ),
-            UniquePtrCompileHintsTestStreamingCompileHintsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestStreamingCompileHintsTest>>(TestFactoryImplVtable::<CompileHintsTestStreamingCompileHintsTest>::new_compile_hints_test_streaming_compile_hints_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StreamingCompileHints".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 485)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 485), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 485), UniquePtrCompileHintsTestStreamingCompileHintsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestStreamingCompileHintsTest>, UniquePtrCompileHintsTestStreamingCompileHintsTest>(TestFactoryImpl::<CompileHintsTestStreamingCompileHintsTest>::new_compile_hints_test_streaming_compile_hints_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3942,8 +3219,7 @@ impl CompileHintsTestStreamingCompileHintsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_STREAMING_COMPILE_HINTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPILE_HINTS_TEST_STREAMING_COMPILE_HINTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -3990,14 +3266,7 @@ impl CompileHintsTestCompileHintsMagicCommentBasicTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -4010,11 +3279,7 @@ impl CompileHintsTestCompileHintsMagicCommentBasicTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4025,15 +3290,17 @@ impl CompileHintsTestCompileHintsMagicCommentBasicTest {
         );
         // Run the top level code.
         let code: *const i8 = c"//# allFunctionsCalledOnLoad\nfunction f1() {}\nlet f2 = function() { }".as_ptr();
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::PRODUCE_COMPILE_HINTS | ScriptCompiler::FOLLOW_COMPILE_HINTS_MAGIC_COMMENT,
             NoCacheReason::NoCacheNoReason,
@@ -4050,20 +3317,16 @@ impl CompileHintsTestCompileHintsMagicCommentBasicTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         552,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4092,20 +3355,16 @@ impl CompileHintsTestCompileHintsMagicCommentBasicTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         554,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4134,20 +3393,16 @@ impl CompileHintsTestCompileHintsMagicCommentBasicTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         555,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4170,45 +3425,7 @@ pub static COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_BASIC_TEST_TEST_INFO: 
 
 pub unsafe fn start_compile_hints_test_compile_hints_magic_comment_basic_test_test_info() {
     *COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_BASIC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestCompileHintsMagicCommentBasicTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompileHintsMagicCommentBasic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    531,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                531,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                531,
-            ),
-            UniquePtrCompileHintsTestCompileHintsMagicCommentBasicTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestCompileHintsMagicCommentBasicTest>>(TestFactoryImplVtable::<CompileHintsTestCompileHintsMagicCommentBasicTest>::new_compile_hints_test_compile_hints_magic_comment_basic_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileHintsMagicCommentBasic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 531)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 531), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 531), UniquePtrCompileHintsTestCompileHintsMagicCommentBasicTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestCompileHintsMagicCommentBasicTest>, UniquePtrCompileHintsTestCompileHintsMagicCommentBasicTest>(TestFactoryImpl::<CompileHintsTestCompileHintsMagicCommentBasicTest>::new_compile_hints_test_compile_hints_magic_comment_basic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4216,8 +3433,7 @@ impl CompileHintsTestCompileHintsMagicCommentBasicTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_BASIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_BASIC_TEST_VTABLE);
     }
 
     #[inline]
@@ -4264,14 +3480,7 @@ impl CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -4284,11 +3493,7 @@ impl CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4299,15 +3504,17 @@ impl CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest {
         );
         // Run the top level code.
         let code: *const i8 = c"//# allFunctionsCalledOnLoad\nf1 = () => {};\nclass C { f2() { } set f3(x) { } }\no = { get f4() { } };\n".as_ptr();
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::PRODUCE_COMPILE_HINTS | ScriptCompiler::FOLLOW_COMPILE_HINTS_MAGIC_COMMENT,
             NoCacheReason::NoCacheNoReason,
@@ -4324,20 +3531,16 @@ impl CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         580,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4366,20 +3569,16 @@ impl CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         581,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4408,20 +3607,16 @@ impl CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         582,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4450,20 +3645,16 @@ impl CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         584,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4493,20 +3684,16 @@ impl CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         586,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4530,45 +3717,7 @@ pub static COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_DIFFERENT_FUNCTION_TYP
 
 pub unsafe fn start_compile_hints_test_compile_hints_magic_comment_different_function_types_test_test_info() {
     *COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_DIFFERENT_FUNCTION_TYPES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompileHintsMagicCommentDifferentFunctionTypes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    558,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                558,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                558,
-            ),
-            UniquePtrCompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest>>(TestFactoryImplVtable::<CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest>::new_compile_hints_test_compile_hints_magic_comment_different_function_types_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileHintsMagicCommentDifferentFunctionTypes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 558)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 558), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 558), UniquePtrCompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest>, UniquePtrCompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest>(TestFactoryImpl::<CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest>::new_compile_hints_test_compile_hints_magic_comment_different_function_types_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4577,8 +3726,7 @@ impl CompileHintsTestCompileHintsMagicCommentDifferentFunctionTypesTest {
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_DIFFERENT_FUNCTION_TYPES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_DIFFERENT_FUNCTION_TYPES_TEST_VTABLE);
     }
 
     #[inline]
@@ -4627,14 +3775,7 @@ impl CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -4647,11 +3788,7 @@ impl CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4662,15 +3799,17 @@ impl CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest {
         );
         // Run the top level code.
         let code: *const i8 = c"function f1() {}\n//# allFunctionsCalledOnLoad\nfunction f2() {}".as_ptr();
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::PRODUCE_COMPILE_HINTS | ScriptCompiler::FOLLOW_COMPILE_HINTS_MAGIC_COMMENT,
             NoCacheReason::NoCacheNoReason,
@@ -4687,20 +3826,16 @@ impl CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         610,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4729,20 +3864,16 @@ impl CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         612,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4772,20 +3903,16 @@ impl CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         614,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4808,31 +3935,20 @@ pub static COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_BETWEEN_FUNCTIONS_TEST
 
 pub unsafe fn start_compile_hints_test_compile_hints_magic_comment_between_functions_test_test_info() {
     *COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_BETWEEN_FUNCTIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CompileHintsMagicCommentBetweenFunctions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    589,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                589,
+            ))
+            .0,
             get_type_id_compile_hints_test(),
             SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
@@ -4842,15 +3958,18 @@ pub unsafe fn start_compile_hints_test_compile_hints_magic_comment_between_funct
                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                 589,
             ),
-            UniquePtrCompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest>,
-                >(TestFactoryImplVtable::<
-                    CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest,
-                >::new_compile_hints_test_compile_hints_magic_comment_between_functions_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest>,
+                        UniquePtrCompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest,
+                    >(TestFactoryImpl::<
+                        CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest,
+                    >::new_compile_hints_test_compile_hints_magic_comment_between_functions_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4860,8 +3979,7 @@ impl CompileHintsTestCompileHintsMagicCommentBetweenFunctionsTest {
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_BETWEEN_FUNCTIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_BETWEEN_FUNCTIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -4910,14 +4028,7 @@ impl CompileHintsTestCompileHintsMagicCommentInvalidTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -4930,11 +4041,7 @@ impl CompileHintsTestCompileHintsMagicCommentInvalidTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4949,15 +4056,17 @@ impl CompileHintsTestCompileHintsMagicCommentInvalidTest {
         // Not a valid compile hint.
         let code: *const i8 =
             c"//# allFunctionsCalledOnLoadAndSomeStuffAfter\n//@ allFunctionsCalledOnLoad\nfunction f1() {}".as_ptr();
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::PRODUCE_COMPILE_HINTS | ScriptCompiler::FOLLOW_COMPILE_HINTS_MAGIC_COMMENT,
             NoCacheReason::NoCacheNoReason,
@@ -4974,20 +4083,16 @@ impl CompileHintsTestCompileHintsMagicCommentInvalidTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         639,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5017,20 +4122,16 @@ impl CompileHintsTestCompileHintsMagicCommentInvalidTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         642,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5053,31 +4154,20 @@ pub static COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_INVALID_TEST_TEST_INFO
 
 pub unsafe fn start_compile_hints_test_compile_hints_magic_comment_invalid_test_test_info() {
     *COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_INVALID_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestCompileHintsMagicCommentInvalidTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CompileHintsMagicCommentInvalid".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    617,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                617,
+            ))
+            .0,
             get_type_id_compile_hints_test(),
             SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
@@ -5087,10 +4177,16 @@ pub unsafe fn start_compile_hints_test_compile_hints_magic_comment_invalid_test_
                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                 617,
             ),
-            UniquePtrCompileHintsTestCompileHintsMagicCommentInvalidTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestCompileHintsMagicCommentInvalidTest>>(TestFactoryImplVtable::<CompileHintsTestCompileHintsMagicCommentInvalidTest>::new_compile_hints_test_compile_hints_magic_comment_invalid_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCompileHintsTestCompileHintsMagicCommentInvalidTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CompileHintsTestCompileHintsMagicCommentInvalidTest>,
+                    UniquePtrCompileHintsTestCompileHintsMagicCommentInvalidTest,
+                >(TestFactoryImpl::<
+                    CompileHintsTestCompileHintsMagicCommentInvalidTest,
+                >::new_compile_hints_test_compile_hints_magic_comment_invalid_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5100,7 +4196,7 @@ impl CompileHintsTestCompileHintsMagicCommentInvalidTest {
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_INVALID_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_INVALID_TEST_VTABLE);
     }
 
     #[inline]
@@ -5151,14 +4247,7 @@ impl ScriptTestCompileHintsMagicCommentInvalid2Test {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -5171,11 +4260,7 @@ impl ScriptTestCompileHintsMagicCommentInvalid2Test {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -5186,15 +4271,17 @@ impl ScriptTestCompileHintsMagicCommentInvalid2Test {
         );
         // Two byte character
         let code: *const i8 = c"//# functionsCalledOnLoad=π\nfunction f1() {}".as_ptr();
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::PRODUCE_COMPILE_HINTS | ScriptCompiler::FOLLOW_COMPILE_HINTS_MAGIC_COMMENT,
             NoCacheReason::NoCacheNoReason,
@@ -5211,20 +4298,16 @@ impl ScriptTestCompileHintsMagicCommentInvalid2Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         668,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5247,45 +4330,7 @@ pub static SCRIPT_TEST_COMPILE_HINTS_MAGIC_COMMENT_INVALID2_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_script_test_compile_hints_magic_comment_invalid2_test_test_info() {
     *SCRIPT_TEST_COMPILE_HINTS_MAGIC_COMMENT_INVALID2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestCompileHintsMagicCommentInvalid2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompileHintsMagicCommentInvalid2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    648,
-                );
-                t_2.live()
-            },
-            get_type_id_script_test(),
-            SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                648,
-            ),
-            SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                648,
-            ),
-            UniquePtrScriptTestCompileHintsMagicCommentInvalid2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestCompileHintsMagicCommentInvalid2Test>>(TestFactoryImplVtable::<ScriptTestCompileHintsMagicCommentInvalid2Test>::new_script_test_compile_hints_magic_comment_invalid2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileHintsMagicCommentInvalid2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 648)).0, get_type_id_script_test(), SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 648), SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 648), UniquePtrScriptTestCompileHintsMagicCommentInvalid2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ScriptTestCompileHintsMagicCommentInvalid2Test>, UniquePtrScriptTestCompileHintsMagicCommentInvalid2Test>(TestFactoryImpl::<ScriptTestCompileHintsMagicCommentInvalid2Test>::new_script_test_compile_hints_magic_comment_invalid2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5293,8 +4338,7 @@ impl ScriptTestCompileHintsMagicCommentInvalid2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_COMPILE_HINTS_MAGIC_COMMENT_INVALID2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCRIPT_TEST_COMPILE_HINTS_MAGIC_COMMENT_INVALID2_TEST_VTABLE);
         // Regression test for https://issues.chromium.org/issues/351876778 , repurposed
         // for the per-function version, since the per-file version no longer has the
         // "value" field which could be two byte.
@@ -5344,14 +4388,7 @@ impl CompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -5364,11 +4401,7 @@ impl CompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -5379,16 +4412,18 @@ impl CompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest {
         );
         // Run the top level code.
         let code: *const i8 = c"//# allFunctionsCalledOnLoad\nfunction f1() {}".as_ptr();
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         // Not enabling the magic comment with compile options!
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::PRODUCE_COMPILE_HINTS,
             NoCacheReason::NoCacheNoReason,
@@ -5405,20 +4440,16 @@ impl CompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         689,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5447,20 +4478,16 @@ impl CompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         691,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5484,45 +4511,7 @@ pub static COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_NOT_ENABLED_BY_COMPILE
 
 pub unsafe fn start_compile_hints_test_compile_hints_magic_comment_not_enabled_by_compile_options_test_test_info() {
     *COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_NOT_ENABLED_BY_COMPILE_OPTIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompileHintsMagicCommentNotEnabledByCompileOptions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    671,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                671,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                671,
-            ),
-            UniquePtrCompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest>>(TestFactoryImplVtable::<CompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest>::new_compile_hints_test_compile_hints_magic_comment_not_enabled_by_compile_options_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileHintsMagicCommentNotEnabledByCompileOptions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 671)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 671), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 671), UniquePtrCompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest>, UniquePtrCompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest>(TestFactoryImpl::<CompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest>::new_compile_hints_test_compile_hints_magic_comment_not_enabled_by_compile_options_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5531,10 +4520,7 @@ impl CompileHintsTestCompileHintsMagicCommentNotEnabledByCompileOptionsTest {
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_NOT_ENABLED_BY_COMPILE_OPTIONS_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_NOT_ENABLED_BY_COMPILE_OPTIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -5583,14 +4569,7 @@ impl CompileHintsTestStreamingCompileHintsMagicTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -5612,35 +4591,37 @@ impl CompileHintsTestStreamingCompileHintsMagicTest {
         ];
         rt::object!(
             source = StreamedSource::construct_external_source_stream(
-                UniquePtrExternalSourceStream::from_unique_ptr::<UniquePtrTestSourceStream, TestSourceStream>(
-                    &mut rt::scoped(make_unique::<TestSourceStream>(TestSourceStream::new(
-                        &raw mut chunks as *mut *const i8
-                    )))
+                unique_ptr::<ExternalSourceStream, default_delete<ExternalSourceStream>>::from_unique_ptr::<
+                    unique_ptr<TestSourceStream, default_delete<TestSourceStream>>,
+                    TestSourceStream,
+                >(
+                    &mut rt::scoped(make_unique::<
+                        TestSourceStream,
+                        unique_ptr<TestSourceStream, default_delete<TestSourceStream>>,
+                    >(TestSourceStream::new(&raw mut chunks as *mut *const i8)))
                     .0
                 ),
                 StreamedSourceEncoding::ONE_BYTE
             )
         );
-        rt::scoped!(UniquePtrScriptStreamingTask, task = UniquePtrScriptStreamingTask::with_p(ScriptCompiler::start_streaming(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), source, ScriptType::Classic, ScriptCompiler::PRODUCE_COMPILE_HINTS | ScriptCompiler::FOLLOW_COMPILE_HINTS_MAGIC_COMMENT, None, std::ptr::null_mut::<rt::c_void>())));
+        rt::scoped!(unique_ptr<ScriptStreamingTask, default_delete<ScriptStreamingTask>>, task = unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::with_p(ScriptCompiler::start_streaming(TestWithIsolate::isolate(this as *const TestWithIsolate), source, ScriptType::Classic, ScriptCompiler::PRODUCE_COMPILE_HINTS | ScriptCompiler::FOLLOW_COMPILE_HINTS_MAGIC_COMMENT, None, std::ptr::null_mut::<rt::c_void>())));
         // TestSourceStream::get_more_data won't block, so it's OK to just join the
         // background task.
         StreamerThread::start_thread_for_task_and_join(task.get());
-        UniquePtrScriptStreamingTask::reset_ptr(&raw mut task, std::ptr::null_mut::<ScriptStreamingTask>());
-        rt::scoped!(
-            UniquePtrI8Array,
-            full_source =
-                UniquePtrI8Array::with_ptr(TestSourceStream::full_source_string(&raw mut chunks as *mut *const i8))
+        unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::reset_ptr_2(
+            &raw mut task,
+            std::ptr::null_mut::<ScriptStreamingTask>(),
         );
-        let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile_streamed_source(WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::v8_context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), source, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, full_source.get()), origin));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, full_source = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(TestSourceStream::full_source_string(&raw mut chunks as *mut *const i8)));
+        let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile_streamed_source(
+            TestWithContext::v8_context(this as *const TestWithContext),
+            source,
+            TestWithIsolate::new_string(this as *mut TestWithIsolate, full_source.get()),
+            origin,
+        ));
         let result = Script::run(
             Local::<Script>::arrow(&raw const script),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
         );
         {
             rt::scoped!(
@@ -5653,20 +4634,16 @@ impl CompileHintsTestStreamingCompileHintsMagicTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         727,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5695,20 +4672,16 @@ impl CompileHintsTestStreamingCompileHintsMagicTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         729,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5737,20 +4710,16 @@ impl CompileHintsTestStreamingCompileHintsMagicTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         730,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5773,45 +4742,7 @@ pub static COMPILE_HINTS_TEST_STREAMING_COMPILE_HINTS_MAGIC_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_compile_hints_test_streaming_compile_hints_magic_test_test_info() {
     *COMPILE_HINTS_TEST_STREAMING_COMPILE_HINTS_MAGIC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestStreamingCompileHintsMagicTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StreamingCompileHintsMagic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    694,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                694,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                694,
-            ),
-            UniquePtrCompileHintsTestStreamingCompileHintsMagicTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestStreamingCompileHintsMagicTest>>(TestFactoryImplVtable::<CompileHintsTestStreamingCompileHintsMagicTest>::new_compile_hints_test_streaming_compile_hints_magic_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StreamingCompileHintsMagic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 694)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 694), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 694), UniquePtrCompileHintsTestStreamingCompileHintsMagicTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestStreamingCompileHintsMagicTest>, UniquePtrCompileHintsTestStreamingCompileHintsMagicTest>(TestFactoryImpl::<CompileHintsTestStreamingCompileHintsMagicTest>::new_compile_hints_test_streaming_compile_hints_magic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5819,8 +4750,7 @@ impl CompileHintsTestStreamingCompileHintsMagicTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_STREAMING_COMPILE_HINTS_MAGIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPILE_HINTS_TEST_STREAMING_COMPILE_HINTS_MAGIC_TEST_VTABLE);
     }
 
     #[inline]
@@ -5867,14 +4797,7 @@ impl CompileHintsTestCompileHintsMagicCommentAfterCommentsTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -5887,11 +4810,7 @@ impl CompileHintsTestCompileHintsMagicCommentAfterCommentsTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -5902,15 +4821,17 @@ impl CompileHintsTestCompileHintsMagicCommentAfterCommentsTest {
         );
         // Run the top level code.
         let code: *const i8 = c"// a single-line comment\n/* a multi-\nline comment */\n// another single-line comment\n//# allFunctionsCalledOnLoad\nfunction f1() {}".as_ptr();
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::PRODUCE_COMPILE_HINTS | ScriptCompiler::FOLLOW_COMPILE_HINTS_MAGIC_COMMENT,
             NoCacheReason::NoCacheNoReason,
@@ -5927,20 +4848,16 @@ impl CompileHintsTestCompileHintsMagicCommentAfterCommentsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         757,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5969,20 +4886,16 @@ impl CompileHintsTestCompileHintsMagicCommentAfterCommentsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         759,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6005,50 +4918,7 @@ pub static COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_AFTER_COMMENTS_TEST_TE
 
 pub unsafe fn start_compile_hints_test_compile_hints_magic_comment_after_comments_test_test_info() {
     *COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_AFTER_COMMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestCompileHintsMagicCommentAfterCommentsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompileHintsMagicCommentAfterComments".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    733,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                733,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                733,
-            ),
-            UniquePtrCompileHintsTestCompileHintsMagicCommentAfterCommentsTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<CompileHintsTestCompileHintsMagicCommentAfterCommentsTest>,
-                >(TestFactoryImplVtable::<
-                    CompileHintsTestCompileHintsMagicCommentAfterCommentsTest,
-                >::new_compile_hints_test_compile_hints_magic_comment_after_comments_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileHintsMagicCommentAfterComments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 733)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 733), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 733), UniquePtrCompileHintsTestCompileHintsMagicCommentAfterCommentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestCompileHintsMagicCommentAfterCommentsTest>, UniquePtrCompileHintsTestCompileHintsMagicCommentAfterCommentsTest>(TestFactoryImpl::<CompileHintsTestCompileHintsMagicCommentAfterCommentsTest>::new_compile_hints_test_compile_hints_magic_comment_after_comments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6057,8 +4927,7 @@ impl CompileHintsTestCompileHintsMagicCommentAfterCommentsTest {
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_AFTER_COMMENTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(COMPILE_HINTS_TEST_COMPILE_HINTS_MAGIC_COMMENT_AFTER_COMMENTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -6106,14 +4975,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -6126,11 +4988,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -6144,15 +5002,17 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentTest {
         //                      ^ function position
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=wBuC\nfunction test_function_1(test_param1) {}\nlet test_function_2 = (test_param2) => {}".as_ptr();
         //                        ^ function position
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::FOLLOW_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT,
             NoCacheReason::NoCacheNoReason,
@@ -6169,20 +5029,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         786,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6211,20 +5067,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         788,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6253,20 +5105,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         789,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6289,45 +5137,7 @@ pub static COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_TEST_TEST
 
 pub unsafe fn start_compile_hints_test_compile_hints_per_function_magic_comment_test_test_info() {
     *COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompileHintsPerFunctionMagicComment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    762,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                762,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                762,
-            ),
-            UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestCompileHintsPerFunctionMagicCommentTest>>(TestFactoryImplVtable::<CompileHintsTestCompileHintsPerFunctionMagicCommentTest>::new_compile_hints_test_compile_hints_per_function_magic_comment_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileHintsPerFunctionMagicComment".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 762)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 762), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 762), UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestCompileHintsPerFunctionMagicCommentTest>, UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentTest>(TestFactoryImpl::<CompileHintsTestCompileHintsPerFunctionMagicCommentTest>::new_compile_hints_test_compile_hints_per_function_magic_comment_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6336,8 +5146,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentTest {
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -6385,14 +5194,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -6405,11 +5207,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -6420,15 +5218,17 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
         );
         // Run the top level code.
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=0GkF\nfunction test_function_1(test_param1) {}\nfunction test_function_2(test_param1) {}\nfunction test_function_3(test_param1) {}\nfunction test_function_4(test_param1) {}\nfunction test_function_5(test_param1) {}\nfunction test_function_6(test_param1) {}\nfunction test_function_7(test_param1) {}\n".as_ptr();
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::FOLLOW_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT,
             NoCacheReason::NoCacheNoReason,
@@ -6445,20 +5245,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         819,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6487,20 +5283,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         821,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6529,20 +5321,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         822,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6571,20 +5359,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         824,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6613,20 +5397,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         825,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6655,20 +5435,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         826,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6697,20 +5473,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         827,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6739,20 +5511,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         828,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6775,50 +5543,7 @@ pub static COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_SOME_TEST
 
 pub unsafe fn start_compile_hints_test_compile_hints_per_function_magic_comment_some_test_test_info() {
     *COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_SOME_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompileHintsPerFunctionMagicCommentSome".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    792,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                792,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                792,
-            ),
-            UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest>,
-                >(TestFactoryImplVtable::<
-                    CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest,
-                >::new_compile_hints_test_compile_hints_per_function_magic_comment_some_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileHintsPerFunctionMagicCommentSome".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 792)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 792), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 792), UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest>, UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest>(TestFactoryImpl::<CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest>::new_compile_hints_test_compile_hints_per_function_magic_comment_some_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6827,8 +5552,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentSomeTest {
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_SOME_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_SOME_TEST_VTABLE);
     }
 
     #[inline]
@@ -6877,14 +5601,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest {
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -6897,11 +5614,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest {
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -6918,15 +5631,17 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest {
         //                      ^ function position
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=wBuC\nfunction test_function_1(test_param1) {}\nlet test_function_2 = (test_param2) => {}//# functionsCalledOnLoad=wBuC\nfunction test_function_3(test_param3) {}\nlet test_function_4 = (test_param4) => {}".as_ptr();
         //                        ^ function position
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::FOLLOW_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT,
             NoCacheReason::NoCacheNoReason,
@@ -6943,20 +5658,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         860,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6985,20 +5696,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         862,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7027,20 +5734,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         863,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7069,20 +5772,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         864,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7111,20 +5810,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         865,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7148,45 +5843,7 @@ pub static COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_CONTINUED
 
 pub unsafe fn start_compile_hints_test_compile_hints_per_function_magic_comment_continued_test_test_info() {
     *COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_CONTINUED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompileHintsPerFunctionMagicCommentContinued".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    831,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                831,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                831,
-            ),
-            UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest>>(TestFactoryImplVtable::<CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest>::new_compile_hints_test_compile_hints_per_function_magic_comment_continued_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileHintsPerFunctionMagicCommentContinued".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 831)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 831), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 831), UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest>, UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest>(TestFactoryImpl::<CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest>::new_compile_hints_test_compile_hints_per_function_magic_comment_continued_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7195,8 +5852,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentContinuedTest {
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_CONTINUED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_CONTINUED_TEST_VTABLE);
     }
 
     #[inline]
@@ -7245,14 +5901,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptio
         let url: *const i8 = c"http://www.foo.com/foo.js".as_ptr();
         rt::local!(
             origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    url
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, url)),
                 13,
                 0,
                 false,
@@ -7265,11 +5914,7 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptio
             )
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -7283,15 +5928,17 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptio
         //                      ^ function position
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=wBuC\nfunction test_function_1(test_param1) {}\nlet test_function_2 = (test_param2) => {}".as_ptr();
         //                        ^ function position
-        rt::scoped!(ScriptCompilerSource, script_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, code), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, code),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
@@ -7308,20 +5955,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptio
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         892,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7350,20 +5993,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptio
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         894,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7392,20 +6031,16 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptio
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, gtest_message::Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     gtest_message::Message::construct(t.p());
                     let a = t.live() as *const gtest_message::Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                         895,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7430,45 +6065,7 @@ pub unsafe fn start_compile_hints_test_compile_hints_per_function_magic_comment_
  {
     *COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_NOT_ENABLED_BY_COMPILE_OPTIONS_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompileHintsPerFunctionMagicCommentNotEnabledByCompileOptions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    869,
-                );
-                t_2.live()
-            },
-            get_type_id_compile_hints_test(),
-            SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                869,
-            ),
-            SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                869,
-            ),
-            UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptionsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptionsTest>>(TestFactoryImplVtable::<CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptionsTest>::new_compile_hints_test_compile_hints_per_function_magic_comment_not_enabled_by_compile_options_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileHintsPerFunctionMagicCommentNotEnabledByCompileOptions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 869)).0, get_type_id_compile_hints_test(), SuiteApiResolver::<CompileHintsTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 869), SuiteApiResolver::<CompileHintsTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 869), UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptionsTest>, UniquePtrCompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptionsTest>(TestFactoryImpl::<CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptionsTest>::new_compile_hints_test_compile_hints_per_function_magic_comment_not_enabled_by_compile_options_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7476,7 +6073,9 @@ impl CompileHintsTestCompileHintsPerFunctionMagicCommentNotEnabledByCompileOptio
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompileHintsTest::construct(this as *mut CompileHintsTest);
-        *(this as *mut *const rt::Table) = &raw const COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_NOT_ENABLED_BY_COMPILE_OPTIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            COMPILE_HINTS_TEST_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT_NOT_ENABLED_BY_COMPILE_OPTIONS_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -7523,22 +6122,26 @@ pub struct HistogramRecorder {
 impl HistogramRecorder {
     #[inline]
     pub unsafe fn reset() {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(HISTOGRAM_RECORDER_MUTEX.p()));
+        let _guard = rt::scoped(MutexGuard::new(HISTOGRAM_RECORDER_MUTEX.p()));
         MapI32VectorUniquePtr::clear_4(HISTOGRAM_RECORDER_HISTOGRAMS.p());
     }
 
     #[inline]
     pub unsafe fn create_histogram(name: *const i8, min: i32, max: i32, buckets: usize) -> *mut rt::c_void {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(HISTOGRAM_RECORDER_MUTEX.p()));
-        let entry: *mut UniquePtrI32Vector = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), name, rt::zeroed!(allocator<i8>));
-            MapI32VectorUniquePtr::index_move_2(HISTOGRAM_RECORDER_HISTOGRAMS.p(), t.live())
-        };
+        let _guard = rt::scoped(MutexGuard::new(HISTOGRAM_RECORDER_MUTEX.p()));
+        let entry = MapI32VectorUniquePtr::index_i32_vector(
+            HISTOGRAM_RECORDER_HISTOGRAMS.p(),
+            &mut rt::scoped(string::with_s(name, rt::zeroed!(allocator<i8>))).0,
+        );
         if !(*entry).to_bool() {
-            UniquePtrI32Vector::assign_move_i32(
+            UniquePtrI32VectorDefaultDelete::assign_move_unique_ptr(
                 entry,
-                &mut rt::scoped(make_unique::<VectorI32Allocator>(VectorI32Allocator::new())).0,
+                &mut rt::scoped(make_unique::<vector<i32, allocator<i32>>, UniquePtrI32VectorDefaultDelete>(vector::<
+                    i32,
+                    allocator<i32>,
+                >::new(
+                )))
+                .0,
             );
         }
         (*entry).get() as *mut rt::c_void
@@ -7546,26 +6149,22 @@ impl HistogramRecorder {
 
     #[inline]
     pub unsafe fn add_histogram_sample(histogram: *mut rt::c_void, sample: i32) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(HISTOGRAM_RECORDER_MUTEX.p()));
-        VectorI32Allocator::push_back(histogram as *mut VectorI32Allocator, sample);
+        let _guard = rt::scoped(MutexGuard::new(HISTOGRAM_RECORDER_MUTEX.p()));
+        vector::<i32, allocator<i32>>::push_back_copy(histogram as *mut vector<i32, allocator<i32>>, sample);
     }
 
     #[inline]
     pub unsafe fn count(name: *const i8) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(HISTOGRAM_RECORDER_MUTEX.p()));
-        let it = MapI32VectorUniquePtr::find_less::<*const i8>(HISTOGRAM_RECORDER_HISTOGRAMS.p(), &raw const name);
-        if eq::<
-            basic_string<i8>,
-            UniquePtrI32Vector,
-            __tree_node<ValueTypeI32VectorUniquePtr, PairStringBasicStringConstI32VectorUniquePtr>,
-        >(it, MapI32VectorUniquePtr::end(HISTOGRAM_RECORDER_HISTOGRAMS.p()))
-            || !(*__map_iterator::<TreeIteratorI32VectorUniquePtr>::arrow(&raw const it)).second.to_bool()
+        let _guard = rt::scoped(MutexGuard::new(HISTOGRAM_RECORDER_MUTEX.p()));
+        let it = MapI32VectorUniquePtr::find_mut_less_str(HISTOGRAM_RECORDER_HISTOGRAMS.p(), &raw const name);
+        if eq::<string, UniquePtrI32VectorDefaultDelete, TreeNodeI32Vector>(
+            it,
+            MapI32VectorUniquePtr::end_mut(HISTOGRAM_RECORDER_HISTOGRAMS.p()),
+        ) || !(*MapIteratorI32UniquePtr::arrow(&raw const it)).second.to_bool()
         {
             return 0;
         }
-        VectorI32Allocator::size(
-            (*__map_iterator::<TreeIteratorI32VectorUniquePtr>::arrow(&raw const it)).second.arrow(),
-        )
+        vector::<i32, allocator<i32>>::size((*MapIteratorI32UniquePtr::arrow(&raw const it)).second.arrow())
     }
 }
 
@@ -7587,30 +6186,32 @@ pub unsafe fn start_histogram_recorder_histograms() {
 #[derive(Clone, Copy)]
 pub struct OffThreadDeserializeThread {
     pub base: Thread,
-    pub task: UniquePtrConsumeCodeCacheTask,
+    pub task: unique_ptr<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>,
 }
 
 impl OffThreadDeserializeThread {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const OFF_THREAD_DESERIALIZE_THREAD_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrConsumeCodeCacheTask::destroy_2::<()>(&raw mut (*this).task);
+        (*this).base.vptr = rt::table!(OFF_THREAD_DESERIALIZE_THREAD_VTABLE);
+        unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::destroy_2::<()>(
+            &raw mut (*this).task,
+        );
         Thread::destroy(this as *mut Thread);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, task: *mut ConsumeCodeCacheTask) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"OffThreadDeserializeThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const OFF_THREAD_DESERIALIZE_THREAD_VTABLE.0.0.slots as *const rt::Table;
-        (*this).task = UniquePtrConsumeCodeCacheTask::with_p(task);
+        (*this).base.vptr = rt::table!(OFF_THREAD_DESERIALIZE_THREAD_VTABLE);
+        (*this).task = unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::with_p(task);
     }
 
     #[inline]
     pub unsafe fn run(this: *mut Self) { ConsumeCodeCacheTask::run((*this).task.arrow()); }
 
     #[inline]
-    pub unsafe fn take_task(this: *mut Self) -> UniquePtrConsumeCodeCacheTask {
-        UniquePtrConsumeCodeCacheTask::new_move(&raw mut (*this).task)
+    pub unsafe fn take_task(this: *mut Self) -> unique_ptr<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>> {
+        unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::new_move(&raw mut (*this).task)
     }
 }
 
@@ -7655,29 +6256,17 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
     pub unsafe fn test_body(this: *mut Self) {
         HistogramRecorder::reset();
         Isolate::set_create_histogram_function(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(HistogramRecorder::create_histogram),
         );
         Isolate::set_add_histogram_sample_function(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(HistogramRecorder::add_histogram_sample),
         );
         rt::local!(
             classic_origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
                     c"classic.js".as_ptr()
                 )),
                 0,
@@ -7693,12 +6282,8 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
         );
         rt::local!(
             module_origin = ScriptOrigin::construct(
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
                     c"module.mjs".as_ptr()
                 )),
                 0,
@@ -7714,28 +6299,22 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
         );
         // 1. Main-thread classic script compile.
         let classic_code: *const i8 = c"function classic_fn() { return 1; }".as_ptr();
-        rt::scoped!(ScriptCompilerSource, classic_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, classic_code), classic_origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            classic_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, classic_code),
+                classic_origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let classic_script = MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            TestWithContext::v8_context(this as *const TestWithContext),
             &raw mut classic_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
-        rt::scoped!(
-            UniquePtrCachedData,
-            classic_cache =
-                UniquePtrCachedData::with_p(ScriptCompiler::create_code_cache(Script::get_unbound_script(Local::<
-                    Script,
-                >::arrow(
-                    &raw const classic_script
-                ))))
-        );
+        rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, classic_cache = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(ScriptCompiler::create_code_cache(Script::get_unbound_script(Local::<Script>::arrow(&raw const classic_script)))));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -7900,23 +6479,22 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
         }
         // 2. Main-thread module script compile.
         let module_code: *const i8 = c"export function module_fn() { return 2; }".as_ptr();
-        rt::scoped!(ScriptCompilerSource, module_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, module_code), module_origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+        rt::scoped!(
+            ScriptCompilerSource,
+            module_source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, module_code),
+                module_origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         let module = MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut module_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
-        rt::scoped!(
-            UniquePtrCachedData,
-            module_cache = UniquePtrCachedData::with_p(ScriptCompiler::create_code_cache_unbound_module_script(
-                Module::get_unbound_module_script(Local::<Module>::arrow(&raw const module))
-            ))
-        );
+        rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, module_cache = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(ScriptCompiler::create_code_cache_unbound_module_script(Module::get_unbound_module_script(Local::<Module>::arrow(&raw const module)))));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -8080,12 +6658,8 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
             }
         }
         // 3. Main-thread classic script deserialize.
-        CompilationCache::clear(isolate::Isolate::compilation_cache(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        CompilationCache::clear(isolate::Isolate::compilation_cache(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         {
             let cached_data = rt::operator_new(size_of::<CachedData>()) as *mut CachedData;
@@ -8095,15 +6669,17 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 (*classic_cache.arrow()).length,
                 BufferPolicy::BufferNotOwned,
             );
-            rt::scoped!(ScriptCompilerSource, cached_classic_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, classic_code), classic_origin, cached_data, std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+            rt::scoped!(
+                ScriptCompilerSource,
+                cached_classic_source = ScriptCompilerSource::with_origin(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, classic_code),
+                    classic_origin,
+                    cached_data,
+                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                )
+            );
             MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut cached_classic_source,
                 ScriptCompiler::CONSUME_CODE_CACHE,
                 NoCacheReason::NoCacheNoReason,
@@ -8121,20 +6697,16 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             1020,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8421,12 +6993,8 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
             }
         }
         // 4. Main-thread module script deserialize.
-        CompilationCache::clear(isolate::Isolate::compilation_cache(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        CompilationCache::clear(isolate::Isolate::compilation_cache(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         {
             let cached_data = rt::operator_new(size_of::<CachedData>()) as *mut CachedData;
@@ -8436,8 +7004,21 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 (*module_cache.arrow()).length,
                 BufferPolicy::BufferNotOwned,
             );
-            rt::scoped!(ScriptCompilerSource, cached_module_source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, module_code), module_origin, cached_data, std::ptr::null_mut::<ConsumeCodeCacheTask>()));
-            MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), &raw mut cached_module_source, ScriptCompiler::CONSUME_CODE_CACHE, NoCacheReason::NoCacheNoReason));
+            rt::scoped!(
+                ScriptCompilerSource,
+                cached_module_source = ScriptCompilerSource::with_origin(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, module_code),
+                    module_origin,
+                    cached_data,
+                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                )
+            );
+            MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                &raw mut cached_module_source,
+                ScriptCompiler::CONSUME_CODE_CACHE,
+                NoCacheReason::NoCacheNoReason,
+            ));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -8451,20 +7032,16 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             1053,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8756,8 +7333,14 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 [c"function streamed_classic() { return 3; }".as_ptr(), std::ptr::null::<i8>()];
             rt::object!(
                 streamed_source = StreamedSource::construct_external_source_stream(
-                    UniquePtrExternalSourceStream::from_unique_ptr::<UniquePtrTestSourceStream, TestSourceStream>(
-                        &mut rt::scoped(make_unique::<TestSourceStream>(TestSourceStream::new(
+                    unique_ptr::<ExternalSourceStream, default_delete<ExternalSourceStream>>::from_unique_ptr::<
+                        unique_ptr<TestSourceStream, default_delete<TestSourceStream>>,
+                        TestSourceStream,
+                    >(
+                        &mut rt::scoped(make_unique::<
+                            TestSourceStream,
+                            unique_ptr<TestSourceStream, default_delete<TestSourceStream>>,
+                        >(TestSourceStream::new(
                             &raw mut chunks as *mut *const i8
                         )))
                         .0
@@ -8765,34 +7348,19 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                     StreamedSourceEncoding::ONE_BYTE
                 )
             );
-            rt::scoped!(
-                UniquePtrScriptStreamingTask,
-                task =
-                    UniquePtrScriptStreamingTask::with_p(
-                        ScriptCompiler::start_streaming(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            streamed_source,
-                            ScriptType::Classic,
-                            ScriptCompiler::NO_COMPILE_OPTIONS,
-                            None,
-                            std::ptr::null_mut::<rt::c_void>()
-                        )
-                    )
-            );
+            rt::scoped!(unique_ptr<ScriptStreamingTask, default_delete<ScriptStreamingTask>>, task = unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::with_p(ScriptCompiler::start_streaming(TestWithIsolate::isolate(this as *const TestWithIsolate), streamed_source, ScriptType::Classic, ScriptCompiler::NO_COMPILE_OPTIONS, None, std::ptr::null_mut::<rt::c_void>())));
             StreamerThread::start_thread_for_task_and_join(task.get());
-            UniquePtrScriptStreamingTask::reset_ptr(&raw mut task, std::ptr::null_mut::<ScriptStreamingTask>());
-            rt::scoped!(
-                UniquePtrI8Array,
-                full_source =
-                    UniquePtrI8Array::with_ptr(TestSourceStream::full_source_string(&raw mut chunks as *mut *const i8))
+            unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::reset_ptr_2(
+                &raw mut task,
+                std::ptr::null_mut::<ScriptStreamingTask>(),
             );
-            MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile_streamed_source(WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::v8_context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), streamed_source, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, full_source.get()), classic_origin));
+            rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, full_source = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(TestSourceStream::full_source_string(&raw mut chunks as *mut *const i8)));
+            MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile_streamed_source(
+                TestWithContext::v8_context(this as *const TestWithContext),
+                streamed_source,
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, full_source.get()),
+                classic_origin,
+            ));
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8989,8 +7557,14 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 [c"export function streamed_module() { return 4; }".as_ptr(), std::ptr::null::<i8>()];
             rt::object!(
                 streamed_source = StreamedSource::construct_external_source_stream(
-                    UniquePtrExternalSourceStream::from_unique_ptr::<UniquePtrTestSourceStream, TestSourceStream>(
-                        &mut rt::scoped(make_unique::<TestSourceStream>(TestSourceStream::new(
+                    unique_ptr::<ExternalSourceStream, default_delete<ExternalSourceStream>>::from_unique_ptr::<
+                        unique_ptr<TestSourceStream, default_delete<TestSourceStream>>,
+                        TestSourceStream,
+                    >(
+                        &mut rt::scoped(make_unique::<
+                            TestSourceStream,
+                            unique_ptr<TestSourceStream, default_delete<TestSourceStream>>,
+                        >(TestSourceStream::new(
                             &raw mut chunks as *mut *const i8
                         )))
                         .0
@@ -8998,34 +7572,19 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                     StreamedSourceEncoding::ONE_BYTE
                 )
             );
-            rt::scoped!(
-                UniquePtrScriptStreamingTask,
-                task =
-                    UniquePtrScriptStreamingTask::with_p(
-                        ScriptCompiler::start_streaming(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            streamed_source,
-                            ScriptType::Module,
-                            ScriptCompiler::NO_COMPILE_OPTIONS,
-                            None,
-                            std::ptr::null_mut::<rt::c_void>()
-                        )
-                    )
-            );
+            rt::scoped!(unique_ptr<ScriptStreamingTask, default_delete<ScriptStreamingTask>>, task = unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::with_p(ScriptCompiler::start_streaming(TestWithIsolate::isolate(this as *const TestWithIsolate), streamed_source, ScriptType::Module, ScriptCompiler::NO_COMPILE_OPTIONS, None, std::ptr::null_mut::<rt::c_void>())));
             StreamerThread::start_thread_for_task_and_join(task.get());
-            UniquePtrScriptStreamingTask::reset_ptr(&raw mut task, std::ptr::null_mut::<ScriptStreamingTask>());
-            rt::scoped!(
-                UniquePtrI8Array,
-                full_source =
-                    UniquePtrI8Array::with_ptr(TestSourceStream::full_source_string(&raw mut chunks as *mut *const i8))
+            unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::reset_ptr_2(
+                &raw mut task,
+                std::ptr::null_mut::<ScriptStreamingTask>(),
             );
-            MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module_context(WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::v8_context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), streamed_source, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, full_source.get()), module_origin));
+            rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, full_source = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(TestSourceStream::full_source_string(&raw mut chunks as *mut *const i8)));
+            MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module_context(
+                TestWithContext::v8_context(this as *const TestWithContext),
+                streamed_source,
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, full_source.get()),
+                module_origin,
+            ));
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9217,32 +7776,19 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
             }
         }
         // 7. Background classic script deserialize.
-        CompilationCache::clear(isolate::Isolate::compilation_cache(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        CompilationCache::clear(isolate::Isolate::compilation_cache(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         {
             rt::object!(
-                deserialize_thread =
-                    OffThreadDeserializeThread::construct(
-                        ScriptCompiler::start_consuming_code_cache(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            make_unique_0_cached_data(
-                                (*classic_cache.arrow()).data,
-                                (*classic_cache.arrow()).length,
-                                BufferPolicy::BufferNotOwned
-                            )
-                        )
+                deserialize_thread = OffThreadDeserializeThread::construct(ScriptCompiler::start_consuming_code_cache(
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    make_unique_0_cached_data(
+                        (*classic_cache.arrow()).data,
+                        (*classic_cache.arrow()).length,
+                        BufferPolicy::BufferNotOwned
                     )
+                ))
             );
             check!(Thread::start(deserialize_thread as *mut Thread), c"deserialize_thread.Start()");
             Thread::join(deserialize_thread as *mut Thread);
@@ -9253,15 +7799,19 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 (*classic_cache.arrow()).length,
                 BufferPolicy::BufferNotOwned,
             );
-            rt::scoped!(ScriptCompilerSource, source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, classic_code), classic_origin, cached_data, UniquePtrConsumeCodeCacheTask::release(&mut rt::scoped(OffThreadDeserializeThread::take_task(deserialize_thread)).0)));
+            rt::scoped!(
+                ScriptCompilerSource,
+                source = ScriptCompilerSource::with_origin(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, classic_code),
+                    classic_origin,
+                    cached_data,
+                    unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::release(
+                        &mut rt::scoped(OffThreadDeserializeThread::take_task(deserialize_thread)).0
+                    )
+                )
+            );
             MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 &raw mut source,
                 ScriptCompiler::CONSUME_CODE_CACHE,
                 NoCacheReason::NoCacheNoReason,
@@ -9279,20 +7829,16 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             1164,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9495,32 +8041,19 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
             }
         }
         // 8. Background module script deserialize.
-        CompilationCache::clear(isolate::Isolate::compilation_cache(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        CompilationCache::clear(isolate::Isolate::compilation_cache(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         {
             rt::object!(
-                deserialize_thread =
-                    OffThreadDeserializeThread::construct(
-                        ScriptCompiler::start_consuming_code_cache(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            make_unique_0_cached_data(
-                                (*module_cache.arrow()).data,
-                                (*module_cache.arrow()).length,
-                                BufferPolicy::BufferNotOwned
-                            )
-                        )
+                deserialize_thread = OffThreadDeserializeThread::construct(ScriptCompiler::start_consuming_code_cache(
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    make_unique_0_cached_data(
+                        (*module_cache.arrow()).data,
+                        (*module_cache.arrow()).length,
+                        BufferPolicy::BufferNotOwned
                     )
+                ))
             );
             check!(Thread::start(deserialize_thread as *mut Thread), c"deserialize_thread.Start()");
             Thread::join(deserialize_thread as *mut Thread);
@@ -9531,8 +8064,23 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 (*module_cache.arrow()).length,
                 BufferPolicy::BufferNotOwned,
             );
-            rt::scoped!(ScriptCompilerSource, source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, module_code), module_origin, cached_data, UniquePtrConsumeCodeCacheTask::release(&mut rt::scoped(OffThreadDeserializeThread::take_task(deserialize_thread)).0)));
-            MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), &raw mut source, ScriptCompiler::CONSUME_CODE_CACHE, NoCacheReason::NoCacheNoReason));
+            rt::scoped!(
+                ScriptCompilerSource,
+                source = ScriptCompilerSource::with_origin(
+                    TestWithIsolate::new_string(this as *mut TestWithIsolate, module_code),
+                    module_origin,
+                    cached_data,
+                    unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::release(
+                        &mut rt::scoped(OffThreadDeserializeThread::take_task(deserialize_thread)).0
+                    )
+                )
+            );
+            MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                &raw mut source,
+                ScriptCompiler::CONSUME_CODE_CACHE,
+                NoCacheReason::NoCacheNoReason,
+            ));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -9546,20 +8094,16 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, gtest_message::Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         gtest_message::Message::construct(t.p());
                         let a = t.live() as *const gtest_message::Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                                __size: 46,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/api/v8-script-unittest.cc"),
                             1205,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9761,22 +8305,8 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
                 }
             }
         }
-        Isolate::set_create_histogram_function(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
-            None,
-        );
-        Isolate::set_add_histogram_sample_function(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
-            None,
-        );
+        Isolate::set_create_histogram_function(TestWithIsolate::isolate(this as *const TestWithIsolate), None);
+        Isolate::set_add_histogram_sample_function(TestWithIsolate::isolate(this as *const TestWithIsolate), None);
         HistogramRecorder::reset();
     }
 }
@@ -9785,45 +8315,7 @@ pub static SCRIPT_TEST_COMPILE_AND_DESERIALIZE_HISTOGRAMS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_script_test_compile_and_deserialize_histograms_test_test_info() {
     *SCRIPT_TEST_COMPILE_AND_DESERIALIZE_HISTOGRAMS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrScriptTestCompileAndDeserializeHistogramsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompileAndDeserializeHistograms".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    955,
-                );
-                t_2.live()
-            },
-            get_type_id_script_test(),
-            SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                955,
-            ),
-            SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
-                955,
-            ),
-            UniquePtrScriptTestCompileAndDeserializeHistogramsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ScriptTestCompileAndDeserializeHistogramsTest>>(TestFactoryImplVtable::<ScriptTestCompileAndDeserializeHistogramsTest>::new_script_test_compile_and_deserialize_histograms_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileAndDeserializeHistograms".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 955)).0, get_type_id_script_test(), SuiteApiResolver::<ScriptTest>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 955), SuiteApiResolver::<ScriptTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(), 955), UniquePtrScriptTestCompileAndDeserializeHistogramsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ScriptTestCompileAndDeserializeHistogramsTest>, UniquePtrScriptTestCompileAndDeserializeHistogramsTest>(TestFactoryImpl::<ScriptTestCompileAndDeserializeHistogramsTest>::new_script_test_compile_and_deserialize_histograms_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9831,8 +8323,7 @@ impl ScriptTestCompileAndDeserializeHistogramsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ScriptTest::construct(this as *mut ScriptTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCRIPT_TEST_COMPILE_AND_DESERIALIZE_HISTOGRAMS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCRIPT_TEST_COMPILE_AND_DESERIALIZE_HISTOGRAMS_TEST_VTABLE);
     }
 
     #[inline]

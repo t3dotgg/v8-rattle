@@ -4,7 +4,7 @@
 //
 // From test/common/node-observer-tester.h
 
-use crate::lib::functional::{__policy_storage, function, function_67};
+use crate::lib::functional::{__policy_storage, function, function_4};
 use crate::src::base::logging::check;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::{NodeObserver, NodeObserverObservation, ObservableNodeState};
@@ -53,7 +53,7 @@ pub struct CreationObserver {
 impl CreationObserver {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const CREATION_OBSERVER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATION_OBSERVER_VTABLE);
         function::<*const __policy_storage, *const Node>::destroy(&raw mut (*this).handler);
         NodeObserver::destroy(this as *mut NodeObserver);
     }
@@ -64,13 +64,13 @@ impl CreationObserver {
             base: NodeObserver::new(),
             handler: function::<*const __policy_storage, *const Node>::new_copy(handler),
         };
-        this.base.vptr = &raw const CREATION_OBSERVER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(CREATION_OBSERVER_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn on_node_created(this: *mut Self, node: *const Node) -> NodeObserverObservation {
-        function::<*const __policy_storage, *const Node>::call_3(&raw const (*this).handler, node);
+        function::<*const __policy_storage, *const Node>::call_2(&raw const (*this).handler, node);
         NodeObserverObservation::Stop
     }
 }
@@ -105,14 +105,14 @@ pub static CREATION_OBSERVER_VTABLE: rt::Const<(rt::VTable<CreationObserverVtabl
 pub struct ModificationObserver {
     pub base: NodeObserver,
     pub on_created_handler: function<*const __policy_storage, *const Node>,
-    pub on_changed_handler: function_67,
+    pub on_changed_handler: function_4<*const Node, *const ObservableNodeState, i32>,
 }
 
 impl ModificationObserver {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const MODIFICATION_OBSERVER_VTABLE.0.0.slots as *const rt::Table;
-        function_67::destroy(&raw mut (*this).on_changed_handler);
+        (*this).base.vptr = rt::table!(MODIFICATION_OBSERVER_VTABLE);
+        function_4::<*const Node, *const ObservableNodeState, i32>::destroy(&raw mut (*this).on_changed_handler);
         function::<*const __policy_storage, *const Node>::destroy(&raw mut (*this).on_created_handler);
         NodeObserver::destroy(this as *mut NodeObserver);
     }
@@ -121,17 +121,18 @@ impl ModificationObserver {
     pub unsafe fn construct(
         this: *mut Self,
         on_created_handler: *mut function<*const __policy_storage, *const Node>,
-        on_changed_handler: *mut function_67,
+        on_changed_handler: *mut function_4<*const Node, *const ObservableNodeState, i32>,
     ) {
         *(this as *mut NodeObserver) = NodeObserver::new();
-        (*this).base.vptr = &raw const MODIFICATION_OBSERVER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MODIFICATION_OBSERVER_VTABLE);
         (*this).on_created_handler = function::<*const __policy_storage, *const Node>::new_copy(on_created_handler);
-        (*this).on_changed_handler = function_67::new_copy(on_changed_handler);
+        (*this).on_changed_handler =
+            function_4::<*const Node, *const ObservableNodeState, i32>::new_copy(on_changed_handler);
     }
 
     #[inline]
     pub unsafe fn on_node_created(this: *mut Self, node: *const Node) -> NodeObserverObservation {
-        function::<*const __policy_storage, *const Node>::call_3(&raw const (*this).on_created_handler, node);
+        function::<*const __policy_storage, *const Node>::call_2(&raw const (*this).on_created_handler, node);
         NodeObserverObservation::Continue
     }
 
@@ -142,7 +143,11 @@ impl ModificationObserver {
         node: *const Node,
         old_state: *const ObservableNodeState,
     ) -> NodeObserverObservation {
-        function_67::call_node(&raw const (*this).on_changed_handler, node, old_state)
+        function_4::<*const Node, *const ObservableNodeState, i32>::call(
+            &raw const (*this).on_changed_handler,
+            node,
+            old_state,
+        )
     }
 }
 

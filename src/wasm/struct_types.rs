@@ -4,10 +4,9 @@
 //
 // From src/wasm/struct-types.h
 
-use crate::opaque::SharedFlagTag;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::unimplemented;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::globals::{DOUBLE_SIZE, TAGGED_SIZE};
 use crate::src::copies::base::macros::round_up_x_u32;
 use crate::src::flags::flags::V8_FLAGS;
@@ -15,7 +14,6 @@ use crate::src::wasm::value_type::{
     CanonicalTypeIndex, CanonicalValueType, ModuleTypeIndex, ValueType, ValueTypeBase, generic_kind,
 };
 use crate::src::wasm::wasm_limits::V8_MAX_WASM_STRUCT_FIELDS;
-use crate::src::wasm::wasm_module::WasmModuleSignatureStorage;
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -23,7 +21,7 @@ use crate::src::zone::zone::Zone;
 pub struct StructTypeBase {
     pub field_count: u16,
     pub is_descriptor: bool,
-    pub is_shared: StrongAlias<SharedFlagTag, bool>,
+    pub is_shared: SharedFlag,
     pub field_offsets: *mut u32,
     pub reps: *const ValueTypeBase,
     pub mutabilities: *const bool,
@@ -33,11 +31,11 @@ const _: () = assert!(V8_MAX_WASM_STRUCT_FIELDS < u16::MAX as usize);
 /// For incrementally building StructTypes.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StructTypeBaseBuilderImpl<Subclass, ValueTypeSubclass, SignatureStorageOrZone> {
+pub struct BuilderImpl<Subclass, ValueTypeSubclass, SignatureStorageOrZone> {
     pub storage: *mut SignatureStorageOrZone,
     pub field_count: u32,
     pub is_descriptor: bool,
-    pub is_shared: StrongAlias<SharedFlagTag, bool>,
+    pub is_shared: SharedFlag,
     pub cursor: u32,
     pub field_offsets: *mut u32,
     pub buffer: *mut ValueTypeSubclass,
@@ -52,14 +50,9 @@ pub enum ComputeOffsets {
     UseProvidedOffsets = 0,
 }
 
-impl<Subclass: Copy, ValueTypeSubclass: Copy> StructTypeBaseBuilderImpl<Subclass, ValueTypeSubclass, Zone> {
+impl<Subclass: Copy, ValueTypeSubclass: Copy> BuilderImpl<Subclass, ValueTypeSubclass, Zone> {
     #[inline]
-    pub unsafe fn new(
-        storage: *mut Zone,
-        field_count: u32,
-        is_descriptor: bool,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
-    ) -> Self {
+    pub unsafe fn new(storage: *mut Zone, field_count: u32, is_descriptor: bool, is_shared: SharedFlag) -> Self {
         let mut this = Self {
             storage,
             field_count,
@@ -109,7 +102,7 @@ impl<Subclass: Copy, ValueTypeSubclass: Copy> StructTypeBaseBuilderImpl<Subclass
 }
 
 impl<Subclass: Copy, ValueTypeSubclass: Copy, SignatureStorageOrZone: Copy>
-    StructTypeBaseBuilderImpl<Subclass, ValueTypeSubclass, SignatureStorageOrZone>
+    BuilderImpl<Subclass, ValueTypeSubclass, SignatureStorageOrZone>
 {
     #[inline]
     pub unsafe fn add_field(this: *mut Self, type_: ValueTypeSubclass, mutability: bool, offset: u32) {
@@ -137,7 +130,7 @@ impl StructTypeBase {
         reps: *const ValueTypeBase,
         mutabilities: *const bool,
         is_descriptor: bool,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
+        is_shared: SharedFlag,
     ) -> Self {
         Self { field_count: field_count as u16, is_descriptor, is_shared, field_offsets, reps, mutabilities }
     }
@@ -146,7 +139,7 @@ impl StructTypeBase {
     pub unsafe fn is_descriptor(this: *const Self) -> bool { (*this).is_descriptor }
 
     #[inline]
-    pub unsafe fn is_shared(this: *const Self) -> StrongAlias<SharedFlagTag, bool> { (*this).is_shared }
+    pub unsafe fn is_shared(this: *const Self) -> SharedFlag { (*this).is_shared }
 
     #[inline]
     pub unsafe fn field_count(this: *const Self) -> u32 { (*this).field_count as u32 }
@@ -171,7 +164,7 @@ impl StructTypeBase {
     #[inline]
     pub unsafe fn field_offset(this: *const Self, index: u32) -> u32 {
         if index == 0 {
-            if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+            if V8_FLAGS.wasm_merged_descriptors.to_bool() {
                 return 0;
             }
             return if Self::is_descriptor(this) { TAGGED_SIZE } else { 0i32 } as u32;
@@ -182,7 +175,7 @@ impl StructTypeBase {
     #[inline]
     pub unsafe fn total_fields_size(this: *const Self) -> u32 {
         if Self::field_count(this) == 0 {
-            if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+            if V8_FLAGS.wasm_merged_descriptors.to_bool() {
                 return 0;
             }
             return if Self::is_descriptor(this) { TAGGED_SIZE } else { 0i32 } as u32;
@@ -191,19 +184,11 @@ impl StructTypeBase {
     }
 
     #[inline]
-    pub unsafe fn align(
-        this: *mut Self,
-        offset: u32,
-        alignment: u32,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
-    ) -> u32 {
+    pub unsafe fn align(this: *mut Self, offset: u32, alignment: u32, is_shared: SharedFlag) -> u32 {
         round_up_x_u32(
             offset,
-            alignment.min(if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const is_shared) {
-                DOUBLE_SIZE
-            } else {
-                TAGGED_SIZE
-            } as u32) as isize,
+            alignment.min(if *SharedFlag::to_bool(&raw const is_shared) { DOUBLE_SIZE } else { TAGGED_SIZE } as u32)
+                as isize,
         )
     }
 
@@ -212,13 +197,13 @@ impl StructTypeBase {
         if Self::field_count(this) == 0 {
             return;
         }
-        if Self::is_descriptor(this) && *StrongAlias::<SharedFlagTag, bool>::to_bool(&Self::is_shared(this)) {
+        if Self::is_descriptor(this) && *SharedFlag::to_bool(&Self::is_shared(this)) {
             // TODO(42204563, 403372470): Implement shared custom descriptors and
             // update the offset calculation for the first field.
             unimplemented!();
         }
         let mut offset: u32 = 0;
-        if !(*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() && Self::is_descriptor(this) {
+        if !V8_FLAGS.wasm_merged_descriptors.to_bool() && Self::is_descriptor(this) {
             // Non-merged descriptors reserve a slot.
             offset = TAGGED_SIZE as u32;
         }
@@ -279,13 +264,16 @@ impl StructTypeBase {
     }
 }
 
-pub type StructTypeBaseBuilderImplCanonicalStructType =
-    StructTypeBaseBuilderImpl<CanonicalStructType, CanonicalValueType, Zone>;
-
-pub type StructTypeBaseBuilderImplStructTypeZone = StructTypeBaseBuilderImpl<StructType, ValueType, Zone>;
-
-pub type StructTypeBaseBuilderImplStructTypeWasmModuleSignatureStorage =
-    StructTypeBaseBuilderImpl<StructType, ValueType, WasmModuleSignatureStorage>;
+pub trait New<T>: Sized {
+    unsafe fn new(
+        field_count: u32,
+        field_offsets: *mut u32,
+        reps: *const T,
+        mutabilities: *const bool,
+        is_descriptor: bool,
+        is_shared: SharedFlag,
+    ) -> Self;
+}
 
 /// Module-relative type indices.
 #[repr(C)]
@@ -302,7 +290,7 @@ impl StructType {
         reps: *const ValueType,
         mutabilities: *const bool,
         is_descriptor: bool,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
+        is_shared: SharedFlag,
     ) -> Self {
         Self {
             base: StructTypeBase::new(
@@ -328,30 +316,7 @@ impl StructType {
     }
 }
 
-pub trait New<T>: Sized {
-    unsafe fn new(
-        field_count: u32,
-        field_offsets: *mut u32,
-        reps: *const T,
-        mutabilities: *const bool,
-        is_descriptor: bool,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
-    ) -> Self;
-}
-
-impl New<ValueType> for StructType {
-    #[inline(always)]
-    unsafe fn new(
-        field_count: u32,
-        field_offsets: *mut u32,
-        reps: *const ValueType,
-        mutabilities: *const bool,
-        is_descriptor: bool,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
-    ) -> Self {
-        StructType::new(field_count, field_offsets, reps, mutabilities, is_descriptor, is_shared)
-    }
-}
+rt::forward!(StructType as New<ValueType>: new(field_count: u32, field_offsets: *mut u32, reps: *const ValueType, mutabilities: *const bool, is_descriptor: bool, is_shared: SharedFlag) -> Self = Self::new);
 
 /// Canonicalized type indices.
 #[repr(C)]
@@ -368,7 +333,7 @@ impl CanonicalStructType {
         reps: *const CanonicalValueType,
         mutabilities: *const bool,
         is_descriptor: bool,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
+        is_shared: SharedFlag,
     ) -> Self {
         Self {
             base: StructTypeBase::new(
@@ -394,38 +359,24 @@ impl CanonicalStructType {
     }
 }
 
-impl New<CanonicalValueType> for CanonicalStructType {
-    #[inline(always)]
-    unsafe fn new(
-        field_count: u32,
-        field_offsets: *mut u32,
-        reps: *const CanonicalValueType,
-        mutabilities: *const bool,
-        is_descriptor: bool,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
-    ) -> Self {
-        CanonicalStructType::new(field_count, field_offsets, reps, mutabilities, is_descriptor, is_shared)
-    }
-}
+rt::forward!(CanonicalStructType as New<CanonicalValueType>: new(field_count: u32, field_offsets: *mut u32, reps: *const CanonicalValueType, mutabilities: *const bool, is_descriptor: bool, is_shared: SharedFlag) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayTypeBase {
     pub mutability: bool,
-    pub is_shared: StrongAlias<SharedFlagTag, bool>,
+    pub is_shared: SharedFlag,
 }
 
 impl ArrayTypeBase {
     #[inline]
-    pub unsafe fn new(mutability: bool, is_shared: StrongAlias<SharedFlagTag, bool>) -> Self {
-        Self { mutability, is_shared }
-    }
+    pub unsafe fn new(mutability: bool, is_shared: SharedFlag) -> Self { Self { mutability, is_shared } }
 
     #[inline]
     pub unsafe fn mutability(self) -> bool { self.mutability }
 
     #[inline]
-    pub unsafe fn is_shared(self) -> StrongAlias<SharedFlagTag, bool> { self.is_shared }
+    pub unsafe fn is_shared(self) -> SharedFlag { self.is_shared }
 }
 
 #[repr(C)]
@@ -437,7 +388,7 @@ pub struct ArrayType {
 
 impl ArrayType {
     #[inline]
-    pub unsafe fn new(rep: ValueType, mutability: bool, is_shared: StrongAlias<SharedFlagTag, bool>) -> Self {
+    pub unsafe fn new(rep: ValueType, mutability: bool, is_shared: SharedFlag) -> Self {
         Self { base: ArrayTypeBase::new(mutability, is_shared), rep }
     }
 
@@ -458,7 +409,7 @@ pub struct CanonicalArrayType {
 
 impl CanonicalArrayType {
     #[inline]
-    pub unsafe fn new(rep: CanonicalValueType, mutability: bool, is_shared: StrongAlias<SharedFlagTag, bool>) -> Self {
+    pub unsafe fn new(rep: CanonicalValueType, mutability: bool, is_shared: SharedFlag) -> Self {
         Self { base: ArrayTypeBase::new(mutability, is_shared), rep }
     }
 

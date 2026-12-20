@@ -13,7 +13,7 @@ use crate::src::compiler::turboshaft::type_inference_reducer::{
 
 impl ContextualVariableScope<Tracing, Tracing> {
     #[inline]
-    pub unsafe fn construct_from_optimized_compilation_info(this: *mut Self, args: *mut OptimizedCompilationInfo) {
+    pub unsafe fn construct(this: *mut Self, args: *mut OptimizedCompilationInfo) {
         (*this).value = Tracing::new(args);
         (*this).previous = *ContextualVariable::<Tracing, Tracing>::top();
         *ContextualVariable::<Tracing, Tracing>::top() = this;
@@ -22,7 +22,7 @@ impl ContextualVariableScope<Tracing, Tracing> {
 
 impl ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs> {
     #[inline]
-    pub unsafe fn construct_input_graph_typing(this: *mut Self, args: InputGraphTyping, args_2: OutputGraphTyping) {
+    pub unsafe fn construct(this: *mut Self, args: InputGraphTyping, args_2: OutputGraphTyping) {
         (*this).value = TypeInferenceReducerArgs::new(args, args_2);
         (*this).previous = *ContextualVariable::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::top();
         *ContextualVariable::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::top() = this;

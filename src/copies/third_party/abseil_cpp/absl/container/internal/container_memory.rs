@@ -15,17 +15,14 @@
 // From third_party/abseil-cpp/absl/container/internal/container_memory.h
 
 use crate::lib::functional::equal_to;
-use crate::lib::memory::{AllocatorU32PairRegallocLoopInfo, UniquePtrTypedSlots, allocator, allocator_traits};
+use crate::lib::memory::{AllocatorU32, allocator, allocator_traits, default_delete, unique_ptr};
 use crate::lib::new::launder;
-use crate::lib::optional::{OptionalMoveBaseVariablePairZoneVector, optional_2};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{tuple, tuple_5};
-use crate::lib::type_traits::integral_constant;
-use crate::lib::utility::{
-    PairBlockIndex, PairHeapObjectTaggedConstHeapObject, PairStringBasicStringConstHeapEntry, PairU32ConstU8, pair,
-    piecewise_construct_t,
-};
+use crate::lib::optional::OptionalVariable;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{tuple_0, tuple_1_2};
+use crate::lib::type_traits::false_type;
+use crate::lib::utility::{PairMutablePage, PairRawHashSetIteratorBool_8, pair, piecewise_construct_t};
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::hashing::hash;
 use crate::src::base::small_vector::SmallVector;
@@ -35,12 +32,9 @@ use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{BlockIndex, None_, OpIndex, V};
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::MemoryAddress;
 use crate::src::compiler::turboshaft::operations::AllocateOp;
-use crate::src::compiler::turboshaft::snapshot_table::{
-    SnapshotTableKeyKeyDataOpIndex, SnapshotTableKeyObjectField, SnapshotTableSnapshot,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{Key, SnapshotTableKeyOpIndex, SnapshotTableSnapshot};
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::ElidedStringPart;
 use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
-use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::InsertSlot;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base_page;
@@ -49,6 +43,7 @@ use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::mutable_page::{HashMutablePage, MutablePage};
 use crate::src::heap::normal_page::NormalPage;
+use crate::src::heap::slot_set::TypedSlots;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_ir::{
     Abort, AllocateElementsArray, AllocationBlock, ArgumentsElements, ArgumentsLength, AssertEscapeAnalysisElided,
@@ -132,158 +127,17 @@ use crate::src::maglev::maglev_ir::{
     UpdateJSArrayLength, ValueNode, VirtualObject, WeakMapPrototypeGet,
 };
 use crate::src::maglev::maglev_regalloc::RegallocLoopInfo;
-use crate::src::maglev::turbolev_escape_analysis::ObjectField;
+use crate::src::maglev::turbolev_escape_analysis::{CandidateStatus, ObjectField};
 use crate::src::objects::objects::{KeyEqualSafe, ObjectHasher};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
-use crate::src::objects::union::UnionCppHeapExternalObject;
+use crate::src::objects::union::UnionCppGCManagedBase;
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 use crate::src::zone::zone_allocator::ZoneAllocator;
-use crate::src::zone::zone_containers::ZoneVectorVariable;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement, EqualElementAbort, EqualElementAllocateElementsArray, EqualElementAllocationBlock,
-    EqualElementArgumentsElements, EqualElementArgumentsLength, EqualElementAssertEscapeAnalysisElided,
-    EqualElementAssertInt32, EqualElementAssertPeeled, EqualElementAssertRangeFloat64, EqualElementAssertRangeInt32,
-    EqualElementAssumeMap, EqualElementAssumeType, EqualElementBigIntBinaryOperation, EqualElementBigIntCompare,
-    EqualElementBigIntNegate, EqualElementBlockIndex, EqualElementBranchIfFloat64Compare,
-    EqualElementBranchIfFloat64IsHole, EqualElementBranchIfFloat64IsUndefinedOrHole,
-    EqualElementBranchIfFloat64ToBooleanTrue, EqualElementBranchIfHoleyFloat64ToBooleanTrue,
-    EqualElementBranchIfInt32BitwiseAndNonZero, EqualElementBranchIfInt32Compare,
-    EqualElementBranchIfInt32ToBooleanTrue, EqualElementBranchIfIntPtrToBooleanTrue, EqualElementBranchIfJSReceiver,
-    EqualElementBranchIfReferenceEqual, EqualElementBranchIfRootConstant, EqualElementBranchIfSmi,
-    EqualElementBranchIfToBooleanTrue, EqualElementBranchIfTypedArrayBounds, EqualElementBranchIfUint32Compare,
-    EqualElementBranchIfUndefinedOrNull, EqualElementBranchIfUndetectable, EqualElementBuiltinStringFromCharCode,
-    EqualElementBuiltinStringPrototypeCharCodeOrCodePointAt, EqualElementCall, EqualElementCallBuiltin,
-    EqualElementCallForwardVarargs, EqualElementCallKnownApiFunction, EqualElementCallKnownBuiltin,
-    EqualElementCallKnownJSFunction, EqualElementCallRuntime, EqualElementCallSelf, EqualElementCallWithArrayLike,
-    EqualElementCallWithSpread, EqualElementChangeFloat64ToHoleyFloat64, EqualElementChangeInt32ToFloat64,
-    EqualElementChangeInt32ToHoleyFloat64, EqualElementChangeIntPtrToFloat64, EqualElementChangeUint32ToFloat64,
-    EqualElementChangeUint32ToHoleyFloat64, EqualElementCheckCacheIndicesNotCleared, EqualElementCheckConstructResult,
-    EqualElementCheckDerivedConstructResult, EqualElementCheckDetectableCallable, EqualElementCheckDynamicValue,
-    EqualElementCheckFloat64IsSmi, EqualElementCheckFloat64SameValue, EqualElementCheckHeapObject,
-    EqualElementCheckHoleyFloat64IsSmi, EqualElementCheckHoleyFloat64NotHoleOrUndefined,
-    EqualElementCheckHomomorphicMap, EqualElementCheckInstanceType, EqualElementCheckInt32Condition,
-    EqualElementCheckInt32IsSmi, EqualElementCheckIntPtrIsSmi, EqualElementCheckJSDataViewBounds,
-    EqualElementCheckJSReceiverOrNullOrUndefined, EqualElementCheckMaglevType, EqualElementCheckMaps,
-    EqualElementCheckMapsWithAlreadyLoadedMap, EqualElementCheckMapsWithMigration,
-    EqualElementCheckMapsWithMigrationAndDeopt, EqualElementCheckNotHole, EqualElementCheckNotUndefined,
-    EqualElementCheckNumber, EqualElementCheckSmi, EqualElementCheckString, EqualElementCheckStringOrOddball,
-    EqualElementCheckStringOrStringWrapper, EqualElementCheckSymbol, EqualElementCheckTypedArrayBounds,
-    EqualElementCheckTypedArrayValid, EqualElementCheckUint32IsSmi, EqualElementCheckValue,
-    EqualElementCheckValueEqualsInt32, EqualElementCheckValueEqualsString, EqualElementCheckedFloat64ToInt32,
-    EqualElementCheckedFloat64ToSmiSizedInt32, EqualElementCheckedFloat64ToUint32,
-    EqualElementCheckedHoleyFloat64ToFloat64, EqualElementCheckedHoleyFloat64ToInt32,
-    EqualElementCheckedHoleyFloat64ToSmiSizedInt32, EqualElementCheckedHoleyFloat64ToUint32,
-    EqualElementCheckedInt32ToUint32, EqualElementCheckedIntPtrToInt32, EqualElementCheckedIntPtrToUint32,
-    EqualElementCheckedInternalizedString, EqualElementCheckedNumberOrOddballToFloat64,
-    EqualElementCheckedNumberOrOddballToHoleyFloat64, EqualElementCheckedNumberOrOddballToUint8Clamped,
-    EqualElementCheckedNumberToFloat64, EqualElementCheckedNumberToInt32, EqualElementCheckedObjectToIndex,
-    EqualElementCheckedSmiDecrement, EqualElementCheckedSmiIncrement, EqualElementCheckedSmiSizedInt32,
-    EqualElementCheckedSmiTagFloat64, EqualElementCheckedSmiTagHoleyFloat64, EqualElementCheckedSmiTagInt32,
-    EqualElementCheckedSmiTagIntPtr, EqualElementCheckedSmiTagUint32, EqualElementCheckedSmiUntag,
-    EqualElementCheckedUint32ToInt32, EqualElementCheckpointedJump, EqualElementConsStringMap,
-    EqualElementConstantGapMove, EqualElementConstruct, EqualElementConstructForwardVarargs,
-    EqualElementConstructWithSpread, EqualElementConvertHoleToUndefined, EqualElementConvertReceiver,
-    EqualElementCreateArrayLiteral, EqualElementCreateClosure, EqualElementCreateFastArrayElements,
-    EqualElementCreateFunctionContext, EqualElementCreateObjectLiteral, EqualElementCreateRegExpLiteral,
-    EqualElementCreateShallowArrayLiteral, EqualElementCreateShallowObjectLiteral, EqualElementDead,
-    EqualElementDeadValue, EqualElementDebugBreak, EqualElementDefineKeyedOwnGeneric,
-    EqualElementDefineNamedOwnGeneric, EqualElementDeleteProperty, EqualElementDeopt,
-    EqualElementEnsureWritableFastElements, EqualElementExtendPropertiesBackingStore, EqualElementFastCreateClosure,
-    EqualElementFloat64Abs, EqualElementFloat64Add, EqualElementFloat64Compare, EqualElementFloat64Constant,
-    EqualElementFloat64CountLeadingZeros, EqualElementFloat64Divide, EqualElementFloat64Exponentiate,
-    EqualElementFloat64Ieee754Binary, EqualElementFloat64Ieee754Unary, EqualElementFloat64Max, EqualElementFloat64Min,
-    EqualElementFloat64Modulus, EqualElementFloat64Multiply, EqualElementFloat64Negate, EqualElementFloat64Round,
-    EqualElementFloat64RoundToFloat32, EqualElementFloat64SameValue, EqualElementFloat64SpeculateSafeAdd,
-    EqualElementFloat64Sqrt, EqualElementFloat64Subtract, EqualElementFloat64ToBoolean,
-    EqualElementFloat64ToSilencedFloat64, EqualElementFloat64ToString, EqualElementFloat64ToTagged,
-    EqualElementFloat64ToUint8Clamped, EqualElementForInNext, EqualElementForInPrepare, EqualElementFulfillPromise,
-    EqualElementFunctionEntryStackCheck, EqualElementGapMove, EqualElementGeneratorRestoreRegister,
-    EqualElementGeneratorStore, EqualElementGenericAdd, EqualElementGenericBitwiseAnd, EqualElementGenericBitwiseNot,
-    EqualElementGenericBitwiseOr, EqualElementGenericBitwiseXor, EqualElementGenericDecrement,
-    EqualElementGenericDivide, EqualElementGenericEqual, EqualElementGenericExponentiate,
-    EqualElementGenericGreaterThan, EqualElementGenericGreaterThanOrEqual, EqualElementGenericIncrement,
-    EqualElementGenericLessThan, EqualElementGenericLessThanOrEqual, EqualElementGenericModulus,
-    EqualElementGenericMultiply, EqualElementGenericNegate, EqualElementGenericShiftLeft,
-    EqualElementGenericShiftRight, EqualElementGenericShiftRightLogical, EqualElementGenericStrictEqual,
-    EqualElementGenericSubtract, EqualElementGetContinuationPreservedEmbedderData, EqualElementGetIterator,
-    EqualElementGetKeyedGeneric, EqualElementGetSecondReturnedValue, EqualElementGetTemplateObject,
-    EqualElementHandleNoHeapWritesInterrupt, EqualElementHasInPrototypeChain, EqualElementHeapConstant,
-    EqualElementHoleyFloat64Constant, EqualElementHoleyFloat64IsUndefinedOrHole, EqualElementHoleyFloat64ToTagged,
-    EqualElementI32I32, EqualElementIdentity, EqualElementInitialValue, EqualElementInlinedAllocation_2,
-    EqualElementInt32AbsWithOverflow, EqualElementInt32Add, EqualElementInt32AddWithOverflow,
-    EqualElementInt32BitwiseAnd, EqualElementInt32BitwiseNot, EqualElementInt32BitwiseOr, EqualElementInt32BitwiseXor,
-    EqualElementInt32Compare, EqualElementInt32Constant, EqualElementInt32CountLeadingZeros,
-    EqualElementInt32Decrement, EqualElementInt32DecrementWithOverflow, EqualElementInt32Divide,
-    EqualElementInt32DivideWithOverflow, EqualElementInt32Increment, EqualElementInt32IncrementWithOverflow,
-    EqualElementInt32ModulusWithOverflow, EqualElementInt32Multiply, EqualElementInt32MultiplyOverflownBits,
-    EqualElementInt32MultiplyWithOverflow, EqualElementInt32NegateWithOverflow, EqualElementInt32ShiftLeft,
-    EqualElementInt32ShiftRight, EqualElementInt32ShiftRightLogical, EqualElementInt32Subtract,
-    EqualElementInt32SubtractWithOverflow, EqualElementInt32ToBoolean, EqualElementInt32ToNumber,
-    EqualElementInt32ToString, EqualElementInt32ToUint8Clamped, EqualElementIntPtrConstant,
-    EqualElementIntPtrToBoolean, EqualElementIntPtrToNumber, EqualElementJump, EqualElementJumpLoop,
-    EqualElementLoadContextSlot, EqualElementLoadContextSlotNoCells, EqualElementLoadDataViewByteLength,
-    EqualElementLoadDataViewDataPointer, EqualElementLoadDictionaryField,
-    EqualElementLoadDoubleConstantTypedArrayElement, EqualElementLoadDoubleDataViewElement,
-    EqualElementLoadDoubleTypedArrayElement, EqualElementLoadEnumCacheLength, EqualElementLoadFixedArrayElement,
-    EqualElementLoadFixedDoubleArrayElement, EqualElementLoadFloat64, EqualElementLoadGlobal,
-    EqualElementLoadHoleyFixedDoubleArrayElement, EqualElementLoadInt32, EqualElementLoadInt32DataViewElement,
-    EqualElementLoadNamedFromSuperGeneric, EqualElementLoadNamedGeneric,
-    EqualElementLoadSignedIntConstantTypedArrayElement, EqualElementLoadSignedIntTypedArrayElement,
-    EqualElementLoadTaggedFieldByFieldIndex, EqualElementLoadTaggedField_2, EqualElementLoadTypedArrayLength,
-    EqualElementLoadUint32DataViewElement, EqualElementLoadUnsignedIntConstantTypedArrayElement,
-    EqualElementLoadUnsignedIntTypedArrayElement, EqualElementLogicalNot, EqualElementMajorGCForCompilerTesting,
-    EqualElementMapPrototypeGet, EqualElementMapPrototypeGetInt32Key, EqualElementMaybeGrowFastElements,
-    EqualElementMemoryAddress, EqualElementMigrateMapIfNeeded, EqualElementNewConsString, EqualElementNone,
-    EqualElementNumberToString, EqualElementObjectField, EqualElementObjectIsArray, EqualElementPhi,
-    EqualElementProcessWasmArgument, EqualElementReduceInterruptBudgetForLoop,
-    EqualElementReduceInterruptBudgetForReturn, EqualElementRegisterInput, EqualElementRestLength, EqualElementRetain,
-    EqualElementReturn, EqualElementReturnedValue, EqualElementRootConstant,
-    EqualElementSetContinuationPreservedEmbedderData, EqualElementSetKeyedGeneric, EqualElementSetNamedGeneric,
-    EqualElementSetPendingMessage, EqualElementSetPrototypeHas, EqualElementSmiConstant, EqualElementSmiToString,
-    EqualElementStoreContextSlotWithWriteBarrier, EqualElementStoreDoubleConstantTypedArrayElement,
-    EqualElementStoreDoubleDataViewElement, EqualElementStoreDoubleTypedArrayElement,
-    EqualElementStoreFixedArrayElementNoWriteBarrier, EqualElementStoreFixedArrayElementWithWriteBarrier,
-    EqualElementStoreFixedDoubleArrayElement, EqualElementStoreFixedDoubleArrayHole,
-    EqualElementStoreFixedHoleyDoubleArrayElement, EqualElementStoreFloat64, EqualElementStoreFloat64ContextCell,
-    EqualElementStoreGlobal, EqualElementStoreInArrayLiteralGeneric, EqualElementStoreInt32,
-    EqualElementStoreInt32ContextCell, EqualElementStoreInt32DataViewElement,
-    EqualElementStoreIntConstantTypedArrayElement, EqualElementStoreIntTypedArrayElement, EqualElementStoreMap,
-    EqualElementStoreSmiContextCell, EqualElementStoreTaggedFieldNoWriteBarrier,
-    EqualElementStoreTaggedFieldWithWriteBarrier, EqualElementStoreTrustedPointerFieldWithWriteBarrier,
-    EqualElementStringAt, EqualElementStringConcat, EqualElementStringEqual, EqualElementStringIndexOf,
-    EqualElementStringLength, EqualElementStringLocaleCompareIntl, EqualElementStringSlice,
-    EqualElementStringSubstring, EqualElementStringTagged, EqualElementStringV, EqualElementSwitch,
-    EqualElementTaggedCountLeadingZeros, EqualElementTaggedEqual, EqualElementTaggedIndexConstant,
-    EqualElementTaggedNotEqual, EqualElementTestInstanceOf, EqualElementTestTypeOf, EqualElementTestUndetectable,
-    EqualElementThrow, EqualElementThrowIfNotCallable, EqualElementThrowIfNotSuperConstructor,
-    EqualElementThrowReferenceErrorIfTdzHole, EqualElementThrowSuperAlreadyCalledIfNotTdzHole,
-    EqualElementThrowSuperNotCalledIfTdzHole, EqualElementToBoolean, EqualElementToBooleanLogicalNot,
-    EqualElementToName, EqualElementToNumberOrNumeric, EqualElementToObject, EqualElementToString,
-    EqualElementTransitionAndStoreArrayElement, EqualElementTransitionElementsKind,
-    EqualElementTransitionElementsKindOrCheckMap, EqualElementTrap, EqualElementTruncateCheckedNumberAsSafeIntToInt32,
-    EqualElementTruncateCheckedNumberOrOddballToInt32, EqualElementTruncateFloat64AsSafeIntToInt32,
-    EqualElementTruncateFloat64ToInt32, EqualElementTruncateHoleyFloat64AsSafeIntToInt32,
-    EqualElementTruncateHoleyFloat64ToInt32, EqualElementTruncateUint32ToInt32,
-    EqualElementTruncateUnsafeNumberAsSafeIntToInt32, EqualElementTruncateUnsafeNumberOrOddballToInt32,
-    EqualElementTrustedConstant, EqualElementTurbofanStaticAssert, EqualElementU32, EqualElementUint32Constant,
-    EqualElementUint32ToNumber, EqualElementUint32ToUint8Clamped, EqualElementUnsafeFloat64ToHoleyFloat64,
-    EqualElementUnsafeFloat64ToInt32, EqualElementUnsafeHoleyFloat64ToFloat64, EqualElementUnsafeHoleyFloat64ToInt32,
-    EqualElementUnsafeInt32ToUint32, EqualElementUnsafeNumberOrOddballToFloat64,
-    EqualElementUnsafeNumberOrOddballToHoleyFloat64, EqualElementUnsafeNumberToFloat64,
-    EqualElementUnsafeSmiTagFloat64, EqualElementUnsafeSmiTagHoleyFloat64, EqualElementUnsafeSmiTagInt32,
-    EqualElementUnsafeSmiTagIntPtr, EqualElementUnsafeSmiTagUint32, EqualElementUnsafeSmiUntag,
-    EqualElementUnwrapStringWrapper, EqualElementUpdateJSArrayLength, EqualElementWasmCodePointer,
-    EqualElementWeakMapPrototypeGet, HashElementBasePage, HashElementBlockIndex, HashElementHashEqHash,
-    HashElementHashEqHash_10, HashElementHashEqHash_15, HashElementHashEqHash_16, HashElementHashEqHash_17,
-    HashElementHashEqHash_18, HashElementHashEqHash_19, HashElementHashEqHash_20, HashElementHashEqHash_21,
-    HashElementHashEqHash_22, HashElementHashEqHash_23, HashElementHashEqHash_24, HashElementHashEqHash_25,
-    HashElementHashEqHash_4, HashElementHashEqHash_5, HashElementHashEqHash_6, HashElementHashEqHash_7,
-    HashElementHashEqHash_8, HashElementHashEqHash_9, HashElementI32Hash, HashElementMemoryAddress,
-    HashElementMutablePage, HashElementNone, HashElementObjectField, HashElementObjectHasher, HashElementOpIndexHash,
-    HashElementOpIndexPairHash, HashElementStringHash, HashElementString_2, HashElementU32, HashElementUsizeHash,
-    HashElementWasmCodePointer, HashKeyAbort, HashKeyAllocateElementsArray, HashKeyAllocateOp, HashKeyAllocationBlock,
-    HashKeyArgumentsElements, HashKeyArgumentsLength, HashKeyAssertInt32, HashKeyAssertPeeled,
+    EqualElement, EqualElementNone, EqualElementString_2, HashElement, HashElementNone, HashElementOpIndex,
+    HashElementString_2, HashKey, HashKeyAbort, HashKeyAllocateElementsArray, HashKeyAllocateOp,
+    HashKeyAllocationBlock, HashKeyArgumentsElements, HashKeyArgumentsLength, HashKeyAssertInt32, HashKeyAssertPeeled,
     HashKeyAssertRangeFloat64, HashKeyAssertRangeInt32, HashKeyAssumeMap, HashKeyAssumeType, HashKeyAstRawString,
     HashKeyBasePage, HashKeyBasicBlock, HashKeyBasicBlock_2, HashKeyBigIntBinaryOperation, HashKeyBigIntCompare,
     HashKeyBigIntNegate, HashKeyBlock, HashKeyBlockIndex, HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64IsHole,
@@ -338,33 +192,33 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyGenericShiftRight, HashKeyGenericShiftRightLogical, HashKeyGenericStrictEqual, HashKeyGenericSubtract,
     HashKeyGetContinuationPreservedEmbedderData, HashKeyGetIterator, HashKeyGetKeyedGeneric,
     HashKeyGetSecondReturnedValue, HashKeyGetTemplateObject, HashKeyHandleNoHeapWritesInterrupt,
-    HashKeyHasInPrototypeChain, HashKeyHeapConstant, HashKeyHeapObject, HashKeyHeapObjectHeader,
-    HashKeyHeapObjectHeader_2, HashKeyHeapObjectHeader_3, HashKeyHoleyFloat64Constant,
-    HashKeyHoleyFloat64IsUndefinedOrHole, HashKeyHoleyFloat64ToTagged, HashKeyI32I32, HashKeyIdentity,
-    HashKeyInitialValue, HashKeyInlinedAllocation, HashKeyInstruction, HashKeyInt32AbsWithOverflow, HashKeyInt32Add,
-    HashKeyInt32AddWithOverflow, HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseNot, HashKeyInt32BitwiseOr,
-    HashKeyInt32BitwiseXor, HashKeyInt32Compare, HashKeyInt32Constant, HashKeyInt32CountLeadingZeros,
-    HashKeyInt32Decrement, HashKeyInt32DecrementWithOverflow, HashKeyInt32Divide, HashKeyInt32DivideWithOverflow,
-    HashKeyInt32Increment, HashKeyInt32IncrementWithOverflow, HashKeyInt32ModulusWithOverflow, HashKeyInt32Multiply,
-    HashKeyInt32MultiplyOverflownBits, HashKeyInt32MultiplyWithOverflow, HashKeyInt32NegateWithOverflow,
-    HashKeyInt32ShiftLeft, HashKeyInt32ShiftRight, HashKeyInt32ShiftRightLogical, HashKeyInt32Subtract,
-    HashKeyInt32SubtractWithOverflow, HashKeyInt32ToBoolean, HashKeyInt32ToNumber, HashKeyInt32ToString,
-    HashKeyInt32ToUint8Clamped, HashKeyIntPtrConstant, HashKeyIntPtrToBoolean, HashKeyIntPtrToNumber, HashKeyIsolate,
-    HashKeyJSObject, HashKeyJump, HashKeyJumpLoop, HashKeyLoadContextSlot, HashKeyLoadContextSlotNoCells,
-    HashKeyLoadDataViewByteLength, HashKeyLoadDataViewDataPointer, HashKeyLoadDictionaryField,
-    HashKeyLoadDoubleConstantTypedArrayElement, HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleTypedArrayElement,
-    HashKeyLoadEnumCacheLength, HashKeyLoadFixedArrayElement, HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFloat64,
-    HashKeyLoadGlobal, HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadInt32, HashKeyLoadInt32DataViewElement,
+    HashKeyHasInPrototypeChain, HashKeyHeapConstant, HashKeyHeapObjectHeader, HashKeyHeapObjectHeader_2,
+    HashKeyHeapObjectHeader_3, HashKeyHoleyFloat64Constant, HashKeyHoleyFloat64IsUndefinedOrHole,
+    HashKeyHoleyFloat64ToTagged, HashKeyI32I32, HashKeyIdentity, HashKeyInitialValue, HashKeyInlinedAllocation,
+    HashKeyInstruction, HashKeyInt32AbsWithOverflow, HashKeyInt32Add, HashKeyInt32AddWithOverflow,
+    HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseNot, HashKeyInt32BitwiseOr, HashKeyInt32BitwiseXor, HashKeyInt32Compare,
+    HashKeyInt32Constant, HashKeyInt32CountLeadingZeros, HashKeyInt32Decrement, HashKeyInt32DecrementWithOverflow,
+    HashKeyInt32Divide, HashKeyInt32DivideWithOverflow, HashKeyInt32Increment, HashKeyInt32IncrementWithOverflow,
+    HashKeyInt32ModulusWithOverflow, HashKeyInt32Multiply, HashKeyInt32MultiplyOverflownBits,
+    HashKeyInt32MultiplyWithOverflow, HashKeyInt32NegateWithOverflow, HashKeyInt32ShiftLeft, HashKeyInt32ShiftRight,
+    HashKeyInt32ShiftRightLogical, HashKeyInt32Subtract, HashKeyInt32SubtractWithOverflow, HashKeyInt32ToBoolean,
+    HashKeyInt32ToNumber, HashKeyInt32ToString, HashKeyInt32ToUint8Clamped, HashKeyIntPtrConstant,
+    HashKeyIntPtrToBoolean, HashKeyIntPtrToNumber, HashKeyIsolate, HashKeyJSObject, HashKeyJump, HashKeyJumpLoop,
+    HashKeyLoadContextSlot, HashKeyLoadContextSlotNoCells, HashKeyLoadDataViewByteLength,
+    HashKeyLoadDataViewDataPointer, HashKeyLoadDictionaryField, HashKeyLoadDoubleConstantTypedArrayElement,
+    HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleTypedArrayElement, HashKeyLoadEnumCacheLength,
+    HashKeyLoadFixedArrayElement, HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFloat64, HashKeyLoadGlobal,
+    HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadInt32, HashKeyLoadInt32DataViewElement,
     HashKeyLoadNamedFromSuperGeneric, HashKeyLoadNamedGeneric, HashKeyLoadSignedIntConstantTypedArrayElement,
     HashKeyLoadSignedIntTypedArrayElement, HashKeyLoadTaggedField, HashKeyLoadTaggedFieldByFieldIndex,
     HashKeyLoadTaggedField_2, HashKeyLoadTypedArrayLength, HashKeyLoadUint32DataViewElement,
     HashKeyLoadUnsignedIntConstantTypedArrayElement, HashKeyLoadUnsignedIntTypedArrayElement, HashKeyLogicalNot,
     HashKeyMajorGCForCompilerTesting, HashKeyMapPrototypeGet, HashKeyMapPrototypeGetInt32Key,
-    HashKeyMaybeGrowFastElements, HashKeyMemoryAddress, HashKeyMigrateMapIfNeeded, HashKeyMutablePage,
-    HashKeyNewConsString, HashKeyNodeBase, HashKeyNone, HashKeyNormalPage, HashKeyNumberToString, HashKeyObjectField,
-    HashKeyObjectIsArray, HashKeyOpIndex, HashKeyOpIndexPair, HashKeyPackNode, HashKeyPhi, HashKeyPhi_2,
-    HashKeyProcessWasmArgument, HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForReturn,
-    HashKeyRegisterInput, HashKeyRestLength, HashKeyRetain, HashKeyReturn, HashKeyReturnedValue, HashKeyRootConstant,
+    HashKeyMaybeGrowFastElements, HashKeyMemoryAddress, HashKeyMigrateMapIfNeeded, HashKeyNewConsString,
+    HashKeyNodeBase, HashKeyNone, HashKeyNormalPage, HashKeyNumberToString, HashKeyObjectField, HashKeyObjectIsArray,
+    HashKeyOpIndex, HashKeyOpIndexPair, HashKeyPackNode, HashKeyPhi, HashKeyPhi_2, HashKeyProcessWasmArgument,
+    HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForReturn, HashKeyRegisterInput,
+    HashKeyRestLength, HashKeyRetain, HashKeyReturn, HashKeyReturnedValue, HashKeyRootConstant,
     HashKeySetContinuationPreservedEmbedderData, HashKeySetKeyedGeneric, HashKeySetNamedGeneric,
     HashKeySetPendingMessage, HashKeySetPrototypeHas, HashKeySmiConstant, HashKeySmiToString,
     HashKeyStoreContextSlotWithWriteBarrier, HashKeyStoreDoubleConstantTypedArrayElement,
@@ -375,12 +229,12 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyStoreInt32, HashKeyStoreInt32ContextCell, HashKeyStoreInt32DataViewElement,
     HashKeyStoreIntConstantTypedArrayElement, HashKeyStoreIntTypedArrayElement, HashKeyStoreMap,
     HashKeyStoreSmiContextCell, HashKeyStoreTaggedFieldNoWriteBarrier, HashKeyStoreTaggedFieldWithWriteBarrier,
-    HashKeyStoreTrustedPointerFieldWithWriteBarrier, HashKeyStr, HashKeyStringAt, HashKeyStringConcat,
-    HashKeyStringEqual, HashKeyStringIndexOf, HashKeyStringLength, HashKeyStringLocaleCompareIntl, HashKeyStringSlice,
-    HashKeyStringSubstring, HashKeyStringTagged, HashKeyStringV, HashKeyStringView, HashKeySwitch,
-    HashKeyTaggedCountLeadingZeros, HashKeyTaggedEqual, HashKeyTaggedIndexConstant, HashKeyTaggedNotEqual,
-    HashKeyTestInstanceOf, HashKeyTestTypeOf, HashKeyTestUndetectable, HashKeyThrow, HashKeyThrowIfNotCallable,
-    HashKeyThrowIfNotSuperConstructor, HashKeyThrowReferenceErrorIfTdzHole, HashKeyThrowSuperAlreadyCalledIfNotTdzHole,
+    HashKeyStoreTrustedPointerFieldWithWriteBarrier, HashKeyStringAt, HashKeyStringConcat, HashKeyStringEqual,
+    HashKeyStringIndexOf, HashKeyStringLength, HashKeyStringLocaleCompareIntl, HashKeyStringSlice,
+    HashKeyStringSubstring, HashKeyStringTagged, HashKeyStringV, HashKeySwitch, HashKeyTaggedCountLeadingZeros,
+    HashKeyTaggedEqual, HashKeyTaggedIndexConstant, HashKeyTaggedNotEqual, HashKeyTestInstanceOf, HashKeyTestTypeOf,
+    HashKeyTestUndetectable, HashKeyThrow, HashKeyThrowIfNotCallable, HashKeyThrowIfNotSuperConstructor,
+    HashKeyThrowReferenceErrorIfTdzHole, HashKeyThrowSuperAlreadyCalledIfNotTdzHole,
     HashKeyThrowSuperNotCalledIfTdzHole, HashKeyToBoolean, HashKeyToBooleanLogicalNot, HashKeyToName,
     HashKeyToNumberOrNumeric, HashKeyToObject, HashKeyToString, HashKeyTransitionAndStoreArrayElement,
     HashKeyTransitionElementsKind, HashKeyTransitionElementsKindOrCheckMap, HashKeyTrap,
@@ -394,17 +248,16 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyUnsafeNumberToFloat64, HashKeyUnsafeSmiTagFloat64, HashKeyUnsafeSmiTagHoleyFloat64,
     HashKeyUnsafeSmiTagInt32, HashKeyUnsafeSmiTagIntPtr, HashKeyUnsafeSmiTagUint32, HashKeyUnsafeSmiUntag,
     HashKeyUnwrapStringWrapper, HashKeyUpdateJSArrayLength, HashKeyUsize, HashKeyValueNode, HashKeyVirtualObject,
-    HashKeyVirtualObject_2, HashKeyWasmCodePointer, HashKeyWeakMapPrototypeGet, MapSlotPolicyU8, MapSlotPolicyVariable,
-    MapSlotTypeU8, MapSlotTypeVariable, is_destruction_trivial, map_slot_policy, map_slot_type, pair_const_first,
+    HashKeyVirtualObject_2, HashKeyWasmCodePointer, HashKeyWeakMapPrototypeGet, is_destruction_trivial,
+    map_slot_policy, map_slot_type, pair_const_first,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
     HashEqEq, HashEqHash, StringEq, StringHash,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetEmplaceDecomposableValueNodePtrFlatHashSetPolicy, RawHashSetIteratorI32FlatHashSetPolicy,
-    RawHashSetIteratorValueNodePtrFlatHashSetPolicy,
+    EmplaceDecomposable, RawHashSetIteratorValueNodeFlatHashSetPolicy, RawHashSetValueNodeValueNodeFlatHashSetPolicy,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashOpIndex, HashWithSeed};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed};
 
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
@@ -416,48 +269,42 @@ pub struct AlignedType4 {
 }
 
 /// A helper function for implementing apply() in map policies.
-pub unsafe fn decompose_pair_str(
-    f: EqualElement<*const i8, StringEq>,
-    p: *mut PairStringBasicStringConstHeapEntry,
-) -> bool {
+pub unsafe fn decompose_pair_str(f: EqualElement<*const i8, StringEq>, p: *mut pair<string, *mut HeapEntry>) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    f.call_str(pair_const_first::<basic_string<i8>, *mut HeapEntry>(p), &raw const (*p).first, &raw mut (*p).second)
+    f.call(pair_const_first::<string, *mut HeapEntry>(p), &raw const (*p).first, &raw mut (*p).second)
 }
 
 pub unsafe fn decompose_pair_heap_object(
     f: EqualElement<TaggedHeapObject, KeyEqualSafe>,
-    p: *mut PairHeapObjectTaggedConstHeapObject,
+    p: *mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
 ) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    f.call_heap_object(
+    f.call(
         *pair_const_first::<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>(p),
         &raw const (*p).first,
         &raw mut (*p).second,
     )
 }
 
-pub unsafe fn decompose_pair_mutable_page(
-    f: HashElementMutablePage,
-    p: *mut pair<*mut MutablePage, UniquePtrTypedSlots>,
-) -> usize {
+pub unsafe fn decompose_pair_mutable_page(f: HashElement<HashMutablePage, false, 8>, p: *mut PairMutablePage) -> usize {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    f.call_mutable_page_mutable_page_ptr(
-        *pair_const_first::<*mut MutablePage, UniquePtrTypedSlots>(p),
+    f.call(
+        *pair_const_first::<*mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>>(p),
         &raw const (*p).first,
         &raw mut (*p).second,
     )
 }
 
 pub unsafe fn decompose_pair_object_hasher(
-    f: HashElementObjectHasher,
-    p: *mut PairHeapObjectTaggedConstHeapObject,
+    f: HashElement<ObjectHasher, false, 8>,
+    p: *mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
 ) -> usize {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    f.call_heap_object_heap_object(
+    f.call_no_is_absl(
         *pair_const_first::<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>(p),
         &raw const (*p).first,
         &raw mut (*p).second,
@@ -465,90 +312,94 @@ pub unsafe fn decompose_pair_object_hasher(
 }
 
 /// A helper function for implementing apply() in set policies.
-pub unsafe fn decompose_value_string(f: EqualElementStringTagged, arg: *mut Tagged<String>) -> bool {
+pub unsafe fn decompose_value_string(f: EqualElement<Tagged<String>, KeyEqualSafe>, arg: *mut Tagged<String>) -> bool {
     let key = arg as *const Tagged<String>;
     f.call_key_equal_safe(*key, arg)
 }
 
-pub unsafe fn decompose_value_i32(f: *mut HashElementI32Hash, arg: *mut i32) -> usize {
+pub unsafe fn decompose_value_i32(f: *mut HashElement<Hash<i32>, true, 0>, arg: *mut i32) -> usize {
     let key = arg as *const i32;
-    HashElementI32Hash::call_i32_i32_ref(f, *key, arg)
+    HashElement::<Hash<i32>, true, 0>::call_0_i32(f, *key, arg)
 }
 
-pub unsafe fn decompose_value_u32(f: *mut HashElementU32, arg: *mut u32) -> usize {
+pub unsafe fn decompose_value_u32(f: *mut HashElement<Hash<u32>, true, 0>, arg: *mut u32) -> usize {
     let key = arg as *const u32;
-    HashElementU32::call_u32_u32_ref(f, *key, arg)
+    HashElement::<Hash<u32>, true, 0>::call_0_u32(f, *key, arg)
 }
 
-pub unsafe fn decompose_value_object_hasher_string(f: HashElementObjectHasher, arg: *mut Tagged<String>) -> usize {
+pub unsafe fn decompose_value_object_hasher_string(
+    f: HashElement<ObjectHasher, false, 8>,
+    arg: *mut Tagged<String>,
+) -> usize {
     let key = arg as *const Tagged<String>;
-    f.call_string(*key, arg)
+    f.call_8_string(*key, arg)
 }
 
 pub unsafe fn decompose_value_object_hasher_js_object(
-    f: HashElementObjectHasher,
-    arg: *mut TaggedUnion<UnionCppHeapExternalObject>,
+    f: HashElement<ObjectHasher, false, 8>,
+    arg: *mut TaggedUnion<UnionCppGCManagedBase>,
 ) -> usize {
-    let key = arg as *const TaggedUnion<UnionCppHeapExternalObject>;
-    f.call_js_object_js_object(*key, arg)
+    let key = arg as *const TaggedUnion<UnionCppGCManagedBase>;
+    f.call_8_js_object(*key, arg)
 }
 
-pub unsafe fn decompose_value_insert_slot(
-    f: *mut InsertSlot,
-    arg: *mut i32,
-) -> pair<RawHashSetIteratorI32FlatHashSetPolicy, bool> {
+pub unsafe fn decompose_value_insert_slot(f: *mut InsertSlot, arg: *mut i32) -> PairRawHashSetIteratorBool_8 {
     let key = arg as *const i32;
     InsertSlot::call(f, key, arg)
 }
 
 pub unsafe fn decompose_value_emplace_decomposable(
-    f: *mut RawHashSetEmplaceDecomposableValueNodePtrFlatHashSetPolicy,
+    f: *mut EmplaceDecomposable<RawHashSetValueNodeValueNodeFlatHashSetPolicy>,
     arg: *const *mut Phi,
-) -> pair<RawHashSetIteratorValueNodePtrFlatHashSetPolicy, bool> {
+) -> pair<RawHashSetIteratorValueNodeFlatHashSetPolicy, bool> {
     let key = arg;
-    RawHashSetEmplaceDecomposableValueNodePtrFlatHashSetPolicy::call_value_node(f, key, arg)
+    EmplaceDecomposable::<RawHashSetValueNodeValueNodeFlatHashSetPolicy>::call_hash_eq_eq(f, key, arg)
 }
 
 /// Whether pair<const K, V> and pair<K, V> are layout-compatible. If they are,
 /// then it is safe to store them in a union and read from either.
 pub const IS_LAYOUT_COMPATIBLE_VALUE: bool = true;
 
-impl MapSlotPolicyU8 {
+impl map_slot_policy<u32, SmallVector<u8, 8>> {
     #[inline]
-    pub unsafe fn element(slot: *mut MapSlotTypeU8) -> *mut PairU32ConstU8 { &raw mut (*slot).value }
+    pub unsafe fn element_mut(slot: *mut map_slot_type<u32, SmallVector<u8, 8>>) -> *mut pair<u32, SmallVector<u8, 8>> {
+        &raw mut (*slot).value
+    }
 
     #[inline]
-    pub unsafe fn element_2(slot: *const MapSlotTypeU8) -> *const PairU32ConstU8 { &raw const (*slot).value }
+    pub unsafe fn element(slot: *const map_slot_type<u32, SmallVector<u8, 8>>) -> *const pair<u32, SmallVector<u8, 8>> {
+        &raw const (*slot).value
+    }
 
     #[inline]
-    pub unsafe fn key(slot: *const MapSlotTypeU8) -> *const u32 {
+    pub unsafe fn key(slot: *const map_slot_type<u32, SmallVector<u8, 8>>) -> *const u32 {
         if IS_LAYOUT_COMPATIBLE_VALUE { (*slot).key() } else { &raw const (*slot).value.first }
     }
 
     #[inline]
     pub unsafe fn construct_ptr_u32(
-        alloc_: *mut allocator<PairU32ConstU8>,
-        slot: *mut MapSlotTypeU8,
+        alloc_: *mut AllocatorU32,
+        slot: *mut map_slot_type<u32, SmallVector<u8, 8>>,
         args: *const piecewise_construct_t,
-        args_4: *mut tuple<*mut u32>,
-        args_5: *mut tuple_5,
+        args_2: *mut tuple_1_2<*mut u32>,
+        args_3: *mut tuple_0,
     ) {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<PairU32ConstU8>>::construct_u32_pair_allocator_ref(
+            allocator_traits::<AllocatorU32>::construct_u32_pair(
                 *alloc_,
                 (*slot).mutable_value(),
                 *args,
-                *args_4,
-                *args_5,
+                *args_2,
+                *args_3,
             );
         } else {
-            allocator_traits::<allocator<PairU32ConstU8>>::construct_u32_pair_allocator_ref(
+            allocator_traits::<AllocatorU32>::construct_u32_pair(
                 *alloc_,
                 &raw mut (*slot).value,
                 *args,
-                *args_4,
-                *args_5,
+                *args_2,
+                *args_3,
             );
         }
     }
@@ -556,81 +407,197 @@ impl MapSlotPolicyU8 {
     /// Construct this slot by moving from another slot.
     #[inline]
     pub unsafe fn construct(
-        alloc_: *mut allocator<PairU32ConstU8>,
-        slot: *mut MapSlotTypeU8,
-        other: *mut MapSlotTypeU8,
+        alloc_: *mut AllocatorU32,
+        slot: *mut map_slot_type<u32, SmallVector<u8, 8>>,
+        other: *mut map_slot_type<u32, SmallVector<u8, 8>>,
     ) {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<PairU32ConstU8>>::construct_ref_4::<
-                allocator<PairU32ConstU8>,
-                PairU32ConstU8,
-                *mut PairU32ConstU8,
+            allocator_traits::<AllocatorU32>::construct_ref_5::<
+                AllocatorU32,
+                pair<u32, SmallVector<u8, 8>>,
+                *mut pair<u32, SmallVector<u8, 8>>,
                 0,
-                { INLINE_SIZE_8 },
             >(*alloc_, (*slot).mutable_value(), (*other).mutable_value());
         } else {
-            allocator_traits::<allocator<PairU32ConstU8>>::construct_ref_4::<
-                allocator<PairU32ConstU8>,
-                PairU32ConstU8,
-                *mut PairU32ConstU8,
+            allocator_traits::<AllocatorU32>::construct_ref_5::<
+                AllocatorU32,
+                pair<u32, SmallVector<u8, 8>>,
+                *mut pair<u32, SmallVector<u8, 8>>,
                 0,
-                { INLINE_SIZE_8 },
             >(*alloc_, &raw mut (*slot).value, &raw mut (*other).value);
         }
     }
 }
 
-impl MapSlotPolicyVariable {
+impl map_slot_policy<*const AllocateOp, *const AllocateOp> {
+    #[inline]
+    pub unsafe fn construct_ptr(
+        alloc_: *mut ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>,
+        slot: *mut map_slot_type<*const AllocateOp, *const AllocateOp>,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1_2<*mut *const AllocateOp>,
+        args_3: *mut tuple_0,
+    ) {
+        Self::emplace(slot);
+        if IS_LAYOUT_COMPATIBLE_VALUE {
+            allocator_traits::<ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>>::construct(
+                alloc_,
+                (*slot).mutable_value(),
+                *args,
+                *args_2,
+                *args_3,
+            );
+        } else {
+            allocator_traits::<ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>>::construct(
+                alloc_,
+                &raw mut (*slot).value,
+                *args,
+                *args_2,
+                *args_3,
+            );
+        }
+    }
+}
+
+impl map_slot_policy<*const AllocateOp, u32> {
+    #[inline]
+    pub unsafe fn construct_ptr(
+        alloc_: *mut ZoneAllocator<pair<*const AllocateOp, u32>>,
+        slot: *mut map_slot_type<*const AllocateOp, u32>,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1_2<*mut *const AllocateOp>,
+        args_3: *mut tuple_0,
+    ) {
+        Self::emplace(slot);
+        if IS_LAYOUT_COMPATIBLE_VALUE {
+            allocator_traits::<ZoneAllocator<pair<*const AllocateOp, u32>>>::construct_ref_tuple::<
+                *mut ZoneAllocator<pair<*const AllocateOp, u32>>,
+                *const AllocateOp,
+            >(alloc_, (*slot).mutable_value(), *args, *args_2, *args_3);
+        } else {
+            allocator_traits::<ZoneAllocator<pair<*const AllocateOp, u32>>>::construct_ref_tuple::<
+                *mut ZoneAllocator<pair<*const AllocateOp, u32>>,
+                *const AllocateOp,
+            >(alloc_, &raw mut (*slot).value, *args, *args_2, *args_3);
+        }
+    }
+}
+
+impl map_slot_policy<*mut InlinedAllocation, CandidateStatus> {
+    #[inline]
+    pub unsafe fn construct_ptr(
+        alloc_: *mut ZoneAllocator<pair<*mut InlinedAllocation, CandidateStatus>>,
+        slot: *mut map_slot_type<*mut InlinedAllocation, CandidateStatus>,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1_2<*mut *mut InlinedAllocation>,
+        args_3: *mut tuple_0,
+    ) {
+        Self::emplace(slot);
+        if IS_LAYOUT_COMPATIBLE_VALUE {
+            allocator_traits::<ZoneAllocator<pair<*mut InlinedAllocation, CandidateStatus>>>::construct(
+                alloc_,
+                (*slot).mutable_value(),
+                *args,
+                *args_2,
+                *args_3,
+            );
+        } else {
+            allocator_traits::<ZoneAllocator<pair<*mut InlinedAllocation, CandidateStatus>>>::construct(
+                alloc_,
+                &raw mut (*slot).value,
+                *args,
+                *args_2,
+                *args_3,
+            );
+        }
+    }
+}
+
+impl map_slot_policy<*mut ValueNode, *mut ValueNode> {
+    #[inline]
+    pub unsafe fn construct_ptr_value_node(
+        alloc_: *mut ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>,
+        slot: *mut map_slot_type<*mut ValueNode, *mut ValueNode>,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1_2<*mut *mut Phi>,
+        args_3: *mut tuple_0,
+    ) {
+        Self::emplace(slot);
+        if IS_LAYOUT_COMPATIBLE_VALUE {
+            allocator_traits::<ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>>::construct(
+                alloc_,
+                (*slot).mutable_value(),
+                *args,
+                *args_2,
+                *args_3,
+            );
+        } else {
+            allocator_traits::<ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>>::construct(
+                alloc_,
+                &raw mut (*slot).value,
+                *args,
+                *args_2,
+                *args_3,
+            );
+        }
+    }
+}
+
+impl map_slot_policy<BlockIndex, OptionalVariable> {
     #[inline]
     pub unsafe fn destroy_block_index(
-        alloc_: *mut ZoneAllocator<PairBlockIndex>,
-        slot: *mut MapSlotTypeVariable,
-    ) -> integral_constant<bool> {
+        alloc_: *mut ZoneAllocator<pair<BlockIndex, OptionalVariable>>,
+        slot: *mut map_slot_type<BlockIndex, OptionalVariable>,
+    ) -> false_type {
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<PairBlockIndex>>::destroy_block_index(alloc_, (*slot).mutable_value());
+            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::destroy(
+                alloc_,
+                (*slot).mutable_value(),
+            );
         } else {
-            allocator_traits::<ZoneAllocator<PairBlockIndex>>::destroy_block_index(alloc_, &raw mut (*slot).value);
+            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::destroy(
+                alloc_,
+                &raw mut (*slot).value,
+            );
         }
         is_destruction_trivial()
     }
 
     #[inline]
     pub unsafe fn transfer_block_index(
-        alloc_: *mut ZoneAllocator<PairBlockIndex>,
-        new_slot: *mut MapSlotTypeVariable,
-        old_slot: *mut MapSlotTypeVariable,
-    ) -> integral_constant<bool> {
+        alloc_: *mut ZoneAllocator<pair<BlockIndex, OptionalVariable>>,
+        new_slot: *mut map_slot_type<BlockIndex, OptionalVariable>,
+        old_slot: *mut map_slot_type<BlockIndex, OptionalVariable>,
+    ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
         // but std::pair is not trivially copyable in C++23 in some standard
         // library versions.
         // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: integral_constant<bool> = rt::zeroed!(integral_constant<bool>);
+        let is_relocatable: false_type = rt::zeroed!(false_type);
         Self::emplace(new_slot);
         if is_relocatable.to_bool::<false>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
             rt::memcpy_inline(
-                launder::<*mut PairBlockIndex>(&raw mut (*new_slot).value) as *mut rt::c_void,
+                launder::<*mut pair<BlockIndex, OptionalVariable>>(&raw mut (*new_slot).value) as *mut rt::c_void,
                 &raw mut (*old_slot).value as *const rt::c_void,
-                size_of::<PairBlockIndex>(),
+                size_of::<pair<BlockIndex, OptionalVariable>>(),
             );
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<PairBlockIndex>>::construct_ref_4::<
-                *mut ZoneAllocator<PairBlockIndex>,
-                PairBlockIndex,
-                *mut PairBlockIndex,
-                0,
+            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::construct_ref_5::<
+                *mut ZoneAllocator<pair<BlockIndex, OptionalVariable>>,
+                pair<BlockIndex, OptionalVariable>,
+                *mut pair<BlockIndex, OptionalVariable>,
                 0,
             >(alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
         } else {
-            allocator_traits::<ZoneAllocator<PairBlockIndex>>::construct_ref_4::<
-                *mut ZoneAllocator<PairBlockIndex>,
-                PairBlockIndex,
-                *mut PairBlockIndex,
-                0,
+            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::construct_ref_5::<
+                *mut ZoneAllocator<pair<BlockIndex, OptionalVariable>>,
+                pair<BlockIndex, OptionalVariable>,
+                *mut pair<BlockIndex, OptionalVariable>,
                 0,
             >(alloc_, &raw mut (*new_slot).value, &raw mut (*old_slot).value);
         }
@@ -642,16 +609,16 @@ impl MapSlotPolicyVariable {
 impl map_slot_policy<u32, RegallocLoopInfo> {
     #[inline]
     pub unsafe fn transfer_u32(
-        alloc_: *mut AllocatorU32PairRegallocLoopInfo,
+        alloc_: *mut allocator<pair<u32, RegallocLoopInfo>>,
         new_slot: *mut map_slot_type<u32, RegallocLoopInfo>,
         old_slot: *mut map_slot_type<u32, RegallocLoopInfo>,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
         // but std::pair is not trivially copyable in C++23 in some standard
         // library versions.
         // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: integral_constant<bool> = rt::zeroed!(integral_constant<bool>);
+        let is_relocatable: false_type = rt::zeroed!(false_type);
         Self::emplace(new_slot);
         if is_relocatable.to_bool::<false>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
@@ -663,19 +630,17 @@ impl map_slot_policy<u32, RegallocLoopInfo> {
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<AllocatorU32PairRegallocLoopInfo>::construct_ref_4::<
-                AllocatorU32PairRegallocLoopInfo,
+            allocator_traits::<allocator<pair<u32, RegallocLoopInfo>>>::construct_ref_5::<
+                allocator<pair<u32, RegallocLoopInfo>>,
                 pair<u32, RegallocLoopInfo>,
                 *mut pair<u32, RegallocLoopInfo>,
-                0,
                 0,
             >(*alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
         } else {
-            allocator_traits::<AllocatorU32PairRegallocLoopInfo>::construct_ref_4::<
-                AllocatorU32PairRegallocLoopInfo,
+            allocator_traits::<allocator<pair<u32, RegallocLoopInfo>>>::construct_ref_5::<
+                allocator<pair<u32, RegallocLoopInfo>>,
                 pair<u32, RegallocLoopInfo>,
                 *mut pair<u32, RegallocLoopInfo>,
-                0,
                 0,
             >(*alloc_, &raw mut (*new_slot).value, &raw mut (*old_slot).value);
         }
@@ -683,7 +648,7 @@ impl map_slot_policy<u32, RegallocLoopInfo> {
     }
 }
 
-impl HashElementHashEqHash_15 {
+impl HashElement<HashEqHash<*mut Isolate>, true, 0> {
     #[inline]
     pub unsafe fn call_mutrtcvoid(this: *const Self, key: *const *mut rt::c_void) -> usize {
         // TODO(b/384509507): resolve `no header providing
@@ -697,7 +662,7 @@ impl HashElementHashEqHash_15 {
     }
 }
 
-impl HashElementHashEqHash_22 {
+impl HashElement<HashEqHash<*mut NodeBase>, true, 0> {
     #[inline]
     pub unsafe fn call_abort(this: *const Self, key: *mut Abort) -> usize {
         // TODO(b/384509507): resolve `no header providing
@@ -5481,7 +5446,7 @@ impl HashElementHashEqHash_22 {
     }
 }
 
-impl HashElementStringHash {
+impl HashElement<StringHash, true, 0> {
     #[inline]
     pub unsafe fn call_str(this: *const Self, key: *const i8) -> usize {
         // TODO(b/384509507): resolve `no header providing
@@ -5491,7 +5456,7 @@ impl HashElementStringHash {
     }
 
     #[inline]
-    pub unsafe fn call_string_string_hash(this: *const Self, key: *const basic_string<i8>) -> usize {
+    pub unsafe fn call_string(this: *const Self, key: *const string) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -5499,7 +5464,7 @@ impl HashElementStringHash {
     }
 
     #[inline]
-    pub unsafe fn call_string_view_string_hash(this: *const Self, key: basic_string_view<i8, CharTraitsI8>) -> usize {
+    pub unsafe fn call_string_view(this: *const Self, key: string_view) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -5507,9 +5472,9 @@ impl HashElementStringHash {
     }
 }
 
-impl HashElementI32Hash {
+impl HashElement<Hash<i32>, true, 0> {
     #[inline]
-    pub unsafe fn call_i32_i32_ref(this: *const Self, key: i32, p2: *mut i32) -> usize {
+    pub unsafe fn call_0_i32(this: *const Self, key: i32, p2: *mut i32) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -5521,7 +5486,7 @@ impl HashElementI32Hash {
     }
 
     #[inline]
-    pub unsafe fn call_i32_i32_hash(this: *const Self, key: i32) -> usize {
+    pub unsafe fn call_i32_hash(this: *const Self, key: i32) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -5533,9 +5498,9 @@ impl HashElementI32Hash {
     }
 }
 
-impl HashElementU32 {
+impl HashElement<Hash<u32>, true, 0> {
     #[inline]
-    pub unsafe fn call_u32_u32_ref(this: *const Self, key: u32, p2: *mut u32) -> usize {
+    pub unsafe fn call_0_u32(this: *const Self, key: u32, p2: *mut u32) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -5543,7 +5508,7 @@ impl HashElementU32 {
     }
 
     #[inline]
-    pub unsafe fn call_u32_u32_hash(this: *const Self, key: u32) -> usize {
+    pub unsafe fn call_u32_u32(this: *const Self, key: u32) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -5551,9 +5516,9 @@ impl HashElementU32 {
     }
 }
 
-impl HashElementUsizeHash {
+impl HashElement<Hash<usize>, true, 0> {
     #[inline]
-    pub unsafe fn call_usize_usize_hash(this: *const Self, key: usize) -> usize {
+    pub unsafe fn call_usize_hash(this: *const Self, key: usize) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
@@ -5565,47 +5530,42 @@ impl HashElementUsizeHash {
     }
 }
 
-impl HashElementBasePage {
+impl HashElement<hash<*mut BasePage>, false, 8> {
     #[inline]
-    pub unsafe fn call_base_page_base_page_ptr(
-        this: *const Self,
-        key: *mut BasePage,
-        p2: *const *mut BasePage,
-        p3: *mut isize,
-    ) -> usize {
+    pub unsafe fn call(this: *const Self, key: *mut BasePage, p2: *const *mut BasePage, p3: *mut isize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hash::<*mut BasePage> { _empty: 0, _of: std::marker::PhantomData }.call_2::<BasePage>(key) ^ (*this).seed
+        hash::<*mut BasePage> { _empty: 0, _of: std::marker::PhantomData }.call_3::<BasePage>(key) ^ (*this).seed
     }
 
     #[inline]
-    pub unsafe fn call_base_page_base_page_ptr_hash(this: *const Self, key: *mut BasePage) -> usize {
+    pub unsafe fn call_base_page(this: *const Self, key: *mut BasePage) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hash::<*mut BasePage> { _empty: 0, _of: std::marker::PhantomData }.call_2::<BasePage>(key) ^ (*this).seed
+        hash::<*mut BasePage> { _empty: 0, _of: std::marker::PhantomData }.call_3::<BasePage>(key) ^ (*this).seed
     }
 }
 
-impl HashElementMutablePage {
+impl HashElement<HashMutablePage, false, 8> {
     #[inline]
-    pub unsafe fn call_mutable_page_mutable_page_ptr(
+    pub unsafe fn call(
         self,
         key: *mut MutablePage,
         p2: *const *mut MutablePage,
-        p3: *mut UniquePtrTypedSlots,
+        p3: *mut unique_ptr<TypedSlots, default_delete<TypedSlots>>,
     ) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         HashBasePage { _empty: 0 }.call(key as *mut base_page::BasePage) ^ self.seed
     }
 
     #[inline]
-    pub unsafe fn call_mutable_page_mutable_page_ptr_hash(self, key: *mut MutablePage) -> usize {
+    pub unsafe fn call_mutable_page(self, key: *mut MutablePage) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         HashBasePage { _empty: 0 }.call(key as *mut base_page::BasePage) ^ self.seed
     }
 }
 
-impl HashElementObjectHasher {
+impl HashElement<ObjectHasher, false, 8> {
     #[inline]
-    pub unsafe fn call_heap_object_heap_object(
+    pub unsafe fn call_no_is_absl(
         self,
         key: TaggedHeapObject,
         p2: *const TaggedHeapObject,
@@ -5616,58 +5576,54 @@ impl HashElementObjectHasher {
     }
 
     #[inline]
-    pub unsafe fn call_heap_object_object_hasher(self, key: TaggedHeapObject) -> usize {
+    pub unsafe fn call_heap_object(self, key: TaggedHeapObject) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         ObjectHasher { _empty: 0 }.call(TaggedObject::from_tagged_impl(key.base)) ^ self.seed
     }
 
     #[inline]
-    pub unsafe fn call_string(self, key: Tagged<String>, p2: *mut Tagged<String>) -> usize {
+    pub unsafe fn call_8_string(self, key: Tagged<String>, p2: *mut Tagged<String>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         ObjectHasher { _empty: 0 }.call(TaggedObject::from_tagged_impl(key.base.base)) ^ self.seed
     }
 
     #[inline]
-    pub unsafe fn call_js_object_js_object(
+    pub unsafe fn call_8_js_object(
         self,
-        key: TaggedUnion<UnionCppHeapExternalObject>,
-        p2: *mut TaggedUnion<UnionCppHeapExternalObject>,
+        key: TaggedUnion<UnionCppGCManagedBase>,
+        p2: *mut TaggedUnion<UnionCppGCManagedBase>,
     ) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         ObjectHasher { _empty: 0 }.call(TaggedObject::from_tagged_impl(key.base.base)) ^ self.seed
     }
 
     #[inline]
-    pub unsafe fn call_js_object_object_hasher(self, key: TaggedUnion<UnionCppHeapExternalObject>) -> usize {
+    pub unsafe fn call_js_object(self, key: TaggedUnion<UnionCppGCManagedBase>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         ObjectHasher { _empty: 0 }.call(TaggedObject::from_tagged_impl(key.base.base)) ^ self.seed
     }
 }
 
-impl HashKeyMutablePage {
+impl HashKey<HashMutablePage, *mut MutablePage, false, 8> {
     #[inline]
-    pub unsafe fn call_mutable_page(this: *const Self, seed: usize) -> usize {
-        HashElementMutablePage::new_2(HashMutablePage { _empty: 0 }, seed)
-            .call_mutable_page_mutable_page_ptr_hash((*this).key)
+    pub unsafe fn call(this: *const Self, seed: usize) -> usize {
+        HashElement::<HashMutablePage, false, 8>::new(HashMutablePage { _empty: 0 }, seed)
+            .call_mutable_page((*this).key)
     }
 
     /// Static version of the above to pass to type erased functions.
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_mutable_page(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
-impl HashKeyHeapObject {
+impl HashKey<ObjectHasher, TaggedHeapObject, false, 8> {
     #[inline]
-    pub unsafe fn call_object_hasher(this: *const Self, seed: usize) -> usize {
-        HashElementObjectHasher::new_2(ObjectHasher { _empty: 0 }, seed).call_heap_object_object_hasher((*this).key)
+    pub unsafe fn call(this: *const Self, seed: usize) -> usize {
+        HashElement::<ObjectHasher, false, 8>::new(ObjectHasher { _empty: 0 }, seed).call_heap_object((*this).key)
     }
 
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_object_hasher(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyHeapObjectHeader {
@@ -7665,165 +7621,125 @@ impl HashKeyVirtualObject_2 {
     pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
-impl HashKeyStr {
+impl HashKey<StringHash, *const i8, true, 0> {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call_usize(data as *const Self, seed) }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
-impl HashKeyStringView {
+impl HashKey<StringHash, string_view, true, 0> {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call_usize(data as *const Self, seed) }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyI32I32 {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyOpIndexPair {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyU32 {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyUsize {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyWasmCodePointer {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyBlockIndex {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyMemoryAddress {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyOpIndex {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyStringV {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyNone {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyObjectField {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_2(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyBasePage {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_3(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyCppGCManagedBase {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_4(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyCppHeapExternalObject {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_4(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyExternalString {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_4(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyJSObject {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_4(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl HashKeyStringTagged {
     #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize {
-        Self::call_usize_4(data as *const Self, seed)
-    }
+    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
 }
 
 impl EqualElement<*const i8, StringEq> {
     #[inline]
-    pub unsafe fn call_str(
-        self,
-        lhs: *const basic_string<i8>,
-        p2: *const basic_string<i8>,
-        p3: *mut *mut HeapEntry,
-    ) -> bool {
-        return StringEq { _empty: 0 }
-            .call(<basic_string<i8>>::to_string_view(lhs), basic_string_view::<i8, CharTraitsI8>::from_s(self.rhs));
+    pub unsafe fn call(self, lhs: *const string, p2: *const string, p3: *mut *mut HeapEntry) -> bool {
+        return StringEq { _empty: 0 }.call(string::to_string_view(lhs), string_view::from_s(self.rhs));
     }
 }
 
-impl EqualElementI32I32 {
+impl EqualElement<i32, equal_to<i32>> {
     #[inline]
-    pub unsafe fn call_i32_equal_to(this: *const Self, lhs: i32, p2: *mut i32) -> bool {
-        return equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }.call_5(lhs, (*this).rhs);
+    pub unsafe fn call_i32(this: *const Self, lhs: i32, p2: *mut i32) -> bool {
+        return equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
-impl EqualElementU32 {
+impl EqualElement<u32, equal_to<u32>> {
     #[inline]
-    pub unsafe fn call_u32_equal_to(this: *const Self, lhs: u32, p2: *mut u32) -> bool {
-        return equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }.call_5(lhs, (*this).rhs);
+    pub unsafe fn call_u32(this: *const Self, lhs: u32, p2: *mut u32) -> bool {
+        return equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
 impl EqualElement<TaggedHeapObject, KeyEqualSafe> {
     #[inline]
-    pub unsafe fn call_heap_object(
+    pub unsafe fn call(
         self,
         lhs: TaggedHeapObject,
         p2: *const TaggedHeapObject,
@@ -7834,7 +7750,7 @@ impl EqualElement<TaggedHeapObject, KeyEqualSafe> {
     }
 }
 
-impl EqualElementStringTagged {
+impl EqualElement<Tagged<String>, KeyEqualSafe> {
     #[inline]
     pub unsafe fn call_key_equal_safe(self, lhs: Tagged<String>, p2: *mut Tagged<String>) -> bool {
         return KeyEqualSafe { _empty: 0 }
@@ -7842,64 +7758,52 @@ impl EqualElementStringTagged {
     }
 }
 
-impl EqualElementWasmCodePointer {
+impl EqualElement<WasmCodePointer, equal_to<WasmCodePointer>> {
     #[inline]
-    pub unsafe fn call_wasm_code_pointer(
-        this: *const Self,
-        lhs: WasmCodePointer,
-        p2: *const WasmCodePointer,
-        p3: *mut u32,
-    ) -> bool {
-        return equal_to::<WasmCodePointer> { _empty: 0, _of: std::marker::PhantomData }
-            .call_wasm_code_pointer(lhs, (*this).rhs);
+    pub unsafe fn call(this: *const Self, lhs: WasmCodePointer, p2: *const WasmCodePointer, p3: *mut u32) -> bool {
+        return equal_to::<WasmCodePointer> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
-impl EqualElementBlockIndex {
+impl EqualElement<BlockIndex, equal_to<BlockIndex>> {
     #[inline]
-    pub unsafe fn call_block_index(
-        this: *const Self,
-        lhs: BlockIndex,
-        p2: *const BlockIndex,
-        p3: *mut optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>,
-    ) -> bool {
-        return equal_to::<BlockIndex> { _empty: 0, _of: std::marker::PhantomData }.call_block_index(lhs, (*this).rhs);
+    pub unsafe fn call(this: *const Self, lhs: BlockIndex, p2: *const BlockIndex, p3: *mut OptionalVariable) -> bool {
+        return equal_to::<BlockIndex> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
-impl EqualElementMemoryAddress {
+impl EqualElement<MemoryAddress, equal_to<MemoryAddress>, *const MemoryAddress> {
     #[inline]
-    pub unsafe fn call_memory_address(
+    pub unsafe fn call(
         this: *const Self,
         lhs: MemoryAddress,
         p2: *const MemoryAddress,
-        p3: *mut SnapshotTableKeyKeyDataOpIndex,
+        p3: *mut SnapshotTableKeyOpIndex,
     ) -> bool {
-        return equal_to::<MemoryAddress> { _empty: 0, _of: std::marker::PhantomData }
-            .call_memory_address(lhs, *(*this).rhs);
+        return equal_to::<MemoryAddress> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, *(*this).rhs);
     }
 }
 
-impl EqualElementStringV {
+impl EqualElementString_2 {
     #[inline]
-    pub unsafe fn call_string(
+    pub unsafe fn call(
         this: *const Self,
         lhs: V<String>,
         p2: *const V<String>,
         p3: *mut pair<ElidedStringPart, ElidedStringPart>,
     ) -> bool {
-        return equal_to::<V<String>> { _empty: 0, _of: std::marker::PhantomData }.call_v(lhs, (*this).rhs);
+        return equal_to::<V<String>> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
 impl EqualElementNone {
     #[inline]
-    pub unsafe fn call_none(this: *const Self, lhs: V<None_>, p2: *mut V<None_>) -> bool {
-        return equal_to::<V<None_>> { _empty: 0, _of: std::marker::PhantomData }.call_v(lhs, (*this).rhs);
+    pub unsafe fn call(this: *const Self, lhs: V<None_>, p2: *mut V<None_>) -> bool {
+        return equal_to::<V<None_>> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
-impl EqualElementAbort {
+impl EqualElement<*mut Abort, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_abort(
         this: *const Self,
@@ -7911,7 +7815,7 @@ impl EqualElementAbort {
     }
 }
 
-impl EqualElementAllocateElementsArray {
+impl EqualElement<*mut AllocateElementsArray, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_allocate_elements_array(
         this: *const Self,
@@ -7924,7 +7828,7 @@ impl EqualElementAllocateElementsArray {
     }
 }
 
-impl EqualElementAllocationBlock {
+impl EqualElement<*mut AllocationBlock, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_allocation_block(
         this: *const Self,
@@ -7937,7 +7841,7 @@ impl EqualElementAllocationBlock {
     }
 }
 
-impl EqualElementArgumentsElements {
+impl EqualElement<*mut ArgumentsElements, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_arguments_elements(
         this: *const Self,
@@ -7950,7 +7854,7 @@ impl EqualElementArgumentsElements {
     }
 }
 
-impl EqualElementArgumentsLength {
+impl EqualElement<*mut ArgumentsLength, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_arguments_length(
         this: *const Self,
@@ -7963,7 +7867,7 @@ impl EqualElementArgumentsLength {
     }
 }
 
-impl EqualElementAssertEscapeAnalysisElided {
+impl EqualElement<*mut AssertEscapeAnalysisElided, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_assert_escape_analysis_elided(
         this: *const Self,
@@ -7976,7 +7880,7 @@ impl EqualElementAssertEscapeAnalysisElided {
     }
 }
 
-impl EqualElementAssertInt32 {
+impl EqualElement<*mut AssertInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_assert_int32(
         this: *const Self,
@@ -7989,7 +7893,7 @@ impl EqualElementAssertInt32 {
     }
 }
 
-impl EqualElementAssertPeeled {
+impl EqualElement<*mut AssertPeeled, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_assert_peeled(
         this: *const Self,
@@ -8002,7 +7906,7 @@ impl EqualElementAssertPeeled {
     }
 }
 
-impl EqualElementAssertRangeFloat64 {
+impl EqualElement<*mut AssertRangeFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_assert_range_float64(
         this: *const Self,
@@ -8015,7 +7919,7 @@ impl EqualElementAssertRangeFloat64 {
     }
 }
 
-impl EqualElementAssertRangeInt32 {
+impl EqualElement<*mut AssertRangeInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_assert_range_int32(
         this: *const Self,
@@ -8028,7 +7932,7 @@ impl EqualElementAssertRangeInt32 {
     }
 }
 
-impl EqualElementAssumeMap {
+impl EqualElement<*mut AssumeMap, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_assume_map(
         this: *const Self,
@@ -8041,7 +7945,7 @@ impl EqualElementAssumeMap {
     }
 }
 
-impl EqualElementAssumeType {
+impl EqualElement<*mut AssumeType, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_assume_type(
         this: *const Self,
@@ -8054,7 +7958,7 @@ impl EqualElementAssumeType {
     }
 }
 
-impl EqualElementBigIntBinaryOperation {
+impl EqualElement<*mut BigIntBinaryOperation, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_bigint_binary_operation(
         this: *const Self,
@@ -8067,7 +7971,7 @@ impl EqualElementBigIntBinaryOperation {
     }
 }
 
-impl EqualElementBigIntCompare {
+impl EqualElement<*mut BigIntCompare, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_bigint_compare(
         this: *const Self,
@@ -8080,7 +7984,7 @@ impl EqualElementBigIntCompare {
     }
 }
 
-impl EqualElementBigIntNegate {
+impl EqualElement<*mut BigIntNegate, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_bigint_negate(
         this: *const Self,
@@ -8093,7 +7997,7 @@ impl EqualElementBigIntNegate {
     }
 }
 
-impl EqualElementBranchIfFloat64Compare {
+impl EqualElement<*mut BranchIfFloat64Compare, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_float64_compare(
         this: *const Self,
@@ -8106,7 +8010,7 @@ impl EqualElementBranchIfFloat64Compare {
     }
 }
 
-impl EqualElementBranchIfFloat64IsHole {
+impl EqualElement<*mut BranchIfFloat64IsHole, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_float64_is_hole(
         this: *const Self,
@@ -8119,7 +8023,7 @@ impl EqualElementBranchIfFloat64IsHole {
     }
 }
 
-impl EqualElementBranchIfFloat64IsUndefinedOrHole {
+impl EqualElement<*mut BranchIfFloat64IsUndefinedOrHole, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_float64_is_undefined_or_hole(
         this: *const Self,
@@ -8132,7 +8036,7 @@ impl EqualElementBranchIfFloat64IsUndefinedOrHole {
     }
 }
 
-impl EqualElementBranchIfFloat64ToBooleanTrue {
+impl EqualElement<*mut BranchIfFloat64ToBooleanTrue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_float64_to_boolean_true(
         this: *const Self,
@@ -8145,7 +8049,7 @@ impl EqualElementBranchIfFloat64ToBooleanTrue {
     }
 }
 
-impl EqualElementBranchIfHoleyFloat64ToBooleanTrue {
+impl EqualElement<*mut BranchIfHoleyFloat64ToBooleanTrue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_holey_float64_to_boolean_true(
         this: *const Self,
@@ -8158,7 +8062,7 @@ impl EqualElementBranchIfHoleyFloat64ToBooleanTrue {
     }
 }
 
-impl EqualElementBranchIfInt32BitwiseAndNonZero {
+impl EqualElement<*mut BranchIfInt32BitwiseAndNonZero, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_int32_bitwise_and_non_zero(
         this: *const Self,
@@ -8171,7 +8075,7 @@ impl EqualElementBranchIfInt32BitwiseAndNonZero {
     }
 }
 
-impl EqualElementBranchIfInt32Compare {
+impl EqualElement<*mut BranchIfInt32Compare, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_int32_compare(
         this: *const Self,
@@ -8184,7 +8088,7 @@ impl EqualElementBranchIfInt32Compare {
     }
 }
 
-impl EqualElementBranchIfInt32ToBooleanTrue {
+impl EqualElement<*mut BranchIfInt32ToBooleanTrue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_int32_to_boolean_true(
         this: *const Self,
@@ -8197,7 +8101,7 @@ impl EqualElementBranchIfInt32ToBooleanTrue {
     }
 }
 
-impl EqualElementBranchIfIntPtrToBooleanTrue {
+impl EqualElement<*mut BranchIfIntPtrToBooleanTrue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_int_ptr_to_boolean_true(
         this: *const Self,
@@ -8210,7 +8114,7 @@ impl EqualElementBranchIfIntPtrToBooleanTrue {
     }
 }
 
-impl EqualElementBranchIfJSReceiver {
+impl EqualElement<*mut BranchIfJSReceiver, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_js_receiver(
         this: *const Self,
@@ -8223,7 +8127,7 @@ impl EqualElementBranchIfJSReceiver {
     }
 }
 
-impl EqualElementBranchIfReferenceEqual {
+impl EqualElement<*mut BranchIfReferenceEqual, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_reference_equal(
         this: *const Self,
@@ -8236,7 +8140,7 @@ impl EqualElementBranchIfReferenceEqual {
     }
 }
 
-impl EqualElementBranchIfRootConstant {
+impl EqualElement<*mut BranchIfRootConstant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_root_constant(
         this: *const Self,
@@ -8249,7 +8153,7 @@ impl EqualElementBranchIfRootConstant {
     }
 }
 
-impl EqualElementBranchIfSmi {
+impl EqualElement<*mut BranchIfSmi, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_smi(
         this: *const Self,
@@ -8262,7 +8166,7 @@ impl EqualElementBranchIfSmi {
     }
 }
 
-impl EqualElementBranchIfToBooleanTrue {
+impl EqualElement<*mut BranchIfToBooleanTrue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_to_boolean_true(
         this: *const Self,
@@ -8275,7 +8179,7 @@ impl EqualElementBranchIfToBooleanTrue {
     }
 }
 
-impl EqualElementBranchIfTypedArrayBounds {
+impl EqualElement<*mut BranchIfTypedArrayBounds, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_typed_array_bounds(
         this: *const Self,
@@ -8288,7 +8192,7 @@ impl EqualElementBranchIfTypedArrayBounds {
     }
 }
 
-impl EqualElementBranchIfUint32Compare {
+impl EqualElement<*mut BranchIfUint32Compare, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_uint32_compare(
         this: *const Self,
@@ -8301,7 +8205,7 @@ impl EqualElementBranchIfUint32Compare {
     }
 }
 
-impl EqualElementBranchIfUndefinedOrNull {
+impl EqualElement<*mut BranchIfUndefinedOrNull, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_undefined_or_null(
         this: *const Self,
@@ -8314,7 +8218,7 @@ impl EqualElementBranchIfUndefinedOrNull {
     }
 }
 
-impl EqualElementBranchIfUndetectable {
+impl EqualElement<*mut BranchIfUndetectable, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_branch_if_undetectable(
         this: *const Self,
@@ -8327,7 +8231,7 @@ impl EqualElementBranchIfUndetectable {
     }
 }
 
-impl EqualElementBuiltinStringFromCharCode {
+impl EqualElement<*mut BuiltinStringFromCharCode, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_builtin_string_from_char_code(
         this: *const Self,
@@ -8340,7 +8244,7 @@ impl EqualElementBuiltinStringFromCharCode {
     }
 }
 
-impl EqualElementBuiltinStringPrototypeCharCodeOrCodePointAt {
+impl EqualElement<*mut BuiltinStringPrototypeCharCodeOrCodePointAt, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_builtin_string_prototype_char_code_or_code_point_at(
         this: *const Self,
@@ -8353,7 +8257,7 @@ impl EqualElementBuiltinStringPrototypeCharCodeOrCodePointAt {
     }
 }
 
-impl EqualElementCall {
+impl EqualElement<*mut Call, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_call(
         this: *const Self,
@@ -8365,7 +8269,7 @@ impl EqualElementCall {
     }
 }
 
-impl EqualElementCallBuiltin {
+impl EqualElement<*mut CallBuiltin, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_call_builtin(
         this: *const Self,
@@ -8378,7 +8282,7 @@ impl EqualElementCallBuiltin {
     }
 }
 
-impl EqualElementCallForwardVarargs {
+impl EqualElement<*mut CallForwardVarargs, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_call_forward_varargs(
         this: *const Self,
@@ -8391,7 +8295,7 @@ impl EqualElementCallForwardVarargs {
     }
 }
 
-impl EqualElementCallKnownApiFunction {
+impl EqualElement<*mut CallKnownApiFunction, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_call_known_api_function(
         this: *const Self,
@@ -8404,7 +8308,7 @@ impl EqualElementCallKnownApiFunction {
     }
 }
 
-impl EqualElementCallKnownBuiltin {
+impl EqualElement<*mut CallKnownBuiltin, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_call_known_builtin(
         this: *const Self,
@@ -8417,7 +8321,7 @@ impl EqualElementCallKnownBuiltin {
     }
 }
 
-impl EqualElementCallKnownJSFunction {
+impl EqualElement<*mut CallKnownJSFunction, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_call_known_js_function(
         this: *const Self,
@@ -8430,7 +8334,7 @@ impl EqualElementCallKnownJSFunction {
     }
 }
 
-impl EqualElementCallRuntime {
+impl EqualElement<*mut CallRuntime, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_call_runtime(
         this: *const Self,
@@ -8443,7 +8347,7 @@ impl EqualElementCallRuntime {
     }
 }
 
-impl EqualElementCallSelf {
+impl EqualElement<*mut CallSelf, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_call_self(
         this: *const Self,
@@ -8455,7 +8359,7 @@ impl EqualElementCallSelf {
     }
 }
 
-impl EqualElementCallWithArrayLike {
+impl EqualElement<*mut CallWithArrayLike, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_call_with_array_like(
         this: *const Self,
@@ -8468,7 +8372,7 @@ impl EqualElementCallWithArrayLike {
     }
 }
 
-impl EqualElementCallWithSpread {
+impl EqualElement<*mut CallWithSpread, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_call_with_spread(
         this: *const Self,
@@ -8481,7 +8385,7 @@ impl EqualElementCallWithSpread {
     }
 }
 
-impl EqualElementChangeFloat64ToHoleyFloat64 {
+impl EqualElement<*mut ChangeFloat64ToHoleyFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_change_float64_to_holey_float64(
         this: *const Self,
@@ -8494,7 +8398,7 @@ impl EqualElementChangeFloat64ToHoleyFloat64 {
     }
 }
 
-impl EqualElementChangeInt32ToFloat64 {
+impl EqualElement<*mut ChangeInt32ToFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_change_int32_to_float64(
         this: *const Self,
@@ -8507,7 +8411,7 @@ impl EqualElementChangeInt32ToFloat64 {
     }
 }
 
-impl EqualElementChangeInt32ToHoleyFloat64 {
+impl EqualElement<*mut ChangeInt32ToHoleyFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_change_int32_to_holey_float64(
         this: *const Self,
@@ -8520,7 +8424,7 @@ impl EqualElementChangeInt32ToHoleyFloat64 {
     }
 }
 
-impl EqualElementChangeIntPtrToFloat64 {
+impl EqualElement<*mut ChangeIntPtrToFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_change_int_ptr_to_float64(
         this: *const Self,
@@ -8533,7 +8437,7 @@ impl EqualElementChangeIntPtrToFloat64 {
     }
 }
 
-impl EqualElementChangeUint32ToFloat64 {
+impl EqualElement<*mut ChangeUint32ToFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_change_uint32_to_float64(
         this: *const Self,
@@ -8546,7 +8450,7 @@ impl EqualElementChangeUint32ToFloat64 {
     }
 }
 
-impl EqualElementChangeUint32ToHoleyFloat64 {
+impl EqualElement<*mut ChangeUint32ToHoleyFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_change_uint32_to_holey_float64(
         this: *const Self,
@@ -8559,7 +8463,7 @@ impl EqualElementChangeUint32ToHoleyFloat64 {
     }
 }
 
-impl EqualElementCheckCacheIndicesNotCleared {
+impl EqualElement<*mut CheckCacheIndicesNotCleared, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_cache_indices_not_cleared(
         this: *const Self,
@@ -8572,7 +8476,7 @@ impl EqualElementCheckCacheIndicesNotCleared {
     }
 }
 
-impl EqualElementCheckConstructResult {
+impl EqualElement<*mut CheckConstructResult, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_construct_result(
         this: *const Self,
@@ -8585,7 +8489,7 @@ impl EqualElementCheckConstructResult {
     }
 }
 
-impl EqualElementCheckDerivedConstructResult {
+impl EqualElement<*mut CheckDerivedConstructResult, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_derived_construct_result(
         this: *const Self,
@@ -8598,7 +8502,7 @@ impl EqualElementCheckDerivedConstructResult {
     }
 }
 
-impl EqualElementCheckDetectableCallable {
+impl EqualElement<*mut CheckDetectableCallable, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_detectable_callable(
         this: *const Self,
@@ -8611,7 +8515,7 @@ impl EqualElementCheckDetectableCallable {
     }
 }
 
-impl EqualElementCheckDynamicValue {
+impl EqualElement<*mut CheckDynamicValue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_dynamic_value(
         this: *const Self,
@@ -8624,7 +8528,7 @@ impl EqualElementCheckDynamicValue {
     }
 }
 
-impl EqualElementCheckFloat64IsSmi {
+impl EqualElement<*mut CheckFloat64IsSmi, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_float64_is_smi(
         this: *const Self,
@@ -8637,7 +8541,7 @@ impl EqualElementCheckFloat64IsSmi {
     }
 }
 
-impl EqualElementCheckFloat64SameValue {
+impl EqualElement<*mut CheckFloat64SameValue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_float64_same_value(
         this: *const Self,
@@ -8650,7 +8554,7 @@ impl EqualElementCheckFloat64SameValue {
     }
 }
 
-impl EqualElementCheckHeapObject {
+impl EqualElement<*mut CheckHeapObject, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_heap_object(
         this: *const Self,
@@ -8663,7 +8567,7 @@ impl EqualElementCheckHeapObject {
     }
 }
 
-impl EqualElementCheckHoleyFloat64IsSmi {
+impl EqualElement<*mut CheckHoleyFloat64IsSmi, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_holey_float64_is_smi(
         this: *const Self,
@@ -8676,7 +8580,7 @@ impl EqualElementCheckHoleyFloat64IsSmi {
     }
 }
 
-impl EqualElementCheckHoleyFloat64NotHoleOrUndefined {
+impl EqualElement<*mut CheckHoleyFloat64NotHoleOrUndefined, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_holey_float64_not_hole_or_undefined(
         this: *const Self,
@@ -8689,7 +8593,7 @@ impl EqualElementCheckHoleyFloat64NotHoleOrUndefined {
     }
 }
 
-impl EqualElementCheckHomomorphicMap {
+impl EqualElement<*mut CheckHomomorphicMap, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_homomorphic_map(
         this: *const Self,
@@ -8702,7 +8606,7 @@ impl EqualElementCheckHomomorphicMap {
     }
 }
 
-impl EqualElementCheckInstanceType {
+impl EqualElement<*mut CheckInstanceType, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_instance_type(
         this: *const Self,
@@ -8715,7 +8619,7 @@ impl EqualElementCheckInstanceType {
     }
 }
 
-impl EqualElementCheckInt32Condition {
+impl EqualElement<*mut CheckInt32Condition, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_int32_condition(
         this: *const Self,
@@ -8728,7 +8632,7 @@ impl EqualElementCheckInt32Condition {
     }
 }
 
-impl EqualElementCheckInt32IsSmi {
+impl EqualElement<*mut CheckInt32IsSmi, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_int32_is_smi(
         this: *const Self,
@@ -8741,7 +8645,7 @@ impl EqualElementCheckInt32IsSmi {
     }
 }
 
-impl EqualElementCheckIntPtrIsSmi {
+impl EqualElement<*mut CheckIntPtrIsSmi, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_int_ptr_is_smi(
         this: *const Self,
@@ -8754,7 +8658,7 @@ impl EqualElementCheckIntPtrIsSmi {
     }
 }
 
-impl EqualElementCheckJSDataViewBounds {
+impl EqualElement<*mut CheckJSDataViewBounds, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_js_data_view_bounds(
         this: *const Self,
@@ -8767,7 +8671,7 @@ impl EqualElementCheckJSDataViewBounds {
     }
 }
 
-impl EqualElementCheckJSReceiverOrNullOrUndefined {
+impl EqualElement<*mut CheckJSReceiverOrNullOrUndefined, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_js_receiver_or_null_or_undefined(
         this: *const Self,
@@ -8780,7 +8684,7 @@ impl EqualElementCheckJSReceiverOrNullOrUndefined {
     }
 }
 
-impl EqualElementCheckMaglevType {
+impl EqualElement<*mut CheckMaglevType, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_maglev_type(
         this: *const Self,
@@ -8793,7 +8697,7 @@ impl EqualElementCheckMaglevType {
     }
 }
 
-impl EqualElementCheckMaps {
+impl EqualElement<*mut CheckMaps, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_maps(
         this: *const Self,
@@ -8806,7 +8710,7 @@ impl EqualElementCheckMaps {
     }
 }
 
-impl EqualElementCheckMapsWithAlreadyLoadedMap {
+impl EqualElement<*mut CheckMapsWithAlreadyLoadedMap, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_maps_with_already_loaded_map(
         this: *const Self,
@@ -8819,7 +8723,7 @@ impl EqualElementCheckMapsWithAlreadyLoadedMap {
     }
 }
 
-impl EqualElementCheckMapsWithMigration {
+impl EqualElement<*mut CheckMapsWithMigration, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_maps_with_migration(
         this: *const Self,
@@ -8832,7 +8736,7 @@ impl EqualElementCheckMapsWithMigration {
     }
 }
 
-impl EqualElementCheckMapsWithMigrationAndDeopt {
+impl EqualElement<*mut CheckMapsWithMigrationAndDeopt, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_maps_with_migration_and_deopt(
         this: *const Self,
@@ -8845,7 +8749,7 @@ impl EqualElementCheckMapsWithMigrationAndDeopt {
     }
 }
 
-impl EqualElementCheckNotHole {
+impl EqualElement<*mut CheckNotHole, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_not_hole(
         this: *const Self,
@@ -8858,7 +8762,7 @@ impl EqualElementCheckNotHole {
     }
 }
 
-impl EqualElementCheckNotUndefined {
+impl EqualElement<*mut CheckNotUndefined, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_not_undefined(
         this: *const Self,
@@ -8871,7 +8775,7 @@ impl EqualElementCheckNotUndefined {
     }
 }
 
-impl EqualElementCheckNumber {
+impl EqualElement<*mut CheckNumber, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_number(
         this: *const Self,
@@ -8884,7 +8788,7 @@ impl EqualElementCheckNumber {
     }
 }
 
-impl EqualElementCheckSmi {
+impl EqualElement<*mut CheckSmi, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_smi(
         this: *const Self,
@@ -8896,7 +8800,7 @@ impl EqualElementCheckSmi {
     }
 }
 
-impl EqualElementCheckString {
+impl EqualElement<*mut CheckString, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_string(
         this: *const Self,
@@ -8909,7 +8813,7 @@ impl EqualElementCheckString {
     }
 }
 
-impl EqualElementCheckStringOrOddball {
+impl EqualElement<*mut CheckStringOrOddball, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_string_or_oddball(
         this: *const Self,
@@ -8922,7 +8826,7 @@ impl EqualElementCheckStringOrOddball {
     }
 }
 
-impl EqualElementCheckStringOrStringWrapper {
+impl EqualElement<*mut CheckStringOrStringWrapper, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_string_or_string_wrapper(
         this: *const Self,
@@ -8935,7 +8839,7 @@ impl EqualElementCheckStringOrStringWrapper {
     }
 }
 
-impl EqualElementCheckSymbol {
+impl EqualElement<*mut CheckSymbol, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_symbol(
         this: *const Self,
@@ -8948,7 +8852,7 @@ impl EqualElementCheckSymbol {
     }
 }
 
-impl EqualElementCheckTypedArrayBounds {
+impl EqualElement<*mut CheckTypedArrayBounds, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_typed_array_bounds(
         this: *const Self,
@@ -8961,7 +8865,7 @@ impl EqualElementCheckTypedArrayBounds {
     }
 }
 
-impl EqualElementCheckTypedArrayValid {
+impl EqualElement<*mut CheckTypedArrayValid, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_typed_array_valid(
         this: *const Self,
@@ -8974,7 +8878,7 @@ impl EqualElementCheckTypedArrayValid {
     }
 }
 
-impl EqualElementCheckUint32IsSmi {
+impl EqualElement<*mut CheckUint32IsSmi, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_uint32_is_smi(
         this: *const Self,
@@ -8987,7 +8891,7 @@ impl EqualElementCheckUint32IsSmi {
     }
 }
 
-impl EqualElementCheckValue {
+impl EqualElement<*mut CheckValue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_value(
         this: *const Self,
@@ -9000,7 +8904,7 @@ impl EqualElementCheckValue {
     }
 }
 
-impl EqualElementCheckValueEqualsInt32 {
+impl EqualElement<*mut CheckValueEqualsInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_value_equals_int32(
         this: *const Self,
@@ -9013,7 +8917,7 @@ impl EqualElementCheckValueEqualsInt32 {
     }
 }
 
-impl EqualElementCheckValueEqualsString {
+impl EqualElement<*mut CheckValueEqualsString, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_check_value_equals_string(
         this: *const Self,
@@ -9026,7 +8930,7 @@ impl EqualElementCheckValueEqualsString {
     }
 }
 
-impl EqualElementCheckedFloat64ToInt32 {
+impl EqualElement<*mut CheckedFloat64ToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_float64_to_int32(
         this: *const Self,
@@ -9039,7 +8943,7 @@ impl EqualElementCheckedFloat64ToInt32 {
     }
 }
 
-impl EqualElementCheckedFloat64ToSmiSizedInt32 {
+impl EqualElement<*mut CheckedFloat64ToSmiSizedInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_float64_to_smi_sized_int32(
         this: *const Self,
@@ -9052,7 +8956,7 @@ impl EqualElementCheckedFloat64ToSmiSizedInt32 {
     }
 }
 
-impl EqualElementCheckedFloat64ToUint32 {
+impl EqualElement<*mut CheckedFloat64ToUint32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_float64_to_uint32(
         this: *const Self,
@@ -9065,7 +8969,7 @@ impl EqualElementCheckedFloat64ToUint32 {
     }
 }
 
-impl EqualElementCheckedHoleyFloat64ToFloat64 {
+impl EqualElement<*mut CheckedHoleyFloat64ToFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_holey_float64_to_float64(
         this: *const Self,
@@ -9078,7 +8982,7 @@ impl EqualElementCheckedHoleyFloat64ToFloat64 {
     }
 }
 
-impl EqualElementCheckedHoleyFloat64ToInt32 {
+impl EqualElement<*mut CheckedHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_holey_float64_to_int32(
         this: *const Self,
@@ -9091,7 +8995,7 @@ impl EqualElementCheckedHoleyFloat64ToInt32 {
     }
 }
 
-impl EqualElementCheckedHoleyFloat64ToSmiSizedInt32 {
+impl EqualElement<*mut CheckedHoleyFloat64ToSmiSizedInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_holey_float64_to_smi_sized_int32(
         this: *const Self,
@@ -9104,7 +9008,7 @@ impl EqualElementCheckedHoleyFloat64ToSmiSizedInt32 {
     }
 }
 
-impl EqualElementCheckedHoleyFloat64ToUint32 {
+impl EqualElement<*mut CheckedHoleyFloat64ToUint32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_holey_float64_to_uint32(
         this: *const Self,
@@ -9117,7 +9021,7 @@ impl EqualElementCheckedHoleyFloat64ToUint32 {
     }
 }
 
-impl EqualElementCheckedInt32ToUint32 {
+impl EqualElement<*mut CheckedInt32ToUint32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_int32_to_uint32(
         this: *const Self,
@@ -9130,7 +9034,7 @@ impl EqualElementCheckedInt32ToUint32 {
     }
 }
 
-impl EqualElementCheckedIntPtrToInt32 {
+impl EqualElement<*mut CheckedIntPtrToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_int_ptr_to_int32(
         this: *const Self,
@@ -9143,7 +9047,7 @@ impl EqualElementCheckedIntPtrToInt32 {
     }
 }
 
-impl EqualElementCheckedIntPtrToUint32 {
+impl EqualElement<*mut CheckedIntPtrToUint32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_int_ptr_to_uint32(
         this: *const Self,
@@ -9156,7 +9060,7 @@ impl EqualElementCheckedIntPtrToUint32 {
     }
 }
 
-impl EqualElementCheckedInternalizedString {
+impl EqualElement<*mut CheckedInternalizedString, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_internalized_string(
         this: *const Self,
@@ -9169,7 +9073,7 @@ impl EqualElementCheckedInternalizedString {
     }
 }
 
-impl EqualElementCheckedNumberOrOddballToFloat64 {
+impl EqualElement<*mut CheckedNumberOrOddballToFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_number_or_oddball_to_float64(
         this: *const Self,
@@ -9182,7 +9086,7 @@ impl EqualElementCheckedNumberOrOddballToFloat64 {
     }
 }
 
-impl EqualElementCheckedNumberOrOddballToHoleyFloat64 {
+impl EqualElement<*mut CheckedNumberOrOddballToHoleyFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_number_or_oddball_to_holey_float64(
         this: *const Self,
@@ -9195,7 +9099,7 @@ impl EqualElementCheckedNumberOrOddballToHoleyFloat64 {
     }
 }
 
-impl EqualElementCheckedNumberOrOddballToUint8Clamped {
+impl EqualElement<*mut CheckedNumberOrOddballToUint8Clamped, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_number_or_oddball_to_uint8_clamped(
         this: *const Self,
@@ -9208,7 +9112,7 @@ impl EqualElementCheckedNumberOrOddballToUint8Clamped {
     }
 }
 
-impl EqualElementCheckedNumberToFloat64 {
+impl EqualElement<*mut CheckedNumberToFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_number_to_float64(
         this: *const Self,
@@ -9221,7 +9125,7 @@ impl EqualElementCheckedNumberToFloat64 {
     }
 }
 
-impl EqualElementCheckedNumberToInt32 {
+impl EqualElement<*mut CheckedNumberToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_number_to_int32(
         this: *const Self,
@@ -9234,7 +9138,7 @@ impl EqualElementCheckedNumberToInt32 {
     }
 }
 
-impl EqualElementCheckedObjectToIndex {
+impl EqualElement<*mut CheckedObjectToIndex, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_object_to_index(
         this: *const Self,
@@ -9247,7 +9151,7 @@ impl EqualElementCheckedObjectToIndex {
     }
 }
 
-impl EqualElementCheckedSmiDecrement {
+impl EqualElement<*mut CheckedSmiDecrement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_smi_decrement(
         this: *const Self,
@@ -9260,7 +9164,7 @@ impl EqualElementCheckedSmiDecrement {
     }
 }
 
-impl EqualElementCheckedSmiIncrement {
+impl EqualElement<*mut CheckedSmiIncrement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_smi_increment(
         this: *const Self,
@@ -9273,7 +9177,7 @@ impl EqualElementCheckedSmiIncrement {
     }
 }
 
-impl EqualElementCheckedSmiSizedInt32 {
+impl EqualElement<*mut CheckedSmiSizedInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_smi_sized_int32(
         this: *const Self,
@@ -9286,7 +9190,7 @@ impl EqualElementCheckedSmiSizedInt32 {
     }
 }
 
-impl EqualElementCheckedSmiTagFloat64 {
+impl EqualElement<*mut CheckedSmiTagFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_smi_tag_float64(
         this: *const Self,
@@ -9299,7 +9203,7 @@ impl EqualElementCheckedSmiTagFloat64 {
     }
 }
 
-impl EqualElementCheckedSmiTagHoleyFloat64 {
+impl EqualElement<*mut CheckedSmiTagHoleyFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_smi_tag_holey_float64(
         this: *const Self,
@@ -9312,7 +9216,7 @@ impl EqualElementCheckedSmiTagHoleyFloat64 {
     }
 }
 
-impl EqualElementCheckedSmiTagInt32 {
+impl EqualElement<*mut CheckedSmiTagInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_smi_tag_int32(
         this: *const Self,
@@ -9325,7 +9229,7 @@ impl EqualElementCheckedSmiTagInt32 {
     }
 }
 
-impl EqualElementCheckedSmiTagIntPtr {
+impl EqualElement<*mut CheckedSmiTagIntPtr, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_smi_tag_int_ptr(
         this: *const Self,
@@ -9338,7 +9242,7 @@ impl EqualElementCheckedSmiTagIntPtr {
     }
 }
 
-impl EqualElementCheckedSmiTagUint32 {
+impl EqualElement<*mut CheckedSmiTagUint32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_smi_tag_uint32(
         this: *const Self,
@@ -9351,7 +9255,7 @@ impl EqualElementCheckedSmiTagUint32 {
     }
 }
 
-impl EqualElementCheckedSmiUntag {
+impl EqualElement<*mut CheckedSmiUntag, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_smi_untag(
         this: *const Self,
@@ -9364,7 +9268,7 @@ impl EqualElementCheckedSmiUntag {
     }
 }
 
-impl EqualElementCheckedUint32ToInt32 {
+impl EqualElement<*mut CheckedUint32ToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checked_uint32_to_int32(
         this: *const Self,
@@ -9377,7 +9281,7 @@ impl EqualElementCheckedUint32ToInt32 {
     }
 }
 
-impl EqualElementCheckpointedJump {
+impl EqualElement<*mut CheckpointedJump, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_checkpointed_jump(
         this: *const Self,
@@ -9390,7 +9294,7 @@ impl EqualElementCheckpointedJump {
     }
 }
 
-impl EqualElementConsStringMap {
+impl EqualElement<*mut ConsStringMap, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_cons_string_map(
         this: *const Self,
@@ -9403,7 +9307,7 @@ impl EqualElementConsStringMap {
     }
 }
 
-impl EqualElementConstantGapMove {
+impl EqualElement<*mut ConstantGapMove, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_constant_gap_move(
         this: *const Self,
@@ -9416,7 +9320,7 @@ impl EqualElementConstantGapMove {
     }
 }
 
-impl EqualElementConstruct {
+impl EqualElement<*mut Construct, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_construct(
         this: *const Self,
@@ -9428,7 +9332,7 @@ impl EqualElementConstruct {
     }
 }
 
-impl EqualElementConstructForwardVarargs {
+impl EqualElement<*mut ConstructForwardVarargs, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_construct_forward_varargs(
         this: *const Self,
@@ -9441,7 +9345,7 @@ impl EqualElementConstructForwardVarargs {
     }
 }
 
-impl EqualElementConstructWithSpread {
+impl EqualElement<*mut ConstructWithSpread, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_construct_with_spread(
         this: *const Self,
@@ -9454,7 +9358,7 @@ impl EqualElementConstructWithSpread {
     }
 }
 
-impl EqualElementConvertHoleToUndefined {
+impl EqualElement<*mut ConvertHoleToUndefined, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_convert_hole_to_undefined(
         this: *const Self,
@@ -9467,7 +9371,7 @@ impl EqualElementConvertHoleToUndefined {
     }
 }
 
-impl EqualElementConvertReceiver {
+impl EqualElement<*mut ConvertReceiver, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_convert_receiver(
         this: *const Self,
@@ -9480,7 +9384,7 @@ impl EqualElementConvertReceiver {
     }
 }
 
-impl EqualElementCreateArrayLiteral {
+impl EqualElement<*mut CreateArrayLiteral, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_create_array_literal(
         this: *const Self,
@@ -9493,7 +9397,7 @@ impl EqualElementCreateArrayLiteral {
     }
 }
 
-impl EqualElementCreateClosure {
+impl EqualElement<*mut CreateClosure, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_create_closure(
         this: *const Self,
@@ -9506,7 +9410,7 @@ impl EqualElementCreateClosure {
     }
 }
 
-impl EqualElementCreateFastArrayElements {
+impl EqualElement<*mut CreateFastArrayElements, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_create_fast_array_elements(
         this: *const Self,
@@ -9519,7 +9423,7 @@ impl EqualElementCreateFastArrayElements {
     }
 }
 
-impl EqualElementCreateFunctionContext {
+impl EqualElement<*mut CreateFunctionContext, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_create_function_context(
         this: *const Self,
@@ -9532,7 +9436,7 @@ impl EqualElementCreateFunctionContext {
     }
 }
 
-impl EqualElementCreateObjectLiteral {
+impl EqualElement<*mut CreateObjectLiteral, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_create_object_literal(
         this: *const Self,
@@ -9545,7 +9449,7 @@ impl EqualElementCreateObjectLiteral {
     }
 }
 
-impl EqualElementCreateRegExpLiteral {
+impl EqualElement<*mut CreateRegExpLiteral, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_create_regexp_literal(
         this: *const Self,
@@ -9558,7 +9462,7 @@ impl EqualElementCreateRegExpLiteral {
     }
 }
 
-impl EqualElementCreateShallowArrayLiteral {
+impl EqualElement<*mut CreateShallowArrayLiteral, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_create_shallow_array_literal(
         this: *const Self,
@@ -9571,7 +9475,7 @@ impl EqualElementCreateShallowArrayLiteral {
     }
 }
 
-impl EqualElementCreateShallowObjectLiteral {
+impl EqualElement<*mut CreateShallowObjectLiteral, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_create_shallow_object_literal(
         this: *const Self,
@@ -9584,7 +9488,7 @@ impl EqualElementCreateShallowObjectLiteral {
     }
 }
 
-impl EqualElementDead {
+impl EqualElement<*mut Dead, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_dead(
         this: *const Self,
@@ -9596,7 +9500,7 @@ impl EqualElementDead {
     }
 }
 
-impl EqualElementDeadValue {
+impl EqualElement<*mut DeadValue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_dead_value(
         this: *const Self,
@@ -9609,7 +9513,7 @@ impl EqualElementDeadValue {
     }
 }
 
-impl EqualElementDebugBreak {
+impl EqualElement<*mut DebugBreak, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_debug_break(
         this: *const Self,
@@ -9622,7 +9526,7 @@ impl EqualElementDebugBreak {
     }
 }
 
-impl EqualElementDefineKeyedOwnGeneric {
+impl EqualElement<*mut DefineKeyedOwnGeneric, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_define_keyed_own_generic(
         this: *const Self,
@@ -9635,7 +9539,7 @@ impl EqualElementDefineKeyedOwnGeneric {
     }
 }
 
-impl EqualElementDefineNamedOwnGeneric {
+impl EqualElement<*mut DefineNamedOwnGeneric, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_define_named_own_generic(
         this: *const Self,
@@ -9648,7 +9552,7 @@ impl EqualElementDefineNamedOwnGeneric {
     }
 }
 
-impl EqualElementDeleteProperty {
+impl EqualElement<*mut DeleteProperty, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_delete_property(
         this: *const Self,
@@ -9661,7 +9565,7 @@ impl EqualElementDeleteProperty {
     }
 }
 
-impl EqualElementDeopt {
+impl EqualElement<*mut Deopt, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_deopt(
         this: *const Self,
@@ -9673,7 +9577,7 @@ impl EqualElementDeopt {
     }
 }
 
-impl EqualElementEnsureWritableFastElements {
+impl EqualElement<*mut EnsureWritableFastElements, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_ensure_writable_fast_elements(
         this: *const Self,
@@ -9686,7 +9590,7 @@ impl EqualElementEnsureWritableFastElements {
     }
 }
 
-impl EqualElementExtendPropertiesBackingStore {
+impl EqualElement<*mut ExtendPropertiesBackingStore, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_extend_properties_backing_store(
         this: *const Self,
@@ -9699,7 +9603,7 @@ impl EqualElementExtendPropertiesBackingStore {
     }
 }
 
-impl EqualElementFastCreateClosure {
+impl EqualElement<*mut FastCreateClosure, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_fast_create_closure(
         this: *const Self,
@@ -9712,7 +9616,7 @@ impl EqualElementFastCreateClosure {
     }
 }
 
-impl EqualElementFloat64Abs {
+impl EqualElement<*mut Float64Abs, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_abs(
         this: *const Self,
@@ -9725,7 +9629,7 @@ impl EqualElementFloat64Abs {
     }
 }
 
-impl EqualElementFloat64Add {
+impl EqualElement<*mut Float64Add, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_add(
         this: *const Self,
@@ -9738,7 +9642,7 @@ impl EqualElementFloat64Add {
     }
 }
 
-impl EqualElementFloat64Compare {
+impl EqualElement<*mut Float64Compare, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_compare(
         this: *const Self,
@@ -9751,7 +9655,7 @@ impl EqualElementFloat64Compare {
     }
 }
 
-impl EqualElementFloat64Constant {
+impl EqualElement<*mut Float64Constant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_constant(
         this: *const Self,
@@ -9764,7 +9668,7 @@ impl EqualElementFloat64Constant {
     }
 }
 
-impl EqualElementFloat64CountLeadingZeros {
+impl EqualElement<*mut Float64CountLeadingZeros, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_count_leading_zeros(
         this: *const Self,
@@ -9777,7 +9681,7 @@ impl EqualElementFloat64CountLeadingZeros {
     }
 }
 
-impl EqualElementFloat64Divide {
+impl EqualElement<*mut Float64Divide, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_divide(
         this: *const Self,
@@ -9790,7 +9694,7 @@ impl EqualElementFloat64Divide {
     }
 }
 
-impl EqualElementFloat64Exponentiate {
+impl EqualElement<*mut Float64Exponentiate, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_exponentiate(
         this: *const Self,
@@ -9803,7 +9707,7 @@ impl EqualElementFloat64Exponentiate {
     }
 }
 
-impl EqualElementFloat64Ieee754Binary {
+impl EqualElement<*mut Float64Ieee754Binary, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_ieee754_binary(
         this: *const Self,
@@ -9816,7 +9720,7 @@ impl EqualElementFloat64Ieee754Binary {
     }
 }
 
-impl EqualElementFloat64Ieee754Unary {
+impl EqualElement<*mut Float64Ieee754Unary, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_ieee754_unary(
         this: *const Self,
@@ -9829,7 +9733,7 @@ impl EqualElementFloat64Ieee754Unary {
     }
 }
 
-impl EqualElementFloat64Max {
+impl EqualElement<*mut Float64Max, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_max(
         this: *const Self,
@@ -9842,7 +9746,7 @@ impl EqualElementFloat64Max {
     }
 }
 
-impl EqualElementFloat64Min {
+impl EqualElement<*mut Float64Min, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_min(
         this: *const Self,
@@ -9855,7 +9759,7 @@ impl EqualElementFloat64Min {
     }
 }
 
-impl EqualElementFloat64Modulus {
+impl EqualElement<*mut Float64Modulus, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_modulus(
         this: *const Self,
@@ -9868,7 +9772,7 @@ impl EqualElementFloat64Modulus {
     }
 }
 
-impl EqualElementFloat64Multiply {
+impl EqualElement<*mut Float64Multiply, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_multiply(
         this: *const Self,
@@ -9881,7 +9785,7 @@ impl EqualElementFloat64Multiply {
     }
 }
 
-impl EqualElementFloat64Negate {
+impl EqualElement<*mut Float64Negate, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_negate(
         this: *const Self,
@@ -9894,7 +9798,7 @@ impl EqualElementFloat64Negate {
     }
 }
 
-impl EqualElementFloat64Round {
+impl EqualElement<*mut Float64Round, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_round(
         this: *const Self,
@@ -9907,7 +9811,7 @@ impl EqualElementFloat64Round {
     }
 }
 
-impl EqualElementFloat64RoundToFloat32 {
+impl EqualElement<*mut Float64RoundToFloat32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_round_to_float32(
         this: *const Self,
@@ -9920,7 +9824,7 @@ impl EqualElementFloat64RoundToFloat32 {
     }
 }
 
-impl EqualElementFloat64SameValue {
+impl EqualElement<*mut Float64SameValue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_same_value(
         this: *const Self,
@@ -9933,7 +9837,7 @@ impl EqualElementFloat64SameValue {
     }
 }
 
-impl EqualElementFloat64SpeculateSafeAdd {
+impl EqualElement<*mut Float64SpeculateSafeAdd, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_speculate_safe_add(
         this: *const Self,
@@ -9946,7 +9850,7 @@ impl EqualElementFloat64SpeculateSafeAdd {
     }
 }
 
-impl EqualElementFloat64Sqrt {
+impl EqualElement<*mut Float64Sqrt, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_sqrt(
         this: *const Self,
@@ -9959,7 +9863,7 @@ impl EqualElementFloat64Sqrt {
     }
 }
 
-impl EqualElementFloat64Subtract {
+impl EqualElement<*mut Float64Subtract, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_subtract(
         this: *const Self,
@@ -9972,7 +9876,7 @@ impl EqualElementFloat64Subtract {
     }
 }
 
-impl EqualElementFloat64ToBoolean {
+impl EqualElement<*mut Float64ToBoolean, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_to_boolean(
         this: *const Self,
@@ -9985,7 +9889,7 @@ impl EqualElementFloat64ToBoolean {
     }
 }
 
-impl EqualElementFloat64ToSilencedFloat64 {
+impl EqualElement<*mut Float64ToSilencedFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_to_silenced_float64(
         this: *const Self,
@@ -9998,7 +9902,7 @@ impl EqualElementFloat64ToSilencedFloat64 {
     }
 }
 
-impl EqualElementFloat64ToString {
+impl EqualElement<*mut Float64ToString, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_to_string(
         this: *const Self,
@@ -10011,7 +9915,7 @@ impl EqualElementFloat64ToString {
     }
 }
 
-impl EqualElementFloat64ToTagged {
+impl EqualElement<*mut Float64ToTagged, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_to_tagged(
         this: *const Self,
@@ -10024,7 +9928,7 @@ impl EqualElementFloat64ToTagged {
     }
 }
 
-impl EqualElementFloat64ToUint8Clamped {
+impl EqualElement<*mut Float64ToUint8Clamped, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_float64_to_uint8_clamped(
         this: *const Self,
@@ -10037,7 +9941,7 @@ impl EqualElementFloat64ToUint8Clamped {
     }
 }
 
-impl EqualElementForInNext {
+impl EqualElement<*mut ForInNext, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_for_in_next(
         this: *const Self,
@@ -10050,7 +9954,7 @@ impl EqualElementForInNext {
     }
 }
 
-impl EqualElementForInPrepare {
+impl EqualElement<*mut ForInPrepare, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_for_in_prepare(
         this: *const Self,
@@ -10063,7 +9967,7 @@ impl EqualElementForInPrepare {
     }
 }
 
-impl EqualElementFulfillPromise {
+impl EqualElement<*mut FulfillPromise, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_fulfill_promise(
         this: *const Self,
@@ -10076,7 +9980,7 @@ impl EqualElementFulfillPromise {
     }
 }
 
-impl EqualElementFunctionEntryStackCheck {
+impl EqualElement<*mut FunctionEntryStackCheck, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_function_entry_stack_check(
         this: *const Self,
@@ -10089,7 +9993,7 @@ impl EqualElementFunctionEntryStackCheck {
     }
 }
 
-impl EqualElementGapMove {
+impl EqualElement<*mut GapMove, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_gap_move(
         this: *const Self,
@@ -10101,7 +10005,7 @@ impl EqualElementGapMove {
     }
 }
 
-impl EqualElementGeneratorRestoreRegister {
+impl EqualElement<*mut GeneratorRestoreRegister, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generator_restore_register(
         this: *const Self,
@@ -10114,7 +10018,7 @@ impl EqualElementGeneratorRestoreRegister {
     }
 }
 
-impl EqualElementGeneratorStore {
+impl EqualElement<*mut GeneratorStore, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generator_store(
         this: *const Self,
@@ -10127,7 +10031,7 @@ impl EqualElementGeneratorStore {
     }
 }
 
-impl EqualElementGenericAdd {
+impl EqualElement<*mut GenericAdd, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_add(
         this: *const Self,
@@ -10140,7 +10044,7 @@ impl EqualElementGenericAdd {
     }
 }
 
-impl EqualElementGenericBitwiseAnd {
+impl EqualElement<*mut GenericBitwiseAnd, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_bitwise_and(
         this: *const Self,
@@ -10153,7 +10057,7 @@ impl EqualElementGenericBitwiseAnd {
     }
 }
 
-impl EqualElementGenericBitwiseNot {
+impl EqualElement<*mut GenericBitwiseNot, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_bitwise_not(
         this: *const Self,
@@ -10166,7 +10070,7 @@ impl EqualElementGenericBitwiseNot {
     }
 }
 
-impl EqualElementGenericBitwiseOr {
+impl EqualElement<*mut GenericBitwiseOr, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_bitwise_or(
         this: *const Self,
@@ -10179,7 +10083,7 @@ impl EqualElementGenericBitwiseOr {
     }
 }
 
-impl EqualElementGenericBitwiseXor {
+impl EqualElement<*mut GenericBitwiseXor, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_bitwise_xor(
         this: *const Self,
@@ -10192,7 +10096,7 @@ impl EqualElementGenericBitwiseXor {
     }
 }
 
-impl EqualElementGenericDecrement {
+impl EqualElement<*mut GenericDecrement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_decrement(
         this: *const Self,
@@ -10205,7 +10109,7 @@ impl EqualElementGenericDecrement {
     }
 }
 
-impl EqualElementGenericDivide {
+impl EqualElement<*mut GenericDivide, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_divide(
         this: *const Self,
@@ -10218,7 +10122,7 @@ impl EqualElementGenericDivide {
     }
 }
 
-impl EqualElementGenericEqual {
+impl EqualElement<*mut GenericEqual, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_equal(
         this: *const Self,
@@ -10231,7 +10135,7 @@ impl EqualElementGenericEqual {
     }
 }
 
-impl EqualElementGenericExponentiate {
+impl EqualElement<*mut GenericExponentiate, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_exponentiate(
         this: *const Self,
@@ -10244,7 +10148,7 @@ impl EqualElementGenericExponentiate {
     }
 }
 
-impl EqualElementGenericGreaterThan {
+impl EqualElement<*mut GenericGreaterThan, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_greater_than(
         this: *const Self,
@@ -10257,7 +10161,7 @@ impl EqualElementGenericGreaterThan {
     }
 }
 
-impl EqualElementGenericGreaterThanOrEqual {
+impl EqualElement<*mut GenericGreaterThanOrEqual, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_greater_than_or_equal(
         this: *const Self,
@@ -10270,7 +10174,7 @@ impl EqualElementGenericGreaterThanOrEqual {
     }
 }
 
-impl EqualElementGenericIncrement {
+impl EqualElement<*mut GenericIncrement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_increment(
         this: *const Self,
@@ -10283,7 +10187,7 @@ impl EqualElementGenericIncrement {
     }
 }
 
-impl EqualElementGenericLessThan {
+impl EqualElement<*mut GenericLessThan, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_less_than(
         this: *const Self,
@@ -10296,7 +10200,7 @@ impl EqualElementGenericLessThan {
     }
 }
 
-impl EqualElementGenericLessThanOrEqual {
+impl EqualElement<*mut GenericLessThanOrEqual, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_less_than_or_equal(
         this: *const Self,
@@ -10309,7 +10213,7 @@ impl EqualElementGenericLessThanOrEqual {
     }
 }
 
-impl EqualElementGenericModulus {
+impl EqualElement<*mut GenericModulus, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_modulus(
         this: *const Self,
@@ -10322,7 +10226,7 @@ impl EqualElementGenericModulus {
     }
 }
 
-impl EqualElementGenericMultiply {
+impl EqualElement<*mut GenericMultiply, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_multiply(
         this: *const Self,
@@ -10335,7 +10239,7 @@ impl EqualElementGenericMultiply {
     }
 }
 
-impl EqualElementGenericNegate {
+impl EqualElement<*mut GenericNegate, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_negate(
         this: *const Self,
@@ -10348,7 +10252,7 @@ impl EqualElementGenericNegate {
     }
 }
 
-impl EqualElementGenericShiftLeft {
+impl EqualElement<*mut GenericShiftLeft, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_shift_left(
         this: *const Self,
@@ -10361,7 +10265,7 @@ impl EqualElementGenericShiftLeft {
     }
 }
 
-impl EqualElementGenericShiftRight {
+impl EqualElement<*mut GenericShiftRight, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_shift_right(
         this: *const Self,
@@ -10374,7 +10278,7 @@ impl EqualElementGenericShiftRight {
     }
 }
 
-impl EqualElementGenericShiftRightLogical {
+impl EqualElement<*mut GenericShiftRightLogical, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_shift_right_logical(
         this: *const Self,
@@ -10387,7 +10291,7 @@ impl EqualElementGenericShiftRightLogical {
     }
 }
 
-impl EqualElementGenericStrictEqual {
+impl EqualElement<*mut GenericStrictEqual, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_strict_equal(
         this: *const Self,
@@ -10400,7 +10304,7 @@ impl EqualElementGenericStrictEqual {
     }
 }
 
-impl EqualElementGenericSubtract {
+impl EqualElement<*mut GenericSubtract, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_generic_subtract(
         this: *const Self,
@@ -10413,7 +10317,7 @@ impl EqualElementGenericSubtract {
     }
 }
 
-impl EqualElementGetContinuationPreservedEmbedderData {
+impl EqualElement<*mut GetContinuationPreservedEmbedderData, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_get_continuation_preserved_embedder_data(
         this: *const Self,
@@ -10426,7 +10330,7 @@ impl EqualElementGetContinuationPreservedEmbedderData {
     }
 }
 
-impl EqualElementGetIterator {
+impl EqualElement<*mut GetIterator, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_get_iterator(
         this: *const Self,
@@ -10439,7 +10343,7 @@ impl EqualElementGetIterator {
     }
 }
 
-impl EqualElementGetKeyedGeneric {
+impl EqualElement<*mut GetKeyedGeneric, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_get_keyed_generic(
         this: *const Self,
@@ -10452,7 +10356,7 @@ impl EqualElementGetKeyedGeneric {
     }
 }
 
-impl EqualElementGetSecondReturnedValue {
+impl EqualElement<*mut GetSecondReturnedValue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_get_second_returned_value(
         this: *const Self,
@@ -10465,7 +10369,7 @@ impl EqualElementGetSecondReturnedValue {
     }
 }
 
-impl EqualElementGetTemplateObject {
+impl EqualElement<*mut GetTemplateObject, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_get_template_object(
         this: *const Self,
@@ -10478,7 +10382,7 @@ impl EqualElementGetTemplateObject {
     }
 }
 
-impl EqualElementHandleNoHeapWritesInterrupt {
+impl EqualElement<*mut HandleNoHeapWritesInterrupt, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_handle_no_heap_writes_interrupt(
         this: *const Self,
@@ -10491,7 +10395,7 @@ impl EqualElementHandleNoHeapWritesInterrupt {
     }
 }
 
-impl EqualElementHasInPrototypeChain {
+impl EqualElement<*mut HasInPrototypeChain, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_has_in_prototype_chain(
         this: *const Self,
@@ -10504,7 +10408,7 @@ impl EqualElementHasInPrototypeChain {
     }
 }
 
-impl EqualElementHeapConstant {
+impl EqualElement<*mut HeapConstant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_heap_constant(
         this: *const Self,
@@ -10517,7 +10421,7 @@ impl EqualElementHeapConstant {
     }
 }
 
-impl EqualElementHoleyFloat64Constant {
+impl EqualElement<*mut HoleyFloat64Constant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_holey_float64_constant(
         this: *const Self,
@@ -10530,7 +10434,7 @@ impl EqualElementHoleyFloat64Constant {
     }
 }
 
-impl EqualElementHoleyFloat64IsUndefinedOrHole {
+impl EqualElement<*mut HoleyFloat64IsUndefinedOrHole, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_holey_float64_is_undefined_or_hole(
         this: *const Self,
@@ -10543,7 +10447,7 @@ impl EqualElementHoleyFloat64IsUndefinedOrHole {
     }
 }
 
-impl EqualElementHoleyFloat64ToTagged {
+impl EqualElement<*mut HoleyFloat64ToTagged, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_holey_float64_to_tagged(
         this: *const Self,
@@ -10556,7 +10460,7 @@ impl EqualElementHoleyFloat64ToTagged {
     }
 }
 
-impl EqualElementIdentity {
+impl EqualElement<*mut Identity, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_identity(
         this: *const Self,
@@ -10568,7 +10472,7 @@ impl EqualElementIdentity {
     }
 }
 
-impl EqualElementInitialValue {
+impl EqualElement<*mut InitialValue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_initial_value(
         this: *const Self,
@@ -10581,7 +10485,7 @@ impl EqualElementInitialValue {
     }
 }
 
-impl EqualElementInlinedAllocation_2 {
+impl EqualElement<*mut InlinedAllocation, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_inlined_allocation(
         this: *const Self,
@@ -10594,7 +10498,7 @@ impl EqualElementInlinedAllocation_2 {
     }
 }
 
-impl EqualElementInt32AbsWithOverflow {
+impl EqualElement<*mut Int32AbsWithOverflow, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_abs_with_overflow(
         this: *const Self,
@@ -10607,7 +10511,7 @@ impl EqualElementInt32AbsWithOverflow {
     }
 }
 
-impl EqualElementInt32Add {
+impl EqualElement<*mut Int32Add, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_add(
         this: *const Self,
@@ -10619,7 +10523,7 @@ impl EqualElementInt32Add {
     }
 }
 
-impl EqualElementInt32AddWithOverflow {
+impl EqualElement<*mut Int32AddWithOverflow, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_add_with_overflow(
         this: *const Self,
@@ -10632,7 +10536,7 @@ impl EqualElementInt32AddWithOverflow {
     }
 }
 
-impl EqualElementInt32BitwiseAnd {
+impl EqualElement<*mut Int32BitwiseAnd, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_bitwise_and(
         this: *const Self,
@@ -10645,7 +10549,7 @@ impl EqualElementInt32BitwiseAnd {
     }
 }
 
-impl EqualElementInt32BitwiseNot {
+impl EqualElement<*mut Int32BitwiseNot, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_bitwise_not(
         this: *const Self,
@@ -10658,7 +10562,7 @@ impl EqualElementInt32BitwiseNot {
     }
 }
 
-impl EqualElementInt32BitwiseOr {
+impl EqualElement<*mut Int32BitwiseOr, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_bitwise_or(
         this: *const Self,
@@ -10671,7 +10575,7 @@ impl EqualElementInt32BitwiseOr {
     }
 }
 
-impl EqualElementInt32BitwiseXor {
+impl EqualElement<*mut Int32BitwiseXor, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_bitwise_xor(
         this: *const Self,
@@ -10684,7 +10588,7 @@ impl EqualElementInt32BitwiseXor {
     }
 }
 
-impl EqualElementInt32Compare {
+impl EqualElement<*mut Int32Compare, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_compare(
         this: *const Self,
@@ -10697,7 +10601,7 @@ impl EqualElementInt32Compare {
     }
 }
 
-impl EqualElementInt32Constant {
+impl EqualElement<*mut Int32Constant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_constant(
         this: *const Self,
@@ -10710,7 +10614,7 @@ impl EqualElementInt32Constant {
     }
 }
 
-impl EqualElementInt32CountLeadingZeros {
+impl EqualElement<*mut Int32CountLeadingZeros, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_count_leading_zeros(
         this: *const Self,
@@ -10723,7 +10627,7 @@ impl EqualElementInt32CountLeadingZeros {
     }
 }
 
-impl EqualElementInt32Decrement {
+impl EqualElement<*mut Int32Decrement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_decrement(
         this: *const Self,
@@ -10736,7 +10640,7 @@ impl EqualElementInt32Decrement {
     }
 }
 
-impl EqualElementInt32DecrementWithOverflow {
+impl EqualElement<*mut Int32DecrementWithOverflow, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_decrement_with_overflow(
         this: *const Self,
@@ -10749,7 +10653,7 @@ impl EqualElementInt32DecrementWithOverflow {
     }
 }
 
-impl EqualElementInt32Divide {
+impl EqualElement<*mut Int32Divide, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_divide(
         this: *const Self,
@@ -10762,7 +10666,7 @@ impl EqualElementInt32Divide {
     }
 }
 
-impl EqualElementInt32DivideWithOverflow {
+impl EqualElement<*mut Int32DivideWithOverflow, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_divide_with_overflow(
         this: *const Self,
@@ -10775,7 +10679,7 @@ impl EqualElementInt32DivideWithOverflow {
     }
 }
 
-impl EqualElementInt32Increment {
+impl EqualElement<*mut Int32Increment, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_increment(
         this: *const Self,
@@ -10788,7 +10692,7 @@ impl EqualElementInt32Increment {
     }
 }
 
-impl EqualElementInt32IncrementWithOverflow {
+impl EqualElement<*mut Int32IncrementWithOverflow, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_increment_with_overflow(
         this: *const Self,
@@ -10801,7 +10705,7 @@ impl EqualElementInt32IncrementWithOverflow {
     }
 }
 
-impl EqualElementInt32ModulusWithOverflow {
+impl EqualElement<*mut Int32ModulusWithOverflow, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_modulus_with_overflow(
         this: *const Self,
@@ -10814,7 +10718,7 @@ impl EqualElementInt32ModulusWithOverflow {
     }
 }
 
-impl EqualElementInt32Multiply {
+impl EqualElement<*mut Int32Multiply, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_multiply(
         this: *const Self,
@@ -10827,7 +10731,7 @@ impl EqualElementInt32Multiply {
     }
 }
 
-impl EqualElementInt32MultiplyOverflownBits {
+impl EqualElement<*mut Int32MultiplyOverflownBits, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_multiply_overflown_bits(
         this: *const Self,
@@ -10840,7 +10744,7 @@ impl EqualElementInt32MultiplyOverflownBits {
     }
 }
 
-impl EqualElementInt32MultiplyWithOverflow {
+impl EqualElement<*mut Int32MultiplyWithOverflow, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_multiply_with_overflow(
         this: *const Self,
@@ -10853,7 +10757,7 @@ impl EqualElementInt32MultiplyWithOverflow {
     }
 }
 
-impl EqualElementInt32NegateWithOverflow {
+impl EqualElement<*mut Int32NegateWithOverflow, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_negate_with_overflow(
         this: *const Self,
@@ -10866,7 +10770,7 @@ impl EqualElementInt32NegateWithOverflow {
     }
 }
 
-impl EqualElementInt32ShiftLeft {
+impl EqualElement<*mut Int32ShiftLeft, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_shift_left(
         this: *const Self,
@@ -10879,7 +10783,7 @@ impl EqualElementInt32ShiftLeft {
     }
 }
 
-impl EqualElementInt32ShiftRight {
+impl EqualElement<*mut Int32ShiftRight, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_shift_right(
         this: *const Self,
@@ -10892,7 +10796,7 @@ impl EqualElementInt32ShiftRight {
     }
 }
 
-impl EqualElementInt32ShiftRightLogical {
+impl EqualElement<*mut Int32ShiftRightLogical, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_shift_right_logical(
         this: *const Self,
@@ -10905,7 +10809,7 @@ impl EqualElementInt32ShiftRightLogical {
     }
 }
 
-impl EqualElementInt32Subtract {
+impl EqualElement<*mut Int32Subtract, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_subtract(
         this: *const Self,
@@ -10918,7 +10822,7 @@ impl EqualElementInt32Subtract {
     }
 }
 
-impl EqualElementInt32SubtractWithOverflow {
+impl EqualElement<*mut Int32SubtractWithOverflow, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_subtract_with_overflow(
         this: *const Self,
@@ -10931,7 +10835,7 @@ impl EqualElementInt32SubtractWithOverflow {
     }
 }
 
-impl EqualElementInt32ToBoolean {
+impl EqualElement<*mut Int32ToBoolean, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_to_boolean(
         this: *const Self,
@@ -10944,7 +10848,7 @@ impl EqualElementInt32ToBoolean {
     }
 }
 
-impl EqualElementInt32ToNumber {
+impl EqualElement<*mut Int32ToNumber, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_to_number(
         this: *const Self,
@@ -10957,7 +10861,7 @@ impl EqualElementInt32ToNumber {
     }
 }
 
-impl EqualElementInt32ToString {
+impl EqualElement<*mut Int32ToString, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_to_string(
         this: *const Self,
@@ -10970,7 +10874,7 @@ impl EqualElementInt32ToString {
     }
 }
 
-impl EqualElementInt32ToUint8Clamped {
+impl EqualElement<*mut Int32ToUint8Clamped, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int32_to_uint8_clamped(
         this: *const Self,
@@ -10983,7 +10887,7 @@ impl EqualElementInt32ToUint8Clamped {
     }
 }
 
-impl EqualElementIntPtrConstant {
+impl EqualElement<*mut IntPtrConstant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int_ptr_constant(
         this: *const Self,
@@ -10996,7 +10900,7 @@ impl EqualElementIntPtrConstant {
     }
 }
 
-impl EqualElementIntPtrToBoolean {
+impl EqualElement<*mut IntPtrToBoolean, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int_ptr_to_boolean(
         this: *const Self,
@@ -11009,7 +10913,7 @@ impl EqualElementIntPtrToBoolean {
     }
 }
 
-impl EqualElementIntPtrToNumber {
+impl EqualElement<*mut IntPtrToNumber, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_int_ptr_to_number(
         this: *const Self,
@@ -11022,7 +10926,7 @@ impl EqualElementIntPtrToNumber {
     }
 }
 
-impl EqualElementJump {
+impl EqualElement<*mut Jump, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_jump(
         this: *const Self,
@@ -11034,7 +10938,7 @@ impl EqualElementJump {
     }
 }
 
-impl EqualElementJumpLoop {
+impl EqualElement<*mut JumpLoop, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_jump_loop(
         this: *const Self,
@@ -11046,7 +10950,7 @@ impl EqualElementJumpLoop {
     }
 }
 
-impl EqualElementLoadContextSlot {
+impl EqualElement<*mut LoadContextSlot, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_context_slot(
         this: *const Self,
@@ -11059,7 +10963,7 @@ impl EqualElementLoadContextSlot {
     }
 }
 
-impl EqualElementLoadContextSlotNoCells {
+impl EqualElement<*mut LoadContextSlotNoCells, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_context_slot_no_cells(
         this: *const Self,
@@ -11072,7 +10976,7 @@ impl EqualElementLoadContextSlotNoCells {
     }
 }
 
-impl EqualElementLoadDataViewByteLength {
+impl EqualElement<*mut LoadDataViewByteLength, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_data_view_byte_length(
         this: *const Self,
@@ -11085,7 +10989,7 @@ impl EqualElementLoadDataViewByteLength {
     }
 }
 
-impl EqualElementLoadDataViewDataPointer {
+impl EqualElement<*mut LoadDataViewDataPointer, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_data_view_data_pointer(
         this: *const Self,
@@ -11098,7 +11002,7 @@ impl EqualElementLoadDataViewDataPointer {
     }
 }
 
-impl EqualElementLoadDictionaryField {
+impl EqualElement<*mut LoadDictionaryField, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_dictionary_field(
         this: *const Self,
@@ -11111,7 +11015,7 @@ impl EqualElementLoadDictionaryField {
     }
 }
 
-impl EqualElementLoadDoubleConstantTypedArrayElement {
+impl EqualElement<*mut LoadDoubleConstantTypedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_double_constant_typed_array_element(
         this: *const Self,
@@ -11124,7 +11028,7 @@ impl EqualElementLoadDoubleConstantTypedArrayElement {
     }
 }
 
-impl EqualElementLoadDoubleDataViewElement {
+impl EqualElement<*mut LoadDoubleDataViewElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_double_data_view_element(
         this: *const Self,
@@ -11137,7 +11041,7 @@ impl EqualElementLoadDoubleDataViewElement {
     }
 }
 
-impl EqualElementLoadDoubleTypedArrayElement {
+impl EqualElement<*mut LoadDoubleTypedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_double_typed_array_element(
         this: *const Self,
@@ -11150,7 +11054,7 @@ impl EqualElementLoadDoubleTypedArrayElement {
     }
 }
 
-impl EqualElementLoadEnumCacheLength {
+impl EqualElement<*mut LoadEnumCacheLength, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_enum_cache_length(
         this: *const Self,
@@ -11163,7 +11067,7 @@ impl EqualElementLoadEnumCacheLength {
     }
 }
 
-impl EqualElementLoadFixedArrayElement {
+impl EqualElement<*mut LoadFixedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_fixed_array_element(
         this: *const Self,
@@ -11176,7 +11080,7 @@ impl EqualElementLoadFixedArrayElement {
     }
 }
 
-impl EqualElementLoadFixedDoubleArrayElement {
+impl EqualElement<*mut LoadFixedDoubleArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_fixed_double_array_element(
         this: *const Self,
@@ -11189,7 +11093,7 @@ impl EqualElementLoadFixedDoubleArrayElement {
     }
 }
 
-impl EqualElementLoadFloat64 {
+impl EqualElement<*mut LoadFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_float64(
         this: *const Self,
@@ -11202,7 +11106,7 @@ impl EqualElementLoadFloat64 {
     }
 }
 
-impl EqualElementLoadGlobal {
+impl EqualElement<*mut LoadGlobal, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_global(
         this: *const Self,
@@ -11215,7 +11119,7 @@ impl EqualElementLoadGlobal {
     }
 }
 
-impl EqualElementLoadHoleyFixedDoubleArrayElement {
+impl EqualElement<*mut LoadHoleyFixedDoubleArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_holey_fixed_double_array_element(
         this: *const Self,
@@ -11228,7 +11132,7 @@ impl EqualElementLoadHoleyFixedDoubleArrayElement {
     }
 }
 
-impl EqualElementLoadInt32 {
+impl EqualElement<*mut LoadInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_int32(
         this: *const Self,
@@ -11241,7 +11145,7 @@ impl EqualElementLoadInt32 {
     }
 }
 
-impl EqualElementLoadInt32DataViewElement {
+impl EqualElement<*mut LoadInt32DataViewElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_int32_data_view_element(
         this: *const Self,
@@ -11254,7 +11158,7 @@ impl EqualElementLoadInt32DataViewElement {
     }
 }
 
-impl EqualElementLoadNamedFromSuperGeneric {
+impl EqualElement<*mut LoadNamedFromSuperGeneric, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_named_from_super_generic(
         this: *const Self,
@@ -11267,7 +11171,7 @@ impl EqualElementLoadNamedFromSuperGeneric {
     }
 }
 
-impl EqualElementLoadNamedGeneric {
+impl EqualElement<*mut LoadNamedGeneric, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_named_generic(
         this: *const Self,
@@ -11280,7 +11184,7 @@ impl EqualElementLoadNamedGeneric {
     }
 }
 
-impl EqualElementLoadSignedIntConstantTypedArrayElement {
+impl EqualElement<*mut LoadSignedIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_signed_int_constant_typed_array_element(
         this: *const Self,
@@ -11293,7 +11197,7 @@ impl EqualElementLoadSignedIntConstantTypedArrayElement {
     }
 }
 
-impl EqualElementLoadSignedIntTypedArrayElement {
+impl EqualElement<*mut LoadSignedIntTypedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_signed_int_typed_array_element(
         this: *const Self,
@@ -11306,7 +11210,7 @@ impl EqualElementLoadSignedIntTypedArrayElement {
     }
 }
 
-impl EqualElementLoadTaggedField_2 {
+impl EqualElement<*mut LoadTaggedField, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_tagged_field(
         this: *const Self,
@@ -11319,7 +11223,7 @@ impl EqualElementLoadTaggedField_2 {
     }
 }
 
-impl EqualElementLoadTaggedFieldByFieldIndex {
+impl EqualElement<*mut LoadTaggedFieldByFieldIndex, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_tagged_field_by_field_index(
         this: *const Self,
@@ -11332,7 +11236,7 @@ impl EqualElementLoadTaggedFieldByFieldIndex {
     }
 }
 
-impl EqualElementLoadTypedArrayLength {
+impl EqualElement<*mut LoadTypedArrayLength, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_typed_array_length(
         this: *const Self,
@@ -11345,7 +11249,7 @@ impl EqualElementLoadTypedArrayLength {
     }
 }
 
-impl EqualElementLoadUint32DataViewElement {
+impl EqualElement<*mut LoadUint32DataViewElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_uint32_data_view_element(
         this: *const Self,
@@ -11358,7 +11262,7 @@ impl EqualElementLoadUint32DataViewElement {
     }
 }
 
-impl EqualElementLoadUnsignedIntConstantTypedArrayElement {
+impl EqualElement<*mut LoadUnsignedIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_unsigned_int_constant_typed_array_element(
         this: *const Self,
@@ -11371,7 +11275,7 @@ impl EqualElementLoadUnsignedIntConstantTypedArrayElement {
     }
 }
 
-impl EqualElementLoadUnsignedIntTypedArrayElement {
+impl EqualElement<*mut LoadUnsignedIntTypedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_load_unsigned_int_typed_array_element(
         this: *const Self,
@@ -11384,7 +11288,7 @@ impl EqualElementLoadUnsignedIntTypedArrayElement {
     }
 }
 
-impl EqualElementLogicalNot {
+impl EqualElement<*mut LogicalNot, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_logical_not(
         this: *const Self,
@@ -11397,7 +11301,7 @@ impl EqualElementLogicalNot {
     }
 }
 
-impl EqualElementMajorGCForCompilerTesting {
+impl EqualElement<*mut MajorGCForCompilerTesting, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_major_gc_for_compiler_testing(
         this: *const Self,
@@ -11410,7 +11314,7 @@ impl EqualElementMajorGCForCompilerTesting {
     }
 }
 
-impl EqualElementMapPrototypeGet {
+impl EqualElement<*mut MapPrototypeGet, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_map_prototype_get(
         this: *const Self,
@@ -11423,7 +11327,7 @@ impl EqualElementMapPrototypeGet {
     }
 }
 
-impl EqualElementMapPrototypeGetInt32Key {
+impl EqualElement<*mut MapPrototypeGetInt32Key, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_map_prototype_get_int32_key(
         this: *const Self,
@@ -11436,7 +11340,7 @@ impl EqualElementMapPrototypeGetInt32Key {
     }
 }
 
-impl EqualElementMaybeGrowFastElements {
+impl EqualElement<*mut MaybeGrowFastElements, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_maybe_grow_fast_elements(
         this: *const Self,
@@ -11449,7 +11353,7 @@ impl EqualElementMaybeGrowFastElements {
     }
 }
 
-impl EqualElementMigrateMapIfNeeded {
+impl EqualElement<*mut MigrateMapIfNeeded, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_migrate_map_if_needed(
         this: *const Self,
@@ -11462,7 +11366,7 @@ impl EqualElementMigrateMapIfNeeded {
     }
 }
 
-impl EqualElementNewConsString {
+impl EqualElement<*mut NewConsString, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_new_cons_string(
         this: *const Self,
@@ -11475,7 +11379,7 @@ impl EqualElementNewConsString {
     }
 }
 
-impl EqualElementNumberToString {
+impl EqualElement<*mut NumberToString, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_number_to_string(
         this: *const Self,
@@ -11488,20 +11392,14 @@ impl EqualElementNumberToString {
     }
 }
 
-impl EqualElementObjectField {
+impl EqualElement<ObjectField, equal_to<ObjectField>> {
     #[inline]
-    pub unsafe fn call_object_field(
-        this: *const Self,
-        lhs: ObjectField,
-        p2: *const ObjectField,
-        p3: *mut SnapshotTableKeyObjectField,
-    ) -> bool {
-        return equal_to::<ObjectField> { _empty: 0, _of: std::marker::PhantomData }
-            .call_object_field(lhs, (*this).rhs);
+    pub unsafe fn call(this: *const Self, lhs: ObjectField, p2: *const ObjectField, p3: *mut Key) -> bool {
+        return equal_to::<ObjectField> { _empty: 0, _of: std::marker::PhantomData }.call(lhs, (*this).rhs);
     }
 }
 
-impl EqualElementObjectIsArray {
+impl EqualElement<*mut ObjectIsArray, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_object_is_array(
         this: *const Self,
@@ -11514,7 +11412,7 @@ impl EqualElementObjectIsArray {
     }
 }
 
-impl EqualElementPhi {
+impl EqualElement<*mut Phi, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_phi(
         this: *const Self,
@@ -11526,7 +11424,7 @@ impl EqualElementPhi {
     }
 }
 
-impl EqualElementProcessWasmArgument {
+impl EqualElement<*mut ProcessWasmArgument, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_process_wasm_argument(
         this: *const Self,
@@ -11539,7 +11437,7 @@ impl EqualElementProcessWasmArgument {
     }
 }
 
-impl EqualElementReduceInterruptBudgetForLoop {
+impl EqualElement<*mut ReduceInterruptBudgetForLoop, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_reduce_interrupt_budget_for_loop(
         this: *const Self,
@@ -11552,7 +11450,7 @@ impl EqualElementReduceInterruptBudgetForLoop {
     }
 }
 
-impl EqualElementReduceInterruptBudgetForReturn {
+impl EqualElement<*mut ReduceInterruptBudgetForReturn, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_reduce_interrupt_budget_for_return(
         this: *const Self,
@@ -11565,7 +11463,7 @@ impl EqualElementReduceInterruptBudgetForReturn {
     }
 }
 
-impl EqualElementRegisterInput {
+impl EqualElement<*mut RegisterInput, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_register_input(
         this: *const Self,
@@ -11578,7 +11476,7 @@ impl EqualElementRegisterInput {
     }
 }
 
-impl EqualElementRestLength {
+impl EqualElement<*mut RestLength, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_rest_length(
         this: *const Self,
@@ -11591,7 +11489,7 @@ impl EqualElementRestLength {
     }
 }
 
-impl EqualElementRetain {
+impl EqualElement<*mut Retain, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_retain(
         this: *const Self,
@@ -11603,7 +11501,7 @@ impl EqualElementRetain {
     }
 }
 
-impl EqualElementReturn {
+impl EqualElement<*mut Return, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_return(
         this: *const Self,
@@ -11615,7 +11513,7 @@ impl EqualElementReturn {
     }
 }
 
-impl EqualElementReturnedValue {
+impl EqualElement<*mut ReturnedValue, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_returned_value(
         this: *const Self,
@@ -11628,7 +11526,7 @@ impl EqualElementReturnedValue {
     }
 }
 
-impl EqualElementRootConstant {
+impl EqualElement<*mut RootConstant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_root_constant(
         this: *const Self,
@@ -11641,7 +11539,7 @@ impl EqualElementRootConstant {
     }
 }
 
-impl EqualElementSetContinuationPreservedEmbedderData {
+impl EqualElement<*mut SetContinuationPreservedEmbedderData, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_set_continuation_preserved_embedder_data(
         this: *const Self,
@@ -11654,7 +11552,7 @@ impl EqualElementSetContinuationPreservedEmbedderData {
     }
 }
 
-impl EqualElementSetKeyedGeneric {
+impl EqualElement<*mut SetKeyedGeneric, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_set_keyed_generic(
         this: *const Self,
@@ -11667,7 +11565,7 @@ impl EqualElementSetKeyedGeneric {
     }
 }
 
-impl EqualElementSetNamedGeneric {
+impl EqualElement<*mut SetNamedGeneric, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_set_named_generic(
         this: *const Self,
@@ -11680,7 +11578,7 @@ impl EqualElementSetNamedGeneric {
     }
 }
 
-impl EqualElementSetPendingMessage {
+impl EqualElement<*mut SetPendingMessage, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_set_pending_message(
         this: *const Self,
@@ -11693,7 +11591,7 @@ impl EqualElementSetPendingMessage {
     }
 }
 
-impl EqualElementSetPrototypeHas {
+impl EqualElement<*mut SetPrototypeHas, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_set_prototype_has(
         this: *const Self,
@@ -11706,7 +11604,7 @@ impl EqualElementSetPrototypeHas {
     }
 }
 
-impl EqualElementSmiConstant {
+impl EqualElement<*mut SmiConstant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_smi_constant(
         this: *const Self,
@@ -11719,7 +11617,7 @@ impl EqualElementSmiConstant {
     }
 }
 
-impl EqualElementSmiToString {
+impl EqualElement<*mut SmiToString, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_smi_to_string(
         this: *const Self,
@@ -11732,7 +11630,7 @@ impl EqualElementSmiToString {
     }
 }
 
-impl EqualElementStoreContextSlotWithWriteBarrier {
+impl EqualElement<*mut StoreContextSlotWithWriteBarrier, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_context_slot_with_write_barrier(
         this: *const Self,
@@ -11745,7 +11643,7 @@ impl EqualElementStoreContextSlotWithWriteBarrier {
     }
 }
 
-impl EqualElementStoreDoubleConstantTypedArrayElement {
+impl EqualElement<*mut StoreDoubleConstantTypedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_double_constant_typed_array_element(
         this: *const Self,
@@ -11758,7 +11656,7 @@ impl EqualElementStoreDoubleConstantTypedArrayElement {
     }
 }
 
-impl EqualElementStoreDoubleDataViewElement {
+impl EqualElement<*mut StoreDoubleDataViewElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_double_data_view_element(
         this: *const Self,
@@ -11771,7 +11669,7 @@ impl EqualElementStoreDoubleDataViewElement {
     }
 }
 
-impl EqualElementStoreDoubleTypedArrayElement {
+impl EqualElement<*mut StoreDoubleTypedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_double_typed_array_element(
         this: *const Self,
@@ -11784,7 +11682,7 @@ impl EqualElementStoreDoubleTypedArrayElement {
     }
 }
 
-impl EqualElementStoreFixedArrayElementNoWriteBarrier {
+impl EqualElement<*mut StoreFixedArrayElementNoWriteBarrier, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_fixed_array_element_no_write_barrier(
         this: *const Self,
@@ -11797,7 +11695,7 @@ impl EqualElementStoreFixedArrayElementNoWriteBarrier {
     }
 }
 
-impl EqualElementStoreFixedArrayElementWithWriteBarrier {
+impl EqualElement<*mut StoreFixedArrayElementWithWriteBarrier, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_fixed_array_element_with_write_barrier(
         this: *const Self,
@@ -11810,7 +11708,7 @@ impl EqualElementStoreFixedArrayElementWithWriteBarrier {
     }
 }
 
-impl EqualElementStoreFixedDoubleArrayElement {
+impl EqualElement<*mut StoreFixedDoubleArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_fixed_double_array_element(
         this: *const Self,
@@ -11823,7 +11721,7 @@ impl EqualElementStoreFixedDoubleArrayElement {
     }
 }
 
-impl EqualElementStoreFixedDoubleArrayHole {
+impl EqualElement<*mut StoreFixedDoubleArrayHole, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_fixed_double_array_hole(
         this: *const Self,
@@ -11836,7 +11734,7 @@ impl EqualElementStoreFixedDoubleArrayHole {
     }
 }
 
-impl EqualElementStoreFixedHoleyDoubleArrayElement {
+impl EqualElement<*mut StoreFixedHoleyDoubleArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_fixed_holey_double_array_element(
         this: *const Self,
@@ -11849,7 +11747,7 @@ impl EqualElementStoreFixedHoleyDoubleArrayElement {
     }
 }
 
-impl EqualElementStoreFloat64 {
+impl EqualElement<*mut StoreFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_float64(
         this: *const Self,
@@ -11862,7 +11760,7 @@ impl EqualElementStoreFloat64 {
     }
 }
 
-impl EqualElementStoreFloat64ContextCell {
+impl EqualElement<*mut StoreFloat64ContextCell, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_float64_context_cell(
         this: *const Self,
@@ -11875,7 +11773,7 @@ impl EqualElementStoreFloat64ContextCell {
     }
 }
 
-impl EqualElementStoreGlobal {
+impl EqualElement<*mut StoreGlobal, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_global(
         this: *const Self,
@@ -11888,7 +11786,7 @@ impl EqualElementStoreGlobal {
     }
 }
 
-impl EqualElementStoreInArrayLiteralGeneric {
+impl EqualElement<*mut StoreInArrayLiteralGeneric, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_in_array_literal_generic(
         this: *const Self,
@@ -11901,7 +11799,7 @@ impl EqualElementStoreInArrayLiteralGeneric {
     }
 }
 
-impl EqualElementStoreInt32 {
+impl EqualElement<*mut StoreInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_int32(
         this: *const Self,
@@ -11914,7 +11812,7 @@ impl EqualElementStoreInt32 {
     }
 }
 
-impl EqualElementStoreInt32ContextCell {
+impl EqualElement<*mut StoreInt32ContextCell, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_int32_context_cell(
         this: *const Self,
@@ -11927,7 +11825,7 @@ impl EqualElementStoreInt32ContextCell {
     }
 }
 
-impl EqualElementStoreInt32DataViewElement {
+impl EqualElement<*mut StoreInt32DataViewElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_int32_data_view_element(
         this: *const Self,
@@ -11940,7 +11838,7 @@ impl EqualElementStoreInt32DataViewElement {
     }
 }
 
-impl EqualElementStoreIntConstantTypedArrayElement {
+impl EqualElement<*mut StoreIntConstantTypedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_int_constant_typed_array_element(
         this: *const Self,
@@ -11953,7 +11851,7 @@ impl EqualElementStoreIntConstantTypedArrayElement {
     }
 }
 
-impl EqualElementStoreIntTypedArrayElement {
+impl EqualElement<*mut StoreIntTypedArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_int_typed_array_element(
         this: *const Self,
@@ -11966,7 +11864,7 @@ impl EqualElementStoreIntTypedArrayElement {
     }
 }
 
-impl EqualElementStoreMap {
+impl EqualElement<*mut StoreMap, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_map(
         this: *const Self,
@@ -11978,7 +11876,7 @@ impl EqualElementStoreMap {
     }
 }
 
-impl EqualElementStoreSmiContextCell {
+impl EqualElement<*mut StoreSmiContextCell, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_smi_context_cell(
         this: *const Self,
@@ -11991,7 +11889,7 @@ impl EqualElementStoreSmiContextCell {
     }
 }
 
-impl EqualElementStoreTaggedFieldNoWriteBarrier {
+impl EqualElement<*mut StoreTaggedFieldNoWriteBarrier, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_tagged_field_no_write_barrier(
         this: *const Self,
@@ -12004,7 +11902,7 @@ impl EqualElementStoreTaggedFieldNoWriteBarrier {
     }
 }
 
-impl EqualElementStoreTaggedFieldWithWriteBarrier {
+impl EqualElement<*mut StoreTaggedFieldWithWriteBarrier, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_tagged_field_with_write_barrier(
         this: *const Self,
@@ -12017,7 +11915,7 @@ impl EqualElementStoreTaggedFieldWithWriteBarrier {
     }
 }
 
-impl EqualElementStoreTrustedPointerFieldWithWriteBarrier {
+impl EqualElement<*mut StoreTrustedPointerFieldWithWriteBarrier, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_store_trusted_pointer_field_with_write_barrier(
         this: *const Self,
@@ -12030,7 +11928,7 @@ impl EqualElementStoreTrustedPointerFieldWithWriteBarrier {
     }
 }
 
-impl EqualElementStringAt {
+impl EqualElement<*mut StringAt, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_string_at(
         this: *const Self,
@@ -12042,7 +11940,7 @@ impl EqualElementStringAt {
     }
 }
 
-impl EqualElementStringConcat {
+impl EqualElement<*mut StringConcat, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_string_concat(
         this: *const Self,
@@ -12055,7 +11953,7 @@ impl EqualElementStringConcat {
     }
 }
 
-impl EqualElementStringEqual {
+impl EqualElement<*mut StringEqual, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_string_equal(
         this: *const Self,
@@ -12068,7 +11966,7 @@ impl EqualElementStringEqual {
     }
 }
 
-impl EqualElementStringIndexOf {
+impl EqualElement<*mut StringIndexOf, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_string_index_of(
         this: *const Self,
@@ -12081,7 +11979,7 @@ impl EqualElementStringIndexOf {
     }
 }
 
-impl EqualElementStringLength {
+impl EqualElement<*mut StringLength, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_string_length(
         this: *const Self,
@@ -12094,7 +11992,7 @@ impl EqualElementStringLength {
     }
 }
 
-impl EqualElementStringLocaleCompareIntl {
+impl EqualElement<*mut StringLocaleCompareIntl, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_string_locale_compare_intl(
         this: *const Self,
@@ -12107,7 +12005,7 @@ impl EqualElementStringLocaleCompareIntl {
     }
 }
 
-impl EqualElementStringSlice {
+impl EqualElement<*mut StringSlice, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_string_slice(
         this: *const Self,
@@ -12120,7 +12018,7 @@ impl EqualElementStringSlice {
     }
 }
 
-impl EqualElementStringSubstring {
+impl EqualElement<*mut StringSubstring, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_string_substring(
         this: *const Self,
@@ -12133,7 +12031,7 @@ impl EqualElementStringSubstring {
     }
 }
 
-impl EqualElementSwitch {
+impl EqualElement<*mut Switch, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_switch(
         this: *const Self,
@@ -12145,7 +12043,7 @@ impl EqualElementSwitch {
     }
 }
 
-impl EqualElementTaggedCountLeadingZeros {
+impl EqualElement<*mut TaggedCountLeadingZeros, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_tagged_count_leading_zeros(
         this: *const Self,
@@ -12158,7 +12056,7 @@ impl EqualElementTaggedCountLeadingZeros {
     }
 }
 
-impl EqualElementTaggedEqual {
+impl EqualElement<*mut TaggedEqual, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_tagged_equal(
         this: *const Self,
@@ -12171,7 +12069,7 @@ impl EqualElementTaggedEqual {
     }
 }
 
-impl EqualElementTaggedIndexConstant {
+impl EqualElement<*mut TaggedIndexConstant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_tagged_index_constant(
         this: *const Self,
@@ -12184,7 +12082,7 @@ impl EqualElementTaggedIndexConstant {
     }
 }
 
-impl EqualElementTaggedNotEqual {
+impl EqualElement<*mut TaggedNotEqual, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_tagged_not_equal(
         this: *const Self,
@@ -12197,7 +12095,7 @@ impl EqualElementTaggedNotEqual {
     }
 }
 
-impl EqualElementTestInstanceOf {
+impl EqualElement<*mut TestInstanceOf, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_test_instance_of(
         this: *const Self,
@@ -12210,7 +12108,7 @@ impl EqualElementTestInstanceOf {
     }
 }
 
-impl EqualElementTestTypeOf {
+impl EqualElement<*mut TestTypeOf, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_test_type_of(
         this: *const Self,
@@ -12223,7 +12121,7 @@ impl EqualElementTestTypeOf {
     }
 }
 
-impl EqualElementTestUndetectable {
+impl EqualElement<*mut TestUndetectable, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_test_undetectable(
         this: *const Self,
@@ -12236,7 +12134,7 @@ impl EqualElementTestUndetectable {
     }
 }
 
-impl EqualElementThrow {
+impl EqualElement<*mut Throw, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_throw(
         this: *const Self,
@@ -12248,7 +12146,7 @@ impl EqualElementThrow {
     }
 }
 
-impl EqualElementThrowIfNotCallable {
+impl EqualElement<*mut ThrowIfNotCallable, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_throw_if_not_callable(
         this: *const Self,
@@ -12261,7 +12159,7 @@ impl EqualElementThrowIfNotCallable {
     }
 }
 
-impl EqualElementThrowIfNotSuperConstructor {
+impl EqualElement<*mut ThrowIfNotSuperConstructor, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_throw_if_not_super_constructor(
         this: *const Self,
@@ -12274,7 +12172,7 @@ impl EqualElementThrowIfNotSuperConstructor {
     }
 }
 
-impl EqualElementThrowReferenceErrorIfTdzHole {
+impl EqualElement<*mut ThrowReferenceErrorIfTdzHole, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_throw_reference_error_if_tdz_hole(
         this: *const Self,
@@ -12287,7 +12185,7 @@ impl EqualElementThrowReferenceErrorIfTdzHole {
     }
 }
 
-impl EqualElementThrowSuperAlreadyCalledIfNotTdzHole {
+impl EqualElement<*mut ThrowSuperAlreadyCalledIfNotTdzHole, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_throw_super_already_called_if_not_tdz_hole(
         this: *const Self,
@@ -12300,7 +12198,7 @@ impl EqualElementThrowSuperAlreadyCalledIfNotTdzHole {
     }
 }
 
-impl EqualElementThrowSuperNotCalledIfTdzHole {
+impl EqualElement<*mut ThrowSuperNotCalledIfTdzHole, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_throw_super_not_called_if_tdz_hole(
         this: *const Self,
@@ -12313,7 +12211,7 @@ impl EqualElementThrowSuperNotCalledIfTdzHole {
     }
 }
 
-impl EqualElementToBoolean {
+impl EqualElement<*mut ToBoolean, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_to_boolean(
         this: *const Self,
@@ -12326,7 +12224,7 @@ impl EqualElementToBoolean {
     }
 }
 
-impl EqualElementToBooleanLogicalNot {
+impl EqualElement<*mut ToBooleanLogicalNot, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_to_boolean_logical_not(
         this: *const Self,
@@ -12339,7 +12237,7 @@ impl EqualElementToBooleanLogicalNot {
     }
 }
 
-impl EqualElementToName {
+impl EqualElement<*mut ToName, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_to_name(
         this: *const Self,
@@ -12351,7 +12249,7 @@ impl EqualElementToName {
     }
 }
 
-impl EqualElementToNumberOrNumeric {
+impl EqualElement<*mut ToNumberOrNumeric, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_to_number_or_numeric(
         this: *const Self,
@@ -12364,7 +12262,7 @@ impl EqualElementToNumberOrNumeric {
     }
 }
 
-impl EqualElementToObject {
+impl EqualElement<*mut ToObject, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_to_object(
         this: *const Self,
@@ -12376,7 +12274,7 @@ impl EqualElementToObject {
     }
 }
 
-impl EqualElementToString {
+impl EqualElement<*mut ToString, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_to_string(
         this: *const Self,
@@ -12388,7 +12286,7 @@ impl EqualElementToString {
     }
 }
 
-impl EqualElementTransitionAndStoreArrayElement {
+impl EqualElement<*mut TransitionAndStoreArrayElement, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_transition_and_store_array_element(
         this: *const Self,
@@ -12401,7 +12299,7 @@ impl EqualElementTransitionAndStoreArrayElement {
     }
 }
 
-impl EqualElementTransitionElementsKind {
+impl EqualElement<*mut TransitionElementsKind, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_transition_elements_kind(
         this: *const Self,
@@ -12414,7 +12312,7 @@ impl EqualElementTransitionElementsKind {
     }
 }
 
-impl EqualElementTransitionElementsKindOrCheckMap {
+impl EqualElement<*mut TransitionElementsKindOrCheckMap, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_transition_elements_kind_or_check_map(
         this: *const Self,
@@ -12427,7 +12325,7 @@ impl EqualElementTransitionElementsKindOrCheckMap {
     }
 }
 
-impl EqualElementTrap {
+impl EqualElement<*mut Trap, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_trap(
         this: *const Self,
@@ -12439,7 +12337,7 @@ impl EqualElementTrap {
     }
 }
 
-impl EqualElementTruncateCheckedNumberAsSafeIntToInt32 {
+impl EqualElement<*mut TruncateCheckedNumberAsSafeIntToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_truncate_checked_number_as_safe_int_to_int32(
         this: *const Self,
@@ -12452,7 +12350,7 @@ impl EqualElementTruncateCheckedNumberAsSafeIntToInt32 {
     }
 }
 
-impl EqualElementTruncateCheckedNumberOrOddballToInt32 {
+impl EqualElement<*mut TruncateCheckedNumberOrOddballToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_truncate_checked_number_or_oddball_to_int32(
         this: *const Self,
@@ -12465,7 +12363,7 @@ impl EqualElementTruncateCheckedNumberOrOddballToInt32 {
     }
 }
 
-impl EqualElementTruncateFloat64AsSafeIntToInt32 {
+impl EqualElement<*mut TruncateFloat64AsSafeIntToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_truncate_float64_as_safe_int_to_int32(
         this: *const Self,
@@ -12478,7 +12376,7 @@ impl EqualElementTruncateFloat64AsSafeIntToInt32 {
     }
 }
 
-impl EqualElementTruncateFloat64ToInt32 {
+impl EqualElement<*mut TruncateFloat64ToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_truncate_float64_to_int32(
         this: *const Self,
@@ -12491,7 +12389,7 @@ impl EqualElementTruncateFloat64ToInt32 {
     }
 }
 
-impl EqualElementTruncateHoleyFloat64AsSafeIntToInt32 {
+impl EqualElement<*mut TruncateHoleyFloat64AsSafeIntToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_truncate_holey_float64_as_safe_int_to_int32(
         this: *const Self,
@@ -12504,7 +12402,7 @@ impl EqualElementTruncateHoleyFloat64AsSafeIntToInt32 {
     }
 }
 
-impl EqualElementTruncateHoleyFloat64ToInt32 {
+impl EqualElement<*mut TruncateHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_truncate_holey_float64_to_int32(
         this: *const Self,
@@ -12517,7 +12415,7 @@ impl EqualElementTruncateHoleyFloat64ToInt32 {
     }
 }
 
-impl EqualElementTruncateUint32ToInt32 {
+impl EqualElement<*mut TruncateUint32ToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_truncate_uint32_to_int32(
         this: *const Self,
@@ -12530,7 +12428,7 @@ impl EqualElementTruncateUint32ToInt32 {
     }
 }
 
-impl EqualElementTruncateUnsafeNumberAsSafeIntToInt32 {
+impl EqualElement<*mut TruncateUnsafeNumberAsSafeIntToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_truncate_unsafe_number_as_safe_int_to_int32(
         this: *const Self,
@@ -12543,7 +12441,7 @@ impl EqualElementTruncateUnsafeNumberAsSafeIntToInt32 {
     }
 }
 
-impl EqualElementTruncateUnsafeNumberOrOddballToInt32 {
+impl EqualElement<*mut TruncateUnsafeNumberOrOddballToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_truncate_unsafe_number_or_oddball_to_int32(
         this: *const Self,
@@ -12556,7 +12454,7 @@ impl EqualElementTruncateUnsafeNumberOrOddballToInt32 {
     }
 }
 
-impl EqualElementTrustedConstant {
+impl EqualElement<*mut TrustedConstant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_trusted_constant(
         this: *const Self,
@@ -12569,7 +12467,7 @@ impl EqualElementTrustedConstant {
     }
 }
 
-impl EqualElementTurbofanStaticAssert {
+impl EqualElement<*mut TurbofanStaticAssert, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_turbofan_static_assert(
         this: *const Self,
@@ -12582,7 +12480,7 @@ impl EqualElementTurbofanStaticAssert {
     }
 }
 
-impl EqualElementUint32Constant {
+impl EqualElement<*mut Uint32Constant, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_uint32_constant(
         this: *const Self,
@@ -12595,7 +12493,7 @@ impl EqualElementUint32Constant {
     }
 }
 
-impl EqualElementUint32ToNumber {
+impl EqualElement<*mut Uint32ToNumber, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_uint32_to_number(
         this: *const Self,
@@ -12608,7 +12506,7 @@ impl EqualElementUint32ToNumber {
     }
 }
 
-impl EqualElementUint32ToUint8Clamped {
+impl EqualElement<*mut Uint32ToUint8Clamped, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_uint32_to_uint8_clamped(
         this: *const Self,
@@ -12621,7 +12519,7 @@ impl EqualElementUint32ToUint8Clamped {
     }
 }
 
-impl EqualElementUnsafeFloat64ToHoleyFloat64 {
+impl EqualElement<*mut UnsafeFloat64ToHoleyFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_float64_to_holey_float64(
         this: *const Self,
@@ -12634,7 +12532,7 @@ impl EqualElementUnsafeFloat64ToHoleyFloat64 {
     }
 }
 
-impl EqualElementUnsafeFloat64ToInt32 {
+impl EqualElement<*mut UnsafeFloat64ToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_float64_to_int32(
         this: *const Self,
@@ -12647,7 +12545,7 @@ impl EqualElementUnsafeFloat64ToInt32 {
     }
 }
 
-impl EqualElementUnsafeHoleyFloat64ToFloat64 {
+impl EqualElement<*mut UnsafeHoleyFloat64ToFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_holey_float64_to_float64(
         this: *const Self,
@@ -12660,7 +12558,7 @@ impl EqualElementUnsafeHoleyFloat64ToFloat64 {
     }
 }
 
-impl EqualElementUnsafeHoleyFloat64ToInt32 {
+impl EqualElement<*mut UnsafeHoleyFloat64ToInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_holey_float64_to_int32(
         this: *const Self,
@@ -12673,7 +12571,7 @@ impl EqualElementUnsafeHoleyFloat64ToInt32 {
     }
 }
 
-impl EqualElementUnsafeInt32ToUint32 {
+impl EqualElement<*mut UnsafeInt32ToUint32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_int32_to_uint32(
         this: *const Self,
@@ -12686,7 +12584,7 @@ impl EqualElementUnsafeInt32ToUint32 {
     }
 }
 
-impl EqualElementUnsafeNumberOrOddballToFloat64 {
+impl EqualElement<*mut UnsafeNumberOrOddballToFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_number_or_oddball_to_float64(
         this: *const Self,
@@ -12699,7 +12597,7 @@ impl EqualElementUnsafeNumberOrOddballToFloat64 {
     }
 }
 
-impl EqualElementUnsafeNumberOrOddballToHoleyFloat64 {
+impl EqualElement<*mut UnsafeNumberOrOddballToHoleyFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_number_or_oddball_to_holey_float64(
         this: *const Self,
@@ -12712,7 +12610,7 @@ impl EqualElementUnsafeNumberOrOddballToHoleyFloat64 {
     }
 }
 
-impl EqualElementUnsafeNumberToFloat64 {
+impl EqualElement<*mut UnsafeNumberToFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_number_to_float64(
         this: *const Self,
@@ -12725,7 +12623,7 @@ impl EqualElementUnsafeNumberToFloat64 {
     }
 }
 
-impl EqualElementUnsafeSmiTagFloat64 {
+impl EqualElement<*mut UnsafeSmiTagFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_smi_tag_float64(
         this: *const Self,
@@ -12738,7 +12636,7 @@ impl EqualElementUnsafeSmiTagFloat64 {
     }
 }
 
-impl EqualElementUnsafeSmiTagHoleyFloat64 {
+impl EqualElement<*mut UnsafeSmiTagHoleyFloat64, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_smi_tag_holey_float64(
         this: *const Self,
@@ -12751,7 +12649,7 @@ impl EqualElementUnsafeSmiTagHoleyFloat64 {
     }
 }
 
-impl EqualElementUnsafeSmiTagInt32 {
+impl EqualElement<*mut UnsafeSmiTagInt32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_smi_tag_int32(
         this: *const Self,
@@ -12764,7 +12662,7 @@ impl EqualElementUnsafeSmiTagInt32 {
     }
 }
 
-impl EqualElementUnsafeSmiTagIntPtr {
+impl EqualElement<*mut UnsafeSmiTagIntPtr, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_smi_tag_int_ptr(
         this: *const Self,
@@ -12777,7 +12675,7 @@ impl EqualElementUnsafeSmiTagIntPtr {
     }
 }
 
-impl EqualElementUnsafeSmiTagUint32 {
+impl EqualElement<*mut UnsafeSmiTagUint32, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_smi_tag_uint32(
         this: *const Self,
@@ -12790,7 +12688,7 @@ impl EqualElementUnsafeSmiTagUint32 {
     }
 }
 
-impl EqualElementUnsafeSmiUntag {
+impl EqualElement<*mut UnsafeSmiUntag, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unsafe_smi_untag(
         this: *const Self,
@@ -12803,7 +12701,7 @@ impl EqualElementUnsafeSmiUntag {
     }
 }
 
-impl EqualElementUnwrapStringWrapper {
+impl EqualElement<*mut UnwrapStringWrapper, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_unwrap_string_wrapper(
         this: *const Self,
@@ -12816,7 +12714,7 @@ impl EqualElementUnwrapStringWrapper {
     }
 }
 
-impl EqualElementUpdateJSArrayLength {
+impl EqualElement<*mut UpdateJSArrayLength, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_update_js_array_length(
         this: *const Self,
@@ -12829,7 +12727,7 @@ impl EqualElementUpdateJSArrayLength {
     }
 }
 
-impl EqualElementWeakMapPrototypeGet {
+impl EqualElement<*mut WeakMapPrototypeGet, HashEqEq<*mut NodeBase>> {
     #[inline]
     pub unsafe fn call_weak_map_prototype_get(
         this: *const Self,
@@ -12850,7 +12748,10 @@ pub unsafe fn type_erased_apply_to_slot_fn_heap_object_header(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*const HeapObjectHeader>;
-    HashElementHashEqHash::call_ptr(&HashElementHashEqHash::new(*f, seed), *(slot as *const *const HeapObjectHeader))
+    HashElement::<HashEqHash<*const HeapObjectHeader>, true, 0>::call_ptr(
+        &HashElement::<HashEqHash<*const HeapObjectHeader>, true, 0>::new(*f, seed),
+        *(slot as *const *const HeapObjectHeader),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_ast_raw_string(
@@ -12859,7 +12760,10 @@ pub unsafe fn type_erased_apply_to_slot_fn_ast_raw_string(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*const AstRawString>;
-    HashElementHashEqHash_4::call_ptr(&HashElementHashEqHash_4::new(*f, seed), *(slot as *const *const AstRawString))
+    HashElement::<HashEqHash<*const AstRawString>, true, 0>::call_ptr(
+        &HashElement::<HashEqHash<*const AstRawString>, true, 0>::new(*f, seed),
+        *(slot as *const *const AstRawString),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_instruction(
@@ -12868,7 +12772,10 @@ pub unsafe fn type_erased_apply_to_slot_fn_instruction(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*const Instruction>;
-    HashElementHashEqHash_5::call_ptr(&HashElementHashEqHash_5::new(*f, seed), *(slot as *const *const Instruction))
+    HashElement::<HashEqHash<*const Instruction>, true, 0>::call_ptr(
+        &HashElement::<HashEqHash<*const Instruction>, true, 0>::new(*f, seed),
+        *(slot as *const *const Instruction),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_allocate_op(
@@ -12877,7 +12784,10 @@ pub unsafe fn type_erased_apply_to_slot_fn_allocate_op(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*const AllocateOp>;
-    HashElementHashEqHash_6::call_ptr(&HashElementHashEqHash_6::new(*f, seed), *(slot as *const *const AllocateOp))
+    HashElement::<HashEqHash<*const AllocateOp>, true, 0>::call_ptr(
+        &HashElement::<HashEqHash<*const AllocateOp>, true, 0>::new(*f, seed),
+        *(slot as *const *const AllocateOp),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_pack_node(
@@ -12886,7 +12796,10 @@ pub unsafe fn type_erased_apply_to_slot_fn_pack_node(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*const PackNode>;
-    HashElementHashEqHash_7::call_ptr(&HashElementHashEqHash_7::new(*f, seed), *(slot as *const *const PackNode))
+    HashElement::<HashEqHash<*const PackNode>, true, 0>::call_ptr(
+        &HashElement::<HashEqHash<*const PackNode>, true, 0>::new(*f, seed),
+        *(slot as *const *const PackNode),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_basic_block(
@@ -12895,7 +12808,10 @@ pub unsafe fn type_erased_apply_to_slot_fn_basic_block(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*const BasicBlock>;
-    HashElementHashEqHash_8::call_ptr(&HashElementHashEqHash_8::new(*f, seed), *(slot as *const *const BasicBlock))
+    HashElement::<HashEqHash<*const BasicBlock>, true, 0>::call_ptr(
+        &HashElement::<HashEqHash<*const BasicBlock>, true, 0>::new(*f, seed),
+        *(slot as *const *const BasicBlock),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_node_base(
@@ -12904,7 +12820,10 @@ pub unsafe fn type_erased_apply_to_slot_fn_node_base(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*const NodeBase>;
-    HashElementHashEqHash_9::call_ptr(&HashElementHashEqHash_9::new(*f, seed), *(slot as *const *const NodeBase))
+    HashElement::<HashEqHash<*const NodeBase>, true, 0>::call_ptr(
+        &HashElement::<HashEqHash<*const NodeBase>, true, 0>::new(*f, seed),
+        *(slot as *const *const NodeBase),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_heap_object_header_2(
@@ -12913,8 +12832,8 @@ pub unsafe fn type_erased_apply_to_slot_fn_heap_object_header_2(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*mut HeapObjectHeader>;
-    HashElementHashEqHash_10::call_ptr_2::<HeapObjectHeader>(
-        &HashElementHashEqHash_10::new(*f, seed),
+    HashElement::<HashEqHash<*mut HeapObjectHeader>, true, 0>::call::<HeapObjectHeader>(
+        &HashElement::<HashEqHash<*mut HeapObjectHeader>, true, 0>::new(*f, seed),
         *(slot as *const *mut HeapObjectHeader),
     )
 }
@@ -12925,8 +12844,8 @@ pub unsafe fn type_erased_apply_to_slot_fn_isolate(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*mut Isolate>;
-    HashElementHashEqHash_15::call_ptr_2::<Isolate>(
-        &HashElementHashEqHash_15::new(*f, seed),
+    HashElement::<HashEqHash<*mut Isolate>, true, 0>::call::<Isolate>(
+        &HashElement::<HashEqHash<*mut Isolate>, true, 0>::new(*f, seed),
         *(slot as *const *mut Isolate),
     )
 }
@@ -12937,16 +12856,16 @@ pub unsafe fn type_erased_apply_to_slot_fn_normal_page(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*mut NormalPage>;
-    HashElementHashEqHash_16::call_ptr_2::<NormalPage>(
-        &HashElementHashEqHash_16::new(*f, seed),
+    HashElement::<HashEqHash<*mut NormalPage>, true, 0>::call::<NormalPage>(
+        &HashElement::<HashEqHash<*mut NormalPage>, true, 0>::new(*f, seed),
         *(slot as *const *mut NormalPage),
     )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_block(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
     let f = fn_ as *const HashEqHash<*mut Block>;
-    HashElementHashEqHash_17::call_ptr_2::<Block>(
-        &HashElementHashEqHash_17::new(*f, seed),
+    HashElement::<HashEqHash<*mut Block>, true, 0>::call::<Block>(
+        &HashElement::<HashEqHash<*mut Block>, true, 0>::new(*f, seed),
         *(slot as *const *mut Block),
     )
 }
@@ -12957,8 +12876,8 @@ pub unsafe fn type_erased_apply_to_slot_fn_basic_block_2(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*mut BasicBlock>;
-    HashElementHashEqHash_18::call_ptr_2::<BasicBlock>(
-        &HashElementHashEqHash_18::new(*f, seed),
+    HashElement::<HashEqHash<*mut BasicBlock>, true, 0>::call::<BasicBlock>(
+        &HashElement::<HashEqHash<*mut BasicBlock>, true, 0>::new(*f, seed),
         *(slot as *const *mut BasicBlock),
     )
 }
@@ -12969,8 +12888,8 @@ pub unsafe fn type_erased_apply_to_slot_fn_deopt_frame(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*mut DeoptFrame>;
-    HashElementHashEqHash_19::call_ptr_2::<DeoptFrame>(
-        &HashElementHashEqHash_19::new(*f, seed),
+    HashElement::<HashEqHash<*mut DeoptFrame>, true, 0>::call::<DeoptFrame>(
+        &HashElement::<HashEqHash<*mut DeoptFrame>, true, 0>::new(*f, seed),
         *(slot as *const *mut DeoptFrame),
     )
 }
@@ -12981,8 +12900,8 @@ pub unsafe fn type_erased_apply_to_slot_fn_inlined_allocation(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*mut InlinedAllocation>;
-    HashElementHashEqHash_20::call_ptr_2::<InlinedAllocation>(
-        &HashElementHashEqHash_20::new(*f, seed),
+    HashElement::<HashEqHash<*mut InlinedAllocation>, true, 0>::call::<InlinedAllocation>(
+        &HashElement::<HashEqHash<*mut InlinedAllocation>, true, 0>::new(*f, seed),
         *(slot as *const *mut InlinedAllocation),
     )
 }
@@ -12993,8 +12912,8 @@ pub unsafe fn type_erased_apply_to_slot_fn_load_tagged_field(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*mut LoadTaggedField>;
-    HashElementHashEqHash_21::call_ptr_2::<LoadTaggedField>(
-        &HashElementHashEqHash_21::new(*f, seed),
+    HashElement::<HashEqHash<*mut LoadTaggedField>, true, 0>::call::<LoadTaggedField>(
+        &HashElement::<HashEqHash<*mut LoadTaggedField>, true, 0>::new(*f, seed),
         *(slot as *const *mut LoadTaggedField),
     )
 }
@@ -13005,15 +12924,18 @@ pub unsafe fn type_erased_apply_to_slot_fn_node_base_2(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*mut NodeBase>;
-    HashElementHashEqHash_22::call_ptr_2::<NodeBase>(
-        &HashElementHashEqHash_22::new(*f, seed),
+    HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call::<NodeBase>(
+        &HashElement::<HashEqHash<*mut NodeBase>, true, 0>::new(*f, seed),
         *(slot as *const *mut NodeBase),
     )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_phi(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
     let f = fn_ as *const HashEqHash<*mut Phi>;
-    HashElementHashEqHash_23::call_ptr_2::<Phi>(&HashElementHashEqHash_23::new(*f, seed), *(slot as *const *mut Phi))
+    HashElement::<HashEqHash<*mut Phi>, true, 0>::call::<Phi>(
+        &HashElement::<HashEqHash<*mut Phi>, true, 0>::new(*f, seed),
+        *(slot as *const *mut Phi),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_value_node(
@@ -13022,8 +12944,8 @@ pub unsafe fn type_erased_apply_to_slot_fn_value_node(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*mut ValueNode>;
-    HashElementHashEqHash_24::call_ptr_2::<ValueNode>(
-        &HashElementHashEqHash_24::new(*f, seed),
+    HashElement::<HashEqHash<*mut ValueNode>, true, 0>::call::<ValueNode>(
+        &HashElement::<HashEqHash<*mut ValueNode>, true, 0>::new(*f, seed),
         *(slot as *const *mut ValueNode),
     )
 }
@@ -13034,23 +12956,26 @@ pub unsafe fn type_erased_apply_to_slot_fn_virtual_object(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashEqHash<*mut VirtualObject>;
-    HashElementHashEqHash_25::call_ptr_2::<VirtualObject>(
-        &HashElementHashEqHash_25::new(*f, seed),
+    HashElement::<HashEqHash<*mut VirtualObject>, true, 0>::call::<VirtualObject>(
+        &HashElement::<HashEqHash<*mut VirtualObject>, true, 0>::new(*f, seed),
         *(slot as *const *mut VirtualObject),
     )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_string(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
     let f = fn_ as *const StringHash;
-    HashElementStringHash::call_string_string_hash(
-        &HashElementStringHash::new(*f, seed),
-        slot as *const basic_string<i8>,
+    HashElement::<StringHash, true, 0>::call_string(
+        &HashElement::<StringHash, true, 0>::new(*f, seed),
+        slot as *const string,
     )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_i32(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
     let f = fn_ as *const Hash<i32>;
-    HashElementI32Hash::call_i32_i32_hash(&HashElementI32Hash::new(*f, seed), *(slot as *const i32))
+    HashElement::<Hash<i32>, true, 0>::call_i32_hash(
+        &HashElement::<Hash<i32>, true, 0>::new(*f, seed),
+        *(slot as *const i32),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_op_index_pair(
@@ -13058,21 +12983,27 @@ pub unsafe fn type_erased_apply_to_slot_fn_op_index_pair(
     slot: *mut rt::c_void,
     seed: usize,
 ) -> usize {
-    let f = fn_ as *const HashOpIndex;
-    HashElementOpIndexPairHash::call::<pair<OpIndex, i32>>(
-        &HashElementOpIndexPairHash::new(*f, seed),
+    let f = fn_ as *const Hash<pair<OpIndex, i32>>;
+    HashElementOpIndex::call::<pair<OpIndex, i32>>(
+        &HashElementOpIndex::new(*f, seed),
         *(slot as *const pair<OpIndex, i32>),
     )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_u32(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
     let f = fn_ as *const Hash<u32>;
-    HashElementU32::call_u32_u32_hash(&HashElementU32::new(*f, seed), *(slot as *const u32))
+    HashElement::<Hash<u32>, true, 0>::call_u32_u32(
+        &HashElement::<Hash<u32>, true, 0>::new(*f, seed),
+        *(slot as *const u32),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_usize(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
     let f = fn_ as *const Hash<usize>;
-    HashElementUsizeHash::call_usize_usize_hash(&HashElementUsizeHash::new(*f, seed), *(slot as *const usize))
+    HashElement::<Hash<usize>, true, 0>::call_usize_hash(
+        &HashElement::<Hash<usize>, true, 0>::new(*f, seed),
+        *(slot as *const usize),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_wasm_code_pointer(
@@ -13081,8 +13012,8 @@ pub unsafe fn type_erased_apply_to_slot_fn_wasm_code_pointer(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const Hash<WasmCodePointer>;
-    HashElementWasmCodePointer::call_5::<WasmCodePointer>(
-        &HashElementWasmCodePointer::new(*f, seed),
+    HashElement::<Hash<WasmCodePointer>, true, 0>::call_3::<WasmCodePointer>(
+        &HashElement::<Hash<WasmCodePointer>, true, 0>::new(*f, seed),
         *(slot as *const WasmCodePointer),
     )
 }
@@ -13093,7 +13024,10 @@ pub unsafe fn type_erased_apply_to_slot_fn_block_index(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const Hash<BlockIndex>;
-    HashElementBlockIndex::call_6(&HashElementBlockIndex::new(*f, seed), *(slot as *const BlockIndex))
+    HashElement::<Hash<BlockIndex>, true, 0>::call_2(
+        &HashElement::<Hash<BlockIndex>, true, 0>::new(*f, seed),
+        *(slot as *const BlockIndex),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_memory_address(
@@ -13102,8 +13036,8 @@ pub unsafe fn type_erased_apply_to_slot_fn_memory_address(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const Hash<MemoryAddress>;
-    HashElementMemoryAddress::call_5::<*const MemoryAddress>(
-        &HashElementMemoryAddress::new(*f, seed),
+    HashElement::<Hash<MemoryAddress>, true, 0>::call_3::<*const MemoryAddress>(
+        &HashElement::<Hash<MemoryAddress>, true, 0>::new(*f, seed),
         slot as *const MemoryAddress,
     )
 }
@@ -13114,7 +13048,10 @@ pub unsafe fn type_erased_apply_to_slot_fn_op_index(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const Hash<OpIndex>;
-    HashElementOpIndexHash::call_6(&HashElementOpIndexHash::new(*f, seed), *(slot as *const OpIndex))
+    HashElement::<Hash<OpIndex>, true, 0>::call_2(
+        &HashElement::<Hash<OpIndex>, true, 0>::new(*f, seed),
+        *(slot as *const OpIndex),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_string_v(
@@ -13137,7 +13074,10 @@ pub unsafe fn type_erased_apply_to_slot_fn_object_field(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const Hash<ObjectField>;
-    HashElementObjectField::call_6(&HashElementObjectField::new(*f, seed), *(slot as *const ObjectField))
+    HashElement::<Hash<ObjectField>, true, 0>::call_2(
+        &HashElement::<Hash<ObjectField>, true, 0>::new(*f, seed),
+        *(slot as *const ObjectField),
+    )
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_base_page(
@@ -13146,8 +13086,8 @@ pub unsafe fn type_erased_apply_to_slot_fn_base_page(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const hash<*mut BasePage>;
-    HashElementBasePage::call_base_page_base_page_ptr_hash(
-        &HashElementBasePage::new_2(*f, seed),
+    HashElement::<hash<*mut BasePage>, false, 8>::call_base_page(
+        &HashElement::<hash<*mut BasePage>, false, 8>::new(*f, seed),
         *(slot as *const *mut BasePage),
     )
 }
@@ -13158,7 +13098,7 @@ pub unsafe fn type_erased_apply_to_slot_fn_mutable_page(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const HashMutablePage;
-    HashElementMutablePage::new_2(*f, seed).call_mutable_page_mutable_page_ptr_hash(*(slot as *const *mut MutablePage))
+    HashElement::<HashMutablePage, false, 8>::new(*f, seed).call_mutable_page(*(slot as *const *mut MutablePage))
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_heap_object(
@@ -13167,7 +13107,7 @@ pub unsafe fn type_erased_apply_to_slot_fn_heap_object(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const ObjectHasher;
-    HashElementObjectHasher::new_2(*f, seed).call_heap_object_object_hasher(*(slot as *const TaggedHeapObject))
+    HashElement::<ObjectHasher, false, 8>::new(*f, seed).call_heap_object(*(slot as *const TaggedHeapObject))
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_string_tagged(
@@ -13176,7 +13116,7 @@ pub unsafe fn type_erased_apply_to_slot_fn_string_tagged(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const ObjectHasher;
-    HashElementObjectHasher::new_2(*f, seed).call_tagged::<String>(*(slot as *const Tagged<String>))
+    HashElement::<ObjectHasher, false, 8>::new(*f, seed).call::<String>(*(slot as *const Tagged<String>))
 }
 
 pub unsafe fn type_erased_apply_to_slot_fn_js_object(
@@ -13185,6 +13125,6 @@ pub unsafe fn type_erased_apply_to_slot_fn_js_object(
     seed: usize,
 ) -> usize {
     let f = fn_ as *const ObjectHasher;
-    HashElementObjectHasher::new_2(*f, seed)
-        .call_js_object_object_hasher(*(slot as *const TaggedUnion<UnionCppHeapExternalObject>))
+    HashElement::<ObjectHasher, false, 8>::new(*f, seed)
+        .call_js_object(*(slot as *const TaggedUnion<UnionCppGCManagedBase>))
 }

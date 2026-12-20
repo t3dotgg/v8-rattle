@@ -5,9 +5,8 @@
 // From src/runtime/runtime-shadow-realm.cc
 
 use crate::include::v8_callbacks::ModuleImportPhase;
-use crate::src::common::globals::ArgumentsType;
 use crate::src::common::message_template::message_template_from_int;
-use crate::src::execution::arguments::Arguments;
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::isolate::{Isolate, assign_return_failure_on_exception, return_result_or_failure};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
@@ -29,13 +28,13 @@ pub unsafe fn runtime_shadow_realm_wrapped_function_create(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_shadow_realm_wrapped_function_create_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_shadow_realm_wrapped_function_create_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -51,15 +50,12 @@ pub unsafe fn runtime_shadow_realm_import_value(
     isolate: *mut Isolate,
 ) -> usize {
     // https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.importvalue
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_shadow_realm_import_value_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_shadow_realm_import_value_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_shadow_realm_import_value_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let specifier = args.at::<String>(0);
     let mut inner_capability = DirectHandle::<JSPromise>::new();
@@ -81,15 +77,12 @@ pub unsafe fn runtime_shadow_realm_import_value_impl(
 }
 
 pub unsafe fn runtime_shadow_realm_throw(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_shadow_realm_throw_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_shadow_realm_throw_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_shadow_realm_throw_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let message_id_smi = args.smi_value_at(0);
     let value = DirectHandle::<Object>::from_handle(args.at::<Object>(1));

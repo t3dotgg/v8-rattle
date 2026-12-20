@@ -5,7 +5,7 @@
 // From src/sandbox/tagged-payload.h
 
 use crate::include::v8_internal;
-use crate::include::v8_internal::{ExternalPointerTag, NULL_ADDRESS, TagRange};
+use crate::include::v8_internal::{CppHeapPointerTagRange, ExternalPointerTag, NULL_ADDRESS};
 use crate::include::v8_sandbox::{CppHeapPointerTag, external_pointer_can_be_empty};
 use crate::lib::optional::{NULLOPT, optional};
 use crate::src::sandbox::trusted_pointer_tag;
@@ -45,7 +45,7 @@ impl TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> {
     pub const EVACUATION_ENTRY_TAG: CppHeapPointerTag = CppHeapPointerTablePayloadTaggingScheme::EVACUATION_ENTRY_TAG;
 
     #[inline]
-    pub unsafe fn untag(self, tag_range: TagRange) -> usize {
+    pub unsafe fn untag(self, tag_range: CppHeapPointerTagRange) -> usize {
         if external_pointer_can_be_empty(tag_range) {
             // TODO(saelo): use well-known null entries per type tag instead of a
             // generic null entry. Then this logic can be removed entirely.
@@ -56,7 +56,9 @@ impl TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> {
     }
 
     #[inline]
-    pub unsafe fn untag_2(self, tag: CppHeapPointerTag) -> usize { self.untag(TagRange::with_last(tag, tag)) }
+    pub unsafe fn untag_2(self, tag: CppHeapPointerTag) -> usize {
+        self.untag(CppHeapPointerTagRange::with_last(tag, tag))
+    }
 
     #[inline]
     pub unsafe fn extract_evacuation_entry_handle_location(self) -> usize { self.untag_2(Self::EVACUATION_ENTRY_TAG) }
@@ -80,7 +82,7 @@ impl TaggedPayload<ExternalPointerTablePayloadTaggingScheme> {
     pub const EVACUATION_ENTRY_TAG: ExternalPointerTag = ExternalPointerTablePayloadTaggingScheme::EVACUATION_ENTRY_TAG;
 
     #[inline]
-    pub unsafe fn untag(self, tag_range: TagRange) -> usize {
+    pub unsafe fn untag(self, tag_range: CppHeapPointerTagRange) -> usize {
         if v8_internal::external_pointer_can_be_empty(tag_range) {
             // TODO(saelo): use well-known null entries per type tag instead of a
             // generic null entry. Then this logic can be removed entirely.
@@ -91,7 +93,9 @@ impl TaggedPayload<ExternalPointerTablePayloadTaggingScheme> {
     }
 
     #[inline]
-    pub unsafe fn untag_2(self, tag: ExternalPointerTag) -> usize { self.untag(TagRange::with_last(tag, tag)) }
+    pub unsafe fn untag_2(self, tag: ExternalPointerTag) -> usize {
+        self.untag(CppHeapPointerTagRange::with_last(tag, tag))
+    }
 
     #[inline]
     pub unsafe fn extract_evacuation_entry_handle_location(self) -> usize { self.untag_2(Self::EVACUATION_ENTRY_TAG) }
@@ -115,7 +119,7 @@ impl TaggedPayload<TrustedPointerTaggingScheme> {
     pub const EVACUATION_ENTRY_TAG: TrustedPointerTag = TrustedPointerTaggingScheme::EVACUATION_ENTRY_TAG;
 
     #[inline]
-    pub unsafe fn untag(self, tag_range: TagRange) -> usize {
+    pub unsafe fn untag(self, tag_range: CppHeapPointerTagRange) -> usize {
         if trusted_pointer_tag::external_pointer_can_be_empty(tag_range) {
             // TODO(saelo): use well-known null entries per type tag instead of a
             // generic null entry. Then this logic can be removed entirely.
@@ -126,7 +130,9 @@ impl TaggedPayload<TrustedPointerTaggingScheme> {
     }
 
     #[inline]
-    pub unsafe fn untag_2(self, tag: TrustedPointerTag) -> usize { self.untag(TagRange::with_last(tag, tag)) }
+    pub unsafe fn untag_2(self, tag: TrustedPointerTag) -> usize {
+        self.untag(CppHeapPointerTagRange::with_last(tag, tag))
+    }
 
     #[inline]
     pub unsafe fn set_tag(this: *mut Self, tag: TrustedPointerTag) {
@@ -158,7 +164,7 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     }
 
     #[inline]
-    pub unsafe fn check_tag<const N: usize, const M: usize>(content: usize, tag_range: TagRange) -> bool {
+    pub unsafe fn check_tag<const N: usize, const M: usize>(content: usize, tag_range: CppHeapPointerTagRange) -> bool {
         // TODO(saelo): we should probably also check that the bits that are neither
         // part of the tag nor the payload are zero.
         let tag = ((content & N) >> M) as u16;
@@ -168,7 +174,7 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     #[inline]
     pub unsafe fn untag_allow_null_handle<const N: usize, const M: usize, const K: usize, const L: usize>(
         self,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) -> usize {
         let content = self.encoded_word;
         if Self::check_tag::<N, M>(content, tag_range) { (content & K) >> L } else { NULL_ADDRESS }
@@ -177,7 +183,7 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     #[inline]
     pub unsafe fn untag_disallow_null_handle<const N: usize, const M: usize, const K: usize, const L: usize>(
         self,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) -> usize {
         let content = self.encoded_word;
         sbxcheck!(Self::check_tag::<N, M>(content, tag_range), c"CheckTag(content, tag_range)");
@@ -185,13 +191,16 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     }
 
     #[inline]
-    pub unsafe fn is_tagged_with_tag_in<const N: usize, const M: usize>(self, tag_range: TagRange) -> bool {
+    pub unsafe fn is_tagged_with_tag_in<const N: usize, const M: usize>(
+        self,
+        tag_range: CppHeapPointerTagRange,
+    ) -> bool {
         Self::check_tag::<N, M>(self.encoded_word, tag_range)
     }
 
     #[inline]
     pub unsafe fn is_tagged_with<const N: usize, const M: usize>(self, tag: u16) -> bool {
-        self.is_tagged_with_tag_in::<N, M>(TagRange::new(tag))
+        self.is_tagged_with_tag_in::<N, M>(CppHeapPointerTagRange::new(tag))
     }
 
     #[inline]

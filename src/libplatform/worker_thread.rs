@@ -4,8 +4,8 @@
 //
 // From src/libplatform/worker-thread.cc, src/libplatform/worker-thread.h
 
-use crate::include::v8_platform::TaskVtable;
-use crate::lib::memory::UniquePtrTask;
+use crate::include::v8_platform::Task;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::logging::check;
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::libplatform::task_queue::TaskQueue;
@@ -50,26 +50,32 @@ pub static WORKER_THREAD_VTABLE: rt::Const<(rt::VTable<WorkerThreadVtable>,)> = 
 impl WorkerThread {
     pub unsafe fn construct(this: *mut Self, queue: *mut TaskQueue) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"V8 WorkerThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const WORKER_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(WORKER_THREAD_VTABLE);
         (*this).queue = queue;
         check!(Thread::start(this as *mut Thread), c"Start()");
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const WORKER_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(WORKER_THREAD_VTABLE);
         Thread::join(this as *mut Thread);
         Thread::destroy(this as *mut Thread);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Thread implementation.
     pub unsafe fn run(this: *mut Self) {
         loop {
-            rt::scoped!(UniquePtrTask, task = TaskQueue::get_next((*this).queue));
+            rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = TaskQueue::get_next((*this).queue));
             if !task.to_bool() {
                 break;
             }
-            let object = task.arrow();
-            ((**(object as *const *const TaskVtable)).run)(object);
+            Task::run(task.arrow());
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/libplatform/worker_thread.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

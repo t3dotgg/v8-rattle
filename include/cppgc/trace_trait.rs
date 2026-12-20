@@ -4,13 +4,11 @@
 //
 // From include/cppgc/trace-trait.h
 
-use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
+use crate::include::cppgc::visitor;
 use crate::include::cppgc::visitor::Visitor;
-use crate::include::v8_inspector::{ManagedChannel, ManagedChannelVtable};
-use crate::include::v8_microtask_queue::{MicrotaskQueue, MicrotaskQueueVtable};
-use crate::samples::cppgc::hello_world::Rope;
+use crate::include::v8_inspector::ManagedChannel;
+use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::src::codegen::external_reference::GCedBuffer;
-use crate::src::d8::d8_console::D8Console;
 use crate::src::execution::microtask_queue;
 use crate::src::inspector::v8_console::{CommandLineAPIData, CommandLineAPIScopeData, TaskInfo, V8Console};
 use crate::src::inspector::v8_inspector_impl::ChannelWrapper;
@@ -19,16 +17,22 @@ use crate::src::objects::managed::CppGCManagedWrapper;
 use crate::src::objects::string::ExternalStringResourceWrapper;
 use crate::src::wasm::wasm_memory_map_descriptor::WasmMemoryMapDescriptor;
 #[cfg(feature = "cctest")]
-use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
+use crate::test_::cctest::test_api::GCedWithCppHeapExternalJSRef;
 #[cfg(feature = "cppgc_benchmarks")]
 use crate::test_::benchmarks::cpp::cppgc::trace_perf;
 #[cfg(feature = "cppgc_benchmarks")]
 use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
+#[cfg(feature = "samples")]
+use crate::samples::cppgc::hello_world::Rope;
+#[cfg(feature = "shell")]
+use crate::src::d8::d8_console::D8Console;
 #[cfg(feature = "testing")]
 use crate::test_::inspector::devtools_session::DevToolsSession;
 #[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::heap::cppgc::minor_gc_unittest::NestedInConstructionWithYoungRef;
+#[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::{
-    concurrent_marking_unittest, cross_thread_persistent_unittest, ephemeron_pair_unittest,
+    concurrent_marking_unittest, cross_thread_persistent_unittest, ephemeron_pair_unittest, heap_page_unittest,
     heap_statistics_collector_unittest, liveness_broker_unittest, marker_unittest, marking_verifier_unittest,
     marking_visitor_unittest, member_unittest, prefinalizer_unittest, sweeper_unittest, testing_unittest,
     visitor_unittest, write_barrier_unittest,
@@ -49,8 +53,6 @@ use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{
     EphemeronHolder, EphemeronHolderForKeyWithCallback, EphemeronHolderWithMixins, KeyWithCallback,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::heap_page_unittest::GCedVtable;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::heap_unittest::{Cloner, ExpectAtomicPause, Foo, GCedWithFinalizer};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::marker_unittest::{Holder, ObjectWithEphemeronPair, SimpleObject};
@@ -62,8 +64,7 @@ use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithInCo
 use crate::test_::unittests::heap::cppgc::member_unittest::{GCedWithConstWeakMember, GCedWithMembers};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
-    GCType, GCedWithCustomWeakCallback, GCedWithInlinedArray, InConstructionWithYoungRef, InlinedObject,
-    InlinedObjectInner, NestedInConstructionWithYoungRef, SimpleGCedBase, SimpleGCedVtable,
+    GCedWithInlinedArray, InConstructionWithYoungRef, Large, SimpleGCed, SimpleGCedBase, Small,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{
@@ -97,18 +98,22 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{GCedWithHeapRef, Wrappable, WrappedData};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
+#[cfg(not(feature = "libv8.so"))]
+use crate::test_::cctest::test_api::TestGarbagedCollectedData;
+#[cfg(not(feature = "libv8.so"))]
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{GCType, GCedWithCustomWeakCallback};
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Describes how to trace an object, i.e., how to visit all Oilpan-relevant
 /// fields of an object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceDescriptor {
-    /// *
     /// Adjusted base pointer, i.e., the pointer to the class inheriting directly
     /// from GarbageCollected, of the object that is being traced.
     pub base_object_payload: *const rt::c_void,
-    /// *
     /// Callback for tracing the object.
     pub callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
 }
@@ -119,7 +124,6 @@ pub struct TraceTraitFromInnerAddressImpl {
     pub _empty: u8,
 }
 
-/// *
 /// Trait specifying how the garbage collector processes an object of type T.
 ///
 /// Advanced users may override handling by creating a specialization for their
@@ -131,35 +135,7 @@ pub struct TraceTraitBase<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "unittests")]
-pub type TraceTraitBaseCompactableHolder10 = TraceTraitBase<CompactableHolder<10, 10>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitBaseCompactableHolder1 = TraceTraitBase<CompactableHolder<1, 1>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitBaseCompactableHolder3 = TraceTraitBase<CompactableHolder<3, 3>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitBaseLargeGCedWithInlinedArray = TraceTraitBase<GCedWithInlinedArray<SimpleGCedVtable<131072>>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitBaseSmallGCedWithInlinedArray = TraceTraitBase<GCedWithInlinedArray<SimpleGCedVtable<64>>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitBaseInlinedObjectInner = TraceTraitBase<InlinedObjectInner<SimpleGCedVtable<131072>>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitBaseLargeInlinedObject = TraceTraitBase<InlinedObject<SimpleGCedVtable<131072>>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitBaseInlinedObjectInner_2 = TraceTraitBase<InlinedObjectInner<SimpleGCedVtable<64>>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitBaseSmallInlinedObject = TraceTraitBase<InlinedObject<SimpleGCedVtable<64>>>;
-
 impl<T: Copy> TraceTraitBase<T> {
-    /// *
     /// Accessor for retrieving a TraceDescriptor to process an object of type T.
     ///
     /// \param self The object to be processed.
@@ -177,48 +153,52 @@ impl<T: Copy> TraceTraitBase<T> {
         TraceTraitImplTrue::<T>::get_trace_descriptor(self_)
     }
 
-    /// *
     /// Function invoking the tracing for an object of type T.
     ///
     /// \param visitor The visitor to dispatch to.
     /// \param self The object to invoke tracing on.
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn trace(visitor: *mut Visitor, self_: *const rt::c_void)
     where
-        T: concurrent_marking_unittest::Trace,
+        T: Trace,
     {
-        <T as concurrent_marking_unittest::Trace>::trace(self_ as *const T, visitor);
+        <T as Trace>::trace(self_ as *const T, visitor);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<MicrotaskQueue> {
     #[inline]
     pub unsafe fn trace_microtask_queue(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const MicrotaskQueueVtable)).trace)(self_ as *const MicrotaskQueue, visitor);
+        MicrotaskQueue::dyn_trace(self_ as *const MicrotaskQueue, visitor);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<GCedBuffer> {
     #[inline]
     pub unsafe fn trace_g_ced_buffer(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<CppGCManagedWrapper> {
     #[inline]
     pub unsafe fn trace_cpp_gc_managed_wrapper(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<EmbedderDataSlotWrapper> {
     #[inline]
     pub unsafe fn trace_embedder_data_slot_wrapper(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<ExternalStringResourceWrapper> {
     #[inline]
     pub unsafe fn trace_external_string_resource_wrapper(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<microtask_queue::MicrotaskQueue> {
     #[inline]
     pub unsafe fn trace_microtask_queue(visitor: *mut Visitor, self_: *const rt::c_void) {
@@ -226,6 +206,7 @@ impl TraceTraitBase<microtask_queue::MicrotaskQueue> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<WasmMemoryMapDescriptor> {
     #[inline]
     pub unsafe fn trace_wasm_memory_map_descriptor(visitor: *mut Visitor, self_: *const rt::c_void) {
@@ -233,6 +214,7 @@ impl TraceTraitBase<WasmMemoryMapDescriptor> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<ChannelWrapper> {
     #[inline]
     pub unsafe fn trace_channel_wrapper(visitor: *mut Visitor, self_: *const rt::c_void) {
@@ -240,6 +222,7 @@ impl TraceTraitBase<ChannelWrapper> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<TaskInfo> {
     #[inline]
     pub unsafe fn trace_task_info(visitor: *mut Visitor, self_: *const rt::c_void) {
@@ -247,6 +230,7 @@ impl TraceTraitBase<TaskInfo> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<CommandLineAPIData> {
     #[inline]
     pub unsafe fn trace_command_line_api_data(visitor: *mut Visitor, self_: *const rt::c_void) {
@@ -254,6 +238,7 @@ impl TraceTraitBase<CommandLineAPIData> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<CommandLineAPIScopeData> {
     #[inline]
     pub unsafe fn trace_command_line_api_scope_data(visitor: *mut Visitor, self_: *const rt::c_void) {
@@ -261,6 +246,7 @@ impl TraceTraitBase<CommandLineAPIScopeData> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<V8Console> {
     #[inline]
     pub unsafe fn trace_v8_console(visitor: *mut Visitor, self_: *const rt::c_void) {
@@ -268,18 +254,20 @@ impl TraceTraitBase<V8Console> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitBase<ManagedChannel> {
     #[inline]
     pub unsafe fn trace_managed_channel(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const ManagedChannelVtable)).trace)(self_ as *const ManagedChannel, visitor);
+        ManagedChannel::dyn_trace(self_ as *const ManagedChannel, visitor);
     }
 }
 
-pub trait GetTraceDescriptor_2: Sized {
+pub trait GetTraceDescriptor: Sized {
     unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor;
 }
 
-impl<T: Copy> GetTraceDescriptor_2 for TraceTraitBase<T>
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy> visitor::GetTraceDescriptor for TraceTraitBase<T>
 where
     TraceTraitImpl<T>: GetTraceDescriptor,
 {
@@ -289,14 +277,14 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub trait Trace: Sized {
-    unsafe fn trace(visitor: *mut Visitor, self_: *const rt::c_void);
+    unsafe fn trace(this: *const Self, v: *mut Visitor);
 }
 
-#[cfg(feature = "unittests")]
-impl<T: Copy> Trace for TraceTraitBase<T>
+impl<T: Copy> visitor::Trace for TraceTraitBase<T>
 where
-    T: concurrent_marking_unittest::Trace,
+    T: Trace,
 {
     #[inline(always)]
     unsafe fn trace(visitor: *mut Visitor, self_: *const rt::c_void) { TraceTraitBase::<T>::trace(visitor, self_) }
@@ -309,21 +297,7 @@ pub struct TraceTraitImpl<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "unittests")]
-pub type TraceTraitImpl10 = TraceTraitImpl<CompactableHolder<10, 10>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitImpl1 = TraceTraitImpl<CompactableHolder<1, 1>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitImpl3 = TraceTraitImpl<CompactableHolder<3, 3>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitImplLarge = TraceTraitImpl<GCedWithInlinedArray<SimpleGCedVtable<131072>>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitImplSmall = TraceTraitImpl<GCedWithInlinedArray<SimpleGCedVtable<64>>>;
-
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitImpl<MicrotaskQueue> {
     #[inline]
     pub unsafe fn get_trace_descriptor_microtask_queue(self_: *const rt::c_void) -> TraceDescriptor {
@@ -334,6 +308,7 @@ impl TraceTraitImpl<MicrotaskQueue> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitImpl<microtask_queue::MicrotaskQueue> {
     #[inline]
     pub unsafe fn get_trace_descriptor_microtask_queue(self_: *const rt::c_void) -> TraceDescriptor {
@@ -344,6 +319,7 @@ impl TraceTraitImpl<microtask_queue::MicrotaskQueue> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitImpl<V8Console> {
     #[inline]
     pub unsafe fn get_trace_descriptor_v8_console(self_: *const rt::c_void) -> TraceDescriptor {
@@ -351,6 +327,7 @@ impl TraceTraitImpl<V8Console> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitImpl<CommandLineAPIScopeData> {
     #[inline]
     pub unsafe fn get_trace_descriptor_command_line_api_scope_data(self_: *const rt::c_void) -> TraceDescriptor {
@@ -361,6 +338,7 @@ impl TraceTraitImpl<CommandLineAPIScopeData> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceTraitImpl<ManagedChannel> {
     #[inline]
     pub unsafe fn get_trace_descriptor_managed_channel(self_: *const rt::c_void) -> TraceDescriptor {
@@ -371,970 +349,239 @@ impl TraceTraitImpl<ManagedChannel> {
     }
 }
 
-pub trait GetTraceDescriptor: Sized {
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor;
-}
-
 #[cfg(feature = "cppgc_benchmarks")]
-impl GetTraceDescriptor for TraceTraitImpl<TreeNode> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<TreeNode>::get_trace_descriptor_tree_node(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<TreeNode> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<TreeNode>::get_trace_descriptor_tree_node);
 #[cfg(feature = "cctest")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithCppHeapExternalJSRef> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithCppHeapExternalJSRef>::get_trace_descriptor_g_ced_with_cpp_heap_external_js_ref(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithCppHeapExternalJSRef> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithCppHeapExternalJSRef>::get_trace_descriptor_g_ced_with_cpp_heap_external_js_ref);
 #[cfg(feature = "samples")]
-impl GetTraceDescriptor for TraceTraitImpl<Rope> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<Rope>::get_trace_descriptor_rope(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<Rope> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<Rope>::get_trace_descriptor_rope);
 #[cfg(feature = "cctest")]
-impl GetTraceDescriptor for TraceTraitImpl<TestGarbagedCollectedData> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<TestGarbagedCollectedData>::get_trace_descriptor_test_garbaged_collected_data(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<TestGarbagedCollectedData> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<TestGarbagedCollectedData>::get_trace_descriptor_test_garbaged_collected_data);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCed>::get_trace_descriptor_g_ced_const(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCed>::get_trace_descriptor_g_ced_const);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithMembers> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithMembers>::get_trace_descriptor_g_ced_with_members_const(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithMembers> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithMembers>::get_trace_descriptor_g_ced_with_members_const);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<MovableSampledGCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<MovableSampledGCed>::get_trace_descriptor_movable_sampled_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<MovableSampledGCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<MovableSampledGCed>::get_trace_descriptor_movable_sampled_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<MovableSampledHolder> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<MovableSampledHolder>::get_trace_descriptor_movable_sampled_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<MovableSampledHolder> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<MovableSampledHolder>::get_trace_descriptor_movable_sampled_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<Child> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<Child>::get_trace_descriptor_child(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<Child> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<Child>::get_trace_descriptor_child);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<Cloner> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<Cloner>::get_trace_descriptor_cloner_persistent(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<Cloner> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<Cloner>::get_trace_descriptor_cloner_persistent);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<CompactableGCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<CompactableGCed>::get_trace_descriptor_compactable_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<CompactableGCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<CompactableGCed>::get_trace_descriptor_compactable_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl10 {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl10::get_trace_descriptor_compactable_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<CompactableHolder<10, 10>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<CompactableHolder<10, 10>>::get_trace_descriptor_compactable_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl1 {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl1::get_trace_descriptor_compactable_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<CompactableHolder<1, 1>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<CompactableHolder<1, 1>>::get_trace_descriptor_compactable_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl3 {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl3::get_trace_descriptor_compactable_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<CompactableHolder<3, 3>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<CompactableHolder<3, 3>>::get_trace_descriptor_compactable_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<ConcurrentlyTraceable> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<ConcurrentlyTraceable>::get_trace_descriptor_concurrently_traceable(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<ConcurrentlyTraceable> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<ConcurrentlyTraceable>::get_trace_descriptor_concurrently_traceable);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<DerivedGCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<DerivedGCed>::get_trace_descriptor_derived_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<DerivedGCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<DerivedGCed>::get_trace_descriptor_derived_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<member_unittest::DerivedGCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<member_unittest::DerivedGCed>::get_trace_descriptor_derived_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<member_unittest::DerivedGCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<member_unittest::DerivedGCed>::get_trace_descriptor_derived_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<DestructionCounter> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<DestructionCounter>::get_trace_descriptor_destruction_counter(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<DestructionCounter> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<DestructionCounter>::get_trace_descriptor_destruction_counter);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<DynamicallySizedObject> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<DynamicallySizedObject>::get_trace_descriptor_dynamically_sized_object(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<DynamicallySizedObject> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<DynamicallySizedObject>::get_trace_descriptor_dynamically_sized_object);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<EphemeronHolder> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<EphemeronHolder>::get_trace_descriptor_ephemeron_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<EphemeronHolder> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<EphemeronHolder>::get_trace_descriptor_ephemeron_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<EphemeronHolderForKeyWithCallback> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<EphemeronHolderForKeyWithCallback>::get_trace_descriptor_ephemeron_holder_for_key_with_callback(
-            self_,
-        )
-    }
-}
-
+rt::forward!(TraceTraitImpl<EphemeronHolderForKeyWithCallback> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<EphemeronHolderForKeyWithCallback>::get_trace_descriptor_ephemeron_holder_for_key_with_callback);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<EphemeronHolderWithMixins> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<EphemeronHolderWithMixins>::get_trace_descriptor_ephemeron_holder_with_mixins(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<EphemeronHolderWithMixins> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<EphemeronHolderWithMixins>::get_trace_descriptor_ephemeron_holder_with_mixins);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<ExpectAtomicPause> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<ExpectAtomicPause>::get_trace_descriptor_expect_atomic_pause(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<ExpectAtomicPause> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<ExpectAtomicPause>::get_trace_descriptor_expect_atomic_pause);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<Foo> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<Foo>::get_trace_descriptor_foo(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<Foo> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<Foo>::get_trace_descriptor_foo);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<liveness_broker_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<liveness_broker_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<liveness_broker_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<liveness_broker_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<ephemeron_pair_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<ephemeron_pair_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<ephemeron_pair_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<ephemeron_pair_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<marker_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<marker_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<marker_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<marker_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<member_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<member_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<member_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<member_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<concurrent_marking_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<concurrent_marking_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<concurrent_marking_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<concurrent_marking_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<prefinalizer_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<prefinalizer_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<prefinalizer_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<prefinalizer_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<marking_visitor_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<marking_visitor_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<marking_visitor_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<marking_visitor_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<marking_verifier_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<marking_verifier_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<marking_verifier_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<marking_verifier_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<testing_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<testing_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<testing_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<testing_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<visitor_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<visitor_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<visitor_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<visitor_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<cross_thread_persistent_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<cross_thread_persistent_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<cross_thread_persistent_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<cross_thread_persistent_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<write_barrier_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<write_barrier_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<write_barrier_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<write_barrier_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedVtable<131072>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedVtable<131072>>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<heap_page_unittest::GCed<131072>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<heap_page_unittest::GCed<131072>>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<heap_statistics_collector_unittest::GCed<1>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<heap_statistics_collector_unittest::GCed<1>>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<heap_statistics_collector_unittest::GCed<1>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<heap_statistics_collector_unittest::GCed<1>>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<sweeper_unittest::GCed<1>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<sweeper_unittest::GCed<1>>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<sweeper_unittest::GCed<1>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<sweeper_unittest::GCed<1>>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<sweeper_unittest::GCed<240>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<sweeper_unittest::GCed<240>>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<sweeper_unittest::GCed<240>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<sweeper_unittest::GCed<240>>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<sweeper_unittest::GCed<256>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<sweeper_unittest::GCed<256>>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<sweeper_unittest::GCed<256>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<sweeper_unittest::GCed<256>>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedVtable<8>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedVtable<8>>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<heap_page_unittest::GCed<8>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<heap_page_unittest::GCed<8>>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedHolder<ConcurrentlyTraceable>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedHolder<ConcurrentlyTraceable>>::get_trace_descriptor_concurrently_traceable_g_ced_holder(
-            self_,
-        )
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedHolder<ConcurrentlyTraceable>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedHolder<ConcurrentlyTraceable>>::get_trace_descriptor_concurrently_traceable_g_ced_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedHolder<concurrent_marking_unittest::GCed>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedHolder<concurrent_marking_unittest::GCed>>::get_trace_descriptor_g_ced_g_ced_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedHolder<concurrent_marking_unittest::GCed>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedHolder<concurrent_marking_unittest::GCed>>::get_trace_descriptor_g_ced_g_ced_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedHolder<GCedWithCallback>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedHolder<GCedWithCallback>>::get_trace_descriptor_g_ced_with_callback_g_ced_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedHolder<GCedWithCallback>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedHolder<GCedWithCallback>>::get_trace_descriptor_g_ced_with_callback_g_ced_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedHolder<Mixin>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedHolder<Mixin>>::get_trace_descriptor_mixin(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedHolder<Mixin>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedHolder<Mixin>>::get_trace_descriptor_mixin);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedHolder<NotConcurrentlyTraceable>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedHolder<NotConcurrentlyTraceable>>::get_trace_descriptor_not_concurrently_traceable_g_ced_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedHolder<NotConcurrentlyTraceable>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedHolder<NotConcurrentlyTraceable>>::get_trace_descriptor_not_concurrently_traceable_g_ced_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<marker_unittest::GCedWithCallback> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<marker_unittest::GCedWithCallback>::get_trace_descriptor_g_ced_with_callback(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<marker_unittest::GCedWithCallback> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<marker_unittest::GCedWithCallback>::get_trace_descriptor_g_ced_with_callback);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithCallback> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithCallback>::get_trace_descriptor_g_ced_with_callback(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithCallback> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithCallback>::get_trace_descriptor_g_ced_with_callback);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithCallbackAndChild> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithCallbackAndChild>::get_trace_descriptor_g_ced_with_callback_and_child(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithCallbackAndChild> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithCallbackAndChild>::get_trace_descriptor_g_ced_with_callback_and_child);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithCompositeWithVtable> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithCompositeWithVtable>::get_trace_descriptor_g_ced_with_composite_with_vtable(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithCompositeWithVtable> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithCompositeWithVtable>::get_trace_descriptor_g_ced_with_composite_with_vtable);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithConstWeakMember> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithConstWeakMember>::get_trace_descriptor_g_ced_with_const_weak_member(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithConstWeakMember> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithConstWeakMember>::get_trace_descriptor_g_ced_with_const_weak_member);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithCustomWeakCallback> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithCustomWeakCallback>::get_trace_descriptor_g_ced_with_custom_weak_callback(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithCustomWeakCallback> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithCustomWeakCallback>::get_trace_descriptor_g_ced_with_custom_weak_callback);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithFinalizer> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithFinalizer>::get_trace_descriptor_g_ced_with_finalizer(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithFinalizer> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithFinalizer>::get_trace_descriptor_g_ced_with_finalizer);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithInConstructionCallback> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithInConstructionCallback>::get_trace_descriptor_g_ced_with_in_construction_callback(
-            self_,
-        )
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithInConstructionCallback> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithInConstructionCallback>::get_trace_descriptor_g_ced_with_in_construction_callback);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImplLarge {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImplLarge::get_trace_descriptor_large_g_ced_with_inlined_array(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithInlinedArray<Large>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithInlinedArray<Large>>::get_trace_descriptor_large_g_ced_with_inlined_array);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImplSmall {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImplSmall::get_trace_descriptor_small_g_ced_with_inlined_array(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithInlinedArray<Small>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithInlinedArray<Small>>::get_trace_descriptor_small_g_ced_with_inlined_array);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithMixin> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithMixin>::get_trace_descriptor_g_ced_with_mixin(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithMixin> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithMixin>::get_trace_descriptor_g_ced_with_mixin);
 #[cfg(feature = "cppgc_benchmarks")]
-impl GetTraceDescriptor for TraceTraitImpl<trace_perf::GCedWithMixin> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<trace_perf::GCedWithMixin>::get_trace_descriptor_g_ced_with_mixin(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<trace_perf::GCedWithMixin> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<trace_perf::GCedWithMixin>::get_trace_descriptor_g_ced_with_mixin);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithMixins> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithMixins>::get_trace_descriptor_g_ced_with_mixins(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithMixins> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithMixins>::get_trace_descriptor_g_ced_with_mixins);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithMultipleComposite> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithMultipleComposite>::get_trace_descriptor_g_ced_with_multiple_composite(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithMultipleComposite> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithMultipleComposite>::get_trace_descriptor_g_ced_with_multiple_composite);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithMultipleCompositeUninitializedVtable> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithMultipleCompositeUninitializedVtable>::get_trace_descriptor_g_ced_with_multiple_composite_uninitialized_vtable(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithMultipleCompositeUninitializedVtable> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithMultipleCompositeUninitializedVtable>::get_trace_descriptor_g_ced_with_multiple_composite_uninitialized_vtable);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithMultipleMember<CompressedPointer>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithMultipleMember<CompressedPointer>>::get_trace_descriptor_g_ced_with_multiple_member(
-            self_,
-        )
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithMultipleMember<CompressedPointer>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithMultipleMember<CompressedPointer>>::get_trace_descriptor_g_ced_with_multiple_member);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithMultipleMember<RawPointer>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithMultipleMember<RawPointer>>::get_trace_descriptor_g_ced_with_multiple_member(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithMultipleMember<RawPointer>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithMultipleMember<RawPointer>>::get_trace_descriptor_g_ced_with_multiple_member);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<Holder> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<Holder>::get_trace_descriptor_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<Holder> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<Holder>::get_trace_descriptor_holder);
 #[cfg(feature = "cppgc_benchmarks")]
-impl GetTraceDescriptor for TraceTraitImpl<trace_perf::Holder> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<trace_perf::Holder>::get_trace_descriptor_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<trace_perf::Holder> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<trace_perf::Holder>::get_trace_descriptor_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<marking_verifier_unittest::Holder> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<marking_verifier_unittest::Holder>::get_trace_descriptor_g_ced_with_callback_and_child_holder(
-            self_,
-        )
-    }
-}
-
+rt::forward!(TraceTraitImpl<marking_verifier_unittest::Holder> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<marking_verifier_unittest::Holder>::get_trace_descriptor_g_ced_with_callback_and_child_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<InConstructionWithYoungRef<{ GCType::Major as i32 }>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<InConstructionWithYoungRef<{ GCType::Major as i32 }>>::get_trace_descriptor_in_construction_with_young_ref(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<InConstructionWithYoungRef<{ GCType::Major as i32 }>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<InConstructionWithYoungRef<{ GCType::Major as i32 }>>::get_trace_descriptor_in_construction_with_young_ref_major);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<InConstructionWithYoungRef<{ GCType::Minor as i32 }>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>>::get_trace_descriptor_in_construction_with_young_ref(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<InConstructionWithYoungRef<{ GCType::Minor as i32 }>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>>::get_trace_descriptor_in_construction_with_young_ref_minor);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<KeyWithCallback> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<KeyWithCallback>::get_trace_descriptor_key_with_callback(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<KeyWithCallback> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<KeyWithCallback>::get_trace_descriptor_key_with_callback);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<LargeSampledObject> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<LargeSampledObject>::get_trace_descriptor_large_sampled_object(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<LargeSampledObject> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<LargeSampledObject>::get_trace_descriptor_large_sampled_object);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<LinkedNode> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<LinkedNode>::get_trace_descriptor_linked_node(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<LinkedNode> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<LinkedNode>::get_trace_descriptor_linked_node);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<MixinInstanceWithoutTrace> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<MixinInstanceWithoutTrace>::get_trace_descriptor_mixin_instance_without_trace(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<MixinInstanceWithoutTrace> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<MixinInstanceWithoutTrace>::get_trace_descriptor_mixin_instance_without_trace);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<MutatingPrefinalizer> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<MutatingPrefinalizer>::get_trace_descriptor_mutating_prefinalizer(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<MutatingPrefinalizer> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<MutatingPrefinalizer>::get_trace_descriptor_mutating_prefinalizer);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<NestedInConstructionWithYoungRef> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<NestedInConstructionWithYoungRef>::get_trace_descriptor_nested_in_construction_with_young_ref(
-            self_,
-        )
-    }
-}
-
+rt::forward!(TraceTraitImpl<NestedInConstructionWithYoungRef> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<NestedInConstructionWithYoungRef>::get_trace_descriptor_nested_in_construction_with_young_ref);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<NonTraceableGCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<NonTraceableGCed>::get_trace_descriptor_non_traceable_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<NonTraceableGCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<NonTraceableGCed>::get_trace_descriptor_non_traceable_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<NotConcurrentlyTraceable> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<NotConcurrentlyTraceable>::get_trace_descriptor_not_concurrently_traceable(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<NotConcurrentlyTraceable> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<NotConcurrentlyTraceable>::get_trace_descriptor_not_concurrently_traceable);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<ObjectWithEphemeronPair> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<ObjectWithEphemeronPair>::get_trace_descriptor_object_with_ephemeron_pair(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<ObjectWithEphemeronPair> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<ObjectWithEphemeronPair>::get_trace_descriptor_object_with_ephemeron_pair);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<Parent> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<Parent>::get_trace_descriptor_parent(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<Parent> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<Parent>::get_trace_descriptor_parent);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<PointsBack> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<PointsBack>::get_trace_descriptor_points_back(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<PointsBack> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<PointsBack>::get_trace_descriptor_points_back);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<SimpleGCedVtable<131072>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<SimpleGCedVtable<131072>>::get_trace_descriptor_large_simple_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<Large> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<Large>::get_trace_descriptor_large_simple_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<SimpleGCedVtable<16>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<SimpleGCedVtable<16>>::get_trace_descriptor_simple_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<SimpleGCed<16>> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<SimpleGCed<16>>::get_trace_descriptor_simple_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<SimpleGCedVtable<64>> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<SimpleGCedVtable<64>>::get_trace_descriptor_small_simple_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<Small> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<Small>::get_trace_descriptor_small_simple_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<SimpleGCedBase> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<SimpleGCedBase>::get_trace_descriptor_simple_g_ced_base(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<SimpleGCedBase> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<SimpleGCedBase>::get_trace_descriptor_simple_g_ced_base);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<SimpleObject> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<SimpleObject>::get_trace_descriptor_simple_object(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<SimpleObject> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<SimpleObject>::get_trace_descriptor_simple_object);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<SubClass> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<SubClass>::get_trace_descriptor_sub_class(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<SubClass> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<SubClass>::get_trace_descriptor_sub_class);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<SubData> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<SubData>::get_trace_descriptor_sub_data(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<SubData> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<SubData>::get_trace_descriptor_sub_data);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<SuperClass> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<SuperClass>::get_trace_descriptor_super_class(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<SuperClass> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<SuperClass>::get_trace_descriptor_super_class);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<TraceCounter> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<TraceCounter>::get_trace_descriptor_trace_counter(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<TraceCounter> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<TraceCounter>::get_trace_descriptor_trace_counter);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<TraceableGCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<TraceableGCed>::get_trace_descriptor_traceable_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<TraceableGCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<TraceableGCed>::get_trace_descriptor_traceable_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<WeakTableBacking> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<WeakTableBacking>::get_trace_descriptor_weak_table_backing(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<WeakTableBacking> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<WeakTableBacking>::get_trace_descriptor_weak_table_backing);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<WeakTableHolder> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<WeakTableHolder>::get_trace_descriptor_weak_table_holder(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<WeakTableHolder> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<WeakTableHolder>::get_trace_descriptor_weak_table_holder);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedBase> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedBase>::get_trace_descriptor_g_ced_base(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedBase> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedBase>::get_trace_descriptor_g_ced_base);
 #[cfg(feature = "shell")]
-impl GetTraceDescriptor for TraceTraitImpl<D8Console> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<D8Console>::get_trace_descriptor_d8_console(self_)
-    }
-}
-
-impl GetTraceDescriptor for TraceTraitImpl<MicrotaskQueue> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<MicrotaskQueue>::get_trace_descriptor_microtask_queue(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<D8Console> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<D8Console>::get_trace_descriptor_d8_console);
+rt::forward!(TraceTraitImpl<MicrotaskQueue> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<MicrotaskQueue>::get_trace_descriptor_microtask_queue);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<BaseWithoutName> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<BaseWithoutName>::get_trace_descriptor_base_without_name(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<BaseWithoutName> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<BaseWithoutName>::get_trace_descriptor_base_without_name);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<ExternalDataWithJSRef> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<ExternalDataWithJSRef>::get_trace_descriptor_external_data_with_js_ref(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<ExternalDataWithJSRef> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<ExternalDataWithJSRef>::get_trace_descriptor_external_data_with_js_ref);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<unified_heap_snapshot_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<unified_heap_snapshot_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<unified_heap_snapshot_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<unified_heap_snapshot_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<unified_heap_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<unified_heap_unittest::GCed>::get_trace_descriptor_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<unified_heap_unittest::GCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<unified_heap_unittest::GCed>::get_trace_descriptor_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<unified_heap_snapshot_unittest::GCedWithCppHeapExternalJSRef> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<unified_heap_snapshot_unittest::GCedWithCppHeapExternalJSRef>::get_trace_descriptor_g_ced_with_cpp_heap_external_js_ref(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<unified_heap_snapshot_unittest::GCedWithCppHeapExternalJSRef> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<unified_heap_snapshot_unittest::GCedWithCppHeapExternalJSRef>::get_trace_descriptor_g_ced_with_cpp_heap_external_js_ref);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithDynamicName> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithDynamicName>::get_trace_descriptor_g_ced_with_dynamic_name(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithDynamicName> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithDynamicName>::get_trace_descriptor_g_ced_with_dynamic_name);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithHeapRef> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithHeapRef>::get_trace_descriptor_g_ced_with_heap_ref(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithHeapRef> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithHeapRef>::get_trace_descriptor_g_ced_with_heap_ref);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithJSRef> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithJSRef>::get_trace_descriptor_g_ced_with_js_ref(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<GCedWithJSRef> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithJSRef>::get_trace_descriptor_g_ced_with_js_ref);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<ResettingPreFinalizer> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<ResettingPreFinalizer>::get_trace_descriptor_resetting_pre_finalizer(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<ResettingPreFinalizer> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<ResettingPreFinalizer>::get_trace_descriptor_resetting_pre_finalizer);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<Wrappable> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<Wrappable>::get_trace_descriptor_wrappable(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<Wrappable> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<Wrappable>::get_trace_descriptor_wrappable);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<young_unified_heap_unittest::Wrappable> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<young_unified_heap_unittest::Wrappable>::get_trace_descriptor_wrappable(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<young_unified_heap_unittest::Wrappable> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<young_unified_heap_unittest::Wrappable>::get_trace_descriptor_wrappable);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<WrappedContext> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<WrappedContext>::get_trace_descriptor_wrapped_context(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<WrappedContext> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<WrappedContext>::get_trace_descriptor_wrapped_context);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<WrappedData> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<WrappedData>::get_trace_descriptor_wrapped_data(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<WrappedData> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<WrappedData>::get_trace_descriptor_wrapped_data);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<unified_heap_snapshot_unittest::CompactableGCed> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<unified_heap_snapshot_unittest::CompactableGCed>::get_trace_descriptor_compactable_g_ced(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<unified_heap_snapshot_unittest::CompactableGCed> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<unified_heap_snapshot_unittest::CompactableGCed>::get_trace_descriptor_compactable_g_ced);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<unified_heap_snapshot_unittest::CompactableHolder> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<unified_heap_snapshot_unittest::CompactableHolder>::get_trace_descriptor_compactable_holder(
-            self_,
-        )
-    }
-}
-
+rt::forward!(TraceTraitImpl<unified_heap_snapshot_unittest::CompactableHolder> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<unified_heap_snapshot_unittest::CompactableHolder>::get_trace_descriptor_compactable_holder);
 #[cfg(feature = "testing")]
-impl GetTraceDescriptor for TraceTraitImpl<DevToolsSession> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<DevToolsSession>::get_trace_descriptor_dev_tools_session(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<DevToolsSession> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<DevToolsSession>::get_trace_descriptor_dev_tools_session);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<EphemeronContainer> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<EphemeronContainer>::get_trace_descriptor_ephemeron_container(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<EphemeronContainer> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<EphemeronContainer>::get_trace_descriptor_ephemeron_container);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<EphemeronKey> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<EphemeronKey>::get_trace_descriptor_ephemeron_key(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<EphemeronKey> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<EphemeronKey>::get_trace_descriptor_ephemeron_key);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<EphemeronValue> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<EphemeronValue>::get_trace_descriptor_ephemeron_value(self_)
-    }
-}
-
+rt::forward!(TraceTraitImpl<EphemeronValue> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<EphemeronValue>::get_trace_descriptor_ephemeron_value);
 #[cfg(feature = "unittests")]
-impl GetTraceDescriptor for TraceTraitImpl<GCedWithWeakMember> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<GCedWithWeakMember>::get_trace_descriptor_g_ced_with_weak_member(self_)
-    }
-}
-
-impl GetTraceDescriptor for TraceTraitImpl<microtask_queue::MicrotaskQueue> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<microtask_queue::MicrotaskQueue>::get_trace_descriptor_microtask_queue(self_)
-    }
-}
-
-impl GetTraceDescriptor for TraceTraitImpl<V8Console> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<V8Console>::get_trace_descriptor_v8_console(self_)
-    }
-}
-
-impl GetTraceDescriptor for TraceTraitImpl<CommandLineAPIScopeData> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<CommandLineAPIScopeData>::get_trace_descriptor_command_line_api_scope_data(self_)
-    }
-}
-
-impl GetTraceDescriptor for TraceTraitImpl<ManagedChannel> {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl::<ManagedChannel>::get_trace_descriptor_managed_channel(self_)
-    }
-}
+rt::forward!(TraceTraitImpl<GCedWithWeakMember> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<GCedWithWeakMember>::get_trace_descriptor_g_ced_with_weak_member);
+rt::forward!(TraceTraitImpl<microtask_queue::MicrotaskQueue> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<microtask_queue::MicrotaskQueue>::get_trace_descriptor_microtask_queue);
+rt::forward!(TraceTraitImpl<V8Console> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<V8Console>::get_trace_descriptor_v8_console);
+rt::forward!(TraceTraitImpl<CommandLineAPIScopeData> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<CommandLineAPIScopeData>::get_trace_descriptor_command_line_api_scope_data);
+rt::forward!(TraceTraitImpl<ManagedChannel> as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = TraceTraitImpl::<ManagedChannel>::get_trace_descriptor_managed_channel);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1349,3 +596,9 @@ impl<T: Copy> TraceTraitImplTrue<T> {
         TraceTraitFromInnerAddressImpl::get_trace_descriptor(self_)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/cppgc/trace_trait.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

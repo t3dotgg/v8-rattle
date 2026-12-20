@@ -11,11 +11,11 @@
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::copies::lib::string::__str_rfind_i8;
 use crate::test_::unittests::copies::lib::string::__str_find_last_of;
 
-impl basic_string_view<i8, CharTraitsI8> {
+impl string_view {
     /// rfind
     #[inline]
     pub unsafe fn rfind(self, __s: Self, __pos: usize) -> usize {

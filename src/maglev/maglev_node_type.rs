@@ -5,11 +5,11 @@
 // From src/maglev/maglev-node-type.cc, src/maglev/maglev-node-type.h
 
 use crate::instance_types;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::unreachable;
 use crate::src::compiler::heap_refs::{HeapObjectRef, HoleType, MapRef, ObjectRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::copies::base::bits::{clear_lsb, count_trailing_zeros_non_zero_u32};
 
 pub type NodeType = u32;
@@ -256,7 +256,7 @@ pub unsafe fn is_instance_of_node_type(map: MapRef, type_: NodeType, broker: *mu
     false
 }
 
-pub unsafe fn print_node_type(out: *mut basic_ostream, type_: *const NodeType) -> *mut basic_ostream {
+pub unsafe fn print_node_type(out: *mut ostream, type_: *const NodeType) -> *mut ostream {
     if is_empty_node_type(*type_) {
         print_str(out, c"Empty".as_ptr());
         return out;
@@ -436,7 +436,4 @@ pub unsafe fn print_node_type(out: *mut basic_ostream, type_: *const NodeType) -
     out
 }
 
-impl PrintOpcode<*const NodeType> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(out: Self, type_: *const NodeType) -> Self { print_node_type(out, type_) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const NodeType>: print_opcode(out: Self, type_: *const NodeType) -> Self = print_node_type);

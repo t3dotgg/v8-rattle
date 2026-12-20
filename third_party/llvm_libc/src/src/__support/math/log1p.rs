@@ -11,7 +11,7 @@
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
+    FPBits, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_f64_with_a_f64_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_fast2_sum, exact_mult};
@@ -3019,7 +3019,7 @@ pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair) -> f64 {
 #[inline]
 pub unsafe fn log1p(x: f64) -> f64 {
     let exp_bias = FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS;
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let mut x_u = xbits.base.uintval();
     let mut x_dd = NumberPair { lo: 0.0, hi: 0.0 };
     let x_exp = xbits.base.get_biased_exponent();
@@ -3031,18 +3031,24 @@ pub unsafe fn log1p(x: f64) -> f64 {
                 // x <= -1.0 or x is Inf or NaN
                 if x_u == 0xbff0_0000_0000_0000 {
                     // x = -1.0
-                    return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::NEG));
+                    return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                        &FPRepSemIEEE754Binary64::inf(Sign::NEG),
+                    );
                 }
                 if xbits.base.is_neg() && !xbits.base.base.is_nan() {
                     // x < -1.0
-                    return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
+                    return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                        &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+                    );
                 }
                 // x is +Inf or NaN
                 if xbits.base.base.is_inf() && xbits.base.is_pos() {
                     return x;
                 }
                 xbits.base.base.is_signaling_nan();
-                return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
+                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                    &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+                );
             }
             x_dd.hi = x;
         } else {
@@ -3076,10 +3082,22 @@ pub unsafe fn log1p(x: f64) -> f64 {
             let rdp = tp != rt::load_volatile(&raw mut tpv);
             let rdn = tn != rt::load_volatile(&raw mut tnv);
             if x > 0.0 && rdp {
-                return FPBitsF64::get_val(&FPBitsF64::from_usize(x_u.wrapping_sub(1)));
+                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+                    f64,
+                    { FPType::IEEE754_Binary64 as i32 },
+                    usize,
+                >::from_usize(
+                    x_u.wrapping_sub(1)
+                ));
             }
             if x < 0.0 && rdn {
-                return FPBitsF64::get_val(&FPBitsF64::from_usize(x_u.wrapping_add(1)));
+                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+                    f64,
+                    { FPType::IEEE754_Binary64 as i32 },
+                    usize,
+                >::from_usize(
+                    x_u.wrapping_add(1)
+                ));
             }
             return x;
         }
@@ -3090,7 +3108,7 @@ pub unsafe fn log1p(x: f64) -> f64 {
     //   |x_dd.hi| >= 2^-54
     //   |x_dd.lo| < ulp(x_dd.hi)
 
-    let xhi_bits = FPBitsF64::new(x_dd.hi);
+    let xhi_bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x_dd.hi);
     let xhi_frac = xhi_bits.base.get_mantissa();
     x_u = xhi_bits.base.uintval();
     // Range reduction:
@@ -3116,14 +3134,25 @@ pub unsafe fn log1p(x: f64) -> f64 {
     //   |m_dd.lo| < 2^-52.
     // This is exact.
     let m_hi = FPRepSemIEEE754Binary64::one(Sign::POS).base.uintval() | xhi_frac;
-    let m_lo: usize = if FPBitsF64::get_val(&FPBitsF64::new(x_dd.lo).base.abs()) > x_dd.hi * 5.877471754111438e-39 {
+    let m_lo: usize = if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+        &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x_dd.lo).base.abs(),
+    ) > x_dd.hi * 5.877471754111438e-39
+    {
         bit_cast::<f64, isize>(&raw const x_dd.lo).wrapping_sub(s_u) as usize
     } else {
         0
     };
     let m_dd = NumberPair {
-        lo: FPBitsF64::get_val(&FPBitsF64::from_usize(m_lo)),
-        hi: FPBitsF64::get_val(&FPBitsF64::from_usize(m_hi)),
+        lo: FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+            f64,
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+        >::from_usize(m_lo)),
+        hi: FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+            f64,
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+        >::from_usize(m_hi)),
     };
     // Perform range reduction:
     //   r * m - 1 = r * (m_dd.hi + m_dd.lo) - 1

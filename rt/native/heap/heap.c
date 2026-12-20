@@ -121,11 +121,15 @@ static void *or_end(void *block) {
     if (__builtin_expect(!block, 0)) __builtin_trap();
     return block;
 }
+// heap.rs ends the program for a larger one, but not with `std::nothrow`.
+#define LARGEST (((size_t)2046 << 20) - 8)
 #define NEW(name)                                                                                                                        \
     void *name##m(size_t size) { return or_end(malloc(size)); }                                                                          \
-    void *name##mRKSt9nothrow_t(size_t size, const void *t) { return (void)t, malloc(size); }                                            \
+    void *name##mRKSt9nothrow_t(size_t size, const void *t) { return (void)t, size > LARGEST ? NULL : malloc(size); }                    \
     void *name##mSt11align_val_t(size_t size, size_t align) { return or_end(rt_aligned(size, align)); }                                  \
-    void *name##mSt11align_val_tRKSt9nothrow_t(size_t size, size_t align, const void *t) { return (void)t, rt_aligned(size, align); }
+    void *name##mSt11align_val_tRKSt9nothrow_t(size_t size, size_t align, const void *t) {                                               \
+        return (void)t, size > LARGEST ? NULL : rt_aligned(size, align);                                                                 \
+    }
 NEW(_Znw)
 NEW(_Zna)
 #define DELETE(name)                                                                                                                     \

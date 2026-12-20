@@ -14,9 +14,10 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/hash_policy_traits.h
 
-use crate::experimental::redline::fast::ast::Node;
+use crate::experimental::redline::fast::ast::{Identifier, Node};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::EqualElementIdentifier;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::EqualElement;
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqEq;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
 
 impl hash_policy_traits<FlatHashSetPolicy<*const Node>> {
@@ -50,7 +51,10 @@ impl hash_policy_traits<FlatHashSetPolicy<*const Node>> {
     /// If `Ts...` is `[cv] value_type[&]` or `[cv] init_type[&]`,
     /// `Policy::apply()` must work. A compile error is not allowed, SFINAE or not.
     #[inline]
-    pub unsafe fn apply_node(f: *mut EqualElementIdentifier, ts: *mut *const Node) -> bool {
+    pub unsafe fn apply_node(
+        f: *mut EqualElement<*mut Identifier, HashEqEq<*const Node>>,
+        ts: *mut *const Node,
+    ) -> bool {
         FlatHashSetPolicy::<*const Node>::apply_identifier(f, ts)
     }
 }

@@ -5,17 +5,15 @@
 // From test/unittests/heap/code-range-unittest.cc
 
 use crate::include::v8_internal::{NULL_ADDRESS, NULL_ADDRESS_STATIC};
-use crate::include::v8_platform::{
-    PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission, PageAllocatorVtable,
-};
+use crate::include::v8_platform::{PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission};
 use crate::lib::memory::{
-    UniquePtrBoundedPageAllocator, UniquePtrRedZoneTestAddWholeReservationAsRedZoneTest,
-    UniquePtrRedZoneTestSplitAllTest, UniquePtrRedZoneTestSplitOnceTest, UniquePtrRedZoneTestUninitializedTest,
-    allocator, make_unique,
+    UniquePtrRedZoneTestAddWholeReservationAsRedZoneTest, UniquePtrRedZoneTestSplitAllTest,
+    UniquePtrRedZoneTestSplitOnceTest, UniquePtrRedZoneTestUninitializedTest, allocator, default_delete, make_unique,
+    unique_ptr,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::{make_pair_unique_ptr_move, pair};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::utility::{PairVirtualMemory, make_pair_move_3};
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, PageFreeingMode, PageInitializationMode};
 use crate::src::copies::lib::memory::make_unique_bounded_page_allocator;
@@ -24,10 +22,7 @@ use crate::src::heap::normal_page::NormalPage;
 use crate::src::utils::allocation::{VirtualMemory, get_platform_page_allocator};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_usize;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::InternalTestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -37,7 +32,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithIsolate, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -50,20 +45,20 @@ pub const NUM_PAGES_IN_RESERVATION: usize = 10;
 pub const RESERVATION_SIZE: usize = NUM_PAGES_IN_RESERVATION * PAGE_SIZE;
 
 pub unsafe fn allocate_page(allocator: *mut PageAllocator) -> usize {
-    ((**(allocator as *const *const PageAllocatorVtable)).allocate_pages)(
+    PageAllocator::allocate_pages(
         allocator,
         std::ptr::null_mut::<rt::c_void>(),
         PAGE_SIZE,
         PAGE_SIZE,
-        PageAllocatorPermission::NoAccess as u32,
+        PageAllocatorPermission::NoAccess,
     ) as usize
 }
 
 pub unsafe fn free_page(allocator: *mut PageAllocator, page: usize) -> bool {
-    ((**(allocator as *const *const PageAllocatorVtable)).free_pages)(allocator, page as *mut rt::c_void, PAGE_SIZE)
+    PageAllocator::free_pages(allocator, page as *mut rt::c_void, PAGE_SIZE)
 }
 
-pub unsafe fn initialize_reservation_and_allocator(ret: *mut pair<VirtualMemory, UniquePtrBoundedPageAllocator>) {
+pub unsafe fn initialize_reservation_and_allocator(ret: *mut PairVirtualMemory) {
     let platform_allocator = get_platform_page_allocator();
     rt::object!(
         reservation = VirtualMemory::construct_with_page_allocator(
@@ -74,30 +69,18 @@ pub unsafe fn initialize_reservation_and_allocator(ret: *mut pair<VirtualMemory,
             PageAllocatorPermission::ReadWrite
         )
     );
-    rt::scoped!(
-        UniquePtrBoundedPageAllocator,
-        bpa = make_unique_bounded_page_allocator(
-            platform_allocator,
-            VirtualMemory::address(reservation),
-            RESERVATION_SIZE,
-            PAGE_SIZE,
-            PageInitializationMode::RecommitOnly,
-            PageFreeingMode::Discard
-        )
-    );
-    make_pair_unique_ptr_move::<VirtualMemory, BoundedPageAllocator, *mut VirtualMemory>(
-        ret,
-        reservation,
-        &raw mut bpa,
-    );
+    rt::scoped!(unique_ptr<BoundedPageAllocator, default_delete<BoundedPageAllocator>>, bpa = make_unique_bounded_page_allocator(platform_allocator, VirtualMemory::address(reservation), RESERVATION_SIZE, PAGE_SIZE, PageInitializationMode::RecommitOnly, PageFreeingMode::Discard));
+    make_pair_move_3::<
+        VirtualMemory,
+        unique_ptr<BoundedPageAllocator, default_delete<BoundedPageAllocator>>,
+        *mut unique_ptr<BoundedPageAllocator, default_delete<BoundedPageAllocator>>,
+    >(ret, reservation, &raw mut bpa);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedZoneTestUninitializedTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RedZoneTestUninitializedTest {
@@ -117,20 +100,16 @@ impl RedZoneTestUninitializedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/code-range-unittest.cc"),
                         46,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -159,20 +138,16 @@ impl RedZoneTestUninitializedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/code-range-unittest.cc"),
                         47,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -194,46 +169,38 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRedZoneTestUninitializedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RedZoneTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RedZoneTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Uninitialized".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    44,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                44,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
                 44,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
                 44,
             ),
-            UniquePtrRedZoneTestUninitializedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RedZoneTestUninitializedTest>>(
-                    TestFactoryImplVtable::<RedZoneTestUninitializedTest>::new_red_zone_test_uninitialized_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRedZoneTestUninitializedTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RedZoneTestUninitializedTest>,
+                    UniquePtrRedZoneTestUninitializedTest,
+                >(
+                    TestFactoryImpl::<RedZoneTestUninitializedTest>::new_red_zone_test_uninitialized_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -241,25 +208,16 @@ pub unsafe fn start_test_info() {
 impl RedZoneTestUninitializedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RED_ZONE_TEST_UNINITIALIZED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RED_ZONE_TEST_UNINITIALIZED_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -295,14 +253,12 @@ pub static RED_ZONE_TEST_UNINITIALIZED_TEST_VTABLE: rt::Const<(rt::VTable<RedZon
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedZoneTestAddWholeReservationAsRedZoneTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RedZoneTestAddWholeReservationAsRedZoneTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(pair<VirtualMemory, UniquePtrBoundedPageAllocator>, parts = initialize_reservation_and_allocator());
+        rt::object!(PairVirtualMemory, parts = initialize_reservation_and_allocator());
         let allocator = &raw mut (*parts).second;
         rt::scoped!(RedZones, red_zones = RedZones::new());
         RedZones::initialize(&raw mut red_zones, (*allocator).get());
@@ -350,20 +306,16 @@ impl RedZoneTestAddWholeReservationAsRedZoneTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/code-range-unittest.cc"),
                         60,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -396,20 +348,16 @@ impl RedZoneTestAddWholeReservationAsRedZoneTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/code-range-unittest.cc"),
                         64,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -490,70 +438,23 @@ pub static RED_ZONE_TEST_ADD_WHOLE_RESERVATION_AS_RED_ZONE_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_red_zone_test_add_whole_reservation_as_red_zone_test_test_info() {
     *RED_ZONE_TEST_ADD_WHOLE_RESERVATION_AS_RED_ZONE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRedZoneTestAddWholeReservationAsRedZoneTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RedZoneTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AddWholeReservationAsRedZone".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    50,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                50,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                50,
-            ),
-            UniquePtrRedZoneTestAddWholeReservationAsRedZoneTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RedZoneTestAddWholeReservationAsRedZoneTest>>(TestFactoryImplVtable::<RedZoneTestAddWholeReservationAsRedZoneTest>::new_red_zone_test_add_whole_reservation_as_red_zone_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RedZoneTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddWholeReservationAsRedZone".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 50)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(), 50), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(), 50), UniquePtrRedZoneTestAddWholeReservationAsRedZoneTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RedZoneTestAddWholeReservationAsRedZoneTest>, UniquePtrRedZoneTestAddWholeReservationAsRedZoneTest>(TestFactoryImpl::<RedZoneTestAddWholeReservationAsRedZoneTest>::new_red_zone_test_add_whole_reservation_as_red_zone_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RedZoneTestAddWholeReservationAsRedZoneTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RED_ZONE_TEST_ADD_WHOLE_RESERVATION_AS_RED_ZONE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RED_ZONE_TEST_ADD_WHOLE_RESERVATION_AS_RED_ZONE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -590,14 +491,12 @@ pub static RED_ZONE_TEST_ADD_WHOLE_RESERVATION_AS_RED_ZONE_TEST_VTABLE: rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedZoneTestSplitOnceTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RedZoneTestSplitOnceTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(pair<VirtualMemory, UniquePtrBoundedPageAllocator>, parts = initialize_reservation_and_allocator());
+        rt::object!(PairVirtualMemory, parts = initialize_reservation_and_allocator());
         let allocator = &raw mut (*parts).second;
         rt::scoped!(RedZones, red_zones = RedZones::new());
         RedZones::initialize(&raw mut red_zones, (*allocator).get());
@@ -619,20 +518,16 @@ impl RedZoneTestSplitOnceTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/code-range-unittest.cc"),
                         81,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -694,20 +589,16 @@ impl RedZoneTestSplitOnceTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/code-range-unittest.cc"),
                         86,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -785,74 +676,56 @@ impl RedZoneTestSplitOnceTest {
 pub static RED_ZONE_TEST_SPLIT_ONCE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_red_zone_test_split_once_test_test_info() {
-    *RED_ZONE_TEST_SPLIT_ONCE_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrRedZoneTestSplitOnceTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"RedZoneTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"SplitOnce".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        73,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-                SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+    *RED_ZONE_TEST_SPLIT_ONCE_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"RedZoneTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"SplitOnce".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                    73,
-                ),
-                SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                    c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                    73,
-                ),
-                UniquePtrRedZoneTestSplitOnceTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<RedZoneTestSplitOnceTest>>(
-                        TestFactoryImplVtable::<RedZoneTestSplitOnceTest>::new_red_zone_test_split_once_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                73,
+            ))
+            .0,
+            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
+                73,
+            ),
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
+                73,
+            ),
+            UniquePtrRedZoneTestSplitOnceTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RedZoneTestSplitOnceTest>,
+                    UniquePtrRedZoneTestSplitOnceTest,
+                >(
+                    TestFactoryImpl::<RedZoneTestSplitOnceTest>::new_red_zone_test_split_once_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl RedZoneTestSplitOnceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RED_ZONE_TEST_SPLIT_ONCE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RED_ZONE_TEST_SPLIT_ONCE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -888,14 +761,12 @@ pub static RED_ZONE_TEST_SPLIT_ONCE_TEST_VTABLE: rt::Const<(rt::VTable<RedZoneTe
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedZoneTestSplitAllTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RedZoneTestSplitAllTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(pair<VirtualMemory, UniquePtrBoundedPageAllocator>, parts = initialize_reservation_and_allocator());
+        rt::object!(PairVirtualMemory, parts = initialize_reservation_and_allocator());
         let allocator = &raw mut (*parts).second;
         rt::scoped!(RedZones, red_zones = RedZones::new());
         RedZones::initialize(&raw mut red_zones, (*allocator).get());
@@ -917,20 +788,16 @@ impl RedZoneTestSplitAllTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/code-range-unittest.cc"),
                         101,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -992,20 +859,16 @@ impl RedZoneTestSplitAllTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                                __size: 48,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/code-range-unittest.cc"),
                             106,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"red_zones.TryRemove( base::AddressRegion(allocator->begin() + kPageSize * i, kPageSize))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                             }),
@@ -1052,48 +915,38 @@ pub static RED_ZONE_TEST_SPLIT_ALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_red_zone_test_split_all_test_test_info() {
     *RED_ZONE_TEST_SPLIT_ALL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRedZoneTestSplitAllTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RedZoneTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RedZoneTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SplitAll".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    93,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                93,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
                 93,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/code-range-unittest.cc".as_ptr(),
                 93,
             ),
-            UniquePtrRedZoneTestSplitAllTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<RedZoneTestSplitAllTest>>(TestFactoryImplVtable::<
-                        RedZoneTestSplitAllTest,
-                    >::new_red_zone_test_split_all_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRedZoneTestSplitAllTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RedZoneTestSplitAllTest>,
+                    UniquePtrRedZoneTestSplitAllTest,
+                >(
+                    TestFactoryImpl::<RedZoneTestSplitAllTest>::new_red_zone_test_split_all_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1101,24 +954,16 @@ pub unsafe fn start_red_zone_test_split_all_test_test_info() {
 impl RedZoneTestSplitAllTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) = &raw const RED_ZONE_TEST_SPLIT_ALL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RED_ZONE_TEST_SPLIT_ALL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }

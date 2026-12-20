@@ -4,27 +4,26 @@
 //
 // From test/unittests/objects/managed-unittest.cc
 
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
 use crate::include::v8_isolate;
-use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferAllocatorVtable};
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_internal::{ManagedTypeId, WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG};
 use crate::include::v8_isolate::CreateParams;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::lib::memory::{
-    UniquePtrDeleteCounter, UniquePtrManagedTestCollectAcrossIsolatesTest,
-    UniquePtrManagedTestCppGCManagedGCCausesDestructionTest, UniquePtrManagedTestDisposeAcrossIsolatesTest,
-    UniquePtrManagedTestDisposeCausesDestruction1Test, UniquePtrManagedTestDisposeCausesDestruction2Test,
-    UniquePtrManagedTestDisposeWithAnotherSharedPtrTest, UniquePtrManagedTestGCCausesDestructionTest,
-    UniquePtrManagedTestTrustedManagedTest, UniquePtrTestWithZoneDisposeAcrossIsolatesSharedTest, allocator,
-    make_shared, make_unique, shared_ptr,
+    UniquePtrManagedTestCollectAcrossIsolatesTest, UniquePtrManagedTestCppGCManagedGCCausesDestructionTest,
+    UniquePtrManagedTestDisposeAcrossIsolatesTest, UniquePtrManagedTestDisposeCausesDestruction1Test,
+    UniquePtrManagedTestDisposeCausesDestruction2Test, UniquePtrManagedTestDisposeWithAnotherSharedPtrTest,
+    UniquePtrManagedTestGCCausesDestructionTest, UniquePtrManagedTestTrustedManagedTest,
+    UniquePtrTestWithZoneDisposeAcrossIsolatesSharedTest, allocator, default_delete, make_shared, make_unique,
+    shared_ptr, unique_ptr,
 };
-use crate::lib::string::basic_string;
-use crate::opaque::SharedFlagTag;
-use crate::src::base::logging::{check_eq, cmp_eq_impl_ptr_2, v8_fatal};
+use crate::lib::string::string;
+use crate::src::base::logging::{check_eq, cmp_eq_impl_ptr, v8_fatal};
 use crate::src::base::macros::{Use, use_, use_2};
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::base::strong_alias::SharedFlag;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::AllocationType;
-use crate::src::copies::base::logging::cmp_eq_impl_isize_i32;
+use crate::src::copies::base::logging::cmp_eq_impl_isize_3;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
@@ -36,15 +35,12 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     get_type_id_test_with_isolate_with_internal_isolate_mixin, get_type_id_test_with_zone,
 };
 use crate::test_::unittests::heap::heap_utils::invoke_memory_reducing_major_gcs;
-use crate::test_::unittests::test_utils::{
-    WithDefaultPlatformMixinVtable, WithInternalIsolateMixin,
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable, WithZoneMixin,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithIsolate, SuiteApiResolverTestWithZone, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -76,15 +72,8 @@ impl DeleteCounter {
     }
 }
 
-impl New<*mut i32, false, (), (), (), false> for DeleteCounter {
-    #[inline(always)]
-    unsafe fn new(deleted: *mut i32) -> Self { DeleteCounter::new(deleted) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for DeleteCounter {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DeleteCounter::destroy(this) }
-}
+rt::forward!(DeleteCounter as NewWithZone<*mut i32, (), false, (), (), false>: new(deleted: *mut i32) -> Self = Self::new);
+rt::forward!(DeleteCounter as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -100,40 +89,24 @@ impl WithSharedManagedTag {
     pub unsafe fn dummy(this: *mut Self) -> i32 { (*this).dummy }
 }
 
-impl New<i32, false, (), (), (), false> for WithSharedManagedTag {
-    #[inline(always)]
-    unsafe fn new(dummy: i32) -> Self { WithSharedManagedTag::new(dummy) }
-}
+rt::forward!(WithSharedManagedTag as NewWithZone<i32, (), false, (), (), false>: new(dummy: i32) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedTestGCCausesDestructionTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl ManagedTestGCCausesDestructionTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut deleted1: i32 = 0;
         let mut deleted2: i32 = 0;
-        rt::scoped!(UniquePtrDeleteCounter, d2 = make_unique::<DeleteCounter>(DeleteCounter::new(&raw mut deleted2)));
+        rt::scoped!(unique_ptr<DeleteCounter, default_delete<DeleteCounter>>, d2 = make_unique::<DeleteCounter, unique_ptr<DeleteCounter, default_delete<DeleteCounter>>>(DeleteCounter::new(&raw mut deleted2)));
         {
-            let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            )));
+            let _scope =
+                rt::scoped(HandleScope::new(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)));
             use_2!(Use::new::<Handle<CppGCManaged<DeleteCounter>>>(&mut CppGCManaged::<DeleteCounter>::create(
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 0,
                 make_shared::<*mut i32, DeleteCounter, *mut i32>(&raw mut deleted1),
                 AllocationType::Young
@@ -141,25 +114,17 @@ impl ManagedTestGCCausesDestructionTest {
         }
         // We need to invoke GC without stack, otherwise the objects may survive.
         rt::object!(
-            scope =
-                DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )))
+            scope = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
+            ))
         );
-        invoke_memory_reducing_major_gcs(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        ));
+        invoke_memory_reducing_major_gcs(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
         check_eq!(1, deleted1, c"1 == deleted1");
         check_eq!(0, deleted2, c"0 == deleted2");
-        UniquePtrDeleteCounter::reset::<()>(&raw mut d2, std::ptr::null_mut::<DeleteCounter>());
+        unique_ptr::<DeleteCounter, default_delete<DeleteCounter>>::reset::<()>(
+            &raw mut d2,
+            std::ptr::null_mut::<DeleteCounter>(),
+        );
         check_eq!(1, deleted2, c"1 == deleted2");
     }
 }
@@ -168,44 +133,39 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrManagedTestGCCausesDestructionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GCCausesDestruction".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    44,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                44,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
                 44,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
                 44,
             ),
-            UniquePtrManagedTestGCCausesDestructionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ManagedTestGCCausesDestructionTest>>(TestFactoryImplVtable::<ManagedTestGCCausesDestructionTest>::new_managed_test_gc_causes_destruction_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrManagedTestGCCausesDestructionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ManagedTestGCCausesDestructionTest>,
+                    UniquePtrManagedTestGCCausesDestructionTest,
+                >(
+                    TestFactoryImpl::<ManagedTestGCCausesDestructionTest>::new_managed_test_gc_causes_destruction_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -213,25 +173,16 @@ pub unsafe fn start_test_info() {
 impl ManagedTestGCCausesDestructionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const MANAGED_TEST_GC_CAUSES_DESTRUCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_GC_CAUSES_DESTRUCTION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -268,52 +219,28 @@ pub static MANAGED_TEST_GC_CAUSES_DESTRUCTION_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedTestCppGCManagedGCCausesDestructionTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl ManagedTestCppGCManagedGCCausesDestructionTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut deleted: i32 = 0;
         {
-            let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            )));
+            let _scope =
+                rt::scoped(HandleScope::new(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)));
             use_2!(Use::new::<Handle<CppGCManaged<DeleteCounter>>>(&mut CppGCManaged::<DeleteCounter>::create(
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 0,
                 make_shared::<*mut i32, DeleteCounter, *mut i32>(&raw mut deleted),
                 AllocationType::Young
             )));
         }
         rt::object!(
-            scope =
-                DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )))
+            scope = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
+            ))
         );
-        invoke_memory_reducing_major_gcs(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        ));
+        invoke_memory_reducing_major_gcs(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
         check_eq!(1, deleted, c"1 == deleted");
     }
 }
@@ -323,70 +250,23 @@ pub static MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_managed_test_cpp_gc_managed_gc_causes_destruction_test_test_info() {
     *MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrManagedTestCppGCManagedGCCausesDestructionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CppGCManagedGCCausesDestruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    64,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                64,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                64,
-            ),
-            UniquePtrManagedTestCppGCManagedGCCausesDestructionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ManagedTestCppGCManagedGCCausesDestructionTest>>(TestFactoryImplVtable::<ManagedTestCppGCManagedGCCausesDestructionTest>::new_managed_test_cpp_gc_managed_gc_causes_destruction_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CppGCManagedGCCausesDestruction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 64), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 64), UniquePtrManagedTestCppGCManagedGCCausesDestructionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ManagedTestCppGCManagedGCCausesDestructionTest>, UniquePtrManagedTestCppGCManagedGCCausesDestructionTest>(TestFactoryImpl::<ManagedTestCppGCManagedGCCausesDestructionTest>::new_managed_test_cpp_gc_managed_gc_causes_destruction_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ManagedTestCppGCManagedGCCausesDestructionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -423,21 +303,14 @@ pub static MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_VTABLE: rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedTestDisposeCausesDestruction1Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl ManagedTestDisposeCausesDestruction1Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator = Isolate::array_buffer_allocator(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        ));
+        (*create_params).array_buffer_allocator =
+            Isolate::array_buffer_allocator(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
         let isolate = v8_isolate::Isolate::make(create_params);
         let i_isolate = isolate as *mut Isolate;
         v8_isolate::Isolate::enter(isolate);
@@ -461,70 +334,23 @@ pub static MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_managed_test_dispose_causes_destruction1_test_test_info() {
     *MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrManagedTestDisposeCausesDestruction1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DisposeCausesDestruction1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    78,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                78,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                78,
-            ),
-            UniquePtrManagedTestDisposeCausesDestruction1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ManagedTestDisposeCausesDestruction1Test>>(TestFactoryImplVtable::<ManagedTestDisposeCausesDestruction1Test>::new_managed_test_dispose_causes_destruction1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisposeCausesDestruction1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 78), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 78), UniquePtrManagedTestDisposeCausesDestruction1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ManagedTestDisposeCausesDestruction1Test>, UniquePtrManagedTestDisposeCausesDestruction1Test>(TestFactoryImpl::<ManagedTestDisposeCausesDestruction1Test>::new_managed_test_dispose_causes_destruction1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ManagedTestDisposeCausesDestruction1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -561,21 +387,14 @@ pub static MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedTestDisposeCausesDestruction2Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl ManagedTestDisposeCausesDestruction2Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator = Isolate::array_buffer_allocator(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        ));
+        (*create_params).array_buffer_allocator =
+            Isolate::array_buffer_allocator(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
         let isolate = v8_isolate::Isolate::make(create_params);
         let i_isolate = isolate as *mut Isolate;
         v8_isolate::Isolate::enter(isolate);
@@ -596,12 +415,7 @@ impl ManagedTestDisposeCausesDestruction2Test {
         );
         let destructor = rt::new_at(
             Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                0,
-                d2 as *mut rt::c_void,
-                Some(DeleteCounter::deleter),
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            ManagedPtrDestructor::new(0, d2 as *mut rt::c_void, Some(DeleteCounter::deleter), SharedFlag::new(false)),
         );
         Isolate::register_managed_ptr_destructor(i_isolate, destructor);
         v8_isolate::Isolate::exit(isolate);
@@ -615,70 +429,23 @@ pub static MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_managed_test_dispose_causes_destruction2_test_test_info() {
     *MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrManagedTestDisposeCausesDestruction2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DisposeCausesDestruction2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    96,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                96,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                96,
-            ),
-            UniquePtrManagedTestDisposeCausesDestruction2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ManagedTestDisposeCausesDestruction2Test>>(TestFactoryImplVtable::<ManagedTestDisposeCausesDestruction2Test>::new_managed_test_dispose_causes_destruction2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisposeCausesDestruction2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 96)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 96), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 96), UniquePtrManagedTestDisposeCausesDestruction2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ManagedTestDisposeCausesDestruction2Test>, UniquePtrManagedTestDisposeCausesDestruction2Test>(TestFactoryImpl::<ManagedTestDisposeCausesDestruction2Test>::new_managed_test_dispose_causes_destruction2_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ManagedTestDisposeCausesDestruction2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -715,21 +482,14 @@ pub static MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedTestDisposeWithAnotherSharedPtrTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl ManagedTestDisposeWithAnotherSharedPtrTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator = Isolate::array_buffer_allocator(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        ));
+        (*create_params).array_buffer_allocator =
+            Isolate::array_buffer_allocator(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
         let isolate = v8_isolate::Isolate::make(create_params);
         let i_isolate = isolate as *mut Isolate;
         v8_isolate::Isolate::enter(isolate);
@@ -761,70 +521,23 @@ pub static MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_managed_test_dispose_with_another_shared_ptr_test_test_info() {
     *MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrManagedTestDisposeWithAnotherSharedPtrTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DisposeWithAnotherSharedPtr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    121,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                121,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                121,
-            ),
-            UniquePtrManagedTestDisposeWithAnotherSharedPtrTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ManagedTestDisposeWithAnotherSharedPtrTest>>(TestFactoryImplVtable::<ManagedTestDisposeWithAnotherSharedPtrTest>::new_managed_test_dispose_with_another_shared_ptr_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisposeWithAnotherSharedPtr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 121), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 121), UniquePtrManagedTestDisposeWithAnotherSharedPtrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ManagedTestDisposeWithAnotherSharedPtrTest>, UniquePtrManagedTestDisposeWithAnotherSharedPtrTest>(TestFactoryImpl::<ManagedTestDisposeWithAnotherSharedPtrTest>::new_managed_test_dispose_with_another_shared_ptr_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ManagedTestDisposeWithAnotherSharedPtrTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -861,7 +574,7 @@ pub static MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestWithZoneDisposeAcrossIsolatesSharedTest {
-    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+    pub base: TestWithZone,
 }
 
 impl TestWithZoneDisposeAcrossIsolatesSharedTest {
@@ -929,9 +642,7 @@ impl TestWithZoneDisposeAcrossIsolatesSharedTest {
         v8_isolate::Isolate::exit(isolate1);
         v8_isolate::Isolate::dispose(isolate1);
         if !(*create_params).array_buffer_allocator.is_null() {
-            ((**((*create_params).array_buffer_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
-                (*create_params).array_buffer_allocator,
-            );
+            ArrayBufferAllocator::delete((*create_params).array_buffer_allocator);
         }
     }
 }
@@ -940,64 +651,19 @@ pub static TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_test_with_zone_dispose_across_isolates_shared_test_test_info() {
     *TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTestWithZoneDisposeAcrossIsolatesSharedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TestWithZone".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DisposeAcrossIsolatesShared".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    144,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_zone(),
-            SuiteApiResolverTestWithZone::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                144,
-            ),
-            SuiteApiResolverTestWithZone::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                144,
-            ),
-            UniquePtrTestWithZoneDisposeAcrossIsolatesSharedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TestWithZoneDisposeAcrossIsolatesSharedTest>>(TestFactoryImplVtable::<TestWithZoneDisposeAcrossIsolatesSharedTest>::new_test_with_zone_dispose_across_isolates_shared_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithZone".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisposeAcrossIsolatesShared".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 144)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 144), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 144), UniquePtrTestWithZoneDisposeAcrossIsolatesSharedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithZoneDisposeAcrossIsolatesSharedTest>, UniquePtrTestWithZoneDisposeAcrossIsolatesSharedTest>(TestFactoryImpl::<TestWithZoneDisposeAcrossIsolatesSharedTest>::new_test_with_zone_dispose_across_isolates_shared_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl TestWithZoneDisposeAcrossIsolatesSharedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithZone::construct(this as *mut TestWithZone);
+        *(this as *mut *const rt::Table) = rt::table!(TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
 }
 
 #[repr(C)]
@@ -1032,21 +698,14 @@ pub static TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedTestDisposeAcrossIsolatesTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl ManagedTestDisposeAcrossIsolatesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator = Isolate::array_buffer_allocator(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        ));
+        (*create_params).array_buffer_allocator =
+            Isolate::array_buffer_allocator(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
         let mut deleted: i32 = 0;
         let isolate1 = v8_isolate::Isolate::make(create_params);
         let i_isolate1 = isolate1 as *mut Isolate;
@@ -1092,70 +751,23 @@ pub static MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_managed_test_dispose_across_isolates_test_test_info() {
     *MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrManagedTestDisposeAcrossIsolatesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DisposeAcrossIsolates".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    186,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                186,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                186,
-            ),
-            UniquePtrManagedTestDisposeAcrossIsolatesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ManagedTestDisposeAcrossIsolatesTest>>(TestFactoryImplVtable::<ManagedTestDisposeAcrossIsolatesTest>::new_managed_test_dispose_across_isolates_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisposeAcrossIsolates".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 186)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 186), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 186), UniquePtrManagedTestDisposeAcrossIsolatesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ManagedTestDisposeAcrossIsolatesTest>, UniquePtrManagedTestDisposeAcrossIsolatesTest>(TestFactoryImpl::<ManagedTestDisposeAcrossIsolatesTest>::new_managed_test_dispose_across_isolates_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ManagedTestDisposeAcrossIsolatesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -1192,21 +804,14 @@ pub static MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedTestCollectAcrossIsolatesTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl ManagedTestCollectAcrossIsolatesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator = Isolate::array_buffer_allocator(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        ));
+        (*create_params).array_buffer_allocator =
+            Isolate::array_buffer_allocator(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
         let mut deleted: i32 = 0;
         let isolate1 = v8_isolate::Isolate::make(create_params);
         let i_isolate1 = isolate1 as *mut Isolate;
@@ -1245,7 +850,9 @@ impl ManagedTestCollectAcrossIsolatesTest {
         // Should be deleted after the first isolate is destroyed.
         // We need to invoke GC without stack, otherwise the object may survive.
         {
-            rt::object!(scope = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(i_isolate1)));
+            rt::object!(
+                scope = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(i_isolate1))
+            );
             invoke_memory_reducing_major_gcs(i_isolate1);
         }
         check_eq!(1, deleted, c"1 == deleted");
@@ -1259,70 +866,23 @@ pub static MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_managed_test_collect_across_isolates_test_test_info() {
     *MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrManagedTestCollectAcrossIsolatesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CollectAcrossIsolates".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    219,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                219,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                219,
-            ),
-            UniquePtrManagedTestCollectAcrossIsolatesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ManagedTestCollectAcrossIsolatesTest>>(TestFactoryImplVtable::<ManagedTestCollectAcrossIsolatesTest>::new_managed_test_collect_across_isolates_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectAcrossIsolates".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 219)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 219), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 219), UniquePtrManagedTestCollectAcrossIsolatesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ManagedTestCollectAcrossIsolatesTest>, UniquePtrManagedTestCollectAcrossIsolatesTest>(TestFactoryImpl::<ManagedTestCollectAcrossIsolatesTest>::new_managed_test_collect_across_isolates_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ManagedTestCollectAcrossIsolatesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -1359,110 +919,80 @@ pub static MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedTestTrustedManagedTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl ManagedTestTrustedManagedTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut deleted: i32 = 0;
         {
-            let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            )));
+            let _scope =
+                rt::scoped(HandleScope::new(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)));
             rt::scoped!(
                 shared_ptr<DeleteCounter>,
                 shared = make_shared::<*mut i32, DeleteCounter, *mut i32>(&raw mut deleted)
             );
             let expected = shared.get();
-            let _cmp = cmp_eq_impl_isize_i32(1, shared.use_count());
+            let _cmp = cmp_eq_impl_isize_3(1, shared.use_count());
             rt::check!(_cmp, v8_fatal, c"1 == shared.use_count()");
             let trusted_managed = TrustedManaged::<DeleteCounter>::from(
-                WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                 0,
                 <shared_ptr<DeleteCounter>>::new_copy(shared),
             );
-            let _cmp = cmp_eq_impl_isize_i32(2, shared.use_count());
+            let _cmp = cmp_eq_impl_isize_3(2, shared.use_count());
             rt::check!(_cmp, v8_fatal, c"2 == shared.use_count()");
-            let _cmp = cmp_eq_impl_ptr_2::<DeleteCounter>(
+            let _cmp = cmp_eq_impl_ptr::<DeleteCounter>(
                 expected,
                 TrustedManaged::<DeleteCounter>::raw(
                     trusted_managed.arrow().arrow().arrow(),
-                    PerThreadAssertScopeEmpty::<false>::new(),
+                    DisallowGarbageCollection::new(),
                 ),
             );
             rt::check!(_cmp, v8_fatal, c"expected == trusted_managed->raw(DisallowGarbageCollection{})");
-            let _cmp = cmp_eq_impl_ptr_2::<DeleteCounter>(
+            let _cmp = cmp_eq_impl_ptr::<DeleteCounter>(
                 expected,
                 TrustedManaged::<DeleteCounter>::unsafe_raw(trusted_managed.arrow().arrow().arrow()),
             );
             rt::check!(_cmp, v8_fatal, c"expected == trusted_managed->unsafe_raw()");
-            let _cmp = cmp_eq_impl_isize_i32(2, shared.use_count());
+            let _cmp = cmp_eq_impl_isize_3(2, shared.use_count());
             rt::check!(_cmp, v8_fatal, c"2 == shared.use_count()");
             {
                 rt::scoped!(
                     shared_ptr<DeleteCounter>,
                     copy = TrustedManaged::<DeleteCounter>::get(trusted_managed.arrow().arrow().arrow())
                 );
-                let _cmp = cmp_eq_impl_ptr_2::<DeleteCounter>(expected, copy.get());
+                let _cmp = cmp_eq_impl_ptr::<DeleteCounter>(expected, copy.get());
                 rt::check!(_cmp, v8_fatal, c"expected == copy.get()");
-                let _cmp = cmp_eq_impl_isize_i32(3, shared.use_count());
+                let _cmp = cmp_eq_impl_isize_3(3, shared.use_count());
                 rt::check!(_cmp, v8_fatal, c"3 == shared.use_count()");
             }
-            let _cmp = cmp_eq_impl_isize_i32(2, shared.use_count());
+            let _cmp = cmp_eq_impl_isize_3(2, shared.use_count());
             rt::check!(_cmp, v8_fatal, c"2 == shared.use_count()");
             <shared_ptr<DeleteCounter>>::reset(&raw mut shared);
             check_eq!(0, deleted, c"0 == deleted");
-            invoke_memory_reducing_major_gcs(WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ));
+            invoke_memory_reducing_major_gcs(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
             check_eq!(0, deleted, c"0 == deleted");
-            let _cmp = cmp_eq_impl_ptr_2::<DeleteCounter>(
+            let _cmp = cmp_eq_impl_ptr::<DeleteCounter>(
                 expected,
                 TrustedManaged::<DeleteCounter>::raw(
                     trusted_managed.arrow().arrow().arrow(),
-                    PerThreadAssertScopeEmpty::<false>::new(),
+                    DisallowGarbageCollection::new(),
                 ),
             );
             rt::check!(_cmp, v8_fatal, c"expected == trusted_managed->raw(DisallowGarbageCollection{})");
-            let _cmp = cmp_eq_impl_ptr_2::<DeleteCounter>(
+            let _cmp = cmp_eq_impl_ptr::<DeleteCounter>(
                 expected,
                 TrustedManaged::<DeleteCounter>::unsafe_raw(trusted_managed.arrow().arrow().arrow()),
             );
             rt::check!(_cmp, v8_fatal, c"expected == trusted_managed->unsafe_raw()");
         }
         rt::object!(
-            scope =
-                DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )))
+            scope = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(
+                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
+            ))
         );
-        invoke_memory_reducing_major_gcs(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        ));
+        invoke_memory_reducing_major_gcs(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
         check_eq!(1, deleted, c"1 == deleted");
     }
 }
@@ -1471,46 +1001,38 @@ pub static MANAGED_TEST_TRUSTED_MANAGED_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_managed_test_trusted_managed_test_test_info() {
     *MANAGED_TEST_TRUSTED_MANAGED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrManagedTestTrustedManagedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TrustedManaged".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    259,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                259,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
                 259,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
                 259,
             ),
-            UniquePtrManagedTestTrustedManagedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ManagedTestTrustedManagedTest>>(
-                    TestFactoryImplVtable::<ManagedTestTrustedManagedTest>::new_managed_test_trusted_managed_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrManagedTestTrustedManagedTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ManagedTestTrustedManagedTest>,
+                    UniquePtrManagedTestTrustedManagedTest,
+                >(
+                    TestFactoryImpl::<ManagedTestTrustedManagedTest>::new_managed_test_trusted_managed_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1518,25 +1040,16 @@ pub unsafe fn start_managed_test_trusted_managed_test_test_info() {
 impl ManagedTestTrustedManagedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const MANAGED_TEST_TRUSTED_MANAGED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_TRUSTED_MANAGED_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }

@@ -14,16 +14,14 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/io.cc, third_party/fuzztest/src/fuzztest/internal/io.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::imports::{__errno_location, construct_with_file_and_failure_msg, now, shl, shl_string_view, stderr, strerror};
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::lib::filesystem;
 use crate::lib::absl::functional::function_ref::FunctionRef_2;
 use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate, FormatSpecTemplate262148_655355_655355_2, FormatSpecTemplate655355_524292,
-    FormatSpecTemplate655355_655355, FormatSpecTemplate_2,
+    FormatSpecTemplate, FormatSpecTemplate2, FormatSpecTemplate3, FormatSpecTemplate655355_262148_524292,
 };
 use crate::lib::absl::strings::str_format::{
     f_print_f, f_print_f_format_spec_template, f_print_f_io_file, str_append_format,
@@ -35,22 +33,23 @@ use crate::lib::filesystem::{
     end_recursive_directory_iterator, is_directory_path, ne, ne_recursive_directory_iterator, path,
     recursive_directory_iterator,
 };
-use crate::lib::fstream::{basic_ifstream, basic_ofstream};
-use crate::lib::ios::{basic_ios, ios_base};
-use crate::lib::memory::{UniquePtrBlobFileReader, allocator};
-use crate::lib::optional::{NULLOPT, OptionalStorageBaseStringBasicString, OptionalStringBasicString, optional};
-use crate::lib::ostream::{basic_ostream, print_string_view};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::streambuf::basic_streambuf;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::tuple;
-use crate::lib::vector::{VectorFilePathAndData, VectorStringAllocator, VectorStringTupleAllocatorI8Allocator};
+use crate::lib::fstream::{ifstream, ofstream};
+use crate::lib::ios::{ios, ios_base};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::optional::{
+    NULLOPT, OptionalStringBasicString, __optional_destruct_base, __optional_storage_base, optional,
+};
+use crate::lib::ostream::{ostream, print_string_view};
+use crate::lib::sstream::stringstream;
+use crate::lib::streambuf::streambuf;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::test_::unittests::copies::lib::absl::strings::str_format::f_print_f_i8;
-use crate::test_::unittests::copies::lib::tuple::make_tuple_string;
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashImplStringView;
+use crate::test_::unittests::copies::lib::tuple::{TupleStringBasicStringI8, make_tuple_string};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashImpl;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
-use crate::third_party::fuzztest::src::common::blob_file::{BlobFileReaderVtable, default_blob_file_reader_factory};
+use crate::third_party::fuzztest::src::common::blob_file::{BlobFileReader, default_blob_file_reader_factory};
 use crate::third_party::fuzztest::src::common::defs::as_string_view;
 use crate::third_party::fuzztest::src::common::remote_file::remote_file_get_contents_string;
 use crate::third_party::fuzztest::src::common::remote_file_oss::{remote_path_exists, remote_path_is_directory};
@@ -60,33 +59,25 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FilePathAndData {
-    pub path: basic_string<i8>,
-    pub data: basic_string<i8>,
+    pub path: string,
+    pub data: string,
 }
 
 impl FilePathAndData {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).path, &raw mut (*p1).path);
-        <basic_string<i8>>::construct_move(&raw mut (*this).data, &raw mut (*p1).data);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { path: string::new_move(&raw mut (*other).path), data: string::new_move(&raw mut (*other).data) }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).data);
-        <basic_string<i8>>::destroy(&raw mut (*this).path);
+        string::destroy(&raw mut (*this).data);
+        string::destroy(&raw mut (*this).path);
     }
 }
 
-impl ConstructCopy<*mut FilePathAndData, 0, (), (), (), (), (), (), (), (), (), (), 0> for FilePathAndData {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { FilePathAndData::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for FilePathAndData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { FilePathAndData::destroy(this) }
-}
+rt::forward!(FilePathAndData as NewWithZone<*mut FilePathAndData, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(FilePathAndData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for FilePathAndData {
     #[inline(always)]
@@ -95,34 +86,29 @@ impl rt::Destroy for FilePathAndData {
 
 /// Writes `contents` to the file at `path`.  Returns true on success, false
 /// otherwise.
-pub unsafe fn write_file(
-    path: basic_string_view<i8, CharTraitsI8>,
-    contents: basic_string_view<i8, CharTraitsI8>,
-) -> bool {
+pub unsafe fn write_file(path: string_view, contents: string_view) -> bool {
     rt::object!(
         path,
-        fs_path = path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            basic_string_view::<i8, CharTraitsI8>::with_s(path.data(), path.size())
-        )
+        fs_path = path::construct::<string_view, string_view>(string_view::with_s(path.data(), path.size()))
     );
     // Just in case the directory does not currently exist.
     // If it does, this is a noop.
     {
         rt::temp!(t, path);
-        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_2, string);
         path::string(t_2.p(), {
             path::parent_path(t.p(), fs_path);
             t.live()
         });
-        create_directory(<basic_string<i8>>::to_string_view(t_2.live()));
+        create_directory(string::to_string_view(t_2.live()));
     }
-    rt::object!(file = basic_ofstream::construct_with_p(fs_path, ios_base::OUT));
-    print_string_view(file as *mut basic_ostream, contents);
-    basic_ofstream::close(file);
-    if !basic_ios::good(rt::virtual_base_const::<basic_ofstream, basic_ios>(file, -3)) {
+    rt::object!(file = ofstream::construct_with_p(fs_path, ios_base::OUT));
+    print_string_view(file as *mut ostream, contents);
+    ofstream::close(file);
+    if !ios::good(rt::virtual_base_const::<ofstream, ios>(file, -3)) {
         f_print_f_i8(
             get_stderr(),
-            &FormatSpecTemplate262148_655355_655355_2::new(c"[!] %s:%d: Error writing %s: (%d) %s\n".as_ptr()),
+            &FormatSpecTemplate655355_262148_524292::new(c"[!] %s:%d: Error writing %s: (%d) %s\n".as_ptr()),
             rt::literal(b"../../third_party/fuzztest/src/fuzztest/internal/io.cc\0"),
             &89,
             &raw const path,
@@ -130,25 +116,23 @@ pub unsafe fn write_file(
             strerror(*__errno_location()),
         );
     }
-    !basic_ios::fail(rt::virtual_base_const::<basic_ofstream, basic_ios>(file, -3))
+    !ios::fail(rt::virtual_base_const::<ofstream, ios>(file, -3))
 }
 
 /// Returns the contents of the file at `path` or std::nullopt on failure.
-pub unsafe fn read_file(ret: *mut OptionalStringBasicString, path: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn read_file(ret: *mut OptionalStringBasicString, path: string_view) {
     rt::object!(
         path,
-        fs_path = path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            basic_string_view::<i8, CharTraitsI8>::with_s(path.data(), path.size())
-        )
+        fs_path = path::construct::<string_view, string_view>(string_view::with_s(path.data(), path.size()))
     );
-    rt::object!(stream = basic_ifstream::construct(fs_path, ios_base::IN));
-    if !basic_ios::good(rt::virtual_base_const::<basic_ifstream, basic_ios>(stream, -3)) {
+    rt::object!(stream = ifstream::construct(fs_path, ios_base::IN));
+    if !ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3)) {
         // Using stderr instead of get_stderr() to avoid initialization-order-fiasco
         // when reading files at static init time with
         // `.WithSeeds(fuzztest::read_files_from_directory(...))`.
         f_print_f_i8(
             *stderr.p(),
-            &FormatSpecTemplate262148_655355_655355_2::new(c"[!] %s:%d: Error reading %s: (%d) %s\n".as_ptr()),
+            &FormatSpecTemplate655355_262148_524292::new(c"[!] %s:%d: Error reading %s: (%d) %s\n".as_ptr()),
             rt::literal(b"../../third_party/fuzztest/src/fuzztest/internal/io.cc\0"),
             &104,
             &raw const path,
@@ -158,51 +142,45 @@ pub unsafe fn read_file(ret: *mut OptionalStringBasicString, path: basic_string_
         *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
         return;
     }
-    rt::object!(buffer = basic_stringstream::construct());
-    basic_ostream::shl_streambuf(
-        (buffer as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-        basic_ifstream::rdbuf(stream) as *mut basic_streambuf,
+    rt::object!(buffer = stringstream::construct());
+    ostream::shl_streambuf(
+        (buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        ifstream::rdbuf(stream) as *mut streambuf,
     );
-    {
-        rt::temp!(t, basic_string<i8>);
-        basic_stringstream::str(t.p(), buffer);
-        OptionalStringBasicString::construct_from_v(ret, t.live());
-    }
+    *ret = {
+        rt::temp!(t, string);
+        stringstream::str(t.p(), buffer);
+        OptionalStringBasicString::from_v(t.live())
+    };
 }
 
 /// Returns true if `path` is a directory, false otherwise.
-pub unsafe fn is_directory(path: basic_string_view<i8, CharTraitsI8>) -> bool {
+pub unsafe fn is_directory(path: string_view) -> bool {
     rt::object!(
         path,
-        fs_path = path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            basic_string_view::<i8, CharTraitsI8>::with_s(path.data(), path.size())
-        )
+        fs_path = path::construct::<string_view, string_view>(string_view::with_s(path.data(), path.size()))
     );
     is_directory_path(fs_path)
 }
 
 /// Creates directory at `path`, *recursively* creating parent directories if
 /// necessary. Returns true on success, false otherwise.
-pub unsafe fn create_directory(path: basic_string_view<i8, CharTraitsI8>) -> bool {
+pub unsafe fn create_directory(path: string_view) -> bool {
     rt::object!(
         path,
-        fs_path = path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            basic_string_view::<i8, CharTraitsI8>::with_s(path.data(), path.size())
-        )
+        fs_path = path::construct::<string_view, string_view>(string_view::with_s(path.data(), path.size()))
     );
     create_directories(fs_path)
 }
 
 /// Returns a list of top-level paths under `path`. If `path` is not a directory,
 /// returns an empty list.
-pub unsafe fn list_directory(ret: *mut VectorStringAllocator, path: basic_string_view<i8, CharTraitsI8>) {
-    *ret = VectorStringAllocator::new();
+pub unsafe fn list_directory(ret: *mut vector<string, allocator<string>>, path: string_view) {
+    *ret = vector::<string, allocator<string>>::new();
     let _output_paths = rt::guard(ret);
     rt::object!(
         path,
-        fs_path = path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            basic_string_view::<i8, CharTraitsI8>::with_s(path.data(), path.size())
-        )
+        fs_path = path::construct::<string_view, string_view>(string_view::with_s(path.data(), path.size()))
     );
     if !is_directory_path(fs_path) {
         core::mem::forget(_output_paths);
@@ -217,9 +195,9 @@ pub unsafe fn list_directory(ret: *mut VectorStringAllocator, path: basic_string
         while ne(begin, end) {
             let entry = directory_iterator::deref(&raw const begin);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 path::string(t.p(), directory_entry::path(entry));
-                VectorStringAllocator::push_back_move_string_basic_string(ret, t.live());
+                vector::<string, allocator<string>>::push_back(ret, t.live());
             }
             directory_iterator::inc(&raw mut begin);
         }
@@ -229,14 +207,12 @@ pub unsafe fn list_directory(ret: *mut VectorStringAllocator, path: basic_string
 
 /// Returns all paths under `path` *recursively*. If `path` is not a directory,
 /// returns an empty list.
-pub unsafe fn list_directory_recursively(ret: *mut VectorStringAllocator, path: basic_string_view<i8, CharTraitsI8>) {
-    *ret = VectorStringAllocator::new();
+pub unsafe fn list_directory_recursively(ret: *mut vector<string, allocator<string>>, path: string_view) {
+    *ret = vector::<string, allocator<string>>::new();
     let _output_paths = rt::guard(ret);
     rt::object!(
         path,
-        fs_path = path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            basic_string_view::<i8, CharTraitsI8>::with_s(path.data(), path.size())
-        )
+        fs_path = path::construct::<string_view, string_view>(string_view::with_s(path.data(), path.size()))
     );
     {
         rt::object!(
@@ -253,9 +229,9 @@ pub unsafe fn list_directory_recursively(ret: *mut VectorStringAllocator, path: 
         while ne_recursive_directory_iterator(&raw const begin, &raw const end) {
             let entry = recursive_directory_iterator::deref(&raw const begin);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 path::string(t.p(), directory_entry::path(entry));
-                VectorStringAllocator::push_back_move_string_basic_string(ret, t.live());
+                vector::<string, allocator<string>>::push_back(ret, t.live());
             }
             recursive_directory_iterator::inc(&raw mut begin);
         }
@@ -265,90 +241,67 @@ pub unsafe fn list_directory_recursively(ret: *mut VectorStringAllocator, path: 
 
 /// Write `data` to its hash-based filename in `dir`. Returns the `dir`-appended
 /// path to the file.
-pub unsafe fn write_data_to_dir(
-    ret: *mut basic_string<i8>,
-    data: basic_string_view<i8, CharTraitsI8>,
-    outdir: basic_string_view<i8, CharTraitsI8>,
-) {
-    rt::object!(basic_string<i8>, filename = <basic_string<i8>>::construct_with_t(outdir, rt::zeroed!(allocator<i8>)));
-    if *<basic_string<i8>>::back(filename) as u8 != b'/' {
-        <basic_string<i8>>::add_assign_i8(filename, b'/' as i8);
+pub unsafe fn write_data_to_dir(ret: *mut string, data: string_view, outdir: string_view) {
+    rt::scoped!(string, filename = string::with_t(outdir, rt::zeroed!(allocator<i8>)));
+    if *string::back_mut(&raw mut filename) as u8 != b'/' {
+        string::add_assign_i8(&raw mut filename, b'/' as i8);
     }
     str_append_format::<655355, usize>(
-        filename,
+        &raw mut filename,
         &FormatSpecTemplate::<655355>::new(c"%016x".as_ptr()),
-        &HashImplStringView { _empty: 0, _of: std::marker::PhantomData }
-            .call::<basic_string_view<i8, CharTraitsI8>>(data),
+        &HashImpl::<string_view> { _empty: 0, _of: std::marker::PhantomData }.call::<string_view>(data),
     );
-    if !write_file(<basic_string<i8>>::to_string_view(filename), data) {
-        <basic_string<i8>>::construct_with_s(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    if !write_file(string::to_string_view(&raw const filename), data) {
+        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    <basic_string<i8>>::construct_move(ret, filename);
+    *ret = string::new_move(&raw mut filename);
 }
 
 /// If `file_or_dir` is a directory, returns a list of its files' paths and
 /// contents *recursively*. If `file_or_dir` is a file, returns a singleton list
 /// with its path and content. In all other cases, returns an empty list.
 pub unsafe fn read_file_or_directory(
-    ret: *mut VectorFilePathAndData,
-    file_or_dir: basic_string_view<i8, CharTraitsI8>,
+    ret: *mut vector<FilePathAndData, allocator<FilePathAndData>>,
+    file_or_dir: string_view,
 ) {
-    *ret = VectorFilePathAndData::new();
+    *ret = vector::<FilePathAndData, allocator<FilePathAndData>>::new();
     let _out = rt::guard(ret);
-    let try_append_file = ReadFileOrDirectoryClosure { out: ret };
+    let try_append_file = move |path: *mut string| {
+        rt::object!(OptionalStringBasicString, contents = read_file(string::to_string_view(path)));
+        if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*contents).base.base.base.base.base,
+        ) {
+            vector::<FilePathAndData, allocator<FilePathAndData>>::push_back_move_6(
+                ret,
+                &mut rt::scoped(FilePathAndData {
+                    path: string::new_move(path),
+                    data: string::new_move(OptionalStringBasicString::deref_move(contents)),
+                })
+                .0,
+            );
+        }
+    };
     if is_directory(file_or_dir) {
         {
-            rt::object!(VectorStringAllocator, range = list_directory_recursively(file_or_dir));
-            for path in rt::each(VectorStringAllocator::begin(range).__i, VectorStringAllocator::end(range).__i) {
-                if !is_directory(<basic_string<i8>>::to_string_view(path)) {
-                    {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::construct_copy(t.p(), path);
-                        ReadFileOrDirectoryClosure::call(&raw const try_append_file, t.live());
-                    }
+            rt::object!(vector<string, allocator<string>>, range = list_directory_recursively(file_or_dir));
+            for path in rt::each(
+                vector::<string, allocator<string>>::begin_mut(range).__i,
+                vector::<string, allocator<string>>::end_mut(range).__i,
+            ) {
+                if !is_directory(string::to_string_view(path)) {
+                    try_append_file(&mut rt::scoped(string::new_copy(path)).0);
                 }
             }
         }
     } else {
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_t(t.p(), file_or_dir, rt::zeroed!(allocator<i8>));
-            ReadFileOrDirectoryClosure::call(&raw const try_append_file, t.live());
-        }
+        try_append_file(&mut rt::scoped(string::with_t(file_or_dir, rt::zeroed!(allocator<i8>))).0);
     }
     core::mem::forget(_out);
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReadFileOrDirectoryClosure {
-    pub out: *mut VectorFilePathAndData,
-}
-
-impl ReadFileOrDirectoryClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, path: *mut basic_string<i8>) {
-        rt::object!(OptionalStringBasicString, contents = read_file(<basic_string<i8>>::to_string_view(path)));
-        if OptionalStorageBaseStringBasicString::has_value_2(&raw const (*contents).base.base.base.base.base) {
-            {
-                rt::temp!(t, FilePathAndData);
-                VectorFilePathAndData::push_back_move_move_3((*this).out, {
-                    let v = t.p();
-                    <basic_string<i8>>::construct_move(&raw mut (*v).path, path);
-                    <basic_string<i8>>::construct_move(
-                        &raw mut (*v).data,
-                        OptionalStringBasicString::deref_mut_6(contents),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
 /// Returns the basename of `filename`.
-pub unsafe fn basename(filename: basic_string_view<i8, CharTraitsI8>) -> basic_string_view<i8, CharTraitsI8> {
+pub unsafe fn basename(filename: string_view) -> string_view {
     let last_slash_pos = filename.find_last_of_str(c"/\\".as_ptr(), usize::MAX);
     if last_slash_pos == usize::MAX { filename } else { filename.substr_i8(last_slash_pos + 1, usize::MAX) }
 }
@@ -356,21 +309,24 @@ pub unsafe fn basename(filename: basic_string_view<i8, CharTraitsI8>) -> basic_s
 /// Reads files as strings from the directory `dir` and returns a vector usable
 /// by .WithSeeds().
 pub unsafe fn read_files_from_directory(
-    ret: *mut VectorStringTupleAllocatorI8Allocator,
-    dir: basic_string_view<i8, CharTraitsI8>,
+    ret: *mut vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
+    dir: string_view,
 ) {
-    rt::object!(
-        VectorFilePathAndData,
-        files = read_file_or_directory(basic_string_view::<i8, CharTraitsI8>::with_s(dir.data(), dir.size()))
-    );
-    *ret = VectorStringTupleAllocatorI8Allocator::new();
+    rt::object!(vector<FilePathAndData, allocator<FilePathAndData>>, files = read_file_or_directory(string_view::with_s(dir.data(), dir.size())));
+    *ret = vector::<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>::new();
     let _out = rt::guard(ret);
-    VectorStringTupleAllocatorI8Allocator::reserve(ret, VectorFilePathAndData::size(files));
-    for file in rt::each(VectorFilePathAndData::begin(files).__i, VectorFilePathAndData::end(files).__i) {
+    vector::<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>::reserve(
+        ret,
+        vector::<FilePathAndData, allocator<FilePathAndData>>::size(files),
+    );
+    for file in rt::each(
+        vector::<FilePathAndData, allocator<FilePathAndData>>::begin_mut(files).__i,
+        vector::<FilePathAndData, allocator<FilePathAndData>>::end_mut(files).__i,
+    ) {
         {
-            rt::temp!(t, tuple<basic_string<i8>>);
+            rt::temp!(t, TupleStringBasicStringI8);
             make_tuple_string(t.p(), &raw const (*file).data);
-            VectorStringTupleAllocatorI8Allocator::push_back_move_move_7(ret, t.live());
+            vector::<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>::push_back(ret, t.live());
         }
     }
     core::mem::forget(_out);
@@ -389,14 +345,14 @@ pub unsafe fn read_files_from_directory(
 /// (if applicable). It returns an `absl::Status` indicating whether the input
 /// was successfully consumed.
 /// TODO(b/348702296): Consider merging with `fuzztest::internal::ReadShard()`.
-pub unsafe fn for_each_serialized_input(file_paths: Span<basic_string<i8>>, consume: FunctionRef_2, timeout: Duration) {
+pub unsafe fn for_each_serialized_input(file_paths: Span<string>, consume: FunctionRef_2, timeout: Duration) {
     let mut total_loaded_inputs: i32 = 0;
     let mut total_invalid_inputs: i32 = 0;
     let start_time = now();
     for file_path in rt::each(file_paths.begin(), file_paths.end()) {
         {
             rt::temp!(t, LogMessageFatal);
-            if !remote_path_exists(<basic_string<i8>>::to_string_view(file_path)) {
+            if !remote_path_exists(string::to_string_view(file_path)) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/io.cc".as_ptr(),
@@ -420,7 +376,7 @@ pub unsafe fn for_each_serialized_input(file_paths: Span<basic_string<i8>>, cons
         }
         {
             rt::temp!(t, LogMessageFatal);
-            if !!remote_path_is_directory(<basic_string<i8>>::to_string_view(file_path)) {
+            if !!remote_path_is_directory(string::to_string_view(file_path)) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/io.cc".as_ptr(),
@@ -446,30 +402,24 @@ pub unsafe fn for_each_serialized_input(file_paths: Span<basic_string<i8>>, cons
         let mut invalid_inputs_from_file: i32 = 0;
         // The reader cannot be reused for multiple files because of the way it
         // handles its internal state. So we instantiate a new reader for each file.
-        rt::scoped!(UniquePtrBlobFileReader, reader = default_blob_file_reader_factory());
+        rt::scoped!(unique_ptr<BlobFileReader, default_delete<BlobFileReader>>, reader = default_blob_file_reader_factory());
         if {
             rt::temp!(t, Status);
-            let object = reader.arrow();
-            ((**(object as *const *const BlobFileReaderVtable)).open)(
-                t.p(),
-                object,
-                <basic_string<i8>>::to_string_view(file_path),
-            );
+            BlobFileReader::open(t.p(), reader.arrow(), string::to_string_view(file_path));
             Status::ok(t.live())
         } {
             let mut blob = <Span<u8>>::new();
             let mut blob_idx: i32 = 0;
             while {
                 rt::temp!(t, Status);
-                let object = reader.arrow();
-                ((**(object as *const *const BlobFileReaderVtable)).read)(t.p(), object, &raw mut blob);
+                BlobFileReader::read(t.p(), reader.arrow(), &raw mut blob);
                 Status::ok(t.live())
             } {
                 {
                     if gt(sub_time(now(), start_time), timeout) {
-                        f_print_f_format_spec_template::<655355, 524292, *const i32, basic_string<i8>, i32>(
+                        f_print_f_format_spec_template::<655355, 524292, *const i32, string, i32>(
                             get_stderr(),
-                            &FormatSpecTemplate_2::<655355, 524292>::new(
+                            &FormatSpecTemplate2::<655355, 524292>::new(
                                 c"[!] Timeout reached while processing input at index %d in file %s.\n".as_ptr(),
                             ),
                             &raw const blob_idx,
@@ -478,31 +428,21 @@ pub unsafe fn for_each_serialized_input(file_paths: Span<basic_string<i8>>, cons
                         break;
                     }
                     let mut result = rt::room!(Status);
-                    {
-                        rt::temp!(t, basic_string<i8>);
-                        FunctionRef_2::call_string_view(
-                            &raw mut result,
-                            consume,
-                            <basic_string<i8>>::to_string_view(file_path),
-                            optional::<i32>::from_v_ref(blob_idx),
-                            {
-                                <basic_string<i8>>::construct_with_t(
-                                    t.p(),
-                                    as_string_view(blob),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            },
-                        );
-                    }
+                    FunctionRef_2::call_string_view_string(
+                        &raw mut result,
+                        consume,
+                        string::to_string_view(file_path),
+                        optional::<i32>::from_v_ref(blob_idx),
+                        &mut rt::scoped(string::with_t(as_string_view(blob), rt::zeroed!(allocator<i8>))).0,
+                    );
                     let _result = rt::guard(&raw mut result);
                     if Status::ok(&raw const result) {
                         loaded_inputs_from_file = loaded_inputs_from_file.wrapping_add(1);
                     } else {
                         invalid_inputs_from_file = invalid_inputs_from_file.wrapping_add(1);
-                        f_print_f_io_file::<524292, basic_string<i8>, basic_string_view<i8, CharTraitsI8>>(
+                        f_print_f_io_file::<524292, string, string_view>(
                             get_stderr(),
-                            &FormatSpecTemplate655355_524292::new(
+                            &FormatSpecTemplate3::<655355, 524292, 524292>::new(
                                 c"[!] Invalid input at index %d in file %s: %s\n".as_ptr(),
                             ),
                             &raw const blob_idx,
@@ -515,7 +455,7 @@ pub unsafe fn for_each_serialized_input(file_paths: Span<basic_string<i8>>, cons
             }
         }
         if gt(sub_time(now(), start_time), timeout) {
-            f_print_f::<524292, basic_string<i8>>(
+            f_print_f::<524292, string>(
                 get_stderr(),
                 &FormatSpecTemplate::<524292>::new(c"[!] Timeout reached while processing input %s.\n".as_ptr()),
                 file_path,
@@ -524,9 +464,9 @@ pub unsafe fn for_each_serialized_input(file_paths: Span<basic_string<i8>>, cons
         }
         if loaded_inputs_from_file.wrapping_add(invalid_inputs_from_file) > 0 {
             // The file was a blob file and we read some inputs from it.
-            f_print_f_io_file::<655355, i32, basic_string<i8>>(
+            f_print_f_io_file::<655355, i32, string>(
                 get_stderr(),
-                &FormatSpecTemplate655355_655355::new(
+                &FormatSpecTemplate3::<655355, 655355, 524292>::new(
                     c"[*] Loaded %d inputs and ignored %d invalid inputs from %s.\n".as_ptr(),
                 ),
                 &raw const loaded_inputs_from_file,
@@ -542,11 +482,10 @@ pub unsafe fn for_each_serialized_input(file_paths: Span<basic_string<i8>>, cons
         // TODO(b/349115475): Currently, we cannot distinguish between an empty blob
         // file and a file that is not a blob file. Once we can, we should not fall
         // back to reading the file directly if it is an empty blob file.
-        rt::object!(basic_string<i8>, contents = <basic_string<i8>>::construct());
+        rt::scoped!(string, contents = string::new());
         rt::object!(
             Status,
-            get_contents_status =
-                remote_file_get_contents_string(<basic_string<i8>>::to_string_view(file_path), contents)
+            get_contents_status = remote_file_get_contents_string(string::to_string_view(file_path), &raw mut contents)
         );
         {
             rt::temp!(t, LogMessageFatal);
@@ -576,33 +515,21 @@ pub unsafe fn for_each_serialized_input(file_paths: Span<basic_string<i8>>, cons
             }
         }
         let mut result = rt::room!(Status);
-        {
-            rt::temp!(t, basic_string<i8>);
-            FunctionRef_2::call_string_view(
-                &raw mut result,
-                consume,
-                <basic_string<i8>>::to_string_view(file_path),
-                optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT),
-                {
-                    <basic_string<i8>>::construct_move(t.p(), contents);
-                    t.live()
-                },
-            );
-        }
+        FunctionRef_2::call_string_view_string(
+            &raw mut result,
+            consume,
+            string::to_string_view(file_path),
+            optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT),
+            &mut rt::scoped(string::new_move(&raw mut contents)).0,
+        );
         let _result = rt::guard(&raw mut result);
         if Status::ok(&raw const result) {
             total_loaded_inputs = total_loaded_inputs.wrapping_add(1);
         } else {
             total_invalid_inputs = total_invalid_inputs.wrapping_add(1);
-            f_print_f_format_spec_template::<
-                524292,
-                524292,
-                *const basic_string<i8>,
-                basic_string_view<i8, CharTraitsI8>,
-                basic_string<i8>,
-            >(
+            f_print_f_format_spec_template::<524292, 524292, *const string, string_view, string>(
                 get_stderr(),
-                &FormatSpecTemplate_2::<524292, 524292>::new(c"[!] Invalid input file %s: %s\n".as_ptr()),
+                &FormatSpecTemplate2::<524292, 524292>::new(c"[!] Invalid input file %s: %s\n".as_ptr()),
                 file_path,
                 &Status::message(&raw const result),
             );
@@ -612,7 +539,7 @@ pub unsafe fn for_each_serialized_input(file_paths: Span<basic_string<i8>>, cons
     if total_loaded_inputs != 0 || total_invalid_inputs != 0 {
         f_print_f_format_spec_template::<655355, 655355, *const i32, i32, i32>(
             get_stderr(),
-            &FormatSpecTemplate_2::<655355, 655355>::new(
+            &FormatSpecTemplate2::<655355, 655355>::new(
                 c"[*] In total, loaded %d inputs and ignored %d invalid inputs.\n".as_ptr(),
             ),
             &raw const total_loaded_inputs,

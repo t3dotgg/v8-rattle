@@ -5,26 +5,24 @@
 // From src/compiler/simplified-lowering.cc, src/compiler/simplified-lowering.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_fast_api_calls::{CFunctionInfo, CTypeInfo, CTypeInfoFlags, Int64Representation, c_type_info_type};
 use crate::include::v8_internal::{is64, smi_values_are32_bits};
-use crate::lib::hash_table::HashConstIteratorNodePtrHashValueTypeHashNodePtr;
+use crate::include::v8_maybe::New;
+use crate::lib::functional::less;
+use crate::lib::hash_table::{HashNodeNodeVector, __hash_const_iterator};
 use crate::lib::ios::ios_base;
-use crate::lib::iterator::{ne_ptr, reverse_iterator};
-use crate::lib::map::{
-    LazySynthThreeWayComparatorNodePtrZoneVector, MapNodePtrZoneVector, MapValueCompareNodePtrZoneVectorVoid,
-    __map_iterator, eq,
-};
+use crate::lib::iterator::{ne, reverse_iterator};
+use crate::lib::map::{MapIteratorNodeVector_2, MapNodeVector_2, eq};
+use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::queue::QueueNodePtrZoneDeque;
-use crate::lib::stack::StackNodeState_3;
-use crate::lib::tree::{TreeIteratorNodePtrZoneVector, __tree_node};
-use crate::lib::unordered_map::{UnorderedMapNodePtrZoneVector, __hash_map_const_iterator, eq_hash_const_iterator};
-use crate::lib::utility::PairNodePtrConst;
-use crate::lib::vector::VectorWasmFunction;
-use crate::opaque::ValueTypeNodePtrZoneVector;
-use crate::src::base::flags::{Flags, FlagsBytecodeGraphBuilderFlag, bitand_4};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::queue::queue;
+use crate::lib::stack::stack;
+use crate::lib::tree::TreeNodeNodeVector;
+use crate::lib::unordered_map::{UnorderedMapNodeVector, __hash_map_const_iterator, eq_hash_const_iterator};
+use crate::lib::utility::pair;
+use crate::lib::vector::vector;
+use crate::src::base::flags::{BytecodeGraphBuilderFlags, Flags, bitand_4};
 use crate::src::base::iterator::reversed;
 use crate::src::base::logging::{check, check_eq, fatal, unreachable, v8_fatal};
 use crate::src::base::macros::bit_cast;
@@ -63,7 +61,7 @@ use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::{MachineOperatorBuilder, load_representation_of};
 use crate::src::compiler::node::{Edge, InputsConstIterator, Node, UseEdgesIterator, UsesConstIterator};
 use crate::src::compiler::node_matchers::{
-    BinopMatcherInt32Matcher, BinopMatcherUint32Matcher, FloatMatcher, IntMatcher, ValueMatcher,
+    Int32BinopMatcher, Int32Matcher, NumberMatcher, Uint32BinopMatcher, Uint32Matcher, ValueMatcher,
 };
 use crate::src::compiler::node_observer::ObserveNodeManager;
 use crate::src::compiler::node_origin_table::{NodeOriginTable, NodeOriginTableScope};
@@ -92,6 +90,7 @@ use crate::src::compiler::turbofan_types::{HeapConstantType, Type, print_type};
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::compiler::use_info::{IdentifyZeros, Truncation, TypeCheckKind, UseInfo};
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::copies::base::small_vector::INLINE_SIZE_2;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::execution::isolate::Isolate;
@@ -108,9 +107,9 @@ use crate::src::utils::utils::{SetOncePointer, print_f};
 use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
 use crate::src::wasm::value_type::{CanonicalValueType, ValueKind};
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_module::WasmModule;
+use crate::src::wasm::wasm_module::{WasmFunction, WasmModule};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneMapNodePtrZoneVector, ZoneQueue, ZoneStack, ZoneVector};
+use crate::src::zone::zone_containers::{NodeDeque, NodeVector, ZoneDeque, ZoneMap, ZoneQueue, ZoneStack, ZoneVector};
 use rt::offset_of;
 
 #[repr(C)]
@@ -216,8 +215,8 @@ pub enum Phase {
 impl Phase {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn phase(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::LOWER as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -357,9 +356,15 @@ pub unsafe fn can_overflow_signed32(
     if left.is_none() || right.is_none() {
         return false;
     }
-    match Operator::opcode(op) {
-        201 /* kSpeculativeSmallIntegerAdd */ => Type::max(&raw const left) + Type::max(&raw const right) > MAX_INT as f64 || Type::min(&raw const left) + Type::min(&raw const right) < MIN_INT as f64,
-        202 /* kSpeculativeSmallIntegerSubtract */ => Type::max(&raw const left) - Type::min(&raw const right) > MAX_INT as f64 || Type::min(&raw const left) - Type::max(&raw const right) < MIN_INT as f64,
+    match IrOpcodeValue::try_from_raw(Operator::opcode(op) as u32) {
+        Some(IrOpcodeValue::SpeculativeSmallIntegerAdd) => {
+            Type::max(&raw const left) + Type::max(&raw const right) > MAX_INT as f64
+                || Type::min(&raw const left) + Type::min(&raw const right) < MIN_INT as f64
+        }
+        Some(IrOpcodeValue::SpeculativeSmallIntegerSubtract) => {
+            Type::max(&raw const left) - Type::min(&raw const right) > MAX_INT as f64
+                || Type::min(&raw const left) - Type::max(&raw const right) < MIN_INT as f64
+        }
         _ => unreachable!(),
     }
 }
@@ -386,14 +391,14 @@ impl JSONGraphWriterWithVerifierTypes {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
-        os: *mut basic_ostream,
+        os: *mut ostream,
         graph: *const TFGraph,
         positions: *const SourcePositionTable,
         origins: *const NodeOriginTable,
         verifier: *mut SimplifiedLoweringVerifier,
     ) {
         JSONGraphWriter::construct(this as *mut JSONGraphWriter, os, graph, positions, origins);
-        (*this).base.vptr = &raw const JSON_GRAPH_WRITER_WITH_VERIFIER_TYPES_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(JSON_GRAPH_WRITER_WITH_VERIFIER_TYPES_VTABLE);
         (*this).verifier = verifier;
     }
 
@@ -432,19 +437,19 @@ pub struct RepresentationSelector {
     /// Temporary zone.
     pub zone: *mut Zone,
     /// Map from node to its uses that might need to be revisited.
-    pub might_need_revisit: ZoneMapNodePtrZoneVector,
+    pub might_need_revisit: ZoneMap<*mut Node, NodeVector, less<*mut Node>>,
     /// number of nodes in the graph
     pub count: usize,
     /// node id -> usage information
     pub info: ZoneVector<RepresentationSelectorNodeInfo>,
     /// replacements to be done after lowering
-    pub replacements: ZoneVector<*mut Node>,
+    pub replacements: NodeVector,
     /// for inserting representation changes
     pub changer: *mut RepresentationChanger,
     /// Queue for revisiting nodes.
     pub revisit_queue: ZoneQueue<*mut Node>,
     /// Order in which to traverse the nodes.
-    pub traversal_nodes: ZoneVector<*mut Node>,
+    pub traversal_nodes: NodeVector,
     /// TODO(danno): RepresentationSelector shouldn't know anything about the
     /// source positions table, but must for now since there currently is no other
     /// way to pass down source position information to nodes created during
@@ -468,7 +473,7 @@ impl RepresentationSelector {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         ZoneQueue::<*mut Node>::destroy::<64, 64>(&raw mut (*this).revisit_queue);
-        ZoneMapNodePtrZoneVector::destroy(&raw mut (*this).might_need_revisit);
+        ZoneMap::<*mut Node, NodeVector, less<*mut Node>>::destroy(&raw mut (*this).might_need_revisit);
     }
 }
 
@@ -599,13 +604,13 @@ impl RepresentationSelector {
         (*this).jsgraph = jsgraph;
         (*this).broker = broker;
         (*this).zone = zone;
-        ZoneMapNodePtrZoneVector::construct(&raw mut (*this).might_need_revisit, zone);
+        ZoneMap::<*mut Node, NodeVector, less<*mut Node>>::construct(&raw mut (*this).might_need_revisit, zone);
         (*this).count = TFGraph::node_count(MachineGraph::graph(jsgraph as *const MachineGraph));
         (*this).info = ZoneVector::<RepresentationSelectorNodeInfo>::with_size((*this).count, zone);
-        (*this).replacements = ZoneVector::<*mut Node>::new(zone);
+        (*this).replacements = NodeVector::new(zone);
         (*this).changer = changer;
         (*this).revisit_queue = ZoneQueue::<*mut Node>::new(zone);
-        (*this).traversal_nodes = ZoneVector::<*mut Node>::new(zone);
+        (*this).traversal_nodes = NodeVector::new(zone);
         (*this).source_positions = source_positions;
         (*this).node_origins = node_origins;
         (*this).type_cache = TypeCache::get();
@@ -635,8 +640,8 @@ impl RepresentationSelector {
     pub unsafe fn reset_node_info_state(this: *mut Self) {
         // Clean up for the next phase.
         for info in rt::each(
-            ZoneVector::<RepresentationSelectorNodeInfo>::begin(&raw mut (*this).info),
-            ZoneVector::<RepresentationSelectorNodeInfo>::end(&raw mut (*this).info),
+            ZoneVector::<RepresentationSelectorNodeInfo>::begin_mut(&raw mut (*this).info),
+            ZoneVector::<RepresentationSelectorNodeInfo>::end_mut(&raw mut (*this).info),
         ) {
             RepresentationSelectorNodeInfo::reset_state(info);
         }
@@ -1179,10 +1184,7 @@ impl RepresentationSelector {
         rt::object!(os = StdoutStream::construct());
         print_str(
             print_operator(
-                print_str(
-                    basic_ostream::shl_u32(print_str(os as *mut basic_ostream, c"#".as_ptr()), Node::id(n)),
-                    c":".as_ptr(),
-                ),
+                print_str(ostream::shl_u32(print_str(os as *mut ostream, c"#".as_ptr()), Node::id(n)), c":".as_ptr()),
                 Node::op(n),
             ),
             c"(".as_ptr(),
@@ -1196,28 +1198,25 @@ impl RepresentationSelector {
             let is = j > 0;
             j = j.wrapping_add(1);
             if is {
-                print_str(os as *mut basic_ostream, c", ".as_ptr());
+                print_str(os as *mut ostream, c", ".as_ptr());
             }
             print_str(
-                print_str(
-                    basic_ostream::shl_u32(print_str(os as *mut basic_ostream, c"#".as_ptr()), Node::id(i)),
-                    c":".as_ptr(),
-                ),
+                print_str(ostream::shl_u32(print_str(os as *mut ostream, c"#".as_ptr()), Node::id(i)), c":".as_ptr()),
                 Operator::mnemonic(Node::op(i)),
             );
             InputsConstIterator::inc(&raw mut begin);
         }
-        print_str(os as *mut basic_ostream, c")".as_ptr());
+        print_str(os as *mut ostream, c")".as_ptr());
         if NodeProperties::is_typed(n) {
             let static_type = NodeProperties::get_type(n);
-            print_type(print_str(os as *mut basic_ostream, c"  [Static type: ".as_ptr()), static_type);
+            print_type(print_str(os as *mut ostream, c"  [Static type: ".as_ptr()), static_type);
             let feedback_type = RepresentationSelectorNodeInfo::feedback_type(Self::get_info(this, n));
             if !feedback_type.is_invalid() && feedback_type.ne(static_type) {
-                print_type(print_str(os as *mut basic_ostream, c", Feedback type: ".as_ptr()), feedback_type);
+                print_type(print_str(os as *mut ostream, c", Feedback type: ".as_ptr()), feedback_type);
             }
-            print_str(os as *mut basic_ostream, c"]".as_ptr());
+            print_str(os as *mut ostream, c"]".as_ptr());
         }
-        basic_ostream::shl(os as *mut basic_ostream, Some(endl));
+        ostream::shl(os as *mut ostream, Some(endl));
     }
 
     #[inline]
@@ -1254,20 +1253,25 @@ impl RepresentationSelector {
     pub unsafe fn generate_traversal(this: *mut Self) {
         // Reset previous state.
         Self::reset_node_info_state(this);
-        ZoneVector::<*mut Node>::clear(&raw mut (*this).traversal_nodes);
+        NodeVector::clear(&raw mut (*this).traversal_nodes);
         (*this).count = TFGraph::node_count(Self::graph(this));
-        ZoneVector::<RepresentationSelectorNodeInfo>::resize_usize_3(&raw mut (*this).info, (*this).count);
+        ZoneVector::<RepresentationSelectorNodeInfo>::resize_2(&raw mut (*this).info, (*this).count);
         rt::scoped!(
             ZoneStack<RepresentationSelectorNodeState>,
             stack = ZoneStack::<RepresentationSelectorNodeState>::new((*this).zone)
         );
-        StackNodeState_3::push_move::<32>(
+        stack::<RepresentationSelectorNodeState, ZoneDeque<RepresentationSelectorNodeState>>::push::<32>(
             &raw mut stack.base,
             &mut RepresentationSelectorNodeState { node: TFGraph::end(Self::graph(this)), input_index: 0 },
         );
         RepresentationSelectorNodeInfo::set_pushed(Self::get_info(this, TFGraph::end(Self::graph(this))));
-        while !StackNodeState_3::empty_2(&raw const stack.base) {
-            let current = StackNodeState_3::top_2::<32>(&raw mut stack.base);
+        while !stack::<RepresentationSelectorNodeState, ZoneDeque<RepresentationSelectorNodeState>>::empty(
+            &raw const stack.base,
+        ) {
+            let current =
+                stack::<RepresentationSelectorNodeState, ZoneDeque<RepresentationSelectorNodeState>>::top_mut_2::<32>(
+                    &raw mut stack.base,
+                );
             let node = (*current).node;
             // If there is an unvisited input, push it and continue with that node.
             let mut pushed_unvisited = false;
@@ -1277,7 +1281,7 @@ impl RepresentationSelector {
                 (*current).input_index = (*current).input_index.wrapping_add(1);
                 if RepresentationSelectorNodeInfo::unvisited(input_info) {
                     RepresentationSelectorNodeInfo::set_pushed(input_info);
-                    StackNodeState_3::push_move::<32>(
+                    stack::<RepresentationSelectorNodeState, ZoneDeque<RepresentationSelectorNodeState>>::push::<32>(
                         &raw mut stack.base,
                         &mut RepresentationSelectorNodeState { node: input, input_index: 0 },
                     );
@@ -1295,11 +1299,13 @@ impl RepresentationSelector {
             if pushed_unvisited {
                 continue;
             }
-            StackNodeState_3::pop::<32>(&raw mut stack.base);
+            stack::<RepresentationSelectorNodeState, ZoneDeque<RepresentationSelectorNodeState>>::pop::<32>(
+                &raw mut stack.base,
+            );
             let info = Self::get_info(this, node);
             RepresentationSelectorNodeInfo::set_visited(info);
             // Generate the traversal
-            ZoneVector::<*mut Node>::push_back(&raw mut (*this).traversal_nodes, &raw const node);
+            NodeVector::push_back_copy(&raw mut (*this).traversal_nodes, &raw const node);
         }
     }
 
@@ -1309,7 +1315,7 @@ impl RepresentationSelector {
         if RepresentationSelectorNodeInfo::visited(info) {
             trace!(c" QUEUEING #%d: %s\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
             RepresentationSelectorNodeInfo::set_queued(info);
-            QueueNodePtrZoneDeque::push(&raw mut (*this).revisit_queue.base, &raw const node);
+            queue::<*mut Node, NodeDeque>::push_copy(&raw mut (*this).revisit_queue.base, &raw const node);
         }
     }
 
@@ -1369,20 +1375,19 @@ impl RepresentationSelector {
         trace!(c"--{Propagate phase}--\n".as_ptr());
         Self::reset_node_info_state(this);
         // Process nodes in reverse post order, with End as the root.
-        let range = reversed::<*mut ZoneVector<*mut Node>, reverse_iterator<*mut *mut Node>, ZoneVector<*mut Node>>(
-            &raw mut (*this).traversal_nodes,
-        );
+        let range =
+            reversed::<*mut NodeVector, reverse_iterator<*mut *mut Node>, NodeVector>(&raw mut (*this).traversal_nodes);
         let mut begin = range.begin();
         let end = range.end();
-        while ne_ptr::<*mut Node>(begin, end) {
+        while ne::<*mut Node>(begin, end) {
             let node = *begin.deref();
             Self::propagate_truncation(this, node);
-            while !QueueNodePtrZoneDeque::empty_2(&raw const (*this).revisit_queue.base) {
-                let revisited_node = *QueueNodePtrZoneDeque::front_2(&raw mut (*this).revisit_queue.base);
-                QueueNodePtrZoneDeque::pop::<64>(&raw mut (*this).revisit_queue.base);
+            while !queue::<*mut Node, NodeDeque>::empty(&raw const (*this).revisit_queue.base) {
+                let revisited_node = *queue::<*mut Node, NodeDeque>::front(&raw mut (*this).revisit_queue.base);
+                queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut (*this).revisit_queue.base);
                 Self::propagate_truncation(this, revisited_node);
             }
-            reverse_iterator::<*mut *mut Node>::inc_3(&raw mut begin);
+            reverse_iterator::<*mut *mut Node>::inc(&raw mut begin);
         }
     }
 
@@ -1391,30 +1396,28 @@ impl RepresentationSelector {
     pub unsafe fn run_retype_phase(this: *mut Self) {
         trace!(c"--{Retype phase}--\n".as_ptr());
         Self::reset_node_info_state(this);
-        let mut it = ZoneVector::<*mut Node>::cbegin(&raw const (*this).traversal_nodes);
-        while it != ZoneVector::<*mut Node>::cend(&raw const (*this).traversal_nodes) {
+        let mut it = NodeVector::cbegin(&raw const (*this).traversal_nodes);
+        while it != NodeVector::cend(&raw const (*this).traversal_nodes) {
             'next: {
                 let node = *it;
                 if !Self::retype_node(this, node) {
                     break 'next;
                 }
-                let revisit_it =
-                    MapNodePtrZoneVector::find_ptr(&raw mut (*this).might_need_revisit.base, &raw const node);
-                if eq::<*mut Node, ZoneVector<*mut Node>, __tree_node<ValueTypeNodePtrZoneVector, PairNodePtrConst>>(
+                let revisit_it = MapNodeVector_2::find_mut(&raw mut (*this).might_need_revisit.base, &raw const node);
+                if eq::<*mut Node, NodeVector, TreeNodeNodeVector>(
                     revisit_it,
-                    MapNodePtrZoneVector::end(&raw mut (*this).might_need_revisit.base),
+                    MapNodeVector_2::end_mut(&raw mut (*this).might_need_revisit.base),
                 ) {
                     break 'next;
                 }
-                let range =
-                    &raw mut (*__map_iterator::<TreeIteratorNodePtrZoneVector>::arrow(&raw const revisit_it)).second;
-                for user in rt::values(ZoneVector::<*mut Node>::begin(range), ZoneVector::<*mut Node>::end(range)) {
+                let range = &raw mut (*MapIteratorNodeVector_2::arrow(&raw const revisit_it)).second;
+                for user in rt::values(NodeVector::begin_mut(range), NodeVector::end_mut(range)) {
                     Self::push_node_to_revisit_if_visited(this, user);
                 }
                 // Process the revisit queue.
-                while !QueueNodePtrZoneDeque::empty_2(&raw const (*this).revisit_queue.base) {
-                    let revisit_node = *QueueNodePtrZoneDeque::front_2(&raw mut (*this).revisit_queue.base);
-                    QueueNodePtrZoneDeque::pop::<64>(&raw mut (*this).revisit_queue.base);
+                while !queue::<*mut Node, NodeDeque>::empty(&raw const (*this).revisit_queue.base) {
+                    let revisit_node = *queue::<*mut Node, NodeDeque>::front(&raw mut (*this).revisit_queue.base);
+                    queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut (*this).revisit_queue.base);
                     if !Self::retype_node(this, revisit_node) {
                         continue;
                     }
@@ -1439,8 +1442,8 @@ impl RepresentationSelector {
     #[inline]
     pub unsafe fn run_lower_phase(this: *mut Self, lowering: *mut SimplifiedLowering) {
         trace!(c"--{Lower phase}--\n".as_ptr());
-        let mut it = ZoneVector::<*mut Node>::cbegin(&raw const (*this).traversal_nodes);
-        while it != ZoneVector::<*mut Node>::cend(&raw const (*this).traversal_nodes) {
+        let mut it = NodeVector::cbegin(&raw const (*this).traversal_nodes);
+        while it != NodeVector::cend(&raw const (*this).traversal_nodes) {
             {
                 let node = *it;
                 let info = Self::get_info(this, node);
@@ -1457,8 +1460,8 @@ impl RepresentationSelector {
             it = it.add(1);
         }
         // Perform the final replacements.
-        let mut i = ZoneVector::<*mut Node>::begin(&raw mut (*this).replacements);
-        while i != ZoneVector::<*mut Node>::end(&raw mut (*this).replacements) {
+        let mut i = NodeVector::begin_mut(&raw mut (*this).replacements);
+        while i != NodeVector::end_mut(&raw mut (*this).replacements) {
             let node = *i;
             i = i.add(1);
             let replacement = *i;
@@ -1466,7 +1469,7 @@ impl RepresentationSelector {
             Node::kill(node);
             // We also need to replace the node in the rest of the vector.
             let mut j = i.add(1);
-            while j != ZoneVector::<*mut Node>::end(&raw mut (*this).replacements) {
+            while j != NodeVector::end_mut(&raw mut (*this).replacements) {
                 j = j.add(1);
                 if *j == node {
                     *j = replacement;
@@ -1482,15 +1485,14 @@ impl RepresentationSelector {
         trace!(c"--{Verify Phase}--\n".as_ptr());
         // Patch pending type overrides.
         let range = SimplifiedLoweringVerifier::machine_uses_of_constants((*this).verifier);
-        let mut begin = UnorderedMapNodePtrZoneVector::begin_const(range as *const UnorderedMapNodePtrZoneVector);
-        let end = UnorderedMapNodePtrZoneVector::end_const(range as *const UnorderedMapNodePtrZoneVector);
-        while !eq_hash_const_iterator::<*mut Node, ZoneVector<*mut Node>>(begin, end) {
+        let mut begin = UnorderedMapNodeVector::begin(range as *const UnorderedMapNodeVector);
+        let end = UnorderedMapNodeVector::end(range as *const UnorderedMapNodeVector);
+        while !eq_hash_const_iterator::<*mut Node, NodeVector>(begin, end) {
             let parts = begin.deref();
             let constant = &raw const (*parts).first;
             let uses = &raw const (*parts).second;
             let typed_constant = Self::insert_type_override_for_verifier(this, &Type::machine(), *constant);
-            for use_ in rt::values(ZoneVector::<*mut Node>::begin_const(uses), ZoneVector::<*mut Node>::end_const(uses))
-            {
+            for use_ in rt::values(NodeVector::begin(uses), NodeVector::end(uses)) {
                 let mut i: i32 = 0;
                 while i < Node::input_count(use_) {
                     if Node::input_at(use_, i) == *constant {
@@ -1499,15 +1501,15 @@ impl RepresentationSelector {
                     i += 1;
                 }
             }
-            __hash_map_const_iterator::<HashConstIteratorNodePtrHashValueTypeHashNodePtr>::inc(&raw mut begin);
+            __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeNodeVector>>::inc(&raw mut begin);
         }
         // Generate a new traversal containing all the new nodes created during
         // lowering.
         Self::generate_traversal(this);
         // Set node types to the refined types computed during retyping.
         for node in rt::values(
-            ZoneVector::<*mut Node>::begin(&raw mut (*this).traversal_nodes),
-            ZoneVector::<*mut Node>::end(&raw mut (*this).traversal_nodes),
+            NodeVector::begin_mut(&raw mut (*this).traversal_nodes),
+            NodeVector::end_mut(&raw mut (*this).traversal_nodes),
         ) {
             let info = Self::get_info(this, node);
             if !RepresentationSelectorNodeInfo::feedback_type(info).is_invalid() {
@@ -1520,7 +1522,7 @@ impl RepresentationSelector {
             rt::object!(json_of = TurboJsonFile::construct(compilation_info, ios_base::APP));
             rt::local!(
                 writer = JSONGraphWriter::construct(
-                    json_of as *mut basic_ostream,
+                    json_of as *mut ostream,
                     Self::graph(this),
                     (*this).source_positions,
                     (*this).node_origins
@@ -1530,8 +1532,8 @@ impl RepresentationSelector {
         }
         // Verify all nodes.
         for node in rt::values(
-            ZoneVector::<*mut Node>::begin(&raw mut (*this).traversal_nodes),
-            ZoneVector::<*mut Node>::end(&raw mut (*this).traversal_nodes),
+            NodeVector::begin_mut(&raw mut (*this).traversal_nodes),
+            NodeVector::end_mut(&raw mut (*this).traversal_nodes),
         ) {
             SimplifiedLoweringVerifier::visit_node((*this).verifier, node, &raw mut (*this).op_typer);
         }
@@ -1541,7 +1543,7 @@ impl RepresentationSelector {
             rt::object!(json_of = TurboJsonFile::construct(compilation_info, ios_base::APP));
             rt::local!(
                 writer = JSONGraphWriterWithVerifierTypes::construct(
-                    json_of as *mut basic_ostream,
+                    json_of as *mut ostream,
                     Self::graph(this),
                     (*this).source_positions,
                     (*this).node_origins,
@@ -1555,9 +1557,7 @@ impl RepresentationSelector {
         }
         // Eliminate all introduced hints.
         let range_2 = SimplifiedLoweringVerifier::inserted_hints((*this).verifier);
-        for node in
-            rt::values(ZoneVector::<*mut Node>::begin_const(range_2), ZoneVector::<*mut Node>::end_const(range_2))
-        {
+        for node in rt::values(NodeVector::begin(range_2), NodeVector::end(range_2)) {
             let input = Node::input_at(node, 0);
             Node::replace_uses(node, input);
             Node::kill(node);
@@ -2036,7 +2036,7 @@ impl RepresentationSelector {
             if first_input_is_receiver {
                 let receiver = Node::input_at(node, 0);
                 Self::convert_input(this, node, 0, UseInfo::any_tagged(), Type::invalid());
-                *ZoneVector::<MachineType>::index(types, i as usize) =
+                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(MachineRepresentation::Tagged, Self::type_of(this, receiver));
                 i = i.wrapping_add(1);
             }
@@ -2049,7 +2049,7 @@ impl RepresentationSelector {
                     Self::convert_input(this, node, i, UseInfo::float64(), Type::invalid());
                     input_rep = MachineRepresentation::Float64;
                 }
-                *ZoneVector::<MachineType>::index(types, i as usize) =
+                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(input_rep, Self::type_of(this, input));
                 i += 1;
             }
@@ -2116,7 +2116,7 @@ impl RepresentationSelector {
                 );
             } else {
                 let types = Zone::make::<ZoneVector<MachineType>>(zone, ZoneVector::<MachineType>::with_size(1, zone));
-                *ZoneVector::<MachineType>::index(types, 0) =
+                *ZoneVector::<MachineType>::index_mut(types, 0) =
                     Self::deopt_machine_type_of(accumulator_rep, accumulator_type);
                 Node::replace_input(
                     node.base.base.arrow(),
@@ -2184,7 +2184,7 @@ impl RepresentationSelector {
                     Self::convert_input(this, node, i, UseInfo::float64(), Type::invalid());
                     input_rep = MachineRepresentation::Float64;
                 }
-                *ZoneVector::<MachineType>::index(types, i as usize) =
+                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(input_rep, Self::type_of(this, input));
                 i += 1;
             }
@@ -2685,9 +2685,9 @@ impl RepresentationSelector {
                 != 0;
         // Conversions, if requested and needed, will be handled by the
         // representation changer, not by the lower-level Checked*Bounds operators.
-        let mut new_flags = FlagsBytecodeGraphBuilderFlag::without(
+        let mut new_flags = BytecodeGraphBuilderFlags::without(
             &CheckBoundsParameters::flags(p),
-            FlagsBytecodeGraphBuilderFlag::from_flag(check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO),
+            BytecodeGraphBuilderFlags::from_flag(check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO),
         );
         if Type::is(&raw const length_type, Type::unsigned31()) {
             if Type::is(&raw const index_type, Type::integral32())
@@ -2719,7 +2719,7 @@ impl RepresentationSelector {
                         // the index is within the bounds of [0.0, length[.
                         // TODO(neis): Move this into TypedOptimization?
                         if FlagValues::TURBO_TYPER_HARDENING.to_bool() {
-                            FlagsBytecodeGraphBuilderFlag::bitor_assign(
+                            BytecodeGraphBuilderFlags::bitor_assign(
                                 &raw mut new_flags,
                                 check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS,
                             );
@@ -3127,7 +3127,7 @@ impl RepresentationSelector {
             get_type_canonicalizer(),
             WasmModule::canonical_sig_id(
                 wasm_module,
-                (*VectorWasmFunction::index_const(
+                (*vector::<WasmFunction, allocator<WasmFunction>>::index(
                     &raw const (*wasm_module).functions,
                     JSWasmCallParameters::function_index(params) as usize,
                 ))
@@ -3379,26 +3379,19 @@ impl RepresentationSelector {
     /// visited before input is visited.
     #[inline]
     pub unsafe fn mark_as_possible_revisit(this: *mut Self, node: *mut Node, input: *mut Node) {
-        let mut it = MapNodePtrZoneVector::find_ptr(&raw mut (*this).might_need_revisit.base, &raw const input);
-        if eq::<*mut Node, ZoneVector<*mut Node>, __tree_node<ValueTypeNodePtrZoneVector, PairNodePtrConst>>(
+        let mut it = MapNodeVector_2::find_mut(&raw mut (*this).might_need_revisit.base, &raw const input);
+        if eq::<*mut Node, NodeVector, TreeNodeNodeVector>(
             it,
-            MapNodePtrZoneVector::end(&raw mut (*this).might_need_revisit.base),
+            MapNodeVector_2::end_mut(&raw mut (*this).might_need_revisit.base),
         ) {
             {
-                rt::local!(t, PairNodePtrConst);
-                let mut t_2 = ZoneVector::<*mut Node>::new(Self::zone(this));
-                PairNodePtrConst::construct_with_u1_2::<*mut ZoneVector<*mut Node>, 0>(t, input, &raw mut t_2);
-                it = MapNodePtrZoneVector::insert_pair_2::<
-                    MapValueCompareNodePtrZoneVectorVoid,
-                    LazySynthThreeWayComparatorNodePtrZoneVector,
-                >(&raw mut (*this).might_need_revisit.base, t)
-                .first;
+                rt::local!(t, pair<*mut Node, NodeVector>);
+                let mut t_2 = NodeVector::new(Self::zone(this));
+                pair::<*mut Node, NodeVector>::construct_with_u1::<*mut NodeVector, 0>(t, input, &raw mut t_2);
+                it = MapNodeVector_2::insert_pair(&raw mut (*this).might_need_revisit.base, t).first;
             }
         }
-        ZoneVector::<*mut Node>::push_back(
-            &raw mut (*__map_iterator::<TreeIteratorNodePtrZoneVector>::arrow(&raw const it)).second,
-            &raw const node,
-        );
+        NodeVector::push_back_copy(&raw mut (*MapIteratorNodeVector_2::arrow(&raw const it)).second, &raw const node);
         if FlagValues::TRACE_REPRESENTATION.to_bool() {
             print_f(
                 c" Marking #%d: %s as needing revisit due to #%d: %s\n".as_ptr(),
@@ -3609,9 +3602,9 @@ impl RepresentationSelector {
             if Type::is(&raw const type_, Type::bigint()) {
                 return MachineType::AnyTagged();
             }
-            return MachineType::new_2(rep, MachineSemantic::Int64);
+            return MachineType::with_representation(rep, MachineSemantic::Int64);
         }
-        let machine_type = MachineType::new_2(rep, Self::deopt_value_semantic_of(type_));
+        let machine_type = MachineType::with_representation(rep, Self::deopt_value_semantic_of(type_));
         machine_type
     }
 
@@ -3678,7 +3671,7 @@ impl RepresentationSelector {
             if first_input_is_receiver {
                 let receiver = Node::input_at(node, 0);
                 Self::convert_input(this, node, 0, UseInfo::any_tagged(), Type::invalid());
-                *ZoneVector::<MachineType>::index(types, i as usize) =
+                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(MachineRepresentation::Tagged, Self::type_of(this, receiver));
                 i = i.wrapping_add(1);
             }
@@ -3691,7 +3684,7 @@ impl RepresentationSelector {
                     Self::convert_input(this, node, i, UseInfo::float64(), Type::invalid());
                     input_rep = MachineRepresentation::Float64;
                 }
-                *ZoneVector::<MachineType>::index(types, i as usize) =
+                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(input_rep, Self::type_of(this, input));
                 i += 1;
             }
@@ -3774,7 +3767,7 @@ impl RepresentationSelector {
                 );
             } else {
                 let types = Zone::make::<ZoneVector<MachineType>>(zone, ZoneVector::<MachineType>::with_size(1, zone));
-                *ZoneVector::<MachineType>::index(types, 0) =
+                *ZoneVector::<MachineType>::index_mut(types, 0) =
                     Self::deopt_machine_type_of(accumulator_rep, accumulator_type);
                 Node::replace_input(
                     node.base.base.arrow(),
@@ -3838,7 +3831,7 @@ impl RepresentationSelector {
                     Self::convert_input(this, node, i, UseInfo::float64(), Type::invalid());
                     input_rep = MachineRepresentation::Float64;
                 }
-                *ZoneVector::<MachineType>::index(types, i as usize) =
+                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(input_rep, Self::type_of(this, input));
                 i += 1;
             }
@@ -3944,7 +3937,7 @@ impl RepresentationSelector {
                 // Write barriers for heap objects are cheaper.
                 return WriteBarrierKind::PointerWriteBarrier;
             }
-            let m = FloatMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::new(value);
+            let m = NumberMatcher::new(value);
             if ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base) {
                 if is_smi_double(*ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(
                     &raw const m.base,
@@ -4244,7 +4237,10 @@ impl RepresentationSelector {
                 && !matches!(Node::opcode(node), IrOpcodeValue::FrameState)
                 && !matches!(Node::opcode(node), IrOpcodeValue::Phi)
             {
-                rt::object!(SmallVector<*mut Node, 2>, dead_inputs = <SmallVector<*mut Node, 2>>::construct_2());
+                rt::object!(
+                    SmallVector<*mut Node, 2>,
+                    dead_inputs = <SmallVector<*mut Node, 2>>::construct::<{ INLINE_SIZE_2 }>()
+                );
                 let mut i: i32 = 0;
                 while i < Operator::value_input_count(Node::op(node)) {
                     let input = Node::input_at(node, i);
@@ -4256,7 +4252,7 @@ impl RepresentationSelector {
                 if <SmallVector<*mut Node, 2>>::size(dead_inputs) > 0 {
                     let input_count = <SmallVector<*mut Node, 2>>::size(dead_inputs) as i32;
                     for i in 0..input_count {
-                        Node::replace_input(node, i, *<SmallVector<*mut Node, 2>>::index(dead_inputs, i as usize));
+                        Node::replace_input(node, i, *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize));
                     }
                     Node::trim_input_count(node, input_count);
                     Self::change_op(
@@ -4274,7 +4270,10 @@ impl RepresentationSelector {
             } else {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
-                rt::object!(SmallVector<*mut Node, 2>, dead_inputs = <SmallVector<*mut Node, 2>>::construct_2());
+                rt::object!(
+                    SmallVector<*mut Node, 2>,
+                    dead_inputs = <SmallVector<*mut Node, 2>>::construct::<{ INLINE_SIZE_2 }>()
+                );
                 if Operator::value_output_count(Node::op(node)) > 0
                     && Operator::control_output_count(Node::op(node)) == 0
                     && !matches!(Node::opcode(node), IrOpcodeValue::Phi)
@@ -4309,7 +4308,7 @@ impl RepresentationSelector {
                                 Node::replace_input(
                                     node,
                                     i,
-                                    *<SmallVector<*mut Node, 2>>::index(dead_inputs, i as usize),
+                                    *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize),
                                 );
                             }
                             Node::trim_input_count(node, dead_input_count);
@@ -8201,7 +8200,7 @@ impl RepresentationSelector {
                             SimplifiedOperatorBuilder::assert_type(Self::simplified(this), input_type_2),
                         );
                     } else {
-                        if !(*V8_FLAGS.p()).fuzzing.to_bool() {
+                        if !V8_FLAGS.fuzzing.to_bool() {
                             fatal!(c"%%VerifyType: unsupported type");
                         }
                         Self::disconnect_from_effect_and_control(this, node);
@@ -8339,7 +8338,10 @@ impl RepresentationSelector {
                 && !matches!(Node::opcode(node), IrOpcodeValue::FrameState)
                 && !matches!(Node::opcode(node), IrOpcodeValue::Phi)
             {
-                rt::object!(SmallVector<*mut Node, 2>, dead_inputs = <SmallVector<*mut Node, 2>>::construct_2());
+                rt::object!(
+                    SmallVector<*mut Node, 2>,
+                    dead_inputs = <SmallVector<*mut Node, 2>>::construct::<{ INLINE_SIZE_2 }>()
+                );
                 let mut i: i32 = 0;
                 while i < Operator::value_input_count(Node::op(node)) {
                     let input = Node::input_at(node, i);
@@ -8351,7 +8353,7 @@ impl RepresentationSelector {
                 if <SmallVector<*mut Node, 2>>::size(dead_inputs) > 0 {
                     let input_count = <SmallVector<*mut Node, 2>>::size(dead_inputs) as i32;
                     for i in 0..input_count {
-                        Node::replace_input(node, i, *<SmallVector<*mut Node, 2>>::index(dead_inputs, i as usize));
+                        Node::replace_input(node, i, *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize));
                     }
                     Node::trim_input_count(node, input_count);
                     Self::change_op(
@@ -8369,7 +8371,10 @@ impl RepresentationSelector {
             } else {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
-                rt::object!(SmallVector<*mut Node, 2>, dead_inputs = <SmallVector<*mut Node, 2>>::construct_2());
+                rt::object!(
+                    SmallVector<*mut Node, 2>,
+                    dead_inputs = <SmallVector<*mut Node, 2>>::construct::<{ INLINE_SIZE_2 }>()
+                );
                 if Operator::value_output_count(Node::op(node)) > 0
                     && Operator::control_output_count(Node::op(node)) == 0
                     && !matches!(Node::opcode(node), IrOpcodeValue::Phi)
@@ -8404,7 +8409,7 @@ impl RepresentationSelector {
                                 Node::replace_input(
                                     node,
                                     i,
-                                    *<SmallVector<*mut Node, 2>>::index(dead_inputs, i as usize),
+                                    *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize),
                                 );
                             }
                             Node::trim_input_count(node, dead_input_count);
@@ -12229,7 +12234,7 @@ impl RepresentationSelector {
                             SimplifiedOperatorBuilder::assert_type(Self::simplified(this), input_type_2),
                         );
                     } else {
-                        if !(*V8_FLAGS.p()).fuzzing.to_bool() {
+                        if !V8_FLAGS.fuzzing.to_bool() {
                             fatal!(c"%%VerifyType: unsupported type");
                         }
                         Self::disconnect_from_effect_and_control(this, node);
@@ -12357,7 +12362,10 @@ impl RepresentationSelector {
                 && !matches!(Node::opcode(node), IrOpcodeValue::FrameState)
                 && !matches!(Node::opcode(node), IrOpcodeValue::Phi)
             {
-                rt::object!(SmallVector<*mut Node, 2>, dead_inputs = <SmallVector<*mut Node, 2>>::construct_2());
+                rt::object!(
+                    SmallVector<*mut Node, 2>,
+                    dead_inputs = <SmallVector<*mut Node, 2>>::construct::<{ INLINE_SIZE_2 }>()
+                );
                 let mut i: i32 = 0;
                 while i < Operator::value_input_count(Node::op(node)) {
                     let input = Node::input_at(node, i);
@@ -12369,7 +12377,7 @@ impl RepresentationSelector {
                 if <SmallVector<*mut Node, 2>>::size(dead_inputs) > 0 {
                     let input_count = <SmallVector<*mut Node, 2>>::size(dead_inputs) as i32;
                     for i in 0..input_count {
-                        Node::replace_input(node, i, *<SmallVector<*mut Node, 2>>::index(dead_inputs, i as usize));
+                        Node::replace_input(node, i, *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize));
                     }
                     Node::trim_input_count(node, input_count);
                     Self::change_op(
@@ -12387,7 +12395,10 @@ impl RepresentationSelector {
             } else {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
-                rt::object!(SmallVector<*mut Node, 2>, dead_inputs = <SmallVector<*mut Node, 2>>::construct_2());
+                rt::object!(
+                    SmallVector<*mut Node, 2>,
+                    dead_inputs = <SmallVector<*mut Node, 2>>::construct::<{ INLINE_SIZE_2 }>()
+                );
                 if Operator::value_output_count(Node::op(node)) > 0
                     && Operator::control_output_count(Node::op(node)) == 0
                     && !matches!(Node::opcode(node), IrOpcodeValue::Phi)
@@ -12422,7 +12433,7 @@ impl RepresentationSelector {
                                 Node::replace_input(
                                     node,
                                     i,
-                                    *<SmallVector<*mut Node, 2>>::index(dead_inputs, i as usize),
+                                    *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize),
                                 );
                             }
                             Node::trim_input_count(node, dead_input_count);
@@ -16307,7 +16318,7 @@ impl RepresentationSelector {
                             SimplifiedOperatorBuilder::assert_type(Self::simplified(this), input_type_2),
                         );
                     } else {
-                        if !(*V8_FLAGS.p()).fuzzing.to_bool() {
+                        if !V8_FLAGS.fuzzing.to_bool() {
                             fatal!(c"%%VerifyType: unsupported type");
                         }
                         Self::disconnect_from_effect_and_control(this, node);
@@ -16452,8 +16463,8 @@ impl RepresentationSelector {
         }
         Self::disconnect_from_effect_and_control(this, node);
         Node::null_all_inputs(node); // Node is now dead.
-        ZoneVector::<*mut Node>::push_back(&raw mut (*this).replacements, &raw const node);
-        ZoneVector::<*mut Node>::push_back(&raw mut (*this).replacements, &raw const replacement);
+        NodeVector::push_back_copy(&raw mut (*this).replacements, &raw const node);
+        NodeVector::push_back_copy(&raw mut (*this).replacements, &raw const replacement);
         Self::notify_node_replaced(this, node, replacement);
     }
 
@@ -16555,7 +16566,7 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn get_info(this: *mut Self, node: *mut Node) -> *mut RepresentationSelectorNodeInfo {
-        ZoneVector::<RepresentationSelectorNodeInfo>::index(&raw mut (*this).info, Node::id(node) as usize)
+        ZoneVector::<RepresentationSelectorNodeInfo>::index_mut(&raw mut (*this).info, Node::id(node) as usize)
     }
 
     #[inline]
@@ -16575,126 +16586,20 @@ impl rt::Destroy for RepresentationSelector {
     unsafe fn destroy(this: *mut RepresentationSelector) { RepresentationSelector::destroy(this) }
 }
 
-impl New for RepresentationSelectorNodeInfo {
-    #[inline(always)]
-    unsafe fn new() -> Self { RepresentationSelectorNodeInfo::new() }
+rt::forward!(RepresentationSelectorNodeInfo as New: new() -> Self = Self::new);
+rt::forward!(RepresentationSelector as ProcessRemainingInputs<{ Phase::LOWER as u32 }>: process_remaining_inputs(this: *mut Self, node: *mut Node, index: i32) = Self::process_remaining_inputs);
+rt::forward!(RepresentationSelector as ProcessRemainingInputs<{ Phase::RETYPE as u32 }>: process_remaining_inputs(this: *mut Self, node: *mut Node, index: i32) = Self::process_remaining_inputs);
+
+pub trait ProcessInput<const T: u32>: Sized {
+    unsafe fn process_input(this: *mut RepresentationSelector, node: *mut Node, index: i32, use_: UseInfo);
 }
 
-pub trait ProcessRemainingInputs<const T: u32>: Sized {
-    unsafe fn process_remaining_inputs(this: *mut RepresentationSelector, node: *mut Node, index: i32);
-}
-
-impl ProcessRemainingInputs<{ Phase::LOWER as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn process_remaining_inputs(this: *mut Self, node: *mut Node, index: i32) {
-        RepresentationSelector::process_remaining_inputs(this, node, index)
-    }
-}
-
-impl ProcessRemainingInputs<{ Phase::RETYPE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn process_remaining_inputs(this: *mut Self, node: *mut Node, index: i32) {
-        RepresentationSelector::process_remaining_inputs(this, node, index)
-    }
-}
+rt::forward!(RepresentationSelector as VisitUnused<{ Phase::LOWER as u32 }>: visit_unused(this: *mut Self, node: *mut Node, use_: UseInfo) = Self::visit_unused::<{ Phase::LOWER as u32 }>);
+rt::forward!(RepresentationSelector as VisitUnused<{ Phase::RETYPE as u32 }>: visit_unused(this: *mut Self, node: *mut Node, use_: UseInfo) = Self::visit_unused::<{ Phase::RETYPE as u32 }>);
+rt::forward!(RepresentationSelector as VisitUnused<{ Phase::PROPAGATE as u32 }>: visit_unused(this: *mut Self, node: *mut Node, use_: UseInfo) = Self::visit_unused_propagate);
 
 pub trait VisitUnused<const T: u32>: Sized {
     unsafe fn visit_unused(this: *mut RepresentationSelector, node: *mut Node, use_: UseInfo);
-}
-
-impl VisitUnused<{ Phase::LOWER as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn visit_unused(this: *mut Self, node: *mut Node, use_: UseInfo) {
-        RepresentationSelector::visit_unused::<{ Phase::LOWER as u32 }>(this, node, use_)
-    }
-}
-
-impl VisitUnused<{ Phase::RETYPE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn visit_unused(this: *mut Self, node: *mut Node, use_: UseInfo) {
-        RepresentationSelector::visit_unused::<{ Phase::RETYPE as u32 }>(this, node, use_)
-    }
-}
-
-impl VisitUnused<{ Phase::PROPAGATE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn visit_unused(this: *mut Self, node: *mut Node, use_: UseInfo) {
-        RepresentationSelector::visit_unused_propagate(this, node, use_)
-    }
-}
-
-pub trait VisitBinop<const T: u32>: Sized {
-    unsafe fn visit_binop(
-        this: *mut RepresentationSelector,
-        node: *mut Node,
-        left_use: UseInfo,
-        right_use: UseInfo,
-        output: MachineRepresentation,
-        restriction_type: Type,
-    );
-}
-
-impl VisitBinop<{ Phase::LOWER as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn visit_binop(
-        this: *mut Self,
-        node: *mut Node,
-        left_use: UseInfo,
-        right_use: UseInfo,
-        output: MachineRepresentation,
-        restriction_type: Type,
-    ) {
-        RepresentationSelector::visit_binop_use_info::<{ Phase::LOWER as u32 }>(
-            this,
-            node,
-            left_use,
-            right_use,
-            output,
-            restriction_type,
-        )
-    }
-}
-
-impl VisitBinop<{ Phase::RETYPE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn visit_binop(
-        this: *mut Self,
-        node: *mut Node,
-        left_use: UseInfo,
-        right_use: UseInfo,
-        output: MachineRepresentation,
-        restriction_type: Type,
-    ) {
-        RepresentationSelector::visit_binop_use_info::<{ Phase::RETYPE as u32 }>(
-            this,
-            node,
-            left_use,
-            right_use,
-            output,
-            restriction_type,
-        )
-    }
-}
-
-impl VisitBinop<{ Phase::PROPAGATE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn visit_binop(
-        this: *mut Self,
-        node: *mut Node,
-        left_use: UseInfo,
-        right_use: UseInfo,
-        output: MachineRepresentation,
-        restriction_type: Type,
-    ) {
-        RepresentationSelector::visit_binop_use_info_propagate(
-            this,
-            node,
-            left_use,
-            right_use,
-            output,
-            restriction_type,
-        )
-    }
 }
 
 pub trait VisitUnop<const T: u32>: Sized {
@@ -16707,43 +16612,36 @@ pub trait VisitUnop<const T: u32>: Sized {
     );
 }
 
-impl VisitUnop<{ Phase::LOWER as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn visit_unop(
-        this: *mut Self,
+pub trait SetOutput<const T: u32>: Sized {
+    unsafe fn set_output(
+        this: *mut RepresentationSelector,
         node: *mut Node,
-        input_use: UseInfo,
-        output: MachineRepresentation,
+        representation: MachineRepresentation,
         restriction_type: Type,
-    ) {
-        RepresentationSelector::visit_unop::<{ Phase::LOWER as u32 }>(this, node, input_use, output, restriction_type)
-    }
+    );
 }
 
-impl VisitUnop<{ Phase::RETYPE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn visit_unop(
-        this: *mut Self,
+rt::forward!(RepresentationSelector as VisitBinop<{ Phase::LOWER as u32 }>: visit_binop(this: *mut Self, node: *mut Node, left_use: UseInfo, right_use: UseInfo, output: MachineRepresentation, restriction_type: Type) = Self::visit_binop_use_info::<{ Phase::LOWER as u32 }>);
+rt::forward!(RepresentationSelector as VisitBinop<{ Phase::RETYPE as u32 }>: visit_binop(this: *mut Self, node: *mut Node, left_use: UseInfo, right_use: UseInfo, output: MachineRepresentation, restriction_type: Type) = Self::visit_binop_use_info::<{ Phase::RETYPE as u32 }>);
+rt::forward!(RepresentationSelector as VisitBinop<{ Phase::PROPAGATE as u32 }>: visit_binop(this: *mut Self, node: *mut Node, left_use: UseInfo, right_use: UseInfo, output: MachineRepresentation, restriction_type: Type) = Self::visit_binop_use_info_propagate);
+
+pub trait VisitBinop<const T: u32>: Sized {
+    unsafe fn visit_binop(
+        this: *mut RepresentationSelector,
         node: *mut Node,
-        input_use: UseInfo,
+        left_use: UseInfo,
+        right_use: UseInfo,
         output: MachineRepresentation,
         restriction_type: Type,
-    ) {
-        RepresentationSelector::visit_unop::<{ Phase::RETYPE as u32 }>(this, node, input_use, output, restriction_type)
-    }
+    );
 }
 
-impl VisitUnop<{ Phase::PROPAGATE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn visit_unop(
-        this: *mut Self,
-        node: *mut Node,
-        input_use: UseInfo,
-        output: MachineRepresentation,
-        restriction_type: Type,
-    ) {
-        RepresentationSelector::visit_unop_propagate(this, node, input_use, output, restriction_type)
-    }
+rt::forward!(RepresentationSelector as VisitUnop<{ Phase::LOWER as u32 }>: visit_unop(this: *mut Self, node: *mut Node, input_use: UseInfo, output: MachineRepresentation, restriction_type: Type) = Self::visit_unop::<{ Phase::LOWER as u32 }>);
+rt::forward!(RepresentationSelector as VisitUnop<{ Phase::RETYPE as u32 }>: visit_unop(this: *mut Self, node: *mut Node, input_use: UseInfo, output: MachineRepresentation, restriction_type: Type) = Self::visit_unop::<{ Phase::RETYPE as u32 }>);
+rt::forward!(RepresentationSelector as VisitUnop<{ Phase::PROPAGATE as u32 }>: visit_unop(this: *mut Self, node: *mut Node, input_use: UseInfo, output: MachineRepresentation, restriction_type: Type) = Self::visit_unop_propagate);
+
+pub trait ProcessRemainingInputs<const T: u32>: Sized {
+    unsafe fn process_remaining_inputs(this: *mut RepresentationSelector, node: *mut Node, index: i32);
 }
 
 impl RepresentationSelector {
@@ -16771,7 +16669,7 @@ impl RepresentationSelector {
         if RepresentationSelectorNodeInfo::add_use(info, use_info) {
             // New usage information for the node is available.
             if !RepresentationSelectorNodeInfo::queued(info) {
-                QueueNodePtrZoneDeque::push(&raw mut (*this).revisit_queue.base, &raw const node);
+                queue::<*mut Node, NodeDeque>::push_copy(&raw mut (*this).revisit_queue.base, &raw const node);
                 RepresentationSelectorNodeInfo::set_queued(info);
                 if FlagValues::TRACE_REPRESENTATION.to_bool() {
                     print_f(
@@ -16787,18 +16685,7 @@ impl RepresentationSelector {
             }
         }
     }
-}
 
-pub trait SetOutput<const T: u32>: Sized {
-    unsafe fn set_output(
-        this: *mut RepresentationSelector,
-        node: *mut Node,
-        representation: MachineRepresentation,
-        restriction_type: Type,
-    );
-}
-
-impl RepresentationSelector {
     pub unsafe fn set_output(
         this: *mut Self,
         node: *mut Node,
@@ -16810,17 +16697,7 @@ impl RepresentationSelector {
     }
 }
 
-impl SetOutput<{ Phase::PROPAGATE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn set_output(
-        this: *mut Self,
-        node: *mut Node,
-        representation: MachineRepresentation,
-        restriction_type: Type,
-    ) {
-        RepresentationSelector::set_output(this, node, representation, restriction_type)
-    }
-}
+rt::forward!(RepresentationSelector as SetOutput<{ Phase::PROPAGATE as u32 }>: set_output(this: *mut Self, node: *mut Node, representation: MachineRepresentation, restriction_type: Type) = Self::set_output);
 
 impl RepresentationSelector {
     pub unsafe fn set_output_retype(
@@ -16835,17 +16712,7 @@ impl RepresentationSelector {
     }
 }
 
-impl SetOutput<{ Phase::RETYPE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn set_output(
-        this: *mut Self,
-        node: *mut Node,
-        representation: MachineRepresentation,
-        restriction_type: Type,
-    ) {
-        RepresentationSelector::set_output_retype(this, node, representation, restriction_type)
-    }
-}
+rt::forward!(RepresentationSelector as SetOutput<{ Phase::RETYPE as u32 }>: set_output(this: *mut Self, node: *mut Node, representation: MachineRepresentation, restriction_type: Type) = Self::set_output_retype);
 
 impl RepresentationSelector {
     pub unsafe fn set_output_lower(
@@ -16858,21 +16725,7 @@ impl RepresentationSelector {
     }
 }
 
-impl SetOutput<{ Phase::LOWER as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn set_output(
-        this: *mut Self,
-        node: *mut Node,
-        representation: MachineRepresentation,
-        restriction_type: Type,
-    ) {
-        RepresentationSelector::set_output_lower(this, node, representation, restriction_type)
-    }
-}
-
-pub trait ProcessInput<const T: u32>: Sized {
-    unsafe fn process_input(this: *mut RepresentationSelector, node: *mut Node, index: i32, use_: UseInfo);
-}
+rt::forward!(RepresentationSelector as SetOutput<{ Phase::LOWER as u32 }>: set_output(this: *mut Self, node: *mut Node, representation: MachineRepresentation, restriction_type: Type) = Self::set_output_lower);
 
 impl RepresentationSelector {
     pub unsafe fn process_input(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) {
@@ -16880,23 +16733,13 @@ impl RepresentationSelector {
     }
 }
 
-impl ProcessInput<{ Phase::PROPAGATE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn process_input(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) {
-        RepresentationSelector::process_input(this, node, index, use_)
-    }
-}
+rt::forward!(RepresentationSelector as ProcessInput<{ Phase::PROPAGATE as u32 }>: process_input(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) = Self::process_input);
 
 impl RepresentationSelector {
     pub unsafe fn process_input_retype(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) {}
 }
 
-impl ProcessInput<{ Phase::RETYPE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn process_input(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) {
-        RepresentationSelector::process_input_retype(this, node, index, use_)
-    }
-}
+rt::forward!(RepresentationSelector as ProcessInput<{ Phase::RETYPE as u32 }>: process_input(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) = Self::process_input_retype);
 
 impl RepresentationSelector {
     pub unsafe fn process_input_lower(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) {
@@ -16904,12 +16747,7 @@ impl RepresentationSelector {
     }
 }
 
-impl ProcessInput<{ Phase::LOWER as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn process_input(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) {
-        RepresentationSelector::process_input_lower(this, node, index, use_)
-    }
-}
+rt::forward!(RepresentationSelector as ProcessInput<{ Phase::LOWER as u32 }>: process_input(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) = Self::process_input_lower);
 
 impl RepresentationSelector {
     pub unsafe fn process_remaining_inputs_propagate(this: *mut Self, node: *mut Node, index: i32) {
@@ -16922,12 +16760,7 @@ impl RepresentationSelector {
     }
 }
 
-impl ProcessRemainingInputs<{ Phase::PROPAGATE as u32 }> for RepresentationSelector {
-    #[inline(always)]
-    unsafe fn process_remaining_inputs(this: *mut Self, node: *mut Node, index: i32) {
-        RepresentationSelector::process_remaining_inputs_propagate(this, node, index)
-    }
-}
+rt::forward!(RepresentationSelector as ProcessRemainingInputs<{ Phase::PROPAGATE as u32 }>: process_remaining_inputs(this: *mut Self, node: *mut Node, index: i32) = Self::process_remaining_inputs_propagate);
 
 impl RepresentationSelector {
     /// The default, most general visitation case. For {node}, process all value,
@@ -17039,7 +16872,7 @@ impl SimplifiedLowering {
 
     pub unsafe fn lower_all_nodes(this: *mut Self) {
         let mut verifier: *mut SimplifiedLoweringVerifier = std::ptr::null_mut::<SimplifiedLoweringVerifier>();
-        if (*V8_FLAGS.p()).verify_simplified_lowering.to_bool() {
+        if V8_FLAGS.verify_simplified_lowering.to_bool() {
             verifier = Zone::make_simplified_lowering_verifier((*this).zone, (*this).zone, Self::graph(this));
         }
         rt::local!(changer = RepresentationChanger::construct(Self::jsgraph(this), (*this).broker, verifier));
@@ -17531,23 +17364,22 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn int32_div(this: *mut Self, node: *mut Node) -> *mut Node {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
+        rt::local!(m = Int32BinopMatcher::construct(node));
         let zero = MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, 0);
         let minus_one = MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, -1);
-        let lhs = (*BinopMatcherInt32Matcher::left(m)).base.base.node();
-        let rhs = (*BinopMatcherInt32Matcher::right(m)).base.base.node();
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &-1) {
+        let lhs = (*Int32BinopMatcher::left(m)).base.base.node();
+        let rhs = (*Int32BinopMatcher::right(m)).base.base.node();
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &-1) {
             return TFGraph::new_node_node_operator_node(
                 Self::graph(this),
                 MachineOperatorBuilder::int32_sub(Self::machine(this)),
                 zero,
                 lhs,
             );
-        } else if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0)
-        {
+        } else if Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             return zero;
         } else if MachineOperatorBuilder::int32_div_is_safe(Self::machine(this))
-            || (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2()
+            || (*Int32BinopMatcher::right(m)).base.has_resolved_value_2()
         {
             return TFGraph::new_node_node_node_operator_3(
                 Self::graph(this),
@@ -17669,16 +17501,14 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn int32_mod(this: *mut Self, node: *mut Node) -> *mut Node {
-        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
+        rt::local!(m = Int32BinopMatcher::construct(node));
         let zero = MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, 0);
         let minus_one = MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, -1);
-        let lhs = (*BinopMatcherInt32Matcher::left(m)).base.base.node();
-        let rhs = (*BinopMatcherInt32Matcher::right(m)).base.base.node();
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &-1)
-            || IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherInt32Matcher::right(m), &0)
-        {
+        let lhs = (*Int32BinopMatcher::left(m)).base.base.node();
+        let rhs = (*Int32BinopMatcher::right(m)).base.base.node();
+        if Int32Matcher::is(Int32BinopMatcher::right(m), &-1) || Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             return zero;
-        } else if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2() {
+        } else if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2() {
             return TFGraph::new_node_node_node_operator_3(
                 Self::graph(this),
                 MachineOperatorBuilder::int32_mod(Self::machine(this)),
@@ -17891,14 +17721,14 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn uint32_div(this: *mut Self, node: *mut Node) -> *mut Node {
-        rt::local!(m = BinopMatcherUint32Matcher::construct(node));
+        rt::local!(m = Uint32BinopMatcher::construct(node));
         let zero = MachineGraph::uint32_constant(Self::jsgraph(this) as *mut MachineGraph, 0);
-        let lhs = (*BinopMatcherUint32Matcher::left(m)).base.base.node();
-        let rhs = (*BinopMatcherUint32Matcher::right(m)).base.base.node();
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::right(m), &0) {
+        let lhs = (*Uint32BinopMatcher::left(m)).base.base.node();
+        let rhs = (*Uint32BinopMatcher::right(m)).base.base.node();
+        if Uint32Matcher::is(Uint32BinopMatcher::right(m), &0) {
             return zero;
         } else if MachineOperatorBuilder::uint32_div_is_safe(Self::machine(this))
-            || (*BinopMatcherUint32Matcher::right(m)).base.has_resolved_value_2()
+            || (*Uint32BinopMatcher::right(m)).base.has_resolved_value_2()
         {
             return TFGraph::new_node_node_node_operator_3(
                 Self::graph(this),
@@ -17927,14 +17757,14 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn uint32_mod(this: *mut Self, node: *mut Node) -> *mut Node {
-        rt::local!(m = BinopMatcherUint32Matcher::construct(node));
+        rt::local!(m = Uint32BinopMatcher::construct(node));
         let minus_one = MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, -1);
         let zero = MachineGraph::uint32_constant(Self::jsgraph(this) as *mut MachineGraph, 0);
-        let lhs = (*BinopMatcherUint32Matcher::left(m)).base.base.node();
-        let rhs = (*BinopMatcherUint32Matcher::right(m)).base.base.node();
-        if IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::is(BinopMatcherUint32Matcher::right(m), &0) {
+        let lhs = (*Uint32BinopMatcher::left(m)).base.base.node();
+        let rhs = (*Uint32BinopMatcher::right(m)).base.base.node();
+        if Uint32Matcher::is(Uint32BinopMatcher::right(m), &0) {
             return zero;
-        } else if (*BinopMatcherUint32Matcher::right(m)).base.has_resolved_value_2() {
+        } else if (*Uint32BinopMatcher::right(m)).base.has_resolved_value_2() {
             return TFGraph::new_node_node_node_operator_3(
                 Self::graph(this),
                 MachineOperatorBuilder::uint32_mod(Self::machine(this)),

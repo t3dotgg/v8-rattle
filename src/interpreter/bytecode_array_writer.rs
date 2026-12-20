@@ -4,6 +4,9 @@
 //
 // From src/interpreter/bytecode-array-writer.cc, src/interpreter/bytecode-array-writer.h
 
+use crate::src::ast::modules;
+use crate::src::ast::ast::{NewNumber, TheHoleValue};
+use crate::src::ast::ast_value_factory::{EmptyString, Factory};
 use crate::src::base::logging::{check, check_ge_2, check_le, check_lt, unreachable, v8_fatal};
 use crate::src::base::memory::write_unaligned_value;
 use crate::src::base::numerics::safe_conversions::{checked_cast, checked_cast_u32_i32, checked_cast_u8_i32};
@@ -12,27 +15,28 @@ use crate::src::codegen::source_position_table::{RecordingMode, SourcePositionTa
 use crate::src::common::globals::{FUNCTION_ENTRY_BYTECODE_OFFSET, MAX_UINT32, SYSTEM_POINTER_SIZE};
 use crate::src::copies::base::logging::cmp_eq_impl_bytecode;
 use crate::src::execution::isolate;
-use crate::src::execution::isolate::{BigintProcessor, Factory, ForSandbox, RootsTable};
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, DirectHandle_3, Handle, Handle_2};
-use crate::src::heap::factory;
-use crate::src::heap::factory::{AllocateRaw, AllocationTypeForInPlaceInternalizableString};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::heap::{factory, factory_base};
 use crate::src::heap::factory_base::{
-    AllocateRawWithImmortalMap, EmptyFixedArray, EmptyString, FactoryBase, Isolate, IteratorSymbol, NanValue,
-    NewNumber, NewRawStringWithMap, NewTrustedFixedArray, ReadOnlyRoots, TheHoleValue,
+    AllocateRaw, AllocateRawWithImmortalMap, AllocationTypeForInPlaceInternalizableString, EmptyFixedArray,
+    FactoryBase, InitDontPublish, Isolate, NewRawStringWithMap, ReadOnlyRoots, RootsTable,
 };
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::local_heap::LocalHeap;
+use crate::src::interpreter::bytecode_array_builder::ToSourcePositionTable;
 use crate::src::interpreter::bytecode_jump_table::BytecodeJumpTable;
 use crate::src::interpreter::bytecode_label::{BytecodeLabel, BytecodeLoopHeader};
 use crate::src::interpreter::bytecode_node::BytecodeNode;
 use crate::src::interpreter::bytecode_operands::{OperandSize, implicit_register_use, operand_scale};
 use crate::src::interpreter::bytecode_source_info::BytecodeSourceInfo;
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
-use crate::src::interpreter::constant_array_builder::ConstantArrayBuilder;
+use crate::src::interpreter::constant_array_builder::{
+    ConstantArrayBuilder, IteratorSymbol, NanValue, NewTrustedFixedArray,
+};
 use crate::src::interpreter::handler_table_builder::HandlerTableBuilder;
-use crate::src::numbers::conversions::{Construct, StringToBigIntHelper};
+use crate::src::numbers::conversions::{BigintProcessor, Construct, StringToBigIntHelper};
 use crate::src::objects::bigint::{FreshlyAllocatedBigInt, MutableBigInt, Terminate, ThrowBigintTooBig};
 use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
 use crate::src::objects::fixed_array::TrustedFixedArray;
@@ -40,9 +44,9 @@ use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString};
 use crate::src::objects::tagged::{Tagged, TaggedSmi};
-use crate::src::objects::trusted_object::{ExposedTrustedObject, InitDontPublish};
+use crate::src::objects::trusted_object::ExposedTrustedObject;
 use crate::src::sandbox::bytecode_verifier::BytecodeVerifier;
-use crate::src::sandbox::isolate::IsolateForSandbox;
+use crate::src::sandbox::isolate::{ForSandbox, IsolateForSandbox};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
@@ -81,7 +85,7 @@ impl BytecodeArrayWriter {
     /// plus the actual bytecode, plus the maximum number of operands times
     /// the maximum operand size.
     pub const MAX_SIZE_OF_PACKED_BYTECODE: usize =
-        2 * size_of::<Bytecode>() + Bytecodes::MAX_OPERANDS as usize * OperandSize::Last as usize;
+        2 * size_of::<Bytecode>() + Bytecodes::MAX_OPERANDS as usize * OperandSize::LAST as usize;
 
     #[inline]
     pub unsafe fn bytecodes(this: *mut Self) -> *mut ZoneVector<u8> { &raw mut (*this).bytecodes }
@@ -119,9 +123,9 @@ impl BytecodeArrayWriter {
         (*this).last_bytecode = Bytecode::Illegal;
         (*this).last_bytecode_offset = 0;
         (*this).last_bytecode_had_source_info = false;
-        (*this).elide_noneffectful_bytecodes = (*V8_FLAGS.p()).ignition_elide_noneffectful_bytecodes.to_bool();
+        (*this).elide_noneffectful_bytecodes = V8_FLAGS.ignition_elide_noneffectful_bytecodes.to_bool();
         (*this).exit_seen_in_block = false;
-        ZoneVector::<u8>::reserve_3(&raw mut (*this).bytecodes, 512); // Derived via experimentation.
+        ZoneVector::<u8>::reserve_4(&raw mut (*this).bytecodes, 512); // Derived via experimentation.
     }
 
     pub unsafe fn to_bytecode_array<IsolateT: Copy, T: Copy>(
@@ -147,13 +151,13 @@ impl BytecodeArrayWriter {
             + IteratorSymbol
             + NanValue,
         IsolateT: Factory<T> + BigintProcessor + RootsTable + ForSandbox,
-        TaggedSmi: Handle_2<IsolateT, Smi>,
+        TaggedSmi: modules::Handle<IsolateT, Smi>,
         T: AllocationTypeForInPlaceInternalizableString + AllocateRaw,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
-        *const BytecodeWrapper: DirectHandle_3<IsolateT, BytecodeWrapper>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
+        *const BytecodeWrapper: factory_base::DirectHandle<IsolateT, BytecodeWrapper>,
         ExposedTrustedObject: InitDontPublish<IsolateT>,
-        Tagged<BytecodeArray>: Handle_2<IsolateT, BytecodeArray>,
+        Tagged<BytecodeArray>: modules::Handle<IsolateT, BytecodeArray>,
     {
         let bytecode_size = ZoneVector::<u8>::size(Self::bytecodes(this)) as i32;
         let frame_size = register_count.wrapping_mul(SYSTEM_POINTER_SIZE);
@@ -165,7 +169,7 @@ impl BytecodeArrayWriter {
         let bytecode_array = FactoryBase::<T>::new_bytecode_array::<IsolateT>(
             <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
             bytecode_size,
-            ZoneVector::<u8>::front(Self::bytecodes(this)),
+            ZoneVector::<u8>::front_mut(Self::bytecodes(this)),
             frame_size,
             parameter_count,
             max_arguments,
@@ -175,16 +179,7 @@ impl BytecodeArrayWriter {
         BytecodeVerifier::verify(IsolateForSandbox::new::<IsolateT>(isolate), bytecode_array, Self::zone(this));
         bytecode_array
     }
-}
 
-pub trait ToSourcePositionTable<IsolateT>: Sized {
-    unsafe fn to_source_position_table(
-        this: *mut BytecodeArrayWriter,
-        isolate: *mut IsolateT,
-    ) -> DirectHandle<TrustedByteArray>;
-}
-
-impl BytecodeArrayWriter {
     pub unsafe fn to_source_position_table_isolate(
         this: *mut Self,
         isolate: *mut isolate::Isolate,
@@ -223,22 +218,8 @@ impl BytecodeArrayWriter {
     }
 }
 
-impl ToSourcePositionTable<isolate::Isolate> for BytecodeArrayWriter {
-    #[inline(always)]
-    unsafe fn to_source_position_table(
-        this: *mut Self,
-        isolate: *mut isolate::Isolate,
-    ) -> DirectHandle<TrustedByteArray> {
-        BytecodeArrayWriter::to_source_position_table_isolate(this, isolate)
-    }
-}
-
-impl ToSourcePositionTable<LocalIsolate> for BytecodeArrayWriter {
-    #[inline(always)]
-    unsafe fn to_source_position_table(this: *mut Self, isolate: *mut LocalIsolate) -> DirectHandle<TrustedByteArray> {
-        BytecodeArrayWriter::to_source_position_table_local_isolate(this, isolate)
-    }
-}
+rt::forward!(BytecodeArrayWriter as ToSourcePositionTable<isolate::Isolate>: to_source_position_table(this: *mut Self, isolate: *mut isolate::Isolate) -> DirectHandle<TrustedByteArray> = Self::to_source_position_table_isolate);
+rt::forward!(BytecodeArrayWriter as ToSourcePositionTable<LocalIsolate>: to_source_position_table(this: *mut Self, isolate: *mut LocalIsolate) -> DirectHandle<TrustedByteArray> = Self::to_source_position_table_local_isolate);
 
 impl BytecodeArrayWriter {
     pub unsafe fn write(this: *mut Self, node: *mut BytecodeNode) {
@@ -418,7 +399,7 @@ impl BytecodeArrayWriter {
             && Bytecodes::get_implicit_register_use(next_bytecode) == implicit_register_use::WRITE_ACCUMULATOR
             && (!(*this).last_bytecode_had_source_info || !has_source_info)
         {
-            ZoneVector::<u8>::resize_u8(Self::bytecodes(this), (*this).last_bytecode_offset);
+            ZoneVector::<u8>::resize(Self::bytecodes(this), (*this).last_bytecode_offset);
             // If the last bytecode had source info we will transfer the source info
             // to this bytecode.
             has_source_info |= (*this).last_bytecode_had_source_info;
@@ -436,7 +417,7 @@ impl BytecodeArrayWriter {
         let address = |p| rt::Pointer::address(p) as usize;
         if address((*bytes).capacity).wrapping_sub(address((*bytes).end)) < LARGEST {
             let size = address((*bytes).end).wrapping_sub(address((*bytes).data));
-            ZoneVector::<u8>::reserve_3(bytes, size.wrapping_add(LARGEST));
+            ZoneVector::<u8>::reserve_4(bytes, size.wrapping_add(LARGEST));
         }
         let mut to = rt::Pointer::address((*bytes).end);
         let (bytecode, scale) = ((*node).bytecode, (*node).operand_scale);
@@ -477,13 +458,13 @@ pub unsafe fn get_jump_with_constant_operand(jump_bytecode: Bytecode) -> Bytecod
 
 impl BytecodeArrayWriter {
     pub unsafe fn patch_jump_with8_bit_operand(this: *mut Self, jump_location: usize, delta: i32) {
-        let mut jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at(Self::bytecodes(this), jump_location));
+        let mut jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at_mut(Self::bytecodes(this), jump_location));
         let operand_location = jump_location.wrapping_add(1);
         if Bytecodes::scale_for_unsigned_operand(delta as u32) == operand_scale::SINGLE {
             // The jump fits within the range of an UImm8 operand, so cancel
             // the reservation and jump directly.
             ConstantArrayBuilder::discard_reserved_entry(Self::constant_array_builder(this), OperandSize::Byte);
-            *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = delta as u8;
+            *ZoneVector::<u8>::at_mut(Self::bytecodes(this), operand_location) = delta as u8;
         } else {
             // The jump does not fit within the range of an UImm8 operand, so
             // commit reservation putting the offset into the constant pool,
@@ -494,13 +475,13 @@ impl BytecodeArrayWriter {
                 Smi::from_int(delta),
             );
             jump_bytecode = get_jump_with_constant_operand(jump_bytecode);
-            *ZoneVector::<u8>::at(Self::bytecodes(this), jump_location) = Bytecodes::to_byte(jump_bytecode);
-            *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = entry as u8;
+            *ZoneVector::<u8>::at_mut(Self::bytecodes(this), jump_location) = Bytecodes::to_byte(jump_bytecode);
+            *ZoneVector::<u8>::at_mut(Self::bytecodes(this), operand_location) = entry as u8;
         }
     }
 
     pub unsafe fn patch_jump_with16_bit_operand(this: *mut Self, jump_location: usize, delta: i32) {
-        let mut jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at(Self::bytecodes(this), jump_location));
+        let mut jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at_mut(Self::bytecodes(this), jump_location));
         let mut operand_location = jump_location.wrapping_add(1);
         let mut operand_bytes = rt::room!([u8; 2]);
         if Bytecodes::scale_for_unsigned_operand(delta as u32) <= operand_scale::DOUBLE {
@@ -518,15 +499,15 @@ impl BytecodeArrayWriter {
                 Smi::from_int(delta),
             );
             jump_bytecode = get_jump_with_constant_operand(jump_bytecode);
-            *ZoneVector::<u8>::at(Self::bytecodes(this), jump_location) = Bytecodes::to_byte(jump_bytecode);
+            *ZoneVector::<u8>::at_mut(Self::bytecodes(this), jump_location) = Bytecodes::to_byte(jump_bytecode);
             write_unaligned_value::<u16>(&raw mut operand_bytes as *mut u8 as usize, entry as u16);
         }
-        *ZoneVector::<u8>::at(Self::bytecodes(this), {
+        *ZoneVector::<u8>::at_mut(Self::bytecodes(this), {
             let v = operand_location;
             operand_location = v.wrapping_add(1);
             v
         }) = operand_bytes[0];
-        *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = operand_bytes[1];
+        *ZoneVector::<u8>::at_mut(Self::bytecodes(this), operand_location) = operand_bytes[1];
     }
 
     pub unsafe fn patch_jump_with32_bit_operand(this: *mut Self, jump_location: usize, delta: i32) {
@@ -534,26 +515,26 @@ impl BytecodeArrayWriter {
         let mut operand_bytes = rt::room!([u8; 4]);
         write_unaligned_value::<u32>(&raw mut operand_bytes as *mut u8 as usize, delta as u32);
         let mut operand_location = jump_location.wrapping_add(1);
-        *ZoneVector::<u8>::at(Self::bytecodes(this), {
+        *ZoneVector::<u8>::at_mut(Self::bytecodes(this), {
             let v = operand_location;
             operand_location = v.wrapping_add(1);
             v
         }) = operand_bytes[0];
-        *ZoneVector::<u8>::at(Self::bytecodes(this), {
+        *ZoneVector::<u8>::at_mut(Self::bytecodes(this), {
             let v = operand_location;
             operand_location = v.wrapping_add(1);
             v
         }) = operand_bytes[1];
-        *ZoneVector::<u8>::at(Self::bytecodes(this), {
+        *ZoneVector::<u8>::at_mut(Self::bytecodes(this), {
             let v = operand_location;
             operand_location = v.wrapping_add(1);
             v
         }) = operand_bytes[2];
-        *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = operand_bytes[3];
+        *ZoneVector::<u8>::at_mut(Self::bytecodes(this), operand_location) = operand_bytes[3];
     }
 
     pub unsafe fn patch_jump(this: *mut Self, jump_target: usize, jump_location: usize) {
-        let mut jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at(Self::bytecodes(this), jump_location));
+        let mut jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at_mut(Self::bytecodes(this), jump_location));
         let mut delta = jump_target.wrapping_sub(jump_location) as i32;
         let mut prefix_offset: i32 = 0;
         let mut operand_scale = operand_scale::SINGLE;
@@ -563,7 +544,7 @@ impl BytecodeArrayWriter {
             delta = delta.wrapping_sub(1);
             prefix_offset = 1;
             operand_scale = Bytecodes::prefix_bytecode_to_operand_scale(jump_bytecode);
-            jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at(
+            jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at_mut(
                 Self::bytecodes(this),
                 jump_location.wrapping_add(prefix_offset as usize),
             ));
@@ -589,7 +570,7 @@ impl BytecodeArrayWriter {
         check_lt!(size, BytecodeJumpTable::size(table), c"size < table->size()");
         let switch_location = BytecodeJumpTable::switch_bytecode_offset(table);
         let operand_scale = BytecodeJumpTable::switch_bytecode_operand_scale(table);
-        let switch_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at(Self::bytecodes(this), switch_location));
+        let switch_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at_mut(Self::bytecodes(this), switch_location));
         // Currently only switch_on_generator_state is supported, since uses of
         // switch_on_smi_no_feedback can ensure that it is correctly sized.
         let _cmp = cmp_eq_impl_bytecode(switch_bytecode, Bytecode::SwitchOnGeneratorState);
@@ -597,7 +578,7 @@ impl BytecodeArrayWriter {
         // Verify that there is a prefix bytecode if the operand scale would need one.
         let size_operand_location =
             switch_location.wrapping_add(Bytecodes::get_operand_offset(switch_bytecode, 2, operand_scale) as usize);
-        let operand_ptr = ZoneVector::<u8>::at(Self::bytecodes(this), size_operand_location);
+        let operand_ptr = ZoneVector::<u8>::at_mut(Self::bytecodes(this), size_operand_location);
         match operand_scale {
             operand_scale::SINGLE => {
                 write_unaligned_value::<u8>(operand_ptr as usize, checked_cast_u8_i32(size));
@@ -664,7 +645,7 @@ impl BytecodeArrayWriter {
         BytecodeLabel::set_referrer(label, current_offset);
         let reserved_operand_size = ConstantArrayBuilder::create_reserved_entry(
             Self::constant_array_builder(this),
-            OperandSize::operand_size(BytecodeNode::operand_scale(node)),
+            OperandSize::from_raw(BytecodeNode::operand_scale(node)),
         );
         match reserved_operand_size {
             OperandSize::None => {

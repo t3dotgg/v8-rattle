@@ -5,9 +5,9 @@
 // From src/handles/handle-scope-implementer-inl.h, src/handles/handle-scope-implementer.cc, src/handles/handle-scope-implementer.h
 
 use crate::include::v8_internal::{HandleScopeData, KB, NULL_ADDRESS};
-use crate::lib::memory::UniquePtrPersistentHandles;
-use crate::lib::utility::swap_ref;
-use crate::lib::vector::VectorUsizePtrAllocator;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::utility::swap_mut;
+use crate::lib::vector::vector;
 use crate::src::common::globals::{HeapObjectReferenceType, SYSTEM_POINTER_SIZE};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, direct_handle_tagged};
@@ -16,7 +16,7 @@ use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
+use crate::src::objects::visitors::{Root, RootVisitor};
 use crate::src::utils::allocation::{delete_array, new_array};
 use crate::src::utils::detachable_vector::{DetachableVector, DetachableVectorBase};
 use crate::src::utils::memcopy::mem_copy;
@@ -272,32 +272,32 @@ impl HandleScopeImplementer {
                     <= block.offset(HANDLE_BLOCK_SIZE as isize) as usize
                 && (*this).last_handle_before_persistent_block as usize >= block as usize
             {
-                ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+                RootVisitor::visit_root_pointers(
                     v,
-                    Root::HandleScope as i32,
+                    Root::HandleScope,
                     std::ptr::null::<i8>(),
-                    rt::same_bytes(FullObjectSlot::with_ptr_ptr(block)),
-                    rt::same_bytes(FullObjectSlot::with_ptr_ptr((*this).last_handle_before_persistent_block)),
+                    FullObjectSlot::with_ptr_ptr(block),
+                    FullObjectSlot::with_ptr_ptr((*this).last_handle_before_persistent_block),
                 );
             } else {
-                ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+                RootVisitor::visit_root_pointers(
                     v,
-                    Root::HandleScope as i32,
+                    Root::HandleScope,
                     std::ptr::null::<i8>(),
-                    rt::same_bytes(FullObjectSlot::with_ptr_ptr(block)),
-                    rt::same_bytes(FullObjectSlot::with_ptr_ptr(block.offset(HANDLE_BLOCK_SIZE as isize))),
+                    FullObjectSlot::with_ptr_ptr(block),
+                    FullObjectSlot::with_ptr_ptr(block.offset(HANDLE_BLOCK_SIZE as isize)),
                 );
             }
             i -= 1;
         }
         // Iterate over live handles in the last block (if any).
         if !DetachableVectorBase::empty(Self::blocks(this) as *const DetachableVectorBase) {
-            ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+            RootVisitor::visit_root_pointers(
                 v,
-                Root::HandleScope as i32,
+                Root::HandleScope,
                 std::ptr::null::<i8>(),
-                rt::same_bytes(FullObjectSlot::with_ptr_ptr(*DetachableVector::<*mut usize>::back(Self::blocks(this)))),
-                rt::same_bytes(FullObjectSlot::with_ptr_ptr((*this).handle_scope_data.next)),
+                FullObjectSlot::with_ptr_ptr(*DetachableVector::<*mut usize>::back(Self::blocks(this))),
+                FullObjectSlot::with_ptr_ptr((*this).handle_scope_data.next),
             );
         }
         DetachableVector::<Tagged<Context>>::shrink_to_fit(&raw mut (*this).saved_contexts);
@@ -306,14 +306,12 @@ impl HandleScopeImplementer {
                 &raw const (*this).saved_contexts,
             )
                 as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>);
-            ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+            RootVisitor::visit_root_pointers(
                 v,
-                Root::HandleScope as i32,
+                Root::HandleScope,
                 std::ptr::null::<i8>(),
-                rt::same_bytes(start),
-                rt::same_bytes(
-                    start.base.add_u32(DetachableVectorBase::size(&raw const (*this).saved_contexts.base) as u32),
-                ),
+                start,
+                start.base.add(DetachableVectorBase::size(&raw const (*this).saved_contexts.base) as u32),
             );
         }
         DetachableVector::<Tagged<NativeContext>>::shrink_to_fit(&raw mut (*this).entered_contexts);
@@ -322,14 +320,12 @@ impl HandleScopeImplementer {
                 &raw const (*this).entered_contexts,
             )
                 as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>);
-            ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+            RootVisitor::visit_root_pointers(
                 v,
-                Root::HandleScope as i32,
+                Root::HandleScope,
                 std::ptr::null::<i8>(),
-                rt::same_bytes(start),
-                rt::same_bytes(
-                    start.base.add_u32(DetachableVectorBase::size(&raw const (*this).entered_contexts.base) as u32),
-                ),
+                start,
+                start.base.add(DetachableVectorBase::size(&raw const (*this).entered_contexts.base) as u32),
             );
         }
     }
@@ -346,15 +342,18 @@ impl HandleScopeImplementer {
         storage.offset(Self::archive_space_per_thread() as isize)
     }
 
-    pub unsafe fn detach_persistent(this: *mut Self, first_block: *mut usize) -> UniquePtrPersistentHandles {
+    pub unsafe fn detach_persistent(
+        this: *mut Self,
+        first_block: *mut usize,
+    ) -> unique_ptr<PersistentHandles, default_delete<PersistentHandles>> {
         let p = rt::operator_new(size_of::<PersistentHandles>()) as *mut PersistentHandles;
         PersistentHandles::construct(p, Isolate::from_handle_scope_implementer(this));
-        let mut ph = UniquePtrPersistentHandles::with_p(p);
+        let mut ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::with_p(p);
         let _ph = rt::guard(&raw mut ph);
         let mut block_start = std::ptr::null_mut::<usize>();
         loop {
             block_start = *DetachableVector::<*mut usize>::back(&raw const (*this).blocks);
-            VectorUsizePtrAllocator::push_back(
+            vector::<*mut usize, allocator<*mut usize>>::push_back_copy(
                 &raw mut (*ph.arrow()).blocks,
                 *DetachableVector::<*mut usize>::back(&raw const (*this).blocks),
             );
@@ -368,12 +367,12 @@ impl HandleScopeImplementer {
 
         // Switch first and last blocks, such that the last block is the one
         // that is potentially half full.
-        swap_ref::<*mut usize>(
-            VectorUsizePtrAllocator::front(&raw mut (*ph.arrow()).blocks),
-            VectorUsizePtrAllocator::back(&raw mut (*ph.arrow()).blocks),
+        swap_mut::<*mut usize>(
+            vector::<*mut usize, allocator<*mut usize>>::front_mut(&raw mut (*ph.arrow()).blocks),
+            vector::<*mut usize, allocator<*mut usize>>::back_mut(&raw mut (*ph.arrow()).blocks),
         );
         (*ph.arrow()).block_next = (*Isolate::handle_scope_data(Isolate::from_handle_scope_implementer(this))).next;
-        block_start = *VectorUsizePtrAllocator::back(&raw mut (*ph.arrow()).blocks);
+        block_start = *vector::<*mut usize, allocator<*mut usize>>::back_mut(&raw mut (*ph.arrow()).blocks);
         (*ph.arrow()).block_limit = block_start.offset(HANDLE_BLOCK_SIZE as isize);
         (*this).last_handle_before_persistent_block = *INVALID_LAST_HANDLE.p();
         core::mem::forget(_ph);

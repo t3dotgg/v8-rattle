@@ -7,7 +7,6 @@
 use crate::include::v8_traced_handle::TracedReference;
 use crate::include::v8_value::Value;
 
-/// *
 /// Handler for embedder roots on non-unified heap garbage collections.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,11 +19,27 @@ impl EmbedderRootsHandler {
     pub unsafe fn destroy(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const EMBEDDER_ROOTS_HANDLER_VTABLE.0.0.slots as *const rt::Table }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(EMBEDDER_ROOTS_HANDLER_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Used in combination with |IsRoot|. Called by V8 when an
+    /// object that is backed by a handle is reclaimed by a non-tracing garbage
+    /// collection. It is up to the embedder to reset the original handle.
+    ///
+    /// Note that the |handle| is different from the handle that the embedder holds
+    /// for retaining the object. It is up to the embedder to find the original
+    /// handle via the object or class id.
+    #[inline(always)]
+    pub unsafe fn reset_root(this: *mut Self, handle: *const TracedReference<Value>) {
+        ((**(this as *const *const EmbedderRootsHandlerVtable)).reset_root)(this, handle)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_try_reset_root(this: *mut Self, handle: *const TracedReference<Value>) -> bool {
+        ((**(this as *const *const EmbedderRootsHandlerVtable)).try_reset_root)(this, handle)
+    }
+
     /// Similar to |reset_root()|, but opportunistic. The function is called in
     /// parallel for different handles and as such must be thread-safe. In case,
     /// |false| is returned, |reset_root()| will be recalled for the same handle.
@@ -32,6 +47,7 @@ impl EmbedderRootsHandler {
     pub unsafe fn try_reset_root(this: *mut Self, handle: *const TracedReference<Value>) -> bool { false }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderRootsHandlerVtable {
@@ -41,6 +57,7 @@ pub struct EmbedderRootsHandlerVtable {
     pub try_reset_root: unsafe fn(*mut EmbedderRootsHandler, *const TracedReference<Value>) -> bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static EMBEDDER_ROOTS_HANDLER_VTABLE: rt::Const<(rt::VTable<EmbedderRootsHandlerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -55,3 +72,9 @@ pub static EMBEDDER_ROOTS_HANDLER_VTABLE: rt::Const<(rt::VTable<EmbedderRootsHan
             try_reset_root: EmbedderRootsHandler::try_reset_root,
         },
     },));
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_embedder_heap.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

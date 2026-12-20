@@ -6,18 +6,20 @@
 
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::copies::src::compiler::turboshaft::assembler::AssemblerBytecodeHandlerReducer;
-use crate::src::compiler::turboshaft::assembler::EmitProjectionReducerBytecodeHandlerReducer;
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer, EmitProjectionReducer,
+};
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::operations::{
     ConstantOp, ConstantOpStorage, OPERATION_T_OPCODE, Operation, OperationT, RttCanonOp,
 };
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
 use crate::src::compiler::turboshaft::required_optimization_reducer::RequiredOptimizationReducer;
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapterBytecodeHandlerReducer;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 
-impl RequiredOptimizationReducer<EmitProjectionReducerBytecodeHandlerReducer> {
+impl RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>> {
     #[inline]
-    pub unsafe fn reduce_phi_2(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex {
+    pub unsafe fn reduce_phi_3(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex {
         let first = *inputs.front();
         let mut same_inputs = true;
         let range = inputs.sub_vector_from(1);
@@ -54,9 +56,10 @@ impl RequiredOptimizationReducer<EmitProjectionReducerBytecodeHandlerReducer> {
                 // indirect call rather than a direct one, which:
                 //   - is probably slower than a direct call in general
                 //   - is probably not supported for builtins on 32-bit architectures.
-                return UniformReducerAdapterBytecodeHandlerReducer::reduce_constant_3::<ConstantOpStorage>(
-                    &raw mut (*Self::asm::<AssemblerBytecodeHandlerReducer>(this)).base_reducer_stack
-                        as *mut UniformReducerAdapterBytecodeHandlerReducer,
+                return UniformReducerAdapter::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_constant_3::<
+                    ConstantOpStorage,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBytecodeHandlerReducer>(this)),
                     (*first_constant).kind,
                     (*first_constant).storage,
                 );
@@ -88,16 +91,11 @@ impl RequiredOptimizationReducer<EmitProjectionReducerBytecodeHandlerReducer> {
                 // which is the case due to instance field caching during graph
                 // generation.
                 // TODO(manoskouk): Can we generalize these two (and possibly more) cases?
-                return UniformReducerAdapterBytecodeHandlerReducer::reduce_rtt_canon_fixed_array(
-                    &raw mut (*Self::asm::<AssemblerBytecodeHandlerReducer>(this)).base_reducer_stack
-                        as *mut UniformReducerAdapterBytecodeHandlerReducer,
-                    RttCanonOp::rtts(first_rtt),
-                    (*first_rtt).type_index,
-                );
+                return UniformReducerAdapter::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_rtt_canon_fixed_array(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBytecodeHandlerReducer>(this)), RttCanonOp::rtts(first_rtt), (*first_rtt).type_index);
             }
         }
-        UniformReducerAdapterBytecodeHandlerReducer::reduce_phi_3(
-            this as *mut UniformReducerAdapterBytecodeHandlerReducer,
+        UniformReducerAdapter::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_phi_3(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceBytecodeHandlerReducer>,
             inputs,
             rep,
         )

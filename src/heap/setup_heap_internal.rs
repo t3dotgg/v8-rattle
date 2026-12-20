@@ -12,47 +12,50 @@ use crate::include::v8_object::SideEffectType;
 use crate::include::v8_script::UnboundScript;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::optional;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::ClearFreedMemoryModeTag;
+use crate::lib::string_view::string_view;
 use crate::src::api::api_natives::ApiNatives;
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_22, BIT_FIELD_SHIFT_29, BitFieldBool22, BitFieldI32_0_10, BitFieldI32_29,
-};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_22, BIT_FIELD_SHIFT_29, BitField};
 use crate::src::base::logging::{check_eq_3, check_lt, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::ClearFreedMemoryMode;
 use crate::src::base::vector::{Vector, one_byte_vector_with_length};
 use crate::src::builtins::accessors::Accessors;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::builtins::copies::src::base::logging::cmp_eq_impl;
 use crate::src::codegen::compilation_cache::CompilationCache;
 use crate::src::common::globals::{
-    ADAPT, AllocationAlignment, AllocationHint, AllocationType, HOLE_NAN_INT64, INITIAL_GC_EPOCH, InterceptorKind,
-    LanguageMode, MAX_SAFE_INTEGER, MAX_UINT32, MinimumCapacity, PREALLOCATED_NUMBER_STRING_TABLE_SIZE, RELAXED_STORE,
-    SYSTEM_POINTER_SIZE, ScriptEventType, TAGGED_SIZE, UNDEFINED_NAN_INT64,
+    ADAPT, AllocationAlignment, AllocationHint, AllocationType, HOLE_NAN_INT64, HeapObjectReferenceType,
+    INITIAL_GC_EPOCH, InterceptorKind, LanguageMode, MAX_SAFE_INTEGER, MAX_UINT32, MinimumCapacity,
+    PREALLOCATED_NUMBER_STRING_TABLE_SIZE, RELAXED_STORE, SYSTEM_POINTER_SIZE, ScriptEventType, TAGGED_SIZE,
+    UNDEFINED_NAN_INT64,
 };
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, DirectHandleUndefinedString, Handle, HandleScope};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::allocation_result::{AllocationOrigin, AllocationResult};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_allocator::{AllocationRetryMode, HeapAllocator};
-use crate::src::heap::new_spaces::NewSpaceVtable;
+use crate::src::heap::new_spaces::NewSpace;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::heap::read_only_spaces::ReadOnlySpace;
 use crate::src::init::setup_isolate::SetupIsolateDelegate;
 use crate::src::numbers::conversions::int_to_string_view;
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
+use crate::src::objects::api_callbacks::{AccessCheckInfo, AccessorInfo, InterceptorInfo};
+use crate::src::objects::arguments::AliasedArgumentsEntry;
+use crate::src::objects::bytecode_array::BytecodeWrapper;
+use crate::src::objects::call_site_info::CallSiteInfo;
 use crate::src::objects::casting::{cast, unchecked_cast, unchecked_cast_2, unchecked_cast_heap_object};
 use crate::src::objects::cell::Cell;
-use crate::src::objects::code::Code;
+use crate::src::objects::code::{Code, CodeWrapper};
 use crate::src::objects::contexts::{ContextCell, ContextField};
 use crate::src::objects::cpp_heap_external_object::CppHeapExternalObject;
-use crate::src::objects::debug_objects::DebugInfo;
+use crate::src::objects::data_handler::DataHandler;
+use crate::src::objects::debug_objects::{
+    BreakPoint, BreakPointInfo, DebugInfo, DebugScriptScopeInfo, ErrorStackData, StackFrameInfo, StackTraceInfo,
+};
 use crate::src::objects::dependent_code::DependentCode;
 use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache, FastIterableState};
 use crate::src::objects::dictionary::{NameDictionary, NumberDictionary, NumberDictionaryShape};
@@ -61,8 +64,7 @@ use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata};
 use crate::src::objects::fixed_array::{
     ArrayList, DEFAULT_MODE, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase,
-    TaggedArrayBaseArrayList, TaggedArrayBaseWeakArrayList, TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList,
-    WeakFixedArray,
+    TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList, WeakFixedArray,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase, TrustedByteArray};
@@ -77,22 +79,34 @@ use crate::src::objects::hole::{
     PropertyCellHole, SelfReferenceMarker, StaleRegister, TdzHole, TerminationException, TheHole, UninitializedHole,
 };
 use crate::src::objects::instance_type::InstanceType;
+use crate::src::objects::js_generator::AsyncGeneratorRequest;
 use crate::src::objects::js_objects::{JSExternalObject, JSMessageObject};
-use crate::src::objects::js_regexp::{AtomRegExpData, IrRegExpData, RegExpData};
+use crate::src::objects::js_regexp::{AtomRegExpData, IrRegExpData, RegExpData, RegExpDataWrapper};
 use crate::src::objects::js_weak_refs::WeakCell;
-use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, ObjectBoilerplateDescription};
+use crate::src::objects::literal_objects::{
+    ArrayBoilerplateDescription, ClassBoilerplate, ObjectBoilerplateDescription, PrototypeSharedClosureInfo,
+    RegExpBoilerplateDescription,
+};
 use crate::src::objects::lookup_cache::DescriptorLookupCache;
 use crate::src::objects::managed::CppGCManagedBase;
 use crate::src::objects::map::{Map, MapBits1, MapBits2, MapBits3};
 use crate::src::objects::megadom_handler::MegaDomHandler;
+use crate::src::objects::microtask::{AsyncResumeTask, CallableTask, CallbackTask};
+use crate::src::objects::module::ScriptOrModule;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
 use crate::src::objects::objects::{Object, VARIABLE_SIZE_SENTINEL, WriteBarrierMode};
 use crate::src::objects::oddball::{Boolean, False, Null, Oddball, True, Undefined};
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
+use crate::src::objects::promise::{
+    PromiseCapability, PromiseFulfillReactionJobTask, PromiseReaction, PromiseRejectReactionJobTask,
+    PromiseResolveThenableJobTask,
+};
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_cell::PropertyCell;
+use crate::src::objects::property_descriptor_object::PropertyDescriptorObject;
 use crate::src::objects::property_details::INVALID_ENUM_CACHE_SENTINEL;
+use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::scope_info::{ScopeInfo, ScopeInfoFlags};
 use crate::src::objects::script::{Script, ScriptType};
 use crate::src::objects::shared_function_info::{
@@ -102,34 +116,37 @@ use crate::src::objects::shared_function_info::{
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::sort_state::SortState;
-use crate::src::objects::source_text_module::SourceTextModule;
+use crate::src::objects::source_text_module::{ModuleRequest, SourceTextModule, SourceTextModuleInfoEntry};
 use crate::src::objects::string::{
     ConsString, ExternalOneByteString, ExternalTwoByteString, InternalizedString, SeqOneByteString, SlicedString,
     String, ThinString, UncachedExternalString,
 };
 use crate::src::objects::string_table::StringTable;
+use crate::src::objects::struct_::{AccessorPair, ClassPositions, ForInEnumeratorHolder, Tuple2};
 use crate::src::objects::synthetic_module::SyntheticModule;
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedNumber, TaggedObject, TaggedSmiUnionCell, TaggedSmiUnionMapTransitionArray,
-    TaggedStringUnion,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::templates::{DictionaryTemplateInfo, FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::template_objects::TemplateObjectDescription;
+use crate::src::objects::templates::{
+    DictionaryTemplateInfo, FunctionTemplateInfo, FunctionTemplateRareData, ObjectTemplateInfo, TemplateInfo,
+};
 use crate::src::objects::turbofan_types::{
     TurbofanBitsetType, TurbofanHeapConstantType, TurbofanOtherNumberConstantType, TurbofanRangeType, TurbofanUnionType,
 };
 use crate::src::objects::turboshaft_types::{
     TurboshaftFloat64RangeType, TurboshaftWord32RangeType, TurboshaftWord64RangeType,
 };
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapObject};
+use crate::src::objects::union::{JSAny, MaybeObject, Number, Union, UnionTransitionArray};
 use crate::src::regexp::regexp::{ResultsCache, ResultsCacheMatchGlobalAtom};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable};
 use crate::src::wasm::value_type::WASM_FUNC_REF;
 use crate::src::wasm::wasm_objects::{
-    WasmCapiFunctionData, WasmContinuationObject, WasmExportedFunctionData, WasmFastApiCallData, WasmFuncRef,
-    WasmImportData, WasmInternalFunction, WasmNull, WasmResumeData, WasmStackObject, WasmStringViewIter,
+    WasmCapiFunctionData, WasmContinuationObject, WasmExceptionTag, WasmExportedFunctionData, WasmFastApiCallData,
+    WasmFuncRef, WasmImportData, WasmInternalFunction, WasmNull, WasmResumeData, WasmStackObject, WasmStringViewIter,
     WasmSuspenderObject, WasmTrustedInstanceData,
 };
+use rt::offset_of;
 
 pub unsafe fn create_shared_function_info(
     isolate: *mut Isolate,
@@ -154,5810 +171,827 @@ pub unsafe fn create_shared_function_info(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstantStringInit {
-    pub contents: basic_string_view<i8, CharTraitsI8>,
+    pub contents: string_view,
     pub index: RootIndex,
 }
 
 pub static IMPORTANT_CONSTANT_STRING_TABLE: rt::Const<initializer_list<ConstantStringInit>> =
-    rt::Const::new(initializer_list::<ConstantStringInit> {
-        __begin: IMPORTANT_CONSTANT_STRING_TABLE_VALUE.p() as *const ConstantStringInit,
-        __size: 8,
-    });
+    rt::Const::new(initializer_list::<ConstantStringInit>::of(IMPORTANT_CONSTANT_STRING_TABLE_VALUE.p()));
 
 pub static IMPORTANT_CONSTANT_STRING_TABLE_VALUE: rt::Const<[ConstantStringInit; 8]> = rt::Const::new([
     ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: rt::EMPTY.as_ptr(),
-            __size: 0,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kempty_string,
+        contents: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+        index: RootIndex::KemptyString,
     },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"prototype".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kprototype_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"name".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kname_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"length".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klength_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"enumerable".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kenumerable_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"configurable".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kconfigurable_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"value".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kvalue_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"writable".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kwritable_string,
-    },
+    ConstantStringInit { contents: string_view::of(c"prototype"), index: RootIndex::KprototypeString },
+    ConstantStringInit { contents: string_view::of(c"name"), index: RootIndex::KnameString },
+    ConstantStringInit { contents: string_view::of(c"length"), index: RootIndex::KlengthString },
+    ConstantStringInit { contents: string_view::of(c"enumerable"), index: RootIndex::KenumerableString },
+    ConstantStringInit { contents: string_view::of(c"configurable"), index: RootIndex::KconfigurableString },
+    ConstantStringInit { contents: string_view::of(c"value"), index: RootIndex::KvalueString },
+    ConstantStringInit { contents: string_view::of(c"writable"), index: RootIndex::KwritableString },
 ]);
 
 pub static NOT_IMPORTANT_CONSTANT_STRING_TABLE: rt::Const<initializer_list<ConstantStringInit>> =
-    rt::Const::new(initializer_list::<ConstantStringInit> {
-        __begin: NOT_IMPORTANT_CONSTANT_STRING_TABLE_VALUE.p() as *const ConstantStringInit,
-        __size: 715,
-    });
+    rt::Const::new(initializer_list::<ConstantStringInit>::of(NOT_IMPORTANT_CONSTANT_STRING_TABLE_VALUE.p()));
 
 pub static NOT_IMPORTANT_CONSTANT_STRING_TABLE_VALUE: rt::Const<[ConstantStringInit; 715]> = rt::Const::new([
+    ConstantStringInit { contents: string_view::of(c"adoptText"), index: RootIndex::KadoptTextString },
+    ConstantStringInit { contents: string_view::of(c"approximatelySign"), index: RootIndex::KapproximatelySignString },
+    ConstantStringInit { contents: string_view::of(c"baseName"), index: RootIndex::KbaseNameString },
+    ConstantStringInit { contents: string_view::of(c"accounting"), index: RootIndex::KaccountingString },
+    ConstantStringInit { contents: string_view::of(c"breakType"), index: RootIndex::KbreakTypeString },
+    ConstantStringInit { contents: string_view::of(c"calendars"), index: RootIndex::KcalendarsString },
+    ConstantStringInit { contents: string_view::of(c"cardinal"), index: RootIndex::KcardinalString },
+    ConstantStringInit { contents: string_view::of(c"caseFirst"), index: RootIndex::KcaseFirstString },
+    ConstantStringInit { contents: string_view::of(c"ceil"), index: RootIndex::KceilString },
+    ConstantStringInit { contents: string_view::of(c"compare"), index: RootIndex::KcompareString },
+    ConstantStringInit { contents: string_view::of(c"collation"), index: RootIndex::KcollationString },
+    ConstantStringInit { contents: string_view::of(c"collations"), index: RootIndex::KcollationsString },
+    ConstantStringInit { contents: string_view::of(c"compact"), index: RootIndex::KcompactString },
+    ConstantStringInit { contents: string_view::of(c"compactDisplay"), index: RootIndex::KcompactDisplayString },
+    ConstantStringInit { contents: string_view::of(c"currency"), index: RootIndex::KcurrencyString },
+    ConstantStringInit { contents: string_view::of(c"currencyDisplay"), index: RootIndex::KcurrencyDisplayString },
+    ConstantStringInit { contents: string_view::of(c"currencySign"), index: RootIndex::KcurrencySignString },
+    ConstantStringInit { contents: string_view::of(c"dateStyle"), index: RootIndex::KdateStyleString },
+    ConstantStringInit { contents: string_view::of(c"dateTimeField"), index: RootIndex::KdateTimeFieldString },
+    ConstantStringInit { contents: string_view::of(c"dayPeriod"), index: RootIndex::KdayPeriodString },
+    ConstantStringInit { contents: string_view::of(c"daysDisplay"), index: RootIndex::KdaysDisplayString },
+    ConstantStringInit { contents: string_view::of(c"decimal"), index: RootIndex::KdecimalString },
+    ConstantStringInit { contents: string_view::of(c"dialect"), index: RootIndex::KdialectString },
+    ConstantStringInit { contents: string_view::of(c"digital"), index: RootIndex::KdigitalString },
+    ConstantStringInit { contents: string_view::of(c"endRange"), index: RootIndex::KendRangeString },
+    ConstantStringInit { contents: string_view::of(c"engineering"), index: RootIndex::KengineeringString },
+    ConstantStringInit { contents: string_view::of(c"exceptZero"), index: RootIndex::KexceptZeroString },
+    ConstantStringInit { contents: string_view::of(c"expand"), index: RootIndex::KexpandString },
+    ConstantStringInit { contents: string_view::of(c"exponentInteger"), index: RootIndex::KexponentIntegerString },
+    ConstantStringInit { contents: string_view::of(c"exponentMinusSign"), index: RootIndex::KexponentMinusSignString },
+    ConstantStringInit { contents: string_view::of(c"exponentSeparator"), index: RootIndex::KexponentSeparatorString },
+    ConstantStringInit { contents: string_view::of(c"fallback"), index: RootIndex::KfallbackString },
+    ConstantStringInit { contents: string_view::of(c"first"), index: RootIndex::KfirstString },
+    ConstantStringInit { contents: string_view::of(c"firstDay"), index: RootIndex::KfirstDayString },
+    ConstantStringInit { contents: string_view::of(c"firstDayOfWeek"), index: RootIndex::KfirstDayOfWeekString },
+    ConstantStringInit { contents: string_view::of(c"floor"), index: RootIndex::KfloorString },
+    ConstantStringInit { contents: string_view::of(c"format"), index: RootIndex::KformatString },
+    ConstantStringInit { contents: string_view::of(c"formatMatcher"), index: RootIndex::KformatMatcherString },
+    ConstantStringInit { contents: string_view::of(c"fraction"), index: RootIndex::KfractionString },
+    ConstantStringInit { contents: string_view::of(c"fractionalDigits"), index: RootIndex::KfractionalDigitsString },
+    ConstantStringInit { contents: string_view::of(c"fractionalSecond"), index: RootIndex::KfractionalSecondString },
+    ConstantStringInit { contents: string_view::of(c"full"), index: RootIndex::KfullString },
+    ConstantStringInit { contents: string_view::of(c"granularity"), index: RootIndex::KgranularityString },
+    ConstantStringInit { contents: string_view::of(c"grapheme"), index: RootIndex::KgraphemeString },
+    ConstantStringInit { contents: string_view::of(c"group"), index: RootIndex::KgroupString },
+    ConstantStringInit { contents: string_view::of(c"h11"), index: RootIndex::Kh11String },
+    ConstantStringInit { contents: string_view::of(c"h12"), index: RootIndex::Kh12String },
+    ConstantStringInit { contents: string_view::of(c"h23"), index: RootIndex::Kh23String },
+    ConstantStringInit { contents: string_view::of(c"h24"), index: RootIndex::Kh24String },
+    ConstantStringInit { contents: string_view::of(c"halfCeil"), index: RootIndex::KhalfCeilString },
+    ConstantStringInit { contents: string_view::of(c"halfEven"), index: RootIndex::KhalfEvenString },
+    ConstantStringInit { contents: string_view::of(c"halfExpand"), index: RootIndex::KhalfExpandString },
+    ConstantStringInit { contents: string_view::of(c"halfFloor"), index: RootIndex::KhalfFloorString },
+    ConstantStringInit { contents: string_view::of(c"halfTrunc"), index: RootIndex::KhalfTruncString },
+    ConstantStringInit { contents: string_view::of(c"hour12"), index: RootIndex::Khour12String },
+    ConstantStringInit { contents: string_view::of(c"hourCycle"), index: RootIndex::KhourCycleString },
+    ConstantStringInit { contents: string_view::of(c"hourCycles"), index: RootIndex::KhourCyclesString },
+    ConstantStringInit { contents: string_view::of(c"hoursDisplay"), index: RootIndex::KhoursDisplayString },
+    ConstantStringInit { contents: string_view::of(c"ideo"), index: RootIndex::KideoString },
+    ConstantStringInit { contents: string_view::of(c"ignorePunctuation"), index: RootIndex::KignorePunctuationString },
+    ConstantStringInit { contents: string_view::of(c"Invalid Date"), index: RootIndex::Invalid_Date_string },
+    ConstantStringInit { contents: string_view::of(c"integer"), index: RootIndex::KintegerString },
+    ConstantStringInit { contents: string_view::of(c"isWordLike"), index: RootIndex::KisWordLikeString },
+    ConstantStringInit { contents: string_view::of(c"kana"), index: RootIndex::KkanaString },
+    ConstantStringInit { contents: string_view::of(c"language"), index: RootIndex::KlanguageString },
+    ConstantStringInit { contents: string_view::of(c"languageDisplay"), index: RootIndex::KlanguageDisplayString },
+    ConstantStringInit { contents: string_view::of(c"lessPrecision"), index: RootIndex::KlessPrecisionString },
+    ConstantStringInit { contents: string_view::of(c"letter"), index: RootIndex::KletterString },
+    ConstantStringInit { contents: string_view::of(c"list"), index: RootIndex::KlistString },
+    ConstantStringInit { contents: string_view::of(c"literal"), index: RootIndex::KliteralString },
+    ConstantStringInit { contents: string_view::of(c"locale"), index: RootIndex::KlocaleString },
+    ConstantStringInit { contents: string_view::of(c"localeMatcher"), index: RootIndex::KlocaleMatcherString },
+    ConstantStringInit { contents: string_view::of(c"loose"), index: RootIndex::KlooseString },
+    ConstantStringInit { contents: string_view::of(c"lower"), index: RootIndex::KlowerString },
+    ConstantStringInit { contents: string_view::of(c"ltr"), index: RootIndex::KltrString },
+    ConstantStringInit {
+        contents: string_view::of(c"maximumFractionDigits"),
+        index: RootIndex::KmaximumFractionDigitsString,
+    },
+    ConstantStringInit {
+        contents: string_view::of(c"maximumSignificantDigits"),
+        index: RootIndex::KmaximumSignificantDigitsString,
+    },
+    ConstantStringInit {
+        contents: string_view::of(c"microsecondsDisplay"),
+        index: RootIndex::KmicrosecondsDisplayString,
+    },
+    ConstantStringInit {
+        contents: string_view::of(c"millisecondsDisplay"),
+        index: RootIndex::KmillisecondsDisplayString,
+    },
+    ConstantStringInit { contents: string_view::of(c"min2"), index: RootIndex::Kmin2String },
+    ConstantStringInit { contents: string_view::of(c"minimalDays"), index: RootIndex::KminimalDaysString },
+    ConstantStringInit {
+        contents: string_view::of(c"minimumFractionDigits"),
+        index: RootIndex::KminimumFractionDigitsString,
+    },
+    ConstantStringInit {
+        contents: string_view::of(c"minimumIntegerDigits"),
+        index: RootIndex::KminimumIntegerDigitsString,
+    },
     ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"adoptText".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kadoptText_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"approximatelySign".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kapproximatelySign_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"baseName".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kbaseName_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"accounting".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kaccounting_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"breakType".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kbreakType_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"calendars".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcalendars_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"cardinal".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcardinal_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"caseFirst".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcaseFirst_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ceil".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kceil_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"compare".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcompare_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"collation".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcollation_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"collations".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcollations_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"compact".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcompact_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"compactDisplay".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcompactDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"currency".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcurrency_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"currencyDisplay".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcurrencyDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"currencySign".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcurrencySign_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dateStyle".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdateStyle_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dateTimeField".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdateTimeField_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dayPeriod".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdayPeriod_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"daysDisplay".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdaysDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"decimal".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdecimal_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dialect".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdialect_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"digital".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdigital_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"endRange".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kendRange_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"engineering".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kengineering_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"exceptZero".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kexceptZero_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"expand".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kexpand_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"exponentInteger".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kexponentInteger_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"exponentMinusSign".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kexponentMinusSign_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"exponentSeparator".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kexponentSeparator_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"fallback".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfallback_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"first".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfirst_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"firstDay".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfirstDay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"firstDayOfWeek".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfirstDayOfWeek_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"floor".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfloor_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"format".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kformat_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"formatMatcher".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kformatMatcher_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"fraction".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfraction_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"fractionalDigits".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfractionalDigits_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"fractionalSecond".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfractionalSecond_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"full".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfull_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"granularity".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgranularity_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"grapheme".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgrapheme_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"group".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgroup_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"h11".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kh11_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"h12".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kh12_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"h23".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kh23_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"h24".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kh24_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"halfCeil".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khalfCeil_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"halfEven".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khalfEven_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"halfExpand".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khalfExpand_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"halfFloor".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khalfFloor_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"halfTrunc".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khalfTrunc_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"hour12".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khour12_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"hourCycle".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khourCycle_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"hourCycles".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khourCycles_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"hoursDisplay".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khoursDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ideo".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kideo_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ignorePunctuation".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kignorePunctuation_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Invalid Date".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Invalid_Date_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"integer".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kinteger_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isWordLike".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisWordLike_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"kana".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kkana_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"language".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klanguage_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"languageDisplay".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klanguageDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"lessPrecision".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klessPrecision_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"letter".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kletter_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"list".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klist_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"literal".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kliteral_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"locale".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klocale_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"localeMatcher".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klocaleMatcher_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"loose".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kloose_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"lower".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klower_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ltr".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kltr_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"maximumFractionDigits".as_ptr(),
-            __size: 21,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmaximumFractionDigits_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"maximumSignificantDigits".as_ptr(),
-            __size: 24,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmaximumSignificantDigits_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"microsecondsDisplay".as_ptr(),
-            __size: 19,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmicrosecondsDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"millisecondsDisplay".as_ptr(),
-            __size: 19,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmillisecondsDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"min2".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmin2_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"minimalDays".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminimalDays_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"minimumFractionDigits".as_ptr(),
-            __size: 21,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminimumFractionDigits_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"minimumIntegerDigits".as_ptr(),
-            __size: 20,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminimumIntegerDigits_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"minimumSignificantDigits".as_ptr(),
-            __size: 24,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminimumSignificantDigits_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"-0".as_ptr(),
-            __size: 2,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminus_0,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"minusSign".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminusSign_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"minutesDisplay".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminutesDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"monthsDisplay".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmonthsDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"morePrecision".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmorePrecision_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"nan".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knan_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"nanosecondsDisplay".as_ptr(),
-            __size: 18,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knanosecondsDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"narrowSymbol".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knarrowSymbol_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"negative".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knegative_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"never".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knever_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"none".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knone_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"notation".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knotation_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"normal".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knormal_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"numberingSystem".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knumberingSystem_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"numberingSystems".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knumberingSystems_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"numeric".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knumeric_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ordinal".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kordinal_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"percentSign".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kpercentSign_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"plusSign".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kplusSign_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"quarter".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kquarter_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"region".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kregion_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"relatedYear".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::krelatedYear_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"roundingPriority".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kroundingPriority_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"rtl".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::krtl_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"scientific".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kscientific_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"secondsDisplay".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksecondsDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"segment".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksegment_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Segment Iterator".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::SegmentIterator_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Segments".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Segments_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"sensitivity".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksensitivity_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"sep".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksep_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"shared".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kshared_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"signDisplay".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksignDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"standard".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kstandard_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"startRange".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kstartRange_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"strict".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kstrict_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"stripIfInteger".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kstripIfInteger_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"style".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kstyle_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"term".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kterm_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"textInfo".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktextInfo_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"timeStyle".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktimeStyle_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"timeZones".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktimeZones_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"trailingZeroDisplay".as_ptr(),
-            __size: 19,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktrailingZeroDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"trunc".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktrunc_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"2-digit".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktwo_digit_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"type".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktype_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"unknown".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kunknown_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"upper".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kupper_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"usage".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kusage_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"useGrouping".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kuseGrouping_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"unitDisplay".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kunitDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"variants".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kvariants_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"weekday".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kweekday_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"weekend".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kweekend_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"weeksDisplay".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kweeksDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"weekInfo".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kweekInfo_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"yearName".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kyearName_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"yearsDisplay".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kyearsDisplay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: b"\0\0".as_ptr() as *const i8,
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_nul_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x01".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_soh_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x02".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_stx_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x03".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_etx_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x04".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_eot_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x05".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_enq_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x06".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_ack_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x07".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_bel_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x08".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_bs_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\t".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_ht_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\n".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_lf_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x0b".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_vt_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x0c".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_ff_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\r".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_cr_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x0e".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_so_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x0f".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_si_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x10".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_dle_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x11".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_dc1_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x12".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_dc2_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x13".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_dc3_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x14".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_dc4_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x15".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_nak_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x16".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_syn_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x17".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_etb_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x18".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_can_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x19".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_em_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x1a".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_sub_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x1b".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_esc_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x1c".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_fs_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x1d".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_gs_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x1e".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_rs_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x1f".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_us_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c" ".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kspace_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"!".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kexclamation_mark_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\"".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdouble_quotes_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"#".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khash_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"$".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdollar_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"%".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kpercent_sign_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"&".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kampersand_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"'".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksingle_quote_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"(".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kopen_parenthesis_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c")".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kclose_parenthesis_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"*".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kasterisk_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"+".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kplus_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c",".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcomma_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"-".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminus_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"/".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kslash_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"0".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kzero_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"1".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kone_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"2".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktwo_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"3".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kthree_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"4".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfour_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"5".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfive_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"6".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksix_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"7".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kseven_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"8".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::keight_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"9".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knine_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c":".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcolon_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c";".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksemicolon_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"<".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kless_than_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"=".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kequals_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c">".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgreater_than_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"?".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kquestion_mark_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"@".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kat_sign_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"A".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::A_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"B".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::B_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"C".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::C_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"D".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::D_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"E".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::E_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"F".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::F_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"G".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::G_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"H".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::H_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"I".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::I_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"J".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::J_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"K".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::K_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"L".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::L_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"M".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::M_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"N".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::N_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"O".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::O_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"P".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::P_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Q".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Q_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"R".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::R_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"S".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::S_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"T".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::T_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"U".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::U_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"V".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::V_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"W".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::W_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"X".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::X_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Y".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Y_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Z".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Z_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kopen_bracket_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\\".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kbackslash_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"]".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kclose_bracket_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"^".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcaret_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"_".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kunderscore_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"`".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kbacktick_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"a".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ka_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"b".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kb_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"c".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kc_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"d".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kd_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"e".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ke_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"f".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kf_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"g".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kg_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"h".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kh_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"i".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ki_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"j".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kj_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"k".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kk_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"l".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kl_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"m".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::km_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"n".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kn_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"o".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ko_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"p".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kp_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"q".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kq_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"r".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kr_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"s".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ks_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"t".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kt_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"u".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ku_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"v".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kv_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"w".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kw_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"x".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kx_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"y".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ky_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"z".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kz_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"{".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kopen_brace_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"|".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kpipe_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"}".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kclose_brace_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"~".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktilde_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x7f".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kascii_del_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x80".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_80_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x81".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_81_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x82".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_82_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x83".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_83_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x84".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_84_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x85".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_85_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x86".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_86_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x87".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_87_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x88".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_88_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x89".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_89_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x8a".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_8a_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x8b".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_8b_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x8c".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_8c_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x8d".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_8d_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x8e".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_8e_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x8f".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_8f_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x90".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_90_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x91".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_91_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x92".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_92_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x93".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_93_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x94".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_94_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x95".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_95_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x96".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_96_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x97".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_97_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x98".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_98_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x99".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_99_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x9a".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_9a_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x9b".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_9b_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x9c".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_9c_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x9d".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_9d_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x9e".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_9e_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\x9f".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_9f_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xa0".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_a0_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xa1".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_a1_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xa2".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_a2_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xa3".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_a3_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xa4".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_a4_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xa5".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_a5_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xa6".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_a6_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xa7".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_a7_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xa8".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_a8_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xa9".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_a9_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xaa".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_aa_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xab".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ab_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xac".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ac_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xad".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ad_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xae".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ae_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xaf".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_af_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xb0".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_b0_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xb1".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_b1_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xb2".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_b2_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xb3".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_b3_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xb4".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_b4_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xb5".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_b5_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xb6".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_b6_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xb7".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_b7_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xb8".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_b8_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xb9".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_b9_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xba".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ba_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xbb".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_bb_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xbc".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_bc_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xbd".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_bd_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xbe".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_be_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xbf".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_bf_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xc0".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_c0_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xc1".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_c1_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xc2".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_c2_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xc3".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_c3_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xc4".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_c4_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xc5".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_c5_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xc6".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_c6_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xc7".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_c7_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xc8".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_c8_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xc9".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_c9_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xca".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ca_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xcb".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_cb_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xcc".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_cc_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xcd".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_cd_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xce".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ce_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xcf".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_cf_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xd0".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_d0_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xd1".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_d1_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xd2".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_d2_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xd3".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_d3_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xd4".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_d4_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xd5".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_d5_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xd6".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_d6_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xd7".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_d7_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xd8".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_d8_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xd9".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_d9_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xda".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_da_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xdb".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_db_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xdc".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_dc_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xdd".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_dd_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xde".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_de_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xdf".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_df_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xe0".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_e0_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xe1".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_e1_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xe2".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_e2_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xe3".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_e3_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xe4".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_e4_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xe5".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_e5_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xe6".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_e6_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xe7".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_e7_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xe8".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_e8_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xe9".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_e9_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xea".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ea_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xeb".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_eb_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xec".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ec_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xed".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ed_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xee".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ee_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xef".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ef_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xf0".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_f0_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xf1".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_f1_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xf2".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_f2_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xf3".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_f3_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xf4".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_f4_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xf5".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_f5_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xf6".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_f6_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xf7".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_f7_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xf8".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_f8_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xf9".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_f9_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xfa".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_fa_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xfb".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_fb_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xfc".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_fc_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xfd".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_fd_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xfe".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_fe_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"\xff".as_ptr(),
-            __size: 1,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klatin1_ff_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"add".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kadd_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"AggregateError".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::AggregateError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"alphabet".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kalphabet_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"always".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kalways_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"anonymous".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kanonymous_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"apply".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kapply_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Arguments".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Arguments_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"arguments".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::karguments_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object Arguments]".as_ptr(),
-            __size: 18,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::karguments_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Array".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object Array]".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::karray_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ArrayBuffer".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ArrayBuffer_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Array Iterator".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ArrayIterator_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"as".as_ptr(),
-            __size: 2,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kas_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"assert".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kassert_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"async".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kasync_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"auto".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kauto_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"BigInt64Array".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::BigInt64Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"BigInt".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::BigInt_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"bigint".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kbigint_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"BigUint64Array".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::BigUint64Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"bind".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kbind_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"blank".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kblank_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Boolean".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Boolean_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"boolean".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kboolean_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object Boolean]".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kboolean_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"bound ".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kbound__string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"buffer".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kbuffer_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"byteLength".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kbyte_length_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"byteOffset".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kbyte_offset_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"calendar".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcalendar_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"calendarId".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcalendarId_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"calendarName".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcalendarName_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"callee".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcallee_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"caller".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcaller_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"cause".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcause_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"character".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcharacter_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"code".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcode_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"column".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcolumn_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"CompileError".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::CompileError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"<computed>".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcomputed_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"conjunction".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kconjunction_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"console".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kconsole_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"constrain".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kconstrain_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"construct".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kconstruct_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"current".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kcurrent_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Date".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Date_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object Date]".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdate_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dateAdd".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdateAdd_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dateFromFields".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdateFromFields_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dateUntil".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdateUntil_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"day".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kday_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dayOfWeek".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdayOfWeek_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dayOfYear".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdayOfYear_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"days".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdays_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"daysInMonth".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdaysInMonth_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"daysInWeek".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdaysInWeek_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"daysInYear".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdaysInYear_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"default".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdefault_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"defer".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdefer_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Deferred Module".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Deferred_Module_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"defineProperty".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdefineProperty_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"deleteProperty".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdeleteProperty_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"detached".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdetached_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"direction".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdirection_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"disambiguation".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdisambiguation_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"disjunction".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdisjunction_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"disposed".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdisposed_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"done".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdone_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".brand".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_brand_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".catch".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_catch_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".default".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_default_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".for".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_for_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".generator_object".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_generator_object_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".home_object".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_home_object_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".new.target".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_new_target_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".repl_result".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_repl_result_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".result".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_result_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".static_home_object".as_ptr(),
-            __size: 19,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_static_home_object_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".switch_tag".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_switch_tag_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c".this_function".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdot_this_function_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"dotAll".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kdotAll_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"element".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kelement_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"epochMilliseconds".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kepochMilliseconds_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"epochNanoseconds".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kepochNanoseconds_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"era".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kera_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"eraYear".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::keraYear_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Error".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Error_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"error".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kerror_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object Error]".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kerror_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"errors".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kerrors_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"eval".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::keval_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"EvalError".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::EvalError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"exception".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kexception_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"exec".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kexec_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"false".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfalse_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"fields".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfields_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"FinalizationRegistry".as_ptr(),
-            __size: 20,
-            _of: std::marker::PhantomData,
-        },
+        contents: string_view::of(c"minimumSignificantDigits"),
+        index: RootIndex::KminimumSignificantDigitsString,
+    },
+    ConstantStringInit { contents: string_view::of(c"-0"), index: RootIndex::Kminus0 },
+    ConstantStringInit { contents: string_view::of(c"minusSign"), index: RootIndex::KminusSignString },
+    ConstantStringInit { contents: string_view::of(c"minutesDisplay"), index: RootIndex::KminutesDisplayString },
+    ConstantStringInit { contents: string_view::of(c"monthsDisplay"), index: RootIndex::KmonthsDisplayString },
+    ConstantStringInit { contents: string_view::of(c"morePrecision"), index: RootIndex::KmorePrecisionString },
+    ConstantStringInit { contents: string_view::of(c"nan"), index: RootIndex::KnanString },
+    ConstantStringInit {
+        contents: string_view::of(c"nanosecondsDisplay"),
+        index: RootIndex::KnanosecondsDisplayString,
+    },
+    ConstantStringInit { contents: string_view::of(c"narrowSymbol"), index: RootIndex::KnarrowSymbolString },
+    ConstantStringInit { contents: string_view::of(c"negative"), index: RootIndex::KnegativeString },
+    ConstantStringInit { contents: string_view::of(c"never"), index: RootIndex::KneverString },
+    ConstantStringInit { contents: string_view::of(c"none"), index: RootIndex::KnoneString },
+    ConstantStringInit { contents: string_view::of(c"notation"), index: RootIndex::KnotationString },
+    ConstantStringInit { contents: string_view::of(c"normal"), index: RootIndex::KnormalString },
+    ConstantStringInit { contents: string_view::of(c"numberingSystem"), index: RootIndex::KnumberingSystemString },
+    ConstantStringInit { contents: string_view::of(c"numberingSystems"), index: RootIndex::KnumberingSystemsString },
+    ConstantStringInit { contents: string_view::of(c"numeric"), index: RootIndex::KnumericString },
+    ConstantStringInit { contents: string_view::of(c"ordinal"), index: RootIndex::KordinalString },
+    ConstantStringInit { contents: string_view::of(c"percentSign"), index: RootIndex::KpercentSignString },
+    ConstantStringInit { contents: string_view::of(c"plusSign"), index: RootIndex::KplusSignString },
+    ConstantStringInit { contents: string_view::of(c"quarter"), index: RootIndex::KquarterString },
+    ConstantStringInit { contents: string_view::of(c"region"), index: RootIndex::KregionString },
+    ConstantStringInit { contents: string_view::of(c"relatedYear"), index: RootIndex::KrelatedYearString },
+    ConstantStringInit { contents: string_view::of(c"roundingPriority"), index: RootIndex::KroundingPriorityString },
+    ConstantStringInit { contents: string_view::of(c"rtl"), index: RootIndex::KrtlString },
+    ConstantStringInit { contents: string_view::of(c"scientific"), index: RootIndex::KscientificString },
+    ConstantStringInit { contents: string_view::of(c"secondsDisplay"), index: RootIndex::KsecondsDisplayString },
+    ConstantStringInit { contents: string_view::of(c"segment"), index: RootIndex::KsegmentString },
+    ConstantStringInit { contents: string_view::of(c"Segment Iterator"), index: RootIndex::SegmentIterator_string },
+    ConstantStringInit { contents: string_view::of(c"Segments"), index: RootIndex::Segments_string },
+    ConstantStringInit { contents: string_view::of(c"sensitivity"), index: RootIndex::KsensitivityString },
+    ConstantStringInit { contents: string_view::of(c"sep"), index: RootIndex::KsepString },
+    ConstantStringInit { contents: string_view::of(c"shared"), index: RootIndex::KsharedString },
+    ConstantStringInit { contents: string_view::of(c"signDisplay"), index: RootIndex::KsignDisplayString },
+    ConstantStringInit { contents: string_view::of(c"standard"), index: RootIndex::KstandardString },
+    ConstantStringInit { contents: string_view::of(c"startRange"), index: RootIndex::KstartRangeString },
+    ConstantStringInit { contents: string_view::of(c"strict"), index: RootIndex::KstrictString },
+    ConstantStringInit { contents: string_view::of(c"stripIfInteger"), index: RootIndex::KstripIfIntegerString },
+    ConstantStringInit { contents: string_view::of(c"style"), index: RootIndex::KstyleString },
+    ConstantStringInit { contents: string_view::of(c"term"), index: RootIndex::KtermString },
+    ConstantStringInit { contents: string_view::of(c"textInfo"), index: RootIndex::KtextInfoString },
+    ConstantStringInit { contents: string_view::of(c"timeStyle"), index: RootIndex::KtimeStyleString },
+    ConstantStringInit { contents: string_view::of(c"timeZones"), index: RootIndex::KtimeZonesString },
+    ConstantStringInit {
+        contents: string_view::of(c"trailingZeroDisplay"),
+        index: RootIndex::KtrailingZeroDisplayString,
+    },
+    ConstantStringInit { contents: string_view::of(c"trunc"), index: RootIndex::KtruncString },
+    ConstantStringInit { contents: string_view::of(c"2-digit"), index: RootIndex::KtwoDigitString },
+    ConstantStringInit { contents: string_view::of(c"type"), index: RootIndex::KtypeString },
+    ConstantStringInit { contents: string_view::of(c"unknown"), index: RootIndex::KunknownString },
+    ConstantStringInit { contents: string_view::of(c"upper"), index: RootIndex::KupperString },
+    ConstantStringInit { contents: string_view::of(c"usage"), index: RootIndex::KusageString },
+    ConstantStringInit { contents: string_view::of(c"useGrouping"), index: RootIndex::KuseGroupingString },
+    ConstantStringInit { contents: string_view::of(c"unitDisplay"), index: RootIndex::KunitDisplayString },
+    ConstantStringInit { contents: string_view::of(c"variants"), index: RootIndex::KvariantsString },
+    ConstantStringInit { contents: string_view::of(c"weekday"), index: RootIndex::KweekdayString },
+    ConstantStringInit { contents: string_view::of(c"weekend"), index: RootIndex::KweekendString },
+    ConstantStringInit { contents: string_view::of(c"weeksDisplay"), index: RootIndex::KweeksDisplayString },
+    ConstantStringInit { contents: string_view::of(c"weekInfo"), index: RootIndex::KweekInfoString },
+    ConstantStringInit { contents: string_view::of(c"yearName"), index: RootIndex::KyearNameString },
+    ConstantStringInit { contents: string_view::of(c"yearsDisplay"), index: RootIndex::KyearsDisplayString },
+    ConstantStringInit {
+        contents: string_view { __data: b"\0\0".as_ptr() as *const i8, __size: 1, _of: std::marker::PhantomData },
+        index: RootIndex::KasciiNulString,
+    },
+    ConstantStringInit { contents: string_view::of(c"\x01"), index: RootIndex::KasciiSohString },
+    ConstantStringInit { contents: string_view::of(c"\x02"), index: RootIndex::KasciiStxString },
+    ConstantStringInit { contents: string_view::of(c"\x03"), index: RootIndex::KasciiEtxString },
+    ConstantStringInit { contents: string_view::of(c"\x04"), index: RootIndex::KasciiEotString },
+    ConstantStringInit { contents: string_view::of(c"\x05"), index: RootIndex::KasciiEnqString },
+    ConstantStringInit { contents: string_view::of(c"\x06"), index: RootIndex::KasciiAckString },
+    ConstantStringInit { contents: string_view::of(c"\x07"), index: RootIndex::KasciiBelString },
+    ConstantStringInit { contents: string_view::of(c"\x08"), index: RootIndex::KasciiBsString },
+    ConstantStringInit { contents: string_view::of(c"\t"), index: RootIndex::KasciiHtString },
+    ConstantStringInit { contents: string_view::of(c"\n"), index: RootIndex::KasciiLfString },
+    ConstantStringInit { contents: string_view::of(c"\x0b"), index: RootIndex::KasciiVtString },
+    ConstantStringInit { contents: string_view::of(c"\x0c"), index: RootIndex::KasciiFfString },
+    ConstantStringInit { contents: string_view::of(c"\r"), index: RootIndex::KasciiCrString },
+    ConstantStringInit { contents: string_view::of(c"\x0e"), index: RootIndex::KasciiSoString },
+    ConstantStringInit { contents: string_view::of(c"\x0f"), index: RootIndex::KasciiSiString },
+    ConstantStringInit { contents: string_view::of(c"\x10"), index: RootIndex::KasciiDleString },
+    ConstantStringInit { contents: string_view::of(c"\x11"), index: RootIndex::KasciiDc1String },
+    ConstantStringInit { contents: string_view::of(c"\x12"), index: RootIndex::KasciiDc2String },
+    ConstantStringInit { contents: string_view::of(c"\x13"), index: RootIndex::KasciiDc3String },
+    ConstantStringInit { contents: string_view::of(c"\x14"), index: RootIndex::KasciiDc4String },
+    ConstantStringInit { contents: string_view::of(c"\x15"), index: RootIndex::KasciiNakString },
+    ConstantStringInit { contents: string_view::of(c"\x16"), index: RootIndex::KasciiSynString },
+    ConstantStringInit { contents: string_view::of(c"\x17"), index: RootIndex::KasciiEtbString },
+    ConstantStringInit { contents: string_view::of(c"\x18"), index: RootIndex::KasciiCanString },
+    ConstantStringInit { contents: string_view::of(c"\x19"), index: RootIndex::KasciiEmString },
+    ConstantStringInit { contents: string_view::of(c"\x1a"), index: RootIndex::KasciiSubString },
+    ConstantStringInit { contents: string_view::of(c"\x1b"), index: RootIndex::KasciiEscString },
+    ConstantStringInit { contents: string_view::of(c"\x1c"), index: RootIndex::KasciiFsString },
+    ConstantStringInit { contents: string_view::of(c"\x1d"), index: RootIndex::KasciiGsString },
+    ConstantStringInit { contents: string_view::of(c"\x1e"), index: RootIndex::KasciiRsString },
+    ConstantStringInit { contents: string_view::of(c"\x1f"), index: RootIndex::KasciiUsString },
+    ConstantStringInit { contents: string_view::of(c" "), index: RootIndex::KspaceString },
+    ConstantStringInit { contents: string_view::of(c"!"), index: RootIndex::KexclamationMarkString },
+    ConstantStringInit { contents: string_view::of(c"\""), index: RootIndex::KdoubleQuotesString },
+    ConstantStringInit { contents: string_view::of(c"#"), index: RootIndex::KhashString },
+    ConstantStringInit { contents: string_view::of(c"$"), index: RootIndex::KdollarString },
+    ConstantStringInit { contents: string_view::of(c"%"), index: RootIndex::KpercentSignString_ },
+    ConstantStringInit { contents: string_view::of(c"&"), index: RootIndex::KampersandString },
+    ConstantStringInit { contents: string_view::of(c"'"), index: RootIndex::KsingleQuoteString },
+    ConstantStringInit { contents: string_view::of(c"("), index: RootIndex::KopenParenthesisString },
+    ConstantStringInit { contents: string_view::of(c")"), index: RootIndex::KcloseParenthesisString },
+    ConstantStringInit { contents: string_view::of(c"*"), index: RootIndex::KasteriskString },
+    ConstantStringInit { contents: string_view::of(c"+"), index: RootIndex::KplusString },
+    ConstantStringInit { contents: string_view::of(c","), index: RootIndex::KcommaString },
+    ConstantStringInit { contents: string_view::of(c"-"), index: RootIndex::KminusString },
+    ConstantStringInit { contents: string_view::of(c"."), index: RootIndex::KdotString },
+    ConstantStringInit { contents: string_view::of(c"/"), index: RootIndex::KslashString },
+    ConstantStringInit { contents: string_view::of(c"0"), index: RootIndex::KzeroString },
+    ConstantStringInit { contents: string_view::of(c"1"), index: RootIndex::KoneString },
+    ConstantStringInit { contents: string_view::of(c"2"), index: RootIndex::KtwoString },
+    ConstantStringInit { contents: string_view::of(c"3"), index: RootIndex::KthreeString },
+    ConstantStringInit { contents: string_view::of(c"4"), index: RootIndex::KfourString },
+    ConstantStringInit { contents: string_view::of(c"5"), index: RootIndex::KfiveString },
+    ConstantStringInit { contents: string_view::of(c"6"), index: RootIndex::KsixString },
+    ConstantStringInit { contents: string_view::of(c"7"), index: RootIndex::KsevenString },
+    ConstantStringInit { contents: string_view::of(c"8"), index: RootIndex::KeightString },
+    ConstantStringInit { contents: string_view::of(c"9"), index: RootIndex::KnineString },
+    ConstantStringInit { contents: string_view::of(c":"), index: RootIndex::KcolonString },
+    ConstantStringInit { contents: string_view::of(c";"), index: RootIndex::KsemicolonString },
+    ConstantStringInit { contents: string_view::of(c"<"), index: RootIndex::KlessThanString },
+    ConstantStringInit { contents: string_view::of(c"="), index: RootIndex::KequalsString },
+    ConstantStringInit { contents: string_view::of(c">"), index: RootIndex::KgreaterThanString },
+    ConstantStringInit { contents: string_view::of(c"?"), index: RootIndex::KquestionMarkString },
+    ConstantStringInit { contents: string_view::of(c"@"), index: RootIndex::KatSignString },
+    ConstantStringInit { contents: string_view::of(c"A"), index: RootIndex::A_string },
+    ConstantStringInit { contents: string_view::of(c"B"), index: RootIndex::B_string },
+    ConstantStringInit { contents: string_view::of(c"C"), index: RootIndex::C_string },
+    ConstantStringInit { contents: string_view::of(c"D"), index: RootIndex::D_string },
+    ConstantStringInit { contents: string_view::of(c"E"), index: RootIndex::E_string },
+    ConstantStringInit { contents: string_view::of(c"F"), index: RootIndex::F_string },
+    ConstantStringInit { contents: string_view::of(c"G"), index: RootIndex::G_string },
+    ConstantStringInit { contents: string_view::of(c"H"), index: RootIndex::H_string },
+    ConstantStringInit { contents: string_view::of(c"I"), index: RootIndex::I_string },
+    ConstantStringInit { contents: string_view::of(c"J"), index: RootIndex::J_string },
+    ConstantStringInit { contents: string_view::of(c"K"), index: RootIndex::K_string },
+    ConstantStringInit { contents: string_view::of(c"L"), index: RootIndex::L_string },
+    ConstantStringInit { contents: string_view::of(c"M"), index: RootIndex::M_string },
+    ConstantStringInit { contents: string_view::of(c"N"), index: RootIndex::N_string },
+    ConstantStringInit { contents: string_view::of(c"O"), index: RootIndex::O_string },
+    ConstantStringInit { contents: string_view::of(c"P"), index: RootIndex::P_string },
+    ConstantStringInit { contents: string_view::of(c"Q"), index: RootIndex::Q_string },
+    ConstantStringInit { contents: string_view::of(c"R"), index: RootIndex::R_string },
+    ConstantStringInit { contents: string_view::of(c"S"), index: RootIndex::S_string },
+    ConstantStringInit { contents: string_view::of(c"T"), index: RootIndex::T_string },
+    ConstantStringInit { contents: string_view::of(c"U"), index: RootIndex::U_string },
+    ConstantStringInit { contents: string_view::of(c"V"), index: RootIndex::V_string },
+    ConstantStringInit { contents: string_view::of(c"W"), index: RootIndex::W_string },
+    ConstantStringInit { contents: string_view::of(c"X"), index: RootIndex::X_string },
+    ConstantStringInit { contents: string_view::of(c"Y"), index: RootIndex::Y_string },
+    ConstantStringInit { contents: string_view::of(c"Z"), index: RootIndex::Z_string },
+    ConstantStringInit { contents: string_view::of(c"["), index: RootIndex::KopenBracketString },
+    ConstantStringInit { contents: string_view::of(c"\\"), index: RootIndex::KbackslashString },
+    ConstantStringInit { contents: string_view::of(c"]"), index: RootIndex::KcloseBracketString },
+    ConstantStringInit { contents: string_view::of(c"^"), index: RootIndex::KcaretString },
+    ConstantStringInit { contents: string_view::of(c"_"), index: RootIndex::KunderscoreString },
+    ConstantStringInit { contents: string_view::of(c"`"), index: RootIndex::KbacktickString },
+    ConstantStringInit { contents: string_view::of(c"a"), index: RootIndex::KaString },
+    ConstantStringInit { contents: string_view::of(c"b"), index: RootIndex::KbString },
+    ConstantStringInit { contents: string_view::of(c"c"), index: RootIndex::KcString },
+    ConstantStringInit { contents: string_view::of(c"d"), index: RootIndex::KdString },
+    ConstantStringInit { contents: string_view::of(c"e"), index: RootIndex::KeString },
+    ConstantStringInit { contents: string_view::of(c"f"), index: RootIndex::KfString },
+    ConstantStringInit { contents: string_view::of(c"g"), index: RootIndex::KgString },
+    ConstantStringInit { contents: string_view::of(c"h"), index: RootIndex::KhString },
+    ConstantStringInit { contents: string_view::of(c"i"), index: RootIndex::KiString },
+    ConstantStringInit { contents: string_view::of(c"j"), index: RootIndex::KjString },
+    ConstantStringInit { contents: string_view::of(c"k"), index: RootIndex::KkString },
+    ConstantStringInit { contents: string_view::of(c"l"), index: RootIndex::KlString },
+    ConstantStringInit { contents: string_view::of(c"m"), index: RootIndex::KmString },
+    ConstantStringInit { contents: string_view::of(c"n"), index: RootIndex::KnString },
+    ConstantStringInit { contents: string_view::of(c"o"), index: RootIndex::KoString },
+    ConstantStringInit { contents: string_view::of(c"p"), index: RootIndex::KpString },
+    ConstantStringInit { contents: string_view::of(c"q"), index: RootIndex::KqString },
+    ConstantStringInit { contents: string_view::of(c"r"), index: RootIndex::KrString },
+    ConstantStringInit { contents: string_view::of(c"s"), index: RootIndex::KsString },
+    ConstantStringInit { contents: string_view::of(c"t"), index: RootIndex::KtString },
+    ConstantStringInit { contents: string_view::of(c"u"), index: RootIndex::KuString },
+    ConstantStringInit { contents: string_view::of(c"v"), index: RootIndex::KvString },
+    ConstantStringInit { contents: string_view::of(c"w"), index: RootIndex::KwString },
+    ConstantStringInit { contents: string_view::of(c"x"), index: RootIndex::KxString },
+    ConstantStringInit { contents: string_view::of(c"y"), index: RootIndex::KyString },
+    ConstantStringInit { contents: string_view::of(c"z"), index: RootIndex::KzString },
+    ConstantStringInit { contents: string_view::of(c"{"), index: RootIndex::KopenBraceString },
+    ConstantStringInit { contents: string_view::of(c"|"), index: RootIndex::KpipeString },
+    ConstantStringInit { contents: string_view::of(c"}"), index: RootIndex::KcloseBraceString },
+    ConstantStringInit { contents: string_view::of(c"~"), index: RootIndex::KtildeString },
+    ConstantStringInit { contents: string_view::of(c"\x7f"), index: RootIndex::KasciiDelString },
+    ConstantStringInit { contents: string_view::of(c"\x80"), index: RootIndex::Klatin1_80String },
+    ConstantStringInit { contents: string_view::of(c"\x81"), index: RootIndex::Klatin1_81String },
+    ConstantStringInit { contents: string_view::of(c"\x82"), index: RootIndex::Klatin1_82String },
+    ConstantStringInit { contents: string_view::of(c"\x83"), index: RootIndex::Klatin1_83String },
+    ConstantStringInit { contents: string_view::of(c"\x84"), index: RootIndex::Klatin1_84String },
+    ConstantStringInit { contents: string_view::of(c"\x85"), index: RootIndex::Klatin1_85String },
+    ConstantStringInit { contents: string_view::of(c"\x86"), index: RootIndex::Klatin1_86String },
+    ConstantStringInit { contents: string_view::of(c"\x87"), index: RootIndex::Klatin1_87String },
+    ConstantStringInit { contents: string_view::of(c"\x88"), index: RootIndex::Klatin1_88String },
+    ConstantStringInit { contents: string_view::of(c"\x89"), index: RootIndex::Klatin1_89String },
+    ConstantStringInit { contents: string_view::of(c"\x8a"), index: RootIndex::Klatin1_8aString },
+    ConstantStringInit { contents: string_view::of(c"\x8b"), index: RootIndex::Klatin1_8bString },
+    ConstantStringInit { contents: string_view::of(c"\x8c"), index: RootIndex::Klatin1_8cString },
+    ConstantStringInit { contents: string_view::of(c"\x8d"), index: RootIndex::Klatin1_8dString },
+    ConstantStringInit { contents: string_view::of(c"\x8e"), index: RootIndex::Klatin1_8eString },
+    ConstantStringInit { contents: string_view::of(c"\x8f"), index: RootIndex::Klatin1_8fString },
+    ConstantStringInit { contents: string_view::of(c"\x90"), index: RootIndex::Klatin1_90String },
+    ConstantStringInit { contents: string_view::of(c"\x91"), index: RootIndex::Klatin1_91String },
+    ConstantStringInit { contents: string_view::of(c"\x92"), index: RootIndex::Klatin1_92String },
+    ConstantStringInit { contents: string_view::of(c"\x93"), index: RootIndex::Klatin1_93String },
+    ConstantStringInit { contents: string_view::of(c"\x94"), index: RootIndex::Klatin1_94String },
+    ConstantStringInit { contents: string_view::of(c"\x95"), index: RootIndex::Klatin1_95String },
+    ConstantStringInit { contents: string_view::of(c"\x96"), index: RootIndex::Klatin1_96String },
+    ConstantStringInit { contents: string_view::of(c"\x97"), index: RootIndex::Klatin1_97String },
+    ConstantStringInit { contents: string_view::of(c"\x98"), index: RootIndex::Klatin1_98String },
+    ConstantStringInit { contents: string_view::of(c"\x99"), index: RootIndex::Klatin1_99String },
+    ConstantStringInit { contents: string_view::of(c"\x9a"), index: RootIndex::Klatin1_9aString },
+    ConstantStringInit { contents: string_view::of(c"\x9b"), index: RootIndex::Klatin1_9bString },
+    ConstantStringInit { contents: string_view::of(c"\x9c"), index: RootIndex::Klatin1_9cString },
+    ConstantStringInit { contents: string_view::of(c"\x9d"), index: RootIndex::Klatin1_9dString },
+    ConstantStringInit { contents: string_view::of(c"\x9e"), index: RootIndex::Klatin1_9eString },
+    ConstantStringInit { contents: string_view::of(c"\x9f"), index: RootIndex::Klatin1_9fString },
+    ConstantStringInit { contents: string_view::of(c"\xa0"), index: RootIndex::Klatin1A0String },
+    ConstantStringInit { contents: string_view::of(c"\xa1"), index: RootIndex::Klatin1A1String },
+    ConstantStringInit { contents: string_view::of(c"\xa2"), index: RootIndex::Klatin1A2String },
+    ConstantStringInit { contents: string_view::of(c"\xa3"), index: RootIndex::Klatin1A3String },
+    ConstantStringInit { contents: string_view::of(c"\xa4"), index: RootIndex::Klatin1A4String },
+    ConstantStringInit { contents: string_view::of(c"\xa5"), index: RootIndex::Klatin1A5String },
+    ConstantStringInit { contents: string_view::of(c"\xa6"), index: RootIndex::Klatin1A6String },
+    ConstantStringInit { contents: string_view::of(c"\xa7"), index: RootIndex::Klatin1A7String },
+    ConstantStringInit { contents: string_view::of(c"\xa8"), index: RootIndex::Klatin1A8String },
+    ConstantStringInit { contents: string_view::of(c"\xa9"), index: RootIndex::Klatin1A9String },
+    ConstantStringInit { contents: string_view::of(c"\xaa"), index: RootIndex::Klatin1AaString },
+    ConstantStringInit { contents: string_view::of(c"\xab"), index: RootIndex::Klatin1AbString },
+    ConstantStringInit { contents: string_view::of(c"\xac"), index: RootIndex::Klatin1AcString },
+    ConstantStringInit { contents: string_view::of(c"\xad"), index: RootIndex::Klatin1AdString },
+    ConstantStringInit { contents: string_view::of(c"\xae"), index: RootIndex::Klatin1AeString },
+    ConstantStringInit { contents: string_view::of(c"\xaf"), index: RootIndex::Klatin1AfString },
+    ConstantStringInit { contents: string_view::of(c"\xb0"), index: RootIndex::Klatin1B0String },
+    ConstantStringInit { contents: string_view::of(c"\xb1"), index: RootIndex::Klatin1B1String },
+    ConstantStringInit { contents: string_view::of(c"\xb2"), index: RootIndex::Klatin1B2String },
+    ConstantStringInit { contents: string_view::of(c"\xb3"), index: RootIndex::Klatin1B3String },
+    ConstantStringInit { contents: string_view::of(c"\xb4"), index: RootIndex::Klatin1B4String },
+    ConstantStringInit { contents: string_view::of(c"\xb5"), index: RootIndex::Klatin1B5String },
+    ConstantStringInit { contents: string_view::of(c"\xb6"), index: RootIndex::Klatin1B6String },
+    ConstantStringInit { contents: string_view::of(c"\xb7"), index: RootIndex::Klatin1B7String },
+    ConstantStringInit { contents: string_view::of(c"\xb8"), index: RootIndex::Klatin1B8String },
+    ConstantStringInit { contents: string_view::of(c"\xb9"), index: RootIndex::Klatin1B9String },
+    ConstantStringInit { contents: string_view::of(c"\xba"), index: RootIndex::Klatin1BaString },
+    ConstantStringInit { contents: string_view::of(c"\xbb"), index: RootIndex::Klatin1BbString },
+    ConstantStringInit { contents: string_view::of(c"\xbc"), index: RootIndex::Klatin1BcString },
+    ConstantStringInit { contents: string_view::of(c"\xbd"), index: RootIndex::Klatin1BdString },
+    ConstantStringInit { contents: string_view::of(c"\xbe"), index: RootIndex::Klatin1BeString },
+    ConstantStringInit { contents: string_view::of(c"\xbf"), index: RootIndex::Klatin1BfString },
+    ConstantStringInit { contents: string_view::of(c"\xc0"), index: RootIndex::Klatin1C0String },
+    ConstantStringInit { contents: string_view::of(c"\xc1"), index: RootIndex::Klatin1C1String },
+    ConstantStringInit { contents: string_view::of(c"\xc2"), index: RootIndex::Klatin1C2String },
+    ConstantStringInit { contents: string_view::of(c"\xc3"), index: RootIndex::Klatin1C3String },
+    ConstantStringInit { contents: string_view::of(c"\xc4"), index: RootIndex::Klatin1C4String },
+    ConstantStringInit { contents: string_view::of(c"\xc5"), index: RootIndex::Klatin1C5String },
+    ConstantStringInit { contents: string_view::of(c"\xc6"), index: RootIndex::Klatin1C6String },
+    ConstantStringInit { contents: string_view::of(c"\xc7"), index: RootIndex::Klatin1C7String },
+    ConstantStringInit { contents: string_view::of(c"\xc8"), index: RootIndex::Klatin1C8String },
+    ConstantStringInit { contents: string_view::of(c"\xc9"), index: RootIndex::Klatin1C9String },
+    ConstantStringInit { contents: string_view::of(c"\xca"), index: RootIndex::Klatin1CaString },
+    ConstantStringInit { contents: string_view::of(c"\xcb"), index: RootIndex::Klatin1CbString },
+    ConstantStringInit { contents: string_view::of(c"\xcc"), index: RootIndex::Klatin1CcString },
+    ConstantStringInit { contents: string_view::of(c"\xcd"), index: RootIndex::Klatin1CdString },
+    ConstantStringInit { contents: string_view::of(c"\xce"), index: RootIndex::Klatin1CeString },
+    ConstantStringInit { contents: string_view::of(c"\xcf"), index: RootIndex::Klatin1CfString },
+    ConstantStringInit { contents: string_view::of(c"\xd0"), index: RootIndex::Klatin1D0String },
+    ConstantStringInit { contents: string_view::of(c"\xd1"), index: RootIndex::Klatin1D1String },
+    ConstantStringInit { contents: string_view::of(c"\xd2"), index: RootIndex::Klatin1D2String },
+    ConstantStringInit { contents: string_view::of(c"\xd3"), index: RootIndex::Klatin1D3String },
+    ConstantStringInit { contents: string_view::of(c"\xd4"), index: RootIndex::Klatin1D4String },
+    ConstantStringInit { contents: string_view::of(c"\xd5"), index: RootIndex::Klatin1D5String },
+    ConstantStringInit { contents: string_view::of(c"\xd6"), index: RootIndex::Klatin1D6String },
+    ConstantStringInit { contents: string_view::of(c"\xd7"), index: RootIndex::Klatin1D7String },
+    ConstantStringInit { contents: string_view::of(c"\xd8"), index: RootIndex::Klatin1D8String },
+    ConstantStringInit { contents: string_view::of(c"\xd9"), index: RootIndex::Klatin1D9String },
+    ConstantStringInit { contents: string_view::of(c"\xda"), index: RootIndex::Klatin1DaString },
+    ConstantStringInit { contents: string_view::of(c"\xdb"), index: RootIndex::Klatin1DbString },
+    ConstantStringInit { contents: string_view::of(c"\xdc"), index: RootIndex::Klatin1DcString },
+    ConstantStringInit { contents: string_view::of(c"\xdd"), index: RootIndex::Klatin1DdString },
+    ConstantStringInit { contents: string_view::of(c"\xde"), index: RootIndex::Klatin1DeString },
+    ConstantStringInit { contents: string_view::of(c"\xdf"), index: RootIndex::Klatin1DfString },
+    ConstantStringInit { contents: string_view::of(c"\xe0"), index: RootIndex::Klatin1E0String },
+    ConstantStringInit { contents: string_view::of(c"\xe1"), index: RootIndex::Klatin1E1String },
+    ConstantStringInit { contents: string_view::of(c"\xe2"), index: RootIndex::Klatin1E2String },
+    ConstantStringInit { contents: string_view::of(c"\xe3"), index: RootIndex::Klatin1E3String },
+    ConstantStringInit { contents: string_view::of(c"\xe4"), index: RootIndex::Klatin1E4String },
+    ConstantStringInit { contents: string_view::of(c"\xe5"), index: RootIndex::Klatin1E5String },
+    ConstantStringInit { contents: string_view::of(c"\xe6"), index: RootIndex::Klatin1E6String },
+    ConstantStringInit { contents: string_view::of(c"\xe7"), index: RootIndex::Klatin1E7String },
+    ConstantStringInit { contents: string_view::of(c"\xe8"), index: RootIndex::Klatin1E8String },
+    ConstantStringInit { contents: string_view::of(c"\xe9"), index: RootIndex::Klatin1E9String },
+    ConstantStringInit { contents: string_view::of(c"\xea"), index: RootIndex::Klatin1EaString },
+    ConstantStringInit { contents: string_view::of(c"\xeb"), index: RootIndex::Klatin1EbString },
+    ConstantStringInit { contents: string_view::of(c"\xec"), index: RootIndex::Klatin1EcString },
+    ConstantStringInit { contents: string_view::of(c"\xed"), index: RootIndex::Klatin1EdString },
+    ConstantStringInit { contents: string_view::of(c"\xee"), index: RootIndex::Klatin1EeString },
+    ConstantStringInit { contents: string_view::of(c"\xef"), index: RootIndex::Klatin1EfString },
+    ConstantStringInit { contents: string_view::of(c"\xf0"), index: RootIndex::Klatin1F0String },
+    ConstantStringInit { contents: string_view::of(c"\xf1"), index: RootIndex::Klatin1F1String },
+    ConstantStringInit { contents: string_view::of(c"\xf2"), index: RootIndex::Klatin1F2String },
+    ConstantStringInit { contents: string_view::of(c"\xf3"), index: RootIndex::Klatin1F3String },
+    ConstantStringInit { contents: string_view::of(c"\xf4"), index: RootIndex::Klatin1F4String },
+    ConstantStringInit { contents: string_view::of(c"\xf5"), index: RootIndex::Klatin1F5String },
+    ConstantStringInit { contents: string_view::of(c"\xf6"), index: RootIndex::Klatin1F6String },
+    ConstantStringInit { contents: string_view::of(c"\xf7"), index: RootIndex::Klatin1F7String },
+    ConstantStringInit { contents: string_view::of(c"\xf8"), index: RootIndex::Klatin1F8String },
+    ConstantStringInit { contents: string_view::of(c"\xf9"), index: RootIndex::Klatin1F9String },
+    ConstantStringInit { contents: string_view::of(c"\xfa"), index: RootIndex::Klatin1FaString },
+    ConstantStringInit { contents: string_view::of(c"\xfb"), index: RootIndex::Klatin1FbString },
+    ConstantStringInit { contents: string_view::of(c"\xfc"), index: RootIndex::Klatin1FcString },
+    ConstantStringInit { contents: string_view::of(c"\xfd"), index: RootIndex::Klatin1FdString },
+    ConstantStringInit { contents: string_view::of(c"\xfe"), index: RootIndex::Klatin1FeString },
+    ConstantStringInit { contents: string_view::of(c"\xff"), index: RootIndex::Klatin1FfString },
+    ConstantStringInit { contents: string_view::of(c"add"), index: RootIndex::KaddString },
+    ConstantStringInit { contents: string_view::of(c"AggregateError"), index: RootIndex::AggregateError_string },
+    ConstantStringInit { contents: string_view::of(c"alphabet"), index: RootIndex::KalphabetString },
+    ConstantStringInit { contents: string_view::of(c"always"), index: RootIndex::KalwaysString },
+    ConstantStringInit { contents: string_view::of(c"anonymous"), index: RootIndex::KanonymousString },
+    ConstantStringInit { contents: string_view::of(c"apply"), index: RootIndex::KapplyString },
+    ConstantStringInit { contents: string_view::of(c"Arguments"), index: RootIndex::Arguments_string },
+    ConstantStringInit { contents: string_view::of(c"arguments"), index: RootIndex::KargumentsString },
+    ConstantStringInit { contents: string_view::of(c"[object Arguments]"), index: RootIndex::KargumentsToString },
+    ConstantStringInit { contents: string_view::of(c"Array"), index: RootIndex::Array_string },
+    ConstantStringInit { contents: string_view::of(c"[object Array]"), index: RootIndex::KarrayToString },
+    ConstantStringInit { contents: string_view::of(c"ArrayBuffer"), index: RootIndex::ArrayBuffer_string },
+    ConstantStringInit { contents: string_view::of(c"Array Iterator"), index: RootIndex::ArrayIterator_string },
+    ConstantStringInit { contents: string_view::of(c"as"), index: RootIndex::KasString },
+    ConstantStringInit { contents: string_view::of(c"assert"), index: RootIndex::KassertString },
+    ConstantStringInit { contents: string_view::of(c"async"), index: RootIndex::KasyncString },
+    ConstantStringInit { contents: string_view::of(c"auto"), index: RootIndex::KautoString },
+    ConstantStringInit { contents: string_view::of(c"BigInt64Array"), index: RootIndex::BigInt64Array_string },
+    ConstantStringInit { contents: string_view::of(c"BigInt"), index: RootIndex::BigInt_string },
+    ConstantStringInit { contents: string_view::of(c"bigint"), index: RootIndex::KbigintString },
+    ConstantStringInit { contents: string_view::of(c"BigUint64Array"), index: RootIndex::BigUint64Array_string },
+    ConstantStringInit { contents: string_view::of(c"bind"), index: RootIndex::KbindString },
+    ConstantStringInit { contents: string_view::of(c"blank"), index: RootIndex::KblankString },
+    ConstantStringInit { contents: string_view::of(c"Boolean"), index: RootIndex::Boolean_string },
+    ConstantStringInit { contents: string_view::of(c"boolean"), index: RootIndex::KbooleanString },
+    ConstantStringInit { contents: string_view::of(c"[object Boolean]"), index: RootIndex::KbooleanToString },
+    ConstantStringInit { contents: string_view::of(c"bound "), index: RootIndex::KboundString },
+    ConstantStringInit { contents: string_view::of(c"buffer"), index: RootIndex::KbufferString },
+    ConstantStringInit { contents: string_view::of(c"byteLength"), index: RootIndex::KbyteLengthString },
+    ConstantStringInit { contents: string_view::of(c"byteOffset"), index: RootIndex::KbyteOffsetString },
+    ConstantStringInit { contents: string_view::of(c"calendar"), index: RootIndex::KcalendarString },
+    ConstantStringInit { contents: string_view::of(c"calendarId"), index: RootIndex::KcalendarIdString },
+    ConstantStringInit { contents: string_view::of(c"calendarName"), index: RootIndex::KcalendarNameString },
+    ConstantStringInit { contents: string_view::of(c"callee"), index: RootIndex::KcalleeString },
+    ConstantStringInit { contents: string_view::of(c"caller"), index: RootIndex::KcallerString },
+    ConstantStringInit { contents: string_view::of(c"cause"), index: RootIndex::KcauseString },
+    ConstantStringInit { contents: string_view::of(c"character"), index: RootIndex::KcharacterString },
+    ConstantStringInit { contents: string_view::of(c"code"), index: RootIndex::KcodeString },
+    ConstantStringInit { contents: string_view::of(c"column"), index: RootIndex::KcolumnString },
+    ConstantStringInit { contents: string_view::of(c"CompileError"), index: RootIndex::CompileError_string },
+    ConstantStringInit { contents: string_view::of(c"<computed>"), index: RootIndex::KcomputedString },
+    ConstantStringInit { contents: string_view::of(c"conjunction"), index: RootIndex::KconjunctionString },
+    ConstantStringInit { contents: string_view::of(c"console"), index: RootIndex::KconsoleString },
+    ConstantStringInit { contents: string_view::of(c"constrain"), index: RootIndex::KconstrainString },
+    ConstantStringInit { contents: string_view::of(c"construct"), index: RootIndex::KconstructString },
+    ConstantStringInit { contents: string_view::of(c"current"), index: RootIndex::KcurrentString },
+    ConstantStringInit { contents: string_view::of(c"Date"), index: RootIndex::Date_string },
+    ConstantStringInit { contents: string_view::of(c"[object Date]"), index: RootIndex::KdateToString },
+    ConstantStringInit { contents: string_view::of(c"dateAdd"), index: RootIndex::KdateAddString },
+    ConstantStringInit { contents: string_view::of(c"dateFromFields"), index: RootIndex::KdateFromFieldsString },
+    ConstantStringInit { contents: string_view::of(c"dateUntil"), index: RootIndex::KdateUntilString },
+    ConstantStringInit { contents: string_view::of(c"day"), index: RootIndex::KdayString },
+    ConstantStringInit { contents: string_view::of(c"dayOfWeek"), index: RootIndex::KdayOfWeekString },
+    ConstantStringInit { contents: string_view::of(c"dayOfYear"), index: RootIndex::KdayOfYearString },
+    ConstantStringInit { contents: string_view::of(c"days"), index: RootIndex::KdaysString },
+    ConstantStringInit { contents: string_view::of(c"daysInMonth"), index: RootIndex::KdaysInMonthString },
+    ConstantStringInit { contents: string_view::of(c"daysInWeek"), index: RootIndex::KdaysInWeekString },
+    ConstantStringInit { contents: string_view::of(c"daysInYear"), index: RootIndex::KdaysInYearString },
+    ConstantStringInit { contents: string_view::of(c"default"), index: RootIndex::KdefaultString },
+    ConstantStringInit { contents: string_view::of(c"defer"), index: RootIndex::KdeferString },
+    ConstantStringInit { contents: string_view::of(c"Deferred Module"), index: RootIndex::Deferred_Module_string },
+    ConstantStringInit { contents: string_view::of(c"defineProperty"), index: RootIndex::KdefinePropertyString },
+    ConstantStringInit { contents: string_view::of(c"deleteProperty"), index: RootIndex::KdeletePropertyString },
+    ConstantStringInit { contents: string_view::of(c"detached"), index: RootIndex::KdetachedString },
+    ConstantStringInit { contents: string_view::of(c"direction"), index: RootIndex::KdirectionString },
+    ConstantStringInit { contents: string_view::of(c"disambiguation"), index: RootIndex::KdisambiguationString },
+    ConstantStringInit { contents: string_view::of(c"disjunction"), index: RootIndex::KdisjunctionString },
+    ConstantStringInit { contents: string_view::of(c"disposed"), index: RootIndex::KdisposedString },
+    ConstantStringInit { contents: string_view::of(c"done"), index: RootIndex::KdoneString },
+    ConstantStringInit { contents: string_view::of(c".brand"), index: RootIndex::KdotBrandString },
+    ConstantStringInit { contents: string_view::of(c".catch"), index: RootIndex::KdotCatchString },
+    ConstantStringInit { contents: string_view::of(c".default"), index: RootIndex::KdotDefaultString },
+    ConstantStringInit { contents: string_view::of(c".for"), index: RootIndex::KdotForString },
+    ConstantStringInit { contents: string_view::of(c".generator_object"), index: RootIndex::KdotGeneratorObjectString },
+    ConstantStringInit { contents: string_view::of(c".home_object"), index: RootIndex::KdotHomeObjectString },
+    ConstantStringInit { contents: string_view::of(c".new.target"), index: RootIndex::KdotNewTargetString },
+    ConstantStringInit { contents: string_view::of(c".repl_result"), index: RootIndex::KdotReplResultString },
+    ConstantStringInit { contents: string_view::of(c".result"), index: RootIndex::KdotResultString },
+    ConstantStringInit {
+        contents: string_view::of(c".static_home_object"),
+        index: RootIndex::KdotStaticHomeObjectString,
+    },
+    ConstantStringInit { contents: string_view::of(c".switch_tag"), index: RootIndex::KdotSwitchTagString },
+    ConstantStringInit { contents: string_view::of(c".this_function"), index: RootIndex::KdotThisFunctionString },
+    ConstantStringInit { contents: string_view::of(c"dotAll"), index: RootIndex::KdotAllString },
+    ConstantStringInit { contents: string_view::of(c"element"), index: RootIndex::KelementString },
+    ConstantStringInit { contents: string_view::of(c"epochMilliseconds"), index: RootIndex::KepochMillisecondsString },
+    ConstantStringInit { contents: string_view::of(c"epochNanoseconds"), index: RootIndex::KepochNanosecondsString },
+    ConstantStringInit { contents: string_view::of(c"era"), index: RootIndex::KeraString },
+    ConstantStringInit { contents: string_view::of(c"eraYear"), index: RootIndex::KeraYearString },
+    ConstantStringInit { contents: string_view::of(c"Error"), index: RootIndex::Error_string },
+    ConstantStringInit { contents: string_view::of(c"error"), index: RootIndex::KerrorString },
+    ConstantStringInit { contents: string_view::of(c"[object Error]"), index: RootIndex::KerrorToString },
+    ConstantStringInit { contents: string_view::of(c"errors"), index: RootIndex::KerrorsString },
+    ConstantStringInit { contents: string_view::of(c"eval"), index: RootIndex::KevalString },
+    ConstantStringInit { contents: string_view::of(c"EvalError"), index: RootIndex::EvalError_string },
+    ConstantStringInit { contents: string_view::of(c"exception"), index: RootIndex::KexceptionString },
+    ConstantStringInit { contents: string_view::of(c"exec"), index: RootIndex::KexecString },
+    ConstantStringInit { contents: string_view::of(c"false"), index: RootIndex::KfalseString },
+    ConstantStringInit { contents: string_view::of(c"fields"), index: RootIndex::KfieldsString },
+    ConstantStringInit {
+        contents: string_view::of(c"FinalizationRegistry"),
         index: RootIndex::FinalizationRegistry_string,
     },
+    ConstantStringInit { contents: string_view::of(c"flags"), index: RootIndex::KflagsString },
+    ConstantStringInit { contents: string_view::of(c"Float16Array"), index: RootIndex::Float16Array_string },
+    ConstantStringInit { contents: string_view::of(c"Float32Array"), index: RootIndex::Float32Array_string },
+    ConstantStringInit { contents: string_view::of(c"Float64Array"), index: RootIndex::Float64Array_string },
     ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"flags".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kflags_string,
+        contents: string_view::of(c"fractionalSecondDigits"),
+        index: RootIndex::KfractionalSecondDigitsString,
+    },
+    ConstantStringInit { contents: string_view::of(c"from"), index: RootIndex::KfromString },
+    ConstantStringInit {
+        contents: string_view::of(c"function () { [native code] }"),
+        index: RootIndex::KfunctionNativeCodeString,
     },
     ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Float16Array".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Float16Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Float32Array".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Float32Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Float64Array".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Float64Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"fractionalSecondDigits".as_ptr(),
-            __size: 22,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfractionalSecondDigits_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"from".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfrom_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"function () { [native code] }".as_ptr(),
-            __size: 29,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfunction_native_code_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Function.prototype.apply".as_ptr(),
-            __size: 24,
-            _of: std::marker::PhantomData,
-        },
+        contents: string_view::of(c"Function.prototype.apply"),
         index: RootIndex::Function_prototype_apply_string,
     },
     ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Function.prototype.call".as_ptr(),
-            __size: 23,
-            _of: std::marker::PhantomData,
-        },
+        contents: string_view::of(c"Function.prototype.call"),
         index: RootIndex::Function_prototype_call_string,
     },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Function".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Function_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"function".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfunction_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object Function]".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kfunction_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Generator".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Generator_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"get ".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kget_space_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"get".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kget_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"getOffsetNanosecondsFor".as_ptr(),
-            __size: 23,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgetOffsetNanosecondsFor_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"getOwnPropertyDescriptor".as_ptr(),
-            __size: 24,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgetOwnPropertyDescriptor_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"getPossibleInstantsFor".as_ptr(),
-            __size: 22,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgetPossibleInstantsFor_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"getPrototypeOf".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgetPrototypeOf_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"getTimeZoneTransition".as_ptr(),
-            __size: 21,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgetTimeZoneTransition_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"global".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kglobal_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"globalThis".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kglobalThis_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"groups".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgroups_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"growable".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kgrowable_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"has".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khas_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"hasIndices".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khasIndices_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"hour".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khour_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"hours".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khours_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"hoursInDay".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::khoursInDay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"id".as_ptr(),
-            __size: 2,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kid_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ignoreCase".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kignoreCase_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"illegal access".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::killegal_access_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"illegal argument".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::killegal_argument_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"immutable".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kimmutable_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"index".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kindex_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"indices".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kindices_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Infinity".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Infinity_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"infinity".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kinfinity_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"inLeapYear".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kinLeapYear_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"input".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kinput_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"<instance_members_initializer>".as_ptr(),
-            __size: 30,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kinstance_members_initializer_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Int16Array".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Int16Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Int32Array".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Int32Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Int8Array".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Int8Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isExtensible".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisExtensible_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"iso8601".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kiso8601_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isoDay".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisoDay_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isoHour".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisoHour_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isoMicrosecond".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisoMicrosecond_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isoMillisecond".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisoMillisecond_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isoMinute".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisoMinute_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isoMonth".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisoMonth_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isoNanosecond".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisoNanosecond_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isoSecond".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisoSecond_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"isoYear".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kisoYear_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Iterator".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Iterator_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"jsMemoryEstimate".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kjsMemoryEstimate_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"jsMemoryRange".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kjsMemoryRange_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"keys".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kkeys_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"largestUnit".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klargestUnit_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"lastChunkHandling".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klast_chunk_handling_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"lastIndex".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klastIndex_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"let".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klet_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"line".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kline_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"linear".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klinear_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"LinkError".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::LinkError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"long".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::klong_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Map".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Map_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Map Iterator".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::MapIterator_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"maxByteLength".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmax_byte_length_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"medium".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmedium_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"mergeFields".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmergeFields_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"message".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmessage_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"meta".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmeta_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"microsecond".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmicrosecond_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"microseconds".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmicroseconds_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"millisecond".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmillisecond_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"milliseconds".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmilliseconds_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"-Infinity".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminus_Infinity_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"minute".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminute_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"minutes".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kminutes_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Module".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Module_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"month".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmonth_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"monthCode".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmonthCode_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"monthDayFromFields".as_ptr(),
-            __size: 18,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmonthDayFromFields_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"months".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmonths_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"monthsInYear".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmonthsInYear_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"multiline".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kmultiline_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"NaN".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::NaN_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"nanosecond".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knanosecond_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"nanoseconds".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knanoseconds_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"narrow".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knarrow_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"native".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knative_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"NFC".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::NFC_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"NFD".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::NFD_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"NFKC".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::NFKC_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"NFKD".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::NFKD_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"not-equal".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knot_equal_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"null".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knull_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object Null]".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knull_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Number".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Number_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"number".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knumber_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object Number]".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::knumber_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Object.prototype".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Object_prototype_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Object".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Object_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"object".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kobject_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object Object]".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kobject_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"offset".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::koffset_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"offsetNanoseconds".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::koffsetNanoseconds_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ok".as_ptr(),
-            __size: 2,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kok_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"other".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kother_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"overflow".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::koverflow_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ownKeys".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kownKeys_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"percent".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kpercent_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"plainDate".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kplainDate_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"plainTime".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kplainTime_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"position".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kposition_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"preventExtensions".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kpreventExtensions_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"#constructor".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kprivate_constructor_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Promise".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Promise_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"promise".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kpromise_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"__proto__".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kproto_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"proxy".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kproxy_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Proxy".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Proxy_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"(?:)".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kquery_colon_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"RangeError".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::RangeError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"rawJSON".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kraw_json_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"raw".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kraw_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"read".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kread_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ReferenceError".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ReferenceError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Reflect.get".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ReflectGet_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Reflect.has".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ReflectHas_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"RegExp".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::RegExp_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object RegExp]".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kregexp_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"reject".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kreject_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"relativeTo".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::krelativeTo_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"resizable".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kresizable_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ResizableArrayBuffer".as_ptr(),
-            __size: 20,
-            _of: std::marker::PhantomData,
-        },
+    ConstantStringInit { contents: string_view::of(c"Function"), index: RootIndex::Function_string },
+    ConstantStringInit { contents: string_view::of(c"function"), index: RootIndex::KfunctionString },
+    ConstantStringInit { contents: string_view::of(c"[object Function]"), index: RootIndex::KfunctionToString },
+    ConstantStringInit { contents: string_view::of(c"Generator"), index: RootIndex::Generator_string },
+    ConstantStringInit { contents: string_view::of(c"get "), index: RootIndex::KgetSpaceString },
+    ConstantStringInit { contents: string_view::of(c"get"), index: RootIndex::KgetString },
+    ConstantStringInit {
+        contents: string_view::of(c"getOffsetNanosecondsFor"),
+        index: RootIndex::KgetOffsetNanosecondsForString,
+    },
+    ConstantStringInit {
+        contents: string_view::of(c"getOwnPropertyDescriptor"),
+        index: RootIndex::KgetOwnPropertyDescriptorString,
+    },
+    ConstantStringInit {
+        contents: string_view::of(c"getPossibleInstantsFor"),
+        index: RootIndex::KgetPossibleInstantsForString,
+    },
+    ConstantStringInit { contents: string_view::of(c"getPrototypeOf"), index: RootIndex::KgetPrototypeOfString },
+    ConstantStringInit {
+        contents: string_view::of(c"getTimeZoneTransition"),
+        index: RootIndex::KgetTimeZoneTransitionString,
+    },
+    ConstantStringInit { contents: string_view::of(c"global"), index: RootIndex::KglobalString },
+    ConstantStringInit { contents: string_view::of(c"globalThis"), index: RootIndex::KglobalThisString },
+    ConstantStringInit { contents: string_view::of(c"groups"), index: RootIndex::KgroupsString },
+    ConstantStringInit { contents: string_view::of(c"growable"), index: RootIndex::KgrowableString },
+    ConstantStringInit { contents: string_view::of(c"has"), index: RootIndex::KhasString },
+    ConstantStringInit { contents: string_view::of(c"hasIndices"), index: RootIndex::KhasIndicesString },
+    ConstantStringInit { contents: string_view::of(c"hour"), index: RootIndex::KhourString },
+    ConstantStringInit { contents: string_view::of(c"hours"), index: RootIndex::KhoursString },
+    ConstantStringInit { contents: string_view::of(c"hoursInDay"), index: RootIndex::KhoursInDayString },
+    ConstantStringInit { contents: string_view::of(c"id"), index: RootIndex::KidString },
+    ConstantStringInit { contents: string_view::of(c"ignoreCase"), index: RootIndex::KignoreCaseString },
+    ConstantStringInit { contents: string_view::of(c"illegal access"), index: RootIndex::KillegalAccessString },
+    ConstantStringInit { contents: string_view::of(c"illegal argument"), index: RootIndex::KillegalArgumentString },
+    ConstantStringInit { contents: string_view::of(c"immutable"), index: RootIndex::KimmutableString },
+    ConstantStringInit { contents: string_view::of(c"index"), index: RootIndex::KindexString },
+    ConstantStringInit { contents: string_view::of(c"indices"), index: RootIndex::KindicesString },
+    ConstantStringInit { contents: string_view::of(c"Infinity"), index: RootIndex::Infinity_string },
+    ConstantStringInit { contents: string_view::of(c"infinity"), index: RootIndex::KinfinityString },
+    ConstantStringInit { contents: string_view::of(c"inLeapYear"), index: RootIndex::KinLeapYearString },
+    ConstantStringInit { contents: string_view::of(c"input"), index: RootIndex::KinputString },
+    ConstantStringInit {
+        contents: string_view::of(c"<instance_members_initializer>"),
+        index: RootIndex::KinstanceMembersInitializerString,
+    },
+    ConstantStringInit { contents: string_view::of(c"Int16Array"), index: RootIndex::Int16Array_string },
+    ConstantStringInit { contents: string_view::of(c"Int32Array"), index: RootIndex::Int32Array_string },
+    ConstantStringInit { contents: string_view::of(c"Int8Array"), index: RootIndex::Int8Array_string },
+    ConstantStringInit { contents: string_view::of(c"isExtensible"), index: RootIndex::KisExtensibleString },
+    ConstantStringInit { contents: string_view::of(c"iso8601"), index: RootIndex::Kiso8601String },
+    ConstantStringInit { contents: string_view::of(c"isoDay"), index: RootIndex::KisoDayString },
+    ConstantStringInit { contents: string_view::of(c"isoHour"), index: RootIndex::KisoHourString },
+    ConstantStringInit { contents: string_view::of(c"isoMicrosecond"), index: RootIndex::KisoMicrosecondString },
+    ConstantStringInit { contents: string_view::of(c"isoMillisecond"), index: RootIndex::KisoMillisecondString },
+    ConstantStringInit { contents: string_view::of(c"isoMinute"), index: RootIndex::KisoMinuteString },
+    ConstantStringInit { contents: string_view::of(c"isoMonth"), index: RootIndex::KisoMonthString },
+    ConstantStringInit { contents: string_view::of(c"isoNanosecond"), index: RootIndex::KisoNanosecondString },
+    ConstantStringInit { contents: string_view::of(c"isoSecond"), index: RootIndex::KisoSecondString },
+    ConstantStringInit { contents: string_view::of(c"isoYear"), index: RootIndex::KisoYearString },
+    ConstantStringInit { contents: string_view::of(c"Iterator"), index: RootIndex::Iterator_string },
+    ConstantStringInit { contents: string_view::of(c"jsMemoryEstimate"), index: RootIndex::KjsMemoryEstimateString },
+    ConstantStringInit { contents: string_view::of(c"jsMemoryRange"), index: RootIndex::KjsMemoryRangeString },
+    ConstantStringInit { contents: string_view::of(c"keys"), index: RootIndex::KkeysString },
+    ConstantStringInit { contents: string_view::of(c"largestUnit"), index: RootIndex::KlargestUnitString },
+    ConstantStringInit { contents: string_view::of(c"lastChunkHandling"), index: RootIndex::KlastChunkHandlingString },
+    ConstantStringInit { contents: string_view::of(c"lastIndex"), index: RootIndex::KlastIndexString },
+    ConstantStringInit { contents: string_view::of(c"let"), index: RootIndex::KletString },
+    ConstantStringInit { contents: string_view::of(c"line"), index: RootIndex::KlineString },
+    ConstantStringInit { contents: string_view::of(c"linear"), index: RootIndex::KlinearString },
+    ConstantStringInit { contents: string_view::of(c"LinkError"), index: RootIndex::LinkError_string },
+    ConstantStringInit { contents: string_view::of(c"long"), index: RootIndex::KlongString },
+    ConstantStringInit { contents: string_view::of(c"Map"), index: RootIndex::Map_string },
+    ConstantStringInit { contents: string_view::of(c"Map Iterator"), index: RootIndex::MapIterator_string },
+    ConstantStringInit { contents: string_view::of(c"maxByteLength"), index: RootIndex::KmaxByteLengthString },
+    ConstantStringInit { contents: string_view::of(c"medium"), index: RootIndex::KmediumString },
+    ConstantStringInit { contents: string_view::of(c"mergeFields"), index: RootIndex::KmergeFieldsString },
+    ConstantStringInit { contents: string_view::of(c"message"), index: RootIndex::KmessageString },
+    ConstantStringInit { contents: string_view::of(c"meta"), index: RootIndex::KmetaString },
+    ConstantStringInit { contents: string_view::of(c"microsecond"), index: RootIndex::KmicrosecondString },
+    ConstantStringInit { contents: string_view::of(c"microseconds"), index: RootIndex::KmicrosecondsString },
+    ConstantStringInit { contents: string_view::of(c"millisecond"), index: RootIndex::KmillisecondString },
+    ConstantStringInit { contents: string_view::of(c"milliseconds"), index: RootIndex::KmillisecondsString },
+    ConstantStringInit { contents: string_view::of(c"-Infinity"), index: RootIndex::KminusInfinityString },
+    ConstantStringInit { contents: string_view::of(c"minute"), index: RootIndex::KminuteString },
+    ConstantStringInit { contents: string_view::of(c"minutes"), index: RootIndex::KminutesString },
+    ConstantStringInit { contents: string_view::of(c"Module"), index: RootIndex::Module_string },
+    ConstantStringInit { contents: string_view::of(c"month"), index: RootIndex::KmonthString },
+    ConstantStringInit { contents: string_view::of(c"monthCode"), index: RootIndex::KmonthCodeString },
+    ConstantStringInit {
+        contents: string_view::of(c"monthDayFromFields"),
+        index: RootIndex::KmonthDayFromFieldsString,
+    },
+    ConstantStringInit { contents: string_view::of(c"months"), index: RootIndex::KmonthsString },
+    ConstantStringInit { contents: string_view::of(c"monthsInYear"), index: RootIndex::KmonthsInYearString },
+    ConstantStringInit { contents: string_view::of(c"multiline"), index: RootIndex::KmultilineString },
+    ConstantStringInit { contents: string_view::of(c"NaN"), index: RootIndex::NaN_string },
+    ConstantStringInit { contents: string_view::of(c"nanosecond"), index: RootIndex::KnanosecondString },
+    ConstantStringInit { contents: string_view::of(c"nanoseconds"), index: RootIndex::KnanosecondsString },
+    ConstantStringInit { contents: string_view::of(c"narrow"), index: RootIndex::KnarrowString },
+    ConstantStringInit { contents: string_view::of(c"native"), index: RootIndex::KnativeString },
+    ConstantStringInit { contents: string_view::of(c"NFC"), index: RootIndex::NFC_string },
+    ConstantStringInit { contents: string_view::of(c"NFD"), index: RootIndex::NFD_string },
+    ConstantStringInit { contents: string_view::of(c"NFKC"), index: RootIndex::NFKC_string },
+    ConstantStringInit { contents: string_view::of(c"NFKD"), index: RootIndex::NFKD_string },
+    ConstantStringInit { contents: string_view::of(c"not-equal"), index: RootIndex::KnotEqualString },
+    ConstantStringInit { contents: string_view::of(c"null"), index: RootIndex::KnullString },
+    ConstantStringInit { contents: string_view::of(c"[object Null]"), index: RootIndex::KnullToString },
+    ConstantStringInit { contents: string_view::of(c"Number"), index: RootIndex::Number_string },
+    ConstantStringInit { contents: string_view::of(c"number"), index: RootIndex::KnumberString },
+    ConstantStringInit { contents: string_view::of(c"[object Number]"), index: RootIndex::KnumberToString },
+    ConstantStringInit { contents: string_view::of(c"Object.prototype"), index: RootIndex::Object_prototype_string },
+    ConstantStringInit { contents: string_view::of(c"Object"), index: RootIndex::Object_string },
+    ConstantStringInit { contents: string_view::of(c"object"), index: RootIndex::KobjectString },
+    ConstantStringInit { contents: string_view::of(c"[object Object]"), index: RootIndex::KobjectToString },
+    ConstantStringInit { contents: string_view::of(c"offset"), index: RootIndex::KoffsetString },
+    ConstantStringInit { contents: string_view::of(c"offsetNanoseconds"), index: RootIndex::KoffsetNanosecondsString },
+    ConstantStringInit { contents: string_view::of(c"ok"), index: RootIndex::KokString },
+    ConstantStringInit { contents: string_view::of(c"other"), index: RootIndex::KotherString },
+    ConstantStringInit { contents: string_view::of(c"overflow"), index: RootIndex::KoverflowString },
+    ConstantStringInit { contents: string_view::of(c"ownKeys"), index: RootIndex::KownKeysString },
+    ConstantStringInit { contents: string_view::of(c"percent"), index: RootIndex::KpercentString },
+    ConstantStringInit { contents: string_view::of(c"plainDate"), index: RootIndex::KplainDateString },
+    ConstantStringInit { contents: string_view::of(c"plainTime"), index: RootIndex::KplainTimeString },
+    ConstantStringInit { contents: string_view::of(c"position"), index: RootIndex::KpositionString },
+    ConstantStringInit { contents: string_view::of(c"preventExtensions"), index: RootIndex::KpreventExtensionsString },
+    ConstantStringInit { contents: string_view::of(c"#constructor"), index: RootIndex::KprivateConstructorString },
+    ConstantStringInit { contents: string_view::of(c"Promise"), index: RootIndex::Promise_string },
+    ConstantStringInit { contents: string_view::of(c"promise"), index: RootIndex::KpromiseString },
+    ConstantStringInit { contents: string_view::of(c"__proto__"), index: RootIndex::KprotoString },
+    ConstantStringInit { contents: string_view::of(c"proxy"), index: RootIndex::KproxyString },
+    ConstantStringInit { contents: string_view::of(c"Proxy"), index: RootIndex::Proxy_string },
+    ConstantStringInit { contents: string_view::of(c"(?:)"), index: RootIndex::KqueryColonString },
+    ConstantStringInit { contents: string_view::of(c"RangeError"), index: RootIndex::RangeError_string },
+    ConstantStringInit { contents: string_view::of(c"rawJSON"), index: RootIndex::KrawJsonString },
+    ConstantStringInit { contents: string_view::of(c"raw"), index: RootIndex::KrawString },
+    ConstantStringInit { contents: string_view::of(c"read"), index: RootIndex::KreadString },
+    ConstantStringInit { contents: string_view::of(c"ReferenceError"), index: RootIndex::ReferenceError_string },
+    ConstantStringInit { contents: string_view::of(c"Reflect.get"), index: RootIndex::ReflectGet_string },
+    ConstantStringInit { contents: string_view::of(c"Reflect.has"), index: RootIndex::ReflectHas_string },
+    ConstantStringInit { contents: string_view::of(c"RegExp"), index: RootIndex::RegExp_string },
+    ConstantStringInit { contents: string_view::of(c"[object RegExp]"), index: RootIndex::KregexpToString },
+    ConstantStringInit { contents: string_view::of(c"reject"), index: RootIndex::KrejectString },
+    ConstantStringInit { contents: string_view::of(c"relativeTo"), index: RootIndex::KrelativeToString },
+    ConstantStringInit { contents: string_view::of(c"resizable"), index: RootIndex::KresizableString },
+    ConstantStringInit {
+        contents: string_view::of(c"ResizableArrayBuffer"),
         index: RootIndex::ResizableArrayBuffer_string,
     },
+    ConstantStringInit { contents: string_view::of(c"return"), index: RootIndex::KreturnString },
+    ConstantStringInit { contents: string_view::of(c"revoke"), index: RootIndex::KrevokeString },
+    ConstantStringInit { contents: string_view::of(c"roundingIncrement"), index: RootIndex::KroundingIncrementString },
+    ConstantStringInit { contents: string_view::of(c"roundingMode"), index: RootIndex::KroundingModeString },
+    ConstantStringInit { contents: string_view::of(c"RuntimeError"), index: RootIndex::RuntimeError_string },
+    ConstantStringInit { contents: string_view::of(c"Script"), index: RootIndex::Script_string },
+    ConstantStringInit { contents: string_view::of(c"script"), index: RootIndex::KscriptString },
+    ConstantStringInit { contents: string_view::of(c"second"), index: RootIndex::KsecondString },
+    ConstantStringInit { contents: string_view::of(c"seconds"), index: RootIndex::KsecondsString },
+    ConstantStringInit { contents: string_view::of(c"sentence"), index: RootIndex::KsentenceString },
+    ConstantStringInit { contents: string_view::of(c"set "), index: RootIndex::KsetSpaceString },
+    ConstantStringInit { contents: string_view::of(c"Set"), index: RootIndex::Set_string },
+    ConstantStringInit { contents: string_view::of(c"set"), index: RootIndex::KsetString },
+    ConstantStringInit { contents: string_view::of(c"Set Iterator"), index: RootIndex::SetIterator_string },
+    ConstantStringInit { contents: string_view::of(c"setPrototypeOf"), index: RootIndex::KsetPrototypeOfString },
+    ConstantStringInit { contents: string_view::of(c"ShadowRealm"), index: RootIndex::ShadowRealm_string },
+    ConstantStringInit { contents: string_view::of(c"SharedArrayBuffer"), index: RootIndex::SharedArrayBuffer_string },
+    ConstantStringInit { contents: string_view::of(c"short"), index: RootIndex::KshortString },
+    ConstantStringInit { contents: string_view::of(c"sign"), index: RootIndex::KsignString },
+    ConstantStringInit { contents: string_view::of(c"size"), index: RootIndex::KsizeString },
+    ConstantStringInit { contents: string_view::of(c"smallestUnit"), index: RootIndex::KsmallestUnitString },
+    ConstantStringInit { contents: string_view::of(c"source"), index: RootIndex::KsourceString },
+    ConstantStringInit { contents: string_view::of(c"sourceText"), index: RootIndex::KsourceTextString },
+    ConstantStringInit { contents: string_view::of(c"stack"), index: RootIndex::KstackString },
+    ConstantStringInit { contents: string_view::of(c"stackTraceLimit"), index: RootIndex::KstackTraceLimitString },
     ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"return".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kreturn_string,
+        contents: string_view::of(c"<static_initializer>"),
+        index: RootIndex::KstaticInitializerString,
     },
+    ConstantStringInit { contents: string_view::of(c"sticky"), index: RootIndex::KstickyString },
+    ConstantStringInit { contents: string_view::of(c"String"), index: RootIndex::String_string },
+    ConstantStringInit { contents: string_view::of(c"string"), index: RootIndex::KstringString },
+    ConstantStringInit { contents: string_view::of(c"[object String]"), index: RootIndex::KstringToString },
+    ConstantStringInit { contents: string_view::of(c"suppressed"), index: RootIndex::KsuppressedString },
+    ConstantStringInit { contents: string_view::of(c"SuppressedError"), index: RootIndex::SuppressedError_string },
+    ConstantStringInit { contents: string_view::of(c"SuspendError"), index: RootIndex::SuspendError_string },
+    ConstantStringInit { contents: string_view::of(c"Symbol.iterator"), index: RootIndex::Symbol_iterator_string },
+    ConstantStringInit { contents: string_view::of(c"Symbol.matchAll"), index: RootIndex::Symbol_match_all_string },
+    ConstantStringInit { contents: string_view::of(c"Symbol.replace"), index: RootIndex::Symbol_replace_string },
+    ConstantStringInit { contents: string_view::of(c"[Symbol.species]"), index: RootIndex::KsymbolSpeciesString },
+    ConstantStringInit { contents: string_view::of(c"Symbol.species"), index: RootIndex::Symbol_species_string },
+    ConstantStringInit { contents: string_view::of(c"Symbol.split"), index: RootIndex::Symbol_split_string },
+    ConstantStringInit { contents: string_view::of(c"Symbol"), index: RootIndex::Symbol_string },
+    ConstantStringInit { contents: string_view::of(c"symbol"), index: RootIndex::KsymbolString },
+    ConstantStringInit { contents: string_view::of(c"SyntaxError"), index: RootIndex::SyntaxError_string },
+    ConstantStringInit { contents: string_view::of(c"target"), index: RootIndex::KtargetString },
+    ConstantStringInit { contents: string_view::of(c"this"), index: RootIndex::KthisString },
+    ConstantStringInit { contents: string_view::of(c"throw"), index: RootIndex::KthrowString },
+    ConstantStringInit { contents: string_view::of(c"timed-out"), index: RootIndex::KtimedOutString },
+    ConstantStringInit { contents: string_view::of(c"timeZone"), index: RootIndex::KtimeZoneString },
+    ConstantStringInit { contents: string_view::of(c"timeZoneId"), index: RootIndex::KtimeZoneIdString },
+    ConstantStringInit { contents: string_view::of(c"timeZoneName"), index: RootIndex::KtimeZoneNameString },
+    ConstantStringInit { contents: string_view::of(c"toJSON"), index: RootIndex::KtoJSONString },
+    ConstantStringInit { contents: string_view::of(c"toString"), index: RootIndex::KtoStringString },
+    ConstantStringInit { contents: string_view::of(c"total"), index: RootIndex::KtotalString },
+    ConstantStringInit { contents: string_view::of(c"true"), index: RootIndex::KtrueString },
     ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"revoke".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::krevoke_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"roundingIncrement".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kroundingIncrement_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"roundingMode".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kroundingMode_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"RuntimeError".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::RuntimeError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Script".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Script_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"script".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kscript_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"second".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksecond_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"seconds".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kseconds_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"sentence".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksentence_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"set ".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kset_space_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Set".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Set_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"set".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kset_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Set Iterator".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::SetIterator_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"setPrototypeOf".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksetPrototypeOf_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ShadowRealm".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ShadowRealm_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"SharedArrayBuffer".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::SharedArrayBuffer_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"short".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kshort_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"sign".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksign_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"size".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksize_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"smallestUnit".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksmallestUnit_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"source".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksource_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"sourceText".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksourceText_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"stack".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kstack_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"stackTraceLimit".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kstackTraceLimit_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"<static_initializer>".as_ptr(),
-            __size: 20,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kstatic_initializer_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"sticky".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksticky_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"String".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::String_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"string".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kstring_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object String]".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kstring_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"suppressed".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksuppressed_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"SuppressedError".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::SuppressedError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"SuspendError".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::SuspendError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Symbol.iterator".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Symbol_iterator_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Symbol.matchAll".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Symbol_match_all_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Symbol.replace".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Symbol_replace_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[Symbol.species]".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksymbol_species_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Symbol.species".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Symbol_species_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Symbol.split".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Symbol_split_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Symbol".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Symbol_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"symbol".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ksymbol_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"SyntaxError".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::SyntaxError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"target".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktarget_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"this".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kthis_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"throw".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kthrow_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"timed-out".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktimed_out_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"timeZone".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktimeZone_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"timeZoneId".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktimeZoneId_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"timeZoneName".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktimeZoneName_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"toJSON".as_ptr(),
-            __size: 6,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktoJSON_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"toString".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktoString_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"total".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktotal_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"true".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::ktrue_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"get TypedArray.prototype.length".as_ptr(),
-            __size: 31,
-            _of: std::marker::PhantomData,
-        },
+        contents: string_view::of(c"get TypedArray.prototype.length"),
         index: RootIndex::TypedArrayLength_string,
     },
+    ConstantStringInit { contents: string_view::of(c"TypeError"), index: RootIndex::TypeError_string },
+    ConstantStringInit { contents: string_view::of(c"Uint16Array"), index: RootIndex::Uint16Array_string },
+    ConstantStringInit { contents: string_view::of(c"Uint32Array"), index: RootIndex::Uint32Array_string },
+    ConstantStringInit { contents: string_view::of(c"Uint8Array"), index: RootIndex::Uint8Array_string },
+    ConstantStringInit { contents: string_view::of(c"Uint8ClampedArray"), index: RootIndex::Uint8ClampedArray_string },
+    ConstantStringInit { contents: string_view::of(c"undefined"), index: RootIndex::KundefinedString },
+    ConstantStringInit { contents: string_view::of(c"[object Undefined]"), index: RootIndex::KundefinedToString },
+    ConstantStringInit { contents: string_view::of(c"unicode"), index: RootIndex::KunicodeString },
+    ConstantStringInit { contents: string_view::of(c"unicodeSets"), index: RootIndex::KunicodeSetsString },
+    ConstantStringInit { contents: string_view::of(c"unit"), index: RootIndex::KunitString },
+    ConstantStringInit { contents: string_view::of(c"URIError"), index: RootIndex::URIError_string },
+    ConstantStringInit { contents: string_view::of(c"UTC"), index: RootIndex::UTC_string },
+    ConstantStringInit { contents: string_view::of(c"WeakMap"), index: RootIndex::WeakMap_string },
+    ConstantStringInit { contents: string_view::of(c"WeakRef"), index: RootIndex::WeakRef_string },
+    ConstantStringInit { contents: string_view::of(c"WeakSet"), index: RootIndex::WeakSet_string },
     ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TypeError".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::TypeError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Uint16Array".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Uint16Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Uint32Array".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Uint32Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Uint8Array".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Uint8Array_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Uint8ClampedArray".as_ptr(),
-            __size: 17,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::Uint8ClampedArray_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"undefined".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kundefined_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"[object Undefined]".as_ptr(),
-            __size: 18,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kundefined_to_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"unicode".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kunicode_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"unicodeSets".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kunicodeSets_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"unit".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kunit_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"URIError".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::URIError_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"UTC".as_ptr(),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::UTC_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"WeakMap".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::WeakMap_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"WeakRef".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::WeakRef_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"WeakSet".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::WeakSet_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"WebAssembly.Exception".as_ptr(),
-            __size: 21,
-            _of: std::marker::PhantomData,
-        },
+        contents: string_view::of(c"WebAssembly.Exception"),
         index: RootIndex::WebAssemblyException_string,
     },
+    ConstantStringInit { contents: string_view::of(c"WebAssembly.Module"), index: RootIndex::WebAssemblyModule_string },
+    ConstantStringInit { contents: string_view::of(c"week"), index: RootIndex::KweekString },
+    ConstantStringInit { contents: string_view::of(c"weekOfYear"), index: RootIndex::KweekOfYearString },
+    ConstantStringInit { contents: string_view::of(c"weeks"), index: RootIndex::KweeksString },
+    ConstantStringInit { contents: string_view::of(c"with"), index: RootIndex::KwithString },
+    ConstantStringInit { contents: string_view::of(c"word"), index: RootIndex::KwordString },
+    ConstantStringInit { contents: string_view::of(c"written"), index: RootIndex::KwrittenString },
+    ConstantStringInit { contents: string_view::of(c"year"), index: RootIndex::KyearString },
     ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"WebAssembly.Module".as_ptr(),
-            __size: 18,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::WebAssemblyModule_string,
+        contents: string_view::of(c"yearMonthFromFields"),
+        index: RootIndex::KyearMonthFromFieldsString,
     },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"week".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kweek_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"weekOfYear".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kweekOfYear_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"weeks".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kweeks_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"with".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kwith_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"word".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kword_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"written".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kwritten_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"year".as_ptr(),
-            __size: 4,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kyear_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"yearMonthFromFields".as_ptr(),
-            __size: 19,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kyearMonthFromFields_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"yearOfWeek".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kyearOfWeek_string,
-    },
-    ConstantStringInit {
-        contents: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"years".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        },
-        index: RootIndex::kyears_string,
-    },
+    ConstantStringInit { contents: string_view::of(c"yearOfWeek"), index: RootIndex::KyearOfWeekString },
+    ConstantStringInit { contents: string_view::of(c"years"), index: RootIndex::KyearsString },
 ]);
 
 #[repr(C)]
@@ -5969,10 +1003,7 @@ pub struct StringTypeInit {
 }
 
 pub static STRING_TYPE_TABLE: rt::Const<initializer_list<StringTypeInit>> =
-    rt::Const::new(initializer_list::<StringTypeInit> {
-        __begin: STRING_TYPE_TABLE_VALUE.p() as *const StringTypeInit,
-        __size: 24,
-    });
+    rt::Const::new(initializer_list::<StringTypeInit>::of(STRING_TYPE_TABLE_VALUE.p()));
 
 pub static STRING_TYPE_TABLE_VALUE: rt::Const<[StringTypeInit; 24]> = rt::Const::new([
     StringTypeInit {
@@ -6111,125 +1142,262 @@ pub unsafe fn is_important_struct(type_: InstanceType) -> bool {
 }
 
 pub static STRUCT_TABLE: rt::Const<initializer_list<StructInit>> =
-    rt::Const::new(initializer_list::<StructInit> { __begin: STRUCT_TABLE_VALUE.p() as *const StructInit, __size: 49 });
+    rt::Const::new(initializer_list::<StructInit>::of(STRUCT_TABLE_VALUE.p()));
 
 pub static STRUCT_TABLE_VALUE: rt::Const<[StructInit; 49]> = rt::Const::new([
     StructInit {
         type_: instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE,
-        size: 24,
+        size: size_of::<PromiseFulfillReactionJobTask>() as i32,
         index: RootIndex::PromiseFulfillReactionJobTaskMap,
     },
     StructInit {
         type_: instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE,
-        size: 24,
+        size: size_of::<PromiseRejectReactionJobTask>() as i32,
         index: RootIndex::PromiseRejectReactionJobTaskMap,
     },
-    StructInit { type_: instance_types::ASYNC_RESUME_TASK_TYPE, size: 20, index: RootIndex::AsyncResumeTaskMap },
-    StructInit { type_: instance_types::CALLABLE_TASK_TYPE, size: 16, index: RootIndex::CallableTaskMap },
-    StructInit { type_: instance_types::CALLBACK_TASK_TYPE, size: 16, index: RootIndex::CallbackTaskMap },
+    StructInit {
+        type_: instance_types::ASYNC_RESUME_TASK_TYPE,
+        size: size_of::<AsyncResumeTask>() as i32,
+        index: RootIndex::AsyncResumeTaskMap,
+    },
+    StructInit {
+        type_: instance_types::CALLABLE_TASK_TYPE,
+        size: size_of::<CallableTask>() as i32,
+        index: RootIndex::CallableTaskMap,
+    },
+    StructInit {
+        type_: instance_types::CALLBACK_TASK_TYPE,
+        size: size_of::<CallbackTask>() as i32,
+        index: RootIndex::CallbackTaskMap,
+    },
     StructInit {
         type_: instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE,
-        size: 24,
+        size: size_of::<PromiseResolveThenableJobTask>() as i32,
         index: RootIndex::PromiseResolveThenableJobTaskMap,
     },
-    StructInit { type_: instance_types::ACCESS_CHECK_INFO_TYPE, size: 20, index: RootIndex::AccessCheckInfoMap },
-    StructInit { type_: instance_types::ACCESSOR_PAIR_TYPE, size: 12, index: RootIndex::AccessorPairMap },
+    StructInit {
+        type_: instance_types::ACCESS_CHECK_INFO_TYPE,
+        size: size_of::<AccessCheckInfo>() as i32,
+        index: RootIndex::AccessCheckInfoMap,
+    },
+    StructInit {
+        type_: instance_types::ACCESSOR_PAIR_TYPE,
+        size: size_of::<AccessorPair>() as i32,
+        index: RootIndex::AccessorPairMap,
+    },
     StructInit {
         type_: instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE,
-        size: 8,
+        size: size_of::<AliasedArgumentsEntry>() as i32,
         index: RootIndex::AliasedArgumentsEntryMap,
     },
     StructInit {
         type_: instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE,
-        size: 12,
+        size: size_of::<ArrayBoilerplateDescription>() as i32,
         index: RootIndex::ArrayBoilerplateDescriptionMap,
     },
     StructInit {
         type_: instance_types::ASYNC_GENERATOR_REQUEST_TYPE,
-        size: 20,
+        size: size_of::<AsyncGeneratorRequest>() as i32,
         index: RootIndex::AsyncGeneratorRequestMap,
     },
-    StructInit { type_: instance_types::BREAK_POINT_TYPE, size: 12, index: RootIndex::BreakPointMap },
-    StructInit { type_: instance_types::BREAK_POINT_INFO_TYPE, size: 12, index: RootIndex::BreakPointInfoMap },
-    StructInit { type_: instance_types::BYTECODE_WRAPPER_TYPE, size: 8, index: RootIndex::BytecodeWrapperMap },
-    StructInit { type_: instance_types::CALL_SITE_INFO_TYPE, size: 24, index: RootIndex::CallSiteInfoMap },
-    StructInit { type_: instance_types::CLASS_BOILERPLATE_TYPE, size: 32, index: RootIndex::ClassBoilerplateMap },
-    StructInit { type_: instance_types::CLASS_POSITIONS_TYPE, size: 12, index: RootIndex::ClassPositionsMap },
-    StructInit { type_: instance_types::CODE_WRAPPER_TYPE, size: 8, index: RootIndex::CodeWrapperMap },
+    StructInit {
+        type_: instance_types::BREAK_POINT_TYPE,
+        size: size_of::<BreakPoint>() as i32,
+        index: RootIndex::BreakPointMap,
+    },
+    StructInit {
+        type_: instance_types::BREAK_POINT_INFO_TYPE,
+        size: size_of::<BreakPointInfo>() as i32,
+        index: RootIndex::BreakPointInfoMap,
+    },
+    StructInit {
+        type_: instance_types::BYTECODE_WRAPPER_TYPE,
+        size: size_of::<BytecodeWrapper>() as i32,
+        index: RootIndex::BytecodeWrapperMap,
+    },
+    StructInit {
+        type_: instance_types::CALL_SITE_INFO_TYPE,
+        size: size_of::<CallSiteInfo>() as i32,
+        index: RootIndex::CallSiteInfoMap,
+    },
+    StructInit {
+        type_: instance_types::CLASS_BOILERPLATE_TYPE,
+        size: size_of::<ClassBoilerplate>() as i32,
+        index: RootIndex::ClassBoilerplateMap,
+    },
+    StructInit {
+        type_: instance_types::CLASS_POSITIONS_TYPE,
+        size: size_of::<ClassPositions>() as i32,
+        index: RootIndex::ClassPositionsMap,
+    },
+    StructInit {
+        type_: instance_types::CODE_WRAPPER_TYPE,
+        size: size_of::<CodeWrapper>() as i32,
+        index: RootIndex::CodeWrapperMap,
+    },
     StructInit {
         type_: instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE,
-        size: 12,
+        size: size_of::<DebugScriptScopeInfo>() as i32,
         index: RootIndex::DebugScriptScopeInfoMap,
     },
-    StructInit { type_: instance_types::ENUM_CACHE_TYPE, size: 12, index: RootIndex::EnumCacheMap },
-    StructInit { type_: instance_types::ERROR_STACK_DATA_TYPE, size: 12, index: RootIndex::ErrorStackDataMap },
+    StructInit {
+        type_: instance_types::ENUM_CACHE_TYPE,
+        size: size_of::<EnumCache>() as i32,
+        index: RootIndex::EnumCacheMap,
+    },
+    StructInit {
+        type_: instance_types::ERROR_STACK_DATA_TYPE,
+        size: size_of::<ErrorStackData>() as i32,
+        index: RootIndex::ErrorStackDataMap,
+    },
     StructInit {
         type_: instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE,
-        size: 20,
+        size: size_of::<ForInEnumeratorHolder>() as i32,
         index: RootIndex::ForInEnumeratorHolderMap,
     },
     StructInit {
         type_: instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE,
-        size: 40,
+        size: size_of::<FunctionTemplateRareData>() as i32,
         index: RootIndex::FunctionTemplateRareDataMap,
     },
-    StructInit { type_: instance_types::MODULE_REQUEST_TYPE, size: 16, index: RootIndex::ModuleRequestMap },
-    StructInit { type_: instance_types::PROMISE_CAPABILITY_TYPE, size: 16, index: RootIndex::PromiseCapabilityMap },
-    StructInit { type_: instance_types::PROMISE_REACTION_TYPE, size: 24, index: RootIndex::PromiseReactionMap },
+    StructInit {
+        type_: instance_types::MODULE_REQUEST_TYPE,
+        size: size_of::<ModuleRequest>() as i32,
+        index: RootIndex::ModuleRequestMap,
+    },
+    StructInit {
+        type_: instance_types::PROMISE_CAPABILITY_TYPE,
+        size: size_of::<PromiseCapability>() as i32,
+        index: RootIndex::PromiseCapabilityMap,
+    },
+    StructInit {
+        type_: instance_types::PROMISE_REACTION_TYPE,
+        size: size_of::<PromiseReaction>() as i32,
+        index: RootIndex::PromiseReactionMap,
+    },
     StructInit {
         type_: instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE,
-        size: 20,
+        size: size_of::<PropertyDescriptorObject>() as i32,
         index: RootIndex::PropertyDescriptorObjectMap,
     },
-    StructInit { type_: instance_types::PROTOTYPE_INFO_TYPE, size: 40, index: RootIndex::PrototypeInfoMap },
+    StructInit {
+        type_: instance_types::PROTOTYPE_INFO_TYPE,
+        size: size_of::<PrototypeInfo>() as i32,
+        index: RootIndex::PrototypeInfoMap,
+    },
     StructInit {
         type_: instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE,
-        size: 16,
+        size: size_of::<PrototypeSharedClosureInfo>() as i32,
         index: RootIndex::PrototypeSharedClosureInfoMap,
     },
     StructInit {
         type_: instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE,
-        size: 12,
+        size: size_of::<RegExpBoilerplateDescription>() as i32,
         index: RootIndex::RegExpBoilerplateDescriptionMap,
     },
-    StructInit { type_: instance_types::REG_EXP_DATA_WRAPPER_TYPE, size: 8, index: RootIndex::RegExpDataWrapperMap },
-    StructInit { type_: instance_types::SCRIPT_TYPE, size: 76, index: RootIndex::ScriptMap },
-    StructInit { type_: instance_types::SCRIPT_OR_MODULE_TYPE, size: 12, index: RootIndex::ScriptOrModuleMap },
+    StructInit {
+        type_: instance_types::REG_EXP_DATA_WRAPPER_TYPE,
+        size: size_of::<RegExpDataWrapper>() as i32,
+        index: RootIndex::RegExpDataWrapperMap,
+    },
+    StructInit { type_: instance_types::SCRIPT_TYPE, size: size_of::<Script>() as i32, index: RootIndex::ScriptMap },
+    StructInit {
+        type_: instance_types::SCRIPT_OR_MODULE_TYPE,
+        size: size_of::<ScriptOrModule>() as i32,
+        index: RootIndex::ScriptOrModuleMap,
+    },
     StructInit {
         type_: instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE,
-        size: 32,
+        size: size_of::<SourceTextModuleInfoEntry>() as i32,
         index: RootIndex::SourceTextModuleInfoEntryMap,
     },
-    StructInit { type_: instance_types::STACK_FRAME_INFO_TYPE, size: 20, index: RootIndex::StackFrameInfoMap },
-    StructInit { type_: instance_types::STACK_TRACE_INFO_TYPE, size: 12, index: RootIndex::StackTraceInfoMap },
+    StructInit {
+        type_: instance_types::STACK_FRAME_INFO_TYPE,
+        size: size_of::<StackFrameInfo>() as i32,
+        index: RootIndex::StackFrameInfoMap,
+    },
+    StructInit {
+        type_: instance_types::STACK_TRACE_INFO_TYPE,
+        size: size_of::<StackTraceInfo>() as i32,
+        index: RootIndex::StackTraceInfoMap,
+    },
     StructInit {
         type_: instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE,
-        size: 12,
+        size: size_of::<TemplateObjectDescription>() as i32,
         index: RootIndex::TemplateObjectDescriptionMap,
     },
-    StructInit { type_: instance_types::TUPLE2_TYPE, size: 12, index: RootIndex::Tuple2Map },
-    StructInit { type_: instance_types::WASM_EXCEPTION_TAG_TYPE, size: 8, index: RootIndex::WasmExceptionTagMap },
+    StructInit { type_: instance_types::TUPLE2_TYPE, size: size_of::<Tuple2>() as i32, index: RootIndex::Tuple2Map },
+    StructInit {
+        type_: instance_types::WASM_EXCEPTION_TAG_TYPE,
+        size: size_of::<WasmExceptionTag>() as i32,
+        index: RootIndex::WasmExceptionTagMap,
+    },
     StructInit {
         type_: instance_types::ALLOCATION_SITE_TYPE,
         size: size_of::<AllocationSite>() as i32,
         index: RootIndex::AllocationSiteMap,
     },
-    StructInit { type_: instance_types::LOAD_HANDLER_TYPE, size: 16, index: RootIndex::LoadHandler1Map },
-    StructInit { type_: instance_types::LOAD_HANDLER_TYPE, size: 20, index: RootIndex::LoadHandler2Map },
-    StructInit { type_: instance_types::LOAD_HANDLER_TYPE, size: 24, index: RootIndex::LoadHandler3Map },
-    StructInit { type_: instance_types::LOAD_HANDLER_TYPE, size: 28, index: RootIndex::LoadHandler4Map },
-    StructInit { type_: instance_types::LOAD_HANDLER_TYPE, size: 32, index: RootIndex::LoadHandler5Map },
-    StructInit { type_: instance_types::STORE_HANDLER_TYPE, size: 12, index: RootIndex::StoreHandler0Map },
-    StructInit { type_: instance_types::STORE_HANDLER_TYPE, size: 16, index: RootIndex::StoreHandler1Map },
-    StructInit { type_: instance_types::STORE_HANDLER_TYPE, size: 20, index: RootIndex::StoreHandler2Map },
-    StructInit { type_: instance_types::STORE_HANDLER_TYPE, size: 24, index: RootIndex::StoreHandler3Map },
+    StructInit {
+        type_: instance_types::LOAD_HANDLER_TYPE,
+        size: (offset_of!(DataHandler, flexible_array_member_data) as i32 as usize
+            + 1 * size_of::<TaggedMember<MaybeObject>>()) as i32,
+        index: RootIndex::LoadHandler1Map,
+    },
+    StructInit {
+        type_: instance_types::LOAD_HANDLER_TYPE,
+        size: (offset_of!(DataHandler, flexible_array_member_data) as i32 as usize
+            + 2 * size_of::<TaggedMember<MaybeObject>>()) as i32,
+        index: RootIndex::LoadHandler2Map,
+    },
+    StructInit {
+        type_: instance_types::LOAD_HANDLER_TYPE,
+        size: (offset_of!(DataHandler, flexible_array_member_data) as i32 as usize
+            + 3 * size_of::<TaggedMember<MaybeObject>>()) as i32,
+        index: RootIndex::LoadHandler3Map,
+    },
+    StructInit {
+        type_: instance_types::LOAD_HANDLER_TYPE,
+        size: (offset_of!(DataHandler, flexible_array_member_data) as i32 as usize
+            + 4 * size_of::<TaggedMember<MaybeObject>>()) as i32,
+        index: RootIndex::LoadHandler4Map,
+    },
+    StructInit {
+        type_: instance_types::LOAD_HANDLER_TYPE,
+        size: (offset_of!(DataHandler, flexible_array_member_data) as i32 as usize
+            + 5 * size_of::<TaggedMember<MaybeObject>>()) as i32,
+        index: RootIndex::LoadHandler5Map,
+    },
+    StructInit {
+        type_: instance_types::STORE_HANDLER_TYPE,
+        size: (offset_of!(DataHandler, flexible_array_member_data) as i32 as usize
+            + 0 * size_of::<TaggedMember<MaybeObject>>()) as i32,
+        index: RootIndex::StoreHandler0Map,
+    },
+    StructInit {
+        type_: instance_types::STORE_HANDLER_TYPE,
+        size: (offset_of!(DataHandler, flexible_array_member_data) as i32 as usize
+            + 1 * size_of::<TaggedMember<MaybeObject>>()) as i32,
+        index: RootIndex::StoreHandler1Map,
+    },
+    StructInit {
+        type_: instance_types::STORE_HANDLER_TYPE,
+        size: (offset_of!(DataHandler, flexible_array_member_data) as i32 as usize
+            + 2 * size_of::<TaggedMember<MaybeObject>>()) as i32,
+        index: RootIndex::StoreHandler2Map,
+    },
+    StructInit {
+        type_: instance_types::STORE_HANDLER_TYPE,
+        size: (offset_of!(DataHandler, flexible_array_member_data) as i32 as usize
+            + 3 * size_of::<TaggedMember<MaybeObject>>()) as i32,
+        index: RootIndex::StoreHandler3Map,
+    },
 ]);
 
 pub static WRITE_STATIC_ROOTS: rt::Global<Option<unsafe fn(*mut Isolate)>> = rt::Global::new(None);
 
 impl SetupIsolateDelegate {
     pub unsafe fn setup_heap_internal(isolate: *mut Isolate) -> bool {
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         if !ReadOnlyHeap::roots_init_complete(Isolate::read_only_heap(isolate)) {
             if !Heap::create_read_only_heap_objects(heap) {
                 return false;
@@ -6240,10 +1408,7 @@ impl SetupIsolateDelegate {
             Isolate::verify_static_roots(isolate);
             ReadOnlyHeap::on_create_roots_complete(Isolate::read_only_heap(isolate), isolate);
         }
-        {
-            let object = Heap::read_only_space(heap) as *const ReadOnlySpace;
-            ReadOnlySpace::size(object);
-        }
+        ReadOnlySpace::size(Heap::read_only_space(heap));
         let res = Heap::create_mutable_heap_objects(heap);
         res
     }
@@ -6285,8 +1450,7 @@ impl Heap {
         // Ensure that all young generation pages are iterable. It must be after heap
         // setup, so that the maps have been created.
         if !Self::new_space(this).is_null() {
-            let object = Self::new_space(this);
-            ((**(object as *const *const NewSpaceVtable)).make_iterable)(object);
+            NewSpace::make_iterable(Self::new_space(this));
         }
         Self::create_mutable_api_objects(this);
         // Create initial objects
@@ -6372,18 +1536,19 @@ pub unsafe fn initialize_partial_map(
     Map::set_inobject_properties_start_or_constructor_function_index(map.arrow(), 0);
     Map::set_prototype_validity_cell(
         map.arrow(),
-        TaggedSmiUnionCell::from_tagged_smi(Map::NO_VALIDITY_CELL_SENTINEL),
+        TaggedUnion::<Union<Smi, Cell>, TaggedObject>::from_tagged_smi(Map::NO_VALIDITY_CELL_SENTINEL),
         RELAXED_STORE,
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     Map::set_in_object_unused_property_fields(map.arrow(), 0);
     Map::set_bit_field(map.arrow(), MapBits1::new(0));
     Map::set_bit_field2(map.arrow(), MapBits2::from_u8(0));
-    let bit_field3 =
-        (BitFieldI32_0_10::encode_i32::<{ BitFieldI32_0_10::MAX }, { BIT_FIELD_SHIFT_0 }>(INVALID_ENUM_CACHE_SENTINEL)
-            | BitFieldBool22::encode_bool::<{ BIT_FIELD_SHIFT_22 }>(true)
-            | BitFieldI32_29::encode_i32::<{ BitFieldI32_29::MAX }, { BIT_FIELD_SHIFT_29 }>(Map::NO_SLACK_TRACKING))
-            as i32;
+    let bit_field3 = (<BitField<i32, 0, 10>>::encode::<{ <BitField<i32, 0, 10>>::MAX }, { BIT_FIELD_SHIFT_0 }>(
+        INVALID_ENUM_CACHE_SENTINEL,
+    ) | <BitField<bool, 22, 1>>::encode::<{ BIT_FIELD_SHIFT_22 }>(true)
+        | <BitField<i32, 29, 3>>::encode::<{ <BitField<i32, 29, 3>>::MAX }, { BIT_FIELD_SHIFT_29 }>(
+            Map::NO_SLACK_TRACKING,
+        )) as i32;
     Map::set_bit_field3(map.arrow(), MapBits3::from_u32(bit_field3 as u32));
     Map::set_elements_kind(map.arrow(), ElementsKind::TERMINAL_FAST_ELEMENTS_KIND);
 }
@@ -6425,11 +1590,7 @@ impl Heap {
             DependentCode::empty_dependent_code(&raw const roots),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Map::set_raw_transitions(
-            map.arrow(),
-            TaggedSmiUnionMapTransitionArray::from_tagged_smi(Smi::zero()),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        Map::set_raw_transitions(map.arrow(), TaggedUnion::<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(Smi::zero()), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         Map::set_instance_descriptors_i32(
             map.arrow(),
             <Tagged<DescriptorArray>>::from_tagged_read_only(roots.empty_descriptor_array()),
@@ -6940,7 +2101,7 @@ impl Heap {
         Self::set_empty_fixed_array(this, cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(obj));
         let alloc_ = Self::allocate_raw(
             this,
-            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::size_for(0),
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::size_for(0),
             AllocationType::ReadOnly,
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
@@ -6979,9 +2140,9 @@ impl Heap {
             <Tagged<Map>>::from_tagged_read_only(roots.weak_array_list_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        TaggedArrayBaseWeakArrayList::set_capacity(
+        TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::set_capacity(
             cast::<TaggedHeapObject, Tagged<WeakArrayList>, WeakArrayList, HeapObject>(obj).arrow()
-                as *mut TaggedArrayBaseWeakArrayList,
+                as *mut TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
             0,
         );
         WeakArrayList::set_length(
@@ -8588,7 +3749,7 @@ impl Heap {
             this,
             filler.address(),
             filler_size,
-            StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(true),
+            ClearFreedMemoryMode::new(true),
             optional::<AllocationType>::new_allocation_type(),
         );
         check_eq_3!(
@@ -8617,7 +3778,7 @@ impl Heap {
         for entry in
             rt::each((*IMPORTANT_CONSTANT_STRING_TABLE.p()).begin(), (*IMPORTANT_CONSTANT_STRING_TABLE.p()).end())
         {
-            if matches!((*entry).index, RootIndex::kempty_string) {
+            if matches!((*entry).index, RootIndex::KemptyString) {
                 // Special case the empty string, since it's allocated and initialised in
                 // the initial section.
                 StringTable::insert_empty_string_for_bootstrapping(
@@ -8640,31 +3801,31 @@ impl Heap {
             Isolate::factory(Self::isolate(this)),
             AllocationType::ReadOnly,
         ));
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::knot_mapped_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KnotMappedSymbol) =
             HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
         let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
             Isolate::factory(Self::isolate(this)),
             AllocationType::ReadOnly,
         ));
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kuninitialized_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KuninitializedSymbol) =
             HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
         let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
             Isolate::factory(Self::isolate(this)),
             AllocationType::ReadOnly,
         ));
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kmegamorphic_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KmegamorphicSymbol) =
             HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
         let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
             Isolate::factory(Self::isolate(this)),
             AllocationType::ReadOnly,
         ));
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kelements_transition_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KelementsTransitionSymbol) =
             HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
         let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
             Isolate::factory(Self::isolate(this)),
             AllocationType::ReadOnly,
         ));
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kmega_dom_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KmegaDomSymbol) =
             HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
         // SYMBOL_INIT used again later.
         // Empty elements
@@ -8771,7 +3932,7 @@ impl Heap {
             this,
             Factory::new_context_cell(
                 factory,
-                DirectHandle::<UnionHeapNumberBigInt>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                DirectHandle::<JSAny>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                     factory as *mut FactoryBase<Factory>,
                 )),
                 AllocationType::ReadOnly,
@@ -8852,7 +4013,7 @@ impl Heap {
         );
         let alloc_ = Self::allocate_raw(
             this,
-            TaggedArrayBaseArrayList::size_for(0),
+            TaggedArrayBase::<ArrayList, Object, HeapObject>::size_for(0),
             AllocationType::ReadOnly,
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
@@ -8867,8 +4028,9 @@ impl Heap {
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         // Unchecked to skip failing checks since required roots are uninitialized.
-        TaggedArrayBaseArrayList::set_capacity(
-            unchecked_cast_heap_object::<Tagged<ArrayList>>(obj).arrow() as *mut TaggedArrayBaseArrayList,
+        TaggedArrayBase::<ArrayList, Object, HeapObject>::set_capacity(
+            unchecked_cast_heap_object::<Tagged<ArrayList>>(obj).arrow()
+                as *mut TaggedArrayBase<ArrayList, Object, HeapObject>,
             0,
         );
         ArrayList::set_length(unchecked_cast_heap_object::<Tagged<ArrayList>>(obj).arrow(), 0);
@@ -8993,25 +4155,25 @@ impl Heap {
         Oddball::finish_initialization(
             roots.undefined_value().base.arrow() as *mut Oddball,
             <Tagged<String>>::from_tagged_internalized_string(roots.undefined_string()),
-            TaggedNumber::from_tagged_read_only::<HeapNumber>(roots.undefined_nan_value()),
+            TaggedUnion::<Number, TaggedObject>::from_tagged_read_only::<HeapNumber>(roots.undefined_nan_value()),
             <Tagged<String>>::from_tagged_internalized_string(roots.undefined_string()),
         );
         Oddball::finish_initialization(
             roots.null_value().base.arrow() as *mut Oddball,
             <Tagged<String>>::from_tagged_internalized_string(roots.null_string()),
-            TaggedNumber::from_tagged_smi(Smi::zero()),
+            TaggedUnion::<Number, TaggedObject>::from_tagged_smi(Smi::zero()),
             <Tagged<String>>::from_tagged_internalized_string(roots.object_string_2()),
         );
         Oddball::finish_initialization(
             roots.true_value().base.arrow() as *mut Oddball,
             <Tagged<String>>::from_tagged_internalized_string(roots.true_string()),
-            TaggedNumber::from_tagged_smi(Smi::from_int(1)),
+            TaggedUnion::<Number, TaggedObject>::from_tagged_smi(Smi::from_int(1)),
             <Tagged<String>>::from_tagged_internalized_string(roots.boolean_string_2()),
         );
         Oddball::finish_initialization(
             roots.false_value().base.arrow() as *mut Oddball,
             <Tagged<String>>::from_tagged_internalized_string(roots.false_string()),
-            TaggedNumber::from_tagged_smi(Smi::zero()),
+            TaggedUnion::<Number, TaggedObject>::from_tagged_smi(Smi::zero()),
             <Tagged<String>>::from_tagged_internalized_string(roots.boolean_string_2()),
         );
         {
@@ -9021,175 +4183,175 @@ impl Heap {
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::karray_buffer_wasm_memory_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KarrayBufferWasmMemorySymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kcall_site_info_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KcallSiteInfoSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kclass_fields_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KclassFieldsSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kclass_positions_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KclassPositionsSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kdetached_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KdetachedSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kerror_end_pos_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KerrorEndPosSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kerror_message_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KerrorMessageSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kerror_script_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KerrorScriptSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kerror_stack_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KerrorStackSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kerror_start_pos_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KerrorStartPosSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kfrozen_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KfrozenSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kinterpreter_trampoline_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KinterpreterTrampolineSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::knative_context_index_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KnativeContextIndexSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::knonextensible_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KnonextensibleSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kpromise_debug_message_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KpromiseDebugMessageSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kpromise_forwarding_handler_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KpromiseForwardingHandlerSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kpromise_handled_by_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KpromiseHandledBySymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kpromise_awaited_by_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KpromiseAwaitedBySymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kregexp_result_regexp_input_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KregexpResultRegexpInputSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kregexp_result_regexp_last_index_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KregexpResultRegexpLastIndexSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::ksealed_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KsealedSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::ktemplate_literal_function_literal_id_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KtemplateLiteralFunctionLiteralIdSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::ktemplate_literal_slot_id_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KtemplateLiteralSlotIdSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kwasm_cross_instance_call_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmCrossInstanceCallSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kwasm_exception_tag_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmExceptionTagSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kwasm_exception_values_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmExceptionValuesSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kwasm_uncatchable_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmUncatchableSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kwasm_debug_proxy_cache_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmDebugProxyCacheSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
             let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kwasm_debug_proxy_names_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmDebugProxyNamesSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
         }
         {
@@ -9199,392 +4361,251 @@ impl Heap {
                 DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
             let async_iterator_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Symbol.asyncIterator".as_ptr(),
-                    __size: 20,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"Symbol.asyncIterator"),
             ));
             Symbol::set_description(
                 async_iterator_symbol.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(async_iterator_symbold.deref()),
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(async_iterator_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kasync_iterator_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KasyncIteratorSymbol) =
                 HeapObject::ptr(async_iterator_symbol.arrow().arrow().arrow() as *const HeapObject);
             let intl_fallback_symbol =
                 DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
             let intl_fallback_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"IntlLegacyConstructedSymbol".as_ptr(),
-                    __size: 27,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"IntlLegacyConstructedSymbol"),
             ));
             Symbol::set_description(
                 intl_fallback_symbol.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(intl_fallback_symbold.deref()),
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(intl_fallback_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kintl_fallback_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KintlFallbackSymbol) =
                 HeapObject::ptr(intl_fallback_symbol.arrow().arrow().arrow() as *const HeapObject);
             let match_symbol =
                 DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
             let match_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Symbol.match".as_ptr(),
-                    __size: 12,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"Symbol.match"),
             ));
             Symbol::set_description(
                 match_symbol.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(match_symbold.deref()),
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(match_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kmatch_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KmatchSymbol) =
                 HeapObject::ptr(match_symbol.arrow().arrow().arrow() as *const HeapObject);
             let search_symbol =
                 DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
             let search_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Symbol.search".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"Symbol.search"),
             ));
             Symbol::set_description(
                 search_symbol.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(search_symbold.deref()),
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(search_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::ksearch_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KsearchSymbol) =
                 HeapObject::ptr(search_symbol.arrow().arrow().arrow() as *const HeapObject);
             let unscopables_symbol =
                 DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
             let unscopables_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Symbol.unscopables".as_ptr(),
-                    __size: 18,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"Symbol.unscopables"),
             ));
             Symbol::set_description(
                 unscopables_symbol.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(unscopables_symbold.deref()),
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(unscopables_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kunscopables_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KunscopablesSymbol) =
                 HeapObject::ptr(unscopables_symbol.arrow().arrow().arrow() as *const HeapObject);
             let dispose_symbol =
                 DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
             let dispose_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Symbol.dispose".as_ptr(),
-                    __size: 14,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"Symbol.dispose"),
             ));
             Symbol::set_description(
                 dispose_symbol.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(dispose_symbold.deref()),
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(dispose_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kdispose_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KdisposeSymbol) =
                 HeapObject::ptr(dispose_symbol.arrow().arrow().arrow() as *const HeapObject);
             let async_dispose_symbol =
                 DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
             let async_dispose_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Symbol.asyncDispose".as_ptr(),
-                    __size: 19,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"Symbol.asyncDispose"),
             ));
             Symbol::set_description(
                 async_dispose_symbol.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(async_dispose_symbold.deref()),
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(async_dispose_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kasync_dispose_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KasyncDisposeSymbol) =
                 HeapObject::ptr(async_dispose_symbol.arrow().arrow().arrow() as *const HeapObject);
             // not used
             let has_instance_symbol =
                 DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
             let has_instance_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Symbol.hasInstance".as_ptr(),
-                    __size: 18,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"Symbol.hasInstance"),
             ));
             Symbol::set_is_well_known_symbol(has_instance_symbol.arrow().arrow().arrow(), true);
             Symbol::set_description(
                 has_instance_symbol.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(has_instance_symbold.deref()),
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(has_instance_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::khas_instance_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KhasInstanceSymbol) =
                 HeapObject::ptr(has_instance_symbol.arrow().arrow().arrow() as *const HeapObject);
             let to_string_tag_symbol =
                 DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
             let to_string_tag_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Symbol.toStringTag".as_ptr(),
-                    __size: 18,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"Symbol.toStringTag"),
             ));
             Symbol::set_is_well_known_symbol(to_string_tag_symbol.arrow().arrow().arrow(), true);
             Symbol::set_description(
                 to_string_tag_symbol.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(to_string_tag_symbold.deref()),
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(to_string_tag_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            *RootsTable::index_mut(Self::roots_table(this), RootIndex::kto_string_tag_symbol) =
+            *RootsTable::index_mut(Self::roots_table(this), RootIndex::KtoStringTagSymbol) =
                 HeapObject::ptr(to_string_tag_symbol.arrow().arrow().arrow() as *const HeapObject);
             // Mark "Interesting Symbols" appropriately.
             Symbol::set_is_interesting_symbol(to_string_tag_symbol.arrow().arrow().arrow(), true);
         }
         // not used
-        Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.iterator".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-        );
-        Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.matchAll".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-        );
-        Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.replace".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
-        );
-        Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.species".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
-        );
-        Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.split".as_ptr(),
-                __size: 12,
-                _of: std::marker::PhantomData,
-            },
-        );
+        Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.iterator"));
+        Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.matchAll"));
+        Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.replace"));
+        Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.species"));
+        Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.split"));
         // not used
-        Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.toPrimitive".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
-        );
+        Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.toPrimitive"));
         // not used
-        Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.isConcatSpreadable".as_ptr(),
-                __size: 25,
-                _of: std::marker::PhantomData,
-            },
-        );
+        Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.isConcatSpreadable"));
         // not used
         let constructor_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"constructor".as_ptr(),
-                __size: 11,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"constructor"),
         ));
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kconstructor_string) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KconstructorString) =
             HeapObject::ptr(constructor_string.arrow().arrow().arrow() as *const HeapObject);
-        let next_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"next".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        ));
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::knext_string) =
+        let next_string =
+            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"next")));
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KnextString) =
             HeapObject::ptr(next_string.arrow().arrow().arrow() as *const HeapObject);
-        let resolve_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"resolve".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
-        ));
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kresolve_string) =
+        let resolve_string =
+            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"resolve")));
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KresolveString) =
             HeapObject::ptr(resolve_string.arrow().arrow().arrow() as *const HeapObject);
-        let then_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"then".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        ));
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kthen_string) =
+        let then_string =
+            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"then")));
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KthenString) =
             HeapObject::ptr(then_string.arrow().arrow().arrow() as *const HeapObject);
-        let value_of_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"valueOf".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
-        ));
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kvalueOf_string) =
+        let value_of_string =
+            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"valueOf")));
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KvalueOfString) =
             HeapObject::ptr(value_of_string.arrow().arrow().arrow() as *const HeapObject);
         // not used
         let iterator_symbol =
             DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
         let iterator_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.iterator".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Symbol.iterator"),
         ));
         Symbol::set_description(
             iterator_symbol.arrow().arrow().arrow(),
-            TaggedStringUnion::from_tagged::<String>(iterator_symbold.deref()),
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(iterator_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kiterator_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KiteratorSymbol) =
             HeapObject::ptr(iterator_symbol.arrow().arrow().arrow() as *const HeapObject);
         let match_all_symbol =
             DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
         let match_all_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.matchAll".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Symbol.matchAll"),
         ));
         Symbol::set_description(
             match_all_symbol.arrow().arrow().arrow(),
-            TaggedStringUnion::from_tagged::<String>(match_all_symbold.deref()),
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(match_all_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kmatch_all_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KmatchAllSymbol) =
             HeapObject::ptr(match_all_symbol.arrow().arrow().arrow() as *const HeapObject);
         let replace_symbol =
             DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
         let replace_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.replace".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Symbol.replace"),
         ));
         Symbol::set_description(
             replace_symbol.arrow().arrow().arrow(),
-            TaggedStringUnion::from_tagged::<String>(replace_symbold.deref()),
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(replace_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kreplace_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KreplaceSymbol) =
             HeapObject::ptr(replace_symbol.arrow().arrow().arrow() as *const HeapObject);
         let species_symbol =
             DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
         let species_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.species".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Symbol.species"),
         ));
         Symbol::set_description(
             species_symbol.arrow().arrow().arrow(),
-            TaggedStringUnion::from_tagged::<String>(species_symbold.deref()),
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(species_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kspecies_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KspeciesSymbol) =
             HeapObject::ptr(species_symbol.arrow().arrow().arrow() as *const HeapObject);
         let split_symbol = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
         let split_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.split".as_ptr(),
-                __size: 12,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Symbol.split"),
         ));
         Symbol::set_description(
             split_symbol.arrow().arrow().arrow(),
-            TaggedStringUnion::from_tagged::<String>(split_symbold.deref()),
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(split_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::ksplit_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KsplitSymbol) =
             HeapObject::ptr(split_symbol.arrow().arrow().arrow() as *const HeapObject);
         // not used
         let to_primitive_symbol =
             DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
         let to_primitive_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.toPrimitive".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Symbol.toPrimitive"),
         ));
         Symbol::set_description(
             to_primitive_symbol.arrow().arrow().arrow(),
-            TaggedStringUnion::from_tagged::<String>(to_primitive_symbold.deref()),
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(to_primitive_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kto_primitive_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KtoPrimitiveSymbol) =
             HeapObject::ptr(to_primitive_symbol.arrow().arrow().arrow() as *const HeapObject);
         // not used
         let is_concat_spreadable_symbol =
             DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
         let is_concat_spreadable_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol.isConcatSpreadable".as_ptr(),
-                __size: 25,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Symbol.isConcatSpreadable"),
         ));
         Symbol::set_is_well_known_symbol(is_concat_spreadable_symbol.arrow().arrow().arrow(), true);
         Symbol::set_description(
             is_concat_spreadable_symbol.arrow().arrow().arrow(),
-            TaggedStringUnion::from_tagged::<String>(is_concat_spreadable_symbold.deref()),
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(is_concat_spreadable_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        *RootsTable::index_mut(Self::roots_table(this), RootIndex::kis_concat_spreadable_symbol) =
+        *RootsTable::index_mut(Self::roots_table(this), RootIndex::KisConcatSpreadableSymbol) =
             HeapObject::ptr(is_concat_spreadable_symbol.arrow().arrow().arrow() as *const HeapObject);
         // Mark "Interesting Symbols" appropriately.
         Symbol::set_is_interesting_symbol(to_primitive_symbol.arrow().arrow().arrow(), true);
@@ -9677,70 +4698,39 @@ impl Heap {
             }
             Self::set_preallocated_number_string_table(this, preallocated_number_string_table.deref());
         }
-        let make_hole = CreateReadOnlyObjectsClosure { this_: this, roots, factory };
+        let make_hole = move || -> Tagged<Hole> {
+            let hole_obj = ReadOnlySpace::allocate_raw_unmappable_allocation(
+                (*this).read_only_space,
+                size_of::<TaggedMember<Map>>() as i32,
+                Hole::PAYLOAD_SIZE,
+            )
+            .to_object_checked();
+            HeapObject::set_map_after_allocation::<Isolate>(
+                hole_obj.arrow(),
+                Self::isolate(this),
+                <Tagged<Map>>::from_tagged_read_only(roots.hole_map()),
+                WriteBarrierMode::SKIP_WRITE_BARRIER,
+            );
+            // No need to initialize the payload since it's either empty or unmapped.
+            cast::<TaggedHeapObject, Tagged<Hole>, Hole, HeapObject>(hole_obj)
+        };
         // Set up the hole values in one range
-        Self::set_the_hole_value(
-            this,
-            unchecked_cast_2::<Hole, Tagged<TheHole>>(CreateReadOnlyObjectsClosure::call(&raw const make_hole)),
-        );
-        Self::set_property_cell_hole_value(
-            this,
-            unchecked_cast_2::<Hole, Tagged<PropertyCellHole>>(CreateReadOnlyObjectsClosure::call(
-                &raw const make_hole,
-            )),
-        );
-        Self::set_hash_table_hole_value(
-            this,
-            unchecked_cast_2::<Hole, Tagged<HashTableHole>>(CreateReadOnlyObjectsClosure::call(&raw const make_hole)),
-        );
-        Self::set_promise_hole_value(
-            this,
-            unchecked_cast_2::<Hole, Tagged<PromiseHole>>(CreateReadOnlyObjectsClosure::call(&raw const make_hole)),
-        );
-        Self::set_tdz_hole_value(
-            this,
-            unchecked_cast_2::<Hole, Tagged<TdzHole>>(CreateReadOnlyObjectsClosure::call(&raw const make_hole)),
-        );
-        Self::set_uninitialized_value(
-            this,
-            unchecked_cast_2::<Hole, Tagged<UninitializedHole>>(CreateReadOnlyObjectsClosure::call(
-                &raw const make_hole,
-            )),
-        );
-        Self::set_arguments_marker(
-            this,
-            unchecked_cast_2::<Hole, Tagged<ArgumentsMarker>>(CreateReadOnlyObjectsClosure::call(&raw const make_hole)),
-        );
-        Self::set_termination_exception(
-            this,
-            unchecked_cast_2::<Hole, Tagged<TerminationException>>(CreateReadOnlyObjectsClosure::call(
-                &raw const make_hole,
-            )),
-        );
-        Self::set_exception(
-            this,
-            unchecked_cast_2::<Hole, Tagged<ExceptionHole>>(CreateReadOnlyObjectsClosure::call(&raw const make_hole)),
-        );
-        Self::set_optimized_out(
-            this,
-            unchecked_cast_2::<Hole, Tagged<OptimizedOut>>(CreateReadOnlyObjectsClosure::call(&raw const make_hole)),
-        );
-        Self::set_stale_register(
-            this,
-            unchecked_cast_2::<Hole, Tagged<StaleRegister>>(CreateReadOnlyObjectsClosure::call(&raw const make_hole)),
-        );
+        Self::set_the_hole_value(this, unchecked_cast_2::<Hole, Tagged<TheHole>>(make_hole()));
+        Self::set_property_cell_hole_value(this, unchecked_cast_2::<Hole, Tagged<PropertyCellHole>>(make_hole()));
+        Self::set_hash_table_hole_value(this, unchecked_cast_2::<Hole, Tagged<HashTableHole>>(make_hole()));
+        Self::set_promise_hole_value(this, unchecked_cast_2::<Hole, Tagged<PromiseHole>>(make_hole()));
+        Self::set_tdz_hole_value(this, unchecked_cast_2::<Hole, Tagged<TdzHole>>(make_hole()));
+        Self::set_uninitialized_value(this, unchecked_cast_2::<Hole, Tagged<UninitializedHole>>(make_hole()));
+        Self::set_arguments_marker(this, unchecked_cast_2::<Hole, Tagged<ArgumentsMarker>>(make_hole()));
+        Self::set_termination_exception(this, unchecked_cast_2::<Hole, Tagged<TerminationException>>(make_hole()));
+        Self::set_exception(this, unchecked_cast_2::<Hole, Tagged<ExceptionHole>>(make_hole()));
+        Self::set_optimized_out(this, unchecked_cast_2::<Hole, Tagged<OptimizedOut>>(make_hole()));
+        Self::set_stale_register(this, unchecked_cast_2::<Hole, Tagged<StaleRegister>>(make_hole()));
         // Initialize marker objects used during compilation.
-        Self::set_self_reference_marker(
-            this,
-            unchecked_cast_2::<Hole, Tagged<SelfReferenceMarker>>(CreateReadOnlyObjectsClosure::call(
-                &raw const make_hole,
-            )),
-        );
+        Self::set_self_reference_marker(this, unchecked_cast_2::<Hole, Tagged<SelfReferenceMarker>>(make_hole()));
         Self::set_basic_block_counters_marker(
             this,
-            unchecked_cast_2::<Hole, Tagged<BasicBlockCountersMarker>>(CreateReadOnlyObjectsClosure::call(
-                &raw const make_hole,
-            )),
+            unchecked_cast_2::<Hole, Tagged<BasicBlockCountersMarker>>(make_hole()),
         );
         // Allocate an unmappable WasmNull.
         let wasm_null_obj =
@@ -9749,37 +4739,7 @@ impl Heap {
         Self::set_wasm_null(this, unchecked_cast_heap_object::<Tagged<WasmNull>>(wasm_null_obj));
         true
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CreateReadOnlyObjectsClosure {
-    pub this_: *mut Heap,
-    pub roots: ReadOnlyRoots,
-    pub factory: *mut Factory,
-}
-
-impl CreateReadOnlyObjectsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> Tagged<Hole> {
-        let hole_obj = ReadOnlySpace::allocate_raw_unmappable_allocation(
-            (*(*this).this_).read_only_space,
-            size_of::<TaggedMember<Map>>() as i32,
-            Hole::PAYLOAD_SIZE,
-        )
-        .to_object_checked();
-        HeapObject::set_map_after_allocation::<Isolate>(
-            hole_obj.arrow(),
-            Heap::isolate((*this).this_),
-            <Tagged<Map>>::from_tagged_read_only((*this).roots.hole_map()),
-            WriteBarrierMode::SKIP_WRITE_BARRIER,
-        );
-        // No need to initialize the payload since it's either empty or unmapped.
-        cast::<TaggedHeapObject, Tagged<Hole>, Hole, HeapObject>(hole_obj)
-    }
-}
-
-impl Heap {
     pub unsafe fn create_mutable_api_objects(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
         Self::set_message_listeners(this, ArrayList::make_isolate(Self::isolate(this), 2, AllocationType::Old).deref());
@@ -9787,7 +4747,6 @@ impl Heap {
 
     //
     // Support for the API.
-    //
 
     pub unsafe fn create_read_only_api_objects(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
@@ -9938,9 +4897,9 @@ impl Heap {
         // Allocate the empty script.
         let script = DirectHandle::<Script>::from_handle(FactoryBase::<Factory>::new_script(
             factory as *mut FactoryBase<Factory>,
-            DirectHandleUndefinedString::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
-                factory as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::<Union<String, Undefined>>::from_handle_internalized_string(
+                FactoryBase::<Factory>::empty_string(factory as *mut FactoryBase<Factory>),
+            ),
             ScriptEventType::Create,
         ));
         Script::set_type(script.arrow().arrow().arrow(), ScriptType::Native);

@@ -6,49 +6,41 @@
 // From src/sandbox/external-pointer-table-inl.h, src/sandbox/external-pointer-table.cc, src/sandbox/external-pointer-table.h
 
 use crate::include::v8_internal::{
-    EXTERNAL_POINTER_EVACUATION_ENTRY_TAG, EXTERNAL_POINTER_FREE_ENTRY_TAG, EXTERNAL_POINTER_INDEX_SHIFT,
-    EXTERNAL_POINTER_MARK_BIT, EXTERNAL_POINTER_PAYLOAD_MASK, EXTERNAL_POINTER_TAG_MASK, EXTERNAL_POINTER_TAG_SHIFT,
-    EXTERNAL_POINTER_ZAPPED_ENTRY_TAG, ExternalPointerTag, MAX_EXTERNAL_POINTERS, NULL_ADDRESS,
-    NULL_EXTERNAL_POINTER_HANDLE, TagRange, is_managed_external_pointer_type,
+    CppHeapPointerTagRange, EXTERNAL_POINTER_EVACUATION_ENTRY_TAG, EXTERNAL_POINTER_FREE_ENTRY_TAG,
+    EXTERNAL_POINTER_INDEX_SHIFT, EXTERNAL_POINTER_MARK_BIT, EXTERNAL_POINTER_PAYLOAD_MASK, EXTERNAL_POINTER_TAG_MASK,
+    EXTERNAL_POINTER_TAG_SHIFT, EXTERNAL_POINTER_ZAPPED_ENTRY_TAG, ExternalPointerTag, MAX_EXTERNAL_POINTERS,
+    NULL_ADDRESS, NULL_EXTERNAL_POINTER_HANDLE, is_managed_external_pointer_type,
 };
-use crate::include::v8_profiler::New;
 use crate::lib::atomic::{
-    AtomicBaseExternalPointerTablePayloadTaggingScheme, AtomicBaseFreelistHead_2,
-    AtomicExternalPointerTablePayloadTaggingScheme, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED,
-    MEMORY_ORDER_RELEASE,
+    AtomicBaseExternalPointerTablePayloadTaggingScheme, AtomicBaseFreelistHead_2, MEMORY_ORDER_ACQUIRE,
+    MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, atomic,
 };
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, ne_segmented_table_segment, reverse_iterator};
-use crate::lib::memory::allocator;
-use crate::lib::optional::{OptionalMoveBaseSegmentedTableSegmentCompactionResult, optional, optional_2};
+use crate::lib::memory::{NewWith3T, allocator};
+use crate::lib::optional::{OptionalSegmentedTableSegmentCompactionResult, optional};
 use crate::lib::set::SetSegmentedTableSegment_2;
-use crate::lib::tree::{TreeConstIteratorSegmentedTableSegment_2, TreeNodeSegmentedTableSegment_2};
-use crate::lib::utility::PairSegmentedTableSegmentCompactionResult;
-use crate::lib::vector::{
-    VectorElementOfImplCorpusTypeAllocator, VectorExternalPointerRegistryEntry, VectorSegmentedTableSegment_2,
-    VectorSegmentsIteratorStream,
-};
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper};
+use crate::lib::tree::TreeConstIteratorSegmentedTableSegment_2;
+use crate::lib::vector::{VectorSegmentedTableSegment_2, vector};
+use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
 use crate::src::base::logging::{check, check_eq_2};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::copies::lib::set::swap;
 use crate::src::execution::isolate::Isolate;
-use crate::src::heap::read_only_spaces::ReadOnlyArtifacts;
+use crate::src::heap::read_only_spaces::{ExternalPointerRegistryEntry, ReadOnlyArtifacts};
 use crate::src::logging::counters::{Counters, Histogram};
 use crate::src::sandbox::check::sbxcheck;
 use crate::src::sandbox::compactible_external_entity_table::{
     CompactibleExternalEntityTable, CompactibleExternalEntityTableSpace, CompactionResult, EvacuateMarkMode,
+    MakeEvacuationEntry,
 };
-use crate::src::sandbox::cppheap_pointer_table::{
-    AllocateAndInitializeEntry, Call, Construct, Destroy, GetNextFreelistEntryIndex, MakeEvacuationEntry,
-    MakeFreelistEntry,
-};
-use crate::src::sandbox::external_entity_table::{ExternalEntityTable, ExternalEntityTableSpace};
+use crate::src::sandbox::external_entity_table::{ExternalEntityTable, ExternalEntityTableSpace, GetNextFreelistEntryIndex};
 use crate::src::sandbox::segmented_table::{
-    FreelistHead, SegmentedTable, SegmentedTableBase, SegmentedTableSegment, UnsealReadOnlySegmentScope,
+    FreelistHead, MakeFreelistEntry, SegmentedTable, SegmentedTableBase, SegmentedTableSegment,
+    UnsealReadOnlySegmentScope,
 };
 use crate::src::sandbox::tagged_payload::TaggedPayload;
+use crate::test_::unittests::sandbox::pointer_table_unittest::{AllocateAndInitializeEntry, Construct, Destroy};
 
-/// *
 /// The entries of an ExternalPointerTable.
 ///
 /// Each entry consists of a single pointer-sized word containing the external
@@ -67,7 +59,10 @@ pub struct ExternalPointerTableEntry {
     /// ExternalPointerTable entries consist of a single pointer-sized word
     /// containing a tag and marking bit together with the actual content (e.g. an
     /// external pointer).
-    pub payload: AtomicExternalPointerTablePayloadTaggingScheme,
+    pub payload: atomic<
+        TaggedPayload<ExternalPointerTablePayloadTaggingScheme>,
+        AtomicBaseExternalPointerTablePayloadTaggingScheme,
+    >,
 }
 
 #[repr(C)]
@@ -119,7 +114,6 @@ impl ExternalPointerTableEntry {
 //  We expect ExternalPointerTable entries to consist of a single 64-bit word.
 const _: () = assert!(size_of::<ExternalPointerTableEntry>() == 8);
 
-/// *
 /// Trait used to implement table compaction for ExternalPointerTableEntry.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -131,7 +125,6 @@ impl ExternalEntityTableCompactionTraitsExternalPointerTableEntry {
     pub const NULL_HANDLE: u32 = NULL_EXTERNAL_POINTER_HANDLE;
 }
 
-/// *
 /// A table storing pointers to objects outside the V8 heap.
 ///
 /// When V8_ENABLE_SANDBOX, its primary use is for pointing to objects outside
@@ -273,15 +266,8 @@ impl ManagedResource {
     }
 }
 
-impl Construct for ExternalPointerTableSpace {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { ExternalPointerTableSpace::construct(this) }
-}
-
-impl Destroy for ExternalPointerTableSpace {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ExternalPointerTableSpace::destroy(this) }
-}
+rt::forward!(ExternalPointerTableSpace as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(ExternalPointerTableSpace as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 impl ExternalPointerTableEntry {
     // Include the non-inl header before the rest of the headers.
@@ -317,7 +303,7 @@ impl ExternalPointerTableEntry {
     /// If the specified tag doesn't match the actual tag of this entry, the
     /// resulting pointer will be invalid and cannot be dereferenced.
     #[inline]
-    pub unsafe fn get_external_pointer(this: *const Self, tag_range: TagRange) -> usize {
+    pub unsafe fn get_external_pointer(this: *const Self, tag_range: CppHeapPointerTagRange) -> usize {
         let payload = AtomicBaseExternalPointerTablePayloadTaggingScheme::load(
             &raw const (*this).payload.base,
             MEMORY_ORDER_ACQUIRE,
@@ -327,7 +313,7 @@ impl ExternalPointerTableEntry {
 
     /// Returns true if this entry contains an external pointer with the given tag.
     #[inline]
-    pub unsafe fn has_external_pointer(this: *const Self, tag_range: TagRange) -> bool {
+    pub unsafe fn has_external_pointer(this: *const Self, tag_range: CppHeapPointerTagRange) -> bool {
         let payload = AtomicBaseExternalPointerTablePayloadTaggingScheme::load(
             &raw const (*this).payload.base,
             MEMORY_ORDER_RELAXED,
@@ -396,7 +382,7 @@ impl ExternalPointerTableEntry {
             MEMORY_ORDER_RELAXED,
         );
         let tag = payload.extract_tag::<{ TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::TAG_MASK }, { TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::TAG_SHIFT }>();
-        if is_managed_external_pointer_type(TagRange::new(tag)) {
+        if is_managed_external_pointer_type(CppHeapPointerTagRange::new(tag)) {
             return payload.untag_2(tag);
         }
         NULL_ADDRESS
@@ -435,12 +421,7 @@ impl ExternalPointerTableEntry {
     }
 }
 
-impl MakeFreelistEntry for ExternalPointerTableEntry {
-    #[inline(always)]
-    unsafe fn make_freelist_entry(this: *mut Self, next_entry_index: u32) {
-        ExternalPointerTableEntry::make_freelist_entry(this, next_entry_index)
-    }
-}
+rt::forward!(ExternalPointerTableEntry as MakeFreelistEntry: make_freelist_entry(this: *mut Self, next_entry_index: u32) = Self::make_freelist_entry);
 
 impl ExternalPointerTableEntry {
     /// Get the index of the next entry on the freelist. This method may be
@@ -457,18 +438,13 @@ impl ExternalPointerTableEntry {
     }
 }
 
-impl GetNextFreelistEntryIndex for ExternalPointerTableEntry {
-    #[inline(always)]
-    unsafe fn get_next_freelist_entry_index(this: *const Self) -> optional<u32> {
-        ExternalPointerTableEntry::get_next_freelist_entry_index(this)
-    }
-}
+rt::forward!(ExternalPointerTableEntry as GetNextFreelistEntryIndex: get_next_freelist_entry_index(this: *const Self) -> optional<u32> = Self::get_next_freelist_entry_index);
 
 impl ExternalPointerTableEntry {
     /// Mark this entry as alive during table garbage collection. Returns true if
     /// the entry transitioned from un-marked to marked, and false otherwise.
     #[inline]
-    pub unsafe fn mark(this: *mut Self, tag_range: TagRange) -> bool {
+    pub unsafe fn mark(this: *mut Self, tag_range: CppHeapPointerTagRange) -> bool {
         let mut old_payload = AtomicBaseExternalPointerTablePayloadTaggingScheme::load(
             &raw const (*this).payload.base,
             MEMORY_ORDER_RELAXED,
@@ -513,12 +489,7 @@ impl ExternalPointerTableEntry {
     }
 }
 
-impl MakeEvacuationEntry for ExternalPointerTableEntry {
-    #[inline(always)]
-    unsafe fn make_evacuation_entry(this: *mut Self, handle_location: usize) {
-        ExternalPointerTableEntry::make_evacuation_entry(this, handle_location)
-    }
-}
+rt::forward!(ExternalPointerTableEntry as MakeEvacuationEntry: make_evacuation_entry(this: *mut Self, handle_location: usize) = Self::make_evacuation_entry);
 
 impl ExternalPointerTableEntry {
     /// Move the content of this entry into the provided entry, possibly clearing
@@ -560,10 +531,10 @@ impl ExternalPointerTable {
     ///
     /// This method is atomic and can be called from background threads.
     #[inline]
-    pub unsafe fn get(this: *const Self, handle: u32, tag_range: TagRange) -> usize {
+    pub unsafe fn get(this: *const Self, handle: u32, tag_range: CppHeapPointerTagRange) -> usize {
         let index = Self::handle_to_index(handle);
         ExternalPointerTableEntry::get_external_pointer(
-            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_const(&raw const (*this).base.base.base, index),
+            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(&raw const (*this).base.base.base, index),
             tag_range,
         )
     }
@@ -576,7 +547,7 @@ impl ExternalPointerTable {
         let index = Self::handle_to_index(handle);
         Self::free_managed_resource_if_present(this, index);
         ExternalPointerTableEntry::set_external_pointer(
-            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(&raw mut (*this).base.base.base, index),
+            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(&raw mut (*this).base.base.base, index),
             value,
             tag,
         );
@@ -592,7 +563,7 @@ impl ExternalPointerTable {
         let index = Self::handle_to_index(handle);
         Self::free_managed_resource_if_present(this, index);
         ExternalPointerTableEntry::exchange_external_pointer(
-            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(&raw mut (*this).base.base.base, index),
+            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(&raw mut (*this).base.base.base, index),
             value,
             tag,
         )
@@ -604,9 +575,10 @@ impl ExternalPointerTable {
     #[inline]
     pub unsafe fn get_tag(this: *const Self, handle: u32) -> ExternalPointerTag {
         let index = Self::handle_to_index(handle);
-        ExternalPointerTableEntry::get_external_pointer_tag(
-            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_const(&raw const (*this).base.base.base, index),
-        )
+        ExternalPointerTableEntry::get_external_pointer_tag(SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(
+            &raw const (*this).base.base.base,
+            index,
+        ))
     }
 
     /// Invalidates the entry referenced by the given handle.
@@ -619,7 +591,7 @@ impl ExternalPointerTable {
             return;
         }
         let index = Self::handle_to_index(handle);
-        ExternalPointerTableEntry::make_zapped_entry(SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(
+        ExternalPointerTableEntry::make_zapped_entry(SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(
             &raw mut (*this).base.base.base,
             index,
         ));
@@ -644,7 +616,7 @@ impl ExternalPointerTable {
             space as *mut CompactibleExternalEntityTableSpace<ExternalPointerTableEntry>,
         );
         ExternalPointerTableEntry::make_external_pointer_entry(
-            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(&raw mut (*this).base.base.base, index),
+            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(&raw mut (*this).base.base.base, index),
             initial_value,
             tag,
             ExternalEntityTableSpace::<ExternalPointerTableEntry, 536870912>::allocate_black(
@@ -657,17 +629,7 @@ impl ExternalPointerTable {
     }
 }
 
-impl AllocateAndInitializeEntry<ExternalPointerTableSpace> for ExternalPointerTable {
-    #[inline(always)]
-    unsafe fn allocate_and_initialize_entry(
-        this: *mut Self,
-        space: *mut ExternalPointerTableSpace,
-        initial_value: usize,
-        tag: ExternalPointerTag,
-    ) -> u32 {
-        ExternalPointerTable::allocate_and_initialize_entry(this, space, initial_value, tag)
-    }
-}
+rt::forward!(ExternalPointerTable as AllocateAndInitializeEntry<ExternalPointerTableSpace>: allocate_and_initialize_entry(this: *mut Self, space: *mut ExternalPointerTableSpace, initial_value: usize, tag: ExternalPointerTag) -> u32 = Self::allocate_and_initialize_entry);
 
 impl ExternalPointerTable {
     /// Marks the specified entry as alive.
@@ -684,7 +646,7 @@ impl ExternalPointerTable {
         space: *mut ExternalPointerTableSpace,
         handle: u32,
         handle_location: usize,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) {
         // If the handle is null, it doesn't have an EPT entry; no mark is needed.
         if handle == NULL_EXTERNAL_POINTER_HANDLE {
@@ -700,7 +662,7 @@ impl ExternalPointerTable {
         // handles.
         // Bail out in case the entry was already marked.
         if !ExternalPointerTableEntry::mark(
-            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(&raw mut (*this).base.base.base, index),
+            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(&raw mut (*this).base.base.base, index),
             tag_range,
         ) {
             return;
@@ -727,7 +689,7 @@ impl ExternalPointerTable {
         handle: u32,
         handle_location: usize,
         mode: EvacuateMarkMode,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) -> u32 {
         check!(Self::is_valid_handle(handle), c"IsValidHandle(handle)");
         // If the handle is null, it doesn't have an EPT entry; no evacuation is
@@ -743,7 +705,7 @@ impl ExternalPointerTable {
         ) {
             sbxcheck!(
                 ExternalPointerTableEntry::has_external_pointer(
-                    SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(
+                    SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(
                         &raw mut (*this).base.base.base,
                         from_index
                     ),
@@ -754,7 +716,7 @@ impl ExternalPointerTable {
             return handle;
         }
         let mut old_payload =
-            ExternalPointerTableEntry::get_raw_payload(SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(
+            ExternalPointerTableEntry::get_raw_payload(SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(
                 &raw mut (*this).base.base.base,
                 from_index,
             ));
@@ -777,7 +739,7 @@ impl ExternalPointerTable {
         // fails and safely traps via SBXCHECK.
         sbxcheck!(
             AtomicBaseExternalPointerTablePayloadTaggingScheme::compare_exchange_strong(
-                &raw mut (*SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(
+                &raw mut (*SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(
                     &raw mut (*this).base.base.base,
                     from_index
                 ))
@@ -804,13 +766,13 @@ impl ExternalPointerTable {
             }
         }
         ExternalPointerTableEntry::set_raw_payload(
-            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(&raw mut (*this).base.base.base, to_index),
+            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(&raw mut (*this).base.base.base, to_index),
             old_payload,
         );
         let addr = ExternalPointerTableEntry::extract_managed_resource_or_null(SegmentedTable::<
             ExternalPointerTableEntry,
             536870912,
-        >::at(
+        >::at_mut(
             &raw mut (*this).base.base.base,
             to_index,
         ));
@@ -818,10 +780,7 @@ impl ExternalPointerTable {
             let resource = addr as *mut ManagedResource;
             (*resource).ept_entry = new_handle;
         }
-        AsAtomicImpl::<i32>::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            handle_location as *mut u32,
-            new_handle,
-        );
+        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(handle_location as *mut u32, new_handle);
         new_handle
     }
 
@@ -858,7 +817,7 @@ impl ExternalPointerTableSpace {
     pub unsafe fn notify_external_pointer_field_invalidated(
         this: *mut Self,
         field_address: usize,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) {
         // We do not currently support invalidating fields containing managed
         // external pointers. If this is ever needed, we would probably need to free
@@ -889,7 +848,7 @@ impl ManagedResource {
         if !(*this).owning_table.is_null() && (*this).ept_entry != NULL_EXTERNAL_POINTER_HANDLE {
             let index = ExternalPointerTable::handle_to_index((*this).ept_entry);
             ExternalPointerTableEntry::set_external_pointer(
-                SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(
+                SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(
                     &raw mut (*(*this).owning_table).base.base.base,
                     index,
                 ),
@@ -909,7 +868,7 @@ impl ExternalPointerTable {
         handle: u32,
         tag: ExternalPointerTag,
     ) {
-        if is_managed_external_pointer_type(TagRange::new(tag)) && value != NULL_ADDRESS {
+        if is_managed_external_pointer_type(CppHeapPointerTagRange::new(tag)) && value != NULL_ADDRESS {
             let resource = value as *mut ManagedResource;
             (*resource).owning_table = this;
             (*resource).ept_entry = handle;
@@ -925,7 +884,7 @@ impl ExternalPointerTable {
         let addr = ExternalPointerTableEntry::extract_managed_resource_or_null(SegmentedTable::<
             ExternalPointerTableEntry,
             536870912,
-        >::at(
+        >::at_mut(
             &raw mut (*this).base.base.base,
             entry_index,
         ));
@@ -948,7 +907,7 @@ impl ExternalPointerTable {
         let addr = ExternalPointerTableEntry::extract_managed_resource_or_null(SegmentedTable::<
             ExternalPointerTableEntry,
             536870912,
-        >::at(
+        >::at_mut(
             &raw mut (*this).base.base.base,
             new_index,
         ));
@@ -994,8 +953,8 @@ impl ExternalPointerTable {
         let _unseal_scope = rt::scoped(UnsealReadOnlySegmentScope::new(&raw mut (*this).base.base.base.base));
         let range = ReadOnlyArtifacts::external_pointer_registry(artifacts);
         for registry_entry in rt::each(
-            VectorExternalPointerRegistryEntry::begin_const(range).__i,
-            VectorExternalPointerRegistryEntry::end_const(range).__i,
+            vector::<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>::begin(range).__i,
+            vector::<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>::end(range).__i,
         ) {
             let handle = Self::allocate_and_initialize_entry(
                 this,
@@ -1023,78 +982,76 @@ impl ExternalPointerTable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SegmentsIterator {
-    pub streams: VectorSegmentsIteratorStream,
+    pub streams: vector<SegmentsIteratorStream, allocator<SegmentsIteratorStream>>,
 }
 
 impl SegmentsIterator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorSegmentsIteratorStream::destroy(&raw mut (*this).streams); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<SegmentsIteratorStream, allocator<SegmentsIteratorStream>>::destroy(&raw mut (*this).streams);
+    }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { streams: VectorSegmentsIteratorStream::new() } }
+    pub unsafe fn new() -> Self {
+        Self { streams: vector::<SegmentsIteratorStream, allocator<SegmentsIteratorStream>>::new() }
+    }
 
     #[inline]
     pub unsafe fn add_segments(this: *mut Self, segments: *const SetSegmentedTableSegment_2, data: CompactionResult) {
-        VectorSegmentsIteratorStream::emplace_back_21::<
+        vector::<SegmentsIteratorStream, allocator<SegmentsIteratorStream>>::emplace_back_5::<
             reverse_iterator<TreeConstIteratorSegmentedTableSegment_2>,
             reverse_iterator<TreeConstIteratorSegmentedTableSegment_2>,
             CompactionResult,
         >(
             &raw mut (*this).streams,
-            SetSegmentedTableSegment_2::rbegin_const(segments),
-            SetSegmentedTableSegment_2::rend_const(segments),
+            SetSegmentedTableSegment_2::rbegin(segments),
+            SetSegmentedTableSegment_2::rend(segments),
             data,
         );
     }
 
     #[inline]
-    pub unsafe fn next(
-        this: *mut Self,
-    ) -> optional_2<PairSegmentedTableSegmentCompactionResult, OptionalMoveBaseSegmentedTableSegmentCompactionResult>
-    {
+    pub unsafe fn next(this: *mut Self) -> OptionalSegmentedTableSegmentCompactionResult {
         let mut stream: i32 = -1;
         let mut min_stream: i32 = -1;
-        let mut result = optional_2::<
-            PairSegmentedTableSegmentCompactionResult,
-            OptionalMoveBaseSegmentedTableSegmentCompactionResult,
-        >::new();
-        let mut begin = VectorSegmentsIteratorStream::begin(&raw mut (*this).streams);
-        let end = VectorSegmentsIteratorStream::end(&raw mut (*this).streams);
-        while !eq_wrap_iter::<SegmentsIteratorStream>(begin, end) {
+        let mut result = OptionalSegmentedTableSegmentCompactionResult::new();
+        let mut begin =
+            vector::<SegmentsIteratorStream, allocator<SegmentsIteratorStream>>::begin_mut(&raw mut (*this).streams);
+        let end_2 =
+            vector::<SegmentsIteratorStream, allocator<SegmentsIteratorStream>>::end_mut(&raw mut (*this).streams);
+        while !eq_wrap_iter::<SegmentsIteratorStream>(begin, end_2) {
             let SegmentsIteratorStream { iter, end, mut data } = *begin.deref();
             stream = stream.wrapping_add(1);
             if ne_segmented_table_segment::<ExternalPointerTableEntry, 536870912>(iter, end) {
-                let mut segment = *iter.deref_3::<*const SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>();
-                if !result.to_bool_3()
-                    || (*optional_2::<
-                        PairSegmentedTableSegmentCompactionResult,
-                        OptionalMoveBaseSegmentedTableSegmentCompactionResult,
-                    >::value_mut_3(&raw mut result))
-                    .first
-                    .base
-                    .lt(segment.base)
+                let mut segment = *iter.deref_2::<*const SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>();
+                if !result.to_bool_2()
+                    || (*OptionalSegmentedTableSegmentCompactionResult::value_mut_2(&raw mut result))
+                        .first
+                        .base
+                        .lt(segment.base)
                 {
                     min_stream = stream;
-                    optional_2::<
-                        PairSegmentedTableSegmentCompactionResult,
-                        OptionalMoveBaseSegmentedTableSegmentCompactionResult,
-                    >::emplace_0_ref::<
+                    OptionalSegmentedTableSegmentCompactionResult::emplace_0_ref::<
                         SegmentedTableSegment<ExternalPointerTableEntry, 536870912>,
                         CompactionResult,
                         SegmentedTableSegment<ExternalPointerTableEntry, 536870912>,
                     >(&raw mut result, &raw mut segment, &raw mut data);
                 }
             }
-            __wrap_iter::<*mut SegmentsIteratorStream>::inc_2(&raw mut begin);
+            __wrap_iter::<*mut SegmentsIteratorStream>::inc(&raw mut begin);
         }
-        if result.to_bool_3() {
+        if result.to_bool_2() {
             reverse_iterator::<TreeConstIteratorSegmentedTableSegment_2>::post_inc(
-                &raw mut (*VectorSegmentsIteratorStream::index(&raw mut (*this).streams, min_stream as usize)).iter,
+                &raw mut (*vector::<SegmentsIteratorStream, allocator<SegmentsIteratorStream>>::index_mut(
+                    &raw mut (*this).streams,
+                    min_stream as usize,
+                ))
+                .iter,
                 0,
             );
             return result;
         }
-        optional_2::<PairSegmentedTableSegmentCompactionResult, OptionalMoveBaseSegmentedTableSegmentCompactionResult>::new()
+        OptionalSegmentedTableSegmentCompactionResult::new()
     }
 }
 
@@ -1122,22 +1079,7 @@ impl rt::Destroy for SegmentsIterator {
     unsafe fn destroy(this: *mut SegmentsIterator) { SegmentsIterator::destroy(this) }
 }
 
-impl
-    New<
-        reverse_iterator<TreeConstIteratorSegmentedTableSegment_2>,
-        reverse_iterator<TreeConstIteratorSegmentedTableSegment_2>,
-        CompactionResult,
-    > for SegmentsIteratorStream
-{
-    #[inline(always)]
-    unsafe fn new(
-        iter: reverse_iterator<TreeConstIteratorSegmentedTableSegment_2>,
-        end: reverse_iterator<TreeConstIteratorSegmentedTableSegment_2>,
-        data: CompactionResult,
-    ) -> Self {
-        SegmentsIteratorStream::new(iter, end, data)
-    }
-}
+rt::forward!(SegmentsIteratorStream as NewWith3T<reverse_iterator<TreeConstIteratorSegmentedTableSegment_2>, reverse_iterator<TreeConstIteratorSegmentedTableSegment_2>, CompactionResult, (), ()>: new(iter: reverse_iterator<TreeConstIteratorSegmentedTableSegment_2>, end: reverse_iterator<TreeConstIteratorSegmentedTableSegment_2>, data: CompactionResult) -> Self = Self::new);
 
 impl ExternalPointerTable {
     /// Evacuate all segments from from_space to to_space, leaving from_space empty
@@ -1165,12 +1107,11 @@ impl ExternalPointerTable {
         // Lock the space. Technically this is not necessary since no other thread can
         // allocate entries at this point, but some of the methods we call on the
         // space assert that the lock is held.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(
+        let _guard = rt::scoped(MutexGuard::new(
             &raw mut (*(space as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>)).mutex,
         ));
         // Same for the invalidated fields mutex.
-        let _invalidated_fields_guard =
-            rt::scoped(LockGuard::<Mutex>::new(&raw mut (*space).base.invalidated_fields_mutex));
+        let _invalidated_fields_guard = rt::scoped(MutexGuard::new(&raw mut (*space).base.invalidated_fields_mutex));
         // There must not be any entry allocations while the table is being swept as
         // that would not be safe. Set the freelist to this special marker value to
         // easily catch any violation of this requirement.
@@ -1198,11 +1139,11 @@ impl ExternalPointerTable {
         // segments to the other space, to avoid invalidating the iterator.
         rt::object!(from_space_segments = SetSegmentedTableSegment_2::construct());
         if !from_space.is_null() {
-            let _from_space_guard = rt::scoped(LockGuard::<Mutex>::new(
+            let _from_space_guard = rt::scoped(MutexGuard::new(
                 &raw mut (*(from_space as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>)).mutex,
             ));
             let _from_space_invalidated_fields_guard =
-                rt::scoped(LockGuard::<Mutex>::new(&raw mut (*from_space).base.invalidated_fields_mutex));
+                rt::scoped(MutexGuard::new(&raw mut (*from_space).base.invalidated_fields_mutex));
             swap(
                 &raw mut (*(from_space as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>))
                     .segments,
@@ -1223,10 +1164,10 @@ impl ExternalPointerTable {
                 MEMORY_ORDER_RELAXED,
             );
             for field in rt::values(
-                VectorElementOfImplCorpusTypeAllocator::begin(&raw mut (*from_space).base.invalidated_fields).__i,
-                VectorElementOfImplCorpusTypeAllocator::end(&raw mut (*from_space).base.invalidated_fields).__i,
+                vector::<usize, allocator<usize>>::begin_mut(&raw mut (*from_space).base.invalidated_fields).__i,
+                vector::<usize, allocator<usize>>::end_mut(&raw mut (*from_space).base.invalidated_fields).__i,
             ) {
-                VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(
+                vector::<usize, allocator<usize>>::push_back_copy_usize_2(
                     &raw mut (*space).base.invalidated_fields,
                     field,
                 );
@@ -1248,19 +1189,11 @@ impl ExternalPointerTable {
         rt::scoped!(VectorSegmentedTableSegment_2, segments_to_deallocate = VectorSegmentedTableSegment_2::new());
         loop {
             let mut current = SegmentsIterator::next(&raw mut segments_iter);
-            if !current.to_bool_3() {
+            if !current.to_bool_2() {
                 break;
             }
-            let segment = (*optional_2::<
-                PairSegmentedTableSegmentCompactionResult,
-                OptionalMoveBaseSegmentedTableSegmentCompactionResult,
-            >::arrow_mut_3(&raw mut current))
-            .first;
-            let compaction = (*optional_2::<
-                PairSegmentedTableSegmentCompactionResult,
-                OptionalMoveBaseSegmentedTableSegmentCompactionResult,
-            >::arrow_mut_3(&raw mut current))
-            .second;
+            let segment = (*OptionalSegmentedTableSegmentCompactionResult::arrow_mut_2(&raw mut current)).first;
+            let compaction = (*OptionalSegmentedTableSegmentCompactionResult::arrow_mut_2(&raw mut current)).second;
             let segment_will_be_evacuated = compaction.success
                 && segment
                     .first_entry::<{ SegmentedTable::<ExternalPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }>()
@@ -1274,7 +1207,7 @@ impl ExternalPointerTable {
                 &raw mut current_freelist_head,
                 &raw mut current_freelist_length,
             ) {
-                VectorSegmentedTableSegment_2::push_back(&raw mut segments_to_deallocate, segment);
+                VectorSegmentedTableSegment_2::push_back_copy(&raw mut segments_to_deallocate, segment);
             }
         }
         SetSegmentedTableSegment_2::merge(
@@ -1283,8 +1216,8 @@ impl ExternalPointerTable {
         );
         // We cannot deallocate the segments during the above loop, so do it now.
         for segment in rt::values(
-            VectorSegmentedTableSegment_2::begin(&raw mut segments_to_deallocate).__i,
-            VectorSegmentedTableSegment_2::end(&raw mut segments_to_deallocate).__i,
+            VectorSegmentedTableSegment_2::begin_mut(&raw mut segments_to_deallocate).__i,
+            VectorSegmentedTableSegment_2::end_mut(&raw mut segments_to_deallocate).__i,
         ) {
             // Ensure any managed resources in deallocated segments are freed even if
             // their evacuation bailed out.
@@ -1298,10 +1231,7 @@ impl ExternalPointerTable {
                 i = i.wrapping_sub(1);
             }
             SegmentedTableBase::free_table_segment(&raw mut (*this).base.base.base.base, segment.base);
-            SetSegmentedTableSegment_2::erase_k::<
-                TreeNodeSegmentedTableSegment_2,
-                allocator<TreeNodeSegmentedTableSegment_2>,
-            >(
+            SetSegmentedTableSegment_2::erase_k_segmented_table_segment(
                 &raw mut (*(space as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>)).segments,
                 &raw const segment,
             );
@@ -1348,47 +1278,33 @@ impl ExternalPointerTable {
     /// whenever we can execute JS or Wasm code.
     pub unsafe fn verify(this: *mut Self, isolate: *mut Isolate, space: *mut ExternalPointerTableSpace) {
         ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::iterate_entries_in::<
-            ExternalPointerTableVerifyClosure,
             { SegmentedTable::<ExternalPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT },
         >(
             &raw mut (*this).base.base,
             space as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
-            ExternalPointerTableVerifyClosure { this_: this },
+            move |index: u32| {
+                let payload = ExternalPointerTableEntry::get_raw_payload(SegmentedTable::<
+                    ExternalPointerTableEntry,
+                    536870912,
+                >::at_mut(
+                    &raw mut (*this).base.base.base, index
+                ));
+                let tag = payload.extract_tag::<{ TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::TAG_MASK }, { TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::TAG_SHIFT }>();
+                if tag == EXTERNAL_POINTER_FREE_ENTRY_TAG
+                    || tag == EXTERNAL_POINTER_EVACUATION_ENTRY_TAG
+                    || tag == EXTERNAL_POINTER_ZAPPED_ENTRY_TAG
+                {
+                    return;
+                }
+                let pointer = payload.untag_2(tag);
+                if pointer == NULL_ADDRESS {
+                    return;
+                }
+                // We don't know the C++ type of the referenced object, so we cannot do
+                // much verification on it. What we can do is try to load the first byte of
+                // the object (we assume we don't have zero-sized objects). This way, we
+                // can at least detect issues like use-after-free on ASan builds.
+            },
         );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExternalPointerTableVerifyClosure {
-    pub this_: *mut ExternalPointerTable,
-}
-
-impl ExternalPointerTableVerifyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, index: u32) {
-        let payload = ExternalPointerTableEntry::get_raw_payload(
-            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(&raw mut (*(*this).this_).base.base.base, index),
-        );
-        let tag = payload.extract_tag::<{ TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::TAG_MASK }, { TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::TAG_SHIFT }>();
-        if tag == EXTERNAL_POINTER_FREE_ENTRY_TAG
-            || tag == EXTERNAL_POINTER_EVACUATION_ENTRY_TAG
-            || tag == EXTERNAL_POINTER_ZAPPED_ENTRY_TAG
-        {
-            return;
-        }
-        let pointer = payload.untag_2(tag);
-        if pointer == NULL_ADDRESS {
-            return;
-        }
-        // We don't know the C++ type of the referenced object, so we cannot do
-        // much verification on it. What we can do is try to load the first byte of
-        // the object (we assume we don't have zero-sized objects). This way, we
-        // can at least detect issues like use-after-free on ASan builds.
-    }
-}
-
-impl Call for ExternalPointerTableVerifyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: u32) { ExternalPointerTableVerifyClosure::call(this, index) }
 }

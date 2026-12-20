@@ -10,11 +10,12 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::optional::optional;
 use crate::lib::source_location::source_location;
 use crate::lib::utility::make_pair;
-use crate::src::base::bit_field::{BIT_FIELD_MASK_8, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_8, BitFieldBool0U32};
+use crate::src::base::bit_field::{BIT_FIELD_MASK_8, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_8, BitField};
 use crate::src::builtins::builtins::Generate;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1115_VALUE, SOURCE_LOCATION_IMPL_1312_VALUE, SOURCE_LOCATION_IMPL_1382_VALUE,
-    SOURCE_LOCATION_IMPL_601_VALUE,
+    SOURCE_LOCATION_IMPL_1113_VALUE, SOURCE_LOCATION_IMPL_1309_VALUE, SOURCE_LOCATION_IMPL_1379_VALUE,
+    SOURCE_LOCATION_IMPL_599_VALUE,
 };
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::external_reference::ExternalReference;
@@ -26,7 +27,7 @@ use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tnode::{
     Int32T, IntPtrT, PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, TNode, Uint32T, UintPtrT, Word32T, WordT,
 };
-use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState, Parameter, TypedCodeAssemblerVariable};
+use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState, TypedCodeAssemblerVariable};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::objects::Object;
@@ -64,7 +65,7 @@ impl BigIntBuiltinsAssembler {
     #[inline]
     pub unsafe fn read_bigint_sign(this: *mut Self, value: TNode<BigInt>) -> TNode<Uint32T> {
         let bitfield = CodeStubAssembler::load_bigint_bitfield(this as *mut CodeStubAssembler, value);
-        CodeStubAssembler::decode_word32::<{ BIT_FIELD_SHIFT_0 }, { BitFieldBool0U32::MASK_BOOL }>(
+        CodeStubAssembler::decode_word32::<{ BIT_FIELD_SHIFT_0 }, { <BitField<bool, 0, 1>>::MASK_BOOL }>(
             this as *mut CodeStubAssembler,
             bitfield,
         )
@@ -91,7 +92,7 @@ impl BigIntBuiltinsAssembler {
                     TNode::<Word32T>::from_t_node_uint32_t(sign),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
-                        BitFieldBool0U32::MASK_BOOL as i32,
+                        <BitField<bool, 0, 1>>::MASK_BOOL as i32,
                     )),
                 ),
             ),
@@ -526,12 +527,12 @@ impl BigIntToI64Assembler {
         let value = Self::parameter::<Object>(
             this,
             BigIntToI64DescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1382_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1379_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            BigIntToI64DescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1115_VALUE.p() }),
+            BigIntToI64DescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1113_VALUE.p() }),
         );
         let n = CodeStubAssembler::to_bigint(this as *mut CodeStubAssembler, context, value);
         rt::object!(
@@ -614,12 +615,12 @@ impl BigIntToI32PairAssembler {
         let value = Self::parameter::<Object>(
             this,
             BigIntToI32PairDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1312_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1309_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            BigIntToI32PairDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_601_VALUE.p() }),
+            BigIntToI32PairDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_599_VALUE.p() }),
         );
         let bigint = CodeStubAssembler::to_bigint(this as *mut CodeStubAssembler, context, value);
         rt::object!(

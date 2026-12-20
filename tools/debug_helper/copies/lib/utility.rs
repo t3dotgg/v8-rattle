@@ -8,21 +8,21 @@
 //
 // From third_party/libc++/src/include/__utility/pair.h
 
-use crate::lib::string::basic_string;
-use crate::lib::utility::PairStringBasicStringObjectProperty;
-use crate::lib::vector::VectorObjectPropertyUniquePtrAllocator;
+use crate::lib::string::string;
+use crate::lib::utility::pair;
+use crate::lib::vector::VectorObjectProperty;
 
-impl PairStringBasicStringObjectProperty {
+impl pair<string, VectorObjectProperty> {
     #[inline]
     pub unsafe fn destroy_object_property(this: *mut Self) {
-        VectorObjectPropertyUniquePtrAllocator::destroy_12(&raw mut (*this).second);
-        <basic_string<i8>>::destroy(&raw mut (*this).first);
+        VectorObjectProperty::destroy_5(&raw mut (*this).second);
+        string::destroy(&raw mut (*this).first);
     }
 }
 
-impl rt::Destroy for PairStringBasicStringObjectProperty {
+impl rt::Destroy for pair<string, VectorObjectProperty> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairStringBasicStringObjectProperty) {
-        PairStringBasicStringObjectProperty::destroy_object_property(this)
+    unsafe fn destroy(this: *mut pair<string, VectorObjectProperty>) {
+        pair::<string, VectorObjectProperty>::destroy_object_property(this)
     }
 }

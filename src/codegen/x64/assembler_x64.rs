@@ -40,30 +40,30 @@
 
 use crate::imports::strcmp;
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::lib::deque::{DequeIteratorI32Ref, deque};
-use crate::lib::map::{MapI32I32PairAllocator, MapI32Vector, MapJumpInfo, MultimapI32, __map_iterator, eq, ne};
-use crate::lib::memory::UniquePtrAssemblerBuffer;
-use crate::lib::tree::{
-    TreeIteratorI32Usize, TreeIteratorI32Vector, TreeIteratorJumpInfo, TreeNodeI32Usize, TreeNodeI32Vector,
-    TreeNodeJumpInfo,
+use crate::lib::deque::{__deque_iterator, deque};
+use crate::lib::map::{
+    MapI32I32Allocator, MapI32Vector, MapIteratorI32Usize, MapIteratorI32Vector, MapIteratorJumpInfo, MapJumpInfo,
+    MultimapI32, eq, ne,
 };
-use crate::lib::utility::{make_pair, pair};
-use crate::lib::variant::variant_2;
-use crate::lib::vector::{VectorI32Allocator, VectorJumpInfo};
-use crate::opaque::JSDispatchHandleAliasTag;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::tree::{TreeNodeI32Usize, TreeNodeJumpInfo, __tree_node};
+use crate::lib::utility::{PairLabelConst, make_pair, pair};
+use crate::lib::variant::{UnionZone, __traits_2, variant_2};
+use crate::lib::vector::vector;
+use crate::opaque::ValueTypeI32Vector;
 use crate::src::base::cpu::cpu::CPU;
-use crate::src::base::enum_set::EnumSet;
+use crate::src::base::enum_set::{CpuFeatureSet, OszcFlags};
 use crate::src::base::logging::{check, unreachable, v8_fatal};
 use crate::src::base::memory::{
     read_unaligned_value, read_unaligned_value_2, read_unaligned_value_3, write_unaligned_value,
     write_unaligned_value_2,
 };
 use crate::src::base::platform::platform::OS;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::assembler::{
-    AssemblerBase, AssemblerBuffer, AssemblerBufferVtable, AssemblerOptions, BufferGrowthStrategy,
-    CPU_FEATURES_SUPPORTED, HeapNumberRequest, JumpInfo, JumpOptimizationInfo, SUPPORTS_CETSS, SUPPORTS_SIMD_128,
+    AssemblerBase, AssemblerBuffer, AssemblerOptions, BufferGrowthStrategy, CPU_FEATURES_SUPPORTED, HeapNumberRequest,
+    JumpInfo, JumpOptimizationInfo, SUPPORTS_CETSS, SUPPORTS_SIMD_128,
 };
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
@@ -74,12 +74,19 @@ use crate::src::codegen::label::{Label, LabelDistance};
 use crate::src::codegen::register_base::RegisterBase;
 use crate::src::codegen::reloc_info::{ICacheFlushMode, RelocInfo, RelocInfoMode, RelocInfoWriter, WritableRelocInfo};
 use crate::src::codegen::safepoint_table_base::SafepointTableBuilderBase;
+use crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::{
+    Addsd, Addss, Andps, Cvtps2pd, Insertps, Movd, Movddup, Movsd, Movss, Movups, Pblendw, Pextrb, Pextrw, Pmovsxbw,
+    Pmovsxdq, Pmovsxwd, Pmovzxbw, Pmovzxdq, Pmovzxwd, Pshufhw, Pshuflw, Psllw, Psraw, Psrlq, Psrlw, Roundsd, Roundss,
+    Sqrtsd, Ucomisd, Ucomiss, Vaddsd, Vaddss, Vandps, Vcvtps2pd, Vinsertps, Vmovd, Vmovddup, Vmovdqu, Vmovsd, Vmovss,
+    Vmovups, Vpblendw, Vpextrb, Vpextrw, Vpmovsxbw, Vpmovsxdq, Vpmovsxwd, Vpmovzxbw, Vpmovzxdq, Vpmovzxwd, Vpshufhw,
+    Vpshuflw, Vpsllw, Vpsraw, Vpsrlq, Vpsrlw, Vroundsd, Vroundss, Vsqrtsd, Vucomisd, Vucomiss,
+};
 use crate::src::codegen::x64::register_x64::{
     RAX, RBP, RBX, RCX, RDX, RSP, Register, XMM0, XMM4, XMMRegister, YMM0, YMM4, YMMRegister,
 };
 use crate::src::common::code_memory_access::WritableJitAllocation;
 use crate::src::common::globals::{INT32_SIZE, INT64_SIZE, SYSTEM_POINTER_SIZE, TAGGED_SIZE, WasmCodePointer};
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
@@ -113,73 +120,73 @@ pub unsafe fn use_avx10_1() -> bool { false }
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Condition {
-    overflow = 0,
-    no_overflow = 1,
-    below = 2,
-    above_equal = 3,
-    equal = 4,
-    not_equal = 5,
-    below_equal = 6,
-    above = 7,
-    negative = 8,
-    positive = 9,
-    parity_even = 10,
-    parity_odd = 11,
-    less = 12,
-    greater_equal = 13,
-    less_equal = 14,
-    greater = 15,
+    Overflow = 0,
+    NoOverflow = 1,
+    Below = 2,
+    AboveEqual = 3,
+    Equal = 4,
+    NotEqual = 5,
+    BelowEqual = 6,
+    Above = 7,
+    Negative = 8,
+    Positive = 9,
+    ParityEven = 10,
+    ParityOdd = 11,
+    Less = 12,
+    GreaterEqual = 13,
+    LessEqual = 14,
+    Greater = 15,
 }
 
 impl Condition {
     /// aliases
-    pub const carry: Self = Self::below;
+    pub const CARRY: Self = Self::Below;
 
-    pub const not_carry: Self = Self::above_equal;
+    pub const NOT_CARRY: Self = Self::AboveEqual;
 
-    pub const zero: Self = Self::equal;
+    pub const ZERO: Self = Self::Equal;
 
-    pub const not_zero: Self = Self::not_equal;
+    pub const NOT_ZERO: Self = Self::NotEqual;
 
-    pub const sign: Self = Self::negative;
+    pub const SIGN: Self = Self::Negative;
 
-    pub const not_sign: Self = Self::positive;
+    pub const NOT_SIGN: Self = Self::Positive;
 
     /// Unified cross-platform condition names/aliases.
-    pub const Equal: Self = Self::equal;
+    pub const EQUAL: Self = Self::Equal;
 
-    pub const NotEqual: Self = Self::not_equal;
+    pub const NOT_EQUAL: Self = Self::NotEqual;
 
-    pub const LessThan: Self = Self::less;
+    pub const LESS_THAN: Self = Self::Less;
 
-    pub const GreaterThan: Self = Self::greater;
+    pub const GREATER_THAN: Self = Self::Greater;
 
-    pub const LessThanEqual: Self = Self::less_equal;
+    pub const LESS_THAN_EQUAL: Self = Self::LessEqual;
 
-    pub const GreaterThanEqual: Self = Self::greater_equal;
+    pub const GREATER_THAN_EQUAL: Self = Self::GreaterEqual;
 
-    pub const UnsignedLessThan: Self = Self::below;
+    pub const UNSIGNED_LESS_THAN: Self = Self::Below;
 
-    pub const UnsignedGreaterThan: Self = Self::above;
+    pub const UNSIGNED_GREATER_THAN: Self = Self::Above;
 
-    pub const UnsignedLessThanEqual: Self = Self::below_equal;
+    pub const UNSIGNED_LESS_THAN_EQUAL: Self = Self::BelowEqual;
 
-    pub const UnsignedGreaterThanEqual: Self = Self::above_equal;
+    pub const UNSIGNED_GREATER_THAN_EQUAL: Self = Self::AboveEqual;
 
-    pub const Overflow: Self = Self::overflow;
+    pub const OVERFLOW: Self = Self::Overflow;
 
-    pub const NoOverflow: Self = Self::no_overflow;
+    pub const NO_OVERFLOW: Self = Self::NoOverflow;
 
-    pub const Zero: Self = Self::equal;
+    pub const ZERO_: Self = Self::Equal;
 
-    pub const NotZero: Self = Self::not_equal;
+    pub const NOT_ZERO_: Self = Self::NotEqual;
 }
 
 impl Condition {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn condition(number: i32) -> Self {
-        if !matches!(number, 0..=15) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Overflow as i32 || number > Self::Greater as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -188,7 +195,7 @@ impl Condition {
 
 /// Returns the equivalent of !cc.
 #[inline]
-pub unsafe fn negate_condition(cc: Condition) -> Condition { Condition::condition(cc as i32 ^ 1) }
+pub unsafe fn negate_condition(cc: Condition) -> Condition { Condition::from_raw(cc as i32 ^ 1) }
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -202,8 +209,8 @@ pub enum RoundingMode {
 impl RoundingMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn rounding_mode(number: u32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::RoundToZero as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -277,29 +284,29 @@ impl Immediate64 {
 #[repr(i8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ScaleFactor {
-    times_1 = 0,
-    times_2 = 1,
-    times_4 = 2,
-    times_8 = 3,
+    Times1 = 0,
+    Times2 = 1,
+    Times4 = 2,
+    Times8 = 3,
 }
 
 impl ScaleFactor {
-    pub const times_int_size: Self = Self::times_4;
+    pub const TIMES_INT_SIZE: Self = Self::Times4;
 
-    pub const times_half_system_pointer_size: Self = Self::times_4;
+    pub const TIMES_HALF_SYSTEM_POINTER_SIZE: Self = Self::Times4;
 
-    pub const times_system_pointer_size: Self = Self::times_8;
+    pub const TIMES_SYSTEM_POINTER_SIZE: Self = Self::Times8;
 
-    pub const times_tagged_size: Self = Self::times_4;
+    pub const TIMES_TAGGED_SIZE: Self = Self::Times4;
 
-    pub const times_external_pointer_size: Self = Self::times_4;
+    pub const TIMES_EXTERNAL_POINTER_SIZE: Self = Self::Times4;
 }
 
 impl ScaleFactor {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn scale_factor(number: i8) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i8) -> Self {
+        if number < Self::Times1 as i8 || number > Self::Times8 as i8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -365,7 +372,7 @@ impl Operand {
         (*this).memory = MemoryOperand { is_label_operand: false, rex: 0, buf: [0; 6], len: 1 };
         // rsp/r12(/r20/r28 in APX_F) as base register always requires a SIB byte.
         if base.low_bits() == 4 {
-            Self::set_sib(this, ScaleFactor::times_1, RSP, base);
+            Self::set_sib(this, ScaleFactor::Times1, RSP, base);
         }
         // rbp/r13(/r21/r29 in APX_F) as base register without a displacement must
         // be done using mod = 01 with a displacement of 0.
@@ -766,17 +773,21 @@ impl Assembler {
     #[inline]
     pub unsafe fn construct_zone(
         this: *mut Self,
-        p1: *const variant_2<*mut Zone, *mut AccountingAllocator>,
+        p1: *const variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
         options: *const AssemblerOptions,
-        mut buffer: UniquePtrAssemblerBuffer,
+        mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
-        Self::construct(this, options, UniquePtrAssemblerBuffer::new_move(&raw mut buffer));
+        Self::construct(
+            this,
+            options,
+            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
+        );
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ASSEMBLER_VTABLE);
         JumpTableInfoWriter::destroy(&raw mut (*this).builtin_jump_table_info_writer);
         ConstPool::destroy(&raw mut (*this).constpool);
         deque::<i32>::destroy::<128, 128>(&raw mut (*this).internal_reference_positions);
@@ -870,33 +881,33 @@ impl Assembler {
     #[inline]
     pub unsafe fn andl<Ps0: Copy, Ps1: Copy>(this: *mut Self, ps: Ps0, ps_2: Ps1)
     where
-        Self: EmitAnd_2<Ps0, Ps1>,
+        Self: EmitAnd<Ps0, Ps1>,
     {
-        <Self as EmitAnd_2<Ps0, Ps1>>::emit_and(this, ps, ps_2, INT32_SIZE);
+        <Self as EmitAnd<Ps0, Ps1>>::emit_and(this, ps, ps_2, INT32_SIZE);
     }
 
     #[inline]
     pub unsafe fn andl_register<Ps1: Copy>(this: *mut Self, ps: Register, ps_2: Ps1)
     where
-        Self: EmitAnd<Ps1>,
+        Self: EmitAndRegister<Ps1>,
     {
-        <Self as EmitAnd<Ps1>>::emit_and(this, ps, ps_2, INT32_SIZE);
+        <Self as EmitAndRegister<Ps1>>::emit_and(this, ps, ps_2, INT32_SIZE);
     }
 
     #[inline]
     pub unsafe fn andq<Ps0: Copy, Ps1: Copy>(this: *mut Self, ps: Ps0, ps_2: Ps1)
     where
-        Self: EmitAnd_2<Ps0, Ps1>,
+        Self: EmitAnd<Ps0, Ps1>,
     {
-        <Self as EmitAnd_2<Ps0, Ps1>>::emit_and(this, ps, ps_2, INT64_SIZE);
+        <Self as EmitAnd<Ps0, Ps1>>::emit_and(this, ps, ps_2, INT64_SIZE);
     }
 
     #[inline]
     pub unsafe fn andq_register<Ps1: Copy>(this: *mut Self, ps: Register, ps_2: Ps1)
     where
-        Self: EmitAnd<Ps1>,
+        Self: EmitAndRegister<Ps1>,
     {
-        <Self as EmitAnd<Ps1>>::emit_and(this, ps, ps_2, INT64_SIZE);
+        <Self as EmitAndRegister<Ps1>>::emit_and(this, ps, ps_2, INT64_SIZE);
     }
 
     #[inline]
@@ -1086,9 +1097,9 @@ impl Assembler {
     #[inline]
     pub unsafe fn xorl<Ps0: Copy, Ps1: Copy>(this: *mut Self, ps: Ps0, ps_2: Ps1)
     where
-        Self: EmitXor_2<Ps0, Ps1>,
+        Self: EmitXorOperand<Ps0, Ps1>,
     {
-        <Self as EmitXor_2<Ps0, Ps1>>::emit_xor(this, ps, ps_2, INT32_SIZE);
+        <Self as EmitXorOperand<Ps0, Ps1>>::emit_xor(this, ps, ps_2, INT32_SIZE);
     }
 
     #[inline]
@@ -1102,9 +1113,9 @@ impl Assembler {
     #[inline]
     pub unsafe fn xorq<Ps0: Copy, Ps1: Copy>(this: *mut Self, ps: Ps0, ps_2: Ps1)
     where
-        Self: EmitXor_2<Ps0, Ps1>,
+        Self: EmitXorOperand<Ps0, Ps1>,
     {
-        <Self as EmitXor_2<Ps0, Ps1>>::emit_xor(this, ps, ps_2, INT64_SIZE);
+        <Self as EmitXorOperand<Ps0, Ps1>>::emit_xor(this, ps, ps_2, INT64_SIZE);
     }
 
     #[inline]
@@ -1144,9 +1155,9 @@ impl Assembler {
     #[inline]
     pub unsafe fn vpbroadcastb<Op: Copy>(this: *mut Self, dst: YMMRegister, src: Op)
     where
-        Self: Vinstr_2<Op>,
+        Self: VinstrYmmRegister<Op>,
     {
-        <Self as Vinstr_2<Op>>::vinstr(
+        <Self as VinstrYmmRegister<Op>>::vinstr(
             this,
             0x78,
             dst,
@@ -1180,9 +1191,9 @@ impl Assembler {
     #[inline]
     pub unsafe fn vpbroadcastd<Op: Copy>(this: *mut Self, dst: YMMRegister, src: Op)
     where
-        Self: Vinstr_2<Op>,
+        Self: VinstrYmmRegister<Op>,
     {
-        <Self as Vinstr_2<Op>>::vinstr(
+        <Self as VinstrYmmRegister<Op>>::vinstr(
             this,
             0x58,
             dst,
@@ -1216,9 +1227,9 @@ impl Assembler {
     #[inline]
     pub unsafe fn vpbroadcastq_ymm_register<Op: Copy>(this: *mut Self, dst: YMMRegister, src: Op)
     where
-        Self: Vinstr_2<Op>,
+        Self: VinstrYmmRegister<Op>,
     {
-        <Self as Vinstr_2<Op>>::vinstr(
+        <Self as VinstrYmmRegister<Op>>::vinstr(
             this,
             0x59,
             dst,
@@ -1252,9 +1263,9 @@ impl Assembler {
     #[inline]
     pub unsafe fn vpbroadcastw<Op: Copy>(this: *mut Self, dst: YMMRegister, src: Op)
     where
-        Self: Vinstr_2<Op>,
+        Self: VinstrYmmRegister<Op>,
     {
-        <Self as Vinstr_2<Op>>::vinstr(
+        <Self as VinstrYmmRegister<Op>>::vinstr(
             this,
             0x79,
             dst,
@@ -1276,31 +1287,31 @@ impl Assembler {
     #[inline]
     pub unsafe fn emit_rex_p1<P1: Copy>(this: *mut Self, p1: P1, size: i32)
     where
-        Self: EmitRex64_2<P1> + EmitOptionalRex32_2<P1>,
+        Self: EmitRex64<P1> + EmitOptionalRex32<P1>,
     {
         if size == INT64_SIZE {
-            <Self as EmitRex64_2<P1>>::emit_rex_64(this, p1);
+            <Self as EmitRex64<P1>>::emit_rex_64(this, p1);
         } else {
-            <Self as EmitOptionalRex32_2<P1>>::emit_optional_rex_32(this, p1);
+            <Self as EmitOptionalRex32<P1>>::emit_optional_rex_32(this, p1);
         }
     }
 
     #[inline]
     pub unsafe fn emit_rex_register<P2: Copy>(this: *mut Self, p1: Register, p2: P2, size: i32)
     where
-        Self: EmitRex64<P2> + EmitOptionalRex32<P2>,
+        Self: EmitRex64WithReg<P2> + EmitOptionalRex32WithReg<P2>,
     {
         if size == INT64_SIZE {
-            <Self as EmitRex64<P2>>::emit_rex_64(this, p1, p2);
+            <Self as EmitRex64WithReg<P2>>::emit_rex_64(this, p1, p2);
         } else {
-            <Self as EmitOptionalRex32<P2>>::emit_optional_rex_32(this, p1, p2);
+            <Self as EmitOptionalRex32WithReg<P2>>::emit_optional_rex_32(this, p1, p2);
         }
     }
 
     #[inline]
     pub unsafe fn emit_rex2_or_rex_p1<P1: Copy>(this: *mut Self, p1: P1, size: i32, m: Rex2MapID)
     where
-        Self: EmitRex64_2<P1> + EmitOptionalRex32_2<P1>,
+        Self: EmitRex64<P1> + EmitOptionalRex32<P1>,
     {
         Self::emit_rex_p1::<P1>(this, p1, size);
         Self::emit_legacy_map_escape(this, m);
@@ -1309,7 +1320,7 @@ impl Assembler {
     #[inline]
     pub unsafe fn emit_rex2_or_rex_register<P2: Copy>(this: *mut Self, p1: Register, p2: P2, size: i32, m: Rex2MapID)
     where
-        Self: EmitRex64<P2> + EmitOptionalRex32<P2>,
+        Self: EmitRex64WithReg<P2> + EmitOptionalRex32WithReg<P2>,
     {
         Self::emit_rex_register::<P2>(this, p1, p2, size);
         Self::emit_legacy_map_escape(this, m);
@@ -1318,18 +1329,18 @@ impl Assembler {
     #[inline]
     pub unsafe fn emit_rex2_or_rex_64_p1<P1: Copy>(this: *mut Self, p1: P1, m: Rex2MapID)
     where
-        Self: EmitRex64_2<P1>,
+        Self: EmitRex64<P1>,
     {
-        <Self as EmitRex64_2<P1>>::emit_rex_64(this, p1);
+        <Self as EmitRex64<P1>>::emit_rex_64(this, p1);
         Self::emit_legacy_map_escape(this, m);
     }
 
     #[inline]
     pub unsafe fn emit_rex2_or_rex_64_register<P2: Copy>(this: *mut Self, p1: Register, p2: P2, m: Rex2MapID)
     where
-        Self: EmitRex64<P2>,
+        Self: EmitRex64WithReg<P2>,
     {
-        <Self as EmitRex64<P2>>::emit_rex_64(this, p1, p2);
+        <Self as EmitRex64WithReg<P2>>::emit_rex_64(this, p1, p2);
         Self::emit_legacy_map_escape(this, m);
     }
 
@@ -1348,18 +1359,18 @@ impl Assembler {
     #[inline]
     pub unsafe fn emit_optional_rex2_or_rex_32<P1: Copy>(this: *mut Self, p1: P1, m: Rex2MapID)
     where
-        Self: EmitOptionalRex32_2<P1>,
+        Self: EmitOptionalRex32<P1>,
     {
-        <Self as EmitOptionalRex32_2<P1>>::emit_optional_rex_32(this, p1);
+        <Self as EmitOptionalRex32<P1>>::emit_optional_rex_32(this, p1);
         Self::emit_legacy_map_escape(this, m);
     }
 
     #[inline]
     pub unsafe fn emit_optional_rex2_or_rex_32_register<P2: Copy>(this: *mut Self, p1: Register, p2: P2, m: Rex2MapID)
     where
-        Self: EmitOptionalRex32<P2>,
+        Self: EmitOptionalRex32WithReg<P2>,
     {
-        <Self as EmitOptionalRex32<P2>>::emit_optional_rex_32(this, p1, p2);
+        <Self as EmitOptionalRex32WithReg<P2>>::emit_optional_rex_32(this, p1, p2);
         Self::emit_legacy_map_escape(this, m);
     }
 
@@ -1481,7 +1492,7 @@ impl Assembler {
     pub unsafe fn imull(this: *mut Self, ps: Operand) { Self::emit_imul_operand(this, ps, INT32_SIZE); }
 
     #[inline]
-    pub unsafe fn imull_register_with_ps_and_ps(this: *mut Self, ps: Register, ps_2: Operand, ps_3: Immediate) {
+    pub unsafe fn imull_register_with_2_ps(this: *mut Self, ps: Register, ps_2: Operand, ps_3: Immediate) {
         Self::emit_imul_operand_register_immediate(this, ps, ps_2, ps_3, INT32_SIZE);
     }
 
@@ -1491,12 +1502,7 @@ impl Assembler {
     }
 
     #[inline]
-    pub unsafe fn imull_register_with_ps_register_with_ps(
-        this: *mut Self,
-        ps: Register,
-        ps_2: Register,
-        ps_3: Immediate,
-    ) {
+    pub unsafe fn imull_register_with_2_ps_register(this: *mut Self, ps: Register, ps_2: Register, ps_3: Immediate) {
         Self::emit_imul_register_immediate(this, ps, ps_2, ps_3, INT32_SIZE);
     }
 
@@ -1512,7 +1518,7 @@ impl Assembler {
     pub unsafe fn imulq(this: *mut Self, ps: Operand) { Self::emit_imul_operand(this, ps, INT64_SIZE); }
 
     #[inline]
-    pub unsafe fn imulq_register_with_ps_and_ps(this: *mut Self, ps: Register, ps_2: Operand, ps_3: Immediate) {
+    pub unsafe fn imulq_register_with_2_ps(this: *mut Self, ps: Register, ps_2: Operand, ps_3: Immediate) {
         Self::emit_imul_operand_register_immediate(this, ps, ps_2, ps_3, INT64_SIZE);
     }
 
@@ -1522,12 +1528,7 @@ impl Assembler {
     }
 
     #[inline]
-    pub unsafe fn imulq_register_with_ps_register_with_ps(
-        this: *mut Self,
-        ps: Register,
-        ps_2: Register,
-        ps_3: Immediate,
-    ) {
+    pub unsafe fn imulq_register_with_2_ps_register(this: *mut Self, ps: Register, ps_2: Register, ps_3: Immediate) {
         Self::emit_imul_register_immediate(this, ps, ps_2, ps_3, INT64_SIZE);
     }
 
@@ -10904,1070 +10905,269 @@ pub static ASSEMBLER_VTABLE: rt::Const<(rt::VTable<AssemblerVtable>,)> = rt::Con
     },
 },));
 
-pub trait Cvtps2pd<T>: Sized {
-    unsafe fn cvtps2pd(this: *mut Assembler, dst: XMMRegister, src: T);
+pub trait EmitDec<T>: Sized {
+    unsafe fn emit_dec(this: *mut Assembler, dst: T, size: i32);
 }
 
-impl Cvtps2pd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn cvtps2pd(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::cvtps2pd_operand(this, dst, src) }
+pub trait EmitInc<T>: Sized {
+    unsafe fn emit_inc(this: *mut Assembler, dst: T, size: i32);
 }
 
-impl Cvtps2pd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn cvtps2pd(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::cvtps2pd(this, dst, src) }
+pub trait EmitMov<T, U>: Sized {
+    unsafe fn emit_mov(this: *mut Assembler, dst: T, value: U, size: i32);
 }
 
-pub trait Andps<T>: Sized {
-    unsafe fn andps(this: *mut Assembler, dst: XMMRegister, src: T);
+pub trait EmitMovzxb<T>: Sized {
+    unsafe fn emit_movzxb(this: *mut Assembler, dst: Register, src: T, size: i32);
 }
 
-impl Andps<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn andps(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::andps_operand(this, dst, src) }
+pub trait EmitMovzxw<T>: Sized {
+    unsafe fn emit_movzxw(this: *mut Assembler, dst: Register, src: T, size: i32);
 }
 
-impl Andps<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn andps(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::andps(this, dst, src) }
+pub trait EmitNot<T>: Sized {
+    unsafe fn emit_not(this: *mut Assembler, dst: T, size: i32);
 }
 
-pub trait Addss<T>: Sized {
-    unsafe fn addss(this: *mut Assembler, dst: XMMRegister, src: T);
+pub trait EmitXchg<T>: Sized {
+    unsafe fn emit_xchg(this: *mut Assembler, dst: Register, src: T, size: i32);
 }
 
-impl Addss<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn addss(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::addss_operand(this, dst, src) }
-}
-
-impl Addss<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn addss(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::addss(this, dst, src) }
-}
-
-pub trait Psllw<T>: Sized {
-    unsafe fn psllw(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Psraw<T>: Sized {
-    unsafe fn psraw(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Psrlq<T>: Sized {
-    unsafe fn psrlq(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Psrlw<T>: Sized {
-    unsafe fn psrlw(this: *mut Assembler, reg: XMMRegister, imm8: T);
-}
-
-impl Psllw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn psllw(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::psllw(this, dst, src) }
-}
-
-impl Psraw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn psraw(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::psraw(this, dst, src) }
-}
-
-impl Psrlq<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn psrlq(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::psrlq(this, dst, src) }
-}
-
-impl Psrlw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn psrlw(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::psrlw(this, dst, src) }
-}
-
-pub trait Addsd<T>: Sized {
-    unsafe fn addsd(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Sqrtsd<T>: Sized {
-    unsafe fn sqrtsd(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-impl Addsd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn addsd(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::addsd_operand(this, dst, src) }
-}
-
-impl Addsd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn addsd(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::addsd(this, dst, src) }
-}
-
-impl Sqrtsd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn sqrtsd(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::sqrtsd_operand(this, dst, src) }
-}
-
-impl Sqrtsd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn sqrtsd(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::sqrtsd(this, dst, src) }
-}
-
-pub trait Ucomisd<T>: Sized {
-    unsafe fn ucomisd(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-impl Ucomisd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn ucomisd(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::ucomisd_operand(this, dst, src) }
-}
-
-impl Ucomisd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn ucomisd(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::ucomisd(this, dst, src) }
-}
-
-impl Psllw<u8> for Assembler {
-    #[inline(always)]
-    unsafe fn psllw(this: *mut Self, reg: XMMRegister, imm8: u8) { Assembler::psllw_u8(this, reg, imm8) }
-}
-
-impl Psraw<u8> for Assembler {
-    #[inline(always)]
-    unsafe fn psraw(this: *mut Self, reg: XMMRegister, imm8: u8) { Assembler::psraw_u8(this, reg, imm8) }
-}
-
-impl Psrlq<u8> for Assembler {
-    #[inline(always)]
-    unsafe fn psrlq(this: *mut Self, reg: XMMRegister, imm8: u8) { Assembler::psrlq_u8(this, reg, imm8) }
-}
-
-impl Psrlw<u8> for Assembler {
-    #[inline(always)]
-    unsafe fn psrlw(this: *mut Self, reg: XMMRegister, imm8: u8) { Assembler::psrlw_u8(this, reg, imm8) }
-}
-
-pub trait Vpsllw<T>: Sized {
-    unsafe fn vpsllw(this: *mut Assembler, dst: XMMRegister, src: XMMRegister, imm8: T);
-}
-
-pub trait Vpsraw<T>: Sized {
-    unsafe fn vpsraw(this: *mut Assembler, dst: XMMRegister, src: XMMRegister, imm8: T);
-}
-
-pub trait Vpsrlq<T>: Sized {
-    unsafe fn vpsrlq(this: *mut Assembler, dst: XMMRegister, src: XMMRegister, imm8: T);
-}
-
-pub trait Vpsrlw<T>: Sized {
-    unsafe fn vpsrlw(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T);
-}
-
-impl Vpsllw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpsllw(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
-        Assembler::vpsllw(this, dst, src1, src2)
-    }
-}
-
-impl Vpsraw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpsraw(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
-        Assembler::vpsraw(this, dst, src1, src2)
-    }
-}
-
-impl Vpsrlq<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpsrlq(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
-        Assembler::vpsrlq(this, dst, src1, src2)
-    }
-}
-
-impl Vpsrlw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpsrlw(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
-        Assembler::vpsrlw(this, dst, src1, src2)
-    }
-}
-
-pub trait Vucomisd<T>: Sized {
-    unsafe fn vucomisd(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-impl Vucomisd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vucomisd(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::vucomisd_operand(this, dst, src) }
-}
-
-impl Vucomisd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vucomisd(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::vucomisd(this, dst, src) }
-}
-
-pub trait Pmovsxbw<T>: Sized {
-    unsafe fn pmovsxbw(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Pmovsxdq<T>: Sized {
-    unsafe fn pmovsxdq(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Pmovsxwd<T>: Sized {
-    unsafe fn pmovsxwd(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Pmovzxbw<T>: Sized {
-    unsafe fn pmovzxbw(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Pmovzxdq<T>: Sized {
-    unsafe fn pmovzxdq(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Pmovzxwd<T>: Sized {
-    unsafe fn pmovzxwd(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-impl Pmovsxbw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovsxbw(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::pmovsxbw_operand(this, dst, src) }
-}
-
-impl Pmovsxbw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovsxbw(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::pmovsxbw(this, dst, src) }
-}
-
-impl Pmovsxdq<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovsxdq(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::pmovsxdq_operand(this, dst, src) }
-}
-
-impl Pmovsxdq<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovsxdq(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::pmovsxdq(this, dst, src) }
-}
-
-impl Pmovsxwd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovsxwd(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::pmovsxwd_operand(this, dst, src) }
-}
-
-impl Pmovsxwd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovsxwd(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::pmovsxwd(this, dst, src) }
-}
-
-impl Pmovzxbw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovzxbw(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::pmovzxbw_operand(this, dst, src) }
-}
-
-impl Pmovzxbw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovzxbw(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::pmovzxbw(this, dst, src) }
-}
-
-impl Pmovzxdq<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovzxdq(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::pmovzxdq_operand(this, dst, src) }
-}
-
-impl Pmovzxdq<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovzxdq(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::pmovzxdq(this, dst, src) }
-}
-
-impl Pmovzxwd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovzxwd(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::pmovzxwd_operand(this, dst, src) }
-}
-
-impl Pmovzxwd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn pmovzxwd(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::pmovzxwd(this, dst, src) }
-}
-
-pub trait Pextrb<T>: Sized {
-    unsafe fn pextrb(this: *mut Assembler, dst: T, src: XMMRegister, imm8: u8);
-}
-
-pub trait Pextrw<T>: Sized {
-    unsafe fn pextrw(this: *mut Assembler, dst: T, src: XMMRegister, imm8: u8);
-}
-
-impl Pextrb<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pextrb(this: *mut Self, dst: Operand, src: XMMRegister, imm8: u8) {
-        Assembler::pextrb(this, dst, src, imm8)
-    }
-}
-
-impl Pextrb<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn pextrb(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) {
-        Assembler::pextrb_register(this, dst, src, imm8)
-    }
-}
-
-impl Pextrw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pextrw(this: *mut Self, dst: Operand, src: XMMRegister, imm8: u8) {
-        Assembler::pextrw(this, dst, src, imm8)
-    }
-}
-
-impl Pextrw<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn pextrw(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) {
-        Assembler::pextrw_register(this, dst, src, imm8)
-    }
-}
-
-pub trait Vpmovsxbw<T>: Sized {
-    unsafe fn vpmovsxbw(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Vpmovsxdq<T>: Sized {
-    unsafe fn vpmovsxdq(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Vpmovsxwd<T>: Sized {
-    unsafe fn vpmovsxwd(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Vpmovzxbw<T>: Sized {
-    unsafe fn vpmovzxbw(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Vpmovzxdq<T>: Sized {
-    unsafe fn vpmovzxdq(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-pub trait Vpmovzxwd<T>: Sized {
-    unsafe fn vpmovzxwd(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-impl Vpmovsxbw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovsxbw(this: *mut Self, dst: XMMRegister, src: Operand) {
-        Assembler::vpmovsxbw_operand(this, dst, src)
-    }
-}
-
-impl Vpmovsxbw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovsxbw(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::vpmovsxbw(this, dst, src) }
-}
-
-impl Vpmovsxdq<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovsxdq(this: *mut Self, dst: XMMRegister, src: Operand) {
-        Assembler::vpmovsxdq_operand(this, dst, src)
-    }
-}
-
-impl Vpmovsxdq<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovsxdq(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::vpmovsxdq(this, dst, src) }
-}
-
-impl Vpmovsxwd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovsxwd(this: *mut Self, dst: XMMRegister, src: Operand) {
-        Assembler::vpmovsxwd_operand(this, dst, src)
-    }
-}
-
-impl Vpmovsxwd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovsxwd(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::vpmovsxwd(this, dst, src) }
-}
-
-impl Vpmovzxbw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovzxbw(this: *mut Self, dst: XMMRegister, src: Operand) {
-        Assembler::vpmovzxbw_operand(this, dst, src)
-    }
-}
-
-impl Vpmovzxbw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovzxbw(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::vpmovzxbw(this, dst, src) }
-}
-
-impl Vpmovzxdq<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovzxdq(this: *mut Self, dst: XMMRegister, src: Operand) {
-        Assembler::vpmovzxdq_operand(this, dst, src)
-    }
-}
-
-impl Vpmovzxdq<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovzxdq(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::vpmovzxdq(this, dst, src) }
-}
-
-impl Vpmovzxwd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovzxwd(this: *mut Self, dst: XMMRegister, src: Operand) {
-        Assembler::vpmovzxwd_operand(this, dst, src)
-    }
-}
-
-impl Vpmovzxwd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpmovzxwd(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::vpmovzxwd(this, dst, src) }
-}
-
-pub trait Vpextrb<T>: Sized {
-    unsafe fn vpextrb(this: *mut Assembler, dst: T, src: XMMRegister, imm8: u8);
-}
-
-pub trait Vpextrw<T>: Sized {
-    unsafe fn vpextrw(this: *mut Assembler, dst: T, src: XMMRegister, imm8: u8);
-}
-
-impl Vpextrb<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpextrb(this: *mut Self, dst: Operand, src: XMMRegister, imm8: u8) {
-        Assembler::vpextrb(this, dst, src, imm8)
-    }
-}
-
-impl Vpextrb<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn vpextrb(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) {
-        Assembler::vpextrb_register(this, dst, src, imm8)
-    }
-}
-
-impl Vpextrw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpextrw(this: *mut Self, dst: Operand, src: XMMRegister, imm8: u8) {
-        Assembler::vpextrw(this, dst, src, imm8)
-    }
-}
-
-impl Vpextrw<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn vpextrw(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) {
-        Assembler::vpextrw_register(this, dst, src, imm8)
-    }
-}
-
-pub trait Vmovsd<T, U>: Sized {
-    unsafe fn vmovsd(this: *mut Assembler, dst: T, src: U);
-}
-
-impl Vmovsd<XMMRegister, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovsd(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::vmovsd(this, dst, src) }
-}
-
-impl Vmovsd<Operand, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovsd(this: *mut Self, dst: Operand, src: XMMRegister) { Assembler::vmovsd_operand(this, dst, src) }
-}
-
-pub trait Vcvtps2pd<T>: Sized {
-    unsafe fn vcvtps2pd(this: *mut Assembler, dst: XMMRegister, src2: T);
-}
-
-impl Vcvtps2pd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vcvtps2pd(this: *mut Self, dst: XMMRegister, src2: Operand) {
-        Assembler::vcvtps2pd_operand(this, dst, src2)
-    }
-}
-
-impl Vcvtps2pd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vcvtps2pd(this: *mut Self, dst: XMMRegister, src2: XMMRegister) { Assembler::vcvtps2pd(this, dst, src2) }
-}
-
-pub trait Vandps<T>: Sized {
-    unsafe fn vandps(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T);
-}
-
-impl Vandps<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vandps(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) {
-        Assembler::vandps_operand(this, dst, src1, src2)
-    }
-}
-
-impl Vandps<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vandps(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
-        Assembler::vandps(this, dst, src1, src2)
-    }
-}
-
-pub trait Vaddss<T>: Sized {
-    unsafe fn vaddss(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T);
-}
-
-impl Vaddss<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vaddss(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) {
-        Assembler::vaddss_operand(this, dst, src1, src2)
-    }
-}
-
-impl Vaddss<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vaddss(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
-        Assembler::vaddss(this, dst, src1, src2)
-    }
-}
-
-pub trait Vaddsd<T>: Sized {
-    unsafe fn vaddsd(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T);
-}
-
-pub trait Vsqrtsd<T>: Sized {
-    unsafe fn vsqrtsd(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T);
-}
-
-impl Vaddsd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vaddsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) {
-        Assembler::vaddsd_operand(this, dst, src1, src2)
-    }
-}
-
-impl Vaddsd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vaddsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
-        Assembler::vaddsd(this, dst, src1, src2)
-    }
-}
-
-impl Vsqrtsd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vsqrtsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) {
-        Assembler::vsqrtsd_operand(this, dst, src1, src2)
-    }
-}
-
-impl Vsqrtsd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vsqrtsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
-        Assembler::vsqrtsd(this, dst, src1, src2)
-    }
-}
-
-impl Vpsllw<u8> for Assembler {
-    #[inline(always)]
-    unsafe fn vpsllw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        Assembler::vpsllw_u8(this, dst, src, imm8)
-    }
-}
-
-impl Vpsraw<u8> for Assembler {
-    #[inline(always)]
-    unsafe fn vpsraw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        Assembler::vpsraw_u8(this, dst, src, imm8)
-    }
-}
-
-impl Vpsrlq<u8> for Assembler {
-    #[inline(always)]
-    unsafe fn vpsrlq(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        Assembler::vpsrlq_u8(this, dst, src, imm8)
-    }
-}
-
-impl Vpsrlw<u8> for Assembler {
-    #[inline(always)]
-    unsafe fn vpsrlw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        Assembler::vpsrlw_u8(this, dst, src, imm8)
-    }
-}
-
-pub trait Vroundss<T>: Sized {
-    unsafe fn vroundss(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T, mode: RoundingMode);
-}
-
-impl Vroundss<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vroundss(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister, mode: RoundingMode) {
-        Assembler::vroundss(this, dst, src1, src2, mode)
-    }
-}
-
-impl Vroundss<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vroundss(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, mode: RoundingMode) {
-        Assembler::vroundss_operand(this, dst, src1, src2, mode)
-    }
-}
-
-pub trait Vroundsd<T>: Sized {
-    unsafe fn vroundsd(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T, mode: RoundingMode);
-}
-
-impl Vroundsd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vroundsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister, mode: RoundingMode) {
-        Assembler::vroundsd(this, dst, src1, src2, mode)
-    }
-}
-
-impl Vroundsd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vroundsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, mode: RoundingMode) {
-        Assembler::vroundsd_operand(this, dst, src1, src2, mode)
-    }
-}
-
-pub trait Vmovss<T, U>: Sized {
-    unsafe fn vmovss(this: *mut Assembler, dst: T, src: U);
-}
-
-impl Vmovss<XMMRegister, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovss(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::vmovss(this, dst, src) }
-}
-
-impl Vmovss<Operand, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovss(this: *mut Self, dst: Operand, src: XMMRegister) { Assembler::vmovss_operand(this, dst, src) }
-}
-
-pub trait Vmovups<T, U>: Sized {
-    unsafe fn vmovups(this: *mut Assembler, dst: T, src: U);
-}
-
-impl Vmovups<XMMRegister, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovups(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::vmovups(this, dst, src) }
-}
-
-impl Vmovups<XMMRegister, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovups(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::vmovups_operand(this, dst, src) }
-}
-
-impl Vmovups<Operand, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovups(this: *mut Self, dst: Operand, src: XMMRegister) {
-        Assembler::vmovups_operand_operand(this, dst, src)
-    }
-}
-
-pub trait Vinsertps<T>: Sized {
-    unsafe fn vinsertps(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T, imm8: u8);
-}
-
-impl Vinsertps<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vinsertps(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister, imm8: u8) {
-        Assembler::vinsertps(this, dst, src1, src2, imm8)
-    }
-}
-
-impl Vinsertps<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vinsertps(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, imm8: u8) {
-        Assembler::vinsertps_operand(this, dst, src1, src2, imm8)
-    }
-}
-
-pub trait Vpshuflw<T>: Sized {
-    unsafe fn vpshuflw(this: *mut Assembler, dst: XMMRegister, src: T, imm8: u8);
-}
-
-impl Vpshuflw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpshuflw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        Assembler::vpshuflw(this, dst, src, imm8)
-    }
-}
-
-impl Vpshuflw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpshuflw(this: *mut Self, dst: XMMRegister, src: Operand, imm8: u8) {
-        Assembler::vpshuflw_operand(this, dst, src, imm8)
-    }
-}
-
-pub trait Vpshufhw<T>: Sized {
-    unsafe fn vpshufhw(this: *mut Assembler, dst: XMMRegister, src: T, imm8: u8);
-}
-
-impl Vpshufhw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpshufhw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        Assembler::vpshufhw(this, dst, src, imm8)
-    }
-}
-
-impl Vpshufhw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpshufhw(this: *mut Self, dst: XMMRegister, src: Operand, imm8: u8) {
-        Assembler::vpshufhw_operand(this, dst, src, imm8)
-    }
-}
-
-pub trait Vpblendw<T>: Sized {
-    unsafe fn vpblendw(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T, mask: u8);
-}
-
-impl Vpblendw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vpblendw(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister, mask: u8) {
-        Assembler::vpblendw(this, dst, src1, src2, mask)
-    }
-}
-
-impl Vpblendw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vpblendw(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, mask: u8) {
-        Assembler::vpblendw_operand(this, dst, src1, src2, mask)
-    }
+pub trait EmitTest<T, U>: Sized {
+    unsafe fn emit_test(this: *mut Assembler, dst: T, src: U, size: i32);
 }
 
 pub trait EmitAdd<T, U>: Sized {
     unsafe fn emit_add(this: *mut Assembler, dst: T, src: U, size: i32);
 }
 
-impl EmitAdd<Register, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_add(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_add(this, dst, src, size)
-    }
-}
-
-impl EmitAdd<Register, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_add(this: *mut Self, dst: Register, src: Immediate, size: i32) {
-        Assembler::emit_add_immediate(this, dst, src, size)
-    }
-}
-
-impl EmitAdd<Register, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_add(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_add_operand(this, dst, src, size)
-    }
-}
-
-impl EmitAdd<Operand, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_add(this: *mut Self, dst: Operand, src: Register, size: i32) {
-        Assembler::emit_add_operand_operand(this, dst, src, size)
-    }
-}
-
-impl EmitAdd<Operand, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_add(this: *mut Self, dst: Operand, src: Immediate, size: i32) {
-        Assembler::emit_add_operand_operand_immediate(this, dst, src, size)
-    }
-}
-
 pub trait EmitAdc<T>: Sized {
     unsafe fn emit_adc(this: *mut Assembler, dst: Register, src: T, size: i32);
 }
 
-impl EmitAdc<Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_adc(this: *mut Self, dst: Register, src: Immediate, size: i32) {
-        Assembler::emit_adc_immediate(this, dst, src, size)
-    }
-}
-
-impl EmitAdc<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_adc(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_adc_operand(this, dst, src, size)
-    }
-}
-
-pub trait EmitAnd<T>: Sized {
+pub trait EmitAndRegister<T>: Sized {
     unsafe fn emit_and(this: *mut Assembler, dst: Register, src: T, size: i32);
 }
 
-impl EmitAnd<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_and(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_and(this, dst, src, size)
-    }
-}
-
-pub trait EmitAnd_2<T, U>: Sized {
+pub trait EmitAnd<T, U>: Sized {
     unsafe fn emit_and(this: *mut Assembler, dst: T, src: U, size: i32);
-}
-
-impl EmitAnd_2<Register, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_and(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_and_operand(this, dst, src, size)
-    }
-}
-
-impl EmitAnd<Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_and(this: *mut Self, dst: Register, src: Immediate, size: i32) {
-        Assembler::emit_and_immediate(this, dst, src, size)
-    }
-}
-
-impl EmitAnd_2<Operand, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_and(this: *mut Self, dst: Operand, src: Immediate, size: i32) {
-        Assembler::emit_and_operand_operand(this, dst, src, size)
-    }
 }
 
 pub trait EmitCmp<T, U>: Sized {
     unsafe fn emit_cmp(this: *mut Assembler, dst: T, src: U, size: i32);
 }
 
-impl EmitCmp<Register, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_cmp(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_cmp(this, dst, src, size)
-    }
-}
-
 pub trait EmitAlignedCmp<T, U>: Sized {
     unsafe fn emit_aligned_cmp(this: *mut Assembler, dst: T, src: U, size: i32);
-}
-
-impl EmitAlignedCmp<Register, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_aligned_cmp(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_aligned_cmp(this, dst, src, size)
-    }
-}
-
-impl EmitCmp<Register, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_cmp(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_cmp_operand(this, dst, src, size)
-    }
-}
-
-impl EmitAlignedCmp<Register, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_aligned_cmp(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_aligned_cmp_operand(this, dst, src, size)
-    }
-}
-
-impl EmitCmp<Operand, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_cmp(this: *mut Self, dst: Operand, src: Register, size: i32) {
-        Assembler::emit_cmp_operand_operand(this, dst, src, size)
-    }
-}
-
-impl EmitAlignedCmp<Operand, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_aligned_cmp(this: *mut Self, dst: Operand, src: Register, size: i32) {
-        Assembler::emit_aligned_cmp_operand_operand(this, dst, src, size)
-    }
-}
-
-impl EmitCmp<Register, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_cmp(this: *mut Self, dst: Register, src: Immediate, size: i32) {
-        Assembler::emit_cmp_immediate(this, dst, src, size)
-    }
-}
-
-impl EmitAlignedCmp<Register, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_aligned_cmp(this: *mut Self, dst: Register, src: Immediate, size: i32) {
-        Assembler::emit_aligned_cmp_immediate(this, dst, src, size)
-    }
-}
-
-impl EmitCmp<Operand, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_cmp(this: *mut Self, dst: Operand, src: Immediate, size: i32) {
-        Assembler::emit_cmp_operand_operand_immediate(this, dst, src, size)
-    }
-}
-
-impl EmitAlignedCmp<Operand, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_aligned_cmp(this: *mut Self, dst: Operand, src: Immediate, size: i32) {
-        Assembler::emit_aligned_cmp_operand_operand_immediate(this, dst, src, size)
-    }
 }
 
 pub trait EmitOr<T, U>: Sized {
     unsafe fn emit_or(this: *mut Assembler, dst: T, src: U, size: i32);
 }
 
-impl EmitOr<Register, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_or(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_or(this, dst, src, size)
-    }
-}
-
-impl EmitOr<Register, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_or(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_or_operand(this, dst, src, size)
-    }
-}
-
-impl EmitOr<Register, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_or(this: *mut Self, dst: Register, src: Immediate, size: i32) {
-        Assembler::emit_or_immediate(this, dst, src, size)
-    }
-}
-
-impl EmitOr<Operand, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_or(this: *mut Self, dst: Operand, src: Immediate, size: i32) {
-        Assembler::emit_or_operand_operand_immediate(this, dst, src, size)
-    }
-}
-
 pub trait EmitSbb<T>: Sized {
     unsafe fn emit_sbb(this: *mut Assembler, dst: Register, src: T, size: i32);
-}
-
-impl EmitSbb<Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_sbb(this: *mut Self, dst: Register, src: Immediate, size: i32) {
-        Assembler::emit_sbb_immediate(this, dst, src, size)
-    }
-}
-
-impl EmitSbb<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_sbb(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_sbb_operand(this, dst, src, size)
-    }
 }
 
 pub trait EmitSub<T, U>: Sized {
     unsafe fn emit_sub(this: *mut Assembler, dst: T, src: U, size: i32);
 }
 
-impl EmitSub<Register, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_sub(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_sub(this, dst, src, size)
-    }
-}
-
-impl EmitSub<Register, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_sub(this: *mut Self, dst: Register, src: Immediate, size: i32) {
-        Assembler::emit_sub_immediate(this, dst, src, size)
-    }
-}
-
-impl EmitSub<Register, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_sub(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_sub_operand(this, dst, src, size)
-    }
-}
-
-impl EmitSub<Operand, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_sub(this: *mut Self, dst: Operand, src: Register, size: i32) {
-        Assembler::emit_sub_operand_operand(this, dst, src, size)
-    }
-}
-
-impl EmitSub<Operand, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_sub(this: *mut Self, dst: Operand, src: Immediate, size: i32) {
-        Assembler::emit_sub_operand_operand_immediate(this, dst, src, size)
-    }
-}
-
 pub trait EmitAlignedTest<T, U>: Sized {
     unsafe fn emit_aligned_test(this: *mut Assembler, op: T, reg: U, size: i32);
-}
-
-impl EmitAlignedTest<Register, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_aligned_test(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_aligned_test(this, dst, src, size)
-    }
-}
-
-impl EmitAlignedTest<Register, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_aligned_test(this: *mut Self, reg: Register, mask: Immediate, size: i32) {
-        Assembler::emit_aligned_test_immediate(this, reg, mask, size)
-    }
-}
-
-impl EmitAlignedTest<Operand, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_aligned_test(this: *mut Self, op: Operand, reg: Register, size: i32) {
-        Assembler::emit_aligned_test_operand(this, op, reg, size)
-    }
-}
-
-impl EmitAlignedTest<Operand, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_aligned_test(this: *mut Self, op: Operand, mask: Immediate, size: i32) {
-        Assembler::emit_aligned_test_operand_immediate(this, op, mask, size)
-    }
-}
-
-impl EmitTest<Register, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_test(this: *mut Self, reg: Register, op: Operand, size: i32) {
-        Assembler::emit_test(this, reg, op, size)
-    }
-}
-
-impl EmitAlignedTest<Register, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_aligned_test(this: *mut Self, reg: Register, op: Operand, size: i32) {
-        Assembler::emit_aligned_test_operand_register(this, reg, op, size)
-    }
 }
 
 pub trait EmitXor<T>: Sized {
     unsafe fn emit_xor(this: *mut Assembler, dst: Register, src: T, size: i32);
 }
 
-impl EmitXor<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_xor(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_xor(this, dst, src, size)
-    }
-}
-
-pub trait EmitXor_2<T, U>: Sized {
+pub trait EmitXorOperand<T, U>: Sized {
     unsafe fn emit_xor(this: *mut Assembler, dst: T, src: U, size: i32);
 }
 
-impl EmitXor_2<Register, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_xor(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_xor_operand(this, dst, src, size)
-    }
+rt::forward!(Assembler as Cvtps2pd<Operand>: cvtps2pd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::cvtps2pd_operand);
+rt::forward!(Assembler as Cvtps2pd<XMMRegister>: cvtps2pd(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::cvtps2pd);
+rt::forward!(Assembler as Andps<Operand>: andps(this: *mut Self, dst: XMMRegister, src: Operand) = Self::andps_operand);
+rt::forward!(Assembler as Andps<XMMRegister>: andps(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::andps);
+rt::forward!(Assembler as Addss<Operand>: addss(this: *mut Self, dst: XMMRegister, src: Operand) = Self::addss_operand);
+rt::forward!(Assembler as Addss<XMMRegister>: addss(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::addss);
+rt::forward!(Assembler as Psllw<XMMRegister>: psllw(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::psllw);
+rt::forward!(Assembler as Psraw<XMMRegister>: psraw(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::psraw);
+rt::forward!(Assembler as Psrlq<XMMRegister>: psrlq(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::psrlq);
+rt::forward!(Assembler as Psrlw<XMMRegister>: psrlw(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::psrlw);
+rt::forward!(Assembler as Addsd<Operand>: addsd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::addsd_operand);
+rt::forward!(Assembler as Addsd<XMMRegister>: addsd(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::addsd);
+rt::forward!(Assembler as Sqrtsd<Operand>: sqrtsd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::sqrtsd_operand);
+rt::forward!(Assembler as Sqrtsd<XMMRegister>: sqrtsd(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::sqrtsd);
+rt::forward!(Assembler as Ucomisd<Operand>: ucomisd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::ucomisd_operand);
+rt::forward!(Assembler as Ucomisd<XMMRegister>: ucomisd(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::ucomisd);
+rt::forward!(Assembler as Psllw<u8>: psllw(this: *mut Self, reg: XMMRegister, imm8: u8) = Self::psllw_u8);
+rt::forward!(Assembler as Psraw<u8>: psraw(this: *mut Self, reg: XMMRegister, imm8: u8) = Self::psraw_u8);
+rt::forward!(Assembler as Psrlq<u8>: psrlq(this: *mut Self, reg: XMMRegister, imm8: u8) = Self::psrlq_u8);
+rt::forward!(Assembler as Psrlw<u8>: psrlw(this: *mut Self, reg: XMMRegister, imm8: u8) = Self::psrlw_u8);
+rt::forward!(Assembler as Vpsllw<XMMRegister>: vpsllw(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) = Self::vpsllw);
+rt::forward!(Assembler as Vpsraw<XMMRegister>: vpsraw(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) = Self::vpsraw);
+rt::forward!(Assembler as Vpsrlq<XMMRegister>: vpsrlq(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) = Self::vpsrlq);
+rt::forward!(Assembler as Vpsrlw<XMMRegister>: vpsrlw(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) = Self::vpsrlw);
+rt::forward!(Assembler as Vucomisd<Operand>: vucomisd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vucomisd_operand);
+rt::forward!(Assembler as Vucomisd<XMMRegister>: vucomisd(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vucomisd);
+rt::forward!(Assembler as Pmovsxbw<Operand>: pmovsxbw(this: *mut Self, dst: XMMRegister, src: Operand) = Self::pmovsxbw_operand);
+rt::forward!(Assembler as Pmovsxbw<XMMRegister>: pmovsxbw(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::pmovsxbw);
+rt::forward!(Assembler as Pmovsxdq<Operand>: pmovsxdq(this: *mut Self, dst: XMMRegister, src: Operand) = Self::pmovsxdq_operand);
+rt::forward!(Assembler as Pmovsxdq<XMMRegister>: pmovsxdq(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::pmovsxdq);
+rt::forward!(Assembler as Pmovsxwd<Operand>: pmovsxwd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::pmovsxwd_operand);
+rt::forward!(Assembler as Pmovsxwd<XMMRegister>: pmovsxwd(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::pmovsxwd);
+rt::forward!(Assembler as Pmovzxbw<Operand>: pmovzxbw(this: *mut Self, dst: XMMRegister, src: Operand) = Self::pmovzxbw_operand);
+rt::forward!(Assembler as Pmovzxbw<XMMRegister>: pmovzxbw(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::pmovzxbw);
+rt::forward!(Assembler as Pmovzxdq<Operand>: pmovzxdq(this: *mut Self, dst: XMMRegister, src: Operand) = Self::pmovzxdq_operand);
+rt::forward!(Assembler as Pmovzxdq<XMMRegister>: pmovzxdq(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::pmovzxdq);
+rt::forward!(Assembler as Pmovzxwd<Operand>: pmovzxwd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::pmovzxwd_operand);
+rt::forward!(Assembler as Pmovzxwd<XMMRegister>: pmovzxwd(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::pmovzxwd);
+rt::forward!(Assembler as Pextrb<Operand>: pextrb(this: *mut Self, dst: Operand, src: XMMRegister, imm8: u8) = Self::pextrb);
+rt::forward!(Assembler as Pextrb<Register>: pextrb(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) = Self::pextrb_register);
+rt::forward!(Assembler as Pextrw<Operand>: pextrw(this: *mut Self, dst: Operand, src: XMMRegister, imm8: u8) = Self::pextrw);
+rt::forward!(Assembler as Pextrw<Register>: pextrw(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) = Self::pextrw_register);
+rt::forward!(Assembler as Vpmovsxbw<Operand>: vpmovsxbw(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vpmovsxbw_operand);
+rt::forward!(Assembler as Vpmovsxbw<XMMRegister>: vpmovsxbw(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vpmovsxbw);
+rt::forward!(Assembler as Vpmovsxdq<Operand>: vpmovsxdq(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vpmovsxdq_operand);
+rt::forward!(Assembler as Vpmovsxdq<XMMRegister>: vpmovsxdq(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vpmovsxdq);
+rt::forward!(Assembler as Vpmovsxwd<Operand>: vpmovsxwd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vpmovsxwd_operand);
+rt::forward!(Assembler as Vpmovsxwd<XMMRegister>: vpmovsxwd(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vpmovsxwd);
+rt::forward!(Assembler as Vpmovzxbw<Operand>: vpmovzxbw(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vpmovzxbw_operand);
+rt::forward!(Assembler as Vpmovzxbw<XMMRegister>: vpmovzxbw(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vpmovzxbw);
+rt::forward!(Assembler as Vpmovzxdq<Operand>: vpmovzxdq(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vpmovzxdq_operand);
+rt::forward!(Assembler as Vpmovzxdq<XMMRegister>: vpmovzxdq(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vpmovzxdq);
+rt::forward!(Assembler as Vpmovzxwd<Operand>: vpmovzxwd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vpmovzxwd_operand);
+rt::forward!(Assembler as Vpmovzxwd<XMMRegister>: vpmovzxwd(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vpmovzxwd);
+rt::forward!(Assembler as Vpextrb<Operand>: vpextrb(this: *mut Self, dst: Operand, src: XMMRegister, imm8: u8) = Self::vpextrb);
+rt::forward!(Assembler as Vpextrb<Register>: vpextrb(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) = Self::vpextrb_register);
+rt::forward!(Assembler as Vpextrw<Operand>: vpextrw(this: *mut Self, dst: Operand, src: XMMRegister, imm8: u8) = Self::vpextrw);
+rt::forward!(Assembler as Vpextrw<Register>: vpextrw(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) = Self::vpextrw_register);
+rt::forward!(Assembler as Vmovsd<XMMRegister, Operand>: vmovsd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vmovsd);
+rt::forward!(Assembler as Vmovsd<Operand, XMMRegister>: vmovsd(this: *mut Self, dst: Operand, src: XMMRegister) = Self::vmovsd_operand);
+rt::forward!(Assembler as Vcvtps2pd<Operand>: vcvtps2pd(this: *mut Self, dst: XMMRegister, src2: Operand) = Self::vcvtps2pd_operand);
+rt::forward!(Assembler as Vcvtps2pd<XMMRegister>: vcvtps2pd(this: *mut Self, dst: XMMRegister, src2: XMMRegister) = Self::vcvtps2pd);
+rt::forward!(Assembler as Vandps<Operand>: vandps(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) = Self::vandps_operand);
+rt::forward!(Assembler as Vandps<XMMRegister>: vandps(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) = Self::vandps);
+rt::forward!(Assembler as Vaddss<Operand>: vaddss(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) = Self::vaddss_operand);
+rt::forward!(Assembler as Vaddss<XMMRegister>: vaddss(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) = Self::vaddss);
+rt::forward!(Assembler as Vaddsd<Operand>: vaddsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) = Self::vaddsd_operand);
+rt::forward!(Assembler as Vaddsd<XMMRegister>: vaddsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) = Self::vaddsd);
+rt::forward!(Assembler as Vsqrtsd<Operand>: vsqrtsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) = Self::vsqrtsd_operand);
+rt::forward!(Assembler as Vsqrtsd<XMMRegister>: vsqrtsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) = Self::vsqrtsd);
+rt::forward!(Assembler as Vpsllw<u8>: vpsllw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) = Self::vpsllw_u8);
+rt::forward!(Assembler as Vpsraw<u8>: vpsraw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) = Self::vpsraw_u8);
+rt::forward!(Assembler as Vpsrlq<u8>: vpsrlq(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) = Self::vpsrlq_u8);
+rt::forward!(Assembler as Vpsrlw<u8>: vpsrlw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) = Self::vpsrlw_u8);
+rt::forward!(Assembler as Vroundss<XMMRegister>: vroundss(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister, mode: RoundingMode) = Self::vroundss);
+rt::forward!(Assembler as Vroundss<Operand>: vroundss(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, mode: RoundingMode) = Self::vroundss_operand);
+rt::forward!(Assembler as Vroundsd<XMMRegister>: vroundsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister, mode: RoundingMode) = Self::vroundsd);
+rt::forward!(Assembler as Vroundsd<Operand>: vroundsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, mode: RoundingMode) = Self::vroundsd_operand);
+
+pub trait Vinstr<T>: Sized {
+    unsafe fn vinstr(
+        this: *mut Assembler,
+        op: u8,
+        dst: XMMRegister,
+        src1: XMMRegister,
+        src2: T,
+        pp: SIMDPrefix,
+        m: LeadingOpcode,
+        w: VexW,
+        feature: CpuFeature,
+    );
 }
 
-impl EmitXor<Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_xor(this: *mut Self, dst: Register, src: Immediate, size: i32) {
-        Assembler::emit_xor_immediate(this, dst, src, size)
-    }
+rt::forward!(Assembler as Vmovss<XMMRegister, Operand>: vmovss(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vmovss);
+rt::forward!(Assembler as Vmovss<Operand, XMMRegister>: vmovss(this: *mut Self, dst: Operand, src: XMMRegister) = Self::vmovss_operand);
+rt::forward!(Assembler as Vmovups<XMMRegister, XMMRegister>: vmovups(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vmovups);
+rt::forward!(Assembler as Vmovups<XMMRegister, Operand>: vmovups(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vmovups_operand);
+rt::forward!(Assembler as Vmovups<Operand, XMMRegister>: vmovups(this: *mut Self, dst: Operand, src: XMMRegister) = Self::vmovups_operand_operand);
+rt::forward!(Assembler as Vinsertps<XMMRegister>: vinsertps(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister, imm8: u8) = Self::vinsertps);
+rt::forward!(Assembler as Vinsertps<Operand>: vinsertps(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, imm8: u8) = Self::vinsertps_operand);
+rt::forward!(Assembler as Vpshuflw<XMMRegister>: vpshuflw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) = Self::vpshuflw);
+rt::forward!(Assembler as Vpshuflw<Operand>: vpshuflw(this: *mut Self, dst: XMMRegister, src: Operand, imm8: u8) = Self::vpshuflw_operand);
+rt::forward!(Assembler as Vpshufhw<XMMRegister>: vpshufhw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) = Self::vpshufhw);
+rt::forward!(Assembler as Vpshufhw<Operand>: vpshufhw(this: *mut Self, dst: XMMRegister, src: Operand, imm8: u8) = Self::vpshufhw_operand);
+rt::forward!(Assembler as Vpblendw<XMMRegister>: vpblendw(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister, mask: u8) = Self::vpblendw);
+rt::forward!(Assembler as Vpblendw<Operand>: vpblendw(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, mask: u8) = Self::vpblendw_operand);
+
+pub trait VinstrYmmRegister<Op>: Sized {
+    unsafe fn vinstr(
+        this: *mut Assembler,
+        op: u8,
+        dst: YMMRegister,
+        src1: XMMRegister,
+        src2: Op,
+        pp: SIMDPrefix,
+        m: LeadingOpcode,
+        w: VexW,
+        feature: CpuFeature,
+    );
 }
 
-impl EmitXor_2<Operand, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_xor(this: *mut Self, dst: Operand, src: Immediate, size: i32) {
-        Assembler::emit_xor_operand_operand(this, dst, src, size)
-    }
+pub trait EmitRex64<T>: Sized {
+    unsafe fn emit_rex_64(this: *mut Assembler, rm_reg: T);
 }
+
+pub trait EmitOptionalRex32<T>: Sized {
+    unsafe fn emit_optional_rex_32(this: *mut Assembler, rm_reg: T);
+}
+
+pub trait EmitRex64WithReg<T>: Sized {
+    unsafe fn emit_rex_64(this: *mut Assembler, reg: Register, rm_reg: T);
+}
+
+pub trait EmitOptionalRex32WithReg<T>: Sized {
+    unsafe fn emit_optional_rex_32(this: *mut Assembler, reg: Register, rm_reg: T);
+}
+
+pub trait EmitRex32<T>: Sized {
+    unsafe fn emit_rex_32(this: *mut Assembler, reg: Register, rm_reg: T);
+}
+
+rt::forward!(Assembler as EmitAdd<Register, Register>: emit_add(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_add);
+rt::forward!(Assembler as EmitAdd<Register, Immediate>: emit_add(this: *mut Self, dst: Register, src: Immediate, size: i32) = Self::emit_add_immediate);
+rt::forward!(Assembler as EmitAdd<Register, Operand>: emit_add(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_add_operand);
+rt::forward!(Assembler as EmitAdd<Operand, Register>: emit_add(this: *mut Self, dst: Operand, src: Register, size: i32) = Self::emit_add_operand_operand);
+rt::forward!(Assembler as EmitAdd<Operand, Immediate>: emit_add(this: *mut Self, dst: Operand, src: Immediate, size: i32) = Self::emit_add_operand_operand_immediate);
+rt::forward!(Assembler as EmitAdc<Immediate>: emit_adc(this: *mut Self, dst: Register, src: Immediate, size: i32) = Self::emit_adc_immediate);
+rt::forward!(Assembler as EmitAdc<Operand>: emit_adc(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_adc_operand);
+rt::forward!(Assembler as EmitAndRegister<Register>: emit_and(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_and);
+rt::forward!(Assembler as EmitAnd<Register, Operand>: emit_and(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_and_operand);
+rt::forward!(Assembler as EmitAndRegister<Immediate>: emit_and(this: *mut Self, dst: Register, src: Immediate, size: i32) = Self::emit_and_immediate);
+rt::forward!(Assembler as EmitAnd<Operand, Immediate>: emit_and(this: *mut Self, dst: Operand, src: Immediate, size: i32) = Self::emit_and_operand_operand);
+rt::forward!(Assembler as EmitCmp<Register, Register>: emit_cmp(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_cmp);
+rt::forward!(Assembler as EmitAlignedCmp<Register, Register>: emit_aligned_cmp(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_aligned_cmp);
+rt::forward!(Assembler as EmitCmp<Register, Operand>: emit_cmp(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_cmp_operand);
+rt::forward!(Assembler as EmitAlignedCmp<Register, Operand>: emit_aligned_cmp(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_aligned_cmp_operand);
+rt::forward!(Assembler as EmitCmp<Operand, Register>: emit_cmp(this: *mut Self, dst: Operand, src: Register, size: i32) = Self::emit_cmp_operand_operand);
+rt::forward!(Assembler as EmitAlignedCmp<Operand, Register>: emit_aligned_cmp(this: *mut Self, dst: Operand, src: Register, size: i32) = Self::emit_aligned_cmp_operand_operand);
+rt::forward!(Assembler as EmitCmp<Register, Immediate>: emit_cmp(this: *mut Self, dst: Register, src: Immediate, size: i32) = Self::emit_cmp_immediate);
+rt::forward!(Assembler as EmitAlignedCmp<Register, Immediate>: emit_aligned_cmp(this: *mut Self, dst: Register, src: Immediate, size: i32) = Self::emit_aligned_cmp_immediate);
+rt::forward!(Assembler as EmitCmp<Operand, Immediate>: emit_cmp(this: *mut Self, dst: Operand, src: Immediate, size: i32) = Self::emit_cmp_operand_operand_immediate);
+rt::forward!(Assembler as EmitAlignedCmp<Operand, Immediate>: emit_aligned_cmp(this: *mut Self, dst: Operand, src: Immediate, size: i32) = Self::emit_aligned_cmp_operand_operand_immediate);
+rt::forward!(Assembler as EmitOr<Register, Register>: emit_or(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_or);
+rt::forward!(Assembler as EmitOr<Register, Operand>: emit_or(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_or_operand);
+rt::forward!(Assembler as EmitOr<Register, Immediate>: emit_or(this: *mut Self, dst: Register, src: Immediate, size: i32) = Self::emit_or_immediate);
+rt::forward!(Assembler as EmitOr<Operand, Immediate>: emit_or(this: *mut Self, dst: Operand, src: Immediate, size: i32) = Self::emit_or_operand_operand_immediate);
+rt::forward!(Assembler as EmitSbb<Immediate>: emit_sbb(this: *mut Self, dst: Register, src: Immediate, size: i32) = Self::emit_sbb_immediate);
+rt::forward!(Assembler as EmitSbb<Operand>: emit_sbb(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_sbb_operand);
+rt::forward!(Assembler as EmitSub<Register, Register>: emit_sub(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_sub);
+rt::forward!(Assembler as EmitSub<Register, Immediate>: emit_sub(this: *mut Self, dst: Register, src: Immediate, size: i32) = Self::emit_sub_immediate);
+rt::forward!(Assembler as EmitSub<Register, Operand>: emit_sub(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_sub_operand);
+rt::forward!(Assembler as EmitSub<Operand, Register>: emit_sub(this: *mut Self, dst: Operand, src: Register, size: i32) = Self::emit_sub_operand_operand);
+rt::forward!(Assembler as EmitSub<Operand, Immediate>: emit_sub(this: *mut Self, dst: Operand, src: Immediate, size: i32) = Self::emit_sub_operand_operand_immediate);
+rt::forward!(Assembler as EmitAlignedTest<Register, Register>: emit_aligned_test(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_aligned_test);
+rt::forward!(Assembler as EmitAlignedTest<Register, Immediate>: emit_aligned_test(this: *mut Self, reg: Register, mask: Immediate, size: i32) = Self::emit_aligned_test_immediate);
+rt::forward!(Assembler as EmitAlignedTest<Operand, Register>: emit_aligned_test(this: *mut Self, op: Operand, reg: Register, size: i32) = Self::emit_aligned_test_operand);
+rt::forward!(Assembler as EmitAlignedTest<Operand, Immediate>: emit_aligned_test(this: *mut Self, op: Operand, mask: Immediate, size: i32) = Self::emit_aligned_test_operand_immediate);
+rt::forward!(Assembler as EmitTest<Register, Operand>: emit_test(this: *mut Self, reg: Register, op: Operand, size: i32) = Self::emit_test);
+rt::forward!(Assembler as EmitAlignedTest<Register, Operand>: emit_aligned_test(this: *mut Self, reg: Register, op: Operand, size: i32) = Self::emit_aligned_test_operand_register);
+rt::forward!(Assembler as EmitXor<Register>: emit_xor(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_xor);
+rt::forward!(Assembler as EmitXorOperand<Register, Operand>: emit_xor(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_xor_operand);
+rt::forward!(Assembler as EmitXor<Immediate>: emit_xor(this: *mut Self, dst: Register, src: Immediate, size: i32) = Self::emit_xor_immediate);
+rt::forward!(Assembler as EmitXorOperand<Operand, Immediate>: emit_xor(this: *mut Self, dst: Operand, src: Immediate, size: i32) = Self::emit_xor_operand_operand);
 
 /// Helper class that ensures that there is enough space for generating
 /// instructions and relocation information.  The constructor makes
@@ -11997,10 +11197,6 @@ impl CpuFeatures {
     pub unsafe fn supports_optimizer() -> bool { true }
 }
 
-pub trait EmitRex64<T>: Sized {
-    unsafe fn emit_rex_64(this: *mut Assembler, reg: Register, rm_reg: T);
-}
-
 impl Assembler {
     // -----------------------------------------------------------------------------
     // Implementation of Assembler
@@ -12011,12 +11207,7 @@ impl Assembler {
     }
 }
 
-impl EmitRex64<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_rex_64(this: *mut Self, reg: Register, rm_reg: Register) {
-        Assembler::emit_rex_64_with_reg(this, reg, rm_reg)
-    }
-}
+rt::forward!(Assembler as EmitRex64WithReg<Register>: emit_rex_64(this: *mut Self, reg: Register, rm_reg: Register) = Self::emit_rex_64_with_reg);
 
 impl Assembler {
     /// Emits a REX prefix that encodes a 64-bit operand size and
@@ -12053,25 +11244,14 @@ impl Assembler {
     }
 }
 
-impl EmitRex64<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_rex_64(this: *mut Self, reg: Register, op: Operand) {
-        Assembler::emit_rex_64_with_reg_operand(this, reg, op)
-    }
-}
+rt::forward!(Assembler as EmitRex64WithReg<Operand>: emit_rex_64(this: *mut Self, reg: Register, op: Operand) = Self::emit_rex_64_with_reg_operand);
 
 impl Assembler {
     #[inline]
     pub unsafe fn emit_rex_64_with_reg_xmm_register_operand(this: *mut Self, reg: XMMRegister, op: Operand) {
         Self::emit(this, 0x48 | ((reg.base.code() & 8) as i32 >> 1) as u8 | op.rex());
     }
-}
 
-pub trait EmitRex64_2<T>: Sized {
-    unsafe fn emit_rex_64(this: *mut Assembler, rm_reg: T);
-}
-
-impl Assembler {
     /// Emits a REX prefix that encodes a 64-bit operand size and
     /// the top bit of the register code.
     /// The high bit of register is used for REX.B.
@@ -12082,10 +11262,7 @@ impl Assembler {
     }
 }
 
-impl EmitRex64_2<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_rex_64(this: *mut Self, rm_reg: Register) { Assembler::emit_rex_64_with_rm_reg(this, rm_reg) }
-}
+rt::forward!(Assembler as EmitRex64<Register>: emit_rex_64(this: *mut Self, rm_reg: Register) = Self::emit_rex_64_with_rm_reg);
 
 impl Assembler {
     /// Emits a REX prefix that encodes a 64-bit operand size and
@@ -12097,14 +11274,7 @@ impl Assembler {
     pub unsafe fn emit_rex_64_with_op(this: *mut Self, op: Operand) { Self::emit(this, 0x48 | op.rex()); }
 }
 
-impl EmitRex64_2<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_rex_64(this: *mut Self, op: Operand) { Assembler::emit_rex_64_with_op(this, op) }
-}
-
-pub trait EmitRex32<T>: Sized {
-    unsafe fn emit_rex_32(this: *mut Assembler, reg: Register, rm_reg: T);
-}
+rt::forward!(Assembler as EmitRex64<Operand>: emit_rex_64(this: *mut Self, op: Operand) = Self::emit_rex_64_with_op);
 
 impl Assembler {
     /// High bit of reg goes to REX.R, high bit of rm_reg goes to REX.B.
@@ -12115,12 +11285,7 @@ impl Assembler {
     }
 }
 
-impl EmitRex32<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_rex_32(this: *mut Self, reg: Register, rm_reg: Register) {
-        Assembler::emit_rex_32_with_rm_reg(this, reg, rm_reg)
-    }
-}
+rt::forward!(Assembler as EmitRex32<Register>: emit_rex_32(this: *mut Self, reg: Register, rm_reg: Register) = Self::emit_rex_32_with_rm_reg);
 
 impl Assembler {
     /// The high bit of reg is used for REX.R, the high bit of op's base
@@ -12132,23 +11297,14 @@ impl Assembler {
     }
 }
 
-impl EmitRex32<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_rex_32(this: *mut Self, reg: Register, op: Operand) { Assembler::emit_rex_32_with_op(this, reg, op) }
-}
+rt::forward!(Assembler as EmitRex32<Operand>: emit_rex_32(this: *mut Self, reg: Register, op: Operand) = Self::emit_rex_32_with_op);
 
 impl Assembler {
     /// High bit of rm_reg goes to REX.B.
     /// REX.W, REX.R and REX.X are clear.
     #[inline]
     pub unsafe fn emit_rex_32(this: *mut Self, rm_reg: Register) { Self::emit(this, (0x40 | rm_reg.high_bit()) as u8); }
-}
 
-pub trait EmitOptionalRex32<T>: Sized {
-    unsafe fn emit_optional_rex_32(this: *mut Assembler, reg: Register, rm_reg: T);
-}
-
-impl Assembler {
     /// High bit of reg goes to REX.R, high bit of rm_reg goes to REX.B.
     /// REX.W is cleared.  If no REX bits are set, no byte is emitted.
     #[inline]
@@ -12160,12 +11316,7 @@ impl Assembler {
     }
 }
 
-impl EmitOptionalRex32<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_optional_rex_32(this: *mut Self, reg: Register, rm_reg: Register) {
-        Assembler::emit_optional_rex_32_with_rm_reg(this, reg, rm_reg)
-    }
-}
+rt::forward!(Assembler as EmitOptionalRex32WithReg<Register>: emit_optional_rex_32(this: *mut Self, reg: Register, rm_reg: Register) = Self::emit_optional_rex_32_with_rm_reg);
 
 impl Assembler {
     /// The high bit of reg is used for REX.R, the high bit of op's base
@@ -12181,12 +11332,7 @@ impl Assembler {
     }
 }
 
-impl EmitOptionalRex32<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_optional_rex_32(this: *mut Self, reg: Register, op: Operand) {
-        Assembler::emit_optional_rex_32_with_op(this, reg, op)
-    }
-}
+rt::forward!(Assembler as EmitOptionalRex32WithReg<Operand>: emit_optional_rex_32(this: *mut Self, reg: Register, op: Operand) = Self::emit_optional_rex_32_with_op);
 
 impl Assembler {
     /// As for emit_optional_rex_32(Register, Operand), except that
@@ -12232,13 +11378,7 @@ impl Assembler {
             Self::emit(this, 0x40 | rex_bits);
         }
     }
-}
 
-pub trait EmitOptionalRex32_2<T>: Sized {
-    unsafe fn emit_optional_rex_32(this: *mut Assembler, rm_reg: T);
-}
-
-impl Assembler {
     /// Optionally do as emit_rex_32(Register) if the register number has
     /// the high bit set.
     #[inline]
@@ -12249,10 +11389,7 @@ impl Assembler {
     }
 }
 
-impl EmitOptionalRex32_2<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_optional_rex_32(this: *mut Self, rm_reg: Register) { Assembler::emit_optional_rex_32(this, rm_reg) }
-}
+rt::forward!(Assembler as EmitOptionalRex32<Register>: emit_optional_rex_32(this: *mut Self, rm_reg: Register) = Self::emit_optional_rex_32);
 
 impl Assembler {
     #[inline]
@@ -12272,10 +11409,7 @@ impl Assembler {
     }
 }
 
-impl EmitOptionalRex32_2<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_optional_rex_32(this: *mut Self, op: Operand) { Assembler::emit_optional_rex_32_operand(this, op) }
-}
+rt::forward!(Assembler as EmitOptionalRex32<Operand>: emit_optional_rex_32(this: *mut Self, op: Operand) = Self::emit_optional_rex_32_operand);
 
 impl Assembler {
     /// Prefix helpers for instructions with a byte-register operand. A REX (or
@@ -12371,22 +11505,7 @@ impl Assembler {
     pub unsafe fn emit_vex3_byte2(this: *mut Self, w: VexW, v: XMMRegister, l: AssemblerVectorLength, pp: SIMDPrefix) {
         Self::emit(this, w as u8 | ((!(v.base.code() as u8) & 0xf) << 3) | l as u8 | pp as u8);
     }
-}
 
-pub trait EmitVexPrefix<T>: Sized {
-    unsafe fn emit_vex_prefix(
-        this: *mut Assembler,
-        reg: XMMRegister,
-        vreg: XMMRegister,
-        rm: T,
-        l: AssemblerVectorLength,
-        pp: SIMDPrefix,
-        mm: LeadingOpcode,
-        w: VexW,
-    );
-}
-
-impl Assembler {
     #[inline]
     pub unsafe fn emit_vex_prefix(
         this: *mut Self,
@@ -12409,21 +11528,7 @@ impl Assembler {
     }
 }
 
-impl EmitVexPrefix<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_vex_prefix(
-        this: *mut Self,
-        reg: XMMRegister,
-        vreg: XMMRegister,
-        rm: XMMRegister,
-        l: AssemblerVectorLength,
-        pp: SIMDPrefix,
-        mm: LeadingOpcode,
-        w: VexW,
-    ) {
-        Assembler::emit_vex_prefix(this, reg, vreg, rm, l, pp, mm, w)
-    }
-}
+rt::forward!(Assembler as EmitVexPrefix<XMMRegister>: emit_vex_prefix(this: *mut Self, reg: XMMRegister, vreg: XMMRegister, rm: XMMRegister, l: AssemblerVectorLength, pp: SIMDPrefix, mm: LeadingOpcode, w: VexW) = Self::emit_vex_prefix);
 
 impl Assembler {
     #[inline]
@@ -12465,21 +11570,7 @@ impl Assembler {
     }
 }
 
-impl EmitVexPrefix<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_vex_prefix(
-        this: *mut Self,
-        reg: XMMRegister,
-        vreg: XMMRegister,
-        rm: Operand,
-        l: AssemblerVectorLength,
-        pp: SIMDPrefix,
-        mm: LeadingOpcode,
-        w: VexW,
-    ) {
-        Assembler::emit_vex_prefix_operand(this, reg, vreg, rm, l, pp, mm, w)
-    }
-}
+rt::forward!(Assembler as EmitVexPrefix<Operand>: emit_vex_prefix(this: *mut Self, reg: XMMRegister, vreg: XMMRegister, rm: Operand, l: AssemblerVectorLength, pp: SIMDPrefix, mm: LeadingOpcode, w: VexW) = Self::emit_vex_prefix_operand);
 
 impl Assembler {
     #[inline]
@@ -12766,7 +11857,7 @@ impl RelocInfo {
     pub unsafe fn target_object(this: *mut Self) -> TaggedHeapObject {
         if Self::is_compressed_embedded_object((*this).rmode) {
             let compressed = read_unaligned_value::<u32>((*this).pc);
-            let obj = TaggedObject::with_o(V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(compressed));
+            let obj = TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(compressed));
             return cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj);
         }
         cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(read_unaligned_value::<usize>(
@@ -12786,7 +11877,7 @@ impl RelocInfo {
                 return Assembler::compressed_embedded_object_handle_at(origin, (*this).pc);
             }
             DirectHandle::<HeapObject>::from_handle(cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(
-                read_unaligned_value_3::<Handle<Object>>((*this).pc),
+                read_unaligned_value_2::<Handle<Object>>((*this).pc),
             ))
         }
     }
@@ -12842,8 +11933,8 @@ impl RelocInfo {
     /// Return the JSDispatchHandle this relocation applies to;
     /// can only be called if rmode is JS_DISPATCH_HANDLE.
     #[inline(always)]
-    pub unsafe fn js_dispatch_handle(this: *mut Self) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
-        read_unaligned_value_2::<StrongAlias<JSDispatchHandleAliasTag, u32>>((*this).pc)
+    pub unsafe fn js_dispatch_handle(this: *mut Self) -> JSDispatchHandle {
+        read_unaligned_value_3::<JSDispatchHandle>((*this).pc)
     }
 }
 
@@ -12855,7 +11946,7 @@ impl WritableRelocInfo {
             // We must not compress pointers to objects outside of the main pointer
             // compression cage as we wouldn't be able to decompress them with the
             // correct cage base.
-            let tagged = V8HeapCompressionSchemeImpl::<MainCage>::compress_object(target.base.ptr());
+            let tagged = V8HeapCompressionScheme::compress_object(target.base.ptr());
             WritableJitAllocation::write_unaligned_value::<u32>((*this).jit_allocation, (*this).base.pc, tagged);
         } else {
             WritableJitAllocation::write_unaligned_value::<usize>(
@@ -12901,24 +11992,24 @@ impl CpuFeatures {
 }
 
 #[inline]
-pub unsafe fn cpu_features_from_compiler() -> EnumSet<CpuFeature, u32> {
+pub unsafe fn cpu_features_from_compiler() -> CpuFeatureSet {
     // Use compiler-defined macros to detect CPU features enabled by -march flags.
     // These macros are set by Clang/GCC based on the target architecture.
     // Note: SSE2 and CMOV are baseline x64 requirements and not in the enum.
-    let mut features = EnumSet::<CpuFeature, u32>::new_cpu_feature();
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::SAHF);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::SSE3);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::SSSE3);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::SSE4_1);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::SSE4_2);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::AVX);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::AVX2);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::FMA3);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::F16C);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::BMI1);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::BMI2);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::LZCNT);
-    EnumSet::<CpuFeature, u32>::add_cpu_feature(&raw mut features, CpuFeature::POPCNT);
+    let mut features = CpuFeatureSet::new();
+    CpuFeatureSet::add(&raw mut features, CpuFeature::SAHF);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::SSE3);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::SSSE3);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::SSE4_1);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::SSE4_2);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::AVX);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::AVX2);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::FMA3);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::F16C);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::BMI1);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::BMI2);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::LZCNT);
+    CpuFeatureSet::add(&raw mut features, CpuFeature::POPCNT);
     features
 }
 
@@ -12927,10 +12018,7 @@ impl CpuFeatures {
     pub unsafe fn probe_impl(cross_compile: bool) {
         // Only use statically determined features for cross compile (snapshot).
         if cross_compile {
-            EnumSet::<CpuFeature, u32>::bitor_assign_cpu_feature(
-                CPU_FEATURES_SUPPORTED.p(),
-                cpu_features_from_compiler(),
-            );
+            CpuFeatureSet::bitor_assign(CPU_FEATURES_SUPPORTED.p(), cpu_features_from_compiler());
             return;
         }
         rt::local!(cpu = CPU::construct());
@@ -12969,63 +12057,63 @@ impl CpuFeatures {
             }
         }
         // SAHF is not generally available in long mode.
-        if CPU::has_sahf(cpu) && (*V8_FLAGS.p()).enable_sahf.to_bool() {
+        if CPU::has_sahf(cpu) && V8_FLAGS.enable_sahf.to_bool() {
             Self::set_supported(CpuFeature::SAHF);
         }
-        if CPU::has_bmi1(cpu) && (*V8_FLAGS.p()).enable_bmi1.to_bool() {
+        if CPU::has_bmi1(cpu) && V8_FLAGS.enable_bmi1.to_bool() {
             Self::set_supported(CpuFeature::BMI1);
         }
-        if CPU::has_bmi2(cpu) && (*V8_FLAGS.p()).enable_bmi2.to_bool() {
+        if CPU::has_bmi2(cpu) && V8_FLAGS.enable_bmi2.to_bool() {
             Self::set_supported(CpuFeature::BMI2);
         }
-        if CPU::has_lzcnt(cpu) && (*V8_FLAGS.p()).enable_lzcnt.to_bool() {
+        if CPU::has_lzcnt(cpu) && V8_FLAGS.enable_lzcnt.to_bool() {
             Self::set_supported(CpuFeature::LZCNT);
         }
-        if CPU::has_popcnt(cpu) && (*V8_FLAGS.p()).enable_popcnt.to_bool() {
+        if CPU::has_popcnt(cpu) && V8_FLAGS.enable_popcnt.to_bool() {
             Self::set_supported(CpuFeature::POPCNT);
         }
-        if strcmp((*V8_FLAGS.p()).mcpu.to_str(), c"auto".as_ptr()) == 0 {
+        if strcmp(V8_FLAGS.mcpu.to_str(), c"auto".as_ptr()) == 0 {
             if CPU::is_atom(cpu) {
                 Self::set_supported(CpuFeature::INTEL_ATOM);
             }
-        } else if strcmp((*V8_FLAGS.p()).mcpu.to_str(), c"atom".as_ptr()) == 0 {
+        } else if strcmp(V8_FLAGS.mcpu.to_str(), c"atom".as_ptr()) == 0 {
             Self::set_supported(CpuFeature::INTEL_ATOM);
         }
-        if CPU::has_intel_jcc_erratum(cpu) && (*V8_FLAGS.p()).intel_jcc_erratum_mitigation.to_bool() {
+        if CPU::has_intel_jcc_erratum(cpu) && V8_FLAGS.intel_jcc_erratum_mitigation.to_bool() {
             Self::set_supported(CpuFeature::INTEL_JCC_ERRATUM_MITIGATION);
         }
         // Ensure that supported cpu features make sense. E.g. it is wrong to support
         // AVX but not SSE4_2, if we have --enable-avx and --no-enable-sse4-2, the
         // code above would set AVX to supported, and SSE4_2 to unsupported, then the
         // checks below will set AVX to unsupported.
-        if !(*V8_FLAGS.p()).enable_sse3.to_bool() {
+        if !V8_FLAGS.enable_sse3.to_bool() {
             Self::set_unsupported(CpuFeature::SSE3);
         }
-        if !(*V8_FLAGS.p()).enable_ssse3.to_bool() || !Self::is_supported(CpuFeature::SSE3) {
+        if !V8_FLAGS.enable_ssse3.to_bool() || !Self::is_supported(CpuFeature::SSE3) {
             Self::set_unsupported(CpuFeature::SSSE3);
         }
-        if !(*V8_FLAGS.p()).enable_sse4_1.to_bool() || !Self::is_supported(CpuFeature::SSSE3) {
+        if !V8_FLAGS.enable_sse4_1.to_bool() || !Self::is_supported(CpuFeature::SSSE3) {
             Self::set_unsupported(CpuFeature::SSE4_1);
         }
-        if !(*V8_FLAGS.p()).enable_sse4_2.to_bool() || !Self::is_supported(CpuFeature::SSE4_1) {
+        if !V8_FLAGS.enable_sse4_2.to_bool() || !Self::is_supported(CpuFeature::SSE4_1) {
             Self::set_unsupported(CpuFeature::SSE4_2);
         }
-        if !(*V8_FLAGS.p()).enable_avx.to_bool() || !Self::is_supported(CpuFeature::SSE4_2) {
+        if !V8_FLAGS.enable_avx.to_bool() || !Self::is_supported(CpuFeature::SSE4_2) {
             Self::set_unsupported(CpuFeature::AVX);
         }
-        if !(*V8_FLAGS.p()).enable_avx2.to_bool() || !Self::is_supported(CpuFeature::AVX) {
+        if !V8_FLAGS.enable_avx2.to_bool() || !Self::is_supported(CpuFeature::AVX) {
             Self::set_unsupported(CpuFeature::AVX2);
         }
-        if !(*V8_FLAGS.p()).enable_avx_vnni.to_bool() || !Self::is_supported(CpuFeature::AVX) {
+        if !V8_FLAGS.enable_avx_vnni.to_bool() || !Self::is_supported(CpuFeature::AVX) {
             Self::set_unsupported(CpuFeature::AVX_VNNI);
         }
-        if !(*V8_FLAGS.p()).enable_avx_vnni_int8.to_bool() || !Self::is_supported(CpuFeature::AVX) {
+        if !V8_FLAGS.enable_avx_vnni_int8.to_bool() || !Self::is_supported(CpuFeature::AVX) {
             Self::set_unsupported(CpuFeature::AVX_VNNI_INT8);
         }
-        if !(*V8_FLAGS.p()).enable_fma3.to_bool() || !Self::is_supported(CpuFeature::AVX) {
+        if !V8_FLAGS.enable_fma3.to_bool() || !Self::is_supported(CpuFeature::AVX) {
             Self::set_unsupported(CpuFeature::FMA3);
         }
-        if !(*V8_FLAGS.p()).enable_f16c.to_bool() || !Self::is_supported(CpuFeature::AVX) {
+        if !V8_FLAGS.enable_f16c.to_bool() || !Self::is_supported(CpuFeature::AVX) {
             Self::set_unsupported(CpuFeature::F16C);
         }
         // Set a static value on whether Simd is supported.
@@ -13154,7 +12242,7 @@ impl ConstPool {
     /// Partial Constant Pool.
     pub unsafe fn add_shared_entry(this: *mut Self, data: usize, offset: i32) -> bool {
         let existing = MultimapI32::find(&raw mut (*this).entries, &raw const data);
-        if eq::<usize, i32, TreeNodeI32Usize>(existing, MultimapI32::end(&raw mut (*this).entries)) {
+        if eq::<usize, i32, TreeNodeI32Usize>(existing, MultimapI32::end_mut(&raw mut (*this).entries)) {
             MultimapI32::insert(
                 &raw mut (*this).entries,
                 make_pair::<usize, i32>(data, offset.wrapping_add(Self::MOVE_IMM64_OFFSET)),
@@ -13171,7 +12259,7 @@ impl ConstPool {
 
     /// Returns true when partial constant pool is valid for this entry.
     pub unsafe fn try_record_entry(this: *mut Self, data: isize, mode: RelocInfoMode) -> bool {
-        if !(*V8_FLAGS.p()).partial_constant_pool.to_bool() {
+        if !V8_FLAGS.partial_constant_pool.to_bool() {
             return false;
         }
         if !RelocInfo::is_shareable_reloc_mode(mode) {
@@ -13197,40 +12285,34 @@ impl ConstPool {
     pub unsafe fn clear(this: *mut Self) { MultimapI32::clear(&raw mut (*this).entries); }
 
     pub unsafe fn patch_entries(this: *mut Self) {
-        let mut iter = MultimapI32::begin(&raw mut (*this).entries);
-        if eq::<usize, i32, TreeNodeI32Usize>(iter, MultimapI32::end(&raw mut (*this).entries)) {
+        let mut iter = MultimapI32::begin_mut(&raw mut (*this).entries);
+        if eq::<usize, i32, TreeNodeI32Usize>(iter, MultimapI32::end_mut(&raw mut (*this).entries)) {
             return;
         }
         // Read off the first value/offset pair before starting the loop proper.
         let mut first_entry_of_range =
-            pair::<usize, i32>::from_pair_2(*__map_iterator::<TreeIteratorI32Usize>::deref(&raw const iter));
+            pair::<usize, i32>::from_pair_copy_2(*MapIteratorI32Usize::deref(&raw const iter));
         while {
-            let p = __map_iterator::<TreeIteratorI32Usize>::inc(&raw mut iter)
-                as *const __map_iterator<TreeIteratorI32Usize>;
-            let a = MultimapI32::end(&raw mut (*this).entries);
+            let p = MapIteratorI32Usize::inc(&raw mut iter) as *const MapIteratorI32Usize;
+            let a = MultimapI32::end_mut(&raw mut (*this).entries);
             ne::<usize, i32, TreeNodeI32Usize>(*p, a)
         } {
             // Check if we've entered a new set of values.
-            if first_entry_of_range.first != (*__map_iterator::<TreeIteratorI32Usize>::arrow(&raw const iter)).first {
+            if first_entry_of_range.first != (*MapIteratorI32Usize::arrow(&raw const iter)).first {
                 // Make sure that this iterator is both the (exclusive) end of the
                 // previous value's equal range, and the start of this value's equal
                 // range.
                 pair::<usize, i32>::assign_usize(
                     &raw mut first_entry_of_range,
-                    __map_iterator::<TreeIteratorI32Usize>::deref(&raw const iter),
+                    MapIteratorI32Usize::deref(&raw const iter),
                 );
                 continue;
             }
             let constant_entry_offset = first_entry_of_range.second;
             let disp32 = constant_entry_offset.wrapping_sub(
-                (*__map_iterator::<TreeIteratorI32Usize>::arrow(&raw const iter))
-                    .second
-                    .wrapping_add(Self::RIP_RELATIVE_DISP_SIZE),
+                (*MapIteratorI32Usize::arrow(&raw const iter)).second.wrapping_add(Self::RIP_RELATIVE_DISP_SIZE),
             );
-            let disp_addr = Assembler::addr_at(
-                (*this).assm,
-                (*__map_iterator::<TreeIteratorI32Usize>::arrow(&raw const iter)).second,
-            );
+            let disp_addr = Assembler::addr_at((*this).assm, (*MapIteratorI32Usize::arrow(&raw const iter)).second);
             // Check if the instruction is actually a rip-relative move.
             // The displacement of the rip-relative move should be 0 before patching.
             write_unaligned_value::<i32>(disp_addr, disp32);
@@ -13251,7 +12333,7 @@ impl Assembler {
 
     /// Check if use partial constant pool for this rmode.
     pub unsafe fn use_const_pool_for(rmode: RelocInfoMode) -> bool {
-        if !(*V8_FLAGS.p()).partial_constant_pool.to_bool() {
+        if !V8_FLAGS.partial_constant_pool.to_bool() {
             return false;
         }
         matches!(rmode, RelocInfoMode::NO_INFO | RelocInfoMode::EXTERNAL_REFERENCE | RelocInfoMode::OFF_HEAP_TARGET)
@@ -13267,24 +12349,25 @@ impl Assembler {
     ///
     /// If the provided buffer is nullptr, the assembler allocates and grows its
     /// own buffer. Otherwise it takes ownership of the provided buffer.
-    pub unsafe fn construct(this: *mut Self, options: *const AssemblerOptions, mut buffer: UniquePtrAssemblerBuffer) {
+    pub unsafe fn construct(
+        this: *mut Self,
+        options: *const AssemblerOptions,
+        mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
+    ) {
         let _buffer = rt::guard(&raw mut buffer);
         AssemblerBase::construct(
             this as *mut AssemblerBase,
             options,
-            UniquePtrAssemblerBuffer::new_move(&raw mut buffer),
+            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
         );
-        (*this).base.vptr = &raw const ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ASSEMBLER_VTABLE);
         (*this).reloc_info_writer = RelocInfoWriter::new();
         (*this).internal_reference_positions = deque::<i32>::new();
         ConstPool::construct(&raw mut (*this).constpool, this);
         (*this).builtin_jump_table_info_writer = JumpTableInfoWriter::new();
         RelocInfoWriter::reposition(
             &raw mut (*this).reloc_info_writer,
-            (*this).base.buffer_start.offset({
-                let object = (*this).base.buffer.arrow() as *const AssemblerBuffer;
-                ((**(object as *const *const AssemblerBufferVtable)).size)(object)
-            } as isize),
+            (*this).base.buffer_start.offset(AssemblerBuffer::size((*this).base.buffer.arrow()) as isize),
             (*this).base.pc,
         );
         if CpuFeatures::is_supported(CpuFeature::SSE4_2) {
@@ -13339,10 +12422,10 @@ impl Assembler {
         } else {
             (*safepoint_table_builder).safepoint_table_offset()
         };
-        let reloc_info_offset = rt::ptr_diff(RelocInfoWriter::pos(&raw const (*this).reloc_info_writer), {
-            let object = (*this).base.buffer.arrow() as *const AssemblerBuffer;
-            ((**(object as *const *const AssemblerBufferVtable)).start)(object)
-        }) as i32;
+        let reloc_info_offset = rt::ptr_diff(
+            RelocInfoWriter::pos(&raw const (*this).reloc_info_writer),
+            AssemblerBuffer::start((*this).base.buffer.arrow()),
+        ) as i32;
         CodeDesc::initialize(
             desc,
             this,
@@ -13368,16 +12451,17 @@ impl Assembler {
         let jump_opt = AssemblerBase::jump_optimization_info(this as *mut AssemblerBase);
         if !jump_opt.is_null() && JumpOptimizationInfo::is_collecting(jump_opt) {
             let dict = &raw mut (*jump_opt).may_optimizable_farjmp;
-            let num = VectorJumpInfo::size(&raw const (*jump_opt).farjmps) as i32;
+            let num = vector::<JumpInfo, allocator<JumpInfo>>::size(&raw const (*jump_opt).farjmps) as i32;
             if num != 0 && MapJumpInfo::empty(dict) {
                 let mut can_opt = false;
                 let mut i: i32 = 0;
                 while i < num {
-                    let mut jmp_info = *VectorJumpInfo::index(&raw mut (*jump_opt).farjmps, i as usize);
+                    let mut jmp_info =
+                        *vector::<JumpInfo, allocator<JumpInfo>>::index_mut(&raw mut (*jump_opt).farjmps, i as usize);
                     let disp = Self::long_at(this, jmp_info.pos.wrapping_add(jmp_info.opcode_size)) as i32;
                     if is_int8(disp as isize) {
                         jmp_info.distance = disp;
-                        *MapJumpInfo::index_6(dict, &raw const i) = jmp_info;
+                        *MapJumpInfo::index_copy_4(dict, &raw const i) = jmp_info;
                         can_opt = true;
                     }
                     i = i.wrapping_add(1);
@@ -13450,7 +12534,7 @@ impl Assembler {
         Self::align(this, 16); // Preferred alignment of jump targets on x64.
         let jump_opt = AssemblerBase::jump_optimization_info(this as *mut AssemblerBase);
         if !jump_opt.is_null() && JumpOptimizationInfo::is_collecting(jump_opt) {
-            *MapI32I32PairAllocator::index_move_3(
+            *MapI32I32Allocator::index_2(
                 &raw mut (*jump_opt).align_pos_size,
                 &mut AssemblerBase::pc_offset(this as *const AssemblerBase),
             ) = 16;
@@ -13461,7 +12545,7 @@ impl Assembler {
         Self::align(this, 64); // Preferred alignment of loop header on x64.
         let jump_opt = AssemblerBase::jump_optimization_info(this as *mut AssemblerBase);
         if !jump_opt.is_null() && JumpOptimizationInfo::is_collecting(jump_opt) {
-            *MapI32I32PairAllocator::index_move_3(
+            *MapI32I32Allocator::index_2(
                 &raw mut (*jump_opt).align_pos_size,
                 &mut AssemblerBase::pc_offset(this as *const AssemblerBase),
             ) = 64;
@@ -13537,15 +12621,16 @@ impl Assembler {
         // Optimization stage
         let jump_opt = AssemblerBase::jump_optimization_info(this as *mut AssemblerBase);
         if !jump_opt.is_null() && JumpOptimizationInfo::is_optimizing(jump_opt) {
-            let it = MapI32Vector::find(&raw mut (*jump_opt).label_farjmp_maps, &raw const l);
-            if ne::<*mut Label, VectorI32Allocator, TreeNodeI32Vector>(
+            let it = MapI32Vector::find_mut_2(&raw mut (*jump_opt).label_farjmp_maps, &raw const l);
+            if ne::<*mut Label, vector<i32, allocator<i32>>, __tree_node<ValueTypeI32Vector, PairLabelConst>>(
                 it,
-                MapI32Vector::end(&raw mut (*jump_opt).label_farjmp_maps),
+                MapI32Vector::end_mut(&raw mut (*jump_opt).label_farjmp_maps),
             ) {
-                let pos_vector = &raw mut (*__map_iterator::<TreeIteratorI32Vector>::arrow(&raw const it)).second;
-                for fixup_pos in
-                    rt::values(VectorI32Allocator::begin(pos_vector).__i, VectorI32Allocator::end(pos_vector).__i)
-                {
+                let pos_vector = &raw mut (*MapIteratorI32Vector::arrow(&raw const it)).second;
+                for fixup_pos in rt::values(
+                    vector::<i32, allocator<i32>>::begin_mut(pos_vector).__i,
+                    vector::<i32, allocator<i32>>::end_mut(pos_vector).__i,
+                ) {
                     let disp = pos.wrapping_sub(fixup_pos.wrapping_add(size_of::<i8>() as i32));
                     check!(is_int8(disp as isize), c"is_int8(disp)");
                     Self::set_byte_at(this, fixup_pos, disp as u8);
@@ -13581,11 +12666,11 @@ impl Assembler {
 
     /// record the position of jmp/jcc instruction
     pub unsafe fn record_farjmp_position(this: *mut Self, l: *mut Label, pos: i32) {
-        let pos_vector = MapI32Vector::index(
+        let pos_vector = MapI32Vector::index_copy_i32_vector(
             &raw mut (*AssemblerBase::jump_optimization_info(this as *mut AssemblerBase)).label_farjmp_maps,
             &raw const l,
         );
-        VectorI32Allocator::push_back(pos_vector, pos);
+        vector::<i32, allocator<i32>>::push_back_copy(pos_vector, pos);
     }
 
     pub unsafe fn is_optimizable_farjmp(this: *mut Self, idx: i32) -> bool {
@@ -13595,9 +12680,9 @@ impl Assembler {
         let jump_opt = AssemblerBase::jump_optimization_info(this as *mut AssemblerBase);
         check!(JumpOptimizationInfo::is_optimizing(jump_opt), c"jump_opt->is_optimizing()");
         let dict = &raw mut (*jump_opt).may_optimizable_farjmp;
-        let it = MapJumpInfo::find_2(dict, &raw const idx);
-        if ne::<i32, JumpInfo, TreeNodeJumpInfo>(it, MapJumpInfo::end_3(dict)) {
-            let record_jmp_info = (*__map_iterator::<TreeIteratorJumpInfo>::arrow(&raw const it)).second;
+        let it = MapJumpInfo::find_mut_6(dict, &raw const idx);
+        if ne::<i32, JumpInfo, TreeNodeJumpInfo>(it, MapJumpInfo::end_mut_4(dict)) {
+            let record_jmp_info = (*MapIteratorJumpInfo::arrow(&raw const it)).second;
             let record_pos = record_jmp_info.pos;
             // 4 bytes for jmp rel32 operand.
             let operand_size: i32 = 4;
@@ -13636,17 +12721,11 @@ impl Assembler {
     #[inline(never)]
     pub unsafe fn grow_buffer(this: *mut Self) {
         // Compute new buffer size.
-        let object = (*this).base.buffer.arrow() as *const AssemblerBuffer;
-        let old_size: i32 = ((**(object as *const *const AssemblerBufferVtable)).size)(object);
+        let old_size = AssemblerBuffer::size((*this).base.buffer.arrow());
         let new_size = AssemblerBase::compute_new_buffer_size(this as *mut AssemblerBase, BufferGrowthStrategy::Double);
         // Set up new buffer.
-        let object_2 = (*this).base.buffer.arrow();
-        rt::scoped!(
-            UniquePtrAssemblerBuffer,
-            new_buffer = ((**(object_2 as *const *const AssemblerBufferVtable)).grow)(object_2, new_size)
-        );
-        let object_3 = new_buffer.arrow() as *const AssemblerBuffer;
-        let new_start: *mut u8 = ((**(object_3 as *const *const AssemblerBufferVtable)).start)(object_3);
+        rt::scoped!(unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>, new_buffer = AssemblerBuffer::grow((*this).base.buffer.arrow(), new_size));
+        let new_start = AssemblerBuffer::start(new_buffer.arrow());
         // Copy the data.
         let pc_delta: isize = rt::ptr_diff(new_start, (*this).base.buffer_start);
         let rc_delta: isize =
@@ -13666,7 +12745,10 @@ impl Assembler {
             reloc_size,
         );
         // Switch buffers.
-        UniquePtrAssemblerBuffer::assign_move::<(), ()>(&raw mut (*this).base.buffer, &raw mut new_buffer);
+        unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::assign_move::<(), (), ()>(
+            &raw mut (*this).base.buffer,
+            &raw mut new_buffer,
+        );
         (*this).base.buffer_start = new_start;
         (*this).base.pc = (*this).base.pc.offset(pc_delta);
         RelocInfoWriter::reposition(
@@ -13675,13 +12757,13 @@ impl Assembler {
             RelocInfoWriter::last_pc(&raw const (*this).reloc_info_writer).offset(pc_delta),
         );
         // Relocate internal references.
-        let mut begin = deque::<i32>::begin::<128>(&raw mut (*this).internal_reference_positions);
-        let end = deque::<i32>::end::<128>(&raw mut (*this).internal_reference_positions);
+        let mut begin = deque::<i32>::begin_mut::<128>(&raw mut (*this).internal_reference_positions);
+        let end = deque::<i32>::end_mut::<128>(&raw mut (*this).internal_reference_positions);
         while !crate::lib::deque::eq::<i32>(begin, end) {
             let pos = *begin.deref();
             let p = (*this).base.buffer_start.offset(pos as isize) as usize;
             write_unaligned_value::<isize>(p, read_unaligned_value::<isize>(p).wrapping_add(pc_delta));
-            DequeIteratorI32Ref::inc::<128>(&raw mut begin);
+            __deque_iterator::<i32, *mut i32, *mut *mut i32>::inc::<128>(&raw mut begin);
         }
     }
 
@@ -14070,25 +13152,14 @@ impl Assembler {
         Self::emit(this, 0xBC);
         Self::emit_operand(this, dst, src);
     }
-}
 
-pub trait Pblendw<T>: Sized {
-    unsafe fn pblendw(this: *mut Assembler, dst: XMMRegister, src: T, mask: u8);
-}
-
-impl Assembler {
     pub unsafe fn pblendw(this: *mut Self, dst: XMMRegister, src: Operand, mask: u8) {
         Self::sse4_instr_operand(this, dst, src, 0x66, 0x0F, 0x3A, 0x0E);
         Self::emit(this, mask);
     }
 }
 
-impl Pblendw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pblendw(this: *mut Self, dst: XMMRegister, src: Operand, mask: u8) {
-        Assembler::pblendw(this, dst, src, mask)
-    }
-}
+rt::forward!(Assembler as Pblendw<Operand>: pblendw(this: *mut Self, dst: XMMRegister, src: Operand, mask: u8) = Self::pblendw);
 
 impl Assembler {
     pub unsafe fn pblendw_xmm_register(this: *mut Self, dst: XMMRegister, src: XMMRegister, mask: u8) {
@@ -14097,12 +13168,7 @@ impl Assembler {
     }
 }
 
-impl Pblendw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn pblendw(this: *mut Self, dst: XMMRegister, src: XMMRegister, mask: u8) {
-        Assembler::pblendw_xmm_register(this, dst, src, mask)
-    }
-}
+rt::forward!(Assembler as Pblendw<XMMRegister>: pblendw(this: *mut Self, dst: XMMRegister, src: XMMRegister, mask: u8) = Self::pblendw_xmm_register);
 
 impl Assembler {
     pub unsafe fn palignr(this: *mut Self, dst: XMMRegister, src: Operand, mask: u8) {
@@ -14363,13 +13429,7 @@ impl Assembler {
         Self::emit_rex2_or_rex_64(this, Rex2MapID::Rex2Map0);
         Self::emit(this, 0x99);
     }
-}
 
-pub trait EmitDec<T>: Sized {
-    unsafe fn emit_dec(this: *mut Assembler, dst: T, size: i32);
-}
-
-impl Assembler {
     pub unsafe fn emit_dec(this: *mut Self, dst: Register, size: i32) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_p1::<Register>(this, dst, size, Rex2MapID::Rex2Map0);
@@ -14378,10 +13438,7 @@ impl Assembler {
     }
 }
 
-impl EmitDec<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_dec(this: *mut Self, dst: Register, size: i32) { Assembler::emit_dec(this, dst, size) }
-}
+rt::forward!(Assembler as EmitDec<Register>: emit_dec(this: *mut Self, dst: Register, size: i32) = Self::emit_dec);
 
 impl Assembler {
     pub unsafe fn emit_dec_operand(this: *mut Self, dst: Operand, size: i32) {
@@ -14392,10 +13449,7 @@ impl Assembler {
     }
 }
 
-impl EmitDec<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_dec(this: *mut Self, dst: Operand, size: i32) { Assembler::emit_dec_operand(this, dst, size) }
-}
+rt::forward!(Assembler as EmitDec<Operand>: emit_dec(this: *mut Self, dst: Operand, size: i32) = Self::emit_dec_operand);
 
 impl Assembler {
     pub unsafe fn decb(this: *mut Self, dst: Register) {
@@ -14505,13 +13559,7 @@ impl Assembler {
             Self::emitl(this, imm.value as u32);
         }
     }
-}
 
-pub trait EmitInc<T>: Sized {
-    unsafe fn emit_inc(this: *mut Assembler, dst: T, size: i32);
-}
-
-impl Assembler {
     pub unsafe fn emit_inc(this: *mut Self, dst: Register, size: i32) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_p1::<Register>(this, dst, size, Rex2MapID::Rex2Map0);
@@ -14520,10 +13568,7 @@ impl Assembler {
     }
 }
 
-impl EmitInc<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_inc(this: *mut Self, dst: Register, size: i32) { Assembler::emit_inc(this, dst, size) }
-}
+rt::forward!(Assembler as EmitInc<Register>: emit_inc(this: *mut Self, dst: Register, size: i32) = Self::emit_inc);
 
 impl Assembler {
     pub unsafe fn emit_inc_operand(this: *mut Self, dst: Operand, size: i32) {
@@ -14534,10 +13579,7 @@ impl Assembler {
     }
 }
 
-impl EmitInc<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_inc(this: *mut Self, dst: Operand, size: i32) { Assembler::emit_inc_operand(this, dst, size) }
-}
+rt::forward!(Assembler as EmitInc<Operand>: emit_inc(this: *mut Self, dst: Operand, size: i32) = Self::emit_inc_operand);
 
 impl Assembler {
     pub unsafe fn int3(this: *mut Self) {
@@ -14600,7 +13642,7 @@ impl Assembler {
                     return;
                 }
                 if JumpOptimizationInfo::is_collecting(jump_opt) {
-                    VectorJumpInfo::push_back_move_move(
+                    vector::<JumpInfo, allocator<JumpInfo>>::push_back_move(
                         &raw mut (*jump_opt).farjmps,
                         JumpInfo {
                             pos: AssemblerBase::pc_offset(this as *const AssemblerBase),
@@ -14707,7 +13749,7 @@ impl Assembler {
                     return;
                 }
                 if JumpOptimizationInfo::is_collecting(jump_opt) {
-                    VectorJumpInfo::push_back_move_move(
+                    vector::<JumpInfo, allocator<JumpInfo>>::push_back_move(
                         &raw mut (*jump_opt).farjmps,
                         JumpInfo {
                             pos: AssemblerBase::pc_offset(this as *const AssemblerBase),
@@ -14847,13 +13889,7 @@ impl Assembler {
         Self::emit(this, (imm.value & 0xFF) as u8);
         Self::emit(this, (imm.value >> 8) as u8);
     }
-}
 
-pub trait EmitMov<T, U>: Sized {
-    unsafe fn emit_mov(this: *mut Assembler, dst: T, value: U, size: i32);
-}
-
-impl Assembler {
     pub unsafe fn emit_mov(this: *mut Self, dst: Register, src: Operand, size: i32) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_register::<Operand>(this, dst, src, size, Rex2MapID::Rex2Map0);
@@ -14862,12 +13898,7 @@ impl Assembler {
     }
 }
 
-impl EmitMov<Register, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_mov(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_mov(this, dst, src, size)
-    }
-}
+rt::forward!(Assembler as EmitMov<Register, Operand>: emit_mov(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_mov);
 
 impl Assembler {
     pub unsafe fn emit_mov_register(this: *mut Self, dst: Register, src: Register, size: i32) {
@@ -14878,12 +13909,7 @@ impl Assembler {
     }
 }
 
-impl EmitMov<Register, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_mov(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_mov_register(this, dst, src, size)
-    }
-}
+rt::forward!(Assembler as EmitMov<Register, Register>: emit_mov(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_mov_register);
 
 impl Assembler {
     pub unsafe fn emit_mov_operand(this: *mut Self, dst: Operand, src: Register, size: i32) {
@@ -14894,12 +13920,7 @@ impl Assembler {
     }
 }
 
-impl EmitMov<Operand, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_mov(this: *mut Self, dst: Operand, src: Register, size: i32) {
-        Assembler::emit_mov_operand(this, dst, src, size)
-    }
-}
+rt::forward!(Assembler as EmitMov<Operand, Register>: emit_mov(this: *mut Self, dst: Operand, src: Register, size: i32) = Self::emit_mov_operand);
 
 impl Assembler {
     pub unsafe fn emit_mov_immediate(this: *mut Self, dst: Register, value: Immediate, size: i32) {
@@ -14915,12 +13936,7 @@ impl Assembler {
     }
 }
 
-impl EmitMov<Register, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_mov(this: *mut Self, dst: Register, value: Immediate, size: i32) {
-        Assembler::emit_mov_immediate(this, dst, value, size)
-    }
-}
+rt::forward!(Assembler as EmitMov<Register, Immediate>: emit_mov(this: *mut Self, dst: Register, value: Immediate, size: i32) = Self::emit_mov_immediate);
 
 impl Assembler {
     pub unsafe fn emit_mov_operand_immediate(this: *mut Self, dst: Operand, value: Immediate, size: i32) {
@@ -14932,12 +13948,7 @@ impl Assembler {
     }
 }
 
-impl EmitMov<Operand, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_mov(this: *mut Self, dst: Operand, value: Immediate, size: i32) {
-        Assembler::emit_mov_operand_immediate(this, dst, value, size)
-    }
-}
+rt::forward!(Assembler as EmitMov<Operand, Immediate>: emit_mov(this: *mut Self, dst: Operand, value: Immediate, size: i32) = Self::emit_mov_operand_immediate);
 
 impl Assembler {
     pub unsafe fn emit_mov_immediate64(this: *mut Self, dst: Register, value: Immediate64, size: i32) {
@@ -14955,12 +13966,7 @@ impl Assembler {
     }
 }
 
-impl EmitMov<Register, Immediate64> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_mov(this: *mut Self, dst: Register, value: Immediate64, size: i32) {
-        Assembler::emit_mov_immediate64(this, dst, value, size)
-    }
-}
+rt::forward!(Assembler as EmitMov<Register, Immediate64>: emit_mov(this: *mut Self, dst: Register, value: Immediate64, size: i32) = Self::emit_mov_immediate64);
 
 impl Assembler {
     /// Loads a 64-bit immediate into a register without using the constant pool.
@@ -15087,13 +14093,7 @@ impl Assembler {
         Self::emit(this, 0x63);
         Self::emit_operand(this, dst, src);
     }
-}
 
-pub trait EmitMovzxb<T>: Sized {
-    unsafe fn emit_movzxb(this: *mut Assembler, dst: Register, src: T, size: i32);
-}
-
-impl Assembler {
     pub unsafe fn emit_movzxb(this: *mut Self, dst: Register, src: Operand, size: i32) {
         EnsureSpace::new(this);
         // 32 bit operations zero the top 32 bits of 64 bit registers.  Therefore
@@ -15104,12 +14104,7 @@ impl Assembler {
     }
 }
 
-impl EmitMovzxb<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_movzxb(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_movzxb(this, dst, src, size)
-    }
-}
+rt::forward!(Assembler as EmitMovzxb<Operand>: emit_movzxb(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_movzxb);
 
 impl Assembler {
     pub unsafe fn emit_movzxb_register(this: *mut Self, dst: Register, src: Register, size: i32) {
@@ -15122,16 +14117,7 @@ impl Assembler {
     }
 }
 
-impl EmitMovzxb<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_movzxb(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_movzxb_register(this, dst, src, size)
-    }
-}
-
-pub trait EmitMovzxw<T>: Sized {
-    unsafe fn emit_movzxw(this: *mut Assembler, dst: Register, src: T, size: i32);
-}
+rt::forward!(Assembler as EmitMovzxb<Register>: emit_movzxb(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_movzxb_register);
 
 impl Assembler {
     pub unsafe fn emit_movzxw(this: *mut Self, dst: Register, src: Operand, size: i32) {
@@ -15144,12 +14130,7 @@ impl Assembler {
     }
 }
 
-impl EmitMovzxw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_movzxw(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_movzxw(this, dst, src, size)
-    }
-}
+rt::forward!(Assembler as EmitMovzxw<Operand>: emit_movzxw(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_movzxw);
 
 impl Assembler {
     pub unsafe fn emit_movzxw_register(this: *mut Self, dst: Register, src: Register, size: i32) {
@@ -15162,12 +14143,7 @@ impl Assembler {
     }
 }
 
-impl EmitMovzxw<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_movzxw(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_movzxw_register(this, dst, src, size)
-    }
-}
+rt::forward!(Assembler as EmitMovzxw<Register>: emit_movzxw(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_movzxw_register);
 
 impl Assembler {
     /// Repeated moves.
@@ -15298,13 +14274,7 @@ impl Assembler {
         EnsureSpace::new(this);
         Self::emit(this, 0x90);
     }
-}
 
-pub trait EmitNot<T>: Sized {
-    unsafe fn emit_not(this: *mut Assembler, dst: T, size: i32);
-}
-
-impl Assembler {
     pub unsafe fn emit_not(this: *mut Self, dst: Register, size: i32) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_p1::<Register>(this, dst, size, Rex2MapID::Rex2Map0);
@@ -15313,10 +14283,7 @@ impl Assembler {
     }
 }
 
-impl EmitNot<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_not(this: *mut Self, dst: Register, size: i32) { Assembler::emit_not(this, dst, size) }
-}
+rt::forward!(Assembler as EmitNot<Register>: emit_not(this: *mut Self, dst: Register, size: i32) = Self::emit_not);
 
 impl Assembler {
     pub unsafe fn emit_not_operand(this: *mut Self, dst: Operand, size: i32) {
@@ -15327,10 +14294,7 @@ impl Assembler {
     }
 }
 
-impl EmitNot<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_not(this: *mut Self, dst: Operand, size: i32) { Assembler::emit_not_operand(this, dst, size) }
-}
+rt::forward!(Assembler as EmitNot<Operand>: emit_not(this: *mut Self, dst: Operand, size: i32) = Self::emit_not_operand);
 
 impl Assembler {
     pub unsafe fn nop_with_n(this: *mut Self, mut n: i32) {
@@ -15373,8 +14337,8 @@ pub static NOP_OFFSETS: rt::Const<[i8; 10]> = rt::Const::new([0, 1, 0, 2, 5, 10,
 impl Assembler {
     pub unsafe fn emit_trace_instruction(this: *mut Self, markid: Immediate) {
         EnsureSpace::new(this);
-        if !(*V8_FLAGS.p()).wasm_trace_native.to_str().is_null()
-            && strcmp((*V8_FLAGS.p()).wasm_trace_native.to_str(), c"cpuid".as_ptr()) == 0
+        if !V8_FLAGS.wasm_trace_native.to_str().is_null()
+            && strcmp(V8_FLAGS.wasm_trace_native.to_str(), c"cpuid".as_ptr()) == 0
         {
             // This is the optionally selected cpuid sequence which computes a magic
             // number based upon the markid. The low 16 bits of the magic number are
@@ -15523,13 +14487,7 @@ impl Assembler {
         Self::emit(this, 0x87);
         Self::emit_operand(this, reg, op);
     }
-}
 
-pub trait EmitXchg<T>: Sized {
-    unsafe fn emit_xchg(this: *mut Assembler, dst: Register, src: T, size: i32);
-}
-
-impl Assembler {
     pub unsafe fn emit_xchg(this: *mut Self, mut dst: Register, mut src: Register, size: i32) {
         EnsureSpace::new(this);
         if src.base.eq(RAX.base) || dst.base.eq(RAX.base) {
@@ -15545,12 +14503,7 @@ impl Assembler {
     }
 }
 
-impl EmitXchg<Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_xchg(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_xchg(this, dst, src, size)
-    }
-}
+rt::forward!(Assembler as EmitXchg<Register>: emit_xchg(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_xchg);
 
 impl Assembler {
     pub unsafe fn emit_xchg_operand(this: *mut Self, dst: Register, src: Operand, size: i32) {
@@ -15561,12 +14514,7 @@ impl Assembler {
     }
 }
 
-impl EmitXchg<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_xchg(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        Assembler::emit_xchg_operand(this, dst, src, size)
-    }
-}
+rt::forward!(Assembler as EmitXchg<Operand>: emit_xchg(this: *mut Self, dst: Register, src: Operand, size: i32) = Self::emit_xchg_operand);
 
 impl Assembler {
     pub unsafe fn store_rax_usize(this: *mut Self, dst: usize, mode: RelocInfoMode) {
@@ -15619,13 +14567,7 @@ impl Assembler {
     pub unsafe fn testw_operand_register(this: *mut Self, op: Operand, reg: Register) {
         Self::emit_test_operand_register(this, op, reg, size_of::<i16>() as i32);
     }
-}
 
-pub trait EmitTest<T, U>: Sized {
-    unsafe fn emit_test(this: *mut Assembler, dst: T, src: U, size: i32);
-}
-
-impl Assembler {
     pub unsafe fn emit_test_register(this: *mut Self, dst: Register, src: Register, mut size: i32) {
         EnsureSpace::new(this);
         if size as usize == size_of::<i16>() {
@@ -15644,12 +14586,7 @@ impl Assembler {
     }
 }
 
-impl EmitTest<Register, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_test(this: *mut Self, dst: Register, src: Register, size: i32) {
-        Assembler::emit_test_register(this, dst, src, size)
-    }
-}
+rt::forward!(Assembler as EmitTest<Register, Register>: emit_test(this: *mut Self, dst: Register, src: Register, size: i32) = Self::emit_test_register);
 
 impl Assembler {
     pub unsafe fn emit_test_immediate(this: *mut Self, reg: Register, mask: Immediate, mut size: i32) {
@@ -15687,12 +14624,7 @@ impl Assembler {
     }
 }
 
-impl EmitTest<Register, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_test(this: *mut Self, reg: Register, mask: Immediate, size: i32) {
-        Assembler::emit_test_immediate(this, reg, mask, size)
-    }
-}
+rt::forward!(Assembler as EmitTest<Register, Immediate>: emit_test(this: *mut Self, reg: Register, mask: Immediate, size: i32) = Self::emit_test_immediate);
 
 impl Assembler {
     pub unsafe fn emit_test_operand(this: *mut Self, op: Operand, mask: Immediate, mut size: i32) {
@@ -15724,12 +14656,7 @@ impl Assembler {
     }
 }
 
-impl EmitTest<Operand, Immediate> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_test(this: *mut Self, op: Operand, mask: Immediate, size: i32) {
-        Assembler::emit_test_operand(this, op, mask, size)
-    }
-}
+rt::forward!(Assembler as EmitTest<Operand, Immediate>: emit_test(this: *mut Self, op: Operand, mask: Immediate, size: i32) = Self::emit_test_operand);
 
 impl Assembler {
     pub unsafe fn emit_test_operand_register(this: *mut Self, op: Operand, reg: Register, mut size: i32) {
@@ -15750,12 +14677,7 @@ impl Assembler {
     }
 }
 
-impl EmitTest<Operand, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_test(this: *mut Self, op: Operand, reg: Register, size: i32) {
-        Assembler::emit_test_operand_register(this, op, reg, size)
-    }
-}
+rt::forward!(Assembler as EmitTest<Operand, Register>: emit_test(this: *mut Self, op: Operand, reg: Register, size: i32) = Self::emit_test_operand_register);
 
 impl Assembler {
     // FPU instructions.
@@ -16075,13 +14997,7 @@ impl Assembler {
         Self::emit(this, b1 as u8);
         Self::emit(this, b2.wrapping_add(i) as u8);
     }
-}
 
-pub trait Movd<T, U>: Sized {
-    unsafe fn movd(this: *mut Assembler, dst: T, src: U);
-}
-
-impl Assembler {
     // SSE 2 operations.
 
     pub unsafe fn movd(this: *mut Self, dst: XMMRegister, src: Register) {
@@ -16094,10 +15010,7 @@ impl Assembler {
     }
 }
 
-impl Movd<XMMRegister, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn movd(this: *mut Self, dst: XMMRegister, src: Register) { Assembler::movd(this, dst, src) }
-}
+rt::forward!(Assembler as Movd<XMMRegister, Register>: movd(this: *mut Self, dst: XMMRegister, src: Register) = Self::movd);
 
 impl Assembler {
     pub unsafe fn movd_operand(this: *mut Self, dst: XMMRegister, src: Operand) {
@@ -16110,10 +15023,7 @@ impl Assembler {
     }
 }
 
-impl Movd<XMMRegister, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn movd(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::movd_operand(this, dst, src) }
-}
+rt::forward!(Assembler as Movd<XMMRegister, Operand>: movd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::movd_operand);
 
 impl Assembler {
     pub unsafe fn movd_register(this: *mut Self, dst: Register, src: XMMRegister) {
@@ -16126,10 +15036,7 @@ impl Assembler {
     }
 }
 
-impl Movd<Register, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn movd(this: *mut Self, dst: Register, src: XMMRegister) { Assembler::movd_register(this, dst, src) }
-}
+rt::forward!(Assembler as Movd<Register, XMMRegister>: movd(this: *mut Self, dst: Register, src: XMMRegister) = Self::movd_register);
 
 impl Assembler {
     pub unsafe fn movq_xmm_register(this: *mut Self, dst: XMMRegister, src: Register) {
@@ -16296,13 +15203,7 @@ impl Assembler {
         Self::sse4_instr_operand(this, dst, src, 0x66, 0x0F, 0x3A, 0x20);
         Self::emit(this, imm8);
     }
-}
 
-pub trait Insertps<T>: Sized {
-    unsafe fn insertps(this: *mut Assembler, dst: XMMRegister, src: T, imm8: u8);
-}
-
-impl Assembler {
     /// SSE 4.1 instruction
     pub unsafe fn insertps(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
         Self::sse4_instr(this, dst, src, 0x66, 0x0F, 0x3A, 0x21);
@@ -16310,12 +15211,7 @@ impl Assembler {
     }
 }
 
-impl Insertps<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn insertps(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        Assembler::insertps(this, dst, src, imm8)
-    }
-}
+rt::forward!(Assembler as Insertps<XMMRegister>: insertps(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) = Self::insertps);
 
 impl Assembler {
     pub unsafe fn insertps_operand(this: *mut Self, dst: XMMRegister, src: Operand, imm8: u8) {
@@ -16324,16 +15220,7 @@ impl Assembler {
     }
 }
 
-impl Insertps<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn insertps(this: *mut Self, dst: XMMRegister, src: Operand, imm8: u8) {
-        Assembler::insertps_operand(this, dst, src, imm8)
-    }
-}
-
-pub trait Movsd<T, U>: Sized {
-    unsafe fn movsd(this: *mut Assembler, dst: T, src: U);
-}
+rt::forward!(Assembler as Insertps<Operand>: insertps(this: *mut Self, dst: XMMRegister, src: Operand, imm8: u8) = Self::insertps_operand);
 
 impl Assembler {
     pub unsafe fn movsd(this: *mut Self, dst: Operand, src: XMMRegister) {
@@ -16346,10 +15233,7 @@ impl Assembler {
     }
 }
 
-impl Movsd<Operand, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn movsd(this: *mut Self, dst: Operand, src: XMMRegister) { Assembler::movsd(this, dst, src) }
-}
+rt::forward!(Assembler as Movsd<Operand, XMMRegister>: movsd(this: *mut Self, dst: Operand, src: XMMRegister) = Self::movsd);
 
 impl Assembler {
     /// Don't use this unless it's important to keep the
@@ -16375,12 +15259,7 @@ impl Assembler {
     }
 }
 
-impl Movsd<XMMRegister, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn movsd(this: *mut Self, dst: XMMRegister, src: Operand) {
-        Assembler::movsd_xmm_register_operand(this, dst, src)
-    }
-}
+rt::forward!(Assembler as Movsd<XMMRegister, Operand>: movsd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::movsd_xmm_register_operand);
 
 impl Assembler {
     pub unsafe fn movaps(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
@@ -16444,13 +15323,7 @@ impl Assembler {
         Self::emit(this, 0x11);
         Self::emit_sse_operand_with_adr(this, src, dst);
     }
-}
 
-pub trait Ucomiss<T>: Sized {
-    unsafe fn ucomiss(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-impl Assembler {
     pub unsafe fn ucomiss(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         EnsureSpace::new(this);
         Self::emit_optional_rex_32_xmm_register_with_base(this, dst, src);
@@ -16460,10 +15333,7 @@ impl Assembler {
     }
 }
 
-impl Ucomiss<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn ucomiss(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::ucomiss(this, dst, src) }
-}
+rt::forward!(Assembler as Ucomiss<XMMRegister>: ucomiss(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::ucomiss);
 
 impl Assembler {
     pub unsafe fn ucomiss_operand(this: *mut Self, dst: XMMRegister, src: Operand) {
@@ -16475,10 +15345,7 @@ impl Assembler {
     }
 }
 
-impl Ucomiss<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn ucomiss(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::ucomiss_operand(this, dst, src) }
-}
+rt::forward!(Assembler as Ucomiss<Operand>: ucomiss(this: *mut Self, dst: XMMRegister, src: Operand) = Self::ucomiss_operand);
 
 impl Assembler {
     /// Don't use this unless it's important to keep the
@@ -16493,13 +15360,7 @@ impl Assembler {
         Self::emit(this, 0x10); // load
         Self::emit_sse_operand_with_src(this, dst, src);
     }
-}
 
-pub trait Movss<T, U>: Sized {
-    unsafe fn movss(this: *mut Assembler, dst: T, src: U);
-}
-
-impl Assembler {
     pub unsafe fn movss_operand(this: *mut Self, dst: XMMRegister, src: Operand) {
         EnsureSpace::new(this);
         Self::emit(this, 0xF3); // single
@@ -16510,10 +15371,7 @@ impl Assembler {
     }
 }
 
-impl Movss<XMMRegister, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn movss(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::movss_operand(this, dst, src) }
-}
+rt::forward!(Assembler as Movss<XMMRegister, Operand>: movss(this: *mut Self, dst: XMMRegister, src: Operand) = Self::movss_operand);
 
 impl Assembler {
     pub unsafe fn movss_operand_operand(this: *mut Self, src: Operand, dst: XMMRegister) {
@@ -16526,12 +15384,7 @@ impl Assembler {
     }
 }
 
-impl Movss<Operand, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn movss(this: *mut Self, src: Operand, dst: XMMRegister) {
-        Assembler::movss_operand_operand(this, src, dst)
-    }
-}
+rt::forward!(Assembler as Movss<Operand, XMMRegister>: movss(this: *mut Self, src: Operand, dst: XMMRegister) = Self::movss_operand_operand);
 
 impl Assembler {
     pub unsafe fn movlps(this: *mut Self, dst: XMMRegister, src: Operand) {
@@ -16835,13 +15688,7 @@ impl Assembler {
         Self::emit_sse_operand_with_src(this, dst, src);
         Self::emit(this, 1); // LT == 1
     }
-}
 
-pub trait Roundss<T>: Sized {
-    unsafe fn roundss(this: *mut Assembler, dst: XMMRegister, src: T, mode: RoundingMode);
-}
-
-impl Assembler {
     pub unsafe fn roundss(this: *mut Self, dst: XMMRegister, src: XMMRegister, mode: RoundingMode) {
         Self::sse4_instr(this, dst, src, 0x66, 0x0F, 0x3A, 0x0A);
         // Mask precision exception.
@@ -16849,12 +15696,7 @@ impl Assembler {
     }
 }
 
-impl Roundss<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn roundss(this: *mut Self, dst: XMMRegister, src: XMMRegister, mode: RoundingMode) {
-        Assembler::roundss(this, dst, src, mode)
-    }
-}
+rt::forward!(Assembler as Roundss<XMMRegister>: roundss(this: *mut Self, dst: XMMRegister, src: XMMRegister, mode: RoundingMode) = Self::roundss);
 
 impl Assembler {
     pub unsafe fn roundss_operand(this: *mut Self, dst: XMMRegister, src: Operand, mode: RoundingMode) {
@@ -16864,16 +15706,7 @@ impl Assembler {
     }
 }
 
-impl Roundss<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn roundss(this: *mut Self, dst: XMMRegister, src: Operand, mode: RoundingMode) {
-        Assembler::roundss_operand(this, dst, src, mode)
-    }
-}
-
-pub trait Roundsd<T>: Sized {
-    unsafe fn roundsd(this: *mut Assembler, dst: XMMRegister, src: T, mode: RoundingMode);
-}
+rt::forward!(Assembler as Roundss<Operand>: roundss(this: *mut Self, dst: XMMRegister, src: Operand, mode: RoundingMode) = Self::roundss_operand);
 
 impl Assembler {
     pub unsafe fn roundsd(this: *mut Self, dst: XMMRegister, src: XMMRegister, mode: RoundingMode) {
@@ -16883,12 +15716,7 @@ impl Assembler {
     }
 }
 
-impl Roundsd<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn roundsd(this: *mut Self, dst: XMMRegister, src: XMMRegister, mode: RoundingMode) {
-        Assembler::roundsd(this, dst, src, mode)
-    }
-}
+rt::forward!(Assembler as Roundsd<XMMRegister>: roundsd(this: *mut Self, dst: XMMRegister, src: XMMRegister, mode: RoundingMode) = Self::roundsd);
 
 impl Assembler {
     pub unsafe fn roundsd_operand(this: *mut Self, dst: XMMRegister, src: Operand, mode: RoundingMode) {
@@ -16898,12 +15726,7 @@ impl Assembler {
     }
 }
 
-impl Roundsd<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn roundsd(this: *mut Self, dst: XMMRegister, src: Operand, mode: RoundingMode) {
-        Assembler::roundsd_operand(this, dst, src, mode)
-    }
-}
+rt::forward!(Assembler as Roundsd<Operand>: roundsd(this: *mut Self, dst: XMMRegister, src: Operand, mode: RoundingMode) = Self::roundsd_operand);
 
 impl Assembler {
     pub unsafe fn roundps(this: *mut Self, dst: XMMRegister, src: XMMRegister, mode: RoundingMode) {
@@ -16943,13 +15766,7 @@ impl Assembler {
         Self::emit(this, 0xD7);
         Self::emit_sse_operand_register_xmm_register(this, dst, src);
     }
-}
 
-pub trait Vmovddup<T>: Sized {
-    unsafe fn vmovddup(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-impl Assembler {
     pub unsafe fn vmovddup_operand(this: *mut Self, dst: XMMRegister, src: Operand) {
         EnsureSpace::new(this);
         Self::emit_vex_prefix_operand(
@@ -16982,15 +15799,8 @@ impl Assembler {
     }
 }
 
-impl Vmovddup<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovddup(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::vmovddup_operand(this, dst, src) }
-}
-
-impl Vmovddup<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovddup(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::vmovddup(this, dst, src) }
-}
+rt::forward!(Assembler as Vmovddup<Operand>: vmovddup(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vmovddup_operand);
+rt::forward!(Assembler as Vmovddup<XMMRegister>: vmovddup(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vmovddup);
 
 impl Assembler {
     pub unsafe fn vmovddup_ymm_register_operand(this: *mut Self, dst: YMMRegister, src: Operand) {
@@ -17187,7 +15997,22 @@ impl Assembler {
         Self::emit_sse_operand_with_src(this, src.base, dst);
         Self::emit(this, imm8);
     }
+}
 
+pub trait EmitVexPrefix<T>: Sized {
+    unsafe fn emit_vex_prefix(
+        this: *mut Assembler,
+        reg: XMMRegister,
+        vreg: XMMRegister,
+        rm: T,
+        l: AssemblerVectorLength,
+        pp: SIMDPrefix,
+        mm: LeadingOpcode,
+        w: VexW,
+    );
+}
+
+impl Assembler {
     pub unsafe fn fma_instr_operand(
         this: *mut Self,
         op: u8,
@@ -17223,8 +16048,8 @@ impl Assembler {
     }
 }
 
-pub trait Vmovd<T, U>: Sized {
-    unsafe fn vmovd(this: *mut Assembler, dst: T, src: U);
+pub trait EmitSseOperand<T>: Sized {
+    unsafe fn emit_sse_operand(this: *mut Assembler, dst: XMMRegister, src: T);
 }
 
 impl Assembler {
@@ -17246,10 +16071,7 @@ impl Assembler {
     }
 }
 
-impl Vmovd<XMMRegister, Register> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovd(this: *mut Self, dst: XMMRegister, src: Register) { Assembler::vmovd(this, dst, src) }
-}
+rt::forward!(Assembler as Vmovd<XMMRegister, Register>: vmovd(this: *mut Self, dst: XMMRegister, src: Register) = Self::vmovd);
 
 impl Assembler {
     pub unsafe fn vmovd_operand(this: *mut Self, dst: XMMRegister, src: Operand) {
@@ -17269,10 +16091,7 @@ impl Assembler {
     }
 }
 
-impl Vmovd<XMMRegister, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovd(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::vmovd_operand(this, dst, src) }
-}
+rt::forward!(Assembler as Vmovd<XMMRegister, Operand>: vmovd(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vmovd_operand);
 
 impl Assembler {
     pub unsafe fn vmovd_register(this: *mut Self, dst: Register, src: XMMRegister) {
@@ -17293,10 +16112,7 @@ impl Assembler {
     }
 }
 
-impl Vmovd<Register, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovd(this: *mut Self, dst: Register, src: XMMRegister) { Assembler::vmovd_register(this, dst, src) }
-}
+rt::forward!(Assembler as Vmovd<Register, XMMRegister>: vmovd(this: *mut Self, dst: Register, src: XMMRegister) = Self::vmovd_register);
 
 impl Assembler {
     pub unsafe fn vmovq(this: *mut Self, dst: XMMRegister, src: Register) {
@@ -17412,13 +16228,7 @@ impl Assembler {
         Self::emit(this, 0x6F);
         Self::emit_sse_operand_with_src(this, dst.base, src.base);
     }
-}
 
-pub trait Vmovdqu<T, U>: Sized {
-    unsafe fn vmovdqu(this: *mut Assembler, dst: T, src: U);
-}
-
-impl Assembler {
     pub unsafe fn vmovdqu(this: *mut Self, dst: XMMRegister, src: Operand) {
         EnsureSpace::new(this);
         Self::emit_vex_prefix_operand(
@@ -17436,10 +16246,7 @@ impl Assembler {
     }
 }
 
-impl Vmovdqu<XMMRegister, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovdqu(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::vmovdqu(this, dst, src) }
-}
+rt::forward!(Assembler as Vmovdqu<XMMRegister, Operand>: vmovdqu(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vmovdqu);
 
 impl Assembler {
     pub unsafe fn vmovdqu_operand(this: *mut Self, dst: Operand, src: XMMRegister) {
@@ -17459,10 +16266,7 @@ impl Assembler {
     }
 }
 
-impl Vmovdqu<Operand, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovdqu(this: *mut Self, dst: Operand, src: XMMRegister) { Assembler::vmovdqu_operand(this, dst, src) }
-}
+rt::forward!(Assembler as Vmovdqu<Operand, XMMRegister>: vmovdqu(this: *mut Self, dst: Operand, src: XMMRegister) = Self::vmovdqu_operand);
 
 impl Assembler {
     pub unsafe fn vmovdqu_xmm_register(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
@@ -17473,12 +16277,7 @@ impl Assembler {
     }
 }
 
-impl Vmovdqu<XMMRegister, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vmovdqu(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        Assembler::vmovdqu_xmm_register(this, dst, src)
-    }
-}
+rt::forward!(Assembler as Vmovdqu<XMMRegister, XMMRegister>: vmovdqu(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vmovdqu_xmm_register);
 
 impl Assembler {
     pub unsafe fn vmovdqu_ymm_register(this: *mut Self, dst: YMMRegister, src: Operand) {
@@ -17592,23 +16391,7 @@ impl Assembler {
         Self::emit(this, 0x17);
         Self::emit_sse_operand_with_adr(this, src, dst);
     }
-}
 
-pub trait Vinstr<T>: Sized {
-    unsafe fn vinstr(
-        this: *mut Assembler,
-        op: u8,
-        dst: XMMRegister,
-        src1: XMMRegister,
-        src2: T,
-        pp: SIMDPrefix,
-        m: LeadingOpcode,
-        w: VexW,
-        feature: CpuFeature,
-    );
-}
-
-impl Assembler {
     pub unsafe fn vinstr(
         this: *mut Self,
         op: u8,
@@ -17627,22 +16410,7 @@ impl Assembler {
     }
 }
 
-impl Vinstr<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vinstr(
-        this: *mut Self,
-        op: u8,
-        dst: XMMRegister,
-        src1: XMMRegister,
-        src2: XMMRegister,
-        pp: SIMDPrefix,
-        m: LeadingOpcode,
-        w: VexW,
-        feature: CpuFeature,
-    ) {
-        Assembler::vinstr(this, op, dst, src1, src2, pp, m, w, feature)
-    }
-}
+rt::forward!(Assembler as Vinstr<XMMRegister>: vinstr(this: *mut Self, op: u8, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister, pp: SIMDPrefix, m: LeadingOpcode, w: VexW, feature: CpuFeature) = Self::vinstr);
 
 impl Assembler {
     pub unsafe fn vinstr_operand(
@@ -17663,36 +16431,7 @@ impl Assembler {
     }
 }
 
-impl Vinstr<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vinstr(
-        this: *mut Self,
-        op: u8,
-        dst: XMMRegister,
-        src1: XMMRegister,
-        src2: Operand,
-        pp: SIMDPrefix,
-        m: LeadingOpcode,
-        w: VexW,
-        feature: CpuFeature,
-    ) {
-        Assembler::vinstr_operand(this, op, dst, src1, src2, pp, m, w, feature)
-    }
-}
-
-pub trait Vinstr_2<Op>: Sized {
-    unsafe fn vinstr(
-        this: *mut Assembler,
-        op: u8,
-        dst: YMMRegister,
-        src1: XMMRegister,
-        src2: Op,
-        pp: SIMDPrefix,
-        m: LeadingOpcode,
-        w: VexW,
-        feature: CpuFeature,
-    );
-}
+rt::forward!(Assembler as Vinstr<Operand>: vinstr(this: *mut Self, op: u8, dst: XMMRegister, src1: XMMRegister, src2: Operand, pp: SIMDPrefix, m: LeadingOpcode, w: VexW, feature: CpuFeature) = Self::vinstr_operand);
 
 impl Assembler {
     pub unsafe fn vinstr_ymm_register_xmm_register_ymm_register(
@@ -17730,56 +16469,9 @@ impl Assembler {
     }
 }
 
-impl Vinstr_2<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vinstr(
-        this: *mut Self,
-        op: u8,
-        dst: YMMRegister,
-        src1: XMMRegister,
-        src2: Operand,
-        pp: SIMDPrefix,
-        m: LeadingOpcode,
-        w: VexW,
-        feature: CpuFeature,
-    ) {
-        Assembler::vinstr_ymm_register_xmm_register::<Operand>(this, op, dst, src1, src2, pp, m, w, feature)
-    }
-}
-
-impl Vinstr_2<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vinstr(
-        this: *mut Self,
-        op: u8,
-        dst: YMMRegister,
-        src1: XMMRegister,
-        src2: XMMRegister,
-        pp: SIMDPrefix,
-        m: LeadingOpcode,
-        w: VexW,
-        feature: CpuFeature,
-    ) {
-        Assembler::vinstr_ymm_register_xmm_register::<XMMRegister>(this, op, dst, src1, src2, pp, m, w, feature)
-    }
-}
-
-impl Vinstr_2<YMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vinstr(
-        this: *mut Self,
-        op: u8,
-        dst: YMMRegister,
-        src1: XMMRegister,
-        src2: YMMRegister,
-        pp: SIMDPrefix,
-        m: LeadingOpcode,
-        w: VexW,
-        feature: CpuFeature,
-    ) {
-        Assembler::vinstr_ymm_register_xmm_register_ymm_register(this, op, dst, src1, src2, pp, m, w, feature)
-    }
-}
+rt::forward!(Assembler as VinstrYmmRegister<Operand>: vinstr(this: *mut Self, op: u8, dst: YMMRegister, src1: XMMRegister, src2: Operand, pp: SIMDPrefix, m: LeadingOpcode, w: VexW, feature: CpuFeature) = Self::vinstr_ymm_register_xmm_register::<Operand>);
+rt::forward!(Assembler as VinstrYmmRegister<XMMRegister>: vinstr(this: *mut Self, op: u8, dst: YMMRegister, src1: XMMRegister, src2: XMMRegister, pp: SIMDPrefix, m: LeadingOpcode, w: VexW, feature: CpuFeature) = Self::vinstr_ymm_register_xmm_register::<XMMRegister>);
+rt::forward!(Assembler as VinstrYmmRegister<YMMRegister>: vinstr(this: *mut Self, op: u8, dst: YMMRegister, src1: XMMRegister, src2: YMMRegister, pp: SIMDPrefix, m: LeadingOpcode, w: VexW, feature: CpuFeature) = Self::vinstr_ymm_register_xmm_register_ymm_register);
 
 impl Assembler {
     pub unsafe fn vps(this: *mut Self, op: u8, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
@@ -18080,13 +16772,7 @@ impl Assembler {
         Self::emit_sse_operand_with_src(this, src, dst);
         Self::emit(this, imm8);
     }
-}
 
-pub trait Vucomiss<T>: Sized {
-    unsafe fn vucomiss(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-impl Assembler {
     pub unsafe fn vucomiss(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         EnsureSpace::new(this);
         Self::emit_vex_prefix(
@@ -18104,10 +16790,7 @@ impl Assembler {
     }
 }
 
-impl Vucomiss<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn vucomiss(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::vucomiss(this, dst, src) }
-}
+rt::forward!(Assembler as Vucomiss<XMMRegister>: vucomiss(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::vucomiss);
 
 impl Assembler {
     pub unsafe fn vucomiss_operand(this: *mut Self, dst: XMMRegister, src: Operand) {
@@ -18127,10 +16810,7 @@ impl Assembler {
     }
 }
 
-impl Vucomiss<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn vucomiss(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::vucomiss_operand(this, dst, src) }
-}
+rt::forward!(Assembler as Vucomiss<Operand>: vucomiss(this: *mut Self, dst: XMMRegister, src: Operand) = Self::vucomiss_operand);
 
 impl Assembler {
     pub unsafe fn vpmovmskb(this: *mut Self, dst: Register, src: XMMRegister) {
@@ -18457,13 +17137,7 @@ impl Assembler {
         Self::emit(this, 0xF3);
         Self::emit(this, 0x90);
     }
-}
 
-pub trait Movups<T, U>: Sized {
-    unsafe fn movups(this: *mut Assembler, dst: T, src: U);
-}
-
-impl Assembler {
     pub unsafe fn movups(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         EnsureSpace::new(this);
         Self::emit_optional_rex_32_xmm_register_with_base(this, dst, src);
@@ -18473,10 +17147,7 @@ impl Assembler {
     }
 }
 
-impl Movups<XMMRegister, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn movups(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::movups(this, dst, src) }
-}
+rt::forward!(Assembler as Movups<XMMRegister, XMMRegister>: movups(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::movups);
 
 impl Assembler {
     pub unsafe fn movups_operand(this: *mut Self, dst: XMMRegister, src: Operand) {
@@ -18488,10 +17159,7 @@ impl Assembler {
     }
 }
 
-impl Movups<XMMRegister, Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn movups(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::movups_operand(this, dst, src) }
-}
+rt::forward!(Assembler as Movups<XMMRegister, Operand>: movups(this: *mut Self, dst: XMMRegister, src: Operand) = Self::movups_operand);
 
 impl Assembler {
     pub unsafe fn movups_operand_operand(this: *mut Self, dst: Operand, src: XMMRegister) {
@@ -18503,12 +17171,7 @@ impl Assembler {
     }
 }
 
-impl Movups<Operand, XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn movups(this: *mut Self, dst: Operand, src: XMMRegister) {
-        Assembler::movups_operand_operand(this, dst, src)
-    }
-}
+rt::forward!(Assembler as Movups<Operand, XMMRegister>: movups(this: *mut Self, dst: Operand, src: XMMRegister) = Self::movups_operand_operand);
 
 impl Assembler {
     /// SSE instructions
@@ -18734,13 +17397,7 @@ impl Assembler {
         Self::emit(this, 0xF0);
         Self::emit_sse_operand_with_adr(this, dst, src);
     }
-}
 
-pub trait Movddup<T>: Sized {
-    unsafe fn movddup(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-impl Assembler {
     pub unsafe fn movddup(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         EnsureSpace::new(this);
         Self::emit(this, 0xF2);
@@ -18751,10 +17408,7 @@ impl Assembler {
     }
 }
 
-impl Movddup<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn movddup(this: *mut Self, dst: XMMRegister, src: XMMRegister) { Assembler::movddup(this, dst, src) }
-}
+rt::forward!(Assembler as Movddup<XMMRegister>: movddup(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::movddup);
 
 impl Assembler {
     pub unsafe fn movddup_operand(this: *mut Self, dst: XMMRegister, src: Operand) {
@@ -18767,10 +17421,7 @@ impl Assembler {
     }
 }
 
-impl Movddup<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn movddup(this: *mut Self, dst: XMMRegister, src: Operand) { Assembler::movddup_operand(this, dst, src) }
-}
+rt::forward!(Assembler as Movddup<Operand>: movddup(this: *mut Self, dst: XMMRegister, src: Operand) = Self::movddup_operand);
 
 impl Assembler {
     pub unsafe fn movshdup(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
@@ -18791,13 +17442,7 @@ impl Assembler {
         Self::emit_sse_operand(this, dst);
         Self::emit(this, shift);
     }
-}
 
-pub trait Pshufhw<T>: Sized {
-    unsafe fn pshufhw(this: *mut Assembler, dst: XMMRegister, src: T, shuffle: u8);
-}
-
-impl Assembler {
     pub unsafe fn pshufhw(this: *mut Self, dst: XMMRegister, src: XMMRegister, shuffle: u8) {
         EnsureSpace::new(this);
         Self::emit(this, 0xF3);
@@ -18809,12 +17454,7 @@ impl Assembler {
     }
 }
 
-impl Pshufhw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn pshufhw(this: *mut Self, dst: XMMRegister, src: XMMRegister, shuffle: u8) {
-        Assembler::pshufhw(this, dst, src, shuffle)
-    }
-}
+rt::forward!(Assembler as Pshufhw<XMMRegister>: pshufhw(this: *mut Self, dst: XMMRegister, src: XMMRegister, shuffle: u8) = Self::pshufhw);
 
 impl Assembler {
     pub unsafe fn pshufhw_operand(this: *mut Self, dst: XMMRegister, src: Operand, shuffle: u8) {
@@ -18828,16 +17468,7 @@ impl Assembler {
     }
 }
 
-impl Pshufhw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pshufhw(this: *mut Self, dst: XMMRegister, src: Operand, shuffle: u8) {
-        Assembler::pshufhw_operand(this, dst, src, shuffle)
-    }
-}
-
-pub trait Pshuflw<T>: Sized {
-    unsafe fn pshuflw(this: *mut Assembler, dst: XMMRegister, src: T, shuffle: u8);
-}
+rt::forward!(Assembler as Pshufhw<Operand>: pshufhw(this: *mut Self, dst: XMMRegister, src: Operand, shuffle: u8) = Self::pshufhw_operand);
 
 impl Assembler {
     pub unsafe fn pshuflw(this: *mut Self, dst: XMMRegister, src: XMMRegister, shuffle: u8) {
@@ -18851,12 +17482,7 @@ impl Assembler {
     }
 }
 
-impl Pshuflw<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn pshuflw(this: *mut Self, dst: XMMRegister, src: XMMRegister, shuffle: u8) {
-        Assembler::pshuflw(this, dst, src, shuffle)
-    }
-}
+rt::forward!(Assembler as Pshuflw<XMMRegister>: pshuflw(this: *mut Self, dst: XMMRegister, src: XMMRegister, shuffle: u8) = Self::pshuflw);
 
 impl Assembler {
     pub unsafe fn pshuflw_operand(this: *mut Self, dst: XMMRegister, src: Operand, shuffle: u8) {
@@ -18870,12 +17496,7 @@ impl Assembler {
     }
 }
 
-impl Pshuflw<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn pshuflw(this: *mut Self, dst: XMMRegister, src: Operand, shuffle: u8) {
-        Assembler::pshuflw_operand(this, dst, src, shuffle)
-    }
-}
+rt::forward!(Assembler as Pshuflw<Operand>: pshuflw(this: *mut Self, dst: XMMRegister, src: Operand, shuffle: u8) = Self::pshuflw_operand);
 
 impl Assembler {
     pub unsafe fn pshufd(this: *mut Self, dst: XMMRegister, src: XMMRegister, shuffle: u8) {
@@ -18897,25 +17518,14 @@ impl Assembler {
         Self::emit_sse_operand_with_adr(this, dst, src);
         Self::emit(this, shuffle);
     }
-}
 
-pub trait EmitSseOperand<T>: Sized {
-    unsafe fn emit_sse_operand(this: *mut Assembler, dst: XMMRegister, src: T);
-}
-
-impl Assembler {
     pub unsafe fn emit_sse_operand_with_adr(this: *mut Self, reg: XMMRegister, adr: Operand) {
         let ireg = RegisterBase::<Register>::from_code(reg.base.code());
         Self::emit_operand(this, ireg, adr);
     }
 }
 
-impl EmitSseOperand<Operand> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_sse_operand(this: *mut Self, reg: XMMRegister, adr: Operand) {
-        Assembler::emit_sse_operand_with_adr(this, reg, adr)
-    }
-}
+rt::forward!(Assembler as EmitSseOperand<Operand>: emit_sse_operand(this: *mut Self, reg: XMMRegister, adr: Operand) = Self::emit_sse_operand_with_adr);
 
 impl Assembler {
     pub unsafe fn emit_sse_operand_register(this: *mut Self, reg: Register, adr: Operand) {
@@ -18928,12 +17538,7 @@ impl Assembler {
     }
 }
 
-impl EmitSseOperand<XMMRegister> for Assembler {
-    #[inline(always)]
-    unsafe fn emit_sse_operand(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        Assembler::emit_sse_operand_with_src(this, dst, src)
-    }
-}
+rt::forward!(Assembler as EmitSseOperand<XMMRegister>: emit_sse_operand(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::emit_sse_operand_with_src);
 
 impl Assembler {
     pub unsafe fn emit_sse_operand_with_src_register(this: *mut Self, dst: XMMRegister, src: Register) {
@@ -19176,7 +17781,13 @@ impl Assembler {
     }
 }
 
-pub static APPLY_MASK: rt::Const<i32> = rt::Const::new(37058);
+pub static APPLY_MASK: rt::Const<i32> = rt::Const::new(
+    (1 << RelocInfoMode::CODE_TARGET as i32)
+        | (1 << RelocInfoMode::NEAR_BUILTIN_ENTRY as i32)
+        | (1 << RelocInfoMode::INTERNAL_REFERENCE as i32)
+        | (1 << RelocInfoMode::WASM_CALL as i32)
+        | (1 << RelocInfoMode::WASM_STUB_CALL as i32),
+);
 
 impl RelocInfo {
     /// Is the pointer this relocation info refers to coded like a plain pointer
@@ -19214,7 +17825,7 @@ impl Assembler {
         op: u8,
         dst: Register,
         rm: Register,
-        dcc: EnumSet<OszcBit, u8>,
+        dcc: OszcFlags,
         scc: Condition,
         size: i32,
     ) {
@@ -19226,7 +17837,7 @@ impl Assembler {
         op: u8,
         dst: Register,
         rm: Operand,
-        dcc: EnumSet<OszcBit, u8>,
+        dcc: OszcFlags,
         scc: Condition,
         size: i32,
     ) {
@@ -19238,7 +17849,7 @@ impl Assembler {
         subcode: u8,
         dst: Operand,
         src: Immediate,
-        dcc: EnumSet<OszcBit, u8>,
+        dcc: OszcFlags,
         scc: Condition,
         size: i32,
     ) {
@@ -19250,7 +17861,7 @@ impl Assembler {
         subcode: u8,
         dst: Register,
         src: Immediate,
-        dcc: EnumSet<OszcBit, u8>,
+        dcc: OszcFlags,
         scc: Condition,
         size: i32,
     ) {
@@ -19262,7 +17873,7 @@ impl Assembler {
         subcode: u8,
         dst: Operand,
         src: Immediate,
-        dcc: EnumSet<OszcBit, u8>,
+        dcc: OszcFlags,
         scc: Condition,
         size: i32,
     ) {
@@ -19274,7 +17885,7 @@ impl Assembler {
         subcode: u8,
         dst: Register,
         src: Immediate,
-        dcc: EnumSet<OszcBit, u8>,
+        dcc: OszcFlags,
         scc: Condition,
         size: i32,
     ) {

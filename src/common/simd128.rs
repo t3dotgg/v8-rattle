@@ -4,17 +4,25 @@
 //
 // From src/common/simd128.h
 
-use crate::experimental::redline::fast::scope::New;
-use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate;
-use crate::lib::absl::strings::str_format::FormatSink;
+use crate::include::v8_maybe::New;
 use crate::lib::array::{array, eq};
-use crate::lib::ostream::{basic_ostream, print_string};
-use crate::lib::string::basic_string;
 use crate::src::base::macros::bit_cast;
 #[cfg(feature = "unittests")]
 use crate::lib::absl::strings::str_format::str_format;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::common::simd128::absl_stringify;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::strings::internal::str_format::arg::AbslStringify;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::strings::str_format::{FormatSink, format_conversion_char_set};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::ostream::{ostream, print_string};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string::string;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::utils::ostreams::PrintSimd128;
 
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
@@ -83,42 +91,27 @@ impl Simd128 {
     }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, p1: *const Self) -> bool {
-        eq::<u8, 16>(&raw const (*this).val, &raw const (*p1).val)
+    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
+        eq::<u8, 16>(&raw const (*this).val, &raw const (*other).val)
     }
 
     #[inline]
-    pub unsafe fn bytes(this: *const Self) -> *const u8 { array::<u8, 16>::data_const(&raw const (*this).val) }
+    pub unsafe fn bytes(this: *const Self) -> *const u8 { array::<u8, 16>::data(&raw const (*this).val) }
 }
 
-impl New for Simd128 {
-    #[inline(always)]
-    unsafe fn new() -> Self { Simd128::new() }
-}
-
-pub trait AbslStringify<T>: Sized {
-    unsafe fn absl_stringify(sink: *mut FormatSink, value: T);
-}
-
+rt::forward!(Simd128 as New: new() -> Self = Self::new);
 #[cfg(feature = "unittests")]
-impl AbslStringify<Simd128> for *mut FormatSink {
-    #[inline(always)]
-    unsafe fn absl_stringify(sink: Self, value: Simd128) { absl_stringify(sink, value) }
-}
-
-pub trait PrintSimd128<T>: Sized {
-    unsafe fn print_simd128(os: *mut basic_ostream, simd: *const T) -> *mut basic_ostream;
-}
+rt::forward!(*mut FormatSink as AbslStringify<Simd128>: absl_stringify(sink: Self, value: Simd128) = absl_stringify);
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn print_simd128(os: *mut basic_ostream, simd: *const Simd128) -> *mut basic_ostream {
-    let mut t = rt::room!(FormatSpecTemplate<524288>);
-    rt::temp!(t_2, basic_string<i8>);
-    str_format::<524288, *const Simd128, Simd128>(
+pub unsafe fn print_simd128(os: *mut ostream, simd: *const Simd128) -> *mut ostream {
+    let mut t = rt::room!(FormatSpecTemplate<{ format_conversion_char_set::V }>);
+    rt::temp!(t_2, string);
+    str_format::<{ format_conversion_char_set::V }, *const Simd128, Simd128>(
         t_2.p(),
         {
-            t = FormatSpecTemplate::<524288>::new(c"%v".as_ptr());
+            t = FormatSpecTemplate::<{ format_conversion_char_set::V }>::new(c"%v".as_ptr());
             &raw const t
         },
         simd,
@@ -127,7 +120,4 @@ pub unsafe fn print_simd128(os: *mut basic_ostream, simd: *const Simd128) -> *mu
 }
 
 #[cfg(feature = "unittests")]
-impl PrintSimd128<Simd128> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_simd128(os: Self, simd: *const Simd128) -> Self { print_simd128(os, simd) }
-}
+rt::forward!(*mut ostream as PrintSimd128<Simd128>: print_simd128(os: Self, simd: *const Simd128) -> Self = print_simd128);

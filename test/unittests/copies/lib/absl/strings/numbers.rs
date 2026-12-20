@@ -26,12 +26,11 @@ use crate::imports::{
     safe_strto16_base, safe_strto32_base, safe_strto64_base, safe_strto8_base, safe_strtou16_base, safe_strtou32_base,
     safe_strtou64_base, safe_strtou8_base,
 };
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 
 /// Implementation of simple_atoi, generalized to support arbitrary base (used
 /// with base different from 10 elsewhere in Abseil implementation).
-pub unsafe fn safe_strtoi_base_i32(s: basic_string_view<i8, CharTraitsI8>, out: *mut i32, base: i32) -> bool {
+pub unsafe fn safe_strtoi_base_i32(s: string_view, out: *mut i32, base: i32) -> bool {
     let mut parsed = false;
     // These conditions are constexpr bools to suppress MSVC warning C4127.
     let is_signed = true;
@@ -74,7 +73,7 @@ pub unsafe fn safe_strtoi_base_i32(s: basic_string_view<i8, CharTraitsI8>, out: 
     parsed
 }
 
-pub unsafe fn safe_strtoi_base_usize(s: basic_string_view<i8, CharTraitsI8>, out: *mut usize, base: i32) -> bool {
+pub unsafe fn safe_strtoi_base_usize(s: string_view, out: *mut usize, base: i32) -> bool {
     let mut parsed = false;
     // These conditions are constexpr bools to suppress MSVC warning C4127.
     let is_signed = false;

@@ -6,10 +6,13 @@
 
 use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::basic_string;
-use crate::src::common::globals::MAX_INT;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::string;
+use crate::src::common::globals::{MAX_INT, SYSTEM_POINTER_SIZE};
+use crate::src::execution::frame_constants::{
+    CommonFrameConstants, InterpreterFrameConstants, StandardFrameConstants, UnoptimizedFrameConstants,
+};
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
 
 /// An interpreter Register which is located in the function's Register file
@@ -54,7 +57,7 @@ impl Register {
     #[inline]
     pub unsafe fn try_to_short_star(self) -> optional<Bytecode> {
         if self.index() >= 0 && self.index() < Bytecodes::SHORT_STAR_COUNT {
-            let bytecode = Bytecode::bytecode((Bytecode::Star0 as i32).wrapping_sub(self.index()) as u8);
+            let bytecode = Bytecode::from_raw((Bytecode::Star0 as i32).wrapping_sub(self.index()) as u8);
             return optional::from_v(bytecode);
         }
         optional::<Bytecode>::new_bytecode()
@@ -74,23 +77,39 @@ impl Register {
 
     pub const INVALID_INDEX: i32 = MAX_INT;
 
-    pub const REGISTER_FILE_START_OFFSET: i32 = -7;
+    pub const REGISTER_FILE_START_OFFSET: i32 =
+        (UnoptimizedFrameConstants::REGISTER_FILE_FROM_FP - 0) / SYSTEM_POINTER_SIZE;
 
-    pub const FIRST_PARAM_REGISTER_INDEX: i32 = -9;
+    pub const FIRST_PARAM_REGISTER_INDEX: i32 = (UnoptimizedFrameConstants::REGISTER_FILE_FROM_FP
+        - UnoptimizedFrameConstants::FIRST_PARAM_FROM_FP)
+        / SYSTEM_POINTER_SIZE;
 
-    pub const FUNCTION_CLOSURE_REGISTER_INDEX: i32 = -5;
+    pub const FUNCTION_CLOSURE_REGISTER_INDEX: i32 = (UnoptimizedFrameConstants::REGISTER_FILE_FROM_FP
+        - StandardFrameConstants::FUNCTION_OFFSET)
+        / SYSTEM_POINTER_SIZE;
 
-    pub const CURRENT_CONTEXT_REGISTER_INDEX: i32 = -6;
+    pub const CURRENT_CONTEXT_REGISTER_INDEX: i32 = (UnoptimizedFrameConstants::REGISTER_FILE_FROM_FP
+        - StandardFrameConstants::CONTEXT_OFFSET)
+        / SYSTEM_POINTER_SIZE;
 
-    pub const BYTECODE_ARRAY_REGISTER_INDEX: i32 = -3;
+    pub const BYTECODE_ARRAY_REGISTER_INDEX: i32 = (UnoptimizedFrameConstants::REGISTER_FILE_FROM_FP
+        - UnoptimizedFrameConstants::BYTECODE_ARRAY_FROM_FP)
+        / SYSTEM_POINTER_SIZE;
 
-    pub const BYTECODE_OFFSET_REGISTER_INDEX: i32 = -2;
+    pub const BYTECODE_OFFSET_REGISTER_INDEX: i32 = (UnoptimizedFrameConstants::REGISTER_FILE_FROM_FP
+        - InterpreterFrameConstants::BYTECODE_OFFSET_FROM_FP)
+        / SYSTEM_POINTER_SIZE;
 
-    pub const FEEDBACK_VECTOR_REGISTER_INDEX: i32 = -1;
+    pub const FEEDBACK_VECTOR_REGISTER_INDEX: i32 = (UnoptimizedFrameConstants::REGISTER_FILE_FROM_FP
+        - UnoptimizedFrameConstants::FEEDBACK_VECTOR_FROM_FP)
+        / SYSTEM_POINTER_SIZE;
 
-    pub const CALLER_PC_OFFSET_REGISTER_INDEX: i32 = -8;
+    pub const CALLER_PC_OFFSET_REGISTER_INDEX: i32 = (UnoptimizedFrameConstants::REGISTER_FILE_FROM_FP
+        - CommonFrameConstants::CALLER_PC_OFFSET)
+        / SYSTEM_POINTER_SIZE;
 
-    pub const ARGUMENT_COUNT_REGISTER_INDEX: i32 = -4;
+    pub const ARGUMENT_COUNT_REGISTER_INDEX: i32 =
+        (UnoptimizedFrameConstants::REGISTER_FILE_FROM_FP - StandardFrameConstants::ARG_C_OFFSET) / SYSTEM_POINTER_SIZE;
 }
 
 #[repr(C)]
@@ -197,33 +216,30 @@ impl Register {
     #[inline]
     pub unsafe fn argument_count() -> Self { Self::new(Self::ARGUMENT_COUNT_REGISTER_INDEX) }
 
-    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) {
+    pub unsafe fn to_string(ret: *mut string, this: *const Self) {
         if (*this).is_current_context() {
-            <basic_string<i8>>::construct_with_s(ret, c"<context>".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"<context>".as_ptr(), rt::zeroed!(allocator<i8>));
         } else if (*this).is_function_closure() {
-            <basic_string<i8>>::construct_with_s(ret, c"<closure>".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"<closure>".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         } else if (*this).eq(Self::virtual_accumulator()) {
-            <basic_string<i8>>::construct_with_s(ret, c"<accumulator>".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"<accumulator>".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         } else if (*this).is_parameter() {
             let parameter_index = (*this).to_parameter_index();
             if parameter_index == 0 {
-                <basic_string<i8>>::construct_with_s(ret, c"<this>".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret = string::with_s(c"<this>".as_ptr(), rt::zeroed!(allocator<i8>));
                 return;
             } else {
-                rt::object!(s = basic_ostringstream::construct());
-                basic_ostream::shl_i32(
-                    print_str(s as *mut basic_ostream, c"a".as_ptr()),
-                    parameter_index.wrapping_sub(1),
-                );
-                basic_ostringstream::str(ret, s);
+                rt::object!(s = ostringstream::construct());
+                ostream::shl_i32(print_str(s as *mut ostream, c"a".as_ptr()), parameter_index.wrapping_sub(1));
+                ostringstream::str(ret, s);
                 return;
             }
         } else {
-            rt::object!(s = basic_ostringstream::construct());
-            basic_ostream::shl_i32(print_str(s as *mut basic_ostream, c"r".as_ptr()), (*this).index());
-            basic_ostringstream::str(ret, s);
+            rt::object!(s = ostringstream::construct());
+            ostream::shl_i32(print_str(s as *mut ostream, c"r".as_ptr()), (*this).index());
+            ostringstream::str(ret, s);
             return;
         }
     }

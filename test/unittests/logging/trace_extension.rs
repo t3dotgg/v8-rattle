@@ -27,7 +27,6 @@
 //
 // From test/unittests/logging/trace-extension.cc, test/unittests/logging/trace-extension.h
 
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::ExceptionContext;
 use crate::include::v8_extension::Extension;
@@ -41,8 +40,10 @@ use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_unwinder::{RegisterState, StateTag};
 use crate::include::v8_value::Value;
+use crate::lib::memory::Delete;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::src::api::api::validate_callback_info_value;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::{check, check_2, check_4, check_eq_3, cmp_eq_impl_i32, unreachable, v8_fatal};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::execution::isolate;
@@ -58,9 +59,16 @@ pub struct TraceExtension {
 }
 
 impl TraceExtension {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TraceExtensionVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+}
 
+rt::forward!(TraceExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl TraceExtension {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Extension::construct(
@@ -71,7 +79,7 @@ impl TraceExtension {
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).base.vptr = &raw const TRACE_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TRACE_EXTENSION_VTABLE);
     }
 }
 
@@ -98,10 +106,7 @@ pub static TRACE_EXTENSION_VTABLE: rt::Const<(rt::VTable<TraceExtensionVtable>,)
     },
 },));
 
-impl Construct for TraceExtension {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { TraceExtension::construct(this) }
-}
+rt::forward!(TraceExtension as Construct: construct(this: *mut Self) = Self::construct);
 
 pub static TRACE_EXTENSION_SOURCE: rt::Global<*const i8> = rt::Global::new(c"native function trace();native function js_trace();native function js_entry_sp();native function js_entry_sp_level2();".as_ptr());
 
@@ -243,9 +248,9 @@ impl TraceExtension {
         rt::object!(regs = RegisterState::construct());
         (*regs).fp = fp as *mut rt::c_void;
         // sp is only used to define stack high bound
-        (*regs).sp = ((*TRACE_ENV.p()).sample as usize).wrapping_sub(10240) as *mut rt::c_void;
+        (*regs).sp = (TRACE_ENV.sample as usize).wrapping_sub(10240) as *mut rt::c_void;
         TickSample::init(
-            (*TRACE_ENV.p()).sample,
+            TRACE_ENV.sample,
             isolate::Isolate::Current(),
             regs,
             RecordCEntryFrame::SkipCEntryFrame,
@@ -303,7 +308,7 @@ impl TraceExtension {
 
     pub unsafe fn get_js_entry_sp() -> usize {
         check_2!(
-            isolate::Isolate::thread_local_top(isolate::Isolate::Current()),
+            isolate::Isolate::thread_local_top_mut(isolate::Isolate::Current()),
             c"i::Isolate::Current()->thread_local_top()"
         );
         isolate::Isolate::js_entry_sp(isolate::Isolate::Current())

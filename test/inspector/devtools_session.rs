@@ -6,15 +6,16 @@
 
 use crate::include::cppgc::allocation::make_garbage_collected_allocation_handle_7;
 use crate::include::cppgc::garbage_collected::GarbageCollected;
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_inspector::{
-    ClientTrustLevel, ManagedChannel, SessionPauseState, StringView, V8EmbedderState, V8Inspector, V8InspectorChannel,
-    V8InspectorChannelVtable, V8InspectorSession,
+    ClientTrustLevel, ManagedChannel, SessionPauseState, StringBuffer, StringView, V8EmbedderState, V8Inspector,
+    V8InspectorChannel, V8InspectorSession,
 };
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::SealHandleScope;
-use crate::lib::memory::{UniquePtrStringBuffer, shared_ptr};
+use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 use crate::src::base::logging::v8_fatal;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 
@@ -30,9 +31,12 @@ pub struct DevToolsSession {
 }
 
 impl DevToolsSession {
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const DevToolsSessionVtable)).destroy)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const DEV_TOOLS_SESSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEV_TOOLS_SESSION_VTABLE);
         <shared_ptr<V8InspectorChannel>>::destroy(&raw mut (*this).channel);
         <shared_ptr<V8InspectorSession>>::destroy(&raw mut (*this).v8_session);
         ManagedChannel::destroy(this as *mut ManagedChannel);
@@ -77,6 +81,8 @@ pub static DEV_TOOLS_SESSION_VTABLE: rt::Const<(rt::VTable<DevToolsSessionVtable
         trace: DevToolsSession::trace,
     },
 },));
+
+rt::forward!(DevToolsSession as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
 
 impl DevToolsSession {
     pub unsafe fn connect(
@@ -137,7 +143,7 @@ impl DevToolsSession {
     ) {
         let _channel = rt::guard(&raw mut channel);
         *(this as *mut ManagedChannel) = ManagedChannel::new();
-        (*this).base.vptr = &raw const DEV_TOOLS_SESSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEV_TOOLS_SESSION_VTABLE);
         (*this).session_id = session_id;
         (*this).context_group_id = context_group_id;
         (*this).v8_session = <shared_ptr<V8InspectorSession>>::new();
@@ -146,28 +152,33 @@ impl DevToolsSession {
     }
 
     /// ManagedChannel implementation.
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         if (*this).disconnected {
             return;
         }
-        let object = (*this).channel.arrow();
-        ((**(object as *const *const V8InspectorChannelVtable)).send_response)(
-            object,
+        V8InspectorChannel::send_response(
+            (*this).channel.arrow(),
             call_id,
-            rt::same_bytes(UniquePtrStringBuffer::new_move(&raw mut message)),
+            unique_ptr::<StringBuffer, default_delete<StringBuffer>>::new_move(&raw mut message),
         );
     }
 
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         if (*this).disconnected {
             return;
         }
-        let object = (*this).channel.arrow();
-        ((**(object as *const *const V8InspectorChannelVtable)).send_notification)(
-            object,
-            rt::same_bytes(UniquePtrStringBuffer::new_move(&raw mut message)),
+        V8InspectorChannel::send_notification(
+            (*this).channel.arrow(),
+            unique_ptr::<StringBuffer, default_delete<StringBuffer>>::new_move(&raw mut message),
         );
     }
 

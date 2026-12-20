@@ -5,7 +5,8 @@
 // From include/v8-unwinder.h
 
 use crate::include::v8_embedder_state_scope::EmbedderStateTag;
-use crate::lib::memory::UniquePtrCalleeSavedRegisters;
+use crate::include::v8_unwinder_state::CalleeSavedRegisters;
+use crate::lib::memory::{default_delete, unique_ptr};
 
 /// A RegisterState represents the current state of registers used
 /// by the sampling profiler API.
@@ -21,7 +22,7 @@ pub struct RegisterState {
     /// Link register (or nullptr on platforms without a link register).
     pub lr: *mut rt::c_void,
     /// Callee saved registers (or null if no callee saved registers were stored)
-    pub callee_saved: UniquePtrCalleeSavedRegisters,
+    pub callee_saved: unique_ptr<CalleeSavedRegisters, default_delete<CalleeSavedRegisters>>,
 }
 
 impl rt::Destroy for RegisterState {
@@ -52,8 +53,8 @@ pub enum StateTag {
 impl StateTag {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn state_tag(number: u16) -> Self {
-        if !matches!(number, 0..=10) {
+    pub const fn from_raw(number: u16) -> Self {
+        if number > Self::IDLE_EXTERNAL as u16 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -129,7 +130,6 @@ impl JSEntryStubs {
     }
 }
 
-/// *
 /// Various helpers for skipping over V8 frames in a given stack.
 ///
 /// The unwinder API is only supported on the x64, ARM64 and ARM32 architectures.

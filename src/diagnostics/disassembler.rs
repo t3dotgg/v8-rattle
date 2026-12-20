@@ -5,7 +5,7 @@
 //
 // From src/diagnostics/disassembler.cc, src/diagnostics/disassembler.h
 
-use crate::lib::ostream::basic_ostream;
+use crate::lib::ostream::ostream;
 use crate::src::codegen::code_reference::CodeReference;
 use crate::src::execution::isolate::Isolate;
 
@@ -18,7 +18,7 @@ pub struct Disassembler {
 impl Disassembler {
     pub unsafe fn decode(
         isolate: *mut Isolate,
-        os: *mut basic_ostream,
+        os: *mut ostream,
         begin: *mut u8,
         end: *mut u8,
         code: CodeReference,

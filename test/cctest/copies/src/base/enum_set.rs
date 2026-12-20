@@ -5,10 +5,10 @@
 // From src/base/enum-set.h
 
 use crate::lib::initializer_list::initializer_list;
-use crate::src::base::enum_set::EnumSet;
+use crate::src::base::enum_set::CcTestExtensionFlags;
 use crate::test_::cctest::cctest::CcTestExtensionId;
 
-impl EnumSet<CcTestExtensionId> {
+impl CcTestExtensionFlags {
     #[inline]
     pub unsafe fn from_initializer_list(init: initializer_list<CcTestExtensionId>) -> Self {
         let mut bits: i32 = 0;

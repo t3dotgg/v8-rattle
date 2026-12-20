@@ -4,21 +4,22 @@
 //
 // From src/objects/js-proxy-inl.h, src/objects/js-proxy.h
 
-use crate::src::base::bit_field::BitFieldBool0U32;
+use crate::src::base::bit_field::BitField;
 use crate::src::common::globals::TAGGED_SIZE;
 use crate::src::objects::heap_object::is_js_receiver_heap_object;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::TaggedJSPrototype;
-use crate::src::objects::tagged_field::TaggedMemberJSPrototype;
+use crate::src::objects::tagged::TaggedUnion;
+use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::JSPrototype;
 use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSProxy {
     pub base: JSReceiver,
-    pub target: TaggedMemberJSPrototype,
-    pub handler: TaggedMemberJSPrototype,
+    pub target: TaggedMember<JSPrototype>,
+    pub handler: TaggedMember<JSPrototype>,
     pub flags: i32,
 }
 
@@ -32,8 +33,8 @@ pub enum AccessKind {
 impl AccessKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn access_kind(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::Set as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -87,11 +88,11 @@ impl JSProxy {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn target(this: *const Self) -> TaggedJSPrototype { (*this).target.load_2() }
+    pub unsafe fn target(this: *const Self) -> TaggedUnion<JSPrototype> { (*this).target.load_2() }
 
     #[inline]
-    pub unsafe fn set_target(this: *mut Self, value: TaggedJSPrototype, mode: WriteBarrierMode) {
-        TaggedMemberJSPrototype::store_heap_object_ptr(
+    pub unsafe fn set_target(this: *mut Self, value: TaggedUnion<JSPrototype>, mode: WriteBarrierMode) {
+        <TaggedMember<JSPrototype>>::store_heap_object_ptr(
             &raw mut (*this).target,
             &raw mut (*this).base.base,
             value,
@@ -100,11 +101,11 @@ impl JSProxy {
     }
 
     #[inline]
-    pub unsafe fn handler(this: *const Self) -> TaggedJSPrototype { (*this).handler.load_2() }
+    pub unsafe fn handler(this: *const Self) -> TaggedUnion<JSPrototype> { (*this).handler.load_2() }
 
     #[inline]
-    pub unsafe fn set_handler(this: *mut Self, value: TaggedJSPrototype, mode: WriteBarrierMode) {
-        TaggedMemberJSPrototype::store_heap_object_ptr(
+    pub unsafe fn set_handler(this: *mut Self, value: TaggedUnion<JSPrototype>, mode: WriteBarrierMode) {
+        <TaggedMember<JSPrototype>>::store_heap_object_ptr(
             &raw mut (*this).handler,
             &raw mut (*this).base.base,
             value,
@@ -120,7 +121,7 @@ impl JSProxy {
 
     #[inline(always)]
     pub unsafe fn is_revocable(this: *const Self) -> bool {
-        BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>(Self::flags(this) as u32)
+        <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(Self::flags(this) as u32)
     }
 
     #[inline(always)]

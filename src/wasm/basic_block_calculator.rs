@@ -44,7 +44,7 @@ impl BasicBlockCalculator {
     #[inline]
     pub unsafe fn get_code_ranges(this: *const Self) -> ConstVector<WasmCodeRange> {
         ConstVector::<WasmCodeRange>::with_data(
-            ZoneVector::<WasmCodeRange>::begin_const(&raw const (*this).basic_block_ranges),
+            ZoneVector::<WasmCodeRange>::begin(&raw const (*this).basic_block_ranges),
             ZoneVector::<WasmCodeRange>::size(&raw const (*this).basic_block_ranges),
         )
     }

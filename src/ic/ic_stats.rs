@@ -4,17 +4,15 @@
 //
 // From src/ic/ic-stats.cc, src/ic/ic-stats.h
 
-use crate::experimental::redline::base::json_parser::Construct;
-use crate::include::v8_platform::TracingControllerVtable;
-use crate::lib::memory::{UniquePtrI8Array, UniquePtrTracedValue};
-use crate::lib::ostream::basic_ostream;
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
+use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
+use crate::lib::ostream::ostream;
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
 use crate::lib::unordered_map::{UnorderedMapI8, eq};
 use crate::lib::utility::make_pair_move;
-use crate::lib::vector::VectorICInfo;
+use crate::lib::vector::vector;
 use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
-use crate::src::base::lazy_instance::LazyInstanceImplICStats;
+use crate::src::base::lazy_instance::{Construct, DefaultConstructTrait, LazyInstanceImpl};
 use crate::src::base::platform::mutex::Mutex;
 use crate::src::logging::tracing_flags::TracingFlags;
 use crate::src::objects::casting::cast;
@@ -32,11 +30,13 @@ use crate::src::tracing::trace_event::{
 };
 use crate::src::tracing::traced_value::TracedValue;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::TracingController;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ICInfo {
-    pub type_: basic_string<i8>,
+    pub type_: string,
     pub function_name: *const i8,
     pub script_offset: i32,
     pub script_name: *const i8,
@@ -44,14 +44,14 @@ pub struct ICInfo {
     pub column_num: i32,
     pub is_constructor: bool,
     pub is_optimized: bool,
-    pub state: basic_string<i8>,
+    pub state: string,
     /// Address of the map.
     pub map: *mut rt::c_void,
     /// Whether map is a dictionary map.
     pub is_dictionary_map: bool,
     /// Number of own descriptors.
     pub number_of_own_descriptors: u32,
-    pub instance_type: basic_string<i8>,
+    pub instance_type: string,
 }
 
 #[repr(C)]
@@ -59,7 +59,7 @@ pub struct ICInfo {
 pub struct ICStats {
     pub max_ic_info: i32,
     pub mutex: Mutex,
-    pub ic_infos: VectorICInfo,
+    pub ic_infos: vector<ICInfo, allocator<ICInfo>>,
     /// Keys are Script pointers; uses raw Address to keep includes light.
     pub script_name_map: UnorderedMapI8,
     /// Keys are JSFunction pointers; uses raw Address to keep includes light.
@@ -70,30 +70,30 @@ pub struct ICStats {
 impl ICStats {
     #[inline(always)]
     pub unsafe fn current(this: *mut Self) -> *mut ICInfo {
-        VectorICInfo::index(&raw mut (*this).ic_infos, (*this).pos as usize)
+        vector::<ICInfo, allocator<ICInfo>>::index_mut(&raw mut (*this).ic_infos, (*this).pos as usize)
     }
 
     #[inline(always)]
-    pub unsafe fn instance() -> *mut Self { LazyInstanceImplICStats::pointer::<128>(IC_STATS_INSTANCE.p()) }
+    pub unsafe fn instance() -> *mut Self {
+        LazyInstanceImpl::<Self, DefaultConstructTrait<Self>>::pointer::<128>(IC_STATS_INSTANCE.p())
+    }
 }
 
-pub static IC_STATS_INSTANCE: rt::Global<LazyInstanceImplICStats> = rt::Global::zeroed();
+pub static IC_STATS_INSTANCE: rt::Global<LazyInstanceImpl<ICStats, DefaultConstructTrait<ICStats>>> =
+    rt::Global::zeroed();
 
 impl ICStats {
     pub unsafe fn construct(this: *mut Self) {
         (*this).max_ic_info = 4096;
         Mutex::construct(&raw mut (*this).mutex);
-        VectorICInfo::construct(&raw mut (*this).ic_infos, (*this).max_ic_info as usize);
+        (*this).ic_infos = vector::<ICInfo, allocator<ICInfo>>::with_n((*this).max_ic_info as usize);
         (*this).script_name_map = UnorderedMapI8::new();
         (*this).function_name_map = UnorderedMapI8::new();
         (*this).pos = 0;
     }
 }
 
-impl Construct for ICStats {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { ICStats::construct(this) }
-}
+rt::forward!(ICStats as Construct: construct(this: *mut Self) = Self::construct);
 
 impl ICStats {
     pub unsafe fn begin(this: *mut Self) -> bool {
@@ -114,30 +114,33 @@ impl ICStats {
 
     pub unsafe fn reset(this: *mut Self) {
         for ic_info in rt::each(
-            VectorICInfo::begin(&raw mut (*this).ic_infos).__i,
-            VectorICInfo::end(&raw mut (*this).ic_infos).__i,
+            vector::<ICInfo, allocator<ICInfo>>::begin_mut(&raw mut (*this).ic_infos).__i,
+            vector::<ICInfo, allocator<ICInfo>>::end_mut(&raw mut (*this).ic_infos).__i,
         ) {
             ICInfo::reset(ic_info);
         }
         (*this).pos = 0;
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn dump(this: *mut Self) {
-        rt::scoped!(UniquePtrTracedValue, value = TracedValue::create());
+        rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
         TracedValue::begin_array_with_name(value.arrow(), c"data".as_ptr());
         let mut i: i32 = 0;
         while i < (*this).pos {
-            ICInfo::append_to_traced_value(VectorICInfo::index(&raw mut (*this).ic_infos, i as usize), value.get());
+            ICInfo::append_to_traced_value(
+                vector::<ICInfo, allocator<ICInfo>>::index_mut(&raw mut (*this).ic_infos, i as usize),
+                value.get(),
+            );
             i += 1;
         }
         TracedValue::end_array(value.arrow());
         let mut trace_event_unique_category_group_enabled =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC54.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.ic_stats".as_ptr()
+            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"disabled-by-default-v8.ic_stats".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC54.p(),
@@ -170,33 +173,37 @@ pub static TRACE_EVENT_UNIQUE_ATOMIC54: rt::Global<isize> = rt::Global::new(0);
 impl ICStats {
     pub unsafe fn get_or_cache_script_name(this: *mut Self, script: Tagged<Script>) -> *const i8 {
         let script_ptr = script.base.base.ptr();
-        if !eq::<usize, UniquePtrI8Array>(
-            UnorderedMapI8::find(&raw mut (*this).script_name_map, &raw const script_ptr),
-            UnorderedMapI8::end(&raw mut (*this).script_name_map),
+        if !eq::<usize, UniquePtrArray_2<[i8; 0], *mut i8>>(
+            UnorderedMapI8::find_mut(&raw mut (*this).script_name_map, &raw const script_ptr),
+            UnorderedMapI8::end_mut(&raw mut (*this).script_name_map),
         ) {
-            return (*UnorderedMapI8::index_usize_i8(&raw mut (*this).script_name_map, &raw const script_ptr)).get();
+            return (*UnorderedMapI8::index_copy_usize_i8(&raw mut (*this).script_name_map, &raw const script_ptr))
+                .get();
         }
         let script_name_raw = Script::name(script.arrow());
         if is_string(script_name_raw) {
             let script_name = cast::<TaggedObject, Tagged<String>, String, Object>(script_name_raw);
-            let c_script_name = UniquePtrI8Array::release(
+            let c_script_name = UniquePtrArray_2::<[i8; 0], *mut i8>::release(
                 &mut rt::scoped(String::to_c_string(script_name.arrow(), std::ptr::null_mut::<usize>())).0,
             );
-            UnorderedMapI8::insert_x_i8(
+            UnorderedMapI8::insert_x_usize(
                 &raw mut (*this).script_name_map,
-                &mut rt::scoped(make_pair_move::<usize, UniquePtrI8Array>(
+                &mut rt::scoped(make_pair_move::<usize, UniquePtrArray_2<[i8; 0], *mut i8>>(
                     script_ptr,
-                    &mut rt::scoped(UniquePtrI8Array::with_ptr(c_script_name)).0,
+                    &mut rt::scoped(UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(c_script_name)).0,
                 ))
                 .0,
             );
             return c_script_name;
         }
-        UnorderedMapI8::insert_x_i8(
+        UnorderedMapI8::insert_x_usize(
             &raw mut (*this).script_name_map,
-            &mut rt::scoped(make_pair_move::<usize, UniquePtrI8Array>(
+            &mut rt::scoped(make_pair_move::<usize, UniquePtrArray_2<[i8; 0], *mut i8>>(
                 script_ptr,
-                &mut rt::scoped(UniquePtrI8Array::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
+                &mut rt::scoped(UniquePtrArray_2::<[i8; 0], *mut i8>::from_mutrtcvoid(
+                    std::ptr::null_mut::<rt::c_void>(),
+                ))
+                .0,
             ))
             .0,
         );
@@ -210,12 +217,13 @@ impl ICStats {
     ) -> *const i8 {
         let function_ptr = function.base.base.ptr();
         // Lookup the function name or add a null unique_ptr if no entry exists.
-        let function_name = UnorderedMapI8::index_usize_i8(&raw mut (*this).function_name_map, &raw const function_ptr);
+        let function_name =
+            UnorderedMapI8::index_copy_usize_i8(&raw mut (*this).function_name_map, &raw const function_ptr);
         if !(*function_name).to_bool() {
-            (*VectorICInfo::index(&raw mut (*this).ic_infos, (*this).pos as usize)).is_optimized =
-                JSFunction::has_attached_optimized_code(function.arrow(), isolate);
+            (*vector::<ICInfo, allocator<ICInfo>>::index_mut(&raw mut (*this).ic_infos, (*this).pos as usize))
+                .is_optimized = JSFunction::has_attached_optimized_code(function.arrow(), isolate);
             // Update the map entry with the actual debug name.
-            UniquePtrI8Array::assign_move(
+            UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
                 function_name,
                 &mut rt::scoped(SharedFunctionInfo::debug_name_c_str(JSFunction::shared(function.arrow()).arrow())).0,
             );
@@ -226,7 +234,7 @@ impl ICStats {
 
 impl ICInfo {
     pub unsafe fn construct(this: *mut Self) {
-        <basic_string<i8>>::construct(&raw mut (*this).type_);
+        (*this).type_ = string::new();
         (*this).function_name = std::ptr::null::<i8>();
         (*this).script_offset = 0;
         (*this).script_name = std::ptr::null::<i8>();
@@ -234,22 +242,19 @@ impl ICInfo {
         (*this).column_num = -1;
         (*this).is_constructor = false;
         (*this).is_optimized = false;
-        <basic_string<i8>>::construct(&raw mut (*this).state);
+        (*this).state = string::new();
         (*this).map = std::ptr::null_mut::<rt::c_void>();
         (*this).is_dictionary_map = false;
         (*this).number_of_own_descriptors = 0;
-        <basic_string<i8>>::construct(&raw mut (*this).instance_type);
+        (*this).instance_type = string::new();
     }
 }
 
-impl Construct for ICInfo {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { ICInfo::construct(this) }
-}
+rt::forward!(ICInfo as Construct: construct(this: *mut Self) = Self::construct);
 
 impl ICInfo {
     pub unsafe fn reset(this: *mut Self) {
-        <basic_string<i8>>::clear(&raw mut (*this).type_);
+        string::clear(&raw mut (*this).type_);
         (*this).function_name = std::ptr::null::<i8>();
         (*this).script_offset = 0;
         (*this).script_name = std::ptr::null::<i8>();
@@ -257,11 +262,11 @@ impl ICInfo {
         (*this).column_num = -1;
         (*this).is_constructor = false;
         (*this).is_optimized = false;
-        <basic_string<i8>>::clear(&raw mut (*this).state);
+        string::clear(&raw mut (*this).state);
         (*this).map = std::ptr::null_mut::<rt::c_void>();
         (*this).is_dictionary_map = false;
         (*this).number_of_own_descriptors = 0;
-        <basic_string<i8>>::clear(&raw mut (*this).instance_type);
+        string::clear(&raw mut (*this).instance_type);
     }
 
     pub unsafe fn append_to_traced_value(this: *const Self, value: *mut TracedValue) {
@@ -288,21 +293,18 @@ impl ICInfo {
         if (*this).is_constructor {
             TracedValue::set_integer(value, c"constructor".as_ptr(), (*this).is_constructor as i32);
         }
-        if !<basic_string<i8>>::empty(&raw const (*this).state) {
+        if !string::empty(&raw const (*this).state) {
             TracedValue::set_string(value, c"state".as_ptr(), &raw const (*this).state);
         }
         if !(*this).map.is_null() {
             // V8 cannot represent integer above 2^53 - 1 in JavaScript from JSON,
             // thus `map` should be converted to a string rather than an integer.
-            rt::object!(ss = basic_stringstream::construct());
-            basic_ostream::shl_void(
-                (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                (*this).map,
-            );
+            rt::object!(ss = stringstream::construct());
+            ostream::shl_void((ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, (*this).map);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 TracedValue::set_string(value, c"map".as_ptr(), {
-                    basic_stringstream::str(t.p(), ss);
+                    stringstream::str(t.p(), ss);
                     t.live()
                 });
             }
@@ -313,9 +315,15 @@ impl ICInfo {
         if !(*this).map.is_null() {
             TracedValue::set_integer(value, c"own".as_ptr(), (*this).number_of_own_descriptors as i32);
         }
-        if !<basic_string<i8>>::empty(&raw const (*this).instance_type) {
+        if !string::empty(&raw const (*this).instance_type) {
             TracedValue::set_string(value, c"instanceType".as_ptr(), &raw const (*this).instance_type);
         }
         TracedValue::end_dictionary(value);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/ic/ic_stats.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

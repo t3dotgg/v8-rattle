@@ -8,7 +8,7 @@ use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::trace_trait::TraceTraitBase;
-use crate::include::cppgc::visitor::{RootVisitor, RootVisitorVtable};
+use crate::include::cppgc::visitor::RootVisitor;
 use crate::test_::cctest::test_api::TestGarbagedCollectedData;
 
 impl RootVisitor {
@@ -24,13 +24,13 @@ impl RootVisitor {
         if object.is_null() {
             return;
         }
-        ((**(this as *const *const RootVisitorVtable)).visit_weak_root)(
+        Self::dyn_visit_weak_root(
             this,
             object,
             TraceTraitBase::<TestGarbagedCollectedData>::get_trace_descriptor(object),
             Some(Self::handle_weak_test_garbaged_collected_data),
             p as *const rt::c_void,
-            rt::same_bytes(Self::extract_location::<TestGarbagedCollectedData, WeakPersistentPolicy>(p)),
+            Self::extract_location::<TestGarbagedCollectedData, WeakPersistentPolicy>(p),
         );
     }
 

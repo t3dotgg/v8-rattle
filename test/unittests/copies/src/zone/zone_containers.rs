@@ -13,7 +13,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetU
 impl ZoneVector<CopyAssignable> {
     /// Assignment operators.
     #[inline]
-    pub unsafe fn assign_zone_vector_copy_assignable(this: *mut Self, other: *const Self) -> *mut Self {
+    pub unsafe fn assign_other_copy_assignable(this: *mut Self, other: *const Self) -> *mut Self {
         // Self-assignment would cause undefined behavior in the !copy_assignable
         // branch, but likely indicates a bug in calling code anyway.
         let mut src = (*other).data;
@@ -25,7 +25,7 @@ impl ZoneVector<CopyAssignable> {
                 dst = dst.add(1);
             }
             while src < (*other).end {
-                Self::emplace_at_ptr::<*const CopyAssignable>(this, dst, src);
+                Self::emplace_at_ptr_2::<*const CopyAssignable>(this, dst, src);
                 dst = dst.add(1);
                 src = src.add(1);
             }
@@ -59,7 +59,7 @@ impl ZoneVector<CopyAssignable> {
 
 impl ZoneVector<usize> {
     #[inline]
-    pub unsafe fn resize_usize_usize(this: *mut Self, new_size: usize) {
+    pub unsafe fn resize(this: *mut Self, new_size: usize) {
         Self::ensure_capacity(this, new_size);
         let new_end = (*this).data.add(new_size);
         let mut p = (*this).end;
@@ -73,7 +73,7 @@ impl ZoneVector<usize> {
 
 impl ZoneVector<WasmModuleBuilderRecGroup> {
     #[inline]
-    pub unsafe fn emplace_back_u32_ref_i32(
+    pub unsafe fn emplace_back_i32(
         this: *mut Self,
         args: *mut i32,
         args_2: *mut u32,
@@ -93,10 +93,10 @@ impl ZoneVector<WasmModuleBuilderRecGroup> {
 
 impl ZoneAbslFlatHashSetU32 {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         FlatHashSetU32ZoneAllocator::construct_copy(
             this as *mut FlatHashSetU32ZoneAllocator,
-            p1 as *const FlatHashSetU32ZoneAllocator,
+            other as *const FlatHashSetU32ZoneAllocator,
         );
     }
 }
@@ -107,5 +107,5 @@ impl ZoneAbslFlatHashSetU32 {
 /// https://abseil.io/docs/cpp/guides/hash).
 impl rt::Destroy for ZoneAbslFlatHashSetU32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ZoneAbslFlatHashSetU32) { ZoneAbslFlatHashSetU32::destroy_2(this) }
+    unsafe fn destroy(this: *mut ZoneAbslFlatHashSetU32) { ZoneAbslFlatHashSetU32::destroy(this) }
 }

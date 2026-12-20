@@ -15,7 +15,6 @@ use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 
-/// *
 /// Base class for 'pure' C++ implementations of uenum api.  Adds a
 /// method that returns the next UnicodeString since in C++ this can
 /// be a common storage format for strings.
@@ -50,20 +49,16 @@ use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 #[derive(Clone, Copy)]
 pub struct StringEnumeration {
     pub base: UObject,
-    /// *
     /// UnicodeString field for use with default implementations and subclasses.
     /// @stable ICU 2.8
     pub unistr: UnicodeString,
-    /// *
     /// char * default buffer for use with default implementations and subclasses.
     /// @stable ICU 2.8
     pub chars_buffer: [i8; 32],
-    /// *
     /// char * buffer for use with default implementations and subclasses.
     /// Allocated in constructor and in ensureCharsCapacity().
     /// @stable ICU 2.8
     pub chars: *mut i8,
-    /// *
     /// Capacity of chars, for use with default implementations and subclasses.
     /// @stable ICU 2.8
     pub chars_capacity: i32,

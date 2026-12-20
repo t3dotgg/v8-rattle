@@ -46,9 +46,8 @@ use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{NONE, Object, SideEffectType};
 use crate::include::v8_primitive::{
-    ExternalOneByteStringResource, ExternalOneByteStringResourceVtable, ExternalStringResource,
-    ExternalStringResourceBase, ExternalStringResourceBaseVtable, ExternalStringResourceVtable, Int32, Integer,
-    NewStringType, SharedMemoryUsageRecorder, Utf8Value, WriteFlags,
+    ExternalOneByteStringResource, ExternalStringResource, ExternalStringResourceBase, Int32, Integer, NewStringType,
+    SharedMemoryUsageRecorder, Utf8Value, WriteFlags,
 };
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
@@ -58,8 +57,8 @@ use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectT
 use crate::include::v8_value::Value;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
-    UniquePtrArrayBufferAllocator, UniquePtrStringsTestArrayIndexHashRoundTripTest,
-    UniquePtrStringsTestCachedHashOverflowTest, UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTest,
+    UniquePtrStringsTestArrayIndexHashRoundTripTest, UniquePtrStringsTestCachedHashOverflowTest,
+    UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTest,
     UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest,
     UniquePtrStringsTestConsStringWithEmptyFirstFlattenTest, UniquePtrStringsTestCountBreakIteratorTest,
     UniquePtrStringsTestDeepOneByteTest, UniquePtrStringsTestExternalShortStringAddTest,
@@ -81,22 +80,22 @@ use crate::lib::memory::{
     UniquePtrStringsTestTraverseTest, UniquePtrStringsTestTrivialSliceTest, UniquePtrStringsTestUtf8ConversionPerfTest,
     UniquePtrStringsTestUtf8ConversionTest,
     UniquePtrStringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest,
-    UniquePtrStringsUninitializedTestOneByteArrayJoinTest, allocator, make_unique,
+    UniquePtrStringsUninitializedTestOneByteArrayJoinTest, allocator, default_delete, make_unique, unique_ptr,
 };
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseScriptOrigin, optional_2};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::optional::{NULLOPT, OptionalScriptOrigin};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::api::api::Utils;
-use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_2, BitFieldU32_2_30};
+use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_2, BitField};
 use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_3, check_eq_4, check_ge, check_not_null, cmp_eq_impl, cmp_eq_impl_13,
-    cmp_eq_impl_2, cmp_eq_impl_3, cmp_eq_impl_5, cmp_eq_impl_i32_2, cmp_eq_impl_i32_usize, cmp_eq_impl_tagged_tagged_2,
-    cmp_eq_impl_usize, cmp_eq_impl_usize_2, cmp_gt_impl_rhs, unreachable, v8_fatal,
+    check, check_eq, check_eq_2, check_eq_3, check_eq_4, check_ge, check_not_null, cmp_eq_impl_3, cmp_eq_impl_7,
+    cmp_eq_impl_8, cmp_eq_impl_i32_2, cmp_eq_impl_i32_lhs, cmp_eq_impl_i32_usize, cmp_eq_impl_tagged_tagged_2,
+    cmp_eq_impl_usize, cmp_gt_impl_rhs, unreachable, v8_fatal,
 };
 use crate::src::base::macros::{arraysize, arraysize_2};
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::unique_array::UniqueArray;
@@ -104,7 +103,7 @@ use crate::src::base::vector::{ConstVector, one_byte_vector_with_length, vector_
 use crate::src::common::globals::{AllocationType, MAX_INT, NOT_FOUND};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::base::logging;
-use crate::src::copies::base::logging::cmp_ne_impl_u32_2;
+use crate::src::copies::base::logging::{cmp_eq_impl_u32, cmp_eq_impl_u8_u8, cmp_ne_impl_u32};
 use crate::src::execution::isolate;
 use crate::src::execution::messages::MessageFormatter;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
@@ -145,15 +144,14 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::heap::heap_utils::ManualGCScope;
 use crate::test_::unittests::test_utils::{
-    StaticOneByteResource, WithContextMixinVtable, WithDefaultPlatformMixinVtable,
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
+    CountersMode, StaticOneByteResource, TestWithContext, TestWithIsolate, TestWithPlatform, WithIsolateMixin,
     ascii_to_two_byte_string, ascii_to_two_byte_string_u16, try_run_js,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -242,13 +240,13 @@ impl Resource {
     #[inline]
     pub unsafe fn new(data: *const u16, length: usize) -> Self {
         let mut this = Self { base: ExternalStringResource::new(), data, length };
-        this.base.base.vptr = &raw const RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(RESOURCE_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(RESOURCE_VTABLE);
         delete_array_const::<u16>((*this).data);
         ExternalStringResource::destroy(this as *mut ExternalStringResource);
     }
@@ -313,13 +311,13 @@ impl OneByteResource {
     #[inline]
     pub unsafe fn new(data: *const i8, length: usize) -> Self {
         let mut this = Self { base: ExternalOneByteStringResource::new(), data, length };
-        this.base.base.vptr = &raw const ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(ONE_BYTE_RESOURCE_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(ONE_BYTE_RESOURCE_VTABLE);
         delete_array_const::<i8>((*this).data);
         ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
     }
@@ -424,7 +422,7 @@ pub unsafe fn initialize_building_blocks(
                 )
                 .to_handle_checked();
                 for j in 0..len {
-                    let _cmp = cmp_eq_impl(
+                    let _cmp = cmp_eq_impl_7(
                         *(buf as *mut u16).offset(j as isize),
                         String::get((*building_blocks.offset(i as isize)).arrow().arrow(), j),
                     );
@@ -468,7 +466,7 @@ pub unsafe fn initialize_building_blocks(
                     ),
                 ));
                 for j in 0..len {
-                    let _cmp = cmp_eq_impl(
+                    let _cmp = cmp_eq_impl_7(
                         *buf.offset(j as isize),
                         String::get((*building_blocks.offset(i as isize)).arrow().arrow(), j),
                     );
@@ -642,7 +640,7 @@ pub unsafe fn accumulate_stats(cons_string: Tagged<ConsString>, stats: *mut Cons
             stats,
         );
     } else {
-        let _cmp = cmp_ne_impl_u32_2(left_length, 0);
+        let _cmp = cmp_ne_impl_u32(left_length, 0);
         rt::check!(_cmp, v8_fatal, c"left_length != 0");
         (*stats).leaves = (*stats).leaves.wrapping_add(1);
         (*stats).chars = (*stats).chars.wrapping_add(left_length as i32);
@@ -690,7 +688,7 @@ pub unsafe fn accumulate_stats_with_operator(cons_string: Tagged<ConsString>, st
 pub unsafe fn verify_cons_string(root: DirectHandle<String>, data: *mut ConsStringGenerationData) {
     // Verify basic data.
     check!(is_cons_string(root.deref().base), c"IsConsString(*root)");
-    let _cmp = cmp_eq_impl_13::<u32, i32>(String::length(root.arrow().arrow().arrow()), (*data).stats.chars);
+    let _cmp = cmp_eq_impl_i32_lhs::<u32>(String::length(root.arrow().arrow().arrow()), (*data).stats.chars);
     rt::check!(_cmp, v8_fatal, c"root->length() == data->stats_.chars_");
     // Recursive verify.
     rt::local!(stats = ConsStringStats::construct());
@@ -898,15 +896,15 @@ pub unsafe fn traverse(s1: DirectHandle<String>, s2: DirectHandle<String>) {
     while StringCharacterStream::has_more(character_stream_1) {
         check!(StringCharacterStream::has_more(character_stream_2), c"character_stream_2.HasMore()");
         let c = StringCharacterStream::get_next(character_stream_1);
-        let _cmp = cmp_eq_impl(c, StringCharacterStream::get_next(character_stream_2));
+        let _cmp = cmp_eq_impl_7(c, StringCharacterStream::get_next(character_stream_2));
         rt::check!(_cmp, v8_fatal, c"c == character_stream_2.GetNext()");
         i = i.wrapping_add(1);
     }
     check!(!StringCharacterStream::has_more(character_stream_1), c"!character_stream_1.HasMore()");
     check!(!StringCharacterStream::has_more(character_stream_2), c"!character_stream_2.HasMore()");
-    let _cmp = cmp_eq_impl_13::<u32, i32>(String::length(s1.arrow().arrow().arrow()), i);
+    let _cmp = cmp_eq_impl_i32_lhs::<u32>(String::length(s1.arrow().arrow().arrow()), i);
     rt::check!(_cmp, v8_fatal, c"s1->length() == i");
-    let _cmp = cmp_eq_impl_13::<u32, i32>(String::length(s2.arrow().arrow().arrow()), i);
+    let _cmp = cmp_eq_impl_i32_lhs::<u32>(String::length(s2.arrow().arrow().arrow()), i);
     rt::check!(_cmp, v8_fatal, c"s2->length() == i");
 }
 
@@ -917,7 +915,7 @@ pub unsafe fn traverse_first(s1: DirectHandle<String>, s2: DirectHandle<String>,
     while StringCharacterStream::has_more(character_stream_1) && i < chars {
         check!(StringCharacterStream::has_more(character_stream_2), c"character_stream_2.HasMore()");
         let c = StringCharacterStream::get_next(character_stream_1);
-        let _cmp = cmp_eq_impl(c, StringCharacterStream::get_next(character_stream_2));
+        let _cmp = cmp_eq_impl_7(c, StringCharacterStream::get_next(character_stream_2));
         rt::check!(_cmp, v8_fatal, c"c == character_stream_2.GetNext()");
         i += 1;
     }
@@ -928,20 +926,19 @@ pub unsafe fn traverse_first(s1: DirectHandle<String>, s2: DirectHandle<String>,
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestTraverseTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestTraverseTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::printf(c"TestTraverse\n".as_ptr(), rt::va!());
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         rt::local!(data = ConsStringGenerationData::construct(isolate, false));
         let flat = construct_balanced(data, DEEP_DEPTH);
         String::flatten_isolate_string_handle(isolate, flat, AllocationType::Young);
@@ -987,48 +984,38 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestTraverseTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Traverse".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    569,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                569,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 569,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 569,
             ),
-            UniquePtrStringsTestTraverseTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<StringsTestTraverseTest>>(TestFactoryImplVtable::<
-                        StringsTestTraverseTest,
-                    >::new_strings_test_traverse_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestTraverseTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestTraverseTest>,
+                    UniquePtrStringsTestTraverseTest,
+                >(
+                    TestFactoryImpl::<StringsTestTraverseTest>::new_strings_test_traverse_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1036,25 +1023,13 @@ pub unsafe fn start_test_info() {
 impl StringsTestTraverseTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) = &raw const STRINGS_TEST_TRAVERSE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_TRAVERSE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1089,20 +1064,19 @@ pub static STRINGS_TEST_TRAVERSE_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestConsStringWithEmptyFirstFlattenTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestConsStringWithEmptyFirstFlattenTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::printf(c"ConsStringWithEmptyFirstFlatten\n".as_ptr(), rt::va!());
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let initial_fst = FactoryBase::<Factory>::new_string_from_ascii_checked(
             isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             c"fst012345".as_ptr(),
@@ -1162,71 +1136,20 @@ pub static STRINGS_TEST_CONS_STRING_WITH_EMPTY_FIRST_FLATTEN_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_strings_test_cons_string_with_empty_first_flatten_test_test_info() {
     *STRINGS_TEST_CONS_STRING_WITH_EMPTY_FIRST_FLATTEN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestConsStringWithEmptyFirstFlattenTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ConsStringWithEmptyFirstFlatten".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    610,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                610,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                610,
-            ),
-            UniquePtrStringsTestConsStringWithEmptyFirstFlattenTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestConsStringWithEmptyFirstFlattenTest>>(TestFactoryImplVtable::<StringsTestConsStringWithEmptyFirstFlattenTest>::new_strings_test_cons_string_with_empty_first_flatten_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConsStringWithEmptyFirstFlatten".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 610)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 610), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 610), UniquePtrStringsTestConsStringWithEmptyFirstFlattenTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestConsStringWithEmptyFirstFlattenTest>, UniquePtrStringsTestConsStringWithEmptyFirstFlattenTest>(TestFactoryImpl::<StringsTestConsStringWithEmptyFirstFlattenTest>::new_strings_test_cons_string_with_empty_first_flatten_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestConsStringWithEmptyFirstFlattenTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_CONS_STRING_WITH_EMPTY_FIRST_FLATTEN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_CONS_STRING_WITH_EMPTY_FIRST_FLATTEN_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1287,9 +1210,9 @@ pub unsafe fn verify_character_stream(flat_string: Tagged<String>, cons_string: 
                 let c = String::get(flat_string.arrow(), i as u32);
                 check!(StringCharacterStream::has_more(flat_stream), c"flat_stream.HasMore()");
                 check!(StringCharacterStream::has_more(cons_stream), c"cons_stream.HasMore()");
-                let _cmp = cmp_eq_impl(c, StringCharacterStream::get_next(flat_stream));
+                let _cmp = cmp_eq_impl_7(c, StringCharacterStream::get_next(flat_stream));
                 rt::check!(_cmp, v8_fatal, c"c == flat_stream.GetNext()");
-                let _cmp = cmp_eq_impl(c, StringCharacterStream::get_next(cons_stream));
+                let _cmp = cmp_eq_impl_7(c, StringCharacterStream::get_next(cons_stream));
                 rt::check!(_cmp, v8_fatal, c"c == cons_stream.GetNext()");
             }
             check!(!StringCharacterStream::has_more(flat_stream), c"!flat_stream.HasMore()");
@@ -1310,7 +1233,7 @@ pub unsafe fn test_string_character_stream(
     for i in 0..test_cases {
         rt::printf(c"%d\n".as_ptr(), rt::va!(i));
         let _inner_scope = rt::scoped(handles::HandleScope::new(isolate));
-        let _always_allocate = rt::scoped(AlwaysAllocateScopeForTesting::new(isolate::Isolate::heap(isolate)));
+        let _always_allocate = rt::scoped(AlwaysAllocateScopeForTesting::new(isolate::Isolate::heap_mut(isolate)));
         // Build flat version of cons string.
         let flat_string: DirectHandle<String> = rt::known(build)(i, data);
         rt::local!(flat_string_stats = ConsStringStats::construct());
@@ -1483,15 +1406,17 @@ pub unsafe fn build_edge_case_cons_string(test_case: i32, data: *mut ConsStringG
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestStringCharacterStreamEdgeCasesTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestStringCharacterStreamEdgeCasesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::printf(c"TestStringCharacterStreamEdgeCases\n".as_ptr(), rt::va!());
-        test_string_character_stream(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(build_edge_case_cons_string), CHARACTER_STREAM_NON_RANDOM_CASES);
+        test_string_character_stream(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            Some(build_edge_case_cons_string),
+            CHARACTER_STREAM_NON_RANDOM_CASES,
+        );
     }
 }
 
@@ -1499,71 +1424,20 @@ pub static STRINGS_TEST_STRING_CHARACTER_STREAM_EDGE_CASES_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_strings_test_string_character_stream_edge_cases_test_test_info() {
     *STRINGS_TEST_STRING_CHARACTER_STREAM_EDGE_CASES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestStringCharacterStreamEdgeCasesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StringCharacterStreamEdgeCases".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    798,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                798,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                798,
-            ),
-            UniquePtrStringsTestStringCharacterStreamEdgeCasesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringCharacterStreamEdgeCasesTest>>(TestFactoryImplVtable::<StringsTestStringCharacterStreamEdgeCasesTest>::new_strings_test_string_character_stream_edge_cases_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StringCharacterStreamEdgeCases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 798)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 798), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 798), UniquePtrStringsTestStringCharacterStreamEdgeCasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestStringCharacterStreamEdgeCasesTest>, UniquePtrStringsTestStringCharacterStreamEdgeCasesTest>(TestFactoryImpl::<StringsTestStringCharacterStreamEdgeCasesTest>::new_strings_test_string_character_stream_edge_cases_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestStringCharacterStreamEdgeCasesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_STRING_CHARACTER_STREAM_EDGE_CASES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_STRING_CHARACTER_STREAM_EDGE_CASES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1671,15 +1545,17 @@ pub unsafe fn build_random_cons_string(test_case: i32, data: *mut ConsStringGene
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestStringCharacterStreamRandomTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestStringCharacterStreamRandomTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::printf(c"StringCharacterStreamRandom\n".as_ptr(), rt::va!());
-        test_string_character_stream(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(build_random_cons_string), UNIQUE_RANDOM_PARAMETERS * 7);
+        test_string_character_stream(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            Some(build_random_cons_string),
+            UNIQUE_RANDOM_PARAMETERS * 7,
+        );
     }
 }
 
@@ -1687,71 +1563,20 @@ pub static STRINGS_TEST_STRING_CHARACTER_STREAM_RANDOM_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_strings_test_string_character_stream_random_test_test_info() {
     *STRINGS_TEST_STRING_CHARACTER_STREAM_RANDOM_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestStringCharacterStreamRandomTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StringCharacterStreamRandom".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    873,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                873,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                873,
-            ),
-            UniquePtrStringsTestStringCharacterStreamRandomTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringCharacterStreamRandomTest>>(TestFactoryImplVtable::<StringsTestStringCharacterStreamRandomTest>::new_strings_test_string_character_stream_random_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StringCharacterStreamRandom".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 873)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 873), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 873), UniquePtrStringsTestStringCharacterStreamRandomTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestStringCharacterStreamRandomTest>, UniquePtrStringsTestStringCharacterStreamRandomTest>(TestFactoryImpl::<StringsTestStringCharacterStreamRandomTest>::new_strings_test_string_character_stream_random_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestStringCharacterStreamRandomTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_STRING_CHARACTER_STREAM_RANDOM_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_STRING_CHARACTER_STREAM_RANDOM_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1789,20 +1614,19 @@ pub const DEEP_ONE_BYTE_DEPTH: i32 = 100000;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestDeepOneByteTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestDeepOneByteTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = isolate::Isolate::factory(isolate);
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let foo = new_array::<i8>(DEEP_ONE_BYTE_DEPTH as usize);
         for i in 0..DEEP_ONE_BYTE_DEPTH {
             *foo.offset(i as isize) = *c"foo ".as_ptr().offset((i % 4) as isize);
@@ -1849,46 +1673,38 @@ pub static STRINGS_TEST_DEEP_ONE_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_strings_test_deep_one_byte_test_test_info() {
     *STRINGS_TEST_DEEP_ONE_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestDeepOneByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DeepOneByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    881,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                881,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 881,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 881,
             ),
-            UniquePtrStringsTestDeepOneByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestDeepOneByteTest>>(
-                    TestFactoryImplVtable::<StringsTestDeepOneByteTest>::new_strings_test_deep_one_byte_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestDeepOneByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestDeepOneByteTest>,
+                    UniquePtrStringsTestDeepOneByteTest,
+                >(
+                    TestFactoryImpl::<StringsTestDeepOneByteTest>::new_strings_test_deep_one_byte_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1896,26 +1712,13 @@ pub unsafe fn start_strings_test_deep_one_byte_test_test_info() {
 impl StringsTestDeepOneByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_DEEP_ONE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_DEEP_ONE_BYTE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1950,34 +1753,33 @@ pub static STRINGS_TEST_DEEP_ONE_BYTE_TEST_VTABLE: rt::Const<(rt::VTable<Strings
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestUtf8ConversionTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestUtf8ConversionTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Smoke test for converting strings to utf-8.
-        let _handle_scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         // A simple one-byte string
         let one_byte_string: *const i8 = c"abcdef12345".as_ptr();
         let len = v8_primitive::String::utf8_length(
             Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
                 &mut v8_primitive::String::new_from_utf8(
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                     ),
                     one_byte_string,
                     NewStringType::Normal,
                     rt::strlen(one_byte_string) as i32,
                 ),
             )),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
         );
         check_eq_3!(rt::strlen(one_byte_string), len, c"strlen(one_byte_string) == len");
@@ -1990,8 +1792,8 @@ impl StringsTestUtf8ConversionTest {
         // The characters we expect to be output
         // The number of bytes expected to be written for each length
         let mixed = MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_two_byte(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             MIXED_STRING.p() as *const u16,
             NewStringType::Normal,
@@ -2001,8 +1803,8 @@ impl StringsTestUtf8ConversionTest {
             10,
             v8_primitive::String::utf8_length(
                 Local::<v8_primitive::String>::arrow(&raw const mixed),
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
             ),
         );
@@ -2018,19 +1820,19 @@ impl StringsTestUtf8ConversionTest {
             }
             let written = v8_primitive::String::write_utf8(
                 Local::<v8_primitive::String>::arrow(&raw const mixed),
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
                 buffer as *mut i8,
                 i as usize,
                 WriteFlags::NONE as i32,
                 std::ptr::null_mut::<usize>(),
             );
-            let _cmp = cmp_eq_impl_usize(*(TEST_BODY_LENGTHS.p() as *const u32).offset(i as isize), written);
+            let _cmp = cmp_eq_impl_u32(*(TEST_BODY_LENGTHS.p() as *const u32).offset(i as isize), written);
             rt::check!(_cmp, v8_fatal, c"lengths[i] == written");
             // Check that the contents are correct
             for j in 0..*(TEST_BODY_LENGTHS.p() as *const u32).offset(i as isize) {
-                let _cmp = cmp_eq_impl_2(
+                let _cmp = cmp_eq_impl_u8_u8(
                     *(AS_UTF8.p() as *const u8).offset(j as isize),
                     *(buffer as *mut i8).offset(j as isize) as u8,
                 );
@@ -2050,46 +1852,38 @@ pub static STRINGS_TEST_UTF8_CONVERSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_strings_test_utf8_conversion_test_test_info() {
     *STRINGS_TEST_UTF8_CONVERSION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestUtf8ConversionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Utf8Conversion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    908,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                908,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 908,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 908,
             ),
-            UniquePtrStringsTestUtf8ConversionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestUtf8ConversionTest>>(
-                    TestFactoryImplVtable::<StringsTestUtf8ConversionTest>::new_strings_test_utf8_conversion_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestUtf8ConversionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestUtf8ConversionTest>,
+                    UniquePtrStringsTestUtf8ConversionTest,
+                >(
+                    TestFactoryImpl::<StringsTestUtf8ConversionTest>::new_strings_test_utf8_conversion_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2111,26 +1905,13 @@ pub static TEST_BODY_LENGTHS: rt::Const<[u32; 11]> = rt::Const::new([0, 0, 2, 3,
 impl StringsTestUtf8ConversionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_UTF8_CONVERSION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_UTF8_CONVERSION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2165,59 +1946,37 @@ pub static STRINGS_TEST_UTF8_CONVERSION_TEST_VTABLE: rt::Const<(rt::VTable<Strin
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestUtf8ConversionPerfTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestUtf8ConversionPerfTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Smoke test for converting strings to utf-8.
-        let _handle_scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let ascii_string =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"'abc'.repeat(1E6)".as_ptr(),
-            )
-            .as_string();
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"'abc'.repeat(1E6)".as_ptr()).as_string();
         let one_byte_string =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"'\\u0255\\u0254\\u0253'.repeat(1E6)".as_ptr(),
-            )
-            .as_string();
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"'\\u0255\\u0254\\u0253'.repeat(1E6)".as_ptr())
+                .as_string();
         let two_byte_string =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"'\\u2255\\u2254\\u2253'.repeat(1E6)".as_ptr(),
-            )
-            .as_string();
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"'\\u2255\\u2254\\u2253'.repeat(1E6)".as_ptr())
+                .as_string();
         let surrogate_string =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"'\\u{12345}\\u2244'.repeat(1E6)".as_ptr(),
-            )
-            .as_string();
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"'\\u{12345}\\u2244'.repeat(1E6)".as_ptr())
+                .as_string();
         let size: i32 = rt::f64_to_i32(1E7f64);
-        let buffer = rt::operator_new(rt::array_size::<i8>(4i32.wrapping_mul(size) as usize, 0)) as *mut i8;
+        let buffer = rt::operator_new_array(rt::array_size::<i8>(4i32.wrapping_mul(size) as usize, 0)) as *mut i8;
         let mut timer = ElapsedTimer::new();
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const ascii_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             size as usize,
@@ -2233,8 +1992,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const ascii_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             size as usize,
@@ -2250,8 +2009,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const ascii_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             4i32.wrapping_mul(size) as usize,
@@ -2267,8 +2026,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const one_byte_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             size as usize,
@@ -2284,8 +2043,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const one_byte_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             size as usize,
@@ -2301,8 +2060,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const one_byte_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             4i32.wrapping_mul(size) as usize,
@@ -2318,8 +2077,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const two_byte_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             size as usize,
@@ -2335,8 +2094,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const two_byte_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             size as usize,
@@ -2352,8 +2111,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const two_byte_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             4i32.wrapping_mul(size) as usize,
@@ -2369,8 +2128,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const surrogate_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             size as usize,
@@ -2386,8 +2145,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const surrogate_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             size as usize,
@@ -2403,8 +2162,8 @@ impl StringsTestUtf8ConversionPerfTest {
         ElapsedTimer::start(&raw mut timer);
         v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const surrogate_string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer,
             4i32.wrapping_mul(size) as usize,
@@ -2417,7 +2176,7 @@ impl StringsTestUtf8ConversionPerfTest {
         );
         ElapsedTimer::stop(&raw mut timer);
         if !buffer.is_null() {
-            rt::operator_delete(buffer as *mut rt::c_void);
+            rt::operator_delete_array(buffer as *mut rt::c_void);
         }
     }
 }
@@ -2426,44 +2185,38 @@ pub static STRINGS_TEST_UTF8_CONVERSION_PERF_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_strings_test_utf8_conversion_perf_test_test_info() {
     *STRINGS_TEST_UTF8_CONVERSION_PERF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestUtf8ConversionPerfTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Utf8ConversionPerf".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    953,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                953,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 953,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 953,
             ),
-            UniquePtrStringsTestUtf8ConversionPerfTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestUtf8ConversionPerfTest>>(TestFactoryImplVtable::<StringsTestUtf8ConversionPerfTest>::new_strings_test_utf8_conversion_perf_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestUtf8ConversionPerfTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestUtf8ConversionPerfTest>,
+                    UniquePtrStringsTestUtf8ConversionPerfTest,
+                >(
+                    TestFactoryImpl::<StringsTestUtf8ConversionPerfTest>::new_strings_test_utf8_conversion_perf_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2471,26 +2224,13 @@ pub unsafe fn start_strings_test_utf8_conversion_perf_test_test_info() {
 impl StringsTestUtf8ConversionPerfTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_UTF8_CONVERSION_PERF_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_UTF8_CONVERSION_PERF_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2526,31 +2266,30 @@ pub static STRINGS_TEST_UTF8_CONVERSION_PERF_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestExternalShortStringAddTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestExternalShortStringAddTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         // Make sure we cover all always-flat lengths and at least one above.
         let _cmp = cmp_gt_impl_rhs::<u32>(MAX_LENGTH, ConsString::MIN_LENGTH);
         rt::check!(_cmp, v8_fatal, c"kMaxLength > i::ConsString::kMinLength");
         // Allocate two JavaScript arrays for holding short strings.
         let one_byte_external_strings = Array::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             MAX_LENGTH + 1,
         );
         let non_one_byte_external_strings = Array::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             MAX_LENGTH + 1,
         );
@@ -2569,23 +2308,17 @@ impl StringsTestExternalShortStringAddTest {
             );
             let one_byte_external_string =
                 MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_external_one_byte(
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                     ),
                     one_byte_resource as *mut ExternalOneByteStringResource,
                 ));
-            Maybe::<bool>::from_just_mut(&mut Object::set(
+            Maybe::<bool>::from_just_move(&mut Object::set(
                 Local::<Array>::arrow(&raw const one_byte_external_strings) as *mut Object,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 Local::<Value>::from_local_integer(Integer::make(
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                     ),
                     i,
                 )),
@@ -2603,23 +2336,17 @@ impl StringsTestExternalShortStringAddTest {
             );
             let non_one_byte_external_string =
                 MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_external_two_byte(
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                     ),
                     resource as *mut ExternalStringResource,
                 ));
-            Maybe::<bool>::from_just_mut(&mut Object::set(
+            Maybe::<bool>::from_just_move(&mut Object::set(
                 Local::<Array>::arrow(&raw const non_one_byte_external_strings) as *mut Object,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 Local::<Value>::from_local_integer(Integer::make(
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                     ),
                     i,
                 )),
@@ -2628,71 +2355,36 @@ impl StringsTestExternalShortStringAddTest {
             i += 1;
         }
         // Add the arrays with the short external strings in the global object.
-        let global = Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::v8_context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        )));
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        let global =
+            Context::global(Local::<Context>::arrow(&TestWithContext::v8_context(this as *const TestWithContext)));
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&raw const global),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            TestWithContext::v8_context(this as *const TestWithContext),
+            Local::<Value>::from_local(TestWithIsolate::new_string(
+                this as *mut TestWithIsolate,
                 c"external_one_byte".as_ptr(),
             )),
             Local::<Value>::from_local_array(one_byte_external_strings),
         ));
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&raw const global),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            TestWithContext::v8_context(this as *const TestWithContext),
+            Local::<Value>::from_local(TestWithIsolate::new_string(
+                this as *mut TestWithIsolate,
                 c"external_non_one_byte".as_ptr(),
             )),
             Local::<Value>::from_local_array(non_one_byte_external_strings),
         ));
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&raw const global),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            TestWithContext::v8_context(this as *const TestWithContext),
+            Local::<Value>::from_local(TestWithIsolate::new_string(
+                this as *mut TestWithIsolate,
                 c"max_length".as_ptr(),
             )),
             Local::<Value>::from_local_integer(Integer::make(
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
                 MAX_LENGTH,
             )),
@@ -2700,22 +2392,9 @@ impl StringsTestExternalShortStringAddTest {
         // Add short external one-byte and two-byte strings checking the result.
         check_eq!(
             0,
-            Maybe::<i32>::from_just_mut(&mut Value::int32_value(
-                Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::run_js(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    *TEST_BODY_SOURCE.p()
-                )),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )
+            Maybe::<i32>::from_just_move(&mut Value::int32_value(
+                Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, *TEST_BODY_SOURCE.p())),
+                TestWithContext::v8_context(this as *const TestWithContext)
             )),
             c"0 == RunJS(source)->Int32Value(v8_context()).FromJust()"
         );
@@ -2726,45 +2405,7 @@ pub static STRINGS_TEST_EXTERNAL_SHORT_STRING_ADD_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_strings_test_external_short_string_add_test_test_info() {
     *STRINGS_TEST_EXTERNAL_SHORT_STRING_ADD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestExternalShortStringAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ExternalShortStringAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1056,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1056,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1056,
-            ),
-            UniquePtrStringsTestExternalShortStringAddTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestExternalShortStringAddTest>>(TestFactoryImplVtable::<StringsTestExternalShortStringAddTest>::new_strings_test_external_short_string_add_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalShortStringAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1056)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1056), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1056), UniquePtrStringsTestExternalShortStringAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestExternalShortStringAddTest>, UniquePtrStringsTestExternalShortStringAddTest>(TestFactoryImpl::<StringsTestExternalShortStringAddTest>::new_strings_test_external_short_string_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2777,26 +2418,13 @@ pub static TEST_BODY_SOURCE: rt::Global<*const i8> = rt::Global::new(c"function 
 impl StringsTestExternalShortStringAddTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_EXTERNAL_SHORT_STRING_ADD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_EXTERNAL_SHORT_STRING_ADD_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2832,32 +2460,24 @@ pub static STRINGS_TEST_EXTERNAL_SHORT_STRING_ADD_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestReplaceInvalidUtf8Test {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestReplaceInvalidUtf8Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
-        let string =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"'ab\\ud800cd'".as_ptr(),
-            )
-            .as_string();
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
+        let string = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"'ab\\ud800cd'".as_ptr()).as_string();
         rt::local!(buffer, [i8; 7]);
         rt::memset_inline(buffer as *mut rt::c_void, 0i32, 7usize);
         let mut size = v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer as *mut i8,
             7,
@@ -2874,8 +2494,8 @@ impl StringsTestReplaceInvalidUtf8Test {
         rt::memset_inline(buffer as *mut rt::c_void, 0i32, 7usize);
         size = v8_primitive::String::write_utf8(
             Local::<v8_primitive::String>::arrow(&raw const string),
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             buffer as *mut i8,
             6,
@@ -2896,44 +2516,38 @@ pub static STRINGS_TEST_REPLACE_INVALID_UTF8_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_strings_test_replace_invalid_utf8_test_test_info() {
     *STRINGS_TEST_REPLACE_INVALID_UTF8_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestReplaceInvalidUtf8Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReplaceInvalidUtf8".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1163,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1163,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1163,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1163,
             ),
-            UniquePtrStringsTestReplaceInvalidUtf8Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestReplaceInvalidUtf8Test>>(TestFactoryImplVtable::<StringsTestReplaceInvalidUtf8Test>::new_strings_test_replace_invalid_utf8_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestReplaceInvalidUtf8Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestReplaceInvalidUtf8Test>,
+                    UniquePtrStringsTestReplaceInvalidUtf8Test,
+                >(
+                    TestFactoryImpl::<StringsTestReplaceInvalidUtf8Test>::new_strings_test_replace_invalid_utf8_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2941,26 +2555,13 @@ pub unsafe fn start_strings_test_replace_invalid_utf8_test_test_info() {
 impl StringsTestReplaceInvalidUtf8Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_REPLACE_INVALID_UTF8_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_REPLACE_INVALID_UTF8_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2996,39 +2597,32 @@ pub static STRINGS_TEST_REPLACE_INVALID_UTF8_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestJSONStringifyWellFormedTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestJSONStringifyWellFormedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
-        let context = WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::v8_context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
+        let context = TestWithContext::v8_context(this as *const TestWithContext);
         // Test some leading surrogates (U+D800 to U+DBFF).
         // U+D800
-        check_eq_2!(t, 0, strcmp(c"\"\\ud800\"".as_ptr(), Utf8Value::deref({
-                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uD800')".as_ptr()));
+        check_eq_2!(t, 0, strcmp(c"\"\\ud800\"".as_ptr(), Utf8Value::deref_mut({
+                Utf8Value::construct(t.p(), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), TestWithIsolate::run_js(this as *mut TestWithIsolate, c"JSON.stringify('\\uD800')".as_ptr()));
                 t.live()
             })), c"0 == strcmp(\"\\\"\\\\ud800\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uD800')\")))");
-        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\ud800\"".as_ptr());
+        let json = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"\"\\ud800\"".as_ptr());
         let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
+            OptionalScriptOrigin::from_nullopt_t(NULLOPT),
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
                     &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
@@ -3038,18 +2632,18 @@ impl StringsTestJSONStringifyWellFormedTest {
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
         // U+DAAA
-        check_eq_2!(t, 0, strcmp(c"\"\\udaaa\"".as_ptr(), Utf8Value::deref({
-                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uDAAA')".as_ptr()));
+        check_eq_2!(t, 0, strcmp(c"\"\\udaaa\"".as_ptr(), Utf8Value::deref_mut({
+                Utf8Value::construct(t.p(), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), TestWithIsolate::run_js(this as *mut TestWithIsolate, c"JSON.stringify('\\uDAAA')".as_ptr()));
                 t.live()
             })), c"0 == strcmp(\"\\\"\\\\udaaa\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDAAA')\")))");
-        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\udaaa\"".as_ptr());
+        let json = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"\"\\udaaa\"".as_ptr());
         let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
+            OptionalScriptOrigin::from_nullopt_t(NULLOPT),
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
                     &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
@@ -3059,18 +2653,18 @@ impl StringsTestJSONStringifyWellFormedTest {
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
         // U+DBFF
-        check_eq_2!(t, 0, strcmp(c"\"\\udbff\"".as_ptr(), Utf8Value::deref({
-                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uDBFF')".as_ptr()));
+        check_eq_2!(t, 0, strcmp(c"\"\\udbff\"".as_ptr(), Utf8Value::deref_mut({
+                Utf8Value::construct(t.p(), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), TestWithIsolate::run_js(this as *mut TestWithIsolate, c"JSON.stringify('\\uDBFF')".as_ptr()));
                 t.live()
             })), c"0 == strcmp(\"\\\"\\\\udbff\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDBFF')\")))");
-        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\udbff\"".as_ptr());
+        let json = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"\"\\udbff\"".as_ptr());
         let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
+            OptionalScriptOrigin::from_nullopt_t(NULLOPT),
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
                     &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
@@ -3081,18 +2675,18 @@ impl StringsTestJSONStringifyWellFormedTest {
         );
         // Test some trailing surrogates (U+DC00 to U+DFFF).
         // U+DC00
-        check_eq_2!(t, 0, strcmp(c"\"\\udc00\"".as_ptr(), Utf8Value::deref({
-                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uDC00')".as_ptr()));
+        check_eq_2!(t, 0, strcmp(c"\"\\udc00\"".as_ptr(), Utf8Value::deref_mut({
+                Utf8Value::construct(t.p(), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), TestWithIsolate::run_js(this as *mut TestWithIsolate, c"JSON.stringify('\\uDC00')".as_ptr()));
                 t.live()
             })), c"0 == strcmp(\"\\\"\\\\udc00\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDC00')\")))");
-        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\udc00\"".as_ptr());
+        let json = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"\"\\udc00\"".as_ptr());
         let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
+            OptionalScriptOrigin::from_nullopt_t(NULLOPT),
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
                     &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
@@ -3102,18 +2696,18 @@ impl StringsTestJSONStringifyWellFormedTest {
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
         // U+DDDD
-        check_eq_2!(t, 0, strcmp(c"\"\\udddd\"".as_ptr(), Utf8Value::deref({
-                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uDDDD')".as_ptr()));
+        check_eq_2!(t, 0, strcmp(c"\"\\udddd\"".as_ptr(), Utf8Value::deref_mut({
+                Utf8Value::construct(t.p(), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), TestWithIsolate::run_js(this as *mut TestWithIsolate, c"JSON.stringify('\\uDDDD')".as_ptr()));
                 t.live()
             })), c"0 == strcmp(\"\\\"\\\\udddd\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDDDD')\")))");
-        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\udddd\"".as_ptr());
+        let json = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"\"\\udddd\"".as_ptr());
         let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
+            OptionalScriptOrigin::from_nullopt_t(NULLOPT),
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
                     &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
@@ -3123,18 +2717,18 @@ impl StringsTestJSONStringifyWellFormedTest {
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
         // U+DFFF
-        check_eq_2!(t, 0, strcmp(c"\"\\udfff\"".as_ptr(), Utf8Value::deref({
-                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uDFFF')".as_ptr()));
+        check_eq_2!(t, 0, strcmp(c"\"\\udfff\"".as_ptr(), Utf8Value::deref_mut({
+                Utf8Value::construct(t.p(), WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>), TestWithIsolate::run_js(this as *mut TestWithIsolate, c"JSON.stringify('\\uDFFF')".as_ptr()));
                 t.live()
             })), c"0 == strcmp(\"\\\"\\\\udfff\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDFFF')\")))");
-        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\udfff\"".as_ptr());
+        let json = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"\"\\udfff\"".as_ptr());
         let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
+            OptionalScriptOrigin::from_nullopt_t(NULLOPT),
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
                     &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
@@ -3150,71 +2744,20 @@ pub static STRINGS_TEST_JSON_STRINGIFY_WELL_FORMED_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_strings_test_json_stringify_well_formed_test_test_info() {
     *STRINGS_TEST_JSON_STRINGIFY_WELL_FORMED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestJSONStringifyWellFormedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSONStringifyWellFormed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1180,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1180,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1180,
-            ),
-            UniquePtrStringsTestJSONStringifyWellFormedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestJSONStringifyWellFormedTest>>(TestFactoryImplVtable::<StringsTestJSONStringifyWellFormedTest>::new_strings_test_json_stringify_well_formed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSONStringifyWellFormed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1180)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1180), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1180), UniquePtrStringsTestJSONStringifyWellFormedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestJSONStringifyWellFormedTest>, UniquePtrStringsTestJSONStringifyWellFormedTest>(TestFactoryImpl::<StringsTestJSONStringifyWellFormedTest>::new_strings_test_json_stringify_well_formed_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestJSONStringifyWellFormedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_JSON_STRINGIFY_WELL_FORMED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_JSON_STRINGIFY_WELL_FORMED_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3250,9 +2793,7 @@ pub static STRINGS_TEST_JSON_STRINGIFY_WELL_FORMED_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestCachedHashOverflowTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestCachedHashOverflowTest {
@@ -3260,12 +2801,13 @@ impl StringsTestCachedHashOverflowTest {
         // We incorrectly allowed strings to be tagged as array indices even if their
         // values didn't fit in the hash field.
         // See http://code.google.com/p/v8/issues/detail?id=728
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
-        let _handle_scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         // Lines must be executed sequentially. Combining them into one script
         // makes the bug go away.
         let mut lines: [*const i8; 7] = [
@@ -3294,13 +2836,7 @@ impl StringsTestCachedHashOverflowTest {
             Handle::<objects::Object>::from_handle::<Smi>(fortytwo),
             Handle::<objects::Object>::from_handle::<Smi>(/* Bug yielded 42 here. */ thirtyseven),
         ];
-        let context = WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::v8_context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        let context = TestWithContext::v8_context(this as *const TestWithContext);
         let mut i: usize = 0;
         while i < arraysize!(lines) {
             let line = *(&raw mut lines as *mut *const i8).add(i);
@@ -3309,8 +2845,8 @@ impl StringsTestCachedHashOverflowTest {
                 Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
                     context,
                     MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                        WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                         ),
                         line,
                         NewStringType::Normal,
@@ -3357,44 +2893,38 @@ pub static STRINGS_TEST_CACHED_HASH_OVERFLOW_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_strings_test_cached_hash_overflow_test_test_info() {
     *STRINGS_TEST_CACHED_HASH_OVERFLOW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestCachedHashOverflowTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CachedHashOverflow".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1265,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1265,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1265,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1265,
             ),
-            UniquePtrStringsTestCachedHashOverflowTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestCachedHashOverflowTest>>(TestFactoryImplVtable::<StringsTestCachedHashOverflowTest>::new_strings_test_cached_hash_overflow_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestCachedHashOverflowTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestCachedHashOverflowTest>,
+                    UniquePtrStringsTestCachedHashOverflowTest,
+                >(
+                    TestFactoryImpl::<StringsTestCachedHashOverflowTest>::new_strings_test_cached_hash_overflow_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3402,26 +2932,13 @@ pub unsafe fn start_strings_test_cached_hash_overflow_test_test_info() {
 impl StringsTestCachedHashOverflowTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_CACHED_HASH_OVERFLOW_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_CACHED_HASH_OVERFLOW_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3457,9 +2974,7 @@ pub static STRINGS_TEST_CACHED_HASH_OVERFLOW_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestSliceFromConsTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestSliceFromConsTest {
@@ -3467,18 +2982,13 @@ impl StringsTestSliceFromConsTest {
         if !FlagValues::STRING_SLICES.to_bool() {
             return;
         }
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let string = Factory::new_string_from_static_chars::<19>(
             factory,
             rt::literal(b"parentparentparent\0"),
@@ -3529,46 +3039,38 @@ pub static STRINGS_TEST_SLICE_FROM_CONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_strings_test_slice_from_cons_test_test_info() {
     *STRINGS_TEST_SLICE_FROM_CONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestSliceFromConsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SliceFromCons".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1311,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1311,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1311,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1311,
             ),
-            UniquePtrStringsTestSliceFromConsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestSliceFromConsTest>>(
-                    TestFactoryImplVtable::<StringsTestSliceFromConsTest>::new_strings_test_slice_from_cons_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestSliceFromConsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestSliceFromConsTest>,
+                    UniquePtrStringsTestSliceFromConsTest,
+                >(
+                    TestFactoryImpl::<StringsTestSliceFromConsTest>::new_strings_test_slice_from_cons_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3576,26 +3078,13 @@ pub unsafe fn start_strings_test_slice_from_cons_test_test_info() {
 impl StringsTestSliceFromConsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_SLICE_FROM_CONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_SLICE_FROM_CONS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3638,7 +3127,7 @@ impl OneByteVectorResource {
     #[inline]
     pub unsafe fn new(vector: ConstVector<i8>) -> Self {
         let mut this = Self { base: ExternalOneByteStringResource::new(), data: vector };
-        this.base.base.vptr = &raw const ONE_BYTE_VECTOR_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(ONE_BYTE_VECTOR_RESOURCE_VTABLE);
         this
     }
 
@@ -3703,9 +3192,7 @@ pub static ONE_BYTE_VECTOR_RESOURCE_VTABLE: rt::Const<(rt::VTable<OneByteVectorR
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestInternalizeExternalTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestInternalizeExternalTest {
@@ -3715,15 +3202,9 @@ impl StringsTestInternalizeExternalTest {
                 FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).stress_incremental_marking, false)
         );
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
+            manual_gc_scope = ManualGCScope::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = isolate::Isolate::factory(isolate);
         // This won't leak; the external string mechanism will call Dispose() on it.
         let resource = rt::new_at(
@@ -3731,15 +3212,16 @@ impl StringsTestInternalizeExternalTest {
             OneByteVectorResource::new(ConstVector::<i8>::with_data(c"prop-1234".as_ptr(), 9)),
         );
         {
-            let _scope = rt::scoped(HandleScope::new(
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                ),
-            ));
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                TestWithPlatform,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+            )));
             let ext_string =
                 MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_external_one_byte(
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                     ),
                     resource as *mut ExternalOneByteStringResource,
                 ));
@@ -3751,7 +3233,7 @@ impl StringsTestInternalizeExternalTest {
                 c"!i::HeapLayout::InYoungGeneration(*string)"
             );
             isolate::Isolate::string_table(isolate);
-            let _cmp = cmp_eq_impl_usize_2(
+            let _cmp = cmp_eq_impl_usize(
                 StringTable::try_string_to_index_or_lookup_existing(
                     isolate,
                     HeapObject::ptr(string.arrow().arrow() as *const HeapObject),
@@ -3767,8 +3249,8 @@ impl StringsTestInternalizeExternalTest {
                 c"!i::HeapLayout::InYoungGeneration(*string)"
             );
         }
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::invoke_major_gc(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, std::ptr::null_mut::<isolate::Isolate>());
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::invoke_major_gc(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
     }
 }
 
@@ -3776,44 +3258,38 @@ pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_strings_test_internalize_external_test_test_info() {
     *STRINGS_TEST_INTERNALIZE_EXTERNAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InternalizeExternal".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1347,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1347,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1347,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1347,
             ),
-            UniquePtrStringsTestInternalizeExternalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalTest>::new_strings_test_internalize_external_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestInternalizeExternalTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestInternalizeExternalTest>,
+                    UniquePtrStringsTestInternalizeExternalTest,
+                >(
+                    TestFactoryImpl::<StringsTestInternalizeExternalTest>::new_strings_test_internalize_external_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3821,26 +3297,13 @@ pub unsafe fn start_strings_test_internalize_external_test_test_info() {
 impl StringsTestInternalizeExternalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_INTERNALIZE_EXTERNAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3876,14 +3339,12 @@ pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestRegress1402187Test {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestRegress1402187Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = isolate::Isolate::factory(isolate);
         // This won't leak; the external string mechanism will call Dispose() on it.
         let resource = rt::new_at(
@@ -3892,11 +3353,12 @@ impl StringsTestRegress1402187Test {
         );
         let fake_hash = Name::create_hash_field_value(4711, HashFieldType::Hash);
         {
-            let _scope = rt::scoped(HandleScope::new(
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                ),
-            ));
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                TestWithPlatform,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+            )));
             // Internalize a string with the same hash to ensure collision.
             let intern = FactoryBase::<Factory>::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
@@ -3915,8 +3377,8 @@ impl StringsTestRegress1402187Test {
             check!(
                 v8_primitive::String::make_external_isolate_external_one_byte_string_resource(
                     Local::<v8_primitive::String>::arrow(&raw const ext_string),
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
+                    WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>
                     ),
                     resource as *mut ExternalOneByteStringResource
                 ),
@@ -3949,7 +3411,7 @@ impl StringsTestRegress1402187Test {
                 c"string->length() == intern->length()"
             );
             isolate::Isolate::string_table(isolate);
-            let _cmp = cmp_eq_impl_usize_2(
+            let _cmp = cmp_eq_impl_usize(
                 StringTable::try_string_to_index_or_lookup_existing(
                     isolate,
                     HeapObject::ptr(string.arrow().arrow() as *const HeapObject),
@@ -3961,8 +3423,8 @@ impl StringsTestRegress1402187Test {
             check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
             check!(is_internalized_string_heap_object(string.deref().base), c"IsInternalizedString(*string)");
         }
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::invoke_major_gc(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, std::ptr::null_mut::<isolate::Isolate>());
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::invoke_major_gc(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
     }
 }
 
@@ -3970,46 +3432,38 @@ pub static STRINGS_TEST_REGRESS1402187_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_strings_test_regress1402187_test_test_info() {
     *STRINGS_TEST_REGRESS1402187_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestRegress1402187Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress1402187".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1376,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1376,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1376,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1376,
             ),
-            UniquePtrStringsTestRegress1402187Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestRegress1402187Test>>(
-                    TestFactoryImplVtable::<StringsTestRegress1402187Test>::new_strings_test_regress1402187_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestRegress1402187Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestRegress1402187Test>,
+                    UniquePtrStringsTestRegress1402187Test,
+                >(
+                    TestFactoryImpl::<StringsTestRegress1402187Test>::new_strings_test_regress1402187_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4020,26 +3474,13 @@ pub static EXT_STRING_CONTENT: rt::Const<[i8; 20]> = rt::Const::new(rt::chars(b"
 impl StringsTestRegress1402187Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_REGRESS1402187_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_REGRESS1402187_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4074,9 +3515,7 @@ pub static STRINGS_TEST_REGRESS1402187_TEST_VTABLE: rt::Const<(rt::VTable<String
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestSliceFromExternalTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestSliceFromExternalTest {
@@ -4084,18 +3523,13 @@ impl StringsTestSliceFromExternalTest {
         if !FlagValues::STRING_SLICES.to_bool() {
             return;
         }
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let mut resource =
             OneByteVectorResource::new(ConstVector::<i8>::with_data(c"abcdefghijklmnopqrstuvwxyz".as_ptr(), 26));
         let string = Factory::new_external_string_from_one_byte(
@@ -4125,7 +3559,10 @@ impl StringsTestSliceFromExternalTest {
         );
         check!(String::is_flat(slice.arrow().arrow().arrow()), c"slice->IsFlat()");
         // This avoids the GC from trying to free stack allocated resources.
-        ExternalString::release_resource_for_testing(cast::<Handle<String>, Handle<ExternalString>, ExternalString, String>(string).arrow().arrow(), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        ExternalString::release_resource_for_testing(
+            cast::<Handle<String>, Handle<ExternalString>, ExternalString, String>(string).arrow().arrow(),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
     }
 }
 
@@ -4133,44 +3570,38 @@ pub static STRINGS_TEST_SLICE_FROM_EXTERNAL_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_strings_test_slice_from_external_test_test_info() {
     *STRINGS_TEST_SLICE_FROM_EXTERNAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestSliceFromExternalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SliceFromExternal".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1419,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1419,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1419,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1419,
             ),
-            UniquePtrStringsTestSliceFromExternalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestSliceFromExternalTest>>(TestFactoryImplVtable::<StringsTestSliceFromExternalTest>::new_strings_test_slice_from_external_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestSliceFromExternalTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestSliceFromExternalTest>,
+                    UniquePtrStringsTestSliceFromExternalTest,
+                >(
+                    TestFactoryImpl::<StringsTestSliceFromExternalTest>::new_strings_test_slice_from_external_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4178,26 +3609,13 @@ pub unsafe fn start_strings_test_slice_from_external_test_test_info() {
 impl StringsTestSliceFromExternalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_SLICE_FROM_EXTERNAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_SLICE_FROM_EXTERNAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4268,15 +3686,13 @@ pub static EXTERNALIZE_DURING_JSON_STRINGIFY_CALLBACK_EXT_STRING_CONTENT: rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestExternalizeDuringJsonStringifyTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestExternalizeDuringJsonStringifyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let global = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
@@ -4310,16 +3726,12 @@ impl StringsTestExternalizeDuringJsonStringifyTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(context_scope = ContextScope::construct(local_context));
-        let stringified = WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::run_js_context(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let stringified = TestWithIsolate::run_js_context(
+            this as *mut TestWithIsolate,
             local_context,
             TEST_BODY_SCRIPT.p() as *const i8,
         );
-        check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<v8_primitive::String>::arrow(&v8_primitive::String::new_from_utf8_literal_with_type::<59, 59>(isolate, rt::literal(b"[{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}]\0"), NewStringType::Normal)) as *const Value, local_context, stringified)), c"v8::String::NewFromUtf8Literal( isolate, R\"([{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}])\") ->Equals(local_context, stringified) .FromJust()");
+        check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<v8_primitive::String>::arrow(&v8_primitive::String::new_from_utf8_literal_with_type::<59, 59>(isolate, rt::literal(b"[{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}]\0"), NewStringType::Normal)) as *const Value, local_context, stringified)), c"v8::String::NewFromUtf8Literal( isolate, R\"([{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}])\") ->Equals(local_context, stringified) .FromJust()");
     }
 }
 
@@ -4327,45 +3739,7 @@ pub static STRINGS_TEST_EXTERNALIZE_DURING_JSON_STRINGIFY_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_strings_test_externalize_during_json_stringify_test_test_info() {
     *STRINGS_TEST_EXTERNALIZE_DURING_JSON_STRINGIFY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestExternalizeDuringJsonStringifyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ExternalizeDuringJsonStringify".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1454,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1454,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1454,
-            ),
-            UniquePtrStringsTestExternalizeDuringJsonStringifyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestExternalizeDuringJsonStringifyTest>>(TestFactoryImplVtable::<StringsTestExternalizeDuringJsonStringifyTest>::new_strings_test_externalize_during_json_stringify_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalizeDuringJsonStringify".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1454)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1454), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1454), UniquePtrStringsTestExternalizeDuringJsonStringifyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestExternalizeDuringJsonStringifyTest>, UniquePtrStringsTestExternalizeDuringJsonStringifyTest>(TestFactoryImpl::<StringsTestExternalizeDuringJsonStringifyTest>::new_strings_test_externalize_during_json_stringify_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4374,26 +3748,13 @@ pub static TEST_BODY_SCRIPT: rt::Const<[i8; 136]> = rt::Const::new(rt::chars(b"\
 impl StringsTestExternalizeDuringJsonStringifyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_EXTERNALIZE_DURING_JSON_STRINGIFY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_EXTERNALIZE_DURING_JSON_STRINGIFY_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4429,9 +3790,7 @@ pub static STRINGS_TEST_EXTERNALIZE_DURING_JSON_STRINGIFY_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestTrivialSliceTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestTrivialSliceTest {
@@ -4441,47 +3800,25 @@ impl StringsTestTrivialSliceTest {
         if !FlagValues::STRING_SLICES.to_bool() {
             return;
         }
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let init: *const i8 = c"var str = 'abcdefghijklmnopqrstuvwxyz';".as_ptr();
         let check: *const i8 = c"str.slice(0,26)".as_ptr();
         let crosscheck: *const i8 = c"str.slice(1,25)".as_ptr();
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            init,
-        );
-        let mut result =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                check,
-            );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, init);
+        let mut result = TestWithIsolate::run_js(this as *mut TestWithIsolate, check);
         check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
         let mut string =
             Utils::open_handle_ptr(v8_primitive::String::cast(Local::<Value>::deref(&raw const result) as *mut Data));
         check!(!is_sliced_string_heap_object(string.deref().base), c"!IsSlicedString(*string)");
         string = Factory::new_sub_string_handle(factory, string, 0, 26);
         check!(!is_sliced_string_heap_object(string.deref().base), c"!IsSlicedString(*string)");
-        result =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                crosscheck,
-            );
+        result = TestWithIsolate::run_js(this as *mut TestWithIsolate, crosscheck);
         check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
         string =
             Utils::open_handle_ptr(v8_primitive::String::cast(Local::<Value>::deref(&raw const result) as *mut Data));
@@ -4501,46 +3838,38 @@ pub static STRINGS_TEST_TRIVIAL_SLICE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_strings_test_trivial_slice_test_test_info() {
     *STRINGS_TEST_TRIVIAL_SLICE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestTrivialSliceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TrivialSlice".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1480,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1480,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1480,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1480,
             ),
-            UniquePtrStringsTestTrivialSliceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestTrivialSliceTest>>(
-                    TestFactoryImplVtable::<StringsTestTrivialSliceTest>::new_strings_test_trivial_slice_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestTrivialSliceTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestTrivialSliceTest>,
+                    UniquePtrStringsTestTrivialSliceTest,
+                >(
+                    TestFactoryImpl::<StringsTestTrivialSliceTest>::new_strings_test_trivial_slice_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4548,26 +3877,13 @@ pub unsafe fn start_strings_test_trivial_slice_test_test_info() {
 impl StringsTestTrivialSliceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_TRIVIAL_SLICE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_TRIVIAL_SLICE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4602,9 +3918,7 @@ pub static STRINGS_TEST_TRIVIAL_SLICE_TEST_VTABLE: rt::Const<(rt::VTable<Strings
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestSliceFromSliceTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestSliceFromSliceTest {
@@ -4614,27 +3928,17 @@ impl StringsTestSliceFromSliceTest {
         if !FlagValues::STRING_SLICES.to_bool() {
             return;
         }
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let init: *const i8 = c"var str = 'abcdefghijklmnopqrstuvwxyz';".as_ptr();
         let slice: *const i8 = c"var slice = ''; slice = str.slice(1,-1); slice".as_ptr();
         let slice_from_slice: *const i8 = c"slice.slice(1,-1);".as_ptr();
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            init,
-        );
-        let mut result =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                slice,
-            );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, init);
+        let mut result = TestWithIsolate::run_js(this as *mut TestWithIsolate, slice);
         check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
         let mut string = Utils::open_direct_handle_string(v8_primitive::String::cast(Local::<Value>::deref(
             &raw const result,
@@ -4657,13 +3961,7 @@ impl StringsTestSliceFromSliceTest {
             ),
             c"0 == strcmp(\"bcdefghijklmnopqrstuvwxy\", string->ToCString().get())"
         );
-        result =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                slice_from_slice,
-            );
+        result = TestWithIsolate::run_js(this as *mut TestWithIsolate, slice_from_slice);
         check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
         string = Utils::open_direct_handle_string(v8_primitive::String::cast(
             Local::<Value>::deref(&raw const result) as *mut Data
@@ -4693,46 +3991,38 @@ pub static STRINGS_TEST_SLICE_FROM_SLICE_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_strings_test_slice_from_slice_test_test_info() {
     *STRINGS_TEST_SLICE_FROM_SLICE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestSliceFromSliceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SliceFromSlice".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1508,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1508,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1508,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1508,
             ),
-            UniquePtrStringsTestSliceFromSliceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestSliceFromSliceTest>>(
-                    TestFactoryImplVtable::<StringsTestSliceFromSliceTest>::new_strings_test_slice_from_slice_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestSliceFromSliceTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestSliceFromSliceTest>,
+                    UniquePtrStringsTestSliceFromSliceTest,
+                >(
+                    TestFactoryImpl::<StringsTestSliceFromSliceTest>::new_strings_test_slice_from_slice_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4740,26 +4030,13 @@ pub unsafe fn start_strings_test_slice_from_slice_test_test_info() {
 impl StringsTestSliceFromSliceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_SLICE_FROM_SLICE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_SLICE_FROM_SLICE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4794,15 +4071,12 @@ pub static STRINGS_TEST_SLICE_FROM_SLICE_TEST_VTABLE: rt::Const<(rt::VTable<Stri
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsUninitializedTestOneByteArrayJoinTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl StringsUninitializedTestOneByteArrayJoinTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrArrayBufferAllocator,
-            allocator = UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator())
-        );
+        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(ArrayBufferAllocator::new_default_allocator()));
         rt::object!(create_params = CreateParams::construct());
         // Set heap limits.
         ResourceConstraints::set_max_young_generation_size_in_bytes(
@@ -4846,60 +4120,19 @@ pub static STRINGS_UNINITIALIZED_TEST_ONE_BYTE_ARRAY_JOIN_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_strings_uninitialized_test_one_byte_array_join_test_test_info() {
     *STRINGS_UNINITIALIZED_TEST_ONE_BYTE_ARRAY_JOIN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsUninitializedTestOneByteArrayJoinTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"OneByteArrayJoin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1535,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1535,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1535,
-            ),
-            UniquePtrStringsUninitializedTestOneByteArrayJoinTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsUninitializedTestOneByteArrayJoinTest>>(TestFactoryImplVtable::<StringsUninitializedTestOneByteArrayJoinTest>::new_strings_uninitialized_test_one_byte_array_join_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneByteArrayJoin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1535)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1535), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1535), UniquePtrStringsUninitializedTestOneByteArrayJoinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsUninitializedTestOneByteArrayJoinTest>, UniquePtrStringsUninitializedTestOneByteArrayJoinTest>(TestFactoryImpl::<StringsUninitializedTestOneByteArrayJoinTest>::new_strings_uninitialized_test_one_byte_array_join_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsUninitializedTestOneByteArrayJoinTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const STRINGS_UNINITIALIZED_TEST_ONE_BYTE_ARRAY_JOIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(STRINGS_UNINITIALIZED_TEST_ONE_BYTE_ARRAY_JOIN_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -4939,58 +4172,59 @@ pub unsafe fn mock_use_counter_callback(isolate: *mut Isolate, feature: UseCount
 }
 
 pub unsafe fn mock_use_counter_callback_plain(p0: *mut Isolate, p1: u32) {
-    mock_use_counter_callback(p0, UseCounterFeature::use_counter_feature(p1))
+    mock_use_counter_callback(p0, UseCounterFeature::from_raw(p1))
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestCountBreakIteratorTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestCountBreakIteratorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
             [0; UseCounterFeature::UseCounterFeatureCount as usize];
         *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
         Isolate::set_use_counter_callback(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             Some(mock_use_counter_callback_plain),
         );
-        check_eq!(0, use_counts[1], c"0 == use_counts[v8::Isolate::kBreakIterator]");
-        let result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"(function() {  if (!this.Intl) return 0;  var iterator = Intl.v8BreakIterator(['en']);  iterator.adoptText('Now is the time');  iterator.next();  return iterator.next();})();".as_ptr());
+        check_eq!(
+            0,
+            use_counts[UseCounterFeature::BreakIterator as usize],
+            c"0 == use_counts[v8::Isolate::kBreakIterator]"
+        );
+        let result = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"(function() {  if (!this.Intl) return 0;  var iterator = Intl.v8BreakIterator(['en']);  iterator.adoptText('Now is the time');  iterator.next();  return iterator.next();})();".as_ptr());
         check!(Value::is_number(Local::<Value>::arrow(&raw const result)), c"result->IsNumber()");
         let uses: i32 =
             if Int32::value(Local::<Int32>::arrow(&MaybeLocal::<Int32>::to_local_checked(&mut Value::to_int32(
                 Local::<Value>::arrow(&raw const result),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
             )))) == 0
             {
                 0
             } else {
                 1
             };
-        check_eq!(uses, use_counts[1], c"uses == use_counts[v8::Isolate::kBreakIterator]");
+        check_eq!(
+            uses,
+            use_counts[UseCounterFeature::BreakIterator as usize],
+            c"uses == use_counts[v8::Isolate::kBreakIterator]"
+        );
         // Make sure GC cleans up the break iterator, so we don't get a memory leak
         // reported by ASAN.
         Isolate::low_memory_notification(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
         );
         *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
@@ -5001,44 +4235,38 @@ pub static STRINGS_TEST_COUNT_BREAK_ITERATOR_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_strings_test_count_break_iterator_test_test_info() {
     *STRINGS_TEST_COUNT_BREAK_ITERATOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestCountBreakIteratorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CountBreakIterator".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1584,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1584,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1584,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1584,
             ),
-            UniquePtrStringsTestCountBreakIteratorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestCountBreakIteratorTest>>(TestFactoryImplVtable::<StringsTestCountBreakIteratorTest>::new_strings_test_count_break_iterator_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestCountBreakIteratorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestCountBreakIteratorTest>,
+                    UniquePtrStringsTestCountBreakIteratorTest,
+                >(
+                    TestFactoryImpl::<StringsTestCountBreakIteratorTest>::new_strings_test_count_break_iterator_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5046,26 +4274,13 @@ pub unsafe fn start_strings_test_count_break_iterator_test_test_info() {
 impl StringsTestCountBreakIteratorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_COUNT_BREAK_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_COUNT_BREAK_ITERATOR_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5101,19 +4316,18 @@ pub static STRINGS_TEST_COUNT_BREAK_ITERATOR_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestStringReplaceAtomTwoByteResultTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestStringReplaceAtomTwoByteResultTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
-        let result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var subject = 'one_byte~only~string~'; var replace = '\x80';            subject.replace(/~/g, replace);  ".as_ptr());
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
+        let result = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var subject = 'one_byte~only~string~'; var replace = '\x80';            subject.replace(/~/g, replace);  ".as_ptr());
         check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
         let string = Utils::open_direct_handle_string(v8_primitive::String::cast(Local::<Value>::deref(
             &raw const result,
@@ -5122,17 +4336,12 @@ impl StringsTestStringReplaceAtomTwoByteResultTest {
             String::is_two_byte_representation(string.arrow().arrow().arrow()),
             c"string->IsTwoByteRepresentation()"
         );
-        let expected = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"one_byte\x80only\x80string\x80".as_ptr());
+        let expected =
+            TestWithIsolate::new_string(this as *mut TestWithIsolate, c"one_byte\x80only\x80string\x80".as_ptr());
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<v8_primitive::String>::arrow(&raw const expected) as *const Value,
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ),
+                TestWithContext::v8_context(this as *const TestWithContext),
                 result
             )),
             c"expected->Equals(v8_context(), result).FromJust()"
@@ -5145,71 +4354,20 @@ pub static STRINGS_TEST_STRING_REPLACE_ATOM_TWO_BYTE_RESULT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_strings_test_string_replace_atom_two_byte_result_test_test_info() {
     *STRINGS_TEST_STRING_REPLACE_ATOM_TWO_BYTE_RESULT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestStringReplaceAtomTwoByteResultTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StringReplaceAtomTwoByteResult".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1608,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1608,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1608,
-            ),
-            UniquePtrStringsTestStringReplaceAtomTwoByteResultTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringReplaceAtomTwoByteResultTest>>(TestFactoryImplVtable::<StringsTestStringReplaceAtomTwoByteResultTest>::new_strings_test_string_replace_atom_two_byte_result_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StringReplaceAtomTwoByteResult".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1608)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1608), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1608), UniquePtrStringsTestStringReplaceAtomTwoByteResultTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestStringReplaceAtomTwoByteResultTest>, UniquePtrStringsTestStringReplaceAtomTwoByteResultTest>(TestFactoryImpl::<StringsTestStringReplaceAtomTwoByteResultTest>::new_strings_test_string_replace_atom_two_byte_result_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestStringReplaceAtomTwoByteResultTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_STRING_REPLACE_ATOM_TWO_BYTE_RESULT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_STRING_REPLACE_ATOM_TWO_BYTE_RESULT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5245,9 +4403,7 @@ pub static STRINGS_TEST_STRING_REPLACE_ATOM_TWO_BYTE_RESULT_TEST_VTABLE: rt::Con
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestIsAsciiTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestIsAsciiTest {
@@ -5264,47 +4420,37 @@ pub static STRINGS_TEST_IS_ASCII_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_strings_test_is_ascii_test_test_info() {
     *STRINGS_TEST_IS_ASCII_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestIsAsciiTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsAscii".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1623,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1623,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1623,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1623,
             ),
-            UniquePtrStringsTestIsAsciiTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestIsAsciiTest>>(TestFactoryImplVtable::<
-                    StringsTestIsAsciiTest,
-                >::new_strings_test_is_ascii_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestIsAsciiTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<StringsTestIsAsciiTest>, UniquePtrStringsTestIsAsciiTest>(
+                        TestFactoryImpl::<StringsTestIsAsciiTest>::new_strings_test_is_ascii_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5312,25 +4458,13 @@ pub unsafe fn start_strings_test_is_ascii_test_test_info() {
 impl StringsTestIsAsciiTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) = &raw const STRINGS_TEST_IS_ASCII_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_IS_ASCII_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5372,7 +4506,7 @@ impl DummyResource {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ExternalStringResource::new() };
-        this.base.base.vptr = &raw const DUMMY_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(DUMMY_RESOURCE_VTABLE);
         this
     }
 
@@ -5437,7 +4571,7 @@ impl DummyOneByteResource {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ExternalOneByteStringResource::new() };
-        this.base.base.vptr = &raw const DUMMY_ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(DUMMY_ONE_BYTE_RESOURCE_VTABLE);
         this
     }
 
@@ -5502,14 +4636,12 @@ pub static DUMMY_ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<DummyOneByteRes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestInvalidExternalStringTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestInvalidExternalStringTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         {
             let _scope = rt::scoped(handles::HandleScope::new(isolate));
             let mut r = DummyOneByteResource::new();
@@ -5547,71 +4679,20 @@ pub static STRINGS_TEST_INVALID_EXTERNAL_STRING_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_strings_test_invalid_external_string_test_test_info() {
     *STRINGS_TEST_INVALID_EXTERNAL_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestInvalidExternalStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidExternalString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1709,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1709,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1709,
-            ),
-            UniquePtrStringsTestInvalidExternalStringTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInvalidExternalStringTest>>(TestFactoryImplVtable::<StringsTestInvalidExternalStringTest>::new_strings_test_invalid_external_string_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1709)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1709), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1709), UniquePtrStringsTestInvalidExternalStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestInvalidExternalStringTest>, UniquePtrStringsTestInvalidExternalStringTest>(TestFactoryImpl::<StringsTestInvalidExternalStringTest>::new_strings_test_invalid_external_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestInvalidExternalStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_INVALID_EXTERNAL_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_INVALID_EXTERNAL_STRING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5647,14 +4728,12 @@ pub static STRINGS_TEST_INVALID_EXTERNAL_STRING_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestStringOOMNewStringFromUtf8Test {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestStringOOMNewStringFromUtf8Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         const { assert!(String::MAX_LENGTH < MAX_INT as u32) };
         let _scope = rt::scoped(handles::HandleScope::new(isolate));
         let mut dummy = rt::room!(UniqueArray<i8>);
@@ -5668,7 +4747,7 @@ impl StringsTestStringOOMNewStringFromUtf8Test {
         rt::check!(
             Factory::new_string_from_utf8(
                 isolate::Isolate::factory(isolate),
-                basic_string_view::<i8, CharTraitsI8>::with_s(
+                string_view::with_s(
                     <UniqueArray<i8>>::begin(&raw const dummy),
                     <UniqueArray<i8>>::size(&raw const dummy)
                 ),
@@ -5693,45 +4772,7 @@ pub static STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_UTF8_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_strings_test_string_oom_new_string_from_utf8_test_test_info() {
     *STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_UTF8_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestStringOOMNewStringFromUtf8Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StringOOMNewStringFromUtf8".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1742,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1742,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1742,
-            ),
-            UniquePtrStringsTestStringOOMNewStringFromUtf8Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringOOMNewStringFromUtf8Test>>(TestFactoryImplVtable::<StringsTestStringOOMNewStringFromUtf8Test>::new_strings_test_string_oom_new_string_from_utf8_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StringOOMNewStringFromUtf8".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1742)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1742), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1742), UniquePtrStringsTestStringOOMNewStringFromUtf8Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestStringOOMNewStringFromUtf8Test>, UniquePtrStringsTestStringOOMNewStringFromUtf8Test>(TestFactoryImpl::<StringsTestStringOOMNewStringFromUtf8Test>::new_strings_test_string_oom_new_string_from_utf8_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5740,26 +4781,13 @@ pub const TEST_BODY_INVALID: i32 = (String::MAX_LENGTH + 1) as i32;
 impl StringsTestStringOOMNewStringFromUtf8Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_UTF8_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_UTF8_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5795,14 +4823,12 @@ pub static STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_UTF8_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestStringOOMNewStringFromOneByteTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestStringOOMNewStringFromOneByteTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         const { assert!(String::MAX_LENGTH < MAX_INT as u32) };
         let _scope = rt::scoped(handles::HandleScope::new(isolate));
         let mut dummy = rt::room!(UniqueArray<u8>);
@@ -5845,45 +4871,7 @@ pub static STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_strings_test_string_oom_new_string_from_one_byte_test_test_info() {
     *STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestStringOOMNewStringFromOneByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StringOOMNewStringFromOneByte".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1743,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1743,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1743,
-            ),
-            UniquePtrStringsTestStringOOMNewStringFromOneByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringOOMNewStringFromOneByteTest>>(TestFactoryImplVtable::<StringsTestStringOOMNewStringFromOneByteTest>::new_strings_test_string_oom_new_string_from_one_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StringOOMNewStringFromOneByte".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1743)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1743), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1743), UniquePtrStringsTestStringOOMNewStringFromOneByteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestStringOOMNewStringFromOneByteTest>, UniquePtrStringsTestStringOOMNewStringFromOneByteTest>(TestFactoryImpl::<StringsTestStringOOMNewStringFromOneByteTest>::new_strings_test_string_oom_new_string_from_one_byte_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5893,26 +4881,13 @@ pub const STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_TEST_BODY_INVALI
 impl StringsTestStringOOMNewStringFromOneByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5948,14 +4923,12 @@ pub static STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_VTABLE: rt::Con
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestFormatMessageTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestFormatMessageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(handles::HandleScope::new(isolate));
         let arg0 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
             isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -5976,10 +4949,7 @@ impl StringsTestFormatMessageTest {
             MessageFormatter::try_format(
                 isolate,
                 MessageTemplate::PropertyNotFunction,
-                vector_of_initializer_list::<DirectHandle<String>>(initializer_list::<DirectHandle<String>> {
-                    __begin: &[arg0, arg1, arg2] as *const [DirectHandle<String>; 3] as *const DirectHandle<String>,
-                    __size: 3,
-                }),
+                vector_of_initializer_list::<DirectHandle<String>>(initializer_list::of(&[arg0, arg1, arg2])),
             )
             .to_handle_checked(),
         );
@@ -5996,46 +4966,38 @@ pub static STRINGS_TEST_FORMAT_MESSAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_strings_test_format_message_test_test_info() {
     *STRINGS_TEST_FORMAT_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestFormatMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FormatMessage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1747,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1747,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1747,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1747,
             ),
-            UniquePtrStringsTestFormatMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestFormatMessageTest>>(
-                    TestFactoryImplVtable::<StringsTestFormatMessageTest>::new_strings_test_format_message_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestFormatMessageTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestFormatMessageTest>,
+                    UniquePtrStringsTestFormatMessageTest,
+                >(
+                    TestFactoryImpl::<StringsTestFormatMessageTest>::new_strings_test_format_message_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6043,26 +5005,13 @@ pub unsafe fn start_strings_test_format_message_test_test_info() {
 impl StringsTestFormatMessageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_FORMAT_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_FORMAT_MESSAGE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -6097,17 +5046,15 @@ pub static STRINGS_TEST_FORMAT_MESSAGE_TEST_VTABLE: rt::Const<(rt::VTable<String
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestRegress609831Test {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestRegress609831Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         {
             let _scope = rt::scoped(handles::HandleScope::new(isolate));
-            let result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"String.fromCharCode(32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32)".as_ptr());
+            let result = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"String.fromCharCode(32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32)".as_ptr());
             check!(
                 is_seq_one_byte_string(
                     Utils::open_direct_handle_data(Local::<Value>::deref(&raw const result) as *const Data)
@@ -6118,7 +5065,7 @@ impl StringsTestRegress609831Test {
         }
         {
             let _scope = rt::scoped(handles::HandleScope::new(isolate));
-            let result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"String.fromCharCode(432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432)".as_ptr());
+            let result = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"String.fromCharCode(432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432)".as_ptr());
             check!(
                 is_seq_two_byte_string(
                     Utils::open_direct_handle_data(Local::<Value>::deref(&raw const result) as *const Data)
@@ -6134,46 +5081,38 @@ pub static STRINGS_TEST_REGRESS609831_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_strings_test_regress609831_test_test_info() {
     *STRINGS_TEST_REGRESS609831_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestRegress609831Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress609831".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1766,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1766,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1766,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1766,
             ),
-            UniquePtrStringsTestRegress609831Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestRegress609831Test>>(
-                    TestFactoryImplVtable::<StringsTestRegress609831Test>::new_strings_test_regress609831_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestRegress609831Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestRegress609831Test>,
+                    UniquePtrStringsTestRegress609831Test,
+                >(
+                    TestFactoryImpl::<StringsTestRegress609831Test>::new_strings_test_regress609831_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6181,26 +5120,13 @@ pub unsafe fn start_strings_test_regress609831_test_test_info() {
 impl StringsTestRegress609831Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_REGRESS609831_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_REGRESS609831_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -6235,53 +5161,34 @@ pub static STRINGS_TEST_REGRESS609831_TEST_VTABLE: rt::Const<(rt::VTable<Strings
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestExternalStringIndexOfTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestExternalStringIndexOfTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let raw_string: *const i8 = c"abcdefghijklmnopqrstuvwxyz".as_ptr();
         let string =
             MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_external_one_byte(
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
                 rt::new_at(
                     rt::operator_new(size_of::<StaticOneByteResource>()) as *mut StaticOneByteResource,
                     StaticOneByteResource::new(raw_string),
                 ) as *mut ExternalOneByteStringResource,
             ));
-        let global = Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::v8_context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        )));
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        let global =
+            Context::global(Local::<Context>::arrow(&TestWithContext::v8_context(this as *const TestWithContext)));
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&raw const global),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"external".as_ptr(),
-            )),
+            TestWithContext::v8_context(this as *const TestWithContext),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"external".as_ptr())),
             Local::<Value>::from_local(string),
         ));
         let mut source: [i8; 22] = const { rt::chars(b"external.indexOf('%')") };
@@ -6291,90 +5198,48 @@ impl StringsTestExternalStringIndexOfTest {
             let result_position = i as i32;
             check_eq!(
                 result_position,
-                Maybe::<i32>::from_just_mut(&mut Value::int32_value(
-                    Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::run_js(
-                        this as *mut WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >,
+                Maybe::<i32>::from_just_move(&mut Value::int32_value(
+                    Local::<Value>::arrow(&TestWithIsolate::run_js(
+                        this as *mut TestWithIsolate,
                         &raw mut source as *const i8
                     )),
-                    WithContextMixinVtable::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::v8_context(
-                        this as *const WithContextMixinVtable<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >
-                    )
+                    TestWithContext::v8_context(this as *const TestWithContext)
                 )),
                 c"result_position == RunJS(source)->Int32Value(v8_context()).FromJust()"
             );
             i += 1;
         }
-        check_eq!(-1, Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"external.indexOf('abcdefghijklmnopqrstuvwxyz%%%%%%')".as_ptr())), WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::v8_context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>))), c"-1 == RunJS(\"external.indexOf('abcdefghijklmnopqrstuvwxyz%%%%%%')\") ->Int32Value(v8_context()) .FromJust()");
+        check_eq!(-1, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"external.indexOf('abcdefghijklmnopqrstuvwxyz%%%%%%')".as_ptr())), TestWithContext::v8_context(this as *const TestWithContext))), c"-1 == RunJS(\"external.indexOf('abcdefghijklmnopqrstuvwxyz%%%%%%')\") ->Int32Value(v8_context()) .FromJust()");
         check_eq!(
             1,
-            Maybe::<i32>::from_just_mut(&mut Value::int32_value(
-                Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::run_js(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+            Maybe::<i32>::from_just_move(&mut Value::int32_value(
+                Local::<Value>::arrow(&TestWithIsolate::run_js(
+                    this as *mut TestWithIsolate,
                     c"external.indexOf('', 1)".as_ptr()
                 )),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )
+                TestWithContext::v8_context(this as *const TestWithContext)
             )),
             c"1 == RunJS(\"external.indexOf('', 1)\")->Int32Value(v8_context()).FromJust()"
         );
         check_eq!(
             -1,
-            Maybe::<i32>::from_just_mut(&mut Value::int32_value(
-                Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::run_js(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+            Maybe::<i32>::from_just_move(&mut Value::int32_value(
+                Local::<Value>::arrow(&TestWithIsolate::run_js(
+                    this as *mut TestWithIsolate,
                     c"external.indexOf('a', 1)".as_ptr()
                 )),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )
+                TestWithContext::v8_context(this as *const TestWithContext)
             )),
             c"-1 == RunJS(\"external.indexOf('a', 1)\")->Int32Value(v8_context()).FromJust()"
         );
         check_eq!(
             -1,
-            Maybe::<i32>::from_just_mut(&mut Value::int32_value(
-                Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::run_js(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+            Maybe::<i32>::from_just_move(&mut Value::int32_value(
+                Local::<Value>::arrow(&TestWithIsolate::run_js(
+                    this as *mut TestWithIsolate,
                     c"external.indexOf('$')".as_ptr()
                 )),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )
+                TestWithContext::v8_context(this as *const TestWithContext)
             )),
             c"-1 == RunJS(\"external.indexOf('$')\")->Int32Value(v8_context()).FromJust()"
         );
@@ -6385,71 +5250,20 @@ pub static STRINGS_TEST_EXTERNAL_STRING_INDEX_OF_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_strings_test_external_string_index_of_test_test_info() {
     *STRINGS_TEST_EXTERNAL_STRING_INDEX_OF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestExternalStringIndexOfTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ExternalStringIndexOf".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1786,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1786,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1786,
-            ),
-            UniquePtrStringsTestExternalStringIndexOfTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestExternalStringIndexOfTest>>(TestFactoryImplVtable::<StringsTestExternalStringIndexOfTest>::new_strings_test_external_string_index_of_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalStringIndexOf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1786)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1786), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1786), UniquePtrStringsTestExternalStringIndexOfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestExternalStringIndexOfTest>, UniquePtrStringsTestExternalStringIndexOfTest>(TestFactoryImpl::<StringsTestExternalStringIndexOfTest>::new_strings_test_external_string_index_of_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestExternalStringIndexOfTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_EXTERNAL_STRING_INDEX_OF_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_EXTERNAL_STRING_INDEX_OF_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -6528,24 +5342,23 @@ pub unsafe fn test_string(isolate: *mut isolate::Isolate, data: *const IndexData
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestHashArrayIndexStringsTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestHashArrayIndexStringsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let seed = HashSeed::from_isolate(isolate);
         // value
         // length
-        let _cmp = cmp_eq_impl_3(
-            BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(
+        let _cmp = cmp_eq_impl_8(
+            BitField::<u32, 2, 30, u32>::decode::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(
                 StringHasher::make_array_index_hash_with_seed(0, 1, seed),
             ),
             Name::hash(
@@ -6559,8 +5372,8 @@ impl StringsTestHashArrayIndexStringsTest {
         rt::check!(_cmp, v8_fatal, c"Name::HashBits::decode(StringHasher::MakeArrayIndexHash( 0 , 1 , seed)) == isolate->factory()->zero_string()->hash()");
         // value
         // length
-        let _cmp = cmp_eq_impl_3(
-            BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(
+        let _cmp = cmp_eq_impl_8(
+            BitField::<u32, 2, 30, u32>::decode::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(
                 StringHasher::make_array_index_hash_with_seed(1, 1, seed),
             ),
             Name::hash(
@@ -6703,71 +5516,20 @@ pub static STRINGS_TEST_HASH_ARRAY_INDEX_STRINGS_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_strings_test_hash_array_index_strings_test_test_info() {
     *STRINGS_TEST_HASH_ARRAY_INDEX_STRINGS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestHashArrayIndexStringsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HashArrayIndexStrings".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1850,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1850,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1850,
-            ),
-            UniquePtrStringsTestHashArrayIndexStringsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestHashArrayIndexStringsTest>>(TestFactoryImplVtable::<StringsTestHashArrayIndexStringsTest>::new_strings_test_hash_array_index_strings_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HashArrayIndexStrings".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1850)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1850), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1850), UniquePtrStringsTestHashArrayIndexStringsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestHashArrayIndexStringsTest>, UniquePtrStringsTestHashArrayIndexStringsTest>(TestFactoryImpl::<StringsTestHashArrayIndexStringsTest>::new_strings_test_hash_array_index_strings_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestHashArrayIndexStringsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_HASH_ARRAY_INDEX_STRINGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_HASH_ARRAY_INDEX_STRINGS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -6803,19 +5565,18 @@ pub static STRINGS_TEST_HASH_ARRAY_INDEX_STRINGS_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestArrayIndexHashRoundTripTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestArrayIndexHashRoundTripTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let seed = HashSeed::from_isolate(isolate);
         let max_value: u32 = (1 << Name::ARRAY_INDEX_VALUE_BITS) - 1;
         let mut value: u32 = 0;
@@ -6833,71 +5594,20 @@ pub static STRINGS_TEST_ARRAY_INDEX_HASH_ROUND_TRIP_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_strings_test_array_index_hash_round_trip_test_test_info() {
     *STRINGS_TEST_ARRAY_INDEX_HASH_ROUND_TRIP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestArrayIndexHashRoundTripTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ArrayIndexHashRoundTrip".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1896,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1896,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1896,
-            ),
-            UniquePtrStringsTestArrayIndexHashRoundTripTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestArrayIndexHashRoundTripTest>>(TestFactoryImplVtable::<StringsTestArrayIndexHashRoundTripTest>::new_strings_test_array_index_hash_round_trip_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayIndexHashRoundTrip".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1896)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1896), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1896), UniquePtrStringsTestArrayIndexHashRoundTripTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestArrayIndexHashRoundTripTest>, UniquePtrStringsTestArrayIndexHashRoundTripTest>(TestFactoryImpl::<StringsTestArrayIndexHashRoundTripTest>::new_strings_test_array_index_hash_round_trip_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestArrayIndexHashRoundTripTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_ARRAY_INDEX_HASH_ROUND_TRIP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_ARRAY_INDEX_HASH_ROUND_TRIP_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -6933,15 +5643,13 @@ pub static STRINGS_TEST_ARRAY_INDEX_HASH_ROUND_TRIP_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestStringEqualsTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestStringEqualsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let foo_str = v8_primitive::String::new_from_utf8_literal_with_type::<4, 4>(
@@ -6994,46 +5702,38 @@ pub static STRINGS_TEST_STRING_EQUALS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_strings_test_string_equals_test_test_info() {
     *STRINGS_TEST_STRING_EQUALS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestStringEqualsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StringEquals".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1913,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1913,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1913,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1913,
             ),
-            UniquePtrStringsTestStringEqualsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringEqualsTest>>(
-                    TestFactoryImplVtable::<StringsTestStringEqualsTest>::new_strings_test_string_equals_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestStringEqualsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringsTestStringEqualsTest>,
+                    UniquePtrStringsTestStringEqualsTest,
+                >(
+                    TestFactoryImpl::<StringsTestStringEqualsTest>::new_strings_test_string_equals_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7041,26 +5741,13 @@ pub unsafe fn start_strings_test_string_equals_test_test_info() {
 impl StringsTestStringEqualsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_STRING_EQUALS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_STRING_EQUALS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -7097,25 +5784,18 @@ pub static STRINGS_TEST_STRING_EQUALS_TEST_VTABLE: rt::Const<(rt::VTable<Strings
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestInternalizeExternalStringTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestInternalizeExternalStringTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         // Create the string.
         let raw_string: *const i8 = c"external".as_ptr();
         let resource = rt::new_at(
@@ -7141,73 +5821,22 @@ pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_strings_test_internalize_external_string_test_test_info() {
     *STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InternalizeExternalString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1949,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1949,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1949,
-            ),
-            UniquePtrStringsTestInternalizeExternalStringTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalStringTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalStringTest>::new_strings_test_internalize_external_string_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizeExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1949)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1949), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1949), UniquePtrStringsTestInternalizeExternalStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestInternalizeExternalStringTest>, UniquePtrStringsTestInternalizeExternalStringTest>(TestFactoryImpl::<StringsTestInternalizeExternalStringTest>::new_strings_test_internalize_external_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestInternalizeExternalStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TEST_VTABLE);
         // Show that it is possible to internalize an external string without a copy, as
         // long as it is not uncached.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -7246,25 +5875,18 @@ pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestInternalizeExternalStringTwoByteTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestInternalizeExternalStringTwoByteTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         // Build the buffer explicitly rather than via a u"..." literal: the
         // first code unit is a non-Latin-1 character (U+4E2D) so the content
         // stays 2-byte and the test exercises the in-place external -> internalized
@@ -7303,45 +5925,7 @@ pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_strings_test_internalize_external_string_two_byte_test_test_info() {
     *STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalStringTwoByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InternalizeExternalStringTwoByte".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1974,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1974,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                1974,
-            ),
-            UniquePtrStringsTestInternalizeExternalStringTwoByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalStringTwoByteTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalStringTwoByteTest>::new_strings_test_internalize_external_string_two_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizeExternalStringTwoByte".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1974)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1974), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 1974), UniquePtrStringsTestInternalizeExternalStringTwoByteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestInternalizeExternalStringTwoByteTest>, UniquePtrStringsTestInternalizeExternalStringTwoByteTest>(TestFactoryImpl::<StringsTestInternalizeExternalStringTwoByteTest>::new_strings_test_internalize_external_string_two_byte_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7357,15 +5941,8 @@ pub const TEST_BODY_LENGTH: usize = 8;
 impl StringsTestInternalizeExternalStringTwoByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_TEST_VTABLE);
         // Show that it is possible to internalize an external string without a copy, as
         // long as it is not uncached. Two byte version with genuine non-Latin-1
         // content; the 2-byte representation is preserved through internalization.
@@ -7373,13 +5950,7 @@ impl StringsTestInternalizeExternalStringTwoByteTest {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -7417,25 +5988,18 @@ pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_TEST_VTABLE: rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestInternalizeExternalStringTwoByteOneByteContentTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestInternalizeExternalStringTwoByteOneByteContentTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let raw_string: *const i8 = c"external".as_ptr();
         let resource = rt::new_at(
             rt::operator_new(size_of::<Resource>()) as *mut Resource,
@@ -7469,44 +6033,41 @@ pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_ONE_BYTE_CONTENT_TE
 
 pub unsafe fn start_strings_test_internalize_external_string_two_byte_one_byte_content_test_test_info() {
     *STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_ONE_BYTE_CONTENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalStringTwoByteOneByteContentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InternalizeExternalStringTwoByteOneByteContent".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2012,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                2012,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2012,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2012,
             ),
-            UniquePtrStringsTestInternalizeExternalStringTwoByteOneByteContentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalStringTwoByteOneByteContentTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalStringTwoByteOneByteContentTest>::new_strings_test_internalize_external_string_two_byte_one_byte_content_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestInternalizeExternalStringTwoByteOneByteContentTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<StringsTestInternalizeExternalStringTwoByteOneByteContentTest>,
+                        UniquePtrStringsTestInternalizeExternalStringTwoByteOneByteContentTest,
+                    >(TestFactoryImpl::<
+                        StringsTestInternalizeExternalStringTwoByteOneByteContentTest,
+                    >::new_strings_test_internalize_external_string_two_byte_one_byte_content_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7514,29 +6075,16 @@ pub unsafe fn start_strings_test_internalize_external_string_two_byte_one_byte_c
 impl StringsTestInternalizeExternalStringTwoByteOneByteContentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_ONE_BYTE_CONTENT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_ONE_BYTE_CONTENT_TEST_VTABLE);
         // An external 2-byte string whose content fits in one byte is canonicalized
         // to a SeqOneByteString during internalization; identity is NOT preserved.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -7583,13 +6131,13 @@ impl UncachedExternalOneByteResource {
     #[inline]
     pub unsafe fn new(data: *const i8) -> Self {
         let mut this = Self { base: ExternalOneByteStringResource::new(), data, length: rt::strlen(data) };
-        this.base.base.vptr = &raw const UNCACHED_EXTERNAL_ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(UNCACHED_EXTERNAL_ONE_BYTE_RESOURCE_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const UNCACHED_EXTERNAL_ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(UNCACHED_EXTERNAL_ONE_BYTE_RESOURCE_VTABLE);
         delete_array_const::<i8>((*this).data);
         ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
     }
@@ -7652,25 +6200,18 @@ pub static UNCACHED_EXTERNAL_ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<Unc
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestInternalizeExternalStringUncachedWithCopyTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestInternalizeExternalStringUncachedWithCopyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         // Create the string.
         let raw_string: *const i8 = c"external".as_ptr();
         let resource = rt::new_at(
@@ -7697,73 +6238,22 @@ pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TEST_TEST
 
 pub unsafe fn start_strings_test_internalize_external_string_uncached_with_copy_test_test_info() {
     *STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InternalizeExternalStringUncachedWithCopy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2053,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                2053,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                2053,
-            ),
-            UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalStringUncachedWithCopyTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalStringUncachedWithCopyTest>::new_strings_test_internalize_external_string_uncached_with_copy_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizeExternalStringUncachedWithCopy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2053)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 2053), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 2053), UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestInternalizeExternalStringUncachedWithCopyTest>, UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTest>(TestFactoryImpl::<StringsTestInternalizeExternalStringUncachedWithCopyTest>::new_strings_test_internalize_external_string_uncached_with_copy_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestInternalizeExternalStringUncachedWithCopyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TEST_VTABLE);
         // Show that we can internalize an external uncached string, by creating a copy.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -7809,7 +6299,7 @@ impl UncachedExternalResource {
     #[inline]
     pub unsafe fn new(data: *const u16) -> Self {
         let mut this = Self { base: ExternalStringResource::new(), data, length: 0 };
-        this.base.base.vptr = &raw const UNCACHED_EXTERNAL_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(UNCACHED_EXTERNAL_RESOURCE_VTABLE);
         while *data.add(this.length) != 0 {
             this.length = this.length.wrapping_add(1);
         }
@@ -7818,7 +6308,7 @@ impl UncachedExternalResource {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const UNCACHED_EXTERNAL_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(UNCACHED_EXTERNAL_RESOURCE_VTABLE);
         delete_array_const::<u16>((*this).data);
         ExternalStringResource::destroy(this as *mut ExternalStringResource);
     }
@@ -7882,25 +6372,18 @@ pub static UNCACHED_EXTERNAL_RESOURCE_VTABLE: rt::Const<(rt::VTable<UncachedExte
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         // Create the string.
         let raw_string: *const i8 = c"external".as_ptr();
         let resource = rt::new_at(
@@ -7928,74 +6411,23 @@ pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TWO_BYTE_
 
 pub unsafe fn start_strings_test_internalize_external_string_uncached_with_copy_two_byte_test_test_info() {
     *STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TWO_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InternalizeExternalStringUncachedWithCopyTwoByte".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2095,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                2095,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                2095,
-            ),
-            UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest>::new_strings_test_internalize_external_string_uncached_with_copy_two_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizeExternalStringUncachedWithCopyTwoByte".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2095)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 2095), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 2095), UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest>, UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest>(TestFactoryImpl::<StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest>::new_strings_test_internalize_external_string_uncached_with_copy_two_byte_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TWO_BYTE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TWO_BYTE_TEST_VTABLE);
         // Show that we can internalize an external uncached string, by creating a copy.
         // Two byte version.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -8035,25 +6467,18 @@ pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TWO_BYTE_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestCheckCachedDataInternalExternalUncachedStringTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestCheckCachedDataInternalExternalUncachedStringTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         // The string needs to be large enough to be externalizable in-place
         // (>= sizeof(UncachedExternalString)), but too small for a cached
         // ExternalString (< sizeof(ExternalString)).
@@ -8071,7 +6496,11 @@ impl StringsTestCheckCachedDataInternalExternalUncachedStringTest {
             OneByteResource::new(str_dup(raw_small), rt::strlen(raw_small)),
         );
         // Check it is external, internalized, and uncached with a cacheable resource.
-        String::make_external_external_one_byte_string_resource(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), string, resource as *mut ExternalOneByteStringResource);
+        String::make_external_external_one_byte_string_resource(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            string,
+            resource as *mut ExternalOneByteStringResource,
+        );
         check!(
             String::is_one_byte_representation(string.arrow().arrow().arrow()),
             c"string->IsOneByteRepresentation()"
@@ -8086,11 +6515,10 @@ impl StringsTestCheckCachedDataInternalExternalUncachedStringTest {
             ExternalString::is_uncached(external_string.arrow().arrow().arrow() as *const ExternalString),
             c"external_string->is_uncached()"
         );
-        let object = ExternalOneByteString::resource(external_string.arrow().arrow().arrow())
-            as *const ExternalStringResourceBase;
-        rt::check!(
-            ((**(object as *const *const ExternalStringResourceBaseVtable)).is_cacheable)(object),
-            v8_fatal,
+        check!(
+            ExternalStringResourceBase::dyn_is_cacheable(ExternalOneByteString::resource(
+                external_string.arrow().arrow().arrow()
+            ) as *const ExternalStringResourceBase),
             c"external_string->resource()->IsCacheable()"
         );
         check_not_null!(
@@ -8099,14 +6527,13 @@ impl StringsTestCheckCachedDataInternalExternalUncachedStringTest {
             )),
             c"(external_string->resource()->cached_data()) != nullptr"
         );
-        let _cmp = cmp_eq_impl_5::<i8>(
+        let _cmp = cmp_eq_impl_3::<i8>(
             ExternalOneByteStringResource::cached_data(ExternalOneByteString::resource(
                 external_string.arrow().arrow().arrow(),
             )),
-            {
-                let object_2 = ExternalOneByteString::resource(external_string.arrow().arrow().arrow());
-                ((**(object_2 as *const *const ExternalOneByteStringResourceVtable)).data)(object_2)
-            },
+            ExternalOneByteStringResource::data(ExternalOneByteString::resource(
+                external_string.arrow().arrow().arrow(),
+            )),
         );
         rt::check!(
             _cmp,
@@ -8121,49 +6548,41 @@ pub static STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TEST
 
 pub unsafe fn start_strings_test_check_cached_data_internal_external_uncached_string_test_test_info() {
     *STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CheckCachedDataInternalExternalUncachedString".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2120,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                2120,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2120,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2120,
             ),
-            UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<StringsTestCheckCachedDataInternalExternalUncachedStringTest>,
-                >(TestFactoryImplVtable::<
-                    StringsTestCheckCachedDataInternalExternalUncachedStringTest,
-                >::new_strings_test_check_cached_data_internal_external_uncached_string_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<StringsTestCheckCachedDataInternalExternalUncachedStringTest>,
+                        UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTest,
+                    >(TestFactoryImpl::<
+                        StringsTestCheckCachedDataInternalExternalUncachedStringTest,
+                    >::new_strings_test_check_cached_data_internal_external_uncached_string_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -8171,29 +6590,16 @@ pub unsafe fn start_strings_test_check_cached_data_internal_external_uncached_st
 impl StringsTestCheckCachedDataInternalExternalUncachedStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TEST_VTABLE);
         // Show that we cache the data pointer for internal, external and uncached
         // strings with cacheable resources through make_external. One byte version.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -8233,25 +6639,18 @@ pub static STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TEST
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let _scope = rt::scoped(HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         // The string needs to be large enough to be externalizable in-place
         // (>= sizeof(UncachedExternalString)), but too small for a cached
         // ExternalString (< sizeof(ExternalString)).
@@ -8270,7 +6669,11 @@ impl StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest {
         let resource =
             rt::new_at(rt::operator_new(size_of::<Resource>()) as *mut Resource, Resource::new(two_byte, len));
         // Check it is external, internalized, and uncached with a cacheable resource.
-        String::make_external(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), string, resource as *mut ExternalStringResource);
+        String::make_external(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            string,
+            resource as *mut ExternalStringResource,
+        );
         check!(
             String::is_two_byte_representation(string.arrow().arrow().arrow()),
             c"string->IsTwoByteRepresentation()"
@@ -8285,11 +6688,10 @@ impl StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest {
             ExternalString::is_uncached(external_string.arrow().arrow().arrow() as *const ExternalString),
             c"external_string->is_uncached()"
         );
-        let object = ExternalTwoByteString::resource(external_string.arrow().arrow().arrow())
-            as *const ExternalStringResourceBase;
-        rt::check!(
-            ((**(object as *const *const ExternalStringResourceBaseVtable)).is_cacheable)(object),
-            v8_fatal,
+        check!(
+            ExternalStringResourceBase::dyn_is_cacheable(ExternalTwoByteString::resource(
+                external_string.arrow().arrow().arrow()
+            ) as *const ExternalStringResourceBase),
             c"external_string->resource()->IsCacheable()"
         );
         check_not_null!(
@@ -8298,14 +6700,11 @@ impl StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest {
             )),
             c"(external_string->resource()->cached_data()) != nullptr"
         );
-        let _cmp = cmp_eq_impl_5::<u16>(
+        let _cmp = cmp_eq_impl_3::<u16>(
             ExternalStringResource::cached_data(ExternalTwoByteString::resource(
                 external_string.arrow().arrow().arrow(),
             )),
-            {
-                let object_2 = ExternalTwoByteString::resource(external_string.arrow().arrow().arrow());
-                ((**(object_2 as *const *const ExternalStringResourceVtable)).data)(object_2)
-            },
+            ExternalStringResource::data(ExternalTwoByteString::resource(external_string.arrow().arrow().arrow())),
         );
         rt::check!(
             _cmp,
@@ -8321,74 +6720,23 @@ pub static STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TWO_
 
 pub unsafe fn start_strings_test_check_cached_data_internal_external_uncached_string_two_byte_test_test_info() {
     *STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TWO_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CheckCachedDataInternalExternalUncachedStringTwoByte".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2153,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                2153,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                2153,
-            ),
-            UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest>>(TestFactoryImplVtable::<StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest>::new_strings_test_check_cached_data_internal_external_uncached_string_two_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckCachedDataInternalExternalUncachedStringTwoByte".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2153)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 2153), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 2153), UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest>, UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest>(TestFactoryImpl::<StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest>::new_strings_test_check_cached_data_internal_external_uncached_string_two_byte_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TWO_BYTE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TWO_BYTE_TEST_VTABLE);
         // Show that we cache the data pointer for internal, external and uncached
         // strings with cacheable resources through make_external. Two byte version.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -8426,7 +6774,7 @@ pub static STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TWO_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest {
@@ -8438,7 +6786,7 @@ impl StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterrupt
         rt::object!(worker_thread = TestBodyWorkerThread::construct(m, cv));
         check!(Thread::start(worker_thread as *mut Thread), c"worker_thread.Start()");
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(m));
+            let _guard = rt::scoped(MutexGuard::new(m));
             if !TestBodyWorkerThread::did_enter_loop(worker_thread) {
                 ConditionVariable::wait(cv, m);
             }
@@ -8454,54 +6802,7 @@ pub static STRINGS_UNINITIALIZED_TEST_CHECK_INTL_SEGMENT_ITERATOR_TERMINATE_EXEC
 pub unsafe fn start_strings_uninitialized_test_check_intl_segment_iterator_terminate_execution_interrupt_test_test_info()
  {
     *STRINGS_UNINITIALIZED_TEST_CHECK_INTL_SEGMENT_ITERATOR_TERMINATE_EXECUTION_INTERRUPT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CheckIntlSegmentIteratorTerminateExecutionInterrupt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2187,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                2187,
-            ),
-            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                2187,
-            ),
-            UniquePtrStringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest,
-                    >::new_strings_uninitialized_test_check_intl_segment_iterator_terminate_execution_interrupt_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckIntlSegmentIteratorTerminateExecutionInterrupt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2187)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 2187), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/strings/strings-unittest.cc".as_ptr(), 2187), UniquePtrStringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest>, UniquePtrStringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest>(TestFactoryImpl::<StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest>::new_strings_uninitialized_test_check_intl_segment_iterator_terminate_execution_interrupt_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8525,7 +6826,7 @@ impl TestBodyWorkerThread {
             this as *mut SandboxableThread,
             &ThreadOptions::with_name(c"WorkerThread".as_ptr(), 0),
         );
-        (*this).base.base.vptr = &raw const TEST_BODY_WORKER_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(TEST_BODY_WORKER_THREAD_VTABLE);
         (*this).did_enter_loop = false;
         (*this).isolate = std::ptr::null_mut::<Isolate>();
         (*this).m = m;
@@ -8534,10 +6835,7 @@ impl TestBodyWorkerThread {
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrArrayBufferAllocator,
-            allocator = UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator())
-        );
+        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(ArrayBufferAllocator::new_default_allocator()));
         rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = allocator.get();
         (*this).isolate = Isolate::make(create_params);
@@ -8590,7 +6888,7 @@ impl TestBodyWorkerThread {
 
     #[inline]
     pub unsafe fn notify_cv(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).m));
+        let _guard = rt::scoped(MutexGuard::new((*this).m));
         ConditionVariable::notify_one((*this).cv);
     }
 
@@ -8607,7 +6905,7 @@ impl TestBodyWorkerThread {
     pub unsafe fn notify_callback(args: *const FunctionCallbackInfo<Value>) {
         let self_ = Self::unwrap(FunctionCallbackInfo::<Value>::data_v2(args).as_value());
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::from_mutex((*self_).m));
+            let _guard = rt::scoped(MutexGuard::from_mutex((*self_).m));
             (*self_).did_enter_loop = true;
         }
         Self::notify_cv(self_);
@@ -8648,18 +6946,14 @@ pub static TEST_BODY_WORKER_THREAD_VTABLE: rt::Const<(rt::VTable<TestBodyWorkerT
 impl StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr =
-            &raw const STRINGS_UNINITIALIZED_TEST_CHECK_INTL_SEGMENT_ITERATOR_TERMINATE_EXECUTION_INTERRUPT_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(
+            STRINGS_UNINITIALIZED_TEST_CHECK_INTL_SEGMENT_ITERATOR_TERMINATE_EXECUTION_INTERRUPT_TEST_VTABLE
+        );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]

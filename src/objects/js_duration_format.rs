@@ -5,32 +5,32 @@
 // From src/objects/js-duration-format-inl.h, src/objects/js-duration-format.cc, src/objects/js-duration-format.h
 
 use crate::imports;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::imports::{
-    adopt_symbols, assign_move_localized_number_formatter, clone_const, constrain_category, construct_6,
-    construct_copy, construct_copy_localized_number_formatter, construct_copy_measure_unit, construct_from_str,
-    construct_from_u16, construct_move_formatted_number, construct_with_locale, create_instance_by_name,
-    create_instance_u_list_formatter_type, destroy_20, format_decimal, format_double, format_int,
+    adopt_symbols, assign_move_localized_number_formatter, clone, constrain_category, construct_6, construct_copy,
+    construct_copy_localized_number_formatter, construct_copy_measure_unit, construct_from_str, construct_from_u16,
+    construct_move_formatted_number, construct_with_locale, create_instance_by_name,
+    create_instance_u_list_formatter_type, dispose_19, format_decimal, format_double, format_int,
     format_strings_to_value, get_day, get_hour, get_microsecond, get_millisecond, get_minute, get_month,
-    get_nanosecond, get_second, get_time_separator_string, get_week, get_year, grouping, grouping_mut, integer_width,
-    locale_mut, min_max_fraction, precision, rounding_mode_mut, rounding_mode_mut_2, scale, set_unicode_keyword_value,
-    sign, to_skeleton, unit, unit_width_mut, zero_fill_to,
+    get_nanosecond, get_second, get_time_separator_string, get_week, get_year, grouping, grouping_move, integer_width,
+    locale_move, min_max_fraction, precision, rounding_mode_move, rounding_mode_move_2, scale,
+    set_unicode_keyword_value, sign, to_skeleton, unit, unit_width_move, zero_fill_to,
 };
 use crate::include::v8_internal::{ICU_LOCALE_TAG, ICU_LOCALIZED_NUMBER_FORMATTER_TAG, KB};
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move};
-use crate::lib::array::{ArrayStringView3, ArrayStringView4, ArrayStringView5, array, to_array_2, to_array_4};
+use crate::include::v8_maybe::{Destroy, Maybe, NULL_MAYBE, just};
+use crate::lib::array::{array, to_array_2, to_array_4};
 use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::{MapStringBasicStringString, __map_iterator, ne};
+use crate::lib::map::{
+    LazySynthThreeWayComparatorStringBasicStringI8, MapIteratorStringConst, MapStringBasicStringString, ne,
+};
 use crate::lib::memory::{
-    UniquePtrListFormatter, UniquePtrLocale, allocator, make_shared, shared_ptr, shared_ptr_shared_ptr_default_delete,
+    allocator, default_delete, make_shared, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
 };
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
-use crate::lib::span::{SpanStringViewBasicStringViewConst, span};
-use crate::lib::string::{CharTraitsI8, basic_string, eq, eq_str};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::span::span;
+use crate::lib::string::{eq, eq_str, string};
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPiece;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
@@ -40,7 +40,7 @@ use crate::lib::third_party::icu::source::i18n::unicode::formattednumber::{Forma
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::{
     ConstrainedFieldPosition, FormattedValue, FormattedValueVtable,
 };
-use crate::lib::third_party::icu::source::i18n::unicode::listformatter::FormattedList;
+use crate::lib::third_party::icu::source::i18n::unicode::listformatter::{FormattedList, ListFormatter};
 use crate::lib::third_party::icu::source::i18n::unicode::measunit::MeasureUnit;
 use crate::lib::third_party::icu::source::i18n::unicode::numberformatter::{
     FractionPrecision, IntegerWidth, LocalizedNumberFormatter, NumberFormatterSettings, Scale,
@@ -57,23 +57,16 @@ use crate::lib::third_party::icu::source::i18n::unicode::unumberformatter::{
 use crate::lib::third_party::icu::source::i18n::unicode::unumberoptions::{
     UNUM_GROUPING_OFF, UNUM_ROUND_DOWN, UNUM_ROUND_HALFUP,
 };
-use crate::lib::tree::{TreeIteratorStringBasicStringConst, __tree_node};
-use crate::lib::utility::PairStringBasicStringConstStringBasicStringConst;
-use crate::lib::vector::{VectorPartAllocator, VectorPartVectorAllocator, VectorStringAllocator, VectorUnicodeString};
-use crate::opaque::ValueTypeStringBasicStringConst;
+use crate::lib::tree::TreeNodeStringConst;
+use crate::lib::vector::{VectorPart, vector};
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_16,
     BIT_FIELD_SHIFT_19, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_22, BIT_FIELD_SHIFT_25, BIT_FIELD_SHIFT_3,
     BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SHIFT_8, BIT_FIELD_SHIFT_9,
-    BitFieldFieldStyle10, BitFieldFieldStyle13, BitFieldFieldStyle16, BitFieldFieldStyle19, BitFieldFieldStyle2,
-    BitFieldFieldStyle22, BitFieldFieldStyle25, BitFieldFieldStyle4, BitFieldFieldStyle6, BitFieldFieldStyle8,
-    BitFieldI32_10_4, BitFieldJSDurationFormatDisplay0, BitFieldJSDurationFormatDisplay1,
-    BitFieldJSDurationFormatDisplay2, BitFieldJSDurationFormatDisplay3, BitFieldJSDurationFormatDisplay4,
-    BitFieldJSDurationFormatDisplay5, BitFieldJSDurationFormatDisplay6, BitFieldJSDurationFormatDisplay7,
-    BitFieldJSDurationFormatDisplay8, BitFieldJSDurationFormatDisplay9, BitFieldJSDurationFormatSeparator,
-    BitFieldJSDurationFormatStyle,
+    BitField,
 };
 use crate::src::base::logging::{check_4, unreachable, v8_fatal};
+use crate::src::builtins::builtins_intl::Make;
 use crate::src::common::globals::{AllocationType, NewJSObjectType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::lib::math::pow_x_rtf80;
@@ -85,15 +78,14 @@ use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::api_callbacks::New;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::intl_objects::{Intl, MatcherOption, ResolvedLocale};
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_display_names::Make;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_number_format::JSNumberFormat;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
@@ -131,7 +123,7 @@ pub enum JSDurationFormatDisplay {
 }
 
 impl JSDurationFormatDisplay {
-    pub const Max: Self = Self::Always;
+    pub const MAX: Self = Self::Always;
 }
 
 #[repr(i32)]
@@ -144,7 +136,7 @@ pub enum JSDurationFormatStyle {
 }
 
 impl JSDurationFormatStyle {
-    pub const Max: Self = Self::Digital;
+    pub const MAX: Self = Self::Digital;
 }
 
 /// To optimize per object memory usage, we use 2 bits
@@ -164,7 +156,7 @@ pub enum JSDurationFormatSeparator {
 }
 
 impl JSDurationFormatSeparator {
-    pub const Max: Self = Self::ArabicDecimalSeparator;
+    pub const MAX: Self = Self::ArabicDecimalSeparator;
 }
 
 /// The ordering of these values is significant, because sub-ranges are
@@ -182,11 +174,11 @@ pub enum FieldStyle {
 }
 
 impl FieldStyle {
-    pub const Style3Max: Self = Self::Narrow;
+    pub const STYLE3_MAX: Self = Self::Narrow;
 
-    pub const Style4Max: Self = Self::Fractional;
+    pub const STYLE4_MAX: Self = Self::Fractional;
 
-    pub const Style5Max: Self = Self::_2Digit;
+    pub const STYLE5_MAX: Self = Self::_2Digit;
 }
 
 #[repr(C)]
@@ -198,113 +190,112 @@ pub struct DisplayFlags {
 impl DisplayFlags {
     #[inline]
     pub unsafe fn with_years_display(self, value: JSDurationFormatDisplay) -> Self {
-        self.base.with_js_duration_format_display::<0, { BitFieldJSDurationFormatDisplay0::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_0 }>(value)
+        self.base.with_js_duration_format_display::<0, { <BitField<JSDurationFormatDisplay, 0, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_0 }>(value)
     }
 
     #[inline]
     pub unsafe fn years_display(self) -> JSDurationFormatDisplay {
-        self.base.get::<JSDurationFormatDisplay, 0, 1, { BitFieldJSDurationFormatDisplay0::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_0 }, 0, 0>()
+        self.base.get::<JSDurationFormatDisplay, 0, 1, { <BitField<JSDurationFormatDisplay, 0, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_0 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn months_display(self) -> JSDurationFormatDisplay {
-        self.base.get::<JSDurationFormatDisplay, 1, 1, { BitFieldJSDurationFormatDisplay1::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_1 }, 0, 0>()
+        self.base.get::<JSDurationFormatDisplay, 1, 1, { <BitField<JSDurationFormatDisplay, 1, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_1 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_months_display(self, value: JSDurationFormatDisplay) -> Self {
-        self.base.with_js_duration_format_display::<1, { BitFieldJSDurationFormatDisplay1::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_1 }>(value)
+        self.base.with_js_duration_format_display::<1, { <BitField<JSDurationFormatDisplay, 1, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_1 }>(value)
     }
 
     #[inline]
     pub unsafe fn weeks_display(self) -> JSDurationFormatDisplay {
-        self.base.get::<JSDurationFormatDisplay, 2, 1, { BitFieldJSDurationFormatDisplay2::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_2 }, 0, 0>()
+        self.base.get::<JSDurationFormatDisplay, 2, 1, { <BitField<JSDurationFormatDisplay, 2, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_2 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_weeks_display(self, value: JSDurationFormatDisplay) -> Self {
-        self.base.with_js_duration_format_display::<2, { BitFieldJSDurationFormatDisplay2::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_2 }>(value)
+        self.base.with_js_duration_format_display::<2, { <BitField<JSDurationFormatDisplay, 2, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_2 }>(value)
     }
 
     #[inline]
     pub unsafe fn days_display(self) -> JSDurationFormatDisplay {
-        self.base.get::<JSDurationFormatDisplay, 3, 1, { BitFieldJSDurationFormatDisplay3::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_3 }, 0, 0>()
+        self.base.get::<JSDurationFormatDisplay, 3, 1, { <BitField<JSDurationFormatDisplay, 3, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_3 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_days_display(self, value: JSDurationFormatDisplay) -> Self {
-        self.base.with_js_duration_format_display::<3, { BitFieldJSDurationFormatDisplay3::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_3 }>(value)
+        self.base.with_js_duration_format_display::<3, { <BitField<JSDurationFormatDisplay, 3, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_3 }>(value)
     }
 
     #[inline]
     pub unsafe fn hours_display(self) -> JSDurationFormatDisplay {
-        self.base.get::<JSDurationFormatDisplay, 4, 1, { BitFieldJSDurationFormatDisplay4::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_4 }, 0, 0>()
+        self.base.get::<JSDurationFormatDisplay, 4, 1, { <BitField<JSDurationFormatDisplay, 4, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_4 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_hours_display(self, value: JSDurationFormatDisplay) -> Self {
-        self.base.with_js_duration_format_display::<4, { BitFieldJSDurationFormatDisplay4::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_4 }>(value)
+        self.base.with_js_duration_format_display::<4, { <BitField<JSDurationFormatDisplay, 4, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_4 }>(value)
     }
 
     #[inline]
     pub unsafe fn minutes_display(self) -> JSDurationFormatDisplay {
-        self.base.get::<JSDurationFormatDisplay, 5, 1, { BitFieldJSDurationFormatDisplay5::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_5 }, 0, 0>()
+        self.base.get::<JSDurationFormatDisplay, 5, 1, { <BitField<JSDurationFormatDisplay, 5, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_5 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_minutes_display(self, value: JSDurationFormatDisplay) -> Self {
-        self.base.with_js_duration_format_display::<5, { BitFieldJSDurationFormatDisplay5::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_5 }>(value)
+        self.base.with_js_duration_format_display::<5, { <BitField<JSDurationFormatDisplay, 5, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_5 }>(value)
     }
 
     #[inline]
     pub unsafe fn seconds_display(self) -> JSDurationFormatDisplay {
-        self.base.get::<JSDurationFormatDisplay, 6, 1, { BitFieldJSDurationFormatDisplay6::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_6 }, 0, 0>()
+        self.base.get::<JSDurationFormatDisplay, 6, 1, { <BitField<JSDurationFormatDisplay, 6, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_6 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_seconds_display(self, value: JSDurationFormatDisplay) -> Self {
-        self.base.with_js_duration_format_display::<6, { BitFieldJSDurationFormatDisplay6::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_6 }>(value)
+        self.base.with_js_duration_format_display::<6, { <BitField<JSDurationFormatDisplay, 6, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_6 }>(value)
     }
 
     #[inline]
     pub unsafe fn milliseconds_display(self) -> JSDurationFormatDisplay {
-        self.base.get::<JSDurationFormatDisplay, 7, 1, { BitFieldJSDurationFormatDisplay7::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_7 }, 0, 0>()
+        self.base.get::<JSDurationFormatDisplay, 7, 1, { <BitField<JSDurationFormatDisplay, 7, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_7 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_milliseconds_display(self, value: JSDurationFormatDisplay) -> Self {
-        self.base.with_js_duration_format_display::<7, { BitFieldJSDurationFormatDisplay7::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_7 }>(value)
+        self.base.with_js_duration_format_display::<7, { <BitField<JSDurationFormatDisplay, 7, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_7 }>(value)
     }
 
     #[inline]
     pub unsafe fn microseconds_display(self) -> JSDurationFormatDisplay {
-        self.base.get::<JSDurationFormatDisplay, 8, 1, { BitFieldJSDurationFormatDisplay8::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_8 }, 0, 0>()
+        self.base.get::<JSDurationFormatDisplay, 8, 1, { <BitField<JSDurationFormatDisplay, 8, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_8 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_microseconds_display(self, value: JSDurationFormatDisplay) -> Self {
-        self.base.with_js_duration_format_display::<8, { BitFieldJSDurationFormatDisplay8::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_8 }>(value)
+        self.base.with_js_duration_format_display::<8, { <BitField<JSDurationFormatDisplay, 8, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_8 }>(value)
     }
 
     #[inline]
     pub unsafe fn nanoseconds_display(self) -> JSDurationFormatDisplay {
-        self.base.get::<JSDurationFormatDisplay, 9, 1, { BitFieldJSDurationFormatDisplay9::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_9 }, 0, 0>()
+        self.base.get::<JSDurationFormatDisplay, 9, 1, { <BitField<JSDurationFormatDisplay, 9, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_9 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_nanoseconds_display(self, value: JSDurationFormatDisplay) -> Self {
-        self.base.with_js_duration_format_display::<9, { BitFieldJSDurationFormatDisplay9::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_9 }>(value)
+        self.base.with_js_duration_format_display::<9, { <BitField<JSDurationFormatDisplay, 9, 1>>::MASK_JS_DURATION_FORMAT_DISPLAY }, { BIT_FIELD_SHIFT_9 }>(value)
     }
 
     #[inline]
     pub unsafe fn fractional_digits(self) -> i32 {
-        self.base.get::<i32, 10, 4, { BitFieldI32_10_4::MASK_I32 }, { BIT_FIELD_SHIFT_10 }, 0, 0>()
+        self.base.get::<i32, 10, 4, { <BitField<i32, 10, 4>>::MASK_I32 }, { BIT_FIELD_SHIFT_10 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_fractional_digits(self, value: i32) -> Self {
-        self.base
-            .with_i32::<10, 4, { BitFieldI32_10_4::MASK_I32 }, { BitFieldI32_10_4::MAX }, { BIT_FIELD_SHIFT_10 }>(value)
+        self.base.with_i32::<10, 4, { <BitField<i32, 10, 4>>::MASK_I32 }, { <BitField<i32, 10, 4>>::MAX }, { BIT_FIELD_SHIFT_10 }>(value)
     }
 }
 
@@ -320,107 +311,133 @@ impl StyleFlags {
 
     #[inline]
     pub unsafe fn with_style(self, value: JSDurationFormatStyle) -> Self {
-        self.base.with::<JSDurationFormatStyle, 0, 2, { BitFieldJSDurationFormatStyle::MASK_JS_DURATION_FORMAT_STYLE }, 0, 0, 0, 0>(value)
+        self.base.with::<JSDurationFormatStyle, 0, 2, { <BitField<JSDurationFormatStyle, 0, 2>>::MASK_JS_DURATION_FORMAT_STYLE }, 0, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn with_years_style(self, value: FieldStyle) -> Self {
-        self.base.with_field_style::<2, 2, { BitFieldFieldStyle2::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_2 }>(value)
+        self.base
+            .with_field_style::<2, 2, { <BitField<FieldStyle, 2, 2>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_2 }>(value)
     }
 
     #[inline]
     pub unsafe fn years_style(self) -> FieldStyle {
-        self.base.get::<FieldStyle, 2, 2, { BitFieldFieldStyle2::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_2 }, 0, 0>()
+        self.base
+            .get::<FieldStyle, 2, 2, { <BitField<FieldStyle, 2, 2>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_2 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn months_style(self) -> FieldStyle {
-        self.base.get::<FieldStyle, 4, 2, { BitFieldFieldStyle4::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_4 }, 0, 0>()
+        self.base
+            .get::<FieldStyle, 4, 2, { <BitField<FieldStyle, 4, 2>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_4 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_months_style(self, value: FieldStyle) -> Self {
-        self.base.with_field_style::<4, 2, { BitFieldFieldStyle4::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_4 }>(value)
+        self.base
+            .with_field_style::<4, 2, { <BitField<FieldStyle, 4, 2>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_4 }>(value)
     }
 
     #[inline]
     pub unsafe fn weeks_style(self) -> FieldStyle {
-        self.base.get::<FieldStyle, 6, 2, { BitFieldFieldStyle6::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_6 }, 0, 0>()
+        self.base
+            .get::<FieldStyle, 6, 2, { <BitField<FieldStyle, 6, 2>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_6 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_weeks_style(self, value: FieldStyle) -> Self {
-        self.base.with_field_style::<6, 2, { BitFieldFieldStyle6::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_6 }>(value)
+        self.base
+            .with_field_style::<6, 2, { <BitField<FieldStyle, 6, 2>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_6 }>(value)
     }
 
     #[inline]
     pub unsafe fn days_style(self) -> FieldStyle {
-        self.base.get::<FieldStyle, 8, 2, { BitFieldFieldStyle8::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_8 }, 0, 0>()
+        self.base
+            .get::<FieldStyle, 8, 2, { <BitField<FieldStyle, 8, 2>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_8 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_days_style(self, value: FieldStyle) -> Self {
-        self.base.with_field_style::<8, 2, { BitFieldFieldStyle8::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_8 }>(value)
+        self.base
+            .with_field_style::<8, 2, { <BitField<FieldStyle, 8, 2>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_8 }>(value)
     }
 
     #[inline]
     pub unsafe fn hours_style(self) -> FieldStyle {
-        self.base.get::<FieldStyle, 10, 3, { BitFieldFieldStyle10::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_10 }, 0, 0>()
+        self.base.get::<FieldStyle, 10, 3, { <BitField<FieldStyle, 10, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_10 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_hours_style(self, value: FieldStyle) -> Self {
-        self.base.with_field_style::<10, 3, { BitFieldFieldStyle10::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_10 }>(value)
+        self.base
+            .with_field_style::<10, 3, { <BitField<FieldStyle, 10, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_10 }>(
+                value,
+            )
     }
 
     #[inline]
     pub unsafe fn minutes_style(self) -> FieldStyle {
-        self.base.get::<FieldStyle, 13, 3, { BitFieldFieldStyle13::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_13 }, 0, 0>()
+        self.base.get::<FieldStyle, 13, 3, { <BitField<FieldStyle, 13, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_13 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_minutes_style(self, value: FieldStyle) -> Self {
-        self.base.with_field_style::<13, 3, { BitFieldFieldStyle13::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_13 }>(value)
+        self.base
+            .with_field_style::<13, 3, { <BitField<FieldStyle, 13, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_13 }>(
+                value,
+            )
     }
 
     #[inline]
     pub unsafe fn seconds_style(self) -> FieldStyle {
-        self.base.get::<FieldStyle, 16, 3, { BitFieldFieldStyle16::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_16 }, 0, 0>()
+        self.base.get::<FieldStyle, 16, 3, { <BitField<FieldStyle, 16, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_16 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_seconds_style(self, value: FieldStyle) -> Self {
-        self.base.with_field_style::<16, 3, { BitFieldFieldStyle16::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_16 }>(value)
+        self.base
+            .with_field_style::<16, 3, { <BitField<FieldStyle, 16, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_16 }>(
+                value,
+            )
     }
 
     #[inline]
     pub unsafe fn milliseconds_style(self) -> FieldStyle {
-        self.base.get::<FieldStyle, 19, 3, { BitFieldFieldStyle19::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_19 }, 0, 0>()
+        self.base.get::<FieldStyle, 19, 3, { <BitField<FieldStyle, 19, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_19 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_milliseconds_style(self, value: FieldStyle) -> Self {
-        self.base.with_field_style::<19, 3, { BitFieldFieldStyle19::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_19 }>(value)
+        self.base
+            .with_field_style::<19, 3, { <BitField<FieldStyle, 19, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_19 }>(
+                value,
+            )
     }
 
     #[inline]
     pub unsafe fn microseconds_style(self) -> FieldStyle {
-        self.base.get::<FieldStyle, 22, 3, { BitFieldFieldStyle22::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_22 }, 0, 0>()
+        self.base.get::<FieldStyle, 22, 3, { <BitField<FieldStyle, 22, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_22 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_microseconds_style(self, value: FieldStyle) -> Self {
-        self.base.with_field_style::<22, 3, { BitFieldFieldStyle22::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_22 }>(value)
+        self.base
+            .with_field_style::<22, 3, { <BitField<FieldStyle, 22, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_22 }>(
+                value,
+            )
     }
 
     #[inline]
     pub unsafe fn nanoseconds_style(self) -> FieldStyle {
-        self.base.get::<FieldStyle, 25, 3, { BitFieldFieldStyle25::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_25 }, 0, 0>()
+        self.base.get::<FieldStyle, 25, 3, { <BitField<FieldStyle, 25, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_25 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_nanoseconds_style(self, value: FieldStyle) -> Self {
-        self.base.with_field_style::<25, 3, { BitFieldFieldStyle25::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_25 }>(value)
+        self.base
+            .with_field_style::<25, 3, { <BitField<FieldStyle, 25, 3>>::MASK_FIELD_STYLE }, { BIT_FIELD_SHIFT_25 }>(
+                value,
+            )
     }
 
     #[inline]
@@ -430,15 +447,15 @@ impl StyleFlags {
 
     #[inline]
     pub unsafe fn with_separator(self, value: JSDurationFormatSeparator) -> Self {
-        self.base.with::<JSDurationFormatSeparator, 28, 2, { BitFieldJSDurationFormatSeparator::MASK_JS_DURATION_FORMAT_SEPARATOR }, 0, 0, 0, 0>(value)
+        self.base.with::<JSDurationFormatSeparator, 28, 2, { <BitField<JSDurationFormatSeparator, 28, 2>>::MASK_JS_DURATION_FORMAT_SEPARATOR }, 0, 0, 0, 0>(value)
     }
 }
 
 impl JSDurationFormatDisplay {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn display(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Auto as i32 || number > Self::Always as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -448,8 +465,8 @@ impl JSDurationFormatDisplay {
 impl JSDurationFormatStyle {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn style(number: i32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Long as i32 || number > Self::Digital as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -459,8 +476,8 @@ impl JSDurationFormatStyle {
 impl JSDurationFormatSeparator {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn separator(number: i32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Colon as i32 || number > Self::ArabicDecimalSeparator as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -470,8 +487,8 @@ impl JSDurationFormatSeparator {
 impl FieldStyle {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn field_style(number: i32) -> Self {
-        if !matches!(number, 0..=6) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Long as i32 || number > Self::Undefined as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -494,15 +511,8 @@ impl StyleFlags {
     pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
 }
 
-impl New<u32> for DisplayFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { DisplayFlags::new(p1) }
-}
-
-impl New<u32> for StyleFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { StyleFlags::new(p1) }
-}
+rt::forward!(DisplayFlags as New<u32>: new(p1: u32) -> Self = Self::new);
+rt::forward!(StyleFlags as New<u32>: new(p1: u32) -> Self = Self::new);
 
 impl JSDurationFormat {
     pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
@@ -793,56 +803,45 @@ pub struct DurationUnitOptions {
     pub display: JSDurationFormatDisplay,
 }
 
-pub static LONG_SHORT_NARROW_STRINGS: rt::Const<ArrayStringView3> = rt::Const::new(ArrayStringView3 {
-    __elems: [
-        basic_string_view::<i8, CharTraitsI8> { __data: c"long".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"short".as_ptr(), __size: 5, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"narrow".as_ptr(), __size: 6, _of: std::marker::PhantomData },
-    ],
+pub static LONG_SHORT_NARROW_STRINGS: rt::Const<array<string_view, 3>> = rt::Const::new(array::<string_view, 3> {
+    __elems: [string_view::of(c"long"), string_view::of(c"short"), string_view::of(c"narrow")],
 });
 
-pub static LONG_SHORT_NARROW_NUMERIC_STRINGS: rt::Const<ArrayStringView4> = rt::Const::new(ArrayStringView4 {
-    __elems: [
-        basic_string_view::<i8, CharTraitsI8> { __data: c"long".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"short".as_ptr(), __size: 5, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"narrow".as_ptr(), __size: 6, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"numeric".as_ptr(), __size: 7, _of: std::marker::PhantomData },
-    ],
-});
+pub static LONG_SHORT_NARROW_NUMERIC_STRINGS: rt::Const<array<string_view, 4>> =
+    rt::Const::new(array::<string_view, 4> {
+        __elems: [
+            string_view::of(c"long"),
+            string_view::of(c"short"),
+            string_view::of(c"narrow"),
+            string_view::of(c"numeric"),
+        ],
+    });
 
-pub static LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS: rt::Const<ArrayStringView5> = rt::Const::new(ArrayStringView5 {
-    __elems: [
-        basic_string_view::<i8, CharTraitsI8> { __data: c"long".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"short".as_ptr(), __size: 5, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"narrow".as_ptr(), __size: 6, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"numeric".as_ptr(), __size: 7, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8> { __data: c"2-digit".as_ptr(), __size: 7, _of: std::marker::PhantomData },
-    ],
-});
+pub static LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS: rt::Const<array<string_view, 5>> =
+    rt::Const::new(array::<string_view, 5> {
+        __elems: [
+            string_view::of(c"long"),
+            string_view::of(c"short"),
+            string_view::of(c"narrow"),
+            string_view::of(c"numeric"),
+            string_view::of(c"2-digit"),
+        ],
+    });
 
 pub static LONG_SHORT_NARROW_ENUMS: rt::Const<initializer_list<FieldStyle>> =
-    rt::Const::new(initializer_list::<FieldStyle> {
-        __begin: LONG_SHORT_NARROW_ENUMS_VALUE.p() as *const FieldStyle,
-        __size: 3,
-    });
+    rt::Const::new(initializer_list::<FieldStyle>::of(LONG_SHORT_NARROW_ENUMS_VALUE.p()));
 
 pub static LONG_SHORT_NARROW_ENUMS_VALUE: rt::Const<[FieldStyle; 3]> =
     rt::Const::new([FieldStyle::Long, FieldStyle::Short, FieldStyle::Narrow]);
 
 pub static LONG_SHORT_NARROW_NUMERIC_ENUMS: rt::Const<initializer_list<FieldStyle>> =
-    rt::Const::new(initializer_list::<FieldStyle> {
-        __begin: LONG_SHORT_NARROW_NUMERIC_ENUMS_VALUE.p() as *const FieldStyle,
-        __size: 4,
-    });
+    rt::Const::new(initializer_list::<FieldStyle>::of(LONG_SHORT_NARROW_NUMERIC_ENUMS_VALUE.p()));
 
 pub static LONG_SHORT_NARROW_NUMERIC_ENUMS_VALUE: rt::Const<[FieldStyle; 4]> =
     rt::Const::new([FieldStyle::Long, FieldStyle::Short, FieldStyle::Narrow, FieldStyle::Numeric]);
 
 pub static LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS: rt::Const<initializer_list<FieldStyle>> =
-    rt::Const::new(initializer_list::<FieldStyle> {
-        __begin: LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS_VALUE.p() as *const FieldStyle,
-        __size: 5,
-    });
+    rt::Const::new(initializer_list::<FieldStyle>::of(LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS_VALUE.p()));
 
 pub static LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS_VALUE: rt::Const<[FieldStyle; 5]> =
     rt::Const::new([FieldStyle::Long, FieldStyle::Short, FieldStyle::Narrow, FieldStyle::Numeric, FieldStyle::_2Digit]);
@@ -854,7 +853,7 @@ pub unsafe fn get_duration_unit_options(
     display_field: DirectHandle<String>,
     options: DirectHandle<JSReceiver>,
     base_style: JSDurationFormatStyle,
-    value_strings: SpanStringViewBasicStringViewConst,
+    value_strings: span<string_view, *const string_view>,
     value_enums: span<FieldStyle, *const FieldStyle>,
     digital_base: FieldStyle,
     prev_style: FieldStyle,
@@ -875,7 +874,7 @@ pub unsafe fn get_duration_unit_options(
         ),
         &raw mut style,
     ) {
-        return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
     }
     // 2. Let displayDefault be "always".
     let mut display_default = JSDurationFormatDisplay::Always;
@@ -944,22 +943,13 @@ pub unsafe fn get_duration_unit_options(
             options,
             display_field,
             method_name,
-            SpanStringViewBasicStringViewConst::from_array_arr::<2>(&to_array_2::<
-                *const [basic_string_view<i8, CharTraitsI8>; 2],
-                basic_string_view<i8, CharTraitsI8>,
-            >(&[
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"auto".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"always".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-            ])),
-            span::<JSDurationFormatDisplay, *const JSDurationFormatDisplay>::from_array_arr::<2>(&array::<
+            span::<string_view, *const string_view>::from_array::<2>(
+                &to_array_2::<*const [string_view; 2], string_view>(&[
+                    string_view::of(c"auto"),
+                    string_view::of(c"always"),
+                ]),
+            ),
+            span::<JSDurationFormatDisplay, *const JSDurationFormatDisplay>::from_array::<2>(&array::<
                 JSDurationFormatDisplay,
                 2,
             > {
@@ -969,7 +959,7 @@ pub unsafe fn get_duration_unit_options(
         ),
         &raw mut display,
     ) {
-        return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
     }
     // 7. If display is "always" and style is "fractional", then
     if matches!(display, JSDurationFormatDisplay::Always) && matches!(style, FieldStyle::Fractional) {
@@ -977,7 +967,7 @@ pub unsafe fn get_duration_unit_options(
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_args_handle_direct_handle::<JSReceiver>(
+                Factory::new_range_error_with_2_args_direct_handle::<JSReceiver>(
                     Isolate::factory(isolate),
                     MessageTemplate::Invalid,
                     FactoryBase::<Factory>::object_string_2::<Isolate>(
@@ -992,7 +982,7 @@ pub unsafe fn get_duration_unit_options(
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+        return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
     }
     // 8. If prevStyle is "fractional", then
     if matches!(prev_style, FieldStyle::Fractional) {
@@ -1002,7 +992,7 @@ pub unsafe fn get_duration_unit_options(
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_range_error_with_args_handle_direct_handle::<JSReceiver>(
+                    Factory::new_range_error_with_2_args_direct_handle::<JSReceiver>(
                         Isolate::factory(isolate),
                         MessageTemplate::Invalid,
                         FactoryBase::<Factory>::object_string_2::<Isolate>(
@@ -1017,7 +1007,7 @@ pub unsafe fn get_duration_unit_options(
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+            return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
         }
     }
     // 7. If prevStyle is "numeric" or "2-digit", then
@@ -1028,7 +1018,7 @@ pub unsafe fn get_duration_unit_options(
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_range_error_with_args_handle_direct_handle::<JSReceiver>(
+                    Factory::new_range_error_with_2_args_direct_handle::<JSReceiver>(
                         Isolate::factory(isolate),
                         MessageTemplate::Invalid,
                         FactoryBase::<Factory>::object_string_2::<Isolate>(
@@ -1043,7 +1033,7 @@ pub unsafe fn get_duration_unit_options(
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return Maybe::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
+            return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
         }
         // b. If unit is "minutes" or "seconds", then
         if matches!(unit, Unit::Minutes | Unit::Seconds) {
@@ -1052,7 +1042,7 @@ pub unsafe fn get_duration_unit_options(
         }
     }
     // 8. Return the Record { [[Style]]: style, [[Display]]: display }.
-    just_move::<DurationUnitOptions>(DurationUnitOptions { style, display })
+    just::<DurationUnitOptions>(DurationUnitOptions { style, display })
 }
 
 pub unsafe fn get_separator(l: *const Locale) -> JSDurationFormatSeparator {
@@ -1092,11 +1082,11 @@ impl JSDurationFormat {
         }
         let factory = Isolate::factory(isolate);
         // 3. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        rt::scoped!(VectorStringAllocator, requested_locales = VectorStringAllocator::new());
+        rt::scoped!(vector<string, allocator<string>>, requested_locales = vector::<string, allocator<string>>::new());
         if {
-            rt::temp!(t, Maybe<VectorStringAllocator>);
+            rt::temp!(t, Maybe<vector<string, allocator<string>>>);
             Intl::canonicalize_locale_list(t.p(), isolate, locales, false);
-            !Maybe::<VectorStringAllocator>::to_string(t.live(), &raw mut requested_locales)
+            !Maybe::<vector<string, allocator<string>>>::to_string(t.live(), &raw mut requested_locales)
         } {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
@@ -1120,10 +1110,10 @@ impl JSDurationFormat {
         // nonterminal, throw a range_error exception.
         // Note: The matching test and throw in Step 7-a is throw inside
         // Intl::get_numbering_system.
-        rt::object!(basic_string<i8>, numbering_system_str = <basic_string<i8>>::construct());
+        rt::scoped!(string, numbering_system_str = string::new());
         let mut get = false;
         if !Maybe::<bool>::to(
-            &Intl::get_numbering_system_isolate(isolate, options, method_name, numbering_system_str),
+            &Intl::get_numbering_system_isolate(isolate, options, method_name, &raw mut numbering_system_str),
             &raw mut get,
         ) {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
@@ -1135,7 +1125,7 @@ impl JSDurationFormat {
         // %DurationFormat%.[[LocaleData]]).
         rt::object!(r = ResolvedLocale::construct());
         if {
-            rt::temp!(t, [basic_string<i8>; 1]);
+            rt::temp!(t, [string; 1]);
             rt::temp!(t_3, SetStringString);
             rt::temp!(t_2, Maybe<ResolvedLocale>);
             Intl::resolve_locale(
@@ -1145,25 +1135,18 @@ impl JSDurationFormat {
                 &raw const requested_locales,
                 matcher,
                 {
-                    SetStringString::construct_with_il_string_2(
+                    SetStringString::construct_with_il(
                         t_3.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p() as *mut basic_string<i8>,
-                                    c"nu".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 1,
-                        },
-                        rt::zeroed!(less<basic_string<i8>>),
+                        initializer_list::<string>::of({
+                            *t.p() = [string::with_s(c"nu".as_ptr(), rt::zeroed!(allocator<i8>))];
+                            t.live()
+                        }),
+                        rt::zeroed!(less<string>),
                     );
                     t_3.live()
                 },
             );
-            !Maybe::<ResolvedLocale>::to_ptr(t_2.live(), r)
+            !Maybe::<ResolvedLocale>::to_ptr_2(t_2.live(), r)
         } {
             Isolate::throw(
                 isolate,
@@ -1181,21 +1164,17 @@ impl JSDurationFormat {
         // 11. Set durationFormat.[[Locale]] to locale.
         // 12. Set durationFormat.[[NumberingSystem]] to r.[[nu]].
         if get {
-            let nu_extension_it =
-                MapStringBasicStringString::find_less::<[i8; 3]>(&raw mut (*r).extensions, rt::literal(b"nu\0"));
-            if ne::<
-                basic_string<i8>,
-                basic_string<i8>,
-                __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
-            >(nu_extension_it, MapStringBasicStringString::end_4(&raw mut (*r).extensions))
-                && !eq(
-                    &raw const (*__map_iterator::<TreeIteratorStringBasicStringConst>::arrow(
-                        &raw const nu_extension_it,
-                    ))
-                    .second,
-                    numbering_system_str,
-                )
-                && Intl::is_valid_numbering_system(numbering_system_str)
+            let nu_extension_it = MapStringBasicStringString::find_mut_less::<
+                [i8; 3],
+                LazySynthThreeWayComparatorStringBasicStringI8,
+            >(&raw mut (*r).extensions, rt::literal(b"nu\0"));
+            if ne::<string, string, TreeNodeStringConst>(
+                nu_extension_it,
+                MapStringBasicStringString::end_mut_2(&raw mut (*r).extensions),
+            ) && !eq(
+                &raw const (*MapIteratorStringConst::arrow(&raw const nu_extension_it)).second,
+                &raw const numbering_system_str,
+            ) && Intl::is_valid_numbering_system(&raw const numbering_system_str)
             {
                 set_unicode_keyword_value(
                     r_locale,
@@ -1209,18 +1188,18 @@ impl JSDurationFormat {
             }
         }
         rt::object!(Locale, icu_locale = construct_copy(r_locale));
-        if get && Intl::is_valid_numbering_system(numbering_system_str) {
+        if get && Intl::is_valid_numbering_system(&raw const numbering_system_str) {
             set_unicode_keyword_value(
                 r_locale,
                 {
                     rt::local!(StringPiece, v = construct_from_str(c"nu".as_ptr()));
                     *v
                 },
-                StringPiece::from_string(numbering_system_str),
+                StringPiece::from_string(&raw const numbering_system_str),
                 &raw mut status,
             );
         }
-        rt::object!(basic_string<i8>, numbering_system = Intl::get_numbering_system(r_locale));
+        rt::object!(string, numbering_system = Intl::get_numbering_system(r_locale));
         let separator = get_separator(r_locale);
         // 13. Let style be ? GetOption(options, "style", "string", « "long", "short",
         // "narrow", "digital" », "long").
@@ -1235,32 +1214,16 @@ impl JSDurationFormat {
                     ),
                 ),
                 method_name,
-                SpanStringViewBasicStringViewConst::from_array_arr::<4>(&to_array_4::<
-                    *const [basic_string_view<i8, CharTraitsI8>; 4],
-                    basic_string_view<i8, CharTraitsI8>,
+                span::<string_view, *const string_view>::from_array::<4>(&to_array_4::<
+                    *const [string_view; 4],
+                    string_view,
                 >(&[
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"long".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"short".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"narrow".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"digital".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"long"),
+                    string_view::of(c"short"),
+                    string_view::of(c"narrow"),
+                    string_view::of(c"digital"),
                 ])),
-                span::<JSDurationFormatStyle, *const JSDurationFormatStyle>::from_array_arr::<4>(&array::<
+                span::<JSDurationFormatStyle, *const JSDurationFormatStyle>::from_array::<4>(&array::<
                     JSDurationFormatStyle,
                     4,
                 > {
@@ -1282,9 +1245,11 @@ impl JSDurationFormat {
         let managed_locale = Managed::<Locale>::from(
             isolate,
             0,
-            <shared_ptr<Locale>>::with_p::<UniquePtrLocale, Locale, shared_ptr_shared_ptr_default_delete<Locale, Locale>>(
-                clone_const(icu_locale),
-            ),
+            <shared_ptr<Locale>>::with_p::<
+                unique_ptr<Locale, default_delete<Locale>>,
+                Locale,
+                shared_ptr_shared_ptr_default_delete<Locale, Locale>,
+            >(clone(icu_locale)),
             AllocationType::Young,
         );
         // 16. Let prevStyle be the empty String.
@@ -1330,7 +1295,7 @@ impl JSDurationFormat {
                 ),
                 options,
                 style,
-                SpanStringViewBasicStringViewConst::from_array_arr::<3>(LONG_SHORT_NARROW_STRINGS.p()),
+                span::<string_view, *const string_view>::from_array::<3>(LONG_SHORT_NARROW_STRINGS.p()),
                 span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
                 FieldStyle::Short,
                 FieldStyle::Undefined,
@@ -1353,7 +1318,7 @@ impl JSDurationFormat {
                 ),
                 options,
                 style,
-                SpanStringViewBasicStringViewConst::from_array_arr::<3>(LONG_SHORT_NARROW_STRINGS.p()),
+                span::<string_view, *const string_view>::from_array::<3>(LONG_SHORT_NARROW_STRINGS.p()),
                 span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
                 FieldStyle::Short,
                 years_option.style,
@@ -1376,7 +1341,7 @@ impl JSDurationFormat {
                 ),
                 options,
                 style,
-                SpanStringViewBasicStringViewConst::from_array_arr::<3>(LONG_SHORT_NARROW_STRINGS.p()),
+                span::<string_view, *const string_view>::from_array::<3>(LONG_SHORT_NARROW_STRINGS.p()),
                 span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
                 FieldStyle::Short,
                 months_option.style,
@@ -1401,7 +1366,7 @@ impl JSDurationFormat {
                 )),
                 options,
                 style,
-                SpanStringViewBasicStringViewConst::from_array_arr::<3>(LONG_SHORT_NARROW_STRINGS.p()),
+                span::<string_view, *const string_view>::from_array::<3>(LONG_SHORT_NARROW_STRINGS.p()),
                 span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
                 FieldStyle::Short,
                 weeks_option.style,
@@ -1424,7 +1389,7 @@ impl JSDurationFormat {
                 ),
                 options,
                 style,
-                SpanStringViewBasicStringViewConst::from_array_arr::<5>(LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS.p()),
+                span::<string_view, *const string_view>::from_array::<5>(LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS.p()),
                 span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS.p()),
                 FieldStyle::Numeric,
                 days_option.style,
@@ -1449,7 +1414,7 @@ impl JSDurationFormat {
                 ),
                 options,
                 style,
-                SpanStringViewBasicStringViewConst::from_array_arr::<5>(LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS.p()),
+                span::<string_view, *const string_view>::from_array::<5>(LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS.p()),
                 span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS.p()),
                 FieldStyle::Numeric,
                 hours_option.style,
@@ -1474,7 +1439,7 @@ impl JSDurationFormat {
                 ),
                 options,
                 style,
-                SpanStringViewBasicStringViewConst::from_array_arr::<5>(LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS.p()),
+                span::<string_view, *const string_view>::from_array::<5>(LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS.p()),
                 span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS.p()),
                 FieldStyle::Numeric,
                 minutes_option.style,
@@ -1501,7 +1466,7 @@ impl JSDurationFormat {
                 ),
                 options,
                 style,
-                SpanStringViewBasicStringViewConst::from_array_arr::<4>(LONG_SHORT_NARROW_NUMERIC_STRINGS.p()),
+                span::<string_view, *const string_view>::from_array::<4>(LONG_SHORT_NARROW_NUMERIC_STRINGS.p()),
                 span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC_ENUMS.p()),
                 FieldStyle::Numeric,
                 seconds_option.style,
@@ -1528,7 +1493,7 @@ impl JSDurationFormat {
                 ),
                 options,
                 style,
-                SpanStringViewBasicStringViewConst::from_array_arr::<4>(LONG_SHORT_NARROW_NUMERIC_STRINGS.p()),
+                span::<string_view, *const string_view>::from_array::<4>(LONG_SHORT_NARROW_NUMERIC_STRINGS.p()),
                 span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC_ENUMS.p()),
                 FieldStyle::Numeric,
                 milliseconds_option.style,
@@ -1553,7 +1518,7 @@ impl JSDurationFormat {
                 ),
                 options,
                 style,
-                SpanStringViewBasicStringViewConst::from_array_arr::<4>(LONG_SHORT_NARROW_NUMERIC_STRINGS.p()),
+                span::<string_view, *const string_view>::from_array::<4>(LONG_SHORT_NARROW_NUMERIC_STRINGS.p()),
                 span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC_ENUMS.p()),
                 FieldStyle::Numeric,
                 microseconds_option.style,
@@ -1584,7 +1549,7 @@ impl JSDurationFormat {
         {
             rt::temp!(t, UnlocalizedNumberFormatter);
             rt::temp!(t_2, UnlocalizedNumberFormatter);
-            rounding_mode_mut_2(
+            rounding_mode_move_2(
                 t_2.p(),
                 {
                     *t.p() = rt::zeroed!(UnlocalizedNumberFormatter);
@@ -1593,16 +1558,16 @@ impl JSDurationFormat {
                 } as *mut NumberFormatterSettings<UnlocalizedNumberFormatter>,
                 UNUM_ROUND_HALFUP,
             );
-            locale_mut(fmt, t_2.live(), icu_locale);
+            locale_move(fmt, t_2.live(), icu_locale);
         }
         let _fmt = rt::guard(fmt);
-        if !<basic_string<i8>>::empty(numbering_system) && !eq_str(numbering_system, c"latn".as_ptr()) {
+        if !string::empty(numbering_system) && !eq_str(numbering_system, c"latn".as_ptr()) {
             {
                 rt::temp!(t, LocalizedNumberFormatter);
                 adopt_symbols(
                     t.p(),
                     fmt as *const NumberFormatterSettings<LocalizedNumberFormatter>,
-                    create_instance_by_name(<basic_string<i8>>::c_str(numbering_system), &raw mut status),
+                    create_instance_by_name(string::c_str(numbering_system), &raw mut status),
                 );
                 assign_move_localized_number_formatter(fmt, t.live());
             }
@@ -1657,18 +1622,7 @@ impl JSDurationFormat {
     }
 }
 
-impl Make for JSDurationFormat {
-    #[inline(always)]
-    unsafe fn make(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        locales: DirectHandle<Object>,
-        input_options: DirectHandle<Object>,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSDurationFormat> {
-        JSDurationFormat::make(isolate, map, locales, input_options, method_name)
-    }
-}
+rt::forward!(JSDurationFormat as Make: make(isolate: *mut Isolate, map: DirectHandle<Map>, locales: DirectHandle<Object>, input_options: DirectHandle<Object>, method_name: *const i8) -> MaybeDirectHandle<JSDurationFormat> = Self::make);
 
 pub unsafe fn style_to_string(isolate: *mut Isolate, style: JSDurationFormatStyle) -> DirectHandle<String> {
     match style {
@@ -1740,9 +1694,9 @@ impl JSDurationFormat {
         ));
         let locale: DirectHandle<String> = {
             rt::temp!(t, ManagedPtr<Locale>);
-            rt::temp!(t_2, Maybe<basic_string<i8>>);
-            rt::temp!(t_3, basic_string<i8>);
-            Maybe::<basic_string<i8>>::from_just_mut_string(t_3.p(), {
+            rt::temp!(t_2, Maybe<string>);
+            rt::temp!(t_3, string);
+            Maybe::<string>::from_just_move_string(t_3.p(), {
                 Intl::to_language_tag(
                     t_2.p(),
                     ManagedPtr::<Locale>::deref({
@@ -1756,7 +1710,7 @@ impl JSDurationFormat {
             });
             DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::c_str(t_3.live()),
+                string::c_str(t_3.live()),
                 AllocationType::Young,
             ))
         };
@@ -1793,7 +1747,7 @@ impl JSDurationFormat {
                     FactoryBase::<Factory>::locale_string::<Isolate>(factory as *mut FactoryBase<Factory>),
                 ),
                 DirectHandle::<Object>::from_direct_handle(locale),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1809,7 +1763,7 @@ impl JSDurationFormat {
                     factory as *mut FactoryBase<Factory>,
                 )),
                 DirectHandle::<Object>::from_direct_handle(numbering_system),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1828,7 +1782,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1846,7 +1800,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::years_style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1866,7 +1820,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::years_display(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1884,7 +1838,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::months_style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1904,7 +1858,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::months_display(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1922,7 +1876,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::weeks_style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1942,7 +1896,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::weeks_display(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1960,7 +1914,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::days_style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1980,7 +1934,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::days_display(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -1998,7 +1952,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::hours_style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2018,7 +1972,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::hours_display(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2036,7 +1990,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::minutes_style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2054,7 +2008,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::minutes_display(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2072,7 +2026,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::seconds_style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2090,7 +2044,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::seconds_display(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2110,7 +2064,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::milliseconds_style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2130,7 +2084,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::milliseconds_display(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2150,7 +2104,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::microseconds_style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2170,7 +2124,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::microseconds_display(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2190,7 +2144,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::nanoseconds_style(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2208,7 +2162,7 @@ impl JSDurationFormat {
                     isolate,
                     Self::nanoseconds_display(format.arrow().arrow().arrow()),
                 )),
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
@@ -2235,7 +2189,7 @@ impl JSDurationFormat {
                         ),
                     ),
                     DirectHandle::<Object>::from_direct_handle_smi(fractional_digits_obj),
-                    just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                    just::<ShouldThrow>(ShouldThrow::DontThrow),
                 ),
                 &raw mut created,
             ) {
@@ -2260,34 +2214,27 @@ pub unsafe fn to_u_number_unit_width(style: FieldStyle) -> UNumberUnitWidth {
 #[derive(Clone, Copy)]
 pub struct Part {
     pub part_type: PartType,
-    pub type_: basic_string<i8>,
+    pub type_: string,
     pub formatted: FormattedNumber,
 }
 
 impl Part {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).part_type = (*p1).part_type;
-        <basic_string<i8>>::construct_move(&raw mut (*this).type_, &raw mut (*p1).type_);
-        construct_move_formatted_number(&raw mut (*this).formatted, &raw mut (*p1).formatted);
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).part_type = (*other).part_type;
+        (*this).type_ = string::new_move(&raw mut (*other).type_);
+        construct_move_formatted_number(&raw mut (*this).formatted, &raw mut (*other).formatted);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        destroy_20(&raw mut (*this).formatted);
-        <basic_string<i8>>::destroy(&raw mut (*this).type_);
+        dispose_19(&raw mut (*this).formatted);
+        string::destroy(&raw mut (*this).type_);
     }
 }
 
-impl ConstructCopy<*mut Part, 0, (), (), (), (), (), (), (), (), (), (), 0> for Part {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { Part::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for Part {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Part::destroy(this) }
-}
+rt::forward!(Part as ConstructMove<*mut Part, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(Part as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -2318,8 +2265,8 @@ pub unsafe fn output(
     mut display_negative_sign: bool,
     negative_duration: bool,
     separator: JSDurationFormatSeparator,
-    parts: *mut VectorPartVectorAllocator,
-    strings: *mut VectorUnicodeString,
+    parts: *mut VectorPart,
+    strings: *mut vector<UnicodeString, allocator<UnicodeString>>,
 ) -> bool {
     rt::object!(LocalizedNumberFormatter, nf_opts = construct_copy_localized_number_formatter(fmt));
     // i. If displayNegativeSign is true, then
@@ -2351,8 +2298,8 @@ pub unsafe fn formatted_to_parts(
     add_to_last: bool,
     display_negative_sign: bool,
     separator: JSDurationFormatSeparator,
-    parts: *mut VectorPartVectorAllocator,
-    strings: *mut VectorUnicodeString,
+    parts: *mut VectorPart,
+    strings: *mut vector<UnicodeString, allocator<UnicodeString>>,
 ) -> bool {
     let mut status = U_ZERO_ERROR;
     rt::local!(unit_string, UnicodeString);
@@ -2360,29 +2307,35 @@ pub unsafe fn formatted_to_parts(
     let _unit_string = rt::guard(unit_string);
     let mut p = rt::room!(Part);
     p.part_type = PartType::Formatted;
-    <basic_string<i8>>::construct_with_s(&raw mut p.type_, type_, rt::zeroed!(allocator<i8>));
+    p.type_ = string::with_s(type_, rt::zeroed!(allocator<i8>));
     construct_move_formatted_number(&raw mut p.formatted, formatted);
     let _p = rt::guard(&raw mut p);
-    if add_to_last && !VectorUnicodeString::empty(strings) {
-        UnicodeString::append(VectorUnicodeString::back(strings), separator_to_char(separator));
-        UnicodeString::add_assign_unicode_string(VectorUnicodeString::back(strings), unit_string);
+    if add_to_last && !vector::<UnicodeString, allocator<UnicodeString>>::empty(strings) {
+        UnicodeString::append(
+            vector::<UnicodeString, allocator<UnicodeString>>::back_mut(strings),
+            separator_to_char(separator),
+        );
+        UnicodeString::add_assign_unicode_string(
+            vector::<UnicodeString, allocator<UnicodeString>>::back_mut(strings),
+            unit_string,
+        );
         if !parts.is_null() {
             rt::scoped!(FormattedNumber, dummy = FormattedNumber::new());
             let mut s = rt::room!(Part);
             s.part_type = PartType::Separator;
-            <basic_string<i8>>::construct(&raw mut s.type_);
+            s.type_ = string::new();
             construct_move_formatted_number(&raw mut s.formatted, &raw mut dummy);
             let _s = rt::guard(&raw mut s);
-            VectorPartAllocator::push_back_move_move_3(VectorPartVectorAllocator::back(parts), &raw mut s);
-            VectorPartAllocator::push_back_move_move_3(VectorPartVectorAllocator::back(parts), &raw mut p);
+            vector::<Part, allocator<Part>>::push_back_move_2(VectorPart::back_mut(parts), &raw mut s);
+            vector::<Part, allocator<Part>>::push_back_move_2(VectorPart::back_mut(parts), &raw mut p);
         }
         return display_negative_sign;
     }
-    VectorUnicodeString::push_back_unicode_string(strings, unit_string);
+    vector::<UnicodeString, allocator<UnicodeString>>::push_back_copy_unicode_string(strings, unit_string);
     if !parts.is_null() {
-        rt::scoped!(VectorPartAllocator, v = VectorPartAllocator::new());
-        VectorPartAllocator::push_back_move_move_3(&raw mut v, &raw mut p);
-        VectorPartVectorAllocator::push_back_move(parts, &raw mut v);
+        rt::scoped!(vector<Part, allocator<Part>>, v = vector::<Part, allocator<Part>>::new());
+        vector::<Part, allocator<Part>>::push_back_move_2(&raw mut v, &raw mut p);
+        VectorPart::push_back(parts, &raw mut v);
     }
     display_negative_sign
 }
@@ -2396,8 +2349,8 @@ pub unsafe fn output_long_short_or_narrow(
     display_negative_sign: bool,
     negative_duration: bool,
     separator: JSDurationFormatSeparator,
-    parts: *mut VectorPartVectorAllocator,
-    strings: *mut VectorUnicodeString,
+    parts: *mut VectorPart,
+    strings: *mut vector<UnicodeString, allocator<UnicodeString>>,
 ) -> bool {
     if value == 0.0 && matches!(display, JSDurationFormatDisplay::Auto) {
         return display_negative_sign;
@@ -2416,8 +2369,8 @@ pub unsafe fn output_long_short_narrow_or_numeric(
     display_negative_sign: bool,
     negative_duration: bool,
     separator: JSDurationFormatSeparator,
-    parts: *mut VectorPartVectorAllocator,
-    strings: *mut VectorUnicodeString,
+    parts: *mut VectorPart,
+    strings: *mut vector<UnicodeString, allocator<UnicodeString>>,
 ) -> bool {
     if value == 0.0 && matches!(display, JSDurationFormatDisplay::Auto) {
         return display_negative_sign;
@@ -2442,7 +2395,7 @@ pub unsafe fn output_long_short_narrow_or_numeric(
     {
         rt::temp!(t, LocalizedNumberFormatter);
         rt::temp!(t_2, LocalizedNumberFormatter);
-        unit_width_mut(
+        unit_width_move(
             t_2.p(),
             {
                 imports::unit(t.p(), fmt as *const NumberFormatterSettings<LocalizedNumberFormatter>, unit);
@@ -2481,8 +2434,8 @@ pub unsafe fn output_fractional(
     mut display_negative_sign: bool,
     negative_duration: bool,
     separator: JSDurationFormatSeparator,
-    parts: *mut VectorPartVectorAllocator,
-    strings: *mut VectorUnicodeString,
+    parts: *mut VectorPart,
+    strings: *mut vector<UnicodeString, allocator<UnicodeString>>,
 ) {
     // k. If value is not 0 or display is not "auto" or displayRequired is "true",
     // then
@@ -2509,7 +2462,7 @@ pub unsafe fn output_fractional(
                 let mut t = rt::room!(IntegerWidth);
                 rt::temp!(t_3, LocalizedNumberFormatter);
                 rt::temp!(t_2, LocalizedNumberFormatter);
-                grouping_mut(
+                grouping_move(
                     t_2.p(),
                     {
                         integer_width(t_3.p(), nf_opts as *const NumberFormatterSettings<LocalizedNumberFormatter>, {
@@ -2536,7 +2489,7 @@ pub unsafe fn output_fractional(
             {
                 rt::temp!(t, LocalizedNumberFormatter);
                 rt::temp!(t_2, LocalizedNumberFormatter);
-                unit_width_mut(
+                unit_width_move(
                     t_2.p(),
                     {
                         imports::unit(t.p(), nf_opts as *const NumberFormatterSettings<LocalizedNumberFormatter>, unit);
@@ -2574,25 +2527,21 @@ pub unsafe fn output_fractional(
         formatted_to_parts(type_, formatted, add_to_last, display_negative_sign, separator, parts, strings);
     } else {
         rt::object!(
-            basic_string<i8>,
+            string,
             fraction = to_string_isize(if nanoseconds < 0 { nanoseconds.wrapping_neg() } else { nanoseconds })
         );
-        rt::object!(basic_string<i8>, digits = to_string_isize(integer));
+        rt::object!(string, digits = to_string_isize(integer));
         // add padding '0' to form total powerOfTen digits after '.'.
-        if (<basic_string<i8>>::length(fraction) as i32) < power_of_ten {
-            <basic_string<i8>>::append_usize(
-                digits,
-                (power_of_ten as usize).wrapping_sub(<basic_string<i8>>::length(fraction)),
-                b'0' as i8,
-            );
+        if (string::length(fraction) as i32) < power_of_ten {
+            string::append_usize(digits, (power_of_ten as usize).wrapping_sub(string::length(fraction)), b'0' as i8);
         }
-        <basic_string<i8>>::append(digits, fraction);
+        string::append(digits, fraction);
         rt::object!(
             FormattedNumber,
             formatted = format_decimal(
                 nf_opts,
                 {
-                    rt::local!(StringPiece, v = construct_from_str(<basic_string<i8>>::c_str(digits)));
+                    rt::local!(StringPiece, v = construct_from_str(string::c_str(digits)));
                     *v
                 },
                 &raw mut status
@@ -2615,8 +2564,8 @@ pub unsafe fn output_long_short_narrow_numeric_or2_digit(
     display_negative_sign: bool,
     negative_duration: bool,
     separator: JSDurationFormatSeparator,
-    parts: *mut VectorPartVectorAllocator,
-    strings: *mut VectorUnicodeString,
+    parts: *mut VectorPart,
+    strings: *mut vector<UnicodeString, allocator<UnicodeString>>,
 ) -> bool {
     // k. If value is not 0 or display is not "auto" or displayRequired is "true",
     // then
@@ -2626,7 +2575,7 @@ pub unsafe fn output_long_short_narrow_numeric_or2_digit(
                 let mut t = rt::room!(IntegerWidth);
                 rt::temp!(t_2, LocalizedNumberFormatter);
                 rt::temp!(t_3, LocalizedNumberFormatter);
-                grouping_mut(
+                grouping_move(
                     t_3.p(),
                     {
                         integer_width(t_2.p(), fmt as *const NumberFormatterSettings<LocalizedNumberFormatter>, {
@@ -2708,8 +2657,8 @@ pub unsafe fn duration_record_to_list_of_formatted_number(
     df: DirectHandle<JSDurationFormat>,
     fmt: *const LocalizedNumberFormatter,
     record: *const DurationRecord,
-    parts: *mut VectorPartVectorAllocator,
-    strings: *mut VectorUnicodeString,
+    parts: *mut VectorPart,
+    strings: *mut vector<UnicodeString, allocator<UnicodeString>>,
 ) {
     let separator = JSDurationFormat::separator(df.arrow().arrow().arrow());
     // 4. Let displayNegativeSign be true.
@@ -2724,7 +2673,7 @@ pub unsafe fn duration_record_to_list_of_formatted_number(
             (*record).years,
             JSDurationFormat::years_display(df.arrow().arrow().arrow()),
             {
-                unit_width_mut(
+                unit_width_move(
                     t_3.p(),
                     {
                         unit(t_2.p(), fmt as *const NumberFormatterSettings<LocalizedNumberFormatter>, {
@@ -2754,7 +2703,7 @@ pub unsafe fn duration_record_to_list_of_formatted_number(
             (*record).months,
             JSDurationFormat::months_display(df.arrow().arrow().arrow()),
             {
-                unit_width_mut(
+                unit_width_move(
                     t_3.p(),
                     {
                         unit(t_2.p(), fmt as *const NumberFormatterSettings<LocalizedNumberFormatter>, {
@@ -2784,7 +2733,7 @@ pub unsafe fn duration_record_to_list_of_formatted_number(
             (*record).weeks,
             JSDurationFormat::weeks_display(df.arrow().arrow().arrow()),
             {
-                unit_width_mut(
+                unit_width_move(
                     t_3.p(),
                     {
                         unit(t_2.p(), fmt as *const NumberFormatterSettings<LocalizedNumberFormatter>, {
@@ -2814,7 +2763,7 @@ pub unsafe fn duration_record_to_list_of_formatted_number(
             (*record).time_duration.days,
             JSDurationFormat::days_display(df.arrow().arrow().arrow()),
             {
-                unit_width_mut(
+                unit_width_move(
                     t_3.p(),
                     {
                         unit(t_2.p(), fmt as *const NumberFormatterSettings<LocalizedNumberFormatter>, {
@@ -2910,7 +2859,7 @@ pub unsafe fn duration_record_to_list_of_formatted_number(
             t = rt::same_bytes(min_max_fraction(minimum_fraction_digits, maximum_fraction_digits));
             &raw const t.base
         });
-        rounding_mode_mut(
+        rounding_mode_move(
             nf_ops,
             t_2.live() as *mut NumberFormatterSettings<LocalizedNumberFormatter>,
             UNUM_ROUND_DOWN,
@@ -3100,15 +3049,6 @@ pub unsafe fn style_to_width(style: JSDurationFormatStyle) -> UListFormatterWidt
     }
 }
 
-pub trait PartitionDurationFormatPattern<T>: Sized {
-    unsafe fn partition_duration_format_pattern(
-        isolate: *mut Isolate,
-        df: DirectHandle<JSDurationFormat>,
-        record: *const DurationRecord,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<T>;
-}
-
 /// The last two arguments passed to the  Format function is only needed
 /// for Format function to output detail structure and not needed if the
 /// Format only needs to output a String.
@@ -3138,18 +3078,10 @@ pub unsafe fn partition_duration_format_pattern_js_array(
             .0
         ))
     );
-    rt::scoped!(
-        UniquePtrListFormatter,
-        formatter = UniquePtrListFormatter::with_p(create_instance_u_list_formatter_type(
-            icu_locale,
-            type_,
-            list_style,
-            &raw mut status
-        ))
-    );
-    rt::scoped!(VectorPartVectorAllocator, list = VectorPartVectorAllocator::new());
+    rt::scoped!(unique_ptr<ListFormatter, default_delete<ListFormatter>>, formatter = unique_ptr::<ListFormatter, default_delete<ListFormatter>>::with_p(create_instance_u_list_formatter_type(icu_locale, type_, list_style, &raw mut status)));
+    rt::scoped!(VectorPart, list = VectorPart::new());
     let parts = &raw mut list;
-    rt::scoped!(VectorUnicodeString, string_list = VectorUnicodeString::new());
+    rt::scoped!(vector<UnicodeString, allocator<UnicodeString>>, string_list = vector::<UnicodeString, allocator<UnicodeString>>::new());
     duration_record_to_list_of_formatted_number(
         df,
         ManagedPtr::<LocalizedNumberFormatter>::deref(
@@ -3166,8 +3098,8 @@ pub unsafe fn partition_duration_format_pattern_js_array(
         FormattedList,
         formatted = format_strings_to_value(
             formatter.arrow(),
-            VectorUnicodeString::data(&raw mut string_list),
-            VectorUnicodeString::size(&raw const string_list) as i32,
+            vector::<UnicodeString, allocator<UnicodeString>>::data_mut(&raw mut string_list),
+            vector::<UnicodeString, allocator<UnicodeString>>::size(&raw const string_list) as i32,
             &raw mut status
         )
     );
@@ -3205,18 +3137,10 @@ pub unsafe fn partition_duration_format_pattern_string(
             .0
         ))
     );
-    rt::scoped!(
-        UniquePtrListFormatter,
-        formatter = UniquePtrListFormatter::with_p(create_instance_u_list_formatter_type(
-            icu_locale,
-            type_,
-            list_style,
-            &raw mut status
-        ))
-    );
-    rt::scoped!(VectorPartVectorAllocator, list = VectorPartVectorAllocator::new());
-    let parts: *mut VectorPartVectorAllocator = std::ptr::null_mut::<VectorPartVectorAllocator>();
-    rt::scoped!(VectorUnicodeString, string_list = VectorUnicodeString::new());
+    rt::scoped!(unique_ptr<ListFormatter, default_delete<ListFormatter>>, formatter = unique_ptr::<ListFormatter, default_delete<ListFormatter>>::with_p(create_instance_u_list_formatter_type(icu_locale, type_, list_style, &raw mut status)));
+    rt::scoped!(VectorPart, list = VectorPart::new());
+    let parts: *mut VectorPart = std::ptr::null_mut::<VectorPart>();
+    rt::scoped!(vector<UnicodeString, allocator<UnicodeString>>, string_list = vector::<UnicodeString, allocator<UnicodeString>>::new());
     duration_record_to_list_of_formatted_number(
         df,
         ManagedPtr::<LocalizedNumberFormatter>::deref(
@@ -3233,8 +3157,8 @@ pub unsafe fn partition_duration_format_pattern_string(
         FormattedList,
         formatted = format_strings_to_value(
             formatter.arrow(),
-            VectorUnicodeString::data(&raw mut string_list),
-            VectorUnicodeString::size(&raw const string_list) as i32,
+            vector::<UnicodeString, allocator<UnicodeString>>::data_mut(&raw mut string_list),
+            vector::<UnicodeString, allocator<UnicodeString>>::size(&raw const string_list) as i32,
             &raw mut status
         )
     );
@@ -3246,28 +3170,16 @@ pub unsafe fn partition_duration_format_pattern_string(
     )
 }
 
-impl PartitionDurationFormatPattern<JSArray> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn partition_duration_format_pattern(
-        isolate: Self,
-        df: DirectHandle<JSDurationFormat>,
-        record: *const DurationRecord,
-        method_name: *const i8,
-    ) -> MaybeDirectHandle<JSArray> {
-        partition_duration_format_pattern_js_array(isolate, df, record, method_name)
-    }
-}
+rt::forward!(*mut Isolate as PartitionDurationFormatPattern<JSArray>: partition_duration_format_pattern(isolate: Self, df: DirectHandle<JSDurationFormat>, record: *const DurationRecord, method_name: *const i8) -> MaybeDirectHandle<JSArray> = partition_duration_format_pattern_js_array);
+rt::forward!(*mut Isolate as PartitionDurationFormatPattern<String>: partition_duration_format_pattern(isolate: Self, df: DirectHandle<JSDurationFormat>, record: *const DurationRecord, method_name: *const i8) -> MaybeDirectHandle<String> = partition_duration_format_pattern_string);
 
-impl PartitionDurationFormatPattern<String> for *mut Isolate {
-    #[inline(always)]
+pub trait PartitionDurationFormatPattern<T>: Sized {
     unsafe fn partition_duration_format_pattern(
-        isolate: Self,
+        isolate: *mut Isolate,
         df: DirectHandle<JSDurationFormat>,
         record: *const DurationRecord,
         method_name: *const i8,
-    ) -> MaybeDirectHandle<String> {
-        partition_duration_format_pattern_string(isolate, df, record, method_name)
-    }
+    ) -> MaybeDirectHandle<T>;
 }
 
 pub unsafe fn format_common<T: Copy>(
@@ -3283,7 +3195,7 @@ where
     // 2. Perform ? RequireInternalSlot(df, [[InitializedDurationFormat]]).
     let mut record = rt::room!(DurationRecord);
     // 3. Let duration be ?ToTemporalDuration(durationLike).
-    if !Maybe::<DurationRecord>::to_ptr_2(
+    if !Maybe::<DurationRecord>::to_ptr(
         &to_temporal_duration_as_record(isolate, duration, method_name),
         &raw mut record,
     ) {
@@ -3301,7 +3213,7 @@ where
 pub unsafe fn formatted_to_string(
     isolate: *mut Isolate,
     formatted: *const FormattedValue,
-    parts: *const VectorPartVectorAllocator,
+    parts: *const VectorPart,
     p4: JSDurationFormatSeparator,
 ) -> MaybeDirectHandle<String> {
     Intl::formatted_to_string(isolate, formatted)
@@ -3310,7 +3222,7 @@ pub unsafe fn formatted_to_string(
 pub unsafe fn formatted_list_to_js_array(
     isolate: *mut Isolate,
     formatted: *const FormattedValue,
-    parts: *const VectorPartVectorAllocator,
+    parts: *const VectorPart,
     separator: JSDurationFormatSeparator,
 ) -> MaybeDirectHandle<JSArray> {
     let factory = Isolate::factory(isolate);
@@ -3332,9 +3244,12 @@ pub unsafe fn formatted_list_to_js_array(
         && u_success(status) != 0
     {
         if ConstrainedFieldPosition::get_field(cfpos) == ULISTFMT_ELEMENT_FIELD as i32 {
-            let range = VectorPartVectorAllocator::at_const(parts, part_index as usize);
+            let range = VectorPart::at(parts, part_index as usize);
             part_index = part_index.wrapping_add(1);
-            for it in rt::each(VectorPartAllocator::begin_const(range).__i, VectorPartAllocator::end_const(range).__i) {
+            for it in rt::each(
+                vector::<Part, allocator<Part>>::begin(range).__i,
+                vector::<Part, allocator<Part>>::end(range).__i,
+            ) {
                 match (*it).part_type {
                     PartType::Separator => {
                         rt::object!(UnicodeString, sep = construct_from_u16(separator_to_char(separator)));
@@ -3357,7 +3272,7 @@ pub unsafe fn formatted_list_to_js_array(
                         let type_string =
                             DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
                                 factory as *mut FactoryBase<Factory>,
-                                <basic_string<i8>>::c_str(&raw const (*it).type_),
+                                string::c_str(&raw const (*it).type_),
                                 AllocationType::Young,
                             ));
                         let index_after_add = Intl::add_number_elements(

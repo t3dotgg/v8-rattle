@@ -8,6 +8,7 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::{Heap, HeapObjectIterator, HeapObjectsFiltering};
 use crate::src::heap::read_only_heap::{ReadOnlyHeap, ReadOnlyHeapObjectIterator};
 use crate::src::objects::tagged::TaggedHeapObject;
+use crate::test_::unittests::heap::iterators_unittest::Next;
 
 /// This class allows iteration over the entire heap (Heap and ReadOnlyHeap). It
 /// uses the HeapObjectIterator to iterate over non-read-only objects and accepts
@@ -44,13 +45,7 @@ impl CombinedHeapObjectIterator {
             Isolate::read_only_heap(Heap::isolate(heap)),
         );
     }
-}
 
-pub trait Next: Sized {
-    unsafe fn next(this: *mut Self) -> TaggedHeapObject;
-}
-
-impl CombinedHeapObjectIterator {
     pub unsafe fn next(this: *mut Self) -> TaggedHeapObject {
         let object = ReadOnlyHeapObjectIterator::next(&raw mut (*this).ro_heap_iterator);
         if !object.is_null() {
@@ -60,7 +55,4 @@ impl CombinedHeapObjectIterator {
     }
 }
 
-impl Next for CombinedHeapObjectIterator {
-    #[inline(always)]
-    unsafe fn next(this: *mut Self) -> TaggedHeapObject { CombinedHeapObjectIterator::next(this) }
-}
+rt::forward!(CombinedHeapObjectIterator as Next: next(this: *mut Self) -> TaggedHeapObject = Self::next);

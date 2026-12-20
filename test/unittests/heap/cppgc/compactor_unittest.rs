@@ -5,28 +5,29 @@
 // From test/unittests/heap/cppgc/compactor-unittest.cc
 
 use crate::include::cppgc::allocation::{
-    MakeGarbageCollectedTraitInternalAllocationDispatcher_2, make_garbage_collected, make_garbage_collected_3,
+    AllocationDispatcher_2, ConstructWithAllocationHandle, New, make_garbage_collected, make_garbage_collected_4,
 };
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::custom_space::{CustomSpace, CustomSpaceIndex};
 use crate::include::cppgc::heap::{Heap, HeapMarkingType, HeapOptions, HeapSweepingType};
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
 use crate::include::cppgc::member::BasicMemberCompactableGCed;
-use crate::include::cppgc::persistent::{BasicPersistent10, BasicPersistent1CompactableHolder, BasicPersistent3};
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::platform::Platform;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{
-    UniquePtrCompactorTestCompactAcrossPagesTest, UniquePtrCompactorTestInteriorSlotToNextObjectTest,
+    Delete, UniquePtrCompactorTestCompactAcrossPagesTest, UniquePtrCompactorTestInteriorSlotToNextObjectTest,
     UniquePtrCompactorTestInteriorSlotToPreviousObjectTest, UniquePtrCompactorTestNonEmptySpaceAllDeadTest,
     UniquePtrCompactorTestNonEmptySpaceAllLiveTest, UniquePtrCompactorTestNonEmptySpaceHalfLiveTest,
-    UniquePtrCompactorTestNothingToCompactTest, UniquePtrCompactorTestOnStackSlotShouldBeFilteredTest, UniquePtrHeap,
-    UniquePtrMarkerBase, allocator, make_unique, shared_ptr,
+    UniquePtrCompactorTestNothingToCompactTest, UniquePtrCompactorTestOnStackSlotShouldBeFilteredTest, allocator,
+    default_delete, make_unique, shared_ptr, unique_ptr,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::vector::VectorCustomSpaceBase;
-use crate::samples::cppgc::hello_world::Destroy;
 use crate::src::heap::cppgc_internal::heap;
 use crate::src::heap::cppgc_internal::compactor::Compactor;
 use crate::src::heap::cppgc_internal::globals::PAGE_SIZE;
@@ -40,7 +41,6 @@ use crate::src::heap::cppgc_internal::marker::MarkerBase;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
-use crate::src::objects::string::New;
 use crate::test_::unittests::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_167_VALUE, SOURCE_LOCATION_IMPL_298_VALUE, SOURCE_LOCATION_IMPL_31_VALUE,
     SOURCE_LOCATION_IMPL_358_VALUE, SOURCE_LOCATION_IMPL_543_VALUE, SOURCE_LOCATION_IMPL_571_VALUE,
@@ -48,9 +48,8 @@ use crate::test_::unittests::copies::lib::source_location::{
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_compactable_g_ced_2;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_compactor_test;
 use crate::test_::unittests::heap::cppgc::tests::{TEST_WITH_PLATFORM_PLATFORM, TestWithPlatform};
-use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::Construct;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -58,7 +57,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -74,13 +73,20 @@ impl CompactableCustomSpace {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: CustomSpace::<Self>::new() };
-        this.base.base.vptr = &raw const COMPACTABLE_CUSTOM_SPACE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(COMPACTABLE_CUSTOM_SPACE_VTABLE);
         this
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CompactableCustomSpaceVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CustomSpace::<Self>::destroy(this as *mut CustomSpace<Self>); }
+}
 
+rt::forward!(CompactableCustomSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl CompactableCustomSpace {
     pub const SPACE_INDEX: usize = 0;
 
     pub const SUPPORTS_COMPACTION: bool = true;
@@ -130,10 +136,7 @@ impl CompactableGCed {
     }
 }
 
-impl New for CompactableGCed {
-    #[inline(always)]
-    unsafe fn new() -> Self { CompactableGCed::new() }
-}
+rt::forward!(CompactableGCed as New: new() -> Self = Self::new);
 
 impl CompactableGCed {
     #[inline]
@@ -151,10 +154,7 @@ impl CompactableGCed {
     }
 }
 
-impl Destroy for CompactableGCed {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CompactableGCed::destroy(this) }
-}
+rt::forward!(CompactableGCed as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
 
 pub static G_DESTRUCTOR_CALLCOUNT: rt::Global<usize> = rt::Global::new(0);
 
@@ -184,7 +184,7 @@ impl CompactableHolder<10, 10> {
                 (&raw mut (*this).objects as *mut BasicMemberCompactableGCed).offset(i as isize),
                 make_garbage_collected::<
                     CompactableGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
+                    AllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
                     { CompactableCustomSpace::SPACE_INDEX },
                 >(allocation_handle),
             );
@@ -201,7 +201,7 @@ impl CompactableHolder<1, 1> {
                 (&raw mut (*this).objects as *mut BasicMemberCompactableGCed).offset(i as isize),
                 make_garbage_collected::<
                     CompactableGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
+                    AllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
                     { CompactableCustomSpace::SPACE_INDEX },
                 >(allocation_handle),
             );
@@ -219,7 +219,7 @@ impl CompactableHolder<3, 3> {
                 (&raw mut (*this).objects as *mut BasicMemberCompactableGCed).offset(i as isize),
                 make_garbage_collected::<
                     CompactableGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
+                    AllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
                     { CompactableCustomSpace::SPACE_INDEX },
                 >(allocation_handle),
             );
@@ -245,56 +245,43 @@ impl<const NUM_OBJECTS: i32, const N: usize> CompactableHolder<NUM_OBJECTS, N> {
     }
 }
 
-impl Construct<AllocationHandle> for CompactableHolder<10, 10> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, allocation_handle: *mut AllocationHandle) {
-        CompactableHolder::<10, 10>::construct(this, allocation_handle)
-    }
-}
-
-impl Construct<AllocationHandle> for CompactableHolder<1, 1> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, allocation_handle: *mut AllocationHandle) {
-        CompactableHolder::<1, 1>::construct(this, allocation_handle)
-    }
-}
-
-impl Construct<AllocationHandle> for CompactableHolder<3, 3> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, allocation_handle: *mut AllocationHandle) {
-        CompactableHolder::<3, 3>::construct(this, allocation_handle)
-    }
-}
+rt::forward!(CompactableHolder<10, 10> as ConstructWithAllocationHandle<AllocationHandle>: construct(this: *mut Self, allocation_handle: *mut AllocationHandle) = CompactableHolder::<10, 10>::construct);
+rt::forward!(CompactableHolder<1, 1> as ConstructWithAllocationHandle<AllocationHandle>: construct(this: *mut Self, allocation_handle: *mut AllocationHandle) = CompactableHolder::<1, 1>::construct);
+rt::forward!(CompactableHolder<3, 3> as ConstructWithAllocationHandle<AllocationHandle>: construct(this: *mut Self, allocation_handle: *mut AllocationHandle) = CompactableHolder::<3, 3>::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompactorTest {
     pub base: TestWithPlatform,
-    pub heap: UniquePtrHeap,
+    pub heap: unique_ptr<Heap, default_delete<Heap>>,
 }
 
 impl CompactorTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const COMPACTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrHeap::destroy::<(), (), ()>(&raw mut (*this).heap);
+        (*this).base.base.vptr = rt::table!(COMPACTOR_TEST_VTABLE);
+        unique_ptr::<Heap, default_delete<Heap>>::destroy::<(), (), ()>(&raw mut (*this).heap);
         TestWithPlatform::destroy(this as *mut TestWithPlatform);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithPlatform::construct(this as *mut TestWithPlatform);
-        (*this).base.base.vptr = &raw const COMPACTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).heap = UniquePtrHeap::new();
+        (*this).base.base.vptr = rt::table!(COMPACTOR_TEST_VTABLE);
+        (*this).heap = unique_ptr::<Heap, default_delete<Heap>>::new();
         rt::scoped!(HeapOptions, options = HeapOptions::new());
         VectorCustomSpaceBase::emplace_back_compactable_custom_space_3(
             &raw mut options.custom_spaces,
-            &mut rt::scoped(make_unique::<CompactableCustomSpace>(CompactableCustomSpace::new())).0,
+            &mut rt::scoped(make_unique::<
+                CompactableCustomSpace,
+                unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>,
+            >(CompactableCustomSpace::new()))
+            .0,
         );
-        UniquePtrHeap::assign_move::<(), ()>(
+        unique_ptr::<Heap, default_delete<Heap>>::assign_move::<(), (), ()>(
             &raw mut (*this).heap,
             &mut rt::scoped(Heap::create(
-                <shared_ptr<Platform>>::from_shared_ptr_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()),
+                <shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()),
                 &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0,
             ))
             .0,
@@ -322,20 +309,16 @@ impl CompactorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                            __size: 53,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/compactor-unittest.cc"),
                         77,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -368,7 +351,7 @@ impl CompactorTest {
             HeapBase::marker(Self::heap(this) as *const HeapBase),
             EmbedderStackState::NoHeapPointers,
         );
-        UniquePtrMarkerBase::reset_marker_base(
+        unique_ptr::<MarkerBase, default_delete<MarkerBase>>::reset_ptr::<(), (), ()>(
             HeapBase::get_marker_ref_for_testing(Self::heap(this) as *mut HeapBase),
             std::ptr::null_mut::<MarkerBase>(),
         );
@@ -379,12 +362,12 @@ impl CompactorTest {
             compactable_space_handling: CompactableSpaceHandling::Ignore,
             free_memory_handling: FreeMemoryHandling::RetainMemory,
         };
-        Sweeper::start(HeapBase::sweeper(Self::heap(this) as *mut HeapBase), sweeping_config);
-        Sweeper::finish_if_running(HeapBase::sweeper(Self::heap(this) as *mut HeapBase));
+        Sweeper::start(HeapBase::sweeper_mut(Self::heap(this) as *mut HeapBase), sweeping_config);
+        Sweeper::finish_if_running(HeapBase::sweeper_mut(Self::heap(this) as *mut HeapBase));
     }
 
     #[inline]
-    pub unsafe fn heap(this: *mut Self) -> *mut heap::Heap { heap::Heap::from((*this).heap.get()) }
+    pub unsafe fn heap(this: *mut Self) -> *mut heap::Heap { heap::Heap::from_mut((*this).heap.get()) }
 
     #[inline]
     pub unsafe fn get_allocation_handle(this: *mut Self) -> *mut AllocationHandle {
@@ -455,31 +438,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompactorTestNothingToCompactTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NothingToCompact".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    122,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                122,
+            ))
+            .0,
             get_type_id_compactor_test(),
             SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
@@ -489,10 +461,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
                 122,
             ),
-            UniquePtrCompactorTestNothingToCompactTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompactorTestNothingToCompactTest>>(TestFactoryImplVtable::<CompactorTestNothingToCompactTest>::new_compactor_test_nothing_to_compact_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCompactorTestNothingToCompactTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CompactorTestNothingToCompactTest>,
+                    UniquePtrCompactorTestNothingToCompactTest,
+                >(
+                    TestFactoryImpl::<CompactorTestNothingToCompactTest>::new_compactor_test_nothing_to_compact_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -501,8 +478,7 @@ impl CompactorTestNothingToCompactTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompactorTest::construct(this as *mut CompactorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPACTOR_TEST_NOTHING_TO_COMPACT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPACTOR_TEST_NOTHING_TO_COMPACT_TEST_VTABLE);
     }
 
     #[inline]
@@ -547,8 +523,8 @@ pub struct CompactorTestNonEmptySpaceAllLiveTest {
 impl CompactorTestNonEmptySpaceAllLiveTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            holder = BasicPersistent10::construct_10(
-                make_garbage_collected_3::<AllocationHandle, CompactableHolder<10, 10>>(
+            holder = BasicPersistent::<CompactableHolder<10, 10>, StrongPersistentPolicy>::construct_10(
+                make_garbage_collected_4::<AllocationHandle, CompactableHolder<10, 10>>(
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest),
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest)
                 ),
@@ -570,7 +546,8 @@ impl CompactorTestNonEmptySpaceAllLiveTest {
         for i in 0..NUM_OBJECTS {
             *(&raw mut references as *mut *mut CompactableGCed).offset(i as isize) =
                 BasicMemberCompactableGCed::to_compactable_g_ced_ptr(
-                    (&raw mut (*BasicPersistent10::arrow(holder)).objects as *mut BasicMemberCompactableGCed)
+                    (&raw mut (*BasicPersistent::<CompactableHolder<10, 10>, StrongPersistentPolicy>::arrow(holder))
+                        .objects as *mut BasicMemberCompactableGCed)
                         .offset(i as isize),
                 );
         }
@@ -610,7 +587,8 @@ impl CompactorTestNonEmptySpaceAllLiveTest {
                     &raw mut gtest_ar,
                     c"holder->objects[i]".as_ptr(),
                     c"references[i]".as_ptr(),
-                    (&raw mut (*BasicPersistent10::arrow(holder)).objects as *mut BasicMemberCompactableGCed)
+                    (&raw mut (*BasicPersistent::<CompactableHolder<10, 10>, StrongPersistentPolicy>::arrow(holder))
+                        .objects as *mut BasicMemberCompactableGCed)
                         .offset(i as isize),
                     (&raw mut references as *mut *mut CompactableGCed).offset(i as isize),
                 );
@@ -640,45 +618,7 @@ pub static COMPACTOR_TEST_NON_EMPTY_SPACE_ALL_LIVE_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_compactor_test_non_empty_space_all_live_test_test_info() {
     *COMPACTOR_TEST_NON_EMPTY_SPACE_ALL_LIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompactorTestNonEmptySpaceAllLiveTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NonEmptySpaceAllLive".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    133,
-                );
-                t_2.live()
-            },
-            get_type_id_compactor_test(),
-            SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                133,
-            ),
-            SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                133,
-            ),
-            UniquePtrCompactorTestNonEmptySpaceAllLiveTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompactorTestNonEmptySpaceAllLiveTest>>(TestFactoryImplVtable::<CompactorTestNonEmptySpaceAllLiveTest>::new_compactor_test_non_empty_space_all_live_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonEmptySpaceAllLive".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 133)).0, get_type_id_compactor_test(), SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 133), SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 133), UniquePtrCompactorTestNonEmptySpaceAllLiveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompactorTestNonEmptySpaceAllLiveTest>, UniquePtrCompactorTestNonEmptySpaceAllLiveTest>(TestFactoryImpl::<CompactorTestNonEmptySpaceAllLiveTest>::new_compactor_test_non_empty_space_all_live_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -688,8 +628,7 @@ impl CompactorTestNonEmptySpaceAllLiveTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompactorTest::construct(this as *mut CompactorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPACTOR_TEST_NON_EMPTY_SPACE_ALL_LIVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPACTOR_TEST_NON_EMPTY_SPACE_ALL_LIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -734,8 +673,8 @@ pub struct CompactorTestNonEmptySpaceAllDeadTest {
 impl CompactorTestNonEmptySpaceAllDeadTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            holder = BasicPersistent10::construct_10(
-                make_garbage_collected_3::<AllocationHandle, CompactableHolder<10, 10>>(
+            holder = BasicPersistent::<CompactableHolder<10, 10>, StrongPersistentPolicy>::construct_10(
+                make_garbage_collected_4::<AllocationHandle, CompactableHolder<10, 10>>(
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest),
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest)
                 ),
@@ -745,11 +684,7 @@ impl CompactorTestNonEmptySpaceAllDeadTest {
         *G_DESTRUCTOR_CALLCOUNT.p() = 0;
         CompactorTest::start_gc(this as *mut CompactorTest);
         for i in 0..TEST_BODY_NUM_OBJECTS {
-            BasicMemberCompactableGCed::assign_mutrtcvoid(
-                (&raw mut (*BasicPersistent10::arrow(holder)).objects as *mut BasicMemberCompactableGCed)
-                    .offset(i as isize),
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            BasicMemberCompactableGCed::assign_mutrtcvoid((&raw mut (*BasicPersistent::<CompactableHolder<10, 10>, StrongPersistentPolicy>::arrow(holder)).objects as *mut BasicMemberCompactableGCed).offset(i as isize), std::ptr::null_mut::<rt::c_void>());
         }
         CompactorTest::end_gc(this as *mut CompactorTest);
         {
@@ -786,45 +721,7 @@ pub static COMPACTOR_TEST_NON_EMPTY_SPACE_ALL_DEAD_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_compactor_test_non_empty_space_all_dead_test_test_info() {
     *COMPACTOR_TEST_NON_EMPTY_SPACE_ALL_DEAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompactorTestNonEmptySpaceAllDeadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NonEmptySpaceAllDead".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    150,
-                );
-                t_2.live()
-            },
-            get_type_id_compactor_test(),
-            SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                150,
-            ),
-            SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                150,
-            ),
-            UniquePtrCompactorTestNonEmptySpaceAllDeadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompactorTestNonEmptySpaceAllDeadTest>>(TestFactoryImplVtable::<CompactorTestNonEmptySpaceAllDeadTest>::new_compactor_test_non_empty_space_all_dead_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonEmptySpaceAllDead".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_compactor_test(), SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 150), SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 150), UniquePtrCompactorTestNonEmptySpaceAllDeadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompactorTestNonEmptySpaceAllDeadTest>, UniquePtrCompactorTestNonEmptySpaceAllDeadTest>(TestFactoryImpl::<CompactorTestNonEmptySpaceAllDeadTest>::new_compactor_test_non_empty_space_all_dead_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -834,8 +731,7 @@ impl CompactorTestNonEmptySpaceAllDeadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompactorTest::construct(this as *mut CompactorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPACTOR_TEST_NON_EMPTY_SPACE_ALL_DEAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPACTOR_TEST_NON_EMPTY_SPACE_ALL_DEAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -880,8 +776,8 @@ pub struct CompactorTestNonEmptySpaceHalfLiveTest {
 impl CompactorTestNonEmptySpaceHalfLiveTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            holder = BasicPersistent10::construct_10(
-                make_garbage_collected_3::<AllocationHandle, CompactableHolder<10, 10>>(
+            holder = BasicPersistent::<CompactableHolder<10, 10>, StrongPersistentPolicy>::construct_10(
+                make_garbage_collected_4::<AllocationHandle, CompactableHolder<10, 10>>(
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest),
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest)
                 ),
@@ -903,18 +799,15 @@ impl CompactorTestNonEmptySpaceHalfLiveTest {
         for i in 0..COMPACTOR_TEST_NON_EMPTY_SPACE_HALF_LIVE_TEST_TEST_BODY_NUM_OBJECTS {
             *(&raw mut references as *mut *mut CompactableGCed).offset(i as isize) =
                 BasicMemberCompactableGCed::to_compactable_g_ced_ptr(
-                    (&raw mut (*BasicPersistent10::arrow(holder)).objects as *mut BasicMemberCompactableGCed)
+                    (&raw mut (*BasicPersistent::<CompactableHolder<10, 10>, StrongPersistentPolicy>::arrow(holder))
+                        .objects as *mut BasicMemberCompactableGCed)
                         .offset(i as isize),
                 );
         }
         CompactorTest::start_gc(this as *mut CompactorTest);
         let mut i: i32 = 0;
         while i < COMPACTOR_TEST_NON_EMPTY_SPACE_HALF_LIVE_TEST_TEST_BODY_NUM_OBJECTS {
-            BasicMemberCompactableGCed::assign_mutrtcvoid(
-                (&raw mut (*BasicPersistent10::arrow(holder)).objects as *mut BasicMemberCompactableGCed)
-                    .offset(i as isize),
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            BasicMemberCompactableGCed::assign_mutrtcvoid((&raw mut (*BasicPersistent::<CompactableHolder<10, 10>, StrongPersistentPolicy>::arrow(holder)).objects as *mut BasicMemberCompactableGCed).offset(i as isize), std::ptr::null_mut::<rt::c_void>());
             i += 2;
         }
         CompactorTest::end_gc(this as *mut CompactorTest);
@@ -955,7 +848,8 @@ impl CompactorTestNonEmptySpaceHalfLiveTest {
                     &raw mut gtest_ar,
                     c"holder->objects[i]".as_ptr(),
                     c"references[i / 2]".as_ptr(),
-                    (&raw mut (*BasicPersistent10::arrow(holder)).objects as *mut BasicMemberCompactableGCed)
+                    (&raw mut (*BasicPersistent::<CompactableHolder<10, 10>, StrongPersistentPolicy>::arrow(holder))
+                        .objects as *mut BasicMemberCompactableGCed)
                         .offset(i as isize),
                     (&raw mut references as *mut *mut CompactableGCed).offset((i / 2) as isize),
                 );
@@ -986,45 +880,7 @@ pub static COMPACTOR_TEST_NON_EMPTY_SPACE_HALF_LIVE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_compactor_test_non_empty_space_half_live_test_test_info() {
     *COMPACTOR_TEST_NON_EMPTY_SPACE_HALF_LIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompactorTestNonEmptySpaceHalfLiveTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NonEmptySpaceHalfLive".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    164,
-                );
-                t_2.live()
-            },
-            get_type_id_compactor_test(),
-            SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                164,
-            ),
-            SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                164,
-            ),
-            UniquePtrCompactorTestNonEmptySpaceHalfLiveTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompactorTestNonEmptySpaceHalfLiveTest>>(TestFactoryImplVtable::<CompactorTestNonEmptySpaceHalfLiveTest>::new_compactor_test_non_empty_space_half_live_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonEmptySpaceHalfLive".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_compactor_test(), SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 164), SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 164), UniquePtrCompactorTestNonEmptySpaceHalfLiveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompactorTestNonEmptySpaceHalfLiveTest>, UniquePtrCompactorTestNonEmptySpaceHalfLiveTest>(TestFactoryImpl::<CompactorTestNonEmptySpaceHalfLiveTest>::new_compactor_test_non_empty_space_half_live_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1034,8 +890,7 @@ impl CompactorTestNonEmptySpaceHalfLiveTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompactorTest::construct(this as *mut CompactorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPACTOR_TEST_NON_EMPTY_SPACE_HALF_LIVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPACTOR_TEST_NON_EMPTY_SPACE_HALF_LIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1080,8 +935,8 @@ pub struct CompactorTestCompactAcrossPagesTest {
 impl CompactorTestCompactAcrossPagesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            holder = BasicPersistent1CompactableHolder::construct_1(
-                make_garbage_collected_3::<AllocationHandle, CompactableHolder<1, 1>>(
+            holder = BasicPersistent::<CompactableHolder<1, 1>, StrongPersistentPolicy>::construct_1(
+                make_garbage_collected_4::<AllocationHandle, CompactableHolder<1, 1>>(
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest),
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest)
                 ),
@@ -1089,16 +944,17 @@ impl CompactorTestCompactAcrossPagesTest {
             )
         );
         let reference = BasicMemberCompactableGCed::to_compactable_g_ced_ptr(
-            &raw const (*BasicPersistent1CompactableHolder::arrow(holder)).objects[0],
+            &raw const (*BasicPersistent::<CompactableHolder<1, 1>, StrongPersistentPolicy>::arrow(holder)).objects[0],
         );
         for _ in 0..OBJECTS_PER_PAGE {
             let a = make_garbage_collected::<
                 CompactableGCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
+                AllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
                 { CompactableCustomSpace::SPACE_INDEX },
             >(CompactorTest::get_allocation_handle(this as *mut CompactorTest));
             BasicMemberCompactableGCed::assign_ptr(
-                &raw mut (*BasicPersistent1CompactableHolder::arrow(holder)).objects[0],
+                &raw mut (*BasicPersistent::<CompactableHolder<1, 1>, StrongPersistentPolicy>::arrow(holder)).objects
+                    [0],
                 a,
             );
         }
@@ -1110,7 +966,8 @@ impl CompactorTestCompactAcrossPagesTest {
                 c"reference".as_ptr(),
                 c"holder->objects[0]".as_ptr(),
                 &raw const reference,
-                &raw const (*BasicPersistent1CompactableHolder::arrow(holder)).objects[0],
+                &raw const (*BasicPersistent::<CompactableHolder<1, 1>, StrongPersistentPolicy>::arrow(holder)).objects
+                    [0],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1132,18 +989,19 @@ impl CompactorTestCompactAcrossPagesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr::<BasePage>(
+            cmp_helper_ne_4::<BasePage>(
                 &raw mut gtest_ar,
                 c"BasePage::FromInnerAddress(heap(), reference)".as_ptr(),
                 c"BasePage::FromInnerAddress(heap(), holder->objects[0])".as_ptr(),
-                &BasePage::from_inner_address(
+                &BasePage::from_inner_address_mut(
                     CompactorTest::heap(this as *mut CompactorTest) as *const HeapBase,
                     reference as *mut rt::c_void,
                 ),
-                &BasePage::from_inner_address(
+                &BasePage::from_inner_address_mut(
                     CompactorTest::heap(this as *mut CompactorTest) as *const HeapBase,
                     BasicMemberCompactableGCed::to_compactable_g_ced_ptr(
-                        &raw const (*BasicPersistent1CompactableHolder::arrow(holder)).objects[0],
+                        &raw const (*BasicPersistent::<CompactableHolder<1, 1>, StrongPersistentPolicy>::arrow(holder))
+                            .objects[0],
                     ) as *mut rt::c_void,
                 ),
             );
@@ -1202,7 +1060,8 @@ impl CompactorTestCompactAcrossPagesTest {
                 c"reference".as_ptr(),
                 c"holder->objects[0]".as_ptr(),
                 &raw const reference,
-                &raw const (*BasicPersistent1CompactableHolder::arrow(holder)).objects[0],
+                &raw const (*BasicPersistent::<CompactableHolder<1, 1>, StrongPersistentPolicy>::arrow(holder)).objects
+                    [0],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1229,45 +1088,7 @@ pub static COMPACTOR_TEST_COMPACT_ACROSS_PAGES_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_compactor_test_compact_across_pages_test_test_info() {
     *COMPACTOR_TEST_COMPACT_ACROSS_PAGES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompactorTestCompactAcrossPagesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompactAcrossPages".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    186,
-                );
-                t_2.live()
-            },
-            get_type_id_compactor_test(),
-            SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                186,
-            ),
-            SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                186,
-            ),
-            UniquePtrCompactorTestCompactAcrossPagesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompactorTestCompactAcrossPagesTest>>(TestFactoryImplVtable::<CompactorTestCompactAcrossPagesTest>::new_compactor_test_compact_across_pages_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompactAcrossPages".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 186)).0, get_type_id_compactor_test(), SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 186), SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 186), UniquePtrCompactorTestCompactAcrossPagesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompactorTestCompactAcrossPagesTest>, UniquePtrCompactorTestCompactAcrossPagesTest>(TestFactoryImpl::<CompactorTestCompactAcrossPagesTest>::new_compactor_test_compact_across_pages_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1279,8 +1100,7 @@ impl CompactorTestCompactAcrossPagesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompactorTest::construct(this as *mut CompactorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPACTOR_TEST_COMPACT_ACROSS_PAGES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPACTOR_TEST_COMPACT_ACROSS_PAGES_TEST_VTABLE);
     }
 
     #[inline]
@@ -1325,8 +1145,8 @@ pub struct CompactorTestInteriorSlotToPreviousObjectTest {
 impl CompactorTestInteriorSlotToPreviousObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            holder = BasicPersistent3::construct_3(
-                make_garbage_collected_3::<AllocationHandle, CompactableHolder<3, 3>>(
+            holder = BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::construct_3(
+                make_garbage_collected_4::<AllocationHandle, CompactableHolder<3, 3>>(
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest),
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest)
                 ),
@@ -1341,21 +1161,25 @@ impl CompactorTestInteriorSlotToPreviousObjectTest {
         for i in 0..COMPACTOR_TEST_INTERIOR_SLOT_TO_PREVIOUS_OBJECT_TEST_TEST_BODY_NUM_OBJECTS {
             *(&raw mut references as *mut *mut CompactableGCed).offset(i as isize) =
                 BasicMemberCompactableGCed::to_compactable_g_ced_ptr(
-                    (&raw mut (*BasicPersistent3::arrow(holder)).objects as *mut BasicMemberCompactableGCed)
+                    (&raw mut (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder))
+                        .objects as *mut BasicMemberCompactableGCed)
                         .offset(i as isize),
                 );
         }
         BasicMemberCompactableGCed::assign(
-            &raw mut (*BasicMemberCompactableGCed::arrow(&raw const (*BasicPersistent3::arrow(holder)).objects[2]))
-                .other,
-            &raw const (*BasicPersistent3::arrow(holder)).objects[1],
+            &raw mut (*BasicMemberCompactableGCed::arrow(
+                &raw const (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder)).objects
+                    [2],
+            ))
+            .other,
+            &raw const (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder)).objects[1],
         );
         BasicMemberCompactableGCed::assign_mutrtcvoid(
-            &raw mut (*BasicPersistent3::arrow(holder)).objects[1],
+            &raw mut (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder)).objects[1],
             std::ptr::null_mut::<rt::c_void>(),
         );
         BasicMemberCompactableGCed::assign_mutrtcvoid(
-            &raw mut (*BasicPersistent3::arrow(holder)).objects[0],
+            &raw mut (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder)).objects[0],
             std::ptr::null_mut::<rt::c_void>(),
         );
         CompactorTest::start_gc(this as *mut CompactorTest);
@@ -1394,7 +1218,8 @@ impl CompactorTestInteriorSlotToPreviousObjectTest {
                 c"references[1]".as_ptr(),
                 c"holder->objects[2]".as_ptr(),
                 &raw const references[1],
-                &raw const (*BasicPersistent3::arrow(holder)).objects[2],
+                &raw const (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder)).objects
+                    [2],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1422,7 +1247,8 @@ impl CompactorTestInteriorSlotToPreviousObjectTest {
                 c"holder->objects[2]->other".as_ptr(),
                 &raw const references[0],
                 &raw const (*BasicMemberCompactableGCed::arrow(
-                    &raw const (*BasicPersistent3::arrow(holder)).objects[2],
+                    &raw const (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder))
+                        .objects[2],
                 ))
                 .other,
             );
@@ -1451,45 +1277,7 @@ pub static COMPACTOR_TEST_INTERIOR_SLOT_TO_PREVIOUS_OBJECT_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_compactor_test_interior_slot_to_previous_object_test_test_info() {
     *COMPACTOR_TEST_INTERIOR_SLOT_TO_PREVIOUS_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompactorTestInteriorSlotToPreviousObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InteriorSlotToPreviousObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    208,
-                );
-                t_2.live()
-            },
-            get_type_id_compactor_test(),
-            SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                208,
-            ),
-            SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                208,
-            ),
-            UniquePtrCompactorTestInteriorSlotToPreviousObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompactorTestInteriorSlotToPreviousObjectTest>>(TestFactoryImplVtable::<CompactorTestInteriorSlotToPreviousObjectTest>::new_compactor_test_interior_slot_to_previous_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InteriorSlotToPreviousObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 208)).0, get_type_id_compactor_test(), SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 208), SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 208), UniquePtrCompactorTestInteriorSlotToPreviousObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompactorTestInteriorSlotToPreviousObjectTest>, UniquePtrCompactorTestInteriorSlotToPreviousObjectTest>(TestFactoryImpl::<CompactorTestInteriorSlotToPreviousObjectTest>::new_compactor_test_interior_slot_to_previous_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1499,8 +1287,7 @@ impl CompactorTestInteriorSlotToPreviousObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompactorTest::construct(this as *mut CompactorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPACTOR_TEST_INTERIOR_SLOT_TO_PREVIOUS_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPACTOR_TEST_INTERIOR_SLOT_TO_PREVIOUS_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1545,8 +1332,8 @@ pub struct CompactorTestInteriorSlotToNextObjectTest {
 impl CompactorTestInteriorSlotToNextObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            holder = BasicPersistent3::construct_3(
-                make_garbage_collected_3::<AllocationHandle, CompactableHolder<3, 3>>(
+            holder = BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::construct_3(
+                make_garbage_collected_4::<AllocationHandle, CompactableHolder<3, 3>>(
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest),
                     CompactorTest::get_allocation_handle(this as *mut CompactorTest)
                 ),
@@ -1561,21 +1348,25 @@ impl CompactorTestInteriorSlotToNextObjectTest {
         for i in 0..COMPACTOR_TEST_INTERIOR_SLOT_TO_NEXT_OBJECT_TEST_TEST_BODY_NUM_OBJECTS {
             *(&raw mut references as *mut *mut CompactableGCed).offset(i as isize) =
                 BasicMemberCompactableGCed::to_compactable_g_ced_ptr(
-                    (&raw mut (*BasicPersistent3::arrow(holder)).objects as *mut BasicMemberCompactableGCed)
+                    (&raw mut (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder))
+                        .objects as *mut BasicMemberCompactableGCed)
                         .offset(i as isize),
                 );
         }
         BasicMemberCompactableGCed::assign(
-            &raw mut (*BasicMemberCompactableGCed::arrow(&raw const (*BasicPersistent3::arrow(holder)).objects[1]))
-                .other,
-            &raw const (*BasicPersistent3::arrow(holder)).objects[2],
+            &raw mut (*BasicMemberCompactableGCed::arrow(
+                &raw const (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder)).objects
+                    [1],
+            ))
+            .other,
+            &raw const (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder)).objects[2],
         );
         BasicMemberCompactableGCed::assign_mutrtcvoid(
-            &raw mut (*BasicPersistent3::arrow(holder)).objects[2],
+            &raw mut (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder)).objects[2],
             std::ptr::null_mut::<rt::c_void>(),
         );
         BasicMemberCompactableGCed::assign_mutrtcvoid(
-            &raw mut (*BasicPersistent3::arrow(holder)).objects[0],
+            &raw mut (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder)).objects[0],
             std::ptr::null_mut::<rt::c_void>(),
         );
         CompactorTest::start_gc(this as *mut CompactorTest);
@@ -1614,7 +1405,8 @@ impl CompactorTestInteriorSlotToNextObjectTest {
                 c"references[0]".as_ptr(),
                 c"holder->objects[1]".as_ptr(),
                 &raw const references[0],
-                &raw const (*BasicPersistent3::arrow(holder)).objects[1],
+                &raw const (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder)).objects
+                    [1],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1642,7 +1434,8 @@ impl CompactorTestInteriorSlotToNextObjectTest {
                 c"holder->objects[1]->other".as_ptr(),
                 &raw const references[1],
                 &raw const (*BasicMemberCompactableGCed::arrow(
-                    &raw const (*BasicPersistent3::arrow(holder)).objects[1],
+                    &raw const (*BasicPersistent::<CompactableHolder<3, 3>, StrongPersistentPolicy>::arrow(holder))
+                        .objects[1],
                 ))
                 .other,
             );
@@ -1671,45 +1464,7 @@ pub static COMPACTOR_TEST_INTERIOR_SLOT_TO_NEXT_OBJECT_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_compactor_test_interior_slot_to_next_object_test_test_info() {
     *COMPACTOR_TEST_INTERIOR_SLOT_TO_NEXT_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompactorTestInteriorSlotToNextObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InteriorSlotToNextObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    227,
-                );
-                t_2.live()
-            },
-            get_type_id_compactor_test(),
-            SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                227,
-            ),
-            SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                227,
-            ),
-            UniquePtrCompactorTestInteriorSlotToNextObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompactorTestInteriorSlotToNextObjectTest>>(TestFactoryImplVtable::<CompactorTestInteriorSlotToNextObjectTest>::new_compactor_test_interior_slot_to_next_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InteriorSlotToNextObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 227)).0, get_type_id_compactor_test(), SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 227), SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 227), UniquePtrCompactorTestInteriorSlotToNextObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompactorTestInteriorSlotToNextObjectTest>, UniquePtrCompactorTestInteriorSlotToNextObjectTest>(TestFactoryImpl::<CompactorTestInteriorSlotToNextObjectTest>::new_compactor_test_interior_slot_to_next_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1719,8 +1474,7 @@ impl CompactorTestInteriorSlotToNextObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompactorTest::construct(this as *mut CompactorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPACTOR_TEST_INTERIOR_SLOT_TO_NEXT_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPACTOR_TEST_INTERIOR_SLOT_TO_NEXT_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1767,7 +1521,7 @@ impl CompactorTestOnStackSlotShouldBeFilteredTest {
         CompactorTest::start_gc(this as *mut CompactorTest);
         let mut compactable_object = make_garbage_collected::<
             CompactableGCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
+            AllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
             { CompactableCustomSpace::SPACE_INDEX },
         >(CompactorTest::get_allocation_handle(this as *mut CompactorTest))
             as *const CompactableGCed;
@@ -1783,45 +1537,7 @@ pub static COMPACTOR_TEST_ON_STACK_SLOT_SHOULD_BE_FILTERED_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_compactor_test_on_stack_slot_should_be_filtered_test_test_info() {
     *COMPACTOR_TEST_ON_STACK_SLOT_SHOULD_BE_FILTERED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCompactorTestOnStackSlotShouldBeFilteredTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"OnStackSlotShouldBeFiltered".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    246,
-                );
-                t_2.live()
-            },
-            get_type_id_compactor_test(),
-            SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                246,
-            ),
-            SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(),
-                246,
-            ),
-            UniquePtrCompactorTestOnStackSlotShouldBeFilteredTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CompactorTestOnStackSlotShouldBeFilteredTest>>(TestFactoryImplVtable::<CompactorTestOnStackSlotShouldBeFilteredTest>::new_compactor_test_on_stack_slot_should_be_filtered_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompactorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OnStackSlotShouldBeFiltered".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 246)).0, get_type_id_compactor_test(), SuiteApiResolver::<CompactorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 246), SuiteApiResolver::<CompactorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/compactor-unittest.cc".as_ptr(), 246), UniquePtrCompactorTestOnStackSlotShouldBeFilteredTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompactorTestOnStackSlotShouldBeFilteredTest>, UniquePtrCompactorTestOnStackSlotShouldBeFilteredTest>(TestFactoryImpl::<CompactorTestOnStackSlotShouldBeFilteredTest>::new_compactor_test_on_stack_slot_should_be_filtered_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1829,8 +1545,7 @@ impl CompactorTestOnStackSlotShouldBeFilteredTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CompactorTest::construct(this as *mut CompactorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMPACTOR_TEST_ON_STACK_SLOT_SHOULD_BE_FILTERED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMPACTOR_TEST_ON_STACK_SLOT_SHOULD_BE_FILTERED_TEST_VTABLE);
     }
 
     #[inline]

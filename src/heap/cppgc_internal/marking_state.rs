@@ -8,35 +8,37 @@ use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
-use crate::lib::algorithm::find_ptr___wrap_iter_2;
+use crate::lib::algorithm::find_wrap_iter;
 use crate::lib::iterator::eq_wrap_iter_wrap_iter;
-use crate::lib::memory::{UniquePtrWorklistLocal, make_unique};
+use crate::lib::memory::{Delete, UniquePtrWorklistLocal, allocator, make_unique};
 use crate::lib::utility::{exchange_2, pair};
-use crate::lib::vector::VectorHeapObjectHeaderPtrAllocator;
+use crate::lib::vector::vector;
 use crate::src::base::hashing::hash;
 use crate::src::heap::base::cached_unordered_map::CachedUnorderedMap;
 use crate::src::heap::base::worklist::WorklistLocal;
 use crate::src::heap::cppgc_internal::compaction_worklists::CompactionWorklists;
-use crate::src::heap::cppgc_internal::concurrent_marker::{Call, Call_2, Call_3, Call_4};
 use crate::src::heap::cppgc_internal::gc_info_table::GlobalGCInfoTable;
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
-use crate::src::heap::cppgc_internal::heap_object_header::{EncodedHalf, HeapObjectHeader, LoadEncoded};
+use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage};
 use crate::src::heap::cppgc_internal::liveness_broker::LivenessBrokerFactory;
 use crate::src::heap::cppgc_internal::marking_worklists::{
     ConcurrentMarkingBailoutItem, EphemeronPairItem, ExternalMarkingWorklist, MarkingWorklists, WeakCallbackItem,
 };
 use crate::src::heap::cppgc_internal::stats_collector::{
-    ScopeContext, StatsCollectorInternalScope, StatsCollectorScopeId, TraceCategory,
+    ConcurrentScopeId, InternalScope, ScopeContext, StatsCollectorScopeId, TraceCategory,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapIsizeBasePage, FlatHashMapPolicy};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetHeapObjectHeader_2, FlatHashSetPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetBasePage, RawHashSetIteratorBasePage, RawHashSetIteratorHeapObjectHeaderPtrFlatHashSetPolicy_2, ne, ne_2,
-    raw_hash_set,
+    RawHashSetBasePage, RawHashSetIteratorBasePage, ne, ne_3, raw_hash_set_2, raw_hash_set_iterator,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::atomic::memory_order_;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::cppgc_internal::heap_object_header::{EncodedHalf, LoadEncoded};
 
 /// C++ marking implementation.
 #[repr(C)]
@@ -49,11 +51,17 @@ pub struct MarkingStateBase {
 }
 
 impl MarkingStateBase {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MarkingStateBaseVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const MARKING_STATE_BASE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(MARKING_STATE_BASE_VTABLE);
         WorklistLocal::<TraceDescriptor, 512>::destroy(&raw mut (*this).marking_worklist);
     }
+
+    #[inline(always)]
+    pub unsafe fn dyn_publish(this: *mut Self) { ((**(this as *const *const MarkingStateBaseVtable)).publish)(this) }
 
     #[inline]
     pub unsafe fn marking_worklist(this: *mut Self) -> *mut WorklistLocal<TraceDescriptor, 512> {
@@ -87,11 +95,13 @@ pub static MARKING_STATE_BASE_VTABLE: rt::Const<(rt::VTable<MarkingStateBaseVtab
     },
 },));
 
+rt::forward!(MarkingStateBase as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl MarkingStateBase {
     #[inline]
     pub unsafe fn new(heap: *mut HeapBase, marking_worklists: *mut MarkingWorklists) -> Self {
         Self {
-            vptr: &raw const MARKING_STATE_BASE_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(MARKING_STATE_BASE_VTABLE),
             heap,
             marking_worklist: WorklistLocal::<TraceDescriptor, 512>::new(MarkingWorklists::marking_worklist(
                 marking_worklists,
@@ -102,7 +112,7 @@ impl MarkingStateBase {
 
     #[inline]
     pub unsafe fn mark_and_push_void(this: *mut Self, object: *const rt::c_void, desc: TraceDescriptor) {
-        let header = HeapObjectHeader::from_object(desc.base_object_payload as *mut rt::c_void);
+        let header = HeapObjectHeader::from_object_mut(desc.base_object_payload as *mut rt::c_void);
         if HeapObjectHeader::is_in_construction::<{ AccessMode::Atomic as u8 }>(header) {
             ExternalMarkingWorklist::push((*this).not_fully_constructed_worklist, header);
         } else if Self::mark_no_push(this, header) {
@@ -189,6 +199,9 @@ impl BasicMarkingState {
         (*this).marked_bytes.wrapping_sub(exchange_2::<usize>(&raw mut (*this).last_marked_bytes, (*this).marked_bytes))
     }
 
+    #[inline(always)]
+    pub unsafe fn dyn_publish(this: *mut Self) { ((**(this as *const *const BasicMarkingStateVtable)).publish)(this) }
+
     #[inline]
     pub unsafe fn previously_not_fully_constructed_worklist(
         this: *mut Self,
@@ -265,6 +278,7 @@ pub static BASIC_MARKING_STATE_VTABLE: rt::Const<(rt::VTable<BasicMarkingStateVt
     },));
 
 impl BasicMarkingState {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn register_weak_reference_if_needed(
         this: *mut Self,
@@ -276,7 +290,7 @@ impl BasicMarkingState {
         // Filter out already marked values. The write barrier for WeakMember
         // ensures that any newly set value after this point is kept alive and does
         // not require the callback.
-        let header = HeapObjectHeader::from_object_2(desc.base_object_payload);
+        let header = HeapObjectHeader::from_object(desc.base_object_payload);
         if !HeapObjectHeader::is_in_construction::<{ AccessMode::Atomic as u8 }>(header)
             && HeapObjectHeader::is_marked::<{ AccessMode::Atomic as u8 }>(header)
         {
@@ -288,6 +302,7 @@ impl BasicMarkingState {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn register_weak_container_callback(
         this: *mut Self,
@@ -300,6 +315,7 @@ impl BasicMarkingState {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn register_weak_custom_callback(
         this: *mut Self,
@@ -317,6 +333,7 @@ impl BasicMarkingState {
         ExternalMarkingWorklist::push((*this).weak_containers_worklist, header);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Weak containers are special in that they may require re-tracing if
     /// reachable through stack, even if the container was already traced before.
     /// process_weak_container records which weak containers were already marked so
@@ -329,7 +346,7 @@ impl BasicMarkingState {
         callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         data: *const rt::c_void,
     ) {
-        let header = HeapObjectHeader::from_object(object as *mut rt::c_void);
+        let header = HeapObjectHeader::from_object_mut(object as *mut rt::c_void);
         if HeapObjectHeader::is_in_construction::<{ AccessMode::Atomic as u8 }>(header) {
             ExternalMarkingWorklist::push((*this).base.not_fully_constructed_worklist, header);
             return;
@@ -370,11 +387,11 @@ impl BasicMarkingState {
         // because the write barrier for WeakMember ensures that any newly set value
         // after this point is kept alive and does not require the callback.
         let key_in_construction =
-            HeapObjectHeader::is_in_construction::<{ AccessMode::Atomic as u8 }>(HeapObjectHeader::from_object_2(key));
+            HeapObjectHeader::is_in_construction::<{ AccessMode::Atomic as u8 }>(HeapObjectHeader::from_object(key));
         let key_considered_as_live: bool = if key_in_construction {
             (*this).in_atomic_pause
         } else {
-            HeapObjectHeader::is_marked::<{ AccessMode::Atomic as u8 }>(HeapObjectHeader::from_object_2(key))
+            HeapObjectHeader::is_marked::<{ AccessMode::Atomic as u8 }>(HeapObjectHeader::from_object(key))
         };
         if key_considered_as_live {
             if !value_desc.base_object_payload.is_null() {
@@ -401,11 +418,11 @@ impl BasicMarkingState {
     #[inline]
     pub unsafe fn account_marked_bytes(this: *mut Self, header: *const HeapObjectHeader) {
         let marked_bytes: usize = if HeapObjectHeader::is_large_object::<{ AccessMode::Atomic as u8 }>(header) {
-            LargePage::payload_size(BasePage::from_payload_2(header as *const rt::c_void) as *const LargePage)
+            LargePage::payload_size(BasePage::from_payload(header as *const rt::c_void) as *const LargePage)
         } else {
             HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header)
         };
-        let base_page = BasePage::from_payload(header as *mut rt::c_void);
+        let base_page = BasePage::from_payload_mut(header as *mut rt::c_void);
         Self::account_marked_bytes_base_page(this, base_page, marked_bytes);
     }
 
@@ -437,7 +454,7 @@ pub struct MutatorMarkingState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecentlyRetracedWeakContainers {
-    pub recently_retraced_cache: VectorHeapObjectHeaderPtrAllocator,
+    pub recently_retraced_cache: vector<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>,
     pub last_used_index: usize,
 }
 
@@ -454,7 +471,7 @@ impl MutatorMarkingState {
         compaction_worklists: *mut CompactionWorklists,
     ) {
         BasicMarkingState::construct(this as *mut BasicMarkingState, heap, marking_worklists, compaction_worklists);
-        (*this).base.base.vptr = &raw const MUTATOR_MARKING_STATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(MUTATOR_MARKING_STATE_VTABLE);
         (*this).recently_retraced_weak_containers = RecentlyRetracedWeakContainers::new();
         (*this).retrace_marked_objects_worklist = WorklistLocal::<*mut HeapObjectHeader, 16>::new(
             MarkingWorklists::retrace_marked_objects_worklist(marking_worklists),
@@ -482,12 +499,17 @@ impl MutatorMarkingState {
 impl RecentlyRetracedWeakContainers {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { recently_retraced_cache: VectorHeapObjectHeaderPtrAllocator::new(), last_used_index: usize::MAX }
+        Self {
+            recently_retraced_cache: vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::new(),
+            last_used_index: usize::MAX,
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorHeapObjectHeaderPtrAllocator::destroy(&raw mut (*this).recently_retraced_cache);
+        vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::destroy(
+            &raw mut (*this).recently_retraced_cache,
+        );
     }
 }
 
@@ -526,8 +548,8 @@ impl MutatorMarkingState {
 
     #[inline]
     pub unsafe fn dynamically_mark_address(this: *mut Self, address: *const u8) {
-        let header = BasePage::object_header_from_inner_address::<{ AccessMode::NonAtomic as u8 }>(
-            BasePage::from_payload_2(address as *const rt::c_void),
+        let header = BasePage::object_header_from_inner_address_mut::<{ AccessMode::NonAtomic as u8 }>(
+            BasePage::from_payload(address as *const rt::c_void),
             address as *mut rt::c_void,
         );
         if Self::mark_no_push(this, header) {
@@ -544,6 +566,7 @@ impl MutatorMarkingState {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn invoke_weak_roots_callback_if_needed(
         this: *mut Self,
@@ -567,24 +590,34 @@ impl RecentlyRetracedWeakContainers {
     #[inline]
     pub unsafe fn contains(this: *const Self, header: *const HeapObjectHeader) -> bool {
         !eq_wrap_iter_wrap_iter::<*const HeapObjectHeader>(
-            find_ptr___wrap_iter_2::<*const *const HeapObjectHeader, *const HeapObjectHeader, *const HeapObjectHeader>(
-                VectorHeapObjectHeaderPtrAllocator::begin_const(&raw const (*this).recently_retraced_cache),
-                VectorHeapObjectHeaderPtrAllocator::end_const(&raw const (*this).recently_retraced_cache),
+            find_wrap_iter::<*const *const HeapObjectHeader, *const HeapObjectHeader>(
+                vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::begin(
+                    &raw const (*this).recently_retraced_cache,
+                ),
+                vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::end(
+                    &raw const (*this).recently_retraced_cache,
+                ),
                 &raw const header,
             ),
-            VectorHeapObjectHeaderPtrAllocator::end_const(&raw const (*this).recently_retraced_cache),
+            vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::end(
+                &raw const (*this).recently_retraced_cache,
+            ),
         )
     }
 
     #[inline]
     pub unsafe fn insert(this: *mut Self, header: *const HeapObjectHeader) {
         (*this).last_used_index = (*this).last_used_index.wrapping_add(1) % Self::MAX_CACHE_SIZE;
-        if VectorHeapObjectHeaderPtrAllocator::size(&raw const (*this).recently_retraced_cache)
-            <= (*this).last_used_index
+        if vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::size(
+            &raw const (*this).recently_retraced_cache,
+        ) <= (*this).last_used_index
         {
-            VectorHeapObjectHeaderPtrAllocator::push_back(&raw mut (*this).recently_retraced_cache, header);
+            vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::push_back_copy(
+                &raw mut (*this).recently_retraced_cache,
+                header,
+            );
         } else {
-            *VectorHeapObjectHeaderPtrAllocator::index(
+            *vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::index_mut(
                 &raw mut (*this).recently_retraced_cache,
                 (*this).last_used_index,
             ) = header;
@@ -607,7 +640,7 @@ impl ConcurrentMarkingState {
         compaction_worklists: *mut CompactionWorklists,
     ) {
         BasicMarkingState::construct(this as *mut BasicMarkingState, heap, marking_worklists, compaction_worklists);
-        (*this).base.base.vptr = &raw const CONCURRENT_MARKING_STATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(CONCURRENT_MARKING_STATE_VTABLE);
     }
 
     #[inline]
@@ -653,98 +686,250 @@ pub static CONCURRENT_MARKING_STATE_VTABLE: rt::Const<(rt::VTable<ConcurrentMark
         },
     },));
 
-pub unsafe fn drain_worklist_with_predicate<
-    Predicate: Copy,
-    CreateStatsScopeCallback: Copy,
-    T: Copy,
-    const N: u16,
-    ProcessWorklistItemCallback: Copy,
-    const M: u32,
-    U: Copy,
-    const DEADLINE_CHECK_INTERVAL: usize,
->(
-    should_yield: Predicate,
-    create_stats_scope: CreateStatsScopeCallback,
-    worklist_local: *mut WorklistLocal<T, N>,
-    process_worklist_item: ProcessWorklistItemCallback,
-) -> bool
-where
-    StatsCollectorInternalScope<{ TraceCategory::Disabled as u32 }, M, U>: rt::Destroy,
-    Predicate: Call_3,
-    CreateStatsScopeCallback: Call_4<M, U>,
-    ProcessWorklistItemCallback: Call_2<T>,
-{
-    if WorklistLocal::<T, N>::is_local_and_global_empty(worklist_local) {
+pub unsafe fn drain_worklist_with_predicate_150(
+    should_yield: impl Fn() -> bool + Copy,
+    create_stats_scope: impl Fn(
+        *mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>,
+    ) + Copy,
+    worklist_local: *mut WorklistLocal<TraceDescriptor, 512>,
+    process_worklist_item: impl Fn(*const TraceDescriptor) + Copy,
+) -> bool {
+    if WorklistLocal::<TraceDescriptor, 512>::is_local_and_global_empty(worklist_local) {
         return true;
     }
-    if <Predicate as Call_3>::call(&raw const should_yield) {
+    if should_yield() {
         return false;
     }
-    let mut stats_scope = rt::room::<StatsCollectorInternalScope<{ TraceCategory::Disabled as u32 }, M, U>>();
-    <CreateStatsScopeCallback as Call_4<M, U>>::call(&raw mut stats_scope, &raw const create_stats_scope);
+    let mut stats_scope =
+        rt::room!(InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>);
+    create_stats_scope(&raw mut stats_scope);
     let _stats_scope = rt::guard(&raw mut stats_scope);
-    let mut processed_callback_count: usize = DEADLINE_CHECK_INTERVAL;
-    let mut item = rt::room::<T>();
-    while WorklistLocal::<T, N>::pop(worklist_local, &raw mut item) {
-        <ProcessWorklistItemCallback as Call_2<T>>::call(&raw const process_worklist_item, &raw const item);
+    let mut processed_callback_count: usize = 150;
+    let mut item = rt::room!(TraceDescriptor);
+    while WorklistLocal::<TraceDescriptor, 512>::pop(worklist_local, &raw mut item) {
+        process_worklist_item(&raw const item);
         processed_callback_count = processed_callback_count.wrapping_sub(1);
         if processed_callback_count == 0 {
-            if <Predicate as Call_3>::call(&raw const should_yield) {
+            if should_yield() {
                 return false;
             }
-            processed_callback_count = DEADLINE_CHECK_INTERVAL;
+            processed_callback_count = 150;
         }
     }
     true
 }
 
-pub unsafe fn drain_worklist_with_predicate_2<
-    Predicate: Copy,
-    CreateStatsScopeCallback: Copy,
-    const N: u16,
-    ProcessWorklistItemCallback: Copy,
-    const M: u32,
-    T: Copy,
-    const DEADLINE_CHECK_INTERVAL: usize,
->(
-    should_yield: Predicate,
-    create_stats_scope: CreateStatsScopeCallback,
+pub unsafe fn drain_worklist_with_predicate<const N: u16>(
+    should_yield: impl Fn() -> bool + Copy,
+    create_stats_scope: impl Fn(
+        *mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>,
+    ) + Copy,
     worklist_local: *mut WorklistLocal<*mut HeapObjectHeader, N>,
-    process_worklist_item: ProcessWorklistItemCallback,
-) -> bool
-where
-    StatsCollectorInternalScope<{ TraceCategory::Disabled as u32 }, M, T>: rt::Destroy,
-    Predicate: Call_3,
-    CreateStatsScopeCallback: Call_4<M, T>,
-    ProcessWorklistItemCallback: Call,
-{
+    process_worklist_item: impl Fn(*mut HeapObjectHeader) + Copy,
+) -> bool {
     if WorklistLocal::<*mut HeapObjectHeader, N>::is_local_and_global_empty(worklist_local) {
         return true;
     }
-    if <Predicate as Call_3>::call(&raw const should_yield) {
+    if should_yield() {
         return false;
     }
-    let mut stats_scope = rt::room::<StatsCollectorInternalScope<{ TraceCategory::Disabled as u32 }, M, T>>();
-    <CreateStatsScopeCallback as Call_4<M, T>>::call(&raw mut stats_scope, &raw const create_stats_scope);
+    let mut stats_scope =
+        rt::room!(InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>);
+    create_stats_scope(&raw mut stats_scope);
     let _stats_scope = rt::guard(&raw mut stats_scope);
-    let mut processed_callback_count: usize = DEADLINE_CHECK_INTERVAL;
+    let mut processed_callback_count: usize = 150;
     let mut item = std::ptr::null_mut::<HeapObjectHeader>();
     while WorklistLocal::<*mut HeapObjectHeader, N>::pop(worklist_local, &raw mut item) {
-        <ProcessWorklistItemCallback as Call>::call(&raw const process_worklist_item, item);
+        process_worklist_item(item);
         processed_callback_count = processed_callback_count.wrapping_sub(1);
         if processed_callback_count == 0 {
-            if <Predicate as Call_3>::call(&raw const should_yield) {
+            if should_yield() {
                 return false;
             }
-            processed_callback_count = DEADLINE_CHECK_INTERVAL;
+            processed_callback_count = 150;
         }
     }
     true
 }
 
+pub unsafe fn drain_worklist_with_predicate_150_2(
+    should_yield: impl Fn() -> bool + Copy,
+    create_stats_scope: impl Fn(
+        *mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>,
+    ) + Copy,
+    worklist_local: *mut WorklistLocal<EphemeronPairItem, 64>,
+    process_worklist_item: impl Fn(*const EphemeronPairItem) + Copy,
+) -> bool {
+    if WorklistLocal::<EphemeronPairItem, 64>::is_local_and_global_empty(worklist_local) {
+        return true;
+    }
+    if should_yield() {
+        return false;
+    }
+    let mut stats_scope =
+        rt::room!(InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>);
+    create_stats_scope(&raw mut stats_scope);
+    let _stats_scope = rt::guard(&raw mut stats_scope);
+    let mut processed_callback_count: usize = 150;
+    let mut item = rt::room!(EphemeronPairItem);
+    while WorklistLocal::<EphemeronPairItem, 64>::pop(worklist_local, &raw mut item) {
+        process_worklist_item(&raw const item);
+        processed_callback_count = processed_callback_count.wrapping_sub(1);
+        if processed_callback_count == 0 {
+            if should_yield() {
+                return false;
+            }
+            processed_callback_count = 150;
+        }
+    }
+    true
+}
+
+pub unsafe fn drain_worklist_with_predicate_30(
+    should_yield: impl Fn() -> bool + Copy,
+    create_stats_scope: impl Fn(
+        *mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>,
+    ) + Copy,
+    worklist_local: *mut WorklistLocal<ConcurrentMarkingBailoutItem, 64>,
+    process_worklist_item: impl Fn(*const ConcurrentMarkingBailoutItem) + Copy,
+) -> bool {
+    if WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::is_local_and_global_empty(worklist_local) {
+        return true;
+    }
+    if should_yield() {
+        return false;
+    }
+    let mut stats_scope =
+        rt::room!(InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>);
+    create_stats_scope(&raw mut stats_scope);
+    let _stats_scope = rt::guard(&raw mut stats_scope);
+    let mut processed_callback_count: usize = 30;
+    let mut item = rt::room!(ConcurrentMarkingBailoutItem);
+    while WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::pop(worklist_local, &raw mut item) {
+        process_worklist_item(&raw const item);
+        processed_callback_count = processed_callback_count.wrapping_sub(1);
+        if processed_callback_count == 0 {
+            if should_yield() {
+                return false;
+            }
+            processed_callback_count = 30;
+        }
+    }
+    true
+}
+
+pub unsafe fn drain_worklist_with_predicate_750_2(
+    should_yield: impl Fn() -> bool + Copy,
+    create_stats_scope: impl Fn(
+        *mut InternalScope<
+            { TraceCategory::Disabled as u32 },
+            { ScopeContext::ConcurrentThread as u32 },
+            ConcurrentScopeId,
+        >,
+    ) + Copy,
+    worklist_local: *mut WorklistLocal<TraceDescriptor, 512>,
+    process_worklist_item: impl Fn(*const TraceDescriptor) + Copy,
+) -> bool {
+    if WorklistLocal::<TraceDescriptor, 512>::is_local_and_global_empty(worklist_local) {
+        return true;
+    }
+    if should_yield() {
+        return false;
+    }
+    let mut stats_scope = rt::room!(InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::ConcurrentThread as u32 }, ConcurrentScopeId>);
+    create_stats_scope(&raw mut stats_scope);
+    let _stats_scope = rt::guard(&raw mut stats_scope);
+    let mut processed_callback_count: usize = 750;
+    let mut item = rt::room!(TraceDescriptor);
+    while WorklistLocal::<TraceDescriptor, 512>::pop(worklist_local, &raw mut item) {
+        process_worklist_item(&raw const item);
+        processed_callback_count = processed_callback_count.wrapping_sub(1);
+        if processed_callback_count == 0 {
+            if should_yield() {
+                return false;
+            }
+            processed_callback_count = 750;
+        }
+    }
+    true
+}
+
+pub unsafe fn drain_worklist_with_predicate_750<const N: u16>(
+    should_yield: impl Fn() -> bool + Copy,
+    create_stats_scope: impl Fn(
+        *mut InternalScope<
+            { TraceCategory::Disabled as u32 },
+            { ScopeContext::ConcurrentThread as u32 },
+            ConcurrentScopeId,
+        >,
+    ) + Copy,
+    worklist_local: *mut WorklistLocal<*mut HeapObjectHeader, N>,
+    process_worklist_item: impl Fn(*mut HeapObjectHeader) + Copy,
+) -> bool {
+    if WorklistLocal::<*mut HeapObjectHeader, N>::is_local_and_global_empty(worklist_local) {
+        return true;
+    }
+    if should_yield() {
+        return false;
+    }
+    let mut stats_scope = rt::room!(InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::ConcurrentThread as u32 }, ConcurrentScopeId>);
+    create_stats_scope(&raw mut stats_scope);
+    let _stats_scope = rt::guard(&raw mut stats_scope);
+    let mut processed_callback_count: usize = 750;
+    let mut item = std::ptr::null_mut::<HeapObjectHeader>();
+    while WorklistLocal::<*mut HeapObjectHeader, N>::pop(worklist_local, &raw mut item) {
+        process_worklist_item(item);
+        processed_callback_count = processed_callback_count.wrapping_sub(1);
+        if processed_callback_count == 0 {
+            if should_yield() {
+                return false;
+            }
+            processed_callback_count = 750;
+        }
+    }
+    true
+}
+
+pub unsafe fn drain_worklist_with_predicate_750_3(
+    should_yield: impl Fn() -> bool + Copy,
+    create_stats_scope: impl Fn(
+        *mut InternalScope<
+            { TraceCategory::Disabled as u32 },
+            { ScopeContext::ConcurrentThread as u32 },
+            ConcurrentScopeId,
+        >,
+    ) + Copy,
+    worklist_local: *mut WorklistLocal<EphemeronPairItem, 64>,
+    process_worklist_item: impl Fn(*const EphemeronPairItem) + Copy,
+) -> bool {
+    if WorklistLocal::<EphemeronPairItem, 64>::is_local_and_global_empty(worklist_local) {
+        return true;
+    }
+    if should_yield() {
+        return false;
+    }
+    let mut stats_scope = rt::room!(InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::ConcurrentThread as u32 }, ConcurrentScopeId>);
+    create_stats_scope(&raw mut stats_scope);
+    let _stats_scope = rt::guard(&raw mut stats_scope);
+    let mut processed_callback_count: usize = 750;
+    let mut item = rt::room!(EphemeronPairItem);
+    while WorklistLocal::<EphemeronPairItem, 64>::pop(worklist_local, &raw mut item) {
+        process_worklist_item(&raw const item);
+        processed_callback_count = processed_callback_count.wrapping_sub(1);
+        if processed_callback_count == 0 {
+            if should_yield() {
+                return false;
+            }
+            processed_callback_count = 750;
+        }
+    }
+    true
+}
+
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn dynamically_trace_marked_object<const MODE: u8>(visitor: *mut Visitor, header: *const HeapObjectHeader)
 where
-    HeapObjectHeader: LoadEncoded<MODE, { EncodedHalf::High as u8 }, 2>,
+    HeapObjectHeader: LoadEncoded<MODE, { EncodedHalf::High as u8 }, { memory_order_::ACQUIRE }>,
 {
     HeapObjectHeader::trace_impl::<MODE>(header, visitor);
 }
@@ -763,7 +948,7 @@ impl BasicMarkingState {
         compaction_worklists: *mut CompactionWorklists,
     ) {
         *(this as *mut MarkingStateBase) = MarkingStateBase::new(heap, marking_worklists);
-        (*this).base.vptr = &raw const BASIC_MARKING_STATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BASIC_MARKING_STATE_VTABLE);
         (*this).previously_not_fully_constructed_worklist = WorklistLocal::<*mut HeapObjectHeader, 16>::new(
             MarkingWorklists::previously_not_fully_constructed_worklist(marking_worklists),
         );
@@ -797,21 +982,20 @@ impl BasicMarkingState {
         (*this).in_atomic_pause = false;
         (*this).marked_bytes_map = <CachedUnorderedMap<*mut BasePage, isize>>::new();
         if !compaction_worklists.is_null() {
-            UniquePtrWorklistLocal::assign_move_unique_ptr_move(
+            UniquePtrWorklistLocal::assign_move_unique_ptr(
                 &raw mut (*this).movable_slots_worklist,
-                &mut rt::scoped(make_unique::<WorklistLocal<*mut *const rt::c_void, 256>>(WorklistLocal::<
-                    *mut *const rt::c_void,
-                    256,
-                >::new(
-                    CompactionWorklists::movable_slots_worklist(compaction_worklists),
-                )))
+                &mut rt::scoped(make_unique::<WorklistLocal<*mut *const rt::c_void, 256>, UniquePtrWorklistLocal>(
+                    WorklistLocal::<*mut *const rt::c_void, 256>::new(CompactionWorklists::movable_slots_worklist(
+                        compaction_worklists,
+                    )),
+                ))
                 .0,
             );
         }
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const BASIC_MARKING_STATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BASIC_MARKING_STATE_VTABLE);
         <CachedUnorderedMap<*mut BasePage, isize>>::destroy(&raw mut (*this).marked_bytes_map);
         UniquePtrWorklistLocal::destroy_2::<()>(&raw mut (*this).movable_slots_worklist);
         WorklistLocal::<EphemeronPairItem, 64>::destroy(&raw mut (*this).ephemeron_pairs_for_processing_worklist);
@@ -848,7 +1032,7 @@ impl BasicMarkingState {
             let _range = rt::guard(&raw mut range);
             let mut begin = RawHashSetBasePage::begin(&raw mut range.base.base);
             let end = RawHashSetBasePage::end::<map_slot_type<*mut BasePage, isize>>(&raw mut range.base.base);
-            while ne_2::<
+            while ne_3::<
                 FlatHashMapPolicy<*mut BasePage, isize>,
                 hash<*mut BasePage>,
                 map_slot_type<*mut BasePage, isize>,
@@ -869,28 +1053,33 @@ impl MutatorMarkingState {
         let mut objects = rt::room!(FlatHashSetHeapObjectHeader_2);
         ExternalMarkingWorklist::extract(&raw mut objects, (*this).base.base.not_fully_constructed_worklist);
         let _objects = rt::guard(&raw mut objects);
-        let mut begin = raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::begin::<*mut HeapObjectHeader>(
+        let mut begin = raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::begin_mut::<*mut HeapObjectHeader>(
             &raw mut objects.base,
         );
-        let end = raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end::<*mut HeapObjectHeader>(
+        let end = raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end_mut::<*mut HeapObjectHeader>(
             &raw mut objects.base,
         );
         while ne::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>(&raw const begin, &raw const end) {
-            let object = *RawHashSetIteratorHeapObjectHeaderPtrFlatHashSetPolicy_2::deref(&raw const begin);
+            let object =
+                *raw_hash_set_iterator::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>::deref(
+                    &raw const begin,
+                );
             if Self::mark_no_push(this, object) {
                 WorklistLocal::<*mut HeapObjectHeader, 16>::push(
                     &raw mut (*this).base.previously_not_fully_constructed_worklist,
                     object,
                 );
             }
-            RawHashSetIteratorHeapObjectHeaderPtrFlatHashSetPolicy_2::inc(&raw mut begin);
+            raw_hash_set_iterator::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>::inc(
+                &raw mut begin,
+            );
         }
     }
 
     /// Moves ephemeron pairs in discovered_ephemeron_pairs_worklist to
     /// ephemeron_pairs_for_processing_worklist.
     pub unsafe fn flush_discovered_ephemeron_pairs(this: *mut Self) {
-        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
@@ -913,3 +1102,9 @@ impl MutatorMarkingState {
         WorklistLocal::<*mut HeapObjectHeader, 16>::publish(&raw mut (*this).retrace_marked_objects_worklist);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/marking_state.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

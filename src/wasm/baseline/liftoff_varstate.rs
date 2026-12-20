@@ -5,6 +5,7 @@
 // From src/wasm/baseline/liftoff-varstate.h
 
 use crate::src::base::logging::unreachable;
+use crate::src::base::small_vector::NewWithKind;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::wasm::baseline::liftoff_register::LiftoffRegister;
 use crate::src::wasm::value_type::ValueKind;
@@ -159,18 +160,5 @@ impl LiftoffVarState {
     }
 }
 
-pub trait New<T>: Sized {
-    unsafe fn new(kind: ValueKind, r: T, offset: i32) -> LiftoffVarState;
-}
-
-impl New<LiftoffRegister> for LiftoffVarState {
-    #[inline(always)]
-    unsafe fn new(kind: ValueKind, r: LiftoffRegister, offset: i32) -> Self { LiftoffVarState::with_r(kind, r, offset) }
-}
-
-impl New<i32> for LiftoffVarState {
-    #[inline(always)]
-    unsafe fn new(kind: ValueKind, i32_const: i32, offset: i32) -> Self {
-        LiftoffVarState::with_offset(kind, i32_const, offset)
-    }
-}
+rt::forward!(LiftoffVarState as NewWithKind<LiftoffRegister>: new(kind: ValueKind, r: LiftoffRegister, offset: i32) -> Self = Self::with_r);
+rt::forward!(LiftoffVarState as NewWithKind<i32>: new(kind: ValueKind, i32_const: i32, offset: i32) -> Self = Self::with_offset);

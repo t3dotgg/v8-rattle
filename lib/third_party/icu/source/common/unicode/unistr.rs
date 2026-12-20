@@ -22,7 +22,7 @@
 //
 // From third_party/icu/source/common/unicode/unistr.h
 
-use crate::imports::destroy_13;
+use crate::imports::dispose_12;
 use crate::lib::third_party::icu::source::common::unicode::rep::Replaceable;
 #[cfg(feature = "v8")]
 use crate::imports::{
@@ -34,7 +34,6 @@ use crate::lib::third_party::icu::source::common::unicode::char16ptr::{ConstChar
 
 // The <iostream> include has been moved to unicode/ustream.h
 
-// *
 // Constant to be used in the UnicodeString(char *, int32_t, EInvariant) constructor
 // which constructs a Unicode string from an invariant-character char * string.
 // About invariant characters see utypes.h.
@@ -44,7 +43,6 @@ use crate::lib::third_party::icu::source::common::unicode::char16ptr::{ConstChar
 //
 // @stable ICU 3.2
 
-// *
 // \def UNICODE_STRING
 // Obsolete macro approximating UnicodeString literals.
 //
@@ -64,7 +62,6 @@ use crate::lib::third_party::icu::source::common::unicode::char16ptr::{ConstChar
 // `NUL`, must be specified as a constant.
 // @stable ICU 2.0
 
-// *
 // Unicode String literals in C++.
 // Obsolete macro approximating UnicodeString literals.
 // See UNICODE_STRING.
@@ -73,7 +70,6 @@ use crate::lib::third_party::icu::source::common::unicode::char16ptr::{ConstChar
 // @stable ICU 2.0
 // @see UNICODE_STRING
 
-// *
 // \def UNISTR_FROM_CHAR_EXPLICIT
 // This can be defined to be empty or "explicit".
 // If explicit, then the UnicodeString(char16_t) and UnicodeString(UChar32)
@@ -84,7 +80,6 @@ use crate::lib::third_party::icu::source::common::unicode::char16ptr::{ConstChar
 
 // Empty by default for source code compatibility.
 
-// *
 // \def UNISTR_FROM_STRING_EXPLICIT
 // This can be defined to be empty or "explicit".
 // If explicit, then the UnicodeString(const char *) and UnicodeString(const char16_t *)
@@ -98,7 +93,6 @@ use crate::lib::third_party::icu::source::common::unicode::char16ptr::{ConstChar
 
 // Empty by default for source code compatibility.
 
-// *
 // \def UNISTR_OBJECT_SIZE
 // Desired sizeof(UnicodeString) in bytes.
 // It should be a multiple of sizeof(pointer) to avoid unusable space for padding.
@@ -131,7 +125,6 @@ use crate::lib::third_party::icu::source::common::unicode::char16ptr::{ConstChar
 // @see U16_MAX_LENGTH
 // @stable ICU 56
 
-/// *
 /// UnicodeString is a string class that stores Unicode characters directly and provides
 /// similar functionality as the Java String and StringBuffer/StringBuilder classes.
 /// It is a concrete implementation of the abstract class Replaceable (for transliteration).
@@ -268,7 +261,6 @@ pub struct UnicodeString {
     pub f_union: StackBufferOrFields,
 }
 
-/// *
 /// Constant to be used in the UnicodeString(char *, int32_t, EInvariant) constructor
 /// which constructs a Unicode string from an invariant-character char * string.
 /// Use the macro US_INV instead of the full qualification for this value.
@@ -277,7 +269,6 @@ pub struct UnicodeString {
 /// @stable ICU 3.2
 pub type EInvariant = u32;
 impl UnicodeString {
-    /// *
     /// @see EInvariant
     /// @stable ICU 3.2
     pub const INVARIANT: EInvariant = 0;
@@ -286,7 +277,6 @@ impl UnicodeString {
 /// constants
 pub type UnicodeStringEnum = u32;
 impl UnicodeString {
-    /// *
     /// Size of stack buffer for short strings.
     /// Must be at least U16_MAX_LENGTH for the single-code point constructor to work.
     /// @see UNISTR_OBJECT_SIZE
@@ -406,7 +396,6 @@ pub struct UnicodeStringStackBufferOrFieldsStruct {
 }
 
 impl UnicodeString {
-    /// *
     /// Internal string contents comparison, called by operator==.
     /// Requires: this & text not bogus and have same lengths.
     #[cfg(feature = "v8")]
@@ -434,7 +423,7 @@ pub struct UnicodeStringVtable {
 
 impl rt::Destroy for UnicodeString {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnicodeString) { destroy_13(this) }
+    unsafe fn destroy(this: *mut UnicodeString) { dispose_12(this) }
 }
 
 impl UnicodeString {
@@ -490,7 +479,7 @@ impl UnicodeString {
     // Default constructor
     // ========================================
 
-    /// * Construct an empty UnicodeString.
+    /// Construct an empty UnicodeString.
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
@@ -517,7 +506,6 @@ impl UnicodeString {
 
     // Length operations
 
-    /// *
     /// Return the length of the UnicodeString object.
     /// The length is the number of char16_t code units are in the UnicodeString.
     /// If you want the number of code points, please use countChar32().
@@ -533,7 +521,6 @@ impl UnicodeString {
         }
     }
 
-    /// *
     /// Determine if this object contains a valid string.
     /// A bogus string has no value. It is different from an empty string,
     /// although in both cases isEmpty() returns true and length() returns 0.
@@ -549,7 +536,6 @@ impl UnicodeString {
         (*(*this).f_union.f_fields()).f_length_and_flags as i8 & Self::IS_BOGUS as i8
     }
 
-    /// *
     /// Get a read-only pointer to the internal buffer.
     /// This can be called at any time on a valid UnicodeString.
     ///
@@ -624,7 +610,6 @@ impl UnicodeString {
 
     // Comparison - bitwise only - for international comparison use collation
 
-    /// *
     /// Equality operator. Performs only bitwise comparison.
     /// @param text The UnicodeString to compare to this one.
     /// @return true if `text` contains the same characters as this one,
@@ -642,7 +627,6 @@ impl UnicodeString {
         }
     }
 
-    /// *
     /// Inequality operator. Performs only bitwise comparison.
     /// @param text The UnicodeString to compare to this one.
     /// @return false if `text` contains the same characters as this one,
@@ -652,7 +636,6 @@ impl UnicodeString {
     #[inline]
     pub unsafe fn ne(this: *const Self, text: *const Self) -> bool { !Self::eq_unicode_string(this, text) }
 
-    /// *
     /// Locate in this the first occurrence in the range
     /// [`start`, `start + length`) of the characters
     /// in `srcText` in the range
@@ -688,7 +671,6 @@ impl UnicodeString {
 
     // Searching - bitwise only
 
-    /// *
     /// Locate in this the first occurrence of the characters in `text`,
     /// using bitwise comparison.
     /// @param text The text to search for.
@@ -701,7 +683,6 @@ impl UnicodeString {
         Self::index_of_with_src_start(this, text, 0, Self::length(text), 0, Self::length(this))
     }
 
-    /// *
     /// Locate in this the first occurrence of the characters in `text`
     /// starting at offset `start`, using bitwise comparison.
     /// @param text The text to search for.
@@ -716,7 +697,6 @@ impl UnicodeString {
         Self::index_of_with_src_start(this, text, 0, Self::length(text), start, Self::length(this).wrapping_sub(start))
     }
 
-    /// *
     /// Locate in this the first occurrence of the code point `c`
     /// in the range [`start`, `start + length`),
     /// using bitwise comparison.
@@ -732,7 +712,6 @@ impl UnicodeString {
         do_index_of_i32(this, c, start, _length)
     }
 
-    /// *
     /// Locate in this the first occurrence of the BMP code point `c`,
     /// using bitwise comparison.
     /// @param c The code unit to search for.
@@ -742,7 +721,6 @@ impl UnicodeString {
     #[inline]
     pub unsafe fn index_of_u16(this: *const Self, c: u16) -> i32 { do_index_of(this, c, 0, Self::length(this)) }
 
-    /// *
     /// Locate in this the first occurrence of the code point `c`,
     /// using bitwise comparison.
     ///
@@ -755,7 +733,6 @@ impl UnicodeString {
         Self::index_of_i32_with_start(this, c, 0, Self::length(this))
     }
 
-    /// *
     /// Determine if this starts with the characters in `text`
     /// @param text The text to match.
     /// @return true if this starts with the characters in `text`,
@@ -767,7 +744,6 @@ impl UnicodeString {
         Self::do_equals_substring(this, 0, Self::length(text), text, 0, Self::length(text))
     }
 
-    /// *
     /// Determine if this starts with the characters in `srcChars`
     /// @param srcChars The characters to match.
     /// @param srcLength the number of characters in `srcChars`
@@ -789,7 +765,6 @@ impl UnicodeString {
 
     // Search and replace operations
 
-    /// *
     /// Replace all occurrences of characters in oldText with the characters
     /// in newText
     /// @param oldText the text containing the search text
@@ -812,7 +787,6 @@ impl UnicodeString {
         )
     }
 
-    /// *
     /// Create a temporary substring for the specified range.
     /// Same as tempSubString(start, length) except that the substring range
     /// is specified as a (start, limit) pair (with an exclusive limit index)
@@ -838,7 +812,6 @@ impl UnicodeString {
 
     // Character access
 
-    /// *
     /// Return the code unit at offset `offset`.
     /// If the offset is not valid (0..length()-1) then U+ffff is returned.
     /// @param offset a valid offset into the text
@@ -848,7 +821,6 @@ impl UnicodeString {
     #[inline]
     pub unsafe fn char_at(this: *const Self, offset: i32) -> u16 { Self::do_char_at(this, offset) }
 
-    /// *
     /// Return the code unit at offset `offset`.
     /// If the offset is not valid (0..length()-1) then U+ffff is returned.
     /// @param offset a valid offset into the text
@@ -857,7 +829,6 @@ impl UnicodeString {
     #[inline]
     pub unsafe fn index(this: *const Self, offset: i32) -> u16 { Self::do_char_at(this, offset) }
 
-    /// *
     /// Determine if this string is empty.
     /// @return true if this string contains 0 characters, false otherwise.
     /// @stable ICU 2.0
@@ -881,7 +852,6 @@ impl UnicodeString {
         (*(*this).f_union.f_fields()).f_length_and_flags = Self::SHORT_STRING as i16;
     }
 
-    /// *
     /// Append the code unit `srcChar` to the UnicodeString object.
     /// @param srcChar the code unit to append
     /// @return a reference to this
@@ -892,7 +862,6 @@ impl UnicodeString {
 
     // Append operations
 
-    /// *
     /// Append operator. Append the code unit `ch` to the UnicodeString
     /// object.
     /// @param ch the code unit to be appended
@@ -902,7 +871,6 @@ impl UnicodeString {
     #[inline]
     pub unsafe fn add_assign(this: *mut Self, ch: u16) -> *mut Self { do_append_u16(this, &raw const ch, 0, 1) }
 
-    /// *
     /// Append operator. Append the code point `ch` to the UnicodeString
     /// object.
     /// @param ch the code point to be appended
@@ -912,7 +880,6 @@ impl UnicodeString {
     #[inline]
     pub unsafe fn add_assign_i32(this: *mut Self, ch: i32) -> *mut Self { append_i32(this, ch) }
 
-    /// *
     /// Append operator. Append the characters in `srcText` to the
     /// UnicodeString object. `srcText` is not modified.
     /// @param srcText the source for the new characters
@@ -926,7 +893,6 @@ impl UnicodeString {
 
     // Remove operations
 
-    /// *
     /// Removes all characters from the UnicodeString object and clears the bogus flag.
     /// This is the UnicodeString equivalent of std::string’s clear().
     ///
@@ -944,7 +910,6 @@ impl UnicodeString {
         this
     }
 
-    /// *
     /// Remove the characters in the range
     /// [`start`, `start + length`) from the UnicodeString object.
     /// @param start the offset of the first character to remove

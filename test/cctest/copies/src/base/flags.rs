@@ -4,15 +4,15 @@
 //
 // From src/base/flags.h
 
-use crate::src::base::flags::Flags;
+use crate::src::base::flags::ApiCheckerResultFlags;
 use crate::test_::cctest::cctest::ApiCheckerResult;
 
-impl Flags<ApiCheckerResult, u8> {
+impl ApiCheckerResultFlags {
     #[inline]
     pub unsafe fn from_flag_api_checker_result(flag: ApiCheckerResult) -> Self {
         Self { mask: flag as u8, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn eq_3(self, flag: ApiCheckerResult) -> bool { self.mask as i32 == flag as i32 }
+    pub unsafe fn eq_2(self, flag: ApiCheckerResult) -> bool { self.mask as i32 == flag as i32 }
 }

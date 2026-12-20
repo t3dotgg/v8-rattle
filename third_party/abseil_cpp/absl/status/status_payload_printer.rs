@@ -14,36 +14,62 @@
 //
 // From third_party/abseil-cpp/absl/status/status_payload_printer.cc
 
-use crate::lib::absl::base::internal::atomic_hook::AtomicHook_2;
+use crate::lib::absl::base::internal::atomic_hook::AtomicHook;
 use crate::lib::absl::strings::cord::Cord;
-use crate::lib::atomic::{AtomicBaseFn, AtomicFn, CxxAtomicBaseImplFn, CxxAtomicImplFn};
+use crate::lib::atomic::{AtomicBaseFn, CxxAtomicImplFn, __cxx_atomic_base_impl};
 use crate::lib::optional::OptionalStringBasicString;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::atomic::AtomicPtr;
 
-pub static STORAGE: rt::Global<AtomicHook_2> = rt::Global::new(AtomicHook_2 {
-    hook: AtomicFn {
+#[cfg(not(feature = "libv8.so"))]
+pub static STORAGE: rt::Global<
+    AtomicHook<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>,
+> = rt::Global::new(AtomicHook::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>> {
+    hook: AtomicPtr::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>> {
         base: AtomicBaseFn {
-            __a: CxxAtomicImplFn {
-                base: CxxAtomicBaseImplFn { __a_value: Some(AtomicHook_2::dummy_function) },
-                _of: std::marker::PhantomData,
-            },
+            __a:
+                CxxAtomicImplFn {
+                    base:
+                        __cxx_atomic_base_impl::<
+                            Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
+                        > {
+                            __a_value:
+                                Some(
+                                    AtomicHook::<
+                                        Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
+                                    >::dummy_function,
+                                ),
+                        },
+                    _of: std::marker::PhantomData,
+                },
             _of: std::marker::PhantomData,
         },
     },
-    default_fn: Some(AtomicHook_2::dummy_function),
+    default_fn: Some(
+        AtomicHook::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>::dummy_function,
+    ),
 });
 
 /// Sets the global payload printer. Only one printer should be set per process.
 /// If multiple printers are set, it's undefined which one will be used.
 pub unsafe fn set_status_payload_printer(
-    printer: Option<unsafe fn(*mut OptionalStringBasicString, basic_string_view<i8, CharTraitsI8>, *const Cord)>,
+    printer: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
 ) {
-    AtomicHook_2::store(STORAGE.p(), printer);
+    AtomicHook::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>::store(
+        STORAGE.p(),
+        printer,
+    );
 }
 
 /// Returns the global payload printer if previously set, otherwise `nullptr`.
-pub unsafe fn get_status_payload_printer()
--> Option<unsafe fn(*mut OptionalStringBasicString, basic_string_view<i8, CharTraitsI8>, *const Cord)> {
-    AtomicHook_2::load(STORAGE.p())
+pub unsafe fn get_status_payload_printer() -> Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>
+{
+    AtomicHook::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>::load(STORAGE.p())
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../embed/third_party/abseil_cpp/absl/status/status_payload_printer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

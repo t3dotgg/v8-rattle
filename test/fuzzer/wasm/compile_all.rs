@@ -4,11 +4,14 @@
 //
 // From test/fuzzer/wasm/compile-all.cc
 
-use crate::lib::vector::VectorExportData;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::base::vector::ConstVector;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
-use crate::src::wasm::fuzzing::random_module_generation::{WasmModuleGenerationOptions, generate_random_wasm_module};
+use crate::src::wasm::fuzzing::random_module_generation::{
+    ExportData, WasmModuleGenerationOptions, generate_random_wasm_module,
+};
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::wasm::fuzzer_common::WasmExecutionFuzzer;
@@ -25,7 +28,7 @@ impl WasmCompileAllFuzzer {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: WasmExecutionFuzzer::new() };
-        this.base.vptr = &raw const WASM_COMPILE_ALL_FUZZER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(WASM_COMPILE_ALL_FUZZER_VTABLE);
         this
     }
 
@@ -44,8 +47,8 @@ impl WasmCompileAllFuzzer {
             zone,
             WasmModuleGenerationOptions::all(),
             data,
-            std::ptr::null_mut::<VectorExportData>(),
-            std::ptr::null_mut::<VectorExportData>(),
+            std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
+            std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
         )
         .to_u8_vector();
         if wire_bytes.empty() {

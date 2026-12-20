@@ -4,15 +4,14 @@
 //
 // From src/objects/property-cell-inl.h, src/objects/property-cell.h
 
-use crate::src::base::flags::FlagsFooEnum;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::v8_fatal;
 use crate::src::common::globals::{AcquireLoadTag, RELEASE_STORE, ReleaseStoreTag};
 use crate::src::copies::base::logging::cmp_eq_impl_property_cell_type;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::objects::allocation_site;
 use crate::src::objects::casting::cast;
-use crate::src::objects::dependent_code::DependentCode;
+use crate::src::objects::dependent_code::{DependentCode, DependentCode_2};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
@@ -41,10 +40,7 @@ impl PropertyCell {
     pub unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> { (*this).dependent_code.load() }
 }
 
-impl allocation_site::DependentCode for PropertyCell {
-    #[inline(always)]
-    unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> { PropertyCell::dependent_code(this) }
-}
+rt::forward!(PropertyCell as DependentCode_2: dependent_code(this: *const Self) -> Tagged<DependentCode> = Self::dependent_code);
 
 impl PropertyCell {
     #[inline]
@@ -152,7 +148,7 @@ impl PropertyCell {
             DependentCode::deoptimize_dependency_groups_tagged::<Self>(
                 isolate,
                 <Tagged<Self>>::from_ptr(this),
-                FlagsFooEnum::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
+                Flags::<u32, u32, u32>::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
             );
         }
     }

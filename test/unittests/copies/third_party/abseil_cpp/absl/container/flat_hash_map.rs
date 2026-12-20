@@ -32,8 +32,10 @@
 // From third_party/abseil-cpp/absl/container/flat_hash_map.h
 
 use crate::lib::memory::allocator;
-use crate::lib::type_traits::integral_constant;
-use crate::lib::utility::PairStringBasicStringConstMoveOnlyAny;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{tuple_0, tuple_1_2};
+use crate::lib::type_traits::false_type;
+use crate::lib::utility::{PairStringBasicStringMoveOnlyAny, piecewise_construct_t};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapASTNode, FlatHashMapFn, FlatHashMapI32DFAState, FlatHashMapI32I32, FlatHashMapPolicyMoveOnlyAny,
     FlatHashMapSnapshotSourceScopeData,
@@ -133,12 +135,12 @@ impl rt::Destroy for FlatHashMapFn {
 
 impl rt::Destroy for FlatHashMapI32I32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapI32I32) { FlatHashMapI32I32::destroy_2(this) }
+    unsafe fn destroy(this: *mut FlatHashMapI32I32) { FlatHashMapI32I32::destroy_3(this) }
 }
 
 impl rt::Destroy for FlatHashMapASTNode {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapASTNode) { FlatHashMapASTNode::destroy_3(this) }
+    unsafe fn destroy(this: *mut FlatHashMapASTNode) { FlatHashMapASTNode::destroy_2(this) }
 }
 
 impl rt::Destroy for FlatHashMapI32DFAState {
@@ -154,21 +156,32 @@ impl rt::Destroy for FlatHashMapSnapshotSourceScopeData {
 }
 
 impl FlatHashMapPolicyMoveOnlyAny {
+    #[inline]
+    pub unsafe fn construct_string(
+        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
+        slot: *mut MapSlotTypeMoveOnlyAny,
+        args: *const piecewise_construct_t,
+        args_2: *mut tuple_1_2<*mut string_view>,
+        args_3: *mut tuple_0,
+    ) {
+        MapSlotPolicyMoveOnlyAny::construct_ptr(alloc_, slot, args, args_2, args_3);
+    }
+
     /// Returns std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy_move_only_any(
-        alloc_: *mut allocator<PairStringBasicStringConstMoveOnlyAny>,
+        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
         slot: *mut MapSlotTypeMoveOnlyAny,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         MapSlotPolicyMoveOnlyAny::destroy_string_basic_string(alloc_, slot)
     }
 
     #[inline]
     pub unsafe fn transfer_string_basic_string(
-        alloc_: *mut allocator<PairStringBasicStringConstMoveOnlyAny>,
+        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
         new_slot: *mut MapSlotTypeMoveOnlyAny,
         old_slot: *mut MapSlotTypeMoveOnlyAny,
-    ) -> integral_constant<bool> {
+    ) -> false_type {
         MapSlotPolicyMoveOnlyAny::transfer_string_basic_string(alloc_, new_slot, old_slot)
     }
 }

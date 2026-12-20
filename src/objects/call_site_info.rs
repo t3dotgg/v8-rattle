@@ -8,29 +8,23 @@
 use crate::include::v8_message::Message;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::span::span;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_5, BitFieldBool0U32, BitFieldBool1U32, BitFieldBool2U32, BitFieldBool3U32, BitFieldBool4U32,
-    BitFieldBool5U32,
-};
+use crate::lib::string_view::string_view;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_5, BitField};
 use crate::src::base::logging::{check, cmp_lt_impl_lhs, unreachable, v8_fatal};
 use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::base::vector::array_vector;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::common::globals::{ACQUIRE_LOAD, AllocationType, ShouldThrow, WhereToStart};
 use crate::src::debug::debug_wasm_objects::get_wasm_function_debug_name;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle, DirectHandleJSFunction, Handle, direct_handle_tagged, handle};
+use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::abstract_code::AbstractCode;
-use crate::src::objects::api_callbacks::New;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
 use crate::src::objects::casting::{CastTraitsImpl, cast, checked_cast};
 use crate::src::objects::code::{Code, CodeWrapper};
@@ -58,7 +52,7 @@ use crate::src::objects::name::Name;
 use crate::src::objects::objects::{
     CastTraitsBytecodeArray, CastTraitsCode, Object, WriteBarrierMode, is_access_check_needed_heap_object,
 };
-use crate::src::objects::oddball::{Null, Undefined};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_null_object, is_null_or_undefined, is_undefined, is_undefined_object};
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
 use crate::src::objects::property_details::PropertyLocation;
@@ -68,14 +62,12 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{FlatStringReader, String};
 use crate::src::objects::struct_::{AccessorPair, Struct};
-use crate::src::objects::tagged::{
-    Tagged, TaggedCode, TaggedHeapObject, TaggedJSFunctionSmi, TaggedJSPrototype, TaggedObject, TaggedSmi, TaggedUnion,
-};
-use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember, TaggedMemberJSFunctionSmi};
-use crate::src::objects::union::{Union, UnionBytecodeArray, UnionHeapNumberBigInt};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
+use crate::src::objects::union::{JSAny, JSPrototype, Union, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::sandbox::trusted_pointer::TrustedPointerMemberCode;
+use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::wasm::wasm_module::{get_source_position, get_wasm_function_offset};
 use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject, WasmTrustedInstanceData};
@@ -84,9 +76,9 @@ use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject, WasmT
 #[derive(Clone, Copy)]
 pub struct CallSiteInfo {
     pub base: Struct,
-    pub code_object: TrustedPointerMemberCode,
-    pub receiver_or_instance: TaggedMember<UnionHeapNumberBigInt>,
-    pub function: TaggedMemberJSFunctionSmi,
+    pub code_object: TrustedPointerMember<Union<Code, BytecodeArray>>,
+    pub receiver_or_instance: TaggedMember<JSAny>,
+    pub function: TaggedMember<Union<JSFunction, Smi>>,
     pub code_offset_or_source_position: TaggedMember<Smi>,
     pub flags: SmiBitFieldMember<CallSiteInfoFlags>,
 }
@@ -99,30 +91,38 @@ pub struct CallSiteInfoFlags {
 
 impl CallSiteInfoFlags {
     #[inline]
-    pub unsafe fn is_wasm(self) -> bool { self.base.get::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, 0, 0, 0>() }
-
-    #[inline]
-    pub unsafe fn is_strict(self) -> bool { self.base.get::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, 0, 0, 0>() }
-
-    #[inline]
-    pub unsafe fn is_constructor(self) -> bool {
-        self.base.get::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn is_wasm(self) -> bool {
+        self.base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn is_async(self) -> bool { self.base.get::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, 0, 0, 0>() }
+    pub unsafe fn is_strict(self) -> bool {
+        self.base.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0, 0>()
+    }
 
     #[inline]
-    pub unsafe fn is_builtin(self) -> bool { self.base.get::<bool, 4, 1, { BitFieldBool4U32::MASK_BOOL }, 0, 0, 0>() }
+    pub unsafe fn is_constructor(self) -> bool {
+        self.base.get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn is_async(self) -> bool {
+        self.base.get::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn is_builtin(self) -> bool {
+        self.base.get::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, 0, 0>()
+    }
 
     #[inline]
     pub unsafe fn is_source_position_computed(self) -> bool {
-        self.base.get::<bool, 5, 1, { BitFieldBool5U32::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_is_source_position_computed(self, value: bool) -> Self {
-        self.base.with::<bool, 5, 1, { BitFieldBool5U32::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value)
+        self.base.with::<bool, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value)
     }
 }
 
@@ -163,10 +163,7 @@ impl CallSiteInfo {
     pub const DEFERRED_FLAGS_MASK: i32 = CallSiteInfoFlag::IsDeferredBaselineFrame as i32;
 }
 
-impl New<u32> for CallSiteInfoFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { CallSiteInfoFlags::new(p1) }
-}
+rt::forward!(CallSiteInfoFlags as New<u32>: new(p1: u32) -> Self = Self::new);
 
 impl CallSiteInfo {
     // Include the non-inl header before the rest of the headers.
@@ -192,24 +189,26 @@ impl CallSiteInfo {
     pub unsafe fn construct(
         this: *mut Self,
         witness: *const AllocationWitness,
-        receiver_or_instance: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-        function: TaggedJSFunctionSmi,
-        code_object: TaggedUnion<UnionBytecodeArray>,
+        receiver_or_instance: TaggedUnion<JSAny, TaggedObject>,
+        function: TaggedUnion<Union<JSFunction, Smi>, TaggedObject>,
+        code_object: TaggedUnion<Union3<Code, BytecodeArray, Undefined>>,
         code_offset_or_source_position: i32,
         flags: i32,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).call_site_info_map());
-        TrustedPointerMemberCode::construct_with_maybe_value(&raw mut (*this).code_object, witness, code_object);
-        <TaggedMember<UnionHeapNumberBigInt>>::construct_with_witness::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>>(
+        TrustedPointerMember::<Union<Code, BytecodeArray>>::construct_with_maybe_value(
+            &raw mut (*this).code_object,
+            witness,
+            code_object,
+        );
+        <TaggedMember<JSAny>>::construct_with_witness::<TaggedUnion<JSAny, TaggedObject>>(
             &raw mut (*this).receiver_or_instance,
             witness,
             receiver_or_instance,
         );
-        TaggedMemberJSFunctionSmi::construct_with_witness::<TaggedJSFunctionSmi>(
-            &raw mut (*this).function,
-            witness,
-            function,
-        );
+        <TaggedMember<Union<JSFunction, Smi>>>::construct_with_witness::<
+            TaggedUnion<Union<JSFunction, Smi>, TaggedObject>,
+        >(&raw mut (*this).function, witness, function);
         <TaggedMember<Smi>>::construct_from_smi(
             &raw mut (*this).code_offset_or_source_position,
             Smi::from_int(code_offset_or_source_position),
@@ -223,10 +222,13 @@ impl CallSiteInfo {
         // the kUnknownTrustedPointerTag. Since we can then no longer rely on the
         // type-checking mechanism of trusted pointers we need to perform manual type
         // checks afterwards.
-        let object = TrustedPointerMemberCode::acquire_load_maybe_empty(&raw const (*this).code_object, isolate);
+        let object = TrustedPointerMember::<Union<Code, BytecodeArray>>::acquire_load_maybe_empty(
+            &raw const (*this).code_object,
+            isolate,
+        );
         checked_cast::<
             TaggedObject,
-            TaggedCode,
+            TaggedUnion<Union<Code, BytecodeArray>>,
             Union<Code, BytecodeArray>,
             Object,
             CastTraitsImpl<Code>,
@@ -241,12 +243,14 @@ impl CallSiteInfo {
     }
 
     #[inline]
-    pub unsafe fn receiver_or_instance(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
+    pub unsafe fn receiver_or_instance(this: *const Self) -> TaggedUnion<JSAny, TaggedObject> {
         (*this).receiver_or_instance.load_3()
     }
 
     #[inline]
-    pub unsafe fn function(this: *const Self) -> TaggedJSFunctionSmi { (*this).function.load_3() }
+    pub unsafe fn function(this: *const Self) -> TaggedUnion<Union<JSFunction, Smi>, TaggedObject> {
+        (*this).function.load_3()
+    }
 
     #[inline]
     pub unsafe fn code_offset_or_source_position(this: *const Self) -> i32 {
@@ -298,20 +302,23 @@ impl CallSiteInfo {
             ),
             isolate,
         );
-        let resolved_code: DirectHandle<UnionBytecodeArray> = if is_code_wrapper(code_obj.deref_object()) {
-            DirectHandle::<UnionBytecodeArray>::from_handle_code(handle::<Tagged<Code>, Code>(
-                CodeWrapper::code(
-                    cast::<DirectHandle<Object>, DirectHandle<CodeWrapper>, CodeWrapper, Object>(code_obj)
-                        .arrow()
-                        .arrow()
-                        .arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                ),
-                isolate,
-            ))
-        } else if is_bytecode_wrapper(code_obj.deref_object()) {
-            DirectHandle::<UnionBytecodeArray>::from_handle_bytecode_array(
-                handle::<Tagged<BytecodeArray>, BytecodeArray>(
+        let resolved_code: DirectHandle<Union3<Code, BytecodeArray, Undefined>> =
+            if is_code_wrapper(code_obj.deref_object()) {
+                DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_handle_code(handle::<Tagged<Code>, Code>(
+                    CodeWrapper::code(
+                        cast::<DirectHandle<Object>, DirectHandle<CodeWrapper>, CodeWrapper, Object>(code_obj)
+                            .arrow()
+                            .arrow()
+                            .arrow(),
+                        IsolateForSandbox::new::<Isolate>(isolate),
+                    ),
+                    isolate,
+                ))
+            } else if is_bytecode_wrapper(code_obj.deref_object()) {
+                DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_handle_bytecode_array(handle::<
+                    Tagged<BytecodeArray>,
+                    BytecodeArray,
+                >(
                     BytecodeWrapper::bytecode(
                         cast::<DirectHandle<Object>, DirectHandle<BytecodeWrapper>, BytecodeWrapper, Object>(code_obj)
                             .arrow()
@@ -320,15 +327,14 @@ impl CallSiteInfo {
                         IsolateForSandbox::new::<Isolate>(isolate),
                     ),
                     isolate,
-                ),
-            )
-        } else if is_undefined_object(code_obj.deref_object()) {
-            DirectHandle::<UnionBytecodeArray>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ))
-        } else {
-            unreachable!()
-        };
+                ))
+            } else if is_undefined_object(code_obj.deref_object()) {
+                DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_handle_undefined(
+                    FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+                )
+            } else {
+                unreachable!()
+            };
         let offset = Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
             frames.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
             base_index.wrapping_add(CallSiteInfoFields::Offset as i32) as u32,
@@ -339,8 +345,10 @@ impl CallSiteInfo {
         ));
         DirectHandle::from_handle(Factory::new_call_site_info(
             Isolate::factory(isolate),
-            cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(receiver),
-            cast::<DirectHandle<Object>, DirectHandleJSFunction, Union<Smi, JSFunction>, Object>(function),
+            cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(receiver),
+            cast::<DirectHandle<Object>, DirectHandle<Union<Smi, JSFunction>>, Union<Smi, JSFunction>, Object>(
+                function,
+            ),
             resolved_code,
             offset,
             flags,
@@ -352,8 +360,8 @@ impl CallSiteInfo {
     /// into a fully-resolved raw array where every entry corresponds to one
     /// logical JS frame.  Non-deferred entries are copied as-is.
     pub unsafe fn expand_deferred_frames(isolate: *mut Isolate, raw_data: Handle<FixedArray>) -> Handle<FixedArray> {
-        let entry_count = (*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            raw_data.arrow().arrow() as *const FixedArrayBase,
+        let entry_count = (*SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
+            raw_data.arrow().arrow() as *const FixedArrayBase
         )) / CallSiteInfoFields::Count as u32) as i32;
         // Resolve deferred baseline frames in-place (PC offset → bytecode offset).
         for i in 0..entry_count {
@@ -413,8 +421,12 @@ impl CallSiteInfo {
         if !Self::is_async(this) {
             return false;
         }
-        let fun =
-            cast::<TaggedJSFunctionSmi, Tagged<JSFunction>, JSFunction, Union<JSFunction, Smi>>(Self::function(this));
+        let fun = cast::<
+            TaggedUnion<Union<JSFunction, Smi>, TaggedObject>,
+            Tagged<JSFunction>,
+            JSFunction,
+            Union<JSFunction, Smi>,
+        >(Self::function(this));
         fun.base
             .base
             .eq(Context::promise_all(JSFunction::native_context(fun.arrow()).arrow() as *const Context).base.base)
@@ -424,8 +436,12 @@ impl CallSiteInfo {
         if !Self::is_async(this) {
             return false;
         }
-        let fun =
-            cast::<TaggedJSFunctionSmi, Tagged<JSFunction>, JSFunction, Union<JSFunction, Smi>>(Self::function(this));
+        let fun = cast::<
+            TaggedUnion<Union<JSFunction, Smi>, TaggedObject>,
+            Tagged<JSFunction>,
+            JSFunction,
+            Union<JSFunction, Smi>,
+        >(Self::function(this));
         fun.base.base.eq(
             Context::promise_all_settled(JSFunction::native_context(fun.arrow()).arrow() as *const Context).base.base,
         )
@@ -435,8 +451,12 @@ impl CallSiteInfo {
         if !Self::is_async(this) {
             return false;
         }
-        let fun =
-            cast::<TaggedJSFunctionSmi, Tagged<JSFunction>, JSFunction, Union<JSFunction, Smi>>(Self::function(this));
+        let fun = cast::<
+            TaggedUnion<Union<JSFunction, Smi>, TaggedObject>,
+            Tagged<JSFunction>,
+            JSFunction,
+            Union<JSFunction, Smi>,
+        >(Self::function(this));
         fun.base
             .base
             .eq(Context::promise_any(JSFunction::native_context(fun.arrow()).arrow() as *const Context).base.base)
@@ -658,7 +678,7 @@ pub unsafe fn append_eval_origin(
         let eval_name = DirectHandle::<String>::from_handle(SharedFunctionInfo::debug_name(
             isolate,
             eval_shared,
-            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+            AllowAllocation::new(true),
         ));
         if String::length(eval_name.arrow().arrow().arrow()) != 0 {
             IncrementalStringBuilder::append_string_string(builder, eval_name);
@@ -774,9 +794,9 @@ impl CallSiteInfo {
         }
         if Self::is_builtin(info.arrow().arrow().arrow()) {
             let builtin = Builtins::FromInt(
-                cast::<TaggedJSFunctionSmi, TaggedSmi, Smi, Union<JSFunction, Smi>>(Self::function(
-                    info.arrow().arrow().arrow(),
-                ))
+                cast::<TaggedUnion<Union<JSFunction, Smi>, TaggedObject>, TaggedSmi, Smi, Union<JSFunction, Smi>>(
+                    Self::function(info.arrow().arrow().arrow()),
+                )
                 .value(),
             );
             return DirectHandle::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -786,9 +806,12 @@ impl CallSiteInfo {
             ));
         }
         let function = DirectHandle::<JSFunction>::with_object(
-            cast::<TaggedJSFunctionSmi, Tagged<JSFunction>, JSFunction, Union<JSFunction, Smi>>(Self::function(
-                info.arrow().arrow().arrow(),
-            )),
+            cast::<
+                TaggedUnion<Union<JSFunction, Smi>, TaggedObject>,
+                Tagged<JSFunction>,
+                JSFunction,
+                Union<JSFunction, Smi>,
+            >(Self::function(info.arrow().arrow().arrow())),
             isolate,
         );
         if SharedFunctionInfo::has_builtin_id(JSFunction::shared(function.arrow().arrow().arrow()).arrow()) {
@@ -805,8 +828,7 @@ impl CallSiteInfo {
                 ));
             }
         }
-        let mut name =
-            JSFunction::get_debug_name(isolate, function, StrongAlias::<AllowAllocationTag, bool>::from_move(true));
+        let mut name = JSFunction::get_debug_name(isolate, function, AllowAllocation::new(true));
         if String::length(name.arrow().arrow().arrow()) != 0 {
             return DirectHandle::from_direct_handle(name);
         }
@@ -841,13 +863,15 @@ impl CallSiteInfo {
             );
         }
         let function = DirectHandle::<JSFunction>::with_object(
-            cast::<TaggedJSFunctionSmi, Tagged<JSFunction>, JSFunction, Union<JSFunction, Smi>>(Self::function(
-                info.arrow().arrow().arrow(),
-            )),
+            cast::<
+                TaggedUnion<Union<JSFunction, Smi>, TaggedObject>,
+                Tagged<JSFunction>,
+                JSFunction,
+                Union<JSFunction, Smi>,
+            >(Self::function(info.arrow().arrow().arrow())),
             isolate,
         );
-        let mut name =
-            JSFunction::get_debug_name(isolate, function, StrongAlias::<AllowAllocationTag, bool>::from_move(true));
+        let mut name = JSFunction::get_debug_name(isolate, function, AllowAllocation::new(true));
         if String::length(name.arrow().arrow().arrow()) == 0 && Self::is_eval(info.arrow().arrow().arrow()) {
             name = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::eval_string::<
                 Isolate,
@@ -1050,14 +1074,14 @@ pub unsafe fn infer_method_name(
         );
         'outer: while !PrototypeIterator::is_at_end(it) {
             'next: {
-                let current = PrototypeIterator::get_current::<TaggedJSPrototype, Union<JSReceiver, Null>>(it);
+                let current = PrototypeIterator::get_current::<TaggedUnion<JSPrototype>, JSPrototype>(it);
                 if is_wasm_object_heap_object(current.base) {
                     break 'next;
                 }
                 if !is_js_object_heap_object(current.base) {
                     break 'outer;
                 }
-                let object = cast::<TaggedJSPrototype, Tagged<JSObject>, JSObject, Union<JSReceiver, Null>>(current);
+                let object = cast::<TaggedUnion<JSPrototype>, Tagged<JSObject>, JSObject, JSPrototype>(current);
                 if is_access_check_needed_heap_object(object.base) {
                     break 'outer;
                 }
@@ -1109,9 +1133,12 @@ impl CallSiteInfo {
             ));
         }
         let function = DirectHandle::<JSFunction>::with_object(
-            cast::<TaggedJSFunctionSmi, Tagged<JSFunction>, JSFunction, Union<JSFunction, Smi>>(Self::function(
-                info.arrow().arrow().arrow(),
-            )),
+            cast::<
+                TaggedUnion<Union<JSFunction, Smi>, TaggedObject>,
+                Tagged<JSFunction>,
+                JSFunction,
+                Union<JSFunction, Smi>,
+            >(Self::function(info.arrow().arrow().arrow())),
             isolate,
         );
         // Class members initializer function is not a method.
@@ -1131,21 +1158,9 @@ impl CallSiteInfo {
         name = String::flatten_isolate_string_handle(isolate, name, AllocationType::Young);
         // ES2015 gives getters and setters name prefixes which must
         // be stripped to find the property name.
-        if String::has_one_byte_prefix(
-            name.arrow().arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"get ".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        ) || String::has_one_byte_prefix(
-            name.arrow().arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"set ".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        ) {
+        if String::has_one_byte_prefix(name.arrow().arrow(), string_view::of(c"get "))
+            || String::has_one_byte_prefix(name.arrow().arrow(), string_view::of(c"set "))
+        {
             name = Factory::new_proper_sub_string(
                 Isolate::factory(isolate),
                 DirectHandle::<String>::from_handle(name),
@@ -1185,13 +1200,13 @@ impl CallSiteInfo {
             rt::local!(
                 it = LookupIterator::construct_with_key(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                     *key,
                     LookupIteratorConfiguration::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR
                 )
             );
             if matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-                if LookupIterator::get_data_value(it, StrongAlias::<AllowAllocationTag, bool>::from_move(true))
+                if LookupIterator::get_data_value(it, AllowAllocation::new(true))
                     .base
                     .is_identical_to::<JSFunction>(function)
                 {
@@ -1228,7 +1243,7 @@ impl CallSiteInfo {
         }
         let receiver = Object::to_object_js_any_direct_handle(
             isolate,
-            direct_handle_tagged::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt>(
+            direct_handle_tagged::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
                 Self::receiver_or_instance(info.arrow().arrow().arrow()),
                 isolate,
             ),
@@ -1242,8 +1257,7 @@ impl CallSiteInfo {
         }
         if is_js_function_heap_object(receiver.deref().base) {
             let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(receiver);
-            let class_name =
-                JSFunction::get_debug_name(isolate, function, StrongAlias::<AllowAllocationTag, bool>::from_move(true));
+            let class_name = JSFunction::get_debug_name(isolate, function, AllowAllocation::new(true));
             if String::length(class_name.arrow().arrow().arrow()) != 0 {
                 return DirectHandle::from_direct_handle(class_name);
             }
@@ -1254,17 +1268,17 @@ impl CallSiteInfo {
     /// These methods are only valid for Wasm frames.
     pub unsafe fn get_wasm_function_index(this: *const Self) -> u32 {
         Smi::to_int(TaggedObject::from_tagged_impl(
-            cast::<TaggedJSFunctionSmi, TaggedSmi, Smi, Union<JSFunction, Smi>>(Self::function(this)).base,
+            cast::<TaggedUnion<Union<JSFunction, Smi>, TaggedObject>, TaggedSmi, Smi, Union<JSFunction, Smi>>(
+                Self::function(this),
+            )
+            .base,
         )) as u32
     }
 
     pub unsafe fn get_wasm_instance(this: *const Self) -> Tagged<WasmInstanceObject> {
-        cast::<
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            Tagged<WasmInstanceObject>,
-            WasmInstanceObject,
-            UnionHeapNumberBigInt,
-        >(Self::receiver_or_instance(this))
+        cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<WasmInstanceObject>, WasmInstanceObject, JSAny>(
+            Self::receiver_or_instance(this),
+        )
     }
 
     pub unsafe fn get_wasm_module_name(info: DirectHandle<Self>) -> DirectHandle<Object> {
@@ -1426,8 +1440,13 @@ impl CallSiteInfo {
 
     pub unsafe fn get_shared_function_info(this: *const Self) -> Tagged<SharedFunctionInfo> {
         JSFunction::shared(
-            cast::<TaggedJSFunctionSmi, Tagged<JSFunction>, JSFunction, Union<JSFunction, Smi>>(Self::function(this))
-                .arrow(),
+            cast::<
+                TaggedUnion<Union<JSFunction, Smi>, TaggedObject>,
+                Tagged<JSFunction>,
+                JSFunction,
+                Union<JSFunction, Smi>,
+            >(Self::function(this))
+            .arrow(),
         )
     }
 

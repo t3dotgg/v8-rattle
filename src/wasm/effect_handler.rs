@@ -4,9 +4,7 @@
 //
 // From src/wasm/effect-handler.h
 
-use crate::src::base::bit_field::{
-    BIT_FIELD_MASK_1, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BitFieldBool0U32, BitFieldU32_1_31,
-};
+use crate::src::base::bit_field::{BIT_FIELD_MASK_1, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BitField};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -22,12 +20,12 @@ impl EffectHandlerTagIndex {
 impl EffectHandlerTagIndex {
     #[inline]
     pub unsafe fn is_switch(mut self) -> bool {
-        BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>(self.tag_and_kind().read_unaligned())
+        <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(self.tag_and_kind().read_unaligned())
     }
 
     #[inline]
     pub unsafe fn index(mut self) -> u32 {
-        BitFieldU32_1_31::decode_u32_3::<{ BIT_FIELD_MASK_1 }, { BIT_FIELD_SHIFT_1 }>(
+        BitField::<u32, 1, 31, u32>::decode::<{ BIT_FIELD_MASK_1 }, { BIT_FIELD_SHIFT_1 }>(
             self.tag_and_kind().read_unaligned(),
         )
     }
@@ -35,8 +33,10 @@ impl EffectHandlerTagIndex {
     #[inline]
     pub unsafe fn encode(this: *mut Self, is_switch: bool, tag_index: u32) {
         (*this).tag_and_kind().write_unaligned(
-            BitFieldBool0U32::encode_bool::<{ BIT_FIELD_SHIFT_0 }>(is_switch)
-                | BitFieldU32_1_31::encode_u32::<{ BitFieldU32_1_31::MAX }, { BIT_FIELD_SHIFT_1 }>(tag_index),
+            <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(is_switch)
+                | BitField::<u32, 1, 31, u32>::encode::<{ BitField::<u32, 1, 31, u32>::MAX }, { BIT_FIELD_SHIFT_1 }>(
+                    tag_index,
+                ),
         );
     }
 

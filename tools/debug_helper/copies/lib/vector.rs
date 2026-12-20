@@ -8,54 +8,48 @@
 //
 // From third_party/libc++/src/include/__vector/vector.h
 
-use crate::lib::memory::{UniquePtrObjectProperty, allocator, allocator_traits};
-use crate::lib::type_traits::integral_constant;
-use crate::lib::vector::{
-    VectorLayoutObjectPropertyUniquePtrAllocator, VectorObjectPropertyUniquePtrAllocator,
-    VectorStructPropertyUniquePtrAllocator,
-};
+use crate::lib::memory::{AllocatorTraitsObjectProperty, default_delete, unique_ptr};
+use crate::lib::type_traits::false_type;
+use crate::lib::vector::{VectorLayoutObjectProperty, VectorObjectProperty, VectorStructProperty};
+use crate::tools::debug_helper::debug_helper_internal::ObjectProperty;
 
-impl VectorObjectPropertyUniquePtrAllocator {
+impl VectorObjectProperty {
     #[inline]
     pub unsafe fn assign_move_object_property(this: *mut Self, __x: *mut Self) -> *mut Self {
-        Self::__move_assign_object_property(this, __x, rt::zeroed!(integral_constant<bool>));
+        Self::__move_assign_object_property(this, __x, rt::zeroed!(false_type));
         this
     }
 
     #[inline]
     pub unsafe fn __vdeallocate_object_property(this: *mut Self) {
-        if !VectorLayoutObjectPropertyUniquePtrAllocator::__begin_ptr(&raw mut (*this).__layout).is_null() {
-            Self::clear_11(this);
-            allocator_traits::<allocator<UniquePtrObjectProperty>>::deallocate::<UniquePtrObjectProperty>(
-                VectorLayoutObjectPropertyUniquePtrAllocator::__alloc(&raw mut (*this).__layout),
-                VectorLayoutObjectPropertyUniquePtrAllocator::__begin_ptr(&raw mut (*this).__layout),
+        if !VectorLayoutObjectProperty::__begin_ptr_mut(&raw mut (*this).__layout).is_null() {
+            Self::clear_3(this);
+            AllocatorTraitsObjectProperty::deallocate::<unique_ptr<ObjectProperty, default_delete<ObjectProperty>>>(
+                VectorLayoutObjectProperty::__alloc_mut(&raw mut (*this).__layout),
+                VectorLayoutObjectProperty::__begin_ptr_mut(&raw mut (*this).__layout),
                 Self::capacity(this),
             );
-            VectorLayoutObjectPropertyUniquePtrAllocator::__reset_without_allocator(&raw mut (*this).__layout);
+            VectorLayoutObjectProperty::__reset_without_allocator(&raw mut (*this).__layout);
         }
     }
 
     #[inline]
-    pub unsafe fn __move_assign_object_property(this: *mut Self, __c: *mut Self, p2: integral_constant<bool>) {
+    pub unsafe fn __move_assign_object_property(this: *mut Self, __c: *mut Self, p2: false_type) {
         Self::__vdeallocate_object_property(this);
         Self::__move_assign_alloc(this, __c); // this can throw
-        VectorLayoutObjectPropertyUniquePtrAllocator::__move_assign_without_allocator(
+        VectorLayoutObjectProperty::__move_assign_without_allocator(
             &raw mut (*this).__layout,
             &raw mut (*__c).__layout,
         );
     }
 }
 
-impl rt::Destroy for VectorObjectPropertyUniquePtrAllocator {
+impl rt::Destroy for VectorObjectProperty {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VectorObjectPropertyUniquePtrAllocator) {
-        VectorObjectPropertyUniquePtrAllocator::destroy_12(this)
-    }
+    unsafe fn destroy(this: *mut VectorObjectProperty) { VectorObjectProperty::destroy_5(this) }
 }
 
-impl rt::Destroy for VectorStructPropertyUniquePtrAllocator {
+impl rt::Destroy for VectorStructProperty {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VectorStructPropertyUniquePtrAllocator) {
-        VectorStructPropertyUniquePtrAllocator::destroy_12(this)
-    }
+    unsafe fn destroy(this: *mut VectorStructProperty) { VectorStructProperty::destroy_5(this) }
 }

@@ -10,10 +10,10 @@
 // From third_party/libc++/src/include/ios
 
 use crate::imports::{__call_callbacks, basic_ios_vtable, copyfmt};
-use crate::lib::ios::{basic_ios, ios_base};
-use crate::lib::streambuf::basic_streambuf;
+use crate::lib::ios::{ios, ios_base};
+use crate::lib::streambuf::streambuf;
 
-impl basic_ios {
+impl ios {
     #[inline]
     pub unsafe fn not(this: *const Self) -> bool { Self::fail(this) }
 
@@ -27,14 +27,14 @@ impl basic_ios {
 
     /// 27.5.4.1 Constructor/destructor:
     #[inline]
-    pub unsafe fn construct_with_sb(this: *mut Self, __sb: *mut basic_streambuf) {
+    pub unsafe fn construct_with_sb(this: *mut Self, __sb: *mut streambuf) {
         ios_base::construct(this as *mut ios_base);
         (*this).base.vptr = (basic_ios_vtable.p() as *const usize).add(2) as *const rt::Table;
         Self::init(this, __sb);
     }
 
     #[inline]
-    pub unsafe fn rdbuf_with_sb(this: *mut Self, __sb: *mut basic_streambuf) -> *mut basic_streambuf {
+    pub unsafe fn rdbuf_with_sb(this: *mut Self, __sb: *mut streambuf) -> *mut streambuf {
         let r = Self::rdbuf(this);
         ios_base::rdbuf_with_sb(this as *mut ios_base, __sb as *mut rt::c_void);
         r

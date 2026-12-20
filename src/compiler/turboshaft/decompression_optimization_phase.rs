@@ -4,12 +4,11 @@
 //
 // From src/compiler/turboshaft/decompression-optimization-phase.cc, src/compiler/turboshaft/decompression-optimization-phase.h
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
-use crate::src::compiler::turboshaft::block_instrumentation_phase::{PhaseName, Run, SynchronizationPointName};
 use crate::src::compiler::turboshaft::decompression_optimization::run_decompression_optimization;
 use crate::src::compiler::turboshaft::phase::{PipelineData, TurboshaftPipelineKind};
+use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -23,26 +22,13 @@ impl DecompressionOptimizationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftDecompressionOptimization".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftDecompressionOptimization".as_ptr(),
-            __size: 35,
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn synchronization_point_name() -> string_view {
+        string_view::of(c"TurboshaftDecompressionOptimization")
     }
 }
 
-impl PhaseName for DecompressionOptimizationPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { DecompressionOptimizationPhase::phase_name() }
-}
-
-impl SynchronizationPointName for DecompressionOptimizationPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        DecompressionOptimizationPhase::synchronization_point_name()
-    }
-}
+rt::forward!(DecompressionOptimizationPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(DecompressionOptimizationPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
 
 impl DecompressionOptimizationPhase {
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -60,9 +46,4 @@ impl DecompressionOptimizationPhase {
     }
 }
 
-impl Run for DecompressionOptimizationPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        DecompressionOptimizationPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(DecompressionOptimizationPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

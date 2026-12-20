@@ -13,7 +13,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/pow_accurate_256.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_256, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::set_overflow;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
@@ -1793,7 +1793,7 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
         );
     }
     let abs_dx: f64 = if dx < 0.0 { -dx } else { dx };
-    let bits = FPBitsF64::new(abs_dx);
+    let bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(abs_dx);
     // Append hidden bit.
     let mant = bits.base.get_mantissa() | (1 << 52);
     let shift: i32 = 255i32.wrapping_add(bits.base.get_exponent()).wrapping_sub(52);
@@ -1841,7 +1841,7 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
     // Step 2: 128-bit evaluation, truncation error at degree 8 is bounded by:
     //   2^-127 * y^8 <= 2^-183.
     let y128 = Frac256::to_frac128(&raw const y);
-    rt::local!(p128 = Frac128::construct_from_usize(&[0, *array::<1>::index(&raw mut p64.base.val, 0)]));
+    rt::local!(p128 = Frac128::construct_from_usize(&[0, *array::<1>::index_mut(&raw mut p64.base.val, 0)]));
     if dx >= 0.0 {
         let mut k: i32 = 17;
         while k >= 8 {
@@ -1862,8 +1862,8 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
         p = Frac256::construct_from_usize(&[
             0,
             0,
-            *array::<2>::index(&raw mut (*p128).base.val, 0),
-            *array::<2>::index(&raw mut (*p128).base.val, 1)
+            *array::<2>::index_mut(&raw mut (*p128).base.val, 0),
+            *array::<2>::index_mut(&raw mut (*p128).base.val, 1)
         ])
     );
     if dx >= 0.0 {
@@ -1970,7 +1970,7 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
     // Step 2: 128-bit evaluation, truncation error at degree 6 is bounded by:
     //   2^-127 * u^6 <= 2^-169.
     let u128_ = Frac256::to_frac128(&raw const u);
-    rt::local!(p128 = Frac128::construct_from_usize(&[0, *array::<1>::index(&raw mut p64.base.val, 0)]));
+    rt::local!(p128 = Frac128::construct_from_usize(&[0, *array::<1>::index_mut(&raw mut p64.base.val, 0)]));
     if lo_is_neg {
         let mut i: i32 = 11;
         while i >= 6 {
@@ -1991,8 +1991,8 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
         p = Frac256::construct_from_usize(&[
             0,
             0,
-            *array::<2>::index(&raw mut (*p128).base.val, 0),
-            *array::<2>::index(&raw mut (*p128).base.val, 1)
+            *array::<2>::index_mut(&raw mut (*p128).base.val, 0),
+            *array::<2>::index_mut(&raw mut (*p128).base.val, 1)
         ])
     );
     if lo_is_neg {
@@ -2022,7 +2022,7 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
     let mt = Frac256::shl(&Frac256::mul(&raw const m, &raw const t), 1);
     let mut m_final: Frac256 =
         if lo_is_neg { Frac256::sub(&raw const m, &raw const mt) } else { Frac256::add(&raw const m, &raw const mt) };
-    if (*array::<4>::index(&raw mut m_final.base.val, 3) & (1 << 63)) == 0 {
+    if (*array::<4>::index_mut(&raw mut m_final.base.val, 3) & (1 << 63)) == 0 {
         m_final = Frac256::shl(&raw const m_final, 1);
         hi = hi.wrapping_sub(1);
     }
@@ -2067,7 +2067,7 @@ pub unsafe fn pow_accurate_256(y: f64, is_neg: bool, x_e: i32, idx_x: u32, dx: f
         return set_overflow(r.sign);
     }
     let res = DyadicFloat::<256, 4>::to_f64(&raw const r);
-    if FPBitsF64::new(res).base.base.is_inf() {
+    if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(res).base.base.is_inf() {
         return set_overflow(r.sign);
     }
     res

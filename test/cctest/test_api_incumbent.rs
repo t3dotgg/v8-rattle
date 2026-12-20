@@ -4,7 +4,7 @@
 //
 // From test/cctest/test-api-incumbent.cc
 
-use crate::include::v8_context::{BackupIncumbentScope, Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_external::External;
 use crate::include::v8_function::Function;
@@ -21,12 +21,12 @@ use crate::include::v8_snapshot::{
 use crate::include::v8_template::{ConstructorBehavior, ObjectTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
-use crate::lib::optional::{OptionalMoveBaseBackupIncumbentScope, optional_2};
+use crate::lib::optional::OptionalBackupIncumbentScope;
 use crate::lib::span::span;
 use crate::src::api::api::validate_callback_info_value;
 use crate::src::base::logging::{check, check_lt, cmp_eq_impl_local, v8_fatal};
 use crate::src::base::strings::sn_print_f;
-use crate::src::copies::base::logging::cmp_eq_impl_isize_i32;
+use crate::src::copies::base::logging::cmp_eq_impl_isize_3;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::test_::cctest::cctest::{ApiTestFuzzer, CcTest, RegisterThreadedTest, compile_run_str, v8_str};
 
@@ -145,11 +145,11 @@ pub unsafe fn setup_cross_context_test(
             rt::object!(context_scope = ContextScope::construct(context));
             rt::local!(src, array<i8, 30>);
             sn_print_f(
-                <span<i8>>::from_array::<array<i8, 30>, 30>(src),
+                <span<i8>>::from_array_mut::<array<i8, 30>, 30>(src),
                 c"Object.prototype.id = %d".as_ptr(),
                 rt::va!(i),
             );
-            compile_run_str(array::<i8, 30>::data(src));
+            compile_run_str(array::<i8, 30>::data_mut(src));
         }
     }
     let expected_incumbent_context_ptr =
@@ -163,12 +163,12 @@ pub unsafe fn setup_cross_context_test(
         for j in 0..n {
             let another_context = *LocalVector::<Context>::index(ret, j as usize);
             rt::local!(name, array<i8, 30>);
-            sn_print_f(<span<i8>>::from_array::<array<i8, 30>, 30>(name), c"realm%d".as_ptr(), rt::va!(j));
+            sn_print_f(<span<i8>>::from_array_mut::<array<i8, 30>, 30>(name), c"realm%d".as_ptr(), rt::va!(j));
             check!(
-                Maybe::<bool>::from_just_mut(&mut Object::set(
+                Maybe::<bool>::from_just_move(&mut Object::set(
                     Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                     context,
-                    Local::<Value>::from_local(v8_str(array::<i8, 30>::data(name))),
+                    Local::<Value>::from_local(v8_str(array::<i8, 30>::data_mut(name))),
                     Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(
                         &raw const another_context
                     )))
@@ -177,9 +177,9 @@ pub unsafe fn setup_cross_context_test(
             );
             // Check that 'id' property matches the realm index.
             rt::local!(src, array<i8, 30>);
-            sn_print_f(<span<i8>>::from_array::<array<i8, 30>, 30>(src), c"realm%d.id".as_ptr(), rt::va!(j));
-            let value = compile_run_str(array::<i8, 30>::data(src));
-            let _cmp = cmp_eq_impl_isize_i32(j, Integer::value(Local::<Integer>::arrow(&value.as_integer())));
+            sn_print_f(<span<i8>>::from_array_mut::<array<i8, 30>, 30>(src), c"realm%d.id".as_ptr(), rt::va!(j));
+            let value = compile_run_str(array::<i8, 30>::data_mut(src));
+            let _cmp = cmp_eq_impl_isize_3(j, Integer::value(Local::<Integer>::arrow(&value.as_integer())));
             rt::check!(_cmp, v8_fatal, c"j == value.As<Integer>()->Value()");
         }
         // Create some helper functions so we can chain calls:
@@ -198,10 +198,10 @@ pub unsafe fn setup_cross_context_test(
             SideEffectType::HasSideEffect,
         ));
         rt::local!(name, array<i8, 30>);
-        sn_print_f(<span<i8>>::from_array::<array<i8, 30>, 30>(name), c"realm%d.f".as_ptr(), rt::va!(i));
-        Function::set_name(Local::<Function>::arrow(&raw const func), v8_str(array::<i8, 30>::data(name)));
+        sn_print_f(<span<i8>>::from_array_mut::<array<i8, 30>, 30>(name), c"realm%d.f".as_ptr(), rt::va!(i));
+        Function::set_name(Local::<Function>::arrow(&raw const func), v8_str(array::<i8, 30>::data_mut(name)));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Object::set(
+            Maybe::<bool>::from_just_move(&mut Object::set(
                 Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                 context,
                 Local::<Value>::from_local(v8_str(c"f".as_ptr())),
@@ -230,13 +230,10 @@ pub unsafe fn incumbent_context_test_api(with_api_incumbent: bool) {
         rt::object!(context_scope = ContextScope::construct(context));
         let context0 = *LocalVector::<Context>::index(contexts, 0);
         let mut context2 = *LocalVector::<Context>::index(contexts, 2);
-        rt::scoped!(optional_2<BackupIncumbentScope, OptionalMoveBaseBackupIncumbentScope>, incumbent_scope = optional_2::<BackupIncumbentScope, OptionalMoveBaseBackupIncumbentScope>::new());
+        rt::scoped!(OptionalBackupIncumbentScope, incumbent_scope = OptionalBackupIncumbentScope::new());
         if with_api_incumbent {
             // context -> set incumbent (context2) -> context0.
-            optional_2::<BackupIncumbentScope, OptionalMoveBaseBackupIncumbentScope>::emplace_context(
-                &raw mut incumbent_scope,
-                &raw mut context2,
-            );
+            OptionalBackupIncumbentScope::emplace_context(&raw mut incumbent_scope, &raw mut context2);
             expected.incumbent_context = context2;
             expected.function_context = context0;
         } else {

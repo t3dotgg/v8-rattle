@@ -8,17 +8,19 @@
 //
 // From third_party/libc++/src/include/__random/mersenne_twister_engine.h, third_party/libc++/src/include/__random/random_device.h, third_party/libc++/src/include/__random/seed_seq.h, third_party/libc++/src/include/__random/uniform_int_distribution.h
 
+use crate::lib::absl::random::internal::fast_uniform_bits;
 use crate::lib::bit::__countl_zero;
 use crate::lib::memory::allocator;
-use crate::lib::string::basic_string;
-use crate::lib::type_traits::integral_constant;
-use crate::lib::vector::VectorU32Allocator;
-use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream;
+use crate::lib::type_traits::false_type;
+use crate::lib::vector::vector;
 #[cfg(feature = "benchmarks")]
-use crate::imports::{construct_with_token, destroy_45};
+use crate::imports::{construct_with_token, dispose_44};
 #[cfg(feature = "unittests")]
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string::string;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -40,10 +42,10 @@ pub struct mersenne_twister_engine<
     pub __i: usize,
 }
 
-pub type MersenneTwisterEngine32 =
+pub type Mt19937 =
     mersenne_twister_engine<32, 624, 397, 2567483615, 11, 0xffffffff, 7, 2636928640, 15, 4022730752, 18, 1812433253>;
 
-pub type MersenneTwisterEngine64 = mersenne_twister_engine<
+pub type Mt19937_64 = mersenne_twister_engine<
     64,
     312,
     156,
@@ -116,12 +118,12 @@ impl<
     pub unsafe fn __rshift<const K: i32>(__x: usize) -> usize { __x >> K }
 }
 
-impl MersenneTwisterEngine32 {
+impl Mt19937 {
     #[inline]
     pub unsafe fn __lshift<const N: i32>(__x: usize) -> usize { (__x << N) & 0xffffffff }
 }
 
-impl MersenneTwisterEngine64 {
+impl Mt19937_64 {
     #[inline]
     pub unsafe fn __lshift<const N: i32>(__x: usize) -> usize { (__x << N) & usize::MAX }
 }
@@ -131,28 +133,13 @@ pub trait Seed: Sized {
 }
 
 #[cfg(feature = "testing")]
-impl Seed for MersenneTwisterEngine32 {
-    #[inline(always)]
-    unsafe fn seed(this: *mut Self, __sd: usize) { MersenneTwisterEngine32::seed(this, __sd) }
-}
-
+rt::forward!(Mt19937 as Seed: seed(this: *mut Self, __sd: usize) = Self::seed);
 #[cfg(feature = "redline")]
-impl Seed for MersenneTwisterEngine64 {
-    #[inline(always)]
-    unsafe fn seed(this: *mut Self, __sd: usize) { MersenneTwisterEngine64::seed(this, __sd) }
-}
-
+rt::forward!(Mt19937_64 as Seed: seed(this: *mut Self, __sd: usize) = Self::seed);
 #[cfg(feature = "testing")]
-impl fuzzing_mock_stream::Call for MersenneTwisterEngine32 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> usize { MersenneTwisterEngine32::call(this) }
-}
-
+rt::forward!(Mt19937 as fast_uniform_bits::Call: call(this: *mut Self) -> usize = Self::call);
 #[cfg(feature = "redline")]
-impl fuzzing_mock_stream::Call for MersenneTwisterEngine64 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> usize { MersenneTwisterEngine64::call(this) }
-}
+rt::forward!(Mt19937_64 as fast_uniform_bits::Call: call(this: *mut Self) -> usize = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -166,29 +153,25 @@ impl random_device {
     #[cfg(feature = "benchmarks")]
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"/dev/urandom".as_ptr(), rt::zeroed!(allocator<i8>));
-            construct_with_token(this, t.live());
-        }
+        construct_with_token(this, &rt::scoped(string::with_s(c"/dev/urandom".as_ptr(), rt::zeroed!(allocator<i8>))).0);
     }
 }
 
 #[cfg(feature = "benchmarks")]
 impl rt::Destroy for random_device {
     #[inline(always)]
-    unsafe fn destroy(this: *mut random_device) { destroy_45(this) }
+    unsafe fn destroy(this: *mut random_device) { dispose_44(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct seed_seq {
-    pub __v: VectorU32Allocator,
+    pub __v: vector<u32, allocator<u32>>,
 }
 
 impl seed_seq {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorU32Allocator::destroy(&raw mut (*this).__v); }
+    pub unsafe fn destroy(this: *mut Self) { vector::<u32, allocator<u32>>::destroy(&raw mut (*this).__v); }
 
     #[inline]
     pub unsafe fn _tp(__x: u32) -> u32 { __x ^ (__x >> 27) }
@@ -209,10 +192,6 @@ pub struct __independent_bits_engine<_Engine, _UIntType, T = _UIntType> {
     pub _of: std::marker::PhantomData<_UIntType>,
 }
 
-pub type IndependentBitsEngineMt19937 = __independent_bits_engine<MersenneTwisterEngine32, u32, usize>;
-
-pub type IndependentBitsEngineRandomNumberGenerator = __independent_bits_engine<RandomNumberGenerator, usize, u32>;
-
 impl<_Engine: Copy, _UIntType: Copy, T: Copy> __independent_bits_engine<_Engine, _UIntType, T> {
     /// generating functions
     #[inline]
@@ -220,45 +199,24 @@ impl<_Engine: Copy, _UIntType: Copy, T: Copy> __independent_bits_engine<_Engine,
     where
         Self: Eval<_UIntType>,
     {
-        <Self as Eval<_UIntType>>::__eval(this, rt::zeroed!(integral_constant<bool>))
+        <Self as Eval<_UIntType>>::__eval(this, rt::zeroed!(false_type))
     }
 }
 
-pub trait Call<_UIntType>: Sized {
-    unsafe fn call(this: *mut Self) -> _UIntType;
+pub trait Eval<_UIntType>: Sized {
+    unsafe fn __eval(this: *mut Self, p1: false_type) -> _UIntType;
 }
 
 #[cfg(feature = "unittests")]
-impl Call<usize> for __independent_bits_engine<BitGenRef, usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> usize { <__independent_bits_engine<BitGenRef, usize>>::call(this) }
-}
-
+rt::forward!(__independent_bits_engine<BitGenRef, usize> as Call<usize>: call(this: *mut Self) -> usize = <__independent_bits_engine<BitGenRef, usize>>::call);
 #[cfg(feature = "unittests")]
-impl Call<u32> for IndependentBitsEngineMt19937 {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> u32 { IndependentBitsEngineMt19937::call(this) }
-}
-
+rt::forward!(__independent_bits_engine<Mt19937, u32, usize> as Call<u32>: call(this: *mut Self) -> u32 = Self::call);
 #[cfg(feature = "redline")]
-impl Call<usize> for __independent_bits_engine<MersenneTwisterEngine64, usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> usize { <__independent_bits_engine<MersenneTwisterEngine64, usize>>::call(this) }
-}
-
+rt::forward!(__independent_bits_engine<Mt19937_64, usize> as Call<usize>: call(this: *mut Self) -> usize = <__independent_bits_engine<Mt19937_64, usize>>::call);
 #[cfg(feature = "unittests")]
-impl Call<usize> for IndependentBitsEngineRandomNumberGenerator {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> usize { IndependentBitsEngineRandomNumberGenerator::call(this) }
-}
-
+rt::forward!(__independent_bits_engine<RandomNumberGenerator, usize, u32> as Call<usize>: call(this: *mut Self) -> usize = Self::call);
 #[cfg(feature = "testing")]
-impl Call<usize> for __independent_bits_engine<MersenneTwisterEngine32, usize> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> usize {
-        <__independent_bits_engine<MersenneTwisterEngine32, usize>>::call_mt19937(this)
-    }
-}
+rt::forward!(__independent_bits_engine<Mt19937, usize> as Call<usize>: call(this: *mut Self) -> usize = <__independent_bits_engine<Mt19937, usize>>::call_mt19937);
 
 impl<_Engine: Copy> __independent_bits_engine<_Engine, usize> {
     /// constructors and seeding functions
@@ -295,20 +253,16 @@ impl<_Engine: Copy> __independent_bits_engine<_Engine, usize> {
     }
 
     #[inline]
-    pub unsafe fn __eval(this: *mut Self, p1: integral_constant<bool>) -> usize
+    pub unsafe fn __eval(this: *mut Self, p1: false_type) -> usize
     where
-        _Engine: fuzzing_mock_stream::Call,
+        _Engine: fast_uniform_bits::Call,
     {
-        <_Engine as fuzzing_mock_stream::Call>::call((*this).__e) & (*this).__mask0
+        <_Engine as fast_uniform_bits::Call>::call((*this).__e) & (*this).__mask0
     }
 }
 
-pub trait Construct<_Engine>: Sized {
-    unsafe fn construct(this: *mut Self, __e: *mut _Engine, __w: usize);
-}
-
-impl<_UIntType: Copy> __independent_bits_engine<MersenneTwisterEngine32, _UIntType, usize> {
-    pub unsafe fn construct(this: *mut Self, __e: *mut MersenneTwisterEngine32, __w: usize) {
+impl<_UIntType: Copy> __independent_bits_engine<Mt19937, _UIntType, usize> {
+    pub unsafe fn construct(this: *mut Self, __e: *mut Mt19937, __w: usize) {
         (*this).__e = __e;
         (*this).__w = __w;
         (*this).__n = (*this).__w / 32 + ((*this).__w % 32 != 0) as usize;
@@ -346,66 +300,33 @@ impl<_UIntType: Copy> __independent_bits_engine<MersenneTwisterEngine32, _UIntTy
 }
 
 #[cfg(feature = "unittests")]
-impl Construct<BitGenRef> for __independent_bits_engine<BitGenRef, usize> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, __e: *mut BitGenRef, __w: usize) {
-        <__independent_bits_engine<BitGenRef, usize>>::construct_ref(this, __e, __w)
-    }
-}
+rt::forward!(__independent_bits_engine<BitGenRef, usize> as Construct<BitGenRef>: construct(this: *mut Self, __e: *mut BitGenRef, __w: usize) = <__independent_bits_engine<BitGenRef, usize>>::construct_ref);
+rt::forward!(__independent_bits_engine<Mt19937_64, usize> as Construct<Mt19937_64>: construct(this: *mut Self, __e: *mut Mt19937_64, __w: usize) = <__independent_bits_engine<Mt19937_64, usize>>::construct_ref);
 
-impl Construct<MersenneTwisterEngine64> for __independent_bits_engine<MersenneTwisterEngine64, usize> {
+impl<_UIntType: Copy> Construct<Mt19937> for __independent_bits_engine<Mt19937, _UIntType, usize> {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, __e: *mut MersenneTwisterEngine64, __w: usize) {
-        <__independent_bits_engine<MersenneTwisterEngine64, usize>>::construct_ref(this, __e, __w)
-    }
-}
-
-impl<_UIntType: Copy> Construct<MersenneTwisterEngine32>
-    for __independent_bits_engine<MersenneTwisterEngine32, _UIntType, usize>
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, __e: *mut MersenneTwisterEngine32, __w: usize) {
-        __independent_bits_engine::<MersenneTwisterEngine32, _UIntType, usize>::construct(this, __e, __w)
+    unsafe fn construct(this: *mut Self, __e: *mut Mt19937, __w: usize) {
+        __independent_bits_engine::<Mt19937, _UIntType, usize>::construct(this, __e, __w)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl Construct<RandomNumberGenerator> for IndependentBitsEngineRandomNumberGenerator {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, __e: *mut RandomNumberGenerator, __w: usize) {
-        IndependentBitsEngineRandomNumberGenerator::construct_random_number_generator(this, __e, __w)
-    }
-}
-
-pub trait Eval<_UIntType>: Sized {
-    unsafe fn __eval(this: *mut Self, p1: integral_constant<bool>) -> _UIntType;
-}
+rt::forward!(__independent_bits_engine<RandomNumberGenerator, usize, u32> as Construct<RandomNumberGenerator>: construct(this: *mut Self, __e: *mut RandomNumberGenerator, __w: usize) = __independent_bits_engine::<RandomNumberGenerator, usize, u32>::construct);
 
 impl<_Engine: Copy> Eval<usize> for __independent_bits_engine<_Engine, usize>
 where
-    _Engine: fuzzing_mock_stream::Call,
+    _Engine: fast_uniform_bits::Call,
 {
     #[inline(always)]
-    unsafe fn __eval(this: *mut Self, p1: integral_constant<bool>) -> usize {
+    unsafe fn __eval(this: *mut Self, p1: false_type) -> usize {
         <__independent_bits_engine<_Engine, usize>>::__eval(this, p1)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl Eval<u32> for IndependentBitsEngineMt19937 {
-    #[inline(always)]
-    unsafe fn __eval(this: *mut Self, p1: integral_constant<bool>) -> u32 {
-        IndependentBitsEngineMt19937::__eval_true_type(this, p1)
-    }
-}
-
+rt::forward!(__independent_bits_engine<Mt19937, u32, usize> as Eval<u32>: __eval(this: *mut Self, p1: false_type) -> u32 = __independent_bits_engine::<Mt19937, u32, usize>::__eval_true_type);
 #[cfg(feature = "unittests")]
-impl Eval<usize> for IndependentBitsEngineRandomNumberGenerator {
-    #[inline(always)]
-    unsafe fn __eval(this: *mut Self, p1: integral_constant<bool>) -> usize {
-        IndependentBitsEngineRandomNumberGenerator::__eval_true_type(this, p1)
-    }
-}
+rt::forward!(__independent_bits_engine<RandomNumberGenerator, usize, u32> as Eval<usize>: __eval(this: *mut Self, p1: false_type) -> usize = __independent_bits_engine::<RandomNumberGenerator, usize, u32>::__eval_true_type);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -443,6 +364,14 @@ impl<_IntType: Copy> uniform_int_distribution<_IntType> {
     pub unsafe fn with_a(__a: _IntType, __b: _IntType) -> Self {
         Self { __p: uniform_int_distribution_param_type::<_IntType>::new(__a, __b) }
     }
+}
+
+pub trait Call<_UIntType>: Sized {
+    unsafe fn call(this: *mut Self) -> _UIntType;
+}
+
+pub trait Construct<_Engine>: Sized {
+    unsafe fn construct(this: *mut Self, __e: *mut _Engine, __w: usize);
 }
 
 impl uniform_int_distribution<isize> {

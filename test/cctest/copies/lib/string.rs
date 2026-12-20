@@ -10,9 +10,9 @@
 // From third_party/libc++/src/include/string
 
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 
-impl basic_string<i8> {
+impl string {
     #[inline]
-    pub unsafe fn cend(this: *const Self) -> __wrap_iter<*const i8> { Self::end_const(this) }
+    pub unsafe fn cend(this: *const Self) -> __wrap_iter<*const i8> { Self::end(this) }
 }

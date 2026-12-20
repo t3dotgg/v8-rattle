@@ -4,17 +4,16 @@
 //
 // From src/torque/source-positions.cc, src/torque/source-positions.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy};
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::lib::fstream::basic_ifstream;
-use crate::lib::ios::{basic_ios, ios_base};
+use crate::include::v8_maybe::{AssignMove, Destroy, NewWithZone};
+use crate::lib::fstream::ifstream;
+use crate::lib::ios::{ios, ios_base};
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::string::{add_move, add_move_move, add_move_str, add_str_string, basic_string, eq};
-use crate::lib::vector::{VectorSourceId, VectorStringAllocator};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::string::{add, add_copy, add_copy_copy_str, add_str_string, eq, string};
+use crate::lib::vector::vector;
 use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
 use crate::src::base::logging::check;
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::torque::copies::src::base::contextual::{
     CONTEXTUAL_VARIABLE_TOP_CURRENT_SOURCE_FILE, CONTEXTUAL_VARIABLE_TOP_SOURCE_FILE_MAP,
 };
@@ -137,64 +136,50 @@ pub struct CurrentSourcePosition {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceFileMap {
-    pub sources: VectorStringAllocator,
-    pub v8_root: basic_string<i8>,
+    pub sources: vector<string, allocator<string>>,
+    pub v8_root: string,
 }
 
 impl SourceFileMap {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorStringAllocator::construct_copy_3(&raw mut (*this).sources, &raw const (*p1).sources);
-
-        <basic_string<i8>>::construct_copy(&raw mut (*this).v8_root, &raw const (*p1).v8_root);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            sources: vector::<string, allocator<string>>::new_copy_3(&raw const (*other).sources),
+            v8_root: string::new_copy(&raw const (*other).v8_root),
+        }
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).sources = VectorStringAllocator::new_move(&raw mut (*p1).sources);
-        <basic_string<i8>>::construct_move(&raw mut (*this).v8_root, &raw mut (*p1).v8_root);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            sources: vector::<string, allocator<string>>::new_move(&raw mut (*other).sources),
+            v8_root: string::new_move(&raw mut (*other).v8_root),
+        }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        VectorStringAllocator::assign_x_vector_5(&raw mut (*this).sources, &raw const (*p1).sources);
-        <basic_string<i8>>::assign_str_str_2(&raw mut (*this).v8_root, &raw const (*p1).v8_root);
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        vector::<string, allocator<string>>::assign_x_vector_3(&raw mut (*this).sources, &raw const (*other).sources);
+        string::assign_str_str_2(&raw mut (*this).v8_root, &raw const (*other).v8_root);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).v8_root);
-        VectorStringAllocator::destroy_8(&raw mut (*this).sources);
+        string::destroy(&raw mut (*this).v8_root);
+        vector::<string, allocator<string>>::destroy_4(&raw mut (*this).sources);
     }
 }
 
-impl ConstructCopy<*const SourceFileMap, 0, (), (), (), (), (), (), (), (), (), (), 0> for SourceFileMap {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { SourceFileMap::construct_copy(this, p1) }
-}
-
-impl ConstructCopy<*mut SourceFileMap, 0, (), (), (), (), (), (), (), (), (), (), 0> for SourceFileMap {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { SourceFileMap::construct_move(this, p1) }
-}
-
-impl AssignMove<*const SourceFileMap, (), ()> for SourceFileMap {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self { SourceFileMap::assign(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for SourceFileMap {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SourceFileMap::destroy(this) }
-}
+rt::forward!(SourceFileMap as NewWithZone<*const SourceFileMap, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(SourceFileMap as NewWithZone<*mut SourceFileMap, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(SourceFileMap as AssignMove<*const SourceFileMap, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(SourceFileMap as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl SourceFileMap {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, v8_root: *mut basic_string<i8>) {
-        (*this).sources = VectorStringAllocator::new();
-
-        <basic_string<i8>>::construct_move(&raw mut (*this).v8_root, v8_root);
+    pub unsafe fn new(v8_root: *mut string) -> Self {
+        Self { sources: vector::<string, allocator<string>>::new(), v8_root: string::new_move(v8_root) }
     }
 }
 
@@ -204,23 +189,23 @@ impl rt::Destroy for SourceFileMap {
 }
 
 #[inline]
-pub unsafe fn position_as_string(ret: *mut basic_string<i8>, pos: SourcePosition) {
+pub unsafe fn position_as_string(ret: *mut string, pos: SourcePosition) {
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_4, basic_string<i8>);
-        rt::temp!(t_5, basic_string<i8>);
-        add_move_move(
+        rt::temp!(t, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, string);
+        rt::temp!(t_4, string);
+        rt::temp!(t_5, string);
+        add(
             ret,
             {
-                add_move_str(
+                add_str_string(
                     t_4.p(),
                     {
-                        add_move_move(
+                        add(
                             t_2.p(),
                             {
-                                add_str_string(t.p(), SourceFileMap::path_from_v8_root(pos.source), c":".as_ptr());
+                                add_copy_copy_str(t.p(), SourceFileMap::path_from_v8_root(pos.source), c":".as_ptr());
                                 t.live()
                             },
                             {
@@ -243,10 +228,10 @@ pub unsafe fn position_as_string(ret: *mut basic_string<i8>, pos: SourcePosition
 }
 
 #[inline]
-pub unsafe fn print_source_position(out: *mut basic_ostream, pos: SourcePosition) -> *mut basic_ostream {
-    basic_ostream::shl_i32(
+pub unsafe fn print_source_position(out: *mut ostream, pos: SourcePosition) -> *mut ostream {
+    ostream::shl_i32(
         print_str(
-            basic_ostream::shl_i32(
+            ostream::shl_i32(
                 print_str(
                     print_string(
                         print_str(out, c"https://crsrc.org/c/v8/".as_ptr()),
@@ -262,10 +247,7 @@ pub unsafe fn print_source_position(out: *mut basic_ostream, pos: SourcePosition
     )
 }
 
-impl PrintOpcode<SourcePosition> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(out: Self, pos: SourcePosition) -> Self { print_source_position(out, pos) }
-}
+rt::forward!(*mut ostream as PrintOpcode<SourcePosition>: print_opcode(out: Self, pos: SourcePosition) -> Self = print_source_position);
 
 impl ContextualVariable<CurrentSourceFile, SourceId> {
     /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
@@ -286,29 +268,31 @@ impl ContextualVariable<SourceFileMap, SourceFileMap> {
 }
 
 impl SourceFileMap {
-    pub unsafe fn path_from_v8_root(file: SourceId) -> *const basic_string<i8> {
+    pub unsafe fn path_from_v8_root(file: SourceId) -> *const string {
         check!(file.is_valid(), c"file.IsValid()");
-        VectorStringAllocator::index(&raw mut (*ContextualVariable::<Self, Self>::get()).sources, file.id as usize)
+        vector::<string, allocator<string>>::index_mut(
+            &raw mut (*ContextualVariable::<Self, Self>::get()).sources,
+            file.id as usize,
+        )
     }
 
-    pub unsafe fn absolute_path(ret: *mut basic_string<i8>, file: SourceId) {
-        let root_path: *const basic_string<i8> = Self::path_from_v8_root(file);
-        if {
-            rt::temp!(t, basic_string<i8>);
-            string_starts_with(root_path, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"file://".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            })
-        } {
-            <basic_string<i8>>::construct_copy(ret, root_path);
+    pub unsafe fn absolute_path(ret: *mut string, file: SourceId) {
+        let root_path: *const string = Self::path_from_v8_root(file);
+        if string_starts_with(root_path, &rt::scoped(string::with_s(c"file://".as_ptr(), rt::zeroed!(allocator<i8>))).0)
+        {
+            *ret = string::new_copy(root_path);
             return;
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            add_move(
+            rt::temp!(t, string);
+            add_copy(
                 ret,
                 {
-                    add_str_string(t.p(), &raw const (*ContextualVariable::<Self, Self>::get()).v8_root, c"/".as_ptr());
+                    add_copy_copy_str(
+                        t.p(),
+                        &raw const (*ContextualVariable::<Self, Self>::get()).v8_root,
+                        c"/".as_ptr(),
+                    );
                     t.live()
                 },
                 Self::path_from_v8_root(file),
@@ -316,94 +300,100 @@ impl SourceFileMap {
         }
     }
 
-    pub unsafe fn path_from_v8_root_without_extension(ret: *mut basic_string<i8>, file: SourceId) {
-        <basic_string<i8>>::construct_copy(ret, Self::path_from_v8_root(file));
+    pub unsafe fn path_from_v8_root_without_extension(ret: *mut string, file: SourceId) {
+        *ret = string::new_copy(Self::path_from_v8_root(file));
         let _path_from_root = rt::guard(ret);
-        if {
-            rt::temp!(t, basic_string<i8>);
-            !string_ends_with(ret, {
-                <basic_string<i8>>::construct_with_s(t.p(), c".tq".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            })
-        } {
+        if !string_ends_with(ret, &rt::scoped(string::with_s(c".tq".as_ptr(), rt::zeroed!(allocator<i8>))).0) {
             {
                 rt::temp!(t, MessageBuilder);
                 {
                     MessageBuilder::throw({
-                        error_i8_5::<17, *mut basic_string<i8>, *mut basic_string<i8>>(
-                            t.p(),
-                            rt::literal(b"Not a .tq file: \0"),
-                            ret,
-                        );
+                        error_i8_5::<17, *mut string, *mut string>(t.p(), rt::literal(b"Not a .tq file: \0"), ret);
                         t.live()
                     });
                     return rt::nothing();
                 }
             }
         }
-        <basic_string<i8>>::resize(ret, <basic_string<i8>>::size(ret).wrapping_sub(3));
+        string::resize(ret, string::size(ret).wrapping_sub(3));
         core::mem::forget(_path_from_root);
     }
 
-    pub unsafe fn add_source(path: *mut basic_string<i8>) -> SourceId {
-        VectorStringAllocator::push_back_move_move_8(&raw mut (*ContextualVariable::<Self, Self>::get()).sources, path);
+    pub unsafe fn add_source(path: *mut string) -> SourceId {
+        vector::<string, allocator<string>>::push_back_move_5(
+            &raw mut (*ContextualVariable::<Self, Self>::get()).sources,
+            path,
+        );
         SourceId::new(
-            (VectorStringAllocator::size(&raw const (*ContextualVariable::<Self, Self>::get()).sources) as i32)
+            (vector::<string, allocator<string>>::size(&raw const (*ContextualVariable::<Self, Self>::get()).sources)
+                as i32)
                 .wrapping_sub(1),
         )
     }
 
-    pub unsafe fn get_source_id(path: *const basic_string<i8>) -> SourceId {
-        for i in 0..VectorStringAllocator::size(&raw const (*ContextualVariable::<Self, Self>::get()).sources) {
-            if eq(VectorStringAllocator::index(&raw mut (*ContextualVariable::<Self, Self>::get()).sources, i), path) {
+    pub unsafe fn get_source_id(path: *const string) -> SourceId {
+        for i in
+            0..vector::<string, allocator<string>>::size(&raw const (*ContextualVariable::<Self, Self>::get()).sources)
+        {
+            if eq(
+                vector::<string, allocator<string>>::index_mut(
+                    &raw mut (*ContextualVariable::<Self, Self>::get()).sources,
+                    i,
+                ),
+                path,
+            ) {
                 return SourceId::new(i as i32);
             }
         }
         SourceId::invalid()
     }
 
-    pub unsafe fn all_sources(ret: *mut VectorSourceId) {
+    pub unsafe fn all_sources(ret: *mut vector<SourceId, allocator<SourceId>>) {
         // The layout loader registers C++ headers to locate Torque snippets in
         // V8_TQ_* annotation arguments, such as type overrides, array extents, and
         // tail sections. They provide diagnostic positions, not Torque compilation
         // units, and must not produce per-source generated files.
         let self_: *mut Self = ContextualVariable::<Self, Self>::get();
-        *ret = VectorSourceId::new();
+        *ret = vector::<SourceId, allocator<SourceId>>::new();
         let _result = rt::guard(ret);
-        VectorSourceId::reserve_4(ret, VectorStringAllocator::size(&raw const (*self_).sources) as i32 as usize);
+        vector::<SourceId, allocator<SourceId>>::reserve_5(
+            ret,
+            vector::<string, allocator<string>>::size(&raw const (*self_).sources) as i32 as usize,
+        );
         let mut i: i32 = 0;
-        while i < VectorStringAllocator::size(&raw const (*self_).sources) as i32 {
-            if {
-                rt::temp!(t, basic_string<i8>);
-                string_ends_with(VectorStringAllocator::index(&raw mut (*self_).sources, i as usize), {
-                    <basic_string<i8>>::construct_with_s(t.p(), c".tq".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                })
-            } {
-                VectorSourceId::push_back_move_move_5(ret, SourceId::new(i));
+        while i < vector::<string, allocator<string>>::size(&raw const (*self_).sources) as i32 {
+            if string_ends_with(
+                vector::<string, allocator<string>>::index_mut(&raw mut (*self_).sources, i as usize),
+                &rt::scoped(string::with_s(c".tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ) {
+                vector::<SourceId, allocator<SourceId>>::push_back_move_7(ret, SourceId::new(i));
             }
             i += 1;
         }
         core::mem::forget(_result);
     }
 
-    pub unsafe fn file_relative_to_v8_root_exists(path: *const basic_string<i8>) -> bool {
-        let mut file = rt::room!(basic_string<i8>);
+    pub unsafe fn file_relative_to_v8_root_exists(path: *const string) -> bool {
+        let mut file = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            add_move(
+            rt::temp!(t, string);
+            add_copy(
                 &raw mut file,
                 {
-                    add_str_string(t.p(), &raw const (*ContextualVariable::<Self, Self>::get()).v8_root, c"/".as_ptr());
+                    add_copy_copy_str(
+                        t.p(),
+                        &raw const (*ContextualVariable::<Self, Self>::get()).v8_root,
+                        c"/".as_ptr(),
+                    );
                     t.live()
                 },
                 path,
             );
         }
         let _file = rt::guard(&raw mut file);
-        rt::local!(stream, basic_ifstream);
-        basic_ifstream::construct_with_s_string(stream, &raw const file, ios_base::IN);
+        rt::local!(stream, ifstream);
+        ifstream::construct_with_s_string(stream, &raw const file, ios_base::IN);
         let _stream = rt::guard(stream);
-        basic_ios::good(rt::virtual_base_const::<basic_ifstream, basic_ios>(stream, -3))
+        ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3))
     }
 }

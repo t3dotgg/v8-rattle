@@ -7,7 +7,7 @@
 /// list1 is a version of list that holds 1-ary template types.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct list1_2 {
+pub struct List1_2 {
     pub _empty: u8,
 }
 
@@ -19,13 +19,13 @@ pub struct List1RequiredOptimizationReducer {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct List1AssemblerOpInterface {
+pub struct List1 {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct list1 {
+pub struct List1GraphEmitter {
     pub _empty: u8,
 }
 
@@ -43,7 +43,7 @@ pub struct List1GraphVisitor {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct list1_3 {
+pub struct List1_3 {
     pub _empty: u8,
 }
 

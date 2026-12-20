@@ -4,10 +4,10 @@
 //
 // From src/base/sanitizer/lsan-virtual-address-space.cc, src/base/sanitizer/lsan-virtual-address-space.h
 
-use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAddressSpace, VirtualAddressSpaceVtable};
-use crate::lib::memory::UniquePtrVirtualAddressSpace;
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::string::basic_string;
+use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAddressSpace};
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional};
+use crate::lib::string::string;
 
 /// This is a v8::VirtualAddressSpace implementation that decorates provided page
 /// allocator object with leak sanitizer notifications when LEAK_SANITIZER is
@@ -16,28 +16,32 @@ use crate::lib::string::basic_string;
 #[derive(Clone, Copy)]
 pub struct LsanVirtualAddressSpace {
     pub base: VirtualAddressSpace,
-    pub vas: UniquePtrVirtualAddressSpace,
+    pub vas: unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>,
 }
 
 impl LsanVirtualAddressSpace {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrVirtualAddressSpace::destroy::<(), (), ()>(&raw mut (*this).vas);
+        unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::destroy::<(), (), ()>(
+            &raw mut (*this).vas,
+        );
         VirtualAddressSpace::destroy(this as *mut VirtualAddressSpace);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_random_seed(this: *mut Self, seed: isize) {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).set_random_seed)(object, seed);
+        VirtualAddressSpace::set_random_seed((*this).vas.arrow(), seed);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn random_page_address(this: *mut Self) -> usize {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).random_page_address)(object)
+        VirtualAddressSpace::random_page_address((*this).vas.arrow())
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_page_permissions(
         this: *mut Self,
@@ -45,42 +49,31 @@ impl LsanVirtualAddressSpace {
         size: usize,
         permissions: PagePermissions,
     ) -> bool {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
-            object,
-            address,
-            size,
-            permissions as i32,
-        )
+        VirtualAddressSpace::set_page_permissions((*this).vas.arrow(), address, size, permissions)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn recommit_pages(this: *mut Self, address: usize, size: usize, permissions: PagePermissions) -> bool {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).recommit_pages)(
-            object,
-            address,
-            size,
-            permissions as i32,
-        )
+        VirtualAddressSpace::recommit_pages((*this).vas.arrow(), address, size, permissions)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn allocate_guard_region(this: *mut Self, address: usize, size: usize) -> bool {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).allocate_guard_region)(object, address, size)
+        VirtualAddressSpace::allocate_guard_region((*this).vas.arrow(), address, size)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn free_guard_region(this: *mut Self, address: usize, size: usize) {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).free_guard_region)(object, address, size);
+        VirtualAddressSpace::free_guard_region((*this).vas.arrow(), address, size);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn can_allocate_subspaces(this: *mut Self) -> bool {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).can_allocate_subspaces)(object)
+        VirtualAddressSpace::can_allocate_subspaces((*this).vas.arrow())
     }
 
     #[inline]
@@ -88,19 +81,20 @@ impl LsanVirtualAddressSpace {
         optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn discard_system_pages(this: *mut Self, address: usize, size: usize) -> bool {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).discard_system_pages)(object, address, size)
+        VirtualAddressSpace::dyn_discard_system_pages((*this).vas.arrow(), address, size)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn decommit_pages(this: *mut Self, address: usize, size: usize) -> bool {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).decommit_pages)(object, address, size)
+        VirtualAddressSpace::decommit_pages((*this).vas.arrow(), address, size)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LsanVirtualAddressSpaceVtable {
@@ -117,14 +111,22 @@ pub struct LsanVirtualAddressSpaceVtable {
     pub free_shared_pages: unsafe fn(*mut LsanVirtualAddressSpace, usize, usize),
     pub active_memory_protection_key: unsafe fn(*mut LsanVirtualAddressSpace) -> optional<i32>,
     pub can_allocate_subspaces: unsafe fn(*mut LsanVirtualAddressSpace) -> bool,
-    pub allocate_subspace:
-        unsafe fn(*mut LsanVirtualAddressSpace, usize, usize, usize, i32, usize, usize) -> UniquePtrVirtualAddressSpace,
+    pub allocate_subspace: unsafe fn(
+        *mut LsanVirtualAddressSpace,
+        usize,
+        usize,
+        usize,
+        i32,
+        usize,
+        usize,
+    ) -> unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>,
     pub recommit_pages: unsafe fn(*mut LsanVirtualAddressSpace, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe fn(*mut LsanVirtualAddressSpace, usize, usize) -> bool,
     pub decommit_pages: unsafe fn(*mut LsanVirtualAddressSpace, usize, usize) -> bool,
-    pub set_name: unsafe fn(*mut LsanVirtualAddressSpace, *const basic_string<i8>) -> bool,
+    pub set_name: unsafe fn(*mut LsanVirtualAddressSpace, *const string) -> bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static LSAN_VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<LsanVirtualAddressSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -138,11 +140,11 @@ pub static LSAN_VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<LsanVirtualA
             set_random_seed: LsanVirtualAddressSpace::set_random_seed,
             random_page_address: LsanVirtualAddressSpace::random_page_address,
             allocate_pages: |p0, p1, p2, p3, p4| unsafe {
-                LsanVirtualAddressSpace::allocate_pages(p0, p1, p2, p3, PagePermissions::page_permissions(p4))
+                LsanVirtualAddressSpace::allocate_pages(p0, p1, p2, p3, PagePermissions::from_raw(p4))
             },
             free_pages: LsanVirtualAddressSpace::free_pages,
             set_page_permissions: |p0, p1, p2, p3| unsafe {
-                LsanVirtualAddressSpace::set_page_permissions(p0, p1, p2, PagePermissions::page_permissions(p3))
+                LsanVirtualAddressSpace::set_page_permissions(p0, p1, p2, PagePermissions::from_raw(p3))
             },
             allocate_guard_region: LsanVirtualAddressSpace::allocate_guard_region,
             free_guard_region: LsanVirtualAddressSpace::free_guard_region,
@@ -151,7 +153,7 @@ pub static LSAN_VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<LsanVirtualA
                     p0,
                     p1,
                     p2,
-                    PagePermissions::page_permissions(p3),
+                    PagePermissions::from_raw(p3),
                     rt::same_bytes(p4),
                     p5,
                 )
@@ -165,13 +167,13 @@ pub static LSAN_VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<LsanVirtualA
                     p1,
                     p2,
                     p3,
-                    PagePermissions::page_permissions(p4),
+                    PagePermissions::from_raw(p4),
                     rt::same_bytes(p5),
                     rt::same_bytes(p6),
                 )
             },
             recommit_pages: |p0, p1, p2, p3| unsafe {
-                LsanVirtualAddressSpace::recommit_pages(p0, p1, p2, PagePermissions::page_permissions(p3))
+                LsanVirtualAddressSpace::recommit_pages(p0, p1, p2, PagePermissions::from_raw(p3))
             },
             discard_system_pages: LsanVirtualAddressSpace::discard_system_pages,
             decommit_pages: LsanVirtualAddressSpace::decommit_pages,
@@ -180,7 +182,10 @@ pub static LSAN_VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<LsanVirtualA
     },));
 
 impl LsanVirtualAddressSpace {
-    pub unsafe fn construct(this: *mut Self, mut vas: UniquePtrVirtualAddressSpace) {
+    pub unsafe fn construct(
+        this: *mut Self,
+        mut vas: unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>,
+    ) {
         let _vas = rt::guard(&raw mut vas);
         *(this as *mut VirtualAddressSpace) = VirtualAddressSpace::new(
             VirtualAddressSpace::page_size(vas.arrow()),
@@ -189,10 +194,11 @@ impl LsanVirtualAddressSpace {
             VirtualAddressSpace::size(vas.arrow()),
             VirtualAddressSpace::max_page_permissions(vas.arrow()),
         );
-        (*this).base.vptr = &raw const LSAN_VIRTUAL_ADDRESS_SPACE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vas = UniquePtrVirtualAddressSpace::new_move(&raw mut vas);
+        (*this).base.vptr = rt::table!(LSAN_VIRTUAL_ADDRESS_SPACE_VTABLE);
+        (*this).vas = unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::new_move(&raw mut vas);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_pages(
         this: *mut Self,
         hint: usize,
@@ -200,22 +206,16 @@ impl LsanVirtualAddressSpace {
         alignment: usize,
         permissions: PagePermissions,
     ) -> usize {
-        let object = (*this).vas.arrow();
-        let result: usize = ((**(object as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
-            object,
-            hint,
-            size,
-            alignment,
-            permissions as i32,
-        );
+        let result = VirtualAddressSpace::allocate_pages((*this).vas.arrow(), hint, size, alignment, permissions);
         result
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn free_pages(this: *mut Self, address: usize, size: usize) {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).free_pages)(object, address, size);
+        VirtualAddressSpace::free_pages((*this).vas.arrow(), address, size);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_shared_pages(
         this: *mut Self,
         hint: usize,
@@ -224,23 +224,17 @@ impl LsanVirtualAddressSpace {
         handle: SharedMemoryHandle,
         offset: usize,
     ) -> usize {
-        let object = (*this).vas.arrow();
-        let result: usize = ((**(object as *const *const VirtualAddressSpaceVtable)).allocate_shared_pages)(
-            object,
-            hint,
-            size,
-            permissions as i32,
-            rt::same_bytes(handle),
-            offset,
-        );
+        let result =
+            VirtualAddressSpace::allocate_shared_pages((*this).vas.arrow(), hint, size, permissions, handle, offset);
         result
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn free_shared_pages(this: *mut Self, address: usize, size: usize) {
-        let object = (*this).vas.arrow();
-        ((**(object as *const *const VirtualAddressSpaceVtable)).free_shared_pages)(object, address, size);
+        VirtualAddressSpace::free_shared_pages((*this).vas.arrow(), address, size);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_subspace(
         this: *mut Self,
         hint: usize,
@@ -248,21 +242,25 @@ impl LsanVirtualAddressSpace {
         alignment: usize,
         max_page_permissions: PagePermissions,
         key: optional<i32>,
-        handle: optional<SharedMemoryHandle>,
-    ) -> UniquePtrVirtualAddressSpace {
-        let object = (*this).vas.arrow();
-        let mut subspace: UniquePtrVirtualAddressSpace = ((**(object as *const *const VirtualAddressSpaceVtable))
-            .allocate_subspace)(
-            object,
+        handle: PlatformSharedMemoryHandle,
+    ) -> unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>> {
+        let mut subspace = VirtualAddressSpace::allocate_subspace(
+            (*this).vas.arrow(),
             hint,
             size,
             alignment,
-            max_page_permissions as i32,
-            rt::same_bytes(key),
-            rt::same_bytes(handle),
+            max_page_permissions,
+            key,
+            handle,
         );
         let _subspace = rt::guard(&raw mut subspace);
         core::mem::forget(_subspace);
         subspace
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/base/sanitizer/lsan_virtual_address_space.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

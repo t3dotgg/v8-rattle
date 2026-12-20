@@ -4,89 +4,49 @@
 //
 // From src/objects/tagged.h
 
-use crate::experimental::redline::fast::scope;
-use crate::include::v8_local_handle;
+use crate::include::v8_maybe;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, Internals, NULL_ADDRESS, SMI_TAG_SIZE, WEAK_HEAP_OBJECT_TAG};
+use crate::src::api::api;
 use crate::src::common::globals::HeapObjectReferenceType;
-use crate::src::ic::handler_configuration::LoadHandler;
-use crate::src::objects::tagged_impl;
-use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo};
+use crate::src::objects::casting;
+use crate::src::objects::api_callbacks::InterceptorInfo;
+use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::casting::NewAbstractCode;
 use crate::src::objects::cell::Cell;
 use crate::src::objects::code::Code;
-use crate::src::objects::contexts::ContextCell;
-use crate::src::objects::debug_objects::{CoverageInfo, StackTraceInfo};
-use crate::src::objects::dependent_code::DependentCode;
-use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
-use crate::src::objects::dictionary::{
-    Dictionary, GlobalDictionary, GlobalDictionaryShape, NameDictionary, NameDictionaryShape, NumberDictionary,
-    NumberDictionaryShape, SimpleNameDictionary, SimpleNameDictionaryShape, SimpleNumberDictionary,
-    SimpleNumberDictionaryShape,
-};
-use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata};
+use crate::src::objects::dictionary::NumberDictionary;
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, TaggedArrayBase, TrustedFixedArray, WeakArrayList, WeakFixedArray,
-};
+use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, FixedIntegerArrayBase, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::foreign::Foreign;
-use crate::src::objects::hash_seed_wrapper::HashSeedWrapper;
-use crate::src::objects::hash_table::RegisteredSymbolTable;
-use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::hole::{
-    ArgumentsMarker, BasicBlockCountersMarker, ExceptionHole, HashTableHole, Hole, OptimizedOut, PromiseHole,
-    PropertyCellHole, SelfReferenceMarker, StaleRegister, TdzHole, TerminationException, TheHole, UninitializedHole,
-};
-use crate::src::objects::js_array_buffer::JSArrayBuffer;
-use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_generator::AsyncGeneratorRequest;
-use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::js_promise::JSPromise;
-use crate::src::objects::js_proxy::JSProxy;
-use crate::src::objects::js_temporal_objects::JSTemporalZonedDateTime;
-use crate::src::objects::js_weak_refs::{JSFinalizationRegistry, WeakCell};
-use crate::src::objects::literal_objects::{
-    ArrayBoilerplateDescription, ObjectBoilerplateDescription, PrototypeSharedClosureInfo,
-};
-use crate::src::objects::managed::CppGCManagedBase;
+use crate::src::objects::hole::{HashTableHole, Hole, TheHole};
+use crate::src::objects::js_array_buffer::JSArrayBufferView;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::literal_objects::PrototypeSharedClosureInfo;
 use crate::src::objects::map::Map;
-use crate::src::objects::module::{JSModuleNamespace, Module, ModuleInState, ModuleStatus};
-use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::module::{InState_2, ModuleStatus};
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Boolean, False, Null, True, Undefined};
-use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
-use crate::src::objects::promise::PromiseReaction;
 use crate::src::objects::property_array::PropertyArray;
-use crate::src::objects::property_cell::PropertyCell;
+use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::scope_info::ScopeInfo;
-use crate::src::objects::script::Script;
-use crate::src::objects::shared_function_info::{
-    InterpreterData, SharedFunctionInfo, SharedFunctionInfoWrapper, UncompiledData, UncompiledDataWithPreparseData,
-    UncompiledDataWithoutPreparseDataWithJob,
-};
+use crate::src::objects::shared_function_info::{InterpreterData, UncompiledDataWithPreparseData};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::string_set::StringSet;
+use crate::src::objects::struct_::Tuple2;
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::synthetic_module::SyntheticModule;
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::templates::{FunctionTemplateInfo, FunctionTemplateRareData, ObjectTemplateInfo};
+use crate::src::objects::transitions::TransitionArray;
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{
-    Union, UnionByteArrayFixedArrayWeak, UnionByteArrayWeakFixedArray, UnionByteArrayWeakFixedArrayReadOnly,
-    UnionByteArrayWeakFixedArrayWeak, UnionCell, UnionFixedArrayWeakFixedArray, UnionFixedArrayWeakSmi,
-    UnionHeapNumberMap, UnionHeapObject, UnionHeapObjectWeakHeapObject, UnionMapSmi, UnionMapTransitionArray,
-    UnionMapTransitionArray_2, UnionMapWeak, UnionTrustedObject,
-};
-use crate::src::wasm::wasm_objects::{
-    WasmCapiFunctionData, WasmCustomMapWrapper, WasmExportedFunctionData, WasmFunctionData, WasmImportData, WasmNull,
-    WasmStruct, WasmTrustedInstanceData,
+    HeapObjectReference, MaybeObject, Union, Union3, Union4, UnionStringMap, UnionTransitionArray,
 };
 
 /// Weak<T> represents a reference to T that is weak.
@@ -176,15 +136,8 @@ impl TaggedObject {
     }
 }
 
-impl tagged_impl::New<usize> for TaggedObject {
-    #[inline(always)]
-    unsafe fn new(o: usize) -> Self { TaggedObject::with_o(o) }
-}
-
-impl scope::New for TaggedObject {
-    #[inline(always)]
-    unsafe fn new() -> Self { TaggedObject::new() }
-}
+rt::forward!(TaggedObject as casting::New<usize>: new(o: usize) -> Self = Self::with_o);
+rt::forward!(TaggedObject as v8_maybe::New: new() -> Self = Self::new);
 
 /// Specialization for Smi disallowing any implicit creation or access via ->,
 /// but offering instead a cast from Object and an int32_t value() method.
@@ -197,7 +150,7 @@ pub struct TaggedSmi {
 impl TaggedSmi {
     #[inline(always)]
     pub unsafe fn new() -> Self {
-        Self { base: TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::new_2() }
+        Self { base: TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::new() }
     }
 
     #[inline(always)]
@@ -209,15 +162,8 @@ impl TaggedSmi {
     pub unsafe fn value(self) -> i32 { Internals::smi_value(self.base.ptr()) }
 }
 
-impl scope::New for TaggedSmi {
-    #[inline(always)]
-    unsafe fn new() -> Self { TaggedSmi::new() }
-}
-
-impl tagged_impl::New<usize> for TaggedSmi {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedSmi::with_ptr(ptr) }
-}
+rt::forward!(TaggedSmi as v8_maybe::New: new() -> Self = Self::new);
+rt::forward!(TaggedSmi as casting::New<usize>: new(ptr: usize) -> Self = Self::with_ptr);
 
 /// Specialization for TaggedIndex disallowing any implicit creation or access
 /// via ->, but offering instead a cast from Object and an intptr_t value()
@@ -242,10 +188,7 @@ impl TaggedTaggedIndex {
     }
 }
 
-impl tagged_impl::New<usize> for TaggedTaggedIndex {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedTaggedIndex::new(ptr) }
-}
+rt::forward!(TaggedTaggedIndex as casting::New<usize>: new(ptr: usize) -> Self = Self::new);
 
 /// Specialization for HeapObject, to group together functions shared between all
 /// HeapObjects
@@ -258,7 +201,7 @@ pub struct TaggedHeapObject {
 impl TaggedHeapObject {
     #[inline(always)]
     pub unsafe fn new() -> Self {
-        Self { base: TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::new_2() }
+        Self { base: TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::new() }
     }
 
     /// Allow implicit conversion from const HeapObject* to
@@ -286,24 +229,9 @@ impl TaggedHeapObject {
     }
 }
 
-impl scope::New for TaggedHeapObject {
-    #[inline(always)]
-    unsafe fn new() -> Self { TaggedHeapObject::new() }
-}
-
-pub trait New<T>: Sized {
-    unsafe fn new(ptr: *const T) -> Self;
-}
-
-impl New<HeapObject> for TaggedHeapObject {
-    #[inline(always)]
-    unsafe fn new(ptr: *const HeapObject) -> Self { TaggedHeapObject::from_heap_object(ptr) }
-}
-
-impl tagged_impl::New<usize> for TaggedHeapObject {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedHeapObject::with_ptr(ptr) }
-}
+rt::forward!(TaggedHeapObject as v8_maybe::New: new() -> Self = Self::new);
+rt::forward!(TaggedHeapObject as NewAbstractCode<HeapObject>: new(ptr: *const HeapObject) -> Self = Self::from_heap_object);
+rt::forward!(TaggedHeapObject as casting::New<usize>: new(ptr: usize) -> Self = Self::with_ptr);
 
 /// Specialization for Weak<HeapObject>, to group together functions shared
 /// between all HeapObjects
@@ -330,20 +258,14 @@ impl TaggedHeapObjectWeak {
 }
 
 #[cfg(feature = "unittests")]
-impl v8_local_handle::New<TaggedClearedWeakValue, ClearedWeakValue> for TaggedHeapObjectWeak {
-    #[inline(always)]
-    unsafe fn new(other: TaggedClearedWeakValue) -> Self { TaggedHeapObjectWeak::from_cleared_weak_value(other) }
-}
+rt::forward!(TaggedHeapObjectWeak as api::New<TaggedClearedWeakValue, ClearedWeakValue>: new(other: TaggedClearedWeakValue) -> Self = Self::from_cleared_weak_value);
 
-impl<T: Copy> v8_local_handle::New<TaggedWeak<Weak<T>>, Weak<T>> for TaggedHeapObjectWeak {
+impl<T: Copy> api::New<TaggedWeak<Weak<T>>, Weak<T>> for TaggedHeapObjectWeak {
     #[inline(always)]
     unsafe fn new(other: TaggedWeak<Weak<T>>) -> Self { TaggedHeapObjectWeak::new::<T>(other) }
 }
 
-impl tagged_impl::New<usize> for TaggedHeapObjectWeak {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedHeapObjectWeak::from_usize(ptr) }
-}
+rt::forward!(TaggedHeapObjectWeak as casting::New<usize>: new(ptr: usize) -> Self = Self::from_usize);
 
 /// Generic Tagged<T> for Unions. This doesn't allow direct access to the object,
 /// aside from casting.
@@ -354,235 +276,87 @@ pub struct TaggedUnion<T, U = TaggedHeapObject> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type TaggedArrayListUnion = TaggedUnion<Union<ArrayList, Undefined>>;
+pub type TaggedUnionInterpreterData =
+    TaggedUnion<Union4<BytecodeArray, InterpreterData, Code, UncompiledDataWithPreparseData>>;
 
-pub type TaggedAsyncGeneratorRequest = TaggedUnion<Union<AsyncGeneratorRequest, Undefined>>;
+pub type TaggedUnionByteArrayWeakUnion =
+    TaggedUnion<Union<FixedArray, Weak<ByteArray>>, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
 
-pub type TaggedByteArrayUnion = TaggedUnion<Union<ByteArray, FixedArray>>;
+pub type TaggedUnionFixedArrayWeakFixedArray =
+    TaggedUnion<Union<FixedArray, Weak<FixedArray>>, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
 
-pub type TaggedBytecodeArray = TaggedUnion<Union<BytecodeArray, InterpreterData>>;
+pub type TaggedUnionMapJSReceiver = TaggedUnion<Union4<JSReceiver, Map, Tuple2, TheHole>>;
 
-pub type TaggedCellUnion = TaggedUnion<Union<Cell, Undefined>>;
+pub type TaggedUnionMapWeak =
+    TaggedUnion<Union<Null, Weak<Map>>, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
 
-pub type TaggedCode = TaggedUnion<Union<Code, BytecodeArray>>;
+pub type TaggedUnionByteArrayWeakReadOnly = TaggedUnion<
+    Union<ReadOnly<FixedArray>, Weak<ByteArray>>,
+    TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>,
+>;
 
-pub type TaggedCoverageInfo = TaggedUnion<Union<CoverageInfo, Undefined>>;
+pub type TaggedUnionCell = TaggedUnion<
+    Union3<Smi, Cell, Weak<JSArrayBufferView>>,
+    TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>,
+>;
 
-pub type TaggedDependentCode = TaggedUnion<Union<DependentCode, Map>>;
+pub type TaggedUnionFixedArray = TaggedUnion<Union3<Smi, FixedArray, Undefined>, TaggedObject>;
 
-pub type TaggedDescriptorArrayUnion = TaggedUnion<Union<DescriptorArray, WasmStruct>>;
+pub type TaggedUnionForeign = TaggedUnion<Union3<Smi, Foreign, Undefined>, TaggedObject>;
 
-pub type TaggedExceptionHoleUnion = TaggedUnion<Union<ExceptionHole, String>>;
+pub type TaggedUnionHeapNumber = TaggedUnion<Union4<Smi, HeapNumber, BigInt, Undefined>, TaggedObject>;
 
-pub type TaggedFixedArrayUnionByteArray = TaggedUnion<Union<FixedArray, ByteArray>>;
+pub type TaggedUnionInterceptorInfo = TaggedUnion<Union3<Smi, InterceptorInfo, Undefined>, TaggedObject>;
 
-pub type TaggedFixedArrayUnionNumberDictionary = TaggedUnion<Union<FixedArray, NumberDictionary>>;
+pub type TaggedUnionInternalizedString = TaggedUnion<Union3<Smi, InternalizedString, HeapNumber>, TaggedObject>;
 
-pub type TaggedFixedArrayUnionByteArrayWeak =
-    TaggedUnion<UnionByteArrayWeakFixedArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
+pub type TaggedUnionMapSmi =
+    TaggedUnion<Union3<Smi, Map, Weak<Map>>, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
 
-pub type TaggedFixedArrayUnionFixedArray =
-    TaggedUnion<UnionFixedArrayWeakFixedArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
+pub type TaggedUnionPrototypeInfo = TaggedUnion<Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>, TaggedObject>;
 
-pub type TaggedFunctionTemplateInfoNull = TaggedUnion<Union<FunctionTemplateInfo, Null>>;
+pub type TaggedUnionFixedArrayReadOnly = TaggedUnion<Union<Smi, ReadOnly<FixedArray>>, TaggedObject>;
 
-pub type TaggedFunctionTemplateInfoUndefined = TaggedUnion<Union<FunctionTemplateInfo, Undefined>>;
+pub type TaggedUnionString = TaggedUnion<Union3<Smi, String, ScopeInfo>, TaggedObject>;
 
-pub type TaggedFunctionTemplateRareData = TaggedUnion<Union<FunctionTemplateRareData, Undefined>>;
+pub type TaggedUnionSwissNameDictionary =
+    TaggedUnion<Union4<Smi, SwissNameDictionary, FixedArrayBase, PropertyArray>, TaggedObject>;
 
-pub type TaggedHeapNumberUnion = TaggedUnion<Union<HeapNumber, UninitializedHeapNumber>>;
+pub type TaggedUnionTrustedObject = TaggedUnion<
+    Union3<Smi, TrustedObject, Weak<TrustedObject>>,
+    TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>,
+>;
 
-pub type TaggedHeapObjectReference =
-    TaggedUnion<UnionHeapObjectWeakHeapObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
+pub type TaggedUnionUndefined = TaggedUnion<Union4<Smi, Undefined, HeapNumber, BigInt>, TaggedObject>;
 
-pub type TaggedJSArrayBuffer = TaggedUnion<Union<JSArrayBuffer, Undefined>>;
+pub type TaggedUnionFixedArrayWeakSmi =
+    TaggedUnion<Union<Smi, Weak<FixedArray>>, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
 
-pub type TaggedJSFinalizationRegistry = TaggedUnion<Union<JSFinalizationRegistry, Undefined>>;
+pub type TaggedUnionMapTransitionArray =
+    TaggedUnion<Union3<TransitionArray, Map, Weak<Map>>, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
 
-pub type TaggedJSFunctionSmi = TaggedUnion<Union<JSFunction, Smi>, TaggedObject>;
+pub type TaggedUnionByteArray =
+    TaggedUnion<Union<Weak<FixedArray>, ByteArray>, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
 
-pub type TaggedJSFunctionUndefined = TaggedUnion<Union<JSFunction, Undefined>>;
-
-pub type TaggedJSModuleNamespace = TaggedUnion<Union<JSModuleNamespace, Undefined>>;
-
-pub type TaggedJSObjectJSProxy = TaggedUnion<Union<JSObject, JSProxy>>;
-
-pub type TaggedJSObjectTheHole = TaggedUnion<Union<JSObject, TheHole>>;
-
-pub type TaggedJSObjectOrUndefined = TaggedUnion<Union<JSObject, Undefined>>;
-
-pub type TaggedJSPromise = TaggedUnion<Union<JSPromise, Undefined>>;
-
-pub type TaggedJSPrototype = TaggedUnion<Union<JSReceiver, Null>>;
-
-pub type TaggedJSReceiver = TaggedUnion<Union<JSReceiver, Undefined>>;
-
-pub type TaggedJSTemporalZonedDateTime = TaggedUnion<Union<JSTemporalZonedDateTime, Null>>;
-
-pub type TaggedMapUnion = TaggedUnion<Union<Map, PropertyCell>>;
-
-pub type TaggedNameSmi = TaggedUnion<Union<Name, Smi>, TaggedObject>;
-
-pub type TaggedNameUndefined = TaggedUnion<Union<Name, Undefined>>;
-
-pub type TaggedNullUnion = TaggedUnion<UnionMapWeak, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedObjectUnion = TaggedUnion<Union<Object, Hole>, TaggedObject>;
-
-pub type TaggedPrototypeSharedClosureInfo = TaggedUnion<Union<PrototypeSharedClosureInfo, Undefined>>;
-
-pub type TaggedFixedArrayReadOnlyUnion =
-    TaggedUnion<UnionByteArrayWeakFixedArrayReadOnly, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedScopeInfoUnionTheHole = TaggedUnion<Union<ScopeInfo, TheHole>>;
-
-pub type TaggedScopeInfoUnionUndefined = TaggedUnion<Union<ScopeInfo, Undefined>>;
-
-pub type TaggedSharedFunctionInfoScript = TaggedUnion<Union<SharedFunctionInfo, Script>>;
-
-pub type TaggedSharedFunctionInfoUndefined = TaggedUnion<Union<SharedFunctionInfo, Undefined>>;
-
-pub type TaggedSmiUnionAllocationSite = TaggedUnion<Union<Smi, AllocationSite>, TaggedObject>;
-
-pub type TaggedSmiUnionByteArray = TaggedUnion<Union<Smi, ByteArray>, TaggedObject>;
-
-pub type TaggedSmiUnionBytecodeArray = TaggedUnion<Union<Smi, BytecodeArray>, TaggedObject>;
-
-pub type TaggedSmiUnionCellJSArrayBufferView =
-    TaggedUnion<UnionCell, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedSmiUnionCell = TaggedUnion<Union<Smi, Cell>, TaggedObject>;
-
-pub type TaggedSmiUnionCode = TaggedUnion<Union<Smi, Code>, TaggedObject>;
-
-pub type TaggedSmiUnionCppGCManagedBase = TaggedUnion<Union<Smi, CppGCManagedBase>, TaggedObject>;
-
-pub type TaggedSmiUnionFixedArray = TaggedUnion<Union<Smi, FixedArray>, TaggedObject>;
-
-pub type TaggedSmiUnionForeign = TaggedUnion<Union<Smi, Foreign>, TaggedObject>;
-
-pub type TaggedSmiUnionHeapNumber =
-    TaggedUnion<UnionHeapNumberMap, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedNumber = TaggedUnion<Union<Smi, HeapNumber>, TaggedObject>;
-
-pub type TaggedMaybeObject = TaggedUnion<UnionHeapObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedSmiUnionHole = TaggedUnion<Union<Smi, Hole>, TaggedObject>;
-
-pub type TaggedSmiUnionJSFunction = TaggedUnion<Union<Smi, JSFunction>, TaggedObject>;
-
-pub type TaggedSmiUnionJSObject = TaggedUnion<Union<Smi, JSObject>, TaggedObject>;
-
-pub type TaggedSmiUnionLoadHandler = TaggedUnion<Union<Smi, LoadHandler>, TaggedObject>;
-
-pub type TaggedSmiUnionMapTransitionArray =
-    TaggedUnion<UnionMapTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedSmiUnionMapMap = TaggedUnion<UnionMapSmi, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedSmiUnionMap = TaggedUnion<Union<Smi, Map>, TaggedObject>;
-
-pub type TaggedSmiUnionPromiseReaction = TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>;
-
-pub type TaggedSmiUnionSharedFunctionInfo = TaggedUnion<Union<Smi, SharedFunctionInfo>, TaggedObject>;
-
-pub type TaggedSmiUnionSharedFunctionInfoWrapper = TaggedUnion<Union<Smi, SharedFunctionInfoWrapper>, TaggedObject>;
-
-pub type TaggedSmiUnionString = TaggedUnion<Union<Smi, String>, TaggedObject>;
-
-pub type TaggedSmiUnionTrustedByteArray = TaggedUnion<Union<Smi, TrustedByteArray>, TaggedObject>;
-
-pub type TaggedSmiUnionTrustedFixedArray = TaggedUnion<Union<Smi, TrustedFixedArray>, TaggedObject>;
-
-pub type TaggedSmiUnionTrustedObjectTrustedObject =
-    TaggedUnion<UnionTrustedObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedSmiUnionTrustedObject = TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>;
-
-pub type TaggedSmiUnionUncompiledData = TaggedUnion<Union<Smi, UncompiledData>, TaggedObject>;
-
-pub type TaggedSmiUnionUndefined = TaggedUnion<Union<Smi, Undefined>, TaggedObject>;
-
-pub type TaggedSmiUnionWasmCapiFunctionData = TaggedUnion<Union<Smi, WasmCapiFunctionData>, TaggedObject>;
-
-pub type TaggedSmiUnionWasmExportedFunctionData = TaggedUnion<Union<Smi, WasmExportedFunctionData>, TaggedObject>;
-
-pub type TaggedSmiUnionWasmFunctionData = TaggedUnion<Union<Smi, WasmFunctionData>, TaggedObject>;
-
-pub type TaggedSmiUnionFixedArrayWeak =
-    TaggedUnion<UnionFixedArrayWeakSmi, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedSmiUnionWeakArrayList = TaggedUnion<Union<Smi, WeakArrayList>, TaggedObject>;
-
-pub type TaggedSourceTextModuleUnion = TaggedUnion<Union<SourceTextModule, TheHole>>;
-
-pub type TaggedStackTraceInfo = TaggedUnion<Union<StackTraceInfo, TheHole>>;
-
-pub type TaggedStringUnion = TaggedUnion<Union<String, Undefined>>;
-
-pub type TaggedTheHoleUnionJSObject = TaggedUnion<Union<TheHole, JSObject>>;
-
-pub type TaggedTheHoleUnionStringSet = TaggedUnion<Union<TheHole, StringSet>>;
-
-pub type TaggedTheHoleUnionWeakFixedArray = TaggedUnion<Union<TheHole, WeakFixedArray>>;
-
-pub type TaggedTransitionArray =
-    TaggedUnion<UnionMapTransitionArray_2, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedUncompiledDataWithoutPreparseDataWithJob =
-    TaggedUnion<Union<UncompiledDataWithoutPreparseDataWithJob, UncompiledDataWithPreparseData>>;
-
-pub type TaggedUndefinedUnionAccessCheckInfo = TaggedUnion<Union<Undefined, AccessCheckInfo>>;
-
-pub type TaggedUndefinedUnionFixedArray = TaggedUnion<Union<Undefined, FixedArray>>;
-
-pub type TaggedUndefinedUnionFixedDoubleArray = TaggedUnion<Union<Undefined, FixedDoubleArray>>;
-
-pub type TaggedUndefinedUnionFunctionTemplateInfo = TaggedUnion<Union<Undefined, FunctionTemplateInfo>>;
-
-pub type TaggedUndefinedUnionInterceptorInfo = TaggedUnion<Union<Undefined, InterceptorInfo>>;
-
-pub type TaggedUndefinedUnionJSFunction = TaggedUnion<Union<Undefined, JSFunction>>;
-
-pub type TaggedUndefinedUnionJSReceiver = TaggedUnion<Union<Undefined, JSReceiver>>;
-
-pub type TaggedUndefinedUnionObjectTemplateInfo = TaggedUnion<Union<Undefined, ObjectTemplateInfo>>;
-
-pub type TaggedUndefinedUnionWeakCell = TaggedUnion<Union<Undefined, WeakCell>>;
-
-pub type TaggedWasmCustomMapWrapper = TaggedUnion<Union<WasmCustomMapWrapper, Null>>;
-
-pub type TaggedWasmTrustedInstanceData = TaggedUnion<Union<WasmTrustedInstanceData, WasmImportData>>;
-
-pub type TaggedFixedArrayWeakUnionByteArray =
-    TaggedUnion<UnionByteArrayFixedArrayWeak, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedFixedArrayWeakUnionByteArrayWeak =
-    TaggedUnion<UnionByteArrayWeakFixedArrayWeak, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
-
-pub type TaggedWeakArrayListUnion = TaggedUnion<Union<WeakArrayList, Undefined>>;
-
-pub type TaggedWeakCell = TaggedUnion<Union<WeakCell, Undefined>>;
-
-pub type TaggedWeakFixedArrayUnion = TaggedUnion<Union<WeakFixedArray, WeakArrayList>>;
+pub type TaggedUnionByteArrayWeakWeak =
+    TaggedUnion<Union<Weak<FixedArray>, Weak<ByteArray>>, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>;
 
 impl<T: Copy, U: Copy> TaggedUnion<T, U> {
     #[inline(always)]
     pub unsafe fn new() -> Self
     where
-        U: scope::New,
+        U: v8_maybe::New,
     {
-        Self { base: <U as scope::New>::new(), _of: std::marker::PhantomData }
+        Self { base: <U as v8_maybe::New>::new(), _of: std::marker::PhantomData }
     }
 
     /// Implicit conversion for subclasses.
     #[inline(always)]
     pub unsafe fn assign<V: Copy, U_2: Copy>(this: *mut Self, other: V) -> *mut Self
     where
-        Self: v8_local_handle::New<V, U_2>,
+        Self: api::New<V, U_2>,
     {
-        *this = <Self as v8_local_handle::New<V, U_2>>::new(other);
+        *this = <Self as api::New<V, U_2>>::new(other);
         this
     }
 
@@ -590,57 +364,57 @@ impl<T: Copy, U: Copy> TaggedUnion<T, U> {
     #[inline(always)]
     pub unsafe fn from_tagged<U_2: Copy>(other: Tagged<U_2>) -> Self
     where
-        U: tagged_impl::New<usize>,
+        U: casting::New<usize>,
     {
-        Self { base: <U as tagged_impl::New<usize>>::new(other.base.base.ptr()), _of: std::marker::PhantomData }
+        Self { base: <U as casting::New<usize>>::new(other.base.base.ptr()), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_tagged_read_only<V: Copy>(other: TaggedReadOnly<ReadOnly<V>, Tagged<V>>) -> Self
     where
-        U: tagged_impl::New<usize>,
+        U: casting::New<usize>,
     {
-        Self { base: <U as tagged_impl::New<usize>>::new(other.base.base.base.ptr()), _of: std::marker::PhantomData }
+        Self { base: <U as casting::New<usize>>::new(other.base.base.base.ptr()), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_union<U_2: Copy>(other: TaggedUnion<U_2>) -> Self
+    pub unsafe fn from_tagged_union_2<U_2: Copy>(other: TaggedUnion<U_2>) -> Self
     where
-        U: tagged_impl::New<usize>,
+        U: casting::New<usize>,
     {
-        Self { base: <U as tagged_impl::New<usize>>::new(other.base.base.ptr()), _of: std::marker::PhantomData }
+        Self { base: <U as casting::New<usize>>::new(other.base.base.ptr()), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_union_2<U_2: Copy>(other: TaggedUnion<U_2, TaggedObject>) -> Self
+    pub unsafe fn from_tagged_union<U_2: Copy>(other: TaggedUnion<U_2, TaggedObject>) -> Self
     where
-        U: tagged_impl::New<usize>,
+        U: casting::New<usize>,
     {
-        Self { base: <U as tagged_impl::New<usize>>::new(other.base.base.ptr()), _of: std::marker::PhantomData }
+        Self { base: <U as casting::New<usize>>::new(other.base.base.ptr()), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_tagged_object(other: TaggedObject) -> Self
     where
-        U: tagged_impl::New<usize>,
+        U: casting::New<usize>,
     {
-        Self { base: <U as tagged_impl::New<usize>>::new(other.base.ptr()), _of: std::marker::PhantomData }
+        Self { base: <U as casting::New<usize>>::new(other.base.ptr()), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_tagged_smi(other: TaggedSmi) -> Self
     where
-        U: tagged_impl::New<usize>,
+        U: casting::New<usize>,
     {
-        Self { base: <U as tagged_impl::New<usize>>::new(other.base.ptr()), _of: std::marker::PhantomData }
+        Self { base: <U as casting::New<usize>>::new(other.base.ptr()), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn with_ptr_2(ptr: usize) -> Self
     where
-        U: tagged_impl::New<usize>,
+        U: casting::New<usize>,
     {
-        Self { base: <U as tagged_impl::New<usize>>::new(ptr), _of: std::marker::PhantomData }
+        Self { base: <U as casting::New<usize>>::new(ptr), _of: std::marker::PhantomData }
     }
 }
 
@@ -672,7 +446,7 @@ impl<T: Copy> TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }
     }
 }
 
-impl TaggedMaybeObject {
+impl TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
     #[inline(always)]
     pub unsafe fn from_tagged_field_type(other: Tagged<FieldType, TaggedObject>) -> Self {
         Self {
@@ -707,7 +481,7 @@ impl TaggedMaybeObject {
     }
 }
 
-impl TaggedHeapObjectReference {
+impl TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
     #[inline(always)]
     pub unsafe fn with_other(other: TaggedHeapObject, type_: HeapObjectReferenceType) -> Self {
         Self {
@@ -723,18 +497,17 @@ impl TaggedHeapObjectReference {
     }
 }
 
-impl<U_2: Copy, T: Copy, U: Copy> v8_local_handle::New<Tagged<U_2>, U_2> for TaggedUnion<T, U>
+impl<U_2: Copy, T: Copy, U: Copy> api::New<Tagged<U_2>, U_2> for TaggedUnion<T, U>
 where
-    U: tagged_impl::New<usize>,
+    U: casting::New<usize>,
 {
     #[inline(always)]
     unsafe fn new(other: Tagged<U_2>) -> Self { TaggedUnion::<T, U>::from_tagged::<U_2>(other) }
 }
 
-impl<V: Copy, T: Copy, U: Copy> v8_local_handle::New<TaggedReadOnly<ReadOnly<V>, Tagged<V>>, ReadOnly<V>>
-    for TaggedUnion<T, U>
+impl<V: Copy, T: Copy, U: Copy> api::New<TaggedReadOnly<ReadOnly<V>, Tagged<V>>, ReadOnly<V>> for TaggedUnion<T, U>
 where
-    U: tagged_impl::New<usize>,
+    U: casting::New<usize>,
 {
     #[inline(always)]
     unsafe fn new(other: TaggedReadOnly<ReadOnly<V>, Tagged<V>>) -> Self {
@@ -742,15 +515,15 @@ where
     }
 }
 
-impl<U_2: Copy, T: Copy, U: Copy> v8_local_handle::New<TaggedUnion<U_2>, U_2> for TaggedUnion<T, U>
+impl<U_2: Copy, T: Copy, U: Copy> api::New<TaggedUnion<U_2>, U_2> for TaggedUnion<T, U>
 where
-    U: tagged_impl::New<usize>,
+    U: casting::New<usize>,
 {
     #[inline(always)]
-    unsafe fn new(other: TaggedUnion<U_2>) -> Self { TaggedUnion::<T, U>::from_tagged_union::<U_2>(other) }
+    unsafe fn new(other: TaggedUnion<U_2>) -> Self { TaggedUnion::<T, U>::from_tagged_union_2::<U_2>(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TaggedClearedWeakValue, ClearedWeakValue>
+impl<T: Copy> api::New<TaggedClearedWeakValue, ClearedWeakValue>
     for TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>
 {
     #[inline(always)]
@@ -761,7 +534,7 @@ impl<T: Copy> v8_local_handle::New<TaggedClearedWeakValue, ClearedWeakValue>
     }
 }
 
-impl<U: Copy, T: Copy> v8_local_handle::New<TaggedWeak<Weak<U>>, Weak<U>>
+impl<U: Copy, T: Copy> api::New<TaggedWeak<Weak<U>>, Weak<U>>
     for TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>
 {
     #[inline(always)]
@@ -770,38 +543,31 @@ impl<U: Copy, T: Copy> v8_local_handle::New<TaggedWeak<Weak<U>>, Weak<U>>
     }
 }
 
-impl<T: Copy, U: Copy> v8_local_handle::New<TaggedObject, Object> for TaggedUnion<T, U>
+impl<T: Copy, U: Copy> api::New<TaggedObject, Object> for TaggedUnion<T, U>
 where
-    U: tagged_impl::New<usize>,
+    U: casting::New<usize>,
 {
     #[inline(always)]
     unsafe fn new(other: TaggedObject) -> Self { TaggedUnion::<T, U>::from_tagged_object(other) }
 }
 
-impl<T: Copy, U: Copy> v8_local_handle::New<TaggedSmi, Smi> for TaggedUnion<T, U>
+impl<T: Copy, U: Copy> api::New<TaggedSmi, Smi> for TaggedUnion<T, U>
 where
-    U: tagged_impl::New<usize>,
+    U: casting::New<usize>,
 {
     #[inline(always)]
     unsafe fn new(other: TaggedSmi) -> Self { TaggedUnion::<T, U>::from_tagged_smi(other) }
 }
 
-impl v8_local_handle::New<TaggedHeapObjectWeak, Weak<HeapObject>> for TaggedMaybeObject {
-    #[inline(always)]
-    unsafe fn new(other: TaggedHeapObjectWeak) -> Self { TaggedMaybeObject::from_tagged_heap_object_weak(other) }
-}
+rt::forward!(TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as api::New<TaggedHeapObjectWeak, Weak<HeapObject>>: new(other: TaggedHeapObjectWeak) -> Self = TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak);
+rt::forward!(TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as casting::New<usize>: new(ptr: usize) -> Self = TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr);
 
-impl tagged_impl::New<usize> for TaggedMaybeObject {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedMaybeObject::with_ptr(ptr) }
-}
-
-impl<T: Copy> tagged_impl::New<usize> for TaggedUnion<T> {
+impl<T: Copy> casting::New<usize> for TaggedUnion<T> {
     #[inline(always)]
     unsafe fn new(ptr: usize) -> Self { <TaggedUnion<T>>::with_ptr_2(ptr) }
 }
 
-impl<T: Copy, U: Copy> tagged_impl::New<usize>
+impl<T: Copy, U: Copy> casting::New<usize>
     for TaggedUnion<Union<T, U>, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>
 {
     #[inline(always)]
@@ -810,35 +576,16 @@ impl<T: Copy, U: Copy> tagged_impl::New<usize>
     }
 }
 
-impl<T: Copy> tagged_impl::New<usize> for TaggedUnion<T, TaggedObject> {
+impl<T: Copy> casting::New<usize> for TaggedUnion<T, TaggedObject> {
     #[inline(always)]
     unsafe fn new(ptr: usize) -> Self { TaggedUnion::<T, TaggedObject>::with_ptr_2(ptr) }
 }
 
-impl tagged_impl::New<usize> for TaggedSmiUnionCellJSArrayBufferView {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedSmiUnionCellJSArrayBufferView::with_ptr_2(ptr) }
-}
-
-impl tagged_impl::New<usize> for TaggedSmiUnionHeapNumber {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedSmiUnionHeapNumber::with_ptr_2(ptr) }
-}
-
-impl tagged_impl::New<usize> for TaggedSmiUnionMapTransitionArray {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedSmiUnionMapTransitionArray::with_ptr_2(ptr) }
-}
-
-impl tagged_impl::New<usize> for TaggedSmiUnionMapMap {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedSmiUnionMapMap::with_ptr_2(ptr) }
-}
-
-impl tagged_impl::New<usize> for TaggedSmiUnionTrustedObjectTrustedObject {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedSmiUnionTrustedObjectTrustedObject::with_ptr_2(ptr) }
-}
+rt::forward!(TaggedUnionCell as casting::New<usize>: new(ptr: usize) -> Self = Self::with_ptr_2);
+rt::forward!(TaggedUnion<UnionStringMap, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as casting::New<usize>: new(ptr: usize) -> Self = Self::with_ptr_2);
+rt::forward!(TaggedUnion<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as casting::New<usize>: new(ptr: usize) -> Self = Self::with_ptr_2);
+rt::forward!(TaggedUnionMapSmi as casting::New<usize>: new(ptr: usize) -> Self = Self::with_ptr_2);
+rt::forward!(TaggedUnionTrustedObject as casting::New<usize>: new(ptr: usize) -> Self = Self::with_ptr_2);
 
 /// Generic Tagged<T> for any T that is a subclass of HeapObject. There are
 /// separate Tagged<T> specialaizations for T==Smi and T==Object, so we know that
@@ -850,63 +597,32 @@ pub struct Tagged<T, U = TaggedHeapObject> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type TaggedGlobalDictionary = Tagged<Dictionary<GlobalDictionary, GlobalDictionaryShape>>;
+pub type TaggedSourceTextModuleLinking = Tagged<
+    InState_2<
+        SourceTextModule,
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+        { ModuleStatus::Evaluating as i32 },
+    >,
+>;
 
-pub type TaggedNameDictionaryDictionary = Tagged<Dictionary<NameDictionary, NameDictionaryShape>>;
+pub type TaggedSourceTextModulePreLinking = Tagged<
+    InState_2<
+        SourceTextModule,
+        { ModuleStatus::PreLinking as i32 },
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+    >,
+>;
 
-pub type TaggedNumberDictionaryDictionary = Tagged<Dictionary<NumberDictionary, NumberDictionaryShape>>;
-
-pub type TaggedSimpleNameDictionary = Tagged<Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape>>;
-
-pub type TaggedSimpleNumberDictionary = Tagged<Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>>;
-
-pub type TaggedFixedInt32Array = Tagged<FixedIntegerArrayBase<i32, ByteArray>>;
-
-pub type TaggedFixedUInt32Array = Tagged<FixedIntegerArrayBase<u32, ByteArray>>;
-
-pub type TaggedFixedUInt16Array = Tagged<FixedIntegerArrayBase<u16, ByteArray>>;
-
-pub type TaggedModuleEvaluated = Tagged<ModuleInState<Module, { ModuleStatus::Evaluated as i32 }>>;
-
-pub type TaggedModuleEvaluatedError = Tagged<ModuleInState<Module, { ModuleStatus::EvaluatedError as i32 }>>;
-
-pub type TaggedModuleEvaluatingAsync = Tagged<ModuleInState<Module, { ModuleStatus::EvaluatingAsync as i32 }>>;
-
-pub type TaggedModuleFirst = Tagged<ModuleInState<Module, { ModuleStatus::Unlinked as i32 }>>;
-
-pub type TaggedModuleLinked = Tagged<ModuleInState<Module, { ModuleStatus::Linked as i32 }>>;
-
-pub type TaggedModulePreLinking = Tagged<ModuleInState<Module, { ModuleStatus::PreLinking as i32 }>>;
-
-pub type TaggedSourceTextModuleInStateEvaluated =
-    Tagged<ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>;
-
-pub type TaggedSourceTextModuleInStateEvaluatedError =
-    Tagged<ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>;
-
-pub type TaggedSourceTextModuleInStateEvaluating =
-    Tagged<ModuleInState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>;
-
-pub type TaggedSourceTextModuleInStateEvaluatingAsync =
-    Tagged<ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>;
-
-pub type TaggedSourceTextModuleInStateLinked = Tagged<ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>>;
-
-pub type TaggedSourceTextModuleInStateLinking =
-    Tagged<ModuleInState<SourceTextModule, { ModuleStatus::Linking as i32 }>>;
-
-pub type TaggedSourceTextModuleInStatePreLinking =
-    Tagged<ModuleInState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>;
-
-pub type TaggedSyntheticModuleEvaluated = Tagged<ModuleInState<SyntheticModule, { ModuleStatus::Evaluated as i32 }>>;
-
-pub type TaggedSyntheticModuleEvaluating = Tagged<ModuleInState<SyntheticModule, { ModuleStatus::Evaluating as i32 }>>;
-
-pub type TaggedSyntheticModuleLinked = Tagged<ModuleInState<SyntheticModule, { ModuleStatus::Linked as i32 }>>;
-
-pub type TaggedSyntheticModulePreLinking = Tagged<ModuleInState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>>;
-
-pub type TaggedFixedArrayTaggedArrayBase = Tagged<TaggedArrayBase<FixedArray, Object>>;
+pub type TaggedSyntheticModule = Tagged<
+    InState_2<
+        SyntheticModule,
+        { ModuleStatus::PreLinking as i32 },
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+    >,
+>;
 
 impl<T: Copy> Tagged<T> {
     #[inline(always)]
@@ -928,9 +644,9 @@ impl<T: Copy> Tagged<T> {
     #[inline(always)]
     pub unsafe fn assign<U: Copy, U_2: Copy>(this: *mut Self, other: U) -> *mut Self
     where
-        Self: v8_local_handle::New<U, U_2>,
+        Self: api::New<U, U_2>,
     {
-        *this = <Self as v8_local_handle::New<U, U_2>>::new(other);
+        *this = <Self as api::New<U, U_2>>::new(other);
         this
     }
 
@@ -951,12 +667,14 @@ impl<T: Copy> Tagged<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_internalized_string(other: TaggedInternalizedString) -> Self {
+    pub unsafe fn from_tagged_internalized_string(
+        other: TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
+    ) -> Self {
         Self { base: other.base.base, _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_undefined(other: TaggedUndefinedReadOnly) -> Self {
+    pub unsafe fn from_tagged_undefined(other: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>) -> Self {
         Self { base: other.base.base, _of: std::marker::PhantomData }
     }
 
@@ -976,61 +694,74 @@ impl<T: Copy> Tagged<T> {
 
 impl Tagged<FixedArrayBase> {
     #[inline(always)]
-    pub unsafe fn assign_byte_array(this: *mut Self, other: TaggedByteArrayReadOnly) -> *mut Self {
+    pub unsafe fn assign_byte_array(
+        this: *mut Self,
+        other: TaggedReadOnly<ReadOnly<ByteArray>, Tagged<ByteArray>>,
+    ) -> *mut Self {
         *this = Self::from_tagged_byte_array(other);
         this
     }
 
     #[inline(always)]
-    pub unsafe fn assign_fixed_array(this: *mut Self, other: TaggedFixedArrayReadOnly) -> *mut Self {
+    pub unsafe fn assign_fixed_array(
+        this: *mut Self,
+        other: TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>,
+    ) -> *mut Self {
         *this = Self::from_tagged_fixed_array(other);
         this
     }
 
     #[inline(always)]
-    pub unsafe fn assign_number_dictionary(this: *mut Self, other: TaggedNumberDictionaryReadOnly) -> *mut Self {
+    pub unsafe fn assign_number_dictionary(
+        this: *mut Self,
+        other: TaggedReadOnly<ReadOnly<NumberDictionary>, Tagged<NumberDictionary>>,
+    ) -> *mut Self {
         *this = Self::from_tagged_number_dictionary(other);
         this
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_byte_array(other: TaggedByteArrayReadOnly) -> Self {
+    pub unsafe fn from_tagged_byte_array(other: TaggedReadOnly<ReadOnly<ByteArray>, Tagged<ByteArray>>) -> Self {
         Self { base: other.base.base, _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_fixed_array(other: TaggedFixedArrayReadOnly) -> Self {
+    pub unsafe fn from_tagged_fixed_array(other: TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>) -> Self {
         Self { base: other.base.base, _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_number_dictionary(other: TaggedNumberDictionaryReadOnly) -> Self {
+    pub unsafe fn from_tagged_number_dictionary(
+        other: TaggedReadOnly<ReadOnly<NumberDictionary>, Tagged<NumberDictionary>>,
+    ) -> Self {
         Self { base: other.base.base, _of: std::marker::PhantomData }
     }
 }
 
 impl Tagged<Boolean> {
     #[inline(always)]
-    pub unsafe fn from_tagged_false(other: TaggedFalse) -> Self {
+    pub unsafe fn from_tagged_false(other: TaggedReadOnly<ReadOnly<False>, Tagged<False>>) -> Self {
         Self { base: other.base.base, _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_true(other: TaggedTrue) -> Self {
+    pub unsafe fn from_tagged_true(other: TaggedReadOnly<ReadOnly<True>, Tagged<True>>) -> Self {
         Self { base: other.base.base, _of: std::marker::PhantomData }
     }
 }
 
 impl Tagged<Hole> {
     #[inline(always)]
-    pub unsafe fn from_tagged_hash_table_hole(other: TaggedHashTableHole) -> Self {
+    pub unsafe fn from_tagged_hash_table_hole(
+        other: TaggedReadOnly<ReadOnly<HashTableHole>, Tagged<HashTableHole>>,
+    ) -> Self {
         Self { base: other.base.base, _of: std::marker::PhantomData }
     }
 }
 
 impl Tagged<PrimitiveHeapObject> {
     #[inline(always)]
-    pub unsafe fn from_tagged_null(other: TaggedNullReadOnly) -> Self {
+    pub unsafe fn from_tagged_null(other: TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>) -> Self {
         Self { base: other.base.base, _of: std::marker::PhantomData }
     }
 }
@@ -1039,54 +770,43 @@ impl<T: Copy, U: Copy> Tagged<T, U> {
     #[inline(always)]
     pub unsafe fn with_ptr(ptr: usize) -> Self
     where
-        U: tagged_impl::New<usize>,
+        U: casting::New<usize>,
     {
-        Self { base: <U as tagged_impl::New<usize>>::new(ptr), _of: std::marker::PhantomData }
+        Self { base: <U as casting::New<usize>>::new(ptr), _of: std::marker::PhantomData }
     }
 }
 
-impl<T: Copy> scope::New for Tagged<T> {
+impl<T: Copy> v8_maybe::New for Tagged<T> {
     #[inline(always)]
     unsafe fn new() -> Self { <Tagged<T>>::new() }
 }
 
-impl<T: Copy> New<T> for Tagged<T> {
+impl<T: Copy> NewAbstractCode<T> for Tagged<T> {
     #[inline(always)]
     unsafe fn new(ptr: *const T) -> Self { <Tagged<T>>::from_ptr(ptr) }
 }
 
-pub trait New_2<T, U>: Sized {
-    unsafe fn new(other: TaggedReadOnly<U, Tagged<T>>) -> Tagged<Boolean>;
-}
-
-impl<T: Copy> v8_local_handle::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, ReadOnly<T>> for Tagged<T> {
+impl<T: Copy> api::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, ReadOnly<T>> for Tagged<T> {
     #[inline(always)]
     unsafe fn new(other: TaggedReadOnly<ReadOnly<T>, Tagged<T>>) -> Self { <Tagged<T>>::from_tagged_read_only(other) }
 }
 
-impl New_2<False, ReadOnly<False>> for Tagged<Boolean> {
-    #[inline(always)]
-    unsafe fn new(other: TaggedFalse) -> Self { <Tagged<Boolean>>::from_tagged_false(other) }
-}
+rt::forward!(Tagged<Boolean> as New<False, ReadOnly<False>>: new(other: TaggedReadOnly<ReadOnly<False>, Tagged<False>>) -> Self = <Tagged<Boolean>>::from_tagged_false);
+rt::forward!(Tagged<Boolean> as New<True, ReadOnly<True>>: new(other: TaggedReadOnly<ReadOnly<True>, Tagged<True>>) -> Self = <Tagged<Boolean>>::from_tagged_true);
 
-impl New_2<True, ReadOnly<True>> for Tagged<Boolean> {
-    #[inline(always)]
-    unsafe fn new(other: TaggedTrue) -> Self { <Tagged<Boolean>>::from_tagged_true(other) }
-}
-
-impl<U: Copy, T: Copy> v8_local_handle::New<Tagged<U>, U> for Tagged<T> {
+impl<U: Copy, T: Copy> api::New<Tagged<U>, U> for Tagged<T> {
     #[inline(always)]
     unsafe fn new(other: Tagged<U>) -> Self { <Tagged<T>>::from_tagged::<U>(other) }
 }
 
-impl<U: Copy, T: Copy> v8_local_handle::New<TaggedUnion<U>, U> for Tagged<T> {
+impl<U: Copy, T: Copy> api::New<TaggedUnion<U>, U> for Tagged<T> {
     #[inline(always)]
     unsafe fn new(other: TaggedUnion<U>) -> Self { <Tagged<T>>::from_tagged_union::<U>(other) }
 }
 
-impl<T: Copy, U: Copy> tagged_impl::New<usize> for Tagged<T, U>
+impl<T: Copy, U: Copy> casting::New<usize> for Tagged<T, U>
 where
-    U: tagged_impl::New<usize>,
+    U: casting::New<usize>,
 {
     #[inline(always)]
     unsafe fn new(ptr: usize) -> Self { Tagged::<T, U>::with_ptr(ptr) }
@@ -1101,122 +821,18 @@ pub struct TaggedReadOnly<T, U> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type TaggedArgumentsMarker = TaggedReadOnly<ReadOnly<ArgumentsMarker>, Tagged<ArgumentsMarker>>;
-
-pub type TaggedArrayBoilerplateDescription =
-    TaggedReadOnly<ReadOnly<ArrayBoilerplateDescription>, Tagged<ArrayBoilerplateDescription>>;
-
-pub type TaggedArrayListReadOnly = TaggedReadOnly<ReadOnly<ArrayList>, Tagged<ArrayList>>;
-
-pub type TaggedBasicBlockCountersMarker =
-    TaggedReadOnly<ReadOnly<BasicBlockCountersMarker>, Tagged<BasicBlockCountersMarker>>;
-
-pub type TaggedBoolean = TaggedReadOnly<ReadOnly<Boolean>, Tagged<Boolean>>;
-
-pub type TaggedByteArrayReadOnly = TaggedReadOnly<ReadOnly<ByteArray>, Tagged<ByteArray>>;
-
-pub type TaggedCellReadOnly = TaggedReadOnly<ReadOnly<Cell>, Tagged<Cell>>;
-
-pub type TaggedClosureFeedbackCellArray =
-    TaggedReadOnly<ReadOnly<ClosureFeedbackCellArray>, Tagged<ClosureFeedbackCellArray>>;
-
-pub type TaggedContextCell = TaggedReadOnly<ReadOnly<ContextCell>, Tagged<ContextCell>>;
-
-pub type TaggedDescriptorArrayReadOnly = TaggedReadOnly<ReadOnly<DescriptorArray>, Tagged<DescriptorArray>>;
-
-pub type TaggedEnumCache = TaggedReadOnly<ReadOnly<EnumCache>, Tagged<EnumCache>>;
-
-pub type TaggedExceptionHoleReadOnly = TaggedReadOnly<ReadOnly<ExceptionHole>, Tagged<ExceptionHole>>;
-
-pub type TaggedFalse = TaggedReadOnly<ReadOnly<False>, Tagged<False>>;
-
-pub type TaggedFeedbackCell = TaggedReadOnly<ReadOnly<FeedbackCell>, Tagged<FeedbackCell>>;
-
-pub type TaggedFeedbackMetadata = TaggedReadOnly<ReadOnly<FeedbackMetadata>, Tagged<FeedbackMetadata>>;
-
-pub type TaggedFixedArrayReadOnly = TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>;
-
-pub type TaggedHashSeedWrapper = TaggedReadOnly<ReadOnly<HashSeedWrapper>, Tagged<HashSeedWrapper>>;
-
-pub type TaggedHashTableHole = TaggedReadOnly<ReadOnly<HashTableHole>, Tagged<HashTableHole>>;
-
-pub type TaggedHeapNumberReadOnly = TaggedReadOnly<ReadOnly<HeapNumber>, Tagged<HeapNumber>>;
-
-pub type TaggedHeapObjectReadOnly = TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>;
-
-pub type TaggedInterceptorInfo = TaggedReadOnly<ReadOnly<InterceptorInfo>, Tagged<InterceptorInfo>>;
-
-pub type TaggedInternalizedString = TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>;
-
-pub type TaggedMapReadOnly = TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>;
-
-pub type TaggedNameDictionaryReadOnly = TaggedReadOnly<ReadOnly<NameDictionary>, Tagged<NameDictionary>>;
-
-pub type TaggedNullReadOnly = TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>;
-
-pub type TaggedNumberDictionaryReadOnly = TaggedReadOnly<ReadOnly<NumberDictionary>, Tagged<NumberDictionary>>;
-
-pub type TaggedObjectBoilerplateDescription =
-    TaggedReadOnly<ReadOnly<ObjectBoilerplateDescription>, Tagged<ObjectBoilerplateDescription>>;
-
-pub type TaggedOptimizedOut = TaggedReadOnly<ReadOnly<OptimizedOut>, Tagged<OptimizedOut>>;
-
-pub type TaggedOrderedHashMap = TaggedReadOnly<ReadOnly<OrderedHashMap>, Tagged<OrderedHashMap>>;
-
-pub type TaggedOrderedHashSet = TaggedReadOnly<ReadOnly<OrderedHashSet>, Tagged<OrderedHashSet>>;
-
-pub type TaggedOrderedNameDictionary = TaggedReadOnly<ReadOnly<OrderedNameDictionary>, Tagged<OrderedNameDictionary>>;
-
-pub type TaggedPromiseHole = TaggedReadOnly<ReadOnly<PromiseHole>, Tagged<PromiseHole>>;
-
-pub type TaggedPropertyArray = TaggedReadOnly<ReadOnly<PropertyArray>, Tagged<PropertyArray>>;
-
-pub type TaggedPropertyCellHole = TaggedReadOnly<ReadOnly<PropertyCellHole>, Tagged<PropertyCellHole>>;
-
-pub type TaggedRegisteredSymbolTable = TaggedReadOnly<ReadOnly<RegisteredSymbolTable>, Tagged<RegisteredSymbolTable>>;
-
-pub type TaggedScopeInfoReadOnly = TaggedReadOnly<ReadOnly<ScopeInfo>, Tagged<ScopeInfo>>;
-
-pub type TaggedSelfReferenceMarker = TaggedReadOnly<ReadOnly<SelfReferenceMarker>, Tagged<SelfReferenceMarker>>;
-
-pub type TaggedStaleRegister = TaggedReadOnly<ReadOnly<StaleRegister>, Tagged<StaleRegister>>;
-
-pub type TaggedStringReadOnly = TaggedReadOnly<ReadOnly<String>, Tagged<String>>;
-
-pub type TaggedSwissNameDictionary = TaggedReadOnly<ReadOnly<SwissNameDictionary>, Tagged<SwissNameDictionary>>;
-
-pub type TaggedSymbol = TaggedReadOnly<ReadOnly<Symbol>, Tagged<Symbol>>;
-
-pub type TaggedTdzHole = TaggedReadOnly<ReadOnly<TdzHole>, Tagged<TdzHole>>;
-
-pub type TaggedTerminationException = TaggedReadOnly<ReadOnly<TerminationException>, Tagged<TerminationException>>;
-
-pub type TaggedTheHoleReadOnly = TaggedReadOnly<ReadOnly<TheHole>, Tagged<TheHole>>;
-
-pub type TaggedTrue = TaggedReadOnly<ReadOnly<True>, Tagged<True>>;
-
-pub type TaggedUndefinedReadOnly = TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>;
-
-pub type TaggedUninitializedHole = TaggedReadOnly<ReadOnly<UninitializedHole>, Tagged<UninitializedHole>>;
-
-pub type TaggedWasmNull = TaggedReadOnly<ReadOnly<WasmNull>, Tagged<WasmNull>>;
-
-pub type TaggedWeakArrayListReadOnly = TaggedReadOnly<ReadOnly<WeakArrayList>, Tagged<WeakArrayList>>;
-
-pub type TaggedWeakFixedArrayReadOnly = TaggedReadOnly<ReadOnly<WeakFixedArray>, Tagged<WeakFixedArray>>;
-
-impl TaggedBoolean {
+impl TaggedReadOnly<ReadOnly<Boolean>, Tagged<Boolean>> {
     /// Implicit conversion for subclasses.
     #[inline(always)]
     pub unsafe fn new<T: Copy>(other: TaggedReadOnly<ReadOnly<T>, Tagged<T>>) -> Self
     where
-        Tagged<Boolean>: New_2<T, ReadOnly<T>>,
+        Tagged<Boolean>: New<T, ReadOnly<T>>,
     {
-        Self { base: <Tagged<Boolean> as New_2<T, ReadOnly<T>>>::new(other), _of: std::marker::PhantomData }
+        Self { base: <Tagged<Boolean> as New<T, ReadOnly<T>>>::new(other), _of: std::marker::PhantomData }
     }
 }
 
-impl TaggedHeapObjectReadOnly {
+impl TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject> {
     #[inline(always)]
     pub unsafe fn new<T: Copy>(other: TaggedReadOnly<ReadOnly<T>, Tagged<T>>) -> Self {
         Self { base: other.base.base, _of: std::marker::PhantomData }
@@ -1227,20 +843,28 @@ impl<T: Copy, U: Copy> TaggedReadOnly<ReadOnly<T>, U> {
     #[inline(always)]
     pub unsafe fn from_usize(ptr: usize) -> Self
     where
-        U: tagged_impl::New<usize>,
+        U: casting::New<usize>,
     {
-        Self { base: <U as tagged_impl::New<usize>>::new(ptr), _of: std::marker::PhantomData }
+        Self { base: <U as casting::New<usize>>::new(ptr), _of: std::marker::PhantomData }
     }
 }
 
-impl<T: Copy> v8_local_handle::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, ReadOnly<T>> for TaggedHeapObjectReadOnly {
-    #[inline(always)]
-    unsafe fn new(other: TaggedReadOnly<ReadOnly<T>, Tagged<T>>) -> Self { TaggedHeapObjectReadOnly::new::<T>(other) }
+pub trait New<T, U>: Sized {
+    unsafe fn new(other: TaggedReadOnly<U, Tagged<T>>) -> Tagged<Boolean>;
 }
 
-impl<T: Copy, U: Copy> tagged_impl::New<usize> for TaggedReadOnly<ReadOnly<T>, U>
+impl<T: Copy> api::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, ReadOnly<T>>
+    for TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>
+{
+    #[inline(always)]
+    unsafe fn new(other: TaggedReadOnly<ReadOnly<T>, Tagged<T>>) -> Self {
+        TaggedReadOnly::<ReadOnly<HeapObject>, TaggedHeapObject>::new::<T>(other)
+    }
+}
+
+impl<T: Copy, U: Copy> casting::New<usize> for TaggedReadOnly<ReadOnly<T>, U>
 where
-    U: tagged_impl::New<usize>,
+    U: casting::New<usize>,
 {
     #[inline(always)]
     unsafe fn new(ptr: usize) -> Self { TaggedReadOnly::<ReadOnly<T>, U>::from_usize(ptr) }
@@ -1263,10 +887,7 @@ impl TaggedClearedWeakValue {
     }
 }
 
-impl tagged_impl::New<usize> for TaggedClearedWeakValue {
-    #[inline(always)]
-    unsafe fn new(ptr: usize) -> Self { TaggedClearedWeakValue::new(ptr) }
-}
+rt::forward!(TaggedClearedWeakValue as casting::New<usize>: new(ptr: usize) -> Self = Self::new);
 
 /// Specialized Tagged<T> for weak references to T, which are known to be
 /// subclasses of HeapObject (Smis can't be weak).
@@ -1284,7 +905,7 @@ impl<T: Copy> TaggedWeak<Weak<T>> {
     }
 }
 
-impl<T: Copy> tagged_impl::New<usize> for TaggedWeak<Weak<T>> {
+impl<T: Copy> casting::New<usize> for TaggedWeak<Weak<T>> {
     #[inline(always)]
     unsafe fn new(ptr: usize) -> Self { TaggedWeak::<Weak<T>>::new(ptr) }
 }
@@ -1301,22 +922,30 @@ pub unsafe fn make_weak_heap_object(value: TaggedHeapObject) -> TaggedHeapObject
 }
 
 #[inline]
-pub unsafe fn make_weak_null(value: TaggedNullReadOnly) -> TaggedWeak<Weak<Null>> {
+pub unsafe fn make_weak_null(value: TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>) -> TaggedWeak<Weak<Null>> {
     TaggedWeak::<Weak<Null>>::new(value.base.base.base.ptr() | WEAK_HEAP_OBJECT_TAG as usize)
 }
 
 #[inline]
-pub unsafe fn make_weak_heap_object_reference(value: TaggedHeapObjectReference) -> TaggedHeapObjectWeak {
+pub unsafe fn make_weak_heap_object_reference(
+    value: TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+) -> TaggedHeapObjectWeak {
     TaggedHeapObjectWeak::from_usize(value.base.ptr() | WEAK_HEAP_OBJECT_TAG as usize)
 }
 
 /// Convert a Smi or reference to T into a Smi or weak reference to T.
 #[inline]
-pub unsafe fn make_weak_or_smi(value: TaggedObject) -> TaggedMaybeObject {
+pub unsafe fn make_weak_or_smi(
+    value: TaggedObject,
+) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
     if value.base.is_smi() {
-        return TaggedMaybeObject::with_ptr(value.base.ptr());
+        return TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
+            value.base.ptr(),
+        );
     }
-    TaggedMaybeObject::with_ptr(value.base.ptr() | WEAK_HEAP_OBJECT_TAG as usize)
+    TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
+        value.base.ptr() | WEAK_HEAP_OBJECT_TAG as usize,
+    )
 }
 
 /// Convert a (maybe) weak reference to T into a strong reference to T.
@@ -1332,11 +961,11 @@ pub unsafe fn make_strong_union<T: Copy, U: Copy, V: Copy>(
     value: TaggedUnion<Union<T, Weak<U>>, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
 ) -> V
 where
-    V: tagged_impl::New<usize>,
+    V: casting::New<usize>,
 {
     // Clearing the weak tag bit would clobber Smi payload bit 1 under 31-bit Smi
     // tagging.
-    <V as tagged_impl::New<usize>>::new(value.base.ptr() & (!WEAK_HEAP_OBJECT_TAG | HEAP_OBJECT_TAG) as usize)
+    <V as casting::New<usize>>::new(value.base.ptr() & (!WEAK_HEAP_OBJECT_TAG | HEAP_OBJECT_TAG) as usize)
 }
 
 #[inline]

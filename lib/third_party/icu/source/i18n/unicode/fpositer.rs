@@ -17,11 +17,10 @@
 //
 // From third_party/icu/source/i18n/unicode/fpositer.h
 
-use crate::imports::destroy_22;
+use crate::imports::dispose_21;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::UVector32;
 
-/// *
 /// FieldPositionIterator returns the field ids and their start/limit positions generated
 /// by a call to Format::format.  See Format, NumberFormat, DecimalFormat.
 /// @stable ICU 4.4
@@ -35,5 +34,5 @@ pub struct FieldPositionIterator {
 
 impl rt::Destroy for FieldPositionIterator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FieldPositionIterator) { destroy_22(this) }
+    unsafe fn destroy(this: *mut FieldPositionIterator) { dispose_21(this) }
 }

@@ -4,7 +4,7 @@
 //
 // From src/codegen/pending-optimization-table.cc, src/codegen/pending-optimization-table.h
 
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::common::globals::{AllocationType, MinimumCapacity};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::{LocalIsolate, MutexGuardIfOffThread};
@@ -49,7 +49,7 @@ impl ManualOptimizationTable {
             isolate,
         );
         let mut table: Handle<ObjectHashTable> =
-            if is_undefined_object(Heap::functions_marked_for_manual_optimization(Isolate::heap(isolate))) {
+            if is_undefined_object(Heap::functions_marked_for_manual_optimization(Isolate::heap_mut(isolate))) {
                 HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
                     isolate,
                     1,
@@ -59,7 +59,7 @@ impl ManualOptimizationTable {
             } else {
                 handle::<Tagged<ObjectHashTable>, ObjectHashTable>(
                     cast::<TaggedObject, Tagged<ObjectHashTable>, ObjectHashTable, Object>(
-                        Heap::functions_marked_for_manual_optimization(Isolate::heap(isolate)),
+                        Heap::functions_marked_for_manual_optimization(Isolate::heap_mut(isolate)),
                     ),
                     isolate,
                 )
@@ -86,7 +86,7 @@ impl ManualOptimizationTable {
             )),
         );
         Heap::set_functions_marked_for_manual_optimization_2(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             TaggedObject::from_tagged_impl(table.deref().base.base),
         );
     }
@@ -95,7 +95,7 @@ impl ManualOptimizationTable {
     /// function.
     pub unsafe fn is_marked_for_manual_optimization(isolate: *mut Isolate, function: Tagged<JSFunction>) -> bool {
         let table = DirectHandle::<Object>::with_object_object(
-            Heap::functions_marked_for_manual_optimization(Isolate::heap(isolate)),
+            Heap::functions_marked_for_manual_optimization(Isolate::heap_mut(isolate)),
             isolate,
         );
         let entry = DirectHandle::<Object>::with_object_object(
@@ -123,13 +123,13 @@ impl ManualOptimizationTable {
 
     /// Mark a function to disable eager inlining for it in optimizing compilers.
     pub unsafe fn mark_function_for_disabled_eager_inlining(isolate: *mut Isolate, function: DirectHandle<JSFunction>) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::shared_function_info_access(isolate)));
+        let _guard = rt::scoped(MutexGuard::new(Isolate::shared_function_info_access(isolate)));
         let shared_info = DirectHandle::<SharedFunctionInfo>::with_object(
             JSFunction::shared(function.arrow().arrow().arrow()),
             isolate,
         );
         let mut table: Handle<ObjectHashTable> =
-            if is_undefined_object(Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap(isolate))) {
+            if is_undefined_object(Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap_mut(isolate))) {
                 HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
                     isolate,
                     1,
@@ -139,7 +139,7 @@ impl ManualOptimizationTable {
             } else {
                 handle::<Tagged<ObjectHashTable>, ObjectHashTable>(
                     cast::<TaggedObject, Tagged<ObjectHashTable>, ObjectHashTable, Object>(
-                        Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap(isolate)),
+                        Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap_mut(isolate)),
                     ),
                     isolate,
                 )
@@ -153,7 +153,7 @@ impl ManualOptimizationTable {
             )),
         );
         Heap::set_functions_marked_for_disabled_eager_inlining_2(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             TaggedObject::from_tagged_impl(table.deref().base.base),
         );
     }
@@ -164,13 +164,13 @@ impl ManualOptimizationTable {
         isolate: *mut LocalIsolate,
         function: Tagged<SharedFunctionInfo>,
     ) -> bool {
-        if !(*V8_FLAGS.p()).allow_natives_syntax.to_bool() {
+        if !V8_FLAGS.allow_natives_syntax.to_bool() {
             return false;
         }
         rt::object!(
             mutex_guard = MutexGuardIfOffThread::construct(LocalIsolate::shared_function_info_access(isolate), isolate)
         );
-        let table = Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap(
+        let table = Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap_mut(
             LocalIsolate::get_main_thread_isolate_unsafe(isolate),
         ));
         if is_undefined_object(table) {

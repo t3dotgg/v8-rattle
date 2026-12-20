@@ -58,8 +58,8 @@
 //
 // From src/inspector/v8-inspector-impl.cc, src/inspector/v8-inspector-impl.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::include::cppgc::allocation::{CanContainMixins, make_garbage_collected_4, make_garbage_collected_ref};
+use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
+use crate::include::cppgc::allocation::{NewWithAllocationHandle, make_garbage_collected_ref};
 use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
 use crate::include::cppgc::persistent::BasicPersistent;
@@ -70,12 +70,13 @@ use crate::include::v8_data::Data;
 use crate::include::v8_debug::StackTrace;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_inspector::{
-    ClientTrustLevel, ManagedChannel, SessionPauseState, StringView, V8ContextInfo, V8DebuggerId, V8EmbedderState,
-    V8Inspector, V8InspectorChannel, V8InspectorChannelVtable, V8InspectorClient, V8InspectorClientVtable,
-    V8InspectorSession, V8StackTraceId,
+    ClientTrustLevel, ManagedChannel, SessionPauseState, StringBuffer, StringView, V8ContextInfo, V8DebuggerId,
+    V8EmbedderState, V8Inspector, V8InspectorChannel, V8InspectorClient, V8InspectorSession, V8StackTrace,
+    V8StackTraceId,
 };
 use crate::include::v8_isolate::{AllowJavascriptExecutionScope, Isolate};
 use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::{MicrotaskQueue, MicrotasksScope, MicrotasksScopeType};
 use crate::include::v8_object::Object;
@@ -93,37 +94,30 @@ use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::map;
 use crate::lib::functional::{__policy_storage, function};
-use crate::lib::hash_table::{HashConstIteratorI32HashValueTypeHashNodePtr_5, HashIteratorI32HashValueTypeHashNodePtr_3};
+use crate::lib::hash_table::{HashNodeInspectedContext, HashNodeV8DebuggerBarrier, __hash_const_iterator, __hash_iterator};
 use crate::lib::map::{
-    MapI32Isize, MapV8InspectorSessionImpl, __map_const_iterator, __map_iterator, eq_tree_const_iterator, ne,
+    MapI32Isize, MapIteratorV8InspectorSessionImpl, MapV8InspectorSessionImpl, __map_const_iterator,
+    eq_tree_const_iterator, ne,
 };
 use crate::lib::memory::{
-    AllocatorIsizePairValueTypeTreeNode, UniquePtrDictionaryValue, UniquePtrI32UnorderedMap, UniquePtrStringBuffer,
-    UniquePtrTask, UniquePtrTerminateTask, UniquePtrV8ConsoleMessage, UniquePtrV8ConsoleMessageStorage,
-    UniquePtrV8Debugger, UniquePtrV8Inspector, UniquePtrV8InspectorSession, UniquePtrV8InspectorSessionImpl,
-    UniquePtrV8StackTrace, UniquePtrV8StackTraceImpl, allocator, make_shared_0_2, make_unique_with_args_ref,
-    shared_ptr, shared_ptr_shared_ptr_default_delete, weak_ptr,
+    NewWithIsolateAndToken, allocator, default_delete, make_shared_0_2, make_unique_with_args_ref, shared_ptr,
+    shared_ptr_shared_ptr_default_delete, unique_ptr, weak_ptr,
 };
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_654_VALUE, SOURCE_LOCATION_IMPL_780_VALUE, source_location};
-use crate::lib::string::basic_string;
-use crate::lib::tree::{
-    TreeConstIteratorIsizePairValueType, TreeIteratorV8InspectorSessionImpl, TreeNodeV8InspectorSessionImpl,
-    __tree_node,
-};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_654_VALUE, SOURCE_LOCATION_IMPL_781_VALUE, source_location};
+use crate::lib::string::string;
+use crate::lib::tree::{TreeConstIteratorIsize, TreeNodeI32Isize, TreeNodeV8InspectorSessionImpl};
+use crate::lib::type_traits::CallWithArgs;
 use crate::lib::unordered_map::{
-    UnorderedMapI32I32PairAllocator, UnorderedMapI32Map, UnorderedMapI32UnorderedMapUniquePtr,
-    UnorderedMapInspectedContext, UnorderedMapV8ConsoleMessageStorage, UnorderedMapV8DebuggerBarrier,
-    __hash_map_const_iterator, __hash_map_iterator, eq, eq_hash_const_iterator,
+    UnorderedMapI32I32, UnorderedMapI32Map, UnorderedMapI32UnorderedMapUniquePtr, UnorderedMapInspectedContext,
+    UnorderedMapV8ConsoleMessageStorage, UnorderedMapV8DebuggerBarrier, __hash_map_const_iterator, __hash_map_iterator,
+    eq, eq_hash_const_iterator,
 };
 use crate::lib::utility::{
-    PairI32ConstInspectedContext, PairI32ConstV8DebuggerBarrier, PairIsizePairConstI32, make_pair, make_pair_move, pair,
+    PairI32ConstI32UnorderedMap, PairI32ConstV8ConsoleMessageStorage, make_pair, make_pair_move, pair,
 };
-use crate::lib::vector::VectorI32Allocator;
-use crate::opaque::ValueTypeI32Isize;
+use crate::lib::vector::vector;
 use crate::src::base::logging::check;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::builtins::builtins_array_gen::Call;
-use crate::src::d8::d8;
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::debug::debug_interface::{
     EphemeronTable, compile_inspector_script, get_current_platform, get_isolate_id, get_next_random_int64,
     set_console_delegate, set_inspector, set_isolate_id,
@@ -143,6 +137,12 @@ use crate::src::inspector::v8_runtime_agent_impl::V8RuntimeAgentImpl;
 use crate::src::inspector::v8_stack_trace_impl::V8StackTraceImpl;
 use crate::src::inspector::value_mirror::object_to_protocol_value;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::allocation::{CanContainMixins, make_garbage_collected_2};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -150,14 +150,14 @@ pub struct V8InspectorImpl {
     pub base: V8Inspector,
     pub m_isolate: *mut Isolate,
     pub m_client: *mut V8InspectorClient,
-    pub m_debugger: UniquePtrV8Debugger,
+    pub m_debugger: unique_ptr<V8Debugger, default_delete<V8Debugger>>,
     pub m_regex_context: Global<Context>,
     pub m_exception_meta_data_context: Global<Context>,
     pub m_exception_meta_data: Global<EphemeronTable>,
     pub m_last_exception_id: u32,
     pub m_last_context_id: i32,
     pub m_last_session_id: i32,
-    pub m_mute_exceptions_map: UnorderedMapI32I32PairAllocator,
+    pub m_mute_exceptions_map: UnorderedMapI32I32,
     pub m_contexts: UnorderedMapI32UnorderedMapUniquePtr,
     /// contextGroupId -> sessionId -> session
     pub m_sessions: UnorderedMapI32Map,
@@ -168,7 +168,7 @@ pub struct V8InspectorImpl {
     /// V8ConsoleMessageStorage with a unique id. 64 bit should ensure this does
     /// not realistically wrap around.
     pub m_next_console_storage_id: usize,
-    pub m_context_id_to_group_id_map: UnorderedMapI32I32PairAllocator,
+    pub m_context_id_to_group_id_map: UnorderedMapI32I32,
     pub m_unique_id_to_context_id: MapI32Isize,
     pub m_console: BasicPersistent<V8Console, StrongPersistentPolicy>,
     pub m_promise_handler_tracker: PromiseHandlerTracker,
@@ -188,6 +188,10 @@ impl rt::Destroy for EvaluateScope {
 }
 
 impl V8InspectorImpl {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const V8InspectorImplVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).m_isolate }
 
@@ -209,6 +213,7 @@ impl V8InspectorImpl {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8InspectorImplVtable {
@@ -241,7 +246,7 @@ pub struct V8InspectorImplVtable {
         StringView,
         u32,
         u32,
-    ) -> UniquePtrV8InspectorSession,
+    ) -> unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>>,
     pub connect_shared: unsafe fn(
         *mut V8InspectorImpl,
         i32,
@@ -259,10 +264,13 @@ pub struct V8InspectorImplVtable {
         u32,
         *mut V8EmbedderState,
     ) -> shared_ptr<V8InspectorSession>,
-    pub create_stack_trace: unsafe fn(*mut V8InspectorImpl, usize) -> UniquePtrV8StackTrace,
-    pub capture_stack_trace: unsafe fn(*mut V8InspectorImpl, bool) -> UniquePtrV8StackTrace,
+    pub create_stack_trace:
+        unsafe fn(*mut V8InspectorImpl, usize) -> unique_ptr<V8StackTrace, default_delete<V8StackTrace>>,
+    pub capture_stack_trace:
+        unsafe fn(*mut V8InspectorImpl, bool) -> unique_ptr<V8StackTrace, default_delete<V8StackTrace>>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static V8_INSPECTOR_IMPL_VTABLE: rt::Const<(rt::VTable<V8InspectorImplVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -315,14 +323,7 @@ pub static V8_INSPECTOR_IMPL_VTABLE: rt::Const<(rt::VTable<V8InspectorImplVtable
             )
         },
         connect: |p0, p1, p2, p3, p4, p5| unsafe {
-            V8InspectorImpl::connect(
-                p0,
-                p1,
-                p2,
-                p3,
-                ClientTrustLevel::client_trust_level(p4),
-                SessionPauseState::session_pause_state(p5),
-            )
+            V8InspectorImpl::connect(p0, p1, p2, p3, ClientTrustLevel::from_raw(p4), SessionPauseState::from_raw(p5))
         },
         connect_shared: |p0, p1, p2, p3, p4, p5| unsafe {
             V8InspectorImpl::connect_shared(
@@ -330,8 +331,8 @@ pub static V8_INSPECTOR_IMPL_VTABLE: rt::Const<(rt::VTable<V8InspectorImplVtable
                 p1,
                 p2,
                 p3,
-                ClientTrustLevel::client_trust_level(p4),
-                SessionPauseState::session_pause_state(p5),
+                ClientTrustLevel::from_raw(p4),
+                SessionPauseState::from_raw(p5),
             )
         },
         connect_shared_2: |p0, p1, p2, p3, p4, p5, p6| unsafe {
@@ -340,8 +341,8 @@ pub static V8_INSPECTOR_IMPL_VTABLE: rt::Const<(rt::VTable<V8InspectorImplVtable
                 p1,
                 p2,
                 p3,
-                ClientTrustLevel::client_trust_level(p4),
-                SessionPauseState::session_pause_state(p5),
+                ClientTrustLevel::from_raw(p4),
+                SessionPauseState::from_raw(p5),
                 p6,
             )
         },
@@ -350,36 +351,42 @@ pub static V8_INSPECTOR_IMPL_VTABLE: rt::Const<(rt::VTable<V8InspectorImplVtable
     },
 },));
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(V8InspectorImpl as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl V8Inspector {
-    pub unsafe fn create(isolate: *mut Isolate, client: *mut V8InspectorClient) -> UniquePtrV8Inspector {
+    pub unsafe fn create(
+        isolate: *mut Isolate,
+        client: *mut V8InspectorClient,
+    ) -> unique_ptr<Self, default_delete<Self>> {
         let p = rt::operator_new(size_of::<V8InspectorImpl>()) as *mut V8InspectorImpl;
         V8InspectorImpl::construct(p, isolate, client);
-        UniquePtrV8Inspector::with_p(p as *mut Self)
+        unique_ptr::with_p(p as *mut Self)
     }
 }
 
 impl V8InspectorImpl {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, client: *mut V8InspectorClient) {
         *(this as *mut V8Inspector) = V8Inspector::new();
-        (*this).base.vptr = &raw const V8_INSPECTOR_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(V8_INSPECTOR_IMPL_VTABLE);
         (*this).m_isolate = isolate;
         (*this).m_client = client;
         let p = rt::operator_new(size_of::<V8Debugger>()) as *mut V8Debugger;
         V8Debugger::construct(p, isolate, this);
-        (*this).m_debugger = UniquePtrV8Debugger::with_p(p);
+        (*this).m_debugger = unique_ptr::<V8Debugger, default_delete<V8Debugger>>::with_p(p);
         (*this).m_regex_context = Global::<Context>::new();
         (*this).m_exception_meta_data_context = Global::<Context>::new();
         (*this).m_exception_meta_data = Global::<EphemeronTable>::new();
         (*this).m_last_exception_id = 0;
         (*this).m_last_context_id = 0;
         (*this).m_last_session_id = 0;
-        (*this).m_mute_exceptions_map = UnorderedMapI32I32PairAllocator::new();
+        (*this).m_mute_exceptions_map = UnorderedMapI32I32::new();
         (*this).m_contexts = UnorderedMapI32UnorderedMapUniquePtr::new();
         (*this).m_sessions = UnorderedMapI32Map::new();
         (*this).m_debugger_barriers = UnorderedMapV8DebuggerBarrier::new();
         (*this).m_console_storage_map = UnorderedMapV8ConsoleMessageStorage::new();
         (*this).m_next_console_storage_id = 1;
-        (*this).m_context_id_to_group_id_map = UnorderedMapI32I32PairAllocator::new();
+        (*this).m_context_id_to_group_id_map = UnorderedMapI32I32::new();
         MapI32Isize::construct(&raw mut (*this).m_unique_id_to_context_id);
         (*this).m_console =
             BasicPersistent::<V8Console, StrongPersistentPolicy>::new(SourceLocation::current(source_location {
@@ -392,7 +399,7 @@ impl V8InspectorImpl {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const V8_INSPECTOR_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(V8_INSPECTOR_IMPL_VTABLE);
         set_inspector((*this).m_isolate, std::ptr::null_mut::<V8Inspector>());
         set_console_delegate((*this).m_isolate, std::ptr::null_mut::<ConsoleDelegate>());
         if BasicPersistent::<V8Console, StrongPersistentPolicy>::to_bool(&raw const (*this).m_console) {
@@ -402,17 +409,17 @@ impl V8InspectorImpl {
         }
         PromiseHandlerTracker::destroy(&raw mut (*this).m_promise_handler_tracker);
         BasicPersistent::<V8Console, StrongPersistentPolicy>::destroy(&raw mut (*this).m_console);
-        MapI32Isize::destroy_4::<AllocatorIsizePairValueTypeTreeNode>(&raw mut (*this).m_unique_id_to_context_id);
-        UnorderedMapI32I32PairAllocator::destroy(&raw mut (*this).m_context_id_to_group_id_map);
+        MapI32Isize::destroy_2::<allocator<TreeNodeI32Isize>>(&raw mut (*this).m_unique_id_to_context_id);
+        UnorderedMapI32I32::destroy(&raw mut (*this).m_context_id_to_group_id_map);
         UnorderedMapV8ConsoleMessageStorage::destroy_4(&raw mut (*this).m_console_storage_map);
         UnorderedMapV8DebuggerBarrier::destroy_2(&raw mut (*this).m_debugger_barriers);
         UnorderedMapI32Map::destroy_i32_map(&raw mut (*this).m_sessions);
         UnorderedMapI32UnorderedMapUniquePtr::destroy_4(&raw mut (*this).m_contexts);
-        UnorderedMapI32I32PairAllocator::destroy(&raw mut (*this).m_mute_exceptions_map);
+        UnorderedMapI32I32::destroy(&raw mut (*this).m_mute_exceptions_map);
         Global::<EphemeronTable>::destroy(&raw mut (*this).m_exception_meta_data);
         Global::<Context>::destroy(&raw mut (*this).m_exception_meta_data_context);
         Global::<Context>::destroy(&raw mut (*this).m_regex_context);
-        UniquePtrV8Debugger::destroy::<(), (), ()>(&raw mut (*this).m_debugger);
+        unique_ptr::<V8Debugger, default_delete<V8Debugger>>::destroy::<(), (), ()>(&raw mut (*this).m_debugger);
         V8Inspector::destroy(this as *mut V8Inspector);
     }
 
@@ -421,13 +428,10 @@ impl V8InspectorImpl {
     }
 
     pub unsafe fn context_group_id_i32(this: *const Self, context_id: i32) -> i32 {
-        let it = UnorderedMapI32I32PairAllocator::find_const_i32(
-            &raw const (*this).m_context_id_to_group_id_map,
-            &raw const context_id,
-        );
+        let it = UnorderedMapI32I32::find_i32(&raw const (*this).m_context_id_to_group_id_map, &raw const context_id);
         if !eq_hash_const_iterator::<i32, i32>(
             it,
-            UnorderedMapI32I32PairAllocator::end_const(&raw const (*this).m_context_id_to_group_id_map),
+            UnorderedMapI32I32::end(&raw const (*this).m_context_id_to_group_id_map),
         ) {
             (*it.arrow()).second
         } else {
@@ -436,17 +440,17 @@ impl V8InspectorImpl {
     }
 
     pub unsafe fn resolve_unique_context_id(this: *const Self, unique_id: v8_debugger_id::V8DebuggerId) -> i32 {
-        let it = MapI32Isize::find_const(
+        let it = MapI32Isize::find(
             &raw const (*this).m_unique_id_to_context_id,
             &v8_debugger_id::V8DebuggerId::pair(&raw const unique_id),
         );
-        if eq_tree_const_iterator::<pair<isize, isize>, i32, __tree_node<ValueTypeI32Isize, PairIsizePairConstI32>>(
+        if eq_tree_const_iterator::<pair<isize, isize>, i32, TreeNodeI32Isize>(
             it,
-            MapI32Isize::end_const(&raw const (*this).m_unique_id_to_context_id),
+            MapI32Isize::end(&raw const (*this).m_unique_id_to_context_id),
         ) {
             0
         } else {
-            (*__map_const_iterator::<TreeConstIteratorIsizePairValueType>::arrow(&raw const it)).second
+            (*__map_const_iterator::<TreeConstIteratorIsize>::arrow(&raw const it)).second
         }
     }
 
@@ -511,18 +515,12 @@ impl V8InspectorImpl {
     }
 
     pub unsafe fn mute_exceptions(this: *mut Self, context_group_id: i32) {
-        let p = UnorderedMapI32I32PairAllocator::index_i32(
-            &raw mut (*this).m_mute_exceptions_map,
-            &raw const context_group_id,
-        );
+        let p = UnorderedMapI32I32::index_copy_i32(&raw mut (*this).m_mute_exceptions_map, &raw const context_group_id);
         *p = (*p).wrapping_add(1);
     }
 
     pub unsafe fn unmute_exceptions(this: *mut Self, context_group_id: i32) {
-        let p = UnorderedMapI32I32PairAllocator::index_i32(
-            &raw mut (*this).m_mute_exceptions_map,
-            &raw const context_group_id,
-        );
+        let p = UnorderedMapI32I32::index_copy_i32(&raw mut (*this).m_mute_exceptions_map, &raw const context_group_id);
         *p = (*p).wrapping_sub(1);
     }
 
@@ -530,27 +528,30 @@ impl V8InspectorImpl {
         this: *mut Self,
         context_group_id: i32,
     ) -> *mut V8ConsoleMessageStorage {
-        let mut storage_it = UnorderedMapV8ConsoleMessageStorage::find_i32(
+        let mut storage_it = UnorderedMapV8ConsoleMessageStorage::find_mut_i32(
             &raw mut (*this).m_console_storage_map,
             &raw const context_group_id,
         );
-        if eq::<i32, UniquePtrV8ConsoleMessageStorage>(
+        if eq::<i32, unique_ptr<V8ConsoleMessageStorage, default_delete<V8ConsoleMessageStorage>>>(
             storage_it,
-            UnorderedMapV8ConsoleMessageStorage::end(&raw mut (*this).m_console_storage_map),
+            UnorderedMapV8ConsoleMessageStorage::end_mut(&raw mut (*this).m_console_storage_map),
         ) {
             {
-                rt::temp!(t, UniquePtrV8ConsoleMessageStorage);
-                rt::temp!(t_2, pair<i32, UniquePtrV8ConsoleMessageStorage>);
+                rt::temp!(t, unique_ptr<V8ConsoleMessageStorage, default_delete<V8ConsoleMessageStorage>>);
+                rt::temp!(t_2, PairI32ConstV8ConsoleMessageStorage);
                 let p = rt::operator_new(size_of::<V8ConsoleMessageStorage>()) as *mut V8ConsoleMessageStorage;
                 V8ConsoleMessageStorage::construct(p, this, context_group_id, {
                     let v = (*this).m_next_console_storage_id;
                     (*this).m_next_console_storage_id = v.wrapping_add(1);
                     v
                 });
-                *t.p() = UniquePtrV8ConsoleMessageStorage::with_p(p);
+                *t.p() = unique_ptr::<V8ConsoleMessageStorage, default_delete<V8ConsoleMessageStorage>>::with_p(p);
                 let a = t.live();
-                *t_2.p() = make_pair_move::<i32, UniquePtrV8ConsoleMessageStorage>(context_group_id, a);
-                storage_it = UnorderedMapV8ConsoleMessageStorage::insert_x_i32(
+                *t_2.p() = make_pair_move::<
+                    i32,
+                    unique_ptr<V8ConsoleMessageStorage, default_delete<V8ConsoleMessageStorage>>,
+                >(context_group_id, a);
+                storage_it = UnorderedMapV8ConsoleMessageStorage::insert_x_i32_pair(
                     &raw mut (*this).m_console_storage_map,
                     t_2.live(),
                 )
@@ -561,13 +562,13 @@ impl V8InspectorImpl {
     }
 
     pub unsafe fn console_message_storage(this: *mut Self, context_group_id: i32) -> *mut V8ConsoleMessageStorage {
-        let storage_it = UnorderedMapV8ConsoleMessageStorage::find_i32(
+        let storage_it = UnorderedMapV8ConsoleMessageStorage::find_mut_i32(
             &raw mut (*this).m_console_storage_map,
             &raw const context_group_id,
         );
-        if eq::<i32, UniquePtrV8ConsoleMessageStorage>(
+        if eq::<i32, unique_ptr<V8ConsoleMessageStorage, default_delete<V8ConsoleMessageStorage>>>(
             storage_it,
-            UnorderedMapV8ConsoleMessageStorage::end(&raw mut (*this).m_console_storage_map),
+            UnorderedMapV8ConsoleMessageStorage::end_mut(&raw mut (*this).m_console_storage_map),
         ) {
             return std::ptr::null_mut::<V8ConsoleMessageStorage>();
         }
@@ -575,20 +576,24 @@ impl V8InspectorImpl {
     }
 
     pub unsafe fn has_console_message_storage(this: *mut Self, context_group_id: i32) -> bool {
-        let storage_it = UnorderedMapV8ConsoleMessageStorage::find_i32(
+        let storage_it = UnorderedMapV8ConsoleMessageStorage::find_mut_i32(
             &raw mut (*this).m_console_storage_map,
             &raw const context_group_id,
         );
-        !eq::<i32, UniquePtrV8ConsoleMessageStorage>(
+        !eq::<i32, unique_ptr<V8ConsoleMessageStorage, default_delete<V8ConsoleMessageStorage>>>(
             storage_it,
-            UnorderedMapV8ConsoleMessageStorage::end(&raw mut (*this).m_console_storage_map),
+            UnorderedMapV8ConsoleMessageStorage::end_mut(&raw mut (*this).m_console_storage_map),
         )
     }
 
-    pub unsafe fn create_stack_trace(this: *mut Self, stack_trace: Local<StackTrace>) -> UniquePtrV8StackTrace {
-        UniquePtrV8StackTrace::from_unique_ptr::<UniquePtrV8StackTraceImpl, V8StackTraceImpl>(
-            &mut rt::scoped(V8Debugger::create_stack_trace((*this).m_debugger.arrow(), stack_trace)).0,
-        )
+    pub unsafe fn create_stack_trace(
+        this: *mut Self,
+        stack_trace: Local<StackTrace>,
+    ) -> unique_ptr<V8StackTrace, default_delete<V8StackTrace>> {
+        unique_ptr::<V8StackTrace, default_delete<V8StackTrace>>::from_unique_ptr::<
+            unique_ptr<V8StackTraceImpl, default_delete<V8StackTraceImpl>>,
+            V8StackTraceImpl,
+        >(&mut rt::scoped(V8Debugger::create_stack_trace((*this).m_debugger.arrow(), stack_trace)).0)
     }
 }
 
@@ -605,38 +610,53 @@ impl ChannelWrapper {
     #[inline]
     pub unsafe fn new(channel: *mut V8InspectorChannel) -> Self {
         let mut this = Self { base: ManagedChannel::new(), channel };
-        this.base.vptr = &raw const CHANNEL_WRAPPER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(CHANNEL_WRAPPER_VTABLE);
         this
     }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const ChannelWrapperVtable)).destroy)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ManagedChannel::destroy(this as *mut ManagedChannel); }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
-        ((**((*this).channel as *const *const V8InspectorChannelVtable)).send_response)(
+        V8InspectorChannel::send_response(
             (*this).channel,
             call_id,
-            rt::same_bytes(UniquePtrStringBuffer::new_move(&raw mut message)),
+            unique_ptr::<StringBuffer, default_delete<StringBuffer>>::new_move(&raw mut message),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
-        ((**((*this).channel as *const *const V8InspectorChannelVtable)).send_notification)(
+        V8InspectorChannel::send_notification(
             (*this).channel,
-            rt::same_bytes(UniquePtrStringBuffer::new_move(&raw mut message)),
+            unique_ptr::<StringBuffer, default_delete<StringBuffer>>::new_move(&raw mut message),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn flush_protocol_notifications(this: *mut Self) {
-        ((**((*this).channel as *const *const V8InspectorChannelVtable)).flush_protocol_notifications)((*this).channel);
+        V8InspectorChannel::flush_protocol_notifications((*this).channel);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ChannelWrapperVtable {
@@ -648,6 +668,7 @@ pub struct ChannelWrapperVtable {
     pub trace: unsafe fn(*const ChannelWrapper, *mut Visitor),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static CHANNEL_WRAPPER_VTABLE: rt::Const<(rt::VTable<ChannelWrapperVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -664,14 +685,9 @@ pub static CHANNEL_WRAPPER_VTABLE: rt::Const<(rt::VTable<ChannelWrapperVtable>,)
     },
 },));
 
-pub trait New<T>: Sized {
-    unsafe fn new(allocation_handle: T) -> Self;
-}
-
-impl New<*mut V8InspectorChannel> for ChannelWrapper {
-    #[inline(always)]
-    unsafe fn new(channel: *mut V8InspectorChannel) -> Self { ChannelWrapper::new(channel) }
-}
+rt::forward!(ChannelWrapper as NewWithAllocationHandle<*mut V8InspectorChannel>: new(channel: *mut V8InspectorChannel) -> Self = Self::new);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ChannelWrapper as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
 
 impl V8InspectorImpl {
     /// V8Inspector implementation.
@@ -682,12 +698,12 @@ impl V8InspectorImpl {
         state: StringView,
         client_trust_level: ClientTrustLevel,
         pause_state: SessionPauseState,
-    ) -> UniquePtrV8InspectorSession {
+    ) -> unique_ptr<V8InspectorSession, default_delete<V8InspectorSession>> {
         let wrapped_channel = make_garbage_collected_ref::<*mut V8InspectorChannel, ChannelWrapper>(
             CppHeap::get_allocation_handle(Isolate::get_cpp_heap((*this).m_isolate)),
             &raw mut channel,
         );
-        UniquePtrV8InspectorSession::with_p(Self::connect_impl(
+        unique_ptr::with_p(Self::connect_impl(
             this,
             context_group_id,
             wrapped_channel as *mut ManagedChannel,
@@ -698,6 +714,7 @@ impl V8InspectorImpl {
         ) as *mut V8InspectorSession)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn connect_shared(
         this: *mut Self,
         context_group_id: i32,
@@ -733,7 +750,7 @@ impl V8InspectorImpl {
         rt::scoped!(
             shared_ptr<V8InspectorSessionImpl>,
             session = <shared_ptr<V8InspectorSessionImpl>>::with_p::<
-                UniquePtrV8InspectorSessionImpl,
+                unique_ptr<V8InspectorSessionImpl, default_delete<V8InspectorSessionImpl>>,
                 V8InspectorSessionImpl,
                 shared_ptr_shared_ptr_default_delete<V8InspectorSessionImpl, V8InspectorSessionImpl>,
             >(Self::connect_impl(
@@ -752,7 +769,7 @@ impl V8InspectorImpl {
             session.arrow(),
             weak_ptr::<V8InspectorSessionImpl>::from_shared_ptr(session),
         );
-        <shared_ptr<V8InspectorSession>>::from_shared_ptr_move_2::<V8InspectorSessionImpl>(&raw mut session)
+        <shared_ptr<V8InspectorSession>>::from_shared_ptr::<V8InspectorSessionImpl>(&raw mut session)
     }
 
     pub unsafe fn connect_impl(
@@ -768,11 +785,13 @@ impl V8InspectorImpl {
         let session_id = (*this).m_last_session_id;
         rt::scoped!(shared_ptr<V8DebuggerBarrier>, debugger_barrier = <shared_ptr<V8DebuggerBarrier>>::new());
         if matches!(pause_state, SessionPauseState::WaitingForDebugger) {
-            let it =
-                UnorderedMapV8DebuggerBarrier::find(&raw mut (*this).m_debugger_barriers, &raw const context_group_id);
+            let it = UnorderedMapV8DebuggerBarrier::find_mut(
+                &raw mut (*this).m_debugger_barriers,
+                &raw const context_group_id,
+            );
             if !eq::<i32, weak_ptr<V8DebuggerBarrier>>(
                 it,
-                UnorderedMapV8DebuggerBarrier::end(&raw mut (*this).m_debugger_barriers),
+                UnorderedMapV8DebuggerBarrier::end_mut(&raw mut (*this).m_debugger_barriers),
             ) {
                 // Note this will be empty in case a pre-existent barrier is already
                 // released. This is by design, as a released throttle is no longer
@@ -793,7 +812,7 @@ impl V8InspectorImpl {
                     >((*this).m_client, context_group_id))
                     .0,
                 );
-                UnorderedMapV8DebuggerBarrier::insert_hash_value_type(&raw mut (*this).m_debugger_barriers, __hash_map_const_iterator::<HashConstIteratorI32HashValueTypeHashNodePtr_5>::from___hash_value_type_hash_iterator(it), &mut rt::scoped(PairI32ConstV8DebuggerBarrier::with_u1_ref_ref::<shared_ptr<V8DebuggerBarrier>, V8DebuggerBarrier>(context_group_id, debugger_barrier)).0);
+                UnorderedMapV8DebuggerBarrier::insert_hash_value_type(&raw mut (*this).m_debugger_barriers, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeV8DebuggerBarrier>>::from___hash_value_type_hash_iterator(it), &mut rt::scoped(pair::<i32, weak_ptr<V8DebuggerBarrier>>::with_u1_ref_ref_3::<shared_ptr<V8DebuggerBarrier>, V8DebuggerBarrier>(context_group_id, debugger_barrier)).0);
             }
         }
         let session = V8InspectorSessionImpl::create(
@@ -806,8 +825,8 @@ impl V8InspectorImpl {
             <shared_ptr<V8DebuggerBarrier>>::new_move(&raw mut debugger_barrier),
             &mut rt::scoped(V8EmbedderState::new_move(embedder_state)).0,
         );
-        *MapV8InspectorSessionImpl::index_4(
-            UnorderedMapI32Map::index(&raw mut (*this).m_sessions, &raw const context_group_id),
+        *MapV8InspectorSessionImpl::index_copy_2(
+            UnorderedMapI32Map::index_copy_2(&raw mut (*this).m_sessions, &raw const context_group_id),
             &raw const session_id,
         ) = session;
         V8InspectorSessionImpl::restore(session, state);
@@ -815,11 +834,14 @@ impl V8InspectorImpl {
     }
 
     pub unsafe fn disconnect(this: *mut Self, session: *mut V8InspectorSessionImpl) {
-        let map = UnorderedMapI32Map::index_move(
+        let map = UnorderedMapI32Map::index(
             &raw mut (*this).m_sessions,
             &mut V8InspectorSessionImpl::context_group_id(session),
         );
-        MapV8InspectorSessionImpl::erase_k(map, &V8InspectorSessionImpl::session_id(session));
+        MapV8InspectorSessionImpl::erase_k_2::<allocator<TreeNodeV8InspectorSessionImpl>>(
+            map,
+            &V8InspectorSessionImpl::session_id(session),
+        );
         if MapV8InspectorSessionImpl::empty(map) {
             UnorderedMapI32Map::erase_k(
                 &raw mut (*this).m_sessions,
@@ -841,18 +863,19 @@ impl V8InspectorImpl {
             return <shared_ptr<InspectedContext>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let context_group_it =
-            UnorderedMapI32UnorderedMapUniquePtr::find_const_i32(&raw const (*this).m_contexts, &raw const group_id);
-        if eq_hash_const_iterator::<i32, UniquePtrI32UnorderedMap>(
-            context_group_it,
-            UnorderedMapI32UnorderedMapUniquePtr::end_const(&raw const (*this).m_contexts),
-        ) {
+            UnorderedMapI32UnorderedMapUniquePtr::find_i32(&raw const (*this).m_contexts, &raw const group_id);
+        if eq_hash_const_iterator::<
+            i32,
+            unique_ptr<UnorderedMapInspectedContext, default_delete<UnorderedMapInspectedContext>>,
+        >(context_group_it, UnorderedMapI32UnorderedMapUniquePtr::end(&raw const (*this).m_contexts))
+        {
             return <shared_ptr<InspectedContext>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let context_it =
-            UnorderedMapInspectedContext::find((*context_group_it.arrow()).second.arrow(), &raw const context_id);
+            UnorderedMapInspectedContext::find_mut((*context_group_it.arrow()).second.arrow(), &raw const context_id);
         if eq::<i32, shared_ptr<InspectedContext>>(
             context_it,
-            UnorderedMapInspectedContext::end((*context_group_it.arrow()).second.arrow()),
+            UnorderedMapInspectedContext::end_mut((*context_group_it.arrow()).second.arrow()),
         ) {
             return <shared_ptr<InspectedContext>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
@@ -892,42 +915,48 @@ impl V8InspectorImpl {
         let p = rt::operator_new(size_of::<InspectedContext>()) as *mut InspectedContext;
         InspectedContext::construct(p, this, info, context_id);
         let mut context = p;
-        *UnorderedMapI32I32PairAllocator::index_i32(
-            &raw mut (*this).m_context_id_to_group_id_map,
-            &raw const context_id,
-        ) = (*info).context_group_id;
-        MapI32Isize::insert(
+        *UnorderedMapI32I32::index_copy_i32(&raw mut (*this).m_context_id_to_group_id_map, &raw const context_id) =
+            (*info).context_group_id;
+        MapI32Isize::insert_pair(
             &raw mut (*this).m_unique_id_to_context_id,
             &mut make_pair::<pair<isize, isize>, i32>(
                 v8_debugger_id::V8DebuggerId::pair(&InspectedContext::unique_id(context)),
                 context_id,
             ),
         );
-        let mut context_it = UnorderedMapI32UnorderedMapUniquePtr::find_i32(
+        let mut context_it = UnorderedMapI32UnorderedMapUniquePtr::find_mut_i32(
             &raw mut (*this).m_contexts,
             &raw const (*info).context_group_id,
         );
-        if eq::<i32, UniquePtrI32UnorderedMap>(
+        if eq::<i32, unique_ptr<UnorderedMapInspectedContext, default_delete<UnorderedMapInspectedContext>>>(
             context_it,
-            UnorderedMapI32UnorderedMapUniquePtr::end(&raw mut (*this).m_contexts),
+            UnorderedMapI32UnorderedMapUniquePtr::end_mut(&raw mut (*this).m_contexts),
         ) {
             {
-                rt::temp!(t, UniquePtrI32UnorderedMap);
-                rt::temp!(t_2, pair<i32, UniquePtrI32UnorderedMap>);
+                rt::temp!(t, unique_ptr<UnorderedMapInspectedContext, default_delete<UnorderedMapInspectedContext>>);
+                rt::temp!(t_2, PairI32ConstI32UnorderedMap);
                 let p_2 = &raw const (*info).context_group_id;
-                *t.p() = UniquePtrI32UnorderedMap::with_p(rt::new_at(
-                    rt::operator_new(size_of::<UnorderedMapInspectedContext>()) as *mut UnorderedMapInspectedContext,
-                    UnorderedMapInspectedContext::new(),
-                ));
+                *t.p() =
+                    unique_ptr::<UnorderedMapInspectedContext, default_delete<UnorderedMapInspectedContext>>::with_p(
+                        rt::new_at(
+                            rt::operator_new(size_of::<UnorderedMapInspectedContext>())
+                                as *mut UnorderedMapInspectedContext,
+                            UnorderedMapInspectedContext::new(),
+                        ),
+                    );
                 let a = t.live();
-                *t_2.p() = make_pair_move::<i32, UniquePtrI32UnorderedMap>(*p_2, a);
+                *t_2.p() = make_pair_move::<
+                    i32,
+                    unique_ptr<UnorderedMapInspectedContext, default_delete<UnorderedMapInspectedContext>>,
+                >(*p_2, a);
                 context_it =
-                    UnorderedMapI32UnorderedMapUniquePtr::insert_x_i32(&raw mut (*this).m_contexts, t_2.live()).first;
+                    UnorderedMapI32UnorderedMapUniquePtr::insert_x_i32_pair(&raw mut (*this).m_contexts, t_2.live())
+                        .first;
             }
         }
         let context_by_id = &raw const (*context_it.arrow()).second;
         <shared_ptr<InspectedContext>>::reset_with_p(
-            UnorderedMapInspectedContext::index((*context_by_id).deref(), &raw const context_id),
+            UnorderedMapInspectedContext::index_copy((*context_by_id).deref(), &raw const context_id),
             context,
         );
         let context_group_id = (*info).context_group_id;
@@ -982,12 +1011,7 @@ impl ContextCreatedClosure {
     }
 }
 
-impl Call<*mut V8InspectorSessionImpl, ()> for ContextCreatedClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, session: *mut V8InspectorSessionImpl) {
-        ContextCreatedClosure::call(this, session)
-    }
-}
+rt::forward!(ContextCreatedClosure as CallWithArgs<*mut V8InspectorSessionImpl, ()>: call(this: *const Self, session: *mut V8InspectorSessionImpl) = Self::call);
 
 impl V8InspectorImpl {
     pub unsafe fn context_destroyed(this: *mut Self, context: Local<Context>) {
@@ -997,15 +1021,14 @@ impl V8InspectorImpl {
     }
 
     pub unsafe fn context_collected(this: *mut Self, group_id: i32, context_id: i32) {
-        UnorderedMapI32I32PairAllocator::erase_k_i32(
-            &raw mut (*this).m_context_id_to_group_id_map,
-            &raw const context_id,
+        UnorderedMapI32I32::erase_k_i32(&raw mut (*this).m_context_id_to_group_id_map, &raw const context_id);
+        let storage_it = UnorderedMapV8ConsoleMessageStorage::find_mut_i32(
+            &raw mut (*this).m_console_storage_map,
+            &raw const group_id,
         );
-        let storage_it =
-            UnorderedMapV8ConsoleMessageStorage::find_i32(&raw mut (*this).m_console_storage_map, &raw const group_id);
-        if !eq::<i32, UniquePtrV8ConsoleMessageStorage>(
+        if !eq::<i32, unique_ptr<V8ConsoleMessageStorage, default_delete<V8ConsoleMessageStorage>>>(
             storage_it,
-            UnorderedMapV8ConsoleMessageStorage::end(&raw mut (*this).m_console_storage_map),
+            UnorderedMapV8ConsoleMessageStorage::end_mut(&raw mut (*this).m_console_storage_map),
         ) {
             V8ConsoleMessageStorage::context_destroyed((*storage_it.arrow()).second.arrow(), context_id);
         }
@@ -1045,12 +1068,7 @@ impl ContextCollectedClosure {
     }
 }
 
-impl Call<*mut V8InspectorSessionImpl, ()> for ContextCollectedClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, session: *mut V8InspectorSessionImpl) {
-        ContextCollectedClosure::call(this, session)
-    }
-}
+rt::forward!(ContextCollectedClosure as CallWithArgs<*mut V8InspectorSessionImpl, ()>: call(this: *const Self, session: *mut V8InspectorSessionImpl) = Self::call);
 
 impl V8InspectorImpl {
     pub unsafe fn reset_context_group(this: *mut Self, context_group_id: i32) {
@@ -1058,27 +1076,26 @@ impl V8InspectorImpl {
             &raw mut (*this).m_console_storage_map,
             &raw const context_group_id,
         );
-        UnorderedMapI32I32PairAllocator::erase_k_i32(
-            &raw mut (*this).m_mute_exceptions_map,
+        UnorderedMapI32I32::erase_k_i32(&raw mut (*this).m_mute_exceptions_map, &raw const context_group_id);
+        let contexts_it = UnorderedMapI32UnorderedMapUniquePtr::find_mut_i32(
+            &raw mut (*this).m_contexts,
             &raw const context_group_id,
         );
-        let contexts_it =
-            UnorderedMapI32UnorderedMapUniquePtr::find_i32(&raw mut (*this).m_contexts, &raw const context_group_id);
         // Context might have been removed already by discardContextScript()
-        if !eq::<i32, UniquePtrI32UnorderedMap>(
+        if !eq::<i32, unique_ptr<UnorderedMapInspectedContext, default_delete<UnorderedMapInspectedContext>>>(
             contexts_it,
-            UnorderedMapI32UnorderedMapUniquePtr::end(&raw mut (*this).m_contexts),
+            UnorderedMapI32UnorderedMapUniquePtr::end_mut(&raw mut (*this).m_contexts),
         ) {
             let range = (*contexts_it.arrow()).second.deref();
-            let mut begin = UnorderedMapInspectedContext::begin(range);
-            let end = UnorderedMapInspectedContext::end(range);
+            let mut begin = UnorderedMapInspectedContext::begin_mut(range);
+            let end = UnorderedMapInspectedContext::end_mut(range);
             while !eq::<i32, shared_ptr<InspectedContext>>(begin, end) {
-                let map_entry = begin.deref() as *const PairI32ConstInspectedContext;
-                MapI32Isize::erase_k(
+                let map_entry = begin.deref() as *const pair<i32, shared_ptr<InspectedContext>>;
+                MapI32Isize::erase_k::<allocator<TreeNodeI32Isize>>(
                     &raw mut (*this).m_unique_id_to_context_id,
                     &v8_debugger_id::V8DebuggerId::pair(&InspectedContext::unique_id((*map_entry).second.arrow())),
                 );
-                __hash_map_iterator::<HashIteratorI32HashValueTypeHashNodePtr_3>::inc(&raw mut begin);
+                __hash_map_iterator::<__hash_iterator<*mut HashNodeInspectedContext>>::inc(&raw mut begin);
             }
             UnorderedMapI32UnorderedMapUniquePtr::erase(&raw mut (*this).m_contexts, contexts_it);
         }
@@ -1105,18 +1122,14 @@ impl V8InspectorImplResetContextGroupClosure {
     }
 }
 
-impl Call<*mut V8InspectorSessionImpl, ()> for V8InspectorImplResetContextGroupClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, session: *mut V8InspectorSessionImpl) {
-        V8InspectorImplResetContextGroupClosure::call(this, session)
-    }
-}
+rt::forward!(V8InspectorImplResetContextGroupClosure as CallWithArgs<*mut V8InspectorSessionImpl, ()>: call(this: *const Self, session: *mut V8InspectorSessionImpl) = Self::call);
 
 impl V8InspectorImpl {
     pub unsafe fn idle_started(this: *mut Self) { Isolate::set_idle((*this).m_isolate, true); }
 
     pub unsafe fn idle_finished(this: *mut Self) { Isolate::set_idle((*this).m_isolate, false); }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn exception_thrown(
         this: *mut Self,
         context: Local<Context>,
@@ -1126,91 +1139,67 @@ impl V8InspectorImpl {
         url: StringView,
         line_number: u32,
         column_number: u32,
-        mut stack_trace: UniquePtrV8StackTrace,
+        mut stack_trace: unique_ptr<V8StackTrace, default_delete<V8StackTrace>>,
         script_id: i32,
     ) -> u32 {
         let _stack_trace = rt::guard(&raw mut stack_trace);
         let group_id = Self::context_group_id(this, context);
         if group_id == 0
-            || *UnorderedMapI32I32PairAllocator::index_i32(&raw mut (*this).m_mute_exceptions_map, &raw const group_id)
-                != 0
+            || *UnorderedMapI32I32::index_copy_i32(&raw mut (*this).m_mute_exceptions_map, &raw const group_id) != 0
         {
             return 0;
         }
-        rt::scoped!(
-            UniquePtrV8StackTraceImpl,
-            stack_trace_impl = UniquePtrV8StackTraceImpl::with_p(
-                UniquePtrV8StackTrace::release(&raw mut stack_trace) as *mut V8StackTraceImpl
-            )
-        );
+        rt::scoped!(unique_ptr<V8StackTraceImpl, default_delete<V8StackTraceImpl>>, stack_trace_impl = unique_ptr::<V8StackTraceImpl, default_delete<V8StackTraceImpl>>::with_p(unique_ptr::<V8StackTrace, default_delete<V8StackTrace>>::release(&raw mut stack_trace) as *mut V8StackTraceImpl));
         let exception_id = Self::next_exception_id(this);
-        rt::scoped!(
-            UniquePtrV8ConsoleMessage,
-            console_message = {
-                rt::temp!(t, String16);
-                rt::temp!(t_2, String16);
-                rt::temp!(t_3, String16);
-                V8ConsoleMessage::create_for_exception(
-                    ((**((*this).m_client as *const *const V8InspectorClientVtable)).current_time_ms)((*this).m_client),
-                    {
-                        to_string16(t.p(), &raw const detailed_message);
-                        t.live()
-                    },
-                    {
-                        to_string16(t_2.p(), &raw const url);
-                        t_2.live()
-                    },
-                    line_number,
-                    column_number,
-                    UniquePtrV8StackTraceImpl::new_move(&raw mut stack_trace_impl),
-                    script_id,
-                    (*this).m_isolate,
-                    {
-                        to_string16(t_3.p(), &raw const message);
-                        t_3.live()
-                    },
-                    InspectedContext::context_id_with_context(context),
-                    exception,
-                    exception_id,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>, console_message = {
+            rt::temp!(t, String16);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_3, String16);
+            V8ConsoleMessage::create_for_exception(V8InspectorClient::dyn_current_time_ms((*this).m_client), {
+                to_string16(t.p(), &raw const detailed_message);
+                t.live()
+            }, {
+                to_string16(t_2.p(), &raw const url);
+                t_2.live()
+            }, line_number, column_number, unique_ptr::<V8StackTraceImpl, default_delete<V8StackTraceImpl>>::new_move(&raw mut stack_trace_impl), script_id, (*this).m_isolate, {
+                to_string16(t_3.p(), &raw const message);
+                t_3.live()
+            }, InspectedContext::context_id_with_context(context), exception, exception_id)
+        });
         V8ConsoleMessageStorage::add_message(
             Self::ensure_console_message_storage(this, group_id),
-            UniquePtrV8ConsoleMessage::new_move(&raw mut console_message),
+            unique_ptr::<V8ConsoleMessage, default_delete<V8ConsoleMessage>>::new_move(&raw mut console_message),
         );
         exception_id
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn exception_revoked(this: *mut Self, context: Local<Context>, exception_id: u32, message: StringView) {
         let group_id = Self::context_group_id(this, context);
         if group_id == 0 {
             return;
         }
-        rt::scoped!(
-            UniquePtrV8ConsoleMessage,
-            console_message = {
-                rt::temp!(t, String16);
-                V8ConsoleMessage::create_for_revoked_exception(
-                    ((**((*this).m_client as *const *const V8InspectorClientVtable)).current_time_ms)((*this).m_client),
-                    {
-                        to_string16(t.p(), &raw const message);
-                        t.live()
-                    },
-                    exception_id,
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>, console_message = {
+            rt::temp!(t, String16);
+            V8ConsoleMessage::create_for_revoked_exception(V8InspectorClient::dyn_current_time_ms((*this).m_client), {
+                to_string16(t.p(), &raw const message);
+                t.live()
+            }, exception_id)
+        });
         V8ConsoleMessageStorage::add_message(
             Self::ensure_console_message_storage(this, group_id),
-            UniquePtrV8ConsoleMessage::new_move(&raw mut console_message),
+            unique_ptr::<V8ConsoleMessage, default_delete<V8ConsoleMessage>>::new_move(&raw mut console_message),
         );
     }
 
-    pub unsafe fn capture_stack_trace(this: *mut Self, full_stack: bool) -> UniquePtrV8StackTrace {
-        UniquePtrV8StackTrace::from_unique_ptr::<UniquePtrV8StackTraceImpl, V8StackTraceImpl>(
-            &mut rt::scoped(V8Debugger::capture_stack_trace((*this).m_debugger.arrow(), full_stack)).0,
-        )
+    pub unsafe fn capture_stack_trace(
+        this: *mut Self,
+        full_stack: bool,
+    ) -> unique_ptr<V8StackTrace, default_delete<V8StackTrace>> {
+        unique_ptr::<V8StackTrace, default_delete<V8StackTrace>>::from_unique_ptr::<
+            unique_ptr<V8StackTraceImpl, default_delete<V8StackTraceImpl>>,
+            V8StackTraceImpl,
+        >(&mut rt::scoped(V8Debugger::capture_stack_trace((*this).m_debugger.arrow(), full_stack)).0)
     }
 
     pub unsafe fn store_current_stack_trace(this: *mut Self, description: StringView) -> V8StackTraceId {
@@ -1317,12 +1306,12 @@ impl V8InspectorImpl {
         if !context.to_bool() {
             return;
         }
-        MapI32Isize::erase_k(
+        MapI32Isize::erase_k::<allocator<TreeNodeI32Isize>>(
             &raw mut (*this).m_unique_id_to_context_id,
             &v8_debugger_id::V8DebuggerId::pair(&InspectedContext::unique_id(context.arrow())),
         );
         UnorderedMapInspectedContext::erase_k(
-            (*UnorderedMapI32UnorderedMapUniquePtr::index_i32_i32(
+            (*UnorderedMapI32UnorderedMapUniquePtr::index_copy_i32(
                 &raw mut (*this).m_contexts,
                 &raw const context_group_id,
             ))
@@ -1330,7 +1319,7 @@ impl V8InspectorImpl {
             &raw const context_id,
         );
         if UnorderedMapInspectedContext::empty(
-            (*UnorderedMapI32UnorderedMapUniquePtr::index_i32_i32(
+            (*UnorderedMapI32UnorderedMapUniquePtr::index_copy_i32(
                 &raw mut (*this).m_contexts,
                 &raw const context_group_id,
             ))
@@ -1345,26 +1334,27 @@ impl V8InspectorImpl {
         context_group_id: i32,
         session_id: i32,
     ) -> *mut V8InspectorSessionImpl {
-        let it = UnorderedMapI32Map::find(&raw mut (*this).m_sessions, &raw const context_group_id);
-        if eq::<i32, MapV8InspectorSessionImpl>(it, UnorderedMapI32Map::end(&raw mut (*this).m_sessions)) {
+        let it = UnorderedMapI32Map::find_mut(&raw mut (*this).m_sessions, &raw const context_group_id);
+        if eq::<i32, MapV8InspectorSessionImpl>(it, UnorderedMapI32Map::end_mut(&raw mut (*this).m_sessions)) {
             return std::ptr::null_mut::<V8InspectorSessionImpl>();
         }
-        let it2 = MapV8InspectorSessionImpl::find(&raw mut (*it.arrow()).second, &raw const session_id);
+        let it2 = MapV8InspectorSessionImpl::find_mut_4(&raw mut (*it.arrow()).second, &raw const session_id);
         if map::eq::<i32, *mut V8InspectorSessionImpl, TreeNodeV8InspectorSessionImpl>(
             it2,
-            MapV8InspectorSessionImpl::end(&raw mut (*it.arrow()).second),
+            MapV8InspectorSessionImpl::end_mut(&raw mut (*it.arrow()).second),
         ) {
             std::ptr::null_mut::<V8InspectorSessionImpl>()
         } else {
-            (*__map_iterator::<TreeIteratorV8InspectorSessionImpl>::arrow(&raw const it2)).second
+            (*MapIteratorV8InspectorSessionImpl::arrow(&raw const it2)).second
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn console(this: *mut Self) -> *mut V8Console {
         if !BasicPersistent::<V8Console, StrongPersistentPolicy>::to_bool(&raw const (*this).m_console) {
             BasicPersistent::<V8Console, StrongPersistentPolicy>::assign_2(
                 &raw mut (*this).m_console,
-                make_garbage_collected_4::<*mut Self, V8Console, { CanContainMixins::Yes as i32 }>(
+                make_garbage_collected_2::<*mut Self, V8Console, { CanContainMixins::Yes as i32 }>(
                     CppHeap::get_allocation_handle(Isolate::get_cpp_heap((*this).m_isolate)),
                     &mut { this },
                 ),
@@ -1378,44 +1368,50 @@ impl V8InspectorImpl {
         context_group_id: i32,
         callback: *const function<*const __policy_storage, *mut InspectedContext>,
     ) {
-        let mut it =
-            UnorderedMapI32UnorderedMapUniquePtr::find_i32(&raw mut (*this).m_contexts, &raw const context_group_id);
-        if eq::<i32, UniquePtrI32UnorderedMap>(
+        let mut it = UnorderedMapI32UnorderedMapUniquePtr::find_mut_i32(
+            &raw mut (*this).m_contexts,
+            &raw const context_group_id,
+        );
+        if eq::<i32, unique_ptr<UnorderedMapInspectedContext, default_delete<UnorderedMapInspectedContext>>>(
             it,
-            UnorderedMapI32UnorderedMapUniquePtr::end(&raw mut (*this).m_contexts),
+            UnorderedMapI32UnorderedMapUniquePtr::end_mut(&raw mut (*this).m_contexts),
         ) {
             return;
         }
-        rt::scoped!(VectorI32Allocator, ids = VectorI32Allocator::new());
-        VectorI32Allocator::reserve(&raw mut ids, UnorderedMapInspectedContext::size((*it.arrow()).second.arrow()));
+        rt::scoped!(vector<i32, allocator<i32>>, ids = vector::<i32, allocator<i32>>::new());
+        vector::<i32, allocator<i32>>::reserve(
+            &raw mut ids,
+            UnorderedMapInspectedContext::size((*it.arrow()).second.arrow()),
+        );
         let range = (*it.arrow()).second.deref();
-        let mut begin = UnorderedMapInspectedContext::begin(range);
-        let end = UnorderedMapInspectedContext::end(range);
+        let mut begin = UnorderedMapInspectedContext::begin_mut(range);
+        let end = UnorderedMapInspectedContext::end_mut(range);
         while !eq::<i32, shared_ptr<InspectedContext>>(begin, end) {
             let context_it = begin.deref();
-            VectorI32Allocator::push_back(&raw mut ids, (*context_it).first);
-            __hash_map_iterator::<HashIteratorI32HashValueTypeHashNodePtr_3>::inc(&raw mut begin);
+            vector::<i32, allocator<i32>>::push_back_copy(&raw mut ids, (*context_it).first);
+            __hash_map_iterator::<__hash_iterator<*mut HashNodeInspectedContext>>::inc(&raw mut begin);
         }
         // Retrieve by ids each time since |callback| may destroy some contexts.
-        for context_id in
-            rt::each(VectorI32Allocator::begin(&raw mut ids).__i, VectorI32Allocator::end(&raw mut ids).__i)
-        {
-            it = UnorderedMapI32UnorderedMapUniquePtr::find_i32(
+        for context_id in rt::each(
+            vector::<i32, allocator<i32>>::begin_mut(&raw mut ids).__i,
+            vector::<i32, allocator<i32>>::end_mut(&raw mut ids).__i,
+        ) {
+            it = UnorderedMapI32UnorderedMapUniquePtr::find_mut_i32(
                 &raw mut (*this).m_contexts,
                 &raw const context_group_id,
             );
-            if eq::<i32, UniquePtrI32UnorderedMap>(
+            if eq::<i32, unique_ptr<UnorderedMapInspectedContext, default_delete<UnorderedMapInspectedContext>>>(
                 it,
-                UnorderedMapI32UnorderedMapUniquePtr::end(&raw mut (*this).m_contexts),
+                UnorderedMapI32UnorderedMapUniquePtr::end_mut(&raw mut (*this).m_contexts),
             ) {
                 continue;
             }
-            let context_it = UnorderedMapInspectedContext::find((*it.arrow()).second.arrow(), context_id);
+            let context_it = UnorderedMapInspectedContext::find_mut((*it.arrow()).second.arrow(), context_id);
             if !eq::<i32, shared_ptr<InspectedContext>>(
                 context_it,
-                UnorderedMapInspectedContext::end((*it.arrow()).second.arrow()),
+                UnorderedMapInspectedContext::end_mut((*it.arrow()).second.arrow()),
             ) {
-                function::<*const __policy_storage, *mut InspectedContext>::call_3(
+                function::<*const __policy_storage, *mut InspectedContext>::call_2(
                     callback,
                     (*context_it.arrow()).second.get(),
                 );
@@ -1428,47 +1424,51 @@ impl V8InspectorImpl {
         context_group_id: i32,
         callback: *const function<*const __policy_storage, *mut V8InspectorSessionImpl>,
     ) {
-        let mut it = UnorderedMapI32Map::find(&raw mut (*this).m_sessions, &raw const context_group_id);
-        if eq::<i32, MapV8InspectorSessionImpl>(it, UnorderedMapI32Map::end(&raw mut (*this).m_sessions)) {
+        let mut it = UnorderedMapI32Map::find_mut(&raw mut (*this).m_sessions, &raw const context_group_id);
+        if eq::<i32, MapV8InspectorSessionImpl>(it, UnorderedMapI32Map::end_mut(&raw mut (*this).m_sessions)) {
             return;
         }
-        rt::scoped!(VectorI32Allocator, ids = VectorI32Allocator::new());
-        VectorI32Allocator::reserve(&raw mut ids, MapV8InspectorSessionImpl::size(&raw const (*it.arrow()).second));
+        rt::scoped!(vector<i32, allocator<i32>>, ids = vector::<i32, allocator<i32>>::new());
+        vector::<i32, allocator<i32>>::reserve(
+            &raw mut ids,
+            MapV8InspectorSessionImpl::size(&raw const (*it.arrow()).second),
+        );
         let range = &raw mut (*it.arrow()).second;
-        let mut begin = MapV8InspectorSessionImpl::begin(range);
-        let end = MapV8InspectorSessionImpl::end(range);
+        let mut begin = MapV8InspectorSessionImpl::begin_mut(range);
+        let end = MapV8InspectorSessionImpl::end_mut(range);
         while ne::<i32, *mut V8InspectorSessionImpl, TreeNodeV8InspectorSessionImpl>(begin, end) {
-            let session_it = __map_iterator::<TreeIteratorV8InspectorSessionImpl>::deref(&raw const begin);
-            VectorI32Allocator::push_back(&raw mut ids, (*session_it).first);
-            __map_iterator::<TreeIteratorV8InspectorSessionImpl>::inc(&raw mut begin);
+            let session_it = MapIteratorV8InspectorSessionImpl::deref(&raw const begin);
+            vector::<i32, allocator<i32>>::push_back_copy(&raw mut ids, (*session_it).first);
+            MapIteratorV8InspectorSessionImpl::inc(&raw mut begin);
         }
         // Retrieve by ids each time since |callback| may destroy some contexts.
-        for session_id in
-            rt::each(VectorI32Allocator::begin(&raw mut ids).__i, VectorI32Allocator::end(&raw mut ids).__i)
-        {
-            it = UnorderedMapI32Map::find(&raw mut (*this).m_sessions, &raw const context_group_id);
-            if eq::<i32, MapV8InspectorSessionImpl>(it, UnorderedMapI32Map::end(&raw mut (*this).m_sessions)) {
+        for session_id in rt::each(
+            vector::<i32, allocator<i32>>::begin_mut(&raw mut ids).__i,
+            vector::<i32, allocator<i32>>::end_mut(&raw mut ids).__i,
+        ) {
+            it = UnorderedMapI32Map::find_mut(&raw mut (*this).m_sessions, &raw const context_group_id);
+            if eq::<i32, MapV8InspectorSessionImpl>(it, UnorderedMapI32Map::end_mut(&raw mut (*this).m_sessions)) {
                 continue;
             }
-            let session_it = MapV8InspectorSessionImpl::find(&raw mut (*it.arrow()).second, session_id);
+            let session_it = MapV8InspectorSessionImpl::find_mut_4(&raw mut (*it.arrow()).second, session_id);
             if ne::<i32, *mut V8InspectorSessionImpl, TreeNodeV8InspectorSessionImpl>(
                 session_it,
-                MapV8InspectorSessionImpl::end(&raw mut (*it.arrow()).second),
+                MapV8InspectorSessionImpl::end_mut(&raw mut (*it.arrow()).second),
             ) {
                 let _keep_alive = rt::scoped(KeepSessionAliveScope::new(
-                    (*__map_iterator::<TreeIteratorV8InspectorSessionImpl>::arrow(&raw const session_it)).second,
+                    (*MapIteratorV8InspectorSessionImpl::arrow(&raw const session_it)).second,
                 ));
-                function::<*const __policy_storage, *mut V8InspectorSessionImpl>::call_3(
+                function::<*const __policy_storage, *mut V8InspectorSessionImpl>::call_2(
                     callback,
-                    (*__map_iterator::<TreeIteratorV8InspectorSessionImpl>::arrow(&raw const session_it)).second,
+                    (*MapIteratorV8InspectorSessionImpl::arrow(&raw const session_it)).second,
                 );
             }
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn generate_unique_id(this: *mut Self) -> isize {
-        let mut id: isize =
-            ((**((*this).m_client as *const *const V8InspectorClientVtable)).generate_unique_id)((*this).m_client);
+        let mut id = V8InspectorClient::dyn_generate_unique_id((*this).m_client);
         if id == 0 {
             id = get_next_random_int64((*this).m_isolate);
         }
@@ -1505,10 +1505,7 @@ impl CancelToken {
     pub unsafe fn destroy(this: *mut Self) { Mutex::destroy(&raw mut (*this).m_mutex); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for CancelToken {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CancelToken::destroy(this) }
-}
+rt::forward!(CancelToken as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl EvaluateScope {
     pub unsafe fn destroy(this: *mut Self) {
@@ -1516,7 +1513,7 @@ impl EvaluateScope {
             V8Debugger::report_termination(V8InspectorImpl::debugger(InjectedScriptScope::inspector((*this).m_scope)));
         }
         if (*this).m_cancel_token.to_bool() {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).m_cancel_token.arrow()).m_mutex));
+            let _lock = rt::scoped(MutexGuard::new(&raw mut (*(*this).m_cancel_token.arrow()).m_mutex));
             (*(*this).m_cancel_token.arrow()).m_canceled = true;
             Isolate::cancel_terminate_execution((*this).m_isolate);
         }
@@ -1533,13 +1530,24 @@ pub struct EvaluateScopeTerminateTask {
 }
 
 impl EvaluateScopeTerminateTask {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const EvaluateScopeTerminateTaskVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const EVALUATE_SCOPE_TERMINATE_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(EVALUATE_SCOPE_TERMINATE_TASK_VTABLE);
         <shared_ptr<CancelToken>>::destroy(&raw mut (*this).m_token);
         Task::destroy(this as *mut Task);
     }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(EvaluateScopeTerminateTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl EvaluateScopeTerminateTask {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, mut token: shared_ptr<CancelToken>) -> Self {
         let _token = rt::guard(&raw mut token);
@@ -1548,7 +1556,7 @@ impl EvaluateScopeTerminateTask {
             m_isolate: isolate,
             m_token: <shared_ptr<CancelToken>>::new_move(&raw mut token),
         };
-        this.base.vptr = &raw const EVALUATE_SCOPE_TERMINATE_TASK_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EVALUATE_SCOPE_TERMINATE_TASK_VTABLE);
         this
     }
 
@@ -1556,7 +1564,7 @@ impl EvaluateScopeTerminateTask {
     pub unsafe fn run(this: *mut Self) {
         // CancelToken contains m_canceled bool which may be changed from main
         // thread, so lock mutex first.
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).m_token.arrow()).m_mutex));
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*(*this).m_token.arrow()).m_mutex));
         if (*(*this).m_token.arrow()).m_canceled {
             return;
         }
@@ -1564,6 +1572,7 @@ impl EvaluateScopeTerminateTask {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EvaluateScopeTerminateTaskVtable {
@@ -1572,6 +1581,7 @@ pub struct EvaluateScopeTerminateTaskVtable {
     pub run: unsafe fn(*mut EvaluateScopeTerminateTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static EVALUATE_SCOPE_TERMINATE_TASK_VTABLE: rt::Const<(rt::VTable<EvaluateScopeTerminateTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -1586,25 +1596,15 @@ pub static EVALUATE_SCOPE_TERMINATE_TASK_VTABLE: rt::Const<(rt::VTable<EvaluateS
         },
     },));
 
-impl d8::New<*mut Isolate, shared_ptr<CancelToken>> for EvaluateScopeTerminateTask {
-    #[inline(always)]
-    unsafe fn new(isolate: *mut Isolate, token: shared_ptr<CancelToken>) -> Self {
-        EvaluateScopeTerminateTask::new(isolate, token)
-    }
-}
+rt::forward!(EvaluateScopeTerminateTask as NewWithIsolateAndToken<*mut Isolate, shared_ptr<CancelToken>>: new(isolate: *mut Isolate, token: shared_ptr<CancelToken>) -> Self = Self::new);
 
 impl EvaluateScope {
     pub unsafe fn set_timeout(ret: *mut DispatchResponse, this: *mut Self, timeout: f64) {
         if Isolate::is_execution_terminating((*this).m_isolate) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"Execution was terminated".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             return;
         }
         let p = rt::operator_new(size_of::<CancelToken>()) as *mut CancelToken;
@@ -1614,7 +1614,10 @@ impl EvaluateScope {
         Platform::post_delayed_task_on_worker_thread(
             get_current_platform(),
             TaskPriority::UserVisible,
-            UniquePtrTask::from_unique_ptr::<UniquePtrTerminateTask, EvaluateScopeTerminateTask>(
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
+                unique_ptr<EvaluateScopeTerminateTask, default_delete<EvaluateScopeTerminateTask>>,
+                EvaluateScopeTerminateTask,
+            >(
                 &mut rt::scoped(make_unique_with_args_ref::<
                     *mut Isolate,
                     shared_ptr<CancelToken>,
@@ -1624,7 +1627,7 @@ impl EvaluateScope {
                 .0,
             ),
             timeout,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_780_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_781_VALUE.p() }),
         );
         DispatchResponse::success(ret);
     }
@@ -1714,20 +1717,20 @@ impl V8InspectorImpl {
     pub unsafe fn get_associated_exception_data_for_protocol(
         this: *mut Self,
         exception: Local<Value>,
-    ) -> UniquePtrDictionaryValue {
+    ) -> unique_ptr<DictionaryValue, default_delete<DictionaryValue>> {
         let maybe_data = Self::get_associated_exception_data(this, exception);
         let mut data = Local::<Object>::new();
         if !MaybeLocal::<Object>::to_local(&raw const maybe_data, &raw mut data) {
-            return UniquePtrDictionaryValue::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let mut context = Local::<Context>::new();
         if !MaybeLocal::<Context>::to_local(&Self::exception_meta_data_context(this), &raw mut context) {
-            return UniquePtrDictionaryValue::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         rt::object!(try_catch = TryCatch::construct((*this).m_isolate));
         rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
         rt::object!(context_scope = ContextScope::construct(context));
-        let mut json_object = UniquePtrDictionaryValue::new();
+        let mut json_object = unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::new();
         let _json_object = rt::guard(&raw mut json_object);
         {
             rt::temp!(t, DispatchResponse);
@@ -1738,3 +1741,9 @@ impl V8InspectorImpl {
         json_object
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/inspector/v8_inspector_impl.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

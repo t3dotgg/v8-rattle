@@ -8,11 +8,11 @@
 //
 // From src/base/functional/function-ref.h
 
-use crate::lib::absl::functional::function_ref::FunctionRef_5;
-use crate::src::base::functional::function_ref::FunctionRef_3;
+use crate::lib::absl::functional::function_ref;
+use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::utils::boxed_float::Float32;
 
-impl FunctionRef_3 {
+impl FunctionRef<unsafe fn(usize, u32, u32) -> Float32> {
     /// Constructs a reference to the given function pointer. This constructor
     /// serves to exclude this case from lifetime analysis, since the underlying
     /// code pointed to by a function pointer is safe to invoke even if the
@@ -23,7 +23,7 @@ impl FunctionRef_3 {
     /// in `absl::FunctionRef` or else rewriting this class to not use that one.
     #[inline]
     pub unsafe fn from_fn(func: Option<unsafe fn(u32, u32) -> Float32>) -> Self {
-        Self { wrapped_func_ref: FunctionRef_5::from_fn(func) }
+        Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize, u32, u32) -> Float32>::from_fn(func) }
     }
 
     #[inline]

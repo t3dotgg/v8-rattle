@@ -205,15 +205,15 @@ pub unsafe fn round_weed_counted(
     // If 2 * (rest - unit) >= 10^kappa, then we can safely round up.
     if rest > unit && ten_kappa.wrapping_sub(rest.wrapping_sub(unit)) <= rest.wrapping_sub(unit) {
         // Increment the last digit recursively until we find a non '9' digit.
-        let p = buffer.index_2(length.wrapping_sub(1) as usize);
+        let p = buffer.index(length.wrapping_sub(1) as usize);
         *p = (*p).wrapping_add(1);
         let mut i = length.wrapping_sub(1);
         while i > 0 {
-            if *buffer.index_2(i as usize) as i32 != b'0' as i32 + 10 {
+            if *buffer.index(i as usize) as i32 != b'0' as i32 + 10 {
                 break;
             }
-            *buffer.index_2(i as usize) = b'0' as i8;
-            let p_2 = buffer.index_2((i - 1) as usize);
+            *buffer.index(i as usize) = b'0' as i8;
+            let p_2 = buffer.index((i - 1) as usize);
             *p_2 = (*p_2).wrapping_add(1);
             i -= 1;
         }
@@ -221,8 +221,8 @@ pub unsafe fn round_weed_counted(
         // exception of the first digit all digits are now '0'. Simply switch the
         // first digit to '1' and adjust the kappa. Example: "99" becomes "10" and
         // the power (the kappa) is increased.
-        if *buffer.index_2(0) as i32 == b'0' as i32 + 10 {
-            *buffer.index_2(0) = b'1' as i8;
+        if *buffer.index(0) as i32 == b'0' as i32 + 10 {
+            *buffer.index(0) = b'1' as i8;
             *kappa = (*kappa).wrapping_add(1);
         }
         return true;
@@ -607,7 +607,7 @@ pub unsafe fn digit_gen_counted(
     while *kappa > 0 {
         let digit =
             fast_divmod(&raw mut integrals, divisor, (DIV.p() as *const DivMagic).offset(divisor_exponent as isize));
-        *buffer.index_2(*length as usize) = (b'0' as u32).wrapping_add(digit) as i8;
+        *buffer.index(*length as usize) = (b'0' as u32).wrapping_add(digit) as i8;
         *length = (*length).wrapping_add(1);
         requested_digits = requested_digits.wrapping_sub(1);
         *kappa = (*kappa).wrapping_sub(1);
@@ -641,7 +641,7 @@ pub unsafe fn digit_gen_counted(
         w_error = w_error.wrapping_mul(10);
         // Integer division by one.
         let digit = fractionals.wrapping_shr(one.e().wrapping_neg() as u32) as i32;
-        *buffer.index_2(*length as usize) = (b'0' as i32).wrapping_add(digit) as i8;
+        *buffer.index(*length as usize) = (b'0' as i32).wrapping_add(digit) as i8;
         *length = (*length).wrapping_add(1);
         requested_digits -= 1;
         fractionals &= one.f().wrapping_sub(1); // Modulo by one.
@@ -784,7 +784,7 @@ pub unsafe fn fast_dtoa(
     }
     if result {
         *decimal_point = (*length).wrapping_add(decimal_exponent);
-        *buffer.index_2(*length as usize) = 0;
+        *buffer.index(*length as usize) = 0;
     }
     result
 }

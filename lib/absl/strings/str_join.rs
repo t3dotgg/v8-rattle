@@ -47,23 +47,20 @@
 
 use crate::lib::absl::strings::internal::str_join_internal::{join_range, join_range_ptr};
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorStringAllocator;
+use crate::lib::memory::allocator;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 
 pub unsafe fn str_join_ptr(
-    ret: *mut basic_string<i8>,
-    start: __wrap_iter<*mut basic_string<i8>>,
-    end: __wrap_iter<*mut basic_string<i8>>,
-    separator: basic_string_view<i8, CharTraitsI8>,
+    ret: *mut string,
+    start: __wrap_iter<*mut string>,
+    end: __wrap_iter<*mut string>,
+    separator: string_view,
 ) {
-    join_range_ptr::<*mut basic_string<i8>>(ret, start, end, separator);
+    join_range_ptr::<*mut string>(ret, start, end, separator);
 }
 
-pub unsafe fn str_join(
-    ret: *mut basic_string<i8>,
-    range: *const VectorStringAllocator,
-    separator: basic_string_view<i8, CharTraitsI8>,
-) {
+pub unsafe fn str_join(ret: *mut string, range: *const vector<string, allocator<string>>, separator: string_view) {
     join_range(ret, range, separator);
 }

@@ -10,7 +10,7 @@ use crate::src::common::globals::INTPTR_SIZE;
 use crate::src::copies::base::macros::is_aligned_isize_i32;
 use crate::src::strings::unicode::{Latin1, Utf16, Utf8};
 use crate::src::utils::memcopy::{copy_chars_u8_u16_2, copy_chars_u8_u8};
-use crate::third_party::utf8_decoder::generalized_utf8_decoder::{Decode, GeneralizedUtf8DfaDecoder};
+use crate::third_party::utf8_decoder::generalized_utf8_decoder::GeneralizedUtf8DfaDecoder;
 use crate::third_party::utf8_decoder::utf8_decoder::Utf8DfaDecoder;
 
 /// The return value may point to the first aligned word containing the first
@@ -343,16 +343,7 @@ impl DecoderTraitsUtf8Decoder {
     pub const ALLOW_INCOMPLETE_SEQUENCES: bool = true;
 }
 
-pub trait IsInvalidSurrogatePair: Sized {
-    unsafe fn is_invalid_surrogate_pair(lead: u32, trail: u32) -> bool;
-}
-
-impl IsInvalidSurrogatePair for DecoderTraitsUtf8Decoder {
-    #[inline(always)]
-    unsafe fn is_invalid_surrogate_pair(lead: u32, trail: u32) -> bool {
-        DecoderTraitsUtf8Decoder::is_invalid_surrogate_pair(lead, trail)
-    }
-}
+rt::forward!(DecoderTraitsUtf8Decoder as IsInvalidSurrogatePair: is_invalid_surrogate_pair(lead: u32, trail: u32) -> bool = Self::is_invalid_surrogate_pair);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -369,12 +360,7 @@ impl DecoderTraitsWtf8Decoder {
     pub const ALLOW_INCOMPLETE_SEQUENCES: bool = false;
 }
 
-impl IsInvalidSurrogatePair for DecoderTraitsWtf8Decoder {
-    #[inline(always)]
-    unsafe fn is_invalid_surrogate_pair(lead: u32, trail: u32) -> bool {
-        DecoderTraitsWtf8Decoder::is_invalid_surrogate_pair(lead, trail)
-    }
-}
+rt::forward!(DecoderTraitsWtf8Decoder as IsInvalidSurrogatePair: is_invalid_surrogate_pair(lead: u32, trail: u32) -> bool = Self::is_invalid_surrogate_pair);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -393,9 +379,12 @@ impl DecoderTraitsStrictUtf8Decoder {
     pub const ALLOW_INCOMPLETE_SEQUENCES: bool = false;
 }
 
-impl IsInvalidSurrogatePair for DecoderTraitsStrictUtf8Decoder {
-    #[inline(always)]
-    unsafe fn is_invalid_surrogate_pair(lead: u32, trail: u32) -> bool {
-        DecoderTraitsStrictUtf8Decoder::is_invalid_surrogate_pair(lead, trail)
-    }
+rt::forward!(DecoderTraitsStrictUtf8Decoder as IsInvalidSurrogatePair: is_invalid_surrogate_pair(lead: u32, trail: u32) -> bool = Self::is_invalid_surrogate_pair);
+
+pub trait IsInvalidSurrogatePair: Sized {
+    unsafe fn is_invalid_surrogate_pair(lead: u32, trail: u32) -> bool;
+}
+
+pub trait Decode: Sized {
+    unsafe fn decode(byte: u8, state: *mut u8, buffer: *mut u32);
 }

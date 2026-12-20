@@ -40,7 +40,6 @@ use crate::lib::bit::countl_zero;
 /// Scaling the result by powers of 2 (and avoiding a multiply) is also possible:
 ///   generate_real_from_bits<double>(..., -1);  => U(0, 0.5)
 ///   generate_real_from_bits<double>(..., 1);   => U(0, 2)
-///
 #[inline]
 pub unsafe fn generate_real_from_bits_generate_negative_tag_f64(mut bits: usize, exp_bias: i32) -> f64 {
     let mut exp = exp_bias.wrapping_add(1024 - 2);

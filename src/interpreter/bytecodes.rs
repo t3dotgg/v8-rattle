@@ -5,32 +5,22 @@
 // From src/interpreter/bytecodes.cc, src/interpreter/bytecodes.h
 
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::string::basic_string;
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::string::string;
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{MAX_INT16, MAX_INT8, MAX_UINT16, MAX_UINT8, MIN_INT16, MIN_INT8};
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::interpreter::bytecode_traits;
 use crate::src::interpreter::bytecode_operands::{
-    BytecodeOperands, ImplicitRegisterUse, OperandScale, OperandSize, OperandType, OperandTypeInfo, operand_scale,
+    BytecodeOperands, ImplicitRegisterUse, OperandScale, OperandSize, OperandType, OperandTypeInfo,
+    implicit_register_use, operand_scale,
 };
 use crate::src::interpreter::bytecode_traits::{
-    BYTECODE_TRAITS_OPERAND_COUNT, BytecodeTraitsConstantPoolIndexNone,
-    BytecodeTraitsConstantPoolIndexWriteAccumulator, BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex,
-    BytecodeTraitsEmbeddedFeedbackImm, BytecodeTraitsEmbeddedFeedbackReg, BytecodeTraitsFeedbackSlotFeedbackSlot,
-    BytecodeTraitsFeedbackSlotFlag16, BytecodeTraitsFeedbackSlotFlag8ReadWriteAccumulator,
-    BytecodeTraitsFeedbackSlotFlag8WriteAccumulator, BytecodeTraitsFeedbackSlotReadAndClobberAccumulator_2,
-    BytecodeTraitsFeedbackSlotUImm, BytecodeTraitsFlag8ReadWriteAccumulator, BytecodeTraitsFlag8WriteAccumulator,
-    BytecodeTraitsImm, BytecodeTraitsRegCount, BytecodeTraitsRegListClobberAccumulator,
-    BytecodeTraitsRegListReadAccumulator, BytecodeTraitsRegListWriteAccumulatorIntrinsicId,
-    BytecodeTraitsRegListWriteAccumulatorNativeContextIndex, BytecodeTraitsRegListWriteAccumulatorRuntimeId,
-    BytecodeTraitsRegOut, BytecodeTraitsRegOutList, BytecodeTraitsRegRegConstantPoolIndex, BytecodeTraitsRegRegOutPair,
-    BytecodeTraitsRegRegPair, BytecodeTraitsRegRegReg_2, BytecodeTraitsRegRegReg_3, BytecodeTraitsRegRegReg_5,
-    BytecodeTraitsRegRegRuntimeId, BytecodeTraitsRegRegRuntimeId_2, BytecodeTraitsRegRegUImm, BytecodeTraitsReg_2,
-    BytecodeTraitsUImmReadAccumulatorConstantPoolIndex, BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex,
-    BytecodeTraits_4, BytecodeTraits_5, DOUBLE_SCALE_OPERAND_OFFSETS, DOUBLE_SCALE_OPERAND_OFFSETS_2,
-    DOUBLE_SCALE_OPERAND_OFFSETS_3, DOUBLE_SCALE_OPERAND_OFFSETS_ABORT_REASON,
-    DOUBLE_SCALE_OPERAND_OFFSETS_CONSTANT_POOL_INDEX_NONE,
+    BYTECODE_TRAITS_OPERAND_COUNT, BytecodeTraits0, BytecodeTraits1, BytecodeTraits2, BytecodeTraits3,
+    BytecodeTraitsClobberAccumulator, BytecodeTraitsReadAccumulatorRegList, BytecodeTraitsReadWriteAccumulatorRegReg_2,
+    BytecodeTraitsReadWriteAccumulatorRuntimeId, BytecodeTraitsReg, BytecodeTraitsWriteAccumulatorRegPair,
+    DOUBLE_SCALE_OPERAND_OFFSETS, DOUBLE_SCALE_OPERAND_OFFSETS_2, DOUBLE_SCALE_OPERAND_OFFSETS_3,
+    DOUBLE_SCALE_OPERAND_OFFSETS_ABORT_REASON, DOUBLE_SCALE_OPERAND_OFFSETS_CONSTANT_POOL_INDEX_NONE,
     DOUBLE_SCALE_OPERAND_OFFSETS_CONSTANT_POOL_INDEX_READ_ACCUMULATOR,
     DOUBLE_SCALE_OPERAND_OFFSETS_CONSTANT_POOL_INDEX_WRITE_ACCUMULATOR,
     DOUBLE_SCALE_OPERAND_OFFSETS_CONTEXT_SLOT_READ_ACCUMULATOR,
@@ -426,18 +416,18 @@ pub enum Bytecode {
 impl Bytecode {
     /// The COUNT_BYTECODE macro will turn this into kLast = -1 +1 +1... which will
     /// evaluate to the same value as the last real bytecode.
-    pub const Last: Self = Self::Illegal;
+    pub const LAST: Self = Self::Illegal;
 
-    pub const FirstShortStar: Self = Self::Star15;
+    pub const FIRST_SHORT_STAR: Self = Self::Star15;
 
-    pub const LastShortStar: Self = Self::Star0;
+    pub const LAST_SHORT_STAR: Self = Self::Star0;
 }
 
 impl Bytecode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn bytecode(number: u8) -> Self {
-        if !matches!(number, 0..=216) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LAST as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -455,9 +445,9 @@ impl Bytecodes {
     pub const MAX_OPERANDS: i32 = 5;
 
     /// The total number of bytecodes used.
-    pub const BYTECODE_COUNT: i32 = Bytecode::Last as i32 + 1;
+    pub const BYTECODE_COUNT: i32 = Bytecode::LAST as i32 + 1;
 
-    pub const SHORT_STAR_COUNT: i32 = Bytecode::LastShortStar as i32 - Bytecode::FirstShortStar as i32 + 1;
+    pub const SHORT_STAR_COUNT: i32 = Bytecode::LAST_SHORT_STAR as i32 - Bytecode::FIRST_SHORT_STAR as i32 + 1;
 
     /// Returns byte value of bytecode.
     #[inline]
@@ -466,7 +456,7 @@ impl Bytecodes {
     /// Returns bytecode for |value|.
     #[inline]
     pub unsafe fn from_byte(value: u8) -> Bytecode {
-        let bytecode = Bytecode::bytecode(value);
+        let bytecode = Bytecode::from_raw(value);
         bytecode
     }
 
@@ -547,7 +537,7 @@ impl Bytecodes {
 
     #[inline]
     pub unsafe fn is_short_star(bytecode: Bytecode) -> bool {
-        bytecode as u8 >= Bytecode::FirstShortStar as u8 && bytecode as u8 <= Bytecode::LastShortStar as u8
+        bytecode as u8 >= Bytecode::FIRST_SHORT_STAR as u8 && bytecode as u8 <= Bytecode::LAST_SHORT_STAR as u8
     }
 
     #[inline]
@@ -820,8 +810,7 @@ impl Bytecodes {
     pub unsafe fn get_operand_sizes(bytecode: Bytecode, operand_scale: OperandScale) -> *const OperandSize {
         const { assert!(operand_scale::QUADRUPLE as i32 == 4 && operand_scale::LAST == operand_scale::QUADRUPLE) };
         let scale_index = operand_scale as i32 >> 1;
-        *((OPERAND_SIZES.p() as *const [*const OperandSize; 217]).offset(scale_index as isize)
-            as *const *const OperandSize)
+        *((&raw const (*OPERAND_SIZES.p())[0]).offset(scale_index as isize) as *const *const OperandSize)
             .add(bytecode as usize)
     }
 
@@ -831,7 +820,7 @@ impl Bytecodes {
     pub unsafe fn get_operand_offset(bytecode: Bytecode, i: i32, operand_scale: OperandScale) -> i32 {
         const { assert!(operand_scale::QUADRUPLE as i32 == 4 && operand_scale::LAST == operand_scale::QUADRUPLE) };
         let scale_index = operand_scale as i32 >> 1;
-        *(*((OPERAND_OFFSETS.p() as *const [*const i32; 217]).offset(scale_index as isize) as *const *const i32)
+        *(*((&raw const (*OPERAND_OFFSETS.p())[0]).offset(scale_index as isize) as *const *const i32)
             .add(bytecode as usize))
         .offset(i as isize)
     }
@@ -842,8 +831,7 @@ impl Bytecodes {
     pub unsafe fn size(bytecode: Bytecode, operand_scale: OperandScale) -> i32 {
         const { assert!(operand_scale::QUADRUPLE as i32 == 4 && operand_scale::LAST == operand_scale::QUADRUPLE) };
         let scale_index = operand_scale as i32 >> 1;
-        *((BYTECODE_SIZES.p() as *const [u8; 217]).offset(scale_index as isize) as *const u8).add(bytecode as usize)
-            as i32
+        *((&raw const (*BYTECODE_SIZES.p())[0]).offset(scale_index as isize) as *const u8).add(bytecode as usize) as i32
     }
 
     /// Returns the number of registers represented by a register operand. For
@@ -866,7 +854,7 @@ impl Bytecodes {
     pub unsafe fn size_of_operand(operand_type: OperandType, operand_scale: OperandScale) -> OperandSize {
         const { assert!(operand_scale::QUADRUPLE as i32 == 4 && operand_scale::LAST == operand_scale::QUADRUPLE) };
         let scale_index = operand_scale as i32 >> 1;
-        *((OPERAND_KIND_SIZES.p() as *const [OperandSize; 23]).offset(scale_index as isize) as *const OperandSize)
+        *((&raw const (*OPERAND_KIND_SIZES.p())[0]).offset(scale_index as isize) as *const OperandSize)
             .add(operand_type as usize)
     }
 
@@ -1572,11 +1560,11 @@ pub static OPERAND_COUNT: rt::Const<[i32; 217]> = rt::Const::new([
 ]);
 
 pub static IMPLICIT_REGISTER_USE: rt::Const<[ImplicitRegisterUse; 217]> = rt::Const::new([
-    BytecodeTraits_5::<0>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<0>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::NONE }>::IMPLICIT_REGISTER_USE_NONE,
+    BytecodeTraits0::<{ implicit_register_use::NONE }>::IMPLICIT_REGISTER_USE_NONE,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
@@ -1584,14 +1572,14 @@ pub static IMPLICIT_REGISTER_USE: rt::Const<[ImplicitRegisterUse; 217]> = rt::Co
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
@@ -1604,9 +1592,9 @@ pub static IMPLICIT_REGISTER_USE: rt::Const<[ImplicitRegisterUse; 217]> = rt::Co
     IMPLICIT_REGISTER_USE_READ_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_NONE,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
@@ -1669,8 +1657,8 @@ pub static IMPLICIT_REGISTER_USE: rt::Const<[ImplicitRegisterUse; 217]> = rt::Co
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
@@ -1701,30 +1689,30 @@ pub static IMPLICIT_REGISTER_USE: rt::Const<[ImplicitRegisterUse; 217]> = rt::Co
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_ACCUMULATOR,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
-    IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
-    IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
-    IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<2>::IMPLICIT_REGISTER_USE,
+    IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_CLOBBER_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_NONE,
     IMPLICIT_REGISTER_USE_NONE,
@@ -1756,57 +1744,56 @@ pub static IMPLICIT_REGISTER_USE: rt::Const<[ImplicitRegisterUse; 217]> = rt::Co
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_NONE,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
-    BytecodeTraits_5::<3>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<1>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<1>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<1>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_WRITE_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_ACCUMULATOR,
-    BytecodeTraits_5::<1>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<1>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_NONE,
     IMPLICIT_REGISTER_USE_NONE,
     IMPLICIT_REGISTER_USE_READ_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_WRITE_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_READ_AND_CLOBBER_ACCUMULATOR,
-    BytecodeTraits_5::<4>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::CLOBBER_ACCUMULATOR }>::IMPLICIT_REGISTER_USE_CLOBBER_ACCUMULATOR,
     IMPLICIT_REGISTER_USE_NONE,
     IMPLICIT_REGISTER_USE_NONE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<9>::IMPLICIT_REGISTER_USE,
-    BytecodeTraits_5::<0>::IMPLICIT_REGISTER_USE,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR }>::IMPLICIT_REGISTER_USE_READ_ACCUMULATOR_WRITE_SHORT_STAR,
+    BytecodeTraits0::<{ implicit_register_use::NONE }>::IMPLICIT_REGISTER_USE_NONE,
 ]);
 
-pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 3]> = rt::Const::new([
-    [
+pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 3]> = rt::Const::new([[
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE_REG as u8,
-        BytecodeTraitsReg_2::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegReg_3::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegReg_2::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegRuntimeId_2::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegRuntimeId::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::SINGLE_SCALE_SIZE_REG as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::SINGLE_SCALE_SIZE_REG_REG_READ_WRITE_ACCUMULATOR as u8,
+        BytecodeTraitsReadWriteAccumulatorRegReg_2::SINGLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_REG as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::RuntimeId as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::SINGLE_SCALE_SIZE_REG_RUNTIME_ID as u8,
+        BytecodeTraitsReadWriteAccumulatorRuntimeId::SINGLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_RUNTIME_ID as u8,
         SINGLE_SCALE_SIZE_REG as u8,
         SINGLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<2, { OperandType::Imm as u8 }>::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }>::SINGLE_SCALE_SIZE_IMM as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
@@ -1820,15 +1807,15 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         SINGLE_SCALE_SIZE_CONTEXT_SLOT as u8,
         SINGLE_SCALE_SIZE_CONTEXT_SLOT as u8,
         SINGLE_SCALE_SIZE_CONTEXT_SLOT as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegOut::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::SINGLE_SCALE_SIZE_REG_OUT as u8,
+        BytecodeTraits2::<{ implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::RegOut as u8 }>::SINGLE_SCALE_SIZE_REG_OUT as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::SINGLE_SCALE_SIZE_REG_OUT as u8,
         SINGLE_SCALE_SIZE_REG as u8,
         SINGLE_SCALE_SIZE_REG as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::Flag8 as u8 }>::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Flag8 as u8 }>::SINGLE_SCALE_SIZE_FLAG8 as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
@@ -1837,14 +1824,14 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         SINGLE_SCALE_SIZE_CONTEXT_SLOT_2 as u8,
         SINGLE_SCALE_SIZE_CONTEXT_SLOT as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotUImm::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::SINGLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::SINGLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::UImm as u8 }>::SINGLE_SCALE_SIZE_FEEDBACK_SLOT_U_IMM as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotUImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsFlag8ReadWriteAccumulator::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::SINGLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::SINGLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::UImm as u8 }>::SINGLE_SCALE_SIZE_FEEDBACK_SLOT_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::Flag8 as u8 }>::SINGLE_SCALE_SIZE_FLAG8 as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX_2 as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX_2 as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
@@ -1861,92 +1848,92 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         SINGLE_SCALE_SIZE_REG_FLAG8 as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
         SINGLE_SCALE_SIZE_CONTEXT_SLOT_REG as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFlag8ReadWriteAccumulator::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::SINGLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_READ_WRITE_ACCUMULATOR as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
         SINGLE_SCALE_SIZE_REG as u8,
         SINGLE_SCALE_SIZE_REG as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegOutPair::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::SINGLE_SCALE_SIZE_REG_OUT as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::RegOutPair as u8 }>::SINGLE_SCALE_SIZE_REG_REG_NONE as u8,
         SINGLE_SCALE_SIZE_REG_LIST as u8,
         SINGLE_SCALE_SIZE_REG_LIST as u8,
         SINGLE_SCALE_SIZE_REG_FEEDBACK_SLOT as u8,
         SINGLE_SCALE_SIZE_REG_REG as u8,
-        BytecodeTraitsRegRegReg_5::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraitsReg::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE_REG_LIST as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
         SINGLE_SCALE_SIZE_REG_FEEDBACK_SLOT as u8,
         SINGLE_SCALE_SIZE_REG_REG as u8,
         SINGLE_SCALE_SIZE_REG_LIST as u8,
-        BytecodeTraitsRegListWriteAccumulatorRuntimeId::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListClobberAccumulator::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListWriteAccumulatorNativeContextIndex::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListWriteAccumulatorIntrinsicId::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::RuntimeId as u8 }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }>::SINGLE_SCALE_SIZE_REG_LIST_RUNTIME_ID as u8,
+        BytecodeTraitsClobberAccumulator::SINGLE_SCALE_SIZE_CLOBBER_ACCUMULATOR as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::NativeContextIndex as u8 }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }>::SINGLE_SCALE_SIZE_REG_LIST_NATIVE_CONTEXT_INDEX as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::IntrinsicId as u8 }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }>::SINGLE_SCALE_SIZE_REG_LIST_INTRINSIC_ID as u8,
         SINGLE_SCALE_SIZE_REG_LIST as u8,
         SINGLE_SCALE_SIZE_REG_LIST as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::SINGLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::SINGLE_SCALE_SIZE_REG_OUT as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFlag16::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFlag8WriteAccumulator::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag16 as u8 }>::SINGLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG16 as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::SINGLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
-        BytecodeTraitsFeedbackSlotFlag8WriteAccumulator::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::SINGLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR as u8,
         SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsFlag8WriteAccumulator::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Flag8 as u8 }, { OperandType::FeedbackSlot as u8 }>::SINGLE_SCALE_SIZE_FLAG8 as u8,
         SINGLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsFeedbackSlotFlag8WriteAccumulator::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::SINGLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsConstantPoolIndexWriteAccumulator::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsConstantPoolIndexWriteAccumulator::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::ConstantPoolIndex as u8 }>::SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::SINGLE_SCALE_SIZE_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::SINGLE_SCALE_SIZE_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::SINGLE_SCALE_SIZE_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::ConstantPoolIndex as u8 }>::SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsImm::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::CLOBBER_ACCUMULATOR }, { OperandType::UImm as u8 }, { OperandType::Imm as u8 }, { OperandType::FeedbackSlot as u8 }>::SINGLE_SCALE_SIZE_IMM as u8,
         SINGLE_SCALE_SIZE_U_IMM as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
@@ -1957,7 +1944,7 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsRegRegConstantPoolIndex::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::SINGLE_SCALE_SIZE_REG_CONSTANT_POOL_INDEX as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         SINGLE_SCALE_SIZE_U_IMM as u8,
@@ -1970,12 +1957,12 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         SINGLE_SCALE_SIZE_U_IMM as u8,
         SINGLE_SCALE_SIZE_U_IMM as u8,
         SINGLE_SCALE_SIZE_U_IMM as u8,
-        BytecodeTraitsRegRegUImm::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmReadAccumulatorConstantPoolIndex::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::UImm as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::SINGLE_SCALE_SIZE_REG_U_IMM as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }, { OperandType::Imm as u8 }>::SINGLE_SCALE_SIZE_U_IMM as u8,
         SINGLE_SCALE_SIZE_REG as u8,
-        BytecodeTraitsFeedbackSlotReadAndClobberAccumulator_2::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegPair::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<0, { OperandType::RegInOut as u8 }>::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR }, { OperandType::RegOutTriple as u8 }, { OperandType::FeedbackSlot as u8 }>::SINGLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
+        BytecodeTraitsWriteAccumulatorRegPair::SINGLE_SCALE_SIZE_WRITE_ACCUMULATOR as u8,
+        BytecodeTraits1::<{ implicit_register_use::NONE }, { OperandType::RegInOut as u8 }>::SINGLE_SCALE_SIZE_REG_IN_OUT as u8,
         SINGLE_SCALE_SIZE_REG_FEEDBACK_SLOT as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
@@ -1985,16 +1972,14 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE_REG as u8,
-        BytecodeTraitsConstantPoolIndexNone::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListReadAccumulator::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegOutList::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFeedbackSlot::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegCount::SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::SINGLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
+        BytecodeTraitsReadAccumulatorRegList::SINGLE_SCALE_SIZE_READ_ACCUMULATOR as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>::SINGLE_SCALE_SIZE_REG_OUT_LIST as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::FeedbackSlot as u8 }>::SINGLE_SCALE_SIZE_FEEDBACK_SLOT_FEEDBACK_SLOT as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR }, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>::SINGLE_SCALE_SIZE_REG_COUNT as u8,
         SINGLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<0, { OperandType::CoverageSlot as u8 }>::SINGLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<0, { OperandType::AbortReason as u8 }>::SINGLE_SCALE_SIZE as u8,
-        SINGLE_SCALE_SIZE as u8,
-        SINGLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::NONE }, { OperandType::CoverageSlot as u8 }>::SINGLE_SCALE_SIZE_COVERAGE_SLOT as u8,
+        BytecodeTraits1::<{ implicit_register_use::NONE }, { OperandType::AbortReason as u8 }>::SINGLE_SCALE_SIZE_ABORT_REASON as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
@@ -2010,22 +1995,23 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
         SINGLE_SCALE_SIZE as u8,
-    ],
-    [
+        SINGLE_SCALE_SIZE as u8,
+        SINGLE_SCALE_SIZE as u8,
+    ], [
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE_REG as u8,
-        BytecodeTraitsReg_2::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegReg_3::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegReg_2::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegRuntimeId_2::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegRuntimeId::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::DOUBLE_SCALE_SIZE_REG as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::DOUBLE_SCALE_SIZE_REG_REG_READ_WRITE_ACCUMULATOR as u8,
+        BytecodeTraitsReadWriteAccumulatorRegReg_2::DOUBLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_REG as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::RuntimeId as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::DOUBLE_SCALE_SIZE_REG_RUNTIME_ID as u8,
+        BytecodeTraitsReadWriteAccumulatorRuntimeId::DOUBLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_RUNTIME_ID as u8,
         DOUBLE_SCALE_SIZE_REG as u8,
         DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<2, { OperandType::Imm as u8 }>::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }>::DOUBLE_SCALE_SIZE_IMM as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
@@ -2039,15 +2025,15 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         DOUBLE_SCALE_SIZE_CONTEXT_SLOT as u8,
         DOUBLE_SCALE_SIZE_CONTEXT_SLOT as u8,
         DOUBLE_SCALE_SIZE_CONTEXT_SLOT as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegOut::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::DOUBLE_SCALE_SIZE_REG_OUT as u8,
+        BytecodeTraits2::<{ implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::RegOut as u8 }>::DOUBLE_SCALE_SIZE_REG_OUT as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::DOUBLE_SCALE_SIZE_REG_OUT as u8,
         DOUBLE_SCALE_SIZE_REG as u8,
         DOUBLE_SCALE_SIZE_REG as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::Flag8 as u8 }>::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Flag8 as u8 }>::DOUBLE_SCALE_SIZE_FLAG8 as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
@@ -2056,14 +2042,14 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         DOUBLE_SCALE_SIZE_CONTEXT_SLOT_2 as u8,
         DOUBLE_SCALE_SIZE_CONTEXT_SLOT as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotUImm::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::DOUBLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::DOUBLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::UImm as u8 }>::DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_U_IMM as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotUImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsFlag8ReadWriteAccumulator::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::DOUBLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::DOUBLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::UImm as u8 }>::DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::Flag8 as u8 }>::DOUBLE_SCALE_SIZE_FLAG8 as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX_2 as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX_2 as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
@@ -2080,92 +2066,92 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         DOUBLE_SCALE_SIZE_REG_FLAG8 as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
         DOUBLE_SCALE_SIZE_CONTEXT_SLOT_REG as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFlag8ReadWriteAccumulator::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_READ_WRITE_ACCUMULATOR as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
         DOUBLE_SCALE_SIZE_REG as u8,
         DOUBLE_SCALE_SIZE_REG as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegOutPair::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::DOUBLE_SCALE_SIZE_REG_OUT as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::RegOutPair as u8 }>::DOUBLE_SCALE_SIZE_REG_REG_NONE as u8,
         DOUBLE_SCALE_SIZE_REG_LIST as u8,
         DOUBLE_SCALE_SIZE_REG_LIST as u8,
         DOUBLE_SCALE_SIZE_REG_FEEDBACK_SLOT as u8,
         DOUBLE_SCALE_SIZE_REG_REG as u8,
-        BytecodeTraitsRegRegReg_5::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraitsReg::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE_REG_LIST as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
         DOUBLE_SCALE_SIZE_REG_FEEDBACK_SLOT as u8,
         DOUBLE_SCALE_SIZE_REG_REG as u8,
         DOUBLE_SCALE_SIZE_REG_LIST as u8,
-        BytecodeTraitsRegListWriteAccumulatorRuntimeId::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListClobberAccumulator::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListWriteAccumulatorNativeContextIndex::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListWriteAccumulatorIntrinsicId::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::RuntimeId as u8 }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }>::DOUBLE_SCALE_SIZE_REG_LIST_RUNTIME_ID as u8,
+        BytecodeTraitsClobberAccumulator::DOUBLE_SCALE_SIZE_CLOBBER_ACCUMULATOR as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::NativeContextIndex as u8 }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }>::DOUBLE_SCALE_SIZE_REG_LIST_NATIVE_CONTEXT_INDEX as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::IntrinsicId as u8 }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }>::DOUBLE_SCALE_SIZE_REG_LIST_INTRINSIC_ID as u8,
         DOUBLE_SCALE_SIZE_REG_LIST as u8,
         DOUBLE_SCALE_SIZE_REG_LIST as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::DOUBLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::DOUBLE_SCALE_SIZE_REG_OUT as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFlag16::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFlag8WriteAccumulator::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag16 as u8 }>::DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG16 as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
-        BytecodeTraitsFeedbackSlotFlag8WriteAccumulator::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR as u8,
         DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsFlag8WriteAccumulator::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Flag8 as u8 }, { OperandType::FeedbackSlot as u8 }>::DOUBLE_SCALE_SIZE_FLAG8 as u8,
         DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsFeedbackSlotFlag8WriteAccumulator::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsConstantPoolIndexWriteAccumulator::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsConstantPoolIndexWriteAccumulator::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::ConstantPoolIndex as u8 }>::DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::DOUBLE_SCALE_SIZE_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::DOUBLE_SCALE_SIZE_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::DOUBLE_SCALE_SIZE_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::ConstantPoolIndex as u8 }>::DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsImm::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::CLOBBER_ACCUMULATOR }, { OperandType::UImm as u8 }, { OperandType::Imm as u8 }, { OperandType::FeedbackSlot as u8 }>::DOUBLE_SCALE_SIZE_IMM as u8,
         DOUBLE_SCALE_SIZE_U_IMM as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
@@ -2176,7 +2162,7 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsRegRegConstantPoolIndex::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::DOUBLE_SCALE_SIZE_REG_CONSTANT_POOL_INDEX as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         DOUBLE_SCALE_SIZE_U_IMM as u8,
@@ -2189,12 +2175,12 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         DOUBLE_SCALE_SIZE_U_IMM as u8,
         DOUBLE_SCALE_SIZE_U_IMM as u8,
         DOUBLE_SCALE_SIZE_U_IMM as u8,
-        BytecodeTraitsRegRegUImm::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmReadAccumulatorConstantPoolIndex::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::UImm as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::DOUBLE_SCALE_SIZE_REG_U_IMM as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }, { OperandType::Imm as u8 }>::DOUBLE_SCALE_SIZE_U_IMM as u8,
         DOUBLE_SCALE_SIZE_REG as u8,
-        BytecodeTraitsFeedbackSlotReadAndClobberAccumulator_2::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegPair::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<0, { OperandType::RegInOut as u8 }>::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR }, { OperandType::RegOutTriple as u8 }, { OperandType::FeedbackSlot as u8 }>::DOUBLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
+        BytecodeTraitsWriteAccumulatorRegPair::DOUBLE_SCALE_SIZE_WRITE_ACCUMULATOR as u8,
+        BytecodeTraits1::<{ implicit_register_use::NONE }, { OperandType::RegInOut as u8 }>::DOUBLE_SCALE_SIZE_REG_IN_OUT as u8,
         DOUBLE_SCALE_SIZE_REG_FEEDBACK_SLOT as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
@@ -2204,16 +2190,14 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE_REG as u8,
-        BytecodeTraitsConstantPoolIndexNone::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListReadAccumulator::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegOutList::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFeedbackSlot::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegCount::DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::DOUBLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
+        BytecodeTraitsReadAccumulatorRegList::DOUBLE_SCALE_SIZE_READ_ACCUMULATOR as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>::DOUBLE_SCALE_SIZE_REG_OUT_LIST as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::FeedbackSlot as u8 }>::DOUBLE_SCALE_SIZE_FEEDBACK_SLOT_FEEDBACK_SLOT as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR }, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>::DOUBLE_SCALE_SIZE_REG_COUNT as u8,
         DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<0, { OperandType::CoverageSlot as u8 }>::DOUBLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<0, { OperandType::AbortReason as u8 }>::DOUBLE_SCALE_SIZE as u8,
-        DOUBLE_SCALE_SIZE as u8,
-        DOUBLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::NONE }, { OperandType::CoverageSlot as u8 }>::DOUBLE_SCALE_SIZE_COVERAGE_SLOT as u8,
+        BytecodeTraits1::<{ implicit_register_use::NONE }, { OperandType::AbortReason as u8 }>::DOUBLE_SCALE_SIZE_ABORT_REASON as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
@@ -2229,22 +2213,23 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
         DOUBLE_SCALE_SIZE as u8,
-    ],
-    [
+        DOUBLE_SCALE_SIZE as u8,
+        DOUBLE_SCALE_SIZE as u8,
+    ], [
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE_REG as u8,
-        BytecodeTraitsReg_2::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegReg_3::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegReg_2::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegRuntimeId_2::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegRuntimeId::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::QUADRUPLE_SCALE_SIZE_REG as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::QUADRUPLE_SCALE_SIZE_REG_REG_READ_WRITE_ACCUMULATOR as u8,
+        BytecodeTraitsReadWriteAccumulatorRegReg_2::QUADRUPLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_REG as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::RuntimeId as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::QUADRUPLE_SCALE_SIZE_REG_RUNTIME_ID as u8,
+        BytecodeTraitsReadWriteAccumulatorRuntimeId::QUADRUPLE_SCALE_SIZE_READ_WRITE_ACCUMULATOR_RUNTIME_ID as u8,
         QUADRUPLE_SCALE_SIZE_REG as u8,
         QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<2, { OperandType::Imm as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }>::QUADRUPLE_SCALE_SIZE_IMM as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
@@ -2258,15 +2243,15 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT as u8,
         QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT as u8,
         QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegOut::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::QUADRUPLE_SCALE_SIZE_REG_OUT as u8,
+        BytecodeTraits2::<{ implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::RegOut as u8 }>::QUADRUPLE_SCALE_SIZE_REG_OUT as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::QUADRUPLE_SCALE_SIZE_REG_OUT as u8,
         QUADRUPLE_SCALE_SIZE_REG as u8,
         QUADRUPLE_SCALE_SIZE_REG as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::Flag8 as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Flag8 as u8 }>::QUADRUPLE_SCALE_SIZE_FLAG8 as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
@@ -2275,14 +2260,14 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT_2 as u8,
         QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotUImm::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::UImm as u8 }>::QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_U_IMM as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsContextSlotWriteAccumulatorConstantPoolIndex::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotUImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsFlag8ReadWriteAccumulator::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::ContextSlot as u8 }, { OperandType::UImm as u8 }>::QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::UImm as u8 }>::QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::Flag8 as u8 }>::QUADRUPLE_SCALE_SIZE_FLAG8 as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX_2 as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX_2 as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
@@ -2299,92 +2284,92 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         QUADRUPLE_SCALE_SIZE_REG_FLAG8 as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
         QUADRUPLE_SCALE_SIZE_CONTEXT_SLOT_REG as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFlag8ReadWriteAccumulator::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<3, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_READ_WRITE_ACCUMULATOR as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Imm as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_IMM as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
         QUADRUPLE_SCALE_SIZE_REG as u8,
         QUADRUPLE_SCALE_SIZE_REG as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegOutPair::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::QUADRUPLE_SCALE_SIZE_REG_OUT as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::RegOutPair as u8 }>::QUADRUPLE_SCALE_SIZE_REG_REG_NONE as u8,
         QUADRUPLE_SCALE_SIZE_REG_LIST as u8,
         QUADRUPLE_SCALE_SIZE_REG_LIST as u8,
         QUADRUPLE_SCALE_SIZE_REG_FEEDBACK_SLOT as u8,
         QUADRUPLE_SCALE_SIZE_REG_REG as u8,
-        BytecodeTraitsRegRegReg_5::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraitsReg::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE_REG_LIST as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
         QUADRUPLE_SCALE_SIZE_REG_FEEDBACK_SLOT as u8,
         QUADRUPLE_SCALE_SIZE_REG_REG as u8,
         QUADRUPLE_SCALE_SIZE_REG_LIST as u8,
-        BytecodeTraitsRegListWriteAccumulatorRuntimeId::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListClobberAccumulator::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListWriteAccumulatorNativeContextIndex::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListWriteAccumulatorIntrinsicId::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::RuntimeId as u8 }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }>::QUADRUPLE_SCALE_SIZE_REG_LIST_RUNTIME_ID as u8,
+        BytecodeTraitsClobberAccumulator::QUADRUPLE_SCALE_SIZE_CLOBBER_ACCUMULATOR as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::NativeContextIndex as u8 }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }>::QUADRUPLE_SCALE_SIZE_REG_LIST_NATIVE_CONTEXT_INDEX as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::IntrinsicId as u8 }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }>::QUADRUPLE_SCALE_SIZE_REG_LIST_INTRINSIC_ID as u8,
         QUADRUPLE_SCALE_SIZE_REG_LIST as u8,
         QUADRUPLE_SCALE_SIZE_REG_LIST as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsEmbeddedFeedbackReg::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::EmbeddedFeedback as u8 }>::QUADRUPLE_SCALE_SIZE_EMBEDDED_FEEDBACK_REG as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_REG as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
-        BytecodeTraits_4::<1, { OperandType::RegOut as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegOut as u8 }>::QUADRUPLE_SCALE_SIZE_REG_OUT as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFlag16::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFlag8WriteAccumulator::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag16 as u8 }>::QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG16 as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
-        BytecodeTraitsFeedbackSlotFlag8WriteAccumulator::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR as u8,
         QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsFlag8WriteAccumulator::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Flag8 as u8 }, { OperandType::FeedbackSlot as u8 }>::QUADRUPLE_SCALE_SIZE_FLAG8 as u8,
         QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsFeedbackSlotFlag8WriteAccumulator::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::Flag8 as u8 }>::QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_FLAG8_WRITE_ACCUMULATOR as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsConstantPoolIndexWriteAccumulator::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmWriteAccumulatorConstantPoolIndex::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsConstantPoolIndexWriteAccumulator::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::ConstantPoolIndex as u8 }>::QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::QUADRUPLE_SCALE_SIZE_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::QUADRUPLE_SCALE_SIZE_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::QUADRUPLE_SCALE_SIZE_U_IMM as u8,
+        BytecodeTraits2::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::ConstantPoolIndex as u8 }>::QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsImm::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::CLOBBER_ACCUMULATOR }, { OperandType::UImm as u8 }, { OperandType::Imm as u8 }, { OperandType::FeedbackSlot as u8 }>::QUADRUPLE_SCALE_SIZE_IMM as u8,
         QUADRUPLE_SCALE_SIZE_U_IMM as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
@@ -2395,7 +2380,7 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
-        BytecodeTraitsRegRegConstantPoolIndex::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::QUADRUPLE_SCALE_SIZE_REG_CONSTANT_POOL_INDEX as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
         QUADRUPLE_SCALE_SIZE_U_IMM as u8,
@@ -2408,12 +2393,12 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         QUADRUPLE_SCALE_SIZE_U_IMM as u8,
         QUADRUPLE_SCALE_SIZE_U_IMM as u8,
         QUADRUPLE_SCALE_SIZE_U_IMM as u8,
-        BytecodeTraitsRegRegUImm::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsUImmReadAccumulatorConstantPoolIndex::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::UImm as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }>::QUADRUPLE_SCALE_SIZE_REG_U_IMM as u8,
+        BytecodeTraits3::<{ implicit_register_use::READ_ACCUMULATOR }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }, { OperandType::Imm as u8 }>::QUADRUPLE_SCALE_SIZE_U_IMM as u8,
         QUADRUPLE_SCALE_SIZE_REG as u8,
-        BytecodeTraitsFeedbackSlotReadAndClobberAccumulator_2::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegRegPair::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<0, { OperandType::RegInOut as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR }, { OperandType::RegOutTriple as u8 }, { OperandType::FeedbackSlot as u8 }>::QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT as u8,
+        BytecodeTraitsWriteAccumulatorRegPair::QUADRUPLE_SCALE_SIZE_WRITE_ACCUMULATOR as u8,
+        BytecodeTraits1::<{ implicit_register_use::NONE }, { OperandType::RegInOut as u8 }>::QUADRUPLE_SCALE_SIZE_REG_IN_OUT as u8,
         QUADRUPLE_SCALE_SIZE_REG_FEEDBACK_SLOT as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
@@ -2423,16 +2408,14 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE_REG as u8,
-        BytecodeTraitsConstantPoolIndexNone::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegListReadAccumulator::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegOutList::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsFeedbackSlotFeedbackSlot::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraitsRegCount::QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits3::<{ implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::ConstantPoolIndex as u8 }, { OperandType::UImm as u8 }>::QUADRUPLE_SCALE_SIZE_CONSTANT_POOL_INDEX as u8,
+        BytecodeTraitsReadAccumulatorRegList::QUADRUPLE_SCALE_SIZE_READ_ACCUMULATOR as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>::QUADRUPLE_SCALE_SIZE_REG_OUT_LIST as u8,
+        BytecodeTraits3::<{ implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::FeedbackSlot as u8 }, { OperandType::FeedbackSlot as u8 }>::QUADRUPLE_SCALE_SIZE_FEEDBACK_SLOT_FEEDBACK_SLOT as u8,
+        BytecodeTraits2::<{ implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR }, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>::QUADRUPLE_SCALE_SIZE_REG_COUNT as u8,
         QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<0, { OperandType::CoverageSlot as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
-        BytecodeTraits_4::<0, { OperandType::AbortReason as u8 }>::QUADRUPLE_SCALE_SIZE as u8,
-        QUADRUPLE_SCALE_SIZE as u8,
-        QUADRUPLE_SCALE_SIZE as u8,
+        BytecodeTraits1::<{ implicit_register_use::NONE }, { OperandType::CoverageSlot as u8 }>::QUADRUPLE_SCALE_SIZE_COVERAGE_SLOT as u8,
+        BytecodeTraits1::<{ implicit_register_use::NONE }, { OperandType::AbortReason as u8 }>::QUADRUPLE_SCALE_SIZE_ABORT_REASON as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
@@ -2448,8 +2431,9 @@ pub static BYTECODE_SIZES: rt::Const<[[u8; Bytecodes::BYTECODE_COUNT as usize]; 
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
         QUADRUPLE_SCALE_SIZE as u8,
-    ],
-]);
+        QUADRUPLE_SCALE_SIZE as u8,
+        QUADRUPLE_SCALE_SIZE as u8,
+    ]]);
 
 pub static OPERAND_SIZES: rt::Const<[[*const OperandSize; Bytecodes::BYTECODE_COUNT as usize]; 3]> = rt::Const::new([
     [
@@ -3851,67 +3835,83 @@ pub static OPERAND_KIND_SIZES: rt::Const<[[OperandSize; BytecodeOperands::OPERAN
     ]);
 
 const _: () = assert!(
-    Bytecode::Star0 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star0 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star0 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star0 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star1 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star1 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star1 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star1 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star10 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star10 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star10 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star10 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star11 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star11 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star11 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star11 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star12 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star12 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star12 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star12 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star13 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star13 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star13 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star13 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star14 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star14 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star14 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star14 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star15 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star15 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star15 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star15 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star2 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star2 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star2 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star2 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star3 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star3 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star3 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star3 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star4 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star4 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star4 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star4 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star5 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star5 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star5 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star5 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star6 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star6 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star6 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star6 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star7 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star7 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star7 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star7 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star8 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star8 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star8 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star8 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 const _: () = assert!(
-    Bytecode::Star9 as u8 >= Bytecode::FirstShortStar as u8 && Bytecode::Star9 as u8 <= Bytecode::LastShortStar as u8
+    Bytecode::Star9 as u8 >= Bytecode::FIRST_SHORT_STAR as u8
+        && Bytecode::Star9 as u8 <= Bytecode::LAST_SHORT_STAR as u8
 );
 
 impl Bytecodes {
@@ -4141,28 +4141,18 @@ impl Bytecodes {
     /// Returns string representation of |bytecode| combined with |operand_scale|
     /// using the optionally provided |separator|.
     pub unsafe fn to_string_with_operand_scale(
-        ret: *mut basic_string<i8>,
+        ret: *mut string,
         bytecode: Bytecode,
         operand_scale: OperandScale,
         separator: *const i8,
     ) {
-        rt::object!(
-            basic_string<i8>,
-            value = <basic_string<i8>>::construct_with_s(Self::to_string(bytecode), rt::zeroed!(allocator<i8>))
-        );
+        rt::scoped!(string, value = string::with_s(Self::to_string(bytecode), rt::zeroed!(allocator<i8>)));
         if operand_scale > operand_scale::SINGLE {
             let prefix_bytecode = Self::operand_scale_to_prefix_bytecode(operand_scale);
-            rt::object!(
-                basic_string<i8>,
-                suffix =
-                    <basic_string<i8>>::construct_with_s(Self::to_string(prefix_bytecode), rt::zeroed!(allocator<i8>))
-            );
-            <basic_string<i8>>::construct_copy(
-                ret,
-                <basic_string<i8>>::append(<basic_string<i8>>::append_i8(value, separator), suffix),
-            );
+            rt::scoped!(string, suffix = string::with_s(Self::to_string(prefix_bytecode), rt::zeroed!(allocator<i8>)));
+            *ret = string::new_copy(string::append(string::append_i8(&raw mut value, separator), &raw const suffix));
         } else {
-            <basic_string<i8>>::construct_move(ret, value);
+            *ret = string::new_move(&raw mut value);
         }
     }
 
@@ -4433,11 +4423,8 @@ impl Bytecodes {
     }
 }
 
-pub unsafe fn print_bytecode(os: *mut basic_ostream, bytecode: *const Bytecode) -> *mut basic_ostream {
+pub unsafe fn print_bytecode(os: *mut ostream, bytecode: *const Bytecode) -> *mut ostream {
     print_str(os, Bytecodes::to_string(*bytecode))
 }
 
-impl PrintOpcode<*const Bytecode> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, bytecode: *const Bytecode) -> Self { print_bytecode(os, bytecode) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const Bytecode>: print_opcode(os: Self, bytecode: *const Bytecode) -> Self = print_bytecode);

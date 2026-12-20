@@ -5,27 +5,28 @@
 //
 // From src/torque/global-context.cc, src/torque/global-context.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::{Construct, ConstructCopy};
-use crate::include::v8_internal::{SMI_SHIFT_SIZE, SMI_TAG_SIZE, SmiTagging};
+use crate::include::v8_internal::{PlatformSmiTagging, SMI_SHIFT_SIZE, SMI_TAG_SIZE};
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering};
+use crate::lib::functional::LtWithA;
 use crate::lib::map::{MapPerFileStreams, MapUsizeString};
-use crate::lib::memory::{UniquePtrDeclarable, allocator, default_delete, unique_ptr};
-use crate::lib::ostream::basic_ostream;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::ostream::ostream;
 use crate::lib::set::{SetCppInclude, SetSourceId, SetTorqueMacro};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::{add_move_move, add_str_string, basic_string, cmp, eq};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::{add, add_copy_copy_str, cmp, eq, string};
 use crate::lib::utility::{make_pair, pair};
-use crate::lib::vector::{VectorDeclarableUniquePtrAllocator, VectorKytheInlineMetadata, VectorTorqueMacro};
+use crate::lib::vector::{VectorDeclarable, VectorTorqueMacro, vector};
 use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
-use crate::src::builtins::builtins::Lt;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::common::globals::{
     CPP_HEAP_POINTER_SLOT_SIZE, EXTERNAL_POINTER_SLOT_SIZE, SYSTEM_POINTER_SIZE, TAGGED_SIZE, TRUSTED_POINTER_SIZE,
 };
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::src::torque::ast::{Ast, IncludeSelector};
 use crate::src::torque::copies::lib::memory::make_unique_namespace;
 use crate::src::torque::cpp_builder::File;
-use crate::src::torque::declarable::{CurrentScope, Namespace, Scope, TorqueMacro};
+use crate::src::torque::declarable::{CurrentScope, Declarable, Namespace, Scope, TorqueMacro};
 use crate::src::torque::source_positions::{
     CurrentSourceFile, CurrentSourcePosition, LineAndColumn, SourceId, SourcePosition,
 };
@@ -36,30 +37,25 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppInclude {
-    pub include_path: basic_string<i8>,
+    pub include_path: string,
     pub include_selector: IncludeSelector,
 }
 
 impl CppInclude {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).include_path, &raw mut (*p1).include_path);
-        (*this).include_selector = (*p1).include_selector;
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            include_path: string::new_move(&raw mut (*other).include_path),
+            include_selector: (*other).include_selector,
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).include_path); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).include_path); }
 }
 
-impl ConstructCopy<*mut CppInclude, 0, (), (), (), (), (), (), (), (), (), (), 0> for CppInclude {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { CppInclude::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for CppInclude {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CppInclude::destroy(this) }
-}
+rt::forward!(CppInclude as NewWithZone<*mut CppInclude, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(CppInclude as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl CppInclude {
     #[inline]
@@ -84,10 +80,7 @@ pub unsafe fn lt(lhs: *const CppInclude, rhs: *const CppInclude) -> bool {
     )
 }
 
-impl Lt for *const CppInclude {
-    #[inline(always)]
-    unsafe fn lt(lhs: Self, rhs: Self) -> bool { lt(lhs, rhs) }
-}
+rt::forward!(*const CppInclude as LtWithA: lt(lhs: Self, rhs: Self) -> bool = lt);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -99,10 +92,10 @@ pub struct GlobalContext {
     pub output_rust: bool,
     pub torque_dwarf: bool,
     pub has_kythe_inline_metadata: bool,
-    pub kythe_default_corpus: basic_string<i8>,
+    pub kythe_default_corpus: string,
     pub default_namespace: *mut Namespace,
     pub ast: Ast,
-    pub declarables: VectorDeclarableUniquePtrAllocator,
+    pub declarables: VectorDeclarable,
     pub cpp_includes: SetCppInclude,
     pub generated_per_file: MapPerFileStreams,
     pub fresh_ids: MapUsizeString,
@@ -114,29 +107,26 @@ pub struct GlobalContext {
 impl GlobalContext {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        SetTorqueMacro::destroy_4(&raw mut (*this).macros_for_cc_debug_output_set);
+        SetTorqueMacro::destroy_5(&raw mut (*this).macros_for_cc_debug_output_set);
         VectorTorqueMacro::destroy_3(&raw mut (*this).macros_for_cc_debug_output);
-        MapUsizeString::destroy_9(&raw mut (*this).fresh_ids);
-        MapPerFileStreams::destroy_2(&raw mut (*this).generated_per_file);
-        SetCppInclude::destroy_6(&raw mut (*this).cpp_includes);
-        VectorDeclarableUniquePtrAllocator::destroy_8(&raw mut (*this).declarables);
+        MapUsizeString::destroy_4(&raw mut (*this).fresh_ids);
+        MapPerFileStreams::destroy_7(&raw mut (*this).generated_per_file);
+        SetCppInclude::destroy_4(&raw mut (*this).cpp_includes);
+        VectorDeclarable::destroy_4(&raw mut (*this).declarables);
         Ast::destroy(&raw mut (*this).ast);
-        <basic_string<i8>>::destroy(&raw mut (*this).kythe_default_corpus);
+        string::destroy(&raw mut (*this).kythe_default_corpus);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for GlobalContext {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { GlobalContext::destroy(this) }
-}
+rt::forward!(GlobalContext as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KytheInlineMetadata {
     pub begin: usize,
     pub end: usize,
-    pub vname_sig: basic_string<i8>,
-    pub vname_path: basic_string<i8>,
+    pub vname_sig: string,
+    pub vname_path: string,
     pub source_begin: usize,
     pub source_end: usize,
     pub is_call_anchor: bool,
@@ -144,23 +134,16 @@ pub struct KytheInlineMetadata {
 
 impl KytheInlineMetadata {
     #[inline]
-    pub unsafe fn generates(
-        ret: *mut Self,
-        begin: usize,
-        end: usize,
-        vname_sig: *mut basic_string<i8>,
-        vname_path: *mut basic_string<i8>,
-    ) {
-        {
-            (*ret).begin = begin;
-            (*ret).end = end;
-            <basic_string<i8>>::construct_move(&raw mut (*ret).vname_sig, vname_sig);
-
-            <basic_string<i8>>::construct_move(&raw mut (*ret).vname_path, vname_path);
-            (*ret).source_begin = 0;
-            (*ret).source_end = 0;
-            (*ret).is_call_anchor = false;
-        }
+    pub unsafe fn generates(ret: *mut Self, begin: usize, end: usize, vname_sig: *mut string, vname_path: *mut string) {
+        *ret = Self {
+            begin,
+            end,
+            vname_sig: string::new_move(vname_sig),
+            vname_path: string::new_move(vname_path),
+            source_begin: 0,
+            source_end: 0,
+            is_call_anchor: false,
+        };
     }
 
     #[inline]
@@ -170,22 +153,17 @@ impl KytheInlineMetadata {
         end: usize,
         source_begin: usize,
         source_end: usize,
-        vname_path: *mut basic_string<i8>,
+        vname_path: *mut string,
     ) {
-        {
-            (*ret).begin = begin;
-            (*ret).end = end;
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*ret).vname_sig,
-                rt::EMPTY.as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-
-            <basic_string<i8>>::construct_move(&raw mut (*ret).vname_path, vname_path);
-            (*ret).source_begin = source_begin;
-            (*ret).source_end = source_end;
-            (*ret).is_call_anchor = true;
-        }
+        *ret = Self {
+            begin,
+            end,
+            vname_sig: string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
+            vname_path: string::new_move(vname_path),
+            source_begin,
+            source_end,
+            is_call_anchor: true,
+        };
     }
 }
 
@@ -198,53 +176,52 @@ impl rt::Destroy for KytheInlineMetadata {
 #[derive(Clone, Copy)]
 pub struct PerFileStreams {
     pub file: SourceId,
-    pub csa_headerfile: basic_stringstream,
+    pub csa_headerfile: stringstream,
     pub csa_header: File,
-    pub csa_header_rules: VectorKytheInlineMetadata,
-    pub csa_ccfile: basic_stringstream,
+    pub csa_header_rules: vector<KytheInlineMetadata, allocator<KytheInlineMetadata>>,
+    pub csa_ccfile: stringstream,
     pub csa_cc: File,
-    pub csa_cc_rules: VectorKytheInlineMetadata,
-    pub class_definition_ccfile: basic_stringstream,
+    pub csa_cc_rules: vector<KytheInlineMetadata, allocator<KytheInlineMetadata>>,
+    pub class_definition_ccfile: stringstream,
     pub class_definition_cc: File,
     pub required_builtin_includes: SetSourceId,
     /// With -output-rust, this one in place of the others.
-    pub rust_file: basic_stringstream,
+    pub rust_file: stringstream,
 }
 
 impl PerFileStreams {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).file = SourceId::invalid();
-        basic_stringstream::construct(&raw mut (*this).csa_headerfile);
+        stringstream::construct(&raw mut (*this).csa_headerfile);
 
         File::construct(
             &raw mut (*this).csa_header,
-            (&raw mut (*this).csa_headerfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                as *mut basic_ostream,
+            (&raw mut (*this).csa_headerfile as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
 
-        (*this).csa_header_rules = VectorKytheInlineMetadata::new();
+        (*this).csa_header_rules = vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::new();
 
-        basic_stringstream::construct(&raw mut (*this).csa_ccfile);
+        stringstream::construct(&raw mut (*this).csa_ccfile);
 
         File::construct(
             &raw mut (*this).csa_cc,
-            (&raw mut (*this).csa_ccfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+            (&raw mut (*this).csa_ccfile as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
 
-        (*this).csa_cc_rules = VectorKytheInlineMetadata::new();
+        (*this).csa_cc_rules = vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::new();
 
-        basic_stringstream::construct(&raw mut (*this).class_definition_ccfile);
+        stringstream::construct(&raw mut (*this).class_definition_ccfile);
 
         File::construct(
             &raw mut (*this).class_definition_cc,
-            (&raw mut (*this).class_definition_ccfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                as *mut basic_ostream,
+            (&raw mut (*this).class_definition_ccfile as *mut u8).add(offset_of!(stringstream, vptr_16))
+                as *mut ostream,
         );
 
         SetSourceId::construct(&raw mut (*this).required_builtin_includes);
 
-        basic_stringstream::construct(&raw mut (*this).rust_file);
+        stringstream::construct(&raw mut (*this).rust_file);
     }
 }
 
@@ -255,27 +232,27 @@ impl rt::Destroy for PerFileStreams {
 
 impl GlobalContext {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).collect_language_server_data = (*p1).collect_language_server_data;
-        (*this).collect_kythe_data = (*p1).collect_kythe_data;
-        (*this).force_assert_statements = (*p1).force_assert_statements;
-        (*this).annotate_ir = (*p1).annotate_ir;
-        (*this).output_rust = (*p1).output_rust;
-        (*this).torque_dwarf = (*p1).torque_dwarf;
-        (*this).has_kythe_inline_metadata = (*p1).has_kythe_inline_metadata;
-        <basic_string<i8>>::construct_move(&raw mut (*this).kythe_default_corpus, &raw mut (*p1).kythe_default_corpus);
-        (*this).default_namespace = (*p1).default_namespace;
-        Ast::construct_move(&raw mut (*this).ast, &raw mut (*p1).ast);
-        (*this).declarables = VectorDeclarableUniquePtrAllocator::new_move(&raw mut (*p1).declarables);
-        SetCppInclude::construct_move(&raw mut (*this).cpp_includes, &raw mut (*p1).cpp_includes);
-        MapPerFileStreams::construct_move(&raw mut (*this).generated_per_file, &raw mut (*p1).generated_per_file);
-        MapUsizeString::construct_move(&raw mut (*this).fresh_ids, &raw mut (*p1).fresh_ids);
-        (*this).macros_for_cc_debug_output = VectorTorqueMacro::new_move(&raw mut (*p1).macros_for_cc_debug_output);
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).collect_language_server_data = (*other).collect_language_server_data;
+        (*this).collect_kythe_data = (*other).collect_kythe_data;
+        (*this).force_assert_statements = (*other).force_assert_statements;
+        (*this).annotate_ir = (*other).annotate_ir;
+        (*this).output_rust = (*other).output_rust;
+        (*this).torque_dwarf = (*other).torque_dwarf;
+        (*this).has_kythe_inline_metadata = (*other).has_kythe_inline_metadata;
+        (*this).kythe_default_corpus = string::new_move(&raw mut (*other).kythe_default_corpus);
+        (*this).default_namespace = (*other).default_namespace;
+        Ast::construct_move(&raw mut (*this).ast, &raw mut (*other).ast);
+        (*this).declarables = VectorDeclarable::new_move(&raw mut (*other).declarables);
+        SetCppInclude::construct_move(&raw mut (*this).cpp_includes, &raw mut (*other).cpp_includes);
+        MapPerFileStreams::construct_move(&raw mut (*this).generated_per_file, &raw mut (*other).generated_per_file);
+        MapUsizeString::construct_move(&raw mut (*this).fresh_ids, &raw mut (*other).fresh_ids);
+        (*this).macros_for_cc_debug_output = VectorTorqueMacro::new_move(&raw mut (*other).macros_for_cc_debug_output);
         SetTorqueMacro::construct_move(
             &raw mut (*this).macros_for_cc_debug_output_set,
-            &raw mut (*p1).macros_for_cc_debug_output_set,
+            &raw mut (*other).macros_for_cc_debug_output_set,
         );
-        (*this).instance_types_initialized = (*p1).instance_types_initialized;
+        (*this).instance_types_initialized = (*other).instance_types_initialized;
     }
 
     #[inline]
@@ -290,29 +267,34 @@ impl GlobalContext {
     {
         let _d = rt::guard(&raw mut d);
         let ptr: *mut T = d.get();
-        VectorDeclarableUniquePtrAllocator::push_back_move_move_9(
+        VectorDeclarable::push_back_move_5(
             &raw mut (*this).declarables,
-            &mut rt::scoped(UniquePtrDeclarable::from_unique_ptr::<unique_ptr<T, default_delete<T>>, T>(&raw mut d)).0,
+            &mut rt::scoped(unique_ptr::<Declarable, default_delete<Declarable>>::from_unique_ptr::<
+                unique_ptr<T, default_delete<T>>,
+                T,
+            >(&raw mut d))
+            .0,
         );
         ptr
     }
 
     #[inline]
-    pub unsafe fn all_declarables() -> *const VectorDeclarableUniquePtrAllocator {
+    pub unsafe fn all_declarables() -> *const VectorDeclarable {
         &raw const (*ContextualVariable::<Self, Self>::get()).declarables
     }
 
     #[inline]
-    pub unsafe fn add_cpp_include(include_path: *mut basic_string<i8>, include_selector: IncludeSelector) {
-        {
-            rt::temp!(t, CppInclude);
-            SetCppInclude::insert_move_cpp_include(&raw mut (*ContextualVariable::<Self, Self>::get()).cpp_includes, {
-                let v = t.p();
-                <basic_string<i8>>::construct_move(&raw mut (*v).include_path, include_path);
-                (*v).include_selector = include_selector;
-                t.live()
-            });
-        }
+    pub unsafe fn add_cpp_include(include_path: *mut string, include_selector: IncludeSelector) {
+        SetCppInclude::insert(
+            &raw mut (*ContextualVariable::<Self, Self>::get()).cpp_includes,
+            &mut rt::scoped({
+                let mut v = rt::room!(CppInclude);
+                v.include_path = string::new_move(include_path);
+                v.include_selector = include_selector;
+                v
+            })
+            .0,
+        );
     }
 
     #[inline]
@@ -372,15 +354,12 @@ impl GlobalContext {
     }
 
     #[inline]
-    pub unsafe fn set_kythe_default_corpus(corpus: *mut basic_string<i8>) {
-        <basic_string<i8>>::assign_move(
-            &raw mut (*ContextualVariable::<Self, Self>::get()).kythe_default_corpus,
-            corpus,
-        );
+    pub unsafe fn set_kythe_default_corpus(corpus: *mut string) {
+        string::assign_move(&raw mut (*ContextualVariable::<Self, Self>::get()).kythe_default_corpus, corpus);
     }
 
     #[inline]
-    pub unsafe fn kythe_default_corpus() -> *const basic_string<i8> {
+    pub unsafe fn kythe_default_corpus() -> *const string {
         &raw const (*ContextualVariable::<Self, Self>::get()).kythe_default_corpus
     }
 
@@ -388,19 +367,19 @@ impl GlobalContext {
     pub unsafe fn ast() -> *mut Ast { &raw mut (*ContextualVariable::<Self, Self>::get()).ast }
 
     #[inline]
-    pub unsafe fn make_unique_name(ret: *mut basic_string<i8>, base: *const basic_string<i8>) {
+    pub unsafe fn make_unique_name(ret: *mut string, base: *const string) {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            add_move_move(
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            add(
                 ret,
                 {
-                    add_str_string(t.p(), base, c"_".as_ptr());
+                    add_copy_copy_str(t.p(), base, c"_".as_ptr());
                     t.live()
                 },
                 {
                     to_string_usize(t_2.p(), {
-                        let p = MapUsizeString::index_string(
+                        let p = MapUsizeString::index_copy_string_2(
                             &raw mut (*ContextualVariable::<Self, Self>::get()).fresh_ids,
                             base,
                         );
@@ -417,43 +396,45 @@ impl GlobalContext {
 
 impl KytheInlineMetadata {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).begin = (*p1).begin;
-        (*this).end = (*p1).end;
-        <basic_string<i8>>::construct_move(&raw mut (*this).vname_sig, &raw mut (*p1).vname_sig);
-        <basic_string<i8>>::construct_move(&raw mut (*this).vname_path, &raw mut (*p1).vname_path);
-        (*this).source_begin = (*p1).source_begin;
-        (*this).source_end = (*p1).source_end;
-        (*this).is_call_anchor = (*p1).is_call_anchor;
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            begin: (*other).begin,
+            end: (*other).end,
+            vname_sig: string::new_move(&raw mut (*other).vname_sig),
+            vname_path: string::new_move(&raw mut (*other).vname_path),
+            source_begin: (*other).source_begin,
+            source_end: (*other).source_end,
+            is_call_anchor: (*other).is_call_anchor,
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).vname_path);
-        <basic_string<i8>>::destroy(&raw mut (*this).vname_sig);
+        string::destroy(&raw mut (*this).vname_path);
+        string::destroy(&raw mut (*this).vname_sig);
     }
 }
 
 impl PerFileStreams {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        basic_stringstream::destroy(&raw mut (*this).rust_file);
-        SetSourceId::destroy_7(&raw mut (*this).required_builtin_includes);
+        stringstream::destroy(&raw mut (*this).rust_file);
+        SetSourceId::destroy_6(&raw mut (*this).required_builtin_includes);
         File::destroy(&raw mut (*this).class_definition_cc);
-        basic_stringstream::destroy(&raw mut (*this).class_definition_ccfile);
-        VectorKytheInlineMetadata::destroy_8(&raw mut (*this).csa_cc_rules);
+        stringstream::destroy(&raw mut (*this).class_definition_ccfile);
+        vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::destroy_4(&raw mut (*this).csa_cc_rules);
         File::destroy(&raw mut (*this).csa_cc);
-        basic_stringstream::destroy(&raw mut (*this).csa_ccfile);
-        VectorKytheInlineMetadata::destroy_8(&raw mut (*this).csa_header_rules);
+        stringstream::destroy(&raw mut (*this).csa_ccfile);
+        vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::destroy_4(&raw mut (*this).csa_header_rules);
         File::destroy(&raw mut (*this).csa_header);
-        basic_stringstream::destroy(&raw mut (*this).csa_headerfile);
+        stringstream::destroy(&raw mut (*this).csa_headerfile);
     }
 }
 
 impl GlobalContext {
     #[inline]
     pub unsafe fn generated_per_file(file: SourceId) -> *mut PerFileStreams {
-        let result: *mut PerFileStreams = MapPerFileStreams::index_3(
+        let result: *mut PerFileStreams = MapPerFileStreams::index_copy_source_id(
             &raw mut (*ContextualVariable::<Self, Self>::get()).generated_per_file,
             &raw const file,
         );
@@ -473,8 +454,10 @@ impl GlobalContext {
     pub unsafe fn ensure_in_cc_debug_output_list(macro_: *mut TorqueMacro, source: SourceId) {
         let c: *mut Self = ContextualVariable::<Self, Self>::get();
         let item: pair<*mut TorqueMacro, SourceId> = make_pair::<*mut TorqueMacro, SourceId>(macro_, source);
-        if SetTorqueMacro::insert_3(&raw mut (*c).macros_for_cc_debug_output_set, &raw const item).second {
-            VectorTorqueMacro::push_back_4(&raw mut (*c).macros_for_cc_debug_output, item);
+        if SetTorqueMacro::insert_copy_torque_macro(&raw mut (*c).macros_for_cc_debug_output_set, &raw const item)
+            .second
+        {
+            VectorTorqueMacro::push_back_copy_5(&raw mut (*c).macros_for_cc_debug_output, item);
         }
     }
 
@@ -489,30 +472,11 @@ impl rt::Destroy for GlobalContext {
     unsafe fn destroy(this: *mut GlobalContext) { GlobalContext::destroy(this) }
 }
 
-impl ConstructCopy<*mut GlobalContext, 0, (), (), (), (), (), (), (), (), (), (), 0> for GlobalContext {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { GlobalContext::construct_move(this, p1) }
-}
-
-impl ConstructCopy<*mut KytheInlineMetadata, 0, (), (), (), (), (), (), (), (), (), (), 0> for KytheInlineMetadata {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { KytheInlineMetadata::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for KytheInlineMetadata {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { KytheInlineMetadata::destroy(this) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for PerFileStreams {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PerFileStreams::destroy(this) }
-}
-
-impl Construct for PerFileStreams {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { PerFileStreams::construct(this) }
-}
+rt::forward!(GlobalContext as ConstructMove<*mut GlobalContext, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(KytheInlineMetadata as NewWithZone<*mut KytheInlineMetadata, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(KytheInlineMetadata as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PerFileStreams as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PerFileStreams as Construct: construct(this: *mut Self) = Self::construct);
 
 pub unsafe fn register_declarable<T: Copy>(mut d: unique_ptr<T, default_delete<T>>) -> *mut T
 where
@@ -568,15 +532,11 @@ impl GlobalContext {
         (*this).output_rust = false;
         (*this).torque_dwarf = false;
         (*this).has_kythe_inline_metadata = false;
-        <basic_string<i8>>::construct_with_s(
-            &raw mut (*this).kythe_default_corpus,
-            rt::EMPTY.as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
+        (*this).kythe_default_corpus = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 
         Ast::construct_move(&raw mut (*this).ast, ast);
 
-        (*this).declarables = VectorDeclarableUniquePtrAllocator::new();
+        (*this).declarables = VectorDeclarable::new();
 
         SetCppInclude::construct(&raw mut (*this).cpp_includes);
 
@@ -615,7 +575,7 @@ impl TargetArchitecture {
         (*this).tagged_size = if force_32bit { size_of::<i32>() } else { TAGGED_SIZE as usize };
         (*this).raw_ptr_size = if force_32bit { size_of::<i32>() } else { SYSTEM_POINTER_SIZE as usize };
         (*this).smi_tag_and_shift_size =
-            SMI_TAG_SIZE + if force_32bit { SmiTagging::SMI_SHIFT_SIZE as i32 } else { SMI_SHIFT_SIZE };
+            SMI_TAG_SIZE + if force_32bit { PlatformSmiTagging::SMI_SHIFT_SIZE as i32 } else { SMI_SHIFT_SIZE };
         (*this).external_ptr_size = if force_32bit { size_of::<i32>() } else { EXTERNAL_POINTER_SLOT_SIZE as usize };
         (*this).cppheap_ptr_size = if force_32bit { size_of::<i32>() } else { CPP_HEAP_POINTER_SLOT_SIZE as usize };
         (*this).trusted_ptr_size = if force_32bit { size_of::<i32>() } else { TRUSTED_POINTER_SIZE as usize };

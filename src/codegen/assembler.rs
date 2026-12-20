@@ -34,27 +34,24 @@
 //
 // From src/codegen/assembler.cc, src/codegen/assembler.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_internal::{KB, MB, NULL_ADDRESS};
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::forward_list::{__forward_list_iterator, __forward_list_node, forward_list};
-use crate::lib::map::{MapI32I32PairAllocator, MapI32Vector, MapJumpInfo, __map_iterator, ne};
-use crate::lib::memory::{
-    UniquePtrAssemblerBuffer, UniquePtrDefaultAssemblerBuffer, UniquePtrExternalAssemblerBufferImpl, allocator,
-    make_unique,
-};
-use crate::lib::ostream::basic_ostream;
-use crate::lib::string::{CharTraitsI8, add_str_move, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::{TreeIteratorI32I32ValueType, TreeNodeI32I32, TreeNodeI32Vector, TreeNodeJumpInfo};
+use crate::lib::map::{MapI32I32Allocator, MapI32Vector, MapIteratorI32I32, MapJumpInfo, ne};
+use crate::lib::memory::{Delete, NewWithSg, allocator, default_delete, make_unique, unique_ptr};
+use crate::lib::ostream::ostream;
+use crate::lib::string::{add_str, string};
+use crate::lib::string_view::string_view;
+use crate::lib::tree::{TreeNodeI32I32ValueType, TreeNodeJumpInfo, __tree_node};
 use crate::lib::unordered_map::{UnorderedMapUsizeHeapObject, eq};
-use crate::lib::utility::{PairJSDispatchHandleStrongAlias, PairUsizeConstHeapNumber};
-use crate::lib::vector::{VectorCode, VectorHeapObjectHandleAllocator, VectorJSDispatchHandlePairAllocator, VectorJumpInfo};
-use crate::opaque::JSDispatchHandleAliasTag;
-use crate::src::base::enum_set::EnumSet;
+use crate::lib::utility::{PairLabelConst, pair};
+use crate::lib::vector::{VectorCode, VectorHeapObjectHandle, VectorJSDispatchHandle, vector};
+use crate::opaque::ValueTypeI32Vector;
+use crate::src::base::enum_set::CpuFeatureSet;
 use crate::src::base::logging::fatal;
 use crate::src::base::macros::bit_cast;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::codegen::code_comments::CodeCommentsWriter;
 use crate::src::codegen::code_reference::CodeReference;
@@ -79,9 +76,12 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::sandbox::trusted_pointer_tag::{TRUSTED_POINTER_NULL_TAG, TrustedPointerTag};
 use crate::src::utils::allocation::Malloced;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapHeapNumber, FlatHashMapPolicyHeapNumber};
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::MapSlotTypeHeapNumber;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{raw_hash_set, raw_hash_set_iterator};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapHeapNumber, FlatHashMapPolicy};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    RawHashSetIteratorUsizeFlatHashMapPolicyHeapNumber, raw_hash_set_2,
+};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 
 // -----------------------------------------------------------------------------
@@ -94,11 +94,11 @@ pub struct JumpOptimizationInfo {
     pub stage: JumpOptimizationInfoEnum,
     pub hash_code: usize,
     /// {position: align_size}
-    pub align_pos_size: MapI32I32PairAllocator,
+    pub align_pos_size: MapI32I32Allocator,
     pub farjmp_num: i32,
     /// For collecting stage, should contains all far jump information after
     /// collecting.
-    pub farjmps: VectorJumpInfo,
+    pub farjmps: vector<JumpInfo, allocator<JumpInfo>>,
     pub optimizable: bool,
     /// {index: JumpInfo}
     pub may_optimizable_farjmp: MapJumpInfo,
@@ -111,9 +111,9 @@ impl JumpOptimizationInfo {
     pub unsafe fn construct(this: *mut Self) {
         (*this).stage = Self::COLLECTION;
         (*this).hash_code = 0;
-        MapI32I32PairAllocator::construct(&raw mut (*this).align_pos_size);
+        MapI32I32Allocator::construct(&raw mut (*this).align_pos_size);
         (*this).farjmp_num = 0;
-        (*this).farjmps = VectorJumpInfo::new();
+        (*this).farjmps = vector::<JumpInfo, allocator<JumpInfo>>::new();
         (*this).optimizable = false;
         MapJumpInfo::construct(&raw mut (*this).may_optimizable_farjmp);
         MapI32Vector::construct(&raw mut (*this).label_farjmp_maps);
@@ -121,17 +121,16 @@ impl JumpOptimizationInfo {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        MapI32Vector::destroy::<TreeNodeI32Vector, ()>(&raw mut (*this).label_farjmp_maps);
+        MapI32Vector::destroy::<__tree_node<ValueTypeI32Vector, PairLabelConst>, ()>(
+            &raw mut (*this).label_farjmp_maps,
+        );
         MapJumpInfo::destroy::<TreeNodeJumpInfo, ()>(&raw mut (*this).may_optimizable_farjmp);
-        VectorJumpInfo::destroy(&raw mut (*this).farjmps);
-        MapI32I32PairAllocator::destroy::<TreeNodeI32I32, ()>(&raw mut (*this).align_pos_size);
+        vector::<JumpInfo, allocator<JumpInfo>>::destroy(&raw mut (*this).farjmps);
+        MapI32I32Allocator::destroy::<TreeNodeI32I32ValueType, ()>(&raw mut (*this).align_pos_size);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for JumpOptimizationInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { JumpOptimizationInfo::destroy(this) }
-}
+rt::forward!(JumpOptimizationInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -166,15 +165,17 @@ impl JumpOptimizationInfo {
     #[inline]
     pub unsafe fn max_align_in_range(this: *mut Self, from: i32, to: i32) -> i32 {
         let mut max_align: i32 = 0;
-        let mut it = MapI32I32PairAllocator::upper_bound::<TreeNodeI32I32, (), ()>(
+        let mut it = MapI32I32Allocator::upper_bound_mut::<TreeNodeI32I32ValueType, (), ()>(
             &raw mut (*this).align_pos_size,
             &raw const from,
         );
-        while ne::<i32, i32, TreeNodeI32I32>(it, MapI32I32PairAllocator::end_2(&raw mut (*this).align_pos_size)) {
-            if (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(&raw const it)).first <= to {
-                max_align =
-                    max_align.max((*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(&raw const it)).second);
-                __map_iterator::<TreeIteratorI32I32ValueType>::post_inc(&raw mut it, 0);
+        while ne::<i32, i32, TreeNodeI32I32ValueType>(
+            it,
+            MapI32I32Allocator::end_mut_3(&raw mut (*this).align_pos_size),
+        ) {
+            if (*MapIteratorI32I32::arrow(&raw const it)).first <= to {
+                max_align = max_align.max((*MapIteratorI32I32::arrow(&raw const it)).second);
+                MapIteratorI32I32::post_inc(&raw mut it, 0);
             } else {
                 break;
             }
@@ -300,10 +301,29 @@ pub struct AssemblerBuffer {
 
 impl AssemblerBuffer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const ASSEMBLER_BUFFER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(ASSEMBLER_BUFFER_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AssemblerBufferVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn start(this: *const Self) -> *mut u8 {
+        ((**(this as *const *const AssemblerBufferVtable)).start)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn size(this: *const Self) -> i32 { ((**(this as *const *const AssemblerBufferVtable)).size)(this) }
+
+    /// Return a grown copy of this buffer. The contained data is uninitialized.
+    /// The data in {this} will still be read afterwards (until {this} is
+    /// destructed), but not written.
+    #[inline(always)]
+    pub unsafe fn grow(this: *mut Self, new_size: i32) -> unique_ptr<Self, default_delete<Self>> {
+        ((**(this as *const *const AssemblerBufferVtable)).grow)(this, new_size)
+    }
 }
 
 #[repr(C)]
@@ -313,7 +333,7 @@ pub struct AssemblerBufferVtable {
     pub delete: unsafe fn(*mut AssemblerBuffer),
     pub start: unsafe fn(*const AssemblerBuffer) -> *mut u8,
     pub size: unsafe fn(*const AssemblerBuffer) -> i32,
-    pub grow: unsafe fn(*mut AssemblerBuffer, i32) -> UniquePtrAssemblerBuffer,
+    pub grow: unsafe fn(*mut AssemblerBuffer, i32) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
 }
 
 pub static ASSEMBLER_BUFFER_VTABLE: rt::Const<(rt::VTable<AssemblerBufferVtable>,)> = rt::Const::new((rt::VTable {
@@ -330,6 +350,8 @@ pub static ASSEMBLER_BUFFER_VTABLE: rt::Const<(rt::VTable<AssemblerBufferVtable>
         grow: |p0, p1| rt::pure_virtual(),
     },
 },));
+
+rt::forward!(AssemblerBuffer as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// Describes a HeapObject slot containing a pointer to another HeapObject. Such
 /// a slot can either contain a direct/tagged pointer, or an indirect pointer
@@ -364,7 +386,7 @@ impl SlotDescriptor {
 pub struct AssemblerBase {
     pub vptr: *const rt::Table,
     /// The buffer into which code and relocation info are generated.
-    pub buffer: UniquePtrAssemblerBuffer,
+    pub buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     /// Cached from {buffer->start()}, for faster access.
     pub buffer_start: *mut u8,
     pub heap_number_requests: forward_list<HeapNumberRequest>,
@@ -383,12 +405,12 @@ pub struct AssemblerBase {
     /// (for example, because there are only 32bit available on a 64bit arch), the
     /// assembler adds the object into this vector using add_embedded_object, and
     /// may then refer to the heap object using the handle's index in this vector.
-    pub embedded_objects: VectorHeapObjectHandleAllocator,
+    pub embedded_objects: VectorHeapObjectHandle,
     /// Embedded objects are deduplicated based on handle location. This is a
     /// compromise that is almost as effective as deduplication based on actual
     /// heap object addresses maintains GC safety.
     pub embedded_objects_map: UnorderedMapUsizeHeapObject,
-    pub js_dispatch_handles: VectorJSDispatchHandlePairAllocator,
+    pub js_dispatch_handles: VectorJSDispatchHandle,
     pub options: AssemblerOptions,
     pub enabled_cpu_features: usize,
     pub predictable_code_size: bool,
@@ -451,23 +473,18 @@ impl AssemblerBase {
     pub unsafe fn pc_offset_for_safepoint(this: *const Self) -> i32 { Self::pc_offset(this) }
 
     #[inline]
-    pub unsafe fn buffer_start(this: *const Self) -> *mut u8 {
-        let object = (*this).buffer.arrow() as *const AssemblerBuffer;
-        ((**(object as *const *const AssemblerBufferVtable)).start)(object)
-    }
+    pub unsafe fn buffer_start(this: *const Self) -> *mut u8 { AssemblerBuffer::start((*this).buffer.arrow()) }
 
     #[inline]
-    pub unsafe fn buffer_size(this: *const Self) -> i32 {
-        let object = (*this).buffer.arrow() as *const AssemblerBuffer;
-        ((**(object as *const *const AssemblerBufferVtable)).size)(object)
-    }
+    pub unsafe fn buffer_size(this: *const Self) -> i32 { AssemblerBuffer::size((*this).buffer.arrow()) }
 
     #[inline]
     pub unsafe fn instruction_size(this: *const Self) -> i32 { Self::pc_offset(this) }
 
     #[inline]
-    pub unsafe fn release_buffer(this: *mut Self) -> UniquePtrAssemblerBuffer {
-        let mut buffer = UniquePtrAssemblerBuffer::new_move(&raw mut (*this).buffer);
+    pub unsafe fn release_buffer(this: *mut Self) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>> {
+        let mut buffer =
+            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut (*this).buffer);
         let _buffer = rt::guard(&raw mut buffer);
         // Reset fields to prevent accidental further modifications of the buffer.
         (*this).buffer_start = std::ptr::null_mut::<u8>();
@@ -484,48 +501,43 @@ impl AssemblerBase {
     /// Record an inline code comment that can be used by a disassembler.
     /// Use --code-comments to enable.
     #[inline(always)]
-    pub unsafe fn record_comment(this: *mut Self, comment: basic_string_view<i8, CharTraitsI8>, loc: SourceLocation) {
+    pub unsafe fn record_comment(this: *mut Self, comment: string_view, loc: SourceLocation) {
         // Set explicit dependency on --code-comments for dead-code elimination in
         // release builds.
         if !FlagValues::CODE_COMMENTS.to_bool() {
             return;
         }
         if (*Self::options(this)).emit_code_comments {
-            rt::object!(
-                basic_string<i8>,
-                comment_str = <basic_string<i8>>::construct_with_t(comment, rt::zeroed!(allocator<i8>))
-            );
+            rt::scoped!(string, comment_str = string::with_t(comment, rt::zeroed!(allocator<i8>)));
             if loc.to_bool() {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    add_str_move(t_2.p(), c" - ".as_ptr(), {
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
+                    add_str(t_2.p(), c" - ".as_ptr(), {
                         SourceLocation::to_string(t.p(), &raw const loc);
                         t.live()
                     });
-                    <basic_string<i8>>::add_assign(comment_str, t_2.live());
+                    string::add_assign(&raw mut comment_str, t_2.live());
                 }
             }
-            {
-                rt::temp!(t, basic_string<i8>);
-                CodeCommentsWriter::add(&raw mut (*this).code_comments_writer, Self::pc_offset(this) as u32, {
-                    <basic_string<i8>>::construct_move(t.p(), comment_str);
-                    t.live()
-                });
-            }
+            CodeCommentsWriter::add(
+                &raw mut (*this).code_comments_writer,
+                Self::pc_offset(this) as u32,
+                &mut rt::scoped(string::new_move(&raw mut comment_str)).0,
+            );
         }
     }
 
     #[inline(always)]
-    pub unsafe fn record_cfi(this: *mut Self, comment: basic_string_view<i8, CharTraitsI8>) {
+    pub unsafe fn record_cfi(this: *mut Self, comment: string_view) {
         // TODO(olivf): Have a dedicated table for CFI instead of putting it into
         // the code comments.
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             CodeCommentsWriter::add(&raw mut (*this).code_comments_writer, Self::pc_offset(this) as u32, {
-                add_str_move(t_2.p(), c"CFI:".as_ptr(), {
-                    <basic_string<i8>>::construct_with_t(t.p(), comment, rt::zeroed!(allocator<i8>));
+                add_str(t_2.p(), c"CFI:".as_ptr(), {
+                    *t.p() = string::with_t(comment, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -542,7 +554,7 @@ impl AssemblerBase {
     pub const DEFAULT_BUFFER_SIZE: i32 = 4 * KB;
 
     #[inline]
-    pub unsafe fn js_dispatch_handles(this: *const Self) -> *const VectorJSDispatchHandlePairAllocator {
+    pub unsafe fn js_dispatch_handles(this: *const Self) -> *const VectorJSDispatchHandle {
         &raw const (*this).js_dispatch_handles
     }
 
@@ -600,14 +612,7 @@ impl CpuFeatureScope {
     pub unsafe fn new(assembler: *mut AssemblerBase, f: CpuFeature) -> Self { Self { _empty: 0 } }
 }
 
-pub trait New<T, U>: Sized {
-    unsafe fn new(sg: *mut T, predecessor_count: U) -> Self;
-}
-
-impl New<AssemblerBase, CpuFeature> for CpuFeatureScope {
-    #[inline(always)]
-    unsafe fn new(assembler: *mut AssemblerBase, f: CpuFeature) -> Self { CpuFeatureScope::new(assembler, f) }
-}
+rt::forward!(CpuFeatureScope as NewWithSg<AssemblerBase, CpuFeature>: new(assembler: *mut AssemblerBase, f: CpuFeature) -> Self = Self::new);
 
 impl AssemblerOptions {
     // The original source code covered by the above license above has been
@@ -621,7 +626,7 @@ impl AssemblerOptions {
         options.record_reloc_info_for_serialization = serializer;
         options.enable_root_relative_access = !serializer && !generating_embedded_builtin;
         options.generating_embedded_builtin = generating_embedded_builtin;
-        options.code_range_base = Heap::code_range_base(Isolate::heap(isolate));
+        options.code_range_base = Heap::code_range_base(Isolate::heap_mut(isolate));
         // Serialization of NEAR_BUILTIN_ENTRY reloc infos is not supported yet.
         let short_builtin_calls = Isolate::is_short_builtin_calls_enabled(isolate)
             && !generating_embedded_builtin
@@ -642,17 +647,24 @@ pub struct DefaultAssemblerBuffer {
 }
 
 impl DefaultAssemblerBuffer {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DefaultAssemblerBufferVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const DEFAULT_ASSEMBLER_BUFFER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEFAULT_ASSEMBLER_BUFFER_VTABLE);
         <UniqueArray<u8>>::destroy(&raw mut (*this).buffer);
         AssemblerBuffer::destroy(this as *mut AssemblerBuffer);
     }
+}
 
+rt::forward!(DefaultAssemblerBuffer as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl DefaultAssemblerBuffer {
     #[inline]
     pub unsafe fn new(size: i32) -> Self {
         let mut this = Self { base: AssemblerBuffer::new(), buffer: rt::room!(UniqueArray<u8>) };
-        this.base.vptr = &raw const DEFAULT_ASSEMBLER_BUFFER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(DEFAULT_ASSEMBLER_BUFFER_VTABLE);
         <UniqueArray<u8>>::new_for_overwrite(
             &raw mut this.buffer,
             AssemblerBase::MINIMAL_BUFFER_SIZE.max(size) as usize,
@@ -667,10 +679,11 @@ impl DefaultAssemblerBuffer {
     pub unsafe fn size(this: *const Self) -> i32 { <UniqueArray<u8>>::size(&raw const (*this).buffer) as i32 }
 
     #[inline]
-    pub unsafe fn grow(this: *mut Self, new_size: i32) -> UniquePtrAssemblerBuffer {
-        UniquePtrAssemblerBuffer::from_unique_ptr::<UniquePtrDefaultAssemblerBuffer, Self>(
-            &mut rt::scoped(make_unique::<Self>(Self::new(new_size))).0,
-        )
+    pub unsafe fn grow(this: *mut Self, new_size: i32) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>> {
+        unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::from_unique_ptr::<
+            unique_ptr<Self, default_delete<Self>>,
+            Self,
+        >(&mut rt::scoped(make_unique::<Self, unique_ptr<Self, default_delete<Self>>>(Self::new(new_size))).0)
     }
 }
 
@@ -681,7 +694,8 @@ pub struct DefaultAssemblerBufferVtable {
     pub delete: unsafe fn(*mut DefaultAssemblerBuffer),
     pub start: unsafe fn(*const DefaultAssemblerBuffer) -> *mut u8,
     pub size: unsafe fn(*const DefaultAssemblerBuffer) -> i32,
-    pub grow: unsafe fn(*mut DefaultAssemblerBuffer, i32) -> UniquePtrAssemblerBuffer,
+    pub grow:
+        unsafe fn(*mut DefaultAssemblerBuffer, i32) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
 }
 
 pub static DEFAULT_ASSEMBLER_BUFFER_VTABLE: rt::Const<(rt::VTable<DefaultAssemblerBufferVtable>,)> =
@@ -709,13 +723,22 @@ pub struct ExternalAssemblerBufferImpl {
 }
 
 impl ExternalAssemblerBufferImpl {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const ExternalAssemblerBufferImplVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { AssemblerBuffer::destroy(this as *mut AssemblerBuffer); }
+}
 
+rt::forward!(ExternalAssemblerBufferImpl as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ExternalAssemblerBufferImpl {
     #[inline]
     pub unsafe fn new(start: *mut u8, size: i32) -> Self {
         let mut this = Self { base: AssemblerBuffer::new(), start, size };
-        this.base.vptr = &raw const EXTERNAL_ASSEMBLER_BUFFER_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EXTERNAL_ASSEMBLER_BUFFER_IMPL_VTABLE);
         this
     }
 
@@ -726,7 +749,7 @@ impl ExternalAssemblerBufferImpl {
     pub unsafe fn size(this: *const Self) -> i32 { (*this).size }
 
     #[inline]
-    pub unsafe fn grow(this: *mut Self, new_size: i32) -> UniquePtrAssemblerBuffer {
+    pub unsafe fn grow(this: *mut Self, new_size: i32) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>> {
         fatal!(c"Cannot grow external assembler buffer")
     }
 }
@@ -738,7 +761,10 @@ pub struct ExternalAssemblerBufferImplVtable {
     pub delete: unsafe fn(*mut ExternalAssemblerBufferImpl),
     pub start: unsafe fn(*const ExternalAssemblerBufferImpl) -> *mut u8,
     pub size: unsafe fn(*const ExternalAssemblerBufferImpl) -> i32,
-    pub grow: unsafe fn(*mut ExternalAssemblerBufferImpl, i32) -> UniquePtrAssemblerBuffer,
+    pub grow: unsafe fn(
+        *mut ExternalAssemblerBufferImpl,
+        i32,
+    ) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
 }
 
 pub static EXTERNAL_ASSEMBLER_BUFFER_IMPL_VTABLE: rt::Const<(rt::VTable<ExternalAssemblerBufferImplVtable>,)> =
@@ -779,54 +805,68 @@ impl ExternalAssemblerBufferImpl {
     }
 }
 
-pub unsafe fn external_assembler_buffer(start: *mut rt::c_void, size: i32) -> UniquePtrAssemblerBuffer {
-    UniquePtrAssemblerBuffer::from_unique_ptr::<UniquePtrExternalAssemblerBufferImpl, ExternalAssemblerBufferImpl>(
-        &mut rt::scoped(make_unique_external_assembler_buffer_impl(start as *mut u8, size)).0,
-    )
+pub unsafe fn external_assembler_buffer(
+    start: *mut rt::c_void,
+    size: i32,
+) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>> {
+    unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::from_unique_ptr::<
+        unique_ptr<ExternalAssemblerBufferImpl, default_delete<ExternalAssemblerBufferImpl>>,
+        ExternalAssemblerBufferImpl,
+    >(&mut rt::scoped(make_unique_external_assembler_buffer_impl(start as *mut u8, size)).0)
 }
 
-pub unsafe fn new_assembler_buffer(size: i32) -> UniquePtrAssemblerBuffer {
-    UniquePtrAssemblerBuffer::from_unique_ptr::<UniquePtrDefaultAssemblerBuffer, DefaultAssemblerBuffer>(
-        &mut rt::scoped(make_unique::<DefaultAssemblerBuffer>(DefaultAssemblerBuffer::new(size))).0,
+pub unsafe fn new_assembler_buffer(size: i32) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>> {
+    unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::from_unique_ptr::<
+        unique_ptr<DefaultAssemblerBuffer, default_delete<DefaultAssemblerBuffer>>,
+        DefaultAssemblerBuffer,
+    >(
+        &mut rt::scoped(make_unique::<
+            DefaultAssemblerBuffer,
+            unique_ptr<DefaultAssemblerBuffer, default_delete<DefaultAssemblerBuffer>>,
+        >(DefaultAssemblerBuffer::new(size)))
+        .0,
     )
 }
 
 impl AssemblerBase {
-    pub unsafe fn construct(this: *mut Self, options: *const AssemblerOptions, mut buffer: UniquePtrAssemblerBuffer) {
+    pub unsafe fn construct(
+        this: *mut Self,
+        options: *const AssemblerOptions,
+        mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
+    ) {
         let _buffer = rt::guard(&raw mut buffer);
-        (*this).vptr = &raw const ASSEMBLER_BASE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).buffer = UniquePtrAssemblerBuffer::new_move(&raw mut buffer);
+        (*this).vptr = rt::table!(ASSEMBLER_BASE_VTABLE);
+        (*this).buffer = unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer);
         (*this).heap_number_requests = <forward_list<HeapNumberRequest>>::new();
         (*this).code_comments_writer = CodeCommentsWriter::new();
         (*this).code_targets = VectorCode::new();
-        (*this).embedded_objects = VectorHeapObjectHandleAllocator::new();
+        (*this).embedded_objects = VectorHeapObjectHandle::new();
         (*this).embedded_objects_map = UnorderedMapUsizeHeapObject::new();
-        (*this).js_dispatch_handles = VectorJSDispatchHandlePairAllocator::new();
+        (*this).js_dispatch_handles = VectorJSDispatchHandle::new();
         (*this).options = *options;
         (*this).enabled_cpu_features = 0;
         (*this).predictable_code_size = false;
         (*this).constant_pool_available = false;
         (*this).jump_optimization_info = std::ptr::null_mut::<JumpOptimizationInfo>();
         if !(*this).buffer.to_bool() {
-            UniquePtrAssemblerBuffer::assign_move::<(), ()>(
+            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::assign_move::<(), (), ()>(
                 &raw mut (*this).buffer,
                 &mut rt::scoped(new_assembler_buffer(Self::DEFAULT_BUFFER_SIZE)).0,
             );
         }
-        let object = (*this).buffer.arrow() as *const AssemblerBuffer;
-        (*this).buffer_start = ((**(object as *const *const AssemblerBufferVtable)).start)(object);
+        (*this).buffer_start = AssemblerBuffer::start((*this).buffer.arrow());
         (*this).pc = (*this).buffer_start;
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const ASSEMBLER_BASE_VTABLE.0.0.slots as *const rt::Table;
-        VectorJSDispatchHandlePairAllocator::destroy(&raw mut (*this).js_dispatch_handles);
+        (*this).vptr = rt::table!(ASSEMBLER_BASE_VTABLE);
+        VectorJSDispatchHandle::destroy(&raw mut (*this).js_dispatch_handles);
         UnorderedMapUsizeHeapObject::destroy(&raw mut (*this).embedded_objects_map);
-        VectorHeapObjectHandleAllocator::destroy(&raw mut (*this).embedded_objects);
+        VectorHeapObjectHandle::destroy(&raw mut (*this).embedded_objects);
         VectorCode::destroy(&raw mut (*this).code_targets);
         CodeCommentsWriter::destroy(&raw mut (*this).code_comments_writer);
         <forward_list<HeapNumberRequest>>::destroy(&raw mut (*this).heap_number_requests);
-        UniquePtrAssemblerBuffer::destroy::<(), (), ()>(&raw mut (*this).buffer);
+        unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::destroy::<(), (), ()>(&raw mut (*this).buffer);
     }
 
     pub unsafe fn compute_new_buffer_size(this: *mut Self, strategy: BufferGrowthStrategy) -> i32 {
@@ -851,7 +891,7 @@ impl AssemblerBase {
         rt::object!(os = StdoutStream::construct());
         Disassembler::decode(
             isolate,
-            os as *mut basic_ostream,
+            os as *mut ostream,
             (*this).buffer_start,
             (*this).pc,
             CodeReference::new(),
@@ -867,7 +907,7 @@ pub static SUPPORTS_SIMD_128: rt::Global<bool> = rt::Global::new(false);
 
 pub static SUPPORTS_CETSS: rt::Global<bool> = rt::Global::new(false);
 
-pub static CPU_FEATURES_SUPPORTED: rt::Global<EnumSet<CpuFeature, u32>> = rt::Global::zeroed();
+pub static CPU_FEATURES_SUPPORTED: rt::Global<CpuFeatureSet> = rt::Global::zeroed();
 
 pub static ICACHE_LINE_SIZE: rt::Global<u32> = rt::Global::new(0);
 
@@ -933,42 +973,39 @@ impl AssemblerBase {
         // behavior when NaN is used as a key (where the uint64_t are just bitcasts
         // from the doubles).
         rt::scoped!(FlatHashMapHeapNumber, previous_requests = FlatHashMapHeapNumber::new());
-        let mut begin = <forward_list<HeapNumberRequest>>::begin(&raw mut (*this).heap_number_requests);
-        let end = <forward_list<HeapNumberRequest>>::end(&raw mut (*this).heap_number_requests);
+        let mut begin = <forward_list<HeapNumberRequest>>::begin_mut(&raw mut (*this).heap_number_requests);
+        let end = <forward_list<HeapNumberRequest>>::end_mut(&raw mut (*this).heap_number_requests);
         while crate::lib::forward_list::ne::<HeapNumberRequest>(begin, end) {
             let request =
                 __forward_list_iterator::<*mut __forward_list_node<HeapNumberRequest>>::deref(&raw const begin);
             let object: Handle<HeapNumber>;
-            if (*V8_FLAGS.p()).deduplicate_heap_number_requests.to_bool() {
+            if V8_FLAGS.deduplicate_heap_number_requests.to_bool() {
                 let cache_key = bit_cast::<f64, usize>(&(*request).heap_number());
-                let it = raw_hash_set::<FlatHashMapPolicyHeapNumber>::find::<
+                let it = raw_hash_set_2::<FlatHashMapPolicy<usize, Handle<HeapNumber>>>::find_mut::<
                     usize,
-                    MapSlotTypeHeapNumber,
+                    map_slot_type<usize, Handle<HeapNumber>>,
                     (),
                     (),
                     Hash<usize>,
                 >(&raw mut previous_requests.base.base, &raw const cache_key);
-                if crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::ne::<
-                    FlatHashMapPolicyHeapNumber,
-                    MapSlotTypeHeapNumber,
+                if raw_hash_set::ne::<
+                    FlatHashMapPolicy<usize, Handle<HeapNumber>>,
+                    map_slot_type<usize, Handle<HeapNumber>>,
                 >(
                     &raw const it,
-                    &raw_hash_set::<FlatHashMapPolicyHeapNumber>::end::<MapSlotTypeHeapNumber>(
-                        &raw mut previous_requests.base.base,
-                    ),
+                    &raw_hash_set_2::<FlatHashMapPolicy<usize, Handle<HeapNumber>>>::end_mut::<
+                        map_slot_type<usize, Handle<HeapNumber>>,
+                    >(&raw mut previous_requests.base.base),
                 ) {
-                    object = (*raw_hash_set_iterator::<FlatHashMapPolicyHeapNumber, MapSlotTypeHeapNumber>::arrow(
-                        &raw const it,
-                    ))
-                    .second;
+                    object = (*RawHashSetIteratorUsizeFlatHashMapPolicyHeapNumber::arrow(&raw const it)).second;
                 } else {
                     object = FactoryBase::<LocalFactory>::new_heap_number_old(
                         LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                         (*request).heap_number(),
                     );
-                    raw_hash_set::<FlatHashMapPolicyHeapNumber>::insert_usize(
+                    raw_hash_set_2::<FlatHashMapPolicy<usize, Handle<HeapNumber>>>::insert(
                         &raw mut previous_requests.base.base,
-                        PairUsizeConstHeapNumber::with_u1(cache_key, object),
+                        pair::<usize, Handle<HeapNumber>>::with_u1(cache_key, object),
                     );
                 }
             } else {
@@ -989,49 +1026,46 @@ impl AssemblerBase {
         let current = VectorCode::size(&raw const (*this).code_targets) as i32;
         if current > 0
             && !target.base.is_null()
-            && (*VectorCode::back(&raw mut (*this).code_targets)).base.address() == target.base.address()
+            && (*VectorCode::back_mut(&raw mut (*this).code_targets)).base.address() == target.base.address()
         {
             // Optimization if we keep jumping to the same code target.
             current - 1
         } else {
-            VectorCode::push_back(&raw mut (*this).code_targets, target);
+            VectorCode::push_back_copy(&raw mut (*this).code_targets, target);
             current
         }
     }
 
     pub unsafe fn get_code_target(this: *const Self, code_target_index: isize) -> Handle<Code> {
-        *VectorCode::index_const(&raw const (*this).code_targets, code_target_index as usize)
+        *VectorCode::index(&raw const (*this).code_targets, code_target_index as usize)
     }
 
     pub unsafe fn add_embedded_object(this: *mut Self, object: Handle<HeapObject>) -> usize {
-        let current = VectorHeapObjectHandleAllocator::size(&raw const (*this).embedded_objects);
+        let current = VectorHeapObjectHandle::size(&raw const (*this).embedded_objects);
         // Do not deduplicate invalid handles, they are to heap object requests.
         if !object.base.is_null() {
-            let entry = UnorderedMapUsizeHeapObject::find(&raw mut (*this).embedded_objects_map, &raw const object);
+            let entry = UnorderedMapUsizeHeapObject::find_mut(&raw mut (*this).embedded_objects_map, &raw const object);
             if !eq::<Handle<HeapObject>, usize>(
                 entry,
-                UnorderedMapUsizeHeapObject::end(&raw mut (*this).embedded_objects_map),
+                UnorderedMapUsizeHeapObject::end_mut(&raw mut (*this).embedded_objects_map),
             ) {
                 return (*entry.arrow()).second;
             }
-            *UnorderedMapUsizeHeapObject::index(&raw mut (*this).embedded_objects_map, &raw const object) = current;
+            *UnorderedMapUsizeHeapObject::index_copy_4(&raw mut (*this).embedded_objects_map, &raw const object) =
+                current;
         }
-        VectorHeapObjectHandleAllocator::push_back(&raw mut (*this).embedded_objects, object);
+        VectorHeapObjectHandle::push_back_copy(&raw mut (*this).embedded_objects, object);
         current
     }
 
     pub unsafe fn get_embedded_object(this: *const Self, index: usize) -> Handle<HeapObject> {
-        *VectorHeapObjectHandleAllocator::index_const(&raw const (*this).embedded_objects, index)
+        *VectorHeapObjectHandle::index(&raw const (*this).embedded_objects, index)
     }
 
-    pub unsafe fn record_js_dispatch_handle(
-        this: *mut Self,
-        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-        argument_count: u16,
-    ) {
-        VectorJSDispatchHandlePairAllocator::push_back_move_move(
+    pub unsafe fn record_js_dispatch_handle(this: *mut Self, handle: JSDispatchHandle, argument_count: u16) {
+        VectorJSDispatchHandle::push_back_move(
             &raw mut (*this).js_dispatch_handles,
-            PairJSDispatchHandleStrongAlias::with_u1(handle, argument_count),
+            pair::<JSDispatchHandle, u16>::with_u1(handle, argument_count),
         );
     }
 }

@@ -4,10 +4,11 @@
 //
 // From src/base/flags.h
 
-use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseWaitState, AtomicU8};
+use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::flags::{
-    Flags, FlagsBytecodeGraphBuilderFlag, FlagsIsolateExecutionModeFlag, FlagsPropertyHandlerFlags, bitand,
+    BytecodeGraphBuilderFlags, CheckMapsFlags, DefineKeyedOwnPropertyFlags, DefineKeyedOwnPropertyInLiteralFlags,
+    Flags, FlagsIsolateExecutionModeFlag, GCFlags, IsolateMarkingFlags, ParseFunctionFlags, bitand,
 };
 use crate::src::builtins::builtins::JSBuiltinStateFlag;
 use crate::src::codegen::interface_descriptors::CallInterfaceDescriptorDataFlag;
@@ -32,19 +33,19 @@ use crate::src::parsing::parser_base::ParseFunctionFlag;
 
 impl FlagsIsolateExecutionModeFlag {
     #[inline]
-    pub unsafe fn new_isolate_execution_mode_flag() -> Self {
-        Self { mask: AtomicU8::from_d(0), _of: std::marker::PhantomData }
+    pub unsafe fn new() -> Self {
+        Self { mask: atomic::<u8, AtomicBaseTrue<u8>>::from_d(0), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_flag_isolate_execution_mode_flag(flag: IsolateExecutionModeFlag) -> Self {
-        Self { mask: AtomicU8::from_d(flag as u8), _of: std::marker::PhantomData }
+        Self { mask: atomic::<u8, AtomicBaseTrue<u8>>::from_d(flag as u8), _of: std::marker::PhantomData }
     }
 
     /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn construct(this: *mut Self, flags: initializer_list<IsolateExecutionModeFlag>) {
-        *this = Self::new_isolate_execution_mode_flag();
+        *this = Self::new();
         for flag in rt::values(flags.begin(), flags.end()) {
             AtomicBaseTrue::<u8>::bitor_assign(&raw mut (*this).mask as *mut AtomicBaseTrue<u8>, flag as u8);
         }
@@ -52,7 +53,7 @@ impl FlagsIsolateExecutionModeFlag {
 
     #[inline]
     pub unsafe fn with_mask_isolate_execution_mode_flag(mask: u8) -> Self {
-        Self { mask: AtomicU8::from_d(mask), _of: std::marker::PhantomData }
+        Self { mask: atomic::<u8, AtomicBaseTrue<u8>>::from_d(mask), _of: std::marker::PhantomData }
     }
 
     /// Sets or clears given flag.
@@ -69,50 +70,56 @@ impl FlagsIsolateExecutionModeFlag {
     #[inline]
     pub unsafe fn set_2(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
         if value {
-            return Self::bitor_assign_isolate_execution_mode_flag(this, flags);
+            return Self::bitor_assign_2(this, flags);
         }
         {
             let mut t = rt::room!(Self);
-            Self::bitnot_isolate_execution_mode_flag(&raw mut t, flags);
-            Self::bitand_assign_flags_isolate_execution_mode_flag(this, &raw mut t)
+            Self::bitnot(&raw mut t, flags);
+            Self::bitand_assign_flags(this, &raw mut t)
         }
     }
 
     #[inline]
-    pub unsafe fn bitand_assign_flags_isolate_execution_mode_flag(this: *mut Self, flags: *const Self) -> *mut Self {
+    pub unsafe fn bitand_assign_flags(this: *mut Self, flags: *const Self) -> *mut Self {
         AtomicBaseTrue::<u8>::bitand_assign(
             &raw mut (*this).mask as *mut AtomicBaseTrue<u8>,
-            AtomicBaseWaitState::to_u8(&raw const (*flags).mask as *const AtomicBaseWaitState),
+            __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::to_u8(
+                &raw const (*flags).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>,
+            ),
         );
         this
     }
 
     #[inline]
-    pub unsafe fn bitor_assign_isolate_execution_mode_flag(this: *mut Self, flags: *const Self) -> *mut Self {
+    pub unsafe fn bitor_assign_2(this: *mut Self, flags: *const Self) -> *mut Self {
         AtomicBaseTrue::<u8>::bitor_assign(
             &raw mut (*this).mask as *mut AtomicBaseTrue<u8>,
-            AtomicBaseWaitState::to_u8(&raw const (*flags).mask as *const AtomicBaseWaitState),
+            __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::to_u8(
+                &raw const (*flags).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>,
+            ),
         );
         this
     }
 
     #[inline]
-    pub unsafe fn bitnot_isolate_execution_mode_flag(ret: *mut Self, this: *const Self) {
-        *ret = Self::with_mask_isolate_execution_mode_flag(!AtomicBaseWaitState::to_u8(
-            &raw const (*this).mask as *const AtomicBaseWaitState,
+    pub unsafe fn bitnot(ret: *mut Self, this: *const Self) {
+        *ret = Self::with_mask_isolate_execution_mode_flag(!__atomic_base::<u8, __cxx_atomic_base_impl<u8>>::to_u8(
+            &raw const (*this).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>,
         ));
     }
 
     /// NOLINTNEXTLINE
     #[inline]
-    pub unsafe fn to_u8_isolate_execution_mode_flag(this: *const Self) -> u8 {
-        AtomicBaseWaitState::to_u8(&raw const (*this).mask as *const AtomicBaseWaitState)
+    pub unsafe fn to_u8(this: *const Self) -> u8 {
+        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::to_u8(
+            &raw const (*this).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>,
+        )
     }
 }
 
 impl Flags<MemoryChunkFlag, usize> {
     #[inline]
-    pub unsafe fn new_memory_chunk_flag() -> Self { Self { mask: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { mask: 0, _of: std::marker::PhantomData } }
 
     #[inline]
     pub unsafe fn from_flag_memory_chunk_flag(flag: MemoryChunkFlag) -> Self {
@@ -120,27 +127,25 @@ impl Flags<MemoryChunkFlag, usize> {
     }
 
     #[inline]
-    pub unsafe fn eq_memory_chunk_flag(self, flags: Self) -> bool { self.mask == flags.mask }
+    pub unsafe fn eq(self, flags: Self) -> bool { self.mask == flags.mask }
 
     #[inline]
-    pub unsafe fn without(this: *const Self, flags: Self) -> Self {
-        bitand_memory_chunk_flag(*this, flags.bitnot_memory_chunk_flag())
-    }
+    pub unsafe fn without(this: *const Self, flags: Self) -> Self { bitand_memory_chunk_flag(*this, flags.bitnot()) }
 
     #[inline]
-    pub unsafe fn bitand_assign_flags_memory_chunk_flag(this: *mut Self, flags: Self) -> *mut Self {
+    pub unsafe fn bitand_assign_flags(this: *mut Self, flags: Self) -> *mut Self {
         (*this).mask &= flags.mask;
         this
     }
 
     #[inline]
-    pub unsafe fn bitor_assign_memory_chunk_flag(this: *mut Self, flags: Self) -> *mut Self {
+    pub unsafe fn bitor_assign_2(this: *mut Self, flags: Self) -> *mut Self {
         (*this).mask |= flags.mask;
         this
     }
 
     #[inline]
-    pub unsafe fn bitnot_memory_chunk_flag(self) -> Self { Self::with_mask(!self.mask) }
+    pub unsafe fn bitnot(self) -> Self { Self::with_mask(!self.mask) }
 
     #[inline]
     pub unsafe fn to_usize(self) -> usize { self.mask }
@@ -174,17 +179,17 @@ impl Flags<GarbageCollectionFlagValues, u8> {
     }
 
     #[inline]
-    pub unsafe fn eq_3(self, flag: GarbageCollectionFlagValues) -> bool { self.mask as i32 == flag as i32 }
+    pub unsafe fn eq_2(self, flag: GarbageCollectionFlagValues) -> bool { self.mask as i32 == flag as i32 }
 }
 
-impl Flags<DefineKeyedOwnPropertyFlag, i32> {
+impl DefineKeyedOwnPropertyFlags {
     #[inline]
     pub unsafe fn from_flag_define_keyed_own_property_flag(flag: DefineKeyedOwnPropertyFlag) -> Self {
         Self { mask: flag as i32, _of: std::marker::PhantomData }
     }
 }
 
-impl Flags<DefineKeyedOwnPropertyInLiteralFlag, i32> {
+impl DefineKeyedOwnPropertyInLiteralFlags {
     #[inline]
     pub unsafe fn from_flag_define_keyed_own_property_in_literal_flag(
         flag: DefineKeyedOwnPropertyInLiteralFlag,
@@ -193,26 +198,26 @@ impl Flags<DefineKeyedOwnPropertyInLiteralFlag, i32> {
     }
 }
 
-impl Flags<GCFlag, u8> {
+impl GCFlags {
     #[inline]
     pub unsafe fn from_flag_gc_flag(flag: GCFlag) -> Self { Self { mask: flag as u8, _of: std::marker::PhantomData } }
 }
 
-impl Flags<IsolateMarkingFlag, u8> {
+impl IsolateMarkingFlags {
     #[inline]
     pub unsafe fn from_flag_isolate_marking_flag(flag: IsolateMarkingFlag) -> Self {
         Self { mask: flag as u8, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn eq_3(self, flag: IsolateMarkingFlag) -> bool { self.mask as i32 == flag as i32 }
+    pub unsafe fn eq_2(self, flag: IsolateMarkingFlag) -> bool { self.mask as i32 == flag as i32 }
 
     #[inline]
     pub unsafe fn set_2(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
         if value {
-            return Self::bitor_assign_3(this, *flags);
+            return Self::bitor_assign_2(this, *flags);
         }
-        Self::bitand_assign_flags_2(this, (*flags).bitnot_2())
+        Self::bitand_assign_flags(this, (*flags).bitnot())
     }
 
     #[inline]
@@ -226,14 +231,14 @@ impl Flags<JSRegExpFlag, u32> {
     }
 }
 
-impl Flags<ParseFunctionFlag, u8> {
+impl ParseFunctionFlags {
     #[inline]
     pub unsafe fn from_flag_parse_function_flag(flag: ParseFunctionFlag) -> Self {
         Self { mask: flag as u8, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn eq_3(self, flag: ParseFunctionFlag) -> bool { self.mask as i32 == flag as i32 }
+    pub unsafe fn eq_2(self, flag: ParseFunctionFlag) -> bool { self.mask as i32 == flag as i32 }
 }
 
 impl Flags<Utf8EncodingFlag, i32> {
@@ -250,7 +255,7 @@ impl Flags<CallDescriptorFlag, u32> {
     }
 }
 
-impl Flags<CheckMapsFlag, u8> {
+impl CheckMapsFlags {
     #[inline]
     pub unsafe fn from_flag_check_maps_flag(flag: CheckMapsFlag) -> Self {
         Self { mask: flag as u8, _of: std::marker::PhantomData }
@@ -285,7 +290,7 @@ impl Flags<OperatorProperty, u8> {
     }
 
     #[inline]
-    pub unsafe fn eq_3(self, flag: OperatorProperty) -> bool { self.mask as i32 == flag as i32 }
+    pub unsafe fn eq_2(self, flag: OperatorProperty) -> bool { self.mask as i32 == flag as i32 }
 }
 
 impl Flags<SchedulerFlag, u32> {
@@ -302,25 +307,25 @@ impl Flags<TyperFlag, u8> {
     }
 }
 
-impl FlagsPropertyHandlerFlags {
+impl Flags<i32, i32, i32> {
     #[inline]
-    pub unsafe fn eq_flag(self, flags: Self) -> bool { self.mask == flags.mask }
+    pub unsafe fn eq(self, flags: Self) -> bool { self.mask == flags.mask }
 
     #[inline]
-    pub unsafe fn ne(self, flags: Self) -> bool { !self.eq_flag(flags) }
+    pub unsafe fn ne(self, flags: Self) -> bool { !self.eq(flags) }
 
     #[inline]
     pub unsafe fn set_2(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
         if value {
-            return Self::bitor_assign_4(this, *flags);
+            return Self::bitor_assign_2(this, *flags);
         }
-        Self::bitand_assign_flags_3(this, (*flags).bitnot_3())
+        Self::bitand_assign_flags(this, (*flags).bitnot())
     }
 }
 
-impl FlagsBytecodeGraphBuilderFlag {
+impl BytecodeGraphBuilderFlags {
     #[inline]
-    pub unsafe fn without(this: *const Self, flags: Self) -> Self { bitand::<CheckBoundsFlag>(*this, flags.bitnot_2()) }
+    pub unsafe fn without(this: *const Self, flags: Self) -> Self { bitand::<CheckBoundsFlag>(*this, flags.bitnot()) }
 }
 
 #[inline]
@@ -341,8 +346,11 @@ pub unsafe fn bitand_isolate_execution_mode_flag(
     flags2: *const FlagsIsolateExecutionModeFlag,
 ) {
     *ret = FlagsIsolateExecutionModeFlag::with_mask_isolate_execution_mode_flag(
-        AtomicBaseWaitState::to_u8(&raw const (*flags1).mask as *const AtomicBaseWaitState)
-            & AtomicBaseWaitState::to_u8(&raw const (*flags2).mask as *const AtomicBaseWaitState),
+        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::to_u8(
+            &raw const (*flags1).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>,
+        ) & __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::to_u8(
+            &raw const (*flags2).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>,
+        ),
     );
 }
 

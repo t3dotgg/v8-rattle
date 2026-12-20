@@ -8,19 +8,20 @@ use crate::include::v8_internal::KB;
 use crate::include::v8_isolate::IsolateScope;
 use crate::lib::memory::{
     UniquePtrHeapAllocatorTestBackgroundLightRetryAtHeapLimitTest, UniquePtrHeapAllocatorTestTryResizeLargeObjectTest,
-    UniquePtrPersistentHandles, allocator, make_unique,
+    allocator, default_delete, make_unique, unique_ptr,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::platform::platform::{PreventNonDefaultParameters, Stack, Thread, ThreadOptions};
 use crate::src::common::globals::{
-    AllocationAlignment, AllocationHint, AllocationType, MAX_REGULAR_HEAP_OBJECT_SIZE, ThreadKind,
+    AllocationAlignment, AllocationHint, AllocationType, HeapObjectReferenceType, MAX_REGULAR_HEAP_OBJECT_SIZE,
+    ThreadKind,
 };
 use crate::src::common::ptr_compr::MainCage;
-use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::Call_2;
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::local_isolate::LocalIsolate;
+use crate::src::execution::local_isolate::{Call, LocalIsolate};
 use crate::src::handles::handles::HandleScope;
+use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::heap::allocation_result::AllocationOrigin;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -34,19 +35,20 @@ use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::slots::memset_tagged_slot_base;
-use crate::src::objects::tagged::TaggedMaybeObject;
+use crate::src::objects::tagged::TaggedUnion;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_object_undefined;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
 use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
+    CountersMode, InternalTestWithIsolate, TestWithIsolate, TestWithPlatform, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithIsolate, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -64,7 +66,7 @@ impl LightRetryBackgroundThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"LightRetryBackgroundThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const LIGHT_RETRY_BACKGROUND_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LIGHT_RETRY_BACKGROUND_THREAD_VTABLE);
         (*this).heap = heap;
     }
 
@@ -74,7 +76,9 @@ impl LightRetryBackgroundThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                UniquePtrPersistentHandles::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
+                    std::ptr::null_mut::<rt::c_void>()
+                ),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
@@ -125,20 +129,19 @@ pub static LIGHT_RETRY_BACKGROUND_THREAD_VTABLE: rt::Const<(rt::VTable<LightRetr
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapAllocatorTestBackgroundLightRetryAtHeapLimitTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl HeapAllocatorTestBackgroundLightRetryAtHeapLimitTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let i_isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
-        let heap = Isolate::heap(i_isolate);
-        let _isolate_scope = rt::scoped(IsolateScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let i_isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+        let heap = Isolate::heap_mut(i_isolate);
+        let _isolate_scope = rt::scoped(IsolateScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let initial_max_old_generation_size = HeapLimits::max_old_generation_size(Heap::limits(heap));
         HeapLimits::set_maximum_sizes(Heap::limits(heap), 0, 0);
         check!(!Heap::can_expand_old_generation(heap, 0), c"!heap->CanExpandOldGeneration(0)");
@@ -158,44 +161,39 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapAllocatorTestBackgroundLightRetryAtHeapLimitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HeapAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BackgroundLightRetryAtHeapLimit".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/heap-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    44,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/heap-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                44,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/heap-allocator-unittest.cc".as_ptr(),
                 44,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/heap-allocator-unittest.cc".as_ptr(),
                 44,
             ),
-            UniquePtrHeapAllocatorTestBackgroundLightRetryAtHeapLimitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTest>>(TestFactoryImplVtable::<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTest>::new_heap_allocator_test_background_light_retry_at_heap_limit_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHeapAllocatorTestBackgroundLightRetryAtHeapLimitTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTest>,
+                    UniquePtrHeapAllocatorTestBackgroundLightRetryAtHeapLimitTest,
+                >(TestFactoryImpl::<
+                    HeapAllocatorTestBackgroundLightRetryAtHeapLimitTest,
+                >::new_heap_allocator_test_background_light_retry_at_heap_limit_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -220,26 +218,17 @@ impl HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure {
 impl HeapAllocatorTestBackgroundLightRetryAtHeapLimitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const HEAP_ALLOCATOR_TEST_BACKGROUND_LIGHT_RETRY_AT_HEAP_LIMIT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(HEAP_ALLOCATOR_TEST_BACKGROUND_LIGHT_RETRY_AT_HEAP_LIMIT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -274,19 +263,12 @@ pub static HEAP_ALLOCATOR_TEST_BACKGROUND_LIGHT_RETRY_AT_HEAP_LIMIT_TEST_VTABLE:
     },
 },));
 
-impl Call_2 for HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure::call(this)
-    }
-}
+rt::forward!(HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure as Call: call(this: *const Self) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapAllocatorTestTryResizeLargeObjectTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl HeapAllocatorTestTryResizeLargeObjectTest {
@@ -294,13 +276,14 @@ impl HeapAllocatorTestTryResizeLargeObjectTest {
         if !true {
             return;
         }
-        let i_isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let i_isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let allocator = LocalHeap::allocator(Isolate::main_thread_local_heap(i_isolate));
-        let _isolate_scope = rt::scoped(IsolateScope::new(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        ));
+        let _isolate_scope = rt::scoped(IsolateScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        )));
         let _scope = rt::scoped(HandleScope::new(i_isolate));
         let initial_elements = (64 * KB) as u32;
         let resized_elements: u32 = 2 * (64 * KB) as u32;
@@ -317,17 +300,9 @@ impl HeapAllocatorTestTryResizeLargeObjectTest {
                 array.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i + 1,
             );
-            memset_tagged_slot_base::<CompressedObjectSlot>(
-                <TaggedArrayBase<FixedArray, Object>>::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
-                    array.deref().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                )
-                .base,
-                TaggedMaybeObject::from_tagged_read_only::<Undefined>(roots.undefined_value()),
-                1,
-            );
+            memset_tagged_slot_base::<CompressedObjectSlot>(<TaggedArrayBase<FixedArray, Object>>::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(array.deref().arrow() as *const TaggedArrayBase<FixedArray, Object>, i).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(roots.undefined_value()), 1);
             if i % 20_000 == 0 {
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::invoke_minor_gc(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, std::ptr::null_mut::<Isolate>());
+                TestWithIsolate::invoke_minor_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
             }
         }
         let _cmp = cmp_eq_impl_object_undefined(
@@ -362,7 +337,7 @@ impl HeapAllocatorTestTryResizeLargeObjectTest {
             ),
         );
         rt::check!(_cmp, v8_fatal, c"roots.undefined_value() == array->get(kResizedElements - 1)");
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::invoke_major_gc(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, std::ptr::null_mut::<Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
     }
 }
 
@@ -370,70 +345,23 @@ pub static HEAP_ALLOCATOR_TEST_TRY_RESIZE_LARGE_OBJECT_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_heap_allocator_test_try_resize_large_object_test_test_info() {
     *HEAP_ALLOCATOR_TEST_TRY_RESIZE_LARGE_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapAllocatorTestTryResizeLargeObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryResizeLargeObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/heap-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    63,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/heap-allocator-unittest.cc".as_ptr(),
-                63,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/heap-allocator-unittest.cc".as_ptr(),
-                63,
-            ),
-            UniquePtrHeapAllocatorTestTryResizeLargeObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapAllocatorTestTryResizeLargeObjectTest>>(TestFactoryImplVtable::<HeapAllocatorTestTryResizeLargeObjectTest>::new_heap_allocator_test_try_resize_large_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryResizeLargeObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/heap-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 63)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/heap-allocator-unittest.cc".as_ptr(), 63), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/heap-allocator-unittest.cc".as_ptr(), 63), UniquePtrHeapAllocatorTestTryResizeLargeObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapAllocatorTestTryResizeLargeObjectTest>, UniquePtrHeapAllocatorTestTryResizeLargeObjectTest>(TestFactoryImpl::<HeapAllocatorTestTryResizeLargeObjectTest>::new_heap_allocator_test_try_resize_large_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl HeapAllocatorTestTryResizeLargeObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const HEAP_ALLOCATOR_TEST_TRY_RESIZE_LARGE_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(HEAP_ALLOCATOR_TEST_TRY_RESIZE_LARGE_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }

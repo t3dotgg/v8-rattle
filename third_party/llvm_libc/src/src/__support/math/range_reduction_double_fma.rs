@@ -9,7 +9,7 @@
 // From third_party/llvm-libc/src/src/__support/math/range_reduction_double_fma.h
 
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPRepImplIEEE754Binary64, FPStorage, FPType,
+    FPBits, FPRepImplIEEE754Binary64, FPStorage, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_fast2_sum, exact_mult, quick_mult_number_pair,
@@ -26,7 +26,7 @@ impl LargeRangeReduction {
     /// range_reduction_double_nofma.h.
     #[inline]
     pub unsafe fn fast(this: *mut Self, x: f64, u: *mut NumberPair) -> u32 {
-        let mut xbits = FPBitsF64::new(x);
+        let mut xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
         let x_e_m62 = xbits.base.get_biased_exponent() as i32
             - (FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS + 62);
         (*this).idx = ((x_e_m62 >> 4) + 3) as u32;
@@ -36,21 +36,21 @@ impl LargeRangeReduction {
             ((x_e_m62 & 15) + FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS + 62) as usize,
         );
         // 2^62 <= |x_reduced| < 2^(62 + 16) = 2^78
-        (*this).x_reduced = FPBitsF64::get_val(&raw const xbits);
+        (*this).x_reduced = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&raw const xbits);
         // x * c_hi = ph.hi + ph.lo exactly.
         let ph = exact_mult(
             (*this).x_reduced,
-            (*(ONE_TWENTY_EIGHT_OVER_PI.p() as *const [f64; 4]).offset((*this).idx as isize))[0],
+            (*(&raw const (*ONE_TWENTY_EIGHT_OVER_PI.p())[0]).offset((*this).idx as isize))[0],
         );
         // x * c_mid = pm.hi + pm.lo exactly.
         let pm = exact_mult(
             (*this).x_reduced,
-            (*(ONE_TWENTY_EIGHT_OVER_PI.p() as *const [f64; 4]).offset((*this).idx as isize))[1],
+            (*(&raw const (*ONE_TWENTY_EIGHT_OVER_PI.p())[0]).offset((*this).idx as isize))[1],
         );
         // x * c_lo = pl.hi + pl.lo exactly.
         let pl = exact_mult(
             (*this).x_reduced,
-            (*(ONE_TWENTY_EIGHT_OVER_PI.p() as *const [f64; 4]).offset((*this).idx as isize))[2],
+            (*(&raw const (*ONE_TWENTY_EIGHT_OVER_PI.p())[0]).offset((*this).idx as isize))[2],
         );
         // Extract integral parts and fractional parts of (ph.lo + pm.hi).
         let sum_hi = ph.lo + pm.hi;
@@ -62,7 +62,7 @@ impl LargeRangeReduction {
         // y_l = x * c_lo_2 + pl.lo
         let y_l = multiply_add(
             (*this).x_reduced,
-            (*(ONE_TWENTY_EIGHT_OVER_PI.p() as *const [f64; 4]).offset((*this).idx as isize))[3],
+            (*(&raw const (*ONE_TWENTY_EIGHT_OVER_PI.p())[0]).offset((*this).idx as isize))[3],
             (*this).y_lo,
         );
         let mut y = exact_add_fast2_sum((*this).y_hi, (*this).y_mid.hi);

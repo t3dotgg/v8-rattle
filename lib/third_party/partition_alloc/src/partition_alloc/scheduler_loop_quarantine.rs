@@ -4,7 +4,7 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/scheduler_loop_quarantine.h
 
-use crate::lib::atomic::AtomicUsize;
+use crate::lib::atomic::{AtomicBaseTrue, atomic};
 use crate::lib::third_party::partition_alloc::src::partition_alloc::bucket_lookup::BucketIndexLookup;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::internal_allocator_forward::InternalAllocator;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_alloc_base::rand_util::InsecureRandomGenerator;
@@ -62,17 +62,23 @@ impl SchedulerLoopQuarantineConfig {
     }
 }
 
+pub type QuarantineTarget = i32;
+pub mod quarantine_target {
+    pub const MIRACLE_OBJECTS: i32 = 0;
+    pub const SANITIZED_OBJECTS: i32 = 1;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerLoopQuarantineRoot {
     pub allocator_root: *mut PartitionRoot,
     /// Stats.
-    pub size_in_bytes: AtomicUsize,
+    pub size_in_bytes: atomic<usize, AtomicBaseTrue<usize>>,
     /// Number of quarantined entries
-    pub count: AtomicUsize,
-    pub cumulative_count: AtomicUsize,
-    pub cumulative_size_in_bytes: AtomicUsize,
-    pub quarantine_miss_count: AtomicUsize,
+    pub count: atomic<usize, AtomicBaseTrue<usize>>,
+    pub cumulative_count: atomic<usize, AtomicBaseTrue<usize>>,
+    pub cumulative_size_in_bytes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub quarantine_miss_count: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 /// When set to `thread_bound = true`, the branch is for single-thread use
@@ -106,7 +112,7 @@ pub struct SchedulerLoopQuarantineBranch<const QUARANTINE_TARGET: i32> {
     pub slots: vector<QuarantineSlot<QUARANTINE_TARGET>, InternalAllocator<QuarantineSlot<QUARANTINE_TARGET>>>,
     pub branch_size_in_bytes: usize,
     /// Using `std::atomic` here so that other threads can update this value.
-    pub branch_capacity_in_bytes: AtomicUsize,
+    pub branch_capacity_in_bytes: atomic<usize, AtomicBaseTrue<usize>>,
     /// TODO(http://crbug.com/329027914): Implement stack scanning, to be performed
     /// when this value is non-zero.
     ///
@@ -116,6 +122,11 @@ pub struct SchedulerLoopQuarantineBranch<const QUARANTINE_TARGET: i32> {
     pub disallow_scanless_purge: u32,
     pub unpublished_stats: UnpublishedStats<QUARANTINE_TARGET>,
 }
+
+pub type GlobalSchedulerLoopQuarantineBranch = SchedulerLoopQuarantineBranch<{ quarantine_target::MIRACLE_OBJECTS }>;
+
+pub type SanitizedObjectSchedulerLoopQuarantineBranch =
+    SchedulerLoopQuarantineBranch<{ quarantine_target::SANITIZED_OBJECTS }>;
 
 /// `slots` hold quarantined entries.
 #[repr(C)]

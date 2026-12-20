@@ -4,17 +4,11 @@
 //
 // From test/unittests/heap/cppgc/concurrent-marking-unittest.cc
 
-use crate::experimental::redline::commands::roundtrip_command::Call;
 use crate::imports::join;
 use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher,
-    MakeGarbageCollectedTraitInternalAllocationDispatcherConcurrentlyTraceable,
-    MakeGarbageCollectedTraitInternalAllocationDispatcherGCed,
-    MakeGarbageCollectedTraitInternalAllocationDispatcherGCedWithCallback,
-    MakeGarbageCollectedTraitInternalAllocationDispatcherMixin,
-    MakeGarbageCollectedTraitInternalAllocationDispatcherNotConcurrentlyTraceable, make_garbage_collected,
-    make_garbage_collected_2, make_garbage_collected_3, make_garbage_collected_4,
-    make_garbage_collected_allocation_handle_3,
+    AllocationDispatcher, CanContainMixins, ConstructWithAllocationHandle, ConstructWithCallback, ConstructWithObject,
+    New, make_garbage_collected, make_garbage_collected_2, make_garbage_collected_3, make_garbage_collected_4,
+    make_garbage_collected_allocation_handle,
 };
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
@@ -22,18 +16,11 @@ use crate::include::cppgc::heap_consistency::HeapConsistency;
 use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, StrongPersistentPolicy};
 use crate::include::cppgc::internal::write_barrier::{WriteBarrierParams, WriteBarrierType};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::include::cppgc::member::{
-    BasicMember, BasicMemberConcurrentlyTraceable, BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_4,
-    BasicMemberGCedWeakMemberTag_6, BasicMemberGCedWithCallback_2, BasicMemberMixinStrongMemberTag_5,
-    BasicMemberNotConcurrentlyTraceable, BasicMemberWeakTableBacking,
-};
-use crate::include::cppgc::persistent::{
-    BasicPersistent, BasicPersistentConcurrentlyTraceable, BasicPersistentGCed, BasicPersistentGCedWithCallback,
-    BasicPersistentMixin, BasicPersistentNotConcurrentlyTraceable,
-};
+use crate::include::cppgc::member::BasicMember;
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::testing::StandaloneTestingHeap;
-use crate::include::cppgc::trace_trait::{GetTraceDescriptor, TraceDescriptor, TraceTraitBase, TraceTraitImpl};
-use crate::include::cppgc::visitor::{Visitor, VisitorVtable};
+use crate::include::cppgc::trace_trait::{GetTraceDescriptor, Trace, TraceDescriptor, TraceTraitBase, TraceTraitImpl};
+use crate::include::cppgc::visitor::{GetWeakTraceDescriptor, Visitor};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{
     UniquePtrConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest,
@@ -44,19 +31,18 @@ use crate::lib::memory::{
     UniquePtrConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTest, allocator, make_unique,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::thread::thread;
-use crate::opaque::StrongMemberTag;
+use crate::lib::type_traits::Call_2;
+use crate::opaque::{StrongMemberTag, WeakMemberTag};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::synchronization_point_support::{SynchronizationPointSupport, synchronization_point};
-use crate::src::d8::d8_console;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::src::heap::cppgc_internal::marker::MarkerBase;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
-use crate::src::objects::string::New;
 use crate::test_::unittests::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_322_VALUE, SOURCE_LOCATION_IMPL_344_VALUE, SOURCE_LOCATION_IMPL_369_VALUE,
     SOURCE_LOCATION_IMPL_397_VALUE, SOURCE_LOCATION_IMPL_562_VALUE, SOURCE_LOCATION_IMPL_65_VALUE,
@@ -65,8 +51,6 @@ use crate::test_::unittests::copies::lib::source_location::{
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_usize_u32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_concurrent_marking_test;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
-use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest;
-use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GetWeakTraceDescriptor;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_3,
 };
@@ -76,7 +60,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -92,7 +76,7 @@ impl ConcurrentMarkingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const CONCURRENT_MARKING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONCURRENT_MARKING_TEST_VTABLE);
     }
 
     #[inline]
@@ -102,7 +86,7 @@ impl ConcurrentMarkingTest {
 
     #[inline]
     pub unsafe fn start_concurrent_gc(this: *mut Self) {
-        let heap = Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap));
+        let heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap));
         Heap::disable_heap_growing_for_testing(heap);
         Heap::start_incremental_garbage_collection(heap, GCConfig::precise_concurrent_config());
         MarkerBase::set_main_thread_marking_disabled_for_testing(HeapBase::marker(heap as *const HeapBase), true);
@@ -111,13 +95,13 @@ impl ConcurrentMarkingTest {
     #[inline]
     pub unsafe fn single_step(this: *mut Self, stack_state: EmbedderStackState) -> bool {
         let marker =
-            HeapBase::marker(Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *const HeapBase);
+            HeapBase::marker(Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)) as *const HeapBase);
         MarkerBase::incremental_marking_step_for_testing(marker, stack_state)
     }
 
     #[inline]
     pub unsafe fn finish_gc(this: *mut Self) {
-        let heap = Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap));
+        let heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap));
         MarkerBase::set_main_thread_marking_disabled_for_testing(HeapBase::marker(heap as *const HeapBase), false);
         Heap::finalize_incremental_garbage_collection_if_running(heap, GCConfig::precise_concurrent_config());
     }
@@ -191,18 +175,17 @@ impl GCedHolder<Mixin> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCed {
-    pub child: BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_4,
+    pub child: BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl GCed {
     #[inline]
-    pub unsafe fn new() -> Self { Self { child: BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_4::new() } }
+    pub unsafe fn new() -> Self {
+        Self { child: <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new() }
+    }
 }
 
-impl New for GCed {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCed::new() }
-}
+rt::forward!(GCed as New: new() -> Self = Self::new);
 
 impl GCed {
     #[inline]
@@ -214,7 +197,7 @@ impl GCed {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCedWithCallback {
-    pub child: BasicMemberGCedWithCallback_2,
+    pub child: BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl GCedWithCallback {
@@ -223,7 +206,7 @@ impl GCedWithCallback {
         this: *mut Self,
         callback: ConcurrentMarkingTestMarkingInConstructionObjectsTestTestBodyClosure,
     ) {
-        (*this).child = BasicMemberGCedWithCallback_2::new();
+        (*this).child = <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new();
         ConcurrentMarkingTestMarkingInConstructionObjectsTestTestBodyClosure::call(&raw const callback, this);
     }
 
@@ -233,32 +216,23 @@ impl GCedWithCallback {
     }
 }
 
-pub trait Construct<Callback>: Sized {
-    unsafe fn construct(this: *mut Self, callback: Callback);
-}
-
-impl Construct<ConcurrentMarkingTestMarkingInConstructionObjectsTestTestBodyClosure> for GCedWithCallback {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        callback: ConcurrentMarkingTestMarkingInConstructionObjectsTestTestBodyClosure,
-    ) {
-        GCedWithCallback::construct(this, callback)
-    }
-}
+rt::forward!(GCedWithCallback as ConstructWithCallback<ConcurrentMarkingTestMarkingInConstructionObjectsTestTestBodyClosure>: construct(this: *mut Self, callback: ConcurrentMarkingTestMarkingInConstructionObjectsTestTestBodyClosure) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Mixin {
     pub base: GarbageCollectedMixin,
-    pub child: BasicMemberMixinStrongMemberTag_5,
+    pub child: BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl Mixin {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: GarbageCollectedMixin::new(), child: BasicMemberMixinStrongMemberTag_5::new() };
-        this.base.vptr = &raw const MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self {
+            base: GarbageCollectedMixin::new(),
+            child: <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
+        };
+        this.base.vptr = rt::table!(MIXIN_VTABLE);
         this
     }
 
@@ -290,15 +264,12 @@ impl GCedWithMixin {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Mixin::new() };
-        this.base.base.vptr = &raw const G_CED_WITH_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(G_CED_WITH_MIXIN_VTABLE);
         this
     }
 }
 
-impl New for GCedWithMixin {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedWithMixin::new() }
-}
+rt::forward!(GCedWithMixin as New: new() -> Self = Self::new);
 
 impl GCedWithMixin {
     #[inline]
@@ -329,26 +300,28 @@ impl ConcurrentMarkingTestMarkingObjectsTest {
     pub unsafe fn test_body(this: *mut Self) {
         ConcurrentMarkingTest::start_concurrent_gc(this as *mut ConcurrentMarkingTest);
         rt::object!(
-            root = BasicPersistentGCed::construct_g_ced(
-                make_garbage_collected::<GCedHolder<GCed>, MakeGarbageCollectedTraitInternalAllocationDispatcherGCed, 0>(
-                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base)
-                ),
+            root = BasicPersistent::<GCedHolder<GCed>, StrongPersistentPolicy>::construct_g_ced(
+                make_garbage_collected::<
+                    GCedHolder<GCed>,
+                    AllocationDispatcher<GCedHolder<GCed>, { CanContainMixins::No as i32 }>,
+                    0,
+                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_65_VALUE.p() })
             )
         );
-        let mut last_object = &raw mut (*BasicPersistentGCed::arrow(root)).object;
+        let mut last_object =
+            &raw mut (*BasicPersistent::<GCedHolder<GCed>, StrongPersistentPolicy>::arrow(root)).object;
         for _ in 0..ConcurrentMarkingTest::NUM_STEP {
             for _ in 0..ConcurrentMarkingTest::NUM_STEP {
-                BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_4::assign_ptr(
+                <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
                     last_object,
-                    make_garbage_collected::<
-                        GCed,
-                        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                        0,
-                    >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
+                    make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                        TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+                    ),
                 );
                 last_object =
-                    &raw mut (*BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_4::arrow(last_object)).child;
+                    &raw mut (*<BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::arrow(last_object))
+                        .child;
             }
             // Use single_step to re-post concurrent jobs.
             ConcurrentMarkingTest::single_step(this as *mut ConcurrentMarkingTest, EmbedderStackState::NoHeapPointers);
@@ -361,45 +334,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentMarkingTestMarkingObjectsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MarkingObjects".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    100,
-                );
-                t_2.live()
-            },
-            get_type_id_concurrent_marking_test(),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                100,
-            ),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                100,
-            ),
-            UniquePtrConcurrentMarkingTestMarkingObjectsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentMarkingTestMarkingObjectsTest>>(TestFactoryImplVtable::<ConcurrentMarkingTestMarkingObjectsTest>::new_concurrent_marking_test_marking_objects_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkingObjects".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_concurrent_marking_test(), SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 100), SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 100), UniquePtrConcurrentMarkingTestMarkingObjectsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentMarkingTestMarkingObjectsTest>, UniquePtrConcurrentMarkingTestMarkingObjectsTest>(TestFactoryImpl::<ConcurrentMarkingTestMarkingObjectsTest>::new_concurrent_marking_test_marking_objects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -407,8 +342,7 @@ impl ConcurrentMarkingTestMarkingObjectsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentMarkingTest::construct(this as *mut ConcurrentMarkingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_MARKING_TEST_MARKING_OBJECTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONCURRENT_MARKING_TEST_MARKING_OBJECTS_TEST_VTABLE);
         // The following tests below check for data races during concurrent marking.
     }
 
@@ -455,19 +389,21 @@ impl ConcurrentMarkingTestMarkingInConstructionObjectsTest {
     pub unsafe fn test_body(this: *mut Self) {
         ConcurrentMarkingTest::start_concurrent_gc(this as *mut ConcurrentMarkingTest);
         rt::object!(
-            root = BasicPersistentGCedWithCallback::construct_g_ced_with_callback(
-                make_garbage_collected::<
-                    GCedHolder<GCedWithCallback>,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcherGCedWithCallback,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_344_VALUE.p() })
-            )
+            root =
+                BasicPersistent::<GCedHolder<GCedWithCallback>, StrongPersistentPolicy>::construct_g_ced_with_callback(
+                    make_garbage_collected::<
+                        GCedHolder<GCedWithCallback>,
+                        AllocationDispatcher<GCedHolder<GCedWithCallback>, { CanContainMixins::No as i32 }>,
+                        0,
+                    >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_344_VALUE.p() })
+                )
         );
-        let mut last_object = &raw mut (*BasicPersistentGCedWithCallback::arrow(root)).object;
+        let mut last_object =
+            &raw mut (*BasicPersistent::<GCedHolder<GCedWithCallback>, StrongPersistentPolicy>::arrow(root)).object;
         for _ in 0..ConcurrentMarkingTest::NUM_STEP {
             for _ in 0..ConcurrentMarkingTest::NUM_STEP {
-                make_garbage_collected_2::<
+                make_garbage_collected_3::<
                     *mut ConcurrentMarkingTestMarkingInConstructionObjectsTestTestBodyClosure,
                     GCedWithCallback,
                     ConcurrentMarkingTestMarkingInConstructionObjectsTestTestBodyClosure,
@@ -491,31 +427,20 @@ pub static CONCURRENT_MARKING_TEST_MARKING_IN_CONSTRUCTION_OBJECTS_TEST_TEST_INF
 
 pub unsafe fn start_concurrent_marking_test_marking_in_construction_objects_test_test_info() {
     *CONCURRENT_MARKING_TEST_MARKING_IN_CONSTRUCTION_OBJECTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentMarkingTestMarkingInConstructionObjectsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MarkingInConstructionObjects".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    116,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                116,
+            ))
+            .0,
             get_type_id_concurrent_marking_test(),
             SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
@@ -525,10 +450,16 @@ pub unsafe fn start_concurrent_marking_test_marking_in_construction_objects_test
                 c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
                 116,
             ),
-            UniquePtrConcurrentMarkingTestMarkingInConstructionObjectsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentMarkingTestMarkingInConstructionObjectsTest>>(TestFactoryImplVtable::<ConcurrentMarkingTestMarkingInConstructionObjectsTest>::new_concurrent_marking_test_marking_in_construction_objects_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConcurrentMarkingTestMarkingInConstructionObjectsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConcurrentMarkingTestMarkingInConstructionObjectsTest>,
+                    UniquePtrConcurrentMarkingTestMarkingInConstructionObjectsTest,
+                >(TestFactoryImpl::<
+                    ConcurrentMarkingTestMarkingInConstructionObjectsTest,
+                >::new_concurrent_marking_test_marking_in_construction_objects_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -536,14 +467,21 @@ pub unsafe fn start_concurrent_marking_test_marking_in_construction_objects_test
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentMarkingTestMarkingInConstructionObjectsTestTestBodyClosure {
-    pub last_object: *mut *mut BasicMemberGCedWithCallback_2,
+    pub last_object: *mut *mut BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl ConcurrentMarkingTestMarkingInConstructionObjectsTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallback) {
-        BasicMemberGCedWithCallback_2::assign_ptr(*(*this).last_object, obj);
-        *(*this).last_object = &raw mut (*BasicMemberGCedWithCallback_2::arrow(*(*this).last_object)).child;
+        <BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            *(*this).last_object,
+            obj,
+        );
+        *(*this).last_object =
+            &raw mut (*<BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>>::arrow(
+                *(*this).last_object,
+            ))
+            .child;
     }
 }
 
@@ -552,8 +490,7 @@ impl ConcurrentMarkingTestMarkingInConstructionObjectsTest {
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentMarkingTest::construct(this as *mut ConcurrentMarkingTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_MARKING_TEST_MARKING_IN_CONSTRUCTION_OBJECTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONCURRENT_MARKING_TEST_MARKING_IN_CONSTRUCTION_OBJECTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -600,31 +537,31 @@ impl ConcurrentMarkingTestMarkingMixinObjectsTest {
     pub unsafe fn test_body(this: *mut Self) {
         ConcurrentMarkingTest::start_concurrent_gc(this as *mut ConcurrentMarkingTest);
         rt::object!(
-            root = BasicPersistentMixin::construct_mixin(
+            root = BasicPersistent::<GCedHolder<Mixin>, StrongPersistentPolicy>::construct_mixin(
                 make_garbage_collected::<
                     GCedHolder<Mixin>,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcherMixin,
+                    AllocationDispatcher<GCedHolder<Mixin>, { CanContainMixins::No as i32 }>,
                     0,
                 >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_8_VALUE.p() })
             )
         );
-        let mut last_object = &raw mut (*BasicPersistentMixin::arrow(root)).object;
+        let mut last_object =
+            &raw mut (*BasicPersistent::<GCedHolder<Mixin>, StrongPersistentPolicy>::arrow(root)).object;
         for _ in 0..ConcurrentMarkingTest::NUM_STEP {
             for _ in 0..ConcurrentMarkingTest::NUM_STEP {
-                BasicMemberMixinStrongMemberTag_5::assign_ptr(
+                <BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
                     last_object,
                     make_garbage_collected::<
                         GCedWithMixin,
-                        MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                            GCedWithMixin,
-                            { CanContainMixins::Yes as i32 },
-                        >,
+                        AllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
                         0,
                     >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base))
                         as *mut Mixin,
                 );
-                last_object = &raw mut (*BasicMemberMixinStrongMemberTag_5::arrow(last_object)).child;
+                last_object =
+                    &raw mut (*<BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>>::arrow(last_object))
+                        .child;
             }
             // Use single_step to re-post concurrent jobs.
             ConcurrentMarkingTest::single_step(this as *mut ConcurrentMarkingTest, EmbedderStackState::NoHeapPointers);
@@ -637,45 +574,7 @@ pub static CONCURRENT_MARKING_TEST_MARKING_MIXIN_OBJECTS_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_concurrent_marking_test_marking_mixin_objects_test_test_info() {
     *CONCURRENT_MARKING_TEST_MARKING_MIXIN_OBJECTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentMarkingTestMarkingMixinObjectsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MarkingMixinObjects".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    135,
-                );
-                t_2.live()
-            },
-            get_type_id_concurrent_marking_test(),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                135,
-            ),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                135,
-            ),
-            UniquePtrConcurrentMarkingTestMarkingMixinObjectsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentMarkingTestMarkingMixinObjectsTest>>(TestFactoryImplVtable::<ConcurrentMarkingTestMarkingMixinObjectsTest>::new_concurrent_marking_test_marking_mixin_objects_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkingMixinObjects".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_type_id_concurrent_marking_test(), SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 135), SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 135), UniquePtrConcurrentMarkingTestMarkingMixinObjectsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentMarkingTestMarkingMixinObjectsTest>, UniquePtrConcurrentMarkingTestMarkingMixinObjectsTest>(TestFactoryImpl::<ConcurrentMarkingTestMarkingMixinObjectsTest>::new_concurrent_marking_test_marking_mixin_objects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -683,8 +582,7 @@ impl ConcurrentMarkingTestMarkingMixinObjectsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentMarkingTest::construct(this as *mut ConcurrentMarkingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_MARKING_TEST_MARKING_MIXIN_OBJECTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONCURRENT_MARKING_TEST_MARKING_MIXIN_OBJECTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -742,35 +640,17 @@ pub struct NotConcurrentlyTraceable {
 impl NotConcurrentlyTraceable {
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        if ((**(visitor as *const *const VisitorVtable)).defer_trace_to_mutator_thread_if_concurrent)(
+        if Visitor::dyn_defer_trace_to_mutator_thread_if_concurrent(
             visitor,
             this as *const rt::c_void,
-            TraceClosure::to_fn(&TraceClosure { _empty: 0 }),
+            Some(|_: *mut Visitor, _: *const rt::c_void| {
+                *NOT_CONCURRENTLY_TRACEABLE_TRACE_COUNTER.p() =
+                    (*NOT_CONCURRENTLY_TRACEABLE_TRACE_COUNTER.p()).wrapping_add(1);
+            }),
             size_of::<Self>(),
         ) {
             return;
         }
-        *NOT_CONCURRENTLY_TRACEABLE_TRACE_COUNTER.p() = (*NOT_CONCURRENTLY_TRACEABLE_TRACE_COUNTER.p()).wrapping_add(1);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceClosure {
-    pub _empty: u8,
-}
-
-impl TraceClosure {
-    #[inline]
-    pub unsafe fn __invoke(p1: *mut Visitor, p2: *const rt::c_void) { Self::call(std::ptr::null::<Self>(), p1, p2); }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut Visitor, *const rt::c_void)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut Visitor, p2: *const rt::c_void) {
         *NOT_CONCURRENTLY_TRACEABLE_TRACE_COUNTER.p() = (*NOT_CONCURRENTLY_TRACEABLE_TRACE_COUNTER.p()).wrapping_add(1);
     }
 }
@@ -785,26 +665,15 @@ pub struct ConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyT
 
 impl ConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            root = BasicPersistentConcurrentlyTraceable::construct_concurrently_traceable(
-                make_garbage_collected::<
-                    GCedHolder<ConcurrentlyTraceable>,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcherConcurrentlyTraceable,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_322_VALUE.p() })
-            )
-        );
-        let a = make_garbage_collected_allocation_handle_3::<
+        rt::object!(root = BasicPersistent::<GCedHolder<ConcurrentlyTraceable>, StrongPersistentPolicy>::construct_concurrently_traceable(make_garbage_collected::<GCedHolder<ConcurrentlyTraceable>, AllocationDispatcher<GCedHolder<ConcurrentlyTraceable>, { CanContainMixins::No as i32 }>, 0>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_322_VALUE.p() })));
+        let a = make_garbage_collected_allocation_handle::<
             ConcurrentlyTraceable,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                ConcurrentlyTraceable,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<ConcurrentlyTraceable, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        BasicMemberConcurrentlyTraceable::assign_ptr(
-            &raw mut (*BasicPersistentConcurrentlyTraceable::arrow(root)).object,
+        <BasicMember<ConcurrentlyTraceable, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*BasicPersistent::<GCedHolder<ConcurrentlyTraceable>, StrongPersistentPolicy>::arrow(root))
+                .object,
             a,
         );
         {
@@ -875,45 +744,7 @@ pub static CONCURRENT_MARKING_TEST_CONCURRENTLY_TRACEABLE_OBJECT_IS_TRACED_CONCU
 
 pub unsafe fn start_concurrent_marking_test_concurrently_traceable_object_is_traced_concurrently_test_test_info() {
     *CONCURRENT_MARKING_TEST_CONCURRENTLY_TRACEABLE_OBJECT_IS_TRACED_CONCURRENTLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ConcurrentlyTraceableObjectIsTracedConcurrently".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    178,
-                );
-                t_2.live()
-            },
-            get_type_id_concurrent_marking_test(),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                178,
-            ),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                178,
-            ),
-            UniquePtrConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest>>(TestFactoryImplVtable::<ConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest>::new_concurrent_marking_test_concurrently_traceable_object_is_traced_concurrently_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentlyTraceableObjectIsTracedConcurrently".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_concurrent_marking_test(), SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 178), SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 178), UniquePtrConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest>, UniquePtrConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest>(TestFactoryImpl::<ConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest>::new_concurrent_marking_test_concurrently_traceable_object_is_traced_concurrently_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -922,10 +753,7 @@ impl ConcurrentMarkingTestConcurrentlyTraceableObjectIsTracedConcurrentlyTest {
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentMarkingTest::construct(this as *mut ConcurrentMarkingTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_MARKING_TEST_CONCURRENTLY_TRACEABLE_OBJECT_IS_TRACED_CONCURRENTLY_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(CONCURRENT_MARKING_TEST_CONCURRENTLY_TRACEABLE_OBJECT_IS_TRACED_CONCURRENTLY_TEST_VTABLE);
     }
 
     #[inline]
@@ -971,26 +799,15 @@ pub struct ConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurr
 
 impl ConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurrentlyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            root = BasicPersistentNotConcurrentlyTraceable::construct_not_concurrently_traceable(
-                make_garbage_collected::<
-                    GCedHolder<NotConcurrentlyTraceable>,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcherNotConcurrentlyTraceable,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_369_VALUE.p() })
-            )
-        );
-        let a = make_garbage_collected_allocation_handle_3::<
+        rt::object!(root = BasicPersistent::<GCedHolder<NotConcurrentlyTraceable>, StrongPersistentPolicy>::construct_not_concurrently_traceable(make_garbage_collected::<GCedHolder<NotConcurrentlyTraceable>, AllocationDispatcher<GCedHolder<NotConcurrentlyTraceable>, { CanContainMixins::No as i32 }>, 0>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_369_VALUE.p() })));
+        let a = make_garbage_collected_allocation_handle::<
             NotConcurrentlyTraceable,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                NotConcurrentlyTraceable,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<NotConcurrentlyTraceable, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        BasicMemberNotConcurrentlyTraceable::assign_ptr(
-            &raw mut (*BasicPersistentNotConcurrentlyTraceable::arrow(root)).object,
+        <BasicMember<NotConcurrentlyTraceable, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*BasicPersistent::<GCedHolder<NotConcurrentlyTraceable>, StrongPersistentPolicy>::arrow(root))
+                .object,
             a,
         );
         {
@@ -1061,54 +878,7 @@ pub static CONCURRENT_MARKING_TEST_NOT_CONCURRENTLY_TRACEABLE_OBJECT_IS_NOT_TRAC
 pub unsafe fn start_concurrent_marking_test_not_concurrently_traceable_object_is_not_traced_concurrently_test_test_info()
  {
     *CONCURRENT_MARKING_TEST_NOT_CONCURRENTLY_TRACEABLE_OBJECT_IS_NOT_TRACED_CONCURRENTLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurrentlyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NotConcurrentlyTraceableObjectIsNotTracedConcurrently".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    192,
-                );
-                t_2.live()
-            },
-            get_type_id_concurrent_marking_test(),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                192,
-            ),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                192,
-            ),
-            UniquePtrConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurrentlyTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        ConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurrentlyTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        ConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurrentlyTest,
-                    >::new_concurrent_marking_test_not_concurrently_traceable_object_is_not_traced_concurrently_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NotConcurrentlyTraceableObjectIsNotTracedConcurrently".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 192)).0, get_type_id_concurrent_marking_test(), SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 192), SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 192), UniquePtrConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurrentlyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurrentlyTest>, UniquePtrConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurrentlyTest>(TestFactoryImpl::<ConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurrentlyTest>::new_concurrent_marking_test_not_concurrently_traceable_object_is_not_traced_concurrently_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1116,11 +886,9 @@ impl ConcurrentMarkingTestNotConcurrentlyTraceableObjectIsNotTracedConcurrentlyT
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentMarkingTest::construct(this as *mut ConcurrentMarkingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_MARKING_TEST_NOT_CONCURRENTLY_TRACEABLE_OBJECT_IS_NOT_TRACED_CONCURRENTLY_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            CONCURRENT_MARKING_TEST_NOT_CONCURRENTLY_TRACEABLE_OBJECT_IS_NOT_TRACED_CONCURRENTLY_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -1161,13 +929,13 @@ pub static CONCURRENT_MARKING_TEST_NOT_CONCURRENTLY_TRACEABLE_OBJECT_IS_NOT_TRAC
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakTableBacking {
-    pub value: BasicMemberGCedWeakMemberTag_6,
+    pub value: BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl WeakTableBacking {
     #[inline]
     pub unsafe fn construct(this: *mut Self, value: *mut GCed) {
-        BasicMemberGCedWeakMemberTag_6::construct(&raw mut (*this).value, value);
+        <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(&raw mut (*this).value, value);
     }
 
     #[inline]
@@ -1176,53 +944,44 @@ impl WeakTableBacking {
     }
 }
 
-impl d8_console::Construct<*mut GCed> for WeakTableBacking {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, value: *mut GCed) { WeakTableBacking::construct(this, value) }
-}
+rt::forward!(WeakTableBacking as ConstructWithObject<*mut GCed>: construct(this: *mut Self, value: *mut GCed) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakTable {
-    pub backing: BasicMemberWeakTableBacking,
+    pub backing: BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
-pub static SYNC_POINT: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"cppgc.ConcurrentMarkingTest.TraceWeakTable".as_ptr(),
-        __size: 42,
-        _of: std::marker::PhantomData,
-    });
+pub static SYNC_POINT: rt::Const<string_view> =
+    rt::Const::new(string_view::of(c"cppgc.ConcurrentMarkingTest.TraceWeakTable"));
 
-pub static AFTER_TRACE_SYNC_POINT: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"cppgc.ConcurrentMarkingTest.AfterTraceWeakTable".as_ptr(),
-        __size: 47,
-        _of: std::marker::PhantomData,
-    });
+pub static AFTER_TRACE_SYNC_POINT: rt::Const<string_view> =
+    rt::Const::new(string_view::of(c"cppgc.ConcurrentMarkingTest.AfterTraceWeakTable"));
 
 impl WeakTable {
     #[inline]
-    pub unsafe fn new() -> Self { Self { backing: BasicMemberWeakTableBacking::new() } }
+    pub unsafe fn new() -> Self {
+        Self { backing: <BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new() }
+    }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, handle: *mut AllocationHandle) {
-        BasicMemberWeakTableBacking::construct(
+        <BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
             &raw mut (*this).backing,
-            make_garbage_collected_4::<*mut GCed, WeakTableBacking, { CanContainMixins::No as i32 }>(
+            make_garbage_collected_2::<*mut GCed, WeakTableBacking, { CanContainMixins::No as i32 }>(
                 handle,
-                &mut make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(handle),
+                &mut make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    handle,
+                ),
             ),
         );
     }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        let backing = BasicMemberWeakTableBacking::get(&raw const (*this).backing) as *const WeakTableBacking;
+        let backing = <BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
+            &raw const (*this).backing,
+        ) as *const WeakTableBacking;
         synchronization_point!(*SYNC_POINT.p());
         Visitor::trace_weak_container::<WeakTableBacking, TraceTraitBase<WeakTableBacking>, TraceTraitWeakTableBacking>(
             visitor,
@@ -1235,34 +994,46 @@ impl WeakTable {
 
     #[inline]
     pub unsafe fn swap(this: *mut Self, other: *mut Self) {
-        BasicMemberWeakTableBacking::swap(&raw mut (*this).backing, &raw mut (*other).backing);
+        <BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::swap(
+            &raw mut (*this).backing,
+            &raw mut (*other).backing,
+        );
         Self::write_barrier(&raw mut (*this).backing);
         Self::write_barrier(&raw mut (*other).backing);
     }
 
     #[inline(never)]
-    pub unsafe fn begin(this: *const Self) -> *const BasicMemberGCedWeakMemberTag_6 {
-        &raw const (*BasicMemberWeakTableBacking::arrow(&raw const (*this).backing)).value
+    pub unsafe fn begin(this: *const Self) -> *const BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy> {
+        &raw const (*<BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::arrow(
+            &raw const (*this).backing,
+        ))
+        .value
     }
 
     #[inline]
     pub unsafe fn weak_callback(broker: *const LivenessBroker, data: *const rt::c_void) {
         let self_ = data as *const Self;
-        if BasicMemberWeakTableBacking::to_bool(&raw const (*self_).backing)
-            && !LivenessBroker::is_heap_object_alive_basic_member::<GCed>(
-                broker,
-                &raw const (*BasicMemberWeakTableBacking::arrow(&raw const (*self_).backing)).value,
-            )
-        {
-            BasicMemberGCedWeakMemberTag_6::clear(
-                &raw mut (*BasicMemberWeakTableBacking::arrow(&raw const (*self_).backing)).value,
+        if <BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::to_bool(
+            &raw const (*self_).backing,
+        ) && !LivenessBroker::is_heap_object_alive_basic_member::<GCed>(
+            broker,
+            &raw const (*<BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::arrow(
+                &raw const (*self_).backing,
+            ))
+            .value,
+        ) {
+            <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::clear(
+                &raw mut (*<BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::arrow(
+                    &raw const (*self_).backing,
+                ))
+                .value,
             );
         }
     }
 
     #[inline]
-    pub unsafe fn write_barrier(slot: *mut BasicMemberWeakTableBacking) {
-        let value = BasicMemberWeakTableBacking::get(slot);
+    pub unsafe fn write_barrier(slot: *mut BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>) {
+        let value = <BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(slot);
         if value.is_null() {
             return;
         }
@@ -1280,14 +1051,7 @@ impl WeakTable {
     }
 }
 
-pub trait Trace: Sized {
-    unsafe fn trace(this: *const Self, v: *mut Visitor);
-}
-
-impl Trace for WeakTable {
-    #[inline(always)]
-    unsafe fn trace(this: *const Self, visitor: *mut Visitor) { WeakTable::trace(this, visitor) }
-}
+rt::forward!(WeakTable as Trace: trace(this: *const Self, visitor: *mut Visitor) = Self::trace);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1307,10 +1071,7 @@ impl WeakTableHolder {
     }
 }
 
-impl unified_heap_snapshot_unittest::Construct<AllocationHandle> for WeakTableHolder {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, handle: *mut AllocationHandle) { WeakTableHolder::construct(this, handle) }
-}
+rt::forward!(WeakTableHolder as ConstructWithAllocationHandle<AllocationHandle>: construct(this: *mut Self, handle: *mut AllocationHandle) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1325,12 +1086,7 @@ impl TraceTraitWeakTableBacking {
     }
 }
 
-impl GetWeakTraceDescriptor for TraceTraitWeakTableBacking {
-    #[inline(always)]
-    unsafe fn get_weak_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitWeakTableBacking::get_weak_trace_descriptor(self_)
-    }
-}
+rt::forward!(TraceTraitWeakTableBacking as GetWeakTraceDescriptor: get_weak_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = Self::get_weak_trace_descriptor);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1342,14 +1098,14 @@ impl ConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Regression test: https://crbug.com/575143870.
         let sync_points = SynchronizationPointSupport::get();
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_t(t.p(), *SYNC_POINT.p(), rt::zeroed!(allocator<i8>));
-            SynchronizationPointSupport::request_block_at(sync_points, t.live(), TEST_BODY_TIMEOUT);
-        }
+        SynchronizationPointSupport::request_block_at(
+            sync_points,
+            &mut rt::scoped(string::with_t(*SYNC_POINT.p(), rt::zeroed!(allocator<i8>))).0,
+            TEST_BODY_TIMEOUT,
+        );
         rt::object!(
             holder = BasicPersistent::<WeakTableHolder, StrongPersistentPolicy>::construct_weak_table_holder(
-                make_garbage_collected_3::<AllocationHandle, WeakTableHolder>(
+                make_garbage_collected_4::<AllocationHandle, WeakTableHolder>(
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base)
                 ),
@@ -1377,20 +1133,16 @@ impl ConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc"),
                         314,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1424,20 +1176,16 @@ impl ConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc"),
                         318,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1464,45 +1212,7 @@ pub static CONCURRENT_MARKING_TEST_SWAP_WEAK_TABLE_WITH_STACK_DURING_CONCURRENT_
 
 pub unsafe fn start_concurrent_marking_test_swap_weak_table_with_stack_during_concurrent_marking_test_test_info() {
     *CONCURRENT_MARKING_TEST_SWAP_WEAK_TABLE_WITH_STACK_DURING_CONCURRENT_MARKING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SwapWeakTableWithStackDuringConcurrentMarking".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    299,
-                );
-                t_2.live()
-            },
-            get_type_id_concurrent_marking_test(),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                299,
-            ),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                299,
-            ),
-            UniquePtrConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest>>(TestFactoryImplVtable::<ConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest>::new_concurrent_marking_test_swap_weak_table_with_stack_during_concurrent_marking_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SwapWeakTableWithStackDuringConcurrentMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 299)).0, get_type_id_concurrent_marking_test(), SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 299), SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 299), UniquePtrConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest>, UniquePtrConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest>(TestFactoryImpl::<ConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest>::new_concurrent_marking_test_swap_weak_table_with_stack_during_concurrent_marking_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1514,10 +1224,7 @@ impl ConcurrentMarkingTestSwapWeakTableWithStackDuringConcurrentMarkingTest {
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentMarkingTest::construct(this as *mut ConcurrentMarkingTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_MARKING_TEST_SWAP_WEAK_TABLE_WITH_STACK_DURING_CONCURRENT_MARKING_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(CONCURRENT_MARKING_TEST_SWAP_WEAK_TABLE_WITH_STACK_DURING_CONCURRENT_MARKING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1565,11 +1272,11 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
     pub unsafe fn test_body(this: *mut Self) {
         // Regression test: https://crbug.com/578064662.
         let sync_points = SynchronizationPointSupport::get();
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_t(t.p(), *SYNC_POINT.p(), rt::zeroed!(allocator<i8>));
-            SynchronizationPointSupport::request_block_at(sync_points, t.live(), CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING_IS_STRONGIFIED_TEST_TEST_BODY_TIMEOUT);
-        }
+        SynchronizationPointSupport::request_block_at(
+            sync_points,
+            &mut rt::scoped(string::with_t(*SYNC_POINT.p(), rt::zeroed!(allocator<i8>))).0,
+            CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING_IS_STRONGIFIED_TEST_TEST_BODY_TIMEOUT,
+        );
         {
             let mut t =
                 rt::room!(ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure);
@@ -1584,7 +1291,7 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
         }
         rt::object!(
             holder = BasicPersistent::<WeakTableHolder, StrongPersistentPolicy>::construct_weak_table_holder(
-                make_garbage_collected_3::<AllocationHandle, WeakTableHolder>(
+                make_garbage_collected_4::<AllocationHandle, WeakTableHolder>(
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base)
                 ),
@@ -1604,20 +1311,16 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc"),
                         346,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1652,7 +1355,7 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
                 c"nullptr".as_ptr(),
                 c"it->Get()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &BasicMemberGCedWeakMemberTag_6::get(it),
+                &<BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(it),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1681,66 +1384,15 @@ pub static CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING
 pub unsafe fn start_concurrent_marking_test_weak_table_on_stack_during_concurrent_marking_is_strongified_test_test_info()
  {
     *CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING_IS_STRONGIFIED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WeakTableOnStackDuringConcurrentMarkingIsStrongified".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    326,
-                );
-                t_2.live()
-            },
-            get_type_id_concurrent_marking_test(),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                326,
-            ),
-            SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                326,
-            ),
-            UniquePtrConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTest,
-                    >::new_concurrent_marking_test_weak_table_on_stack_during_concurrent_marking_is_strongified_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakTableOnStackDuringConcurrentMarkingIsStrongified".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 326)).0, get_type_id_concurrent_marking_test(), SuiteApiResolver::<ConcurrentMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 326), SuiteApiResolver::<ConcurrentMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(), 326), UniquePtrConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTest>, UniquePtrConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTest>(TestFactoryImpl::<ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTest>::new_concurrent_marking_test_weak_table_on_stack_during_concurrent_marking_is_strongified_test())).0) as *mut TestFactoryBase)
     };
 }
 
 /// Regression test: https://crbug.com/578064662.
 pub const CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING_IS_STRONGIFIED_TEST_TEST_BODY_TIMEOUT: TimeDelta = TimeDelta { delta: 5000000 };
 
-pub static CONSERVATIVE_SYNC_POINT: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"ConservativeMarkingVisitor::VisitFullyConstructedConservatively".as_ptr(),
-        __size: 63,
-        _of: std::marker::PhantomData,
-    });
+pub static CONSERVATIVE_SYNC_POINT: rt::Const<string_view> =
+    rt::Const::new(string_view::of(c"ConservativeMarkingVisitor::VisitFullyConstructedConservatively"));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1751,13 +1403,11 @@ pub struct ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongi
 impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            SynchronizationPointSupport::request_block_at((*this).sync_points, {
-                <basic_string<i8>>::construct_with_t(t.p(), *CONSERVATIVE_SYNC_POINT.p(), rt::zeroed!(allocator<i8>));
-                t.live()
-            }, CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING_IS_STRONGIFIED_TEST_TEST_BODY_TIMEOUT);
-        }
+        SynchronizationPointSupport::request_block_at(
+            (*this).sync_points,
+            &mut rt::scoped(string::with_t(*CONSERVATIVE_SYNC_POINT.p(), rt::zeroed!(allocator<i8>))).0,
+            CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING_IS_STRONGIFIED_TEST_TEST_BODY_TIMEOUT,
+        );
     }
 }
 
@@ -1775,20 +1425,16 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc"),
                         353,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1804,13 +1450,11 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
                 return;
             }
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            SynchronizationPointSupport::request_block_at((*this).sync_points, {
-                <basic_string<i8>>::construct_with_t(t.p(), *AFTER_TRACE_SYNC_POINT.p(), rt::zeroed!(allocator<i8>));
-                t.live()
-            }, CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING_IS_STRONGIFIED_TEST_TEST_BODY_TIMEOUT);
-        }
+        SynchronizationPointSupport::request_block_at(
+            (*this).sync_points,
+            &mut rt::scoped(string::with_t(*AFTER_TRACE_SYNC_POINT.p(), rt::zeroed!(allocator<i8>))).0,
+            CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING_IS_STRONGIFIED_TEST_TEST_BODY_TIMEOUT,
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1825,20 +1469,16 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc"),
                         356,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1859,20 +1499,16 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc"),
                         358,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1902,20 +1538,16 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc"),
                         359,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1945,20 +1577,16 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc"),
                         360,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1981,11 +1609,9 @@ impl ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTe
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentMarkingTest::construct(this as *mut ConcurrentMarkingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING_IS_STRONGIFIED_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING_IS_STRONGIFIED_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -2023,16 +1649,5 @@ pub static CONCURRENT_MARKING_TEST_WEAK_TABLE_ON_STACK_DURING_CONCURRENT_MARKING
     },
 },));
 
-impl Call for ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure::call(this)
-    }
-}
-
-impl Call for ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure_2::call(this)
-    }
-}
+rt::forward!(ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure_2 as Call_2: call(this: *const Self) = Self::call);

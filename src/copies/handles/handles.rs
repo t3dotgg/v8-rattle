@@ -5,25 +5,17 @@
 //
 // From src/handles/handles-inl.h, src/handles/handles.h
 
-use crate::lib::ostream::basic_ostream;
-use crate::lib::vector::{VectorAccessorPairDirectHandleUncheckedAllocator, VectorInternalizedString, VectorJSPromise};
-use crate::src::base::small_vector::{
-    SmallVectorMapDirectHandleUncheckedAllocator, SmallVectorObjectDirectHandleUncheckedAllocator8,
-};
+use crate::lib::ostream::ostream;
+use crate::lib::vector::{VectorAccessorPairDirectHandleUnchecked, VectorInternalizedString, VectorJSPromise};
+use crate::src::base::small_vector::SmallVector;
 use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::debug::debug_wasm_objects::WasmValueObject;
 use crate::src::execution::futex_emulation::FutexManagedObjectWaitList;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandleAccessCheckInfo, DirectHandleEvaluatedSourceTextModule,
-    DirectHandleEvaluatingSyntheticModule, DirectHandleFixedArrayByteArray, DirectHandleForeign,
-    DirectHandleHeapNumber, DirectHandleJSProxy, DirectHandleLinkedSourceTextModule,
-    DirectHandleLinkingSourceTextModule, DirectHandlePreLinkingSourceTextModule, DirectHandlePromiseReaction,
-    DirectHandleSmallVector, DirectHandleString, DirectHandleUnchecked, DirectHandleUndefinedJSReceiver,
-    DirectHandleUndefinedString, DirectHandleVector, Handle, HandleAccessCheckInfo, HandleBase, HandleBytecodeArray,
-    HandleCell, HandleEvaluatingAsyncSourceTextModule, HandleFixedArrayByteArray, HandleLinkedSourceTextModule,
-    HandleLinkingSourceTextModule, HandleScope,
+    DirectHandle, DirectHandleSmallVector, DirectHandleSourceTextModulePreLinking, DirectHandleUnchecked,
+    DirectHandleVector, Handle, HandleBase, HandlePreLinkingSourceTextModule, HandleScope, MapHandles,
 };
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::objects::api_callbacks::{AccessCheckInfo, AccessorInfo};
@@ -42,7 +34,7 @@ use crate::src::objects::fixed_array::{ArrayList, FixedArray, WeakArrayList, Wea
 use crate::src::objects::fixed_primitive_array::{ByteArray, TrustedByteArray};
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::hash_table::EphemeronHashTable;
-use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
+use crate::src::objects::heap_number::UninitializedHeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::{ArgumentsMarker, PropertyCellHole, TdzHole, TerminationException, UninitializedHole};
 use crate::src::objects::instruction_stream::InstructionStream;
@@ -65,23 +57,21 @@ use crate::src::objects::js_regexp::{
 use crate::src::objects::js_segment_iterator::JSSegmentDataObject;
 use crate::src::objects::js_temporal_objects::{JSTemporalDuration, JSTemporalPlainDateTime, JSTemporalZonedDateTime};
 use crate::src::objects::js_weak_refs::WeakCell;
-use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, ObjectBoilerplateDescription};
+use crate::src::objects::literal_objects::{
+    ArrayBoilerplateDescription, ObjectBoilerplateDescription, PrototypeSharedClosureInfo,
+};
 use crate::src::objects::managed::{CppGCManaged, Managed};
 use crate::src::objects::map::Map;
 use crate::src::objects::megadom_handler::MegaDomHandler;
-use crate::src::objects::module::{
-    JSDeferredModuleNamespace, JSModuleNamespace, Module, ModuleInState,
-    ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync, ModuleInStateEvaluatedSourceTextModuleLinked,
-    ModuleInStateEvaluatingLinked, ModuleInStateLinkingSourceTextModule, ModuleInStateLinkingSourceTextModuleLinked,
-    ModuleStatus,
-};
-use crate::src::objects::name::Name;
+use crate::src::objects::module::{InState, InState2, JSDeferredModuleNamespace, JSModuleNamespace, Module, ModuleStatus};
+use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::objects::{Brief, CastTraitsJSReceiver, Object, print_brief};
 use crate::src::objects::oddball::{Boolean, False, Null, Undefined};
 use crate::src::objects::ordered_hash_table::{OrderedNameDictionary, SmallOrderedNameDictionary};
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
 use crate::src::objects::promise::PromiseReaction;
 use crate::src::objects::property_cell::PropertyCell;
+use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::{
     OnHeapBasicBlockProfilerData, SharedFunctionInfo, UncompiledData, UncompiledDataWithPreparseData,
@@ -93,15 +83,12 @@ use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqStrin
 use crate::src::objects::string_set::StringSet;
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, Tuple2};
 use crate::src::objects::synthetic_module::SyntheticModule;
-use crate::src::objects::tagged::{
-    ReadOnly, Tagged, TaggedHeapObject, TaggedNullReadOnly, TaggedObject, TaggedSmi, TaggedUndefinedReadOnly,
-};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedReadOnly, TaggedSmi};
 use crate::src::objects::templates::{DictionaryTemplateInfo, FunctionTemplateInfo, TemplateInfo};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{
-    Union, UnionBytecodeArray, UnionHeapNumberBigInt, UnionHeapNumberBigInt_4, UnionHeapNumberFunctionTemplateInfo,
-    UnionHeapNumberSourceTextModule, UnionJSFunctionJSGeneratorObject, UnionJSGeneratorObjectUndefined,
-    UnionJSReceiver, UnionPropertyCell, UnionPrototypeInfoSmi,
+    JSAny, Number, Numeric, Union, Union3, UnionContextCell, UnionJSFunction, UnionJSProxyJSGeneratorObject,
+    UnionStringFunctionTemplateInfo, UnionStringSourceTextModule,
 };
 use crate::src::runtime::runtime_test::CodeCacheForTesting;
 use crate::src::wasm::wasm_objects::{
@@ -272,7 +259,7 @@ impl DirectHandle<HeapObject> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_receiver_union(handle: DirectHandleUndefinedJSReceiver) -> Self {
+    pub unsafe fn from_direct_handle_js_receiver_union(handle: DirectHandle<Union<JSReceiver, Undefined>>) -> Self {
         Self {
             handle: Handle::<HeapObject>::from_handle::<Union<JSReceiver, Undefined>>(handle.handle),
             _of: std::marker::PhantomData,
@@ -563,7 +550,7 @@ impl DirectHandle<Object> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_smi_union(handle: DirectHandleForeign) -> Self {
+    pub unsafe fn from_direct_handle_smi_union(handle: DirectHandle<Union<Smi, Foreign>>) -> Self {
         Self {
             handle: Handle::<Object>::from_handle::<Union<Smi, Foreign>>(handle.handle),
             _of: std::marker::PhantomData,
@@ -571,39 +558,33 @@ impl DirectHandle<Object> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_smi_union_2(handle: DirectHandle<UnionHeapNumberFunctionTemplateInfo>) -> Self {
+    pub unsafe fn from_direct_handle_smi_union_2(handle: DirectHandle<UnionStringFunctionTemplateInfo>) -> Self {
         Self {
-            handle: Handle::<Object>::from_handle::<UnionHeapNumberFunctionTemplateInfo>(handle.handle),
+            handle: Handle::<Object>::from_handle::<UnionStringFunctionTemplateInfo>(handle.handle),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_smi_union_3(handle: DirectHandle<UnionHeapNumberSourceTextModule>) -> Self {
+    pub unsafe fn from_direct_handle_smi_union_3(handle: DirectHandle<UnionStringSourceTextModule>) -> Self {
         Self {
-            handle: Handle::<Object>::from_handle::<UnionHeapNumberSourceTextModule>(handle.handle),
+            handle: Handle::<Object>::from_handle::<UnionStringSourceTextModule>(handle.handle),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_numeric(handle: DirectHandle<UnionHeapNumberBigInt_4>) -> Self {
-        Self {
-            handle: Handle::<Object>::from_handle::<UnionHeapNumberBigInt_4>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn from_direct_handle_numeric(handle: DirectHandle<Numeric>) -> Self {
+        Self { handle: Handle::<Object>::from_handle::<Numeric>(handle.handle), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_number(handle: DirectHandleHeapNumber) -> Self {
-        Self {
-            handle: Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn from_direct_handle_number(handle: DirectHandle<Number>) -> Self {
+        Self { handle: Handle::<Object>::from_handle::<Number>(handle.handle), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_smi_union_4(handle: DirectHandlePromiseReaction) -> Self {
+    pub unsafe fn from_direct_handle_smi_union_4(handle: DirectHandle<Union<Smi, PromiseReaction>>) -> Self {
         Self {
             handle: Handle::<Object>::from_handle::<Union<Smi, PromiseReaction>>(handle.handle),
             _of: std::marker::PhantomData,
@@ -611,7 +592,7 @@ impl DirectHandle<Object> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_string(handle: DirectHandleUndefinedString) -> Self {
+    pub unsafe fn from_direct_handle_string(handle: DirectHandle<Union<String, Undefined>>) -> Self {
         Self {
             handle: Handle::<Object>::from_handle::<Union<String, Undefined>>(handle.handle),
             _of: std::marker::PhantomData,
@@ -619,8 +600,11 @@ impl DirectHandle<Object> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_symbol_union(handle: DirectHandle<UnionJSReceiver>) -> Self {
-        Self { handle: Handle::<Object>::from_handle::<UnionJSReceiver>(handle.handle), _of: std::marker::PhantomData }
+    pub unsafe fn from_direct_handle_symbol_union(handle: DirectHandle<Union3<Symbol, JSReceiver, Undefined>>) -> Self {
+        Self {
+            handle: Handle::<Object>::from_handle::<Union3<Symbol, JSReceiver, Undefined>>(handle.handle),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline(always)]
@@ -747,21 +731,26 @@ impl DirectHandle<Object> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_smi_union(handle: HandleCell) -> Self {
+    pub unsafe fn from_handle_smi_union(handle: Handle<Union<Smi, Cell>>) -> Self {
         Self { handle: Handle::<Object>::from_handle::<Union<Smi, Cell>>(handle), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_smi_union_2(handle: Handle<UnionHeapNumberFunctionTemplateInfo>) -> Self {
+    pub unsafe fn from_handle_smi_union_2(handle: Handle<UnionStringFunctionTemplateInfo>) -> Self {
         Self {
-            handle: Handle::<Object>::from_handle::<UnionHeapNumberFunctionTemplateInfo>(handle),
+            handle: Handle::<Object>::from_handle::<UnionStringFunctionTemplateInfo>(handle),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_smi_union_4(handle: Handle<UnionPrototypeInfoSmi>) -> Self {
-        Self { handle: Handle::<Object>::from_handle::<UnionPrototypeInfoSmi>(handle), _of: std::marker::PhantomData }
+    pub unsafe fn from_handle_smi_union_4(
+        handle: Handle<Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>>,
+    ) -> Self {
+        Self {
+            handle: Handle::<Object>::from_handle::<Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>>(handle),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline(always)]
@@ -773,19 +762,22 @@ impl DirectHandle<Object> {
 
 impl DirectHandle<ReadOnly<Null>> {
     #[inline(always)]
-    pub unsafe fn with_object_null(object: TaggedNullReadOnly, isolate: *mut Isolate) -> Self {
-        Self {
-            handle: Handle::<ReadOnly<Null>>::with_object_read_only_tagged(object, isolate),
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn with_object_null(
+        object: TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>,
+        isolate: *mut Isolate,
+    ) -> Self {
+        Self { handle: Handle::<ReadOnly<Null>>::with_object_read_only(object, isolate), _of: std::marker::PhantomData }
     }
 }
 
 impl DirectHandle<ReadOnly<Undefined>> {
     #[inline(always)]
-    pub unsafe fn with_object_undefined(object: TaggedUndefinedReadOnly, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object_undefined(
+        object: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
+        isolate: *mut Isolate,
+    ) -> Self {
         Self {
-            handle: Handle::<ReadOnly<Undefined>>::with_object_read_only_tagged(object, isolate),
+            handle: Handle::<ReadOnly<Undefined>>::with_object_read_only(object, isolate),
             _of: std::marker::PhantomData,
         }
     }
@@ -958,7 +950,7 @@ impl DirectHandle<JSReceiver> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_object_union(handle: DirectHandleJSProxy) -> Self {
+    pub unsafe fn from_direct_handle_js_object_union(handle: DirectHandle<Union<JSObject, JSProxy>>) -> Self {
         Self {
             handle: Handle::<JSReceiver>::from_handle::<Union<JSObject, JSProxy>>(handle.handle),
             _of: std::marker::PhantomData,
@@ -978,29 +970,41 @@ impl DirectHandle<Map> {
     }
 }
 
-impl DirectHandle<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync> {
+impl
+    DirectHandle<
+        InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>,
+    >
+{
     #[inline(always)]
-    pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_in_state(
-        handle: DirectHandleEvaluatedSourceTextModule,
+    pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_in_state_evaluating_async(
+        handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>,
     ) -> Self {
         Self {
-            handle: Handle::<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>::from_handle::<
-                ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>,
-            >(handle.handle),
+            handle: Handle::<
+                InState2<
+                    SourceTextModule,
+                    { ModuleStatus::EvaluatingAsync as i32 },
+                    { ModuleStatus::Evaluated as i32 },
+                >,
+            >::from_handle::<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>(
+                handle.handle
+            ),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl DirectHandle<ModuleInStateEvaluatingLinked> {
+impl DirectHandle<InState2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluating as i32 }>> {
     #[inline(always)]
-    pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_in_state(
-        handle: DirectHandleLinkedSourceTextModule,
+    pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_in_state_linked(
+        handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>,
     ) -> Self {
         Self {
-            handle: Handle::<ModuleInStateEvaluatingLinked>::from_handle::<
-                ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>,
-            >(handle.handle),
+            handle: Handle::<
+                InState2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluating as i32 }>,
+            >::from_handle::<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>(
+                handle.handle
+            ),
             _of: std::marker::PhantomData,
         }
     }
@@ -1009,10 +1013,10 @@ impl DirectHandle<ModuleInStateEvaluatingLinked> {
 impl DirectHandle<Module> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_source_text_module_in_state_module(
-        handle: DirectHandlePreLinkingSourceTextModule,
+        handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>,
     ) -> Self {
         Self {
-            handle: Handle::<Module>::from_handle::<ModuleInState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>(
+            handle: Handle::<Module>::from_handle::<InState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>(
                 handle.handle,
             ),
             _of: std::marker::PhantomData,
@@ -1020,9 +1024,11 @@ impl DirectHandle<Module> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_synthetic_module(handle: DirectHandleEvaluatingSyntheticModule) -> Self {
+    pub unsafe fn from_direct_handle_synthetic_module(
+        handle: DirectHandle<InState<SyntheticModule, { ModuleStatus::Evaluating as i32 }>>,
+    ) -> Self {
         Self {
-            handle: Handle::<Module>::from_handle::<ModuleInState<SyntheticModule, { ModuleStatus::Evaluating as i32 }>>(
+            handle: Handle::<Module>::from_handle::<InState<SyntheticModule, { ModuleStatus::Evaluating as i32 }>>(
                 handle.handle,
             ),
             _of: std::marker::PhantomData,
@@ -1053,23 +1059,23 @@ impl DirectHandle<RegExpData> {
 impl DirectHandle<SourceTextModule> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module(
-        handle: DirectHandleLinkingSourceTextModule,
+        handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>,
     ) -> Self {
         Self {
             handle: Handle::<SourceTextModule>::from_handle::<
-                ModuleInState<SourceTextModule, { ModuleStatus::Linking as i32 }>,
+                InState<SourceTextModule, { ModuleStatus::Linking as i32 }>,
             >(handle.handle),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_source_text_module_source_text_module(
-        handle: HandleEvaluatingAsyncSourceTextModule,
+    pub unsafe fn from_handle_source_text_module(
+        handle: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
     ) -> Self {
         Self {
             handle: Handle::<SourceTextModule>::from_handle::<
-                ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
             >(handle),
             _of: std::marker::PhantomData,
         }
@@ -1163,21 +1169,21 @@ impl DirectHandle<UncompiledData> {
     }
 }
 
-impl DirectHandleFixedArrayByteArray {
+impl DirectHandle<Union<ByteArray, FixedArray>> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_byte_array(handle: DirectHandle<ByteArray>) -> Self {
         Self {
-            handle: HandleFixedArrayByteArray::from_handle::<ByteArray>(handle.handle),
+            handle: Handle::<Union<ByteArray, FixedArray>>::from_handle::<ByteArray>(handle.handle),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl DirectHandle<UnionBytecodeArray> {
+impl DirectHandle<Union3<Code, BytecodeArray, Undefined>> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_bytecode_array(handle: DirectHandle<BytecodeArray>) -> Self {
         Self {
-            handle: Handle::<UnionBytecodeArray>::from_handle::<BytecodeArray>(handle.handle),
+            handle: Handle::<Union3<Code, BytecodeArray, Undefined>>::from_handle::<BytecodeArray>(handle.handle),
             _of: std::marker::PhantomData,
         }
     }
@@ -1185,69 +1191,62 @@ impl DirectHandle<UnionBytecodeArray> {
     #[inline(always)]
     pub unsafe fn from_handle_bytecode_array(handle: Handle<BytecodeArray>) -> Self {
         Self {
-            handle: Handle::<UnionBytecodeArray>::from_handle::<BytecodeArray>(handle),
+            handle: Handle::<Union3<Code, BytecodeArray, Undefined>>::from_handle::<BytecodeArray>(handle),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_code_union(handle: HandleBytecodeArray) -> Self {
+    pub unsafe fn from_handle_code_union(handle: Handle<Union<Code, BytecodeArray>>) -> Self {
         Self {
-            handle: Handle::<UnionBytecodeArray>::from_handle::<Union<Code, BytecodeArray>>(handle),
+            handle: Handle::<Union3<Code, BytecodeArray, Undefined>>::from_handle::<Union<Code, BytecodeArray>>(handle),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl DirectHandle<UnionHeapNumberBigInt> {
+impl DirectHandle<JSAny> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_function_or_bound_function_or_wrapped_function(
         handle: DirectHandle<JSFunctionOrBoundFunctionOrWrappedFunction>,
     ) -> Self {
         Self {
-            handle: Handle::<UnionHeapNumberBigInt>::from_handle::<JSFunctionOrBoundFunctionOrWrappedFunction>(
-                handle.handle,
-            ),
+            handle: Handle::<JSAny>::from_handle::<JSFunctionOrBoundFunctionOrWrappedFunction>(handle.handle),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_undefined_union(handle: DirectHandleString) -> Self {
+    pub unsafe fn from_direct_handle_undefined_union(handle: DirectHandle<Union<Undefined, String>>) -> Self {
         Self {
-            handle: Handle::<UnionHeapNumberBigInt>::from_handle::<Union<Undefined, String>>(handle.handle),
+            handle: Handle::<JSAny>::from_handle::<Union<Undefined, String>>(handle.handle),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_wasm_global_object(handle: DirectHandle<WasmGlobalObject>) -> Self {
-        Self {
-            handle: Handle::<UnionHeapNumberBigInt>::from_handle::<WasmGlobalObject>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: Handle::<JSAny>::from_handle::<WasmGlobalObject>(handle.handle), _of: std::marker::PhantomData }
     }
 }
 
-impl DirectHandleAccessCheckInfo {
+impl DirectHandle<Union<Undefined, AccessCheckInfo>> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_access_check_info(handle: DirectHandle<AccessCheckInfo>) -> Self {
         Self {
-            handle: HandleAccessCheckInfo::from_handle::<AccessCheckInfo>(handle.handle),
+            handle: Handle::<Union<Undefined, AccessCheckInfo>>::from_handle::<AccessCheckInfo>(handle.handle),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl DirectHandle<UnionJSGeneratorObjectUndefined> {
+impl DirectHandle<UnionJSFunction> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_bound_function_union(
-        handle: DirectHandle<UnionJSFunctionJSGeneratorObject>,
+        handle: DirectHandle<UnionJSProxyJSGeneratorObject>,
     ) -> Self {
         Self {
-            handle: Handle::<UnionJSGeneratorObjectUndefined>::from_handle::<UnionJSFunctionJSGeneratorObject>(
-                handle.handle,
-            ),
+            handle: Handle::<UnionJSFunction>::from_handle::<UnionJSProxyJSGeneratorObject>(handle.handle),
             _of: std::marker::PhantomData,
         }
     }
@@ -1279,51 +1278,53 @@ impl DirectHandle<JSWeakCollection> {
     }
 }
 
-impl DirectHandle<ModuleInStateEvaluatedSourceTextModuleLinked> {
+impl DirectHandle<InState2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluated as i32 }>> {
     #[inline(always)]
-    pub unsafe fn from_handle_source_text_module_source_text_module_in_state_linked(
-        handle: HandleLinkedSourceTextModule,
+    pub unsafe fn from_handle_source_text_module_in_state_linked(
+        handle: Handle<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>,
     ) -> Self {
         Self {
-            handle: Handle::<ModuleInStateEvaluatedSourceTextModuleLinked>::from_handle::<
-                ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>,
+            handle: Handle::<
+                InState2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluated as i32 }>,
+            >::from_handle::<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>(handle),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl DirectHandleSourceTextModulePreLinking {
+    #[inline(always)]
+    pub unsafe fn from_handle_source_text_module_in_state_pre_linking(
+        handle: Handle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>,
+    ) -> Self {
+        Self {
+            handle: HandlePreLinkingSourceTextModule::from_handle::<
+                InState<SourceTextModule, { ModuleStatus::Linking as i32 }>,
+            >(handle),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_source_text_module_in_state_pre_linking_2(
+        handle: Handle<
+            InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
+        >,
+    ) -> Self {
+        Self {
+            handle: HandlePreLinkingSourceTextModule::from_handle::<
+                InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
             >(handle),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl DirectHandle<ModuleInStateLinkingSourceTextModuleLinked> {
-    #[inline(always)]
-    pub unsafe fn from_handle_source_text_module_source_text_module_in_state_pre_linking(
-        handle: HandleLinkingSourceTextModule,
-    ) -> Self {
-        Self {
-            handle: Handle::<ModuleInStateLinkingSourceTextModuleLinked>::from_handle::<
-                ModuleInState<SourceTextModule, { ModuleStatus::Linking as i32 }>,
-            >(handle),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_source_text_module_source_text_module_in_state_pre_linking_2(
-        handle: Handle<ModuleInStateLinkingSourceTextModule>,
-    ) -> Self {
-        Self {
-            handle: Handle::<ModuleInStateLinkingSourceTextModuleLinked>::from_handle::<
-                ModuleInStateLinkingSourceTextModule,
-            >(handle),
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl DirectHandle<UnionHeapNumberFunctionTemplateInfo> {
+impl DirectHandle<UnionStringFunctionTemplateInfo> {
     #[inline(always)]
     pub unsafe fn from_handle_function_template_info(handle: Handle<FunctionTemplateInfo>) -> Self {
         Self {
-            handle: Handle::<UnionHeapNumberFunctionTemplateInfo>::from_handle::<FunctionTemplateInfo>(handle),
+            handle: Handle::<UnionStringFunctionTemplateInfo>::from_handle::<FunctionTemplateInfo>(handle),
             _of: std::marker::PhantomData,
         }
     }
@@ -1331,55 +1332,55 @@ impl DirectHandle<UnionHeapNumberFunctionTemplateInfo> {
 
 impl DirectHandleVector<AccessorPair> {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            backing: VectorAccessorPairDirectHandleUncheckedAllocator::new_move(&raw mut (*p1).backing),
+            backing: VectorAccessorPairDirectHandleUnchecked::new_move(&raw mut (*other).backing),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        VectorAccessorPairDirectHandleUncheckedAllocator::assign_move(&raw mut (*this).backing, &raw mut (*p1).backing);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        VectorAccessorPairDirectHandleUnchecked::assign_move(&raw mut (*this).backing, &raw mut (*other).backing);
         this
     }
 }
 
 impl DirectHandleVector<JSPromise> {
     #[inline]
-    pub unsafe fn index_const(this: *const Self, n: usize) -> *const DirectHandle<JSPromise> {
-        VectorJSPromise::index_const(&raw const (*this).backing, n) as *const DirectHandle<JSPromise>
+    pub unsafe fn index(this: *const Self, n: usize) -> *const DirectHandle<JSPromise> {
+        VectorJSPromise::index(&raw const (*this).backing, n) as *const DirectHandle<JSPromise>
     }
 }
 
 impl DirectHandleVector<InternalizedString> {
     #[inline]
     pub unsafe fn emplace_back_internalized_string(this: *mut Self, args: DirectHandle<InternalizedString>) {
-        VectorInternalizedString::push_back_move_move(
+        VectorInternalizedString::push_back_move(
             &raw mut (*this).backing,
             DirectHandleUnchecked::<InternalizedString>::from_direct_handle(args),
         );
     }
 }
 
-impl DirectHandleSmallVector<Map, 4> {
+impl MapHandles {
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
-        SmallVectorMapDirectHandleUncheckedAllocator::empty(&raw const (*this).backing)
+        <SmallVector<DirectHandleUnchecked<Map>, 4>>::empty(&raw const (*this).backing)
     }
 }
 
 impl DirectHandleSmallVector<Object, 8> {
     #[inline]
     pub unsafe fn emplace_back_string(this: *mut Self, args: *mut DirectHandle<String>) {
-        SmallVectorObjectDirectHandleUncheckedAllocator8::emplace_back_object(&raw mut (*this).backing, args);
+        <SmallVector<DirectHandleUnchecked<Object>, 8>>::emplace_back_object(&raw mut (*this).backing, args);
     }
 }
 
 impl Handle<ReadOnly<Undefined>> {
     #[inline(always)]
     pub unsafe fn with_object_local_isolate_undefined(
-        object: TaggedUndefinedReadOnly,
+        object: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
         isolate: *mut LocalIsolate,
     ) -> Self {
         Self {
@@ -1390,23 +1391,23 @@ impl Handle<ReadOnly<Undefined>> {
 }
 
 #[inline]
-pub unsafe fn print_heap_object(os: *mut basic_ostream, handle: Handle<HeapObject>) -> *mut basic_ostream {
+pub unsafe fn print_heap_object(os: *mut ostream, handle: Handle<HeapObject>) -> *mut ostream {
     print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(handle.deref_heap_object().base))
 }
 
 #[inline]
-pub unsafe fn print_object(os: *mut basic_ostream, handle: Handle<Object>) -> *mut basic_ostream {
+pub unsafe fn print_object(os: *mut ostream, handle: Handle<Object>) -> *mut ostream {
     print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(handle.deref_object().base))
 }
 
 #[inline]
-pub unsafe fn print_map(os: *mut basic_ostream, handle: Handle<UnionPropertyCell>) -> *mut basic_ostream {
-    print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(handle.deref_2().base.base))
+pub unsafe fn print_map(os: *mut ostream, handle: Handle<UnionContextCell>) -> *mut ostream {
+    print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(handle.deref_3().base.base))
 }
 
 #[inline]
-pub unsafe fn is(value: DirectHandle<UnionHeapNumberBigInt>) -> bool {
-    is_union_tagged::<UnionHeapNumberBigInt, TaggedObject, JSReceiver, CastTraitsJSReceiver, ()>(value.deref_3())
+pub unsafe fn is(value: DirectHandle<JSAny>) -> bool {
+    is_union_tagged::<JSAny, TaggedObject, JSReceiver, CastTraitsJSReceiver, ()>(value.deref_2())
 }
 
 impl HandleScope {
@@ -1473,14 +1474,14 @@ impl HandleScope {
 
     pub unsafe fn close_and_escape_js_any_direct_handle(
         this: *mut Self,
-        handle_value: DirectHandle<UnionHeapNumberBigInt>,
-    ) -> DirectHandle<UnionHeapNumberBigInt> {
+        handle_value: DirectHandle<JSAny>,
+    ) -> DirectHandle<JSAny> {
         let current = Isolate::handle_scope_data((*this).isolate);
-        let value = handle_value.deref_3();
+        let value = handle_value.deref_2();
         // Throw away all handles in the current scope.
         Self::close_scope((*this).isolate, (*this).prev_next, (*this).prev_limit);
         // Allocate one handle in the parent scope.
-        let result = DirectHandle::<UnionHeapNumberBigInt>::with_object_tagged_2(value, (*this).isolate);
+        let result = DirectHandle::<JSAny>::with_object_tagged(value, (*this).isolate);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
         (*this).prev_next = (*current).next;
@@ -1489,16 +1490,13 @@ impl HandleScope {
         result
     }
 
-    pub unsafe fn close_and_escape_js_any_handle(
-        this: *mut Self,
-        handle_value: Handle<UnionHeapNumberBigInt>,
-    ) -> Handle<UnionHeapNumberBigInt> {
+    pub unsafe fn close_and_escape_js_any_handle(this: *mut Self, handle_value: Handle<JSAny>) -> Handle<JSAny> {
         let current = Isolate::handle_scope_data((*this).isolate);
-        let value = handle_value.deref_3();
+        let value = handle_value.deref_2();
         // Throw away all handles in the current scope.
         Self::close_scope((*this).isolate, (*this).prev_next, (*this).prev_limit);
         // Allocate one handle in the parent scope.
-        let result = Handle::<UnionHeapNumberBigInt>::with_object_tagged_2(value, (*this).isolate);
+        let result = Handle::<JSAny>::with_object_tagged(value, (*this).isolate);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
         (*this).prev_next = (*current).next;

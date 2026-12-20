@@ -14,14 +14,18 @@ pub use heap::{calloc, malloc_usable_size};
 use crate::libc;
 
 #[cfg(feature = "swap")]
-pub use crate::swap::{new_aligned_nothrow, new_nothrow, operator_delete, operator_delete_aligned, operator_new, operator_new_aligned};
+pub use crate::swap::{
+    new_aligned_nothrow, new_nothrow, operator_delete, operator_delete_aligned, operator_delete_array, operator_delete_array_aligned, operator_new, operator_new_aligned, operator_new_array,
+    operator_new_array_aligned, operator_new_array_aligned_nothrow, operator_new_array_nothrow,
+};
 
-/// `operator new` and `operator new[]`
+/// `operator new`
 #[cfg(not(feature = "swap"))]
 #[inline]
 pub unsafe fn operator_new(size: usize) -> *mut c_void {
     let room = crate::zap::new(heap::new(size), size);
-    if room.is_null() {
+    // heap.rs has ended the program before it gives null.
+    if cfg!(not(feature = "heap")) && room.is_null() {
         out_of_memory();
     }
     room
@@ -38,7 +42,11 @@ pub use aligned as new_aligned_nothrow;
 #[cfg(not(any(feature = "swap", feature = "rattle")))]
 pub use aligned as new_aligned;
 #[cfg(not(any(feature = "swap", feature = "rattle")))]
-pub use crate::libc::{free as delete, free as delete_aligned, malloc as new};
+pub use crate::libc::{free as delete, malloc as new};
+#[cfg(not(any(feature = "swap", feature = "rattle")))]
+pub unsafe fn delete_aligned(p: *mut c_void, _align: usize) {
+    libc::free(p);
+}
 #[cfg(feature = "swap")]
 pub use crate::swap::{operator_delete as delete, operator_delete_aligned as delete_aligned, operator_new as new, operator_new_aligned as new_aligned};
 
@@ -63,7 +71,7 @@ pub unsafe fn aligned(size: usize, align: usize) -> *mut c_void {
     room
 }
 
-/// `operator delete` and `operator delete[]`, also with a size.
+/// `operator delete`, also with a size.
 #[cfg(not(feature = "swap"))]
 #[inline(always)]
 pub unsafe fn operator_delete(p: *mut c_void) {
@@ -74,10 +82,22 @@ pub unsafe fn operator_delete(p: *mut c_void) {
 /// With a `std::align_val_t`.
 #[cfg(not(feature = "swap"))]
 #[inline(always)]
-pub unsafe fn operator_delete_aligned(p: *mut c_void) {
+pub unsafe fn operator_delete_aligned(p: *mut c_void, align: usize) {
     crate::zap::ended(p);
-    heap::delete_aligned(p);
+    heap::delete_aligned(p, align);
 }
+
+// `operator new[]` and `operator delete[]`. In a program they are those for one object. A library calls the ones of the program that has loaded it, which may keep the
+// two kinds apart, as a sanitizer's do.
+#[cfg(all(any(feature = "heap", feature = "zap", feature = "interpret", not(feature = "rattle")), not(feature = "swap")))]
+pub use self::{
+    operator_delete as operator_delete_array, operator_delete_aligned as operator_delete_array_aligned, operator_new as operator_new_array,
+    operator_new_aligned as operator_new_array_aligned, operator_new_aligned_nothrow as operator_new_array_aligned_nothrow, operator_new_nothrow as operator_new_array_nothrow,
+};
+#[cfg(not(any(feature = "heap", feature = "zap", feature = "swap", feature = "interpret", not(feature = "rattle"))))]
+pub use crate::direct::{
+    operator_delete_array, operator_delete_array_aligned, operator_new_array, operator_new_array_aligned, operator_new_array_aligned_nothrow, operator_new_array_nothrow,
+};
 
 #[cold]
 #[inline(never)]

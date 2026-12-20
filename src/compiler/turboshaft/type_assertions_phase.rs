@@ -4,15 +4,16 @@
 //
 // From src/compiler/turboshaft/type-assertions-phase.cc, src/compiler/turboshaft/type-assertions-phase.h
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::base::contextual::ContextualVariableScope;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
-use crate::src::compiler::turboshaft::block_instrumentation_phase::{PhaseName, Run, SynchronizationPointName};
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_3;
+use crate::src::compiler::turboshaft::assembler::{AssemblerAssertTypesReducer, AssemblerOpInterfaceAssertTypesReducer};
+use crate::src::compiler::turboshaft::assert_types_reducer::AssertTypesReducer;
+use crate::src::compiler::turboshaft::copying_phase::CopyingPhase;
 use crate::src::compiler::turboshaft::phase::PipelineData;
+use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::compiler::turboshaft::type_inference_reducer::{
-    InputGraphTyping, OutputGraphTyping, TypeInferenceReducerArgs,
+    InputGraphTyping, OutputGraphTyping, TypeInferenceReducer, TypeInferenceReducerArgs,
 };
 use crate::src::zone::zone::Zone;
 
@@ -27,38 +28,32 @@ impl TypeAssertionsPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftTypeAssertions".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftTypeAssertions".as_ptr(),
-            __size: 24,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftTypeAssertions") }
 }
 
-impl PhaseName for TypeAssertionsPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { TypeAssertionsPhase::phase_name() }
-}
-
-impl SynchronizationPointName for TypeAssertionsPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        TypeAssertionsPhase::synchronization_point_name()
-    }
-}
+rt::forward!(TypeAssertionsPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(TypeAssertionsPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
 
 impl TypeAssertionsPhase {
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
         rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(data), true));
-        rt::object!(typing_args = ContextualVariableScope::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::construct_input_graph_typing(InputGraphTyping::Precise, OutputGraphTyping::PreserveFromInputGraph));
-        CopyingPhase_3::run_assert_types_reducer(data, temp_zone);
+        rt::object!(
+            typing_args = ContextualVariableScope::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::construct(
+                InputGraphTyping::Precise,
+                OutputGraphTyping::PreserveFromInputGraph
+            )
+        );
+        CopyingPhase::run::<
+            AssemblerAssertTypesReducer,
+            AssertTypesReducer,
+            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+            AssemblerAssertTypesReducer,
+            (),
+            (),
+            (),
+            (),
+        >(data, temp_zone);
     }
 }
 
-impl Run for TypeAssertionsPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        TypeAssertionsPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(TypeAssertionsPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

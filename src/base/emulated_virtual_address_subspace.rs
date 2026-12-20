@@ -4,19 +4,20 @@
 //
 // From src/base/emulated-virtual-address-subspace.cc, src/base/emulated-virtual-address-subspace.h
 
-use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAddressSpace, VirtualAddressSpaceVtable};
-use crate::lib::memory::UniquePtrVirtualAddressSpace;
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::string::basic_string;
+use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAddressSpace};
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional};
+use crate::lib::string::string;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{check, check_eq_3, unimplemented};
 use crate::src::base::macros::round_down_usize;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::region_allocator::{RegionAllocator, RegionState};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::virtual_address_space::NULL_ADDRESS;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
-/// *
 /// Emulates a virtual address subspace.
 ///
 /// This class is (optionally) backed by a page allocation and emulates a virtual
@@ -48,6 +49,12 @@ pub struct EmulatedVirtualAddressSubspace {
 }
 
 impl EmulatedVirtualAddressSubspace {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const EmulatedVirtualAddressSubspaceVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn active_memory_protection_key(this: *mut Self) -> optional<i32> {
         optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
@@ -101,6 +108,7 @@ impl EmulatedVirtualAddressSubspace {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmulatedVirtualAddressSubspaceVtable {
@@ -125,11 +133,11 @@ pub struct EmulatedVirtualAddressSubspaceVtable {
         i32,
         usize,
         usize,
-    ) -> UniquePtrVirtualAddressSpace,
+    ) -> unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>,
     pub recommit_pages: unsafe fn(*mut EmulatedVirtualAddressSubspace, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe fn(*mut EmulatedVirtualAddressSubspace, usize, usize) -> bool,
     pub decommit_pages: unsafe fn(*mut EmulatedVirtualAddressSubspace, usize, usize) -> bool,
-    pub set_name: unsafe fn(*mut EmulatedVirtualAddressSubspace, *const basic_string<i8>) -> bool,
+    pub set_name: unsafe fn(*mut EmulatedVirtualAddressSubspace, *const string) -> bool,
 }
 
 impl rt::Destroy for EmulatedVirtualAddressSubspace {
@@ -137,6 +145,7 @@ impl rt::Destroy for EmulatedVirtualAddressSubspace {
     unsafe fn destroy(this: *mut EmulatedVirtualAddressSubspace) { EmulatedVirtualAddressSubspace::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static EMULATED_VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<EmulatedVirtualAddressSubspaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -150,11 +159,11 @@ pub static EMULATED_VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<Emula
             set_random_seed: EmulatedVirtualAddressSubspace::set_random_seed,
             random_page_address: EmulatedVirtualAddressSubspace::random_page_address,
             allocate_pages: |p0, p1, p2, p3, p4| unsafe {
-                EmulatedVirtualAddressSubspace::allocate_pages(p0, p1, p2, p3, PagePermissions::page_permissions(p4))
+                EmulatedVirtualAddressSubspace::allocate_pages(p0, p1, p2, p3, PagePermissions::from_raw(p4))
             },
             free_pages: EmulatedVirtualAddressSubspace::free_pages,
             set_page_permissions: |p0, p1, p2, p3| unsafe {
-                EmulatedVirtualAddressSubspace::set_page_permissions(p0, p1, p2, PagePermissions::page_permissions(p3))
+                EmulatedVirtualAddressSubspace::set_page_permissions(p0, p1, p2, PagePermissions::from_raw(p3))
             },
             allocate_guard_region: EmulatedVirtualAddressSubspace::allocate_guard_region,
             free_guard_region: EmulatedVirtualAddressSubspace::free_guard_region,
@@ -163,7 +172,7 @@ pub static EMULATED_VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<Emula
                     p0,
                     p1,
                     p2,
-                    PagePermissions::page_permissions(p3),
+                    PagePermissions::from_raw(p3),
                     rt::same_bytes(p4),
                     p5,
                 )
@@ -177,19 +186,22 @@ pub static EMULATED_VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<Emula
                     p1,
                     p2,
                     p3,
-                    PagePermissions::page_permissions(p4),
+                    PagePermissions::from_raw(p4),
                     rt::same_bytes(p5),
                     rt::same_bytes(p6),
                 )
             },
             recommit_pages: |p0, p1, p2, p3| unsafe {
-                EmulatedVirtualAddressSubspace::recommit_pages(p0, p1, p2, PagePermissions::page_permissions(p3))
+                EmulatedVirtualAddressSubspace::recommit_pages(p0, p1, p2, PagePermissions::from_raw(p3))
             },
             discard_system_pages: EmulatedVirtualAddressSubspace::discard_system_pages,
             decommit_pages: EmulatedVirtualAddressSubspace::decommit_pages,
             set_name: |p0, p1| unsafe { VirtualAddressSpace::set_name(p0 as *mut VirtualAddressSpace, p1) },
         },
     },));
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(EmulatedVirtualAddressSubspace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl EmulatedVirtualAddressSubspace {
     /// Construct an emulated virtual address subspace of the specified total size,
@@ -210,7 +222,7 @@ impl EmulatedVirtualAddressSubspace {
             total_size,
             VirtualAddressSpace::max_page_permissions(parent_space),
         );
-        (*this).base.vptr = &raw const EMULATED_VIRTUAL_ADDRESS_SUBSPACE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(EMULATED_VIRTUAL_ADDRESS_SUBSPACE_VTABLE);
         (*this).mapped_size = mapped_size;
         (*this).parent_space = parent_space;
         Mutex::construct(&raw mut (*this).mutex);
@@ -228,8 +240,9 @@ impl EmulatedVirtualAddressSubspace {
         // size) or never (mapped size == total size).
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_pages)(
+        VirtualAddressSpace::free_pages(
             (*this).parent_space,
             VirtualAddressSpace::base(this as *const VirtualAddressSpace),
             (*this).mapped_size,
@@ -240,12 +253,12 @@ impl EmulatedVirtualAddressSubspace {
     }
 
     pub unsafe fn set_random_seed(this: *mut Self, seed: isize) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         RandomNumberGenerator::set_seed(&raw mut (*this).rng, seed);
     }
 
     pub unsafe fn random_page_address(this: *mut Self) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let addr = VirtualAddressSpace::base(this as *const VirtualAddressSpace).wrapping_add(rt::rem(
             RandomNumberGenerator::next_int64(&raw mut (*this).rng) as usize,
             VirtualAddressSpace::size(this as *const VirtualAddressSpace),
@@ -253,6 +266,7 @@ impl EmulatedVirtualAddressSubspace {
         round_down_usize(addr, VirtualAddressSpace::allocation_granularity(this as *const VirtualAddressSpace) as isize)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_pages(
         this: *mut Self,
         mut hint: usize,
@@ -261,18 +275,13 @@ impl EmulatedVirtualAddressSubspace {
         permissions: PagePermissions,
     ) -> usize {
         if hint == VirtualAddressSpace::NO_HINT || Self::mapped_region_contains(this, hint, size) {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             // Attempt to find a region in the mapped region.
             let address =
                 RegionAllocator::allocate_region_usize(&raw mut (*this).region_allocator, hint, size, alignment);
             if address != RegionAllocator::ALLOCATION_FAILURE {
                 // Success. Only need to adjust the page permissions.
-                if ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
-                    (*this).parent_space,
-                    address,
-                    size,
-                    permissions as i32,
-                ) {
+                if VirtualAddressSpace::set_page_permissions((*this).parent_space, address, size, permissions) {
                     return address;
                 }
                 // Probably ran out of memory, but still try to allocate in the unmapped
@@ -303,21 +312,11 @@ impl EmulatedVirtualAddressSubspace {
                 hint = Self::random_page_address(this);
             }
             hint = round_down_usize(hint, alignment as isize);
-            let result: usize = ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
-                (*this).parent_space,
-                hint,
-                size,
-                alignment,
-                permissions as i32,
-            );
+            let result = VirtualAddressSpace::allocate_pages((*this).parent_space, hint, size, alignment, permissions);
             if Self::unmapped_region_contains(this, result, size) {
                 return result;
             } else if result != 0 {
-                ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_pages)(
-                    (*this).parent_space,
-                    result,
-                    size,
-                );
+                VirtualAddressSpace::free_pages((*this).parent_space, result, size);
             }
             // Retry at a different address.
             hint = Self::random_page_address(this);
@@ -328,10 +327,11 @@ impl EmulatedVirtualAddressSubspace {
 
 pub const MAX_ATTEMPTS: i32 = 10;
 
+#[cfg(not(feature = "libv8.so"))]
 impl EmulatedVirtualAddressSubspace {
     pub unsafe fn free_pages(this: *mut Self, address: usize, size: usize) {
         if Self::mapped_region_contains(this, address, size) {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             check_eq_3!(
                 size,
                 RegionAllocator::free_region(
@@ -342,19 +342,11 @@ impl EmulatedVirtualAddressSubspace {
                 c"size == region_allocator_.FreeRegion(address)"
             );
             check!(
-                ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).decommit_pages)(
-                    (*this).parent_space,
-                    address,
-                    size
-                ),
+                VirtualAddressSpace::decommit_pages((*this).parent_space, address, size),
                 c"parent_space_->DecommitPages(address, size)"
             );
         } else {
-            ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_pages)(
-                (*this).parent_space,
-                address,
-                size,
-            );
+            VirtualAddressSpace::free_pages((*this).parent_space, address, size);
         }
     }
 
@@ -375,23 +367,18 @@ impl EmulatedVirtualAddressSubspace {
             while !Self::unmapped_region_contains(this, hint, size) {
                 hint = Self::random_page_address(this);
             }
-            let region: usize = ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable))
-                .allocate_shared_pages)(
+            let region = VirtualAddressSpace::allocate_shared_pages(
                 (*this).parent_space,
                 hint,
                 size,
-                permissions as i32,
-                rt::same_bytes(handle),
+                permissions,
+                handle,
                 offset,
             );
             if Self::unmapped_region_contains(this, region, size) {
                 return region;
             } else if region != 0 {
-                ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_shared_pages)(
-                    (*this).parent_space,
-                    region,
-                    size,
-                );
+                VirtualAddressSpace::free_shared_pages((*this).parent_space, region, size);
             }
             hint = Self::random_page_address(this);
         }
@@ -402,31 +389,25 @@ impl EmulatedVirtualAddressSubspace {
 pub const ALLOCATE_SHARED_PAGES_MAX_ATTEMPTS: i32 = 10;
 
 impl EmulatedVirtualAddressSubspace {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn free_shared_pages(this: *mut Self, address: usize, size: usize) {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_shared_pages)(
-            (*this).parent_space,
-            address,
-            size,
-        );
+        VirtualAddressSpace::free_shared_pages((*this).parent_space, address, size);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_page_permissions(
         this: *mut Self,
         address: usize,
         size: usize,
         permissions: PagePermissions,
     ) -> bool {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
-            (*this).parent_space,
-            address,
-            size,
-            permissions as i32,
-        )
+        VirtualAddressSpace::set_page_permissions((*this).parent_space, address, size, permissions)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_guard_region(this: *mut Self, address: usize, size: usize) -> bool {
         if Self::mapped_region_contains(this, address, size) {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             return RegionAllocator::allocate_region_at(
                 &raw mut (*this).region_allocator,
                 address,
@@ -437,16 +418,13 @@ impl EmulatedVirtualAddressSubspace {
         if !Self::unmapped_region_contains(this, address, size) {
             return false;
         }
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).allocate_guard_region)(
-            (*this).parent_space,
-            address,
-            size,
-        )
+        VirtualAddressSpace::allocate_guard_region((*this).parent_space, address, size)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn free_guard_region(this: *mut Self, address: usize, size: usize) {
         if Self::mapped_region_contains(this, address, size) {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             check_eq_3!(
                 size,
                 RegionAllocator::free_region(
@@ -457,11 +435,7 @@ impl EmulatedVirtualAddressSubspace {
                 c"size == region_allocator_.FreeRegion(address)"
             );
         } else {
-            ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_guard_region)(
-                (*this).parent_space,
-                address,
-                size,
-            );
+            VirtualAddressSpace::free_guard_region((*this).parent_space, address, size);
         }
     }
 
@@ -477,33 +451,29 @@ impl EmulatedVirtualAddressSubspace {
         alignment: usize,
         max_page_permissions: PagePermissions,
         key: optional<i32>,
-        handle: optional<SharedMemoryHandle>,
-    ) -> UniquePtrVirtualAddressSpace {
+        handle: PlatformSharedMemoryHandle,
+    ) -> unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>> {
         unimplemented!()
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn recommit_pages(this: *mut Self, address: usize, size: usize, permissions: PagePermissions) -> bool {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).recommit_pages)(
-            (*this).parent_space,
-            address,
-            size,
-            permissions as i32,
-        )
+        VirtualAddressSpace::recommit_pages((*this).parent_space, address, size, permissions)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn discard_system_pages(this: *mut Self, address: usize, size: usize) -> bool {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).discard_system_pages)(
-            (*this).parent_space,
-            address,
-            size,
-        )
+        VirtualAddressSpace::dyn_discard_system_pages((*this).parent_space, address, size)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn decommit_pages(this: *mut Self, address: usize, size: usize) -> bool {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).decommit_pages)(
-            (*this).parent_space,
-            address,
-            size,
-        )
+        VirtualAddressSpace::decommit_pages((*this).parent_space, address, size)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/base/emulated_virtual_address_subspace.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

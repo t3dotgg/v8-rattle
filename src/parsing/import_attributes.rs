@@ -4,10 +4,9 @@
 //
 // From src/parsing/import-attributes.cc, src/parsing/import-attributes.h
 
-use crate::src::ast::ast_source_ranges::Construct;
+use crate::lib::utility::CallWithLhsAndLhs;
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::ast::modules::Call;
-use crate::src::zone::zone::Zone;
+use crate::src::zone::zone::{ConstructWithZone, Zone};
 use crate::src::zone::zone_containers::ZoneMapAstRawString;
 
 #[repr(C)]
@@ -29,10 +28,7 @@ impl ImportAttributes {
     }
 }
 
-impl Construct for ImportAttributes {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, zone: *mut Zone) { ImportAttributes::construct(this, zone) }
-}
+rt::forward!(ImportAttributes as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
 
 impl ImportAttributesKeyComparer {
     pub unsafe fn call(this: *const Self, lhs: *const AstRawString, rhs: *const AstRawString) -> bool {
@@ -40,9 +36,4 @@ impl ImportAttributesKeyComparer {
     }
 }
 
-impl Call<AstRawString> for ImportAttributesKeyComparer {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *const AstRawString, rhs: *const AstRawString) -> bool {
-        ImportAttributesKeyComparer::call(this, lhs, rhs)
-    }
-}
+rt::forward!(ImportAttributesKeyComparer as CallWithLhsAndLhs<AstRawString>: call(this: *const Self, lhs: *const AstRawString, rhs: *const AstRawString) -> bool = Self::call);

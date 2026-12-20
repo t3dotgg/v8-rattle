@@ -29,7 +29,7 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-more-matchers.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
 use crate::lib::unordered_set::UnorderedSetString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     MatchResultListener, PolymorphicMatcher, make_polymorphic_matcher_2,
@@ -60,10 +60,10 @@ impl IsEmptyMatcher {
 
     /// Describes what this matcher matches.
     #[inline]
-    pub unsafe fn describe_to(self, os: *mut basic_ostream) { print_str(os, c"is empty".as_ptr()); }
+    pub unsafe fn describe_to(self, os: *mut ostream) { print_str(os, c"is empty".as_ptr()); }
 
     #[inline]
-    pub unsafe fn describe_negation_to(self, os: *mut basic_ostream) { print_str(os, c"isn't empty".as_ptr()); }
+    pub unsafe fn describe_negation_to(self, os: *mut ostream) { print_str(os, c"isn't empty".as_ptr()); }
 }
 
 /// Creates a polymorphic matcher that matches an empty container or C-style

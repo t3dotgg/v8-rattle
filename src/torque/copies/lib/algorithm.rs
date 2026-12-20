@@ -1,3 +1,11 @@
+//===----------------------------------------------------------------------===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
 // -*- C++ -*-
 //===----------------------------------------------------------------------===//
 //
@@ -7,48 +15,33 @@
 //
 //===----------------------------------------------------------------------===//
 //
-//===----------------------------------------------------------------------===//
-//
-// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
-// See https://llvm.org/LICENSE.txt for license information.
-// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//===----------------------------------------------------------------------===//
-//
-// From third_party/libc++/src/include/__algorithm/any_of.h, third_party/libc++/src/include/__algorithm/comp.h, third_party/libc++/src/include/__algorithm/copy.h, third_party/libc++/src/include/__algorithm/copy_if.h, third_party/libc++/src/include/__algorithm/copy_move_common.h, third_party/libc++/src/include/__algorithm/copy_n.h, third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/find_if.h, third_party/libc++/src/include/__algorithm/inplace_merge.h, third_party/libc++/src/include/__algorithm/lower_bound.h, third_party/libc++/src/include/__algorithm/move.h, third_party/libc++/src/include/__algorithm/move_backward.h, third_party/libc++/src/include/__algorithm/partial_sort.h, third_party/libc++/src/include/__algorithm/pop_heap.h, third_party/libc++/src/include/__algorithm/push_heap.h, third_party/libc++/src/include/__algorithm/remove_if.h, third_party/libc++/src/include/__algorithm/replace_if.h, third_party/libc++/src/include/__algorithm/rotate.h, third_party/libc++/src/include/__algorithm/sift_down.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/sort_heap.h, third_party/libc++/src/include/__algorithm/stable_sort.h, third_party/libc++/src/include/__algorithm/transform.h, third_party/libc++/src/include/__algorithm/unique_copy.h, third_party/libc++/src/include/__algorithm/upper_bound.h
+// From third_party/libc++/src/include/__algorithm/comp.h, third_party/libc++/src/include/__algorithm/copy.h, third_party/libc++/src/include/__algorithm/copy_if.h, third_party/libc++/src/include/__algorithm/copy_move_common.h, third_party/libc++/src/include/__algorithm/copy_n.h, third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/find_if.h, third_party/libc++/src/include/__algorithm/inplace_merge.h, third_party/libc++/src/include/__algorithm/lower_bound.h, third_party/libc++/src/include/__algorithm/move.h, third_party/libc++/src/include/__algorithm/move_backward.h, third_party/libc++/src/include/__algorithm/partial_sort.h, third_party/libc++/src/include/__algorithm/pop_heap.h, third_party/libc++/src/include/__algorithm/push_heap.h, third_party/libc++/src/include/__algorithm/remove_if.h, third_party/libc++/src/include/__algorithm/replace_if.h, third_party/libc++/src/include/__algorithm/reverse.h, third_party/libc++/src/include/__algorithm/rotate.h, third_party/libc++/src/include/__algorithm/sift_down.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/sort_heap.h, third_party/libc++/src/include/__algorithm/stable_sort.h, third_party/libc++/src/include/__algorithm/transform.h, third_party/libc++/src/include/__algorithm/unique_copy.h, third_party/libc++/src/include/__algorithm/upper_bound.h
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::algorithm;
 use crate::lib::algorithm::{
-    FindGenericClosureStrString, FindGenericClosureStrStringView, InOutResultClassFieldExpression,
-    InOutResultDeclaration, InOutResultExternMacroPtrPtrReverseIterator, InOutResultExternMacroPtrPtrWrapIter,
-    InOutResultField, InOutResultI8PtrWrapIter, InOutResultMethod, InOutResultStringPtrStringPtr_2,
-    InOutResultStringPtrWrapIterReverseIterator, IterOpsClassicAlgPolicy, LessVoid, UnwrapIterImplExternMacro,
-    UnwrapIterImplFalse, __copy_impl, __copy_ptr_5, __copy_ptr_6, __equal_to, __half_positive, __in_out_result,
-    __inplace_merge_first, __insertion_sort_ptr___wrap_iter, __invert, __make_heap, __merge_move_assign,
-    __move_backward_impl, __move_extern_macro, __move_impl, __partial_sort_ptr_classic_alg_policy,
-    __reread_from_input_tag, __rewrap_iter, __rewrap_range, __swap_ranges, __unwrap_iter, __unwrap_iter_2,
-    __unwrap_iter_impl, __unwrap_range, __unwrap_range_2, find_if_ptr___wrap_iter_ref,
+    FindGenericClosure, InOutResultClassFieldExpression, InOutResultExternMacro, InOutResultMethod,
+    IterOpsClassicAlgPolicy, LessVoid, UnwrapIterImplFalse, __copy_5, __copy_8, __copy_impl, __equal_to,
+    __find_if_ptr_wrap_iter, __half_positive, __in_out_result, __inplace_merge_first, __insertion_sort_wrap_iter,
+    __invert, __make_heap, __merge_move_assign, __move_backward_impl, __move_extern_macro, __move_impl,
+    __partial_sort_void, __reread_from_input_tag, __rewrap_iter, __rewrap_range, __swap_ranges, __unwrap_iter,
+    __unwrap_iter_2, __unwrap_iter_impl, __unwrap_range, __unwrap_range_2,
 };
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering};
 use crate::lib::functional::__identity;
 use crate::lib::iterator::{
-    ReverseIteratorString_2, __wrap_iter, back_insert_iterator, eq_reverse_iterator, eq_wrap_iter,
-    eq_wrap_iter_wrap_iter, ne_ptr, ne_ptr___wrap_iter, random_access_iterator_tag, reverse_iterator,
-    sub_wrap_iter_ptr_ptr___wrap_iter,
+    __wrap_iter, back_insert_iterator, cmp_ptr, eq_reverse_iterator, eq_wrap_iter, eq_wrap_iter_wrap_iter, ne,
+    ne_wrap_iter, random_access_iterator_tag, reverse_iterator, sub_wrap_iter_ptr_ptr,
 };
 use crate::lib::memory::{
-    UniquePtrExternMacroPtr, __assume_valid_range_wrap_iter_ref, __construct_at_ptr_7, __destruct_n, unique_ptr_2,
+    __assume_valid_range, __construct_at_ptr_3, __destruct_n, __temporary_buffer_deleter, allocator, unique_ptr_2,
 };
 use crate::lib::optional::optional;
-use crate::lib::string::{CharTraitsI8, basic_string, cmp, eq_str};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::type_traits::{__invoke_identity, __invoke_ref_3, __invoke_ref_8};
-use crate::lib::utility::{
-    PairExternMacroPtrPtrReverseIterator, PairExternMacroPtrPtrWrapIter, PairStringPtrBool, PairStringPtrString_2,
-    make_pair, pair,
-};
-use crate::lib::vector::{VectorClassFieldExpression, VectorMethod, VectorStringAllocator, VectorTypePtrOptionalAllocator};
+use crate::lib::string::{cmp, eq_str, string};
+use crate::lib::string_view::string_view;
+use crate::lib::type_traits::{__invoke_identity, __invoke_ref_4, __invoke_ref_7, __invoke_ref_ref_ref};
+use crate::lib::utility::{PairStringPtr, make_pair, pair};
+use crate::lib::vector::{VectorTypePtr, vector};
 use crate::src::torque::ast::{ClassFieldExpression, Declaration};
 use crate::src::torque::cfg::{Block, OptimizeCfgClosure};
 use crate::src::torque::copies::lib::memory::__allocate_unique_temporary_buffer;
@@ -56,33 +49,16 @@ use crate::src::torque::copies::lib::string_view::eq;
 use crate::src::torque::copies::lib::type_traits::{__invoke_make_class_declaration_closure, __invoke_methods_closure};
 use crate::src::torque::cpp_builder::{FunctionParameter, GetParameterNamesClosure};
 use crate::src::torque::declarable::{ExternMacro, Method};
-use crate::src::torque::implementation_visitor::{FormatAssertSourceClosure, FormatAssertSourceClosure_2};
+use crate::src::torque::implementation_visitor::{
+    FormatAssertSourceClosure, FormatAssertSourceClosure_2, ReportAllUnusedMacrosClosure,
+};
 use crate::src::torque::instructions::Instruction;
+use crate::src::torque::layout_loader::ExpressionKeyClosure;
 use crate::src::torque::rust_generator::{NameOverloadsClosure, NameOverloadsClosure_2};
 use crate::src::torque::torque_parser::MakeClassDeclarationClosure;
 use crate::src::torque::type_inference::GetResultClosure;
 use crate::src::torque::types::{Field, MethodsClosure, ObjectSlotKind, Type};
 use crate::src::torque::utils::{ContainsUpperCaseClosure, TransformVectorClosure};
-
-#[inline]
-pub unsafe fn __any_of(
-    __first: __wrap_iter<*const i8>,
-    __last: __wrap_iter<*const i8>,
-    __pred: *mut ContainsUpperCaseClosure,
-    __proj: __identity,
-) -> bool {
-    !eq_wrap_iter_wrap_iter::<i8>(__find_if(__first, __last, __pred, __proj), __last)
-}
-
-#[inline]
-pub unsafe fn any_of(
-    __first: __wrap_iter<*const i8>,
-    __last: __wrap_iter<*const i8>,
-    mut __pred: ContainsUpperCaseClosure,
-) -> bool {
-    let proj = rt::room!(__identity);
-    __any_of(__first, __last, &raw mut __pred, proj)
-}
 
 impl __equal_to {
     #[inline]
@@ -91,7 +67,7 @@ impl __equal_to {
 
 impl LessVoid {
     #[inline]
-    pub unsafe fn call_string(self, __lhs: *const basic_string<i8>, __rhs: *const basic_string<i8>) -> bool {
+    pub unsafe fn call_string(self, __lhs: *const string, __rhs: *const string) -> bool {
         lt_strong_ordering(cmp(__lhs, __rhs), CmpUnspecifiedParam { _empty: 0 })
     }
 
@@ -103,35 +79,35 @@ impl LessVoid {
 
 impl __copy_impl {
     #[inline]
-    pub unsafe fn call_string_ptr___wrap_iter_reverse_iterator(
+    pub unsafe fn call_string_ptr_string(
         self,
-        mut __first: ReverseIteratorString_2,
-        __last: ReverseIteratorString_2,
-        mut __result: *mut basic_string<i8>,
-    ) -> InOutResultStringPtrWrapIterReverseIterator {
-        while ne_ptr___wrap_iter::<*mut basic_string<i8>>(__first, __last) {
-            <basic_string<i8>>::assign_str_str_2(__result, __first.deref_4());
-            ReverseIteratorString_2::inc(&raw mut __first);
+        mut __first: reverse_iterator<__wrap_iter<*mut string>>,
+        __last: reverse_iterator<__wrap_iter<*mut string>>,
+        mut __result: *mut string,
+    ) -> __in_out_result<reverse_iterator<__wrap_iter<*mut string>>, *mut string> {
+        while ne_wrap_iter::<*mut string>(__first, __last) {
+            string::assign_str_str_2(__result, __first.deref());
+            reverse_iterator::<__wrap_iter<*mut string>>::inc_2(&raw mut __first);
             __result = __result.add(1);
         }
-        InOutResultStringPtrWrapIterReverseIterator { __in: __first, __out: __result }
+        __in_out_result::<reverse_iterator<__wrap_iter<*mut string>>, *mut string> { __in: __first, __out: __result }
     }
 }
 
 #[inline]
 pub unsafe fn __copy(
-    __first: ReverseIteratorString_2,
-    __last: ReverseIteratorString_2,
-    __result: *mut basic_string<i8>,
-) -> InOutResultStringPtrWrapIterReverseIterator {
-    __copy_move_unwrap_iters_string_ptr___wrap_iter_reverse_iterator(__first, __last, __result)
+    __first: reverse_iterator<__wrap_iter<*mut string>>,
+    __last: reverse_iterator<__wrap_iter<*mut string>>,
+    __result: *mut string,
+) -> __in_out_result<reverse_iterator<__wrap_iter<*mut string>>, *mut string> {
+    __copy_move_unwrap_iters_string_wrap_iter(__first, __last, __result)
 }
 
 #[inline]
 pub unsafe fn __copy_if_class_field_expression(
     mut __first: __wrap_iter<*mut ClassFieldExpression>,
     __last: __wrap_iter<*mut ClassFieldExpression>,
-    mut __result: back_insert_iterator<VectorClassFieldExpression>,
+    mut __result: back_insert_iterator<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>,
     __pred: *mut MakeClassDeclarationClosure,
     __proj: *mut __identity,
 ) -> InOutResultClassFieldExpression {
@@ -140,12 +116,9 @@ pub unsafe fn __copy_if_class_field_expression(
             __pred,
             __invoke_identity::<*mut ClassFieldExpression>(*__proj, __first.deref())
         )) {
-            back_insert_iterator::<VectorClassFieldExpression>::assign_class_field_expression(
-                back_insert_iterator::<VectorClassFieldExpression>::deref(&raw mut __result),
-                __first.deref(),
-            );
+            back_insert_iterator::<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>::assign_copy_class_field_expression(back_insert_iterator::<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>::deref(&raw mut __result), __first.deref());
         }
-        __wrap_iter::<*mut ClassFieldExpression>::inc_2(&raw mut __first);
+        __wrap_iter::<*mut ClassFieldExpression>::inc(&raw mut __first);
     }
     InOutResultClassFieldExpression { __in: __first, __out: __result }
 }
@@ -154,14 +127,14 @@ pub unsafe fn __copy_if_class_field_expression(
 pub unsafe fn __copy_if_method(
     mut __first: __wrap_iter<*const *mut Method>,
     __last: __wrap_iter<*const *mut Method>,
-    mut __result: back_insert_iterator<VectorMethod>,
+    mut __result: back_insert_iterator<vector<*mut Method, allocator<*mut Method>>>,
     __pred: *mut MethodsClosure,
     __proj: *mut __identity,
 ) -> InOutResultMethod {
     while !eq_wrap_iter_wrap_iter::<*mut Method>(__first, __last) {
         if __invoke_methods_closure(__pred, *__invoke_identity::<*const *mut Method>(*__proj, __first.deref())) {
-            back_insert_iterator::<VectorMethod>::assign_method(
-                back_insert_iterator::<VectorMethod>::deref(&raw mut __result),
+            back_insert_iterator::<vector<*mut Method, allocator<*mut Method>>>::assign_copy_method(
+                back_insert_iterator::<vector<*mut Method, allocator<*mut Method>>>::deref(&raw mut __result),
                 *__first.deref(),
             );
         }
@@ -174,9 +147,9 @@ pub unsafe fn __copy_if_method(
 pub unsafe fn copy_if_class_field_expression(
     __first: __wrap_iter<*mut ClassFieldExpression>,
     __last: __wrap_iter<*mut ClassFieldExpression>,
-    __result: back_insert_iterator<VectorClassFieldExpression>,
+    __result: back_insert_iterator<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>,
     mut __pred: MakeClassDeclarationClosure,
-) -> back_insert_iterator<VectorClassFieldExpression> {
+) -> back_insert_iterator<vector<ClassFieldExpression, allocator<ClassFieldExpression>>> {
     let mut proj = rt::room!(__identity);
     rt::ok!(__copy_if_class_field_expression(__first, __last, __result, &raw mut __pred, &raw mut proj)).__out
 }
@@ -185,49 +158,42 @@ pub unsafe fn copy_if_class_field_expression(
 pub unsafe fn copy_if_method(
     __first: __wrap_iter<*const *mut Method>,
     __last: __wrap_iter<*const *mut Method>,
-    __result: back_insert_iterator<VectorMethod>,
+    __result: back_insert_iterator<vector<*mut Method, allocator<*mut Method>>>,
     __pred: *mut MethodsClosure,
-) -> back_insert_iterator<VectorMethod> {
+) -> back_insert_iterator<vector<*mut Method, allocator<*mut Method>>> {
     let mut proj = rt::room!(__identity);
     __copy_if_method(__first, __last, __result, __pred, &raw mut proj).__out
 }
 
 #[inline]
-pub unsafe fn __copy_move_unwrap_iters_string_ptr___wrap_iter_reverse_iterator(
-    __first: ReverseIteratorString_2,
-    __last: ReverseIteratorString_2,
-    __out_first: *mut basic_string<i8>,
-) -> InOutResultStringPtrWrapIterReverseIterator {
-    let range: pair<ReverseIteratorString_2, ReverseIteratorString_2> = __unwrap_range_2::<
-        ReverseIteratorString_2,
-        ReverseIteratorString_2,
-        UnwrapIterImplFalse<ReverseIteratorString_2>,
+pub unsafe fn __copy_move_unwrap_iters_string_wrap_iter(
+    __first: reverse_iterator<__wrap_iter<*mut string>>,
+    __last: reverse_iterator<__wrap_iter<*mut string>>,
+    __out_first: *mut string,
+) -> __in_out_result<reverse_iterator<__wrap_iter<*mut string>>, *mut string> {
+    let range: PairStringPtr = __unwrap_range_2::<
+        reverse_iterator<__wrap_iter<*mut string>>,
+        reverse_iterator<__wrap_iter<*mut string>>,
+        UnwrapIterImplFalse<reverse_iterator<__wrap_iter<*mut string>>>,
     >(__first, __last);
-    let result: InOutResultStringPtrWrapIterReverseIterator = rt::zeroed!(__copy_impl)
-        .call_string_ptr___wrap_iter_reverse_iterator(
-            range.first,
-            range.second,
-            __unwrap_iter::<*mut basic_string<i8>>(__out_first),
-        );
-    InOutResultStringPtrWrapIterReverseIterator {
+    let result: __in_out_result<reverse_iterator<__wrap_iter<*mut string>>, *mut string> = rt::zeroed!(__copy_impl)
+        .call_string_ptr_string(range.first, range.second, __unwrap_iter::<*mut string>(__out_first));
+    __in_out_result::<reverse_iterator<__wrap_iter<*mut string>>, *mut string> {
         __in: __rewrap_range::<
-            ReverseIteratorString_2,
-            ReverseIteratorString_2,
-            UnwrapIterImplFalse<ReverseIteratorString_2>,
+            reverse_iterator<__wrap_iter<*mut string>>,
+            reverse_iterator<__wrap_iter<*mut string>>,
+            UnwrapIterImplFalse<reverse_iterator<__wrap_iter<*mut string>>>,
         >(__first, result.__in),
-        __out: __rewrap_iter::<*mut basic_string<i8>, *mut basic_string<i8>, __unwrap_iter_impl<*mut basic_string<i8>>>(
-            __out_first,
-            result.__out,
-        ),
+        __out: __rewrap_iter::<*mut string, *mut string, __unwrap_iter_impl<*mut string>>(__out_first, result.__out),
     }
 }
 
 #[inline]
-pub unsafe fn __copy_move_unwrap_iters_extern_macro_ptr_ptr_wrap_iter(
+pub unsafe fn __copy_move_unwrap_iters_extern_macro_wrap_iter(
     __first: __wrap_iter<*mut *const ExternMacro>,
     __last: __wrap_iter<*mut *const ExternMacro>,
     __out_first: __wrap_iter<*mut *const ExternMacro>,
-) -> InOutResultExternMacroPtrPtrWrapIter {
+) -> __in_out_result<__wrap_iter<*mut *const ExternMacro>, __wrap_iter<*mut *const ExternMacro>> {
     let range: pair<*mut *const ExternMacro, *mut *const ExternMacro> = __unwrap_range_2::<
         __wrap_iter<*mut *const ExternMacro>,
         *mut *const ExternMacro,
@@ -243,7 +209,7 @@ pub unsafe fn __copy_move_unwrap_iters_extern_macro_ptr_ptr_wrap_iter(
             __unwrap_iter_impl<__wrap_iter<*mut *const ExternMacro>>,
         >(__out_first),
     );
-    InOutResultExternMacroPtrPtrWrapIter {
+    __in_out_result::<__wrap_iter<*mut *const ExternMacro>, __wrap_iter<*mut *const ExternMacro>> {
         __in: __rewrap_range::<
             __wrap_iter<*mut *const ExternMacro>,
             *mut *const ExternMacro,
@@ -263,8 +229,7 @@ pub unsafe fn __copy_move_unwrap_iters_instruction(
     __last: *mut Instruction,
     __out_first: *mut Instruction,
 ) -> __in_out_result<*mut Instruction, *mut Instruction> {
-    let range: pair<*mut Instruction, *mut Instruction> =
-        __unwrap_range::<*mut Instruction, pair<*mut Instruction, *mut Instruction>>(__first, __last);
+    let range: pair<*mut Instruction, *mut Instruction> = __unwrap_range::<*mut Instruction>(__first, __last);
     let result: __in_out_result<*mut Instruction, *mut Instruction> = rt::zeroed!(__move_backward_impl)
         .call_instruction(range.first, range.second, __unwrap_iter::<*mut Instruction>(__out_first));
     __in_out_result::<*mut Instruction, *mut Instruction> {
@@ -280,27 +245,27 @@ pub unsafe fn __copy_move_unwrap_iters_instruction(
 }
 
 #[inline]
-pub unsafe fn __copy_move_unwrap_iters_extern_macro_ptr_ptr_reverse_iterator(
+pub unsafe fn __copy_move_unwrap_iters_extern_macro_reverse_iterator(
     __first: reverse_iterator<*mut *const ExternMacro>,
     __last: reverse_iterator<*mut *const ExternMacro>,
     __out_first: reverse_iterator<__wrap_iter<*mut *const ExternMacro>>,
-) -> InOutResultExternMacroPtrPtrReverseIterator {
-    let range: PairExternMacroPtrPtrReverseIterator = __unwrap_range_2::<
-        reverse_iterator<*mut *const ExternMacro>,
-        reverse_iterator<*mut *const ExternMacro>,
-        UnwrapIterImplFalse<reverse_iterator<*mut *const ExternMacro>>,
-    >(__first, __last);
-    let result: InOutResultExternMacroPtrPtrReverseIterator = rt::zeroed!(__move_impl)
-        .call_ptr___wrap_iter_reverse_iterator::<*const ExternMacro>(
-            range.first,
-            range.second,
-            __unwrap_iter_2::<
-                reverse_iterator<__wrap_iter<*mut *const ExternMacro>>,
-                reverse_iterator<__wrap_iter<*mut *const ExternMacro>>,
-                UnwrapIterImplExternMacro,
-            >(__out_first),
-        );
-    InOutResultExternMacroPtrPtrReverseIterator {
+) -> InOutResultExternMacro {
+    let range: pair<reverse_iterator<*mut *const ExternMacro>, reverse_iterator<*mut *const ExternMacro>> =
+        __unwrap_range_2::<
+            reverse_iterator<*mut *const ExternMacro>,
+            reverse_iterator<*mut *const ExternMacro>,
+            UnwrapIterImplFalse<reverse_iterator<*mut *const ExternMacro>>,
+        >(__first, __last);
+    let result: InOutResultExternMacro = rt::zeroed!(__move_impl).call_wrap_iter_ptr::<*const ExternMacro>(
+        range.first,
+        range.second,
+        __unwrap_iter_2::<
+            reverse_iterator<__wrap_iter<*mut *const ExternMacro>>,
+            reverse_iterator<__wrap_iter<*mut *const ExternMacro>>,
+            UnwrapIterImplFalse<reverse_iterator<__wrap_iter<*mut *const ExternMacro>>>,
+        >(__out_first),
+    );
+    InOutResultExternMacro {
         __in: __rewrap_range::<
             reverse_iterator<*mut *const ExternMacro>,
             reverse_iterator<*mut *const ExternMacro>,
@@ -309,41 +274,36 @@ pub unsafe fn __copy_move_unwrap_iters_extern_macro_ptr_ptr_reverse_iterator(
         __out: __rewrap_iter::<
             reverse_iterator<__wrap_iter<*mut *const ExternMacro>>,
             reverse_iterator<__wrap_iter<*mut *const ExternMacro>>,
-            UnwrapIterImplExternMacro,
+            UnwrapIterImplFalse<reverse_iterator<__wrap_iter<*mut *const ExternMacro>>>,
         >(__out_first, result.__out),
     }
 }
 
 #[inline]
-pub unsafe fn __copy_move_unwrap_iters_string_ptr(
-    __first: *mut basic_string<i8>,
-    __last: *mut basic_string<i8>,
-    __out_first: *mut basic_string<i8>,
-) -> InOutResultStringPtrStringPtr_2 {
-    let range: PairStringPtrString_2 = __unwrap_range::<*mut basic_string<i8>, PairStringPtrString_2>(__first, __last);
-    let result: InOutResultStringPtrStringPtr_2 = rt::zeroed!(__move_impl).call::<basic_string<i8>>(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut basic_string<i8>>(__out_first),
-    );
-    InOutResultStringPtrStringPtr_2 {
-        __in: __rewrap_range::<*mut basic_string<i8>, *mut basic_string<i8>, __unwrap_iter_impl<*mut basic_string<i8>>>(
-            __first,
-            result.__in,
-        ),
-        __out: __rewrap_iter::<*mut basic_string<i8>, *mut basic_string<i8>, __unwrap_iter_impl<*mut basic_string<i8>>>(
-            __out_first,
-            result.__out,
-        ),
+pub unsafe fn __copy_move_unwrap_iters_string(
+    __first: *mut string,
+    __last: *mut string,
+    __out_first: *mut string,
+) -> __in_out_result<*mut string, *mut string> {
+    let range: pair<*mut string, *mut string> = __unwrap_range::<*mut string>(__first, __last);
+    let result: __in_out_result<*mut string, *mut string> =
+        rt::zeroed!(__move_impl).call::<string>(range.first, range.second, __unwrap_iter::<*mut string>(__out_first));
+    __in_out_result::<*mut string, *mut string> {
+        __in: __rewrap_range::<*mut string, *mut string, __unwrap_iter_impl<*mut string>>(__first, result.__in),
+        __out: __rewrap_iter::<*mut string, *mut string, __unwrap_iter_impl<*mut string>>(__out_first, result.__out),
     }
 }
 
 #[inline]
-pub unsafe fn __copy_n_field(__first: __wrap_iter<*const Field>, __n: isize, __result: *mut Field) -> InOutResultField {
+pub unsafe fn __copy_n_field(
+    __first: __wrap_iter<*const Field>,
+    __n: isize,
+    __result: *mut Field,
+) -> __in_out_result<__wrap_iter<*const Field>, *mut Field> {
     if __n <= 0 {
-        return InOutResultField { __in: __first, __out: __result };
+        return __in_out_result::<__wrap_iter<*const Field>, *mut Field> { __in: __first, __out: __result };
     }
-    __copy_ptr_6::<__wrap_iter<*const Field>, Field>(__first, __first.add(__n), __result)
+    __copy_8::<__wrap_iter<*const Field>, Field>(__first, __first.add(__n), __result)
 }
 
 #[inline]
@@ -351,11 +311,14 @@ pub unsafe fn __copy_n_declaration(
     __first: __wrap_iter<*mut *mut Declaration>,
     __n: isize,
     __result: *mut *mut Declaration,
-) -> InOutResultDeclaration {
+) -> __in_out_result<__wrap_iter<*mut *mut Declaration>, *mut *mut Declaration> {
     if __n <= 0 {
-        return InOutResultDeclaration { __in: __first, __out: __result };
+        return __in_out_result::<__wrap_iter<*mut *mut Declaration>, *mut *mut Declaration> {
+            __in: __first,
+            __out: __result,
+        };
     }
-    __copy_ptr_5::<__wrap_iter<*mut *mut Declaration>, *mut Declaration, *mut *mut Declaration>(
+    __copy_5::<__wrap_iter<*mut *mut Declaration>, *mut Declaration, *mut *mut Declaration>(
         __first,
         __first.add(__n),
         __result,
@@ -364,12 +327,15 @@ pub unsafe fn __copy_n_declaration(
 
 #[inline]
 pub unsafe fn __copy_n_string(
-    __first: ReverseIteratorString_2,
+    __first: reverse_iterator<__wrap_iter<*mut string>>,
     __n: isize,
-    __result: *mut basic_string<i8>,
-) -> InOutResultStringPtrWrapIterReverseIterator {
+    __result: *mut string,
+) -> __in_out_result<reverse_iterator<__wrap_iter<*mut string>>, *mut string> {
     if __n <= 0 {
-        return InOutResultStringPtrWrapIterReverseIterator { __in: __first, __out: __result };
+        return __in_out_result::<reverse_iterator<__wrap_iter<*mut string>>, *mut string> {
+            __in: __first,
+            __out: __result,
+        };
     }
     __copy(__first, __first.add(__n), __result)
 }
@@ -383,39 +349,59 @@ pub unsafe fn __count_if(
 ) -> isize {
     let mut counter: isize = 0;
     while !eq_wrap_iter::<*const ExternMacro>(__first, __last) {
-        if __invoke_ref_8::<NameOverloadsClosure_2, *const ExternMacro, bool, 0, (), 0>(
+        if __invoke_ref_7::<NameOverloadsClosure_2, *const ExternMacro, bool, 0, 0>(
             __pred,
             *__invoke_identity::<*mut *const ExternMacro>(__proj, __first.deref()),
         ) {
             counter = counter.wrapping_add(1);
         }
-        __wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut __first);
+        __wrap_iter::<*mut *const ExternMacro>::inc(&raw mut __first);
     }
     counter
 }
 
-impl FindGenericClosureStrString {
+impl FindGenericClosure<*const *const i8, string> {
     #[inline]
-    pub unsafe fn call_str(this: *const Self, __val: *const i8) -> bool { eq_str((*this).__value, __val) }
+    pub unsafe fn call(this: *const Self, __val: *const i8) -> bool { eq_str((*this).__value, __val) }
 }
 
-impl FindGenericClosureStrStringView {
+impl FindGenericClosure<*const *const i8, string_view> {
     #[inline]
     pub unsafe fn call_str(this: *const Self, __val: *const i8) -> bool {
-        eq(*(*this).__value, basic_string_view::<i8, CharTraitsI8>::from_s_i8(__val))
+        eq(*(*this).__value, string_view::from_s_i8(__val))
     }
 }
 
 #[inline]
-pub unsafe fn __find_if(
+pub unsafe fn __find_if_expression_key_closure(
+    mut __first: __wrap_iter<*const i8>,
+    mut __last: __wrap_iter<*const i8>,
+    __pred: *mut ExpressionKeyClosure,
+    __proj: __identity,
+) -> __wrap_iter<*const i8> {
+    __assume_valid_range::<*const i8>(&raw mut __first, &raw mut __last);
+    while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
+        if __invoke_ref_7::<ExpressionKeyClosure, i8, bool, 0, 0>(
+            __pred,
+            *__invoke_identity::<*const i8>(__proj, __first.deref()),
+        ) {
+            break;
+        }
+        __wrap_iter::<*const i8>::inc(&raw mut __first);
+    }
+    __first
+}
+
+#[inline]
+pub unsafe fn __find_if_contains_upper_case_closure(
     mut __first: __wrap_iter<*const i8>,
     mut __last: __wrap_iter<*const i8>,
     __pred: *mut ContainsUpperCaseClosure,
     __proj: __identity,
 ) -> __wrap_iter<*const i8> {
-    __assume_valid_range_wrap_iter_ref::<*const i8>(&raw mut __first, &raw mut __last);
+    __assume_valid_range::<*const i8>(&raw mut __first, &raw mut __last);
     while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-        if __invoke_ref_8::<ContainsUpperCaseClosure, i8, i32, 0, (), 0>(
+        if __invoke_ref_7::<ContainsUpperCaseClosure, i8, i32, 0, 0>(
             __pred,
             *__invoke_identity::<*const i8>(__proj, __first.deref()),
         ) != 0
@@ -427,7 +413,36 @@ pub unsafe fn __find_if(
     __first
 }
 
-pub unsafe fn __half_inplace_merge_name_overloads_closure_ref(
+#[inline]
+pub unsafe fn __find_if_report_all_unused_macros_closure(
+    mut __first: __wrap_iter<*mut string>,
+    mut __last: __wrap_iter<*mut string>,
+    __pred: *mut ReportAllUnusedMacrosClosure,
+    __proj: *mut __identity,
+) -> __wrap_iter<*mut string> {
+    __assume_valid_range::<*mut string>(&raw mut __first, &raw mut __last);
+    while !eq_wrap_iter::<string>(__first, __last) {
+        if __invoke_ref_ref_ref::<ReportAllUnusedMacrosClosure, string>(
+            __pred,
+            __invoke_identity::<*mut string>(*__proj, __first.deref()),
+        ) {
+            break;
+        }
+        __wrap_iter::<*mut string>::inc(&raw mut __first);
+    }
+    __first
+}
+
+#[inline]
+pub unsafe fn find_if(
+    __first: __wrap_iter<*mut *mut Block>,
+    __last: __wrap_iter<*mut *mut Block>,
+    __pred: *mut OptimizeCfgClosure,
+) -> __wrap_iter<*mut *mut Block> {
+    __find_if_ptr_wrap_iter::<*mut Block, OptimizeCfgClosure>(__first, __last, __pred, rt::zeroed!(__identity))
+}
+
+pub unsafe fn __half_inplace_merge(
     mut __first1: *mut *const ExternMacro,
     __last1: *mut *const ExternMacro,
     mut __first2: __wrap_iter<*mut *const ExternMacro>,
@@ -441,18 +456,18 @@ pub unsafe fn __half_inplace_merge_name_overloads_closure_ref(
             return;
         }
         if NameOverloadsClosure::call(__comp, *__first2.deref(), *__first1) {
-            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first2);
-            __wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut __first2);
+            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first2);
+            __wrap_iter::<*mut *const ExternMacro>::inc(&raw mut __first2);
         } else {
             *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move::<*const ExternMacro>(__first1);
             __first1 = __first1.add(1);
         }
-        __wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut __result);
+        __wrap_iter::<*mut *const ExternMacro>::inc(&raw mut __result);
     }
     // __first2 through __last2 are already in the right spot.
 }
 
-pub unsafe fn __half_inplace_merge_name_overloads_closure_ref_invert(
+pub unsafe fn __half_inplace_merge_invert(
     mut __first1: reverse_iterator<*mut *const ExternMacro>,
     __last1: reverse_iterator<*mut *const ExternMacro>,
     mut __first2: reverse_iterator<__wrap_iter<*mut *const ExternMacro>>,
@@ -460,30 +475,26 @@ pub unsafe fn __half_inplace_merge_name_overloads_closure_ref_invert(
     mut __result: reverse_iterator<__wrap_iter<*mut *const ExternMacro>>,
     __comp: *mut __invert<*mut NameOverloadsClosure>,
 ) {
-    while ne_ptr::<*const ExternMacro>(__first1, __last1) {
+    while ne::<*const ExternMacro>(__first1, __last1) {
         if eq_reverse_iterator::<*const ExternMacro>(__first2, __last2) {
             algorithm::__move::<
                 reverse_iterator<*mut *const ExternMacro>,
                 reverse_iterator<__wrap_iter<*mut *const ExternMacro>>,
-                0,
             >(__first1, __last1, __result);
             return;
         }
         if __invert::<*mut NameOverloadsClosure>::call::<*const ExternMacro>(
             __comp,
-            *__first2.deref_4(),
+            *__first2.deref(),
             *__first1.deref(),
         ) {
-            *__result.deref_4() = *IterOpsClassicAlgPolicy::__iter_move_ptr___wrap_iter_reverse_iterator_ref::<
-                *const ExternMacro,
-            >(__first2);
-            reverse_iterator::<__wrap_iter<*mut *const ExternMacro>>::inc(&raw mut __first2);
+            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move_wrap_iter::<*const ExternMacro>(__first2);
+            reverse_iterator::<__wrap_iter<*mut *const ExternMacro>>::inc_2(&raw mut __first2);
         } else {
-            *__result.deref_4() =
-                *IterOpsClassicAlgPolicy::__iter_move_ptr_reverse_iterator_ref::<*const ExternMacro>(__first1);
-            reverse_iterator::<*mut *const ExternMacro>::inc_3(&raw mut __first1);
+            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move_reverse_iterator::<*const ExternMacro>(__first1);
+            reverse_iterator::<*mut *const ExternMacro>::inc(&raw mut __first1);
         }
-        reverse_iterator::<__wrap_iter<*mut *const ExternMacro>>::inc(&raw mut __result);
+        reverse_iterator::<__wrap_iter<*mut *const ExternMacro>>::inc_2(&raw mut __result);
     }
     // __first2 through __last2 are already in the right spot.
 }
@@ -503,26 +514,26 @@ pub unsafe fn __buffered_inplace_merge(
         let mut p = __buff;
         let mut i = __first;
         while !eq_wrap_iter::<*const ExternMacro>(i, __middle) {
-            __construct_at_ptr_7::<*const ExternMacro>(
+            __construct_at_ptr_3::<*const ExternMacro>(
                 p,
-                *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(i),
+                *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(i),
             );
-            __wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut i);
+            __wrap_iter::<*mut *const ExternMacro>::inc(&raw mut i);
             p = p.add(1);
         }
-        __half_inplace_merge_name_overloads_closure_ref(__buff, p, __middle, __last, __first, __comp);
+        __half_inplace_merge(__buff, p, __middle, __last, __first, __comp);
     } else {
         let mut p = __buff;
         let mut i = __middle;
         while !eq_wrap_iter::<*const ExternMacro>(i, __last) {
-            __construct_at_ptr_7::<*const ExternMacro>(
+            __construct_at_ptr_3::<*const ExternMacro>(
                 p,
-                *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(i),
+                *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(i),
             );
-            __wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut i);
+            __wrap_iter::<*mut *const ExternMacro>::inc(&raw mut i);
             p = p.add(1);
         }
-        __half_inplace_merge_name_overloads_closure_ref_invert(
+        __half_inplace_merge_invert(
             reverse_iterator::<*mut *const ExternMacro>::new(p),
             reverse_iterator::<*mut *const ExternMacro>::new(__buff),
             reverse_iterator::<__wrap_iter<*mut *const ExternMacro>>::new(__middle),
@@ -545,12 +556,12 @@ pub unsafe fn __lower_bound_bisecting(
         let l2: isize = __half_positive(__len);
         let mut m = __first;
         IterOpsClassicAlgPolicy::advance::<__wrap_iter<*mut *const ExternMacro>>(&raw mut m, l2);
-        if __invoke_ref_3::<NameOverloadsClosure, *const ExternMacro, *const ExternMacro, bool>(
+        if __invoke_ref_4::<NameOverloadsClosure, *const ExternMacro, *const ExternMacro, bool>(
             __comp,
             *__invoke_identity::<*mut *const ExternMacro>(*__proj, m.deref()),
             *__value,
         ) {
-            __first = *__wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut m);
+            __first = *__wrap_iter::<*mut *const ExternMacro>::inc(&raw mut m);
             __len = __len.wrapping_sub(l2.wrapping_add(1));
         } else {
             __len = l2;
@@ -584,19 +595,15 @@ pub unsafe fn lower_bound(
 
 #[inline]
 pub unsafe fn __move(
-    __first: *mut basic_string<i8>,
-    __last: *mut basic_string<i8>,
-    __result: *mut basic_string<i8>,
-) -> InOutResultStringPtrStringPtr_2 {
-    __copy_move_unwrap_iters_string_ptr(__first, __last, __result)
+    __first: *mut string,
+    __last: *mut string,
+    __result: *mut string,
+) -> __in_out_result<*mut string, *mut string> {
+    __copy_move_unwrap_iters_string(__first, __last, __result)
 }
 
 #[inline]
-pub unsafe fn move_(
-    __first: *mut basic_string<i8>,
-    __last: *mut basic_string<i8>,
-    __result: *mut basic_string<i8>,
-) -> *mut basic_string<i8> {
+pub unsafe fn move_(__first: *mut string, __last: *mut string, __result: *mut string) -> *mut string {
     __move(__first, __last, __result).__out
 }
 
@@ -632,8 +639,8 @@ pub unsafe fn __move_backward_extern_macro(
     __first: __wrap_iter<*mut *const ExternMacro>,
     __last: __wrap_iter<*mut *const ExternMacro>,
     __result: __wrap_iter<*mut *const ExternMacro>,
-) -> InOutResultExternMacroPtrPtrWrapIter {
-    __copy_move_unwrap_iters_extern_macro_ptr_ptr_wrap_iter(__first, __last, __result)
+) -> __in_out_result<__wrap_iter<*mut *const ExternMacro>, __wrap_iter<*mut *const ExternMacro>> {
+    __copy_move_unwrap_iters_extern_macro_wrap_iter(__first, __last, __result)
 }
 
 #[inline]
@@ -656,20 +663,20 @@ pub unsafe fn move_backward(
 
 #[inline]
 pub unsafe fn __partial_sort_impl_string(
-    __first: *mut basic_string<i8>,
-    __middle: *mut basic_string<i8>,
-    __last: *mut basic_string<i8>,
+    __first: *mut string,
+    __middle: *mut string,
+    __last: *mut string,
     __comp: *mut LessVoid,
-) -> *mut basic_string<i8> {
+) -> *mut string {
     if __first == __middle {
-        return IterOpsClassicAlgPolicy::next::<*mut basic_string<i8>>(__middle, __last);
+        return IterOpsClassicAlgPolicy::next::<*mut string>(__middle, __last);
     }
-    __make_heap::<basic_string<i8>, LessVoid>(__first, __middle, __comp);
+    __make_heap::<string, LessVoid>(__first, __middle, __comp);
     let len: isize = rt::ptr_diff(__middle, __first);
     let mut i = __middle;
     while i != __last {
         if (*__comp).call_string(i, __first) {
-            IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(i, __first);
+            IterOpsClassicAlgPolicy::iter_swap_string_ref(i, __first);
             __sift_down_string(__first, __comp, len, 0);
         }
         i = i.add(1);
@@ -703,27 +710,20 @@ pub unsafe fn __partial_sort_impl_object_slot_kind(
 }
 
 #[inline]
-pub unsafe fn __pop_heap_string(
-    __first: *mut basic_string<i8>,
-    mut __last: *mut basic_string<i8>,
-    __comp: *mut LessVoid,
-    __len: isize,
-) {
+pub unsafe fn __pop_heap_string(__first: *mut string, mut __last: *mut string, __comp: *mut LessVoid, __len: isize) {
     // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        rt::local!(top, basic_string<i8>);
-        <basic_string<i8>>::construct_move(top, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(__first));
-        let _top = rt::guard(top); // create a hole at __first
-        let mut hole: *mut basic_string<i8> = __floyd_sift_down_string(__first, comp_ref, __len);
+        rt::scoped!(string, top = string::new_move(IterOpsClassicAlgPolicy::__iter_move::<string>(__first))); // create a hole at __first
+        let mut hole: *mut string = __floyd_sift_down_string(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
-            <basic_string<i8>>::assign_move(hole, top);
+            string::assign_move(hole, &raw mut top);
         } else {
-            <basic_string<i8>>::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(__last));
+            string::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move::<string>(__last));
             hole = hole.add(1);
-            <basic_string<i8>>::assign_move(__last, top);
+            string::assign_move(__last, &raw mut top);
             __sift_up_string(__first, hole, comp_ref, rt::ptr_diff(hole, __first));
         }
     }
@@ -755,35 +755,28 @@ pub unsafe fn __pop_heap_object_slot_kind(
 }
 
 #[inline]
-pub unsafe fn __sift_up_string(
-    __first: *mut basic_string<i8>,
-    mut __last: *mut basic_string<i8>,
-    __comp: *mut LessVoid,
-    mut __len: isize,
-) {
+pub unsafe fn __sift_up_string(__first: *mut string, mut __last: *mut string, __comp: *mut LessVoid, mut __len: isize) {
     if __len > 1 {
         __len = __len.wrapping_sub(2) / 2;
         let mut ptr = __first.offset(__len);
-        let a = ptr as *const basic_string<i8>;
+        let a = ptr as *const string;
         __last = __last.sub(1);
-        let a_2 = __last as *const basic_string<i8>;
+        let a_2 = __last as *const string;
         if (*__comp).call_string(a, a_2) {
-            rt::local!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_move(t, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(__last));
-            let _t = rt::guard(t);
+            rt::scoped!(string, t = string::new_move(IterOpsClassicAlgPolicy::__iter_move::<string>(__last)));
             loop {
-                <basic_string<i8>>::assign_move(__last, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(ptr));
+                string::assign_move(__last, IterOpsClassicAlgPolicy::__iter_move::<string>(ptr));
                 __last = ptr;
                 if __len == 0 {
                     break;
                 }
                 __len = __len.wrapping_sub(1) / 2;
                 ptr = __first.offset(__len);
-                if !(*__comp).call_string(ptr, t) {
+                if !(*__comp).call_string(ptr, &raw const t) {
                     break;
                 }
             }
-            <basic_string<i8>>::assign_move(__last, t);
+            string::assign_move(__last, &raw mut t);
         }
     }
 }
@@ -826,16 +819,16 @@ pub unsafe fn remove_if(
     __last: __wrap_iter<*mut *mut Block>,
     mut __pred: OptimizeCfgClosure,
 ) -> __wrap_iter<*mut *mut Block> {
-    __first = find_if_ptr___wrap_iter_ref::<*mut Block, OptimizeCfgClosure>(__first, __last, &raw mut __pred);
+    __first = find_if(__first, __last, &raw mut __pred);
     if !eq_wrap_iter::<*mut Block>(__first, __last) {
         let mut i = __first;
         while !{
-            let p = __wrap_iter::<*mut *mut Block>::inc_2(&raw mut i) as *const __wrap_iter<*mut *mut Block>;
+            let p = __wrap_iter::<*mut *mut Block>::inc(&raw mut i) as *const __wrap_iter<*mut *mut Block>;
             eq_wrap_iter::<*mut Block>(*p, __last)
         } {
             if !OptimizeCfgClosure::call(&raw const __pred, *i.deref()) {
                 *__first.deref() = *i.deref();
-                __wrap_iter::<*mut *mut Block>::inc_2(&raw mut __first);
+                __wrap_iter::<*mut *mut Block>::inc(&raw mut __first);
             }
         }
     }
@@ -853,8 +846,38 @@ pub unsafe fn replace_if(
         if FormatAssertSourceClosure_2::call(&raw const __pred, *__first.deref() as u8) != 0 {
             *__first.deref() = *__new_value;
         }
-        __wrap_iter::<*mut i8>::inc_2(&raw mut __first);
+        __wrap_iter::<*mut i8>::inc(&raw mut __first);
     }
+}
+
+#[inline]
+pub unsafe fn __reverse_impl(
+    mut __first: __wrap_iter<*mut string>,
+    mut __last: __wrap_iter<*mut string>,
+    p3: random_access_iterator_tag,
+) {
+    if !eq_wrap_iter::<string>(__first, __last) {
+        while lt_strong_ordering(
+            {
+                let p = __wrap_iter::<*mut string>::dec(&raw mut __last) as *const __wrap_iter<*mut string>;
+                cmp_ptr::<string>(__first, *p)
+            },
+            CmpUnspecifiedParam { _empty: 0 },
+        ) {
+            IterOpsClassicAlgPolicy::iter_swap_string_wrap_iter(__first, __last);
+            __wrap_iter::<*mut string>::inc(&raw mut __first);
+        }
+    }
+}
+
+#[inline]
+pub unsafe fn __reverse(__first: __wrap_iter<*mut string>, __last: __wrap_iter<*mut string>) {
+    __reverse_impl(__first, __last, rt::zeroed!(random_access_iterator_tag));
+}
+
+#[inline]
+pub unsafe fn reverse(__first: __wrap_iter<*mut string>, __last: __wrap_iter<*mut string>) {
+    __reverse(__first, __last);
 }
 
 #[inline]
@@ -862,9 +885,9 @@ pub unsafe fn __rotate_left(
     __first: __wrap_iter<*mut *const ExternMacro>,
     __last: __wrap_iter<*mut *const ExternMacro>,
 ) -> __wrap_iter<*mut *const ExternMacro> {
-    let tmp = *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first);
+    let tmp = *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first);
     let lm1 = __move_extern_macro::<__wrap_iter<*mut *const ExternMacro>>(
-        IterOpsClassicAlgPolicy::next_ref::<__wrap_iter<*mut *const ExternMacro>>(__first, 1),
+        IterOpsClassicAlgPolicy::next_mut::<__wrap_iter<*mut *const ExternMacro>>(__first, 1),
         __last,
         __first,
     )
@@ -880,7 +903,7 @@ pub unsafe fn __rotate_right(
 ) -> __wrap_iter<*mut *const ExternMacro> {
     let lm1: __wrap_iter<*mut *const ExternMacro> =
         IterOpsClassicAlgPolicy::prev::<__wrap_iter<*mut *const ExternMacro>>(__last, 1);
-    let tmp = *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(lm1);
+    let tmp = *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(lm1);
     let fp1 = __move_backward_extern_macro(__first, lm1, __last).__out;
     *__first.deref() = tmp;
     fp1
@@ -933,13 +956,13 @@ pub unsafe fn __rotate_impl(
     p4: random_access_iterator_tag,
 ) -> __wrap_iter<*mut *const ExternMacro> {
     if eq_wrap_iter::<*const ExternMacro>(
-        IterOpsClassicAlgPolicy::next_ref::<__wrap_iter<*mut *const ExternMacro>>(__first, 1),
+        IterOpsClassicAlgPolicy::next_mut::<__wrap_iter<*mut *const ExternMacro>>(__first, 1),
         __middle,
     ) {
         return __rotate_left(__first, __last);
     }
     if eq_wrap_iter::<*const ExternMacro>(
-        IterOpsClassicAlgPolicy::next_ref::<__wrap_iter<*mut *const ExternMacro>>(__middle, 1),
+        IterOpsClassicAlgPolicy::next_mut::<__wrap_iter<*mut *const ExternMacro>>(__middle, 1),
         __last,
     ) {
         return __rotate_right(__first, __last);
@@ -952,27 +975,22 @@ pub unsafe fn __rotate(
     __first: __wrap_iter<*mut *const ExternMacro>,
     __middle: __wrap_iter<*mut *const ExternMacro>,
     __last: __wrap_iter<*mut *const ExternMacro>,
-) -> PairExternMacroPtrPtrWrapIter {
+) -> pair<__wrap_iter<*mut *const ExternMacro>, __wrap_iter<*mut *const ExternMacro>> {
     let last_iter: __wrap_iter<*mut *const ExternMacro> =
         IterOpsClassicAlgPolicy::next::<__wrap_iter<*mut *const ExternMacro>>(__middle, __last);
     if eq_wrap_iter::<*const ExternMacro>(__first, __middle) {
-        return PairExternMacroPtrPtrWrapIter::with_u1(last_iter, last_iter);
+        return pair::with_u1(last_iter, last_iter);
     }
     if eq_wrap_iter::<*const ExternMacro>(__middle, __last) {
-        return PairExternMacroPtrPtrWrapIter::with_u1(__first, last_iter);
+        return pair::with_u1(__first, last_iter);
     }
     let result: __wrap_iter<*mut *const ExternMacro> =
         __rotate_impl(__first, __middle, last_iter, rt::zeroed!(random_access_iterator_tag));
-    PairExternMacroPtrPtrWrapIter::with_u1(result, last_iter)
+    pair::with_u1(result, last_iter)
 }
 
 #[inline]
-pub unsafe fn __sift_down_string(
-    __first: *mut basic_string<i8>,
-    __comp: *mut LessVoid,
-    __len: isize,
-    mut __start: isize,
-) {
+pub unsafe fn __sift_down_string(__first: *mut string, __comp: *mut LessVoid, __len: isize, mut __start: isize) {
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
@@ -991,17 +1009,15 @@ pub unsafe fn __sift_down_string(
         // we are, __start is larger than its largest child
         return;
     }
-    rt::local!(top, basic_string<i8>);
-    <basic_string<i8>>::construct_move(
-        top,
-        IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(__first.offset(__start)),
+    rt::scoped!(
+        string,
+        top = string::new_move(IterOpsClassicAlgPolicy::__iter_move::<string>(__first.offset(__start)))
     );
-    let _top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        <basic_string<i8>>::assign_move(
+        string::assign_move(
             __first.offset(__start),
-            IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(__first.offset(child)),
+            IterOpsClassicAlgPolicy::__iter_move::<string>(__first.offset(child)),
         );
         __start = child;
         if (__len - 2) / 2 < child {
@@ -1016,11 +1032,11 @@ pub unsafe fn __sift_down_string(
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_string(__first.offset(child), top) {
+        if (*__comp).call_string(__first.offset(child), &raw const top) {
             break;
         }
     }
-    <basic_string<i8>>::assign_move(__first.offset(__start), top);
+    string::assign_move(__first.offset(__start), &raw mut top);
 }
 
 #[inline]
@@ -1073,11 +1089,7 @@ pub unsafe fn __sift_down_object_slot_kind(
 }
 
 #[inline]
-pub unsafe fn __floyd_sift_down_string(
-    __first: *mut basic_string<i8>,
-    __comp: *mut LessVoid,
-    __len: isize,
-) -> *mut basic_string<i8> {
+pub unsafe fn __floyd_sift_down_string(__first: *mut string, __comp: *mut LessVoid, __len: isize) -> *mut string {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
@@ -1090,7 +1102,7 @@ pub unsafe fn __floyd_sift_down_string(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        <basic_string<i8>>::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(child_i));
+        string::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move::<string>(child_i));
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -1128,12 +1140,7 @@ pub unsafe fn __floyd_sift_down_object_slot_kind(
 
 /// x <= y && y <= z
 #[inline]
-pub unsafe fn __sort3_string(
-    __x: *mut basic_string<i8>,
-    __y: *mut basic_string<i8>,
-    __z: *mut basic_string<i8>,
-    __c: *mut LessVoid,
-) -> bool {
+pub unsafe fn __sort3_string(__x: *mut string, __y: *mut string, __z: *mut string, __c: *mut LessVoid) -> bool {
     // if x <= y
     if !(*__c).call_string(__y, __x) {
         // if y <= z
@@ -1142,24 +1149,24 @@ pub unsafe fn __sort3_string(
             // x <= y && y > z
             return false;
         }
-        IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z); // x <= z && y < z
+        IterOpsClassicAlgPolicy::iter_swap_string_ref(__y, __z); // x <= z && y < z
         // if x > y
         if (*__c).call_string(__y, __x) {
-            IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y); // x < y && y <= z
+            IterOpsClassicAlgPolicy::iter_swap_string_ref(__x, __y); // x < y && y <= z
         }
         // x <= y && y < z
         return true;
     }
     // x > y, if y > z
     if (*__c).call_string(__z, __y) {
-        IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __z); // x < y && y < z
+        IterOpsClassicAlgPolicy::iter_swap_string_ref(__x, __z); // x < y && y < z
         return true;
     }
-    IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y); // x > y && y <= z
+    IterOpsClassicAlgPolicy::iter_swap_string_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
     // if y > z
     if (*__c).call_string(__z, __y) {
-        IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z); // x <= y && y < z
+        IterOpsClassicAlgPolicy::iter_swap_string_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1203,19 +1210,19 @@ pub unsafe fn __sort3_object_slot_kind(
 
 #[inline]
 pub unsafe fn __sort4_string(
-    __x1: *mut basic_string<i8>,
-    __x2: *mut basic_string<i8>,
-    __x3: *mut basic_string<i8>,
-    __x4: *mut basic_string<i8>,
+    __x1: *mut string,
+    __x2: *mut string,
+    __x3: *mut string,
+    __x4: *mut string,
     __c: *mut LessVoid,
 ) {
     __sort3_string(__x1, __x2, __x3, __c);
     if (*__c).call_string(__x4, __x3) {
-        IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__x3, __x4);
+        IterOpsClassicAlgPolicy::iter_swap_string_ref(__x3, __x4);
         if (*__c).call_string(__x3, __x2) {
-            IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__x2, __x3);
+            IterOpsClassicAlgPolicy::iter_swap_string_ref(__x2, __x3);
             if (*__c).call_string(__x2, __x1) {
-                IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__x1, __x2);
+                IterOpsClassicAlgPolicy::iter_swap_string_ref(__x1, __x2);
             }
         }
     }
@@ -1243,22 +1250,22 @@ pub unsafe fn __sort4_object_slot_kind(
 
 #[inline]
 pub unsafe fn __sort5_string(
-    __x1: *mut basic_string<i8>,
-    __x2: *mut basic_string<i8>,
-    __x3: *mut basic_string<i8>,
-    __x4: *mut basic_string<i8>,
-    __x5: *mut basic_string<i8>,
+    __x1: *mut string,
+    __x2: *mut string,
+    __x3: *mut string,
+    __x4: *mut string,
+    __x5: *mut string,
     __comp: *mut LessVoid,
 ) {
     __sort4_string(__x1, __x2, __x3, __x4, __comp);
     if (*__comp).call_string(__x5, __x4) {
-        IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__x4, __x5);
+        IterOpsClassicAlgPolicy::iter_swap_string_ref(__x4, __x5);
         if (*__comp).call_string(__x4, __x3) {
-            IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__x3, __x4);
+            IterOpsClassicAlgPolicy::iter_swap_string_ref(__x3, __x4);
             if (*__comp).call_string(__x3, __x2) {
-                IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__x2, __x3);
+                IterOpsClassicAlgPolicy::iter_swap_string_ref(__x2, __x3);
                 if (*__comp).call_string(__x2, __x1) {
-                    IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__x1, __x2);
+                    IterOpsClassicAlgPolicy::iter_swap_string_ref(__x1, __x2);
                 }
             }
         }
@@ -1291,11 +1298,7 @@ pub unsafe fn __sort5_object_slot_kind(
 
 /// Sort the iterator range [__first, __last) using the comparator __comp using
 /// the insertion sort algorithm.
-pub unsafe fn __insertion_sort_string(
-    __first: *mut basic_string<i8>,
-    __last: *mut basic_string<i8>,
-    __comp: *mut LessVoid,
-) {
+pub unsafe fn __insertion_sort_string(__first: *mut string, __last: *mut string, __comp: *mut LessVoid) {
     if __first == __last {
         return;
     }
@@ -1305,23 +1308,21 @@ pub unsafe fn __insertion_sort_string(
         let mut j = i;
         j = j.sub(1);
         if (*__comp).call_string(i, j) {
-            rt::local!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_move(t, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(i));
-            let _t = rt::guard(t);
+            rt::scoped!(string, t = string::new_move(IterOpsClassicAlgPolicy::__iter_move::<string>(i)));
             let mut k = j;
             j = i;
             loop {
-                <basic_string<i8>>::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(k));
+                string::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<string>(k));
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
-                    let a = k as *const basic_string<i8>;
-                    (*__comp).call_string(t, a)
+                    let a = k as *const string;
+                    (*__comp).call_string(&raw const t, a)
                 }) {
                     break;
                 }
             }
-            <basic_string<i8>>::assign_move(j, t);
+            string::assign_move(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -1366,11 +1367,7 @@ pub unsafe fn __insertion_sort_object_slot_kind(
 /// The implementation below has no bounds check (unguarded) for the inner loop.
 /// Assumes that there is an element in the position (__first - 1) and that each
 /// element in the input range is greater or equal to the element at __first - 1.
-pub unsafe fn __insertion_sort_unguarded_string(
-    __first: *mut basic_string<i8>,
-    __last: *mut basic_string<i8>,
-    __comp: *mut LessVoid,
-) {
+pub unsafe fn __insertion_sort_unguarded_string(__first: *mut string, __last: *mut string, __comp: *mut LessVoid) {
     if __first == __last {
         return;
     }
@@ -1379,22 +1376,20 @@ pub unsafe fn __insertion_sort_unguarded_string(
     while i != __last {
         let mut j = i.sub(1);
         if (*__comp).call_string(i, j) {
-            rt::local!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_move(t, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(i));
-            let _t = rt::guard(t);
+            rt::scoped!(string, t = string::new_move(IterOpsClassicAlgPolicy::__iter_move::<string>(i)));
             let mut k = j;
             j = i;
             loop {
-                <basic_string<i8>>::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(k));
+                string::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<string>(k));
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
-                let a = k as *const basic_string<i8>;
-                if !(*__comp).call_string(t, a) {
+                let a = k as *const string;
+                if !(*__comp).call_string(&raw const t, a) {
                     break;
                 }
             } // No need for bounds check due to the assumption stated above.
-            <basic_string<i8>>::assign_move(j, t);
+            string::assign_move(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -1433,17 +1428,17 @@ pub unsafe fn __insertion_sort_unguarded_object_slot_kind(
 }
 
 pub unsafe fn __insertion_sort_incomplete_string(
-    __first: *mut basic_string<i8>,
-    mut __last: *mut basic_string<i8>,
+    __first: *mut string,
+    mut __last: *mut string,
     __comp: *mut LessVoid,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
         0 | 1 => return true,
         2 => {
             __last = __last.sub(1);
-            let a = __last as *const basic_string<i8>;
+            let a = __last as *const string;
             if (*__comp).call_string(a, __first) {
-                IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
+                IterOpsClassicAlgPolicy::iter_swap_string_ref(__first, __last);
             }
             return true;
         }
@@ -1495,23 +1490,21 @@ pub unsafe fn __insertion_sort_incomplete_string(
     let mut i = j.add(1);
     while i != __last {
         if (*__comp).call_string(i, j) {
-            rt::local!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_move(t, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(i));
-            let _t = rt::guard(t);
+            rt::scoped!(string, t = string::new_move(IterOpsClassicAlgPolicy::__iter_move::<string>(i)));
             let mut k = j;
             j = i;
             loop {
-                <basic_string<i8>>::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(k));
+                string::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<string>(k));
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
-                    let a = k as *const basic_string<i8>;
-                    (*__comp).call_string(t, a)
+                    let a = k as *const string;
+                    (*__comp).call_string(&raw const t, a)
                 }) {
                     break;
                 }
             }
-            <basic_string<i8>>::assign_move(j, t);
+            string::assign_move(j, &raw mut t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -1621,22 +1614,20 @@ pub unsafe fn __insertion_sort_incomplete_object_slot_kind(
 /// the provided range is already sorted, false otherwise.  We assume that the
 /// length of the range is at least three elements.
 pub unsafe fn __partition_with_equals_on_right_string(
-    mut __first: *mut basic_string<i8>,
-    mut __last: *mut basic_string<i8>,
+    mut __first: *mut string,
+    mut __last: *mut string,
     __comp: *mut LessVoid,
-) -> PairStringPtrBool {
+) -> pair<*mut string, bool> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::local!(pivot, basic_string<i8>);
-    <basic_string<i8>>::construct_move(pivot, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(__first));
-    let _pivot = rt::guard(pivot);
+    rt::scoped!(string, pivot = string::new_move(IterOpsClassicAlgPolicy::__iter_move::<string>(__first)));
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
         __first = __first.add(1);
         rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-        if !(*__comp).call_string(__first, pivot) {
+        if !(*__comp).call_string(__first, &raw const pivot) {
             break;
         }
     }
@@ -1645,8 +1636,8 @@ pub unsafe fn __partition_with_equals_on_right_string(
         while __first < __last
             && !{
                 __last = __last.sub(1);
-                let a = __last as *const basic_string<i8>;
-                (*__comp).call_string(a, pivot)
+                let a = __last as *const string;
+                (*__comp).call_string(a, &raw const pivot)
             }
         {}
     } else {
@@ -1654,7 +1645,7 @@ pub unsafe fn __partition_with_equals_on_right_string(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if (*__comp).call_string(__last, pivot) {
+            if (*__comp).call_string(__last, &raw const pivot) {
                 break;
             }
         }
@@ -1667,18 +1658,18 @@ pub unsafe fn __partition_with_equals_on_right_string(
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap_string_ref(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if !(*__comp).call_string(__first, pivot) {
+            if !(*__comp).call_string(__first, &raw const pivot) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if (*__comp).call_string(__last, pivot) {
+            if (*__comp).call_string(__last, &raw const pivot) {
                 break;
             }
         }
@@ -1686,10 +1677,10 @@ pub unsafe fn __partition_with_equals_on_right_string(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        <basic_string<i8>>::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(pivot_pos));
+        string::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move::<string>(pivot_pos));
     }
-    <basic_string<i8>>::assign_move(pivot_pos, pivot);
-    make_pair::<*mut basic_string<i8>, bool>(pivot_pos, already_partitioned)
+    string::assign_move(pivot_pos, &raw mut pivot);
+    make_pair::<*mut string, bool>(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_object_slot_kind(
@@ -1765,21 +1756,19 @@ pub unsafe fn __partition_with_equals_on_right_object_slot_kind(
 /// Similar to the above function.  Elements equivalent to the pivot are put to
 /// the left of the pivot.  Returns the iterator to the pivot element.
 pub unsafe fn __partition_with_equals_on_left_string(
-    mut __first: *mut basic_string<i8>,
-    mut __last: *mut basic_string<i8>,
+    mut __first: *mut string,
+    mut __last: *mut string,
     __comp: *mut LessVoid,
-) -> *mut basic_string<i8> {
+) -> *mut string {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::local!(pivot, basic_string<i8>);
-    <basic_string<i8>>::construct_move(pivot, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(__first));
-    let _pivot = rt::guard(pivot);
-    if (*__comp).call_string(pivot, __last.sub(1)) {
+    rt::scoped!(string, pivot = string::new_move(IterOpsClassicAlgPolicy::__iter_move::<string>(__first)));
+    if (*__comp).call_string(&raw const pivot, __last.sub(1)) {
         // Guarded.
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if (*__comp).call_string(pivot, __first) {
+            if (*__comp).call_string(&raw const pivot, __first) {
                 break;
             }
         }
@@ -1788,7 +1777,7 @@ pub unsafe fn __partition_with_equals_on_left_string(
             __first = __first.add(1);
             __first
         } < __last
-            && !(*__comp).call_string(pivot, __first)
+            && !(*__comp).call_string(&raw const pivot, __first)
         {}
     }
     if __first < __last {
@@ -1797,33 +1786,33 @@ pub unsafe fn __partition_with_equals_on_left_string(
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !(*__comp).call_string(pivot, __last) {
+            if !(*__comp).call_string(&raw const pivot, __last) {
                 break;
             }
         }
     }
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap_string_ref(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if (*__comp).call_string(pivot, __first) {
+            if (*__comp).call_string(&raw const pivot, __first) {
                 break;
             }
         }
         loop {
             rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             __last = __last.sub(1);
-            if !(*__comp).call_string(pivot, __last) {
+            if !(*__comp).call_string(&raw const pivot, __last) {
                 break;
             }
         }
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        <basic_string<i8>>::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move::<basic_string<i8>>(pivot_pos));
+        string::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move::<string>(pivot_pos));
     }
-    <basic_string<i8>>::assign_move(pivot_pos, pivot);
+    string::assign_move(pivot_pos, &raw mut pivot);
     __first
 }
 
@@ -1896,8 +1885,8 @@ pub unsafe fn __partition_with_equals_on_left_object_slot_kind(
 /// The implementation is partly based on Orson Peters' pattern-defeating
 /// quicksort, published at: <https://github.com/orlp/pdqsort>.
 pub unsafe fn __introsort_string(
-    mut __first: *mut basic_string<i8>,
-    mut __last: *mut basic_string<i8>,
+    mut __first: *mut string,
+    mut __last: *mut string,
     __comp: *mut LessVoid,
     mut __depth: isize,
     mut __leftmost: bool,
@@ -1912,9 +1901,9 @@ pub unsafe fn __introsort_string(
             0 | 1 => return,
             2 => {
                 __last = __last.sub(1);
-                let a = __last as *const basic_string<i8>;
+                let a = __last as *const string;
                 if (*__comp).call_string(a, __first) {
-                    IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
+                    IterOpsClassicAlgPolicy::iter_swap_string_ref(__first, __last);
                 }
                 return;
             }
@@ -1970,7 +1959,7 @@ pub unsafe fn __introsort_string(
         }
         if __depth == 0 {
             // Fallback to heap sort as Introsort suggests.
-            __partial_sort_ptr_classic_alg_policy::<basic_string<i8>>(__first, __last, __last, __comp);
+            __partial_sort_void::<string>(__first, __last, __last, __comp);
             return;
         }
         __depth = __depth.wrapping_sub(1);
@@ -1987,7 +1976,7 @@ pub unsafe fn __introsort_string(
                 __first.offset(half_len + 1),
                 __comp,
             );
-            IterOpsClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __first.offset(half_len));
+            IterOpsClassicAlgPolicy::iter_swap_string_ref(__first, __first.offset(half_len));
         } else {
             __sort3_string(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -2004,7 +1993,7 @@ pub unsafe fn __introsort_string(
             continue;
         }
         // Use bitset partition only if asked for.
-        let ret_: PairStringPtrBool = __partition_with_equals_on_right_string(__first, __last, __comp);
+        let ret_: pair<*mut string, bool> = __partition_with_equals_on_right_string(__first, __last, __comp);
         let mut i = ret_.first;
         // [__first, __i) < *__i and *__i <= [__i+1, __last)
         // If we were given a perfect partition, see if insertion sort is quick...
@@ -2106,7 +2095,7 @@ pub unsafe fn __introsort_object_slot_kind(
         }
         if __depth == 0 {
             // Fallback to heap sort as Introsort suggests.
-            __partial_sort_ptr_classic_alg_policy::<ObjectSlotKind>(__first, __last, __last, __comp);
+            __partial_sort_void::<ObjectSlotKind>(__first, __last, __last, __comp);
             return;
         }
         __depth = __depth.wrapping_sub(1);
@@ -2168,11 +2157,7 @@ pub unsafe fn __introsort_object_slot_kind(
 }
 
 #[inline]
-pub unsafe fn __sort_heap_string(
-    __first: *mut basic_string<i8>,
-    mut __last: *mut basic_string<i8>,
-    __comp: *mut LessVoid,
-) {
+pub unsafe fn __sort_heap_string(__first: *mut string, mut __last: *mut string, __comp: *mut LessVoid) {
     let comp_ref = __comp;
     let mut n: isize = rt::ptr_diff(__last, __first);
     while n > 1 {
@@ -2210,13 +2195,13 @@ pub unsafe fn __insertion_sort_move(
             h = <unique_ptr_2<*const ExternMacro, *mut __destruct_n>>::with_p(__first2, &raw mut d)
         );
         let mut last2 = __first2;
-        __construct_at_ptr_7::<*const ExternMacro>(
+        __construct_at_ptr_3::<*const ExternMacro>(
             last2,
-            *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first1),
+            *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first1),
         );
         last2 = last2.add(1);
         while !{
-            let p = __wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut __first1)
+            let p = __wrap_iter::<*mut *const ExternMacro>::inc(&raw mut __first1)
                 as *const __wrap_iter<*mut *const ExternMacro>;
             eq_wrap_iter::<*const ExternMacro>(*p, __last1)
         } {
@@ -2224,7 +2209,7 @@ pub unsafe fn __insertion_sort_move(
             let mut i2 = j2;
             i2 = i2.sub(1);
             if NameOverloadsClosure::call(__comp, *__first1.deref(), *i2) {
-                __construct_at_ptr_7::<*const ExternMacro>(j2, *i2);
+                __construct_at_ptr_3::<*const ExternMacro>(j2, *i2);
                 j2 = j2.sub(1);
                 while i2 != __first2
                     && NameOverloadsClosure::call(__comp, *__first1.deref(), *{
@@ -2235,11 +2220,11 @@ pub unsafe fn __insertion_sort_move(
                     *j2 = *i2;
                     j2 = j2.sub(1);
                 }
-                *j2 = *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first1);
+                *j2 = *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first1);
             } else {
-                __construct_at_ptr_7::<*const ExternMacro>(
+                __construct_at_ptr_3::<*const ExternMacro>(
                     j2,
-                    *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first1),
+                    *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first1),
                 );
             }
             last2 = last2.add(1);
@@ -2264,11 +2249,11 @@ pub unsafe fn __merge_move_construct(
     loop {
         if eq_wrap_iter::<*const ExternMacro>(__first1, __last1) {
             while !eq_wrap_iter::<*const ExternMacro>(__first2, __last2) {
-                __construct_at_ptr_7::<*const ExternMacro>(
+                __construct_at_ptr_3::<*const ExternMacro>(
                     __result,
-                    *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first2),
+                    *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first2),
                 );
-                __wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut __first2);
+                __wrap_iter::<*mut *const ExternMacro>::inc(&raw mut __first2);
                 __result = __result.add(1);
             }
             <unique_ptr_2<*const ExternMacro, *mut __destruct_n>>::release(&raw mut h);
@@ -2276,28 +2261,28 @@ pub unsafe fn __merge_move_construct(
         }
         if eq_wrap_iter::<*const ExternMacro>(__first2, __last2) {
             while !eq_wrap_iter::<*const ExternMacro>(__first1, __last1) {
-                __construct_at_ptr_7::<*const ExternMacro>(
+                __construct_at_ptr_3::<*const ExternMacro>(
                     __result,
-                    *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first1),
+                    *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first1),
                 );
-                __wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut __first1);
+                __wrap_iter::<*mut *const ExternMacro>::inc(&raw mut __first1);
                 __result = __result.add(1);
             }
             <unique_ptr_2<*const ExternMacro, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if NameOverloadsClosure::call(__comp, *__first2.deref(), *__first1.deref()) {
-            __construct_at_ptr_7::<*const ExternMacro>(
+            __construct_at_ptr_3::<*const ExternMacro>(
                 __result,
-                *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first2),
+                *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first2),
             );
-            __wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut __first2);
+            __wrap_iter::<*mut *const ExternMacro>::inc(&raw mut __first2);
         } else {
-            __construct_at_ptr_7::<*const ExternMacro>(
+            __construct_at_ptr_3::<*const ExternMacro>(
                 __result,
-                *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first1),
+                *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first1),
             );
-            __wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut __first1);
+            __wrap_iter::<*mut *const ExternMacro>::inc(&raw mut __first1);
         }
         __result = __result.add(1);
     }
@@ -2313,9 +2298,9 @@ pub unsafe fn __stable_sort_move(
     match __len {
         0 => return,
         1 => {
-            __construct_at_ptr_7::<*const ExternMacro>(
+            __construct_at_ptr_3::<*const ExternMacro>(
                 __first2,
-                *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first1),
+                *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first1),
             );
             return;
         }
@@ -2330,24 +2315,24 @@ pub unsafe fn __stable_sort_move(
                 *(*__wrap_iter::<*mut *const ExternMacro>::dec(&raw mut __last1)).deref(),
                 *__first1.deref(),
             ) {
-                __construct_at_ptr_7::<*const ExternMacro>(
+                __construct_at_ptr_3::<*const ExternMacro>(
                     __first2,
-                    *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__last1),
+                    *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__last1),
                 );
                 __first2 = __first2.add(1);
-                __construct_at_ptr_7::<*const ExternMacro>(
+                __construct_at_ptr_3::<*const ExternMacro>(
                     __first2,
-                    *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first1),
+                    *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first1),
                 );
             } else {
-                __construct_at_ptr_7::<*const ExternMacro>(
+                __construct_at_ptr_3::<*const ExternMacro>(
                     __first2,
-                    *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__first1),
+                    *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__first1),
                 );
                 __first2 = __first2.add(1);
-                __construct_at_ptr_7::<*const ExternMacro>(
+                __construct_at_ptr_3::<*const ExternMacro>(
                     __first2,
-                    *IterOpsClassicAlgPolicy::__iter_move_3::<*const ExternMacro>(__last1),
+                    *IterOpsClassicAlgPolicy::__iter_move_2::<*const ExternMacro>(__last1),
                 );
             }
             <unique_ptr_2<*const ExternMacro, *mut __destruct_n>>::release(&raw mut h2);
@@ -2389,7 +2374,7 @@ pub unsafe fn __stable_sort(
         _ => {}
     }
     if __len <= 128 {
-        __insertion_sort_ptr___wrap_iter::<*const ExternMacro, NameOverloadsClosure>(__first, __last, __comp);
+        __insertion_sort_wrap_iter::<*const ExternMacro, NameOverloadsClosure>(__first, __last, __comp);
         return;
     }
     let l2 = __len / 2;
@@ -2433,17 +2418,23 @@ pub unsafe fn __stable_sort_impl(
     __last: __wrap_iter<*mut *const ExternMacro>,
     __comp: *mut NameOverloadsClosure,
 ) {
-    let len: isize = sub_wrap_iter_ptr_ptr___wrap_iter::<*const ExternMacro>(__last, __first);
-    rt::scoped!(UniquePtrExternMacroPtr, unique_buf = UniquePtrExternMacroPtr::new());
+    let len: isize = sub_wrap_iter_ptr_ptr::<*const ExternMacro>(__last, __first);
+    rt::scoped!(
+        unique_ptr_2<*const ExternMacro, __temporary_buffer_deleter<*const ExternMacro>>,
+        unique_buf = <unique_ptr_2<*const ExternMacro, __temporary_buffer_deleter<*const ExternMacro>>>::new()
+    );
     let mut buf: pair<*mut *const ExternMacro, isize> =
         pair::<*mut *const ExternMacro, isize>::with_t1(std::ptr::null_mut::<*const ExternMacro>(), 0);
     if len > 128 {
-        UniquePtrExternMacroPtr::assign_move_extern_macro(
+        <unique_ptr_2<*const ExternMacro, __temporary_buffer_deleter<*const ExternMacro>>>::assign_move_extern_macro(
             &raw mut unique_buf,
             &mut rt::scoped(__allocate_unique_temporary_buffer(len)).0,
         );
         buf.first = unique_buf.get_2();
-        buf.second = (*UniquePtrExternMacroPtr::get_deleter(&raw mut unique_buf)).__count;
+        buf.second = (*<unique_ptr_2<*const ExternMacro, __temporary_buffer_deleter<*const ExternMacro>>>::get_deleter(
+            &raw mut unique_buf,
+        ))
+        .__count;
     }
     __stable_sort(__first, __last, __comp, len, buf.first, buf.second);
 }
@@ -2457,7 +2448,7 @@ pub unsafe fn stable_sort(
 }
 
 #[inline]
-pub unsafe fn transform_type_ptr_optional_ptr_wrap_iter(
+pub unsafe fn transform_type_optional(
     mut __first: __wrap_iter<*const optional<*const Type>>,
     __last: __wrap_iter<*const optional<*const Type>>,
     mut __result: __wrap_iter<*mut *const Type>,
@@ -2466,21 +2457,21 @@ pub unsafe fn transform_type_ptr_optional_ptr_wrap_iter(
     while !eq_wrap_iter_wrap_iter::<optional<*const Type>>(__first, __last) {
         *__result.deref() = GetResultClosure::call(&raw const __op, *__first.deref());
         __wrap_iter::<*const optional<*const Type>>::inc(&raw mut __first);
-        __wrap_iter::<*mut *const Type>::inc_2(&raw mut __result);
+        __wrap_iter::<*mut *const Type>::inc(&raw mut __result);
     }
     __result
 }
 
 #[inline]
-pub unsafe fn transform_type_ptr_ptr_wrap_iter(
+pub unsafe fn transform_type_ptr(
     mut __first: __wrap_iter<*const *const Type>,
     __last: __wrap_iter<*const *const Type>,
-    mut __result: back_insert_iterator<VectorTypePtrOptionalAllocator>,
+    mut __result: back_insert_iterator<VectorTypePtr>,
     __op: TransformVectorClosure,
-) -> back_insert_iterator<VectorTypePtrOptionalAllocator> {
+) -> back_insert_iterator<VectorTypePtr> {
     while !eq_wrap_iter_wrap_iter::<*const Type>(__first, __last) {
-        back_insert_iterator::<VectorTypePtrOptionalAllocator>::assign_move_type(
-            back_insert_iterator::<VectorTypePtrOptionalAllocator>::deref(&raw mut __result),
+        back_insert_iterator::<VectorTypePtr>::assign_type(
+            back_insert_iterator::<VectorTypePtr>::deref(&raw mut __result),
             TransformVectorClosure::call(&raw const __op, *__first.deref()),
         );
         __wrap_iter::<*const *const Type>::inc(&raw mut __first);
@@ -2492,16 +2483,16 @@ pub unsafe fn transform_type_ptr_ptr_wrap_iter(
 pub unsafe fn transform_function_parameter(
     mut __first: __wrap_iter<*const FunctionParameter>,
     __last: __wrap_iter<*const FunctionParameter>,
-    mut __result: back_insert_iterator<VectorStringAllocator>,
+    mut __result: back_insert_iterator<vector<string, allocator<string>>>,
     __op: GetParameterNamesClosure,
-) -> back_insert_iterator<VectorStringAllocator> {
+) -> back_insert_iterator<vector<string, allocator<string>>> {
     while !eq_wrap_iter_wrap_iter::<FunctionParameter>(__first, __last) {
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             GetParameterNamesClosure::call(t.p(), &raw const __op, __first.deref());
             let a = t.live();
-            back_insert_iterator::<VectorStringAllocator>::assign_move_string_vector(
-                back_insert_iterator::<VectorStringAllocator>::deref(&raw mut __result),
+            back_insert_iterator::<vector<string, allocator<string>>>::assign_string(
+                back_insert_iterator::<vector<string, allocator<string>>>::deref(&raw mut __result),
                 a,
             );
         }
@@ -2514,39 +2505,39 @@ pub unsafe fn transform_function_parameter(
 pub unsafe fn __unique_copy(
     mut __first: __wrap_iter<*mut i8>,
     __last: __wrap_iter<*mut i8>,
-    mut __result: back_insert_iterator<basic_string<i8>>,
+    mut __result: back_insert_iterator<string>,
     __pred: *mut FormatAssertSourceClosure,
     p5: __reread_from_input_tag,
-) -> InOutResultI8PtrWrapIter {
+) -> __in_out_result<__wrap_iter<*mut i8>, back_insert_iterator<string>> {
     if !eq_wrap_iter::<i8>(__first, __last) {
         let mut i = __first;
-        back_insert_iterator::<basic_string<i8>>::assign::<i8>(
-            back_insert_iterator::<basic_string<i8>>::deref(&raw mut __result),
+        back_insert_iterator::<string>::assign_copy::<i8>(
+            back_insert_iterator::<string>::deref(&raw mut __result),
             *i.deref(),
         );
         while !{
-            let p = __wrap_iter::<*mut i8>::inc_2(&raw mut __first) as *const __wrap_iter<*mut i8>;
+            let p = __wrap_iter::<*mut i8>::inc(&raw mut __first) as *const __wrap_iter<*mut i8>;
             eq_wrap_iter::<i8>(*p, __last)
         } {
             if !FormatAssertSourceClosure::call(__pred, *i.deref(), *__first.deref()) {
-                back_insert_iterator::<basic_string<i8>>::assign::<i8>(
-                    back_insert_iterator::<basic_string<i8>>::deref(&raw mut __result),
+                back_insert_iterator::<string>::assign_copy::<i8>(
+                    back_insert_iterator::<string>::deref(&raw mut __result),
                     *__first.deref(),
                 );
                 i = __first;
             }
         }
     }
-    InOutResultI8PtrWrapIter { __in: __first, __out: __result }
+    __in_out_result::<__wrap_iter<*mut i8>, back_insert_iterator<string>> { __in: __first, __out: __result }
 }
 
 #[inline]
 pub unsafe fn unique_copy(
     __first: __wrap_iter<*mut i8>,
     __last: __wrap_iter<*mut i8>,
-    __result: back_insert_iterator<basic_string<i8>>,
+    __result: back_insert_iterator<string>,
     mut __pred: FormatAssertSourceClosure,
-) -> back_insert_iterator<basic_string<i8>> {
+) -> back_insert_iterator<string> {
     __unique_copy(__first, __last, __result, &raw mut __pred, rt::zeroed!(__reread_from_input_tag)).__out
 }
 
@@ -2562,15 +2553,15 @@ pub unsafe fn __upper_bound(
     while len != 0 {
         let half_len: isize = __half_positive(len);
         let mut mid: __wrap_iter<*mut *const ExternMacro> =
-            IterOpsClassicAlgPolicy::next_ref::<__wrap_iter<*mut *const ExternMacro>>(__first, half_len);
-        if __invoke_ref_3::<NameOverloadsClosure, *const ExternMacro, *const ExternMacro, bool>(
+            IterOpsClassicAlgPolicy::next_mut::<__wrap_iter<*mut *const ExternMacro>>(__first, half_len);
+        if __invoke_ref_4::<NameOverloadsClosure, *const ExternMacro, *const ExternMacro, bool>(
             __comp,
             *__value,
             *__invoke_identity::<*mut *const ExternMacro>(*__proj, mid.deref()),
         ) {
             len = half_len;
         } else {
-            __first = *__wrap_iter::<*mut *const ExternMacro>::inc_2(&raw mut mid);
+            __first = *__wrap_iter::<*mut *const ExternMacro>::inc(&raw mut mid);
             len = len.wrapping_sub(half_len.wrapping_add(1));
         }
     }

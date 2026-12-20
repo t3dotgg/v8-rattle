@@ -191,7 +191,7 @@ impl LargeRangeReduction {
     #[inline]
     pub unsafe fn accurate(this: *const Self) -> DyadicFloat<128, 2> {
         // y_lo = x * c_lo + pm.lo
-        rt::local!(DyadicFloat<128, 2>, y_lo_0 = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*this).x_reduced * (*(ONE_TWENTY_EIGHT_OVER_PI.p() as *const [f64; 4]).offset((*this).idx as isize))[3]));
+        rt::local!(DyadicFloat<128, 2>, y_lo_0 = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*this).x_reduced * (*(&raw const (*ONE_TWENTY_EIGHT_OVER_PI.p())[0]).offset((*this).idx as isize))[3]));
         let y_lo_1 = quick_add_128(
             {
                 rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*this).y_lo));

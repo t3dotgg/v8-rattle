@@ -15,9 +15,8 @@
 //
 // From third_party/abseil-cpp/absl/flags/internal/flag.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::imports::{flag_impl_vtable, name, read, read_one_bool, read_one_word, register_command_line_flag, set_callback};
+use crate::include::v8_maybe::Destroy;
 use crate::lib::absl::base::call_once::once_flag;
 use crate::lib::absl::base::fast_type_id::{
     FastTypeIdType, fast_type_id_bool, fast_type_id_bool_optional, fast_type_id_duration,
@@ -32,16 +31,14 @@ use crate::lib::absl::flags::marshalling::{
 };
 use crate::lib::absl::synchronization::mutex::Mutex;
 use crate::lib::absl::time::time::Duration;
-use crate::lib::atomic::{AtomicBaseIsize, AtomicBaseMaskedPointer, AtomicIsize, AtomicUsize, MEMORY_ORDER_ACQUIRE, atomic};
-use crate::lib::bit::bit_cast;
-use crate::lib::memory::{
-    AllocatorAlignedSpace, AllocatorAlignedSpace_2, AllocatorAlignedSpace_3, AllocatorTraitsAlignedSpace,
-    AllocatorTraitsAlignedSpace_2, AllocatorTraitsAlignedSpace_3, AllocatorTraitsAlignedSpace_4, allocator,
-    allocator_traits,
+use crate::lib::atomic::{
+    AtomicBaseTrue, AtomicMaskedPointer, MEMORY_ORDER_ACQUIRE, __atomic_base, __cxx_atomic_base_impl, atomic,
 };
+use crate::lib::bit::bit_cast;
+use crate::lib::memory::{AllocatorTraitsAlignedSpace, allocator, allocator_traits};
 use crate::lib::optional::{OptionalStringBasicString, optional};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::typeinfo::type_info;
 use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::{
     AbslFlagDefaultGenForcontinueAfterCrash, AbslFlagDefaultGenForcorpusDatabase, AbslFlagDefaultGenForexecutionId,
@@ -92,8 +89,8 @@ pub struct FlagHelpMsg {
 
 impl FlagHelpMsg {
     #[inline(always)]
-    pub unsafe fn gen_func(&self) -> *mut Option<unsafe extern "C" fn(*mut basic_string<i8>)> {
-        &raw const self.literal as *mut Option<unsafe extern "C" fn(*mut basic_string<i8>)>
+    pub unsafe fn gen_func(&self) -> *mut Option<unsafe extern "C" fn(*mut string)> {
+        &raw const self.literal as *mut Option<unsafe extern "C" fn(*mut string)>
     }
 }
 
@@ -222,12 +219,12 @@ pub struct FlagDefaultArg {
 pub unsafe fn init_default_value<T: Copy>(t: T) -> T { t }
 
 #[inline]
-pub unsafe fn init_default_value_2<T: Copy>(ret: *mut T, t: *mut T)
-where
-    T: ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-{
-    <T as ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(ret, t);
+pub unsafe fn init_default_value_optional(ret: *mut OptionalStringBasicString, t: *mut OptionalStringBasicString) {
+    OptionalStringBasicString::construct_move(ret, t);
 }
+
+#[inline]
+pub unsafe fn init_default_value_basic_string(ret: *mut string, t: *mut string) { *ret = string::new_move(t); }
 
 #[inline]
 pub unsafe fn default_arg_absl_flag_default_gen_forcontinue_after_crash(p1: i32) -> FlagDefaultArg {
@@ -433,7 +430,7 @@ pub unsafe fn storage_kind<const N: u8>() -> FlagValueStorageKind { N }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagOneWordValue {
-    pub value: AtomicIsize,
+    pub value: atomic<isize, AtomicBaseTrue<isize>>,
 }
 
 impl FlagOneWordValue {
@@ -441,10 +438,12 @@ impl FlagOneWordValue {
     pub unsafe fn uninitialized() -> isize { -6076574518398440533 }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { value: AtomicIsize::from_d(Self::uninitialized()) } }
+    pub unsafe fn new() -> Self {
+        Self { value: atomic::<isize, AtomicBaseTrue<isize>>::from_d(Self::uninitialized()) }
+    }
 
     #[inline]
-    pub unsafe fn with_v(v: isize) -> Self { Self { value: AtomicIsize::from_d(v) } }
+    pub unsafe fn with_v(v: isize) -> Self { Self { value: atomic::<isize, AtomicBaseTrue<isize>>::from_d(v) } }
 }
 
 /// This class represents a memory layout used by VALUE_AND_INIT_BIT storage kind.
@@ -506,13 +505,13 @@ impl MaskedPointer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagMaskedPointerValue {
-    pub value: atomic<MaskedPointer, AtomicBaseMaskedPointer>,
+    pub value: AtomicMaskedPointer,
 }
 
 impl FlagMaskedPointerValue {
     #[inline]
     pub unsafe fn new(initial_buffer: *mut rt::c_void) -> Self {
-        Self { value: atomic::<MaskedPointer, AtomicBaseMaskedPointer>::from_d(MaskedPointer::new(initial_buffer)) }
+        Self { value: AtomicMaskedPointer::from_d(MaskedPointer::new(initial_buffer)) }
     }
 }
 
@@ -522,18 +521,21 @@ impl FlagMaskedPointerValue {
 /// value has been initialized or not.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FlagValue<T> {
+pub struct FlagValueValueAndInitBit<T> {
     pub base: FlagOneWordValue,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl<T: Copy> FlagValue<T> {
+impl<T: Copy> FlagValueValueAndInitBit<T> {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: FlagOneWordValue::with_v(0), _of: std::marker::PhantomData } }
 
     #[inline(always)]
     pub unsafe fn get(this: *const Self, p1: *const SequenceLock, dst: *mut T) -> bool {
-        let storage = AtomicBaseIsize::load(&raw const (*this).base.value.base.base, MEMORY_ORDER_ACQUIRE);
+        let storage = __atomic_base::<isize, __cxx_atomic_base_impl<isize>>::load(
+            &raw const (*this).base.value.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
         if storage == 0 {
             // This assert is to ensure that the initialization inside FlagImpl::Init
             // is able to set init member correctly.
@@ -544,14 +546,10 @@ impl<T: Copy> FlagValue<T> {
     }
 }
 
-pub trait Get<T>: Sized {
-    unsafe fn get(this: *const Self, p1: *const SequenceLock, dst: *mut T) -> bool;
-}
-
-impl<T: Copy> Get<T> for FlagValue<T> {
+impl<T: Copy> GetWithSequenceLock<T> for FlagValueValueAndInitBit<T> {
     #[inline(always)]
     unsafe fn get(this: *const Self, p1: *const SequenceLock, dst: *mut T) -> bool {
-        FlagValue::<T>::get(this, p1, dst)
+        FlagValueValueAndInitBit::<T>::get(this, p1, dst)
     }
 }
 
@@ -571,7 +569,10 @@ impl FlagValueOneWordAtomic {
 
     #[inline(always)]
     pub unsafe fn get(this: *const Self, p1: *const SequenceLock, dst: *mut usize) -> bool {
-        let one_word_val = AtomicBaseIsize::load(&raw const (*this).base.value.base.base, MEMORY_ORDER_ACQUIRE);
+        let one_word_val = __atomic_base::<isize, __cxx_atomic_base_impl<isize>>::load(
+            &raw const (*this).base.value.base.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
         if one_word_val == FlagOneWordValue::uninitialized() {
             return false;
         }
@@ -580,12 +581,7 @@ impl FlagValueOneWordAtomic {
     }
 }
 
-impl Get<usize> for FlagValueOneWordAtomic {
-    #[inline(always)]
-    unsafe fn get(this: *const Self, p1: *const SequenceLock, dst: *mut usize) -> bool {
-        FlagValueOneWordAtomic::get(this, p1, dst)
-    }
-}
+rt::forward!(FlagValueOneWordAtomic as GetWithSequenceLock<usize>: get(this: *const Self, p1: *const SequenceLock, dst: *mut usize) -> bool = Self::get);
 
 /// This specialization represents the storage of flag values types with the
 /// SEQUENCE_LOCKED storage kind. This storage is used by trivially copyable
@@ -596,18 +592,19 @@ impl Get<usize> for FlagValueOneWordAtomic {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagValueSequenceLocked<T> {
-    pub value_words: [AtomicUsize; 2],
+    pub value_words: [atomic<usize, AtomicBaseTrue<usize>>; 2],
     pub _of: std::marker::PhantomData<T>,
 }
 
 impl<T: Copy> FlagValueSequenceLocked<T> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { value_words: [rt::zeroed!(AtomicUsize); 2], _of: std::marker::PhantomData };
+        let mut this =
+            Self { value_words: [rt::zeroed!(atomic<usize, AtomicBaseTrue<usize>>); 2], _of: std::marker::PhantomData };
         rt::construct_array(
-            &raw mut this.value_words as *mut AtomicUsize,
+            &raw mut this.value_words as *mut atomic<usize, AtomicBaseTrue<usize>>,
             rt::len(&raw const this.value_words),
-            |e_1| *e_1 = AtomicUsize::new(),
+            |e_1| *e_1 = atomic::<usize, AtomicBaseTrue<usize>>::new(),
         );
         this
     }
@@ -617,7 +614,7 @@ impl<T: Copy> FlagValueSequenceLocked<T> {
         SequenceLock::try_read(
             lock,
             dst as *mut rt::c_void,
-            &raw const (*this).value_words as *const AtomicUsize,
+            &raw const (*this).value_words as *const atomic<usize, AtomicBaseTrue<usize>>,
             size_of::<T>(),
         )
     }
@@ -661,12 +658,12 @@ impl<T: Copy> FlagValueSequenceLocked<T> {
 /// parsed, we can switch back to enabling unprotected reads for that value.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FlagValueHeapAllocated<T> {
+pub struct FlagValue<T> {
     pub base: FlagMaskedPointerValue,
     pub buffer: rt::Room<T>,
 }
 
-impl<T: Copy> FlagValueHeapAllocated<T> {
+impl<T: Copy> FlagValue<T> {
     /// We const initialize the value with unmasked pointer to the internal buffer,
     /// making sure it is not a candidate for unprotected read. This way we can
     /// ensure Init is done before any access to the flag value.
@@ -676,18 +673,35 @@ impl<T: Copy> FlagValueHeapAllocated<T> {
             FlagMaskedPointerValue::new(&raw mut (*(&raw mut (*this).buffer as *mut [i8; N]))[0] as *mut rt::c_void);
         *(&raw mut (*this).buffer as *mut [i8; N]) = [0; N];
     }
+}
 
+impl FlagValue<OptionalStringBasicString> {
     #[inline(always)]
-    pub unsafe fn get(this: *const Self, p1: *const SequenceLock, dst: *mut T) -> bool
-    where
-        T: ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    {
-        let ptr_value = AtomicBaseMaskedPointer::load(&raw const (*this).base.value.base, MEMORY_ORDER_ACQUIRE);
+    pub unsafe fn get(this: *const Self, p1: *const SequenceLock, dst: *mut OptionalStringBasicString) -> bool {
+        let ptr_value = __atomic_base::<MaskedPointer, __cxx_atomic_base_impl<MaskedPointer>>::load(
+            &raw const (*this).base.value.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
         if ptr_value.allows_unprotected_read() {
-            <T as ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
+            OptionalStringBasicString::construct_copy_optional(
                 dst,
-                ptr_value.ptr() as *const T,
+                ptr_value.ptr() as *const OptionalStringBasicString,
             );
+            return true;
+        }
+        false
+    }
+}
+
+impl FlagValue<string> {
+    #[inline(always)]
+    pub unsafe fn get(this: *const Self, p1: *const SequenceLock, dst: *mut string) -> bool {
+        let ptr_value = __atomic_base::<MaskedPointer, __cxx_atomic_base_impl<MaskedPointer>>::load(
+            &raw const (*this).base.value.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
+        if ptr_value.allows_unprotected_read() {
+            rt::new_at(dst, string::new_copy(ptr_value.ptr() as *const string));
             return true;
         }
         false
@@ -840,32 +854,13 @@ impl FlagImpl {
     }
 }
 
-pub trait Read<T>: Sized {
-    unsafe fn read(this: *const FlagImpl, value: *mut T);
-}
-
-impl Read<usize> for FlagImpl {
-    #[inline(always)]
-    unsafe fn read(this: *const Self, value: *mut usize) { FlagImpl::read_usize(this, value) }
-}
-
-impl Read<TimeBudgetType> for FlagImpl {
-    #[inline(always)]
-    unsafe fn read(this: *const Self, value: *mut TimeBudgetType) {
-        FlagImpl::read_value::<TimeBudgetType>(this, value)
-    }
-}
-
-impl Read<optional<bool>> for FlagImpl {
-    #[inline(always)]
-    unsafe fn read(this: *const Self, value: *mut optional<bool>) {
-        FlagImpl::read_value::<optional<bool>>(this, value)
-    }
-}
+rt::forward!(FlagImpl as Read<usize>: read(this: *const Self, value: *mut usize) = Self::read_usize);
+rt::forward!(FlagImpl as Read<TimeBudgetType>: read(this: *const Self, value: *mut TimeBudgetType) = Self::read_value::<TimeBudgetType>);
+rt::forward!(FlagImpl as Read<optional<bool>>: read(this: *const Self, value: *mut optional<bool>) = Self::read_value::<optional<bool>>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Flag<T, U = FlagValue<T>> {
+pub struct Flag<T, U = FlagValueValueAndInitBit<T>> {
     /// Flag's data
     /// The implementation depends on value field to be placed exactly after the
     /// impl_ field, so that impl_ can figure out the offset to the value and
@@ -875,15 +870,9 @@ pub struct Flag<T, U = FlagValue<T>> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type FlagDuration = Flag<Duration, FlagValueSequenceLocked<Duration>>;
-
-pub type FlagStringOptional = Flag<OptionalStringBasicString, FlagValueHeapAllocated<OptionalStringBasicString>>;
-
 pub type FlagUsize = Flag<optional<usize>, FlagValueSequenceLocked<optional<usize>>>;
 
-pub type FlagStringBasicString = Flag<basic_string<i8>, FlagValueHeapAllocated<basic_string<i8>>>;
-
-impl FlagDuration {
+impl Flag<Duration, FlagValueSequenceLocked<Duration>> {
     #[inline]
     pub unsafe fn new(
         name: *const i8,
@@ -927,7 +916,7 @@ impl Flag<bool> {
                 storage_kind::<{ flag_value_storage_kind::VALUE_AND_INIT_BIT }>(),
                 default_arg,
             ),
-            value: FlagValue::<bool>::new(),
+            value: FlagValueValueAndInitBit::<bool>::new(),
             _of: std::marker::PhantomData,
         }
     }
@@ -936,7 +925,11 @@ impl Flag<bool> {
     pub unsafe fn get_bool(this: *const Self) -> bool {
         // See implementation notes in CommandLineFlag::Get().
         let mut u = GetU::<bool>::new_bool();
-        if !FlagValue::<bool>::get(&raw const (*this).value, &raw const (*this).impl_.seq_lock, &raw mut u.value) {
+        if !FlagValueValueAndInitBit::<bool>::get(
+            &raw const (*this).value,
+            &raw const (*this).impl_.seq_lock,
+            &raw mut u.value,
+        ) {
             FlagImpl::read(&raw const (*this).impl_, &raw mut u.value);
         }
         u.value
@@ -962,7 +955,7 @@ impl Flag<TimeBudgetType> {
                 storage_kind::<{ flag_value_storage_kind::VALUE_AND_INIT_BIT }>(),
                 default_arg,
             ),
-            value: FlagValue::<TimeBudgetType>::new(),
+            value: FlagValueValueAndInitBit::<TimeBudgetType>::new(),
             _of: std::marker::PhantomData,
         }
     }
@@ -987,13 +980,13 @@ impl Flag<optional<bool>> {
                 storage_kind::<{ flag_value_storage_kind::VALUE_AND_INIT_BIT }>(),
                 default_arg,
             ),
-            value: FlagValue::<optional<bool>>::new(),
+            value: FlagValueValueAndInitBit::<optional<bool>>::new(),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl FlagStringOptional {
+impl Flag<OptionalStringBasicString, FlagValue<OptionalStringBasicString>> {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
@@ -1012,7 +1005,21 @@ impl FlagStringOptional {
             storage_kind::<{ flag_value_storage_kind::HEAP_ALLOCATED }>(),
             default_arg,
         );
-        FlagValueHeapAllocated::<OptionalStringBasicString>::construct::<32>(&raw mut (*this).value);
+        FlagValue::<OptionalStringBasicString>::construct::<32>(&raw mut (*this).value);
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_string_optional(ret: *mut OptionalStringBasicString, this: *const Self) {
+        // See implementation notes in CommandLineFlag::Get().
+        rt::scoped!(GetU<OptionalStringBasicString>, u = GetU::<OptionalStringBasicString>::new());
+        if !FlagValue::<OptionalStringBasicString>::get(
+            &raw const (*this).value,
+            &raw const (*this).impl_.seq_lock,
+            &raw mut u.value,
+        ) {
+            read(&raw const (*this).impl_, &raw mut u.value as *mut rt::c_void);
+        }
+        OptionalStringBasicString::construct_move(ret, &raw mut u.value);
     }
 }
 
@@ -1042,10 +1049,10 @@ impl FlagUsize {
 
     /// CommandLineFlag interface
     #[inline]
-    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, CharTraitsI8> { name(&raw const (*this).impl_) }
+    pub unsafe fn name(this: *const Self) -> string_view { name(&raw const (*this).impl_) }
 }
 
-impl FlagStringBasicString {
+impl Flag<string, FlagValue<string>> {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
@@ -1064,7 +1071,17 @@ impl FlagStringBasicString {
             storage_kind::<{ flag_value_storage_kind::HEAP_ALLOCATED }>(),
             default_arg,
         );
-        FlagValueHeapAllocated::<basic_string<i8>>::construct::<24>(&raw mut (*this).value);
+        FlagValue::<string>::construct::<24>(&raw mut (*this).value);
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_string_basic_string(ret: *mut string, this: *const Self) {
+        // See implementation notes in CommandLineFlag::Get().
+        rt::scoped!(GetU<string>, u = GetU::<string>::new());
+        if !FlagValue::<string>::get(&raw const (*this).value, &raw const (*this).impl_.seq_lock, &raw mut u.value) {
+            read(&raw const (*this).impl_, &raw mut u.value as *mut rt::c_void);
+        }
+        *ret = string::new_move(&raw mut u.value);
     }
 }
 
@@ -1114,39 +1131,19 @@ impl<T: Copy, U: Copy> Flag<T, U> {
     pub unsafe fn get(this: *const Self) -> T
     where
         GetU<T>: New,
-        U: Get<T>,
+        U: GetWithSequenceLock<T>,
         FlagImpl: Read<T>,
     {
         // See implementation notes in CommandLineFlag::Get().
         let mut u = <GetU<T> as New>::new();
-        if !<U as Get<T>>::get(&raw const (*this).value, &raw const (*this).impl_.seq_lock, &raw mut u.value) {
-            <FlagImpl as Read<T>>::read(&raw const (*this).impl_, &raw mut u.value);
-        }
-        u.value
-    }
-}
-
-impl<T: Copy> Flag<T, FlagValueHeapAllocated<T>> {
-    #[inline(always)]
-    pub unsafe fn get_3(ret: *mut T, this: *const Self)
-    where
-        GetU<T>: rt::Destroy,
-        T: ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    {
-        // See implementation notes in CommandLineFlag::Get().
-        rt::scoped!(GetU<T>, u = GetU::<T>::new());
-        if !FlagValueHeapAllocated::<T>::get(
+        if !<U as GetWithSequenceLock<T>>::get(
             &raw const (*this).value,
             &raw const (*this).impl_.seq_lock,
             &raw mut u.value,
         ) {
-            read(&raw const (*this).impl_, &raw mut u.value as *mut rt::c_void);
+            <FlagImpl as Read<T>>::read(&raw const (*this).impl_, &raw mut u.value);
         }
-        <T as ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
-            ret,
-            &raw mut u.value,
-        );
+        u.value
     }
 }
 
@@ -1193,39 +1190,31 @@ where
     unsafe fn destroy(this: *mut GetU<T>) { GetU::<T>::destroy(this) }
 }
 
+pub trait GetWithSequenceLock<T>: Sized {
+    unsafe fn get(this: *const Self, p1: *const SequenceLock, dst: *mut T) -> bool;
+}
+
+pub trait Read<T>: Sized {
+    unsafe fn read(this: *const FlagImpl, value: *mut T);
+}
+
 pub trait New: Sized {
     unsafe fn new() -> Self;
 }
 
-impl New for GetU<Duration> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GetU::<Duration>::new() }
-}
+rt::forward!(Flag<OptionalStringBasicString, FlagValue<OptionalStringBasicString>> as Get<OptionalStringBasicString>: get(ret: *mut OptionalStringBasicString, this: *const Self) = Flag::<OptionalStringBasicString, FlagValue<OptionalStringBasicString>>::get_string_optional);
+rt::forward!(Flag<string, FlagValue<string>> as Get<string>: get(ret: *mut string, this: *const Self) = Flag::<string, FlagValue<string>>::get_string_basic_string);
+rt::forward!(GetU<Duration> as New: new() -> Self = Self::new);
 
 impl<T: Copy> New for GetU<optional<T>> {
     #[inline(always)]
     unsafe fn new() -> Self { GetU::<optional<T>>::new() }
 }
 
-impl New for GetU<OptionalStringBasicString> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GetU::<OptionalStringBasicString>::new() }
-}
-
-impl New for GetU<basic_string<i8>> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GetU::<basic_string<i8>>::new() }
-}
-
-impl New for GetU<TimeBudgetType> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GetU::<TimeBudgetType>::new_time_budget_type() }
-}
-
-impl New for GetU<usize> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GetU::<usize>::new_usize() }
-}
+rt::forward!(GetU<OptionalStringBasicString> as New: new() -> Self = Self::new);
+rt::forward!(GetU<string> as New: new() -> Self = Self::new);
+rt::forward!(GetU<TimeBudgetType> as New: new() -> Self = GetU::<TimeBudgetType>::new_time_budget_type);
+rt::forward!(GetU<usize> as New: new() -> Self = GetU::<usize>::new_usize);
 
 //
 // Trampoline for friend access
@@ -1246,24 +1235,26 @@ impl FlagImplPeer {
     pub unsafe fn invoke_get<T: Copy, U: Copy>(flag: *const Flag<T, U>) -> T
     where
         GetU<T>: New,
-        U: Get<T>,
+        U: GetWithSequenceLock<T>,
         FlagImpl: Read<T>,
     {
         Flag::<T, U>::get(flag)
     }
 
     #[inline(always)]
-    pub unsafe fn invoke_get_3<T: Copy>(ret: *mut T, flag: *const Flag<T, FlagValueHeapAllocated<T>>)
+    pub unsafe fn invoke_get_3<T: Copy>(ret: *mut T, flag: *const Flag<T, FlagValue<T>>)
     where
-        GetU<T>: rt::Destroy,
-        T: ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Flag<T, FlagValue<T>>: Get<T>,
     {
-        Flag::<T, FlagValueHeapAllocated<T>>::get_3(ret, flag);
+        <Flag<T, FlagValue<T>> as Get<T>>::get(ret, flag);
     }
 
     #[inline(always)]
     pub unsafe fn invoke_get_bool(flag: *const Flag<bool>) -> bool { <Flag<bool>>::get_bool(flag) }
+}
+
+pub trait Get<T>: Sized {
+    unsafe fn get(ret: *mut T, this: *const Self);
 }
 
 /// Forward declaration for Flag value specific operations.
@@ -1277,16 +1268,18 @@ pub unsafe fn flag_ops_duration(
 ) -> *mut rt::c_void {
     match op {
         flag_op::ALLOC => {
-            let mut alloc_ = rt::room!(allocator<FlagOpsAlignedSpace<Duration>>);
-            return AllocatorTraitsAlignedSpace_3::allocate::<FlagOpsAlignedSpace<Duration>>(&raw mut alloc_, 1)
-                as *mut rt::c_void;
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<Duration>>);
+            return allocator_traits::<allocator<AlignedSpace<Duration>>>::allocate::<AlignedSpace<Duration>>(
+                &raw mut alloc_,
+                1,
+            ) as *mut rt::c_void;
         }
         flag_op::DELETE => {
             let p = v2 as *mut Duration;
-            let mut alloc_ = rt::room!(allocator<FlagOpsAlignedSpace<Duration>>);
-            AllocatorTraitsAlignedSpace_3::deallocate::<FlagOpsAlignedSpace<Duration>>(
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<Duration>>);
+            allocator_traits::<allocator<AlignedSpace<Duration>>>::deallocate::<AlignedSpace<Duration>>(
                 &raw mut alloc_,
-                p as *mut FlagOpsAlignedSpace<Duration>,
+                p as *mut AlignedSpace<Duration>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1306,11 +1299,7 @@ pub unsafe fn flag_ops_duration(
             // Initialize the temporary instance of type T based on current value in
             // destination (which is going to be flag's default value).
             let mut temp = *(v2 as *mut Duration);
-            if !parse_flag_duration(
-                *(v1 as *const basic_string_view<i8, CharTraitsI8>),
-                &raw mut temp,
-                v3 as *mut basic_string<i8>,
-            ) {
+            if !parse_flag_duration(*(v1 as *const string_view), &raw mut temp, v3 as *mut string) {
                 return std::ptr::null_mut::<rt::c_void>();
             }
             *(v2 as *mut Duration) = temp;
@@ -1318,9 +1307,9 @@ pub unsafe fn flag_ops_duration(
         }
         flag_op::UNPARSE => {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 unparse_flag::<Duration, Duration, ()>(t.p(), *(v1 as *const Duration));
-                <basic_string<i8>>::assign_move(v2 as *mut basic_string<i8>, t.live());
+                string::assign_move(v2 as *mut string, t.live());
             }
             return std::ptr::null_mut::<rt::c_void>();
         }
@@ -1344,18 +1333,18 @@ pub unsafe fn flag_ops_bool(
 ) -> *mut rt::c_void {
     match op {
         flag_op::ALLOC => {
-            let mut alloc_ = rt::room!(AllocatorAlignedSpace);
-            return allocator_traits::<AllocatorAlignedSpace>::allocate::<FlagOpsAlignedSpace_2<bool, 1>>(
+            let mut alloc_ = rt::room!(allocator<AlignedSpace_2<bool, 1>>);
+            return allocator_traits::<allocator<AlignedSpace_2<bool, 1>>>::allocate::<AlignedSpace_2<bool, 1>>(
                 &raw mut alloc_,
                 1,
             ) as *mut rt::c_void;
         }
         flag_op::DELETE => {
             let p = v2 as *mut bool;
-            let mut alloc_ = rt::room!(AllocatorAlignedSpace);
-            allocator_traits::<AllocatorAlignedSpace>::deallocate::<FlagOpsAlignedSpace_2<bool, 1>>(
+            let mut alloc_ = rt::room!(allocator<AlignedSpace_2<bool, 1>>);
+            allocator_traits::<allocator<AlignedSpace_2<bool, 1>>>::deallocate::<AlignedSpace_2<bool, 1>>(
                 &raw mut alloc_,
-                p as *mut FlagOpsAlignedSpace_2<bool, 1>,
+                p as *mut AlignedSpace_2<bool, 1>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1375,11 +1364,7 @@ pub unsafe fn flag_ops_bool(
             // Initialize the temporary instance of type T based on current value in
             // destination (which is going to be flag's default value).
             let mut temp = *(v2 as *mut bool);
-            if !parse_flag_bool(
-                *(v1 as *const basic_string_view<i8, CharTraitsI8>),
-                &raw mut temp,
-                v3 as *mut basic_string<i8>,
-            ) {
+            if !parse_flag_bool(*(v1 as *const string_view), &raw mut temp, v3 as *mut string) {
                 return std::ptr::null_mut::<rt::c_void>();
             }
             *(v2 as *mut bool) = temp;
@@ -1387,16 +1372,16 @@ pub unsafe fn flag_ops_bool(
         }
         flag_op::UNPARSE => {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 unparse_flag_bool(t.p(), *(v1 as *const bool));
-                <basic_string<i8>>::assign_move(v2 as *mut basic_string<i8>, t.live());
+                string::assign_move(v2 as *mut string, t.live());
             }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::VALUE_OFFSET => {
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
-            let round_to: usize = align_of::<FlagValue<bool>>();
+            let round_to: usize = align_of::<FlagValueValueAndInitBit<bool>>();
             let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
@@ -1413,16 +1398,18 @@ pub unsafe fn flag_ops_time_budget_type(
 ) -> *mut rt::c_void {
     match op {
         flag_op::ALLOC => {
-            let mut alloc_ = rt::room!(allocator<FlagOpsAlignedSpace<TimeBudgetType>>);
-            return AllocatorTraitsAlignedSpace_4::allocate::<FlagOpsAlignedSpace<TimeBudgetType>>(&raw mut alloc_, 1)
-                as *mut rt::c_void;
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<TimeBudgetType>>);
+            return allocator_traits::<allocator<AlignedSpace<TimeBudgetType>>>::allocate::<AlignedSpace<TimeBudgetType>>(
+                &raw mut alloc_,
+                1,
+            ) as *mut rt::c_void;
         }
         flag_op::DELETE => {
             let p = v2 as *mut TimeBudgetType;
-            let mut alloc_ = rt::room!(allocator<FlagOpsAlignedSpace<TimeBudgetType>>);
-            AllocatorTraitsAlignedSpace_4::deallocate::<FlagOpsAlignedSpace<TimeBudgetType>>(
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<TimeBudgetType>>);
+            allocator_traits::<allocator<AlignedSpace<TimeBudgetType>>>::deallocate::<AlignedSpace<TimeBudgetType>>(
                 &raw mut alloc_,
-                p as *mut FlagOpsAlignedSpace<TimeBudgetType>,
+                p as *mut AlignedSpace<TimeBudgetType>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1442,11 +1429,7 @@ pub unsafe fn flag_ops_time_budget_type(
             // Initialize the temporary instance of type T based on current value in
             // destination (which is going to be flag's default value).
             let mut temp = *(v2 as *mut TimeBudgetType);
-            if !parse_flag_time_budget_type(
-                *(v1 as *const basic_string_view<i8, CharTraitsI8>),
-                &raw mut temp,
-                v3 as *mut basic_string<i8>,
-            ) {
+            if !parse_flag_time_budget_type(*(v1 as *const string_view), &raw mut temp, v3 as *mut string) {
                 return std::ptr::null_mut::<rt::c_void>();
             }
             *(v2 as *mut TimeBudgetType) = temp;
@@ -1454,16 +1437,16 @@ pub unsafe fn flag_ops_time_budget_type(
         }
         flag_op::UNPARSE => {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 unparse_flag::<TimeBudgetType, TimeBudgetType, ()>(t.p(), *(v1 as *const TimeBudgetType));
-                <basic_string<i8>>::assign_move(v2 as *mut basic_string<i8>, t.live());
+                string::assign_move(v2 as *mut string, t.live());
             }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::VALUE_OFFSET => {
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
-            let round_to: usize = align_of::<FlagValue<TimeBudgetType>>();
+            let round_to: usize = align_of::<FlagValueValueAndInitBit<TimeBudgetType>>();
             let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
@@ -1480,18 +1463,16 @@ pub unsafe fn flag_ops_bool_optional(
 ) -> *mut rt::c_void {
     match op {
         flag_op::ALLOC => {
-            let mut alloc_ = rt::room!(allocator<FlagOpsAlignedSpaceBool>);
-            return allocator_traits::<allocator<FlagOpsAlignedSpaceBool>>::allocate::<FlagOpsAlignedSpaceBool>(
-                &raw mut alloc_,
-                1,
-            ) as *mut rt::c_void;
+            let mut alloc_ = rt::room!(allocator<AlignedSpace_2<optional<bool>, 2>>);
+            return AllocatorTraitsAlignedSpace::allocate::<AlignedSpace_2<optional<bool>, 2>>(&raw mut alloc_, 1)
+                as *mut rt::c_void;
         }
         flag_op::DELETE => {
             let p = v2 as *mut optional<bool>;
-            let mut alloc_ = rt::room!(allocator<FlagOpsAlignedSpaceBool>);
-            allocator_traits::<allocator<FlagOpsAlignedSpaceBool>>::deallocate::<FlagOpsAlignedSpaceBool>(
+            let mut alloc_ = rt::room!(allocator<AlignedSpace_2<optional<bool>, 2>>);
+            AllocatorTraitsAlignedSpace::deallocate::<AlignedSpace_2<optional<bool>, 2>>(
                 &raw mut alloc_,
-                p as *mut FlagOpsAlignedSpaceBool,
+                p as *mut AlignedSpace_2<optional<bool>, 2>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1511,11 +1492,7 @@ pub unsafe fn flag_ops_bool_optional(
             // Initialize the temporary instance of type T based on current value in
             // destination (which is going to be flag's default value).
             let mut temp = *(v2 as *mut optional<bool>);
-            if !parse_flag::<optional<bool>, bool>(
-                *(v1 as *const basic_string_view<i8, CharTraitsI8>),
-                &raw mut temp,
-                v3 as *mut basic_string<i8>,
-            ) {
+            if !parse_flag::<optional<bool>, bool>(*(v1 as *const string_view), &raw mut temp, v3 as *mut string) {
                 return std::ptr::null_mut::<rt::c_void>();
             }
             *(v2 as *mut optional<bool>) = temp;
@@ -1523,16 +1500,16 @@ pub unsafe fn flag_ops_bool_optional(
         }
         flag_op::UNPARSE => {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 unparse_flag::<*const optional<bool>, optional<bool>, bool>(t.p(), v1 as *const optional<bool>);
-                <basic_string<i8>>::assign_move(v2 as *mut basic_string<i8>, t.live());
+                string::assign_move(v2 as *mut string, t.live());
             }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::VALUE_OFFSET => {
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
-            let round_to: usize = align_of::<FlagValue<optional<bool>>>();
+            let round_to: usize = align_of::<FlagValueValueAndInitBit<optional<bool>>>();
             let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
@@ -1549,21 +1526,18 @@ pub unsafe fn flag_ops_string_optional(
 ) -> *mut rt::c_void {
     match op {
         flag_op::ALLOC => {
-            let mut alloc_ = rt::room!(allocator<FlagOpsAlignedSpace<OptionalStringBasicString>>);
-            return AllocatorTraitsAlignedSpace::allocate::<FlagOpsAlignedSpace<OptionalStringBasicString>>(
-                &raw mut alloc_,
-                1,
-            ) as *mut rt::c_void;
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<OptionalStringBasicString>>);
+            return allocator_traits::<allocator<AlignedSpace<OptionalStringBasicString>>>::allocate::<
+                AlignedSpace<OptionalStringBasicString>,
+            >(&raw mut alloc_, 1) as *mut rt::c_void;
         }
         flag_op::DELETE => {
             let p = v2 as *mut OptionalStringBasicString;
             OptionalStringBasicString::destroy(p);
-            let mut alloc_ = rt::room!(allocator<FlagOpsAlignedSpace<OptionalStringBasicString>>);
-            AllocatorTraitsAlignedSpace::deallocate::<FlagOpsAlignedSpace<OptionalStringBasicString>>(
-                &raw mut alloc_,
-                p as *mut FlagOpsAlignedSpace<OptionalStringBasicString>,
-                1,
-            );
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<OptionalStringBasicString>>);
+            allocator_traits::<allocator<AlignedSpace<OptionalStringBasicString>>>::deallocate::<
+                AlignedSpace<OptionalStringBasicString>,
+            >(&raw mut alloc_, p as *mut AlignedSpace<OptionalStringBasicString>, 1);
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::COPY => {
@@ -1589,11 +1563,7 @@ pub unsafe fn flag_ops_string_optional(
             rt::object!(
                 temp = OptionalStringBasicString::construct_copy_optional(v2 as *const OptionalStringBasicString)
             );
-            if !parse_flag::<OptionalStringBasicString, basic_string<i8>>(
-                *(v1 as *const basic_string_view<i8, CharTraitsI8>),
-                temp,
-                v3 as *mut basic_string<i8>,
-            ) {
+            if !parse_flag::<OptionalStringBasicString, string>(*(v1 as *const string_view), temp, v3 as *mut string) {
                 return std::ptr::null_mut::<rt::c_void>();
             }
             OptionalStringBasicString::assign_move(v2 as *mut OptionalStringBasicString, temp);
@@ -1601,19 +1571,19 @@ pub unsafe fn flag_ops_string_optional(
         }
         flag_op::UNPARSE => {
             {
-                rt::temp!(t, basic_string<i8>);
-                unparse_flag::<*const OptionalStringBasicString, OptionalStringBasicString, basic_string<i8>>(
+                rt::temp!(t, string);
+                unparse_flag::<*const OptionalStringBasicString, OptionalStringBasicString, string>(
                     t.p(),
                     v1 as *const OptionalStringBasicString,
                 );
-                <basic_string<i8>>::assign_move(v2 as *mut basic_string<i8>, t.live());
+                string::assign_move(v2 as *mut string, t.live());
             }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::VALUE_OFFSET => {
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
-            let round_to: usize = align_of::<FlagValueHeapAllocated<OptionalStringBasicString>>();
+            let round_to: usize = align_of::<FlagValue<OptionalStringBasicString>>();
             let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
@@ -1630,18 +1600,18 @@ pub unsafe fn flag_ops_usize_optional(
 ) -> *mut rt::c_void {
     match op {
         flag_op::ALLOC => {
-            let mut alloc_ = rt::room!(AllocatorAlignedSpace_2);
-            return allocator_traits::<AllocatorAlignedSpace_2>::allocate::<FlagOpsAlignedSpace<optional<usize>>>(
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<optional<usize>>>);
+            return allocator_traits::<allocator<AlignedSpace<optional<usize>>>>::allocate::<AlignedSpace<optional<usize>>>(
                 &raw mut alloc_,
                 1,
             ) as *mut rt::c_void;
         }
         flag_op::DELETE => {
             let p = v2 as *mut optional<usize>;
-            let mut alloc_ = rt::room!(AllocatorAlignedSpace_2);
-            allocator_traits::<AllocatorAlignedSpace_2>::deallocate::<FlagOpsAlignedSpace<optional<usize>>>(
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<optional<usize>>>);
+            allocator_traits::<allocator<AlignedSpace<optional<usize>>>>::deallocate::<AlignedSpace<optional<usize>>>(
                 &raw mut alloc_,
-                p as *mut FlagOpsAlignedSpace<optional<usize>>,
+                p as *mut AlignedSpace<optional<usize>>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1661,11 +1631,7 @@ pub unsafe fn flag_ops_usize_optional(
             // Initialize the temporary instance of type T based on current value in
             // destination (which is going to be flag's default value).
             let mut temp = *(v2 as *mut optional<usize>);
-            if !parse_flag::<optional<usize>, usize>(
-                *(v1 as *const basic_string_view<i8, CharTraitsI8>),
-                &raw mut temp,
-                v3 as *mut basic_string<i8>,
-            ) {
+            if !parse_flag::<optional<usize>, usize>(*(v1 as *const string_view), &raw mut temp, v3 as *mut string) {
                 return std::ptr::null_mut::<rt::c_void>();
             }
             optional::<usize>::assign_move(v2 as *mut optional<usize>, &raw mut temp);
@@ -1673,9 +1639,9 @@ pub unsafe fn flag_ops_usize_optional(
         }
         flag_op::UNPARSE => {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 unparse_flag::<*const optional<usize>, optional<usize>, usize>(t.p(), v1 as *const optional<usize>);
-                <basic_string<i8>>::assign_move(v2 as *mut basic_string<i8>, t.live());
+                string::assign_move(v2 as *mut string, t.live());
             }
             return std::ptr::null_mut::<rt::c_void>();
         }
@@ -1699,32 +1665,32 @@ pub unsafe fn flag_ops_string_basic_string(
 ) -> *mut rt::c_void {
     match op {
         flag_op::ALLOC => {
-            let mut alloc_ = rt::room!(AllocatorAlignedSpace_3);
-            return allocator_traits::<AllocatorAlignedSpace_3>::allocate::<FlagOpsAlignedSpace<basic_string<i8>>>(
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<string>>);
+            return allocator_traits::<allocator<AlignedSpace<string>>>::allocate::<AlignedSpace<string>>(
                 &raw mut alloc_,
                 1,
             ) as *mut rt::c_void;
         }
         flag_op::DELETE => {
-            let p = v2 as *mut basic_string<i8>;
-            <basic_string<i8>>::destroy(p);
-            let mut alloc_ = rt::room!(AllocatorAlignedSpace_3);
-            allocator_traits::<AllocatorAlignedSpace_3>::deallocate::<FlagOpsAlignedSpace<basic_string<i8>>>(
+            let p = v2 as *mut string;
+            string::destroy(p);
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<string>>);
+            allocator_traits::<allocator<AlignedSpace<string>>>::deallocate::<AlignedSpace<string>>(
                 &raw mut alloc_,
-                p as *mut FlagOpsAlignedSpace<basic_string<i8>>,
+                p as *mut AlignedSpace<string>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::COPY => {
-            <basic_string<i8>>::assign_str_str_2(v2 as *mut basic_string<i8>, v1 as *const basic_string<i8>);
+            string::assign_str_str_2(v2 as *mut string, v1 as *const string);
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::COPY_CONSTRUCT => {
-            <basic_string<i8>>::construct_copy(v2 as *mut basic_string<i8>, v1 as *const basic_string<i8>);
+            rt::new_at(v2 as *mut string, string::new_copy(v1 as *const string));
             return std::ptr::null_mut::<rt::c_void>();
         }
-        flag_op::SIZEOF => return size_of::<basic_string<i8>>() as *mut rt::c_void,
+        flag_op::SIZEOF => return size_of::<string>() as *mut rt::c_void,
         flag_op::FAST_TYPE_ID => {
             return bit_cast::<FastTypeIdType, *mut rt::c_void>(&fast_type_id_string_basic_string());
         }
@@ -1732,29 +1698,25 @@ pub unsafe fn flag_ops_string_basic_string(
         flag_op::PARSE => {
             // Initialize the temporary instance of type T based on current value in
             // destination (which is going to be flag's default value).
-            rt::object!(basic_string<i8>, temp = <basic_string<i8>>::construct_copy(v2 as *const basic_string<i8>));
-            if !parse_flag_string(
-                *(v1 as *const basic_string_view<i8, CharTraitsI8>),
-                temp,
-                v3 as *mut basic_string<i8>,
-            ) {
+            rt::scoped!(string, temp = string::new_copy(v2 as *const string));
+            if !parse_flag_string(*(v1 as *const string_view), &raw mut temp, v3 as *mut string) {
                 return std::ptr::null_mut::<rt::c_void>();
             }
-            <basic_string<i8>>::assign_move(v2 as *mut basic_string<i8>, temp);
+            string::assign_move(v2 as *mut string, &raw mut temp);
             return v2;
         }
         flag_op::UNPARSE => {
             {
-                rt::temp!(t, basic_string<i8>);
-                unparse_flag_string(t.p(), v1 as *const basic_string<i8>);
-                <basic_string<i8>>::assign_move(v2 as *mut basic_string<i8>, t.live());
+                rt::temp!(t, string);
+                unparse_flag_string(t.p(), v1 as *const string);
+                string::assign_move(v2 as *mut string, t.live());
             }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::VALUE_OFFSET => {
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
-            let round_to: usize = align_of::<FlagValueHeapAllocated<basic_string<i8>>>();
+            let round_to: usize = align_of::<FlagValue<string>>();
             let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
@@ -1771,16 +1733,18 @@ pub unsafe fn flag_ops_usize(
 ) -> *mut rt::c_void {
     match op {
         flag_op::ALLOC => {
-            let mut alloc_ = rt::room!(allocator<FlagOpsAlignedSpace<usize>>);
-            return AllocatorTraitsAlignedSpace_2::allocate::<FlagOpsAlignedSpace<usize>>(&raw mut alloc_, 1)
-                as *mut rt::c_void;
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<usize>>);
+            return allocator_traits::<allocator<AlignedSpace<usize>>>::allocate::<AlignedSpace<usize>>(
+                &raw mut alloc_,
+                1,
+            ) as *mut rt::c_void;
         }
         flag_op::DELETE => {
             let p = v2 as *mut usize;
-            let mut alloc_ = rt::room!(allocator<FlagOpsAlignedSpace<usize>>);
-            AllocatorTraitsAlignedSpace_2::deallocate::<FlagOpsAlignedSpace<usize>>(
+            let mut alloc_ = rt::room!(allocator<AlignedSpace<usize>>);
+            allocator_traits::<allocator<AlignedSpace<usize>>>::deallocate::<AlignedSpace<usize>>(
                 &raw mut alloc_,
-                p as *mut FlagOpsAlignedSpace<usize>,
+                p as *mut AlignedSpace<usize>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1800,11 +1764,7 @@ pub unsafe fn flag_ops_usize(
             // Initialize the temporary instance of type T based on current value in
             // destination (which is going to be flag's default value).
             let mut temp = *(v2 as *mut usize);
-            if !parse_flag_usize(
-                *(v1 as *const basic_string_view<i8, CharTraitsI8>),
-                &raw mut temp,
-                v3 as *mut basic_string<i8>,
-            ) {
+            if !parse_flag_usize(*(v1 as *const string_view), &raw mut temp, v3 as *mut string) {
                 return std::ptr::null_mut::<rt::c_void>();
             }
             *(v2 as *mut usize) = temp;
@@ -1812,9 +1772,9 @@ pub unsafe fn flag_ops_usize(
         }
         flag_op::UNPARSE => {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 unparse_flag_usize(t.p(), *(v1 as *const usize));
-                <basic_string<i8>>::assign_move(v2 as *mut basic_string<i8>, t.live());
+                string::assign_move(v2 as *mut string, t.live());
             }
             return std::ptr::null_mut::<rt::c_void>();
         }
@@ -1832,18 +1792,16 @@ pub unsafe fn flag_ops_usize(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FlagOpsAlignedSpace<T> {
+pub struct AlignedSpace<T> {
     pub buf: rt::Room<T>,
 }
 
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
-pub struct FlagOpsAlignedSpace_2<T, const N: usize> {
+pub struct AlignedSpace_2<T, const N: usize> {
     pub buf: [u8; N],
     pub _of: std::marker::PhantomData<T>,
 }
-
-pub type FlagOpsAlignedSpaceBool = FlagOpsAlignedSpace_2<optional<bool>, 2>;
 
 ///
 /// This class facilitates Flag object registration and tail expression-based
@@ -1857,20 +1815,13 @@ pub struct FlagRegistrarEmpty {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FlagRegistrar<T, U = FlagValue<T>> {
+pub struct FlagRegistrar<T, U = FlagValueValueAndInitBit<T>> {
     /// Flag being registered (not owned).
     pub flag: *mut Flag<T, U>,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type FlagRegistrarDuration = FlagRegistrar<Duration, FlagValueSequenceLocked<Duration>>;
-
-pub type FlagRegistrarStringOptional =
-    FlagRegistrar<OptionalStringBasicString, FlagValueHeapAllocated<OptionalStringBasicString>>;
-
 pub type FlagRegistrarUsize = FlagRegistrar<optional<usize>, FlagValueSequenceLocked<optional<usize>>>;
-
-pub type FlagRegistrarStringBasicString = FlagRegistrar<basic_string<i8>, FlagValueHeapAllocated<basic_string<i8>>>;
 
 impl<T: Copy, U: Copy> FlagRegistrar<T, U> {
     #[inline]

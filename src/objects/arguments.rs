@@ -4,16 +4,21 @@
 //
 // From src/objects/arguments-inl.h, src/objects/arguments.h
 
+use crate::src::codegen::code_stub_assembler::OffsetOfDataStart;
 use crate::src::common::globals::{RelaxedLoadTag, TAGGED_SIZE};
+use crate::src::heap::factory_base::ConstructWithIndex;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::TaggedArrayBaseSloppyArgumentsElements;
+use crate::src::objects::dictionary::NumberDictionary;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::AllocationWitness;
+use crate::src::objects::hole::Hole;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged, TaggedFixedArrayUnionNumberDictionary, TaggedSmiUnionHole};
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberFixedArray, TaggedMemberSmiHole};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::Union;
 use rt::offset_of;
 
 #[repr(C)]
@@ -81,11 +86,11 @@ pub struct AliasedArgumentsEntry {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SloppyArgumentsElements {
-    pub base: TaggedArrayBaseSloppyArgumentsElements,
+    pub base: TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>,
     /// length / optional_padding live in FixedArrayBase.
     pub context: TaggedMember<Context>,
-    pub arguments: TaggedMemberFixedArray,
-    pub flexible_array_member_data: [TaggedMemberSmiHole; 0],
+    pub arguments: TaggedMember<Union<FixedArray, NumberDictionary>>,
+    pub flexible_array_member_data: [TaggedMember<Union<Smi, Hole>>; 0],
 }
 
 impl SloppyArgumentsElements {
@@ -93,28 +98,17 @@ impl SloppyArgumentsElements {
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMemberSmiHole; 0] {
+    pub unsafe fn objects(this: *const Self) -> *const [TaggedMember<Union<Smi, Hole>>; 0] {
         &raw const (*this).flexible_array_member_data
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMemberSmiHole; 0] {
+    pub unsafe fn objects_mut(this: *mut Self) -> *mut [TaggedMember<Union<Smi, Hole>>; 0] {
         &raw mut (*this).flexible_array_member_data
     }
 }
 
-pub trait OffsetOfDataStart: Sized {
-    unsafe fn offset_of_data_start() -> i32;
-}
-
-impl OffsetOfDataStart for SloppyArgumentsElements {
-    #[inline(always)]
-    unsafe fn offset_of_data_start() -> i32 { SloppyArgumentsElements::offset_of_data_start() }
-}
-
-pub trait Construct<T>: Sized {
-    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, index: T);
-}
+rt::forward!(SloppyArgumentsElements as OffsetOfDataStart: offset_of_data_start() -> i32 = Self::offset_of_data_start);
 
 impl AliasedArgumentsEntry {
     // Include the non-inl header before the rest of the headers.
@@ -131,12 +125,7 @@ impl AliasedArgumentsEntry {
     }
 }
 
-impl Construct<i32> for AliasedArgumentsEntry {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, aliased_context_slot: i32) {
-        AliasedArgumentsEntry::construct(this, witness, aliased_context_slot)
-    }
-}
+rt::forward!(AliasedArgumentsEntry as ConstructWithIndex<i32>: construct(this: *mut Self, witness: *const AllocationWitness, aliased_context_slot: i32) = Self::construct);
 
 impl AliasedArgumentsEntry {
     #[inline]
@@ -153,11 +142,17 @@ impl SloppyArgumentsElements {
     }
 
     #[inline]
-    pub unsafe fn arguments(this: *const Self) -> TaggedFixedArrayUnionNumberDictionary { (*this).arguments.load_2() }
+    pub unsafe fn arguments(this: *const Self) -> TaggedUnion<Union<FixedArray, NumberDictionary>> {
+        (*this).arguments.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_arguments(this: *mut Self, value: TaggedFixedArrayUnionNumberDictionary, mode: WriteBarrierMode) {
-        TaggedMemberFixedArray::store_heap_object_ptr(
+    pub unsafe fn set_arguments(
+        this: *mut Self,
+        value: TaggedUnion<Union<FixedArray, NumberDictionary>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<FixedArray, NumberDictionary>>>::store_heap_object_ptr(
             &raw mut (*this).arguments,
             &raw mut (*this).base.base.base,
             value,
@@ -167,16 +162,20 @@ impl SloppyArgumentsElements {
 
     /// Returns: Smi|TheHole.
     #[inline]
-    pub unsafe fn mapped_entries(this: *const Self, index: u32, tag: RelaxedLoadTag) -> TaggedSmiUnionHole {
-        TaggedMemberSmiHole::relaxed_load::<TaggedSmiUnionHole>(
-            (Self::objects_const(this) as *const TaggedMemberSmiHole).offset(index as isize),
+    pub unsafe fn mapped_entries(
+        this: *const Self,
+        index: u32,
+        tag: RelaxedLoadTag,
+    ) -> TaggedUnion<Union<Smi, Hole>, TaggedObject> {
+        <TaggedMember<Union<Smi, Hole>>>::relaxed_load::<TaggedUnion<Union<Smi, Hole>, TaggedObject>>(
+            (Self::objects(this) as *const TaggedMember<Union<Smi, Hole>>).offset(index as isize),
         )
     }
 
     #[inline]
-    pub unsafe fn set_mapped_entries(this: *mut Self, index: u32, value: TaggedSmiUnionHole) {
-        TaggedMemberSmiHole::store_heap_object_ptr_2(
-            (Self::objects(this) as *mut TaggedMemberSmiHole).offset(index as isize),
+    pub unsafe fn set_mapped_entries(this: *mut Self, index: u32, value: TaggedUnion<Union<Smi, Hole>, TaggedObject>) {
+        <TaggedMember<Union<Smi, Hole>>>::store_heap_object_ptr_2(
+            (Self::objects_mut(this) as *mut TaggedMember<Union<Smi, Hole>>).offset(index as isize),
             &raw mut (*this).base.base.base,
             value,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,

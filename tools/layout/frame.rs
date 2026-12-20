@@ -12,6 +12,8 @@
 //! All positions here count from where `rsp` is as the function starts, so those in the frame are negative.
 
 use crate::code::{Change, Function, Next, length};
+use crate::last::turn;
+use crate::lift::{Circles, lift};
 use crate::object::Relocation;
 use crate::polish::{Instruction, Kind, NONE, RSP, read};
 use std::collections::{BTreeMap, HashMap};
@@ -19,24 +21,35 @@ use std::collections::{BTreeMap, HashMap};
 const RBP: u8 = 5;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct Object {
-    from: i32,
-    to: i32,
+pub struct Object {
+    pub from: i32,
+    pub to: i32,
     /// It lies at a multiple of 16.
     is_aligned: bool,
+    /// The code has an address that is its end. Else one that looks like that is the start of the next.
+    has_end: bool,
+}
+
+impl Object {
+    /// Whether this address may be one of this object.
+    pub fn has(&self, place: i32) -> bool {
+        self.from <= place && (place < self.to || place == self.to && self.has_end)
+    }
 }
 
 /// What the compiler says of a function's frame.
 #[derive(Clone)]
 pub struct Map {
     /// How far the function lowers `rsp`.
-    size: i32,
+    pub size: i32,
     /// Where the room for objects starts and ends. What the function hands to those that it calls lies below, and above are single values, and registers that it saves.
-    room: (i32, i32),
+    pub room: (i32, i32),
     /// Those that the code may name.
-    objects: Vec<Object>,
+    pub objects: Vec<Object>,
+    /// From where on no object is in scope at any call of a function: by its id, or 0 for all functions that are called through a pointer.
+    pub calls: Vec<(u64, i32)>,
     /// An address may lie outside of the object that it is for, or be made of another object's, so all objects have to stay as far from each other as they are.
-    is_outside: bool,
+    pub is_outside: bool,
 }
 
 impl Map {
@@ -45,19 +58,34 @@ impl Map {
         let number = |word: &str| i32::from_str_radix(word, 16).ok();
         let one = |line: &str| {
             let words: Vec<&str> = line.split(' ').collect();
-            let ["f", id, size, start, area, all, mark @ ..] = &words[..] else {
+            let ["f", own, size, start, area, all, called, mark @ ..] = &words[..] else {
                 return None;
             };
             let (size, start, area) = (number(size)?, number(start)?, number(area)?);
             let mut objects = Vec::new();
             for word in all.split('.').filter(|it| !it.is_empty()) {
-                let (from, to) = word.trim_end_matches('+').split_once('-')?;
-                objects.push(Object { from: start + number(from)? - size, to: start + number(to)? - size, is_aligned: word.ends_with('+') });
+                let (from, to) = word.trim_end_matches(['+', '<']).split_once('-')?;
+                objects.push(Object { from: start + number(from)? - size, to: start + number(to)? - size, is_aligned: word.contains('+'), has_end: word.ends_with('<') });
             }
-            let id = u64::from_str_radix(id, 16).ok()?;
-            Some((id, Map { size, room: (start - size, start + area - size), objects, is_outside: !mark.is_empty() }))
+            let id = |word: &str| u64::from_str_radix(word, 16).ok();
+            let mut calls = Vec::new();
+            for word in called.split('.').filter(|it| !it.is_empty()) {
+                let (callee, depth) = word.split_once(':')?;
+                calls.push((id(callee)?, start + number(depth)? - size));
+            }
+            Some((id(own)?, Map { size, room: (start - size, start + area - size), objects, calls, is_outside: !mark.is_empty() }))
         };
         text.lines().filter_map(one).collect()
+    }
+
+    /// Whether it hands something to others on the stack.
+    pub fn hands_over(&self) -> bool {
+        self.room.0 > -self.size
+    }
+
+    /// From where on no object is in scope at any call of this one.
+    pub fn free_from(&self, callee: u64) -> Option<i32> {
+        self.calls.iter().filter(|it| it.0 == callee).map(|it| it.1).max()
     }
 
     /// For two functions with the same code, of which one goes. Nothing, if they don't even have the same frame.
@@ -68,6 +96,7 @@ impl Map {
         self.objects.extend(&other.objects);
         self.objects.sort();
         self.objects.dedup();
+        self.calls.retain_mut(|(callee, from)| other.free_from(*callee).map(|it| *from = it.max(*from)).is_some());
         self.is_outside |= other.is_outside;
         Some(self)
     }
@@ -108,7 +137,7 @@ pub enum Refusal {
 
 /// What `rbp` is.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Base {
+pub enum Base {
     /// This place in the frame.
     At(i32),
     Other,
@@ -117,10 +146,10 @@ enum Base {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct State {
+pub struct State {
     /// How far `rsp` is below where it was.
-    depth: i32,
-    base: Base,
+    pub depth: i32,
+    pub base: Base,
 }
 
 /// The general registers that an instruction names, apart from those of an address. It may say so of a vector register as well.
@@ -175,7 +204,7 @@ fn writes(it: &Instruction) -> bool {
 }
 
 /// How much an instruction lowers `rsp`, if it is one that only does that.
-fn lowers(it: &Instruction) -> Option<i32> {
+pub fn lowers(it: &Instruction) -> Option<i32> {
     match it.kind {
         Kind::Push if it.memory.is_none() => Some(8),
         Kind::Pop if it.memory.is_none() && it.to != RSP => Some(-8),
@@ -216,7 +245,7 @@ fn step(own: &[u8], it: &Instruction, state: &mut State) -> Result<(), Refusal> 
     Ok(())
 }
 
-fn successors(function: &Function, block: usize) -> Vec<u32> {
+pub fn successors(function: &Function, block: usize) -> Vec<u32> {
     let it = &function.blocks[block];
     match it.next {
         Next::Falls => vec![block as u32 + 1],
@@ -228,7 +257,7 @@ fn successors(function: &Function, block: usize) -> Vec<u32> {
 }
 
 /// What holds where each block starts, or nothing if no way leads there.
-fn states(function: &Function) -> Result<Vec<Option<State>>, Refusal> {
+pub fn states(function: &Function) -> Result<Vec<Option<State>>, Refusal> {
     let mut all: Vec<Option<State>> = vec![None; function.blocks.len()];
     all[0] = Some(State { depth: 0, base: Base::Other });
     let mut open = vec![0u32];
@@ -260,7 +289,7 @@ fn states(function: &Function) -> Result<Vec<Option<State>>, Refusal> {
 }
 
 /// What a vector instruction or one that isn't known goes to: how many bytes at most, and whether at a multiple of 16 only.
-fn reach(own: &[u8], it: &Instruction) -> Result<(i32, bool), Refusal> {
+pub fn reach(own: &[u8], it: &Instruction) -> Result<(i32, bool), Refusal> {
     let byte = |i: usize| own.get(i).copied().unwrap_or(0);
     let op = byte((it.form as usize).wrapping_sub(1));
     let (mut i, mut prefix) = (0, 0);
@@ -302,10 +331,10 @@ fn reach(own: &[u8], it: &Instruction) -> Result<(i32, bool), Refusal> {
 }
 
 /// Which of the frame's units of 8 bytes stay.
-struct Units<'a> {
+pub struct Units<'a> {
     map: &'a Map,
-    is_used: Vec<bool>,
-    is_aligned: Vec<bool>,
+    pub is_used: Vec<bool>,
+    pub is_aligned: Vec<bool>,
 }
 
 impl Units<'_> {
@@ -325,12 +354,12 @@ impl Units<'_> {
 
     /// Someone gets this address, or adds an index to it.
     fn take(&mut self, place: i32) -> Result<(), Refusal> {
-        if place >= 0 || place < self.map.room.0 {
+        let map = self.map;
+        if !map.is_of_object(place)? {
             return Ok(());
         }
-        let map = self.map;
         let mut is_known = false;
-        for it in map.objects.iter().filter(|it| map.is_outside || (it.from..=it.to).contains(&place)) {
+        for it in map.objects.iter().filter(|it| map.is_outside || it.has(place)) {
             is_known = true;
             self.keep(it.from, it.to);
             if it.is_aligned {
@@ -367,7 +396,7 @@ impl Units<'_> {
 }
 
 /// Goes through all instructions that some way leads to, with what holds before each.
-fn walk(function: &Function, states: &[Option<State>], mut visit: impl FnMut(u32, u32, &Instruction, State, State) -> Result<(), Refusal>) -> Result<(), Refusal> {
+pub fn walk(function: &Function, states: &[Option<State>], mut visit: impl FnMut(u32, u32, &Instruction, State, State) -> Result<(), Refusal>) -> Result<(), Refusal> {
     for (block, start) in function.blocks.iter().zip(states) {
         let Some(mut state) = *start else {
             continue;
@@ -391,7 +420,7 @@ fn is_number(own: &[u8], it: &Instruction) -> bool {
     lowers(it).is_none() && !is_new && it.kind != Kind::Vector && names(own, RBP)
 }
 
-fn units<'a>(function: &Function, map: &'a Map, states: &[Option<State>]) -> Result<Units<'a>, Refusal> {
+pub fn units<'a>(function: &Function, map: &'a Map, states: &[Option<State>]) -> Result<Units<'a>, Refusal> {
     let mut units = Units::new(map);
     let mut deepest = 0;
     walk(function, states, |at, end, it, before, after| {
@@ -404,8 +433,11 @@ fn units<'a>(function: &Function, map: &'a Map, states: &[Option<State>]) -> Res
             }
             return Ok(());
         }
-        if let (Base::At(place), true) = (before.base, is_number(own, it)) {
-            units.take(place)?;
+        match before.base {
+            Base::At(place) if is_number(own, it) => units.take(place)?,
+            // On one of the ways it may be an address in the frame that gets out here.
+            Base::Either if is_number(own, it) => return Err(Refusal::Base),
+            _ => {}
         }
         let Some(memory) = it.memory.filter(|it| it.base == RSP || it.base == RBP && before.base != Base::Other) else {
             return Ok(());
@@ -431,8 +463,138 @@ fn units<'a>(function: &Function, map: &'a Map, states: &[Option<State>]) -> Res
     if deepest != map.size { Err(Refusal::Other) } else { Ok(units) }
 }
 
+/// What an instruction does with the frame, in units of 8 bytes from the lowest, each time from and to.
+pub struct Effect {
+    pub at: u32,
+    pub reads: (usize, usize),
+    /// Those that it writes as a whole.
+    pub writes: (usize, usize),
+    /// Those that it writes a part of.
+    pub touches: (usize, usize),
+    /// The objects whose addresses it takes, or in which it goes to a place that isn't known here.
+    pub taken: Vec<(usize, usize)>,
+    /// It goes to a place below `rsp`.
+    pub is_below: bool,
+    /// It takes the address of words that are for another function, or goes to one that isn't known here.
+    pub names_words: bool,
+}
+
+impl Map {
+    pub fn units(&self) -> usize {
+        self.size as usize / 8
+    }
+
+    /// Whether an address, or one to which an index comes, is of an object here. All others are words that others hand over.
+    fn is_of_object(&self, place: i32) -> Result<bool, Refusal> {
+        match self.is_outside {
+            // It may be behind the uppermost one.
+            true if place >= 0 => Err(Refusal::Used),
+            true => Ok(true),
+            false => Ok(place < 0 && place >= self.room.0),
+        }
+    }
+
+    pub fn around(&self, from: i32, to: i32) -> (usize, usize) {
+        let unit = |at: i32| ((at + self.size).max(0) as usize / 8).min(self.units());
+        (unit(from), unit(to + 7))
+    }
+}
+
+/// The effects of each block's instructions, and all objects whose addresses the function takes.
+pub fn effects(function: &Function, map: &Map, states: &[Option<State>]) -> Result<(Vec<Vec<Effect>>, Vec<(usize, usize)>), Refusal> {
+    let mut all: Vec<Vec<Effect>> = function.blocks.iter().map(|_| Vec::new()).collect();
+    let (mut shared, mut block) = (Vec::new(), 0);
+    let none = (0, 0);
+    walk(function, states, |at, end, it, before, after| {
+        while at >= function.blocks[block].end || at < function.blocks[block].start {
+            block += 1;
+        }
+        let own = &function.code[at as usize..end as usize];
+        let mut effect = Effect { at, reads: none, writes: none, touches: none, taken: Vec::new(), is_below: false, names_words: false };
+        let mut take = |place: i32, effect: &mut Effect| {
+            if map.is_of_object(place)? {
+                for it in map.objects.iter().filter(|it| map.is_outside || it.has(place)) {
+                    effect.taken.push(map.around(it.from, it.to));
+                    shared.push(map.around(it.from, it.to));
+                }
+            }
+            Ok(())
+        };
+        if let Some(bytes) = lowers(it) {
+            let top = -before.depth.max(after.depth);
+            match it.kind {
+                Kind::Push => effect.writes = map.around(top, top + bytes.abs()),
+                Kind::Pop => effect.reads = map.around(top, top + bytes.abs()),
+                _ => return Ok(()),
+            }
+        } else {
+            match before.base {
+                Base::At(place) if is_number(own, it) => take(place, &mut effect)?,
+                Base::Either if is_number(own, it) => return Err(Refusal::Base),
+                _ => {}
+            }
+            if let Some(memory) = it.memory.filter(|it| it.base == RSP || it.base == RBP && before.base != Base::Other) {
+                let base = match before.base {
+                    _ if memory.base == RSP => -before.depth,
+                    Base::At(place) => place,
+                    _ => return Err(Refusal::Base),
+                };
+                let place = base + memory.offset;
+                if it.kind == Kind::Address || memory.index != NONE {
+                    effect.names_words = place < map.room.0;
+                    if !(it.kind == Kind::Address && it.to == RBP && memory.index == NONE) {
+                        take(place, &mut effect)?;
+                    }
+                } else {
+                    let (bytes, _) = if matches!(it.kind, Kind::Vector | Kind::Other) { reach(own, it)? } else { (it.width as i32, false) };
+                    let range = map.around(place, place + bytes);
+                    effect.is_below = place < -before.depth;
+                    let is_store = it.kind == Kind::Store || it.kind == Kind::Vector && is_vector_store(own, it);
+                    if place >= 0 {
+                    } else if !is_store {
+                        effect.reads = range;
+                    } else if (place + map.size) % 8 == 0 && bytes % 8 == 0 {
+                        effect.writes = range;
+                    } else {
+                        effect.touches = range;
+                    }
+                }
+            }
+        }
+        all[block].push(effect);
+        Ok(())
+    })?;
+    Ok((all, shared))
+}
+
+/// Whether it only writes to memory, for those forms that move whole units: `movups`, `movaps`, `movdqu`, `movdqa`, `movq`, `movsd`.
+fn is_vector_store(own: &[u8], it: &Instruction) -> bool {
+    let byte = |i: usize| own.get(i).copied().unwrap_or(0);
+    let op = byte((it.form as usize).wrapping_sub(1));
+    let mut i = 0;
+    let mut prefix = 0;
+    while matches!(byte(i), 0x66 | 0xF2 | 0xF3) {
+        prefix = byte(i);
+        i += 1;
+    }
+    match byte(i) {
+        0xC5 | 0xC4 => {
+            let is_long = byte(i) == 0xC4;
+            if is_long && byte(i + 1) & 31 != 1 {
+                return false;
+            }
+            let last = byte(i + if is_long { 2 } else { 1 });
+            matches!((last & 3, op), (0 | 1 | 3, 0x11) | (0 | 1, 0x29) | (1 | 2, 0x7F) | (1, 0xD6))
+        }
+        _ => {
+            i += usize::from(byte(i) & 0xF0 == 0x40);
+            byte(i) == 0x0F && matches!((prefix, op), (0 | 0x66 | 0xF2, 0x11) | (0 | 0x66, 0x29) | (0x66 | 0xF3, 0x7F) | (0x66, 0xD6))
+        }
+    }
+}
+
 /// The instruction with another distance in its address, which counts from `base`.
-fn with_distance(own: &[u8], form: usize, base: u8, distance: i32) -> Vec<u8> {
+pub fn with_distance(own: &[u8], form: usize, base: u8, distance: i32) -> Vec<u8> {
     let (mode, low) = (own[form] >> 6, own[form] & 7);
     let mut address = form + 1;
     let mut new = own[..address].to_vec();
@@ -460,16 +622,28 @@ pub struct Sums {
     refused: BTreeMap<Refusal, (usize, i64)>,
     /// Some that take the address of what is no object.
     names: Vec<String>,
+    /// Functions, calls and bytes of lift.rs.
+    lifted: (usize, usize, i64),
+    /// Calls that are jumps now (last.rs).
+    jumps: usize,
 }
 
 impl Sums {
-    /// Whether it changed the function.
-    pub fn shrink(&mut self, function: &mut Function, map: Option<&Map>, name: &[u8]) -> bool {
+    /// Whether it changed the function. With `circles` it also lets the functions run over the frame that come back to this one (lift.rs).
+    pub fn shrink(&mut self, function: &mut Function, map: Option<&Map>, name: &[u8], circles: Option<&Circles>, id: u64) -> bool {
         let Some(map) = map else {
             return false;
         };
+        let jumps = circles.filter(|it| it.are_jumps).map_or(0, |it| turn(function, map, it, id));
+        self.jumps += jumps;
+        // If it refuses, the other one says why.
+        if let Some(Ok(Some(won))) = circles.filter(|it| it.are_lifted).map(|it| lift(function, map, it, id)) {
+            (self.functions, self.bytes) = (self.functions + 1, self.bytes + won.bytes as i64);
+            self.lifted = (self.lifted.0 + 1, self.lifted.1 + won.calls, self.lifted.2 + won.lifted);
+            return true;
+        }
         match shrink(function, map) {
-            Ok(0) => false,
+            Ok(0) => jumps > 0,
             Ok(bytes) => {
                 (self.functions, self.bytes) = (self.functions + 1, self.bytes + bytes as i64);
                 true
@@ -480,7 +654,7 @@ impl Sums {
                 if why == Refusal::Used && self.names.len() < 8 {
                     self.names.push(String::from_utf8_lossy(name).to_string());
                 }
-                false
+                jumps > 0
             }
         }
     }
@@ -491,6 +665,12 @@ impl std::fmt::Display for Sums {
         write!(out, "{} functions have {} bytes less in their frames; not done:", self.functions, self.bytes)?;
         for (why, (functions, bytes)) in &self.refused {
             write!(out, " {why:?} {functions} ({bytes} bytes)")?;
+        }
+        if self.lifted.0 > 0 {
+            write!(out, "; {} calls in {} functions that come back to them run over {} bytes of their frames", self.lifted.1, self.lifted.0, self.lifted.2)?;
+        }
+        if self.jumps > 0 {
+            write!(out, "; {} last calls are jumps", self.jumps)?;
         }
         if !self.names.is_empty() {
             write!(out, "; they take the address of what is no object: {}", self.names.join(", "))?;
@@ -513,6 +693,7 @@ pub fn shrink(function: &mut Function, map: &Map) -> Result<i32, Refusal> {
     }
     // How far all objects move, if they do that together.
     let together = map.is_outside.then(|| map.objects.first().map_or(0, |it| gone.moved_up(it.from) - it.from));
+    let base_of = |place: i32| together.map_or_else(|| gone.moved_up(place), |it| place + it);
     let mut changes: Vec<Change> = Vec::new();
     let mut row = 0;
     // How deep it is after this, where it was at `depth`.
@@ -539,13 +720,13 @@ pub fn shrink(function: &mut Function, map: &Map) -> Result<i32, Refusal> {
             };
             let (base, new_base) = match before.base {
                 _ if memory.base == RSP => (-before.depth, -deep(before.depth).ok_or(Refusal::Other)?),
-                Base::At(place) => (place, gone.moved_up(place)),
+                Base::At(place) => (place, base_of(place)),
                 _ => return Err(Refusal::Base),
             };
             let place = base + memory.offset;
             let new = if it.kind == Kind::Address && it.to == RBP && memory.index == NONE {
-                Some(gone.moved_up(place))
-            } else if let (Some(bytes), true) = (together, (it.kind == Kind::Address || memory.index != NONE) && (map.room.0..0).contains(&place)) {
+                Some(base_of(place))
+            } else if let (Some(bytes), true) = (together, it.kind == Kind::Address || memory.index != NONE) {
                 Some(place + bytes)
             } else {
                 gone.moved(place)
@@ -565,7 +746,7 @@ pub fn shrink(function: &mut Function, map: &Map) -> Result<i32, Refusal> {
 }
 
 /// `sub rsp, n`, or `add rsp, -n`
-fn math(lowered: i32) -> Vec<u8> {
+pub fn math(lowered: i32) -> Vec<u8> {
     let (form, by) = if lowered > 0 { (0xEC, lowered) } else { (0xC4, -lowered) };
     let mut code = vec![0x48, if by < 128 { 0x83 } else { 0x81 }, form];
     code.extend_from_slice(&by.to_le_bytes()[..if by < 128 { 1 } else { 4 }]);

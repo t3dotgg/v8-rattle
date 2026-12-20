@@ -5,9 +5,9 @@
 //
 // From src/base/platform/platform.cc, src/base/platform/platform.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::lib::string::basic_string;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::lib::memory::Delete;
+use crate::lib::string::string;
 use crate::src::base::logging::{check, check_not_null, cmp_le_impl_void, v8_fatal};
 use crate::src::base::platform::platform_posix::ThreadPlatformData;
 use crate::src::base::platform::semaphore::Semaphore;
@@ -54,6 +54,9 @@ pub enum FileMode {
 }
 
 impl MemoryMappedFile {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MemoryMappedFileVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 }
@@ -72,7 +75,7 @@ pub struct MemoryMappedFileVtable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedLibraryAddress {
-    pub library_path: basic_string<i8>,
+    pub library_path: string,
     pub start: usize,
     pub end: usize,
     pub aslr_slide: isize,
@@ -80,11 +83,8 @@ pub struct SharedLibraryAddress {
 
 impl SharedLibraryAddress {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, library_path: *const basic_string<i8>, start: usize, end: usize) {
-        <basic_string<i8>>::construct_copy(&raw mut (*this).library_path, library_path);
-        (*this).start = start;
-        (*this).end = end;
-        (*this).aslr_slide = 0;
+    pub unsafe fn new(library_path: *const string, start: usize, end: usize) -> Self {
+        Self { library_path: string::new_copy(library_path), start, end, aslr_slide: 0 }
     }
 }
 
@@ -98,8 +98,8 @@ pub struct OSMemoryRange {
 impl MemoryPermission {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn memory_permission(number: i32) -> Self {
-        if !matches!(number, 0..=5) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::NoAccess as i32 || number > Self::NoAccessWillJitLater as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -108,7 +108,7 @@ impl MemoryPermission {
 
 impl MemoryMappedFile {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const MEMORY_MAPPED_FILE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(MEMORY_MAPPED_FILE_VTABLE) } }
 }
 
 pub static MEMORY_MAPPED_FILE_VTABLE: rt::Const<(rt::VTable<MemoryMappedFileVtable>,)> = rt::Const::new((rt::VTable {
@@ -127,26 +127,22 @@ pub static MEMORY_MAPPED_FILE_VTABLE: rt::Const<(rt::VTable<MemoryMappedFileVtab
 
 impl SharedLibraryAddress {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).library_path, &raw mut (*p1).library_path);
-        (*this).start = (*p1).start;
-        (*this).end = (*p1).end;
-        (*this).aslr_slide = (*p1).aslr_slide;
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            library_path: string::new_move(&raw mut (*other).library_path),
+            start: (*other).start,
+            end: (*other).end,
+            aslr_slide: (*other).aslr_slide,
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).library_path); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).library_path); }
 }
 
-impl ConstructCopy<*mut SharedLibraryAddress, 0, (), (), (), (), (), (), (), (), (), (), 0> for SharedLibraryAddress {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { SharedLibraryAddress::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for SharedLibraryAddress {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SharedLibraryAddress::destroy(this) }
-}
+rt::forward!(MemoryMappedFile as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+rt::forward!(SharedLibraryAddress as NewWithZone<*mut SharedLibraryAddress, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(SharedLibraryAddress as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// ----------------------------------------------------------------------------
 /// AddressSpaceReservation
@@ -243,6 +239,9 @@ impl ThreadOptions {
 }
 
 impl Thread {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ThreadVtable)).delete)(this) }
+
     /// Start new thread and wait until Run() method is called on the new thread.
     #[inline]
     pub unsafe fn start_synchronously(this: *mut Self) -> bool {
@@ -263,6 +262,10 @@ impl Thread {
 
     #[inline]
     pub unsafe fn name(this: *const Self) -> *const i8 { &raw const (*this).name as *const i8 }
+
+    /// Abstract method for run handler.
+    #[inline(always)]
+    pub unsafe fn run(this: *mut Self) { ((**(this as *const *const ThreadVtable)).run)(this) }
 
     #[inline]
     pub unsafe fn has_thread_local(key: i32) -> bool { !Self::get_thread_local(key).is_null() }
@@ -285,13 +288,16 @@ impl Thread {
         if !(*this).start_semaphore.is_null() {
             Semaphore::signal((*this).start_semaphore);
         }
-        ((**(this as *const *const ThreadVtable)).dispatch)(this);
+        Self::dyn_dispatch(this);
     }
+
+    #[inline(always)]
+    pub unsafe fn dyn_dispatch(this: *mut Self) { ((**(this as *const *const ThreadVtable)).dispatch)(this) }
 
     /// The default implementation simply calls Run().
     /// This can be overridden to perform initialization before Run() is called.
     #[inline]
-    pub unsafe fn dispatch(this: *mut Self) { ((**(this as *const *const ThreadVtable)).run)(this); }
+    pub unsafe fn dispatch(this: *mut Self) { Self::run(this); }
 }
 
 #[repr(C)]

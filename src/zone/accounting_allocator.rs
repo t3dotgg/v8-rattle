@@ -4,22 +4,21 @@
 //
 // From src/zone/accounting-allocator.cc, src/zone/accounting-allocator.h
 
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::include::v8_internal::{GB, KB};
 use crate::include::v8_platform::{PageAllocatorAllocationHint, PageAllocatorPermission};
-use crate::lib::atomic::{
-    AtomicBasePerThreadSynchState, AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_RELAXED,
-};
-use crate::lib::hash_table::{HashConstIteratorZone, ne_hash_const_iterator};
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseVirtualMemory, optional_2};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::basic_string;
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::hash_table::{__hash_const_iterator, __hash_node, ne_hash_const_iterator};
+use crate::lib::memory::Delete;
+use crate::lib::optional::{NULLOPT, OptionalVirtualMemory};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::string;
 use crate::lib::unordered_set::UnorderedSetZone;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::check;
 use crate::src::base::macros::{is_aligned, round_up_usize};
 use crate::src::base::platform::memory::AllocationResult;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::memory_pool::MemoryPool;
@@ -38,19 +37,28 @@ use crate::src::zone::zone_segment::Segment;
 pub struct AccountingAllocator {
     pub vptr: *const rt::Table,
     pub isolate: *mut Isolate,
-    pub current_memory_usage: AtomicUsize,
-    pub max_memory_usage: AtomicUsize,
+    pub current_memory_usage: atomic<usize, AtomicBaseTrue<usize>>,
+    pub max_memory_usage: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 impl AccountingAllocator {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AccountingAllocatorVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn get_current_memory_usage(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).current_memory_usage.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).current_memory_usage.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn get_max_memory_usage(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).max_memory_usage.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).max_memory_usage.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
@@ -58,7 +66,7 @@ impl AccountingAllocator {
         if !TracingFlags::is_zone_stats_enabled() {
             return;
         }
-        ((**(this as *const *const AccountingAllocatorVtable)).trace_zone_creation_impl)(this, zone);
+        Self::dyn_trace_zone_creation_impl(this, zone);
     }
 
     #[inline]
@@ -66,7 +74,7 @@ impl AccountingAllocator {
         if !TracingFlags::is_zone_stats_enabled() {
             return;
         }
-        ((**(this as *const *const AccountingAllocatorVtable)).trace_zone_destruction_impl)(this, zone);
+        Self::dyn_trace_zone_destruction_impl(this, zone);
     }
 
     #[inline]
@@ -74,14 +82,29 @@ impl AccountingAllocator {
         if !TracingFlags::is_zone_stats_enabled() {
             return;
         }
-        ((**(this as *const *const AccountingAllocatorVtable)).trace_allocate_segment_impl)(this, segment);
+        Self::dyn_trace_allocate_segment_impl(this, segment);
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_trace_zone_creation_impl(this: *mut Self, zone: *const Zone) {
+        ((**(this as *const *const AccountingAllocatorVtable)).trace_zone_creation_impl)(this, zone)
     }
 
     #[inline]
     pub unsafe fn trace_zone_creation_impl(this: *mut Self, zone: *const Zone) {}
 
+    #[inline(always)]
+    pub unsafe fn dyn_trace_zone_destruction_impl(this: *mut Self, zone: *const Zone) {
+        ((**(this as *const *const AccountingAllocatorVtable)).trace_zone_destruction_impl)(this, zone)
+    }
+
     #[inline]
     pub unsafe fn trace_zone_destruction_impl(this: *mut Self, zone: *const Zone) {}
+
+    #[inline(always)]
+    pub unsafe fn dyn_trace_allocate_segment_impl(this: *mut Self, segment: *mut Segment) {
+        ((**(this as *const *const AccountingAllocatorVtable)).trace_allocate_segment_impl)(this, segment)
+    }
 
     #[inline]
     pub unsafe fn trace_allocate_segment_impl(this: *mut Self, segment: *mut Segment) {}
@@ -121,6 +144,8 @@ pub static ACCOUNTING_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<AccountingAllocato
         },
     },));
 
+rt::forward!(AccountingAllocator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// TODO(479122452): Consider merging this into `AccountingAllocator`,
 /// or at least use `TracingAccountingAllocator` in more places instead.
 /// As of 2026-01, we are often creating Zones from `AccountingAllocator`s,
@@ -129,7 +154,7 @@ pub static ACCOUNTING_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<AccountingAllocato
 #[derive(Clone, Copy)]
 pub struct TracingAccountingAllocator {
     pub base: AccountingAllocator,
-    pub nesting_depth: AtomicUsize,
+    pub nesting_depth: atomic<usize, AtomicBaseTrue<usize>>,
     pub mutex: Mutex,
     pub active_zones: UnorderedSetZone,
     /// This value is increased on both allocations and deallocations.
@@ -140,8 +165,8 @@ impl TracingAccountingAllocator {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         AccountingAllocator::construct_with_isolate(this as *mut AccountingAllocator, isolate);
-        (*this).base.vptr = &raw const TRACING_ACCOUNTING_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
-        (*this).nesting_depth = AtomicUsize::from_d(0);
+        (*this).base.vptr = rt::table!(TRACING_ACCOUNTING_ALLOCATOR_VTABLE);
+        (*this).nesting_depth = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
         Mutex::construct(&raw mut (*this).mutex);
         (*this).active_zones = UnorderedSetZone::new();
         (*this).memory_traffic_since_last_report = 0;
@@ -149,7 +174,7 @@ impl TracingAccountingAllocator {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const TRACING_ACCOUNTING_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TRACING_ACCOUNTING_ALLOCATOR_VTABLE);
         UnorderedSetZone::destroy(&raw mut (*this).active_zones);
         Mutex::destroy(&raw mut (*this).mutex);
         AccountingAllocator::destroy(this as *mut AccountingAllocator);
@@ -191,7 +216,7 @@ pub struct ManagedZones {
 impl ManagedZones {
     #[inline]
     pub unsafe fn get_or_create_memory_for_segment(
-        ret: *mut optional_2<VirtualMemory, OptionalMoveBaseVirtualMemory>,
+        ret: *mut OptionalVirtualMemory,
         isolate: *mut Isolate,
         bytes: usize,
     ) {
@@ -200,7 +225,7 @@ impl ManagedZones {
         if bytes == Self::MIN_ZONE_PAGE_SIZE {
             MemoryPool::remove_zone_reservation(ret, IsolateGroup::memory_pool(IsolateGroup::current()), isolate);
             let _maybe_reservation = rt::guard(ret);
-            if optional_2::<VirtualMemory, OptionalMoveBaseVirtualMemory>::to_bool(ret) {
+            if OptionalVirtualMemory::to_bool(ret) {
                 core::mem::forget(_maybe_reservation);
                 return;
             }
@@ -216,14 +241,14 @@ impl ManagedZones {
             )
         );
         if !VirtualMemory::is_reserved(memory) {
-            *ret = optional_2::<VirtualMemory, OptionalMoveBaseVirtualMemory>::from_nullopt_t(NULLOPT);
+            *ret = OptionalVirtualMemory::from_nullopt_t(NULLOPT);
             return;
         }
         check!(
             is_aligned(VirtualMemory::address(memory), Self::MIN_ZONE_PAGE_ALIGNMENT),
             c"IsAligned(memory.address(), kMinZonePageAlignment)"
         );
-        optional_2::<VirtualMemory, OptionalMoveBaseVirtualMemory>::construct_from_v(ret, memory);
+        OptionalVirtualMemory::construct_from_v(ret, memory);
     }
 
     #[inline]
@@ -233,14 +258,13 @@ impl ManagedZones {
         }
         let mut memory: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
         bytes = round_up_usize(bytes, Self::MIN_ZONE_PAGE_SIZE as isize);
-        let mut maybe_reservation = rt::room!(optional_2<VirtualMemory, OptionalMoveBaseVirtualMemory>);
+        let mut maybe_reservation = rt::room!(OptionalVirtualMemory);
         Self::get_or_create_memory_for_segment(&raw mut maybe_reservation, isolate, bytes);
         let _maybe_reservation = rt::guard(&raw mut maybe_reservation);
-        if optional_2::<VirtualMemory, OptionalMoveBaseVirtualMemory>::to_bool(&raw const maybe_reservation) {
+        if OptionalVirtualMemory::to_bool(&raw const maybe_reservation) {
             rt::object!(
-                reservation = VirtualMemory::construct_move(
-                    optional_2::<VirtualMemory, OptionalMoveBaseVirtualMemory>::value_mut(&raw mut maybe_reservation)
-                )
+                reservation =
+                    VirtualMemory::construct_move(OptionalVirtualMemory::value_mut(&raw mut maybe_reservation))
             );
             memory = VirtualMemory::address(reservation) as *mut rt::c_void;
             // Don't let the reservation be freed by destructor. From now on the
@@ -306,29 +330,24 @@ impl AccountingAllocator {
     pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, std::ptr::null_mut::<Isolate>()); }
 }
 
-impl Construct for AccountingAllocator {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { AccountingAllocator::construct(this) }
-}
+rt::forward!(AccountingAllocator as Construct: construct(this: *mut Self) = Self::construct);
 
 impl AccountingAllocator {
     pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).vptr = &raw const ACCOUNTING_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(ACCOUNTING_ALLOCATOR_VTABLE);
         (*this).isolate = isolate;
-        (*this).current_memory_usage = AtomicUsize::from_d(0);
-        (*this).max_memory_usage = AtomicUsize::from_d(0);
+        (*this).current_memory_usage = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).max_memory_usage = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const ACCOUNTING_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
-    }
+    pub unsafe fn destroy(this: *mut Self) { (*this).vptr = rt::table!(ACCOUNTING_ALLOCATOR_VTABLE); }
 
     /// Allocates a new segment. Returns nullptr on failed allocation.
     pub unsafe fn allocate_segment(this: *mut Self, requested_bytes: usize) -> *mut Segment {
         let use_managed_memory_for_isolate =
-            !(*this).isolate.is_null() || (*V8_FLAGS.p()).managed_zone_memory_for_isolate_independent_memory.to_bool();
+            !(*this).isolate.is_null() || V8_FLAGS.managed_zone_memory_for_isolate_independent_memory.to_bool();
         let memory: AllocationResult<*mut rt::c_void> =
-            if (*V8_FLAGS.p()).managed_zone_memory.to_bool() && use_managed_memory_for_isolate {
+            if V8_FLAGS.managed_zone_memory.to_bool() && use_managed_memory_for_isolate {
                 ManagedZones::allocate_segment_with_retry((*this).isolate, requested_bytes)
             } else {
                 alloc_at_least_with_retry(requested_bytes)
@@ -342,9 +361,12 @@ impl AccountingAllocator {
             MEMORY_ORDER_RELAXED,
         )
         .wrapping_add(memory.count);
-        let mut max = AtomicBaseUsize::load(&raw const (*this).max_memory_usage.base.base, MEMORY_ORDER_RELAXED);
+        let mut max = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).max_memory_usage.base.base,
+            MEMORY_ORDER_RELAXED,
+        );
         while current > max
-            && !AtomicBaseUsize::compare_exchange_weak(
+            && !__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::compare_exchange_weak(
                 &raw mut (*this).max_memory_usage.base.base,
                 &raw mut max,
                 current,
@@ -368,8 +390,8 @@ impl AccountingAllocator {
         );
         Segment::zap_header(segment);
         let use_managed_memory_for_isolate =
-            !(*this).isolate.is_null() || (*V8_FLAGS.p()).managed_zone_memory_for_isolate_independent_memory.to_bool();
-        if (*V8_FLAGS.p()).managed_zone_memory.to_bool() && use_managed_memory_for_isolate {
+            !(*this).isolate.is_null() || V8_FLAGS.managed_zone_memory_for_isolate_independent_memory.to_bool();
+        if V8_FLAGS.managed_zone_memory.to_bool() && use_managed_memory_for_isolate {
             ManagedZones::return_segment((*this).isolate, segment as *mut rt::c_void, segment_size);
         } else {
             rt::free(segment as *mut rt::c_void);
@@ -379,27 +401,29 @@ impl AccountingAllocator {
 
 impl TracingAccountingAllocator {
     pub unsafe fn trace_zone_creation_impl(this: *mut Self, zone: *const Zone) {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        UnorderedSetZone::insert_x(&raw mut (*this).active_zones, &raw const zone);
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        UnorderedSetZone::insert_copy(&raw mut (*this).active_zones, &raw const zone);
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*this).nesting_depth.base, 0);
     }
 
     pub unsafe fn trace_zone_destruction_impl(this: *mut Self, zone: *const Zone) {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         Self::update_memory_traffic_and_report_memory_usage(this, Zone::segment_bytes_allocated(zone));
         UnorderedSetZone::erase_k(&raw mut (*this).active_zones, &raw const zone);
         AtomicBaseTrue::<usize>::post_dec(&raw mut (*this).nesting_depth.base, 0);
     }
 
     pub unsafe fn trace_allocate_segment_impl(this: *mut Self, segment: *mut Segment) {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         Self::update_memory_traffic_and_report_memory_usage(this, Segment::total_size(segment));
     }
 
     pub unsafe fn update_memory_traffic_and_report_memory_usage(this: *mut Self, memory_traffic_delta: usize) {
-        if !(*V8_FLAGS.p()).trace_zone_stats.to_bool()
-            && (AtomicBasePerThreadSynchState::load(&raw const (*ZONE_STATS.p()).base.base, MEMORY_ORDER_RELAXED)
-                & TracingCategoryObserver::ENABLED_BY_TRACING)
+        if !V8_FLAGS.trace_zone_stats.to_bool()
+            && (__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
+                &raw const (*ZONE_STATS.p()).base.base,
+                MEMORY_ORDER_RELAXED,
+            ) & TracingCategoryObserver::ENABLED_BY_TRACING)
                 == 0
         {
             // Don't print anything if the zone tracing was enabled only because of
@@ -408,39 +432,35 @@ impl TracingAccountingAllocator {
         }
         (*this).memory_traffic_since_last_report =
             (*this).memory_traffic_since_last_report.wrapping_add(memory_traffic_delta);
-        if (*this).memory_traffic_since_last_report < (*V8_FLAGS.p()).zone_stats_tolerance.to_usize() {
+        if (*this).memory_traffic_since_last_report < V8_FLAGS.zone_stats_tolerance.to_usize() {
             return;
         }
         (*this).memory_traffic_since_last_report = 0;
-        rt::object!(basic_string<i8>, trace_str = Self::dump(this, true));
-        if (*V8_FLAGS.p()).trace_zone_stats.to_bool() {
-            print_f(
-                c"{\"type\": \"v8-zone-trace\", \"stats\": %s}\n".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str(trace_str)),
-            );
+        rt::object!(string, trace_str = Self::dump(this, true));
+        if V8_FLAGS.trace_zone_stats.to_bool() {
+            print_f(c"{\"type\": \"v8-zone-trace\", \"stats\": %s}\n".as_ptr(), rt::va!(string::c_str(trace_str)));
         }
-        if (AtomicBasePerThreadSynchState::load(&raw const (*ZONE_STATS.p()).base.base, MEMORY_ORDER_RELAXED)
-            & TracingCategoryObserver::ENABLED_BY_TRACING)
+        if (__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
+            &raw const (*ZONE_STATS.p()).base.base,
+            MEMORY_ORDER_RELAXED,
+        ) & TracingCategoryObserver::ENABLED_BY_TRACING)
             != 0
         {}
     }
 
-    pub unsafe fn dump(ret: *mut basic_string<i8>, this: *mut Self, dump_details: bool) {
-        rt::object!(out = basic_ostringstream::construct());
+    pub unsafe fn dump(ret: *mut string, this: *mut Self, dump_details: bool) {
+        rt::object!(out = ostringstream::construct());
         // Note: Neither isolate nor zones are locked, so be careful with accesses
         // as the allocator is potentially used on a concurrent thread.
         if !AccountingAllocator::isolate(this as *const AccountingAllocator).is_null() {
             let time =
                 Isolate::time_millis_since_init(AccountingAllocator::isolate(this as *const AccountingAllocator));
             print_str(
-                basic_ostream::shl_f64(
+                ostream::shl_f64(
                     print_str(
                         print_str(
-                            basic_ostream::shl_void(
-                                print_str(
-                                    print_str(out as *mut basic_ostream, c"{".as_ptr()),
-                                    c"\"isolate\": \"".as_ptr(),
-                                ),
+                            ostream::shl_void(
+                                print_str(print_str(out as *mut ostream, c"{".as_ptr()), c"\"isolate\": \"".as_ptr()),
                                 AccountingAllocator::isolate(this as *const AccountingAllocator) as *const rt::c_void,
                             ),
                             c"\", ".as_ptr(),
@@ -452,17 +472,17 @@ impl TracingAccountingAllocator {
                 c", ".as_ptr(),
             );
         } else {
-            print_str(print_str(out as *mut basic_ostream, c"{".as_ptr()), c"\"isolate\": null, ".as_ptr());
+            print_str(print_str(out as *mut ostream, c"{".as_ptr()), c"\"isolate\": null, ".as_ptr());
         }
         let mut total_segment_bytes_allocated: usize = 0;
         let mut total_zone_allocation_size: usize = 0;
         let mut total_zone_freed_size: usize = 0;
         if dump_details {
             // Print detailed zone stats if memory usage changes direction.
-            print_str(out as *mut basic_ostream, c"\"zones\": [".as_ptr());
+            print_str(out as *mut ostream, c"\"zones\": [".as_ptr());
             let mut first = true;
-            let mut begin = UnorderedSetZone::begin(&raw mut (*this).active_zones);
-            let end = UnorderedSetZone::end(&raw mut (*this).active_zones);
+            let mut begin = UnorderedSetZone::begin_mut(&raw mut (*this).active_zones);
+            let end = UnorderedSetZone::end_mut(&raw mut (*this).active_zones);
             while ne_hash_const_iterator::<*const Zone, *const Zone>(begin, end) {
                 let zone = *begin.deref();
                 let zone_segment_bytes_allocated = Zone::segment_bytes_allocated(zone);
@@ -471,21 +491,21 @@ impl TracingAccountingAllocator {
                 if first {
                     first = false;
                 } else {
-                    print_str(out as *mut basic_ostream, c", ".as_ptr());
+                    print_str(out as *mut ostream, c", ".as_ptr());
                 }
                 print_str(
-                    basic_ostream::shl_usize(
+                    ostream::shl_usize(
                         print_str(
                             print_str(
-                                basic_ostream::shl_usize(
+                                ostream::shl_usize(
                                     print_str(
                                         print_str(
-                                            basic_ostream::shl_usize(
+                                            ostream::shl_usize(
                                                 print_str(
                                                     print_str(
                                                         print_str(
                                                             print_str(
-                                                                print_str(out as *mut basic_ostream, c"{".as_ptr()),
+                                                                print_str(out as *mut ostream, c"{".as_ptr()),
                                                                 c"\"name\": \"".as_ptr(),
                                                             ),
                                                             Zone::name(zone),
@@ -514,13 +534,13 @@ impl TracingAccountingAllocator {
                     total_segment_bytes_allocated.wrapping_add(zone_segment_bytes_allocated);
                 total_zone_allocation_size = total_zone_allocation_size.wrapping_add(zone_allocation_size);
                 total_zone_freed_size = total_zone_freed_size.wrapping_add(freed_size);
-                HashConstIteratorZone::inc(&raw mut begin);
+                __hash_const_iterator::<*mut __hash_node<*const Zone, *const Zone>>::inc(&raw mut begin);
             }
-            print_str(out as *mut basic_ostream, c"], ".as_ptr());
+            print_str(out as *mut ostream, c"], ".as_ptr());
         } else {
             // Just calculate total allocated/used memory values.
-            let mut begin = UnorderedSetZone::begin(&raw mut (*this).active_zones);
-            let end = UnorderedSetZone::end(&raw mut (*this).active_zones);
+            let mut begin = UnorderedSetZone::begin_mut(&raw mut (*this).active_zones);
+            let end = UnorderedSetZone::end_mut(&raw mut (*this).active_zones);
             while ne_hash_const_iterator::<*const Zone, *const Zone>(begin, end) {
                 let zone = *begin.deref();
                 total_segment_bytes_allocated =
@@ -528,18 +548,18 @@ impl TracingAccountingAllocator {
                 total_zone_allocation_size =
                     total_zone_allocation_size.wrapping_add(Zone::allocation_size_for_tracing(zone));
                 total_zone_freed_size = total_zone_freed_size.wrapping_add(Zone::freed_size_for_tracing(zone));
-                HashConstIteratorZone::inc(&raw mut begin);
+                __hash_const_iterator::<*mut __hash_node<*const Zone, *const Zone>>::inc(&raw mut begin);
             }
         }
         print_str(
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
-                        basic_ostream::shl_usize(
+                        ostream::shl_usize(
                             print_str(
                                 print_str(
-                                    basic_ostream::shl_usize(
-                                        print_str(out as *mut basic_ostream, c"\"allocated\": ".as_ptr()),
+                                    ostream::shl_usize(
+                                        print_str(out as *mut ostream, c"\"allocated\": ".as_ptr()),
                                         total_segment_bytes_allocated,
                                     ),
                                     c", ".as_ptr(),
@@ -556,6 +576,6 @@ impl TracingAccountingAllocator {
             ),
             c"}".as_ptr(),
         );
-        basic_ostringstream::str_mut(ret, out);
+        ostringstream::str_move(ret, out);
     }
 }

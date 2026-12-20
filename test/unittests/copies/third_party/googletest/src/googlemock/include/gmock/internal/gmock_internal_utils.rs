@@ -29,27 +29,29 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/internal/gmock-internal-utils.h
 
-use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::MaybeLocal;
+use crate::include::v8_platform::Task;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::functional::{
-    __policy_storage, function, function_111, function_112, function_113, function_15, function_44, function_6,
-    function_78,
+    __policy_storage, function, function_3, function_31, function_4, function_5, function_6, function_7, function_9,
 };
-use crate::lib::memory::UniquePtrTask;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::tuple::{
-    TupleF64Task, TupleFn, TupleNodePtrNodeNode_3, TupleNodePtrNodeU32, get_move, get_move_0_3,
-    get_move_0_tuple_move_2, get_move_0_tuple_move_3, get_move_1_3, get_move_1_4, get_move_1_tuple_move_2,
-    get_move_2_2, get_move_2_3, get_move_2_tuple_move_2, get_move_3_tuple_move_2, tuple, tuple_2, tuple_5,
+    TupleTask, get_0, get_0_tuple, get_1, get_1_tuple, get_2, get_2_2, get_2_tuple, get_3_tuple, get_ptr_0_ptr,
+    get_ptr_1, tuple, tuple_0, tuple_2, tuple_4,
 };
 use crate::lib::utility::{
-    IntegerSequence0, IntegerSequence0_2, IntegerSequenceUsize, integer_sequence, integer_sequence_2,
+    integer_sequence, integer_sequence_0, integer_sequence_1, integer_sequence_2, integer_sequence_4,
 };
 use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::compiler::node::Node;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
+use crate::test_::unittests::copies::lib::tuple::{
+    TupleEmbedderStackState, TupleFnFunctionRef, TupleGCConfig, TupleIsolateU32, get_embedder_stack_state, get_fn,
+    get_gc_config, get_isolate_0, get_isolate_1,
+};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::NativeArray;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::RelationToSourceReference;
 
@@ -67,101 +69,117 @@ impl StlContainerView {
     }
 }
 
-pub unsafe fn apply_impl_fn(f: *const function_15, args: *mut TupleFn, p3: IntegerSequenceUsize) -> bool {
-    function_15::call_2(f, *get_move_0_tuple_move_3::<FunctionRef<unsafe fn(usize) -> bool>>(args))
+pub unsafe fn apply_impl_fn(
+    f: *const function_3<*mut FunctionRef<unsafe fn(usize) -> bool>>,
+    args: *mut TupleFnFunctionRef,
+    p3: integer_sequence_1,
+) -> bool {
+    <function_3<*mut FunctionRef<unsafe fn(usize) -> bool>>>::call_2(f, *get_fn(args))
 }
 
 pub unsafe fn apply_impl_isolate(
-    f: *const function_44,
-    args: *mut tuple_2<*mut Isolate, u32>,
-    p3: IntegerSequence0<usize>,
+    f: *const function_4<*mut Isolate, u32, MaybeLocal<SharedArrayBuffer>>,
+    args: *mut TupleIsolateU32,
+    p3: integer_sequence_2<usize>,
 ) -> MaybeLocal<SharedArrayBuffer> {
-    function_44::call_2(f, *get_move::<*mut Isolate, u32>(args), *get_move_1_3::<*mut Isolate, u32>(args))
+    function_4::<*mut Isolate, u32, MaybeLocal<SharedArrayBuffer>>::call_2(
+        f,
+        *get_isolate_0(args),
+        *get_isolate_1(args),
+    )
 }
 
-pub unsafe fn apply_impl_tuple(f: *const function_6, args: tuple_5, p3: integer_sequence<usize>) {
+pub unsafe fn apply_impl_tuple(f: *const function_6, args: tuple_0, p3: integer_sequence_0<usize>) {
     function_6::call(f);
 }
 
 pub unsafe fn apply_impl_embedder_stack_state(
     f: *const function<*const __policy_storage, i32>,
-    args: *mut tuple<EmbedderStackState>,
-    p3: IntegerSequenceUsize,
+    args: *mut TupleEmbedderStackState,
+    p3: integer_sequence_1,
 ) {
-    function::<*const __policy_storage, i32>::call_embedder_stack_state(
-        f,
-        *get_move_0_tuple_move_3::<EmbedderStackState>(args),
-    );
+    function::<*const __policy_storage, i32>::call(f, *get_embedder_stack_state(args));
 }
 
 pub unsafe fn apply_impl_gc_config(
     f: *const function<*const __policy_storage, *mut GCConfig>,
-    args: *mut tuple<GCConfig>,
-    p3: IntegerSequenceUsize,
+    args: *mut TupleGCConfig,
+    p3: integer_sequence_1,
 ) {
-    function::<*const __policy_storage, *mut GCConfig>::call(f, *get_move_0_tuple_move_3::<GCConfig>(args));
+    function::<*const __policy_storage, *mut GCConfig>::call(f, *get_gc_config(args));
 }
 
-pub unsafe fn apply_impl_task(f: *const function_78, args: *mut TupleF64Task, p3: integer_sequence_2<usize>) {
-    function_78::call_task(
+pub unsafe fn apply_impl_task(f: *const function_31, args: *mut TupleTask, p3: integer_sequence<usize>) {
+    function_31::call_task(
         f,
-        UniquePtrTask::new_move(get_move_0_3::<UniquePtrTask, f64, *const SourceLocation>(args)),
-        *get_move_1_4::<UniquePtrTask, f64, *const SourceLocation>(args),
-        get_move_2_2::<UniquePtrTask, f64, *const SourceLocation>(args),
+        unique_ptr::<Task, default_delete<Task>>::new_move(get_0::<
+            unique_ptr<Task, default_delete<Task>>,
+            f64,
+            *const SourceLocation,
+        >(args)),
+        *get_1::<unique_ptr<Task, default_delete<Task>>, f64, *const SourceLocation>(args),
+        get_2_2::<unique_ptr<Task, default_delete<Task>>, f64, *const SourceLocation>(args),
     );
 }
 
-pub unsafe fn apply_impl_node_node(
-    f: *const function_111,
+pub unsafe fn apply_impl_node_2(
+    f: *const function_5<*const __policy_storage, *mut Node, *mut Node>,
     args: *mut tuple_2<*mut Node, *mut Node>,
-    p3: IntegerSequence0<usize>,
-) {
-    function_111::call_3(f, *get_move::<*mut Node, *mut Node>(args), *get_move_1_3::<*mut Node, *mut Node>(args));
-}
-
-pub unsafe fn apply_impl_node_fn(
-    f: *const function_112,
-    args: *mut TupleNodePtrNodeU32,
     p3: integer_sequence_2<usize>,
 ) {
-    function_112::call(
+    function_5::<*const __policy_storage, *mut Node, *mut Node>::call_2(
         f,
-        *get_move_0_3::<*mut Node, *mut Node, u32>(args),
-        *get_move_1_4::<*mut Node, *mut Node, u32>(args),
-        *get_move_2_3::<*mut Node, *mut Node, u32>(args),
+        *get_ptr_0_ptr::<Node, Node>(args),
+        *get_ptr_1::<Node, Node>(args),
     );
 }
 
 pub unsafe fn apply_impl_node_3(
-    f: *const function_113,
-    args: *mut TupleNodePtrNodeNode_3,
-    p3: IntegerSequence0_2<usize>,
+    f: *const function_7<*mut Node, *mut Node, u32>,
+    args: *mut tuple<*mut Node, *mut Node, u32>,
+    p3: integer_sequence<usize>,
 ) {
-    function_113::call(
+    function_7::<*mut Node, *mut Node, u32>::call(
         f,
-        *get_move_0_tuple_move_2::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
-        *get_move_1_tuple_move_2::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
-        *get_move_2_tuple_move_2::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
-        *get_move_3_tuple_move_2::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
+        *get_0::<*mut Node, *mut Node, u32>(args),
+        *get_1::<*mut Node, *mut Node, u32>(args),
+        *get_2::<*mut Node, *mut Node, u32>(args),
+    );
+}
+
+pub unsafe fn apply_impl_node_4(
+    f: *const function_9<*mut Node, *mut Node, *mut Node, *mut Node>,
+    args: *mut tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
+    p3: integer_sequence_4<usize>,
+) {
+    function_9::<*mut Node, *mut Node, *mut Node, *mut Node>::call(
+        f,
+        *get_0_tuple::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
+        *get_1_tuple::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
+        *get_2_tuple::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
+        *get_3_tuple::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
     );
 }
 
 /// Apply the function to a tuple of arguments.
-pub unsafe fn apply_tuple(f: *const function_6, args: tuple_5) {
-    apply_impl_tuple(f, args, rt::zeroed!(integer_sequence<usize>));
+pub unsafe fn apply_tuple(f: *const function_6, args: tuple_0) {
+    apply_impl_tuple(f, args, rt::zeroed!(integer_sequence_0<usize>));
 }
 
 pub unsafe fn apply_embedder_stack_state(
     f: *const function<*const __policy_storage, i32>,
-    args: *mut tuple<EmbedderStackState>,
+    args: *mut TupleEmbedderStackState,
 ) {
-    apply_impl_embedder_stack_state(f, args, rt::zeroed!(IntegerSequenceUsize));
+    apply_impl_embedder_stack_state(f, args, rt::zeroed!(integer_sequence_1));
 }
 
-pub unsafe fn apply_gc_config(f: *const function<*const __policy_storage, *mut GCConfig>, args: *mut tuple<GCConfig>) {
-    apply_impl_gc_config(f, args, rt::zeroed!(IntegerSequenceUsize));
+pub unsafe fn apply_gc_config(f: *const function<*const __policy_storage, *mut GCConfig>, args: *mut TupleGCConfig) {
+    apply_impl_gc_config(f, args, rt::zeroed!(integer_sequence_1));
 }
 
-pub unsafe fn apply_node(f: *const function_113, args: *mut TupleNodePtrNodeNode_3) {
-    apply_impl_node_3(f, args, rt::zeroed!(IntegerSequence0_2<usize>));
+pub unsafe fn apply_node(
+    f: *const function_9<*mut Node, *mut Node, *mut Node, *mut Node>,
+    args: *mut tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
+) {
+    apply_impl_node_4(f, args, rt::zeroed!(integer_sequence_4<usize>));
 }

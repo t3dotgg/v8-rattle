@@ -15,7 +15,6 @@
 use crate::lib::third_party::icu::source::common::unicode::unifunct::UnicodeFunctor;
 use crate::lib::third_party::icu::source::common::unicode::unimatch::UnicodeMatcher;
 
-// *
 // U_ETHER is used to represent character values for positions outside
 // a range.  For example, transliterator uses this to represent
 // characters outside the range contextStart..contextLimit-1.  This
@@ -23,7 +22,6 @@ use crate::lib::third_party::icu::source::common::unicode::unimatch::UnicodeMatc
 // defined range.
 // @stable ICU 3.0
 
-/// *
 ///
 /// <code>UnicodeFilter</code> defines a protocol for selecting a
 /// subset of the full range (U+0000 to U+10FFFF) of Unicode characters.

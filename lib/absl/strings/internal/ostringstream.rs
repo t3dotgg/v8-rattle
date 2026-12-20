@@ -14,9 +14,9 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/ostringstream.h
 
-use crate::lib::ios::basic_ios;
-use crate::lib::streambuf::basic_streambuf;
-use crate::lib::string::basic_string;
+use crate::lib::ios::ios;
+use crate::lib::streambuf::streambuf;
+use crate::lib::string::string;
 
 /// The same as std::ostringstream but appends to a user-specified std::string,
 /// and is faster. It is ~70% faster to create, ~50% faster to write to, and
@@ -57,12 +57,12 @@ use crate::lib::string::basic_string;
 pub struct OStringStream {
     pub vptr: *const rt::Table,
     pub buf: OStringStreamStreambuf,
-    pub base: basic_ios,
+    pub base: ios,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OStringStreamStreambuf {
-    pub base: basic_streambuf,
-    pub str_: *mut basic_string<i8>,
+    pub base: streambuf,
+    pub str_: *mut string,
 }

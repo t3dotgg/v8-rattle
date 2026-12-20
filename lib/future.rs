@@ -10,20 +10,19 @@
 // From third_party/libc++/src/include/future
 
 use crate::imports::{
-    __assoc_sub_state_vtable, __execute, __libcpp_verbose_abort_2, __sub_wait, construct_copy_exception_ptr,
-    destroy_36, destroy_38, destroy_41, detach, notify_all, rethrow_exception, wait,
+    __assoc_sub_state_vtable, __execute, __libcpp_verbose_abort_2, __sub_wait, construct_copy_exception_ptr, detach,
+    dispose_35, dispose_37, dispose_40, notify_all, rethrow_exception, wait,
 };
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::condition_variable::condition_variable;
 use crate::lib::exception::{exception_ptr, ne};
-use crate::lib::memory::{__shared_count, unique_ptr};
+use crate::lib::memory::{CallWithPtr, __shared_count, unique_ptr};
 use crate::lib::mutex::mutex;
 use crate::lib::thread::thread;
-use crate::lib::tuple::{TupleI32Fn, get_0_3, get_1_2, get_2_2};
+use crate::lib::tuple::{TupleFn, get_mut_0, get_mut_1, get_mut_2_2};
 use crate::lib::type_traits::__invoke_14;
 use crate::lib::utility::{__exception_guard_noexceptions, __make_exception_guard};
-use crate::src::bigint::bigint::Call;
-use crate::src::copies::lib::utility::IntegerSequence0_1_2;
+use crate::src::copies::lib::utility::__integer_sequence_3;
 use crate::test_::common::copies::lib::mutex::{lock_guard, unique_lock};
 use rt::offset_of;
 
@@ -64,9 +63,9 @@ impl __assoc_sub_state {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = (__assoc_sub_state_vtable.p() as *const usize).add(2) as *const rt::Table;
-        destroy_36(&raw mut (*this).__cv);
-        destroy_38(&raw mut (*this).__exception);
-        destroy_41(this as *mut __shared_count);
+        dispose_35(&raw mut (*this).__cv);
+        dispose_37(&raw mut (*this).__exception);
+        dispose_40(this as *mut __shared_count);
     }
 }
 
@@ -142,7 +141,7 @@ impl __assoc_state {
             &raw const made as *const u8,
             offset_of!(__assoc_sub_state, __state) + size_of::<u32>(),
         );
-        this.base.vptr = &raw const ASSOC_STATE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ASSOC_STATE_VTABLE);
         this
     }
 
@@ -223,7 +222,7 @@ impl __deferred_assoc_state {
     #[inline]
     pub unsafe fn construct(this: *mut Self, __f: *mut __async_func) {
         *(this as *mut __assoc_state) = __assoc_state::new();
-        (*this).base.base.vptr = &raw const DEFERRED_ASSOC_STATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(DEFERRED_ASSOC_STATE_VTABLE);
         (*this).__func = __async_func::new_move(__f);
         __assoc_sub_state::__set_deferred(this as *mut __assoc_sub_state);
     }
@@ -281,7 +280,7 @@ impl __async_assoc_state {
     #[inline]
     pub unsafe fn construct(this: *mut Self, __f: *mut __async_func) {
         *(this as *mut __assoc_state) = __assoc_state::new();
-        (*this).base.base.vptr = &raw const ASYNC_ASSOC_STATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(ASYNC_ASSOC_STATE_VTABLE);
         (*this).__func = __async_func::new_move(__f);
     }
 
@@ -379,10 +378,7 @@ impl __release_shared_count {
     pub unsafe fn call(this: *mut Self, __p: *mut __shared_count) { __shared_count::__release_shared(__p); }
 }
 
-impl Call<__shared_count> for __release_shared_count {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, __p: *mut __shared_count) { __release_shared_count::call(this, __p) }
-}
+rt::forward!(__release_shared_count as CallWithPtr<__shared_count>: call(this: *mut Self, __p: *mut __shared_count) = Self::call);
 
 pub unsafe fn __make_deferred_assoc_state(ret: *mut future, __f: *mut __async_func) {
     let p = rt::operator_new(size_of::<__deferred_assoc_state>()) as *mut __deferred_assoc_state;
@@ -430,7 +426,7 @@ pub struct MakeAsyncAssocStateClosure {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __async_func {
-    pub __f: TupleI32Fn,
+    pub __f: TupleFn,
 }
 
 impl __async_func {
@@ -438,9 +434,9 @@ impl __async_func {
     pub unsafe fn new(
         __g: Option<unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32>,
         __bargs: i32,
-        __bargs_3: FunctionRef<unsafe fn(usize) -> bool>,
+        __bargs_2: FunctionRef<unsafe fn(usize) -> bool>,
     ) -> Self {
-        Self { __f: TupleI32Fn::with_u(__g, __bargs, __bargs_3) }
+        Self { __f: TupleFn::with_3_u(__g, __bargs, __bargs_2) }
     }
 
     #[inline]
@@ -448,7 +444,7 @@ impl __async_func {
 
     #[inline]
     pub unsafe fn call(this: *mut Self) -> i32 {
-        AsyncFuncCallClosure::call(&AsyncFuncCallClosure { this_: this }, IntegerSequence0_1_2 { _empty: 0 })
+        AsyncFuncCallClosure::call(&AsyncFuncCallClosure { this_: this }, __integer_sequence_3 { _empty: 0 })
     }
 }
 
@@ -460,19 +456,19 @@ pub struct AsyncFuncCallClosure {
 
 impl AsyncFuncCallClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: IntegerSequence0_1_2) -> i32 {
+    pub unsafe fn call(this: *const Self, p1: __integer_sequence_3) -> i32 {
         __invoke_14::<i32, FunctionRef<unsafe fn(usize) -> bool>, i32>(
-            *get_0_3::<
+            *get_mut_0::<
                 Option<unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32>,
                 i32,
                 FunctionRef<unsafe fn(usize) -> bool>,
             >(&raw mut (*(*this).this_).__f),
-            *get_1_2::<
+            *get_mut_1::<
                 Option<unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32>,
                 i32,
                 FunctionRef<unsafe fn(usize) -> bool>,
             >(&raw mut (*(*this).this_).__f),
-            *get_2_2::<
+            *get_mut_2_2::<
                 Option<unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32>,
                 i32,
                 FunctionRef<unsafe fn(usize) -> bool>,
@@ -489,14 +485,14 @@ pub unsafe fn async_(
     __policy: launch,
     __f: *mut Option<unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32>,
     __args: *mut i32,
-    __args_4: *mut FunctionRef<unsafe fn(usize) -> bool>,
+    __args_2: *mut FunctionRef<unsafe fn(usize) -> bool>,
 ) {
     if __does_policy_contain(__policy, launch_::ASYNC) {
-        __make_async_assoc_state(ret, &mut __async_func::new(*__f, *__args, *__args_4));
+        __make_async_assoc_state(ret, &mut __async_func::new(*__f, *__args, *__args_2));
         return;
     }
     if __does_policy_contain(__policy, launch_::DEFERRED) {
-        __make_deferred_assoc_state(ret, &mut __async_func::new(*__f, *__args, *__args_4));
+        __make_deferred_assoc_state(ret, &mut __async_func::new(*__f, *__args, *__args_2));
         return;
     }
     *ret = future::new();

@@ -9,7 +9,7 @@ use crate::lib::algorithm::{max, min};
 use crate::lib::compare::{CmpUnspecifiedParam, ge};
 use crate::lib::optional::{NULLOPT, optional};
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::ring_buffer::RingBuffer;
+use crate::src::base::ring_buffer::BytesAndDurationBuffer;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -33,13 +33,27 @@ impl BytesAndDuration {
 /// bound non-zero speeds.
 #[inline]
 pub unsafe fn average_speed(
-    buffer: *const RingBuffer<BytesAndDuration>,
+    buffer: *const BytesAndDurationBuffer,
     initial: BytesAndDuration,
     selected_duration: optional<TimeDelta>,
     min_non_empty_speed: usize,
     max_speed: usize,
 ) -> optional<f64> {
-    let sum = RingBuffer::<BytesAndDuration>::reduce(buffer, AverageSpeedClosure { selected_duration }, initial);
+    let sum = BytesAndDurationBuffer::reduce(
+        buffer,
+        move |a: *const BytesAndDuration, b: *const BytesAndDuration| -> BytesAndDuration {
+            if selected_duration.base.base.base.base.base.has_value()
+                && ge(
+                    (*a).duration.cmp(*optional::<TimeDelta>::value(&raw const selected_duration)),
+                    CmpUnspecifiedParam { _empty: 0 },
+                )
+            {
+                return *a;
+            }
+            BytesAndDuration::with_bytes((*a).bytes.wrapping_add((*b).bytes), (*a).duration.add((*b).duration))
+        },
+        initial,
+    );
     let duration = sum.duration;
     if duration.is_zero() {
         return optional::<f64>::from_nullopt_t_f64(NULLOPT);
@@ -48,27 +62,6 @@ pub unsafe fn average_speed(
         min::<f64>(&(sum.bytes as f64 / TimeDelta::in_milliseconds_f(&raw const duration)), &(max_speed as f64)),
         &(min_non_empty_speed as f64),
     ))
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AverageSpeedClosure {
-    pub selected_duration: optional<TimeDelta>,
-}
-
-impl AverageSpeedClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: *const BytesAndDuration, b: *const BytesAndDuration) -> BytesAndDuration {
-        if (*this).selected_duration.base.base.base.base.base.has_value()
-            && ge(
-                (*a).duration.cmp(*optional::<TimeDelta>::value(&raw const (*this).selected_duration)),
-                CmpUnspecifiedParam { _empty: 0 },
-            )
-        {
-            return *a;
-        }
-        BytesAndDuration::with_bytes((*a).bytes.wrapping_add((*b).bytes), (*a).duration.add((*b).duration))
-    }
 }
 
 #[repr(C)]

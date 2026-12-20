@@ -4,36 +4,38 @@
 //
 // From include/cppgc/visitor.h
 
-use crate::include::cppgc::cross_thread_persistent::{GetFromGc, GetFromGc_2};
+use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::internal::pointer_policies::{
-    DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, StrongCrossThreadPersistentPolicy, StrongPersistentPolicy,
-    WeakPersistentPolicy,
+    DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, StrongPersistentPolicy, WeakPersistentPolicy,
 };
-use crate::include::cppgc::liveness_broker::{IsHeapObjectAlive, LivenessBroker};
+use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::member::{BasicMember, SIZEOF_COMPRESSED_MEMBER, SIZE_OF_UNCOMPRESSED_MEMBER};
 use crate::include::cppgc::persistent::BasicPersistent;
-use crate::include::cppgc::trace_trait::{
-    GetTraceDescriptor, GetTraceDescriptor_2, Trace, TraceDescriptor, TraceTraitBase, TraceTraitImpl,
-};
-use crate::include::v8_microtask_queue::MicrotaskQueue;
+use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase};
 use crate::include::v8_source_location::SourceLocation;
 use crate::opaque::{StrongMemberTag, WeakMemberTag};
-use crate::src::execution::microtask_queue;
-#[cfg(feature = "unittests")]
-use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{GCed, KeyWithCallback};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::marker_unittest::SimpleObject;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest::CustomWeakCallbackMethod;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
-    EphemeronKey, EphemeronValue, GetWeakTraceDescriptor,
-};
+use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{EphemeronKey, EphemeronValue};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::trace_trait;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::internal::pointer_policies::StrongCrossThreadPersistentPolicy;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::trace_trait::TraceTraitImpl;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_microtask_queue::MicrotaskQueue;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::execution::microtask_queue;
+#[cfg(feature = "libv8.so")]
+use crate::src::heap::cppgc_internal::visitor;
 
-/// *
 /// An ephemeron pair is used to conditionally retain an object.
 /// The `value` will be kept alive only if the `key` is alive.
 #[repr(C)]
@@ -51,6 +53,7 @@ impl<K: Copy, V: Copy> EphemeronPair<K, V> {
         <BasicMember<V, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(&raw mut (*this).value, v);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn clear_key_and_value_if_key_is_dead(this: *mut Self, broker: *const LivenessBroker)
     where
@@ -69,7 +72,14 @@ impl<K: Copy, V: Copy> EphemeronPair<K, V> {
     }
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+pub trait IsHeapObjectAlive<T>: Sized {
+    unsafe fn is_heap_object_alive(
+        this: *const LivenessBroker,
+        weak_member: *const BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy>,
+    ) -> bool;
+}
+
 /// Visitor passed to trace methods. All managed pointers must have called the
 /// Visitor's trace method on them.
 ///
@@ -99,12 +109,16 @@ pub struct VisitorKey {
 
 impl Visitor {
     #[inline]
-    pub unsafe fn new(p1: VisitorKey) -> Self { Self { vptr: &raw const VISITOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new(p1: VisitorKey) -> Self { Self { vptr: rt::table!(VISITOR_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const VisitorVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Trace method for Member.
     ///
     /// \param member Member reference retaining an object.
@@ -113,12 +127,13 @@ impl Visitor {
         this: *mut Self,
         member: *const BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     ) where
-        TraceTraitImpl<T>: GetTraceDescriptor,
+        TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
         let value = <BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get_atomic(member);
         Self::trace_impl::<T>(this, value);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn trace_2<T: Copy>(
         this: *mut Self,
@@ -128,7 +143,7 @@ impl Visitor {
         Self::trace_impl_2::<T>(this, value);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Trace method for UncompressedMember.
     ///
     /// \param member UncompressedMember reference retaining an object.
@@ -137,13 +152,12 @@ impl Visitor {
         this: *mut Self,
         member: *const BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>,
     ) where
-        TraceTraitImpl<T>: GetTraceDescriptor,
+        TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
         let value = BasicMember::<T, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>::get_atomic(member);
         Self::trace_impl::<T>(this, value);
     }
 
-    /// *
     /// Trace method for inlined objects that are not allocated themselves but
     /// otherwise follow managed heap layout and have a Trace() method.
     ///
@@ -156,7 +170,7 @@ impl Visitor {
         <U as Trace>::trace(this, object as *const rt::c_void);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Trace method for EphemeronPair.
     ///
     /// \param ephemeron_pair EphemeronPair reference weakly retaining a key object
@@ -165,14 +179,14 @@ impl Visitor {
     pub unsafe fn trace_ephemeron_pair<K: Copy, V: Copy>(this: *mut Self, ephemeron_pair: *const EphemeronPair<K, V>)
     where
         Self: RegisterWeakCallbackMethod<K, V>,
-        TraceTraitImpl<V>: GetTraceDescriptor,
-        TraceTraitImpl<K>: GetTraceDescriptor,
+        TraceTraitImpl<V>: trace_trait::GetTraceDescriptor,
+        TraceTraitImpl<K>: trace_trait::GetTraceDescriptor,
     {
         Self::trace_ephemeron::<K, V>(this, &raw const (*ephemeron_pair).key, &raw const (*ephemeron_pair).value);
         <Self as RegisterWeakCallbackMethod<K, V>>::register_weak_callback_method(this, ephemeron_pair);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Trace method for a single ephemeron. Used for tracing a raw ephemeron in
     /// which the `key` and `value` are kept separately.
     ///
@@ -184,8 +198,8 @@ impl Visitor {
         weak_member_key: *const BasicMember<KeyType, WeakMemberTag, DijkstraWriteBarrierPolicy>,
         member_value: *const BasicMember<ValueType, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     ) where
-        TraceTraitImpl<ValueType>: GetTraceDescriptor,
-        TraceTraitImpl<KeyType>: GetTraceDescriptor,
+        TraceTraitImpl<ValueType>: trace_trait::GetTraceDescriptor,
+        TraceTraitImpl<KeyType>: trace_trait::GetTraceDescriptor,
     {
         let key = <BasicMember<KeyType, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get_atomic(weak_member_key);
         if key.is_null() {
@@ -200,15 +214,10 @@ impl Visitor {
         let value_desc = TraceTraitBase::<ValueType>::get_trace_descriptor(value as *const rt::c_void);
         let key_base_object_payload =
             TraceTraitBase::<KeyType>::get_trace_descriptor(key as *const rt::c_void).base_object_payload;
-        ((**(this as *const *const VisitorVtable)).visit_ephemeron)(
-            this,
-            key_base_object_payload,
-            value as *const rt::c_void,
-            value_desc,
-        );
+        Self::dyn_visit_ephemeron(this, key_base_object_payload, value as *const rt::c_void, value_desc);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Trace method that strongifies a WeakMember.
     ///
     /// \param weak_member WeakMember reference retaining an object.
@@ -217,20 +226,19 @@ impl Visitor {
         this: *mut Self,
         weak_member: *const BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy>,
     ) where
-        TraceTraitImpl<T>: GetTraceDescriptor,
+        TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
         let value = <BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get_atomic(weak_member);
         Self::trace_impl::<T>(this, value);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Trace method for retaining containers weakly. Note that weak containers
     /// should emit write barriers.
     ///
     /// \param object reference to the container.
     /// \param callback to be invoked.
     /// \param callback_data custom data that is passed to the callback.
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn trace_weak_container<T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
@@ -238,23 +246,23 @@ impl Visitor {
         callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         callback_data: *const rt::c_void,
     ) where
-        U: GetTraceDescriptor_2,
+        U: GetTraceDescriptor,
         V: GetWeakTraceDescriptor,
     {
         if object.is_null() {
             return;
         }
-        ((**(this as *const *const VisitorVtable)).visit_weak_container)(
+        Self::dyn_visit_weak_container(
             this,
             object as *const rt::c_void,
-            <U as GetTraceDescriptor_2>::get_trace_descriptor(object as *const rt::c_void),
+            <U as GetTraceDescriptor>::get_trace_descriptor(object as *const rt::c_void),
             <V as GetWeakTraceDescriptor>::get_weak_trace_descriptor(object as *const rt::c_void),
             callback,
             callback_data,
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Registers a slot containing a reference to an object allocated on a
     /// compactable space. Such references maybe be arbitrarily moved by the GC.
     ///
@@ -262,10 +270,9 @@ impl Visitor {
     /// The slot must contain an uncompressed pointer.
     #[inline]
     pub unsafe fn register_movable_reference<T: Copy>(this: *mut Self, slot: *mut *const T) {
-        ((**(this as *const *const VisitorVtable)).handle_movable_reference)(this, slot as *mut *const rt::c_void);
+        Self::dyn_handle_movable_reference(this, slot as *mut *const rt::c_void);
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn weak_callback_method_delegate<T: Copy>(info: LivenessBroker, self_: *const rt::c_void)
     where
@@ -276,34 +283,46 @@ impl Visitor {
         <T as CustomWeakCallbackMethod>::custom_weak_callback_method(self_ as *mut T, info);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn trace_impl<T: Copy>(this: *mut Self, t: *const T)
     where
-        TraceTraitImpl<T>: GetTraceDescriptor,
+        TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
         if t.is_null() {
             return;
         }
-        ((**(this as *const *const VisitorVtable)).visit)(
+        Self::dyn_visit(
             this,
             t as *const rt::c_void,
             TraceTraitBase::<T>::get_trace_descriptor(t as *const rt::c_void),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn trace_impl_2<T: Copy>(this: *mut Self, t: *const T) {
         if t.is_null() {
             return;
         }
-        ((**(this as *const *const VisitorVtable)).visit)(
+        Self::dyn_visit(
             this,
             t as *const rt::c_void,
             TraceTraitBase::<T>::get_trace_descriptor_void(t as *const rt::c_void),
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_register_weak_callback(
+        this: *mut Self,
+        callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
+        data: *const rt::c_void,
+    ) {
+        ((**(this as *const *const VisitorVtable)).register_weak_callback)(this, callback, data)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Registers a weak callback that is invoked during garbage collection.
     ///
     /// \param callback to be invoked.
@@ -316,7 +335,23 @@ impl Visitor {
     ) {
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_defer_trace_to_mutator_thread_if_concurrent(
+        this: *mut Self,
+        parameter: *const rt::c_void,
+        callback: Option<unsafe fn(*mut Self, *const rt::c_void)>,
+        deferred_size: usize,
+    ) -> bool {
+        ((**(this as *const *const VisitorVtable)).defer_trace_to_mutator_thread_if_concurrent)(
+            this,
+            parameter,
+            callback,
+            deferred_size,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Defers tracing an object from a concurrent thread to the mutator thread.
     /// Should be called by Trace methods of types that are not safe to trace
     /// concurrently.
@@ -339,14 +374,32 @@ impl Visitor {
         false
     }
 
-    /// *
     /// Checks whether the visitor is running concurrently to the mutator or not.
     #[inline]
     pub unsafe fn is_concurrent(this: *const Self) -> bool { false }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_visit(this: *mut Self, self_: *const rt::c_void, p2: TraceDescriptor) {
+        ((**(this as *const *const VisitorVtable)).visit)(this, self_, p2)
+    }
+
     #[inline]
     pub unsafe fn visit(this: *mut Self, self_: *const rt::c_void, p2: TraceDescriptor) {}
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_visit_weak(
+        this: *mut Self,
+        self_: *const rt::c_void,
+        p2: TraceDescriptor,
+        p3: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
+        weak_member: *const rt::c_void,
+    ) {
+        ((**(this as *const *const VisitorVtable)).visit_weak)(this, self_, p2, p3, weak_member)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_weak(
         this: *mut Self,
@@ -355,6 +408,17 @@ impl Visitor {
         p3: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         weak_member: *const rt::c_void,
     ) {
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_visit_ephemeron(
+        this: *mut Self,
+        key: *const rt::c_void,
+        value: *const rt::c_void,
+        value_desc: TraceDescriptor,
+    ) {
+        ((**(this as *const *const VisitorVtable)).visit_ephemeron)(this, key, value, value_desc)
     }
 
     #[inline]
@@ -366,6 +430,27 @@ impl Visitor {
     ) {
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_visit_weak_container(
+        this: *mut Self,
+        self_: *const rt::c_void,
+        strong_desc: TraceDescriptor,
+        weak_desc: TraceDescriptor,
+        callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
+        data: *const rt::c_void,
+    ) {
+        ((**(this as *const *const VisitorVtable)).visit_weak_container)(
+            this,
+            self_,
+            strong_desc,
+            weak_desc,
+            callback,
+            data,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_weak_container(
         this: *mut Self,
@@ -377,9 +462,32 @@ impl Visitor {
     ) {
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_handle_movable_reference(this: *mut Self, p1: *mut *const rt::c_void) {
+        ((**(this as *const *const VisitorVtable)).handle_movable_reference)(this, p1)
+    }
+
     #[inline]
     pub unsafe fn handle_movable_reference(this: *mut Self, p1: *mut *const rt::c_void) {}
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_visit_multiple_uncompressed_member(
+        this: *mut Self,
+        start: *const rt::c_void,
+        len: usize,
+        get_trace_descriptor: Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>,
+    ) {
+        ((**(this as *const *const VisitorVtable)).visit_multiple_uncompressed_member)(
+            this,
+            start,
+            len,
+            get_trace_descriptor,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_multiple_uncompressed_member(
         this: *mut Self,
@@ -397,16 +505,29 @@ impl Visitor {
                 if object.is_null() {
                     break 'next;
                 }
-                ((**(this as *const *const VisitorVtable)).visit)(
-                    this,
-                    object,
-                    rt::known(get_trace_descriptor)(object),
-                );
+                Self::dyn_visit(this, object, rt::known(get_trace_descriptor)(object));
             }
             it = it.add(SIZE_OF_UNCOMPRESSED_MEMBER);
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_visit_multiple_compressed_member(
+        this: *mut Self,
+        start: *const rt::c_void,
+        len: usize,
+        get_trace_descriptor: Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>,
+    ) {
+        ((**(this as *const *const VisitorVtable)).visit_multiple_compressed_member)(
+            this,
+            start,
+            len,
+            get_trace_descriptor,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_multiple_compressed_member(
         this: *mut Self,
@@ -424,17 +545,14 @@ impl Visitor {
                 if object.is_null() {
                     break 'next;
                 }
-                ((**(this as *const *const VisitorVtable)).visit)(
-                    this,
-                    object,
-                    rt::known(get_trace_descriptor)(object),
-                );
+                Self::dyn_visit(this, object, rt::known(get_trace_descriptor)(object));
             }
             it = it.add(SIZEOF_COMPRESSED_MEMBER);
         }
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VisitorVtable {
@@ -469,6 +587,7 @@ pub struct VisitorVtable {
         unsafe fn(*mut Visitor, *const rt::c_void, usize, Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static VISITOR_VTABLE: rt::Const<(rt::VTable<VisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -491,43 +610,38 @@ pub static VISITOR_VTABLE: rt::Const<(rt::VTable<VisitorVtable>,)> = rt::Const::
     },
 },));
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(Visitor as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+pub trait Trace: Sized {
+    unsafe fn trace(visitor: *mut Visitor, self_: *const rt::c_void);
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(Visitor as RegisterWeakCallbackMethod<GCed, GCed>: register_weak_callback_method(this: *mut Self, object: *const EphemeronPair<GCed, GCed>) = Self::register_weak_callback_method_g_ced);
+#[cfg(feature = "unittests")]
+rt::forward!(Visitor as RegisterWeakCallbackMethod<KeyWithCallback, GCed>: register_weak_callback_method(this: *mut Self, object: *const EphemeronPair<KeyWithCallback, GCed>) = Self::register_weak_callback_method_key_with_callback);
+#[cfg(feature = "unittests")]
+rt::forward!(Visitor as RegisterWeakCallbackMethod<SimpleObject, SimpleObject>: register_weak_callback_method(this: *mut Self, object: *const EphemeronPair<SimpleObject, SimpleObject>) = Self::register_weak_callback_method_simple_object);
+#[cfg(feature = "unittests")]
+rt::forward!(Visitor as RegisterWeakCallbackMethod<EphemeronKey, EphemeronValue>: register_weak_callback_method(this: *mut Self, object: *const EphemeronPair<EphemeronKey, EphemeronValue>) = Self::register_weak_callback_method_ephemeron_key);
+
 pub trait RegisterWeakCallbackMethod<T, U>: Sized {
     unsafe fn register_weak_callback_method(this: *mut Visitor, object: *const EphemeronPair<T, U>);
 }
 
-#[cfg(feature = "unittests")]
-impl RegisterWeakCallbackMethod<GCed, GCed> for Visitor {
-    #[inline(always)]
-    unsafe fn register_weak_callback_method(this: *mut Self, object: *const EphemeronPair<GCed, GCed>) {
-        Visitor::register_weak_callback_method_g_ced(this, object)
-    }
+#[cfg(not(feature = "libv8.so"))]
+pub trait GetTraceDescriptor: Sized {
+    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor;
 }
 
-#[cfg(feature = "unittests")]
-impl RegisterWeakCallbackMethod<KeyWithCallback, GCed> for Visitor {
-    #[inline(always)]
-    unsafe fn register_weak_callback_method(this: *mut Self, object: *const EphemeronPair<KeyWithCallback, GCed>) {
-        Visitor::register_weak_callback_method_key_with_callback(this, object)
-    }
+#[cfg(not(feature = "libv8.so"))]
+pub trait GetWeakTraceDescriptor: Sized {
+    unsafe fn get_weak_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor;
 }
 
-#[cfg(feature = "unittests")]
-impl RegisterWeakCallbackMethod<SimpleObject, SimpleObject> for Visitor {
-    #[inline(always)]
-    unsafe fn register_weak_callback_method(this: *mut Self, object: *const EphemeronPair<SimpleObject, SimpleObject>) {
-        Visitor::register_weak_callback_method_simple_object(this, object)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl RegisterWeakCallbackMethod<EphemeronKey, EphemeronValue> for Visitor {
-    #[inline(always)]
-    unsafe fn register_weak_callback_method(
-        this: *mut Self,
-        object: *const EphemeronPair<EphemeronKey, EphemeronValue>,
-    ) {
-        Visitor::register_weak_callback_method_ephemeron_key(this, object)
-    }
+pub trait CustomWeakCallbackMethod: Sized {
+    unsafe fn custom_weak_callback_method(this: *mut Self, broker: LivenessBroker);
 }
 
 #[repr(C)]
@@ -538,52 +652,50 @@ pub struct RootVisitor {
 
 impl RootVisitor {
     #[inline]
-    pub unsafe fn new(p1: VisitorKey) -> Self {
-        Self { vptr: &raw const ROOT_VISITOR_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new(p1: VisitorKey) -> Self { Self { vptr: rt::table!(ROOT_VISITOR_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    #[cfg(feature = "unittests")]
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn trace_basic_cross_thread_persistent<T: Copy>(
         this: *mut Self,
         p: *const BasicCrossThreadPersistent<T, StrongCrossThreadPersistentPolicy>,
     ) where
-        TraceTraitImpl<T>: GetTraceDescriptor,
+        TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
         let object = Self::extract::<BasicCrossThreadPersistent<T, StrongCrossThreadPersistentPolicy>, T>(p);
         if object.is_null() {
             return;
         }
-        ((**(this as *const *const RootVisitorVtable)).visit_root)(
+        Self::dyn_visit_root(
             this,
             object,
             TraceTraitBase::<T>::get_trace_descriptor(object),
-            rt::same_bytes(
-                Self::extract_location_basic_cross_thread_persistent::<T, StrongCrossThreadPersistentPolicy>(p),
-            ),
+            Self::extract_location_basic_cross_thread_persistent::<T, StrongCrossThreadPersistentPolicy>(p),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn trace<T: Copy>(this: *mut Self, p: *const BasicPersistent<T, StrongPersistentPolicy>)
     where
-        TraceTraitImpl<T>: GetTraceDescriptor,
+        TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
         let object = Self::extract::<BasicPersistent<T, StrongPersistentPolicy>, T>(p);
         if object.is_null() {
             return;
         }
-        ((**(this as *const *const RootVisitorVtable)).visit_root)(
+        Self::dyn_visit_root(
             this,
             object,
             TraceTraitBase::<T>::get_trace_descriptor(object),
-            rt::same_bytes(Self::extract_location::<T, StrongPersistentPolicy>(p)),
+            Self::extract_location::<T, StrongPersistentPolicy>(p),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn trace_basic_persistent<T: Copy>(
         this: *mut Self,
@@ -593,11 +705,11 @@ impl RootVisitor {
         if object.is_null() {
             return;
         }
-        ((**(this as *const *const RootVisitorVtable)).visit_root)(
+        Self::dyn_visit_root(
             this,
             object,
             TraceTraitBase::<T>::get_trace_descriptor_void(object),
-            rt::same_bytes(Self::extract_location::<T, StrongPersistentPolicy>(p)),
+            Self::extract_location::<T, StrongPersistentPolicy>(p),
         );
     }
 
@@ -622,7 +734,6 @@ impl RootVisitor {
         (*p).base_location_policy.location()
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn extract_location_basic_cross_thread_persistent<T: Copy, WeaknessPolicy: Copy>(
         p: *const BasicCrossThreadPersistent<T, WeaknessPolicy>,
@@ -630,6 +741,7 @@ impl RootVisitor {
         BasicCrossThreadPersistent::<T, WeaknessPolicy>::location_from_gc(p)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn trace_microtask_queue(
         this: *mut Self,
@@ -639,16 +751,17 @@ impl RootVisitor {
         if object.is_null() {
             return;
         }
-        ((**(this as *const *const RootVisitorVtable)).visit_weak_root)(
+        Self::dyn_visit_weak_root(
             this,
             object,
             TraceTraitBase::<MicrotaskQueue>::get_trace_descriptor(object),
             Some(Self::handle_weak_microtask_queue),
             p as *const rt::c_void,
-            rt::same_bytes(Self::extract_location::<MicrotaskQueue, WeakPersistentPolicy>(p)),
+            Self::extract_location::<MicrotaskQueue, WeakPersistentPolicy>(p),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn trace_microtask_queue_2(
         this: *mut Self,
@@ -661,19 +774,46 @@ impl RootVisitor {
         if object.is_null() {
             return;
         }
-        ((**(this as *const *const RootVisitorVtable)).visit_weak_root)(
+        Self::dyn_visit_weak_root(
             this,
             object,
             TraceTraitBase::<microtask_queue::MicrotaskQueue>::get_trace_descriptor(object),
             Some(Self::handle_weak_microtask_queue_2),
             p as *const rt::c_void,
-            rt::same_bytes(Self::extract_location::<microtask_queue::MicrotaskQueue, WeakPersistentPolicy>(p)),
+            Self::extract_location::<microtask_queue::MicrotaskQueue, WeakPersistentPolicy>(p),
         );
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_visit_root(this: *mut Self, p1: *const rt::c_void, p2: TraceDescriptor, p3: SourceLocation) {
+        ((**(this as *const *const RootVisitorVtable)).visit_root)(this, p1, p2, rt::same_bytes(p3))
     }
 
     #[inline]
     pub unsafe fn visit_root(this: *mut Self, p1: *const rt::c_void, p2: TraceDescriptor, p3: SourceLocation) {}
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_visit_weak_root(
+        this: *mut Self,
+        self_: *const rt::c_void,
+        p2: TraceDescriptor,
+        p3: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
+        weak_root: *const rt::c_void,
+        p5: SourceLocation,
+    ) {
+        ((**(this as *const *const RootVisitorVtable)).visit_weak_root)(
+            this,
+            self_,
+            p2,
+            p3,
+            weak_root,
+            rt::same_bytes(p5),
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_weak_root(
         this: *mut Self,
@@ -685,6 +825,7 @@ impl RootVisitor {
     ) {
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn handle_weak_microtask_queue(info: *const LivenessBroker, object: *const rt::c_void) {
         let weak = object as *const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>;
@@ -696,6 +837,7 @@ impl RootVisitor {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn handle_weak_microtask_queue_2(info: *const LivenessBroker, object: *const rt::c_void) {
         let weak = object as *const BasicPersistent<microtask_queue::MicrotaskQueue, WeakPersistentPolicy>;
@@ -708,6 +850,7 @@ impl RootVisitor {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootVisitorVtable {
@@ -724,6 +867,7 @@ pub struct RootVisitorVtable {
     ),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<RootVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -739,3 +883,17 @@ pub static ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<RootVisitorVtable>,)> = rt
         },
     },
 },));
+
+pub trait GetFromGc_2<T>: Sized {
+    unsafe fn get_from_gc(this: *const Self) -> *const T;
+}
+
+pub trait GetFromGc<T>: Sized {
+    unsafe fn get_from_gc(this: *const Self) -> *mut T;
+}
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/cppgc/visitor.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

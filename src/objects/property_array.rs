@@ -4,9 +4,8 @@
 //
 // From src/objects/property-array-inl.h, src/objects/property-array.h
 
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_10, BitFieldI32_0_10, BitFieldI32_10_20};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_10, BitField};
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AcquireLoadTag, HeapObjectReferenceType, RELEASE_STORE, ReleaseStoreTag, TAGGED_SIZE,
 };
@@ -15,6 +14,7 @@ use crate::src::heap::heap::Heap;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::property_details::FieldStorageLocation;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_field::TaggedMember;
@@ -36,12 +36,12 @@ impl PropertyArray {
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
+    pub unsafe fn objects(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
+    pub unsafe fn objects_mut(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data
     }
 
@@ -60,7 +60,14 @@ impl PropertyArray {
     pub unsafe fn offset_in_words_to_index(offset_in_words: i32) -> i32 {
         offset_in_words.wrapping_sub(Self::offset_of_data_start() / TAGGED_SIZE)
     }
+}
 
+const _: () = assert!(
+    FieldStorageLocation::FIRST_OUT_OF_OBJECT_OFFSET_IN_WORDS as i32
+        == (offset_of!(PropertyArray, flexible_array_member_data) as i32 + 0 * TAGGED_SIZE) / TAGGED_SIZE
+);
+
+impl PropertyArray {
     // Include the non-inl header before the rest of the headers.
 
     // Has to be the last include (doesn't have include guards):
@@ -96,14 +103,14 @@ impl PropertyArray {
     #[inline]
     pub unsafe fn get(this: *const Self, index: i32) -> TaggedObject {
         <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
-            (Self::objects_const(this) as *const TaggedMember<Object>).offset(index as isize),
+            (Self::objects(this) as *const TaggedMember<Object>).offset(index as isize),
         )
     }
 
     #[inline]
     pub unsafe fn set(this: *mut Self, index: i32, value: TaggedObject) {
         <TaggedMember<Object>>::relaxed_store::<TaggedObject>(
-            (Self::objects(this) as *mut TaggedMember<Object>).offset(index as isize),
+            (Self::objects_mut(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             value,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -119,7 +126,7 @@ impl PropertyArray {
     #[inline]
     pub unsafe fn raw_field_of_element_at(this: *mut Self, index: i32) -> CompressedObjectSlot {
         CompressedObjectSlot::from_tagged_impl(
-            (Self::objects(this) as *mut TaggedMember<Object>).offset(index as isize)
+            (Self::objects_mut(this) as *mut TaggedMember<Object>).offset(index as isize)
                 as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
         )
     }
@@ -128,11 +135,11 @@ impl PropertyArray {
     /// The function returns an alias instead of uint32_t to force conversion at
     /// the callsites without missing any implicit casts.
     #[inline]
-    pub unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
-        let len = BitFieldI32_0_10::decode_u32::<{ BitFieldI32_0_10::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
+    pub unsafe fn length(this: *const Self) -> SafeHeapObjectSize {
+        let len = <BitField<i32, 0, 10>>::decode::<{ <BitField<i32, 0, 10>>::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
             Self::length_and_hash(this) as u32,
         );
-        StrongAlias::from_move(len as u32)
+        SafeHeapObjectSize::new(len as u32)
     }
 
     /// This is only used on a newly allocated PropertyArray which
@@ -141,29 +148,26 @@ impl PropertyArray {
     pub unsafe fn initialize_length(this: *mut Self, len: u32) { Self::set_length_and_hash(this, len as i32); }
 
     #[inline]
-    pub unsafe fn length_with_acquire_load_tag(
-        this: *const Self,
-        p1: AcquireLoadTag,
-    ) -> StrongAlias<HeapObjectSizeTag, u32> {
-        let len = BitFieldI32_0_10::decode_u32::<{ BitFieldI32_0_10::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
+    pub unsafe fn length_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> SafeHeapObjectSize {
+        let len = <BitField<i32, 0, 10>>::decode::<{ <BitField<i32, 0, 10>>::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
             Self::length_and_hash_with_acquire_load_tag(this, ACQUIRE_LOAD) as u32,
         );
-        StrongAlias::from_move(len as u32)
+        SafeHeapObjectSize::new(len as u32)
     }
 
     #[inline]
     pub unsafe fn hash(this: *const Self) -> i32 {
-        BitFieldI32_10_20::decode_u32::<{ BitFieldI32_10_20::MASK_I32 }, { BIT_FIELD_SHIFT_10 }>(Self::length_and_hash(
-            this,
-        ) as u32)
+        <BitField<i32, 10, 20>>::decode::<{ <BitField<i32, 10, 20>>::MASK_I32 }, { BIT_FIELD_SHIFT_10 }>(
+            Self::length_and_hash(this) as u32,
+        )
     }
 
     #[inline]
     pub unsafe fn set_hash(this: *mut Self, hash: i32) {
         let mut value = Self::length_and_hash(this);
-        value = BitFieldI32_10_20::update_u32_i32::<
-            { BitFieldI32_10_20::MASK_I32 },
-            { BitFieldI32_10_20::MAX },
+        value = <BitField<i32, 10, 20>>::update_i32::<
+            { <BitField<i32, 10, 20>>::MASK_I32 },
+            { <BitField<i32, 10, 20>>::MAX },
             { BIT_FIELD_SHIFT_10 },
         >(value as u32, hash) as i32;
         Self::set_length_and_hash_with_release_store_tag(this, value, RELEASE_STORE);
@@ -185,8 +189,8 @@ impl PropertyArray {
         }
         let dst_slot = Self::data_start(dst.arrow()).base.add(dst_index as u32);
         let src_slot = Self::data_start(src.arrow()).base.add(src_index as u32);
-        Heap::copy_range::<CompressedObjectSlot>(
-            Isolate::heap(isolate),
+        Heap::copy_range_compressed_object_slot(
+            Isolate::heap_mut(isolate),
             dst.base,
             dst_slot,
             src_slot,

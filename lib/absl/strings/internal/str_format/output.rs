@@ -20,35 +20,30 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/str_format/output.h
 
-use crate::lib::ostream::basic_ostream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::third_party::fuzztest::src::fuzztest::internal::runtime::AbslFormatFlush;
+use crate::lib::ostream::ostream;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 
 /// Provide RawSink integration with common types from the STL.
 #[inline]
-pub unsafe fn absl_format_flush(out: *mut basic_string<i8>, s: basic_string_view<i8, CharTraitsI8>) {
-    <basic_string<i8>>::append_with_n(out, s.data(), s.size());
-}
+pub unsafe fn absl_format_flush(out: *mut string, s: string_view) { string::append_with_n(out, s.data(), s.size()); }
 
-impl AbslFormatFlush for *mut basic_string<i8> {
-    #[inline(always)]
-    unsafe fn absl_format_flush(out: Self, s: basic_string_view<i8, CharTraitsI8>) { absl_format_flush(out, s) }
-}
+rt::forward!(*mut string as AbslFormatFlush: absl_format_flush(out: Self, s: string_view) = absl_format_flush);
 
 #[inline]
-pub unsafe fn absl_format_flush_ostream(out: *mut basic_ostream, s: basic_string_view<i8, CharTraitsI8>) {
-    basic_ostream::write(out, s.data(), s.size() as isize);
+pub unsafe fn absl_format_flush_ostream(out: *mut ostream, s: string_view) {
+    ostream::write(out, s.data(), s.size() as isize);
 }
 
-impl AbslFormatFlush for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn absl_format_flush(out: Self, s: basic_string_view<i8, CharTraitsI8>) { absl_format_flush_ostream(out, s) }
+rt::forward!(*mut ostream as AbslFormatFlush: absl_format_flush(out: Self, s: string_view) = absl_format_flush_ostream);
+
+pub trait AbslFormatFlush: Sized {
+    unsafe fn absl_format_flush(p1: Self, v: string_view);
 }
 
 /// This is a SFINAE to get a better compiler error message when the type
 /// is not supported.
-pub unsafe fn invoke_flush<T: Copy>(out: *mut T, s: basic_string_view<i8, CharTraitsI8>)
+pub unsafe fn invoke_flush<T: Copy>(out: *mut T, s: string_view)
 where
     *mut T: AbslFormatFlush,
 {

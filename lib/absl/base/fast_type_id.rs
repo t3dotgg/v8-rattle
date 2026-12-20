@@ -14,9 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/base/fast_type_id.h
 
-use crate::src::codegen::external_reference::Eq;
-use crate::src::common::globals::AbslHashValue;
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase, MixingHashState};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{AbslHashValue, HashStateBase, MixingHashState};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -271,7 +269,7 @@ pub struct FastTypeIdType {
 
 #[inline]
 pub unsafe fn absl_hash_value(h: MixingHashState, x: FastTypeIdType) -> MixingHashState {
-    HashStateBase::combine_with_value_3::<*const rt::c_void, MixingHashState, *const rt::c_void>(h, x.ptr)
+    HashStateBase::combine_with_value_2::<*const rt::c_void, MixingHashState, *const rt::c_void>(h, x.ptr)
 }
 
 #[inline]
@@ -282,15 +280,7 @@ impl FastTypeIdType {
     pub unsafe fn new(ptr: *const rt::c_void) -> Self { Self { ptr } }
 }
 
-impl AbslHashValue<FastTypeIdType> for MixingHashState {
-    #[inline(always)]
-    unsafe fn absl_hash_value(h: Self, x: FastTypeIdType) -> Self { absl_hash_value(h, x) }
-}
-
-impl Eq for FastTypeIdType {
-    #[inline(always)]
-    unsafe fn eq(a: Self, b: Self) -> bool { eq(a, b) }
-}
+rt::forward!(MixingHashState as AbslHashValue<FastTypeIdType>: absl_hash_value(h: Self, x: FastTypeIdType) -> Self = absl_hash_value);
 
 /// `fast_type_id<T>()` is the generator method for FastTypeIdType values.
 /// `absl::fast_type_id<Type>()` evaluates at compile-time to a unique id for the

@@ -4,7 +4,7 @@
 //
 // From src/maglev/maglev-regalloc-data.h
 
-use crate::src::base::pointer_with_payload::PointerWithPayloadVoidRegisterStateFlags;
+use crate::src::base::pointer_with_payload::RegisterState;
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::compiler::backend::instruction::InstructionOperand;
@@ -78,13 +78,9 @@ impl RegisterMerge {
 }
 
 #[inline]
-pub unsafe fn load_merge_state(
-    state: PointerWithPayloadVoidRegisterStateFlags,
-    merge: *mut *mut RegisterMerge,
-) -> bool {
-    if state.get_payload_register_state_flags().is_merge {
-        *merge = state.get_pointer::<rt::c_void, { PointerWithPayloadVoidRegisterStateFlags::POINTER_MASK }>()
-            as *mut RegisterMerge;
+pub unsafe fn load_merge_state(state: RegisterState, merge: *mut *mut RegisterMerge) -> bool {
+    if state.get_payload().is_merge {
+        *merge = state.get_pointer::<rt::c_void, { RegisterState::POINTER_MASK }>() as *mut RegisterMerge;
         return true;
     }
     *merge = std::ptr::null_mut::<RegisterMerge>();
@@ -93,7 +89,7 @@ pub unsafe fn load_merge_state(
 
 #[inline]
 pub unsafe fn load_merge_state_value_node(
-    state: PointerWithPayloadVoidRegisterStateFlags,
+    state: RegisterState,
     node: *mut *mut ValueNode,
     merge: *mut *mut RegisterMerge,
 ) -> bool {
@@ -101,7 +97,6 @@ pub unsafe fn load_merge_state_value_node(
         *node = (**merge).node;
         return true;
     }
-    *node =
-        state.get_pointer::<rt::c_void, { PointerWithPayloadVoidRegisterStateFlags::POINTER_MASK }>() as *mut ValueNode;
+    *node = state.get_pointer::<rt::c_void, { RegisterState::POINTER_MASK }>() as *mut ValueNode;
     false
 }

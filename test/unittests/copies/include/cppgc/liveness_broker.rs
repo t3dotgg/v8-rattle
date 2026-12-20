@@ -4,13 +4,12 @@
 //
 // From include/cppgc/liveness-broker.h
 
+use crate::include::cppgc::internal::pointer_policies::DijkstraWriteBarrierPolicy;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::include::cppgc::member::{
-    BasicMemberEphemeronKey, BasicMemberKeyWithCallback, BasicMemberMixinWeakMemberTag,
-    BasicMemberSimpleObjectWeakMemberTag,
-};
+use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::sentinel_pointer::SENTINEL_POINTER;
 use crate::include::cppgc::trace_trait::TraceTraitBase;
+use crate::opaque::WeakMemberTag;
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest;
 use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{KeyWithCallback, Mixin};
 use crate::test_::unittests::heap::cppgc::heap_unittest::{Cloner, ExpectAtomicPause};
@@ -69,7 +68,7 @@ impl LivenessBroker {
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
         object.is_null()
-            || object == SENTINEL_POINTER.to_cloner_ptr_cloner_const()
+            || object == SENTINEL_POINTER.to_cloner_ptr_const()
             || Self::is_heap_object_alive_impl(
                 this,
                 TraceTraitBase::<Cloner>::get_trace_descriptor_cloner_weak_persistent(object as *const rt::c_void)
@@ -85,7 +84,7 @@ impl LivenessBroker {
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
         object.is_null()
-            || object == SENTINEL_POINTER.to_cloner_ptr_cloner_2()
+            || object == SENTINEL_POINTER.to_cloner_ptr_cloner()
             || Self::is_heap_object_alive_impl(
                 this,
                 TraceTraitBase::<Cloner>::get_trace_descriptor_cloner_weak_cross_thread_persistent(
@@ -106,7 +105,7 @@ impl LivenessBroker {
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
         object.is_null()
-            || object == SENTINEL_POINTER.to_destruction_counter_ptr_destruction_counter_const()
+            || object == SENTINEL_POINTER.to_destruction_counter_ptr_const()
             || Self::is_heap_object_alive_impl(
                 this,
                 TraceTraitBase::<DestructionCounter>::get_trace_descriptor(object as *const rt::c_void)
@@ -408,7 +407,7 @@ impl LivenessBroker {
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
         object.is_null()
-            || object == SENTINEL_POINTER.to_wrappable_ptr_wrappable_const()
+            || object == SENTINEL_POINTER.to_wrappable_ptr_const()
             || Self::is_heap_object_alive_impl(
                 this,
                 TraceTraitBase::<Wrappable>::get_trace_descriptor(object as *const rt::c_void).base_object_payload,
@@ -433,32 +432,44 @@ impl LivenessBroker {
     #[inline]
     pub unsafe fn is_heap_object_alive_basic_member_key_with_callback(
         this: *const Self,
-        weak_member: *const BasicMemberKeyWithCallback,
+        weak_member: *const BasicMember<KeyWithCallback, WeakMemberTag, DijkstraWriteBarrierPolicy>,
     ) -> bool {
-        Self::is_heap_object_alive_key_with_callback(this, BasicMemberKeyWithCallback::get(weak_member))
+        Self::is_heap_object_alive_key_with_callback(
+            this,
+            <BasicMember<KeyWithCallback, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(weak_member),
+        )
     }
 
     #[inline]
     pub unsafe fn is_heap_object_alive_basic_member_mixin(
         this: *const Self,
-        weak_member: *const BasicMemberMixinWeakMemberTag,
+        weak_member: *const BasicMember<Mixin, WeakMemberTag, DijkstraWriteBarrierPolicy>,
     ) -> bool {
-        Self::is_heap_object_alive_mixin::<Mixin>(this, BasicMemberMixinWeakMemberTag::get(weak_member))
+        Self::is_heap_object_alive_mixin::<Mixin>(
+            this,
+            <BasicMember<Mixin, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(weak_member),
+        )
     }
 
     #[inline]
     pub unsafe fn is_heap_object_alive_basic_member_simple_object(
         this: *const Self,
-        weak_member: *const BasicMemberSimpleObjectWeakMemberTag,
+        weak_member: *const BasicMember<SimpleObject, WeakMemberTag, DijkstraWriteBarrierPolicy>,
     ) -> bool {
-        Self::is_heap_object_alive_simple_object(this, BasicMemberSimpleObjectWeakMemberTag::get(weak_member))
+        Self::is_heap_object_alive_simple_object(
+            this,
+            <BasicMember<SimpleObject, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(weak_member),
+        )
     }
 
     #[inline]
     pub unsafe fn is_heap_object_alive_basic_member_ephemeron_key(
         this: *const Self,
-        weak_member: *const BasicMemberEphemeronKey,
+        weak_member: *const BasicMember<EphemeronKey, WeakMemberTag, DijkstraWriteBarrierPolicy>,
     ) -> bool {
-        Self::is_heap_object_alive_ephemeron_key(this, BasicMemberEphemeronKey::get(weak_member))
+        Self::is_heap_object_alive_ephemeron_key(
+            this,
+            <BasicMember<EphemeronKey, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(weak_member),
+        )
     }
 }

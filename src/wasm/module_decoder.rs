@@ -4,37 +4,32 @@
 //
 // From src/wasm/module-decoder.cc, src/wasm/module-decoder.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_metrics::WasmModuleDecoded;
-use crate::include::v8_platform::{
-    JobDelegate, JobDelegateVtable, JobHandleVtable, JobTask, JobTaskVtable, Platform, TaskPriority,
-};
+use crate::include::v8_platform::{JobDelegate, JobHandle, JobTask, Platform, TaskPriority};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::atomic::{
-    AtomicBaseI32, AtomicBaseTrue, AtomicBaseWasmDetectedFeatures, AtomicI32, MEMORY_ORDER_RELAXED, atomic,
+    AtomicBaseTrue, AtomicWasmDetectedFeatures, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic,
 };
 use crate::lib::functional::function_3;
-use crate::lib::map::{MapI8UniqueArrayVector, __map_iterator};
-use crate::lib::memory::{
-    UniquePtrJobHandle, UniquePtrJobTask, UniquePtrModuleDecoderImpl, UniquePtrValidateFunctionsTask, shared_ptr,
-};
-use crate::lib::optional::{OptionalMoveBaseWasmModuleDecoded, optional_2};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_92_VALUE, source_location};
-use crate::lib::string::basic_string;
-use crate::lib::tree::TreeIteratorI8UniqueArrayVector;
-use crate::lib::utility::PairWasmModuleSignatureStorage;
-use crate::lib::vector::{VectorCustomSectionOffset, VectorI8UniqueArrayAllocator, VectorWasmFunction};
+use crate::lib::map::{MapI8, MapIteratorI8};
+use crate::lib::memory::{allocator, default_delete, shared_ptr, unique_ptr};
+use crate::lib::optional::OptionalWasmModuleDecoded;
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_91_VALUE, source_location};
+use crate::lib::string::string;
+use crate::lib::utility::{make_pair_3, pair};
+use crate::lib::vector::{VectorI8UniqueArray, vector};
 use crate::opaque::EmptyNamesTag;
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::logging::{UNIMPLEMENTED_CODE_MESSAGE, fatal_no_security_impact, unimplemented};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::logging::unimplemented;
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::strong_alias::{StrongAlias, eq};
+use crate::src::base::strong_alias::{EmptyNames, eq};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::ConstVector;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::common::globals::MAX_INT;
 use crate::src::copies::lib::memory::{make_unique_module_decoder_impl, make_unique_validate_functions_task};
-use crate::src::copies::lib::utility::make_pair_wasm_module_signature_storage;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
@@ -64,9 +59,14 @@ use crate::src::wasm::wasm_constants::{
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{WasmDetectedFeature, WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_limits::{V8_MAX_WASM_MODULE_SIZE, V8_MAX_WASM_TYPES};
-use crate::src::wasm::wasm_module::{AdaptiveMap, MAX_KEY, ModuleWireBytes, TruncatedUserString, WasmModule, WireBytesRef};
-use crate::src::wasm::wasm_result::{Result, WasmError};
+use crate::src::wasm::wasm_module::{
+    IndirectNameMap, MAX_KEY, ModuleWireBytes, NameMap, TruncatedUserString, WasmFunction, WasmModule,
+    WasmModuleSignatureStorage, WireBytesRef,
+};
+use crate::src::wasm::wasm_result::{Result, VoidResult, WasmError};
 use crate::src::zone::zone::Zone;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 #[inline]
 pub unsafe fn is_valid_section_code(byte: u8) -> bool {
@@ -78,38 +78,35 @@ pub unsafe fn is_valid_section_code(byte: u8) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DecodedNameSection {
-    pub local_names: AdaptiveMap<AdaptiveMap<WireBytesRef>>,
-    pub label_names: AdaptiveMap<AdaptiveMap<WireBytesRef>>,
-    pub type_names: AdaptiveMap<WireBytesRef>,
-    pub table_names: AdaptiveMap<WireBytesRef>,
-    pub memory_names: AdaptiveMap<WireBytesRef>,
-    pub global_names: AdaptiveMap<WireBytesRef>,
-    pub element_segment_names: AdaptiveMap<WireBytesRef>,
-    pub data_segment_names: AdaptiveMap<WireBytesRef>,
-    pub field_names: AdaptiveMap<AdaptiveMap<WireBytesRef>>,
-    pub tag_names: AdaptiveMap<WireBytesRef>,
+    pub local_names: IndirectNameMap,
+    pub label_names: IndirectNameMap,
+    pub type_names: NameMap,
+    pub table_names: NameMap,
+    pub memory_names: NameMap,
+    pub global_names: NameMap,
+    pub element_segment_names: NameMap,
+    pub data_segment_names: NameMap,
+    pub field_names: IndirectNameMap,
+    pub tag_names: NameMap,
 }
 
 impl DecodedNameSection {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        AdaptiveMap::<WireBytesRef>::destroy(&raw mut (*this).tag_names);
-        AdaptiveMap::<AdaptiveMap<WireBytesRef>>::destroy(&raw mut (*this).field_names);
-        AdaptiveMap::<WireBytesRef>::destroy(&raw mut (*this).data_segment_names);
-        AdaptiveMap::<WireBytesRef>::destroy(&raw mut (*this).element_segment_names);
-        AdaptiveMap::<WireBytesRef>::destroy(&raw mut (*this).global_names);
-        AdaptiveMap::<WireBytesRef>::destroy(&raw mut (*this).memory_names);
-        AdaptiveMap::<WireBytesRef>::destroy(&raw mut (*this).table_names);
-        AdaptiveMap::<WireBytesRef>::destroy(&raw mut (*this).type_names);
-        AdaptiveMap::<AdaptiveMap<WireBytesRef>>::destroy(&raw mut (*this).label_names);
-        AdaptiveMap::<AdaptiveMap<WireBytesRef>>::destroy(&raw mut (*this).local_names);
+        NameMap::destroy(&raw mut (*this).tag_names);
+        IndirectNameMap::destroy(&raw mut (*this).field_names);
+        NameMap::destroy(&raw mut (*this).data_segment_names);
+        NameMap::destroy(&raw mut (*this).element_segment_names);
+        NameMap::destroy(&raw mut (*this).global_names);
+        NameMap::destroy(&raw mut (*this).memory_names);
+        NameMap::destroy(&raw mut (*this).table_names);
+        NameMap::destroy(&raw mut (*this).type_names);
+        IndirectNameMap::destroy(&raw mut (*this).label_names);
+        IndirectNameMap::destroy(&raw mut (*this).local_names);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for DecodedNameSection {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DecodedNameSection::destroy(this) }
-}
+rt::forward!(DecodedNameSection as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -132,7 +129,7 @@ pub struct CustomSectionOffset {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleDecoder {
-    pub impl_: UniquePtrModuleDecoderImpl,
+    pub impl_: unique_ptr<ModuleDecoderImpl, default_delete<ModuleDecoderImpl>>,
 }
 
 impl ModuleDecoder {
@@ -169,6 +166,7 @@ pub unsafe fn section_name(code: SectionCode) -> *const i8 {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn decode_wasm_module_isolate(
     ret: *mut Result<shared_ptr<WasmModule>>,
     isolate: *mut Isolate,
@@ -179,7 +177,7 @@ pub unsafe fn decode_wasm_module_isolate(
     detected_features: *mut WasmDetectedFeatures,
 ) {
     rt::object!(delayed_counters = DelayedCounterUpdates::construct());
-    let mut metrics_event = optional_2::<WasmModuleDecoded, OptionalMoveBaseWasmModuleDecoded>::new();
+    let mut metrics_event = OptionalWasmModuleDecoded::new();
     decode_wasm_module_delayed_counter_updates(
         ret,
         enabled_features,
@@ -192,9 +190,9 @@ pub unsafe fn decode_wasm_module_isolate(
     );
     let _result = rt::guard(ret);
     DelayedCounterUpdates::publish(delayed_counters, isolate);
-    Recorder::add_main_thread_event_wasm_module_decoded(
+    Recorder::add_main_thread_event::<WasmModuleDecoded>(
         (*Isolate::metrics_recorder(isolate)).arrow(),
-        optional_2::<WasmModuleDecoded, OptionalMoveBaseWasmModuleDecoded>::value_mut_4(&raw mut metrics_event),
+        OptionalWasmModuleDecoded::value_mut(&raw mut metrics_event),
         Isolate::get_or_register_recorder_context_id(
             isolate,
             DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
@@ -209,7 +207,7 @@ pub unsafe fn decode_wasm_module_delayed_counter_updates(
     wire_bytes: ConstVector<u8>,
     validate_functions: bool,
     delayed_counters: *mut DelayedCounterUpdates,
-    metrics_event: *mut optional_2<WasmModuleDecoded, OptionalMoveBaseWasmModuleDecoded>,
+    metrics_event: *mut OptionalWasmModuleDecoded,
     decoding_method: DecodingMethod,
     detected_features: *mut WasmDetectedFeatures,
 ) {
@@ -233,7 +231,7 @@ pub unsafe fn decode_wasm_module_delayed_counter_updates(
         );
     }
     // Record event metrics.
-    optional_2::<WasmModuleDecoded, OptionalMoveBaseWasmModuleDecoded>::emplace_move_3(
+    OptionalWasmModuleDecoded::emplace(
         metrics_event,
         &mut WasmModuleDecoded {
             async_: matches!(decoding_method, DecodingMethod::Async | DecodingMethod::AsyncStream),
@@ -250,8 +248,8 @@ pub unsafe fn decode_wasm_module_delayed_counter_updates(
     );
     if !start.base.is_null() {
         let duration = TimeTicks::now().base.sub(start);
-        (*optional_2::<WasmModuleDecoded, OptionalMoveBaseWasmModuleDecoded>::arrow_mut_4(metrics_event))
-            .wall_clock_duration_in_us = TimeDelta::in_microseconds(&raw const duration);
+        (*OptionalWasmModuleDecoded::arrow_mut(metrics_event)).wall_clock_duration_in_us =
+            TimeDelta::in_microseconds(&raw const duration);
     }
     core::mem::forget(_result);
 }
@@ -302,7 +300,9 @@ impl ModuleDecoder {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrModuleDecoderImpl::destroy::<(), (), ()>(&raw mut (*this).impl_);
+        unique_ptr::<ModuleDecoderImpl, default_delete<ModuleDecoderImpl>>::destroy::<(), (), ()>(
+            &raw mut (*this).impl_,
+        );
     }
 
     pub unsafe fn shared_module(this: *const Self) -> *const shared_ptr<WasmModule> {
@@ -356,7 +356,7 @@ impl ModuleDecoder {
 }
 
 pub unsafe fn decode_wasm_signature_for_testing(
-    ret: *mut Result<PairWasmModuleSignatureStorage>,
+    ret: *mut Result<pair<WasmModuleSignatureStorage, *const FunctionSig>>,
     enabled_features: WasmEnabledFeatures,
     bytes: ConstVector<u8>,
 ) {
@@ -367,45 +367,52 @@ pub unsafe fn decode_wasm_signature_for_testing(
     );
     let mut sig = ModuleDecoderImpl::decode_function_signature_for_testing(decoder, bytes.begin());
     {
-        rt::temp!(t, PairWasmModuleSignatureStorage);
-        make_pair_wasm_module_signature_storage(
+        rt::temp!(t, pair<WasmModuleSignatureStorage, *const FunctionSig>);
+        make_pair_3::<WasmModuleSignatureStorage, *const FunctionSig, *mut WasmModuleSignatureStorage>(
             t.p(),
             &raw mut (*(*ModuleDecoderImpl::shared_module(decoder)).arrow()).signature_storage,
             &raw mut sig,
         );
-        Decoder::to_result::<PairWasmModuleSignatureStorage>(ret, decoder as *mut Decoder, t.live());
+        Decoder::to_result::<pair<WasmModuleSignatureStorage, *const FunctionSig>>(
+            ret,
+            decoder as *mut Decoder,
+            t.live(),
+        );
     }
 }
 
-pub unsafe fn decode_custom_sections(ret: *mut VectorCustomSectionOffset, bytes: ConstVector<u8>) {
-    rt::object!(decoder = Decoder::construct(bytes, 0));
-    Decoder::consume_bytes(decoder, 4, c"wasm magic".as_ptr());
-    Decoder::consume_bytes(decoder, 4, c"wasm version".as_ptr());
-    *ret = VectorCustomSectionOffset::new();
+pub unsafe fn decode_custom_sections(
+    ret: *mut vector<CustomSectionOffset, allocator<CustomSectionOffset>>,
+    bytes: ConstVector<u8>,
+) {
+    rt::scoped!(Decoder, decoder = Decoder::new(bytes, 0));
+    Decoder::consume_bytes(&raw mut decoder, 4, c"wasm magic".as_ptr());
+    Decoder::consume_bytes(&raw mut decoder, 4, c"wasm version".as_ptr());
+    *ret = vector::<CustomSectionOffset, allocator<CustomSectionOffset>>::new();
     let _result = rt::guard(ret);
-    while Decoder::more(decoder) {
-        let section_code = Decoder::consume_u8(decoder, c"section code".as_ptr());
-        let section_length = Decoder::consume_u32v(decoder, c"section length".as_ptr());
-        let section_start = Decoder::pc_offset(decoder);
+    while Decoder::more(&raw const decoder) {
+        let section_code = Decoder::consume_u8(&raw mut decoder, c"section code".as_ptr());
+        let section_length = Decoder::consume_u32v(&raw mut decoder, c"section length".as_ptr());
+        let section_start = Decoder::pc_offset(&raw const decoder);
         if section_code != 0 {
             // Skip known sections.
-            Decoder::consume_bytes(decoder, section_length, c"section bytes".as_ptr());
+            Decoder::consume_bytes(&raw mut decoder, section_length, c"section bytes".as_ptr());
             continue;
         }
-        let name_length = Decoder::consume_u32v(decoder, c"name length".as_ptr());
-        let name_offset = Decoder::pc_offset(decoder);
-        Decoder::consume_bytes(decoder, name_length, c"section name".as_ptr());
-        let payload_offset = Decoder::pc_offset(decoder);
+        let name_length = Decoder::consume_u32v(&raw mut decoder, c"name length".as_ptr());
+        let name_offset = Decoder::pc_offset(&raw const decoder);
+        Decoder::consume_bytes(&raw mut decoder, name_length, c"section name".as_ptr());
+        let payload_offset = Decoder::pc_offset(&raw const decoder);
         if section_length < payload_offset.wrapping_sub(section_start) {
-            Decoder::error_with_msg(decoder, c"invalid section length".as_ptr());
+            Decoder::error_with_msg(&raw mut decoder, c"invalid section length".as_ptr());
             break;
         }
         let payload_length = section_length.wrapping_sub(payload_offset.wrapping_sub(section_start));
-        Decoder::consume_bytes(decoder, payload_length, c"skip".as_ptr());
-        if Decoder::failed(decoder) {
+        Decoder::consume_bytes(&raw mut decoder, payload_length, c"skip".as_ptr());
+        if Decoder::failed(&raw const decoder) {
             break;
         }
-        VectorCustomSectionOffset::push_back_move_move_2(
+        vector::<CustomSectionOffset, allocator<CustomSectionOffset>>::push_back_move_4(
             ret,
             &mut CustomSectionOffset {
                 section: WireBytesRef::with_offset(section_start, section_length),
@@ -436,17 +443,11 @@ pub unsafe fn find_name_section(decoder: *mut Decoder) -> bool {
 
 pub const MODULE_HEADER_SIZE: i32 = 8;
 
-pub const ALLOW_NAMES: StrongAlias<EmptyNamesTag, bool> =
-    StrongAlias::<EmptyNamesTag, bool> { value: true, _of: std::marker::PhantomData };
+pub const ALLOW_NAMES: EmptyNames = EmptyNames { value: true, _of: std::marker::PhantomData };
 
-pub const SKIP_NAMES: StrongAlias<EmptyNamesTag, bool> =
-    StrongAlias::<EmptyNamesTag, bool> { value: false, _of: std::marker::PhantomData };
+pub const SKIP_NAMES: EmptyNames = EmptyNames { value: false, _of: std::marker::PhantomData };
 
-pub unsafe fn decode_name_map_internal(
-    target: *mut AdaptiveMap<WireBytesRef>,
-    decoder: *mut Decoder,
-    empty_names: StrongAlias<EmptyNamesTag, bool>,
-) {
+pub unsafe fn decode_name_map_internal(target: *mut NameMap, decoder: *mut Decoder, empty_names: EmptyNames) {
     let count = Decoder::consume_u32v(decoder, c"names count".as_ptr());
     for _ in 0..count {
         let index = Decoder::consume_u32v(decoder, c"index".as_ptr());
@@ -463,18 +464,18 @@ pub unsafe fn decode_name_map_internal(
         if !validate_utf8(decoder, name) {
             continue;
         }
-        AdaptiveMap::<WireBytesRef>::put(target, index, name);
+        NameMap::put(target, index, name);
     }
-    AdaptiveMap::<WireBytesRef>::finish_initialization(target);
+    NameMap::finish_initialization(target);
 }
 
 pub unsafe fn decode_name_map(
-    target: *mut AdaptiveMap<WireBytesRef>,
+    target: *mut NameMap,
     decoder: *mut Decoder,
     subsection_payload_length: u32,
-    empty_names: StrongAlias<EmptyNamesTag, bool>,
+    empty_names: EmptyNames,
 ) {
-    if AdaptiveMap::<WireBytesRef>::is_set(target) {
+    if NameMap::is_set(target) {
         Decoder::consume_bytes(decoder, subsection_payload_length, c"skip".as_ptr());
         return;
     }
@@ -482,11 +483,11 @@ pub unsafe fn decode_name_map(
 }
 
 pub unsafe fn decode_indirect_name_map(
-    target: *mut AdaptiveMap<AdaptiveMap<WireBytesRef>>,
+    target: *mut IndirectNameMap,
     decoder: *mut Decoder,
     subsection_payload_length: u32,
 ) {
-    if AdaptiveMap::<AdaptiveMap<WireBytesRef>>::is_set(target) {
+    if IndirectNameMap::is_set(target) {
         Decoder::consume_bytes(decoder, subsection_payload_length, c"skip".as_ptr());
         return;
     }
@@ -497,40 +498,40 @@ pub unsafe fn decode_indirect_name_map(
         if outer_index > MAX_KEY {
             break;
         }
-        rt::scoped!(AdaptiveMap<WireBytesRef>, names = AdaptiveMap::<WireBytesRef>::new());
+        rt::scoped!(NameMap, names = NameMap::new());
         decode_name_map_internal(&raw mut names, decoder, SKIP_NAMES);
-        AdaptiveMap::<AdaptiveMap<WireBytesRef>>::put_name_map(target, outer_index, &raw mut names);
+        IndirectNameMap::put_name_map(target, outer_index, &raw mut names);
         if !Decoder::ok(decoder) {
             break;
         }
     }
-    AdaptiveMap::<AdaptiveMap<WireBytesRef>>::finish_initialization(target);
+    IndirectNameMap::finish_initialization(target);
 }
 
 /// Decode the function names from the name section. Returns the result as an
 /// unordered map. Only names with valid utf8 encoding are stored and conflicts
 /// are resolved by choosing the last name read.
-pub unsafe fn decode_function_names(wire_bytes: ConstVector<u8>, names: *mut AdaptiveMap<WireBytesRef>) {
-    rt::object!(decoder = Decoder::construct(wire_bytes, 0));
-    if !find_name_section(decoder) {
+pub unsafe fn decode_function_names(wire_bytes: ConstVector<u8>, names: *mut NameMap) {
+    rt::scoped!(Decoder, decoder = Decoder::new(wire_bytes, 0));
+    if !find_name_section(&raw mut decoder) {
         return;
     }
-    while Decoder::ok(decoder) && Decoder::more(decoder) {
-        let name_type = Decoder::consume_u8(decoder, c"name type".as_ptr());
+    while Decoder::ok(&raw const decoder) && Decoder::more(&raw const decoder) {
+        let name_type = Decoder::consume_u8(&raw mut decoder, c"name type".as_ptr());
         if (name_type & 0x80) != 0 {
             // no varuint7
             break;
         }
-        let name_payload_len = Decoder::consume_u32v(decoder, c"name payload length".as_ptr());
-        if !Decoder::check_available(decoder, name_payload_len) {
+        let name_payload_len = Decoder::consume_u32v(&raw mut decoder, c"name payload length".as_ptr());
+        if !Decoder::check_available(&raw mut decoder, name_payload_len) {
             break;
         }
         if name_type as i32 != NameSectionKindCode::FunctionCode as i32 {
-            Decoder::consume_bytes(decoder, name_payload_len, c"name subsection payload".as_ptr());
+            Decoder::consume_bytes(&raw mut decoder, name_payload_len, c"name subsection payload".as_ptr());
             continue;
         }
         // We need to allow empty function names for spec-conformant stack traces.
-        decode_name_map_internal(names, decoder, ALLOW_NAMES);
+        decode_name_map_internal(names, &raw mut decoder, ALLOW_NAMES);
         // The spec allows only one occurrence of each subsection. We could be
         // more permissive and allow repeated subsections; in that case we'd
         // have to delay calling {target.finish_initialization()} on the function
@@ -556,40 +557,41 @@ pub unsafe fn decode_function_names(wire_bytes: ConstVector<u8>, names: *mut Ada
 pub unsafe fn decode_canonical_type_names(
     wire_bytes: ConstVector<u8>,
     module: *const WasmModule,
-    typenames: *mut VectorI8UniqueArrayAllocator,
-    fieldnames: *mut MapI8UniqueArrayVector,
+    typenames: *mut VectorI8UniqueArray,
+    fieldnames: *mut MapI8,
     total_allocated_size: *mut usize,
 ) {
     let mut types_done = false;
     let mut fields_done = false;
-    rt::object!(decoder = Decoder::construct(wire_bytes, 0));
-    if !find_name_section(decoder) {
+    rt::scoped!(Decoder, decoder = Decoder::new(wire_bytes, 0));
+    if !find_name_section(&raw mut decoder) {
         return;
     }
     let base = wire_bytes.begin() as *const i8;
-    while Decoder::ok(decoder) && Decoder::more(decoder) {
-        let name_type = Decoder::consume_u8(decoder, c"name type".as_ptr());
+    while Decoder::ok(&raw const decoder) && Decoder::more(&raw const decoder) {
+        let name_type = Decoder::consume_u8(&raw mut decoder, c"name type".as_ptr());
         if (name_type & 0x80) != 0 {
             // no varuint7
             break;
         }
-        let name_payload_len = Decoder::consume_u32v(decoder, c"name payload length".as_ptr());
-        if !Decoder::check_available(decoder, name_payload_len) {
+        let name_payload_len = Decoder::consume_u32v(&raw mut decoder, c"name payload length".as_ptr());
+        if !Decoder::check_available(&raw mut decoder, name_payload_len) {
             break;
         }
         if name_type as i32 == NameSectionKindCode::TypeCode as i32 {
             if types_done {
-                Decoder::consume_bytes(decoder, name_payload_len, c"name subsection payload".as_ptr());
+                Decoder::consume_bytes(&raw mut decoder, name_payload_len, c"name subsection payload".as_ptr());
                 // The spec allows only one occurrence.
                 continue;
             }
             types_done = true;
-            let count = Decoder::consume_u32v(decoder, c"names count".as_ptr());
+            let count = Decoder::consume_u32v(&raw mut decoder, c"names count".as_ptr());
             for _ in 0..count {
-                let module_index =
-                    ModuleTypeIndex { base: TypeIndex { index: Decoder::consume_u32v(decoder, c"index".as_ptr()) } };
-                let name = consume_string(decoder, Utf8Variant::LossyUtf8, c"name".as_ptr());
-                if !Decoder::ok(decoder) {
+                let module_index = ModuleTypeIndex {
+                    base: TypeIndex { index: Decoder::consume_u32v(&raw mut decoder, c"index".as_ptr()) },
+                };
+                let name = consume_string(&raw mut decoder, Utf8Variant::LossyUtf8, c"name".as_ptr());
+                if !Decoder::ok(&raw const decoder) {
                     break;
                 }
                 if !WasmModule::has_type(module, module_index) {
@@ -605,11 +607,11 @@ pub unsafe fn decode_canonical_type_names(
                 // for conflict resolution than "first definition wins", if we
                 // encounter that situation in practice. Note that we'll also have
                 // to deal with multiple field names then (in the loop below).
-                if !<UniqueArray<i8>>::empty(VectorI8UniqueArrayAllocator::index(typenames, index as usize)) {
+                if !<UniqueArray<i8>>::empty(VectorI8UniqueArray::index_mut(typenames, index as usize)) {
                     // We already have a name.
                     continue;
                 }
-                if !validate_utf8(decoder, name) {
+                if !validate_utf8(&raw mut decoder, name) {
                     continue;
                 }
                 let length = name.length();
@@ -617,21 +619,21 @@ pub unsafe fn decode_canonical_type_names(
                     rt::temp!(t, UniqueArray<i8>);
                     <UniqueArray<i8>>::copied_from_data(t.p(), base.offset(name.offset() as isize), length as usize);
                     let a = t.live();
-                    <UniqueArray<i8>>::assign(VectorI8UniqueArrayAllocator::index(typenames, index as usize), a);
+                    <UniqueArray<i8>>::assign(VectorI8UniqueArray::index_mut(typenames, index as usize), a);
                 }
                 *total_allocated_size = (*total_allocated_size).wrapping_add(length as usize);
             }
         } else if name_type as i32 == NameSectionKindCode::FieldCode as i32 {
             if fields_done {
-                Decoder::consume_bytes(decoder, name_payload_len, c"name subsection payload".as_ptr());
+                Decoder::consume_bytes(&raw mut decoder, name_payload_len, c"name subsection payload".as_ptr());
                 // The spec allows only one occurrence.
                 continue;
             }
             fields_done = true;
-            let types_count = Decoder::consume_u32v(decoder, c"types count".as_ptr());
+            let types_count = Decoder::consume_u32v(&raw mut decoder, c"types count".as_ptr());
             for _ in 0..types_count {
                 let module_index = ModuleTypeIndex {
-                    base: TypeIndex { index: Decoder::consume_u32v(decoder, c"type index".as_ptr()) },
+                    base: TypeIndex { index: Decoder::consume_u32v(&raw mut decoder, c"type index".as_ptr()) },
                 };
                 // TODO(jkummerow): Should we try to skip only the invalid entry?
                 if !WasmModule::has_struct(module, module_index) {
@@ -639,33 +641,31 @@ pub unsafe fn decode_canonical_type_names(
                 }
                 let canonical_index = WasmModule::canonical_type_id(module, module_index);
                 let struct_index = canonical_index.base.index;
-                if struct_index as usize >= VectorI8UniqueArrayAllocator::size(typenames) {
+                if struct_index as usize >= VectorI8UniqueArray::size(typenames) {
                     return;
                 }
                 // Due to {module->has_struct()}, this is guaranteed to succeed.
                 let struct_type = TypeCanonicalizer::lookup_struct(get_type_canonicalizer(), canonical_index);
-                let entry = MapI8UniqueArrayVector::try_emplace::<usize>(
+                let entry = MapI8::try_emplace_copy::<usize>(
                     fieldnames,
                     &raw const struct_index,
                     &mut (StructTypeBase::field_count(struct_type as *const StructTypeBase) as usize),
                 );
-                let field_names =
-                    &raw mut (*__map_iterator::<TreeIteratorI8UniqueArrayVector>::arrow(&raw const entry.first)).second;
-                let fields_count = Decoder::consume_u32v(decoder, c"fields count".as_ptr());
+                let field_names = &raw mut (*MapIteratorI8::arrow(&raw const entry.first)).second;
+                let fields_count = Decoder::consume_u32v(&raw mut decoder, c"fields count".as_ptr());
                 for _ in 0..fields_count {
-                    let field_index = Decoder::consume_u32v(decoder, c"field index".as_ptr());
-                    let name = consume_string(decoder, Utf8Variant::LossyUtf8, c"field name".as_ptr());
-                    if !Decoder::ok(decoder) {
+                    let field_index = Decoder::consume_u32v(&raw mut decoder, c"field index".as_ptr());
+                    let name = consume_string(&raw mut decoder, Utf8Variant::LossyUtf8, c"field name".as_ptr());
+                    if !Decoder::ok(&raw const decoder) {
                         break;
                     }
-                    if field_index as usize >= VectorI8UniqueArrayAllocator::size(field_names) {
+                    if field_index as usize >= VectorI8UniqueArray::size(field_names) {
                         continue;
                     }
-                    if !<UniqueArray<i8>>::empty(VectorI8UniqueArrayAllocator::index(field_names, field_index as usize))
-                    {
+                    if !<UniqueArray<i8>>::empty(VectorI8UniqueArray::index_mut(field_names, field_index as usize)) {
                         continue;
                     }
-                    if !validate_utf8(decoder, name) {
+                    if !validate_utf8(&raw mut decoder, name) {
                         continue;
                     }
                     let length = name.length();
@@ -677,20 +677,17 @@ pub unsafe fn decode_canonical_type_names(
                             length as usize,
                         );
                         let a = t.live();
-                        <UniqueArray<i8>>::assign(
-                            VectorI8UniqueArrayAllocator::index(field_names, field_index as usize),
-                            a,
-                        );
+                        <UniqueArray<i8>>::assign(VectorI8UniqueArray::index_mut(field_names, field_index as usize), a);
                     }
                     *total_allocated_size = (*total_allocated_size).wrapping_add(length as usize);
                 }
-                if !Decoder::ok(decoder) {
+                if !Decoder::ok(&raw const decoder) {
                     break;
                 }
             }
         } else {
             // We don't care about this subsection here.
-            Decoder::consume_bytes(decoder, name_payload_len, c"name subsection payload".as_ptr());
+            Decoder::consume_bytes(&raw mut decoder, name_payload_len, c"name subsection payload".as_ptr());
         }
     }
 }
@@ -705,22 +702,31 @@ pub struct ValidateFunctionsTask {
     pub module: *const WasmModule,
     pub enabled_features: WasmEnabledFeatures,
     pub filter: function_3<i32>,
-    pub next_function: AtomicI32,
+    pub next_function: atomic<i32, AtomicBaseTrue<i32>>,
     pub after_last_function: i32,
     pub set_error_mutex: Mutex,
     pub error_out: *mut WasmError,
-    pub detected_features: *mut atomic<WasmDetectedFeatures, AtomicBaseWasmDetectedFeatures>,
+    pub detected_features: *mut AtomicWasmDetectedFeatures,
 }
 
 impl ValidateFunctionsTask {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ValidateFunctionsTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const VALIDATE_FUNCTIONS_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(VALIDATE_FUNCTIONS_TASK_VTABLE);
         Mutex::destroy(&raw mut (*this).set_error_mutex);
         <function_3<i32>>::destroy(&raw mut (*this).filter);
         JobTask::destroy(this as *mut JobTask);
     }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ValidateFunctionsTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ValidateFunctionsTask {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
@@ -728,22 +734,24 @@ impl ValidateFunctionsTask {
         module: *const WasmModule,
         enabled_features: WasmEnabledFeatures,
         error_out: *mut WasmError,
-        detected_features: *mut atomic<WasmDetectedFeatures, AtomicBaseWasmDetectedFeatures>,
+        detected_features: *mut AtomicWasmDetectedFeatures,
     ) {
         *(this as *mut JobTask) = JobTask::new();
-        (*this).base.vptr = &raw const VALIDATE_FUNCTIONS_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(VALIDATE_FUNCTIONS_TASK_VTABLE);
         (*this).wire_bytes = wire_bytes;
         (*this).module = module;
         (*this).enabled_features = enabled_features;
         (*this).filter = <function_3<i32>>::new();
-        (*this).next_function = AtomicI32::from_d((*module).num_imported_functions as i32);
-        (*this).after_last_function = AtomicBaseI32::to_i32(&raw const (*this).next_function.base.base)
-            .wrapping_add((*module).num_declared_functions as i32);
+        (*this).next_function = atomic::<i32, AtomicBaseTrue<i32>>::from_d((*module).num_imported_functions as i32);
+        (*this).after_last_function =
+            __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::to_i32(&raw const (*this).next_function.base.base)
+                .wrapping_add((*module).num_declared_functions as i32);
         Mutex::construct(&raw mut (*this).set_error_mutex);
         (*this).error_out = error_out;
         (*this).detected_features = detected_features;
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         let mut detected_features = WasmDetectedFeatures::new();
@@ -764,14 +772,14 @@ impl ValidateFunctionsTask {
             Zone::reset(zone);
             if !Self::validate_function(this, func_index, zone, &raw mut detected_features) {
                 // No need to validate any more functions.
-                AtomicBaseI32::store(
+                __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
                     &raw mut (*this).next_function.base.base,
                     (*this).after_last_function,
                     MEMORY_ORDER_RELAXED,
                 );
                 return;
             }
-            if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
+            if JobDelegate::should_yield(delegate) {
                 break;
             }
         }
@@ -780,7 +788,10 @@ impl ValidateFunctionsTask {
 
     #[inline]
     pub unsafe fn get_max_concurrency(this: *const Self, p1: usize) -> usize {
-        let next_func = AtomicBaseI32::load(&raw const (*this).next_function.base.base, MEMORY_ORDER_RELAXED);
+        let next_func = __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+            &raw const (*this).next_function.base.base,
+            MEMORY_ORDER_RELAXED,
+        );
         (*this).after_last_function.wrapping_sub(next_func).max(0) as usize
     }
 
@@ -791,7 +802,10 @@ impl ValidateFunctionsTask {
         zone: *mut Zone,
         detected_features: *mut WasmDetectedFeatures,
     ) -> bool {
-        let function = VectorWasmFunction::index_const(&raw const (*(*this).module).functions, func_index as usize);
+        let function = vector::<WasmFunction, allocator<WasmFunction>>::index(
+            &raw const (*(*this).module).functions,
+            func_index as usize,
+        );
         let body = FunctionBody::new(
             (*function).sig,
             (*function).code.offset(),
@@ -799,7 +813,7 @@ impl ValidateFunctionsTask {
             (*this).wire_bytes.begin().offset((*function).code.end_offset() as isize),
         );
         rt::object!(
-            Result<*mut rt::c_void>,
+            VoidResult,
             validation_result = validate_function_body(
                 zone,
                 (*this).enabled_features,
@@ -808,12 +822,12 @@ impl ValidateFunctionsTask {
                 &raw const body
             )
         );
-        if Result::<*mut rt::c_void>::failed(validation_result) {
-            {
-                rt::temp!(t, WasmError);
-                WasmError::construct_move(t.p(), Result::<*mut rt::c_void>::error_mut(validation_result));
-                Self::set_error(this, func_index, t.live());
-            }
+        if VoidResult::failed(validation_result) {
+            Self::set_error(
+                this,
+                func_index,
+                &mut rt::scoped(WasmError::new_move(VoidResult::error_move(validation_result))).0,
+            );
             return false;
         }
         true
@@ -823,7 +837,7 @@ impl ValidateFunctionsTask {
     /// have (or if we have none yet). Thread-safe.
     #[inline]
     pub unsafe fn set_error(this: *mut Self, func_index: i32, error: *mut WasmError) {
-        let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).set_error_mutex));
+        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).set_error_mutex));
         if WasmError::has_error((*this).error_out) && WasmError::offset((*this).error_out) <= WasmError::offset(error) {
             return;
         }
@@ -832,7 +846,7 @@ impl ValidateFunctionsTask {
             rt::temp!(t_2, WasmError);
             WasmError::assign_move((*this).error_out, {
                 get_wasm_error_with_name(t_2.p(), (*this).wire_bytes, func_index, (*this).module, {
-                    WasmError::construct_copy(t.p(), error);
+                    *t.p() = WasmError::new_copy(error);
                     t.live()
                 });
                 t_2.live()
@@ -842,21 +856,27 @@ impl ValidateFunctionsTask {
 
     #[inline]
     pub unsafe fn update_detected_features(this: *mut Self, detected_features: WasmDetectedFeatures) {
-        let mut old_features = AtomicBaseWasmDetectedFeatures::load(
-            (*this).detected_features as *const AtomicBaseWasmDetectedFeatures,
-            MEMORY_ORDER_RELAXED,
-        );
-        while !AtomicBaseWasmDetectedFeatures::compare_exchange_weak(
-            (*this).detected_features as *mut AtomicBaseWasmDetectedFeatures,
-            &raw mut old_features,
-            WasmDetectedFeatures::from_wasm_detected_feature(old_features.base.bitor_enum_set(detected_features.base)),
-            MEMORY_ORDER_RELAXED,
-        ) {
+        let mut old_features =
+            __atomic_base::<WasmDetectedFeatures, __cxx_atomic_base_impl<WasmDetectedFeatures>>::load(
+                (*this).detected_features
+                    as *const __atomic_base<WasmDetectedFeatures, __cxx_atomic_base_impl<WasmDetectedFeatures>>,
+                MEMORY_ORDER_RELAXED,
+            );
+        while
+            !__atomic_base::<WasmDetectedFeatures, __cxx_atomic_base_impl<WasmDetectedFeatures>>::compare_exchange_weak(
+                (*this).detected_features
+                    as *mut __atomic_base<WasmDetectedFeatures, __cxx_atomic_base_impl<WasmDetectedFeatures>>,
+                &raw mut old_features,
+                WasmDetectedFeatures::from_wasm_detected_feature(old_features.base.bitor(detected_features.base)),
+                MEMORY_ORDER_RELAXED,
+            )
+        {
             // Retry with updated {old_features}.
         }
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValidateFunctionsTaskVtable {
@@ -866,6 +886,7 @@ pub struct ValidateFunctionsTaskVtable {
     pub get_max_concurrency: unsafe fn(*const ValidateFunctionsTask, usize) -> usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static VALIDATE_FUNCTIONS_TASK_VTABLE: rt::Const<(rt::VTable<ValidateFunctionsTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -881,6 +902,7 @@ pub static VALIDATE_FUNCTIONS_TASK_VTABLE: rt::Const<(rt::VTable<ValidateFunctio
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn validate_functions(
     ret: *mut WasmError,
     module: *const WasmModule,
@@ -890,44 +912,26 @@ pub unsafe fn validate_functions(
 ) {
     // Create a {ValidateFunctionsTask} to validate all functions. The earliest
     // error found will be set on this decoder.
-    WasmError::construct(ret);
+    *ret = WasmError::new();
     let _validation_error = rt::guard(ret);
-    let mut detected_features = atomic::<WasmDetectedFeatures, AtomicBaseWasmDetectedFeatures>::new();
-    rt::scoped!(
-        UniquePtrJobTask,
-        validate_job = UniquePtrJobTask::from_unique_ptr::<UniquePtrValidateFunctionsTask, ValidateFunctionsTask>(
-            &mut rt::scoped(make_unique_validate_functions_task(
-                wire_bytes,
-                module,
-                enabled_features,
-                ret,
-                &raw mut detected_features
-            ))
-            .0
-        )
-    );
-    if (*V8_FLAGS.p()).single_threaded.to_bool() {
+    let mut detected_features = AtomicWasmDetectedFeatures::new();
+    rt::scoped!(unique_ptr<JobTask, default_delete<JobTask>>, validate_job = unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<unique_ptr<ValidateFunctionsTask, default_delete<ValidateFunctionsTask>>, ValidateFunctionsTask>(&mut rt::scoped(make_unique_validate_functions_task(wire_bytes, module, enabled_features, ret, &raw mut detected_features)).0));
+    if V8_FLAGS.single_threaded.to_bool() {
         // In single-threaded mode, run the {ValidateFunctionsTask} synchronously.
         let mut delegate = NeverYieldDelegate::new();
-        let object = validate_job.arrow();
-        ((**(object as *const *const JobTaskVtable)).run)(object, &raw mut delegate as *mut JobDelegate);
+        JobTask::run(validate_job.arrow(), &raw mut delegate as *mut JobDelegate);
     } else {
         // Spawn the task and join it.
-        rt::scoped!(
-            UniquePtrJobHandle,
-            job_handle = Platform::create_job(
-                V8::get_current_platform(),
-                TaskPriority::UserVisible,
-                UniquePtrJobTask::new_move(&raw mut validate_job),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_92_VALUE.p() })
-            )
-        );
-        let object = job_handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).join)(object);
+        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = Platform::create_job(V8::get_current_platform(), TaskPriority::UserVisible, unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut validate_job), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_91_VALUE.p() })));
+        JobHandle::join(job_handle.arrow());
     }
     EnumSet::<WasmDetectedFeature, usize>::bitor_assign(
         detected_features_out as *mut EnumSet<WasmDetectedFeature, usize>,
-        AtomicBaseWasmDetectedFeatures::load(&raw const detected_features.base, MEMORY_ORDER_RELAXED).base,
+        __atomic_base::<WasmDetectedFeatures, __cxx_atomic_base_impl<WasmDetectedFeatures>>::load(
+            &raw const detected_features.base,
+            MEMORY_ORDER_RELAXED,
+        )
+        .base,
     );
     core::mem::forget(_validation_error);
 }
@@ -942,7 +946,7 @@ impl NeverYieldDelegate {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: JobDelegate::new() };
-        this.base.vptr = &raw const NEVER_YIELD_DELEGATE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(NEVER_YIELD_DELEGATE_VTABLE);
         this
     }
 
@@ -956,11 +960,10 @@ impl NeverYieldDelegate {
     pub unsafe fn notify_concurrency_increase(this: *mut Self) { unimplemented!() }
 
     #[inline]
-    pub unsafe fn get_task_id(this: *mut Self) -> u8 {
-        fatal_no_security_impact(*UNIMPLEMENTED_CODE_MESSAGE.p(), rt::va!())
-    }
+    pub unsafe fn get_task_id(this: *mut Self) -> u8 { unimplemented!() }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NeverYieldDelegateVtable {
@@ -970,6 +973,7 @@ pub struct NeverYieldDelegateVtable {
     pub is_joining_thread: unsafe fn(*const NeverYieldDelegate) -> bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static NEVER_YIELD_DELEGATE_VTABLE: rt::Const<(rt::VTable<NeverYieldDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -991,23 +995,21 @@ pub unsafe fn get_wasm_error_with_name(
 ) {
     let name = ModuleWireBytes::get_name_or_null_i32(&ModuleWireBytes::new(wire_bytes), func_index, module);
     if name.begin().is_null() {
-        WasmError::construct_with_offset_and_format(
-            ret,
+        *ret = WasmError::with_offset_and_format(
             WasmError::offset(error),
             c"Compiling function #%d failed: %s".as_ptr(),
-            rt::va!(func_index, <basic_string<i8>>::c_str(WasmError::message(error))),
+            rt::va!(func_index, string::c_str(WasmError::message(error))),
         );
     } else {
         rt::local!(truncated_name = TruncatedUserString::construct(name));
-        WasmError::construct_with_offset_and_format(
-            ret,
+        *ret = WasmError::with_offset_and_format(
             WasmError::offset(error),
             c"Compiling function #%d:\"%.*s\" failed: %s".as_ptr(),
             rt::va!(
                 func_index,
                 TruncatedUserString::length(truncated_name),
                 TruncatedUserString::start(truncated_name),
-                <basic_string<i8>>::c_str(WasmError::message(error))
+                string::c_str(WasmError::message(error))
             ),
         );
     }
@@ -1015,75 +1017,92 @@ pub unsafe fn get_wasm_error_with_name(
 
 impl DecodedNameSection {
     pub unsafe fn construct(this: *mut Self, wire_bytes: ConstVector<u8>, name_section: WireBytesRef) {
-        (*this).local_names = AdaptiveMap::<AdaptiveMap<WireBytesRef>>::new();
-        (*this).label_names = AdaptiveMap::<AdaptiveMap<WireBytesRef>>::new();
-        (*this).type_names = AdaptiveMap::<WireBytesRef>::new();
-        (*this).table_names = AdaptiveMap::<WireBytesRef>::new();
-        (*this).memory_names = AdaptiveMap::<WireBytesRef>::new();
-        (*this).global_names = AdaptiveMap::<WireBytesRef>::new();
-        (*this).element_segment_names = AdaptiveMap::<WireBytesRef>::new();
-        (*this).data_segment_names = AdaptiveMap::<WireBytesRef>::new();
-        (*this).field_names = AdaptiveMap::<AdaptiveMap<WireBytesRef>>::new();
-        (*this).tag_names = AdaptiveMap::<WireBytesRef>::new();
+        (*this).local_names = IndirectNameMap::new();
+        (*this).label_names = IndirectNameMap::new();
+        (*this).type_names = NameMap::new();
+        (*this).table_names = NameMap::new();
+        (*this).memory_names = NameMap::new();
+        (*this).global_names = NameMap::new();
+        (*this).element_segment_names = NameMap::new();
+        (*this).data_segment_names = NameMap::new();
+        (*this).field_names = IndirectNameMap::new();
+        (*this).tag_names = NameMap::new();
         if name_section.is_empty() {
             // No name section.
             return;
         }
-        rt::object!(
-            decoder = Decoder::construct_with_start(
+        rt::scoped!(
+            Decoder,
+            decoder = Decoder::with_start(
                 wire_bytes.begin().offset(name_section.offset() as isize),
                 wire_bytes.begin().offset(name_section.end_offset() as isize),
                 name_section.offset()
             )
         );
-        while Decoder::ok(decoder) && Decoder::more(decoder) {
-            let name_type = Decoder::consume_u8(decoder, c"name type".as_ptr());
+        while Decoder::ok(&raw const decoder) && Decoder::more(&raw const decoder) {
+            let name_type = Decoder::consume_u8(&raw mut decoder, c"name type".as_ptr());
             if (name_type & 0x80) != 0 {
                 // no varuint7
                 break;
             }
-            let name_payload_len = Decoder::consume_u32v(decoder, c"name payload length".as_ptr());
-            if !Decoder::check_available(decoder, name_payload_len) {
+            let name_payload_len = Decoder::consume_u32v(&raw mut decoder, c"name payload length".as_ptr());
+            if !Decoder::check_available(&raw mut decoder, name_payload_len) {
                 break;
             }
-            match name_type {
-                0 /* kModuleCode */ | 1 /* kFunctionCode */ => {
+            match NameSectionKindCode::try_from_raw(name_type) {
+                Some(NameSectionKindCode::ModuleCode | NameSectionKindCode::FunctionCode) => {
                     // Already handled elsewhere.
-                    Decoder::consume_bytes(decoder, name_payload_len, c"skip".as_ptr());
+                    Decoder::consume_bytes(&raw mut decoder, name_payload_len, c"skip".as_ptr());
                 }
-                2 /* kLocalCode */ => {
-                    decode_indirect_name_map(&raw mut (*this).local_names, decoder, name_payload_len);
+                Some(NameSectionKindCode::LocalCode) => {
+                    decode_indirect_name_map(&raw mut (*this).local_names, &raw mut decoder, name_payload_len);
                 }
-                3 /* kLabelCode */ => {
-                    decode_indirect_name_map(&raw mut (*this).label_names, decoder, name_payload_len);
+                Some(NameSectionKindCode::LabelCode) => {
+                    decode_indirect_name_map(&raw mut (*this).label_names, &raw mut decoder, name_payload_len);
                 }
-                4 /* kTypeCode */ => {
-                    decode_name_map(&raw mut (*this).type_names, decoder, name_payload_len, SKIP_NAMES);
+                Some(NameSectionKindCode::TypeCode) => {
+                    decode_name_map(&raw mut (*this).type_names, &raw mut decoder, name_payload_len, SKIP_NAMES);
                 }
-                5 /* kTableCode */ => {
-                    decode_name_map(&raw mut (*this).table_names, decoder, name_payload_len, SKIP_NAMES);
+                Some(NameSectionKindCode::TableCode) => {
+                    decode_name_map(&raw mut (*this).table_names, &raw mut decoder, name_payload_len, SKIP_NAMES);
                 }
-                6 /* kMemoryCode */ => {
-                    decode_name_map(&raw mut (*this).memory_names, decoder, name_payload_len, SKIP_NAMES);
+                Some(NameSectionKindCode::MemoryCode) => {
+                    decode_name_map(&raw mut (*this).memory_names, &raw mut decoder, name_payload_len, SKIP_NAMES);
                 }
-                7 /* kGlobalCode */ => {
-                    decode_name_map(&raw mut (*this).global_names, decoder, name_payload_len, SKIP_NAMES);
+                Some(NameSectionKindCode::GlobalCode) => {
+                    decode_name_map(&raw mut (*this).global_names, &raw mut decoder, name_payload_len, SKIP_NAMES);
                 }
-                8 /* kElementSegmentCode */ => {
-                    decode_name_map(&raw mut (*this).element_segment_names, decoder, name_payload_len, SKIP_NAMES);
+                Some(NameSectionKindCode::ElementSegmentCode) => {
+                    decode_name_map(
+                        &raw mut (*this).element_segment_names,
+                        &raw mut decoder,
+                        name_payload_len,
+                        SKIP_NAMES,
+                    );
                 }
-                9 /* kDataSegmentCode */ => {
-                    decode_name_map(&raw mut (*this).data_segment_names, decoder, name_payload_len, SKIP_NAMES);
+                Some(NameSectionKindCode::DataSegmentCode) => {
+                    decode_name_map(
+                        &raw mut (*this).data_segment_names,
+                        &raw mut decoder,
+                        name_payload_len,
+                        SKIP_NAMES,
+                    );
                 }
-                10 /* kFieldCode */ => {
+                Some(NameSectionKindCode::FieldCode) => {
                     const { assert!(V8_MAX_WASM_TYPES <= MAX_KEY as usize) };
-                    decode_indirect_name_map(&raw mut (*this).field_names, decoder, name_payload_len);
+                    decode_indirect_name_map(&raw mut (*this).field_names, &raw mut decoder, name_payload_len);
                 }
-                11 /* kTagCode */ => {
-                    decode_name_map(&raw mut (*this).tag_names, decoder, name_payload_len, SKIP_NAMES);
+                Some(NameSectionKindCode::TagCode) => {
+                    decode_name_map(&raw mut (*this).tag_names, &raw mut decoder, name_payload_len, SKIP_NAMES);
                 }
                 _ => {}
             }
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/wasm/module_decoder.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

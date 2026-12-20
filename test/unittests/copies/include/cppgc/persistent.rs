@@ -6,21 +6,16 @@
 
 use crate::include::cppgc::internal::persistent_node::{PersistentNode, PersistentRegion};
 use crate::include::cppgc::internal::pointer_policies::{KeepLocationPolicy, StrongPersistentPolicy, WeakPersistentPolicy};
-use crate::include::cppgc::persistent::{
-    BasicPersistent, BasicPersistent10, BasicPersistent131072GCed, BasicPersistent131072Large, BasicPersistent16,
-    BasicPersistent1CompactableHolder, BasicPersistent1GCed, BasicPersistent240, BasicPersistent256, BasicPersistent3,
-    BasicPersistent64, BasicPersistent8, BasicPersistentConcurrentlyTraceable, BasicPersistentGCed,
-    BasicPersistentGCedWithCallback, BasicPersistentLarge, BasicPersistentMajor, BasicPersistentMinor,
-    BasicPersistentMixin, BasicPersistentNotConcurrentlyTraceable, BasicPersistentSmall, PersistentBase,
-};
+use crate::include::cppgc::persistent::{BasicPersistent, PersistentBase};
 use crate::include::cppgc::sentinel_pointer::SENTINEL_POINTER;
 use crate::include::cppgc::visitor::RootVisitor;
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
+use crate::test_::unittests::copies::heap::cppgc::minor_gc_unittest::NestedInConstructionWithYoungRef;
 use crate::test_::unittests::heap::cppgc::{
-    concurrent_marking_unittest, cross_thread_persistent_unittest, heap_statistics_collector_unittest, marker_unittest,
-    marking_verifier_unittest, marking_visitor_unittest, member_unittest, persistent_family_unittest,
-    prefinalizer_unittest, sweeper_unittest, testing_unittest,
+    concurrent_marking_unittest, cross_thread_persistent_unittest, heap_page_unittest,
+    heap_statistics_collector_unittest, marker_unittest, marking_verifier_unittest, marking_visitor_unittest,
+    member_unittest, persistent_family_unittest, prefinalizer_unittest, sweeper_unittest, testing_unittest,
 };
 use crate::test_::unittests::heap::cppgc::allocation_unittest::{LargeSampledObject, MovableSampledHolder};
 use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder;
@@ -30,7 +25,6 @@ use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
 use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{
     EphemeronHolder, EphemeronHolderForKeyWithCallback, EphemeronHolderWithMixins,
 };
-use crate::test_::unittests::heap::cppgc::heap_page_unittest::GCedVtable;
 use crate::test_::unittests::heap::cppgc::heap_unittest::{Cloner, Foo};
 use crate::test_::unittests::heap::cppgc::marker_unittest::{Holder, ObjectWithEphemeronPair};
 use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
@@ -38,8 +32,7 @@ use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
 };
 use crate::test_::unittests::heap::cppgc::member_unittest::{DerivedGCed, GCedWithConstWeakMember, GCedWithMembers};
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
-    GCType, GCedWithCustomWeakCallback, GCedWithInlinedArray, InConstructionWithYoungRef,
-    NestedInConstructionWithYoungRef, SimpleGCedVtable,
+    GCType, GCedWithCustomWeakCallback, GCedWithInlinedArray, InConstructionWithYoungRef, Large, SimpleGCed, Small,
 };
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{
     Child, DestructionCounter, GCed, Parent, TraceCounter,
@@ -58,7 +51,7 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{GCedWithHea
 impl BasicPersistent<GCed, StrongPersistentPolicy> {
     /// Raw value constructors.
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced_const(this: *mut Self, raw: *const GCed, loc: SourceLocation) {
+    pub unsafe fn construct_g_ced_ptr_const(this: *mut Self, raw: *const GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -75,7 +68,7 @@ impl BasicPersistent<GCed, StrongPersistentPolicy> {
     }
 
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(this: *mut Self, raw: *mut GCed, loc: SourceLocation) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -132,7 +125,7 @@ impl BasicPersistent<GCed, StrongPersistentPolicy> {
 
 impl BasicPersistent<GCed, WeakPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced_const(this: *mut Self, raw: *const GCed, loc: SourceLocation) {
+    pub unsafe fn construct_g_ced_ptr_const(this: *mut Self, raw: *const GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -149,7 +142,7 @@ impl BasicPersistent<GCed, WeakPersistentPolicy> {
     }
 
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(this: *mut Self, raw: *mut GCed, loc: SourceLocation) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -433,7 +426,7 @@ impl BasicPersistent<Cloner, StrongPersistentPolicy> {
     }
 }
 
-impl BasicPersistent10 {
+impl BasicPersistent<CompactableHolder<10, 10>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_10(this: *mut Self, raw: *mut CompactableHolder<10, 10>, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
@@ -457,7 +450,7 @@ impl BasicPersistent10 {
     }
 }
 
-impl BasicPersistent1CompactableHolder {
+impl BasicPersistent<CompactableHolder<1, 1>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_1(this: *mut Self, raw: *mut CompactableHolder<1, 1>, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
@@ -481,7 +474,7 @@ impl BasicPersistent1CompactableHolder {
     }
 }
 
-impl BasicPersistent3 {
+impl BasicPersistent<CompactableHolder<3, 3>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_3(this: *mut Self, raw: *mut CompactableHolder<3, 3>, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
@@ -739,7 +732,7 @@ impl BasicPersistent<Foo, StrongPersistentPolicy> {
 
 impl BasicPersistent<marker_unittest::GCed, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(this: *mut Self, raw: *mut marker_unittest::GCed, loc: SourceLocation) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut marker_unittest::GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -763,11 +756,7 @@ impl BasicPersistent<marker_unittest::GCed, StrongPersistentPolicy> {
 
 impl BasicPersistent<marking_visitor_unittest::GCed, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(
-        this: *mut Self,
-        raw: *mut marking_visitor_unittest::GCed,
-        loc: SourceLocation,
-    ) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut marking_visitor_unittest::GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -791,7 +780,7 @@ impl BasicPersistent<marking_visitor_unittest::GCed, StrongPersistentPolicy> {
 
 impl BasicPersistent<cross_thread_persistent_unittest::GCed, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(
+    pub unsafe fn construct_g_ced_ptr(
         this: *mut Self,
         raw: *mut cross_thread_persistent_unittest::GCed,
         loc: SourceLocation,
@@ -819,11 +808,7 @@ impl BasicPersistent<cross_thread_persistent_unittest::GCed, StrongPersistentPol
 
 impl BasicPersistent<marking_verifier_unittest::GCed, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(
-        this: *mut Self,
-        raw: *mut marking_verifier_unittest::GCed,
-        loc: SourceLocation,
-    ) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut marking_verifier_unittest::GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -847,7 +832,7 @@ impl BasicPersistent<marking_verifier_unittest::GCed, StrongPersistentPolicy> {
 
 impl BasicPersistent<member_unittest::GCed, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(this: *mut Self, raw: *mut member_unittest::GCed, loc: SourceLocation) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut member_unittest::GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -871,11 +856,7 @@ impl BasicPersistent<member_unittest::GCed, StrongPersistentPolicy> {
 
 impl BasicPersistent<prefinalizer_unittest::GCed, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(
-        this: *mut Self,
-        raw: *mut prefinalizer_unittest::GCed,
-        loc: SourceLocation,
-    ) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut prefinalizer_unittest::GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -899,7 +880,7 @@ impl BasicPersistent<prefinalizer_unittest::GCed, StrongPersistentPolicy> {
 
 impl BasicPersistent<member_unittest::GCed, WeakPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(this: *mut Self, raw: *mut member_unittest::GCed, loc: SourceLocation) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut member_unittest::GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -923,7 +904,7 @@ impl BasicPersistent<member_unittest::GCed, WeakPersistentPolicy> {
 
 impl BasicPersistent<marker_unittest::GCed, WeakPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(this: *mut Self, raw: *mut marker_unittest::GCed, loc: SourceLocation) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut marker_unittest::GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -947,11 +928,7 @@ impl BasicPersistent<marker_unittest::GCed, WeakPersistentPolicy> {
 
 impl BasicPersistent<marking_visitor_unittest::GCed, WeakPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(
-        this: *mut Self,
-        raw: *mut marking_visitor_unittest::GCed,
-        loc: SourceLocation,
-    ) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut marking_visitor_unittest::GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -975,7 +952,7 @@ impl BasicPersistent<marking_visitor_unittest::GCed, WeakPersistentPolicy> {
 
 impl BasicPersistent<testing_unittest::GCed, WeakPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(this: *mut Self, raw: *mut testing_unittest::GCed, loc: SourceLocation) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut testing_unittest::GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -997,7 +974,7 @@ impl BasicPersistent<testing_unittest::GCed, WeakPersistentPolicy> {
     }
 }
 
-impl BasicPersistent1GCed {
+impl BasicPersistent<heap_statistics_collector_unittest::GCed<1>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_1(
         this: *mut Self,
@@ -1025,7 +1002,7 @@ impl BasicPersistent1GCed {
     }
 }
 
-impl BasicPersistent240 {
+impl BasicPersistent<sweeper_unittest::GCed<240>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_240(this: *mut Self, raw: *mut sweeper_unittest::GCed<240>, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
@@ -1049,7 +1026,7 @@ impl BasicPersistent240 {
     }
 }
 
-impl BasicPersistent256 {
+impl BasicPersistent<sweeper_unittest::GCed<256>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_256(this: *mut Self, raw: *mut sweeper_unittest::GCed<256>, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
@@ -1073,7 +1050,7 @@ impl BasicPersistent256 {
     }
 }
 
-impl BasicPersistentConcurrentlyTraceable {
+impl BasicPersistent<GCedHolder<ConcurrentlyTraceable>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_concurrently_traceable(
         this: *mut Self,
@@ -1101,7 +1078,7 @@ impl BasicPersistentConcurrentlyTraceable {
     }
 }
 
-impl BasicPersistentGCed {
+impl BasicPersistent<GCedHolder<concurrent_marking_unittest::GCed>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_g_ced(
         this: *mut Self,
@@ -1129,7 +1106,7 @@ impl BasicPersistentGCed {
     }
 }
 
-impl BasicPersistentGCedWithCallback {
+impl BasicPersistent<GCedHolder<GCedWithCallback>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_g_ced_with_callback(
         this: *mut Self,
@@ -1157,7 +1134,7 @@ impl BasicPersistentGCedWithCallback {
     }
 }
 
-impl BasicPersistentMixin {
+impl BasicPersistent<GCedHolder<Mixin>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_mixin(this: *mut Self, raw: *mut GCedHolder<Mixin>, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
@@ -1181,7 +1158,7 @@ impl BasicPersistentMixin {
     }
 }
 
-impl BasicPersistentNotConcurrentlyTraceable {
+impl BasicPersistent<GCedHolder<NotConcurrentlyTraceable>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_not_concurrently_traceable(
         this: *mut Self,
@@ -1299,13 +1276,9 @@ impl BasicPersistent<GCedWithInConstructionCallback, StrongPersistentPolicy> {
     }
 }
 
-impl BasicPersistentLarge {
+impl BasicPersistent<GCedWithInlinedArray<Large>, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_large(
-        this: *mut Self,
-        raw: *mut GCedWithInlinedArray<SimpleGCedVtable<131072>>,
-        loc: SourceLocation,
-    ) {
+    pub unsafe fn construct_large(this: *mut Self, raw: *mut GCedWithInlinedArray<Large>, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -1323,17 +1296,13 @@ impl BasicPersistentLarge {
 
     #[inline]
     pub unsafe fn trace_as_root_large_g_ced_with_inlined_array(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedWithInlinedArray<SimpleGCedVtable<131072>>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace::<GCedWithInlinedArray<Large>>(root_visitor, ptr as *const Self);
     }
 }
 
-impl BasicPersistentSmall {
+impl BasicPersistent<GCedWithInlinedArray<Small>, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_small(
-        this: *mut Self,
-        raw: *mut GCedWithInlinedArray<SimpleGCedVtable<64>>,
-        loc: SourceLocation,
-    ) {
+    pub unsafe fn construct_small(this: *mut Self, raw: *mut GCedWithInlinedArray<Small>, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -1351,7 +1320,7 @@ impl BasicPersistentSmall {
 
     #[inline]
     pub unsafe fn trace_as_root_small_g_ced_with_inlined_array(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedWithInlinedArray<SimpleGCedVtable<64>>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace::<GCedWithInlinedArray<Small>>(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1455,7 +1424,7 @@ impl BasicPersistent<marking_verifier_unittest::Holder, StrongPersistentPolicy> 
     }
 }
 
-impl BasicPersistentMajor {
+impl BasicPersistent<InConstructionWithYoungRef<{ GCType::Major as i32 }>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_major(
         this: *mut Self,
@@ -1472,18 +1441,21 @@ impl BasicPersistentMajor {
             PersistentRegion::allocate_node(
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 this as *mut rt::c_void,
-                Some(Self::trace_as_root_in_construction_with_young_ref),
+                Some(Self::trace_as_root_in_construction_with_young_ref_major),
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn trace_as_root_in_construction_with_young_ref(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+    pub unsafe fn trace_as_root_in_construction_with_young_ref_major(
+        root_visitor: *mut RootVisitor,
+        ptr: *const rt::c_void,
+    ) {
         RootVisitor::trace::<InConstructionWithYoungRef<{ GCType::Major as i32 }>>(root_visitor, ptr as *const Self);
     }
 }
 
-impl BasicPersistentMinor {
+impl BasicPersistent<InConstructionWithYoungRef<{ GCType::Minor as i32 }>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_minor(
         this: *mut Self,
@@ -1500,13 +1472,16 @@ impl BasicPersistentMinor {
             PersistentRegion::allocate_node(
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 this as *mut rt::c_void,
-                Some(Self::trace_as_root_in_construction_with_young_ref),
+                Some(Self::trace_as_root_in_construction_with_young_ref_minor),
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn trace_as_root_in_construction_with_young_ref(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+    pub unsafe fn trace_as_root_in_construction_with_young_ref_minor(
+        root_visitor: *mut RootVisitor,
+        ptr: *const rt::c_void,
+    ) {
         RootVisitor::trace::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>>(root_visitor, ptr as *const Self);
     }
 }
@@ -1771,9 +1746,9 @@ impl BasicPersistent<PointsBack, StrongPersistentPolicy> {
     }
 }
 
-impl BasicPersistent131072Large {
+impl BasicPersistent<Large, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_131072(this: *mut Self, raw: *mut SimpleGCedVtable<131072>, loc: SourceLocation) {
+    pub unsafe fn construct_131072(this: *mut Self, raw: *mut Large, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -1791,11 +1766,11 @@ impl BasicPersistent131072Large {
 
     #[inline]
     pub unsafe fn trace_as_root_large_simple_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<SimpleGCedVtable<131072>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace::<Large>(root_visitor, ptr as *const Self);
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut SimpleGCedVtable<131072>) {
+    pub unsafe fn assign(this: *mut Self, ptr: *mut Large) {
         if Self::is_valid(this) {
             if !ptr.is_null() && ptr != SENTINEL_POINTER.to_large_ptr() {
                 // Simply assign the pointer reusing the existing node.
@@ -1823,9 +1798,9 @@ impl BasicPersistent131072Large {
     }
 }
 
-impl BasicPersistent16 {
+impl BasicPersistent<SimpleGCed<16>, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_16(this: *mut Self, raw: *mut SimpleGCedVtable<16>, loc: SourceLocation) {
+    pub unsafe fn construct_16(this: *mut Self, raw: *mut SimpleGCed<16>, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -1843,11 +1818,11 @@ impl BasicPersistent16 {
 
     #[inline]
     pub unsafe fn trace_as_root_simple_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<SimpleGCedVtable<16>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace::<SimpleGCed<16>>(root_visitor, ptr as *const Self);
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut SimpleGCedVtable<16>) {
+    pub unsafe fn assign(this: *mut Self, ptr: *mut SimpleGCed<16>) {
         if Self::is_valid(this) {
             if !ptr.is_null() && ptr != SENTINEL_POINTER.to_simple_g_ced_ptr() {
                 // Simply assign the pointer reusing the existing node.
@@ -1875,9 +1850,9 @@ impl BasicPersistent16 {
     }
 }
 
-impl BasicPersistent64 {
+impl BasicPersistent<Small, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_64(this: *mut Self, raw: *mut SimpleGCedVtable<64>, loc: SourceLocation) {
+    pub unsafe fn construct_64(this: *mut Self, raw: *mut Small, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -1895,11 +1870,11 @@ impl BasicPersistent64 {
 
     #[inline]
     pub unsafe fn trace_as_root_small_simple_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<SimpleGCedVtable<64>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace::<Small>(root_visitor, ptr as *const Self);
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut SimpleGCedVtable<64>) {
+    pub unsafe fn assign(this: *mut Self, ptr: *mut Small) {
         if Self::is_valid(this) {
             if !ptr.is_null() && ptr != SENTINEL_POINTER.to_small_ptr() {
                 // Simply assign the pointer reusing the existing node.
@@ -2107,11 +2082,7 @@ impl BasicPersistent<ExternalDataWithJSRef, StrongPersistentPolicy> {
 
 impl BasicPersistent<unified_heap_unittest::GCed, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(
-        this: *mut Self,
-        raw: *mut unified_heap_unittest::GCed,
-        loc: SourceLocation,
-    ) {
+    pub unsafe fn construct_g_ced_ptr(this: *mut Self, raw: *mut unified_heap_unittest::GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
         (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
         if !Self::is_valid(this) {
@@ -2135,7 +2106,7 @@ impl BasicPersistent<unified_heap_unittest::GCed, StrongPersistentPolicy> {
 
 impl BasicPersistent<unified_heap_snapshot_unittest::GCed, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_g_ced_ptr_g_ced(
+    pub unsafe fn construct_g_ced_ptr(
         this: *mut Self,
         raw: *mut unified_heap_snapshot_unittest::GCed,
         loc: SourceLocation,
@@ -2294,7 +2265,7 @@ impl BasicPersistent<Wrappable, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut Wrappable) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_wrappable_ptr_wrappable() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_wrappable_ptr() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -2548,7 +2519,7 @@ impl BasicPersistent<Cloner, WeakPersistentPolicy> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut Cloner) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_cloner_ptr_cloner() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_cloner_ptr() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -2583,7 +2554,7 @@ impl BasicPersistent<DestructionCounter, WeakPersistentPolicy> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut DestructionCounter) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_destruction_counter_ptr_destruction_counter() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_destruction_counter_ptr() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -2647,14 +2618,14 @@ impl BasicPersistent<EphemeronHolderForKeyWithCallback, StrongPersistentPolicy> 
     }
 }
 
-impl BasicPersistent131072GCed {
+impl BasicPersistent<heap_page_unittest::GCed<131072>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedVtable<131072>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace::<heap_page_unittest::GCed<131072>>(root_visitor, ptr as *const Self);
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut GCedVtable<131072>) {
+    pub unsafe fn assign(this: *mut Self, ptr: *mut heap_page_unittest::GCed<131072>) {
         if Self::is_valid(this) {
             if !ptr.is_null() && ptr != SENTINEL_POINTER.to_g_ced_ptr_g_ced_g_ced() {
                 // Simply assign the pointer reusing the existing node.
@@ -2682,14 +2653,14 @@ impl BasicPersistent131072GCed {
     }
 }
 
-impl BasicPersistent8 {
+impl BasicPersistent<heap_page_unittest::GCed<8>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedVtable<8>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace::<heap_page_unittest::GCed<8>>(root_visitor, ptr as *const Self);
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut GCedVtable<8>) {
+    pub unsafe fn assign(this: *mut Self, ptr: *mut heap_page_unittest::GCed<8>) {
         if Self::is_valid(this) {
             if !ptr.is_null() && ptr != SENTINEL_POINTER.to_g_ced_ptr_g_ced_g_ced_2() {
                 // Simply assign the pointer reusing the existing node.

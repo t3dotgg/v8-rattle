@@ -4,19 +4,17 @@
 //
 // From src/base/page-allocator.cc, src/base/page-allocator.h
 
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::include::v8_platform;
 use crate::include::v8_platform::{
     PageAllocatorAllocationHint, PageAllocatorPermission, PageAllocatorSharedMemory, PageAllocatorSharedMemoryMapping,
-    SharedMemoryHandle,
 };
-use crate::lib::memory::{
-    UniquePtrSharedMemory, UniquePtrSharedMemoryMapping, UniquePtrSharedMemoryMapping_2, UniquePtrSharedMemory_2,
-    make_unique,
-};
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::memory::{default_delete, make_unique, unique_ptr};
+use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle};
+use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::{check, check_not_null};
 use crate::src::base::platform::platform::{MemoryPermission, OS};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -27,6 +25,10 @@ pub struct PageAllocator {
 }
 
 impl PageAllocator {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PageAllocatorVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         v8_platform::PageAllocator::destroy(this as *mut v8_platform::PageAllocator);
@@ -39,6 +41,7 @@ impl PageAllocator {
     pub unsafe fn commit_page_size(this: *mut Self) -> usize { (*this).commit_page_size }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageAllocatorVtable {
@@ -60,10 +63,16 @@ pub struct PageAllocatorVtable {
     pub decommit_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
     pub seal_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
     pub reserve_for_shared_memory_mapping: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
-    pub allocate_shared_pages: unsafe fn(*mut PageAllocator, usize, *const rt::c_void) -> UniquePtrSharedMemory,
+    pub allocate_shared_pages:
+        unsafe fn(
+            *mut PageAllocator,
+            usize,
+            *const rt::c_void,
+        ) -> unique_ptr<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>>,
     pub can_allocate_shared_pages: unsafe fn(*mut PageAllocator) -> bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -78,14 +87,14 @@ pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> 
         set_random_mmap_seed: PageAllocator::set_random_mmap_seed,
         get_random_mmap_addr: PageAllocator::get_random_mmap_addr,
         allocate_pages: |p0, p1, p2, p3, p4| unsafe {
-            PageAllocator::allocate_pages(p0, p1, p2, p3, PageAllocatorPermission::permission(p4))
+            PageAllocator::allocate_pages(p0, p1, p2, p3, PageAllocatorPermission::from_raw(p4))
         },
         allocate_pages_2: |p0, p1, p2, p3, p4| unsafe {
-            v8_platform::PageAllocator::allocate_pages(
+            v8_platform::PageAllocator::allocate_pages_usize(
                 p0 as *mut v8_platform::PageAllocator,
                 p1,
                 p2,
-                PageAllocatorPermission::permission(p3),
+                PageAllocatorPermission::from_raw(p3),
                 p4,
             )
         },
@@ -95,16 +104,16 @@ pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> 
                 p1,
                 p2,
                 p3,
-                PageAllocatorPermission::permission(p4),
+                PageAllocatorPermission::from_raw(p4),
             )
         },
         free_pages: PageAllocator::free_pages,
         release_pages: PageAllocator::release_pages,
         set_permissions: |p0, p1, p2, p3| unsafe {
-            PageAllocator::set_permissions(p0, p1, p2, PageAllocatorPermission::permission(p3))
+            PageAllocator::set_permissions(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
         },
         recommit_pages: |p0, p1, p2, p3| unsafe {
-            PageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::permission(p3))
+            PageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
         },
         discard_system_pages: PageAllocator::discard_system_pages,
         decommit_pages: PageAllocator::decommit_pages,
@@ -116,6 +125,9 @@ pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> 
         can_allocate_shared_pages: PageAllocator::can_allocate_shared_pages,
     },
 },));
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(PageAllocator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 const _: () = assert!(
     PageAllocatorPermission::NoAccess as i32 == MemoryPermission::NoAccess as i32,
@@ -145,16 +157,13 @@ const _: () = assert!(
 impl PageAllocator {
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut v8_platform::PageAllocator) = v8_platform::PageAllocator::new();
-        (*this).base.vptr = &raw const PAGE_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PAGE_ALLOCATOR_VTABLE);
         (*this).allocate_page_size = OS::allocate_page_size();
         (*this).commit_page_size = OS::commit_page_size();
     }
 }
 
-impl Construct for PageAllocator {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { PageAllocator::construct(this) }
-}
+rt::forward!(PageAllocator as Construct: construct(this: *mut Self) = Self::construct);
 
 impl PageAllocator {
     pub unsafe fn set_random_mmap_seed(this: *mut Self, seed: isize) { OS::set_random_mmap_seed(seed); }
@@ -178,8 +187,8 @@ impl PageAllocator {
             hint,
             size,
             alignment,
-            MemoryPermission::memory_permission(access as i32),
-            optional::<SharedMemoryHandle>::from_nullopt_t(NULLOPT),
+            MemoryPermission::from_raw(access as i32),
+            PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT),
         )
     }
 }
@@ -197,13 +206,18 @@ impl SharedMemoryMapping {
     #[inline]
     pub unsafe fn new(page_allocator: *mut PageAllocator, ptr: *mut rt::c_void, size: usize) -> Self {
         let mut this = Self { base: PageAllocatorSharedMemoryMapping::new(), page_allocator, ptr, size };
-        this.base.vptr = &raw const SHARED_MEMORY_MAPPING_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SHARED_MEMORY_MAPPING_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SharedMemoryMappingVtable)).delete)(this) }
+
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const SHARED_MEMORY_MAPPING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SHARED_MEMORY_MAPPING_VTABLE);
         PageAllocator::free_pages((*this).page_allocator, (*this).ptr, (*this).size);
         PageAllocatorSharedMemoryMapping::destroy(this as *mut PageAllocatorSharedMemoryMapping);
     }
@@ -212,6 +226,7 @@ impl SharedMemoryMapping {
     pub unsafe fn get_memory(this: *const Self) -> *mut rt::c_void { (*this).ptr }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedMemoryMappingVtable {
@@ -220,6 +235,7 @@ pub struct SharedMemoryMappingVtable {
     pub get_memory: unsafe fn(*const SharedMemoryMapping) -> *mut rt::c_void,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(rt::VTable<SharedMemoryMappingVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -234,6 +250,9 @@ pub static SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(rt::VTable<SharedMemoryMappi
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(SharedMemoryMapping as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedMemory {
@@ -247,7 +266,7 @@ impl SharedMemory {
     #[inline]
     pub unsafe fn new(allocator: *mut PageAllocator, memory: *mut rt::c_void, size: usize) -> Self {
         let mut this = Self { base: PageAllocatorSharedMemory::new(), allocator, ptr: memory, size };
-        this.base.vptr = &raw const SHARED_MEMORY_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SHARED_MEMORY_VTABLE);
         this
     }
 
@@ -258,39 +277,47 @@ impl SharedMemory {
     pub unsafe fn get_size(this: *const Self) -> usize { (*this).size }
 
     #[inline]
-    pub unsafe fn remap_to(this: *const Self, new_address: *mut rt::c_void) -> UniquePtrSharedMemoryMapping {
+    pub unsafe fn remap_to(
+        this: *const Self,
+        new_address: *mut rt::c_void,
+    ) -> unique_ptr<PageAllocatorSharedMemoryMapping, default_delete<PageAllocatorSharedMemoryMapping>> {
         if !PageAllocator::remap_shared((*this).allocator, (*this).ptr, new_address, (*this).size).is_null() {
-            UniquePtrSharedMemoryMapping::from_unique_ptr::<UniquePtrSharedMemoryMapping_2, SharedMemoryMapping>(
-                &mut rt::scoped(make_unique::<SharedMemoryMapping>(SharedMemoryMapping::new(
-                    (*this).allocator,
-                    new_address,
-                    (*this).size,
-                )))
-                .0,
-            )
+            unique_ptr::<PageAllocatorSharedMemoryMapping, default_delete<PageAllocatorSharedMemoryMapping>>::from_unique_ptr::<unique_ptr<SharedMemoryMapping, default_delete<SharedMemoryMapping>>, SharedMemoryMapping>(&mut rt::scoped(make_unique::<SharedMemoryMapping, unique_ptr<SharedMemoryMapping, default_delete<SharedMemoryMapping>>>(SharedMemoryMapping::new((*this).allocator, new_address, (*this).size))).0)
         } else {
-            UniquePtrSharedMemoryMapping::new()
+            unique_ptr::<PageAllocatorSharedMemoryMapping, default_delete<PageAllocatorSharedMemoryMapping>>::new()
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SharedMemoryVtable)).delete)(this) }
+
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const SHARED_MEMORY_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SHARED_MEMORY_VTABLE);
         PageAllocator::free_pages((*this).allocator, (*this).ptr, (*this).size);
         PageAllocatorSharedMemory::destroy(this as *mut PageAllocatorSharedMemory);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedMemoryVtable {
     pub destroy: unsafe fn(*mut SharedMemory),
     pub delete: unsafe fn(*mut SharedMemory),
-    pub remap_to: unsafe fn(*const SharedMemory, *mut rt::c_void) -> UniquePtrSharedMemoryMapping,
+    pub remap_to:
+        unsafe fn(
+            *const SharedMemory,
+            *mut rt::c_void,
+        )
+            -> unique_ptr<PageAllocatorSharedMemoryMapping, default_delete<PageAllocatorSharedMemoryMapping>>,
     pub get_memory: unsafe fn(*const SharedMemory) -> *mut rt::c_void,
     pub get_size: unsafe fn(*const SharedMemory) -> usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static SHARED_MEMORY_VTABLE: rt::Const<(rt::VTable<SharedMemoryVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -306,6 +333,9 @@ pub static SHARED_MEMORY_VTABLE: rt::Const<(rt::VTable<SharedMemoryVtable>,)> = 
     },
 },));
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(SharedMemory as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl PageAllocator {
     pub unsafe fn can_allocate_shared_pages(this: *mut Self) -> bool { true }
 
@@ -313,17 +343,17 @@ impl PageAllocator {
         this: *mut Self,
         size: usize,
         original_address: *const rt::c_void,
-    ) -> UniquePtrSharedMemory {
+    ) -> unique_ptr<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>> {
         let ptr = OS::allocate_shared(size, MemoryPermission::ReadWrite);
         check_not_null!(ptr, c"(ptr) != nullptr");
         rt::memcpy(ptr, original_address, size);
         let success = OS::set_permissions(ptr, size, MemoryPermission::ReadWrite);
         check!(success, c"success");
-        rt::scoped!(
-            UniquePtrSharedMemory_2,
-            shared_memory = make_unique::<SharedMemory>(SharedMemory::new(this, ptr, size))
-        );
-        UniquePtrSharedMemory::from_unique_ptr::<UniquePtrSharedMemory_2, SharedMemory>(&raw mut shared_memory)
+        rt::scoped!(unique_ptr<SharedMemory, default_delete<SharedMemory>>, shared_memory = make_unique::<SharedMemory, unique_ptr<SharedMemory, default_delete<SharedMemory>>>(SharedMemory::new(this, ptr, size)));
+        unique_ptr::<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>>::from_unique_ptr::<
+            unique_ptr<SharedMemory, default_delete<SharedMemory>>,
+            SharedMemory,
+        >(&raw mut shared_memory)
     }
 
     pub unsafe fn remap_shared(
@@ -351,7 +381,7 @@ impl PageAllocator {
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
-        OS::set_permissions(address, size, MemoryPermission::memory_permission(access as i32))
+        OS::set_permissions(address, size, MemoryPermission::from_raw(access as i32))
     }
 
     pub unsafe fn recommit_pages(
@@ -360,7 +390,7 @@ impl PageAllocator {
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
-        OS::recommit_pages(address, size, MemoryPermission::memory_permission(access as i32))
+        OS::recommit_pages(address, size, MemoryPermission::from_raw(access as i32))
     }
 
     pub unsafe fn discard_system_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
@@ -375,3 +405,9 @@ impl PageAllocator {
         OS::seal_pages(address, size)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/base/page_allocator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -4,10 +4,9 @@
 //
 // From include/cppgc/platform.h
 
-use crate::include::v8_platform::{PageAllocator, TaskPriority, TaskRunner, TracingController};
-use crate::lib::memory::{UniquePtrJobHandle, UniquePtrJobTask, shared_ptr};
+use crate::include::v8_platform::{JobHandle, JobTask, PageAllocator, TaskPriority, TaskRunner, TracingController};
+use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 
-/// *
 /// Interface for observing object-level allocations and deallocations in cppgc.
 ///
 /// Implementations of these methods must not allocate on the managed heap(s)
@@ -20,12 +19,17 @@ pub struct AllocationSampler {
 
 impl AllocationSampler {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const ALLOCATION_SAMPLER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(ALLOCATION_SAMPLER_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_get_sample_interval(this: *const Self) -> usize {
+        ((**(this as *const *const AllocationSamplerVtable)).get_sample_interval)(this)
+    }
+
     /// Returns the desired sampling interval in bytes. Embedders must return a
     /// non-zero value to activate periodic sampling. Must not allocate on the
     /// managed heap(s) (C++ or JS) or otherwise call back into V8.
@@ -33,8 +37,49 @@ impl AllocationSampler {
     /// \returns the configured mean sampling interval in bytes, or 0 if unset.
     #[inline]
     pub unsafe fn get_sample_interval(this: *const Self) -> usize { 0 }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Invoked when an object or memory chunk is allocated. Must not allocate on
+    /// the managed heap(s) (C++ or JS) or otherwise call back into V8.
+    ///
+    /// \param address Pointer to the allocated memory.
+    /// \param size Total size of the allocation in bytes (including object
+    /// header).
+    /// \returns true if this allocation was selected as a sample and should be
+    /// tracked for deallocation, false otherwise.
+    #[inline(always)]
+    pub unsafe fn on_allocated(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
+        ((**(this as *const *const AllocationSamplerVtable)).on_allocated)(this, address, size)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Invoked when an allocated object or memory chunk is freed/reclaimed. Must
+    /// not allocate on the managed heap(s) (C++ or JS) or otherwise call back into
+    /// V8.
+    ///
+    /// \param address Pointer to the allocated memory.
+    #[inline(always)]
+    pub unsafe fn on_freed(this: *mut Self, address: *mut rt::c_void) {
+        ((**(this as *const *const AllocationSamplerVtable)).on_freed)(this, address)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Invoked when a sampled object is moved to a new location. Must not allocate
+    /// on the managed heap(s) (C++ or JS) or otherwise call back into V8.
+    ///
+    /// \param from Pointer to the old memory location.
+    /// \param to Pointer to the new memory location.
+    /// \param size Total size of the allocation in bytes (including object
+    /// header).
+    /// \returns true if the moved allocation was selected as a sample and should
+    /// be tracked for deallocation, false otherwise.
+    #[inline(always)]
+    pub unsafe fn on_move(this: *mut Self, from: *mut rt::c_void, to: *mut rt::c_void, size: usize) -> bool {
+        ((**(this as *const *const AllocationSamplerVtable)).on_move)(this, from, to, size)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationSamplerVtable {
@@ -46,6 +91,7 @@ pub struct AllocationSamplerVtable {
     pub on_move: unsafe fn(*mut AllocationSampler, *mut rt::c_void, *mut rt::c_void, usize) -> bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ALLOCATION_SAMPLER_VTABLE: rt::Const<(rt::VTable<AllocationSamplerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -63,7 +109,6 @@ pub static ALLOCATION_SAMPLER_VTABLE: rt::Const<(rt::VTable<AllocationSamplerVta
         },
     },));
 
-/// *
 /// Platform interface used by Heap. Contains allocators and executors.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -73,22 +118,33 @@ pub struct Platform {
 
 impl Platform {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const PLATFORM_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PLATFORM_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// \returns the allocator used by cppgc to allocate its heap and various
+    /// support structures. Returning nullptr results in using the `PageAllocator`
+    /// provided by `cppgc::initialize_process()` instead.
+    #[inline(always)]
+    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator {
+        ((**(this as *const *const PlatformVtable)).get_page_allocator)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Foreground task runner that should be used by a Heap.
     #[inline]
     pub unsafe fn get_foreground_task_runner(this: *mut Self) -> shared_ptr<TaskRunner> {
-        ((**(this as *const *const PlatformVtable)).get_foreground_task_runner_2)(
-            this,
-            TaskPriority::UserBlocking as u8,
-        )
+        Self::dyn_get_foreground_task_runner(this, TaskPriority::UserBlocking)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_get_foreground_task_runner(this: *mut Self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
+        ((**(this as *const *const PlatformVtable)).get_foreground_task_runner_2)(this, priority as u8)
+    }
+
     /// Returns a TaskRunner with a specific |priority| which can be used to post a
     /// task on the foreground thread.
     #[inline]
@@ -99,7 +155,16 @@ impl Platform {
         <shared_ptr<TaskRunner>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_post_job(
+        this: *mut Self,
+        priority: TaskPriority,
+        job_task: unique_ptr<JobTask, default_delete<JobTask>>,
+    ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
+        ((**(this as *const *const PlatformVtable)).post_job)(this, priority as u8, rt::same_bytes(job_task))
+    }
+
     /// Posts `job_task` to run in parallel. Returns a `JobHandle` associated with
     /// the `Job`, which can be joined or canceled.
     /// This avoids degenerate cases:
@@ -161,13 +226,14 @@ impl Platform {
     pub unsafe fn post_job(
         this: *mut Self,
         priority: TaskPriority,
-        mut job_task: UniquePtrJobTask,
-    ) -> UniquePtrJobHandle {
+        mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
+    ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
-        UniquePtrJobHandle::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformVtable {
@@ -177,10 +243,11 @@ pub struct PlatformVtable {
     pub monotonically_increasing_time: unsafe fn(*mut Platform) -> f64,
     pub get_foreground_task_runner: unsafe fn(*mut Platform) -> shared_ptr<TaskRunner>,
     pub get_foreground_task_runner_2: unsafe fn(*mut Platform, u8) -> shared_ptr<TaskRunner>,
-    pub post_job: unsafe fn(*mut Platform, u8, usize) -> UniquePtrJobHandle,
+    pub post_job: unsafe fn(*mut Platform, u8, usize) -> unique_ptr<JobHandle, default_delete<JobHandle>>,
     pub get_tracing_controller: unsafe fn(*mut Platform) -> *mut TracingController,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -194,9 +261,15 @@ pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const
         monotonically_increasing_time: |p0| rt::pure_virtual(),
         get_foreground_task_runner: Platform::get_foreground_task_runner,
         get_foreground_task_runner_2: |p0, p1| unsafe {
-            Platform::get_foreground_task_runner_with_priority(p0, TaskPriority::task_priority(p1))
+            Platform::get_foreground_task_runner_with_priority(p0, TaskPriority::from_raw(p1))
         },
-        post_job: |p0, p1, p2| unsafe { Platform::post_job(p0, TaskPriority::task_priority(p1), rt::same_bytes(p2)) },
+        post_job: |p0, p1, p2| unsafe { Platform::post_job(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2)) },
         get_tracing_controller: Platform::get_tracing_controller,
     },
 },));
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/cppgc/platform.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

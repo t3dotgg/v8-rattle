@@ -6,12 +6,11 @@
 
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_31, BIT_FIELD_SHIFT_7, BIT_FIELD_SIZE_1, BIT_FIELD_SIZE_2,
-    BIT_FIELD_SIZE_3, BIT_FIELD_SIZE_8, BitFieldI32_31_2, BitFieldI32_61, BitFieldPropertyConstness1, BitFieldU32_0_1,
-    BitFieldU32_13_8, BitFieldU32_7_1, BitSetComputerBool, BitSetComputerU8,
+    BIT_FIELD_SIZE_3, BIT_FIELD_SIZE_8, BitField, BitSetComputer,
 };
 use crate::src::objects::property_details::PropertyConstness;
 
-impl BitFieldI32_61 {
+impl BitField<i32, 61, 3, usize> {
     /// A type U mask of bit field.  To use all bits of a type U of x bits
     /// in a bitfield without compiler warnings we have to compute 2^x
     /// without using a shift count of x in the computation.
@@ -24,7 +23,7 @@ impl BitFieldI32_61 {
     pub const MAX: usize = Self::NUM_VALUES - 1;
 }
 
-impl BitFieldI32_31_2 {
+impl BitField<i32, 31, 2, usize> {
     pub const MASK_I32: usize = (1 << BIT_FIELD_SHIFT_31 << BIT_FIELD_SIZE_2) - (1 << BIT_FIELD_SHIFT_31);
 
     pub const NUM_VALUES: usize = 1 << BIT_FIELD_SIZE_2;
@@ -32,7 +31,7 @@ impl BitFieldI32_31_2 {
     pub const MAX: usize = Self::NUM_VALUES - 1;
 }
 
-impl BitFieldU32_0_1 {
+impl BitField<u32, 0, 1, u32> {
     pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_0 << BIT_FIELD_SIZE_1) - (1 << BIT_FIELD_SHIFT_0);
 
     pub const NUM_VALUES: u32 = 1 << BIT_FIELD_SIZE_1;
@@ -40,7 +39,7 @@ impl BitFieldU32_0_1 {
     pub const MAX: u32 = Self::NUM_VALUES - 1;
 }
 
-impl BitFieldU32_13_8 {
+impl BitField<u32, 13, 8, u32> {
     pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_13 << BIT_FIELD_SIZE_8) - (1 << BIT_FIELD_SHIFT_13);
 
     pub const NUM_VALUES: u32 = 1 << BIT_FIELD_SIZE_8;
@@ -48,7 +47,7 @@ impl BitFieldU32_13_8 {
     pub const MAX: u32 = Self::NUM_VALUES - 1;
 }
 
-impl BitFieldU32_7_1 {
+impl BitField<u32, 7, 1, u32> {
     pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_7 << BIT_FIELD_SIZE_1) - (1 << BIT_FIELD_SHIFT_7);
 
     pub const NUM_VALUES: u32 = 1 << BIT_FIELD_SIZE_1;
@@ -56,15 +55,15 @@ impl BitFieldU32_7_1 {
     pub const MAX: u32 = Self::NUM_VALUES - 1;
 }
 
-impl BitFieldPropertyConstness1 {
+impl BitField<PropertyConstness, 1, 1> {
     /// Returns a type U with the bit field value updated.
     #[inline]
-    pub unsafe fn update_property_constness(previous: u32, value: PropertyConstness) -> u32 {
-        (previous & !Self::MASK_PROPERTY_CONSTNESS) | Self::encode_property_constness(value)
+    pub unsafe fn update_1(previous: u32, value: PropertyConstness) -> u32 {
+        (previous & !Self::MASK_PROPERTY_CONSTNESS) | Self::encode(value)
     }
 }
 
-impl BitSetComputerBool {
+impl BitSetComputer<bool, 1, 31, u32> {
     pub const ITEMS_PER_WORD: i32 = 31 / 1;
 
     pub const MASK: i32 = (1 << 1) - 1;
@@ -88,7 +87,7 @@ impl BitSetComputerBool {
     pub unsafe fn shift_bool(item: i32) -> i32 { item % Self::ITEMS_PER_WORD }
 }
 
-impl BitSetComputerU8 {
+impl BitSetComputer<u8, 2, 8, u8> {
     pub const ITEMS_PER_WORD: i32 = 8 / 2;
 
     pub const MASK: i32 = (1 << 2) - 1;

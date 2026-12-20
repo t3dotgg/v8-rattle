@@ -4,27 +4,26 @@
 //
 // From src/wasm/function-body-decoder.cc, src/wasm/function-body-decoder.h
 
-use crate::src::base::iterator::iterator_range;
 use crate::src::codegen::cpu_features::CpuFeatures;
-use crate::src::codegen::signature::{FixedSizeSignature0, Signature};
+use crate::src::codegen::signature::{FixedSizeSignature0, FunctionSig};
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::wasm::decoder::{Decoder, DecoderNoName, FullValidationTag, NoValidationTag};
-use crate::src::wasm::function_body_decoder_impl::{
-    Construct_2, DecodeLocals, DecodingMode, WasmDecoder, WasmFullDecoderEmptyInterface,
-};
+use crate::src::wasm::function_body_decoder_impl::{DecodingMode, EmptyInterface, WasmDecoder, WasmFullDecoder};
 use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
-use crate::src::wasm::wasm_result::Result;
+use crate::src::wasm::wasm_result::VoidResult;
 use crate::src::zone::zone::Zone;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::iterator::iterator_range;
 
 /// A wrapper around the signature and bytes of a function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionBody {
     /// function signature
-    pub sig: *const Signature<ValueType>,
+    pub sig: *const FunctionSig,
     /// offset in the module bytes, for error reporting
     pub offset: u32,
     /// start of the function body
@@ -35,7 +34,7 @@ pub struct FunctionBody {
 
 impl FunctionBody {
     #[inline]
-    pub unsafe fn new(sig: *const Signature<ValueType>, offset: u32, start: *const u8, end: *const u8) -> Self {
+    pub unsafe fn new(sig: *const FunctionSig, offset: u32, start: *const u8, end: *const u8) -> Self {
         Self { sig, offset, start, end }
     }
 }
@@ -200,6 +199,24 @@ pub static BYTECODE_ITERATOR_VTABLE: rt::Const<(rt::VTable<BytecodeIteratorVtabl
     },
 },));
 
+pub trait Construct: Sized {
+    unsafe fn construct(
+        this: *mut Self,
+        zone: *mut Zone,
+        module: *const WasmModule,
+        enabled: WasmEnabledFeatures,
+        detected: *mut WasmDetectedFeatures,
+        sig: *const FunctionSig,
+        start: *const u8,
+        end: *const u8,
+        buffer_offset: u32,
+    );
+}
+
+pub trait DecodeLocals: Sized {
+    unsafe fn decode_locals(this: *mut Self, pc: *const u8) -> u32;
+}
+
 pub unsafe fn decode_local_decls_wasm_module<ValidationTag: Copy, const N: bool>(
     enabled: WasmEnabledFeatures,
     decls: *mut BodyLocalDecls,
@@ -209,11 +226,11 @@ pub unsafe fn decode_local_decls_wasm_module<ValidationTag: Copy, const N: bool>
     zone: *mut Zone,
 ) -> bool
 where
-    WasmDecoder<ValidationTag, { DecodingMode::FunctionBody as u32 }>: rt::Destroy + Construct_2 + DecodeLocals,
-    ValidationTag: KNoSig,
+    WasmDecoder<ValidationTag, { DecodingMode::FunctionBody as u32 }>: rt::Destroy + Construct + DecodeLocals,
+    ValidationTag: NoSig,
 {
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    rt::object!(WasmDecoder<ValidationTag, { DecodingMode::FunctionBody as u32 }>, decoder = <WasmDecoder<ValidationTag, { DecodingMode::FunctionBody as u32 }> as Construct_2>::construct(zone, module, enabled, &raw mut unused_detected_features, <ValidationTag as KNoSig>::value().p() as *const Signature<ValueType>, start, end, 0));
+    rt::object!(WasmDecoder<ValidationTag, { DecodingMode::FunctionBody as u32 }>, decoder = <WasmDecoder<ValidationTag, { DecodingMode::FunctionBody as u32 }> as Construct>::construct(zone, module, enabled, &raw mut unused_detected_features, <ValidationTag as NoSig>::value().p() as *const FunctionSig, start, end, 0));
     (*decls).encoded_size =
         <WasmDecoder<ValidationTag, { DecodingMode::FunctionBody as u32 }> as DecodeLocals>::decode_locals(
             decoder,
@@ -228,21 +245,14 @@ where
     true
 }
 
-pub static NO_SIG: rt::Const<FixedSizeSignature0<ValueType>> = rt::Const::new(rt::zeroed());
-
-pub trait KNoSig: Sized {
+pub trait NoSig: Sized {
     unsafe fn value() -> &'static rt::Const<FixedSizeSignature0<ValueType>>;
 }
 
-impl KNoSig for FullValidationTag {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<FixedSizeSignature0<ValueType>> { &NO_SIG }
-}
+pub static NO_SIG: rt::Const<FixedSizeSignature0<ValueType>> = rt::Const::new(rt::zeroed());
 
-impl KNoSig for NoValidationTag {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<FixedSizeSignature0<ValueType>> { &NO_SIG }
-}
+rt::forward!(FullValidationTag as NoSig: value() -> &'static rt::Const<FixedSizeSignature0<ValueType>> = &NO_SIG);
+rt::forward!(NoValidationTag as NoSig: value() -> &'static rt::Const<FixedSizeSignature0<ValueType>> = &NO_SIG);
 
 pub unsafe fn decode_local_decls(
     enabled: WasmEnabledFeatures,
@@ -273,8 +283,8 @@ pub unsafe fn validate_and_decode_local_decls_for_testing(
 impl BytecodeIterator {
     /// Create a new {BytecodeIterator}, starting after the locals declarations.
     pub unsafe fn construct(this: *mut Self, start: *const u8, end: *const u8) {
-        Decoder::construct_with_start(this as *mut Decoder, start, end, 0);
-        (*this).base.vptr = &raw const BYTECODE_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut Decoder) = Decoder::with_start(start, end, 0);
+        (*this).base.vptr = rt::table!(BYTECODE_ITERATOR_VTABLE);
     }
 
     /// Create a new {BytecodeIterator}, starting with locals declarations.
@@ -285,8 +295,8 @@ impl BytecodeIterator {
         decls: *mut BodyLocalDecls,
         zone: *mut Zone,
     ) {
-        Decoder::construct_with_start(this as *mut Decoder, start, end, 0);
-        (*this).base.vptr = &raw const BYTECODE_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut Decoder) = Decoder::with_start(start, end, 0);
+        (*this).base.vptr = rt::table!(BYTECODE_ITERATOR_VTABLE);
         decode_local_decls(WasmEnabledFeatures::all(), decls, start, end, zone);
         (*this).base.pc = (*this).base.pc.offset((*decls).encoded_size as isize);
         if (*this).base.pc > (*this).base.end {
@@ -296,15 +306,15 @@ impl BytecodeIterator {
 }
 
 pub unsafe fn validate_function_body(
-    ret: *mut Result<*mut rt::c_void>,
+    ret: *mut VoidResult,
     zone: *mut Zone,
     enabled: WasmEnabledFeatures,
     module: *const WasmModule,
     detected: *mut WasmDetectedFeatures,
     body: *const FunctionBody,
 ) {
-    rt::object!(decoder = WasmFullDecoderEmptyInterface::construct_zone(zone, module, enabled, detected, body));
-    WasmFullDecoderEmptyInterface::decode_2(decoder);
+    rt::object!(WasmFullDecoder<FullValidationTag, EmptyInterface, { DecodingMode::FunctionBody as u32 }>, decoder = <WasmFullDecoder<FullValidationTag, EmptyInterface, { DecodingMode::FunctionBody as u32 }>>::construct(zone, module, enabled, detected, body));
+    <WasmFullDecoder<FullValidationTag, EmptyInterface, { DecodingMode::FunctionBody as u32 }>>::decode(decoder);
     Decoder::to_result::<*mut rt::c_void>(ret, decoder as *mut Decoder, &mut std::ptr::null_mut::<rt::c_void>());
 }
 
@@ -312,9 +322,9 @@ pub unsafe fn opcode_length(pc: *const u8, end: *const u8) -> u32 {
     let mut unused_detected_features = WasmDetectedFeatures::new();
     let no_zone: *mut Zone = std::ptr::null_mut::<Zone>();
     let no_module: *mut WasmModule = std::ptr::null_mut::<WasmModule>();
-    let no_sig: *mut Signature<ValueType> = std::ptr::null_mut::<Signature<ValueType>>();
+    let no_sig: *mut FunctionSig = std::ptr::null_mut::<FunctionSig>();
     rt::object!(
-        decoder = WasmDecoder::<NoValidationTag, { DecodingMode::FunctionBody as u32 }>::construct(
+        decoder = WasmDecoder::<NoValidationTag, { DecodingMode::FunctionBody as u32 }>::construct_no_validation_tag(
             no_zone,
             no_module,
             WasmEnabledFeatures::all(),
@@ -340,18 +350,7 @@ pub unsafe fn analyze_loop_assignment_for_testing(
     let no_features = WasmEnabledFeatures::none();
     let mut unused_detected_features = WasmDetectedFeatures::new();
     // TODO(14616): Extend this to shared functions.
-    rt::object!(
-        decoder = WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::construct(
-            zone,
-            std::ptr::null::<WasmModule>(),
-            no_features,
-            &raw mut unused_detected_features,
-            std::ptr::null::<Signature<ValueType>>(),
-            start,
-            end,
-            0
-        )
-    );
+    rt::object!(decoder = WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::construct_full_validation_tag_function_body(zone, std::ptr::null::<WasmModule>(), no_features, &raw mut unused_detected_features, std::ptr::null::<FunctionSig>(), start, end, 0));
     WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::analyze_loop_assignment::<
         { FullValidationTag::VALIDATE },
     >(decoder, start, num_locals, zone, loop_is_innermost)

@@ -174,11 +174,18 @@ pub struct Change {
     code: [u8; 24],
     len: u8,
     relocation: Option<Relocation>,
+    /// Where the instruction itself is in the new bytes, if it stays.
+    inner: Option<u8>,
 }
 
 impl Change {
     pub fn none(at: u32) -> Change {
-        Change { at, code: [0; 24], len: 0, relocation: None }
+        Change { at, code: [0; 24], len: 0, relocation: None, inner: None }
+    }
+
+    /// The instruction `own` with others before it and after it.
+    pub fn around(at: u32, before: &[u8], own: &[u8], after: &[u8]) -> Change {
+        Change { inner: Some(before.len() as u8), ..Change::new(at, &[before, own, after].concat(), None) }
     }
 
     pub fn new(at: u32, code: &[u8], relocation: Option<Relocation>) -> Change {
@@ -661,17 +668,19 @@ impl<'a> Function<'a> {
                     }
                     None => code.extend_from_slice(&self.code[at as usize..end as usize]),
                 }
+                // Where the instruction starts now, if it is still there.
+                let own = change.map_or(Some(start), |it| Some(start + it.inner? as u32));
                 while row < self.relocations.len() && self.relocations[row].offset < end {
                     let it = self.relocations[row];
-                    if change.is_none() {
-                        relocations.push(Relocation { offset: start + it.offset - at, ..it });
+                    if let Some(own) = own {
+                        relocations.push(Relocation { offset: own + it.offset - at, ..it });
                     }
                     row += 1;
                 }
                 while other < self.references.len() && self.references[other].at < end {
                     let it = self.references[other];
-                    if change.is_none() {
-                        references.push(Reference { at: start + it.at - at, from: code.len() as u32, ..it });
+                    if let Some(own) = own {
+                        references.push(Reference { at: own + it.at - at, from: own + end - at, ..it });
                     } else {
                         // Only what goes may have been a distance within the function.
                         assert!(code.len() as u32 == start);
@@ -745,6 +754,10 @@ impl<'a> Function<'a> {
             if it & COPY == 0 {
                 self.blocks[number as usize].is_turned = it & TURNED != 0;
                 plain.push(number);
+                continue;
+            }
+            if matches!(self.blocks[*plain.last().unwrap() as usize].next, Next::Stops) {
+                // It has become a jump to another function (last.rs), and that was the end of this one.
                 continue;
             }
             let copy = self.blocks.len() as u32;

@@ -56,7 +56,6 @@
 //
 // From test/cctest/profiler-extension.cc, test/cctest/profiler-extension.h
 
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_fast_api_calls::CFunction;
@@ -68,8 +67,10 @@ use crate::include::v8_primitive::String;
 use crate::include::v8_profiler::{CpuProfile, CpuProfiler};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
+use crate::lib::memory::Delete;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::src::api::api::validate_callback_info_value;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::{check, unreachable};
 use crate::src::profiler::cpu_profiler;
 use crate::test_::cctest::cctest::v8_str_isolate;
@@ -81,9 +82,16 @@ pub struct ProfilerExtension {
 }
 
 impl ProfilerExtension {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ProfilerExtensionVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+}
 
+rt::forward!(ProfilerExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ProfilerExtension {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Extension::construct(
@@ -94,7 +102,7 @@ impl ProfilerExtension {
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).base.vptr = &raw const PROFILER_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PROFILER_EXTENSION_VTABLE);
     }
 
     #[inline]
@@ -130,10 +138,7 @@ pub static PROFILER_EXTENSION_VTABLE: rt::Const<(rt::VTable<ProfilerExtensionVta
         },
     },));
 
-impl Construct for ProfilerExtension {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { ProfilerExtension::construct(this) }
-}
+rt::forward!(ProfilerExtension as Construct: construct(this: *mut Self) = Self::construct);
 
 pub static PROFILER_EXTENSION_PROFILER: rt::Global<*mut CpuProfiler> =
     rt::Global::new(std::ptr::null_mut::<CpuProfiler>());

@@ -6,8 +6,8 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::include::v8_internal::{EXTERNAL_STRING_RESOURCE_DATA_TAG, HEAP_OBJECT_TAG, TagRange};
-use crate::lib::array::{Array0, Array0_2, array};
+use crate::include::v8_internal::{CppHeapPointerTagRange, EXTERNAL_STRING_RESOURCE_DATA_TAG, HEAP_OBJECT_TAG};
+use crate::lib::array::{array, array_0, array_0_2};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::bit_cast;
@@ -124,7 +124,7 @@ impl WasmGCLowering {
         source_position_table: *mut SourcePositionTable,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const WASM_GC_LOWERING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WASM_GC_LOWERING_VTABLE);
         (*this).null_check_strategy = if is_trap_handler_enabled() && !disable_trap_handler {
             NullCheckStrategy::TrapHandler
         } else {
@@ -319,13 +319,13 @@ impl WasmGCLowering {
         AdvancedReducer::replace_with_value(
             this as *mut AdvancedReducer,
             node,
-            <GraphAssemblerLabel<1>>::phi_at_2(&raw mut end_label, 0),
+            <GraphAssemblerLabel<1>>::phi_at(&raw mut end_label, 0),
             GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
             GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
         );
         Node::kill(node);
         // Meaningless argument.
-        AdvancedReducer::replace(<GraphAssemblerLabel<1>>::phi_at_2(&raw mut end_label, 0))
+        AdvancedReducer::replace(<GraphAssemblerLabel<1>>::phi_at(&raw mut end_label, 0))
     }
 
     pub unsafe fn reduce_wasm_type_check_abstract(this: *mut Self, node: *mut Node) -> Reduction {
@@ -449,7 +449,7 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm.base,
                 &raw mut end_label,
             );
-            result = <GraphAssemblerLabel<1>>::phi_at_2(&raw mut end_label, 0);
+            result = <GraphAssemblerLabel<1>>::phi_at(&raw mut end_label, 0);
         }
         AdvancedReducer::replace_with_value(
             this as *mut AdvancedReducer,
@@ -485,7 +485,7 @@ impl WasmGCLowering {
                     end_label,
                     BranchHint::False,
                 );
-            } else if !(*V8_FLAGS.p()).wasm_skip_null_checks.to_bool() {
+            } else if !V8_FLAGS.wasm_skip_null_checks.to_bool() {
                 WasmGraphAssembler::trap_if(&raw mut (*this).gasm, is_null, trap_id::TRAP_ILLEGAL_CAST);
                 Self::update_source_position(
                     this,
@@ -615,7 +615,7 @@ impl WasmGCLowering {
             );
             GraphAssembler::goto_graph_assembler_label(&raw mut (*this).gasm.base, end_label);
         }
-        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+        GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
             &raw mut (*this).gasm.base,
             end_label,
         );
@@ -668,7 +668,7 @@ impl WasmGCLowering {
                         end_label,
                         BranchHint::False,
                     );
-                } else if !(*V8_FLAGS.p()).wasm_skip_null_checks.to_bool() {
+                } else if !V8_FLAGS.wasm_skip_null_checks.to_bool() {
                     WasmGraphAssembler::trap_if(&raw mut (*this).gasm, is_null, trap_id::TRAP_ILLEGAL_CAST);
                     Self::update_source_position(
                         this,
@@ -803,7 +803,7 @@ impl WasmGCLowering {
         }
         if GraphAssemblerLabel0::is_used(end_label) {
             GraphAssembler::goto_graph_assembler_label(&raw mut (*this).gasm.base, end_label);
-            GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+            GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
                 &raw mut (*this).gasm.base,
                 end_label,
             );
@@ -833,7 +833,7 @@ impl WasmGCLowering {
         // after the map word. This will trap for null and be handled by the trap
         // handler.
         if op_parameter.trap_id == trap_id::TRAP_NULL_DEREFERENCE {
-            if !(*V8_FLAGS.p()).wasm_skip_null_checks.to_bool() {
+            if !V8_FLAGS.wasm_skip_null_checks.to_bool() {
                 // For supertypes of i31ref, we would need to check for i31ref anyway
                 // before loading from the object, so we might as well just check directly
                 // for null.
@@ -979,7 +979,7 @@ impl WasmGCLowering {
         );
         // For anything else, just pass through the value.
         GraphAssembler::goto::<*mut Node>(&raw mut (*this).gasm.base, &raw mut end_label, input);
-        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+        GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
             &raw mut (*this).gasm.base,
             null_label,
         );
@@ -989,13 +989,13 @@ impl WasmGCLowering {
             Self::null(this, WASM_NULL_REF.base.to_value_type()),
         );
         // Canonicalize SMI.
-        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+        GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
             &raw mut (*this).gasm.base,
             smi_label,
         );
         GraphAssembler::goto::<*mut Node>(&raw mut (*this).gasm.base, &raw mut end_label, input);
         // Convert HeapNumber to SMI if possible.
-        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+        GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
             &raw mut (*this).gasm.base,
             heap_number_label,
         );
@@ -1072,7 +1072,7 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm.base,
                 &raw mut done,
             );
-            <GraphAssemblerLabel<1>>::phi_at_2(&raw mut done, 0)
+            <GraphAssemblerLabel<1>>::phi_at(&raw mut done, 0)
         };
         GraphAssembler::goto_if::<*mut Node>(&raw mut (*this).gasm.base, is_minus_zero, &raw mut end_label, input);
         // Check if value is integral.
@@ -1087,7 +1087,7 @@ impl WasmGCLowering {
             int_to_smi_label,
         );
         GraphAssembler::goto::<*mut Node>(&raw mut (*this).gasm.base, &raw mut end_label, input);
-        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+        GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
             &raw mut (*this).gasm.base,
             int_to_smi_label,
         );
@@ -1096,7 +1096,7 @@ impl WasmGCLowering {
             &raw mut end_label,
             WasmGraphAssembler::build_change_int32_to_smi(&raw mut (*this).gasm, int_value),
         );
-        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+        GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
             &raw mut (*this).gasm.base,
             custom_map_wrapper_label,
         );
@@ -1117,12 +1117,12 @@ impl WasmGCLowering {
         AdvancedReducer::replace_with_value(
             this as *mut AdvancedReducer,
             node,
-            <GraphAssemblerLabel<1>>::phi_at_2(&raw mut end_label, 0),
+            <GraphAssemblerLabel<1>>::phi_at(&raw mut end_label, 0),
             GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
             GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
         );
         Node::kill(node);
-        AdvancedReducer::replace(<GraphAssemblerLabel<1>>::phi_at_2(&raw mut end_label, 0))
+        AdvancedReducer::replace(<GraphAssemblerLabel<1>>::phi_at(&raw mut end_label, 0))
     }
 
     pub unsafe fn reduce_wasm_extern_convert_any(this: *mut Self, node: *mut Node) -> Reduction {
@@ -1186,12 +1186,12 @@ impl WasmGCLowering {
         AdvancedReducer::replace_with_value(
             this as *mut AdvancedReducer,
             node,
-            <GraphAssemblerLabel<1>>::phi_at_2(&raw mut done, 0),
+            <GraphAssemblerLabel<1>>::phi_at(&raw mut done, 0),
             GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
             GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
         );
         Node::kill(node);
-        AdvancedReducer::replace(<GraphAssemblerLabel<1>>::phi_at_2(&raw mut done, 0))
+        AdvancedReducer::replace(<GraphAssemblerLabel<1>>::phi_at(&raw mut done, 0))
     }
 
     pub unsafe fn reduce_wasm_struct_get(this: *mut Self, node: *mut Node) -> Reduction {
@@ -1496,12 +1496,12 @@ impl WasmGCLowering {
         AdvancedReducer::replace_with_value(
             this as *mut AdvancedReducer,
             node,
-            <GraphAssemblerLabel<1>>::phi_at_2(&raw mut done, 0),
+            <GraphAssemblerLabel<1>>::phi_at(&raw mut done, 0),
             GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
             GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
         );
         Node::kill(node);
-        AdvancedReducer::replace(<GraphAssemblerLabel<1>>::phi_at_2(&raw mut done, 0))
+        AdvancedReducer::replace(<GraphAssemblerLabel<1>>::phi_at(&raw mut done, 0))
     }
 
     pub unsafe fn reduce_string_prepare_for_get_codeunit(this: *mut Self, node: *mut Node) -> Reduction {
@@ -1555,7 +1555,7 @@ impl WasmGCLowering {
             &raw mut (*this).gasm,
             WasmGraphAssembler::load_map(&raw mut (*this).gasm, original_string),
         );
-        GraphAssembler::goto_node_ptr(
+        GraphAssembler::goto_node(
             &raw mut (*this).gasm.base,
             &raw mut dispatch,
             original_string,
@@ -1569,9 +1569,9 @@ impl WasmGCLowering {
         {
             rt::local!(GraphAssemblerLabel0, thin_string = GraphAssembler::make_label(&raw mut (*this).gasm.base));
             rt::local!(GraphAssemblerLabel0, cons_string = GraphAssembler::make_label(&raw mut (*this).gasm.base));
-            let string = <GraphAssemblerLabel<3>>::phi_at_2(&raw mut dispatch, 0);
-            let instance_type = <GraphAssemblerLabel<3>>::phi_at_2(&raw mut dispatch, 1);
-            let offset = <GraphAssemblerLabel<3>>::phi_at_2(&raw mut dispatch, 2);
+            let string = <GraphAssemblerLabel<3>>::phi_at(&raw mut dispatch, 0);
+            let instance_type = <GraphAssemblerLabel<3>>::phi_at(&raw mut dispatch, 1);
+            let offset = <GraphAssemblerLabel<3>>::phi_at(&raw mut dispatch, 2);
             GraphAssembler::goto_if_node(
                 &raw mut (*this).gasm.base,
                 GraphAssembler::word32_equal(
@@ -1655,9 +1655,9 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm,
                 WasmGraphAssembler::load_map(&raw mut (*this).gasm, parent),
             );
-            GraphAssembler::goto_node_ptr(&raw mut (*this).gasm.base, &raw mut next, parent, parent_type, new_offset);
+            GraphAssembler::goto_node(&raw mut (*this).gasm.base, &raw mut next, parent, parent_type, new_offset);
             // Thin string.
-            GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+            GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
                 &raw mut (*this).gasm.base,
                 thin_string,
             );
@@ -1672,16 +1672,10 @@ impl WasmGCLowering {
                 WasmGraphAssembler::load_map(&raw mut (*this).gasm, actual),
             );
             // ThinStrings always reference (internalized) direct strings.
-            GraphAssembler::goto_node_ptr(
-                &raw mut (*this).gasm.base,
-                &raw mut direct_string,
-                actual,
-                actual_type,
-                offset,
-            );
+            GraphAssembler::goto_node(&raw mut (*this).gasm.base, &raw mut direct_string, actual, actual_type, offset);
             // Flat cons string. (Non-flat cons strings are ruled out by
             // string.as_wtf16.)
-            GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+            GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
                 &raw mut (*this).gasm.base,
                 cons_string,
             );
@@ -1695,17 +1689,17 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm,
                 WasmGraphAssembler::load_map(&raw mut (*this).gasm, first),
             );
-            GraphAssembler::goto_node_ptr(&raw mut (*this).gasm.base, &raw mut next, first, first_type, offset);
+            GraphAssembler::goto_node(&raw mut (*this).gasm.base, &raw mut next, first, first_type, offset);
             GraphAssembler::bind::<3, array<*mut Node, 3>, array<MachineRepresentation, 3>>(
                 &raw mut (*this).gasm.base,
                 &raw mut next,
             );
-            GraphAssembler::goto_node_ptr(
+            GraphAssembler::goto_node(
                 &raw mut (*this).gasm.base,
                 &raw mut dispatch,
-                <GraphAssemblerLabel<3>>::phi_at_2(&raw mut next, 0),
-                <GraphAssemblerLabel<3>>::phi_at_2(&raw mut next, 1),
-                <GraphAssemblerLabel<3>>::phi_at_2(&raw mut next, 2),
+                <GraphAssemblerLabel<3>>::phi_at(&raw mut next, 0),
+                <GraphAssemblerLabel<3>>::phi_at(&raw mut next, 1),
+                <GraphAssemblerLabel<3>>::phi_at(&raw mut next, 2),
             );
         }
         GraphAssembler::bind::<3, array<*mut Node, 3>, array<MachineRepresentation, 3>>(
@@ -1713,9 +1707,9 @@ impl WasmGCLowering {
             &raw mut direct_string,
         );
         {
-            let string = <GraphAssemblerLabel<3>>::phi_at_2(&raw mut direct_string, 0);
-            let instance_type = <GraphAssemblerLabel<3>>::phi_at_2(&raw mut direct_string, 1);
-            let offset = <GraphAssemblerLabel<3>>::phi_at_2(&raw mut direct_string, 2);
+            let string = <GraphAssemblerLabel<3>>::phi_at(&raw mut direct_string, 0);
+            let instance_type = <GraphAssemblerLabel<3>>::phi_at(&raw mut direct_string, 1);
+            let offset = <GraphAssemblerLabel<3>>::phi_at(&raw mut direct_string, 2);
             let is_onebyte = GraphAssembler::word32_and(
                 &raw mut (*this).gasm.base,
                 SloppyTNode::<Word32T>::new(instance_type),
@@ -1770,7 +1764,7 @@ impl WasmGCLowering {
                 ),
                 GraphAssembler::word32_shl(&raw mut (*this).gasm.base, offset, charwidth_shift),
             );
-            GraphAssembler::goto_node_ptr(
+            GraphAssembler::goto_node(
                 &raw mut (*this).gasm.base,
                 &raw mut done,
                 string,
@@ -1778,7 +1772,7 @@ impl WasmGCLowering {
                 charwidth_shift,
             );
             // External string.
-            GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+            GraphAssembler::bind::<0, array_0_2<*mut Node>, array_0<MachineRepresentation, 1>>(
                 &raw mut (*this).gasm.base,
                 external,
             );
@@ -1802,7 +1796,7 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm,
                 string,
                 AccessBuilder::for_external_string_resource_data().offset,
-                TagRange::new(EXTERNAL_STRING_RESOURCE_DATA_TAG),
+                CppHeapPointerTagRange::new(EXTERNAL_STRING_RESOURCE_DATA_TAG),
                 GraphAssembler::load_root_register(&raw mut (*this).gasm.base),
             );
             let shifted_offset = GraphAssembler::word32_shl(&raw mut (*this).gasm.base, offset, charwidth_shift);
@@ -1811,7 +1805,7 @@ impl WasmGCLowering {
                 resource,
                 WasmGraphAssembler::build_change_int32_to_int_ptr(&raw mut (*this).gasm, shifted_offset),
             );
-            GraphAssembler::goto_node_ptr(
+            GraphAssembler::goto_node(
                 &raw mut (*this).gasm.base,
                 &raw mut done,
                 WasmGraphAssembler::smi_constant(&raw mut (*this).gasm, 0),
@@ -1823,9 +1817,9 @@ impl WasmGCLowering {
             &raw mut (*this).gasm.base,
             &raw mut done,
         );
-        let base = <GraphAssemblerLabel<3>>::phi_at_2(&raw mut done, 0);
-        let mut final_offset = <GraphAssemblerLabel<3>>::phi_at_2(&raw mut done, 1);
-        let charwidth_shift = <GraphAssemblerLabel<3>>::phi_at_2(&raw mut done, 2);
+        let base = <GraphAssemblerLabel<3>>::phi_at(&raw mut done, 0);
+        let mut final_offset = <GraphAssemblerLabel<3>>::phi_at(&raw mut done, 1);
+        let charwidth_shift = <GraphAssemblerLabel<3>>::phi_at(&raw mut done, 2);
         let base_proj = NodeProperties::find_projection(node, 0);
         let offset_proj = NodeProperties::find_projection(node, 1);
         let charwidth_proj = NodeProperties::find_projection(node, 2);

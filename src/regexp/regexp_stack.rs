@@ -7,7 +7,7 @@
 use crate::include::v8_internal::{KB, MB, NULL_ADDRESS};
 use crate::src::base::logging::v8_fatal;
 use crate::src::common::globals::INT32_SIZE;
-use crate::src::copies::base::logging::cmp_eq_impl_isize_isize;
+use crate::src::copies::base::logging::cmp_eq_impl_isize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::utils::allocation::{delete_array, new_array};
 use crate::src::utils::memcopy::mem_copy;
@@ -170,7 +170,7 @@ impl StackScope {
 
     /// Releases the stack if it has grown.
     pub unsafe fn destroy(this: *mut Self) {
-        let _cmp = cmp_eq_impl_isize_isize((*this).old_sp_top_delta, Stack::sp_top_delta((*this).regexp_stack));
+        let _cmp = cmp_eq_impl_isize((*this).old_sp_top_delta, Stack::sp_top_delta((*this).regexp_stack));
         rt::check!(_cmp, v8_fatal, c"old_sp_top_delta_ == regexp_stack_->sp_top_delta()");
         Stack::reset_if_empty((*this).regexp_stack);
     }

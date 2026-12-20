@@ -1,0 +1,78 @@
+== a handler for faults
+enabled 1
+load(65532): 0
+load(65533): throws RuntimeError: memory access out of bounds
+(() => { let n = 0; for (let i = 0; i < 1000; i++) try { load(1 << 20) } catch { n++ } return n })(): 1000
+load(-4): throws RuntimeError: memory access out of bounds
+of wasm 1002, of the program 1
+exit 0
+== a profiler
+(() => { let n = 0; for (let i = 0; i < 300; i++) { const o = JSON.parse(JSON.stringify(Array.from({length: 1000}, (_, k) => ({k, s: 'k' + k + i})))); n += o.filter(x => /7$/.test(x.k)).map(x => x.s.length).reduce((a, b) => a + b); n += Function('a', 'return a * ' + i)(2); if (i % 50 == 0) gc(); } return n })(): 285400
+samples 1
+exit 0
+== little stack
+-- 1024 KB
+new RegExp('(a|b)*c(?=d{2,3})(?<n>.)' + : well
+JSON.stringify({a: [1, 2, {b: 'c' + i}],: well
+JSON.parse('{"a": [1, 2, {"b": "c' + i +: well
+Function('a', 'class A { #x = a; get x(): well
+'aXbXc'.replace(/X/g, (m, at) => at + i): well
+[5, 3, i, 1].sort((a, b) => a - b).toStr: well
+new Intl.NumberFormat('de', {style: 'cur: well
+new Date(i * 1e9).toLocaleString('en', {: well
+new Error('here ' + i).stack: well
+Array.from({length: 300}, (_, k) => k + : well
+eval('let {a, ...b} = {a: ' + i + ', c: : well
+Reflect.ownKeys(new Proxy({a: 1, ['b' + : well
+load(1 << 20): RuntimeError,later RuntimeError
+new WebAssembly.Instance(new WebAssembly: well
+2n ** BigInt(2000 + i) % 1000007n + BigI: well
+Temporal.ZonedDateTime.from('2024-03-10T: well
+('x'.repeat(5000) + i).normalize('NFD').: well
+structured(i): well
+gc(): well
+done 1
+-- 256 KB
+new RegExp('(a|b)*c(?=d{2,3})(?<n>.)' + : well
+JSON.stringify({a: [1, 2, {b: 'c' + i}],: well
+JSON.parse('{"a": [1, 2, {"b": "c' + i +: well
+Function('a', 'class A { #x = a; get x(): well
+'aXbXc'.replace(/X/g, (m, at) => at + i): well
+[5, 3, i, 1].sort((a, b) => a - b).toStr: well
+new Intl.NumberFormat('de', {style: 'cur: well
+new Date(i * 1e9).toLocaleString('en', {: well
+new Error('here ' + i).stack: well
+Array.from({length: 300}, (_, k) => k + : well
+eval('let {a, ...b} = {a: ' + i + ', c: : well
+Reflect.ownKeys(new Proxy({a: 1, ['b' + : well
+load(1 << 20): RuntimeError,later RuntimeError
+new WebAssembly.Instance(new WebAssembly: well
+2n ** BigInt(2000 + i) % 1000007n + BigI: well
+Temporal.ZonedDateTime.from('2024-03-10T: well
+('x'.repeat(5000) + i).normalize('NFD').: well
+structured(i): well
+gc(): well
+done 1
+exit 0
+== fork
+gc(); made.reduce((n, o) => add(n, o.k), request): 499500
+let made2 = []; for (let i = 0; i < 3e5; i++) made2.push([i]); made2.length + new Intl.NumberFormat('en').format(request + 1e6): 3000001,000,000
+load(request): 0
+load(-1): throws RuntimeError: memory access out of bounds
+another isolate 1
+request 0: exit 1
+gc(); made.reduce((n, o) => add(n, o.k), request): 499501
+let made2 = []; for (let i = 0; i < 3e5; i++) made2.push([i]); made2.length + new Intl.NumberFormat('en').format(request + 1e6): 3000001,000,001
+load(request): 0
+load(-1): throws RuntimeError: memory access out of bounds
+another isolate 1
+request 1: exit 2
+gc(); made.reduce((n, o) => add(n, o.k), request): 499502
+let made2 = []; for (let i = 0; i < 3e5; i++) made2.push([i]); made2.length + new Intl.NumberFormat('en').format(request + 1e6): 3000001,000,002
+load(request): 0
+load(-1): throws RuntimeError: memory access out of bounds
+another isolate 1
+request 2: exit 3
+gc(); made.length: 1000
+exit 0
+exit 0

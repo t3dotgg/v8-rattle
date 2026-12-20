@@ -4,21 +4,17 @@
 //
 // From src/ast/variables.cc, src/ast/variables.h
 
-use crate::src::ast::ast::Next_2;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::scopes::Scope;
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_11, BIT_FIELD_SHIFT_7, BitFieldBool10U16, BitFieldBool11U16,
-    BitFieldForceHoleInitializationFlag, BitFieldHoleCheckState, BitFieldInitializationFlag12, BitFieldIsStaticFlag14,
-    BitFieldMaybeAssignedFlag13, BitFieldU8_0_8, BitFieldVariableKind, BitFieldVariableLocation7,
-    BitFieldVariableMode0U16,
-};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_11, BIT_FIELD_SHIFT_7, BitField};
+use crate::src::base::threaded_list::Next;
 use crate::src::common::globals::{
     InitializationFlag, IsStaticFlag, LanguageMode, MaybeAssignedFlag, NO_SOURCE_POSITION, VariableKind,
     VariableLocation, VariableMode, is_dynamic_variable_mode, is_immutable_lexical_variable_mode, is_strict,
 };
 use crate::src::handles::handles::Handle;
 use crate::src::objects::string::InternalizedString;
+use crate::src::zone::zone::ConstructWithOther;
 use crate::src::zone::zone_containers::ZoneVector;
 
 /// The AST refers to variables via VariableProxies - placeholders for the actual
@@ -78,18 +74,18 @@ impl Variable {
             next: std::ptr::null_mut::<Self>(),
             index: -1,
             initializer_position: NO_SOURCE_POSITION,
-            bit_field: BitFieldMaybeAssignedFlag13::encode_maybe_assigned_flag_13(maybe_assigned_flag)
-                | BitFieldInitializationFlag12::encode_initialization_flag(initialization_flag)
-                | BitFieldVariableMode0U16::encode_variable_mode::<{ BIT_FIELD_SHIFT_0 }>(mode)
-                | BitFieldBool11U16::encode_bool_3::<{ BIT_FIELD_SHIFT_11 }>(false)
-                | BitFieldBool10U16::encode_bool_3::<{ BIT_FIELD_SHIFT_10 }>(false)
-                | BitFieldVariableLocation7::encode_variable_location::<{ BIT_FIELD_SHIFT_7 }>(
+            bit_field: BitField::<MaybeAssignedFlag, 13, 1, u16>::encode(maybe_assigned_flag)
+                | BitField::<InitializationFlag, 12, 1, u16>::encode(initialization_flag)
+                | BitField::<VariableMode, 0, 4, u16>::encode::<{ BIT_FIELD_SHIFT_0 }>(mode)
+                | BitField::<bool, 11, 1, u16>::encode::<{ BIT_FIELD_SHIFT_11 }>(false)
+                | BitField::<bool, 10, 1, u16>::encode::<{ BIT_FIELD_SHIFT_10 }>(false)
+                | BitField::<VariableLocation, 7, 3, u16>::encode::<{ BIT_FIELD_SHIFT_7 }>(
                     VariableLocation::UNALLOCATED,
                 )
-                | BitFieldVariableKind::encode_variable_kind(kind)
-                | BitFieldIsStaticFlag14::encode_is_static_flag(is_static_flag),
-            hole_check_analysis_bit_field: BitFieldU8_0_8::encode_u8_0(Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX)
-                | BitFieldForceHoleInitializationFlag::encode_force_hole_initialization_flag(
+                | BitField::<VariableKind, 4, 3, u16>::encode(kind)
+                | BitField::<IsStaticFlag, 14, 1, u16>::encode(is_static_flag),
+            hole_check_analysis_bit_field: BitField::<u8, 0, 8, u16>::encode(Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX)
+                | BitField::<ForceHoleInitializationFlag, 8, 2, u16>::encode(
                     ForceHoleInitializationFlag::HoleInitializationNotForced,
                 ),
         }
@@ -115,30 +111,31 @@ impl Variable {
 
     #[inline]
     pub unsafe fn mode(this: *const Self) -> VariableMode {
-        BitFieldVariableMode0U16::decode_u16_3::<{ BitFieldVariableMode0U16::MASK_VARIABLE_MODE }, { BIT_FIELD_SHIFT_0 }>(
-            (*this).bit_field,
-        )
+        BitField::<VariableMode, 0, 4, u16>::decode::<
+            { BitField::<VariableMode, 0, 4, u16>::MASK_VARIABLE_MODE },
+            { BIT_FIELD_SHIFT_0 },
+        >((*this).bit_field)
     }
 
     #[inline]
     pub unsafe fn set_mode(this: *mut Self, mode: VariableMode) {
-        (*this).bit_field = BitFieldVariableMode0U16::update_u16::<
-            { BitFieldVariableMode0U16::MASK_VARIABLE_MODE },
+        (*this).bit_field = BitField::<VariableMode, 0, 4, u16>::update::<
+            { BitField::<VariableMode, 0, 4, u16>::MASK_VARIABLE_MODE },
             { BIT_FIELD_SHIFT_0 },
         >((*this).bit_field, mode);
     }
 
     #[inline]
     pub unsafe fn set_is_static_flag(this: *mut Self, is_static_flag: IsStaticFlag) {
-        (*this).bit_field = BitFieldIsStaticFlag14::update_u16::<{ BitFieldIsStaticFlag14::MASK_IS_STATIC_FLAG }, 0>(
-            (*this).bit_field,
-            is_static_flag,
-        );
+        (*this).bit_field = BitField::<IsStaticFlag, 14, 1, u16>::update::<
+            { BitField::<IsStaticFlag, 14, 1, u16>::MASK_IS_STATIC_FLAG },
+            0,
+        >((*this).bit_field, is_static_flag);
     }
 
     #[inline]
     pub unsafe fn is_static_flag(this: *const Self) -> IsStaticFlag {
-        BitFieldIsStaticFlag14::decode_is_static_flag((*this).bit_field)
+        BitField::<IsStaticFlag, 14, 1, u16>::decode((*this).bit_field)
     }
 
     #[inline]
@@ -146,39 +143,39 @@ impl Variable {
 
     #[inline]
     pub unsafe fn has_forced_context_allocation(this: *const Self) -> bool {
-        BitFieldBool10U16::decode_u16::<{ BitFieldBool10U16::MASK_BOOL }>((*this).bit_field)
+        BitField::<bool, 10, 1, u16>::decode::<{ BitField::<bool, 10, 1, u16>::MASK_BOOL }>((*this).bit_field)
     }
 
     #[inline]
     pub unsafe fn force_context_allocation(this: *mut Self) {
-        (*this).bit_field = BitFieldBool10U16::update_u16::<{ BitFieldBool10U16::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }>(
-            (*this).bit_field,
-            true,
-        );
+        (*this).bit_field = BitField::<bool, 10, 1, u16>::update::<
+            { BitField::<bool, 10, 1, u16>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_10 },
+        >((*this).bit_field, true);
     }
 
     #[inline]
     pub unsafe fn is_used(this: *mut Self) -> bool {
-        BitFieldBool11U16::decode_u16::<{ BitFieldBool11U16::MASK_BOOL }>((*this).bit_field)
+        BitField::<bool, 11, 1, u16>::decode::<{ BitField::<bool, 11, 1, u16>::MASK_BOOL }>((*this).bit_field)
     }
 
     #[inline]
     pub unsafe fn set_is_used(this: *mut Self) {
-        (*this).bit_field = BitFieldBool11U16::update_u16::<{ BitFieldBool11U16::MASK_BOOL }, { BIT_FIELD_SHIFT_11 }>(
-            (*this).bit_field,
-            true,
-        );
+        (*this).bit_field = BitField::<bool, 11, 1, u16>::update::<
+            { BitField::<bool, 11, 1, u16>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_11 },
+        >((*this).bit_field, true);
     }
 
     #[inline]
     pub unsafe fn maybe_assigned(this: *const Self) -> MaybeAssignedFlag {
-        BitFieldMaybeAssignedFlag13::decode_maybe_assigned_flag((*this).bit_field)
+        BitField::<MaybeAssignedFlag, 13, 1, u16>::decode((*this).bit_field)
     }
 
     #[inline]
     pub unsafe fn set_maybe_assigned(this: *mut Self) {
-        (*this).bit_field = BitFieldMaybeAssignedFlag13::update_u16::<
-            { BitFieldMaybeAssignedFlag13::MASK_MAYBE_ASSIGNED_FLAG },
+        (*this).bit_field = BitField::<MaybeAssignedFlag, 13, 1, u16>::update::<
+            { BitField::<MaybeAssignedFlag, 13, 1, u16>::MASK_MAYBE_ASSIGNED_FLAG },
             0,
         >((*this).bit_field, MaybeAssignedFlag::MaybeAssigned);
     }
@@ -245,7 +242,7 @@ impl Variable {
     /// binding_needs_init().
     #[inline]
     pub unsafe fn initialization_flag(this: *const Self) -> InitializationFlag {
-        BitFieldInitializationFlag12::decode_initialization_flag((*this).bit_field)
+        BitField::<InitializationFlag, 12, 1, u16>::decode((*this).bit_field)
     }
 
     /// Whether this variable needs to be initialized with the hole at
@@ -273,8 +270,8 @@ impl Variable {
 impl HoleCheckState {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn hole_check_state(number: u8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Skip as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -284,13 +281,13 @@ impl HoleCheckState {
 impl Variable {
     #[inline]
     pub unsafe fn hole_check_state(this: *const Self) -> HoleCheckState {
-        BitFieldHoleCheckState::decode_hole_check_state((*this).hole_check_analysis_bit_field)
+        BitField::<HoleCheckState, 10, 2, u16>::decode((*this).hole_check_analysis_bit_field)
     }
 
     #[inline]
     pub unsafe fn set_hole_check_state(this: *mut Self, state: HoleCheckState) {
-        (*this).hole_check_analysis_bit_field = BitFieldHoleCheckState::update_u16::<
-            { BitFieldHoleCheckState::MASK_HOLE_CHECK_STATE },
+        (*this).hole_check_analysis_bit_field = BitField::<HoleCheckState, 10, 2, u16>::update::<
+            { BitField::<HoleCheckState, 10, 2, u16>::MASK_HOLE_CHECK_STATE },
             0,
         >((*this).hole_check_analysis_bit_field, state);
     }
@@ -299,8 +296,8 @@ impl Variable {
 impl ForceHoleInitializationFlag {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn force_hole_initialization_flag(number: u32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::HasHoleCheckUseInUnknownScope as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -310,9 +307,7 @@ impl ForceHoleInitializationFlag {
 impl Variable {
     #[inline]
     pub unsafe fn force_hole_initialization_flag_field(this: *const Self) -> ForceHoleInitializationFlag {
-        BitFieldForceHoleInitializationFlag::decode_force_hole_initialization_flag(
-            (*this).hole_check_analysis_bit_field,
-        )
+        BitField::<ForceHoleInitializationFlag, 8, 2, u16>::decode((*this).hole_check_analysis_bit_field)
     }
 
     #[inline]
@@ -335,8 +330,7 @@ impl Variable {
     /// be required at runtime.
     #[inline]
     pub unsafe fn force_hole_initialization(this: *mut Self, flag: ForceHoleInitializationFlag) {
-        (*this).hole_check_analysis_bit_field |=
-            BitFieldForceHoleInitializationFlag::encode_force_hole_initialization_flag(flag);
+        (*this).hole_check_analysis_bit_field |= BitField::<ForceHoleInitializationFlag, 8, 2, u16>::encode(flag);
     }
 
     /// The 0th index is reserved for bindings for which the BytecodeGenerator
@@ -349,10 +343,11 @@ impl Variable {
 
     #[inline]
     pub unsafe fn reset_hole_check_bitmap_index(this: *mut Self) {
-        (*this).hole_check_analysis_bit_field = BitFieldU8_0_8::update_u16::<{ BitFieldU8_0_8::MASK_U8 }, 0>(
-            (*this).hole_check_analysis_bit_field,
-            Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX,
-        );
+        (*this).hole_check_analysis_bit_field =
+            BitField::<u8, 0, 8, u16>::update::<{ BitField::<u8, 0, 8, u16>::MASK_U8 }, 0>(
+                (*this).hole_check_analysis_bit_field,
+                Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX,
+            );
     }
 
     #[inline]
@@ -407,15 +402,15 @@ impl Variable {
 
     #[inline]
     pub unsafe fn location(this: *const Self) -> VariableLocation {
-        BitFieldVariableLocation7::decode_u16_2::<
-            { BitFieldVariableLocation7::MASK_VARIABLE_LOCATION },
+        BitField::<VariableLocation, 7, 3, u16>::decode::<
+            { BitField::<VariableLocation, 7, 3, u16>::MASK_VARIABLE_LOCATION },
             { BIT_FIELD_SHIFT_7 },
         >((*this).bit_field)
     }
 
     #[inline]
     pub unsafe fn kind(this: *const Self) -> VariableKind {
-        BitFieldVariableKind::decode_variable_kind((*this).bit_field)
+        BitField::<VariableKind, 4, 3, u16>::decode((*this).bit_field)
     }
 
     #[inline]
@@ -435,8 +430,8 @@ impl Variable {
 
     #[inline]
     pub unsafe fn allocate_to(this: *mut Self, location: VariableLocation, index: i32) {
-        (*this).bit_field = BitFieldVariableLocation7::update_u16::<
-            { BitFieldVariableLocation7::MASK_VARIABLE_LOCATION },
+        (*this).bit_field = BitField::<VariableLocation, 7, 3, u16>::update::<
+            { BitField::<VariableLocation, 7, 3, u16>::MASK_VARIABLE_LOCATION },
             { BIT_FIELD_SHIFT_7 },
         >((*this).bit_field, location);
         (*this).index = index;
@@ -444,12 +439,12 @@ impl Variable {
 
     #[inline]
     pub unsafe fn make_parameter_non_simple(this: *mut Self) {
-        (*this).bit_field = BitFieldVariableMode0U16::update_u16::<
-            { BitFieldVariableMode0U16::MASK_VARIABLE_MODE },
+        (*this).bit_field = BitField::<VariableMode, 0, 4, u16>::update::<
+            { BitField::<VariableMode, 0, 4, u16>::MASK_VARIABLE_MODE },
             { BIT_FIELD_SHIFT_0 },
         >((*this).bit_field, VariableMode::Let);
-        (*this).bit_field = BitFieldInitializationFlag12::update_u16::<
-            { BitFieldInitializationFlag12::MASK_INITIALIZATION_FLAG },
+        (*this).bit_field = BitField::<InitializationFlag, 12, 1, u16>::update::<
+            { BitField::<InitializationFlag, 12, 1, u16>::MASK_INITIALIZATION_FLAG },
             0,
         >((*this).bit_field, InitializationFlag::NeedsInitialization);
         // It's possible a parameter hasn't been used but when we introduce
@@ -468,21 +463,14 @@ impl Variable {
 
     #[inline]
     pub unsafe fn hole_check_bitmap_index(this: *const Self) -> u8 {
-        BitFieldU8_0_8::decode_u8_0((*this).hole_check_analysis_bit_field)
+        BitField::<u8, 0, 8, u16>::decode((*this).hole_check_analysis_bit_field)
     }
 
     #[inline]
     pub unsafe fn next(this: *mut Self) -> *mut *mut Self { &raw mut (*this).next }
 }
 
-impl Next_2 for Variable {
-    #[inline(always)]
-    unsafe fn next(this: *mut Self) -> *mut *mut Variable { Variable::next(this) }
-}
-
-pub trait Construct<T>: Sized {
-    unsafe fn construct(this: *mut Self, other: T);
-}
+rt::forward!(Variable as Next: next(this: *mut Self) -> *mut *mut Variable = Self::next);
 
 impl Variable {
     // ----------------------------------------------------------------------------
@@ -499,10 +487,7 @@ impl Variable {
     }
 }
 
-impl Construct<*mut Variable> for Variable {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, other: *mut Self) { Variable::construct(this, other) }
-}
+rt::forward!(Variable as ConstructWithOther<*mut Variable>: construct(this: *mut Self, other: *mut Self) = Self::construct);
 
 impl Variable {
     pub unsafe fn is_global_object_property(this: *const Self) -> bool {
@@ -530,18 +515,18 @@ impl Variable {
             || matches!(Self::mode(this), VariableMode::Using)
             || matches!(Self::mode(this), VariableMode::AwaitUsing)
         {
-            (*this).bit_field = BitFieldVariableLocation7::update_u16::<
-                { BitFieldVariableLocation7::MASK_VARIABLE_LOCATION },
+            (*this).bit_field = BitField::<VariableLocation, 7, 3, u16>::update::<
+                { BitField::<VariableLocation, 7, 3, u16>::MASK_VARIABLE_LOCATION },
                 { BIT_FIELD_SHIFT_7 },
             >((*this).bit_field, VariableLocation::REPL_GLOBAL);
         }
     }
 
     pub unsafe fn assign_hole_check_bitmap_index(this: *mut Self, list: *mut ZoneVector<*mut Self>, next_index: u8) {
-        (*this).hole_check_analysis_bit_field = BitFieldU8_0_8::update_u16::<{ BitFieldU8_0_8::MASK_U8 }, 0>(
-            (*this).hole_check_analysis_bit_field,
-            next_index,
-        );
-        ZoneVector::<*mut Self>::push_back_move(list, &mut { this });
+        (*this).hole_check_analysis_bit_field = BitField::<u8, 0, 8, u16>::update::<
+            { BitField::<u8, 0, 8, u16>::MASK_U8 },
+            0,
+        >((*this).hole_check_analysis_bit_field, next_index);
+        ZoneVector::<*mut Self>::push_back(list, &mut { this });
     }
 }

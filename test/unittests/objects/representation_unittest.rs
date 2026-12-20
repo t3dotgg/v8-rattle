@@ -28,14 +28,14 @@
 // From test/unittests/objects/representation-unittest.cc
 
 use crate::lib::memory::{UniquePtrRepresentationTestRepresentationMoreGeneralThanTest, allocator, make_unique};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::check;
 use crate::src::objects::property_details::Representation;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -78,31 +78,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRepresentationTestRepresentationMoreGeneralThanTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RepresentationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RepresentationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RepresentationMoreGeneralThan".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/representation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    45,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/representation-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                45,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/representation-unittest.cc".as_ptr(),
@@ -112,10 +101,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/objects/representation-unittest.cc".as_ptr(),
                 45,
             ),
-            UniquePtrRepresentationTestRepresentationMoreGeneralThanTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RepresentationTestRepresentationMoreGeneralThanTest>>(TestFactoryImplVtable::<RepresentationTestRepresentationMoreGeneralThanTest>::new_representation_test_representation_more_general_than_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRepresentationTestRepresentationMoreGeneralThanTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RepresentationTestRepresentationMoreGeneralThanTest>,
+                    UniquePtrRepresentationTestRepresentationMoreGeneralThanTest,
+                >(TestFactoryImpl::<
+                    RepresentationTestRepresentationMoreGeneralThanTest,
+                >::new_representation_test_representation_more_general_than_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -124,8 +119,7 @@ impl RepresentationTestRepresentationMoreGeneralThanTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const REPRESENTATION_TEST_REPRESENTATION_MORE_GENERAL_THAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(REPRESENTATION_TEST_REPRESENTATION_MORE_GENERAL_THAN_TEST_VTABLE);
     }
 
     #[inline]

@@ -42,7 +42,6 @@ use crate::src::common::globals::{FP_ON_STACK_SIZE, PC_ON_STACK_SIZE, SYSTEM_POI
 ///       |- - - - - - - - -|   |                        |
 ///       |                 |   v                        |
 ///  -----+-----------------+----- <-- stack ptr -------------
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonFrameConstants {
@@ -109,7 +108,6 @@ impl CommonFrameConstants {
 ///       |- - - - - - - - -|   |                        |
 ///       |                 |   v                        |
 ///  -----+-----------------+----- <-- stack ptr -------------
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StandardFrameConstants {
@@ -168,7 +166,6 @@ impl StandardFrameConstants {
 ///       |- - - - - - - - -|   |                        |
 ///       |                 |   v                        |
 ///  -----+-----------------+----- <-- stack ptr -------------
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedFrameConstants {
@@ -507,7 +504,6 @@ impl ExitFrameConstants {
 ///       |- - - - - - - - -|   |                        |
 ///       |                 |   v                        |
 ///  -----+-----------------+----- <-- stack ptr -------------
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinExitFrameConstants {
@@ -580,7 +576,6 @@ impl BuiltinExitFrameConstants {
 ///       |- - - - - - - - -|   |                        |
 ///       |                 |   v                        |
 ///  -----+-----------------+----- <-- stack ptr -------------
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiCallbackExitFrameConstants {
@@ -671,7 +666,6 @@ impl ApiCallbackExitFrameConstants {
 ///       |- - - - - - - - -|   |                        |
 ///       |                 |   v                        |
 ///  -----+-----------------+----- <-- stack ptr -------------
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiConstructExitFrameConstants {
@@ -730,7 +724,6 @@ impl ApiConstructExitFrameConstants {
 ///       |                 |   |                   (slot >= 0)
 ///       |                 |   v                        |
 ///  -----+-----------------+----- <-- stack ptr -------------
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiAccessorExitFrameConstants {
@@ -817,7 +810,6 @@ impl ApiAccessorExitFrameConstants {
 ///       |- - - - - - - - -|   |                        |
 /// 9+cp+n|   register n    |   v                        v
 ///  -----+-----------------+----- <-- stack ptr -------------
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnoptimizedFrameConstants {
@@ -845,6 +837,8 @@ impl UnoptimizedFrameConstants {
     pub const FIXED_SLOT_COUNT: i32 = Self::FIXED_FRAME_SIZE / SYSTEM_POINTER_SIZE;
 
     pub const FIXED_SLOT_COUNT_FROM_FP: i32 = Self::FIXED_FRAME_SIZE_FROM_FP / SYSTEM_POINTER_SIZE;
+
+    pub const FIRST_PARAM_FROM_FP: i32 = CommonFrameConstants::CALLER_SP_OFFSET;
 
     pub const REGISTER_FILE_FROM_FP: i32 = -Self::FIXED_FRAME_SIZE_FROM_FP - SYSTEM_POINTER_SIZE;
 

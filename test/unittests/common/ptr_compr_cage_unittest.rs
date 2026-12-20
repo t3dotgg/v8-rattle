@@ -7,13 +7,13 @@
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::lib::memory::{
-    UniquePtrArrayBufferAllocator, UniquePtrIsolateAllocatingThread,
-    UniquePtrPtrComprCageTestPtrComprCageAndIsolateRootTest, UniquePtrPtrComprCageTestPtrComprCageCodeRangeTest,
-    UniquePtrPtrComprCageTestSharedPtrComprCageCodeRangeTest, UniquePtrPtrComprCageTestSharedPtrComprCageRaceTest,
-    UniquePtrPtrComprCageTestSharedPtrComprCageTest, allocator, make_unique,
+    Delete, UniquePtrPtrComprCageTestPtrComprCageAndIsolateRootTest,
+    UniquePtrPtrComprCageTestPtrComprCageCodeRangeTest, UniquePtrPtrComprCageTestSharedPtrComprCageCodeRangeTest,
+    UniquePtrPtrComprCageTestSharedPtrComprCageRaceTest, UniquePtrPtrComprCageTestSharedPtrComprCageTest, allocator,
+    default_delete, make_unique, unique_ptr,
 };
-use crate::lib::string::basic_string;
-use crate::lib::vector::{VectorIsolate, VectorIsolateAllocatingThread};
+use crate::lib::string::string;
+use crate::lib::vector::{VectorIsolateAllocatingThread, vector};
 use crate::src::base::logging::{check, check_eq_3, cmp_ne_impl_usize, v8_fatal};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::common::globals::{AllocationHint, AllocationType, PtrComprCageBase};
@@ -29,36 +29,40 @@ use crate::src::utils::allocation::{VirtualMemory, VirtualMemoryCage};
 use crate::test_::unittests::copies::lib::memory::make_unique_0_isolate_allocating_thread;
 use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_ptr_compr_cage_base;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_ptr_compr_cage_test;
-use crate::test_::unittests::test_utils::WithDefaultPlatformMixinVtable;
+use crate::test_::unittests::test_utils::TestWithPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PtrComprCageTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
-    pub array_buffer_allocator: UniquePtrArrayBufferAllocator,
+    pub base: TestWithPlatform,
+    pub array_buffer_allocator: unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>,
 }
 
 impl PtrComprCageTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const PTR_COMPR_CAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrArrayBufferAllocator::destroy::<(), (), ()>(&raw mut (*this).array_buffer_allocator);
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr = rt::table!(PTR_COMPR_CAGE_TEST_VTABLE);
+        unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::destroy::<(), (), ()>(
+            &raw mut (*this).array_buffer_allocator,
+        );
+        TestWithPlatform::destroy(this as *mut TestWithPlatform);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const PTR_COMPR_CAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(PTR_COMPR_CAGE_TEST_VTABLE);
         (*this).array_buffer_allocator =
-            UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator());
+            unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(
+                ArrayBufferAllocator::new_default_allocator(),
+            );
     }
 
     #[inline]
@@ -127,45 +131,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPtrComprCageTestPtrComprCageAndIsolateRootTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PtrComprCageAndIsolateRoot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    31,
-                );
-                t_2.live()
-            },
-            get_type_id_ptr_compr_cage_test(),
-            SuiteApiResolver::<PtrComprCageTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                31,
-            ),
-            SuiteApiResolver::<PtrComprCageTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                31,
-            ),
-            UniquePtrPtrComprCageTestPtrComprCageAndIsolateRootTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PtrComprCageTestPtrComprCageAndIsolateRootTest>>(TestFactoryImplVtable::<PtrComprCageTestPtrComprCageAndIsolateRootTest>::new_ptr_compr_cage_test_ptr_compr_cage_and_isolate_root_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PtrComprCageAndIsolateRoot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 31)).0, get_type_id_ptr_compr_cage_test(), SuiteApiResolver::<PtrComprCageTest>::get_set_up_case_or_suite(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), 31), SuiteApiResolver::<PtrComprCageTest>::get_tear_down_case_or_suite(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), 31), UniquePtrPtrComprCageTestPtrComprCageAndIsolateRootTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PtrComprCageTestPtrComprCageAndIsolateRootTest>, UniquePtrPtrComprCageTestPtrComprCageAndIsolateRootTest>(TestFactoryImpl::<PtrComprCageTestPtrComprCageAndIsolateRootTest>::new_ptr_compr_cage_test_ptr_compr_cage_and_isolate_root_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -173,8 +139,7 @@ impl PtrComprCageTestPtrComprCageAndIsolateRootTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PtrComprCageTest::construct(this as *mut PtrComprCageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PTR_COMPR_CAGE_TEST_PTR_COMPR_CAGE_AND_ISOLATE_ROOT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PTR_COMPR_CAGE_TEST_PTR_COMPR_CAGE_AND_ISOLATE_ROOT_TEST_VTABLE);
     }
 
     #[inline]
@@ -226,10 +191,10 @@ impl PtrComprCageTestPtrComprCageCodeRangeTest {
         let cage = isolate::Isolate::get_ptr_compr_code_cage_for_testing(i_isolate);
         if isolate::Isolate::requires_code_range(i_isolate) {
             check!(
-                !(*Heap::code_region(isolate::Isolate::heap(i_isolate))).is_empty(),
+                !(*Heap::code_region(isolate::Isolate::heap_mut(i_isolate))).is_empty(),
                 c"!i_isolate->heap()->code_region().is_empty()"
             );
-            check!(VirtualMemory::in_vm(VirtualMemoryCage::reservation(cage), (*Heap::code_region(isolate::Isolate::heap(i_isolate))).begin(), (*Heap::code_region(isolate::Isolate::heap(i_isolate))).size()), c"cage->reservation()->InVM(i_isolate->heap()->code_region().begin(), i_isolate->heap()->code_region().size())");
+            check!(VirtualMemory::in_vm(VirtualMemoryCage::reservation(cage), (*Heap::code_region(isolate::Isolate::heap_mut(i_isolate))).begin(), (*Heap::code_region(isolate::Isolate::heap_mut(i_isolate))).size()), c"cage->reservation()->InVM(i_isolate->heap()->code_region().begin(), i_isolate->heap()->code_region().size())");
         }
         Isolate::dispose(isolate);
     }
@@ -239,45 +204,7 @@ pub static PTR_COMPR_CAGE_TEST_PTR_COMPR_CAGE_CODE_RANGE_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_ptr_compr_cage_test_ptr_compr_cage_code_range_test_test_info() {
     *PTR_COMPR_CAGE_TEST_PTR_COMPR_CAGE_CODE_RANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPtrComprCageTestPtrComprCageCodeRangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PtrComprCageCodeRange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    49,
-                );
-                t_2.live()
-            },
-            get_type_id_ptr_compr_cage_test(),
-            SuiteApiResolver::<PtrComprCageTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                49,
-            ),
-            SuiteApiResolver::<PtrComprCageTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                49,
-            ),
-            UniquePtrPtrComprCageTestPtrComprCageCodeRangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PtrComprCageTestPtrComprCageCodeRangeTest>>(TestFactoryImplVtable::<PtrComprCageTestPtrComprCageCodeRangeTest>::new_ptr_compr_cage_test_ptr_compr_cage_code_range_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PtrComprCageCodeRange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_ptr_compr_cage_test(), SuiteApiResolver::<PtrComprCageTest>::get_set_up_case_or_suite(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), 49), SuiteApiResolver::<PtrComprCageTest>::get_tear_down_case_or_suite(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), 49), UniquePtrPtrComprCageTestPtrComprCageCodeRangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PtrComprCageTestPtrComprCageCodeRangeTest>, UniquePtrPtrComprCageTestPtrComprCageCodeRangeTest>(TestFactoryImpl::<PtrComprCageTestPtrComprCageCodeRangeTest>::new_ptr_compr_cage_test_ptr_compr_cage_code_range_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -285,8 +212,7 @@ impl PtrComprCageTestPtrComprCageCodeRangeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PtrComprCageTest::construct(this as *mut PtrComprCageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PTR_COMPR_CAGE_TEST_PTR_COMPR_CAGE_CODE_RANGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PTR_COMPR_CAGE_TEST_PTR_COMPR_CAGE_CODE_RANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -361,45 +287,7 @@ pub static PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_ptr_compr_cage_test_shared_ptr_compr_cage_test_test_info() {
     *PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPtrComprCageTestSharedPtrComprCageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SharedPtrComprCage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    79,
-                );
-                t_2.live()
-            },
-            get_type_id_ptr_compr_cage_test(),
-            SuiteApiResolver::<PtrComprCageTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                79,
-            ),
-            SuiteApiResolver::<PtrComprCageTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                79,
-            ),
-            UniquePtrPtrComprCageTestSharedPtrComprCageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PtrComprCageTestSharedPtrComprCageTest>>(TestFactoryImplVtable::<PtrComprCageTestSharedPtrComprCageTest>::new_ptr_compr_cage_test_shared_ptr_compr_cage_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SharedPtrComprCage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 79)).0, get_type_id_ptr_compr_cage_test(), SuiteApiResolver::<PtrComprCageTest>::get_set_up_case_or_suite(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), 79), SuiteApiResolver::<PtrComprCageTest>::get_tear_down_case_or_suite(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), 79), UniquePtrPtrComprCageTestSharedPtrComprCageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PtrComprCageTestSharedPtrComprCageTest>, UniquePtrPtrComprCageTestSharedPtrComprCageTest>(TestFactoryImpl::<PtrComprCageTestSharedPtrComprCageTest>::new_ptr_compr_cage_test_shared_ptr_compr_cage_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -407,8 +295,7 @@ impl PtrComprCageTestSharedPtrComprCageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PtrComprCageTest::construct(this as *mut PtrComprCageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -461,8 +348,8 @@ impl PtrComprCageTestSharedPtrComprCageCodeRangeTest {
         let i_isolate2 = isolate2 as *mut isolate::Isolate;
         if isolate::Isolate::requires_code_range(i_isolate1) || isolate::Isolate::requires_code_range(i_isolate2) {
             let _cmp = cmp_eq_impl_address_region(
-                *Heap::code_region(isolate::Isolate::heap(i_isolate1)),
-                *Heap::code_region(isolate::Isolate::heap(i_isolate2)),
+                *Heap::code_region(isolate::Isolate::heap_mut(i_isolate1)),
+                *Heap::code_region(isolate::Isolate::heap_mut(i_isolate2)),
             );
             rt::check!(_cmp, v8_fatal, c"i_isolate1->heap()->code_region() == i_isolate2->heap()->code_region()");
         }
@@ -476,45 +363,7 @@ pub static PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_CODE_RANGE_TEST_TEST_INFO: 
 
 pub unsafe fn start_ptr_compr_cage_test_shared_ptr_compr_cage_code_range_test_test_info() {
     *PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_CODE_RANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPtrComprCageTestSharedPtrComprCageCodeRangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SharedPtrComprCageCodeRange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    92,
-                );
-                t_2.live()
-            },
-            get_type_id_ptr_compr_cage_test(),
-            SuiteApiResolver::<PtrComprCageTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                92,
-            ),
-            SuiteApiResolver::<PtrComprCageTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                92,
-            ),
-            UniquePtrPtrComprCageTestSharedPtrComprCageCodeRangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PtrComprCageTestSharedPtrComprCageCodeRangeTest>>(TestFactoryImplVtable::<PtrComprCageTestSharedPtrComprCageCodeRangeTest>::new_ptr_compr_cage_test_shared_ptr_compr_cage_code_range_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SharedPtrComprCageCodeRange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_ptr_compr_cage_test(), SuiteApiResolver::<PtrComprCageTest>::get_set_up_case_or_suite(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), 92), SuiteApiResolver::<PtrComprCageTest>::get_tear_down_case_or_suite(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), 92), UniquePtrPtrComprCageTestSharedPtrComprCageCodeRangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PtrComprCageTestSharedPtrComprCageCodeRangeTest>, UniquePtrPtrComprCageTestSharedPtrComprCageCodeRangeTest>(TestFactoryImpl::<PtrComprCageTestSharedPtrComprCageCodeRangeTest>::new_ptr_compr_cage_test_shared_ptr_compr_cage_code_range_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -522,8 +371,7 @@ impl PtrComprCageTestSharedPtrComprCageCodeRangeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PtrComprCageTest::construct(this as *mut PtrComprCageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_CODE_RANGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_CODE_RANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -569,27 +417,41 @@ pub struct IsolateAllocatingThread {
 }
 
 impl IsolateAllocatingThread {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IsolateAllocatingThreadVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+}
 
+rt::forward!(IsolateAllocatingThread as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl IsolateAllocatingThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, array_buffer_allocator: *mut ArrayBufferAllocator) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"IsolateAllocatingThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const ISOLATE_ALLOCATING_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ISOLATE_ALLOCATING_THREAD_VTABLE);
         (*this).array_buffer_allocator = array_buffer_allocator;
     }
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        rt::scoped!(VectorIsolate, isolates = VectorIsolate::new());
+        rt::scoped!(
+            vector<*mut Isolate, allocator<*mut Isolate>>,
+            isolates = vector::<*mut Isolate, allocator<*mut Isolate>>::new()
+        );
         rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = (*this).array_buffer_allocator;
         for _ in 0..ISOLATES_TO_ALLOCATE {
-            VectorIsolate::push_back_move_move(&raw mut isolates, Isolate::make(create_params));
+            vector::<*mut Isolate, allocator<*mut Isolate>>::push_back_move(
+                &raw mut isolates,
+                Isolate::make(create_params),
+            );
         }
-        for isolate in
-            rt::values(VectorIsolate::begin(&raw mut isolates).__i, VectorIsolate::end(&raw mut isolates).__i)
-        {
+        for isolate in rt::values(
+            vector::<*mut Isolate, allocator<*mut Isolate>>::begin_mut(&raw mut isolates).__i,
+            vector::<*mut Isolate, allocator<*mut Isolate>>::end_mut(&raw mut isolates).__i,
+        ) {
             Isolate::dispose(isolate);
         }
     }
@@ -642,18 +504,13 @@ impl PtrComprCageTestSharedPtrComprCageRaceTest {
             rt::scoped!(VectorIsolateAllocatingThread, threads = VectorIsolateAllocatingThread::new());
             let threads_2: i32 = 10;
             for _ in 0..threads_2 {
-                rt::scoped!(
-                    UniquePtrIsolateAllocatingThread,
-                    thread = make_unique_0_isolate_allocating_thread(PtrComprCageTest::array_buffer_allocator(
-                        this as *const PtrComprCageTest
-                    ))
-                );
+                rt::scoped!(unique_ptr<IsolateAllocatingThread, default_delete<IsolateAllocatingThread>>, thread = make_unique_0_isolate_allocating_thread(PtrComprCageTest::array_buffer_allocator(this as *const PtrComprCageTest)));
                 check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
-                VectorIsolateAllocatingThread::push_back_move(&raw mut threads, &raw mut thread);
+                VectorIsolateAllocatingThread::push_back(&raw mut threads, &raw mut thread);
             }
             for thread in rt::each(
-                VectorIsolateAllocatingThread::begin(&raw mut threads).__i,
-                VectorIsolateAllocatingThread::end(&raw mut threads).__i,
+                VectorIsolateAllocatingThread::begin_mut(&raw mut threads).__i,
+                VectorIsolateAllocatingThread::end_mut(&raw mut threads).__i,
             ) {
                 Thread::join((*thread).arrow() as *mut Thread);
             }
@@ -666,45 +523,7 @@ pub static PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_RACE_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_ptr_compr_cage_test_shared_ptr_compr_cage_race_test_test_info() {
     *PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_RACE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPtrComprCageTestSharedPtrComprCageRaceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SharedPtrComprCageRace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    139,
-                );
-                t_2.live()
-            },
-            get_type_id_ptr_compr_cage_test(),
-            SuiteApiResolver::<PtrComprCageTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                139,
-            ),
-            SuiteApiResolver::<PtrComprCageTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
-                139,
-            ),
-            UniquePtrPtrComprCageTestSharedPtrComprCageRaceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PtrComprCageTestSharedPtrComprCageRaceTest>>(TestFactoryImplVtable::<PtrComprCageTestSharedPtrComprCageRaceTest>::new_ptr_compr_cage_test_shared_ptr_compr_cage_race_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SharedPtrComprCageRace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 139)).0, get_type_id_ptr_compr_cage_test(), SuiteApiResolver::<PtrComprCageTest>::get_set_up_case_or_suite(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), 139), SuiteApiResolver::<PtrComprCageTest>::get_tear_down_case_or_suite(c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(), 139), UniquePtrPtrComprCageTestSharedPtrComprCageRaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PtrComprCageTestSharedPtrComprCageRaceTest>, UniquePtrPtrComprCageTestSharedPtrComprCageRaceTest>(TestFactoryImpl::<PtrComprCageTestSharedPtrComprCageRaceTest>::new_ptr_compr_cage_test_shared_ptr_compr_cage_race_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -712,8 +531,7 @@ impl PtrComprCageTestSharedPtrComprCageRaceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PtrComprCageTest::construct(this as *mut PtrComprCageTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_RACE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PTR_COMPR_CAGE_TEST_SHARED_PTR_COMPR_CAGE_RACE_TEST_VTABLE);
     }
 
     #[inline]

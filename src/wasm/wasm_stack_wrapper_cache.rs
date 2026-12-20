@@ -29,7 +29,7 @@ pub struct StackEntryWrapperCacheKeyHash {
 impl StackEntryWrapperCacheKeyHash {
     #[inline]
     pub unsafe fn call(self, key: *const StackEntryWrapperCacheKey) -> usize {
-        if (*V8_FLAGS.p()).hashes_collide.to_bool() {
+        if V8_FLAGS.hashes_collide.to_bool() {
             return COLLIDING_HASH as usize;
         }
         CanonicalSig::index((*key).sig).base.index as usize
@@ -56,7 +56,7 @@ impl WasmStackEntryWrapperCache {
         WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>::construct(
             this as *mut WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>,
         );
-        (*this).base.vptr = &raw const WASM_STACK_ENTRY_WRAPPER_CACHE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(WASM_STACK_ENTRY_WRAPPER_CACHE_VTABLE);
     }
 
     #[inline]
@@ -93,7 +93,7 @@ impl WasmStackEntryWrapperCache {
         cache_key: *const StackEntryWrapperCacheKey,
     ) {
         rt::object!(WasmCompilationResult, result = compile_wasm_stack_entry_wrapper((*cache_key).sig));
-        pair::<WasmCompilationResult, WasmCodeKind>::construct_with_u1_3::<*mut WasmCompilationResult>(
+        pair::<WasmCompilationResult, WasmCodeKind>::construct_with_u1_move(
             ret,
             result,
             &mut WasmCodeKind::WasmStackEntryWrapper,

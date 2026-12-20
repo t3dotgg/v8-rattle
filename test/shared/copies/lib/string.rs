@@ -18,7 +18,7 @@
 // From third_party/libc++/src/include/__string/constexpr_c_functions.h, third_party/libc++/src/include/string
 
 use crate::lib::iterator::{__wrap_iter, reverse_iterator};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 
 #[inline]
 pub unsafe fn __constexpr_memchr(__str: *mut i8, __value: i8, __count: usize) -> *mut i8 {
@@ -26,14 +26,14 @@ pub unsafe fn __constexpr_memchr(__str: *mut i8, __value: i8, __count: usize) ->
     rt::memchr(__str as *const rt::c_void, value_buffer as i32, __count) as *mut i8
 }
 
-impl basic_string<i8> {
+impl string {
     #[inline]
-    pub unsafe fn rbegin(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut i8>> {
-        reverse_iterator::<__wrap_iter<*mut i8>>::new(Self::end(this))
+    pub unsafe fn rbegin_mut(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut i8>> {
+        reverse_iterator::<__wrap_iter<*mut i8>>::new(Self::end_mut(this))
     }
 
     #[inline]
     pub unsafe fn rend(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut i8>> {
-        reverse_iterator::<__wrap_iter<*mut i8>>::new(Self::begin(this))
+        reverse_iterator::<__wrap_iter<*mut i8>>::new(Self::begin_mut(this))
     }
 }

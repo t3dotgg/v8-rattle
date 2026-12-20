@@ -22,8 +22,8 @@
 //
 // From third_party/abseil-cpp/absl/flags/parse.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::lib::string::basic_string;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::string::string;
 
 /// This type represent information about an unrecognized flag in the command
 /// line.
@@ -34,18 +34,15 @@ pub struct UnrecognizedFlag {
     /// or read in some flag file.
     pub source: UnrecognizedFlagSource,
     /// Name of the flag we did not recognize in --flag_name=value or --flag_name.
-    pub flag_name: basic_string<i8>,
+    pub flag_name: string,
 }
 
 impl UnrecognizedFlag {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).flag_name); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).flag_name); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for UnrecognizedFlag {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { UnrecognizedFlag::destroy(this) }
-}
+rt::forward!(UnrecognizedFlag as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub type UnrecognizedFlagSource = u32;
 impl UnrecognizedFlag {

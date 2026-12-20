@@ -5,7 +5,7 @@
 //
 // From src/utils/bit-vector.cc, src/utils/bit-vector.h
 
-use crate::lib::algorithm::{copy_n, fill_n};
+use crate::lib::algorithm::{all_of, copy_n, fill_n};
 use crate::lib::bit::bit_ceil;
 use crate::lib::numeric::accumulate_usize;
 use crate::src::base::bits::count_trailing_zeros;
@@ -14,7 +14,7 @@ use crate::src::common::globals::{BITS_PER_SYSTEM_POINTER, BITS_PER_SYSTEM_POINT
 use crate::src::copies::base::bits::{count_leading_zeros_usize, count_population_usize};
 use crate::src::copies::base::logging::cmp_ge_impl_i32;
 use crate::src::copies::base::macros::round_down_with_m_i32;
-use crate::src::copies::lib::algorithm::{all_of_usize, fill_n_usize, fill_usize};
+use crate::src::copies::lib::algorithm::{fill_n_usize, fill_usize};
 use crate::src::copies::lib::functional::logical_not;
 use crate::src::zone::zone::Zone;
 
@@ -294,50 +294,24 @@ impl BitVector {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn copy_from_with_index(this: *mut Self, other: *const Self, index: i32, count: i32) {
-        Self::for_range::<BitVectorCopyFromClosure, BitVectorCopyFromClosure_2>(
+        Self::for_range(
             this,
             index,
             count,
-            BitVectorCopyFromClosure { this_: this, other },
-            BitVectorCopyFromClosure_2 { other, this_: this },
+            move |w: i32, mask: usize| {
+                *(*this).data_begin.offset(w as isize) =
+                    (*(*this).data_begin.offset(w as isize) & !mask) | (*(*other).data_begin.offset(w as isize) & mask);
+            },
+            move |start_w: i32, num_words: i32| {
+                copy_n::<*mut usize, *mut usize>(
+                    (*other).data_begin.offset(start_w as isize),
+                    num_words,
+                    (*this).data_begin.offset(start_w as isize),
+                );
+            },
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitVectorCopyFromClosure {
-    pub this_: *mut BitVector,
-    pub other: *const BitVector,
-}
-
-impl BitVectorCopyFromClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, w: i32, mask: usize) {
-        *(*(*this).this_).data_begin.offset(w as isize) = (*(*(*this).this_).data_begin.offset(w as isize) & !mask)
-            | (*(*(*this).other).data_begin.offset(w as isize) & mask);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitVectorCopyFromClosure_2 {
-    pub other: *const BitVector,
-    pub this_: *mut BitVector,
-}
-
-impl BitVectorCopyFromClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, start_w: i32, num_words: i32) {
-        copy_n::<*mut usize, *mut usize>(
-            (*(*this).other).data_begin.offset(start_w as isize),
-            num_words,
-            (*(*this).this_).data_begin.offset(start_w as isize),
-        );
-    }
-}
-
-impl BitVector {
     #[inline]
     pub unsafe fn resize(this: *mut Self, new_length: i32, zone: *mut Zone) {
         let old_data_length = Self::data_length(this);
@@ -364,43 +338,19 @@ impl BitVector {
 
     #[inline]
     pub unsafe fn add_with_count(this: *mut Self, index: i32, count: i32) {
-        Self::for_range::<BitVectorAddClosure, BitVectorAddClosure_2>(
+        Self::for_range(
             this,
             index,
             count,
-            BitVectorAddClosure { this_: this },
-            BitVectorAddClosure_2 { this_: this },
+            move |w: i32, mask: usize| {
+                *(*this).data_begin.offset(w as isize) |= mask;
+            },
+            move |start_w: i32, num_words: i32| {
+                fill_n::<*mut usize, i32, usize>((*this).data_begin.offset(start_w as isize), num_words, &!0);
+            },
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitVectorAddClosure {
-    pub this_: *mut BitVector,
-}
-
-impl BitVectorAddClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, w: i32, mask: usize) {
-        *(*(*this).this_).data_begin.offset(w as isize) |= mask;
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitVectorAddClosure_2 {
-    pub this_: *mut BitVector,
-}
-
-impl BitVectorAddClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, start_w: i32, num_words: i32) {
-        fill_n::<*mut usize, i32, usize>((*(*this).this_).data_begin.offset(start_w as isize), num_words, &!0);
-    }
-}
-
-impl BitVector {
     #[inline]
     pub unsafe fn add_all(this: *mut Self) {
         if Self::length(this) == 0 {
@@ -422,43 +372,19 @@ impl BitVector {
 
     #[inline]
     pub unsafe fn remove_with_count(this: *mut Self, index: i32, count: i32) {
-        Self::for_range::<BitVectorRemoveClosure, BitVectorRemoveClosure_2>(
+        Self::for_range(
             this,
             index,
             count,
-            BitVectorRemoveClosure { this_: this },
-            BitVectorRemoveClosure_2 { this_: this },
+            move |w: i32, mask: usize| {
+                *(*this).data_begin.offset(w as isize) &= !mask;
+            },
+            move |start_w: i32, num_words: i32| {
+                fill_n_usize((*this).data_begin.offset(start_w as isize), num_words, &0);
+            },
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitVectorRemoveClosure {
-    pub this_: *mut BitVector,
-}
-
-impl BitVectorRemoveClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, w: i32, mask: usize) {
-        *(*(*this).this_).data_begin.offset(w as isize) &= !mask;
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitVectorRemoveClosure_2 {
-    pub this_: *mut BitVector,
-}
-
-impl BitVectorRemoveClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, start_w: i32, num_words: i32) {
-        fill_n_usize((*(*this).this_).data_begin.offset(start_w as isize), num_words, &0);
-    }
-}
-
-impl BitVector {
     #[inline]
     pub unsafe fn union_(this: *mut Self, other: *const Self) {
         let mut i: i32 = 0;
@@ -522,7 +448,7 @@ impl BitVector {
 
     #[inline]
     pub unsafe fn is_empty(this: *const Self) -> bool {
-        all_of_usize((*this).data_begin, (*this).data_end, logical_not { _empty: 0 })
+        all_of::<*mut usize, logical_not>((*this).data_begin, (*this).data_end, logical_not { _empty: 0 })
     }
 
     #[inline]
@@ -559,16 +485,13 @@ impl BitVector {
     }
 
     #[inline]
-    pub unsafe fn for_range<WordOp: Copy, FullWordsOp: Copy>(
+    pub unsafe fn for_range(
         this: *mut Self,
         index: i32,
         count: i32,
-        word_op: WordOp,
-        full_words_op: FullWordsOp,
-    ) where
-        WordOp: Call,
-        FullWordsOp: Call_2,
-    {
+        word_op: impl Fn(i32, usize) + Copy,
+        full_words_op: impl Fn(i32, i32) + Copy,
+    ) {
         if count == 0 {
             return;
         }
@@ -576,20 +499,20 @@ impl BitVector {
         let start_bit = index & (Self::DATA_BITS - 1);
         if start_bit.wrapping_add(count) <= Self::DATA_BITS {
             let mask: usize = (!0usize).wrapping_shr(Self::DATA_BITS.wrapping_sub(count) as u32) << start_bit;
-            <WordOp as Call>::call(&raw const word_op, start_word, mask);
+            word_op(start_word, mask);
             return;
         }
         let first_mask: usize = !0 << start_bit;
-        <WordOp as Call>::call(&raw const word_op, start_word, first_mask);
+        word_op(start_word, first_mask);
         let mut remaining = count.wrapping_sub(Self::DATA_BITS - start_bit);
         let mut current_word = start_word.wrapping_add(1);
         let full_words = remaining >> Self::DATA_BIT_SHIFT;
-        <FullWordsOp as Call_2>::call(&raw const full_words_op, current_word, full_words);
+        full_words_op(current_word, full_words);
         remaining &= Self::DATA_BITS - 1;
         if remaining > 0 {
             current_word = current_word.wrapping_add(full_words);
             let last_mask: usize = (!0usize).wrapping_shr((Self::DATA_BITS - remaining) as u32);
-            <WordOp as Call>::call(&raw const word_op, current_word, last_mask);
+            word_op(current_word, last_mask);
         }
     }
 
@@ -606,50 +529,6 @@ impl BitVector {
 
     #[inline(always)]
     pub unsafe fn bit(index: i32) -> usize { 1 << (index & (Self::DATA_BITS - 1)) }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, w: i32, mask: usize);
-}
-
-impl Call for BitVectorCopyFromClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, w: i32, mask: usize) { BitVectorCopyFromClosure::call(this, w, mask) }
-}
-
-pub trait Call_2: Sized {
-    unsafe fn call(this: *const Self, start_w: i32, num_words: i32);
-}
-
-impl Call_2 for BitVectorCopyFromClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, start_w: i32, num_words: i32) {
-        BitVectorCopyFromClosure_2::call(this, start_w, num_words)
-    }
-}
-
-impl Call for BitVectorAddClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, w: i32, mask: usize) { BitVectorAddClosure::call(this, w, mask) }
-}
-
-impl Call_2 for BitVectorAddClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, start_w: i32, num_words: i32) {
-        BitVectorAddClosure_2::call(this, start_w, num_words)
-    }
-}
-
-impl Call for BitVectorRemoveClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, w: i32, mask: usize) { BitVectorRemoveClosure::call(this, w, mask) }
-}
-
-impl Call_2 for BitVectorRemoveClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, start_w: i32, num_words: i32) {
-        BitVectorRemoveClosure_2::call(this, start_w, num_words)
-    }
 }
 
 #[repr(C)]
@@ -722,20 +601,7 @@ impl GrowableBitVector {
 
 impl BitVector {
     pub unsafe fn count(this: *const Self) -> i32 {
-        let accumulate_popcnt = CountClosure { _empty: 0 };
+        let accumulate_popcnt = |cnt: i32, word: usize| cnt.wrapping_add(count_population_usize(word) as i32);
         accumulate_usize((*this).data_begin, (*this).data_end, 0, accumulate_popcnt)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CountClosure {
-    pub _empty: u8,
-}
-
-impl CountClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, cnt: i32, word: usize) -> i32 {
-        cnt.wrapping_add(count_population_usize(word) as i32)
     }
 }

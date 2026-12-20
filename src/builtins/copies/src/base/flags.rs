@@ -14,5 +14,5 @@ impl Flags<AllocationFlag, u8> {
     }
 
     #[inline]
-    pub unsafe fn eq_3(self, flag: AllocationFlag) -> bool { self.mask as i32 == flag as i32 }
+    pub unsafe fn eq_2(self, flag: AllocationFlag) -> bool { self.mask as i32 == flag as i32 }
 }

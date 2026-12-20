@@ -5,28 +5,29 @@
 //
 // From src/handles/traced-handles-inl.h, src/handles/traced-handles.cc, src/handles/traced-handles.h
 
-use crate::experimental::redline::mutators::explore;
-use crate::include::v8_embedder_heap::{EmbedderRootsHandler, EmbedderRootsHandlerVtable};
+use crate::include::v8_embedder_heap::EmbedderRootsHandler;
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::include::v8_platform::{JobDelegate, JobDelegateVtable, JobHandleVtable, JobTask, Platform, TaskPriority};
+use crate::include::v8_platform::{JobDelegate, JobHandle, JobTask, Platform, TaskPriority};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_traced_handle::{TracedReference, TracedReferenceHandling, TracedReferenceStoreMode};
 use crate::include::v8_value::Value;
-use crate::lib::algorithm::{__unwrap_iter_impl, sort_with_comp, upper_bound_with_comp};
+use crate::lib::algorithm::{CallWithOps, __unwrap_iter_impl, sort_with_comp, upper_bound_with_comp};
 use crate::lib::atomic::{
-    AtomicBaseBool, AtomicBaseTrue, AtomicBaseUsize, AtomicBaseUsizePtr, AtomicUsize, MEMORY_ORDER_ACQUIRE,
-    MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, atomic, memory_order,
+    AtomicBaseTrue, AtomicBool, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base,
+    __cxx_atomic_base_impl, atomic, memory_order,
 };
-use crate::lib::iterator::{WrapIterVoid, WrapIterVoid_2, eq_wrap_iter_wrap_iter, next};
-use crate::lib::memory::{UniquePtrJobHandle, UniquePtrJobTask, default_delete, make_unique, unique_ptr};
-use crate::lib::source_location::{RunValue, source_location};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter, next};
+use crate::lib::memory::{allocator, default_delete, make_unique, unique_ptr};
+use crate::lib::source_location::source_location;
+use crate::lib::type_traits::CallWithNeedle;
 use crate::lib::utility::{make_pair, make_pair_2, pair};
-use crate::lib::vector::{VectorTracedNodeBlock, VectorVoidPtrPairAllocator};
+use crate::lib::vector::{VectorVoid, vector};
 use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitFieldBool0U8,
-    BitFieldBool1U8, BitFieldBool2U8, BitFieldBool3U8, BitFieldBool4U8,
+    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitField,
 };
-use crate::src::base::doubly_threaded_list::{DoublyThreadedList, DoublyThreadedListIterator, Next, NonEmpty, Prev};
+use crate::src::base::doubly_threaded_list::{
+    DoublyThreadedList, DoublyThreadedListIterator, NextWithTnb, NonEmpty, PrevWithTnb,
+};
 use crate::src::base::logging::{check, check_implies, cmp_ne_impl_usize, v8_fatal};
 use crate::src::common::globals::{
     GLOBAL_HANDLE_ZAP_VALUE, SYSTEM_POINTER_SIZE, TRACED_HANDLE_EAGER_RESET_ZAP_VALUE,
@@ -51,7 +52,11 @@ use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
+use crate::src::objects::visitors::{Root, RootVisitor};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::source_location::source_location_impl;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -63,49 +68,55 @@ pub struct TracedNode {
     pub flags: u8,
     /// Marking bit could be stored in flags as well but is kept separately for
     /// clarity.
-    pub is_marked: atomic<bool, AtomicBaseBool>,
+    pub is_marked: AtomicBool,
 }
 
 impl TracedNode {
     #[inline]
-    pub unsafe fn from_location(location: *mut usize) -> *mut Self { location as *mut Self }
+    pub unsafe fn from_location_mut(location: *mut usize) -> *mut Self { location as *mut Self }
 
     #[inline]
-    pub unsafe fn from_location_2(location: *const usize) -> *const Self { location as *const Self }
+    pub unsafe fn from_location(location: *const usize) -> *const Self { location as *const Self }
 
     #[inline]
     pub unsafe fn index(this: *const Self) -> u16 { (*this).index }
 
     #[inline]
     pub unsafe fn is_weak(this: *const Self) -> bool {
-        BitFieldBool2U8::decode_u8::<{ BitFieldBool2U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 2, 1, u8>::decode::<{ BitField::<bool, 2, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn set_weak(this: *mut Self, v: bool) {
-        (*this).flags =
-            BitFieldBool2U8::update_u8::<{ BitFieldBool2U8::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0>((*this).flags, v);
+        (*this).flags = BitField::<bool, 2, 1, u8>::update::<
+            { BitField::<bool, 2, 1, u8>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_2 },
+            0,
+        >((*this).flags, v);
     }
 
     #[inline]
     pub unsafe fn is_droppable(this: *const Self) -> bool {
-        BitFieldBool3U8::decode_u8::<{ BitFieldBool3U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 3, 1, u8>::decode::<{ BitField::<bool, 3, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn is_in_use(this: *const Self) -> bool {
-        BitFieldBool0U8::decode_u8::<{ BitFieldBool0U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 0, 1, u8>::decode::<{ BitField::<bool, 0, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn is_in_young_list(this: *const Self) -> bool {
-        BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn set_is_in_young_list(this: *mut Self, v: bool) {
-        (*this).flags =
-            BitFieldBool1U8::update_u8::<{ BitFieldBool1U8::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0>((*this).flags, v);
+        (*this).flags = BitField::<bool, 1, 1, u8>::update::<
+            { BitField::<bool, 1, 1, u8>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_1 },
+            0,
+        >((*this).flags, v);
     }
 
     #[inline]
@@ -116,34 +127,48 @@ impl TracedNode {
 
     #[inline]
     pub unsafe fn set_markbit(this: *mut Self) {
-        AtomicBaseBool::store(&raw mut (*this).is_marked.base, true, MEMORY_ORDER_RELAXED);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &raw mut (*this).is_marked.base,
+            true,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     #[inline]
     pub unsafe fn markbit(this: *const Self) -> bool {
-        AtomicBaseBool::load(&raw const (*this).is_marked.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            &raw const (*this).is_marked.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn clear_markbit(this: *mut Self) {
-        AtomicBaseBool::store(&raw mut (*this).is_marked.base, false, MEMORY_ORDER_RELAXED);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &raw mut (*this).is_marked.base,
+            false,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     #[inline]
     pub unsafe fn has_old_host(this: *const Self) -> bool {
-        BitFieldBool4U8::decode_u8::<{ BitFieldBool4U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 4, 1, u8>::decode::<{ BitField::<bool, 4, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn set_has_old_host(this: *mut Self, v: bool) {
-        (*this).flags =
-            BitFieldBool4U8::update_u8::<{ BitFieldBool4U8::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0>((*this).flags, v);
+        (*this).flags = BitField::<bool, 4, 1, u8>::update::<
+            { BitField::<bool, 4, 1, u8>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_4 },
+            0,
+        >((*this).flags, v);
     }
 
     #[inline]
     pub unsafe fn set_raw_object_atomic(this: *mut Self, value: usize) {
-        AtomicBaseUsize::store(
-            &raw mut (*(&raw mut (*this).object as *mut AtomicUsize)).base.base,
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+            &raw mut (*(&raw mut (*this).object as *mut atomic<usize, AtomicBaseTrue<usize>>)).base.base,
             value,
             MEMORY_ORDER_RELAXED,
         );
@@ -201,7 +226,7 @@ impl NodeIteratorImpl {
 
     #[inline]
     pub unsafe fn deref(this: *mut Self) -> *mut TracedNode {
-        TracedNodeBlock::at((*this).block, (*this).current_index)
+        TracedNodeBlock::at_mut((*this).block, (*this).current_index)
     }
 
     #[inline]
@@ -316,21 +341,19 @@ impl TracedNodeBlock {
     pub const INVALID_FREE_LIST_NODE_INDEX: u16 = 65535;
 
     #[inline]
-    pub unsafe fn at(this: *mut Self, index: u16) -> *mut TracedNode {
+    pub unsafe fn at_mut(this: *mut Self, index: u16) -> *mut TracedNode {
         (this.add(1) as *mut TracedNode).offset(index as isize)
     }
 
     #[inline]
-    pub unsafe fn at_const(this: *const Self, index: u16) -> *const TracedNode { Self::at(this as *mut Self, index) }
+    pub unsafe fn at(this: *const Self, index: u16) -> *const TracedNode { Self::at_mut(this as *mut Self, index) }
 
     #[inline]
-    pub unsafe fn nodes_begin_address(this: *const Self) -> *const rt::c_void {
-        Self::at_const(this, 0) as *const rt::c_void
-    }
+    pub unsafe fn nodes_begin_address(this: *const Self) -> *const rt::c_void { Self::at(this, 0) as *const rt::c_void }
 
     #[inline]
     pub unsafe fn nodes_end_address(this: *const Self) -> *const rt::c_void {
-        Self::at_const(this, (*this).capacity) as *const rt::c_void
+        Self::at(this, (*this).capacity) as *const rt::c_void
     }
 
     #[inline]
@@ -380,7 +403,11 @@ impl TracedNodeBlock {
     }
 }
 
-impl<ConcreteTraits: Copy> Prev<*mut TracedNodeBlock> for TracedNodeBlockBaseListTraits<ConcreteTraits>
+pub trait GetListNode: Sized {
+    unsafe fn get_list_node(tnb: *mut TracedNodeBlock) -> *mut TracedNodeBlockListNode;
+}
+
+impl<ConcreteTraits: Copy> PrevWithTnb<*mut TracedNodeBlock> for TracedNodeBlockBaseListTraits<ConcreteTraits>
 where
     ConcreteTraits: GetListNode,
 {
@@ -390,7 +417,7 @@ where
     }
 }
 
-impl<ConcreteTraits: Copy> Next<*mut TracedNodeBlock> for TracedNodeBlockBaseListTraits<ConcreteTraits>
+impl<ConcreteTraits: Copy> NextWithTnb<*mut TracedNodeBlock> for TracedNodeBlockBaseListTraits<ConcreteTraits>
 where
     ConcreteTraits: GetListNode,
 {
@@ -407,30 +434,9 @@ impl<ConcreteTraits: Copy> NonEmpty<*mut TracedNodeBlock> for TracedNodeBlockBas
     }
 }
 
-pub trait GetListNode: Sized {
-    unsafe fn get_list_node(tnb: *mut TracedNodeBlock) -> *mut TracedNodeBlockListNode;
-}
-
-impl GetListNode for OverallListTraits {
-    #[inline(always)]
-    unsafe fn get_list_node(tnb: *mut TracedNodeBlock) -> *mut TracedNodeBlockListNode {
-        OverallListTraits::get_list_node(tnb)
-    }
-}
-
-impl GetListNode for UsableListTraits {
-    #[inline(always)]
-    unsafe fn get_list_node(tnb: *mut TracedNodeBlock) -> *mut TracedNodeBlockListNode {
-        UsableListTraits::get_list_node(tnb)
-    }
-}
-
-impl GetListNode for YoungListTraits {
-    #[inline(always)]
-    unsafe fn get_list_node(tnb: *mut TracedNodeBlock) -> *mut TracedNodeBlockListNode {
-        YoungListTraits::get_list_node(tnb)
-    }
-}
+rt::forward!(OverallListTraits as GetListNode: get_list_node(tnb: *mut TracedNodeBlock) -> *mut TracedNodeBlockListNode = Self::get_list_node);
+rt::forward!(UsableListTraits as GetListNode: get_list_node(tnb: *mut TracedNodeBlock) -> *mut TracedNodeBlockListNode = Self::get_list_node);
+rt::forward!(YoungListTraits as GetListNode: get_list_node(tnb: *mut TracedNodeBlock) -> *mut TracedNodeBlockListNode = Self::get_list_node);
 
 /// TracedHandles hold handles that must go through cppgc's tracing methods. The
 /// handles do otherwise not keep their pointees alive.
@@ -444,7 +450,7 @@ pub struct TracedHandles {
     pub num_young_blocks: usize,
     /// Fully empty blocks that are neither referenced from any stale references in
     /// destructors nor from young nodes.
-    pub empty_blocks: VectorTracedNodeBlock,
+    pub empty_blocks: vector<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>,
     pub isolate: *mut Isolate,
     pub is_marking: bool,
     pub is_sweeping_on_mutator_thread: bool,
@@ -477,12 +483,12 @@ impl TracedHandles {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeTracedHandlesNodeScanner {
-    pub traced_node_bounds: VectorVoidPtrPairAllocator,
+    pub traced_node_bounds: VectorVoid,
 }
 
 impl ConservativeTracedHandlesNodeScanner {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorVoidPtrPairAllocator::destroy(&raw mut (*this).traced_node_bounds); }
+    pub unsafe fn destroy(this: *mut Self) { VectorVoid::destroy(&raw mut (*this).traced_node_bounds); }
 }
 
 impl TracedNodeBlock {
@@ -490,7 +496,7 @@ impl TracedNodeBlock {
 
     #[inline(always)]
     pub unsafe fn allocate_node(this: *mut Self) -> *mut TracedNode {
-        let node = Self::at(this, (*this).first_free_node);
+        let node = Self::at_mut(this, (*this).first_free_node);
         (*this).first_free_node = TracedNode::next_free(node);
         (*this).used = (*this).used.wrapping_add(1);
         node
@@ -536,10 +542,10 @@ impl TracedHandles {
     pub unsafe fn get_cpp_heap_if_unified_young_gc(this: *const Self, isolate: *mut Isolate) -> *mut CppHeap {
         // TODO(v8:13475) Consider removing this check when unified-young-gen becomes
         // default.
-        if !(*V8_FLAGS.p()).cppgc_young_generation.to_bool() {
+        if !V8_FLAGS.cppgc_young_generation.to_bool() {
             return std::ptr::null_mut::<CppHeap>();
         }
-        let cpp_heap = CppHeap::from(Heap::cpp_heap(Isolate::heap(isolate)));
+        let cpp_heap = CppHeap::from(Heap::cpp_heap(Isolate::heap_mut(isolate)));
         if HeapBase::generational_gc_supported(cpp_heap as *const HeapBase) {
             return cpp_heap;
         }
@@ -549,13 +555,13 @@ impl TracedHandles {
     #[inline(always)]
     pub unsafe fn is_cpp_gc_host_old(this: *const Self, cpp_heap: *mut CppHeap, host: usize) -> bool {
         let host_ptr = host as *mut rt::c_void;
-        let page = BasePage::from_inner_address(cpp_heap as *const HeapBase, host_ptr);
+        let page = BasePage::from_inner_address_mut(cpp_heap as *const HeapBase, host_ptr);
         // TracedReference may be created on stack, in which case assume it's young
         // and doesn't need to be remembered, since it'll anyway be scanned.
         if page.is_null() {
             return false;
         }
-        !HeapObjectHeader::is_young(BasePage::object_header_from_inner_address::<{ AccessMode::Atomic as u8 }>(
+        !HeapObjectHeader::is_young(BasePage::object_header_from_inner_address_mut::<{ AccessMode::Atomic as u8 }>(
             page, host_ptr,
         ))
     }
@@ -605,8 +611,8 @@ impl TracedNode {
         if needs_black_allocation {
             Self::set_markbit(this);
         }
-        AtomicBaseUsize::store(
-            &raw mut (*(&raw mut (*this).object as *mut AtomicUsize)).base.base,
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+            &raw mut (*(&raw mut (*this).object as *mut atomic<usize, AtomicBaseTrue<usize>>)).base.base,
             object.base.ptr(),
             MEMORY_ORDER_RELEASE,
         );
@@ -659,7 +665,7 @@ impl TracedNode {
         (*this).next_free_index = next_free_index;
         (*this).index = index;
         (*this).flags = 0;
-        (*this).is_marked = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).is_marked = AtomicBool::from_d(false);
         // TracedNode size should stay within 2 words.
         const { assert!(size_of::<Self>() <= (2 * SYSTEM_POINTER_SIZE) as usize) };
     }
@@ -707,22 +713,22 @@ impl TracedNodeBlock {
         (*this).reprocess = false;
         let mut i: u16 = 0;
         while (i as i32) < (*this).capacity as i32 - 1 {
-            TracedNode::construct(Self::at(this, i), i, i.wrapping_add(1));
+            TracedNode::construct(Self::at_mut(this, i), i, i.wrapping_add(1));
             i += 1;
         }
         TracedNode::construct(
-            Self::at(this, (*this).capacity.wrapping_sub(1)),
+            Self::at_mut(this, (*this).capacity.wrapping_sub(1)),
             (*this).capacity.wrapping_sub(1),
             Self::INVALID_FREE_LIST_NODE_INDEX,
         );
     }
 
-    pub unsafe fn from(node: *mut TracedNode) -> *mut Self {
+    pub unsafe fn from_mut(node: *mut TracedNode) -> *mut Self {
         let first_node = node.offset((TracedNode::index(node) as isize).wrapping_neg());
         (first_node as usize).wrapping_sub(size_of::<Self>()) as *mut Self
     }
 
-    pub unsafe fn from_traced_node(node: *const TracedNode) -> *const Self { Self::from(node as *mut TracedNode) }
+    pub unsafe fn from(node: *const TracedNode) -> *const Self { Self::from_mut(node as *mut TracedNode) }
 
     pub unsafe fn free_node(this: *mut Self, node: *mut TracedNode, zap_value: usize) {
         TracedNode::release(node, zap_value);
@@ -733,19 +739,25 @@ impl TracedNodeBlock {
 }
 
 pub unsafe fn set_slot_thread_safe(slot: *mut *mut usize, val: *mut usize, order: memory_order) {
-    AtomicBaseUsizePtr::store(slot as *mut AtomicBaseUsizePtr, val, order);
+    __atomic_base::<*mut usize, __cxx_atomic_base_impl<*mut usize>>::store(
+        slot as *mut __atomic_base<*mut usize, __cxx_atomic_base_impl<*mut usize>>,
+        val,
+        order,
+    );
 }
 
 impl TracedHandles {
     #[inline(never)]
     pub unsafe fn refill_usable_node_blocks(this: *mut Self) {
         let block: *mut TracedNodeBlock;
-        if VectorTracedNodeBlock::empty(&raw const (*this).empty_blocks) {
+        if vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::empty(&raw const (*this).empty_blocks) {
             block = TracedNodeBlock::create(this);
             (*this).block_size_bytes = (*this).block_size_bytes.wrapping_add(TracedNodeBlock::size_bytes(block));
         } else {
-            block = *VectorTracedNodeBlock::back(&raw mut (*this).empty_blocks);
-            VectorTracedNodeBlock::pop_back(&raw mut (*this).empty_blocks);
+            block = *vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::back_mut(
+                &raw mut (*this).empty_blocks,
+            );
+            vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::pop_back(&raw mut (*this).empty_blocks);
         }
         DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::push_front::<
             TracedNodeBlockBaseListTraits<UsableListTraits>,
@@ -763,7 +775,7 @@ impl TracedHandles {
     }
 
     pub unsafe fn free_node(this: *mut Self, node: *mut TracedNode, zap_value: usize) {
-        let block = TracedNodeBlock::from(node);
+        let block = TracedNodeBlock::from_mut(node);
         if (*this).disable_block_handling_on_free {
             // The list of blocks and used nodes will be updated separately.
             TracedNodeBlock::free_node(block, node, zap_value);
@@ -789,18 +801,21 @@ impl TracedHandles {
                 (*this).num_young_blocks = (*this).num_young_blocks.wrapping_sub(1);
             }
             (*this).num_blocks = (*this).num_blocks.wrapping_sub(1);
-            VectorTracedNodeBlock::push_back_move_move(&raw mut (*this).empty_blocks, block);
+            vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::push_back_move(
+                &raw mut (*this).empty_blocks,
+                block,
+            );
         }
         (*this).used_nodes = (*this).used_nodes.wrapping_sub(1);
     }
 
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).blocks = DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::new_2();
+        (*this).blocks = DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::new();
         (*this).num_blocks = 0;
-        (*this).usable_blocks = DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::new_2();
-        (*this).young_blocks = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::new_2();
+        (*this).usable_blocks = DoublyThreadedList::<*mut TracedNodeBlock, UsableListTraits>::new();
+        (*this).young_blocks = DoublyThreadedList::<*mut TracedNodeBlock, YoungListTraits>::new();
         (*this).num_young_blocks = 0;
-        (*this).empty_blocks = VectorTracedNodeBlock::new();
+        (*this).empty_blocks = vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::new();
         (*this).isolate = isolate;
         (*this).is_marking = false;
         (*this).is_sweeping_on_mutator_thread = false;
@@ -822,13 +837,14 @@ impl TracedHandles {
             TracedNodeBlock::delete(block);
         }
         for block in rt::values(
-            VectorTracedNodeBlock::begin(&raw mut (*this).empty_blocks).__i,
-            VectorTracedNodeBlock::end(&raw mut (*this).empty_blocks).__i,
+            vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::begin_mut(&raw mut (*this).empty_blocks)
+                .__i,
+            vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::end_mut(&raw mut (*this).empty_blocks).__i,
         ) {
             block_size_bytes = block_size_bytes.wrapping_add(TracedNodeBlock::size_bytes(block));
             TracedNodeBlock::delete(block);
         }
-        VectorTracedNodeBlock::destroy(&raw mut (*this).empty_blocks);
+        vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::destroy(&raw mut (*this).empty_blocks);
     }
 
     pub unsafe fn destroy_with_node_block(this: *mut Self, node_block: *mut TracedNodeBlock, node: *mut TracedNode) {
@@ -886,9 +902,9 @@ impl TracedHandles {
         to: *mut *mut usize,
     ) {
         // Deal with old "to".
-        let mut to_node = TracedNode::from_location(*to);
+        let mut to_node = TracedNode::from_location_mut(*to);
         if !(*to).is_null() {
-            let to_node_block = TracedNodeBlock::from(to_node);
+            let to_node_block = TracedNodeBlock::from_mut(to_node);
             Self::destroy_with_node_block(this, to_node_block, to_node);
         }
         // Set "to" to "from".
@@ -920,16 +936,16 @@ impl TracedHandles {
 
     pub unsafe fn set_is_processing_weakness(this: *mut Self, value: bool) { (*this).is_processing_weakness = value; }
 
-    pub unsafe fn get_node_bounds(ret: *mut VectorVoidPtrPairAllocator, this: *const Self) {
-        *ret = VectorVoidPtrPairAllocator::new();
+    pub unsafe fn get_node_bounds(ret: *mut VectorVoid, this: *const Self) {
+        *ret = VectorVoid::new();
         let _block_bounds = rt::guard(ret);
-        VectorVoidPtrPairAllocator::reserve(ret, (*this).num_blocks);
+        VectorVoid::reserve(ret, (*this).num_blocks);
         let mut begin = DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::begin(&raw const (*this).blocks);
         let end = DoublyThreadedList::<*mut TracedNodeBlock, OverallListTraits>::end(&raw const (*this).blocks);
         while !DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::eq_2(&raw mut begin, end) {
             let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, OverallListTraits>::deref(&raw mut begin)
                 as *const TracedNodeBlock;
-            VectorVoidPtrPairAllocator::push_back_move_move(
+            VectorVoid::push_back_move(
                 ret,
                 pair::<*const rt::c_void, *const rt::c_void>::with_u1(
                     TracedNodeBlock::nodes_begin_address(block),
@@ -941,16 +957,12 @@ impl TracedHandles {
             >(&raw mut begin);
         }
         sort_with_comp::<
-            WrapIterVoid_2,
+            __wrap_iter<*mut pair<*const rt::c_void, *const rt::c_void>>,
             GetNodeBoundsClosure,
             *mut pair<*const rt::c_void, *const rt::c_void>,
             (),
-            __unwrap_iter_impl<WrapIterVoid_2>,
-        >(
-            VectorVoidPtrPairAllocator::begin(ret),
-            VectorVoidPtrPairAllocator::end(ret),
-            GetNodeBoundsClosure { _empty: 0 },
-        );
+            __unwrap_iter_impl<__wrap_iter<*mut pair<*const rt::c_void, *const rt::c_void>>>,
+        >(VectorVoid::begin_mut(ret), VectorVoid::end_mut(ret), GetNodeBoundsClosure { _empty: 0 });
         core::mem::forget(_block_bounds);
     }
 }
@@ -972,30 +984,7 @@ impl GetNodeBoundsClosure {
     }
 }
 
-impl
-    explore::Call<
-        pair<*const rt::c_void, *const rt::c_void>,
-        pair<*const rt::c_void, *const rt::c_void>,
-        bool,
-        pair<*const rt::c_void, *const rt::c_void>,
-        pair<*const rt::c_void, *const rt::c_void>,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-    > for GetNodeBoundsClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        pair1: pair<*const rt::c_void, *const rt::c_void>,
-        pair2: pair<*const rt::c_void, *const rt::c_void>,
-    ) -> bool {
-        GetNodeBoundsClosure::call(this, pair1, pair2)
-    }
-}
+rt::forward!(GetNodeBoundsClosure as CallWithOps<pair<*const rt::c_void, *const rt::c_void>, pair<*const rt::c_void, *const rt::c_void>, bool, pair<*const rt::c_void, *const rt::c_void>, pair<*const rt::c_void, *const rt::c_void>, (), 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, pair1: pair<*const rt::c_void, *const rt::c_void>, pair2: pair<*const rt::c_void, *const rt::c_void>) -> bool = Self::call);
 
 impl TracedHandles {
     /// Updates the list of young nodes that is maintained separately.
@@ -1052,18 +1041,22 @@ impl TracedHandles {
     /// Deletes empty blocks. Sweeping must not be running.
     pub unsafe fn delete_empty_blocks(this: *mut Self) {
         // Keep one node block around for fast allocation/deallocation patterns.
-        if VectorTracedNodeBlock::size(&raw const (*this).empty_blocks) <= 1 {
+        if vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::size(&raw const (*this).empty_blocks) <= 1 {
             return;
         }
         let mut i: usize = 1;
-        while i < VectorTracedNodeBlock::size(&raw const (*this).empty_blocks) {
-            let block = *VectorTracedNodeBlock::index(&raw mut (*this).empty_blocks, i);
+        while i < vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::size(&raw const (*this).empty_blocks)
+        {
+            let block = *vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::index_mut(
+                &raw mut (*this).empty_blocks,
+                i,
+            );
             (*this).block_size_bytes = (*this).block_size_bytes.wrapping_sub(TracedNodeBlock::size_bytes(block));
             TracedNodeBlock::delete(block);
             i += 1;
         }
-        VectorTracedNodeBlock::resize(&raw mut (*this).empty_blocks, 1);
-        VectorTracedNodeBlock::shrink_to_fit(&raw mut (*this).empty_blocks);
+        vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::resize(&raw mut (*this).empty_blocks, 1);
+        vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::shrink_to_fit(&raw mut (*this).empty_blocks);
     }
 
     pub unsafe fn reset_dead_nodes(this: *mut Self, should_reset_handle: Option<unsafe fn(*mut Heap, usize) -> bool>) {
@@ -1097,7 +1090,7 @@ impl TracedHandles {
                         // TODO(v8:13141): Turn into a DCHECK after some time.
                         check!(
                             !rt::known(should_reset_handle)(
-                                Isolate::heap((*this).isolate),
+                                Isolate::heap_mut((*this).isolate),
                                 rt::same_bytes(TracedNode::location(node))
                             ),
                             c"!should_reset_handle(isolate_->heap(), node->location())"
@@ -1155,7 +1148,7 @@ impl TracedHandles {
                         // TODO(v8:13141): Turn into a DCHECK after some time.
                         check!(
                             !rt::known(should_reset_handle)(
-                                Isolate::heap((*this).isolate),
+                                Isolate::heap_mut((*this).isolate),
                                 rt::same_bytes(TracedNode::location(node))
                             ),
                             c"!should_reset_handle(isolate_->heap(), node->location())"
@@ -1168,10 +1161,10 @@ impl TracedHandles {
     }
 
     pub unsafe fn supports_clearing_weak_non_live_wrappers(this: *mut Self) -> bool {
-        if !(*V8_FLAGS.p()).reclaim_unmodified_wrappers.to_bool() {
+        if !V8_FLAGS.reclaim_unmodified_wrappers.to_bool() {
             return false;
         }
-        if Heap::get_embedder_roots_handler(Isolate::heap((*this).isolate)).is_null() {
+        if Heap::get_embedder_roots_handler(Isolate::heap_mut((*this).isolate)).is_null() {
             return false;
         }
         true
@@ -1185,7 +1178,7 @@ pub struct ParallelWeakHandlesProcessor<Derived> {
     pub young_blocks: *mut DoublyThreadedList<*mut TracedNodeBlock, YoungListTraits>,
     pub num_young_blocks: usize,
     pub trace_id: usize,
-    pub processed_young_blocks: AtomicUsize,
+    pub processed_young_blocks: atomic<usize, AtomicBaseTrue<usize>>,
     pub _of: std::marker::PhantomData<Derived>,
 }
 
@@ -1200,61 +1193,24 @@ impl ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> {
     #[inline]
     pub unsafe fn new(derived: *mut ClearWeaknessProcessor) -> Self {
         let mut this = Self { base: JobTask::new(), derived };
-        this.base.vptr = &raw const JOB_CLEAR_WEAKNESS_PROCESSOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(PARALLEL_WEAK_HANDLES_PROCESSOR_JOB_CLEAR_WEAKNESS_PROCESSOR_VTABLE);
         this
     }
 
-    #[inline]
-    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
-        if ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate) {
-            let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer(ParallelWeakHandlesProcessor::<ClearWeaknessProcessor>::heap(
-                    (*this).derived as *const ParallelWeakHandlesProcessor<ClearWeaknessProcessor>,
-                )),
-                ClearWeaknessProcessor::MAIN_THREAD_SCOPE,
-                ThreadKind::Main,
-            ));
-            // is_main_thread=
-            Self::run_impl::<true>(this, delegate);
-        } else {
-            let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer(ParallelWeakHandlesProcessor::<ClearWeaknessProcessor>::heap(
-                    (*this).derived as *const ParallelWeakHandlesProcessor<ClearWeaknessProcessor>,
-                )),
-                ClearWeaknessProcessor::BACKGROUND_THREAD_SCOPE,
-                ThreadKind::Background,
-            ));
-            // is_main_thread=
-            Self::run_impl::<false>(this, delegate);
-        }
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn run_by_pointer(this: *mut Self, delegate: *mut JobDelegate) {
+        Self::run::<
+            { ClearWeaknessProcessor::MAIN_THREAD_SCOPE as u32 },
+            { ClearWeaknessProcessor::BACKGROUND_THREAD_SCOPE as u32 },
+        >(this, delegate)
     }
 
-    #[inline]
-    pub unsafe fn get_max_concurrency(this: *const Self, worker_count: usize) -> usize {
-        let processed_young_blocks = AtomicBaseUsize::load(
-            &raw const (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>))
-                .processed_young_blocks
-                .base
-                .base,
-            MEMORY_ORDER_RELAXED,
-        );
-        if (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>)).num_young_blocks
-            < processed_young_blocks
-        {
-            return 0;
-        }
-        if !(*V8_FLAGS.p()).parallel_reclaim_unmodified_wrappers.to_bool() {
-            return 1;
-        }
-        let blocks_left = (*((*this).derived as *mut ParallelWeakHandlesProcessor<ClearWeaknessProcessor>))
-            .num_young_blocks
-            .wrapping_sub(processed_young_blocks);
-        let max_parallel_tasks: usize = 3;
-        let blocks_per_task: usize = 8;
-        let wanted_tasks = blocks_left.wrapping_add(8 - 1) / blocks_per_task;
-        max_parallel_tasks.min(wanted_tasks)
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn get_max_concurrency_by_pointer(this: *const Self, worker_count: usize) -> usize {
+        Self::get_max_concurrency(this, worker_count)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
 }
@@ -1263,28 +1219,51 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
     #[inline]
     pub unsafe fn new(derived: *mut ComputeWeaknessProcessor) -> Self {
         let mut this = Self { base: JobTask::new(), derived };
-        this.base.vptr = &raw const JOB_COMPUTE_WEAKNESS_PROCESSOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(PARALLEL_WEAK_HANDLES_PROCESSOR_JOB_COMPUTE_WEAKNESS_PROCESSOR_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn run_by_pointer(this: *mut Self, delegate: *mut JobDelegate) {
+        Self::run::<
+            { ComputeWeaknessProcessor::MAIN_THREAD_SCOPE as u32 },
+            { ComputeWeaknessProcessor::BACKGROUND_THREAD_SCOPE as u32 },
+        >(this, delegate)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn get_max_concurrency_by_pointer(this: *const Self, worker_count: usize) -> usize {
+        Self::get_max_concurrency(this, worker_count)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
-        if ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate) {
+    pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
+}
+
+impl<Derived: Copy> ParallelWeakHandlesProcessorJob<Derived> {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn run<const N: u32, const M: u32>(this: *mut Self, delegate: *mut JobDelegate)
+    where
+        Derived: ProcessBlock<true> + ProcessBlock<false>,
+    {
+        if JobDelegate::is_joining_thread(delegate) {
             let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer(ParallelWeakHandlesProcessor::<ComputeWeaknessProcessor>::heap(
-                    (*this).derived as *const ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>,
+                Heap::tracer(ParallelWeakHandlesProcessor::<Derived>::heap(
+                    (*this).derived as *const ParallelWeakHandlesProcessor<Derived>,
                 )),
-                ComputeWeaknessProcessor::MAIN_THREAD_SCOPE,
+                ScopeId::from_raw(N),
                 ThreadKind::Main,
             ));
             // is_main_thread=
             Self::run_impl::<true>(this, delegate);
         } else {
             let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer(ParallelWeakHandlesProcessor::<ComputeWeaknessProcessor>::heap(
-                    (*this).derived as *const ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>,
+                Heap::tracer(ParallelWeakHandlesProcessor::<Derived>::heap(
+                    (*this).derived as *const ParallelWeakHandlesProcessor<Derived>,
                 )),
-                ComputeWeaknessProcessor::BACKGROUND_THREAD_SCOPE,
+                ScopeId::from_raw(M),
                 ThreadKind::Background,
             ));
             // is_main_thread=
@@ -1294,22 +1273,21 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
 
     #[inline]
     pub unsafe fn get_max_concurrency(this: *const Self, worker_count: usize) -> usize {
-        let processed_young_blocks = AtomicBaseUsize::load(
-            &raw const (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>))
+        let processed_young_blocks = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*((*this).derived as *mut ParallelWeakHandlesProcessor<Derived>))
                 .processed_young_blocks
                 .base
                 .base,
             MEMORY_ORDER_RELAXED,
         );
-        if (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>)).num_young_blocks
-            < processed_young_blocks
+        if (*((*this).derived as *mut ParallelWeakHandlesProcessor<Derived>)).num_young_blocks < processed_young_blocks
         {
             return 0;
         }
-        if !(*V8_FLAGS.p()).parallel_reclaim_unmodified_wrappers.to_bool() {
+        if !V8_FLAGS.parallel_reclaim_unmodified_wrappers.to_bool() {
             return 1;
         }
-        let blocks_left = (*((*this).derived as *mut ParallelWeakHandlesProcessor<ComputeWeaknessProcessor>))
+        let blocks_left = (*((*this).derived as *mut ParallelWeakHandlesProcessor<Derived>))
             .num_young_blocks
             .wrapping_sub(processed_young_blocks);
         let max_parallel_tasks: usize = 3;
@@ -1318,11 +1296,7 @@ impl ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
         max_parallel_tasks.min(wanted_tasks)
     }
 
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
-}
-
-impl<Derived: Copy> ParallelWeakHandlesProcessorJob<Derived> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn run_impl<const IS_MAIN_THREAD: bool>(this: *mut Self, delegate: *mut JobDelegate)
     where
@@ -1354,7 +1328,7 @@ impl<Derived: Copy> ParallelWeakHandlesProcessorJob<Derived> {
             let block = DoublyThreadedListIterator::<*mut TracedNodeBlock, YoungListTraits>::deref(&raw mut it);
             <Derived as ProcessBlock<IS_MAIN_THREAD>>::process_block((*this).derived, block);
             // TracedNodeBlock is the minimum granularity of processing.
-            if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
+            if JobDelegate::should_yield(delegate) {
                 return;
             }
             index = AtomicBaseTrue::<usize>::fetch_add(
@@ -1364,8 +1338,15 @@ impl<Derived: Copy> ParallelWeakHandlesProcessorJob<Derived> {
             );
         }
     }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const ParallelWeakHandlesProcessorJobVtable<Derived>)).delete)(this)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelWeakHandlesProcessorJobVtable<Derived> {
@@ -1375,7 +1356,8 @@ pub struct ParallelWeakHandlesProcessorJobVtable<Derived> {
     pub get_max_concurrency: unsafe fn(*const ParallelWeakHandlesProcessorJob<Derived>, usize) -> usize,
 }
 
-pub static JOB_CLEAR_WEAKNESS_PROCESSOR_VTABLE: rt::Const<(
+#[cfg(not(feature = "libv8.so"))]
+pub static PARALLEL_WEAK_HANDLES_PROCESSOR_JOB_CLEAR_WEAKNESS_PROCESSOR_VTABLE: rt::Const<(
     rt::VTable<ParallelWeakHandlesProcessorJobVtable<ClearWeaknessProcessor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
@@ -1386,12 +1368,13 @@ pub static JOB_CLEAR_WEAKNESS_PROCESSOR_VTABLE: rt::Const<(
             ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        run: ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::run,
-        get_max_concurrency: ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::get_max_concurrency,
+        run: ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::run_by_pointer,
+        get_max_concurrency: ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::get_max_concurrency_by_pointer,
     },
 },));
 
-pub static JOB_COMPUTE_WEAKNESS_PROCESSOR_VTABLE: rt::Const<(
+#[cfg(not(feature = "libv8.so"))]
+pub static PARALLEL_WEAK_HANDLES_PROCESSOR_JOB_COMPUTE_WEAKNESS_PROCESSOR_VTABLE: rt::Const<(
     rt::VTable<ParallelWeakHandlesProcessorJobVtable<ComputeWeaknessProcessor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
@@ -1402,8 +1385,9 @@ pub static JOB_COMPUTE_WEAKNESS_PROCESSOR_VTABLE: rt::Const<(
             ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        run: ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::run,
-        get_max_concurrency: ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::get_max_concurrency,
+        run: ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::run_by_pointer,
+        get_max_concurrency:
+            ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::get_max_concurrency_by_pointer,
     },
 },));
 
@@ -1419,9 +1403,10 @@ impl<Derived: Copy> ParallelWeakHandlesProcessor<Derived> {
         (*this).young_blocks = young_blocks;
         (*this).num_young_blocks = num_young_blocks;
         (*this).trace_id = this as usize ^ GCTracer::current_epoch(Heap::tracer((*this).heap)) as usize;
-        (*this).processed_young_blocks = AtomicUsize::from_d(0);
+        (*this).processed_young_blocks = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn run(this: *mut Self)
     where
@@ -1430,59 +1415,63 @@ impl<Derived: Copy> ParallelWeakHandlesProcessor<Derived> {
         ParallelWeakHandlesProcessorJob<Derived>: New<Derived>,
         Derived: RunValue,
     {
-        {
-            rt::temp!(
-                t,
-                unique_ptr<
-                    ParallelWeakHandlesProcessorJob<Derived>,
-                    default_delete<ParallelWeakHandlesProcessorJob<Derived>>,
-                >
-            );
-            rt::temp!(t_2, UniquePtrJobHandle);
-            *t_2.p() = Platform::create_job(
+        JobHandle::join(
+            rt::scoped(Platform::create_job(
                 V8::get_current_platform(),
                 TaskPriority::UserBlocking,
-                UniquePtrJobTask::from_unique_ptr::<
+                unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
                     unique_ptr<
                         ParallelWeakHandlesProcessorJob<Derived>,
                         default_delete<ParallelWeakHandlesProcessorJob<Derived>>,
                     >,
                     ParallelWeakHandlesProcessorJob<Derived>,
-                >({
-                    *t.p() = make_unique::<ParallelWeakHandlesProcessorJob<Derived>>(<ParallelWeakHandlesProcessorJob<
+                >(
+                    &mut rt::scoped(make_unique::<
+                        ParallelWeakHandlesProcessorJob<Derived>,
+                        unique_ptr<
+                            ParallelWeakHandlesProcessorJob<Derived>,
+                            default_delete<ParallelWeakHandlesProcessorJob<Derived>>,
+                        >,
+                    >(<ParallelWeakHandlesProcessorJob<Derived> as New<
                         Derived,
-                    > as New<Derived>>::new(
-                        this as *mut Derived
-                    ));
-                    t.live()
-                }),
+                    >>::new(this as *mut Derived)))
+                    .0,
+                ),
                 SourceLocation::current(source_location { __ptr: <Derived as RunValue>::value().p() }),
-            );
-            let object = (*t_2.live()).arrow();
-            ((**(object as *const *const JobHandleVtable)).join)(object);
-        }
+            ))
+            .0
+            .arrow(),
+        );
     }
 
     #[inline]
     pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap }
 }
 
+#[cfg(not(feature = "libv8.so"))]
+impl<Derived: Copy> Delete<(), (), ()> for ParallelWeakHandlesProcessorJob<Derived> {
+    #[inline(always)]
+    unsafe fn delete(this: *mut Self) { ParallelWeakHandlesProcessorJob::<Derived>::delete(this) }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> as New<ClearWeaknessProcessor>: new(derived: *mut ClearWeaknessProcessor) -> Self = ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::new);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> as New<ComputeWeaknessProcessor>: new(derived: *mut ComputeWeaknessProcessor) -> Self = ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::new);
+
+#[cfg(not(feature = "libv8.so"))]
+pub trait ProcessBlock<const IS_MAIN_THREAD: bool>: Sized {
+    unsafe fn process_block(this: *mut Self, block: *mut TracedNodeBlock);
+}
+
+#[cfg(not(feature = "libv8.so"))]
 pub trait New<Derived>: Sized {
     unsafe fn new(derived: *mut Derived) -> Self;
 }
 
-impl New<ClearWeaknessProcessor> for ParallelWeakHandlesProcessorJob<ClearWeaknessProcessor> {
-    #[inline(always)]
-    unsafe fn new(derived: *mut ClearWeaknessProcessor) -> Self {
-        ParallelWeakHandlesProcessorJob::<ClearWeaknessProcessor>::new(derived)
-    }
-}
-
-impl New<ComputeWeaknessProcessor> for ParallelWeakHandlesProcessorJob<ComputeWeaknessProcessor> {
-    #[inline(always)]
-    unsafe fn new(derived: *mut ComputeWeaknessProcessor) -> Self {
-        ParallelWeakHandlesProcessorJob::<ComputeWeaknessProcessor>::new(derived)
-    }
+#[cfg(not(feature = "libv8.so"))]
+pub trait RunValue: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
 }
 
 #[repr(C)]
@@ -1535,10 +1524,7 @@ impl ComputeWeaknessProcessor {
     }
 }
 
-pub trait ProcessBlock<const IS_MAIN_THREAD: bool>: Sized {
-    unsafe fn process_block(this: *mut Self, block: *mut TracedNodeBlock);
-}
-
+#[cfg(not(feature = "libv8.so"))]
 impl<const N: bool> ProcessBlock<N> for ComputeWeaknessProcessor {
     #[inline(always)]
     unsafe fn process_block(this: *mut Self, block: *mut TracedNodeBlock) {
@@ -1558,7 +1544,7 @@ impl TracedHandles {
         }
         rt::local!(
             job = ComputeWeaknessProcessor::construct(
-                Isolate::heap((*this).isolate),
+                Isolate::heap_mut((*this).isolate),
                 &raw mut (*this).young_blocks,
                 (*this).num_young_blocks
             )
@@ -1603,6 +1589,7 @@ impl ClearWeaknessProcessor {
         (*this).should_reset_handle = should_reset_handle;
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn process_block_no_is_main_thread(this: *mut Self, block: *mut TracedNodeBlock) {
         let saved_used_nodes_in_block = TracedNodeBlock::used(block);
@@ -1623,9 +1610,9 @@ impl ClearWeaknessProcessor {
                     );
                     if should_reset {
                         let mut slot = TracedNode::location(node);
-                        let node_cleared: bool = ((**((*this).handler as *const *const EmbedderRootsHandlerVtable))
-                            .try_reset_root)(
-                            (*this).handler, &raw mut slot as *const TracedReference<Value>
+                        let node_cleared = EmbedderRootsHandler::dyn_try_reset_root(
+                            (*this).handler,
+                            &raw mut slot as *const TracedReference<Value>,
                         );
                         if node_cleared {
                             // Mark as cleared due to weak semantics.
@@ -1636,11 +1623,11 @@ impl ClearWeaknessProcessor {
                     } else {
                         TracedNode::set_weak(node, false);
                         if !(*this).visitor.is_null() {
-                            ((**((*this).visitor as *const *const RootVisitorVtable)).visit_root_pointer)(
+                            RootVisitor::dyn_visit_root_pointer(
                                 (*this).visitor,
-                                Root::TracedHandles as i32,
+                                Root::TracedHandles,
                                 std::ptr::null::<i8>(),
-                                rt::same_bytes(TracedNode::location(node)),
+                                TracedNode::location(node),
                             );
                         }
                     }
@@ -1654,6 +1641,7 @@ impl ClearWeaknessProcessor {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn process_block_is_main_thread(this: *mut Self, block: *mut TracedNodeBlock) {
         let saved_used_nodes_in_block = TracedNodeBlock::used(block);
@@ -1675,7 +1663,7 @@ impl ClearWeaknessProcessor {
                     if should_reset {
                         let mut slot = TracedNode::location(node);
                         let node_cleared = true;
-                        ((**((*this).handler as *const *const EmbedderRootsHandlerVtable)).reset_root)(
+                        EmbedderRootsHandler::reset_root(
                             (*this).handler,
                             &raw mut slot as *const TracedReference<Value>,
                         );
@@ -1688,11 +1676,11 @@ impl ClearWeaknessProcessor {
                     } else {
                         TracedNode::set_weak(node, false);
                         if !(*this).visitor.is_null() {
-                            ((**((*this).visitor as *const *const RootVisitorVtable)).visit_root_pointer)(
+                            RootVisitor::dyn_visit_root_pointer(
                                 (*this).visitor,
-                                Root::TracedHandles as i32,
+                                Root::TracedHandles,
                                 std::ptr::null::<i8>(),
-                                rt::same_bytes(TracedNode::location(node)),
+                                TracedNode::location(node),
                             );
                         }
                     }
@@ -1707,19 +1695,10 @@ impl ClearWeaknessProcessor {
     }
 }
 
-impl ProcessBlock<false> for ClearWeaknessProcessor {
-    #[inline(always)]
-    unsafe fn process_block(this: *mut Self, block: *mut TracedNodeBlock) {
-        ClearWeaknessProcessor::process_block_no_is_main_thread(this, block)
-    }
-}
-
-impl ProcessBlock<true> for ClearWeaknessProcessor {
-    #[inline(always)]
-    unsafe fn process_block(this: *mut Self, block: *mut TracedNodeBlock) {
-        ClearWeaknessProcessor::process_block_is_main_thread(this, block)
-    }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ClearWeaknessProcessor as ProcessBlock<false>: process_block(this: *mut Self, block: *mut TracedNodeBlock) = Self::process_block_no_is_main_thread);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ClearWeaknessProcessor as ProcessBlock<true>: process_block(this: *mut Self, block: *mut TracedNodeBlock) = Self::process_block_is_main_thread);
 
 impl TracedHandles {
     /// Processes the weak objects that have been computed in
@@ -1732,7 +1711,7 @@ impl TracedHandles {
         if !Self::supports_clearing_weak_non_live_wrappers(this) {
             return;
         }
-        let heap = Isolate::heap((*this).isolate);
+        let heap = Isolate::heap_mut((*this).isolate);
         // reset_root() below should not trigger allocations in CppGC.
         let cpp_heap = CppHeap::from(Heap::cpp_heap(heap));
         HeapBase::enter_disallow_gc_scope(cpp_heap as *mut HeapBase);
@@ -1801,7 +1780,10 @@ impl TracedHandles {
                     TracedNodeBlockBaseListTraits<YoungListTraits>,
                 >(block);
                 (*this).num_young_blocks = (*this).num_young_blocks.wrapping_sub(1);
-                VectorTracedNodeBlock::push_back(&raw mut (*this).empty_blocks, block);
+                vector::<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>::push_back_copy(
+                    &raw mut (*this).empty_blocks,
+                    block,
+                );
                 (*this).num_blocks = (*this).num_blocks.wrapping_sub(1);
             }
             let v = TracedNodeBlock::consume_locally_freed(block) as usize;
@@ -1838,11 +1820,11 @@ impl TracedHandles {
                         if !TracedNode::is_in_use(node) {
                             break 'next;
                         }
-                        ((**(visitor as *const *const RootVisitorVtable)).visit_root_pointer)(
+                        RootVisitor::dyn_visit_root_pointer(
                             visitor,
-                            Root::TracedHandles as i32,
+                            Root::TracedHandles,
                             std::ptr::null::<i8>(),
-                            rt::same_bytes(TracedNode::location(node)),
+                            TracedNode::location(node),
                         );
                     }
                     NodeIteratorImpl::inc(&raw mut begin_2);
@@ -1871,11 +1853,11 @@ impl TracedHandles {
                         if !TracedNode::is_in_young_list(node) {
                             break 'next;
                         }
-                        ((**(visitor as *const *const RootVisitorVtable)).visit_root_pointer)(
+                        RootVisitor::dyn_visit_root_pointer(
                             visitor,
-                            Root::TracedHandles as i32,
+                            Root::TracedHandles,
                             std::ptr::null::<i8>(),
-                            rt::same_bytes(TracedNode::location(node)),
+                            TracedNode::location(node),
                         );
                     }
                     NodeIteratorImpl::inc(&raw mut begin_2);
@@ -1907,11 +1889,11 @@ impl TracedHandles {
                         if TracedNode::is_weak(node) {
                             break 'next;
                         }
-                        ((**(visitor as *const *const RootVisitorVtable)).visit_root_pointer)(
+                        RootVisitor::dyn_visit_root_pointer(
                             visitor,
-                            Root::TracedHandles as i32,
+                            Root::TracedHandles,
                             std::ptr::null::<i8>(),
-                            rt::same_bytes(TracedNode::location(node)),
+                            TracedNode::location(node),
                         );
                     }
                     NodeIteratorImpl::inc(&raw mut begin_2);
@@ -1951,11 +1933,11 @@ impl TracedHandles {
                             HeapLayout::in_young_generation(TracedNode::object(node)),
                             c"HeapLayout::InYoungGeneration(node->object())"
                         );
-                        ((**(visitor as *const *const RootVisitorVtable)).visit_root_pointer)(
+                        RootVisitor::dyn_visit_root_pointer(
                             visitor,
-                            Root::TracedHandles as i32,
+                            Root::TracedHandles,
                             std::ptr::null::<i8>(),
-                            rt::same_bytes(TracedNode::location(node)),
+                            TracedNode::location(node),
                         );
                     }
                     NodeIteratorImpl::inc(&raw mut begin_2);
@@ -1990,11 +1972,11 @@ impl TracedHandles {
                         if TracedNode::is_weak(node) {
                             break 'next;
                         }
-                        ((**(visitor as *const *const RootVisitorVtable)).visit_root_pointer)(
+                        RootVisitor::dyn_visit_root_pointer(
                             visitor,
-                            Root::TracedHandles as i32,
+                            Root::TracedHandles,
                             std::ptr::null::<i8>(),
-                            rt::same_bytes(TracedNode::location(node)),
+                            TracedNode::location(node),
                         );
                     }
                     NodeIteratorImpl::inc(&raw mut begin_2);
@@ -2010,15 +1992,15 @@ impl TracedHandles {
         if location.is_null() {
             return;
         }
-        let node = TracedNode::from_location(location);
-        let node_block = TracedNodeBlock::from(node);
+        let node = TracedNode::from_location_mut(location);
+        let node_block = TracedNodeBlock::from_mut(node);
         let traced_handles = TracedNodeBlock::traced_handles(node_block);
         Self::destroy_with_node_block(traced_handles, node_block, node);
     }
 
     pub unsafe fn copy_usize(from: *const *const usize, to: *mut *mut usize) {
-        let from_node = TracedNode::from_location_2(*from);
-        let node_block = TracedNodeBlock::from_traced_node(from_node);
+        let from_node = TracedNode::from_location(*from);
+        let node_block = TracedNodeBlock::from(from_node);
         let traced_handles = TracedNodeBlock::traced_handles(node_block);
         Self::copy(traced_handles, from_node, to);
     }
@@ -2030,8 +2012,8 @@ impl TracedHandles {
             set_slot_thread_safe(to, std::ptr::null_mut::<usize>(), MEMORY_ORDER_RELAXED);
             return;
         }
-        let from_node = TracedNode::from_location(*from);
-        let node_block = TracedNodeBlock::from(from_node);
+        let from_node = TracedNode::from_location_mut(*from);
+        let node_block = TracedNodeBlock::from_mut(from_node);
         let traced_handles = TracedNodeBlock::traced_handles(node_block);
         Self::move_traced_node(traced_handles, from_node, from, to);
     }
@@ -2054,11 +2036,11 @@ impl TracedHandles {
     pub unsafe fn mark(location: *mut usize, mark_mode: MarkMode) -> TaggedObject {
         // The load synchronizes internal bitfields that are also read atomically
         // from the concurrent marker. The counterpart is `TracedNode::publish()`.
-        let object = TaggedObject::with_o(AtomicBaseUsize::load(
-            &raw const (*(location as *mut AtomicUsize)).base.base,
+        let object = TaggedObject::with_o(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*(location as *mut atomic<usize, AtomicBaseTrue<usize>>)).base.base,
             MEMORY_ORDER_ACQUIRE,
         ));
-        let node = TracedNode::from_location(location);
+        let node = TracedNode::from_location_mut(location);
         mark_object(object, node, mark_mode)
     }
 
@@ -2067,7 +2049,7 @@ impl TracedHandles {
     }
 
     pub unsafe fn is_valid_in_use_node(location: *const usize) -> bool {
-        let node = TracedNode::from_location_2(location);
+        let node = TracedNode::from_location(location);
         // This method is called after mark bits have been cleared.
         // Released nodes are zapped with one of the `kTracedHandle*zap_value`s, see
         // `TracedNodeBlock::free_node()`, and never with `GLOBAL_HANDLE_ZAP_VALUE`.
@@ -2111,20 +2093,24 @@ impl ConservativeTracedHandlesNodeScanner {
     }
 
     pub unsafe fn try_find_node(this: *const Self, hint: *const rt::c_void) -> *mut TracedNode {
-        let upper_it = upper_bound_with_comp::<WrapIterVoid, *const rt::c_void, TryFindNodeClosure>(
-            VectorVoidPtrPairAllocator::begin_const(&raw const (*this).traced_node_bounds),
-            VectorVoidPtrPairAllocator::end_const(&raw const (*this).traced_node_bounds),
+        let upper_it = upper_bound_with_comp::<
+            __wrap_iter<*const pair<*const rt::c_void, *const rt::c_void>>,
+            *const rt::c_void,
+            TryFindNodeClosure,
+        >(
+            VectorVoid::begin(&raw const (*this).traced_node_bounds),
+            VectorVoid::end(&raw const (*this).traced_node_bounds),
             &raw const hint,
             TryFindNodeClosure { _empty: 0 },
         );
         // Also checks emptiness as begin() == end() on empty bounds.
         if eq_wrap_iter_wrap_iter::<pair<*const rt::c_void, *const rt::c_void>>(
             upper_it,
-            VectorVoidPtrPairAllocator::begin_const(&raw const (*this).traced_node_bounds),
+            VectorVoid::begin(&raw const (*this).traced_node_bounds),
         ) {
             return std::ptr::null_mut::<TracedNode>();
         }
-        let bounds = next::<WrapIterVoid>(upper_it, -1);
+        let bounds = next::<__wrap_iter<*const pair<*const rt::c_void, *const rt::c_void>>>(upper_it, -1);
         if hint < (*bounds.arrow()).second {
             return Self::try_get_node_from_inner_pointer(hint as *mut usize, (*bounds.arrow()).first as *mut usize);
         }
@@ -2149,19 +2135,10 @@ impl TryFindNodeClosure {
     }
 }
 
-pub trait Call<T, U, pair_auto>: Sized {
-    unsafe fn call(this: *const Self, needle: *const T, pair: U) -> bool;
-}
+rt::forward!(TryFindNodeClosure as CallWithNeedle<rt::c_void, pair<*const rt::c_void, *const rt::c_void>, pair<*const rt::c_void, *const rt::c_void>>: call(this: *const Self, needle: *const rt::c_void, pair: pair<*const rt::c_void, *const rt::c_void>) -> bool = Self::call);
 
-impl Call<rt::c_void, pair<*const rt::c_void, *const rt::c_void>, pair<*const rt::c_void, *const rt::c_void>>
-    for TryFindNodeClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        needle: *const rt::c_void,
-        pair: pair<*const rt::c_void, *const rt::c_void>,
-    ) -> bool {
-        TryFindNodeClosure::call(this, needle, pair)
-    }
-}
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/handles/traced_handles.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

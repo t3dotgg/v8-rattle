@@ -5,10 +5,11 @@
 // From src/objects/tagged-value-inl.h, src/objects/tagged-value.h
 
 use crate::src::common::globals::HeapObjectReferenceType;
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::execution::isolate::Isolate;
-use crate::src::objects::tagged::{TaggedMaybeObject, TaggedObject};
+use crate::src::objects::tagged::{TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::MaybeObject;
 
 /// Almost same as Object but this one deals with in-heap and potentially
 /// compressed representation of Objects and provide only limited functionality
@@ -45,31 +46,36 @@ impl StrongTaggedValue {
     pub unsafe fn with_o(o: TaggedObject) -> Self {
         Self {
             base: TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, u32>::with_ptr(
-                V8HeapCompressionSchemeImpl::<MainCage>::compress_object(o.base.ptr()),
+                V8HeapCompressionScheme::compress_object(o.base.ptr()),
             ),
         }
     }
 
     #[inline]
     pub unsafe fn to_object(isolate: *mut Isolate, object: Self) -> TaggedObject {
-        TaggedObject::with_o(V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(object.base.ptr()))
+        TaggedObject::with_o(V8HeapCompressionScheme::decompress_tagged(object.base.ptr()))
     }
 }
 
 impl TaggedValue {
     #[inline]
-    pub unsafe fn with_o(o: TaggedMaybeObject) -> Self {
+    pub unsafe fn with_o(
+        o: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    ) -> Self {
         Self {
-            base: TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::with_ptr(V8HeapCompressionSchemeImpl::<
-                MainCage,
-            >::compress_any(
-                o.base.ptr()
-            )),
+            base: TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::with_ptr(
+                V8HeapCompressionScheme::compress_any(o.base.ptr()),
+            ),
         }
     }
 
     #[inline]
-    pub unsafe fn to_maybe_object(isolate: *mut Isolate, object: Self) -> TaggedMaybeObject {
-        TaggedMaybeObject::with_ptr(V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(object.base.ptr()))
+    pub unsafe fn to_maybe_object(
+        isolate: *mut Isolate,
+        object: Self,
+    ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
+        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
+            V8HeapCompressionScheme::decompress_tagged(object.base.ptr()),
+        )
     }
 }

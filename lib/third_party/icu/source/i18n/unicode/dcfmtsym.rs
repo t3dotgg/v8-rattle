@@ -32,7 +32,6 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::i18n::unicode::numsys::INTERNAL_NUM_SYS_NAME_CAPACITY;
 use crate::lib::third_party::icu::source::i18n::unicode::unum::UNUM_CURRENCY_SPACING_COUNT;
 
-/// *
 /// This class represents the set of symbols needed by DecimalFormat
 /// to format numbers. DecimalFormat creates for itself an instance of
 /// DecimalFormatSymbols from its locale data.  If you need to change any
@@ -70,7 +69,6 @@ use crate::lib::third_party::icu::source::i18n::unicode::unum::UNUM_CURRENCY_SPA
 #[derive(Clone, Copy)]
 pub struct DecimalFormatSymbols {
     pub base: UObject,
-    /// *
     /// Private symbol strings.
     /// They are either loaded from a resource bundle or otherwise owned.
     /// setSymbol() clones the symbol string.
@@ -82,12 +80,9 @@ pub struct DecimalFormatSymbols {
     /// or when fSymbols can be set any other way that allows them to be readonly aliases
     /// to non-resource bundle strings,
     /// then regular UnicodeString copies must be used instead of fastCopyFrom().
-    ///
     pub f_symbols: [UnicodeString; DecimalFormatSymbols::FORMAT_SYMBOL_COUNT as usize],
-    /// *
     /// Non-symbol variable for getConstSymbol(). Always empty.
     pub f_no_symbol: UnicodeString,
-    /// *
     /// Dealing with code points is faster than dealing with strings when formatting. Because of
     /// this, we maintain a value containing the zero code point that is used whenever digitStrings
     /// represents a sequence of ten code points in order.
@@ -112,80 +107,79 @@ pub struct DecimalFormatSymbols {
     pub ns_name: [i8; INTERNAL_NUM_SYS_NAME_CAPACITY + 1],
 }
 
-/// *
 /// Constants for specifying a number format symbol.
 /// @stable ICU 2.0
 pub type ENumberFormatSymbol = u32;
 impl DecimalFormatSymbols {
-    /// * The decimal separator
+    /// The decimal separator
     pub const DECIMAL_SEPARATOR_SYMBOL: ENumberFormatSymbol = 0;
-    /// * The grouping separator
+    /// The grouping separator
     pub const GROUPING_SEPARATOR_SYMBOL: ENumberFormatSymbol = 1;
-    /// * The pattern separator
+    /// The pattern separator
     pub const PATTERN_SEPARATOR_SYMBOL: ENumberFormatSymbol = 2;
-    /// * The percent sign
+    /// The percent sign
     pub const PERCENT_SYMBOL: ENumberFormatSymbol = 3;
-    /// * Zero
+    /// Zero
     pub const ZERO_DIGIT_SYMBOL: ENumberFormatSymbol = 4;
-    /// * Character representing a digit in the pattern
+    /// Character representing a digit in the pattern
     pub const DIGIT_SYMBOL: ENumberFormatSymbol = 5;
-    /// * The minus sign
+    /// The minus sign
     pub const MINUS_SIGN_SYMBOL: ENumberFormatSymbol = 6;
-    /// * The plus sign
+    /// The plus sign
     pub const PLUS_SIGN_SYMBOL: ENumberFormatSymbol = 7;
-    /// * The currency symbol
+    /// The currency symbol
     pub const CURRENCY_SYMBOL: ENumberFormatSymbol = 8;
-    /// * The international currency symbol
+    /// The international currency symbol
     pub const INTL_CURRENCY_SYMBOL: ENumberFormatSymbol = 9;
-    /// * The monetary separator
+    /// The monetary separator
     pub const MONETARY_SEPARATOR_SYMBOL: ENumberFormatSymbol = 10;
-    /// * The exponential symbol
+    /// The exponential symbol
     pub const EXPONENTIAL_SYMBOL: ENumberFormatSymbol = 11;
-    /// * Per mill symbol - replaces kPermillSymbol
+    /// Per mill symbol - replaces kPermillSymbol
     pub const PER_MILL_SYMBOL: ENumberFormatSymbol = 12;
-    /// * Escape padding character
+    /// Escape padding character
     pub const PAD_ESCAPE_SYMBOL: ENumberFormatSymbol = 13;
-    /// * Infinity symbol
+    /// Infinity symbol
     pub const INFINITY_SYMBOL: ENumberFormatSymbol = 14;
-    /// * Nan symbol
+    /// Nan symbol
     pub const NAN_SYMBOL: ENumberFormatSymbol = 15;
-    /// * Significant digit symbol
+    /// Significant digit symbol
     /// @stable ICU 3.0
     pub const SIGNIFICANT_DIGIT_SYMBOL: ENumberFormatSymbol = 16;
-    /// * The monetary grouping separator
+    /// The monetary grouping separator
     /// @stable ICU 3.6
     pub const MONETARY_GROUPING_SEPARATOR_SYMBOL: ENumberFormatSymbol = 17;
-    /// * One
+    /// One
     /// @stable ICU 4.6
     pub const ONE_DIGIT_SYMBOL: ENumberFormatSymbol = 18;
-    /// * Two
+    /// Two
     /// @stable ICU 4.6
     pub const TWO_DIGIT_SYMBOL: ENumberFormatSymbol = 19;
-    /// * Three
+    /// Three
     /// @stable ICU 4.6
     pub const THREE_DIGIT_SYMBOL: ENumberFormatSymbol = 20;
-    /// * Four
+    /// Four
     /// @stable ICU 4.6
     pub const FOUR_DIGIT_SYMBOL: ENumberFormatSymbol = 21;
-    /// * Five
+    /// Five
     /// @stable ICU 4.6
     pub const FIVE_DIGIT_SYMBOL: ENumberFormatSymbol = 22;
-    /// * Six
+    /// Six
     /// @stable ICU 4.6
     pub const SIX_DIGIT_SYMBOL: ENumberFormatSymbol = 23;
-    /// * Seven
+    /// Seven
     /// @stable ICU 4.6
     pub const SEVEN_DIGIT_SYMBOL: ENumberFormatSymbol = 24;
-    /// * Eight
+    /// Eight
     /// @stable ICU 4.6
     pub const EIGHT_DIGIT_SYMBOL: ENumberFormatSymbol = 25;
-    /// * Nine
+    /// Nine
     /// @stable ICU 4.6
     pub const NINE_DIGIT_SYMBOL: ENumberFormatSymbol = 26;
-    /// * Multiplication sign.
+    /// Multiplication sign.
     /// @stable ICU 54
     pub const EXPONENT_MULTIPLICATION_SYMBOL: ENumberFormatSymbol = 27;
-    /// * Approximately sign.
+    /// Approximately sign.
     /// @internal
     pub const APPROXIMATELY_SIGN_SYMBOL: ENumberFormatSymbol = 28;
     pub const FORMAT_SYMBOL_COUNT: ENumberFormatSymbol = Self::EXPONENT_MULTIPLICATION_SYMBOL.wrapping_add(2);

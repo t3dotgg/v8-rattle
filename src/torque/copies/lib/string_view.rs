@@ -11,9 +11,9 @@
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::string::{CharTraitsI8, __str_find_with_n_i8, __str_rfind_with_n_i8};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 
-impl basic_string_view<i8, CharTraitsI8> {
+impl string_view {
     #[inline]
     pub unsafe fn find_str(self, __s: *const i8, __pos: usize) -> usize {
         rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:535: libc++ Hardening assertion __s != nullptr failed: string_view::find(): received nullptr\n".as_ptr()));
@@ -35,7 +35,7 @@ impl basic_string_view<i8, CharTraitsI8> {
 /// The dummy default template parameters are used to work around a MSVC issue with mangling, see VSO-409326 for details.
 /// This applies to the other sufficient overloads below for the other comparison operators.
 #[inline]
-pub unsafe fn eq(__lhs: basic_string_view<i8, CharTraitsI8>, __rhs: basic_string_view<i8, CharTraitsI8>) -> bool {
+pub unsafe fn eq(__lhs: string_view, __rhs: string_view) -> bool {
     if __lhs.size() != __rhs.size() {
         return false;
     }

@@ -6,14 +6,13 @@
 // From src/interpreter/bytecode-array-iterator.cc, src/interpreter/bytecode-array-iterator.h
 
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
-use crate::lib::ostream::basic_ostream;
+use crate::lib::ostream::ostream;
 use crate::lib::utility::{make_pair, pair};
-use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bounds::{is_in_half_open_range_u32, is_in_range_void};
 use crate::src::base::logging::{check_eq, check_with_msg, unreachable};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::bailout_reason::AbortReason;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     BinaryOperationFeedback, BinaryOperationFeedbackTypeIndex, CompareOperationFeedback,
     CompareOperationFeedbackTypeIndex, EMBEDDED_FEEDBACK_OPERAND_INDEX, UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX,
@@ -33,7 +32,7 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::feedback_vector::{
     FeedbackVector, binary_operation_hint_from_feedback, compare_operation_hint_from_feedback,
 };
-use crate::src::objects::fixed_array::TaggedArrayBaseTrustedFixedArray;
+use crate::src::objects::fixed_array::{TaggedArrayBase, TrustedFixedArray};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
@@ -99,7 +98,7 @@ pub struct BytecodeArrayIterator {
 
 impl BytecodeArrayIterator {
     #[inline]
-    pub unsafe fn clone(ret: *mut Self, this: *const Self, no_gc: PerThreadAssertScopeEmpty<false>) {
+    pub unsafe fn clone(ret: *mut Self, this: *const Self, no_gc: DisallowGarbageCollection) {
         *ret = Self::new(this, no_gc);
     }
 
@@ -152,7 +151,7 @@ impl BytecodeArrayIterator {
     pub unsafe fn done(this: *const Self) -> bool { (*this).cursor.is_null() }
 
     #[inline]
-    pub unsafe fn new(other: *const Self, no_gc: PerThreadAssertScopeEmpty<false>) -> Self {
+    pub unsafe fn new(other: *const Self, no_gc: DisallowGarbageCollection) -> Self {
         Self {
             bytecode_array: (*other).bytecode_array,
             start: (*other).start,
@@ -192,6 +191,7 @@ impl rt::Destroy for BytecodeArrayIterator {
 }
 
 impl BytecodeArrayIterator {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(this: *mut Self, bytecode_array: Handle<BytecodeArray>, initial_offset: i32) {
         (*this).bytecode_array = bytecode_array;
         (*this).start = BytecodeArray::get_first_bytecode_address((*this).bytecode_array.arrow().arrow()) as *mut u8;
@@ -220,7 +220,7 @@ impl BytecodeArrayIterator {
         this: *mut Self,
         bytecode_array: Handle<BytecodeArray>,
         initial_offset: i32,
-        no_gc: *mut PerThreadAssertScopeEmpty<false>,
+        no_gc: *mut DisallowGarbageCollection,
     ) {
         Self::construct_tagged(this, bytecode_array.deref(), initial_offset, no_gc);
         (*this).bytecode_array = bytecode_array;
@@ -230,7 +230,7 @@ impl BytecodeArrayIterator {
         this: *mut Self,
         bytecode_array: Tagged<BytecodeArray>,
         initial_offset: i32,
-        no_gc: *mut PerThreadAssertScopeEmpty<false>,
+        no_gc: *mut DisallowGarbageCollection,
     ) {
         (*this).bytecode_array = Handle::<BytecodeArray>::new();
         (*this).start = BytecodeArray::get_first_bytecode_address(bytecode_array.arrow()) as *mut u8;
@@ -246,6 +246,7 @@ impl BytecodeArrayIterator {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).local_heap.is_null() {
             LocalHeap::remove_gc_epilogue_callback(
@@ -442,7 +443,7 @@ impl BytecodeArrayIterator {
     pub unsafe fn get_runtime_id_operand(this: *const Self, operand_index: i32) -> FunctionId {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
         let raw_id = Self::get_unsigned_operand(this, operand_index, operand_type);
-        FunctionId::function_id(raw_id as i32)
+        FunctionId::from_raw(raw_id as i32)
     }
 
     pub unsafe fn get_native_context_index_operand(this: *const Self, operand_index: i32) -> u32 {
@@ -453,12 +454,12 @@ impl BytecodeArrayIterator {
     pub unsafe fn get_intrinsic_id_operand(this: *const Self, operand_index: i32) -> FunctionId {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
         let raw_id = Self::get_unsigned_operand(this, operand_index, operand_type);
-        IntrinsicsHelper::to_runtime_id(IntrinsicId::intrinsic_id(raw_id as i32))
+        IntrinsicsHelper::to_runtime_id(IntrinsicId::from_raw(raw_id as i32))
     }
 
     pub unsafe fn get_abort_reason_operand(this: *const Self, operand_index: i32) -> AbortReason {
         let operand_type = Bytecodes::get_operand_type(Self::current_bytecode(this), operand_index);
-        AbortReason::abort_reason(Self::get_unsigned_operand(this, operand_index, operand_type) as u8)
+        AbortReason::from_raw(Self::get_unsigned_operand(this, operand_index, operand_type) as u8)
     }
 
     pub unsafe fn get_constant_at_index(this: *const Self, index: i32) -> TaggedObject {
@@ -467,14 +468,14 @@ impl BytecodeArrayIterator {
             is_in_half_open_range_u32(
                 index,
                 0,
-                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+                *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
                     constant_pool.arrow() as *const TrustedFixedArrayBase
                 ))
             ),
             c"Constant pool index out of bounds"
         );
-        TaggedArrayBaseTrustedFixedArray::get(
-            constant_pool.arrow() as *const TaggedArrayBaseTrustedFixedArray,
+        TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::get(
+            constant_pool.arrow() as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             index as u32,
         )
     }
@@ -581,7 +582,7 @@ impl BytecodeArrayIterator {
         Self::current_offset(this).wrapping_add(relative_offset).wrapping_add((*this).prefix_size)
     }
 
-    pub unsafe fn print_current_bytecode_to(this: *const Self, os: *mut basic_ostream) -> *mut basic_ostream {
+    pub unsafe fn print_current_bytecode_to(this: *const Self, os: *mut ostream) -> *mut ostream {
         BytecodeDecoder::decode(
             os,
             (*this).cursor.offset(((*this).prefix_size as isize).wrapping_neg()),
@@ -629,7 +630,7 @@ impl BytecodeArrayIterator {
         } else {
             EMBEDDED_FEEDBACK_OPERAND_INDEX
         };
-        let type_feedback = BinaryOperationFeedback::decode_type_index(BinaryOperationFeedbackTypeIndex::type_index(
+        let type_feedback = BinaryOperationFeedback::decode_type_index(BinaryOperationFeedbackTypeIndex::from_raw(
             Self::get_embedded_feedback(this, operand_index),
         )) as u32;
         EmbeddedFeedbackHintTraitsBinaryOperationFeedback::from_feedback(type_feedback)
@@ -641,7 +642,7 @@ impl BytecodeArrayIterator {
         } else {
             EMBEDDED_FEEDBACK_OPERAND_INDEX
         };
-        let type_feedback = CompareOperationFeedback::decode_type_index(CompareOperationFeedbackTypeIndex::type_index(
+        let type_feedback = CompareOperationFeedback::decode_type_index(CompareOperationFeedbackTypeIndex::from_raw(
             Self::get_embedded_feedback(this, operand_index),
         )) as u32;
         EmbeddedFeedbackHintTraitsCompareOperationFeedback::from_feedback(type_feedback)
@@ -731,3 +732,9 @@ impl JumpTableTargetOffsetsIterator {
 
     pub unsafe fn ne(this: *mut Self, other: *const Self) -> bool { (*this).index != (*other).index }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/interpreter/bytecode_array_iterator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

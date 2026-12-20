@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """names.py pack PROFILE NAMES... OUT          a profile that says functions by name, from one with ids, and lines `ID NAME`
-names.py unpack PACKED CRATE PROFILE ORDER     the same with the ids of the crate in this folder: the compiler's part, and the order for tools/layout
+names.py unpack PACKED CRATE PROFILE ORDER [embed]
+                                               the same with the ids of the crate in this folder: the compiler's part, and the order for tools/layout. With `embed` for
+                                               the library that programs in C++ use: what that has in another form (tools/port/join.py) gets the counts of ours
 names.py list CRATE                            lines `ID NAME` for all functions and methods of a crate
 names.py check PACKED CRATE                    says if this crate, from which the profile is, gives other numbers than the compiler did: then names are lost
 
@@ -15,6 +17,7 @@ import bisect, concurrent.futures, functools, os, re, subprocess, sys
 
 crate_name = 'v8'
 KEPT = 'gen', 'test'  # folders whose name is a word of Rust: the module is `gen_`
+of_library = '::of_library'  # `embed/src/api/api.rs` is this module in the one of `src/api/api.rs`
 head = re.compile(r'^(?:unsafe )?impl\b|^    (?:pub(?:\([a-z]+\))? )?(?:const )?(?:unsafe )?(?:extern "C" )?fn (\w+)|^(?:pub(?:\([a-z]+\))? )?(?:const )?(?:unsafe )?(?:extern "C" )?fn (\w+)', re.M)
 function = re.compile(r'(?P<module>.*)::(?P<name>\w+)(?P<rest>)')
 # Rattle expands macros outside of functions' bodies early, too, as in `pub const kSize: usize = offset_of!(..)`, so the blocks with such constants come after all others.
@@ -79,6 +82,9 @@ def placed(crate):
 
 
 def file_of(module, crate):
+    if module.endswith(of_library):
+        path = file_of(module.removesuffix(of_library), crate)
+        return path and next(filter(os.path.exists, [f'{crate}/embed/{os.path.relpath(path, crate)}']), None)
     parts = module.split('::')[1:]
     if parts[0] in placed(crate):
         return placed(crate)[parts[0]]
@@ -92,9 +98,11 @@ class Places:
     """Where the items of a module may be. A crate for several programs (docs/notes/tree.md) has copies of templates that only some of them need in folders of
     their own, as `src/copies/lib/deque.rs`, and the crate of one program has all of them in `lib/deque.rs`."""
 
-    def __init__(self, crate):
-        self.copies = {}
-        for at, _, files in os.walk(crate, followlinks=True):
+    def __init__(self, crate, for_library):
+        self.copies, self.for_library = {}, for_library
+        for at, folders, files in os.walk(crate, followlinks=True):
+            if at == crate and 'embed' in folders:
+                folders.remove('embed')
             parts = [f'{it}_' if it in KEPT else it for it in os.path.relpath(at, crate).split('/')]
             if 'copies' in parts:
                 for it in sorted(files):
@@ -103,7 +111,8 @@ class Places:
     def of(self, module):
         above, is_copy, rest = module.partition('::copies::')
         others = [f'{crate_name}::{rest}', f'{above}::{rest}'] if is_copy else []
-        return [module, *others, *self.copies.get(module.rsplit('::', 1)[1], ())]
+        found = [module, *others, *self.copies.get(module.rsplit('::', 1)[1], ())]
+        return [place for it in found for place in (it + of_library, it)] if self.for_library else found
 
 
 def with_number(block, number):
@@ -116,10 +125,10 @@ def read_all(paths):
         return dict(zip(paths, pool.map(methods, paths, chunksize=4)))
 
 
-def current(names, crate):
+def current(names, crate, for_library=False):
     """The same names with the modules and the numbers that they have in this crate."""
     parts = [method.fullmatch(it) or function.fullmatch(it) for it in names]
-    all_places = Places(crate)
+    all_places = Places(crate, for_library)
     places = {module: all_places.of(module) for module in {it['module'] for it in parts if it} if '::' in module}
     files = {place: file_of(place, crate) for them in places.values() for place in them}
     known = read_all({it for it in files.values() if it})
@@ -191,14 +200,14 @@ def check(packed, crate):
     return f'{moved} of {count} functions get another name in the same crate'
 
 
-def unpack(packed, crate, profile, order):
+def unpack(packed, crate, profile, order, for_library=False):
     lines, count = read(packed)
     if not count:  # from a round of make.py, for the same crate
         for path, kinds in (profile, 'cf'), (order, 'ow'):
             with open(path, 'w') as f:
                 f.writelines(it + '\n' for it in lines if it[0] in kinds)
         return ''
-    names, moved = current([it[2:] for it in lines[:count]], crate)
+    names, moved = current([it[2:] for it in lines[:count]], crate, for_library)
     ids = [it[1:] if it[0] == '#' else id_of(it) for it in names]
     with open(profile, 'w') as f, open(order, 'w') as g:
         for line in lines[count:]:
@@ -214,7 +223,7 @@ def unpack(packed, crate, profile, order):
 
 
 def all_names(crate):
-    paths = {f'{at}/{it}' for at, _, files in os.walk(crate, followlinks=True) for it in files if it.endswith('.rs')}
+    paths = {f'{at}/{it}' for at, _, files in os.walk(crate, followlinks=True) for it in files if it.endswith('.rs') and not at.startswith(f'{crate}/embed')}
     of_root = {path: name for name, path in placed(crate).items()}
     for path, (found, functions) in read_all(paths).items():
         first, *rest = [of_root[path]] if path in of_root else os.path.relpath(path, crate).removesuffix('.rs').removesuffix('/mod').split('/')
@@ -229,8 +238,8 @@ def main():
     match sys.argv[1:]:
         case ['pack', profile, *names, out] if names:
             print(pack(profile, names, out))
-        case ['unpack', packed, crate, profile, order]:
-            print(unpack(packed, crate, profile, order))
+        case ['unpack', packed, crate, profile, order, *more] if more in ([], ['embed']):
+            print(unpack(packed, crate, profile, order, bool(more)))
         case ['check', packed, crate]:
             print(check(packed, crate))
         case ['list', crate]:

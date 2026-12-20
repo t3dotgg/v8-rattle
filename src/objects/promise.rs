@@ -10,12 +10,12 @@ use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::microtask::Microtask;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::oddball::Undefined;
+use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged, TaggedJSReceiver, TaggedObject, TaggedSmiUnionPromiseReaction, TaggedUnion};
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberJSReceiver, TaggedMemberSmiPromiseReaction};
-use crate::src::objects::union::{
-    UnionHeapNumberBigInt, UnionJSFunctionJSGeneratorObject, UnionJSGeneratorObjectUndefined, UnionPromiseCapability,
-};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::{JSAny, Union, Union3, UnionJSFunction, UnionJSProxyJSGeneratorObject};
 use rt::offset_of;
 
 #[repr(C)]
@@ -24,8 +24,8 @@ pub struct PromiseReactionJobTask {
     pub base: Microtask,
     pub argument: TaggedMember<Object>,
     pub context: TaggedMember<Context>,
-    pub handler: TaggedMember<UnionJSGeneratorObjectUndefined>,
-    pub promise_or_capability: TaggedMember<UnionPromiseCapability>,
+    pub handler: TaggedMember<UnionJSFunction>,
+    pub promise_or_capability: TaggedMember<Union3<JSPromise, PromiseCapability, Undefined>>,
 }
 
 #[repr(C)]
@@ -54,9 +54,9 @@ pub struct PromiseResolveThenableJobTask {
 #[derive(Clone, Copy)]
 pub struct PromiseCapability {
     pub base: Struct,
-    pub promise: TaggedMemberJSReceiver,
-    pub resolve: TaggedMember<UnionHeapNumberBigInt>,
-    pub reject: TaggedMember<UnionHeapNumberBigInt>,
+    pub promise: TaggedMember<Union<JSReceiver, Undefined>>,
+    pub resolve: TaggedMember<JSAny>,
+    pub reject: TaggedMember<JSAny>,
 }
 
 #[repr(C)]
@@ -64,10 +64,10 @@ pub struct PromiseCapability {
 pub struct PromiseReaction {
     pub base: Struct,
     pub continuation_preserved_embedder_data: TaggedMember<Object>,
-    pub next: TaggedMemberSmiPromiseReaction,
-    pub reject_handler: TaggedMember<UnionJSGeneratorObjectUndefined>,
-    pub fulfill_handler: TaggedMember<UnionJSGeneratorObjectUndefined>,
-    pub promise_or_capability: TaggedMember<UnionPromiseCapability>,
+    pub next: TaggedMember<Union<Smi, PromiseReaction>>,
+    pub reject_handler: TaggedMember<UnionJSFunction>,
+    pub fulfill_handler: TaggedMember<UnionJSFunction>,
+    pub promise_or_capability: TaggedMember<Union3<JSPromise, PromiseCapability, Undefined>>,
 }
 
 #[repr(u32)]
@@ -119,17 +119,11 @@ impl PromiseReactionJobTask {
     }
 
     #[inline]
-    pub unsafe fn handler(this: *const Self) -> TaggedUnion<UnionJSGeneratorObjectUndefined> {
-        (*this).handler.load_2()
-    }
+    pub unsafe fn handler(this: *const Self) -> TaggedUnion<UnionJSFunction> { (*this).handler.load_2() }
 
     #[inline]
-    pub unsafe fn set_handler(
-        this: *mut Self,
-        value: TaggedUnion<UnionJSGeneratorObjectUndefined>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<UnionJSGeneratorObjectUndefined>>::store_heap_object_ptr(
+    pub unsafe fn set_handler(this: *mut Self, value: TaggedUnion<UnionJSFunction>, mode: WriteBarrierMode) {
+        <TaggedMember<UnionJSFunction>>::store_heap_object_ptr(
             &raw mut (*this).handler,
             &raw mut (*this).base.base.base,
             value,
@@ -138,7 +132,9 @@ impl PromiseReactionJobTask {
     }
 
     #[inline]
-    pub unsafe fn promise_or_capability(this: *const Self) -> TaggedUnion<UnionPromiseCapability> {
+    pub unsafe fn promise_or_capability(
+        this: *const Self,
+    ) -> TaggedUnion<Union3<JSPromise, PromiseCapability, Undefined>> {
         (*this).promise_or_capability.load_2()
     }
 }
@@ -184,18 +180,22 @@ impl PromiseCapability {
     pub unsafe fn construct(
         this: *mut Self,
         witness: *const AllocationWitness,
-        promise: TaggedJSReceiver,
-        resolve: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-        reject: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+        promise: TaggedUnion<Union<JSReceiver, Undefined>>,
+        resolve: TaggedUnion<JSAny, TaggedObject>,
+        reject: TaggedUnion<JSAny, TaggedObject>,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).promise_capability_map());
-        TaggedMemberJSReceiver::construct_with_witness::<TaggedJSReceiver>(&raw mut (*this).promise, witness, promise);
-        <TaggedMember<UnionHeapNumberBigInt>>::construct_with_witness::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>>(
+        <TaggedMember<Union<JSReceiver, Undefined>>>::construct_with_witness::<TaggedUnion<Union<JSReceiver, Undefined>>>(
+            &raw mut (*this).promise,
+            witness,
+            promise,
+        );
+        <TaggedMember<JSAny>>::construct_with_witness::<TaggedUnion<JSAny, TaggedObject>>(
             &raw mut (*this).resolve,
             witness,
             resolve,
         );
-        <TaggedMember<UnionHeapNumberBigInt>>::construct_with_witness::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>>(
+        <TaggedMember<JSAny>>::construct_with_witness::<TaggedUnion<JSAny, TaggedObject>>(
             &raw mut (*this).reject,
             witness,
             reject,
@@ -203,26 +203,26 @@ impl PromiseCapability {
     }
 
     #[inline]
-    pub unsafe fn promise(this: *const Self) -> TaggedJSReceiver { (*this).promise.load_2() }
+    pub unsafe fn promise(this: *const Self) -> TaggedUnion<Union<JSReceiver, Undefined>> { (*this).promise.load_2() }
 
     #[inline]
-    pub unsafe fn resolve(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
-        (*this).resolve.load_3()
-    }
+    pub unsafe fn resolve(this: *const Self) -> TaggedUnion<JSAny, TaggedObject> { (*this).resolve.load_3() }
 
     #[inline]
-    pub unsafe fn reject(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
-        (*this).reject.load_3()
-    }
+    pub unsafe fn reject(this: *const Self) -> TaggedUnion<JSAny, TaggedObject> { (*this).reject.load_3() }
 }
 
 impl PromiseReaction {
     #[inline]
-    pub unsafe fn next(this: *const Self) -> TaggedSmiUnionPromiseReaction { (*this).next.load_3() }
+    pub unsafe fn next(this: *const Self) -> TaggedUnion<Union<Smi, Self>, TaggedObject> { (*this).next.load_3() }
 
     #[inline]
-    pub unsafe fn set_next(this: *mut Self, value: TaggedSmiUnionPromiseReaction, mode: WriteBarrierMode) {
-        TaggedMemberSmiPromiseReaction::store_heap_object_ptr_2(
+    pub unsafe fn set_next(
+        this: *mut Self,
+        value: TaggedUnion<Union<Smi, Self>, TaggedObject>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Smi, Self>>>::store_heap_object_ptr_2(
             &raw mut (*this).next,
             &raw mut (*this).base.base,
             value,
@@ -231,21 +231,23 @@ impl PromiseReaction {
     }
 
     #[inline]
-    pub unsafe fn reject_handler(this: *const Self) -> TaggedUnion<UnionJSFunctionJSGeneratorObject> {
-        <TaggedUnion<UnionJSFunctionJSGeneratorObject>>::from_tagged_union::<UnionJSGeneratorObjectUndefined>(
+    pub unsafe fn reject_handler(this: *const Self) -> TaggedUnion<UnionJSProxyJSGeneratorObject> {
+        <TaggedUnion<UnionJSProxyJSGeneratorObject>>::from_tagged_union_2::<UnionJSFunction>(
             (*this).reject_handler.load_2(),
         )
     }
 
     #[inline]
-    pub unsafe fn fulfill_handler(this: *const Self) -> TaggedUnion<UnionJSFunctionJSGeneratorObject> {
-        <TaggedUnion<UnionJSFunctionJSGeneratorObject>>::from_tagged_union::<UnionJSGeneratorObjectUndefined>(
+    pub unsafe fn fulfill_handler(this: *const Self) -> TaggedUnion<UnionJSProxyJSGeneratorObject> {
+        <TaggedUnion<UnionJSProxyJSGeneratorObject>>::from_tagged_union_2::<UnionJSFunction>(
             (*this).fulfill_handler.load_2(),
         )
     }
 
     #[inline]
-    pub unsafe fn promise_or_capability(this: *const Self) -> TaggedUnion<UnionPromiseCapability> {
+    pub unsafe fn promise_or_capability(
+        this: *const Self,
+    ) -> TaggedUnion<Union3<JSPromise, PromiseCapability, Undefined>> {
         (*this).promise_or_capability.load_2()
     }
 }

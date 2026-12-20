@@ -6,11 +6,11 @@
 
 use crate::imports::{adopt_default, create_enumeration, create_time_zone};
 use crate::lib::memory::{
-    UniquePtrDateCacheAdoptDefaultFirstTest, UniquePtrDateCacheAdoptDefaultMixedTest, UniquePtrStringEnumeration,
-    allocator, make_unique,
+    UniquePtrDateCacheAdoptDefaultFirstTest, UniquePtrDateCacheAdoptDefaultMixedTest, allocator, default_delete,
+    make_unique, unique_ptr,
 };
-use crate::lib::string::basic_string;
-use crate::lib::third_party::icu::source::common::unicode::strenum::StringEnumerationVtable;
+use crate::lib::string::string;
+use crate::lib::third_party::icu::source::common::unicode::strenum::{StringEnumeration, StringEnumerationVtable};
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::utypes::U_ZERO_ERROR;
 use crate::src::base::logging::check;
@@ -20,7 +20,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
@@ -41,13 +41,13 @@ impl AdoptDefaultThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"AdoptDefault".as_ptr(), 0));
-        (*this).base.vptr = &raw const ADOPT_DEFAULT_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ADOPT_DEFAULT_THREAD_VTABLE);
     }
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         rt::printf(c"AdoptDefaultThread Start\n".as_ptr(), rt::va!());
-        rt::scoped!(UniquePtrStringEnumeration, timezones = UniquePtrStringEnumeration::with_p(create_enumeration()));
+        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, timezones = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(create_enumeration()));
         let mut status = U_ZERO_ERROR;
         let object = timezones.arrow();
         let timezone: *const UnicodeString =
@@ -102,7 +102,7 @@ impl GetLocalOffsetFromOSThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, utc: bool) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"GetLocalOffsetFromOS".as_ptr(), 0));
-        (*this).base.vptr = &raw const GET_LOCAL_OFFSET_FROM_OS_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_LOCAL_OFFSET_FROM_OS_THREAD_VTABLE);
         (*this).utc = utc;
     }
 
@@ -159,7 +159,7 @@ impl LocalTimezoneThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"LocalTimezone".as_ptr(), 0));
-        (*this).base.vptr = &raw const LOCAL_TIMEZONE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOCAL_TIMEZONE_THREAD_VTABLE);
     }
 
     #[inline]
@@ -234,31 +234,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDateCacheAdoptDefaultFirstTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AdoptDefaultFirst".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    61,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                61,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
@@ -268,12 +257,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                 61,
             ),
-            UniquePtrDateCacheAdoptDefaultFirstTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DateCacheAdoptDefaultFirstTest>>(
-                    TestFactoryImplVtable::<DateCacheAdoptDefaultFirstTest>::new_date_cache_adopt_default_first_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDateCacheAdoptDefaultFirstTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DateCacheAdoptDefaultFirstTest>,
+                    UniquePtrDateCacheAdoptDefaultFirstTest,
+                >(
+                    TestFactoryImpl::<DateCacheAdoptDefaultFirstTest>::new_date_cache_adopt_default_first_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -282,7 +274,7 @@ impl DateCacheAdoptDefaultFirstTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DATE_CACHE_ADOPT_DEFAULT_FIRST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DATE_CACHE_ADOPT_DEFAULT_FIRST_TEST_VTABLE);
     }
 
     #[inline]
@@ -349,31 +341,20 @@ pub static DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_date_cache_adopt_default_mixed_test_test_info() {
     *DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDateCacheAdoptDefaultMixedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AdoptDefaultMixed".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    84,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                84,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
@@ -383,12 +364,15 @@ pub unsafe fn start_date_cache_adopt_default_mixed_test_test_info() {
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                 84,
             ),
-            UniquePtrDateCacheAdoptDefaultMixedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DateCacheAdoptDefaultMixedTest>>(
-                    TestFactoryImplVtable::<DateCacheAdoptDefaultMixedTest>::new_date_cache_adopt_default_mixed_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDateCacheAdoptDefaultMixedTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DateCacheAdoptDefaultMixedTest>,
+                    UniquePtrDateCacheAdoptDefaultMixedTest,
+                >(
+                    TestFactoryImpl::<DateCacheAdoptDefaultMixedTest>::new_date_cache_adopt_default_mixed_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -397,7 +381,7 @@ impl DateCacheAdoptDefaultMixedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_VTABLE);
     }
 
     #[inline]

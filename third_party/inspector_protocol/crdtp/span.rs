@@ -7,7 +7,7 @@
 
 use crate::lib::memory::allocator;
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::vector::vector;
 
 #[inline]
@@ -25,15 +25,15 @@ pub unsafe fn span_from(str_: *const i8) -> span<u8, *const u8> {
 }
 
 #[inline]
-pub unsafe fn span_from_string(v: *const basic_string<i8>) -> span<u8, *const u8> {
-    span::<u8, *const u8>::with_first(<basic_string<i8>>::data(v) as *const u8, <basic_string<i8>>::size(v))
+pub unsafe fn span_from_string(v: *const string) -> span<u8, *const u8> {
+    span::<u8, *const u8>::with_first(string::data(v) as *const u8, string::size(v))
 }
 
 /// This span_from routine works for std::vector<uint8_t> and
 /// std::vector<uint16_t>, but also for base::span<const uint8_t> in Chromium.
 #[inline]
 pub unsafe fn span_from_vector<T: Copy>(v: *const vector<T, allocator<T>>) -> span<T, *const T> {
-    span::<T, *const T>::with_first(vector::<T, allocator<T>>::data_const(v), vector::<T, allocator<T>>::size(v))
+    span::<T, *const T>::with_first(vector::<T, allocator<T>>::data(v), vector::<T, allocator<T>>::size(v))
 }
 
 /// Less than / equality comparison functions for sorting / searching for byte

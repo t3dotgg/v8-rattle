@@ -12,7 +12,7 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/cosh_double_eval.h
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBitsF64, FPRepSemIEEE754Binary64};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPRepSemIEEE754Binary64, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{
     round_result_slightly_up, set_overflow,
 };
@@ -34,7 +34,7 @@ pub const COSH_OVERFLOW_BOUND: usize = 0x4086_33ce_8fb9_f87e;
 /// nan for cosh(x):
 #[inline(never)]
 pub unsafe fn cosh_exceptional(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     // Tiny and subnormal range: |x| <= 2^-27.
     // For 0 < |x| <= 2^-27:
     //   0 < cosh(x) - 1 ~ x^2 / 2 < 2^-55 < 0.5 * ulp(1.0),
@@ -50,17 +50,22 @@ pub unsafe fn cosh_exceptional(x: f64) -> f64 {
         return x + 1.0;
     }
     if xbits.base.base.is_inf() {
-        return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS));
+        return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::inf(
+            Sign::POS,
+        ));
     }
     set_overflow(Sign::POS)
 }
 
 #[inline(always)]
 pub unsafe fn cosh(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let x_abs = xbits.base.abs().base.uintval();
     if x_abs <= COSH_TINY_BOUND || x_abs >= COSH_OVERFLOW_BOUND {
         return cosh_exceptional(x);
     }
-    exp_pm_eval(FPBitsF64::get_val(&xbits.base.abs()), /* is_sinh= */ false)
+    exp_pm_eval(
+        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs()),
+        /* is_sinh= */ false,
+    )
 }

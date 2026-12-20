@@ -56,28 +56,67 @@ pub struct Simd<Lane, const N: usize> {
     pub _of: std::marker::PhantomData<Lane>,
 }
 
-// However, do NOT verify kPow2 <= HWY_MAX_POW2 - users should be able to
-// Rebind<uint64_t, ScalableTag<uint8_t, 3>> in order to discover that its
-// kPow2 is out of bounds.
-
-/// Upper bound on the number of lanes (tight if !HWY_HAVE_SCALABLE). In the
-/// common case, N == kWhole, but if kFrac is nonzero, we deduct it from kPow2.
-/// E.g. Rebind<uint32_t, Simd<uint8_t, 1, 0>> is Simd<uint32_t, 0x200001, 2>.
-/// The resulting number of lanes is still 1 because this N represents 1/4
-/// (the ratio of the sizes). Note that RVV requires kPow2 to be the ratio of
-/// the sizes so that the correct LMUL overloads are chosen, even if N is
-/// small enough that it would fit in an LMUL=1 vector.
-///
-/// Cannot be an enum because GCC warns when using enums and non-enums in the
-/// same expression. Cannot be a static constexpr function (MSVC limitation).
-/// Rounded up to one so this is a valid array length.
-///
-/// Do not use this directly - only 'public' so it is visible from the accessor
-/// macro required by MSVC.
-pub const PRIVATE_LANES: usize = 16;
+/// 20 bits are sufficient for any HWY_MAX_BYTES. This is the 'normal' value of
+/// N when kFrac == 0, otherwise it is one (see FracN).
+pub const SIMD_WHOLE: usize = 16 & 0xFFFFF;
 
 impl Simd<u16, 8> {
-    pub const PRIVATE_LANES: usize = 8;
+    pub const WHOLE: usize = 8 & 0xFFFFF;
+
+    /// Fractional part is in the bits above WHOLE.
+    pub const FRAC: i32 = 8 >> 20;
+
+    // However, do NOT verify kPow2 <= HWY_MAX_POW2 - users should be able to
+    // Rebind<uint64_t, ScalableTag<uint8_t, 3>> in order to discover that its
+    // kPow2 is out of bounds.
+
+    /// Upper bound on the number of lanes (tight if !HWY_HAVE_SCALABLE). In the
+    /// common case, N == WHOLE, but if FRAC is nonzero, we deduct it from kPow2.
+    /// E.g. Rebind<uint32_t, Simd<uint8_t, 1, 0>> is Simd<uint32_t, 0x200001, 2>.
+    /// The resulting number of lanes is still 1 because this N represents 1/4
+    /// (the ratio of the sizes). Note that RVV requires kPow2 to be the ratio of
+    /// the sizes so that the correct LMUL overloads are chosen, even if N is
+    /// small enough that it would fit in an LMUL=1 vector.
+    ///
+    /// Cannot be an enum because GCC warns when using enums and non-enums in the
+    /// same expression. Cannot be a static constexpr function (MSVC limitation).
+    /// Rounded up to one so this is a valid array length.
+    ///
+    /// Do not use this directly - only 'public' so it is visible from the accessor
+    /// macro required by MSVC.
+    pub const PRIVATE_LANES: usize = if 1usize
+        > if 0 - Self::FRAC >= 0 { Self::WHOLE << (0 - Self::FRAC) } else { Self::WHOLE >> -(0 - Self::FRAC) }
+    {
+        1
+    } else if 0 - Self::FRAC >= 0 {
+        Self::WHOLE << (0 - Self::FRAC)
+    } else {
+        Self::WHOLE >> -(0 - Self::FRAC)
+    };
+}
+
+pub const SIMD_FRAC: i32 = 16 >> 20;
+
+impl Simd<i8, 16> {
+    pub const PRIVATE_LANES: usize =
+        if 1usize > if 0 - SIMD_FRAC >= 0 { SIMD_WHOLE << (0 - SIMD_FRAC) } else { SIMD_WHOLE >> -(0 - SIMD_FRAC) } {
+            1
+        } else if 0 - SIMD_FRAC >= 0 {
+            SIMD_WHOLE << (0 - SIMD_FRAC)
+        } else {
+            SIMD_WHOLE >> -(0 - SIMD_FRAC)
+        };
+}
+
+impl Simd<u8, 16> {
+    pub const PRIVATE_LANES: usize =
+        if 1usize > if 0 - SIMD_FRAC >= 0 { SIMD_WHOLE << (0 - SIMD_FRAC) } else { SIMD_WHOLE >> -(0 - SIMD_FRAC) } {
+            1
+        } else if 0 - SIMD_FRAC >= 0 {
+            SIMD_WHOLE << (0 - SIMD_FRAC)
+        } else {
+            SIMD_WHOLE >> -(0 - SIMD_FRAC)
+        };
 }
 
 impl<Lane: Copy, const N: usize> Simd<Lane, N> {
